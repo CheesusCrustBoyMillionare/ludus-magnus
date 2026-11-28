@@ -1041,10 +1041,11 @@ function drawVillage(cv, T) {
     }
     const torches = [[256, 84], [343, 84], [256, 150], [343, 150], [570, 58], [570, 90]];
     for (const [lx, ly] of torches) {       // torches at the corners of the square, and on the gate
-      R(lx, ly - 7, 1, 8, '#3a2a1c'); R(lx - 1, ly - 10 - fl, 3, 4 + fl, '#e2702a'); R(lx, ly - 9 - fl, 1, 2, '#f5c04a');
+      const ln = typeof sceneLeanOf === 'function' ? sceneLeanOf(T, lx, wx) : 0, low = wx.rain > 0.3 ? 1 : 0;      // laid over in a wind, and low in the rain
+      R(lx, ly - 7, 1, 8, '#3a2a1c'); if (ln) { sceneLean(ctx, lx - 1, ly - 10 - fl, 3, 4 + fl, '#e2702a', ly - 6, ln); sceneLean(ctx, lx, ly - 9 - fl, 1, 2, '#f5c04a', ly - 6, ln); } else { R(lx - 1, ly - 10 - fl + low, 3, 4 + fl - low, '#e2702a'); R(lx, ly - 9 - fl + low, 1, 2, '#f5c04a'); }
       ctx.globalAlpha = 1; glow(lx, ly - 2, 15); ctx.globalAlpha = la;
     }
-    R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 13 - fl, 2, 3 + fl, '#e2702a'); R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 10, 1, 4, '#3a2a1c');     // he carries a brand
+    if (typeof sceneLean === 'function') sceneLean(ctx, vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 13 - fl, 2, 3 + fl, '#e2702a', vil.y - 10, sceneLeanOf(T, 7, wx)); else R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 13 - fl, 2, 3 + fl, '#e2702a'); R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 10, 1, 4, '#3a2a1c');     // he carries a brand
     ctx.globalAlpha = 1; glow(vil.x, vil.y - 6, 13);
     // And an edge of that light on whoever is still abroad: cold from the moon, warm from an open door, a torch, or
     // the brand the master carries, on the side of him it is on and by how near he is. Whoever stands in front of

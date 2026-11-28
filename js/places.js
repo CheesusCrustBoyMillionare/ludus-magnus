@@ -144,7 +144,7 @@ function drawPlace(cv, T, tab) {
     lamp: (x, y) => lamps.push([x, y]),
     fire: (x, y, r) => fires.push([x, y, r]),            // a hearth: it lights the room about it, and flickers
     shaft: pts => shafts.push(pts),                      // daylight (or the moon) coming in: the four corners of where it falls, from the opening round to the floor
-    flame: (x, y, h, col) => sceneFlame(ctx, T, x, y, h, col),
+    flame: (x, y, h, col) => sceneFlame(ctx, T, x, y, h, col, scene.indoor ? null : wx),      // (out of doors the wind and the rain are on it)
     column: (x, y, h) => { R(x, y, 7, h, '#e8e2d2'); R(x + 5, y, 2, h, '#c9c2ae'); R(x + 2, y, 1, h, '#f8f4ea'); R(x + 3, y + 2, 1, h - 4, '#d6cfbc'); R(x - 2, y - 3, 11, 3, '#d8d2c0'); R(x - 3, y - 4, 13, 1, '#f0ebde'); R(x - 2, y, 11, 1, 'rgba(0,0,0,.14)'); R(x - 2, y + h, 11, 3, '#c9c2ae'); R(x - 3, y + h + 2, 13, 1, '#b5ad98'); },
     tiles: (x, y, w, h) => { R(x, y, w, h, '#b5522e'); for (let i = 0; i < w; i += 6) { R(x + i, y, 1, h, '#963f22'); R(x + i + 1, y, 1, h, '#c66444'); if (i + 3 < w) R(x + i + 2, y + h, 3, 1, '#c9684a'); } R(x, y, w, 1, '#d87650'); if (h > 4) R(x, y + (h >> 1), w, 1, 'rgba(60,20,8,.18)'); R(x, y + h + 1, w, 1, 'rgba(0,0,0,.22)');
       if (SE === 3) for (let i = 0; i < w; i += 7) R(x + i + (i * 3) % 4, y + (i % 2), 4, 1, 'rgba(250,252,255,.5)'); },      // frost along the tiles in winter

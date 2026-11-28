@@ -388,14 +388,25 @@ function sceneWet(ctx, T, sky, wx, gy, lights, eaves, own) {
   }
 }
 // PASS 11. A fire: three tongues that lick up out of step with each other round a pale core, and sparks going up.
-function sceneFlame(ctx, T, x, y, h, col) {
-  const R = (px, py, w, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px), Math.round(py), w, hh); };
-  for (let q = -1; q <= 1; q++) { const lick = Math.round((0.6 + 0.4 * Math.sin(T * (9 + q * 2.3) + x + q * 2)) * h * (q ? 0.7 : 1)); R(x - 1 + q * 2, y - lick, 3, lick, col || '#e2702a'); R(x + q * 2, y - lick - 1, 1, 1, col || '#e2702a'); }
-  const core = Math.max(1, Math.round(h * (0.55 + 0.15 * Math.sin(T * 13 + x)))); R(x - 1, y - core, 3, core, '#f5c04a'); R(x, y - Math.max(1, Math.round(core * 0.6)), 1, Math.max(1, Math.round(core * 0.6)), '#fff0b0');
-  sceneSparks(ctx, T, x, y - h);
+// Out of doors the weather is on it (air: the scene's weather, and nothing under a roof). In a wind it is laid over
+// downwind, flatter the harder it blows and never still, and its sparks go off along the ground; in rain it burns low.
+function sceneFlame(ctx, T, x, y, h, col, air) {
+  const lean = sceneLeanOf(T, x, air), wet = air ? air.rain || 0 : 0; h = h * (1 - 0.35 * wet) * (1 - 0.22 * Math.min(1, lean));
+  for (let q = -1; q <= 1; q++) { const lick = Math.round((0.6 + 0.4 * Math.sin(T * (9 + q * 2.3) + x + q * 2)) * h * (q ? 0.7 : 1)); sceneLean(ctx, x - 1 + q * 2, y - lick, 3, lick, col || '#e2702a', y, lean); sceneLean(ctx, x + q * 2, y - lick - 1, 1, 1, col || '#e2702a', y, lean); }
+  const core = Math.max(1, Math.round(h * (0.55 + 0.15 * Math.sin(T * 13 + x)))), c2 = Math.max(1, Math.round(core * 0.6)); sceneLean(ctx, x - 1, y - core, 3, core, '#f5c04a', y, lean); sceneLean(ctx, x, y - c2, 1, c2, '#fff0b0', y, lean);
+  sceneSparks(ctx, T, x, y - h, air, Math.round(lean * h));
 }
-function sceneSparks(ctx, T, x, y) {
-  for (let q = 0; q < 3; q++) { const p = (T * (0.5 + q * 0.17) + q * 0.37 + x * 0.13) % 1; ctx.fillStyle = `rgba(255,${200 - Math.round(p * 90)},${110 - Math.round(p * 80)},${(0.9 * (1 - p)).toFixed(2)})`; ctx.fillRect(Math.round(x + Math.sin(p * 7 + q * 2 + x) * (2 + p * 5)), Math.round(y - p * 22), 1, 1); }
+// How far over a flame at x is laid by the wind just now: dots downwind for each dot it stands up.
+function sceneLeanOf(T, x, air) { const g = air ? air.gust || 0 : 0; return g > 0.02 ? Math.max(0, g * (0.6 + 0.3 * Math.sin(T * 6 + x * 0.3) + 0.14 * Math.sin(T * 13.7 + x))) : 0; }
+// A block of a flame that leans: each row of it a little further downwind than the row under (base: the row its foot is on).
+function sceneLean(ctx, x, y, w, h, col, base, lean) {
+  x = Math.round(x); y = Math.round(y); ctx.fillStyle = col;
+  if (!lean) { ctx.fillRect(x, y, w, h); return; }
+  for (let j = 0; j < h; j++) ctx.fillRect(x + Math.round(lean * (base - 1 - y - j)), y + j, w, 1);
+}
+function sceneSparks(ctx, T, x, y, air, dx) {
+  const g = air ? air.gust || 0 : 0, wet = air ? air.rain || 0 : 0;
+  for (let q = 0; q < 3; q++) { const p = (T * (0.5 + q * 0.17) + q * 0.37 + x * 0.13) % 1; if (wet > 0.3 && q) continue; ctx.fillStyle = `rgba(255,${200 - Math.round(p * 90)},${110 - Math.round(p * 80)},${(0.9 * (1 - p) * (1 - wet * 0.5)).toFixed(2)})`; ctx.fillRect(Math.round(x + (dx || 0) + Math.sin(p * 7 + q * 2 + x) * (2 + p * 5) + p * g * 30), Math.round(y - p * (22 - g * 13 - wet * 8)), 1, 1); }
 }
 // PASS 12. A plaque for a name: a gold frame with a bevel, a stud at each end, and a shadow under it so it stands off the wall.
 function scenePlaque(ctx, x, y, w, gold) {
@@ -1042,7 +1053,8 @@ function drawYard(cv, T) {
   things.push({ y: 151, draw: () => {
     const bx = 136, by = 151;
     R(bx - 5, by - 1, 10, 2, 'rgba(0,0,0,.2)'); R(bx - 4, by - 9, 1, 9, '#3a2a1c'); R(bx + 3, by - 9, 1, 9, '#3a2a1c'); R(bx - 5, by - 12, 10, 4, '#4a3a34'); R(bx - 5, by - 12, 10, 1, '#6a5a50');
-    if (sky.night > 0.25) { const fl = Math.sin(T * 10) > 0 ? 1 : 0; R(bx - 3, by - 17 - fl, 6, 5 + fl, '#e2702a'); R(bx - 2, by - 19 - fl, 4, 4, '#f5c04a'); R(bx - 1, by - 20, 2, 2, '#fff0b0'); fires.push([bx, by - 14, 24]); }
+    if (sky.night > 0.25) { const fl = Math.sin(T * 10) > 0 ? 1 : 0, ln = sceneLeanOf(T, bx, wx), low = wx.rain > 0.3 ? 2 : ln > 0.5 ? 1 : 0;      // laid over in a wind, and low in the rain
+      sceneLean(ctx, bx - 3, by - 17 - fl + low, 6, 5 + fl - low, '#e2702a', by - 12, ln); sceneLean(ctx, bx - 2, by - 19 - fl + low, 4, 4, '#f5c04a', by - 12, ln); if (low < 2) sceneLean(ctx, bx - 1, by - 20 + low, 2, 2, '#fff0b0', by - 12, ln); fires.push([bx, by - 14, 24]); }
     else R(bx - 3, by - 13, 6, 1, '#2a1c14');
   } });
 
@@ -1124,13 +1136,13 @@ function drawYard(cv, T) {
   if (sky.night > 0.05) {
     const n = sky.night;
     ctx.globalAlpha = n; for (const [lx, ly] of lights) { R(lx, ly, 6, 7, '#ffd27a'); R(lx + 3, ly, 1, 7, '#b8802e'); } ctx.globalAlpha = 1;
-    R(512 - 1, GY - 46, 3, 6, '#e2702a'); R(562 - 1, GY - 46, 3, 6, '#e2702a');
+    for (const tx of [512, 562]) { const low = wx.rain > 0.3 ? 2 : 0; sceneLean(ctx, tx - 1, GY - 46 + low, 3, 6 - low, '#e2702a', GY - 40, sceneLeanOf(T, tx, wx)); }
     for (const [lx, ly] of lights) { sceneGlow(ctx, lx + 3, ly + 3, 15, '255,190,90', 0.42 * n); scenePool(ctx, lx + 3, GY + 5, 22, '255,180,90', 0.12 * n); }
     for (const [fx, fy] of fires) sceneMoths(ctx, T, fx, fy - 6, n);
     doors.forEach(([dx2, dw, dh], i) => { if ((i * 7 + 3) % 5 < 3) { scenePool(ctx, dx2 + dw / 2, GY + 7, 18, '255,185,100', 0.2 * n); } });      // a lamp lit inside some of the cells, and its light lying out through the door
     for (const [fx, fy, r] of fires) {
       const k = (0.85 + Math.sin(T * 8 + fx) * 0.15) * n;
-      sceneGlow(ctx, fx, fy, r * 1.25, '255,150,60', 0.42 * k); scenePool(ctx, fx, GY + 8, r * 1.9, '255,165,80', 0.26 * k);
+      sceneGlow(ctx, fx, fy, r * 1.25, '255,150,60', 0.42 * k * (1 - wx.rain * 0.25)); scenePool(ctx, fx, GY + 8, r * 1.9, '255,165,80', 0.26 * k * (1 - wx.rain * 0.25));
     }
     // and the edge of moon or of fire on everyone in the yard, the men at their training and the rest (manGlow).
     // Whoever stands in front of one of them is in front of the light on him as well: it is kept off where they are.
@@ -1146,7 +1158,7 @@ function drawYard(cv, T) {
     }
     ctx.globalCompositeOperation = 'source-over';
   }
-  for (const [fx, fy] of fires) sceneSparks(ctx, T, fx, fy - 4);
+  for (const [fx, fy] of fires) sceneSparks(ctx, T, fx, fy - 4, wx);
   sceneWet(ctx, T, sky, wx, GY, lights.map(l => [l[0] + 3, l[1] + 3]).concat(fires.map(f => [f[0], f[1]])), casts.map(([bx, bw, bh]) => [bx - 3, bw + 6, GY - bh]), false);
   if (wx.rain > 0) {
     ctx.fillStyle = 'rgba(205,222,240,.5)';
