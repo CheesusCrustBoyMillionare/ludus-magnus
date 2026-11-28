@@ -696,6 +696,15 @@ function showBack(ctx, B, T) {
   // (each of them by the wind where it hangs: so a gust is seen to cross the arena, one banner after the next)
   showBanner(ctx, 48, B.col[0], B.colD[0], T, showWind(B, 48, 76, T)); showBanner(ctx, 368, B.col[1], B.colD[1], T + 2, showWind(B, 368, 76, T));
   if (th.banners) for (const x of [108, 150, 266, 308]) showBanner(ctx, x, '#d9a441', '#a87a26', T + x, showWind(B, x, 76, T));
+  // The awning of the great arena: its edge hangs in a row of tongues, one to each stripe (renderBackdrop paints
+  // them), and where a gust is on it they lift and belly by turns, the ripple of it running along the cloth. Still,
+  // it hangs as it is painted; and with snow lying on it, it does not stir.
+  if (th.awning && (B.lying || 0) < 0.3) for (let x = -4; x < 428; x += 24) {
+    const blow = showWind(B, x + 12, 6, T), v = Math.sin(T * 6 - x * 0.09) * blow; if (blow < 0.25 || Math.abs(v) < 0.3) continue;
+    const c = ((x + 4) / 24) % 2 ? '#e8d7b0' : '#b8452e';
+    if (v > 0) { R(x + 4, 10, 16, 1, c); R(x + 7, 11, 10, 1, c); if (v > 0.7) R(x + 9, 12, 6, 1, c); }      // bellied: the tongue fuller, and hanging lower
+    else { R(x + 6, 10, 12, 1, th.stands); R(x + 6, 10, 12, 1, 'rgba(0,0,0,.3)'); R(x + 2, 9, 4, 1, th.stands); R(x + 18, 9, 4, 1, th.stands); if (v < -0.7) { R(x + 2, 8, 2, 1, th.stands); R(x + 20, 8, 2, 1, th.stands); } }      // lifted: the tip of it gone up out of sight
+  }
   if (!th.awning && th.crowd >= 0.7) for (const x of [44, 132, 292, 380]) {          // pennants along the rim: out and snapping in a gust, and hanging down the pole when the air is still
     R(x, 3, 1, 19, '#3a2a1c');
     const bl = showWind(B, x, 6, T), droop = 1 - Math.min(1, bl * 4);

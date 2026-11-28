@@ -1014,11 +1014,15 @@ function drawVillage(cv, T) {
   for (let i = 0; i < 2; i++) { const u = (T * 0.012 + i * 0.5) % 2, f = u < 1 ? u : 2 - u, gx = 30 + f * 520 * (i ? 1 : 0.5) + (i ? 0 : 260 * 0); R(gx, 0, 1, 1, '#d9a57c'); R(gx, 1, 1, 2, '#a8261c'); R(gx + 1, 0, 1, 3, '#c1c7cc'); }
   for (const tx of [4, 584]) { const wv = Math.sin(T * 5 + tx) > 0 ? 1 : 0; R(tx, 172, 1, 9, '#5a4326'); R(tx + (tx < 295 ? 1 : -4), 172 + wv, 4, 3, '#a02d22'); }
   // the shadows of clouds going over the town, and now and then a flight of birds
-  for (let i = 0; i < 3; i++) {
-    const cx = ((i * 263 + T * 9) % 900) - 150, cy = 30 + i * 62, rx = 60 + i * 14, ry = 16 + i * 4;
-    ctx.fillStyle = `rgba(20,24,40,${(0.07 * (1 - wx.over * 0.6)).toFixed(3)})`;
-    for (let yy = -ry; yy <= ry; yy += 2) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), hw * 2, 2); }
-  }
+  // (It takes a sun to throw one: none after dark, a little darker as the sky fills, and gone when it has closed
+  // over altogether. They go over faster in a wind: vil.cloud is how far they have come.)
+  { const cdt = clamp(T - (vil.cloudT === undefined ? T : vil.cloudT), 0, 0.25); vil.cloudT = T; vil.cloud = (vil.cloud === undefined ? T * 9 : vil.cloud) + cdt * (9 + 22 * (wx.gust || 0));
+    const over = Math.min(1, wx.over || 0), ca = sky.sun ? (0.07 + 0.05 * over) * clamp(1 - night / 0.6, 0, 1) * clamp((0.95 - over) * 5, 0, 1) : 0;
+    if (ca > 0.008) for (let i = 0; i < 3; i++) {
+      const cx = ((i * 263 + vil.cloud) % 900) - 150, cy = 30 + i * 62, rx = 60 + i * 14, ry = 16 + i * 4;
+      ctx.fillStyle = `rgba(20,24,40,${ca.toFixed(3)})`;
+      for (let yy = -ry; yy <= ry; yy += 2) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), hw * 2, 2); }
+    } }
   if (!dark && wx.rain < 0.2) { const q = (T % 37) / 9; if (q < 1) for (let i = 0; i < 6; i++) { const bx = -20 + q * 640 - Math.abs(i - 2.5) * 6, by = 40 + q * 30 + (i - 2.5) * 5, f = Math.floor(T * 8 + i) % 2 ? -1 : 1; R(bx + 2, by + 3, 3, 1, 'rgba(0,0,0,.15)'); R(bx, by, 2, 1, '#2a2a33'); R(bx - 2, by + f, 2, 1, '#2a2a33'); R(bx + 2, by + f, 2, 1, '#2a2a33'); } }
 
   // the colour of the hour over everything; then, after dark, the lamps
