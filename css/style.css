@@ -1474,6 +1474,9 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 #modalBox .saves .slotacts button:not(.mini) { padding: 4px 11px; font-size: 12px; }
 #modalBox .saves .slotacts .sp { display: none; }
 #modalBox .saves .savenow { margin-bottom: 4px; }
+/* The window for houses from other provinces: wide enough, with its code boxes five lines tall, that the code of a
+   full house is seen whole and the box has nothing to scroll. */
+#modal #modalBox:has(.visits) { max-width: 920px; }
 @media (max-width: 720px) {      /* on a phone the page scrolls anyway: what was closed up to one line folds again */
   .bout h3 { flex-wrap: wrap; } .bout h3 .bt { white-space: normal; }
   .panel.bout { grid-template-columns: minmax(0, 1fr); } .panel.bout .foelist.grid2, .lastgames .gresrows.two { grid-template-columns: minmax(0, 1fr); }

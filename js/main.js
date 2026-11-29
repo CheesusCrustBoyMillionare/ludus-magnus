@@ -1690,12 +1690,12 @@ function visitModal() {
     <p class="savenow">A code carries your house as it stands today: your ${VISIT.MEN} best men, with their skills, kit, scars and records. Give it to a friend and your men appear at their games. Take theirs, and their men appear at yours, in one bout on every card. Each game keeps its own likeness: nothing that befalls a visiting man reaches the game he came from.</p>
     <div class="slot"><div class="slothead"><span class="lbl">Your house</span>
       <input type="text" maxlength="${VISIT.NAME}" value="${esc(G.dynasty.house || '')}" placeholder="${esc(houseName())}" data-chg="housename" aria-label="The name your house goes by in other games"${tip('The name your house goes by in other players\' games.')}></div>
-      ${code ? `<textarea class="code" id="visitOut" readonly rows="3" aria-label="Your house's code">${code}</textarea>
+      ${code ? `<textarea class="code" id="visitOut" readonly rows="5" aria-label="Your house's code">${code}</textarea>
       <div class="slotacts"><button class="primary" data-act="visitcopy">${ui.visitCopied === code ? 'Copied' : 'Copy the code'}</button><span class="dim">${n} ${n === 1 ? 'man' : 'men'}, ${code.length} characters: your house as of today.</span></div>`
         : '<p class="dim" style="margin:6px 0 0">You have nobody to send.</p>'}
     </div>
     <div class="slot"><div class="slothead"><span class="lbl">A friend's house</span></div>
-      <textarea class="code" id="visitIn" rows="3" placeholder="Paste their code here" aria-label="A friend's code" spellcheck="false">${esc(ui.visitIn || '')}</textarea>
+      <textarea class="code" id="visitIn" rows="5" placeholder="Paste their code here" aria-label="A friend's code" spellcheck="false">${esc(ui.visitIn || '')}</textarea>
       ${ui.visitMsg ? `<p class="${ui.visitErr ? 'bad' : 'good'}" style="margin:4px 0">${ui.visitMsg}</p>` : ''}
       <div class="slotacts"><button class="primary" data-act="visitadmit">Bring them to town</button><span class="dim">${full} of ${VISIT.HOUSES} lodgings taken.</span></div>
     </div>
