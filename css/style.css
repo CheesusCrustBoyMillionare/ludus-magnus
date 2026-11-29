@@ -1436,6 +1436,10 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
   #camp .campman > .dossier { flex: 1 1 auto; min-height: 0; }
   #camp .campman .dossier .dhead .figure { display: block; }
 }
+/* The sheet after a fight is read whole. When the fight's own lines are opened they take the room of the lists under
+   them (the foes, and what followed), which come back when they are shut. */
+.res:has(.reslog[open]) .resfoes, .res:has(.reslog[open]) .resthen { display: none; }
+.res .reslog[open] .lb { max-height: 230px; }
 @media (max-width: 720px) {      /* on a phone the page scrolls anyway: what was closed up to one line folds again */
   .bout h3 { flex-wrap: wrap; } .bout h3 .bt { white-space: normal; }
   .panel.bout { grid-template-columns: minmax(0, 1fr); } .panel.bout .foelist.grid2, .lastgames .gresrows.two { grid-template-columns: minmax(0, 1fr); }

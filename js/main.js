@@ -2748,7 +2748,14 @@ function finishFight() {
   drawBattle($('#arenaCanvas').getContext('2d'), f.B);
   const B = f.B, mine = B.fighters.filter(x => x.team === 0), foes = B.fighters.filter(x => x.team === 1);
   const standing = [`${mine.filter(x => !out(x)).length} of ${mine.length}`, mine.some(x => x.fate === 'dead') ? `${mine.filter(x => x.fate === 'dead').length} dead` : 'none lost', mine.some(x => x.fate === 'dead') ? 'bad' : ''];
-  const then = lines => lines.length ? `<div class="resthen${lines.length > 4 ? ' pair' : ''}"><div class="lbl">What followed</div><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>` : '';
+  // What followed is read on the sheet without scrolling, so lines of one kind are told as one: everyone the crowd
+  // spared, everyone slain, and every deed entered in the annals. The first of each kind keeps its place in the order.
+  const told = lines => { const out = [], at = {}, list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+    const kinds = [[/^<span class="dim">The crowd spares (.+)\.<\/span>$/, n => `<span class="dim">The crowd spares ${list(n)}.</span>`], [/^<span class="dim">(.+) is slain\.<\/span>$/, n => `<span class="dim">${list(n.map((x, i) => i ? x.replace(/^The /, 'the ') : x))} ${n.length > 1 ? 'are' : 'is'} slain.</span>`],
+      [/^<span class="gold">A deed for the annals: (<b>.+<\/b>)\.<\/span>$/, n => `<span class="gold">${n.length > 1 ? 'Deeds' : 'A deed'} for the annals: ${list(n)}.</span>`]];
+    for (const l of lines) { const k = kinds.findIndex(([re]) => re.test(l)); if (k < 0) { out.push(l); continue; } const m = kinds[k][0].exec(l)[1]; if (at[k] === undefined) { at[k] = out.length; out.push([m]); } else out[at[k]].push(m); }
+    return out.map((l, i) => Array.isArray(l) ? kinds[Object.keys(at).find(k => at[k] === i)][1](l) : l); };
+  const then = raw => { const lines = told(raw || []); return lines.length ? `<div class="resthen${lines.length > 4 ? ' pair' : ''}"><div class="lbl">What followed</div><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''; };
   if (f.wild) {
     // Whatever goes wrong in the reckoning, the player is never left looking at the last frame of a fight with no way on.
     let w;
