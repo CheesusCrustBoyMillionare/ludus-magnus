@@ -2101,18 +2101,21 @@ function viewSmith() {
   const wornAll = G.roster.flatMap(g => SLOTS.map(k => g.gear && g.gear[k]).filter(Boolean));
   const it = keepSel('isel', S.stock.concat(mine, wornAll)), own = !!it && G.armoury.includes(it), wearer = it ? G.roster.find(g => SLOTS.some(k => g.gear && g.gear[k] === it)) : null, yours = own || !!wearer;
   noteItems();
+  // The forge is read whole in the room under its picture, so the pictures are as big as the room allows: the stall in
+  // one row (smaller past five pieces), the racks in one or two, and a line to a man in the table of what they wear.
+  const stallSz = S.stock.length > 5 ? 48 : 72, rackSz = mine.length > 10 ? 36 : mine.length > 7 ? 48 : 72, kitSz = G.roster.length > 8 ? 20 : G.roster.length > 4 ? 24 : 36;
   // the stall: a tile to a piece, with its picture, what it is, who it would better, and its price
-  const row = x => lrow('isel', x.id, `<span class="dpic" data-cmp="${x.id}">${itemArt(x, 72)}${best(x).length ? `<u class="up">&#9650;</u>` : ''}${x.pride ? `<u class="pride">&#9733;</u>` : ''}</span>
+  const row = x => lrow('isel', x.id, `<span class="dpic" data-cmp="${x.id}">${itemArt(x, stallSz)}${best(x).length ? `<u class="up">&#9650;</u>` : ''}${x.pride ? `<u class="pride">&#9733;</u>` : ''}</span>
       <span class="nm"><span class="rar r${x.r}">${RARITY[x.r]}</span> ${x.slot === 'weapon' ? WEAPON_NAMES[x.cls] : SLOT_INFO[x.slot].piece}</span>
       <small${best(x).length ? tip('Better than what they wear now: ' + best(x).join(', ') + '.') : x.pride ? tip('The smith is proudest of this piece. He sells it 20% cheaper, so that it will be seen in the arena.') : ''}>${best(x).length ? `<span class="good">for ${best(x).length === 1 ? best(x)[0] : best(x).length + ' men'}</span>` : x.slot === 'weapon' && !G.roster.some(g => g.cls === x.cls) ? '<span class="dim">no one can use it</span>' : `<span class="dim">${itemGist(x)}</span>`}</small>
       <b class="num ${G.denarii < buyPrice(x) ? 'bad' : 'gold'}">${buyPrice(x)}</b>`, 'stile');
   const stock = S.stock.map(x => row(x)).join('') || '<div class="listnote">He has sold everything he had. Come back on the next market day.</div>';
-  const tile = x => `<button ${tileLook(x, 'rtile big' + (ui.isel === x.id ? ' sel' : ''))} data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, 72)}${best(x).length ? '<u>&#9650;</u>' : ''}</button>`;
+  const tile = x => `<button ${tileLook(x, 'rtile big' + (ui.isel === x.id ? ' sel' : ''))} data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, rackSz)}${best(x).length ? '<u>&#9650;</u>' : ''}</button>`;
   const racks = mine.length ? mine.map(tile).join('') : '<div class="listnote">The racks are empty. A piece you buy without giving it to a man waits here.</div>';
   // every man's kit at a glance: one cell a slot
   const kit = G.roster.map(g => {
     const gs = gearStats(g);
-    return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, 36)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? 'a practice ' + WEAPON_NAMES[g.cls] : 'nothing'}.`)}>${slotPic(null, slot, 36)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? 'A full harness, all of one grade: 14% more protection.' : 'A full harness: 8% more protection. All five pieces of one grade would make it 14%.') : ''}>+${gs.dmg.toFixed(0)} dmg &middot; ${gs.armor.toFixed(1)} off${gs.full === 2 ? '+' : ''}</small></div>`;
+    return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, kitSz)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? 'a practice ' + WEAPON_NAMES[g.cls] : 'nothing'}.`)}>${slotPic(null, slot, kitSz)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? 'A full harness, all of one grade: 14% more protection.' : 'A full harness: 8% more protection. All five pieces of one grade would make it 14%.') : ''}>+${gs.dmg.toFixed(0)} dmg &middot; ${gs.armor.toFixed(1)} off${gs.full === 2 ? '+' : ''}</small></div>`;
   }).join('');
   const kitHead = `<div class="kitrow head"><span class="nm"></span>${SLOTS.map(slot => `<span${tip(SLOT_INFO[slot].name)}>${ic('slot-' + slot)}</span>`).join('')}<small></small></div>`;
   let card = '';
@@ -2126,7 +2129,7 @@ function viewSmith() {
         ${wearer ? '' : own ? `<button class="mini ${dl.d > 0.05 ? 'primary' : ''}" data-act="equip" data-v="${g.id}" data-w="${it.id}">Give him</button>`
               : `<button class="mini ${dl.d > 0.05 ? 'primary' : ''}" data-act="smithgive" data-v="${it.id}" data-w="${g.id}" ${short ? 'disabled' : ''}>Buy for him</button>`}</div>`;
     }).join('');
-    card = `<div class="panel item"><div class="itemhead">${itemArt(it, 108)}<div style="flex:1"><h3>${itemTag(it)}</h3>
+    card = `<div class="panel item"><div class="itemhead">${itemArt(it, 72)}<div style="flex:1"><h3>${itemTag(it)}</h3>
       <div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">${SLOT_INFO[it.slot].name}${it.slot === 'weapon' ? ' &middot; ' + CLASSES[it.cls].name : ''}</div>
       <div style="font-size:13px;margin-top:3px">${itemEffect(it)}</div></div></div>
       ${yours ? (() => {
@@ -2140,29 +2143,29 @@ function viewSmith() {
     </div>`;
   }
   const up = lv < 4 ? SMITH_COST[lv] : 0;
-  const forge = `<div class="panel" style="margin-top:8px"><div class="row">
+  const forge = `<div class="panel forge"><div class="row">
       <div style="flex:1;min-width:200px"><h3${tip('smithlevel')}>${SMITH_NAMES[lv]} <span class="pips">${'●'.repeat(lv)}${'○'.repeat(4 - lv)}</span></h3>
-      <div class="dim" style="font-size:13px">Offers ${4 + lv} pieces each market day, graded ${range[0]} to ${range[range.length - 1]}.${lv < 4 ? ` <span class="gold">Improved: ${5 + lv} pieces, graded ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0)[0]} to ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0).slice(-1)[0]}.</span>` : ' There is no finer forge in the empire.'}</div></div>
+      <div class="dim forgesays">Offers ${4 + lv} pieces each market day, graded ${range[0]} to ${range[range.length - 1]}.${lv < 4 ? ` <span class="gold">Improved: ${5 + lv} pieces, graded ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0)[0]} to ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0).slice(-1)[0]}.</span>` : ' There is no finer forge in the empire.'}</div></div>
       ${lv < 4 ? `<div style="text-align:right"><button data-act="smithup" ${G.denarii < up ? 'disabled' : ''}>Improve the forge &mdash; ${up}</button>${G.denarii < up ? `<small class="bad" style="display:block;font-size:11px">short by ${up - G.denarii}</small>` : ''}</div>` : ''}
     </div>
-    <div class="workrow" style="margin-top:6px"><span class="lbl"${tip(`Pay now, 20% over the usual price, and the piece you order is on your racks on the next market day: grade ${RARITY[forgeMax()]}, the best this forge makes. About ${Math.round(masterChance('order') * 100)} times in 100 it comes out master-wrought: permanently better than its grade.`)}>Commission</span>
+    <div class="workrow"><span class="lbl"${tip(`Pay now, 20% over the usual price, and the piece you order is on your racks on the next market day: grade ${RARITY[forgeMax()]}, the best this forge makes. About ${Math.round(masterChance('order') * 100)} times in 100 it comes out master-wrought: permanently better than its grade.`)}>Commission</span>
       ${S.order ? `<b class="gold">${RARITY[S.order.r]} ${S.order.slot === 'weapon' ? WEAPON_NAMES[S.order.cls] : SLOT_INFO[S.order.slot].piece}</b> <small class="dim">ready on the next market day</small>`
         : [...new Set(G.roster.map(g => g.cls))].map(k => `<button class="mini" data-act="smithorder" data-v="weapon" data-w="${k}" ${orderItemBlock('weapon') ? 'disabled' : ''}${tip(`A grade ${RARITY[forgeMax()]} ${WEAPON_NAMES[k]} for ${orderItemCost('weapon')}.`)}>${WEAPON_NAMES[k]}</button>`).join('')
           + ARMOR_SLOTS.map(k => `<button class="mini" data-act="smithorder" data-v="${k}" ${orderItemBlock(k) ? 'disabled' : ''}${tip(`A grade ${RARITY[forgeMax()]} ${SLOT_INFO[k].piece} for ${orderItemCost(k)}.`)}>${SLOT_INFO[k].piece}</button>`).join('')}</div>
-    ${outclassed().length ? `<div class="workrow" style="margin-top:4px"><span class="lbl">Racks</span><button class="mini ${ui.clearArm ? 'primary' : ''}" data-act="smithclear"${tip(`Sells the ${outclassed().length} spare piece${outclassed().length === 1 ? '' : 's'} that would not improve any of your men and are not the best of their kind on the racks: ${outclassed().map(x => RARITY[x.r] + ' ' + itemName(x)).join(', ')}.`)}>${ui.clearArm ? 'Sure? ' : ''}Sell what no one needs &mdash; ${outclassed().reduce((n, x) => n + Math.round(itemPrice(x) / 2), 0)}</button></div>` : ''}
+    ${outclassed().length ? `<div class="workrow"><span class="lbl">Racks</span><button class="mini ${ui.clearArm ? 'primary' : ''}" data-act="smithclear"${tip(`Sells the ${outclassed().length} spare piece${outclassed().length === 1 ? '' : 's'} that would not improve any of your men and are not the best of their kind on the racks: ${outclassed().map(x => RARITY[x.r] + ' ' + itemName(x)).join(', ')}.`)}>${ui.clearArm ? 'Sure? ' : ''}Sell what no one needs &mdash; ${outclassed().reduce((n, x) => n + Math.round(itemPrice(x) / 2), 0)}</button></div>` : ''}
     ${armourerRow()}
     </div>`;
   return `<div class="fill even">
     <div><h2>For sale <small>${S.stock.length} piece${S.stock.length === 1 ? '' : 's'}</small></h2>
-      <div class="panel schoolbar"><div class="tally">
+      <div class="daymore mkt">
         <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
         <span${tip('The smith lays out new pieces every market day (every fifth day); what he has not sold is gone.')}>new stock ${dg === 0 ? '<b>today</b>' : `in <b class="num">${dg}</b> day${dg === 1 ? '' : 's'}`}</span>
         <span${tip('armoury')}><b class="num">${G.armoury.length}</b> spare on your racks</span>
-        <span${tip('rarity')}>grades ${RARITY.map((r, k) => `<span class="rar r${k}">${r}</span>`).join('')}</span></div></div>
-      <div class="pane" data-pane="smith"><div class="panel list stall">${stock}</div>
-      <h2${tip('armoury')}>Your armoury <small>${G.armoury.length} spare ${G.armoury.length === 1 ? 'piece' : 'pieces'} &middot; &#9650; a gain for someone</small></h2><div class="panel racks">${racks}</div>
-      ${kit ? `<h2>What your men wear</h2><div class="panel kit ${G.roster.length > 4 ? 'two' : ''}">${kitHead}${G.roster.length > 4 ? kitHead : ''}${kit}</div>` : ''}</div></div>
-    <div><h2>The piece</h2><div class="pane" data-pane="piece">${card}${forge}</div></div>
+        <span${tip('rarity')}>grades ${RARITY.map((r, k) => `<span class="rar r${k}">${r}</span>`).join('')}</span></div>
+      <div class="pane" data-pane="smith"><div class="panel list stall ${S.stock.length > 5 ? 'row8' : ''}">${stock}</div>
+      <div class="subhead"${tip('armoury')}><span>Your armoury</span><small>${G.armoury.length} spare ${G.armoury.length === 1 ? 'piece' : 'pieces'} &middot; &#9650; a gain for someone</small></div><div class="panel racks">${racks}</div>
+      ${kit ? `<div class="subhead"><span>What your men wear</span></div><div class="panel kit ${G.roster.length > 4 ? 'two' : ''}" style="--kc:${kitSz}px">${kitHead}${G.roster.length > 4 ? kitHead : ''}${kit}</div>` : ''}</div></div>
+    <div><div class="pane" data-pane="piece">${card}${forge}</div></div>
   </div>`;
 }
 

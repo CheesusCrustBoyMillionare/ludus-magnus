@@ -1377,6 +1377,27 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .panel.list.sellmen .lrow { min-height: 0; height: 24px; padding: 0 6px; gap: 5px; } .panel.list.sellmen .lrow button { padding: 0 6px; font-size: 10px; }
 .panel.list.fourup { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 6px; }
 .mancol > .dossier { flex: 1 1 auto; min-height: 0; }
+/* The forge, read whole: the stall is one row of tiles, the racks one or two, a man takes a line of the table of what
+   they wear, and the piece's card (with who could wear it, a line each) and the forge's own panel share the other column. */
+[data-pane="smith"], [data-pane="piece"] { margin-top: 6px; }
+#view [data-pane="smith"] .subhead { margin-top: 6px; }
+#view .panel.list.stall.row8 { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; padding: 4px; }
+#view .panel.list.stall.row8 .lrow.stile { padding: 3px 2px; gap: 1px; } #view .panel.list.stall.row8 .lrow.stile .nm { font-size: 11px; } #view .panel.list.stall.row8 .lrow.stile small { font-size: 10px; } #view .panel.list.stall.row8 .lrow.stile b { font-size: 13px; }
+#view [data-pane="smith"] .panel.racks { gap: 4px; padding: 6px 8px; }
+#view [data-pane="smith"] .panel.kit { padding: 4px 9px; gap: 1px 16px; }
+#view [data-pane="smith"] .panel.kit.two { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1px; }
+#view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)) minmax(88px, auto); gap: 3px; margin: 0; font-size: 12px; line-height: 1.1; }
+#view [data-pane="smith"] .panel.kit .kitrow .nm, #view [data-pane="smith"] .panel.kit .kitrow small, #view [data-pane="smith"] .panel.kit .kitrow .kc { grid-column: auto; grid-row: auto; }
+#view [data-pane="smith"] .panel.kit .kitrow small { font-size: 10px; white-space: nowrap; }
+#view [data-pane="smith"] .kc .itemart.none { width: var(--kc, 36px); height: var(--kc, 36px); } #view [data-pane="smith"] .kc .itemart.none .ic { width: 60%; height: 60%; }
+#view [data-pane="smith"] .panel.kit .kitrow.head { display: grid; } #view [data-pane="smith"] .panel.kit .kitrow.head .ic { width: 12px; height: 12px; }
+#view [data-pane="piece"] .panel.item { padding: 7px 13px; } #view [data-pane="piece"] .wearers:not(.twoup) .lrow { min-height: 30px; padding-top: 1px; padding-bottom: 1px; } #view [data-pane="piece"] .item .buyrow { margin-bottom: 4px !important; } #view [data-pane="piece"] .itemhead { margin-bottom: 6px; }
+#view [data-pane="piece"] .wearers.twoup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#view [data-pane="piece"] .wearers.twoup .lrow { grid-template-columns: minmax(0, 1fr) auto auto; min-height: 0; height: 22px; padding: 0 2px; column-gap: 6px; }
+#view [data-pane="piece"] .wearers.twoup .lrow .end { grid-column: 2; grid-row: 1; font-size: 11px; } #view [data-pane="piece"] .wearers.twoup .lrow button { grid-column: 3; grid-row: 1; padding: 0 6px; font-size: 10px; }
+#view [data-pane="piece"] .wearers.twoup .lrow .t small.inl { display: none; }
+.panel.forge { margin-top: 6px; padding: 6px 13px; } .panel.forge .workrow { margin: 4px 0 0 !important; }
+.forgesays { font-size: 12.5px; line-height: 1.3; }
 @media (max-width: 720px) {      /* on a phone the page scrolls anyway: what was closed up to one line folds again */
   .bout h3 { flex-wrap: wrap; } .bout h3 .bt { white-space: normal; }
   .panel.bout { grid-template-columns: minmax(0, 1fr); } .panel.bout .foelist.grid2, .lastgames .gresrows.two { grid-template-columns: minmax(0, 1fr); }
@@ -1386,6 +1407,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
   .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
   .panel.list.sellmen .lrow { height: auto; min-height: 24px; }
+  #view .panel.list.stall.row8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } #view [data-pane="smith"] .panel.kit.two, #view [data-pane="piece"] .wearers.twoup { grid-template-columns: minmax(0, 1fr); } #view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)); } #view [data-pane="smith"] .panel.kit .kitrow small { grid-column: 1 / -1; text-align: left; }
   [data-pane="market"] .panel.list.dense .lrow.lud { height: auto; padding-top: 2px; padding-bottom: 2px; } [data-pane="market"] .panel.list.dense .lrow.lud .grow { display: block; }
   [data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 30px !important; height: 35px !important; } [data-pane="market"] .panel.list.dense .l2 .chip:not(.gold) { display: inline-block; } [data-pane="market"] .panel.list.dense .end.price small { display: block; }
   .chead { flex-wrap: wrap; } .chead .subtabs { margin-left: 0; } [data-pane^="annals-"] .deeds { grid-template-columns: minmax(0, 1fr); } [data-pane^="annals-"] .deed { height: auto; } .panel.list.menlist { grid-template-columns: minmax(0, 1fr); } .dline { white-space: normal; }
