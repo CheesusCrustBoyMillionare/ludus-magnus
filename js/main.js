@@ -1618,7 +1618,7 @@ function tavernHtml() {
       <button data-act="tbook"${tip(`A bookmaker by the hearth takes bets on the bouts the rival houses fight against each other at the next games. He pays fair odds, less a 10% cut. One bet per games.${t.bet ? `\nYou have ${t.bet.stake} on ${houseDef(t.bet.on).name}.` : ''}`)}>The book${t.bet ? ` &middot; ${t.bet.stake} down` : ''}</button>
       <button data-act="tdice"${tip(`Three dice each. The higher throw wins the stake, and you lose a tie. ${diceLeft()} of ${DICE_THROWS} throws left today.`)}>Dice &middot; ${diceLeft()}</button>
       <button class="${armed ? 'primary' : ''}" data-act="tnight" ${nwhy ? 'disabled' : ''}${tip(`Buy every fit man at home a night here, once between one games and the next: morale +10 and fatigue +8 for each. Sometimes two of them come home friends, or learn something from an old fighter. Sometimes there is a brawl with another house's men, and one of yours is hurt for a day.${nwhy ? '\n' + nwhy : ''}`)}>${armed ? 'Sure?' : `A night for the men${nwhy ? '' : ` &mdash; ${nightCost()}`}`}</button></div>
-    <div class="keeper">${tavernTalk()}</div>${said}</div>`;
+    ${said || `<div class="keeper"${tip(tavernTalk())}>${tavernTalk()}</div>`}</div>`;
 }
 function bookModal(msg) {
   const t = G.tavern || {}, days = daysToGames(), bet = t.bet;
@@ -1649,8 +1649,7 @@ function diceModal(res) {
 // ---- visiting houses: another player's school, brought in by a code (the rules are in sim.js) ----
 function visitorRows() {
   const today = (G.bouts || []).filter(b => !b.done && b.visitId);
-  return (G.visitors || []).map(X => lrow('hsel', X.id, `<span class="rk">&nbsp;</span><div class="grow"><span class="t">${swatch(X.id)}${X.name}</span>
-      <small>${X.won + X.lost ? `${X.lost}&ndash;${X.won} to you` : 'never met'} &middot; ${X.men.length ? `${X.men.length} ${X.men.length === 1 ? 'man' : 'men'}` : '<span class="bad">no man left</span>'} &middot; as they stood on their day ${X.day}${today.some(b => b.visitId === X.id) ? ' &middot; <span class="gold">on today\'s card</span>' : ''}</small></div>`)).join('');
+  return (G.visitors || []).map(X => `<span class="chip pick vis ${ui.hsel === X.id ? 'on' : ''}" data-act="rowsel" data-v="hsel" data-w="${X.id}"${tip(`${X.name}: ${X.won + X.lost ? `${X.lost} to you, ${X.won} to them` : 'never met'}. ${X.men.length ? `${X.men.length} ${X.men.length === 1 ? 'man' : 'men'}` : 'No man left'}, as they stood on their day ${X.day}.${today.some(b => b.visitId === X.id) ? '\nOn today\'s card.' : ''}`)}>${swatch(X.id)}${X.name} <small>${X.won + X.lost ? `${X.lost}&ndash;${X.won}` : X.men.length ? X.men.length + ' men' : 'none left'}${today.some(b => b.visitId === X.id) ? ' &middot; today' : ''}</small></span>`).join('');
 }
 function visitorDetail(X) {
   const men = X.men.slice().sort((a, b) => rating(b) - rating(a)), best = G.roster.slice().sort((a, b) => rating(b) - rating(a))[0];
@@ -1665,21 +1664,18 @@ function visitorDetail(X) {
       ${best ? `<span class="end num ${rating(e) > rating(best) ? 'bad' : 'dim'}"${tip(`Against ${best.name}, your strongest, at power ${rating(best)}.`)}>${rating(e) > rating(best) ? '+' : ''}${rating(e) - rating(best) || '='}</span>` : ''}
     </div>`).join('');
   return `<div class="panel housecard" style="border-left:6px solid ${X.col}">
-      <div><b>A house from another province.</b> <span class="dim">These are another player's men, as they stood on day ${X.day} of their own game. Nothing done to them here reaches the game they came from.</span></div>
       <div class="kvs">
         <div><span>Against you</span><b class="num">${X.won}&ndash;${X.lost}</b><small>${X.won + X.lost ? 'bouts they won, then bouts you won' : 'never met'}</small></div>
         <div><span>At home</span><b class="num">${X.fame}</b><small>fame: the ${TIERS[home].name}</small></div>
         <div><span>Slain here</span><b class="num">${X.slain.length}</b><small>${X.slain.length ? X.slain.slice(-3).join(', ') : 'none of them'}</small></div>
         <div><span>Styles</span><b class="sks">${styles || '&ndash;'}</b><small>${men.length} ${men.length === 1 ? 'man' : 'men'} in town</small></div>
       </div>
-      <div class="deals"><span class="lbl">The house</span>
+      <div class="deals"><span class="lbl"${tip(`These are another player's men, as they stood on day ${X.day} of their own game. Nothing done to them here reaches the game they came from.\nA visiting house sends men to one bout at the games. With more than one in town, they take it in turns.`)}>From another province</span>
         <button data-act="visitopen"${tip('A newer code from the same player replaces these men with the house as it stands now. Its record against you is kept.')}>Bring a newer code</button>
-        <button class="${armed ? 'primary' : ''}" data-act="visitgo" data-v="${X.id}"${tip('The house leaves town, and its record against you goes with it. A bout against it that has not been fought comes off today\'s card.')}>${armed ? 'Sure?' : 'Send them home'}</button></div>
-      ${card.length ? `<div class="gold" style="font-size:13px">On today's card: ${card.map(b => b.size === 1 ? 'a duel' : b.size + ' a side').join('; ')}.</div>`
-        : men.length ? '<div class="dim" style="font-size:13px">A visiting house sends men to one bout at the games. With more than one in town, they take it in turns.</div>'
-        : '<div class="bad" style="font-size:13px">No man of theirs is left alive here. A newer code brings the house back.</div>'}
+        <button class="${armed ? 'primary' : ''}" data-act="visitgo" data-v="${X.id}"${tip('The house leaves town, and its record against you goes with it. A bout against it that has not been fought comes off today\'s card.')}>${armed ? 'Sure?' : 'Send them home'}</button>
+        ${card.length ? `<span class="gold">On today's card: ${card.map(b => b.size === 1 ? 'a duel' : b.size + ' a side').join('; ')}.</span>` : men.length ? '' : '<span class="bad">No man of theirs is left alive here. A newer code brings the house back.</span>'}</div>
     </div>
-    <div class="panel list">${list}</div>`;
+    <div class="panel list ${men.length > 4 ? 'twoup' : ''}">${list}</div>`;
 }
 function visitModal() {
   const code = houseCode(), n = codeMen().length, full = (G.visitors || []).length;
@@ -1751,33 +1747,37 @@ function viewRivals() {
         ${deal('spar', 'Train against them', `A day in their yard for every fit man you have at home: about a day and a half of training in ${STAT_NAMES[sparStat(H)].toLowerCase()}, which is what this house does best, and some fatigue. Only a house you have no real quarrel with (a feud under ${SPAR_FEUD}) will have you.`)}
         ${deal('gift', 'Send a gift', 'Wine and hounds for their lanista: the feud eases by 20.')}
         ${deal('challenge', H.called ? 'Called out' : 'Call them out', 'Their champion against a man of yours at the next games, for a double purse and double fame. The feud deepens by 10; win, and their renown falls. Fail to appear and it costs you fame, favour and your men\'s respect.')}
-        ${deal('sabotage', 'Sabotage', 'A two-in-three chance that their best man misses the next games and their renown falls. Otherwise your man is caught: Magistrate favour -10, fame -5, and the feud deepens by 25.')}</div>${said}`;
+        ${deal('sabotage', 'Sabotage', 'A two-in-three chance that their best man misses the next games and their renown falls. Otherwise your man is caught: Magistrate favour -10, fame -5, and the feud deepens by 25.')}</div>`;
+    // what came of today's dealing with them is said where their way of fighting is told, for the day
+    const head = said || `<div class="today"><span class="lbl">Their way</span><div>${typeof way === 'function' ? way() : way}</div></div>`;
     detail = `<div class="panel housecard" style="border-left:6px solid ${d.col}">
-        <div><b>${d.lanista}.</b> <span class="dim">${d.blurb}</span></div>
-        <div class="today"><span class="lbl">Their way</span><div>${typeof way === 'function' ? way() : way}</div></div>
+        ${head}
         <div class="kvs">
-          <div><span>Renown</span><b class="num">${H.prestige}</b><small>${H.prestige > G.fame ? `${H.prestige - G.fame} above you: beating them earns extra fame` : `${G.fame - H.prestige} below you`}</small></div>
+          <div><span>Renown</span><b class="num">${H.prestige}</b><small${H.prestige > G.fame ? tip('Beating a house that stands above you earns extra fame.') : ''}>${H.prestige > G.fame ? `${H.prestige - G.fame} above you` : `${G.fame - H.prestige} below you`}</small></div>
           <div><span>Against you</span><b class="num">${H.won}&ndash;${H.lost}</b><small class="form"${tip('Their last five results against anyone, oldest first: W won, L lost.')}>${form}</small></div>
-          <div><span>Feud</span><b class="num ${H.grudge >= 40 ? 'bad' : ''}">${Math.round(H.grudge)}</b><small>${feudWord(H.grudge)}${H.grudge >= 40 ? ': their champion will call you out' : `, ${Math.ceil(40 - H.grudge)} short of a challenge`}</small></div>
-          <div><span>Styles</span><b class="sks">${styles || '&ndash;'}</b><small>${lead && lead[1] ? (mineBeat(lead[0]) ? `${mineBeat(lead[0])} of yours beat their ${STAT_NAMES[lead[0]].toLowerCase()} men` : `none of yours beats ${STAT_NAMES[lead[0]].toLowerCase()}: train ${STAT_NAMES[STYLE_LOSES[lead[0]]].toLowerCase()}`) : ''}</small></div>
+          <div><span>Feud</span><b class="num ${H.grudge >= 40 ? 'bad' : ''}">${Math.round(H.grudge)}</b><small${tip(`${H.grudge >= 40 ? 'Their champion will call you out at the games.' : `${Math.ceil(40 - H.grudge)} short of the mark at which their champion calls you out.`}\n${TIPS.feud}`)}>${feudWord(H.grudge)}${H.grudge >= 40 ? ': a challenge' : `, ${Math.ceil(40 - H.grudge)} short`}</small></div>
+          <div><span>Styles</span><b class="sks">${styles || '&ndash;'}</b><small${lead && lead[1] ? tip(mineBeat(lead[0]) ? `${mineBeat(lead[0])} of your men fight in the style that beats their ${STAT_NAMES[lead[0]].toLowerCase()} men, of whom they have most.` : `None of your men fights in the style that beats ${STAT_NAMES[lead[0]].toLowerCase()}, which most of theirs use: train ${STAT_NAMES[STYLE_LOSES[lead[0]]].toLowerCase()}.`) : ''}>${lead && lead[1] ? (mineBeat(lead[0]) ? `${mineBeat(lead[0])} of yours beat ${STAT_NAMES[lead[0]].toLowerCase()}` : `<span class="bad">none of yours beats ${STAT_NAMES[lead[0]].toLowerCase()}</span>`) : ''}</small></div>
         </div>
         ${deals}
-        ${card.length ? `<div class="gold" style="font-size:13px">On today's card: ${card.map(b => `${b.grudge ? 'a grudge match' : b.called ? 'your challenge' : b.size === 1 ? 'a duel' : b.size + ' a side'}${b.death ? ', to the death' : ''}`).join('; ')}.</div>` : ''}
+        ${card.length ? `<div class="gold oncard">On today's card: ${card.map(b => `${b.grudge ? 'a grudge match' : b.called ? 'your challenge' : b.size === 1 ? 'a duel' : b.size + ' a side'}${b.death ? ', to the death' : ''}`).join('; ')}.</div>` : ''}
       </div>
-      <div class="panel list">${list}</div>`;
+      <div class="panel list ${men.length > 4 ? 'twoup' : ''}">${list}</div>`;
   } else if (X) detail = visitorDetail(X);
+  // The left column is read whole in the room under the tavern's picture: the heading and where you stand share a line,
+  // a house takes one line of the table, a visiting house is a chip, and the word from the other schools has what lines
+  // are left (four, fewer as the visitors' chips take a row or two, or the tavern has something to say).
+  const vis = (G.visitors || []).length, news = (G.rivalMoves || []).map(x => ({ d: x.d + 0.5, x })).concat((G.rivalNews || []).map(x => ({ d: x.d, x }))).sort((a, b) => b.d - a.d)
+    .slice(0, Math.max(0, 4 - (vis > 3 ? 3 : vis > 2 ? 2 : vis ? 1 : 0) - (ui.tavMsg && ui.tavMsg.day === G.day ? 2 : 0)));
   return `<div class="fill even">
-    <div><h2>Standing <small>renown, and the feud with each house</small></h2>
-      <div class="panel schoolbar"><div class="tally">
+    <div><div class="schoolbar phead"><h2${tip('Renown, and the feud with each house.\nKilling a house\'s men, or losing yours to them, deepens the feud. At the mark on the red bar (40) their champion calls you out; answer it and the feud cools, whoever wins.')}>Standing</h2><div class="tally">
         <span class="${mine === 0 ? 'gold' : ''}"><b class="num">${ordinal(mine + 1)}</b> of ${rows.length}</span>
         ${above ? `<span${tip('Renown comes from fame: win bouts, and beat houses that stand above you.')}><b class="num">${above.p - G.fame + 1}</b> fame to pass ${above.name}</span>` : '<span class="gold">no one stands above you</span>'}
-        ${call ? `<span class="bad"><b>${call.house} has called you out today.</b> Leave it unanswered and it costs you.</span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${feudWord(hot.grudge).toLowerCase()} with ${houseDef(hot.id).name}</span>` : '<span>no feud worth the name</span>'}</div></div>
-      <div class="pane" data-pane="houses">${tavernHtml()}<div class="panel list standing">${table}</div>
-      <div class="listnote">Killing a house's men, or losing yours to them, deepens the feud. At the mark on the red bar (40) their champion calls you out; answer it and the feud cools, whoever wins.</div>
-      <h2>Visiting houses <small>other players' schools, brought here by a code</small></h2>
-      <div class="panel list visitlist">${visitorRows()}<div class="listnote">${(G.visitors || []).length ? '' : 'A friend who plays can send you their house as a code, and take yours. Their men then turn up at your games. '}<button class="mini" data-act="visitopen">Exchange codes</button></div></div>
-      ${(G.rivalNews || []).length + (G.rivalMoves || []).length ? `<h2>Word from the other schools</h2><div class="panel rnews">${(G.rivalMoves || []).map(x => ({ d: x.d + 0.5, x })).concat((G.rivalNews || []).map(x => ({ d: x.d, x }))).sort((a, b) => b.d - a.d).slice(0, 4).map(({ x }) => x.text ? `<div><span class="d">Day ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div><span class="d">Day ${x.d}</span><span>${swatch(x.w)}<b>${houseDef(x.w).name}</b> beat ${swatch(x.l)}${houseDef(x.l).name} <small>${x.by} carried it</small></span></div>`).join('')}</div>` : ''}</div></div>
-    <div><h2>${d ? d.name : X ? X.name : 'Rival houses'} <small>${H ? H.roster.length + ' fighters' : X ? X.men.length + ' fighters, from another province' : ''}</small></h2><div class="pane" data-pane="house-${S ? S.id : ''}">${detail}</div></div>
+        ${call ? `<span class="bad"${tip('Leave it unanswered and it costs you.')}><b>${call.house} calls you out today</b></span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${feudWord(hot.grudge).toLowerCase()} with ${houseDef(hot.id).name}</span>` : '<span>no feud worth the name</span>'}</div></div>
+      <div class="pane" data-pane="houses">${tavernHtml()}<div class="panel list standing oneline">${table}</div>
+      <div class="subhead"><span>Visiting houses</span><small>other players' schools, brought here by a code</small><button class="mini" data-act="visitopen"${tip('A friend who plays can send you their house as a code, and take yours. Their men then turn up at your games.')}>Exchange codes</button></div>
+      ${vis ? `<div class="readymen">${visitorRows()}</div>` : ''}
+      ${news.length ? `<div class="subhead"><span>Word from the other schools</span></div><div class="rnews">${news.map(({ x }) => x.text ? `<div><span class="d">Day ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div><span class="d">Day ${x.d}</span><span>${swatch(x.w)}<b>${houseDef(x.w).name}</b> beat ${swatch(x.l)}${houseDef(x.l).name} <small>${x.by} carried it</small></span></div>`).join('')}</div>` : ''}</div></div>
+    <div><h2>${d ? d.name : X ? X.name : 'Rival houses'} <small${d ? tip(d.blurb) : ''}>${H ? `${d.lanista} &middot; ${H.roster.length} fighters` : X ? X.men.length + ' fighters, from another province' : ''}</small></h2><div class="pane" data-pane="house-${S ? S.id : ''}">${detail}</div></div>
   </div>`;
 }
 

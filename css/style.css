@@ -1315,12 +1315,41 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .festcard h3 span { cursor: help; }
 [data-pane="road"] .standings { margin-bottom: 0; padding: 8px 12px; }
 [data-pane="road"] .rankrow { padding-top: 1px; padding-bottom: 1px; }
+/* The tavern's screen, read whole: a house takes one line of the standing, a visiting house is a chip, and a house's
+   own card says each thing on one line, with its men two abreast when there are more than four. */
+[data-pane="houses"], [data-pane^="house-"] { margin-top: 6px; }
+.panel.tavbar { padding: 4px 9px 5px; gap: 3px; }
+.tavbar .keeper { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+.tavbar .deals button { padding: 1px 9px; }
+.panel.list.standing.oneline .lrow { height: 25px; } .standing.oneline .end { width: 62px; white-space: nowrap; } .standing.oneline .end .trend { display: inline; margin-left: 4px; font-size: 9.5px; }
+.standing.oneline .lrow .grow > small { font-size: 11.5px; } .standing.oneline .lrow .grow .t { flex: none; }
+.schoolbar.phead .tally { row-gap: 0; }
+.subhead button.mini { flex: none; margin-left: auto; align-self: center; padding: 0 8px; font-size: 10.5px; }
+.chip.pick.vis { margin: 0; padding: 2px 8px; } .chip.pick.vis small { text-transform: none; letter-spacing: 0; font-size: 10.5px; opacity: .8; }
+.chip.pick.vis .swatch { margin-right: 5px; }
+[data-pane="houses"] .subhead { margin-top: 6px; }
+[data-pane="houses"] .rnews { display: grid; gap: 1px; font-size: 12.5px; line-height: 1.3; }
+[data-pane="houses"] .rnews > div > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-pane^="house-"] .panel.housecard { padding: 8px 12px; margin-bottom: 6px; }
+[data-pane^="house-"] .housecard .today { padding: 3px 9px; }
+[data-pane^="house-"] .housecard .kvs small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-pane^="house-"] .housecard .kvs small .bad { color: #f08a7c; }
+[data-pane^="house-"] .housecard .deals { flex-wrap: nowrap; gap: 4px; } [data-pane^="house-"] .housecard .deals button { padding: 2px 6px; font-size: 10.5px; white-space: nowrap; }
+[data-pane^="house-"] .housecard .deals > span:not(.lbl) { font-size: 12px; min-width: 0; }
+[data-pane^="house-"] .housecard .dealmsg { font-size: 12px; padding: 3px 8px; }
+.housecard .oncard { font-size: 12.5px; }
+[data-pane^="house-"] .panel.list.twoup .lrow { min-height: 36px; padding: 1px 6px; gap: 6px; }
+[data-pane^="house-"] .panel.list.twoup .lrow canvas { width: 26px !important; height: 30px !important; }
+[data-pane^="house-"] .panel.list.twoup .lrow .l2 { height: 17px; margin-top: 0; } [data-pane^="house-"] .panel.list.twoup .lrow .t { line-height: 1.2; }
+[data-pane^="house-"] .panel.list.twoup .rivalrow .end { width: 22px; }
 @media (max-width: 720px) {      /* on a phone the page scrolls anyway: what was closed up to one line folds again */
   .bout h3 { flex-wrap: wrap; } .bout h3 .bt { white-space: normal; }
   .panel.bout { grid-template-columns: minmax(0, 1fr); } .panel.bout .foelist.grid2, .lastgames .gresrows.two { grid-template-columns: minmax(0, 1fr); }
   .panel.list.oneline .lrow, .panel.list.lastgames .lrow { height: auto; padding-top: 2px; padding-bottom: 2px; }
   .bout .fightrow, .panel.bout .wagerrow { flex-wrap: wrap; } .panel.bout .wagerrow .kinds { margin-left: 0; }
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
+  [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
+  .panel.list.standing.oneline .lrow { height: auto; } .tavbar .keeper { white-space: normal; }
 }
 
 /* ---- contracts: the terms men are sent on ---- */
