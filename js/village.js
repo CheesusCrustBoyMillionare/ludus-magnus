@@ -26,10 +26,15 @@ const isOut = key => typeof outPlace === 'function' && !!outPlace(key);
 // their shade, their chimneys smoke and their windows are lit at night, as any building's are.
 const VIL_HOUSES = [
   { x: 238, y: 30,  w: 46, h: 40, r: 24, kind: 1 }, { x: 292, y: 38,  w: 36, h: 32, r: 18, kind: 2 }, { x: 336, y: 32,  w: 20, h: 38, r: 22, kind: 0 },
-  { x: 384, y: 24,  w: 66, h: 46, r: 30, kind: 3 }, { x: 494, y: 34,  w: 40, h: 36, r: 20, kind: 1 }, { x: 540, y: 40,  w: 22, h: 30, r: 16, kind: 0 },
-  { x: 488, y: 112, w: 34, h: 36, r: 20, kind: 2 }, { x: 528, y: 104, w: 34, h: 44, r: 26, kind: 1 },
+  { x: 384, y: 24,  w: 66, h: 46, r: 30, kind: 3 }, { x: 492, y: 34,  w: 36, h: 36, r: 20, kind: 1 },
+  { x: 488, y: 112, w: 30, h: 36, r: 20, kind: 2 }, { x: 544, y: 22,  w: 28, h: 34, r: 18, kind: 0 },
 ];
 VIL_HOUSES.forEach(p => { p.dx = Math.round(p.x + p.w / 2); p.dy = p.y + p.h + 6; });
+// The east gate stands in the middle of the east wall, between the two streets, and both streets turn in to meet before
+// it: each runs straight as far as VIL_BEND[0], and from there slants across to the gate's own road, which begins at
+// VIL_BEND[1]. streetY: how far down the map the middle of a street is at x (lower: the lower street).
+const VIL_GATE = { x: 582, y: 121 }, VIL_BEND = [518, 554];
+const streetY = (x, lower) => { const y0 = lower ? 160 : 83; return y0 + (VIL_GATE.y - y0) * clamp((x - VIL_BEND[0]) / (VIL_BEND[1] - VIL_BEND[0]), 0, 1); };
 // Every door in the town that somebody might be going to: the places, and the houses.
 const VIL_DOORS = PLACES.concat(VIL_HOUSES);
 // Two cottages at the back of the east quarter, under the north wall; and where the school's stables stand on the
@@ -51,8 +56,8 @@ function arenaRaised() {
   G.arenaWas = L;
 }
 // Things in the way that are not buildings: the fountain, trees, the well.
-const VIL_TREES = [[98, 21], [477, 24], [580, 52], [6, 102], [140, 120], [248, 108], [342, 108], [480, 126], [584, 98], [20, 168], [300, 182], [440, 180], [150, 182], [560, 178], [370, 62], [458, 44]];
-const VIL_BLOCKS = [{ x: 286, y: 112, w: 20, h: 16 }, { x: 126, y: 176, w: 8, h: 6 }, { x: 366, y: 173, w: 30, h: 9 }].concat(VIL_TREES.map(([x, y]) => ({ x: x - 1, y: y - 2, w: 3, h: 3 })));      // a tree stops you at its trunk, not its shade
+const VIL_TREES = [[98, 21], [477, 24], [580, 52], [6, 102], [140, 120], [248, 108], [342, 108], [480, 126], [574, 86], [20, 168], [300, 182], [440, 180], [150, 182], [560, 180], [370, 62], [458, 44], [530, 124], [578, 162]];
+const VIL_BLOCKS = [{ x: 286, y: 112, w: 20, h: 16 }, { x: 126, y: 176, w: 8, h: 6 }, { x: 366, y: 173, w: 30, h: 9 }, { x: 572, y: 100, w: 18, h: 10 }, { x: 572, y: 131, w: 18, h: 10 }].concat(VIL_TREES.map(([x, y]) => ({ x: x - 1, y: y - 2, w: 3, h: 3 })));      // a tree stops you at its trunk, not its shade
 
 const vil = {
   x: 0, y: 0, face: 'down', walk: 0, moving: false, at: null,      // the lanista, and whose doorstep he stands on
@@ -133,7 +138,7 @@ function villageWalkTo(key, then) {
     vil.bound = { key, then: then || null };    // sent anywhere else: to its door first, in its picture (villageStep), and then out
     return;
   }
-  if (isOut(key)) { vil.bound = { key, then: then || null }; vil.then = null; vil.path = vilPath(vil.x, vil.y, 582, 83); return; }      // from the town to a place outside it: to the gate
+  if (isOut(key)) { vil.bound = { key, then: then || null }; vil.then = null; vil.path = vilPath(vil.x, vil.y, VIL_GATE.x, VIL_GATE.y); return; }      // from the town to a place outside it: to the gate
   vil.bound = null;
   if (giverOf(key) >= 0) {
     const i = giverOf(key), [sx, sy] = GIVER_STAND[i], talk = () => { vil.face = i === 2 ? 'up' : i === 1 ? 'right' : 'left'; if (typeof villageTalk === 'function') villageTalk(i); };
@@ -141,7 +146,7 @@ function villageWalkTo(key, then) {
     vil.then = talk; vil.path = vilPath(vil.x, vil.y, sx, sy) || vilPath(vil.x, vil.y, 296, 142);
     return;
   }
-  if (key === 'gate') { vil.then = null; vil.path = vilPath(vil.x, vil.y, 582, 83); return; }
+  if (key === 'gate') { vil.then = null; vil.path = vilPath(vil.x, vil.y, VIL_GATE.x, VIL_GATE.y); return; }
   if (key === 'fountain') { vil.then = () => { if (typeof villageTalk === 'function') villageTalk(); }; if (Math.hypot(vil.x - 296, vil.y - 142) < 8) { const f = vil.then; vil.then = null; f(); return; } vil.path = vilPath(vil.x, vil.y, 296, 142); return; }
   const p = placeOf(key);
   vil.then = then || null;
@@ -151,7 +156,7 @@ function villageWalkTo(key, then) {
 }
 // Which building a click landed on ('gate' for the way out of town).
 function villageAt(x, y) {
-  if (x > 566 && y > 58 && y < 102) return 'gate';
+  if (x > 566 && y > VIL_GATE.y - 25 && y < VIL_GATE.y + 19) return 'gate';
   if (typeof fountainFolk === 'function') { const n = fountainFolk().length;      // whoever is waiting in the square with work: each can be picked out, the nearest to the eye first
     for (const i of [2, 1, 0]) if (i < n && Math.abs(x - GIVER_AT[i][0]) <= 7 && y >= GIVER_AT[i][1] - 25 && y <= GIVER_AT[i][1] + 4) return 'giver' + i; }
   const p = PLACES.find(b => x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 9 && y <= b.y + b.h + 10);
@@ -253,7 +258,7 @@ function villageStep(dt, frozen) {
   }
   else if (!here) vil.at = null;
   // the east gate: walk into it and the school marches out, if it is open
-  if (vil.x > 578 && vil.y > 72 && vil.y < 94) { if (!vil.gated) { vil.gated = true; vil.path = null; villageStill(); if (typeof villageGate === 'function') villageGate(); } }
+  if (vil.x > 578 && vil.y > VIL_GATE.y - 11 && vil.y < VIL_GATE.y + 11) { if (!vil.gated) { vil.gated = true; vil.path = null; villageStill(); if (typeof villageGate === 'function') villageGate(); } }
   else if (vil.x < 570) vil.gated = false;
   townStep(dt);
 }
@@ -387,19 +392,32 @@ function villageLayer() {
   // the two streets and the lanes between them
   const road = (x, y, w, h) => { R(x, y, w, h, '#cdae78'); for (let i = 0; i < w * h / 26; i++) R(x + rnd(i + x, w - 2), y + rnd(i + y + 7, h - 1), 2, 1, i % 2 ? '#bf9f6a' : '#d9bd8a'); };
   const paved = (x, y, w, h) => { R(x, y, w, h, '#beb59c'); for (let yy = y; yy < y + h; yy += 6) for (let xx = x + (((yy - y) / 6) % 2 ? 0 : 6); xx < x + w; xx += 12) R(xx, yy, Math.min(11, x + w - xx), 5, (xx * 3 + yy) % 5 ? '#c9c2ac' : '#d2ccb8'); R(x, y, w, 1, '#948c76'); R(x, y + h - 1, w, 1, '#948c76'); };
-  if (TS >= 2) { paved(4, 74, 582, 18); if (TS >= 3) paved(4, 152, 582, 16); else road(4, 152, 582, 16); } else { road(4, 74, 582, 18); road(4, 152, 582, 16); }      // the upper street is paved when the town is of some size, and the lower when it is a city
-  for (const x of [14, 146, 464, 566]) road(x, 92, 12, 60);
-  for (const lx of [14, 146, 464, 566]) for (let y = 94; y < 150; y += 2) { if (rnd(lx + y, 1) > 0.55) R(lx - 1 + (rnd(y + 3, 1) > 0.5 ? 0 : 1), y, 1, 2, GR); if (rnd(lx + y + 50, 1) > 0.55) R(lx + 11 - (rnd(y + 9, 1) > 0.5 ? 0 : 1), y, 1, 2, GR); if (rnd(lx * 3 + y, 1) > 0.9) R(lx + 3 + rnd(y, 5), y, 2, 1, '#b8985f'); }
+  // A street on the slant: so deep (h), its top edge going from y0 at x0 to y1 at x1, dirt or paved as the street it
+  // belongs to. Laid a dot of the map at a time across it, so that it runs straight and does not climb in steps.
+  const slant = (x0, y0, x1, y1, h, stone) => {
+    const top = x => Math.round(y0 + (y1 - y0) * (x - x0) / (x1 - x0));
+    for (let x = x0; x < x1; x++) { const y = top(x);
+      if (!stone) { R(x, y, 1, h, '#cdae78'); continue; }
+      R(x, y, 1, h, '#beb59c'); for (let q = 0; q * 6 < h; q++) if ((x + (q % 2 ? 0 : 6)) % 12 !== 11) R(x, y + q * 6, 1, Math.min(5, h - q * 6), (Math.floor((x + (q % 2 ? 0 : 6)) / 12) * 3 + q) % 5 ? '#c9c2ac' : '#d2ccb8');
+      R(x, y, 1, 1, '#948c76'); R(x, y + h - 1, 1, 1, '#948c76'); }
+    if (!stone) for (let i = 0; i < (x1 - x0) * h / 26; i++) { const x = x0 + Math.floor(rnd(i + x0 + y0, x1 - x0 - 2)); R(x, top(x) + rnd(i + y0 + 7, h - 1), 2, 1, i % 2 ? '#bf9f6a' : '#d9bd8a'); }
+  };
+  { const [b0, b1] = VIL_BEND, gy = VIL_GATE.y, up = TS >= 2, low = TS >= 3;      // the upper street is paved when the town is of some size, and the lower when it is a city
+    (low ? paved : road)(4, 152, b0 - 4, 16); (up ? paved : road)(4, 74, b0 - 4, 18);
+    slant(b0, 152, b1, gy - 8, 16, low); slant(b0, 74, b1, gy - 9, 18, up);      // the two of them turning in to meet before the gate, the upper laid over the lower where they join
+    (up ? paved : road)(b1, gy - 9, 590 - b1, 18); }                                // and the gate's own road, which they both become
+  for (const x of [14, 146, 464]) road(x, 92, 12, 60);
+  for (const lx of [14, 146, 464]) for (let y = 94; y < 150; y += 2) { if (rnd(lx + y, 1) > 0.55) R(lx - 1 + (rnd(y + 3, 1) > 0.5 ? 0 : 1), y, 1, 2, GR); if (rnd(lx + y + 50, 1) > 0.55) R(lx + 11 - (rnd(y + 9, 1) > 0.5 ? 0 : 1), y, 1, 2, GR); if (rnd(lx * 3 + y, 1) > 0.9) R(lx + 3 + rnd(y, 5), y, 2, 1, '#b8985f'); }
   for (let i = 0; i < 26; i++) {                 // bushes and clumps of wild flowers on the open ground, kept off the streets
     const bx = 8 + rnd(i * 17 + 5, 572), by = [14, 40, 58, 92, 110, 128, 146, 174][i % 8] + rnd(i * 3 + 1, 8);
-    if ((by > 70 && by < 96) || (by > 148 && by < 172) || VIL_DOORS.some(p => bx > p.x - 6 && bx < p.x + p.w + 6 && by > p.y - 6 && by < p.y + p.h + 8) || (bx > 250 && bx < 350 && by > 88 && by < 156)) continue;
+    if ((by > 70 && by < 96) || (by > 148 && by < 172) || (bx > VIL_BEND[0] - 8 && by > 66 && by < 176) || VIL_DOORS.some(p => bx > p.x - 6 && bx < p.x + p.w + 6 && by > p.y - 6 && by < p.y + p.h + 8) || (bx > 250 && bx < 350 && by > 88 && by < 156)) continue;
     if (i % 3 === 0) { ell(bx + 1, by + 1, 4, 2, 'rgba(0,0,0,.18)'); ell(bx, by - 1, 4, 3, SE === 2 ? '#8a7a36' : SE === 3 ? '#4a6436' : '#4a7a36'); ell(bx - 1, by - 2, 2, 2, SE === 2 ? '#a8963f' : SE === 3 ? '#5a7848' : '#63903f'); if (i % 2 && SE < 2) R(bx + 1, by - 1, 1, 1, '#e06a8a'); }
     else if (SE < 2) for (let q = 0; q < 5; q++) R(bx + rnd(i + q * 7, 7), by + rnd(i * 5 + q, 4), 1, 1, [['#f2e6a0', '#f4f4f0'], ['#e8a0a0', '#b9a0e0'], ['#f4f4f0', '#e06a8a']][i % 3][q % 2]);
   }
   // the streets are rutted by carts
   for (const [ry, rh] of [[74, 18], [152, 16]]) {
     if (TS >= (ry === 74 ? 2 : 3)) continue;      // no ruts in a paved street
-    for (let x = 6; x < 584; x += 3) { if (rnd(x + ry, 1) > 0.25) { R(x, ry + Math.round(rh * 0.36), 2, 1, 'rgba(120,85,40,.28)'); R(x, ry + Math.round(rh * 0.64), 2, 1, 'rgba(120,85,40,.28)'); } }
+    for (let x = 6; x < VIL_BEND[0] - 2; x += 3) { if (rnd(x + ry, 1) > 0.25) { R(x, ry + Math.round(rh * 0.36), 2, 1, 'rgba(120,85,40,.28)'); R(x, ry + Math.round(rh * 0.64), 2, 1, 'rgba(120,85,40,.28)'); } }
   }
   // the square, paved, with the fountain in it
   R(254, 92, 92, 60, '#b9b29c');
@@ -564,9 +582,9 @@ function villageLayer() {
   // the town wall, all the way round, with its battlements
   const stone = '#b8ab94', top = '#d8cdb6', dark = '#8f846e';
   R(0, 0, 590, 3, stone); R(0, 3, 590, 1, dark); R(0, 186, 590, 4, stone); R(0, 186, 590, 1, top);
-  R(0, 0, 3, 190, stone); R(3, 0, 1, 190, dark); R(586, 0, 4, 62, stone); R(586, 104, 4, 86, stone); R(585, 0, 1, 62, dark); R(585, 104, 1, 86, dark);
+  R(0, 0, 3, 190, stone); R(3, 0, 1, 190, dark); R(586, 0, 4, VIL_GATE.y - 21, stone); R(586, VIL_GATE.y + 21, 4, 169 - VIL_GATE.y, stone); R(585, 0, 1, VIL_GATE.y - 21, dark); R(585, VIL_GATE.y + 21, 1, 169 - VIL_GATE.y, dark);
   for (let x = 1; x < 590; x += 6) { R(x, 0, 3, 1, top); R(x, 189, 3, 1, dark); }
-  for (let y = 4; y < 190; y += 6) { R(0, y, 1, 3, top); if (y < 60 || y > 106) R(589, y, 1, 3, top); }
+  for (let y = 4; y < 190; y += 6) { R(0, y, 1, 3, top); if (y < VIL_GATE.y - 23 || y > VIL_GATE.y + 23) R(589, y, 1, 3, top); }
   // a tower at each corner of the wall
   for (const [wx0, wy0] of [[0, 0], [580, 0], [0, 180], [580, 180]]) {
     R(wx0, wy0, 10, 10, stone); R(wx0, wy0, 10, 1, top); R(wx0, wy0, 1, 10, top); R(wx0 + 9, wy0, 1, 10, dark); R(wx0, wy0 + 9, 10, 1, dark);
@@ -658,7 +676,7 @@ function drawVillage(cv, T) {
   const snowK = vil.snow ? Math.min(1, (wx.white || 0) * 1.5) : 0;      // snow lying, where snow would lie (vil.snow: see villageLayer)
   if (snowK > 0.03) { ctx.globalAlpha = snowK; ctx.drawImage(vil.snow, 0, 0, VILLAGE.W, VILLAGE.H); ctx.globalAlpha = 1; }
   if (typeof SFX !== 'undefined') { SFX.ambience(wx.rain, night); SFX.mood({ night: night > 0.6 }); }            // rain on the roofs, crickets after dark
-  if (wx.wet > 0) { R(0, 0, 590, 190, `rgba(40,45,60,${(0.13 * wx.wet).toFixed(3)})`); for (let i = 0; i < 9; i++) { const px = (i * 67 + 20) % 560, py = i % 2 ? 80 + (i * 3) % 8 : 156 + (i * 5) % 8, w = Math.round((8 + (i % 3) * 4) * wx.wet); if (w > 3) { R(px, py, w, 2, 'rgba(160,190,215,.55)'); R(px + 1, py + 2, w - 2, 1, 'rgba(160,190,215,.4)'); } } }
+  if (wx.wet > 0) { R(0, 0, 590, 190, `rgba(40,45,60,${(0.13 * wx.wet).toFixed(3)})`); for (let i = 0; i < 9; i++) { const px = (i * 67 + 20) % (VIL_BEND[0] - 20), py = i % 2 ? 80 + (i * 3) % 8 : 156 + (i * 5) % 8, w = Math.round((8 + (i % 3) * 4) * wx.wet); if (w > 3) { R(px, py, w, 2, 'rgba(160,190,215,.55)'); R(px + 1, py + 2, w - 2, 1, 'rgba(160,190,215,.4)'); } } }
 
   // the pond: two ducks about their business, and a ring where one has just dabbled
   const iced = (typeof seasonNo === 'function' ? seasonNo(G.day) : 0) === 3;      // (in winter the pond and the fountain are frozen: see villageLayer. The ducks stand about on the ice, and no water moves.)
@@ -711,13 +729,14 @@ function drawVillage(cv, T) {
   // the east gate: the way to the arena, the temple, the record house and the tavern, which stand outside it, and to
   // the province beyond them (open: whether the gate-captain yet lets the school go further than those)
   const open = typeof gateOpen === 'function' && gateOpen();
-  R(572, 62, 18, 12, '#b8ab94'); R(572, 92, 18, 12, '#b8ab94'); R(572, 62, 18, 2, '#d8cdb6'); R(572, 92, 18, 2, '#d8cdb6'); R(572, 72, 18, 2, '#8f846e'); R(572, 102, 18, 2, '#8f846e');
-  for (let i = 572; i < 590; i += 4) { R(i, 60, 2, 2, '#d8cdb6'); R(i, 90, 2, 2, '#d8cdb6'); }
-  R(576, 74, 12, 2, '#8f846e'); R(576, 90, 12, 2, '#6f6654');
-  if (games) for (let i = 0; i < 3; i++) { R(573 + i * 6, 75 + (i === 1 ? 1 : 0), 6, 1, '#3a2a1c'); R(574 + i * 6, 76 + (i === 1 ? 1 : 0), 4, 2 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i]); }      // games today: bunting under the arch, on the way to the arena
-  if (snowK > 0.03) { ctx.globalAlpha = snowK; R(572, 60, 18, 1, '#f7fafd'); R(572, 62, 18, 1, '#eef2f7'); R(572, 90, 18, 1, '#f7fafd'); R(572, 92, 18, 1, '#eef2f7'); ctx.globalAlpha = 1; }      // snow on the gate's two towers
-  R(585, 54, 1, 8, '#5a4326'); R(586, 54 + (Math.sin(T * 4) > 0 ? 0 : 1), 4, 3, '#a02d22');
-  if (ui.wayTo === 'gate' || isOut(ui.wayTo)) { const ay = 56 + Math.round(Math.sin(T * 6) * 2); R(579, ay, 3, 6, '#f5d584'); R(577, ay + 6, 7, 1, '#f5d584'); R(578, ay + 7, 5, 1, '#f5d584'); R(579, ay + 8, 3, 1, '#f5d584'); }
+  const gy0 = VIL_GATE.y - 21, gy1 = VIL_GATE.y + 9;      // (the tops of its two towers: the way through is between them)
+  R(572, gy0, 18, 12, '#b8ab94'); R(572, gy1, 18, 12, '#b8ab94'); R(572, gy0, 18, 2, '#d8cdb6'); R(572, gy1, 18, 2, '#d8cdb6'); R(572, gy0 + 10, 18, 2, '#8f846e'); R(572, gy1 + 10, 18, 2, '#8f846e');
+  for (let i = 572; i < 590; i += 4) { R(i, gy0 - 2, 2, 2, '#d8cdb6'); R(i, gy1 - 2, 2, 2, '#d8cdb6'); }
+  R(576, gy0 + 12, 12, 2, '#8f846e'); R(576, gy1 - 2, 12, 2, '#6f6654');
+  if (games) for (let i = 0; i < 3; i++) { R(573 + i * 6, gy0 + 13 + (i === 1 ? 1 : 0), 6, 1, '#3a2a1c'); R(574 + i * 6, gy0 + 14 + (i === 1 ? 1 : 0), 4, 2 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i]); }      // games today: bunting under the arch, on the way to the arena
+  if (snowK > 0.03) { ctx.globalAlpha = snowK; R(572, gy0 - 2, 18, 1, '#f7fafd'); R(572, gy0, 18, 1, '#eef2f7'); R(572, gy1 - 2, 18, 1, '#f7fafd'); R(572, gy1, 18, 1, '#eef2f7'); ctx.globalAlpha = 1; }      // snow on the gate's two towers
+  R(585, gy0 - 8, 1, 8, '#5a4326'); R(586, gy0 - 8 + (Math.sin(T * 4) > 0 ? 0 : 1), 4, 3, '#a02d22');
+  if (ui.wayTo === 'gate' || isOut(ui.wayTo)) { const ay = gy0 - 6 + Math.round(Math.sin(T * 6) * 2); R(579, ay, 3, 6, '#f5d584'); R(577, ay + 6, 7, 1, '#f5d584'); R(578, ay + 7, 5, 1, '#f5d584'); R(579, ay + 8, 3, 1, '#f5d584'); }
   // building work: whatever was improved today stands in scaffolding until the day is ended, and comes down in dust
   { const lu = placeOf('ludus'), sm = placeOf('smith');
     arenaRaised();
@@ -744,8 +763,8 @@ function drawVillage(cv, T) {
   const notes = [];                    // marks over the heads of people who are waiting for you: [x, y, colour]
   const talks = [];                    // two with something to say to each other: [one, the other, a name for the pair]
   if (!dark && !(G.festival && G.festival.day === G.day)) {      // a carter and his mule, coming along the upper street to the gate, every so often (he keeps off it while a procession has it)
-    const cx = ((T * 13) % 900) - 60, cy = 85;
-    if (cx > 8 && cx < 560) folk.push({ y: cy, draw: () => {
+    const cx = ((T * 13) % 900) - 60, cy = Math.round(streetY(cx)) + 2;
+    if (cx > 8 && cx < 566) folk.push({ y: cy, draw: () => {
       const st = Math.sin(T * 9) > 0 ? 1 : 0;
       R(cx - 14, cy + 1, 30, 2, 'rgba(0,0,0,.2)');
       R(cx - 14, cy - 7, 13, 5, '#8a6a3a'); R(cx - 14, cy - 8, 13, 1, '#a8834a'); R(cx - 12, cy - 11, 9, 3, '#d9c27a'); R(cx - 12, cy - 12, 9, 1, '#e6d088');      // the cart and its load
@@ -759,7 +778,7 @@ function drawVillage(cv, T) {
   // two men on the gate, with spears
   // whoever has come to the fountain with something to ask of the school: they stand and wait, with a gold mark over them
   if (typeof fountainFolk === 'function') fountainFolk().forEach(({ q, owed }, i) => { const Gv = GIVERS[q.giver.kind], gx = [276, 316, 296][i], gy = [138, 140, 146][i]; folk.push({ y: gy, draw: () => { person(gx, gy, { face: i === 1 ? 'left' : 'right', walk: 0, moving: false, tunic: Gv.tunic, hair: Gv.hair, skin: Gv.skin }); if (owed) { R(gx + (i === 1 ? -6 : 4), gy - 12, 3, 4, '#8a6a3a'); R(gx + (i === 1 ? -6 : 4), gy - 12, 3, 1, '#e8b545'); } } }); notes.push([gx, gy - 22, owed ? '#7fb85a' : '#e8b545']); });      // green over one who has come to pay, gold over one who has come to ask
-  for (const gy of [72, 106]) folk.push({ y: gy, draw: () => { person(568, gy, { face: 'left', walk: 0, moving: false, tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' }); R(563, gy - 20, 1, 20, '#5a4326'); R(562, gy - 22, 3, 3, '#c9d1d9'); } });
+  for (const gy of [VIL_GATE.y - 11, VIL_GATE.y + 23]) folk.push({ y: gy, draw: () => { person(568, gy, { face: 'left', walk: 0, moving: false, tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' }); R(563, gy - 20, 1, 20, '#5a4326'); R(562, gy - 22, 3, 3, '#c9d1d9'); } });
   if (!dark) {
     const m = placeOf('market');
     [[16, '#b93a2e'], [49, '#2f6db8'], [82, '#c9a21e']].forEach(([ox, c], i) => still(m.x + ox, m.y + 30 + (Math.sin(T * 1.5 + i * 2) > 0.6 ? -1 : 0), { tunic: c, hair: '#2a1c14', skin: i % 2 ? '#c9966c' : '#d9a57c' }));      // the stallholders
@@ -777,8 +796,8 @@ function drawVillage(cv, T) {
     const call = (G.bouts || []).find(b => b.grudge && !b.done);
     if (call) {                                                           // a rival's champion in the east gate, on the way to the arena, calling you out
       const hd = call.houseId && typeof houseDef === 'function' ? houseDef(call.houseId) : null;
-      still(552, 98, { tunic: hd ? hd.col : '#55555a', hair: '#2a1c14', face: 'left' }); folk.push({ y: 98.1, draw: () => { R(556, 80, 1, 18, '#5a4326'); R(555, 78, 3, 3, '#c9d1d9'); } });
-      notes.push([552, 76, '#c23b2e']);
+      { const cy = VIL_GATE.y + 14; still(556, cy, { tunic: hd ? hd.col : '#55555a', hair: '#2a1c14', face: 'left' }); folk.push({ y: cy + 0.1, draw: () => { R(560, cy - 18, 1, 18, '#5a4326'); R(559, cy - 20, 3, 3, '#c9d1d9'); } });
+        notes.push([556, cy - 22, '#c23b2e']); }
     }
     if (games) (G.market || []).slice(0, 4).forEach((g, i) => {           // games day: the dealer's new men, roped in a line by the stalls
       const x = m.x + m.w + 5 + i * 6, y = m.dy - 3 + (i % 2);
@@ -805,14 +824,14 @@ function drawVillage(cv, T) {
     if (games && !G.field && !vil.out && (G.bouts || []).some(b => !b.done)) {
       const men = G.roster.filter(g => !g.away && g.injury <= 0).slice(0, 6), lu = placeOf('ludus');
       if (vil.march !== G.day) { vil.march = G.day; vil.marchT = T; }
-      const t = T - vil.marchT, x0 = lu.dx, x1 = 546, dur = (x1 - x0) / 46;
-      men.forEach((g, i) => { const tx = x1 - i * 7, ty = 79 + (i % 2) * 3, s = clamp((t - i * 0.4) / dur, 0, 1), px = x0 + (tx - x0) * s, py = lu.dy + 3 + (ty - lu.dy - 3) * s, going = s < 1;
+      const t = T - vil.marchT, x0 = lu.dx, x1 = 560, dur = (x1 - x0) / 46;
+      men.forEach((g, i) => { const tx = x1 - i * 7, s = clamp((t - i * 0.4) / dur, 0, 1), px = x0 + (tx - x0) * s, py = Math.round(streetY(px)) - 4 + (i % 2) * 3, going = s < 1;      // (along the street, and round its turn)
         if (s > 0) folk.push({ y: py, draw: () => person(px, py, { face: 'right', moving: going, walk: T * 9 + i * 2, tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin }) }); });
     }
     // a festival: its procession goes along the upper street and out at the east gate, for the arena, over and over, all day
     if (G.festival && G.festival.day === G.day) {
       const kind = (G.festival.shown || G.festival.type) === 'funeral' ? 'funeral' : (G.festival.shown || G.festival.type) === 'triumph' ? 'triumph' : 'rite', hx = ((T * 15) % 780) - 100, hy = 82;
-      const one = (off, o, extra) => { const px = hx - off, py = hy + (off % 3); if (px < 6 || px > 566) return; folk.push({ y: py, draw: () => { person(px, py, Object.assign({ face: 'right', moving: true, walk: T * 8 + off }, o)); if (extra) extra(px, py); } }); };
+      const one = (off, o, extra) => { const px = hx - off, py = Math.round(streetY(px)) - 1 + (off % 3); if (px < 6 || px > 572) return; folk.push({ y: py, draw: () => { person(px, py, Object.assign({ face: 'right', moving: true, walk: T * 8 + off }, o)); if (extra) extra(px, py); } }); };
       if (kind === 'funeral') {
         one(0, { tunic: '#2a2a30', hair: '#2a1c14' }, (px, py) => { R(px + 4, py - 17, 1, 9, '#3a2a1c'); R(px + 3, py - 19 - (Math.sin(T * 11) > 0 ? 1 : 0), 3, 3, '#e2702a'); });                  // a torch before the dead, by day
         one(12, { tunic: '#3a3a44', hair: '#6a4a2a' }); one(24, { tunic: '#3a3a44', hair: '#2a1c14' }, (px, py) => { R(px - 3, py - 13, 18, 2, '#5e4426'); R(px - 1, py - 16, 14, 3, '#e8e2d2'); R(px + 10, py - 17, 3, 2, '#d9a57c'); });      // the bier, on two men's shoulders
@@ -890,7 +909,7 @@ function drawVillage(cv, T) {
       else { R(sx, sy - hop, 2, 2, '#6a5a48'); R(sx + (q ? 2 : -1), sy - hop, 1, 1, '#4a3a2c'); R(sx, sy + 1 - hop, 1, 1, '#c8b898'); } }
   });
   if (!iced) for (let i = 0; i < 4; i++) if (Math.sin(T * 2.6 + i * 1.9) > 0.75) R(372 + i * 6, 176 + (i % 2) * 2, 1, 1, '#ffffff');      // the sun on the pond
-  if (wx.rain > 0.05) for (let i = 0, n = Math.round(26 * wx.rain); i < n; i++) { const k = Math.floor(T * 8) + i * 17, sx = (k * 73) % 580 + 4, sy = (i % 2 ? 76 : 154) + (k * 29) % 14, rp = (T * 8) % 1; ctx.globalAlpha = 0.6 * (1 - rp); R(sx - rp * 2, sy, 2 + Math.round(rp * 4), 1, '#d6ecf8'); ctx.globalAlpha = 1; }
+  if (wx.rain > 0.05) for (let i = 0, n = Math.round(26 * wx.rain); i < n; i++) { const k = Math.floor(T * 8) + i * 17, sx = (k * 73) % (VIL_BEND[0] - 8) + 4, sy = (i % 2 ? 76 : 154) + (k * 29) % 14, rp = (T * 8) % 1; ctx.globalAlpha = 0.6 * (1 - rp); R(sx - rp * 2, sy, 2 + Math.round(rp * 4), 1, '#d6ecf8'); ctx.globalAlpha = 1; }
   // PASS 27. the shadows lengthen and swing with the sun: laid over the ones painted on the map
   if (typeof sceneLow !== 'undefined' && night < 0.6) {
     const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, dir = sky.sun && sky.sun[0] > 295 ? -1 : 1, dull = Math.min(1, wx.over || 0), len = Math.round(low * 14 * (1 - dull * 0.5));      // (under cloud a shadow is short and faint, and under a closed sky there is next to none)
@@ -926,7 +945,7 @@ function drawVillage(cv, T) {
       ctx.globalAlpha = 1; glow(pl.dx, pl.y + pl.h + 1, 16); ctx.globalAlpha = la;
     }
     VIL_HOUSES.forEach((p, i) => { if ((i * 7 + G.day) % 4 === 0) return; const wy = p.y + p.r + Math.max(3, Math.floor((p.h - p.r) / 2) - 3), wx2 = p.x + 6 + (i % 2) * 10; if (p.kind === 2) return; R(wx2, wy, 3, 4, '#ffd98a'); R(wx2, wy, 3, 1, '#fff0c0'); });      // a lamp in a window of most of the houses, and not the same houses every night
-    const torches = [[256, 84], [343, 84], [256, 150], [343, 150], [570, 58], [570, 90]];
+    const torches = [[256, 84], [343, 84], [256, 150], [343, 150], [570, VIL_GATE.y - 25], [570, VIL_GATE.y + 7]];
     for (const [lx, ly] of torches) {       // torches at the corners of the square, and on the gate
       const ln = typeof sceneLeanOf === 'function' ? sceneLeanOf(T, lx, wx) : 0, low = wx.rain > 0.3 ? 1 : 0;      // laid over in a wind, and low in the rain
       R(lx, ly - 7, 1, 8, '#3a2a1c'); if (ln) { sceneLean(ctx, lx - 1, ly - 10 - fl, 3, 4 + fl, '#e2702a', ly - 6, ln); sceneLean(ctx, lx, ly - 9 - fl, 1, 2, '#f5c04a', ly - 6, ln); } else { R(lx - 1, ly - 10 - fl + low, 3, 4 + fl - low, '#e2702a'); R(lx, ly - 9 - fl + low, 1, 2, '#f5c04a'); }
@@ -992,7 +1011,7 @@ function drawVillage(cv, T) {
   }
   if (ov) villageLabels(ov, cv, sc, { labelOf, marks, games, open, gate: gateLabel, out: !!outAt, say, gold: !!(hov || heard), rumour, at: heard ? { x: (heard.p.x + heard.q.x) / 2, top: Math.min(heard.p.y, heard.q.y) - 27, foot: Math.max(heard.p.y, heard.q.y) + 6 } : null });
   else {
-    { const w = provTextW(gateLabel) + 6; R(590 - w - 1, 106, w, 8, outAt ? '#f5d584' : 'rgba(24,16,10,.82)'); provText(ctx, gateLabel, 590 - w + 2, 107, outAt ? '#2a1a0c' : '#f5d584'); if (marks.arena && !outAt) { R(590 - w - 10, 106, 8, 8, '#c23b2e'); provText(ctx, String(marks.arena), 590 - w - 6 - Math.floor(provTextW(String(marks.arena)) / 2), 107, '#fff'); } }
+    { const w = provTextW(gateLabel) + 6; R(590 - w - 1, VIL_GATE.y + 23, w, 8, outAt ? '#f5d584' : 'rgba(24,16,10,.82)'); provText(ctx, gateLabel, 590 - w + 2, VIL_GATE.y + 24, outAt ? '#2a1a0c' : '#f5d584'); if (marks.arena && !outAt) { R(590 - w - 10, VIL_GATE.y + 23, 8, 8, '#c23b2e'); provText(ctx, String(marks.arena), 590 - w - 6 - Math.floor(provTextW(String(marks.arena)) / 2), VIL_GATE.y + 24, '#fff'); } }
     for (const p of PLACES) {
       const label = labelOf(p), on = p.key === ui.tab, w = provTextW(label) + 6, lx = p.dx - Math.floor(w / 2), ly = Math.max(1, p.y - 8);
       R(lx, ly, w, 8, on ? '#f5d584' : 'rgba(24,16,10,.82)'); R(lx, ly + 7, w, 1, on ? '#b6832c' : '#000');
@@ -1024,7 +1043,7 @@ function villageLabels(ov, cv, sc, L) {
     const on = p.key === ui.tab, ly = Math.max(1, p.y - 8), m = L.marks[p.key], at = set && set.find(q => q.key === p.key);
     html += '<span class="vl' + (cut ? ' cut' : '') + (on ? ' on' : '') + '" style="' + (at ? 'transform:none;left:' + at.x0 + 'px;top:' + at.top : 'left:' + px(p.dx) + 'px;top:' + Math.max(0, px(ly + 8) - H)) + 'px">' + word(L.labelOf(p)) + (m ? '<i class="vm' + (m === '!' ? ' new' : '') + '">' + word(m) + '</i>' : '') + '</span>';
   }
-  html += '<span class="vl gate' + (cut ? ' cut' : '') + (L.out ? ' on' : ' gold') + '" style="top:' + px(106) + 'px">' + word(L.gate) + (L.marks.arena && !L.out ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
+  html += '<span class="vl gate' + (cut ? ' cut' : '') + (L.out ? ' on' : ' gold') + '" style="top:' + px(VIL_GATE.y + 23) + 'px">' + word(L.gate) + (L.marks.arena && !L.out ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
   // the line along the foot: on one line if it will go on one, else broken where it says two things, and over three at most
   const fill = (t, max) => { const out = []; let line = '';
     for (const part of String(t).split('  -  ')) {

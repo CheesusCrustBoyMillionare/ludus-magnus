@@ -4988,7 +4988,7 @@ function provHome() {
   prov.path = null; prov.trail = []; villageStill();
   wildLeave();
   vil.out = null; vil.inside = null; vil.enter = null; vil.leaving = null; vil.bound = null;
-  vil.x = 566; vil.y = 83; vil.at = null; vil.path = null; vil.then = null; vil.face = 'left';
+  vil.x = VIL_GATE.x - 16; vil.y = VIL_GATE.y; vil.at = null; vil.path = null; vil.then = null; vil.face = 'left';
   SFX.music('ludus');
   render();
   if (to && !outPlace(to.key)) villageWalkTo(to.key, to.then);

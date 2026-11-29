@@ -2519,7 +2519,7 @@ function villageLeft() {
   const from = vil.out, to = vil.bound;
   if (!from) return;
   vil.out = null; vil.inside = null; vil.leaving = null; vil.bound = null; vil.path = null; vil.then = null;
-  vil.x = 566; vil.y = 83; vil.at = null; vil.face = 'left';      // (where he will stand when he comes home by the gate)
+  vil.x = VIL_GATE.x - 16; vil.y = VIL_GATE.y; vil.at = null; vil.face = 'left';      // (where he will stand when he comes home by the gate)
   if (!wildEnter(from)) return;
   prov.trail = []; prov.path = null; prov.bound = null; prov.face = 'down';
   SFX.ui('door'); SFX.music('wild');
