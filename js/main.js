@@ -2226,13 +2226,13 @@ function ruinModal() {
   }
   const rows = Object.keys(LEGACY_TREE).map(k => {
     const T = LEGACY_TREE[k], l = D.tree[k] || 0, c = legacyCost(k);
-    return `<div class="panel" style="margin:6px 0;padding:8px 10px"><div class="row"><div style="flex:1;min-width:200px"><b>${T.name}</b> <span class="pips">${'●'.repeat(l)}${'○'.repeat(T.cost.length - l)}</span>
+    return `<div class="panel"><div class="row"><div style="flex:1;min-width:200px"><b>${T.name}</b> <span class="pips">${'●'.repeat(l)}${'○'.repeat(T.cost.length - l)}</span>
       <div class="dim" style="font-size:13px">${c === null ? T.desc(l) : (l ? T.desc(l) + ' Next: ' : '') + T.desc(l + 1)}</div></div>
       ${c === null ? '<span class="dim">Complete</span>' : `<button data-act="ruinbuy" data-v="${k}" ${D.points < c ? 'disabled' : ''}>${c} legacy</button>`}</div></div>`;
   }).join('');
   return `${steps}<h2>The family ledger</h2>
     <p>Legacy buys lasting advantages for every heir. What you do not spend now is kept for the next time. <b class="gold num">${D.points}</b> legacy to spend.</p>
-    ${rows}
+    <div class="ledgrid">${rows}</div>
     <div class="row"><button class="primary" data-act="ruinstart">Begin as the heir</button></div>`;
 }
 function refreshRuin() { modalQueue[0] = ruinModal(); paintModal(); }
