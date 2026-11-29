@@ -1304,7 +1304,10 @@ function viewMarket() {
       <span class="end price"><b class="num gold">bid</b><small>against ${houseDef(A.h).name}</small></span>`, 'lud lot') : '';
   const lotNote = A && A.done ? `<div class="listnote bad">${A.g.name}, the prize lot, went to ${houseDef(A.h).name} for ${A.cap}. You bid ${A.bid}.</div>` : '';
   const orders = `<div class="orderrow"><span class="lbl"${tip(`Pay the dealer ${orderCost()} denarii and the first man at the next market will be of the kind you name, and a little better than most. The money is spent whether or not you buy him.`)}>Send for a</span>${G.marketOrder ? `<b class="gold">${CLASSES[G.marketOrder].name}</b> <small class="dim">at the next market</small>` : Object.keys(CLASSES).map(k => `<button class="mini" data-act="morder" data-v="${k}" ${G.denarii < orderCost() ? 'disabled' : ''}>${CLASSES[k].name}</button>`).join('') + `<small class="dim num">${orderCost()}</small>`}</div>`;
-  const many = G.roster.length > 6;            // a full barracks is listed three abreast, by name, with the rest on the tip
+  const many = G.roster.length > 6;            // a full barracks is listed three abreast (four past twelve men), by name, with the rest on the tip
+  // The stall is read whole: when two lines a man would not fit the room left over the men you might sell, each takes one
+  // line of it (his marks are on his card beside it).
+  const sellRows = Math.ceil(G.roster.length / (G.roster.length > 12 ? 4 : many ? 3 : 2)), dense = (G.market.length + (lot ? 1 : 0)) * 40 > 445 - (sellRows ? 34 + sellRows * 24 : 0);
   const mine = G.roster.map(r => {
     const armed = ui.sellArm === r.id, what = `${CLASSES[r.cls].name}, power ${rating(r)}, ${r.wins}W ${r.losses}L. Worth about ${value(r)}; the dealer pays ${dealer() >= 15 ? '60% of that' : 'half'}.`;
     return many
@@ -1334,7 +1337,7 @@ function viewMarket() {
       <div class="dbody" data-pane="recruit">
         <div class="today"><span class="lbl">In your school</span><div>${g.bg && BACKGROUNDS[g.bg] && BACKGROUNDS[g.bg].name ? `<b>${BACKGROUNDS[g.bg].name}.</b> ${BACKGROUNDS[g.bg].desc} ` : ''}${fitNotes(g).join(' ')}${g.wins ? ` He has fought ${g.wins + g.losses} times and won ${g.wins}.` : ''}</div></div>
         ${statRows(g, !scout && !g.tried)}
-        ${scout || g.tried ? '' : `<div class="dim" style="font-size:12px;margin-top:2px">The stars are hidden: you cannot judge how fast he will learn without a scout, unless you pay to have him tried.</div>`}
+        ${scout || g.tried ? '' : `<div class="dim" style="font-size:12px;margin-top:2px"${tip('You cannot judge how fast he will learn without a scout, unless you pay to have him tried.')}>The stars are hidden: it takes a scout, or a paid trial, to see how fast he will learn.</div>`}
         <hr class="sep">${traitList(g)}<hr class="sep">
         <div class="dim" style="font-size:13px">${CLASSES[g.cls].desc}</div>
         <div class="dim" style="font-size:13px;margin-top:4px">${abilitiesKnown(g).length ? `Knows ${abilitiesKnown(g).map(a => `<b>${a.name}</b>`).join(', ')}.` : 'Knows no abilities yet: a skill at 5 teaches the first.'}</div>
@@ -1342,15 +1345,15 @@ function viewMarket() {
     </div>` : '';
   return `<div class="fill even">
     <div><h2>The slave market <small>${G.market.length} for sale</small></h2>
-      <div class="panel schoolbar"><div class="tally">
+      <div class="daymore mkt">
         <span class="${free > 0 ? '' : 'bad'}"${tip('Each man needs a cell. Each improvement to the barracks adds two: improve them at the Ludus (press The school there).')}><b class="num">${Math.max(0, free)}</b> cell${free === 1 ? '' : 's'} free</span>
         <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
         <span${tip('The dealer brings new men every market day (every fifth day), and takes away whoever was not sold.')}>fresh stock ${dg === 0 ? '<b>today</b>' : `in <b class="num">${dg}</b> day${dg === 1 ? '' : 's'}`}</span>
         <span class="${dealer() >= 3 ? 'gold' : ''}"${tip(`Your standing with the dealer: ${dealer()}. Each man you buy from him counts 2, and each man you sell him counts 1.\nKnown to him (3): haggling goes your way more often.\nA good customer (8): he brings one more man to every market.\nAn old friend (15): he pays 60% of a man\'s value instead of half, and tells you the other house\'s limit in an auction.${dealerNext(dealer()) ? `\n${dealerNext(dealer())} more to the next.` : ''}`)}>the dealer: <b>${dealerWord(dealer()).toLowerCase()}</b></span>
-        <span class="${scout ? 'gold' : ''}"${tip(scout ? 'Your scout shows each man\'s potential and whether the price is fair.' : TIPS.hidden)}>${scout ? 'scout at your side' : 'no scout: talent hidden'}</span></div></div>
-      <div class="pane" data-pane="market"><div class="panel list">${lotRow}${rows}</div>${lotNote}${orders}
-      ${mine ? `<h2>Your men <small>what the dealer would pay</small></h2><div class="panel list tight ${many ? 'threeup' : 'twoup'}">${mine}</div>` : ''}</div></div>
-    <div><h2>The man</h2>${card}</div>
+        <span class="${scout ? 'gold' : ''}"${tip(scout ? 'Your scout shows each man\'s potential and whether the price is fair.' : TIPS.hidden)}>${scout ? 'scout at your side' : 'no scout: talent hidden'}</span></div>
+      <div class="pane" data-pane="market"><div class="panel list ${dense ? 'dense' : ''}">${lotRow}${rows}</div>${lotNote}${orders}
+      ${mine ? `<div class="subhead"><span>Your men</span><small>what the dealer would pay</small></div><div class="panel list tight sellmen ${G.roster.length > 12 ? 'fourup' : many ? 'threeup' : 'twoup'}">${mine}</div>` : ''}</div></div>
+    <div class="mancol">${card}</div>
   </div>`;
 }
 

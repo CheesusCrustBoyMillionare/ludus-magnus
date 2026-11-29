@@ -1364,6 +1364,19 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .panel.recbox { padding: 7px 12px; } .recbox .kvs.recs { row-gap: 5px; }
 .panel.list.menlist { grid-template-columns: repeat(3, minmax(0, 1fr)); } .panel.list.menlist .lrow { min-height: 0; height: 23px; padding: 0 6px; } .panel.list.menlist .lrow .end { font-size: 11px; }
 .dline { font-size: 13px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dline .pips { color: var(--gold); font-size: 9px; letter-spacing: 2px; }
+/* The slave market, read whole: the day's figures are a line under the heading, a man on the block keeps to two lines
+   (one, past eight of them), the men you might sell stand three or four abreast, and the man's card has the whole column. */
+.daymore.mkt { padding: 0 2px; } [data-pane="market"] { margin-top: 6px; }
+#view [data-pane="market"] .lrow.lud .l2 { flex-wrap: nowrap; height: 17px; min-height: 0; overflow: hidden; }
+[data-pane="market"] .panel.list.dense .lrow.lud { height: 27px; padding-top: 0; padding-bottom: 0; }
+[data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 20px !important; height: 23px !important; }
+[data-pane="market"] .panel.list.dense .lrow.lud .grow { display: flex; align-items: center; gap: 8px; }
+[data-pane="market"] .panel.list.dense .lrow.lud .t { flex: 1; min-width: 0; } [data-pane="market"] .panel.list.dense .lrow.lud .l2 { flex: none; }
+[data-pane="market"] .panel.list.dense .l2 .chip:not(.gold), [data-pane="market"] .panel.list.dense .end.price small { display: none; }
+[data-pane="market"] .orderrow { margin-top: 5px; } [data-pane="market"] .subhead { margin-top: 6px; }
+.panel.list.sellmen .lrow { min-height: 0; height: 24px; padding: 0 6px; gap: 5px; } .panel.list.sellmen .lrow button { padding: 0 6px; font-size: 10px; }
+.panel.list.fourup { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 6px; }
+.mancol > .dossier { flex: 1 1 auto; min-height: 0; }
 @media (max-width: 720px) {      /* on a phone the page scrolls anyway: what was closed up to one line folds again */
   .bout h3 { flex-wrap: wrap; } .bout h3 .bt { white-space: normal; }
   .panel.bout { grid-template-columns: minmax(0, 1fr); } .panel.bout .foelist.grid2, .lastgames .gresrows.two { grid-template-columns: minmax(0, 1fr); }
@@ -1371,6 +1384,10 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .bout .fightrow, .panel.bout .wagerrow { flex-wrap: wrap; } .panel.bout .wagerrow .kinds { margin-left: 0; }
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
+  .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
+  .panel.list.sellmen .lrow { height: auto; min-height: 24px; }
+  [data-pane="market"] .panel.list.dense .lrow.lud { height: auto; padding-top: 2px; padding-bottom: 2px; } [data-pane="market"] .panel.list.dense .lrow.lud .grow { display: block; }
+  [data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 30px !important; height: 35px !important; } [data-pane="market"] .panel.list.dense .l2 .chip:not(.gold) { display: inline-block; } [data-pane="market"] .panel.list.dense .end.price small { display: block; }
   .chead { flex-wrap: wrap; } .chead .subtabs { margin-left: 0; } [data-pane^="annals-"] .deeds { grid-template-columns: minmax(0, 1fr); } [data-pane^="annals-"] .deed { height: auto; } .panel.list.menlist { grid-template-columns: minmax(0, 1fr); } .dline { white-space: normal; }
   .panel.list.standing.oneline .lrow { height: auto; } .tavbar .keeper { white-space: normal; }
 }
