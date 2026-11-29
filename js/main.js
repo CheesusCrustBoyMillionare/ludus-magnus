@@ -1050,7 +1050,7 @@ function questsHtml() {
   const waiting = asksNow().map(q => prow(`<div class="grow"><span class="t">${q.giver.name}</span><small>${GIVERS[q.giver.kind].what}, waiting by the fountain in the square &middot; ${Math.max(1, q.leaves - G.day + 1)} more day${q.leaves - G.day + 1 === 1 ? '' : 's'}</small></div><span class="end"><span class="chip gold">walk to the fountain</span></span>`)).join('');
   const paying = owed().map(q => prow(`<div class="grow"><span class="t good">${q.giver.name} is waiting to pay you</span><small>${ERRANDS[q.tpl].title(q.mark)}: done &middot; at the fountain in the square${ERRANDS[q.tpl].next ? ' &middot; and has more to say' : ''}</small></div><span class="end"><b class="gold num">${q.owedPay}</b></span>`)).join('');
   if (!mine && !waiting && !paying) return '';
-  return `<h2${tip('Townspeople with work of their own wait at the fountain in the square. Click one of them on the town map to hear what they want. A quest you accept is marked on the province map, out through the east gate. You can have three quests at a time.')}>Quests <small>${errands().length} of 3 taken on${G.questsDone ? ` &middot; ${G.questsDone} done` : ''}</small> <button class="mini" data-act="quests" style="vertical-align:middle;margin-left:6px">Open the quests window</button></h2><div class="panel list">${paying}${mine}${waiting}</div>`;
+  return `<div class="subhead"${tip('Townspeople with work of their own wait at the fountain in the square. Click one of them on the town map to hear what they want. A quest you accept is marked on the province map, out through the east gate. You can have three quests at a time.')}><span>Quests</span><small>${errands().length} of 3 taken on${G.questsDone ? ` &middot; ${G.questsDone} done` : ''}</small><button class="mini" data-act="quests">Open the quests window</button></div><div class="panel list oneline">${paying}${mine}${waiting}</div>`;
 }
 function viewContracts() {
   const c = keepSel('csel', G.contracts), dg = daysToGames(), dm = daysToMarket(), free = G.roster.filter(canSend).length, gone = G.roster.filter(g => g.away).length, asked = G.contracts.find(x => x.asked);
@@ -1062,27 +1062,31 @@ function viewContracts() {
      <div class="bestodds"${tip(b ? `The best you could send today: ${namesOf(b.men)}.` : 'You have too few men free for this.')}>${b ? `${oddsBar(b.p)}<small>at best ${asPct(b.p)}</small>` : '<small class="bad">too few free</small>'}</div>
      <span class="end"><b class="gold num">${x.pay}</b></span>`); }).join('')
     || '<div class="listnote">Nobody in town has work for your men today. New offers come with each market day.</div>';
-  const away = G.jobs.map(J => { const len = Math.max(1, J.end - J.start); return prow(`<div class="grow"><span class="t">${jobTitle(J)}</span><small>${J.kind === 'quest' ? 'a journey of his own' : `${PATRONS[J.patron].name} &middot; ${J.pay} denarii if it goes well`} &middot; back ${backWhen(J)}</small></div>
+  const away = G.jobs.map(J => { const len = Math.max(1, J.end - J.start); return prow(`<div class="grow"${tip(`${jobTitle(J)}: ${J.kind === 'quest' ? 'a journey of his own' : `${PATRONS[J.patron].name}, ${J.pay} denarii if it goes well`}. Day ${Math.min(len, G.day - J.start)} of ${len}.`)}><span class="t">${jobTitle(J)}</span><small>${J.kind === 'quest' ? 'a journey of his own' : `${PATRONS[J.patron].name} &middot; ${J.pay} denarii if it goes well`} &middot; back ${backWhen(J)}</small></div>
       <div class="bestodds"${tip(`Day ${Math.min(len, G.day - J.start)} of ${len}.`)}>${bar('prog', G.day - J.start, len)}</div>
       <span class="end">${jobMen(J).map(g => `<span class="chip pick" data-act="dossier" data-v="${g.id}">${g.name}</span>`).join('')}</span>`); }).join('')
     || '<div class="listnote">Every man is in the yard.</div>';
   const waiting = G.roster.filter(g => g.quest && QUESTS[g.quest.id]).map(g => prow(`<div class="grow"><span class="t">${QUESTS[g.quest.id].name}</span><small>${questWhere(g)} &middot; take the school there</small></div>
       <span class="end"><span class="chip pick" data-act="dossier" data-v="${g.id}">${g.name}</span></span>`)).join('');
+  // The board is read whole in the room under its picture. An offer keeps its two lines while there is room for them
+  // (dense, when there is not); the men away and the journeys promised are a line each, two abreast past two.
+  const nq = typeof errands === 'function' ? errands().length + asksNow().length + owed().length : 0, nw = G.roster.filter(g => g.quest && QUESTS[g.quest.id]).length;
+  const below = 34 + Math.max(1, G.jobs.length > 2 ? Math.ceil(G.jobs.length / 2) : G.jobs.length) * 26 + (nw ? 34 + (nw > 2 ? Math.ceil(nw / 2) : nw) * 26 : 0) + (nq ? 34 + nq * 26 : 0);
+  const dense = G.contracts.length * 46 + 8 + below > 478;
   return `<div class="fill even">
-    <div><h2>Work on offer <small>until the next market day</small></h2>
-      <div class="panel schoolbar"><div class="tally">
+    <div><h2>Work on offer <small>until the next market day</small>${(why => `<button class="mini h2btn" data-act="caround" ${why ? 'disabled' : ''}${tip(`Pay to find one more offer of work. Once between games.${why ? '\n' + why : ''}`)}>Ask around &mdash; ${askAroundCost()}</button>`)(askAroundBlock())}</h2>
+      <div class="daymore mkt">
         <span class="${free ? '' : 'bad'}"><b class="num">${free}</b> free to send</span>
         ${gone ? `<span class="gold"><b class="num">${gone}</b> away</span>` : ''}
         <span${tip('The board is cleared and filled again every market day, which is every fifth day.')}>new offers ${dm === 0 ? '<b>today</b>' : `in <b class="num">${dm}</b> day${dm === 1 ? '' : 's'}`}</span>
         ${asked ? `<span class="gold"${tip('asked')}>${PATRONS[asked.patron].name} asks for you by name</span>` : ''}
         ${bountyLive() ? `<span class="gold"${tip(`The Magistrate pays ${G.bounty.pay} denarii for ${G.bounty.name}, last seen in ${G.bounty.region}, out through the east gate. It is marked on the map of the province, danger ${G.bounty.tier} of 5, and stands for ${G.bounty.until - G.day} more day${G.bounty.until - G.day === 1 ? '' : 's'}. Take the school there.`)}>bounty: <b class="num">${G.bounty.pay}</b> for ${G.bounty.name}</span>` : ''}
         <span${tip(`How the town rates your house's contract work: ${Math.round(workRep())} of 100. Good service raises it; failures and men called home lower it. It adds ${Math.round((workPay(workRep()) - 1) * 100)}% to what every contract pays. At Reliable (35) the board carries one more offer, and at First choice (85) another.`)}>name for work <b class="${workRep() >= 35 ? 'gold' : ''}">${workWord(workRep())}</b>${workRep() >= 1 ? ` <small class="num">+${Math.round((workPay(workRep()) - 1) * 100)}% pay</small>` : ''}</span></div>
-        ${(why => `<button class="mini" data-act="caround" ${why ? 'disabled' : ''}${tip(`Pay to find one more offer of work. Once between games.${why ? '\n' + why : ''}`)}>Ask around &mdash; ${askAroundCost()}</button>`)(askAroundBlock())}</div>
-      <div class="pane" data-pane="offers"><div class="panel list">${rows}</div>
-        <h2>Away from the ludus</h2><div class="panel list">${away}</div>
-        ${waiting ? `<h2>Journeys promised</h2><div class="panel list">${waiting}</div>` : ''}
+      <div class="pane" data-pane="offers"><div class="panel list ${dense ? 'oneline' : ''}">${rows}</div>
+        <div class="subhead"><span>Away from the ludus</span></div><div class="panel list oneline ${G.jobs.length > 2 ? 'twoup' : ''}">${away}</div>
+        ${waiting ? `<div class="subhead"><span>Journeys promised</span></div><div class="panel list oneline ${nw > 2 ? 'twoup' : ''}">${waiting}</div>` : ''}
         ${questsHtml()}
-        ${G.contracts.length + G.jobs.length < 6 ? '<div class="listnote">Contracts pay less than a quarter of what the same men would win at the games. They teach a man almost nothing, tire him, and earn almost no fame. Men who are away miss any games held while they are gone.</div>' : ''}</div></div>
+        ${!dense && G.contracts.length * 46 + below < 400 ? '<div class="listnote">Contracts pay less than a quarter of what the same men would win at the games. They teach a man almost nothing, tire him, and earn almost no fame. Men who are away miss any games held while they are gone.</div>' : ''}</div></div>
     <div><h2>${c ? 'The offer' : 'Contracts'}</h2><div class="pane" data-pane="offer">${c ? contractCard(c) : ''}</div></div>
   </div>`;
 }
