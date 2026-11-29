@@ -12,6 +12,7 @@ const WILD = {
   TILE: 10, TW: 240, TH: 180, W: 2400, H: 1800,       // the land, in tiles and in map units
   FOG: 20, FW: 120, FH: 90, SEE: 100,                  // fog is kept in squares of 20; you see 100 around you
   TOWN: { x: 765, y: 1015 }, LAND_SEED: 17,
+  SITE_W: 4, SITE_H: 2,                                // the ground a place is built over: this many tiles to either side of it, and above and below
   PARTY: 9,
 };
 // Kinds of ground. Everything below T_WATER can be walked on; water and bare rock cannot.
@@ -292,6 +293,28 @@ function wildLand() {
     reach.fill(0); reach[start] = 1; const q2 = [start];
     for (let k = 0; k < q2.length; k++) { const c = q2[k]; for (const n of [c - 1, c + 1, c - TW, c + TW]) if (!reach[n] && t[n] < T_WATER) { reach[n] = 1; q2.push(n); } }
   }
+  // A place does not stand on the road. What is built at one is some way across (a hamlet's cots, a camp's tents and
+  // picket lines), so a place set down hard by a road had the road running through the middle of it. Any such is moved
+  // to the nearest open ground with no road across it: neither the roads as they lie now, nor the mill road that is laid
+  // further down. (Only such a place moves; the rest stand where they always stood. Done before the lanes, so that a
+  // place moved back from the road has its own track worn to it.)
+  {
+    const byroad = new Set(); line(WILD_BYROAD, (x, y) => byroad.add(y * TW + x));
+    const roadAt = (x, y) => { const k = y * TW + x; return x < 0 || y < 0 || x >= TW || y >= TH ? false : t[k] === T_ROAD || t[k] === T_BRIDGE || byroad.has(k); };
+    const crossed = (tx, ty) => { for (let dy = -WILD.SITE_H; dy <= WILD.SITE_H; dy++) for (let dx = -WILD.SITE_W; dx <= WILD.SITE_W; dx++) if (roadAt(tx + dx, ty + dy)) return true; return false; };
+    for (let n = 0; n < sites.length; n++) {
+      const st = sites[n]; if (!crossed(st.tx, st.ty)) continue;
+      const sp = spots.find(q => q.tx === st.tx && q.ty === st.ty); let best = null, bd = 1e9;
+      for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) {
+        const tx = st.tx + dx, ty = st.ty + dy, i = ty * TW + tx, d = Math.hypot(dx, dy);
+        if (tx < 4 || ty < 4 || tx > TW - 5 || ty > TH - 5 || d >= bd || !reach[i] || t[i] >= T_WATER || crossed(tx, ty)) continue;
+        if (aqDist(tx * 10 + 5, ty * 10 + 1) < 46 || Math.hypot(tx * 10 - WILD.TOWN.x, ty * 10 - WILD.TOWN.y) < 150) continue;
+        if (spots.some(q => q !== sp && Math.hypot(q.tx - tx, q.ty - ty) < 11)) continue;
+        best = [tx, ty]; bd = d;
+      }
+      if (best) { st.tx = best[0]; st.ty = best[1]; if (sp) { sp.tx = best[0]; sp.ty = best[1]; } }
+    }
+  }
   // Lanes: a place that stands within a short walk of a road has a track worn to it. They are road like any other to
   // march on, only narrower to look at; none crosses water, and none is longer than a dozen tiles. (Laid last of the
   // roads, from places already settled, so nothing moves on their account.)
@@ -350,6 +373,15 @@ function wildLand() {
 }
 const wildTile = (x, y) => { const tx = Math.floor(x / 10), ty = Math.floor(y / 10); return tx < 0 || ty < 0 || tx >= WILD.TW || ty >= WILD.TH ? T_PEAK : wildLand().t[ty * WILD.TW + tx]; };
 const wildWalk = (x, y) => wildTile(x, y) < T_WATER;
+// Whether a road (not a lane worn to somebody's door) runs over the ground a place at this tile would be built on.
+function wildRoadAcross(tx, ty) {
+  const L = wildLand(), { TW, TH } = WILD;
+  for (let dy = -WILD.SITE_H; dy <= WILD.SITE_H; dy++) for (let dx = -WILD.SITE_W; dx <= WILD.SITE_W; dx++) {
+    const x = tx + dx, y = ty + dy, k = y * TW + x; if (x < 0 || y < 0 || x >= TW || y >= TH) continue;
+    if ((L.t[k] === T_ROAD || L.t[k] === T_BRIDGE) && !L.lane[k]) return true;
+  }
+  return false;
+}
 // Which way the river runs past each stretch of it: from the fells in the north-east down to the bay. For every tile of
 // river water (not the sea, not the mere) the direction of the current there, as a unit vector, by the tile's index.
 let wildFlowCache = null;
@@ -443,6 +475,7 @@ function postBounty(force) {
     const tx = 3 + Math.floor(Math.random() * (WILD.TW - 6)), ty = 3 + Math.floor(Math.random() * (WILD.TH - 6)), x = tx * 10 + 5, y = ty * 10 + 5;
     if (!L.reach[ty * WILD.TW + tx] || (tries < 3000 && wildTier(x, y) !== want)) continue;
     if (Math.hypot(x - WILD.TOWN.x, y - WILD.TOWN.y) < 220 || sites.some(q => Math.hypot(q.x - x, q.y - y) < 40)) continue;
+    if (tries < 3500 && wildRoadAcross(tx, ty)) continue;      // not astride a road: the camp would be pitched on the paving
     spot = { x, y };
   }
   if (!spot) return null;

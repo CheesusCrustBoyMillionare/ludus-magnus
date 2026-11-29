@@ -2211,6 +2211,9 @@ test('the province: nothing is set down on top of anything else', () => game()(f
   // no two places on top of each other, none in a clearing, none on water, and every one can be walked to
   for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) assert(Math.hypot(S[i].x - S[j].x, S[i].y - S[j].y) >= 60, S[i].name + ' and ' + S[j].name + ' stand on top of each other');
   for (const s of S) { const k = Math.floor(s.y / 10) * TW + Math.floor(s.x / 10); assert(L.t[k] < T_WATER && L.reach[k], s.name + ' is in the water, or cut off'); assert(!L.glades.some(g => Math.hypot(g.tx * 10 + 5 - s.x, g.ty * 10 + 5 - s.y) < 30), s.name + ' is in a clearing'); }
+  // no road run through the middle of a place: what is built there is some tiles across (the fixed places stand at
+  // the ends of their own roads, and are meant to)
+  for (const s of S) if (!s.fixed) assert(!wildRoadAcross(Math.floor(s.x / 10), Math.floor(s.y / 10)), s.name + ' (' + s.id + ') is built across a road');
   // no clearing under the arches, and no lane run through a clearing
   for (const g of L.glades) { assert(near(g.tx * 10 + 5, g.ty * 10 + 5) >= 24, 'a clearing under the aqueduct'); assert(!L.lane[g.ty * TW + g.tx], 'a lane through a clearing'); }
   // the painter keeps its own things clear of the same line
