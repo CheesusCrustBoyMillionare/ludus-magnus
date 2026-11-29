@@ -271,6 +271,117 @@ test('rival houses: dealings, challenges, and the houses fighting each other', (
   assert(G.fame < f0 + 1, 'ducking your own challenge costs fame');
 }));
 
+test('visiting houses: a house goes into a code and comes out of it the same, and a bad code is refused', () => game()(function () {
+  newGame();
+  for (let i = 0; i < 9; i++) { const g = welcome(makeGladiator(26 + i * 3)); G.roster.push(g); }
+  const a = G.roster.slice().sort((x, y) => statSum(y) - statSum(x))[0];
+  a.name = 'Aëtius-Æsc O\'Neil'; a.tactic = 'showman'; a.rank = 3; a.wins = 31; a.losses = 4; a.kills = 9; a.face = 55;
+  a.gear.weapon = Object.assign(makeItem('weapon', 4, a.cls), { mw: true, fit: 'weighted' });
+  a.gear.chest = Object.assign(makeItem('chest', 6), { relic: 'cuirass' }); a.gear.legs = makeItem('legs', 0);
+  addScar(a, 'deep'); addScar(a, 'arm');
+  const known = abilitiesKnown(a); if (known.length) { a.sig = known[0].id; a.abil = [known[0].id]; a.mast = { [known[0].id]: 9 }; }
+  G.label = 'Ludus <b>Test</b>'; G.day = 37; G.fame = 140;
+  const code = houseCode(), next0 = JSON.stringify(G.visitors);
+  assert(/^LM1\.[A-Za-z0-9_-]+\.$/.test(code) && code.length < 4000, 'a code is one run of plain characters: ' + code.length);
+  assert(houseCode() === code && G.dynasty.uid, 'and the same house gives the same code');
+  const r = readHouseCode(code);
+  assert(r.ok && r.house.men.length === VISIT.MEN && r.house.day === 37 && r.house.fame === 140 && r.house.name === 'Ludus bTestb', 'the eight best men, the day, the fame, and a name with nothing in it but letters: ' + (r.house && r.house.name));
+  const b = r.house.men.find(m => m.name === a.name);
+  assert(b && b.id !== a.id && b.cls === a.cls && STATS.every(k => b.stats[k] === a.stats[k]) && b.traits.join() === a.traits.join() && b.tactic === 'showman' && b.rank === 3 && b.wins === 31 && b.losses === 4 && b.kills === 9, 'a man comes through as he was');
+  assert(JSON.stringify(gearStats(b)) === JSON.stringify(gearStats(a)) && b.gear.weapon.mw && b.gear.weapon.fit === 'weighted' && b.gear.chest.relic === 'cuirass' && b.gear.legs.r === 0 && !b.gear.head, 'with his kit');
+  assert(faceSeed(b) === faceSeed(a) && b.look.skin === a.look.skin && b.scars.length === 2 && b.scars[0].k === 'deep' && b.sig === (a.sig || null) && masteryRank(b, a.sig) === masteryRank(a, a.sig) && maxHp(b) === b.hp, 'his face, his scars, what he is known for, and whole');
+  assert(abilitiesOf(b).map(x => x.id).join() === abilitiesOf(a).map(x => x.id).join(), 'and the abilities he carries');
+  // however it was carried
+  assert(readHouseCode('here is mine:\n' + code.slice(0, 500) + '\r\n' + code.slice(500, 900) + ' \n' + code.slice(900) + ' Good luck. You will need it.').ok, 'a code broken over lines, with talk around it, is still read');
+  for (const bad of ['', '   ', 'hello', code.slice(0, 400), code.slice(0, -1), 'LM1.' + code.slice(9), code.replace('LM1.', 'LM2.'), 'LM1.!!!!.', 'LM1.' + packText('{"v":1}') + '.', 'LM1.' + packText('[1,2]') + '.', 'x'.repeat(30000), null, 12]) {
+    const x = readHouseCode(bad); assert(x && !x.ok && typeof x.text === 'string' && x.text.length > 10, 'refused, with a reason: ' + String(bad).slice(0, 20));
+  }
+  assert(JSON.stringify(G.visitors) === next0, 'reading a code changes nothing');
+  // a code written by hand, to do harm
+  const evil = { v: 1, u: 'abcdef12', h: '<img src=x onerror=alert(1)>&"\'`', d: -5, f: 1e12, m: [
+    { n: '<script>alert(1)</script>', o: '__proto__', c: Object.keys(CLASSES)[0], s: [999, -4, 'x'], t: ['__proto__', 'constructor', 'brute', 'brute', 'nosuch', 7], ta: 'toString', r: 99, w: 1e9, l: -3, k: 'many',
+      f: 1e6, sk: 'red;background:url(x)', h: '#12345g', g: [[99, 1, 'studded', 'cuirass'], [3, 0, 'weighted', 'gladius'], 'x', { r: 6 }, null], a: ['str0', 'valueOf', '../x', 5], sg: 'constructor', m: { '__proto__': 5, str0: 1e9 }, sc: [['cut', 99], ['x', 1], 'cut'] },
+    { n: 'No Class', c: 'constructor', s: [5, 5, 5] }, { n: '', c: Object.keys(CLASSES)[0], s: [5, 5, 5] }, null, 7, 'man', [],
+  ].concat(Array.from({ length: 30 }, (_, i) => ({ n: 'Extra ' + i, c: Object.keys(CLASSES)[1], s: [5, 5, 5] }))) };
+  const e = readHouseCode('LM1.' + packText(JSON.stringify(evil)) + '.');
+  assert(e.ok && e.house.men.length <= VISIT.MEN && e.house.day === 1 && e.house.fame === 99999, 'a hostile code is read, and cut down to size');
+  const all = JSON.stringify(e.house);
+  assert(!/[<>&"`=()]/.test(e.house.name + e.house.men.map(m => m.name).join('')) && !/[<>]|url\(|__proto__/.test(all), 'no name carries markup, and nothing unasked for is kept');
+  const m = e.house.men[0];
+  assert(m.name === 'scriptalert1script' && m.stats.str === 20 && m.stats.agi === 1 && m.stats.skl === 1 && m.traits.join() === 'brute' && m.tactic === 'balanced' && m.rank === RANKS.length - 1 && m.wins === 9999 && m.losses === 0 && m.kills === 0, 'his numbers are held to what the game allows: ' + JSON.stringify([m.name, m.stats, m.traits, m.tactic]));
+  assert(m.origin === ORIGINS[0].name && /^#[0-9a-f]{6}$/.test(m.look.skin) && /^#[0-9a-f]{6}$/.test(m.look.hair) && m.face <= 96 && m.sig === null && Object.keys(m.mast).every(k => abilityById(k)) && m.scars.length === 1 && m.scars[0].p === 5, 'and his looks to what it can draw');
+  assert(m.gear.weapon.r === RARITY.length - 1 && !m.gear.weapon.relic && !m.gear.weapon.fit && m.gear.weapon.cls === m.cls && m.gear.head.r === 3 && !m.gear.head.fit && !m.gear.head.relic && m.gear.chest.r === 0 && m.gear.legs.r === 0 && !m.gear.arms, 'a relic or a fitting on the wrong piece is left off');
+  assert(!badNumber(e.house) && Number.isFinite(power(m)) && Object.prototype.brute === undefined, 'nothing in it is not a number, and nothing leaked');
+}));
+
+test('visiting houses: they come to the games, keep a record, lose men, and go home', () => game()(function () {
+  // two other players' houses, made in games of their own: one of boys, one of champions
+  const codeOf = (label, budget, n) => { newGame(); G.label = label; G.roster = []; for (let i = 0; i < n; i++) G.roster.push(welcome(makeGladiator(budget + i))); G.day = 60; return houseCode(); };
+  const weak = codeOf('House Minor', 12, 3), strong = codeOf('House Major', 52, 8);
+  newGame(); G.fame = 0;
+  const strongman = () => { const g = welcome(makeGladiator(60)); G.roster.push(g); return g; };
+  const hero = strongman();
+  G.day = GAMES_EVERY; genBouts();
+  assert(!G.bouts.some(b => b.visit), 'with no visitors there is no such bout');
+  const n0 = G.bouts.length;
+  const r1 = admitHouse(weak);
+  assert(r1.ok && G.visitors.length === 1 && G.visitors[0].name === 'House Minor' && G.visitors[0].men.length === 3 && visitorOf(r1.id) === G.visitors[0] && G.log.some(e => /House Minor/.test(e.t)), 'a house is brought to town, and it is written down');
+  assert(G.bouts.length === n0, 'but not onto a card already posted');
+  genBouts();
+  let vb = G.bouts.filter(b => b.visit);
+  assert(vb.length === 1 && vb[0].visitId === r1.id && vb[0].size === 1 && !vb[0].death && boutEnemies(vb[0]).length === 1 && G.visitors[0].men.includes(boutEnemies(vb[0])[0]), 'one bout on the card is theirs');
+  assert(vb[0].diff === 'easy' && vb[0].purse < PURSE[0] * DIFF.easy.purse && /Visitors/.test(boutTitle(vb[0])) && stakesBlock(vb[0]), 'boys are worth little, and the bout cannot be made to the death');
+  const ids = new Set(); G.roster.concat(...G.houses.map(H => H.roster), ...G.visitors.map(X => X.men)).forEach(g => ids.add(g.id));
+  assert(ids.size === G.roster.length + G.houses.reduce((n, H) => n + H.roster.length, 0) + 3, 'no two men share a number');
+  // the save is written and read back: the bout must still find its men in the house
+  save(); G = JSON.parse(mem[slotKey(slot)]); migrate();
+  vb = G.bouts.find(b => b.visit); const X = G.visitors[0], foe = boutEnemies(vb)[0];
+  assert(X.men.includes(foe), 'after a load the bout still means the men in the house');
+  const won = (mine, foes) => { const B = fight(mine, foes); B.winner = 0; B.fighters.forEach(f => { if (f.team === 0) { f.fate = null; f.hp = f.maxHp; } }); return B; };
+  const me = G.roster.find(g => g.id === hero.id);
+  let r = applyBoutResult(vb, won([me], [foe]), 0, 1);
+  assert(r.win && X.lost === 1 && X.won === 0 && foe.vs.l === 1 && !me.lostTo, 'a win is on the house\'s record and the man\'s');
+  // a man killed here is gone from the likeness, and remembered
+  genBouts(); vb = G.bouts.find(b => b.visit); const doomed = boutEnemies(vb)[0], B = won([me], [doomed]);
+  B.fighters.filter(f => f.team === 1).forEach(f => { f.fate = 'dead'; f.downedBy = B.fighters[0]; });
+  applyBoutResult(vb, B, 0, 1);
+  assert(X.men.length === 2 && !X.men.includes(doomed) && X.slain.join() === doomed.name && X.lost === 2 && G.houses.every(H => H.grudge === 0), 'he is struck from the house, and no feud comes of it');
+  // a second house: they take the card in turns, and champions pay
+  const r2 = admitHouse(strong), Y = visitorOf(r2.id);
+  assert(r2.ok && Y.col !== X.col && Y.men.length === VISIT.MEN, 'a second house, in colours of its own');
+  genBouts(); assert(G.bouts.filter(b => b.visit).length === 1 && G.bouts.find(b => b.visit).visitId === Y.id, 'the house that has waited longest is on the card');
+  const big = G.bouts.find(b => b.visit);
+  assert(big.diff === 'hard' && big.purse > PURSE[0] * DIFF.hard.purse && big.purse <= PURSE[0] * DIFF.hard.purse * 1.5 + 5, 'champions in a village pit are an underdog\'s bout, and a rich one, within a limit: ' + big.purse);
+  G.day += GAMES_EVERY; genBouts(); assert(G.bouts.find(b => b.visit).visitId === X.id, 'then the other');
+  // losing to them
+  const lostB = (() => { const weakling = welcome(makeGladiator(8)); G.roster.push(weakling); const Bx = fight([weakling], [Y.men[0]]); Bx.winner = 1; return Bx; })();
+  G.day += GAMES_EVERY; genBouts(); vb = G.bouts.find(b => b.visit);
+  assert(vb.visitId === Y.id, 'and the first again');
+  applyBoutResult(vb, lostB, 0, 1);
+  assert(Y.won === 1 && Y.men[0].vs.w === 1 && !badNumber(G), 'a loss is on their record too');
+  // the same player sends a newer code: the men are replaced, the record and the colours kept, and the unfought bout comes off the card
+  genBouts(); const onCard = G.bouts.find(b => b.visit).visitId, before = G.bouts.length, Z = visitorOf(onCard), code = Z === Y ? strong : weak, rec = [Z.won, Z.lost, Z.col, Z.slain.join()].join();
+  const r3 = admitHouse(code), Z2 = visitorOf(onCard);
+  assert(r3.ok && r3.id === onCard && G.visitors.length === 2 && Z2 !== Z && [Z2.won, Z2.lost, Z2.col, Z2.slain.join()].join() === rec && G.bouts.length === before - 1 && !G.bouts.some(b => b.visit) && /again/.test(r3.text), 'a newer code replaces the house and keeps its record');
+  assert(Z2 === visitorOf('visit-' + Z.uid) && (code === weak ? Z2.men.length === 3 : true), 'and its dead are among the living again, as their owner has them');
+  // lodgings
+  const others = []; for (let i = 0; i < VISIT.HOUSES; i++) others.push(i);
+  const keep = JSON.stringify(G), codes = others.map(i => { G = JSON.parse(keep); newGame(); G.label = 'House ' + 'ABCDEFGH'[i]; return houseCode(); });
+  G = JSON.parse(keep); migrate();
+  let full = 0; for (const c of codes) { const x = admitHouse(c); if (!x.ok) { full++; assert(/full/.test(x.text), 'said why'); } }
+  assert(G.visitors.length === VISIT.HOUSES && full === 2, 'the town has only so many lodgings: ' + G.visitors.length);
+  // sent home
+  G.day += GAMES_EVERY; genBouts(); const going = G.bouts.find(b => b.visit).visitId, cnt = G.bouts.length;
+  assert(dismissVisitor(going) && !visitorOf(going) && G.visitors.length === VISIT.HOUSES - 1 && G.bouts.length === cnt - 1 && !dismissVisitor(going), 'a house sent home takes its bout with it');
+  // an heir finds them in town still, each man with a number nobody else has
+  const names = G.visitors.map(V => V.name).join();
+  beginRuin('debt'); startHeir();
+  const seen = new Set(); let count = 0;
+  G.roster.concat(...G.houses.map(H => H.roster), ...G.visitors.map(V => V.men), G.market).forEach(g => { seen.add(g.id); count++; });
+  assert(G.dynasty.gen === 2 && G.visitors.map(V => V.name).join() === names && seen.size === count && G.visitors.every(V => V.men.every(m => m.id <= G.nextId)), 'the visiting houses know the way to the heir\'s door');
+  G.day = GAMES_EVERY; genBouts(); assert(G.bouts.filter(b => b.visit).length === 1 && boutEnemies(G.bouts.find(b => b.visit)).length >= 1 && !badNumber(G), 'and come to his games');
+}));
+
 test('patrons: petitions spend favour, requests are asked and settled', () => game()(function () {
   newGame(); G.denarii = 1000; G.day = 2;
   // a stranger is not listened to

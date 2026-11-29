@@ -1118,7 +1118,7 @@ function boutCard(b) {
   const foes = them.map(e => e.beast
     ? `<div class="lrow foe" style="cursor:default"><div class="grow"><span class="t">${e.name}</span><small>a beast: it never yields, and never spares a man</small></div><span class="end num"${tip('power')}>${might(e)}</span></div>`
     : `<div class="lrow lud foe" style="cursor:default"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || 'no abilities'}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
-        ${b.houseId ? `<canvas width="48" height="56" style="width:30px;height:35px" data-rportrait="${b.houseId}:${e.id}"></canvas>` : ''}
+        ${b.houseId || b.visitId ? `<canvas width="48" height="56" style="width:30px;height:35px" data-rportrait="${b.houseId || b.visitId}:${e.id}"></canvas>` : ''}
         <div class="grow"><span class="t">${e.name} ${styleMark(e)} <small class="inl">${RANKS[e.rank] ? RANKS[e.rank].name + ' &middot; ' : ''}${CLASSES[e.cls].name}${e.wins !== undefined ? ` &middot; ${e.wins}W ${e.losses}L` : ''}</small></span>
           <div class="l2"><span class="sks">${STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join('')}</span><small class="notes">${rivalNote(e)}${vowNote(e)}</small></div></div>
         <span class="end num"${tip('power')}>${might(e)}</span></div>`).join('');
@@ -1157,7 +1157,7 @@ function boutCard(b) {
   }
   const H = b.houseId && houseOf(b.houseId), above = H && H.prestige > G.fame;
   return `<div class="panel bout ${b.done ? 'done' : ''} ${them.length > 2 || (b.death && them.length > 1) ? 'many' : ''}">
-    <h3${tip('bout')}>${boutTitle(b)} <small>vs ${swatch(b.houseId)}${b.house}</small></h3>
+    <h3${tip('bout')}>${boutTitle(b)} <small>vs ${swatch(b.houseId || b.visitId)}${b.house}</small></h3>
     ${b.death ? `<div class="death">${b.funeral ? 'Funeral games: ' : b.captive ? 'The triumph: ' : b.raised ? 'At your asking: ' : ''}Sine missione &mdash; to the death</div>` : ''}
     ${b.hunt ? '<div class="death">Beasts give no quarter</div>' : ''}
     ${b.final ? `<div class="death"${tip(`Win, and you win the campaign. Lose, and you lose ${FINAL_LOSS} fame and cannot try again for ${FINAL_WAIT} days. Do not try it before the school is ready.`)}>Lose before the Emperor: ${FINAL_LOSS} fame gone, and no summons for ${FINAL_WAIT} days</div>` : ''}
@@ -1197,7 +1197,7 @@ function viewArena() {
     if (b.id === 'lists') return lrow('bsel', 'lists', `<div class="grow"><span class="t gold">The lists</span><small>${FESTIVALS.tourney.name} &middot; eight fighters, three rounds</small></div>`);
     const bt = b.done ? null : bestBoutTeam(b), chosen = (ui.picks[b.id] || []).map(byId).filter(Boolean);
     return lrow('bsel', b.id, `<div class="grow"><span class="t ${b.title ? 'gold' : ''}">${boutTitle(b)}${b.death || b.hunt ? ' <span class="chip red">To the death</span>' : ''}${b.fest ? ` <span class="chip gold"${tip('One of the festival\'s own bouts: winning it counts towards the festival crown.')}>Festival</span>` : ''}</span>
-        <small>vs ${swatch(b.houseId)}${b.house} &middot; might ${boutEnemies(b).map(might).join(' + ')}${chosen.length ? ` &middot; <span class="gold">${namesOf(chosen)}</span>` : ''}</small></div>
+        <small>vs ${swatch(b.houseId || b.visitId)}${b.house} &middot; might ${boutEnemies(b).map(might).join(' + ')}${chosen.length ? ` &middot; <span class="gold">${namesOf(chosen)}</span>` : ''}</small></div>
         ${b.done ? '' : `<div class="bestodds"${tip(bt ? `The best you could send: ${namesOf(bt.men)}.` : 'You have too few men fit to fight this.')}>${bt ? `${oddsBar(bt.p)}<small>at best ${asPct(bt.p)}</small>` : '<small class="bad">too few fit</small>'}</div>`}
         <span class="end">${b.done ? (b.res ? boutResLine(b.res) : '<span class="dim">fought</span>') : `<b class="gold num">${b.purse}</b> <span class="num dim">+${b.fame}</span>`}</span>`, b.done ? 'done' : '');
   }).join('');
@@ -1534,7 +1534,7 @@ function viewPatrons() {
 }
 
 function swatch(id) {
-  const d = id && houseDef(id);
+  const d = id && (houseDef(id) || visitorOf(id));
   return d ? `<span class="swatch" style="background:${d.col}"></span>` : '';
 }
 function rivalNote(e) {
@@ -1608,8 +1608,75 @@ function diceModal(res) {
     <div class="row">${DICE_STAKES.map(s => { const st = tavernStake(s), why = diceBlock(st); return `<button class="${s === DICE_STAKES[0] ? 'primary' : ''}" data-act="tdice" data-v="${st}" ${why ? 'disabled' : ''}${why ? tip(why) : ''}>Throw for ${st}</button>`; }).join('')}<button data-act="close">${res ? 'Get up from the table' : 'Not today'}</button></div>`);
 }
 
+// ---- visiting houses: another player's school, brought in by a code (the rules are in sim.js) ----
+function visitorRows() {
+  const today = (G.bouts || []).filter(b => !b.done && b.visitId);
+  return (G.visitors || []).map(X => lrow('hsel', X.id, `<span class="rk">&nbsp;</span><div class="grow"><span class="t">${swatch(X.id)}${X.name}</span>
+      <small>${X.won + X.lost ? `${X.lost}&ndash;${X.won} to you` : 'never met'} &middot; ${X.men.length ? `${X.men.length} ${X.men.length === 1 ? 'man' : 'men'}` : '<span class="bad">no man left</span>'} &middot; as they stood on their day ${X.day}${today.some(b => b.visitId === X.id) ? ' &middot; <span class="gold">on today\'s card</span>' : ''}</small></div>`)).join('');
+}
+function visitorDetail(X) {
+  const men = X.men.slice().sort((a, b) => rating(b) - rating(a)), best = G.roster.slice().sort((a, b) => rating(b) - rating(a))[0];
+  const styles = STATS.map(k => [k, men.filter(e => styleOf(e) === k).length]).filter(x => x[1]).map(([k, n]) => `<span class="sk">${ic(k)}<b class="num">${n}</b></span>`).join('');
+  const card = (G.bouts || []).filter(b => !b.done && b.visitId === X.id), armed = ui.visitArm === X.id;
+  let home = 0;
+  TIERS.forEach((t, i) => { if (X.fame >= t.fame) home = i; });
+  const list = men.map(e => `<div class="lrow lud rivalrow" style="cursor:default"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || 'no abilities'}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
+      <canvas width="48" height="56" style="width:34px;height:40px" data-rportrait="${X.id}:${e.id}"></canvas>
+      <div class="grow"><span class="t">${e.name} ${styleMark(e)} <small class="inl">${RANKS[e.rank].name} &middot; ${CLASSES[e.cls].name} &middot; ${e.wins}W ${e.losses}L</small></span>
+        <div class="l2"><span class="sks"><b class="num pw"><span class="sr">power </span>${rating(e)}</b>${STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join('')}</span>${e.vs.w || e.vs.l ? `<span class="chip">${e.vs.w}&ndash;${e.vs.l} against you</span>` : ''}${e.slew.length ? `<span class="chip red">Slew ${e.slew.join(', ')}</span>` : ''}</div></div>
+      ${best ? `<span class="end num ${rating(e) > rating(best) ? 'bad' : 'dim'}"${tip(`Against ${best.name}, your strongest, at power ${rating(best)}.`)}>${rating(e) > rating(best) ? '+' : ''}${rating(e) - rating(best) || '='}</span>` : ''}
+    </div>`).join('');
+  return `<div class="panel housecard" style="border-left:6px solid ${X.col}">
+      <div><b>A house from another province.</b> <span class="dim">These are another player's men, as they stood on day ${X.day} of their own game. Nothing done to them here reaches the game they came from.</span></div>
+      <div class="kvs">
+        <div><span>Against you</span><b class="num">${X.won}&ndash;${X.lost}</b><small>${X.won + X.lost ? 'bouts they won, then bouts you won' : 'never met'}</small></div>
+        <div><span>At home</span><b class="num">${X.fame}</b><small>fame: the ${TIERS[home].name}</small></div>
+        <div><span>Slain here</span><b class="num">${X.slain.length}</b><small>${X.slain.length ? X.slain.slice(-3).join(', ') : 'none of them'}</small></div>
+        <div><span>Styles</span><b class="sks">${styles || '&ndash;'}</b><small>${men.length} ${men.length === 1 ? 'man' : 'men'} in town</small></div>
+      </div>
+      <div class="deals"><span class="lbl">The house</span>
+        <button data-act="visitopen"${tip('A newer code from the same player replaces these men with the house as it stands now. Its record against you is kept.')}>Bring a newer code</button>
+        <button class="${armed ? 'primary' : ''}" data-act="visitgo" data-v="${X.id}"${tip('The house leaves town, and its record against you goes with it. A bout against it that has not been fought comes off today\'s card.')}>${armed ? 'Sure?' : 'Send them home'}</button></div>
+      ${card.length ? `<div class="gold" style="font-size:13px">On today's card: ${card.map(b => b.size === 1 ? 'a duel' : b.size + ' a side').join('; ')}.</div>`
+        : men.length ? '<div class="dim" style="font-size:13px">A visiting house sends men to one bout at the games. With more than one in town, they take it in turns.</div>'
+        : '<div class="bad" style="font-size:13px">No man of theirs is left alive here. A newer code brings the house back.</div>'}
+    </div>
+    <div class="panel list">${list}</div>`;
+}
+function visitModal() {
+  const code = houseCode(), n = codeMen().length, full = (G.visitors || []).length;
+  return `<div class="visits"><h2>Houses from other provinces</h2>
+    <p class="savenow">A code carries your house as it stands today: your ${VISIT.MEN} best men, with their skills, kit, scars and records. Give it to a friend and your men appear at their games. Take theirs, and their men appear at yours, in one bout on every card. Each game keeps its own likeness: nothing that befalls a visiting man reaches the game he came from.</p>
+    <div class="slot"><div class="slothead"><span class="lbl">Your house</span>
+      <input type="text" maxlength="${VISIT.NAME}" value="${esc(G.dynasty.house || '')}" placeholder="${esc(houseName())}" data-chg="housename" aria-label="The name your house goes by in other games"${tip('The name your house goes by in other players\' games.')}></div>
+      ${code ? `<textarea class="code" id="visitOut" readonly rows="3" aria-label="Your house's code">${code}</textarea>
+      <div class="slotacts"><button class="primary" data-act="visitcopy">${ui.visitCopied === code ? 'Copied' : 'Copy the code'}</button><span class="dim">${n} ${n === 1 ? 'man' : 'men'}, ${code.length} characters: your house as of today.</span></div>`
+        : '<p class="dim" style="margin:6px 0 0">You have nobody to send.</p>'}
+    </div>
+    <div class="slot"><div class="slothead"><span class="lbl">A friend's house</span></div>
+      <textarea class="code" id="visitIn" rows="3" placeholder="Paste their code here" aria-label="A friend's code" spellcheck="false">${esc(ui.visitIn || '')}</textarea>
+      ${ui.visitMsg ? `<p class="${ui.visitErr ? 'bad' : 'good'}" style="margin:4px 0">${ui.visitMsg}</p>` : ''}
+      <div class="slotacts"><button class="primary" data-act="visitadmit">Bring them to town</button><span class="dim">${full} of ${VISIT.HOUSES} lodgings taken.</span></div>
+    </div>
+    <div class="row"><button data-act="close">Done</button></div></div>`;
+}
+// Draws the dialogue again, keeping whatever has been pasted into it.
+function refreshVisit(keep) {
+  if (!modalQueue.length || !modalQueue[0].startsWith('<div class="visits">')) return;
+  const el = $('#visitIn');
+  if (keep !== false && el) ui.visitIn = el.value;
+  modalQueue[0] = visitModal(); paintModal();
+}
+// A bout that has left the card takes with it the men who were entered for it.
+function prunePicks() { Object.keys(ui.picks).forEach(k => { if (!(G.bouts || []).some(b => b.id === +k)) delete ui.picks[k]; }); }
+// Puts text on the clipboard, by the new way or the old, and says when it is there.
+function copyText(text, done) {
+  const old = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { /* nothing more to try */ } ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
+}
+
 function viewRivals() {
-  const H = keepSel('hsel', G.houses), d = H && houseDef(H.id);
+  const S = keepSel('hsel', G.houses.concat(G.visitors || [])), X = S && S.men ? S : null, H = X ? null : S, d = H && houseDef(H.id);
   const rows = G.houses.map(X => ({ id: X.id, name: houseDef(X.id).name, p: X.prestige, H: X }))
     .concat([{ name: 'Your ludus', p: G.fame, you: true }]).sort((a, b) => b.p - a.p);
   const top = Math.max(1, rows[0].p), mine = rows.findIndex(r => r.you), above = rows[mine - 1], below = rows[mine + 1];
@@ -1660,7 +1727,7 @@ function viewRivals() {
         ${card.length ? `<div class="gold" style="font-size:13px">On today's card: ${card.map(b => `${b.grudge ? 'a grudge match' : b.called ? 'your challenge' : b.size === 1 ? 'a duel' : b.size + ' a side'}${b.death ? ', to the death' : ''}`).join('; ')}.</div>` : ''}
       </div>
       <div class="panel list">${list}</div>`;
-  }
+  } else if (X) detail = visitorDetail(X);
   return `<div class="fill even">
     <div><h2>Standing <small>renown, and the feud with each house</small></h2>
       <div class="panel schoolbar"><div class="tally">
@@ -1669,8 +1736,10 @@ function viewRivals() {
         ${call ? `<span class="bad"><b>${call.house} has called you out today.</b> Leave it unanswered and it costs you.</span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${feudWord(hot.grudge).toLowerCase()} with ${houseDef(hot.id).name}</span>` : '<span>no feud worth the name</span>'}</div></div>
       <div class="pane" data-pane="houses">${tavernHtml()}<div class="panel list standing">${table}</div>
       <div class="listnote">Killing a house's men, or losing yours to them, deepens the feud. At the mark on the red bar (40) their champion calls you out; answer it and the feud cools, whoever wins.</div>
+      <h2>Visiting houses <small>other players' schools, brought here by a code</small></h2>
+      <div class="panel list visitlist">${visitorRows()}<div class="listnote">${(G.visitors || []).length ? '' : 'A friend who plays can send you their house as a code, and take yours. Their men then turn up at your games. '}<button class="mini" data-act="visitopen">Exchange codes</button></div></div>
       ${(G.rivalNews || []).length + (G.rivalMoves || []).length ? `<h2>Word from the other schools</h2><div class="panel rnews">${(G.rivalMoves || []).map(x => ({ d: x.d + 0.5, x })).concat((G.rivalNews || []).map(x => ({ d: x.d, x }))).sort((a, b) => b.d - a.d).slice(0, 4).map(({ x }) => x.text ? `<div><span class="d">Day ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div><span class="d">Day ${x.d}</span><span>${swatch(x.w)}<b>${houseDef(x.w).name}</b> beat ${swatch(x.l)}${houseDef(x.l).name} <small>${x.by} carried it</small></span></div>`).join('')}</div>` : ''}</div></div>
-    <div><h2>${d ? d.name : 'Rival houses'} <small>${H ? H.roster.length + ' fighters' : ''}</small></h2><div class="pane" data-pane="house-${H ? H.id : ''}">${detail}</div></div>
+    <div><h2>${d ? d.name : X ? X.name : 'Rival houses'} <small>${H ? H.roster.length + ' fighters' : X ? X.men.length + ' fighters, from another province' : ''}</small></h2><div class="pane" data-pane="house-${S ? S.id : ''}">${detail}</div></div>
   </div>`;
 }
 
@@ -2234,7 +2303,7 @@ function paintPortraits() {
   document.querySelectorAll('[data-figure]').forEach(cv => { const g = byId(cv.dataset.figure); if (g) paintFigure(cv, g); });
   document.querySelectorAll('[data-rportrait]').forEach(cv => {
     const [hid, gid] = cv.dataset.rportrait.split(':');
-    const g = houseOf(hid).roster.find(x => x.id === +gid), d = houseDef(hid);
+    const V = visitorOf(hid), g = (V ? V.men : houseOf(hid).roster).find(x => x.id === +gid), d = V || houseDef(hid);
     if (g) drawPortrait(cv, g, 1, d.col, d.colD);
   });
   document.querySelectorAll('[data-mportrait]').forEach(cv => { const g = G.market.find(m => m.id === +cv.dataset.mportrait) || (G.auction && G.auction.g.id === +cv.dataset.mportrait ? G.auction.g : null); if (g) drawPortrait(cv, g, 0); });
@@ -2364,13 +2433,14 @@ function startFight(boutId, tourneyBout) {
   const wager = Math.min(ui.wagers[b.id] || 0, Math.max(0, G.denarii));
   const odds = winOdds(picks, boutEnemies(b));
   G.denarii -= wager;
+  const side = b.houseId ? houseDef(b.houseId) : b.visitId ? visitorOf(b.visitId) : null;      // whose colours the other side wears
   const B = createBattle(picks, boutEnemies(b), { ask: !ui.autoCast, death: b.death, mercy: [mercyBonus(), 0], tier: b.final ? 4 : tier(), names: ['Your ludus', b.hunt ? 'The beasts' : b.house], hunt: !!b.hunt,
-    foeCol: b.houseId && houseDef(b.houseId).col, foeColD: b.houseId && houseDef(b.houseId).colD });
+    foeCol: side && side.col, foeColD: side && side.colD });
   B.cutins = !ui.noCut;                       // abilities are announced with a band across the screen
   B.fixedCam = !!ui.fixedCam;
   SFX.init(); SFX.play('horn'); SFX.music('arena');
   fight = { bout: b, B, speed: ui.fspeed || 1, wager, pay: odds.pay, wkind: (ui.wkind || {})[b.id] || 'win', last: 0, raf: 0 };
-  $('#arenaHead').innerHTML = `<span style="color:${TEAM_COL[0]}">Your ludus</span> <span class="dim">vs</span> <span style="color:${b.houseId ? houseDef(b.houseId).col : '#6fa4e6'}">${b.house}</span>${b.death ? ' &middot; <span class="death">to the death</span>' : ''}`;
+  $('#arenaHead').innerHTML = `<span style="color:${TEAM_COL[0]}">Your ludus</span> <span class="dim">vs</span> <span style="color:${side ? side.col : '#6fa4e6'}">${b.house}</span>${b.death ? ' &middot; <span class="death">to the death</span>' : ''}`;
   $('#arena').hidden = false;
   paintSpeed(); paintOrders(); fitArena();
   drawBattle($('#arenaCanvas').getContext('2d'), B);
@@ -2703,9 +2773,23 @@ const ACTIONS = {
   lcopy() {
     const f = ui.lfilter || 'all', topic = ui.ltopic || 'all', shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
     const text = `Ludus Magnus: the chronicle of the house, day ${G.day}\n\n${logText(shown)}\n`;
-    const done = () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); };
-    const old = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { /* nothing more to try */ } ta.remove(); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
+    copyText(text, () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); });
+  },
+  // Visiting houses: the dialogue where codes change hands, and sending a house home (asked twice).
+  visitopen() { ui.visitMsg = ''; ui.visitIn = ''; ui.visitArm = null; showModal(visitModal()); },
+  visitcopy() { const code = houseCode(); if (code) copyText(code, () => { ui.visitCopied = code; SFX.ui('scroll'); refreshVisit(); }); },
+  visitadmit() {
+    const el = $('#visitIn'), r = admitHouse(el ? el.value : '');
+    ui.visitMsg = r.text; ui.visitErr = !r.ok; ui.visitIn = r.ok || !el ? '' : el.value;
+    if (r.ok) { ui.hsel = r.id; prunePicks(); }
+    SFX.ui(r.ok ? 'chime' : 'thud');
+    refreshVisit(false); render();
+  },
+  visitgo(v) {
+    if (ui.visitArm !== v) { ui.visitArm = v; SFX.ui('warn'); render(); return; }
+    ui.visitArm = null;
+    if (dismissVisitor(v)) { prunePicks(); SFX.ui('gate'); }
+    render();
   },
   ctab(v) { ui.ctab = v; render(); },
   lpage(v) { ui.lpage = Math.max(0, (ui.lpage || 0) + (+v)); render(); },
@@ -3087,11 +3171,13 @@ const CHANGES = {
   wager(v, val) { ui.wagers[v] = +val; },
   autorest(v, val, el) { G.autoRest = el.checked; save(); },
   slotname(v, val, el) { nameSlot(+v, el.value); },      // no redraw: a click that ended the typing must still land
+  housename(v, val, el) { nameHouse(el.value); ui.visitCopied = null; const out = $('#visitOut'); if (out) out.value = houseCode(); },      // nor here: only the code is written again
 };
 
 // What each kind of click sounds like. Anything not named here makes the plain click; '' is silent
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
+  visitcopy: '', visitadmit: '', visitgo: '',
   tab: 'tick', village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',

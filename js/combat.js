@@ -909,7 +909,7 @@ function spriteRects(o) {
   const manica = cls === 'murmillo' || cls === 'thraex' || cls === 'retiarius' || look.arms;
   const plated = look.armsT >= 2;                 // a good arm guard is scaled metal, not wrapped linen
   const arm = plated ? shade(metalOf(look.armsT), 0.92) : manica ? '#cfc4a6' : skin, armD = plated ? shade(metalOf(look.armsT), 0.62) : manica ? '#a2977a' : skinD;
-  const seed = g.id * 7919 % 97;
+  const seed = faceSeed(g);
 
   // shadow: a pool under the feet, drawn out along the ground when the light is low (to the right; or, where the
   // light comes from the right, sh.dir less than nothing, to the left)
@@ -1172,7 +1172,7 @@ function beastRects(o) {
   const col = a.col, colD = shade(col, 0.7), colDD = shade(col, 0.52), colL = shade(col, 1.22), ink = '#1c1310', hb = Math.floor(a.bw / 2);
   const belly = { boar: shade(col, 0.85), wolf: '#c9ccd2', lion: '#e3c486', bear: shade(col, 0.82) }[kind];
   const eye = { boar: '#c23b2e', wolf: '#e8c84a', lion: '#e8a83a', bear: '#1c1310' }[kind];
-  const seed = o.g.id * 7919 % 97;
+  const seed = faceSeed(o.g);
   // its shadow: a pool under it; or, out in the province, where the sun is somewhere (o.shadow.cast), thrown from it as a man's is
   { const sh = o.shadow && o.shadow.cast ? o.shadow : null;
     if (!sh) { sprPut(X - hb - 2, Y - 2, a.bw + 8, 3, 'rgba(0,0,0,.2)', 0); sprPut(X - hb + 1, Y - 1, a.bw + 2, 2, 'rgba(0,0,0,.18)', 0); }

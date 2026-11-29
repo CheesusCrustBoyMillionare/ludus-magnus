@@ -1134,6 +1134,15 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .slotfree { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .slotfree .lbl { font: 700 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #5a4830; width: 100%; }
 .slotfree .slot.empty { display: flex; align-items: center; gap: 5px; margin: 0; padding: 4px 8px; flex: 1 1 auto; }
+/* ---- visiting houses: the dialogue where codes change hands, and their list among the rivals ---- */
+#modalBox .visits .savenow { margin: 0 0 6px; font-size: 13px; color: #54401f; }
+.visits .slot .lbl { flex: none; font: 700 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #5a4830; }
+.visits textarea.code { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 5px; padding: 5px 7px; font: 11px/1.35 Consolas, ui-monospace, monospace; color: #2c1c10; background: rgba(255, 255, 255, .3); border: 1px solid rgba(90, 60, 20, .5); border-radius: 2px; resize: none; word-break: break-all; }
+.visits textarea.code::placeholder { color: rgba(60, 40, 20, .6); }
+.visits textarea.code:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
+.visits .slotacts button { flex: none; white-space: nowrap; }
+.visitlist .listnote { display: flex; align-items: center; gap: 10px; }
+.visitlist .listnote button { flex: none; margin-left: auto; }
 
 /* ---- the steward: chapters of the tour, and his place at your shoulder in a fight ---- */
 #tutor .chs { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0 0; }

@@ -635,7 +635,7 @@ function slotMat(g, slot, look) {
 function drawBust(ctx, g, col, colD) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   const M2 = (x, y, w, h, c) => { R(x, y, w, h, c); R(48 - x - w, y, w, h, c); };            // both sides of the face
-  const seed = g.id * 7919 % 97, mood = moodOf(g), look = gearLook(g);
+  const seed = faceSeed(g), mood = moodOf(g), look = gearLook(g);
   const skin = g.look.skin, skinD = shade(skin, 0.8), skinDD = shade(skin, 0.62), skinL = shade(skin, 1.16);
   const hair = g.look.hair, hairD = shade(hair, 0.7), hairL = shade(hair, 1.25), ink = '#1c1310';
   const team = col || TEAM_COL[0], teamD = colD || shade(team, 0.7), teamL = shade(team, 1.3);

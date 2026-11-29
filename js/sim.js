@@ -220,6 +220,8 @@ function maxHp(g) {
   return Math.round((60 + statSum(g) * 2.3) * (g.traits.includes('ironhide') ? 1.15 : 1) * (g.traits.includes('heirblood') ? 1.08 : 1) * (g.beast ? BEASTS[g.cls].hpMult : 1));
 }
 function statSum(g) { return g.stats.str + g.stats.agi + g.stats.skl; }
+// What his face and bearing are drawn from. It is his number, unless he came from another game (a visiting house: see admitHouse) and has kept the one he had there.
+const faceSeed = g => (g.face !== undefined ? g.face : g.id) * 7919 % 97;
 // The two ratings shown for every fighter: power is what he is, potential is how fast he will become more.
 const rating = statSum;
 function potential(g) { return Math.round((g.pot.str + g.pot.agi + g.pot.skl) * 10); }
@@ -495,6 +497,7 @@ function migrate() {
   G.gifts = G.gifts || { magistrate: 0, guild: 0, temple: 0 };
   if (G.autoRest === undefined) G.autoRest = true;
   if (G.fix === undefined) G.fix = null;
+  G.visitors = G.visitors || [];
   const fixG = g => {
     fixSkills(g);
     if (g && g.xp === undefined) { g.xp = g.wins * 5 + g.losses * 2 + g.kills; g.rank = 0; g.perkPending = 0; g.perkOffer = null; checkRank(g); }
@@ -620,7 +623,7 @@ function newGame(dynasty, carried) {
     armoury: [], smith: { level: lv('forge'), stock: [] }, contracts: [], jobs: [], reports: [], eventQueue: [],
     patrons: { magistrate: 20 + (has('magistrate') ? 20 : 0), guild: 10 + (has('guild') ? 20 : 0), temple: 10 + (has('temple') ? 20 : 0) },
     gifts: { magistrate: 0, guild: 0, temple: 0 },
-    dynasty: D, tally: { wins: 0, losses: 0 }, ruin: null, field: null,
+    dynasty: D, tally: { wins: 0, losses: 0 }, ruin: null, field: null, visitors: [],
   };
   const budget = 2 * lv('blood');
   G.roster.push(makeGladiator(23 + budget));
@@ -695,8 +698,13 @@ function startHeir() {
   if (!R) return false;
   if (R.boon && !D.boons.includes(R.boon)) D.boons.push(R.boon);
   D.gen++;
-  const g = R.fighter ? byId(R.fighter) : null;
+  const g = R.fighter ? byId(R.fighter) : null, guests = G.visitors || [];
   newGame(D, g ? JSON.parse(JSON.stringify(g)) : null);
+  if (guests.length) {                      // the houses that visited the old ludus know the way to the new one
+    G.visitors = guests;
+    for (const X of guests) { X.last = 0; for (const m of X.men) { m.id = ++G.nextId; SLOTS.forEach(k => { if (m.gear[k]) m.gear[k].id = ++G.nextId; }); } }
+    save();
+  }
   return true;
 }
 
@@ -1833,7 +1841,7 @@ function finishTourneyOffscreen() {
 // ---------- the arena: the championship, wagers, stakes, the day's laurels ----------
 // Who may be sent to this bout: some are for novices only, and a title is defended by the man who holds it.
 // What the bout is called on the card.
-const boutTitle = b => b.final ? "The Emperor's Games" : b.captive ? 'Captives &middot; ' + DIFF[b.diff].name : b.style ? `Games of Mars &middot; ${STAT_NAMES[b.style]}` : b.defence ? 'Title defence' : b.title ? 'The championship' : b.novice ? "Novices' duel" : b.grudge ? 'Grudge match' : b.called ? 'Your challenge' : b.vow ? 'A vow to settle' : b.hunt ? 'Beast hunt &middot; ' + DIFF[b.diff].name : b.melee ? 'The great melee'
+const boutTitle = b => b.final ? "The Emperor's Games" : b.visit ? 'Visitors &middot; ' + DIFF[b.diff].name : b.captive ? 'Captives &middot; ' + DIFF[b.diff].name : b.style ? `Games of Mars &middot; ${STAT_NAMES[b.style]}` : b.defence ? 'Title defence' : b.title ? 'The championship' : b.novice ? "Novices' duel" : b.grudge ? 'Grudge match' : b.called ? 'Your challenge' : b.vow ? 'A vow to settle' : b.hunt ? 'Beast hunt &middot; ' + DIFF[b.diff].name : b.melee ? 'The great melee'
   : ['Duel', 'Pairs', 'Melee', 'Melee', 'Melee'][b.size - 1] + ' &middot; ' + DIFF[b.diff].name;
 
 // The men who give the best chance in this bout, of those fit to fight today and not spoken for: every team is tried.
@@ -1881,7 +1889,7 @@ function cardPlan() {
 function closeCard() {
   const fought = (G.bouts || []).filter(b => b.res);
   if (!G.bouts || !G.bouts.length) return;
-  const rows = fought.map(b => Object.assign({ t: boutTitle(b), house: b.house, houseId: b.houseId || null, death: !!(b.death || b.hunt) }, b.res));
+  const rows = fought.map(b => Object.assign({ t: boutTitle(b), house: b.house, houseId: b.houseId || b.visitId || null, death: !!(b.death || b.hunt) }, b.res));
   (G.cardLog = G.cardLog || []).unshift({ day: G.day, arena: TIERS[tier()].name, rows, passed: G.bouts.length - fought.length, away: !!G.field });
   if (G.cardLog.length > 6) G.cardLog.length = 6;
 }
@@ -1962,6 +1970,7 @@ const streakBonus = () => Math.min(G.streak || 0, 10) * 0.02;
 
 function boutEnemies(b) {
   if (b.enemies) return b.enemies;
+  if (b.visitId) { const X = visitorOf(b.visitId); return X ? b.enemyIds.map(id => X.men.find(g => g.id === id)).filter(Boolean) : []; }
   const H = houseOf(b.houseId);
   return b.enemyIds.map(id => H.roster.find(g => g.id === id)).filter(Boolean);
 }
@@ -2026,6 +2035,7 @@ function genBouts() {
       purse: round5(PURSE[t] * 0.55), fame: Math.round(FAME[t] * 0.55) });
   }
   if (G.festival && G.festival.day === G.day) addFestival(t, bouts, booked);
+  visitBout(t, bouts);
   for (const H of G.houses) {
     while (H.roster.length > 7) {
       const drop = H.roster.filter(g => !booked.has(g.id) && !g.slew.length && !g.exYours && !isWanted(g)).sort((a, b) => statSum(a) - statSum(b))[0];
@@ -2226,6 +2236,177 @@ function endDay() {
   save();
 }
 
+// ---------- visiting houses ----------
+// A friend's school, brought in by a code made in their own game: their best men as they stood that day. A visiting
+// house sends men to your games on a bout of its own, but it has no renown, no feud and no dealings: it is a likeness
+// of another player's house, and nothing done to it here reaches the game it came from.
+//
+// G.visitors              { id, uid, name, col, colD, day, fame, men, slain, won, lost, last }: won and lost are theirs against you
+// G.dynasty.uid, .house   what this family's own codes are signed with, and the name its house goes by abroad
+//
+// A code is 'LM1.', the house as JSON in the web-safe base64, and a closing full stop. Everything read out of one is
+// checked against the game's own tables and built again from nothing: a code may come from anywhere, and names are shown on the page.
+
+const VISIT = { HOUSES: 6, MEN: 8, NAME: 28, MAN: 20, CODE: 24000 };
+const VISIT_COLS = [['#2f9a94', '#1b5c58'], ['#c8742e', '#7a441a'], ['#c2578f', '#763456'], ['#8f9a3a', '#565d22'], ['#5f86c9', '#36507c'], ['#a08a6a', '#62543f']];
+const SCAR_KINDS = ['cut', 'deep', 'claw', 'arm'];
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+const whole = (v, a, b) => clamp(Math.round(+v) || 0, a, b);
+// A name fit to be shown: letters, figures, spaces and a little punctuation, and no more of it than there is room for.
+const cleanName = (s, max) => Array.from((typeof s === 'string' ? s : '').replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, max).join('').trim();
+
+// Text to base64 and back, by way of its bytes (written out here because the rules also run where a browser's own are not to be had).
+function packText(s) {
+  const by = [];
+  encodeURIComponent(s).replace(/%([0-9A-F]{2})|[^%]/g, (m, h) => { by.push(h ? parseInt(h, 16) : m.charCodeAt(0)); return ''; });
+  let out = '';
+  for (let i = 0; i < by.length; i += 3) {
+    const n = by[i] << 16 | (by[i + 1] || 0) << 8 | (by[i + 2] || 0);
+    out += B64[n >> 18] + B64[n >> 12 & 63] + (i + 1 < by.length ? B64[n >> 6 & 63] : '') + (i + 2 < by.length ? B64[n & 63] : '');
+  }
+  return out;
+}
+function unpackText(c) {
+  let pct = '';
+  for (let i = 0; i < c.length; i += 4) {
+    const left = c.length - i, v = [0, 1, 2, 3].map(k => k < left ? B64.indexOf(c[i + k]) : 0);
+    if (v.includes(-1) || left === 1) return null;
+    const n = v[0] << 18 | v[1] << 12 | v[2] << 6 | v[3];
+    [n >> 16 & 255, n >> 8 & 255, n & 255].slice(0, Math.min(3, left - 1)).forEach(b => { pct += '%' + (b < 16 ? '0' : '') + b.toString(16); });
+  }
+  try { return decodeURIComponent(pct); } catch (e) { return null; }
+}
+
+const visitorOf = id => (G.visitors || []).find(x => x.id === id) || null;
+// The name your house goes by in another player's game: one you have given it, or else the campaign's.
+function houseName() { return G.dynasty.house || cleanName(G.label, VISIT.NAME) || 'A distant ludus'; }
+function nameHouse(s) { G.dynasty.house = cleanName(s, VISIT.NAME); save(); }
+// The men a code carries: the best the house has, whatever state they are in today. They arrive rested and whole.
+const codeMen = () => G.roster.slice().sort((a, b) => statSum(b) - statSum(a) || a.id - b.id).slice(0, VISIT.MEN);
+const shortAbility = (g, id) => id.indexOf(g.cls + '.') === 0 ? id.slice(g.cls.length + 1) : id;
+
+// Your house as a code, or nothing if there is nobody to send.
+function houseCode() {
+  const D = G.dynasty, men = codeMen();
+  if (!men.length) return '';
+  if (!D.uid) { D.uid = ''; while (D.uid.length < 8) D.uid += pick('abcdefghijklmnopqrstuvwxyz0123456789'.split('')); save(); }
+  const m = men.map(g => {
+    const look = g.look || {};
+    const o = { n: g.name, o: g.origin, c: g.cls, s: STATS.map(k => g.stats[k]), t: g.traits.slice(), ta: g.tactic, r: g.rank || 0, w: g.wins, l: g.losses, k: g.kills,
+      f: (g.face !== undefined ? g.face : g.id) % 97, sk: look.skin, h: look.hair };
+    if (g.gear) o.g = SLOTS.map(sl => { const it = g.gear[sl]; return !it ? null : it.mw || it.fit || it.relic ? [it.r, it.mw ? 1 : 0, it.fit || 0, it.relic || 0] : it.r; });
+    if (g.abil && g.abil.length) o.a = g.abil.map(id => shortAbility(g, id));
+    if (g.sig) o.sg = shortAbility(g, g.sig);
+    const used = Object.keys(g.mast || {}).filter(id => g.mast[id] > 0);
+    if (used.length) { o.m = {}; used.forEach(id => { o.m[shortAbility(g, id)] = g.mast[id]; }); }
+    if (g.scars && g.scars.length) o.sc = g.scars.map(s => [s.k, s.p]);
+    return o;
+  });
+  return 'LM1.' + packText(JSON.stringify({ v: 1, u: D.uid, h: houseName(), d: G.day, f: G.fame, m })) + '.';
+}
+
+// One man out of a code, or nothing if he cannot be made sense of.
+function readMan(o) {
+  if (!o || typeof o !== 'object' || !own(CLASSES, o.c) || !Array.isArray(o.s)) return null;
+  const cls = o.c, name = cleanName(o.n, VISIT.MAN);
+  if (!name) return null;
+  const origin = ORIGINS.find(x => x.name === o.o) || ORIGINS[0], hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  const stats = {};
+  STATS.forEach((k, i) => { stats[k] = whole(o.s[i], 1, 20); });
+  const gear = emptyGear();
+  if (Array.isArray(o.g)) SLOTS.forEach((sl, i) => {
+    const x = o.g[i];
+    if (x === null || x === undefined) return;
+    const a = Array.isArray(x) ? x : [x];
+    const relic = own(RELICS, a[3]) && RELICS[a[3]].slot === sl ? a[3] : null, fit = own(FITS, a[2]) && !!FITS[a[2]].weapon === (sl === 'weapon') ? a[2] : null;
+    const it = makeItem(sl, relic ? RELICS[relic].r : whole(a[0], 0, RARITY.length - 1), cls);
+    if (relic) it.relic = relic;
+    if (fit) it.fit = fit;
+    if (a[1]) it.mw = true;
+    gear[sl] = it;
+  });
+  const ability = x => typeof x === 'string' && abilityById(cls + '.' + x) ? cls + '.' + x : null, mast = {};
+  if (o.m && typeof o.m === 'object') Object.keys(o.m).slice(0, 40).forEach(k => { const id = ability(k); if (id) mast[id] = whole(o.m[k], 0, 999); });
+  const g = {
+    id: ++G.nextId, name, origin: origin.name, cls, stats, prog: { str: 0, agi: 0, skl: 0 }, pot: { str: 1, agi: 1, skl: 1 },
+    traits: (Array.isArray(o.t) ? o.t : []).filter((t, i, all) => own(TRAITS, t) && all.indexOf(t) === i).slice(0, 12),
+    hp: 0, fatigue: 0, morale: 70, injury: 0, activity: 'rest', tactic: own(TACTICS, o.ta) ? o.ta : 'balanced', weapon: 0, armor: 0, gear,
+    wins: whole(o.w, 0, 9999), losses: whole(o.l, 0, 9999), kills: whole(o.k, 0, 9999), fame: 0, foughtDay: -1,
+    story: [], wish: null, lostTo: null, promise: null,
+    scars: (Array.isArray(o.sc) ? o.sc : []).filter(s => Array.isArray(s) && SCAR_KINDS.includes(s[0])).slice(0, 7).map(s => ({ k: s[0], p: whole(s[1], 0, 5) })),
+    xp: 0, rank: whole(o.r, 0, RANKS.length - 1), perkPending: 0, perkOffer: null,
+    abil: (Array.isArray(o.a) ? o.a : []).map(ability).filter(Boolean).slice(0, 4), sig: ability(o.sg), mast,
+    look: { skin: hex(o.sk) ? o.sk : origin.skin, hair: hex(o.h) ? o.h : origin.hair[0] },
+    face: whole(o.f, 0, 96), vs: { w: 0, l: 0 }, slew: [],
+  };
+  g.hp = maxHp(g);
+  return g;
+}
+
+// Reads a pasted code: { ok, house } or { ok: false, text } saying what is wrong with it. Changes nothing.
+function readHouseCode(text) {
+  const bad = why => ({ ok: false, text: why }), raw = typeof text === 'string' ? text.trim() : '';
+  if (!raw) return bad('Paste a code here first.');
+  if (raw.length > VISIT.CODE) return bad('That is far too long to be a house code.');
+  const head = /LM(\d+)\./.exec(raw), m = /LM\d+\.([A-Za-z0-9_\-\s]+)\./.exec(raw);
+  if (!head) return bad('That is not a house code. A code begins with LM1 and a full stop.');
+  if (head[1] !== '1') return bad('That code was made by a newer version of the game than this one.');
+  const lost = 'The code is damaged: some of it may have been lost in the copying. Ask for it again.';
+  if (!m) return bad(lost);
+  let d = null;
+  try { d = JSON.parse(unpackText(m[1].replace(/\s+/g, ''))); } catch (e) { d = null; }
+  if (!d || typeof d !== 'object' || !Array.isArray(d.m) || typeof d.u !== 'string' || !/^[a-z0-9]{6,12}$/.test(d.u)) return bad(lost);
+  const men = d.m.slice(0, VISIT.MEN).map(readMan).filter(Boolean);
+  if (!men.length) return bad('There is nobody in that code this game knows how to put on the sand.');
+  return { ok: true, house: { uid: d.u, name: cleanName(d.h, VISIT.NAME) || 'A distant ludus', day: whole(d.d, 1, 99999), fame: whole(d.f, 0, 99999), men } };
+}
+
+// A bout against a visiting house that has not been fought comes off the card when the house changes or goes.
+function dropVisitBouts(id) { if (G.bouts) G.bouts = G.bouts.filter(b => b.done || b.visitId !== id); }
+
+// Brings the house in a code to town. A house that is here already is replaced by the new likeness of it, and keeps its record against you.
+function admitHouse(text) {
+  const r = readHouseCode(text);
+  if (!r.ok) return r;
+  const h = r.house, id = 'visit-' + h.uid, old = visitorOf(id), n = h.men.length;
+  if (!old && G.visitors.length >= VISIT.HOUSES) return { ok: false, text: `The town has lodgings for ${VISIT.HOUSES} visiting houses, and they are full. Send one home first.` };
+  dropVisitBouts(id);
+  const taken = G.visitors.map(x => x.col), free = VISIT_COLS.filter(c => !taken.includes(c[0])), col = old ? [old.col, old.colD] : (free.length ? free : VISIT_COLS)[0];
+  const X = { id, uid: h.uid, name: h.name, col: col[0], colD: col[1], day: h.day, fame: h.fame, men: h.men,
+    slain: old ? old.slain : [], won: old ? old.won : 0, lost: old ? old.lost : 0, last: old ? old.last : 0 };
+  if (old) G.visitors[G.visitors.indexOf(old)] = X; else G.visitors.push(X);
+  const text2 = old ? `${X.name} comes to town again: ${n} ${n === 1 ? 'man' : 'men'}, as they stood on day ${X.day} of their own game.`
+    : `${X.name} has taken lodgings in the town: ${n} ${n === 1 ? 'man' : 'men'}, as they stood on day ${X.day} of their own game. They will be on the card at the next games.`;
+  log(text2);
+  save();
+  return { ok: true, id, text: text2 };
+}
+function dismissVisitor(id) {
+  const X = visitorOf(id);
+  if (!X) return false;
+  dropVisitBouts(id);
+  G.visitors = G.visitors.filter(x => x !== X);
+  log(`${X.name} has gone home to its own province.`);
+  save();
+  return true;
+}
+
+// One bout on every card is kept for a visiting house, when one has men to send: the house that has waited longest.
+// Its men come as they are, so the bout is called what it is (favoured, even, underdog) by how they measure against the
+// arena's usual run of men, and it pays by the same measure: a house of boys is worth little, and one of champions a great deal.
+function visitBout(t, bouts) {
+  const X = (G.visitors || []).filter(x => x.men.length).sort((a, b) => (a.last || 0) - (b.last || 0))[0];
+  if (!X) return;
+  const want = ENEMY_BUDGET[t], size = Math.min(X.men.length, t === 0 ? 1 : rint(1, t === 1 ? 2 : 3));
+  const men = X.men.map(g => ({ g, d: Math.abs(statSum(g) - want) + rand(0, 5) })).sort((a, b) => a.d - b.d).slice(0, size).map(x => x.g);
+  const r = men.reduce((n, g) => n + statSum(g), 0) / size / want;
+  const diff = r < 0.92 ? 'easy' : r <= 1.09 ? 'even' : 'hard', D = DIFF[diff], k = clamp(r / D.stat, 0.5, 1.5);
+  X.last = G.day;
+  bouts.push({ id: ++G.nextId, size, diff, death: false, visit: true, done: false, visitId: X.id, house: X.name, enemyIds: men.map(g => g.id),
+    purse: round5(PURSE[t] * D.purse * k * Math.pow(size, 0.7)), fame: Math.round(FAME[t] * D.fame * k * Math.pow(size, 0.5)) });
+}
+
 // ---------- bout resolution ----------
 
 function applyBoutResult(bout, B, wager, pay, kind) {
@@ -2233,7 +2414,7 @@ function applyBoutResult(bout, B, wager, pay, kind) {
   const win = B.winner === 0;
   const avgExc = B.time > 0 ? B.excSum / B.time : 0;
   const lines = [];
-  const H = bout.houseId ? houseOf(bout.houseId) : null;
+  const H = bout.houseId ? houseOf(bout.houseId) : null, X = bout.visitId ? visitorOf(bout.visitId) : null;
   let kills = 0;
 
   for (const f of foes) {
@@ -2241,6 +2422,7 @@ function applyBoutResult(bout, B, wager, pay, kind) {
     if (f.fate === 'dead') {
       kills++;
       if (H) { H.roster = H.roster.filter(x => x !== f.g); feud(H, 12); }
+      if (X) { X.men = X.men.filter(x => x !== f.g); X.slain.push(f.g.name); }
       if (f.downedBy && f.downedBy.team === 0) { f.downedBy.g.kills++; f.downedBy.g.xp++; }
       lines.push(f.g.beast ? `<span class="dim">The ${f.g.name.toLowerCase()} is slain.</span>` : `<span class="dim">${f.g.name} of ${bout.house} is slain.</span>`);
     } else lines.push(`<span class="dim">The crowd spares ${f.g.name}.</span>`);
@@ -2307,8 +2489,9 @@ function applyBoutResult(bout, B, wager, pay, kind) {
     purse = bout.death ? 0 : Math.round(bout.purse * 0.15 / 5) * 5;
     log(`Defeat at the hands of ${bout.house}.`, 'bad');
   }
+  if (X) { if (win) X.lost++; else X.won++; }
+  if (H || X) for (const f of foes) { if (!f.g.vs) continue; if (win) { f.g.vs.l++; f.g.losses++; } else { f.g.vs.w++; f.g.wins++; } }
   if (H) {
-    for (const f of foes) { if (!f.g.vs) continue; if (win) { f.g.vs.l++; f.g.losses++; } else { f.g.vs.w++; f.g.wins++; } }
     if (win) { H.lost++; feud(H, 3); H.prestige = Math.max(0, H.prestige - 4); houseForm(H, 'L'); } else { H.won++; H.prestige += 8; houseForm(H, 'W'); }
     if (bout.called) {                        // you called them out: more is staked on it than a purse
       if (win) { H.prestige = Math.max(0, H.prestige - 12); lines.push(`You called ${bout.house} out and made it good before the whole town.`); }
