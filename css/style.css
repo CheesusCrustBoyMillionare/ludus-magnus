@@ -706,7 +706,6 @@ table.report small { font-size: 10px; text-transform: uppercase; letter-spacing:
 .patron .gives li.off { color: var(--dim); opacity: .7; } .patron .gives li.off::before { content: '\25C7'; color: var(--dim); }
 .patron .ways { font-size: 12px; line-height: 1.35; color: var(--dim); border-top: 1px solid rgba(110, 72, 26, .45); padding-top: 5px; display: grid; gap: 3px; }
 .patron .ways b.good { color: #9fce86; font-weight: normal; } .patron .ways b.bad { color: #f08a7c; font-weight: normal; }
-.patron .work { font-size: 12px; } .patron .work.gold { color: var(--gold); }
 .patron .buyrow { margin-top: auto; padding-top: 4px; }
 .buyrow button { flex: none; white-space: nowrap; }
 
@@ -1239,17 +1238,35 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 
 /* ---- patrons: what you may ask, and what is asked of you ---- */
 .patron .asks { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; border-top: 1px solid rgba(110, 72, 26, .45); padding-top: 5px; }
-.patron .asks .lbl { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); width: 100%; }
-.patron .asks button { padding: 2px 8px; font-size: 11px; }
+.patron .asks .lbl { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.patron .asks .askhead { flex: 0 0 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }      /* the label and 'what moves him?' share a line; the buttons start on the next */
+.patron .asks button { padding: 1px 5px; font-size: 10.5px; }
 .patron .asks button small { opacity: .75; font: bold 10px Consolas, monospace; margin-left: 3px; }
-.patron .asks .moves { margin-left: auto; font-size: 11px; color: var(--dim); text-decoration: underline dotted; cursor: help; }
-.today.preq { margin: 6px 0 0; align-items: center; }
-.today.preq.done { border-left-color: #5f9a48; }
-[data-pane="patrons"] { margin-top: 8px; }
-.patron { gap: 4px; }
+.patron .asks .moves { flex: none; font-size: 11px; line-height: 1.2; color: var(--dim); text-decoration: underline dotted; cursor: help; }
+.today.preq { display: block; margin: 6px 0 0; padding: 3px 9px; line-height: 1.3; }      /* its parts run on like a sentence, and fold like one */
+.today.preq .seg + .seg { margin-left: 14px; }
+.today.preq .seg .lbl { margin-right: 8px; }
+.today.preq .seg.no { color: #f0b0a4; }
+[data-pane="patrons"] { margin-top: 6px; }
+.patron { gap: 3px; }
 
-.preqs.two { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 8px; }
-.patron .dealmsg { font-size: 12px; padding: 3px 8px; }
+/* The temple's screen is meant to be read whole, without scrolling, in the room its picture leaves (about 390px of a
+   768px window). So its heading and the day's figures share one line, and a card says each thing once and on one line. */
+.schoolbar.phead { align-items: baseline; padding: 0 0 3px; margin-bottom: 0; border-bottom: 1px solid var(--bronze-d); box-shadow: 0 1px 0 rgba(232, 194, 122, .12); }
+.schoolbar.phead h2 { flex: none; margin: 0; padding: 0; border: 0; box-shadow: none; }
+.schoolbar.phead .tally { flex: 1 1 250px; justify-content: flex-end; }      /* (on a phone, where the bar folds, the figures take a line of their own) */
+.schoolbar.phead .facbtn { align-self: center; }
+.panel.patron { padding: 8px 13px; }
+.patron h3 span { cursor: help; }
+.patron .favour { grid-template-columns: auto 1fr 26px auto; margin-top: 1px; }
+.patron .favour small { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
+.patron .gives { margin-top: 2px; line-height: 1.25; }
+.patron .gives li::before { top: 2px; }
+.patron .gives li.ask { color: var(--gold); }
+.patron .buyrow { padding-top: 1px; }
+.patron .buyrow button { padding: 3px 10px; font-size: 12px; }
+.patron .buyrow small { font-size: 11.5px; line-height: 1.2; }
+[data-pane="patrons"] .threecol { min-height: 100%; }      /* what height is left over goes into the cards, above the gift */
 
 /* ---- contracts: the terms men are sent on ---- */
 .termrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 6px 0 2px; }

@@ -1479,12 +1479,16 @@ function ledger() {
 
 // How a patron stands towards you, in a word.
 const STANDING = [[80, 'Devoted'], [60, 'Trusted'], [35, 'Friendly'], [15, 'Known'], [0, 'A stranger']];
-// What each patron gives at a given favour, as lines: [what, whether you have it].
+// What each patron gives at a given favour, as lines: [what, whether you have it]. No line is longer than a card is
+// wide: the whole screen is meant to be read without scrolling, and a line that folds costs every card a line.
+const BY_NAME = 'Offers of work that ask for you by name';
 const PATRON_GIVES = {
-  magistrate: f => [[`Purses <b class="num">+${Math.round(f * 0.3)}%</b>`, f > 0], ['He sometimes asks for you by name on the contract board', f >= 35], ['You may accuse a rival school before him', f >= 40], ['An extra bout at every games', f >= 60], ['Fame from every bout <b class="num">+10%</b>', f >= 80]],
-  guild: f => [[`A stipend of <b class="num">${Math.round(f / 10 * (1 + tier()))}</b> denarii a day`, f >= 5], ['They sometimes ask for you by name on the contract board', f >= 35], ['Wagers won pay <b class="num">20% more</b>', f >= 80]],
-  temple: f => [[`Morale settles <b class="num">${Math.round(f / 10)}</b> higher`, f >= 5], [`The fallen are spared <b class="num">${Math.round(f * 0.1)}%</b> more often`, f >= 5], ['The priests sometimes ask for you by name on the contract board', f >= 35], ['Wounds from the arena mend a day sooner', f >= 80]],
+  magistrate: f => [[`Purses <b class="num">+${Math.round(f * 0.3)}%</b>`, f > 0], [BY_NAME, f >= 35], ['You may accuse a rival school before him', f >= 40], ['An extra bout at every games', f >= 60], ['Fame from every bout <b class="num">+10%</b>', f >= 80]],
+  guild: f => [[`A stipend of <b class="num">${Math.round(f / 10 * (1 + tier()))}</b> denarii a day`, f >= 5], [BY_NAME, f >= 35], ['Wagers won pay <b class="num">20% more</b>', f >= 80]],
+  temple: f => [[`Morale settles <b class="num">${Math.round(f / 10)}</b> higher`, f >= 5], [`The fallen are spared <b class="num">${Math.round(f * 0.1)}%</b> more often`, f >= 5], [BY_NAME, f >= 35], ['Wounds from the arena mend a day sooner', f >= 80]],
 };
+// The cards stand in the order of the three fires in the picture above them, each under its own.
+const PATRON_ORDER = ['magistrate', 'temple', 'guild'];
 const PATRON_MARKS = { magistrate: [35, 40, 60, 80], guild: [20, 35, 60, 80], temple: [20, 35, 60, 80] };
 // What moves each patron, as the rules have it.
 const PATRON_WAYS = {
@@ -1492,23 +1496,24 @@ const PATRON_WAYS = {
   guild: [['good', 'A win that had the crowd roaring, their contracts, their name on your walls.'], ['bad', 'Winning a bout you were paid to lose, failing or ignoring their contracts.']],
   temple: [['good', 'Offerings when the priests come, their contracts, a pilgrimage.'], ['bad', 'Sending the priests away, failing their contracts.']],
 };
-// What the next gift would change, in words.
+// What the next gift would change, in words: few enough to stand on one line beside the button.
 function giftGain(k, f) {
   const to = Math.min(100, f + 10);
-  if (k === 'magistrate') return `purses +${Math.round(to * 0.3) - Math.round(f * 0.3)}%${f < 60 && to >= 60 ? ' and the extra bout' : f < 40 && to >= 40 ? ', and you may accuse rivals' : ''}`;
-  if (k === 'guild') { const d = Math.round(to / 10 * (1 + tier())) - Math.round(f / 10 * (1 + tier())); return d > 0 ? `${d} more a day, earned back in ${Math.ceil(giftCost(k) / d)} days` : 'nothing more a day yet'; }
-  return `morale +${Math.round(to / 10) - Math.round(f / 10)}, the fallen spared ${Math.round(to * 0.1) - Math.round(f * 0.1)}% more`;
+  if (k === 'magistrate') return `purses +${Math.round(to * 0.3) - Math.round(f * 0.3)}%${f < 60 && to >= 60 ? ', the extra bout' : f < 40 && to >= 40 ? ', accusing rivals' : ''}`;
+  if (k === 'guild') { const d = Math.round(to / 10 * (1 + tier())) - Math.round(f / 10 * (1 + tier())); return d > 0 ? `+${d} a day, repaid in ${Math.ceil(giftCost(k) / d)} days` : 'nothing more a day yet'; }
+  return `morale +${Math.round(to / 10) - Math.round(f / 10)}, ${Math.round(to * 0.1) - Math.round(f * 0.1)}% more spared`;
 }
 
-// What a patron has asked of you, if anything, and how it stands.
+// What a patron has asked of you, if anything, and how it stands. (This, what is in force and what was last answered
+// are the parts of one strip above the cards, run on like a sentence: side by side in boxes they folded, and cost a line each.)
 function patronRequest() {
   const r = G.request; if (!r) return '';
   const P = PATRONS[r.patron], reward = `Favour +${r.favor}${r.pay ? ` and ${r.pay} denarii` : ''}; left undone, favour &minus;4.`;
-  if (r.done) return `<div class="today preq done"><span class="lbl">Asked of you</span><div><b>${P.name}</b> got what they asked for. They will remember it.</div></div>`;
+  if (r.done) return `<span class="seg"><span class="lbl">Asked of you</span><b>${P.name}</b> got what they asked for. They will remember it.</span>`;
   const stale = r.type !== 'tithe' && r.day !== G.day;
   const what = r.type === 'wins' ? `win <b>${r.need}</b> bouts at ${stale ? 'the games just gone' : 'today\'s games'} (<b class="num">${r.got}</b> so far)` : r.type === 'show' ? `win a bout ${stale ? 'at the games just gone' : 'today'} with the crowd on its feet (a crowd at 45 or better over the whole bout)` : r.type === 'stake' ? `put <b class="num">${r.need}</b> denarii or more on a man of your own ${stale ? 'at the games just gone' : 'today'}, and win the wager` : `an offering of <b class="num">${r.cost}</b> denarii before the next games`;
-  return `<div class="today preq"><span class="lbl">Asked of you</span><div><b>${P.name}</b> ask${r.patron === 'guild' ? '' : 's'}: ${what}. <span class="dim">${stale ? 'The day has passed: it will be held against you at the next games. ' : ''}${reward}</span>
-    ${r.type === 'tithe' ? `<button class="mini primary" data-act="tithe" ${G.denarii < r.cost ? 'disabled' : ''} style="margin-left:6px">Make the offering &mdash; ${r.cost}</button>` : ''}</div></div>`;
+  return `<span class="seg"><span class="lbl">Asked of you</span><b>${P.name}</b> ask${r.patron === 'guild' ? '' : 's'}: ${what}. <span class="dim">${stale ? 'The day has passed: it will be held against you at the next games. ' : ''}${reward}</span>
+    ${r.type === 'tithe' ? `<button class="mini primary" data-act="tithe" ${G.denarii < r.cost ? 'disabled' : ''} style="margin-left:6px">Make the offering &mdash; ${r.cost}</button>` : ''}</span>`;
 }
 // What has been granted and is still running.
 function patronBoons() {
@@ -1518,39 +1523,43 @@ function patronBoons() {
   if (G.blessed && G.blessed >= G.day) b.push('the temple\'s blessing on your fallen at the next games');
   if (G.bookUntil && G.bookUntil >= G.day) b.push('the Guild\'s book behind you: wagers won at the next games pay 50% more');
   if (G.rigged && G.rigged >= G.day) b.push('<span class="bad">a bought man at the editor\'s elbow, against you</span>');
-  return b.length ? `<div class="today preq"><span class="lbl">In force</span><div>${b.join(' &middot; ')}</div></div>` : '';
+  if (G.fix) b.push(`<span class="bad"><b>you have agreed to lose your next bout for ${G.fix.pay} denarii</b>: win it and the Guild will not forgive you</span>`);
+  return b.length ? `<span class="seg"><span class="lbl">In force</span>${b.join(' &middot; ')}</span>` : '';
 }
 function viewPatrons() {
   const dg = daysToMarket();      // favour fades on market day
-  const cards = Object.entries(PATRONS).map(([k, p]) => {
-    const f = G.patrons[k], cost = giftCost(k), stand = STANDING.find(x => f >= x[0])[1], next = PATRON_MARKS[k].find(m => m > f);
+  const him = k => k === 'guild' ? 'them' : k === 'temple' ? 'her' : 'him', his = k => k === 'guild' ? 'their' : k === 'temple' ? 'her' : 'his';
+  const cards = PATRON_ORDER.map(k => {
+    const p = PATRONS[k], f = G.patrons[k], cost = giftCost(k), stand = STANDING.find(x => f >= x[0])[1], next = PATRON_MARKS[k].find(m => m > f);
     const work = (G.contracts || []).filter(c => c.patron === k), asked = work.some(c => c.asked), out = (G.jobs || []).filter(J => J.patron === k).length;
-    const gives = PATRON_GIVES[k](f).map(([t, on]) => `<li class="${on ? 'on' : 'off'}">${t}</li>`).join('');
+    // What is doing with this patron on the contract board is told by the line of the list that is about that work:
+    // in gold when he has asked for you by name, which is the part that costs favour to miss; the rest when the mouse rests on it.
+    const board = `${work.length ? `On the contract board now: ${work.length} offer${work.length === 1 ? '' : 's'} from ${him(k)}.` : `Nothing on the contract board from ${him(k)} now.`}${out ? ` ${out} of your outings ${out === 1 ? 'is' : 'are'} in ${his(k)} service.` : ''}`;
+    const byName = `<li class="${asked ? 'on ask' : f >= 35 ? 'on' : 'off'}"${tip(`${asked ? TIPS.asked : 'From 35 favour, some of the offers on the contract board ask for your house by name. Doing one earns extra favour; leaving it on the board until the next market day costs favour.'}
+${board}`)}>${asked ? 'On the board now: work that asks for you by name' : BY_NAME}</li>`;
+    const gives = PATRON_GIVES[k](f).map(([t, on]) => t === BY_NAME ? byName : `<li class="${on ? 'on' : 'off'}">${t}</li>`).join('');
     const why = f >= 100 ? 'Favour could go no higher.' : G.denarii < cost ? `You are ${cost - G.denarii} denarii short.` : '';
     const asks = PETITIONS[k].map(P => { const no = petitionBlock(k, P), armed = ui.petArm === k + ':' + P.id, what = typeof P.desc === 'function' ? P.desc() : P.desc;
       return `<button class="${armed ? 'primary' : ''}" data-act="petition" data-v="${k}" data-w="${P.id}" ${no ? 'disabled' : ''}${tip(`${what}\nIt costs ${P.cost} favour, and wants ${P.need}.${no ? '\n' + no : ''}`)}>${armed ? 'Sure?' : P.name} <small>&minus;${P.cost}</small></button>`; }).join('');
-    const said = ui.petMsg && ui.petMsg.k === k && ui.petMsg.day === G.day ? `<div class="dealmsg ${ui.petMsg.ok ? '' : 'bad'}">${ui.petMsg.text}</div>` : '';
     const ways = PATRON_WAYS[k].map(([c, t]) => `${c === 'good' ? 'Pleased by' : 'Angered by'}: ${t}`).join('\n');
     return `<div class="panel patron">
-      <h3>${p.name} <small class="${f >= 60 ? 'gold' : f < 15 ? 'dim' : ''}">${stand}</small></h3>
-      <div class="dim" style="font-size:13px">${p.desc}</div>
-      <div class="favour"${tip('favour')}><span>Favour</span><div class="bar prog"><i style="width:${pct(f, 100)}%"></i>${PATRON_MARKS[k].map(m => `<u class="${f >= m ? 'got' : ''}" style="left:${m}%"></u>`).join('')}</div><b class="num">${Math.round(f)}</b></div>
-      <div class="dim" style="font-size:12px">${next ? `${Math.ceil(next - f)} more to the next mark, at ${next}.` : 'Every mark reached.'} One point fades ${dg === 0 ? 'today' : `in ${dg} day${dg === 1 ? '' : 's'}`}.</div>
-      <ul class="gives">${gives}<li class="${(G.honoured || {})[k] ? 'on' : 'off'}"${tip('The first time a patron reaches 60 favour, they send a gift. It happens once for each patron.')}>${(G.honoured || {})[k] ? `Honoured your house on day ${G.honoured[k]}: ${HONOURS[k]}` : `At 60, once: ${HONOURS[k]}`}</li></ul>
-      <div class="asks"><span class="lbl"${tip('Spend favour to get something now. One request to each patron between one games and the next.')}>Ask of ${k === 'guild' ? 'them' : k === 'temple' ? 'her' : 'him'}</span>${asks}<span class="moves"${tip(ways)}>what moves ${k === 'guild' ? 'them' : k === 'temple' ? 'her' : 'him'}?</span></div>${said}
-      <div class="work ${asked ? 'gold' : 'dim'}">${work.length ? `${work.length} offer${work.length === 1 ? '' : 's'} of work on the board${asked ? ', <b>one asking for you by name</b>: ignoring it costs favour' : ''}.` : 'No work on the board from here.'}${out ? ` ${out} of your outings ${out === 1 ? 'is' : 'are'} in ${k === 'guild' ? 'their' : k === 'temple' ? 'her' : 'his'} service now.` : ''}</div>
-      <div class="buyrow"><button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}>Send a gift &mdash; ${cost}</button>
-        <small class="${why ? 'bad' : 'dim'}">${why || `Favour +10: ${giftGain(k, f)}. The next gift will cost more.`}</small></div>
+      <h3><span${tip(p.desc)}>${p.name}</span> <small class="${f >= 60 ? 'gold' : f < 15 ? 'dim' : ''}">${stand}</small></h3>
+      <div class="favour"${tip('favour')}><span>Favour</span><div class="bar prog"><i style="width:${pct(f, 100)}%"></i>${PATRON_MARKS[k].map(m => `<u class="${f >= m ? 'got' : ''}" style="left:${m}%"></u>`).join('')}</div><b class="num">${Math.round(f)}</b><small>${next ? `${Math.ceil(next - f)} to the next mark` : 'every mark reached'}</small></div>
+      <ul class="gives">${gives}<li class="${(G.honoured || {})[k] ? 'on' : 'off'}"${tip('The first time a patron reaches 60 favour, they send a gift. It happens once for each patron.')}>${(G.honoured || {})[k] ? `Given on day ${G.honoured[k]}: ${HONOURS[k]}` : `At 60, once: ${HONOURS[k]}`}</li></ul>
+      <div class="asks"><div class="askhead"><span class="lbl"${tip('Spend favour to get something now. One request to each patron between one games and the next.')}>Ask of ${him(k)}</span><span class="moves"${tip(ways)}>what moves ${him(k)}?</span></div>${asks}</div>
+      <div class="buyrow"><button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}${tip('Favour +10. Each gift to the same patron costs more than the last.')}>Send a gift &mdash; ${cost}</button>
+        <small class="${why ? 'bad' : 'dim'}">${why || `+10 favour: ${giftGain(k, f)}`}</small></div>
     </div>`;
   }).join('');
-  return `<div class="fill one"><div><h2>Patrons <small>the three powers of the town</small></h2>
-    <div class="panel schoolbar"><div class="tally">
+  // what was answered to the last thing asked today is said across the whole width, where it takes a line and not five
+  const m = ui.petMsg && ui.petMsg.day === G.day && PATRONS[ui.petMsg.k] ? ui.petMsg : null;
+  const news = [m ? `<span class="seg ${m.ok ? '' : 'no'}"><span class="lbl">${PATRONS[m.k].name}</span>${m.text}</span>` : '', patronRequest(), patronBoons()].filter(Boolean).join(' ');
+  return `<div class="fill one"><div><div class="schoolbar phead"><h2>Patrons <small>the three powers of the town</small></h2><div class="tally">
       <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
       <span class="good"${tip('What the Guild pays you every day, set by their favour and your standing.')}>stipend <b class="num">+${stipend()}</b> a day</span>
-      <span${tip('favour')}>favour fades by one ${dg === 0 ? '<b>today</b>' : `in <b class="num">${dg}</b> day${dg === 1 ? '' : 's'}`}</span>
-      ${G.fix ? `<span class="bad"><b>You have agreed to lose your next bout for ${G.fix.pay} denarii.</b> Win it and the Guild will not forgive you.</span>` : ''}</div>
+      <span${tip('favour')}>favour fades by one ${dg === 0 ? '<b>today</b>' : `in <b class="num">${dg}</b> day${dg === 1 ? '' : 's'}`}</span></div>
       ${facButton('shrine')}</div>
-    <div class="preqs ${patronRequest() && patronBoons() ? 'two' : ''}">${patronRequest()}${patronBoons()}</div>
+    ${news ? `<div class="today preq">${news}</div>` : ''}
     <div class="pane" data-pane="patrons"><div class="threecol">${cards}</div></div></div></div>`;
 }
 
