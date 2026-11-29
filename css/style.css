@@ -535,6 +535,21 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
   image-rendering: pixelated; cursor: pointer; background: #7e9a4b; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 5px 0 #0009; }
 #app .fill > div, #app:not(.noyard) .fill > div:first-child { padding-top: calc(((100cqw - 14px) * 0.5 - 6px) * 19 / 59 + 14px); }
 #app.noyard .fill:not(.one) > div:first-child { padding-top: 0; }
+/* In one of the four places outside the walls there is no town to show. The picture of the place has the width of both
+   pictures, as tall as still leaves room for its screen, and two buttons stand in its corner for the way out. */
+#app.out #village, #app.out #vlabels { display: none; }
+#outbar { position: absolute; z-index: 3; top: 9px; right: 9px; display: flex; gap: 5px; }
+#outbar button { background-color: #1a120d; }
+#app.out.noyard #outbar { position: static; justify-content: flex-end; margin: 2px 3px 6px; }
+@media (min-width: 721px) {
+  #app.out:not(.noyard) #yard { left: 3px; right: 3px; margin: 0 auto; width: min(calc(100% - 6px), calc((var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)); }
+  #app.out:not(.noyard) .fill > div, #app.out:not(.noyard) .fill > div:first-child { padding-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
+  #app.out.noyard .fill > div, #app.out.noyard .fill > div:first-child { padding-top: 0; }
+}
+@media (min-width: 721px) and (max-width: 1000px) {
+  #app.out:not(.noyard) .fill > div, #app.out:not(.noyard) .fill > div:first-child { padding-top: 0; }
+  #app.out:not(.noyard) #view { margin-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
+}
 #tutor { right: 158px; }
 #modal { padding-right: calc(164px * var(--z, 1)); }
 @media (max-width: 1000px) {

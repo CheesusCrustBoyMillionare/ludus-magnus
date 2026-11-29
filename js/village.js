@@ -4,7 +4,8 @@
 // building's doorstep opens its screen. Drawn on the same 590x190 grid as the yard, at 2 canvas pixels per unit.
 // Four of the game's places are not in the town at all: the arena, the temple, the record house and the tavern stand
 // outside its walls, on the map of the province (OUT_PLACES in wilds.js; drawn in province.js). The way to them is out
-// at the east gate; and while he is in one of them he is nowhere on this map (vil.out).
+// at the east gate; and while he is in one of them (vil.out) this map is not shown at all: the picture of the place has
+// its room as well (renderTabs, in main.js).
 
 const VILLAGE = { W: 590, H: 190, S: 2, CELL: 5, SPEED: 190 };
 // Each place: its screen, its name on the map, and the ground it stands on (x, y, w, h). The door is in the
@@ -664,6 +665,7 @@ function drawVillage(cv, T) {
   const modal = document.getElementById('modal'), frozen = (modal && !modal.hidden) || !!G.ruin;
   if (frozen) villageStill();
   villageStep(dt, frozen || !!G.field);            // while the school is out in the province the same keys walk the column there, not him here
+  if (!cv.offsetWidth) return;                     // (in a place outside the walls the town is not shown, and so not painted: only kept going)
 
   const ctx = cv.getContext('2d');
   VILLAGE.S = cv.width / VILLAGE.W;           // a whole number, chosen for the screen (see fitScenes in main.js); the still layer is redrawn to match
@@ -998,20 +1000,18 @@ function drawVillage(cv, T) {
   // there is no page to write on.
   const marks = typeof villageMarks === 'function' ? villageMarks() : {};
   const ov = typeof document !== 'undefined' ? document.getElementById('vlabels') : null, sc = cv.clientWidth > 0 ? cv.clientWidth / VILLAGE.W : 1, tight = sc < 0.9 || (!!ov && typeof provTextW === 'function');      // (tight: the names must be kept short. In the letters of the map they always must: those are wider than the type of the page.)
-  // The gate says what lies beyond it that will not wait: games today (and how many bouts are still to fight); and,
-  // while he is in one of the places outside the walls, that he is there.
-  const outAt = vil.out && typeof outPlace === 'function' ? outPlace(vil.out) : null;
-  const gateLabel = outAt ? (tight ? 'AT ' : 'YOU ARE AT ') + outAt.what.toUpperCase() : games ? (tight ? 'GATE: GAMES' : 'GATE: GAMES TODAY') : 'GATE';
+  // The gate says what lies beyond it that will not wait: games today (and how many bouts are still to fight).
+  const gateLabel = games ? (tight ? 'GATE: GAMES' : 'GATE: GAMES TODAY') : 'GATE';
   const labelOf = p => p.name.toUpperCase();
-  const say = !vil.hover ? '' : heard ? 'THE TALK OF THE TOWN: WHAT THESE TWO ARE SAYING TODAY' : hov === 'gate' ? 'THE EAST GATE: OUT TO THE ARENA, THE TEMPLE, THE RECORD HOUSE AND THE TAVERN' + (open ? ', AND THE PROVINCE BEYOND' : '  -  THE ROADS BEYOND THEM OPEN AFTER YOUR FIRST GAMES') : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS COME TO PAY WHAT IS OWED  -  CLICK TO GO OVER` : `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS WORK FOR YOU  -  CLICK TO HEAR IT`) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === ui.tab ? '  -  OPEN NOW' : '  -  CLICK TO WALK THERE') : outAt ? 'YOU ARE AT ' + outAt.what.toUpperCase() + ', OUTSIDE THE WALLS  -  CLICK A BUILDING TO GO HOME TO IT  -  W A S D TO WALK OUT' : (fountainFolk().length ? 'CLICK ANYONE WAITING BY THE FOUNTAIN TO HEAR THEM  -  ' : '') + 'W A S D TO WALK  -  CLICK A BUILDING TO WALK THERE  -  THE ARENA IS OUT AT THE GATE';
+  const say = !vil.hover ? '' : heard ? 'THE TALK OF THE TOWN: WHAT THESE TWO ARE SAYING TODAY' : hov === 'gate' ? 'THE EAST GATE: OUT TO THE ARENA, THE TEMPLE, THE RECORD HOUSE AND THE TAVERN' + (open ? ', AND THE PROVINCE BEYOND' : '  -  THE ROADS BEYOND THEM OPEN AFTER YOUR FIRST GAMES') : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS COME TO PAY WHAT IS OWED  -  CLICK TO GO OVER` : `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS WORK FOR YOU  -  CLICK TO HEAR IT`) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === ui.tab ? '  -  OPEN NOW' : '  -  CLICK TO WALK THERE') : (fountainFolk().length ? 'CLICK ANYONE WAITING BY THE FOUNTAIN TO HEAR THEM  -  ' : '') + 'W A S D TO WALK  -  CLICK A BUILDING TO WALK THERE  -  THE ARENA IS OUT AT THE GATE';
   const rumour = heard ? (list => list.length ? list[(vilWord(heard.id) + G.day * 5) % list.length] : '')(typeof townRumours === 'function' ? townRumours() : []) : '';
   for (const p of PLACES) if (ui.wayTo === p.key && p.key !== ui.tab) {      // the steward's arrow
     const ay = p.dy - 20 + Math.round(Math.sin(T * 6) * 2);
     R(p.dx - 1, ay, 3, 6, '#f5d584'); R(p.dx - 3, ay + 6, 7, 1, '#f5d584'); R(p.dx - 2, ay + 7, 5, 1, '#f5d584'); R(p.dx - 1, ay + 8, 3, 1, '#f5d584'); R(p.dx, ay + 9, 1, 1, '#f5d584');
   }
-  if (ov) villageLabels(ov, cv, sc, { labelOf, marks, games, open, gate: gateLabel, out: !!outAt, say, gold: !!(hov || heard), rumour, at: heard ? { x: (heard.p.x + heard.q.x) / 2, top: Math.min(heard.p.y, heard.q.y) - 27, foot: Math.max(heard.p.y, heard.q.y) + 6 } : null });
+  if (ov) villageLabels(ov, cv, sc, { labelOf, marks, games, open, gate: gateLabel, say, gold: !!(hov || heard), rumour, at: heard ? { x: (heard.p.x + heard.q.x) / 2, top: Math.min(heard.p.y, heard.q.y) - 27, foot: Math.max(heard.p.y, heard.q.y) + 6 } : null });
   else {
-    { const w = provTextW(gateLabel) + 6; R(590 - w - 1, VIL_GATE.y + 23, w, 8, outAt ? '#f5d584' : 'rgba(24,16,10,.82)'); provText(ctx, gateLabel, 590 - w + 2, VIL_GATE.y + 24, outAt ? '#2a1a0c' : '#f5d584'); if (marks.arena && !outAt) { R(590 - w - 10, VIL_GATE.y + 23, 8, 8, '#c23b2e'); provText(ctx, String(marks.arena), 590 - w - 6 - Math.floor(provTextW(String(marks.arena)) / 2), VIL_GATE.y + 24, '#fff'); } }
+    { const w = provTextW(gateLabel) + 6; R(590 - w - 1, VIL_GATE.y + 23, w, 8, 'rgba(24,16,10,.82)'); provText(ctx, gateLabel, 590 - w + 2, VIL_GATE.y + 24, '#f5d584'); if (marks.arena) { R(590 - w - 10, VIL_GATE.y + 23, 8, 8, '#c23b2e'); provText(ctx, String(marks.arena), 590 - w - 6 - Math.floor(provTextW(String(marks.arena)) / 2), VIL_GATE.y + 24, '#fff'); } }
     for (const p of PLACES) {
       const label = labelOf(p), on = p.key === ui.tab, w = provTextW(label) + 6, lx = p.dx - Math.floor(w / 2), ly = Math.max(1, p.y - 8);
       R(lx, ly, w, 8, on ? '#f5d584' : 'rgba(24,16,10,.82)'); R(lx, ly + 7, w, 1, on ? '#b6832c' : '#000');
@@ -1043,7 +1043,7 @@ function villageLabels(ov, cv, sc, L) {
     const on = p.key === ui.tab, ly = Math.max(1, p.y - 8), m = L.marks[p.key], at = set && set.find(q => q.key === p.key);
     html += '<span class="vl' + (cut ? ' cut' : '') + (on ? ' on' : '') + '" style="' + (at ? 'transform:none;left:' + at.x0 + 'px;top:' + at.top : 'left:' + px(p.dx) + 'px;top:' + Math.max(0, px(ly + 8) - H)) + 'px">' + word(L.labelOf(p)) + (m ? '<i class="vm' + (m === '!' ? ' new' : '') + '">' + word(m) + '</i>' : '') + '</span>';
   }
-  html += '<span class="vl gate' + (cut ? ' cut' : '') + (L.out ? ' on' : ' gold') + '" style="top:' + px(VIL_GATE.y + 23) + 'px">' + word(L.gate) + (L.marks.arena && !L.out ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
+  html += '<span class="vl gate' + (cut ? ' cut' : '') + ' gold" style="top:' + px(VIL_GATE.y + 23) + 'px">' + word(L.gate) + (L.marks.arena ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
   // the line along the foot: on one line if it will go on one, else broken where it says two things, and over three at most
   const fill = (t, max) => { const out = []; let line = '';
     for (const part of String(t).split('  -  ')) {

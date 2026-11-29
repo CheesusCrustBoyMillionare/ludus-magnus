@@ -690,7 +690,17 @@ function setVol(kind, v, from) {
 
 const TAB_KEYS = ['ludus', 'arena', 'contracts', 'rivals', 'market', 'smith', 'facilities', 'patrons', 'chronicle'];
 // The screens are reached on foot now (see village.js); all that is left to do here is hide or show the school picture.
-function renderTabs() { $('#app').classList.toggle('noyard', ui.noyard); }
+// In one of the four places outside the walls the town is not shown at all: the picture of the place is given the room
+// of both (the 'out' class: see style.css), and two buttons in its corner are the way out, since there is no map of the
+// town to click. (W A S D walks out too.)
+function renderTabs() {
+  const app = $('#app'), out = !!(G && !G.field && typeof vil !== 'undefined' && vil.out), bar = $('#outbar');
+  app.classList.toggle('noyard', ui.noyard); app.classList.toggle('out', out);
+  if (!bar) return;
+  const h = out ? `<button class="mini" data-act="goto" data-v="gate"${tip('Walks out at the door, onto the map of the province, where the other places outside the walls and the town gate are a click away. W A S D does the same.')}>To the map</button><button class="mini" data-act="goto" data-v="ludus"${tip('Walks home: out at the door, in at the east gate, and along the street to your school.')}>Home</button>` : '';
+  if (bar.dataset.h !== h) { bar.innerHTML = h; bar.dataset.h = h; }
+  bar.hidden = !out;
+}
 // Called by the village when the lanista steps onto a doorstep.
 function villageEnter(key) { if (ui.tab === key) return; ui.tab = key; SFX.ui('door'); render(); }
 // The screens of the arena, the temple, the record house and the tavern are to be had only in them. Wherever else he
