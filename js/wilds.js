@@ -66,7 +66,7 @@ const WILD_FIXED = [
 // see village.js), its name on the map, what it is, and its doorstep (x, y): the building stands north of that, its
 // door facing you, on a plot so wide (w) and so deep (h). The column goes in by walking up to the doorstep.
 const OUT_PLACES = [
-  { key: 'arena',     name: 'Arena',     what: 'the arena',        x: 864, y: 1002, w: 48, h: 32 },
+  { key: 'arena',     name: 'Arena',     what: 'the arena',        x: 862, y: 994,  w: 68, h: 44 },
   { key: 'patrons',   name: 'Patrons',   what: 'the temple',       x: 800, y: 958,  w: 32, h: 28 },
   { key: 'chronicle', name: 'Chronicle', what: 'the record house', x: 788, y: 1058, w: 30, h: 26 },
   { key: 'rivals',    name: 'Rivals',    what: 'the tavern',       x: 805, y: 1006, w: 30, h: 24 },

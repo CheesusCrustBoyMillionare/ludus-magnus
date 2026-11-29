@@ -3519,7 +3519,7 @@ function drawOutPlace(p, T, R, o) {
     } }
   if (p.key === 'arena') {
     // ----- the arena -----
-    const L = o.L, K = [[13, 6, 0], [15, 7, 2], [18, 8, 5], [21, 9, 7], [21, 9, 7]][L], rx = K[0], ry = K[1], wh = K[2], cy = y - wh - ry - 1;
+    const L = o.L, K = [[18, 8, 0], [22, 10, 3], [26, 12, 6], [31, 14, 9], [31, 14, 9]][L], rx = K[0], ry = K[1], wh = K[2], cy = y - wh - ry - 1;
     const purple = '#7a2a8a', gold = '#e8b545';
     const hw = (dy, a, b) => Math.round(a * Math.sqrt(Math.max(0, 1 - (dy * dy) / (b * b + 0.4))));
     const ring = (a, b, far, near, oy) => { for (let dy = -b; dy <= b; dy++) { const w = hw(dy, a, b); R(x - w, cy + dy + (oy || 0), w * 2 + 1, 1, dy < 0 ? far : near); } };
@@ -3527,18 +3527,18 @@ function drawOutPlace(p, T, R, o) {
     if (L === 0) {
       // the village pits: a hole dug in a field, the earth thrown up round it for people to stand on, and a rail
       ring(rx, ry, 'rgba(0,0,0,.2)', 'rgba(0,0,0,.2)', 2);
-      ring(rx, ry, '#86a658', '#6a8a44'); ring(rx - 3, ry - 2, '#a68c5a', '#8f7748'); ring(rx - 6, ry - 3, '#cfae6f', '#d6b87c');
-      for (let q = 0; q < 12; q++) { const [sx, sy] = on(q / 12 * 6.283 + 0.3, 0.62); if (Math.abs(sx - x) < 3 && sy > cy) continue; R(sx, sy - 1, 1, 2, '#5e4426'); }      // the rail, on its posts
-      R(x - 2, cy + ry - 1, 4, y - cy - ry + 3, '#b59a64');                                                    // the track down to it from the road
+      ring(rx, ry, '#86a658', '#6a8a44'); ring(rx - 4, ry - 2, '#a68c5a', '#8f7748'); ring(rx - 8, ry - 4, '#cfae6f', '#d6b87c');
+      for (let q = 0; q < 16; q++) { const [sx, sy] = on(q / 16 * 6.283 + 0.3, 0.62); if (Math.abs(sx - x) < 3 && sy > cy) continue; R(sx, sy - 1, 1, 2, '#5e4426'); }      // the rail, on its posts
+      R(x - 3, cy + ry - 1, 6, y - cy - ry + 3, '#b59a64');                                                    // the track down to it from the road
       R(x - rx - 9, cy + 1, 7, 4, '#d8cca8'); R(x - rx - 9, cy + 1, 7, 1, '#efe6cf'); R(x - rx - 6, cy - 1, 1, 2, '#5a4326'); R(x - rx - 7, cy + 3, 2, 2, '#3a2a1c');      // the tent where the men wait
       R(x + rx + 3, cy + 3, 6, 3, '#8a6a3a'); R(x + rx + 3, cy + 2, 6, 1, '#a8834a'); R(x + rx + 4, cy + 5, 2, 2, '#3a2a1c');                                          // and a cart
     } else if (L === 1) {
       // a ring of timber: a palisade, with benches inside it
       ring(rx, ry, 'rgba(0,0,0,.22)', 'rgba(0,0,0,.22)', wh + 1);
       for (let dy = 0; dy <= ry; dy++) { const w = hw(dy, rx, ry); R(x - w, cy + dy + 1, w * 2 + 1, wh, dy % 2 ? '#6b4f2c' : '#7a5a34'); }
-      ring(rx, ry, '#a8834a', '#8a6a3a'); ring(rx - 2, ry - 1, '#c9a763', '#a8894f'); ring(rx - 4, ry - 2, '#8a6a3a', '#7a5a34'); ring(rx - 6, ry - 3, '#cfae6f', '#d6b87c');
+      ring(rx, ry, '#a8834a', '#8a6a3a'); ring(rx - 3, ry - 1, '#c9a763', '#a8894f'); ring(rx - 6, ry - 3, '#8a6a3a', '#7a5a34'); ring(rx - 9, ry - 4, '#cfae6f', '#d6b87c');
       for (let q = -rx + 2; q < rx - 1; q += 3) R(x + q, cy + hw(0, 1, 1) + ry - Math.round((q * q) / (rx * rx) * ry) + 1, 1, wh, '#5e4426');      // its posts
-      R(x - 2, y - wh - 1, 5, wh + 1, o.shut ? '#5e4426' : '#2a1a12'); R(x - 3, y - wh - 2, 7, 1, '#94703f');
+      R(x - 3, y - wh - 1, 7, wh + 1, o.shut ? '#5e4426' : '#2a1a12'); R(x - 4, y - wh - 2, 9, 1, '#94703f');
       if (!o.shut) { flag(x - rx + 2, cy - ry + 3, o.games ? '#c23b2e' : '#c9a21e'); flag(x + rx - 3, cy - ry + 3, o.games ? '#c23b2e' : '#c9a21e'); }
     } else {
       // stone: an amphitheatre, and then the great arena, its wall in arcades below the seats
@@ -3546,30 +3546,30 @@ function drawOutPlace(p, T, R, o) {
       ring(rx + 1, ry, 'rgba(0,0,0,.22)', 'rgba(0,0,0,.22)', wh + 2);
       for (let dy = 0; dy <= ry; dy++) { const w = hw(dy, rx, ry); R(x - w, cy + dy + 1, w * 2 + 1, wh, face); }                    // the wall, following the curve of the seats
       for (let q = -rx + 1; q <= rx - 1; q++) { const dy = Math.round(ry * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))), top = cy + dy + 1;
-        if ((q + rx) % 3 === 1) { R(x + q, top + 1, 1, wh > 5 ? 2 : wh - 2, '#3a2e24'); if (wh > 5) R(x + q, top + 4, 1, wh - 5, '#3a2e24'); }      // its arches: one row, and two in the great arena
-        if (L === 4 && (q + rx) % 6 === 4) R(x + q, top, 1, 3, purple); }
+        if ((q + rx) % 4 < 2) { R(x + q, top + 1, 1, wh > 7 ? 3 : wh - 2, '#3a2e24'); if (wh > 7) R(x + q, top + 5, 1, wh - 6, '#3a2e24'); }      // its arches: one row, and two in the great arena
+        if (L === 4 && (q + rx) % 8 === 6) R(x + q, top, 1, 4, purple); }
       for (let q = -rx; q <= rx; q++) { const dy = Math.round(ry * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))); R(x + q, cy + dy + wh, 1, 1, deep); }
-      ring(rx, ry, rim, shade(rim, 0.92)); ring(rx - 2, ry - 1, '#b8a888', '#a89a7c'); ring(rx - 4, ry - 2, shade(rim, 0.97), shade(rim, 0.88)); ring(rx - 6, ry - 3, '#b8a888', '#a89a7c');
-      ring(rx - 8, ry - 4, '#5a4a3a', '#5a4a3a'); ring(rx - 9, ry - 5, '#d9b877', '#cfae6f');                                         // the wall round the sand, and the sand
-      if (L >= 3 && !o.shut) for (let q = -rx + 3; q <= rx - 3; q++) { const dy = -Math.round((ry - 1) * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))); R(x + q, cy + dy, 1, 2, L === 4 ? ((q + rx) % 4 < 2 ? purple : gold) : (q + rx) % 4 < 2 ? '#e8dcc0' : '#c23b2e'); }      // the awning, drawn out over the far seats
-      R(x - 3, y - wh, 7, wh + 1, face); R(x - 2, y - wh + 1, 5, wh, o.shut ? '#5e4426' : '#2a1a12'); R(x - 3, y - wh - 1, 7, 1, rim); if (L >= 3) { R(x - 2, y - wh - 2, 5, 1, rim); R(x, y - wh - 3, 1, 1, L === 4 ? gold : rim); }      // the gate
-      if (o.shut) { R(x, y - wh + 1, 1, wh, '#3a2a1c'); R(x - 2, y - 3, 5, 1, '#8a6a3a'); }
-      if (L === 4) { R(x - 5, y - wh, 1, wh, purple); R(x + 5, y - wh, 1, wh, purple); R(x - 1, y, 3, 2, purple); }                    // the Emperor's colours at the gate, and purple laid on the step
+      ring(rx, ry, rim, shade(rim, 0.92)); ring(rx - 3, ry - 1, '#b8a888', '#a89a7c'); ring(rx - 6, ry - 3, shade(rim, 0.97), shade(rim, 0.88)); ring(rx - 9, ry - 4, '#b8a888', '#a89a7c');
+      ring(rx - 12, ry - 6, '#5a4a3a', '#5a4a3a'); ring(rx - 13, ry - 7, '#d9b877', '#cfae6f');                                         // the wall round the sand, and the sand
+      if (L >= 3 && !o.shut) for (let q = -rx + 3; q <= rx - 3; q++) { const dy = -Math.round((ry - 1) * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))); R(x + q, cy + dy, 1, 3, L === 4 ? ((q + rx) % 4 < 2 ? purple : gold) : (q + rx) % 4 < 2 ? '#e8dcc0' : '#c23b2e'); }      // the awning, drawn out over the far seats
+      R(x - 4, y - wh, 9, wh + 1, face); R(x - 3, y - wh + 1, 7, wh, o.shut ? '#5e4426' : '#2a1a12'); R(x - 4, y - wh - 1, 9, 1, rim); if (L >= 3) { R(x - 3, y - wh - 2, 7, 1, rim); R(x - 1, y - wh - 3, 3, 1, rim); R(x, y - wh - 3, 1, 1, L === 4 ? gold : rim); }      // the gate
+      if (o.shut) { R(x, y - wh + 1, 1, wh, '#3a2a1c'); R(x - 3, y - 4, 7, 1, '#8a6a3a'); }
+      if (L === 4) { R(x - 6, y - wh, 2, wh, purple); R(x + 5, y - wh, 2, wh, purple); R(x - 2, y, 5, 2, purple); }                    // the Emperor's colours at the gate, and purple laid on the step
       if (!o.shut) for (const q of L === 2 ? [-rx + 2, rx - 3] : [-rx + 2, -Math.round(rx / 2), Math.round(rx / 2) - 1, rx - 3]) flag(x + q, cy - Math.round(ry * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))) + 2, L === 4 ? (o.games ? gold : purple) : o.games ? '#c23b2e' : '#c9a21e', 6);
-      if (L >= 3) for (const sx of [-7, 6]) { R(x + sx, y - 1, 2, 2, '#a39d8a'); R(x + sx, y - 5, 2, 4, L === 4 ? gold : '#d9d2bd'); R(x + sx, y - 6, 2, 1, L === 4 ? '#fff0b0' : '#e4ddc8'); }      // a statue to either side of the gate
+      if (L >= 3) for (const sx of [-10, 9]) { R(x + sx, y - 1, 2, 2, '#a39d8a'); R(x + sx, y - 5, 2, 4, L === 4 ? gold : '#d9d2bd'); R(x + sx, y - 6, 2, 1, L === 4 ? '#fff0b0' : '#e4ddc8'); }      // a statue to either side of the gate
     }
     // What is in it. On a games day the seats fill (the bank of a pit holds few; the great arena, the town) and two
     // men fight on the sand; on other days a man rakes it. In a month without games nothing stirs.
     if (!o.shut) {
       const sand = L === 0 ? 0.3 : L === 1 ? 0.3 : 0.4;
       if (o.games) {
-        for (let q = 0, n = [14, 26, 44, 64, 64][L]; q < n; q++) { const an = hv(q + 40) * 6.283, k = (L === 0 ? 0.74 : 0.56) + hv(q + 90) * (L === 0 ? 0.2 : 0.38), [sx, sy] = on(an, k), up = Math.sin(T * 3 + an * 2) > 0.8 ? 1 : 0; R(sx, sy - up, 1, 1, ['#8a2a20', '#2f6db8', '#e8dcc0', '#c9a21e', '#3f7a5a', '#f1ead8'][q % 6]); }
+        for (let q = 0, n = [22, 46, 80, 130, 130][L]; q < n; q++) { const an = hv(q + 40) * 6.283, k = (L === 0 ? 0.8 : L >= 3 ? 0.66 : 0.62) + hv(q + 90) * (L === 0 ? 0.17 : L >= 3 ? 0.3 : 0.33), [sx, sy] = on(an, k), up = Math.sin(T * 3 + an * 2) > 0.8 ? 1 : 0; R(sx, sy - up, 1, 1, ['#8a2a20', '#2f6db8', '#e8dcc0', '#c9a21e', '#3f7a5a', '#f1ead8'][q % 6]); }
         const sw = Math.sin(T * 5) > 0 ? 1 : 0; R(x - 2 + sw, cy - 1, 1, 2, '#d9a57c'); R(x - 2 + sw, cy, 1, 1, '#8a2a20'); R(x + 1 - sw, cy - 1, 1, 2, '#d9a57c'); R(x + 1 - sw, cy, 1, 1, '#2f5a8a'); if (sw) R(x - 1, cy - 1, 2, 1, '#c1c7cc');
       } else if (o.night < 0.5) { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, [sx, sy] = on(0, (k * 2 - 1) * sand); R(sx, sy - 2, 1, 2, '#d9a57c'); R(sx, sy - 1, 1, 1, '#8a6a4a'); R(sx + (u < 1 ? 1 : -1), sy, 2, 1, '#6b4f2c'); }
-      if (o.games) for (let i = 0; i < 5; i++) { R(x - 7 + i * 3, y - wh - 3 - (i === 2 ? 1 : 0), 3, 1, '#3a2a1c'); R(x - 6 + i * 3, y - wh - 2 - (i === 2 ? 1 : 0), 2, 1 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3]); }      // bunting over the gate
+      if (o.games) for (let i = 0; i < 7; i++) { R(x - 10 + i * 3, y - wh - 4 - (i === 3 ? 1 : 0), 3, 1, '#3a2a1c'); R(x - 9 + i * 3, y - wh - 3 - (i === 3 ? 1 : 0), 2, 1 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3]); }      // bunting over the gate
     }
-    if (L >= 2) { torch(x - 5, y - 1); torch(x + 5, y - 1); }
-    if (o.works) { const kx = x + rx - 2, ky = y, sw = Math.round(Math.sin(T * 0.6) * 2); R(kx, ky - 22, 1, 22, '#6b4f2c'); R(kx - 9, ky - 22, 10, 1, '#7a5a34'); R(kx - 8 + sw, ky - 21, 1, 7, '#3a2a1c'); R(kx - 9 + sw, ky - 14, 3, 2, '#d8cca8'); for (let q = 0; q < 3; q++) { R(x - rx + 2 + q * 7, y - 9, 1, 9, '#8a6a3a'); R(x - rx + 2 + q * 7, y - 6, 7, 1, '#a8834a'); } }      // a greater arena going up: a crane, swinging a block, and scaffolding against the wall
+    if (L >= 2) { torch(x - 7, y - 1); torch(x + 7, y - 1); }
+    if (o.works) { const kx = x + rx - 2, ky = y, sw = Math.round(Math.sin(T * 0.6) * 2); R(kx, ky - 30, 1, 30, '#6b4f2c'); R(kx - 12, ky - 30, 13, 1, '#7a5a34'); R(kx - 11 + sw, ky - 29, 1, 9, '#3a2a1c'); R(kx - 12 + sw, ky - 20, 3, 2, '#d8cca8'); for (let q = 0; q < 4; q++) { R(x - rx + 3 + q * 8, y - 12, 1, 12, '#8a6a3a'); if (q < 3) { R(x - rx + 3 + q * 8, y - 8, 8, 1, '#a8834a'); R(x - rx + 3 + q * 8, y - 4, 8, 1, '#a8834a'); } } }      // a greater arena going up: a crane, swinging a block, and scaffolding against the wall
   } else if (p.key === 'patrons') {
     // ----- the temple: marble on a podium, six columns across its front, gold at the gable -----
     R(x - 11, y + 1, 26, 2, 'rgba(0,0,0,.2)');
@@ -3630,10 +3630,10 @@ function drawOutPlaces(ctx, T, R, inView, night, lamps, snowOn) {
     if (!inView(p.x, p.y - p.h / 2, 60)) continue;
     const o = Object.assign(outLook(p), { lit: night > 0.3, night });
     drawOutPlace(p, T, R, o);
-    if (snowOn > 0.03) { const ox = Math.round(p.x) - 50, oy = Math.round(p.y) - 56;
-      const cap = provSnowCap('out:' + p.key + ':' + o.L + o.shrine + (o.shut ? 's' : ''), 100, 72, (c, t) => drawOutPlace(p, t, (px, py, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(px) - ox, Math.round(py) - oy, w, h); }, Object.assign({}, o, { lit: false, games: false, works: false, shrineWork: false, night: 1 })), (r, g, b) => (r === 0xd9 && g === 0xb8 && b === 0x77) || (r === 0xcf && g === 0xae && b === 0x6f) || (r === 0xd6 && g === 0xb8 && b === 0x7c) ? 0.6 : 0);
+    if (snowOn > 0.03) { const ox = Math.round(p.x) - 50, oy = Math.round(p.y) - 60;
+      const cap = provSnowCap('out:' + p.key + ':' + o.L + o.shrine + (o.shut ? 's' : ''), 100, 76, (c, t) => drawOutPlace(p, t, (px, py, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(px) - ox, Math.round(py) - oy, w, h); }, Object.assign({}, o, { lit: false, games: false, works: false, shrineWork: false, night: 1 })), (r, g, b) => (r === 0xd9 && g === 0xb8 && b === 0x77) || (r === 0xcf && g === 0xae && b === 0x6f) || (r === 0xd6 && g === 0xb8 && b === 0x7c) ? 0.6 : 0);
       ctx.globalAlpha = snowOn; ctx.drawImage(cap, ox, oy); ctx.globalAlpha = 1; }
-    if (lamps) provGlow(ctx, p.x, p.y - 3, p.key === 'arena' ? 20 : 13, '255,180,90', (0.05 * lamps).toFixed(3));
+    if (lamps) provGlow(ctx, p.x, p.y - 3, p.key === 'arena' ? 28 : 13, '255,180,90', (0.05 * lamps).toFixed(3));
   }
 }
 // Whoever is about them, standing for himself among the travellers and the column (provRec): the school's own men at
