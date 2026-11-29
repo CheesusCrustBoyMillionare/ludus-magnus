@@ -128,12 +128,19 @@ function* provLandSteps(fresh, se) {
   const amongPeaks = (tx, ty) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = tx + dx, y = ty + dy; if (x >= 0 && y >= 0 && x < TW && y < TH && pkIn[y * TW + x]) return true; } return false; };
   const peakPair = (tx, ty) => { const reg = REG_NAMES[regT[ty * TW + tx]], g = GROUND[reg]; return g ? [g[3], PEAK_ROCK[reg] || TILE_COL[T_PEAK]] : [TILE_COL[T_PEAK], TILE_COL[T_PEAK]]; };
   const ground = (k, tx, ty) => { tx = Math.max(0, Math.min(TW - 1, tx)); ty = Math.max(0, Math.min(TH - 1, ty)); const reg = REG_NAMES[regT[ty * TW + tx]], g = GROUND[reg]; return !g ? TILE_COL[k] : k === T_GRASS ? g[0] : k === T_MEADOW ? g[1] : k === T_FOREST ? g[2] : k === T_HILL ? g[3] : k === T_PEAK ? (pr => mixHex(pr[0], pr[1], bare(tx, ty)))(peakPairS(tx, ty)) : TILE_COL[k]; };
-  const col = (k, tx, ty) => k === T_WATER ? (deep(tx, ty) ? '#3f7dab' : '#5a9cc6') : k === T_BRIDGE ? '#5a9cc6' : tint(ground(k === T_ROAD ? T_GRASS : k, tx, ty), tone(tx, ty));
+  // The ground a road runs over is that of the country it crosses: turf in the fields, and where it climbs through the
+  // hills, theirs. (The ribbon of the road cuts the corners of the squares it is reckoned in, and what shows in those
+  // corners should be the hillside, not a patch of lawn: least of all in winter, when the one is white and the other green.)
+  const underAt = new Int8Array(TW * TH).fill(-1);
+  const roadUnder = (tx, ty) => { const i = ty * TW + tx; if (underAt[i] >= 0) return underAt[i]; let hill = 0, n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = at(tx + dx, ty + dy); if ((!dx && !dy) || o === T_ROAD || o === T_BRIDGE || o === T_WATER) continue; n++; if (o === T_HILL || o === T_PEAK) hill++; }
+    return (underAt[i] = n && hill * 2 > n ? T_HILL : T_GRASS); };
+  const col = (k, tx, ty) => k === T_WATER ? (deep(tx, ty) ? '#3f7dab' : '#5a9cc6') : k === T_BRIDGE ? '#5a9cc6' : tint(ground(k === T_ROAD ? roadUnder(tx, ty) : k, tx, ty), tone(tx, ty));
 
   for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
     const k = at(tx, ty), x = tx * 10, y = ty * 10, base = col(k, tx, ty);
     R(x, y, 10, 10, base);
-    if (k === T_PEAK || (k === T_HILL && amongPeaks(tx, ty))) {      // turf going over to rock a little at a time across the tile, not a tile at a time: no squares of it. Hill country that lies in a range, or up against one, is painted the same way, so that a pocket of it does not show as a square of plainer ground
+    if (k === T_PEAK || ((k === T_HILL || (k === T_ROAD && roadUnder(tx, ty) === T_HILL)) && amongPeaks(tx, ty))) {      // turf going over to rock a little at a time across the tile, not a tile at a time: no squares of it. Hill country that lies in a range, or up against one, is painted the same way, so that a pocket of it does not show as a square of plainer ground
       // (and where two countries meet under the mountains, each bit of ground takes its turf and its rock from one side or the other, so that their colours run together too)
       // (and the broad light and dark of the country, which goes by the tile everywhere else, is taken the same way here: from one side or the other, so that it shades off and does not step)
       const cl = (v, n) => Math.max(0, Math.min(n - 1, v));
@@ -287,7 +294,8 @@ function* provLandSteps(fresh, se) {
   };
   const isLane = (tx, ty) => !!(L.lane && L.lane[ty * TW + tx]);
   yield;
-  { const PW = TW * 10, PH = TH * 10, band = new Uint8Array(PW * PH);      // every pixel the roads cover: 1 a road, 2 a lane
+  let roadBand = null;      // (kept for the snow, which lies thin on a road and must know where the road really runs: see the end of this function)
+  { const PW = TW * 10, PH = TH * 10, band = roadBand = new Uint8Array(PW * PH);      // every pixel the roads cover: 1 a road, 2 a lane
     let thin = false;
     const px1 = (x, y, w, hh, c) => { R(x, y, w, hh, c); const v = thin ? 2 : 1; for (let yy = Math.max(0, y); yy < Math.min(PH, y + hh); yy++) for (let xx = Math.max(0, x); xx < Math.min(PW, x + w); xx++) band[yy * PW + xx] = v; };
     const stamp = (px, py, c) => { if (thin) { px1(px - 1, py - 2, 3, 4, c); px1(px - 2, py - 1, 4, 3, c); } else { px1(px - 2, py - 3, 4, 6, c); px1(px - 3, py - 2, 6, 4, c); } };
@@ -309,7 +317,7 @@ function* provLandSteps(fresh, se) {
     // it, there the dust has spread a little way off it, and now and then a tuft stands right at the wheel-mark. Paved
     // streets by the town keep a clean edge.
     const tileOf = (x, y) => [Math.floor(x / 10), Math.floor(y / 10)];
-    const groundAt = (x, y) => { const [tx, ty] = tileOf(x, y), k = at(tx, ty); return col(k === T_ROAD || k === T_BRIDGE ? T_GRASS : k, tx, ty); };
+    const groundAt = (x, y) => { const [tx, ty] = tileOf(x, y), k = at(tx, ty); return col(k === T_BRIDGE ? T_GRASS : k, tx, ty); };
     for (let y = 1; y < PH - 1; y++) { if (!(y & 15)) yield; for (let x = 1; x < PW - 1; x++) {
       const i = y * PW + x, v = band[i];
       if (v) {
@@ -2603,7 +2611,11 @@ function* provLandSteps(fresh, se) {
           if (g > r + 8 && g > b + 8) { const ka = k - W * 4; d = (yy + top > 0) && !(D[ka + 1] > D[ka] + 8 && D[ka + 1] > D[ka + 2] + 8) ? 0.8 : 0.28; }      // an evergreen: white along the top of each bough
           else if (lum < 62) d = 0.12;                                                            // trunk, bough, doorway, shadow
           else if (r > 130 && r > g * 1.45 && r > b * 1.6) d = 0.92;                              // a tiled roof
-          else { const tk = tk0; d = tk === T_ROAD || tk === T_BRIDGE ? 0.34 : tk === T_SAND ? 0.5 : tk === T_FOREST || tk === T_MARSH ? 0.6 : tk === T_PEAK || tk === T_HILL ? 0.85 : 0.74; if (lum < 96) d *= 0.62; }      // (less on what is dark: ploughland in its furrows, a hedge, a fence, so that the fields keep their lines)
+          // (A road is thin under snow where the road itself runs, which is not the squares it is reckoned in: the ribbon
+          // cuts the corners of those, and at a bend or on a slant most of a square is the grass beside it. That grass is
+          // as white as any other (or, in the hills, as the hillside: roadUnder); and the ribbon is as thin where it has
+          // strayed onto the square next door.)
+          else { const way = tk0 === T_BRIDGE || (roadBand ? roadBand[Y * W + X] > 0 : tk0 === T_ROAD), tk = tk0 === T_ROAD && !way ? roadUnder(tX, Math.min(TH - 1, Math.floor(Y / 10))) : tk0; d = way ? 0.34 : tk === T_SAND ? 0.5 : tk === T_FOREST || tk === T_MARSH ? 0.6 : tk === T_PEAK || tk === T_HILL ? 0.85 : 0.74; if (lum < 96) d *= 0.62; }      // (less on what is dark: ploughland in its furrows, a hedge, a fence, so that the fields keep their lines)
           const patch = 0.72 + 0.18 * (sA[X] * ca + cA[X] * sa) + 0.1 * (sB[X] * cb - cB[X] * sb), grain = (hashOf(X, Y) & 15) / 16;
           const a = d * patch + (grain - 0.5) * 0.16; if (a <= 0.02) continue;
           const o = (yy * W + X) * 4, sh = lum > 150 ? 0 : lum > 105 ? 1 : 2;
