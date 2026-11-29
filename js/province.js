@@ -6458,7 +6458,7 @@ function questsModal() {
   // time: what is left against what the road takes
   const clock = (left, n) => { const tight = n !== null && n >= left, close = n !== null && !tight && left - n <= 2;
     return chip(`${dn(Math.max(0, left))} left`, tight ? 'bad' : close || left <= 3 ? 'warn' : '', tight ? 'The march alone takes as long as you have: it may already be too late.' : close ? 'There is little time to spare beyond the march.' : 'How long they will wait for word.'); };
-  const card = (cls, title, sub, chips, body, btns, urgent) => `<div class="qcard ${cls}${urgent ? ' urgent' : ''}"><div class="qhead"><div class="qt"><b>${title}</b><small>${sub}</small></div><div class="qbtns">${btns || ''}</div></div><div class="qchips">${chips}</div>${body ? `<details class="qmore"><summary>What was said</summary><div class="qbody">${body}</div></details>` : ''}</div>`;
+  const card = (cls, title, sub, chips, body, btns, urgent) => `<div class="qcard ${cls}${urgent ? ' urgent' : ''}"><div class="qhead"><div class="qt"><b>${title}</b><small>${sub}</small></div><div class="qbtns">${btns || ''}</div></div><div class="qchips">${chips}${body ? `<details class="qmore"><summary>What was said</summary><div class="qbody">${body}</div></details>` : ''}</div></div>`;
   const groups = [];
   // ---- from the town ----
   { const rows = errands().map(q => {
@@ -6492,7 +6492,14 @@ function questsModal() {
   const urgent = errands().filter(q => q.until - G.day <= 3).length + (bountyLive() && G.bounty.until - G.day <= 3 ? 1 : 0), toCollect = owed().reduce((s2, q) => s2 + q.owedPay, 0), promised = errands().reduce((s2, q) => s2 + q.pay, 0) + (bountyLive() ? G.bounty.pay : 0);
   const head = `<div class="qsum">${urgent ? `<span class="bad"><b class="num">${urgent}</b> will not wait three days</span>` : '<span>nothing presses</span>'}${promised ? `<span><b class="gold num">${promised}</b> denarii promised for what is in hand</span>` : ''}${toCollect ? `<span class="gold"><b class="num">${toCollect}</b> waiting at the fountain</span>` : ''}<span><b class="num">${G.questsDone || 0}</b> done so far</span></div>`;
   return `<div class="quests"><h2>Quests <small>${F ? 'from where the column stands' : 'from the town gate'}</small></h2>${head}
-    ${groups.length ? `<div class="qlist">${groups.map(([h2, cards]) => `<h3>${h2}</h3>${cards.join('')}`).join('')}</div>` : '<p class="dim">You have no quests at the moment. People with work wait by the fountain in the town square, the Magistrate posts a bounty at the games, and one of your proven men may one day ask something of you.</p>'}
+    ${groups.length ? (() => {
+      // The window is read whole: its cards stand two abreast, and when even so they would not fit (about five rows of
+      // them, with a heading to a group), each group has a tab of its own and one is shown at a time.
+      const rows = groups.reduce((n, g) => n + Math.ceil(g[1].length / 2), 0), tabbed = groups.length > 1 && rows * 104 + groups.length * 24 > 500;
+      if (!tabbed) return `<div class="qlist">${groups.map(([h2, cards]) => `<h3>${h2}</h3>${cards.join('')}`).join('')}</div>`;
+      const at = clamp(ui.qtab || 0, 0, groups.length - 1);
+      return `<div class="qtabs">${groups.map(([h2, cards], i) => `<button class="${i === at ? 'on' : ''}" data-act="qtab" data-v="${i}">${h2.replace(/<small>.*<\/small>/, '').trim()} <span class="num">${cards.length}</span></button>`).join('')}</div>
+        <div class="qlist"><h3>${groups[at][0]}</h3>${groups[at][1].join('')}</div>`; })() :'<p class="dim">You have no quests at the moment. People with work wait by the fountain in the town square, the Magistrate posts a bounty at the games, and one of your proven men may one day ask something of you.</p>'}
     <div class="row"><button class="primary" data-act="close">Close <span class="key">Q</span></button>${F ? '' : '<small class="dim" style="align-self:center">Once you are out through the east gate, you can set out for any of these from this window.</small>'}</div></div>`;
 }
 
