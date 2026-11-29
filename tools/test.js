@@ -282,7 +282,7 @@ test('visiting houses: a house goes into a code and comes out of it the same, an
   const known = abilitiesKnown(a); if (known.length) { a.sig = known[0].id; a.abil = [known[0].id]; a.mast = { [known[0].id]: 9 }; }
   G.label = 'Ludus <b>Test</b>'; G.day = 37; G.fame = 140;
   const code = houseCode(), next0 = JSON.stringify(G.visitors);
-  assert(/^LM1\.[A-Za-z0-9_-]+\.$/.test(code) && code.length < 4000, 'a code is one run of plain characters: ' + code.length);
+  assert(/^LM2\.[A-Za-z0-9_-]+\.$/.test(code) && code.length < 400, 'a code is one short run of plain characters: ' + code.length);
   assert(houseCode() === code && G.dynasty.uid, 'and the same house gives the same code');
   const r = readHouseCode(code);
   assert(r.ok && r.house.men.length === VISIT.MEN && r.house.day === 37 && r.house.fame === 140 && r.house.name === 'Ludus bTestb', 'the eight best men, the day, the fame, and a name with nothing in it but letters: ' + (r.house && r.house.name));
@@ -292,8 +292,8 @@ test('visiting houses: a house goes into a code and comes out of it the same, an
   assert(faceSeed(b) === faceSeed(a) && b.look.skin === a.look.skin && b.scars.length === 2 && b.scars[0].k === 'deep' && b.sig === (a.sig || null) && masteryRank(b, a.sig) === masteryRank(a, a.sig) && maxHp(b) === b.hp, 'his face, his scars, what he is known for, and whole');
   assert(abilitiesOf(b).map(x => x.id).join() === abilitiesOf(a).map(x => x.id).join(), 'and the abilities he carries');
   // however it was carried
-  assert(readHouseCode('here is mine:\n' + code.slice(0, 500) + '\r\n' + code.slice(500, 900) + ' \n' + code.slice(900) + ' Good luck. You will need it.').ok, 'a code broken over lines, with talk around it, is still read');
-  for (const bad of ['', '   ', 'hello', code.slice(0, 400), code.slice(0, -1), 'LM1.' + code.slice(9), code.replace('LM1.', 'LM2.'), 'LM1.!!!!.', 'LM1.' + packText('{"v":1}') + '.', 'LM1.' + packText('[1,2]') + '.', 'x'.repeat(30000), null, 12]) {
+  assert(readHouseCode('here is mine:\n' + code.slice(0, 60) + '\r\n' + code.slice(60, 130) + ' \n' + code.slice(130) + ' Good luck. You will need it.').ok, 'a code broken over lines, with talk around it, is still read');
+  for (const bad of ['', '   ', 'hello', code.slice(0, 120), code.slice(0, 120) + '.', code.slice(0, -1), 'LM2.' + code.slice(9), code.replace('LM2.', 'LM3.'), code.replace('LM2.', 'LM1.'), 'LM1.!!!!.', 'LM2.!!!!.', 'LM2..', 'LM2.AAAA.', 'LM1.' + packText('{"v":1}') + '.', 'LM1.' + packText('[1,2]') + '.', 'x'.repeat(30000), null, 12]) {
     const x = readHouseCode(bad); assert(x && !x.ok && typeof x.text === 'string' && x.text.length > 10, 'refused, with a reason: ' + String(bad).slice(0, 20));
   }
   assert(JSON.stringify(G.visitors) === next0, 'reading a code changes nothing');
@@ -312,6 +312,69 @@ test('visiting houses: a house goes into a code and comes out of it the same, an
   assert(m.origin === ORIGINS[0].name && /^#[0-9a-f]{6}$/.test(m.look.skin) && /^#[0-9a-f]{6}$/.test(m.look.hair) && m.face <= 96 && m.sig === null && Object.keys(m.mast).every(k => abilityById(k)) && m.scars.length === 1 && m.scars[0].p === 5, 'and his looks to what it can draw');
   assert(m.gear.weapon.r === RARITY.length - 1 && !m.gear.weapon.relic && !m.gear.weapon.fit && m.gear.weapon.cls === m.cls && m.gear.head.r === 3 && !m.gear.head.fit && !m.gear.head.relic && m.gear.chest.r === 0 && m.gear.legs.r === 0 && !m.gear.arms, 'a relic or a fitting on the wrong piece is left off');
   assert(!badNumber(e.house) && Number.isFinite(power(m)) && Object.prototype.brute === undefined, 'nothing in it is not a number, and nothing leaked');
+}));
+
+test('visiting houses: a code is short, says when it is damaged, and one made today is read for good', () => game()(function () {
+  newGame();
+  // the lists a code's numbers point into hold everything the game has, in room enough
+  const L = CODE_LISTS, room = { trait: 7, cls: 4, origin: 4, tactic: 3, fit: 4, relic: 6, scar: 2 };
+  const has = (list, keys, what) => keys.forEach(k => assert(list.includes(k), what + ' "' + k + '" is not on its list in CODE_LISTS: add it to the END'));
+  has(L.trait, Object.keys(TRAITS), 'trait'); has(L.cls, Object.keys(CLASSES), 'class'); has(L.origin, ORIGINS.map(o => o.name), 'origin'); has(L.tactic, Object.keys(TACTICS), 'tactic'); has(L.fit, Object.keys(FITS), 'fitting'); has(L.relic, Object.keys(RELICS), 'relic');
+  for (const k in room) assert(L[k].length <= 1 << room[k] && new Set(L[k]).size === L[k].length, 'the list of ' + k + 's fits its ' + room[k] + ' bits, with nothing twice');
+  assert(RARITY.length <= 8 && RANKS.length <= 8 && SLOTS.length === 6 && ORIGINS.every(o => o.hair.length <= 8) && STATS.length <= 4 && Object.keys(ABILITIES).every(c => STATS.every(k => ABILITIES[c][k].length <= 16)), 'and so do grades, ranks, hair and abilities');
+  // a code made on the day the format was fixed. If this fails, a list was reordered or the format changed: codes players hold would be read wrong.
+  const golden = 'LM2.gY4sMQ1pskmOrI6uZAgurkyurmQJze7OrnzIeVGYdCcmVubnVzAKOigAkgYKZGZzfO4NIHEGAtcwoUIQwqhhQgNrxUStN-HVkGHDObG6GmsGAAAACR1eP7cugAACKo0ujq5kCeTpDC5MJarMrY2MTGMFeVyQYhDgzQAAAMd7.';
+  const r = readHouseCode(golden);
+  assert(r.ok && r.house.uid === 'golden01' && r.house.name === 'Ludus Aureus Novus' && r.house.day === 412 && r.house.fame === 860 && r.house.men.length === 3, 'the first code is still read');
+  const [a, b, c] = r.house.men, kit = g => SLOTS.map(k => g.gear[k] ? [g.gear[k].r, g.gear[k].mw ? 1 : 0, g.gear[k].fit || 0, g.gear[k].relic || 0].join('/') : '-').join(' ');
+  assert(a.name === 'Brennus' && a.origin === 'Gaul' && a.cls === 'murmillo' && [a.stats.str, a.stats.agi, a.stats.skl].join() === '20,14,17' && a.traits.join() === 'brute,shieldmate,laureate,eaglesworn' && a.tactic === 'defensive' && a.rank === 4 && a.wins === 57 && a.losses === 6 && a.kills === 14 && a.face === 55, 'its first man is who he was');
+  assert(kit(a) === '5/1/weighted/0 5/0/0/crest 6/0/0/cuirass 0/0/0/0 - 3/0/lightened/0' && a.gear.weapon.cls === 'murmillo', 'in the kit he had: ' + kit(a));
+  assert(a.abil.join() === 'murmillo.str2,murmillo.skl1,murmillo.agi0' && a.sig === 'murmillo.str2' && JSON.stringify(a.mast) === '{"murmillo.str2":21,"murmillo.skl1":8,"murmillo.agi0":3}' && JSON.stringify(a.scars) === '[{"k":"deep","p":3},{"k":"arm","p":0},{"k":"claw","p":5}]' && a.look.skin === '#e3b48f' && a.look.hair === '#7a4a1e', 'with his abilities, his scars and his colouring');
+  assert(b.name === 'Zo\u00eb \u00c6sc' && b.origin === 'Syria' && b.cls === 'dimachaerus' && b.look.skin === '#123abc' && b.look.hair === '#fedcba' && b.tactic === 'showman' && b.wins === 0 && b.face === 0 && kit(b) === '- - - - - -' && !b.traits.length && !b.abil.length && b.sig === null, 'a man with letters of his own, colours of his own and nothing else');
+  assert(c.name === "Titus O'Hara-Vell" && c.origin === 'Britannia' && c.cls === 'retiarius' && c.traits.join() === 'reaver' && c.wins === 300 && c.losses === 17 && c.face === 96 && c.look.hair === '#7a3a1e' && kit(c) === '2/0/0/0 - - - - -', 'and the third');
+  // and a code of the first kind, which was the house as JSON
+  const first = readHouseCode('LM1.' + packText(JSON.stringify({ v: 1, u: 'legacy01', h: 'Old House', d: 9, f: 3, m: [{ n: 'Cadoc', o: 'Britannia', c: 'thraex', s: [9, 8, 7], t: ['quick'], ta: 'defensive', r: 1, w: 3, l: 1, k: 0, f: 12, sk: '#ecc6a6', h: '#a8452a', g: [2, null, [3, 1, 'studded', 0], null, null, null], a: ['str0'], sg: 'str0', m: { str0: 4 }, sc: [['cut', 2]] }] })) + '.');
+  assert(first.ok && first.house.name === 'Old House' && first.house.men[0].name === 'Cadoc' && first.house.men[0].cls === 'thraex' && kit(first.house.men[0]) === '2/0/0/0 - 3/1/studded/0 - - -' && first.house.men[0].sig === 'thraex.str0' && masteryRank(first.house.men[0], 'thraex.str0') === 1, 'a code of the first kind is read as it always was');
+  // damage: any one character wrong, or any of it missing, and it is refused rather than read as some other house
+  const body = golden.slice(4, -1), other = ch => ch === 'A' ? 'B' : 'A';
+  let slipped = 0;
+  for (let i = 0; i < body.length; i++) if (readHouseCode('LM2.' + body.slice(0, i) + other(body[i]) + body.slice(i + 1) + '.').ok) slipped++;
+  assert(slipped === 0, slipped + ' of ' + body.length + ' single wrong characters went unnoticed');
+  for (let i = 0; i < body.length; i++) assert(!readHouseCode('LM2.' + body.slice(0, i) + '.').ok && !readHouseCode('LM2.' + body.slice(0, i) + body.slice(i + 1) + '.').ok, 'a code cut short at ' + i + ', or missing a character there, is refused');
+  // nonsense that happens to carry the right two bytes at its end: whatever comes of it is read without harm
+  let read = 0;
+  for (let n = 0; n < 400; n++) {
+    let by = [];
+    if (n % 2) for (let i = rint(1, 220); i > 0; i--) by.push(n % 3 ? rint(0, 255) : pick([0, 255, 1, 128]));
+    else { by = unpackBytes(body).slice(0, -2); for (let k = rint(1, 6); k > 0; k--) by[rint(8, by.length - 1)] = rint(0, 255); }      // or a true code with a few bytes of it changed
+    const x = readHouseCode('LM2.' + packBytes(by.concat(codeSum(by))) + '.');
+    assert(x && typeof x.ok === 'boolean', 'answered');
+    if (!x.ok) continue;
+    read++;
+    assert(/^[a-z0-9]{6,12}$/.test(x.house.uid) && x.house.men.length >= 1 && x.house.men.length <= VISIT.MEN && !badNumber(x.house), 'what is read is whole');
+    for (const m of x.house.men) assert(!/[<>&"`]/.test(m.name + x.house.name) && own(CLASSES, m.cls) && STATS.every(k => m.stats[k] >= 1 && m.stats[k] <= 20) && m.traits.every(t => own(TRAITS, t)) && Number.isFinite(power(m)) && abilitiesOf(m).length >= 1, 'and every man in it is one the game could have made');
+  }
+  assert(read >= 40, 'some of the nonsense is read, or this proves nothing: ' + read);
+  // everything the game has comes through: every trait, class, origin, tactic, fitting, relic, grade and ability
+  G.roster = []; G.label = 'All Of It';
+  const classes = Object.keys(CLASSES), traits = Object.keys(TRAITS), fitsW = Object.keys(FITS).filter(k => FITS[k].weapon), fitsA = Object.keys(FITS).filter(k => !FITS[k].weapon), relics = Object.keys(RELICS);
+  for (let i = 0; i < VISIT.MEN; i++) {
+    const g = welcome(makeGladiator(60 - i, { cls: classes[i % classes.length] }));
+    g.origin = ORIGINS[i % ORIGINS.length].name; g.look = { skin: ORIGINS[i % ORIGINS.length].skin, hair: ORIGINS[i % ORIGINS.length].hair.slice(-1)[0] }; g.tactic = Object.keys(TACTICS)[i % 4]; g.rank = i % RANKS.length;
+    g.traits = traits.filter((t, k) => k % VISIT.MEN === i); g.wins = [0, 1, 15, 16, 255, 256, 4095, 9999][i]; g.losses = i * 37; g.kills = i;
+    SLOTS.forEach((sl, k) => { const it = makeItem(sl, (i + k) % RARITY.length, g.cls), f = sl === 'weapon' ? fitsW : fitsA; if ((i + k) % 2) it.fit = f[(i + k) % f.length]; if ((i + k) % 3 === 0) it.mw = true; g.gear[sl] = it; });
+    relics.filter((x, k) => k % VISIT.MEN === i).forEach(x => { const sl = RELICS[x].slot; g.gear[sl] = Object.assign(makeItem(sl, RELICS[x].r, g.cls), { relic: x }); });
+    const known = abilitiesKnown(g); g.abil = known.slice(i % 3, i % 3 + 4).map(x => x.id); g.sig = g.abil[0]; g.mast = {}; known.forEach((x, k) => { g.mast[x.id] = [1, 3, 8, 15, 40, 999][(i + k) % 6]; });
+    for (let k = 0; k < 7; k++) addScar(g, SCAR_KINDS[(i + k) % 4]);
+    G.roster.push(g);
+  }
+  const big = houseCode(), back = readHouseCode(big);
+  assert(back.ok && back.house.men.length === VISIT.MEN && big.length < 800, 'a house with everything on it is still a short code: ' + big.length);
+  const flat = g => JSON.stringify([g.name, g.origin, g.cls, g.stats, g.traits, g.tactic, g.rank, g.wins, g.losses, g.kills, faceSeed(g), g.look, kit(g), abilitiesOf(g).map(x => x.id), g.sig, STATS.map(k => (ABILITIES[g.cls][k] || []).map(x => masteryRank(g, x.id))), g.scars, gearStats(g), maxHp(g)]);
+  const sent = codeMen();
+  back.house.men.forEach((m, i) => assert(flat(m) === flat(sent[i]), 'man ' + i + ' came through as he went in:\n' + flat(sent[i]) + '\n' + flat(m)));
+  assert(new Set([].concat(...back.house.men.map(m => m.traits))).size === traits.length && new Set([].concat(...back.house.men.map(m => SLOTS.map(k => m.gear[k].relic).filter(Boolean)))).size >= Math.min(relics.length, 6), 'every trait was carried, and relics');
+  return big.length + ' characters for eight men with everything; ' + read + ' of 400 nonsense codes read';
 }));
 
 test('visiting houses: they come to the games, keep a record, lose men, and go home', () => game()(function () {
@@ -337,7 +400,7 @@ test('visiting houses: they come to the games, keep a record, lose men, and go h
   save(); G = JSON.parse(mem[slotKey(slot)]); migrate();
   vb = G.bouts.find(b => b.visit); const X = G.visitors[0], foe = boutEnemies(vb)[0];
   assert(X.men.includes(foe), 'after a load the bout still means the men in the house');
-  const won = (mine, foes) => { const B = fight(mine, foes); B.winner = 0; B.fighters.forEach(f => { if (f.team === 0) { f.fate = null; f.hp = f.maxHp; } }); return B; };
+  const won = (mine, foes) => { const B = fight(mine, foes); B.winner = 0; B.fighters.forEach(f => { if (f.team === 0) { f.fate = null; f.hp = f.maxHp; } else f.fate = 'spared'; }); return B; };      // (the loser lives, unless the test says otherwise)
   const me = G.roster.find(g => g.id === hero.id);
   let r = applyBoutResult(vb, won([me], [foe]), 0, 1);
   assert(r.win && X.lost === 1 && X.won === 0 && foe.vs.l === 1 && !me.lostTo, 'a win is on the house\'s record and the man\'s');

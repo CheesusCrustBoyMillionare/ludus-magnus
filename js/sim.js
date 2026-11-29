@@ -2244,22 +2244,42 @@ function endDay() {
 // G.visitors              { id, uid, name, col, colD, day, fame, men, slain, won, lost, last }: won and lost are theirs against you
 // G.dynasty.uid, .house   what this family's own codes are signed with, and the name its house goes by abroad
 //
-// A code is 'LM1.', the house as JSON in the web-safe base64, and a closing full stop. Everything read out of one is
+// A code is 'LM2.', the house packed into bits and written in the web-safe base64, and a closing full stop (houseCode
+// says what is in it). The first codes, 'LM1', were the house as JSON, and are still read. Everything read out of either is
 // checked against the game's own tables and built again from nothing: a code may come from anywhere, and names are shown on the page.
 
 const VISIT = { HOUSES: 6, MEN: 8, NAME: 28, MAN: 20, CODE: 24000 };
 const VISIT_COLS = [['#2f9a94', '#1b5c58'], ['#c8742e', '#7a441a'], ['#c2578f', '#763456'], ['#8f9a3a', '#565d22'], ['#5f86c9', '#36507c'], ['#a08a6a', '#62543f']];
 const SCAR_KINDS = ['cut', 'deep', 'claw', 'arm'];
+// The lists a code's numbers are read against. A code says 'trait 18', not 'shieldmate', so these lists are part of the
+// format and are FROZEN: a new trait, class, origin, tactic, fitting or relic goes on the END of its list, and nothing is
+// ever taken out or moved, or every code already made would be read wrong. (The tests hold a code from the first day, to prove it.)
+const CODE_LISTS = {
+  trait: ['brute', 'quick', 'ironhide', 'showy', 'keen', 'disciplined', 'tireless', 'bloodthirsty', 'lionheart', 'lazy', 'frail', 'nervous', 'guarded', 'ironlungs', 'thickskin', 'killer', 'steady',
+    'duelist', 'shieldmate', 'opener', 'finisher', 'fleet', 'ironwill', 'mender', 'quickstudy', 'teacher', 'darling', 'testudo', 'undershield', 'longnet', 'longreach', 'twinfury', 'laureate',
+    'heirblood', 'embittered', 'beastslayer', 'travelled', 'watchful', 'pitfighter', 'drillmaster', 'blessed', 'atpeace', 'bloodoath', 'twoshares', 'provider', 'oldschool', 'gravewise', 'reaver', 'eaglesworn'],
+  cls: ['murmillo', 'thraex', 'retiarius', 'hoplomachus', 'dimachaerus'],
+  origin: ['Gaul', 'Thrace', 'Numidia', 'Germania', 'Hispania', 'Greece', 'Britannia', 'Syria'],
+  tactic: ['balanced', 'aggressive', 'defensive', 'showman'],
+  fit: ['weighted', 'balanced', 'studded', 'padded', 'quick', 'braced', 'lined', 'lightened'],
+  relic: ['crest', 'cuirass', 'pelt', 'greaves', 'vambrace', 'kingsblade', 'tidemask', 'wolfmantle', 'colossus', 'cutlass', 'oldhelm', 'eaglecrest', 'bracers', 'bogiron', 'girdle', 'gladius', 'vinestaff'],
+  scar: SCAR_KINDS,
+};
+const CODE_UID = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const whole = (v, a, b) => clamp(Math.round(+v) || 0, a, b);
 // A name fit to be shown: letters, figures, spaces and a little punctuation, and no more of it than there is room for.
 const cleanName = (s, max) => Array.from((typeof s === 'string' ? s : '').replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, max).join('').trim();
 
-// Text to base64 and back, by way of its bytes (written out here because the rules also run where a browser's own are not to be had).
-function packText(s) {
+// Text to bytes and back, and bytes to base64 and back (written out here because the rules also run where a browser's own are not to be had).
+function textBytes(s) {
   const by = [];
-  encodeURIComponent(s).replace(/%([0-9A-F]{2})|[^%]/g, (m, h) => { by.push(h ? parseInt(h, 16) : m.charCodeAt(0)); return ''; });
+  try { encodeURIComponent(s).replace(/%([0-9A-F]{2})|[^%]/g, (m, h) => { by.push(h ? parseInt(h, 16) : m.charCodeAt(0)); return ''; }); } catch (e) { return []; }
+  return by;
+}
+function bytesText(by) { try { return decodeURIComponent(by.map(b => '%' + (b < 16 ? '0' : '') + b.toString(16)).join('')); } catch (e) { return null; } }
+function packBytes(by) {
   let out = '';
   for (let i = 0; i < by.length; i += 3) {
     const n = by[i] << 16 | (by[i + 1] || 0) << 8 | (by[i + 2] || 0);
@@ -2267,16 +2287,40 @@ function packText(s) {
   }
   return out;
 }
-function unpackText(c) {
-  let pct = '';
+function unpackBytes(c) {
+  const by = [];
   for (let i = 0; i < c.length; i += 4) {
     const left = c.length - i, v = [0, 1, 2, 3].map(k => k < left ? B64.indexOf(c[i + k]) : 0);
     if (v.includes(-1) || left === 1) return null;
     const n = v[0] << 18 | v[1] << 12 | v[2] << 6 | v[3];
-    [n >> 16 & 255, n >> 8 & 255, n & 255].slice(0, Math.min(3, left - 1)).forEach(b => { pct += '%' + (b < 16 ? '0' : '') + b.toString(16); });
+    by.push(...[n >> 16 & 255, n >> 8 & 255, n & 255].slice(0, Math.min(3, left - 1)));
   }
-  try { return decodeURIComponent(pct); } catch (e) { return null; }
+  return by;
 }
+const packText = s => packBytes(textBytes(s));
+const unpackText = c => { const by = unpackBytes(c); return by ? bytesText(by) : null; };
+
+// Numbers written end to end, each in only as many bits as it needs. num() is for a number of no fixed size (a day, a
+// tally of wins): four bits at a time, each four behind a bit that says whether more follow.
+function bitWriter() {
+  const by = [];
+  let n = 0;
+  const put = (v, bits) => { for (let i = bits - 1; i >= 0; i--) { if (n % 8 === 0) by.push(0); if (v >> i & 1) by[by.length - 1] |= 128 >> n % 8; n++; } };
+  return { by, put,
+    num(v) { v = Math.max(0, Math.floor(+v) || 0); do { put(v >= 16 ? 1 : 0, 1); put(v % 16, 4); v = Math.floor(v / 16); } while (v > 0); },
+    text(s, bits) { const t = textBytes(s); put(t.length, bits); t.forEach(b => put(b, 8)); } };
+}
+// over: more was asked for than was there, which is to say the code is cut short or is not what it claims to be.
+function bitReader(by) {
+  let n = 0;
+  const R = { over: false,
+    get(bits) { let v = 0; for (let i = 0; i < bits; i++) { const b = by[n >> 3]; if (b === undefined) R.over = true; v = v << 1 | (b >> (7 - n % 8) & 1); n++; } return v; },
+    num() { let v = 0, m = 1, more = 1; while (more && m < 1e9 && !R.over) { more = R.get(1); v += R.get(4) * m; m *= 16; } return v; },
+    text(bits) { const t = []; for (let i = R.get(bits); i > 0 && !R.over; i--) t.push(R.get(8)); return bytesText(t) || ''; } };
+  return R;
+}
+// Two bytes that depend on every byte before them, put on the end of a code: one wrong character anywhere and they no longer agree.
+const codeSum = by => { let h = 7; for (const x of by) h = (h * 31 + x + 1) % 65536; return [h >> 8, h & 255]; };
 
 const visitorOf = id => (G.visitors || []).find(x => x.id === id) || null;
 // The name your house goes by in another player's game: one you have given it, or else the campaign's.
@@ -2284,26 +2328,70 @@ function houseName() { return G.dynasty.house || cleanName(G.label, VISIT.NAME) 
 function nameHouse(s) { G.dynasty.house = cleanName(s, VISIT.NAME); save(); }
 // The men a code carries: the best the house has, whatever state they are in today. They arrive rested and whole.
 const codeMen = () => G.roster.slice().sort((a, b) => statSum(b) - statSum(a) || a.id - b.id).slice(0, VISIT.MEN);
-const shortAbility = (g, id) => id.indexOf(g.cls + '.') === 0 ? id.slice(g.cls.length + 1) : id;
-
-// Your house as a code, or nothing if there is nobody to send.
+// Your house as a code, or nothing if there is nobody to send. What is written, and in how many bits, is the format:
+// unpackHouse reads it back in the same order, and neither may change without the other and a new number after 'LM'.
 function houseCode() {
   const D = G.dynasty, men = codeMen();
   if (!men.length) return '';
-  if (!D.uid) { D.uid = ''; while (D.uid.length < 8) D.uid += pick('abcdefghijklmnopqrstuvwxyz0123456789'.split('')); save(); }
-  const m = men.map(g => {
-    const look = g.look || {};
-    const o = { n: g.name, o: g.origin, c: g.cls, s: STATS.map(k => g.stats[k]), t: g.traits.slice(), ta: g.tactic, r: g.rank || 0, w: g.wins, l: g.losses, k: g.kills,
-      f: (g.face !== undefined ? g.face : g.id) % 97, sk: look.skin, h: look.hair };
-    if (g.gear) o.g = SLOTS.map(sl => { const it = g.gear[sl]; return !it ? null : it.mw || it.fit || it.relic ? [it.r, it.mw ? 1 : 0, it.fit || 0, it.relic || 0] : it.r; });
-    if (g.abil && g.abil.length) o.a = g.abil.map(id => shortAbility(g, id));
-    if (g.sig) o.sg = shortAbility(g, g.sig);
-    const used = Object.keys(g.mast || {}).filter(id => g.mast[id] > 0);
-    if (used.length) { o.m = {}; used.forEach(id => { o.m[shortAbility(g, id)] = g.mast[id]; }); }
-    if (g.scars && g.scars.length) o.sc = g.scars.map(s => [s.k, s.p]);
+  if (!D.uid) { D.uid = ''; while (D.uid.length < 8) D.uid += pick(CODE_UID.split('')); save(); }
+  const L = CODE_LISTS, W = bitWriter(), at = (list, k) => Math.max(0, list.indexOf(k)), hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  // an ability is which skill it belongs to and which of that skill's it is: the class is the man's own
+  const ability = (g, id) => { const m = typeof id === 'string' && id.indexOf(g.cls + '.') === 0 ? /^(str|agi|skl)(\d)$/.exec(id.slice(g.cls.length + 1)) : null; return m ? STATS.indexOf(m[1]) << 4 | +m[2] : -1; };
+  W.put(D.uid.length, 4); for (const c of D.uid) W.put(at(CODE_UID.split(''), c), 6);
+  W.text(houseName(), 7); W.num(G.day); W.num(G.fame); W.put(men.length, 4);
+  for (const g of men) {
+    const look = g.look || {}, org = ORIGINS.find(o => o.name === g.origin), hair = org ? org.hair.indexOf(look.hair) : -1;
+    W.text(cleanName(g.name, VISIT.MAN), 7); W.put(at(L.origin, g.origin), 4); W.put(at(L.cls, g.cls), 4);
+    STATS.forEach(k => W.put(whole(g.stats[k], 0, 31), 5));
+    const traits = g.traits.filter(t => L.trait.includes(t)).slice(0, 15);
+    W.put(traits.length, 4); traits.forEach(t => W.put(L.trait.indexOf(t), 7));
+    W.put(at(L.tactic, g.tactic), 3); W.put(whole(g.rank, 0, 7), 3); W.num(g.wins); W.num(g.losses); W.num(g.kills); W.put((g.face !== undefined ? g.face : g.id) % 97, 7);
+    // his colouring: a bit to say it is his people's own, or else the colour itself
+    if (!hex(look.skin) || (org && org.skin === look.skin)) W.put(1, 1); else { W.put(0, 1); W.put(parseInt(look.skin.slice(1), 16), 24); }
+    if (hair >= 0 && hair < 8 || !hex(look.hair)) { W.put(1, 1); W.put(Math.max(0, hair), 3); } else { W.put(0, 1); W.put(parseInt(look.hair.slice(1), 16), 24); }
+    SLOTS.forEach(sl => {
+      const it = g.gear && g.gear[sl];
+      if (!it) { W.put(0, 1); return; }
+      const fit = L.fit.indexOf(it.fit), relic = L.relic.indexOf(it.relic);
+      W.put(1, 1); W.put(whole(it.r, 0, 7), 3); W.put(it.mw ? 1 : 0, 1);
+      W.put(fit >= 0 ? 1 : 0, 1); if (fit >= 0) W.put(fit, 4);
+      W.put(relic >= 0 ? 1 : 0, 1); if (relic >= 0) W.put(relic, 6);
+    });
+    const abil = (g.abil || []).map(id => ability(g, id)).filter(a => a >= 0).slice(0, 4), sig = ability(g, g.sig);
+    W.put(abil.length, 3); abil.forEach(a => W.put(a, 6));
+    W.put(sig >= 0 ? 1 : 0, 1); if (sig >= 0) W.put(sig, 6);
+    const mast = Object.keys(g.mast || {}).map(id => [ability(g, id), g.mast[id]]).filter(x => x[0] >= 0 && x[1] > 0).slice(0, 31);
+    W.put(mast.length, 5); mast.forEach(x => { W.put(x[0], 6); W.num(Math.min(x[1], 999)); });
+    const scars = (g.scars || []).filter(s => L.scar.includes(s.k)).slice(0, 7);
+    W.put(scars.length, 3); scars.forEach(s => { W.put(L.scar.indexOf(s.k), 2); W.put(whole(s.p, 0, 7), 3); });
+  }
+  return 'LM2.' + packBytes(W.by.concat(codeSum(W.by))) + '.';
+}
+// The bytes of a code back into a house, in the plain shape readHouseCode checks (which is the shape the first codes,
+// 'LM1', carried as they were). Nothing here is trusted: a number that points off the end of a list comes out as nothing, and readMan deals with it.
+function unpackHouse(by) {
+  if (by.length < 3) return null;
+  const body = by.slice(0, -2), sum = codeSum(body);
+  if (sum[0] !== by[by.length - 2] || sum[1] !== by[by.length - 1]) return null;
+  const R = bitReader(body), L = CODE_LISTS, many = (bits, f) => { const out = []; for (let i = R.get(bits); i > 0 && !R.over; i--) out.push(f()); return out; };
+  const colour = () => '#' + ('00000' + R.get(24).toString(16)).slice(-6), ability = () => { const a = R.get(6); return STATS[a >> 4] + (a & 15); };
+  const d = { v: 2, u: many(4, () => CODE_UID[R.get(6)] || '?').join(''), h: R.text(7), d: R.num(), f: R.num() };
+  d.m = many(4, () => {
+    const o = { n: R.text(7), o: L.origin[R.get(4)], c: L.cls[R.get(4)], s: STATS.map(() => R.get(5)), t: many(4, () => L.trait[R.get(7)]), ta: L.tactic[R.get(3)], r: R.get(3), w: R.num(), l: R.num(), k: R.num(), f: R.get(7) };
+    const org = ORIGINS.find(x => x.name === o.o) || ORIGINS[0];
+    o.sk = R.get(1) ? org.skin : colour();
+    o.h = R.get(1) ? org.hair[R.get(3)] : colour();
+    o.g = SLOTS.map(() => {
+      if (!R.get(1)) return null;
+      const r = R.get(3), mw = R.get(1), fit = R.get(1) ? L.fit[R.get(4)] : 0, relic = R.get(1) ? L.relic[R.get(6)] : 0;
+      return [r, mw, fit || 0, relic || 0];
+    });
+    o.a = many(3, ability); o.sg = R.get(1) ? ability() : null;
+    o.m = {}; many(5, () => { const a = ability(); o.m[a] = R.num(); });
+    o.sc = many(3, () => [L.scar[R.get(2)], R.get(3)]);
     return o;
   });
-  return 'LM1.' + packText(JSON.stringify({ v: 1, u: D.uid, h: houseName(), d: G.day, f: G.fame, m })) + '.';
+  return R.over ? null : d;
 }
 
 // One man out of a code, or nothing if he cannot be made sense of.
@@ -2350,12 +2438,14 @@ function readHouseCode(text) {
   if (!raw) return bad('Paste a code here first.');
   if (raw.length > VISIT.CODE) return bad('That is far too long to be a house code.');
   const head = /LM(\d+)\./.exec(raw), m = /LM\d+\.([A-Za-z0-9_\-\s]+)\./.exec(raw);
-  if (!head) return bad('That is not a house code. A code begins with LM1 and a full stop.');
-  if (head[1] !== '1') return bad('That code was made by a newer version of the game than this one.');
+  if (!head) return bad('That is not a house code. A code begins with the letters LM and a number.');
+  if (head[1] !== '1' && head[1] !== '2') return bad('That code was made by a newer version of the game than this one.');
   const lost = 'The code is damaged: some of it may have been lost in the copying. Ask for it again.';
   if (!m) return bad(lost);
+  const body = m[1].replace(/\s+/g, ''), by = head[1] === '2' ? unpackBytes(body) : null;
   let d = null;
-  try { d = JSON.parse(unpackText(m[1].replace(/\s+/g, ''))); } catch (e) { d = null; }
+  if (head[1] === '2') d = by ? unpackHouse(by) : null;
+  else try { d = JSON.parse(unpackText(body)); } catch (e) { d = null; }
   if (!d || typeof d !== 'object' || !Array.isArray(d.m) || typeof d.u !== 'string' || !/^[a-z0-9]{6,12}$/.test(d.u)) return bad(lost);
   const men = d.m.slice(0, VISIT.MEN).map(readMan).filter(Boolean);
   if (!men.length) return bad('There is nobody in that code this game knows how to put on the sand.');
