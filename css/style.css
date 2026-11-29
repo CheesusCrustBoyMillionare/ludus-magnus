@@ -1342,6 +1342,28 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 [data-pane^="house-"] .panel.list.twoup .lrow canvas { width: 26px !important; height: 30px !important; }
 [data-pane^="house-"] .panel.list.twoup .lrow .l2 { height: 17px; margin-top: 0; } [data-pane^="house-"] .panel.list.twoup .lrow .t { line-height: 1.2; }
 [data-pane^="house-"] .panel.list.twoup .rivalrow .end { width: 22px; }
+/* The record house's screen, read whole: each column's heading shares a line with its tabs, a page of the log is as
+   long as the room, and every page of the annals is closed up to fit it. */
+.chead { display: flex; align-items: flex-end; gap: 14px; border-bottom: 1px solid var(--bronze-d); }
+.chead h2 { flex: none; margin: 0; padding: 0 0 3px; border: 0; box-shadow: none; }
+.chead { gap: 8px; } .chead .subtabs { margin: 0 0 0 auto; border: 0; min-width: 0; gap: 2px; } .chead .subtabs button { padding: 3px 6px; letter-spacing: .05em; }
+.logtabs.about .pager { margin: 0 0 0 auto; gap: 5px; font-size: 11px; white-space: nowrap; align-self: center; } .logtabs button { white-space: nowrap; }
+.chead .subtabs .copy { margin-left: 4px; font-size: 10px; }
+.chead, .chead .subtabs, .logtabs.about { flex-wrap: wrap; row-gap: 2px; }      /* in a narrower window they fold; they never run into the next column */
+.logtabs.about button { padding-left: 8px; padding-right: 8px; }
+.logtabs.about .pager button { padding: 0 7px; font-size: 12px; line-height: 1.3; border-radius: 2px; border-bottom: 1px solid var(--edge); }
+[data-pane^="log-"], [data-pane^="annals-"] { margin-top: 6px; }
+[data-pane^="log-"] .panel.log { padding: 8px 12px; } [data-pane^="log-"] .log .entry { padding-top: 1px; padding-bottom: 1px; }
+[data-pane^="log-"] .log .dayhead { padding: 5px 0 1px; } [data-pane^="log-"] .log .dayhead:first-child { padding-top: 0; }
+[data-pane^="annals-"] > :first-child { margin-top: 0; }
+[data-pane^="annals-"] .panel.housestand { padding: 8px 12px; gap: 5px; }
+.yearsbox { padding: 0 2px; } [data-pane^="annals-"] .spark.years { height: 54px; margin-top: 2px; }
+.annacts { margin-top: 10px; }
+[data-pane^="annals-"] .deeds { gap: 1px 6px; }
+[data-pane^="annals-"] .deed { padding: 0 7px; height: 20px; align-items: center; } [data-pane^="annals-"] .deed b { font-size: 11px; }
+.panel.recbox { padding: 7px 12px; } .recbox .kvs.recs { row-gap: 5px; }
+.panel.list.menlist { grid-template-columns: repeat(3, minmax(0, 1fr)); } .panel.list.menlist .lrow { min-height: 0; height: 23px; padding: 0 6px; } .panel.list.menlist .lrow .end { font-size: 11px; }
+.dline { font-size: 13px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dline .pips { color: var(--gold); font-size: 9px; letter-spacing: 2px; }
 @media (max-width: 720px) {      /* on a phone the page scrolls anyway: what was closed up to one line folds again */
   .bout h3 { flex-wrap: wrap; } .bout h3 .bt { white-space: normal; }
   .panel.bout { grid-template-columns: minmax(0, 1fr); } .panel.bout .foelist.grid2, .lastgames .gresrows.two { grid-template-columns: minmax(0, 1fr); }
@@ -1349,6 +1371,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .bout .fightrow, .panel.bout .wagerrow { flex-wrap: wrap; } .panel.bout .wagerrow .kinds { margin-left: 0; }
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
+  .chead { flex-wrap: wrap; } .chead .subtabs { margin-left: 0; } [data-pane^="annals-"] .deeds { grid-template-columns: minmax(0, 1fr); } [data-pane^="annals-"] .deed { height: auto; } .panel.list.menlist { grid-template-columns: minmax(0, 1fr); } .dline { white-space: normal; }
   .panel.list.standing.oneline .lrow { height: auto; } .tavbar .keeper { white-space: normal; }
 }
 

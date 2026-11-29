@@ -2171,11 +2171,11 @@ const cap1 = t => t[0].toUpperCase() + t.slice(1);
 function dynastyPanel() {
   const D = G.dynasty;
   if (D.gen === 1 && !D.history.length) return '';
-  const boons = D.boons.map(b => `<div><b class="gold">${BOONS[b].name}.</b> <span class="dim">${BOONS[b].desc}</span></div>`).join('') || '<div class="dim">No boons yet.</div>';
-  const tree = Object.keys(D.tree).filter(k => D.tree[k]).map(k => `<div><b>${LEGACY_TREE[k].name}</b> <span class="pips">${'●'.repeat(D.tree[k])}</span> <span class="dim">${LEGACY_TREE[k].desc(D.tree[k])}</span></div>`).join('');
-  const past = D.history.map(h => `<div><span class="d">${cap1(ordinal(h.gen))}</span>Lasted ${h.days} days, reached the ${h.tier} with ${h.fame} fame and ${h.wins} victories. Left ${h.earned} legacy.</div>`).join('');
-  return `<h2>The dynasty <small>${ordinal(D.gen)} generation &middot; ${D.points} legacy unspent</small></h2>
-    <div class="panel">${boons}${tree ? '<hr class="sep">' + tree : ''}${past ? '<hr class="sep"><div class="log" style="max-height:none">' + past + '</div>' : ''}</div>`;
+  const boons = D.boons.map(b => `<span class="chip gold"${tip(BOONS[b].desc)}>${BOONS[b].name}</span>`).join('') || '<span class="dim">No boons yet.</span>';      // what each gives, when the mouse rests on it
+  const tree = Object.keys(D.tree).filter(k => D.tree[k]).map(k => `<div class="dline"${tip(LEGACY_TREE[k].desc(D.tree[k]))}><b>${LEGACY_TREE[k].name}</b> <span class="pips">${'●'.repeat(D.tree[k])}</span> <span class="dim">${LEGACY_TREE[k].desc(D.tree[k])}</span></div>`).join('');
+  const past = D.history.slice(-4).reverse().map(h => `<div class="dline"><b>${cap1(ordinal(h.gen))}</b> <span class="dim">${h.days} days &middot; the ${h.tier} &middot; ${h.fame} fame &middot; ${h.wins} victories &middot; left ${h.earned} legacy</span></div>`).join('');
+  return `<div class="subhead"><span>The dynasty</span><small>${ordinal(D.gen)} generation &middot; ${D.points} legacy unspent</small></div><div class="readymen">${boons}</div>
+    ${tree ? `<div class="subhead"><span>What the house has learned</span></div>${tree}` : ''}${past ? `<div class="subhead"><span>Those who came before</span><small>${D.history.length > 4 ? 'the last four' : ''}</small></div>${past}` : ''}`;
 }
 
 // The succession, shown when debt has taken the ludus or its cells stand empty. Four steps; it cannot be closed.
@@ -2237,8 +2237,8 @@ function heirIntro() {
 function provincePanel() {
   const M = wildMap(), relics = M.relics.map(k => RELICS[k].name).join(', '), lead = eagleLead();
   if (!M.cleared && !M.story && wildExplored() < 0.005) return '';
-  return `<h2>The province</h2><div class="panel"><div>${Math.round(wildExplored() * 100)}% of the country walked &middot; ${M.cleared} places dealt with${relics ? ` &middot; found: ${relics}` : ''}.</div>
-    ${lead ? `<div style="margin-top:4px"><b class="gold">The eagle of the Seventeenth.</b> ${lead}</div>` : ''}</div>`;
+  return `<div class="subhead"><span>The province</span><small>${Math.round(wildExplored() * 100)}% of the country walked &middot; ${M.cleared} places dealt with${relics ? ` &middot; found: ${relics}` : ''}</small></div>
+    ${lead ? `<div class="quietnote"><b>The eagle of the Seventeenth.</b> ${lead}</div>` : ''}`;
 }
 
 const LOG_FILTERS = [['all', 'Everything'], ['gold', 'Great days'], ['good', 'Good news'], ['bad', 'Bad news']];
@@ -2248,10 +2248,11 @@ function viewChronicle() {
   const topic = LOG_ABOUT.some(x => x[0] === ui.ltopic) ? ui.ltopic : 'all';
   const shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
   // the days, newest first, each under its own heading
-  // a page holds what the pane can show without scrolling: lines are counted, a long entry as two
-  const pages = [[]]; { let used = 0, d0 = null; for (const e of shown.slice().reverse()) { const cost = (e.d !== d0 ? 1.2 : 0) + (String(e.t).replace(/<[^>]+>/g, '').length > 78 ? 2 : 1); if (used + cost > 17 && pages[pages.length - 1].length) { pages.push([]); used = 0; d0 = null; } used += cost; d0 = e.d; pages[pages.length - 1].push(e); } }
+  // A page holds what the pane can show without scrolling. It is reckoned in pixels: a day's heading, and each entry by
+  // the lines it will fold to (about 76 letters to a line of this column), against the room under the record house's picture.
+  const LOG_ROOM = 308, pages = [[]]; { let used = 0, d0 = null; for (const e of shown.slice().reverse()) { const cost = (e.d !== d0 ? 22 : 0) + 3 + 17.6 * Math.max(1, Math.ceil(String(e.t).replace(/<[^>]+>/g, '').length / 76)); if (used + cost > LOG_ROOM && pages[pages.length - 1].length) { pages.push([]); used = 0; d0 = null; } used += cost + (e.d !== d0 && !used ? -5 : 0); d0 = e.d; pages[pages.length - 1].push(e); } }
   const pg = clamp(ui.lpage || 0, 0, pages.length - 1); ui.lpage = pg;
-  const pager = pages.length > 1 ? `<div class="pager"><button class="mini" data-act="lpage" data-v="-1" ${pg === 0 ? 'disabled' : ''}>&lsaquo; Newer</button><span>Page ${pg + 1} of ${pages.length}</span><button class="mini" data-act="lpage" data-v="1" ${pg >= pages.length - 1 ? 'disabled' : ''}>Older &rsaquo;</button></div>` : '';
+  const pager = pages.length > 1 ? `<span class="pager"><button class="mini" data-act="lpage" data-v="-1" ${pg === 0 ? 'disabled' : ''}${tip('The page of newer entries.')} aria-label="Newer">&lsaquo;</button><span${tip(`Page ${pg + 1} of ${pages.length}: ${shown.length} of the last ${G.log.length} entries.`)}>${pg + 1} / ${pages.length}</span><button class="mini" data-act="lpage" data-v="1" ${pg >= pages.length - 1 ? 'disabled' : ''}${tip('The page of older entries.')} aria-label="Older">&rsaquo;</button></span>` : '';
   let rows = '', day = null;
   for (const e of pages[pg]) {
     if (e.d !== day) { day = e.d; const ago = G.day - e.d, P = G.dayPurse || {}, net = P[e.d] !== undefined && P[e.d - 1] !== undefined ? P[e.d] - P[e.d - 1] : null;
@@ -2279,8 +2280,9 @@ function viewChronicle() {
   const honours = lead('Most victories', 'wins', 'win') + lead('Most kills', 'kills', 'kill') + lead('Most famous', 'fame', 'fame');
   // the years: where the house stood on each games day
   const A = (G.annals || []).slice(-40), top = Math.max(1, ...A.map(x => x.f));
-  const years = A.length > 1 ? `<h2>The years <small>fame on each market day</small></h2><div class="panel"><div class="spark years"${tip(`Fame at each market day, from day ${A[0].d} to day ${A[A.length - 1].d}: ${A[0].f} to ${A[A.length - 1].f}. The marks are where each greater arena opens.`)}>${A.map(x => `<i style="height:${Math.max(4, Math.round(x.f / top * 100))}%"${tip(`Day ${x.d}: ${x.f} fame, ${x.w} won and ${x.l} lost, ${x.c} denarii.`)}></i>`).join('')}${TIERS.filter(x => x.fame > 0 && x.fame < top).map(x => `<u style="bottom:${Math.round(x.fame / top * 100)}%"></u>`).join('')}</div></div>` : '';
-  const tabs = [['house', 'The house'], ['deeds', `Deeds <span class="num">${deedCount()}/${DEEDS.length}</span>`], ['records', 'Records'], ['men', `The men <span class="num">${G.fallen.length + (G.alumni || []).length}</span>`]];
+  const years = A.length > 1 ? `<div class="subhead"><span>The years</span><small>fame on each market day</small></div><div class="yearsbox"><div class="spark years"${tip(`Fame at each market day, from day ${A[0].d} to day ${A[A.length - 1].d}: ${A[0].f} to ${A[A.length - 1].f}. The marks are where each greater arena opens.`)}>${A.map(x => `<i style="height:${Math.max(4, Math.round(x.f / top * 100))}%"${tip(`Day ${x.d}: ${x.f} fame, ${x.w} won and ${x.l} lost, ${x.c} denarii.`)}></i>`).join('')}${TIERS.filter(x => x.fame > 0 && x.fame < top).map(x => `<u style="bottom:${Math.round(x.fame / top * 100)}%"></u>`).join('')}</div></div>` : '';
+  const dyn = dynastyPanel();
+  const tabs = [['house', 'The house'], ['deeds', `Deeds <span class="num">${deedCount()}/${DEEDS.length}</span>`], ['records', 'Records'], ['men', `The men <span class="num">${G.fallen.length + (G.alumni || []).length}</span>`]].concat(dyn ? [['dynasty', 'Dynasty']] : []);
   const ct = tabs.some(x => x[0] === ui.ctab) ? ui.ctab : 'house';
   let right;
   if (ct === 'deeds') {
@@ -2290,31 +2292,33 @@ function viewChronicle() {
   } else if (ct === 'records') {
     const R = G.records || {}, rec = (label, k, fmt, none) => { const x = R[k]; return `<div${x ? tip(`${x.who}, against ${x.vs || 'the field'}, on day ${x.day}.`) : ''}><span>${label}</span><b class="num ${x ? '' : 'dim'}">${x ? fmt(x.v) : '&mdash;'}</b><small>${x ? `${x.who} &middot; day ${x.day}` : none}</small></div>`; };
     const count = (label, v, sub) => `<div><span>${label}</span><b class="num ${v ? '' : 'dim'}">${v || 0}</b><small>${sub}</small></div>`;
-    right = `<h2>The best of the house <small>in a single bout won</small></h2><div class="panel"><div class="kvs three recs">
+    right = `<div class="subhead"><span>The best of the house</span><small>in a single bout won</small></div><div class="panel recbox"><div class="kvs three recs">
         ${rec('Richest purse', 'purse', v => v, 'no bout won yet')}${rec('Most fame', 'fame', v => '+' + v, 'no bout won yet')}${rec('Biggest wager won', 'wager', v => v, 'no wager won yet')}
         ${rec('Quickest win', 'quick', v => v + 's', 'no bout won yet')}${rec('Longest fight won', 'long', v => v + 's', 'no bout won yet')}${rec('Loudest crowd', 'crowd', v => v + '%', 'no bout won yet')}</div></div>
-      <h2>The tally</h2><div class="panel"><div class="kvs three recs">
+      <div class="subhead"><span>The tally</span></div><div class="panel recbox"><div class="kvs three recs">
         ${count('Longest run', G.bestStreak, 'victories in a row')}${count('Clean sweeps', G.sweeps, 'whole cards won')}${count('Festival crowns', trophies(), 'held by the house')}
         ${count('Laurels', (G.laurels || []).filter(x => !x.hid).length, 'tournaments won')}${count('Title defences', G.title && G.title.house === null ? G.title.defences : 0, G.title && G.title.house === null ? `${G.title.name} holds it` : 'the title is not yours')}${count('Bounties', wildMap().bounties, 'taken in the province')}
         ${count('Places dealt with', wildMap().cleared, 'out in the country')}${count('Regions safe', safeRegions().length, `of ${Object.keys(regionTally()).length}`)}${count('Deeds', deedCount(), `of ${DEEDS.length}`)}</div></div>`;
   } else if (ct === 'men') {
     const WHY = { freed: 'freed', sold: 'sold', deserted: 'ran' };
     const fallen = G.fallen.slice(-12).reverse().map(x => `<div class="lrow" style="cursor:default"${tip(`${x.name}${CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : ''}: ${x.wins} ${x.wins === 1 ? 'victory' : 'victories'}. Died on day ${x.day}${x.by ? ', killed by ' + x.by : ''}.`)}><div class="grow"><span class="t">${x.name}</span></div><span class="end dim">${x.wins}W &middot; day ${x.day}</span></div>`).join('');
-    const gone = (G.alumni || []).slice(-8).reverse().map(x => `<div class="lrow" style="cursor:default"${tip(`${x.name}${CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : ''}: ${x.wins} ${x.wins === 1 ? 'victory' : 'victories'}, ${x.kills} kill${x.kills === 1 ? '' : 's'}. ${x.why === 'freed' ? 'Given his freedom' : x.why === 'sold' ? 'Sold' : 'Ran'} on day ${x.day}.`)}><div class="grow"><span class="t">${x.name}</span></div><span class="end ${x.why === 'freed' ? 'gold' : 'dim'}">${WHY[x.why] || x.why} &middot; day ${x.day}</span></div>`).join('');
-    right = `${honours ? `<h2>Honours <small>of the men you have now</small></h2><div class="panel"><div class="kvs three">${honours}</div></div>` : ''}
-      <h2>The fallen <small>${G.fallen.length}${G.fallen.length > 12 ? ', the last twelve shown' : ''}</small></h2>${fallen ? `<div class="panel list tight twoup">${fallen}</div>` : '<div class="listnote">No fighter of this house has died yet.</div>'}
-      <h2>Those who left <small>${(G.alumni || []).length}${(G.alumni || []).length > 8 ? ', the last eight shown' : ''}</small></h2>${gone ? `<div class="panel list tight twoup">${gone}</div>` : '<div class="listnote">Nobody has been sold, freed or lost to the road.</div>'}`;
+    const gone = (G.alumni || []).slice(-9).reverse().map(x => `<div class="lrow" style="cursor:default"${tip(`${x.name}${CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : ''}: ${x.wins} ${x.wins === 1 ? 'victory' : 'victories'}, ${x.kills} kill${x.kills === 1 ? '' : 's'}. ${x.why === 'freed' ? 'Given his freedom' : x.why === 'sold' ? 'Sold' : 'Ran'} on day ${x.day}.`)}><div class="grow"><span class="t">${x.name}</span></div><span class="end ${x.why === 'freed' ? 'gold' : 'dim'}">${WHY[x.why] || x.why} &middot; day ${x.day}</span></div>`).join('');
+    right = `${honours ? `<div class="subhead"><span>Honours</span><small>of the men you have now</small></div><div class="panel recbox"><div class="kvs three">${honours}</div></div>` : ''}
+      <div class="subhead"><span>The fallen</span><small>${G.fallen.length}${G.fallen.length > 12 ? ', the last twelve shown' : ''}</small></div>${fallen ? `<div class="panel list tight threeup menlist">${fallen}</div>` : '<div class="quietnote">No fighter of this house has died yet.</div>'}
+      <div class="subhead"><span>Those who left</span><small>${(G.alumni || []).length}${(G.alumni || []).length > 9 ? ', the last nine shown' : ''}</small></div>${gone ? `<div class="panel list tight threeup menlist">${gone}</div>` : '<div class="quietnote">Nobody has been sold, freed or lost to the road.</div>'}`;
+  } else if (ct === 'dynasty') {
+    right = dyn;
   } else {
-    right = `${standing}${years}${provincePanel()}${dynastyPanel()}
-      <p style="margin-top:10px" class="row"><button data-act="tuton"${tip('steward')}>Summon the steward (tutorial)</button><button data-act="askreset">Abandon this ludus and start anew</button></p>`;
+    right = `${standing}${years}${provincePanel()}
+      <div class="row annacts"><button class="mini" data-act="tuton"${tip('steward')}>Summon the steward (tutorial)</button><button class="mini" data-act="askreset">Abandon this ludus and start anew</button></div>`;
   }
+  // Each column's heading shares a line with its tabs, and the pager stands with the second row of them: the room under
+  // the picture goes to the log and the annals.
   return `<div class="fill">
-    <div><h2>Chronicle <small>${shown.length} of the last ${G.log.length} entries</small></h2>
-      <div class="subtabs logtabs">${filters}</div>
-      <div class="subtabs logtabs about">${abouts}<button class="copy" data-act="lcopy" ${shown.length ? '' : 'disabled'}${tip('Copies what is listed here, every page of it, as plain text: to keep the story of the house, or to send it to somebody.')}>${ui.lcopied === G.day + ':' + shown.length ? 'Copied' : 'Copy'}</button></div>
-      <div class="pane" data-pane="log-${f}-${topic}-${pg}"><div class="panel log">${rows || '<div class="dim">Nothing of that kind has happened yet.</div>'}</div>${pager}</div></div>
-    <div><h2>The annals</h2>
-      <div class="subtabs logtabs">${tabs.map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-act="ctab" data-v="${k}"${k === 'deeds' ? tip('Achievements of the house, each earned once. Each is worth one legacy point to the heir if the house falls.') : ''}>${n}</button>`).join('')}</div>
+    <div><div class="chead"><h2${tip(`${shown.length} of the last ${G.log.length} entries.`)}>Chronicle</h2><div class="subtabs logtabs">${filters}<button class="copy" data-act="lcopy" ${shown.length ? '' : 'disabled'}${tip('Copies what is listed here, every page of it, as plain text: to keep the story of the house, or to send it to somebody.')}>${ui.lcopied === G.day + ':' + shown.length ? 'Copied' : 'Copy'}</button></div></div>
+      <div class="subtabs logtabs about">${abouts}${pager}</div>
+      <div class="pane" data-pane="log-${f}-${topic}-${pg}"><div class="panel log">${rows || '<div class="dim">Nothing of that kind has happened yet.</div>'}</div></div></div>
+    <div><div class="chead"><h2>Annals</h2><div class="subtabs logtabs">${tabs.map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-act="ctab" data-v="${k}"${k === 'deeds' ? tip('Achievements of the house, each earned once. Each is worth one legacy point to the heir if the house falls.') : ''}>${n}</button>`).join('')}</div></div>
       <div class="pane" data-pane="annals-${ct}">${right}</div></div>
   </div>`;
 }
