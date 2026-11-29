@@ -1414,6 +1414,28 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 [data-pane="staff"] .htiles { gap: 4px; } [data-pane="staff"] .htile { padding: 4px 9px 5px; }
 [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 1; min-height: 0; }
 [data-pane="staff"] .subhead { margin-top: 6px; }
+/* The province's camp, read whole beside the map: the four orders stand in one row, a lead is one line (all of it on
+   the tip), a place and a man are a line each, and a man's own card is laid over the map's edge at the school's width. */
+#camp .campbtns.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+#camp .campbtns.four button { padding: 5px 1px; font-size: 10.5px; letter-spacing: 0; overflow: hidden; } #camp .campbtns.four button .key { margin-left: 3px; font-size: 9px; }
+#camp .outrow { margin: 0 0 6px; }
+#camp .lead.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 8px; margin-bottom: 5px; cursor: help; }
+#camp .here .hhead small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#camp .subhead { margin: 4px 0 3px; } #camp [data-pane="camp"] > .subhead:first-child { margin-top: 0; }
+#camp .lrow.place { padding: 0 6px; height: 25px; gap: 7px; }
+#camp .place .pcomp { grid-template-columns: 18px auto auto; grid-template-rows: auto; column-gap: 3px; min-width: 58px; } #camp .place .pcomp .ring { grid-row: auto; width: 18px; height: 18px; } #camp .place .pcomp b, #camp .place .pcomp small { align-self: center; }
+#camp .place .pdanger { flex-direction: row; align-items: center; gap: 4px; min-width: 0; }
+#camp .lrow.place .grow { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 6px; } #camp .lrow.place .grow .t { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#camp .lrow.place .grow small { flex: 0 1 auto; max-width: 34%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#camp #placeList .listnote, #camp [data-pane="camp"] > .listnote { padding: 2px 6px; font-size: 11.5px; }
+#camp .panel.list.dense .lrow { height: 26px; }
+@media (min-width: 1001px) {
+  #camp { position: relative; }
+  #camp .campman { position: absolute; z-index: 6; top: 76px; right: 0; bottom: 0; width: min(600px, calc(var(--vw, 100vw) - 40px)); display: flex; flex-direction: column; min-height: 0; padding: 0 0 0 10px; background: var(--bg, #17100c); box-shadow: -8px 0 12px #000a; }
+  #camp .campman > .row { flex: none; margin: 0 0 6px; }
+  #camp .campman > .dossier { flex: 1 1 auto; min-height: 0; }
+  #camp .campman .dossier .dhead .figure { display: block; }
+}
 @media (max-width: 720px) {      /* on a phone the page scrolls anyway: what was closed up to one line folds again */
   .bout h3 { flex-wrap: wrap; } .bout h3 .bt { white-space: normal; }
   .panel.bout { grid-template-columns: minmax(0, 1fr); } .panel.bout .foelist.grid2, .lastgames .gresrows.two { grid-template-columns: minmax(0, 1fr); }
@@ -1422,7 +1444,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
   .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
-  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } [data-pane="staff"] .stewsays { display: block; } [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 2; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
+  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #camp .lrow.place { flex-wrap: nowrap; } #camp .panel.list.dense .lrow { height: auto; } [data-pane="staff"] .stewsays { display: block; } [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 2; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
   #view .panel.list.stall.row8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } #view [data-pane="smith"] .panel.kit.two, #view [data-pane="piece"] .wearers.twoup { grid-template-columns: minmax(0, 1fr); } #view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)); } #view [data-pane="smith"] .panel.kit .kitrow small { grid-column: 1 / -1; text-align: left; }
   [data-pane="market"] .panel.list.dense .lrow.lud { height: auto; padding-top: 2px; padding-bottom: 2px; } [data-pane="market"] .panel.list.dense .lrow.lud .grow { display: block; }
   [data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 30px !important; height: 35px !important; } [data-pane="market"] .panel.list.dense .l2 .chip:not(.gold) { display: inline-block; } [data-pane="market"] .panel.list.dense .end.price small { display: block; }

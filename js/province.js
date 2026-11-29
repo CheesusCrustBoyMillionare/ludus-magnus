@@ -6357,7 +6357,16 @@ function drawMini(cv) {
 
 // The places you know of and have not dealt with, to set out for with a click: first what you were sent for or gave
 // your word on, then the rest, nearest first. Each says what kind of matter it is, and a man's journey says whose.
+// The camp's column is read whole beside the map, so the list of places is as long as the room left for it: six at
+// most, fewer when the day's note, a lead, a landmark's own panel or a big school take the height (one at least).
 const PLACE_ROWS = 6;
+function placeRoom() {
+  const F = G.field; if (!F) return PLACE_ROWS;
+  const men = G.roster.filter(g => !g.away), lead = eagleLead() && wildMap().story < 6, here = !!(landmarkHere() && landUseState(landmarkHere()));
+  const promised = men.some(g => g.quest && QUESTS[g.quest.id] && !wildSites().some(st => (st.journey || QUEST_SITE[st.kind]) && questAt(st) === g && siteKnown(st)));
+  const used = 372 + (F.note && F.note.day === G.day ? 50 : 0) + (lead ? 28 : 0) + (promised ? 28 : 0) + (here ? 120 : 0) + (men.length > 2 ? Math.ceil(men.length / 2) * 26 : Math.max(1, men.length) * 32);
+  return clamp(Math.floor((innerHeight / (ui.z || 1) - 16 - used - 22) / 25), 1, PLACE_ROWS);
+}
 const TIER_WORD = ['slight', 'some', 'real', 'grave', 'deadly'];
 function placeRows() {
   const F = G.field, M = wildMap();
@@ -6375,7 +6384,7 @@ function compassHtml(x, y) {
   return `<span class="pcomp ${near ? 'here' : ''}"${tip(near ? 'You are standing at it.' : wayTo(x, y).replace(/^./, c => c.toUpperCase()) + '.')}><span class="ring">${near ? '' : `<i style="transform:rotate(${deg}deg)"></i>`}</span><b class="num">${near ? '&middot;' : n === 0 ? '&lt;1' : n}</b><small>${near ? 'here' : n <= 1 ? 'day' : 'days'}</small></span>`;
 }
 function placesHtml() {
-  const all = placeRows(), show = PLACE_ROWS;
+  const all = placeRows(), show = placeRoom();
   if (!all.length) return '<div class="listnote">No place is known yet. Walk on, or spend a day scouting from high ground.</div>';
   return all.slice(0, show).map(({ st, tag, sub, name, what }) => { const dz = siteDanger(st);
     return `<div class="lrow place" data-act="wildgo" data-v="${st.id}"${tip(`${what ? what + '\n' : ''}${dz ? 'Danger ' + dz + ' of 5. ' : 'No danger known. '}Click to set out for it.`)}>
@@ -6514,19 +6523,20 @@ function renderWilds() {
       <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}${G.denarii}</b><span>${stipend() - upkeep() >= 0 ? '+' : ''}${stipend() - upkeep()} a day</span></div>
       <div class="stat games"${tip('awaygames')}><b>${ic('games')}${dg === 0 ? 'TODAY' : dg + (dg === 1 ? ' day' : ' days')}</b><span>${dg === 0 ? 'Games, at the arena' : 'Games at the arena'}</span></div></div>`;
   let body;
-  if (sel) body = `<div class="row" style="margin:6px 0"><button data-act="campback">&laquo; Back to the camp</button></div>${gladDetail(sel)}`;
+  // a man's card is too much for the camp's narrow column: it is laid over the map's edge, as wide as it is at the school
+  if (sel) body = `<div class="campman"><div class="row"><button data-act="campback">&laquo; Back to the camp</button></div>${gladDetail(sel)}</div>`;
   else body = `<div class="campnow"><canvas id="wildMini" width="240" height="180" data-act="bigmap"${tip('minimap')} style="cursor:pointer"></canvas><div class="nowlist" id="campNow">${campNowHtml()}</div></div>
-      <div class="campbtns"><button class="primary" data-act="makecamp"${tip('makecamp')}>Make camp<span class="key">E</span></button>
+      <div class="campbtns four"><button class="primary" data-act="makecamp"${tip('makecamp')}>Make camp<span class="key">E</span></button>
         <button data-act="scout"${tip(`Spend the day scouting from high ground: the map is uncovered for a long way round${staffLvl('scout') ? ', further for your scout' : '; a scout would see further'}. The men get some rest.`)}>Scout</button>
         <button data-act="wildgo" data-v="home"${tip('Sends the column back to the town gate by the shortest route, and into the town when it arrives. You can still steer away, or click somewhere else, to change course.')}>Go home<span class="key">R</span></button><button data-act="bigmap"${tip('bigmap')}>${prov.big ? 'Close map' : 'Whole map'}<span class="key">M</span></button></div>
       <div class="outrow"${tip('The four places of the town that stand outside its walls. Click one and the column walks to its door and goes in. It costs no time.')}>${(marks => OUT_PLACES.map(p => `<button class="mini" data-act="wildgo" data-v="${p.key}">${p.name}${marks[p.key] ? ` <i class="vm">${marks[p.key]}</i>` : ''}</button>`).join(''))(villageMarks())}</div>
       ${F.note && F.note.day === G.day ? `<div class="dealmsg ${F.note.ok ? '' : 'bad'}" style="margin:0 0 6px">${F.note.text}</div>` : ''}
-      ${lead && M.story < 6 ? `<div class="lead"${tip('eagle')}><b class="gold">The eagle.</b> ${lead}</div>` : ''}
-      ${journeys ? `<div class="lead"${tip('A journey you promised one of your men. You have not yet found the place on the map.')}><b class="gold">Promised.</b>${journeys}</div>` : ''}
+      ${lead && M.story < 6 ? `<div class="lead one"${tip(`${lead}\n${TIPS.eagle || ''}`)}><b class="gold">The eagle.</b> ${lead}</div>` : ''}
+      ${journeys ? `<div class="lead one"${tip(`A journey you promised one of your men. You have not yet found the place on the map.\n${unseen.map(g => `${g.name}: ${questWhere(g)}.`).join('\n')}`)}><b class="gold">Promised.</b> ${unseen.map(g => `<b>${g.name}</b>: ${questWhere(g)}.`).join(' ')}</div>` : ''}
       <div id="campHere">${hereHtml()}</div>
-      <div class="pane" data-pane="camp"><h2>Places known <small>click to go</small></h2><div class="panel list" id="placeList">${placesHtml()}</div>
-      <h2>The school <small>${fieldParty().length} of ${men.length} fit${men.some(g => g.injury > 0) ? ` &middot; <span class="bad">${men.filter(g => g.injury > 0).length} hurt</span>` : ''}${men.some(g => g.perkPending > 0) ? ` &middot; <span class="gold">${men.filter(g => g.perkPending > 0).length === 1 ? 'perk: ' + men.find(g => g.perkPending > 0).name : men.filter(g => g.perkPending > 0).length + ' perks to choose'}</span>` : ''}</small></h2>
-      <div class="panel list ${men.length > 5 ? 'twoup dense' : ''}">${men.map(campRow).join('') || '<div class="listnote">Nobody is with you.</div>'}</div>
+      <div class="pane" data-pane="camp"><div class="subhead"><span>Places known</span><small>click to go</small></div><div class="panel list" id="placeList">${placesHtml()}</div>
+      <div class="subhead"><span>The school</span><small>${fieldParty().length} of ${men.length} fit${men.some(g => g.injury > 0) ? ` &middot; <span class="bad">${men.filter(g => g.injury > 0).length} hurt</span>` : ''}${men.some(g => g.perkPending > 0) ? ` &middot; <span class="gold">${men.filter(g => g.perkPending > 0).length === 1 ? 'perk: ' + men.find(g => g.perkPending > 0).name : men.filter(g => g.perkPending > 0).length + ' perks to choose'}</span>` : ''}</small></div>
+      <div class="panel list ${men.length > 2 ? 'twoup dense' : ''}">${men.map(campRow).join('') || '<div class="listnote">Nobody is with you.</div>'}</div>
       <div class="listnote"${tip('fieldrules')}>${Math.round(wildExplored() * 100)}% walked &middot; ${M.cleared} places dealt with &middot; <span class="${safeRegions().length ? 'gold' : ''}"${tip(`A region is safe when every lair and outlaw camp in it has been dealt with. Each safe region pays ${SAFE_TOLL} denarii a day, at home or away, and the family keeps it.\n${Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n')}`)}>${safeRegions().length} of ${Object.keys(regionTally()).length} regions safe${safeRegions().length ? ` (+${SAFE_TOLL * safeRegions().length} a day)` : ''}</span>${M.bounties ? ` &middot; ${M.bounties} bount${M.bounties === 1 ? 'y' : 'ies'} taken` : ''}</div></div>`;
   $('#camp').innerHTML = head + body;
   prov.dirty = true;
