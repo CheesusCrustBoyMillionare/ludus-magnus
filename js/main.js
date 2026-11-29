@@ -962,7 +962,7 @@ function viewLudus() {
       <div class="pane" data-pane="roster"><div class="panel list">${rosterSorted().map(gladCard).join('')}${capacity() > G.roster.length ? `<div class="lrow emptycell"><span class="dim">${capacity() - G.roster.length} empty cell${capacity() - G.roster.length === 1 ? '' : 's'}. The slave market in the village has men for sale.</span></div>` : ''}</div></div></div>`;
   return `<div class="fill">
     ${left}
-    <div><h2>Dossier</h2>${G.roster.length ? gladDetail(byId(ui.sel)) : ''}</div>
+    <div class="mancol">${G.roster.length ? gladDetail(byId(ui.sel)) : ''}</div>
   </div>`;
 }
 
@@ -1425,10 +1425,10 @@ function schoolPanel() {
       <span class="${teachers().length ? 'gold' : ''}"${tip(`A ${RANKS[TEACH_RANK].name} or better can be set to teach: men drilling a skill he is clearly better at learn it faster.${teachers().length ? '\nTeaching today: ' + namesOf(teachers()) + '.' : ''}`)}><b class="num">${teachers().length}</b> teaching</span>
       <span${tip('Men on Auto: the doctore sets their work each morning.')}><b class="num">${G.roster.filter(g => g.auto).length}</b> left to the doctore</span></div></div>
     <div class="pane" data-pane="school"><div class="htiles">${SCHOOL_FACS.map(facTile).join('')}</div>
-      <h2${tip('The doctore trains the men. Without one they cannot spar or be set to Auto. He is hired here, at the school.')}>The doctore <small>${G.staff.doctore ? 'at his post' : asking.length ? asking.length + ' asking at the gate' : 'post vacant'}</small></h2>
+      <div class="subhead"${tip('The doctore trains the men. Without one they cannot spar or be set to Auto. He is hired here, at the school.')}><span>The doctore</span><small>${G.staff.doctore ? 'at his post' : asking.length ? asking.length + ' asking at the gate' : 'post vacant'}</small></div>
       <div class="htiles">${LUDUS_POSTS.map(staffTile).join('')}${asking.map(hireTile).join('')}</div>
-      <h2${tip('How hard the men are worked. It sets how fast they learn, how tired a day of training leaves them, and the level their morale settles at.')}>Regimen <small>${here.length} in the yard</small></h2><div class="rations">${regimenButtons()}</div>
-      <div class="panel dim" style="font-size:13px;margin-top:10px">These are the school's own walls: cells, the ground the men drill on, where they are mended and rested, and the stables the column marches out from. The house across the way keeps the rest of the staff, the table and the stores; the shrine is with the Patrons, and the armourer at the Blacksmith.</div></div>`;
+      <div class="subhead"${tip('How hard the men are worked. It sets how fast they learn, how tired a day of training leaves them, and the level their morale settles at.')}><span>Regimen</span><small>${here.length} in the yard</small></div><div class="rations">${regimenButtons()}</div>
+      ${asking.length ? '' : `<div class="quietnote" style="margin-top:8px">These are the school's own walls: cells, the ground the men drill on, where they are mended and rested, and the stables the column marches out from. The house across the way keeps the rest of the staff, the table and the stores; the shrine is with the Patrons, and the armourer at the Blacksmith.</div>`}</div>`;
 }
 
 function viewFacilities() {
@@ -1989,12 +1989,14 @@ function storyBlock(g) {
   if (g.wish) vows.push(`<div class="svow bad"${tip('vow')}><small>${g.wish.type === 'avenge' ? 'Sworn to kill' : 'Wants again'}</small><b>${g.wish.name}</b>${g.wish.for ? `<span>for ${g.wish.for}</span>` : ''}</div>`);
   if (g.promise) { const left = Math.max(0, g.promise.at - g.wins); vows.push(`<div class="svow gold"${tip('promise')}><small>Promised his freedom</small><b>${left ? plural(left, 'more victory', 'more victories') : 'it is owed him now'}</b>${bar('prog', Math.max(0, 3 - left), 3)}</div>`); }
   if (!g.promise && !g.away && g.wins >= 8) vows.push(`<div class="svow gold"${tip('free')}><small>Has earned</small><b>the wooden sword</b><span>on his Orders page</span></div>`);
-  // his history, newest first: the last eight unless more are asked for
-  const all = story.slice().reverse(), open = ui.storyAll === g.id, shown = open ? all : all.slice(0, 8);
+  // his history, newest first: the last eight unless more are asked for, or fewer when they are long ones, so that the
+  // page is read without scrolling. They stand two abreast, at about thirty-six letters to a line, and a row is as tall
+  // as the longer of its two: fifteen lines of rows is what the page holds.
+  const all = story.slice().reverse(), open = ui.storyAll === g.id, room = (() => { const L = x => Math.max(1, Math.ceil(String(x.t).replace(/<[^>]+>/g, '').length / 36)); let n = 0, used = 0; while (n < 8 && n < all.length) { const h = Math.max(L(all[n]), all[n + 1] ? L(all[n + 1]) : 0); if (used + h > 15 && n) break; used += h; n += 2; } return Math.max(1, Math.min(n, all.length)); })(), shown = open ? all : all.slice(0, room);
   const lines = shown.map(x => `<div class="sline ${storyKind(x.t)}"><span class="d">Day ${x.d}</span><span>${x.t}</span></div>`).join('');
   return `<p class="sbio">${bio}</p>
     ${people || vows.length ? `<div class="sties">${people}${vows.join('')}</div>` : ''}
-    <div class="shead"><span>His story</span>${all.length > 8 ? `<button class="mini" data-act="storyall" data-v="${g.id}">${open ? 'Latest only' : `All ${all.length}`}</button>` : ''}</div>
+    <div class="shead"><span>His story</span>${all.length > room ? `<button class="mini" data-act="storyall" data-v="${g.id}">${open ? 'Latest only' : `All ${all.length}`}</button>` : ''}</div>
     ${lines ? `<div class="slines">${lines}</div>` : '<div class="dim" style="font-size:13px">Nothing worth telling of him yet.</div>'}`;
 }
 
