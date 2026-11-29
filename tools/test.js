@@ -2121,9 +2121,15 @@ test('the town: what people are saying is true of the country, the town and the 
 }));
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
-  const looks = eval(v.match(/const ARENA_LOOKS = (\[.*?\]);/)[1]);
-  assert(looks.length === 5 && looks.every((k, i) => k.cy - k.RY >= 2 && k.cy + k.RY <= 70 && k.RX <= 83 && (!i || k.RX >= looks[i - 1].RX)), 'five arenas, from the pits to the Emperor\'s games: each as big as the last or bigger, and all inside the walls');
-  assert(v.includes('G.won || G.fame >= FINAL_FAME ? 4 : clamp(tier(), 0, 3)') && v.includes('vil.arenaL !== L'), 'which of them stands follows the school\'s fame, and the ground is moved to match');
+  const w = read('js/wilds.js');
+  assert(!/key: '(arena|patrons|chronicle|rivals)'/.test(v) && ['arena', 'patrons', 'chronicle', 'rivals'].every(k => w.includes("{ key: '" + k + "',")) && v.includes('const VIL_HOUSES = [') && v.includes('VIL_DOORS.forEach(block);'), 'the arena, the temple, the record house and the tavern are outside the walls, and houses stand on the ground they left');
+  const looks = eval(p.match(/const L = o\.L, K = (\[\[.*?\]\])\[L\]/)[1]);
+  assert(looks.length === 5 && looks.every((k, i) => k[0] * 2 + 2 <= 48 && k[1] * 2 + k[2] + 2 <= 32 && (!i || k[0] >= looks[i - 1][0])), 'five arenas, from the pits to the Emperor\'s games: each as big as the last or bigger, and all on the arena\'s own ground');
+  assert(v.includes('G.won || G.fame >= FINAL_FAME ? 4 : clamp(tier(), 0, 3)') && p.includes('L: typeof arenaLevel === \'function\' ? arenaLevel() : 2'), 'which of them stands follows the school\'s fame');
+  // the way to them: out at the gate and over the ground beyond it, to a door that opens on the place's own picture; and home the same way
+  assert(v.includes('if (isOut(key)) { vil.bound = { key, then: then || null };') && m.includes('if (to) provBound(to.key, to.then);') && p.includes('function provDoor(p)') && p.includes('wildLeave(p.key);') && p.includes('villagePlace(p.key);') && m.includes('function villageLeft()') && m.includes('if (!wildEnter(from)) return;'), 'he is sent to a place outside the walls by the gate, goes in at its door, and comes out at it again');
+  assert(v.includes('function outStep(dt, frozen, steer)') && v.includes("vil.leaving = { key: vil.out, t: 0 }") && p.includes('if (to && !outPlace(to.key)) villageWalkTo(to.key, to.then);') && m.includes('function tabHome()'), 'he is seen to its door in its picture, as from any place; sent to the town from one, he goes home by the gate; and its screen is not to be had anywhere else');
+  assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y);      // (under the walls of the town nobody is hunted)') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
   assert(m.includes("LUDUS_POSTS = ['doctore']") && m.includes("SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eagle']") && !m.includes('Hire one under Household'), 'the doctore and the stables are at the school');
   assert(m.includes('|| facNeed(v)) return;'), 'and no eagle is bought without a mews to keep it in');
   assert(!/STABLES|stablesModal|drawStables/.test(p + m), 'nothing of the stables is left outside the gate');
@@ -2140,7 +2146,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(y.includes('function sceneOver(cv, T, tab)') && y.includes('sceneOver(cv, T, tab);') && y.includes("cur = 'pointer';") && y.includes('function sceneWord(h)') && y.includes('watchScene(cv);'), 'what can be clicked in a picture is ringed and named, and the pointer says so');
   assert(y.includes('const gone = hasVil && !first && !inside;') && y.includes('if (!first && F.tab !== tab && !still) F.wipe = 0;') && pl.includes('function sceneSpot(tab, x, y)'), 'the doors open on a place come into, and one he has left is dimmed');
   // the arena in a month without games: barred, furled and empty, on the map and from the street
-  assert(v.includes('const SHUT = typeof arenaShut') && v.includes('SHUT ? 1 : 0, SE, TS].map') && v.includes('shutNow ? [] : ARENA_FLAGS[L]') && pl.includes('shut = arenaShut()') && pl.includes("'NO BOOK THIS MONTH'"), 'a shut arena looks shut');
+  assert(p.includes("shut: key === 'arena' && arenaShut()") && p.includes("o.shut ? '#5e4426' : '#2a1a12'") && p.includes('if (arenaShut()) man(A.x + 9, A.y + 2,') && pl.includes('shut = arenaShut()') && pl.includes("'NO BOOK THIS MONTH'"), 'a shut arena looks shut');
   // the rest of the look of the town: seasons, a town that grows, the stables on the map, what waits behind each door, words that can be read
   const css = read('css/style.css');
   assert(v.includes('SE = typeof seasonNo') && v.includes('VIL_HUTS.forEach') && v.includes('const TOWN_FOLK = [5, 7, 9, 12];') && v.includes('if (TS >= 2) { paved(4, 74, 582, 18);') && v.includes('VIL_STABLE'), 'the map follows the season, the size of the town, and the school\'s stables');
@@ -2153,7 +2159,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(y.includes('const sceneSeason = ()') && y.includes("hillsPaint(made[1], base, deep, seed, se)") && y.includes('function sceneLitter(ctx, T, y, se)') && pl.includes('sceneLitter(ctx, T, y, SE);') && y.includes('sceneLitter(ctx, T, GY, sceneSeason());'), 'the hills and the ground of every picture turn with the season');
   assert(/\[\[0\.5, 0\.7, 0\.87\], \[0\.68, 0\.82, 0\.9\], \[0\.36, 0\.6, 0\.86\], \[0\.38, 0\.66, 0\.88\]\]\[sceneSeason\(\)\]/.test(y), 'and the weather leans with it: spring as it was, a dry summer, a wet autumn');
   assert(m.includes('(G.works = G.works || {})[v] = G.day;') && m.includes('.smith = G.day;') && y.includes('function worksTick()') && y.includes('if (W[k] < G.day) { D[k] = now; delete W[k]; }') && y.includes('function sceneScaffold(') && y.includes('function sceneDust('), 'what is built today stands in scaffolding, and comes down in dust when the day is ended');
-  assert(['barracks', 'infirmary', 'baths', 'stores', 'stables'].every(k => y.includes("school: true, fac: '" + k + "' }")) && v.includes("[['stables', 'eagle'], VIL_STABLE.x") && v.includes('.arena = G.day; G.arenaWas = AGm.L;'), 'on the school\'s buildings in the yard and on the map, and on an arena that has just been raised');
+  assert(['barracks', 'infirmary', 'baths', 'stores', 'stables'].every(k => y.includes("school: true, fac: '" + k + "' }")) && v.includes("[['stables', 'eagle'], VIL_STABLE.x") && v.includes('(G.works = G.works || {}).arena = G.day;') && v.includes('G.arenaWas = L;') && p.includes('if (o.works) {'), 'on the school\'s buildings in the yard and on the map, and on an arena that has just been raised');
   assert(pl.includes('if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined') && y.includes('const guestNear = (x, y) =>') && v.includes('const toHim = (x, y) =>'), 'whoever is standing about turns to him when he comes near: in a place, in the yard, and in the street');
   // the second round of looks: walkers round the furniture, a march and a procession, figures that move, doors, an idle master, snow, a card for a man
   assert(pl.includes('const walkY = (x, y) =>') && pl.includes('person(Math.round(x), walkY(x, y),'), 'whoever walks by in a place bears round what stands in his way');
@@ -2347,9 +2353,19 @@ test('the province: land, fog, days in the field, fights, spoils and the eagle',
   newGame();
   assert(wildSites().filter(s => s.fixed && !s.tale).map(s => s.x + ',' + s.y).join(';') === fixedXY && wildSites().filter(s => !s.tale).map(s => s.kind).join() !== kinds1, 'another house finds the same country with its places shuffled');
   // the gate, and the fog
-  assert(!gateOpen() && !wildEnter() && !G.field, 'the gate is shut until the first games');
+  assert(!gateOpen() && !wildFree() && wildEnter() && G.field && !G.field.far, 'before the first games the gate opens only as far as the places under the walls');
+  // the four places outside the walls: on open ground a bowshot from the town, clear of the roads and of each other; and nothing of the country comes so near
+  assert(OUT_PLACES.map(p => p.key).join() === 'arena,patrons,chronicle,rivals' && OUT_PLACES.every(p => outPlace(p.key) === p && homeGround(p.x, p.y) && Math.hypot(p.x - WILD.TOWN.x, p.y - WILD.TOWN.y) > 30), 'the arena, the temple, the record house and the tavern stand outside the walls, on the home ground');
+  for (const p of OUT_PLACES) for (let y = p.y - p.h + 1; y <= p.y + 4; y += 5) for (let x = p.x - p.w / 2 + 1; x < p.x + p.w / 2; x += 5) { const k = wildTile(x, y); assert((k === T_GRASS || k === T_MEADOW) && outPlot(x, y, 0), p.what + ' stands on open ground, and not on a road: ' + k + ' at ' + x + ',' + y); }
+  assert(OUT_PLACES.every(p => p.x - p.w / 2 > WILD.TOWN.x + 22 || p.y < WILD.TOWN.y - 30 || p.y - p.h > WILD.TOWN.y + 16), 'none of them inside the town');
+  for (let i = 0; i < OUT_PLACES.length; i++) for (let j = i + 1; j < OUT_PLACES.length; j++) { const a = OUT_PLACES[i], b = OUT_PLACES[j]; assert(a.x + a.w / 2 < b.x - b.w / 2 || b.x + b.w / 2 < a.x - a.w / 2 || a.y < b.y - b.h || b.y < a.y - a.h, a.what + ' and ' + b.what + ' do not stand on the same ground'); }
+  assert(wildSites().every(s => !homeGround(s.x, s.y)) && G.field.packs.every(q => !homeGround(q.x, q.y)), 'no place of the country, and no roaming band, is on the home ground');
+  { const days = G.day, n = G.log.length; wildLeave('arena'); assert(!G.field && G.day === days && G.log.length === n, 'in at the arena\'s door: the school is home, no time has passed, and nothing is written of so short a walk');
+    assert(wildEnter('arena') && G.field.door === 'arena' && Math.hypot(G.field.x - outPlace('arena').x, G.field.y - outPlace('arena').y) < DOOR_REACH && G.field.armed, 'and out at it again, onto the ground before it');
+    G.field.x = 1400; G.field.y = 900; wildFar(); assert(G.field.far && /marches out into the country/.test(G.log[G.log.length - 1].t), 'a march beyond the home ground is written down');
+    G.field.days = 2; wildLeave('rivals'); assert(/comes home at the tavern after 2 days/.test(G.log[G.log.length - 1].t), 'and so is the coming home from it, wherever the school comes in'); }
   G.tally.wins = 1;
-  assert(gateOpen() && wildEnter() && G.field && G.field.packs.length > 5, 'then the whole school may march out, and bands roam the country');
+  assert(gateOpen() && wildFree() && wildEnter() && G.field && G.field.packs.length > 5, 'then the whole school may march where it likes, and bands roam the country');
   const seen0 = wildExplored();
   assert(seen0 > 0 && wildSeen(G.field.x, G.field.y) && !wildSeen(2000, 300), 'the fog lifts only where you have been');
   assert(wildReveal(1200, 900) && wildSeen(1200, 900) && wildExplored() > seen0 && !wildReveal(1200, 900), 'walking lifts more of it, once');

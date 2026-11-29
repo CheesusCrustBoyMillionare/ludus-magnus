@@ -2222,7 +2222,7 @@ function endDay() {
   if (isMarketDay()) {
     genMarket(); genHires(); genSmith(); genContracts(); postBounty();
     (G.annals = G.annals || []).push({ d: G.day, f: G.fame, c: G.denarii, w: G.tally.wins, l: G.tally.losses }); if (G.annals.length > 80) G.annals.shift();      // where the house stood, each market day
-    if (isGamesDay()) log(G.field ? `Games are held in town today at the ${TIERS[tier()].name}, and your school is not there.` : `Games are held today at the ${TIERS[tier()].name}. Fresh stock at the market.`, G.field ? 'bad' : 'gold');
+    if (isGamesDay()) log(G.field ? `Games are held today at the ${TIERS[tier()].name}, and your school is out in the country.` : `Games are held today at the ${TIERS[tier()].name}. Fresh stock at the market.`, G.field ? 'bad' : 'gold');
     else log('Market day. The arena is shut this month, but there is fresh stock at the market and new work on the board.', 'gold');
   }
   if (G.day > 1 && G.day % MONTH === 1) log(arenaShut() ? `The games are over for the month. The arena is shut, and opens again in ${MONTH} days: a month for training, for work, and for the road.` : 'The arena opens again today: a month of games, every fifth day.', 'gold');

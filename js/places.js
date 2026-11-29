@@ -1,5 +1,5 @@
 'use strict';
-// The picture beside the town. At your own school it is the yard (yard.js); at any other door in the village it is
+// The picture beside the town. At your own school it is the yard (yard.js); at any other door, in the village or under its walls, it is
 // that place: the market with the men who are really for sale, the forge with the smith's real stock on the wall,
 // the tavern with the houses' shields hung in order of their renown, and so on. Each is drawn on the yard's canvas
 // and its 590 by 190 grid, under the yard's sky and weather, and shows the state of the game as well as the place.
@@ -389,7 +389,7 @@ function sceneWalk(tab, x, y) {
   if (typeof vil === 'undefined' || vil.inside !== tab || typeof ui === 'undefined') return false;
   const goal = sceneSpot(tab, x, y); if (!goal) return false;
   const Gs = tab === 'ludus' ? yardGuest : sceneGuests[tab] || (sceneGuests[tab] = { token: 0 });
-  if (vil.leaving && vil.leaving.key === tab) { vil.path = null; vil.then = null; }
+  if (vil.leaving && vil.leaving.key === tab) { vil.path = null; vil.then = null; vil.bound = null; }
   Gs.goal = goal;
   if (ui.still) { Gs.x = goal.x; Gs.y = goal.y; Gs.rk = null; const cv = document.getElementById('yard'); if (cv) cv._drawnW = 0; }      // pictures held still: he is simply there
   return true;

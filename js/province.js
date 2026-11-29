@@ -71,7 +71,8 @@ function* provLandSteps(fresh, se) {
   const deep = (tx, ty) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!wet(at(tx + dx, ty + dy)) && at(tx + dx, ty + dy) !== T_BRIDGE) return false; return true; };
   const tx0 = Math.floor(WILD.TOWN.x / 10), ty0 = Math.floor(WILD.TOWN.y / 10);
   // farmland round the town: strips of wheat and green, cut into fields
-  const inTown = (tx, ty, m) => tx * 10 + 5 > WILD.TOWN.x - 48 - (m || 0) && tx * 10 + 5 < WILD.TOWN.x + 23 + (m || 0) && ty * 10 + 5 > WILD.TOWN.y - 32 - (m || 0) && ty * 10 + 5 < WILD.TOWN.y + 17 + (m || 0);      // the ground the town stands on
+  const townBox = (tx, ty, m) => tx * 10 + 5 > WILD.TOWN.x - 48 - (m || 0) && tx * 10 + 5 < WILD.TOWN.x + 23 + (m || 0) && ty * 10 + 5 > WILD.TOWN.y - 32 - (m || 0) && ty * 10 + 5 < WILD.TOWN.y + 17 + (m || 0);      // the ground the town stands on
+  const inTown = (tx, ty, m) => townBox(tx, ty, m) || outPlot(tx * 10 + 5, ty * 10 + 5, 5 + (m || 0));      // and the ground of the four places under its walls (OUT_PLACES): nothing is sown, planted or built there either
   const farm = (tx, ty) => { const d = Math.hypot(tx - tx0, ty - ty0); if (d < 3 || d > 10.5 || inTown(tx, ty, 4)) return 0; const f = h(Math.floor(tx / 4), Math.floor(ty / 3), 70); return f > 0.4 ? (f > 0.72 ? 2 : 1) : 0; };
   // every crossing is one of four kinds, and all the tiles of one crossing agree on which
   const span = {}, crossings = [];
@@ -2137,7 +2138,7 @@ function* provLandSteps(fresh, se) {
   ];
   for (let dy = -7; dy <= 6; dy++) for (let dx = -9; dx <= 6; dx++) {
     const tx = tx0 + dx, ty = ty0 + dy, k = at(tx, ty);
-    if (inTown(tx, ty, 5) || !inTown(tx, ty, 30) || (k !== T_GRASS && k !== T_MEADOW) || farm(tx, ty) || h(tx, ty, 1150) > 0.62) continue;
+    if (inTown(tx, ty, 5) || !townBox(tx, ty, 30) || (k !== T_GRASS && k !== T_MEADOW) || farm(tx, ty) || h(tx, ty, 1150) > 0.62) continue;
     const kind = Math.floor(h(tx, ty, 1151) * OUT.length), x = tx * 10, y = ty * 10, flip = h(tx, ty, 1152) > 0.5, P = (px, py, w, hh, c) => R(flip ? 2 * x + 10 - px - w : px, py, w, hh, c), v = q => h(tx, ty, 1153 + q);
     P.at = px => flip ? 2 * x + 10 - px : px;
     feats.push({ y: y + 9, d: () => OUT[kind](x, y, P, v) });
@@ -3407,9 +3408,9 @@ function drawBirds(ctx, T, R, inView) {
   }
 }
 
-// The town. It is drawn live, because it grows: the arena gets bigger as the school's name does. A wall with towers
-// and a gate wherever a road comes in; inside, two great streets crossing at the forum, the temple on its podium,
-// the baths, houses in rows, the amphitheatre, and in the south-west corner your own school under its red flag.
+// The town. It is drawn live, as what stands about it is. A wall with towers and a gate wherever a road comes in;
+// inside, two great streets crossing at the forum, the baths, houses in rows, and in the south-west corner your own
+// school under its red flag. (The arena and the temple are outside the walls: see drawOutPlace.)
 // (The school's stables stand in its own yard, inside the walls: see yard.js. Nothing of them is out here.)
 function drawTown(ctx, T, R, tx, ty, tr, night) {
   const X0 = tx - 44, X1 = tx + 19, Y0 = ty - 26, Y1 = ty + 12, W = X1 - X0, gx = Math.floor(tx / 10) * 10 + 5, hv = q => wildHash(q, 77, 1400), lit = night > 0.3;
@@ -3445,19 +3446,17 @@ function drawTown(ctx, T, R, tx, ty, tr, night) {
   // houses along the north wall and in the south quarters
   for (let q = 0; q < 3; q++) house(tx - 14 + q * 6 - (q === 2 ? 1 : 0), Y0 + 6, 5, q);
   for (let q = 0; q < 4; q++) house(tx - 23 + q * 7, ty + 6, 5 + (q % 2), 10 + q);
-  // the amphitheatre: a ring that grows with your fame
-  { const rx = Math.min(13, 7 + tr), ry = Math.min(8, 4 + Math.floor(tr / 2)), ax = tx - 29, ay = ty - 13;
-    for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry + 0.4))); R(ax - w, ay + dy, w * 2 + 1, 1, dy < 0 ? '#e0d6c4' : '#c9bca8'); if (Math.abs(dy) < ry - 1) { R(ax - w + 2, ay + dy, w * 2 - 3, 1, '#b8a888'); if (Math.abs(dy) < ry - 2) R(ax - w + 3, ay + dy, w * 2 - 5, 1, '#d9b877'); } }
-    R(ax - rx, ay + ry + 1, rx * 2 + 1, 2, '#a89c88'); for (let q = -rx + 1; q < rx; q += 2) R(ax + q, ay + ry + 1, 1, 2, '#5a4a3a'); R(ax - rx, ay + ry + 3, rx * 2 + 1, 1, 'rgba(0,0,0,.25)');
-    if (tr >= 2) { flag(ax - rx + 1, ay - ry + 2, '#c9a21e'); flag(ax + rx - 2, ay - ry + 2, '#c9a21e'); }
-    if (tr >= 3) for (let q = -rx + 3; q < rx - 2; q += 4) R(ax + q, ay - ry + 1, 2, 1, '#c23b2e'); }
+  // the north-west quarter: houses in two rows, and a tree in a yard (the arena stands outside the walls: see drawOutPlace)
+  for (let q = 0; q < 4; q++) house(tx - 41 + q * 6 + (q > 1 ? 1 : 0), Y0 + 9, 5 - (q === 3 ? 1 : 0), 20 + q);
+  for (let q = 0; q < 3; q++) house(tx - 40 + q * 7, Y0 + 17, 6 - (q % 2), 30 + q);
+  R(tx - 19, Y0 + 19, 1, 2, '#4a3320'); R(tx - 20, Y0 + 16, 3, 3, '#35602b'); R(tx - 20, Y0 + 16, 1, 1, '#4c7f38');
   // the forum: a square with a colonnade along its back, a column in the middle, stalls under awnings, a fountain
   { const fx = tx - 13, fy = ty - 10; R(fx, fy, 15, 8, '#dccfae'); R(fx, fy, 15, 1, '#b8ab94'); for (let q = 0; q < 15; q += 2) R(fx + q, fy + 1, 1, 3, '#f0e8d6'); R(fx, fy - 2, 15, 2, '#b5522e'); R(fx, fy - 2, 15, 1, '#d06a3e');
     R(fx + 7, fy + 2, 1, 5, '#e8e2d2'); R(fx + 6, fy + 6, 3, 1, '#c9c2ae'); R(fx + 7, fy + 1, 1, 1, tr >= 3 ? '#e8b545' : '#b98a34');
     for (let q = 0; q < 3; q++) { R(fx + 1 + q * 2 + (q === 2 ? 7 : 0), fy + 5, 2, 2, ['#b93a2e', '#f1ead8', '#3a6ea8'][q]); R(fx + 1 + q * 2 + (q === 2 ? 7 : 0), fy + 7, 2, 1, '#8a6a3a'); }
     const sp = Math.sin(T * 6) > 0 ? 1 : 0; R(fx + 10, fy + 3, 3, 2, '#8f8676'); R(fx + 11, fy + 3, 1, 1, '#6fa8c8'); R(fx + 11, fy + 1 + sp, 1, 2 - sp, '#cfe6f2'); }
-  // the temple on its podium, gold at the gable
-  { const px = tx + 8, py = ty - 20; R(px - 1, py + 10, 12, 2, '#c9c2ae'); R(px, py + 3, 10, 7, '#e8e2d2'); for (let q = 0; q < 5; q++) R(px + q * 2 + (q > 2 ? 1 : 0), py + 4, 1, 6, '#c9c2ae'); for (let q = 0; q < 3; q++) R(px + q, py + 2 - q, 10 - q * 2, 1, q === 0 ? '#d8d2c0' : '#e8e2d2'); R(px + 4, py - 1, 2, 1, '#e8b545'); R(px + 4, py + 7, 2, 3, '#3a2416'); R(px + 2, py + 12, 6, 1, '#b5ad9c'); if (lit) R(px + 4, py + 8, 2, 1, '#f5c04a'); }
+  // houses under the north wall, east of the street (the temple stands outside the walls, with the arena)
+  house(tx + 8, Y0 + 9, 5, 40); house(tx + 14, Y0 + 9, 4, 41);
   // the baths, under a dome, the hot room steaming
   { const bx = tx + 8, by = ty + 3; R(bx, by + 2, 9, 5, '#e2d6b8'); R(bx + 8, by + 2, 1, 5, '#c4b898'); for (let q = 0; q < 3; q++) R(bx + 1 + q, by + 1 - q, 7 - q * 2, 1, q ? '#c8683e' : '#b5522e'); R(bx + 2, by + 4, 1, 2, '#3a2a1c'); R(bx + 5, by + 4, 1, 2, lit ? '#f5c04a' : '#3a2a1c'); R(bx, by + 7, 9, 1, '#a89c88'); }
   // a block of flats, a granary, and trees in a garden
@@ -3484,16 +3483,172 @@ function drawTown(ctx, T, R, tx, ty, tr, night) {
   // Outside the walls: the poor live against them. A few hovels with a patch of beans each, a hayrick, a well with its
   // sweep; none of it on a road. And the wall itself has stood a long time: darker courses, ivy, weeds at its foot.
   { const dry = (px, py) => { const k = wildTile(px, py); return k !== T_ROAD && k !== T_BRIDGE && k < T_WATER; };
-    const hovel = (hx, hy, i) => { if (!dry(hx + 3, hy + 2) || !dry(hx + 3, hy + 8)) return; R(hx - 1, hy + 5, 8, 1, 'rgba(0,0,0,.2)'); house(hx, hy + 1, 5 + (i % 2), 60 + i);
+    const hovel = (hx, hy, i) => { if (!dry(hx + 3, hy + 2) || !dry(hx + 3, hy + 8) || outPlot(hx + 3, hy + 4, 10)) return; R(hx - 1, hy + 5, 8, 1, 'rgba(0,0,0,.2)'); house(hx, hy + 1, 5 + (i % 2), 60 + i);
       for (let q = 0; q < 3; q++) { R(hx - 1 + (i % 2 ? 8 : -7), hy + 2 + q * 2, 6, 1, q % 2 ? '#6a8a3e' : '#7a9a48'); } R(hx - 2 + (i % 2 ? 8 : -7), hy + 1, 8, 1, '#6b4f2c'); };
     hovel(X0 - 15, ty - 14, 0); hovel(X0 - 13, ty + 15, 1); hovel(X1 + 9, Y0 - 2, 2); hovel(tx - 2, Y1 + 12, 3); hovel(X0 + 6, Y1 + 13, 4);
-    if (dry(X1 + 12, Y0 + 14)) { const rx2 = X1 + 10, ry2 = Y0 + 12; R(rx2 - 1, ry2 + 5, 8, 1, 'rgba(0,0,0,.2)'); for (let q = 0; q < 5; q++) R(rx2 + Math.max(0, 2 - q), ry2 + q, 6 - Math.max(0, 2 - q) * 2 + (q > 2 ? 0 : 0), 1, q % 2 ? '#d9c070' : '#e6d088'); R(rx2 + 3, ry2 - 2, 1, 2, '#6b4f2c'); }      // the rick
+    if (dry(X1 + 12, Y0 + 14) && !outPlot(X1 + 12, Y0 + 14, 10)) { const rx2 = X1 + 10, ry2 = Y0 + 12; R(rx2 - 1, ry2 + 5, 8, 1, 'rgba(0,0,0,.2)'); for (let q = 0; q < 5; q++) R(rx2 + Math.max(0, 2 - q), ry2 + q, 6 - Math.max(0, 2 - q) * 2 + (q > 2 ? 0 : 0), 1, q % 2 ? '#d9c070' : '#e6d088'); R(rx2 + 3, ry2 - 2, 1, 2, '#6b4f2c'); }      // the rick
     if (dry(X0 - 8, Y1 + 9)) { const wx2 = X0 - 9, wy2 = Y1 + 8; R(wx2, wy2 + 3, 5, 1, 'rgba(0,0,0,.2)'); R(wx2, wy2, 4, 3, '#a39a84'); R(wx2, wy2, 4, 1, '#c9c2ae'); R(wx2 + 1, wy2 + 1, 2, 1, '#3a5a7a'); R(wx2 + 5, wy2 - 6, 1, 9, '#6b4f2c'); R(wx2 + 1, wy2 - 6, 7, 1, '#8a6a3a'); R(wx2 + 1, wy2 - 5, 1, 4, '#4a3620'); }      // the well, and its sweep
     for (let q = 0; q < W + 4; q += 3) { const hq = hv(q + 800); if (hq > 0.45) R(X0 - 2 + q, Y1 + 4 - (hq > 0.8 ? 1 : 0), 1, hq > 0.8 ? 2 : 1, hq > 0.7 ? '#6f9a48' : '#8aa652'); }                // weeds along the foot of the south wall
     for (let q = 0; q < 16; q++) { const px = X0 - 2 + Math.floor(hv(q + 840) * (W + 3)), py = Y1 - 1 + Math.floor(hv(q + 860) * 4); R(px, py, 2, 1, q % 3 ? 'rgba(90,80,62,.35)' : 'rgba(236,228,206,.4)'); }      // old stone and new, course by course
     for (const [ix, n] of [[X0 + 9, 5], [X1 - 14, 4], [tx - 30, 3]]) for (let q = 0; q < n; q++) { R(ix + (q % 2), Y1 + 3 - q, 2 - (q % 2 && q > 2 ? 1 : 0), 1, q % 2 ? '#3f7032' : '#4c8a3a'); }      // ivy climbing it
     for (let q = 0; q < Y1 - Y0; q += 4) { const hq = hv(q + 900); if (hq > 0.5) R(X1 + 2, Y0 + 2 + q, 1, 1, '#6f9a48'); if (hq < 0.4) R(X0 - 3, Y0 + 3 + q, 1, 1, '#8aa652'); }      // and along the side walls
   }
+}
+
+// ---------- the places under the walls ----------
+// The arena, the temple, the record house and the tavern (OUT_PLACES, in wilds.js) stand outside the town, a bowshot
+// from its east gate. Like the town they are drawn live, because they change: the arena is as great as the school's
+// name has made the games (arenaLevel, in village.js: a pit, a ring of timber, an amphitheatre of stone, the great
+// arena, and that arena dressed for the Emperor), full on a games day and barred in a month without any; your own
+// shrine stands in the temple's precinct as you have built it; and the lamps are lit after dark.
+// Each is drawn from its doorstep (p.x, p.y), which is where the column goes in. o: what the day is (games, shut,
+// lit: lamps showing), and which arena (L) and shrine (shrine) stand.
+function drawOutPlace(p, T, R, o) {
+  const x = Math.round(p.x), y = Math.round(p.y) - 2, lit = !!o.lit, fl = Math.sin(T * 11 + x) > 0 ? 1 : 0, hv = q => wildHash(q, x, 1700);
+  const torch = (qx, qy) => { R(qx, qy - 3, 1, 4, '#3a2a1c'); if (lit) { R(qx, qy - 5 - fl, 1, 2 + fl, '#f5c04a'); R(qx, qy - 6 - fl, 1, 1, '#fff0b0'); } };
+  const flag = (fx, fy, c, h) => { const g0 = prov.gustNow || 0, bl = provWind(fx, fy, T, g0) + g0 * 0.4; R(fx, fy - (h || 7), 1, h || 7, '#5a4326');
+    if (bl < 0.06) { R(fx + 1, fy - (h || 7), 2, 4, c); return; }
+    const wv = Math.sin(T * (bl > 0.6 ? 11 : 5) + fx) > 0 ? 1 : 0; R(fx + 1, fy - (h || 7) + wv, 3, 3, c); R(fx + 4, fy - (h || 7) + 1 - wv + 1, 2, 2, shade(c, 0.85)); };
+  // The ground about it: worn to earth by feet and carts, raggedly, as it is round the town.
+  { const rx = p.w / 2 + 5, ry = p.h / 2 + 4, mx = x, my = y - p.h / 2 + 5, bare = prov.landSe === 3 ? 1 - 0.6 * Math.min(1, (prov.white || 0) * 1.5) : 1;
+    for (let dy = -ry; dy <= ry; dy++) {
+      const k = 1 - (dy * dy) / (ry * ry); if (k <= 0) continue;
+      const w = Math.round(rx * Math.sqrt(k) + (hv(dy + 500) - 0.5) * 6), cx = Math.round(mx + (hv(dy + 560) - 0.5) * 4), w2 = w - 5 - Math.floor(hv(dy + 620) * 4);
+      R(cx - w, my + dy, w * 2, 1, 'rgba(160,146,96,' + (0.3 * bare).toFixed(3) + ')');
+      if (w2 > 0) R(cx - w2, my + dy, w2 * 2, 1, 'rgba(190,170,122,' + (0.4 * bare).toFixed(3) + ')');
+    } }
+  if (p.key === 'arena') {
+    // ----- the arena -----
+    const L = o.L, K = [[13, 6, 0], [15, 7, 2], [18, 8, 5], [21, 9, 7], [21, 9, 7]][L], rx = K[0], ry = K[1], wh = K[2], cy = y - wh - ry - 1;
+    const purple = '#7a2a8a', gold = '#e8b545';
+    const hw = (dy, a, b) => Math.round(a * Math.sqrt(Math.max(0, 1 - (dy * dy) / (b * b + 0.4))));
+    const ring = (a, b, far, near, oy) => { for (let dy = -b; dy <= b; dy++) { const w = hw(dy, a, b); R(x - w, cy + dy + (oy || 0), w * 2 + 1, 1, dy < 0 ? far : near); } };
+    const on = (an, k) => [x + Math.cos(an) * rx * k, cy + Math.sin(an) * ry * k];
+    if (L === 0) {
+      // the village pits: a hole dug in a field, the earth thrown up round it for people to stand on, and a rail
+      ring(rx, ry, 'rgba(0,0,0,.2)', 'rgba(0,0,0,.2)', 2);
+      ring(rx, ry, '#86a658', '#6a8a44'); ring(rx - 3, ry - 2, '#a68c5a', '#8f7748'); ring(rx - 6, ry - 3, '#cfae6f', '#d6b87c');
+      for (let q = 0; q < 12; q++) { const [sx, sy] = on(q / 12 * 6.283 + 0.3, 0.62); if (Math.abs(sx - x) < 3 && sy > cy) continue; R(sx, sy - 1, 1, 2, '#5e4426'); }      // the rail, on its posts
+      R(x - 2, cy + ry - 1, 4, y - cy - ry + 3, '#b59a64');                                                    // the track down to it from the road
+      R(x - rx - 9, cy + 1, 7, 4, '#d8cca8'); R(x - rx - 9, cy + 1, 7, 1, '#efe6cf'); R(x - rx - 6, cy - 1, 1, 2, '#5a4326'); R(x - rx - 7, cy + 3, 2, 2, '#3a2a1c');      // the tent where the men wait
+      R(x + rx + 3, cy + 3, 6, 3, '#8a6a3a'); R(x + rx + 3, cy + 2, 6, 1, '#a8834a'); R(x + rx + 4, cy + 5, 2, 2, '#3a2a1c');                                          // and a cart
+    } else if (L === 1) {
+      // a ring of timber: a palisade, with benches inside it
+      ring(rx, ry, 'rgba(0,0,0,.22)', 'rgba(0,0,0,.22)', wh + 1);
+      for (let dy = 0; dy <= ry; dy++) { const w = hw(dy, rx, ry); R(x - w, cy + dy + 1, w * 2 + 1, wh, dy % 2 ? '#6b4f2c' : '#7a5a34'); }
+      ring(rx, ry, '#a8834a', '#8a6a3a'); ring(rx - 2, ry - 1, '#c9a763', '#a8894f'); ring(rx - 4, ry - 2, '#8a6a3a', '#7a5a34'); ring(rx - 6, ry - 3, '#cfae6f', '#d6b87c');
+      for (let q = -rx + 2; q < rx - 1; q += 3) R(x + q, cy + hw(0, 1, 1) + ry - Math.round((q * q) / (rx * rx) * ry) + 1, 1, wh, '#5e4426');      // its posts
+      R(x - 2, y - wh - 1, 5, wh + 1, o.shut ? '#5e4426' : '#2a1a12'); R(x - 3, y - wh - 2, 7, 1, '#94703f');
+      if (!o.shut) { flag(x - rx + 2, cy - ry + 3, o.games ? '#c23b2e' : '#c9a21e'); flag(x + rx - 3, cy - ry + 3, o.games ? '#c23b2e' : '#c9a21e'); }
+    } else {
+      // stone: an amphitheatre, and then the great arena, its wall in arcades below the seats
+      const rim = L === 2 ? '#cfc4a4' : '#e0d6c4', face = L === 2 ? '#b8ab8c' : '#c9bca8', deep = L === 2 ? '#8f846e' : '#a39a84';
+      ring(rx + 1, ry, 'rgba(0,0,0,.22)', 'rgba(0,0,0,.22)', wh + 2);
+      for (let dy = 0; dy <= ry; dy++) { const w = hw(dy, rx, ry); R(x - w, cy + dy + 1, w * 2 + 1, wh, face); }                    // the wall, following the curve of the seats
+      for (let q = -rx + 1; q <= rx - 1; q++) { const dy = Math.round(ry * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))), top = cy + dy + 1;
+        if ((q + rx) % 3 === 1) { R(x + q, top + 1, 1, wh > 5 ? 2 : wh - 2, '#3a2e24'); if (wh > 5) R(x + q, top + 4, 1, wh - 5, '#3a2e24'); }      // its arches: one row, and two in the great arena
+        if (L === 4 && (q + rx) % 6 === 4) R(x + q, top, 1, 3, purple); }
+      for (let q = -rx; q <= rx; q++) { const dy = Math.round(ry * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))); R(x + q, cy + dy + wh, 1, 1, deep); }
+      ring(rx, ry, rim, shade(rim, 0.92)); ring(rx - 2, ry - 1, '#b8a888', '#a89a7c'); ring(rx - 4, ry - 2, shade(rim, 0.97), shade(rim, 0.88)); ring(rx - 6, ry - 3, '#b8a888', '#a89a7c');
+      ring(rx - 8, ry - 4, '#5a4a3a', '#5a4a3a'); ring(rx - 9, ry - 5, '#d9b877', '#cfae6f');                                         // the wall round the sand, and the sand
+      if (L >= 3 && !o.shut) for (let q = -rx + 3; q <= rx - 3; q++) { const dy = -Math.round((ry - 1) * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))); R(x + q, cy + dy, 1, 2, L === 4 ? ((q + rx) % 4 < 2 ? purple : gold) : (q + rx) % 4 < 2 ? '#e8dcc0' : '#c23b2e'); }      // the awning, drawn out over the far seats
+      R(x - 3, y - wh, 7, wh + 1, face); R(x - 2, y - wh + 1, 5, wh, o.shut ? '#5e4426' : '#2a1a12'); R(x - 3, y - wh - 1, 7, 1, rim); if (L >= 3) { R(x - 2, y - wh - 2, 5, 1, rim); R(x, y - wh - 3, 1, 1, L === 4 ? gold : rim); }      // the gate
+      if (o.shut) { R(x, y - wh + 1, 1, wh, '#3a2a1c'); R(x - 2, y - 3, 5, 1, '#8a6a3a'); }
+      if (L === 4) { R(x - 5, y - wh, 1, wh, purple); R(x + 5, y - wh, 1, wh, purple); R(x - 1, y, 3, 2, purple); }                    // the Emperor's colours at the gate, and purple laid on the step
+      if (!o.shut) for (const q of L === 2 ? [-rx + 2, rx - 3] : [-rx + 2, -Math.round(rx / 2), Math.round(rx / 2) - 1, rx - 3]) flag(x + q, cy - Math.round(ry * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))) + 2, L === 4 ? (o.games ? gold : purple) : o.games ? '#c23b2e' : '#c9a21e', 6);
+      if (L >= 3) for (const sx of [-7, 6]) { R(x + sx, y - 1, 2, 2, '#a39d8a'); R(x + sx, y - 5, 2, 4, L === 4 ? gold : '#d9d2bd'); R(x + sx, y - 6, 2, 1, L === 4 ? '#fff0b0' : '#e4ddc8'); }      // a statue to either side of the gate
+    }
+    // What is in it. On a games day the seats fill (the bank of a pit holds few; the great arena, the town) and two
+    // men fight on the sand; on other days a man rakes it. In a month without games nothing stirs.
+    if (!o.shut) {
+      const sand = L === 0 ? 0.3 : L === 1 ? 0.3 : 0.4;
+      if (o.games) {
+        for (let q = 0, n = [14, 26, 44, 64, 64][L]; q < n; q++) { const an = hv(q + 40) * 6.283, k = (L === 0 ? 0.74 : 0.56) + hv(q + 90) * (L === 0 ? 0.2 : 0.38), [sx, sy] = on(an, k), up = Math.sin(T * 3 + an * 2) > 0.8 ? 1 : 0; R(sx, sy - up, 1, 1, ['#8a2a20', '#2f6db8', '#e8dcc0', '#c9a21e', '#3f7a5a', '#f1ead8'][q % 6]); }
+        const sw = Math.sin(T * 5) > 0 ? 1 : 0; R(x - 2 + sw, cy - 1, 1, 2, '#d9a57c'); R(x - 2 + sw, cy, 1, 1, '#8a2a20'); R(x + 1 - sw, cy - 1, 1, 2, '#d9a57c'); R(x + 1 - sw, cy, 1, 1, '#2f5a8a'); if (sw) R(x - 1, cy - 1, 2, 1, '#c1c7cc');
+      } else if (o.night < 0.5) { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, [sx, sy] = on(0, (k * 2 - 1) * sand); R(sx, sy - 2, 1, 2, '#d9a57c'); R(sx, sy - 1, 1, 1, '#8a6a4a'); R(sx + (u < 1 ? 1 : -1), sy, 2, 1, '#6b4f2c'); }
+      if (o.games) for (let i = 0; i < 5; i++) { R(x - 7 + i * 3, y - wh - 3 - (i === 2 ? 1 : 0), 3, 1, '#3a2a1c'); R(x - 6 + i * 3, y - wh - 2 - (i === 2 ? 1 : 0), 2, 1 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3]); }      // bunting over the gate
+    }
+    if (L >= 2) { torch(x - 5, y - 1); torch(x + 5, y - 1); }
+    if (o.works) { const kx = x + rx - 2, ky = y, sw = Math.round(Math.sin(T * 0.6) * 2); R(kx, ky - 22, 1, 22, '#6b4f2c'); R(kx - 9, ky - 22, 10, 1, '#7a5a34'); R(kx - 8 + sw, ky - 21, 1, 7, '#3a2a1c'); R(kx - 9 + sw, ky - 14, 3, 2, '#d8cca8'); for (let q = 0; q < 3; q++) { R(x - rx + 2 + q * 7, y - 9, 1, 9, '#8a6a3a'); R(x - rx + 2 + q * 7, y - 6, 7, 1, '#a8834a'); } }      // a greater arena going up: a crane, swinging a block, and scaffolding against the wall
+  } else if (p.key === 'patrons') {
+    // ----- the temple: marble on a podium, six columns across its front, gold at the gable -----
+    R(x - 11, y + 1, 26, 2, 'rgba(0,0,0,.2)');
+    R(x - 12, y - 3, 24, 4, '#c9c2ae'); R(x - 12, y - 3, 24, 1, '#e4ddc8'); R(x + 11, y - 3, 1, 4, '#a39d8a');                              // the podium
+    for (let q = 0; q < 3; q++) { R(x - 5 - q, y - 2 + q, 10 + q * 2, 1, q % 2 ? '#d8d2c0' : '#efe9da'); }                                  // its steps
+    R(x - 10, y - 14, 20, 11, '#b8b09a'); R(x - 2, y - 11, 4, 8, '#3a2416'); R(x - 2, y - 12, 4, 1, '#e3b04a'); if (lit) R(x - 1, y - 7, 2, 3, '#f5c04a');      // the cella, its bronze door, and the lamp within
+    for (let q = 0; q < 6; q++) { const cx = x - 10 + q * 4 - (q > 2 ? 1 : 0) + (q > 2 ? 0 : 0); if (q === 2 || q === 3) { R(x - 10 + (q === 2 ? 7 : 12), y - 14, 2, 11, '#f1ecdc'); R(x - 10 + (q === 2 ? 8 : 13), y - 14, 1, 11, '#cfc8b4'); continue; } R(cx, y - 14, 2, 11, '#f1ecdc'); R(cx + 1, y - 14, 1, 11, '#cfc8b4'); }
+    R(x - 11, y - 15, 22, 1, '#efe9da'); R(x - 11, y - 4, 22, 1, '#e4ddc8');
+    R(x - 11, y - 22, 22, 6, '#b5522e'); R(x - 11, y - 22, 22, 1, '#d06a3e'); for (let q = 1; q < 22; q += 3) R(x - 11 + q, y - 21, 1, 5, '#9a4228');     // the roof, tiled, running back from the gable
+    for (let q = 0; q < 5; q++) R(x - 11 + q * 2, y - 16 - q, 22 - q * 4, 1, q % 2 ? '#ebe5d2' : '#e2dbc6');                                // the pediment
+    R(x - 1, y - 22, 2, 2, '#e8b545'); R(x - 12, y - 16, 1, 1, '#e8b545'); R(x + 11, y - 16, 1, 1, '#e8b545'); R(x - 3, y - 18, 6, 1, '#c9a763');
+    torch(x - 8, y + 1); torch(x + 8, y + 1);
+    for (const sx of [-16, 14]) { R(x + sx, y - 2, 1, 3, '#4a3320'); R(x + sx - 1, y - 9, 3, 7, '#2f5234'); R(x + sx, y - 11, 1, 2, '#3f6844'); }       // a cypress to either side
+    // your shrine in the precinct: an altar, then a little house for the god, then a greater one with gold on it
+    { const l = o.shrine | 0, sx = x + 19, sy = y + 1;
+      if (l === 1) { R(sx, sy - 4, 4, 4, '#d8d2c0'); R(sx - 1, sy - 5, 6, 1, '#f0ebde'); R(sx + 1, sy - 7 - fl, 2, 2 + fl, '#e2702a'); }
+      else if (l >= 2) { const w2 = l === 2 ? 6 : 8, h2 = l === 2 ? 6 : 8; R(sx, sy - h2, w2, h2, '#e8e2d2'); R(sx + 1, sy - h2 + 2, w2 - 2, h2 - 2, '#3a2a1c'); R(sx, sy - h2 + 2, 1, h2 - 2, '#f8f4ea'); R(sx + w2 - 1, sy - h2 + 2, 1, h2 - 2, '#c9c2ae');
+        for (let q = 0; q < 3; q++) R(sx - 1 + q, sy - h2 - q, w2 + 2 - q * 2, 1, q ? '#efe9da' : '#d8d2c0'); R(sx + (w2 >> 1) - 1, sy - h2 - 4, 2, 2, l === 3 ? '#e8b545' : '#d8d2c0'); R(sx + (w2 >> 1) - 1, sy - 3 - fl, 2, 2 + fl, '#e2702a'); }
+      if (o.shrineWork) for (let q = 0; q < 2; q++) { R(sx - 1 + q * 8, sy - 10, 1, 10, '#8a6a3a'); R(sx - 1, sy - 7 + q * 4, 9, 1, '#a8834a'); } }
+  } else if (p.key === 'chronicle') {
+    // ----- the record house: grey stone under a dome, and the stone by its door where the names are cut -----
+    R(x - 11, y + 1, 26, 2, 'rgba(0,0,0,.2)');
+    R(x - 12, y - 11, 24, 12, '#d6d0c0'); R(x - 12, y - 11, 1, 12, '#e8e2d2'); R(x + 10, y - 11, 2, 12, '#b8b2a2'); R(x - 12, y, 24, 1, '#a8a292');
+    for (let q = 0; q < 12; q += 3) R(x - 11 + hv(q) * 18, y - 9 + q % 8, 3, 1, '#c8c2b2');
+    R(x - 13, y - 13, 26, 2, '#8f97a0'); R(x - 13, y - 13, 26, 1, '#aab2ba');                                                               // the cornice
+    for (let dy = -7; dy <= 0; dy++) { const w = Math.round(9 * Math.sqrt(1 - (dy * dy) / 56)); R(x - w, y - 13 + dy, w * 2, 1, dy < -4 ? '#b8c0c8' : '#a0a8b0'); if (w > 3) R(x - w + 1, y - 13 + dy, 3, 1, '#ccd4da'); if (w > 2) R(x + w - 2, y - 13 + dy, 2, 1, '#7d858e'); }      // the dome
+    R(x - 1, y - 22, 2, 2, '#e3b04a');
+    R(x - 3, y - 8, 6, 9, '#5a4326'); R(x - 2, y - 7, 4, 8, '#3a2416'); R(x - 3, y - 9, 6, 1, '#8f97a0'); if (lit) R(x - 1, y - 4, 2, 3, '#f5c04a');
+    for (const q of [-9, 6]) { R(x + q, y - 8, 3, 4, '#3a2e24'); R(x + q, y - 8, 3, 1, '#8a7a5a'); if (lit) R(x + q + 1, y - 7, 1, 2, '#f5c04a'); }
+    R(x - 4, y + 1, 8, 1, '#b8b2a2');
+    R(x + 15, y - 7, 4, 8, '#c9c2ae'); R(x + 15, y - 7, 1, 8, '#e4ddc8'); R(x + 15, y - 8, 4, 1, '#e4ddc8'); for (let q = 0; q < 3; q++) R(x + 16, y - 5 + q * 2, 2, 1, '#8a8478');      // the stone of names
+    torch(x - 6, y + 1);
+  } else {
+    // ----- the tavern: timber and plaster under brown tile, a vine over its yard, and its sign out -----
+    R(x - 11, y + 1, 26, 2, 'rgba(0,0,0,.2)');
+    R(x - 12, y - 9, 22, 10, '#e2d2a8'); R(x - 12, y - 9, 1, 10, '#f0e2bc'); R(x + 8, y - 9, 2, 10, '#c4b48c'); R(x - 12, y, 22, 1, '#b8a67c');
+    for (const q of [-12, -5, 3, 9]) R(x + q, y - 9, 1, 10, '#5a3c20'); R(x - 12, y - 5, 22, 1, '#5a3c20');                                 // its timbers
+    R(x - 13, y - 16, 24, 7, '#7a5232'); R(x - 13, y - 16, 24, 1, '#9a6a42'); for (let q = 0; q < 24; q += 3) R(x - 13 + q, y - 15, 1, 6, '#684428'); R(x - 13, y - 13, 24, 1, '#9a6a42'); R(x - 13, y - 10, 24, 1, '#55361e');
+    R(x + 4, y - 20, 3, 5, '#8f8a84'); R(x + 4, y - 20, 3, 1, '#b5b0a8');                                                                    // the chimney
+    R(x - 2, y - 6, 4, 7, '#5a4326'); R(x - 1, y - 5, 2, 6, lit ? '#f5c04a' : '#3a2416');
+    for (const q of [-9, 5]) { R(x + q, y - 8, 2, 2, lit ? '#f5c04a' : '#3a2e24'); R(x + q, y - 4, 2, 3, lit ? '#ffd98a' : '#3a2e24'); }
+    R(x - 5, y - 9, 1, 3, '#3a2a1c'); R(x - 7, y - 6, 4, 4, '#8a2a20'); R(x - 6, y - 5, 2, 2, '#e3b04a');                                    // the sign
+    R(x + 11, y - 9, 1, 10, '#5a3c20'); R(x + 18, y - 9, 1, 10, '#5a3c20'); R(x + 10, y - 10, 10, 1, '#5a3c20'); for (let q = 0; q < 9; q += 2) R(x + 10 + q, y - 11 + (q % 4 ? 0 : 1), 2, 2, prov.landSe === 3 ? '#6b5a3a' : prov.landSe === 2 ? '#a8742a' : '#4c7f38');      // the vine, on its poles
+    R(x + 12, y - 2, 6, 1, '#8a6a3a'); R(x + 12, y - 1, 1, 2, '#5a4326'); R(x + 17, y - 1, 1, 2, '#5a4326');                                // a table under it
+    R(x - 17, y - 4, 4, 5, '#7a5a2a'); R(x - 17, y - 4, 4, 1, '#3a2a1c'); R(x - 17, y - 2, 4, 1, '#3a2a1c'); R(x - 16, y - 7, 3, 3, '#7a5a2a'); R(x - 16, y - 7, 3, 1, '#3a2a1c');      // barrels by the wall
+    torch(x + 2, y - 1);
+  }
+}
+// What each of them shows today.
+function outLook(p) {
+  const key = p.key, W = (G && G.works) || {};
+  return { L: typeof arenaLevel === 'function' ? arenaLevel() : 2, games: isGamesDay(), shut: key === 'arena' && arenaShut(), shrine: (G.fac && G.fac.shrine) | 0, works: key === 'arena' && W.arena !== undefined, shrineWork: W.shrine !== undefined };
+}
+// All four, on the map: each with the snow that lies on it in winter (provSnowCap), and its lamps after dark.
+function drawOutPlaces(ctx, T, R, inView, night, lamps, snowOn) {
+  if (typeof arenaRaised === 'function') arenaRaised();
+  for (const p of OUT_PLACES) {
+    if (!inView(p.x, p.y - p.h / 2, 60)) continue;
+    const o = Object.assign(outLook(p), { lit: night > 0.3, night });
+    drawOutPlace(p, T, R, o);
+    if (snowOn > 0.03) { const ox = Math.round(p.x) - 50, oy = Math.round(p.y) - 56;
+      const cap = provSnowCap('out:' + p.key + ':' + o.L + o.shrine + (o.shut ? 's' : ''), 100, 72, (c, t) => drawOutPlace(p, t, (px, py, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(px) - ox, Math.round(py) - oy, w, h); }, Object.assign({}, o, { lit: false, games: false, works: false, shrineWork: false, night: 1 })), (r, g, b) => (r === 0xd9 && g === 0xb8 && b === 0x77) || (r === 0xcf && g === 0xae && b === 0x6f) || (r === 0xd6 && g === 0xb8 && b === 0x7c) ? 0.6 : 0);
+      ctx.globalAlpha = snowOn; ctx.drawImage(cap, ox, oy); ctx.globalAlpha = 1; }
+    if (lamps) provGlow(ctx, p.x, p.y - 3, p.key === 'arena' ? 20 : 13, '255,180,90', (0.05 * lamps).toFixed(3));
+  }
+}
+// Whoever is about them, standing for himself among the travellers and the column (provRec): the school's own men at
+// liberty outside the tavern, a priest on the temple steps, the town going in at the arena on a games day and an old
+// watchman at its gate in a month without any, a clerk at the record house door.
+function drawOutFolk(ctx, T, inView, night) {
+  if (night > 0.6) return;
+  const man = (mx, my, o) => { if (!inView(mx, my, 20)) return; provAt(mx, my, 6); provMan(ctx, mx, my, Object.assign({ face: 'down', t: T, walk: 0, moving: false, tunic: '#8a6a4a', hair: '#3a2a1c', hood: prov.rainy ? '#5a4a38' : null }, o)); };
+  const A = outPlace('arena'), Tp = outPlace('patrons'), Ch = outPlace('chronicle'), Tv = outPlace('rivals');
+  if (arenaShut()) man(A.x + 9, A.y + 2, { tunic: '#6b6b74', hair: '#8a8478', face: Math.sin(T * 0.2) > 0.6 ? 'left' : 'down' });
+  else if (isGamesDay()) for (let i = 0; i < 4; i++) { const u = (T * 0.06 + i * 0.25) % 1; man(A.x + (i % 2 ? 1 : -1) * (3 + (i >> 1) * 5) * (1 - u * 0.6), A.y + 16 - u * 15, { face: 'up', moving: true, walk: T * 8 + i * 2, tunic: ['#8a4a3a', '#4a6a8a', '#7a7a3a', '#6a4a7a', '#a8763a', '#3f7a5a'][i], hair: i % 2 ? '#2a1c14' : '#6a4a2a', skin: i % 2 ? '#c9966c' : '#e3b48f' }); }
+  { const u = (T * 0.04) % 2, k = u < 1 ? u : 2 - u; man(Tp.x - 7 + k * 14, Tp.y + 3, { tunic: '#f1ead8', hair: '#c9c2b2', skin: '#d9a57c', face: u < 1 ? 'right' : 'left', moving: true, walk: T * 4 }); }
+  man(Ch.x + 8, Ch.y + 2, { tunic: '#e8dcc0', hair: '#8a8a8a', face: Math.sin(T * 0.3) > 0.5 ? 'right' : 'down' });
+  G.roster.filter(g => !g.away && g.injury <= 0 && g.activity === 'rest').slice(0, 3).forEach((g, i) => man(Tv.x + 13 + i * 5, Tv.y + 3 + (i % 2) * 2, { tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin, face: i % 2 ? 'left' : 'right' }));
+  man(Tv.x - 9, Tv.y + 3, { tunic: '#7a7a3a', hair: '#2a1c14', face: Math.sin(T * 0.4) > 0 ? 'right' : 'down' });
 }
 
 // What moves at the landmarks. The land is painted once; these are drawn over it each frame: the beacon's fire, the
@@ -4665,8 +4820,38 @@ function provClick(cv, e) {
   if (!G.field) return;
   const r = cv.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
   const x = prov.big ? u * WILD.W : prov.camX + u * PROV.VW, y = prov.big ? v * WILD.H : prov.camY + v * PROV.VH;
+  const door = outAt(x, y, prov.big ? 30 : 0);      // a click on one of the places under the walls: to its door, and in
+  if (door) { provBound(door.key); if (prov.big) { prov.big = false; render(); } return; }
+  if (!wildFree() && !homeGround(x, y)) { provTied(); return; }
   const p = provPath(G.field.x, G.field.y, x, y);
-  if (p) { prov.path = p; prov.dest = null; prov.big = false; } else prov.hint = performance.now() + 1600;
+  if (p) { prov.path = p; prov.dest = null; prov.bound = null; prov.big = false; } else prov.hint = performance.now() + 1600;
+}
+// Which of the places outside the walls stands at a spot on the map (m: how much room to give a careless hand).
+function outAt(x, y, m) { m = m || 0; return OUT_PLACES.find(p => x > p.x - p.w / 2 - m && x < p.x + p.w / 2 + m && y > p.y - p.h - m && y < p.y + 6 + m) || null; }
+// The column is sent to a place that is not to be had by walking to a spot: to the door of one of the places under the
+// walls, and in at it; or home by the gate, and on to a door in the town (prov.bound: its key, and what to do there).
+function provBound(key, then) {
+  const F = G.field; if (!F) return;
+  const p = outPlace(key), gx = p ? p.x : WILD.TOWN.x + 12, gy = p ? p.y : WILD.TOWN.y;
+  const path = provPath(F.x, F.y, gx, gy) || (p ? null : provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y));
+  if (!path) { prov.hint = performance.now() + 1600; return; }
+  prov.path = path; prov.dest = p ? p.what : 'Home'; prov.bound = { key, then: then || null };
+}
+// A school that may not yet march where it likes (wildFree, in wilds.js) is turned back at the edge of the home ground.
+function provTied() { prov.path = null; prov.tied = performance.now() + 3200; }
+const tiedWord = () => !gateOpen() ? 'THE GATE-CAPTAIN LETS YOU NO FURTHER UNTIL YOU HAVE FOUGHT YOUR FIRST GAMES' : 'YOU HAVE NOBODY TO MARCH OUT WITH: NO FURTHER THAN THIS';
+// In at the door of one of the places outside the walls: the school is home, as it is inside them, and the place's
+// own screen opens, with the master walking about its picture (villagePlace in village.js; places.js).
+function provDoor(p) {
+  const to = prov.bound && prov.bound.key === p.key ? prov.bound : null;
+  prov.bound = null; prov.path = null; prov.trail = []; villageStill();
+  wildLeave(p.key);
+  villagePlace(p.key);
+  ui.tab = p.key;
+  SFX.ui('door'); SFX.music('ludus');
+  render();
+  if (to && to.then) to.then();
+  if (G.pendingEvent) showEvent();
 }
 
 // ---------- roaming bands on the move ----------
@@ -4683,7 +4868,7 @@ function packMind(p) {
   return m;
 }
 function packStep(p, dt) {
-  const F = G.field, m = packMind(p), near = Math.hypot(p.x - F.x, p.y - F.y), chase = p.kind === 'patrol' && near < PACK.near;
+  const F = G.field, m = packMind(p), near = Math.hypot(p.x - F.x, p.y - F.y), chase = p.kind === 'patrol' && near < PACK.near && !homeGround(F.x, F.y);      // (under the walls of the town nobody is hunted)
   m.moving = false;
   if (chase) {                                 // after you: and the way is looked at again as you move
     p.wait = 0; m.plan -= dt;
@@ -4722,25 +4907,28 @@ function provStep(dt) {
   const F = G.field, k = vil.keys, kx = (k.r ? 1 : 0) - (k.l ? 1 : 0), ky = (k.d ? 1 : 0) - (k.u ? 1 : 0);
   const camped = performance.now() - (prov.night || -1e9) < CAMP_MS - 300;                    // night has fallen: nobody walks until it lifts
   const x0 = F.x, y0 = F.y, sp = camped ? 0 : PROV.SPEED * wildPace(F.x, F.y) * dt;
+  const tied = !wildFree(), may = (x, y) => wildWalk(x, y) && (!tied || homeGround(x, y) || !homeGround(F.x, F.y));      // (a school that may not go further is held to the home ground; one that is somehow beyond it may always come back)
   if (kx || ky) {
-    prov.path = null;
+    prov.path = null; prov.bound = null;
     const n = Math.hypot(kx, ky), dx = kx / n * sp, dy = ky / n * sp;
-    if (wildWalk(F.x + dx, F.y)) F.x += dx;
-    if (wildWalk(F.x, F.y + dy)) F.y += dy;
+    if (tied && wildWalk(F.x + dx, F.y + dy) && !may(F.x + dx, F.y + dy)) prov.tied = performance.now() + 3200;
+    if (may(F.x + dx, F.y)) F.x += dx;
+    if (may(F.x, F.y + dy)) F.y += dy;
     prov.face = faceOf(kx, ky, prov.face);
   } else if (prov.path && !F.fight && !G.pendingEvent) {
     let left = sp;
-    while (prov.path.length && left > 0) {
+    while (prov.path && prov.path.length && left > 0) {
       const t = prov.path[0], dx = t.x - F.x, dy = t.y - F.y, d = Math.hypot(dx, dy);
+      if (tied && !may(t.x, t.y)) { provTied(); break; }
       prov.face = faceOf(dx, dy, prov.face);
       if (d <= left) { F.x = t.x; F.y = t.y; left -= d; prov.path.shift(); } else { F.x += dx / d * left; F.y += dy / d * left; left = 0; }
     }
-    if (!prov.path.length) prov.path = null;
+    if (prov.path && !prov.path.length) prov.path = null;
   }
   const moved = Math.hypot(F.x - x0, F.y - y0);
   prov.moving = moved > 0.01;
   prov.still = prov.moving ? 0 : (prov.still || 0) + dt;      // how long it has stood
-  if (moved > 0 && wildMarched(moved, wildPace(F.x, F.y))) {            // a day's march done: night, and tomorrow they go on
+  if (moved > 0 && !homeGround(F.x, F.y) && wildMarched(moved, wildPace(F.x, F.y))) {            // a day's march done: night, and tomorrow they go on (a walk under the walls, between the gate and the arena, is no part of a march)
     prov.night = performance.now(); SFX.ui('camp'); save();
     fieldDayDone();
     if (!G.field) return;
@@ -4748,6 +4936,7 @@ function provStep(dt) {
   }
   if (prov.moving) {
     prov.walk += dt * 10;
+    wildFar();
     const last = prov.trail[0];
     if (!last || Math.hypot(last.x - F.x, last.y - F.y) > 5) { prov.trail.unshift({ x: F.x, y: F.y }); if (prov.trail.length > 16) prov.trail.pop(); }
     const knew = prov.known;
@@ -4765,24 +4954,32 @@ function provStep(dt) {
   const town = Math.hypot(F.x - WILD.TOWN.x, F.y - WILD.TOWN.y);
   if (town > 44) F.armed = true;
   if (town < 15 && F.armed) { provHome(); return; }
+  // The doors of the places under the walls. A door opens to the column when it stops on the doorstep, or walks at the
+  // door from it; marching by does not. Having come out at a door, it does not go straight in again unless it is sent.
+  { const dp = OUT_PLACES.find(p => Math.hypot(p.x - F.x, p.y - F.y) < DOOR_REACH), sent = dp && prov.bound && prov.bound.key === dp.key;
+    if (!dp) F.door = null;
+    else if (!prov.path && (sent || (F.door !== dp.key && (kx || ky ? ky < 0 : true)))) { provDoor(dp); return; } }
   const pack = F.packs.find(p => Math.hypot(p.x - F.x, p.y - F.y) < 12);
-  if (pack && fieldParty().length) {
+  if (pack && fieldParty().length && !homeGround(F.x, F.y)) {
     wildFight(pack.kind === 'wolves' ? 'A wolf pack' : 'An outlaw patrol', packFoes(pack), 'forest', 'pack', { tier: pack.tier, pack: pack.id });
     villageStill(); startWildFight();      // the way it was going is kept: it goes on when the fight is done
     return;
   }
-  const here = wildSites().find(s => Math.hypot(s.x - F.x, s.y - F.y) < 13);
+  const here = tied ? null : wildSites().find(s => Math.hypot(s.x - F.x, s.y - F.y) < 13);
   if (here && F.at !== here.id) { F.at = here.id; if (wildVisit(here)) { villageStill(); save(); showEvent(); return; } }
   else if (!here) F.at = null;
-  if (moved && wildWalked(moved)) { villageStill(); save(); showEvent(); }      // something on the road: when it is settled the column goes on to where it was bound
+  if (moved && !tied && wildWalked(moved)) { villageStill(); save(); showEvent(); }      // something on the road: when it is settled the column goes on to where it was bound
 }
-// Back through the gate.
+// Back through the gate: and, if the column was sent to a door in the town, on to it.
 function provHome() {
+  const to = prov.bound; prov.bound = null;
   prov.path = null; prov.trail = []; villageStill();
   wildLeave();
-  vil.x = 566; vil.y = 83; vil.at = null; vil.path = null; vil.face = 'left';
+  vil.out = null; vil.inside = null; vil.enter = null; vil.leaving = null; vil.bound = null;
+  vil.x = 566; vil.y = 83; vil.at = null; vil.path = null; vil.then = null; vil.face = 'left';
   SFX.music('ludus');
   render();
+  if (to && !outPlace(to.key)) villageWalkTo(to.key, to.then);
   if (G.pendingEvent) showEvent();
 }
 
@@ -4876,6 +5073,7 @@ function provHover() {
   const m = prov.mouse, F = G.field;
   if (!m || !F) return null;
   const x = prov.big ? m.u * WILD.W : prov.camX + m.u * PROV.VW, y = prov.big ? m.v * WILD.H : prov.camY + m.v * PROV.VH, reach = prov.big ? 46 : 15;
+  if (!prov.big) { const op = outAt(x, y, 0); if (op) return { out: op, x: op.x, y: op.y }; }
   let best = null, bd = reach;
   for (const st of wildSites()) { if (!siteKnown(st)) continue; const d = Math.hypot(st.x - x, st.y - y); if (d < bd) { bd = d; best = st; } }
   if (!best && (Math.hypot(WILD.TOWN.x - x, WILD.TOWN.y - y) < reach + 8 || (x > WILD.TOWN.x - 46 && x < WILD.TOWN.x + 21 && y > WILD.TOWN.y - 30 && y < WILD.TOWN.y + 14))) return { home: true, x: WILD.TOWN.x, y: WILD.TOWN.y };
@@ -4902,6 +5100,8 @@ const loreOf = n => taleLore(n) || LORE[n];
 function hoverLines(hv) {
   if (hv.kind === 'tale') { const T = TALES[hv.tale], t = taleOf(hv.tale), dz = siteDanger(hv);
     return [[[hv.name.toUpperCase(), '#f5d584'], [hv.waiting ? 'Waiting for anybody who will listen.' : T.name + ': the story leads here.', '#d8c8a8']].concat(dz ? [] : [['No fight is looked for.', '#9fce86']], [[wayTo(hv.x, hv.y).toUpperCase() + '  -  CLICK TO MARCH THERE', '#a8947a']]), dz]; }
+  if (hv.out) { const info = PLACE_INFO[hv.out.key].split(': '), here = G.field.door === hv.out.key && Math.hypot(hv.x - G.field.x, hv.y - G.field.y) < DOOR_REACH + 2;
+    return [[[info[0], '#f5d584'], [info[1].charAt(0) + info[1].slice(1).toLowerCase() + '.', '#f2e6cc'], [typeof villageStatus === 'function' ? villageStatus(hv.out.key) : '', '#d8c8a8'], [here ? 'YOU ARE AT ITS DOOR  -  CLICK TO GO IN' : 'CLICK TO GO IN  -  IT COSTS NO TIME', '#a8947a']], 0]; }
   if (hv.home) return [[['HOME', '#f5d584'], ['Walk in at the gate to go home.', '#f2e6cc'], [wayTo(hv.x, hv.y).toUpperCase(), '#a8947a']], 0];
   if (hv.landmark) return [[[hv.name.toUpperCase(), '#f2e6cc']].concat(loreOf(hv.name) ? [[loreOf(hv.name), taleLore(hv.name) ? '#f5d584' : '#f2e6cc']] : [], [[(hv.dw ? 'It stands in ' : 'A landmark of ') + wildRegion(hv.x, hv.y) + '.', '#d8c8a8']], !hv.dw && landUse(hv.name) && !landUse(hv.name).off ? [['Here: ' + landUse(hv.name).verb.toLowerCase() + (landUse(hv.name).cost ? ' (' + landUse(hv.name).cost + ' denarii)' : '') + '.', '#c9b47e']] : []), 0];
   const done = siteDone(hv), mark = wildMap().marks[hv.id] && !done, dz = siteDanger(hv);
@@ -5684,6 +5884,7 @@ function drawProvince(cv, T) {
   if (inView(tx, ty, 70)) { drawTown(ctx, T, R, tx, ty, tier(), dark);
     if (snowOn > 0.03) { ctx.globalAlpha = snowOn; ctx.drawImage(townSnow(Math.round(tx), Math.round(ty), tier()), Math.round(tx) - 72, Math.round(ty) - 44); ctx.globalAlpha = 1; }
     if (lamps) for (const [lx, ly, lr] of [[-31, -12, 20], [-12, -16, 18], [-30, 4, 18], [-8, 2, 20], [10, -6, 16], [22, 3, 9]]) provGlow(ctx, tx + lx, ty + ly, lr, '255,180,90', (0.035 * lamps).toFixed(3)); }      // the town, lit: its streets, and a torch at the east gate
+  drawOutPlaces(ctx, T, R, inView, dark, lamps, snowOn);      // the arena, the temple, the record house and the tavern, under its walls
   // places: the ones you have come upon, and anything a clue has marked
   const sites = wildSites();
   for (const s of sites) { if (!inView(s.x, s.y, 30) || !siteShown(s) || !wildSeen(s.x, s.y)) continue; if (M.marks[s.id] && !siteDone(s)) provInkIcon(ctx, s, T); provIcon(ctx, s, T, siteDone(s));
@@ -5697,7 +5898,7 @@ function drawProvince(cv, T) {
     for (let i = 0; i < n; i++) { const q = (T * 0.28 + i / n) % 1; ctx.globalAlpha = 0.5 * (1 - q) * (1 - 0.35 * blow); R(sx + Math.sin(q * 5 + i) * 3 * (1 - 0.6 * blow) + q * (6 + 30 * blow), sy - q * (22 - 13 * blow), 3 + Math.round(q * 3), 2 + Math.round(q * 2), '#d8d4cc'); } ctx.globalAlpha = 1; };
   prov.white = wx.white || 0; prov.wetNow = wx.wet || 0;      // (for the track the column leaves: see provStep)
   prov.rainy = wx.rain > 0.25 || wx.snow > 0.25; prov.dry = !prov.rainy && !(wx.wet > 0.25) && !(wx.white > 0.2);      // hoods go up in the one, and dust rises off the roads in the other
-  provRec.begin(); provMovers(provRec.ctx, T, provRec.R, inView); drawMarks(provRec.ctx, T, provRec.R, inView, dark, smoke, ctx);
+  provRec.begin(); provMovers(provRec.ctx, T, provRec.R, inView); drawMarks(provRec.ctx, T, provRec.R, inView, dark, smoke, ctx); drawOutFolk(provRec.ctx, T, inView, dark);
   provRec.paint(ctx, camX, camY, prov.sunNow);
   if (lamps) provRec.lamps(g => {      // those who carry a light: the flame of it, and its round on the ground
     const fk = g.folk ? PROV.FIG : 1, lx = Math.round(g.x) + Math.round(4 * fk), ly = Math.round(g.y) - Math.round(11 * fk), fl = Math.sin(T * 11 + g.x) > 0 ? 1 : 0;
@@ -5717,6 +5918,7 @@ function drawProvince(cv, T) {
   }
   // smoke from the town's hearths, and from any camp you can see
   if (inView(tx, ty, 70)) { smoke(tx + 12, ty + 1, 4); smoke(tx - 18, ty + 2, 3); smoke(tx - 6, ty - 22, 3); }
+  { const tv = outPlace('rivals'); if (inView(tv.x, tv.y, 40)) smoke(tv.x + 5, tv.y - 23, 3); }      // and from the tavern's
   // the water running in the aqueduct, down from the hills to the town: light travelling along the channel
   if (prov.aqLine) { const L2 = prov.aqLine, lens = []; let tot = 0; for (let q = 0; q < L2.length - 1; q++) { lens.push(Math.hypot(L2[q + 1][0] - L2[q][0], L2[q + 1][1] - L2[q][1])); tot += lens[q]; }
     const n = Math.max(1, Math.floor(tot / 13));
@@ -5798,6 +6000,19 @@ function drawProvince(cv, T) {
   const tag0 = (x, y, text, col, bg, pips) => { const tw = provTextW(text), w = tw + 6 + (pips ? pips * 5 + 2 : 0), x0 = Math.round(x - w / 2); x = x0 + w / 2; R(x0, y - 7, w, 9, bg || 'rgba(24,16,10,.82)'); provText(ctx, text, x0 + 3, y - 5, col || '#f2e6cc'); for (let i = 0; i < (pips || 0); i++) { R(x - w / 2 + tw + 6 + i * 5, y - 5, 4, 4, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 2, 2, 2, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 4, 1, 1, '#2a1a0c'); R(x - w / 2 + tw + 9 + i * 5, y - 4, 1, 1, '#2a1a0c'); } };
   const tag = (x, y, ...rest) => { if (LU <= 1) return tag0(x, y, ...rest); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(LU, LU); tag0(0, 0, ...rest); ctx.restore(); };      // the same, grown about the spot it names
   if (inView(tx, ty, 70)) tag(tx - 12, ty - 38, 'HOME', '#2a1a0c', '#f5d584');
+  // The places under the walls are always named, as the doors of the town are: the arena with the day of its games,
+  // and how many bouts wait there. Whichever the mouse is on, or the column is bound for, is in gold; and the
+  // steward's arrow stands over the one he wants you at.
+  { const marks = typeof villageMarks === 'function' ? villageMarks() : {}, dg = daysToGames(), hot = prov.hot;
+    for (const p of OUT_PLACES) {
+      if (!inView(p.x, p.y, 60)) continue;
+      const on = hot === p.key || (prov.bound && prov.bound.key === p.key);
+      const text = p.key !== 'arena' ? p.name.toUpperCase() : dg === 0 ? 'ARENA: TODAY' : arenaShut() ? 'ARENA: SHUT' : 'ARENA: ' + dg + ' DAY' + (dg === 1 ? '' : 'S');
+      tag(p.x, p.y + 14, text, on ? '#2a1a0c' : p.key === 'arena' && dg === 0 ? '#f5d584' : '#f2e6cc', on ? '#f5d584' : null);
+      if (marks[p.key]) { const m = String(marks[p.key]), w0 = provTextW(text) + 6, bx = Math.round(p.x - w0 / 2) + w0 + 1; const box = () => { R(0, -7, provTextW(m) + 4, 9, '#c23b2e'); provText(ctx, m, 2, -5, '#fff'); };
+        ctx.save(); ctx.translate(LU <= 1 ? bx : Math.round(p.x) + (bx - Math.round(p.x)) * LU, p.y + 14); ctx.scale(LU, LU); box(); ctx.restore(); }
+      if (typeof ui !== 'undefined' && ui.wayTo === p.key) { const ay = p.y - p.h - 14 + Math.round(Math.sin(T * 6) * 2); R(p.x - 1, ay, 3, 6, '#f5d584'); R(p.x - 3, ay + 6, 7, 1, '#f5d584'); R(p.x - 2, ay + 7, 5, 1, '#f5d584'); R(p.x - 1, ay + 8, 3, 1, '#f5d584'); R(p.x, ay + 9, 1, 1, '#f5d584'); }
+    } }
   for (const s of sites) {
     if (!inView(s.x, s.y, 40)) continue;
     const seen = wildSeen(s.x, s.y), mark = M.marks[s.id] && !siteDone(s);
@@ -5853,8 +6068,9 @@ function drawProvince(cv, T) {
   const hv = provHover();
   if (hv) {
     const [lines, sk] = hoverLines(hv), hx = hv.x - camX, hy = hv.y - camY;
-    ctx.strokeStyle = 'rgba(245,213,132,.8)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(hx) - 11.5, Math.round(hy) - 12.5, 23, 20);
-    provCard(ctx, hx, hy - 8, lines, sk, LU, PROV.VW, PROV.VH);
+    ctx.strokeStyle = 'rgba(245,213,132,.8)'; ctx.lineWidth = 1;
+    if (hv.out) ctx.strokeRect(Math.round(hx - hv.out.w / 2) - 1.5, Math.round(hy - hv.out.h) - 1.5, hv.out.w + 3, hv.out.h + 6); else ctx.strokeRect(Math.round(hx) - 11.5, Math.round(hy) - 12.5, 23, 20);
+    provCard(ctx, hx, hy - (hv.out ? hv.out.h : 8), lines, sk, LU, PROV.VW, PROV.VH);
   }
   // night falls when camp is made, and lifts again
   const nk = (performance.now() - prov.night) / CAMP_MS;
@@ -5866,7 +6082,7 @@ function drawProvince(cv, T) {
     { const nx = Math.round(PROV.VW / 2 - provTextW('NIGHT', 'tall', { fat: 1 }) / 2); provText(ctx, 'NIGHT', nx, 32, '#e8dcc0', 'tall', { fat: 1 }); }      // (in the tall hand, as the regions are named)
     ctx.globalAlpha = 1;
   }
-  const mw = marchWord(), pk = !hv && !mw ? provPeek() : (hv ? provPeek() : null);
+  const mw = marchWord(), pk = hv && hv.out ? null : !hv && !mw ? provPeek() : (hv ? provPeek() : null);      // (a place under the walls says for itself that it costs no time)
   // the two lines along the foot, grown about the middle of the foot (but never wider than the map); a line of words
   // on a dark slip, its middle at the middle of the foot and its top at y
   const foot = (w, f) => { const s = Math.min(LU, (PROV.VW - 8) / w); if (s === 1) return f(); ctx.save(); ctx.translate(PROV.VW / 2, PROV.VH); ctx.scale(s, s); ctx.translate(-PROV.VW / 2, -PROV.VH); f(); ctx.restore(); };
@@ -5876,7 +6092,8 @@ function drawProvince(cv, T) {
     const t = daysWord(pk.days).toUpperCase(), w = provTextW(t) + 8, mx = Math.round(clamp(prov.mouse.u * PROV.VW + 8, 2, PROV.VW - w - 2)), my = Math.round(clamp(prov.mouse.v * PROV.VH + (hv ? 16 : 10), 12, PROV.VH - 36));
     ctx.fillStyle = 'rgba(24,16,10,.88)'; ctx.fillRect(mx, my, w, 9); provText(ctx, t, mx + 4, my + 2, pk.days < 0 ? '#f08a7c' : pk.days === 0 ? '#9fce86' : '#f5d584');
   }
-  const tip = prov.hint > performance.now() ? 'YOU CANNOT WALK THERE' : town(F) < 60 ? 'W A S D OR CLICK TO WALK  -  M FOR THE WHOLE MAP  -  R TO GO HOME' : '';
+  prov.hot = hv && hv.out ? hv.out.key : null;
+  const tip = prov.tied > performance.now() ? tiedWord() : prov.hint > performance.now() ? 'YOU CANNOT WALK THERE' : homeGround(F.x, F.y) && !mw ? 'W A S D OR CLICK TO WALK  -  CLICK A PLACE TO GO IN  -  R TO GO HOME' + (wildFree() ? '  -  M FOR THE WHOLE MAP' : '') : '';
   if (tip) slip(tip, PROV.VH - 17, '#f5d584', 'rgba(24,16,10,.8)');
 }
 const town = F => Math.hypot(F.x - WILD.TOWN.x, F.y - WILD.TOWN.y);
@@ -6187,7 +6404,7 @@ function provFrame(ts) {
       if (G.field && !(arena && !arena.hidden)) {
         // held still (a setting, or the system's wish for less motion), the map is painted while the column is on the move, the
         // mouse is over it or night is falling, and for a few frames after, and otherwise left as it is
-        const kk = vil.keys, moving = prov.dirty || cv._drawnW !== cv.width || prov.path || kk.u || kk.d || kk.l || kk.r || prov.mouse || prov.hint > performance.now() || performance.now() - (prov.night || -1e9) < CAMP_MS + 500;
+        const kk = vil.keys, moving = prov.dirty || cv._drawnW !== cv.width || prov.path || kk.u || kk.d || kk.l || kk.r || prov.mouse || prov.hint > performance.now() || prov.tied > performance.now() || performance.now() - (prov.night || -1e9) < CAMP_MS + 500;
         prov.settle = moving ? 4 : Math.max(0, (prov.settle || 0) - 1);
         if (!ui.still || prov.settle > 0) { prov.dirty = false; cv._drawnW = cv.width; drawProvince(cv, T); }
         if (ts - prov.mini > 400) {
@@ -6283,13 +6500,14 @@ function renderWilds() {
   const head = `<div class="camphead"><div class="title"><span>THE PROVINCE</span><span class="hbtns"><button class="mini ${errands().length || owed().length || bountyLive() || talesOpen().length || G.roster.some(g => g.quest) ? 'primary' : ''}" data-act="quests"${tip('Everything the school has been asked to do: quests from the town, the bounty, journeys promised to your men, and the eagle. Key: Q')}>Quests</button><button class="mini" data-act="help"${tip('Help: how the game works, and the keys. Key: H')}>Help</button><button class="mini" data-act="menu"${tip('Settings, saves, statistics of your house, and quitting.' + (typeof escFree === 'function' && !escFree() ? '' : ' Key: Esc'))}>Menu</button></span></div>
       <div class="stat"${tip('day')}><b>${ic('day')}${G.day}</b><span>Day &middot; ${F.days} out</span></div>
       <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}${G.denarii}</b><span>${stipend() - upkeep() >= 0 ? '+' : ''}${stipend() - upkeep()} a day</span></div>
-      <div class="stat games"${tip('awaygames')}><b>${ic('games')}${dg === 0 ? 'TODAY' : dg + (dg === 1 ? ' day' : ' days')}</b><span>${dg === 0 ? 'Games, without you' : 'Games in town'}</span></div></div>`;
+      <div class="stat games"${tip('awaygames')}><b>${ic('games')}${dg === 0 ? 'TODAY' : dg + (dg === 1 ? ' day' : ' days')}</b><span>${dg === 0 ? 'Games, at the arena' : 'Games at the arena'}</span></div></div>`;
   let body;
   if (sel) body = `<div class="row" style="margin:6px 0"><button data-act="campback">&laquo; Back to the camp</button></div>${gladDetail(sel)}`;
   else body = `<div class="campnow"><canvas id="wildMini" width="240" height="180" data-act="bigmap"${tip('minimap')} style="cursor:pointer"></canvas><div class="nowlist" id="campNow">${campNowHtml()}</div></div>
       <div class="campbtns"><button class="primary" data-act="makecamp"${tip('makecamp')}>Make camp<span class="key">E</span></button>
         <button data-act="scout"${tip(`Spend the day scouting from high ground: the map is uncovered for a long way round${staffLvl('scout') ? ', further for your scout' : '; a scout would see further'}. The men get some rest.`)}>Scout</button>
         <button data-act="wildgo" data-v="home"${tip('Sends the column back to the town gate by the shortest route, and into the town when it arrives. You can still steer away, or click somewhere else, to change course.')}>Go home<span class="key">R</span></button><button data-act="bigmap"${tip('bigmap')}>${prov.big ? 'Close map' : 'Whole map'}<span class="key">M</span></button></div>
+      <div class="outrow"${tip('The four places of the town that stand outside its walls. Click one and the column walks to its door and goes in. It costs no time.')}>${(marks => OUT_PLACES.map(p => `<button class="mini" data-act="wildgo" data-v="${p.key}">${p.name}${marks[p.key] ? ` <i class="vm">${marks[p.key]}</i>` : ''}</button>`).join(''))(villageMarks())}</div>
       ${F.note && F.note.day === G.day ? `<div class="dealmsg ${F.note.ok ? '' : 'bad'}" style="margin:0 0 6px">${F.note.text}</div>` : ''}
       ${lead && M.story < 6 ? `<div class="lead"${tip('eagle')}><b class="gold">The eagle.</b> ${lead}</div>` : ''}
       ${journeys ? `<div class="lead"${tip('A journey you promised one of your men. You have not yet found the place on the map.')}><b class="gold">Promised.</b>${journeys}</div>` : ''}

@@ -73,7 +73,7 @@ const TIPS = {
   away: 'Away from the ludus. He does not train, costs you no food, and cannot fight until he is back.',
   flight: 'A man with very low morale, or one you broke a promise to, may desert while he is away. If he runs, his gear goes with him.',
   quest: 'A personal matter you promised to help him with. It ends at a place out in the province: take the whole school there. See it through and he comes back changed, and will never desert you.',
-  awaygames: 'While the arena is open, games are held in town every fifth day whether you are there or not. If you are out here you miss them: no purse, no fame, and an unanswered challenge still costs you.',
+  awaygames: 'While the arena is open, games are held there every fifth day whether you are there or not. If you are not back at its door that day you miss them: no purse, no fame, and an unanswered challenge still costs you.',
   bigmap: 'Shows the whole province at once: everywhere you have walked and every marked place. Click anywhere on it to set out for that spot. Key: M',
   minimap: 'The whole province. Click for the full map. Clear where you have walked, and faint, as the old maps have it, where you have not. White is the town, purple is you, gold is a place a clue points to, and red is a place you have found but not yet dealt with.',
   makecamp: 'Ends the day where you are. The men rest: fatigue falls and wounds heal, though more slowly than at home. Scout also ends the day, but reveals more of the map and gives less rest. Key: E',
@@ -263,7 +263,7 @@ const TAB_NAMES = { ludus: 'Ludus', arena: 'Arena', contracts: 'Contracts', mark
 
 const TUTORIAL = [
   { ch: 'Welcome', target: '#side',
-    text: 'Welcome, dominus. This side bar shows the day, your money and your fame, and holds the <b>End day</b> button. The picture on the left is your school. The one on the right is the town: you walk around it to visit each building. Hover the mouse over anything and I will explain it.' },
+    text: 'Welcome, dominus. This side bar shows the day, your money and your fame, and holds the <b>End day</b> button. The picture on the left is your school. The one on the right is the town: you walk around it to visit each building. The arena and three other places stand outside its east gate. Hover the mouse over anything and I will explain it.' },
   { ch: 'The school', tab: 'ludus', target: '.lrow .acts', until: () => G.roster.some(g => g.activity !== 'rest'),
     text: 'These are your fighters. Each one trains one skill a day, or rests. <b>Set one of them to train</b> with the small buttons on his row: strength, agility or skill. Keys <b>1 to 5</b> do the same for the selected fighter, and the <b>Everyone</b> buttons above the list give one order to the whole school.' },
   { tab: 'ludus', target: '.schoolbar',
@@ -297,11 +297,11 @@ const TUTORIAL = [
   { ch: 'The games', target: '[data-act=skipdays]', until: () => isGamesDay(),
     text: 'Games are held every fifth day for a month. Then the arena shuts for a month, and then it opens again. <b>To the games</b> (the G key) runs the days forward to the next games, stopping if anything needs you. Set your men to train first.' },
   { target: '#village', go: 'arena', until: () => ui.tab === 'arena' || !isGamesDay(),
-    text: 'It is a games day. The number beside the Arena\'s name is how many bouts are waiting. Walk to the <b>Arena</b>.' },
+    text: 'It is a games day. The arena stands outside the walls, north of the east road: the number beside the <b>gate</b> is how many bouts are waiting there. <b>Go out at the east gate</b>, at the end of the upper street, and on the map beyond it click the <b>Arena</b>: the school walks to its door and goes in. It costs no time.' },
   { tab: 'arena', target: '.bout:not(.done)', until: () => !G.bouts || G.bouts.some(b => b.done),
     text: 'Each row on the left is a bout. Click one and it opens here. Compare <b>might</b>, the number beside each name: it says how dangerous that man is today. Look for the small arrows too: <b>&#9650;</b> means your man\'s style beats his opponent\'s, and <b>&#9660;</b> means the reverse. Start with a bout marked <b>Favoured</b>. Click a fighter\'s name to enter him, or press <b>Pick the best</b> (B) and I will choose. The bar shows your chance of winning. Bet only if you trust him. Then press <b>Send a man to the sand</b> (Enter) to start the fight. I will advise you once it begins.' },
   { ch: 'Afterwards', text: 'A win pays a purse and fame, and fame opens bigger arenas. A beaten man may be spared or killed, and wounds keep him out for days. The result screen shows what the bout paid, how each of your men came out of it, and the full log of the fight if you want it. Fighters earn rank from their bouts, and each new rank lets you choose a perk in his dossier.' },
-  { text: 'That is the trade. <b>Patrons</b> reward you for their favour, <b>Rivals</b> shows the other houses and your feuds, and the <b>Chronicle</b> keeps your history. The <b>Blacksmith</b> has his forge by the square. Your saved games are under <b>Saves</b>, at the bottom of the side bar. Press <b>H</b> at any time, even in the middle of a fight, for help: seven short pages, including the keys, opened at the page for wherever you are. I will be quiet now, and speak only when something new happens.' },
+  { text: 'That is the trade. Three more places stand outside the east gate with the arena: at the temple, <b>Patrons</b> reward you for their favour; at the tavern, <b>Rivals</b> shows the other houses and your feuds; and the record house keeps the <b>Chronicle</b> of your history. The <b>Blacksmith</b> has his forge by the square. Your saved games are under <b>Saves</b>, at the bottom of the side bar. Press <b>H</b> at any time, even in the middle of a fight, for help: seven short pages, including the keys, opened at the page for wherever you are. I will be quiet now, and speak only when something new happens.' },
 ];
 
 // Things he explains the first time they happen. `when` returns whatever the text needs, or nothing.
@@ -324,15 +324,15 @@ const HINTS = [
         : `At today's rate the wait will cost about <b>${s.cost} denarii</b>. We have ${have}, which is enough if it is not spent first.`;
       return `${when}, and stays shut for a month. There are no games and no purses until day ${s.back}, but food and wages go on. ${money} While it is shut, <b>Contracts</b> and the country beyond the <b>east gate</b> still pay.`;
     } },
-  { id: 'field1', when: () => G.field,
+  { id: 'field1', when: () => G.field && G.field.far,
     text: () => 'This is the province, dominus, and the whole school is with you. Move the column with <b>W A S D</b> or by clicking. The map is uncovered as you walk. <b>Marching takes time</b>: the bar at the top left shows how much of today\'s march is left, and when it runs out night falls and a day passes. Point at any spot to see how many days away it is. Once you set out, the days left are counted at the bottom of the map. Going into a place takes a day, and so does making camp (<b>E</b>). <b>M</b> shows the whole map. To go home, walk back in at the town gate.' },
   { id: 'field2', when: () => G.field && tutorState().seen.field1 && wildSites().find(st => siteKnown(st) && !siteDone(st)),
     text: st => `A place has come into view: <b>${st.name}</b>. Hover over a place to see what it is. The red skulls show how hard it will be. Click a name under <b>Places known</b>, on the right, to walk there. If there is a fight, every fit man takes part, up to nine.` },
-  { id: 'fieldgames', when: () => G.field && daysToGames() <= 1,
-    text: () => `The games are ${daysToGames() === 0 ? 'today' : 'tomorrow'}. If we are still out here they are held without us: no purses, and the Magistrate notices. <b>Home</b> is at the bottom of the places list.` },
+  { id: 'fieldgames', when: () => G.field && G.field.far && daysToGames() <= 1,
+    text: () => `The games are ${daysToGames() === 0 ? 'today' : 'tomorrow'}. If we are not back at the arena's door on the day they are held without us: no purses, and the Magistrate notices. <b>Go home</b> (R) takes us to the town gate, and the arena is a step from it.` },
   { id: 'fieldworn', when: () => G.field && G.roster.some(g => !g.away) && fieldParty().length * 2 <= G.roster.filter(g => !g.away).length,
     text: () => 'Half the school or more is unfit to fight. <b>Make camp</b> rests them, though more slowly than at home. Or turn for home before something finds us in this state.' },
-  { id: 'fieldfar', when: () => G.field && wildTier(G.field.x, G.field.y) >= 3,
+  { id: 'fieldfar', when: () => G.field && G.field.far && wildTier(G.field.x, G.field.y) >= 3,
     text: () => 'We are a long way from town now. The skulls beside the region\'s name, at the top left, show how dangerous it is. Enemies out here are stronger than anything near the town, and the rewards are bigger.' },
   { id: 'hurt', when: () => G.roster.find(g => g.injury > 0 && !g.away),
     text: g => `<b>${g.name}</b> is wounded. He cannot train or fight until he heals; his row shows the days left. A medicus and a better infirmary shorten the wait.` },
@@ -359,7 +359,7 @@ const HINTS = [
   { id: 'quest', when: () => G.roster.find(g => g.quest && QUESTS[g.quest.id] && !g.away),
     text: g => `You gave <b>${g.name}</b> your word. The place is ${questWhere(g)}, out through the east gate, and it is marked on the province map. Take the whole school there, and do not keep him waiting for weeks.` },
   { id: 'gate', when: () => gateOpen() && !G.field,
-    text: () => 'The <b>east gate</b> will open for you now. It is at the end of the upper street. Beyond it is the province: lairs, outlaws, old tombs, and stranger things. The whole school marches out together. Days pass as you march, and each place you go into takes a day. Watch the date of the games: they are held without you if you are away.' },
+    text: () => 'The gate-captain will let you past the arena now. Out at the <b>east gate</b>, beyond the arena and the tavern, is the province: lairs, outlaws, old tombs, and stranger things. The whole school marches out together. Days pass as you march, and each place you go into takes a day. Watch the date of the games: they are held without you if you are away.' },
   { id: 'asked', when: () => G.contracts.find(c => c.asked),
     text: c => `${PATRONS[c.patron].name} has asked for your house by name: see <b>Contracts</b>. It earns more favour than ordinary work, and you lose favour if it is still on the board at the next market day.` },
   { id: 'festival', when: () => G.festival && G.festival.day - G.day <= 5 && G.festival.day > G.day,
@@ -554,7 +554,8 @@ function helpModal() {
       + sec('Aiming', 'When the fight pauses for one of your men, his ability is used on his target. To change it, click an enemy on the sand or in the panel, or press <b>T</b>. <b>All on him</b> (F) sends all your men at that enemy until he is down. <b>Hold it</b> (W) keeps the charge and asks again in four seconds.')
       + sec('Watching', 'Pause, step, or run at half speed to look closely. Hover over any fighter to see who he is and what condition he is in. <b>Log</b> lists everything that has happened in the fight. Cut-ins and the moving camera can be turned off.')
       + sec('Festivals', 'Some games days are festivals: a beast hunt; a melee of four or five a side; funeral games, to the death for richer purses; a triumph, with armed captives and a cheap market; Saturnalia, with no deaths and generous bookmakers; the Games of Mars, a duel for each fighting style; or the eight-man Laurel Tournament, where you may bet on any man before the first round, tend your own man between rounds, or enter nobody and watch. The arena screen shows the next three. <b>Sponsor</b> a festival in its last five days and its bouts earn more fame. Win enough of its bouts and the house keeps its <b>crown</b>, which adds fame to every later bout.'),
-    town: () => sec('The slave market', 'Buy men here, or sell your own for half their value. A scout shows a recruit\'s potential before you pay. New men arrive every market day.')
+    town: () => sec('Inside the walls, and outside', 'The Household, the Ludus, the Market, the Blacksmith and Contracts are in the town. The <b>Arena</b>, the temple (<b>Patrons</b>), the record house (<b>Chronicle</b>) and the tavern (<b>Rivals</b>) stand outside its <b>east gate</b>, on the map of the province: go out at the gate and click one, and you walk to its door and go in. Going to them costs no time.')
+      + sec('The slave market', 'Buy men here, or sell your own for half their value. A scout shows a recruit\'s potential before you pay. New men arrive every market day.')
       + sec('The blacksmith', 'Each man wears a weapon and five pieces of armour, graded F (rusted) to S (imperial). A weapon adds damage. Armour takes damage off every blow, but its weight costs a little dodge. Improve the forge for better stock.')
       + sec('Training', 'Each man rests, trains one skill, or spars (all three at once). Sparring is worth more with a stronger partner. A Veteranus or better can <b>Teach</b>: men training a skill he is clearly better at learn it faster. <b>Auto</b> lets the doctore choose: rest when a man needs it, otherwise the skill he learns fastest. With high morale a man sometimes has a great day and learns far more.')
       + sec('The school', 'At the <b>Ludus</b>, press <b>The school</b> to see its buildings. Barracks hold more men. The training ground speeds up training. The infirmary heals men and the baths rest them. The stables let the column march further each day in the province, and house the eagle that scouts ahead. The <b>doctore</b> is hired there, and the regimen is set there.')
@@ -563,11 +564,11 @@ function helpModal() {
       + sec('Rival houses', 'A feud grows when you kill a house\'s men or they kill yours. When it is bad enough the house challenges you to a grudge match. Fight it and the feud cools; refuse and it costs you.')
       + sec('Contracts', 'Paid work away from the ludus, for money and favour: guard duty, caravans, hunts. A man you send is away until the work is over, and some come home changed.')
       + sec('Things that happen', 'Now and then an event asks you to make a choice. Every choice has a cost. After you choose, the window shows exactly what changed.'),
-    province: () => sec('Getting out', 'The east gate opens once you have fought your first games. Every fit man marches with you.')
+    province: () => sec('Getting out', 'The east gate is always open as far as the arena, the temple, the record house and the tavern, which stand under the walls. The country beyond them is yours once you have fought your first games. Every fit man marches with you.')
       + sec('Time on the road', 'Days pass as you march. Going into a place takes a day, and so does making camp. Before you set out, the map shows how many days away any spot is. The column stops at night.')
       + sec('Places', 'Lairs, camps, shrines, ruins and villages. The skulls beside a place show how hard it is. The farther from town, the harder and the richer. Each place can only be done once.')
       + sec('Fights in the wild', 'There is no crowd and no mercy. Whether a man who goes down lives or dies depends on luck and your medicus. Beasts never spare anyone.')
-      + sec('Home', 'While the arena is open, games are still held in town every fifth day, and you miss them if you are away. <b>Go home</b> sends the column back to the gate by the shortest road.')
+      + sec('Home', 'While the arena is open, games are still held there every fifth day, and you miss them if you are not back at its door on the day. <b>Go home</b> sends the column back to the gate by the shortest road; the arena is a step from it.')
       + sec('The eagle', 'There is an old story in the province about a lost legion\'s eagle. Men who have a journey to make will tell you where they need to go.'),
     legend: () => `<div class="hsec wide"><h3>Styles</h3><div class="tri">${ic('str')} <b>Strength</b> <i>beats</i> ${ic('agi')} <b>Agility</b> <i>beats</i> ${ic('skl')} <b>Skill</b> <i>beats</i> ${ic('str')} <b>Strength</b></div></div>
       <div class="hsec wide"><h3>Grades of steel</h3><div class="grades">${RARITY.map((r, i) => `<span><span class="rar r${i}">${r}</span> ${MATERIAL[i]}</span>`).join('')}</div></div>
@@ -576,9 +577,9 @@ function helpModal() {
       <div class="hsec"><h3>On a fighter\'s card</h3><p><span class="chip red">Injured 2d</span> out until healed &nbsp; <span class="chip red">Exhausted</span> must rest &nbsp; <span class="chip gold">Perk to choose</span> a rank gained &nbsp; <span class="chip gold">Away</span> on a contract</p></div>
       <div class="hsec"><h3>On the province map</h3><p>Skulls beside a place: how dangerous it is, one to five. A gold name: a place you have marked, or one that somebody has asked you to go to.</p></div>`,
     keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
-      + keys('At the ludus and in town', [['W A S D', 'walk around the town'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the day'], ['G', 'skip ahead to the next games (or to market day, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
+      + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place outside the walls, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the day'], ['G', 'skip ahead to the next games (or to market day, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
       + keys('In a fight', [['1 to 4', 'choose the ability'], ['A', 'let him choose this once'], ['Space', 'pause'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
-      + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home']]),
+      + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home']]),
   };
   return `<div class="help"><h2>How to run a ludus</h2>
     <div class="subtabs helptabs">${HELP_TABS.map(([k, n]) => `<button class="${ui.helpTab === k ? 'on' : ''}" data-act="helptab" data-v="${k}">${n}</button>`).join('')}</div>
@@ -616,6 +617,7 @@ const okBtn = (label) => `<div class="row"><button class="primary" data-act="clo
 
 function render() {
   hideTip();
+  if (G && !G.field) tabHome();
   { const y = $('#yard'); if (y) { if (!y.dataset.home) y.dataset.home = y.dataset.tip; y.dataset.tip = ui.tab !== 'ludus' && PLACE_TIPS[ui.tab] ? PLACE_TIPS[ui.tab] : y.dataset.home; } }      // the picture's tooltip follows the picture
   if (G) SFX.mood({ tense: G.denarii < 0, festive: isGamesDay() });       // the yard's tune darkens in debt, and gains a drum on games days
   renderTop(); renderTabs(); renderView(); paintPortraits();
@@ -691,6 +693,15 @@ const TAB_KEYS = ['ludus', 'arena', 'contracts', 'rivals', 'market', 'smith', 'f
 function renderTabs() { $('#app').classList.toggle('noyard', ui.noyard); }
 // Called by the village when the lanista steps onto a doorstep.
 function villageEnter(key) { if (ui.tab === key) return; ui.tab = key; SFX.ui('door'); render(); }
+// The screens of the arena, the temple, the record house and the tavern are to be had only in them. Wherever else he
+// is (in the street, at the gate, home from the province), the screen shown is the school's. And if the screen has
+// been changed under him while he was in one of them (another campaign opened, the steward's tour begun), he is
+// wherever that screen is.
+function tabHome() {
+  if (typeof isOut !== 'function') return;
+  if (vil.out && ui.tab !== vil.out) villagePlace(ui.tab);
+  else if (isOut(ui.tab) && vil.out !== ui.tab) ui.tab = 'ludus';
+}
 // What waits inside a building, shown as a number by its name on the map.
 // A number is something that wants you: bouts to fight, a contract that asks for you by name, a perk to choose, a man
 // asking for the doctore's post. A '!' is only news: stock, offers or faces that have changed since you were last in.
@@ -2468,24 +2479,53 @@ function startWildFight() {
 // Walking up to the fountain when somebody is waiting there: they say what they want.
 function villageTalk(i) { if (typeof fountainTalk === 'function' && fountainTalk(i)) { save(); showEvent(); } }
 function villageGate() {
-  if (!gateOpen()) { showModal(`<h2>The east gate</h2><p>The gate-captain will not open for a lanista nobody has heard of. Fight your first games, and the road is yours.</p>${okBtn()}`); return; }
-  if (!G.roster.some(g => !g.away)) { showModal(`<h2>The east gate</h2><p>You have nobody to march out with.</p>${okBtn()}`); return; }
+  const to = vil.bound; vil.bound = null;
   if (!wildEnter()) return;
-  prov.trail = []; prov.path = null;
+  prov.trail = []; prov.path = null; prov.bound = null;
   SFX.ui('gate'); SFX.music('wild');
+  if (to) provBound(to.key, to.then);          // sent to a place outside the walls: the column goes on to it
   render();
+  outsideTold();
+}
+// The first time out at the gate, what stands outside it is said; and the first time the school may go further, what
+// lies beyond that. (Kept with what the family knows of the country: an heir is not told again.)
+function outsideTold() {
   const M = wildMap();
-  if (!M.told) {
+  if (!M.toldOut) {
+    M.toldOut = true; save();
+    showModal(`<h2>Outside the walls</h2>
+      <p>Four of the town's places stand out here, a short walk from the east gate, and each is named on the map:</p>
+      <ul><li><b>The arena</b>, north of the east road, where the games are held and your bouts are fought.</li>
+      <li><b>The tavern</b>, on the same road just outside the gate, where the <b>rival</b> houses drink, dice and bet.</li>
+      <li><b>The temple</b>, to the north of them, where the <b>patrons</b> are met.</li>
+      <li><b>The record house</b>, to the south, which keeps the <b>chronicle</b> of your house.</li></ul>
+      <p>Click one and the school walks to its door and goes in; or walk there with <b>W A S D</b>. Going to them costs no time: the day only ends when you end it. To go home, walk back in at the gate (<b>R</b>).${gateOpen() ? '' : ' The gate-captain lets you no further than these until you have fought your first games.'}</p>${okBtn('Go on')}`);
+  }
+  if (!M.told && wildFree()) {
     M.told = true; save();
     showModal(`<h2>Beyond the walls</h2>
-      <p>The whole school marches with you: every man, the mules, the baggage. You have no map of what is out there: the map is blank until you have walked the ground.</p>
+      <p>Past the arena and the tavern is the province, and the whole school marches with you: every man, the mules, the baggage. You have no map of what is out there: the map is blank until you have walked the ground.</p>
       <ul><li><b>Marching takes time.</b> A day's march covers more ground by road, and less through forest, hill and marsh. Point at a spot and the map shows how many days away it is. Click, and it counts the days down as you go.</li>
       <li><b>Going into a place takes a day</b>, and so does making camp. Nobody trains out here. Marching tires the men; camp rests them.</li>
       <li><b>Every fit man fights</b> when there is a fight, and there is no crowd to spare the fallen: whether a man who goes down lives or dies depends on luck and your medicus.</li>
       <li><b>The skulls</b> beside a place show how hard it is. The country gets more dangerous the farther you go from home.</li>
-      <li><b>Games are still held in town</b> every fifth day, in the months when the arena is open. If you are not there, you miss them.</li>
-      <li>Each place out here can only be done once. To go home, walk back into the town.</li></ul>${okBtn('March')}`);
+      <li><b>Games are still held at the arena</b> every fifth day, in the months when it is open. If you are not back at its door that day, you miss them.</li>
+      <li>Each place out in the country can only be done once. To go home, walk back into the town.</li></ul>${okBtn('March')}`);
   }
+}
+// Out at the door of a place outside the walls (vil.out), onto the ground before it on the map of the province; and,
+// if he was sent somewhere, on towards it (see villageWalkTo, in village.js).
+function villageLeft() {
+  const from = vil.out, to = vil.bound;
+  if (!from) return;
+  vil.out = null; vil.inside = null; vil.leaving = null; vil.bound = null; vil.path = null; vil.then = null;
+  vil.x = 566; vil.y = 83; vil.at = null; vil.face = 'left';      // (where he will stand when he comes home by the gate)
+  if (!wildEnter(from)) return;
+  prov.trail = []; prov.path = null; prov.bound = null; prov.face = 'down';
+  SFX.ui('door'); SFX.music('wild');
+  if (to && to.key !== 'gate') provBound(to.key, to.then);
+  render();
+  outsideTold();
 }
 // The order buttons: greyed while your voice recovers, with the seconds left on them.
 function paintOrders() {
@@ -3137,7 +3177,10 @@ const ACTIONS = {
   questgo(v) { if (modalQueue.length) closeModal(); if (ui.campSel) { ui.campSel = null; render(); } ACTIONS.wildgo(v); },
   wildgo(v) {
     const F = G.field; if (!F) return;
+    if (outPlace(v)) { provBound(v); if (prov.big) { prov.big = false; render(); } return; }      // one of the places under the walls: to its door, and in
     const st = v === 'home' ? { x: WILD.TOWN.x + 12, y: WILD.TOWN.y } : siteById(v); if (!st) return;      // home: right up to the gate, so that arriving takes you in
+    if (v !== 'home' && !wildFree() && !homeGround(st.x, st.y)) { provTied(); return; }
+    prov.bound = null;
     const path = provPath(F.x, F.y, st.x, st.y) || (v === 'home' ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
     if (path) { prov.path = path; prov.dest = v === 'home' ? 'Home' : st.name; if (prov.big) { prov.big = false; render(); } } else prov.hint = performance.now() + 1600;
   },
@@ -3286,7 +3329,7 @@ const DEV = {
   feud: () => { const H = pick(G.houses); feud(H, 50); return `Feud with ${houseDef(H.id).name} is now ${H.grudge}. Their champion calls you out at the next games.`; },
   games: v => {
     if (v) G.festival = { day: G.day, type: v };
-    genBouts(); ui.tab = 'arena';
+    genBouts(); ui.tab = 'arena'; villagePlace('arena');
     return v ? `Held today: ${FESTIVALS[G.festival.shown || v].name}.` : 'Ordinary games are held today.';
   },
   event: v => {
@@ -3502,7 +3545,7 @@ Object.assign(ACTIONS, {
   sayblows() { ui.sayBlows = !ui.sayBlows; try { localStorage.setItem('ludus-magnus-sayblows', ui.sayBlows ? '1' : '0'); } catch (e) { /* storage unavailable */ } },
   tipstops() { ui.tipStops = !ui.tipStops; try { localStorage.setItem('ludus-magnus-tipstops', ui.tipStops ? '1' : '0'); } catch (e) { /* storage unavailable */ } render(); },
   // the list of places, for a keyboard: he walks there as he would for a click on the building
-  goto(v) { if (v === 'gate' && !gateOpen()) return; villageWalkTo(v); },
+  goto(v) { villageWalkTo(v); },
   menusave() { if (fight && !fight.finished) return; save(); ui.menuMsg = `saved to slot ${slot}, just now`; ui.exitArm = false; SFX.ui('coin'); repaintMenu(); },
   menusaves() { closeModal(); ACTIONS.saves(); },
   menuhelp() { closeModal(); ACTIONS.help(); },

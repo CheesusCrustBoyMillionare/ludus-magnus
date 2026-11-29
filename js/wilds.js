@@ -60,6 +60,26 @@ const WILD_FIXED = [
   { id: 'herb', kind: 'herb', tx: 188, ty: 128, name: 'Mereswort, growing in the black water' },
 ];
 
+// The four places of the town that stand outside its walls, a bowshot off, all on the side of the east gate: the
+// tavern where the other houses' men drink, on the east road just outside the gate; the arena, beyond it on the same
+// side of the road; the temple where the patrons are met, to the north of them; and the record house, to the south. Each: its screen (as the places inside the walls have,
+// see village.js), its name on the map, what it is, and its doorstep (x, y): the building stands north of that, its
+// door facing you, on a plot so wide (w) and so deep (h). The column goes in by walking up to the doorstep.
+const OUT_PLACES = [
+  { key: 'arena',     name: 'Arena',     what: 'the arena',        x: 864, y: 1002, w: 48, h: 32 },
+  { key: 'patrons',   name: 'Patrons',   what: 'the temple',       x: 800, y: 958,  w: 32, h: 28 },
+  { key: 'chronicle', name: 'Chronicle', what: 'the record house', x: 788, y: 1058, w: 30, h: 26 },
+  { key: 'rivals',    name: 'Rivals',    what: 'the tavern',       x: 805, y: 1006, w: 30, h: 24 },
+];
+const outPlace = key => OUT_PLACES.find(p => p.key === key) || null;
+// The home ground: as far from the town as those four stand, and a little over. Nothing out in the country comes this
+// near (no lair, no camp, nothing on the road, no roaming band), and a school that may not yet march where it likes
+// (wildFree) may still go this far.
+const HOME_REACH = 140, DOOR_REACH = 8;
+const homeGround = (x, y) => Math.hypot(x - WILD.TOWN.x, y - WILD.TOWN.y) < HOME_REACH;
+// The ground a place outside the walls is built on, a little way round it (m): nothing else is set down there.
+const outPlot = (x, y, m) => OUT_PLACES.some(p => x > p.x - p.w / 2 - (m || 0) && x < p.x + p.w / 2 + (m || 0) && y > p.y - p.h - (m || 0) && y < p.y + 6 + (m || 0));
+
 let wildLandCache = null;
 function wildLand() {
   if (wildLandCache) return wildLandCache;
@@ -569,26 +589,41 @@ function wildReveal(x, y) {
 const wildExplored = () => { const f = wildMap().fog; let n = 0; for (const b of f) for (let k = 0; k < 8; k++) if (b & (1 << k)) n++; return n / (WILD.FW * WILD.FH); };
 
 // ---------- going out and coming home ----------
+// The gate-captain lets a lanista nobody has heard of out as far as the arena and the other places under the walls
+// (the home ground), and no further: the roads are his once he has fought his first games.
 const gateOpen = () => G.day > GAMES_EVERY || G.tally.wins + G.tally.losses > 0;
+// May the school go where it likes out here? Not before the gate-captain says so, and not with nobody to march.
+const wildFree = () => gateOpen() && G.roster.some(g => !g.away);
 const fieldParty = () => G.roster.filter(g => !g.away && g.injury <= 0).sort((a, b) => power(b) - power(a)).slice(0, WILD.PARTY);
-function wildEnter() {
+// Out of the town by the east gate; or (from: its key) out at the door of one of the places outside the walls, onto
+// the ground before it.
+function wildEnter(from) {
   if (G.field) return true;
-  if (!gateOpen() || !G.roster.some(g => !g.away)) return false;
+  const p = from ? outPlace(from) : null;
   wildMap();
-  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 500 + Math.random() * 400, at: null, fight: null, days: 0, packs: [] };
+  G.field = { x: p ? p.x : WILD.TOWN.x + 26, y: p ? p.y + 3 : WILD.TOWN.y, armed: !!p, walked: 0, next: 500 + Math.random() * 400, at: null, door: p ? p.key : null, far: false, fight: null, days: 0, packs: [] };
   wildPacks();
   wildReveal(G.field.x, G.field.y);
-  log('The school marches out through the east gate.');
   save();
   return true;
 }
-function wildLeave() {
+// Home: in at the east gate; or (at: its key) in at the door of one of the places outside the walls. A walk between
+// the gate and those doors is nothing to write down; a march out into the country is, and so is the coming home from it.
+function wildLeave(at) {
   if (!G.field) return;
-  const days = G.field.days;
+  const F = G.field, days = F.days, p = at ? outPlace(at) : null, where = p ? `at ${p.what}` : 'through the east gate';
   G.field = null;
-  log(days ? `The school comes home through the east gate after ${days} day${days === 1 ? '' : 's'} in the country.` : 'The school comes back in through the east gate.');
-  if (wildMap().story === 5) raiseEvent('eagleHome', {});
+  if (days) log(`The school comes home ${where} after ${days} day${days === 1 ? '' : 's'} in the country.`);
+  else if (F.far) log(`The school comes back in ${where}.`);
+  if (!p && wildMap().story === 5) raiseEvent('eagleHome', {});
   save();
+}
+// The column has gone beyond the home ground: the school is on the march, and it is written down.
+function wildFar() {
+  const F = G.field;
+  if (!F || F.far || homeGround(F.x, F.y)) return;
+  F.far = true;
+  log('The school marches out into the country.');
 }
 // Wolves and outlaw patrols that roam where you can see them. A new lot each time you march out.
 function wildPacks() {
@@ -2621,7 +2656,7 @@ function townRumours() {
   if (G.won) say('He has fought before the Emperor, that one, and won. And he still walks to market like the rest of us.');
   else if (G.fame >= FINAL_FAME) say('Rome has sent for the lanista. They have hung the arena in purple for it.');
   else { const t = tier(), nx = TIERS[t + 1]; say(nx ? `The lanista's men fight in the ${TIERS[t].name} now. A little more of a name and it will be the ${nx.name}.` : 'The lanista\'s men fight in the Great Arena now. After that there is only Rome.'); }
-  if (!gateOpen()) say('The gate-captain will not open the east gate for a lanista nobody has heard of. One games, and he will.');
+  if (!gateOpen()) say('The gate-captain lets a lanista nobody has heard of no further than the arena and the tavern. One games, and the roads are his.');
   if (fountainFolk().length) say('Somebody has been waiting by the fountain all morning for the lanista. It will be about work.');
   if (!out.length) say('Nothing ever happens in this town.');
   return out;

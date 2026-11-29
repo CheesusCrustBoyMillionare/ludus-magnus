@@ -114,14 +114,16 @@
     const nav = q('#places');
     if (!nav || typeof PLACES === 'undefined' || typeof G === 'undefined' || !G) return;
     const marks = typeof villageMarks === 'function' ? villageMarks() : {}, folk = typeof fountainFolk === 'function' ? fountainFolk() : [], open = typeof gateOpen === 'function' && gateOpen();
-    const sig = [ui.tab, open, folk.length, JSON.stringify(marks), typeof daysToGames === 'function' ? daysToGames() : ''].join('|');
+    const outs = typeof OUT_PLACES === 'undefined' ? [] : OUT_PLACES, at = typeof vil !== 'undefined' ? vil.out : null;
+    const sig = [ui.tab, at, open, folk.length, JSON.stringify(marks), typeof daysToGames === 'function' ? daysToGames() : ''].join('|');
     if (sig === st.places) return;
     st.places = sig;
     const info = k => { const t = (typeof PLACE_INFO !== 'undefined' && PLACE_INFO[k]) || ''; return t ? t.slice(t.indexOf(':') + 2).toLowerCase() : ''; };
     const note = p => [info(p.key), p.key === 'arena' && typeof daysToGames === 'function' ? (daysToGames() === 0 ? 'games today' : `games in ${daysToGames()} day${daysToGames() === 1 ? '' : 's'}`) : '', marks[p.key] === '!' ? 'something new since you were last in' : marks[p.key] ? `${marks[p.key]} waiting` : ''].filter(Boolean).join(', ');
     nav.innerHTML = '<b id="placesHead">Walk to</b>' + PLACES.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === ui.tab ? ' aria-current="page"' : ''}>${p.name}<span class="sr">: ${note(p)}</span></button>`).join('')
       + folk.map((f, i) => `<button data-act="goto" data-v="giver${i}">${f.q && f.q.giver ? f.q.giver.name : 'A visitor'}<span class="sr">, waiting at the fountain ${f.owed ? 'to pay what is owed' : 'with work'}</span></button>`).join('')
-      + `<button data-act="goto" data-v="gate"${open ? '' : ' aria-disabled="true"'}>East gate<span class="sr">: ${open ? 'out into the province' : 'barred until your first games'}</span></button>`;
+      + outs.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === at ? ' aria-current="page"' : ''}>${p.name}<span class="sr">: ${p.what}, outside the east gate; ${note(p)}</span></button>`).join('')      // the four outside the walls: he goes by the gate
+      + `<button data-act="goto" data-v="gate">East gate<span class="sr">: out to the arena, the temple, the record house and the tavern${open ? ', and the province beyond' : '; the roads beyond them open after your first games'}</span></button>`;
   }
 
   // ---------- after every rebuild ----------
@@ -254,6 +256,7 @@
     const here = (() => { try { return landmarkHere(); } catch (e) { return ''; } })();
     return 'The column is in ' + wildRegion(F.x, F.y) + ', on ' + ground(F) + (here ? ', at ' + here : '') + '. ' + (TIER_WORD[t - 1] ? TIER_WORD[t - 1].charAt(0).toUpperCase() + TIER_WORD[t - 1].slice(1) + ' danger' : 'No danger') + '. '
       + left + ' percent of the day\'s march is left. The town gate is ' + way(WILD.TOWN.x, WILD.TOWN.y) + '. '
+      + (typeof homeGround === 'function' && homeGround(F.x, F.y) ? 'Under the walls: ' + OUT_PLACES.map(p => p.what + ', ' + way(p.x, p.y)).join('; ') + '. Each is a button beside the map. ' : '')
       + (rows.length ? 'Places known: ' + rows.map(r => r.name + ', ' + way(r.st.x, r.st.y)).join('; ') + '.' : 'No place is known yet.');
   }
   doc.addEventListener('lookabout', () => { live.textContent = ''; say(whereabouts()); });
@@ -261,7 +264,7 @@
     if (typeof G === 'undefined' || !G || !G.field || (typeof fight !== 'undefined' && fight && !fight.finished)) { st.prov = null; return; }
     const F = G.field, m = q('#modal'); if (m && !m.hidden) return;
     let known = []; try { known = placeRows().map(r => r.st.id); } catch (e) { /* none */ }
-    const now = { region: wildRegion(F.x, F.y), ground: ground(F), here: (() => { try { return landmarkHere() || ''; } catch (e) { return ''; } })(), known, day: G.day, blocked: prov.hint > performance.now() };
+    const now = { region: wildRegion(F.x, F.y), ground: ground(F), here: (() => { try { return landmarkHere() || ''; } catch (e) { return ''; } })(), known, day: G.day, blocked: prov.hint > performance.now(), tied: prov.tied > performance.now() };
     const was = st.prov; st.prov = now;
     if (!was) { say(whereabouts()); return; }
     if (now.day !== was.day) say('Day ' + now.day + '.');
@@ -269,6 +272,7 @@
     if (now.ground !== was.ground) say('Onto ' + now.ground + '.');
     if (now.here && now.here !== was.here) { const el = q('#campHere'); say('At ' + now.here + '. ' + (el ? el.textContent : '')); }
     if (now.blocked && !was.blocked) say('You cannot walk there.');
+    if (now.tied && !was.tied) say(typeof gateOpen === 'function' && !gateOpen() ? 'The gate-captain lets you no further until you have fought your first games.' : 'You have nobody to march out with: no further than this.');
     const fresh = now.known.filter(id => !was.known.includes(id));
     if (fresh.length) { try { say('In view: ' + placeRows().filter(r => fresh.includes(r.st.id)).slice(0, 3).map(r => r.name + ', ' + way(r.st.x, r.st.y)).join('; ') + '.'); } catch (e) { /* gone again */ } }
   }, 1200);
@@ -276,8 +280,8 @@
   // ---------- the pictures themselves ----------
   const label = (id, text, extra) => { const el = doc.getElementById(id); if (!el) return; el.setAttribute('role', 'img'); el.setAttribute('aria-label', text); if (extra) for (const k in extra) el.setAttribute(k, extra[k]); };
   label('yard', 'A picture of your school. Everything in it can be reached from the lists below and from the places of the town.');
-  label('village', 'A picture of the town. Its places are listed as buttons under "Walk to", just before this picture.');
-  label('wildCanvas', 'The map of the province. The arrow keys march the column; the places you know are listed as buttons beside it.');
+  label('village', 'A picture of the town. Its places, and the four that stand outside its east gate, are listed as buttons under "Walk to", just before this picture.');
+  label('wildCanvas', 'The map of the province. The arrow keys march the column; the arena, the temple, the record house and the tavern, and the places you know, are listed as buttons beside it.');
   label('arenaCanvas', 'The fight. Each thing that happens is read out, and the Log button lists all of it.');
   { const m = q('#modalBox'); if (m) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.tabIndex = -1; } }
   { const c = q('#camp'); if (c) c.setAttribute('aria-label', 'The camp'); const s = q('#side'); if (s) s.setAttribute('aria-label', 'The day, and the menu'); const b = q('#arenaBar'); if (b) { b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'The fight'); } }

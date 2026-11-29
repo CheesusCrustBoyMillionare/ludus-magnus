@@ -1472,6 +1472,9 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 #camp .nowlist .skulls { display: inline-flex; vertical-align: middle; min-width: 0; }
 #camp .campbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 0 0 8px; }
 #camp .campbtns button { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+#camp .outrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: -3px 0 8px; }
+#camp .outrow button { white-space: nowrap; padding-left: 2px; padding-right: 2px; }
+#camp .outrow .vm { font-style: normal; display: inline-block; min-width: 1.2em; padding: 0 2px; text-align: center; background: #c23b2e; color: #fff; }
 #camp .place { align-items: center; gap: 7px; }
 #camp .place .skulls { min-width: 43px; justify-content: flex-end; }
 #camp .ptag { flex: none; width: 52px; text-align: center; font: 8.5px var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 1px 0; border: 1px solid var(--bronze-d); color: var(--gold); background: #1c140f; }
