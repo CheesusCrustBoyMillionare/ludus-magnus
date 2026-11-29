@@ -747,7 +747,7 @@ function drawVillage(cv, T) {
     R(fx - 4, fy - 1, 8, 2, '#8a2a14'); for (let i = 0; i < 4; i++) R(fx - 4 + i * 2, fy - 1, 2, 1, (i + Math.floor(T * 5)) % 3 ? '#e2702a' : '#ffd070');
     for (let i = 0; i < 4; i++) { const hgt = 2 + ((i * 5 + Math.floor(T * 8 + i * 0.7)) % 4); R(fx - 4 + i * 2 + (hgt > 3 ? 1 : 0), fy - 1 - hgt, hgt > 3 ? 1 : 2, hgt, i % 2 ? '#f08a3a' : '#e2702a'); R(fx - 4 + i * 2 + (i % 2), fy - 2, 1, 1, '#ffd070'); R(fx - 4 + i * 2 + (hgt > 3 ? 1 : i % 2), fy - 1 - hgt, 1, 1, '#ffe9a0'); }
     const sp = (T * 1.3) % 1; if (sp < 0.6) R(fx - 2 + Math.sin(T * 3) * 3, fy - 6 - sp * 7, 1, 1, '#ffe9a0'); }
-  for (let i = 0; i < 4; i++) { const p = (T * 0.35 + i * 0.25) % 1; ctx.globalAlpha = 0.5 * (1 - p); R(f.x + f.w - 14 + Math.sin(p * 5 + i) * 3, f.y + 4 - p * 16, 4 + Math.round(p * 3), 3, '#d8d4cc'); }
+  for (let i = 0; i < 4; i++) { const p = (T * 0.35 + i * 0.25) % 1; ctx.globalAlpha = 0.5 * (1 - p); R(f.x + f.w - 14 + Math.sin(p * 5 + i) * 3 + p * (wx.gust || 0) * 20, f.y + 4 - p * (16 - (wx.gust || 0) * 5), 4 + Math.round(p * 3), 3, '#d8d4cc'); }      // (the smith's smoke: carried off downwind, and lower, when it blows)
   ctx.globalAlpha = 1;
   const a = placeOf('arena'), acx = a.x + a.w / 2;
 

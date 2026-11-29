@@ -709,7 +709,7 @@ const PLACE_SCENES = {
     for (let i = 0; i < 3; i++) E.walker(i, 170 + (i % 2) * 8, i % 2 ? -10 : 12, townsman(i + 5));
     E.shade(164, 124, 262);
     R(192, 48, 206, 3, '#e8b545'); for (let x = 198; x < 394; x += 12) R(x, 49, 6, 1, '#b6832c');          // a gilded frieze
-    for (let i = 0; i < 4; i++) { const q = (T * 0.25 + i / 4) % 1; E.ctx().globalAlpha = 0.4 * (1 - q); R(294 + Math.sin(q * 5 + i) * 4, 106 - q * 50, 3 + Math.round(q * 4), 3, '#e8e2d2'); } E.ctx().globalAlpha = 1;      // incense from the altar
+    for (let i = 0; i < 4; i++) { const q = (T * 0.25 + i / 4) % 1; E.ctx().globalAlpha = 0.4 * (1 - q); R(294 + Math.sin(q * 5 + i) * 4 + q * (E.wx.gust || 0) * 46, 106 - q * (50 - (E.wx.gust || 0) * 20), 3 + Math.round(q * 4), 3, '#e8e2d2'); } E.ctx().globalAlpha = 1;      // incense from the altar, carried off downwind when it blows
     if (G.patrons.temple >= 35) for (let i = 0; i < 5; i++) for (let q = 2; q < 34; q += 2) R(208 + i * 36 + q, 60 + Math.round(Math.sin(q / 36 * Math.PI) * 4), 2, 2, q % 4 ? '#4f7a3a' : '#c23b2e');      // garlands between the columns, when she favours you
     const gifts = Math.min(6, (G.gifts ? G.gifts.magistrate + G.gifts.guild + G.gifts.temple : 0));
     for (let i = 0; i < gifts; i++) E.amphora(318 + i * 8, 124, i % 2 ? '#c98a4a' : '#b8703c');          // what you have brought them so far
@@ -834,7 +834,7 @@ const PLACE_SCENES = {
     // what you have built: a plaque on the wall for each, with its pips
     for (let gy = 132; gy < 148; gy += 4) for (let gx = 258 + (gy % 8 ? 0 : 3); gx < 336; gx += 6) R(gx, gy, 3, 2, (gx + gy) % 3 ? '#c9b890' : '#a8452e');      // a mosaic walk up to the door
     R(52, 60, 6, 64, '#d8cdb6'); R(532, 60, 6, 64, '#d8cdb6'); R(52, 60, 1, 64, '#f0e8d6'); R(537, 60, 1, 64, '#b5aa94');
-    for (let i = 0; i < 3; i++) { const q = (T * 0.25 + i / 3) % 1; E.ctx().globalAlpha = 0.4 * (1 - q); R(470 + Math.sin(q * 5 + i) * 3 + q * 8, 44 - q * 30, 3 + Math.round(q * 4), 3, '#d8d4cc'); } E.ctx().globalAlpha = 1; R(468, 40, 6, 8, '#8f8a84');      // the kitchen chimney
+    for (let i = 0; i < 3; i++) { const q = (T * 0.25 + i / 3) % 1; E.ctx().globalAlpha = 0.4 * (1 - q); R(470 + Math.sin(q * 5 + i) * 3 + q * (8 + (E.wx.gust || 0) * 26), 44 - q * (30 - (E.wx.gust || 0) * 10), 3 + Math.round(q * 4), 3, '#d8d4cc'); } E.ctx().globalAlpha = 1; R(468, 40, 6, 8, '#8f8a84');      // the kitchen chimney
     // antefixes along the eaves, a vine up the corner, a balcony over the door
     for (let x = 46; x < 546; x += 18) R(x, 57, 3, 3, '#d06a3e');
     for (let q = 0; q < 26; q++) { const vx = 60 + Math.round(Math.sin(q * 0.9) * 3); R(vx, 122 - q * 2, 2, 2, q % 3 ? '#4f7a3a' : '#6f8f48'); if (q % 5 === 2) R(vx + 2, 121 - q * 2, 2, 2, '#7a2a8a'); }
