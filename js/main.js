@@ -1119,15 +1119,16 @@ function boutResLine(r) {
 function cardLine(s) {
   return `<b class="num">${s.w}</b> won, <b class="num">${s.l}</b> lost &middot; <span class="gold num">${s.purse + s.bet >= 0 ? '+' : '&minus;'}${Math.abs(s.purse + s.bet)}</span> denarii &middot; <span class="num">+${s.fame}</span> fame${s.dead ? ` &middot; <span class="bad">${s.dead} dead</span>` : ''}`;
 }
-// The last games, bout by bout, and the ones before in a line each.
+// The last games, a line to a bout, and the ones before in a line each: as many as the room under the arena's picture
+// holds without scrolling (seven lines; past seven bouts they stand two abreast). Who fought, who died and how the
+// crowd took it are told when the mouse rests on a bout.
 function lastGames() {
   const L = G.cardLog || []; if (!L.length) return '';
-  const C = L[0], s = cardSum(C.rows);
-  const rows = C.rows.map(r => `<div class="lrow gres" style="cursor:default"><div class="grow"><span class="t">${r.t}${r.death ? ' <span class="chip red">To the death</span>' : ''} <small class="inl">vs ${swatch(r.houseId)}${r.house}</small></span>
-      <small>${r.men.join(', ')}${r.dead.length ? ` &middot; <span class="bad">${r.dead.join(' and ')} died</span>` : ''}${r.kills ? ` &middot; ${r.kills} slain` : ''} &middot; the crowd ${r.exc > 55 ? 'roared' : r.exc > 30 ? 'was pleased' : 'was restless'}</small></div><span class="end">${boutResLine(r)}</span></div>`).join('');
-  const older = L.slice(1).map(c => `<div class="lrow gres old" style="cursor:default"><div class="grow"><span class="t">Day ${c.day} <small class="inl">${c.arena}</small></span></div><span class="end">${c.rows.length ? cardLine(cardSum(c.rows)) : '<span class="dim">' + (c.away ? 'the school was away' : 'no bout fought') + '</span>'}</span></div>`).join('');
-  return `<h2>The last games <small>day ${C.day} &middot; ${C.arena}</small></h2><div class="panel list tight">
-    ${C.rows.length ? `<div class="listnote gsum">${cardLine(s)}${C.passed ? ` &middot; <span class="dim">${C.passed} bout${C.passed === 1 ? '' : 's'} let pass</span>` : ''}</div>${rows}` : `<div class="listnote">${C.away ? 'The school was on the road, and the games went on without it.' : 'You sent no one to the sand.'}</div>`}
+  const C = L[0], s = cardSum(C.rows), two = C.rows.length > 7, lines = two ? Math.ceil(C.rows.length / 2) : C.rows.length;
+  const rows = C.rows.map(r => `<div class="lrow gres" style="cursor:default"${tip(`${r.t}, against ${r.house}.\n${r.men.join(', ')} fought it${r.dead.length ? `; ${r.dead.join(' and ')} died` : ''}${r.kills ? `; ${r.kills} slain` : ''}. The crowd ${r.exc > 55 ? 'roared' : r.exc > 30 ? 'was pleased' : 'was restless'}.`)}><div class="grow"><span class="t">${r.t}${r.death ? ' <span class="chip red">To the death</span>' : ''} <small class="inl">${two ? '' : `vs ${swatch(r.houseId)}${r.house} &middot; `}${r.men.join(', ')}${r.dead.length ? ` &middot; <span class="bad">${r.dead.join(' and ')} died</span>` : ''}</small></span></div><span class="end">${boutResLine(r)}</span></div>`).join('');
+  const older = L.slice(1, 1 + clamp(7 - Math.max(1, lines), 0, 3)).map(c => `<div class="lrow gres old" style="cursor:default"><div class="grow"><span class="t">Day ${c.day} <small class="inl">${c.arena}</small></span></div><span class="end">${c.rows.length ? cardLine(cardSum(c.rows)) : '<span class="dim">' + (c.away ? 'the school was away' : 'no bout fought') + '</span>'}</span></div>`).join('');
+  return `<div class="subhead"><span>The last games</span><small>day ${C.day} &middot; ${C.arena}${C.rows.length ? ` &middot; ${cardLine(s)}${C.passed ? ` &middot; ${C.passed} let pass` : ''}` : ''}</small></div><div class="panel list tight lastgames">
+    ${C.rows.length ? `<div class="gresrows ${two ? 'two' : ''}">${rows}</div>` : `<div class="listnote">${C.away ? 'The school was on the road, and the games went on without it.' : 'You sent no one to the sand.'}</div>`}
     ${older}</div>`;
 }
 const might = g => Math.round(power(g));
@@ -1166,28 +1167,29 @@ function boutCard(b) {
     const wk = (ui.wkind = ui.wkind || {})[b.id] || 'win', W = WAGER_KINDS[wk], wpay = Math.round(odds.pay * W.mult * 10) / 10;
     const kinds = Object.keys(WAGER_KINDS).map(k => `<button class="mini ${k === wk ? 'on' : ''}" data-act="wkind" data-v="${b.id}" data-w="${k}"${tip(WAGER_KINDS[k].what)}>${WAGER_KINDS[k].name}</button>`).join('');
     const sb = stakesBlock(b), armed = ui.stakeArm === b.id;
-    body = `<div class="sendhead"><span>${b.defence ? 'Only the champion may answer' : b.novice ? 'Send a Tiro or a Gregarius' : b.style ? `Send a man who fights in the ${STAT_NAMES[b.style].toLowerCase()} style` : `Send ${b.size === 1 ? 'one fighter' : b.size + ' fighters'}, strongest first`}</span>
+    // Whom to send, the men to choose from and 'Pick the best' are one run of chips; the chance is one line under it.
+    const sendTip = b.defence ? 'Only the champion may answer.' : b.novice ? 'Send a Tiro or a Gregarius.' : b.style ? `Send a man who fights in the ${STAT_NAMES[b.style].toLowerCase()} style.` : `Send ${b.size === 1 ? 'one fighter' : b.size + ' fighters'}. The strongest are named first.`;
+    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip(sendTip)}>Send ${b.size === 1 ? 'one' : b.size}</span>${chips}
         ${best ? `<button class="mini" data-act="bbest" data-v="${b.id}" ${isBest ? 'disabled' : ''}${tip('Picks the fit men who give the best chance in this bout. Key: B')}>${isBest ? 'Best chosen' : `Pick the best &middot; ${asPct(best.p)}`}</button>` : ''}</div>
-      <div style="margin:5px 0">${chips}</div>
-      ${ready ? `<div class="oddsbox"${tip('The bookmakers\' estimate, from each side\'s might and whose style beats whose. It does not decide the fight.')}><div>Chance of victory <b class="num ${odds.p >= 0.5 ? 'good' : 'bad'}">${asPct(odds.p)}</b> <span class="dim">might ${sums}</span></div>${oddsBar(odds.p)}</div>`
-        : `<div class="dim" style="font-size:13px">${avail.length < b.size ? `It needs ${b.size}, and only ${avail.length} ${avail.length === 1 ? 'is' : 'are'} fit to fight.` : `Choose ${b.size - picks.length} more.`}</div>`}
+      ${ready ? `<div class="oddsline"${tip('The bookmakers\' estimate, from each side\'s might and whose style beats whose. It does not decide the fight.')}><span>Chance of victory <b class="num ${odds.p >= 0.5 ? 'good' : 'bad'}">${asPct(odds.p)}</b> <span class="dim">might ${sums}</span></span>${oddsBar(odds.p)}</div>`
+        : `<div class="oddsline dim">${avail.length < b.size ? `It needs ${b.size}, and only ${avail.length} ${avail.length === 1 ? 'is' : 'are'} fit to fight.` : `Choose ${b.size - picks.length} more.`}</div>`}
       <div class="wagerrow"><span class="lbl"${tip('wager')}>Wager</span><div class="acts mini">${wopts}</div><div class="acts mini kinds"${tip('What you are betting will happen. The harder it is, the more it pays.')}>${kinds}</div></div>
-      <div class="row" style="margin-top:6px"><button class="primary" data-act="fight" data-v="${b.id}" ${ready ? '' : 'disabled'}${tip('Key: Enter')}>To the sand</button>
+      <div class="row fightrow"><button class="primary" data-act="fight" data-v="${b.id}" ${ready ? '' : 'disabled'}${tip('Key: Enter')}>To the sand</button>
         ${sb ? '' : `<button class="mini ${armed ? 'primary' : ''}" data-act="stakes" data-v="${b.id}"${tip('Offer to fight it sine missione, to the death: the purse rises by 30% and the fame by 40%, and a man who falls will not be spared, yours or theirs. It cannot be taken back, and the other house will remember it.')}>${armed ? 'Sure? To the death' : 'Raise the stakes'}</button>`}
-        <small class="wagernote dim">${ready ? (wager ? `pays <b class="gold num">${Math.round(wager * wpay)}</b> at x${wpay} ${wk === 'win' ? 'if you win' : wk === 'clean' ? 'if you win barely touched' : `if you win inside ${SWIFT_TIME} seconds`}, and is lost otherwise` : `the bookmakers pay x${wpay} on you${wk === 'win' ? '' : ', ' + W.name.toLowerCase()}`) : ''}</small></div>`;
+        <small class="wagernote dim">${ready ? (wager ? `pays <b class="gold num">${Math.round(wager * wpay)}</b> at x${wpay} ${wk === 'win' ? 'if you win' : wk === 'clean' ? 'if you win barely touched' : `if you win inside ${SWIFT_TIME} seconds`}` : `the bookmakers pay x${wpay} on you${wk === 'win' ? '' : ', ' + W.name.toLowerCase()}`) : ''}</small></div>`;
   }
   const H = b.houseId && houseOf(b.houseId), above = H && H.prestige > G.fame;
+  // What is particular to this bout, if anything is: said once, on the line with the warnings.
+  const cond = b.style ? `${STAT_NAMES[b.style].toLowerCase()} fighters only` : b.captive ? 'they have nothing left to lose' : b.defence ? `${G.title ? G.title.name : 'your man'}'s title is staked` : b.title ? 'beat him and the title is yours' : b.novice ? 'a Tiro or a Gregarius only' : b.grudge ? 'win or lose, the feud cools' : b.called ? 'you challenged them: be sure to send a man' : H && H.grudge >= 25 ? feudWord(H.grudge).toLowerCase() + ' between you' : '';
+  const warns = [b.death ? `<span>${b.funeral ? 'Funeral games: ' : b.captive ? 'The triumph: ' : b.raised ? 'At your asking: ' : ''}Sine missione &mdash; to the death</span>` : '', b.hunt ? '<span>Beasts give no quarter</span>' : '',
+    b.final ? `<span${tip(`Win, and you win the campaign. Lose, and you lose ${FINAL_LOSS} fame and cannot try again for ${FINAL_WAIT} days. Do not try it before the school is ready.`)}>Lose before the Emperor: ${FINAL_LOSS} fame gone, no summons for ${FINAL_WAIT} days</span>` : ''].filter(Boolean).join('');
+  // The card is read whole in the room under the arena's picture: the purse and the fame stand in its heading, and
+  // nothing in it takes two lines that can be said in one.
   return `<div class="panel bout ${b.done ? 'done' : ''} ${them.length > 2 || (b.death && them.length > 1) ? 'many' : ''}">
-    <h3${tip('bout')}>${boutTitle(b)} <small>vs ${swatch(b.houseId || b.visitId)}${b.house}</small></h3>
-    ${b.death ? `<div class="death">${b.funeral ? 'Funeral games: ' : b.captive ? 'The triumph: ' : b.raised ? 'At your asking: ' : ''}Sine missione &mdash; to the death</div>` : ''}
-    ${b.hunt ? '<div class="death">Beasts give no quarter</div>' : ''}
-    ${b.final ? `<div class="death"${tip(`Win, and you win the campaign. Lose, and you lose ${FINAL_LOSS} fame and cannot try again for ${FINAL_WAIT} days. Do not try it before the school is ready.`)}>Lose before the Emperor: ${FINAL_LOSS} fame gone, and no summons for ${FINAL_WAIT} days</div>` : ''}
-    <div class="kvs three">
-      <div${tip('purse')}><span>Purse</span><b class="num gold">${b.purse}</b><small>if you win</small></div>
-      <div><span>Fame</span><b class="num">+${b.fame}</b><small>${above ? 'more for beating a greater house' : 'and more for a good show'}</small></div>
-      <div><span>Against</span><b class="num">${them.length}</b><small>${b.style ? `${STAT_NAMES[b.style].toLowerCase()} fighters only` : b.captive ? 'with nothing left to lose' : b.defence ? `${G.title ? G.title.name : 'your man'}'s title is staked` : b.title ? 'beat him and the title is yours' : b.novice ? 'a Tiro or a Gregarius only' : b.grudge ? 'win or lose, the feud cools' : b.called ? 'you challenged them: be sure to send a man' : H && H.grudge >= 25 ? feudWord(H.grudge).toLowerCase() + ' between you' : them.length === 1 ? 'a single opponent' : 'on their side'}</small></div>
-    </div>
-    <div class="list foelist ${them.length > 2 ? 'tight3' : ''} ${them.length > 2 ? 'grid2' : ''}">${foes}</div>
+    <h3><span class="bt"${tip('bout')}>${boutTitle(b)} <small>vs ${swatch(b.houseId || b.visitId)}${b.house}</small></span>
+      <span class="stakes"><span${tip('purse')}>purse <b class="num gold">${b.purse}</b></span><span${tip(`Fame if you win. The more excited the crowd, the more it is${above ? ', and this house stands above yours: beating it earns more' : ''}.`)}>fame <b class="num">+${b.fame}</b>${above ? '<i class="gold">&#9650;</i>' : ''}</span></span></h3>
+    ${warns || cond ? `<div class="death boutnote">${warns}${cond ? `<small>${cond}</small>` : ''}</div>` : ''}
+    <div class="list foelist ${them.length > 2 ? 'tight3' : ''} ${them.length > 1 ? 'grid2' : ''}">${foes}</div>
     ${body}
   </div>`;
 }
@@ -1195,20 +1197,25 @@ function boutCard(b) {
 
 function viewArena() {
   const t = tier(), dg = daysToGames();
-  const road = `<div class="strip"${tip('fame')}>${TIERS.map((x, i) => `<span class="${i === t ? 'cur' : i < t ? 'past' : ''}">${x.name} <b class="num">${x.fame}</b></span>`).join('&rsaquo;')}&rsaquo;<span class="${G.fame >= FINAL_FAME ? 'cur' : ''}">The Emperor's Games <b class="num">${FINAL_FAME}</b></span></div>`;
+  const road = `<div class="strip"${tip('fame')}>${TIERS.map((x, i) => `<span class="${i === t ? 'cur' : i < t ? 'past' : ''}">${x.name} <b class="num">${x.fame}</b></span>`).join('&rsaquo;')}</div>`;      // (the Emperor's Games, the last step, are named in the heading over it: with them the strip ran to a second line)
   if (!G.bouts) {
-    // between games: who will be ready when they come
+    // between games: who will be ready when they come, each man a chip that says what is wrong with him if anything is
+    let fitN = 0;
     const ready = G.roster.map(g => {
       const J = jobOf(g), back = J ? J.end - G.day : 0;
-      const [word, cls] = J ? (back <= dg ? [`away, back in ${back} day${back === 1 ? '' : 's'}`, 'gold'] : ['away over the games', 'bad'])
-        : g.injury > dg ? [`injured: ${g.injury} days, he will miss them`, 'bad'] : g.injury > 0 ? [`injured: ${g.injury} day${g.injury === 1 ? '' : 's'}, healed in time`, 'gold']
-        : g.fatigue > 60 ? ['tired: rest him before the day', 'bad'] : g.hp < maxHp(g) * 0.7 ? ['hurt: rest will mend him', 'gold'] : ['ready', 'good'];
-      return prow(`<div class="grow"><span class="t">${g.name} ${styleMark(g)} <small class="inl">${CLASSES[g.cls].name} &middot; might ${might(g)}</small></span></div><span class="end ${cls}">${word}</span>`);
+      const [word, cls, short] = J ? (back <= dg ? [`away, back in ${back} day${back === 1 ? '' : 's'}`, 'gold', `back in ${back}`] : ['away over the games', 'bad', 'away'])
+        : g.injury > dg ? [`injured: ${g.injury} days, he will miss them`, 'bad', `injured ${g.injury}d`] : g.injury > 0 ? [`injured: ${g.injury} day${g.injury === 1 ? '' : 's'}, healed in time`, 'gold', `mending ${g.injury}d`]
+        : g.fatigue > 60 ? ['tired: rest him before the day', 'bad', 'tired'] : g.hp < maxHp(g) * 0.7 ? ['hurt: rest will mend him', 'gold', 'hurt'] : ['ready', 'good', ''];
+      if (cls !== 'bad') fitN++;
+      return `<span class="chip rdy ${cls}"${tip(`${g.name}, ${CLASSES[g.cls].name}, might ${might(g)}: ${word}.`)}>${g.name} <span class="num">${might(g)}</span>${short ? ` <small>${short}</small>` : ''}</span>`;
     }).join('');
+    const shut = arenaShut(), last = !shut && gamesOn(G.day + dg) && !gamesMonth(G.day + dg + GAMES_EVERY);
     return `<div class="fill even">
-    <div><h2>${arenaShut() ? 'The arena is shut' : 'The arena is quiet'}</h2><div class="pane">${road}<div class="panel">${arenaShut() ? `The games are over for the month: the sand is raked and the gates are barred. They open again in <b>${monthEnds() - G.day}</b> day${monthEnds() - G.day === 1 ? '' : 's'}, and the first games after that are in <b>${dg}</b>. Until then there are no purses to be won here: train your men, hire them out, or take them out by the east gate.` : `The next games are in <b>${dg}</b> ${dg === 1 ? 'day' : 'days'}. Train, rest and arm your fighters until then.${gamesOn(G.day + dg) && !gamesMonth(G.day + dg + GAMES_EVERY) ? ' They are the last of the month: after them the arena is shut for thirty days.' : ''}`}</div>
-      <h2>Who will be ready <small>as things stand</small></h2><div class="panel list tight">${ready || '<div class="listnote">You have no fighters.</div>'}</div>${lastGames()}</div></div>
-    <div><h2>The road to Rome</h2><div class="pane">${festivalNote()}${arenaStandings()}<div class="panel dim" style="font-size:13px"${tip('The fame of a bout grows with the excitement of the crowd, and beating a house that stands above you earns more.')}>Fame opens greater arenas, with richer purses and deadlier opponents. You have <b class="num">${G.fame}</b>${G.fame < FINAL_FAME ? `; reach ${FINAL_FAME} to be summoned before the Emperor` : ''}.</div></div></div>
+    <div><h2>${shut ? 'The arena is shut' : 'The arena is quiet'} <small>${shut ? `it opens in ${monthEnds() - G.day} day${monthEnds() - G.day === 1 ? '' : 's'}` : `the next games are in ${dg} day${dg === 1 ? '' : 's'}`}</small></h2><div class="pane" data-pane="quiet">
+      <div class="quietnote">${shut ? `The games are over for the month, and the first after the gates open are in <b>${dg}</b> days. Until then there are no purses to be won here: train your men, hire them out, or take them out by the east gate.` : `Train, rest and arm your fighters until then.${last ? ' They are the last games of the month: after them the arena is shut for thirty days.' : ''}`}</div>
+      <div class="subhead"><span>Who will be ready</span><small>${G.roster.length ? `${fitN} of ${G.roster.length}, as things stand` : ''}</small></div>
+      <div class="readymen">${ready || '<span class="dim">You have no fighters.</span>'}</div>${lastGames()}</div></div>
+    <div><h2>The road to Rome <small${tip('Fame opens greater arenas, with richer purses and deadlier opponents. The fame of a bout grows with the excitement of the crowd, and beating a house that stands above you earns more.')}>fame <b class="num">${G.fame}</b> &middot; ${G.fame < FINAL_FAME ? `the Emperor summons at ${FINAL_FAME}` : '<span class="gold">the Emperor summons you</span>'}</small></h2><div class="pane" data-pane="road">${road}${festivalNote()}${arenaStandings()}</div></div>
   </div>`;
   }
   const items = (G.tourney ? [{ id: 'lists' }] : []).concat(G.bouts);
@@ -1226,19 +1233,20 @@ function viewArena() {
   const fought = G.bouts.filter(b => b.res).map(b => b.res), CP = left.length ? cardPlan() : null;
   const planned = CP ? Object.keys(CP.plan) : [], same = CP && left.every(b => (CP.plan[b.id] || []).slice().sort().join() === (ui.picks[b.id] || []).slice().sort().join());
   const anyPick = left.some(b => (ui.picks[b.id] || []).length);
+  // What else is true of the day (a run of wins, the title, a bout sold, what it has come to so far): a line under the
+  // heading, and only when there is something to put in it.
+  const more = `${(G.streak || 0) >= 2 ? `<span class="gold"${tip(`A run of victories draws the crowd: each win in a row adds 2% to the fame of the next, up to 20%. A defeat ends it. Your longest run is ${G.bestStreak || 0}.`)}><b class="num">${G.streak}</b> won running &middot; +${Math.round(streakBonus() * 100)}% fame</span>` : ''}
+${titleYours() ? `<span class="gold"${tip('Your man holds the championship. While he does, every victory of the school earns 10% more fame, and a challenger comes for the title each games day. If he does not fight, he loses it.')}>${G.title.name} is champion</span>` : ''}
+${G.fix ? '<span class="bad"><b>You have agreed to lose your next bout.</b></span>' : ''}${fought.length ? `<span${tip('Today\'s total so far: money from purses and wagers, and fame won.')}>so far ${cardLine(cardSum(fought))}</span>` : ''}`.trim();
   return `<div class="fill even">
-    <div><h2>Today's games</h2>
-      <div class="panel schoolbar"><div class="tally">
-        <span class="${left.length ? 'gold' : ''}"><b class="num">${left.length}</b> bout${left.length === 1 ? '' : 's'} to fight</span>
-        <span class="${fit ? '' : 'bad'}"${tip('A man fights once a day. Whoever has fought, is hurt or is away cannot be sent.')}><b class="num">${fit}</b> fit to fight</span>
-        ${left.length ? `<span${tip('purse')}><b class="num">${purse}</b> in purses still to win</span>` : '<span>the day is done: end it when you are ready</span>'}
-        ${(G.streak || 0) >= 2 ? `<span class="gold"${tip(`A run of victories draws the crowd: each win in a row adds 2% to the fame of the next, up to 20%. A defeat ends it. Your longest run is ${G.bestStreak || 0}.`)}><b class="num">${G.streak}</b> won running &middot; +${Math.round(streakBonus() * 100)}% fame</span>` : ''}
-        ${titleYours() ? `<span class="gold"${tip('Your man holds the championship. While he does, every victory of the school earns 10% more fame, and a challenger comes for the title each games day. If he does not fight, he loses it.')}>${G.title.name} is champion</span>` : ''}
-        ${G.fix ? '<span class="bad"><b>You have agreed to lose your next bout.</b></span>' : ''}
-        ${fought.length ? `<span class="sofar"${tip('Today\'s total so far: money from purses and wagers, and fame won.')}>so far ${cardLine(cardSum(fought))}</span>` : ''}</div>
+    <div><div class="schoolbar phead"><h2>Today's games</h2><div class="tally">
+        <span class="${left.length ? 'gold' : ''}"><b class="num">${left.length}</b> to fight</span>
+        <span class="${fit ? '' : 'bad'}"${tip('A man fights once a day. Whoever has fought, is hurt or is away cannot be sent.')}><b class="num">${fit}</b> fit</span>
+        ${left.length ? `<span${tip('purse')}>purses <b class="num">${purse}</b></span>` : '<span>the day is done</span>'}</div>
         ${left.length > 1 ? `<div class="acts mini"><button class="mini" data-act="bfill" ${planned.length && !same ? '' : 'disabled'}${tip(planned.length ? `Enters men in ${planned.length === left.length ? 'every bout' : planned.length + ' of the ' + left.length + ' bouts'} at once. The hardest bouts get the best men, and nobody is entered twice.${CP.skipped.length ? '\nA bout your best men would probably lose is left empty for you to decide.' : ''} Key: F` : 'There is no bout here that your men have a fair chance of winning.')}>${same && planned.length ? 'Card filled' : 'Fill the card'}</button>${anyPick ? `<button class="mini" data-act="bclear"${tip('Take every man off the card and start again.')}>Clear</button>` : ''}</div>` : ''}</div>
-      <div class="pane" data-pane="bouts">${road}<div class="panel list ${items.length > 8 ? 'longcard oneline' : items.length > 6 ? 'longcard' : ''}">${rows}</div></div></div>
-    <div><h2>${cur && cur.id === 'lists' ? 'The tournament' : 'The bout'}</h2><div class="pane" data-pane="bout">${festivalNote(true)}${cur ? (cur.id === 'lists' ? tourneyPanel() : boutCard(cur)) : ''}</div></div>
+      ${more ? `<div class="daymore">${more}</div>` : ''}
+      <div class="pane" data-pane="bouts"><div class="panel list ${items.length > 6 ? 'longcard oneline' : items.length > 5 ? 'longcard' : ''}">${rows}</div></div></div>
+    <div><div class="pane" data-pane="bout">${festivalNote(true)}${cur ? (cur.id === 'lists' ? tourneyPanel() : boutCard(cur)) : ''}</div></div>
   </div>`;
 }
 
@@ -1786,9 +1794,8 @@ function festivalNote(brief) {
   const sponsor = f.sponsor ? `<span class="chip gold"${tip('Your name is on the festival: your men earn 25% more fame in its bouts, and the crown pays 50% more.')}>Sponsor</span>`
     : canAsk ? `<button class="mini" data-act="sponsor" ${sb ? 'disabled' : ''}${tip(`Pay ${sponsorCost()} denarii to put your name on the festival. The Magistrate is pleased at once, your men earn 25% more fame in the festival's bouts, and its crown pays 50% more.${sb ? '\n' + sb : ''}`)}>Sponsor it &mdash; ${sponsorCost()}</button>` : '';
   if (brief) return `<div class="panel festline"><b${tip(F.blurb)}>${F.name}</b> <small>${when}</small> <small${tip(crownTip)}>&middot; ${crown}</small>${sponsor}</div>`;
-  const then = (G.festQueue || []).map(x => `<span${tip(FESTIVALS[x.type].blurb)}><b>${FESTIVALS[x.type].name}</b> <small>day ${x.day}</small></span>`).join('');
-  return `<div class="panel festcard"><h3>${F.name} <small>${when}</small>${sponsor}</h3>
-    <div class="dim" style="font-size:13px">${F.blurb}</div>
+  const Q = G.festQueue || [], then = Q.slice(0, 1).map(x => `<span${tip(`${FESTIVALS[x.type].blurb}${Q.length > 1 ? '\nAfter it: ' +Q.slice(1).map(y => `${FESTIVALS[y.type].name}, day ${y.day}`).join('; ') + '.' : ''}`)}><b>${FESTIVALS[x.type].name}</b> <small>day ${x.day}</small></span>`).join('');      // the one after this; those after that, when the mouse rests on it
+  return `<div class="panel festcard"><h3><span${tip(F.blurb)}>${F.name}</span> <small>${when}</small>${sponsor}</h3>
     <div class="festmeta"><span${tip(crownTip)}>${crown}</span>${then ? `<span class="lbl">Then</span>${then}` : ''}</div></div>`;
 }
 
@@ -1829,9 +1836,8 @@ What the rounds have cost him: he has ${Math.round(tHealth(g) * 100)}% of his he
     if (!avail.some(g => g.id === ui.tpick)) ui.tpick = null;
     const chips = avail.map(g => `<span class="chip pick ${ui.tpick === g.id ? 'on' : ''}" data-act="tpick" data-v="${g.id}">${g.name} <span class="num">${might(g)}</span></span>`).join('')
       || '<span class="dim">No one is fit to enter.</span>';
-    body = `<div class="sendhead"><span>Choose a champion: up to three bouts today, and he sits out the ordinary games</span></div>
-      <div style="margin:5px 0">${chips}</div>
-      <div class="row"><button class="primary" data-act="tenter" ${ui.tpick && G.denarii >= T.fee ? '' : 'disabled'}${tip(G.denarii < T.fee ? `The entry fee is ${T.fee} denarii, and you have not got it.` : 'He is entered, and the draw is fixed.')}>Enter the lists &mdash; ${T.fee}</button>
+    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip('Choose a champion. He may fight up to three bouts today, and he sits out the ordinary games.')}>Your champion</span>${chips}</div>
+      <div class="row fightrow"><button class="primary" data-act="tenter" ${ui.tpick && G.denarii >= T.fee ? '' : 'disabled'}${tip(G.denarii < T.fee ? `The entry fee is ${T.fee} denarii, and you have not got it.` : 'He is entered, and the draw is fixed.')}>Enter the lists &mdash; ${T.fee}</button>
         <button class="mini ${ui.watchArm ? 'primary' : ''}" data-act="twatch"${tip('Enter nobody and watch it fought out now. A bet you have laid still stands.')}>${ui.watchArm ? 'Sure? Watch' : 'Watch from the stands'}</button>${pastRow.replace('class="tpast"', 'class="tpast inrow"')}</div>`;
   } else if (T.state === 'running' && T.bout && me) {
     const o = winOdds([me], boutEnemies(T.bout)), foe = boutEnemies(T.bout)[0], tb = tendBlock();
@@ -1854,7 +1860,7 @@ What the rounds have cost him: he has ${Math.round(tHealth(g) * 100)}% of his he
     ${bracket}
     ${T.state === 'done' && T.log.length ? `<div class="dim tlog">${T.log.slice(-2).join('<br>')}</div>` : ''}
     ${bet}
-    <hr class="sep">${body}
+    ${body}
     ${open ? '' : pastRow}</div>`;
 }
 
