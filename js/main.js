@@ -3550,7 +3550,8 @@ function menuModal() {
   const back = item('menupage', 'Back', '', { v: 'main' });
   if (page === 'settings') {
     const sw = (act, label, on, yes, no) => item('menuset', label, on ? yes || 'on' : no || 'off', { v: act, cls: on ? 'on' : 'off', pressed: !!on });
-    return `<div class="menu"><h2>Settings</h2><div class="mlist">
+    // the switches stand two abreast: in one column the page was within a line of the window's height
+    return `<div class="menu"><h2>Settings</h2><div class="mlist two">
       <div class="mitem mvol">${volSlider('sound')}</div>
       <div class="mitem mvol">${volSlider('music')}</div>
       ${canFull() ? sw('fullscreen', 'Full screen', isFull()) : ''}
