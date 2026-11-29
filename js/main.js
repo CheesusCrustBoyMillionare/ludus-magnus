@@ -1447,13 +1447,13 @@ function viewFacilities() {
   const last = net < 0 ? Math.floor(Math.max(0, G.denarii) / -net) : -1;
   return `<div class="fill even">
     <div><h2>Household <small>the fee once, the wage every day</small></h2>
-      <div class="panel schoolbar"><div class="tally">
+      <div class="daymore mkt">
         <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
         <span class="${net < 0 ? 'bad' : 'good'}"${tip('The Guild stipend minus food and wages, on a day with no games.')}><b class="num">${net > 0 ? '+' : ''}${net}</b> a day</span>
         ${last >= 0 ? `<span class="${last < dg ? 'bad' : ''}"${tip('How long your money lasts at this rate if nothing else comes in. Purses, wagers and contracts are what bring more.')}>purse lasts <b class="num">${last}</b> day${last === 1 ? '' : 's'}</span>` : ''}
-        <span${tip('New applicants come to the hiring hall every market day (every fifth day).')}>new applicants ${dm === 0 ? '<b>today</b>' : `in <b class="num">${dm}</b> day${dm === 1 ? '' : 's'}`}</span></div></div>
-      <div class="pane" data-pane="staff">${lack ? `<div class="listnote" style="margin:0 0 6px"><b>Your steward:</b> We have no ${STAFF_ROLES[lack[0]].name.toLowerCase()}, dominus: ${lack[1]}.${LUDUS_POSTS.includes(lack[0]) ? ' He is hired at the Ludus (press The school there).' : SMITH_POSTS.includes(lack[0]) ? ' He is hired at the Blacksmith.' : ''}${G.hireOrder ? ` Word is out for a ${STAFF_ROLES[G.hireOrder].name.toLowerCase()}.` : ''}</div>` : ''}<div class="htiles">${staff}</div>
-      <h2>Hiring hall <small>${hallMen.length} looking for work${askLudus ? ' &middot; a doctore is asking at the Ludus' : ''}${askSmith ? ' &middot; an armourer is asking at the Blacksmith' : ''}</small></h2><div class="htiles">${hall}</div></div></div>
+        <span${tip('New applicants come to the hiring hall every market day (every fifth day).')}>new applicants ${dm === 0 ? '<b>today</b>' : `in <b class="num">${dm}</b> day${dm === 1 ? '' : 's'}`}</span></div>
+      <div class="pane" data-pane="staff">${lack ? `<div class="listnote stewsays"><b>Your steward:</b> We have no ${STAFF_ROLES[lack[0]].name.toLowerCase()}, dominus: ${lack[1]}.${LUDUS_POSTS.includes(lack[0]) ? ' He is hired at the Ludus (press The school there).' : SMITH_POSTS.includes(lack[0]) ? ' He is hired at the Blacksmith.' : ''}${G.hireOrder ? ` Word is out for a ${STAFF_ROLES[G.hireOrder].name.toLowerCase()}.` : ''}</div>` : ''}<div class="htiles">${staff}</div>
+      <div class="subhead"><span>Hiring hall</span><small>${hallMen.length} looking for work${askLudus ? ' &middot; a doctore is asking at the Ludus' : ''}${askSmith ? ' &middot; an armourer is asking at the Blacksmith' : ''}</small></div><div class="htiles ${hallMen.length > 4 ? 'brief' : ''}">${hall}</div></div></div>
     <div><h2>The house <small${tip('The barracks, training ground, infirmary and baths are improved at the Ludus, where the regimen is also set. The stables and the doctore are there too. The shrine is with the Patrons, and the armourer is at the Blacksmith.')}>other buildings are at the places that use them</small></h2><div class="pane" data-pane="fac"><div class="htiles solo">${fac}</div>
       <h2${tip('rations')}>Rations <small>${fed} at table &middot; morale ${avg}</small></h2><div class="rations">${rations}</div>
       ${ledger()}</div></div>
