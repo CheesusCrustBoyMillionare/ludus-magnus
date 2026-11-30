@@ -4372,3 +4372,176 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[CAUSEWAY.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
+
+// =====================================================================================================
+// THE CHARCOAL BURNERS
+// In Greywood, in a clearing they have felled themselves: black ground, the cordwood stacked ready, and the clamp:
+// a hill of it under turf, with the fire showing in its vents and the smoke going up from its crown. They watch it
+// day and night. Their hut, the sacks of what they make, an axe in a stump, a rake. Black men, black dogs, and the
+// best-kept fire in the forest, which a school may sit at.
+// =====================================================================================================
+const CHARCOAL = { name: 'The charcoal burners' };
+const CHARCOAL_SEATS = [[358, 178, 1], [370, 187, 1], [344, 187, 1], [424, 178, -1], [412, 187, -1], [438, 187, -1], [332, 178, 1], [450, 178, -1]];      // (where at their fire each man sits)
+function charcoalFacts() {
+  const sites = landSites(CHARCOAL.name);
+  return { used: (wildMap().used || {})[CHARCOAL.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
+  // the black ground before the clamp
+  walk: { top: 170, foot: 189, start: [70, 182],
+    blocks(f) { const out = [[382, 176, 400, 182]]; if (f.errand && f.errand.kind !== 'errand_fight') out.push([556, 175, 572, 180]); return out; },
+    rest: f => (f.used ? CHARCOAL_SEATS : null) },
+  spots(f) {
+    const out = [];
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [20, 110, 80, 160] : [552, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [70, 178] : [540, 182], mark: f.errand.kind === 'errand_fight' ? [50, 102] : [564, 132], go: () => landMeet(f.errand) });
+    out.push({ id: 'clamp', name: 'The clamp', box: [196, 96, 318, 150], at: [258, 178], look: 'A stack of cordwood the height of two men, turfed over and set alight inside. It must burn without flame for nine days. They watch it day and night, and it is watched now.' });
+    out.push({ id: 'burner', name: 'The burner with the rake', box: [316, 130, 350, 170], at: [336, 180], look: 'Black to the eyes. Where the turf slumps he shovels on more; where it smokes blue he stops a vent. He has not slept more than an hour together since the new moon.' });
+    out.push({ id: 'wood', name: 'The cordwood', box: [70, 128, 162, 166], at: [116, 178], look: 'Oak and beech, cut to a length and stacked to dry a year. Next year\'s clamps, and the year after\'s.' });
+    out.push({ id: 'sacks', name: 'The sacks', box: [488, 140, 536, 168], at: [512, 180], look: 'What they make: light as bread, black as the men, and worth more by weight than the wood it came from. The smiths in the town send for it.' });
+    out.push({ id: 'dog', name: 'A black dog', box: [396, 154, 430, 170], at: [414, 180], look: 'It was not black when it was whelped, they tell you. Nothing here was.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = charcoalFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const grass = ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], C1 = '#3a342c', C2 = '#4a443a', C3 = '#2a2620', C4 = '#241f1a', turfC = SE === 3 ? '#5a5a44' : '#5a6a3a', wood = '#7a5a34', woodL = '#94703f', woodD = '#5e4426', cut = '#c9a763', ember = '#e2702a';
+  const scn = (() => { const s = landOn(); return s && s.name === CHARCOAL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const lit = night > 0.4, fl = still ? 0 : Math.sin(T * 9) > 0 ? 1 : 0;
+  // ---- Greywood, and the clearing felled in it ----
+  for (let i = 0; i < 40; i++) { const tx = i * 15 + (i * 7) % 9, h = 36 + (i * 13) % 26, c1 = SE === 3 ? '#3a4a3a' : '#2f5a36', c2 = SE === 3 ? '#445444' : '#356a3c'; if (tx > 150 && tx < 440 && i % 2) continue; R(tx + 3, 112, 2, 14, '#3a2a1c'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 9), sw = still ? 0 : Math.round(Math.sin(T * 1.1 + i) * gust * 2 * (1 - q / h)); R(tx + 4 - w + sw, 126 - h + q, w * 2, 3, q % 2 ? c1 : c2); } }
+  R(0, 124, 590, 66, grass); for (let x = 0; x < 590; x += 4) R(x, 123 - ((x * 7) % 3), 4, 3, shade(grass, 0.8));
+  for (const [sx, sy] of [[60, 134], [130, 128], [352, 130], [440, 134], [520, 128], [300, 126], [200, 132]]) { R(sx, sy, 10, 6, woodD); R(sx, sy, 10, 2, cut); R(sx + 3, sy + 1, 4, 1, woodL); R(sx - 1, sy + 6, 12, 1, 'rgba(0,0,0,.2)'); }      // stumps
+  landBlob(R, 290, 160, 250, 12, 'rgba(30,26,22,.42)'); landBlob(R, 260, 164, 150, 6, 'rgba(20,18,14,.4)');                                                       // black ground
+  // ---- the cordwood, stacked ready; an axe in a stump ----
+  for (const [lx, ly, n] of [[72, 164, 5], [118, 164, 4]]) for (let r = 0; r < n; r++) { R(lx, ly - 7 - r * 7, 42, 7, r % 2 ? wood : '#6e5030'); R(lx, ly - 7 - r * 7, 42, 1, woodL); for (let q = 0; q < 42; q += 7) { R(lx + q + 1, ly - 6 - r * 7, 5, 5, cut); R(lx + q + 3, ly - 4 - r * 7, 1, 1, woodD); } } R(70, 164, 92, 2, 'rgba(0,0,0,.2)');
+  R(168, 154, 16, 10, woodD); R(168, 154, 16, 2, cut); R(176, 134, 2, 20, '#6b4f2c'); R(172, 132, 8, 5, '#8f8a84'); R(172, 132, 8, 1, '#c1c7cc');
+  // ---- the clamp: a hill of it under turf, the vents with the fire showing, and the smoke from its crown ----
+  const CX = 258, RXc = 66, RYc = 66;
+  R(CX - RXc - 6, 164, RXc * 2 + 14, 3, 'rgba(0,0,0,.25)');
+  for (let dy = -RYc; dy <= 0; dy++) { const w = Math.round(RXc * Math.pow(1 - (dy * dy) / (RYc * RYc), 0.42)), y = 164 + dy; R(CX - w, y, w * 2, 1, dy % 5 === 0 ? C3 : C1); R(CX - w, y, Math.max(2, Math.round(w * 0.22)), 1, C2); R(CX + w - Math.max(2, Math.round(w * 0.3)), y, Math.max(2, Math.round(w * 0.3)), 1, C4); }
+  for (let q = 0; q < 60; q++) { const a = wildHash(q, 1, 5001) * Math.PI, rr = Math.sqrt(wildHash(q, 2, 5002)), tx = Math.round(CX + Math.cos(a) * RXc * rr * 0.9), ty = Math.round(164 - Math.sin(a) * RYc * rr * 0.92); R(tx, ty, 5 + (q % 3) * 3, 2, [C2, C3, turfC][q % 3]); }      // the turf it is clamped under
+  R(CX - 16, 96, 32, 4, '#5a5348'); R(CX - 8, 94, 16, 2, '#8a8478');
+  for (const [vx, vy] of [[214, 146], [242, 154], [276, 150], [300, 142], [228, 124], [286, 122], [256, 136]]) { R(vx, vy, 5, 4, C4); R(vx + 1, vy + 1, 3, 2, fl ? '#f5c04a' : ember); if (lit && !still) { ctx.globalAlpha = 0.25; landBlob(R, vx + 2, vy + 2, 7, 5, ember); ctx.globalAlpha = 1; } }      // the vents
+  if (!still) for (let q = 0; q < 9; q++) { const u = (T * 0.1 + q / 9) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(Math.round(CX - 4 + Math.sin(u * 5 + q) * 6 + u * gust * 60), Math.round(92 - u * 80), 6 + Math.round(u * 12), 5 + Math.round(u * 4), q % 3 ? '#c8c8c8' : '#a8a8a4'); } ctx.globalAlpha = 1;
+  if (lit && !still) E.fire(CX, 140, 40);
+  // a ladder laid up it, a shovel, and a heap of turf ready
+  landLimb(R, 322, 164, 300, 110, 2, 2, woodD, 0, 0); landLimb(R, 332, 164, 310, 110, 2, 2, woodD, 0, 0); for (let q = 0; q < 6; q++) R(319 - q * 4, 156 - q * 8, 12, 1, wood);
+  landBlob(R, 196, 162, 12, 4, turfC); R(186, 158, 16, 1, shade(turfC, 1.2));
+  // ---- their hut, and the sacks of what they make ----
+  R(444, 164, 62, 2, 'rgba(0,0,0,.2)'); R(448, 132, 54, 32, '#7a6a4a'); R(448, 132, 4, 32, '#94845c'); R(494, 132, 8, 32, 'rgba(30,20,10,.2)'); for (let q = 0; q < 14; q++) R(442 + q, 132 - q, 66 - q * 2, 1, q % 2 ? '#5e4c3a' : '#6e5c48'); R(442, 132, 66, 2, '#4a3c2e'); R(466, 142, 14, 22, '#2a1c14'); R(464, 140, 18, 2, woodD); if (lit) { ctx.globalAlpha = 0.5; R(468, 144, 10, 20, '#f0c060'); ctx.globalAlpha = 1; }
+  for (const [sx, sy] of [[490, 164], [506, 164], [522, 164], [498, 152], [514, 153]]) { R(sx, sy - 12, 14, 12, C3); R(sx, sy - 12, 14, 2, C2); R(sx + 10, sy - 10, 4, 10, C4); R(sx + 4, sy - 15, 5, 3, '#6a5a3a'); } R(540, 132, 2, 32, '#6b4f2c'); R(534, 130, 14, 3, '#8f8a84');      // (and a rake)
+  // ---- the black ground before it ----
+  R(0, 168, 590, 22, '#4a4438'); for (let x = 0; x < 590; x += 5) R(x, 167 - ((x * 7) % 2), 4, 2, '#3a342c'); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? '#3a342c' : i % 2 ? '#5a5448' : C3);
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.4 * E.snow; R(0, 168, 590, 22, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [], sooty = { tunic: '#3a342c', skin: '#5a4a3e', hair: '#1c1612' };
+  // the burner with the rake: round the clamp, stopping where it smokes
+  people.push([168, () => { const near = nearTo(336, 180, 60), u = still ? 0.3 : (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, bx = near ? 336 : Math.round(332 + tri * 26), d = near ? (me.x > bx ? 1 : -1) : -1, work = !near && !still && Math.sin(T * 2.4) > 0; E.P(bx, 168, d, Object.assign({ moving: false }, sooty)); R(bx + d * 5 - (d < 0 ? 18 : 0), 146 + (work ? 3 : 0), 18, 1, '#6b4f2c'); R(bx + d * 22 - (d < 0 ? 4 : 0), 144 + (work ? 3 : 0), 4, 6, '#8f8a84'); R(bx - 2, 134, 2, 2, '#e8e2d2'); R(bx + 1, 134, 2, 2, '#e8e2d2'); }]);      // (and the whites of his eyes)
+  // their fire, and the one who sits at it; and a black dog
+  people.push([181, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(391 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(385, 179, 13, 2, C3); R(388, 177, 7, 2, woodD); for (const tx of [382, 400]) R(tx, 160, 1, 20, woodD); R(382, 160, 19, 1, woodD); R(391, 161, 1, 8, '#3a3f48'); R(386, 168, 11, 8, '#3a3f48'); R(385, 167, 13, 1, '#5a5f68'); if (!still) { E.flame(391, 180, 6); E.fire(391, 175, lit ? 26 : 12); } }]);
+  if (!f.used) people.push([172, () => landSitter(R, 372, 172, 1, Object.assign({ turn: false }, sooty))]);
+  people.push([169, () => { const up = nearTo(414, 180, 40); landDog(R, 414, 169, -1, up ? { c: C3, wag: !still && Math.sin(T * 10) > 0 } : { c: C3, lie: true, up: !still && Math.sin(T * 0.4) > 0.7 }); }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([160, () => { for (let q = 0; q < 3; q++) landDog(R, 36 + q * 18, 150 + (q % 2) * 8, 1, { c: '#7a7a76', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // wolves, at the edge of the trees
+    else people.push([179, () => { E.P(564, 179, -1, townsman(5)); }]);
+  }
+  people.push(...landParty(E, { from: 0, mule: [22, 182], lanista: [70, 182],
+    at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 175], [44, 174], [12, 176]], rest: f.used ? CHARCOAL_SEATS : null, sit: true,
+    held: (x, y, d) => { if (!still && Math.sin(T * 1.2 + x) > 0.4) { R(x + d * 4 - (d < 0 ? 1 : 0), y - 18, 2, 5, '#c9966c'); R(x + d * 6 - (d < 0 ? 1 : 0), y - 18, 2, 5, '#c9966c'); } } }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[CHARCOAL.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
+
+// =====================================================================================================
+// THE HUNTERS' LODGE
+// In Greywood: a house of logs, the ends of them showing at each corner, under a roof of split shingle with a stone
+// chimney; the spread of a stag's antlers over the door, and a boar on the wall. A hide is stretched on a frame at
+// one end, and at the other the game is hung up out of reach. A dog is asleep by the door, and a hunter is about
+// the yard. Boar on the wall, and room for a dozen. They sell venison, hung a week. They will not sell the liver.
+// =====================================================================================================
+const LODGE = { name: "The hunters' lodge" };
+const LODGE_SEATS = [[436, 178, 1], [448, 187, 1], [422, 187, 1], [502, 178, -1], [490, 187, -1], [516, 187, -1], [410, 179, 1], [528, 179, -1]];      // (where at the fire in the yard each man sits)
+function lodgeFacts() {
+  const sites = landSites(LODGE.name);
+  return { used: (wildMap().used || {})[LODGE.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[LODGE.name] = { key: 'land_lodge', facts: lodgeFacts,
+  // the yard, trodden
+  walk: { top: 170, foot: 189, start: [60, 182],
+    blocks(f) { const out = [[460, 176, 478, 182]]; if (f.errand && f.errand.kind !== 'errand_fight') out.push([552, 175, 568, 180]); return out; },
+    rest: f => (f.used ? LODGE_SEATS : null) },
+  spots(f) {
+    const out = [];
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [10, 110, 80, 162] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [70, 178] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [44, 102] : [560, 132], go: () => landMeet(f.errand) });
+    out.push({ id: 'hunter', name: 'A hunter', box: [520, 128, 548, 170], at: [506, 180], look: 'Green wool, a bow he has not unstrung, and a way of looking at your men as he would at a herd: which is lame, which is leading.' });
+    out.push({ id: 'door', name: 'Over the door', box: [262, 96, 322, 122], at: [292, 178], look: 'The spread of a stag\'s antlers, fourteen points. Boar on the wall beside it. There is room inside for a dozen, and the dozen are out.' });
+    out.push({ id: 'game', name: 'The game, hung up', box: [416, 84, 480, 140], at: [448, 178], look: 'A roe, two hares and a brace of something with long tails, hung a week and out of the reach of the dog. They will not sell the liver.' });
+    out.push({ id: 'hide', name: 'A hide on a frame', box: [100, 104, 160, 162], at: [130, 178], look: 'A red deer\'s, scraped and laced out to dry. It will be a jerkin by the winter.' });
+    out.push({ id: 'dog', name: 'A dog, asleep', box: [318, 156, 350, 170], at: [334, 180], look: 'It hunts in its sleep. Its legs go, and its tail, and now and then it catches whatever it is.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_lodge = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = lodgeFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const grass = ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], L1 = '#7a5a34', L2 = '#5e4426', LL = '#94703f', LE = '#b8904f', RF = '#5a4a3a', RFL = '#7a6a52', RFD = '#4a3c2e', pole = '#6b4f2c', bone = '#e8e2d2';
+  const scn = (() => { const s = landOn(); return s && s.name === LODGE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  // what the place remembers while it is looked at: game just bought (gameT)
+  if (scn && !still && scn.usedWas === false && f.used) scn.gameT = T;
+  if (scn) scn.usedWas = !!f.used;
+  const gameU = scn && scn.gameT !== undefined ? T - scn.gameT : 99, lit = night > 0.4;
+  // ---- Greywood ----
+  for (let i = 0; i < 40; i++) { const tx = i * 15 + (i * 7) % 9, h = 40 + (i * 13) % 30, c1 = SE === 3 ? '#3a4a3a' : '#2f5a36', c2 = SE === 3 ? '#445444' : '#356a3c'; R(tx + 3, 112, 2, 14, '#3a2a1c'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 9), sw = still ? 0 : Math.round(Math.sin(T * 1.1 + i) * gust * 2 * (1 - q / h)); R(tx + 4 - w + sw, 126 - h + q, w * 2, 3, q % 2 ? c1 : c2); } }
+  R(0, 124, 590, 66, grass); for (let x = 0; x < 590; x += 4) R(x, 123 - ((x * 7) % 3), 4, 3, shade(grass, 0.8));
+  for (let i = 0; i < 9; i++) { const fx = (i * 151 + 40) % 570, fy = 138 + (i * 17) % 18; if (fx > 90 && fx < 500) continue; for (let q = -2; q <= 2; q++) R(fx + q * 2, fy - 5 + Math.abs(q) * 2, 2, 5 - Math.abs(q), SE === 3 ? '#8a6a3a' : '#4a7a3a'); }
+  landBlob(R, 300, 164, 240, 6, 'rgba(150,126,82,.42)');
+  // ---- a hide stretched on a frame ----
+  R(102, 106, 3, 58, pole); R(156, 106, 3, 58, pole); R(102, 106, 57, 3, pole); R(102, 154, 57, 2, pole);
+  { R(114, 116, 34, 34, '#b8905a'); R(114, 116, 34, 2, '#d0a870'); R(110, 112, 8, 8, '#b8905a'); R(144, 112, 8, 8, '#b8905a'); R(110, 146, 8, 8, '#b8905a'); R(144, 146, 8, 8, '#b8905a'); R(122, 124, 18, 18, '#a07848'); for (const [hx, hy] of [[106, 110], [152, 110], [106, 152], [152, 152], [130, 108], [130, 154]]) R(hx, hy, 4, 1, '#e8dcc0'); }
+  // ---- the lodge ----
+  const X0 = 196, X1 = 392, WT = 98;
+  R(X0 - 6, 164, X1 - X0 + 14, 3, 'rgba(0,0,0,.22)');
+  for (let r = 0; r < 11; r++) { const y = WT + r * 6; R(X0, y, X1 - X0, 6, r % 2 ? L1 : '#6e5030'); R(X0, y, X1 - X0, 1, LL); R(X0, y + 5, X1 - X0, 1, L2); for (let q = 0; q < 8; q++) R(X0 + 14 + q * 24 + (r % 2) * 9, y + 2, 8, 1, 'rgba(60,40,20,.25)'); }
+  R(X1 - 16, WT, 16, 66, 'rgba(30,20,10,.18)');
+  for (const cx of [X0 - 4, X1 - 4]) for (let r = 0; r < 11; r++) { R(cx, WT + r * 6, 8, 5, LL); R(cx, WT + r * 6, 8, 1, LE); R(cx + 2, WT + r * 6 + 2, 3, 2, L2); }      // the ends of the logs at each corner
+  for (let q = 0; q < 34; q++) { const k = q / 34, half = Math.round((X1 - X0) / 2 + 14 - k * 30); R((X0 + X1) / 2 - half, WT - q, half * 2, 1, q % 4 === 0 ? RFD : RF); if (q % 4 === 1) for (let s = 0; s < half * 2; s += 10) R((X0 + X1) / 2 - half + s + (q % 8 ? 5 : 0), WT - q, 1, 3, RFD); } R(X0 - 14, WT, X1 - X0 + 28, 2, RFD); R((X0 + X1) / 2 - 86, WT - 34, 172, 2, RFL);
+  // the stone chimney, and its smoke
+  R(344, 48, 20, 30, '#8f8a84'); R(344, 48, 4, 30, '#b5aea4'); R(358, 50, 6, 28, '#6a665e'); R(342, 46, 24, 3, '#77736a'); for (let q = 0; q < 4; q++) R(346 + (q % 2) * 8, 54 + q * 6, 8, 1, '#6a665e');
+  if (!still) for (let q = 0; q < 6; q++) { const u = (T * 0.13 + q / 6) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(Math.round(350 + Math.sin(u * 5 + q) * 4 + u * gust * 40), Math.round(44 - u * 44), 5 + Math.round(u * 7), 4, '#d8d4cc'); } ctx.globalAlpha = 1;
+  // the door, and the spread of the antlers over it; a window; and the boar on the wall
+  R(278, 122, 28, 42, '#2a1c14'); R(276, 120, 32, 2, L2); R(276, 120, 2, 44, L2); R(306, 120, 2, 44, L2); R(291, 122, 2, 42, '#4a3320'); if (lit) { ctx.globalAlpha = 0.55; R(280, 124, 24, 40, '#e8a040'); ctx.globalAlpha = 1; }
+  { const ax = 292, ay = 116; R(ax - 4, ay - 4, 9, 6, bone); R(ax - 2, ay + 2, 5, 3, '#c8c0a8'); for (const s of [-1, 1]) { landLimb(R, ax + s * 3, ay - 3, ax + s * 26, ay - 16, 2, 1, bone, 0, 0); for (let q = 1; q < 5; q++) landLimb(R, ax + s * (3 + q * 5), ay - 3 - Math.round(q * 2.8), ax + s * (2 + q * 5), ay - 12 - Math.round(q * 2.8), 1, 1, bone, 0, 0); } }
+  R(328, 126, 26, 20, lit ? '#f5c04a' : '#2a1c14'); R(326, 124, 30, 2, LL); R(326, 146, 30, 2, LL); R(340, 126, 2, 20, LL); R(328, 135, 26, 1, LL);
+  { const bx = 224, by = 118; R(bx - 2, by - 4, 30, 26, '#5a4326'); R(bx - 2, by - 4, 30, 2, LL); landBlob(R, bx + 12, by + 8, 11, 9, '#3a2e26'); R(bx + 4, by + 8, 16, 10, '#3a2e26'); R(bx + 6, by + 16, 12, 5, '#4a3a30'); R(bx + 8, by + 19, 2, 1, '#1c1310'); R(bx + 14, by + 19, 2, 1, '#1c1310'); R(bx + 4, by + 14, 2, 6, bone); R(bx + 18, by + 14, 2, 6, bone); R(bx + 6, by + 6, 2, 2, '#e8c040'); R(bx + 16, by + 6, 2, 2, '#e8c040'); R(bx + 1, by - 1, 4, 5, '#3a2e26'); R(bx + 19, by - 1, 4, 5, '#3a2e26'); }
+  R(246, 150, 22, 14, L2); R(246, 150, 22, 2, LL); R(250, 146, 14, 4, '#3a3f48');                                                                               // a bench by the door, and a pot on it
+  // ---- the game, hung up out of reach ----
+  R(420, 86, 3, 78, pole); R(474, 86, 3, 78, pole); R(416, 86, 66, 3, pole);
+  const sg = still ? 0 : Math.round(Math.sin(T * 0.9) * 1), hung = !(f.used && gameU > 1.2);
+  if (hung) { R(432 + sg, 89, 1, 6, '#c9b890'); R(426 + sg, 95, 14, 26, '#8a6a4a'); R(426 + sg, 95, 3, 26, '#a8834a'); R(424 + sg, 120, 6, 12, '#8a6a4a'); R(436 + sg, 120, 5, 14, '#8a6a4a'); R(428 + sg, 132, 2, 6, '#3a2a1c'); R(438 + sg, 134, 2, 6, '#3a2a1c'); R(430 + sg, 92, 6, 5, '#8a6a4a'); R(432 + sg, 100, 6, 10, '#d8c8a8'); }      // a roe
+  else R(432, 89, 1, 8, '#c9b890');
+  for (const [hx, c] of [[450, '#b8a890'], [460, '#a89878']]) { R(hx - sg, 89, 1, 5, '#c9b890'); R(hx - 2 - sg, 94, 6, 16, c); R(hx - 2 - sg, 94, 2, 16, shade(c, 1.15)); R(hx - 3 - sg, 108, 3, 8, c); R(hx + 2 - sg, 108, 3, 9, c); }      // two hares
+  R(468 + sg, 89, 1, 4, '#c9b890'); R(466 + sg, 93, 5, 9, '#5a6a4a'); R(467 + sg, 102, 2, 12, '#8a5a3a'); R(469 + sg, 102, 2, 10, '#6a4a2a');                                // and something with a long tail
+  // ---- the yard ----
+  R(0, 168, 590, 22, '#8a7a56'); for (let x = 0; x < 590; x += 5) R(x, 167 - ((x * 7) % 2), 4, 2, shade(grass, 0.8)); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? '#786a48' : '#9c8c66');
+  for (let i = 0; i < 12; i++) { const gx = (i * 173 + 12) % 580, sw = still ? 0 : Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); if (gx > 180 && gx < 540) continue; R(gx, 166, 1, 5, '#5a7a3a'); R(gx + 2 + sw, 163, 1, 8, '#7a9a4a'); }
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 168, 590, 22, '#eef3f9'); for (let q = 0; q < 10; q++) R((X0 + X1) / 2 - 84 + q * 3, WT - 34 + q, 168 - q * 6 + 40, 1, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [], hu = { tunic: '#5a6a3a', skin: '#b8865c', hair: '#6a4a2a' };
+  // a dog asleep by the door: its tail going, and its legs; up, for whoever comes near
+  people.push([169, () => { const up = nearTo(334, 180, 44); if (up) { landDog(R, 334, 169, me.x > 334 ? 1 : -1, { c: '#4e3e2c', wag: !still && Math.sin(T * 10) > 0 }); return; } landDog(R, 334, 169, -1, { c: '#4e3e2c', lie: true }); if (!still) { const tw = Math.sin(T * 7) > 0 ? 1 : 0, run = Math.sin(T * 0.5) > 0.6; R(346 + tw, 163, 3, 2, '#4e3e2c'); if (run) R(328 + Math.round(Math.sin(T * 12) * 1), 168, 2, 2, '#5a4e3c'); } }]);
+  // a hunter about the yard, his bow in his hand; he cuts down the roe, when it is bought
+  people.push([170, () => { const near = nearTo(534, 180, 60), fetch = f.used && gameU < 5, u = still ? 0.3 : (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2;
+    if (fetch) { const k = gameU < 1.2 ? 0 : (gameU - 1.2) / 3.8, hx = Math.round(446 + k * 22), hy = 170; E.P(hx, hy, 1, Object.assign({ moving: k > 0 && !still, walk: T * 8 }, hu)); if (gameU < 1.2) R(hx - 2, hy - 46, 2, 12, hu.skin); else { R(hx + 4, hy - 30, 12, 9, '#8a6a4a'); R(hx + 4, hy - 30, 12, 1, '#a8834a'); } return; }
+    const hx = near ? 534 : Math.round(520 + tri * 44), d = near ? (me.x > hx ? 1 : -1) : u < 0.5 ? 1 : -1; E.P(hx, 170, d, Object.assign({ moving: !near && !still, walk: T * 5 }, hu)); for (let q = 0; q < 26; q++) R(hx - d * 6 - Math.round(Math.sin((q / 26) * Math.PI) * 4) * d - (d > 0 ? 1 : 0), 138 + q, 1, 1, pole); R(hx - d * 6 - (d > 0 ? 1 : 0), 138, 1, 26, 'rgba(232,226,210,.5)'); R(hx + d * 4 - (d < 0 ? 3 : 0), 142, 4, 12, '#6a4a2a'); R(hx + d * 5 - (d < 0 ? 1 : 0), 138, 1, 5, bone); }]);      // (and his quiver)
+  // the fire in the yard, and what is turning over it
+  people.push([181, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(469 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(463, 179, 13, 2, '#3a2a1c'); R(466, 177, 7, 2, L2);
+    if (f.used) { for (const tx of [458, 480]) { R(tx, 160, 1, 20, pole); R(tx - 1, 159, 3, 2, pole); } R(456, 164, 28, 1, '#3a3f48'); if (gameU > 5) { const tn = !still && Math.sin(T * 1.5) > 0 ? 1 : 0; R(463, 160 + tn, 14, 7 - tn, '#8a4a3a'); R(463, 160 + tn, 14, 1, '#a85a48'); R(477, 162, 4, 3, '#7a3a2a'); } if (!still) { E.flame(469, 180, 7); E.fire(469, 174, lit ? 28 : 13); for (let q = 0; q < 3; q++) { const uu = (T * 0.3 + q * 0.33) % 1; ctx.globalAlpha = 0.35 * (1 - uu); R(467 + q * 2 + Math.sin(uu * 6 + q) * 2, 156 - uu * 20, 3, 3, '#e8e4dc'); } ctx.globalAlpha = 1; } } }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([162, () => { for (let q = 0; q < 3; q++) landDog(R, 30 + q * 18, 152 + (q % 2) * 8, 1, { c: '#7a7a76', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // wolves, at the edge of the trees
+    else people.push([179, () => { E.P(560, 179, -1, townsman(3)); }]);
+  }
+  people.push(...landParty(E, { from: 0, mule: [16, 182], lanista: [60, 182],
+    at: [[44, 181], [28, 187], [12, 181], [4, 188], [52, 189], [20, 175], [36, 174], [8, 176]], rest: f.used ? LODGE_SEATS : null, sit: true,
+    held: (x, y, d) => { if (gameU > 6) { R(x + d * 4 - (d < 0 ? 1 : 0), y - 20, 1, 8, '#8d9094'); R(x + d * 3 - (d < 0 ? 2 : 0), y - 23, 4, 4, '#8a4a3a'); R(x + d * 3 - (d < 0 ? 2 : 0), y - 23, 4, 1, '#a85a48'); } } }));      // (a piece of it on the point of a knife)
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[LODGE.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
