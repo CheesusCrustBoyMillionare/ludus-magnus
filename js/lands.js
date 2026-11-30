@@ -283,7 +283,7 @@ function landParty(E, o) {
     const P = sc.party || (sc.party = landPartyNew(W)), me = P.me;
     if (P.goal && !P.then && me.moving && me.x > 8) draw.push([0, () => { const c = E.ctx(); c.globalAlpha = 0.45 + 0.35 * Math.sin(T * 6); R(P.goal.x - 4, P.goal.y - 1, 9, 2, '#f5d584'); R(P.goal.x - 2, P.goal.y - 2, 5, 4, '#f5d584'); c.globalAlpha = 1; }]);      // where he has been sent, marked on the ground
     men.forEach(g => { const m = P.men[g.id]; if (!m) return; const look = lookOf(g), x = Math.round(m.x), y = Math.round(m.y);
-      draw.push([m.y, () => (!m.pose ? E.P(x, y, m.d, Object.assign({ moving: m.moving, walk: m.walk }, look, o.carry && m.moving ? { item: o.carry } : {})) : o.pose ? o.pose(x, y, m.d, look) : m.pose === 'sit' || o.sit ? landSitter(R, x, y, m.d, look) : landLier(R, x, y, m.d, look))]);
+      draw.push([m.y, () => (!m.pose && o.wade && o.wade(x, y, m.d, look) ? null : !m.pose ? E.P(x, y, m.d, Object.assign({ moving: m.moving, walk: m.walk }, look, o.carry && m.moving ? { item: o.carry } : {})) : o.pose ? o.pose(x, y, m.d, look) : m.pose === 'sit' || o.sit ? landSitter(R, x, y, m.d, look) : landLier(R, x, y, m.d, look))]);
       if (m.pose && o.sit && o.held) draw.push([m.y + 0.1, () => o.held(x, y, m.d)]); });      // (taking their ease as the place has it: o.pose paints it, or o.sit says they sit to it, with o.held in the hand)
     draw.push([me.y + 0.2, () => master(Math.round(me.x), Math.round(me.y), me.d, me.moving, me.walk)]);
     return draw;
@@ -900,7 +900,8 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
     blocks(f) { const out = [[142, 168, 164, 172], [196, 170, 212, 177]];
       if (f.errand && f.errand.kind !== 'errand_fight') out.push(f.errand.kind === 'errand_fetch' ? [476, 170, 508, 181] : [488, 177, 500, 182]);
       return out; },
-    rest: f => !f.used ? null : SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]) },
+    // (told to drag the miller out, two of them go in after him; a soak, and they are all in it)
+    rest(f) { const sc = landOn(); if (sc && sc.endKind === 'dragged' && sceneClock() - sc.endT < 4.2) return [[286, 158, 1], [312, 158, -1]]; return f.used ? SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]) : null; } },
   spots(f) {
     const out = [], st = landUseState(SPRING.name);
     if (f.tale) out.push({ id: 'tale', name: 'Speak to the miller', box: [284, 136, 314, 160], at: [298, 171], mark: [299, 132], go: () => landMeet(f.tale) });
@@ -918,10 +919,23 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = springFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const turf = ['#8a9a5a', '#93945a', '#8f8652', '#84836a'][SE], turfD = shade(turf, 0.8), turfL = shade(turf, 1.15), rock = '#a2aab4', rockD = '#646c78', rockM = '#8a929c', rockL = '#c4cad2';
   const crust = '#f2efe6', crustD = '#d8d4c8', hot = '#7fd0c8', hotD = '#5fb8b0', hotL = '#a8e4dc';
+  // who is where, for whatever takes notice; and what the place remembers while it is looked at: how the miller's story
+  // went, the moment it was settled here (endT, endKind: dragged, home or stayed; pearl: the woman in the water was spoken to)
+  const scn = (() => { const s = landOn(); return s && s.name === SPRING.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  if (scn && !still && scn.stepWas === 1 && f.t.step === 2 && scn.endT === undefined) { scn.endT = T; scn.endKind = f.t.end || 'stayed'; scn.pearl = !!(scn.told && /pearl/.test(scn.told.html)); }
+  if (scn) scn.stepWas = f.t.step;
+  const endU = scn && scn.endT !== undefined ? T - scn.endT : 99, endKind = scn ? scn.endKind : '', leaving = endKind === 'dragged' || endKind === 'home', outAt = endKind === 'dragged' ? 3 : 1.2, inWater = (x, y) => ((x - 300) / 102) ** 2 + ((y - 153) / 11.5) ** 2 < 1;
   // ---- the fells: rock standing up out of the turf on either hand ----
   const crag = (x0, x1, top, seed) => { for (let x = x0; x < x1; x += 2) { const k = (x - x0) / (x1 - x0), arch = Math.sin(k * Math.PI), h = Math.round(122 - (122 - top) * Math.pow(arch, 0.8) * (0.86 + 0.14 * Math.sin(x * 0.045 + seed * 2.1)) + Math.sin(x * 0.11 + seed) * 4 + Math.sin(x * 0.31 + seed * 3) * 2 + (wildHash(x >> 2, seed, 2401) - 0.5) * 3); if (h >= 122) continue; R(x, h, 2, 122 - h, rock); R(x, h, 2, 2, rockL); const far = sun > 0 ? k : 1 - k, sh = far > 0.5 + 0.12 * Math.sin(x * 0.07 + seed); if (sh) R(x, h + 2, 2, 120 - h, far > 0.74 ? rockD : (x >> 1) % 2 || far > 0.64 ? '#7a828e' : rockM); for (let y = h + 6 + ((x * 7) % 9); y < 122; y += 11) R(x, y, 2, 1, sh ? '#565e6a' : rockM); if (E.snow > 0.03) { ctx.globalAlpha = E.snow; R(x, h, 2, 2, '#fbfcfe'); ctx.globalAlpha = 1; } } };
   crag(-30, 150, 58, 1); crag(96, 210, 96, 2); crag(430, 640, 40, 3); crag(380, 470, 100, 4);
   R(58, 96, 56, 3, rockL); R(58, 99, 56, 2, rockD);                                                                                           // a ledge, on the left hand
+  R(516, 80, 46, 3, rockL); R(516, 83, 46, 2, rockD); R(560, 62, 22, 2, rockL); R(560, 64, 22, 2, rockD);                                                           // and two on the right, where the goats are
+  if (night < 0.6) { const hopC = still ? 0 : (T * 0.045) % 1, hop = hopC > 0.5 && hopC < 0.56 ? (hopC - 0.5) / 0.06 : hopC >= 0.56 && hopC < 0.9 ? 1 : hopC >= 0.9 && hopC < 0.96 ? 1 - (hopC - 0.9) / 0.06 : 0, watch = !!me && me.x > 330;
+    const goat = (gx, gy, d, up, c) => { const F = (px, py, w, h, col) => R(d > 0 ? gx + px : gx - px - w, gy + py, w, h, col); F(-5, -8, 10, 5, c); F(-5, -8, 10, 1, '#ffffff'); F(-4, -3, 1, 3, shade(c, 0.7)); F(-2, -3, 1, 3, shade(c, 0.7)); F(2, -3, 1, 3, shade(c, 0.7)); F(4, -3, 1, 3, shade(c, 0.7)); F(-6, -8, 1, 2, c);
+      if (up) { F(4, -12, 2, 5, c); F(4, -14, 4, 3, c); F(4, -16, 1, 2, '#5a4a3a'); F(6, -16, 1, 2, '#5a4a3a'); F(7, -12, 1, 2, '#e8e2d2'); F(6, -13, 1, 1, '#1c1310'); } else { F(4, -7, 2, 5, c); F(5, -3, 4, 3, c); F(4, -5, 1, 2, '#5a4a3a'); F(8, -1, 1, 1, '#1c1310'); } };
+    goat(530, 80, watch ? -1 : 1, watch || (!still && Math.sin(T * 0.3) > 0.2), '#d8d2c0');
+    goat(Math.round(550 + hop * 20), Math.round(80 - hop * 18 - Math.sin(hop * Math.PI) * 6), hop > 0 && hop < 1 ? 1 : watch ? -1 : -1, watch || hop > 0, '#c9c0aa'); }      // (one of them cannot stay on one ledge; both look round when anybody comes to their end of the basin)
+  if (night < 0.5 && wx.rain < 0.3 && !still) { const an = T * 0.11, ex = Math.round(300 + Math.cos(an) * 190), ey = Math.round(34 + Math.sin(an * 2) * 12), tilt = Math.sin(an) > 0 ? 1 : -1; R(ex - 1, ey, 3, 2, '#3a3028'); R(ex - 6, ey - tilt, 5, 1, '#3a3028'); R(ex + 2, ey + tilt, 5, 1, '#3a3028'); R(ex - 8, ey - tilt * 2, 2, 1, '#5a4a3a'); R(ex + 7, ey + tilt * 2, 2, 1, '#5a4a3a'); }      // an eagle, going round
   for (const [bx, by, r] of [[30, 92, 8], [128, 84, 6], [500, 70, 9], [556, 62, 7], [452, 104, 6], [180, 108, 5]]) { const c = SE === 3 ? '#4a5a48' : '#3f5a3a'; landBlob(R, bx, by, r, Math.round(r * 0.7), c); landBlob(R, bx - sun * 2, by - 2, Math.round(r * 0.5), Math.max(1, Math.round(r * 0.3)), shade(c, 1.25)); R(bx, by + Math.round(r * 0.6), 1, 3, '#3a2a1c'); }      // juniper, where it can get a root in
   // ---- the ground: thin turf, and stone through it ----
   R(0, 122, 590, 68, turf); R(0, 122, 590, 2, 'rgba(30,30,30,.25)');
@@ -945,21 +959,36 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   // the little altar, and what is left on it
   R(142, 170, 22, 2, 'rgba(0,0,0,.2)'); R(144, 156, 18, 14, rockM); R(144, 156, 18, 1, rockL); R(sun > 0 ? 158 : 144, 157, 4, 13, rockD); R(142, 154, 22, 3, rockL); R(142, 156, 22, 1, rockD); R(149, 160, 8, 7, '#3a3f48'); R(152, 162, 2, 4, '#c9a21e'); R(146, 151, 4, 3, '#b8703c'); R(146, 151, 4, 1, '#f2ecd8'); R(156, 152, 2, 2, '#c23b2e'); R(159, 153, 1, 1, '#e8e2d2');
   // whoever is in it: a head, and the water round it
-  const head = (x, y, o) => { const bob = still ? 0 : Math.sin(T * 1.1 + x) > 0.4 ? 1 : 0, skin = o.skin || '#d9a57c', d = o.d || 1; R(x - 7, y + 1 + bob, 14, 1, hotL); R(x - 5, y + bob, 10, 1, shade(skin, 0.86)); R(x - 3, y - 7 + bob, 6, 7, skin); R(x - 3, y - 8 + bob, 6, 2, o.hair || '#3a2a1c'); R(d > 0 ? x - 3 : x + 2, y - 6 + bob, 1, 3, o.hair || '#3a2a1c'); R(d > 0 ? x + 1 : x - 2, y - 5 + bob, 1, 1, o.shut ? shade(skin, 0.7) : '#1c1310'); R(x - 9, y + 2, 4, 1, '#d8f4f0'); R(x + 6, y + 2, 4, 1, '#d8f4f0'); };
-  if (f.tale || (f.stayed && (still || Math.sin(T * 0.23) > 0.2))) { const bob = still ? 0 : Math.sin(T * 0.9) > 0 ? 1 : 0; R(398, 140 + bob, 12, 1, hotL); R(401, 133 + bob, 7, 7, '#7a9a8a'); R(400, 136 + bob, 2, 6, '#6a8a7a'); R(407, 135 + bob, 2, 6, '#7a9a8a'); R(403, 136 + bob, 4, 4, '#e4ece6'); R(408, 139 + bob, 5, 2, '#e8ece4'); R(394, 141, 22, 1, '#d8f4f0'); }      // grey-green hair, and a pale shoulder: no more of her than that
-  else if (f.miller && f.known && !still) { const u = (T * 0.12) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(404 - u * 10, 141, 8 + u * 18, 1, '#ffffff'); ctx.globalAlpha = 1; }                                                                                                       // or only where she was
-  head(237, 155, { skin: '#c9966c', hair: '#c9c2b2', d: 1 });
-  if (f.miller) head(299, 152, { skin: '#e8a58c', hair: '#8a8a8a', d: -1, shut: !f.tale });
+  const head = (x, y, o) => { x = Math.round(x); y = Math.round(y); const bob = still ? 0 : Math.sin(T * 1.1 + x) > 0.4 ? 1 : 0, skin = o.skin || '#d9a57c', d = o.d || 1; R(x - 7, y + 1 + bob, 14, 1, hotL); R(x - 5, y + bob, 10, 1, shade(skin, 0.86)); R(x - 3, y - 7 + bob, 6, 7, skin); R(x - 3, y - 8 + bob, 6, 2, o.hair || '#3a2a1c'); R(d > 0 ? x - 3 : x + 2, y - 6 + bob, 1, 3, o.hair || '#3a2a1c'); R(d > 0 ? x + 1 : x - 2, y - 5 + bob, 1, 1, o.shut ? shade(skin, 0.7) : '#1c1310'); R(x - 9, y + 2, 4, 1, '#d8f4f0'); R(x + 6, y + 2, 4, 1, '#d8f4f0'); };
+  // The woman in the water: grey-green hair and a pale shoulder, and no more of her than that. She is there while the
+  // miller is spoken to, and afterwards whenever nobody is near her end of the basin; she is under, with a ring spreading
+  // where she was, as soon as anybody comes that way. Spoken to herself, she comes to the edge of the steam and holds out a hand.
+  { const staged = !!G.pendingEvent && landShows(G.pendingEvent), pearlK = scn && scn.pearl && endU < 7.5 ? (endU < 2 ? endU / 2 : endU < 5.5 ? 1 : 1 - (endU - 5.5) / 2) : 0, hers = f.miller && f.known;
+    const want = staged || pearlK > 0 || (hers && !(me && me.x > 236)), V = scn ? (scn.th || (scn.th = { up: want, t: -99 })) : { up: f.tale || f.stayed, t: -99 };
+    if (scn && !still && V.up !== want) { V.up = want; V.t = T; }
+    const k = still ? 1 : clamp((T - V.t) / 0.7, 0, 1), a = V.up ? k : 1 - k, tx = Math.round(401 - pearlK * 44), ty = Math.round(133 + pearlK * 8), bob = still ? 0 : Math.sin(T * 0.9) > 0 ? 1 : 0;
+    if (a > 0) { const sink = Math.round((1 - a) * 7); R(tx - 3, ty + 7 + bob, 12, 1, hotL); if (sink < 7) { R(tx, ty + bob + sink, 7, 7 - sink, '#7a9a8a'); R(tx - 1, ty + 3 + bob + sink, 2, Math.max(0, 6 - sink), '#6a8a7a'); R(tx + 6, ty + 2 + bob + sink, 2, Math.max(0, 6 - sink), '#7a9a8a'); if (sink < 4) R(tx + 2, ty + 3 + bob + sink, 4, 4 - sink, '#e4ece6'); if (sink < 2) R(tx + 7, ty + 6 + bob, 5, 2, '#e8ece4'); }
+      if (pearlK > 0.9) { R(tx - 8, ty + 6 + bob, 8, 1, '#e8ece4'); R(tx - 9, ty + 5 + bob, 2, 2, '#ffffff'); } R(tx - 7, ty + 8, 22, 1, '#d8f4f0'); }                                             // (her hand, held out under the water, and what is in it)
+    if (a < 1 && hers && !still) { const u = V.up ? 0 : clamp((T - V.t) / 1.6, 0, 1), u2 = (T * 0.12) % 1; ctx.globalAlpha = 0.7 * (1 - u); R(404 - u * 16, 141, 8 + u * 32, 1, '#ffffff'); ctx.globalAlpha = 0.5 * (1 - u2); R(404 - u2 * 10, 143, 8 + u2 * 18, 1, '#ffffff'); ctx.globalAlpha = 1; } }      // or only where she was
+  // the old man from the fells, and the miller: each looks round at whoever comes to the edge near him
+  head(237, 155, { skin: '#c9966c', hair: '#c9c2b2', d: nearTo(237, 172, 70) ? (me.x > 237 ? 1 : -1) : 1 });
+  if (f.miller || (leaving && endU < outAt)) { const near = nearTo(299, 172, 90), wave = endKind === 'stayed' && endU > 5 && endU < 13 && !still; head(299, 152, { skin: '#e8a58c', hair: '#8a8a8a', d: near ? (me.x > 299 ? 1 : -1) : -1, shut: !(f.tale || near || endU < 13) });
+    if (wave) { const wv = Math.sin(T * 7) > 0 ? 1 : 0; R(305, 140, 2, 6, '#e8a58c'); R(305 + wv, 137, 3, 3, '#e8a58c'); } }                                                                              // (staying, he waves the school off)
+  // lizards, on the warm stone of the near lip: gone a little way off, very quickly, when anybody's foot comes near
+  if (SE !== 3 && night < 0.5) [[236, 174], [332, 177], [404, 173]].forEach(([lx, ly], i) => { const Z = scn ? (scn.liz || (scn.liz = {})) : {}, cur = Z[i] === undefined ? lx : Z[i], flee = me && Math.hypot(me.x - cur, (me.y - ly) * 1.5) < 26, tgt = flee ? clamp(cur + (cur >= me.x ? 1 : -1) * 30, 180, 440) : cur, nx = still || !scn ? lx : cur + clamp(tgt - cur, -3, 3); if (scn && !still) Z[i] = nx;
+    const x = Math.round(nx), d = i % 2 ? 1 : -1; R(x - 3, ly, 6, 1, '#6a7a4a'); R(x + d * 3, ly, 2, 1, '#7a8a5a'); R(x - d * 6, ly, 3, 1, '#5a6a3e'); R(x - 2, ly + 1, 1, 1, '#5a6a3e'); R(x + 2, ly - 1, 1, 1, '#5a6a3e'); });
   // ---- whoever is here ----
   const people = [];
   people.push([174, () => { R(196, 172, 16, 5, rockM); R(196, 172, 16, 1, rockL); R(198, 168, 10, 4, '#b8a888'); R(198, 168, 10, 1, '#d8c8a8'); R(210, 175, 5, 2, '#6b4526'); if (f.used) { R(170, 174, 20, 5, '#8a3a2e'); R(170, 174, 20, 1, '#a84a3a'); R(176, 171, 10, 3, '#7a2e24'); R(190, 177, 6, 2, '#6b4526'); } }]);      // clothes on a stone; and the school's, in a heap, when the school is in the water
+  if (leaving && endU >= outAt) { const k = clamp((endU - outAt) / 3.4, 0, 1), from = [298, 168], to = endKind === 'dragged' ? [226, 182] : [214, 180], gx = Math.round(from[0] + (to[0] - from[0]) * k), gy = Math.round(from[1] + (to[1] - from[1]) * k), mv = k < 1 && !still;      // the miller, out of it: hauled by two of the school, or on his own feet, and standing on the bank in a cloth, running with water
+    people.push([gy, () => { E.P(gx, gy, mv ? -1 : nearTo(gx, gy, 200) && me.x > gx ? 1 : -1, { staff: 1, tunic: '#e8e2d2', skin: '#e8a58c', hair: '#8a8a8a', moving: mv, walk: T * 9 }); if (!still && endU < outAt + 14) for (let q = 0; q < 3; q++) { const u = (T * 1.6 + q * 0.33) % 1; R(gx - 4 + q * 4, gy - 10 + Math.round(u * 9), 1, 2, hotL); } }]); }
   if (f.errand) {
     if (f.errand.kind === 'errand_fight') people.push([97, () => { R(72, 90, 22, 6, '#4a4844'); R(66, 86, 8, 7, '#55524c'); R(66, 84, 2, 3, '#3a3834'); R(71, 84, 2, 3, '#3a3834'); R(67, 89, 1, 1, night > 0.4 ? '#e8d060' : '#c8b040'); R(92, 88, 6, 2, '#4a4844'); R(74, 96, 2, 1, '#3a3834'); R(88, 96, 2, 1, '#3a3834'); }]);      // whatever has to be fought, lying out on the ledge, looking down
     else if (f.errand.kind === 'errand_fetch') people.push([180, () => { for (const [sx, sy, w] of [[476, 178, 10], [488, 180, 12], [482, 173, 9], [500, 177, 8]]) { R(sx, sy - 5, w, 5, rockM); R(sx, sy - 5, w, 1, rockL); R(sx + w - 2, sy - 4, 2, 4, rockD); } R(494, 168, 4, 5, '#c23b2e'); R(495, 164, 1, 5, '#7a5a2a'); }]);      // stones somebody has piled, and marked with a rag
     else people.push([180, () => E.P(494, 180, -1, townsman(3))]);
   }
   const bathe = SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]);
-  people.push(...landParty(E, { from: 0, mule: [30, 182], lanista: [172, 186],
+  people.push(...landParty(E, { from: 0, graze: true, wade: (x, y, d, look) => (inWater(x, y) ? (head(x, y, { skin: look.skin, hair: look.hair, d }), true) : false), mule: [30, 182], lanista: [172, 186],
     at: [[150, 184], [128, 188], [106, 183], [84, 188], [62, 184], [118, 177], [96, 176], [48, 189]],
     rest: f.used ? bathe : null, pose: (x, y, d, look) => head(x, y, { skin: look.skin, hair: look.hair, d, shut: true }) }));
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
