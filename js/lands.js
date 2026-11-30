@@ -248,7 +248,7 @@ function landStep(dt) {
   else if (P.goal) { P.stuck += dt; if (P.stuck > 0.5) { P.goal = null; P.then = null; } }
   if (kx < 0 && me.x < 2) { landLeave(); return; }      // walked off by the way he came: back to the road
   if (!P.trail.length || Math.hypot(me.x - P.trail[0].x, me.y - P.trail[0].y) >= 2) { P.trail.unshift({ x: me.x, y: me.y }); if (P.trail.length > 170) P.trail.pop(); }
-  const rest = f.used && W.rest ? W.rest(f) : null;
+  const rest = W.rest ? W.rest(f) : null      // (where each man is to go and stay, if the place has them somewhere just now: its own business when);
   G.roster.filter(g => !g.away).slice(0, 8).forEach((g, i) => {
     let tx, ty; const lie = !!(rest && rest[i]);
     if (lie) { tx = rest[i][0]; ty = rest[i][1]; }
@@ -283,7 +283,7 @@ function landParty(E, o) {
     const P = sc.party || (sc.party = landPartyNew(W)), me = P.me;
     if (P.goal && !P.then && me.moving && me.x > 8) draw.push([0, () => { const c = E.ctx(); c.globalAlpha = 0.45 + 0.35 * Math.sin(T * 6); R(P.goal.x - 4, P.goal.y - 1, 9, 2, '#f5d584'); R(P.goal.x - 2, P.goal.y - 2, 5, 4, '#f5d584'); c.globalAlpha = 1; }]);      // where he has been sent, marked on the ground
     men.forEach(g => { const m = P.men[g.id]; if (!m) return; const look = lookOf(g), x = Math.round(m.x), y = Math.round(m.y);
-      draw.push([m.y, () => (!m.pose ? E.P(x, y, m.d, Object.assign({ moving: m.moving, walk: m.walk }, look)) : o.pose ? o.pose(x, y, m.d, look) : m.pose === 'sit' || o.sit ? landSitter(R, x, y, m.d, look) : landLier(R, x, y, m.d, look))]);
+      draw.push([m.y, () => (!m.pose ? E.P(x, y, m.d, Object.assign({ moving: m.moving, walk: m.walk }, look, o.carry && m.moving ? { item: o.carry } : {})) : o.pose ? o.pose(x, y, m.d, look) : m.pose === 'sit' || o.sit ? landSitter(R, x, y, m.d, look) : landLier(R, x, y, m.d, look))]);
       if (m.pose && o.sit && o.held) draw.push([m.y + 0.1, () => o.held(x, y, m.d)]); });      // (taking their ease as the place has it: o.pose paints it, or o.sit says they sit to it, with o.held in the hand)
     draw.push([me.y + 0.2, () => master(Math.round(me.x), Math.round(me.y), me.d, me.moving, me.walk)]);
     return draw;
@@ -347,7 +347,7 @@ LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
       if (f.felled) out.push([396, 170, 408, 178], [462, 166, 486, 176]); else out.push([424, 172, 438, 180]);
       if (f.errand) out.push(f.errand.kind === 'errand_fetch' ? [232, 166, 246, 174] : f.errand.kind === 'errand_fight' ? [506, 165, 546, 176] : [520, 169, 532, 174]);
       return out; },
-    rest: () => [[196, 180, 1], [234, 186, -1], [268, 178, 1], [330, 182, -1], [362, 176, 1], [170, 186, 1], [300, 187, -1], [140, 178, 1]] },
+    rest: f => !f.used ? null : [[196, 180, 1], [234, 186, -1], [268, 178, 1], [330, 182, -1], [362, 176, 1], [170, 186, 1], [300, 187, -1], [140, 178, 1]] },
   spots(f) {
     const out = [], cx = f.away ? 50 : 0;
     if (f.tale && f.siege) out.push({ id: 'tale', name: 'Speak to the girl', box: [282, 136, 312, 168], at: [280, 176], mark: [298, 128], go: () => landMeet(f.tale) });
@@ -724,33 +724,74 @@ function millFacts() {
     tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
 }
 const MILL_SEATS = [176, 150, 124, 98, 202, 72, 46, 222];      // where along the wall each man sits to his bread
+const MILL_PILE = [[354, 166, 1], [366, 171, 1], [380, 166, -1], [392, 171, -1], [348, 174, 1], [400, 166, -1], [362, 178, 1], [386, 178, -1]];      // (where each man stands to take up a sack)
+const MILL_DOOR = [[338, 162, 1], [330, 168, 1], [346, 168, -1], [322, 174, 1], [354, 174, -1], [338, 177, 1], [314, 170, 1], [362, 170, -1]];      // (and where he sets it down, at the door)
+// Where the miller's wife is, and the miller if he is here, and what each is about (asked by the picture, and by
+// whatever must know where they stand). Until her story is settled Varia is at the sack she cannot shift, or, once the
+// school has gone for her husband, carrying sacks from the stack to the hoist by herself. Afterwards whoever has the
+// oven goes between it and the board. Each turns to the lanista when he is near; except Gnaeus, if he was dragged
+// home, who looks anywhere else. When bread is bought, whoever sells it comes to the board to serve it (breadT). When
+// the story ends here it is seen (endT): Gnaeus walks from the yard to his oven, or Varia walks to the fence with his
+// apron, hangs it there, and takes the oven herself. All of it is kept with the place while it is looked at.
+function millFolk(f, T) {
+  const sc = landOn(), scn = sc && sc.name === MILL.name ? sc : null, me = scn && scn.party ? scn.party.me : null, still = typeof ui !== 'undefined' && ui.still, live = !!scn && !still;
+  const turn = (p, away) => { if (live && !p.moving && me && Math.hypot(me.x - p.x, (me.y - p.y) * 1.5) < 120) p.d = (me.x > p.x ? 1 : -1) * (away ? -1 : 1); return p; };
+  const P = (x, y, d, o) => Object.assign({ x, y, d, moving: false, walk: T * 9 }, o || {}), go = (a, b, k, o) => P(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, b[0] >= a[0] ? 1 : -1, Object.assign({ moving: true }, o || {}));
+  const tri = (c, lo, hi) => { const k = c < lo ? 0 : c < 0.5 ? (c - lo) / (0.5 - lo) : c < hi ? 1 : 1 - (c - hi) / (1 - hi); return clamp(k, 0, 1); };      // (there, a while there, and back)
+  const oven = c => { const k = tri(c, 0.4, 0.9), mv = live && ((c >= 0.4 && c < 0.5) || c >= 0.9); return P(504 - k * 22, 174, mv ? (c < 0.5 ? -1 : 1) : -1, { moving: mv, item: 'basket', apron: '#f1ead8' }); };
+  const out = { V: null, Gn: null, sack: null, apron: f.stayed };
+  const c = live ? (T * 0.07) % 1 : 0;
+  if (f.home) { out.V = turn(P(340, 156, -1, { apron: '#e8e2d2' })); out.Gn = turn(oven(c), f.end === 'dragged'); }
+  else if (f.stayed) out.V = turn(oven(c));
+  else if (f.t.step === 0) { const tug = live && Math.sin(T * 1.7) > 0.25 ? 1 : 0; out.V = turn(P(318 + tug * 2, 170, -1)); out.sack = [300 + tug, 172]; }      // heaving at it, and gaining nothing
+  else if (f.t.step === 1) { const c2 = live ? (T * 0.075) % 1 : 0.95, a = [374, 160], b = [326, 160];
+    out.V = c2 < 0.36 ? go(a, b, c2 / 0.36, { item: 'sack' }) : c2 < 0.5 ? P(b[0], b[1], -1) : c2 < 0.86 ? go(b, a, (c2 - 0.5) / 0.36) : turn(P(a[0], a[1], -1)); }
+  else out.V = turn(P(340, 158, -1));
+  if (f.back) out.Gn = turn(P(250, 186, 1), f.t.end === 'dragged');
+  if (!live) return out;
+  if (scn.endT !== undefined) { const u = T - scn.endT;      // the story has just ended here
+    if (f.home && u < 5.2) { out.Gn = go([250, 186], [504, 178], u / 5.2); }
+    if (f.stayed) { const a = [340, 158], fence = [546, 162]; out.apron = u > 4.6;
+      if (u < 4.2) out.V = go(a, fence, u / 4.2, { item: 'bag' }); else if (u < 5.6) out.V = P(fence[0], fence[1], 1, u < 4.6 ? { item: 'bag' } : {}); else if (u < 7.2) out.V = go(fence, [504, 176], (u - 5.6) / 1.6); } }
+  if (scn.breadT !== undefined) { const u = T - scn.breadT, who = f.home ? 'Gn' : 'V', p = out[who], at = [472, 180];      // bread is being bought: whoever sells it is at the board
+    if (u < 10 && p) { if (f.home || f.stayed) { if (u < 7) out[who] = P(486, 174, -1, { item: 'basket', apron: '#f1ead8' }); }
+      else { const from = [p.x, p.y]; out.V = u < 2.6 ? go(from, at, u / 2.6) : u < 7.4 ? P(at[0], at[1], -1, { item: 'basket' }) : go(at, from, (u - 7.4) / 2.6); out.sack = f.t.step === 0 ? [300, 172] : null; } } }
+  return out;
+}
 const millWall = x => 162 + Math.round((236 - x) * 0.02);      // the top of the wall of the race, at x
 LAND_SCENES[MILL.name] = { key: 'land_mill', facts: millFacts,
   // the yard before the house, and the grass this side of the race: the race and its wall are not walked through
   walk: { top: 156, foot: 188, start: [214, 184],
-    blocks(f) { const out = [[-30, 156, 239, 176], [464, 158, 528, 176], [540, 156, 590, 158]];
-      if (!f.home && !f.stayed) out.push([312, 167, 324, 172]); if (f.t.step === 0 && !f.t.done) out.push([294, 168, 306, 173]);
-      if (f.back) out.push([244, 183, 256, 188]);
+    blocks(f) { const out = [[-30, 156, 239, 176], [464, 158, 528, 176], [540, 156, 590, 158]], F = millFolk(f, sceneClock());
+      for (const p of [F.V, F.Gn]) if (p && !(p.x > 458 && p.x < 534 && p.y <= 177)) out.push([p.x - 6, p.y - 3, p.x + 6, p.y + 2]);
+      if (F.sack) out.push([F.sack[0] - 6, F.sack[1] - 4, F.sack[0] + 6, F.sack[1] + 1]);
       if (f.errand) out.push(f.errand.kind === 'errand_fetch' ? [396, 165, 424, 175] : f.errand.kind === 'errand_fight' ? [540, 170, 584, 184] : [554, 177, 566, 182]);
       return out; },
-    rest: () => MILL_SEATS.map(x => [x, millWall(x) + 2, 1]) },
+    // (asked to carry her sacks in, they go to the stack, and then to the door with one each; bread bought, they sit along the wall of the race)
+    rest(f) { const sc = landOn(), u = sc && sc.kindT !== undefined ? sceneClock() - sc.kindT : 99; return u < 4.5 ? MILL_PILE : u < 9.5 ? MILL_DOOR : f.used ? MILL_SEATS.map(x => [x, millWall(x) + 2, 1]) : null; } },
   spots(f) {
-    const out = [], st = landUseState(MILL.name), vb = f.home ? [328, 118, 352, 158] : f.stayed ? [488, 134, 514, 176] : [306, 132, 332, 172];
-    if (f.tale) out.push({ id: 'tale', name: "Speak to the miller's wife", box: vb, at: f.home ? [340, 164] : f.stayed ? [500, 182] : [296, 176], mark: [Math.round((vb[0] + vb[2]) / 2), vb[1] - 6], go: () => landMeet(f.tale) });
+    const out = [], st = landUseState(MILL.name), F = millFolk(f, sceneClock()), V = F.V, Gn = F.Gn, box = p => [Math.round(p.x) - 13, Math.round(p.y) - 40, Math.round(p.x) + 13, Math.round(p.y) + 2], vb = box(V);
+    if (f.tale) out.push({ id: 'tale', name: "Speak to the miller's wife", box: vb, at: [Math.round(V.x) - 22, Math.min(186, Math.round(V.y) + 6)], mark: [Math.round(V.x), Math.round(V.y) - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [392, 150, 428, 176] : [540, 140, 580, 184], at: f.errand.kind === 'errand_fetch' ? [384, 180] : [528, 184], mark: f.errand.kind === 'errand_fetch' ? [410, 150] : f.errand.kind === 'errand_fight' ? [560, 154] : [560, 134], go: () => landMeet(f.errand) });
     if (!f.tale) out.push({ id: 'varia', name: f.open && f.t.step === 0 ? "The miller's wife" : 'Varia', box: vb, look: f.stayed ? 'She has his apron off its nail and her own on. The wheel sounds the same; the flour, they say, does not.' : f.home ? 'She watches the oven from the door, and counts the loaves out herself.' : f.t.step > 0 ? 'Varia has the mill, the oven and the accounts to do, and is doing all three. She looks up the road when she thinks nobody sees.' : 'Flour to the elbows, and a sack on the ground that she cannot lift and will not leave.' });
-    if (f.home) out.push({ id: 'gnaeus', name: 'Gnaeus the miller', box: [492, 134, 518, 176], look: f.end === 'dragged' ? 'He serves the bread and looks at the loaves, the board and the oven. He does not look at your men.' : 'He is back at his oven. He asks after nobody, and nobody asks him.' });
-    if (f.back) out.push({ id: 'gnaeus', name: 'Gnaeus the miller', box: [238, 146, 262, 188], look: f.t.end === 'dragged' ? 'He has stopped crying. He is looking at the wheel as if somebody had moved it.' : 'He stands in his own yard with his boots on, working out what to say.' });
+    if (f.home) out.push({ id: 'gnaeus', name: 'Gnaeus the miller', box: box(Gn), look: f.end === 'dragged' ? 'He serves the bread and looks at the loaves, the board and the oven. He does not look at your men.' : 'He is back at his oven. He asks after nobody, and nobody asks him.' });
+    if (f.back) out.push({ id: 'gnaeus', name: 'Gnaeus the miller', box: box(Gn), look: f.t.end === 'dragged' ? 'He has stopped crying. He is looking at the wheel as if somebody had moved it.' : 'He stands in his own yard with his boots on, working out what to say.' });
     if (st) out.push({ id: 'oven', name: 'The oven', box: [478, 120, 536, 154], look: 'It has not been let go out since the house was built. The bread is sold off the board in front of it, while it is hot.' });      // (the bread itself is asked for beside the picture)
     if (f.stayed) out.push({ id: 'apron', name: 'The apron', box: [548, 128, 572, 156], look: 'His apron, on the fence. The sparrows have had the strings for their nests.' });
     out.push({ id: 'wheel', name: 'The wheel', box: [204, 100, 268, 164], look: 'Sixteen paddles, and no two of an age. It has stopped for frost and for nothing else in a hundred years.' });
     out.push({ id: 'race', name: 'The race', box: [70, 150, 204, 172], look: 'Walled in stone as far as the wheel. Everybody who buys bread here eats it sitting on that wall, and the ducks know it.' });
+    out.push({ id: 'cat', name: 'The mill cat', box: [356, 126, 380, 146], look: 'Fat, and the colour of flour. It is paid in mice, and has been overpaid for years.' });
     out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 184], go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_mill = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = millFacts(), SE = E.season, sun = sceneSun, bare = SE === 3, still = typeof ui !== 'undefined' && ui.still, night = sky.night;
   const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * (0.7 + gust * 1.6) + i * 1.9) * (0.7 + gust * 2.2)), frozen = bare && E.snow > 0.5;
+  // who is where, for whatever takes notice; and what the place remembers while it is looked at: bread just bought, the sacks just asked for, the story just ended
+  const scn = (() => { const s = landOn(); return s && s.name === MILL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  if (scn && !still) { if (scn.usedWas === false && f.used) scn.breadT = T; if (scn.kindWas === false && f.t.kind) scn.kindT = T; if (scn.openWas === true && !f.open) scn.endT = T; }
+  if (scn) { scn.usedWas = !!f.used; scn.kindWas = !!f.t.kind; scn.openWas = !!f.open; }
+  const folk = millFolk(f, T), carryU = scn && scn.kindT !== undefined ? T - scn.kindT : 99, carrying = carryU < 9.5, gone = scn && scn.kindT !== undefined && carryU > 4.5, seated = !!scn && !!scn.party && f.used && !carrying && Object.values(scn.party.men).some(m => m.pose);
   const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), water = frozen ? '#9fb8c8' : '#3d6d92', waterL = frozen ? '#dfeaf2' : '#8fc3e0', waterD = frozen ? '#8aa4b6' : '#2f5878';
   const stone = '#b5aa94', stoneD = '#8f8676', stoneL = '#d2c8b2', wood = '#7a5a34', woodD = '#5e4426', woodL = '#94703f';
   // ---- the country: grass to the hedge, and corn land beyond the water ----
@@ -770,7 +811,8 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   for (let x = 0; x < 244; x += 2) { const y0 = millWall(x); R(x, y0, 2, 8, stone); R(x, y0, 2, 1, stoneL); R(x, y0 + 7, 2, 1, stoneD); if (x % 14 === 0) R(x, y0 + 1, 1, 6, stoneD); if (x % 14 === 6) R(x, y0 + 4, 8, 1, 'rgba(60,50,30,.25)'); }                    // the wall of the race
   R(0, 171, 244, 2, 'rgba(0,0,0,.14)');
   // ducks, when the water is open
-  if (!frozen && night < 0.6) for (let q = 0; q < 3; q++) { const u = ((T * 0.012 + q * 0.31) % 1), dx = Math.round(190 - u * 170), dy = millWall(dx) - 6 + (q % 2) * 3, bob = Math.sin(T * 2 + q) > 0.6 ? 1 : 0; R(dx, dy + bob, 6, 3, q ? '#8a6a4a' : '#e8e2d2'); R(dx - 2, dy - 2 + bob, 3, 3, q ? '#3f6a3a' : '#e8e2d2'); R(dx - 3, dy - 1 + bob, 1, 1, '#e8b545'); R(dx + 6, dy + 2, 3, 1, waterL); }
+  if (!frozen && night < 0.6) for (let q = 0; q < 3; q++) { const u = ((T * 0.012 + q * 0.31) % 1), dx = seated ? [182, 130, 156][q] + (Math.sin(T * 1.3 + q) > 0 ? 1 : 0) : Math.round(190 - u * 170),      // (bread on the wall: they are under it, and waiting)
+    dy = millWall(dx) - 6 + (q % 2) * 3, bob = Math.sin(T * 2 + q) > 0.6 ? 1 : 0; R(dx, dy + bob, 6, 3, q ? '#8a6a4a' : '#e8e2d2'); R(dx - 2, dy - 2 + bob, 3, 3, q ? '#3f6a3a' : '#e8e2d2'); R(dx - 3, dy - 1 + bob, 1, 1, '#e8b545'); R(dx + 6, dy + 2, 3, 1, waterL); }
   // ---- the yard, trodden bare, and the road in ----
   for (let y = 152; y < 190; y++) { const k = (y - 152) / 38; R(244 - k * 26, y, 346 + k * 26, 1, y % 6 ? '#b8a47a' : '#ad996e'); }
   for (let i = 0; i < 70; i++) R(232 + (i * 97) % 350, 154 + (i * 53) % 34, 3 + (i % 3), 1, i % 3 ? 'rgba(120,100,60,.3)' : 'rgba(255,244,205,.2)');
@@ -788,9 +830,19 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   if (!still) for (let q = 0; q < 7; q++) { const u = (T * 0.1 + q * 0.143) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(434 + Math.round(u * 16 * (1 + gust * 3) + Math.sin(u * 6 + q) * 3), 30 - Math.round(u * 30), 3 + Math.round(u * 5), 3, '#e8e2d8'); } ctx.globalAlpha = 1;
   R(326, 116, 24, 36, woodD); R(328, 118, 20, 34, '#2a1c14'); R(326, 116, 24, 2, woodL); R(322, 152, 32, 2, stoneL);                                        // the door, standing open
   for (const wx2 of [280, 384]) { R(wx2, 120, 14, 14, woodD); R(wx2 + 2, 122, 10, 10, night > 0.4 ? '#f5c04a' : '#3a2a1c'); R(wx2 + 6, 122, 1, 10, woodD); }
-  R(292, 78, 20, 26, woodD); R(294, 80, 16, 24, '#2a1c14'); R(300, 70, 3, 10, woodD); R(288, 68, 40, 3, woodD); R(322, 71, 1, 16, '#c9b48a'); E.sack(322, 96);      // the door of the loft, the hoist over it, and a sack on its way up
+  R(292, 78, 20, 26, woodD); R(294, 80, 16, 24, '#2a1c14'); R(300, 70, 3, 10, woodD); R(288, 68, 40, 3, woodD); { const hands = !still && (f.home || f.stayed || (f.open && f.t.step === 1)), hk = hands ? (Math.sin(T * 0.45) + 1) / 2 : 0, hy = Math.round(98 - hk * 16); R(322, 71, 1, hy - 81, '#c9b48a'); E.sack(322, hy); }      // the door of the loft, the hoist over it, and a sack on its way up
   for (const wx2 of [404, 448]) { R(wx2, 84, 10, 12, woodD); R(wx2 + 2, 86, 6, 8, '#3a2a1c'); }
-  E.sack(362, 152); E.sack(372, 152); E.sack(367, 145); E.sack(410, 152, '#d8cfc0');
+  if (!gone) { E.sack(362, 152); E.sack(372, 152); E.sack(367, 145); } E.sack(410, 152, '#d8cfc0');
+  { const cx = gone ? 356 : 367, cy = gone ? 152 : 135, up = nearTo(cx, 172, 70) || carrying, d = me && me.x < cx ? -1 : 1, c = '#e8e2d2', cd = '#c9c2ae', tail = !still && Math.sin(T * 1.3) > 0.3 ? 1 : 0, Fc = (px, py, w, h, col) => R(d > 0 ? cx + px : cx - px - w, cy + py, w, h, col);      // the mill cat: asleep on the sacks, and sitting up to look when anybody comes near (or on the step, when its sacks have been taken from under it)
+    if (up) { Fc(-3, -6, 6, 6, c); Fc(0, -10, 4, 5, c); Fc(0, -11, 1, 1, c); Fc(3, -11, 1, 1, c); Fc(-4 - tail, -2, 2, 1, c); Fc(-5 - tail, -3 - tail, 1, 2, c); Fc(-3, -6, 1, 6, cd); Fc(1, -8, 1, 1, night > 0.4 ? '#c8f060' : '#1c1310'); Fc(3, -8, 1, 1, night > 0.4 ? '#c8f060' : '#1c1310'); }
+    else { Fc(-5, -3, 10, 3, c); Fc(-5, -3, 10, 1, '#f4f0e4'); Fc(2, -5, 4, 3, c); Fc(2, -6, 1, 1, c); Fc(5, -6, 1, 1, c); Fc(-6, -2 - tail, 2, 1, cd); Fc(-4, -1, 8, 1, cd); } }
+  // sparrows, at what is spilt before the door: up on to the eaves when anybody walks among them, and down again when he has gone
+  const sparrows = () => { if (night > 0.5 || wx.rain > 0.4) return; const V = scn ? (scn.sparrows || (scn.sparrows = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(410, 174, 44) || carrying;
+    if (scn && !still) { if (by) { V.last = T; if (!V.up) { V.up = true; V.t = T; } } else if (V.up && T - V.last > 4) { V.up = false; V.t = T; } }
+    const k = still ? 1 : clamp((T - V.t) / 0.9, 0, 1), a = V.up ? k : 1 - k;
+    [[398, 168, 300, 50], [408, 172, 336, 50], [416, 166, 372, 50], [424, 171, 318, 50], [404, 176, 392, 50]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && a < 1, x = Math.round(sx + (tx - sx) * a + (fly ? Math.sin(a * 7 + i) * 6 : 0)), y = Math.round(sy + (ty - sy) * a - (fly ? Math.sin(a * Math.PI) * 10 : 0)), wg = Math.sin(T * 26 + i) > 0 ? 1 : 0, hop = !fly && !still && Math.sin(T * 6 + i * 2.1) > 0.6 ? 1 : 0;
+      if (fly) { R(x, y, 3, 1, '#7a5a3a'); R(x - 2, y - wg, 2, 1, '#5a4326'); R(x + 3, y - wg, 2, 1, '#5a4326'); } else { R(x, y - 2 - (a ? 0 : hop), 3, 2, '#8a6a4a'); R(x + (i % 2 ? 3 : -1), y - 2 + (a ? 0 : hop), 1, 1, '#3a2a1c'); R(x + 1, y - 3 - (a ? 0 : hop), 1, 1, '#5a4326'); } });
+    for (let i = 0; i < 9; i++) R(396 + (i * 7) % 30, 166 + (i * 5) % 11, 1, 1, '#e8d8a0'); };      // (the grain)
   // the oven, built on to the end of it, and the board the bread is sold from
   landBlob(R, 506, 138, 26, 16, stone); R(480, 138, 52, 14, stone); landBlob(R, 500, 132, 16, 8, stoneL); R(480, 150, 52, 2, stoneD); landBlob(R, 506, 142, 9, 8, '#2a1c14');
   { const k = 0.8 + 0.2 * Math.sin(T * 7) * Math.sin(T * 4.1); ctx.globalAlpha = k; landBlob(R, 506, 145, 7, 5, '#e8762a'); landBlob(R, 506, 146, 4, 3, '#f5c04a'); ctx.globalAlpha = 1; E.fire(506, 144, 18); }
@@ -798,7 +850,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   for (let q = 0; q < (f.used ? 3 : 6); q++) { R(468 + q * 9, 152, 7, 4, '#c08a44'); R(468 + q * 9, 152, 7, 1, '#e0b060'); R(470 + q * 9, 153, 1, 2, '#8a5a24'); }      // loaves
   // the fence, at the corner of the yard: and on it, if the miller is not coming back, his apron
   for (let q = 0; q < 5; q++) R(544 + q * 11, 136, 2, 18, woodD); R(540, 140, 50, 2, wood); R(540, 148, 50, 2, wood);
-  if (f.stayed) { const fl = Math.sin(T * 2) > 0.6 ? 1 : 0; R(552, 140, 12, 12 + fl, '#f1ead8'); R(552, 140, 12, 1, '#d8d2c0'); R(552, 141, 2, 11 + fl, '#d8d2c0'); R(550, 140, 2, 1, '#c9b48a'); R(564, 140, 3, 1, '#c9b48a'); if (night < 0.4 && !bare) { const hop = Math.sin(T * 5) > 0.5 ? 1 : 0; R(570, 137 - hop, 3, 2, '#8a6a4a'); R(572, 136 - hop, 2, 2, '#6a4a2a'); } }
+  if (f.stayed && folk.apron) { const fl = Math.sin(T * 2) > 0.6 ? 1 : 0; R(552, 140, 12, 12 + fl, '#f1ead8'); R(552, 140, 12, 1, '#d8d2c0'); R(552, 141, 2, 11 + fl, '#d8d2c0'); R(550, 140, 2, 1, '#c9b48a'); R(564, 140, 3, 1, '#c9b48a'); if (night < 0.4 && !bare) { const hop = Math.sin(T * 5) > 0.5 ? 1 : 0; R(570, 137 - hop, 3, 2, '#8a6a4a'); R(572, 136 - hop, 2, 2, '#6a4a2a'); } }
   // ---- the wheel ----
   { const cx = 236, cy = 132, r = 30, a0 = still || frozen ? 0.3 : -T * 0.55;
     R(cx - 2, cy - 2, 22, 4, woodD);                                                                                                                         // the axle, into the wall
@@ -811,19 +863,19 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
 
   // ---- whoever is here ----
   const people = [], varia = { tunic: '#d8cfc0', skin: '#d6a47a', hair: '#6a4a2a' }, gnaeus = { tunic: '#b8a888', skin: '#c9966c', hair: '#8a8a8a' };
-  if (f.home) { people.push([156, () => E.P(340, 156, -1, Object.assign({ apron: '#e8e2d2' }, varia))]); people.push([174, () => E.P(504, 174, -1, Object.assign({ apron: '#f1ead8', item: 'basket' }, gnaeus))]); }
-  else if (f.stayed) people.push([174, () => E.P(500, 174, -1, Object.assign({ apron: '#f1ead8', item: 'basket' }, varia))]);
-  else { people.push([170, () => E.P(318, 170, -1, Object.assign(f.t.step === 0 || f.t.step >= 2 ? {} : { item: 'sack' }, varia))]); if (f.t.step === 0) people.push([171, () => { E.sack(300, 172, '#d8cfc0'); R(304, 166, 8, 1, '#d8cfc0'); }]); }      // Varia, and the sack she cannot shift
-  if (f.back) people.push([186, () => E.P(250, 186, 1, gnaeus)]);                                                                                                                       // Gnaeus, brought back as far as his own yard
+  const body = (p, look) => { const x = Math.round(p.x), y = Math.round(p.y); people.push([y, () => E.P(x, y, p.d, Object.assign({ staff: 1, moving: p.moving, walk: p.walk }, p.apron ? { apron: p.apron } : {}, p.item ? { item: p.item } : {}, look))]); };
+  body(folk.V, varia); if (folk.Gn) body(folk.Gn, gnaeus);      // Varia, and Gnaeus if he is here: wherever they have got to (millFolk)
+  if (folk.sack) people.push([folk.sack[1] + 0.5, () => { E.sack(folk.sack[0], folk.sack[1], '#d8cfc0'); R(folk.sack[0] + 4, folk.sack[1] - 6, Math.max(2, Math.round(folk.V.x) - folk.sack[0] - 8), 1, '#d8cfc0'); }]);      // and the sack she cannot shift
+  people.push([166, sparrows]);
   if (f.errand) {
     if (f.errand.kind === 'errand_fetch') people.push([174, () => { E.crate(396, 174, 14, 9); E.crate(412, 174, 12, 12); R(400, 163, 6, 2, '#f2ecd8'); }]);      // what is to be searched: whatever was left in the yard
     else if (f.errand.kind === 'errand_fight') people.push([182, () => { for (const [wx2, wy] of [[552, 176], [572, 183]]) { R(wx2 - 7, wy - 1, 16, 2, 'rgba(0,0,0,.2)'); R(wx2 - 6, wy - 6, 12, 5, '#7c7f84'); R(wx2 - 10, wy - 9, 5, 5, '#8a8d92'); R(wx2 - 10, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 7, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 10, wy - 7, 1, 1, night > 0.4 ? '#e8d060' : '#1c1310'); } }]);
     else people.push([180, () => E.P(560, 180, -1, townsman(6))]);
   }
   const seat = MILL_SEATS.map(x => [x, millWall(x) + 2, 1]);
-  people.push(...landParty(E, { from: 0, mule: [40, 184], lanista: [214, 184],
+  people.push(...landParty(E, { from: 0, graze: true, carry: carrying && carryU > 4.5 ? 'sack' : null, pose: carrying ? (x, y, d, look) => E.P(x, y, d, Object.assign({ item: 'sack' }, look)) : undefined, mule: [40, 184], lanista: [214, 184],
     at: [[190, 180], [168, 187], [146, 181], [124, 188], [100, 182], [78, 188], [204, 189], [56, 183]],
-    rest: f.used ? seat : null, sit: true, held: (x, y) => { R(x + 5, y - 12, 5, 3, '#c08a44'); R(x + 5, y - 12, 5, 1, '#e0b060'); } }));
+    rest: f.used ? seat : null, sit: true, held: carrying ? null : (x, y) => { R(x + 5, y - 12, 5, 3, '#c08a44'); R(x + 5, y - 12, 5, 1, '#e0b060'); } }));
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[MILL.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
@@ -848,7 +900,7 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
     blocks(f) { const out = [[142, 168, 164, 172], [196, 170, 212, 177]];
       if (f.errand && f.errand.kind !== 'errand_fight') out.push(f.errand.kind === 'errand_fetch' ? [476, 170, 508, 181] : [488, 177, 500, 182]);
       return out; },
-    rest: () => SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]) },
+    rest: f => !f.used ? null : SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]) },
   spots(f) {
     const out = [], st = landUseState(SPRING.name);
     if (f.tale) out.push({ id: 'tale', name: 'Speak to the miller', box: [284, 136, 314, 160], at: [298, 171], mark: [299, 132], go: () => landMeet(f.tale) });
@@ -940,7 +992,7 @@ LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
       if (!f.dark) out.push([340, 171, 352, 176]);
       if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [502, 160, 578, 184] : [530, 177, 562, 182]);
       return out; },
-    rest: () => BEACON_SEATS },
+    rest: f => (f.used ? BEACON_SEATS : null) },
   spots(f) {
     const out = [], st = landUseState(BEACON.name);
     if (f.tale) out.push({ id: 'tale', name: 'Speak to the keeper', box: [334, 132, 360, 176], at: [328, 180], mark: [346, 128], go: () => landMeet(f.tale) });
