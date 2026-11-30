@@ -157,7 +157,7 @@ function landSitter(R, x, y, d, o) {
   F(-1, -5, 11, 4, shade(skin, 0.8)); F(8, -6, 3, 6, skin); F(9, -1, 4, 1, '#6b4526');      // legs out before him, knees a little up
   F(-5, -18, 8, 14, o.tunic); F(-5, -18, 2, 14, shade(o.tunic, 0.72)); F(-5, -6, 9, 2, shade(o.tunic, 0.85));
   F(1, -15, 2, 8, skin); F(2, -8, 4, 2, shade(skin, 0.8));                                  // an arm, on his knee
-  F(-4, -26, 6, 7, skin); F(-4, -27, 6, 2, hair); F(-4, -25, 1, 4, hair); F(1, -23, 1, 1, '#1c1310');
+  F(-4, -26, 6, 7, skin); F(-4, -27, 6, 2, hair); if (o.turn) { F(1, -25, 1, 4, hair); F(-3, -23, 1, 1, '#1c1310'); } else { F(-4, -25, 1, 4, hair); F(1, -23, 1, 1, '#1c1310'); }      // (o.turn: looking back over his shoulder at somebody)
   if (o.thin) F(-5, -18, 1, 14, 'rgba(0,0,0,.25)');
 }
 // Somebody flat on his back in the grass, his head at the left when d is 1.
@@ -247,7 +247,7 @@ function landParty(E, o) {
   const men = G.roster.filter(g => !g.away).slice(0, o.at.length), from = o.from < 295 ? -1 : 1, lx = v => Math.round((from < 0 ? -30 : 620) + (v - (from < 0 ? -30 : 620)) * k);
   const draw = [], lookOf = g => ({ tunic: '#8a3a2e', skin: g.look ? g.look.skin : '#c9966c', hair: g.look ? g.look.hair : '#2a1c14' });
   const master = (x, y, d, mv, walk) => { E.P0(x, y, d, { tunic: '#f1ead8', hair: '#4a3320', moving: mv, walk, item: 'lanista' }); R(d > 0 ? x : x - 1, y - 27, 2, 16, '#7a2a8a'); R(x - 3, y - 37, 6, 1, '#6f8f48'); R(d > 0 ? x + 2 : x - 3, y - 36, 1, 1, '#6f8f48'); };
-  draw.push([o.mule[1], () => E.mule(lx(o.mule[0]), o.mule[1], -from, '#8a6a4a')]);
+  draw.push([o.mule[1], () => (o.graze && !moving ? landMule(R, T, o.mule[0], o.mule[1], -from, '#8a6a4a') : E.mule(lx(o.mule[0]), o.mule[1], -from, '#8a6a4a'))]);
   draw.push([o.mule[1] + 0.1, () => { const x = lx(o.mule[0]), y = o.mule[1]; R(x - 6, y - 17, 12, 5, '#b8a888'); R(x - 6, y - 17, 12, 1, '#d8c8a8'); R(x - 7, y - 13, 2, 5, '#8a6a3a'); R(x + 5, y - 13, 2, 5, '#8a6a3a'); }]);      // the baggage on it
   if (W && sc) {
     const P = sc.party || (sc.party = landPartyNew(W)), me = P.me;
@@ -266,6 +266,15 @@ function landParty(E, o) {
   });
   { const [x0, y] = o.lanista; draw.push([y, () => master(lx(x0), y, -from, moving, T * 9)]); }
   return draw;
+}
+// A mule left to itself where there is grass: head down and pulling at it most of the time, up now and then to look
+// about and chew. (As the mule of a place is painted, E.mule in places.js, but for where its head is.)
+function landMule(R, T, x, y, d, c) {
+  const b = c || '#8a6a4a', k = shade(b, 0.7), still = typeof ui !== 'undefined' && ui.still, g = still ? 0.2 : (T * 0.07 + 0.3) % 1, down = g < 0.68, ch = down && !still && Math.sin(T * 7) > 0 ? 1 : 0, nx = d < 0 ? 3 : 0, hx = d < 0 ? 5 : 0;
+  R(x - 8, y - 13, 16, 7, b); R(x - 8, y - 13, 16, 1, shade(b, 1.2)); R(x - 7, y - 6, 2, 6, k); R(x - 3, y - 6, 2, 6, k); R(x + 3, y - 6, 2, 6, k); R(x + 6, y - 6, 2, 6, k);
+  R(x - d * 9, y - 12, 1, 5 + (Math.sin(T * 3 + x) > 0.6 ? 1 : 0), k);
+  if (down) { R(x + d * 7 - nx, y - 12, 4, 7, b); R(x + d * 9 - hx, y - 7 + ch, 6, 4, b); R(x + d * 9, y - 9 + ch, 1, 2, k); R(x + d * 11, y - 9 + ch, 1, 2, k); R(x + d * 13 - (d < 0 ? 1 : 0), y - 4 + ch, 2, 2, '#e8dcc0'); if (ch) R(x + d * 15 - (d < 0 ? 1 : 0), y - 2, 1, 2, '#6f8f48'); }
+  else { const mw = !still && Math.sin(T * 6) > 0 ? 1 : 0; R(x + d * 7 - nx, y - 18, 4, 7, b); R(x + d * 9 - hx, y - 20, 6, 4, b); R(x + d * 9, y - 23, 1, 3, k); R(x + d * 12, y - 23, 1, 3, k); R(x + d * 13 - (d < 0 ? 1 : 0), y - 18 + mw, 2, 2, '#e8dcc0'); }
 }
 // A gold mark over whoever has something to say to the school, or something for it to do, as over those who wait at
 // the fountain in the square (spots that say where: mark: [x, y], a little above the head).
@@ -325,6 +334,18 @@ LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
   } };
 PLACE_SCENES.land_oak = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = oakFacts(), SE = E.season, X = OAK.x, FOOT = OAK.foot, sun = sceneSun, day = (1 - sky.night) * (1 - (wx.over || 0) * 0.6);
+  // Where the lanista is, for whoever takes notice of him; and, while the place is looked at, what it remembers from one
+  // frame to the next (kept with prov.scene, and gone with it): how its story stood a moment ago, so that the moment the
+  // oak is saved can be seen to happen (rel); the squirrel, when it has been frightened up the tree; the starlings, when
+  // they have been put up.
+  const scn = (() => { const s = landOn(); return s && s.name === OAK.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, stillPic = typeof ui !== 'undefined' && ui.still;
+  const nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  let rel = null;
+  if (scn) { const now = f.siege ? 'siege' : f.stands ? 'stands' : f.felled ? 'felled' : '';
+    if (scn.oakWas === 'siege' && now === 'stands' && !stillPic) { scn.release = { t: T, ran: !scn.told, cx: scn.oakCx || 0 }; if (scn.release.ran) scn.sawLeft = scn.oakCx || 0; }      // (settled beside the picture, they walk off with their saw; driven off in a fight, they run, and leave it)
+    scn.oakWas = now; if (f.siege) scn.oakCx = f.away ? 50 : 0; if (!f.stands) { scn.release = null; scn.sawLeft = undefined; }
+    if (scn.release) rel = { u: T - scn.release.t, ran: scn.release.ran, cx: scn.release.cx }; }
+  const going = !!rel && rel.u >= 0 && rel.u < 8;
   const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * (0.7 + gust * 1.6) + i * 1.9) * (0.7 + gust * 2.2));
   // ---- the fields, as far as the hedge: strips of them, as each household sows its own ----
   const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16);
@@ -372,12 +393,33 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   for (let i = 0; i < 9; i++) { const nx = X - 12 + (i * 9) % 24, ny = 118 + (i * 13) % 22; R(nx, ny, 3 + (i % 3), 1, '#2f2418'); if (i % 2) R(nx + 1, ny + 2, 2, 1, '#2f2418'); }      // names, cut in the bark
 
   // ---- what is hung on it, and who is at it ----
-  const squirrel = () => { if (sky.night > 0.4 || wx.rain > 0.3) return; const q = (T * 0.11) % 1, up = q < 0.5, k = up ? q * 2 : 2 - q * 2, sy = Math.round(150 - k * 62), sx = X + hw(sy) - 9; R(sx, sy, 3, 4, '#a8703c'); R(sx, sy + (up ? -2 : 4), 3, 2, '#a8703c'); R(sx + 2, sy + (up ? 3 : -3), 2, 4, '#c08a50'); R(sx + 1, sy + (up ? -2 : 5), 1, 1, '#1c1310'); };
+  // A squirrel, up the trunk and down again. While the chain is on the oak it comes down as far as the chain, sits on
+  // it a moment, goes on down over both turns of it to the roots, and back up over them: it is painted after the
+  // chain then (below, with whoever is here), so that it is seen to cross it.
+  const squirrel = () => {
+    if (sky.night > 0.4 || wx.rain > 0.3) return;
+    const q = (typeof ui !== 'undefined' && ui.still ? 0.42 : T * 0.09) % 1, TOP = 88, CH = 143, FOOT2 = f.siege ? 157 : 150, c = '#a8703c', tail = '#c08a50';
+    let sy, up, sit = false;
+    if (!f.siege) { up = q < 0.5; sy = up ? FOOT2 - q * 2 * (FOOT2 - TOP) : TOP + (q * 2 - 1) * (FOOT2 - TOP); }
+    else if (q < 0.34) { up = false; sy = TOP + q / 0.34 * (CH - TOP); }
+    else if (q < 0.5) { sit = true; up = true; sy = CH; }
+    else if (q < 0.6) { up = false; sy = CH + (q - 0.5) / 0.1 * (FOOT2 - CH); }
+    else { up = true; sy = FOOT2 - (q - 0.6) / 0.4 * (FOOT2 - TOP); }
+    // somebody under the tree: it is off up the trunk into the leaves, and does not come down again until he has gone and it would be at the top anyway
+    if (scn && !stillPic) { const S = scn.sq || (scn.sq = { y: sy, hid: false, t: T }), dt = clamp(T - S.t, 0, 0.1); S.t = T;
+      if (nearTo(X + 8, 176, 46)) { S.hid = true; S.y = Math.max(60, Math.min(S.y, sy) - 170 * dt); }
+      else if (S.hid) { if (sy < 98) { S.hid = false; S.y = sy; } else S.y = Math.min(S.y, 70); }
+      else S.y = sy;
+      if (S.hid) { if (S.y < 84) return; sy = S.y; up = true; sit = false; } }
+    sy = Math.round(sy); const sx = X + hw(sy) - 9;
+    if (sit) { const fl = Math.sin(T * 9) > 0.3 ? 1 : 0, nib = Math.sin(T * 14) > 0 ? 1 : 0; R(sx - 1, sy, 4, 4, c); R(sx, sy - 3, 3, 3, c); R(sx, sy - 4, 1, 1, c); R(sx + 2, sy - 4, 1, 1, c); R(sx + 1, sy - 2, 1, 1, '#1c1310'); R(sx - 1, sy - 1 + nib, 1, 1, '#e8d8b8'); R(sx + 3, sy - 2 - fl, 2, 5, tail); R(sx + 4, sy - 4 - fl, 2, 3, tail); R(sx - 1, sy + 4, 2, 1, '#6e4a26'); return; }      // sat up on the chain, with something in its hands, its tail going
+    R(sx, sy, 3, 4, c); R(sx, sy + (up ? -2 : 4), 3, 2, c); R(sx + 2, sy + (up ? 3 : -3), 2, 4, tail); R(sx + 1, sy + (up ? -2 : 5), 1, 1, '#1c1310');
+  };
   if (f.siege) {                                 // the chain, twice round
     for (const cy of [148, 154]) for (const side of [-1, 1]) { const w = hw(cy); R(side < 0 ? X - w : X + w - 3, cy - 1, 3, 4, '#3f3020'); }      // (where the chain bites into the bark, each side: the chain itself is painted with her, below)
   }
-  if (f.stands) { const wv = Math.round(Math.sin(T * 2.4) * 1.5 + gust * 2); for (let q = -hw(118); q < hw(118); q++) R(X + q, 118 + (q % 9 === 0 ? 1 : 0), 1, 2, q % 5 ? '#c23b2e' : '#e0564a'); R(X - hw(118) - 2, 117, 4, 4, '#a02d22'); R(X - hw(118) - 5 - wv, 120, 4, 2, '#c23b2e'); R(X - hw(118) - 7 - wv * 2, 122, 3, 5, '#c23b2e'); R(X - hw(118) - 3, 121, 2, 7 + wv, '#a02d22'); }      // the ribbon, new every spring
-  squirrel();
+  if (f.stands && !(going && rel.u < 6)) { const wv = Math.round(Math.sin(T * 2.4) * 1.5 + gust * 2); for (let q = -hw(118); q < hw(118); q++) R(X + q, 118 + (q % 9 === 0 ? 1 : 0), 1, 2, q % 5 ? '#c23b2e' : '#e0564a'); R(X - hw(118) - 2, 117, 4, 4, '#a02d22'); R(X - hw(118) - 5 - wv, 120, 4, 2, '#c23b2e'); R(X - hw(118) - 7 - wv * 2, 122, 3, 5, '#c23b2e'); R(X - hw(118) - 3, 121, 2, 7 + wv, '#a02d22'); }      // the ribbon, new every spring
+  if (!f.siege) squirrel();
 
   // ---- its leaves ----
   const leaf = [['#4f7f36', '#69993f', '#8cb555'], ['#3f6a2e', '#55833a', '#74a04a'], ['#8a5a26', '#b0782c', '#d49a38'], ['#5a4a30', '#6e5a38', '#8a7448']][SE];
@@ -397,13 +439,25 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
     if (E.snow > 0.03) { ctx.globalAlpha = E.snow; for (const [x0, y0, x1, y1, w0] of limbs.concat(great)) if (Math.abs(x1 - x0) > Math.abs(y1 - y0)) landLimb(R, x0, y0 - w0 / 2, x1, y1 - 3, 2, 2, '#fbfcfe', '#fbfcfe', '#fbfcfe'); ctx.globalAlpha = 1; }
   }
 
+  // ---- starlings: they have the oak to themselves until somebody walks under it; then up, out over the field and round, and back ----
+  { const perch = [[176, 38], [200, 22], [236, 30], [262, 46], [300, 26], [322, 40], [150, 50], [214, 44], [282, 18], [340, 22], [250, 12], [190, 54], [310, 50], [128, 56]], awake = sky.night < 0.5 && wx.rain < 0.4;
+    if (scn && awake && !stillPic && me && me.moving && me.x > 150 && me.x < 400 && !(T - (scn.flock === undefined ? -99 : scn.flock) < 11)) scn.flock = T;
+    const u = scn && scn.flock !== undefined ? (T - scn.flock) / 5.5 : 2, up = u >= 0 && u < 1;
+    perch.forEach(([px, py], i) => {
+      if (!up) { const hop = awake && !stillPic && Math.sin(T * 1.3 + i * 2.7) > 0.93 ? 1 : 0; R(px, py - hop, 3, 2, '#2a2a33'); R(px + (i % 2 ? 3 : -1), py - hop, 1, 1, '#e8b545'); R(px + (i % 2 ? -1 : 3), py + 1 - hop, 1, 1, '#2a2a33'); return; }
+      const lag = clamp(u * 1.25 - i * 0.018, 0, 1), k = Math.sin(lag * Math.PI), bx = px + (90 - px - i * 9) * k + Math.sin(lag * 7 + i) * 14 * k, by = py + (70 - py + (i % 5) * 7) * k * 0.8 - Math.sin(lag * Math.PI * 2) * 16, wg = Math.sin(T * 22 + i) > 0 ? 1 : 0;
+      R(bx, by, 3, 1, '#2a2a33'); R(bx - 2, by - wg, 2, 1, '#3a3a44'); R(bx + 3, by - wg, 2, 1, '#3a3a44'); });
+  }
+
   // ---- the swing, on the great limb: and a child on it, when there is nothing to keep children away ----
   if (!f.felled) {
-    const child = !f.siege && sky.night < 0.4 && wx.rain < 0.3 && SE !== 3, a = child ? Math.sin(T * 1.7) * 0.2 : Math.sin(T * 0.9) * 0.02 * (1 + gust * 6), top = 66, len = 64;
+    const child = !f.siege && !going && sky.night < 0.4 && wx.rain < 0.3 && SE !== 3, watch = child && (f.used || nearTo(431, 178, 96)), a = child ? Math.sin(T * 1.7) * (watch ? 0.05 : 0.2) : Math.sin(T * 0.9) * 0.02 * (1 + gust * 6), top = 66, len = 64;
     const sx = Math.round(431 + Math.sin(a) * len), sy = Math.round(top + Math.cos(a) * len);
     for (const off of [-5, 5]) for (let q = 0; q <= len; q += 2) R(Math.round(431 + off + Math.sin(a) * q), Math.round(top + Math.cos(a) * q), 1, 2, '#b89a5a');
     R(sx - 7, sy, 14, 2, '#7a5a2a'); R(sx - 7, sy, 14, 1, '#a8834a');
-    if (child) { const d = Math.cos(T * 1.7) > 0 ? 1 : -1; R(sx - 2, sy - 6, 5, 6, '#c23b2e'); R(sx - 2, sy - 11, 4, 5, '#d9a57c'); R(sx - 2, sy - 12, 4, 2, '#6a4a2a'); R(sx - 1 + d * 2, sy + 1, 2, 4 + (d > 0 ? 1 : 0), '#d9a57c'); R(sx - 3, sy - 5, 1, 4, '#d9a57c'); R(sx + 3, sy - 5, 1, 4, '#d9a57c'); }
+    if (child) { const d = watch ? (me && me.x > 431 ? 1 : -1) : Math.cos(T * 1.7) > 0 ? 1 : -1;      // (with gladiators under the tree the swing is let die down, and they are stared at)
+      if (f.used && Math.sin(T * 0.5) > 0.2) { const wv2 = Math.sin(T * 8) > 0 ? 1 : 0; R(sx + (d > 0 ? 3 : -3), sy - 11, 1, 5, '#d9a57c'); R(sx + (d > 0 ? 3 + wv2 : -3 - wv2), sy - 13, 2, 2, '#d9a57c'); }      // and waved at, once they are flat on their backs and harmless
+      R(sx - 2, sy - 6, 5, 6, '#c23b2e'); R(sx - 2, sy - 11, 4, 5, '#d9a57c'); R(sx - 2, sy - 12, 4, 2, '#6a4a2a'); R(sx - 1 + d * 2, sy + 1, 2, 4 + (d > 0 ? 1 : 0), '#d9a57c'); R(sx - 3, sy - 5, 1, 4, '#d9a57c'); R(sx + 3, sy - 5, 1, 4, '#d9a57c'); }
     R(sx - 6, 174, 13, 2, 'rgba(0,0,0,.12)'); landBlob(R, 431, 176, 12, 2, 'rgba(150,128,84,.5)');      // the bare place under it, where feet stop it
   } else {
     landBlob(R, 432, 176, 26, 4, '#d8c08a'); landBlob(R, 428, 175, 16, 2, '#ead6a2'); for (let i = 0; i < 26; i++) R(398 + (i * 17) % 76, 168 + (i * 7) % 14, 2, 1, i % 2 ? '#ead6a2' : '#b8935a');      // sawdust, and chips
@@ -413,24 +467,41 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
 
   // ---- whoever is here ----
   const people = [];
+  const cutLook = { tunic: '#6a5a4a', skin: '#c9966c', hair: '#3a2a1c' }, cutMen = [[430, 178, 0], [452, 174, 1], [474, 180, 2]].map(([x, y, i]) => [x, y, { tunic: ['#7a6a4a', '#5a6a4a', '#8a5a3a'][i], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a' }]);
+  const saw = (sx, sy) => { R(sx, sy, 44, 2, '#c1c7cc'); R(sx, sy, 44, 1, '#e4e8ec'); for (let q = 0; q < 44; q += 3) R(sx + q, sy + 2, 2, 1, '#8d9094'); R(sx - 2, sy - 5, 2, 8, '#7a5a2a'); R(sx + 44, sy - 5, 2, 8, '#7a5a2a'); };
   if (f.siege) {
     const cx = f.away ? 50 : 0, thin = f.t.step >= 2;
-    people.push([166, () => { R(X - 16, 160, 26, 6, '#8a7a5a'); R(X - 16, 160, 26, 1, '#a8976e'); landSitter(R, X - 2, 166, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', thin }); R(X + 12, 162, 4, 5, '#8a6a3a');
+    people.push([166, () => { R(X - 16, 160, 26, 6, '#8a7a5a'); R(X - 16, 160, 26, 1, '#a8976e'); landSitter(R, X - 2, 166, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', thin, turn: !!me && me.x < X - 12 && nearTo(X, 172, 190) });      // (she watches the lanista while he is anywhere near on that side of her, and the saw the rest of the time)
+      R(X + 12, 162, 4, 5, '#8a6a3a');
       for (const cy of [148, 154]) { const w = hw(cy); R(X - w, cy + 2, w * 2, 1, 'rgba(0,0,0,.4)'); for (let q = -w, n = 0; q < w; q += 3, n++) { R(X + q, cy + (n % 2), 3, 2, n % 2 ? '#7c848c' : '#d0d8e0'); if (n % 2 === 0) R(X + q + 1, cy, 1, 1, '#ffffff'); } }      // the chain: twice round the oak, and round her with it, across the chest and the waist
       R(X - 7, 156, 2, 5, '#7c848c'); R(X - 8, 160, 4, 1, '#d0d8e0');                                                                                    // a turn of it down to her wrist
       R(X + 3, 151, 6, 7, '#8d9094'); R(X + 3, 151, 6, 1, '#c1c7cc'); R(X + 4, 148, 4, 3, '#5c6268'); R(X + 5, 149, 2, 2, '#3f3020'); R(X + 5, 154, 2, 2, '#22262c'); }]);      // and the padlock, which is a ploughman's, and big. Senna, on her blanket, a water skin by her
-    people.push([172, () => E.P(402 + cx, 172, -1, { tunic: '#6a5a4a', skin: '#c9966c', hair: '#3a2a1c', item: 'scroll' })]);                         // the foreman, and his document
-    [[430, 178, -1, 0], [452, 174, -1, 1], [474, 180, -1, 2]].forEach(([wx2, wy, d, i]) => people.push([wy, () => landSitter(R, wx2 + cx, wy, d, { tunic: ['#7a6a4a', '#5a6a4a', '#8a5a3a'][i], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a' })]));
-    people.push([185, () => { const sx = 414 + cx; R(sx, 184, 44, 2, '#c1c7cc'); R(sx, 184, 44, 1, '#e4e8ec'); for (let q = 0; q < 44; q += 3) R(sx + q, 186, 2, 1, '#8d9094'); R(sx - 2, 179, 2, 8, '#7a5a2a'); R(sx + 44, 179, 2, 8, '#7a5a2a'); R(sx + 52, 176, 2, 10, '#7a5a2a'); R(sx + 50, 175, 6, 3, '#8d9094'); }]);      // the saw, in the grass, and an axe
+    // the foreman, and his document: he cannot keep still. A few paces, the document unrolled and read again, a few paces back; and when the lanista comes near he stands and faces him
+    people.push([172, () => { const c = stillPic ? 0.9 : (T * 0.09) % 1, by = nearTo(402 + cx, 174, 64), fx = 402 + cx + Math.round(by ? 0 : c < 0.22 ? c / 0.22 * 12 : c < 0.5 ? 12 : c < 0.72 ? 12 - (c - 0.5) / 0.22 * 12 : 0), walking = !by && (c < 0.22 || (c >= 0.5 && c < 0.72)), d = by ? (me.x > fx ? 1 : -1) : c < 0.22 ? 1 : -1, reads = !by && c >= 0.24 && c < 0.48;
+      E.P(fx, 172, d, Object.assign({ item: 'scroll', moving: walking, walk: T * 9 }, cutLook)); if (reads) { R(fx + d * 4 - (d < 0 ? 5 : 0), 146, 6, 7, '#f2ecd8'); R(fx + d * 4 - (d < 0 ? 5 : 0), 146, 6, 1, '#c9c0aa'); R(fx + d * 5 - (d < 0 ? 3 : 0), 148 + (Math.floor(T * 2) % 3), 4, 1, '#8a7a5a'); } }]);
+    cutMen.forEach(([wx2, wy, look]) => people.push([wy, () => landSitter(R, wx2 + cx, wy, -1, Object.assign({ turn: !!me && me.x > wx2 + cx + 8 && nearTo(wx2 + cx, wy, 110) }, look))]));      // his men, in the grass: a head comes round when somebody walks behind them
+    people.push([185, () => { const sx = 414 + cx; saw(sx, 184); R(sx + 52, 176, 2, 10, '#7a5a2a'); R(sx + 50, 175, 6, 3, '#8d9094'); }]);      // the saw, in the grass, and an axe
   }
-  if (f.stands) people.push([170, () => E.P(250, 170, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', item: 'bucket' })]);                   // Senna, with water from the spring
+  if (f.siege) people.push([166.5, squirrel]);
+  // The oak is saved, and it is seen: the chain falls, the woodcutters get up and go (walking, with the saw on two
+  // shoulders; or at a run without it, if they were fought), and Senna gets to her feet and comes away from the trunk.
+  if (going) { const cx = rel.cx, u = rel.u, v = rel.ran ? 130 : 44, up2 = u > 0.9, dx = Math.max(0, u - 0.9) * v;
+    people.push([166, () => { for (let q = 0; q < 14; q++) R(X - 20 + q * 3, 163 + ((q * 5) % 3), 3, 2, q % 2 ? '#7c848c' : '#d0d8e0'); R(X + 6, 161, 6, 5, '#8d9094'); R(X - 16, 160, 26, 6, '#8a7a5a'); R(X - 16, 160, 26, 1, '#a8976e'); }]);      // the chain, where it fell
+    const sLook = { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a' }, k = clamp((u - 2.6) / 2.8, 0, 1), sxx = Math.round(X - 2 + (250 - (X - 2)) * k), syy = Math.round(169 + k);
+    people.push([u < 1.6 ? 166.2 : syy, () => (u < 1.6 ? landSitter(R, X - 2, 166, 1, sLook) : E.P(sxx, syy, k > 0 && k < 1 ? -1 : 1, Object.assign({ moving: k > 0 && k < 1, walk: T * 9 }, sLook)))]);
+    if (402 + cx + dx < 612) people.push([172, () => (up2 ? E.P(Math.round(402 + cx + dx), 172, 1, Object.assign({ item: 'scroll', moving: true, walk: T * (rel.ran ? 16 : 9) }, cutLook)) : E.P(402 + cx, 172, -1, Object.assign({ item: 'scroll' }, cutLook)))]);
+    cutMen.forEach(([wx2, wy, look], i) => { const x = wx2 + cx + Math.max(0, u - 1.2 - i * 0.15) * v; if (x < 612) people.push([wy, () => (u > 1.2 + i * 0.15 ? E.P(Math.round(x), wy, 1, Object.assign({ moving: true, walk: T * (rel.ran ? 16 : 9) + i * 2 }, look)) : landSitter(R, wx2 + cx, wy, -1, look))]); });
+    if (!rel.ran) { const x0 = 430 + cx + Math.max(0, u - 1.35) * v; if (x0 < 612) people.push([181, () => (u > 1.35 ? saw(Math.round(x0) - 2, 152) : saw(414 + cx, 184))]); }      // the saw goes with them, on two shoulders
+  }
+  if (f.stands && scn && scn.sawLeft !== undefined) people.push([185, () => saw(414 + scn.sawLeft, 184)]);      // (or stays where it lay, if they ran)
+  if (f.stands && !going) people.push([170, () => E.P(250, 170, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', item: 'bucket' })]);                   // Senna, with water from the spring
   if (f.errand) {
     if (f.errand.kind === 'errand_fetch') people.push([172, () => { landBlob(R, 240, 172, 9, 2, '#8a6a48'); R(232, 170, 6, 2, '#6e5236'); R(238, 152, 1, 18, '#7a5a2a'); R(236, 150, 5, 2, '#7a5a2a'); R(236, 166, 5, 5, '#8d9094'); }]);      // where to dig, and somebody's spade left in it
     else if (f.errand.kind === 'errand_fight') people.push([174, () => { for (const [wx2, wy] of [[516, 170], [538, 175]]) { R(wx2 - 7, wy - 1, 16, 2, 'rgba(0,0,0,.2)'); R(wx2 - 6, wy - 6, 12, 5, '#7c7f84'); R(wx2 - 10, wy - 9, 5, 5, '#8a8d92'); R(wx2 - 10, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 7, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 10, wy - 7, 1, 1, sky.night > 0.4 ? '#e8d060' : '#1c1310'); R(wx2 + 6, wy - 5, 3, 1, '#7c7f84'); } }]);      // whatever it is that has to be fought, lying up by the hedge and watching
     else people.push([172, () => E.P(526, 172, -1, townsman(4))]);                                                                                    // somebody waiting, who was told to look for the school here
   }
   // the school: under the tree, and flat on their backs in the shade once they have been told they may be
-  people.push(...landParty(E, { from: 0, mule: [112, 172], lanista: [214, 178],
+  people.push(...landParty(E, { from: 0, graze: true, mule: [112, 172], lanista: [214, 178],
     at: [[186, 174], [164, 182], [142, 176], [198, 186], [120, 184], [174, 168], [150, 166], [96, 182]],
     rest: f.used ? [[196, 180, 1], [234, 186, -1], [268, 178, 1], [330, 182, -1], [362, 176, 1], [170, 186, 1], [300, 187, -1], [140, 178, 1]] : null }));
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
