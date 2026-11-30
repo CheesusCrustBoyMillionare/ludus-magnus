@@ -71,7 +71,7 @@ function landSpot(id) {
   // Where the place can be walked about he goes over to it first, whatever it is: to where the spot says (at), or to
   // the nearest ground under it; and only when he is there is it spoken to, or looked at and described.
   const W = landWalkOf(), P = sc.party, cx = (s.box[0] + s.box[2]) / 2;
-  const act = s.go || (() => { if (landOn() !== sc) return; if (P && Math.abs(cx - P.me.x) > 2) P.me.d = cx > P.me.x ? 1 : -1; sc.look = `<b>${s.name}.</b> ${s.look}`; SFX.ui('tick'); landPaintPanel(); });
+  const act = s.go || (() => { if (landOn() !== sc) return; if (P && Math.abs(cx - P.me.x) > 2) P.me.d = cx > P.me.x ? 1 : -1; sc.look = `<b>${s.name}.</b> ${s.look}`; if (s.on) s.on(); SFX.ui('tick'); landPaintPanel(); });
   if (W && P) { const B = W.blocks(LAND_SCENES[sc.name].facts()), g = s.at ? (s.at[0] < 10 ? { x: s.at[0], y: clamp(P.me.y, W.top, W.foot) } : landFree(W, B, s.at[0], s.at[1])) : landFree(W, B, cx, s.box[3] + 6);
     if (g && Math.hypot(g.x - P.me.x, g.y - P.me.y) > 3) { P.goal = g; P.then = act; P.stuck = 0; prov.dirty = true; return; } }
   act();
@@ -1708,4 +1708,185 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
     at: [[118, 180], [100, 187], [82, 181], [64, 188], [128, 189], [46, 184], [108, 173], [30, 188]], rest: null }));
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[FORT.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
+
+// =====================================================================================================
+// THE FERRY
+// Where the road meets the river: the ferryman's house on this bank, a bell on a post to call the boat, a jetty, and a
+// rope across the water that the boat is hauled along, with the far bank at the right of the picture. Charax takes the
+// fares at the head of the jetty and his boy works the boat. How the story of the bell under the water stands is how
+// the boat runs: by day only until it is settled (and at dusk there are people on the jetty who dare not cross), at any
+// hour if the bell was silenced, and by day if it was moved to noon or kept for the drowned. With the boat tied up
+// Charax sits at his own door and looks at the water.
+// =====================================================================================================
+const FERRY = { name: 'The ferry' };
+const ferryShore = y => 300 - Math.round((y - 122) * 0.2), ferryFar = y => 540 + Math.round((y - 122) * 0.25);      // the water's edge on this bank and on that, at y
+function ferryFacts() {
+  const t = (wildMap().tales || {}).ferry || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(FERRY.name);
+  return { t, end, open: !t.done, silent: end === 'silent', noon: end === 'noon', kept: end === 'kept', used: (wildMap().used || {})[FERRY.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+// Is the boat running just now? And where is the ferryman: at the head of the jetty when it is, at his door when it is not.
+const ferryRuns = (f, T) => yardSky(T).night < (f.open ? 0.1 : 0.85);      // (by day only, until the bell is settled; after, at any hour but the dead of night)
+const ferryMan = (f, T) => (ferryRuns(f, T) ? { x: 290, y: 172, sits: false } : { x: 152, y: 166, sits: true });
+LAND_SCENES[FERRY.name] = { key: 'land_ferry', facts: ferryFacts,
+  // this bank, and the jetty: the river is not walked into
+  walk: { top: 164, foot: 188, start: [120, 182],
+    blocks(f) { const c = ferryMan(f, sceneClock()), out = [[304, 164, 600, 166], [304, 178, 600, 188], [338, 164, 600, 188], [264, 164, 272, 168]];
+      if (!c.sits) out.push([c.x - 6, c.y - 3, c.x + 6, c.y + 2]);
+      if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [176, 172, 238, 188] : [214, 173, 228, 178]);
+      return out; } },
+  spots(f) {
+    const out = [], c = ferryMan(f, sceneClock()), cb = c.sits ? [140, 138, 166, 168] : [c.x - 13, c.y - 42, c.x + 13, c.y + 2];
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the ferryman', box: cb, at: c.sits ? [172, 174] : [c.x - 22, 178], mark: [c.sits ? 152 : c.x, c.sits ? 130 : c.y - 46], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [176, 132, 238, 188] : [208, 136, 234, 180], at: f.errand.kind === 'errand_fight' ? [160, 184] : [198, 182], mark: f.errand.kind === 'errand_fight' ? [196, 128] : [221, 130], go: () => landMeet(f.errand) });
+    if (!f.tale) out.push({ id: 'charax', name: f.t.step || f.t.done ? 'Charax the ferryman' : 'The ferryman', box: cb, look: f.silent ? 'He crosses at any hour now, and is making money. He does not look downriver while he does it.' : f.kept ? 'He ties up when the bell begins, takes his cap off, and stands until it has done. His brother\'s name is the second one read.' : f.noon ? 'He waits for the bell at noon, crosses himself in his own fashion, and casts off. He has never had so much custom.' : c.sits ? 'He has tied up for the night, with people still wanting to cross. He looks at the water, and not at them.' : 'He takes the fares and watches the sun. When it is a hand above the trees he will tie up, whoever is waiting.' });
+    out.push({ id: 'bell', name: 'The bell on the post', box: [262, 118, 284, 140], look: 'To call the boat from the far side. Ring the bell and wait: it says so, on a board nobody can read any more.', on: () => { const sc = landOn(); if (sc) sc.bellT = sceneClock(); SFX.ui('chime'); } });
+    out.push({ id: 'boat', name: 'The boat', box: [340, 148, 520, 178], look: 'Flat, wide, and tarred every spring. It goes over on the rope, hand over hand, with the river trying to take it the whole way.' });
+    out.push({ id: 'house', name: "The ferryman's house", box: [60, 94, 164, 150], look: 'Plaster and tile, and nets on the wall. He has children in there, and half a day\'s fares to feed them on.' });
+    out.push({ id: 'far', name: 'The far bank', box: [538, 110, 590, 160], look: 'The road goes on from there to the marsh country. A heron fishes at the landing, and moves over for the boat without looking at it.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_ferry = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = ferryFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), water = '#4a7a94', waterL = '#9cc4d8', waterD = '#3a6680', wood = '#7a5a34', woodD = '#5a4326', woodL = '#94703f';
+  const scn = (() => { const s = landOn(); return s && s.name === FERRY.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  if (scn && !still && scn.usedWas === false && f.used) scn.newsT = T;
+  if (scn) scn.usedWas = !!f.used;
+  const runs = ferryRuns(f, T), cm = ferryMan(f, T), newsU = scn && scn.newsT !== undefined ? T - scn.newsT : 99, bellU = scn && scn.bellT !== undefined ? T - scn.bellT : 99, waiting = f.open && !runs;
+  // where the boat is: at the jetty, going over, at the far bank, coming back
+  const cyc = still || !runs ? 0 : (T % 30) / 30, k = cyc < 0.2 ? 0 : cyc < 0.47 ? (cyc - 0.2) / 0.27 : cyc < 0.6 ? 1 : cyc < 0.87 ? 1 - (cyc - 0.6) / 0.27 : 0, bx = Math.round(360 + k * 154), moving = runs && !still && k > 0 && k < 1, bob = still ? 0 : Math.sin(T * 1.4) > 0 ? 1 : 0;
+  // ---- the two banks going away upstream, and the river between ----
+  R(0, 122, 590, 68, grass);
+  for (let x = 0; x < 300; x += 3) { const h = wildHash(x, 2, 3001); R(x, 118 - Math.round(h * 4), 3, 5 + Math.round(h * 4), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#3f6236'); } for (let x = 540; x < 590; x += 3) { const h = wildHash(x, 3, 3002); R(x, 116 - Math.round(h * 5), 3, 7 + Math.round(h * 5), SE === 3 ? '#5a5a48' : '#3f6236'); }
+  for (let y = 122; y < 190; y++) { const x0 = ferryShore(y), x1 = ferryFar(y), kk = (y - 122) / 68; R(x0, y, x1 - x0, 1, mixHex(waterL, water, Math.min(1, kk * 2.4))); R(x0, y, 2, 1, waterD); R(x1 - 2, y, 2, 1, waterD); }
+  for (let i = 0; i < 60; i++) { const u = still ? (i * 0.37) % 1 : (T * 0.1 + i * 0.137) % 1, y = Math.round(124 + u * 64), x0 = ferryShore(y), x1 = ferryFar(y), x = x0 + 6 + ((i * 53) % Math.max(10, x1 - x0 - 14)); R(x, y, 4 + (i % 3) * 3, 1, i % 4 ? waterL : '#dcecf4'); }      // the river coming down, and showing it
+  if (!still) { const u = (T * 0.07) % 1; if (u < 0.3) { ctx.globalAlpha = 0.6 * (1 - u / 0.3); const rx = 420 + Math.floor(T * 0.07) % 5 * 22, ry = 140 + Math.floor(T * 0.07) % 3 * 9; R(rx - u * 20, ry, 4 + u * 40, 1, '#ffffff'); ctx.globalAlpha = 1; } }      // a fish, rising
+  for (let i = 0; i < 180; i++) { const gx = (i * 97 + 13) % 300, gy = 130 + (i * 53) % 59; if (gx < ferryShore(gy) - 3) R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
+  for (let y = 126; y < 190; y += 3) { const x0 = ferryShore(y), sw = still ? 0 : Math.round(Math.sin(T * 1.3 + y) * (0.6 + gust * 2)); R(x0 - 2 + sw, y - 5, 1, 6, SE >= 2 ? '#8a7a4a' : '#5f8a3a'); if (y % 6 === 0) { R(x0 + 1 + sw, y - 7, 1, 8, SE >= 2 ? '#9a8a5a' : '#6f9a44'); R(x0 + 1 + sw, y - 9, 1, 2, '#5a4326'); } }      // reeds along this bank
+  for (let i = 0; i < 44; i++) { const kk = i / 44, px = -6 + kk * 290, py = 176 - Math.sin(kk * Math.PI) * 2; R(px, py, 7, 3, 'rgba(184,164,122,.8)'); }                                                // the road down to the water
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; for (let y = 124; y < 190; y += 2) R(0, y, ferryShore(y) - 4, 2, '#eef3f9'); ctx.globalAlpha = 1; }
+  // the far bank: its landing, its post, a willow, and a heron
+  for (let y = 124; y < 190; y += 3) { const x1 = ferryFar(y); R(x1 + 1, y - 5, 1, 6, '#5f8a3a'); } R(540, 160, 20, 3, woodL); R(540, 163, 2, 6, woodD); R(556, 163, 2, 6, woodD); R(546, 128, 3, 36, woodD);
+  R(572, 104, 3, 40, '#4a3a26'); if (SE !== 3) { landBlob(R, 573, 102, 16, 10, '#6c8c42'); for (let q = -14; q < 16; q += 3) R(573 + q, 106, 1, 9 + ((q * 7) & 7), '#5a7a3a'); }
+  { const flee = moving && bx > 470, hx = flee ? 566 : 552, hy = 158; R(hx, hy - 12, 2, 12, '#8a8e94'); R(hx - 3, hy - 16, 7, 5, '#c8ccd0'); R(hx - 6, hy - 22, 2, 7, '#c8ccd0'); R(hx - 9, hy - 22, 4, 2, '#c8ccd0'); R(hx - 12, hy - 21, 3, 1, '#e8b545'); }
+  // ---- the ferryman's house, his fish on the rack, the bell, the jetty and the rope ----
+  E.shade(60, 160, 104);
+  R(64, 108, 96, 52, '#d9c9a0'); R(64, 108, 96, 1, 'rgba(40,24,8,.3)'); R(sun > 0 ? 146 : 64, 108, 14, 52, '#b8a67c'); R(64, 152, 96, 8, '#b5aa94'); R(58, 92, 108, 16, '#8a5a32'); for (let r = 0; r < 3; r++) { R(58, 92 + r * 5, 108, 1, '#a8703c'); for (let q = (r % 2) * 4; q < 108; q += 8) R(58 + q, 93 + r * 5, 1, 4, '#6f4424'); } R(58, 107, 108, 2, '#5e3a1e');
+  R(98, 130, 16, 30, woodD); R(100, 132, 12, 28, '#2a1c14'); R(128, 124, 12, 12, woodD); R(130, 126, 8, 8, night > 0.4 ? '#f5c04a' : '#3a2a1c'); R(140, 82, 8, 10, '#b5aa94');
+  if (!still) for (let q = 0; q < 5; q++) { const u = (T * 0.1 + q * 0.2) % 1; ctx.globalAlpha = 0.45 * (1 - u); R(144 + Math.round(u * 14 * (1 + gust * 3)), 80 - Math.round(u * 26), 2 + Math.round(u * 4), 2, '#e8e2d8'); } ctx.globalAlpha = 1;
+  for (let q = 0; q < 5; q++) { R(70 + q * 5, 116, 1, 20, '#8a8062'); R(69 + q * 5, 120 + (q % 3) * 4, 3, 1, '#8a8062'); } R(144, 160, 22, 3, woodL); R(146, 163, 2, 5, woodD); R(162, 163, 2, 5, woodD);                                // nets on the wall, and his bench
+  R(180, 136, 2, 30, woodD); R(206, 136, 2, 30, woodD); R(180, 138, 28, 1, wood); for (let q = 0; q < 5; q++) { R(184 + q * 5, 139, 2, 7, '#a8b4bc'); R(184 + q * 5, 145, 2, 2, '#8a96a0'); }                                              // fish, drying
+  R(266, 122, 3, 46, woodD); R(266, 122, 1, 46, wood); R(266, 122, 16, 2, woodD); { const sw = bellU < 2.5 && !still ? Math.round(Math.sin(bellU * 12) * 3 * (1 - bellU / 2.5)) : 0; R(277 + sw, 124, 1, 3, '#8a7a5a'); R(274 + sw, 127, 7, 7, '#c9a21e'); R(274 + sw, 127, 2, 7, '#e8c040'); R(273 + sw, 133, 9, 1, '#8a6a1e'); R(277 + sw * 2, 134, 1, 3, '#5a4326'); }      // the bell: ring it, and wait
+  R(288, 166, 48, 12, wood); for (let q = 0; q < 48; q += 6) R(288 + q, 166, 1, 12, woodD); R(288, 166, 48, 1, woodL); R(288, 177, 48, 1, woodD); for (const px of [306, 332]) { R(px, 162, 3, 24, woodD); R(px, 162, 1, 24, wood); } R(332, 146, 2, 18, woodD); E.lamp(333, 145);      // the jetty, and its lamp
+  R(296, 126, 4, 42, woodD); R(296, 126, 1, 42, wood); for (let x = 300; x < 546; x += 3) { const s2 = Math.sin((x - 300) / 246 * Math.PI) * 7; R(x, Math.round(131 + s2), 3, 1, '#c9b890'); }                                                // the rope, and its post
+  // ducks, where the jetty breaks the stream
+  if (night < 0.6) for (let q = 0; q < 2; q++) { const near = bx < 392, dx = 352 + q * 16 + (still ? 0 : Math.round(Math.sin(T * 0.5 + q * 2) * 5)), dy = (near ? 186 : 181) + q * 2; R(dx, dy, 6, 3, q ? '#8a6a4a' : '#e8e2d2'); R(dx + 5, dy - 2, 3, 3, q ? '#3f6a3a' : '#e8e2d2'); R(dx + 8, dy - 1, 1, 1, '#e8b545'); R(dx - 3, dy + 2, 3, 1, waterL); }
+  // ---- the boat, and whoever is in it ----
+  const people = [];
+  people.push([170, () => { const y = 168 + bob; R(bx - 24, y + 5, 48, 2, 'rgba(20,40,60,.3)'); R(bx - 22, y, 44, 6, woodD); R(bx - 22, y, 44, 1, woodL); R(bx - 24, y - 1, 3, 5, wood); R(bx + 21, y - 1, 3, 5, wood); R(bx - 16, y - 4, 32, 1, wood); R(bx - 16, y - 4, 1, 4, wood); R(bx + 15, y - 4, 1, 4, wood); R(bx - 2, 138, 1, y - 138, '#c9b890');      // the boat, held to the rope
+    if (moving) { R(bx - 26 - (cyc < 0.5 ? 0 : -52), y + 3, 4, 1, '#dcecf4'); for (const px of [bx - 8, bx + 8]) landSitter(R, px, y - 1, cyc < 0.5 ? 1 : -1, townsman(px)); }                                                                    // (and whoever is crossing)
+    const hd = cyc < 0.5 ? 1 : -1, pull = moving && Math.sin(T * 5) > 0; E.P0(bx - hd * 14, y, hd, { tunic: '#8a7a5a', skin: '#d6a47a', hair: '#3a2a1c' }); if (runs) R(bx - hd * 14 + hd * 3, y - 30 - (pull ? 3 : 0), 2, 8, '#d6a47a'); }]);      // his boy, hauling on the rope
+  if (cm.sits) people.push([166, () => { landSitter(R, 152, 162, 1, { tunic: '#6a5a3a', skin: '#c9966c', hair: '#5a4a3a', turn: !!me && me.x < 140 && nearTo(152, 172, 110) }); }]);
+  else people.push([cm.y, () => { const d = nearTo(cm.x, cm.y, 130) ? (me.x > cm.x ? 1 : -1) : 1; E.P(cm.x, cm.y, d, { staff: 1, tunic: '#6a5a3a', skin: '#c9966c', hair: '#5a4a3a' }); R(cm.x - 4, cm.y - 38, 8, 2, '#4a3a26'); if (newsU < 7 && !still) { const wv = Math.sin(T * 4) > 0 ? 1 : 0; R(cm.x + d * 4 - (d < 0 ? 5 : 0), cm.y - 28 - wv, 6, 2, '#c9966c'); } }]);      // Charax, in his cap: and, asked for news, telling it with his hands
+  if (waiting) [[312, 174, 1, 3], [322, 170, 1, 7]].forEach(([x, y, d, i]) => people.push([y, () => E.P(x, y, d, Object.assign({ item: 'sack' }, townsman(i)))]));      // people who wanted to cross, and will not, with the light going
+  else if (runs && !(k === 0)) people.push([172, () => E.P(316, 172, 1, townsman(4))]);                                                                                  // somebody waiting for it to come back
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(190, 180, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(210, 186, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(228, 178, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    else people.push([176, () => E.P(221, 176, -1, townsman(2))]);
+  }
+  people.push(...landParty(E, { from: 0, graze: true, mule: [44, 176], lanista: [120, 182],
+    at: [[98, 180], [80, 187], [62, 181], [108, 189], [44, 186], [88, 173], [70, 172], [30, 182]], rest: null }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[FERRY.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
+
+// =====================================================================================================
+// THE DROWNED TEMPLE
+// In Blackmere: what the marsh took, standing in black water. Two columns still carry a length of architrave, with a
+// bell hung under it; two more are broken; and on the one dry step sits a very old, nearly blind priest with the
+// bell-rope in his hand. It is seen from a bank of mud and planks. He rings at dusk until the story of the bell is
+// settled, and what is settled is seen: the bell cut down into the water and the rope left hanging from nothing; or
+// rung at noon; or rung at dusk still, with the school stood in a row to hear the names of the drowned. After dark
+// there are lights over the water.
+// =====================================================================================================
+const DROWNED = { name: 'The drowned temple' };
+const DROWNED_STAND = [[232, 174, 1], [216, 180, 1], [248, 181, 1], [292, 174, -1], [308, 180, -1], [276, 182, -1], [200, 174, 1], [324, 174, -1]];      // (where each man stands to hear it)
+function drownedFacts() {
+  const t = (wildMap().tales || {}).ferry || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(DROWNED.name);
+  return { t, end, open: !t.done, silent: end === 'silent', noon: end === 'noon', kept: end === 'kept', used: (wildMap().used || {})[DROWNED.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[DROWNED.name] = { key: 'land_drowned', facts: drownedFacts,
+  // the bank: mud, and planks laid on it
+  walk: { top: 168, foot: 188, start: [120, 182],
+    blocks(f) { return f.errand && f.errand.kind !== 'errand_fight' ? [[452, 173, 492, 180]] : []; },
+    // (the office heard, or the names: in a row on the bank, until the bell has done)
+    rest() { const sc = landOn(); return sc && sc.hearT !== undefined && (sc.hearEnd === undefined || sceneClock() < sc.hearEnd) ? DROWNED_STAND : null; } },
+  spots(f) {
+    const out = [];
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the old man on the step', box: [248, 118, 280, 152], at: [238, 174], mark: [246, 118], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [470, 134, 560, 164] : [448, 136, 496, 182], at: f.errand.kind === 'errand_fight' ? [500, 174] : [436, 182], mark: f.errand.kind === 'errand_fight' ? [514, 128] : [470, 130], go: () => landMeet(f.errand) });
+    if (!f.tale) out.push({ id: 'priest', name: 'The old priest', box: [248, 118, 280, 152], look: f.silent ? 'He pulls at a rope with nothing on it, at dusk, and listens. He does not answer you.' : f.kept ? 'He says the names over before he rings, in the order you gave them, and has not got one wrong.' : f.noon ? 'He rings at noon now, and is pleased to be told that anybody hears it.' : 'Very old, and nearly blind. He turns his head to the sound of your boots, and holds the rope a little tighter.' });
+    out.push({ id: 'bell', name: f.silent ? 'Where the bell hung' : 'The bell', box: [250, 84, 280, 106], look: f.silent ? 'An iron yoke, and a rope. The bronze went to a founder in the town, by weight.' : 'Green bronze, hung from the last of the architrave. It is not a big bell. Over water it does not need to be.' });
+    out.push({ id: 'columns', name: 'The columns', box: [330, 96, 404, 150], look: 'Two standing, two broken, and the rest somewhere under the water. The marsh took it in one winter, and has not given any of it back.' });
+    out.push({ id: 'water', name: 'The black water', box: [60, 132, 200, 160], look: 'Still, and deeper than it looks. Lights are seen over it after dark, and nobody from the huts will say what they are.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_drowned = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = drownedFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const water = '#2e4842', waterL = '#3d5a52', waterH = '#587a78', stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#a8a290', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#5f8a3a';
+  const scn = (() => { const s = landOn(); return s && s.name === DROWNED.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  // what the place remembers while it is looked at: the bell just cut down (cutT), or just promised to another hour (ringT), a coin just thrown (coinT), an office or the names just begun (hearT)
+  if (scn && !still) { if (scn.openWas === true && f.silent) scn.cutT = T; if (scn.openWas === true && (f.noon || f.kept)) { scn.ringT = T; if (f.kept) { scn.hearT = T; scn.hearEnd = undefined; } }
+    if (scn.usedWas === false && f.used) { if (f.noon || f.kept) { scn.hearT = T; scn.hearEnd = undefined; } else if (!f.silent) scn.coinT = T; }
+    if (scn.hearT !== undefined && scn.hearEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.hearT > 9) scn.hearEnd = T + 9; } }
+  if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
+  const cutU = scn && scn.cutT !== undefined ? T - scn.cutT : 99, coinU = scn && scn.coinT !== undefined ? T - scn.coinT : 99, hearing = !!scn && scn.hearT !== undefined && (scn.hearEnd === undefined || T < scn.hearEnd);
+  const dusk = night > 0.1 && night < 0.75, high = !!sky.sun && Math.abs(sky.sun[0] - 295) < 60, bell = !f.silent && cutU >= 99, hour = f.noon ? high : dusk;
+  const ringing = bell && !still && (hour || hearing || (scn && scn.ringT !== undefined && T - scn.ringT < 5)), pulls = !still && (ringing || (f.silent && dusk)), sw = ringing ? Math.round(Math.sin(T * 5) * 3) : 0;
+  // ---- the marsh: black water to the trees, and mist on it ----
+  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 3101); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
+  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL);
+  for (let i = 0; i < 40; i++) { const u = still ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 40; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1;
+  for (const [tx, ty, th] of [[84, 150, 44], [522, 146, 52], [450, 130, 26]]) { R(tx, ty - th, 3, th, '#3a3228'); landLimb(R, tx + 1, ty - th + 10, tx - 10, ty - th - 4, 2, 1, '#3a3228', 0, 0); landLimb(R, tx + 1, ty - th + 18, tx + 12, ty - th + 4, 2, 1, '#3a3228', 0, 0); R(tx - 1, ty, 5, 10, 'rgba(20,30,26,.5)'); }      // dead trees, standing in it
+  for (let y = 0; y < 3; y++) { ctx.globalAlpha = 0.16 + (still ? 0 : 0.05 * Math.sin(T * 0.3 + y)); R(0, 116 + y * 5, 590, 6, '#c8d4cc'); } ctx.globalAlpha = 1;                                                    // mist
+  // ---- the temple ----
+  const col = (x, h, cap) => { const top = 150 - h; R(x - 6, top, 12, h, stone); R(x - 6, top, 2, h, stoneL); R(x + 3, top, 3, h, stoneD); for (const fx of [-3, 0]) R(x + fx, top + 2, 1, h - 2, 'rgba(120,110,90,.3)'); if (cap) { R(x - 8, top - 3, 16, 3, '#c9c2ae'); R(x - 8, top - 3, 16, 1, stoneL); } else { R(x - 6, top, 5, 2, stoneD); R(x + 1, top - 2, 4, 3, stone); } R(x - 7, 149, 14, 2, waterH);
+    for (let q = 0; q < Math.min(26, h * 0.5); q++) { const wv = still ? 0 : Math.round(Math.sin(T * 1.2 + q * 0.8) * 1.5); R(x - 5 + wv, 152 + q, 10, 1, `rgba(200,196,180,${(0.22 * (1 - q / 26)).toFixed(3)})`); } };      // (and what the water shows of it)
+  R(214, 150, 196, 3, waterH); R(214, 153, 196, 1, 'rgba(88,122,120,.5)');                                                                                                // the floor of it, just under
+  col(230, 64, true); col(292, 64, true); col(346, 40, false); col(388, 20, false);
+  R(222, 76, 78, 10, stone); R(222, 76, 78, 1, stoneL); R(222, 85, 78, 1, stoneD); R(222, 79, 78, 1, 'rgba(120,110,90,.3)'); R(296, 76, 6, 6, stoneD); for (let q = 0; q < 6; q++) R(228 + q * 12, 81, 6, 2, 'rgba(120,110,90,.25)'); R(226, 72, 20, 4, '#c9c2ae'); R(264, 73, 12, 3, '#c9c2ae');      // the last of the architrave
+  for (const [mx, my] of [[232, 100], [290, 120], [346, 124], [224, 80], [280, 84]]) R(mx, my, 3, 1 + ((mx * 3) % 4), SE === 3 ? '#6a7052' : '#6a8a4a');                                                                              // moss on it
+  R(336, 151, 22, 6, stoneD); R(336, 151, 22, 1, stone); landBlob(R, 358, 154, 3, 3, stone); R(412, 152, 12, 3, stoneD);                                                                                                            // a drum of one of them, lying in it
+  R(242, 147, 44, 6, '#c9c2ae'); R(242, 147, 44, 1, stoneL); R(242, 152, 44, 1, stoneD);                                                                                                                                         // the one dry step
+  R(262, 86, 2, 4, '#3a3f48'); R(256, 89, 14, 2, '#3a3f48');                                                                                                                                                                      // the yoke
+  if (bell) { R(259 + sw, 91, 8, 9, '#6a9a7a'); R(259 + sw, 91, 2, 9, '#8ab89a'); R(257 + sw, 99, 12, 2, '#4a7a5a'); R(262 + sw * 2, 100, 2, 4, '#3a3f48'); if (ringing) { ctx.globalAlpha = 0.35; for (const rr of [10, 16]) { R(263 - rr, 96, 2, 1, '#e8f0ec'); R(263 + rr, 96, 2, 1, '#e8f0ec'); } ctx.globalAlpha = 1; } }
+  else if (cutU < 1.2) { const u = cutU / 1.2, by = Math.round(91 + u * u * 62); R(259, by, 8, 9, '#6a9a7a'); R(257, by + 8, 12, 2, '#4a7a5a'); }                                                                             // (cut, and going down)
+  if (cutU >= 1.2 && cutU < 3.2) { const u = (cutU - 1.2) / 2; ctx.globalAlpha = 0.8 * (1 - u); R(263 - 8 - u * 24, 156, 16 + u * 48, 1, '#e8f0ec'); R(263 - 4 - u * 12, 158, 8 + u * 24, 1, '#c8d4cc'); if (u < 0.3) { R(259, 148 - Math.round(u * 20), 2, 4, '#e8f0ec'); R(266, 146 - Math.round(u * 26), 2, 4, '#e8f0ec'); } ctx.globalAlpha = 1; }
+  // the reeds, the lily leaves and what sits on them, and a white bird wading
+  for (let i = 0; i < 70; i++) { const u = wildHash(i, 4, 3102), x = Math.round(u * 588), y = i % 3 ? 166 + (i % 4) : 138 + (i * 7) % 22, lean = still ? 0 : Math.round(Math.sin(T * 1.2 + i) * (0.6 + gust * 2)); if (i % 3 !== 0 || (x > 420 || x < 190)) { R(x, y - 7, 1, 8, reed); R(x + 2 + lean, y - 10, 1, 11, shade(reed, 1.15)); if (i % 4 === 0) R(x + 2 + lean, y - 12, 1, 3, '#5a4326'); } }
+  [[150, 160], [432, 158], [176, 152], [486, 163]].forEach(([px, py], i) => { landBlob(R, px, py, 6, 2, '#4a7a4a'); R(px - 1, py - 1, 3, 1, '#6a9a5a'); if (i < 2 && SE !== 3 && night < 0.7) { const gone = nearTo(px, 176, 38); if (!gone) { R(px - 2, py - 3, 4, 2, '#7ab04a'); R(px - 2, py - 4, 1, 1, '#1c1310'); R(px + 1, py - 4, 1, 1, '#1c1310'); } else if (!still) { const u = (T * 0.6 + i) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(px - 4 - u * 8, py + 3, 8 + u * 16, 1, '#c8d4cc'); ctx.globalAlpha = 1; } } });      // frogs: in, when a boot comes near
+  if (night < 0.6) { const dip = !still && Math.sin(T * 0.6) > 0.8 ? 3 : 0, ex = 476, ey = 152; R(ex, ey - 9, 1, 9, '#d8d8d0'); R(ex + 3, ey - 9, 1, 9, '#d8d8d0'); R(ex - 2, ey - 14, 8, 5, '#f4f4f0'); R(ex + 5, ey - 20 + dip, 2, 7, '#f4f4f0'); R(ex + 6, ey - 21 + dip, 3, 2, '#f4f4f0'); R(ex + 9, ey - 20 + dip, 3, 1, '#e3b04a'); R(ex - 4, ey, 12, 1, waterH); }
+  if (night > 0.5 && !still) for (let q = 0; q < 4; q++) { const lx = 140 + q * 110 + Math.sin(T * 0.4 + q * 2) * 30, ly = 138 + Math.cos(T * 0.3 + q) * 10; if (Math.sin(T * 1.7 + q * 2.4) > -0.3) { R(lx, ly, 3, 3, '#d8fff0'); R(lx - 1, ly + 1, 5, 1, '#b8f0d8'); R(lx + 1, ly - 1, 1, 5, '#b8f0d8'); R(lx, ly + 8, 3, 1, 'rgba(184,240,216,.4)'); } }      // the lights
+  if (coinU < 2.6) { if (coinU < 0.8) { const u = coinU / 0.8, sx = me ? me.x : 260, cx = sx + (300 - sx) * u, cy = 150 - Math.sin(u * Math.PI) * 26 + u * 8; R(Math.round(cx), Math.round(cy), 2, 2, '#e8c040'); } else { const u = (coinU - 0.8) / 1.8; ctx.globalAlpha = 0.8 * (1 - u); R(300 - 4 - u * 16, 158, 8 + u * 32, 1, '#e8f0ec'); R(300 - 2 - u * 8, 160, 4 + u * 16, 1, '#c8d4cc'); ctx.globalAlpha = 1; } }      // a coin, for whatever god it was
+  // ---- the bank ----
+  R(0, 164, 590, 26, mud); for (let x = 0; x < 590; x += 4) R(x, 163 - ((x * 7) % 3), 3, 3, mudD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 168 + (i * 53) % 21, 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
+  for (let q = 0; q < 11; q++) { const px = 70 + q * 44, py = 176 + (q % 2) * 3; R(px, py, 34, 4, '#7a6a4a'); R(px, py, 34, 1, '#94845c'); R(px + 16, py, 1, 4, '#5a4e36'); R(px - 1, py + 4, 36, 1, 'rgba(0,0,0,.25)'); }      // planks, laid by whoever still comes
+  for (const sx of [248, 262, 276]) { R(sx, 159, 8, 3, stoneD); R(sx, 159, 8, 1, stone); }                                                                                                                        // (and stones out to the step)
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 166, 590, 24, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [], pL = { tunic: '#c9c2b2', skin: '#c9966c', hair: '#e8e2d2' };
+  people.push([148, () => { const turn = nearTo(262, 176, 110) && me.x < 250; landSitter(R, 262, 147, 1, Object.assign({ turn }, pL)); for (let q = 0; q < 34; q += 2) R(Math.round(263 + q * 0.12), 103 + q, 1, 2, '#c9b890'); const arm = pulls && Math.sin(T * 5) > 0 ? 4 : 0; R(266, 132 + arm, 2, 7, pL.skin); R(265, 136 + arm, 4, 2, '#c9b890'); if (hearing && f.kept && !still && Math.sin(T * 2) > 0) R(258, 124, 3, 1, '#8a8270'); }]);      // the old priest, the rope in his hand; and, when he reads the names, his lips going
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([160, () => { const up = !still && Math.sin(T * 0.5) > 0.3 ? 2 : 0; landBlob(R, 514, 152 - up, 30, 4 + up, '#1e2e2a'); R(492, 149 - up, 3, 2, '#c8f060'); R(500, 148 - up, 3, 2, '#c8f060'); for (let q = 0; q < 5; q++) R(520 + q * 7, 148 - up - (q % 2), 3, 2, '#2a3e38'); if (!still) { const u = (T * 0.3) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(480 - u * 20, 157, 70 + u * 40, 1, '#c8d4cc'); ctx.globalAlpha = 1; } }]);      // what lives in the marsh, and used to be fed: its back, and its eyes
+    else people.push([178, () => { E.P(462, 178, -1, Object.assign({ item: 'staff' }, townsman(1))); E.P(478, 176, -1, townsman(5)); E.P(488, 180, -1, Object.assign({ item: 'basket' }, townsman(3))); }]);                    // pilgrims, or whoever was to be brought here
+  }
+  people.push(...landParty(E, { from: 0, mule: [44, 180], lanista: [120, 182],
+    pose: (x, y, d, look) => { E.P(x, y, d, look); R(x - 3, y - 35, 6, 1, shade(look.skin, 0.8)); },      // (stood to hear it, their heads down)
+    at: [[98, 180], [80, 187], [62, 181], [108, 189], [44, 188], [88, 174], [70, 172], [30, 184]], rest: null }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[DROWNED.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
