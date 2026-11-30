@@ -4030,3 +4030,175 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[COLOSSUS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
+
+// =====================================================================================================
+// THE BARROW OF KINGS
+// On the Barrow Downs: a hill that was made. It rises out of the down in the down's own greens, in bands, with
+// daisies on it and one stone set up on its crown; a kerb of stones round its foot; and in the face of it the door:
+// two door-stones and a lintel, cut all over, and the dark between them. Flags are laid up to it, and jars left.
+// Four stones stand along the way in. Whoever lies here was buried with his horses. A warden keeps it, and after
+// dark there is a light in the door that is not a lamp. It does no harm to be civil: wine is poured.
+// =====================================================================================================
+const BARROW = { name: 'The barrow of kings' };
+const BARROW_STAND = [[278, 172, 1], [232, 178, 1], [250, 186, 1], [214, 186, 1], [352, 178, -1], [370, 186, -1], [334, 186, -1], [388, 179, -1]];      // (one man at the door with the jar, and the rest stood back either side)
+function barrowFacts() {
+  const sites = landSites(BARROW.name);
+  return { used: (wildMap().used || {})[BARROW.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[BARROW.name] = { key: 'land_barrow', facts: barrowFacts,
+  // the forecourt, worn pale
+  walk: { top: 170, foot: 189, start: [70, 182],
+    blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [500, 170, 590, 189] : [546, 175, 562, 180]] : []; },
+    rest() { const sc = landOn(), now = sceneClock(); return sc && sc.pourT !== undefined && (sc.pourEnd === undefined || now < sc.pourEnd) ? BARROW_STAND : null; } },
+  spots(f) {
+    const out = [];
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [500, 132, 590, 189] : [542, 138, 566, 182], at: f.errand.kind === 'errand_fight' ? [486, 182] : [530, 182], mark: f.errand.kind === 'errand_fight' ? [540, 124] : [554, 132], go: () => landMeet(f.errand) });
+    out.push({ id: 'door', name: 'The door', box: [276, 116, 324, 166], at: [300, 176], look: 'Two stones and a lintel, cut with rings and running horses. Between them it is dark, and cold, and it goes a long way in.' });
+    out.push({ id: 'crown', name: 'The stone on the crown', box: [290, 26, 310, 56], look: 'One stone, set up where the whole down can see it. The grass round it is never grazed, though nothing fences it.' });
+    out.push({ id: 'warden', name: 'The warden', box: [150, 130, 200, 170], at: [176, 180], look: 'His people have kept it since before Rome, he says, and will after. He lets you look. He does not let you in.' });
+    out.push({ id: 'jars', name: 'What is left at the door', box: [252, 152, 276, 168], at: [262, 176], look: 'Jars, with the wine long dried in them. They were here before Rome. It does no harm to be civil.' });
+    out.push({ id: 'way', name: 'The stones along the way in', box: [90, 136, 150, 168], at: [120, 180], look: 'Four of them, two and two, each the height of a man. A horse is cut on each, and each horse is running in at the door.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_barrow = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = barrowFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), G1 = SE === 3 ? '#6a7a50' : '#6c9246', G2 = SE === 3 ? '#62724a' : '#648a40', GL = SE === 3 ? '#7e8e60' : '#86ac58', GD = SE === 3 ? '#4f5f3c' : '#4f7434', S1 = '#a8a290', SL = '#cfc9b6', SD = '#6d6858', S2 = '#b8b2a0', S3 = '#8f8876';
+  const scn = (() => { const s = landOn(); return s && s.name === BARROW.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  // what the place remembers while it is looked at: wine just to be poured (pourT)
+  if (scn && !still) { if (scn.usedWas === false && f.used) { scn.pourT = T; scn.pourEnd = undefined; } if (scn.pourT !== undefined && scn.pourEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.pourT > 9) scn.pourEnd = T + 8; } }
+  if (scn) scn.usedWas = !!f.used;
+  const pouring = !!scn && scn.pourT !== undefined && (scn.pourEnd === undefined || T < scn.pourEnd), atIt = pouring && scn.pourEnd !== undefined, lit = night > 0.45, pu = still ? 0.5 : 0.5 + 0.5 * Math.sin(T * 1.2);
+  // ---- the downs ----
+  R(0, 122, 590, 68, turf);
+  for (let b = 0; b < 3; b++) { const by = 126 + b * 8; for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.018 + b * 2.4) * 3); R(x, by + h, 4, 1, b % 2 ? turfD : turfL); } }
+  for (const [bx, bw] of [[60, 30], [540, 26]]) { landBlob(R, bx, 124, bw, 5, turfD); R(bx - bw + 8, 120, bw * 1.4, 1, turfL); }                                    // lesser barrows, on the skyline
+  // ---- the whole hill of it ----
+  const CX = 300, RX = 236, RY = 118, FOOT = 164;
+  R(CX - RX - 8, FOOT, RX * 2 + 16, 3, 'rgba(0,0,0,.18)');
+  for (let dy = -RY; dy <= 0; dy++) { const w = Math.round(RX * Math.sqrt(1 - (dy * dy) / (RY * RY))), jl = Math.round(wildHash(dy + 200, 1, 4601) * 4), jr = Math.round(wildHash(dy + 200, 2, 4602) * 4), y = FOOT + dy;
+    R(CX - w - jl, y, w * 2 + jl + jr, 1, dy % 4 === 0 ? G2 : G1); if (dy < -20) R(CX - w + 6, y, Math.round(w * 0.8), 1, GL); R(CX + w - Math.max(1, Math.round(w * 0.3)), y, Math.max(1, Math.round(w * 0.3)) + jr, 1, GD); if (dy % 9 === 0) R(CX - w + 10, y, Math.max(1, w * 2 - 30), 1, 'rgba(40,70,20,.16)'); }      // in its bands
+  for (let q = 0; q < 110; q++) { const a = wildHash(q, 3, 4603) * Math.PI, rr = Math.sqrt(wildHash(q, 4, 4604)), fx = Math.round(CX + Math.cos(a) * RX * rr * 0.94), fy = Math.round(FOOT - Math.sin(a) * RY * rr * 0.94); if (Math.abs(fx - CX) < 40 && fy > 108) continue; R(fx, fy, 2, 2, SE === 3 ? GL : q % 3 ? '#f4f4f0' : '#f2e6a0'); if (SE !== 3 && q % 3 === 0) R(fx, fy, 1, 1, '#e8c040'); }      // daisies on it
+  for (let q = 0; q < 26; q++) { const gx = CX - RX + 20 + q * 17, sw = still ? 0 : Math.round(Math.sin(T * 1.4 + q) * (0.5 + gust * 2)), top = FOOT - Math.round(RY * Math.sqrt(Math.max(0, 1 - Math.pow((gx - CX) / RX, 2)))); R(gx + sw, top - 4, 1, 5, GL); }
+  // one stone set up on the crown of it
+  R(292, 28, 16, 22, S1); R(292, 28, 3, 22, SL); R(303, 30, 5, 20, SD); R(294, 24, 12, 4, S1); R(296, 22, 8, 2, SE === 3 ? '#7a8060' : '#8aa04a'); R(290, 50, 22, 2, 'rgba(0,0,0,.2)');
+  // the kerb of stones round its foot
+  for (let q = 0; q < 40; q++) { const kx = CX - RX + 4 + q * 12; if (kx > 236 && kx < 356) continue; R(kx, 158 + (q % 2), 10, 7 - (q % 2), q % 2 ? S1 : S2); R(kx, 158 + (q % 2), 10, 1, SL); R(kx + 8, 159 + (q % 2), 2, 5, SD); }
+  // ---- the door: two door-stones and a lintel, and what is cut on them ----
+  R(266, 108, 68, 14, S1); R(266, 108, 68, 2, SL); R(266, 120, 68, 2, SD); R(326, 110, 8, 12, S3);                                                              // the lintel
+  for (const [dx, sh] of [[268, 0], [318, 1]]) { R(dx, 122, 14, 42, sh ? S3 : S1); R(dx, 122, 3, 42, SL); R(dx + 10, 122, 4, 42, SD); }
+  R(282, 122, 36, 42, '#14110e'); R(282, 122, 36, 3, '#000000');
+  if (lit && !still) { ctx.globalAlpha = 0.3 + pu * 0.4; R(284, 126, 32, 38, '#a8c8ff'); ctx.globalAlpha = 0.06 + pu * 0.06; landBlob(R, 300, 150, 70, 30, '#96beff'); ctx.globalAlpha = 1; }      // (after dark: a light in it that is not a lamp)
+  for (let q = 0; q < 5; q++) { const hx = 272 + q * 12; R(hx, 112, 6, 3, SD); R(hx + 5, 111, 2, 2, SD); R(hx + 1, 115, 1, 3, SD); R(hx + 4, 115, 1, 3, SD); }                // running horses, on the lintel
+  for (const dx of [271, 321]) for (let q = 0; q < 4; q++) { R(dx, 128 + q * 9, 7, 1, SD); R(dx, 134 + q * 9, 7, 1, SD); R(dx, 128 + q * 9, 1, 7, SD); R(dx + 6, 128 + q * 9, 1, 7, SD); R(dx + 3, 131 + q * 9, 1, 1, SD); }      // rings, down the door-stones
+  for (let q = 0; q < 10; q++) R(270 + (q * 13) % 60, 110 + (q * 7) % 50, 3, 2, SE === 3 ? '#7a8060' : q % 2 ? '#8aa04a' : '#c9a23a');
+  // flags laid up to the door, and jars left there
+  for (const [sx, sy, sw] of [[282, 164, 36], [276, 168, 48]]) { R(sx, sy, sw, 3, S2); R(sx, sy, sw, 1, '#d8d2c0'); for (let q = 12; q < sw; q += 12) R(sx + q, sy, 1, 3, S3); }
+  for (const jx of [254, 264, 336]) { R(jx, 155, 8, 10, '#b8703c'); R(jx, 155, 2, 10, '#d08a54'); R(jx + 2, 152, 4, 3, '#8a5028'); } R(344, 160, 9, 5, '#b8703c'); R(352, 161, 3, 3, '#8a5028');
+  // ---- the forecourt, and the four stones along the way in ----
+  R(0, 168, 590, 22, turf); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 2), 3, 2, turfD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? turfD : turfL);
+  landBlob(R, 290, 178, 200, 7, 'rgba(196,188,166,.5)');
+  if (scn && scn.pourT !== undefined && (atIt || !pouring)) { landBlob(R, 300, 169, 12, 2, '#5a1a2a'); R(292, 168, 12, 1, '#7a2a3a'); }                                // (wine, on the threshold)
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 168, 590, 22, '#eef3f9'); for (let dy = -RY; dy <= -RY + 40; dy++) { const w = Math.round(RX * Math.sqrt(1 - (dy * dy) / (RY * RY))); R(CX - w, FOOT + dy, w * 2, 1, '#eef3f9'); } ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [];
+  for (const [sx, sy] of [[98, 166], [136, 164], [108, 186], [150, 187]]) people.push([sy, () => { R(sx - 3, sy, 16, 2, 'rgba(0,0,0,.2)'); R(sx, sy - 30, 10, 30, S1); R(sx, sy - 30, 2, 30, SL); R(sx + 7, sy - 28, 3, 28, SD); R(sx + 1, sy - 32, 8, 2, S1); R(sx + 2, sy - 20, 5, 3, SD); R(sx + 6, sy - 21, 2, 2, SD); R(sx + 2, sy - 17, 1, 3, SD); R(sx + 5, sy - 17, 1, 3, SD); }]);      // (a horse cut on each, running in)
+  // the warden: up and down before it; he comes and stands between the school and the door
+  if (night < 0.8) people.push([171, () => { const near = nearTo(300, 176, 70), u = still ? 0.3 : (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, wxp = pouring ? 196 : near ? 262 : Math.round(160 + tri * 60), d = pouring ? 1 : near ? (me.x > wxp ? 1 : -1) : u < 0.5 ? 1 : -1; E.P(wxp, 171, d, { tunic: '#5a4a6a', skin: '#c9a080', hair: '#c9c2b2', moving: !near && !pouring && !still, walk: T * 4, item: 'staff' }); R(wxp - 4, 143, 9, 3, '#3a2e4a'); }]);
+  // and, after dark, somebody who is not there by day
+  if (lit && !still) people.push([166, () => { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, gx = Math.round(120 + k * 360), gy = 166 + Math.round(Math.sin(T * 0.7) * 2); ctx.globalAlpha = 0.22 + 0.14 * Math.sin(T * 1.7); R(gx - 2, gy - 36, 6, 6, '#dfeaff'); R(gx - 4, gy - 30, 10, 16, '#cfe0ff'); R(gx - 3, gy - 14, 8, 8, '#b8ccf0'); R(gx - 2, gy - 6, 5, 6, '#a8bce0'); ctx.globalAlpha = 1; }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) { const fx = 524 + q * 22, fy = 177 + (q % 2) * 8; E.P(fx, fy, -1, { tunic: ['#5a4a6a', '#4a5a4a', '#6a4a3a'][q], skin: TOWN_SKINS[q], hair: '#c9a05a', item: q % 2 ? 'staff' : 'sword' }); R(fx - 8, fy - 26, 5, 14, '#3a5a8a'); R(fx - 7, fy - 21, 3, 3, '#c9c2ae'); } }]);      // the tribes who guard it, and will fight to keep it shut
+    else people.push([179, () => { E.P(554, 179, -1, Object.assign({ item: 'staff' }, townsman(6))); }]);
+  }
+  people.push(...landParty(E, { from: 0, mule: [22, 182], lanista: [70, 182],
+    pose: (x, y, d, look) => { E.P(x, y, d, look); if (x === 278) { const tip = atIt && !still; R(x + 5, y - 28, 8, 9, '#b8703c'); R(x + 5, y - 28, 8, 1, '#d08a54'); if (tip) { R(x + 12, y - 22, 2, 2, '#b8703c'); for (let q = 0; q < 4; q++) { const u = (T * 2 + q / 4) % 1; R(x + 14 + q, Math.round(y - 20 + u * 18), 1, 4, '#7a2a3a'); } } return; } R(x - 3, y - 35, 6, 1, shade(look.skin, 0.8)); },      // (the jar tipped at the threshold; and the rest with their heads down)
+    at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 175], [44, 174], [12, 176]], rest: null }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[BARROW.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
+
+// =====================================================================================================
+// AN OLD BATTLEFIELD
+// In the Long Meadows: the plough still turns up iron. Spears stand in it at every angle, their shafts grey;
+// shields lie half in the ground, a helmet, bones, a chariot wheel sunk to the axle, and what is left of a standard
+// on its pole. Behind is the mound they were all put under, with a cairn on it and a marker. Poppies. Crows. A school
+// can spend a day turning the furrows for what the plough has missed, and is not much the happier for it.
+// =====================================================================================================
+const BATTLEFIELD = { name: 'An old battlefield' };
+const BATTLE_GLEAN = [[150, 176, 1], [206, 184, -1], [262, 176, 1], [318, 184, -1], [374, 176, 1], [430, 184, -1], [178, 188, 1], [346, 188, -1]];      // (where each man turns the furrows)
+function battleFacts() {
+  const sites = landSites(BATTLEFIELD.name);
+  return { used: (wildMap().used || {})[BATTLEFIELD.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[BATTLEFIELD.name] = { key: 'land_battle', facts: battleFacts,
+  // the furrows along the near side of it
+  walk: { top: 170, foot: 189, start: [70, 182],
+    blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [506, 170, 590, 189] : [548, 175, 564, 180]] : []; },
+    rest() { const sc = landOn(), now = sceneClock(); return sc && sc.gleanT !== undefined && (sc.gleanEnd === undefined || now < sc.gleanEnd) ? BATTLE_GLEAN : null; } },
+  spots(f) {
+    const out = [];
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 590, 189] : [544, 138, 568, 182], at: f.errand.kind === 'errand_fight' ? [492, 182] : [532, 182], mark: f.errand.kind === 'errand_fight' ? [544, 124] : [556, 132], go: () => landMeet(f.errand) });
+    out.push({ id: 'standard', name: 'What is left of a standard', box: [66, 60, 102, 120], at: [84, 178], look: 'A pole, a gilt knob, and a rag of red that has lasted longer than whoever carried it. Nobody has liked to take it down.' });
+    out.push({ id: 'mound', name: 'The mound', box: [220, 84, 380, 124], look: 'They were all put under it, both sides together, by whoever was left. There is a cairn on it and a marker, and the marker says nothing.' });
+    out.push({ id: 'spears', name: 'The spears', box: [150, 110, 440, 150], at: [300, 178], look: 'Standing where they were stuck, grey as old fence. The heads have rusted to the shape of leaves.' });
+    out.push({ id: 'wheel', name: 'A chariot wheel', box: [470, 130, 520, 168], at: [494, 178], look: 'Sunk to the axle. Nobody on either side had brought chariots since their grandfathers\' day. Somebody had.' });
+    out.push({ id: 'furrows', name: 'The furrows', box: [120, 170, 460, 178], at: [290, 182], look: 'The plough still turns up iron: buckles, arrowheads, a ring with the finger in it. The ploughman keeps a jar of it by his door.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_battle = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = battleFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const grass = ['#86b050', '#8ea84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), wood = '#6b4f2c', grey = '#8a8474', iron = '#c1c7cc', rust = '#8f6a4a', bone = '#e8e2d2', S1 = '#a8a290', SL = '#cfc9b6', S2 = '#b8b2a0', pop = ['#c23b2e', '#d8382a'];
+  const scn = (() => { const s = landOn(); return s && s.name === BATTLEFIELD.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  // what the place remembers while it is looked at: a day's gleaning just begun (gleanT)
+  if (scn && !still) { if (scn.usedWas === false && f.used) { scn.gleanT = T; scn.gleanEnd = undefined; } if (scn.gleanT !== undefined && scn.gleanEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.gleanT > 9) scn.gleanEnd = T + 12; } }
+  if (scn) scn.usedWas = !!f.used;
+  const gleaning = !!scn && scn.gleanT !== undefined && (scn.gleanEnd === undefined || T < scn.gleanEnd), lit = night > 0.45, day = night < 0.55;
+  // ---- the meadows ----
+  R(0, 122, 590, 68, grass);
+  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.015) * 3); R(x, 122 + h - 3, 4, 5, grassL); }
+  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + (i * 29) % 34, sw = still ? 0 : Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+  // ---- the mound they were all put under, the cairn on it, and a marker ----
+  for (let dy = -38; dy <= 0; dy++) { const w = Math.round(96 * Math.sqrt(1 - (dy * dy) / 1444)); R(300 - w, 128 + dy, w * 2, 1, dy % 3 === 0 ? '#6a9a44' : '#74a44c'); if (dy < -10) R(300 - w + 6, 128 + dy, Math.round(w * 0.8), 1, '#8aba5c'); R(300 + w - Math.max(1, Math.round(w * 0.3)), 128 + dy, Math.max(1, Math.round(w * 0.3)), 1, '#557f38'); } R(204, 128, 192, 2, 'rgba(0,0,0,.2)');
+  for (let q = 0; q < 9; q++) { const cx = 282 + (q % 5) * 8 - (q > 4 ? -4 : 0), cy = 90 - Math.floor(q / 5) * 7; R(cx, cy, 9, 8, q % 2 ? S1 : S2); R(cx, cy, 9, 1, SL); } R(296, 62, 8, 22, S1); R(296, 62, 2, 22, SL); R(290, 68, 20, 3, S1);
+  if (SE !== 3) for (let q = 0; q < 30; q++) { const a = wildHash(q, 1, 4701) * Math.PI, rr = Math.sqrt(wildHash(q, 2, 4702)); R(Math.round(300 + Math.cos(a) * 90 * rr), Math.round(128 - Math.sin(a) * 34 * rr), 2, 2, q % 3 ? pop[q % 2] : '#f4f4f0'); }
+  // ---- the field: the ground trodden dark, and what lies in it ----
+  landBlob(R, 300, 152, 240, 14, 'rgba(90,70,40,.16)');
+  // spears, standing where they were stuck
+  for (const [sx, sy, l, lean] of [[156, 164, 46, 0.3], [198, 160, 58, -0.2], [246, 166, 40, 0.35], [286, 158, 62, 0.1], [330, 164, 44, -0.35], [372, 160, 54, 0.25], [414, 166, 38, -0.15], [448, 162, 50, 0.3], [128, 158, 36, -0.3]]) { for (let q = 0; q < l; q++) R(sx + Math.round(q * lean), sy - q, 2, 1, q % 7 === 0 ? '#6a6458' : grey); const tx = sx + Math.round(l * lean), ty = sy - l; R(tx - 1, ty - 7, 4, 7, rust); R(tx, ty - 10, 2, 4, rust); R(tx, ty - 7, 1, 7, iron); R(sx - 2, sy, 6, 2, 'rgba(0,0,0,.2)'); }
+  // a spear broken off short, and an arrow or two
+  for (const [ax, ay] of [[226, 160], [392, 158], [304, 164]]) { R(ax, ay - 10, 1, 10, grey); R(ax - 1, ay - 12, 3, 3, '#e8e2d2'); }
+  // shields, half in the ground; a helmet; bones
+  { R(182, 150, 22, 16, '#8a2a20'); R(182, 150, 22, 2, '#a83a2c'); R(200, 152, 4, 14, '#6a1c16'); landBlob(R, 193, 158, 4, 4, '#c9a21e'); R(180, 164, 26, 3, grassD); R(186, 152, 1, 12, '#6a1c16'); }
+  { R(352, 146, 20, 18, '#2f5a8a'); R(352, 146, 20, 2, '#4a7aaa'); R(368, 148, 4, 16, '#1f3a5a'); landBlob(R, 362, 155, 4, 4, '#c9c2ae'); R(350, 162, 24, 3, grassD); for (let q = 0; q < 3; q++) R(354 + q * 5, 150 + q * 3, 6, 1, '#1f3a5a'); }
+  R(262, 156, 12, 8, '#b98a34'); R(262, 156, 12, 2, '#d8b060'); R(260, 162, 16, 2, '#8a6a2a'); R(266, 152, 4, 4, '#b98a34'); R(264, 160, 3, 2, '#2a1c14');                 // a helmet
+  for (const [bx, by, bw] of [[218, 163, 12], [296, 166, 9], [404, 162, 14], [166, 166, 8], [436, 166, 10]]) { R(bx, by, bw, 2, bone); R(bx - 1, by - 1, 3, 4, bone); R(bx + bw - 2, by - 1, 3, 4, bone); }
+  landBlob(R, 322, 163, 5, 4, bone); R(319, 162, 2, 2, '#2a1c14'); R(323, 162, 2, 2, '#2a1c14'); R(320, 166, 5, 1, '#c8c0a8');                                           // a skull
+  // a standard, what is left of it
+  { const px = 84, wv = still ? 0 : Math.round(Math.sin(T * 2.2) * (1 + gust * 3)); R(px - 3, 164, 10, 2, 'rgba(0,0,0,.2)'); for (let q = 0; q < 100; q++) R(px + Math.round(q * 0.06), 164 - q, 2, 1, '#5a4326'); R(px + 5, 60, 4, 5, '#b98a34'); R(px + 6, 57, 2, 3, '#d8b060'); R(px + 8, 68, 22 + wv, 14, '#8a2a20'); R(px + 8, 68, 22 + wv, 2, '#a83a2c'); R(px + 8, 82, 14 + wv, 8, '#8a2a20'); R(px + 20 + wv, 78, 8, 4, '#6a1c16'); R(px + 8, 90, 6, 6 + wv, '#6a1c16'); }
+  // a chariot wheel, sunk to the axle
+  { const cx = 494, cy = 160; landBlob(R, cx, cy, 20, 20, wood); landBlob(R, cx, cy, 16, 16, grass); for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4 + 0.2; landLimb(R, cx, cy, Math.round(cx + Math.cos(a) * 17), Math.round(cy + Math.sin(a) * 17), 2, 2, '#8f7a5a', 0, 0); } landBlob(R, cx, cy, 4, 4, '#3a2a1c'); R(cx - 26, cy + 2, 52, 30, grass); R(cx - 26, cy + 2, 52, 2, grassD); R(cx - 30, cy, 12, 3, wood); }
+  // poppies
+  if (SE !== 3) for (let i = 0; i < 90; i++) { const fx = 100 + Math.round(wildHash(i, 3, 4703) * 400), fy = 134 + Math.round(wildHash(i, 4, 4704) * 32), sw = still ? 0 : Math.round(Math.sin(T * 1.5 + i) * (0.5 + gust * 2)); R(fx, fy, 1, 4, '#5a8a46'); R(fx - 1 + sw, fy - 3, 3, 3, pop[i % 2]); R(fx + sw, fy - 2, 1, 1, '#2a1c14'); }
+  // crows: at it, till a man comes near
+  if (day) [[236, 150], [330, 146], [418, 154], [180, 142]].forEach(([cx, cy], i) => { if (gleaning || nearTo(cx, 178, 54)) { if (!still) { const u = (T * 0.4 + i * 0.25) % 1; R(cx + u * 60, cy - 20 - u * 50, 5, 1, '#1c1310'); R(cx + 2 + u * 60, cy - 21 - u * 50 + (Math.sin(T * 14 + i) > 0 ? 1 : -1), 2, 1, '#1c1310'); } return; } const peck = !still && Math.sin(T * 3 + i * 2) > 0.4 ? 2 : 0; R(cx, cy - 5, 7, 4, '#1c1310'); R(cx + 6, cy - 7 + peck, 3, 3, '#1c1310'); R(cx + 9, cy - 6 + peck, 2, 1, '#5a5048'); R(cx - 2, cy - 4, 3, 1, '#1c1310'); });
+  // ---- the furrows ----
+  R(0, 168, 590, 22, '#7a6240'); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 2), 3, 2, grassD); for (let r = 0; r < 5; r++) { R(0, 171 + r * 4, 590, 2, r % 2 ? '#6a5436' : '#8a7048'); R(0, 171 + r * 4, 590, 1, '#94784e'); } for (let i = 0; i < 40; i++) R((i * 97 + 13) % 588, 172 + (i * 53) % 16, 2, 1, i % 4 === 0 ? iron : '#5a4630');
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 168, 590, 22, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [];
+  // after dark, somebody who is not there by day
+  if (lit && !still) people.push([160, () => { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, gx = Math.round(140 + k * 320), gy = 162 + Math.round(Math.sin(T * 0.7) * 2); ctx.globalAlpha = 0.22 + 0.14 * Math.sin(T * 1.7); R(gx - 2, gy - 36, 6, 6, '#dfeaff'); R(gx - 4, gy - 30, 10, 16, '#cfe0ff'); R(gx - 3, gy - 14, 8, 8, '#b8ccf0'); R(gx - 2, gy - 6, 5, 6, '#a8bce0'); R(gx + 6, gy - 44, 1, 40, '#cfe0ff'); ctx.globalAlpha = 1; }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(530, 177, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(552, 185, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(574, 177, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    else people.push([179, () => { E.P(556, 179, -1, townsman(2)); R(564, 173, 12, 5, '#e8e2d2'); R(564, 173, 12, 1, '#f8f4ea'); }]);      // somebody with a thing to be buried here
+  }
+  people.push(...landParty(E, { from: 0, mule: [22, 182], lanista: [70, 182],
+    pose: (x, y, d, look) => { const u = still ? 0.2 : (T * 0.22 + x * 0.013) % 1, found = u > 0.78, pk = !still && !found && Math.sin(T * 3 + x) > 0; E.P(x, y, d, look);
+      if (found) { R(x + d * 5 - (d < 0 ? 1 : 0), y - 34, 2, 10, look.skin); R(x + d * 4 - (d < 0 ? 2 : 0), y - 38, 4, 4, rust); R(x + d * 5, y - 39, 1, 1, '#ffffff'); }      // (something held up to the light)
+      else { R(x + d * 6 - (d < 0 ? 1 : 0), y - 22 + (pk ? 3 : 0), 1, 20, wood); if (pk) R(x + d * 8, y - 3, 2, 2, '#94784e'); } },
+    at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 175], [44, 174], [12, 176]], rest: null }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[BATTLEFIELD.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
