@@ -3117,3 +3117,177 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[QUARRY.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
+
+// =====================================================================================================
+// THE WINE PRESS
+// In the Home Fields, among the vines it serves: a vat of stone with the must in it, the frame of the press over it
+// and the thread of the screw coming down, two men treading, the must running out at a spout into a jar; baskets of
+// grapes waiting on one side, and barrels and a tall jar on the other. And bees: the pressing floor is covered in
+// them, from the bee garden, drinking the juice and drowning in the vat, and a boy is paid to fish them out.
+// Sergius the wine-maker wants forty denarii for it. What came of that is seen in his tunic.
+// =====================================================================================================
+const WINEPRESS = { name: 'The wine press' };
+const PRESS_SEATS = [[410, 177, 1], [424, 186, 1], [396, 186, 1], [476, 177, -1], [462, 186, -1], [490, 186, -1], [384, 178, 1], [502, 178, -1]];      // (where by the barrels each man sits to his cup)
+function pressFacts() {
+  const t = (wildMap().tales || {}).vintner || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WINEPRESS.name);
+  return { t, end, open: !t.done, supper: end === 'supper', quits: end === 'quits', used: (wildMap().used || {})[WINEPRESS.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+// Bees about a place: n of them, in a cloud w by h round (x, y).
+function landBees(R, T, x, y, w, h, n, still) {
+  for (let q = 0; q < n; q++) { const a = still ? q * 1.9 : T * (2 + (q % 3)) + q * 1.7, bx = x + Math.cos(a) * w * (0.35 + (q % 5) * 0.14) + Math.sin(a * 0.37 + q) * w * 0.2, by = y + Math.sin(a * 1.3) * h * (0.4 + (q % 4) * 0.15); R(Math.round(bx), Math.round(by), 1, 1, q % 3 ? '#2a1c14' : '#e8c040'); }
+}
+LAND_SCENES[WINEPRESS.name] = { key: 'land_press', facts: pressFacts,
+  // the pressing floor, and the stained ground before it
+  walk: { top: 168, foot: 188, start: [96, 181],
+    blocks(f) { const out = [[432, 170, 458, 176]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [520, 168, 590, 188] : [552, 174, 568, 179]); return out; },
+    rest: f => (f.used ? PRESS_SEATS : null) },
+  spots(f) {
+    const out = [], home = !(f.supper && typeof yardSky === 'function' && yardSky(sceneClock()).night > 0.3);
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the wine-maker', box: [366, 128, 392, 168], at: [356, 176], mark: [379, 120], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
+    if (!f.tale && home) out.push({ id: 'sergius', name: 'Sergius, the wine-maker', box: [366, 128, 392, 168], look: f.supper ? 'A clean tunic, on a working day. He is still arguing with her, he says, and he says it very cheerfully.' : f.quits ? 'He remembers who cost him forty denarii. He sells, at his price.' : 'He counts the bees in his vat aloud, and loses count, and begins again.' });
+    out.push({ id: 'press', name: 'The press', box: [236, 76, 366, 126], look: 'Two posts, a beam, and a screw of oak as thick as a man\'s leg. The whole valley treads its grapes here, and it has never been still at harvest.' });
+    out.push({ id: 'vat', name: f.open ? 'The bees in the vat' : 'The vat', box: [246, 136, 356, 166], at: [300, 176], look: f.open ? 'They come over the hill in a line you could draw with a rule. They drink, and are too heavy to fly, and drown. The must tastes of thyme.' : f.supper ? 'The bees still come. Nobody fishes them out now, and nobody speaks of forty denarii.' : 'The wine here tastes of honey. The wine-maker will not admit why.' });
+    out.push({ id: 'vines', name: 'The vines', box: [60, 122, 220, 146], look: 'In rows, on their posts, as far as the wall. What is not picked by the Ides goes to the starlings.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_press = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = pressFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), stone = '#b8ab94', stoneL = '#d8cdb6', stoneD = '#8f8676', must = '#7a2a4a', mustL = '#9a3a5a', wood = '#6b4f2c', woodL = '#94703f', woodD = '#5a4326', leaf = SE === 3 ? '#7a6a4a' : SE === 2 ? '#8a8a3a' : '#557a36';
+  const scn = (() => { const s = landOn(); return s && s.name === WINEPRESS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const work = night < 0.5 && SE !== 3, home = !(f.supper && night > 0.3), bees = night < 0.55 && SE !== 3 && !(wx.rain > 0.3);
+  // ---- the vines it serves, behind: row on row ----
+  R(0, 122, 590, 68, grass);
+  for (let r = 0; r < 4; r++) { const ry = 126 + r * 8, k = 1 + r * 0.25; R(0, ry + 5, 590, 1, 'rgba(60,50,20,.22)'); for (let x = -6 + r * 5; x < 590; x += Math.round(15 * k)) { if (r > 1 && x > 226 && x < 372) continue; R(x, ry - 4, 1, 9, wood); R(x - 4, ry - 6, 9, 5, leaf); R(x - 4, ry - 6, 9, 1, shade(leaf, 1.25)); if (SE === 1 || SE === 2) { R(x - 2, ry - 2, 2, 3, '#6a3a7a'); R(x + 2, ry - 3, 2, 3, '#5a2a6a'); } } }
+  landBlob(R, 300, 166, 130, 5, 'rgba(120,60,90,.2)');                                                                                                        // the ground stained with it
+  // ---- baskets of grapes waiting ----
+  for (const [bx, full] of [[176, 1], [200, 1], [222, 0]]) { R(bx, 152, 18, 13, '#a8834a'); R(bx, 152, 18, 2, '#c9a763'); for (let q = 0; q < 4; q++) R(bx + 2 + q * 4, 154, 1, 11, '#8a6a34'); R(bx, 158, 18, 1, '#8a6a34'); if (full && work) { landBlob(R, bx + 9, 150, 8, 3, '#5a2a4a'); for (let q = 0; q < 5; q++) R(bx + 3 + q * 3, 148 + (q % 2), 2, 2, '#7a3a6a'); } R(bx - 1, 165, 21, 1, 'rgba(0,0,0,.2)'); }
+  // ---- the vat, and the press over it ----
+  const VX = 250, VW = 100;
+  R(VX - 4, 165, VW + 12, 2, 'rgba(0,0,0,.22)');
+  R(238, 76, 8, 90, wood); R(238, 76, 3, 90, '#8a6a3a'); R(356, 76, 8, 90, woodD); R(356, 76, 2, 90, wood);                                                       // the frame
+  R(228, 72, 146, 9, woodL); R(228, 72, 146, 2, '#b08a52'); R(228, 80, 146, 1, woodD); for (const px of [240, 358]) { R(px, 74, 4, 4, woodD); }
+  // the men treading, behind the front of the vat
+  if (work) for (let q = 0; q < 2; q++) { const st = !still && Math.sin(T * 4 + q * Math.PI) > 0 ? 3 : 0, tx = VX + 30 + q * 38; E.P(tx, 158 - st, q ? -1 : 1, { tunic: q ? '#6a5a3a' : '#8a6a4a', skin: TOWN_SKINS[q + 1], hair: '#2a1c14' }); if (!still) R(tx + (q ? -5 : 4), 128 - st, 2, 6, TOWN_SKINS[q + 1]); }
+  R(VX, 138, VW, 28, stone); R(VX, 138, VW, 2, stoneL); R(VX + VW - 10, 140, 10, 26, 'rgba(0,0,0,.14)'); for (let q = 14; q < VW; q += 16) R(VX + q, 140, 1, 26, '#9a8f7a'); R(VX, 152, VW, 1, '#9a8f7a'); R(VX, 164, VW, 2, stoneD);      // the stones of the vat
+  R(VX + 6, 138, VW - 12, 3, must); R(VX + 6, 138, VW - 12, 1, mustL); if (work && !still) for (let q = 0; q < 4; q++) { const u = (T * 0.8 + q * 0.25) % 1; R(VX + 20 + q * 20 + Math.round(Math.sin(q) * 6), 136 - Math.round(u * 5), 2, 2, mustL); }      // the must in it
+  // the thread of the screw, the head it bears on, and the bar it is turned by
+  R(297, 81, 8, 48, woodL); R(297, 81, 2, 48, '#b08a52'); for (let q = 0; q < 11; q++) R(296, 84 + q * 4, 10, 1, woodD); R(280, 127, 42, 5, wood); R(280, 127, 42, 1, woodL); { const a = work && !still ? Math.sin(T * 0.6) * 20 : 8; R(Math.round(301 - 26 + a * 0.2), 104, 52, 2, woodD); R(Math.round(301 - 27 + a * 0.2), 102, 3, 6, woodD); }
+  // where it runs out: the spout, and the jar under it
+  R(VX + VW, 156, 8, 2, stoneD); R(360, 160, 10, 6, '#b8703c'); R(361, 158, 8, 2, '#d08a54'); if (work && !still) { const u = (T * 2) % 1; R(357, 158 + Math.round(u * 3), 1, 3, must); R(362, 159, 6, 1, mustL); } else R(362, 159, 6, 1, must);
+  // ---- the barrels, and a tall jar ----
+  for (const bx of [434, 462]) { R(bx - 1, 165, 24, 2, 'rgba(0,0,0,.2)'); R(bx, 140, 22, 26, '#7a5a34'); R(bx, 140, 4, 26, woodL); R(bx + 17, 140, 5, 26, '#5e4426'); for (const hy of [144, 152, 161]) R(bx, hy, 22, 2, '#3a2a1c'); R(bx + 1, 138, 20, 2, woodL); R(bx + 10, 154, 2, 2, '#2a1c14'); }
+  R(496, 146, 10, 20, '#b8703c'); R(496, 146, 2, 20, '#d08a54'); R(498, 138, 6, 8, '#b8703c'); R(497, 136, 8, 2, '#8a5028'); R(494, 142, 2, 8, '#8a5028'); R(506, 142, 2, 8, '#8a5028');
+  if (f.used) { R(444, 170, 12, 6, '#b8703c'); R(444, 170, 12, 1, '#d08a54'); R(446, 168, 8, 2, must); }                                                         // (a crock of it set down for the school)
+  // ---- the bees ----
+  if (bees) { landBees(R, T, 300, 130, 56, 12, f.open ? 34 : 14, still); landBees(R, T, 366, 152, 12, 8, f.open ? 8 : 3, still); if (f.open) for (let q = 0; q < 9; q++) R(VX + 10 + q * 10 + (q % 2) * 3, 139, 1, 1, '#e8c040'); }
+  // ---- the pressing floor ----
+  R(0, 166, 590, 24, '#b8a47a'); for (let x = 0; x < 590; x += 5) R(x, 165 - ((x * 7) % 2), 4, 2, '#9c8a62'); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3, 1, i % 3 ? '#9c8a62' : '#cdb98e');
+  for (let i = 0; i < 16; i++) R(230 + (i * 37) % 150, 168 + (i * 13) % 14, 4 + (i % 3) * 2, 1, i % 2 ? must : '#5a2a4a');                                             // (and what has been spilt on it)
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.5 * E.snow; R(0, 166, 590, 24, '#eef3f9'); R(228, 70, 146, 3, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [];
+  // Sergius: counting bees, and swatting; or in a clean tunic, and pleased with himself
+  if (home) people.push([168, () => { const near = nearTo(379, 176, 80), d = near ? (me.x > 379 ? 1 : -1) : -1, clean = f.supper, swat = f.open && !near && !still && Math.sin(T * 3) > 0.5;
+    E.P(379, 168, d, { tunic: clean ? '#f4f0e4' : '#8a5a6a', skin: '#c9966c', hair: '#3a2a1c' }); if (!clean) { R(375, 150, 9, 11, '#6a3a5a'); R(375, 150, 9, 1, '#8a4a6a'); }                     // (his apron, the colour of everything here)
+    if (swat) { R(379 + d * 5 - (d < 0 ? 1 : 0), 128, 2, 8, '#c9966c'); R(379 + d * 4 - (d < 0 ? 3 : 0), 124, 5, 4, '#e8dcc0'); } else if (clean && SE !== 3) { R(379 + d * 5 - (d < 0 ? 1 : 0), 144, 1, 6, '#5a8a46'); R(379 + d * 4 - (d < 0 ? 2 : 0), 142, 3, 3, '#e8a0c0'); } }]);      // (and flowers, picked on the way)
+  // the boy, at the vat with a sieve
+  if (f.open && work) people.push([167, () => { const dip = !still && Math.sin(T * 2.5) > 0 ? 4 : 0; E.P(232, 167, 1, { tunic: '#c9b890', skin: '#c9966c', hair: '#2a1c14' }); R(238, 136 + dip, 12, 1, woodL); R(248, 134 + dip, 6, 4, '#c9a763'); if (!dip) R(250, 133, 1, 1, '#e8c040'); }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    else people.push([178, () => { E.P(560, 178, -1, townsman(7)); }]);
+  }
+  people.push(...landParty(E, { from: 0, mule: [36, 181], lanista: [96, 181],
+    at: [[76, 180], [58, 187], [40, 181], [22, 188], [86, 189], [10, 184], [66, 173], [48, 172]], rest: f.used ? PRESS_SEATS : null, sit: true,
+    held: (x, y, d) => { const up = !still && Math.sin(T * 0.9 + x) > 0.6 ? 4 : 0; R(x + d * 4 - (d < 0 ? 2 : 0), y - 16 - up, 3, 4, '#b8703c'); R(x + d * 4 - (d < 0 ? 2 : 0), y - 16 - up, 3, 1, must); } }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[WINEPRESS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
+
+// =====================================================================================================
+// THE BEE GARDEN
+// In the Long Meadows: a meadow gone to flowers, a wattle fence against the wind, a long bench with five skeps of
+// straw on it, each bound in its rings; lavender in a row before them; the keeper's hut, and a jar. Albia the
+// beekeeper does not stop her work for anybody. The keeper is never stung: the men of the school are. If she and
+// the wine-maker were got to supper, he is here in the evening, in a clean tunic, with a jar of wine.
+// =====================================================================================================
+const BEEGARDEN = { name: 'The bee garden' };
+const BEE_SEATS = [[176, 178, 1], [190, 186, 1], [162, 187, 1], [214, 178, 1], [228, 186, 1], [148, 179, 1], [204, 188, 1], [134, 187, 1]];      // (where by the hut each man sits to have his cuts seen to)
+function beeFacts() {
+  const t = (wildMap().tales || {}).vintner || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(BEEGARDEN.name);
+  return { t, end, open: !t.done, supper: end === 'supper', quits: end === 'quits', used: (wildMap().used || {})[BEEGARDEN.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
+  // the mown path before the lavender
+  walk: { top: 170, foot: 188, start: [96, 182],
+    blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [520, 170, 590, 188] : [552, 175, 568, 180]] : []; },
+    rest: f => (f.used ? BEE_SEATS : null) },
+  spots(f) {
+    const out = [];
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the beekeeper', box: [442, 128, 468, 170], at: [430, 178], mark: [455, 118], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
+    if (!f.tale) out.push({ id: 'albia', name: 'Albia, the beekeeper', box: [442, 128, 468, 170], look: f.supper ? 'She lays a second place at her table now, and complains of it to anybody who will listen.' : f.quits ? 'Forty owed and forty owing. She says it was a man\'s judgment, and goes on with her work.' : 'A veil, bare arms, and a pot of smoking rag. She does not stop her work for you, or for anybody.' });
+    out.push({ id: 'skeps', name: 'The skeps', box: [252, 126, 420, 152], at: [336, 178], look: 'Five, of straw, each bound in its rings and each with a door the size of a thumbnail. Put your ear near one, if you like. The men of the school would as soon you did it than they.' });
+    out.push({ id: 'lavender', name: 'The lavender', box: [240, 160, 430, 170], at: [336, 180], look: 'A row of it before the bench, and thyme behind. The honey tastes of both, and so does a certain wine.' });
+    out.push({ id: 'hut', name: 'The keeper\'s hut', box: [70, 104, 136, 160], look: f.supper ? 'There is a table set out before it in the evenings, with two cups.' : 'One room, and the wax press, and jars to the rafters.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_bees = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = beeFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const grass = ['#8ab050', '#92a84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), straw = '#d9b060', strawL = '#e6c478', strawD = '#b89040', wood = '#7a5a34', woodL = '#a8834a', woodD = '#5e4426', FL = ['#b9a0e0', '#f2e6a0', '#e8a0c0', '#f4f4f0', '#9a7ad0'];
+  const scn = (() => { const s = landOn(); return s && s.name === BEEGARDEN.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const bloom = SE !== 3, bees = night < 0.55 && bloom && !(wx.rain > 0.3), evening = f.supper && night > 0.3 && night < 0.9;
+  // ---- the meadow, gone to flowers ----
+  R(0, 122, 590, 68, grass);
+  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.015) * 3); R(x, 122 + h - 3, 4, 5, grassL); }
+  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + (i * 29) % 34, sw = still ? 0 : Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+  if (bloom) for (let i = 0; i < 230; i++) { const fx = Math.round(wildHash(i, 1, 3901) * 586), fy = 126 + Math.round(wildHash(i, 2, 3902) * 40), sw = still ? 0 : Math.round(Math.sin(T * 1.4 + i) * gust * 2); R(fx + sw, fy, 2, 2, FL[i % 5]); if (i % 3 === 0) R(fx + sw, fy + 2, 1, 2, '#5a8a46'); }
+  // a wattle fence against the wind
+  for (let x = 150; x < 590; x += 8) R(x, 126, 2, 14, '#8a6a3a'); for (let r = 0; r < 4; r++) for (let x = 150; x < 590; x += 16) { R(x + (r % 2) * 8, 128 + r * 3, 9, 1, r % 2 ? '#94703f' : woodL); }
+  // ---- the keeper's hut ----
+  R(68, 160, 72, 2, 'rgba(0,0,0,.2)'); R(72, 122, 62, 38, '#cdbd94'); R(72, 122, 5, 38, '#e0d2ac'); R(126, 122, 8, 38, 'rgba(60,40,20,.14)');
+  for (let q = 0; q < 16; q++) R(64 + q, 122 - q, 78 - q * 2, 1, q % 2 ? '#9a7a42' : '#b8964e'); R(64, 122, 78, 2, '#7a5a2a');
+  R(94, 136, 14, 24, '#3a2416'); R(92, 134, 18, 2, wood); if (night > 0.45) { ctx.globalAlpha = 0.6; R(96, 138, 10, 22, '#f0c060'); ctx.globalAlpha = 1; } R(116, 134, 9, 8, night > 0.45 ? '#f0c060' : '#3a3228');
+  for (let q = 0; q < 4; q++) { R(76 + q * 4, 150 - (q % 2) * 2, 4, 10 + (q % 2) * 2, '#b8703c'); R(76 + q * 4, 150 - (q % 2) * 2, 4, 1, '#d08a54'); }                     // jars along the wall
+  // her table, set out before it in the evenings
+  if (evening) { R(150, 156, 34, 3, wood); R(150, 156, 34, 1, woodL); R(153, 159, 2, 8, woodD); R(179, 159, 2, 8, woodD); R(156, 152, 5, 4, '#b8703c'); R(164, 153, 3, 3, '#c9a05a'); R(170, 153, 3, 3, '#c9a05a'); R(176, 150, 4, 6, '#b8703c'); if (!still) E.fire(167, 150, 10); R(166, 150, 2, 4, '#f0c060'); }
+  // ---- the bench, and the five skeps on it ----
+  const BX = 250, BW = 172;
+  R(BX - 2, 165, BW + 6, 2, 'rgba(0,0,0,.2)'); R(BX, 152, BW, 4, wood); R(BX, 152, BW, 1, woodL); for (const px of [6, 82, 160]) { R(BX + px, 156, 5, 10, woodD); R(BX + px, 156, 1, 10, wood); }
+  for (let q = 0; q < 5; q++) { const hx = BX + 6 + q * 34, w = 26; for (let r = 0; r < 6; r++) { const rw = w - (r > 3 ? (r - 3) * 6 : 0), ry = 148 - r * 4; R(hx + (w - rw) / 2, ry, rw, 4, r % 2 ? straw : '#cfa652'); R(hx + (w - rw) / 2, ry, 2, 4, strawL); R(hx + (w - rw) / 2 + rw - 3, ry, 3, 4, strawD); R(hx + (w - rw) / 2, ry + 3, rw, 1, strawD); } R(hx + 10, 122, 6, 3, straw); R(hx + 12, 120, 2, 2, strawD); R(hx + 11, 146, 4, 4, '#2a1c14'); R(hx + 9, 150, 8, 1, strawL); }
+  if (bees) { for (let q = 0; q < 5; q++) landBees(R, T + q * 3, BX + 19 + q * 34, 142, 14, 10, 6, still); landBees(R, T, 336, 112, 110, 14, 14, still); }
+  // lavender, in a row before them; and thyme
+  for (let q = 0; q < 22; q++) { const lx = 240 + q * 9, sw = still ? 0 : Math.round(Math.sin(T * 1.5 + q) * (0.4 + gust * 2)); landBlob(R, lx + 4, 166, 5, 3, SE === 3 ? '#7a8a6a' : '#6f8a5a'); if (bloom) { R(lx + 1 + sw, 158, 1, 6, '#9a7ad0'); R(lx + 4 + sw, 156, 1, 8, '#b9a0e0'); R(lx + 7 + sw, 159, 1, 5, '#9a7ad0'); } }
+  // a jar set down by the bench, and a butterfly or two
+  R(228, 158, 8, 9, '#b8703c'); R(228, 158, 8, 1, '#d08a54'); R(230, 156, 4, 2, '#8a5028');
+  if (bees && !still) for (let q = 0; q < 3; q++) { const bx = 60 + q * 220 + Math.sin(T * 0.5 + q * 2) * 40, by = 136 + Math.sin(T * 0.9 + q) * 10, fl = Math.sin(T * 12 + q) > 0; R(bx, by, 1, 2, '#3a2a1c'); R(bx - (fl ? 2 : 1), by, fl ? 2 : 1, 2, q % 2 ? '#f4f4f0' : '#e8a040'); R(bx + 1, by, fl ? 2 : 1, 2, q % 2 ? '#f4f4f0' : '#e8a040'); }
+  // ---- the mown path ----
+  R(0, 168, 590, 22, shade(grass, 0.92)); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 2), 3, 2, grassD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? grassD : grassL);
+  if (bloom) for (let i = 0; i < 26; i++) { const fx = (i * 139 + 20) % 580; R(fx, 184 + (i % 3) * 2, 2, 2, FL[i % 5]); }
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 168, 590, 22, '#eef3f9'); R(64, 108, 78, 3, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [], al = { tunic: '#e8e2d2', hair: '#6a4a2a', skin: '#c9966c', hem: '#c9a05a' };
+  // Albia: at the last of the skeps with her smoking pot; she turns her head, and not her hands
+  people.push([170, () => { const near = nearTo(455, 178, 80), d = near && me.x > 455 ? 1 : -1, puff = !still && Math.sin(T * 1.2) > 0;
+    if (evening) { landLady(E, 190, 168, -1, al); return; }
+    landLady(E, 455, 169, d, al); R(450, 130, 11, 2, '#d8c070'); R(452, 128, 7, 2, '#d8c070'); ctx.globalAlpha = 0.35; R(451, 132, 9, 9, '#f4f4f0'); ctx.globalAlpha = 1;                // her hat, and the veil on it
+    R(455 - 9, 146, 5, 6, '#3a3f48'); R(455 - 8, 144, 3, 2, '#5a5f68'); if (!still) for (let q = 0; q < 3; q++) { const u = (T * 0.4 + q * 0.33) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(446 - u * 14 - (puff ? 2 : 0), 142 - u * 12, 3, 3, '#d8d4cc'); } ctx.globalAlpha = 1; }]);
+  // Sergius, come to supper: a clean tunic, and a jar of his own
+  if (evening) people.push([168.5, () => { E.P(146, 168, 1, { tunic: '#f4f0e4', skin: '#c9966c', hair: '#3a2a1c' }); const up = !still && Math.sin(T * 0.8) > 0.5 ? 4 : 0; R(151, 148 - up, 3, 4, '#b8703c'); }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) landDog(R, 540 + q * 18, 177 + (q % 2) * 8, -1, { c: '#7a7a76', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // wolves, that have been at the skeps
+    else people.push([179, () => { E.P(560, 179, -1, townsman(3)); }]);
+  }
+  // the school: and, anywhere near the skeps, bees about their heads, and a hand going
+  const stung = (x, y, look) => { if (!bees || x < 236 || x > 440) return; landBees(R, T + x, x, y - 34, 7, 5, 4, still); if (!still && Math.sin(T * 7 + x) > 0.3) R(x + 4, y - 40, 2, 7, look.skin); };
+  people.push(...landParty(E, { from: 0, mule: [36, 182], lanista: [96, 182],
+    at: [[76, 181], [58, 187], [40, 181], [22, 188], [86, 189], [10, 184], [66, 174], [48, 173]], rest: f.used ? BEE_SEATS : null, sit: true,
+    held: (x, y, d) => { R(x + d * 4 - (d < 0 ? 2 : 0), y - 15, 3, 4, '#b8703c'); R(x + d * 4 - (d < 0 ? 2 : 0), y - 15, 3, 1, '#e8c040'); } }));
+  if (scn && scn.party && bees) for (const m of Object.values(scn.party.men)) if (!m.pose) people.push([m.y + 0.3, () => stung(Math.round(m.x), Math.round(m.y), { skin: '#c9966c' })]);
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[BEEGARDEN.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
