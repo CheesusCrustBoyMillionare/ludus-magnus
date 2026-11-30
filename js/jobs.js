@@ -278,7 +278,7 @@ function makeContract(type, t) {
   return {
     id: ++G.nextId, type, patron: D.patron, days, size: D.size, diff, need: jobNeed(t, diff),
     land: D.travel ? pick(ORIGINS).name : null, asked: false,
-    pay: Math.max(5, round5(PURSE[t] * JOB_RATE * days * Math.pow(D.size, 0.85) * D.pay * (0.6 + 0.5 * diff) * workPay(workRep()))),      // never nothing: a day's light work in a village rounds down to it otherwise
+    pay: Math.max(5, round5(WORK_BASE[t] * JOB_RATE * days * Math.pow(D.size, 0.85) * D.pay * (0.6 + 0.5 * diff) * workPay(workRep()))),      // never nothing: a day's light work in a village rounds down to it otherwise
     favor: 1 + Math.round(days / 6),
   };
 }
@@ -998,12 +998,12 @@ Object.assign(EVENTS, FIELD_EVENTS, {
     text: c => `You have found the old champion, and he agrees to teach <b>${gn(c.g)}</b> what he knows. He wants ${c.cost} denarii for it, or else a winter's firewood cut and stacked. Then he looks at his leaking roof and adds that, for more money, he might come and work at your school as its trainer.`,
     opts: [
       { label: c => `Pay his fee (${c.cost} denarii; skill +2)`, ok: c => G.denarii >= c.cost, run: c => questMan(c, g => {
-        G.denarii -= c.cost; g.stats.skl = Math.min(20, g.stats.skl + 2);
+        G.denarii -= c.cost; g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 2);
         questReward(g, 'oldschool', 'Learned the old style from the last man who knew it.');
         return `The old champion teaches ${g.name} properly, and he comes home a much better fighter: skill +2, and +5% accuracy from the old style.`;
       }) },
       { label: () => 'Have him pay by cutting firewood (free; skill +1, exhausting)', run: c => questMan(c, g => {
-        g.stats.skl = Math.min(20, g.stats.skl + 1); g.fatigue = 90;
+        g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 1); g.fatigue = 90;
         questReward(g, 'oldschool', 'Learned the old style, and paid for it with an axe.');
         return `${g.name} cuts firewood for a week, and then has his lessons. He comes home exhausted, but a better fighter: skill +1, and +5% accuracy from the old style.`;
       }) },

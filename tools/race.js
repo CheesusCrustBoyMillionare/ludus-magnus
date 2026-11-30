@@ -14,7 +14,7 @@ const PLANS = {
   plan:      { plan: true },                                      // fills the card as the Fill the card button does
   home:      { noQuests: true, noJobs: true },                    // never leaves town, sends nobody away
   nowork:    { noJobs: true },                                    // takes no contracts: the games, the quests, and what he has put by
-  spend:     { noSave: true },                                    // puts nothing by for the month the arena is shut
+  spend:     { noSave: true },                                    // puts nothing by for the months the arena is shut
   idle:      { noJobs: true, noSave: true },                      // neither works nor saves
   quests:    { questBold: 1.25 },                                 // goes out for quests even against the stronger
   favour:    { gifts: true, sponsor: true },                      // buys the Magistrate, and puts his name on festivals

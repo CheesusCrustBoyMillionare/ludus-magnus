@@ -5,12 +5,14 @@
 // Strength beats Agility, Agility beats Skill, Skill beats Strength. Against the style his own beats,
 // a man deals a tenth more and takes a tenth less.
 //
-// Each skill teaches an ability at 5, at 10 and at 16, and what it teaches depends on how he fights:
-// nine for each of the five fighting styles, forty-five in all. He carries four into a fight. As he
-// fights, a charge builds (slowly by itself, faster with every blow given or taken); when it is full he
-// uses one of the four, and if he is yours and you are watching, the fight stops for you to choose.
+// Each skill teaches an ability at 5, at 10, at 16, at 22 and at 28, and what it teaches depends on how he
+// fights: fifteen for each of the five fighting styles, seventy-five in all. He carries five into a fight
+// (ABILITY_CARRY). As he fights, a charge builds (slowly by itself, faster with every blow given or taken);
+// when it is full he uses one of the five, and if he is yours and you are watching, the fight stops for you
+// to choose. (The last two of each skill lie past twenty, where only a man trained in the school goes, or one
+// of the Emperor's own.)
 
-const ABILITY_AT = [5, 10, 16];
+const ABILITY_AT = [5, 10, 16, 22, 28], ABILITY_CARRY = 5;
 const STYLE_BEATS = { str: 'agi', agi: 'skl', skl: 'str' };
 const STYLE_EDGE = 0.1;
 
@@ -31,16 +33,22 @@ const ABILITIES = {
       { name: 'Shield bash', desc: 'Slams his shield into a foe: little damage, but the foe is stunned and thrown back.', fx: { mult: 0.5, stun: 1.1, kb: 70 } },
       { name: 'Overhand chop', desc: 'A blow from above with his whole weight in it.', fx: { mult: 1.75, kb: 50 } },
       { name: 'Break the line', desc: 'Drives into the press: strikes every foe close by, staggering them.', fx: { mult: 1.25, aoe: 28, stun: 0.6, kb: 60 } },
+      { name: 'Bull\'s weight', desc: 'Drives his whole armoured weight through a foe: a heavy blow that stuns him and throws him back.', fx: { mult: 2.1, stun: 0.8, kb: 75 } },
+      { name: 'Wreck the line', desc: 'Goes through the press like a ram: every foe close by is struck hard, stunned and thrown back.', fx: { mult: 1.6, aoe: 30, stun: 1.0, kb: 75 } },
     ],
     agi: [
       { name: 'Shield rush', desc: 'Crosses the sand at a run and hits shield-first.', fx: { mult: 1.0, lunge: true, kb: 65, stun: 0.3 } },
       { name: 'Sidestep', desc: 'For five seconds he is much harder to hit, and attacks faster.', fx: { buff: { t: 5, dodge: 0.25, haste: 0.85 } } },
       { name: 'Second wind', desc: 'Recovers about a fifth of his health, and shakes off bleeding and nets.', fx: { heal: 0.22, cleanse: true } },
+      { name: 'Turn the flank', desc: 'Runs round his guard and strikes from the side: the foe is left exposed, and for a while every blow on him lands harder.', fx: { mult: 1.4, lunge: true, expose: 4 } },
+      { name: 'Third wind', desc: 'Recovers about a third of his health, shakes off bleeding and nets, and for six seconds is quicker and harder to hit.', fx: { heal: 0.3, cleanse: true, buff: { t: 6, haste: 0.8, dodge: 0.15 } } },
     ],
     skl: [
       { name: 'Shield wall', desc: 'For six seconds he blocks far more and takes 25% less damage.', fx: { buff: { t: 6, block: 0.3, dr: 0.25 } } },
       { name: 'Counter-guard', desc: 'For six seconds he blocks more and hits 25% harder.', fx: { buff: { t: 6, block: 0.2, dmg: 0.25 } } },
       { name: 'Find the gap', desc: 'A thrust that ignores shield and armour, and leaves the foe exposed: for a while every blow on him lands harder.', fx: { mult: 1.6, pierce: true, unblockable: true, expose: 4 } },
+      { name: 'Iron wall', desc: 'For seven seconds he blocks far more, takes 30% less damage and hits 15% harder.', fx: { buff: { t: 7, block: 0.35, dr: 0.3, dmg: 0.15 } } },
+      { name: 'Under the rim', desc: 'A thrust under the shield rim: always a critical hit, through shield and armour, and it leaves the foe exposed.', fx: { mult: 1.7, pierce: true, unblockable: true, crit: true, expose: 4 } },
     ],
   },
   thraex: {
@@ -48,16 +56,22 @@ const ABILITIES = {
       { name: 'Hacking blow', desc: 'A heavy downward cut.', fx: { mult: 1.5, kb: 45 } },
       { name: 'Sunder', desc: 'Cuts through armour and numbs the arm behind it: the foe hits 25% softer for six seconds.', fx: { mult: 1.3, pierce: true, weak: { amt: 0.25, t: 6 } } },
       { name: 'Executioner', desc: 'A killing stroke that hits far harder against a man who is already badly hurt.', fx: { mult: 1.9, exec: 1.5 } },
+      { name: 'Cleave the guard', desc: 'Cuts through shield and armour alike, and the arm behind them: the foe hits 30% softer for six seconds.', fx: { mult: 1.7, pierce: true, unblockable: true, weak: { amt: 0.3, t: 6 } } },
+      { name: 'Headsman', desc: 'The stroke that ends it: through armour, and far harder against a man who is already badly hurt.', fx: { mult: 2.2, pierce: true, exec: 1.6 } },
     ],
     agi: [
       { name: 'Quick cut', desc: 'Two fast cuts.', fx: { mult: 0.75, n: 2 } },
       { name: 'Dancing blade', desc: 'For six seconds he dodges more and strikes faster.', fx: { buff: { t: 6, dodge: 0.2, haste: 0.8 } } },
       { name: 'Whirl', desc: 'A spinning cut at every foe in reach; each one bleeds.', fx: { mult: 1.1, aoe: 26, bleed: true } },
+      { name: 'Reaping cut', desc: 'Two spinning cuts at every foe in reach; each one bleeds.', fx: { mult: 1.0, n: 2, aoe: 26, bleed: true } },
+      { name: 'Blade dancer', desc: 'For eight seconds he dodges far more, strikes much faster and hits 15% harder.', fx: { buff: { t: 8, dodge: 0.25, haste: 0.7, dmg: 0.15 } } },
     ],
     skl: [
       { name: 'Hooking cut', desc: 'Reaches round shield and armour. Cannot be blocked, and the wound bleeds.', fx: { mult: 0.95, unblockable: true, pierce: true, bleed: true } },
       { name: 'Hamstring', desc: 'Cuts the leg: the foe is slowed and dodges half as well for the rest of the fight.', fx: { mult: 0.7, ham: true } },
       { name: 'Open the vein', desc: 'Cannot be blocked or dodged, ignores armour, and causes double bleeding.', fx: { mult: 1.25, unblockable: true, nodge: true, pierce: true, bleed: 2 } },
+      { name: 'Cripple', desc: 'Cannot be blocked. Cuts the leg open: the foe bleeds, is slowed, and dodges half as well for the rest of the fight.', fx: { mult: 1.1, unblockable: true, ham: true, bleed: true } },
+      { name: 'Bleed him white', desc: 'Two cuts that cannot be blocked or dodged, through armour, each causing double bleeding.', fx: { mult: 1.0, n: 2, unblockable: true, nodge: true, pierce: true, bleed: 2 } },
     ],
   },
   retiarius: {
@@ -65,16 +79,22 @@ const ABILITIES = {
       { name: 'Trident thrust', desc: 'All three points, driven home.', fx: { mult: 1.5, kb: 55 } },
       { name: 'Pin', desc: 'Pins the foe where he stands: stunned for a second, and his armour does not help.', fx: { mult: 1.1, pierce: true, stun: 1.0 } },
       { name: 'Gaff', desc: 'Hooks and tears: a heavy wound that bleeds and throws him back.', fx: { mult: 1.8, pierce: true, bleed: true, kb: 70 } },
+      { name: 'Spit', desc: 'Runs him through and holds him there: stunned, bleeding, and his armour no help to him.', fx: { mult: 1.6, pierce: true, stun: 1.3, bleed: true } },
+      { name: 'Fisherman\'s haul', desc: 'Hooks deep and tears free: a terrible wound that bleeds and throws him back, and worse for a man who is already badly hurt.', fx: { mult: 2.3, pierce: true, bleed: true, kb: 80, exec: 1.3 } },
     ],
     agi: [
       { name: 'Slip away', desc: 'Skips out of reach, and for five seconds is very hard to hit.', fx: { back: true, buff: { t: 5, dodge: 0.3 } } },
       { name: 'Net sweep', desc: 'Swings the net low through every foe close by, tangling everyone it catches.', fx: { mult: 0.3, aoe: 28, net: 2 } },
       { name: 'Dance of the tide', desc: 'For seven seconds his blows come much faster, and he dodges more.', fx: { buff: { t: 7, haste: 0.7, dodge: 0.15 } } },
+      { name: 'Riptide', desc: 'Skips out of reach, and for six seconds is very hard to hit and strikes faster.', fx: { back: true, buff: { t: 6, dodge: 0.3, haste: 0.8 } } },
+      { name: 'Drowning net', desc: 'Swings the net hard through every foe close by: those it catches are tangled, and those it strikes hit 25% softer.', fx: { mult: 0.6, aoe: 30, net: 3, weak: { amt: 0.25, t: 5 } } },
     ],
     skl: [
       { name: 'Cast net', desc: 'Nets a foe for three and a half seconds: he cannot dodge or block, and every blow hurts him more.', fx: { net: 3.5 } },
       { name: 'Tangle', desc: 'A net that also tangles the sword arm: he hits 30% softer.', fx: { net: 3, weak: { amt: 0.3, t: 5 } } },
       { name: 'Drag down', desc: 'Nets him, hauls him off his feet, and strikes as he falls.', fx: { net: 3.5, mult: 1.4, stun: 0.8 } },
+      { name: 'Weighted cast', desc: 'Nets a foe for four and a half seconds and fouls his sword arm: he hits 35% softer.', fx: { net: 4.5, weak: { amt: 0.35, t: 6 } } },
+      { name: 'Land the catch', desc: 'Nets him, hauls him down, and drives the trident through his armour as he falls.', fx: { net: 4, mult: 1.9, pierce: true, stun: 1.0 } },
     ],
   },
   hoplomachus: {
@@ -82,16 +102,22 @@ const ABILITIES = {
       { name: 'Driving thrust', desc: 'The spear with his shoulder behind it.', fx: { mult: 1.5, kb: 60 } },
       { name: 'Shield slam', desc: 'The round shield in the face: stunned and thrown back.', fx: { mult: 0.6, stun: 1.0, kb: 65 } },
       { name: 'Impale', desc: 'Through armour, and it bleeds.', fx: { mult: 2.0, pierce: true, bleed: true } },
+      { name: 'Shield and spear', desc: 'The shield in his face and the spear after it: a heavy blow that stuns him and throws him back.', fx: { mult: 1.7, stun: 1.0, kb: 70 } },
+      { name: 'Skewer', desc: 'Clean through armour and out the other side: a terrible wound, with double bleeding.', fx: { mult: 2.3, pierce: true, bleed: 2 } },
     ],
     agi: [
       { name: 'Spear lunge', desc: 'A running thrust launched from well outside sword range.', fx: { mult: 1.5, lunge: true, kb: 60 } },
       { name: 'Keep away', desc: 'Sweeps the shaft through everyone near, throwing them back.', fx: { mult: 0.6, aoe: 24, kb: 85 } },
       { name: 'Phalanx step', desc: 'Lunges, and for five seconds after is hard to hit.', fx: { mult: 1.3, lunge: true, buff: { t: 5, dodge: 0.2 } } },
+      { name: 'Clear the ground', desc: 'Sweeps the shaft hard through everyone near: struck, staggered and thrown back.', fx: { mult: 1.0, aoe: 28, stun: 0.5, kb: 90 } },
+      { name: 'Charge of the phalanx', desc: 'A running thrust from far off that staggers the foe; for six seconds after he is hard to hit.', fx: { mult: 1.9, lunge: true, stun: 0.6, buff: { t: 6, dodge: 0.25 } } },
     ],
     skl: [
       { name: 'Measured thrust', desc: 'Placed, not thrown: it cannot be blocked or dodged.', fx: { mult: 1.2, unblockable: true, nodge: true } },
       { name: 'Set spear', desc: 'For six seconds he takes 20% less damage and hits 20% harder.', fx: { buff: { t: 6, dr: 0.2, dmg: 0.2 } } },
       { name: 'Heart-seeker', desc: 'Always a critical hit, and it ignores armour.', fx: { mult: 1.5, pierce: true, crit: true } },
+      { name: 'Braced spear', desc: 'For seven seconds he takes 25% less damage and hits 30% harder.', fx: { buff: { t: 7, dr: 0.25, dmg: 0.3 } } },
+      { name: 'Eye of the needle', desc: 'Placed exactly where he chose: always a critical hit, through armour, and it cannot be blocked or dodged.', fx: { mult: 1.6, pierce: true, crit: true, unblockable: true, nodge: true } },
     ],
   },
   dimachaerus: {
@@ -99,16 +125,22 @@ const ABILITIES = {
       { name: 'Twin cleave', desc: 'Both blades, one after the other.', fx: { mult: 0.98, n: 2 } },
       { name: 'Butcher\'s cross', desc: 'A crossing cut that opens a vein.', fx: { mult: 1.8, bleed: true } },
       { name: 'Frenzy', desc: 'For seven seconds he hits 35% harder, but takes 15% more damage.', fx: { buff: { t: 7, dmg: 0.35, dr: -0.15 } } },
+      { name: 'Shearing cross', desc: 'Two crossing cuts, each one opening a vein.', fx: { mult: 1.25, n: 2, bleed: true } },
+      { name: 'Blood rage', desc: 'For eight seconds he hits 50% harder and strikes faster, but takes 15% more damage.', fx: { buff: { t: 8, dmg: 0.5, haste: 0.85, dr: -0.15 } } },
     ],
     agi: [
       { name: 'Flurry', desc: 'Three cuts in the time of one.', fx: { mult: 0.72, n: 3 } },
       { name: 'Blade storm', desc: 'Five cuts, faster than the eye follows.', fx: { mult: 0.66, n: 5 } },
       { name: 'Whirlwind', desc: 'Two cuts at every foe within reach.', fx: { mult: 0.8, n: 2, aoe: 26 } },
+      { name: 'Steel rain', desc: 'Six cuts, each on the heels of the last.', fx: { mult: 0.66, n: 6 } },
+      { name: 'Cyclone', desc: 'Three cuts at every foe within reach.', fx: { mult: 0.8, n: 3, aoe: 28 } },
     ],
     skl: [
       { name: 'Feint and cut', desc: 'The false blade draws the guard; the true one cannot be blocked or dodged.', fx: { mult: 1.2, unblockable: true, nodge: true } },
       { name: 'Crossed blades', desc: 'For five seconds he parries like a man with a shield, and dodges more.', fx: { buff: { t: 5, block: 0.28, dodge: 0.1 } } },
       { name: 'Thousand cuts', desc: 'Four cuts through armour, every one of them bleeding.', fx: { mult: 0.6, n: 4, pierce: true, bleed: true } },
+      { name: 'Double feint', desc: 'Two cuts, each behind a false one: neither can be blocked or dodged.', fx: { mult: 1.0, n: 2, unblockable: true, nodge: true } },
+      { name: 'Flayer', desc: 'Six cuts through armour, every one of them bleeding.', fx: { mult: 0.6, n: 6, pierce: true, bleed: true } },
     ],
   },
 };
@@ -135,23 +167,23 @@ function abilitiesKnown(g) {
   for (const sk of STATS) ABILITIES[g.cls][sk].forEach(a => { if (g.stats[sk] >= a.at) out.push(a); });
   return out.sort((a, b) => b.tier - a.tier || g.stats[b.skill] - g.stats[a.skill]);
 }
-// The four he carries into a fight: the ones chosen for him, filled out with the best of the rest.
+// The five he carries into a fight: the ones chosen for him, filled out with the best of the rest.
 function abilitiesOf(g) {
   if (g.beast) return [BEAST_MOVES[g.cls] || BLOW];
   const known = abilitiesKnown(g);
   if (!known.length) return [BLOW];
-  const picked = (g.abil || []).map(abilityById).filter(a => a && known.includes(a)).slice(0, 4);
-  for (const a of known) { if (picked.length >= 4) break; if (!picked.includes(a)) picked.push(a); }
+  const picked = (g.abil || []).map(abilityById).filter(a => a && known.includes(a)).slice(0, ABILITY_CARRY);
+  for (const a of known) { if (picked.length >= ABILITY_CARRY) break; if (!picked.includes(a)) picked.push(a); }
   return picked;
 }
-// Change what he carries. Only matters once he knows more than four: an ability he carries is put down
-// for the best one he does not, and one he does not carry takes the place of the fourth.
+// Change what he carries. Only matters once he knows more than five: an ability he carries is put down
+// for the best one he does not, and one he does not carry takes the place of the last.
 function toggleAbility(g, id) {
   const a = abilityById(id), known = abilitiesKnown(g);
-  if (!a || !known.includes(a) || known.length <= 4) return false;
+  if (!a || !known.includes(a) || known.length <= ABILITY_CARRY) return false;
   let cur = abilitiesOf(g).map(x => x.id);
   if (cur.includes(id)) { const spare = known.find(k => !cur.includes(k.id)); cur = cur.filter(x => x !== id); if (spare) cur.push(spare.id); }
-  else cur = cur.slice(0, 3).concat(id);
+  else cur = cur.slice(0, ABILITY_CARRY - 1).concat(id);
   g.abil = cur;
   return true;
 }
@@ -188,7 +220,7 @@ function practise(g, id) {
 }
 // How long a net holds this man: a third less if his will is iron.
 const netHold = (o, t) => t * (o.g.traits.includes('ironwill') ? 0.67 : 1);
-// His signature: one of the four he carries, chosen for him. After he uses it his charge starts again at 30, not nothing.
+// His signature: one of the five he carries, chosen for him. After he uses it his charge starts again at 30, not nothing.
 const SIG_CHARGE = 30;
 const signatureOf = g => { const a = g && !g.beast && g.sig ? abilityById(g.sig) : null; return a && abilitiesOf(g).includes(a) ? a : null; };
 function setSignature(g, id) {

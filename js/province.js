@@ -3633,7 +3633,7 @@ function drawOutPlace(p, T, R, o) {
 // What each of them shows today.
 function outLook(p) {
   const key = p.key, W = (G && G.works) || {};
-  return { L: typeof arenaLevel === 'function' ? arenaLevel() : 2, games: isGamesDay(), shut: key === 'arena' && arenaShut(), shrine: (G.fac && G.fac.shrine) | 0, works: key === 'arena' && W.arena !== undefined, shrineWork: W.shrine !== undefined };
+  return { L: typeof arenaLevel === 'function' ? arenaLevel() : 2, games: isGamesDay(), shut: key === 'arena' && arenaShut(), shrine: (G.fac && G.fac.shrine) | 0, works: key === 'arena' && (W.arena !== undefined || arenaShut()), shrineWork: W.shrine !== undefined };
 }
 // All four, on the map: each with the snow that lies on it in winter (provSnowCap), and its lamps after dark.
 function drawOutPlaces(ctx, T, R, inView, night, lamps, snowOn) {

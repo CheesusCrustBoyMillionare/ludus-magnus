@@ -3,6 +3,9 @@
 
 // Three skills. Each beats one of the others (see abilities.js): Strength beats Agility, Agility beats Skill, Skill beats Strength.
 const STATS = ['str', 'agi', 'skl'];
+// How high a skill can be trained. A man who is made (bought, hired, met in the arena) is made no better than MADE_CAP
+// in any one skill unless he is made greater than any such man could be: see madeCap, in sim.js.
+const STAT_CAP = 30, MADE_CAP = 20;
 const STAT_NAMES = { str: 'Strength', agi: 'Agility', skl: 'Skill' };
 
 const CLASSES = {
@@ -156,7 +159,10 @@ const REGIMENS = [
   { name: 'Steady', rate: 1,    tire: 1,   morale: 0,  what: 'The usual round.' },
   { name: 'Hard',   rate: 1.18, tire: 1.3, morale: -5, what: 'Dawn to dark, and the whip for stragglers.' },
 ];
-const FAC_COST = [150, 400, 900];
+const FAC_COST = [150, 400, 900, 1800];
+// How far each can be improved: three levels, but for the training ground, which has a fourth (it is there that a
+// skill is taken past twenty).
+const FAC_MAX = { ground: 4 }, facMax = k => FAC_MAX[k] || 3;
 
 const RATIONS = [
   { name: 'Gruel',          cost: 2, morale: 35 },
@@ -175,8 +181,9 @@ const FINAL_FAME = 1100;
 // the quickest way to win was to go up for it every games day at any odds: see tools/race.js, the plan finalBold.)
 const FINAL_LOSS = 120, FINAL_WAIT = 20;      // fame lost, and days before Rome will send again
 const GAMES_EVERY = 5;
-// The arena keeps a year of its own: a month of games, then a month in which it is shut. Every fifth day is market day
-// in either (the dealer, the smith, the hiring hall and the board of work all change); in an open month it is a games day too.
+// Every fifth day is market day (the dealer, the smith, the hiring hall and the board of work all change), and a games
+// day too, unless the arena is shut. It is shut for a month each time the school's fame reaches a greater arena, while
+// that arena is built (see arenaHold, in sim.js).
 const MONTH = 30;
 
 const ACTIVITIES = { rest: 'Rest', str: 'Train strength', agi: 'Train agility', skl: 'Train skill', spar: 'Spar (needs a doctore)' };
@@ -194,6 +201,8 @@ const RANKS = [
   { name: 'Veteranus', xp: 16 },
   { name: 'Primus Palus', xp: 32 },
   { name: 'Champion', xp: 55 },
+  { name: 'Invictus', xp: 85 },
+  { name: 'Legend', xp: 120 },
 ];
 
 const STAFF_ROLES = {
@@ -205,7 +214,10 @@ const STAFF_ROLES = {
   dispensator: { name: 'Dispensator', desc: s => `Keeps the books: food and wages cost ${6 * s}% less.` },
   faber:   { name: 'Armourer', desc: s => `Blades he keeps do ${(0.3 * s).toFixed(1)} more damage, and armour takes ${(0.25 * s).toFixed(2)} more off a blow.` },
 };
-const STAFF_GRADES = ['', 'Journeyman', 'Seasoned', 'Master'];
+const STAFF_GRADES = ['', 'Journeyman', 'Seasoned', 'Master', 'Magister'];
+// How far a man can be raised in his post: a master, but for the doctore, who has a grade above it. Nobody of that
+// grade is to be hired: he is made in the school, by long service.
+const STAFF_MAX = { doctore: 4 }, staffMax = role => STAFF_MAX[role] || 3;
 const STAFF_NAMES = ['Sabinus', 'Rufus', 'Felix', 'Priscus', 'Macer', 'Celer', 'Dama', 'Hermes', 'Eros', 'Niger', 'Philo', 'Syrus', 'Glaucus', 'Stichus', 'Onesimus', 'Tertius'];
 
 const PATRONS = {

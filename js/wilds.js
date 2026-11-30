@@ -1006,7 +1006,7 @@ const WILD_EVENTS = {
       { label: () => 'Let him train your men (takes the day)', run: c => {
         const s = site(c), M = wildMap(), men = G.roster.filter(g => !g.away && g.injury <= 0);
         if (M.chain.herb === 2 && M.chain.hermit === s.id) {
-          men.forEach(g => { const k = STATS.slice().sort((a, b) => g.stats[a] - g.stats[b])[0]; if (g.stats[k] < 20) g.stats[k]++; });
+          men.forEach(g => { const k = STATS.slice().sort((a, b) => g.stats[a] - g.stats[b])[0]; if (g.stats[k] < STAT_CAP) g.stats[k]++; });
           M.chain.herb = 3; siteFinish(s.id); aDay();
           return 'He trains your men harder than they have ever been trained. <b>Every fit man gains a point in his weakest stat.</b>';
         }

@@ -613,7 +613,7 @@ const PLACE_SCENES = {
         E.P(lx + 5, 124 - lh + 20, 1, { tunic: '#c9b48a', hair: '#2a1c14', skin: TOWN_SKINS[1], item: 'bucket' }); R(lx + 12, 124 - lh - 2 - dab * 3, 2, 5, '#f4f0e4');
         R(lx + 16, 118, 6, 6, '#7a5a34'); R(lx + 16, 118, 6, 1, '#f4f0e4'); }
       for (let i = 0; i < 3; i++) E.walker(i, 164 + i * 8, i % 2 ? -13 : 16, townsman(i + 4));
-      const dg = daysToGames(); E.sign(295, 78, `${arenaShut() ? 'SHUT FOR THE MONTH: ' : ''}NEXT GAMES IN ${dg} DAY${dg === 1 ? '' : 'S'}`);
+      const dg = daysToGames(); E.sign(295, 78, `${arenaShut() ? 'SHUT FOR BUILDING: ' : ''}NEXT GAMES IN ${dg} DAY${dg === 1 ? '' : 'S'}`);
     }
     E.shade(30, 124, 530);
     if (t >= 2) for (let x = 53; x < 540; x += 60) { if (x > 250 && x < 330) continue; const y = 124 - rows * 26 + 12, sc = imperial ? '#e8b545' : '#e8e2d2'; R(x, y + 6, 4, 10, sc); R(x + 1, y + 3, 2, 3, sc); R(x - 1, y + 16, 6, 2, imperial ? '#b6832c' : '#c9c2ae'); }      // statues in the upper arches of a great arena
@@ -632,7 +632,7 @@ const PLACE_SCENES = {
     R(126, 106, 24, 20, '#2a2a2a'); R(124, 104, 28, 2, '#6b4f2c'); if (!shut) for (let i = 0; i < 4; i++) { R(129, 109 + i * 4, 8 + (i % 2) * 4, 1, '#e8e2d2'); R(143, 109 + i * 4, 4, 1, i % 2 ? '#e8b545' : '#e8e2d2'); } else { R(130, 112, 14, 1, 'rgba(232,226,210,.25)'); R(133, 118, 10, 1, 'rgba(232,226,210,.18)'); }
     R(118, 140, 34, 4, '#6b4f2c'); R(121, 144, 3, 12, '#5e4426'); R(146, 144, 3, 12, '#5e4426'); if (!shut) { for (let i = 0; i < 5; i++) R(124 + (i % 3) * 3, 138 - Math.floor(i / 3) * 2, 2, 2, '#e8b545');
       E.P(138, 158, 1, { tunic: '#4a6a8a', hair: '#2a1c14', item: 'scroll' }); }
-    E.sign(136, 100, shut ? 'NO BOOK THIS MONTH' : (G.streak || 0) >= 2 ? `WAGERS - ${G.streak} WON RUNNING` : 'WAGERS', !shut && (G.streak || 0) >= 2);
+    E.sign(136, 100, shut ? 'NO BOOK TILL IT OPENS' : (G.streak || 0) >= 2 ? `WAGERS - ${G.streak} WON RUNNING` : 'WAGERS', !shut && (G.streak || 0) >= 2);
     // the festival crowns the house has won, hung on a rail by the wall
     { const n = typeof trophies === 'function' ? trophies() : 0;
       R(500, 132, 2, 26, '#5e4426'); R(572, 132, 2, 26, '#5e4426'); R(498, 130, 78, 3, '#6b4f2c');

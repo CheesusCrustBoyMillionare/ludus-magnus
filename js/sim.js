@@ -137,12 +137,12 @@ const DEEDS = [
   { id: 'crown1', name: 'Victor of a festival', what: 'Win a festival crown.', at: () => [trophies(), 1] },
   { id: 'crown3', name: 'Three crowns', what: 'Win three festival crowns.', at: () => [trophies(), 3] },
   { id: 'first', name: 'First among the schools', what: 'Stand above every rival house in renown.', done: () => G.fame > 0 && G.houses.every(H => H.prestige < G.fame) },
-  { id: 'primus', name: 'A man at the top', what: `A fighter of yours reaches the rank of ${RANKS[RANKS.length - 1].name}.`, done: () => G.roster.some(g => g.rank >= RANKS.length - 1) },
+  { id: 'primus', name: 'A man at the top', what: `A fighter of yours reaches the rank of ${RANKS[4].name}.`, done: () => G.roster.some(g => g.rank >= 4) },
   { id: 'killer', name: 'A killer in the house', what: 'A fighter of yours has five kills.', at: () => [Math.max(0, ...G.roster.map(g => g.kills || 0)), 5] },
   { id: 'freed', name: 'The wooden sword', what: 'Give a fighter his freedom.', done: () => (G.alumni || []).some(x => x.why === 'freed') },
   { id: 'cells', name: 'A full barracks', what: 'Keep nine fighters at once.', at: () => [G.roster.length, 9] },
   { id: 'staff', name: 'A full household', what: 'Fill every post.', at: () => [Object.keys(G.staff).length, Object.keys(STAFF_ROLES).length] },
-  { id: 'built', name: 'Nothing left to build', what: 'Improve every building as far as it goes.', at: () => [Object.keys(FACILITIES).filter(k => (G.fac[k] || 0) >= 3).length, Object.keys(FACILITIES).length] },
+  { id: 'built', name: 'Nothing left to build', what: 'Improve every building as far as it goes.', at: () => [Object.keys(FACILITIES).filter(k => (G.fac[k] || 0) >= facMax(k)).length, Object.keys(FACILITIES).length] },
   { id: 'forge', name: 'An imperial forge', what: 'Improve the forge as far as it goes.', at: () => [G.smith.level, 4] },
   { id: 'harness', name: 'A matched harness', what: 'Arm a man in five pieces of one grade.', done: () => G.roster.some(g => g.gear && gearStats(g).full === 2) },
   { id: 'rich', name: 'A heavy purse', what: 'Hold 2,000 denarii.', at: () => [Math.max(0, G.denarii), 2000] },
@@ -184,6 +184,10 @@ function freshName(origin) {
   return pick(free.length ? free : origin.names);
 }
 
+// The most any one skill of a man made with this budget can be. Up to three times MADE_CAP it is MADE_CAP, as it always
+// was, so that the men of the arenas are spread across their skills as they were; a greater man (the Emperor's own) has
+// room above it, a little more than an even share, and never more than a skill can be.
+const madeCap = budget => budget <= MADE_CAP * 3 ? MADE_CAP : Math.min(STAT_CAP, MADE_CAP + Math.ceil((budget - MADE_CAP * 3) / 3) + 2);
 function makeGladiator(budget, o) {
   o = o || {};
   const cls = o.cls || pick(Object.keys(CLASSES));
@@ -192,10 +196,11 @@ function makeGladiator(budget, o) {
   const bias = CLASSES[cls].bias;
   const bag = [];
   STATS.forEach(s => { for (let i = 0; i < bias[s]; i++) bag.push(s); });
-  let pts = Math.max(0, Math.min(60, Math.round(budget)) - 6), guard = 0;       // the budget is the sum of his three skills
+  const top = madeCap(budget);
+  let pts = Math.max(0, Math.min(STAT_CAP * 3, Math.round(budget)) - 6), guard = 0;       // the budget is the sum of his three skills
   while (pts > 0 && guard++ < 2000) {
     const s = pick(bag);
-    if (stats[s] < 20) { stats[s]++; pts--; }
+    if (stats[s] < top) { stats[s]++; pts--; }
   }
   const traits = [];
   const keys = Object.keys(TRAITS).filter(k => !TRAITS[k].special);
@@ -370,7 +375,7 @@ const raiseCost = st => 25 * (st.skill + 1) * (st.skill + 1);
 function raiseBlock(role) {
   const st = G.staff[role];
   if (!st) return 'The post is vacant.';
-  if (st.skill >= 3) return 'He is a master of his trade already.';
+  if (st.skill >= staffMax(role)) return st.skill > 3 ? 'There is no grade above his.' : 'He is a master of his trade already.';
   if (servedDays(st) < raiseDays(st)) return `He has served ${servedDays(st)} of the ${raiseDays(st)} days it takes.`;
   if (G.denarii < raiseCost(st)) return `You are ${raiseCost(st) - G.denarii} denarii short.`;
   return '';
@@ -478,7 +483,7 @@ function fixSkills(g) {
   if (!g || !g.stats || g.stats.end === undefined) return;
   let pts = g.stats.end;
   delete g.stats.end;
-  for (let guard = 0; pts > 0 && guard < 200; guard++) { const k = STATS.filter(s => g.stats[s] < 20).sort((a, b) => g.stats[a] - g.stats[b])[0]; if (!k) break; g.stats[k]++; pts--; }
+  for (let guard = 0; pts > 0 && guard < 200; guard++) { const k = STATS.filter(s => g.stats[s] < MADE_CAP).sort((a, b) => g.stats[a] - g.stats[b])[0]; if (!k) break; g.stats[k]++; pts--; }
   if (g.prog) delete g.prog.end;
   if (g.pot) delete g.pot.end;
   if (g.activity === 'end') g.activity = 'rest';
@@ -489,6 +494,10 @@ function fixSkills(g) {
 // bring a save from an earlier version up to date
 function migrate() {
   G.staff = G.staff || {};
+  if (!G.shuts) {      // a save from when the arena was shut every other month: those months stand as they were, the one it is in ends tonight, and no arena it has already reached is built again
+    G.shuts = []; for (let a = MONTH + 1; a <= G.day; a += MONTH * 2) G.shuts.push([a, Math.min(a + MONTH, G.day + 1)]);
+    G.arenaBuilt = tier();
+  }
   if (G.festival && !gamesOn(G.festival.day)) { G.festQueue = null; scheduleFestival(); }      // a festival promised for a day on which, now, there are no games
   for (const k in FACILITIES) if (G.fac[k] === undefined) G.fac[k] = 0;      // buildings added since this save was made
   if (G.regimen === undefined) G.regimen = 1;
@@ -542,12 +551,14 @@ function migrate() {
   wildMap();
 }
 
-const needProg = s => 1.2 + s * 0.35;
+// What a skill must be worked to rise by one. It grows with the skill as far as MADE_CAP and no further: the last ten
+// are each as hard as the twentieth was, and no harder.
+const needProg = s => 1.2 + Math.min(s, MADE_CAP) * 0.35;
 function addProg(g, stat, amt) {
   let up = false;
-  if (g.stats[stat] >= 20) return false;
+  if (g.stats[stat] >= STAT_CAP) return false;
   g.prog[stat] += amt;
-  while (g.stats[stat] < 20 && g.prog[stat] >= needProg(g.stats[stat])) {
+  while (g.stats[stat] < STAT_CAP && g.prog[stat] >= needProg(g.stats[stat])) {
     g.prog[stat] -= needProg(g.stats[stat]);
     g.stats[stat]++;
     up = true;
@@ -563,29 +574,50 @@ function tier() {
   return t;
 }
 function capacity() { return 3 + 2 * G.fac.barracks; }
-// The calendar. Days 1 to 30 are a month of games, 31 to 60 a month with the arena shut, and so on by turns.
-const GAMES_A_MONTH = MONTH / GAMES_EVERY;
-const gamesMonth = d => Math.floor((d - 1) / MONTH) % 2 === 0;                    // is the arena open in the month this day falls in?
-const gamesOn = d => d > 0 && d % GAMES_EVERY === 0 && gamesMonth(d);             // are there games on this day?
-const arenaShut = () => !gamesMonth(G.day);                                       // today
+// The calendar. There are games every fifth day, except while the arena is shut to be rebuilt: when the school's fame
+// reaches a greater arena (TIERS), the old one is shut from the next day for a month while the new is raised. G.shuts
+// lists every time it has been shut, each as [the first day shut, the day it opens]; G.arenaBuilt is the greatest
+// arena that has been raised, so that fame lost and won back does not shut it twice.
+const shutSpan = d => (G.shuts || []).find(s => d >= s[0] && d < s[1]);
+const arenaOpenOn = d => !shutSpan(d);                                            // is the arena open on this day?
+const gamesOn = d => d > 0 && d % GAMES_EVERY === 0 && arenaOpenOn(d);            // are there games on this day?
+const arenaShut = () => !arenaOpenOn(G.day);                                      // today
 const isMarketDay = () => G.day % GAMES_EVERY === 0;
 const daysToMarket = () => isMarketDay() ? 0 : GAMES_EVERY - (G.day % GAMES_EVERY);
 function isGamesDay() { return gamesOn(G.day); }
-function daysToGames() { for (let n = 0; n <= MONTH * 2; n++) if (gamesOn(G.day + n)) return n; return 0; }
-// Games days are numbered from the first: how many there have been by a given day, and the day the nth falls on.
-const gamesNo = d => Math.floor(d / (MONTH * 2)) * GAMES_A_MONTH + Math.min(GAMES_A_MONTH, Math.floor((d % (MONTH * 2)) / GAMES_EVERY));
-const gamesDayNo = n => Math.floor((n - 1) / GAMES_A_MONTH) * MONTH * 2 + ((n - 1) % GAMES_A_MONTH + 1) * GAMES_EVERY;
-// When the arena next opens, or shuts: the first day of the month after this one.
-const monthEnds = () => Math.ceil(G.day / MONTH) * MONTH + 1;
-// The shut month, seen coming from a month of games: the days left before the arena shuts, the day of the first games
-// after it, and what the wait will cost at today's rate (food and wages less the stipend, for every day from the last
-// games of this month to those first games). Nothing while the arena is already shut. It is in the shut month that a
-// school is ruined, so the steward speaks of it beforehand (see HINTS in main.js).
+function daysToGames() { for (let n = 0; n <= MONTH * 4; n++) if (gamesOn(G.day + n)) return n; return 0; }
+// Games days are numbered from the first: how many there have been by a given day, and the day the nth falls on (those
+// to come are counted as the calendar stands today).
+const fifths = (a, b) => Math.max(0, Math.floor(b / GAMES_EVERY) - Math.floor((a - 1) / GAMES_EVERY));      // market days from a to b, both counted
+const gamesNo = d => (G.shuts || []).reduce((n, s) => n - fifths(s[0], Math.min(s[1] - 1, d)), Math.max(0, Math.floor(d / GAMES_EVERY)));
+const gamesDayNo = n => { let d = 0; for (let k = 0; k < n;) { d += GAMES_EVERY; if (gamesOn(d)) k++; } return d; };
+// The day the arena opens again, while it is shut (or is to be shut tomorrow).
+const arenaOpens = () => { const s = shutSpan(G.day) || shutSpan(G.day + 1); return s ? s[1] : G.day; };
+// The school has made its name at a greater arena: the old one is shut from tomorrow while the new is built. (Today's
+// games, if there are any, are fought out.) If it is shut already, the work runs a month from now. Whatever was promised
+// for the next games is kept for the first games after it, and the festivals are put back. Looked to at the end of every
+// day, and by the screen whenever it is drawn, so that it is seen the moment the fame is won. True if it has just shut.
+function arenaHold() {
+  if (!G || G.over) return false;
+  if (G.arenaBuilt === undefined) G.arenaBuilt = tier();
+  const t = tier();
+  if (t <= G.arenaBuilt) return false;
+  G.arenaBuilt = t; G.shuts = G.shuts || [];
+  const from = G.day + 1, last = G.shuts[G.shuts.length - 1];
+  if (last && last[1] >= from) last[1] = from + MONTH; else G.shuts.push([from, from + MONTH]);
+  for (const k of ['richCard', 'bookUntil', 'blessed']) if (G[k] > G.day) G[k] = nextGames();
+  if (G.festival && G.festival.day > G.day) { G.festQueue = null; scheduleFestival(); }
+  log(`The school has outgrown its arena. From tomorrow it is shut for ${MONTH} days while the ${TIERS[t].name} is built: no games and no purses until day ${nextGames()}.`, 'gold');
+  return true;
+}
+// The wait while the arena is shut (or is to be shut tomorrow): the days left until it opens, the day of the first
+// games after that, and what the wait will cost at today's rate (food and wages less the stipend, for every day from
+// tomorrow to those games). Nothing while it is open. It is with the arena shut that a school is ruined, so the
+// steward speaks of it when it happens (see HINTS in main.js).
 function shutAhead() {
-  if (arenaShut()) return null;
-  const shuts = monthEnds(); let back = shuts; while (!gamesOn(back)) back++;
-  const days = back - shuts + 1;
-  return { left: shuts - G.day, back, days, cost: Math.max(0, upkeep() - stipend()) * days };
+  if (!shutSpan(G.day) && !shutSpan(G.day + 1)) return null;
+  const opens = arenaOpens(), back = nextGames(), days = back - G.day;
+  return { left: opens - G.day, back, days, cost: Math.max(0, upkeep() - stipend()) * days };
 }
 // The seasons, three months to each, for the look of the town and nothing else: the year begins in spring.
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
@@ -623,8 +655,9 @@ function newGame(dynasty, carried) {
     armoury: [], smith: { level: lv('forge'), stock: [] }, contracts: [], jobs: [], reports: [], eventQueue: [],
     patrons: { magistrate: 20 + (has('magistrate') ? 20 : 0), guild: 10 + (has('guild') ? 20 : 0), temple: 10 + (has('temple') ? 20 : 0) },
     gifts: { magistrate: 0, guild: 0, temple: 0 },
-    dynasty: D, tally: { wins: 0, losses: 0 }, ruin: null, field: null, visitors: [],
+    dynasty: D, tally: { wins: 0, losses: 0 }, ruin: null, field: null, visitors: [], shuts: [],
   };
+  G.arenaBuilt = tier();
   const budget = 2 * lv('blood');
   G.roster.push(makeGladiator(23 + budget));
   G.roster.push(makeGladiator(21 + budget));   // made after the first so he cannot share the first man's name
@@ -717,21 +750,21 @@ const BACKGROUNDS = {
   farmboy:  { name: 'Farm boy', w: 3, desc: 'He has never held a sword, but he is strong, and quick to learn.',
     make: g => { let n = 3, guard = 0; while (n > 0 && guard++ < 50) { const k = pick(STATS); if (g.stats[k] > 2) { g.stats[k]--; n--; } } STATS.forEach(k => { g.pot[k] = Math.min(1.4, g.pot[k] + 0.22); }); } },
   veteran:  { name: 'Old soldier', w: 1, desc: 'Twenty years under the eagles. He will not learn much more, and he does not need to.',
-    make: g => { g.stats.skl = Math.min(20, g.stats.skl + 2); STATS.forEach(k => { g.pot[k] = Math.max(0.7, g.pot[k] - 0.18); }); if (!g.traits.includes('disciplined')) g.traits.push('disciplined'); g.traits = g.traits.filter(t => t !== 'lazy'); } },
+    make: g => { g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 2); STATS.forEach(k => { g.pot[k] = Math.max(0.7, g.pot[k] - 0.18); }); if (!g.traits.includes('disciplined')) g.traits.push('disciplined'); g.traits = g.traits.filter(t => t !== 'lazy'); } },
   fallen:   { name: 'From a fallen school', w: 1, price: 1.1, desc: 'His last lanista went bankrupt. He has stood on the sand before, and has the record to show it.',
     make: g => { g.wins = rint(2, 5); g.losses = rint(0, 2); g.kills = rint(0, 1); g.xp = g.wins * 5 + g.losses * 2; checkRank(g);
       while (g.perkPending > 0) { const sp = Object.keys(TRAITS).filter(k => TRAITS[k].good && !TRAITS[k].special && !g.traits.includes(k)); if (sp.length) g.traits.push(pick(sp)); g.perkPending--; } g.fame = g.wins * 2; } },
   freeborn: { name: 'A free man', w: 1, price: 1.1, desc: 'He sold himself to clear a debt. Nobody put him here but himself.', make: g => { g.morale = 80; } },
   hunter:   { name: 'Hill hunter', w: 2, desc: 'He has stood in front of a boar with a spear and nothing else. Beasts do not frighten him, and he knows where to put the point.',
-    make: g => { g.stats.agi = Math.min(20, g.stats.agi + 1); if (!g.traits.includes('beastslayer')) g.traits.push('beastslayer'); } },
+    make: g => { g.stats.agi = Math.min(STAT_CAP, g.stats.agi + 1); if (!g.traits.includes('beastslayer')) g.traits.push('beastslayer'); } },
   pitman:   { name: 'Tavern pit-fighter', w: 1, price: 1.05, desc: 'He has fought for coppers behind wine-shops since he was a boy. He knows every foul there is, and has little left to learn.',
-    make: g => { g.stats.str = Math.min(20, g.stats.str + 1); if (!g.traits.includes('pitfighter')) g.traits.push('pitfighter'); STATS.forEach(k => { g.pot[k] = Math.max(0.7, g.pot[k] - 0.08); }); g.wins = rint(1, 3); g.xp = g.wins * 5; checkRank(g); while (g.perkPending > 0) { const sp = Object.keys(TRAITS).filter(k => TRAITS[k].good && !TRAITS[k].special && !g.traits.includes(k)); if (sp.length) g.traits.push(pick(sp)); g.perkPending--; } } },
+    make: g => { g.stats.str = Math.min(STAT_CAP, g.stats.str + 1); if (!g.traits.includes('pitfighter')) g.traits.push('pitfighter'); STATS.forEach(k => { g.pot[k] = Math.max(0.7, g.pot[k] - 0.08); }); g.wins = rint(1, 3); g.xp = g.wins * 5; checkRank(g); while (g.perkPending > 0) { const sp = Object.keys(TRAITS).filter(k => TRAITS[k].good && !TRAITS[k].special && !g.traits.includes(k)); if (sp.length) g.traits.push(pick(sp)); g.perkPending--; } } },
   pirate:   { name: 'Off a taken ship', w: 2, desc: 'A pirate, pulled out of the water when his galley was rammed. Quick on his feet, at home anywhere, and not much given to obedience.',
-    make: g => { g.stats.agi = Math.min(20, g.stats.agi + 2); if (!g.traits.includes('travelled')) g.traits.push('travelled'); g.morale = 45; } },
+    make: g => { g.stats.agi = Math.min(STAT_CAP, g.stats.agi + 2); if (!g.traits.includes('travelled')) g.traits.push('travelled'); g.morale = 45; } },
   deserter: { name: 'Legion deserter', w: 1, price: 0.7, desc: 'He was drilled by the best army in the world and ran from it. He is cheap because he is bitter, and because a man who has run once may run again.',
-    make: g => { g.stats.skl = Math.min(20, g.stats.skl + 2); if (!g.traits.includes('embittered')) g.traits.push('embittered'); g.morale = 40; } },
+    make: g => { g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 2); if (!g.traits.includes('embittered')) g.traits.push('embittered'); g.morale = 40; } },
   gentleman: { name: 'A ruined gentleman', w: 1, price: 1.15, desc: 'He had a fencing-master once, and a name. He carries himself as if the crowd were his guests, and they like him for it.',
-    make: g => { g.stats.skl = Math.min(20, g.stats.skl + 1); if (!g.traits.includes('showy')) g.traits.push('showy'); g.pot.skl = Math.min(1.4, g.pot.skl + 0.12); g.morale = 55; } },
+    make: g => { g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 1); if (!g.traits.includes('showy')) g.traits.push('showy'); g.pot.skl = Math.min(1.4, g.pot.skl + 0.12); g.morale = 55; } },
 };
 function giveBackground(g) {
   const bag = []; for (const k in BACKGROUNDS) for (let i = 0; i < BACKGROUNDS[k].w; i++) bag.push(k);
@@ -843,9 +876,12 @@ function auctionBid(amount) {
 }
 
 const ENEMY_BUDGET = [20, 30, 43, 55];
-const FINAL_BUDGET = 62;
+const FINAL_BUDGET = 72;      // the Emperor's champions: more than any man of the arenas (three times MADE_CAP), now that a skill can be trained past twenty
 const ENEMY_PERKS = [0, 1, 1, 2, 3];
-const PURSE = [70, 140, 240, 340];
+const PURSE = [70, 140, 180, 235];
+// What a contract's pay is reckoned from (jobs.js). It was the purse, until the arena came to be open the year round
+// and the purses of the two greater arenas were cut to answer it: the work pays what it always paid.
+const WORK_BASE = [70, 140, 240, 340];
 const FAME = [10, 18, 28, 40];
 const DIFF = {
   easy: { name: 'Favoured', stat: 0.85, purse: 0.7, fame: 0.7 },
@@ -1083,7 +1119,7 @@ function growStats(g, n) {
   const bias = CLASSES[g.cls].bias, bag = [];
   STATS.forEach(k => { for (let i = 0; i < bias[k]; i++) bag.push(k); });
   let guard = 0;
-  while (n > 0 && guard++ < 200) { const k = pick(bag); if (g.stats[k] < 20) { g.stats[k]++; n--; } }
+  while (n > 0 && guard++ < 200) { const k = pick(bag); if (g.stats[k] < MADE_CAP) { g.stats[k]++; n--; } }
 }
 
 // The other houses have fortunes of their own. Now and then, between one games and the next, one of them does something
@@ -1512,7 +1548,7 @@ function storyAfterBout(g, f, foes, win, bout, lines) {
 const round5 = v => Math.round(v / 5) * 5;
 
 // The festival to come, and the two after it: the town knows its calendar. A festival is every third games day (which is
-// every fifteenth day while the arena is open, and none at all in a month when it is shut), and every other one the tournament.
+// every fifteenth day while the arena is open, and none at all while it is shut for building), and every other one the tournament.
 const FEST_GAMES = FESTIVAL_EVERY / GAMES_EVERY;
 function festType(day, prev) {
   if (gamesNo(day) % (FEST_GAMES * 2) === 0) return 'tourney';
@@ -2113,7 +2149,7 @@ function doctorePick(g) {
   if (g.injury > 0) return 'rest';
   if (g.fatigue > 60 || g.hp < maxHp(g) * 0.7) return 'rest';
   if (daysToGames() === 1 && (g.fatigue > 25 || g.hp < maxHp(g) * 0.9)) return 'rest';
-  const open = STATS.filter(k => g.stats[k] < 20);
+  const open = STATS.filter(k => g.stats[k] < STAT_CAP);
   if (!open.length) return canTeach(g) ? 'teach' : 'rest';
   const sorted = open.slice().sort((a, b) => g.pot[b] - g.pot[a] || g.stats[a] - g.stats[b]);
   if (open.length === 3 && g.pot[sorted[0]] - g.pot[sorted[2]] < 0.15) return 'spar';      // no skill comes easier than another: work them all
@@ -2212,20 +2248,21 @@ function endDay() {
     log(`${was} did not appear to defend the championship. ${foe ? `It passes to ${foe.name} of ${lapsed.house} without a blow struck.` : 'It stands empty.'}`, 'bad');
   }
   closeCard();
+  arenaHold();
   G.day++;
   if (G.festival.day < G.day) scheduleFestival();
   if (typeof rollAsks === 'function') rollAsks();      // somebody new at the fountain, perhaps (wilds.js)
   if (G.festival.day - G.day === 5) log(`Heralds cry it through the town: ${FESTIVALS[G.festival.type].name}, in five days.`, 'gold');
-  // Every fifth day is market day; while the arena is open it is a games day as well.
+  // Every fifth day is market day; unless the arena is shut for building, it is a games day as well.
   if (isMarketDay()) for (const k in G.patrons) G.patrons[k] = Math.max(0, G.patrons[k] - 1);
   if (isGamesDay()) { genRequest(); genBouts(); checkWishes(); } else { G.bouts = null; G.tourney = null; }
   if (isMarketDay()) {
     genMarket(); genHires(); genSmith(); genContracts(); postBounty();
     (G.annals = G.annals || []).push({ d: G.day, f: G.fame, c: G.denarii, w: G.tally.wins, l: G.tally.losses }); if (G.annals.length > 80) G.annals.shift();      // where the house stood, each market day
     if (isGamesDay()) log(G.field ? `Games are held today at the ${TIERS[tier()].name}, and your school is out in the country.` : `Games are held today at the ${TIERS[tier()].name}. Fresh stock at the market.`, G.field ? 'bad' : 'gold');
-    else log('Market day. The arena is shut this month, but there is fresh stock at the market and new work on the board.', 'gold');
+    else log('Market day. The arena is shut for the building, but there is fresh stock at the market and new work on the board.', 'gold');
   }
-  if (G.day > 1 && G.day % MONTH === 1) log(arenaShut() ? `The games are over for the month. The arena is shut, and opens again in ${MONTH} days: a month for training, for work, and for the road.` : 'The arena opens again today: a month of games, every fifth day.', 'gold');
+  if ((G.shuts || []).some(s => s[1] === G.day)) log(`The scaffolding is down, and the ${TIERS[tier()].name} opens today: games every fifth day, as before.`, 'gold');
 
   if (houseEmpty()) beginRuin('empty');
   if (!G.over && !G.ruin) jobsTick();
@@ -2357,7 +2394,7 @@ function houseCode() {
       W.put(fit >= 0 ? 1 : 0, 1); if (fit >= 0) W.put(fit, 4);
       W.put(relic >= 0 ? 1 : 0, 1); if (relic >= 0) W.put(relic, 6);
     });
-    const abil = (g.abil || []).map(id => ability(g, id)).filter(a => a >= 0).slice(0, 4), sig = ability(g, g.sig);
+    const abil = (g.abil || []).map(id => ability(g, id)).filter(a => a >= 0).slice(0, ABILITY_CARRY), sig = ability(g, g.sig);
     W.put(abil.length, 3); abil.forEach(a => W.put(a, 6));
     W.put(sig >= 0 ? 1 : 0, 1); if (sig >= 0) W.put(sig, 6);
     const mast = Object.keys(g.mast || {}).map(id => [ability(g, id), g.mast[id]]).filter(x => x[0] >= 0 && x[1] > 0).slice(0, 31);
@@ -2401,7 +2438,7 @@ function readMan(o) {
   if (!name) return null;
   const origin = ORIGINS.find(x => x.name === o.o) || ORIGINS[0], hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
   const stats = {};
-  STATS.forEach((k, i) => { stats[k] = whole(o.s[i], 1, 20); });
+  STATS.forEach((k, i) => { stats[k] = whole(o.s[i], 1, STAT_CAP); });
   const gear = emptyGear();
   if (Array.isArray(o.g)) SLOTS.forEach((sl, i) => {
     const x = o.g[i];
@@ -2424,7 +2461,7 @@ function readMan(o) {
     story: [], wish: null, lostTo: null, promise: null,
     scars: (Array.isArray(o.sc) ? o.sc : []).filter(s => Array.isArray(s) && SCAR_KINDS.includes(s[0])).slice(0, 7).map(s => ({ k: s[0], p: whole(s[1], 0, 5) })),
     xp: 0, rank: whole(o.r, 0, RANKS.length - 1), perkPending: 0, perkOffer: null,
-    abil: (Array.isArray(o.a) ? o.a : []).map(ability).filter(Boolean).slice(0, 4), sig: ability(o.sg), mast,
+    abil: (Array.isArray(o.a) ? o.a : []).map(ability).filter(Boolean).slice(0, ABILITY_CARRY), sig: ability(o.sg), mast,
     look: { skin: hex(o.sk) ? o.sk : origin.skin, hair: hex(o.h) ? o.h : origin.hair[0] },
     face: whole(o.f, 0, 96), vs: { w: 0, l: 0 }, slew: [],
   };
@@ -2694,7 +2731,7 @@ const EVENTS = {
     make: () => ({ g: pick(fit()).id, cost: 60 + tier() * 30 }),
     text: c => `A retired gladiator, who won his freedom in the arena long ago, offers to train <b>${gn(c.g)}</b> for a day. He wants ${c.cost} denarii.`,
     opts: [
-      { label: c => `Pay ${c.cost} denarii (skill +1)`, ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (g && g.stats.skl < 20) g.stats.skl++; return `After a day of his training, ${gn(c.g)} is a better fighter. Skill +1.`; } },
+      { label: c => `Pay ${c.cost} denarii (skill +1)`, ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (g && g.stats.skl < STAT_CAP) g.stats.skl++; return `After a day of his training, ${gn(c.g)} is a better fighter. Skill +1.`; } },
       { label: () => 'Send him away', run: () => 'He shrugs, and goes off to offer his lessons to another school.' },
     ],
   },
@@ -3079,7 +3116,7 @@ const EVENTS = {
     opts: [
       { label: () => 'Let him teach (a stat +1 for the pupil; tiring for both)', run: c => {
         const a = byId(c.a), b = byId(c.b); if (!a || !b) return 'Nothing comes of it.';
-        const up = b.stats[c.s] < 20; if (up) b.stats[c.s]++; evTire(a, 18); evTire(b, 18);
+        const up = b.stats[c.s] < STAT_CAP; if (up) b.stats[c.s]++; evTire(a, 18); evTire(b, 18);
         const friends = makeBond(a, b, 'friend');
         return `${a.name} trains ${b.name} hard for a week, and both are much more tired. ${up ? `${b.name} gains ${STAT_NAMES[c.s]} +1.` : `${b.name} had nothing left to learn from him there.`}${friends ? ' The two men are now friends.' : ''}`;
       } },

@@ -18,8 +18,8 @@ const bar = (cls, v, m) => `<div class="bar ${cls}" role="img" aria-label="${BAR
 const TIPS = {
   day: 'Each day every fighter trains or rests, and you pay for food and wages.\nThe season only changes how the town looks. Each season lasts three months, and the year starts in spring.',
   denarii: 'Your money. The smaller figure is what a normal day earns or costs you after food, wages and the Guild stipend.\nIf you stay in debt too long the creditors take the ludus, and an heir starts again.',
-  fame: 'Fame comes from winning bouts, and exciting bouts earn more. Fame unlocks bigger arenas, with richer purses and stronger opponents.',
-  games: 'You can only fight bouts on a games day. The arena is open for 30 days, with games every fifth day, then shut for 30 days, then open again, and so on.\nEvery fifth day is also market day, whether the arena is open or shut: the slave dealer, the smith, the hiring hall and the contract board all get new stock.',
+  fame: 'Fame comes from winning bouts, and exciting bouts earn more. Fame unlocks bigger arenas, with richer purses and stronger opponents. Each time it does, the arena is shut for 30 days while the greater one is built.',
+  games: 'You can only fight bouts on a games day. There are games every fifth day. When your fame reaches a greater arena, the arena is shut for 30 days while it is built, and there are no games until it opens.\nEvery fifth day is also market day, whether the arena is open or shut: the slave dealer, the smith, the hiring hall and the contract board all get new stock.',
   skip: 'Runs the days forward to the next games. It stops early if an event needs a decision or men come home. While the arena is shut it runs to the next market day instead. Key: G',
   steward: 'Restarts the first-week tutorial from the beginning. The steward will also explain each new thing the first time it happens.',
   endday: 'Ends the day: every fighter trains or rests, you pay for food and wages, and the next day begins. Key: E',
@@ -33,8 +33,8 @@ const TIPS = {
   rating: 'Power is his three skills added together: how good he is today. Potential is his three talents added together: how fast he learns. A man with low power and high potential is worth the wait.',
   style: 'His style is his highest skill. Strength beats Agility, Agility beats Skill, Skill beats Strength. Against the style his own beats, he deals 10% more damage and takes 10% less. If his two highest skills are equal he has no style: no advantage and no weakness.',
   charge: 'The gold bar under his health in a fight. It fills slowly over time, and faster with every blow he lands or takes. When it is full he uses an ability. If he is your man, the fight pauses so you can choose which.',
-  abilities: 'Each skill teaches an ability at 5, 10 and 16. Which abilities he learns depends on his type of fighter. He takes four into the arena. Once he knows more than four, click an ability to add it to his four or take it out.',
-  autocast: 'Ask me: the fight pauses each time one of your men has a full charge, and you choose his ability (keys 1 to 4). Auto: your men choose for themselves and the fight never pauses.',
+  abilities: 'Each skill teaches an ability at 5, 10, 16, 22 and 28. Which abilities he learns depends on his type of fighter. He takes five into the arena. Once he knows more than five, click an ability to add it to his five or take it out.',
+  autocast: 'Ask me: the fight pauses each time one of your men has a full charge, and you choose his ability (keys 1 to 5). Auto: your men choose for themselves and the fight never pauses.',
   skl: 'Skill: more of his blows land, more are critical hits, and he blocks more if he carries a shield. A fighter whose highest skill is Skill has the edge over a Strength fighter, and is at a disadvantage against an Agility fighter. Teaches an ability at 5, 10 and 16.',
   talent: 'Talent: how quickly this skill improves with training. One star is slow, five is exceptional.',
   hidden: 'A recruit\'s talent is hidden. Hire a scout to see it before you buy.',
@@ -273,7 +273,7 @@ const TUTORIAL = [
   { tab: 'ludus', target: '[data-act=dtab][data-v=abil]', until: () => ui.tab === 'ludus' && ui.dtab === 'abil',
     text: 'A dossier has five pages. <b>Open Abilities</b>. You can also move between pages with the left and right arrow keys.' },
   { tab: 'ludus', target: '.abcols',
-    text: 'Each type of fighter learns his own abilities: one when a skill reaches 5, another at 10, a third at 16. He takes four into the arena. In a fight his gold bar fills as he lands and takes blows. When it is full he uses an ability, and you are asked which one.' },
+    text: 'Each type of fighter learns his own abilities: one when a skill reaches 5, another at 10, a third at 16, and two more past 20. He takes five into the arena. In a fight his gold bar fills as he lands and takes blows. When it is full he uses an ability, and you are asked which one.' },
   { tab: 'ludus', target: '[data-act=dtab][data-v=gear]', until: () => ui.tab === 'ludus' && ui.dtab === 'gear',
     text: 'Now <b>open Gear</b>.' },
   { tab: 'ludus', target: '.gearlist',
@@ -295,7 +295,7 @@ const TUTORIAL = [
   { tab: 'facilities', target: '#view .schoolbar',
     text: 'Here you hire staff, improve the house and set the rations. Each item says exactly what it gives. The school\'s own buildings (barracks, training ground, infirmary, baths) are improved at the <b>Ludus</b>: press <b>The school</b> there. The doctore is hired there too, and the stables are there. Everything costs money, either once or every day: this strip shows what a day costs and how long your money will last. A doctore lets men spar; an infirmary keeps more of the fallen alive. Do not spend everything you have: stay in debt too long and the creditors take the house.' },
   { ch: 'The games', target: '[data-act=skipdays]', until: () => isGamesDay(),
-    text: 'Games are held every fifth day for a month. Then the arena shuts for a month, and then it opens again. <b>To the games</b> (the G key) runs the days forward to the next games, stopping if anything needs you. Set your men to train first.' },
+    text: 'Games are held every fifth day. Only when your fame earns the school a greater arena does it shut, for a month, while the new one is built. <b>To the games</b> (the G key) runs the days forward to the next games, stopping if anything needs you. Set your men to train first.' },
   { target: '#village', go: 'arena', until: () => ui.tab === 'arena' || !isGamesDay(),
     text: 'It is a games day. The arena stands outside the walls, north of the east road: the number beside the <b>gate</b> is how many bouts are waiting there. <b>Go out at the east gate</b>, at the end of the upper street, and on the map beyond it click the <b>Arena</b>: the school walks to its door and goes in. It costs no time.' },
   { tab: 'arena', target: '.bout:not(.done)', until: () => !G.bouts || G.bouts.some(b => b.done),
@@ -305,24 +305,22 @@ const TUTORIAL = [
 ];
 
 // Things he explains the first time they happen. `when` returns whatever the text needs, or nothing.
-const SHUT_WARN = 12;             // how many days before the arena shuts he speaks of it
 const shutNew = () => !Object.keys(tutorState().seen).some(k => /^shut\d/.test(k));      // has he never yet spoken of a shut month?
 const HINTS = [
   { id: 'debt', when: () => G.denarii < 0,
     text: () => `We are in debt, dominus. If we stay in debt for ${graceDays()} days in a row, the creditors take the house, and morale falls every day we owe money. Sell a man, cut the rations, dismiss staff, or win a purse.` },
   { id: 'thin', when: () => { const net = stipend() - upkeep(); return net < 0 && G.denarii >= 0 && Math.floor(G.denarii / -net) < daysToGames(); },
     text: () => 'At this rate we run out of money before the next games, dominus. <b>Household</b> shows where it goes. Cheaper rations, one wage less, or a contract that pays before then would see us through.' },
-  // The month the arena is shut is where a school is ruined. He speaks of the first one when it is twelve days off, with
-  // three games still to come; of a later one only if the purse will not last it. Each has an id of its own, so that he
-  // can speak again another year.
-  { id: () => 'shut' + Math.ceil(G.day / (MONTH * 2)), when: () => { const s = shutAhead(); return s && s.left <= SHUT_WARN && !G.field && (shutNew() || G.denarii < s.cost) && s; },
+  // The month the arena is shut for building is where a school is ruined. He speaks of the first when it happens; of a
+  // later one only if the purse will not last it. Each has an id of its own, so that he can speak again at the next.
+  { id: () => 'shut' + (G.shuts || []).length, when: () => { const s = shutAhead(); return s && !G.field && (shutNew() || G.denarii < s.cost) && s; },
     text: s => {
-      const have = Math.max(0, G.denarii), lack = s.cost - G.denarii, when = `The arena shuts in <b>${s.left} ${s.left === 1 ? 'day' : 'days'}</b>, dominus`;
-      if (!shutNew()) return `${when}. At today's rate the wait until the games on day ${s.back} will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Keep the next purses, or find work for the month.`;
+      const have = Math.max(0, G.denarii), lack = s.cost - G.denarii, when = `The arena is shut for the building for <b>${s.left} ${s.left === 1 ? 'day' : 'days'}</b> more, dominus`;
+      if (!shutNew()) return `${when}. At today's rate the wait until the games on day ${s.back} will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Spend nothing we need not, and find work for the month.`;
       const money = !s.cost ? 'The Guild\'s stipend covers our food and wages, so the wait costs us nothing.'
-        : lack > 0 ? `At today's rate the wait will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Keep the next purses rather than spend them.`
+        : lack > 0 ? `At today's rate the wait will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Spend nothing we need not.`
         : `At today's rate the wait will cost about <b>${s.cost} denarii</b>. We have ${have}, which is enough if it is not spent first.`;
-      return `${when}, and stays shut for a month. There are no games and no purses until day ${s.back}, but food and wages go on. ${money} While it is shut, <b>Contracts</b> and the country beyond the <b>east gate</b> still pay.`;
+      return `Our name has outgrown the arena, dominus, and they are building a greater one. ${when}: there are no games and no purses until day ${s.back}, but food and wages go on. ${money} While it is shut, <b>Contracts</b> and the country beyond the <b>east gate</b> still pay. It will be so each time our fame reaches a greater arena.`;
     } },
   { id: 'field1', when: () => G.field && G.field.far,
     text: () => 'This is the province, dominus, and the whole school is with you. Move the column with <b>W A S D</b> or by clicking. The map is uncovered as you walk. <b>Marching takes time</b>: the bar at the top left shows how much of today\'s march is left, and when it runs out night falls and a day passes. Point at any spot to see how many days away it is. Once you set out, the days left are counted at the bottom of the map. Going into a place takes a day, and so does making camp (<b>E</b>). <b>M</b> shows the whole map. To go home, walk back in at the town gate.' },
@@ -340,8 +338,8 @@ const HINTS = [
     text: g => `<b>${g.name}</b> has earned a new rank. Open his dossier and press <b>Choose a perk</b>. You pick one of three, and the choice is permanent.` },
   { id: 'spent', when: () => G.roster.find(g => g.fatigue > 75 && g.injury <= 0 && !g.away),
     text: g => `<b>${g.name}</b> is exhausted. His charge fills slowly in a fight, and if he trains like this he may be injured. A day or two of rest fixes it${G.autoRest ? '. He will rest without being told while the box above the roster is ticked' : ''}.` },
-  { id: 'choose', when: () => G.roster.find(g => abilitiesKnown(g).length > 4),
-    text: g => `<b>${g.name}</b> now knows more than four abilities, and only four go with him into the arena. On the <b>Abilities</b> page of his dossier, click an ability to take it out, and another to put it in.` },
+  { id: 'choose', when: () => G.roster.find(g => abilitiesKnown(g).length > ABILITY_CARRY),
+    text: g => `<b>${g.name}</b> now knows more than five abilities, and only five go with him into the arena. On the <b>Abilities</b> page of his dossier, click an ability to take it out, and another to put it in.` },
   { id: 'idle', when: () => G.day >= 3 && !isGamesDay() && G.roster.find(g => !g.away && g.injury <= 0 && g.activity === 'rest' && g.hp >= maxHp(g) && g.fatigue <= 0),
     text: g => `<b>${g.name}</b> is resting although he is healthy and not tired: a day of training wasted. Set him to train a skill with the buttons on his row, or with keys 1 to 5.` },
   { id: 'full', when: () => G.roster.length >= capacity() && G.day >= 2,
@@ -533,7 +531,7 @@ function helpModal() {
   const keys = (title, rows) => `<div class="hsec"><h3>${title}</h3><table class="keys">${rows.map(([k, t]) => `<tr><td><b>${k}</b></td><td>${t}</td></tr>`).join('')}</table></div>`;
   const pages = {
     basics: () => sec('Time', 'Nothing happens until you <b>end the day</b>. Each day every man trains one skill, spars or rests, and you pay for food and wages. Every fifth day is <b>market day</b>: the market, the smith, the hiring hall and the contract board all get new stock.')
-      + sec('The arena\'s year', 'For a month, every market day is also a <b>games</b> day. Then the arena is <b>shut for a month</b>: no bouts, no purses and no festivals, though the town carries on as usual. Use that month for training, contracts, and trips out of the east gate. Then the arena opens again, and the cycle repeats. The side bar always shows how long it is until the next games.')
+      + sec('The arena\'s year', 'Every market day is also a <b>games</b> day. Each time your fame reaches a greater arena, the arena is <b>shut for a month</b> from the next day while it is built: no bouts, no purses and no festivals, though the town carries on as usual. Use that month for training, contracts, and trips out of the east gate. Then the new arena opens, and the games go on as before. The side bar always shows how long it is until the next games.')
       + sec('The aim', `Win bouts for purses and <b>fame</b>. Fame opens bigger arenas, and at ${FINAL_FAME} the Emperor sends for you. If you lose every man, or stay in debt beyond the days of grace, the house falls.`)
       + sec('Money', 'Purses, wagers, contracts and the Guild\'s stipend bring money in. Food, wages, men and gear take it out. The ledger under <b>Household</b> shows each day\'s balance.')
       + sec('Debt and heirs', 'When your money falls below zero the creditors allow a few days of grace, and then take the ludus. That is not the end: an heir starts again with whatever the family managed to keep, and legacy points buy a better start. The same happens if you lose every man and cannot afford another.')
@@ -542,7 +540,7 @@ function helpModal() {
     fighters: () => sec('Three skills', '<b>Strength</b> hits harder and gives more health. <b>Agility</b> attacks faster and dodges. <b>Skill</b> lands more blows, scores more critical hits and blocks. <b>Power</b> is the three added together.')
       + sec('Style', 'A man\'s highest skill is his style. <b>Strength beats Agility, Agility beats Skill, Skill beats Strength</b>: the style with the edge hits 10% harder. If his two highest skills are equal he has no style: no edge and no weakness.')
       + sec('Training', 'Train a skill and its bar fills. When the bar is full, the skill goes up by one. <b>Potential</b> (the stars) is how fast he learns it. Training tires him. A tired man trains worse and fights worse, and an exhausted one must rest.')
-      + sec('Abilities', 'Each skill teaches an ability at 5, 10 and 16, different for each type of fighter. He takes four into a fight. Once he knows more than four, choose which on his Abilities page.')
+      + sec('Abilities', 'Each skill teaches an ability at 5, 10, 16, 22 and 28, different for each type of fighter. He takes five into a fight. Once he knows more than five, choose which on his Abilities page.')
       + sec('Rank and perks', 'Fights give experience, experience raises his rank, and each new rank lets you choose a perk. The traits he arrived with, good and bad, are permanent.')
       + sec('Morale, wounds, bonds', 'Low morale makes a man worse at everything. Wounds keep him out for days: an infirmary and a medicus shorten that. Men make friends and rivals. A man grieves when a friend dies, and may swear revenge.')
       + sec('Freedom', 'After eight victories you may free a man by granting him the wooden sword. He leaves, the school gains fame, and every man left in the yard gains morale. If you promise a man his freedom, keep the promise.'),
@@ -578,7 +576,7 @@ function helpModal() {
       <div class="hsec"><h3>On the province map</h3><p>Skulls beside a place: how dangerous it is, one to five. A gold name: a place you have marked, or one that somebody has asked you to go to.</p></div>`,
     keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
       + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place outside the walls, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the day'], ['G', 'skip ahead to the next games (or to market day, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
-      + keys('In a fight', [['1 to 4', 'choose the ability'], ['A', 'let him choose this once'], ['Space', 'pause'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
+      + keys('In a fight', [['1 to 5', 'choose the ability'], ['A', 'let him choose this once'], ['Space', 'pause'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
       + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home']]),
   };
   return `<div class="help"><h2>How to run a ludus</h2>
@@ -620,6 +618,7 @@ function render() {
   if (G && !G.field) tabHome();
   { const y = $('#yard'); if (y) { if (!y.dataset.home) y.dataset.home = y.dataset.tip; y.dataset.tip = ui.tab !== 'ludus' && PLACE_TIPS[ui.tab] ? PLACE_TIPS[ui.tab] : y.dataset.home; } }      // the picture's tooltip follows the picture
   if (G) SFX.mood({ tense: G.denarii < 0, festive: isGamesDay() });       // the yard's tune darkens in debt, and gains a drum on games days
+  if (G && typeof arenaHold === 'function') arenaHold();      // fame has reached a greater arena: it is shut from tomorrow (sim.js)
   renderTop(); renderTabs(); renderView(); paintPortraits();
   // a browser may briefly pair a cached page with newer scripts; never let a missing yard stop the game
   if (typeof startYard === 'function') startYard();
@@ -815,7 +814,7 @@ function todayNote(g) {
     return `<b>Teaching.</b>${byDoc} ${pupils.length ? `${namesOf(pupils)} ${pupils.length === 1 ? 'learns' : 'learn'} ${Math.round((0.2 + 0.05 * g.rank) * 100)}% faster for it.` : '<span class="bad">Nobody is training a skill he is clearly better at, so his day is wasted.</span>'} He barely tires.`;
   }
   const spar = g.activity === 'spar', sb = spar ? sparBonus(g) : 1, rate = trainRate(g) * sb, tire = trainTire(g, spar);
-  const days = s => g.stats[s] >= 20 ? 0 : Math.max(1, Math.ceil((needProg(g.stats[s]) - g.prog[s]) / (rate * g.pot[s] * (spar ? 0.32 : 1) * (1 + teachBonus(g, s)))));
+  const days = s => g.stats[s] >= STAT_CAP ? 0 : Math.max(1, Math.ceil((needProg(g.stats[s]) - g.prog[s]) / (rate * g.pot[s] * (spar ? 0.32 : 1) * (1 + teachBonus(g, s)))));
   const gains = (spar ? STATS : [g.activity]).map(s => { const d = days(s); return d ? `${STAT_NAMES[s]} ${g.stats[s] + 1} in ${d} day${d === 1 ? '' : 's'}` : `${STAT_NAMES[s]} can go no higher`; }).join(', ');
   const left = Math.max(0, Math.ceil((75 - g.fatigue) / tire));
   const warn = g.fatigue > 75 ? '<span class="bad">He is exhausted and may be injured.</span>' : left <= 1 ? '<span class="bad">Exhausted after today.</span>' : `Exhausted in ${left} days at this pace.`;
@@ -878,7 +877,7 @@ function faceTip(g) {
 const DTABS = [['stats', 'Stats'], ['abil', 'Abilities'], ['gear', 'Gear'], ['story', 'Story'], ['orders', 'Orders']];
 // Everything his fighting style can learn, skill by skill: what he carries, what he knows, what is still locked.
 function abilityBlock(g) {
-  const known = abilitiesKnown(g), carried = abilitiesOf(g), choose = known.length > 4, sigA = signatureOf(g);
+  const known = abilitiesKnown(g), carried = abilitiesOf(g), choose = known.length > ABILITY_CARRY, sigA = signatureOf(g);
   const pace = Math.round((g.traits.includes('ironlungs') ? 1.25 : 1) * (1 - g.fatigue / 250) * 100);
   const rows = STATS.map(k => `<div class="abgroup"><div class="abhead">${ic(k)} ${STAT_NAMES[k]} <b class="num">${g.stats[k]}</b>${(a => a ? `<small>${a.at - g.stats[k]} to go</small>` : '<small>all learned</small>')(abilityNext(g, k))}</div>${ABILITIES[g.cls][k].map(a => {
     const has = known.includes(a), on = carried.includes(a), mr = masteryRank(g, a.id), uses = masteryUses(g, a.id), sig = sigA === a;
@@ -887,7 +886,7 @@ function abilityBlock(g) {
     return `<div class="ab ${has ? (on ? 'on' : 'known') : 'locked'} ${sig ? 'sigd' : ''}" ${has && choose ? `data-act="abil" data-v="${g.id}" data-w="${a.id}"` : ''}>
       <b>${a.name}</b> ${mast}<small>${has ? (on ? 'carried' : 'known') : `at ${STAT_NAMES[k]} ${a.at}`}</small>${star}<div class="dim"${tip(a.desc)}>${a.desc}</div></div>`;
   }).join('')}</div>`).join('');
-  return `<div${tip('abilities')} style="font-size:13px;margin-bottom:6px">${known.length ? `He knows <b>${known.length}</b> and carries <b>${carried.length}</b>.${choose ? ' Click an ability to add it to his four or take it out.' : ''} ${sigA ? `His signature is <b class="gold">${sigA.name}</b>.` : 'Star one he carries to make it his signature.'} Abilities grow stronger with use.` : 'He has no abilities yet: the first comes when a skill reaches 5. Until then a full charge is spent on one heavy blow.'} <span${tip('How fast his gold bar fills in a fight. Fatigue slows it; rest restores it.')} class="${pace < 85 ? 'bad' : 'dim'}">His charge fills at ${pace}% of full pace${pace < 85 ? ': he is tired' : ''}.</span></div><div class="abcols">${rows}</div>`;
+  return `<div${tip('abilities')} style="font-size:13px;margin-bottom:6px">${known.length ? `He knows <b>${known.length}</b> and carries <b>${carried.length}</b>.${choose ? ' Click an ability to add it to his five or take it out.' : ''} ${sigA ? `His signature is <b class="gold">${sigA.name}</b>.` : 'Star one he carries to make it his signature.'} Abilities grow stronger with use.` : 'He has no abilities yet: the first comes when a skill reaches 5. Until then a full charge is spent on one heavy blow.'} <span${tip('How fast his gold bar fills in a fight. Fatigue slows it; rest restores it.')} class="${pace < 85 ? 'bad' : 'dim'}">His charge fills at ${pace}% of full pace${pace < 85 ? ': he is tired' : ''}.</span></div><div class="abcols">${rows}</div>`;
 }
 
 function gladDetail(g) {
@@ -941,7 +940,7 @@ function villageStatus(key) {
   const here = G.roster.filter(g => !g.away), hurt = G.roster.filter(g => g.injury > 0).length, away = G.roster.length - here.length;
   if (key === 'ludus') return `${G.roster.filter(canFight).length} FIT TO FIGHT${hurt ? `, ${hurt} HURT` : ''}${away ? `, ${away} AWAY` : ''}${G.roster.some(g => g.perkPending > 0) ? ', A PERK TO CHOOSE' : ''}`;
   if (key === 'facilities') return `PURSE ${G.denarii}, ${net >= 0 ? '+' : ''}${net} A DAY${G.denarii < 0 ? ' - THE CREDITORS ARE AT THE DOOR' : ''}`;
-  if (key === 'arena') { const open = (G.bouts || []).filter(b => !b.done).length; return isGamesDay() ? (open ? `${open} BOUT${open === 1 ? '' : 'S'} WAITING TODAY` : 'THE DAY\'S BOUTS ARE DONE') : arenaShut() ? `SHUT FOR THE MONTH, GAMES ${when(dg)}` : `GAMES ${when(dg)}`; }
+  if (key === 'arena') { const open = (G.bouts || []).filter(b => !b.done).length; return isGamesDay() ? (open ? `${open} BOUT${open === 1 ? '' : 'S'} WAITING TODAY` : 'THE DAY\'S BOUTS ARE DONE') : arenaShut() ? `SHUT FOR BUILDING, GAMES ${when(dg)}` : `GAMES ${when(dg)}`; }
   if (key === 'market') return `${G.market.length} FOR SALE, ${Math.max(0, capacity() - G.roster.length)} CELL${capacity() - G.roster.length === 1 ? '' : 'S'} FREE, FRESH STOCK ${when(daysToMarket())}`;
   if (key === 'smith') return `${G.smith.stock.length} PIECE${G.smith.stock.length === 1 ? '' : 'S'} FOR SALE${G.armoury.length ? `, ${G.armoury.length} SPARE ON YOUR RACKS` : ''}`;
   if (key === 'contracts') return `${G.contracts.length} OFFER${G.contracts.length === 1 ? '' : 'S'} OF WORK${G.contracts.some(c => c.asked) ? ', ONE ASKS FOR YOU BY NAME' : ''}${G.jobs.length ? `, ${G.jobs.length} OUTING${G.jobs.length === 1 ? '' : 'S'} UNDER WAY` : ''}`;
@@ -1213,10 +1212,10 @@ function viewArena() {
       if (cls !== 'bad') fitN++;
       return `<span class="chip rdy ${cls}"${tip(`${g.name}, ${CLASSES[g.cls].name}, might ${might(g)}: ${word}.`)}>${g.name} <span class="num">${might(g)}</span>${short ? ` <small>${short}</small>` : ''}</span>`;
     }).join('');
-    const shut = arenaShut(), last = !shut && gamesOn(G.day + dg) && !gamesMonth(G.day + dg + GAMES_EVERY);
+    const shut = arenaShut(), soon = !shut && !!shutSpan(G.day + 1);
     return `<div class="fill even">
-    <div><h2>${shut ? 'The arena is shut' : 'The arena is quiet'} <small>${shut ? `it opens in ${monthEnds() - G.day} day${monthEnds() - G.day === 1 ? '' : 's'}` : `the next games are in ${dg} day${dg === 1 ? '' : 's'}`}</small></h2><div class="pane" data-pane="quiet">
-      <div class="quietnote">${shut ? `The games are over for the month, and the first after the gates open are in <b>${dg}</b> days. Until then there are no purses to be won here: train your men, hire them out, or take them out by the east gate.` : `Train, rest and arm your fighters until then.${last ? ' They are the last games of the month: after them the arena is shut for thirty days.' : ''}`}</div>
+    <div><h2>${shut ? 'The arena is shut' : 'The arena is quiet'} <small>${shut ? `it opens in ${arenaOpens() - G.day} day${arenaOpens() - G.day === 1 ? '' : 's'}` : `the next games are in ${dg} day${dg === 1 ? '' : 's'}`}</small></h2><div class="pane" data-pane="quiet">
+      <div class="quietnote">${shut ? `A greater arena is being built, and the first games after the gates open are in <b>${dg}</b> days. Until then there are no purses to be won here: train your men, hire them out, or take them out by the east gate.` : `Train, rest and arm your fighters until then.${soon ? ' From tomorrow the arena is shut for thirty days, while a greater one is built.' : ''}`}</div>
       <div class="subhead"><span>Who will be ready</span><small>${G.roster.length ? `${fitN} of ${G.roster.length}, as things stand` : ''}</small></div>
       <div class="readymen">${ready || '<span class="dim">You have no fighters.</span>'}</div>${lastGames()}</div></div>
     <div><h2>The road to Rome <small${tip('Fame opens greater arenas, with richer purses and deadlier opponents. The fame of a bout grows with the excitement of the crowd, and beating a house that stands above you earns more.')}>fame <b class="num">${G.fame}</b> &middot; ${G.fame < FINAL_FAME ? `the Emperor summons at ${FINAL_FAME}` : '<span class="gold">the Emperor summons you</span>'}</small></h2><div class="pane" data-pane="road">${road}${festivalNote()}${arenaStandings()}</div></div>
@@ -1363,7 +1362,7 @@ function viewMarket() {
 
 // Where morale settles on these rations, with the cook and the Temple counted in.
 const moraleAt = i => Math.min(100, moraleBase(i));
-const grade = n => `<span class="pips" role="img" aria-label="${n} of 3">${'●'.repeat(n)}${'○'.repeat(3 - n)}</span>`;
+const grade = (n, of) => `<span class="pips" role="img" aria-label="${n} of ${of || 3}">${'●'.repeat(n)}${'○'.repeat(Math.max(0, (of || 3) - n))}</span>`;
 
 // The buildings of the school itself are improved at the school; the rest belong to the house.
 const SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eagle'];
@@ -1371,17 +1370,17 @@ const SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eag
 const facNeed = k => k === 'eagle' && (G.fac.stables || 0) < 1 ? 'Build the stables first: a bird needs a mews.' : '';
 function facTile(k) {
   const f = FACILITIES[k], l = G.fac[k] || 0, cost = FAC_COST[l], need = facNeed(k), verb = k === 'eagle' ? (l ? 'Train' : 'Buy') : 'Improve';
-  return `<div class="htile"${tip(`${f.desc}\nNow: ${f.effect(l)}.${l < 3 ? `\nNext: ${f.effect(l + 1)}.` : ''}${need ? '\n' + need : ''}`)}><div class="hh"><b>${f.name}</b>${grade(l)}</div>
+  return `<div class="htile"${tip(`${f.desc}\nNow: ${f.effect(l)}.${l < facMax(k) ? `\nNext: ${f.effect(l + 1)}.` : ''}${need ? '\n' + need : ''}`)}><div class="hh"><b>${f.name}</b>${grade(l, facMax(k))}</div>
       <small>${f.effect(l)}.</small>
-      ${l < 3 ? `<button class="mini" data-act="build" data-v="${k}" ${G.denarii < cost || need ? 'disabled' : ''}>${verb} &mdash; ${cost}</button>` : `<span class="done">${k === 'eagle' ? 'Fully trained' : 'Fully built'}</span>`}</div>`;
+      ${l < facMax(k) ? `<button class="mini" data-act="build" data-v="${k}" ${G.denarii < cost || need ? 'disabled' : ''}>${verb} &mdash; ${cost}</button>` : `<span class="done">${k === 'eagle' ? 'Fully trained' : 'Fully built'}</span>`}</div>`;
 }
 // A post in the household: who holds it, with what he may be raised to, or the empty post and how to fill it.
 function staffTile(k) {
   const r = STAFF_ROLES[k], st = G.staff[k], armed = ui.fireArm === k, offers = G.hires.filter(h => h.role === k).length;
   return st
-    ? `<div class="htile"${tip(r.desc(st.skill))}><div class="hh"><b>${r.name}</b>${grade(st.skill)}<span class="end num dim">${st.wage ? st.wage + ' a day' : 'no wage'}</span></div>
+    ? `<div class="htile"${tip(r.desc(st.skill))}><div class="hh"><b>${r.name}</b>${grade(st.skill, staffMax(k))}<span class="end num dim">${st.wage ? st.wage + ' a day' : 'no wage'}</span></div>
         <small>${st.name}, ${STAFF_GRADES[st.skill].toLowerCase()}, ${servedDays(st)} day${servedDays(st) === 1 ? '' : 's'} in the post. ${r.desc(st.skill)}</small>
-        <div class="hbtns">${st.skill < 3 ? `<button class="mini ${raiseBlock(k) ? '' : 'primary'}" data-act="raise" data-v="${k}" ${raiseBlock(k) ? 'disabled' : ''}${tip(`Raise him to ${STAFF_GRADES[st.skill + 1].toLowerCase()}: ${r.desc(st.skill + 1)}\nIt costs less than hiring a new man of that grade${st.wage ? `, and his wage goes to ${1 + 2 * (st.skill + 1)} a day` : ''}. A man must have served ${raiseDays(st)} days first.${raiseBlock(k) ? '\n' + raiseBlock(k) : ''}`)}>Raise &mdash; ${raiseCost(st)}</button>` : ''}<button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button></div></div>`
+        <div class="hbtns">${st.skill < staffMax(k) ? `<button class="mini ${raiseBlock(k) ? '' : 'primary'}" data-act="raise" data-v="${k}" ${raiseBlock(k) ? 'disabled' : ''}${tip(`Raise him to ${STAFF_GRADES[st.skill + 1].toLowerCase()}: ${r.desc(st.skill + 1)}\nIt costs less than hiring a new man of that grade${st.wage ? `, and his wage goes to ${1 + 2 * (st.skill + 1)} a day` : ''}. A man must have served ${raiseDays(st)} days first.${raiseBlock(k) ? '\n' + raiseBlock(k) : ''}`)}>Raise &mdash; ${raiseCost(st)}</button>` : ''}<button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button></div></div>`
     : `<div class="htile vacant"${tip(`A journeyman would give: ${r.desc(1)}`)}><div class="hh"><b>${r.name}</b><span class="end ${offers ? 'gold' : 'dim'}">${offers ? (LUDUS_POSTS.includes(k) ? 'one is asking, below' : 'one in the hall') : 'post vacant'}</span></div>
         <small>${r.desc(1)}</small>
         ${offers ? '' : `<div class="hbtns"><button class="mini" data-act="seek" data-v="${k}" ${seekBlock(k) ? 'disabled' : ''}${tip(`Pay to send for one: a ${r.name.toLowerCase()} will be ${LUDUS_POSTS.includes(k) ? 'at the gate of the school' : 'in the hall'} on the next market day, and he will be as good as this town can offer. The money is spent whether or not you hire him. You can only send for one man at a time.${seekBlock(k) ? '\n' + seekBlock(k) : ''}`)}>${G.hireOrder === k ? 'Sent for' : `Send for one &mdash; ${seekCost()}`}</button></div>`}</div>`;
@@ -1397,8 +1396,8 @@ function hireTile(h) {
 // Buildings that stand somewhere else in town, the post that goes with the forge, and the one kept at the school.
 const ELSEWHERE_FACS = { shrine: 'Patrons' }, SMITH_POSTS = ['faber'], LUDUS_POSTS = ['doctore'], AWAY_POSTS = SMITH_POSTS.concat(LUDUS_POSTS);
 function facButton(k) {
-  const f = FACILITIES[k], l = G.fac[k] || 0, cost = FAC_COST[l], short = l < 3 && G.denarii < cost;
-  return `<button class="mini facbtn" data-act="build" data-v="${k}" ${l >= 3 || short ? 'disabled' : ''}${tip(`${f.name}: ${f.desc}\nNow: ${f.effect(l)}.${l < 3 ? `\nNext, for ${cost} denarii: ${f.effect(l + 1)}.${short ? `\nYou are ${cost - G.denarii} denarii short.` : ''}` : '\nFully built.'}`)}>${f.name.split(' ')[0]} ${grade(l)}${l < 3 ? ` &mdash; ${cost}` : ''}</button>`;
+  const f = FACILITIES[k], l = G.fac[k] || 0, cost = FAC_COST[l], top = facMax(k), short = l < top && G.denarii < cost;
+  return `<button class="mini facbtn" data-act="build" data-v="${k}" ${l >= top || short ? 'disabled' : ''}${tip(`${f.name}: ${f.desc}\nNow: ${f.effect(l)}.${l < top ? `\nNext, for ${cost} denarii: ${f.effect(l + 1)}.${short ? `\nYou are ${cost - G.denarii} denarii short.` : ''}` : '\nFully built.'}`)}>${f.name.split(' ')[0]} ${grade(l, top)}${l < top ? ` &mdash; ${cost}` : ''}</button>`;
 }
 // The armourer's post, kept at the forge: who holds it, or who would take it.
 function armourerRow() {
@@ -2474,7 +2473,7 @@ function startFight(boutId, tourneyBout) {
     showModal(`<h2>Before he goes out</h2>
       <p>Your men fight by themselves, following their training and their standing orders. What you decide is which <b>abilities</b> they use.</p>
       <ul><li><b>The gold bar</b> under a man's health is his charge. It fills slowly over time, and faster with every blow he lands or takes.</li>
-      <li><b>When it is full, the fight pauses</b> and you choose which ability he uses: keys 1 to 4, or click. If you would rather your men chose for themselves, switch <b>Abilities</b> to auto, below the sand.</li>
+      <li><b>When it is full, the fight pauses</b> and you choose which ability he uses: keys 1 to 5, or click. If you would rather your men chose for themselves, switch <b>Abilities</b> to auto, below the sand.</li>
       <li><b>You also choose the target.</b> When more than one enemy is standing, click one on the sand or in the panel (or press T) to aim at him. <b>All on him</b> (F) makes all your men attack that enemy. <b>Hold it</b> (W) keeps the charge for a better moment.</li>
       <li><b>Styles.</b> Strength beats Agility, Agility beats Skill, Skill beats Strength. The marks on the bout card show whose style has the edge.</li>
       <li><b>Throw in the cloth</b> (key C): your worst-hurt man yields at once. A man who yields is spared far more often than one who is struck down. You can do it once per bout, and never in a fight to the death.</li></ul>
@@ -2991,7 +2990,7 @@ const ACTIONS = {
   school() { ui.school = !ui.school; render(); },
   build(v) {
     const l = G.fac[v] || 0;
-    if (l >= 3 || G.denarii < FAC_COST[l] || facNeed(v)) return;
+    if (l >= facMax(v) || G.denarii < FAC_COST[l] || facNeed(v)) return;
     G.denarii -= FAC_COST[l]; G.fac[v] = l + 1; if (v === 'stables') SFX.ui('gate'); else if (v === 'eagle') SFX.ui('discover');
     (G.works = G.works || {})[v] = G.day;      // it stands in scaffolding until the day is ended (worksTick in yard.js)
     log(`${FACILITIES[v].name} improved to level ${G.fac[v]}.`, 'gold');
@@ -3321,7 +3320,7 @@ function intro() {
     <p>Your uncle is dead and his gladiator school is yours: two fighters, a leaking roof, and 250 denarii.</p>
     <ul>
       <li>Set each fighter to <b>train</b> or <b>rest</b>, then end the day.</li>
-      <li>Every fifth day there are <b>games</b>: win bouts for purses and fame. After a month of games the arena shuts for a month, and then opens again.</li>
+      <li>Every fifth day there are <b>games</b>: win bouts for purses and fame. Each time your fame reaches a greater arena, it shuts for a month while that arena is built.</li>
       <li>Fame opens bigger arenas. At ${FINAL_FAME} fame, the Emperor sends for you.</li>
       <li>Between games, hire men out on <b>contracts</b>, arm them at the <b>Blacksmith</b>, hire staff under <b>Household</b> and win the favour of the powerful under <b>Patrons</b>.</li>
       <li>Tired or wounded men lose. Dead men stay dead.</li>
@@ -3356,11 +3355,11 @@ const DEV = {
     return `Advanced ${n} day${n === 1 ? '' : 's'} to day ${G.day}. Events on the way were skipped.`;
   },
   heal: () => { G.roster.forEach(g => { g.hp = maxHp(g); g.fatigue = 0; g.injury = 0; g.morale = 85; g.foughtDay = -1; }); return 'Everyone is healed, rested, cheerful and free to fight today.'; },
-  stats: v => { const g = devSel(); if (!g) return 'No fighter.'; STATS.forEach(k => { g.stats[k] = clamp(g.stats[k] + +v, 2, 20); }); g.hp = maxHp(g); return `${g.name}: every stat ${+v >= 0 ? '+' : ''}${v}.`; },
-  rank: () => { const g = devSel(); if (!g) return 'No fighter.'; if (g.rank >= RANKS.length - 1) return `${g.name} is already a Champion.`; g.xp = RANKS[g.rank + 1].xp; checkRank(g); return `${g.name} is now a ${RANKS[g.rank].name} with a perk to choose.`; },
+  stats: v => { const g = devSel(); if (!g) return 'No fighter.'; STATS.forEach(k => { g.stats[k] = clamp(g.stats[k] + +v, 2, STAT_CAP); }); g.hp = maxHp(g); return `${g.name}: every stat ${+v >= 0 ? '+' : ''}${v}.`; },
+  rank: () => { const g = devSel(); if (!g) return 'No fighter.'; if (g.rank >= RANKS.length - 1) return `${g.name} is already a ${RANKS[RANKS.length - 1].name}.`; g.xp = RANKS[g.rank + 1].xp; checkRank(g); return `${g.name} is now a ${RANKS[g.rank].name} with a perk to choose.`; },
   wins: () => { const g = devSel(); if (!g) return 'No fighter.'; g.wins += 3; G.tally.wins += 3; return `${g.name} has ${g.wins} victories.`; },
   recruit: v => {
-    const g = welcome(makeGladiator(v === 'champion' ? 62 : ENEMY_BUDGET[tier()] + 2));
+    const g = welcome(makeGladiator(v === 'champion' ? FINAL_BUDGET : ENEMY_BUDGET[tier()] + 2));
     if (v === 'champion') { g.rank = 3; g.xp = RANKS[3].xp; g.wins = 12; SLOTS.forEach(sl => { g.gear[sl] = makeItem(sl, 5, g.cls); }); g.hp = maxHp(g); }
     addStory(g, 'Appeared out of nowhere.'); G.roster.push(g); ui.sel = g.id;
     return `${g.name} the ${CLASSES[g.cls].name} joins${G.roster.length > capacity() ? ' (over the barracks limit)' : ''}.`;
@@ -3371,7 +3370,7 @@ const DEV = {
   kit: v => { const g = devSel(); if (!g) return 'No fighter.'; stripGear(g); SLOTS.forEach(sl => { g.gear[sl] = makeItem(sl, +v, g.cls); }); return `${g.name} wears a full ${RARITY[+v]} set; what he had is in the armoury.`; },
   loot: () => { for (let i = 0; i < 6; i++) { const sl = pick(SLOTS); G.armoury.push(makeItem(sl, rint(0, 6), pick(G.roster.length ? G.roster.map(g => g.cls) : Object.keys(CLASSES)))); } return 'Six random pieces added to the armoury.'; },
   smith: v => { if (v === 'restock') { genSmith(); return 'The blacksmith has new stock.'; } G.smith.level = clamp(G.smith.level + 1, 0, 4); genSmith(); return `Blacksmith is now a ${SMITH_NAMES[G.smith.level].toLowerCase()}, with new stock.`; },
-  fac: v => { Object.keys(G.fac).forEach(k => { G.fac[k] = v === 'max' ? 3 : v === 'zero' ? 0 : clamp(G.fac[k] + 1, 0, 3); }); return 'Facilities: ' + Object.entries(G.fac).map(([k, l]) => k + ' ' + l).join(', ') + '.'; },
+  fac: v => { Object.keys(G.fac).forEach(k => { G.fac[k] = v === 'max' ? facMax(k) : v === 'zero' ? 0 : clamp(G.fac[k] + 1, 0, facMax(k)); }); return 'Facilities: ' + Object.entries(G.fac).map(([k, l]) => k + ' ' + l).join(', ') + '.'; },
   staff: v => { if (v === 'none') { G.staff = {}; return 'All staff dismissed.'; } Object.keys(STAFF_ROLES).forEach(r => { G.staff[r] = { name: pick(STAFF_NAMES), skill: 3, wage: 0 }; }); return 'A master of every trade is hired, unpaid.'; },
   ration: v => { G.ration = +v; return `Rations: ${RATIONS[G.ration].name}.`; },
   favour: v => { Object.keys(G.patrons).forEach(k => favor(k, +v)); return 'Patron favour: ' + Object.entries(G.patrons).map(([k, f]) => k + ' ' + f).join(', ') + '.'; },
@@ -3446,7 +3445,7 @@ document.addEventListener('keydown', e => {
   if (ui.noKeys && e.key.length === 1 && e.key !== ' ') return;       // single keys are switched off: every one of them has a button
   if (e.key === 'h' || e.key === 'H' || e.key === 'F1') { e.preventDefault(); ACTIONS.help(); return; }
   const B = fight.B;
-  if (B.pick && /^[1-4]$/.test(e.key)) { const a = B.pick.abl[+e.key - 1]; if (a) { e.preventDefault(); ACTIONS.abpick(a.id); } }
+  if (B.pick && /^[1-5]$/.test(e.key)) { const a = B.pick.abl[+e.key - 1]; if (a) { e.preventDefault(); ACTIONS.abpick(a.id); } }
   else if (B.pick && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); ACTIONS.abpickai(); }
   else if (B.pick && (e.key === 't' || e.key === 'T' || (e.key === 'Tab' && (document.activeElement || document.body) === document.body && !document.documentElement.classList.contains('tabbing')))) { e.preventDefault(); ACTIONS.abnext(e.shiftKey ? -1 : 1); }
   else if (B.pick && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); ACTIONS.abmark(); }

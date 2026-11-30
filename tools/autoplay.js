@@ -14,10 +14,15 @@ let gearSpend = 0;
 const calib = {}; // predicted win chance bucket -> [fights, wins]
 const tierStats = [0,1,2,3,4].map(() => ({ bouts: 0, wins: 0, deaths: 0 }));
 
-// The careful player knows the arena shuts for a month. Through the month of games he puts by, a little more each day,
-// what the shut month and the days to its first games will cost; while it is shut he holds what is left to pay.
-// (A bot that kept six days' keep and no more was ruined in the shut month whenever it took no contracts.)
-function putBy() { return arenaShut() ? daysToGames() + 1 : Math.round((MONTH + GAMES_EVERY) * ((G.day - 1) % MONTH + 1) / MONTH); }
+// The careful player knows the arena shuts for a month when his fame reaches a greater one. As his fame climbs towards
+// it he puts by, a little more with every step, what that month and the days to its first games will cost; while it is
+// shut he holds what is left to pay. (A bot that kept six days' keep and no more was ruined with the arena shut
+// whenever it took no contracts.)
+function putBy() {
+  if (arenaShut() || shutSpan(G.day + 1)) return daysToGames() + 1;
+  const t = tier(), nx = TIERS[t + 1];
+  return nx ? Math.round((MONTH + GAMES_EVERY) * (G.fame - TIERS[t].fame) / (nx.fame - TIERS[t].fame)) : 0;
+}
 function reserve() { return upkeep() * (good ? Math.max(6, putBy()) : 6) + 30; }
 function spare() { return G.denarii - reserve(); }
 
@@ -67,10 +72,12 @@ function botSpend() {
   }
   for (const it of G.armoury.slice()) if (!wants(it)) sellItem(it.id);       // junk nobody needs
   if (G.smith.level < 4 && spare() > SMITH_COST[G.smith.level] + (good ? 250 : 600)) upgradeSmith();
+  // the doctore, once he is a master, is raised to the grade above it as soon as he has served his time
+  if (good && G.staff.doctore && G.staff.doctore.skill >= 3 && !raiseBlock('doctore') && spare() >= raiseCost(G.staff.doctore)) raiseStaff('doctore');
   // facilities
   const order = G.roster.length >= capacity() ? ['barracks', 'ground', 'infirmary', 'baths'] : ['ground', 'infirmary', 'baths', 'barracks'];
   for (const k of order) {
-    if (G.fac[k] < 3 && spare() >= FAC_COST[G.fac[k]] + (good ? 0 : 150)) { G.denarii -= FAC_COST[G.fac[k]]; G.fac[k]++; }
+    if (G.fac[k] < facMax(k) && spare() >= FAC_COST[G.fac[k]] + (good ? 0 : 150)) { G.denarii -= FAC_COST[G.fac[k]]; G.fac[k]++; }
   }
   G.ration = G.denarii > 500 ? 2 : G.denarii > 60 ? 1 : 0;
   if (good && G.denarii > 900 && G.patrons.magistrate < 60 && spare() > giftCost('magistrate') + 300) { const c = giftCost('magistrate'); G.denarii -= c; G.gifts.magistrate++; favor('magistrate', 10); }
@@ -82,7 +89,7 @@ function botTrain() {
     const tired = g.fatigue > (good ? 55 : 70) || g.hp < maxHp(g) * 0.75 || (daysToGames() <= 1 && g.fatigue > 25);
     if (tired) { g.activity = 'rest'; continue; }
     let best = 'str', bv = -1;
-    for (const s of STATS) { const v = bias[s] * g.pot[s] / (1 + g.stats[s] * 0.08); if (v > bv && g.stats[s] < 20) { bv = v; best = s; } }
+    for (const s of STATS) { const v = bias[s] * g.pot[s] / (1 + g.stats[s] * 0.08); if (v > bv && g.stats[s] < STAT_CAP) { bv = v; best = s; } }
     g.activity = good ? best : pick(STATS);
   }
 }
