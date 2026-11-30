@@ -6426,7 +6426,7 @@ function provFrame(ts) {
     const T = ts / 1000, dt = Math.min(0.25, Math.max(0, T - (prov.prev || T)));
     prov.last = ts; prov.prev = T;
     try {
-      if (busy || prov.big || prov.scene) villageStill(); else provStep(dt);      // (prov.scene: a place is being looked at, lands.js; nothing moves on the map meanwhile)
+      if (busy || prov.big) villageStill(); else if (prov.scene) landStep(dt); else provStep(dt);      // (prov.scene: a place is being looked at, lands.js; nothing moves on the map meanwhile, and the keys walk the lanista about the place)
       if (G.field && !(arena && !arena.hidden)) {
         // held still (a setting, or the system's wish for less motion), the map is painted while the column is on the move, the
         // mouse is over it or night is falling, and for a few frames after, and otherwise left as it is
