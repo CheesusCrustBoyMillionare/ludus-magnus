@@ -1166,3 +1166,132 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[BEACON.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
+
+// =====================================================================================================
+// A WRECK ON THE STRAND
+// On the Salt Shore, down the beach from the beacon, whose tower can be seen on the far point (lit, or not): a grain
+// ship driven in by a winter gale, on her side in the sand, her ribs grey and her mast down. Until the story of the
+// cold beacon is settled the wreckers are camped in her, with the keeper's oil stacked inside under a sail: their
+// captain before her, two at a fire, one on the bow keeping watch. What is done about them here is seen. Beaten, they
+// run off down the beach; and beaten or bought, the school carries the jars to its mule. Paid to look away, they stay
+// three nights; after that there is a second hulk in the surf, with her grain still in her, and nobody on the sand.
+// When the wreckers are gone an old man works the tide line with a sack, and the gulls have the ribs.
+// =====================================================================================================
+const WRECK = { name: 'A wreck on the strand' };
+const WRECK_JARS = [[330, 164, 1], [346, 168, 1], [362, 164, -1], [378, 168, -1], [318, 170, 1], [392, 164, -1], [352, 174, 1], [372, 174, -1]];      // (where each man stands to take up a jar)
+const WRECK_MULE = [[84, 178, -1], [96, 184, -1], [72, 186, 1], [108, 178, -1], [60, 172, 1], [118, 186, -1], [88, 190, -1], [50, 184, 1]];          // (and where he puts it on the mule)
+const WRECK_PICK = [[300, 163, 1], [334, 165, 1], [368, 163, -1], [402, 165, -1], [436, 163, -1], [272, 167, 1], [456, 166, -1], [350, 172, 1]];      // (and where each turns over what the sea left)
+function wreckFacts() {
+  const t = (wildMap().tales || {}).beacon || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WRECK.name), dark = end === 'dark', late = dark && G.day >= t.done + 3;
+  return { t, end, dark, lit: end === 'lit', late, crew: (!t.done && (t.step <= 1 || !!t.bought)) || (dark && !late), jars: (!t.done && t.step <= 1) || (dark && !late),
+    used: (wildMap().used || {})[WRECK.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[WRECK.name] = { key: 'land_wreck', facts: wreckFacts,
+  // the dry sand before her: the wreckers' fire and their boat, and whoever stands on it, are gone round
+  walk: { top: 162, foot: 188, start: [198, 184],
+    blocks(f) { const out = [[494, 168, 562, 180]];
+      if (f.crew) out.push([280, 176, 300, 183], [326, 169, 340, 175], [258, 162, 312, 170]);
+      if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [506, 162, 580, 186] : [404, 162, 428, 168]);
+      return out; },
+    // (the oil won or bought: to the jars, and then to the mule with one each. Picking her over: along her side for a while.)
+    rest(f) { const sc = landOn(); if (!sc) return null; const now = sceneClock();
+      if (sc.jarsT !== undefined) { const u = now - sc.jarsT; if (u < 4.5) return WRECK_JARS; if (u < 10) return WRECK_MULE; }
+      return sc.pickT !== undefined && (sc.pickEnd === undefined || now < sc.pickEnd) ? WRECK_PICK : null; } },
+  spots(f) {
+    const out = [], st = landUseState(WRECK.name);
+    if (f.tale && f.crew) out.push({ id: 'tale', name: 'Speak to their captain', box: [320, 132, 346, 176], at: [312, 180], mark: [333, 128], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 580, 186] : [402, 140, 430, 166], at: f.errand.kind === 'errand_fight' ? [490, 186] : [416, 172], mark: f.errand.kind === 'errand_fight' ? [520, 134] : [416, 134], go: () => landMeet(f.errand) });
+    if (f.crew && !f.tale) out.push({ id: 'captain', name: "The wreckers' captain", box: [320, 132, 346, 176], look: f.dark ? 'He nods to you as to a man he has done business with. Your men do not like being nodded to.' : f.t.bought ? 'He is still laughing. He has your money, and he knows where the oil is going.' : 'A cutlass, a good coat that was made for somebody else, and four men. He counts yours as you come up the sand.' });
+    if (f.crew) out.push({ id: 'crew', name: 'The wreckers', box: [262, 150, 312, 190], look: 'Boat-hooks and long knives, and a fire of ship\'s timber. One of them keeps his eyes on the sea, and none of them on the beacon.' });
+    if (!f.crew && !f.late) out.push({ id: 'comber', name: 'The old man with the sack', box: [70, 124, 230, 158], look: 'He works this beach after every tide, and will tell you at length what the sea owes him.' });
+    out.push({ id: 'jars', name: f.jars ? 'What is under the sail' : 'The hold', box: [334, 132, 394, 158], look: f.jars ? (f.t.step > 0 || f.dark ? 'The keeper\'s oil, jar on jar, under a sail. Enough to light the point for a winter.' : 'Something stacked inside her, under a sail. A man moves to stand between you and it.') : 'Sand, weed, and the rings where jars stood. Whatever she carried went the first winter.' });
+    out.push({ id: 'hull', name: 'The wreck', box: [252, 96, 480, 132], look: 'A grain ship, driven in by a winter gale. Her ribs have gone grey, and every plank a man could reach has long since gone for firewood.' });
+    if (f.late) out.push({ id: 'second', name: 'The second hulk', box: [484, 104, 584, 140], look: 'She came in on a night with no light on the point. Her grain is still in her, and nobody has had the heart to take it.' });
+    out.push({ id: 'point', name: 'The beacon, on the point', box: [52, 80, 92, 122], look: f.lit ? 'A white tower on the far headland, and a thread of smoke over it. It is burning.' : f.dark ? 'A white tower on the far headland. Nothing over it but gulls.' : 'A white tower on the far headland, and no smoke over it. From here the wreckers can see the moment it is lit.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 184], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_wreck = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = wreckFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
+  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58', grey = '#8a8474';
+  // who is where; and what the place remembers while it is looked at: the wreckers just gone (ranT), the oil just to be loaded (jarsT), the wreck just to be picked over (pickT)
+  const scn = (() => { const s = landOn(); return s && s.name === WRECK.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const open = (() => { const m = typeof document !== 'undefined' && document.getElementById('modal'); return !m || m.hidden; })();      // (nothing is begun while a notice is over the picture)
+  if (scn && !still) {
+    if (scn.crewWas === true && !f.crew && !f.t.bought) scn.ranDue = true;
+    if (scn.stepWas === 1 && f.t.step === 2) scn.jarsDue = true;
+    if (scn.usedWas === false && f.used) { scn.pickT = T; scn.pickEnd = undefined; }
+    if (open && scn.ranDue) { scn.ranDue = false; scn.ranT = T; }
+    if (open && scn.jarsDue) { scn.jarsDue = false; scn.jarsT = T; }
+    if (scn.pickT !== undefined && scn.pickEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.pickT > 9) scn.pickEnd = T + 6; } }
+  if (scn) { scn.crewWas = !!f.crew; scn.stepWas = f.t.step; scn.usedWas = !!f.used; }
+  const ranU = scn && scn.ranT !== undefined ? T - scn.ranT : (scn && scn.ranDue ? 0 : 99), jarsU = scn && scn.jarsT !== undefined ? T - scn.jarsT : (scn && scn.jarsDue ? 0 : 99), carrying = jarsU < 10;
+  const jarsHere = f.jars || (jarsU < 4.5), loaded = scn && scn.jarsT !== undefined && jarsU >= 10, picking = scn && scn.pickT !== undefined && (scn.pickEnd === undefined || T < scn.pickEnd);
+  // ---- the sea, the far point with the beacon on it, and (if no light was shown there) what came of it ----
+  for (let y = 96; y < 124; y++) { const k = (y - 96) / 28; R(0, y, 590, 1, mixHex(seaL, sea, Math.min(1, k * 1.5))); }
+  R(0, 96, 590, 1, '#a8c4d4');
+  for (let y = 0; y < 12; y++) R(20 - y, 108 + y, 96 + y * 3, 1, y < 2 ? '#8a9a6a' : '#9a9070'); R(14, 119, 126, 2, '#f4f8fa');                                      // the point
+  R(69, 84, 4, 24, '#e8e2d2'); R(72, 84, 1, 24, '#c9c2ae'); R(69, 91, 4, 2, '#a8452e'); R(69, 100, 4, 2, '#a8452e'); R(68, 82, 6, 2, '#8a6a3a'); R(62, 104, 9, 5, '#c9bfa8'); R(61, 102, 11, 2, '#8a7a4a');
+  if (f.lit) { R(70, 79, 2, 3, '#f5c04a'); R(70, 78, 1, 1, '#fff0b0'); E.lamp(71, 80); if (!still) for (let q = 0; q < 4; q++) { const u = (T * 0.1 + q * 0.25) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(71 + Math.round(u * 10 * (0.5 + gust * 2)), 77 - Math.round(u * 12), 2 + Math.round(u * 2), 1, '#b8b0a8'); } ctx.globalAlpha = 1; }
+  for (let i = 0; i < 70 + Math.round(rough * 60); i++) { const y = 98 + (i * 7) % 24, k = (y - 96) / 28, sp = 3 + k * 9, x = (((i * 83 + (still ? 0 : T * sp * (i % 2 ? 1 : 0.6))) % 610) + 610) % 610 - 10, on = still || Math.sin(T * 1.3 + i * 2.1) > -0.2; if (on && !(x < 120 && y > 106)) R(x, y, 3 + Math.round(k * 7), 1, i % 5 === 0 || rough > 0.5 ? '#e6f0f6' : '#8fb6cc'); }
+  if (f.late) { const hx = 492, hy = 132; landBlob(R, hx + 44, hy, 46, 9, '#3a2e22'); for (let y = 0; y < 14; y++) R(hx + y, hy - 14 + y, 88 - y * 2, 1, y % 4 === 3 ? '#4a3a28' : '#6e5236'); R(hx - 2, hy - 15, 92, 2, '#8a6a3a'); R(hx + 40, hy - 46, 3, 32, '#5a4326'); R(hx + 28, hy - 40, 28, 2, '#5a4326'); for (let q = 0; q < 4; q++) R(hx + 30 + q * 6, hy - 38, 5, 10 + (q % 2) * 4 + (still ? 0 : Math.round(Math.sin(T * 2 + q))), '#c9c0aa');      // the second hulk: still whole, her sail in rags
+    E.sack(hx + 16, hy - 15, '#c9b48a'); E.sack(hx + 24, hy - 15); E.sack(hx + 66, hy - 15, '#c9b48a'); const sw = still ? 0 : Math.round(Math.sin(T * 1.4) * 2); R(hx - 8 + sw, hy + 5, 104, 1, '#f4f8fa'); R(hx - 2 - sw, hy + 7, 92, 1, '#cfe0ea'); }
+  // ---- the strand ----
+  R(0, 122, 590, 68, sand);
+  { const sw = still ? 0 : Math.round(Math.sin(T * 0.8) * 2); R(0, 121 + (sw > 0 ? 1 : 0), 590, 2, '#f4f8fa'); R(0, 123 + (sw > 0 ? 1 : 0), 590, 1, '#cfe0ea'); R(0, 124, 590, 8, '#b8a47c'); R(0, 132, 590, 3, '#c8b68c'); for (let x = 0; x < 590; x += 9) R(x + ((x * 7) % 5), 122 + ((x * 3) % 3) + (sw > 0 ? 1 : 0), 5, 1, '#ffffff'); }
+  for (let i = 0; i < 150; i++) { const gx = (i * 97 + 13) % 588, gy = 136 + (i * 53) % 53; R(gx, gy, 3 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
+  for (let i = 0; i < 26; i++) { const u = wildHash(i, 1, 2601), v = wildHash(i, 2, 2602), gx = Math.round(u * 584), gy = Math.round(166 + v * 22), c = SE >= 2 ? '#9a9458' : '#7f9a52', lean = still ? 0 : Math.round(Math.sin(T * 1.4 + i) * (0.6 + gust * 2)); R(gx, gy - 5, 1, 6, c); R(gx + 2 + lean, gy - 7, 1, 8, shade(c, 1.15)); R(gx - 2 + lean, gy - 4, 1, 5, shade(c, 0.85)); }
+  for (let i = 0; i < 40; i++) { const u = wildHash(i, 3, 2603); R(Math.round(u * 580), 128 + (i * 5) % 8, 4 + (i % 4) * 3, 1, i % 3 ? '#4a5a34' : '#6a5a34'); }                    // weed, along the tide line
+  for (const [dx, dy, w] of [[150, 144, 26], [208, 152, 18], [486, 150, 22], [120, 158, 14]]) { R(dx, dy, w, 2, '#9a8a6a'); R(dx, dy, w, 1, '#b8a888'); R(dx + 2, dy - 2, 3, 2, '#9a8a6a'); }      // timber the sea has had off her
+  for (let i = 0; i < 44; i++) { const k = i / 44, px = -6 + k * 216, py = 186 - Math.sin(k * Math.PI) * 3; R(px, py, 6, 2, 'rgba(160,140,100,.5)'); }
+  if (!still && night < 0.7) { for (let q = 0; q < 5; q++) { const c = (T * 0.11 + q * 0.07) % 1, x = Math.round(140 + q * 9 + Math.sin(c * Math.PI * 2) * 60), leg = Math.sin(T * 22 + q) > 0 ? 1 : 0; R(x, 127, 3, 2, '#e8e2d8'); R(x + (Math.cos(c * Math.PI * 2) > 0 ? 3 : -1), 127, 1, 1, '#3a3028'); R(x + leg, 129, 1, 2, '#3a3028'); }      // sandpipers, running in and out with the water
+    for (let q = 0; q < 2; q++) { const c = (T * 0.05 + q * 0.5) % 1, k = c < 0.2 ? c / 0.2 : c < 0.5 ? 1 : c < 0.7 ? 1 - (c - 0.5) / 0.2 : 0, x = Math.round([226, 508][q] + k * 20 * (q ? -1 : 1)), y = 140 + q * 4; R(x - 2, y - 2, 5, 2, '#b8563a'); R(x - 3, y - 1, 1, 1, '#8a3a26'); R(x + 3, y - 1, 1, 1, '#8a3a26'); R(x - 3, y - 3, 1, 1, '#b8563a'); R(x + 3, y - 3, 1, 1, '#b8563a'); } }
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 136, 590, 54, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- the old man with the sack, when the beach is his again ----
+  if (!f.crew && !f.late && ranU >= 6 && night < 0.6) { const c = still ? 0.3 : (T * 0.03) % 1, k = c < 0.5 ? c * 2 : 2 - c * 2, x = Math.round(84 + k * 132), stoop = !still && Math.sin(T * 0.9) > 0.6, d = nearTo(x, 170, 110) ? (me.x > x ? 1 : -1) : c < 0.5 ? 1 : -1;
+    E.P(x, 150, d, { tunic: '#6a5a3a', skin: '#c9966c', hair: '#c9c2b2', item: 'sack', moving: !stoop && !nearTo(x, 170, 110) && !still, walk: T * 6 }); if (stoop) { R(x + d * 5 - (d < 0 ? 1 : 0), 146, 2, 4, '#c9966c'); R(x + d * 6, 149, 3, 2, '#9a8a6a'); } }
+  // ---- the wreck ----
+  const ky = x => 157 - Math.round((x - 250) * 0.027);
+  landBlob(R, 362 + sun * 10, 159, 122, 5, 'rgba(40,30,14,.22)');
+  for (let i = 0; i < 14; i++) { const x = 270 + i * 15, h = Math.round((12 + Math.sin((i + 1) / 15 * Math.PI) * 38) * 0.86); R(x, ky(x) - 6 - h, 2, h, timD); }                    // her far side
+  for (let i = 0; i < 13; i++) { const x = 262 + i * 15, h0 = 12 + Math.sin((i + 1) / 15 * Math.PI) * 38, h1 = 12 + Math.sin((i + 2) / 15 * Math.PI) * 38, top = ky(x) - Math.round(Math.min(h0, h1) * 0.8); R(x + 3, top, 12, ky(x) - top, 'rgba(30,22,14,.4)'); }                                                                                                                              // the dark inside her
+  if (jarsHere) { landBlob(R, 364, 146, 31, 10, '#b8b09a'); landBlob(R, 360, 143, 22, 6, '#d2cab4'); for (let q = 0; q < 6; q++) R(340 + q * 9, 139 + (q % 3) * 3, 6, 1, '#9a927c'); E.amphora(338, 156); E.amphora(392, 156); E.amphora(346, 157, '#a8643a'); }      // the keeper's oil, under a sail
+  else { for (let q = 0; q < 4; q++) R(344 + q * 12, 154, 5, 1, 'rgba(60,40,20,.4)'); }
+  for (let s2 = 0; s2 < 4; s2++) for (let x = 254; x < 446;) { const len = 14 + Math.round(wildHash(x, s2, 2604) * 26), gone = wildHash(x, s2 + 9, 2605) < 0.16 + s2 * 0.2, y = ky(x) - 5 - s2 * 5; if (!gone) { R(x, y, len, 4, s2 % 2 ? tim : grey); R(x, y, len, 1, timL); R(x + len - 1, y, 1, 4, timD); } x += len + 1; }      // what planking she has left, low down
+  for (let i = 0; i < 14; i++) { const x = 262 + i * 15, h = Math.round(12 + Math.sin((i + 1) / 15 * Math.PI) * 38), top = ky(x) - h; R(x, top, 3, h, grey); R(x, top, 1, h, '#a8a290'); R(x + 2, top, 1, h, timD); R(x - 1, top, 5, 2, grey); if (i % 3 === 1) { const wl = 4 + (i * 5) % 7, sw = still ? 0 : Math.round(Math.sin(T * 1.2 + i)); R(x + 1 + sw, top + 6, 1, wl, '#4a5a34'); R(x + sw, top + 6 + wl, 2, 2, '#5a6a3a'); } }      // her ribs, and the weed on them
+  for (let y = 100; y < 153; y++) { const k = (152 - y) / 52, x0 = Math.round(446 + k * 6), x1 = Math.round(468 + k * 12); R(x0, y, x1 - x0, 1, (y >> 2) % 2 ? tim : grey); if (y % 5 === 0) R(x0, y, x1 - x0, 1, timD); } R(478, 96, 3, 58, timD); R(476, 94, 6, 3, tim); R(446, 100, 2, 52, timL);      // her bow, which is whole
+  R(248, ky(250) - 2, 226, 4, timD); R(248, ky(250) - 2, 226, 1, tim); for (const [sx, sh] of [[250, 16], [256, 9], [246, 6]]) { R(sx, ky(sx) - sh, 2, sh, grey); R(sx - 1, ky(sx) - sh, 1, 3, timD); }                                         // her keel, and where the stern broke
+  landLimb(R, 372, 152, 300, 70, 5, 3, tim, timD, timL); landLimb(R, 322, 84, 290, 96, 3, 2, tim, timD, timL); landLimb(R, 314, 76, 336, 68, 2, 2, tim, timD, timL);                                                                        // the mast, down across her
+  { const sw = still ? 0 : Math.round(Math.sin(T * 2) * 1.5 + gust * 3); R(296, 92, 12, 10 + sw, '#c9c0aa'); R(296, 92, 12, 1, '#e0d8c2'); R(300 + sw, 102 + sw, 6, 5, '#b8b09a'); }                                                           // and a rag of her sail
+  if (night < 0.5) { const up = !still && Math.sin(T * 0.4) > 0.5; R(298, 62, 4, 8, '#2a2a33'); R(299, 58, 3, 4, '#2a2a33'); R(301, 59, 2, 1, '#c9a24a'); if (up) { R(292, 62, 6, 2, '#2a2a33'); R(302, 62, 6, 2, '#2a2a33'); R(290, 64, 3, 4, '#3a3a44'); R(305, 64, 3, 4, '#3a3a44'); } }      // a cormorant on the masthead, drying its wings
+  // gulls on her ribs, when there are no men in her: off when anybody comes close under them
+  if (!f.crew && ranU >= 6 && night < 0.5 && wx.rain < 0.5) { const V = scn ? (scn.gulls || (scn.gulls = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(362, 168, 70) || picking || carrying;
+    if (scn && !still) { if (by) { V.last = T; if (!V.up) { V.up = true; V.t = T; } } else if (V.up && T - V.last > 5) { V.up = false; V.t = T; } }
+    const k = still ? 1 : clamp((T - V.t) / 1.2, 0, 1), a = V.up ? k : 1 - k;
+    [[292, 126, 180, 70], [352, 106, 250, 54], [412, 112, 520, 62], [442, 124, 560, 80]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && (a < 1 || V.up), wob = fly && !still ? Math.sin(T * 1.1 + i * 2) * 14 : 0, x = Math.round(sx + (tx - sx) * a + wob), y = Math.round(sy + (ty - sy) * a + (fly ? Math.sin(T * 0.8 + i) * 6 : 0)), wg = Math.sin(T * 14 + i) > 0 ? 1 : 0, dd = i % 2 ? 1 : -1;
+      if (fly) { R(x, y, 4, 2, '#f1ead8'); R(x - 4, y - wg, 4, 1, '#d8d2c0'); R(x + 4, y - wg, 4, 1, '#d8d2c0'); } else { R(x - 2, y - 4, 5, 3, '#f1ead8'); R(x + dd * 2 - (dd < 0 ? 2 : 0), y - 6, 3, 3, '#f1ead8'); R(x + dd * 5 - (dd < 0 ? 1 : 0), y - 5, 2, 1, '#e8b545'); R(x - dd * 3, y - 3, 2, 1, '#8f97a0'); } }); }
+  // ---- the wreckers' camp against her side, and their boat ----
+  R(488, 178, 78, 3, 'rgba(0,0,0,.2)'); landBlob(R, 528, 174, 34, 6, '#5a4630'); R(496, 167, 64, 3, '#7a5a34'); R(496, 167, 64, 1, '#94703f'); R(500, 171, 56, 1, '#3a2a1c'); R(526, 164, 4, 4, '#4a3a26'); if (f.crew) { R(540, 150, 1, 18, '#7a5a2a'); R(539, 148, 4, 3, '#8d9094'); R(548, 152, 1, 16, '#7a5a2a'); R(547, 150, 4, 3, '#8d9094'); }      // (boat-hooks stood in her)
+  const crewOn = f.crew || ranU < 6;
+  if (crewOn) { for (let y = 0; y < 20; y++) R(258 + y * 0.6, 150 + y, 54 - y * 1.6, 1, y % 5 === 4 ? '#a89e88' : '#c9c0aa'); R(258, 150, 54, 1, '#e0d8c2'); R(310, 150, 2, 20, '#7a5a34');      // a lean-to of her own sailcloth
+    for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2; R(Math.round(290 + Math.cos(a) * 8) - 2, Math.round(180 + Math.sin(a) * 3) - 1, 4, 3, q % 2 ? '#8f8a80' : '#b5ad9c'); } R(286, 178, 9, 3, '#3a322c'); if (ranU >= 99) { E.flame(290, 178, 7); E.fire(290, 173, 20); E.lamp(290, 175); } }
+  // ---- whoever is here ----
+  const people = [], capL = { tunic: '#3f4a5a', skin: '#b98660', hair: '#1e1612' }, crewL = [{ tunic: '#5a4a3a', skin: TOWN_SKINS[2], hair: '#2a1c14' }, { tunic: '#6a5a3a', skin: TOWN_SKINS[0], hair: '#6a4a2a' }, { tunic: '#4a4a4a', skin: TOWN_SKINS[1], hair: '#3a2a1c' }];
+  if (f.crew && ranU >= 99) {
+    people.push([172, () => { const d = nearTo(333, 172, 150) ? (me.x > 333 ? 1 : -1) : -1; E.P(333, 172, d, Object.assign({ item: 'sword' }, capL)); R(330, 137, 7, 2, '#7a2a20'); if (nearTo(333, 172, 150) && !still) { const n = Math.floor(T * 1.6) % 4; R(d > 0 ? 337 : 327, 147 - n, 2, 2, capL.skin); } }]);      // their captain, counting the school on his fingers
+    [[282, 184, 1], [304, 186, -1]].forEach(([x, y, d], i) => people.push([y, () => landSitter(R, x, y, d, Object.assign({ turn: !!me && (d > 0 ? me.x < x - 8 : me.x > x + 8) && nearTo(x, y, 120) }, crewL[i]))]));
+    people.push([109, () => { const d = nearTo(440, 172, 130) ? -1 : 1, x = 462, y = 100; E.P0(x, y, d, Object.assign({ item: 'staff' }, crewL[2])); if (d > 0 && !still) { R(x + 3, y - 31, 2, 5, crewL[2].skin); R(x + 1, y - 34, 4, 1, crewL[2].skin); } }]);      // the lookout, on her bow, a hand over his eyes
+  }
+  if (ranU < 6) { const u = ranU, v = 132;      // beaten: what is left of them is off down the beach
+    [[333, 172, capL, 0], [282, 184, crewL[0], 0.25], [304, 186, crewL[1], 0.4], [462, 172, crewL[2], 0.6]].forEach(([x0, y, look, lag], i) => { const x = x0 + Math.max(0, u - lag) * v; if (x < 612) people.push([y, () => E.P(Math.round(x), y, 1, Object.assign({ moving: u > lag && !still, walk: T * 17 + i * 2 }, look))]); }); }
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([180, () => { R(520, 150, 44, 26, '#8a7a5a'); for (let q = 0; q < 22; q++) { R(520 + q, 172 - q, 1, q + 4, '#a8976e'); R(563 - q, 172 - q, 1, q + 4, '#75684c'); } R(538, 160, 8, 16, '#2a2420'); E.P(510, 182, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(574, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); }]);
+    else people.push([166, () => { E.crate(406, 166, 20, 12); R(414, 158, 4, 3, '#c9a21e'); R(406, 154, 20, 2, '#5e4426'); }]);                                                              // the captain's locker, still shut
+  }
+  if (loaded) people.push([180.3, () => { for (const jx of [52, 60, 68]) { R(jx, 160, 5, 7, '#b8703c'); R(jx + 1, 157, 3, 3, '#b8703c'); R(jx, 160, 1, 7, '#8a5028'); } }]);                 // the jars, on the mule
+  people.push(...landParty(E, { from: 0, mule: [60, 180], lanista: [198, 184], carry: carrying && jarsU >= 4.5 ? 'jar' : null,
+    pose: (x, y, d, look) => { if (carrying) { E.P(x, y, d, Object.assign({ item: 'jar' }, look)); return; } const bend = !still && Math.sin(T * 2.2 + x) > 0.2; E.P(x, y, d, Object.assign({ item: 'bag' }, look)); if (bend) { R(x + d * 5 - (d < 0 ? 1 : 0), y - 16, 2, 6, look.skin); R(x + d * 6 - (d < 0 ? 2 : 0), y - 10, 3, 2, '#9a8a6a'); } },      // a jar on his shoulder; or turning something over, to see what it is
+    at: [[176, 180], [154, 187], [132, 181], [110, 188], [88, 182], [186, 190], [66, 188], [208, 176]], rest: null }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[WRECK.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
