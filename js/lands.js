@@ -72,7 +72,7 @@ function landSpot(id) {
   // the nearest ground under it; and only when he is there is it spoken to, or looked at and described.
   const W = landWalkOf(), P = sc.party, cx = (s.box[0] + s.box[2]) / 2;
   const act = s.go || (() => { if (landOn() !== sc) return; if (P && Math.abs(cx - P.me.x) > 2) P.me.d = cx > P.me.x ? 1 : -1; sc.look = `<b>${s.name}.</b> ${s.look}`; if (s.on) s.on(); SFX.ui('tick'); landPaintPanel(); });
-  if (W && P) { const B = W.blocks(LAND_SCENES[sc.name].facts()), g = s.at ? (s.at[0] < 10 ? { x: s.at[0], y: clamp(P.me.y, W.top, W.foot) } : landFree(W, B, s.at[0], s.at[1])) : landFree(W, B, cx, s.box[3] + 6);
+  if (W && P) { const B = W.blocks(LAND_SCENES[sc.name].facts()), g = s.at ? (s.at[0] < 10 ? { x: s.at[0], y: clamp(P.me.y, W.top, W.foot) } : landFree(W, B, s.at[0], s.at[1])) : landBeside(W, B, s.box, P.me.x);
     if (g && Math.hypot(g.x - P.me.x, g.y - P.me.y) > 3) { P.goal = g; P.then = act; P.stuck = 0; prov.dirty = true; return; } }
   act();
 }
@@ -180,6 +180,15 @@ const LAND_PACE = 62;
 const landWalkOf = () => { const sc = landOn(), L = sc && LAND_SCENES[sc.name]; return (L && L.walk) || null; };
 const landIn = (W, B, x, y) => y < W.top || y > W.foot || x < -24 || x > 578 || B.some(b => x > b[0] - 5 && x < b[2] + 5 && y >= b[1] && y <= b[3]);
 // The nearest spot to x, y that he can stand on.
+// Where he stands to speak to somebody, or to look at a thing no wider than a cart: on the ground under it, a pace
+// clear of it to the side he is coming from, so that he is not stood in front of what he came to see. Anything
+// wider he walks up to the middle of.
+function landBeside(W, B, box, fromX) {
+  const cx = (box[0] + box[2]) / 2, w = box[2] - box[0], y = box[3] + 6, side = fromX <= cx ? -1 : 1, off = w <= 64 ? w / 2 + 12 : 0;
+  if (!off) return landFree(W, B, cx, y);
+  for (const k of [side, -side]) { const x = cx + k * off; if (x >= 12 && x <= 574 && !landIn(W, B, x, clamp(y, W.top, W.foot))) return { x, y: clamp(y, W.top, W.foot) }; }
+  return landFree(W, B, cx + side * off, y);
+}
 function landFree(W, B, x, y) {
   x = clamp(x, 10, 576); y = clamp(y, W.top, W.foot);
   if (!landIn(W, B, x, y)) return { x, y };
@@ -352,7 +361,7 @@ LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
     rest: f => !f.used ? null : [[196, 180, 1], [234, 186, -1], [268, 178, 1], [330, 182, -1], [362, 176, 1], [170, 186, 1], [300, 187, -1], [140, 178, 1]] },
   spots(f) {
     const out = [], cx = f.away ? 50 : 0;
-    if (f.tale && f.siege) out.push({ id: 'tale', name: 'Speak to the girl', box: [282, 136, 312, 168], at: [280, 176], mark: [298, 128], go: () => landMeet(f.tale) });
+    if (f.tale && f.siege) out.push({ id: 'tale', name: 'Speak to the girl', box: [282, 136, 312, 168], at: [266, 176], mark: [298, 128], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [222, 148, 250, 174] : [506, 136, 548, 176], at: f.errand.kind === 'errand_fetch' ? [252, 178] : f.errand.kind === 'errand_fight' ? [488, 178] : [508, 174], mark: f.errand.kind === 'errand_fetch' ? [238, 140] : f.errand.kind === 'errand_fight' ? [527, 150] : [526, 126], go: () => landMeet(f.errand) });
     if (f.siege && !f.tale) out.push({ id: 'senna', name: 'The girl', box: [282, 136, 312, 168], look: f.away ? 'Senna has not moved. "Did you see the priestess?" She does not ask it twice.' : 'Senna, about fifteen, with a blanket, a water skin and a heel of bread. She watches the saw, not you.' });
     if (f.stands) out.push({ id: 'senna', name: 'Senna', box: [236, 130, 262, 172], look: 'She comes out most days, to see that it is still here. She will not take money for the water.' });
@@ -910,7 +919,7 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
       return SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]); } },
   spots(f) {
     const out = [], st = landUseState(SPRING.name);
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the miller', box: [284, 136, 314, 160], at: [298, 171], mark: [299, 132], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the miller', box: [284, 136, 314, 160], at: [266, 171], mark: [299, 132], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [58, 70, 112, 98] : [470, 152, 516, 184], at: f.errand.kind === 'errand_fight' ? [110, 172] : [462, 184], mark: f.errand.kind === 'errand_fight' ? [84, 72] : f.errand.kind === 'errand_fetch' ? [490, 152] : [494, 134], go: () => landMeet(f.errand) });
     if (f.miller && !f.tale) out.push({ id: 'miller', name: f.known ? 'Gnaeus the miller' : 'The man in the water', box: [284, 136, 314, 160], look: f.stayed ? 'Gnaeus, to his chin. He opens one eye, sees who it is, and shuts it again.' : f.known ? 'Gnaeus the miller, three weeks gone from his mill, and pink as a boiled ham.' : 'A man up to his chin with his eyes shut. He has the look of somebody who has been here a good while.' });
     out.push({ id: 'old', name: 'The old man', box: [224, 142, 250, 162], look: 'He comes down from the fells for his knees. He has never seen anything in the water, and says so before he is asked.' });
@@ -1921,7 +1930,7 @@ LAND_SCENES[VILLA.name] = { key: 'land_villa', facts: villaFacts,
     const out = [];
     if (f.tale) out.push({ id: 'tale', name: 'Speak to the lady in her garden', box: [452, 122, 476, 162], at: [450, 168], mark: [464, 114], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 134, 580, 186] : [536, 138, 560, 182], at: f.errand.kind === 'errand_fight' ? [494, 182] : [524, 182], mark: f.errand.kind === 'errand_fight' ? [528, 130] : [548, 132], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'lady', name: 'Domitia, the lady of the villa', box: [452, 122, 476, 162], look: f.taken ? 'She has her cook back, and a dinner the governor did not finish. She does not see you.' : f.free ? 'She signed the paper. She speaks of it as a thing done to her.' : f.jar ? 'She looks at you a moment longer than is polite, and goes back to her roses.' : f.sent ? 'She is counting the days to the governor\'s dinner, and you are still in her garden.' : 'She is cutting roses, with gloves on, and a slave to hold the basket. She does not look round.' });
+    if (!f.tale && yardSky(sceneClock()).night < 0.55) out.push({ id: 'lady', name: 'Domitia, the lady of the villa', box: [452, 122, 476, 162], look: f.taken ? 'She has her cook back, and a dinner the governor did not finish. She does not see you.' : f.free ? 'She signed the paper. She speaks of it as a thing done to her.' : f.jar ? 'She looks at you a moment longer than is polite, and goes back to her roses.' : f.sent ? 'She is counting the days to the governor\'s dinner, and you are still in her garden.' : 'She is cutting roses, with gloves on, and a slave to hold the basket. She does not look round.' });
     out.push({ id: 'kitchen', name: 'The kitchen door', box: [100, 118, 142, 162], look: f.taken ? 'Syrus is at his pots. He salts them correctly, and tastes nothing. He does not look up at you.' : f.free ? 'A new cook, and a row of sealed jars from the salt pans, paid for every month. She counts them in herself.' : f.jar ? 'One jar of fish sauce on the sill, half gone, being made to last.' : f.open ? 'Thirty years of one man\'s cooking came out of this door. A kitchen boy is stirring something, and frowning at it.' : 'Smoke, steam, and somebody shouting about onions.' });
     out.push({ id: 'house', name: 'The house', box: [238, 84, 314, 126], look: 'A porch of two columns, and green shutters. A senator comes for the summer. The lady does not have gladiators indoors.' });
     out.push({ id: 'roses', name: 'The roses', box: [488, 140, 580, 162], look: 'Red, white and a pink she had brought from Paestum. The gardener is not allowed to prune them himself.' });
@@ -1979,7 +1988,7 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
   // ---- whoever is here ----
   const people = [], dom = { tunic: '#f1ead8', hair: '#3a2a1c', hem: '#7a2a8a', shawl: '#8a3a6a' };
   // the lady among her roses, a pair of shears in her hand, and the girl who holds the basket; she turns to whoever comes up
-  people.push([160, () => { const d = nearTo(464, 170, 90) ? (me.x > 464 ? 1 : -1) : 1, snip = !still && !nearTo(464, 170, 90) && Math.sin(T * 1.3) > 0.7; landLady(E, 464, 161, d, dom); R(464 + d * 5 - (d < 0 ? 1 : 0), 138 - (snip ? 2 : 0), 3, 1, '#8d9094'); landLady(E, 482, 162, -1, { tunic: '#b8a070', hair: '#2a1c14' }); R(474, 146, 7, 4, '#b8904a'); R(474, 146, 7, 1, '#d8b06a'); if (SE !== 3) { R(475, 144, 2, 2, '#c23b2e'); R(478, 144, 2, 2, '#e8a0c0'); } }]);
+  if (night < 0.55 || f.tale) people.push([160, () => { const d = nearTo(464, 170, 90) ? (me.x > 464 ? 1 : -1) : 1, snip = !still && !nearTo(464, 170, 90) && Math.sin(T * 1.3) > 0.7; landLady(E, 464, 161, d, dom); R(464 + d * 5 - (d < 0 ? 1 : 0), 138 - (snip ? 2 : 0), 3, 1, '#8d9094'); landLady(E, 482, 162, -1, { tunic: '#b8a070', hair: '#2a1c14' }); R(474, 146, 7, 4, '#b8904a'); R(474, 146, 7, 1, '#d8b06a'); if (SE !== 3) { R(475, 144, 2, 2, '#c23b2e'); R(478, 144, 2, 2, '#e8a0c0'); } }]);
   // the gardener, with a can, up and down the beds
   if (night < 0.5 && SE !== 3) people.push([161, () => { const u = still ? 0.3 : (T * 0.035) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, gx = Math.round(506 + tri * 64), d = u < 0.5 ? 1 : -1; E.P(gx, 162, d, { tunic: '#5a8a46', skin: '#b8865c', hair: '#c9c2b2', moving: !still, walk: T * 6 }); R(gx + d * 6 - (d < 0 ? 4 : 0), 146, 5, 5, '#8d9094'); R(gx + d * 10 - (d < 0 ? 1 : 0), 147, 2, 1, '#8d9094'); if (!still && Math.sin(T * 2) > 0) R(gx + d * 12, 149 + Math.round(((T * 3) % 1) * 6), 1, 2, '#b4d6ea'); }]);
   // at the kitchen door: Syrus brought back; or the new cook, and the jars she buys from him; or the boy
@@ -2029,7 +2038,7 @@ LAND_SCENES[SALTPANS.name] = { key: 'land_saltpans', facts: saltFacts,
     rest: f => (f.used ? SALT_SEATS : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the cook at his vats', box: [376, 128, 400, 170], at: [390, 176], mark: [388, 120], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the cook at his vats', box: [376, 128, 400, 170], at: [364, 176], mark: [388, 120], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [552, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [508, 182] : [540, 182], mark: f.errand.kind === 'errand_fight' ? [542, 130] : [564, 132], go: () => landMeet(f.errand) });
     if (!f.tale && f.syrus) out.push({ id: 'syrus', name: f.free ? 'Syrus' : f.jar ? 'A man who is not called Syrus' : 'The man at the vats', box: [376, 128, 400, 170], look: f.free ? 'He keeps his paper in a jar of its own, sealed with pitch, and will show it to anybody who asks and several who do not.' : f.jar ? 'He nods to you as to a man he has never seen, and goes on stirring.' : 'A small bald man, stirring and tasting, and perfectly happy. He does not look up.' });
     out.push({ id: 'vats', name: 'The vats', box: [262, 140, 372, 170], look: f.syrus ? 'Fish, salt, and two months of sun. The smell stops at nothing. What is ladled off the top is worth more than wine.' : 'Empty, with their lids off, and the gulls have had what was left. Nobody here knew how it was made.' });
@@ -2072,6 +2081,7 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
   R(486, 118, 72, 42, '#d8c8a0'); R(486, 118, 72, 1, '#ecdcae'); R(sun > 0 ? 550 : 486, 118, 8, 42, 'rgba(90,70,40,.16)');
   for (let q = 0; q < 14; q++) { R(480 + q * 3, 118 - q, 84 - q * 6, 1, q % 2 ? '#b89a50' : '#c8aa5a'); } R(480, 118, 84, 2, '#94783a');                                                                                             // thatch
   R(512, 132, 18, 28, '#3a2a1c'); R(510, 130, 22, 2, wood); R(510, 130, 2, 30, wood); R(530, 130, 2, 30, wood); for (let q = 0; q < 4; q++) { R(514 + q * 4, 134, 2, 9 + (q % 2) * 3, '#8a4a3a'); R(514 + q * 4, 134, 2, 1, '#a85a48'); }      // its door, and salt meat hung in the roof
+  if (night > 0.4) { R(534, 124, 1, 6, wood); R(531, 130, 6, 7, '#f5c04a'); R(531, 130, 6, 1, '#3a3f48'); R(531, 130 + 6, 6, 1, '#3a3f48'); ctx.globalAlpha = 0.5; R(514, 134, 14, 26, '#f0c060'); ctx.globalAlpha = 1; if (!still) E.fire(534, 133, 22); if (f.syrus) { R(400, 144, 2, 20, wood); R(396, 144, 6, 1, wood); R(395, 145, 6, 7, '#f5c04a'); R(395, 145, 6, 1, '#3a3f48'); R(395, 145 + 6, 6, 1, '#3a3f48'); if (!still) E.fire(398, 148, 18); } }      // after dark: a lantern at the store door, and one at the vats
   for (const [sx, sy] of [[538, 160], [548, 160], [543, 153], [494, 160]]) { R(sx, sy - 8, 9, 8, '#d8c9a0'); R(sx, sy - 8, 9, 1, '#efe2bc'); R(sx, sy - 1, 9, 1, '#b8a67a'); R(sx + 3, sy - 10, 3, 2, '#c8b88a'); }
   // ---- the track, and the vats beside it ----
   R(0, 163, 590, 27, '#c8b47e'); for (let x = 0; x < 590; x += 5) R(x, 162 - ((x * 7) % 2), 4, 2, sandD); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 166 + (i * 53) % 23, 3, 1, i % 3 ? '#b09a62' : sandL); for (const ry of [174, 184]) R(0, ry, 590, 1, 'rgba(90,70,40,.16)');
@@ -2556,7 +2566,7 @@ PLACE_SCENES.land_fishers = { wild: true, draw(E) {
     const cx = 300, cy = 162, tl = still ? 0 : Math.round(Math.sin(T * 2) * 2); R(cx, cy - 4, 8, 4, '#3a3a3a'); R(cx + 7, cy - 7, 4, 4, '#3a3a3a'); R(cx + 7, cy - 8, 1, 1, '#3a3a3a'); R(cx + 10, cy - 8, 1, 1, '#3a3a3a'); R(cx - 2, cy - 6 + tl, 2, 4, '#3a3a3a'); R(cx + 12, cy - 3, 3, 1, '#c8d4dc'); }]);
   // the fire on the shingle: a ring of stones, and, when fish has been bought, the fish
   people.push([178, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(364 + Math.cos(an) * 9), Math.round(177 + Math.sin(an) * 3), 3, 2, '#8a8474'); } R(358, 176, 13, 2, '#3a2a1c'); R(360, 174, 8, 2, '#5a3a22');
-    const hot = f.used || f.out; if (hot && !still) { E.flame(364, 176, f.used ? 7 : 4); E.fire(364, 171, night > 0.4 ? 22 : 10); } if (f.used) { R(355, 168, 19, 1, '#3a3f48'); R(355, 168, 1, 8, '#3a3f48'); R(373, 168, 1, 8, '#3a3f48'); for (let q = 0; q < 3; q++) { R(358 + q * 5, 166, 4, 2, '#c8d4dc'); R(358 + q * 5, 166, 4, 1, '#e8f0f4'); R(361 + q * 5, 165, 2, 1, '#8a9aa4'); } } }]);
+    const hot = f.used || f.out || night > 0.4; if (hot && !still) { E.flame(364, 176, f.used ? 7 : 4); E.fire(364, 171, night > 0.4 ? 22 : 10); } if (f.used) { R(355, 168, 19, 1, '#3a3f48'); R(355, 168, 1, 8, '#3a3f48'); R(373, 168, 1, 8, '#3a3f48'); for (let q = 0; q < 3; q++) { R(358 + q * 5, 166, 4, 2, '#c8d4dc'); R(358 + q * 5, 166, 4, 1, '#e8f0f4'); R(361 + q * 5, 165, 2, 1, '#8a9aa4'); } } }]);
   if (f.errand) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(530, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(552, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(572, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([178, () => { E.P(556, 178, -1, townsman(3)); }]);
@@ -2662,7 +2672,7 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
     R(cx + 2, cy - 17, 54, 3, '#d8c070'); for (let q = 0; q < 9; q++) R(cx + 4 + q * 6, cy - 18 - (q % 2), 3, 1, '#e8d890');                                                           // straw
     if (jawOnCart) { for (let q = 0; q < 70; q += 2) { const k = q / 70, jy = cy - 21 - Math.round(Math.sin(k * Math.PI) * 3); R(cx - 6 + q, jy, 2, 4, bone); R(cx - 6 + q, jy, 2, 1, boneL); } }
     if (loading) for (let q = 0; q < Math.min(8, Math.floor(loadU * 0.7)); q++) { R(cx + 4 + q * 6, cy - 22 - (q % 3), 3, 6, bone); R(cx + 4 + q * 6, cy - 22 - (q % 3), 1, 6, boneL); }
-    E.mule(cx + 84, cy + 1, 1, '#7a6a5a'); }]);
+    if (night > 0.4) { R(cx + 1, cy - 30, 1, 10, timD); R(cx - 3, cy - 30, 5, 1, timD); R(cx - 6, cy - 29, 6, 7, '#f5c04a'); R(cx - 6, cy - 29, 6, 1, '#3a3f48'); R(cx - 6, cy - 29 + 6, 6, 1, '#3a3f48'); if (!still) E.fire(cx - 3, cy - 26, 22); } E.mule(cx + 84, cy + 1, 1, '#7a6a5a'); }]);
   // Master Pollio: measuring; shouting, the governor's letter over his head, while the bone goes back; counting, while the rest is loaded
   if (pollio) people.push([168, () => { const near = nearTo(379, 174, 80), u = still ? 0.3 : (T * 0.04) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, busy = lifting || loading || castU < 8;
     const px = busy || near || f.tale ? 379 : Math.round(300 + tri * 100), d = lifting ? -1 : near ? (me.x > px ? 1 : -1) : busy ? 1 : u < 0.5 ? 1 : -1, moving = !busy && !near && !f.tale && !still;
@@ -3103,6 +3113,8 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
     people.push([167, () => { const hit = !still && Math.sin(T * 4.1 + 2) > 0.4; E.P(322, 167, 1, qm(1)); R(328, hit ? 150 : 144, 4, 3, '#8f8a84'); R(329, hit ? 153 : 147, 1, 8, wood); if (hit) { R(334, 150, 2, 1, '#ffffff'); R(338, 152, 2, 1, W0); } }]);
     if (f.round || f.broken) people.push([167.5, () => { const hit = !still && Math.sin(T * 4.6 + 1) > 0.4; E.P(424, 167, f.broken ? -1 : 1, qm(2)); if (!f.broken) { R(430, hit ? 148 : 142, 4, 3, '#8f8a84'); R(431, hit ? 151 : 145, 1, 8, wood); } }]);
   }
+  // after dark, when there is work to be watched: a brazier on the floor, and one of them sat by it on the cut stone
+  if (!f.idle && night > 0.5) { people.push([167, () => { R(368, 157, 12, 7, '#3a3f48'); R(366, 155, 16, 2, '#5a5f68'); R(370, 164, 2, 4, '#3a3f48'); R(376, 164, 2, 4, '#3a3f48'); R(369, 152, 10, 3, '#e2702a'); if (!still) { E.flame(374, 154, 6); E.fire(374, 149, 26); } }]); people.push([147, () => landSitter(R, 349, 146, 1, Object.assign({ turn: false }, qm(3)))]); }
   // Blaesus: up and down before his idle men, an arm out at the wall; or, at work, with his tally
   people.push([170, () => { const near = nearTo(395, 178, 80), u = still ? 0.3 : (T * 0.06) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, pace = f.idle && !near && !f.tale, bx = pace ? Math.round(376 + tri * 40) : 395, d = near ? (me.x > bx ? 1 : -1) : pace ? (u < 0.5 ? 1 : -1) : f.idle ? 1 : -1;
     E.P(bx, 170, d, { tunic: '#b8884a', skin: '#c9966c', hair: '#3a2a1c', moving: pace && !still, walk: T * 8 }); R(bx - 4, 158, 8, 2, '#5a3a22');
@@ -3169,6 +3181,7 @@ PLACE_SCENES.land_press = { wild: true, draw(E) {
   R(VX - 4, 165, VW + 12, 2, 'rgba(0,0,0,.22)');
   R(238, 76, 8, 90, wood); R(238, 76, 3, 90, '#8a6a3a'); R(356, 76, 8, 90, woodD); R(356, 76, 2, 90, wood);                                                       // the frame
   R(228, 72, 146, 9, woodL); R(228, 72, 146, 2, '#b08a52'); R(228, 80, 146, 1, woodD); for (const px of [240, 358]) { R(px, 74, 4, 4, woodD); }
+  if (night > 0.4) { R(364, 98, 8, 1, woodD); R(370, 99, 1, 4, '#3a3f48'); R(367, 103, 6, 7, '#f5c04a'); R(367, 103, 6, 1, '#3a3f48'); R(367, 103 + 6, 6, 1, '#3a3f48'); if (!still) E.fire(370, 106, 26); }      // (and, after dark, a lantern hung on it)
   // the men treading, behind the front of the vat
   if (work) for (let q = 0; q < 2; q++) { const st = !still && Math.sin(T * 4 + q * Math.PI) > 0 ? 3 : 0, tx = VX + 30 + q * 38; E.P(tx, 158 - st, q ? -1 : 1, { tunic: q ? '#6a5a3a' : '#8a6a4a', skin: TOWN_SKINS[q + 1], hair: '#2a1c14' }); if (!still) R(tx + (q ? -5 : 4), 128 - st, 2, 6, TOWN_SKINS[q + 1]); }
   R(VX, 138, VW, 28, stone); R(VX, 138, VW, 2, stoneL); R(VX + VW - 10, 140, 10, 26, 'rgba(0,0,0,.14)'); for (let q = 14; q < VW; q += 16) R(VX + q, 140, 1, 26, '#9a8f7a'); R(VX, 152, VW, 1, '#9a8f7a'); R(VX, 164, VW, 2, stoneD);      // the stones of the vat
@@ -3229,7 +3242,7 @@ LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
     const out = [];
     if (f.tale) out.push({ id: 'tale', name: 'Speak to the beekeeper', box: [442, 128, 468, 170], at: [430, 178], mark: [455, 118], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'albia', name: 'Albia, the beekeeper', box: [442, 128, 468, 170], look: f.supper ? 'She lays a second place at her table now, and complains of it to anybody who will listen.' : f.quits ? 'Forty owed and forty owing. She says it was a man\'s judgment, and goes on with her work.' : 'A veil, bare arms, and a pot of smoking rag. She does not stop her work for you, or for anybody.' });
+    if (!f.tale && yardSky(sceneClock()).night < 0.6) out.push({ id: 'albia', name: 'Albia, the beekeeper', box: [442, 128, 468, 170], look: f.supper ? 'She lays a second place at her table now, and complains of it to anybody who will listen.' : f.quits ? 'Forty owed and forty owing. She says it was a man\'s judgment, and goes on with her work.' : 'A veil, bare arms, and a pot of smoking rag. She does not stop her work for you, or for anybody.' });
     out.push({ id: 'skeps', name: 'The skeps', box: [252, 126, 420, 152], at: [336, 178], look: 'Five, of straw, each bound in its rings and each with a door the size of a thumbnail. Put your ear near one, if you like. The men of the school would as soon you did it than they.' });
     out.push({ id: 'lavender', name: 'The lavender', box: [240, 160, 430, 170], at: [336, 180], look: 'A row of it before the bench, and thyme behind. The honey tastes of both, and so does a certain wine.' });
     out.push({ id: 'hut', name: 'The keeper\'s hut', box: [70, 104, 136, 160], look: f.supper ? 'There is a table set out before it in the evenings, with two cups.' : 'One room, and the wax press, and jars to the rafters.' });
@@ -3272,7 +3285,7 @@ PLACE_SCENES.land_bees = { wild: true, draw(E) {
   // ---- whoever is here ----
   const people = [], al = { tunic: '#e8e2d2', hair: '#6a4a2a', skin: '#c9966c', hem: '#c9a05a' };
   // Albia: at the last of the skeps with her smoking pot; she turns her head, and not her hands
-  people.push([170, () => { const near = nearTo(455, 178, 80), d = near && me.x > 455 ? 1 : -1, puff = !still && Math.sin(T * 1.2) > 0;
+  if (night < 0.6 || f.tale || evening) people.push([170, () => { const near = nearTo(455, 178, 80), d = near && me.x > 455 ? 1 : -1, puff = !still && Math.sin(T * 1.2) > 0;
     if (evening) { landLady(E, 190, 168, -1, al); return; }
     landLady(E, 455, 169, d, al); R(450, 130, 11, 2, '#d8c070'); R(452, 128, 7, 2, '#d8c070'); ctx.globalAlpha = 0.35; R(451, 132, 9, 9, '#f4f4f0'); ctx.globalAlpha = 1;                // her hat, and the veil on it
     R(455 - 9, 146, 5, 6, '#3a3f48'); R(455 - 8, 144, 3, 2, '#5a5f68'); if (!still) for (let q = 0; q < 3; q++) { const u = (T * 0.4 + q * 0.33) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(446 - u * 14 - (puff ? 2 : 0), 142 - u * 12, 3, 3, '#d8d4cc'); } ctx.globalAlpha = 1; }]);
@@ -3315,9 +3328,9 @@ LAND_SCENES[STILTS.name] = { key: 'land_stilts', facts: stiltsFacts,
     rest: f => (f.used ? STILTS_SEATS : null) },
   spots(f) {
     const out = [], boat = f.tale || f.buried || (f.used && !f.torc);
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the woman in the boat', box: [246, 126, 272, 166], at: [258, 176], mark: [259, 116], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the woman in the boat', box: [246, 126, 272, 166], at: [300, 178], mark: [259, 116], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && boat) out.push({ id: 'woman', name: 'The woman in the boat', box: [246, 126, 272, 166], at: [258, 176], look: f.buried ? 'Uisca\'s mother. She has an eel for you before you have asked the price, and the price is nearly nothing.' : 'She holds the boat a pole\'s length off the bank, and will not come out of it.' });
+    if (!f.tale && boat) out.push({ id: 'woman', name: 'The woman in the boat', box: [246, 126, 272, 166], at: [300, 178], look: f.buried ? 'Uisca\'s mother. She has an eel for you before you have asked the price, and the price is nearly nothing.' : 'She holds the boat a pole\'s length off the bank, and will not come out of it.' });
     out.push({ id: 'huts', name: 'The huts', box: [196, 70, 440, 120], look: f.torc ? 'The ladders are up, and the doors are shut. You can feel them looking.' : f.kept ? 'The children here are not afraid of the marsh. Their mothers are, and watch from the doors.' : 'Reed, withy and black oak piles. Everything they own is a ladder\'s height above the water, and they pull the ladder up at night.' });
     out.push({ id: 'child', name: f.kept ? 'The children' : 'The child on the walk', box: [262, 108, 290, 132], at: [276, 178], look: f.torc ? 'Uisca was told that he woke up and went home. She is looking at you now, and she does not believe it.' : f.buried ? 'Uisca. She asks again whether he is warm now, and you tell her again.' : f.kept ? 'Fishing off the walk, with their feet in the air over black water. Uisca is the smallest, and tells the others what to do.' : 'Seven years old, perhaps, with her legs over the edge. She looks you over, and has not decided.' });
     out.push({ id: 'trap', name: 'The eel trap', box: [452, 140, 480, 166], look: 'A long basket of withies with a mouth that lets in and does not let out. They smoke what it catches over peat.' });
@@ -3578,8 +3591,8 @@ PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
   // ---- whoever is here ----
   const people = [], st = { tunic: '#8a8a7a', skin: '#c9a080', hair: '#b8b4ac' };
   // Strabo: along under it with his staff, sighting; he stops for whoever comes up to him
-  people.push([168, () => { const near = nearTo(209, 176, 80), u = still ? 0.3 : (T * 0.025) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, walk = !near && !f.tale && !still, sx = walk ? Math.round(180 + tri * 130) : 209, d = near ? (me.x > sx ? 1 : -1) : walk ? (u < 0.5 ? 1 : -1) : 1, sight = !walk && !near && !still && Math.sin(T * 0.7) > 0;
-    E.P(sx, 168, d, Object.assign({ moving: walk, walk: T * 5 }, st)); R(sx + d * 7 - (d < 0 ? 1 : 0), 124, 2, 44, '#c9a05a'); for (let q = 0; q < 7; q++) R(sx + d * 7 - (d < 0 ? 1 : 0), 128 + q * 6, 2, 1, q % 2 ? '#a8261c' : '#1c1310'); R(sx + d * 5 - (d < 0 ? 5 : 0), 124, 6, 2, '#c9a05a'); if (sight) R(sx + d * 4 - (d < 0 ? 1 : 0), 136, 2, 5, st.skin); R(sx - d * 6 - (d > 0 ? 3 : 0), 148, 4, 6, '#e8dcc0'); }]);
+  people.push([168, () => { const near = nearTo(209, 176, 80), u = still ? 0.3 : (T * 0.025) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, walk = !near && !f.tale && !still && !lit, sx = walk ? Math.round(180 + tri * 130) : 209, d = near ? (me.x > sx ? 1 : -1) : walk ? (u < 0.5 ? 1 : -1) : 1, sight = !walk && !near && !still && Math.sin(T * 0.7) > 0;
+    E.P(sx, 168, d, Object.assign({ moving: walk, walk: T * 5 }, st)); R(sx + d * 7 - (d < 0 ? 1 : 0), 124, 2, 44, '#c9a05a'); for (let q = 0; q < 7; q++) R(sx + d * 7 - (d < 0 ? 1 : 0), 128 + q * 6, 2, 1, q % 2 ? '#a8261c' : '#1c1310'); R(sx + d * 5 - (d < 0 ? 5 : 0), 124, 6, 2, '#c9a05a'); if (sight) R(sx + d * 4 - (d < 0 ? 1 : 0), 136, 2, 5, st.skin); if (lit) { const lx = sx - d * 9 - (d > 0 ? 5 : 0); R(lx + 2, 142, 1, 5, '#3a3f48'); R(lx, 147, 6, 7, '#f5c04a'); R(lx, 147, 6, 1, '#3a3f48'); R(lx, 153, 6, 1, '#3a3f48'); if (!still) E.fire(lx + 3, 150, 20); } else R(sx - d * 6 - (d > 0 ? 3 : 0), 148, 4, 6, '#e8dcc0'); }]);      // (his tablet; or, after dark, a lantern to read the staff by)
   // a goatherd, bringing his goats through under it
   if (day && !f.found) people.push([167, () => { const u = still ? 0.4 : (T * 0.012) % 1, gx = Math.round(-30 + u * 660), d = 1; E.P(gx, 167, d, { tunic: '#8a7a5a', skin: '#b8865c', hair: '#6a4a2a', moving: !still, walk: T * 5, item: 'staff' }); for (let q = 0; q < 3; q++) { const x = gx - 22 - q * 16, y = 166 + (q % 2) * 2, c = q === 1 ? '#8a7a66' : '#e8e2d2', hop = !still && Math.sin(T * 6 + q * 2) > 0.7 ? 1 : 0; R(x - 6, y - 9 - hop, 12, 6, c); R(x - 5, y - 3, 2, 3, shade(c, 0.7)); R(x + 3, y - 3, 2, 3, shade(c, 0.7)); R(x + 5, y - 13 - hop, 4, 5, c); R(x + 6, y - 15 - hop, 1, 2, '#5a5048'); R(x + 8, y - 15 - hop, 1, 2, '#5a5048'); } }]);
   // the masons: one on the scaffold, one squaring a block; and their cook-fire under the arch
@@ -3714,7 +3727,7 @@ LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [540, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [528, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [558, 130], go: () => landMeet(f.errand) });
-    out.push({ id: 'priest', name: 'The priest', box: [318, 122, 342, 152], at: [330, 176], look: 'White wool, and a wreath. He has the price of a blessing by heart, and what it buys: until the next games, the crowd slower to turn down its thumb.' });
+    out.push({ id: 'priest', name: 'The priest', box: [318, 122, 342, 152], at: [356, 176], look: 'White wool, and a wreath. He has the price of a blessing by heart, and what it buys: until the next games, the crowd slower to turn down its thumb.' });
     out.push({ id: 'altar', name: 'The altar', box: [276, 146, 314, 168], at: [262, 176], look: 'The fire on it has not been out in a lifetime. Laurel goes on it, and it is the smoke of the laurel that is the blessing.' });
     out.push({ id: 'doors', name: 'The bronze doors', box: [278, 86, 312, 136], look: 'Shut, except at the festival. They are green where nobody touches them, and gold at the height of a hand.' });
     out.push({ id: 'gable', name: 'The figures in the gable', box: [232, 30, 358, 56], look: 'A god between two victories, and a fallen man at either end, where the roof comes down. He has been falling for two hundred years.' });
@@ -3880,7 +3893,7 @@ LAND_SCENES[COLUMNS.name] = { key: 'land_columns', facts: columnsFacts,
     rest() { const sc = landOn(), now = sceneClock(); return sc && sc.wrestT !== undefined && (sc.wrestEnd === undefined || now < sc.wrestEnd) ? COL_PAIRS : null; } },
   spots(f) {
     const out = [];
-    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [60, 96, 150, 130] : [100, 132, 124, 172], at: f.errand.kind === 'errand_fight' ? [110, 178] : [128, 180], mark: f.errand.kind === 'errand_fight' ? [104, 88] : [112, 124], go: () => landMeet(f.errand) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [60, 96, 150, 130] : [462, 132, 486, 172], at: f.errand.kind === 'errand_fight' ? [110, 178] : [446, 180], mark: f.errand.kind === 'errand_fight' ? [104, 88] : [474, 124], go: () => landMeet(f.errand) });
     out.push({ id: 'mason', name: 'The mason', box: [536, 130, 562, 170], at: [522, 180], look: 'He was the youngest of forty when the money stopped. He comes up most days, and does a little. He says somebody will want them.' });
     out.push({ id: 'stood', name: 'The one they stood up', box: [428, 24, 466, 130], look: 'To see how it would look. Fluted to the top, and the block for the capital left rough, as it came from the bed.' });
     out.push({ id: 'shafts', name: 'The ones that lie', box: [150, 126, 420, 148], at: [300, 178], look: 'On their rollers, where they stopped the day the word came. Every joint is cut to a hair, for a temple that was never paid for.' });
@@ -3922,11 +3935,13 @@ PLACE_SCENES.land_columns = { wild: true, draw(E) {
   if (E.snow > 0.03) { ctx.globalAlpha = 0.5 * E.snow; R(0, 170, 590, 20, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
   const people = [];
+  // after dark he is sat by a small fire of his own, his back to the block
+  if (!day) people.push([171, () => { landSitter(R, 549, 170, -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#8a8478', turn: false }); for (let q = 0; q < 6; q++) { const an = q / 6 * Math.PI * 2; R(Math.round(526 + Math.cos(an) * 6), Math.round(170 + Math.sin(an) * 2), 3, 2, '#8a8474'); } R(522, 169, 9, 2, '#3a2a1c'); if (!still) { E.flame(526, 170, 5); E.fire(526, 166, 22); } }]);
   // one mason still at it: his chisel, his mallet, and the dust of it
   if (day) people.push([170, () => { const near = nearTo(549, 180, 60), hit = !near && !still && Math.sin(T * 4.4) > 0.3; E.P(549, 170, near && me.x > 549 ? 1 : -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#8a8478' }); if (!near) { R(538, hit ? 150 : 144, 4, 3, '#8f8a84'); R(540, hit ? 153 : 147, 1, 8, wood); R(534, 156, 6, 1, '#5a5a5a'); if (hit) { R(531, 152, 2, 2, M0); R(527, 155, 1, 1, M1); } if (!still) for (let q = 0; q < 2; q++) { const u = (T * 0.2 + q / 2) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(528 + q * 4 + Math.sin(u * 4) * 2, 150 - u * 16, 4, 3, '#f4f0e4'); } ctx.globalAlpha = 1; } }]);
   if (f.errand) {
     if (f.errand.kind === 'errand_fight') people.push([131, () => { E.P(86, 128, 1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(110, 130, 1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(134, 128, 1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // men up on the bed of the rock, who have been watching the road
-    else people.push([171, () => { E.P(112, 171, 1, townsman(3)); R(118, 150, 5, 7, '#e8dcc0'); }]);
+    else people.push([171, () => { E.P(474, 171, -1, townsman(3)); R(465, 150, 5, 7, '#e8dcc0'); }]);
   }
   // the school: and, wrestling, each man with his hands on another, one of each pair going over
   people.push(...landParty(E, { from: 0, mule: [28, 182], lanista: [80, 182],
@@ -4395,7 +4410,7 @@ LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [20, 110, 80, 160] : [552, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [70, 178] : [540, 182], mark: f.errand.kind === 'errand_fight' ? [50, 102] : [564, 132], go: () => landMeet(f.errand) });
     out.push({ id: 'clamp', name: 'The clamp', box: [196, 96, 318, 150], at: [258, 178], look: 'A stack of cordwood the height of two men, turfed over and set alight inside. It must burn without flame for nine days. They watch it day and night, and it is watched now.' });
-    out.push({ id: 'burner', name: 'The burner with the rake', box: [316, 130, 350, 170], at: [336, 180], look: 'Black to the eyes. Where the turf slumps he shovels on more; where it smokes blue he stops a vent. He has not slept more than an hour together since the new moon.' });
+    out.push({ id: 'burner', name: 'The burner with the rake', box: [316, 130, 350, 170], at: [306, 180], look: 'Black to the eyes. Where the turf slumps he shovels on more; where it smokes blue he stops a vent. He has not slept more than an hour together since the new moon.' });
     out.push({ id: 'wood', name: 'The cordwood', box: [70, 128, 162, 166], at: [116, 178], look: 'Oak and beech, cut to a length and stacked to dry a year. Next year\'s clamps, and the year after\'s.' });
     out.push({ id: 'sacks', name: 'The sacks', box: [488, 140, 536, 168], at: [512, 180], look: 'What they make: light as bread, black as the men, and worth more by weight than the wood it came from. The smiths in the town send for it.' });
     out.push({ id: 'dog', name: 'A black dog', box: [396, 154, 430, 170], at: [414, 180], look: 'It was not black when it was whelped, they tell you. Nothing here was.' });
