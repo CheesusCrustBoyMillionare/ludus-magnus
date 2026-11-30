@@ -2287,3 +2287,196 @@ PLACE_SCENES.land_ring = { wild: true, draw(E) {
   for (const [nx, nw, nh] of [[20, 16, 20], [150, 18, 12], [470, 18, 14], [556, 16, 22]]) { R(nx, 190 - nh, nw, nh, stoneD); R(nx, 190 - nh, nw, 2, stone); R(nx, 190 - nh, 2, nh, sun > 0 ? stone : stoneDD); R(nx + nw - 2, 190 - nh, 2, nh, sun > 0 ? stoneDD : stone); R(nx + 4, 190 - nh + 5, 2, 4, stoneDD); }
   { const spots = LAND_SCENES[STONE_RING.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
+
+// =====================================================================================================
+// THE WATCHTOWER
+// On a rise with a long view north: a stone tower with a door a ladder's height off the ground, a ring of wall at
+// its foot, a lean-to for the horse, and an iron basket at the top that is lit at night. It is a two-man watch. How
+// many heads show over the battlements is the story: one, calling down, while Rufio is gone; two again if he was
+// brought back, and then it is Rufio who comes down the ladder to tell what he has seen.
+// =====================================================================================================
+const WATCHTOWER = { name: 'The watchtower' };
+function watchFacts() {
+  const t = (wildMap().tales || {}).watch || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WATCHTOWER.name);
+  return { t, end, open: !t.done, sent: !t.done && t.step >= 1, back: end === 'back', gone: end === 'gone', oath: end === 'oath', two: end === 'back', used: (wildMap().used || {})[WATCHTOWER.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+// A soldier of the province: as the men are painted, with his helmet, and his shield if he is carrying it.
+function landSoldier(E, x, y, d, o) {
+  const R = E.R, red = '#a8261c'; o = o || {};
+  E.P(x, y, d, Object.assign({ tunic: red, skin: o.skin || TOWN_SKINS[(x >> 3) % 4], hair: '#2a1c14', moving: !!o.moving, walk: o.walk || 0 }, o.item ? { item: o.item } : {}));
+  R(x - 3, y - 37, 6, 3, '#8d9094'); R(x - 3, y - 37, 6, 1, '#c1c7cc'); R(d > 0 ? x - 4 : x + 3, y - 35, 1, 4, '#8d9094');
+  if (o.shield) { R(d > 0 ? x + 3 : x - 7, y - 27, 4, 15, red); R(d > 0 ? x + 3 : x - 7, y - 27, 4, 1, '#c84a3a'); R(d > 0 ? x + 4 : x - 6, y - 21, 2, 3, '#e8b545'); }
+}
+LAND_SCENES[WATCHTOWER.name] = { key: 'land_watch', facts: watchFacts,
+  // the trodden ground at the foot of it
+  walk: { top: 166, foot: 188, start: [130, 181],
+    blocks(f) { const out = [[296, 166, 316, 168]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [500, 166, 590, 188] : [476, 174, 492, 179]); return out; },
+    rest: () => null },
+  spots(f) {
+    const out = [];
+    if (f.tale) out.push({ id: 'tale', name: 'Hail the soldier on the tower', box: [284, 22, 330, 50], at: [262, 176], mark: [300, 14], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [500, 132, 590, 188] : [472, 138, 496, 182], at: f.errand.kind === 'errand_fight' ? [486, 182] : [460, 182], mark: f.errand.kind === 'errand_fight' ? [530, 126] : [484, 132], go: () => landMeet(f.errand) });
+    if (!f.tale) out.push({ id: 'watch', name: f.back ? 'Rufio, and the other man' : 'The man on watch', box: [284, 22, 330, 50], at: [262, 176], look: f.back ? 'Two helmets over the wall. One of them lifts a hand to you, and it is Rufio. The centurion found nothing to write down.' : f.gone ? 'One man, and four ways to look. He told the centurion that Rufio fell in the river. Nobody believed it, and nobody asked twice.' : f.oath ? 'One man, and four ways to look. He asks how Rufio does on the sand, and whether he still talks in his sleep.' : 'He is looking south, towards the burnt village, when he should be looking north.' });
+    out.push({ id: 'tower', name: 'The tower', box: [284, 52, 330, 96], look: 'Squared stone, and a door a ladder\'s height off the ground, so that the ladder can be pulled up. It has been, more than once.' });
+    out.push({ id: 'basket', name: 'The fire basket', box: [330, 22, 346, 46], look: 'Lit at dusk and fed till dawn. From the fort they count on seeing it, and send a rider if they do not.' });
+    out.push({ id: 'horse', name: 'The lean-to', box: [352, 128, 406, 164], look: 'One horse between two men, for whichever of them has to ride for the fort. It has not been out in a month, and is fat.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_watch = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = watchFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const grass = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.14), stone = '#a8a298', stoneL = '#c9c3b8', stoneD = '#85817a', stoneDD = '#5a564e', wood = '#5a4326', woodL = '#7a5a34';
+  const scn = (() => { const s = landOn(); return s && s.name === WATCHTOWER.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  // what the place remembers while it is looked at: what they have seen just asked for (askT)
+  if (scn && !still && scn.usedWas === false && f.used) scn.askT = T;
+  if (scn) scn.usedWas = !!f.used;
+  const askU = scn && scn.askT !== undefined ? T - scn.askT : 99, lit = night > 0.35, below = nearTo(306, 176, 120);
+  // ---- the rise, and the road going north over it ----
+  R(0, 122, 590, 68, grass);
+  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.011 + 1) * 4 + Math.sin(x * 0.04) * 1.5); R(x, 122 + h - 5, 4, 8, grassL); R(x, 122 + h - 5, 4, 1, shade(grass, 1.25)); }
+  for (let q = 0; q < 26; q++) { const k = q / 26, rx = Math.round(470 + Math.sin(k * 3) * 30 - k * 60), ry = 124 + Math.round(k * 40); R(rx, ry, 4 + Math.round(k * 12), 2, '#c8b88a'); }
+  for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 132 + (i * 29) % 28, sw = still ? 0 : Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 4, 1, 5, grassD); R(gx + 2 + sw, gy - 6, 1, 7, grassL); }
+  for (const [bx, by] of [[80, 140], [190, 134], [520, 138], [440, 150]]) { landBlob(R, bx, by, 9, 4, SE === 3 ? '#5a6044' : '#4a7a3a'); R(bx - 6, by - 4, 8, 1, SE === 3 ? '#6a7052' : '#6a9a4a'); }
+  // ---- the ring of wall at its foot ----
+  for (let q = 0; q < 22; q++) { const wxx = 222 + q * 8; if (wxx > 286 && wxx < 326) continue; R(wxx, 154 + (q % 2), 8, 9 - (q % 2), q % 3 ? stone : stoneD); R(wxx, 154 + (q % 2), 8, 1, stoneL); } R(222, 163, 176, 2, 'rgba(0,0,0,.18)');
+  // ---- the lean-to, and the horse in it ----
+  R(356, 136, 46, 28, woodL); R(352, 130, 54, 6, '#5a4a3a'); R(352, 130, 54, 1, '#7a6a52'); for (let q = 0; q < 9; q++) R(356 + q * 5, 136, 1, 28, wood); R(364, 142, 30, 22, '#2a1c14');
+  { const hd = !still && Math.sin(T * 0.4) > 0.5 ? 2 : 0; R(370, 150, 18, 9, '#8a6a4a'); R(370, 150, 18, 1, '#a8834a'); R(366 - hd, 144, 7, 8, '#8a6a4a'); R(364 - hd, 147, 4, 4, '#8a6a4a'); R(367 - hd, 142, 1, 3, '#5a4326'); R(371 - hd, 142, 1, 3, '#5a4326'); R(366 - hd, 146, 1, 1, '#1c1310'); R(388, 151, 1, 7 + (still ? 0 : Math.round(Math.sin(T * 4) > 0.8 ? 1 : 0)), '#3a2a1c'); R(364, 158, 30, 6, 'rgba(20,14,10,.5)'); }
+  R(410, 156, 10, 8, '#8a6a3a'); R(410, 156, 10, 1, '#a88a4a'); R(412, 152, 6, 4, '#d8c070');                                                                    // a crib of hay
+  // ---- the tower ----
+  const X0 = 284, X1 = 330, TOP = 48, W = X1 - X0;
+  R(X0 - 2, 162, W + 10, 3, 'rgba(0,0,0,.22)');
+  R(X0, TOP, W, 114, stone); R(X0, TOP, 3, 114, sun > 0 ? stoneL : stoneD); R(X1 - 4, TOP, 4, 114, sun > 0 ? stoneD : stoneL); R(sun > 0 ? X1 - 12 : X0, TOP, 12, 114, 'rgba(40,36,30,.12)');
+  for (let c = 0; c < 14; c++) { const cy = TOP + 6 + c * 8; R(X0, cy, W, 1, 'rgba(60,56,48,.28)'); for (let q = 0; q < 4; q++) R(X0 + 6 + q * 11 + (c % 2) * 5, cy - 7, 1, 7, 'rgba(60,56,48,.22)'); }
+  R(X0 - 2, 156, W + 4, 6, stoneD); R(X0 - 2, 156, W + 4, 1, stone);                                                                                             // its footing
+  R(X0 - 2, TOP - 2, W + 4, 3, stoneD); R(X0 - 2, TOP - 3, W + 4, 1, stoneL);                                                                                     // the string course under the battlements
+  for (const sy of [66, 136]) { R(X0 + 8, sy, 2, 8, '#2a241e'); R(X1 - 11, sy + 6, 2, 8, '#2a241e'); }                                                             // slits
+  R(298, 96, 16, 22, '#2a1c14'); R(296, 94, 20, 2, stoneL); R(296, 94, 2, 24, stoneD); R(314, 94, 2, 24, stoneDD); R(296, 118, 20, 2, stoneD); if (lit) { ctx.globalAlpha = 0.5; R(300, 100, 12, 16, '#f0c060'); ctx.globalAlpha = 1; }      // the door, a ladder's height up
+  for (const lx of [300, 310]) R(lx, 118, 2, 46, woodL); for (let q = 0; q < 9; q++) R(300, 122 + q * 5, 12, 1, wood);                                             // and the ladder
+  for (let q = 0; q < 6; q++) { const vx = X0 + 2 + (q * 13) % (W - 6), vy = 150 - (q * 17) % 40; R(vx, vy, 2, 6 + (q % 3) * 3, SE === 3 ? '#5a6044' : '#4a7a3a'); }      // ivy, at the foot of it
+  // the iron basket, lit at night; and a horn hung by the door
+  R(X1 + 2, 36, 12, 1, '#3a3a3a'); R(X1 + 2, 36, 1, 12, '#3a3a3a'); R(X1 + 8, 30, 8, 6, '#3a3a3a'); R(X1 + 9, 31, 6, 4, lit ? '#e2702a' : '#1c1310'); R(X1 + 7, 29, 10, 1, '#5a5a5a');
+  if (lit && !still) { E.flame(X1 + 12, 30, 9); E.fire(X1 + 12, 26, 30); }
+  R(318, 104, 4, 2, '#c9a05a'); R(321, 102, 2, 3, '#c9a05a');
+  // a rack of javelins by the wall
+  R(246, 140, 2, 22, wood); R(268, 140, 2, 22, wood); R(244, 146, 28, 2, woodL); for (let q = 0; q < 4; q++) { R(250 + q * 5, 126, 1, 36, woodL); R(250 + q * 5, 123, 1, 4, '#c1c7cc'); }
+  // ---- the trodden ground ----
+  R(0, 164, 590, 26, grass); for (let x = 0; x < 590; x += 4) R(x, 163 - ((x * 7) % 2), 3, 2, grassD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 167 + (i * 53) % 22, 3, 1, i % 3 ? grassD : grassL);
+  landBlob(R, 306, 174, 90, 7, '#a89868'); for (let i = 0; i < 30; i++) R(226 + (i * 53) % 160, 169 + (i * 31) % 11, 3, 1, i % 2 ? '#94845a' : '#b8a878');
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 164, 590, 26, '#eef3f9'); R(X0 - 2, TOP - 12, W + 4, 2, '#eef3f9'); R(352, 130, 54, 2, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [], FOOT = 63;
+  // on the top: the man who was left; he leans out over the wall to whoever is below, and points north when he is asked what he has seen
+  const down = f.back && askU < 14;      // (Rufio, come down the ladder to tell it himself)
+  people.push([60, () => { const lean = below ? 2 : 0, d = below ? (me.x > 306 ? 1 : -1) : f.open ? -1 : 1, pace = below || still ? 0 : Math.round(Math.sin(T * 0.25) * 5); landSoldier(E, 298 + pace - (below ? 4 : 0), FOOT + lean, d, { skin: TOWN_SKINS[1] }); R(292 + pace, 22, 1, 30, woodL); R(292 + pace, 19, 1, 4, '#c1c7cc');
+    if (askU < 8 && !f.back) R(298 + pace + 5, FOOT - 27, 9, 2, TOWN_SKINS[1]); }]);
+  if (f.back && !down) people.push([60.1, () => { const pace = below || still ? 0 : Math.round(Math.sin(T * 0.2 + 2) * 4); landSoldier(E, 318 + pace, FOOT, below && me.x < 306 ? -1 : 1, { skin: TOWN_SKINS[2] }); if (below && !still) R(318 + pace + (me.x < 306 ? -6 : 5), FOOT - 34, 2, 7, TOWN_SKINS[2]); }]);      // and Rufio, a hand up to the school
+  // the battlements, in front of them
+  people.push([61, () => { R(X0 - 2, 44, W + 4, 6, stone); R(X0 - 2, 44, W + 4, 1, stoneL); for (let q = 0; q < 5; q++) { R(X0 - 2 + q * 10, 37, 6, 8, stone); R(X0 - 2 + q * 10, 37, 6, 1, stoneL); R(X0 + 3 + q * 10, 38, 1, 7, stoneD); } R(X0 - 2, 49, W + 4, 1, stoneD); }]);
+  if (down) people.push([167, () => { const u = askU, ry = u < 3 ? Math.round(120 + (u / 3) * 46) : u > 11 ? Math.round(166 - ((u - 11) / 3) * 46) : 166, onL = u < 3 || u > 11, rx = onL ? 306 : 280, d = onL ? 1 : (me && me.x < rx ? -1 : 1), talk = !onL && !still && Math.sin(T * 3) > 0;
+    landSoldier(E, rx, ry, d, { skin: TOWN_SKINS[2], moving: onL, walk: T * 8 }); if (!onL) R(rx + d * 5 - (d < 0 ? 8 : 0), ry - 27 - (talk ? 2 : 0), 9, 2, TOWN_SKINS[2]); }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(524, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(546, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(566, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); R(580, 150, 2, 30, wood); R(572, 152, 16, 2, wood); }]);      // those who mean to have the tower, and a ladder of their own
+    else people.push([178, () => { landSoldier(E, 484, 178, -1, { shield: true }); }]);                                                                         // a man sent from the fort, waiting on the school
+  }
+  people.push(...landParty(E, { from: 0, mule: [44, 181], lanista: [130, 181],
+    at: [[108, 180], [90, 187], [72, 181], [54, 188], [118, 189], [36, 184], [98, 173], [80, 172]], rest: null }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[WATCHTOWER.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
+
+// =====================================================================================================
+// A BURNT VILLAGE
+// In Greywood: ash lying where it fell, the low black shells of three houses with their roof timbers come down
+// across the rooms, one hearth and its chimney still standing, and the well. Nobody ever buried the dead here.
+// Rufio is found doing it: digging in the ashes of a house, a row of bodies beside him wrapped in pieces of his
+// cloak. What becomes of that is seen: the school digging beside him; then a row of graves, and on one of them a
+// stone.
+// =====================================================================================================
+const BURNT = { name: 'A burnt village' };
+const BURNT_DIG = [[236, 176, -1], [258, 178, -1], [284, 176, -1], [306, 178, -1], [330, 177, -1], [222, 184, 1], [270, 186, 1], [318, 186, 1]];           // (where each man digs)
+const BURNT_SEARCH = [[92, 172, 1], [150, 180, -1], [356, 172, 1], [404, 180, -1], [448, 172, 1], [496, 182, -1], [60, 184, 1], [540, 174, -1]];       // (where each man turns the ash over)
+const BURNT_STAND = [[232, 180, 1], [248, 186, 1], [216, 187, 1], [306, 180, -1], [322, 186, -1], [290, 188, -1], [200, 180, 1], [338, 180, -1]];       // (and where each stands, at the grave)
+function burntFacts() {
+  const t = (wildMap().tales || {}).watch || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(BURNT.name);
+  return { t, end, open: !t.done, rufio: !t.done && t.step >= 1, back: end === 'back', gone: end === 'gone', oath: end === 'oath', graves: !!end, stoned: end === 'back' || end === 'oath', used: (wildMap().used || {})[BURNT.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[BURNT.name] = { key: 'land_burnt', facts: burntFacts,
+  // what was the street
+  walk: { top: 166, foot: 188, start: [110, 181],
+    blocks(f) { const out = []; if (f.rufio || f.graves) out.push([232, 166, 316, 170]); if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [506, 166, 590, 188] : [544, 174, 560, 179]); return out; },
+    rest(f) { const sc = landOn(), now = sceneClock(); if (!sc) return null;
+      if (sc.digT !== undefined && now - sc.digT < 12) return BURNT_DIG;
+      if (sc.seekT !== undefined && (sc.seekEnd === undefined || now < sc.seekEnd)) return f.stoned ? BURNT_STAND : BURNT_SEARCH;
+      return null; } },
+  spots(f) {
+    const out = [];
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the man digging', box: [200, 128, 226, 170], at: [190, 176], mark: [213, 120], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 590, 188] : [540, 138, 564, 182], at: f.errand.kind === 'errand_fight' ? [492, 182] : [528, 182], mark: f.errand.kind === 'errand_fight' ? [536, 126] : [552, 132], go: () => landMeet(f.errand) });
+    if (f.graves) out.push({ id: 'graves', name: 'The graves', box: [232, 152, 316, 170], at: [274, 176], look: f.back ? 'Four, and on one a stone your men carried up from the stream. His mother, and his sisters. He said their names once, and has not since.' : f.oath ? 'Four, and a stone on one. He finished them before he would walk a step with you.' : 'Four, dug by one man in a night and a day. There was no stone to be had, and he could not stay to find one.' });
+    out.push({ id: 'hearth', name: 'The hearth', box: [352, 92, 376, 164], look: 'The only thing here that fire was meant for, and the only thing it left standing. Somebody always buried something under it.' });
+    out.push({ id: 'well', name: 'The well', box: [448, 128, 484, 166], look: 'The frame is burnt, and the water is good. Whoever did this did not stay long enough to foul it.' });
+    out.push({ id: 'ash', name: 'The ash', box: [60, 150, 180, 166], look: 'It lies where it fell. Fireweed has come up through it, and the foxes have been at what the fire left.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_burnt = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = burntFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const ash = '#8a8478', ashL = '#b5aea4', ashD = '#5a544c', char = '#1c1612', charL = '#3a322a', wallC = '#4a443a', wallL = '#6a645c';
+  const scn = (() => { const s = landOn(); return s && s.name === BURNT.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  // what the place remembers while it is looked at: the school set to dig with him (digT), Rufio just gone his way (goT; joined: with the school), the ash just searched or the grave stood at (seekT)
+  if (scn && !still) { if (scn.openWas === true && f.back) scn.digT = T; if (scn.openWas === true && (f.gone || f.oath)) { scn.goT = T; scn.joined = f.oath; }
+    if (scn.usedWas === false && f.used) { scn.seekT = T; scn.seekEnd = undefined; }
+    if (scn.seekT !== undefined && scn.seekEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.seekT > 9) scn.seekEnd = T + 7; } }
+  if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
+  const digU = scn && scn.digT !== undefined ? T - scn.digT : 99, goU = scn && scn.goT !== undefined ? T - scn.goT : 99, digging = digU < 12, seeking = !!scn && scn.seekT !== undefined && (scn.seekEnd === undefined || T < scn.seekEnd);
+  const done = f.graves && !digging;      // (the graves are filled once the digging is over)
+  // ---- the wood behind: some of it burnt with the houses ----
+  for (let i = 0; i < 34; i++) { const tx = i * 18 + (i * 7) % 9, burnt = tx > 150 && tx < 470 && i % 3 !== 0, h = 30 + (i * 13) % 22; if (burnt) { R(tx + 3, 124 - h + 8, 2, h - 6, char); landLimb(R, tx + 4, 124 - h + 16, tx - 4, 124 - h + 6, 1, 1, char, 0, 0); landLimb(R, tx + 4, 124 - h + 22, tx + 11, 124 - h + 12, 1, 1, char, 0, 0); } else { R(tx + 3, 112, 2, 14, '#3a2a1c'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 8); R(tx + 4 - w, 124 - h + q, w * 2, 3, SE === 3 ? '#3a4a3a' : q % 2 ? '#2f5a36' : '#356a3c'); } } }
+  R(0, 122, 590, 68, ash);
+  for (let i = 0; i < 160; i++) { const ax = (i * 89 + 7) % 588, ay = 124 + (i * 37) % 40; R(ax, ay, 3 + (i % 4), 1, [ashL, ashD, '#77716a'][i % 3]); }
+  for (let i = 0; i < 9; i++) landBlob(R, (i * 137 + 40) % 560, 130 + (i * 23) % 30, 14 + (i % 3) * 6, 3, 'rgba(40,34,28,.22)');
+  // ---- the shells of the houses ----
+  const shell = (x, w, hL, hR) => { R(x, 164 - hL, 4, hL, wallC); R(x, 164 - hL, 1, hL, wallL); R(x + w - 4, 164 - hR, 4, hR, wallC); R(x + w - 1, 164 - hR, 1, hR, char); R(x, 151, w, 13, wallC); R(x, 151, w, 1, wallL); for (let q = 0; q < w; q += 9) { R(x + q, 151, 5 + (q % 4), 2 + (q * 3) % 4, ash); R(x + q, 152 + (q % 2), 1, 12, 'rgba(20,16,12,.4)'); } R(x + 4, 157, w - 8, 7, 'rgba(20,16,12,.35)'); R(x - 2, 164, w + 6, 2, 'rgba(0,0,0,.22)'); };
+  const beam = (x0, y0, x1, y1) => { landLimb(R, x0, y0, x1, y1, 3, 3, char, 0, 0); landLimb(R, x0, y0 - 1, x1, y1 - 1, 1, 1, charL, 0, 0); };
+  shell(60, 96, 22, 10); beam(66, 144, 150, 160); beam(84, 158, 140, 142); beam(100, 160, 118, 136);
+  shell(332, 92, 12, 26); beam(338, 158, 414, 142); beam(350, 146, 400, 160);
+  shell(500, 78, 18, 8); beam(506, 148, 570, 160); beam(524, 160, 560, 140);
+  shell(196, 126, 8, 14);                                                                                                                                         // (the house he is digging in)
+  // the hearth, and its chimney, still standing
+  R(354, 96, 20, 68, wallL); R(354, 96, 3, 68, ash); R(370, 96, 4, 68, wallC); R(351, 93, 26, 4, wallC); R(351, 93, 26, 1, ash); R(350, 146, 28, 18, wallC); R(356, 150, 16, 14, char); for (let q = 0; q < 8; q++) R(354, 102 + q * 8, 20, 1, 'rgba(20,16,12,.3)'); R(358, 100, 8, 30, 'rgba(20,16,12,.25)');
+  if (night > 0.4 && !still) for (let q = 0; q < 5; q++) if (Math.sin(T * 3 + q * 2.2) > 0.2) R(120 + q * 96, 156 + (q % 2) * 3, 1, 1, '#e2702a');                 // (embers, after dark, that ought to have been out for years)
+  if (!still) for (let q = 0; q < 3; q++) { const u = (T * 0.07 + q * 0.33) % 1; ctx.globalAlpha = 0.22 * (1 - u); R(100 + q * 190 + Math.sin(u * 5 + q) * 5 + u * gust * 40, 150 - u * 46, 3, 3, '#b8b4ac'); } ctx.globalAlpha = 1;
+  // the well
+  R(450, 150, 32, 14, '#8f8a80'); R(450, 150, 32, 2, ashL); R(454, 152, 24, 4, '#1c2a30'); R(450, 163, 34, 2, 'rgba(0,0,0,.22)'); R(448, 126, 3, 26, char); R(481, 130, 3, 22, char); R(448, 126, 24, 3, char); R(466, 129, 1, 14, '#6a5a3a'); R(463, 143, 7, 6, '#5a4326');
+  // fireweed, come up through it
+  if (SE === 0 || SE === 1) for (let i = 0; i < 22; i++) { const fx = (i * 113 + 30) % 570, fy = 150 + (i * 19) % 14, sw = still ? 0 : Math.round(Math.sin(T * 1.3 + i) * (0.4 + gust * 2)); if (fx > 190 && fx < 330) continue; R(fx, fy - 8, 1, 9, '#5a8a46'); R(fx - 1 + sw, fy - 13, 3, 6, i % 2 ? '#d070a0' : '#c05a90'); R(fx + sw, fy - 14, 1, 1, '#e8a0c0'); }
+  // crows on the timbers, up when a man comes near
+  if (night < 0.6) [[118, 134], [400, 142], [548, 138]].forEach(([cx, cy], i) => { if (nearTo(cx, 176, 46)) { if (!still) { const u = (T * 0.5 + i * 0.3) % 1; R(cx + u * 50, cy - 10 - u * 40, 4, 1, char); R(cx + 1 + u * 50, cy - 11 - u * 40 + (Math.sin(T * 14) > 0 ? 1 : -1), 2, 1, char); } return; } const dn = !still && Math.sin(T * 1.2 + i * 2) > 0.7 ? 2 : 0; R(cx, cy - 5, 6, 4, char); R(cx + 5, cy - 7 + dn, 3, 3, char); R(cx + 8, cy - 6 + dn, 2, 1, '#5a5048'); R(cx - 2, cy - 4, 3, 1, char); });
+  // ---- the street ----
+  R(0, 164, 590, 26, '#7a746a'); for (let x = 0; x < 590; x += 4) R(x, 163 - ((x * 7) % 2), 3, 2, ashD); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 167 + (i * 53) % 22, 3, 1, i % 3 ? ashD : ashL);
+  for (let i = 0; i < 10; i++) { const bx = (i * 173 + 50) % 560, by = 172 + (i * 29) % 14; R(bx, by, 7 + (i % 3) * 3, 2, char); R(bx, by, 3, 1, charL); }
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.55 * E.snow; R(0, 164, 590, 26, '#eef3f9'); R(0, 122, 590, 42, '#dfe6ee'); ctx.globalAlpha = 1; }
+  // ---- the dead, and the graves ----
+  const GX = [240, 260, 280, 300];
+  if (f.rufio || (f.graves && !done)) GX.forEach((gx, i) => { const dug = f.rufio ? i === 0 : digU > 3 + i * 2; if (dug) { R(gx - 6, 164, 14, 4, char); R(gx - 6, 164, 14, 1, charL); landBlob(R, gx + 10, 163, 4, 2, '#5a4a3a'); } if (f.rufio || digU < 5 + i * 2) { R(gx - 5, 157, 12, 4, '#8a2a20'); R(gx - 5, 157, 12, 1, '#a83a2c'); R(gx + 6, 157, 2, 3, '#c9b890'); R(gx - 2, 157, 1, 4, '#6a1e16'); } });      // wrapped in pieces of his cloak
+  if (done) GX.forEach((gx, i) => { landBlob(R, gx, 164, 8, 3, '#5a4a3a'); R(gx - 6, 162, 10, 1, '#6a5a48'); if (f.stoned && i === 1) { R(gx - 2, 153, 5, 9, '#b8b0a0'); R(gx - 2, 153, 5, 1, '#d8d2c0'); R(gx + 2, 154, 1, 8, '#8f8a80'); if (SE !== 3) { R(gx - 5, 163, 2, 2, '#e8c040'); R(gx + 5, 163, 2, 2, '#f1ead8'); } } });      // one with a stone on it, and something left at its foot
+  // ---- whoever is here ----
+  const people = [], ru = { tunic: '#8a2a20', skin: TOWN_SKINS[2], hair: '#2a1c14' };
+  const spade = (x, y, d, ph) => { const dn = !still && Math.sin(T * 4 + ph) > 0; R(x + d * 6 - (d < 0 ? 1 : 0), y - 26 + (dn ? 6 : 0), 1, 22, '#7a5a2a'); R(x + d * 5 - (d < 0 ? 1 : 0), y - 6 + (dn ? 6 : 0), 4, 4, '#8d9094'); if (dn) R(x + d * 10, y - 8, 2, 2, '#5a4a3a'); };
+  // Rufio, digging: he does not stop for whoever comes; nor while the school digs with him
+  if (f.rufio || (f.back && digging)) people.push([169, () => { E.P(214, 169, 1, ru); spade(214, 169, 1, 0); R(196, 150, 5, 8, '#8d9094'); R(196, 150, 5, 1, '#c1c7cc'); R(192, 152, 3, 10, '#a8261c'); }]);      // (his helmet and his shield laid by)
+  else if ((f.gone || f.oath) && goU < 8 && !scn.joined) people.push([176, () => { const u = goU / 8, gx = Math.round(214 + u * 400); E.P(gx, 176, 1, Object.assign({ moving: true, walk: T * 8 }, ru)); R(gx - 6, 150, 1, 22, '#7a5a2a'); }]);      // off by the north road, his spade on his shoulder
+  else if (f.back && digU < 20) people.push([170, () => { E.P(244, 172, 1, ru); R(241, 135, 6, 1, shade(ru.skin, 0.8)); }]);                                                                                 // (and stood at the stone, after, his head down)
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(530, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(552, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(572, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // those who camp in what is left of it
+    else people.push([178, () => { E.P(552, 178, -1, townsman(5)); R(560, 172, 12, 5, '#e8e2d2'); R(560, 172, 12, 1, '#f8f4ea'); }]);                                                                         // somebody waiting, with a thing to be buried or a person to be found
+  }
+  people.push(...landParty(E, { from: 0, mule: [40, 181], lanista: [110, 181],
+    pose: (x, y, d, look) => { E.P(x, y, d, look); if (digging) spade(x, y, d, x); else if (f.stoned) R(x - 3, y - 35, 6, 1, shade(look.skin, 0.8)); else { const pk = !still && Math.sin(T * 3 + x) > 0; R(x + d * 6 - (d < 0 ? 1 : 0), y - 22 + (pk ? 3 : 0), 1, 20, '#7a5a2a'); if (pk) R(x + d * 8, y - 3, 2, 2, ashL); } },      // (digging; or stood at the grave; or turning the ash over with a stick)
+    at: [[88, 180], [70, 187], [52, 181], [34, 188], [98, 189], [16, 184], [78, 173], [60, 172]], rest: null }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[BURNT.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
