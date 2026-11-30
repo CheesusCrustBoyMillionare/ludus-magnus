@@ -637,3 +637,96 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
     ctx.globalAlpha = 1; }
   landHover(E, LAND_SCENES[SPRING.name].spots(f));
 } };
+
+// =====================================================================================================
+// THE BEACON
+// On a point of the Salt Shore: a whitewashed tower with two red bands, a fire-pan at the top of it, the keeper's hut
+// at its foot and the rocks it is there for out in the water. The picture shows how its story stands. Until the story
+// is settled the pan is cold, the oil rack is empty, and old Mettius is at his own small fire with a bandaged hand.
+// If the beacon was lit again it burns, the jars are back, and nowhere on the coast is warmer; if the school took the
+// wreckers' money the pan rusts, the hut is shut, and the keeper has gone inland.
+// =====================================================================================================
+const BEACON = { name: 'The beacon' };
+function beaconFacts() {
+  const t = (wildMap().tales || {}).beacon || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(BEACON.name);
+  return { t, end, open: !t.done, lit: end === 'lit', dark: end === 'dark', oil: end === 'lit' || (!t.done && t.step >= 2), used: (wildMap().used || {})[BEACON.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
+  spots(f) {
+    const out = [], st = landUseState(BEACON.name);
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the keeper', box: [334, 132, 360, 176], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: [500, 128, 572, 182], go: () => landMeet(f.errand) });
+    if (!f.dark && !f.tale) out.push({ id: 'keeper', name: f.open && f.t.step === 0 ? 'The keeper' : 'Old Mettius', box: [334, 132, 360, 176], look: f.lit ? 'His hand is out of its bandage and his log is written up. He tells everybody who stops whose oil that is.' : f.t.step > 0 ? 'He watches the sea and the path down to the strand, by turns, and feeds his little fire without looking at it.' : 'An old man with a split lip and a bandaged hand, sitting over a fire a good deal smaller than the one he is paid to keep.' });
+    out.push({ id: 'pan', name: 'The fire-pan', box: [384, 6, 424, 44], look: f.lit ? 'Burning. By dark it can be seen from far out at sea, which is the whole of what it is for.' : f.dark ? 'Cold. There is rust in the pan already, and the gulls have the gallery.' : f.oil ? 'Cold still, but the pan has been raked out and laid. He will not light it before dusk: oil is oil.' : 'Cold, and a gull on the rail. A fire that size wants oil, and there is none.' });
+    out.push({ id: 'oil', name: f.oil ? 'The oil' : 'The oil rack', box: [316, 132, 334, 158], look: f.oil ? 'Jars of it, stacked in the shade of the hut and counted twice a day.' : f.dark ? 'Bare boards. Nobody has brought any, and nobody is here to burn it.' : 'An empty rack, and rings in the dust where the jars stood.' });
+    if (f.dark) out.push({ id: 'hut', name: "The keeper's hut", box: [236, 112, 314, 156], look: 'Shut, and the latch tied down with cord. He took his log with him.' });
+    out.push({ id: 'rocks', name: 'The rocks', box: [462, 98, 566, 120], look: f.dark ? 'Black, and under the water at high tide. Nothing warns anybody off them now.' : 'Black, and under the water at high tide. They are what the beacon is for.' });
+    if (st && !st.u.off) out.push({ id: 'use', name: st.u.verb, box: [262, 158, 322, 190], go: () => ACTIONS.landuse() });
+    else if (st) out.push({ id: 'ash', name: 'The cold hearth', box: [262, 158, 322, 190], look: st.u.off });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 70, 190], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_beacon = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = beaconFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
+  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', seaD = '#2f5878', stone = '#b5ad9c', stoneD = '#8f8a80', stoneL = '#d2cab8', wood = '#8a6a3a', woodD = '#5e4426';
+  // ---- the sea, out to where it meets the sky; and the rocks in it ----
+  for (let y = 96; y < 124; y++) { const k = (y - 96) / 28; R(0, y, 590, 1, mixHex(seaL, sea, Math.min(1, k * 1.5))); }
+  R(0, 96, 590, 1, '#a8c4d4');
+  for (let i = 0; i < 70 + Math.round(rough * 60); i++) { const y = 98 + (i * 7) % 24, k = (y - 96) / 28, sp = 3 + k * 9, x = (((i * 83 + (still ? 0 : T * sp * (i % 2 ? 1 : 0.6))) % 610) + 610) % 610 - 10, on = still || Math.sin(T * 1.3 + i * 2.1) > -0.2; if (on) R(x, y, 3 + Math.round(k * 7), 1, i % 5 === 0 || rough > 0.5 ? '#e6f0f6' : '#8fb6cc'); }
+  if (!f.dark || still) { const u = still ? 0.4 : (T * 0.004) % 1, sx = Math.round(40 + u * 380), sy = 98; R(sx - 7, sy, 15, 2, '#5a4326'); R(sx - 5, sy + 2, 11, 1, '#3a2a1c'); R(sx, sy - 9, 1, 9, '#5a4326'); R(sx - 5, sy - 8, 10, 6, '#e8e2d2'); R(sx - 5, sy - 8, 10, 1, '#f8f4ea'); R(sx + 3, sy - 7, 2, 5, '#c9c2ae'); R(sx - 9, sy + 2, 4, 1, '#e6f0f6'); }      // a ship standing along the coast: they pass, while there is a light to pass by
+  for (const [rx, ry, w, h] of [[474, 112, 22, 8], [506, 108, 30, 10], [544, 114, 18, 6], [492, 118, 14, 4]]) { landBlob(R, rx + (w >> 1), ry + h - 1, w >> 1, h - 1, '#2e3036'); R(rx + 3, ry + 1, w - 8, 1, '#565a62'); const sw = still ? 0 : Math.sin(T * 1.6 + rx) * (1 + rough); R(rx - 3 + sw, ry + h, w + 6, 1, '#f4f8fa'); R(rx + 2 - sw, ry + h + 1, w - 2, 1, '#cfe0ea'); if (!still && Math.sin(T * 1.1 + rx) > 0.75 - rough * 0.5) { R(rx + 2, ry - 2, 3, 2, '#ffffff'); R(rx + w - 6, ry - 1, 2, 2, '#ffffff'); } }      // the rocks, and the sea breaking on them
+  // ---- the shore ----
+  R(0, 122, 590, 68, sand);
+  { const sw = still ? 0 : Math.round(Math.sin(T * 0.8) * 2); R(0, 121 + (sw > 0 ? 1 : 0), 590, 2, '#f4f8fa'); R(0, 123 + (sw > 0 ? 1 : 0), 590, 1, '#cfe0ea'); R(0, 124, 590, 5, '#b8a47c'); for (let x = 0; x < 590; x += 9) R(x + ((x * 7) % 5), 122 + ((x * 3) % 3) + (sw > 0 ? 1 : 0), 5, 1, '#ffffff'); }
+  for (let i = 0; i < 150; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + (i * 53) % 57; R(gx, gy, 3 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
+  for (let i = 0; i < 46; i++) { const u = wildHash(i, 1, 2501), v = wildHash(i, 2, 2502), gx = Math.round(u * 584), gy = Math.round(134 + v * 54), c = SE >= 2 ? '#9a9458' : '#7f9a52', lean = still ? 0 : Math.round(Math.sin(T * 1.4 + i) * (0.6 + gust * 2)); R(gx, gy - 5, 1, 6, c); R(gx + 2 + lean, gy - 7, 1, 8, shade(c, 1.15)); R(gx - 2 + lean, gy - 4, 1, 5, shade(c, 0.85)); R(gx + 4 + lean, gy - 3, 1, 4, c); }      // marram, bent the way the wind has it
+  for (let i = 0; i < 14; i++) { const gx = (i * 151 + 22) % 580, gy = 128 + (i * 41) % 12; R(gx, gy, 2, 1, i % 2 ? '#f4f0e4' : '#e0b8a0'); }                                                                  // shells, along the tide line
+  R(96, 140, 30, 2, '#9a8a6a'); R(98, 138, 3, 2, '#9a8a6a'); R(120, 141, 8, 1, '#7a6a4a');                                                                                                                  // driftwood
+  for (let i = 0; i < 46; i++) { const k = i / 46, px = -6 + k * 250, py = 186 - Math.sin(k * Math.PI) * 4; R(px, py, 6, 2, 'rgba(160,140,100,.5)'); }
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 130, 590, 60, '#eef3f9'); ctx.globalAlpha = 1; }
+  // nets drying, and a boat drawn up out of reach of the tide
+  for (const px of [498, 532, 566]) R(px, 132, 2, 26, woodD); R(496, 134, 74, 1, wood); for (let x = 500; x < 566; x += 3) for (let y = 136; y < 152; y += 3) if ((x + y) % 2) R(x, y + ((x >> 1) % 2), 1, 1, '#8a8062'); for (let q = 0; q < 5; q++) R(504 + q * 13, 151, 3, 3, '#b8703c');
+  R(486, 176, 60, 3, 'rgba(0,0,0,.2)'); landBlob(R, 516, 172, 30, 6, '#6e5236'); R(488, 166, 56, 3, '#8a6a3a'); R(488, 166, 56, 1, '#a8834a'); R(492, 170, 48, 1, '#4a3a26'); R(514, 163, 4, 4, '#5e4426');
+  // ---- the keeper's hut ----
+  E.shade(236, 156, 78);
+  R(236, 124, 78, 32, '#c9bfa8'); R(236, 124, 78, 1, 'rgba(40,24,8,.3)'); R(sun > 0 ? 302 : 236, 124, 12, 32, '#a89e88'); E.brick(236, 126, 78, 30, 'rgba(60,50,30,.16)'); R(236, 152, 78, 4, stoneD);
+  R(230, 110, 90, 14, '#8a7a4a'); for (let r = 0; r < 4; r++) { R(230 + r, 110 + r * 3, 90 - r * 2, 1, '#a8976a'); for (let q = (r % 2) * 3; q < 88; q += 6) R(231 + q, 111 + r * 3, 1, 2, '#6e6038'); } R(230, 123, 90, 2, '#5e5230'); for (const sx of [244, 276, 304]) { R(sx, 106, 6, 5, stoneD); R(sx, 106, 6, 1, stoneL); }      // thatch, weighted down with stones against the wind
+  R(260, 134, 14, 22, woodD); R(262, 136, 10, 20, f.dark ? wood : '#2a1c14'); if (f.dark) { R(262, 144, 10, 1, woodD); R(270, 143, 3, 3, '#c9b48a'); } R(288, 134, 10, 9, woodD); R(290, 136, 6, 5, f.dark ? woodD : night > 0.4 ? '#f5c04a' : '#3a2a1c');
+  if (!f.dark && !still) for (let q = 0; q < 5; q++) { const u = (T * 0.11 + q * 0.2) % 1; ctx.globalAlpha = 0.45 * (1 - u); R(300 + Math.round(u * 14 * (1 + gust * 3) + Math.sin(u * 6 + q) * 2), 108 - Math.round(u * 26), 2 + Math.round(u * 4), 2, '#e8e2d8'); } ctx.globalAlpha = 1;
+  // the rack the oil stands on: with its jars, or without
+  R(316, 154, 20, 2, 'rgba(0,0,0,.2)'); R(316, 150, 20, 2, wood); R(317, 152, 2, 4, woodD); R(333, 152, 2, 4, woodD); R(316, 138, 1, 12, woodD); R(335, 138, 1, 12, woodD); R(316, 138, 20, 1, wood);
+  if (f.oil) for (const jx of [320, 326, 332]) E.amphora(jx, 150);
+  else if (!f.dark) for (const jx of [320, 326, 332]) R(jx - 2, 149, 4, 1, 'rgba(60,40,20,.35)');
+  // ---- the tower ----
+  landBlob(R, 404, 160, 58, 9, stoneD); landBlob(R, 404, 159, 56, 8, stone); for (let q = -50; q < 50; q += 12) R(404 + q, 153 + Math.abs(q % 5), 1, 12, 'rgba(60,50,30,.2)'); R(352, 159, 104, 1, 'rgba(60,50,30,.18)');      // the paving round its foot
+  E.shade(378, 156, 52);
+  R(378, 146, 52, 10, stoneD); R(378, 146, 52, 1, stoneL); for (let q = 6; q < 52; q += 13) R(378 + q, 147, 1, 9, '#6e6a62');
+  for (let y = 36; y < 146; y++) { const hw = 13 + Math.round((y - 36) * 0.028 * 3 / 3 + (y - 36) * 0.03), band = (y >= 62 && y < 69) || (y >= 110 && y < 117), c = band ? '#a8452e' : '#e8e2d2'; R(404 - hw, y, hw * 2, 1, c); R(sun > 0 ? 404 + hw - 5 : 404 - hw, y, 5, 1, band ? '#863422' : '#c9c2ae'); R(sun > 0 ? 404 - hw : 404 + hw - 2, y, 2, 1, band ? '#c25a40' : '#f8f4ea'); }
+  for (let i = 0; i < 22; i++) R(394 + (i * 7) % 20, 40 + (i * 29) % 100, 3 + (i % 3), 1, i % 2 ? 'rgba(120,110,90,.22)' : 'rgba(255,255,255,.4)');                                                              // the whitewash, where the salt has had it
+  for (const wy of [50, 84, 126]) { R(402, wy, 4, 8, '#2a2420'); R(402, wy, 4, 1, stoneD); }
+  R(398, 130, 12, 16, woodD); R(400, 132, 8, 14, '#2a1c14'); R(398, 130, 12, 1, wood);
+  for (const bx of [384, 396, 410, 422]) landLimb(R, bx < 404 ? 392 : 416, 44, bx, 34, 2, 2, woodD, 0, 0);                                                                                                        // the gallery, on its struts
+  R(380, 32, 48, 4, wood); R(380, 32, 48, 1, '#a8834a'); R(380, 35, 48, 1, woodD); for (let q = 0; q < 48; q += 6) R(380 + q, 24, 1, 8, woodD); R(380, 24, 48, 1, wood);
+  R(396, 18, 16, 8, '#3a3f48'); R(396, 18, 16, 1, '#6e757c'); for (let q = 0; q < 16; q += 3) R(396 + q, 19, 1, 7, '#22262c'); R(402, 26, 4, 6, '#3a3f48');                                                    // the fire-pan
+  if (f.lit) { E.flame(404, 18, night > 0.3 ? 15 : 10); E.flame(399, 19, 7); E.flame(409, 19, 7); E.lamp(404, 14); E.lamp(398, 16); E.lamp(410, 16); if (!still) for (let q = 0; q < 6; q++) { const u = (T * 0.13 + q * 0.167) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(404 + Math.round(u * 30 * (0.4 + gust * 2) + Math.sin(u * 5 + q) * 3), 6 - Math.round(u * 8), 3 + Math.round(u * 4), 2, '#b8b0a8'); } ctx.globalAlpha = 1; }
+  else { R(398, 16, 5, 2, f.dark ? '#7a4a2a' : '#4a4038'); R(404, 15, 6, 3, f.oil ? '#8a6a3a' : '#2a2420'); if (f.dark) R(396, 20, 16, 1, '#a0562e');                                                         // charred ends; or laid ready; or rust
+    if (!f.oil && night < 0.5) { const hop = still ? 0 : Math.sin(T * 0.7) > 0.9 ? 1 : 0; R(418, 20 - hop, 5, 3, '#f1ead8'); R(422, 18 - hop, 3, 3, '#f1ead8'); R(425, 19 - hop, 2, 1, '#e8b545'); R(417, 21 - hop, 2, 1, '#8f97a0'); R(420, 23, 1, 1, '#e8b545'); } }      // and a gull, where no fire troubles it
+  if (night < 0.5 && wx.rain < 0.3 && !still) for (let q = 0; q < 3; q++) { const an = T * 0.35 + q * 2.1, gx = 300 + Math.cos(an) * (150 + q * 40), gy = 60 + Math.sin(an * 1.3) * 22 + q * 8, wg = Math.sin(T * 6 + q) > 0 ? 1 : 0; R(gx, gy, 3, 1, '#f1ead8'); R(gx - 3, gy - wg, 3, 1, '#d8d2c0'); R(gx + 3, gy - wg, 3, 1, '#d8d2c0'); }      // gulls
+  // ---- the keeper's own fire, in its ring of stones ----
+  for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2; R(Math.round(291 + Math.cos(a) * 9) - 2, Math.round(175 + Math.sin(a) * 3) - 1, 4, 3, q % 2 ? stoneD : stone); }
+  R(286, 173, 11, 3, '#3a322c'); R(288, 172, 7, 1, '#5a4a3a');
+  if (!f.dark) { E.flame(291, 173, f.lit ? 9 : 6); E.fire(291, 168, f.lit ? 26 : 16); E.lamp(291, 170); }
+  // ---- whoever is here ----
+  const people = [];
+  if (!f.dark) people.push([174, () => { const x = 346, y = 174, hurt = !f.lit; E.P(x, y, -1, { tunic: '#6a6a5a', skin: '#c9966c', hair: '#e8e2d2', item: f.tale && f.t.step >= 2 ? 'jar' : 'staff' }); if (hurt) { R(x - 5, y - 19, 4, 4, '#f1ead8'); R(x - 5, y - 19, 4, 1, '#d8d2c0'); R(x - 3, y - 30, 1, 1, '#a02d22'); } }]);      // old Mettius: his hand bound up, and his lip split, until it is put right
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([180, () => { R(520, 150, 44, 26, '#8a7a5a'); for (let q = 0; q < 22; q++) { R(520 + q, 150 + 22 - q, 1, q + 4, '#a8976e'); R(563 - q, 150 + 22 - q, 1, q + 4, '#75684c'); } R(538, 160, 8, 16, '#2a2420'); E.P(508, 180, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(572, 182, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); }]);      // the men who have to be fought, and their tent, at the end of the point
+    else people.push([180, () => { E.P(536, 180, -1, townsman(5)); E.crate(548, 180, 12, 9); }]);
+  }
+  const seat = [[268, 179, 1], [256, 187, 1], [280, 189, 1], [314, 181, -1], [326, 188, -1], [302, 190, -1], [244, 179, 1], [330, 178, -1]];
+  people.push([182, () => landParty(E, { from: 0, mule: [60, 180], lanista: [214, 184],
+    at: [[190, 180], [168, 187], [146, 181], [124, 188], [102, 182], [204, 190], [80, 188], [226, 176]], rest: f.used ? seat : null, sit: true })]);
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  landHover(E, LAND_SCENES[BEACON.name].spots(f));
+} };
