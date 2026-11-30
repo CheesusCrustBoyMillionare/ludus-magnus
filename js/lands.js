@@ -804,17 +804,18 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   if (SE === 0) for (let i = 0; i < 50; i++) R((i * 131 + 40) % 240, 172 + (i * 37) % 18, 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a');
   // willows, where the water comes down
   for (const [wx2, wy, r] of [[150, 100, 22], [186, 106, 16], [96, 108, 14]]) { R(wx2 - 1, wy, 3, 122 - wy, '#4a3a26'); if (!bare) { const c = ['#7a9a4a', '#6c8c42', '#a89a40', ''][SE]; landBlob(R, wx2 + sway(wx2), wy - 2, r, Math.round(r * 0.6), c); landBlob(R, wx2 - sun * 4 + sway(wx2), wy - 6, Math.round(r * 0.6), Math.round(r * 0.3), shade(c, 1.15)); for (let q = -r + 2; q < r; q += 3) R(wx2 + q + sway(q), wy, 1, 8 + ((q * 7) & 7), shade(c, 0.86)); } else for (let q = -10; q <= 10; q += 4) landLimb(R, wx2, wy + 4, wx2 + q * 1.6, wy - 12 + Math.abs(q), 1, 1, '#4a3a26', 0, 0); }
-  // ---- the water: down from the weir to the wheel, and away along the wall ----
+  // ---- the water: along the wall of the race to the wheel, under it, and away behind the house ----
   for (let y = 122; y < 152; y++) { const k = y - 122, cxw = 216 - k * 0.2, w = 3 + k * 0.55; R(cxw - w / 2, y, w, 1, water); if (!frozen && (y + Math.floor(T * 8)) % 5 === 0) R(cxw - w / 4, y, Math.max(1, w / 3), 1, waterL); R(cxw - w / 2 - 1, y, 1, 1, stoneD); R(cxw + w / 2, y, 1, 1, stoneD); }
   for (let x = 0; x < 244; x += 2) { const y0 = millWall(x) - 10; R(x, y0, 2, 10, water); R(x, y0, 2, 1, waterD); R(x, y0 - 2, 2, 2, x % 6 ? grassD : '#5f7f3f'); }
   R(196, 150, 48, 4, water);
-  if (!frozen) for (let i = 0; i < 26; i++) { const u = ((i * 0.137 + T * 0.09) % 1), x = 240 - u * 244, y0 = millWall(x) - 10; R(x, y0 + 2 + (i * 3) % 7, 4 + (i % 3) * 2, 1, i % 4 ? waterL : '#e6f3fa'); }      // it runs away to the left, and shows it
+  if (!frozen) for (let i = 0; i < 26; i++) { const u = ((i * 0.137 + T * 0.09) % 1), x = u * 240 - 4, y0 = millWall(x) - 10;      // (towards the wheel: it is the race that turns it)
+    R(x, y0 + 2 + (i * 3) % 7, 4 + (i % 3) * 2, 1, i % 4 ? waterL : '#e6f3fa'); }      // it runs in from the left, and shows it
   for (let i = 0; i < 12; i++) { const rx = 8 + i * 19, ry = millWall(rx) - 12; R(rx, ry - 5, 1, 6, bare ? '#8a7a4a' : '#5f8a3a'); R(rx + 2, ry - 3, 1, 4, bare ? '#8a7a4a' : '#6f9a44'); if (i % 3 === 0) R(rx, ry - 7, 1, 2, '#5a4326'); }                          // reeds on the far bank
   for (let x = 0; x < 244; x += 2) { const y0 = millWall(x); R(x, y0, 2, 8, stone); R(x, y0, 2, 1, stoneL); R(x, y0 + 7, 2, 1, stoneD); if (x % 14 === 0) R(x, y0 + 1, 1, 6, stoneD); if (x % 14 === 6) R(x, y0 + 4, 8, 1, 'rgba(60,50,30,.25)'); }                    // the wall of the race
   R(0, 171, 244, 2, 'rgba(0,0,0,.14)');
   // ducks, when the water is open
-  if (!frozen && night < 0.6) for (let q = 0; q < 3; q++) { const u = ((T * 0.012 + q * 0.31) % 1), dx = seated ? [182, 130, 156][q] + (Math.sin(T * 1.3 + q) > 0 ? 1 : 0) : Math.round(190 - u * 170),      // (bread on the wall: they are under it, and waiting)
-    dy = millWall(dx) - 6 + (q % 2) * 3, bob = Math.sin(T * 2 + q) > 0.6 ? 1 : 0; R(dx, dy + bob, 6, 3, q ? '#8a6a4a' : '#e8e2d2'); R(dx - 2, dy - 2 + bob, 3, 3, q ? '#3f6a3a' : '#e8e2d2'); R(dx - 3, dy - 1 + bob, 1, 1, '#e8b545'); R(dx + 6, dy + 2, 3, 1, waterL); }
+  if (!frozen && night < 0.6) for (let q = 0; q < 3; q++) { const u = ((T * 0.012 + q * 0.31) % 1), dx = seated ? [182, 130, 156][q] + (Math.sin(T * 1.3 + q) > 0 ? 1 : 0) : Math.round(16 + u * 170),      // (carried down towards the wheel, and paddling back up out of sight. Bread on the wall: they are under it, and waiting)
+    dy = millWall(dx) - 6 + (q % 2) * 3, bob = Math.sin(T * 2 + q) > 0.6 ? 1 : 0; R(dx, dy + bob, 6, 3, q ? '#8a6a4a' : '#e8e2d2'); R(dx + 5, dy - 2 + bob, 3, 3, q ? '#3f6a3a' : '#e8e2d2'); R(dx + 8, dy - 1 + bob, 1, 1, '#e8b545'); R(dx - 3, dy + 2, 3, 1, waterL); }
   // ---- the yard, trodden bare, and the road in ----
   for (let y = 152; y < 190; y++) { const k = (y - 152) / 38; R(244 - k * 26, y, 346 + k * 26, 1, y % 6 ? '#b8a47a' : '#ad996e'); }
   for (let i = 0; i < 70; i++) R(232 + (i * 97) % 350, 154 + (i * 53) % 34, 3 + (i % 3), 1, i % 3 ? 'rgba(120,100,60,.3)' : 'rgba(255,244,205,.2)');
@@ -858,7 +859,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
     R(cx - 2, cy - 2, 22, 4, woodD);                                                                                                                         // the axle, into the wall
     for (let q = 0; q < 8; q++) { const a = a0 + q * Math.PI / 4; landLimb(R, cx, cy, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2, q % 2 ? wood : woodD, 0, 0); }
     for (let a = 0; a < Math.PI * 2; a += 0.035) { R(Math.round(cx + Math.cos(a) * r) - 1, Math.round(cy + Math.sin(a) * r) - 1, 2, 2, wood); R(Math.round(cx + Math.cos(a) * (r - 6)), Math.round(cy + Math.sin(a) * (r - 6)), 1, 1, woodD); }
-    for (let q = 0; q < 16; q++) { const a = a0 + q * Math.PI / 8, px = Math.round(cx + Math.cos(a) * (r + 1)), py = Math.round(cy + Math.sin(a) * (r + 1)); R(px - 2, py - 2, 5, 4, q % 5 === 0 ? '#b89a5a' : woodL); R(px - 2, py + 1, 5, 1, woodD); if (!frozen && Math.cos(a) < -0.2 && Math.sin(a) < 0.6) R(px - 1, py + 3, 1, 3 + (q % 3), waterL); }      // the paddles, and what they lift
+    for (let q = 0; q < 16; q++) { const a = a0 + q * Math.PI / 8, px = Math.round(cx + Math.cos(a) * (r + 1)), py = Math.round(cy + Math.sin(a) * (r + 1)); R(px - 2, py - 2, 5, 4, q % 5 === 0 ? '#b89a5a' : woodL); R(px - 2, py + 1, 5, 1, woodD); if (!frozen && Math.cos(a) > 0.2 && Math.sin(a) < 0.6) R(px - 1, py + 3, 1, 3 + (q % 3), waterL); }      // the paddles, and what they lift
     R(cx - 3, cy - 3, 7, 7, woodD); R(cx - 2, cy - 2, 4, 4, '#c9a763');
     if (!frozen && !still) for (let q = 0; q < 8; q++) { const u = (T * 1.4 + q * 0.125) % 1; R(cx - 22 + q * 6 + u * 4, 160 - Math.sin(u * Math.PI) * 5, 2, 1, '#e6f3fa'); }      // white water under it
     if (frozen) for (let q = 0; q < 6; q++) R(cx - 16 + q * 6, cy + r - 2, 1, 4 + (q % 3) * 2, '#dfeaf2'); }                                                                    // (or ice on it)
