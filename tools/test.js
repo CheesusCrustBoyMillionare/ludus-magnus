@@ -2115,6 +2115,16 @@ test('the far country: its outer bands, their leaders and the great beasts are a
   const great = questBeast('lion', 5, 'Y', 1.6), hunted = makeBeast('lion', 55), mid = questBeast('bear', 3, 'Z');
   assert(statSum(great) === BEAST_CAP && STATS.some(k => great.stats[k] > MADE_CAP) && statSum(hunted) === 55 && STATS.every(k => hunted.stats[k] <= MADE_CAP) && statSum(mid) <= 60, 'the great beasts of the far country go past what a beast could be, so far and no further; those of the arena and the nearer country do not');
 }));
+test('rival houses: at the greatest arena the best man of each trains on past the rest, and past twenty', () => game()(function () {
+  newGame(); G.fame = TIERS[2].fame; G.day = GAMES_EVERY;
+  for (let i = 0; i < 30; i++) houseTick();
+  assert(G.houses.every(H => H.roster.every(g => statSum(g) <= ENEMY_BUDGET[2] * 1.2 && STATS.every(k => g.stats[k] <= MADE_CAP))), 'below the greatest arena nobody goes past what its men are');
+  G.fame = TIERS[3].fame;
+  for (let i = 0; i < 40; i++) houseTick();
+  const bests = G.houses.map(houseChampion);
+  assert(bests.every(g => statSum(g) >= RIVAL_PEAK - 4 && statSum(g) <= RIVAL_PEAK + 1 && STATS.every(k => g.stats[k] <= madeCap(RIVAL_PEAK))) && bests.some(g => STATS.some(k => g.stats[k] > MADE_CAP)), 'there the best of each house reaches its peak, and some of them have a skill past twenty: ' + bests.map(statSum).join());
+  assert(RIVAL_PEAK > ENEMY_BUDGET[3] && RIVAL_PEAK < FINAL_BUDGET && G.houses.every(H => H.roster.filter(g => statSum(g) > ENEMY_BUDGET[3] * 1.2).length <= 1), 'above the men of the arena and below those of the Emperor; and only the one in each house');
+}));
 test('a place: he goes round what stands on its floor, never through it, and ends where he was sent', () => {
   const ctx = { console, Math, Date, assert, performance: { now: () => 0 }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
   vm.createContext(ctx);

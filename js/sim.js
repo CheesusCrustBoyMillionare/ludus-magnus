@@ -876,6 +876,7 @@ function auctionBid(amount) {
 }
 
 const ENEMY_BUDGET = [20, 30, 43, 55];
+const RIVAL_PEAK = 66;        // what the best man of a rival house trains to at the greatest arena: above its other men, below the Emperor's
 const FINAL_BUDGET = 72;      // the Emperor's champions: more than any man of the arenas (three times MADE_CAP), now that a skill can be trained past twenty
 const ENEMY_PERKS = [0, 1, 1, 2, 3];
 const PURSE = [70, 140, 180, 235];
@@ -1115,11 +1116,11 @@ function initHouses() {
   for (const H of G.houses) for (let i = 0; i < 3; i++) H.roster.push(makeRival(H, ENEMY_BUDGET[tier()] * rand(0.8, 1.0), tier()));
 }
 
-function growStats(g, n) {
+function growStats(g, n, cap) {
   const bias = CLASSES[g.cls].bias, bag = [];
   STATS.forEach(k => { for (let i = 0; i < bias[k]; i++) bag.push(k); });
   let guard = 0;
-  while (n > 0 && guard++ < 200) { const k = pick(bag); if (g.stats[k] < MADE_CAP) { g.stats[k]++; n--; } }
+  while (n > 0 && guard++ < 200) { const k = pick(bag); if (g.stats[k] < (cap || MADE_CAP)) { g.stats[k]++; n--; } }
 }
 
 // The other houses have fortunes of their own. Now and then, between one games and the next, one of them does something
@@ -1148,6 +1149,10 @@ function houseMove() {
 // Between games the rival schools train, fight each other and replace their dead.
 function houseTick() {
   const t = tier(), target = ENEMY_BUDGET[t];
+  // At the greatest arena the best man of each house does not stop where the rest do: he trains on to RIVAL_PEAK, and
+  // may take a skill past twenty, as the best of the player's school will. It is he who holds or contests the
+  // championship, and he a feud is settled with.
+  const peak = H => (t >= TIERS.length - 1 ? houseChampion(H) : null);
   for (const H of G.houses) H.was = H.prestige;             // where each stood before this games: the table shows who is rising
   // the houses meet each other too: two pairs at each games, and the better champion more often wins
   {
@@ -1170,6 +1175,7 @@ function houseTick() {
   for (const H of G.houses) {
     const def = houseDef(H.id);
     H.prestige += Math.round(def.rate * 0.9 * rand(0.6, 1.4));
+    const best = peak(H);
     for (const g of H.roster.slice()) {
       if (chance(0.5)) {
         if (chance(0.6)) g.wins++;
@@ -1182,7 +1188,8 @@ function houseTick() {
           }
         }
       }
-      if (statSum(g) < target) growStats(g, rint(1, 2));
+      if (g === best && statSum(g) < RIVAL_PEAK) growStats(g, rint(1, 2), madeCap(RIVAL_PEAK));
+      else if (statSum(g) < target) growStats(g, rint(1, 2));
       const spare = Object.keys(TRAITS).filter(k => TRAITS[k].good && !TRAITS[k].special && !g.traits.includes(k)).sort(() => Math.random() - 0.5);
       let need = ENEMY_PERKS[t] - g.traits.filter(k => TRAITS[k].good).length;
       while (need-- > 0 && spare.length) g.traits.push(spare.pop());

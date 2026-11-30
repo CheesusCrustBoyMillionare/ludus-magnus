@@ -90,7 +90,7 @@ const ACT_BUTTONS = [
   ['agi', 'Agility', 'Train agility: faster attacks, faster movement and more dodges. Beats Skill.'],
   ['skl', 'Skill', 'Train skill: more blows land, more are blocked, more are critical hits. Beats Strength.'],
   ['spar', 'All (spar)', 'Spar: raises all three skills a little, and tires him less than training one. Worth 15% more if a stronger man is sparring too, and 15% less if he spars alone.'],
-  ['teach', 'Teach', 'T for Teach: he trains nothing himself and barely tires. Every man training a skill in which the teacher is at least 2 points better learns it faster: 30% for a Veteranus, 35% for a Primus Palus, 40% for a Champion. Only the best teacher counts.'],
+  ['teach', 'Teach', 'T for Teach: he trains nothing himself and barely tires. Every man training a skill in which the teacher is at least 2 points better learns it faster: 30% for a Veteranus, 35% for a Primus Palus, 40% for a Champion, 45% for an Invictus, 50% for a Legend. Only the best teacher counts.'],
 ];
 // What the small button says for each assignment.
 const actLabel = k => STAT_NAMES[k] ? ic(k) : k === 'rest' ? 'Rest' : k === 'teach' ? 'T' : 'All';
