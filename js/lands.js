@@ -2106,3 +2106,184 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[SALTPANS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
+
+// =====================================================================================================
+// THE GIANT'S TABLE
+// On the Barrow Downs: three stones and a roof, in heather, with the kerb of the cairn that once covered it lying
+// round and a second chamber behind. A grave, once. Old Brica sets a supper on the flat of it every night for the
+// giant, as her mother did. Who eats it is the story, and is seen: Buccio the Ox at his supper there after dark,
+// and the bowl washed; or only a fox; or nothing set out at all.
+// =====================================================================================================
+const DOLMEN = { name: "The giant's table" };
+const DOLMEN_SEATS = [[372, 176, -1], [388, 184, -1], [356, 186, -1], [404, 176, -1], [420, 184, -1], [340, 178, -1], [436, 177, -1], [452, 185, -1]];      // (where each man sits to Brica's bread)
+function dolmenFacts() {
+  const t = (wildMap().tales || {}).giant || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(DOLMEN.name);
+  return { t, end, open: !t.done, sent: !t.done && t.step >= 1, fed: end === 'fed', oath: end === 'oath', taken: end === 'taken', brica: end !== 'taken', used: (wildMap().used || {})[DOLMEN.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+// A very big man: Buccio the Ox, standing to his supper or sat down against a stone.
+function landGiant(R, x, y, d, o) {
+  const skin = '#c98e62', skinD = '#a8744c', tunic = o.tunic || '#8a6a4a', tunicD = shade(tunic, 0.78), hair = '#6a5a4a', b = o.breath || 0;
+  if (o.sit) {
+    R(x - 7, y - 24 + b, 15, 18, tunic); R(x - 7, y - 24 + b, 3, 18, tunicD); R(x - 7, y - 24 + b, 15, 1, shade(tunic, 1.2)); R(x - 4, y - 34 + b, 9, 10, skin); R(x - 4, y - 35 + b, 9, 3, hair); R(d > 0 ? x - 5 : x + 4, y - 33 + b, 2, 5, hair); R(x + d * 3 - (d < 0 ? 1 : 0), y - 30 + b, 2, 1, '#1c1310'); R(x - 3, y - 27 + b, 7, 2, hair);
+    R(x + d * 2 - (d < 0 ? 16 : 0), y - 8, 17, 6, skin); R(x + d * 2 - (d < 0 ? 16 : 0), y - 8, 17, 1, tunicD); R(x + d * 17 - (d < 0 ? 5 : 0), y - 9, 6, 8, skinD); R(x + d * 8 - (d < 0 ? 4 : 0), y - 22 + b + (o.wave ? -8 : 0), 5, o.wave ? 9 : 13, skin);
+    for (let q = 0; q < 3; q++) R(x + d * 9 - (d < 0 ? 2 : 0), y - 19 + b + q * 3 + (o.wave ? -6 : 0), 3, 1, '#e8c0a0'); return; }      // (the scars on his arm)
+  R(x - 5, y - 16, 5, 16, skin); R(x + 1, y - 16, 5, 16, skin); R(x - 5, y - 1, 6, 1, skinD); R(x + 1, y - 1, 6, 1, skinD);
+  R(x - 8, y - 38, 16, 23, tunic); R(x - 8, y - 38, 3, 23, tunicD); R(x - 8, y - 38, 16, 1, shade(tunic, 1.2)); R(x - 8, y - 22, 16, 2, '#4a3320');
+  R(x - 4, y - 48, 9, 10, skin); R(x - 4, y - 49, 9, 3, hair); R(d > 0 ? x - 5 : x + 4, y - 47, 2, 5, hair); R(x + d * 3 - (d < 0 ? 1 : 0), y - 44, 2, 1, '#1c1310'); R(x - 3, y - 41, 7, 2, hair);
+  const up = o.eat ? -6 : 0; R(x + d * 8 - (d < 0 ? 4 : 0), y - 36 + up, 5, 14, skin); for (let q = 0; q < 3; q++) R(x + d * 9 - (d < 0 ? 2 : 0), y - 33 + up + q * 3, 3, 1, '#e8c0a0');
+  if (o.bowl) { R(x + d * 9 - (d < 0 ? 6 : 0), y - 40 + up, 7, 3, '#b8703c'); R(x + d * 9 - (d < 0 ? 6 : 0), y - 40 + up, 7, 1, '#d08a50'); }
+}
+LAND_SCENES[DOLMEN.name] = { key: 'land_dolmen', facts: dolmenFacts,
+  // the turf before it, worn by everybody who has ever left bread
+  walk: { top: 166, foot: 188, start: [130, 181],
+    blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [500, 166, 590, 188] : [540, 174, 556, 179]] : []; },
+    rest: f => (f.used && f.fed ? DOLMEN_SEATS : null) },
+  spots(f) {
+    const out = [];
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the old woman at the stones', box: [224, 126, 248, 166], at: [218, 172], mark: [236, 118], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [500, 130, 590, 188] : [536, 138, 560, 182], at: f.errand.kind === 'errand_fight' ? [486, 182] : [524, 182], mark: f.errand.kind === 'errand_fight' ? [530, 124] : [548, 132], go: () => landMeet(f.errand) });
+    if (!f.tale && f.brica) out.push({ id: 'brica', name: 'Old Brica', box: [224, 126, 248, 166], look: f.fed ? 'Twice the bread, and no onion. She has stopped calling him the giant, and calls him the boy.' : f.oath ? 'She sets it out as she always did, and the foxes eat it as they always did. She asks how he does, on the sand.' : f.sent ? 'She points east with her chin, to where the prints go, and goes on with the supper.' : 'Bread, cheese, an onion and a bowl of milk, set out as her mother set them. She does not ask what you want.' });
+    out.push({ id: 'table', name: 'The table', box: [262, 104, 352, 124], look: f.taken ? 'A bare stone. There is an old ring on it where a bowl stood every night for longer than anybody has counted.' : f.fed ? 'The bowl is washed and set down upside down, in the same place every morning.' : 'Flat enough to eat off, and as high as a man\'s chest. Three stones hold it up, and have done since before the legions.' });
+    out.push({ id: 'chamber', name: 'The dark under it', box: [278, 126, 336, 164], look: 'A grave, once. Whoever was laid in it has been gone a long time, and the shepherds\' dogs will not go in.' });
+    out.push({ id: 'kerb', name: 'The kerb of the cairn', box: [150, 158, 214, 168], look: 'There was a hill of stones over all of this. Most of it is in the field walls for a mile round.' });
+    if (f.sent) out.push({ id: 'prints', name: 'The prints', box: [380, 162, 470, 172], at: [400, 176], look: 'Bare feet, half as long again as yours, and deep. They go east, to the ring of stones, and they have worn a path.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = dolmenFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const turf = ['#8a9a4e', '#929648', '#94864a', '#80805e'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), heath = SE === 3 ? '#6a5a5a' : SE === 0 ? '#7a6a7a' : '#a070b0', stone = '#9a9484', stoneL = '#bdb8a8', stoneD = '#6d6858', stoneDD = '#57524a';
+  const scn = (() => { const s = landOn(); return s && s.name === DOLMEN.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  // what the place remembers while it is looked at: bread just left on it (leftT)
+  if (scn && !still && scn.usedWas === false && f.used) scn.leftT = T;
+  if (scn) scn.usedWas = !!f.used;
+  const leftU = scn && scn.leftT !== undefined ? T - scn.leftT : 99, dark = night > 0.45, supper = f.brica && (f.open || f.oath || (f.fed && !dark));
+  // ---- the downs ----
+  R(0, 122, 590, 68, turf);
+  for (let b = 0; b < 3; b++) { const by = 124 + b * 9; for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.02 + b * 2) * 3 + Math.sin(x * 0.07 + b) * 1.5); R(x, by + h, 4, 1, b % 2 ? turfD : turfL); } }
+  for (let i = 0; i < 60; i++) { const hx = (i * 131 + 17) % 584, hy = 130 + (i * 47) % 32, w = 8 + (i % 4) * 4; if (hx > 236 && hx < 370 && hy > 150) continue; landBlob(R, hx, hy, w, 2, shade(heath, i % 2 ? 0.85 : 1)); R(hx - w + 2, hy - 2, w, 1, shade(heath, 1.2)); }      // heather
+  for (let i = 0; i < 30; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + (i * 29) % 28, sw = still ? 0 : Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); }
+  // the second chamber, behind, its capstone still on
+  R(398, 132, 6, 16, stoneD); R(398, 132, 1, 16, stone); R(426, 134, 6, 14, stoneDD); R(392, 124, 46, 9, stone); R(392, 124, 46, 1, stoneL); R(392, 132, 46, 1, stoneD); R(432, 125, 6, 8, stoneD); R(404, 134, 22, 14, 'rgba(0,0,0,.35)');
+  // the kerb of the cairn
+  for (let q = 0; q < 16; q++) { const an = q / 16 * Math.PI * 2, kx = Math.round(306 + Math.cos(an) * 150), ky = Math.round(160 + Math.sin(an) * 9); if (Math.sin(an) > 0.5) continue; R(kx - 4, ky - 3, 9, 5, q % 2 ? stone : stoneD); R(kx - 4, ky - 3, 9, 1, stoneL); R(kx - 4, ky + 2, 10, 1, 'rgba(0,0,0,.2)'); }
+  // ---- the table: three uprights, and the roof on them ----
+  R(262, 164, 96, 3, 'rgba(0,0,0,.22)');
+  R(284, 124, 50, 40, 'rgba(10,8,6,.82)');                                                                                                                    // the dark of the chamber
+  if (dark && !still) { ctx.globalAlpha = 0.10 + 0.05 * Math.sin(T * 1.3); R(292, 136, 34, 24, '#96b4ff'); ctx.globalAlpha = 1; }                              // (and something in it, after dark)
+  const upr = (x, w, top, lean) => { for (let q = 0; q < 164 - top; q++) { const ox = Math.round(lean * (1 - q / (164 - top)) * 4); R(x + ox, top + q, w, 1, stone); R(x + ox, top + q, 2, 1, sun > 0 ? stoneL : stoneD); R(x + ox + w - 2, top + q, 2, 1, sun > 0 ? stoneD : stoneL); } R(x + 3, top + 12, 2, 6, stoneD); R(x + w - 5, top + 24, 2, 4, stoneD); };
+  upr(270, 16, 122, 1); upr(332, 15, 122, -1); R(300, 126, 12, 38, stoneDD); R(300, 126, 2, 38, stoneD);
+  R(258, 108, 100, 15, stone); R(258, 108, 100, 2, stoneL); R(258, 121, 100, 2, stoneD); R(sun > 0 ? 350 : 258, 108, 8, 15, stoneD); R(262, 106, 90, 2, stone); R(262, 106, 90, 1, stoneL); R(268, 123, 80, 1, stoneDD);
+  for (let q = 0; q < 14; q++) { const lx = 262 + Math.round(wildHash(q, 1, 3501) * 88), ly = 110 + Math.round(wildHash(q, 2, 3502) * 9); R(lx, ly, 2 + (q % 3), 1 + (q % 2), ['#c9a23a', '#8aa04a', '#d8d2c0', '#e0b050'][q % 4]); }      // lichen, gold and grey
+  for (const cx of [276, 300, 338]) R(cx, 114, 2, 2, stoneD);                                                                                                  // cups cut in it
+  // what is on it
+  const top = 106;
+  if (supper) { R(310, top - 3, 8, 3, '#b8703c'); R(310, top - 3, 8, 1, '#f4f0e8'); R(322, top - 3, 7, 3, '#c9a05a'); R(322, top - 3, 7, 1, '#e0c080'); R(332, top - 2, 4, 2, '#e8d27a'); if (!f.fed) R(338, top - 3, 3, 3, '#c9b0d0'); if (f.fed) { R(296, top - 3, 7, 3, '#c9a05a'); R(296, top - 3, 7, 1, '#e0c080'); } }      // a bowl of milk, bread, cheese, and an onion (and, for Buccio, twice the bread and no onion)
+  else if (f.fed) { R(310, top - 3, 8, 3, '#b8703c'); R(311, top - 4, 6, 1, '#8a5028'); }                                                                       // (the bowl washed, and turned over)
+  if (leftU < 99 && !f.fed) { R(284, top - 3, 7, 3, '#c9a05a'); R(284, top - 3, 7, 1, '#e0c080'); }                                                               // bread just left there
+  // a crow on the capstone, that goes when somebody comes; and comes down to what has been left
+  if (night < 0.6) { const shy = nearTo(310, 172, 70), peck = leftU > 3 && leftU < 99 && !shy; if (!shy) { const cx = peck ? 290 : 270 + (still ? 0 : (Math.floor(T * 0.5) % 3) * 4), dn = !still && Math.sin(T * (peck ? 6 : 2)) > 0.6 ? 2 : 0; R(cx, top - 6, 6, 4, '#1c1310'); R(cx + 5, top - 8 + dn, 3, 3, '#1c1310'); R(cx + 8, top - 7 + dn, 2, 1, '#5a5048'); R(cx - 2, top - 5, 3, 1, '#1c1310'); R(cx + 2, top - 2, 1, 2, '#5a5048'); } else if (!still) { const u = (T * 0.4) % 1; R(360 + u * 60, 90 - u * 30, 4, 1, '#1c1310'); R(361 + u * 60, 89 - u * 30 + (Math.sin(T * 14) > 0 ? 1 : -1), 2, 1, '#1c1310'); } }
+  // a kestrel, standing on the wind
+  if (night < 0.4 && !(wx.rain > 0.3)) { const kx = 460 + (still ? 0 : Math.round(Math.sin(T * 0.3) * 20)), ky = 58 + (still ? 0 : Math.round(Math.sin(T * 0.7) * 3)), fl = !still && Math.sin(T * 16) > 0 ? 1 : 0; R(kx, ky, 4, 2, '#8a5a34'); R(kx - 4, ky - fl, 4, 1, '#8a5a34'); R(kx + 4, ky - fl, 4, 1, '#8a5a34'); R(kx + 1, ky + 2, 2, 2, '#6a4326'); }
+  // ---- the worn turf ----
+  R(0, 164, 590, 26, turf); for (let x = 0; x < 590; x += 4) R(x, 163 - ((x * 7) % 2), 3, 2, turfD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 167 + (i * 53) % 22, 3, 1, i % 3 ? turfD : turfL);
+  landBlob(R, 300, 176, 110, 8, '#a89868'); for (let i = 0; i < 40; i++) R(200 + (i * 53) % 200, 170 + (i * 31) % 13, 3, 1, i % 2 ? '#94845a' : '#b8a878');
+  if (f.sent || f.fed) for (let q = 0; q < 9; q++) { const px = 372 + q * 25, py = 169 + (q % 2) * 5; R(px, py, 7, 3, 'rgba(60,70,30,.45)'); R(px + 7, py, 2, 1, 'rgba(60,70,30,.45)'); R(px + 7, py + 2, 2, 1, 'rgba(60,70,30,.45)'); }      // the prints of very big feet, going east
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 164, 590, 26, '#eef3f9'); R(258, 106, 100, 3, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [], br = { tunic: '#6a5a6a', hair: '#d8d4cc', skin: '#c9a080', shawl: '#4a4a5a' };
+  // old Brica: setting it out, a hand up to the table; or sat by with her basket; and her stick
+  if (f.brica && !(f.fed && dark)) people.push([166, () => { const near = nearTo(236, 172, 90), d = near ? (me.x > 236 ? 1 : -1) : 1, setting = !near && (f.open || f.oath) && !f.sent, reach = setting && !still && Math.sin(T * 0.9) > 0.2;
+    landLady(E, 238, 166, d, br); if (reach) R(243, 124, 2, 12, br.skin); R(238 - d * 7, 140, 1, 26, '#6b4f2c'); R(222, 158, 10, 8, '#b8904a'); R(222, 158, 10, 1, '#d8b06a'); R(224, 155, 6, 3, '#c9a05a'); }]);
+  // Buccio at his supper, after dark: standing up to it, the bowl in his hand
+  if (f.fed && dark) people.push([167, () => { const eat = !still && Math.sin(T * 1.4) > 0.3; landGiant(R, 322, 167, -1, { eat, bowl: true }); }]);
+  // or, if he went to the sand, a fox
+  if (f.oath && night > 0.2) people.push([168, () => { const shy = nearTo(346, 174, 80); if (shy) return; const fx = 346, fy = 168, dn = !still && Math.sin(T * 3) > 0.2 ? 2 : 0; R(fx - 8, fy - 7, 13, 5, '#c8642a'); R(fx - 7, fy - 2, 2, 3, '#8a4420'); R(fx + 2, fy - 2, 2, 3, '#8a4420'); R(fx - 14, fy - 6, 7, 3, '#c8642a'); R(fx - 15, fy - 6, 2, 3, '#f4f0e8'); R(fx + 4, fy - 11 + dn, 5, 5, '#c8642a'); R(fx + 5, fy - 13 + dn, 1, 2, '#8a4420'); R(fx + 8, fy - 13 + dn, 1, 2, '#8a4420'); R(fx + 8, fy - 8 + dn, 3, 2, '#f4f0e8'); }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) { const bx = 528 + q * 22, by = 176 + (q % 2) * 8, hk = !still && Math.sin(T * 2 + q) > 0.5 ? 1 : 0; R(bx - 9, by - 10, 16, 7, '#6a6a66'); R(bx - 9, by - 10, 16, 1, '#8a8a84'); R(bx - 8, by - 3, 2, 4, '#4a4a48'); R(bx + 4, by - 3, 2, 4, '#4a4a48'); R(bx - 15, by - 13 - hk, 7, 6, '#6a6a66'); R(bx - 15, by - 15 - hk, 2, 2, '#4a4a48'); R(bx - 11, by - 15 - hk, 2, 2, '#4a4a48'); R(bx - 14, by - 11 - hk, 1, 1, '#e8c040'); R(bx + 7, by - 12, 4, 2, '#6a6a66'); } }]);      // what has denned in the second chamber: grey, and watching
+    else people.push([178, () => { E.P(548, 178, -1, Object.assign({ item: 'staff' }, townsman(6))); }]);
+  }
+  people.push(...landParty(E, { from: 0, mule: [44, 181], lanista: [130, 181],
+    at: [[108, 180], [90, 187], [72, 181], [54, 188], [118, 189], [36, 184], [98, 173], [80, 172]], rest: f.used && f.fed ? DOLMEN_SEATS : null, sit: true,
+    held: (x, y, d) => { R(x + d * 4 - (d < 0 ? 3 : 0), y - 16, 4, 3, '#c9a05a'); R(x + d * 4 - (d < 0 ? 3 : 0), y - 16, 4, 1, '#e0c080'); } }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[DOLMEN.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
+
+// =====================================================================================================
+// THE RING OF STONES
+// On the Barrow Downs, an hour east of the table: a ring you could lose a cart in, raised before the legions came,
+// one lintel still up on its two tallest stones and an altar stone in the middle that somebody still leaves flowers
+// on. An old man walks the round of it. It is stood inside: the far half of the ring behind, the near half at the
+// bottom of the picture. Buccio the Ox sits against the tallest stone once he has been tracked here, and after, if
+// he was left in peace. Nothing has ever troubled anybody who slept inside it.
+// =====================================================================================================
+const STONE_RING = { name: 'The ring of stones' };
+const RING_BEDS = [[214, 172, 1], [236, 182, 1], [192, 183, 1], [356, 172, -1], [334, 182, -1], [378, 183, -1], [170, 173, 1], [258, 172, 1]];      // (where round the fire each man sleeps)
+function ringFacts() {
+  const t = (wildMap().tales || {}).giant || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(STONE_RING.name);
+  return { t, end, open: !t.done, fed: end === 'fed', oath: end === 'oath', taken: end === 'taken', buccio: (!t.done && t.step >= 1) || end === 'fed', used: (wildMap().used || {})[STONE_RING.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[STONE_RING.name] = { key: 'land_ring', facts: ringFacts,
+  // the ground inside it, trodden
+  walk: { top: 165, foot: 186, start: [120, 180],
+    blocks(f) { const out = []; if (f.buccio) out.push([412, 165, 446, 169]); if (f.used) out.push([282, 174, 300, 180]); if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [506, 165, 590, 186] : [540, 174, 556, 179]); return out; },
+    rest: f => (f.used ? RING_BEDS : null) },
+  spots(f) {
+    const out = [];
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the man against the tall stone', box: [410, 126, 448, 168], at: [392, 174], mark: [428, 116], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 590, 186] : [536, 138, 560, 182], at: f.errand.kind === 'errand_fight' ? [492, 180] : [524, 180], mark: f.errand.kind === 'errand_fight' ? [540, 126] : [548, 132], go: () => landMeet(f.errand) });
+    if (!f.tale && f.buccio) out.push({ id: 'buccio', name: 'Buccio the Ox', box: [410, 126, 448, 168], look: 'He lifts a hand as big as a shovel. "Twice the bread," he says. "Did you tell her?"' });
+    out.push({ id: 'tall', name: 'The tall stones', box: [404, 62, 470, 124], look: f.oath ? 'There is a bed of bracken behind the tallest, and twelve years of a man\'s shape worn in the turf.' : f.taken ? 'A bed of bracken behind the tallest, already blowing away.' : 'Two of them, with the last lintel still across. A man could sit against the foot of one and not be seen from the road.' });
+    out.push({ id: 'altar', name: 'The altar stone', box: [276, 148, 328, 164], look: 'Flat, and worn in the middle. There are flowers on it this morning, and nobody will say who brings them.' });
+    out.push({ id: 'oldman', name: 'The old man', box: [90, 110, 250, 126], at: [170, 168], look: 'He walks the round of it, sunwise, every day he can stand, touching each stone. He has never been heard to say why.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 180], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_ring = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = ringFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), stone = '#a8a290', stoneL = '#d0cab6', stoneD = '#8a8474', stoneDD = '#6d6858';
+  const scn = (() => { const s = landOn(); return s && s.name === STONE_RING.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const dark = night > 0.45;
+  // ---- the downs, and a barrow on the skyline ----
+  R(0, 122, 590, 68, turf); landBlob(R, 96, 123, 34, 5, turfD); R(64, 119, 60, 1, turfL);
+  for (let b = 0; b < 3; b++) { const by = 126 + b * 8; for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.018 + b * 2.4) * 3); R(x, by + h, 4, 1, b % 2 ? turfD : turfL); } }
+  for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + (i * 29) % 26, sw = still ? 0 : Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); }
+  // ---- the far half of the ring ----
+  const st = (x, foot, w, h, lean) => { R(x - 2, foot, w + 6, 2, 'rgba(0,0,0,.2)'); for (let q = 0; q < h; q++) { const k = q / h, ox = Math.round(lean * k * 5), ww = w - (k > 0.85 ? 2 : 0); R(x + ox, foot - q, ww, 1, stone); R(x + ox, foot - q, 2, 1, sun > 0 ? stoneL : stoneD); R(x + ox + ww - 2, foot - q, 2, 1, sun > 0 ? stoneD : stoneL); } R(x + 2, foot - Math.round(h * 0.6), 2, 5, stoneD); R(x + w - 5, foot - Math.round(h * 0.3), 2, 4, stoneD); if ((x + h) % 3 === 0) R(x + Math.round(lean * 5), foot - h, w - 2, 2, SE === 3 ? '#7a8060' : '#8aa04a'); };
+  const far = [[52, 150, 12, 30, 0], [100, 144, 11, 34, 1], [152, 140, 13, 40, 0], [208, 138, 12, 36, -1], [262, 137, 11, 30, 0], [330, 137, 12, 38, 0], [378, 139, 12, 32, 1], [486, 146, 12, 36, 0], [534, 152, 12, 28, -1]];
+  for (const s of far) st(...s);
+  // the two tallest, and the lintel on them
+  st(412, 164, 15, 94, 0); st(450, 162, 15, 90, 0); R(406, 62, 66, 10, stone); R(406, 62, 66, 2, stoneL); R(406, 70, 66, 2, stoneD); R(sun > 0 ? 464 : 406, 62, 8, 10, stoneD); R(420, 60, 10, 2, '#c9a23a'); R(446, 60, 6, 2, '#8aa04a');
+  if (f.oath || f.taken) { landBlob(R, 398, 162, 12, 3, '#8a7a3a'); R(388, 160, 20, 1, '#a8964a'); }                                                                 // (a bed of bracken, left)
+  R(236, 150, 14, 5, stoneD); R(236, 150, 14, 1, stone); landBlob(R, 250, 153, 3, 2, stone);                                                                          // one long fallen
+  // the altar stone, and what was left on it this morning
+  R(280, 156, 46, 8, stoneD); R(278, 152, 50, 5, stone); R(278, 152, 50, 1, stoneL); R(278, 156, 50, 1, stoneDD); R(282, 164, 44, 2, 'rgba(0,0,0,.2)');
+  if (SE !== 3) { R(294, 150, 2, 2, '#c23b2e'); R(298, 150, 2, 2, '#f2e6a0'); R(302, 149, 2, 2, '#e8a0c0'); R(296, 151, 8, 1, '#6f9a48'); } else R(296, 150, 6, 2, '#6a8a4a');
+  // after dark: a light in it that is not a fire
+  if (dark && !still) { ctx.globalAlpha = 0.07 + 0.03 * Math.sin(T * 0.8); landBlob(R, 302, 160, 150, 22, '#aabeff'); ctx.globalAlpha = 1; for (let q = 0; q < 6; q++) if (Math.sin(T * 0.8 + q * 1.7) > 0.5) R(120 + q * 70 + Math.round(Math.sin(T * 0.3 + q) * 10), 130 + (q * 13) % 24, 1, 1, '#d8e0ff'); }
+  // ---- the ground inside ----
+  R(0, 163, 590, 27, turf); for (let x = 0; x < 590; x += 4) R(x, 162 - ((x * 7) % 2), 3, 2, turfD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 166 + (i * 53) % 23, 3, 1, i % 3 ? turfD : turfL);
+  landBlob(R, 300, 176, 200, 9, shade(turf, 0.93)); for (let i = 0; i < 24; i++) { const mx = 70 + (i * 61) % 450, my = 168 + (i * 37) % 18; R(mx, my, 2, 2, '#f4f4f0'); R(mx, my + 2, 1, 1, '#c9c3ae'); }      // pale caps in the grass, in a ring of their own
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 163, 590, 27, '#eef3f9'); R(406, 62, 66, 2, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [];
+  // the old man, walking the round: along behind the far stones, a hand out to each
+  if (night < 0.6 && !(wx.rain > 0.3)) people.push([120, () => { const u = still ? 0.3 : (T * 0.012) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, ox = Math.round(60 + tri * 330), d = u < 0.5 ? 1 : -1, oy = Math.round(150 - Math.sin(tri * Math.PI) * 12); E.P(ox, oy, d, { tunic: '#f1ead8', skin: '#c9a080', hair: '#c9c2b2', moving: !still, walk: T * 4 }); R(ox + d * 5 - (d < 0 ? 1 : 0), oy - 26, 3, 2, '#c9a080'); }]);
+  // Buccio, sat against the tallest stone
+  if (f.buccio && !(f.fed && dark)) people.push([166, () => { const near = nearTo(428, 174, 90), b = still ? 0 : Math.round(Math.sin(T * 1.1) * 0.6); landGiant(R, 428, 167, -1, { sit: true, breath: b, wave: f.fed && near }); if (f.fed) { R(446, 163, 6, 3, '#b8703c'); R(447, 162, 4, 1, '#8a5028'); } }]);
+  // a night slept in it: a fire, burned low by morning
+  if (f.used) people.push([180, () => { for (let q = 0; q < 7; q++) { const an = q / 7 * Math.PI * 2; R(Math.round(291 + Math.cos(an) * 8), Math.round(178 + Math.sin(an) * 3), 3, 2, stoneD); } R(285, 177, 13, 2, '#3a2a1c'); R(288, 175, 7, 2, '#5a3a22'); if (!still) { E.flame(291, 177, dark ? 8 : 4); E.fire(291, 172, dark ? 22 : 10); } }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(532, 176, -1, { tunic: '#a8261c', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); R(529, 138, 6, 3, '#c9a21e'); E.P(556, 182, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(574, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); }]);      // somebody's champion, come to be fought here, and those who came with him
+    else people.push([178, () => { E.P(548, 178, -1, Object.assign({ item: 'staff' }, townsman(2))); E.P(562, 180, -1, townsman(8)); }]);
+  }
+  people.push(...landParty(E, { from: 0, mule: [40, 180], lanista: [120, 180],
+    at: [[98, 179], [80, 185], [62, 179], [44, 185], [108, 186], [26, 182], [88, 172], [70, 171]], rest: f.used ? RING_BEDS : null }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  // ---- the near half of the ring, in front of everything ----
+  for (const [nx, nw, nh] of [[20, 16, 20], [150, 18, 12], [470, 18, 14], [556, 16, 22]]) { R(nx, 190 - nh, nw, nh, stoneD); R(nx, 190 - nh, nw, 2, stone); R(nx, 190 - nh, 2, nh, sun > 0 ? stone : stoneDD); R(nx + nw - 2, 190 - nh, 2, nh, sun > 0 ? stoneDD : stone); R(nx + 4, 190 - nh + 5, 2, 4, stoneDD); }
+  { const spots = LAND_SCENES[STONE_RING.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
