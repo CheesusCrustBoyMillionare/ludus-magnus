@@ -2103,6 +2103,18 @@ test('the calendar: games every fifth day, and the arena shut for a month each t
   newGame(); G.day = 40; delete G.shuts; delete G.arenaBuilt; migrate();
   assert(G.shuts.join() === '31,41' && arenaShut() && arenaOpens() === 41, 'and one saved in a shut month finds the arena open in the morning');
 }));
+test('the far country: its outer bands, their leaders and the great beasts are a match for a school trained past twenty', () => game()(function () {
+  newGame();
+  assert(WILD_BUDGET.join() === '16,22,30,41,53' && WILD_RECRUIT.join() === '16,22,30,39,48', 'the two outer bands are raised, and a man who joins out there is no better than he was');
+  const near = wildMen(3, 20), far = wildMen(5, 20);
+  assert(near.every(g => statSum(g) <= 31 && STATS.every(k => g.stats[k] <= MADE_CAP)) && far.every(g => statSum(g) >= 52 && statSum(g) <= 54 && STATS.every(k => g.stats[k] <= MADE_CAP)), 'near the town they are as they were; far out, stronger, but no man of the band past twenty');
+  const bosses = []; for (let i = 0; i < 60; i++) bosses.push(questBoss(5, 'X', { boost: 4 }));
+  assert(bosses.every(g => statSum(g) >= 61 && statSum(g) <= 63 && STATS.every(k => g.stats[k] <= madeCap(63))) && bosses.some(g => STATS.some(k => g.stats[k] > MADE_CAP)) && bosses.some(g => abilitiesKnown(g).some(a => a.tier === 3)), 'a leader in the far country may have a skill above twenty, and what it teaches');
+  const chief = chiefFoes().slice(-1)[0];
+  assert(chief.name === 'Crixos One-Eye' && statSum(chief) >= CHIEF_BUDGET - 1 && statSum(chief) <= CHIEF_BUDGET + 1, 'and the outlaw chief is greater than any man of the arenas');
+  const great = questBeast('lion', 5, 'Y', 1.6), hunted = makeBeast('lion', 55), mid = questBeast('bear', 3, 'Z');
+  assert(statSum(great) === BEAST_CAP && STATS.some(k => great.stats[k] > MADE_CAP) && statSum(hunted) === 55 && STATS.every(k => hunted.stats[k] <= MADE_CAP) && statSum(mid) <= 60, 'the great beasts of the far country go past what a beast could be, so far and no further; those of the arena and the nearer country do not');
+}));
 test('a place: he goes round what stands on its floor, never through it, and ends where he was sent', () => {
   const ctx = { console, Math, Date, assert, performance: { now: () => 0 }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
   vm.createContext(ctx);

@@ -710,7 +710,12 @@ function wildDayFor(g) {
 }
 
 // ---------- who is waiting out there ----------
-const WILD_BUDGET = [16, 22, 30, 39, 48];
+// How strong whoever is out there is, by how far from the town (wildTier). The two outer bands were 39 and 48 until a
+// skill could be trained past twenty: they are raised so that the deep country is still a match for a late school, and
+// a leader out there (questBoss) may now have a skill above twenty, and what it teaches. The three nearer the town are
+// as they were. A man who joins the school out there is no better than he was (WILD_RECRUIT): a strong man to be had
+// for a walk is the quickest way through a campaign.
+const WILD_BUDGET = [16, 22, 30, 41, 53], WILD_RECRUIT = [16, 22, 30, 39, 48], CHIEF_BUDGET = 66;
 const beastKinds = (tier, extra) => [['wolf', 'wolf'], ['boar', 'boar', 'wolf'], ['bear', 'bear', 'wolf'], ['lion', 'lion', 'lion'], ['lion', 'lion', 'lion', 'bear', 'bear']][tier - 1].concat(extra || []);
 function wildBeasts(tier, extra) {
   return beastKinds(tier, extra).map(k => makeBeast(k, WILD_BUDGET[tier - 1]));
@@ -743,7 +748,7 @@ function sizeUp(c, make) {
   const word = th > mine * 1.25 ? 'They are much the stronger' : th > mine * 1.05 ? 'They are the stronger' : th < mine * 0.6 ? 'They are no match for you' : th < mine * 0.9 ? 'You are the stronger' : 'It is an even thing';
   return ` ${facLvl('eagle') ? 'The eagle has been over them' : 'They can be counted'}: ${n === 1 ? 'one' : n}, of strength <b class="num ${th > mine ? 'bad' : 'good'}">${th}</b> against your <b class="num">${mine}</b>. ${word}.`;
 }
-const chiefFoes = () => { const foes = wildMen(4, 7, 4), boss = makeEnemy(58, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss); return foes.concat(boss); };
+const chiefFoes = () => { const foes = wildMen(4, 7, 4), boss = makeEnemy(CHIEF_BUDGET, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss); return foes.concat(boss); };
 const barrowFoes = () => { const foes = wildMen(5, 6, 6); foes.forEach(f => { f.traits = [...new Set(f.traits.concat('lionheart'))]; }); return foes.concat(wildBeasts(5).slice(0, 3)); };
 function wildFight(title, foes, backdrop, win, o) {
   { const pe = G.pendingEvent, held = pe && pe.c && pe.c._foes; if (held && held.length) { foes = held; delete pe.c._foes; } }      // those who were counted are those who are met
@@ -1019,7 +1024,7 @@ const WILD_EVENTS = {
     ],
   },
   wHamlet: {
-    title: 'A hidden village of runaways', can: () => wildCan('hamlet')() && true, make: () => Object.assign(wildMake('hamlet')(), { g: makeGladiator(WILD_BUDGET[wildTier(G.field.x, G.field.y) - 1] + 8), fee: 40 + 40 * wildTier(G.field.x, G.field.y) }),
+    title: 'A hidden village of runaways', can: () => wildCan('hamlet')() && true, make: () => Object.assign(wildMake('hamlet')(), { g: makeGladiator(WILD_RECRUIT[wildTier(G.field.x, G.field.y) - 1] + 8), fee: 40 + 40 * wildTier(G.field.x, G.field.y) }),
     text: c => `<b>${site(c).name}</b>. Runaway slaves and their children are living here in secret, hidden from the authorities. They are afraid of you. One of them is not: <b>${c.g.name}</b> of ${c.g.origin} offers to join your school as a ${CLASSES[c.g.cls].name}, if you pay ${c.fee} denarii to his people. Dealing with them will take the rest of the day.`,
     opts: [
       { label: c => `Pay, and take him into your school (${c.fee} denarii)`, ok: c => G.denarii >= c.fee && G.roster.length < capacity(), run: c => { const s = site(c); G.denarii -= c.fee; welcome(c.g); c.g.morale = 80; G.roster.push(c.g); addStory(c.g, 'Came out of a hidden hamlet in the hills to swear the oath.'); siteFinish(s.id); aDay(); return `You pay his people. ${c.g.name} says goodbye to his mother and joins your school.`; } },
@@ -1090,7 +1095,7 @@ const WILD_EVENTS = {
     text: c => `A wooden fort stands on an island in the marsh, reached by a single raised path. On the gate tower is a big man wearing a Roman officer's helmet: the outlaw chief, Crixos One-Eye. He has eight men with him. <span class="bad">${skulls(5)}</span>${sizeUp(c, chiefFoes)} The fight will take the rest of the day.`,
     opts: [
       { label: () => 'Attack the fort', ok: canFightNow, run: () => {
-        const foes = wildMen(4, 7, 4), boss = makeEnemy(58, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss);
+        const foes = wildMen(4, 7, 4), boss = makeEnemy(CHIEF_BUDGET, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss);
         return wildFight('One-Eye\'s stockade', foes.concat(boss), 'camp', 'chief', { sid: 'chief', day: true });
       } },
       leaveIt,
@@ -1380,7 +1385,7 @@ const ERRANDS = {
       text: q => `<b>${q.boss || 'Their leader'}</b> sits beaten, with his head bandaged. He says only one other man has ever beaten him. He would rather fight for your school than against it.`,
       opts: [
         { label: () => 'Take him into your school (half pay)', ok: () => G.roster.length < capacity(), run: q => {
-          const g = makeGladiator(WILD_BUDGET[q.tier - 1] + 6); if (q.boss) g.name = q.boss; g.morale = 70; g.injury = 3; welcome(g); G.roster.push(g);
+          const g = makeGladiator(WILD_RECRUIT[q.tier - 1] + 6); if (q.boss) g.name = q.boss; g.morale = 70; g.injury = 3; welcome(g); G.roster.push(g);
           addStory(g, `Called himself the best blade in the province, at ${lower(q.mark)}, until this house taught him otherwise.`);
           q.owedPay = round5(q.owedPay * 0.5);
           return `${g.name} swears the oath and joins your school. He needs three days to heal. ${q.giver.name} paid to see him shamed, not hired, and will pay only half.`; } },
@@ -1623,7 +1628,7 @@ function errandDone(q, lines, res) {
     it.relic = q.relic; wildMap().relics.push(q.relic); G.armoury.push(it);
     lines.push(`<span class="gold"><b>${RELICS[q.relic].name}</b> is in your armoury${it.slot === 'weapon' ? `, and it suits the hand of a ${CLASSES[it.cls].name.toLowerCase()}` : ''}.</span> <span class="dim">${RELICS[q.relic].note}</span>`);
   }
-  if (T.recruit && G.roster.length < capacity()) { const g = makeGladiator(WILD_BUDGET[q.tier - 1] + 2); g.origin = 'a slaver\'s pen'; welcome(g); G.roster.push(g); lines.push(`<span class="gold">One of those freed was sold out of an arena in the east. <b>${g.name}</b>, ${CLASSES[g.cls].name.toLowerCase()}, asks to fight for the house that came for him.</span>`); }
+  if (T.recruit && G.roster.length < capacity()) { const g = makeGladiator(WILD_RECRUIT[q.tier - 1] + 2); g.origin = 'a slaver\'s pen'; welcome(g); G.roster.push(g); lines.push(`<span class="gold">One of those freed was sold out of an arena in the east. <b>${g.name}</b>, ${CLASSES[g.cls].name.toLowerCase()}, asks to fight for the house that came for him.</span>`); }
   if (T.after) T.after(q, lines);
   G.errands = errands().filter(e => e !== q);
   delete wildMap().marks['e' + q.id];

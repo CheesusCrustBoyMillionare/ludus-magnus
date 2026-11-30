@@ -1609,11 +1609,15 @@ function crownFestival(lines) {
   return bonus;
 }
 
+// A beast may be greater than any man of the arenas, as the Emperor's own are, but only so far (BEAST_CAP): the great
+// beasts of the far country, and nothing nearer.
+const BEAST_CAP = 72;
 function makeBeast(kind, budget) {
   const b = BEASTS[kind], stats = { str: 2, agi: 2, skl: 2 }, bag = [];
   STATS.forEach(k => { for (let i = 0; i < b.bias[k]; i++) bag.push(k); });
-  let pts = Math.max(0, Math.min(60, Math.round(budget * b.budget)) - 6), guard = 0;
-  while (pts > 0 && guard++ < 2000) { const k = pick(bag); if (stats[k] < 20) { stats[k]++; pts--; } }
+  const sum = Math.min(BEAST_CAP, Math.round(budget * b.budget)), top = madeCap(sum);
+  let pts = Math.max(0, sum - 6), guard = 0;
+  while (pts > 0 && guard++ < 2000) { const k = pick(bag); if (stats[k] < top) { stats[k]++; pts--; } }
   const g = {
     id: ++G.nextId, name: b.name, origin: 'the wilds', cls: kind, beast: true, stats, traits: [],
     hp: 0, fatigue: 0, morale: 60, injury: 0, tactic: 'balanced', weapon: 0, armor: 0,
