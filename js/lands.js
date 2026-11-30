@@ -185,6 +185,30 @@ function landFree(W, B, x, y) {
   for (let yy = W.top; yy <= W.foot; yy += 2) for (let xx = 10; xx <= 576; xx += 2) { if (landIn(W, B, xx, yy)) continue; const d = Math.hypot(xx - x, (yy - y) * 1.4); if (d < bd) { bd = d; best = { x: xx, y: yy }; } }
   return best;
 }
+// The way from where he is to where he has been sent, as the points to walk through: straight there if nothing stands
+// between, and otherwise round whatever does, by the shortest way over a grid laid on the ground (as the master finds
+// his way about a place of the town: guestRoute, in places.js). Only the corners are kept. If there is no way at all,
+// the spot itself is all that is given, and he goes as far towards it as he can.
+function landRoute(W, B, x0, y0, x1, y1) {
+  const end = { x: x1, y: y1 };
+  const clear = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2); for (let i = 1; i < n; i++) if (landIn(W, B, ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; };
+  if (clear(x0, y0, x1, y1)) return Object.assign([end], { sure: true });      // (sure: a way that has been found, and may be walked without feeling for what is in it)
+  const C = 3, X0 = -24, w = Math.ceil((578 - X0) / C) + 1, h = Math.floor((W.foot - W.top) / C) + 1, at = (cx, cy) => ({ x: X0 + cx * C, y: W.top + cy * C });
+  const cell = (x, y) => clamp(Math.round((y - W.top) / C), 0, h - 1) * w + clamp(Math.round((x - X0) / C), 0, w - 1), shut = c => { const p = at(c % w, Math.floor(c / w)); return landIn(W, B, p.x, p.y); };
+  const a = cell(x0, y0), b = cell(x1, y1), from = new Int32Array(w * h).fill(-1), q = [a];
+  from[a] = a;
+  for (let i = 0; i < q.length && from[b] < 0; i++) { const c = q[i], cx = c % w, cy = (c - cx) / w;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = cx + dx, ny = cy + dy, n = ny * w + nx;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || from[n] >= 0 || (n !== b && shut(n))) continue;
+      if (dx && dy && (shut(cy * w + nx) || shut(ny * w + cx))) continue;      // (never across the corner of anything)
+      from[n] = c; q.push(n); } }
+  if (from[b] < 0) return [end];
+  const pts = [end]; for (let c = from[b]; c !== a; c = from[c]) pts.push(at(c % w, Math.floor(c / w)));
+  pts.reverse();
+  const out = []; let px = x0, py = y0;
+  for (let i = 0; i < pts.length;) { let j = i; for (let k = pts.length - 1; k > i; k--) if (clear(px, py, pts[k].x, pts[k].y)) { j = k; break; } out.push(pts[j]); px = pts[j].x; py = pts[j].y; i = j + 1; }
+  return Object.assign(out, { sure: true });
+}
 // Just come up to the place: he is out on the road at the edge of the picture, with the men strung out behind him,
 // and walks in. (With the pictures held still they are simply there.)
 function landPartyNew(W) {
@@ -201,12 +225,18 @@ function landStep(dt) {
   let dx = 0, dy = 0;
   if (kx || ky) { P.goal = null; P.then = null; const n = Math.hypot(kx, ky); dx = kx / n * sp; dy = ky / n * sp * 0.7; }
   else if (P.goal && (idle || !P.then)) {
-    const gx = P.goal.x - me.x, gy = P.goal.y - me.y, g = Math.hypot(gx, gy);
-    if (g <= sp || still) { me.x = P.goal.x; me.y = P.goal.y; const then = P.then; P.goal = null; P.then = null; if (Math.abs(gx) > 0.5) me.d = gx > 0 ? 1 : -1; if (then) { then(); if (landOn() !== sc) return; } }
+    // the way there, round whatever is between: worked out when he is sent, and again every so often, since not everything in a place stands still
+    const key = Math.round(P.goal.x) + ':' + Math.round(P.goal.y), now = sceneClock();
+    if (P.wayKey !== key || !P.way || now - (P.wayT || 0) > 0.5) { P.way = landRoute(W, B, me.x, me.y, P.goal.x, P.goal.y); P.wayKey = key; P.wayT = now; }
+    if (still) { me.x = P.goal.x; me.y = P.goal.y; P.way = []; }
+    const to = P.way[0] || P.goal, gx = to.x - me.x, gy = to.y - me.y, g = Math.hypot(gx, gy);
+    if (g <= sp) { me.x = to.x; me.y = to.y; P.way.shift(); if (Math.abs(gx) > 0.5) me.d = gx > 0 ? 1 : -1; P.stuck = 0;
+      if (!P.way.length) { const then = P.then; P.goal = null; P.then = null; P.way = null; if (then) { then(); if (landOn() !== sc) return; } } }
     else { dx = gx / g * sp; dy = gy / g * sp; }
   }
   if (dx || dy) {
-    const can = (x, y) => !landIn(W, B, x, y);
+    // (on a way that was found for him he simply walks it: its first and last steps, between a spot and the grid, may brush the edge of the room left round something, and that is no reason to stop)
+    const led = !kx && !ky && !!P.way && P.way.sure, can = (x, y) => led || !landIn(W, B, x, y);
     if (can(me.x + dx, me.y + dy)) { me.x += dx; me.y += dy; }
     else if (dx && can(me.x + dx, me.y)) me.x += dx;
     else if (dy && can(me.x, me.y + dy)) me.y += dy;
