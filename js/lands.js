@@ -1014,23 +1014,47 @@ function beaconFacts() {
   return { t, end, open: !t.done, lit: end === 'lit', dark: end === 'dark', oil: end === 'lit' || (!t.done && t.step >= 2), used: (wildMap().used || {})[BEACON.name] === G.day,
     tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
 }
+// Where the keeper is, and what he is about (asked by the picture, and by whatever must know where he stands). With the
+// beacon cold he keeps by his own small fire and goes, every so often, to look out to sea with a hand over his eyes.
+// With it lit he has his round: the fire, the rack to count his jars, the foot of the tower to look up at the pan. He
+// turns to the lanista when he is near, and comes to his fire when the school sits down at it (fireT). The moment
+// the beacon is to be lit again is seen (litT): he takes the oil in at the tower door, the fire comes up in the pan
+// (light: how far, 0 to 1), and he comes out again. All of it is kept with the place while it is looked at.
+function beaconKeeper(f, T) {
+  const sc = landOn(), scn = sc && sc.name === BEACON.name ? sc : null, me = scn && scn.party ? scn.party.me : null, still = typeof ui !== 'undefined' && ui.still, live = !!scn && !still;
+  const P = (x, y, d, o) => Object.assign({ x, y, d, moving: false, walk: T * 9, hurt: !f.lit, light: 1 }, o || {}), fire = [346, 174];
+  const along = (pts, c) => { for (const [c0, c1, a, b, o] of pts) if (c >= c0 && c < c1) { const k = b ? (c - c0) / (c1 - c0) : 0; return b ? P(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, b[0] >= a[0] ? 1 : -1, Object.assign({ moving: true }, o || {})) : P(a[0], a[1], (o && o.d) || -1, o); } return P(fire[0], fire[1], -1); };
+  if (f.dark) return null;
+  const jar = f.tale && f.t.step >= 2 ? { item: 'jar' } : { item: 'staff' };
+  if (!live) return P(fire[0], fire[1], -1, jar);
+  if (scn.litT !== undefined) { const u = T - scn.litT, door = [404, 161], light = clamp((u - 4) / 1.6, 0, 1);      // the oil goes up, and the fire comes up after it
+    if (u < 1.5) return Object.assign(along([[0, 1.5, fire, door, { item: 'jar' }]], u), { light: 0 });
+    if (u < 5.6) return { inside: true, light };
+    if (u < 7.1) return Object.assign(along([[5.6, 7.1, door, fire]], u), { light: 1 }); }
+  if (scn.fireT !== undefined && T - scn.fireT < 14) { const u = T - scn.fireT, from = [372, 166]; return u < 1.2 && !f.lit ? P(fire[0], fire[1], -1, jar) : Object.assign(P(fire[0], fire[1], -1, f.lit ? {} : jar), { beckon: f.lit && u < 8 }); }      // the school at his fire: he is at it too, and, if he has cause to be glad of them, waving them down
+  const p = f.lit ? along([[0, 0.3, fire, null, {}], [0.3, 0.38, fire, [344, 161]], [0.38, 0.58, [344, 161], null, { count: true }], [0.58, 0.68, [344, 161], [392, 163]], [0.68, 0.84, [392, 163], null, { d: 1, up: true }], [0.84, 1, [392, 163], fire]], (T * 0.04) % 1)
+    : along([[0, 0.5, fire, null, jar], [0.5, 0.58, fire, [374, 165], jar], [0.58, 0.9, [374, 165], null, Object.assign({ d: 1, peer: true }, jar)], [0.9, 1, [374, 165], fire, jar]], (T * 0.045) % 1);
+  if (!p.moving && me && Math.hypot(me.x - p.x, (me.y - p.y) * 1.5) < 110) { p.d = me.x > p.x ? 1 : -1; p.peer = p.up = p.count = false; }
+  return p;
+}
 LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
   // the sand before the hut and the tower: and the fire, the keeper, the boat, and whoever else is on it
   walk: { top: 160, foot: 188, start: [214, 184],
     blocks(f) { const out = [[282, 171, 300, 178], [486, 166, 546, 178]];
-      if (!f.dark) out.push([340, 171, 352, 176]);
+      { const k = beaconKeeper(f, sceneClock()); if (k && !k.inside) out.push([k.x - 6, k.y - 3, k.x + 6, k.y + 2]); }
       if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [502, 160, 578, 184] : [530, 177, 562, 182]);
       return out; },
     rest: f => (f.used ? BEACON_SEATS : null) },
   spots(f) {
-    const out = [], st = landUseState(BEACON.name);
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the keeper', box: [334, 132, 360, 176], at: [328, 180], mark: [346, 128], go: () => landMeet(f.tale) });
+    const out = [], st = landUseState(BEACON.name), k = beaconKeeper(f, sceneClock()), kx = k && !k.inside ? Math.round(k.x) : 346, ky = k && !k.inside ? Math.round(k.y) : 174, kb = [kx - 13, ky - 42, kx + 13, ky + 2], kin = !!k && !k.inside;
+    if (f.tale && kin) out.push({ id: 'tale', name: 'Speak to the keeper', box: kb, at: [kx - 20, Math.min(186, ky + 6)], mark: [kx, ky - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: [500, 128, 572, 182], at: f.errand.kind === 'errand_fight' ? [486, 186] : [516, 185], mark: f.errand.kind === 'errand_fight' ? [508, 134] : [536, 134], go: () => landMeet(f.errand) });
-    if (!f.dark && !f.tale) out.push({ id: 'keeper', name: f.open && f.t.step === 0 ? 'The keeper' : 'Old Mettius', box: [334, 132, 360, 176], look: f.lit ? 'His hand is out of its bandage and his log is written up. He tells everybody who stops whose oil that is.' : f.t.step > 0 ? 'He watches the sea and the path down to the strand, by turns, and feeds his little fire without looking at it.' : 'An old man with a split lip and a bandaged hand, sitting over a fire a good deal smaller than the one he is paid to keep.' });
+    if (!f.dark && !f.tale && kin) out.push({ id: 'keeper', name: f.open && f.t.step === 0 ? 'The keeper' : 'Old Mettius', box: kb, look: f.lit ? 'His hand is out of its bandage and his log is written up. He tells everybody who stops whose oil that is.' : f.t.step > 0 ? 'He watches the sea and the path down to the strand, by turns, and feeds his little fire without looking at it.' : 'An old man with a split lip and a bandaged hand, sitting over a fire a good deal smaller than the one he is paid to keep.' });
     out.push({ id: 'pan', name: 'The fire-pan', box: [384, 6, 424, 44], look: f.lit ? 'Burning. By dark it can be seen from far out at sea, which is the whole of what it is for.' : f.dark ? 'Cold. There is rust in the pan already, and the gulls have the gallery.' : f.oil ? 'Cold still, but the pan has been raked out and laid. He will not light it before dusk: oil is oil.' : 'Cold, and a gull on the rail. A fire that size wants oil, and there is none.' });
     out.push({ id: 'oil', name: f.oil ? 'The oil' : 'The oil rack', box: [316, 132, 334, 158], look: f.oil ? 'Jars of it, stacked in the shade of the hut and counted twice a day.' : f.dark ? 'Bare boards. Nobody has brought any, and nobody is here to burn it.' : 'An empty rack, and rings in the dust where the jars stood.' });
     if (f.dark) out.push({ id: 'hut', name: "The keeper's hut", box: [236, 112, 314, 156], look: 'Shut, and the latch tied down with cord. He took his log with him.' });
     out.push({ id: 'rocks', name: 'The rocks', box: [462, 98, 566, 120], look: f.dark ? 'Black, and under the water at high tide. Nothing warns anybody off them now.' : 'Black, and under the water at high tide. They are what the beacon is for.' });
+    if (!f.dark) out.push({ id: 'dog', name: "The keeper's dog", box: [240, 146, 266, 162], look: 'Old, sandy, and deaf in one ear. It has met every stranger on this coast for twelve years, and not yet met one it did not like.' });
     if (st) out.push({ id: 'ash', name: st.u.off ? 'The cold hearth' : "The keeper's fire", box: [278, 160, 304, 180], look: st.u.off || 'Driftwood, in a ring of stones out of the wind. It is the only fire here he may sit at.' });      // (sitting down at it is asked for beside the picture)
     out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 184], go: () => ACTIONS.landleave() });
     return out;
@@ -1038,18 +1062,25 @@ LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
 PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = beaconFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
   const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', seaD = '#2f5878', stone = '#b5ad9c', stoneD = '#8f8a80', stoneL = '#d2cab8', wood = '#8a6a3a', woodD = '#5e4426';
+  // who is where, for whatever takes notice; and what the place remembers while it is looked at: the school just sat down at the fire, the beacon just to be lit
+  const scn = (() => { const s = landOn(); return s && s.name === BEACON.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  if (scn && !still) { if (scn.usedWas === false && f.used) scn.fireT = T; if (scn.litWas === false && f.lit) scn.litT = T; }
+  if (scn) { scn.usedWas = !!f.used; scn.litWas = !!f.lit; }
+  const keeper = beaconKeeper(f, T), lightK = keeper ? (keeper.light === undefined ? 1 : keeper.light) : 0, litNow = f.lit && lightK > 0;
   // ---- the sea, out to where it meets the sky; and the rocks in it ----
   for (let y = 96; y < 124; y++) { const k = (y - 96) / 28; R(0, y, 590, 1, mixHex(seaL, sea, Math.min(1, k * 1.5))); }
   R(0, 96, 590, 1, '#a8c4d4');
   for (let i = 0; i < 70 + Math.round(rough * 60); i++) { const y = 98 + (i * 7) % 24, k = (y - 96) / 28, sp = 3 + k * 9, x = (((i * 83 + (still ? 0 : T * sp * (i % 2 ? 1 : 0.6))) % 610) + 610) % 610 - 10, on = still || Math.sin(T * 1.3 + i * 2.1) > -0.2; if (on) R(x, y, 3 + Math.round(k * 7), 1, i % 5 === 0 || rough > 0.5 ? '#e6f0f6' : '#8fb6cc'); }
   if (!f.dark || still) { const u = still ? 0.4 : (T * 0.004) % 1, sx = Math.round(40 + u * 380), sy = 98; R(sx - 7, sy, 15, 2, '#5a4326'); R(sx - 5, sy + 2, 11, 1, '#3a2a1c'); R(sx, sy - 9, 1, 9, '#5a4326'); R(sx - 5, sy - 8, 10, 6, '#e8e2d2'); R(sx - 5, sy - 8, 10, 1, '#f8f4ea'); R(sx + 3, sy - 7, 2, 5, '#c9c2ae'); R(sx - 9, sy + 2, 4, 1, '#e6f0f6'); }      // a ship standing along the coast: they pass, while there is a light to pass by
   for (const [rx, ry, w, h] of [[474, 112, 22, 8], [506, 108, 30, 10], [544, 114, 18, 6], [492, 118, 14, 4]]) { landBlob(R, rx + (w >> 1), ry + h - 1, w >> 1, h - 1, '#2e3036'); R(rx + 3, ry + 1, w - 8, 1, '#565a62'); const sw = still ? 0 : Math.sin(T * 1.6 + rx) * (1 + rough); R(rx - 3 + sw, ry + h, w + 6, 1, '#f4f8fa'); R(rx + 2 - sw, ry + h + 1, w - 2, 1, '#cfe0ea'); if (!still && Math.sin(T * 1.1 + rx) > 0.75 - rough * 0.5) { R(rx + 2, ry - 2, 3, 2, '#ffffff'); R(rx + w - 6, ry - 1, 2, 2, '#ffffff'); } }      // the rocks, and the sea breaking on them
+  if (night < 0.5 && wx.rain < 0.5) { const up = !still && Math.sin(T * 0.35) > 0.4, c = '#5a5e66'; R(510, 105, 16, 4, c); R(510, 105, 16, 1, '#7a7e86'); R(524, 106, 5, 2, c); R(527, 105, 3, 1, '#3e4248'); if (up) { R(507, 100, 4, 6, c); R(505, 99, 4, 3, c); R(505, 100, 1, 1, '#1c1310'); } else { R(505, 104, 6, 4, c); R(505, 105, 1, 1, '#1c1310'); } }      // a seal, on the biggest of them, with nothing to do
   // ---- the shore ----
   R(0, 122, 590, 68, sand);
   { const sw = still ? 0 : Math.round(Math.sin(T * 0.8) * 2); R(0, 121 + (sw > 0 ? 1 : 0), 590, 2, '#f4f8fa'); R(0, 123 + (sw > 0 ? 1 : 0), 590, 1, '#cfe0ea'); R(0, 124, 590, 5, '#b8a47c'); for (let x = 0; x < 590; x += 9) R(x + ((x * 7) % 5), 122 + ((x * 3) % 3) + (sw > 0 ? 1 : 0), 5, 1, '#ffffff'); }
   for (let i = 0; i < 150; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + (i * 53) % 57; R(gx, gy, 3 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
   for (let i = 0; i < 46; i++) { const u = wildHash(i, 1, 2501), v = wildHash(i, 2, 2502), gx = Math.round(u * 584), gy = Math.round(134 + v * 54), c = SE >= 2 ? '#9a9458' : '#7f9a52', lean = still ? 0 : Math.round(Math.sin(T * 1.4 + i) * (0.6 + gust * 2)); R(gx, gy - 5, 1, 6, c); R(gx + 2 + lean, gy - 7, 1, 8, shade(c, 1.15)); R(gx - 2 + lean, gy - 4, 1, 5, shade(c, 0.85)); R(gx + 4 + lean, gy - 3, 1, 4, c); }      // marram, bent the way the wind has it
   for (let i = 0; i < 14; i++) { const gx = (i * 151 + 22) % 580, gy = 128 + (i * 41) % 12; R(gx, gy, 2, 1, i % 2 ? '#f4f0e4' : '#e0b8a0'); }                                                                  // shells, along the tide line
+  if (!still && night < 0.7) for (let q = 0; q < 3; q++) { const c = (T * 0.05 + q * 0.37) % 1, k = c < 0.2 ? c / 0.2 : c < 0.5 ? 1 : c < 0.7 ? 1 - (c - 0.5) / 0.2 : 0, x = Math.round([150, 322, 446][q] + k * 22 * (q % 2 ? -1 : 1)), y = 131 + q, leg = Math.sin(T * 18 + q) > 0 ? 1 : 0, run = (c < 0.2 || (c >= 0.5 && c < 0.7)) ? leg : 0; R(x - 2, y - 2, 5, 2, '#b8563a'); R(x - 3 - run, y - 1, 1, 1, '#8a3a26'); R(x + 3 + run, y - 1, 1, 1, '#8a3a26'); R(x - 3, y - 3, 1, 1, '#b8563a'); R(x + 3, y - 3, 1, 1, '#b8563a'); }      // crabs, going sideways about their business where the sand is wet
   R(96, 140, 30, 2, '#9a8a6a'); R(98, 138, 3, 2, '#9a8a6a'); R(120, 141, 8, 1, '#7a6a4a');                                                                                                                  // driftwood
   for (let i = 0; i < 46; i++) { const k = i / 46, px = -6 + k * 250, py = 186 - Math.sin(k * Math.PI) * 4; R(px, py, 6, 2, 'rgba(160,140,100,.5)'); }
   if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 130, 590, 60, '#eef3f9'); ctx.globalAlpha = 1; }
@@ -1078,7 +1109,7 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   for (const bx of [384, 396, 410, 422]) landLimb(R, bx < 404 ? 392 : 416, 44, bx, 34, 2, 2, woodD, 0, 0);                                                                                                        // the gallery, on its struts
   R(380, 32, 48, 4, wood); R(380, 32, 48, 1, '#a8834a'); R(380, 35, 48, 1, woodD); for (let q = 0; q < 48; q += 6) R(380 + q, 24, 1, 8, woodD); R(380, 24, 48, 1, wood);
   R(396, 18, 16, 8, '#3a3f48'); R(396, 18, 16, 1, '#6e757c'); for (let q = 0; q < 16; q += 3) R(396 + q, 19, 1, 7, '#22262c'); R(402, 26, 4, 6, '#3a3f48');                                                    // the fire-pan
-  if (f.lit) { E.flame(404, 18, night > 0.3 ? 15 : 10); E.flame(399, 19, 7); E.flame(409, 19, 7); E.lamp(404, 14); E.lamp(398, 16); E.lamp(410, 16); if (!still) for (let q = 0; q < 6; q++) { const u = (T * 0.13 + q * 0.167) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(404 + Math.round(u * 30 * (0.4 + gust * 2) + Math.sin(u * 5 + q) * 3), 6 - Math.round(u * 8), 3 + Math.round(u * 4), 2, '#b8b0a8'); } ctx.globalAlpha = 1; }
+  if (litNow) { E.flame(404, 18, Math.max(2, Math.round((night > 0.3 ? 15 : 10) * lightK))); if (lightK > 0.5) { E.flame(399, 19, Math.round(7 * lightK)); E.flame(409, 19, Math.round(7 * lightK)); } E.lamp(404, 14); E.lamp(398, 16); E.lamp(410, 16); if (!still) for (let q = 0; q < 6; q++) { const u = (T * 0.13 + q * 0.167) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(404 + Math.round(u * 30 * (0.4 + gust * 2) + Math.sin(u * 5 + q) * 3), 6 - Math.round(u * 8), 3 + Math.round(u * 4), 2, '#b8b0a8'); } ctx.globalAlpha = 1; }
   else { R(398, 16, 5, 2, f.dark ? '#7a4a2a' : '#4a4038'); R(404, 15, 6, 3, f.oil ? '#8a6a3a' : '#2a2420'); if (f.dark) R(396, 20, 16, 1, '#a0562e');                                                         // charred ends; or laid ready; or rust
     if (!f.oil && night < 0.5) { const hop = still ? 0 : Math.sin(T * 0.7) > 0.9 ? 1 : 0; R(418, 20 - hop, 5, 3, '#f1ead8'); R(422, 18 - hop, 3, 3, '#f1ead8'); R(425, 19 - hop, 2, 1, '#e8b545'); R(417, 21 - hop, 2, 1, '#8f97a0'); R(420, 23, 1, 1, '#e8b545'); } }      // and a gull, where no fire troubles it
   if (night < 0.5 && wx.rain < 0.3 && !still) for (let q = 0; q < 3; q++) { const an = T * 0.35 + q * 2.1, gx = 300 + Math.cos(an) * (150 + q * 40), gy = 60 + Math.sin(an * 1.3) * 22 + q * 8, wg = Math.sin(T * 6 + q) > 0 ? 1 : 0; R(gx, gy, 3, 1, '#f1ead8'); R(gx - 3, gy - wg, 3, 1, '#d8d2c0'); R(gx + 3, gy - wg, 3, 1, '#d8d2c0'); }      // gulls
@@ -1088,7 +1119,26 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   if (!f.dark) { E.flame(291, 173, f.lit ? 9 : 6); E.fire(291, 168, f.lit ? 26 : 16); E.lamp(291, 170); }
   // ---- whoever is here ----
   const people = [];
-  if (!f.dark) people.push([174, () => { const x = 346, y = 174, hurt = !f.lit; E.P(x, y, -1, { tunic: '#6a6a5a', skin: '#c9966c', hair: '#e8e2d2', item: f.tale && f.t.step >= 2 ? 'jar' : 'staff' }); if (hurt) { R(x - 5, y - 19, 4, 4, '#f1ead8'); R(x - 5, y - 19, 4, 1, '#d8d2c0'); R(x - 3, y - 30, 1, 1, '#a02d22'); } }]);      // old Mettius: his hand bound up, and his lip split, until it is put right
+  if (keeper && !keeper.inside) { const p = keeper, x = Math.round(p.x), y = Math.round(p.y);      // old Mettius, wherever he has got to (beaconKeeper): his hand bound up, and his lip split, until it is put right
+    people.push([y, () => { E.P(x, y, p.d, Object.assign({ staff: 1, tunic: '#6a6a5a', skin: '#c9966c', hair: '#e8e2d2', moving: p.moving, walk: p.walk }, p.item ? { item: p.item } : {})); const d = p.d, ax = d > 0 ? x + 3 : x - 5;
+      if (p.hurt) { R(d > 0 ? x + 2 : x - 5, y - 19, 4, 4, '#f1ead8'); R(d > 0 ? x + 2 : x - 5, y - 19, 4, 1, '#d8d2c0'); R(d > 0 ? x + 2 : x - 3, y - 30, 1, 1, '#a02d22'); }
+      if (p.peer) { R(ax, y - 31, 2, 5, '#c9966c'); R(d > 0 ? x + 1 : x - 4, y - 34, 4, 1, '#c9966c'); }                                             // a hand over his eyes, to look out to sea
+      if (p.up) R(d > 0 ? x + 2 : x - 3, y - 36, 1, 1, '#1c1310');                                                                                    // looking up at his fire
+      if (p.count) { const n = Math.floor(T * 1.5) % 3; R(x - 6, y - 24, 2, 2, '#c9966c'); R(320 + n * 6, 138, 2, 1, '#f5d584'); }                    // counting his jars, a finger to each
+      if (p.beckon) { const wv = Math.sin(T * 6) > 0 ? 1 : 0; R(ax, y - 31 - wv, 2, 6, '#c9966c'); R(ax + (d > 0 ? 1 : -1), y - 33 - wv, 2, 2, '#c9966c'); } }]); }      // sit down, sit down
+  // His dog: by the hut door until somebody comes, then up and over to him, and at his heel for as long as he is anywhere near; back to the door when he has gone, or to the fire when the school is sat at it.
+  if (!f.dark) { const D = scn ? (scn.dog || (scn.dog = { x: 252, y: 161, d: 1, t: T, mv: false })) : { x: 252, y: 161, d: 1, t: T, mv: false }, dt = clamp(T - D.t, 0, 0.1), home = [252, 161]; D.t = T;
+    const sat = scn && scn.fireT !== undefined && f.used, tgt = sat ? [300, 184] : me && Math.hypot(me.x - home[0], me.y - home[1]) < 150 && me.x > 4 ? [me.x - me.d * 15, clamp(me.y + 3, 162, 188)] : home, gx = tgt[0] - D.x, gy = tgt[1] - D.y, g = Math.hypot(gx, gy);
+    if (scn && !still) { if (g > (D.mv ? 1 : 5)) { const s2 = Math.min(g, 54 * dt); D.x += gx / g * s2; D.y += gy / g * s2; D.mv = true; if (Math.abs(gx) > 0.5) D.d = gx > 0 ? 1 : -1; } else { D.mv = false; if (me && tgt !== home && !sat) D.d = me.x > D.x ? 1 : -1; } }
+    const x = Math.round(D.x), y = Math.round(D.y), d = D.d, c = '#c9a86a', cd = '#a8894e', lying = !D.mv && (tgt === home || sat) && g <= 5, wag = !still && (D.mv || !lying) ? (Math.sin(T * 14) > 0 ? 1 : 0) : 0, st = D.mv ? (Math.sin(T * 14) > 0 ? 1 : 0) : 0, Fd = (px, py, w, h, col) => R(d > 0 ? x + px : x - px - w, y + py, w, h, col);
+    people.push([y, () => { R(x - 6, y, 13, 2, 'rgba(0,0,0,.2)'); if (lying) { Fd(-6, -4, 11, 4, c); Fd(4, -5, 5, 4, c); Fd(8, -3, 2, 2, c); Fd(5, -6, 1, 2, cd); Fd(9, -3, 1, 1, '#1c1310'); Fd(-7, -2, 2, 1, cd); Fd(-5, -4, 9, 1, '#d8ba80'); }
+      else { Fd(-5, -7, 10, 4, c); Fd(-5, -7, 10, 1, '#d8ba80'); Fd(4, -10, 4, 4, c); Fd(7, -8, 2, 2, c); Fd(5, -11, 1, 2, cd); Fd(8, -8, 1, 1, '#1c1310'); Fd(-6, -9 - wag, 1, 3, c); Fd(-4 + st, -3, 1, 3, cd); Fd(-1 - st, -3, 1, 3, cd); Fd(2 + st, -3, 1, 3, cd); Fd(4 - st, -3, 1, 3, cd); } }]); }
+  // gulls, standing about on the sand by the boat: on to the net poles when anybody walks at them, and down again when he has gone
+  people.push([179, () => { if (night > 0.5 || wx.rain > 0.5) return; const V = scn ? (scn.gulls || (scn.gulls = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(516, 182, 62) || !!f.errand;
+    if (scn && !still) { if (by) { V.last = T; if (!V.up) { V.up = true; V.t = T; } } else if (V.up && T - V.last > 4.5) { V.up = false; V.t = T; } }
+    const k = still ? 1 : clamp((T - V.t) / 1.1, 0, 1), a = V.up ? k : 1 - k;
+    [[470, 184, 499, 131], [556, 187, 533, 131], [574, 181, 567, 131], [488, 188, 516, 163]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && a < 1, x = Math.round(sx + (tx - sx) * a + (fly ? Math.sin(a * 6 + i) * 9 : 0)), y = Math.round(sy + (ty - sy) * a - (fly ? Math.sin(a * Math.PI) * 16 : 0)), wg = Math.sin(T * 20 + i) > 0 ? 1 : 0, dd = i % 2 ? 1 : -1;
+      if (fly) { R(x, y, 4, 2, '#f1ead8'); R(x - 4, y - wg, 4, 1, '#d8d2c0'); R(x + 4, y - wg, 4, 1, '#d8d2c0'); } else { R(x - 2, y - 4, 5, 3, '#f1ead8'); R(x + dd * 2 - (dd < 0 ? 2 : 0), y - 6, 3, 3, '#f1ead8'); R(x + dd * 5 - (dd < 0 ? 1 : 0), y - 5, 2, 1, '#e8b545'); R(x - dd * 3, y - 3, 2, 1, '#8f97a0'); R(x, y - 1, 1, 1, '#e8b545'); } }); }]);
   if (f.errand) {
     if (f.errand.kind === 'errand_fight') people.push([180, () => { R(520, 150, 44, 26, '#8a7a5a'); for (let q = 0; q < 22; q++) { R(520 + q, 150 + 22 - q, 1, q + 4, '#a8976e'); R(563 - q, 150 + 22 - q, 1, q + 4, '#75684c'); } R(538, 160, 8, 16, '#2a2420'); E.P(508, 180, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(572, 182, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); }]);      // the men who have to be fought, and their tent, at the end of the point
     else people.push([180, () => { E.P(536, 180, -1, townsman(5)); E.crate(548, 180, 12, 9); }]);
