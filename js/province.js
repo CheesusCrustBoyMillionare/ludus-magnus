@@ -2828,15 +2828,17 @@ function provWind(x, y, T, gust) {
 }
 // Rain over the country (the picture is at 0, 0: see drawProvince). It comes down on the wind, which is out of the
 // west: every streak leans east, and leans further where a front is passing, so that the rain and the trees under it
-// show the same gust.
+// show the same gust. Each drop is seen a little way over where it lands, and where it lands there is a splash on
+// the ground or a ring in the water (drawProvince, with the ground): the same drops, by rainDrops (yard.js).
+const PROV_RAIN = { w: PROV.VW, h: PROV.VH, gy: 0, bottom: PROV.VH, vx: 95, drop: 160, dur: 0.25, seed: 5 };
 function provRain(ctx, camX, camY, T, amt, gust) {
   if (!(amt > 0)) return;
   const W = PROV.VW, H = PROV.VH; ctx.fillStyle = `rgba(200,215,235,${(0.5 * amt).toFixed(3)})`;
-  for (let i = 0, m = Math.round(110 * amt); i < m; i++) {
-    const x = Math.floor((i * 97.3 + T * 95) % (W + 30) - 15), y = Math.floor((i * 61.7 + T * 340 + (i % 7) * 13) % (H + 10) - 5);
-    if (provWind(camX + x, camY + y, T, gust) > 0.12) { ctx.fillRect(x, y, 1, 2); ctx.fillRect(x + 1, y + 2, 1, 2); ctx.fillRect(x + 2, y + 4, 1, 2); }
-    else { ctx.fillRect(x, y, 1, 4); ctx.fillRect(x + 1, y + 4, 1, 2); }
-  }
+  rainDrops(T, amt, 170, PROV_RAIN, (x, y, s) => {      // (x, y: the foot of the streak)
+    if (s >= 0) return;
+    if (provWind(camX + x, camY + y, T, gust) > 0.12) { ctx.fillRect(x - 2, y - 6, 1, 2); ctx.fillRect(x - 1, y - 4, 1, 2); ctx.fillRect(x, y - 2, 1, 2); }
+    else { ctx.fillRect(x - 1, y - 6, 1, 4); ctx.fillRect(x, y - 2, 1, 2); }
+  });
 }
 // Mist, of a morning. It lies where the ground is damp (prov.damp: on the water and the marsh, in the meadows, and a
 // little way up from any bank), in long low banks that drift and thin and close again; thickest as the column sets
@@ -5883,14 +5885,13 @@ function drawProvince(cv, T) {
     }
     ctx.globalAlpha = 1; }
   // Rain: a ring where each drop goes into water, and a splash where it strikes the ground.
-  if (wx.rain > 0.15) { const n = Math.round(46 * wx.rain); ctx.fillStyle = '#e6f0fa';
-    for (let i = 0; i < n; i++) {
-      const u = T * 2.6 + i * 0.37, slot = Math.floor(u), p = u - slot, x = Math.round(camX + wildHash(i, slot, 2311) * PROV.VW), y = Math.round(camY + wildHash(slot, i, 2312) * PROV.VH);
-      if (!wildSeen(x, y)) continue;
-      ctx.globalAlpha = Math.round((1 - p) * 5) / 8;
-      if (wildTile(x, y) === T_WATER) { const r = 1 + Math.floor(p * 3); ctx.fillRect(x - r, y, 1, 1); ctx.fillRect(x + r, y, 1, 1); ctx.fillRect(x - r + 1, y - 1, r * 2 - 1, 1); ctx.fillRect(x - r + 1, y + 1, r * 2 - 1, 1); }
-      else if (p < 0.5) { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x - 1, y - 1, 1, 1); ctx.fillRect(x + 1, y - 1, 1, 1); }
-    }
+  if (wx.rain > 0) { ctx.fillStyle = '#e6f0fa';
+    rainDrops(T, wx.rain, 170, PROV_RAIN, (lx, ly, s) => {
+      if (s < 0) return; const x = camX + lx, y = camY + ly; if (!wildSeen(x, y)) return;
+      ctx.globalAlpha = Math.round((1 - s) * 5) / 8;
+      if (wildTile(x, y) === T_WATER) { const r = 1 + Math.floor(s * 3); ctx.fillRect(x - r, y, 1, 1); ctx.fillRect(x + r, y, 1, 1); ctx.fillRect(x - r + 1, y - 1, r * 2 - 1, 1); ctx.fillRect(x - r + 1, y + 1, r * 2 - 1, 1); }
+      else if (s < 0.6) { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x - 1, y - 1, 1, 1); ctx.fillRect(x + 1, y - 1, 1, 1); }
+    });
     ctx.globalAlpha = 1; }
   // the town, with its gate facing you
   const tx = WILD.TOWN.x, ty = WILD.TOWN.y;

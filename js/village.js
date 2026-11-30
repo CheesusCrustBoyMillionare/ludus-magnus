@@ -7,6 +7,7 @@
 // at the east gate; and while he is in one of them (vil.out) this map is not shown at all: the picture of the place has
 // its room as well (renderTabs, in main.js).
 
+const VIL_RAIN = { gy: 6, bottom: 186, drop: 110, dur: 0.16 };      // the rain on the town, which is seen from above: a drop is seen a little way over where it lands (sceneRain, yard.js)
 const VILLAGE = { W: 590, H: 190, S: 2, CELL: 5, SPEED: 190 };
 // Each place: its screen, its name on the map, and the ground it stands on (x, y, w, h). The door is in the
 // middle of the bottom edge, and the doorstep a little below it.
@@ -911,7 +912,7 @@ function drawVillage(cv, T) {
       else { R(sx, sy - hop, 2, 2, '#6a5a48'); R(sx + (q ? 2 : -1), sy - hop, 1, 1, '#4a3a2c'); R(sx, sy + 1 - hop, 1, 1, '#c8b898'); } }
   });
   if (!iced) for (let i = 0; i < 4; i++) if (Math.sin(T * 2.6 + i * 1.9) > 0.75) R(372 + i * 6, 176 + (i % 2) * 2, 1, 1, '#ffffff');      // the sun on the pond
-  if (wx.rain > 0.05) for (let i = 0, n = Math.round(26 * wx.rain); i < n; i++) { const k = Math.floor(T * 8) + i * 17, sx = (k * 73) % (VIL_BEND[0] - 8) + 4, sy = (i % 2 ? 76 : 154) + (k * 29) % 14, rp = (T * 8) % 1; ctx.globalAlpha = 0.6 * (1 - rp); R(sx - rp * 2, sy, 2 + Math.round(rp * 4), 1, '#d6ecf8'); ctx.globalAlpha = 1; }
+  sceneRain(ctx, 590, 190, T, wx.rain, 150, Object.assign({ part: 2, hid: vilBlocked }, VIL_RAIN));      // where the rain strikes the ground (not the roofs: it is seen to go, there, and that is all)
   // PASS 27. the shadows lengthen and swing with the sun: laid over the ones painted on the map
   if (typeof sceneLow !== 'undefined' && night < 0.6) {
     const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, dir = sky.sun && sky.sun[0] > 295 ? -1 : 1, dull = Math.min(1, wx.over || 0), len = Math.round(low * 14 * (1 - dull * 0.5));      // (under cloud a shadow is short and faint, and under a closed sky there is next to none)
@@ -982,8 +983,7 @@ function drawVillage(cv, T) {
   if (wx.white > 0) { ctx.fillStyle = `rgba(244,248,252,${((vil.snow ? 0.06 : 0.3) * wx.white).toFixed(3)})`; ctx.fillRect(0, 0, 590, 190); }      // the white of a snowy day over everything (and all the snow there is, where the map has not been painted for winter)
   sceneSnow(ctx, 590, 190, T, wx.snow, 110); sceneStorm(ctx, 590, 190, T, wx);
   if (wx.rain > 0) {
-    ctx.fillStyle = `rgba(200,215,235,${(0.5 * wx.rain).toFixed(3)})`;
-    for (let i = 0, n = Math.round(70 * wx.rain); i < n; i++) { const x = Math.floor(((i * 97.3 - T * 70) % 620 + 620) % 620 - 15), y = Math.floor((i * 61.7 + T * 340 + (i % 7) * 13) % 200 - 5); ctx.fillRect(x, y, 1, 4); ctx.fillRect(x - 1, y + 4, 1, 2); }
+    sceneRain(ctx, 590, 190, T, wx.rain, 150, Object.assign({ part: 1 }, VIL_RAIN));
   }
   if (wx.gust > 0) { ctx.globalAlpha = wx.gust; for (let i = 0; i < 6; i++) R((i * 211 + T * 120) % 640 - 20, 20 + (i * 43) % 160 - Math.abs(Math.sin(T * 5 + i)) * 8, 2, 1, i % 2 ? '#6f8a3a' : '#a8722e'); ctx.globalAlpha = 1; }
 

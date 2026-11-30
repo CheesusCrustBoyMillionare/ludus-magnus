@@ -2862,7 +2862,8 @@ function drawBattle(ctx, B) {
     const wx = wxF;
     if (wx.over > 0) { ctx.fillStyle = `rgba(40,45,60,${(0.1 * wx.over).toFixed(3)})`; ctx.fillRect(0, 0, 428, 240); }
     if (wx.wet > 0) { ctx.fillStyle = `rgba(70,45,20,${(0.14 * wx.wet).toFixed(3)})`; ctx.fillRect(0, 86, 428, 154); }
-    sceneRain(ctx, 428, 240, T, wx.rain, 90); if (typeof sceneSnow === 'function') { sceneWhite(ctx, 428, 86, 154, wx.white * 0.16); sceneSnow(ctx, 428, 240, T, wx.snow, 110); }
+    sceneRain(ctx, 428, 240, T, wx.rain, 160, { gy: (B.wild ? 98 : 88) + 2, bottom: 236, part: 1 });      // (where it strikes: showWet, under the men)
+    if (typeof sceneSnow === 'function') { sceneWhite(ctx, 428, 86, 154, wx.white * 0.16); sceneSnow(ctx, 428, 240, T, wx.snow, 110); }
     if (typeof sceneStorm === 'function') sceneStorm(ctx, 428, 240, sceneClock(), wx);
   }
   if (typeof showWetFire === 'function') showWetFire(ctx, B, T);      // the torches, or a camp's fire, lying on wet ground (show.js)

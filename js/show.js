@@ -200,12 +200,7 @@ function showWet(ctx, B, T, wx, o) {
   ctx.globalAlpha = 1;
   // rain striking the open ground: a drop jumps, and is gone
   if (rain > 0) {
-    const tick = Math.floor(T * 10), late = T * 10 - tick > 0.5;
-    ctx.fillStyle = `rgba(225,238,250,${(0.6 * dry).toFixed(3)})`;
-    for (let i = 0, n = Math.round(44 * rain); i < n; i++) {
-      const k = tick + i * 17, sx = 2 + (k * 73) % 422, sy = gy + 2 + (k * 29) % (236 - gy);
-      if (late) { ctx.fillRect(sx - 1, sy, 1, 1); ctx.fillRect(sx + 3, sy, 1, 1); } else { ctx.fillRect(sx, sy, 3, 1); ctx.fillRect(sx + 1, sy - 1, 1, 1); }
-    }
+    if (typeof sceneRain === 'function') sceneRain(ctx, 428, 240, T, rain, 160, { gy: gy + 2, bottom: 236, part: 2, a: dry });      // (the streaks of the same rain are painted last, over the fight: drawBattle)
   }
 }
 // Fire on the wet. It is light, so it is laid on with the torches' own light, after the dark of the hour has come

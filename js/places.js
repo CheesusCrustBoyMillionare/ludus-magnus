@@ -45,6 +45,9 @@ function placeSnowCaps(layer, key, T) {
   sc.putImageData(img, 0, 0); P.was = null;
   return (P.sheet = sheet);
 }
+// Where the ground of a place lies, for the rain (sceneRain, yard.js). Where it strikes is painted with the wet of
+// the ground (part 2), under whoever stands there; the streaks of the same rain last, over everything (part 1).
+const PLACE_RAIN = part => ({ gy: 130, bottom: 189, part });
 function drawPlace(cv, T, tab) {
   const S = cv.width / 590, main = cv.getContext('2d'), scene = PLACE_SCENES[tab];
   if (!placeLayer || placeLayer.width !== cv.width) {
@@ -132,7 +135,7 @@ function drawPlace(cv, T, tab) {
   // it, so that the puddles lie behind the people, the trees and the rest: paving does it, and a place that paints
   // its own ground (lands.js) asks for it (E.wet). A place that did neither has it last, over everything.
   let wetDone = false;
-  const wetGround = y => { wetDone = true; if (scene.indoor) return; if (wx.wet > 0) R(0, y, 590, 190 - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); };
+  const wetGround = y => { wetDone = true; if (scene.indoor) return; if (wx.wet > 0) R(0, y, 590, 190 - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(2)); };
   // Somebody walking by along y: where a table, a fountain or a cart stands in his way he bears round the front of it.
   const inWay = typeof guestRects === 'function' ? guestRects(tab) : [];
   const walkY = (x, y) => { let out = y; for (const r of inWay) { if (y < r[1] || y >= r[3]) continue; const dx = x < r[0] - 6 ? r[0] - 6 - x : x > r[2] + 6 ? x - r[2] - 6 : 0; if (dx < 26) { const k = 1 - dx / 26, e = k * k * (3 - 2 * k); out = Math.max(out, Math.round(y + (Math.min(186, r[3] + 1) - y) * e)); } } return out; };
@@ -305,7 +308,7 @@ function drawPlace(cv, T, tab) {
     }
     ctx.globalCompositeOperation = 'source-over';
   }
-  if (!scene.indoor) { if (!wetDone) wetGround(120); sceneWhite(ctx, 590, 122, 68, wx.white * 0.2); sceneRain(ctx, 590, 190, T, wx.rain); sceneSnow(ctx, 590, 190, T, wx.snow); sceneStorm(ctx, 590, 190, T, wx); sceneAir(ctx, T, sky, wx, 128, true); sceneWet(ctx, T, sky, wx, 128, lamps, [], true, folk); }
+  if (!scene.indoor) { if (!wetDone) wetGround(120); sceneWhite(ctx, 590, 122, 68, wx.white * 0.2); sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(1)); sceneSnow(ctx, 590, 190, T, wx.snow); sceneStorm(ctx, 590, 190, T, wx); sceneAir(ctx, T, sky, wx, 128, true); sceneWet(ctx, T, sky, wx, 128, lamps, [], true, folk); }
   if (town && tab !== 'arena' && E.games) sceneBunting(ctx, T, 40, 550, 44, wx);
   if (!scene.indoor) sceneGrade(ctx, sky, wx);
   late.forEach(f => f());

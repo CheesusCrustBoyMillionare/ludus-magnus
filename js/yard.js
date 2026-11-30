@@ -169,13 +169,38 @@ function sceneStorm(ctx, w, h, T, wx) {
   const a = !on ? 0 : p < 0.07 ? 0.3 : p > 0.16 && p < 0.21 ? 0.2 : 0;
   if (a > 0) { ctx.fillStyle = 'rgba(236,240,255,' + a + ')'; ctx.fillRect(0, 0, w, h); }
 }
-function sceneRain(ctx, w, h, T, amt, n) {
+// Rain. Every drop of it is going somewhere: it has a place on the ground that it is falling to, comes down the
+// slant of the wind to it, and where it strikes there is a splash, in that place and at that moment, and the streak
+// is gone. Then it is another drop, bound for somewhere else. (rainDrops: each drop there is just now, told to cb as
+// x, y, s. While it falls s is -1 and x, y is its foot; once it has struck, x, y is where, and s goes from 0 to 1
+// while the splash lasts. It is the same rain for the same T, so the splashes can be painted with the ground, under
+// whoever stands on it, and the streaks last of all, over everything.)
+// o: w, h of the picture; gy, bottom: between which the ground lies; vx: how fast it goes sideways as it falls;
+// drop: how far above where it lands a drop is first seen (a picture seen from above: from the top of it, otherwise);
+// dur: how long a splash lasts; seed.
+function rainDrops(T, amt, n, o, cb) {
   if (!(amt > 0)) return;
-  ctx.fillStyle = `rgba(200,215,235,${(0.5 * amt).toFixed(3)})`;
-  for (let i = 0, m = Math.round((n || 70) * amt); i < m; i++) {
-    const x = Math.floor(((i * 97.3 - T * 70) % (w + 30) + (w + 30)) % (w + 30) - 15), y = Math.floor((i * 61.7 + T * 340 + (i % 7) * 13) % (h + 10) - 5);
-    ctx.fillRect(x, y, 1, 4); ctx.fillRect(x - 1, y + 4, 1, 2);
+  const vy = 340, vx = o.vx === undefined ? -70 : o.vx, gy = o.gy || 0, bot = o.bottom || o.h, dur = o.dur || 0.2, tf = (o.drop || bot + 8) / vy, P = tf + dur, sd = o.seed || 0;
+  const pad = Math.ceil(Math.abs(vx) * tf), x0 = vx < 0 ? -pad : 0;      // (some land out of the picture, to the side the rain is going: or the corner it comes from would be dry)
+  for (let i = 0, m = Math.round(n * amt); i < m; i++) {
+    const ph = T / P + wildHash(i, 7, 3101 + sd), c = Math.floor(ph), u = (ph - c) * P;
+    const lx = x0 + Math.floor(wildHash(i, c, 3102 + sd) * (o.w + pad)), ly = Math.floor(gy + wildHash(c, i, 3103 + sd) * (bot - gy));
+    if (u < tf) cb(Math.round(lx - vx * (tf - u)), Math.round(ly - vy * (tf - u)), -1); else cb(lx, ly, (u - tf) / dur);
   }
+}
+// A drop where it has struck: it jumps, and then it is two specks going apart.
+function rainSplash(ctx, x, y, s) { if (s < 0.5) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 1); } else { ctx.fillRect(x - 2, y, 1, 1); ctx.fillRect(x + 2, y, 1, 1); } }
+// The rain of a picture. o as for rainDrops, and: part (1: the streaks only; 2: the splashes only; both, otherwise),
+// hid(x, y): no splash is seen there; a: how strong the splashes are.
+function sceneRain(ctx, w, h, T, amt, n, o) {
+  if (!(amt > 0)) return;
+  o = Object.assign({ w, h }, o); const part = o.part || 0, hits = [];
+  ctx.fillStyle = `rgba(200,215,235,${(0.5 * amt).toFixed(3)})`;
+  rainDrops(T, amt, n || 110, o, (x, y, s) => {
+    if (s < 0) { if (part !== 2 && y > 0) { ctx.fillRect(x + 1, y - 6, 1, 4); ctx.fillRect(x, y - 2, 1, 2); } }
+    else if (part !== 1 && x >= 0 && x < w && !(o.hid && o.hid(x, y))) hits.push(x, y, s);
+  });
+  if (hits.length) { ctx.fillStyle = `rgba(225,238,250,${(0.6 * (o.a === undefined ? 1 : o.a)).toFixed(3)})`; for (let q = 0; q < hits.length; q += 3) rainSplash(ctx, hits[q], hits[q + 1], hits[q + 2]); }
 }
 
 // ---------- the sky, the far country, the light and the air, shared by every scene that has them ----------
@@ -486,7 +511,7 @@ function sceneMoths(ctx, T, x, y, a) {
 function scenePool(ctx, x, y, r, rgb, a) { ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.32); sceneGlow(ctx, 0, 0, r, rgb, a); ctx.restore(); }
 
 // The air between you and the scene, from the ground at gy down: mist lying at dawn, motes in the daylight, the
-// front of the picture a little darker than the back, and splashes where rain strikes (unless the scene does its own).
+// front of the picture a little darker than the back, and what the wind carries (splash: unless the scene does its own).
 function sceneAir(ctx, T, sky, wx, gy, splash) {
   for (let i = 0; i < 4; i++) { ctx.fillStyle = `rgba(30,18,6,${(0.035 * (i + 1)).toFixed(3)})`; ctx.fillRect(0, 190 - (4 - i) * 5, 590, 5); }
   if (sky.night < 0.6) {                                           // the shadows of the clouds going over the ground
@@ -505,10 +530,7 @@ function sceneAir(ctx, T, sky, wx, gy, splash) {
     for (let i = 0; i < 14; i++) ctx.fillRect(Math.floor((i * 83 + T * 170) % 660 - 40), gy + 6 + (i * 37) % Math.max(8, 180 - gy), 10 + (i % 3) * 5, 1);
     for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? `rgba(111,138,58,${wx.gust.toFixed(2)})` : `rgba(168,114,46,${wx.gust.toFixed(2)})`; ctx.fillRect(Math.round((i * 211 + T * 120) % 640 - 20), Math.round(gy + 22 + (i * 23) % 30 - Math.abs(Math.sin(T * 5 + i)) * 8), 2, 1); }
   }
-  if (splash && wx.rain > 0) {
-    ctx.fillStyle = 'rgba(225,238,250,.6)';
-    for (let i = 0, n = Math.round(30 * wx.rain); i < n; i++) { const k = Math.floor(T * 10) + i * 17, sx = (k * 73) % 588, sy = gy + 4 + (k * 29) % Math.max(4, 186 - gy); ctx.fillRect(sx, sy, 3, 1); ctx.fillRect(sx + 1, sy - 1, 1, 1); }
-  }
+
 }
 
 function yardSky(T) {
@@ -842,6 +864,7 @@ function drawYard(cv, T) {
     }
   }
   sceneWetGround(ctx, T, sky, wx, GY, false);      // the sheen of the wet, on the sand and under the men
+  sceneRain(ctx, 590, 190, T, wx.rain, 170, { gy: GY + 4, bottom: YARD.H - 2, part: 2 });      // and where the rain is striking it (the streaks of the same rain: below, last)
   const gl = F.ground;
   if (gl >= 2) { for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; R(300 + Math.cos(a) * 130, 160 + Math.sin(a) * 20, 3, 1, '#f0dca8'); } }
   const posts = [[214, 150], [274, 152], [334, 150], [394, 153]].slice(0, gl + 1);
@@ -1170,13 +1193,7 @@ function drawYard(cv, T) {
   for (const [fx, fy] of fires) sceneSparks(ctx, T, fx, fy - 4, wx);
   sceneWet(ctx, T, sky, wx, GY, lights.map(l => [l[0] + 3, l[1] + 3]).concat(fires.map(f => [f[0], f[1]])), casts.map(([bx, bw, bh]) => [bx - 3, bw + 6, GY - bh]), false, men.map(sp => [sp.x, sp.y]).concat(people.map(p => [p.x, p.y])));
   if (wx.rain > 0) {
-    ctx.fillStyle = 'rgba(205,222,240,.5)';
-    for (let i = 0, n = Math.round(130 * wx.rain); i < n; i++) {
-      const x = Math.floor(((i * 97.3 - T * 70) % 620 + 620) % 620 - 15), yy = Math.floor((i * 61.7 + T * 340 + (i % 7) * 13) % 200 - 5);
-      ctx.fillRect(x, yy, 1, 4); ctx.fillRect(x - 1, yy + 4, 1, 3);
-    }
-    ctx.fillStyle = 'rgba(225,238,250,.6)';
-    for (let i = 0, n = Math.round(30 * wx.rain); i < n; i++) { const k = Math.floor(T * 10) + i * 17, sx = (k * 73) % 588, sy = GY + 4 + (k * 29) % (YARD.H - GY - 6); ctx.fillRect(sx, sy, 3, 1); ctx.fillRect(sx + 1, sy - 1, 1, 1); }
+    sceneRain(ctx, 590, 190, T, wx.rain, 170, { gy: GY + 4, bottom: YARD.H - 2, part: 1 });
     if (wx.rain > 0.8 && T % 13 < 0.1 && sceneSeason() !== 2) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(0, 0, 590, 190); }
     sceneStorm(ctx, 590, 190, T, wx);
   }
