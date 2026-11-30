@@ -534,26 +534,63 @@ function groveFacts() {
   return { t, end, felled: end === 'felled', stands: end === 'stands', used: (wildMap().used || {})[GROVE.name] === G.day,
     tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
 }
+// Where the priestess is, and what she is about (asked by the picture, and by whatever must know where she stands: what
+// can be clicked, and what is in the lanista's way). She keeps to her ground between the stone and the lamp, sweeping or
+// leaning on her staff, and turns to whoever comes near; unless the grove wants nothing of the school, when she keeps
+// her back to him. When the story of the oak is being told she goes to the hollow oak for the writing and comes back
+// with it (fetchT: when she set out). When an offering has just been made by a school she knows, and the men have
+// lined up before the stone, she goes down the line and back (blessT: when it was made). What the place remembers of
+// this is kept with it while it is looked at (prov.scene), and gone with it.
+const GROVE_LINE = [[322, 181, 1], [308, 186, 1], [294, 181, 1], [280, 186, 1], [266, 181, 1], [252, 186, 1], [238, 181, 1], [224, 186, 1]];      // (where each man stands before the stone, when an offering is made)
+const groveLineEnd = () => { const n = Math.min(GROVE_LINE.length, G.roster.filter(g => !g.away).length); return n ? GROVE_LINE[n - 1][0] + 6 : 338; };      // (how far along the line she has to go)
+function grovePriestess(f, T) {
+  const sc = landOn(), scn = sc && sc.name === GROVE.name ? sc : null, me = scn && scn.party ? scn.party.me : null, still = typeof ui !== 'undefined' && ui.still;
+  const out = { x: 340, y: 172, d: f.felled ? 1 : -1, item: f.felled ? 'broom' : 'staff', moving: false, walk: T * 9, sweep: undefined };
+  if (!scn || still) return out;
+  const pe = G.pendingEvent, telling = !!pe && pe.id === 'wTale' && !f.t.done && f.t.step === 1 && landShows(pe);
+  if (telling && scn.fetchT === undefined) scn.fetchT = T;
+  if (scn.fetchT !== undefined) { const u = T - scn.fetchT, go = 2.1, wait = 0.9;      // to the hollow oak, a hand into it, and back
+    if (u < go) return Object.assign(out, { x: 340 + (432 - 340) * u / go, y: 172 - 8 * u / go, d: 1, moving: true });
+    if (u < go + wait) return Object.assign(out, { x: 432, y: 164, d: 1, item: undefined });
+    if (u < go * 2 + wait) { const k = (u - go - wait) / go; return Object.assign(out, { x: 432 - (432 - 340) * k, y: 164 + 8 * k, d: -1, moving: true, item: 'scroll' }); }
+    if (telling || (scn.told && !f.t.done && f.t.step === 1)) return Object.assign(out, { item: 'scroll' }); }
+  if (f.stands && scn.blessStart !== undefined) { const end = groveLineEnd(), span = 338 - end, p = (T - scn.blessStart - 0.4) * 24;
+    if (p > 0 && p < span * 2 + 30) { const x = p < span ? 338 - p : p < span + 30 ? end : end + (p - span - 30); return Object.assign(out, { x, y: 175, d: p < span + 30 ? -1 : 1, moving: p < span || p > span + 30, item: undefined, bless: p < span + 30 }); } }
+  const c = (T * 0.06) % 1, x = c < 0.42 ? 340 : c < 0.5 ? 340 + (c - 0.42) / 0.08 * 14 : c < 0.9 ? 354 : 354 - (c - 0.9) / 0.1 * 14, moving = (c >= 0.42 && c < 0.5) || c >= 0.9, near = !!me && Math.hypot(me.x - x, (me.y - 172) * 1.5) < 110;
+  out.x = x; out.moving = moving;
+  if (f.felled) { out.d = near ? (me.x > x ? -1 : 1) : moving ? (c < 0.5 ? 1 : -1) : 1; out.sweep = !moving && Math.sin(T * 3) > 0; }      // her back to him, wherever he stands, and her broom going
+  else out.d = near ? (me.x > x ? 1 : -1) : moving ? (c < 0.5 ? 1 : -1) : -1;
+  return out;
+}
 LAND_SCENES[GROVE.name] = { key: 'land_grove', facts: groveFacts,
   // the floor of the clearing, this side of the stone: and the stone, the lamps, the two near oaks and whoever stands there
   walk: { top: 164, foot: 188, start: [226, 184],
-    blocks(f) { const out = [[264, 164, 326, 173], [234, 164, 244, 170], [360, 164, 370, 170], [334, 169, 346, 174], [20, 164, 68, 179], [528, 164, 578, 182]];
+    blocks(f) { const out = [[264, 164, 326, 173], [234, 164, 244, 170], [360, 164, 370, 170], [20, 164, 68, 179], [528, 164, 578, 182]], p = grovePriestess(f, sceneClock());
+      out.push([p.x - 6, p.y - 3, p.x + 6, p.y + 2]);
       if (f.errand) out.push(f.errand.kind === 'errand_fetch' ? [140, 173, 172, 181] : [480, 173, 492, 178]);
-      return out; } },
+      return out; },
+    // (an offering made: they stand in a line before the stone for a while, and then fall in behind him again)
+    rest() { const sc = landOn(); return sc && sc.blessT !== undefined && (sc.blessEnd === undefined || sceneClock() < sc.blessEnd) ? GROVE_LINE : null; } },
   spots(f) {
-    const out = [], st = landUseState(GROVE.name);
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the priestess', box: [326, 130, 354, 174], at: [320, 178], mark: [340, 126], go: () => landMeet(f.tale) });
+    const out = [], st = landUseState(GROVE.name), p = grovePriestess(f, sceneClock()), px = Math.round(p.x), pb = [px - 14, 130, px + 14, 174];
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the priestess', box: pb, at: [px - 20, 178], mark: [px, 126], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [136, 160, 172, 184] : [472, 136, 500, 180], at: f.errand.kind === 'errand_fetch' ? [178, 185] : [468, 180], mark: f.errand.kind === 'errand_fetch' ? [154, 158] : [486, 130], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'priestess', name: 'The priestess', box: [326, 130, 354, 174], look: f.felled ? 'She goes on sweeping. She does not look up, and she is not going to.' : f.stands ? 'She nods to your men as to people she has seen before. From her that is a good deal.' : 'She is very old, and has swept this clearing every morning since before there was a Magistrate.' });
+    if (!f.tale) out.push({ id: 'priestess', name: 'The priestess', box: pb, look: f.felled ? 'She goes on sweeping. She does not look up, and she is not going to.' : f.stands ? 'She nods to your men as to people she has seen before. From her that is a good deal.' : 'She is very old, and has swept this clearing every morning since before there was a Magistrate.' });
     if (st) out.push({ id: 'stone', name: 'The stone', box: [262, 138, 324, 172], look: st.u.off || 'A slab on two stones, older than the lamps. What is offered is left on it, and is gone by morning.' });      // (the offering itself is asked for beside the picture)
     out.push({ id: 'hollow', name: 'The hollow oak', box: [434, 78, 472, 152], look: 'A hollow a child could stand in. She keeps the writings of the grove in it, wrapped in oilcloth, and nobody has ever stolen one.' });
     out.push({ id: 'cloths', name: 'The cloths', box: [214, 58, 244, 124], look: 'Strips of cloth, one for every prayer. The oldest have gone the colour of the bark.' });
     out.push({ id: 'lamps', name: 'The lamps', box: [356, 136, 374, 172], look: 'Two of them, one each side of the stone. They are lit at dusk whether anybody is here to see or not.' });
+    out.push({ id: 'deer', name: 'The far side of the clearing', box: [140, 112, 206, 136], look: 'A doe comes to the edge of the trees there, most days. Nothing is hunted inside the ring, and she knows it as well as the priestess does.' });
     out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 184], go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_grove = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = groveFacts(), SE = E.season, sun = sceneSun, bare = SE === 3, still = typeof ui !== 'undefined' && ui.still, day = (1 - sky.night) * (1 - (wx.over || 0) * 0.6);
+  // who is where, for whatever takes notice; and what the place remembers while it is looked at (the offering just made)
+  const scn = (() => { const s = landOn(); return s && s.name === GROVE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  if (scn) { if (scn.usedWas === false && f.used && !still) { scn.blessT = T; scn.blessStart = scn.blessEnd = undefined; } scn.usedWas = !!f.used;
+    // (she does not begin until the men are in their line, or have been long enough about it; and they keep it until she has done)
+    if (scn.blessT !== undefined && scn.blessStart === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.blessT > 9) { scn.blessStart = T; scn.blessEnd = T + (f.stands ? ((338 - groveLineEnd()) * 2 + 30) / 24 + 1.2 : 4.5); } } }
   const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * (0.7 + gust * 1.6) + i * 1.9) * (0.7 + gust * 2.2));
   const leaf = [['#3f6f30', '#5a8a3a', '#7fa94e'], ['#35602a', '#4c7a34', '#6c9844'], ['#7c5224', '#a4702a', '#c89236'], ['#5a4a30', '#6e5a38', '#8a7448']][SE];
   const far = ['#5f8458', '#557a50', '#8a7446', '#9a9c92'][SE], bark = '#55432f', barkFar = '#4f4a3a';
@@ -576,6 +613,15 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 70; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
   else if (bare) for (let i = 0; i < 50; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.26)');
   E.wet(122);
+  // ---- a doe, at the far edge of the clearing: she is off into the trees when anybody moves on her side of it, and is some time coming back ----
+  if (sky.night < 0.6) { const D = scn ? (scn.deer || (scn.deer = { gone: -99 })) : { gone: -99 };
+    if (scn && !still && me && me.moving && me.x > 40 && me.x < 300 && T - D.gone > 24) D.gone = T;
+    const since = still ? 99 : T - D.gone, run = since < 1.7, back = since >= 17 && since < 24, here = run || back || since >= 24;
+    if (here) { const dx = run ? 172 - since * 140 : back ? -24 + (since - 17) / 7 * 196 : 172, d = run ? -1 : 1, hop = run ? Math.abs(Math.round(Math.sin(since * 14) * 3)) : 0, dy = 132 - hop, x = Math.round(dx), c = '#a8784a', cd = '#8a5e36';
+      const graze = !run && !back && (T * 0.05) % 1 < 0.6, st = back ? (Math.sin(T * 8) > 0 ? 1 : 0) : run ? (Math.sin(since * 28) > 0 ? 2 : 0) : 0, F = (px, py, w, h, col) => R(d > 0 ? x + px : x - px - w, dy + py, w, h, col);
+      R(x - 8, 131, 16, 2, 'rgba(0,0,0,.18)'); F(-7, -12, 14, 6, c); F(-7, -12, 14, 1, '#c0905e'); F(-6, -7, 12, 1, '#d8c0a0'); F(-6 - st, -6, 2, 6, cd); F(-3 + st, -6, 2, 6, cd); F(3 - st, -6, 2, 6, cd); F(5 + st, -6, 2, 6, cd); F(-8, -13 - (run ? 2 : 0), 2, 3, run ? '#ffffff' : '#e8dcc0');
+      if (graze) { F(6, -10, 3, 6, c); F(7, -5, 5, 3, c); F(7, -6, 1, 1, cd); F(11, -3, 1, 1, '#2a1c14'); } else { F(5, -17, 3, 7, c); F(6, -20, 5, 4, c); F(6, -22, 1, 2, cd); F(8, -22, 1, 2, cd); F(10, -18, 1, 1, '#2a1c14'); F(9, -19, 1, 1, '#1c1310'); } } }
+
   // ---- the ring: the oaks on the far side of the clearing ----
   const cloth = (x, y, w, c, i) => { const wv = Math.round(Math.sin(T * 2.2 + i * 1.3) * 1.2 + gust * 2); R(x - (w >> 1), y, w, 2, c); R(x - (w >> 1) - 1 - (wv > 0 ? wv : 0), y + 2, 2, 5 + (i % 3), c); R(x - (w >> 1) - 2 - wv, y + 6 + (i % 3), 2, 3, shade(c, 0.8)); };
   for (const [tx, foot, w] of [[118, 138, 20], [480, 138, 20], [229, 131, 15], [372, 131, 15]]) { R(tx - w, foot - 1, w * 2, 4, 'rgba(10,20,8,.25)'); landTrunk(R, tx, foot, w, 0, barkFar, sun); }
@@ -587,6 +633,12 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   R(286, 146, 12, 4, '#b5522e'); R(286, 146, 12, 1, '#d87650'); R(288, 150, 8, 1, '#8a3a1e');                                    // the bowl
   R(306, 150, 9, 10, '#7a2a20'); R(306, 150, 9, 1, '#a02d22'); R(308, 160, 5, 2, '#7a2a20');                                    // a red cloth over the edge of it
   R(270, 148, 5, 2, '#8a9a5a'); R(272, 146, 2, 2, '#a8b86a');                                                                  // oak leaves, laid there
+  // doves, on the stone, at whatever was left there: they go up into the boughs when anybody comes to it, and come down again when he has gone
+  const doves = () => { if (sky.night > 0.5 || wx.rain > 0.4) return; const V = scn ? (scn.doves || (scn.doves = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(296, 174, 50) || (scn && scn.blessT !== undefined && (scn.blessEnd === undefined || T < scn.blessEnd));
+    if (scn && !still) { if (by) { V.last = T; if (!V.up) { V.up = true; V.t = T; } } else if (V.up && T - V.last > 5) { V.up = false; V.t = T; } }
+    const k = still ? 1 : clamp((T - V.t) / 1.1, 0, 1), a = V.up ? k : 1 - k;
+    [[276, 148, 206, 36], [300, 148, 388, 36], [314, 148, 222, 28]].forEach(([sx, sy, tx, ty], i) => { const x = Math.round(sx + (tx - sx) * a + (a > 0 && a < 1 ? Math.sin(a * 6 + i) * 8 : 0)), y = Math.round(sy + (ty - sy) * a - (a > 0 && a < 1 ? Math.sin(a * Math.PI) * 14 : 0)), fly = a > 0 && a < 1, wg = Math.sin(T * 24 + i) > 0 ? 1 : 0, peck = !fly && a === 0 && Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0;
+      if (fly) { R(x, y, 4, 2, '#e8e2d8'); R(x - 3, y - wg, 3, 1, '#c9c2b2'); R(x + 4, y - wg, 3, 1, '#c9c2b2'); } else { R(x, y - 2, 4, 3, '#e8e2d8'); R(x + (i % 2 ? 4 : -1), y - 3 + peck, 2, 2, '#e8e2d8'); R(x + (i % 2 ? 6 : -2), y - 2 + peck, 1, 1, '#c98a4a'); R(x + (i % 2 ? -1 : 4), y - 1, 2, 1, '#b8b0a0'); } }); };
   if (f.used) { for (const [cx2, cy2] of [[278, 149], [281, 148], [300, 149], [283, 149]]) { R(cx2, cy2, 2, 1, '#e8e2d8'); R(cx2, cy2 - 1, 1, 1, '#ffffff'); }      // silver on the stone
     if (!still) for (let q = 0; q < 6; q++) { const u = (T * 0.16 + q * 0.17) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(291 + Math.round(Math.sin(u * 7 + q) * 3 + gust * u * 14), 144 - Math.round(u * 34), 2 + Math.round(u * 2), 2, '#e8e2d8'); } ctx.globalAlpha = 1; }      // and something burning in the bowl
   for (const lx of [238, 364]) { R(lx - 3, 168, 8, 2, 'rgba(0,0,0,.2)'); R(lx, 140, 2, 29, '#5a4326'); R(lx, 140, 1, 29, '#7a5a34'); R(lx - 2, 137, 6, 3, '#3a2a1c'); R(lx - 3, 136, 8, 1, '#5a4326'); E.lamp(lx + 1, 136); }
@@ -595,7 +647,8 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   landBlob(R, 452, 118, 8, 22, '#2a1e14'); landBlob(R, 453, 120, 6, 19, '#120c08'); R(443, 98, 18, 1, shade(bark, 1.3)); R(448, 132, 9, 6, '#8a7a5a'); R(448, 132, 9, 1, '#a8976e'); R(451, 131, 3, 1, '#c23b2e');      // the hollow, and what is kept in it
   cloth(452, 86, 30, '#e8e2d2', 4); cloth(452, 74, 30, '#c23b2e', 7);
   for (const [tx, foot, w] of [[44, 178, 38], [552, 180, 40]]) { R(tx - w, foot, w * 2, 4, 'rgba(10,20,8,.3)'); landTrunk(R, tx, foot, w, 0, shade(bark, 0.9), sun); for (const [rx, rw] of [[-w * 0.9, 12], [w * 0.5, 14]]) { R(tx + rx, foot - 1, rw, 4, shade(bark, 0.9)); R(tx + rx, foot - 1, rw, 1, shade(bark, 1.15)); } for (let i = 0; i < 8; i++) R(tx - w * 0.6 + (i * 11) % (w * 1.2), foot - 5 + (i * 5) % 6, 3, 1, bare ? '#6a7052' : '#5f8a3a'); }
-  cloth(44, 112, 38, '#c9a21e', 2); cloth(552, 104, 40, '#8a7a5a', 5);
+  cloth(44, 112, 38, '#c9a21e', 2); cloth(552, 104, 40, '#8a7a5a', 5); if (f.used) cloth(44, 98, 38, '#e0564a', 9);      // (and a new one today, for the school's)
+  if (sky.night > 0.5) { const bl = !still && Math.sin(T * 0.7) > 0.95; landBlob(R, 452, 114, 5, 6, '#3a3028'); if (!bl) { R(449, 111, 2, 2, '#f5d060'); R(454, 111, 2, 2, '#f5d060'); R(450, 112, 1, 1, '#1c1310'); R(455, 112, 1, 1, '#1c1310'); } R(452, 115, 1, 2, '#8a7a5a'); }      // an owl, in the hollow, when it is dark
   // ---- the roof of it: leaves, open to the sky only over the stone ----
   const roof = [[40, 8, 74, 30], [132, 6, 72, 24], [196, 16, 40, 16], [18, 44, 42, 18], [92, 34, 52, 14], [550, 8, 74, 30], [458, 6, 72, 24], [396, 16, 40, 16], [572, 44, 42, 18], [498, 34, 52, 14]];
   if (!bare) {
@@ -613,12 +666,14 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
 
   // ---- whoever is here ----
   const people = [];
-  people.push([172, () => E.P(340, 172, f.felled ? 1 : -1, { tunic: '#f4f0e4', skin: '#d6a47a', hair: '#c9c2b2', item: f.tale ? 'scroll' : f.felled ? 'broom' : 'staff', sweep: f.felled ? Math.sin(T * 3) > 0 : undefined })]);      // the priestess: with the writing when it is wanted, and with her back turned and her broom going when the grove wants nothing of the school
+  { const p = grovePriestess(f, T), x = Math.round(p.x), y = Math.round(p.y);      // the priestess: about her ground, to the hollow oak for the writing when it is wanted, down the line of the men when she blesses them; and with her back turned and her broom going when the grove wants nothing of the school
+    people.push([y, () => { E.P(x, y, p.d, Object.assign({ tunic: '#f4f0e4', skin: '#d6a47a', hair: '#c9c2b2', moving: p.moving, walk: p.walk }, p.item ? { item: p.item } : { staff: true }, p.sweep !== undefined ? { sweep: p.sweep } : {})); if (p.bless) { const up = Math.sin(T * 5) > 0 ? 1 : 0; R(x + p.d * 4 - (p.d < 0 ? 1 : 0), y - 30 - up, 2, 5, '#d6a47a'); R(x + p.d * 5 - (p.d < 0 ? 1 : 0), y - 32 - up, 2, 2, '#d6a47a'); } }]); }      // (her thumb, to each forehead)
+  people.push([150.5, doves]);
   if (f.errand) {
     if (f.errand.kind === 'errand_fetch') people.push([180, () => { for (const fx of [142, 150, 160]) { R(fx, 174, 1, 6, '#4f7a3a'); R(fx - 2, 176, 2, 1, '#4f7a3a'); R(fx + 1, 175, 2, 1, '#6c9844'); } R(164, 174, 8, 5, '#b8904a'); R(164, 174, 8, 1, '#d8b06a'); R(167, 171, 2, 3, '#8a6a30'); }]);      // what is to be looked for, among the roots, and a basket for it
     else people.push([176, () => E.P(486, 176, -1, { tunic: '#e8e2d2', skin: TOWN_SKINS[1], hair: '#3a2a1c', item: 'basket' })]);                                                                                                         // one who serves the grove, sent out to meet whoever comes
   }
-  people.push(...landParty(E, { from: 0, mule: [92, 178], lanista: [226, 180],
+  people.push(...landParty(E, { from: 0, graze: true, pose: (x, y, d, look) => E.P(x, y, d, look), mule: [92, 178], lanista: [226, 180],
     at: [[200, 176], [178, 184], [156, 177], [134, 185], [212, 188], [116, 181], [168, 170], [100, 188]], rest: null }));
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[GROVE.name].spots(f); landMarks(E, spots); landHover(E, spots); }
