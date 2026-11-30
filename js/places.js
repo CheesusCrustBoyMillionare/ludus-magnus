@@ -127,6 +127,12 @@ function drawPlace(cv, T, tab) {
     if (scene.indoor) o = Object.assign({}, o, { cast: castOf(x, y) });
     folk.push([x, y, d, o]); yardPerson(ctx, x, y, d, o); seen(x, y, d, o); };
   const SE = sceneSeason();
+  // The wet on the ground of a place out of doors, from y down: the ground dark with it, its sheen, and the puddles
+  // (sceneWetGround, yard.js). It is painted with the ground, as soon as that is down and before anything stands on
+  // it, so that the puddles lie behind the people, the trees and the rest: paving does it, and a place that paints
+  // its own ground (lands.js) asks for it (E.wet). A place that did neither has it last, over everything.
+  let wetDone = false;
+  const wetGround = y => { wetDone = true; if (scene.indoor) return; if (wx.wet > 0) R(0, y, 590, 190 - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); };
   // Somebody walking by along y: where a table, a fountain or a cart stands in his way he bears round the front of it.
   const inWay = typeof guestRects === 'function' ? guestRects(tab) : [];
   const walkY = (x, y) => { let out = y; for (const r of inWay) { if (y < r[1] || y >= r[3]) continue; const dx = x < r[0] - 6 ? r[0] - 6 - x : x > r[2] + 6 ? x - r[2] - 6 : 0; if (dx < 26) { const k = 1 - dx / 26, e = k * k * (3 - 2 * k); out = Math.max(out, Math.round(y + (Math.min(186, r[3] + 1) - y) * e)); } } return out; };
@@ -160,7 +166,9 @@ function drawPlace(cv, T, tab) {
       sceneLitter(ctx, T, y, SE);
       for (let i = 0; i < 14; i++) { const wx2 = (i * 211 + 60) % 580, wy = y + 12 + (i * 37) % Math.max(6, 170 - y); R(wx2, wy, 1, 2, '#6f8a4a'); R(wx2 + 1, wy + 1, 1, 1, '#84a05a'); }                                                                              // and coming up between the stones
       yardSnow(ctx, R, y, 190 - y, snowK);      // and snow over it, when snow is lying: drifted at the foot of the wall, trodden along the way people go
+      wetGround(y);                             // and the wet, when it has rained
     },
+    wet: y => wetGround(y),
     // PASS 25. the floor of a room: stone flags, boards or tiles, laid so that they widen toward you
     floor: (y, c, d, kind) => {
       R(0, y, 590, 190 - y, c);
@@ -297,7 +305,7 @@ function drawPlace(cv, T, tab) {
     }
     ctx.globalCompositeOperation = 'source-over';
   }
-  if (!scene.indoor) { if (wx.wet > 0) R(0, 120, 590, 70, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWhite(ctx, 590, 122, 68, wx.white * 0.2); sceneRain(ctx, 590, 190, T, wx.rain); sceneSnow(ctx, 590, 190, T, wx.snow); sceneStorm(ctx, 590, 190, T, wx); sceneAir(ctx, T, sky, wx, 128, true); sceneWet(ctx, T, sky, wx, 128, lamps, [], true); }
+  if (!scene.indoor) { if (!wetDone) wetGround(120); sceneWhite(ctx, 590, 122, 68, wx.white * 0.2); sceneRain(ctx, 590, 190, T, wx.rain); sceneSnow(ctx, 590, 190, T, wx.snow); sceneStorm(ctx, 590, 190, T, wx); sceneAir(ctx, T, sky, wx, 128, true); sceneWet(ctx, T, sky, wx, 128, lamps, [], true, folk); }
   if (town && tab !== 'arena' && E.games) sceneBunting(ctx, T, 40, 550, 44, wx);
   if (!scene.indoor) sceneGrade(ctx, sky, wx);
   late.forEach(f => f());

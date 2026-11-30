@@ -367,21 +367,29 @@ function sceneBirds(ctx, T, sky, wx, H, seed) {
 // Wet weather. Every light lies on the wet ground in a long broken streak; the ground takes a sheen of the sky;
 // puddles hold the sky and are ringed where drops fall; water runs off the eaves; and in a heavy storm, lightning.
 // lights are [x, y]; eaves are [x, w, y]; own says the scene has no puddles or lightning of its own.
-function sceneWet(ctx, T, sky, wx, gy, lights, eaves, own) {
+// What lies on the ground (sceneWetGround: the sheen, and the puddles) is painted with the ground, before anything
+// that stands on it, so that it is behind whoever and whatever is there. What is left for sceneWet is in the air or
+// is light: and a light's streak on the wet is not laid over anybody who stands in front of it (folk: each [x, y],
+// where his feet are).
+function sceneWetGround(ctx, T, sky, wx, gy, own) {
   if (!(wx.wet > 0) && !(wx.rain > 0)) return;
   const wet = Math.max(wx.wet, wx.rain * 0.6), night = sky.night;
   for (let i = 0; i < 16; i++) { ctx.fillStyle = `rgba(${night > 0.5 ? '120,140,200' : '236,240,246'},${(0.05 * wet).toFixed(3)})`; ctx.fillRect((i * 149 + 20) % 560, gy + 8 + (i * 31) % Math.max(8, 176 - gy), 22 + (i % 4) * 12, 1); }
-  if (own) {
-    const pc = mixHex('#8a7a62', sky.bands[2], 0.6), pl = mixHex('#b8a888', sky.bands[1], 0.75);
-    for (let i = 0; i < 7; i++) {
-      const px = 40 + (i * 131) % 520, py = gy + 14 + (i * 23) % Math.max(6, 164 - gy), w = Math.round((16 + (i % 3) * 8) * wet); if (w < 5) continue;
-      ctx.fillStyle = pc; ctx.fillRect(px - (w >> 1), py, w, 2); ctx.fillRect(px - (w >> 1) + 2, py + 2, w - 4, 1); ctx.fillRect(px - (w >> 1) + 2, py - 1, w - 5, 1); ctx.fillStyle = pl; ctx.fillRect(px - (w >> 2), py, w >> 2, 1);
-      if (wx.rain > 0.1) { const rp = (T * 1.6 + i * 0.37) % 1; ctx.fillStyle = `rgba(236,244,252,${(0.6 * (1 - rp)).toFixed(3)})`; ctx.fillRect(Math.round(px - 1 - rp * 4), py, Math.round(2 + rp * 8), 1); }
-    }
-    if (wx.rain > 0.8) { const tick = Math.floor(T * 8), hit = ((tick * 7919) % 97) === 0; if (hit || ((tick - 1) * 7919) % 97 === 0) { ctx.fillStyle = `rgba(236,240,255,${hit ? 0.3 : 0.1})`; ctx.fillRect(0, 0, 590, 190); } }
+  if (!own) return;
+  const pc = mixHex('#8a7a62', sky.bands[2], 0.6), pl = mixHex('#b8a888', sky.bands[1], 0.75);
+  for (let i = 0; i < 7; i++) {
+    const px = 40 + (i * 131) % 520, py = gy + 14 + (i * 23) % Math.max(6, 164 - gy), w = Math.round((16 + (i % 3) * 8) * wet); if (w < 5) continue;
+    ctx.fillStyle = pc; ctx.fillRect(px - (w >> 1), py, w, 2); ctx.fillRect(px - (w >> 1) + 2, py + 2, w - 4, 1); ctx.fillRect(px - (w >> 1) + 2, py - 1, w - 5, 1); ctx.fillStyle = pl; ctx.fillRect(px - (w >> 2), py, w >> 2, 1);
+    if (wx.rain > 0.1) { const rp = (T * 1.6 + i * 0.37) % 1; ctx.fillStyle = `rgba(236,244,252,${(0.6 * (1 - rp)).toFixed(3)})`; ctx.fillRect(Math.round(px - 1 - rp * 4), py, Math.round(2 + rp * 8), 1); }
   }
+}
+function sceneWet(ctx, T, sky, wx, gy, lights, eaves, own, folk) {
+  if (!(wx.wet > 0) && !(wx.rain > 0)) return;
+  const wet = Math.max(wx.wet, wx.rain * 0.6), night = sky.night;
+  if (own && wx.rain > 0.8) { const tick = Math.floor(T * 8), hit = ((tick * 7919) % 97) === 0; if (hit || ((tick - 1) * 7919) % 97 === 0) { ctx.fillStyle = `rgba(236,240,255,${hit ? 0.3 : 0.1})`; ctx.fillRect(0, 0, 590, 190); } }
+  const hid = (x, y) => !!folk && folk.some(([fx, fy]) => Math.abs(fx - x) < 9 && fy > y + 1 && fy - 46 < y);      // (somebody nearer than that bit of the ground, and over it)
   if (night > 0.15) for (const [lx, ly] of lights) {               // each light, drawn out long on the wet
-    for (let q = 0; q < 9; q++) { const yy = gy + 3 + q * 3, wob = Math.round(Math.sin(T * 2.2 + q * 1.3 + lx) * 1.5); if (yy > 188) break; ctx.fillStyle = `rgba(255,190,100,${(0.3 * wet * night * (1 - q / 10)).toFixed(3)})`; ctx.fillRect(Math.round(lx - 2 + wob), yy, 4 - (q > 5 ? 1 : 0), 2); }
+    for (let q = 0; q < 9; q++) { const yy = gy + 3 + q * 3, wob = Math.round(Math.sin(T * 2.2 + q * 1.3 + lx) * 1.5); if (yy > 188) break; if (hid(lx, yy)) continue; ctx.fillStyle = `rgba(255,190,100,${(0.3 * wet * night * (1 - q / 10)).toFixed(3)})`; ctx.fillRect(Math.round(lx - 2 + wob), yy, 4 - (q > 5 ? 1 : 0), 2); }
   }
   if (wx.rain > 0.05) for (const [ex, ew, ey] of eaves) {          // water coming off the eaves
     for (let q = 0; q < ew; q += 7) { const p2 = (T * (1.6 + (q % 3) * 0.3) + q * 0.13 + ex) % 1, dy = ey + 2 + p2 * (gy - ey - 2); if (((q + ex) % 3) === 0 || wx.rain > 0.6) { ctx.fillStyle = 'rgba(214,230,246,.7)'; ctx.fillRect(ex + q, Math.round(dy), 1, 2 + (wx.rain > 0.6 ? 1 : 0)); if (p2 > 0.92) { ctx.fillRect(ex + q - 1, gy, 3, 1); } } }
@@ -833,6 +841,7 @@ function drawYard(cv, T) {
       R(px - w / 2, py, w, 2, pc); R(px - w / 2 + 2, py + 2, w - 4, 1, pc); R(px - w / 4, py, Math.round(w / 4), 1, pl);
     }
   }
+  sceneWetGround(ctx, T, sky, wx, GY, false);      // the sheen of the wet, on the sand and under the men
   const gl = F.ground;
   if (gl >= 2) { for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; R(300 + Math.cos(a) * 130, 160 + Math.sin(a) * 20, 3, 1, '#f0dca8'); } }
   const posts = [[214, 150], [274, 152], [334, 150], [394, 153]].slice(0, gl + 1);
@@ -1159,7 +1168,7 @@ function drawYard(cv, T) {
     ctx.globalCompositeOperation = 'source-over';
   }
   for (const [fx, fy] of fires) sceneSparks(ctx, T, fx, fy - 4, wx);
-  sceneWet(ctx, T, sky, wx, GY, lights.map(l => [l[0] + 3, l[1] + 3]).concat(fires.map(f => [f[0], f[1]])), casts.map(([bx, bw, bh]) => [bx - 3, bw + 6, GY - bh]), false);
+  sceneWet(ctx, T, sky, wx, GY, lights.map(l => [l[0] + 3, l[1] + 3]).concat(fires.map(f => [f[0], f[1]])), casts.map(([bx, bw, bh]) => [bx - 3, bw + 6, GY - bh]), false, men.map(sp => [sp.x, sp.y]).concat(people.map(p => [p.x, p.y])));
   if (wx.rain > 0) {
     ctx.fillStyle = 'rgba(205,222,240,.5)';
     for (let i = 0, n = Math.round(130 * wx.rain); i < n; i++) {

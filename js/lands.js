@@ -373,6 +373,7 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   if (SE === 2) for (let i = 0; i < 90; i++) { const u = wildHash(i, 3, 2104), v = wildHash(i, 4, 2105); R(X - 150 + u * 300, 158 + v * 28, 2, 1, ['#c08a30', '#a8642a', '#d8a83a'][i % 3]); }      // its leaves, down
   if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 80; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
   else if (SE === 3) for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.28)');      // frost
+  E.wet(122);      // (the wet, and the puddles: on the ground, and so behind the tree and whoever is under it)
 
   // ---- the oak ----
   const bark = '#5c4833', barkD = '#3f3020', barkL = '#7b6544', hw = y => 17 + (y > 138 ? Math.round(((y - 138) * (y - 138)) / 34) : 0) + (y < 86 ? Math.round((86 - y) / 3) : 0);
@@ -574,6 +575,7 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   if (SE === 2) for (let i = 0; i < 12; i++) { const mx = (i * 131 + 44) % 560, my = 140 + (i * 37) % 44; R(mx, my - 2, 3, 2, i % 3 ? '#c8342a' : '#e8dcc0'); R(mx + 1, my, 1, 2, '#e8e2d2'); }      // toadstools
   if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 70; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
   else if (bare) for (let i = 0; i < 50; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.26)');
+  E.wet(122);
   // ---- the ring: the oaks on the far side of the clearing ----
   const cloth = (x, y, w, c, i) => { const wv = Math.round(Math.sin(T * 2.2 + i * 1.3) * 1.2 + gust * 2); R(x - (w >> 1), y, w, 2, c); R(x - (w >> 1) - 1 - (wv > 0 ? wv : 0), y + 2, 2, 5 + (i % 3), c); R(x - (w >> 1) - 2 - wv, y + 6 + (i % 3), 2, 3, shade(c, 0.8)); };
   for (const [tx, foot, w] of [[118, 138, 20], [480, 138, 20], [229, 131, 15], [372, 131, 15]]) { R(tx - w, foot - 1, w * 2, 4, 'rgba(10,20,8,.25)'); landTrunk(R, tx, foot, w, 0, barkFar, sun); }
@@ -689,6 +691,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   for (let i = 0; i < 70; i++) R(232 + (i * 97) % 350, 154 + (i * 53) % 34, 3 + (i % 3), 1, i % 3 ? 'rgba(120,100,60,.3)' : 'rgba(255,244,205,.2)');
   for (let i = 0; i < 46; i++) { const k = i / 46, px = -6 + k * 232, py = 186 - Math.sin(k * Math.PI) * 3; R(px, py, 6, 2, 'rgba(184,164,122,.75)'); }
   if (E.snow > 0.03) { ctx.globalAlpha = 0.78 * E.snow; R(0, 122, 590, 22, '#eef3f9'); R(0, 172, 590, 18, '#eef3f9'); R(244, 152, 346, 20, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 174 + (i * 53) % 14, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  E.wet(122);
   // ---- the house ----
   const wall = '#d9c9a0', wallD = '#b8a67c', wallL = '#efe2bc', roof = '#8a5a32';
   E.shade(252, 152, 222);
@@ -789,6 +792,7 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   for (let i = 0; i < 26; i++) { const u = wildHash(i, 1, 2403), v = wildHash(i, 2, 2404), bx = Math.round(u * 580), by = Math.round(128 + v * 58), w = 5 + (i % 4) * 3; R(bx, by - 3, w, 4, rockM); R(bx, by - 3, w, 1, rockL); R(sun > 0 ? bx + w - 2 : bx, by - 2, 2, 3, rockD); R(bx - 1, by + 1, w + 2, 1, 'rgba(0,0,0,.16)'); }
   for (let i = 0; i < 44; i++) { const k = i / 44, px = -6 + k * 190, py = 188 - k * 6 - Math.sin(k * Math.PI) * 3; R(px, py, 6, 2, 'rgba(170,160,130,.6)'); }                                    // the way up to it, worn by people with bad backs
   if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 70; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  E.wet(122);
   // ---- what the water has built (no snow lies on it): the shelf it comes up on, the steps it runs down, and the basin ----
   { const lobes = [[304, 158, 138, 19]]; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + wildHash(i, 6, 2408), r = 12 + Math.round(wildHash(i, 7, 2409) * 20); lobes.push([Math.round(304 + Math.cos(a) * 128), Math.round(158 + Math.sin(a) * 17), r, Math.max(3, Math.round(r * 0.22))]); }      // (its edge is not a line: it has run over here and there, and set)
     for (const [x, y, rx, ry] of lobes) landBlob(R, x + 1, y + 2, rx + 4, ry + 2, turfD); for (const [x, y, rx, ry] of lobes) landBlob(R, x, y + 1, rx + 2, ry + 1, crustD); for (const [x, y, rx, ry] of lobes) landBlob(R, x, y, rx, ry, crust);
@@ -883,6 +887,7 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   R(96, 140, 30, 2, '#9a8a6a'); R(98, 138, 3, 2, '#9a8a6a'); R(120, 141, 8, 1, '#7a6a4a');                                                                                                                  // driftwood
   for (let i = 0; i < 46; i++) { const k = i / 46, px = -6 + k * 250, py = 186 - Math.sin(k * Math.PI) * 4; R(px, py, 6, 2, 'rgba(160,140,100,.5)'); }
   if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 130, 590, 60, '#eef3f9'); ctx.globalAlpha = 1; }
+  E.wet(124);
   // nets drying, and a boat drawn up out of reach of the tide
   for (const px of [498, 532, 566]) R(px, 132, 2, 26, woodD); R(496, 134, 74, 1, wood); for (let x = 500; x < 566; x += 3) for (let y = 136; y < 152; y += 3) if ((x + y) % 2) R(x, y + ((x >> 1) % 2), 1, 1, '#8a8062'); for (let q = 0; q < 5; q++) R(504 + q * 13, 151, 3, 3, '#b8703c');
   R(486, 176, 60, 3, 'rgba(0,0,0,.2)'); landBlob(R, 516, 172, 30, 6, '#6e5236'); R(488, 166, 56, 3, '#8a6a3a'); R(488, 166, 56, 1, '#a8834a'); R(492, 170, 48, 1, '#4a3a26'); R(514, 163, 4, 4, '#5e4426');
