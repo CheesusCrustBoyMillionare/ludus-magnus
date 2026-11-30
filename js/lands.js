@@ -1,0 +1,555 @@
+'use strict';
+// The places of the province, seen from where the column stands. A landmark that has a picture here is not dealt with
+// in a window over the map: the column stops at it, and the map gives way to the place itself, painted as the places
+// of the town are (drawPlace, in places.js: the same grid of 590 by 190, the same sky, hour and weather), with the
+// school standing in it. What can be had there is had by clicking it in the picture, and whatever story or quest
+// stands at the place is told beside the picture and answered there. Every thing in the picture that can be clicked
+// has a button of its own under it as well, so nothing here needs the mouse.
+//   prov.scene: { name, t0, told, look, hover } while a place is being looked at (not kept in the save).
+//   G.field.spot: the landmark the column last went up to, so that having come away it does not go straight back.
+// A place has: key (its painter, in PLACE_SCENES), facts() (how it stands today), and spots(facts): what can be
+// clicked, nearest first, each { id, name, box: [x0, y0, x1, y1], look or go }.
+
+const LAND_SCENES = {};
+const landOn = () => (typeof prov !== 'undefined' && prov.scene) || null;
+// What is to be done at a landmark just now: the story that stands there, and the quest that leads there.
+function landSites(name) {
+  const p = landmarkAt(name); if (!p) return [];
+  return wildSites().filter(s => Math.hypot(s.x - p.x, s.y - p.y) < 16 && siteLive(s));
+}
+// The landmark a matter belongs to, if it is one with a picture and the column is standing at it: the story or the
+// quest of the place; or, while the place is being looked at, whatever a quest done there leaves to be settled.
+function landEventHere(pe) {
+  if (!pe || typeof G === 'undefined' || !G || !G.field) return null;
+  const n = landmarkHere(); if (!n || !LAND_SCENES[n]) return null;
+  if (pe.c && pe.c.sid !== undefined) { const s = siteById(pe.c.sid), p = landmarkAt(n); return s && p && Math.hypot(s.x - p.x, s.y - p.y) < 16 ? n : null; }
+  return landOn() && landOn().name === n && /^wAfter_/.test(pe.id) ? n : null;
+}
+// Is this matter being told in the picture that is open (and not in a window)?
+const landShows = pe => { const sc = landOn(); return !!sc && landEventHere(pe) === sc.name; };
+// A matter has come up (showEvent, in main.js): if it belongs to a place with a picture, it is told there. True if so.
+function landStage(pe) {
+  const n = landEventHere(pe); if (!n) return false;
+  const sc = landOn();
+  if (!sc || sc.name !== n) landEnter(n, true);
+  else { sc.told = null; sc.look = ''; render(); }
+  SFX.ui('scroll');
+  return true;
+}
+function landEnter(name, quiet) {
+  const F = G.field; if (!F || !LAND_SCENES[name]) return false;
+  prov.path = null; prov.bound = null; prov.big = false; prov.trail = []; villageStill();
+  F.spot = name;
+  prov.scene = { name, t0: performance.now(), told: null, look: '', hover: null };
+  if (!quiet) SFX.ui('step');
+  render();
+  return true;
+}
+// Back to the road. Not while something is waiting on an answer.
+function landLeave() {
+  const sc = landOn(); if (!sc) return false;
+  if (G.pendingEvent && landShows(G.pendingEvent)) return false;
+  prov.scene = null; prov.dirty = true;
+  render();
+  return true;
+}
+// What an answer came to (evopt, in main.js): read beside the picture, and sent away with Continue.
+function landTold(title, html, diff) { const sc = landOn(); if (sc) { sc.told = { title, html, diff: diff || '' }; sc.look = ''; } }
+function landCont() { const sc = landOn(); if (!sc) return; sc.told = null; render(); if (G.pendingEvent) showEvent(); checkEnd(); }
+// The things in the picture, as it stands now.
+function landSpots() {
+  const sc = landOn(), L = sc && LAND_SCENES[sc.name]; if (!L) return [];
+  return L.spots(L.facts());
+}
+const landIdle = () => { const sc = landOn(), pe = G.pendingEvent; return !!sc && !sc.told && !(pe && landShows(pe)); };
+// One of them is chosen, in the picture or by its button.
+function landSpot(id) {
+  const sc = landOn(); if (!sc || !landIdle()) return;
+  const s = landSpots().find(x => x.id === id); if (!s) return;
+  if (s.go) { s.go(); return; }
+  sc.look = `<b>${s.name}.</b> ${s.look}`;
+  SFX.ui('tick'); landPaintPanel();
+}
+// Meeting whoever is waiting here: the story or the quest of the place is raised, as walking up to it raises it.
+function landMeet(site) {
+  if (!site || G.pendingEvent || !siteLive(site)) return;
+  G.field.at = site.id;
+  if (wildVisit(site)) { save(); showEvent(); }
+}
+function landPoint(cv, e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 590, y: (e.clientY - r.top) / r.height * 190 }; }
+const landAt = (x, y) => landSpots().find(s => x >= s.box[0] && x < s.box[2] && y >= s.box[1] && y < s.box[3]) || null;
+function landClick(cv, e) {
+  if (!landIdle()) return;
+  const p = landPoint(cv, e), s = landAt(p.x, p.y);
+  if (s) landSpot(s.id);
+}
+
+// ---------- beside the picture ----------
+function landPanelHtml() {
+  const sc = landOn(), n = sc.name, pe = G.pendingEvent, staged = !!pe && landShows(pe) && !!EVENTS[pe.id], lore = taleLore(n) || LORE[n] || '';
+  let body;
+  if (staged) {
+    const E = EVENTS[pe.id];
+    const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : '<small>not possible now</small>'}</button>`; }).join('');
+    body = `<div class="lstory"><h3>${E.title}</h3>${eventPeople(pe.c)}<p class="evtext">${E.text(pe.c)}</p><div class="evopts">${btns}</div>
+      <div class="lfoot"><span>Your purse: <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> denarii</span><span>Keys 1&ndash;${E.opts.length} answer</span></div></div>`;
+  } else if (sc.told) {
+    body = `<div class="lstory"><h3>${sc.told.title}</h3><p class="evtext">${sc.told.html}</p>${sc.told.diff}<div class="row"><button class="primary" data-act="landcont">Continue<span class="key">Enter</span></button></div></div>`;
+  } else {
+    const st = landUseState(n), u = st && st.u, words = u ? landUseWords(u) : '', note = G.field.note && G.field.note.day === G.day && String(G.field.note.text).startsWith(`<b>${n}.`) ? G.field.note : null;      // (what was had here today; not what was had at some other place this morning)
+    const things = landSpots().filter(s => s.id !== 'use' && s.id !== 'leave');
+    body = `<div class="lidle">
+      ${note ? `<div class="dealmsg ${note.ok ? '' : 'bad'}">${note.text}</div>` : ''}
+      ${sc.look ? `<p class="llook">${sc.look}</p>` : ''}
+      ${u && st.wait && !u.off ? `<div class="luse spent"><span>${u.verb}: ${st.why.charAt(0).toLowerCase() + st.why.slice(1)}</span></div>` : u ? `<div class="luse ${u.changed ? 'changed' : ''}"><span>${u.off ? u.off : u.what}${!u.off && words ? ` <i>${words.charAt(0).toUpperCase() + words.slice(1)}.</i>` : ''}</span>
+        ${u.off ? '' : `<button class="${st.why ? '' : 'primary'}" data-act="landuse" ${st.why ? 'disabled' : ''}${tip(st.why || (u.cool > 1 ? `You can use it again after ${u.cool} days.` : 'You can use it once a day.'))}>${u.verb}${st.cost ? ` &middot; ${st.cost}` : ''}<span class="key">F</span></button>`}
+        ${st.why && !u.off ? `<small class="hwhy">${st.why}</small>` : ''}</div>` : ''}
+      ${things.length ? `<div class="lspots"><span class="gl">Here</span>${things.map(s => `<button class="mini ${s.go ? 'primary' : ''}" data-act="landspot" data-v="${s.id}">${s.name}</button>`).join('')}</div>` : ''}</div>`;
+  }
+  return `<div class="lhead"><div class="lt"><b>${n}</b><small>${lore}</small></div><button class="mini" data-act="landleave" ${staged ? 'disabled' : ''}${tip(staged ? 'This must be answered first.' : 'Back to the map of the province, with the column standing where it stood.')}>Back to the road<span class="key">Esc</span></button></div>${body}`;
+}
+function landPaintPanel() {
+  const el = document.getElementById('landPanel'); if (!el || !landOn()) return;
+  el.innerHTML = landPanelHtml();
+  if (typeof paintEventArt === 'function') paintEventArt();
+  prov.dirty = true;
+}
+// Called whenever the province is laid out afresh (renderWilds, in province.js).
+function landRender() {
+  const box = document.getElementById('land'), wilds = document.getElementById('wilds'), sc = landOn(); if (!box || !wilds) return;
+  if (sc && (!G.field || !LAND_SCENES[sc.name])) prov.scene = null;
+  const on = !!landOn();
+  wilds.classList.toggle('scene', on); box.hidden = !on;
+  if (!on) return;
+  const cv = document.getElementById('landCanvas');
+  if (cv && !cv._wired) {
+    cv._wired = true;
+    cv.addEventListener('mousemove', e => { const s2 = landOn(); if (!s2) return; const p = landPoint(cv, e), s = landIdle() ? landAt(p.x, p.y) : null; s2.hover = s ? s.id : null; cv.style.cursor = s ? 'pointer' : 'default'; prov.dirty = true; });
+    cv.addEventListener('mouseleave', () => { const s2 = landOn(); if (s2) s2.hover = null; prov.dirty = true; });
+  }
+  if (cv) cv.setAttribute('aria-label', `${sc.name}: a picture of the place. Everything in it that can be clicked has a button below.`);
+  landPaintPanel();
+}
+// Painted at every frame of the province while a place is open (provFrame, in province.js).
+function landDraw(T) {
+  const sc = landOn(), cv = document.getElementById('landCanvas'); if (!sc || !cv) return;
+  drawPlace(cv, T, LAND_SCENES[sc.name].key);
+}
+
+// ---------- what the painters share ----------
+// A filled round of leaves, of shade or of anything else, a row at a time.
+function landBlob(R, cx, cy, rx, ry, c) { for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry)))); if (w > 0) R(cx - w, cy + dy, w * 2, 1, c); } }
+// A bough from one point to another, tapering.
+function landLimb(R, x0, y0, x1, y1, w0, w1, c, cd, cl) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+  for (let i = 0; i <= n; i++) { const k = i / n, w = Math.max(1, Math.round(w0 + (w1 - w0) * k)), x = Math.round(x0 + (x1 - x0) * k - w / 2), y = Math.round(y0 + (y1 - y0) * k - w / 2); R(x, y, w, w, c); if (w > 3) { R(x, y + w - 2, w, 2, cd); R(x, y, w, 1, cl); } }
+}
+// Somebody sitting on the ground, feet at x, y, facing d.
+function landSitter(R, x, y, d, o) {
+  const skin = o.skin || '#d9a57c', hair = o.hair || '#3a2a1c', F = (px, py, w, h, c) => R(d > 0 ? x + px : x - px - w, y + py, w, h, c);
+  R(x - 8, y - 1, 18, 2, 'rgba(0,0,0,.2)');
+  F(-1, -5, 11, 4, shade(skin, 0.8)); F(8, -6, 3, 6, skin); F(9, -1, 4, 1, '#6b4526');      // legs out before him, knees a little up
+  F(-5, -18, 8, 14, o.tunic); F(-5, -18, 2, 14, shade(o.tunic, 0.72)); F(-5, -6, 9, 2, shade(o.tunic, 0.85));
+  F(1, -15, 2, 8, skin); F(2, -8, 4, 2, shade(skin, 0.8));                                  // an arm, on his knee
+  F(-4, -26, 6, 7, skin); F(-4, -27, 6, 2, hair); F(-4, -25, 1, 4, hair); F(1, -23, 1, 1, '#1c1310');
+  if (o.thin) F(-5, -18, 1, 14, 'rgba(0,0,0,.25)');
+}
+// Somebody flat on his back in the grass, his head at the left when d is 1.
+function landLier(R, x, y, d, o) {
+  const skin = o.skin || '#d9a57c', hair = o.hair || '#3a2a1c', F = (px, py, w, h, c) => R(d > 0 ? x + px : x - px - w, y + py, w, h, c);
+  R(x - 15, y - 1, 31, 2, 'rgba(0,0,0,.18)');
+  F(-14, -7, 6, 6, skin); F(-15, -7, 2, 6, hair); F(-14, -8, 5, 1, hair);
+  F(-8, -7, 13, 6, o.tunic); F(-8, -2, 13, 1, shade(o.tunic, 0.72)); F(-3, -9, 4, 2, skin);      // his hands on his chest
+  F(5, -6, 7, 4, shade(skin, 0.85)); F(11, -9, 3, 7, skin); F(13, -3, 3, 2, '#6b4526');           // one knee up
+}
+// The school, come up to the place: the lanista, the men who are with him, and the mule with the baggage. They walk in
+// from the road when the place is first looked at. Each fit man stands in his place (at: [x, y] for each, nearest the
+// road first); a wounded man sits; and when the school is taking its ease (rest: [x, y, d] for each) they lie down.
+function landParty(E, o) {
+  const { R, T } = E, sc = landOn(), still = typeof ui !== 'undefined' && ui.still;
+  const p = !sc || still ? 1 : clamp((performance.now() - sc.t0) / 1600, 0, 1), k = 1 - Math.pow(1 - p, 2), moving = p < 1;
+  const men = G.roster.filter(g => !g.away).slice(0, o.at.length), from = o.from < 295 ? -1 : 1, lx = v => Math.round((from < 0 ? -30 : 620) + (v - (from < 0 ? -30 : 620)) * k);
+  const draw = [];
+  draw.push([o.mule[1], () => E.mule(lx(o.mule[0]), o.mule[1], -from, '#8a6a4a')]);
+  draw.push([o.mule[1] + 0.1, () => { const x = lx(o.mule[0]), y = o.mule[1]; R(x - 6, y - 17, 12, 5, '#b8a888'); R(x - 6, y - 17, 12, 1, '#d8c8a8'); R(x - 7, y - 13, 2, 5, '#8a6a3a'); R(x + 5, y - 13, 2, 5, '#8a6a3a'); }]);      // the baggage on it
+  men.forEach((g, i) => {
+    const look = { tunic: '#8a3a2e', skin: g.look ? g.look.skin : '#c9966c', hair: g.look ? g.look.hair : '#2a1c14' }, [ax, ay] = o.at[i];
+    if (o.rest && !moving && o.rest[i]) { const [rx, ry, rd] = o.rest[i]; draw.push([ry, () => (g.injury > 0 || o.sit ? landSitter(R, rx, ry, rd, look) : landLier(R, rx, ry, rd, look))]); if (o.sit && o.held) draw.push([ry + 0.1, () => o.held(rx, ry, rd)]); return; }      // (o.sit: they sit down to it, and o.held paints what each has in his hand)
+    if (g.injury > 0 && !moving) { draw.push([ay, () => landSitter(R, ax, ay, -from, look)]); return; }
+    draw.push([ay, () => E.P(lx(ax), ay, -from, Object.assign({ moving, walk: T * 9 + i * 1.7 }, look))]);
+  });
+  { const [x0, y] = o.lanista, x = lx(x0), d = -from;
+    draw.push([y, () => { E.P0(x, y, d, { tunic: '#f1ead8', hair: '#4a3320', moving, walk: T * 9, item: 'lanista' }); R(d > 0 ? x : x - 1, y - 27, 2, 16, '#7a2a8a'); R(x - 3, y - 37, 6, 1, '#6f8f48'); R(d > 0 ? x + 2 : x - 3, y - 36, 1, 1, '#6f8f48'); }]); }
+  draw.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
+}
+// The name of whatever the mouse is on, and a ring of light round it.
+function landHover(E, spots) {
+  const sc = landOn(), s = sc && sc.hover && landIdle() ? spots.find(x => x.id === sc.hover) : null; if (!s) return;
+  const [x0, y0, x1, y1] = s.box, { R, T } = E, c = '#f5d584', ctx = E.ctx();
+  ctx.globalAlpha = 0.45 + 0.25 * Math.sin(T * 5);
+  for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1 - 1, y0, -1, 1], [x0, y1 - 1, 1, -1], [x1 - 1, y1 - 1, -1, -1]]) { R(sx > 0 ? cx : cx - 4, cy, 5, 1, c); R(cx, sy > 0 ? cy : cy - 4, 1, 5, c); }
+  ctx.globalAlpha = 1;
+  E.sign((x0 + x1) / 2, Math.max(14, y0 - 4), s.go ? s.name : 'Look: ' + s.name.replace(/^The /, 'the '), !!s.go);
+}
+
+// =====================================================================================================
+// THE GREAT OAK
+// In the Home Fields, a morning's walk from the gate: older than the town, and the town can be seen from under it.
+// The picture shows how its story stands. Until the story is settled, Senna sits chained to the trunk and the
+// woodcutters wait in the grass with their saw (further off, once she has been promised the priestess's word). If the
+// oak was saved, there is a ribbon round it, Senna comes out with water, and a child is on the swing again. If it was
+// not, the great limb the swing hung from is a stump, and half the shade has gone with it.
+// =====================================================================================================
+const OAK = { name: 'The great oak', x: 300, foot: 160 };
+function oakFacts() {
+  const B = (wildMap().tales || {}), t = B.oak || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(OAK.name);
+  const used = (wildMap().used || {})[OAK.name] === G.day;
+  return { t, end, siege: !t.done, away: !t.done && t.step > 0, felled: end === 'felled', stands: end === 'stands', used,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
+  spots(f) {
+    const out = [], cx = f.away ? 50 : 0;
+    if (f.tale && f.siege) out.push({ id: 'tale', name: 'Speak to the girl', box: [282, 136, 312, 168], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [222, 148, 250, 174] : [506, 136, 548, 176], go: () => landMeet(f.errand) });
+    if (f.siege && !f.tale) out.push({ id: 'senna', name: 'The girl', box: [282, 136, 312, 168], look: f.away ? 'Senna has not moved. "Did you see the priestess?" She does not ask it twice.' : 'Senna, about fifteen, with a blanket, a water skin and a heel of bread. She watches the saw, not you.' });
+    if (f.stands) out.push({ id: 'senna', name: 'Senna', box: [236, 130, 262, 172], look: 'She comes out most days, to see that it is still here. She will not take money for the water.' });
+    if (f.siege) out.push({ id: 'cutters', name: 'The woodcutters', box: [384 + cx, 138, 486 + cx, 186], look: f.away ? 'They have moved off as far as the foreman thought decent. The saw has come with them.' : 'Four men and a two-handed saw. They are paid by the day, and are in no hurry.' });
+    if (f.felled) out.push({ id: 'stump', name: 'The cut limb', box: [338, 56, 372, 92], look: 'The cut is as wide as a cart wheel. Somebody has tarred it, and did not have enough tar.' });
+    else if (!f.siege || f.away) out.push({ id: 'swing', name: 'The swing', box: [414, 62, 448, 138], look: f.siege ? 'Two ropes and a board. No child has been let near it since the saw came.' : 'Two ropes and a board worn hollow. The ropes are new; the board is not.' });
+    out.push({ id: 'trunk', name: 'The trunk', box: [274, 62, 328, 136], look: f.stands ? 'There is a new ribbon round it, and the mark of a chain in the bark under the ribbon.' : f.felled ? 'Names are cut in the bark as high as a boy can climb. Nobody has cut one this year.' : f.siege ? 'A chain goes twice round it, and is shut with a ploughman\'s padlock. Six men could not reach round it without one.' : 'Six men with their arms out cannot reach round it. Names are cut in the bark as high as a boy can climb, and the oldest have grown shut.' });
+    out.push({ id: 'town', name: 'The town', box: [14, 100, 100, 124], look: 'The walls, and the smoke of the bakers. The oak was a tree when that was a ford and three huts.' });
+    { const st = landUseState(OAK.name); if (st && !st.u.off) out.push({ id: 'use', name: st.u.verb, box: [150, 150, f.felled ? 380 : 470, 190], go: () => ACTIONS.landuse() }); }
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 70, 190], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_oak = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = oakFacts(), SE = E.season, X = OAK.x, FOOT = OAK.foot, sun = sceneSun, day = (1 - sky.night) * (1 - (wx.over || 0) * 0.6);
+  const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * (0.7 + gust * 1.6) + i * 1.9) * (0.7 + gust * 2.2));
+  // ---- the fields, as far as the hedge: strips of them, as each household sows its own ----
+  const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16);
+  R(0, 122, 590, 68, grass);
+  { const strips = [['#9cae52', '#b9a94e', '#a08a4a', '#8a8062'], ['#6f9440', '#d2b95a', '#7a6a44', '#75705a'], ['#8a6a48', '#8a9a46', '#8a6a48', '#6e6654']];
+    for (let i = 0, x = 0; x < 590; i++) { const w = 46 + (i * 37) % 50; R(x, 122, w, 9, strips[i % 3][SE]); R(x, 122, 1, 9, 'rgba(40,30,10,.18)'); for (let q = 0; q < w; q += 4) R(x + q + (i % 2), 124 + (q % 3) * 2, 2, 1, 'rgba(255,250,210,.10)'); x += w; }
+    for (let y = 131; y < 137; y++) { ctx.globalAlpha = (137 - y) / 7; R(0, y, 590, 1, grassL); } ctx.globalAlpha = 1; }
+  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 2101); R(x, 119 - Math.round(h * 3), 3, 4 + Math.round(h * 3), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#4a6a36'); if (h > 0.86) { const tc = SE === 3 ? '#62604e' : SE === 2 ? '#8a6a2c' : '#3f6032'; landBlob(R, x + 1, 114, 5, 5, tc); landBlob(R, x - sun, 112, 3, 2, shade(tc, 1.2)); R(x, 119, 2, 3, '#3a2a1c'); } }      // the hedge, and a tree in it here and there
+  // the town, small, where the road goes: its wall, the gate, a roof or two and the bakers' smoke
+  R(18, 108, 78, 13, '#d8c9a8'); R(18, 108, 78, 1, '#efe4c8'); R(18, 119, 78, 2, '#b8a888'); for (let q = 0; q < 78; q += 5) R(18 + q, 106, 3, 2, '#d8c9a8');
+  R(52, 111, 8, 10, '#5a4632'); R(53, 112, 6, 9, '#3a2a1c'); R(48, 104, 16, 5, '#cbbd9c'); R(48, 104, 16, 1, '#efe4c8');
+  for (const [rx, rw] of [[24, 14], [68, 12], [82, 10]]) { R(rx, 102, rw, 4, '#b5522e'); R(rx, 102, rw, 1, '#d87650'); R(rx + 1, 106, rw - 2, 2, '#e8dcc0'); }
+  if (!(typeof ui !== 'undefined' && ui.still)) for (let q = 0; q < 5; q++) { const u = (T * 0.12 + q * 0.2) % 1; ctx.globalAlpha = 0.35 * (1 - u); R(74 + Math.round(u * 10 * (1 + gust * 2)), 100 - Math.round(u * 16), 2 + Math.round(u * 3), 2, '#e8e2d8'); } ctx.globalAlpha = 1;
+  // the road out from the gate, and the path the town has worn from it to the tree
+  for (let y = 122; y < 190; y++) { const k = (y - 122) / 68, cxr = 58 - k * 70, w = 3 + k * 26; R(cxr - w / 2, y, w, 1, y % 5 === 0 ? '#b09a6c' : '#bca87a'); }
+  for (let i = 0; i < 60; i++) { const k = i / 60, px = 24 + k * 226, py = 172 - Math.sin(k * Math.PI) * 3 + k * 1; R(px, py, 5, 2, 'rgba(188,168,122,.75)'); if (i % 4 === 0) R(px + 1, py + 2, 3, 1, 'rgba(120,100,60,.3)'); }
+  // grass: tufts, and what the season puts in it
+  for (let i = 0; i < 240; i++) { const gx = (i * 97 + 13) % 588, gy = 136 + (i * 53) % 53, tall = i % 7 === 0; R(gx, gy - (tall ? 2 : 1), 1, tall ? 3 : 2, i % 3 ? grassD : grassL); if (tall) R(gx + 1, gy - 1, 1, 2, grassL); }
+  if (SE === 0) for (let i = 0; i < 70; i++) R((i * 131 + 40) % 586, 138 + (i * 37) % 50, 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a');
+  if (SE === 1) for (let i = 0; i < 40; i++) { const gx = (i * 151 + 22) % 586, gy = 138 + (i * 41) % 50; R(gx, gy, 2, 1, '#c8342a'); R(gx, gy + 1, 1, 2, '#5a7a3a'); }
+  // ---- the shade of it, on the ground: all of it, or what is left ----
+  const shW = f.felled ? 118 : 172, shX = X + (f.felled ? -34 : 6) + sun * Math.round(4 + sky.shadow.len * 1.6), bare = SE === 3;
+  { const a = (bare ? 0.08 : 0.2) * (0.35 + 0.65 * day) + 0.04; landBlob(R, shX, 172, shW, 15, `rgba(22,40,18,${a.toFixed(3)})`); landBlob(R, shX - sun * 8, 171, Math.round(shW * 0.8), 11, `rgba(22,40,18,${(a * 0.6).toFixed(3)})`);
+    if (!bare && day > 0.4 && sky.sun) for (let i = 0; i < 26; i++) { const u = wildHash(i, 7, 2102), v = wildHash(i, 9, 2103), on = Math.sin(T * 0.9 + i * 2.3) > -0.3; if (on) R(shX - shW * 0.8 + u * shW * 1.6 + sway(i), 162 + v * 20, 2 + (i % 3), 1, 'rgba(255,246,190,.2)'); } }      // light coming down through the leaves, and moving when they do
+  if (SE === 2) for (let i = 0; i < 90; i++) { const u = wildHash(i, 3, 2104), v = wildHash(i, 4, 2105); R(X - 150 + u * 300, 158 + v * 28, 2, 1, ['#c08a30', '#a8642a', '#d8a83a'][i % 3]); }      // its leaves, down
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 80; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  else if (SE === 3) for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.28)');      // frost
+
+  // ---- the oak ----
+  const bark = '#5c4833', barkD = '#3f3020', barkL = '#7b6544', hw = y => 17 + (y > 138 ? Math.round(((y - 138) * (y - 138)) / 34) : 0) + (y < 86 ? Math.round((86 - y) / 3) : 0);
+  // what a tree throws on the ground at its own foot
+  landBlob(R, X + sun * 8, FOOT + 2, 44, 5, 'rgba(10,20,8,.28)');
+  // the boughs: they are seen under the leaves, between them, and in winter altogether
+  const limbs = [[X - 8, 82, 212, 52, 16, 9], [212, 52, 128, 52, 9, 4], [212, 52, 176, 22, 7, 3], [X - 4, 76, 252, 30, 14, 7], [252, 30, 224, 2, 7, 4], [X + 6, 76, 348, 30, 14, 7], [348, 30, 382, 0, 7, 4], [X + 2, 70, X + 4, 20, 12, 6]];
+  const great = f.felled ? [[X + 10, 86, 352, 72, 18, 15]] : [[X + 10, 86, 372, 68, 18, 13], [372, 68, 440, 62, 13, 9], [440, 62, 496, 54, 9, 4], [440, 62, 470, 34, 6, 3]];
+  for (const [x0, y0, x1, y1, w0, w1] of limbs.concat(great)) landLimb(R, x0, y0, x1, y1, w0, w1, bark, barkD, barkL);
+  if (bare) for (let i = 0; i < 54; i++) { const L = limbs.concat(great), b = L[i % L.length], k = 0.3 + wildHash(i, 1, 2106) * 0.7, bx = b[0] + (b[2] - b[0]) * k, by = b[1] + (b[3] - b[1]) * k, up = 8 + wildHash(i, 2, 2107) * 18, sx = (i % 2 ? 1 : -1) * (4 + wildHash(i, 3, 2108) * 12); landLimb(R, bx, by, bx + sx, by - up, 2, 1, barkD, barkD, barkD); landLimb(R, bx + sx, by - up, bx + sx * 1.7, by - up - 6, 1, 1, bark, bark, bark); }
+  if (f.felled) { landBlob(R, 356, 72, 4, 8, '#b8935a'); landBlob(R, 356, 72, 3, 6, '#e3c88e'); R(355, 70, 2, 4, '#c9a86a'); R(354, 78, 4, 3, '#2a2420'); R(355, 81, 1, 4, '#2a2420'); }      // the cut, pale, and what tar there was
+  // the trunk
+  for (let y = 66; y <= FOOT; y++) { const w = hw(y); R(X - w, y, w * 2, 1, bark); R(sun > 0 ? X + w - 7 : X - w, y, 7, 1, barkD); R(sun > 0 ? X - w : X + w - 3, y, 3, 1, barkL); }
+  for (let i = 0; i < 26; i++) { const fx = X - 15 + (i * 7) % 31, fy = 72 + (i * 29) % 70, fl = 6 + (i * 5) % 14; R(fx, fy, 1, fl, i % 3 ? barkD : barkL); }      // the furrows of the bark
+  landBlob(R, X - 7, 110, 4, 6, '#2a1e14'); landBlob(R, X - 7, 111, 2, 4, '#17100a'); R(X - 12, 103, 10, 1, barkL);                                         // a hollow, where a bough came away before anybody's grandfather
+  for (const [rx, rw, rd] of [[-30, 14, 1], [-40, 9, 1], [22, 14, -1], [34, 10, -1], [-8, 12, 1]]) { R(X + rx, FOOT - 2, rw, 4, bark); R(X + rx, FOOT - 2, rw, 1, barkL); R(X + rx, FOOT + 2, rw, 1, barkD); }      // roots
+  for (let i = 0; i < 16; i++) R(X - 26 + (i * 11) % 52, FOOT - 6 + (i * 5) % 7, 3, 1, SE === 3 ? '#6a7052' : '#5f8a3a');                                    // moss at the foot
+  for (let i = 0; i < 9; i++) { const nx = X - 12 + (i * 9) % 24, ny = 118 + (i * 13) % 22; R(nx, ny, 3 + (i % 3), 1, '#2f2418'); if (i % 2) R(nx + 1, ny + 2, 2, 1, '#2f2418'); }      // names, cut in the bark
+
+  // ---- what is hung on it, and who is at it ----
+  const squirrel = () => { if (sky.night > 0.4 || wx.rain > 0.3) return; const q = (T * 0.11) % 1, up = q < 0.5, k = up ? q * 2 : 2 - q * 2, sy = Math.round(150 - k * 62), sx = X + hw(sy) - 9; R(sx, sy, 3, 4, '#a8703c'); R(sx, sy + (up ? -2 : 4), 3, 2, '#a8703c'); R(sx + 2, sy + (up ? 3 : -3), 2, 4, '#c08a50'); R(sx + 1, sy + (up ? -2 : 5), 1, 1, '#1c1310'); };
+  if (f.siege) {                                 // the chain, twice round
+    for (const cy of [128, 133]) for (let q = -hw(cy); q < hw(cy); q += 2) R(X + q, cy + ((q / 2) % 2 ? 1 : 0), 2, 1, (q / 2) % 2 ? '#6e757c' : '#aab1b8');
+    R(X + 8, 129, 4, 5, '#8d9094'); R(X + 9, 127, 2, 2, '#6e757c');                                                                                      // and the padlock
+  }
+  if (f.stands) { const wv = Math.round(Math.sin(T * 2.4) * 1.5 + gust * 2); for (let q = -hw(118); q < hw(118); q++) R(X + q, 118 + (q % 9 === 0 ? 1 : 0), 1, 2, q % 5 ? '#c23b2e' : '#e0564a'); R(X - hw(118) - 2, 117, 4, 4, '#a02d22'); R(X - hw(118) - 5 - wv, 120, 4, 2, '#c23b2e'); R(X - hw(118) - 7 - wv * 2, 122, 3, 5, '#c23b2e'); R(X - hw(118) - 3, 121, 2, 7 + wv, '#a02d22'); }      // the ribbon, new every spring
+  squirrel();
+
+  // ---- its leaves ----
+  const leaf = [['#4f7f36', '#69993f', '#8cb555'], ['#3f6a2e', '#55833a', '#74a04a'], ['#8a5a26', '#b0782c', '#d49a38'], ['#5a4a30', '#6e5a38', '#8a7448']][SE];
+  const back = [[300, 18, 150, 34], [170, 40, 72, 28], [432, 38, 80, 26], [240, 6, 92, 24], [372, 4, 92, 24]];
+  const mid = [[202, 30, 62, 24], [300, 34, 70, 22], [402, 28, 66, 22], [130, 52, 44, 18], [470, 50, 46, 17], [258, 54, 46, 15], [352, 52, 44, 13], [496, 34, 40, 18]];
+  const keep = b => !f.felled || b[0] < 368;
+  // (the edge of a mass of leaves is not smooth: smaller masses stand out of it all the way round, and each moves by itself)
+  const tufts = (b, i, n, c, cl) => { for (let q = 0; q < n; q++) { const a = (q / n) * Math.PI * 2 + wildHash(i, q, 2111) * 0.7, r = 0.8 + wildHash(q, i, 2112) * 0.24, tr = 7 + Math.round(wildHash(i * 7 + q, 3, 2113) * 8), tx = Math.round(b[0] + Math.cos(a) * b[2] * r) + sway(i + q * 3), ty = Math.round(b[1] + Math.sin(a) * b[3] * r); landBlob(R, tx, ty, tr, Math.round(tr * 0.62), c); if (cl && Math.sin(a) < 0.3) landBlob(R, tx - sun * 2, ty - 2, Math.round(tr * 0.6), Math.max(1, Math.round(tr * 0.28)), cl); } };
+  if (!bare) {
+    back.filter(keep).forEach((b, i) => { const bb = [b[0], b[1], f.felled && b[0] > 280 ? Math.round(b[2] * 0.62) : b[2], b[3]]; landBlob(R, bb[0] + sway(i), bb[1], bb[2], bb[3], leaf[0]); tufts(bb, i, 16, leaf[0], null); });
+    landBlob(R, X + (f.felled ? -30 : 4), 58, f.felled ? 70 : 104, 9, shade(leaf[0], 0.78));      // the underside of it, where no light gets
+    mid.filter(keep).forEach((b, i) => { const dx = sway(i + 5); landBlob(R, b[0] + dx, b[1], b[2], b[3], leaf[1]); landBlob(R, b[0] + dx - sun * Math.round(b[2] * 0.22), b[1] - Math.round(b[3] * 0.3), Math.round(b[2] * 0.6), Math.round(b[3] * 0.52), leaf[2]); landBlob(R, b[0] + dx + sun * Math.round(b[2] * 0.3), b[1] + Math.round(b[3] * 0.45), Math.round(b[2] * 0.55), Math.round(b[3] * 0.4), leaf[0]); tufts(b, i + 20, 11, leaf[1], leaf[2]); });
+    for (let i = 0; i < 620; i++) { const b = mid[i % mid.length]; if (!keep(b)) continue; const u = wildHash(i, 5, 2109) * 2.3 - 1.15, v = wildHash(i, 6, 2110) * 2.3 - 1.15; if (u * u + v * v > 1.2) continue; R(b[0] + u * b[2] + sway(i % 9), b[1] + v * b[3], i % 5 === 0 ? 3 : 2, 1, i % 4 === 0 ? shade(leaf[2], 1.14) : i % 4 === 1 ? shade(leaf[0], 0.82) : leaf[1]); }      // leaves, one by one, where the light picks them out
+    if (SE === 2 && !(typeof ui !== 'undefined' && ui.still)) for (let q = 0; q < 7; q++) { const u = (T * 0.09 + q * 0.143) % 1; R(X - 150 + ((q * 97) % 300) + Math.sin(u * 9 + q) * 8 + gust * u * 40, 60 + u * 112, Math.sin(u * 20 + q) > 0 ? 2 : 1, 1, q % 2 ? '#d49a38' : '#b0782c'); }      // and coming down, in autumn
+  } else {
+    for (let i = 0; i < 40; i++) { const b = mid[i % mid.length]; if (!keep(b)) continue; R(b[0] + (wildHash(i, 5, 2109) * 2 - 1) * b[2], b[1] + (wildHash(i, 6, 2110) * 2 - 1) * b[3], 2, 1, '#8a6a3a'); }      // a few that have not let go
+    if (E.snow > 0.03) { ctx.globalAlpha = E.snow; for (const [x0, y0, x1, y1, w0] of limbs.concat(great)) if (Math.abs(x1 - x0) > Math.abs(y1 - y0)) landLimb(R, x0, y0 - w0 / 2, x1, y1 - 3, 2, 2, '#fbfcfe', '#fbfcfe', '#fbfcfe'); ctx.globalAlpha = 1; }
+  }
+
+  // ---- the swing, on the great limb: and a child on it, when there is nothing to keep children away ----
+  if (!f.felled) {
+    const child = !f.siege && sky.night < 0.4 && wx.rain < 0.3 && SE !== 3, a = child ? Math.sin(T * 1.7) * 0.2 : Math.sin(T * 0.9) * 0.02 * (1 + gust * 6), top = 66, len = 64;
+    const sx = Math.round(431 + Math.sin(a) * len), sy = Math.round(top + Math.cos(a) * len);
+    for (const off of [-5, 5]) for (let q = 0; q <= len; q += 2) R(Math.round(431 + off + Math.sin(a) * q), Math.round(top + Math.cos(a) * q), 1, 2, '#b89a5a');
+    R(sx - 7, sy, 14, 2, '#7a5a2a'); R(sx - 7, sy, 14, 1, '#a8834a');
+    if (child) { const d = Math.cos(T * 1.7) > 0 ? 1 : -1; R(sx - 2, sy - 6, 5, 6, '#c23b2e'); R(sx - 2, sy - 11, 4, 5, '#d9a57c'); R(sx - 2, sy - 12, 4, 2, '#6a4a2a'); R(sx - 1 + d * 2, sy + 1, 2, 4 + (d > 0 ? 1 : 0), '#d9a57c'); R(sx - 3, sy - 5, 1, 4, '#d9a57c'); R(sx + 3, sy - 5, 1, 4, '#d9a57c'); }
+    R(sx - 6, 174, 13, 2, 'rgba(0,0,0,.12)'); landBlob(R, 431, 176, 12, 2, 'rgba(150,128,84,.5)');      // the bare place under it, where feet stop it
+  } else {
+    landBlob(R, 432, 176, 26, 4, '#d8c08a'); landBlob(R, 428, 175, 16, 2, '#ead6a2'); for (let i = 0; i < 26; i++) R(398 + (i * 17) % 76, 168 + (i * 7) % 14, 2, 1, i % 2 ? '#ead6a2' : '#b8935a');      // sawdust, and chips
+    R(462, 168, 22, 7, bark); R(462, 168, 22, 1, barkL); landBlob(R, 484, 171, 2, 4, '#e3c88e'); R(396, 172, 12, 5, bark); landBlob(R, 396, 174, 2, 3, '#e3c88e');                                // two lengths of it that were not worth carting
+    for (const y of [180, 186]) for (let q = 0; q < 150; q += 3) R(440 + q, y + Math.round(q / 60), 2, 1, 'rgba(60,44,20,.22)');                                                                  // the ruts of the cart that took the rest
+  }
+
+  // ---- whoever is here ----
+  const people = [];
+  if (f.siege) {
+    const cx = f.away ? 50 : 0, thin = f.t.step >= 2;
+    people.push([166, () => { R(X - 16, 160, 26, 6, '#8a7a5a'); R(X - 16, 160, 26, 1, '#a8976e'); landSitter(R, X - 2, 166, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', thin }); R(X - 8, 149, 1, 4, '#aab1b8'); R(X - 9, 153, 4, 1, '#6e757c'); R(X + 10, 162, 4, 5, '#8a6a3a'); if (thin) R(X - 4, 148, 6, 1, 'rgba(0,0,0,.15)'); }]);      // Senna, on her blanket, the chain at her waist, a water skin by her
+    people.push([172, () => E.P(402 + cx, 172, -1, { tunic: '#6a5a4a', skin: '#c9966c', hair: '#3a2a1c', item: 'scroll' })]);                         // the foreman, and his document
+    [[430, 178, -1, 0], [452, 174, -1, 1], [474, 180, -1, 2]].forEach(([wx2, wy, d, i]) => people.push([wy, () => landSitter(R, wx2 + cx, wy, d, { tunic: ['#7a6a4a', '#5a6a4a', '#8a5a3a'][i], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a' })]));
+    people.push([185, () => { const sx = 414 + cx; R(sx, 184, 44, 2, '#c1c7cc'); R(sx, 184, 44, 1, '#e4e8ec'); for (let q = 0; q < 44; q += 3) R(sx + q, 186, 2, 1, '#8d9094'); R(sx - 2, 179, 2, 8, '#7a5a2a'); R(sx + 44, 179, 2, 8, '#7a5a2a'); R(sx + 52, 176, 2, 10, '#7a5a2a'); R(sx + 50, 175, 6, 3, '#8d9094'); }]);      // the saw, in the grass, and an axe
+  }
+  if (f.stands) people.push([170, () => E.P(250, 170, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', item: 'bucket' })]);                   // Senna, with water from the spring
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fetch') people.push([172, () => { landBlob(R, 240, 172, 9, 2, '#8a6a48'); R(232, 170, 6, 2, '#6e5236'); R(238, 152, 1, 18, '#7a5a2a'); R(236, 150, 5, 2, '#7a5a2a'); R(236, 166, 5, 5, '#8d9094'); }]);      // where to dig, and somebody's spade left in it
+    else if (f.errand.kind === 'errand_fight') people.push([174, () => { for (const [wx2, wy] of [[516, 170], [538, 175]]) { R(wx2 - 7, wy - 1, 16, 2, 'rgba(0,0,0,.2)'); R(wx2 - 6, wy - 6, 12, 5, '#7c7f84'); R(wx2 - 10, wy - 9, 5, 5, '#8a8d92'); R(wx2 - 10, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 7, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 10, wy - 7, 1, 1, sky.night > 0.4 ? '#e8d060' : '#1c1310'); R(wx2 + 6, wy - 5, 3, 1, '#7c7f84'); } }]);      // whatever it is that has to be fought, lying up by the hedge and watching
+    else people.push([172, () => E.P(526, 172, -1, townsman(4))]);                                                                                    // somebody waiting, who was told to look for the school here
+  }
+  // the school: under the tree, and flat on their backs in the shade once they have been told they may be
+  people.push([176, () => landParty(E, { from: 0, mule: [112, 172], lanista: [214, 178],
+    at: [[186, 174], [164, 182], [142, 176], [198, 186], [120, 184], [174, 168], [150, 166], [96, 182]],
+    rest: f.used ? [[196, 180, 1], [234, 186, -1], [268, 178, 1], [330, 182, -1], [362, 176, 1], [170, 186, 1], [300, 187, -1], [140, 178, 1]] : null })]);
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  landHover(E, LAND_SCENES[OAK.name].spots(f));
+} };
+
+// A trunk standing from its foot up to top (which may be out of the picture), w across, spreading at the root.
+function landTrunk(R, x, foot, w, top, c, sun) {
+  const cd = shade(c, 0.8), cl = shade(c, 1.22), e = Math.max(2, Math.round(w / 6)), e2 = Math.max(1, e >> 1);
+  for (let y = top; y <= foot; y++) { const k = y - (foot - 14), hw = Math.round(w / 2) + (k > 0 ? Math.round(k * k / 26 * (w / 30)) : 0); R(x - hw, y, hw * 2, 1, c); R(sun > 0 ? x + hw - e : x - hw, y, e, 1, cd); R(sun > 0 ? x - hw : x + hw - e2, y, e2, 1, cl); }
+  for (let i = 0; i < Math.round(w * 0.7); i++) R(x - (w >> 1) + 2 + (i * 7) % Math.max(1, w - 4), top + (i * 29) % Math.max(1, foot - top - 14), 1, 6 + (i * 5) % 14, i % 3 ? cd : cl);
+}
+// Smaller masses of leaves standing out of a greater one, all the way round it (b: [x, y, rx, ry]).
+function landTufts(R, b, i, n, c, cl, sun, sway) {
+  for (let q = 0; q < n; q++) { const a = (q / n) * Math.PI * 2 + wildHash(i, q, 2111) * 0.7, r = 0.8 + wildHash(q, i, 2112) * 0.24, tr = 7 + Math.round(wildHash(i * 7 + q, 3, 2113) * 8), tx = Math.round(b[0] + Math.cos(a) * b[2] * r) + sway(i + q * 3), ty = Math.round(b[1] + Math.sin(a) * b[3] * r); landBlob(R, tx, ty, tr, Math.round(tr * 0.62), c); if (cl && Math.sin(a) < 0.3) landBlob(R, tx - sun * 2, ty - 2, Math.round(tr * 0.6), Math.max(1, Math.round(tr * 0.28)), cl); }
+}
+
+// =====================================================================================================
+// THE SACRED GROVE
+// In the Greywood: a ring of old oaks round a clearing, a stone for what is offered, two lamps, and strips of cloth
+// tied to the trees, one for every prayer. No axe is laid to these trees. The priestess is always here. She keeps
+// the grove's writings in a hollow oak, and the story of the great oak comes to her for one of them. How that story
+// ended is how she receives the school afterwards: she knows it, and takes less; or she turns her back, and the
+// grove does not want its silver.
+// =====================================================================================================
+const GROVE = { name: 'The sacred grove' };
+function groveFacts() {
+  const t = (wildMap().tales || {}).oak || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(GROVE.name);
+  return { t, end, felled: end === 'felled', stands: end === 'stands', used: (wildMap().used || {})[GROVE.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[GROVE.name] = { key: 'land_grove', facts: groveFacts,
+  spots(f) {
+    const out = [], st = landUseState(GROVE.name);
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the priestess', box: [326, 130, 354, 174], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [136, 160, 172, 184] : [472, 136, 500, 180], go: () => landMeet(f.errand) });
+    if (!f.tale) out.push({ id: 'priestess', name: 'The priestess', box: [326, 130, 354, 174], look: f.felled ? 'She goes on sweeping. She does not look up, and she is not going to.' : f.stands ? 'She nods to your men as to people she has seen before. From her that is a good deal.' : 'She is very old, and has swept this clearing every morning since before there was a Magistrate.' });
+    if (st && !st.u.off) out.push({ id: 'use', name: st.u.verb, box: [262, 138, 324, 172], go: () => ACTIONS.landuse() });
+    else if (st) out.push({ id: 'stone', name: 'The stone', box: [262, 138, 324, 172], look: st.u.off });
+    out.push({ id: 'hollow', name: 'The hollow oak', box: [434, 78, 472, 152], look: 'A hollow a child could stand in. She keeps the writings of the grove in it, wrapped in oilcloth, and nobody has ever stolen one.' });
+    out.push({ id: 'cloths', name: 'The cloths', box: [214, 58, 244, 124], look: 'Strips of cloth, one for every prayer. The oldest have gone the colour of the bark.' });
+    out.push({ id: 'lamps', name: 'The lamps', box: [356, 136, 374, 172], look: 'Two of them, one each side of the stone. They are lit at dusk whether anybody is here to see or not.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 70, 190], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_grove = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = groveFacts(), SE = E.season, sun = sceneSun, bare = SE === 3, still = typeof ui !== 'undefined' && ui.still, day = (1 - sky.night) * (1 - (wx.over || 0) * 0.6);
+  const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * (0.7 + gust * 1.6) + i * 1.9) * (0.7 + gust * 2.2));
+  const leaf = [['#3f6f30', '#5a8a3a', '#7fa94e'], ['#35602a', '#4c7a34', '#6c9844'], ['#7c5224', '#a4702a', '#c89236'], ['#5a4a30', '#6e5a38', '#8a7448']][SE];
+  const far = ['#5f8458', '#557a50', '#8a7446', '#9a9c92'][SE], bark = '#55432f', barkFar = '#4f4a3a';
+  // ---- the wood behind: trees past counting, going off into their own shade ----
+  if (bare) ctx.globalAlpha = 0.72;
+  R(0, bare ? 60 : 40, 590, bare ? 62 : 82, far); R(0, 88, 590, 34, shade(far, 0.84)); R(0, 108, 590, 14, shade(far, 0.7));
+  ctx.globalAlpha = 1;
+  if (!bare) for (let x = -10; x < 600; x += 22) { const h = wildHash(x, 1, 2201); landBlob(R, x + Math.round(h * 10), 38 + Math.round(h * 8), 20, 9, far); if (h > 0.5) landBlob(R, x + 4 - sun * 3, 34 + Math.round(h * 8), 10, 4, shade(far, 1.12)); }
+  for (let i = 0; i < 46; i++) { const h = wildHash(i, 2, 2202), x = Math.round(h * 590), w = 2 + (i % 3), top = bare ? 40 + (i % 5) * 6 : 52 + (i % 4) * 8; R(x, top, w, 122 - top, shade(far, i % 3 ? 0.66 : 0.56)); if (bare) { landLimb(R, x, top + 4, x - 8, top - 10, 1, 1, shade(far, 0.6), 0, 0); landLimb(R, x + w, top + 8, x + w + 9, top - 8, 1, 1, shade(far, 0.6), 0, 0); } }
+  // ---- the floor of it ----
+  const floor = ['#5f7a40', '#647a3e', '#7a6a3c', '#77745c'][SE], floorD = shade(floor, 0.8), floorL = shade(floor, 1.16);
+  R(0, 122, 590, 68, floor); R(0, 122, 590, 3, 'rgba(10,20,10,.35)'); R(0, 125, 590, 6, 'rgba(10,20,10,.16)');
+  for (let x = 0; x < 590; x += 5) { const h = wildHash(x, 3, 2203); if (h > 0.45) { const fy = 123 + Math.round(h * 4), c = SE >= 2 ? '#7a7040' : '#4f7a3a'; R(x, fy - 4, 1, 5, c); R(x - 2, fy - 2, 2, 1, c); R(x + 1, fy - 3, 2, 1, shade(c, 1.2)); R(x - 3, fy - 1, 1, 1, c); R(x + 3, fy - 2, 1, 1, c); } }      // ferns, along the edge of the trees
+  for (let i = 0; i < 9; i++) { const u = wildHash(i, 4, 2204), v = wildHash(i, 5, 2205); landBlob(R, 20 + u * 550, 136 + v * 48, 14 + (i % 3) * 8, 3, 'rgba(60,96,44,.35)'); }                                                                    // moss
+  for (let i = 0; i < 260; i++) { const gx = (i * 97 + 13) % 588, gy = 130 + (i * 53) % 59; R(gx, gy, i % 4 ? 2 : 1, 1, i % 5 === 0 ? ['#8a6a3a', '#8a6a3a', '#c08a30', '#6a5a3a'][SE] : i % 2 ? floorD : floorL); }      // last year's leaves, and this year's in autumn
+  for (let i = 0; i < 50; i++) { const k = i / 50, px = -6 + k * 262, py = 181 - k * 10 - Math.sin(k * Math.PI) * 4; R(px, py, 6, 2, 'rgba(150,126,86,.6)'); if (i % 4 === 0) R(px + 1, py + 2, 4, 1, 'rgba(70,56,30,.3)'); }      // the path in, trodden by everybody who ever wanted anything
+  if (!bare && day > 0.3) landBlob(R, 300, 162, 128, 17, `rgba(255,246,190,${(0.1 * day).toFixed(3)})`);                                                                                                                                 // the light in the clearing
+  R(0, 122, 96, 68, 'rgba(10,22,10,.14)'); R(494, 122, 96, 68, 'rgba(10,22,10,.14)');
+  if (SE === 2) for (let i = 0; i < 12; i++) { const mx = (i * 131 + 44) % 560, my = 140 + (i * 37) % 44; R(mx, my - 2, 3, 2, i % 3 ? '#c8342a' : '#e8dcc0'); R(mx + 1, my, 1, 2, '#e8e2d2'); }      // toadstools
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 70; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  else if (bare) for (let i = 0; i < 50; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.26)');
+  // ---- the ring: the oaks on the far side of the clearing ----
+  const cloth = (x, y, w, c, i) => { const wv = Math.round(Math.sin(T * 2.2 + i * 1.3) * 1.2 + gust * 2); R(x - (w >> 1), y, w, 2, c); R(x - (w >> 1) - 1 - (wv > 0 ? wv : 0), y + 2, 2, 5 + (i % 3), c); R(x - (w >> 1) - 2 - wv, y + 6 + (i % 3), 2, 3, shade(c, 0.8)); };
+  for (const [tx, foot, w] of [[118, 138, 20], [480, 138, 20], [229, 131, 15], [372, 131, 15]]) { R(tx - w, foot - 1, w * 2, 4, 'rgba(10,20,8,.25)'); landTrunk(R, tx, foot, w, 0, barkFar, sun); }
+  [[229, 70, '#c23b2e'], [229, 84, '#e8e2d2'], [229, 96, '#c9a21e'], [229, 110, '#8a7a5a'], [372, 76, '#e8e2d2'], [372, 92, '#c23b2e'], [372, 108, '#8a7a5a'], [118, 92, '#c9a21e'], [118, 106, '#8a7a5a'], [480, 98, '#c23b2e'], [480, 112, '#e8e2d2']].forEach(([cx, cy, c], i) => cloth(cx, cy, cx === 118 || cx === 480 ? 20 : 15, c, i));
+  // ---- the stone, and the lamps each side of it ----
+  R(264, 168, 62, 3, 'rgba(0,0,0,.22)');
+  R(272, 158, 9, 11, '#8f8676'); R(272, 158, 2, 11, '#a39a84'); R(309, 158, 9, 11, '#8f8676'); R(309, 158, 2, 11, '#a39a84');
+  R(264, 150, 62, 9, '#b8b0a0'); R(264, 150, 62, 1, '#dad4c2'); R(264, 157, 62, 2, '#8f8676'); R(322, 151, 4, 8, '#9c9482'); for (let i = 0; i < 7; i++) R(266 + (i * 17) % 56, 151 + (i * 3) % 6, 3, 1, i % 2 ? '#7a8a5a' : '#a39a84');
+  R(286, 146, 12, 4, '#b5522e'); R(286, 146, 12, 1, '#d87650'); R(288, 150, 8, 1, '#8a3a1e');                                    // the bowl
+  R(306, 150, 9, 10, '#7a2a20'); R(306, 150, 9, 1, '#a02d22'); R(308, 160, 5, 2, '#7a2a20');                                    // a red cloth over the edge of it
+  R(270, 148, 5, 2, '#8a9a5a'); R(272, 146, 2, 2, '#a8b86a');                                                                  // oak leaves, laid there
+  if (f.used) { for (const [cx2, cy2] of [[278, 149], [281, 148], [300, 149], [283, 149]]) { R(cx2, cy2, 2, 1, '#e8e2d8'); R(cx2, cy2 - 1, 1, 1, '#ffffff'); }      // silver on the stone
+    if (!still) for (let q = 0; q < 6; q++) { const u = (T * 0.16 + q * 0.17) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(291 + Math.round(Math.sin(u * 7 + q) * 3 + gust * u * 14), 144 - Math.round(u * 34), 2 + Math.round(u * 2), 2, '#e8e2d8'); } ctx.globalAlpha = 1; }      // and something burning in the bowl
+  for (const lx of [238, 364]) { R(lx - 3, 168, 8, 2, 'rgba(0,0,0,.2)'); R(lx, 140, 2, 29, '#5a4326'); R(lx, 140, 1, 29, '#7a5a34'); R(lx - 2, 137, 6, 3, '#3a2a1c'); R(lx - 3, 136, 8, 1, '#5a4326'); E.lamp(lx + 1, 136); }
+  // ---- the oaks on this side: the hollow one, and the two the path comes in between ----
+  R(424, 150, 56, 4, 'rgba(10,20,8,.28)'); landTrunk(R, 452, 152, 30, 0, bark, sun);
+  landBlob(R, 452, 118, 8, 22, '#2a1e14'); landBlob(R, 453, 120, 6, 19, '#120c08'); R(443, 98, 18, 1, shade(bark, 1.3)); R(448, 132, 9, 6, '#8a7a5a'); R(448, 132, 9, 1, '#a8976e'); R(451, 131, 3, 1, '#c23b2e');      // the hollow, and what is kept in it
+  cloth(452, 86, 30, '#e8e2d2', 4); cloth(452, 74, 30, '#c23b2e', 7);
+  for (const [tx, foot, w] of [[44, 178, 38], [552, 180, 40]]) { R(tx - w, foot, w * 2, 4, 'rgba(10,20,8,.3)'); landTrunk(R, tx, foot, w, 0, shade(bark, 0.9), sun); for (const [rx, rw] of [[-w * 0.9, 12], [w * 0.5, 14]]) { R(tx + rx, foot - 1, rw, 4, shade(bark, 0.9)); R(tx + rx, foot - 1, rw, 1, shade(bark, 1.15)); } for (let i = 0; i < 8; i++) R(tx - w * 0.6 + (i * 11) % (w * 1.2), foot - 5 + (i * 5) % 6, 3, 1, bare ? '#6a7052' : '#5f8a3a'); }
+  cloth(44, 112, 38, '#c9a21e', 2); cloth(552, 104, 40, '#8a7a5a', 5);
+  // ---- the roof of it: leaves, open to the sky only over the stone ----
+  const roof = [[40, 8, 74, 30], [132, 6, 72, 24], [196, 16, 40, 16], [18, 44, 42, 18], [92, 34, 52, 14], [550, 8, 74, 30], [458, 6, 72, 24], [396, 16, 40, 16], [572, 44, 42, 18], [498, 34, 52, 14]];
+  if (!bare) {
+    landBlob(R, 295, -4, 300, 14, leaf[0]);
+    roof.forEach((b, i) => { landBlob(R, b[0] + sway(i), b[1], b[2], b[3], leaf[0]); landTufts(R, b, i, 12, leaf[0], null, sun, sway); });
+    roof.forEach((b, i) => { const dx = sway(i + 5), m = [b[0] + dx, b[1] - 3, Math.round(b[2] * 0.72), Math.round(b[3] * 0.62)]; landBlob(R, m[0], m[1], m[2], m[3], leaf[1]); landBlob(R, m[0] - sun * Math.round(m[2] * 0.2), m[1] - Math.round(m[3] * 0.3), Math.round(m[2] * 0.55), Math.round(m[3] * 0.5), leaf[2]); landTufts(R, m, i + 20, 8, leaf[1], leaf[2], sun, sway); });
+    for (let i = 0; i < 420; i++) { const b = roof[i % roof.length], u = wildHash(i, 5, 2206) * 2.2 - 1.1, v = wildHash(i, 6, 2207) * 2.2 - 1.1; if (u * u + v * v > 1.15) continue; R(b[0] + u * b[2] + sway(i % 9), b[1] + v * b[3], i % 5 === 0 ? 3 : 2, 1, i % 4 === 0 ? shade(leaf[2], 1.12) : i % 4 === 1 ? shade(leaf[0], 0.8) : leaf[1]); }
+    [[206, 34, '#c23b2e'], [186, 40, '#e8e2d2'], [150, 46, '#c9a21e'], [388, 34, '#e8e2d2'], [408, 40, '#c23b2e'], [436, 46, '#c9a21e']].forEach(([vx, vy, c], i) => { const wv = Math.round(Math.sin(T * 1.8 + i * 2.1) * 1.4 + gust * 3); R(vx, vy, 1, 4, '#3a2a1c'); R(vx + (wv > 0 ? 1 : wv < 0 ? -1 : 0), vy + 4, 2, 5, c); R(vx + wv, vy + 9, 2, 4, shade(c, 0.82)); });      // and cloths hung from the boughs, where a long arm can reach
+    if (SE === 2 && !still) for (let q = 0; q < 8; q++) { const u = (T * 0.08 + q * 0.125) % 1; R(70 + ((q * 97) % 450) + Math.sin(u * 9 + q) * 8 + gust * u * 40, 30 + u * 150, Math.sin(u * 20 + q) > 0 ? 2 : 1, 1, q % 2 ? '#c89236' : '#a4702a'); }
+  } else {
+    for (let i = 0; i < 70; i++) { const tx = [44, 118, 229, 372, 452, 480, 552][i % 7], h = wildHash(i, 7, 2208), by = 6 + h * 60, sx = (i % 2 ? 1 : -1) * (14 + wildHash(i, 8, 2209) * 46); landLimb(R, tx, by + 14, tx + sx, by - 6, 3, 1, barkFar, barkFar, barkFar); landLimb(R, tx + sx, by - 6, tx + sx * 1.5, by - 22, 1, 1, bark, bark, bark); if (E.snow > 0.03 && i % 2) { ctx.globalAlpha = E.snow; R(Math.min(tx, tx + sx), by + 1, Math.abs(sx) * 0.6, 1, '#fbfcfe'); ctx.globalAlpha = 1; } }
+  }
+  // the day coming down through the gap, on the stone
+  if (!bare && sky.sun && day > 0.45 && wx.rain < 0.2) for (const [x0, x1, bx] of [[262, 300, 250], [306, 336, 318]]) { ctx.fillStyle = `rgba(255,244,200,${(0.075 * day).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x1, 0); ctx.lineTo(bx + (x1 - x0) + 26 - sun * 30, 170); ctx.lineTo(bx - sun * 30, 170); ctx.closePath(); ctx.fill(); }
+
+  // ---- whoever is here ----
+  const people = [];
+  people.push([172, () => E.P(340, 172, f.felled ? 1 : -1, { tunic: '#f4f0e4', skin: '#d6a47a', hair: '#c9c2b2', item: f.tale ? 'scroll' : f.felled ? 'broom' : 'staff', sweep: f.felled ? Math.sin(T * 3) > 0 : undefined })]);      // the priestess: with the writing when it is wanted, and with her back turned and her broom going when the grove wants nothing of the school
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fetch') people.push([180, () => { for (const fx of [142, 150, 160]) { R(fx, 174, 1, 6, '#4f7a3a'); R(fx - 2, 176, 2, 1, '#4f7a3a'); R(fx + 1, 175, 2, 1, '#6c9844'); } R(164, 174, 8, 5, '#b8904a'); R(164, 174, 8, 1, '#d8b06a'); R(167, 171, 2, 3, '#8a6a30'); }]);      // what is to be looked for, among the roots, and a basket for it
+    else people.push([176, () => E.P(486, 176, -1, { tunic: '#e8e2d2', skin: TOWN_SKINS[1], hair: '#3a2a1c', item: 'basket' })]);                                                                                                         // one who serves the grove, sent out to meet whoever comes
+  }
+  people.push([178, () => landParty(E, { from: 0, mule: [92, 178], lanista: [226, 180],
+    at: [[200, 176], [178, 184], [156, 177], [134, 185], [212, 188], [116, 181], [168, 170], [100, 188]], rest: null })]);
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  landHover(E, LAND_SCENES[GROVE.name].spots(f));
+} };
+
+// =====================================================================================================
+// THE MILL
+// On the water in the grass country: the house, the wheel that has not stopped in a hundred years, the race that
+// turns it, and the oven at the end of the house where the bread is sold. Bread bought here is eaten sitting on the
+// wall of the race. Who is at the mill is how the story of the miller's wife stands: Varia alone with sacks too heavy
+// for her until it is settled; then Varia in the miller's place, with his apron left on the fence for the birds, if
+// he stayed at the hot spring; or Gnaeus back at the oven, if he came home, whichever way he came.
+// =====================================================================================================
+const MILL = { name: 'The mill' };
+function millFacts() {
+  const t = (wildMap().tales || {}).miller || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(MILL.name), back = !t.done && t.step >= 2 && (t.end === 'dragged' || t.end === 'home');
+  return { t, end, open: !t.done, stayed: end === 'stayed', home: end === 'dragged' || end === 'home', back, used: (wildMap().used || {})[MILL.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+const millWall = x => 162 + Math.round((236 - x) * 0.02);      // the top of the wall of the race, at x
+LAND_SCENES[MILL.name] = { key: 'land_mill', facts: millFacts,
+  spots(f) {
+    const out = [], st = landUseState(MILL.name), vb = f.home ? [328, 118, 352, 158] : f.stayed ? [488, 134, 514, 176] : [306, 132, 332, 172];
+    if (f.tale) out.push({ id: 'tale', name: "Speak to the miller's wife", box: vb, go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [392, 150, 428, 176] : [540, 140, 580, 184], go: () => landMeet(f.errand) });
+    if (!f.tale) out.push({ id: 'varia', name: f.open && f.t.step === 0 ? "The miller's wife" : 'Varia', box: vb, look: f.stayed ? 'She has his apron off its nail and her own on. The wheel sounds the same; the flour, they say, does not.' : f.home ? 'She watches the oven from the door, and counts the loaves out herself.' : f.t.step > 0 ? 'Varia has the mill, the oven and the accounts to do, and is doing all three. She looks up the road when she thinks nobody sees.' : 'Flour to the elbows, and a sack on the ground that she cannot lift and will not leave.' });
+    if (f.home) out.push({ id: 'gnaeus', name: 'Gnaeus the miller', box: [492, 134, 518, 176], look: f.end === 'dragged' ? 'He serves the bread and looks at the loaves, the board and the oven. He does not look at your men.' : 'He is back at his oven. He asks after nobody, and nobody asks him.' });
+    if (f.back) out.push({ id: 'gnaeus', name: 'Gnaeus the miller', box: [238, 146, 262, 188], look: f.t.end === 'dragged' ? 'He has stopped crying. He is looking at the wheel as if somebody had moved it.' : 'He stands in his own yard with his boots on, working out what to say.' });
+    if (st && !st.u.off) out.push({ id: 'use', name: st.u.verb, box: [462, 116, 540, 176], go: () => ACTIONS.landuse() });
+    if (f.stayed) out.push({ id: 'apron', name: 'The apron', box: [548, 128, 572, 156], look: 'His apron, on the fence. The sparrows have had the strings for their nests.' });
+    out.push({ id: 'wheel', name: 'The wheel', box: [204, 100, 268, 164], look: 'Sixteen paddles, and no two of an age. It has stopped for frost and for nothing else in a hundred years.' });
+    out.push({ id: 'race', name: 'The race', box: [70, 150, 204, 172], look: 'Walled in stone as far as the wheel. Everybody who buys bread here eats it sitting on that wall, and the ducks know it.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 70, 190], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_mill = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = millFacts(), SE = E.season, sun = sceneSun, bare = SE === 3, still = typeof ui !== 'undefined' && ui.still, night = sky.night;
+  const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * (0.7 + gust * 1.6) + i * 1.9) * (0.7 + gust * 2.2)), frozen = bare && E.snow > 0.5;
+  const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), water = frozen ? '#9fb8c8' : '#3d6d92', waterL = frozen ? '#dfeaf2' : '#8fc3e0', waterD = frozen ? '#8aa4b6' : '#2f5878';
+  const stone = '#b5aa94', stoneD = '#8f8676', stoneL = '#d2c8b2', wood = '#7a5a34', woodD = '#5e4426', woodL = '#94703f';
+  // ---- the country: grass to the hedge, and corn land beyond the water ----
+  R(0, 122, 590, 68, grass);
+  for (let i = 0, x = 0; x < 590; i++) { const w = 54 + (i * 41) % 50; R(x, 122, w, 7, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#b9c45a', '#c9b45a', '#8a6a48', '#75705a']][i % 2][SE]); R(x, 122, 1, 7, 'rgba(40,30,10,.18)'); x += w; }
+  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 2301); R(x, 119 - Math.round(h * 2), 3, 3 + Math.round(h * 2), bare ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#4a6a36'); }
+  for (let i = 0; i < 230; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + (i * 53) % 57, tall = i % 7 === 0; R(gx, gy - (tall ? 2 : 1), 1, tall ? 3 : 2, i % 3 ? grassD : grassL); }
+  if (SE === 0) for (let i = 0; i < 50; i++) R((i * 131 + 40) % 240, 172 + (i * 37) % 18, 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a');
+  // willows, where the water comes down
+  for (const [wx2, wy, r] of [[150, 100, 22], [186, 106, 16], [96, 108, 14]]) { R(wx2 - 1, wy, 3, 122 - wy, '#4a3a26'); if (!bare) { const c = ['#7a9a4a', '#6c8c42', '#a89a40', ''][SE]; landBlob(R, wx2 + sway(wx2), wy - 2, r, Math.round(r * 0.6), c); landBlob(R, wx2 - sun * 4 + sway(wx2), wy - 6, Math.round(r * 0.6), Math.round(r * 0.3), shade(c, 1.15)); for (let q = -r + 2; q < r; q += 3) R(wx2 + q + sway(q), wy, 1, 8 + ((q * 7) & 7), shade(c, 0.86)); } else for (let q = -10; q <= 10; q += 4) landLimb(R, wx2, wy + 4, wx2 + q * 1.6, wy - 12 + Math.abs(q), 1, 1, '#4a3a26', 0, 0); }
+  // ---- the water: down from the weir to the wheel, and away along the wall ----
+  for (let y = 122; y < 152; y++) { const k = y - 122, cxw = 216 - k * 0.2, w = 3 + k * 0.55; R(cxw - w / 2, y, w, 1, water); if (!frozen && (y + Math.floor(T * 8)) % 5 === 0) R(cxw - w / 4, y, Math.max(1, w / 3), 1, waterL); R(cxw - w / 2 - 1, y, 1, 1, stoneD); R(cxw + w / 2, y, 1, 1, stoneD); }
+  for (let x = 0; x < 244; x += 2) { const y0 = millWall(x) - 10; R(x, y0, 2, 10, water); R(x, y0, 2, 1, waterD); R(x, y0 - 2, 2, 2, x % 6 ? grassD : '#5f7f3f'); }
+  R(196, 150, 48, 4, water);
+  if (!frozen) for (let i = 0; i < 26; i++) { const u = ((i * 0.137 + T * 0.09) % 1), x = 240 - u * 244, y0 = millWall(x) - 10; R(x, y0 + 2 + (i * 3) % 7, 4 + (i % 3) * 2, 1, i % 4 ? waterL : '#e6f3fa'); }      // it runs away to the left, and shows it
+  for (let i = 0; i < 12; i++) { const rx = 8 + i * 19, ry = millWall(rx) - 12; R(rx, ry - 5, 1, 6, bare ? '#8a7a4a' : '#5f8a3a'); R(rx + 2, ry - 3, 1, 4, bare ? '#8a7a4a' : '#6f9a44'); if (i % 3 === 0) R(rx, ry - 7, 1, 2, '#5a4326'); }                          // reeds on the far bank
+  for (let x = 0; x < 244; x += 2) { const y0 = millWall(x); R(x, y0, 2, 8, stone); R(x, y0, 2, 1, stoneL); R(x, y0 + 7, 2, 1, stoneD); if (x % 14 === 0) R(x, y0 + 1, 1, 6, stoneD); if (x % 14 === 6) R(x, y0 + 4, 8, 1, 'rgba(60,50,30,.25)'); }                    // the wall of the race
+  R(0, 171, 244, 2, 'rgba(0,0,0,.14)');
+  // ducks, when the water is open
+  if (!frozen && night < 0.6) for (let q = 0; q < 3; q++) { const u = ((T * 0.012 + q * 0.31) % 1), dx = Math.round(190 - u * 170), dy = millWall(dx) - 6 + (q % 2) * 3, bob = Math.sin(T * 2 + q) > 0.6 ? 1 : 0; R(dx, dy + bob, 6, 3, q ? '#8a6a4a' : '#e8e2d2'); R(dx - 2, dy - 2 + bob, 3, 3, q ? '#3f6a3a' : '#e8e2d2'); R(dx - 3, dy - 1 + bob, 1, 1, '#e8b545'); R(dx + 6, dy + 2, 3, 1, waterL); }
+  // ---- the yard, trodden bare, and the road in ----
+  for (let y = 152; y < 190; y++) { const k = (y - 152) / 38; R(244 - k * 26, y, 346 + k * 26, 1, y % 6 ? '#b8a47a' : '#ad996e'); }
+  for (let i = 0; i < 70; i++) R(232 + (i * 97) % 350, 154 + (i * 53) % 34, 3 + (i % 3), 1, i % 3 ? 'rgba(120,100,60,.3)' : 'rgba(255,244,205,.2)');
+  for (let i = 0; i < 46; i++) { const k = i / 46, px = -6 + k * 232, py = 186 - Math.sin(k * Math.PI) * 3; R(px, py, 6, 2, 'rgba(184,164,122,.75)'); }
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.78 * E.snow; R(0, 122, 590, 22, '#eef3f9'); R(0, 172, 590, 18, '#eef3f9'); R(244, 152, 346, 20, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 174 + (i * 53) % 14, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  // ---- the house ----
+  const wall = '#d9c9a0', wallD = '#b8a67c', wallL = '#efe2bc', roof = '#8a5a32';
+  E.shade(252, 152, 222);
+  R(252, 72, 222, 80, wall); R(252, 72, 222, 2, 'rgba(40,24,8,.25)'); R(sun > 0 ? 452 : 252, 72, 22, 80, wallD); R(252, 144, 222, 8, stone); R(252, 144, 222, 1, stoneL); for (let q = 0; q < 222; q += 16) R(252 + q + 7, 145, 1, 7, stoneD);
+  for (let i = 0; i < 40; i++) { const u = wildHash(i, 1, 2302), v = wildHash(i, 2, 2303); R(256 + u * 210, 76 + v * 64, 4 + (i % 4) * 3, 1, i % 2 ? 'rgba(255,248,224,.3)' : 'rgba(120,96,56,.16)'); }                                                        // the plaster, patched
+  R(252, 108, 222, 2, woodD);                                                                                                                                // the beam of the upper floor
+  R(244, 52, 238, 20, roof); for (let r = 0; r < 4; r++) { R(244, 52 + r * 5, 238, 1, shade(roof, 1.25)); for (let q = (r % 2) * 4; q < 238; q += 8) R(244 + q, 53 + r * 5, 1, 4, shade(roof, 0.78)); } R(244, 71, 238, 2, shade(roof, 0.6)); R(240, 50, 246, 3, shade(roof, 1.1));
+  R(430, 34, 12, 18, stone); R(430, 34, 12, 2, stoneL); R(439, 34, 3, 18, stoneD); R(428, 32, 16, 3, stoneD);                                              // the chimney of the oven
+  if (!still) for (let q = 0; q < 7; q++) { const u = (T * 0.1 + q * 0.143) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(434 + Math.round(u * 16 * (1 + gust * 3) + Math.sin(u * 6 + q) * 3), 30 - Math.round(u * 30), 3 + Math.round(u * 5), 3, '#e8e2d8'); } ctx.globalAlpha = 1;
+  R(326, 116, 24, 36, woodD); R(328, 118, 20, 34, '#2a1c14'); R(326, 116, 24, 2, woodL); R(322, 152, 32, 2, stoneL);                                        // the door, standing open
+  for (const wx2 of [280, 384]) { R(wx2, 120, 14, 14, woodD); R(wx2 + 2, 122, 10, 10, night > 0.4 ? '#f5c04a' : '#3a2a1c'); R(wx2 + 6, 122, 1, 10, woodD); }
+  R(292, 78, 20, 26, woodD); R(294, 80, 16, 24, '#2a1c14'); R(300, 70, 3, 10, woodD); R(288, 68, 40, 3, woodD); R(322, 71, 1, 16, '#c9b48a'); E.sack(322, 96);      // the door of the loft, the hoist over it, and a sack on its way up
+  for (const wx2 of [404, 448]) { R(wx2, 84, 10, 12, woodD); R(wx2 + 2, 86, 6, 8, '#3a2a1c'); }
+  E.sack(362, 152); E.sack(372, 152); E.sack(367, 145); E.sack(410, 152, '#d8cfc0');
+  // the oven, built on to the end of it, and the board the bread is sold from
+  landBlob(R, 506, 138, 26, 16, stone); R(480, 138, 52, 14, stone); landBlob(R, 500, 132, 16, 8, stoneL); R(480, 150, 52, 2, stoneD); landBlob(R, 506, 142, 9, 8, '#2a1c14');
+  { const k = 0.8 + 0.2 * Math.sin(T * 7) * Math.sin(T * 4.1); ctx.globalAlpha = k; landBlob(R, 506, 145, 7, 5, '#e8762a'); landBlob(R, 506, 146, 4, 3, '#f5c04a'); ctx.globalAlpha = 1; E.fire(506, 144, 18); }
+  R(468, 160, 3, 12, woodD); R(522, 160, 3, 12, woodD); R(464, 156, 64, 4, wood); R(464, 156, 64, 1, woodL); R(464, 172, 64, 2, 'rgba(0,0,0,.18)');
+  for (let q = 0; q < (f.used ? 3 : 6); q++) { R(468 + q * 9, 152, 7, 4, '#c08a44'); R(468 + q * 9, 152, 7, 1, '#e0b060'); R(470 + q * 9, 153, 1, 2, '#8a5a24'); }      // loaves
+  // the fence, at the corner of the yard: and on it, if the miller is not coming back, his apron
+  for (let q = 0; q < 5; q++) R(544 + q * 11, 136, 2, 18, woodD); R(540, 140, 50, 2, wood); R(540, 148, 50, 2, wood);
+  if (f.stayed) { const fl = Math.sin(T * 2) > 0.6 ? 1 : 0; R(552, 140, 12, 12 + fl, '#f1ead8'); R(552, 140, 12, 1, '#d8d2c0'); R(552, 141, 2, 11 + fl, '#d8d2c0'); R(550, 140, 2, 1, '#c9b48a'); R(564, 140, 3, 1, '#c9b48a'); if (night < 0.4 && !bare) { const hop = Math.sin(T * 5) > 0.5 ? 1 : 0; R(570, 137 - hop, 3, 2, '#8a6a4a'); R(572, 136 - hop, 2, 2, '#6a4a2a'); } }
+  // ---- the wheel ----
+  { const cx = 236, cy = 132, r = 30, a0 = still || frozen ? 0.3 : -T * 0.55;
+    R(cx - 2, cy - 2, 22, 4, woodD);                                                                                                                         // the axle, into the wall
+    for (let q = 0; q < 8; q++) { const a = a0 + q * Math.PI / 4; landLimb(R, cx, cy, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2, q % 2 ? wood : woodD, 0, 0); }
+    for (let a = 0; a < Math.PI * 2; a += 0.035) { R(Math.round(cx + Math.cos(a) * r) - 1, Math.round(cy + Math.sin(a) * r) - 1, 2, 2, wood); R(Math.round(cx + Math.cos(a) * (r - 6)), Math.round(cy + Math.sin(a) * (r - 6)), 1, 1, woodD); }
+    for (let q = 0; q < 16; q++) { const a = a0 + q * Math.PI / 8, px = Math.round(cx + Math.cos(a) * (r + 1)), py = Math.round(cy + Math.sin(a) * (r + 1)); R(px - 2, py - 2, 5, 4, q % 5 === 0 ? '#b89a5a' : woodL); R(px - 2, py + 1, 5, 1, woodD); if (!frozen && Math.cos(a) < -0.2 && Math.sin(a) < 0.6) R(px - 1, py + 3, 1, 3 + (q % 3), waterL); }      // the paddles, and what they lift
+    R(cx - 3, cy - 3, 7, 7, woodD); R(cx - 2, cy - 2, 4, 4, '#c9a763');
+    if (!frozen && !still) for (let q = 0; q < 8; q++) { const u = (T * 1.4 + q * 0.125) % 1; R(cx - 22 + q * 6 + u * 4, 160 - Math.sin(u * Math.PI) * 5, 2, 1, '#e6f3fa'); }      // white water under it
+    if (frozen) for (let q = 0; q < 6; q++) R(cx - 16 + q * 6, cy + r - 2, 1, 4 + (q % 3) * 2, '#dfeaf2'); }                                                                    // (or ice on it)
+
+  // ---- whoever is here ----
+  const people = [], varia = { tunic: '#d8cfc0', skin: '#d6a47a', hair: '#6a4a2a' }, gnaeus = { tunic: '#b8a888', skin: '#c9966c', hair: '#8a8a8a' };
+  if (f.home) { people.push([156, () => E.P(340, 156, -1, Object.assign({ apron: '#e8e2d2' }, varia))]); people.push([174, () => E.P(504, 174, -1, Object.assign({ apron: '#f1ead8', item: 'basket' }, gnaeus))]); }
+  else if (f.stayed) people.push([174, () => E.P(500, 174, -1, Object.assign({ apron: '#f1ead8', item: 'basket' }, varia))]);
+  else { people.push([170, () => E.P(318, 170, -1, Object.assign(f.t.step === 0 || f.t.step >= 2 ? {} : { item: 'sack' }, varia))]); if (f.t.step === 0) people.push([171, () => { E.sack(300, 172, '#d8cfc0'); R(304, 166, 8, 1, '#d8cfc0'); }]); }      // Varia, and the sack she cannot shift
+  if (f.back) people.push([186, () => E.P(250, 186, 1, gnaeus)]);                                                                                                                       // Gnaeus, brought back as far as his own yard
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fetch') people.push([174, () => { E.crate(396, 174, 14, 9); E.crate(412, 174, 12, 12); R(400, 163, 6, 2, '#f2ecd8'); }]);      // what is to be searched: whatever was left in the yard
+    else if (f.errand.kind === 'errand_fight') people.push([182, () => { for (const [wx2, wy] of [[552, 176], [572, 183]]) { R(wx2 - 7, wy - 1, 16, 2, 'rgba(0,0,0,.2)'); R(wx2 - 6, wy - 6, 12, 5, '#7c7f84'); R(wx2 - 10, wy - 9, 5, 5, '#8a8d92'); R(wx2 - 10, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 7, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 10, wy - 7, 1, 1, night > 0.4 ? '#e8d060' : '#1c1310'); } }]);
+    else people.push([180, () => E.P(560, 180, -1, townsman(6))]);
+  }
+  const seat = [176, 150, 124, 98, 202, 72, 46, 222].map(x => [x, millWall(x) + 2, 1]);
+  people.push([180, () => landParty(E, { from: 0, mule: [40, 184], lanista: [214, 184],
+    at: [[190, 180], [168, 187], [146, 181], [124, 188], [100, 182], [78, 188], [204, 189], [56, 183]],
+    rest: f.used ? seat : null, sit: true, held: (x, y) => { R(x + 5, y - 12, 5, 3, '#c08a44'); R(x + 5, y - 12, 5, 1, '#e0b060'); } })]);
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  landHover(E, LAND_SCENES[MILL.name].spots(f));
+} };

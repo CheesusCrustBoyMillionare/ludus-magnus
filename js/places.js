@@ -131,7 +131,7 @@ function drawPlace(cv, T, tab) {
   const inWay = typeof guestRects === 'function' ? guestRects(tab) : [];
   const walkY = (x, y) => { let out = y; for (const r of inWay) { if (y < r[1] || y >= r[3]) continue; const dx = x < r[0] - 6 ? r[0] - 6 - x : x > r[2] + 6 ? x - r[2] - 6 : 0; if (dx < 26) { const k = 1 - dx / 26, e = k * k * (3 - 2 * k); out = Math.max(out, Math.round(y + (Math.min(186, r[3] + 1) - y) * e)); } } return out; };
   const E = {
-    T, R, sky, wx, night: sky.night, games: isGamesDay(), folk,
+    T, R, sky, wx, night: sky.night, games: isGamesDay(), folk, snow: snowK, season: SE,
     P0: (x, y, d, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (scene.indoor) o = Object.assign({}, o, { cast: castOf(Math.round(x), Math.round(y)) }); yardPerson(ctx, Math.round(x), Math.round(y), d, o); seen(Math.round(x), Math.round(y), d, o); },      // one who is not written down: the master himself
     // one of them drawn again, over whoever has come to stand behind him: nothing is in front of him now
     again: (x, y, d, o) => { yardPerson(ctx, x, y, d, o); const p = lit.find(q => q.o === o && q.x === x && q.y === y); if (p) p.m.fill(0); },
@@ -193,8 +193,10 @@ function drawPlace(cv, T, tab) {
   if (!scene.indoor) {                          // the country beyond the town: two ranges of hills, cypresses, a roof or two
     sceneHills(ctx, 100, sky, 28, 2 + tab.length, T);
     if (snowK > 0.03) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(240,245,251,' + (0.5 * snowK).toFixed(3) + ')'; ctx.fillRect(0, 0, 590, 124); ctx.globalCompositeOperation = 'source-over'; }      // snow on the hills: laid on what has been painted here so far, which is the hills and nothing else
-    sceneTown(ctx, 122, tab.length, T);
-    for (const [cx, ch] of [[18, 34], [44, 26], [556, 30], [578, 38], [300, 22]]) E.cypress(cx, 122, ch);
+    if (!scene.wild) {                          // (a place out in the country, lands.js, has no town behind it: it paints its own distance)
+      sceneTown(ctx, 122, tab.length, T);
+      for (const [cx, ch] of [[18, 34], [44, 26], [556, 30], [578, 38], [300, 22]]) E.cypress(cx, 122, ch);
+    }
   }
   scene.draw(E);
   if (snowK > 0.03) { const caps = placeSnowCaps(placeLayer, [tab, cv.width, G.day, typeof tier === 'function' ? tier() : 0].join(), T); if (caps) { ctx.globalAlpha = snowK; ctx.drawImage(caps, 0, 0, 590, caps.height); ctx.globalAlpha = 1; } }
@@ -204,24 +206,25 @@ function drawPlace(cv, T, tab) {
   // PASS 17: a cat, sat where it can see everything; its eyes show in the dark. It is painted before the master of the house
   // when he stands nearer than it does, so that he is over it, and after him otherwise.
   const cat = () => {
+    if (scene.wild) return;      // (no cat at a place out in the country)
     const cx = tab.length % 2 ? 22 + (tab.length * 7) % 30 : 540 + (tab.length * 5) % 30, cy = 150, d = cx < 295 ? 1 : -1, c = ['#3a322c', '#c98a4a', '#e8e2d2', '#8a8478'][tab.length % 4], tail = Math.sin(T * 1.3) > 0.3 ? 1 : 0, F = (px, py, w, hh, col) => R(d > 0 ? cx + px : cx - px - w, cy + py, w, hh, col);
     R(cx - 4, cy, 9, 1, 'rgba(0,0,0,.2)'); F(-3, -6, 6, 6, c); F(0, -10, 4, 5, c); F(0, -11, 1, 1, c); F(3, -11, 1, 1, c); F(-4 - tail, -2, 2, 1, c); F(-5 - tail, -3 - tail, 1, 2, c); F(-3, -6, 1, 6, shade(c, 0.8));
     if (sky.night > 0.4) { F(1, -8, 1, 1, '#c8f060'); F(3, -8, 1, 1, '#c8f060'); } else if (Math.sin(T * 0.7) > 0.96) F(1, -8, 3, 1, shade(c, 0.6));
   };
-  const guest = placeGuest(E, tab), guestFront = !!guest && guest.y >= 180, catFirst = !!guest && guest.y > 150;
+  const guest = placeGuest(E, tab), guestFront = !!guest && guest.y >= 180, catFirst = !!guest && guest.y > 150, town = !scene.indoor && !scene.wild;      // (town: the cat, the dog, the children and the pigeons of a street; none of them out in the country)
   if (!scene.indoor && catFirst) cat();
   if (guest && !guestFront) guest.draw();
-  if (!scene.indoor && sky.night < 0.6 && wx.rain < 0.4) {      // a dog with business of its own goes through, now and then
+  if (town && sky.night < 0.6 && wx.rain < 0.4) {      // a dog with business of its own goes through, now and then
     const cyc = ((T + tab.length * 17) % 61) / 14;
     if (cyc < 1) { const d = tab.length % 2 ? 1 : -1, dx = Math.round(d > 0 ? -20 + cyc * 640 : 610 - cyc * 640), dy = 184, st = Math.sin(T * 14) > 0 ? 1 : 0, c = ['#8a6a4a', '#c9b48a', '#3a322c'][tab.length % 3], F = (px, py, w, hh, col) => R(d > 0 ? dx + px : dx - px - w, dy + py, w, hh, col);
       R(dx - 6, dy, 13, 2, 'rgba(0,0,0,.2)'); F(-5, -7, 10, 4, c); F(4, -10, 4, 4, c); F(7, -8, 2, 2, c); F(5, -11, 1, 2, shade(c, 0.7)); F(8, -8, 1, 1, '#1c1310'); F(-6, -9 - (Math.sin(T * 9) > 0 ? 1 : 0), 1, 3, c); F(-4 + st, -3, 1, 3, shade(c, 0.75)); F(-1 - st, -3, 1, 3, shade(c, 0.75)); F(2 + st, -3, 1, 3, shade(c, 0.75)); F(4 - st, -3, 1, 3, shade(c, 0.75)); }
   }
-  if (!scene.indoor && sky.night < 0.45 && wx.rain < 0.3) {     // PASS 16: two children, one after the other, right across the picture
+  if (town && sky.night < 0.45 && wx.rain < 0.3) {     // PASS 16: two children, one after the other, right across the picture
     const cyc = ((T + tab.length * 29) % 47) / 9;
     if (cyc < 1) { const d = tab.length % 2 ? -1 : 1, cx = d > 0 ? -20 + cyc * 640 : 610 - cyc * 640; sceneChild(ctx, cx, 178, d, T * 14, '#b85a48'); sceneChild(ctx, cx - d * (16 + Math.sin(T * 2) * 5), 181, d, T * 14 + 2, '#5a8a9a'); }
   }
   if (!scene.indoor && !catFirst) cat();
-  if (!scene.indoor && sky.night < 0.5 && wx.rain < 0.3) {      // pigeons, wherever people are
+  if (town && sky.night < 0.5 && wx.rain < 0.3) {      // pigeons, wherever people are
     const up = ((T + tab.length * 17) % 61) / 14, fl = up > 0.05 && up < 0.5 ? (up - 0.05) / 0.45 : 0;      // PASS 35: they go up together when the dog comes through, wheel, and settle again
     for (let i = 0; i < 6; i++) { const px = 60 + ((i * 163 + tab.length * 37) % 470), py = 176 + (i % 2) * 6, peck = Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0; if (fl > 0) { const a = Math.sin(fl * Math.PI), fx = px + Math.sin(fl * 6 + i) * 40 * a, fy = py - a * (70 + i * 6), wg = Math.sin(T * 20 + i) > 0 ? 1 : 0; R(fx, fy - 1, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(fx - 2, fy - 1 - wg, 2, 1, '#6f7780'); R(fx + 3, fy - 1 - wg, 2, 1, '#6f7780'); } else { R(px, py - 2, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(px + 2, py - 3 + peck, 1, 1, '#6f7780'); R(px, py, 1, 1, '#c98a4a'); R(px - 1, py, 5, 1, 'rgba(0,0,0,.14)'); } }
   }
@@ -295,7 +298,7 @@ function drawPlace(cv, T, tab) {
     ctx.globalCompositeOperation = 'source-over';
   }
   if (!scene.indoor) { if (wx.wet > 0) R(0, 120, 590, 70, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWhite(ctx, 590, 122, 68, wx.white * 0.2); sceneRain(ctx, 590, 190, T, wx.rain); sceneSnow(ctx, 590, 190, T, wx.snow); sceneStorm(ctx, 590, 190, T, wx); sceneAir(ctx, T, sky, wx, 128, true); sceneWet(ctx, T, sky, wx, 128, lamps, [], true); }
-  if (!scene.indoor && tab !== 'arena' && E.games) sceneBunting(ctx, T, 40, 550, 44, wx);
+  if (town && tab !== 'arena' && E.games) sceneBunting(ctx, T, 40, 550, 44, wx);
   if (!scene.indoor) sceneGrade(ctx, sky, wx);
   late.forEach(f => f());
   sceneVignette(ctx, 590, 190, scene.indoor ? 0.42 : 0.3);

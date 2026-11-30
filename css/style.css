@@ -2149,3 +2149,35 @@ html.still .tut-glow, html.still .itemart.shim, html.still .rtile.fresh::after {
 #whereabouts button { padding: 3px 9px; font-size: 12px; }
 /* the key drawn on a fight's buttons is decoration to a screen reader: the button says its shortcut itself */
 @supports (content: 'x' / '') { #arenaBar button[data-key]::after { content: attr(data-key) / ''; } }
+
+/* A place of the province, gone up to (lands.js): its picture where the map was, and under it what is to be done there. */
+#wilds.scene #wildCanvas, #wilds.scene #whereabouts { display: none; }
+#land { flex: none; height: 100%; aspect-ratio: 4 / 3; max-width: calc(100% - 300px); display: flex; flex-direction: column; min-width: 0; background: #17100c; box-shadow: 0 0 0 1px var(--edge), 0 0 0 3px var(--bronze-d); }
+#land[hidden] { display: none; }
+#landCanvas { flex: none; display: block; width: 100%; height: auto; aspect-ratio: 590 / 190; image-rendering: auto; border-bottom: 2px solid var(--bronze-d); }
+#landPanel { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+#landPanel .lhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 7px; border-bottom: 1px solid var(--bronze-d); }
+#landPanel .lhead .lt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
+#landPanel .lhead b { font: 700 17px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); text-shadow: 0 2px 0 #000; }
+#landPanel .lhead small { color: var(--dim); font-size: 13px; font-style: italic; }
+#landPanel .lhead button { flex: none; white-space: nowrap; }
+#landPanel button .key { margin-left: 8px; font: 10px Consolas, monospace; }
+#landPanel h3 { margin: 0 0 4px; font: 700 15px var(--display); letter-spacing: .06em; color: var(--text); }
+#landPanel .lstory, #landPanel .lidle { max-width: 760px; display: flex; flex-direction: column; gap: 8px; }
+#landPanel .evtext { margin: 0; font-size: 15px; line-height: 1.5; }
+#landPanel .llook { margin: 0; font-size: 14px; line-height: 1.45; }
+#landPanel .llook b { color: var(--gold); font-family: var(--display); letter-spacing: .04em; }
+#landPanel .lfoot { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); }
+#landPanel .lfoot b { color: var(--text); } #landPanel .lfoot b.bad { color: #f08a7c; }
+#landPanel .luse { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 10px; background: #1c140f; border: 1px solid var(--bronze-d); border-left: 3px solid var(--bronze); font-size: 14px; line-height: 1.4; }
+#landPanel .luse.changed { border-left-color: #4a7ab8; }
+#landPanel .luse > span { flex: 1 1 320px; min-width: 0; }
+#landPanel .luse i { color: var(--dim); font-style: normal; }
+#landPanel .luse button { flex: none; white-space: nowrap; }
+#landPanel .luse .hwhy { flex-basis: 100%; color: #f08a7c; font-size: 12px; }
+#landPanel .lspots { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+#landPanel .lspots .gl { font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-right: 4px; }
+#landPanel .dealmsg { margin: 0; }
+#landPanel .row { margin: 0; }
+@media (max-width: 1000px) { #land { height: auto; width: 100%; max-width: none; aspect-ratio: auto; } }
+#landPanel .luse.spent { color: var(--dim); border-left-color: var(--bronze-d); }

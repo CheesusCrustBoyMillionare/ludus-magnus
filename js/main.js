@@ -577,7 +577,7 @@ function helpModal() {
     keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
       + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place outside the walls, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the day'], ['G', 'skip ahead to the next games (or to market day, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
       + keys('In a fight', [['1 to 5', 'choose the ability'], ['A', 'let him choose this once'], ['Space', 'pause'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
-      + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home']]),
+      + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home'], ['F', 'use the landmark the column stands at'], ['V', 'go up to a landmark that has a picture; Esc comes away again'], ['1 2 3', 'answer whoever is met there']]),
   };
   return `<div class="help"><h2>How to run a ludus</h2>
     <div class="subtabs helptabs">${HELP_TABS.map(([k, n]) => `<button class="${ui.helpTab === k ? 'on' : ''}" data-act="helptab" data-v="${k}">${n}</button>`).join('')}</div>
@@ -2434,6 +2434,7 @@ function showEvent() {
   if (pe && pe.c && pe.c.job !== undefined && { thief: 1, omen: 1, brawl: 1 }[pe.id]) pe.id = 'job' + pe.id[0].toUpperCase() + pe.id.slice(1);      // a save from when three events of the road went by the names of three at the school
   if (!pe || !EVENTS[pe.id]) { G.pendingEvent = null; return; }
   const E = EVENTS[pe.id];
+  if (typeof landStage === 'function' && landStage(pe)) return;      // the story or the quest of a place that has a picture: told there, beside it, and not in a window (lands.js)
   const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : '<small>not possible now</small>'}</button>`; }).join('');
   const tt = tutorState(), first = (tt.on || tt.hints) && !tt.seen.event;
   if (first) { tt.seen.event = true; save(); }
@@ -2843,11 +2844,14 @@ const ACTIONS = {
     const pe = G.pendingEvent; if (!pe) { closeModal(); return; }
     const E = EVENTS[pe.id];
     if (E.opts[+v].ok && !E.opts[+v].ok(pe.c)) return;
-    const before = eventSnap(), art = eventArt(pe.id);
+    const inLand = typeof landShows === 'function' && landShows(pe);      // answered beside the picture of a place, not in a window
+    const before = eventSnap(), art = inLand ? '' : eventArt(pe.id);
     const res = E.opts[+v].run(pe.c);
-    if (G.field && G.field.fight) { G.pendingEvent = null; save(); closeModal(); startWildFight(); return; }       // it has come to blows
+    if (G.field && G.field.fight) { G.pendingEvent = null; save(); if (!inLand) closeModal(); startWildFight(); return; }       // it has come to blows
     log(`${E.title}: ${res}`);
+    const title = E.title;
     G.pendingEvent = null; nextEvent(); save();
+    if (inLand) { landTold(title, res, eventDiff(before)); render(); if (G.pendingEvent) showEvent(); return; }
     modalQueue[0] = `<div class="ev">${art}<h2>${E.title}</h2><p class="evtext">${res}</p>${eventDiff(before)}<div class="row"><button class="primary" data-act="close">Continue<span class="k">Enter</span></button></div></div>`;
     paintModal(); render();
     if (G.pendingEvent) showEvent();          // another matter is waiting behind this one
@@ -3225,6 +3229,7 @@ const ACTIONS = {
   questgo(v) { if (modalQueue.length) closeModal(); if (ui.campSel) { ui.campSel = null; render(); } ACTIONS.wildgo(v); },
   wildgo(v) {
     const F = G.field; if (!F) return;
+    if (prov.scene && !landLeave()) return;      // sent somewhere from a place that is being looked at: away from it first (unless something there waits on an answer)
     if (outPlace(v)) { provBound(v); if (prov.big) { prov.big = false; render(); } return; }      // one of the places under the walls: to its door, and in
     const st = v === 'home' ? { x: WILD.TOWN.x + 12, y: WILD.TOWN.y } : siteById(v); if (!st) return;      // home: right up to the gate, so that arriving takes you in
     if (v !== 'home' && !wildFree() && !homeGround(st.x, st.y)) { provTied(); return; }
@@ -3232,7 +3237,7 @@ const ACTIONS = {
     const path = provPath(F.x, F.y, st.x, st.y) || (v === 'home' ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
     if (path) { prov.path = path; prov.dest = v === 'home' ? 'Home' : st.name; if (prov.big) { prov.big = false; render(); } } else prov.hint = performance.now() + 1600;
   },
-  bigmap() { if (!G.field) return; prov.big = !prov.big; prov.path = prov.big ? prov.path : prov.path; render(); },
+  bigmap() { if (!G.field || (prov.scene && !landLeave())) return; prov.big = !prov.big; prov.path = prov.big ? prov.path : prov.path; render(); },
   scout() { if (!G.field) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
   makecamp() { if (!G.field) return; prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone(); },      // a rested column starts tomorrow with a whole day's march
   landuse() {
@@ -3240,10 +3245,16 @@ const ACTIONS = {
     const n = landmarkHere(), st = n && landUseState(n); if (!st || st.why) return;
     const day = !!st.u.day; if (day) { prov.big = false; prov.night = performance.now(); }
     const out = landUseRun(n); if (!out) return;
+    if (prov.scene) prov.scene.look = '';
     if (G.field) G.field.note = { day: G.day, ok: true, text: `<b>${n}.</b> ${out}` };
     SFX.ui(day ? 'camp' : 'coin'); save();
     if (day) fieldDayDone(); else render();
   },
+  landenter() { if (!G.field || G.pendingEvent || prov.scene) return; const n = landmarkHere(); if (n) landEnter(n); },
+  landleave() { if (landLeave()) SFX.ui('step'); },
+  landclick(v, w, el, e) { landClick(el, e); },
+  landspot(v) { landSpot(v); },
+  landcont() { landCont(); },
   campsel(v) { ui.campSel = +v; ui.dtab = 'gear'; render(); },
   campback() { ui.campSel = null; render(); },
   askreset() {
@@ -3272,7 +3283,7 @@ const CLICK_SOUND = {
   tab: 'tick', village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
-  endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', bigmap: 'scroll', wildgo: 'tick', campsel: 'tick', campback: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', tactic: 'tick', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', abpick: '', abauto: 'click', cutins: 'click', abil: 'tick', mute: '', musictoggle: 'click', fightgo: '', tutnext: 'tick', tutback: 'tick', hintok: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
+  endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', wildgo: 'tick', campsel: 'tick', campback: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', tactic: 'tick', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', abpick: '', abauto: 'click', cutins: 'click', abil: 'tick', mute: '', musictoggle: 'click', fightgo: '', tutnext: 'tick', tutback: 'tick', hintok: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
@@ -3483,7 +3494,7 @@ document.addEventListener('keydown', e => {
   if (villageKey(e, true)) { e.preventDefault(); return; }
   if (held) return;
   if (k === 'h' || k === 'F1') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.help(); return; }
-  if (G.field) { if (k === 'q') { e.preventDefault(); ACTIONS.quests(); } else if (k === 'e') press($('#camp [data-act=makecamp]')); else if (k === 'f') press($('#camp [data-act=landuse]')); else if (k === 'm') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.bigmap(); } else if (k === 'r') { e.preventDefault(); SFX.ui('tick'); ACTIONS.wildgo('home'); } else if (k === 'Escape' && prov.big) ACTIONS.bigmap(); return; }           // out in the country, E makes camp
+  if (G.field) { if (k === 'q') { e.preventDefault(); ACTIONS.quests(); } else if (k === 'e') press($('#camp [data-act=makecamp]')); else if (k === 'f') press($('#wilds [data-act=landuse]')); else if (k === 'v') press($('#camp [data-act=landenter]')); else if (prov.scene && /^[1-9]$/.test(k)) press(document.querySelectorAll('#landPanel [data-act=evopt]')[+k - 1]); else if (prov.scene && (k === 'Enter' || k === ' ') && at.tagName !== 'BUTTON') press($('#landPanel [data-act=landcont]')); else if (prov.scene && k === 'Escape') press($('#landPanel [data-act=landleave]')); else if (k === 'm') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.bigmap(); } else if (k === 'r') { e.preventDefault(); SFX.ui('tick'); ACTIONS.wildgo('home'); } else if (k === 'Escape' && prov.big) ACTIONS.bigmap(); return; }           // out in the country, E makes camp
   if (k === 'e') return press($('[data-act=endday]'));
   if (k === 'g') return press($('[data-act=skipdays]'));
   if (k === 'ArrowUp' || k === 'ArrowDown') {
@@ -3627,6 +3638,7 @@ document.addEventListener('keydown', e => {
   }
   if (!$('#modal').hidden || modalQueue.length) return;
   if (G.field && $('#arena').hidden && typeof prov !== 'undefined' && prov.big) return;      // the whole map is up: Esc folds it
+  if (G.field && $('#arena').hidden && typeof landIdle === 'function' && landIdle()) return;      // a place is being looked at, and nothing there waits on an answer: Esc goes back to the road
   e.preventDefault(); e.stopPropagation();
   ACTIONS.menu();
 }, true);

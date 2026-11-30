@@ -4980,6 +4980,11 @@ function provStep(dt) {
   const here = tied ? null : wildSites().find(s => Math.hypot(s.x - F.x, s.y - F.y) < 13);
   if (here && F.at !== here.id) { F.at = here.id; if (wildVisit(here)) { villageStill(); save(); showEvent(); return; } }
   else if (!here) F.at = null;
+  // A landmark that has a picture of its own (lands.js): the column stopping at it goes up to it, as it goes in at a
+  // door; marching by does not. Having come away, it does not go straight back unless it is sent (the button beside the map).
+  { const lm = typeof LAND_SCENES !== 'undefined' ? landmarkHere() : null;
+    if (!lm) F.spot = null;
+    else if (LAND_SCENES[lm] && F.spot !== lm && !prov.path && !kx && !ky && !camped) { landEnter(lm); return; } }
   if (moved && !tied && wildWalked(moved)) { villageStill(); save(); showEvent(); }      // something on the road: when it is settled the column goes on to where it was bound
 }
 // Back through the gate: and, if the column was sent to a door in the town, on to it.
@@ -6405,11 +6410,11 @@ function campNowHtml() {
 
 // The landmark the column has walked up to: what it is, what a story has made of it, and what can be had there.
 function hereHtml() {
-  const n = landmarkHere(), st = n && landUseState(n); if (!st) return '';
-  const { u, cost, why } = st, words = landUseWords(u), told = taleLore(n);
+  const n = landmarkHere(), st = n && landUseState(n); if (!st || prov.scene) return '';      // (while the place itself is being looked at, all this is beside its picture)
+  const { u, cost, why } = st, words = landUseWords(u), told = taleLore(n), pic = typeof LAND_SCENES !== 'undefined' && !!LAND_SCENES[n];
   return `<div class="here ${u.changed ? 'changed' : ''}"><div class="hhead"><b>${n}</b><small>${told || LORE[n] || ''}</small></div>
     <div class="hbody"><span>${u.off ? u.off : u.what}${!u.off && words ? ` <i>${words.charAt(0).toUpperCase() + words.slice(1)}.</i>` : ''}</span>
-    ${u.off ? '' : `<button class="mini ${why ? '' : 'primary'}" data-act="landuse" ${why ? 'disabled' : ''}${tip(why || (u.cool > 1 ? `You can use it again after ${u.cool} days.` : 'You can use it once a day.'))}>${u.verb}${cost ? ` &middot; ${cost}` : ''}<span class="key">F</span></button>`}</div>${why && !u.off ? `<small class="hwhy">${why}</small>` : ''}</div>`;
+    ${u.off ? '' : `<button class="mini ${why ? '' : 'primary'}" data-act="landuse" ${why ? 'disabled' : ''}${tip(why || (u.cool > 1 ? `You can use it again after ${u.cool} days.` : 'You can use it once a day.'))}>${u.verb}${cost ? ` &middot; ${cost}` : ''}<span class="key">F</span></button>`}${pic ? `<button class="mini" data-act="landenter"${tip('Go up to it: the place itself, and whoever is there.')}>Go up to it<span class="key">V</span></button>` : ''}</div>${why && !u.off ? `<small class="hwhy">${why}</small>` : ''}</div>`;
 }
 
 function provFrame(ts) {
@@ -6421,13 +6426,13 @@ function provFrame(ts) {
     const T = ts / 1000, dt = Math.min(0.25, Math.max(0, T - (prov.prev || T)));
     prov.last = ts; prov.prev = T;
     try {
-      if (busy || prov.big) villageStill(); else provStep(dt);
+      if (busy || prov.big || prov.scene) villageStill(); else provStep(dt);      // (prov.scene: a place is being looked at, lands.js; nothing moves on the map meanwhile)
       if (G.field && !(arena && !arena.hidden)) {
         // held still (a setting, or the system's wish for less motion), the map is painted while the column is on the move, the
         // mouse is over it or night is falling, and for a few frames after, and otherwise left as it is
         const kk = vil.keys, moving = prov.dirty || cv._drawnW !== cv.width || prov.path || kk.u || kk.d || kk.l || kk.r || prov.mouse || prov.hint > performance.now() || prov.tied > performance.now() || performance.now() - (prov.night || -1e9) < CAMP_MS + 500;
         prov.settle = moving ? 4 : Math.max(0, (prov.settle || 0) - 1);
-        if (!ui.still || prov.settle > 0) { prov.dirty = false; cv._drawnW = cv.width; drawProvince(cv, T); }
+        if (!ui.still || prov.settle > 0) { prov.dirty = false; if (prov.scene && typeof landDraw === 'function') landDraw(T); else { cv._drawnW = cv.width; drawProvince(cv, T); } }
         if (ts - prov.mini > 400) {
           prov.mini = ts; const m = document.getElementById('wildMini'); if (m) drawMini(m);
           SFX.mood({ danger: wildTier(G.field.x, G.field.y) });
@@ -6537,7 +6542,7 @@ function renderWilds() {
         <button data-act="scout"${tip(`Spend the day scouting from high ground: the map is uncovered for a long way round${staffLvl('scout') ? ', further for your scout' : '; a scout would see further'}. The men get some rest.`)}>Scout</button>
         <button data-act="wildgo" data-v="home"${tip('Sends the column back to the town gate by the shortest route, and into the town when it arrives. You can still steer away, or click somewhere else, to change course.')}>Go home<span class="key">R</span></button><button data-act="bigmap"${tip('bigmap')}>${prov.big ? 'Close map' : 'Whole map'}<span class="key">M</span></button></div>
       <div class="outrow"${tip('The four places of the town that stand outside its walls. Click one and the column walks to its door and goes in. It costs no time.')}>${(marks => OUT_PLACES.map(p => `<button class="mini" data-act="wildgo" data-v="${p.key}">${p.name}${marks[p.key] ? ` <i class="vm">${marks[p.key]}</i>` : ''}</button>`).join(''))(villageMarks())}</div>
-      ${F.note && F.note.day === G.day ? `<div class="dealmsg ${F.note.ok ? '' : 'bad'}" style="margin:0 0 6px">${F.note.text}</div>` : ''}
+      ${F.note && F.note.day === G.day && !prov.scene ? `<div class="dealmsg ${F.note.ok ? '' : 'bad'}" style="margin:0 0 6px">${F.note.text}</div>` : ''}
       ${lead && M.story < 6 ? `<div class="lead one"${tip(`${lead}\n${TIPS.eagle || ''}`)}><b class="gold">The eagle.</b> ${lead}</div>` : ''}
       ${journeys ? `<div class="lead one"${tip(`A journey you promised one of your men. You have not yet found the place on the map.\n${unseen.map(g => `${g.name}: ${questWhere(g)}.`).join('\n')}`)}><b class="gold">Promised.</b> ${unseen.map(g => `<b>${g.name}</b>: ${questWhere(g)}.`).join(' ')}</div>` : ''}
       <div id="campHere">${hereHtml()}</div>
@@ -6546,6 +6551,7 @@ function renderWilds() {
       <div class="panel list ${men.length > 2 ? 'twoup dense' : ''}">${men.map(campRow).join('') || '<div class="listnote">Nobody is with you.</div>'}</div>
       <div class="listnote"${tip('fieldrules')}>${Math.round(wildExplored() * 100)}% walked &middot; ${M.cleared} places dealt with &middot; <span class="${safeRegions().length ? 'gold' : ''}"${tip(`A region is safe when every lair and outlaw camp in it has been dealt with. Each safe region pays ${SAFE_TOLL} denarii a day, at home or away, and the family keeps it.\n${Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n')}`)}>${safeRegions().length} of ${Object.keys(regionTally()).length} regions safe${safeRegions().length ? ` (+${SAFE_TOLL * safeRegions().length} a day)` : ''}</span>${M.bounties ? ` &middot; ${M.bounties} bount${M.bounties === 1 ? 'y' : 'ies'} taken` : ''}</div></div>`;
   $('#camp').innerHTML = head + body;
+  if (typeof landRender === 'function') landRender();      // the place the column has gone up to, if it has: its picture, and what is to be done there
   prov.dirty = true;
   if (!prov.raf) { prov.last = 0; prov.prev = 0; prov.raf = requestAnimationFrame(provFrame); }
   const m = document.getElementById('wildMini'); if (m) drawMini(m);

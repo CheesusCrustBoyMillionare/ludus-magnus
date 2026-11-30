@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="cb8d2f2e">
+<meta name="build" content="a1a8ec56">
 <title>Ludus Magnus</title>
 <!-- The mark on the tab: the helmet of the desktop app's icon (drawn in desktop/build.ps1), two dots to a dot. It is written into the page itself, so there is no file to ask for. -->
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAbUlEQVR42mNQk5GgKWIYFBYcstbDioaCBbiMJt6aUQvIt+DmEkeS0GCyAKLh64UKkhAuawbOAvLQqAXUtEBckB8NIRuES3bUAmpagIkwraFyKhq1AI8FEHHkKMWvcqAtwNRMiZpRC8i3YMi0rgE2KVVuH4tZAQAAAABJRU5ErkJggg==">
-<link rel="stylesheet" href="css/style.css?v=5a25ddaa">
+<link rel="stylesheet" href="css/style.css?v=26f5a272">
 </head>
 <body>
 <div id="app">
@@ -27,6 +27,10 @@
 <div id="wilds" role="region" aria-label="The province" hidden>
   <div id="whereabouts"><button data-act="lookabout">Describe where we are</button></div>
   <canvas id="wildCanvas" width="960" height="720" data-act="wildclick"></canvas>
+  <div id="land" hidden>
+    <canvas id="landCanvas" width="1180" height="380" data-act="landclick" role="img" aria-label="The place"></canvas>
+    <div id="landPanel"></div>
+  </div>
   <aside id="camp"></aside>
 </div>
 
@@ -79,11 +83,12 @@
 <script src="js/show.js?v=adc96b9f"></script>
 <script src="js/sfx.js?v=431d37ad"></script>
 <script src="js/yard.js?v=6d40faab"></script>
-<script src="js/places.js?v=67405569"></script>
+<script src="js/places.js?v=765d9f84"></script>
 <script src="js/village.js?v=826c891b"></script>
-<script src="js/province.js?v=26ee883c"></script>
+<script src="js/province.js?v=d7c592e5"></script>
+<script src="js/lands.js?v=8558b88c"></script>
 <script src="js/art.js?v=b4f468c1"></script>
-<script src="js/main.js?v=98cc8e21"></script>
+<script src="js/main.js?v=2ac97dc5"></script>
 <script src="js/a11y.js?v=651fef38"></script>
 </body>
 </html>
