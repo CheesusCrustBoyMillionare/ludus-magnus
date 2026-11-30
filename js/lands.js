@@ -3499,3 +3499,196 @@ PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[BOGOAK.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
+
+// =====================================================================================================
+// THE BROKEN AQUEDUCT
+// Across the fields: three piers still carrying two arches and a length of the channel, with the water running in
+// it yet; then the break, where it falls out of the end into a pool it has made; a stub of a fourth pier, and the
+// rest of it lying in the grass. Ivy on it, and a goatherd bringing his goats through under. Strabo the surveyor
+// walks along it with his levelling-staff, muttering numbers. If he gets his number it is pegged out for repair,
+// and the masons come.
+// =====================================================================================================
+const AQUEDUCT = { name: 'The broken aqueduct' };
+const AQUA_FILL = [[352, 176, 1], [336, 184, 1], [404, 176, -1], [418, 184, -1], [368, 188, 1], [392, 188, -1], [322, 178, 1], [432, 178, -1]];      // (where at the pool each man fills his skin)
+const AQUA_FIRE = [[252, 178, 1], [264, 187, 1], [238, 187, 1], [312, 178, -1], [300, 187, -1], [326, 187, -1], [226, 179, 1], [338, 179, -1]];      // (and where each sits at the masons' fire)
+function aquaFacts() {
+  const t = (wildMap().tales || {}).surveyor || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(AQUEDUCT.name);
+  return { t, end, open: !t.done, found: end === 'found', guessed: end === 'guessed', shared: end === 'shared', pegged: end === 'found' || end === 'guessed', used: (wildMap().used || {})[AQUEDUCT.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[AQUEDUCT.name] = { key: 'land_aqueduct', facts: aquaFacts,
+  // the grass under it
+  walk: { top: 168, foot: 188, start: [80, 181],
+    blocks(f) { const out = []; if (f.found) out.push([272, 176, 292, 182]); if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [520, 168, 590, 188] : [552, 174, 568, 179]); return out; },
+    rest: f => (f.used ? (f.found ? AQUA_FIRE : AQUA_FILL) : null) },
+  spots(f) {
+    const out = [];
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the man with the levelling-staff', box: [196, 128, 222, 168], at: [186, 176], mark: [209, 118], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
+    if (!f.tale) out.push({ id: 'strabo', name: 'Strabo the surveyor', box: [196, 128, 222, 168], look: f.found ? 'He has his number, and a letter gone to the governor, and he is telling the masons their own trade.' : f.guessed ? 'He checked it three ways. He goes on checking it, when he thinks nobody is looking.' : f.shared ? 'He thanked you politely. He is back at the first arch, beginning again.' : 'Fifty-eight, thin, and a year here at his own expense. He is muttering numbers.' });
+    out.push({ id: 'channel', name: 'The channel', box: [150, 12, 346, 34], look: 'Water still runs in what is left of it: mountain water, forty miles from the mountains. Only eleven arches are down, he says.' });
+    out.push({ id: 'leak', name: 'The leak', box: [344, 36, 366, 150], at: [378, 176], look: 'It comes out of the broken end and falls the height of the piers, and has dug itself a pool. Half the country waters its goats here.' });
+    out.push({ id: 'fallen', name: 'Where the rest of it lies', box: [440, 142, 510, 166], look: f.pegged ? 'The masons have numbered every block in red, to go back where it came from.' : 'Squared stone, in the grass, as it came down. Some of it has gone into barns.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = aquaFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), S1 = '#c9c2ae', SL = '#e4dfcd', SD = '#a39a84', S2 = '#d8d2c0', S3 = '#b5ad9c', SDD = '#8f8676', ivy = SE === 3 ? '#5a6a44' : '#5f8f3a', wat = '#6fa8c8', watL = '#9ccbe8', wood = '#6b4f2c', woodL = '#94703f';
+  const scn = (() => { const s = landOn(); return s && s.name === AQUEDUCT.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const day = night < 0.5, lit = night > 0.4;
+  // ---- the fields ----
+  R(0, 122, 590, 68, grass);
+  for (let i = 0, x = 0; x < 590; i++) { const w = 50 + (i * 41) % 46; R(x, 122, w, 8, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#8fb04e', '#c9b45a', '#8a6a48', '#75705a'], ['#a8b85a', '#b8a04a', '#94804a', '#6e6654']][i % 3][SE]); R(x, 122, 1, 8, 'rgba(40,30,10,.18)'); x += w; }
+  for (let i = 0; i < 44; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + (i * 29) % 28, sw = still ? 0 : Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+  // (more of it, a long way off, going on to the hills)
+  for (let q = 0; q < 5; q++) { const ax = 12 + q * 22; R(ax, 112, 3, 12, S3); R(ax, 110, 25, 3, S3); R(ax + 4, 113, 16, 2, 'rgba(60,50,30,.2)'); }
+  // ---- the aqueduct, as it stands on the map: three piers, two arches, the channel; a stub; and what fell ----
+  const KX = 7, KY = 5, X0 = 150, Y0 = 114, PW = 28, FOOT = 164;
+  R(X0 - 8, FOOT, 320, 3, 'rgba(0,0,0,.2)');
+  const pier = (px, top) => { const x = X0 + px * KX, y = Y0 + top * KY; R(x, y, PW, FOOT - y, S1); R(x, y, 5, FOOT - y, SL); R(x + PW - 6, y, 6, FOOT - y, SD); for (let q = y + 10; q < FOOT - 4; q += 10) { R(x, q, PW, 1, S3); R(x + 8 + ((q / 10) % 2) * 8, q - 9, 1, 9, 'rgba(120,110,90,.3)'); } R(x - 3, FOOT - 5, PW + 6, 5, S3); R(x - 3, FOOT - 5, PW + 6, 1, SL); return [x, y]; };
+  pier(0, -16); pier(12, -16); pier(24, -16);
+  for (const px of [0, 12, 24]) { const x = X0 + px * KX; R(x - 3, 62, PW + 6, 4, SL); R(x - 3, 66, PW + 6, 1, SD); }                                            // the impost of each
+  // the arches, in shade underneath
+  for (const ax of [4, 16]) { const x0 = X0 + ax * KX, w = 8 * KX, cy = 62, H = 28; for (let q = 0; q < H; q++) { const k = (q + 1) / H, half = Math.min(w / 2 - 1, Math.round((w / 2) * Math.sqrt(1 - Math.pow(1 - k, 2)))), lw = Math.max(0, w / 2 - half); R(x0, cy - H + q, lw, 1, S1); R(x0 + w - lw, cy - H + q, lw, 1, S1); R(x0 + Math.max(0, lw - 5), cy - H + q, Math.min(5, lw), 1, SDD); R(x0 + w - lw, cy - H + q, Math.min(5, lw), 1, SDD); }
+    R(x0 + w / 2 - 4, cy - H, 8, 5, SL); }
+  // the channel, and the water still running in it
+  R(X0, Y0 - 20 * KY, 28 * KX, 4 * KY, S2); R(X0, Y0 - 20 * KY, 28 * KX, 2, '#f0e8d6'); R(X0, Y0 - 16 * KY - 2, 28 * KX, 2, SD); for (let q = 0; q < 14; q++) R(X0 + 6 + q * 14, Y0 - 20 * KY + 4, 1, 12, 'rgba(120,110,90,.3)');
+  R(X0 - 2, Y0 - 21 * KY, 28 * KX + 2, 3, '#f8f4ea'); R(X0 + 4, Y0 - 21 * KY + 3, 28 * KX - 4, 2, wat); for (let q = 0; q < 6; q++) { const u = still ? q / 6 : (T * 0.25 + q / 6) % 1; R(Math.round(X0 + 6 + u * (28 * KX - 20)), Y0 - 21 * KY + 3, 10, 1, watL); }
+  R(X0 + 28 * KX, Y0 - 19 * KY, 16, 8, S1); R(X0 + 28 * KX, Y0 - 19 * KY, 16, 1, SL); R(X0 + 28 * KX + 12, Y0 - 19 * KY + 6, 8, 6, S3);                                                 // the broken end of it, jagged
+  // the stub of the fourth, and where the rest lies
+  pier(36, -4);
+  for (const [bx, by, bw] of [[31, 3, 5], [35, 6, 6], [42, 5, 4], [45, 8, 5], [30, 8, 3], [48, 4, 4]]) { const x = X0 + bx * KX, y = Y0 + by * KY - 6; R(x, y, bw * KX, 14, S1); R(x, y, bw * KX, 2, SL); R(x + bw * KX - 4, y + 2, 4, 12, SD); R(x - 1, y + 14, bw * KX + 3, 1, 'rgba(0,0,0,.2)'); if (f.pegged) { R(x + 4, y + 5, 4, 1, '#a8261c'); R(x + 5, y + 4, 1, 4, '#a8261c'); } }
+  // ivy; and grass on the top of it
+  for (let q = 0; q < 16; q++) { const iy = Y0 - 12 * KY + q * 5; R(X0 + 25 * KX + (q % 3) * 3, iy, 8 - (q % 3) * 2, 5, ivy); R(X0 + 25 * KX + (q % 3) * 3, iy, 3, 1, shade(ivy, 1.25)); } for (let q = 0; q < 6; q++) R(X0 + 26 * KX + (q % 2) * 4, Y0 - 16 * KY + q * 3, 4, 4, ivy);
+  for (let q = 0; q < 6; q++) R(X0 + 1 * KX + (q % 2) * 3, Y0 - 2 * KY + q * 5, 4, 5, ivy); R(X0 + 37 * KX, Y0 - 6 * KY, 12, 10, shade(ivy, 1.15));
+  for (const gx of [2, 20, 9]) { R(X0 + gx * KX, Y0 - 21 * KY - 3, 20, 3, '#6f9a48'); R(X0 + gx * KX + 4, Y0 - 21 * KY - 5, 2, 3, '#86b058'); }
+  // the leak: out of the end and down; and the pool it has made
+  const LX = X0 + 29 * KX + 4, LT = Y0 - 19 * KY + 4;
+  R(LX, LT, 4, 160 - LT, watL); R(LX + 1, LT, 2, 160 - LT, '#d8ecf6'); if (!still) for (let q = 0; q < 7; q++) { const u = (T * 0.9 + q / 7) % 1; R(LX - 1 + (q % 3), Math.round(LT + u * (158 - LT)), 2, 5, '#ffffff'); }
+  landBlob(R, LX + 16, 163, 40, 6, '#5a9cc6'); R(LX - 14, 160, 56, 1, '#b4d6ea'); landBlob(R, LX + 16, 164, 30, 3, wat); if (!still) { for (let q = 0; q < 2; q++) { const u = (T * 0.6 + q * 0.5) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(LX + 2 - u * 16, 161 + q * 2, 8 + u * 32, 1, '#e6f3fa'); } ctx.globalAlpha = 1; const sp = Math.sin(T * 9) > 0 ? 2 : 0; R(LX - 3 - sp, 157, 2, 2, '#e6f3fa'); R(LX + 5 + sp, 157, 2, 2, '#e6f3fa'); }
+  // marked out for repair: the masons' pegs, with a rag on each, and a line run between them
+  if (f.pegged) { for (let q = 0; q < 9; q++) { const px = 124 + q * 52; R(px, 158, 2, 10, wood); R(px + 2, 158 + (!still && Math.sin(T * 5 + q) > 0 ? 1 : 0), 4, 2, '#c23b2e'); } R(124, 160, 420, 1, 'rgba(232,226,210,.5)'); }
+  // and, if the number was a true one, their scaffold on the stub
+  if (f.found) { const sx = X0 + 36 * KX; for (const px of [-10, PW + 6]) R(sx + px, 96, 3, 68, wood); for (const py of [108, 132]) { R(sx - 12, py, PW + 24, 3, woodL); R(sx - 12, py + 3, PW + 24, 1, wood); } landLimb(R, sx - 8, 164, sx + PW + 6, 110, 2, 2, wood, 0, 0); R(sx - 14, 132, 1, 32, wood); for (let q = 0; q < 7; q++) R(sx - 16, 136 + q * 4, 5, 1, woodL); R(sx + 4, 104, 20, 6, S2); R(sx + 4, 104, 20, 1, SL); }
+  // ---- the grass under it ----
+  R(0, 166, 590, 24, grass); for (let x = 0; x < 590; x += 4) R(x, 165 - ((x * 7) % 2), 3, 2, grassD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3, 1, i % 3 ? grassD : grassL);
+  landBlob(R, 300, 178, 180, 6, shade(grass, 0.93));
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 166, 590, 24, '#eef3f9'); R(X0 - 2, Y0 - 21 * KY - 2, 28 * KX + 2, 3, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [], st = { tunic: '#8a8a7a', skin: '#c9a080', hair: '#b8b4ac' };
+  // Strabo: along under it with his staff, sighting; he stops for whoever comes up to him
+  people.push([168, () => { const near = nearTo(209, 176, 80), u = still ? 0.3 : (T * 0.025) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, walk = !near && !f.tale && !still, sx = walk ? Math.round(180 + tri * 130) : 209, d = near ? (me.x > sx ? 1 : -1) : walk ? (u < 0.5 ? 1 : -1) : 1, sight = !walk && !near && !still && Math.sin(T * 0.7) > 0;
+    E.P(sx, 168, d, Object.assign({ moving: walk, walk: T * 5 }, st)); R(sx + d * 7 - (d < 0 ? 1 : 0), 124, 2, 44, '#c9a05a'); for (let q = 0; q < 7; q++) R(sx + d * 7 - (d < 0 ? 1 : 0), 128 + q * 6, 2, 1, q % 2 ? '#a8261c' : '#1c1310'); R(sx + d * 5 - (d < 0 ? 5 : 0), 124, 6, 2, '#c9a05a'); if (sight) R(sx + d * 4 - (d < 0 ? 1 : 0), 136, 2, 5, st.skin); R(sx - d * 6 - (d > 0 ? 3 : 0), 148, 4, 6, '#e8dcc0'); }]);
+  // a goatherd, bringing his goats through under it
+  if (day && !f.found) people.push([167, () => { const u = still ? 0.4 : (T * 0.012) % 1, gx = Math.round(-30 + u * 660), d = 1; E.P(gx, 167, d, { tunic: '#8a7a5a', skin: '#b8865c', hair: '#6a4a2a', moving: !still, walk: T * 5, item: 'staff' }); for (let q = 0; q < 3; q++) { const x = gx - 22 - q * 16, y = 166 + (q % 2) * 2, c = q === 1 ? '#8a7a66' : '#e8e2d2', hop = !still && Math.sin(T * 6 + q * 2) > 0.7 ? 1 : 0; R(x - 6, y - 9 - hop, 12, 6, c); R(x - 5, y - 3, 2, 3, shade(c, 0.7)); R(x + 3, y - 3, 2, 3, shade(c, 0.7)); R(x + 5, y - 13 - hop, 4, 5, c); R(x + 6, y - 15 - hop, 1, 2, '#5a5048'); R(x + 8, y - 15 - hop, 1, 2, '#5a5048'); } }]);
+  // the masons: one on the scaffold, one squaring a block; and their cook-fire under the arch
+  if (f.found && day) { people.push([112, () => { const hit = !still && Math.sin(T * 4) > 0.3; E.P(X0 + 36 * KX + 28, 108, -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#2a1c14' }); R(X0 + 36 * KX + 18, hit ? 90 : 84, 4, 3, '#8f8a84'); R(X0 + 36 * KX + 20, hit ? 93 : 87, 1, 8, wood); }]);
+    people.push([167.5, () => { const hit = !still && Math.sin(T * 4.4 + 2) > 0.4; E.P(456, 167, 1, { tunic: '#8a5a3a', skin: TOWN_SKINS[2], hair: '#6a4a2a' }); R(462, hit ? 150 : 144, 4, 3, '#8f8a84'); R(463, hit ? 153 : 147, 1, 8, wood); if (hit) { R(468, 150, 2, 1, '#ffffff'); R(472, 152, 2, 1, SL); } }]); }
+  if (f.found) people.push([182, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(282 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, SDD); } R(276, 179, 13, 2, '#3a2a1c'); for (const tx of [273, 291]) R(tx, 160, 1, 20, wood); R(273, 160, 19, 1, wood); R(282, 161, 1, 8, '#3a3f48'); R(277, 168, 11, 8, '#3a3f48'); R(276, 167, 13, 1, '#5a5f68'); if (!still) { E.flame(282, 180, 5); E.fire(282, 175, lit ? 22 : 10); } }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    else people.push([178, () => { E.P(560, 178, -1, townsman(6)); }]);
+  }
+  people.push(...landParty(E, { from: 0, mule: [28, 181], lanista: [80, 181],
+    at: [[60, 180], [44, 187], [28, 181], [12, 188], [70, 189], [4, 184], [52, 173], [36, 172]], rest: f.used ? (f.found ? AQUA_FIRE : AQUA_FILL) : null, sit: true,
+    held: (x, y, d) => { if (f.found) { R(x + d * 4 - (d < 0 ? 3 : 0), y - 15, 4, 2, '#b8703c'); return; } R(x + d * 4 - (d < 0 ? 5 : 0), y - 14, 6, 8, '#8a6a4a'); R(x + d * 4 - (d < 0 ? 5 : 0), y - 14, 6, 1, '#a8834a'); R(x + d * 6 - (d < 0 ? 1 : 0), y - 16, 2, 2, '#5a4326'); } }));      // (a skin, held under to fill)
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[AQUEDUCT.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
+
+// =====================================================================================================
+// THE GREAT WATERFALL
+// In the High Fells: a mountain of its own, and the water coming down its face in two leaps, out of a cleft it has
+// cut: the upper one narrow, a shelf, and then the lower, broader, into the pool it has dug at the foot. It is
+// stood under, at the foot of the grey rock, with the pines either side. Behind the lower leap there is a dry cave.
+// The men who built the aqueduct cut a mark in its back wall. It is also in use: there is a man sat on a rock by
+// the pool who is not fishing.
+// =====================================================================================================
+const WATERFALL = { name: 'The great waterfall' };
+const FALL_STAND = [[286, 170, 1], [300, 174, 1], [316, 170, -1], [330, 174, -1], [272, 174, 1], [344, 172, -1], [308, 178, 1], [258, 172, 1]];      // (where under it each man stands)
+function fallFacts() {
+  const t = (wildMap().tales || {}).surveyor || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WATERFALL.name);
+  return { t, end, open: !t.done, found: end === 'found', guessed: end === 'guessed', shared: end === 'shared', smug: !t.done || end === 'shared' || end === 'guessed', used: (wildMap().used || {})[WATERFALL.name] === G.day,
+    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+}
+LAND_SCENES[WATERFALL.name] = { key: 'land_fall', facts: fallFacts,
+  // the wet rock and shingle at the edge of the pool
+  walk: { top: 168, foot: 188, start: [80, 181],
+    blocks(f) { const out = []; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [500, 168, 590, 188] : [540, 174, 556, 179]); return out; },
+    rest(f) { const sc = landOn(), now = sceneClock(); if (!sc) return null;
+      return sc.underT !== undefined && (sc.underEnd === undefined || now < sc.underEnd) ? FALL_STAND : null; } },
+  spots(f) {
+    const out = [];
+    if (f.tale) out.push({ id: 'tale', name: 'Go in behind the fall', box: [252, 104, 282, 160], at: [262, 172], mark: [266, 96], go: () => landMeet(f.tale) });
+    if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [500, 134, 590, 188] : [536, 138, 560, 182], at: f.errand.kind === 'errand_fight' ? [486, 182] : [524, 182], mark: f.errand.kind === 'errand_fight' ? [534, 128] : [548, 132], go: () => landMeet(f.errand) });
+    if (!f.tale) out.push({ id: 'cave', name: 'The cave behind the fall', box: [252, 104, 282, 160], at: [262, 172], look: f.found ? 'Dry, and empty now but for a ring of ash. On the back wall: a line, a number, and the initials of the man who cut it.' : f.smug ? 'There is a way in at the side, dry-shod, if you know it. There is a light behind the water that is not daylight.' : 'There is a way in at the side, dry-shod, if you know it.' });
+    if (f.smug) out.push({ id: 'man', name: 'A man on a rock', box: [404, 132, 430, 166], at: [392, 176], look: 'He has a line in the water with no hook on it, and a cudgel beside him. He says good day, and watches where you look.' });
+    out.push({ id: 'fall', name: 'The fall', box: [286, 0, 328, 100], look: 'Out of a cleft under the snow, and down in two leaps. Cold enough to stop the breath. It takes a week off a man.' });
+    out.push({ id: 'pool', name: 'The pool', box: [330, 150, 400, 168], at: [366, 176], look: 'Green where it is deep, and white where it is beaten. The trout in it are the size of a forearm, and know it.' });
+    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    return out;
+  } };
+PLACE_SCENES.land_fall = { wild: true, draw(E) {
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = fallFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const LIT = '#a2aab4', MID = '#7d8692', DARK = '#646c78', DEEP = '#4a515c', BLK = '#2f343c', W1 = '#9ccbe8', W2 = '#d8ecf6', W3 = '#7fb6d8', jg = (i, k) => wildHash(i, 41, 4200 + k);
+  const scn = (() => { const s = landOn(); return s && s.name === WATERFALL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  // what the place remembers while it is looked at: the fall just to be stood under (underT)
+  if (scn && !still) { if (scn.usedWas === false && f.used) { scn.underT = T; scn.underEnd = undefined; } if (scn.underT !== undefined && scn.underEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.underT > 9) scn.underEnd = T + 8; } }
+  if (scn) scn.usedWas = !!f.used;
+  const under = !!scn && scn.underT !== undefined && (scn.underEnd === undefined || T < scn.underEnd), lit = night > 0.4, day = (1 - night) * (1 - (wx.over || 0) * 0.7);
+  // ---- the mountain: its face, from the foot of it ----
+  const CX = 306;
+  for (let i = 0; i < 166; i++) { const fr = (i + 1) / 166, half = Math.max(1, Math.round(300 * Math.pow(0.34 + fr * 0.66, 1.3) + (jg(i, 1) - 0.5) * (4 + fr * 10))), px = Math.round(CX + 10 * (1 - fr)), yy = i, snL = i < 20 + Math.round((jg(i, 2) - 0.5) * 8), snR = i < 12 + Math.round((jg(i, 3) - 0.5) * 6);
+    R(px - half, yy, half, 1, snL ? '#f4f6fa' : LIT); R(px, yy, half + 1, 1, snR ? '#c9d2de' : DARK);
+    for (let q = 0; q < 9; q++) { if (!snL && jg(i * 7 + q, 8) > 0.45) R(px - half + Math.floor(jg(i * 5 + q, 9) * Math.max(1, half - 8)), yy, 4 + Math.floor(jg(i + q, 10) * 14), 1, MID); if (!snR && jg(i * 3 + q, 11) > 0.5) R(px + 1 + Math.floor(jg(i * 9 + q, 12) * Math.max(1, half - 8)), yy, 4 + Math.floor(jg(i + q, 13) * 14), 1, DEEP); }      // the beds of the rock, broken
+    if (!snL && jg(i, 4) > 0.55) R(px - Math.round(half * (0.2 + jg(i, 5) * 0.7)), yy, 6, 1, '#b8c0c8'); if (!snR && jg(i, 6) > 0.55) R(px + Math.round(half * (0.2 + jg(i, 7) * 0.7)), yy, 6, 1, DEEP); }
+  for (const [sx, sy, sw] of [[230, 30, 22], [212, 44, 14], [250, 22, 12], [372, 28, 14], [392, 42, 10], [180, 60, 12]]) R(sx, sy, sw, 2, sx > 306 ? '#c9d2de' : '#f4f6fa');      // snow lying in the high gullies
+  for (let q = 0; q < 40; q++) R(196 + Math.floor(q / 8), 16 + q, 2, 1, '#b4d6ea');                                                                                             // a thread of meltwater on the lit face
+  // its knees, either side of the fall; and pines on them
+  const knee = (cx, mw, mh, lean, k) => { for (let i = 0; i < mh; i++) { const fr = (i + 1) / mh, half = Math.max(1, Math.round((mw / 2) * Math.pow(fr, 0.9) + (jg(i, k) - 0.5) * 6)), px = Math.round(cx + lean * mw * (1 - fr)), yy = 166 - mh + i; R(px - half, yy, half, 1, LIT); R(px, yy, half + 1, 1, DARK); if (jg(i, k + 1) > 0.5) R(px - half + Math.floor(jg(i, k + 2) * half), yy, 8, 1, MID); if (jg(i, k + 3) > 0.5) R(px + Math.floor(jg(i, k + 4) * half), yy, 8, 1, DEEP); } };
+  knee(470, 220, 96, -0.15, 40); knee(120, 200, 80, 0.15, 50);
+  const pine = (x, y, h) => { R(x, y - 3, 2, 5, '#3a2416'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 8), sw = still ? 0 : Math.round(Math.sin(T * 1.1 + x) * gust * 2 * (1 - q / h)); R(x + 1 - w + sw, y - h + q - 2, w * 2, 3, q % 2 ? '#2d5236' : '#21402a'); R(x + 1 - w + sw, y - h + q - 2, 2, 3, '#3a6442'); } };
+  for (const [px, py, ph] of [[40, 150, 34], [76, 140, 30], [112, 128, 28], [150, 138, 32], [186, 150, 26], [430, 146, 30], [466, 128, 30], [502, 120, 28], [540, 136, 34], [574, 150, 30], [20, 160, 26], [214, 160, 22], [404, 158, 22]]) pine(px, py, ph);
+  // ---- the cleft the water has cut: dark rock either side of it, all the way down ----
+  for (let q = 0; q < 166; q++) { const wd = 48 + (q > 82 ? 14 : 0) + (q % 12 === 0 ? 4 : 0) + Math.round((jg(q, 20) - 0.5) * 4); R(CX - (wd >> 1), q, wd, 1, q % 4 === 1 ? DARK : DEEP); }
+  // the cave behind the lower leap; and, when it is in use, the fire in it
+  R(CX - 34, 108, 68, 54, BLK); R(CX - 30, 112, 60, 50, '#1c2026');
+  if (f.smug && !still) { const k = 0.5 + 0.3 * Math.sin(T * 7) * Math.sin(T * 3.3); ctx.globalAlpha = (lit ? 0.5 : 0.22) * k; landBlob(R, CX, 146, 24, 14, '#e8762a'); landBlob(R, CX, 150, 12, 7, '#f5c04a'); ctx.globalAlpha = 1; }
+  if (f.found) { R(CX - 8, 132, 16, 1, '#b8c0c8'); R(CX - 3, 136, 2, 5, '#b8c0c8'); R(CX + 2, 136, 4, 1, '#b8c0c8'); R(CX + 2, 136, 1, 5, '#b8c0c8'); R(CX + 2, 140, 4, 1, '#b8c0c8'); }      // (the mark, on the back wall: a line, and a number)
+  // the upper leap, narrow, out of the cleft's mouth
+  const leap = (x0, w, y0, y1, ph) => { R(x0, y0, w, y1 - y0, W1); R(x0 + Math.round(w * 0.2), y0, Math.round(w * 0.35), y1 - y0, W2); R(x0 + w - Math.max(2, Math.round(w * 0.16)), y0, Math.max(2, Math.round(w * 0.16)), y1 - y0, W3);
+    if (!still) for (let q = 0; q < Math.round(w * 0.8); q++) { const u = (T * 1.3 + q / (w * 0.8) + ph) % 1; R(x0 + 1 + (q * 7) % (w - 2), Math.round(y0 + u * (y1 - y0 - 6)), 2, 7, q % 2 ? '#ffffff' : W2); } };
+  leap(CX - 9, 18, 0, 90, 0);
+  // the shelf
+  R(CX - 42, 88, 40, 8, '#b8c0c8'); R(CX - 42, 96, 46, 4, DEEP); R(CX + 14, 90, 22, 8, DARK); R(CX - 18, 84, 36, 8, '#e6f3fa'); R(CX - 12, 80, 22, 4, '#ffffff'); if (!still) for (let q = 0; q < 6; q++) { const u = (T * 0.8 + q / 6) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(CX - 16 + q * 6 + Math.sin(q) * 3, 84 - u * 10, 4, 3, '#ffffff'); } ctx.globalAlpha = 1;
+  // then the lower leap, broader, with the dark of the cave showing through it at the edges
+  leap(CX - 22, 44, 92, 160, 0.4); ctx.globalAlpha = 0.22; R(CX - 22, 110, 44, 50, '#1c2026'); ctx.globalAlpha = 1; if (f.smug && !still) { ctx.globalAlpha = 0.14 + 0.06 * Math.sin(T * 5); R(CX - 14, 132, 28, 26, '#f5c04a'); ctx.globalAlpha = 1; }
+  // ---- the pool it has dug at the foot, the rocks round it, and where it runs away ----
+  landBlob(R, CX + 6, 162, 110, 7, '#3f8a8a'); landBlob(R, CX + 6, 162, 96, 5, '#5aa6a6'); landBlob(R, CX, 160, 44, 4, '#e6f3fa'); R(CX + 80, 162, 220, 5, '#5aa6a6'); R(CX + 80, 162, 220, 1, '#9fd8d0'); R(CX + 80, 166, 220, 1, '#3f8a8a');
+  if (!still) { for (let q = 0; q < 3; q++) { const u = (T * 0.6 + q * 0.33) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(Math.round(CX - 30 - u * 50), 160 + q, Math.round(60 + u * 100), 1, '#e6f3fa'); } ctx.globalAlpha = 1; for (let q = 0; q < 8; q++) { const u = (T * 0.3 + q * 0.125) % 1; R(Math.round(CX + 90 + u * 200), 163 + (q % 3), 8, 1, '#dff4f0'); } }
+  for (const [rx, ry, rw] of [[216, 164, 16], [236, 158, 10], [394, 158, 12], [418, 164, 16], [200, 158, 8], [444, 160, 9]]) { landBlob(R, rx, ry, rw, Math.round(rw * 0.55), MID); R(rx - rw + 3, ry - Math.round(rw * 0.55), rw, 2, LIT); R(rx + 2, ry + 1, rw - 3, Math.round(rw * 0.4), DARK); }
+  // the spray, standing off it; and, when the sun is on it, a bow in the spray
+  if (!still) for (let q = 0; q < 9; q++) { const u = (T * 0.25 + q / 9) % 1; ctx.globalAlpha = 0.34 * (1 - u); R(Math.round(CX - 50 + q * 12 + Math.sin(u * 5 + q) * 8), Math.round(156 - u * 40), 10 + Math.round(u * 10), 6, '#ffffff'); } ctx.globalAlpha = 1;
+  if (day > 0.6 && sky.sun && !still) { const cols = ['#e86a6a', '#e8b45a', '#e8e06a', '#7ac87a', '#6aa8e8', '#9a7ad8']; for (let c = 0; c < 6; c++) for (let a = 0.2; a < 2.94; a += 0.025) { ctx.globalAlpha = 0.13 * Math.sin((a - 0.2) / 2.74 * Math.PI); R(Math.round(CX + Math.cos(a) * (96 - c * 2)), Math.round(164 - Math.sin(a) * (58 - c * 2)), 3, 2, cols[c]); } ctx.globalAlpha = 1; }
+  // an eagle, a long way up
+  if (night < 0.4 && !(wx.rain > 0.3)) { const ex = 110 + (still ? 0 : Math.round(Math.sin(T * 0.12) * 60)), ey = 30 + (still ? 0 : Math.round(Math.cos(T * 0.24) * 8)), tl = !still && Math.sin(T * 0.24) > 0 ? 1 : 0; R(ex, ey, 4, 2, '#3a2a1c'); R(ex - 6, ey - tl, 6, 1, '#3a2a1c'); R(ex + 4, ey + tl - 1, 6, 1, '#3a2a1c'); R(ex + 3, ey, 2, 1, '#e8e2d2'); }
+  // ---- the wet rock and shingle at the edge ----
+  R(0, 166, 590, 24, '#6a7078'); for (let x = 0; x < 590; x += 5) R(x, 165 - ((x * 7) % 2), 4, 2, DARK); for (let i = 0; i < 150; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3 + (i % 3), 1 + (i % 4 === 0 ? 1 : 0), [MID, LIT, DARK][i % 3]);
+  for (let i = 0; i < 12; i++) { const gx = (i * 173 + 12) % 580; if (gx > 180 && gx < 440) continue; const sw = still ? 0 : Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, 164, 1, 5, '#5a7a4a'); R(gx + 2 + sw, 161, 1, 8, '#7a9a5a'); }
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.5 * E.snow; R(0, 166, 590, 24, '#eef3f9'); ctx.globalAlpha = 1; }
+  // ---- whoever is here ----
+  const people = [];
+  // the man on the rock, who is not fishing: he turns to watch whoever goes near the fall
+  if (f.smug && night < 0.9) people.push([165, () => { const d = me && me.x < 400 ? -1 : 1; landSitter(R, 418, 152, d, { tunic: '#5a5a4a', skin: TOWN_SKINS[2], hair: '#1e1612', turn: false }); R(418 + d * 6 - (d < 0 ? 1 : 0), 122, 1, 22, '#8a6a3a'); R(418 + d * 7 - (d < 0 ? 1 : 0), 122, 1, 40, 'rgba(232,226,210,.5)'); R(418 - d * 9 - (d > 0 ? 2 : 0), 144, 3, 14, '#5a4326'); R(418 - d * 10 - (d > 0 ? 3 : 0), 142, 5, 4, '#5a4326'); }]);
+  if (f.errand) {
+    if (f.errand.kind === 'errand_fight') people.push([182, () => { const up = !still && Math.sin(T * 0.6) > 0.4 ? 2 : 0; landBlob(R, 540, 172 - up, 26, 9 + up, '#5a4a3a'); R(512, 160 - up, 12, 10, '#5a4a3a'); R(511, 157 - up, 3, 4, '#5a4a3a'); R(520, 157 - up, 3, 4, '#5a4a3a'); R(508, 166 - up, 6, 4, '#4a3a2a'); R(514, 163 - up, 2, 1, '#1c1310'); for (const lx of [524, 536, 550, 560]) R(lx, 178, 4, 8, '#4a3a2a'); }]);      // what comes down to the pool to drink: a bear
+    else people.push([178, () => { E.P(548, 178, -1, Object.assign({ item: 'staff' }, townsman(1))); }]);
+  }
+  people.push(...landParty(E, { from: 0, mule: [28, 181], lanista: [80, 181],
+    pose: (x, y, d, look) => { const sh = still ? 0 : Math.round(Math.sin(T * 14 + x) * 0.6); R(x - 5, y - 16, 10, 12, look.skin); E.P(x + sh, y, d, Object.assign({}, look, { tunic: look.skin })); R(x - 4 + sh, y - 12, 8, 5, '#e8e2d2'); R(x - 5, y - 34, 2, 8, look.skin); R(x + 4, y - 34, 2, 8, look.skin);      // (stripped to a cloth, his arms up in it)
+      if (!still) for (let q = 0; q < 4; q++) { const u = (T * 2 + q / 4 + x) % 1; R(x - 5 + q * 3, Math.round(y - 44 + u * 40), 1, 6, '#ffffff'); } R(x - 7, y - 1, 14, 2, '#e6f3fa'); },
+    at: [[60, 180], [44, 187], [28, 181], [12, 188], [70, 189], [4, 184], [52, 173], [36, 172]], rest: null }));
+  people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  { const spots = LAND_SCENES[WATERFALL.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+} };
