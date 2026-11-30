@@ -4980,11 +4980,13 @@ function provStep(dt) {
     return;
   }
   const here = tied ? null : wildSites().find(s => Math.hypot(s.x - F.x, s.y - F.y) < 13);
-  if (here && F.at !== here.id) { F.at = here.id; if (wildVisit(here)) { villageStill(); save(); showEvent(); return; } }
+  // (what waits at a landmark that has a picture of its own is not sprung on the column as it comes up: the place is gone up to, below, and whoever it is stands there with a mark over him until he is spoken to: lands.js)
+  const pictured = here && typeof landSiteScene === 'function' ? landSiteScene(here) : null;
+  if (here && !pictured && F.at !== here.id) { F.at = here.id; if (wildVisit(here)) { villageStill(); save(); showEvent(); return; } }
   else if (!here) F.at = null;
   // A landmark that has a picture of its own (lands.js): the column stopping at it goes up to it, as it goes in at a
   // door; marching by does not. Having come away, it does not go straight back unless it is sent (the button beside the map).
-  { const lm = typeof LAND_SCENES !== 'undefined' ? landmarkHere() : null;
+  { const lm = typeof LAND_SCENES !== 'undefined' ? landmarkHere() || pictured : null;
     if (!lm) F.spot = null;
     else if (LAND_SCENES[lm] && F.spot !== lm && !prov.path && !kx && !ky && !camped) { landEnter(lm); return; } }
   if (moved && !tied && wildWalked(moved)) { villageStill(); save(); showEvent(); }      // something on the road: when it is settled the column goes on to where it was bound

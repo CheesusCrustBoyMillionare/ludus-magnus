@@ -17,11 +17,13 @@ function landSites(name) {
   const p = landmarkAt(name); if (!p) return [];
   return wildSites().filter(s => Math.hypot(s.x - p.x, s.y - p.y) < 16 && siteLive(s));
 }
+// The landmark with a picture that a place on the map stands at, if it stands at one: what waits there is met in the picture.
+function landSiteScene(s) { for (const n in LAND_SCENES) { const p = landmarkAt(n); if (p && Math.hypot(p.x - s.x, p.y - s.y) < 16) return n; } return null; }
 // The landmark a matter belongs to, if it is one with a picture and the column is standing at it: the story or the
 // quest of the place; or, while the place is being looked at, whatever a quest done there leaves to be settled.
 function landEventHere(pe) {
   if (!pe || typeof G === 'undefined' || !G || !G.field) return null;
-  const n = landmarkHere(); if (!n || !LAND_SCENES[n]) return null;
+  const n = (landOn() && landOn().name) || landmarkHere(); if (!n || !LAND_SCENES[n]) return null;
   if (pe.c && pe.c.sid !== undefined) { const s = siteById(pe.c.sid), p = landmarkAt(n); return s && p && Math.hypot(s.x - p.x, s.y - p.y) < 16 ? n : null; }
   return landOn() && landOn().name === n && /^wAfter_/.test(pe.id) ? n : null;
 }
@@ -66,13 +68,13 @@ const landIdle = () => { const sc = landOn(), pe = G.pendingEvent; return !!sc &
 function landSpot(id) {
   const sc = landOn(); if (!sc || !landIdle()) return;
   const s = landSpots().find(x => x.id === id); if (!s) return;
-  if (s.go) {
-    const W = landWalkOf(), P = sc.party;      // where the place can be walked about, he goes over to it first
-    if (W && P && s.at) { const L = LAND_SCENES[sc.name], g = s.at[0] < 10 ? { x: s.at[0], y: clamp(P.me.y, W.top, W.foot) } : landFree(W, W.blocks(L.facts()), s.at[0], s.at[1]); if (g && Math.hypot(g.x - P.me.x, g.y - P.me.y) > 3) { P.goal = g; P.then = s.go; P.stuck = 0; prov.dirty = true; return; } }
-    s.go(); return;
-  }
-  sc.look = `<b>${s.name}.</b> ${s.look}`;
-  SFX.ui('tick'); landPaintPanel();
+  // Where the place can be walked about he goes over to it first, whatever it is: to where the spot says (at), or to
+  // the nearest ground under it; and only when he is there is it spoken to, or looked at and described.
+  const W = landWalkOf(), P = sc.party, cx = (s.box[0] + s.box[2]) / 2;
+  const act = s.go || (() => { if (landOn() !== sc) return; if (P && Math.abs(cx - P.me.x) > 2) P.me.d = cx > P.me.x ? 1 : -1; sc.look = `<b>${s.name}.</b> ${s.look}`; SFX.ui('tick'); landPaintPanel(); });
+  if (W && P) { const B = W.blocks(LAND_SCENES[sc.name].facts()), g = s.at ? (s.at[0] < 10 ? { x: s.at[0], y: clamp(P.me.y, W.top, W.foot) } : landFree(W, B, s.at[0], s.at[1])) : landFree(W, B, cx, s.box[3] + 6);
+    if (g && Math.hypot(g.x - P.me.x, g.y - P.me.y) > 3) { P.goal = g; P.then = act; P.stuck = 0; prov.dirty = true; return; } }
+  act();
 }
 // Meeting whoever is waiting here: the story or the quest of the place is raised, as walking up to it raises it.
 function landMeet(site) {
@@ -283,7 +285,7 @@ function landParty(E, o) {
     const P = sc.party || (sc.party = landPartyNew(W)), me = P.me;
     if (P.goal && !P.then && me.moving && me.x > 8) draw.push([0, () => { const c = E.ctx(); c.globalAlpha = 0.45 + 0.35 * Math.sin(T * 6); R(P.goal.x - 4, P.goal.y - 1, 9, 2, '#f5d584'); R(P.goal.x - 2, P.goal.y - 2, 5, 4, '#f5d584'); c.globalAlpha = 1; }]);      // where he has been sent, marked on the ground
     men.forEach(g => { const m = P.men[g.id]; if (!m) return; const look = lookOf(g), x = Math.round(m.x), y = Math.round(m.y);
-      draw.push([m.y, () => (!m.pose && o.wade && o.wade(x, y, m.d, look) ? null : !m.pose ? E.P(x, y, m.d, Object.assign({ moving: m.moving, walk: m.walk }, look, o.carry && m.moving ? { item: o.carry } : {})) : o.pose ? o.pose(x, y, m.d, look) : m.pose === 'sit' || o.sit ? landSitter(R, x, y, m.d, look) : landLier(R, x, y, m.d, look))]);
+      draw.push([m.y, () => (!m.pose && o.wade && o.wade(x, y, m.d, look, m) ? null : !m.pose ? E.P(x, y, m.d, Object.assign({ moving: m.moving, walk: m.walk }, look, o.carry && m.moving ? { item: o.carry } : {})) : o.pose ? o.pose(x, y, m.d, look) : m.pose === 'sit' || o.sit ? landSitter(R, x, y, m.d, look) : landLier(R, x, y, m.d, look))]);
       if (m.pose && o.sit && o.held) draw.push([m.y + 0.1, () => o.held(x, y, m.d)]); });      // (taking their ease as the place has it: o.pose paints it, or o.sit says they sit to it, with o.held in the hand)
     draw.push([me.y + 0.2, () => master(Math.round(me.x), Math.round(me.y), me.d, me.moving, me.walk)]);
     return draw;
@@ -888,6 +890,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
 // anybody looks, since that is where he went; and he is in it for good if that is how his story ended. What keeps
 // him there is at the far side, in the steam, and is not often seen.
 // =====================================================================================================
+const SPRING_BANK = [[190, 181, 1], [206, 186, 1], [222, 181, 1], [174, 186, 1], [238, 186, 1], [158, 181, 1], [254, 181, 1], [142, 186, 1]];      // (where on the bank each man stands to get out of his tunic)
 const SPRING = { name: 'The hot spring' }, SPRING_BATHE = [[330, 158], [356, 154], [264, 159], [376, 160], [322, 149], [258, 148], [346, 163], [278, 163]];      // (where in the basin each man soaks)
 function springFacts() {
   const t = (wildMap().tales || {}).miller || { step: 0 }, end = t.end || '', sites = landSites(SPRING.name), gone = end === 'dragged' || end === 'home';
@@ -901,7 +904,9 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
       if (f.errand && f.errand.kind !== 'errand_fight') out.push(f.errand.kind === 'errand_fetch' ? [476, 170, 508, 181] : [488, 177, 500, 182]);
       return out; },
     // (told to drag the miller out, two of them go in after him; a soak, and they are all in it)
-    rest(f) { const sc = landOn(); if (sc && sc.endKind === 'dragged' && sceneClock() - sc.endT < 4.2) return [[286, 158, 1], [312, 158, -1]]; return f.used ? SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]) : null; } },
+    rest(f) { const sc = landOn(); if (sc && sc.endKind === 'dragged' && sceneClock() - sc.endT < 4.2) return [[286, 158, 1], [312, 158, -1]]; if (!f.used) return null;
+      if (sc && sc.soakT !== undefined && (sc.stripT === undefined || sceneClock() < sc.stripT + 2)) return SPRING_BANK;      // (first to the bank, and out of their tunics there: stripT is when they began)
+      return SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]); } },
   spots(f) {
     const out = [], st = landUseState(SPRING.name);
     if (f.tale) out.push({ id: 'tale', name: 'Speak to the miller', box: [284, 136, 314, 160], at: [298, 171], mark: [299, 132], go: () => landMeet(f.tale) });
@@ -924,6 +929,12 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   const scn = (() => { const s = landOn(); return s && s.name === SPRING.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   if (scn && !still && scn.stepWas === 1 && f.t.step === 2 && scn.endT === undefined) { scn.endT = T; scn.endKind = f.t.end || 'stayed'; scn.pearl = !!(scn.told && /pearl/.test(scn.told.html)); }
   if (scn) scn.stepWas = f.t.step;
+  // a soak asked for while the place is looked at (soakT): they go to the bank, and when they are all there (stripT) the tunics come off over their heads, on to a heap, and they go in
+  if (scn && !still && scn.usedWas === false && f.used) { scn.soakT = T; scn.stripT = undefined; }
+  if (scn) scn.usedWas = !!f.used;
+  if (scn && scn.soakT !== undefined && scn.stripT === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.soakT > 8) scn.stripT = T; }
+  const stripU = scn && scn.soakT !== undefined ? (scn.stripT === undefined ? -1 : T - scn.stripT) : 99, heap = f.used && stripU > 0.9;
+  const bareMan = (x, y, d, look, mv, walk) => { E.P(x, y, d, { staff: 1, tunic: look.skin, skin: look.skin, hair: look.hair, moving: !!mv, walk: walk || 0 }); R(x - 4, y - 17, 8, 6, '#e8e2d2'); R(x - 4, y - 17, 8, 1, '#f8f4ea'); R(x - 4, y - 12, 8, 1, '#c9c2ae'); };      // (a man in nothing but the cloth round his middle)
   const endU = scn && scn.endT !== undefined ? T - scn.endT : 99, endKind = scn ? scn.endKind : '', leaving = endKind === 'dragged' || endKind === 'home', outAt = endKind === 'dragged' ? 3 : 1.2, inWater = (x, y) => ((x - 300) / 102) ** 2 + ((y - 153) / 11.5) ** 2 < 1;
   // ---- the fells: rock standing up out of the turf on either hand ----
   const crag = (x0, x1, top, seed) => { for (let x = x0; x < x1; x += 2) { const k = (x - x0) / (x1 - x0), arch = Math.sin(k * Math.PI), h = Math.round(122 - (122 - top) * Math.pow(arch, 0.8) * (0.86 + 0.14 * Math.sin(x * 0.045 + seed * 2.1)) + Math.sin(x * 0.11 + seed) * 4 + Math.sin(x * 0.31 + seed * 3) * 2 + (wildHash(x >> 2, seed, 2401) - 0.5) * 3); if (h >= 122) continue; R(x, h, 2, 122 - h, rock); R(x, h, 2, 2, rockL); const far = sun > 0 ? k : 1 - k, sh = far > 0.5 + 0.12 * Math.sin(x * 0.07 + seed); if (sh) R(x, h + 2, 2, 120 - h, far > 0.74 ? rockD : (x >> 1) % 2 || far > 0.64 ? '#7a828e' : rockM); for (let y = h + 6 + ((x * 7) % 9); y < 122; y += 11) R(x, y, 2, 1, sh ? '#565e6a' : rockM); if (E.snow > 0.03) { ctx.globalAlpha = E.snow; R(x, h, 2, 2, '#fbfcfe'); ctx.globalAlpha = 1; } } };
@@ -979,7 +990,7 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
     const x = Math.round(nx), d = i % 2 ? 1 : -1; R(x - 3, ly, 6, 1, '#6a7a4a'); R(x + d * 3, ly, 2, 1, '#7a8a5a'); R(x - d * 6, ly, 3, 1, '#5a6a3e'); R(x - 2, ly + 1, 1, 1, '#5a6a3e'); R(x + 2, ly - 1, 1, 1, '#5a6a3e'); });
   // ---- whoever is here ----
   const people = [];
-  people.push([174, () => { R(196, 172, 16, 5, rockM); R(196, 172, 16, 1, rockL); R(198, 168, 10, 4, '#b8a888'); R(198, 168, 10, 1, '#d8c8a8'); R(210, 175, 5, 2, '#6b4526'); if (f.used) { R(170, 174, 20, 5, '#8a3a2e'); R(170, 174, 20, 1, '#a84a3a'); R(176, 171, 10, 3, '#7a2e24'); R(190, 177, 6, 2, '#6b4526'); } }]);      // clothes on a stone; and the school's, in a heap, when the school is in the water
+  people.push([174, () => { R(196, 172, 16, 5, rockM); R(196, 172, 16, 1, rockL); R(198, 168, 10, 4, '#b8a888'); R(198, 168, 10, 1, '#d8c8a8'); R(210, 175, 5, 2, '#6b4526'); if (heap) { R(118, 176, 24, 5, '#8a3a2e'); R(118, 176, 24, 1, '#a84a3a'); R(124, 172, 12, 4, '#7a2e24'); R(124, 172, 12, 1, '#a84a3a'); R(142, 179, 6, 2, '#6b4526'); R(112, 180, 5, 2, '#6b4526'); } }]);      // clothes on a stone; and the school's, in a heap, when the school is in the water
   if (leaving && endU >= outAt) { const k = clamp((endU - outAt) / 3.4, 0, 1), from = [298, 168], to = endKind === 'dragged' ? [226, 182] : [214, 180], gx = Math.round(from[0] + (to[0] - from[0]) * k), gy = Math.round(from[1] + (to[1] - from[1]) * k), mv = k < 1 && !still;      // the miller, out of it: hauled by two of the school, or on his own feet, and standing on the bank in a cloth, running with water
     people.push([gy, () => { E.P(gx, gy, mv ? -1 : nearTo(gx, gy, 200) && me.x > gx ? 1 : -1, { staff: 1, tunic: '#e8e2d2', skin: '#e8a58c', hair: '#8a8a8a', moving: mv, walk: T * 9 }); if (!still && endU < outAt + 14) for (let q = 0; q < 3; q++) { const u = (T * 1.6 + q * 0.33) % 1; R(gx - 4 + q * 4, gy - 10 + Math.round(u * 9), 1, 2, hotL); } }]); }
   if (f.errand) {
@@ -988,9 +999,14 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
     else people.push([180, () => E.P(494, 180, -1, townsman(3))]);
   }
   const bathe = SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]);
-  people.push(...landParty(E, { from: 0, graze: true, wade: (x, y, d, look) => (inWater(x, y) ? (head(x, y, { skin: look.skin, hair: look.hair, d }), true) : false), mule: [30, 182], lanista: [172, 186],
+  people.push(...landParty(E, { from: 0, graze: true, wade: (x, y, d, look, m) => (inWater(x, y) ? (head(x, y, { skin: look.skin, hair: look.hair, d }), true) : stripU >= 0.9 && stripU < 99 && f.used ? (bareMan(x, y, d, look, m.moving, m.walk), true) : false), mule: [30, 182], lanista: [172, 186],
     at: [[150, 184], [128, 188], [106, 183], [84, 188], [62, 184], [118, 177], [96, 176], [48, 189]],
-    rest: f.used ? bathe : null, pose: (x, y, d, look) => head(x, y, { skin: look.skin, hair: look.hair, d, shut: true }) }));
+    rest: f.used ? bathe : null, pose: (x, y, d, look) => {
+      if (stripU >= 2 || !f.used) { head(x, y, { skin: look.skin, hair: look.hair, d, shut: true }); return; }
+      if (stripU < 0) { E.P(x, y, d, look); return; }                                                             // on the bank, waiting for the rest
+      bareMan(x, y, d, look);
+      if (stripU < 0.9) { const k = stripU / 0.9, ty = Math.round(y - 30 - k * 16); R(x - 5, ty, 10, Math.max(3, Math.round(12 * (1 - k * 0.6))), '#8a3a2e'); R(x - 5, ty, 10, 1, '#a84a3a'); R(x - 6, y - 36 - Math.round(k * 6), 2, 9, look.skin); R(x + 4, y - 36 - Math.round(k * 6), 2, 9, look.skin); } } }));      // the tunic, going up over his head
+
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   // ---- the steam off it: more of it in the cold, and at night ----
   { const n = 16 + (SE === 3 ? 10 : 0) + Math.round(night * 6), src = [[300, 150, 96], [300, 150, 96], [480, 106, 34], [424, 124, 8]];
