@@ -2120,7 +2120,12 @@ test('rival houses: at the greatest arena the best man of each trains on past th
   for (let i = 0; i < 30; i++) houseTick();
   assert(G.houses.every(H => H.roster.every(g => statSum(g) <= ENEMY_BUDGET[2] * 1.2 && STATS.every(k => g.stats[k] <= MADE_CAP))), 'below the greatest arena nobody goes past what its men are');
   G.fame = TIERS[3].fame;
-  for (let i = 0; i < 40; i++) houseTick();
+  // A house's best man may die in another arena (houseTick), and whoever is its best after him needs some games to train
+  // up to the peak. So the houses are watched for forty games, and then until the best man of every one of them has
+  // been its best for ten games running: more than the seven it can take him from where the rest stop.
+  { const held = {}, was = {}; let n = 0;
+    do { houseTick(); n++; for (const H of G.houses) { const b = houseChampion(H); held[H.id] = b && was[H.id] === b ? held[H.id] + 1 : 0; was[H.id] = b; } } while (n < 40 || (n < 600 && !G.houses.every(H => held[H.id] >= 10)));
+    assert(G.houses.every(H => held[H.id] >= 10), 'no stretch of ten games in which every house kept its best man'); }
   const bests = G.houses.map(houseChampion);
   assert(bests.every(g => statSum(g) >= RIVAL_PEAK - 4 && statSum(g) <= RIVAL_PEAK + 1 && STATS.every(k => g.stats[k] <= madeCap(RIVAL_PEAK))) && bests.some(g => STATS.some(k => g.stats[k] > MADE_CAP)), 'there the best of each house reaches its peak, and some of them have a skill past twenty: ' + bests.map(statSum).join());
   assert(RIVAL_PEAK > ENEMY_BUDGET[3] && RIVAL_PEAK < FINAL_BUDGET && G.houses.every(H => H.roster.filter(g => statSum(g) > ENEMY_BUDGET[3] * 1.2).length <= 1), 'above the men of the arena and below those of the Emperor; and only the one in each house');
