@@ -1126,7 +1126,7 @@ function drawingGame() {
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
 }
 
-test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with somebody waiting there or nobody, and walked about', () => drawingGame()(function () {
+test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
   const names = Object.keys(LAND_SCENES);
@@ -1148,7 +1148,7 @@ test('the places of the province: every landmark has its picture, and it can be 
     fake = o.wait === 'tale' ? (() => [{ kind: 'tale', name: 'Somebody', x: 0, y: 0 }]) : o.wait ? (() => [{ kind: o.wait, errand: true, name: 'Somebody waiting', x: 0, y: 0 }]) : (() => []);
     yardForce = { weather: o.weather || 'clear', u: o.u }; ui.still = !!o.still;
     prov.scene = o.live ? { name, t0: performance.now() - 5000, told: null, look: '', hover: null } : null; };
-  let paints = 0, walked = 0, spotsSeen = 0;
+  let paints = 0, walked = 0, spotsSeen = 0; let weatherNote = '';
   for (const name of names) {
     const L = LAND_SCENES[name], Wk = L.walk, id = taleOf[name], states = [null];
     if (id) { states.push({ step: 0 }, { step: 1 }, { step: 1, help: true, asked: true, paid: true, proof: true, seen: true, child: true, tasted: true, bought: true }, { step: 2 }); for (const e of endsOf[id]) states.push({ step: 2, done: day0, end: e }); }
@@ -1191,6 +1191,29 @@ test('the places of the province: every landmark has its picture, and it can be 
       const rest = Wk.rest ? Wk.rest(f) : null; if (rest) { assert(Array.isArray(rest) && rest.length >= 8, tag + ': there is not a place for each of eight men'); for (const r of rest) assert(r[0] > 4 && r[0] < 586 && r[1] > 100 && r[1] <= 190 && (r[2] === 1 || r[2] === -1), tag + ': a man is sent off the picture: ' + r); }
     }
   }
+  // ---- and whoever a quest has waiting there is whoever the quest says: every kind of quest, at every place it can be
+  // sent to, weak and strong; painted by what the quest is, except a guarded piece that is the place's own to paint
+  { const lw = landWaiting; let got = null, grew = 0; landWaiting = (E, people, site) => { const n = people.length, r = lw(E, people, site); got = r; grew = people.length - n; return r; };
+    let quests = 0, kinds = new Set(), own = 0;
+    for (const tpl of Object.keys(ERRANDS)) { const T = ERRANDS[tpl], stages = T.type === 'rescue' ? [['clue', T.marks], ['fight', T.marks2]] : [[T.type, T.marks]];
+      for (const [type, marks] of stages) for (const mark of marks) { if (!LAND_SCENES[mark]) continue;
+        for (const tier of QUICK ? [3] : [1, 2, 3, 4, 5]) for (const u of QUICK ? [0.3] : [0.3, 0.85]) {
+          const q = { id: 90000 + quests, tpl, mark, mark2: mark, tier, step: type === 'fight' && T.type === 'rescue' ? 1 : 0, boss: 'Somebody', giver: { kind: T.givers[0], name: 'Somebody' }, pay: 100, fame: 1, until: G.day + 9 };
+          G.errands = [q]; const id = taleOf[mark]; if (id) delete W.tales[id]; delete W.used[mark];
+          fake = () => [{ kind: 'errand_' + type, errand: q.id, name: 'x', x: 0, y: 0 }]; yardForce = { weather: 'clear', u }; ui.still = false; prov.scene = { name: mark, t0: performance.now() - 5000, told: null, look: '', hover: null };
+          tally.what = tpl + ' (' + type + ', tier ' + tier + ') at ' + mark; got = null; grew = 0;
+          try { landStep(0.05); drawPlace(cv, 50 + quests, LAND_SCENES[mark].key); } catch (e) { throw new Error(tally.what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
+          const Q = landQuestHere(fake()[0]), sp = LAND_SCENES[mark].spots(LAND_SCENES[mark].facts()).find(x => x.id === 'errand');
+          assert(sp && sp.mark, tally.what + ': nothing in the picture answers for it');
+          assert(got !== null, tally.what + ': the place never asked what the quest was');
+          if (/^relic_/.test(tpl) && type === 'fight') { assert(Q === null && got === false, tally.what + ': a guarded piece is the place\'s own to paint'); own++; }
+          else if (tpl === 'siege' && mark === 'The fort') assert(got === false, tally.what + ': the fort paints its own siege');
+          else { assert(Q && got === true && grew >= 1, tally.what + ': nobody is painted for it'); kinds.add(Q.what); if (Q.what === 'beast') assert(['boar', 'bear', 'lion'].includes(Q.kind) && Q.kind === greatKind(tier), tally.what + ': the wrong beast'); }
+          quests++;
+        } } }
+    landWaiting = lw; G.errands = [];
+    assert(quests > (QUICK ? 60 : 500) && kinds.size >= 18 && own >= (QUICK ? 5 : 20), 'too few quests were tried: ' + quests + ', of ' + kinds.size + ' kinds, ' + own + ' the place\'s own');
+    weatherNote = quests + ' quests of ' + kinds.size + ' kinds'; }
   // ---- and in every season and every weather: and when snow lies, it lies on the land behind as well as on the strip in front
   const dayIn = se => { for (let d = 1; d < 3000; d++) if (seasonNo(d) === se && seasonNo(d + 5) === se) return d + 2; throw new Error('no day in season ' + se); }, wet = ['The drowned temple', 'The huts on stilts', 'The causeway', 'The great waterfall'];      // (these four are water or rock to the front strip)
   let weathers = 0;
@@ -1203,7 +1226,7 @@ test('the places of the province: every landmark has its picture, and it can be 
   fake = null; landSites = realSites; yardForce = null; prov.scene = null; ui.still = false;
   assert(!tally.bad.length, 'something was drawn at a place that is not a number: ' + tally.bad.slice(0, 3).join('; '));
   assert(paints > (QUICK ? 600 : 6000) && walked > (QUICK ? 400 : 3000) && spotsSeen > (QUICK ? 2000 : 5000) && tally.calls > 1e5, `too little was tried: ${paints} pictures, ${walked} walked about, ${spotsSeen} things gone up to`);
-  return `${names.length} places, ${paints + weathers} pictures, ${spotsSeen} things gone up to`;
+  return `${names.length} places, ${paints + weathers} pictures, ${spotsSeen} things gone up to, ${weatherNote}`;
 }));
 
 test('before a fight in the wild the enemy is counted, and those counted are those met; an eagle sees more', () => game()(function () {

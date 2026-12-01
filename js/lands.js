@@ -546,7 +546,7 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   }
   if (f.stands && scn && scn.sawLeft !== undefined) people.push([185, () => saw(414 + scn.sawLeft, 184)]);      // (or stays where it lay, if they ran)
   if (f.stands && !going) people.push([170, () => E.P(250, 170, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', item: 'bucket' })]);                   // Senna, with water from the spring
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fetch') people.push([172, () => { landBlob(R, 240, 172, 9, 2, '#8a6a48'); R(232, 170, 6, 2, '#6e5236'); R(238, 152, 1, 18, '#7a5a2a'); R(236, 150, 5, 2, '#7a5a2a'); R(236, 166, 5, 5, '#8d9094'); }]);      // where to dig, and somebody's spade left in it
     else if (f.errand.kind === 'errand_fight') people.push([174, () => { for (const [wx2, wy] of [[516, 170], [538, 175]]) { R(wx2 - 7, wy - 1, 16, 2, 'rgba(0,0,0,.2)'); R(wx2 - 6, wy - 6, 12, 5, '#7c7f84'); R(wx2 - 10, wy - 9, 5, 5, '#8a8d92'); R(wx2 - 10, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 7, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 10, wy - 7, 1, 1, sky.night > 0.4 ? '#e8d060' : '#1c1310'); R(wx2 + 6, wy - 5, 3, 1, '#7c7f84'); } }]);      // whatever it is that has to be fought, lying up by the hedge and watching
     else people.push([172, () => E.P(526, 172, -1, townsman(4))]);                                                                                    // somebody waiting, who was told to look for the school here
@@ -719,7 +719,7 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   { const p = grovePriestess(f, T), x = Math.round(p.x), y = Math.round(p.y);      // the priestess: about her ground, to the hollow oak for the writing when it is wanted, down the line of the men when she blesses them; and with her back turned and her broom going when the grove wants nothing of the school
     people.push([y, () => { E.P(x, y, p.d, Object.assign({ tunic: '#f4f0e4', skin: '#d6a47a', hair: '#c9c2b2', moving: p.moving, walk: p.walk }, p.item ? { item: p.item } : { staff: true }, p.sweep !== undefined ? { sweep: p.sweep } : {})); if (p.bless) { const up = Math.sin(T * 5) > 0 ? 1 : 0; R(x + p.d * 4 - (p.d < 0 ? 1 : 0), y - 30 - up, 2, 5, '#d6a47a'); R(x + p.d * 5 - (p.d < 0 ? 1 : 0), y - 32 - up, 2, 2, '#d6a47a'); } }]); }      // (her thumb, to each forehead)
   people.push([150.5, doves]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fetch') people.push([180, () => { for (const fx of [142, 150, 160]) { R(fx, 174, 1, 6, '#4f7a3a'); R(fx - 2, 176, 2, 1, '#4f7a3a'); R(fx + 1, 175, 2, 1, '#6c9844'); } R(164, 174, 8, 5, '#b8904a'); R(164, 174, 8, 1, '#d8b06a'); R(167, 171, 2, 3, '#8a6a30'); }]);      // what is to be looked for, among the roots, and a basket for it
     else people.push([176, () => E.P(486, 176, -1, { tunic: '#e8e2d2', skin: TOWN_SKINS[1], hair: '#3a2a1c', item: 'basket' })]);                                                                                                         // one who serves the grove, sent out to meet whoever comes
   }
@@ -888,7 +888,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   body(folk.V, varia); if (folk.Gn) body(folk.Gn, gnaeus);      // Varia, and Gnaeus if he is here: wherever they have got to (millFolk)
   if (folk.sack) people.push([folk.sack[1] + 0.5, () => { E.sack(folk.sack[0], folk.sack[1], '#d8cfc0'); R(folk.sack[0] + 4, folk.sack[1] - 6, Math.max(2, Math.round(folk.V.x) - folk.sack[0] - 8), 1, '#d8cfc0'); }]);      // and the sack she cannot shift
   people.push([166, sparrows]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fetch') people.push([174, () => { E.crate(396, 174, 14, 9); E.crate(412, 174, 12, 12); R(400, 163, 6, 2, '#f2ecd8'); }]);      // what is to be searched: whatever was left in the yard
     else if (f.errand.kind === 'errand_fight') people.push([182, () => { for (const [wx2, wy] of [[552, 176], [572, 183]]) { R(wx2 - 7, wy - 1, 16, 2, 'rgba(0,0,0,.2)'); R(wx2 - 6, wy - 6, 12, 5, '#7c7f84'); R(wx2 - 10, wy - 9, 5, 5, '#8a8d92'); R(wx2 - 10, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 7, wy - 11, 1, 2, '#5c5f64'); R(wx2 - 10, wy - 7, 1, 1, night > 0.4 ? '#e8d060' : '#1c1310'); } }]);
     else people.push([180, () => E.P(560, 180, -1, townsman(6))]);
@@ -1012,7 +1012,7 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   people.push([174, () => { R(196, 172, 16, 5, rockM); R(196, 172, 16, 1, rockL); R(198, 168, 10, 4, '#b8a888'); R(198, 168, 10, 1, '#d8c8a8'); R(210, 175, 5, 2, '#6b4526'); if (heap) { R(118, 176, 24, 5, '#8a3a2e'); R(118, 176, 24, 1, '#a84a3a'); R(124, 172, 12, 4, '#7a2e24'); R(124, 172, 12, 1, '#a84a3a'); R(142, 179, 6, 2, '#6b4526'); R(112, 180, 5, 2, '#6b4526'); } }]);      // clothes on a stone; and the school's, in a heap, when the school is in the water
   if (leaving && endU >= outAt) { const k = clamp((endU - outAt) / 3.4, 0, 1), from = [298, 168], to = endKind === 'dragged' ? [226, 182] : [214, 180], gx = Math.round(from[0] + (to[0] - from[0]) * k), gy = Math.round(from[1] + (to[1] - from[1]) * k), mv = k < 1 && !still;      // the miller, out of it: hauled by two of the school, or on his own feet, and standing on the bank in a cloth, running with water
     people.push([gy, () => { E.P(gx, gy, mv ? -1 : nearTo(gx, gy, 200) && me.x > gx ? 1 : -1, { staff: 1, tunic: '#e8e2d2', skin: '#e8a58c', hair: '#8a8a8a', moving: mv, walk: T * 9 }); if (!still && endU < outAt + 14) for (let q = 0; q < 3; q++) { const u = (T * 1.6 + q * 0.33) % 1; R(gx - 4 + q * 4, gy - 10 + Math.round(u * 9), 1, 2, hotL); } }]); }
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([97, () => { R(72, 90, 22, 6, '#4a4844'); R(66, 86, 8, 7, '#55524c'); R(66, 84, 2, 3, '#3a3834'); R(71, 84, 2, 3, '#3a3834'); R(67, 89, 1, 1, night > 0.4 ? '#e8d060' : '#c8b040'); R(92, 88, 6, 2, '#4a4844'); R(74, 96, 2, 1, '#3a3834'); R(88, 96, 2, 1, '#3a3834'); }]);      // whatever has to be fought, lying out on the ledge, looking down
     else if (f.errand.kind === 'errand_fetch') people.push([180, () => { for (const [sx, sy, w] of [[476, 178, 10], [488, 180, 12], [482, 173, 9], [500, 177, 8]]) { R(sx, sy - 5, w, 5, rockM); R(sx, sy - 5, w, 1, rockL); R(sx + w - 2, sy - 4, 2, 4, rockD); } R(494, 168, 4, 5, '#c23b2e'); R(495, 164, 1, 5, '#7a5a2a'); }]);      // stones somebody has piled, and marked with a rag
     else people.push([180, () => E.P(494, 180, -1, townsman(3))]);
@@ -1174,7 +1174,7 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
     const k = still ? 1 : clamp((T - V.t) / 1.1, 0, 1), a = V.up ? k : 1 - k;
     [[470, 184, 499, 131], [556, 187, 533, 131], [574, 181, 567, 131], [488, 188, 516, 163]].forEach(([sx, sy, tx, ty], i) => { const fly = a > 0 && a < 1, x = Math.round(sx + (tx - sx) * a + (fly ? Math.sin(a * 6 + i) * 9 : 0)), y = Math.round(sy + (ty - sy) * a - (fly ? Math.sin(a * Math.PI) * 16 : 0)), wg = Math.sin(T * 20 + i) > 0 ? 1 : 0, dd = i % 2 ? 1 : -1;
       if (fly) { R(x, y, 4, 2, '#f1ead8'); R(x - 4, y - wg, 4, 1, '#d8d2c0'); R(x + 4, y - wg, 4, 1, '#d8d2c0'); } else { R(x - 2, y - 4, 5, 3, '#f1ead8'); R(x + dd * 2 - (dd < 0 ? 2 : 0), y - 6, 3, 3, '#f1ead8'); R(x + dd * 5 - (dd < 0 ? 1 : 0), y - 5, 2, 1, '#e8b545'); R(x - dd * 3, y - 3, 2, 1, '#8f97a0'); R(x, y - 1, 1, 1, '#e8b545'); } }); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([180, () => { R(520, 150, 44, 26, '#8a7a5a'); for (let q = 0; q < 22; q++) { R(520 + q, 150 + 22 - q, 1, q + 4, '#a8976e'); R(563 - q, 150 + 22 - q, 1, q + 4, '#75684c'); } R(538, 160, 8, 16, '#2a2420'); E.P(508, 180, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(572, 182, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); }]);      // the men who have to be fought, and their tent, at the end of the point
     else people.push([180, () => { E.P(536, 180, -1, townsman(5)); E.crate(548, 180, 12, 9); }]);
   }
@@ -1302,7 +1302,7 @@ PLACE_SCENES.land_wreck = { wild: true, draw(E) {
   }
   if (ranU < 6) { const u = ranU, v = 132;      // beaten: what is left of them is off down the beach
     [[333, 172, capL, 0], [282, 184, crewL[0], 0.25], [304, 186, crewL[1], 0.4], [462, 172, crewL[2], 0.6]].forEach(([x0, y, look, lag], i) => { const x = x0 + Math.max(0, u - lag) * v; if (x < 612) people.push([y, () => E.P(Math.round(x), y, 1, Object.assign({ moving: u > lag && !still, walk: T * 17 + i * 2 }, look))]); }); }
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([180, () => { R(520, 150, 44, 26, '#8a7a5a'); for (let q = 0; q < 22; q++) { R(520 + q, 172 - q, 1, q + 4, '#a8976e'); R(563 - q, 172 - q, 1, q + 4, '#75684c'); } R(538, 160, 8, 16, '#2a2420'); E.P(510, 182, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(574, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); }]);
     else people.push([166, () => { E.crate(406, 166, 20, 12); R(414, 158, 4, 3, '#c9a21e'); R(406, 154, 20, 2, '#5e4426'); }]);                                                              // the captain's locker, still shut
   }
@@ -1415,7 +1415,7 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
     (hp.box ? E.P0 : E.P)(x, y, hp.d, Object.assign({ staff: 1, moving: hp.moving, walk: hp.walk }, hp.broom ? { item: 'broom', sweep: hp.sweep } : {}, hL));
     if (hp.palm) { const up = hp.raise ? 10 : 0; R(x - 6, y - 30 - up, 2, 12, '#c9a21e'); for (let q = 0; q < 4; q++) { R(x - 8 - q, y - 32 - up - q * 2, 3, 2, '#e8c040'); R(x - 4 + q, y - 32 - up - q * 2, 3, 2, '#e8c040'); } R(x - 5, y - 20 - (hp.raise ? 8 : 0), 2, 8, hL.skin); }      // the palm, in both hands; and up, when it is judged
     if (hp.call && sparring && !still) { const wv = Math.sin(T * 5) > 0 ? 1 : 0; R(x - 6, y - 30 - wv * 2, 2, 7, hL.skin); R(x - 8, y - 32 - wv * 2, 3, 2, hL.skin); } }]); }      // calling a fault
-  if (f.errand && f.errand.kind === 'errand_fight') people.push([182, () => { landSpar(E, 494, 176, 1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612' }, 0); landSpar(E, 524, 176, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c' }, 1); E.P(540, 184, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'staff' }); }]);      // whoever has to be fought: at practice on the sand, as if it were theirs
+  if (f.errand && !landWaiting(E, people, f.errand) && f.errand.kind === 'errand_fight') people.push([182, () => { landSpar(E, 494, 176, 1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612' }, 0); landSpar(E, 524, 176, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c' }, 1); E.P(540, 184, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'staff' }); }]);      // whoever has to be fought: at practice on the sand, as if it were theirs
   people.push(...landParty(E, { from: 0, graze: true, mule: [44, 172], lanista: [112, 180],
     pose: (x, y, d, look) => { const i = (showU < 14 && !showAll ? ARENA_WATCH : ARENA_PAIRS).findIndex(p => p[0] === x && p[1] === y), fights = showU < 14 && !showAll ? i >= 0 && i < 2 : true; if (sparring && fights) landSpar(E, x, y, d, look, i < 0 ? 0 : i % 2); else E.P(x, y, d, Object.assign(fights ? { item: 'sword' } : {}, look)); },
     at: [[92, 178], [76, 185], [60, 179], [100, 188], [48, 186], [84, 172], [68, 170], [36, 180]], rest: null }));
@@ -1509,7 +1509,7 @@ PLACE_SCENES.land_arch = { wild: true, draw(E) {
   const people = [];
   people.push([174, () => { const x = 400, y = 174; landSitter(R, x, y, -1, { tunic: '#8a4a3a', skin: '#c9966c', hair: '#3a2a1c', turn: !!me && me.x > x + 8 && nearTo(x, y, 120) }); R(x + 8, 136, 1, 38, '#6b4f2c'); R(x - 14, 172, 5, 2, '#6b4526'); R(x - 14, 169, 3, 3, '#6b4526'); if (nearTo(x, y, 60) && !still) { const wv = Math.sin(T * 4) > 0 ? 1 : 0; R(x - 7, 152 - wv, 2, 5, '#c9966c'); } }]);      // the traveller: his boots off, his staff against the pier, and a hand up to whoever passes
   if (found) people.push([173, () => { R(338, 164, 10, 7, '#6b4526'); R(338, 164, 10, 1, '#8a6a3a'); R(341, 162, 4, 2, '#6b4526'); R(350, 158, 2, 13, '#c9a21e'); for (let q = 0; q < 4; q++) { R(347 - q, 156 - q * 2, 3, 2, '#e8c040'); R(352 + q, 156 - q * 2, 3, 2, '#e8c040'); } R(344, 170, 3, 2, '#e8e2d8'); R(348, 171, 2, 1, '#e8e2d8'); }]);      // an old leather bag, a palm of gilded bronze, and silver
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(486, 178, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(510, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(534, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // men standing across the road, who are not travellers
     else people.push([180, () => { landBlob(R, 210, 178, 9, 2, '#8a6a48'); R(207, 158, 1, 20, '#7a5a2a'); R(205, 156, 5, 2, '#7a5a2a'); R(205, 174, 5, 5, '#8d9094'); }]);      // somewhere else to dig, and a spade left in it
   }
@@ -1613,7 +1613,7 @@ PLACE_SCENES.land_gallows = { wild: true, draw(E) {
   if (hang) { const hx = freeU < 1.6 ? 374 : 392, hd = freeU < 99 ? -1 : nearTo(392, 172, 150) ? (me.x > 392 ? 1 : -1) : -1; people.push([158, () => { E.P(hx, 158, hd, { tunic: '#3a322c', apron: '#5a4a3a', skin: '#b98660', hair: '#1e1612', item: f.tale && G.pendingEvent ? 'scroll' : undefined }); R(hx - 4, 121, 8, 3, '#2a2420'); R(hx - 4, 121, 2, 8, '#2a2420'); if (freeU < 1.6) R(hx - 9, 132 - Math.round(freeU * 6), 6, 2, '#b98660'); }]);      // the hangman, in his hood
     [[430, 164, { tunic: '#7a6a8a', skin: '#d6a47a', hair: '#3a2a1c', item: 'bag' }], [448, 168, { tunic: '#6a5a3a', skin: '#c9966c', hair: '#2a1c14' }], [460, 163, { tunic: '#5a6a4a', skin: '#c9966c', hair: '#3a2a1c' }]].forEach(([x0, y, look], i) => { const x = Math.round(x0 - k2 * (44 - i * 4)); people.push([y, () => E.P(x, y, -1, Object.assign({ staff: 1, moving: k2 > 0 && k2 < 1 && !still, walk: T * 9 + i }, look))]); }); }      // his wife and his two brothers, with what they had saved for the stone
   if (f.hanged) people.push([170, () => { landBlob(R, 433, 170, 14, 3, '#8a6a48'); landBlob(R, 431, 168, 9, 2, '#a8845c'); R(428, 152, 9, 16, '#c9c2ae'); R(428, 152, 2, 16, '#e8e2d2'); R(427, 151, 11, 2, '#b5aa94'); R(430, 156, 5, 1, '#8f8876'); R(430, 159, 4, 1, '#8f8876'); R(441, 166, 2, 2, '#f4f0e0'); R(444, 167, 2, 2, '#f2e08a'); }]);      // the grave
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(486, 178, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(510, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(534, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([178, () => { E.P(501, 178, -1, townsman(2)); R(512, 172, 16, 5, '#e8e2d2'); R(512, 172, 16, 1, '#f8f4ea'); R(526, 171, 3, 3, '#e8e2d2'); }]);                    // somebody waiting, with a thing to be buried, or carried, or asked about
   }
@@ -1720,7 +1720,7 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
   if (F.Q) { const p = F.Q, x = Math.round(p.x), y = Math.round(p.y); people.push([y, () => { E.P(x, y, p.d, p.thin ? { staff: 1, tunic: '#c9c0aa', skin: '#d6a47a', hair: '#2a1c14', item: 'scroll' } : { staff: 1, tunic: '#7a8a5a', skin: '#e3b48f', hair: '#6a4a2a' }); if (!p.thin) { R(x - 5, y - 24, 10, 8, '#7a8a5a'); R(x - 5, y - 17, 10, 1, '#5a6a3e'); R(x - 3, y - 3, 3, 3, '#a8452e'); R(x + 1, y - 3, 4, 3, '#a8452e'); if (f.contract && !still && Math.sin(T * 2) > 0.3) { R(x + p.d * 4 - (p.d < 0 ? 1 : 0), y - 22, 2, 3, '#e3b48f'); R(x + p.d * 2 - (p.d < 0 ? 1 : 0), y - 22, 2, 3, '#e3b48f'); } } }]); }      // Sulca: the belly, and the new boots (rubbing his hands, if the school is in it with him); or the thin man who has his store
   if (F.march) { const p = F.march, x = Math.round(p.x), y = Math.round(p.y); people.push([y, () => { E.P(x, y, -1, { staff: 1, tunic: '#7a8a5a', skin: '#e3b48f', hair: '#6a4a2a', moving: !still, walk: T * 8 }); R(x - 5, y - 24, 10, 8, '#7a8a5a'); R(x - 3, y - 3, 3, 3, '#a8452e'); R(x + 1, y - 3, 4, 3, '#a8452e'); }]); people.push([y - 0.5, () => soldier(x + 16, y - 2, -1, { moving: !still, walk: T * 8 + 1, shield: false, item: 'staff' })]); people.push([y + 0.5, () => soldier(x - 16, y + 2, -1, { moving: !still, walk: T * 8 + 2, shield: false })]); }      // marched across his own parade ground, a soldier before and behind
   people.push([173, () => { const st = !still && Math.sin(T * 3) > 0; E.P(488, 174, -1, { tunic: '#8a8a7a', apron: '#e8e2d2', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'ladle' }); if (st) R(476, 162, 2, 1, '#e8e0d0'); }]);                                                                 // the cook, at his pot
-  if (f.errand && f.errand.kind !== 'errand_fight') people.push([178, () => { soldier(520, 178, -1, { shield: false }); R(512, 156, 5, 6, '#f2ecd8'); R(512, 156, 5, 1, '#c9c0aa'); }]);      // an optio with a tablet, sent to find the school
+  if (f.errand && !landWaiting(E, people, f.errand) && f.errand.kind !== 'errand_fight') people.push([178, () => { soldier(520, 178, -1, { shield: false }); R(512, 156, 5, 6, '#f2ecd8'); R(512, 156, 5, 1, '#c9c0aa'); }]);      // an optio with a tablet, sent to find the school
   people.push(...landParty(E, { from: 0, mule: [40, 176], lanista: [140, 182],
     pose: (x, y, d, look) => { const i = FORT_RANK.findIndex(p => p[0] === x && p[1] === y); if (drilling) landSpar(E, x, y, d, look, 0); else E.P(x, y, d, look); },
     at: [[118, 180], [100, 187], [82, 181], [64, 188], [128, 189], [46, 184], [108, 173], [30, 188]], rest: null }));
@@ -1810,7 +1810,7 @@ PLACE_SCENES.land_ferry = { wild: true, draw(E) {
   else people.push([cm.y, () => { const d = nearTo(cm.x, cm.y, 130) ? (me.x > cm.x ? 1 : -1) : 1; E.P(cm.x, cm.y, d, { staff: 1, tunic: '#6a5a3a', skin: '#c9966c', hair: '#5a4a3a' }); R(cm.x - 4, cm.y - 38, 8, 2, '#4a3a26'); if (newsU < 7 && !still) { const wv = Math.sin(T * 4) > 0 ? 1 : 0; R(cm.x + d * 4 - (d < 0 ? 5 : 0), cm.y - 28 - wv, 6, 2, '#c9966c'); } }]);      // Charax, in his cap: and, asked for news, telling it with his hands
   if (waiting) [[312, 174, 1, 3], [322, 170, 1, 7]].forEach(([x, y, d, i]) => people.push([y, () => E.P(x, y, d, Object.assign({ item: 'sack' }, townsman(i)))]));      // people who wanted to cross, and will not, with the light going
   else if (runs && !(k === 0)) people.push([172, () => E.P(316, 172, 1, townsman(4))]);                                                                                  // somebody waiting for it to come back
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(190, 180, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(210, 186, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(228, 178, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([176, () => E.P(221, 176, -1, townsman(2))]);
   }
@@ -1898,7 +1898,7 @@ PLACE_SCENES.land_drowned = { wild: true, draw(E) {
   // ---- whoever is here ----
   const people = [], pL = { tunic: '#c9c2b2', skin: '#c9966c', hair: '#e8e2d2' };
   people.push([148, () => { const turn = nearTo(262, 176, 110) && me.x < 250; landSitter(R, 262, 147, 1, Object.assign({ turn }, pL)); for (let q = 0; q < 34; q += 2) R(Math.round(263 + q * 0.12), 103 + q, 1, 2, '#c9b890'); const arm = pulls && Math.sin(T * 5) > 0 ? 4 : 0; R(266, 132 + arm, 2, 7, pL.skin); R(265, 136 + arm, 4, 2, '#c9b890'); if (hearing && f.kept && !still && Math.sin(T * 2) > 0) R(258, 124, 3, 1, '#8a8270'); }]);      // the old priest, the rope in his hand; and, when he reads the names, his lips going
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([160, () => { const up = !still && Math.sin(T * 0.5) > 0.3 ? 2 : 0; landBlob(R, 514, 152 - up, 30, 4 + up, '#1e2e2a'); R(492, 149 - up, 3, 2, '#c8f060'); R(500, 148 - up, 3, 2, '#c8f060'); for (let q = 0; q < 5; q++) R(520 + q * 7, 148 - up - (q % 2), 3, 2, '#2a3e38'); if (!still) { const u = (T * 0.3) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(480 - u * 20, 157, 70 + u * 40, 1, '#c8d4cc'); ctx.globalAlpha = 1; } }]);      // what lives in the marsh, and used to be fed: its back, and its eyes
     else people.push([178, () => { E.P(462, 178, -1, Object.assign({ item: 'staff' }, townsman(1))); E.P(478, 176, -1, townsman(5)); E.P(488, 180, -1, Object.assign({ item: 'basket' }, townsman(3))); }]);                    // pilgrims, or whoever was to be brought here
   }
@@ -2015,7 +2015,7 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
   if (dineU < 3.2) people.push([169, () => { const u = dineU / 3.2, bx = Math.round(122 - u * 22), by = Math.round(161 + u * 5); E.P(bx, by, -1, { tunic: '#c9b890', skin: '#c9966c', hair: '#2a1c14', moving: true, walk: T * 10 }); R(bx - 9, by - 22, 8, 5, '#3a3f48'); R(bx - 10, by - 23, 10, 1, '#5a5f68'); }]);
   // a dog asleep by the wall, till somebody comes near it
   people.push([164, () => { const up = nearTo(196, 172, 34), dx = 196, dy = 164; if (up) { R(dx - 6, dy - 7, 11, 5, '#a8865a'); R(dx - 5, dy - 2, 2, 3, '#8a6a44'); R(dx + 2, dy - 2, 2, 3, '#8a6a44'); R(dx + 4, dy - 11, 5, 5, '#a8865a'); R(dx + 5, dy - 13, 1, 2, '#8a6a44'); R(dx + 8, dy - 9, 2, 2, '#8a6a44'); R(dx - 8, dy - 9 + (still ? 0 : Math.round(Math.sin(T * 9))), 2, 3, '#a8865a'); } else { landBlob(R, dx, dy - 2, 7, 3, '#a8865a'); R(dx + 5, dy - 3, 4, 3, '#a8865a'); R(dx + 6, dy - 4, 1, 1, '#8a6a44'); if (!still && Math.sin(T * 1.5) > 0.9) R(dx + 10, dy - 6, 2, 1, 'rgba(255,255,255,.5)'); } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') for (let q = 0; q < 3; q++) { const fx = 524 + q * 18, fy = 174 + (q % 2) * 8; people.push([fy, () => E.P(fx, fy, -1, { tunic: ['#4a4a4a', '#5a3a2a', '#6a5a3a'][q], skin: TOWN_SKINS[q % 4], hair: '#2a1c14', item: q % 2 ? 'staff' : 'sword' })]); }
     else people.push([178, () => { E.P(548, 178, -1, townsman(7)); R(556, 170, 8, 8, '#c9b48a'); R(556, 170, 8, 1, '#e0cfa6'); }]);      // somebody at the garden gate, with a thing to be carried or asked about
   }
@@ -2115,7 +2115,7 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
     if (taste) { R(388 + d * 5 - (d < 0 ? 1 : 0), 137, 1, 9, woodL); R(388 + d * 4 - (d < 0 ? 2 : 0), 135, 4, 3, '#8d9094'); } else { for (let q = 0; q < 12; q++) R(388 + d * (5 + Math.round(q * 0.6)) - (d < 0 ? 1 : 0), 140 + q + dip, 1, 2, woodL); R(388 + d * 11 - (d < 0 ? 3 : 0), 152 + dip, 4, 3, '#8d9094'); }
     if (f.free) { R(402, 162, 6, 8, '#b8703c'); R(403, 160, 4, 2, '#b8703c'); R(403, 159, 4, 1, '#1c1310'); R(402, 162, 1, 8, '#8a5028'); R(404, 165, 2, 2, '#f2ecd8'); } }]);      // (the jar his paper is kept in)
   else if (goU < 7) people.push([176, () => { const u = goU / 7, gx = Math.round(388 - u * 420); E.P(gx, 176, -1, Object.assign({ moving: true, walk: T * 8 }, sy)); bald(gx, 176); R(gx + 3, 154, 6, 8, '#8a6a3a'); R(gx + 3, 154, 6, 1, '#a88a4a'); R(gx + 5, 151, 1, 3, '#8d9094'); R(gx + 7, 152, 1, 2, '#8d9094'); }]);      // his roll of knives under his arm
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') for (let q = 0; q < 3; q++) { const fx = 536 + q * 18, fy = 174 + (q % 2) * 8; people.push([fy, () => E.P(fx, fy, -1, { tunic: ['#4a4a4a', '#5a3a2a', '#6a5a3a'][q], skin: TOWN_SKINS[q % 4], hair: '#2a1c14', item: q % 2 ? 'staff' : 'sword' })]); }
     else people.push([178, () => { E.P(564, 178, -1, townsman(4)); R(572, 171, 8, 7, '#c9b48a'); R(572, 171, 8, 1, '#e0cfa6'); }]);      // somebody by the store, waiting on the school
   }
@@ -2222,7 +2222,7 @@ PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
   if (f.fed && dark) people.push([167, () => { const eat = !still && Math.sin(T * 1.4) > 0.3; landGiant(R, 322, 167, -1, { eat, bowl: true }); }]);
   // or, if he went to the sand, a fox
   if (f.oath && night > 0.2) people.push([168, () => { const shy = nearTo(346, 174, 80); if (shy) return; const fx = 346, fy = 168, dn = !still && Math.sin(T * 3) > 0.2 ? 2 : 0; R(fx - 8, fy - 7, 13, 5, '#c8642a'); R(fx - 7, fy - 2, 2, 3, '#8a4420'); R(fx + 2, fy - 2, 2, 3, '#8a4420'); R(fx - 14, fy - 6, 7, 3, '#c8642a'); R(fx - 15, fy - 6, 2, 3, '#f4f0e8'); R(fx + 4, fy - 11 + dn, 5, 5, '#c8642a'); R(fx + 5, fy - 13 + dn, 1, 2, '#8a4420'); R(fx + 8, fy - 13 + dn, 1, 2, '#8a4420'); R(fx + 8, fy - 8 + dn, 3, 2, '#f4f0e8'); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) { const bx = 528 + q * 22, by = 176 + (q % 2) * 8, hk = !still && Math.sin(T * 2 + q) > 0.5 ? 1 : 0; R(bx - 9, by - 10, 16, 7, '#6a6a66'); R(bx - 9, by - 10, 16, 1, '#8a8a84'); R(bx - 8, by - 3, 2, 4, '#4a4a48'); R(bx + 4, by - 3, 2, 4, '#4a4a48'); R(bx - 15, by - 13 - hk, 7, 6, '#6a6a66'); R(bx - 15, by - 15 - hk, 2, 2, '#4a4a48'); R(bx - 11, by - 15 - hk, 2, 2, '#4a4a48'); R(bx - 14, by - 11 - hk, 1, 1, '#e8c040'); R(bx + 7, by - 12, 4, 2, '#6a6a66'); } }]);      // what has denned in the second chamber: grey, and watching
     else people.push([178, () => { E.P(548, 178, -1, Object.assign({ item: 'staff' }, townsman(6))); }]);
   }
@@ -2299,7 +2299,7 @@ PLACE_SCENES.land_ring = { wild: true, draw(E) {
   if (f.buccio && !(f.fed && dark)) people.push([166, () => { const near = nearTo(428, 174, 90), b = still ? 0 : Math.round(Math.sin(T * 1.1) * 0.6); landGiant(R, 428, 167, -1, { sit: true, breath: b, wave: f.fed && near }); if (f.fed) { R(446, 163, 6, 3, '#b8703c'); R(447, 162, 4, 1, '#8a5028'); } }]);
   // a night slept in it: a fire, burned low by morning
   if (f.used) people.push([180, () => { for (let q = 0; q < 7; q++) { const an = q / 7 * Math.PI * 2; R(Math.round(291 + Math.cos(an) * 8), Math.round(178 + Math.sin(an) * 3), 3, 2, stoneD); } R(285, 177, 13, 2, '#3a2a1c'); R(288, 175, 7, 2, '#5a3a22'); if (!still) { E.flame(291, 177, dark ? 8 : 4); E.fire(291, 172, dark ? 22 : 10); } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(532, 176, -1, { tunic: '#a8261c', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); R(529, 138, 6, 3, '#c9a21e'); E.P(556, 182, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(574, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); }]);      // somebody's champion, come to be fought here, and those who came with him
     else people.push([178, () => { E.P(548, 178, -1, Object.assign({ item: 'staff' }, townsman(2))); E.P(562, 180, -1, townsman(8)); }]);
   }
@@ -2400,7 +2400,7 @@ PLACE_SCENES.land_watch = { wild: true, draw(E) {
   people.push([61, () => { R(X0 - 2, 44, W + 4, 6, stone); R(X0 - 2, 44, W + 4, 1, stoneL); for (let q = 0; q < 5; q++) { R(X0 - 2 + q * 10, 37, 6, 8, stone); R(X0 - 2 + q * 10, 37, 6, 1, stoneL); R(X0 + 3 + q * 10, 38, 1, 7, stoneD); } R(X0 - 2, 49, W + 4, 1, stoneD); }]);
   if (down) people.push([167, () => { const u = askU, ry = u < 3 ? Math.round(120 + (u / 3) * 46) : u > 11 ? Math.round(166 - ((u - 11) / 3) * 46) : 166, onL = u < 3 || u > 11, rx = onL ? 306 : 280, d = onL ? 1 : (me && me.x < rx ? -1 : 1), talk = !onL && !still && Math.sin(T * 3) > 0;
     landSoldier(E, rx, ry, d, { skin: TOWN_SKINS[2], moving: onL, walk: T * 8 }); if (!onL) R(rx + d * 5 - (d < 0 ? 8 : 0), ry - 27 - (talk ? 2 : 0), 9, 2, TOWN_SKINS[2]); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(524, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(546, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(566, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); R(580, 150, 2, 30, wood); R(572, 152, 16, 2, wood); }]);      // those who mean to have the tower, and a ladder of their own
     else people.push([178, () => { landSoldier(E, 484, 178, -1, { shield: true }); }]);                                                                         // a man sent from the fort, waiting on the school
   }
@@ -2495,7 +2495,7 @@ PLACE_SCENES.land_burnt = { wild: true, draw(E) {
   if (f.rufio || (f.back && digging)) people.push([169, () => { E.P(214, 169, 1, ru); spade(214, 169, 1, 0); R(196, 150, 5, 8, '#8d9094'); R(196, 150, 5, 1, '#c1c7cc'); R(192, 152, 3, 10, '#a8261c'); }]);      // (his helmet and his shield laid by)
   else if ((f.gone || f.oath) && goU < 8 && !scn.joined) people.push([176, () => { const u = goU / 8, gx = Math.round(214 + u * 400); E.P(gx, 176, 1, Object.assign({ moving: true, walk: T * 8 }, ru)); R(gx - 6, 150, 1, 22, '#7a5a2a'); }]);      // off by the north road, his spade on his shoulder
   else if (f.back && digU < 20) people.push([170, () => { E.P(244, 172, 1, ru); R(241, 135, 6, 1, shade(ru.skin, 0.8)); }]);                                                                                 // (and stood at the stone, after, his head down)
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(530, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(552, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(572, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // those who camp in what is left of it
     else people.push([178, () => { E.P(552, 178, -1, townsman(5)); R(560, 172, 12, 5, '#e8e2d2'); R(560, 172, 12, 1, '#f8f4ea'); }]);                                                                         // somebody waiting, with a thing to be buried or a person to be found
   }
@@ -2583,7 +2583,7 @@ PLACE_SCENES.land_fishers = { wild: true, draw(E) {
   // the fire on the shingle: a ring of stones, and, when fish has been bought, the fish
   people.push([178, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(364 + Math.cos(an) * 9), Math.round(177 + Math.sin(an) * 3), 3, 2, '#8a8474'); } R(358, 176, 13, 2, '#3a2a1c'); R(360, 174, 8, 2, '#5a3a22');
     const hot = f.used || f.out || night > 0.4; if (hot && !still) { E.flame(364, 176, f.used ? 7 : 4); E.fire(364, 171, night > 0.4 ? 22 : 10); } if (f.used) { R(355, 168, 19, 1, '#3a3f48'); R(355, 168, 1, 8, '#3a3f48'); R(373, 168, 1, 8, '#3a3f48'); for (let q = 0; q < 3; q++) { R(358 + q * 5, 166, 4, 2, '#c8d4dc'); R(358 + q * 5, 166, 4, 1, '#e8f0f4'); R(361 + q * 5, 165, 2, 1, '#8a9aa4'); } } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(530, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(552, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(572, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([178, () => { E.P(556, 178, -1, townsman(3)); }]);
   }
@@ -2696,7 +2696,7 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
     E.P(px, 168, d, Object.assign({ moving, walk: T * 6 }, po)); R(px - 4, 157, 8, 1, '#3a6aba');
     if (lifting) { const wv = still ? 0 : Math.round(Math.sin(T * 9) * 2); R(px + d * 5 - (d < 0 ? 1 : 0), 126 + wv, 2, 12, po.skin); R(px + d * 4 - (d < 0 ? 4 : 0), 121 + wv, 7, 6, '#f8f4ea'); R(px + d * 5 - (d < 0 ? 2 : 0), 123 + wv, 4, 1, '#a8261c'); }      // (the letter, and its seal)
     else { R(px + d * 6 - (d < 0 ? 1 : 0), 132, 1, 36, '#c9a05a'); for (let q = 0; q < 6; q++) R(px + d * 6 - (d < 0 ? 1 : 0), 134 + q * 6, 1, 1, '#3a2a1c'); R(px - d * 6 - (d > 0 ? 3 : 0), 146, 4, 5, '#e8dcc0'); } }]);      // (his rod, marked in feet; and his tablet)
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(540, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(560, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(578, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([178, () => { E.P(560, 178, -1, townsman(1)); }]);
   }
@@ -2801,7 +2801,7 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
   // the fire, and the pot
   people.push([179, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(163 + Math.cos(an) * 9), Math.round(178 + Math.sin(an) * 3), 3, 2, stoneD); } R(157, 177, 13, 2, '#3a2a1c'); for (const tx of [154, 172]) R(tx, 158, 1, 20, wood); R(154, 158, 19, 1, wood); R(163, 159, 1, 8, '#3a3f48'); R(158, 166, 11, 8, '#3a3f48'); R(157, 165, 13, 1, '#5a5f68');
     if (!still && night < 0.95) { E.flame(163, 178, potOn ? 6 : 3); E.fire(163, 173, night > 0.4 ? 22 : 10); } if (potOn && !still) for (let q = 0; q < 3; q++) { const u = (T * 0.5 + q * 0.33) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(161 + q * 2 + Math.sin(u * 6 + q) * 2, 163 - u * 14, 2, 2, '#f4f0e8'); } ctx.globalAlpha = 1; }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) landDog(R, 536 + q * 20, 176 + (q % 2) * 8, -1, { c: '#7a7a76', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // wolves, that kill
     else people.push([178, () => { E.P(556, 178, -1, townsman(4)); }]);
   }
@@ -2918,7 +2918,7 @@ PLACE_SCENES.land_wolf = { wild: true, draw(E) {
     landDog(R, GX, 166, -1, { lie: true, up: near }); if (f.left && near && !still && Math.sin(T * 5) > 0) R(GX + 9, 161, 4, 2, '#f0ece0'); }]);
   // brought away: on his feet, lame, down the hill after the school
   if (f.dog && awayU < 10) people.push([174, () => { const u = awayU / 10, dx = Math.round(GX - u * 490), dy = Math.round(166 + Math.min(1, u * 3) * 10); landDog(R, dx, dy, -1, { step: !still && Math.sin(T * 8) > 0, bob: !still && Math.sin(T * 8) > 0.5 ? 1 : 0, wag: !still && Math.sin(T * 9) > 0 }); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) landDog(R, 536 + q * 20, 176 + (q % 2) * 8, -1, { c: q ? '#7a7a76' : '#e8e4dc', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // the pack that lives at the stone, and always has
     else people.push([178, () => { E.P(556, 178, -1, Object.assign({ item: 'staff' }, townsman(6))); }]);
   }
@@ -3015,7 +3015,7 @@ PLACE_SCENES.land_kiln = { wild: true, draw(E) {
     if (f.open) R(350 + d * 5 - (d < 0 ? (feed ? 26 : 16) : 0), 146 + (feed ? 6 : 0), feed ? 26 : 16, 2, woodL); else { R(350 + d * 5 - (d < 0 ? 22 + rake : 0), 152, 22 + rake, 1, '#5a5a5a'); R(350 + d * (27 + rake) - (d < 0 ? 0 : 2), 152, 2, 5, '#5a5a5a'); } }]);
   // two of the school left to help him feed it
   if (f.help) people.push([169, () => { for (const [hx, hd] of [[236, 1], [222, 1]]) { const c = !still && Math.sin(T * 1.5 + hx) > 0; E.P(hx, 168 + (hx % 3), hd, { tunic: '#8a3a2e', skin: TOWN_SKINS[hx % 4], hair: '#2a1c14' }); R(hx + 5, 146 - (c ? 3 : 0), 12, 8, '#d8d4c6'); R(hx + 5, 146 - (c ? 3 : 0), 12, 1, lime); } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(536, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(556, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(576, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([178, () => { E.P(556, 178, -1, townsman(2)); }]);
   }
@@ -3140,7 +3140,7 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
   people.push([170, () => { const near = nearTo(395, 178, 80), u = still ? 0.3 : (T * 0.06) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, pace = f.idle && !near && !f.tale, bx = pace ? Math.round(376 + tri * 40) : 395, d = near ? (me.x > bx ? 1 : -1) : pace ? (u < 0.5 ? 1 : -1) : f.idle ? 1 : -1;
     E.P(bx, 170, d, { tunic: '#b8884a', skin: '#c9966c', hair: '#3a2a1c', moving: pace && !still, walk: T * 8 }); R(bx - 4, 158, 8, 2, '#5a3a22');
     if (f.idle) { const wv = still ? 0 : Math.round(Math.sin(T * 6) * 2); R(bx + d * 5 - (d < 0 ? 9 : 0), 142 + wv, 9, 2, '#c9966c'); } else { R(bx + d * 5 - (d < 0 ? 4 : 0), 146, 5, 7, '#e8dcc0'); R(bx + d * 5 - (d < 0 ? 4 : 0), 146, 5, 1, '#f8f0dc'); } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([178, () => { E.P(560, 178, -1, townsman(0)); R(552, 156, 5, 7, '#e8dcc0'); }]);
   }
@@ -3230,7 +3230,7 @@ PLACE_SCENES.land_press = { wild: true, draw(E) {
     if (swat) { R(379 + d * 5 - (d < 0 ? 1 : 0), 128, 2, 8, '#c9966c'); R(379 + d * 4 - (d < 0 ? 3 : 0), 124, 5, 4, '#e8dcc0'); } else if (clean && SE !== 3) { R(379 + d * 5 - (d < 0 ? 1 : 0), 144, 1, 6, '#5a8a46'); R(379 + d * 4 - (d < 0 ? 2 : 0), 142, 3, 3, '#e8a0c0'); } }]);      // (and flowers, picked on the way)
   // the boy, at the vat with a sieve
   if (f.open && work) people.push([167, () => { const dip = !still && Math.sin(T * 2.5) > 0 ? 4 : 0; E.P(232, 167, 1, { tunic: '#c9b890', skin: '#c9966c', hair: '#2a1c14' }); R(238, 136 + dip, 12, 1, woodL); R(248, 134 + dip, 6, 4, '#c9a763'); if (!dip) R(250, 133, 1, 1, '#e8c040'); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([178, () => { E.P(560, 178, -1, townsman(7)); }]);
   }
@@ -3314,7 +3314,7 @@ PLACE_SCENES.land_bees = { wild: true, draw(E) {
     R(455 - 9, 146, 5, 6, '#3a3f48'); R(455 - 8, 144, 3, 2, '#5a5f68'); if (!still) for (let q = 0; q < 3; q++) { const u = (T * 0.4 + q * 0.33) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(446 - u * 14 - (puff ? 2 : 0), 142 - u * 12, 3, 3, '#d8d4cc'); } ctx.globalAlpha = 1; }]);
   // Sergius, come to supper: a clean tunic, and a jar of his own
   if (evening) people.push([168.5, () => { E.P(146, 168, 1, { tunic: '#f4f0e4', skin: '#c9966c', hair: '#3a2a1c' }); const up = !still && Math.sin(T * 0.8) > 0.5 ? 4 : 0; R(151, 148 - up, 3, 4, '#b8703c'); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) landDog(R, 540 + q * 18, 177 + (q % 2) * 8, -1, { c: '#7a7a76', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // wolves, that have been at the skeps
     else people.push([179, () => { E.P(560, 179, -1, townsman(3)); }]);
   }
@@ -3416,7 +3416,7 @@ PLACE_SCENES.land_stilts = { wild: true, draw(E) {
   if (boat) people.push([168, () => { const bob = still ? 0 : Math.round(Math.sin(T * 1.1) * 1), near = nearTo(259, 176, 90), d = near && me.x < 259 ? -1 : 1;
     canoe(228, 160 + bob); landLady(E, 259, 162 + bob, d, { tunic: '#6a6a5a', hair: '#3a2a1c', skin: '#b8865c', shawl: '#4a5a4a' }); R(244, 120 + bob, 1, 46, wallL);
     if (f.used && eelU > 1) for (let q = 0; q < 3; q++) { R(266 + q * 3, 140 + bob, 2, 12 + (q % 2) * 2, '#5a5a4a'); R(266 + q * 3, 140 + bob, 1, 12, '#8a8a6a'); } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 177, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 185, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 177, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([179, () => { E.P(560, 179, -1, townsman(5)); }]);
   }
@@ -3526,7 +3526,7 @@ PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
   // Uisca, of an evening, sat by his head
   if (f.here && dusk && night < 0.95) people.push([166, () => { const x = BX + 78, y = 166, rock = still ? 0 : Math.round(Math.sin(T * 0.8) * 1); R(x - 2, y - 10, 6, 10, '#8a9a6a'); R(x - 2 + rock, y - 15, 4, 5, '#c9966c'); R(x - 2 + rock, y - 16, 4, 2, '#8a3a1e'); R(x - 6, y - 2, 6, 2, '#c9966c'); R(x - 5, y - 7, 4, 2, '#c9966c'); }]);
   if (cutDone) people.push([180, () => { for (let q = 0; q < 7; q++) { const an = q / 7 * Math.PI * 2; R(Math.round(240 + Math.cos(an) * 8), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(234, 179, 13, 2, peat); R(237, 177, 7, 2, peatL); if (!still) { E.flame(240, 179, 4); E.fire(240, 175, lit ? 20 : 9); for (let q = 0; q < 3; q++) { const u = (T * 0.15 + q * 0.33) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(238 + Math.sin(u * 5 + q) * 3, 172 - u * 30, 3 + u * 4, 3, '#b8b4ac'); } ctx.globalAlpha = 1; } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([167, () => { const up = !still && Math.sin(T * 0.6) > 0.4 ? 2 : 0; landBlob(R, 296, 160 - up, 20, 6 + up, '#2a2a26'); R(280, 154 - up, 8, 7, '#2a2a26'); R(279, 152 - up, 2, 3, '#2a2a26'); R(285, 152 - up, 2, 3, '#2a2a26'); R(281, 157 - up, 2, 1, '#e8d040'); R(285, 157 - up, 2, 1, '#e8d040'); R(276, 159 - up, 5, 2, '#2a2a26'); }]);      // what has its den in the roots
     else people.push([179, () => { E.P(568, 179, -1, Object.assign({ item: 'staff' }, townsman(4))); }]);
   }
@@ -3625,7 +3625,7 @@ PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
   if (f.found && day) { people.push([112, () => { const hit = !still && Math.sin(T * 4) > 0.3; E.P(X0 + 36 * KX + 28, 108, -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#2a1c14' }); R(X0 + 36 * KX + 18, hit ? 90 : 84, 4, 3, '#8f8a84'); R(X0 + 36 * KX + 20, hit ? 93 : 87, 1, 8, wood); }]);
     people.push([167.5, () => { const hit = !still && Math.sin(T * 4.4 + 2) > 0.4; E.P(456, 167, 1, { tunic: '#8a5a3a', skin: TOWN_SKINS[2], hair: '#6a4a2a' }); R(462, hit ? 150 : 144, 4, 3, '#8f8a84'); R(463, hit ? 153 : 147, 1, 8, wood); if (hit) { R(468, 150, 2, 1, '#ffffff'); R(472, 152, 2, 1, SL); } }]); }
   if (f.found) people.push([182, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(282 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, SDD); } R(276, 179, 13, 2, '#3a2a1c'); for (const tx of [273, 291]) R(tx, 160, 1, 20, wood); R(273, 160, 19, 1, wood); R(282, 161, 1, 8, '#3a3f48'); R(277, 168, 11, 8, '#3a3f48'); R(276, 167, 13, 1, '#5a5f68'); if (!still) { E.flame(282, 180, 5); E.fire(282, 175, lit ? 22 : 10); } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([178, () => { E.P(560, 178, -1, townsman(6)); }]);
   }
@@ -3720,7 +3720,7 @@ PLACE_SCENES.land_fall = { wild: true, draw(E) {
   const people = [];
   // the man on the rock, who is not fishing: he turns to watch whoever goes near the fall
   if (f.smug && night < 0.9) people.push([165, () => { const d = me && me.x < 400 ? -1 : 1; landSitter(R, 418, 152, d, { tunic: '#5a5a4a', skin: TOWN_SKINS[2], hair: '#1e1612', turn: false }); R(418 + d * 6 - (d < 0 ? 1 : 0), 122, 1, 22, '#8a6a3a'); R(418 + d * 7 - (d < 0 ? 1 : 0), 122, 1, 40, 'rgba(232,226,210,.5)'); R(418 - d * 9 - (d > 0 ? 2 : 0), 144, 3, 14, '#5a4326'); R(418 - d * 10 - (d > 0 ? 3 : 0), 142, 5, 4, '#5a4326'); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { const up = !still && Math.sin(T * 0.6) > 0.4 ? 2 : 0; landBlob(R, 540, 172 - up, 26, 9 + up, '#5a4a3a'); R(512, 160 - up, 12, 10, '#5a4a3a'); R(511, 157 - up, 3, 4, '#5a4a3a'); R(520, 157 - up, 3, 4, '#5a4a3a'); R(508, 166 - up, 6, 4, '#4a3a2a'); R(514, 163 - up, 2, 1, '#1c1310'); for (const lx of [524, 536, 550, 560]) R(lx, 178, 4, 8, '#4a3a2a'); }]);      // what comes down to the pool to drink: a bear
     else people.push([178, () => { E.P(548, 178, -1, Object.assign({ item: 'staff' }, townsman(1))); }]);
   }
@@ -3810,7 +3810,7 @@ PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
   // the priest: along the porch; or at the altar, his arms up, a branch of laurel in his hand
   people.push([blessing ? 169 : 153, () => { if (blessing) { const up = rite && !still ? Math.round(Math.sin(T * 1.5) * 2) : 0; E.P(330, 169, -1, pr); R(326, 131, 9, 2, '#5a8a46'); if (rite) { R(322, 122 + up, 2, 14, pr.skin); R(336, 122 - up, 2, 14, pr.skin); R(318, 116 + up, 8, 8, '#5a8a46'); R(318, 116 + up, 8, 2, '#7aa85a'); } return; }
     const u = still ? 0.3 : (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, near = nearTo(330, 176, 70), px = near ? 330 : Math.round(196 + tri * 250); E.P(px, 152, near ? (me.x > px ? 1 : -1) : u < 0.5 ? 1 : -1, Object.assign({ moving: !near && !still, walk: T * 5 }, pr)); R(px - 4, 114, 9, 2, '#5a8a46'); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 177, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 185, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 177, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([179, () => { E.P(550, 179, -1, Object.assign({ item: 'staff' }, townsman(1))); E.P(566, 178, -1, townsman(5)); }]);      // pilgrims, or somebody with an offering to be carried in
   }
@@ -3889,7 +3889,7 @@ PLACE_SCENES.land_needle = { wild: true, draw(E) {
   const people = [];
   // the old man who has come to ask: up and down, and stopping to look at it
   if (night < 0.7 && !cutting) people.push([169, () => { const u = still ? 0.3 : (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, near = nearTo(430, 178, 70), stop = !still && Math.sin(T * 0.4) > 0.6, ox = near ? 430 : Math.round(404 + tri * 60), d = near ? (me.x > ox ? 1 : -1) : stop ? -1 : u < 0.5 ? 1 : -1; E.P(ox, 169, d, { tunic: '#d8c9a0', skin: '#c9a080', hair: '#8a8a8a', moving: !near && !stop && !still, walk: T * 4, item: 'staff' }); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(540, 177, -1, { tunic: '#a8261c', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); R(537, 139, 6, 3, '#c9a21e'); E.P(562, 185, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 177, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); }]);      // somebody's champion, come to be fought here
     else people.push([179, () => { E.P(560, 179, -1, townsman(2)); }]);
   }
@@ -3968,7 +3968,7 @@ PLACE_SCENES.land_columns = { wild: true, draw(E) {
   if (!day) people.push([171, () => { landSitter(R, 549, 170, -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#8a8478', turn: false }); for (let q = 0; q < 6; q++) { const an = q / 6 * Math.PI * 2; R(Math.round(526 + Math.cos(an) * 6), Math.round(170 + Math.sin(an) * 2), 3, 2, '#8a8474'); } R(522, 169, 9, 2, '#3a2a1c'); if (!still) { E.flame(526, 170, 5); E.fire(526, 166, 22); } }]);
   // one mason still at it: his chisel, his mallet, and the dust of it
   if (day) people.push([170, () => { const near = nearTo(549, 180, 60), hit = !near && !still && Math.sin(T * 4.4) > 0.3; E.P(549, 170, near && me.x > 549 ? 1 : -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#8a8478' }); if (!near) { R(538, hit ? 150 : 144, 4, 3, '#8f8a84'); R(540, hit ? 153 : 147, 1, 8, wood); R(534, 156, 6, 1, '#5a5a5a'); if (hit) { R(531, 152, 2, 2, M0); R(527, 155, 1, 1, M1); } if (!still) for (let q = 0; q < 2; q++) { const u = (T * 0.2 + q / 2) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(528 + q * 4 + Math.sin(u * 4) * 2, 150 - u * 16, 4, 3, '#f4f0e4'); } ctx.globalAlpha = 1; } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([131, () => { E.P(86, 128, 1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(110, 130, 1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(134, 128, 1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // men up on the bed of the rock, who have been watching the road
     else people.push([171, () => { E.P(474, 171, -1, townsman(3)); R(465, 150, 5, 7, '#e8dcc0'); }]);
   }
@@ -4065,7 +4065,7 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   // sheep grazing round it: out of the way, when there is drilling
   if (day && !drilling) [[250, 178, 1], [424, 184, -1], [540, 176, -1]].forEach(([sx, sy, d], i) => people.push([sy, () => { if (nearTo(sx, sy, 24)) landSheep(R, sx + d * 14, sy, d, 0, i, true); else landSheep(R, sx, sy, d, T, i + 30, still); }]));
   else if (day) people.push([150, () => { landSheep(R, 566, 150, -1, T, 31, still); landSheep(R, 548, 146, 1, T, 32, still); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([169, () => { E.P(486, 168, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(512, 169, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(538, 168, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([169, () => { E.P(532, 169, -1, townsman(4)); }]);
   }
@@ -4154,7 +4154,7 @@ PLACE_SCENES.land_barrow = { wild: true, draw(E) {
   if (night < 0.8) people.push([171, () => { const near = nearTo(300, 176, 70), u = still ? 0.3 : (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, wxp = pouring ? 196 : near ? 262 : Math.round(160 + tri * 60), d = pouring ? 1 : near ? (me.x > wxp ? 1 : -1) : u < 0.5 ? 1 : -1; E.P(wxp, 171, d, { tunic: '#5a4a6a', skin: '#c9a080', hair: '#c9c2b2', moving: !near && !pouring && !still, walk: T * 4, item: 'staff' }); R(wxp - 4, 143, 9, 3, '#3a2e4a'); }]);
   // and, after dark, somebody who is not there by day
   if (lit && !still) people.push([166, () => { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, gx = Math.round(120 + k * 360), gy = 166 + Math.round(Math.sin(T * 0.7) * 2); ctx.globalAlpha = 0.22 + 0.14 * Math.sin(T * 1.7); R(gx - 2, gy - 36, 6, 6, '#dfeaff'); R(gx - 4, gy - 30, 10, 16, '#cfe0ff'); R(gx - 3, gy - 14, 8, 8, '#b8ccf0'); R(gx - 2, gy - 6, 5, 6, '#a8bce0'); ctx.globalAlpha = 1; }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) { const fx = 524 + q * 22, fy = 177 + (q % 2) * 8; E.P(fx, fy, -1, { tunic: ['#5a4a6a', '#4a5a4a', '#6a4a3a'][q], skin: TOWN_SKINS[q], hair: '#c9a05a', item: q % 2 ? 'staff' : 'sword' }); R(fx - 8, fy - 26, 5, 14, '#3a5a8a'); R(fx - 7, fy - 21, 3, 3, '#c9c2ae'); } }]);      // the tribes who guard it, and will fight to keep it shut
     else people.push([179, () => { E.P(554, 179, -1, Object.assign({ item: 'staff' }, townsman(6))); }]);
   }
@@ -4239,7 +4239,7 @@ PLACE_SCENES.land_battle = { wild: true, draw(E) {
   const people = [];
   // after dark, somebody who is not there by day
   if (lit && !still) people.push([160, () => { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, gx = Math.round(140 + k * 320), gy = 162 + Math.round(Math.sin(T * 0.7) * 2); ctx.globalAlpha = 0.22 + 0.14 * Math.sin(T * 1.7); R(gx - 2, gy - 36, 6, 6, '#dfeaff'); R(gx - 4, gy - 30, 10, 16, '#cfe0ff'); R(gx - 3, gy - 14, 8, 8, '#b8ccf0'); R(gx - 2, gy - 6, 5, 6, '#a8bce0'); R(gx + 6, gy - 44, 1, 40, '#cfe0ff'); ctx.globalAlpha = 1; }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(530, 177, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(552, 185, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(574, 177, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
     else people.push([179, () => { E.P(556, 179, -1, townsman(2)); R(564, 173, 12, 5, '#e8e2d2'); R(564, 173, 12, 1, '#f8f4ea'); }]);      // somebody with a thing to be buried here
   }
@@ -4328,7 +4328,7 @@ PLACE_SCENES.land_eagle = { wild: true, draw(E) {
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // ---- whoever is here ----
   const people = [];
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { for (let q = 0; q < 3; q++) landDog(R, 530 + q * 20, 177 + (q % 2) * 8, -1, { c: '#7a7a76', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // wolves, denned in the outcrop
     else people.push([179, () => { E.P(556, 179, -1, Object.assign({ item: 'staff' }, townsman(4))); }]);
   }
@@ -4411,7 +4411,7 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
   const people = [];
   // somebody crossing: stone to stone, a hand on the rope
   if (night < 0.85) people.push([150, () => { const u = still ? 0.6 : (T * 0.02) % 2, k = u < 1 ? u : 2 - u, fq = k * (N - 1), q0 = Math.floor(fq), fr = fq - q0, q1 = Math.min(N - 1, q0 + 1), px = Math.round(sx(q0) + 8 + (sx(q1) - sx(q0)) * fr), py = Math.round(sy(q0) + (sy(q1) - sy(q0)) * fr - Math.sin(fr * Math.PI) * 3), d = u < 1 ? 1 : -1; E.P(px, py, d, { tunic: '#7a6a4a', skin: '#b8865c', hair: '#3a2a1c', moving: !still, walk: T * 6 }); R(px - 6, py - 28, 5, 10, '#8a7a5a'); R(px - 6, py - 28, 5, 1, '#a89a70'); if (lit) { R(px + d * 6 - (d < 0 ? 2 : 0), py - 24, 3, 4, '#f5c04a'); if (!still) E.fire(px + d * 7, py - 22, 12); } }]);      // (a pack on his back; and, after dark, a light)
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 178, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 186, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 178, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // men who take a toll that nobody set
     else people.push([180, () => { E.P(560, 180, -1, townsman(0)); }]);
   }
@@ -4492,7 +4492,7 @@ PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
   people.push([181, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(391 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(385, 179, 13, 2, C3); R(388, 177, 7, 2, woodD); for (const tx of [382, 400]) R(tx, 160, 1, 20, woodD); R(382, 160, 19, 1, woodD); R(391, 161, 1, 8, '#3a3f48'); R(386, 168, 11, 8, '#3a3f48'); R(385, 167, 13, 1, '#5a5f68'); if (!still) { E.flame(391, 180, 6); E.fire(391, 175, lit ? 26 : 12); } }]);
   if (!f.used) people.push([172, () => landSitter(R, 372, 172, 1, Object.assign({ turn: false }, sooty))]);
   people.push([169, () => { const up = nearTo(414, 180, 40); landDog(R, 414, 169, -1, up ? { c: C3, wag: !still && Math.sin(T * 10) > 0 } : { c: C3, lie: true, up: !still && Math.sin(T * 0.4) > 0.7 }); }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([160, () => { for (let q = 0; q < 3; q++) landDog(R, 36 + q * 18, 150 + (q % 2) * 8, 1, { c: '#7a7a76', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // wolves, at the edge of the trees
     else people.push([179, () => { E.P(564, 179, -1, townsman(5)); }]);
   }
@@ -4587,7 +4587,7 @@ PLACE_SCENES.land_lodge = { wild: true, draw(E) {
   // the fire in the yard, and what is turning over it
   people.push([181, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(469 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(463, 179, 13, 2, '#3a2a1c'); R(466, 177, 7, 2, L2);
     if (f.used) { for (const tx of [458, 480]) { R(tx, 160, 1, 20, pole); R(tx - 1, 159, 3, 2, pole); } R(456, 164, 28, 1, '#3a3f48'); if (gameU > 5) { const tn = !still && Math.sin(T * 1.5) > 0 ? 1 : 0; R(463, 160 + tn, 14, 7 - tn, '#8a4a3a'); R(463, 160 + tn, 14, 1, '#a85a48'); R(477, 162, 4, 3, '#7a3a2a'); } if (!still) { E.flame(469, 180, 7); E.fire(469, 174, lit ? 28 : 13); for (let q = 0; q < 3; q++) { const uu = (T * 0.3 + q * 0.33) % 1; ctx.globalAlpha = 0.35 * (1 - uu); R(467 + q * 2 + Math.sin(uu * 6 + q) * 2, 156 - uu * 20, 3, 3, '#e8e4dc'); } ctx.globalAlpha = 1; } } }]);
-  if (f.errand) {
+  if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([162, () => { for (let q = 0; q < 3; q++) landDog(R, 30 + q * 18, 152 + (q % 2) * 8, 1, { c: '#7a7a76', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // wolves, at the edge of the trees
     else people.push([179, () => { E.P(560, 179, -1, townsman(3)); }]);
   }
@@ -4597,3 +4597,96 @@ PLACE_SCENES.land_lodge = { wild: true, draw(E) {
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[LODGE.name].spots(f); landMarks(E, spots); landHover(E, spots); }
 } };
+
+// =====================================================================================================
+// WHOEVER A QUEST HAS WAITING AT A PLACE
+// A quest that ends at a landmark says what is there (ERRANDS, in wilds.js: its `at`), and that is what is painted:
+// the wolves and the big one that leads them; the one great beast, boar or bear or lion as the country has it;
+// robbers round their fire; slavers, and their prisoners tied in a line; a swordsman with his followers and the farm
+// people come to watch; deserters with a ram half built; or, where there is no fight in it, the soldiers glad to see
+// the supplies, the pilgrims who sang all the way, the dead to be buried, the plant to be found. Each place still says
+// where in its picture this stands (its `errand` spot), and paints its own if the quest is one only that place has
+// (a thing in the marsh, a den in the roots) or if nothing here knows what the quest is.
+// =====================================================================================================
+// A beast of the country, feet at x, y: a boar, a bear or a lion (a wolf is landDog). o.big: the one the quest is about.
+function landBeast(R, kind, x, y, d, o) {
+  o = o || {}; const f = d < 0 ? -1 : 1, X = (dx, w) => (f > 0 ? x + dx : x - dx - w), k = o.big ? 1.35 : 1, s = v => Math.round(v * k), b = o.bob || 0;
+  if (kind === 'boar') { const c = '#4a3c30', cd = '#32281f', cl = '#6a5644';
+    R(X(-s(10), s(20)), y - s(13) + b, s(20), s(10), c); R(X(-s(10), s(20)), y - s(13) + b, s(20), 1, cl); R(X(-s(6), s(12)), y - s(16) + b, s(12), s(3), cd);      // the ridge of bristle along its back
+    R(X(s(8), s(8)), y - s(11) + b, s(8), s(8), c); R(X(s(14), s(4)), y - s(7) + b, s(4), s(4), cl); R(X(s(15), 2), y - s(5) + b, 2, s(3), '#efe8d8'); R(X(s(10), 1), y - s(10) + b, 1, 1, '#e8c040'); R(X(s(8), 2), y - s(14) + b, 2, s(3), cd);
+    for (const lx of [-8, -3, 4, 8]) R(X(s(lx), 2), y - s(4), 2, s(4), cd); R(X(-s(12), 2), y - s(11) + b, 2, s(3), cd); return; }
+  if (kind === 'bear') { const c = '#5a4a3a', cd = '#3f3226', cl = '#7a6650';
+    if (o.up) { R(X(-s(7), s(14)), y - s(30), s(14), s(24), c); R(X(-s(7), s(3)), y - s(30), s(3), s(24), cl); R(X(-s(5), s(11)), y - s(38), s(11), s(9), c); R(X(s(3), s(5)), y - s(34), s(5), s(4), cl); R(X(s(6), 2), y - s(33), 2, 2, '#1c1310'); R(X(-s(5), 2), y - s(40), 2, 3, cd); R(X(s(3), 2), y - s(40), 2, 3, cd); R(X(s(5), s(8)), y - s(26), s(8), s(4), c); R(X(-s(6), s(5)), y - s(6), s(5), s(6), cd); R(X(s(1), s(5)), y - s(6), s(5), s(6), cd); return; }
+    R(X(-s(13), s(26)), y - s(17) + b, s(26), s(12), c); R(X(-s(13), s(26)), y - s(17) + b, s(26), 1, cl); R(X(-s(4), s(12)), y - s(20) + b, s(12), s(4), c);
+    R(X(s(10), s(10)), y - s(16) + b, s(10), s(9), c); R(X(s(17), s(5)), y - s(11) + b, s(5), s(4), cl); R(X(s(20), 2), y - s(10) + b, 2, 2, '#1c1310'); R(X(s(13), 1), y - s(13) + b, 1, 1, '#1c1310'); R(X(s(10), 2), y - s(18) + b, 2, 3, cd); R(X(s(16), 2), y - s(18) + b, 2, 3, cd);
+    for (const lx of [-12, -6, 5, 10]) R(X(s(lx), s(4)), y - s(6), s(4), s(6), cd); return; }
+  // a lion
+  { const c = '#c8a05a', cd = '#a07a3a', mane = '#7a5226', tl = o.tail ? 2 : 0;
+    R(X(-s(12), s(22)), y - s(15) + b, s(22), s(9), c); R(X(-s(12), s(22)), y - s(15) + b, s(22), 1, '#e0bc74'); R(X(-s(12), s(22)), y - s(7) + b, s(22), 1, cd);
+    R(X(s(5), s(12)), y - s(21) + b, s(12), s(14), mane); R(X(s(9), s(9)), y - s(18) + b, s(9), s(9), c); R(X(s(15), s(4)), y - s(13) + b, s(4), s(4), '#e0bc74'); R(X(s(17), 2), y - s(12) + b, 2, 2, '#1c1310'); R(X(s(12), 1), y - s(15) + b, 1, 1, '#1c1310');
+    for (const lx of [-11, -6, 3, 7]) R(X(s(lx), s(3)), y - s(7), s(3), s(7), cd); R(X(-s(16), s(5)), y - s(14) + b - tl, s(5), 2, cd); R(X(-s(18), s(3)), y - s(16) + b - tl, s(3), s(3), mane); }
+}
+// A fire on the ground, with stones round it.
+function landCampfire(E, x, y, still) {
+  const R = E.R; for (let q = 0; q < 7; q++) { const an = q / 7 * Math.PI * 2; R(Math.round(x + Math.cos(an) * 7), Math.round(y + Math.sin(an) * 2), 3, 2, '#6a655c'); }
+  R(x - 5, y - 1, 10, 2, '#3a2a1c'); R(x - 3, y - 3, 6, 2, '#5a3a22'); if (!still) { E.flame(x, y - 1, 5); E.fire(x, y - 5, E.night > 0.4 ? 22 : 10); }
+}
+// What the quest waiting here is: its kind, and who or what it has put here. Null if nothing here can say.
+function landQuestHere(site) {
+  if (!site || typeof errandById !== 'function' || typeof site.errand !== 'number') return null;
+  const q = errandById(site.errand), T = q && ERRANDS[q.tpl]; if (!T) return null;
+  const type = String(site.kind || '').replace('errand_', ''), own = /^relic_/.test(q.tpl);
+  let what = q.tpl;
+  if (own) what = type === 'fight' ? null : 'glint';                                    // (a place's own piece: a guarded one the place paints itself; an unguarded one is a thing to be found)
+  else if (q.tpl === 'beastking' || q.tpl === 'wolfden') what = 'beast';
+  else if (q.tpl === 'rescue') what = type === 'fight' ? 'slavers' : 'witness';
+  else if (q.tpl === 'strayed') what = type === 'fight' ? 'boyband' : 'girl';
+  return what ? { q, T, type, what, tier: q.tier || 1, kind: typeof greatKind === 'function' ? greatKind(q.tier || 1) : 'boar' } : null;
+}
+// Painted, into the list of who is in the picture. True if it was: and then the place paints nobody of its own for it.
+function landWaiting(E, people, site) {
+  const Q = landQuestHere(site), L = Q && Object.values(LAND_SCENES).find(l => l.key === E.key), spot = L && L.spots(L.facts()).find(s => s.id === 'errand');
+  if (!spot || (Q.what === 'siege' && E.key === 'land_fort')) return false;      // (the fort, besieged, is seen from inside it: its gate barred. That is the fort's to paint)
+  const { R, T } = E, ctx = E.ctx(), still = typeof ui !== 'undefined' && ui.still, [x0, y0, x1, y1] = spot.box, wide = x1 - x0, base = y1 > 170 ? Math.min(184, y1 - 6) : y1 - 2, cx = Math.round((x0 + x1) / 2), d = cx > 295 ? -1 : 1, t = Q.tier;
+  const two = y1 > 170 && wide >= 50, row = i => base - (two ? (i % 2 ? 0 : 8) : 0);                                   // (two rows of them where there is the depth for it)
+  const slots = n => { const m = Math.max(1, Math.min(n, Math.floor((wide - 8) / 15))), out = []; for (let i = 0; i < m; i++) out.push([Math.round(x0 + 10 + (m === 1 ? (wide - 20) / 2 : i * (wide - 20) / (m - 1))), row(i)]); return d < 0 ? out : out.reverse(); };      // nearest the school first
+  const put = (y, fn) => people.push([y, fn]);
+  const man = (x, y, o) => E.P(x, y, o.d || d, { tunic: o.tunic, skin: o.skin || TOWN_SKINS[(x >> 2) % 4], hair: o.hair || '#2a1c14', item: o.item, moving: !!o.moving, walk: o.walk || 0 });
+  const rough = ['#4a4a4a', '#5a3a2a', '#6a5a3a', '#4a5a4a', '#5a4a3a'];
+  const band = (n, o) => slots(n).forEach(([x, y], i) => put(y, () => { const boss = i === 0; man(x, y, { tunic: boss ? o.boss : (o.tunics || rough)[i % 5], item: i % 2 ? 'staff' : 'sword', skin: TOWN_SKINS[(i + 1) % 4], hair: i % 3 ? '#2a1c14' : '#3a2a1c' }); if (boss && o.mark) o.mark(x, y); if (o.each) o.each(x, y, i); }));
+  switch (Q.what) {
+    case 'wolves': { const ps = slots(2 + Math.min(3, t)); ps.forEach(([x, y], i) => put(y, () => { const dn = !still && Math.sin(T * 0.7 + i * 2) > 0.5; if (i === 0) { landDog(R, x, y, d, { c: '#2a2622', down: false }); R(x - 9, y - 15, 18, 2, '#2a2622'); R(x + d * 6 - (d < 0 ? 10 : 0), y - 21, 10, 2, '#2a2622'); } else landDog(R, x, y, d, { c: i % 2 ? '#7a7a76' : '#8a8478', down: dn }); }));      // the big one, black, his hackles up
+      put(base - 12, () => { for (let q = 0; q < 4; q++) { const bx = x0 + 6 + (q * 17) % Math.max(10, wide - 12), by = base - 2 + (q % 2) * 4; R(bx, by, 7, 1, '#efe8d8'); R(bx - 1, by - 1, 2, 3, '#efe8d8'); R(bx + 6, by - 1, 2, 3, '#efe8d8'); } landBlob(R, cx, base + 1, Math.round(wide / 2) - 4, 3, 'rgba(70,50,30,.3)'); }); return true; }      // the ground torn up, and bones in the grass
+    case 'beast': { const up = !still && Math.sin(T * 0.5) > 0.2 ? 1 : 0; put(base, () => landBeast(R, Q.kind, cx, base, d, { big: true, bob: -up, tail: !still && Math.sin(T * 2) > 0, up: Q.kind === 'bear' && !still && Math.sin(T * 0.3) > 0.75 }));
+      if (Q.q.tpl === 'wolfden') put(base - 20, () => { for (const [bx, by] of [[x0 + 8, base - 2], [x1 - 14, base + 2]]) { R(bx, by, 8, 1, '#efe8d8'); R(bx + 2, by - 2, 4, 2, '#8a8478'); } });      // (what is left of the wolves it drove out)
+      else if (t >= 3 && wide >= 60) put(base - 8, () => landBeast(R, Q.kind, cx - d * 26, base - 8, d, {}));
+      return true; }
+    case 'bandits': { const ps = slots(Math.min(4, 2 + t)), fx = cx + d * 2, fy = base - 3; put(fy + 0.5, () => { landCampfire(E, fx, fy, still); for (const sx of [fx - 14, fx + 12]) { R(sx, fy - 6, 8, 7, '#c9b48a'); R(sx, fy - 6, 8, 1, '#e0cfa6'); R(sx + 2, fy - 8, 4, 2, '#8a6a3a'); } });      // their fire, and what they have taken
+      ps.forEach(([x, y], i) => put(y, () => { man(x, y, { tunic: i === 0 ? '#7a2a20' : rough[i % 5], item: i % 2 ? 'staff' : 'sword', skin: TOWN_SKINS[(i + 1) % 4] }); if (i === 0) R(x - 4, y - 30, 8, 3, '#a8261c'); })); return true; }      // (their leader: a red scarf)
+    case 'paymaster': band(Math.min(4, 2 + t), { boss: '#3a3a5a', tunics: ['#5a5a6a', '#4a4a5a', '#6a6a7a', '#5a5a6a', '#4a4a5a'], mark: (x, y) => { R(x - 5, y - 29, 10, 14, '#2a2a4a'); R(x - 5, y - 29, 10, 1, '#c9a21e'); }, each: (x, y, i) => { if (i) { R(d > 0 ? x + 3 : x - 7, y - 27, 4, 14, '#6a6a7a'); R(d > 0 ? x + 4 : x - 6, y - 21, 2, 3, '#c9a21e'); } } });      // armed men, too many of them and too well kept; and the one who pays them, in a good cloak
+      put(base + 1, () => { const bx = cx - d * 4; R(bx - 7, base - 7, 14, 8, '#5a4326'); R(bx - 7, base - 7, 14, 1, '#8a6a3a'); R(bx - 7, base - 4, 14, 1, '#3a3f48'); R(bx - 1, base - 5, 2, 3, '#c9a21e'); }); return true;      // his chest
+    case 'champion': { const ps = slots(3); ps.forEach(([x, y], i) => put(y, () => { if (i === 0) { man(x, y, { tunic: '#a8261c', item: 'sword', skin: TOWN_SKINS[1] }); R(x - 3, y - 38, 6, 3, '#c9a21e'); R(x - 1, y - 41, 2, 3, '#a8261c'); R(d > 0 ? x + 3 : x - 7, y - 27, 4, 14, '#c9a21e'); } else man(x, y, { tunic: i === 1 ? '#5a3a2a' : '#4a4a4a', item: 'staff', skin: TOWN_SKINS[i % 4] }); }));      // the swordsman, crested, and his followers
+      for (let i = 0; i < 3; i++) { const fx = d < 0 ? x1 - 4 - i * 9 : x0 + 4 + i * 9, fy = base - 22 - (i % 2) * 3; put(fy, () => { man(fx, fy, { tunic: TOWN_TUNICS[(i * 2 + 1) % 9], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#6a4a2a' : '#2a1c14' }); if (!still && Math.sin(T * 2 + i * 2) > 0.7) R(fx + d * 4 - (d < 0 ? 1 : 0), fy - 38, 2, 7, TOWN_SKINS[i % 4]); }); }      // and the people of the farms, come to watch
+      return true; }
+    case 'slavers': case 'slavemart': { const ps = slots(Math.min(4, 2 + (Q.what === 'slavemart' ? t : Math.max(0, t - 1)))); ps.forEach(([x, y], i) => put(y, () => { man(x, y, { tunic: i === 0 ? '#2a4a4a' : ['#3a5a5a', '#4a4a3a', '#3a4a4a', '#5a5a4a'][i % 4], item: i % 2 ? 'staff' : 'sword', skin: TOWN_SKINS[(i + 2) % 4] }); if (i === 0) { for (let q = 0; q < 10; q++) R(x + d * (5 + q) - (d < 0 ? 1 : 0), y - 24 + Math.round(Math.sin(q * 0.7 + (still ? 0 : T * 3)) * 2) + q, 1, 1, '#3a2a1c'); } }));      // the one with the whip
+      // their prisoners, tied in a line at the neck
+      const px = d < 0 ? x1 - 6 : x0 + 6, py = base - (two ? 18 : 22); put(py, () => { for (let i = 0; i < 3; i++) { const hx = px - d * i * 9; landSitter(R, hx, py, d, { tunic: ['#c9c2b2', '#b8a888', '#d8cdb6'][i], skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a', turn: false }); } R(Math.min(px, px - d * 18) - 2, py - 20, 22, 1, '#8a7a5a'); });
+      if (Q.what === 'slavemart') put(py - 1, () => { const ex = Math.min(px, px - d * 18) - 8; for (let q = 0; q < 6; q++) R(ex + q * 6, py - 26, 2, 28, '#5a4326'); R(ex - 1, py - 26, 34, 2, '#6b4f2c'); R(ex - 1, py - 12, 34, 2, '#6b4f2c'); });      // (the pen they are kept in)
+      else put(base - 2.5, () => landCampfire(E, cx - d * 6, base - 3, still));
+      return true; }
+    case 'boyband': { const ps = slots(Math.min(4, 2 + t)); put(base - 2.5, () => landCampfire(E, cx + d * 2, base - 3, still)); ps.forEach(([x, y], i) => put(y, () => { if (i === ps.length - 1) { landSoldier(E, x, y, d, { skin: TOWN_SKINS[3] }); R(x + d * 6 - (d < 0 ? 1 : 0), y - 44, 1, 44, '#8a6a3a'); R(x + d * 6 - (d < 0 ? 1 : 0), y - 47, 1, 4, '#c1c7cc'); } else man(x, y, { tunic: rough[i % 5], item: i % 2 ? 'staff' : 'sword', skin: TOWN_SKINS[(i + 1) % 4] }); })); return true; }      // outlaws round a fire, and the boy still in his soldier's tunic, holding a spear he does not know how to use
+    case 'siege': { const ps = slots(Math.min(4, 2 + t)); ps.forEach(([x, y], i) => put(y, () => { landSoldier(E, x, y, d, { skin: TOWN_SKINS[i % 4], shield: i % 2 === 0, item: i % 2 ? 'sword' : undefined }); R(x - 4, y - 22, 8, 2, '#5a4a3a'); }));      // deserters: the army's red, gone ragged
+      put(base - 20, () => { const rx = cx - 16, ry = base - 22; for (const lx of [rx, rx + 30]) { landLimb(R, lx, ry + 20, lx + 4, ry - 6, 2, 2, '#5a4326', 0, 0); landLimb(R, lx + 8, ry + 20, lx + 4, ry - 6, 2, 2, '#5a4326', 0, 0); } R(rx - 6, ry + 6, 46, 5, '#7a5a34'); R(rx - 6, ry + 6, 46, 1, '#94703f'); R(rx - 10, ry + 5, 6, 7, '#8d9094'); R(rx + 3, ry - 4, 1, 10, '#c9b890'); R(rx + 33, ry - 4, 1, 10, '#c9b890'); }); return true; }      // and the ram, half built
+    case 'supplies': slots(2).forEach(([x, y], i) => put(y, () => { landSoldier(E, x, y, d, { skin: TOWN_SKINS[i + 1] }); if (!still && Math.sin(T * 3 + i * 2) > 0) R(x + d * 4 - (d < 0 ? 1 : 0), y - 40, 2, 8, TOWN_SKINS[i + 1]); })); put(base + 1, () => { E.crate(cx - d * 14 - 6, base, 12, 9); }); return true;      // soldiers, glad to see you, and an empty crate
+    case 'pilgrims': slots(Math.min(4, Math.max(2, Math.floor(wide / 12)))).forEach(([x, y], i) => put(y, () => { const sing = !still && Math.sin(T * 2.4 + i * 1.7) > 0; if (i % 2) landLady(E, x, y, d, { tunic: ['#c9c2b2', '#b8a888', '#d8cdb6'][i % 3], hair: '#6a4a2a', shawl: '#8a8a7a' }); else man(x, y, { tunic: ['#c9c2b2', '#b8a888', '#d8cdb6'][i % 3], item: 'staff', hair: i ? '#c9c2b2' : '#6a4a2a' }); if (sing) R(x + d * 2 - (d < 0 ? 1 : 0), y - 30, 2, 1, '#3a2a1c'); })); return true;      // the pilgrims who came with you, still singing
+    case 'offering': put(base, () => { R(cx - 9, base - 9, 18, 9, '#b8b2a0'); R(cx - 11, base - 12, 22, 4, '#cfc9b6'); R(cx - 11, base - 12, 22, 1, '#e8e2d2'); R(cx - 4, base - 15, 8, 3, '#b8703c'); R(cx - 4, base - 15, 8, 1, '#d08a54'); if (!still) for (let q = 0; q < 2; q++) { const u = (T * 0.3 + q * 0.5) % 1; ctx.globalAlpha = 0.35 * (1 - u); R(cx - 1 + Math.sin(u * 5 + q) * 2, base - 18 - u * 14, 2, 3, '#d8d4cc'); } ctx.globalAlpha = 1; }); return true;      // a small altar, with a bowl on it, and the last of somebody's incense
+    case 'survey': put(base, () => { man(cx - d * 6, base, { tunic: '#8a8a7a', hair: '#6a4a2a' }); const gx = cx + d * 8; R(gx, base - 34, 1, 34, '#c9a05a'); R(gx - 8, base - 34, 17, 1, '#c9a05a'); for (const px of [-8, 8]) { R(gx + px, base - 34, 1, 8, 'rgba(232,226,210,.6)'); R(gx + px - 1, base - 26, 3, 3, '#8d9094'); } R(cx - d * 18 - 5, base - 6, 10, 6, '#7a5a34'); R(cx - d * 18 - 5, base - 6, 10, 1, '#94703f'); }); return true;      // the surveyor's assistant, his cross-staff with its plumb lines set up, and his box
+    case 'burial': put(base, () => { for (let i = 0; i < 3; i++) { const bx = x0 + 2 + i * Math.max(12, Math.floor((wide - 6) / 3)); R(bx, base - 4, 12, 4, '#d8d2c0'); R(bx, base - 4, 12, 1, '#eee8d8'); R(bx + 4, base - 4, 1, 4, '#b8b2a0'); R(bx + 11, base - 5, 3, 3, '#d8d2c0'); } R(cx + d * 14, base - 22, 1, 22, '#7a5a2a'); R(cx + d * 14 - 1, base - 3, 4, 4, '#8d9094'); }); return true;      // the dead, wrapped and laid in a row; and a spade
+    case 'heirloom': case 'buried': case 'glint': put(base, () => { landBlob(R, cx, base, 9, 2, '#6a5236'); R(cx - 7, base - 2, 6, 1, '#8a6a48'); if (Q.what === 'buried') { R(cx + 8, base - 12, 1, 12, '#7a5a2a'); R(cx + 6, base - 12, 5, 1, '#7a5a2a'); } if (!still && Math.sin(T * 1.3) > 0.8) { R(cx, base - 2, 1, 1, '#ffffff'); R(cx - 1, base - 2, 3, 1, 'rgba(255,255,255,.5)'); } }); return true;      // ground that has been turned, and now and then something catching the light in it
+    case 'simples': put(base, () => { for (let i = 0; i < 4; i++) { const hx = x0 + 3 + i * Math.max(5, Math.floor((wide - 6) / 4)), hy = base - (i % 2); R(hx, hy - 2, 5, 2, '#8a9a8a'); R(hx + 1, hy - 3, 1, 1, '#a8b8a8'); R(hx + 3, hy - 3, 1, 1, '#a8b8a8'); R(hx + 2, hy, 1, 1, '#5a6a5a'); } }); return true;      // the plant in the picture: grey, toothed, close to the ground
+    case 'ledger': put(base, () => { R(cx - 9, base - 7, 14, 7, '#5a4326'); R(cx - 9, base - 7, 14, 1, '#8a6a3a'); R(cx - 11, base - 12, 14, 5, '#6b4f2c'); R(cx - 11, base - 12, 14, 1, '#94703f'); R(cx - 3, base - 5, 2, 3, '#3a3f48'); R(cx + 8, base - 9, 9, 2, '#7a5a34'); R(cx + 15, base - 9, 2, 9, '#7a5a34'); for (const [px, py] of [[cx - 20, base - 1], [cx + 10, base + 1], [cx - 14, base + 2], [cx + 20, base - 2], [cx - 2, base + 3]]) { R(px, py, 4, 3, '#f2ecd8'); R(px, py, 4, 1, '#ffffff'); R(px + 1, py + 1, 2, 1, '#8a8474'); } }); return true;      // the agent's strongbox, forced, its lid thrown back; a stool kicked over; and his papers all over the ground
+    case 'witness': put(base, () => { landLady(E, cx, base, d, { tunic: '#6a5a6a', hair: '#d8d4cc', skin: '#c9a080', shawl: '#4a4a5a' }); R(cx - d * 7, base - 26, 1, 26, '#6b4f2c'); }); return true;      // an old woman, who saw it
+    case 'girl': put(base, () => { landLady(E, cx, base, d, { tunic: '#b8a070', hair: '#2a1c14' }); R(cx - 3, base - 46, 6, 8, '#b8703c'); R(cx - 2, base - 48, 4, 2, '#b8703c'); R(cx - 3, base - 46, 1, 8, '#8a5028'); R(cx + d * 3 - (d < 0 ? 1 : 0), base - 40, 2, 6, '#d9b08c'); }); return true;      // a girl carrying water
+    default: return false;
+  }
+}

@@ -140,7 +140,7 @@ function drawPlace(cv, T, tab) {
   const inWay = typeof guestRects === 'function' ? guestRects(tab) : [];
   const walkY = (x, y) => { let out = y; for (const r of inWay) { if (y < r[1] || y >= r[3]) continue; const dx = x < r[0] - 6 ? r[0] - 6 - x : x > r[2] + 6 ? x - r[2] - 6 : 0; if (dx < 26) { const k = 1 - dx / 26, e = k * k * (3 - 2 * k); out = Math.max(out, Math.round(y + (Math.min(186, r[3] + 1) - y) * e)); } } return out; };
   const E = {
-    T, R, sky, wx, night: sky.night, games: isGamesDay(), folk, snow: snowK, season: SE,
+    T, R, sky, wx, night: sky.night, games: isGamesDay(), folk, snow: snowK, season: SE, key: tab,
     P0: (x, y, d, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (scene.indoor) o = Object.assign({}, o, { cast: castOf(Math.round(x), Math.round(y)) }); yardPerson(ctx, Math.round(x), Math.round(y), d, o); seen(Math.round(x), Math.round(y), d, o); },      // one who is not written down: the master himself
     // one of them drawn again, over whoever has come to stand behind him: nothing is in front of him now
     again: (x, y, d, o) => { yardPerson(ctx, x, y, d, o); const p = lit.find(q => q.o === o && q.x === x && q.y === y); if (p) p.m.fill(0); },
