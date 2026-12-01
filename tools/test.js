@@ -884,11 +884,38 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
     for (let i = 0; i < 90; i++) stepBattle(F, 1 / 30);
     const f = F.fighters[0]; f.hp = Math.max(1, f.maxHp * 0.5); f.charge = 100;
     castAbility(F, f, ab);
-    assert(f.charge === 0 && f.casts >= 1 && !badNumber(F.fighters.map(q => [q.hp, q.x, q.y, q.cd, q.charge, q.snare, q.stun, q.bleed, q.weakT, q.open])), ab.id + ' left a bad number');
+    assert((f.charge === 0 || f.charge === SETUP_CHARGE) && f.casts >= 1 && !badNumber(F.fighters.map(q => [q.hp, q.x, q.y, q.cd, q.charge, q.snare, q.stun, q.reel, q.bleed, q.weakT, q.open])), ab.id + ' left a bad number');
     if (ab.fx.heal) assert(f.hp > f.maxHp * 0.5, ab.id + ' heals');
     if (ab.fx.buff) assert(f.buff && f.buff.t > 0, ab.id + ' leaves him buffed');
     let k = 0; while ((!F.over || F.outro <= F.outroEnd) && k++ < 40000) stepBattle(F, 1 / 30);
     assert(F.over, 'the fight after ' + ab.id + ' reaches a verdict');
+  }
+  // setting a man up, and making him pay
+  {
+    const all = Object.values(ABILITIES).flatMap(c => STATS.flatMap(k => c[k])), pays = all.filter(a => a.fx.vs);
+    assert(pays.length >= 10 && pays.every(a => a.fx.mult && Object.keys(a.fx.vs).every(s => VS_NAMES[s] && VS_SAY[s] && a.fx.vs[s] > 1.1 && a.fx.vs[s] <= 1.6)), 'what pays is a blow, for a state that has a name, and not by too much');
+    assert(pays.every(a => abilityTags(a).some(t => /% if /.test(t)) && /Harder|hard on/.test(a.desc)), 'and says so, in its tags and its words');
+    for (const cls in CLASSES) assert(STATS.flatMap(k => ABILITIES[cls][k]).some(a => a.fx.vs && Object.keys(a.fx.vs).some(s => STATS.flatMap(k => ABILITIES[cls][k]).some(b => b !== a && leavesIn(b.fx)[s]))), 'a ' + cls + ' can set up his own blow');
+    const me = makeGladiator(45, { cls: 'murmillo' }); me.stats = { str: 12, agi: 6, skl: 6 }; me.traits = []; me.abil = null; me.sig = null;
+    const S = createBattle([me], [makeGladiator(45, { cls: 'thraex' })], { noIntro: true }), f = S.fighters[0], o = S.fighters[1];
+    const bash = ABILITIES.murmillo.str[0], chop = ABILITIES.murmillo.str[1];
+    Object.assign(o, { hp: 99999, maxHp: 99999, dodge: 0, block: 0, stunRes: 0 }); f.acc = 1; f.target = o;
+    assert(f.abl.includes(bash) && f.abl.includes(chop) && o.reel === 0 && vsEdge(chop.fx, o).m === 1 && !vsEdge(chop.fx, o).k, 'a man on his feet has nothing to pay for');
+    assert(setsUp(f, bash, o).ab === chop && !setsUp(f, chop, o) && abilityRead(S, f, bash).notes.some(n => /Sets him up/.test(n[0])), 'the bash is seen to set up the chop');
+    f.charge = 100; castNow(S, f, bash);
+    assert(o.reel > 0 && f.charge === SETUP_CHARGE && !f.paid, 'the bash leaves him reeling, and the man who did it sees his opening');
+    assert(vsEdge(chop.fx, o).m === 1.5 && vsEdge(chop.fx, o).k === 'reel' && !setsUp(f, bash, o) && abilityRead(S, f, chop).notes.some(n => /reeling/.test(n[0])) && hudMarks(o).includes('stun'), 'and the chop is seen to be worth half as much again');
+    let pick = 0; for (let i = 0; i < 40; i++) if (aiPickAbility(S, f) === chop) pick++;
+    assert(pick >= 30, 'left to himself he takes it, ' + pick + ' times in 40');
+    f.charge = 100; castNow(S, f, chop);
+    assert(f.paid === 1 && f.charge === 0 && /reeling/.test(f.ablEntry.str), 'he is made to pay, and the telling says for what: ' + f.ablEntry.str);
+    for (let i = 0; i < 30 * (REEL_TIME + 1); i++) stepBattle(S, 1 / 30);
+    assert(o.reel === 0 && vsEdge(chop.fx, o).m === 1, 'and in a few seconds he has his feet again');
+    // an ability does not pay for what it has itself just done
+    const h = makeGladiator(45, { cls: 'hoplomachus' }); h.stats = { str: 6, agi: 4, skl: 4 }; h.traits = [];
+    const H = createBattle([h], [makeGladiator(45, { cls: 'thraex' })], { noIntro: true }), hf = H.fighters[0], ho = H.fighters[1];
+    Object.assign(ho, { hp: 99999, maxHp: 99999, dodge: 0, block: 0, stunRes: 0 }); hf.acc = 1; hf.charge = 100; castNow(H, hf, ABILITIES.hoplomachus.str[0]);
+    assert(ho.reel > 0 && !hf.paid && hf.charge === 0, 'a thrust that throws him back is not paid for its own throw');
   }
   // an ability of several blows lands them one at a time, and every cast leaves something to look at
   {
@@ -1988,9 +2015,9 @@ test('abilities: mastery grows with use, and a signature comes round sooner', ()
   const foe = makeGladiator(20), B = createBattle([g], [foe], { noIntro: true }), f = B.fighters.find(q => q.team === 0);
   setSignature(g, carried[0].id); const u0 = masteryUses(g, carried[0].id), u1 = masteryUses(g, carried[1].id);
   f.charge = 100; castNow(B, f, carried[0]);
-  assert(f.charge === SIG_CHARGE && masteryUses(g, carried[0].id) === u0 + 1, 'his signature leaves him at 30, and is one use the better');
+  assert((f.charge === SIG_CHARGE || f.charge === SETUP_CHARGE) && masteryUses(g, carried[0].id) === u0 + 1, 'his signature leaves him at 30, and is one use the better');
   f.charge = 100; castNow(B, f, carried[1]);
-  assert(f.charge === 0 && masteryUses(g, carried[1].id) === u1 + 1, 'any other leaves him at nothing');
+  assert((f.charge === 0 || f.charge === SETUP_CHARGE) && masteryUses(g, carried[1].id) === u1 + 1, 'any other leaves him at nothing, unless it set a man up');
   // sparring works at them too
   G.staff.doctore = { name: 'd', skill: 1, wage: 0 }; g.activity = 'spar'; g.fatigue = 0; const total = () => Object.values(g.mast).reduce((a, b) => a + b, 0), t0 = total();
   for (let i = 0; i < 40; i++) { g.fatigue = 0; g.injury = 0; endDay(); if (G.pendingEvent) G.pendingEvent = null; }

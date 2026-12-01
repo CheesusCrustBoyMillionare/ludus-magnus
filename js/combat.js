@@ -81,7 +81,7 @@ function makeFighter(g, team, i, n, fld) {
     tall: g.beast ? BEAST_ART[g.cls].lh + BEAST_ART[g.cls].bh + 9 : 45,
     cd: 0.4 + Math.random() * 0.6, state: 'ready', t: 0, move: null,
     target: null, retarget: 0, circle: chance(0.5) ? 1 : -1,
-    facing: team === 0 ? 1 : -1, snare: 0, stun: 0, kx: 0, flash: 0, atkAnim: 0, slash: 0,
+    facing: team === 0 ? 1 : -1, snare: 0, stun: 0, reel: 0, kx: 0, flash: 0, atkAnim: 0, slash: 0,
     walk: Math.random() * 10, moving: false,
     bleed: 0, bleedT: 0, bleedBy: null, drip: 0, hamstrung: false, armWound: false,
     fallT: 0, guard: 0, hate: null, down: false, yielded: false, fate: null, dmgDealt: 0, dmgTaken: 0, best: 0, used: {}, downedBy: null,
@@ -390,7 +390,7 @@ function resolveAttack(B, a, d, o) {
   if (o.ability && a.ablEntry) {                // the line that named his ability now says what it did
     const e = a.ablEntry; e.dmg = (e.dmg || 0) + dmg; (e.who = e.who || {})[d.g.name] = 1;
     const who = Object.keys(e.who);
-    e.str = `${e.base}: ${e.dmg} to ${who.length > 1 ? who.length + ' foes' : who[0]}${blocked ? ' (blocked)' : ''}`; e.life = Math.max(e.life, 4.5);
+    e.str = `${e.base}: ${e.dmg} to ${who.length > 1 ? who.length + ' foes' : who[0]}${blocked ? ' (blocked)' : ''}${e.tail || ''}`; e.life = Math.max(e.life, 4.5);
   } else if (!o.ability) {
     if (!B.firstBlood && !blocked) { B.firstBlood = true; feed(B, `First blood to ${a.g.name}`, a.team, 'hit'); snd(B, 'firstblood'); }
     else if (crit && !blocked && dmg >= d.maxHp * 0.12 && d.hp > 0) feed(B, `${a.g.name} lands a critical hit on ${d.g.name}: ${dmg}`, a.team, 'hit');
@@ -514,7 +514,7 @@ function fighterAct(B, f, dt) {
   chargeUp(f, 3.2 * dt);                               // the charge builds by itself, slowly
   if (f.buff && (f.buff.t -= dt) <= 0) f.buff = null;
   f.weakT = Math.max(0, f.weakT - dt);
-  f.snare = Math.max(0, f.snare - dt);
+  f.snare = Math.max(0, f.snare - dt); f.reel = Math.max(0, f.reel - dt);
   f.cd -= dt; f.retarget -= dt;
 
   if (B.marked && out(B.marked)) B.marked = null;
@@ -709,11 +709,13 @@ function stepBattle(B, dt) {
     if (k >= 1) {
       p.dead = true;
       if (p.hit && !out(p.to)) {
+        const was = foeStates(p.to);
         p.to.snare = Math.max(p.to.snare, netHold(p.to, p.snare || 3)); fxText(B, p.to, 'netted', '#d8c79a'); B.exc += 0.05 * p.from.show;
         if (p.weak) { p.to.weakT = p.weak.t; p.to.weakAmt = p.weak.amt; vfx(B, { k: 'drip', f: p.to, col: '#c9b458', dur: 0.9 }); }
         vfx(B, { k: 'ring', under: true, x: p.to.x, y: p.to.y, r: 12, col: '#e8dcb4', dur: 0.35 });
         if (p.to.state === 'windup') { p.to.state = 'ready'; p.to.move = null; }
         feed(B, `${p.from.g.name} nets ${p.to.g.name}`, p.from.team);
+        if (p.ab) seesOpening(B, p.from, p.ab, p.to, was);
       } else if (!out(p.to)) fxText(B, p.to, 'net misses', '#cfc6b4');
     }
   }
@@ -1672,7 +1674,7 @@ function drawInspect(ctx, B, who, T) {
   const marks = [];
   const tm = v => v > 0 && v < 60 ? ` ${v.toFixed(v < 10 ? 1 : 0)}S` : '';
   if (who.bleed > 0) marks.push(['bleed', 'BLEEDING']); if (who.hamstrung) marks.push(['ham', 'HAMSTRUNG']); if (who.armWound) marks.push(['arm', 'ARM WOUND']);
-  if (who.snare > 0) marks.push(['net', 'NETTED' + tm(who.snare)]); if (who.stun > 0.3) marks.push(['stun', 'STUNNED' + tm(who.stun)]);
+  if (who.snare > 0) marks.push(['net', 'NETTED' + tm(who.snare)]); if (who.stun > 0.3) marks.push(['stun', 'STUNNED' + tm(who.stun)]); else if (who.reel > 0) marks.push(['stun', 'REELING' + tm(who.reel)]);
   if (who.weakT > 0) marks.push(['weak', 'WEAKENED' + tm(who.weakT)]); if (who.open > 0) marks.push(['open', 'EXPOSED' + tm(who.open)]);
   if (who.buff) { const b = who.buff, k = b.dr > 0 || b.block ? 'GUARDED' : b.dmg > 0 ? 'FURY' : b.haste ? 'HASTE' : 'ROUSED'; marks.push(['buff', k + tm(b.t)]); }
   const traits = g.beast ? [] : (g.traits || []).map(t => TRAITS[t]).filter(Boolean).slice(0, 4);
@@ -1909,7 +1911,7 @@ const HUD_MARKS = {
 function hudMarks(f) {
   const m = [];
   if (f.bleed > 0) m.push('bleed'); if (f.hamstrung) m.push('ham'); if (f.armWound) m.push('arm'); if (f.snare > 0) m.push('net');
-  if (f.stun > 0.3) m.push('stun'); if (f.weakT > 0) m.push('weak'); if (f.open > 0) m.push('open'); if (f.buff) m.push('buff');
+  if (f.stun > 0.3 || f.reel > 0) m.push('stun'); if (f.weakT > 0) m.push('weak'); if (f.open > 0) m.push('open'); if (f.buff) m.push('buff');
   return m;
 }
 function drawMark(ctx, k, x, y, u) {            // u: the size of one of its dots

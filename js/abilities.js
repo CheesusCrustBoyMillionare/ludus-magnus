@@ -27,11 +27,49 @@ const STYLE_EDGE = 0.1;
 //   heal     gets back this share of his health                 cleanse  shakes off bleeding, snares and weakness
 //   buff     { t, dodge, block, dr, dmg, haste } for t seconds: more dodging and blocking, damage taken cut by dr,
 //            damage dealt raised by dmg, and haste below 1 makes his blows come quicker
+//   vs       { net | reel | bleed | ham | weak: m }  the blow is multiplied by m against a foe in that state
+//
+// Setting a man up, and making him pay for it. Some abilities leave a foe in a state: in the net, reeling (stunned or
+// thrown back hard by an ability: REEL_TIME seconds, longer than the stun itself), bleeding, hamstrung, weakened. Others
+// (vs) hit harder against a man in one of those states, however he came to be in it: by this man's hand, a friend's,
+// or the luck of an ordinary blow. And a man who carries both halves sees his own opening: when his ability puts a
+// foe into a state that another ability he carries is waiting for, his charge starts again at SETUP_CHARGE, so the
+// second comes while the first still holds.
+const REEL_TIME = 6, SETUP_CHARGE = 70;
+const VS_NAMES = { net: 'in the net', reel: 'reeling', bleed: 'bleeding', ham: 'hamstrung', weak: 'weakened' };
+const VS_SAY = { net: 'caught in the net', reel: 'caught reeling', bleed: 'into the wound', ham: 'cannot get clear', weak: 'through his guard' };
+// Which of those states a foe is in.
+const foeStates = o => ({ net: o.snare > 0, reel: o.reel > 0, bleed: o.bleed > 0, ham: !!o.hamstrung, weak: o.weakT > 0 });
+// Which of them an ability can leave a man in.
+const leavesIn = x => ({ net: !!x.net, reel: (x.stun || 0) >= 0.5 || (x.kb || 0) >= 60, bleed: !!x.bleed, ham: !!x.ham, weak: !!x.weak });
+// What a blow of this ability is multiplied by against this foe, and for which state (the best of them, if several).
+function vsEdge(x, o) {
+  let m = 1, k = null;
+  if (x.vs && o) { const st = foeStates(o); for (const s in x.vs) if (st[s] && x.vs[s] > m) { m = x.vs[s]; k = s; } }
+  return { m, k };
+}
+// The ability he carries, other than this one, that is waiting for a state this one can leave a man in (and that the man is not in already).
+function setsUp(f, a, o) {
+  const can = leavesIn(a.fx), st = o ? foeStates(o) : {};
+  for (const b of f.abl) if (b !== a && b.fx.vs) for (const s in b.fx.vs) if (can[s] && !st[s]) return { ab: b, k: s };
+  return null;
+}
+// He has just put a foe into a state another of his abilities is waiting for: he sees it, and his charge starts high.
+function seesOpening(B, f, ab, o, was) {
+  if (out(f) || out(o) || f.g.beast) return false;
+  const now = foeStates(o);
+  for (const b of f.abl) if (b !== ab && b.fx.vs) for (const s in b.fx.vs) if (now[s] && !was[s]) {
+    if (f.charge < SETUP_CHARGE) f.charge = SETUP_CHARGE;
+    fxText(B, f, 'sees his opening', '#ffd24a'); f.setUp = (f.setUp || 0) + 1;
+    return true;
+  }
+  return false;
+}
 const ABILITIES = {
   murmillo: {
     str: [
       { name: 'Shield bash', desc: 'Slams his shield into a foe: little damage, but the foe is stunned and thrown back.', fx: { mult: 0.5, stun: 1.1, kb: 70 } },
-      { name: 'Overhand chop', desc: 'A blow from above with his whole weight in it.', fx: { mult: 1.75, kb: 50 } },
+      { name: 'Overhand chop', desc: 'A blow from above with his whole weight in it. Half again as hard on a man who is reeling.', fx: { mult: 1.75, kb: 50, vs: { reel: 1.5 } } },
       { name: 'Break the line', desc: 'Drives into the press: strikes every foe close by, staggering them.', fx: { mult: 1.25, aoe: 28, stun: 0.6, kb: 60 } },
       { name: 'Bull\'s weight', desc: 'Drives his whole armoured weight through a foe: a heavy blow that stuns him and throws him back.', fx: { mult: 2.1, stun: 0.8, kb: 75 } },
       { name: 'Wreck the line', desc: 'Goes through the press like a ram: every foe close by is struck hard, stunned and thrown back.', fx: { mult: 1.6, aoe: 30, stun: 1.0, kb: 75 } },
@@ -48,19 +86,19 @@ const ABILITIES = {
       { name: 'Counter-guard', desc: 'For six seconds he blocks more and hits 25% harder.', fx: { buff: { t: 6, block: 0.2, dmg: 0.25 } } },
       { name: 'Find the gap', desc: 'A thrust that ignores shield and armour, and leaves the foe exposed: for a while every blow on him lands harder.', fx: { mult: 1.6, pierce: true, unblockable: true, expose: 4 } },
       { name: 'Iron wall', desc: 'For seven seconds he blocks far more, takes 30% less damage and hits 15% harder.', fx: { buff: { t: 7, block: 0.35, dr: 0.3, dmg: 0.15 } } },
-      { name: 'Under the rim', desc: 'A thrust under the shield rim: always a critical hit, through shield and armour, and it leaves the foe exposed.', fx: { mult: 1.7, pierce: true, unblockable: true, crit: true, expose: 4 } },
+      { name: 'Under the rim', desc: 'A thrust under the shield rim: always a critical hit, through shield and armour, and it leaves the foe exposed. Harder still on a man who is reeling.', fx: { mult: 1.7, pierce: true, unblockable: true, crit: true, expose: 4, vs: { reel: 1.4 } } },
     ],
   },
   thraex: {
     str: [
-      { name: 'Hacking blow', desc: 'A heavy downward cut.', fx: { mult: 1.5, kb: 45 } },
+      { name: 'Hacking blow', desc: 'A heavy downward cut. Harder on a man whose leg is cut.', fx: { mult: 1.5, kb: 45, vs: { ham: 1.4 } } },
       { name: 'Sunder', desc: 'Cuts through armour and numbs the arm behind it: the foe hits 25% softer for six seconds.', fx: { mult: 1.3, pierce: true, weak: { amt: 0.25, t: 6 } } },
       { name: 'Executioner', desc: 'A killing stroke that hits far harder against a man who is already badly hurt.', fx: { mult: 1.9, exec: 1.5 } },
       { name: 'Cleave the guard', desc: 'Cuts through shield and armour alike, and the arm behind them: the foe hits 30% softer for six seconds.', fx: { mult: 1.7, pierce: true, unblockable: true, weak: { amt: 0.3, t: 6 } } },
       { name: 'Headsman', desc: 'The stroke that ends it: through armour, and far harder against a man who is already badly hurt.', fx: { mult: 2.2, pierce: true, exec: 1.6 } },
     ],
     agi: [
-      { name: 'Quick cut', desc: 'Two fast cuts.', fx: { mult: 0.75, n: 2 } },
+      { name: 'Quick cut', desc: 'Two fast cuts. Harder on a man who is bleeding.', fx: { mult: 0.75, n: 2, vs: { bleed: 1.35 } } },
       { name: 'Dancing blade', desc: 'For six seconds he dodges more and strikes faster.', fx: { buff: { t: 6, dodge: 0.2, haste: 0.8 } } },
       { name: 'Whirl', desc: 'A spinning cut at every foe in reach; each one bleeds.', fx: { mult: 1.1, aoe: 26, bleed: true } },
       { name: 'Reaping cut', desc: 'Two spinning cuts at every foe in reach; each one bleeds.', fx: { mult: 1.0, n: 2, aoe: 26, bleed: true } },
@@ -76,9 +114,9 @@ const ABILITIES = {
   },
   retiarius: {
     str: [
-      { name: 'Trident thrust', desc: 'All three points, driven home.', fx: { mult: 1.5, kb: 55 } },
+      { name: 'Trident thrust', desc: 'All three points, driven home. Half again as hard on a man in the net.', fx: { mult: 1.5, kb: 55, vs: { net: 1.5 } } },
       { name: 'Pin', desc: 'Pins the foe where he stands: stunned for a second, and his armour does not help.', fx: { mult: 1.1, pierce: true, stun: 1.0 } },
-      { name: 'Gaff', desc: 'Hooks and tears: a heavy wound that bleeds and throws him back.', fx: { mult: 1.8, pierce: true, bleed: true, kb: 70 } },
+      { name: 'Gaff', desc: 'Hooks and tears: a heavy wound that bleeds and throws him back. Harder on a man in the net.', fx: { mult: 1.8, pierce: true, bleed: true, kb: 70, vs: { net: 1.4 } } },
       { name: 'Spit', desc: 'Runs him through and holds him there: stunned, bleeding, and his armour no help to him.', fx: { mult: 1.6, pierce: true, stun: 1.3, bleed: true } },
       { name: 'Fisherman\'s haul', desc: 'Hooks deep and tears free: a terrible wound that bleeds and throws him back, and worse for a man who is already badly hurt.', fx: { mult: 2.3, pierce: true, bleed: true, kb: 80, exec: 1.3 } },
     ],
@@ -99,7 +137,7 @@ const ABILITIES = {
   },
   hoplomachus: {
     str: [
-      { name: 'Driving thrust', desc: 'The spear with his shoulder behind it.', fx: { mult: 1.5, kb: 60 } },
+      { name: 'Driving thrust', desc: 'The spear with his shoulder behind it. Half again as hard on a man who is reeling.', fx: { mult: 1.5, kb: 60, vs: { reel: 1.5 } } },
       { name: 'Shield slam', desc: 'The round shield in the face: stunned and thrown back.', fx: { mult: 0.6, stun: 1.0, kb: 65 } },
       { name: 'Impale', desc: 'Through armour, and it bleeds.', fx: { mult: 2.0, pierce: true, bleed: true } },
       { name: 'Shield and spear', desc: 'The shield in his face and the spear after it: a heavy blow that stuns him and throws him back.', fx: { mult: 1.7, stun: 1.0, kb: 70 } },
@@ -113,16 +151,16 @@ const ABILITIES = {
       { name: 'Charge of the phalanx', desc: 'A running thrust from far off that staggers the foe; for six seconds after he is hard to hit.', fx: { mult: 1.9, lunge: true, stun: 0.6, buff: { t: 6, dodge: 0.25 } } },
     ],
     skl: [
-      { name: 'Measured thrust', desc: 'Placed, not thrown: it cannot be blocked or dodged.', fx: { mult: 1.2, unblockable: true, nodge: true } },
+      { name: 'Measured thrust', desc: 'Placed, not thrown: it cannot be blocked or dodged. Harder on a man who is bleeding.', fx: { mult: 1.2, unblockable: true, nodge: true, vs: { bleed: 1.35 } } },
       { name: 'Set spear', desc: 'For six seconds he takes 20% less damage and hits 20% harder.', fx: { buff: { t: 6, dr: 0.2, dmg: 0.2 } } },
-      { name: 'Heart-seeker', desc: 'Always a critical hit, and it ignores armour.', fx: { mult: 1.5, pierce: true, crit: true } },
+      { name: 'Heart-seeker', desc: 'Always a critical hit, and it ignores armour. Harder on a man who is reeling.', fx: { mult: 1.5, pierce: true, crit: true, vs: { reel: 1.4 } } },
       { name: 'Braced spear', desc: 'For seven seconds he takes 25% less damage and hits 30% harder.', fx: { buff: { t: 7, dr: 0.25, dmg: 0.3 } } },
       { name: 'Eye of the needle', desc: 'Placed exactly where he chose: always a critical hit, through armour, and it cannot be blocked or dodged.', fx: { mult: 1.6, pierce: true, crit: true, unblockable: true, nodge: true } },
     ],
   },
   dimachaerus: {
     str: [
-      { name: 'Twin cleave', desc: 'Both blades, one after the other.', fx: { mult: 0.98, n: 2 } },
+      { name: 'Twin cleave', desc: 'Both blades, one after the other. Harder on a man who is bleeding.', fx: { mult: 0.98, n: 2, vs: { bleed: 1.35 } } },
       { name: 'Butcher\'s cross', desc: 'A crossing cut that opens a vein.', fx: { mult: 1.8, bleed: true } },
       { name: 'Frenzy', desc: 'For seven seconds he hits 35% harder, but takes 15% more damage.', fx: { buff: { t: 7, dmg: 0.35, dr: -0.15 } } },
       { name: 'Shearing cross', desc: 'Two crossing cuts, each one opening a vein.', fx: { mult: 1.25, n: 2, bleed: true } },
@@ -130,13 +168,13 @@ const ABILITIES = {
     ],
     agi: [
       { name: 'Flurry', desc: 'Three cuts in the time of one.', fx: { mult: 0.72, n: 3 } },
-      { name: 'Blade storm', desc: 'Five cuts, faster than the eye follows.', fx: { mult: 0.66, n: 5 } },
+      { name: 'Blade storm', desc: 'Five cuts, faster than the eye follows. Harder on a man in the net.', fx: { mult: 0.66, n: 5, vs: { net: 1.3 } } },
       { name: 'Whirlwind', desc: 'Two cuts at every foe within reach.', fx: { mult: 0.8, n: 2, aoe: 26 } },
       { name: 'Steel rain', desc: 'Six cuts, each on the heels of the last.', fx: { mult: 0.66, n: 6 } },
       { name: 'Cyclone', desc: 'Three cuts at every foe within reach.', fx: { mult: 0.8, n: 3, aoe: 28 } },
     ],
     skl: [
-      { name: 'Feint and cut', desc: 'The false blade draws the guard; the true one cannot be blocked or dodged.', fx: { mult: 1.2, unblockable: true, nodge: true } },
+      { name: 'Feint and cut', desc: 'The false blade draws the guard; the true one cannot be blocked or dodged. Half again as hard on a man who is reeling.', fx: { mult: 1.2, unblockable: true, nodge: true, vs: { reel: 1.5 } } },
       { name: 'Crossed blades', desc: 'For five seconds he parries like a man with a shield, and dodges more.', fx: { buff: { t: 5, block: 0.28, dodge: 0.1 } } },
       { name: 'Thousand cuts', desc: 'Four cuts through armour, every one of them bleeding.', fx: { mult: 0.6, n: 4, pierce: true, bleed: true } },
       { name: 'Double feint', desc: 'Two cuts, each behind a false one: neither can be blocked or dodged.', fx: { mult: 1.0, n: 2, unblockable: true, nodge: true } },
@@ -268,9 +306,17 @@ function abilityStrike(B, f, foes, x) {
   const hit = [];
   for (const o of foes) {
     if (out(o)) continue;
-    const res = resolveAttack(B, f, o, { mult: x.mult * (x.exec && o.hp < o.maxHp * 0.4 ? x.exec : 1), unblockable: x.unblockable, pierce: x.pierce, bleed: x.bleed, stun: x.stun, kb: x.kb, nodge: x.nodge, crit: x.crit, ham: x.ham, ability: true });
+    const e = vsEdge(x, o);                    // read before the blow lands: an ability never pays for what it has itself just done
+    if (e.k && f.ablEntry) f.ablEntry.tail = ', ' + VS_NAMES[e.k];      // the telling says what he was made to pay for
+    const res = resolveAttack(B, f, o, { mult: x.mult * (x.exec && o.hp < o.maxHp * 0.4 ? x.exec : 1) * e.m, unblockable: x.unblockable, pierce: x.pierce, bleed: x.bleed, stun: x.stun, kb: x.kb, nodge: x.nodge, crit: x.crit, ham: x.ham, ability: true });
     abilityHit(B, f, o, x, res);
-    if (!out(o) && res !== 'miss' && res !== 'dodge') hit.push(o);
+    const landed = res !== 'miss' && res !== 'dodge';
+    if (e.k && landed) {                         // he was set up, and has paid for it
+      f.paid = (f.paid || 0) + 1; B.exc += 0.04 * f.show;
+      if (!f.paidSaid) { f.paidSaid = true; fxText(B, o, VS_SAY[e.k], '#ffd24a', true); vfx(B, { k: 'burst', x: o.x, y: o.y, col: '#ffd24a', size: 1.3, dur: 0.4 }); }
+    }
+    if (landed && !out(o) && leavesIn(x).reel) o.reel = Math.max(o.reel || 0, REEL_TIME * (1 - (o.stunRes || 0)));
+    if (!out(o) && landed) hit.push(o);
   }
   f.atkAnim = 1; f.slash = 0.16;
   return hit;
@@ -302,7 +348,7 @@ function castAbility(B, f, ab) {
 function castNow(B, f, ab) {
   const x = abilityFx(f.g, ab);
   let t = f.castAt && !out(f.castAt) ? f.castAt : f.target && !out(f.target) ? f.target : null;
-  f.castAt = null;
+  f.castAt = null; f.paidSaid = false;
   if (t && f.target !== t) { f.target = t; f.retarget = 1.5; }
   if (!t) for (const o of B.fighters) if (o.team !== f.team && !out(o) && (!t || Math.hypot(o.x - f.x, o.y - f.y) < Math.hypot(t.x - f.x, t.y - f.y))) t = o;
   f.charge = signatureOf(f.g) === ab ? SIG_CHARGE : 0; f.casts = (f.casts || 0) + 1; f.lastCast = ab.id; f.combo = null;
@@ -339,7 +385,7 @@ function castNow(B, f, ab) {
   // a net with no blow behind it is thrown: it flies, and may miss
   if (x.net && !x.mult) {
     const hit = Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - t.g.stats.agi * 0.012, 0.25, 0.9);
-    B.projs.push({ from: f, to: t, x: f.x, y: f.y, t: 0, dur: 0.35, hit, snare: x.net, weak: x.weak });
+    B.projs.push({ from: f, to: t, x: f.x, y: f.y, t: 0, dur: 0.35, hit, snare: x.net, weak: x.weak, ab });
     snd(B, 'net', 1, f); f.atkAnim = 1; pose('throw', 0.42);
     return;
   }
@@ -358,6 +404,7 @@ function castNow(B, f, ab) {
     if (k === 'leap') vfx(B, { k: 'ring', under: true, x: f.x, y: f.y, r: 12, r0: 3, col: '#e8d8b0', dur: 0.35, a: 0.7 });
   }
   const foes = x.aoe ? B.fighters.filter(o => o.team !== f.team && !out(o) && Math.hypot(o.x - t.x, o.y - t.y) <= x.aoe) : [t];
+  const was = foeStates(t);
   if (x.aoe) { vfx(B, { k: 'ring', under: true, x: t.x, y: t.y, r: x.aoe, r0: 5, col: '#f2e2b8', dur: 0.4, fill: true, w: 3 }); if ((x.mult || 0) >= 0.5) vfx(B, { k: 'cracks', under: true, x: t.x, y: t.y, r: x.aoe, dur: 0.9 }); }
   if (x.net) for (const o of foes) {              // a net swung or hauled, with a blow to follow
     const got = !x.aoe || Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - o.g.stats.agi * 0.012, 0.25, 0.9);
@@ -369,6 +416,7 @@ function castNow(B, f, ab) {
     if (x.weak) { o.weakT = x.weak.t; o.weakAmt = x.weak.amt; fxText(B, o, 'weakened', '#c9b458'); vfx(B, { k: 'drip', f: o, col: '#c9b458', dur: 0.9 }); }
     if (x.expose) { o.open = Math.max(o.open, x.expose); vfx(B, { k: 'mark', f: o, col: '#ff6a3a', dur: 0.7 }); }
   }
+  seesOpening(B, f, ab, t, was);
   if ((x.n || 1) > 1) f.combo = { foes, left: x.n - 1, t: 0.13, x };
   else f.cd = f.atkTime * 0.6;
 }
@@ -388,6 +436,8 @@ function aiPickAbility(B, f) {
     if (x.ham && t && t.hamstrung) s -= 4;
     if (x.stun && t && t.state === 'windup') s += 1;
     if (x.lunge && t && Math.hypot(t.x - f.x, t.y - f.y) > f.reach * 1.5) s += 1.5;
+    if (x.vs && t && vsEdge(x, t).k) s += 3;
+    else if (t && setsUp(f, a, t)) s += 1.5;
     if (s > bs) { bs = s; best = a; }
   }
   return best;
@@ -407,6 +457,7 @@ function abilityTags(a, g) {
   if (x.nodge) t.push('Cannot be dodged');
   if (x.crit) t.push('Sure crit');
   if (x.exec) t.push('Finisher');
+  if (x.vs) for (const s in x.vs) t.push(`+${Math.round((x.vs[s] - 1) * 100)}% if ${VS_NAMES[s]}`);
   if (x.net) t.push(`Net ${x.net}s`);
   if (x.weak) t.push('Weakens');
   if (x.expose) t.push('Exposes');
@@ -431,9 +482,12 @@ function abilityRead(B, f, a) {
   if (x.ham && t && t.hamstrung) say(-4, 'He is already hamstrung', 0);
   if (x.stun && t && t.state === 'windup') say(1, 'Breaks the blow he is winding up', 1);
   if (x.lunge && t && Math.hypot(t.x - f.x, t.y - f.y) > f.reach * 1.5) say(1.5, 'Closes the distance', 1);
+  const e = t ? vsEdge(x, t) : { m: 1, k: null }, sets = t && !e.k ? setsUp(f, a, t) : null;
+  if (e.k) say(3, `He is ${VS_NAMES[e.k]}: this hits ${Math.round((e.m - 1) * 100)}% harder`, 1);
+  else if (sets) say(1.5, `Sets him up for ${sets.ab.name}, and brings it sooner`, 1);
   let dmg = 0;
   if (x.mult && t) {
-    const per = Math.max(1, Math.round(f.dmg * x.mult * (x.exec && t.hp < t.maxHp * 0.4 ? x.exec : 1) * styleEdge(f.style, t.style) - (x.pierce ? 0 : t.armor)));
+    const per = Math.max(1, Math.round(f.dmg * x.mult * e.m * (x.exec && t.hp < t.maxHp * 0.4 ? x.exec : 1) * styleEdge(f.style, t.style) - (x.pierce ? 0 : t.armor)));
     dmg = per * (x.n || 1);
     if (dmg >= t.hp) say(3, 'Enough to put him down, if it lands', 1);
   }
