@@ -1593,11 +1593,13 @@ PLACE_SCENES.land_gallows = { wild: true, draw(E) {
   const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), road = '#b8a47a', roadD = '#9c8a62', wood = '#5a4326', woodL = '#7a5a34', woodD = '#3f2e1a', rope = '#c9b890';
   const scn = (() => { const s = landOn(); return s && s.name === GALLOWS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: the rope just cut (cutT), the clerk just let go (freeT; joined: he came away with the school), the notices just read (readT)
-  if (scn && !still) { if (scn.openWas === true && f.cut) scn.cutT = T; if (scn.openWas === true && f.freed) { scn.freeT = T; scn.joined = !!(scn.told && /joins your school/.test(scn.told.html)); }
+  if (scn && !still) { if (scn.openWas === true && f.cut) scn.cutT = T; if (scn.openWas === true && f.freed) { scn.freeT = T; scn.joined = !!(scn.told && /joins your school/.test(scn.told.html)); if (scn.joined && G.roster.length) scn.recruit = G.roster[G.roster.length - 1].id; }
     if (scn.usedWas === false && f.used) { scn.readT = T; scn.readEnd = undefined; }
     if (scn.readT !== undefined && scn.readEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.readT > 9) scn.readEnd = T + 6; } }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
   const cutU = scn && scn.cutT !== undefined ? T - scn.cutT : 99, freeU = scn && scn.freeT !== undefined ? T - scn.freeT : 99, joined = !!(scn && scn.joined);
+  // (and the clerk who comes away with the school is not in its file until he has got up off the barrel: he is kept out of it till then, and begins from there)
+  if (scn && scn.recruit !== undefined && scn.party) { if (freeU <= 5.5) delete scn.party.men[scn.recruit]; else { scn.party.men[scn.recruit] = { x: 360, y: 168, d: -1, walk: 0, moving: false, pose: '' }; scn.recruit = undefined; } }
   // ---- the fields, the hedge, and the fort on its rise ----
   R(0, 122, 590, 68, grass);
   for (let i = 0, x = 0; x < 590; i++) { const w = 50 + (i * 41) % 46; R(x, 122, w, 8, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#b9c45a', '#c9b45a', '#8a6a48', '#75705a'], ['#8a6a48', '#8a9a46', '#8a6a48', '#6e6654']][i % 3][SE]); R(x, 122, 1, 8, 'rgba(40,30,10,.18)'); x += w; }

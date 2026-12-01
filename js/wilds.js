@@ -903,7 +903,7 @@ function applyWildResult(B) {
   if (dead.length) G.roster.forEach(g => { g.morale = clamp(g.morale - 8, 0, 100); });
   for (const f of mine) if (G.roster.includes(f.g) && checkRank(f.g)) { addStory(f.g, `Rose to the rank of ${RANKS[f.g.rank].name}.`); lines.push(`<span class="gold"><b>${f.g.name}</b> rises to the rank of ${RANKS[f.g.rank].name} and may learn a perk.</span>`); }
   if (win) {
-    F.res = { time: B.time, down: mine.filter(f => f.fate).length, n: mine.length };      // how it went: some things are paid for by how well they were done
+    F.res = { time: B.time, down: mine.filter(f => f.fate).length, n: mine.length, dead: foes.filter(f => f.fate === 'dead').map(f => (f.g && f.g.name) || f.name || '') };      // how it went: some things are paid for by how well they were done
     F.slain = foes.length > 0 && foes.every(f => f.fate === 'dead');      // (whether any of them lived to be taken: a story may need to know)
     lines.push(...(WILD_WINS[F.win] || WILD_WINS.pack)(F));      // a fight is never left without an ending, whatever it was called
     // a beaten outlaw who lived may be worth keeping
@@ -1382,7 +1382,7 @@ const ERRANDS = {
     ask: q => `"A swordsman has set himself up at ${lower(q.mark)} with his followers. He claims to be the best fighter in the province, and he has insulted my family. Beat him in front of a crowd and I will pay ${q.pay} denarii."`,
     at: q => `You have reached ${lower(q.mark)}. The swordsman and his followers are armed and waiting, and a crowd from the nearby farms has come to watch. He greets you with respect. He is a good fighter.`,
     won: q => `You have beaten him in front of the crowd, and everyone there will tell the story.`,
-    twist: { title: 'He asks to join you',
+    twist: { alive: true, title: 'He asks to join you',
       text: q => `<b>${q.boss || 'Their leader'}</b> sits beaten, with his head bandaged. He says only one other man has ever beaten him. He would rather fight for your school than against it.`,
       opts: [
         { label: () => 'Take him into your school (half pay)', ok: () => G.roster.length < capacity(), run: q => {
@@ -1443,7 +1443,7 @@ const ERRANDS = {
     clue: q => `"Slavers took him. There were six or eight of them, with a line of prisoners tied at the neck. They went towards ${lower(q.mark2)}, and they were not hurrying."`,
     at2: q => `You have found the slavers. They are camped at ${lower(q.mark2)}, with their prisoners tied in a line beside the fire.`,
     won: q => `The boy is among the prisoners, thin but unhurt. You free him and eleven others, and they will all tell people which school saved them.`,
-    twist: { title: 'The slaver is alive',
+    twist: { alive: true, title: 'The slaver is alive',
       text: q => `<b>${q.boss || 'Their leader'}</b> has been dragged out of his tent alive. He says he has silver buried nearby, and that only he can find it. The people he held prisoner are standing round him, and they want him dead.`,
       opts: [
         { label: () => 'Hand him to the Magistrate (coin, Magistrate favour)', run: () => { favor('magistrate', 6); G.denarii += 40; return 'You take him to town as a prisoner. The Magistrate pays 40 denarii for him and has him executed. Magistrate favour +6.'; } },
@@ -1638,7 +1638,8 @@ function errandDone(q, lines, res) {
   lines.push(`<span class="gold">${q.giver.name} will be at the fountain when you are home, with <b class="num">${pay}</b> denarii.</span>`);
   G.questsDone = (G.questsDone || 0) + 1;
   log(`Done: ${lower(T.title(q.mark))}. ${q.giver.name} is owed the news.`, 'gold');
-  if (T.twist && G.field && chance(0.7)) errandTwist(q);      // and often there is something more to settle before you leave
+  if (res && res.dead && q.boss && res.dead.includes(q.boss)) q.bossDead = true;      // (their leader did not live through it: and what could only be settled with him alive is not raised)
+  if (T.twist && G.field && !(T.twist.alive && q.bossDead) && chance(0.7)) errandTwist(q);      // and often there is something more to settle before you leave
   return lines;
 }
 // What is found when the work is done: a choice of your own, which may change what is waiting at the fountain.
