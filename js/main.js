@@ -3257,6 +3257,10 @@ const ACTIONS = {
   landcont() { landCont(); },
   campsel(v) { ui.campSel = +v; ui.dtab = 'gear'; render(); },
   campback() { ui.campSel = null; render(); },
+  cinenext() { if (cineOn()) cineGo(cine.i + 1); },
+  cineback() { if (cineOn()) cineGo(cine.i - 1); },
+  cineskip() { cineEnd(); },
+  cinereplay() { if (fight && !fight.finished) return; modalQueue.length = 0; paintModal(); cinePlay(null, true); },      // from the menu: shown again, and then the game as it was
   askreset() {
     showModal(`<h2>Abandon the ludus?</h2><p>Your current game will be lost.</p>
       <div class="row"><button data-act="close">Keep playing</button><button class="primary" data-act="reset">Start anew</button></div>`);
@@ -3279,6 +3283,7 @@ const CHANGES = {
 // What each kind of click sounds like. Anything not named here makes the plain click; '' is silent
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
+  cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   visitcopy: '', visitadmit: '', visitgo: '',
   tab: 'tick', village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
@@ -3326,7 +3331,9 @@ document.addEventListener('change', e => {
   if (el && CHANGES[el.dataset.chg]) { CHANGES[el.dataset.chg](el.dataset.v, el.value, el); renderTutor(); }
 });
 
-function intro() {
+// A house newly founded is shown how it came to you (the opening: intro.js), and then told the trade.
+function intro() { if (typeof cinePlay === 'function' && G.dynasty.gen === 1) cinePlay(introNotice); else introNotice(); }
+function introNotice() {
   showModal(`<h2>Ludus Magnus</h2>
     <p>Your uncle is dead and his gladiator school is yours: two fighters, a leaking roof, and 250 denarii.</p>
     <ul>
@@ -3584,6 +3591,7 @@ function menuModal() {
     ${item('menupage', 'Settings', 'sound, music, how fights are shown', { v: 'settings' })}
     ${item('menupage', 'The house in figures', `day ${G.day}, ${G.tally.wins} won`, { v: 'stats' })}
     ${item('menuhelp', 'Help and keys', 'H')}
+    ${typeof cinePlay === 'function' ? item('cinereplay', 'The opening', inFight ? 'not while a fight is on' : 'how the school came to you', { off: inFight }) : ''}
     ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}
     ${item('menuexit', ui.exitArm ? 'Press again to leave' : DESKTOP ? 'Exit the game' : 'Save and leave', ui.exitArm ? (inFight ? 'this fight will be lost as it stands' : 'your campaign is saved first') : '', { cls: ui.exitArm ? 'warn' : '' })}
     </div></div>`;

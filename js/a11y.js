@@ -91,7 +91,8 @@
     if (!m || !box) return;
     const open = !m.hidden, arena = q('#arena'), wilds = q('#wilds'), fightOn = arena && !arena.hidden, away = wilds && !wilds.hidden;
     // what lies under something else cannot be reached, by Tab or by a screen reader
-    const behind = { app: open || fightOn || away, wilds: open || fightOn, arena: open, tutor: open, dev: false };
+    const cineUp = !!doc.getElementById('cine');      // the opening (intro.js) is over everything
+    const behind = { app: open || fightOn || away || cineUp, wilds: open || fightOn || cineUp, arena: open || cineUp, tutor: open || cineUp, dev: false };
     for (const id in behind) { const el = doc.getElementById(id); if (el && el.inert !== behind[id]) el.inert = behind[id]; }
     if (open) {
       const h = box.querySelector('h2, h3, .who, b');

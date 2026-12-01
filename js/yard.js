@@ -560,7 +560,8 @@ function drawYard(cv, T) {
   // names and signs are drawn last, after the light of the hour has been laid over the scene
   const late = [];
   // (Every word in the picture is in the letters the map of the province is written in: see LETTER, in province.js.)
-  const label = (x, y, text) => late.push(() => {
+  const bare = typeof cineOn === 'function' && cineOn();      // shown in the opening (intro.js): the picture alone, with no names or signs written over it
+  const label = (x, y, text) => !bare && late.push(() => {
     // a name over a man's head stands on bare sand or a wall: a dark edge all round it, so it reads on either
     const lx = Math.round(x - provTextW(text) / 2), ly = Math.round(y) - 5;
     for (const [ox, oy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) provText(ctx, text, lx + ox, ly + oy, '#0c0704');
@@ -569,7 +570,7 @@ function drawYard(cv, T) {
   // building names sit on a dark plaque so they read against any wall
   // (They are set down together, when the rest is done, so that two that would lie one over the other can be moved
   // apart first: see signsApart.)
-  const signs = [], sign = (x, y, text) => { if (!signs.length) late.push(() => { signsApart(signs); for (const q of signs) sceneSign(ctx, q.x, q.y, q.text, false); }); signs.push({ x, y, text }); };
+  const signs = [], sign = (x, y, text) => { if (bare) return; if (!signs.length) late.push(() => { signsApart(signs); for (const q of signs) sceneSign(ctx, q.x, q.y, q.text, false); }); signs.push({ x, y, text }); };
   const sky = yardSky(T), lights = [], fires = [], perches = [];
   const wx = yardWeather(T);
   sceneCold = sceneSeason() === 3;      // (winter: everybody in the yard breathes a cloud: see sceneBreath)
@@ -1402,7 +1403,7 @@ function yardFrame(ts) {
   // held still, the picture is painted once when the screen is drawn (startYard) and again only if its size changes
   const shown = cv.offsetWidth > 0;
   if (!shown) cv._drawnW = 0;
-  if (shown && ts - yardLast > 30 && !(arena && !arena.hidden) && !(wilds && !wilds.hidden) && !(typeof ui !== 'undefined' && ui.still && cv._drawnW === cv.width)) { yardLast = ts; cv._drawnW = cv.width; try { drawScene(cv, ts / 1000); } catch (e) { console.error(e); yardRaf = 0; return; } }
+  if (shown && ts - yardLast > 30 && !(typeof cineOn === 'function' && cineOn()) && !(arena && !arena.hidden) && !(wilds && !wilds.hidden) && !(typeof ui !== 'undefined' && ui.still && cv._drawnW === cv.width)) { yardLast = ts; cv._drawnW = cv.width; try { drawScene(cv, ts / 1000); } catch (e) { console.error(e); yardRaf = 0; return; } }
   yardRaf = requestAnimationFrame(yardFrame);
 }
 // Draw once at once, then keep it moving while the canvas is on the page.

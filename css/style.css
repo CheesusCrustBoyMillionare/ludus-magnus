@@ -2181,3 +2181,23 @@ html.still .tut-glow, html.still .itemart.shim, html.still .rtile.fresh::after {
 #landPanel .row { margin: 0; }
 @media (max-width: 1000px) { #land { height: auto; width: 100%; max-width: none; aspect-ratio: auto; } }
 #landPanel .luse.spent { color: var(--dim); border-left-color: var(--bronze-d); }
+
+/* ---------- the opening: five pictures and a line under each (intro.js) ---------- */
+#cine { position: fixed; inset: 0; z-index: 40; background: #070504; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.2vh, 26px); padding: 12px 0 16px; transition: opacity .7s ease; }
+#cine.gone { opacity: 0; pointer-events: none; }
+#cine [hidden] { display: none; }
+#cine .cinestage { position: relative; flex: none; width: min(100vw, calc((100vh - 15em) * 59 / 19)); aspect-ratio: 59 / 19; overflow: hidden; cursor: pointer; background: #000; box-shadow: 0 -3px 0 #2a1c12, 0 3px 0 #2a1c12; }
+#cineCanvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#cine .cineshade { position: absolute; inset: 0; background: #070504; opacity: 0; transition: opacity .52s ease; pointer-events: none; }
+#cine.dark .cineshade { opacity: 1; }
+#cine .cinetitle { position: absolute; left: 0; right: 0; top: 12%; text-align: center; font-family: var(--display); font-weight: 700; font-size: clamp(26px, 6vw, 110px); letter-spacing: .14em; text-transform: uppercase; color: #f6e3b0; text-shadow: 0 2px 0 #3a1c0c, 0 0 6px rgba(0, 0, 0, .8), 0 0 30px rgba(0, 0, 0, .75); opacity: 0; transform: translateY(8px); transition: opacity 1.6s ease .3s, transform 1.6s ease .3s; pointer-events: none; }
+#cine .cinetitle.on { opacity: 1; transform: none; }
+#cineText { margin: 0; padding: 0 20px; max-width: 46em; min-height: 3.1em; text-align: center; font: clamp(16px, 1.55vw, 25px)/1.5 Georgia, 'Palatino Linotype', serif; color: var(--text); text-wrap: balance; transition: opacity .5s ease; }
+#cine.dark #cineText, #cine.turn #cineText, #cine.out .cinebar { opacity: 0; }
+#cine.turn #cineText { transition-duration: .25s; }
+#cine .cinebar { display: flex; align-items: center; gap: 10px; transition: opacity .4s ease; }
+#cine .cinepips { display: flex; gap: 7px; margin: 0 14px; }
+#cine .cinepips i { width: 8px; height: 8px; transform: rotate(45deg); border: 1px solid var(--bronze); }
+#cine .cinepips i.done { background: var(--bronze-d); }
+#cine .cinepips i.on { background: var(--gold); border-color: var(--gold); }
+#cine button .k { margin-left: 8px; font: bold 10px Consolas, monospace; opacity: .6; border: 1px solid currentColor; border-radius: 2px; padding: 0 4px; }

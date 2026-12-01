@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8137"],
       "port": 8137
+    },
+    {
+      "name": "ludus-magnus-2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8139"],
+      "port": 8139
     }
   ]
 }
