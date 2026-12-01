@@ -29,6 +29,8 @@ function makeFighter(g, team, i, n, fld) {
   const has = t => g.traits.includes(t);
   const mh = maxHp(g);
   const gs = gearStats(g);
+  // What he is under each way of fighting: worked out for all of them, since his plan may take him from one to another (planStep).
+  const calc = T => {
   // three skills: Strength is the weight of a blow, Agility its speed and his feet, Skill his aim and his guard
   let dmg = c.dmg + s.str * 0.38 + gs.dmg;
   let atk = c.atkTime * (1.15 - s.agi * 0.012);
@@ -65,13 +67,19 @@ function makeFighter(g, team, i, n, fld) {
   if (has('twinfury')) { atk *= 0.92; crit += 0.05; }
   dmg *= 0.94 + g.morale / 1000;
   if (g.whet) dmg *= 1.1;                      // ground and reset between the rounds of a tournament
+  return { dmg, atkTime: Math.max(0.35, atk), dodge: Math.max(0, dodge), block, acc, crit, show, reach, moveK, resist, stunK, armorK,
+    feintP: g.beast ? 0 : clamp(0.05 + s.skl * 0.009, 0, 0.3) * (T === 'showman' ? 1.3 : 1) };
+  };
+  const stances = {}; for (const k in TACTICS) stances[k] = calc(k);
+  if (!stances[T]) stances[T] = calc(T);
+  const { dmg, atkTime, dodge, block, acc, crit, show, reach, moveK, resist, stunK, armorK, feintP } = stances[T];
   return {
-    g, c, team, tactic: T,
+    g, c, team, tactic: T, base: T, stances, plan: planOf(g), planned: !g.beast && planSet(g).length > 0, stanceT: -9,
     // a line down the field; in a crowd they stand three deep, so that nine a side have room
     x: team === 0 ? 14 : 199, markX: (team === 0 ? 60 : 153) + (n > 5 ? (i % 3) * 11 : n > 3 && i % 2 ? 9 : 0) * (team ? 1 : -1),
     y: (fld.y0 + fld.y1) / 2 + (i - (n - 1) / 2) * Math.min(26, (fld.y1 - fld.y0 - 2) / Math.max(1, n - 1)),
     hp: Math.min(g.hp, mh), maxHp: mh,
-    dmg, atkTime: Math.max(0.35, atk), dodge: Math.max(0, dodge), block, acc, crit, show, critMult: has('killer') ? 2.1 : 1.7,
+    dmg, atkTime, dodge, block, acc, crit, show, critMult: has('killer') ? 2.1 : 1.7,
     armor: c.armor + gs.armor + (has('thickskin') ? 2 : 0) + armorK, reach,
     resist, stunRes: Math.min(0.8, gs.stunRes + stunK), critRes: gs.critRes, bleedRes: gs.bleedRes, hamRes: gs.hamRes, armRes: gs.armRes,
     speed: 26 * c.speed * (1 + s.agi * 0.011) * gs.speed * moveK,
@@ -86,7 +94,7 @@ function makeFighter(g, team, i, n, fld) {
     bleed: 0, bleedT: 0, bleedBy: null, drip: 0, hamstrung: false, armWound: false,
     fallT: 0, guard: 0, hate: null, down: false, yielded: false, fate: null, dmgDealt: 0, dmgTaken: 0, best: 0, used: {}, downedBy: null,
     // reading the other man: feints, ripostes, and what the fight has done to his kit
-    feintP: g.beast ? 0 : clamp(0.05 + s.skl * 0.009, 0, 0.3) * (T === 'showman' ? 1.3 : 1), feinted: false, open: 0, riposte: false,
+    feintP, feinted: false, open: 0, riposte: false,
     backT: 0, flankT: 0, flourish: 0, shieldHits: 0, noHelm: false,
   };
 }
@@ -314,6 +322,7 @@ function tryYield(B, d, a) {
   let p = 0.3 + (60 - d.g.morale) / 200;
   if (d.g.traits.includes('nervous')) p += 0.2;
   if (d.tactic === 'aggressive') p -= 0.15;
+  if (d.plan && d.plan.hurt === 'guard' && d.tactic === 'defensive') p += 0.2;      // told to guard when hurt, he knows when it is over
   if (Math.random() >= clamp(p, 0.05, 0.8)) return;
   d.yielded = true; d.downedBy = a; d.state = 'ready'; d.snare = 0; B.lastDown = null;
   B.exc += 0.08; snd(B, 'yield');
@@ -465,6 +474,42 @@ function resolveAttack(B, a, d, o) {
   return blocked ? 'block' : 'hit';
 }
 
+// ---------- the plan ----------
+// He goes over to another way of fighting. What changes is what the two ways differ by, so that anything the fight has
+// since done to his figures (a friend beside him, a rival) is kept.
+const STANCE_SAY = { aggressive: 'presses', defensive: 'guards', showman: 'plays to the crowd', balanced: 'settles' };
+function setStance(B, f, T) {
+  const a = f.stances[f.tactic], b = f.stances[T];
+  if (!a || !b || f.tactic === T) return false;
+  f.dmg *= b.dmg / a.dmg; f.atkTime *= b.atkTime / a.atkTime; f.show *= b.show / a.show;
+  f.dodge = Math.max(0, f.dodge + b.dodge - a.dodge); f.block = Math.max(0, f.block + b.block - a.block); f.feintP = b.feintP;
+  f.tactic = T; f.stanceT = B.time; f.shifts = (f.shifts || 0) + 1;
+  fxText(B, f, STANCE_SAY[T] || T, '#e8d7a0');
+  if (f.team === 0 && !f.shiftSaid) { f.shiftSaid = true; feed(B, `${f.g.name} ${T === 'defensive' ? 'goes over to his guard' : T === 'aggressive' ? 'goes at his man' : T === 'showman' ? 'plays to the stands' : 'settles to his work'}, as he was told`, 0, 'note'); }
+  return true;
+}
+// What his plan asks of him just now. He does not change his mind twice in a second and a half.
+function planWant(B, f) {
+  const P = f.plan, t = f.target;
+  let want = f.base;
+  if (P.open !== 'usual' && B.time < PLAN_OPEN) want = PLAN_STANCE[P.open];
+  if (P.ahead !== 'usual' && t && !out(t) && t.hp < t.maxHp * PLAN_FAILING && f.hp > f.maxHp * PLAN_SOUND) want = PLAN_STANCE[P.ahead];
+  if (P.hurt !== 'usual' && f.hp < f.maxHp * PLAN_HURT) want = PLAN_STANCE[P.hurt];
+  return want;
+}
+function planStep(B, f) {
+  const want = planWant(B, f);
+  if (want !== f.tactic && B.time - f.stanceT >= 1.5) setStance(B, f, want);
+}
+// How much nearer a foe counts for a man told whom to go for. (There is no order to go for the most dangerous man, or for
+// whoever is on a friend: tried, the first had all three of a side on one man and won two fights in three, and the second lost.
+// Setting the whole side on a man is the lanista's to do from the rail: markFoe.)
+function planLean(B, f, o) {
+  const p = f.plan.prey;
+  if (p === 'hurt') return (1 - o.hp / o.maxHp) * 70;
+  return 0;
+}
+
 function walkBy(f, ux, uy, mult, dt) {
   const sp = f.speed * mult * (f.snare > 0 ? 0.3 : 1) * (f.hamstrung ? 0.6 : 1);
   f.x += ux * sp * dt; f.y += uy * sp * dt * 0.8;
@@ -511,6 +556,7 @@ function fighterAct(B, f, dt) {
     if (f.bleedT <= 0) f.bleed = 0;
     if (f.hp <= 0) { knockDown(B, f, f.bleedBy, `${f.g.name} collapses from loss of blood`); return; }
   }
+  if (f.planned) planStep(B, f);
   chargeUp(f, 3.2 * dt);                               // the charge builds by itself, slowly
   if (f.buff && (f.buff.t -= dt) <= 0) f.buff = null;
   f.weakT = Math.max(0, f.weakT - dt);
@@ -529,6 +575,7 @@ function fighterAct(B, f, dt) {
         if (o === f.target) dd -= 6;
         if (o === f.hate) dd -= 30;
         if (f.team === 0 && o === B.marked) dd -= 45;      // the man the lanista has set the whole side on
+        if (f.planned) dd -= planLean(B, f, o);
         if (o.hp < o.maxHp * 0.35) dd -= f.tactic === 'aggressive' || f.g.traits.includes('bloodthirsty') ? 22 : 9;
         if (o.snare > 0 || o.stun > 0.3) dd -= 8;
         const m = o.target;

@@ -829,6 +829,11 @@ table.report small { font-size: 10px; text-transform: uppercase; letter-spacing:
 .tactics button { display: grid; gap: 2px; text-align: left; padding: 6px 10px; }
 .tactics button b { font-size: 12px; letter-spacing: .06em; }
 .tactics button span { font: 12px Georgia, serif; letter-spacing: 0; text-transform: none; opacity: .85; white-space: normal; }
+.plan { display: grid; gap: 4px; margin-top: 5px; }
+.planrow { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 6px; align-items: center; }
+.planrow > span b { display: block; font-size: 12px; letter-spacing: .04em; }
+.planrow .seg { display: flex; flex-wrap: wrap; gap: 3px; }
+.planrow .seg button.mini { padding: 2px 5px; font-size: 11px; white-space: nowrap; }
 .partings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .partings > div { display: grid; gap: 4px; align-content: start; }
 .partings small { font-size: 12px; color: var(--dim); line-height: 1.35; }

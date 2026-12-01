@@ -49,6 +49,7 @@ const TIPS = {
   armoury: 'Gear you own that nobody is wearing. A fighter\'s gear comes back here when he dies, is sold or is freed.',
   smithlevel: 'A better smith offers more pieces each market day, and higher grades. A journeyman or better can add fittings. A master armourer can reforge two pieces between games instead of one. The better the forge, the more often a commission or a reforging comes out master-wrought.',
   orders: 'Standing orders he follows in every bout.',
+  plan: 'Orders for when the fight changes. Where a line names a way of fighting he goes over to it while the line holds, and back to his standing order afterwards. Being badly hurt counts before having his man failing, and that before the start. The last line only matters when he faces more than one. Left as they are, he fights exactly as his standing order says.',
   sell: 'Sells him to the dealer for half his market value, or 60% once the dealer counts you as an old friend. Proven fighters are worth far more than raw recruits.',
   free: 'A veteran given his freedom leaves for good. The school gains fame, and every man left in the yard gains morale.',
   injured: 'He cannot train or fight until he has healed. A medicus and a better infirmary shorten the wait.',
@@ -904,6 +905,8 @@ function gladDetail(g) {
     story: () => storyBlock(g) + questBlock(g),
     orders: () => `<div class="sendhead"${tip('orders')}><span>How he fights in every bout, until you change it</span></div>
       <div class="tactics">${Object.entries(TACTICS).map(([k, t]) => `<button class="${g.tactic === k ? 'primary' : ''}" data-act="tactic" data-v="${g.id}" data-w="${k}"><b>${t.name}</b><span>${t.desc}</span></button>`).join('')}</div>
+      <div class="sendhead"${tip('plan')}><span>His plan: what he changes to when the fight changes</span></div>
+      <div class="plan">${(p => Object.entries(PLAN).map(([k, d]) => `<div class="planrow"><span${tip(d.name + ": " + d.sub + ".")}><b>${d.name}</b></span><div class="seg">${Object.entries(d.opts).map(([o, [nm, ds]]) => `<button class="mini${p[k] === o ? ' primary on' : ''}" data-act="plan" data-v="${g.id}" data-w="${k}:${o}"${tip(ds)}>${nm}</button>`).join('')}</div></div>`).join(''))(planOf(g))}</div>
       <hr class="sep">
       ${g.away ? `<small>He is away from the ludus: ${jobTitle(jobOf(g)).toLowerCase()}, back ${backWhen(jobOf(g))}. He cannot be sold or freed until he returns.</small>` : `
       <div class="partings">
@@ -2948,6 +2951,7 @@ const ACTIONS = {
   smithclear() { if (!ui.clearArm) { ui.clearArm = true; render(); return; } ui.clearArm = false; const r = sellOutclassed(); if (r.n) { SFX.ui('coin'); log(`${r.n} spare piece${r.n === 1 ? '' : 's'} sold back to the smith for ${r.sum} denarii.`); } save(); render(); },
   wearbest(v) { const g = byId(v); if (!g) return; for (const it of bestSpares(g)) equip(g, it.id); save(); render(); },
   tactic(v, w) { const g = byId(v); if (g && TACTICS[w]) { g.tactic = w; save(); render(); } },
+  plan(v, w) { const g = byId(v), [k, o] = String(w).split(':'); if (g && PLAN[k] && PLAN[k].opts[o]) { g.plan = Object.assign(planOf(g), { [k]: o }); save(); render(); } },
   equip(v, w) { const g = byId(v); if (g && equip(g, w)) { save(); render(); } },
   unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { save(); render(); } },
   sell(v) {
@@ -3293,7 +3297,7 @@ const CLICK_SOUND = {
   tab: 'tick', village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
-  endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', wildgo: 'tick', campsel: 'tick', campback: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', tactic: 'tick', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', abpick: '', abauto: 'click', cutins: 'click', abil: 'tick', mute: '', musictoggle: 'click', fightgo: '', tutnext: 'tick', tutback: 'tick', hintok: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
+  endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', wildgo: 'tick', campsel: 'tick', campback: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', tactic: 'tick', plan: 'tick', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', abpick: '', abauto: 'click', cutins: 'click', abil: 'tick', mute: '', musictoggle: 'click', fightgo: '', tutnext: 'tick', tutback: 'tick', hintok: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');

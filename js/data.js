@@ -194,6 +194,36 @@ const TACTICS = {
   defensive:  { name: 'Defensive',  desc: 'Guards better, hits softer and slower.' },
   showman:    { name: 'Play to the crowd', desc: 'Slower, but the crowd loves it: more fame.' },
 };
+// His plan for the fight: what he changes to when the fight changes, and whom he goes for. Each line is one choice,
+// and the first of each is "no order". Where a choice names a way of fighting (PLAN_STANCE) he goes over to it while
+// the line holds, and back to his standing order when it does not; being hurt counts before having his man failing,
+// and that before the opening. A man without a plan (g.plan) fights exactly as he did before there were plans.
+const PLAN = {
+  open:  { name: 'At the start', sub: 'the first five seconds', opts: {
+    usual: ['As usual', 'No order: he begins as he means to go on.'],
+    rush:  ['Go in hard', 'Aggressive for the first five seconds: harder and faster, guarding worse.'],
+    wait:  ['Take his measure', 'Defensive for the first five seconds: guards better while the other man shows what he has.'] } },
+  hurt:  { name: 'Badly hurt', sub: 'under a third of his health', opts: {
+    usual: ['As usual', 'No order: he fights on as he was.'],
+    guard: ['Guard', 'Defensive once he is under a third of his health: harder to finish, and a man who lasts may yet yield and be spared.'],
+    all:   ['All or nothing', 'Aggressive once he is under a third of his health: he hits harder, guards worse, and is slower to yield.'] } },
+  ahead: { name: 'His man failing', sub: 'the foe under two fifths, he over half', opts: {
+    usual:  ['As usual', 'No order: he fights on as he was.'],
+    finish: ['Finish it', 'Aggressive while his man is under two fifths of his health and he himself is over half: ends it before it can turn.'],
+    show:   ['Play to the crowd', 'Plays to the crowd while his man is under two fifths of his health and he himself is over half: slower, and more fame.'] } },
+  prey:  { name: 'Goes for', sub: 'when there is more than one', opts: {
+    near:   ['The nearest', 'No order: the nearest man, more or less.'],
+    hurt:   ['The worst hurt', 'Leans towards whichever foe has the least of his health left.'] } },
+};
+const PLAN_STANCE = { rush: 'aggressive', wait: 'defensive', guard: 'defensive', all: 'aggressive', finish: 'aggressive', show: 'showman' };
+const PLAN_OPEN = 5, PLAN_HURT = 1 / 3, PLAN_FAILING = 0.4, PLAN_SOUND = 0.5;
+// A man's plan, whole: what he has been told, and "no order" for the rest.
+function planOf(g) {
+  const p = (g && !g.beast && g.plan) || {}, out = {};
+  for (const k in PLAN) out[k] = Object.prototype.hasOwnProperty.call(PLAN[k].opts, p[k]) ? p[k] : Object.keys(PLAN[k].opts)[0];
+  return out;
+}
+const planSet = g => { const p = planOf(g); return Object.keys(PLAN).filter(k => p[k] !== Object.keys(PLAN[k].opts)[0]); };
 
 const RANKS = [
   { name: 'Tiro', xp: 0 },

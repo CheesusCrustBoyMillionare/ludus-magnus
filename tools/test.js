@@ -909,7 +909,7 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
     assert(pick >= 30, 'left to himself he takes it, ' + pick + ' times in 40');
     f.charge = 100; castNow(S, f, chop);
     assert(f.paid === 1 && f.charge === 0 && /reeling/.test(f.ablEntry.str), 'he is made to pay, and the telling says for what: ' + f.ablEntry.str);
-    for (let i = 0; i < 30 * (REEL_TIME + 1); i++) stepBattle(S, 1 / 30);
+    f.hp = f.maxHp = 99999; for (let i = 0; i < 30 * (REEL_TIME + 2); i++) { f.charge = 0; stepBattle(S, 1 / 30); }
     assert(o.reel === 0 && vsEdge(chop.fx, o).m === 1, 'and in a few seconds he has his feet again');
     // an ability does not pay for what it has itself just done
     const h = makeGladiator(45, { cls: 'hoplomachus' }); h.stats = { str: 6, agi: 4, skl: 4 }; h.traits = [];
@@ -957,7 +957,7 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
         for (let i = 0; i < 20; i++) stepBattle(B, 1 / 30);
         assert(B.pick === who && B.time === t0, 'and stays stopped until you choose');
         const choice = who.abl[asked % who.abl.length];
-        assert(pickAbility(B, choice.id) && !B.pick && who.charge === 0 && who.lastCast === choice.id, 'he does what you chose');
+        assert(pickAbility(B, choice.id) && !B.pick && (who.charge === 0 || who.charge === SETUP_CHARGE) && who.lastCast === choice.id, 'he does what you chose');
         asked++;
       }
     }
@@ -1987,6 +1987,59 @@ test('perks: new perks, a craft for each style, another three, and unlearning', 
   const [a, b] = G.roster; a.rank = 2; a.activity = 'teach'; a.injury = 0; a.away = false; a.stats.str = 15; b.stats.str = 5; a.traits = [];
   const t0 = teachBonus(b, 'str'); a.traits = ['teacher']; assert(Math.abs(teachBonus(b, 'str') - t0 - 0.15) < 1e-9, 'a born teacher teaches better');
   assert(!badNumber(G), 'perks left a bad number');
+}));
+
+test('the plan: he changes his way of fighting when the fight changes, and goes for whom he was told', () => game()(function () {
+  newGame();
+  // what a plan is
+  for (const k in PLAN) { const o = Object.keys(PLAN[k].opts); assert(o.length >= 2 && o.every(x => PLAN[k].opts[x][0] && PLAN[k].opts[x][1].length > 12) && o.slice(1).every(x => k === 'prey' || TACTICS[PLAN_STANCE[x]]), k + ' is a real choice'); }
+  const g = makeGladiator(40, { cls: 'murmillo' }); g.traits = []; g.tactic = 'balanced';
+  assert(JSON.stringify(planOf(g)) === '{"open":"usual","hurt":"usual","ahead":"usual","prey":"near"}' && !planSet(g).length, 'a man with no plan has no orders');
+  g.plan = { hurt: 'nonsense', open: 'rush' }; assert(planOf(g).hurt === 'usual' && planOf(g).open === 'rush' && planSet(g).join() === 'open', 'and nonsense in a plan is no order');
+  assert(planOf(makeBeast('lion', 20)).open === 'usual', 'a beast has none');
+  // without a plan, nothing has changed: he is what his standing order makes him, and stays so
+  g.plan = null;
+  for (const T of Object.keys(TACTICS)) {
+    g.tactic = T; const B = createBattle([g], [makeGladiator(40)], { noIntro: true }), f = B.fighters[0], s = f.stances[T];
+    assert(!f.planned && f.tactic === T && f.base === T && f.dmg === s.dmg && f.atkTime === s.atkTime && f.dodge === s.dodge && f.block === s.block && f.show === s.show, T + ' is as it was');
+    f.hp = 1; for (let i = 0; i < 30; i++) stepBattle(B, 1 / 30);
+    assert(f.tactic === T && !f.shifts, 'and he keeps to it');
+  }
+  { g.tactic = 'balanced'; const f = createBattle([g], [makeGladiator(40)], { noIntro: true }).fighters[0], a = f.stances.aggressive, d = f.stances.defensive, b = f.stances.balanced;
+    assert(a.dmg > b.dmg && a.atkTime < b.atkTime && a.block < b.block && d.dmg < b.dmg && d.block > b.block && d.dodge > b.dodge && f.stances.showman.show > b.show, 'the ways of fighting differ as they say'); }
+  // the opening, being hurt, and having his man failing: each takes him over, the gravest first, and he comes back
+  g.tactic = 'balanced'; g.plan = { open: 'wait', hurt: 'all', ahead: 'show' };
+  const B = createBattle([g], [makeGladiator(40)], { noIntro: true }), f = B.fighters[0], o = B.fighters[1];
+  const hold = () => { f.hp = Math.max(f.hp, f.maxHp * 0.9); o.hp = Math.max(o.hp, o.maxHp * 0.9); f.dmg = Math.min(f.dmg, 0.01); o.dmg = Math.min(o.dmg, 0.01); f.charge = o.charge = 0; };
+  const run = (secs, fn) => { for (let i = 0; i < secs * 30; i++) { fn(); stepBattle(B, 1 / 30); } };
+  assert(f.planned && planWant(B, f) === 'defensive', 'he means to take his man\'s measure');
+  run(2, hold); assert(f.tactic === 'defensive' && f.block > f.stances.balanced.block && f.shifts === 1 && B.feed.some(e => /as he was told/.test(e.str)), 'and does, and it is told once');
+  run(PLAN_OPEN, hold); assert(f.tactic === 'balanced' && B.time > PLAN_OPEN, 'after the start he settles to his standing order');
+  assert(Math.abs(f.block - f.stances.balanced.block) < 1e-9 && Math.abs(f.dodge - f.stances.balanced.dodge) < 1e-9, 'with the guard he began with');
+  run(3, () => { hold(); f.target = o; o.hp = o.maxHp * 0.3; }); assert(f.tactic === 'showman' && f.show > 1.4, 'his man failing, he plays to the crowd');
+  run(3, () => { hold(); o.hp = o.maxHp * 0.3; f.hp = f.maxHp * 0.3; }); assert(f.tactic === 'aggressive', 'badly hurt himself, it is all or nothing, whatever the other man\'s state');
+  run(3, hold); assert(f.tactic === 'balanced' && f.shifts === 5 && B.feed.filter(e => /as he was told/.test(e.str)).length === 1, 'mended, he settles again');
+  { const n0 = f.shifts; run(4, () => { hold(); f.hp = f.maxHp * (Math.floor(B.time * 10) % 2 ? 0.3 : 0.9); }); assert(f.shifts - n0 <= 3, 'he does not change his mind ten times a second: ' + (f.shifts - n0)); }
+  // what the fight has done to his figures is kept across a change
+  { const before = f.dmg, was = f.tactic, other = was === 'defensive' ? 'aggressive' : 'defensive'; setStance(B, f, other); setStance(B, f, was); assert(Math.abs(f.dmg - before) < 1e-9, 'there and back leaves him as he was'); }
+  // whom he goes for
+  const lean = (prey, set) => {
+    const me = makeGladiator(40); me.traits = []; me.plan = { prey };
+    const T = createBattle([me, makeGladiator(40)], [makeGladiator(40), makeGladiator(40), makeGladiator(40)], { noIntro: true }), m = T.fighters[0], foes = T.fighters.filter(q => q.team === 1);
+    foes.forEach((q, i) => { q.x = m.x + 30 + i * 8; q.y = m.y; q.target = null; }); set(T, foes);
+    m.target = null; m.retarget = 0; fighterAct(T, m, 1 / 30);
+    return foes.indexOf(m.target);
+  };
+  assert(lean('near', () => {}) === 0, 'with no order, the nearest');
+  assert(lean('hurt', (T, foes) => { foes[2].hp = foes[2].maxHp * 0.45; }) === 2, 'told to, the worst hurt, though he is furthest');
+  // the men of other houses come with plans, and a fight between planned men ends
+  let withPlan = 0; for (let i = 0; i < 200; i++) if (planSet(makeEnemy(ENEMY_BUDGET[2], 2)).length) withPlan++;
+  assert(withPlan > 40 && withPlan < 180, withPlan + ' of 200 rivals have a plan');
+  for (let i = 0; i < 20; i++) {
+    const a = makeGladiator(40), b = makeGladiator(40); a.plan = { open: pick(['rush', 'wait']), hurt: pick(['guard', 'all']), ahead: pick(['finish', 'show']) }; b.plan = { hurt: 'guard', prey: 'hurt' };
+    const F = createBattle([a, makeGladiator(40)], [b, makeGladiator(40)], { noIntro: true }); let k = 0; while (!F.over && k++ < 30000) stepBattle(F, 1 / 30);
+    assert(F.over && !badNumber(F.fighters.map(q => [q.hp, q.dmg, q.atkTime, q.dodge, q.block, q.show, q.feintP])), 'a planned fight reaches a verdict with sound numbers');
+  }
 }));
 
 test('abilities: mastery grows with use, and a signature comes round sooner', () => game()(function () {

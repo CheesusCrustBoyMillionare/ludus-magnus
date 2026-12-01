@@ -901,6 +901,8 @@ function makeEnemy(budget, t, o) {
   g.rank = clamp(t, 0, RANKS.length - 1);
   g.morale = 60 + t * 6;
   g.tactic = pick(['balanced', 'balanced', 'aggressive', 'defensive']);
+  // and about half of them a plan, the better houses' men oftener
+  if (chance(0.35 + t * 0.1)) { const p = {}; if (chance(0.5)) p.hurt = pick(['guard', 'all']); if (chance(0.3)) p.open = pick(['rush', 'wait']); if (chance(0.3)) p.ahead = 'finish'; if (chance(0.3)) p.prey = 'hurt'; g.plan = p; }
   g.hp = maxHp(g);
   return g;
 }
