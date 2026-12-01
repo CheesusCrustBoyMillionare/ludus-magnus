@@ -2116,7 +2116,10 @@ test('the province: every fight that can be started has an ending when it is won
     G.roster.forEach(x => { STATS.forEach(k => { x.stats[k] = 20; }); x.hp = maxHp(x); });
     let B = fight(fieldParty(), G.field.fight.foes, { wild: 'camp', hunt: true, mercy: [0.3, 0] }), guard = 0;
     while (B.winner !== 0 && guard++ < 20) { G.roster.forEach(x => { x.hp = maxHp(x); x.injury = 0; }); B = fight(fieldParty(), G.field.fight.foes, { wild: 'camp', hunt: true, mercy: [0.3, 0] }); }
-    const r = applyWildResult(B); assert(r.win && !G.field.fight && !badNumber(G), 'it ends, and the school marches on'); }
+    const F0 = G.field.fight, r = applyWildResult(B); assert(r.win && !G.field.fight && !badNumber(G), 'it ends, and the school marches on');
+    // and how it went is kept, with which of them died: an ending may turn on whether their leader lived
+    const fell = B.fighters.filter(f => f.team === 1 && f.fate === 'dead').map(f => f.g.name), foesN = B.fighters.filter(f => f.team === 1).length;
+    assert(F0.res && Array.isArray(F0.res.dead) && F0.res.dead.join('|') === fell.join('|') && F0.slain === (fell.length === foesN), 'the fight does not say which of them died: ' + JSON.stringify(F0.res)); }
 }));
 
 test('the province: every bridge runs straight, and the roads still meet across it', () => game()(function () {
@@ -2734,6 +2737,20 @@ test('quests: people at the fountain, landmarks, unique pieces, deadlines, and n
       if (k === 'ledger' && i === 1) assert(q.owedPay === round5(pay * 1.7), 'silence has its price');
       if (k === 'rescue' && i === 1) assert(q.owedFame === fame + 3, 'what the captives did is told');
     }
+    // and what can only be settled with their leader alive is not raised when the fight killed him: the beaten champion
+    // does not ask to join from the grave, and nobody drags a dead slaver out of his tent
+    { const alive = twists.filter(k => ERRANDS[k].twist.alive);
+      assert(alive.join() === 'champion,rescue', 'the choices that need the leader alive: ' + alive);
+      for (const k of twists) {
+        newGame(); G.tally.wins = 1; G.fac.barracks = 2; assert(wildEnter(), 'out');
+        const q = errandNew(k), need = !!ERRANDS[k].twist.alive; errands().push(q); assert(!need || q.boss, k + ' has a leader with a name');
+        const tryIt = res => { let raised = 0; for (let t = 0; t < 60 && !raised; t++) { G.pendingEvent = null; G.eventQueue = []; G.owed = []; delete q.bossDead; if (!errands().includes(q)) errands().push(q); errandDone(q, [], res); raised = G.pendingEvent && G.pendingEvent.id === 'wAfter_' + k ? 1 : 0; } return raised; };
+        if (q.boss) { const dead = tryIt({ time: 30, down: 1, n: 5, dead: ['Somebody else', q.boss] });
+          assert(q.bossDead === true, k + ': the leader died, and it was not marked');
+          assert(need ? !dead : dead, k + (need ? ': the leader died in the fight, and was still found alive after it' : ': the leader died, and a choice that has nothing to do with him was lost')); }
+        assert(tryIt({ time: 30, down: 1, n: 5, dead: ['Somebody else'] }) && !q.bossDead, k + ': the leader lived, and the choice was not raised');
+        assert(tryIt({ time: 30, down: 1, n: 5, dead: [] }) && tryIt(undefined), k + ': nobody died, and the choice was not raised');
+      } }
     // a man who has sworn to the house is not met again as somebody else's champion
     newGame(); G.roster[0].name = QUEST_NAMES.champion[0];
     for (let i = 0; i < 60; i++) assert(errandNew('champion').boss !== QUEST_NAMES.champion[0], 'a sworn man was named as an enemy'); }
@@ -2863,34 +2880,44 @@ if (!quick) {
   // crosses one of them about once in three hundred runs of the suite. They are wide: they catch a campaign that has
   // become a different game, not one that has drifted a few points. For that, play more: tools/race.js.
   const PER = 20, PROCS = 6, N = PER * PROCS;
-  let careful = null, nowork = null, campaignsError = '';
-  {
+  // And chance is not taken at its first word. Once in a hundred runs or so a sound game threw a count outside its
+  // limits, and a build that had changed nothing was called broken. So a count outside them is not failed at once:
+  // as many campaigns again are played, and the two lots are judged together, by limits as many of chance's steps
+  // wide over twice the number. A game that has really changed fails both; chance does not come twice.
+  let careful = [], nowork = [], campaignsError = '', lots = 0;
+  const playLot = () => {
     const jobs = [];
     for (let i = 0; i < PROCS; i++) jobs.push(['autoplay.js', root, String(PER), 'good'], ['race.js', root, String(PER), 'nowork']);
     const r = spawnSync(process.execPath, [path.join(__dirname, 'together.js'), JSON.stringify(jobs)], { encoding: 'utf8', maxBuffer: 1 << 28 });
     if (r.status !== 0) campaignsError = 'the campaigns could not be played: ' + String(r.stderr).slice(0, 300);
-    else { const all = JSON.parse(r.stdout); careful = all.filter(d => d.skill === 'good'); nowork = all.filter(d => d.plan === 'nowork'); }
-  }
+    else { const all = JSON.parse(r.stdout); careful = careful.concat(all.filter(d => d.skill === 'good')); nowork = nowork.concat(all.filter(d => d.plan === 'nowork')); lots++; }
+  };
+  const again = () => { if (lots === 1 && !campaignsError) playLot(); };      // (the second lot, played once, for whichever count asks for it; both tests then judge the two together)
+  playLot();
   const sum = (a, f) => a.reduce((s, x) => s + f(x), 0), middle = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
   test('a careful player usually wins the campaign, and not always', () => {
     assert(!campaignsError, campaignsError);
+    { const w = sum(careful, d => d.results.won); if (w < 100 || w > 118) again(); assert(!campaignsError, campaignsError); }
+    const n = N * lots, lo = lots > 1 ? 202 : 100, hi = lots > 1 ? 230 : 118;
     const won = sum(careful, d => d.results.won), day = middle([].concat(...careful.map(d => d.winDays))), second = middle(careful.map(d => d.medianTierDay[0])), rate = sum(careful, d => d.winRate) / careful.length;
-    assert(won >= 100, `careful auto-player won only ${won} of ${N} campaigns; expected at least 100`);
-    assert(won <= 118, `careful auto-player won ${won} of ${N} campaigns; expected no more than 118: the campaign has grown too easy`);
+    assert(won >= lo, `careful auto-player won only ${won} of ${n} campaigns; expected at least ${lo}`);
+    assert(won <= hi, `careful auto-player won ${won} of ${n} campaigns; expected no more than ${hi}: the campaign has grown too easy`);
     assert(day >= 340 && day <= 600, 'median victory on day ' + day + '; allowed 340-600');
     assert(second <= 45, 'second arena reached on day ' + second + '; expected by day 45');
     assert(rate >= 0.5 && rate <= 0.85, 'bout win rate ' + rate.toFixed(2) + '; allowed 0.50-0.85');
-    return `${won}/${N} campaigns won, median day ${day}, ${Math.round(rate * 100)}% of bouts`;
+    return `${won}/${n} campaigns won, median day ${day}, ${Math.round(rate * 100)}% of bouts` + (lots > 1 ? ' (the first lot fell outside its limits, and a second was played)' : '');
   });
 
   test('a player who takes no contracts can win, less often', () => {
     assert(!campaignsError, campaignsError);
+    { const w = sum(nowork, d => d.won); if (w < 74 || w > 104 || w >= sum(careful, d => d.results.won)) again(); assert(!campaignsError, campaignsError); }
+    const n = N * lots, lo = lots > 1 ? 154 : 74, hi = lots > 1 ? 196 : 104;
     const won = sum(nowork, d => d.won), all = sum(careful, d => d.results.won);
-    assert(won >= 74, `without contracts only ${won} of ${N} campaigns were won; expected at least 74: a school should not need the work to live`);
-    assert(won <= 104, `without contracts ${won} of ${N} campaigns were won; expected no more than 104: the work should be worth taking`);
-    assert(won < all, `without contracts ${won} of ${N} campaigns were won, and with them ${all}: the work should help`);
-    return `${won}/${N} campaigns won, against ${all} with contracts`;
+    assert(won >= lo, `without contracts only ${won} of ${n} campaigns were won; expected at least ${lo}: a school should not need the work to live`);
+    assert(won <= hi, `without contracts ${won} of ${n} campaigns were won; expected no more than ${hi}: the work should be worth taking`);
+    assert(won < all, `without contracts ${won} of ${n} campaigns were won, and with them ${all}: the work should help`);
+    return `${won}/${n} campaigns won, against ${all} with contracts`;
   });
 }
 
