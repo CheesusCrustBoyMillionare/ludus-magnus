@@ -1094,7 +1094,7 @@ test('landmarks: every one is good for something, the use can be had and had aga
 // drawn on it and keeps nothing, except a count of what was drawn and a note of anything drawn at a place that is
 // not a number. (No picture is looked at: what is tested is that every picture can be painted.)
 function drawingGame() {
-  const tally = { calls: 0, bad: [], snowTop: 999 };
+  const tally = { calls: 0, bad: [], snowTop: 999, now: 100000 };      // (now: what the clock says, in thousandths of a second; a test may move it)
   const grad = { addColorStop() {} };
   // (as on a real canvas, what it can do belongs to all of them and only what it is set to belongs to each: the game
   // puts a watch of its own on fillRect for a while and takes it off again, and what is underneath must still be there.
@@ -1112,7 +1112,7 @@ function drawingGame() {
     let c2 = null; el.getContext = () => c2 || (c2 = mk2d(el)); return el; };
   const mem = {};
   const ctx = { console, Math, Date, JSON, assert, mem, tally,
-    performance: { now: () => 100000 },
+    performance: { now: () => tally.now },
     localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } },
     document: { createElement: mkEl, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, body: mkEl('body'), head: mkEl('head'), documentElement: mkEl('html'), activeElement: null, title: '' },
     requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
@@ -1214,6 +1214,26 @@ test('the places of the province: every landmark has its picture, and it can be 
     landWaiting = lw; G.errands = [];
     assert(quests > (QUICK ? 60 : 500) && kinds.size >= 18 && own >= (QUICK ? 5 : 20), 'too few quests were tried: ' + quests + ', of ' + kinds.size + ' kinds, ' + own + ' the place\'s own');
     weatherNote = quests + ' quests of ' + kinds.size + ' kinds'; }
+  // ---- and a day spent at a place is seen to go: the light runs down to night and comes up on the next morning, and stays there
+  { const at = secs => { tally.now = secs * 1000; }, night = () => yardSky(sceneClock()).night, hour = () => landHour(((sceneClock() / YARD_DAY) + 0.2) % 1);
+    for (const [name, start] of [['The ring of stones', 0.3], ['An old battlefield', 0.55], ['The fallen colossus', 0.1], ['The great quarry', 0.85]]) {
+      const t0 = YARD_DAY * 400 + (start - 0.2) * YARD_DAY, day = G.day; at(t0); fake = () => []; yardForce = null; ui.still = false;
+      prov.scene = { name, t0: performance.now() - 5000, told: null, look: '', hover: null };
+      landStep(0.05); assert(Math.abs(hour() - start) < 0.01 && !prov.scene.sweep, name + ': the hour moved before any day was spent');
+      const was = night(); at(t0 + 30); landStep(0.05); assert(!prov.scene.sweep, name + ': the light ran on though no day had passed');
+      G.day = day + 1; landStep(0.05); const sw = prov.scene.sweep; assert(sw && sw.dur >= 3 && sw.dur <= 7 && sw.to - sw.from >= 0.2 && sw.to - sw.from <= 1.2, name + ': a day passed, and the light did not begin to turn');
+      let dark = 0, backward = 0, last = -1, seen = 0; for (let k = 0; k <= 60; k++) { at(t0 + 30 + sw.dur * k / 60); landStep(0.02); const n = night(), far = sw.from + (sw.to - sw.from) * 0; dark = Math.max(dark, n); const on = ((hour() - start + 2) % 1); seen++; drawPlace(cv, 60 + k, LAND_SCENES[name].key); paints++; }
+      assert(dark > 0.95, name + ': the night never fell: darkest ' + dark.toFixed(2));
+      at(t0 + 30 + sw.dur + 0.5); landStep(0.05); assert(night() < 0.15 && Math.abs(hour() - LAND_MORNING) < 0.06, name + ': it did not come up morning: hour ' + hour().toFixed(2) + ', night ' + night().toFixed(2));
+      at(t0 + 30 + sw.dur + 20); landStep(0.05); assert(night() < 0.15 && hour() > LAND_MORNING && hour() < LAND_MORNING + 0.15 && prov.scene.sweep === sw, name + ': the morning did not stay: hour ' + hour().toFixed(2));
+      // a second day spent there turns it again, from where it stands
+      G.day = day + 2; landStep(0.05); const s2 = prov.scene.sweep; assert(s2 !== sw && s2.from > sw.from + 0.1 && s2.to > s2.from + 0.8, name + ': a second day did not turn the light again');
+      at(t0 + 30 + sw.dur + 20 + s2.dur + 1); landStep(0.05); assert(night() < 0.15 && Math.abs(hour() - LAND_MORNING) < 0.06, name + ': the second morning did not come');
+      // with nothing moving it is morning at once
+      ui.still = true; G.day = day + 3; landStep(0.05); assert(night() < 0.15 && Math.abs(hour() - LAND_MORNING) < 0.06, name + ': held still, the morning did not come at once'); ui.still = false;
+      G.day = day; prov.scene = null; assert(landHour(0.4) === 0.4, 'away from a place its hour is kept on the road');
+    }
+    tally.now = 100000; }
   // ---- and in every season and every weather: and when snow lies, it lies on the land behind as well as on the strip in front
   const dayIn = se => { for (let d = 1; d < 3000; d++) if (seasonNo(d) === se && seasonNo(d + 5) === se) return d + 2; throw new Error('no day in season ' + se); }, wet = ['The drowned temple', 'The huts on stilts', 'The causeway', 'The great waterfall'];      // (these four are water or rock to the front strip)
   let weathers = 0;

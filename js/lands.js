@@ -220,6 +220,27 @@ function landRoute(W, B, x0, y0, x1, y1) {
   for (let i = 0; i < pts.length;) { let j = i; for (let k = pts.length - 1; k > i; k--) if (clear(px, py, pts[k].x, pts[k].y)) { j = k; break; } out.push(pts[j]); px = pts[j].x; py = pts[j].y; i = j + 1; }
   return Object.assign(out, { sure: true });
 }
+// The hour at a place. A place keeps its own time while it is looked at (the sky goes round as it does over the yard), and
+// a day spent there has to be seen to go: whenever the day of the month changes while the school is at a place (it took
+// its rest there, or drilled, or searched, or fought something that took the rest of the day), the light runs on from
+// whatever hour it was, down through dusk and the night, and comes up on the next morning; and stays as far on as that.
+// (landHour is asked by the sky itself, yardSky in yard.js; landDayTurn is looked to at every step, below.)
+const LAND_MORNING = 0.16;      // where on the sky's clock the morning after stands (dawn is at 0.09)
+function landHour(u) {
+  const sc = landOn(), sw = sc && sc.sweep; if (!sw) return u;
+  const k = clamp((sceneClock() - sw.t0) / sw.dur, 0, 1), e = k * k * (3 - 2 * k);
+  return (u + sw.from + (sw.to - sw.from) * e) % 1;
+}
+function landDayTurn(sc) {
+  if (sc.dayWas === undefined) { sc.dayWas = G.day; return; }
+  if (G.day === sc.dayWas) { if (sc.sweep && sceneClock() - sc.sweep.t0 < sc.sweep.dur) prov.dirty = true; return; }      // (and while it is turning the picture is painted, even for one who has asked for less motion)
+  sc.dayWas = G.day;
+  const now = sceneClock(), u0 = landHour(((now / YARD_DAY) + 0.2) % 1), still = typeof ui !== 'undefined' && ui.still;
+  let far = (LAND_MORNING - u0 + 2) % 1; if (far < 0.2) far += 1;                              // on to the next morning: and if it is morning now, round the whole day to the one after
+  const at = sc.sweep ? landHour(0) : 0;                                                      // (how far on it stands already)
+  sc.sweep = { t0: still ? now - 99 : now, from: at, to: at + far, dur: clamp(2.8 + far * 4, 3.2, 6.5) };      // (longer the more of the day there is to go; at once, with nothing moving)
+  prov.dirty = true;
+}
 // Just come up to the place: he is out on the road at the edge of the picture, with the men strung out behind him,
 // and walks in. (With the pictures held still they are simply there.)
 function landPartyNew(W) {
@@ -231,6 +252,7 @@ function landPartyNew(W) {
 function landStep(dt) {
   const sc = landOn(), L = sc && LAND_SCENES[sc.name], W = L && L.walk;
   if (!W) { villageStill(); return; }
+  landDayTurn(sc);
   const f = L.facts(), B = W.blocks(f), P = sc.party || (sc.party = landPartyNew(W)), me = P.me, idle = landIdle(), k = vil.keys, still = typeof ui !== 'undefined' && ui.still;
   const kx = idle ? (k.r ? 1 : 0) - (k.l ? 1 : 0) : 0, ky = idle ? (k.d ? 1 : 0) - (k.u ? 1 : 0) : 0, sp = LAND_PACE * dt, x0 = me.x, y0 = me.y;
   let dx = 0, dy = 0;

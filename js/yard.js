@@ -535,6 +535,7 @@ function sceneAir(ctx, T, sky, wx, gy, splash) {
 
 function yardSky(T) {
   let u = ((T / YARD_DAY) + 0.2) % 1;                         // begin in mid-morning
+  if (typeof landHour === 'function') u = landHour(u);         // (at a place out in the province, the hour a day spent there has brought it to: lands.js)
   if (yardForce && yardForce.u != null) u = yardForce.u;
   let i = 0; while (i < YARD_KEYS.length - 2 && u >= YARD_KEYS[i + 1].at) i++;
   const a = YARD_KEYS[i], b = YARD_KEYS[i + 1], t = (u - a.at) / (b.at - a.at);
