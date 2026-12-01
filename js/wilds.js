@@ -904,6 +904,7 @@ function applyWildResult(B) {
   for (const f of mine) if (G.roster.includes(f.g) && checkRank(f.g)) { addStory(f.g, `Rose to the rank of ${RANKS[f.g.rank].name}.`); lines.push(`<span class="gold"><b>${f.g.name}</b> rises to the rank of ${RANKS[f.g.rank].name} and may learn a perk.</span>`); }
   if (win) {
     F.res = { time: B.time, down: mine.filter(f => f.fate).length, n: mine.length };      // how it went: some things are paid for by how well they were done
+    F.slain = foes.length > 0 && foes.every(f => f.fate === 'dead');      // (whether any of them lived to be taken: a story may need to know)
     lines.push(...(WILD_WINS[F.win] || WILD_WINS.pack)(F));      // a fight is never left without an ending, whatever it was called
     // a beaten outlaw who lived may be worth keeping
     const live = foes.find(f => f.fate === 'spared' && f.g.outlaw);
@@ -2190,7 +2191,7 @@ const TALES = {
           { label: () => 'Tell him Brica sent you, and leave him in peace (fame, morale)', go: 'end', run: t => { t.end = 'fed'; taleCheer(8); G.fame += 2; return 'You tell him that the old woman only wants to know how much to bake. He roars with laughter. "Tell her twice the bread, and no onion." You leave him where he is. Your men tell the story for a month: fame +2, morale +8.'; } },
           { label: () => 'Offer him a place in your school', ok: () => G.roster.length < capacity(), go: 'end', run: (t, id) => { t.end = 'oath'; const g = taleRecruit('Buccio the Ox', taleBudget(30 + taleTier(id) * 4, 6), 'murmillo', 'Hid for twelve years at the ring of stones, after the old arena. Came back to the sand of his own will.'); if (!g.traits.includes('ironhide')) g.traits.push('ironhide'); g.hp = maxHp(g); return `He looks at his hands. "I am forty years old," he says, "and for a year I have lived on an old woman's bread, because I could not think what else to do." <b>${g.name}</b> joins your school and walks back with you.`; } },
           { label: () => 'Capture him for the reward on runaways (a hard fight)', ok: canFightNow, go: 'end', run: (t, id) => { const tr = taleTier(id); return wildFight('Buccio the Ox', [questBoss(tr, 'Buccio the Ox', { cls: 'murmillo', boost: 6, traits: ['ironhide'], tactic: 'balanced' })], 'rock', 'tale', { tier: tr, day: true }); },
-            won: (t, id) => { t.end = 'taken'; const n = taleCoin(id, 55); favor('magistrate', 3); taleCheer(-5); return `He fights hard, but you take him. The Magistrate pays <b class="gold num">${n}</b> denarii for the runaway. Your men are ashamed of it: morale -5. Magistrate favour +3.`; } },
+            won: (t, id, F) => { t.end = 'taken'; const n = taleCoin(id, 55); favor('magistrate', 3); taleCheer(-5); return `${F && F.slain ? 'He fights hard, and he will not be taken alive. He dies against the tallest stone, where he had sat for twelve years. The Magistrate pays' : 'He fights hard, but you take him. The Magistrate pays'} <b class="gold num">${n}</b> denarii for the runaway${F && F.slain ? ', dead or not' : ''}. Your men are ashamed of it: morale -5. Magistrate favour +3.`; } },
         ] },
     ] },
 
@@ -2465,7 +2466,7 @@ EVENTS.wTale = TALE_EVENT;
 SITE_EVENT.tale = 'wTale';
 WILD_WINS.tale = F => {
   if (!TALES[F.tid]) return ['It is done.'];
-  const t = taleOf(F.tid), o = TALES[F.tid].steps[t.step].opts[F.opt || 0], lines = [o.won ? o.won(t, F.tid) : 'It is done.'], more = taleMove(F.tid, o.go);
+  const t = taleOf(F.tid), o = TALES[F.tid].steps[t.step].opts[F.opt || 0], lines = [o.won ? o.won(t, F.tid, F) : 'It is done.'], more = taleMove(F.tid, o.go);
   if (more) lines.push(more.trim());
   return lines;
 };

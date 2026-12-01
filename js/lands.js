@@ -71,6 +71,7 @@ function landSpot(id) {
   // Where the place can be walked about he goes over to it first, whatever it is: to where the spot says (at), or to
   // the nearest ground under it; and only when he is there is it spoken to, or looked at and described.
   const W = landWalkOf(), P = sc.party, cx = (s.box[0] + s.box[2]) / 2;
+  if (s.go) sc.metAt = s.box;      // (whoever is spoken to stands here: and if he joins the school, it is from here that he walks to it)
   const act = s.go || (() => { if (landOn() !== sc) return; if (P && Math.abs(cx - P.me.x) > 2) P.me.d = cx > P.me.x ? 1 : -1; sc.look = `<b>${s.name}.</b> ${s.look}`; if (s.on) s.on(); SFX.ui('tick'); landPaintPanel(); });
   if (W && P) { const B = W.blocks(LAND_SCENES[sc.name].facts()), g = s.at ? (s.at[0] < 10 ? { x: s.at[0], y: clamp(P.me.y, W.top, W.foot) } : landFree(W, B, s.at[0], s.at[1])) : landBeside(W, B, s.box, P.me.x);
     if (g && Math.hypot(g.x - P.me.x, g.y - P.me.y) > 3) { P.goal = g; P.then = act; P.stuck = 0; prov.dirty = true; return; } }
@@ -291,12 +292,15 @@ function landStep(dt) {
       if (!t) t = { x: px - need, y: py };
       tx = t.x; ty = clamp(t.y + (i % 2 ? 3 : -3), W.top, W.foot);
     }
-    const m = P.men[g.id] || (P.men[g.id] = { x: tx, y: ty, d: 1, walk: i * 1.7, moving: false, pose: '' });
+    // (a man who was not of the school when it came here has joined it here: he begins where he was spoken to, and walks to his place in the file)
+    const from = !P.men[g.id] && P.filed && !still && sc.metAt ? { x: (sc.metAt[0] + sc.metAt[2]) / 2, y: clamp(sc.metAt[3] + 2, W.top, W.foot) } : null;
+    const m = P.men[g.id] || (P.men[g.id] = { x: from ? from.x : tx, y: from ? from.y : ty, d: from && tx < from.x ? -1 : 1, walk: i * 1.7, moving: false, pose: '' });
     const gx = tx - m.x, gy = ty - m.y, gd = Math.hypot(gx, gy), v = LAND_PACE * (lie ? 1 : 1.08) * (g.injury > 0 ? 0.8 : 1) * dt;
     if (still) { m.x = tx; m.y = ty; }
     if (!still && gd > (m.moving ? 0.6 : 3)) { const st = Math.min(v, gd); m.x += gx / gd * st; m.y += gy / gd * st; m.moving = true; m.walk += dt * 11; if (Math.abs(gx) > 0.5) m.d = gx > 0 ? 1 : -1; m.pose = ''; prov.dirty = true; }
     else { if (m.moving) prov.dirty = true; m.moving = false; m.pose = lie ? (g.injury > 0 ? 'sit' : 'lie') : ''; if (lie) m.d = rest[i][2]; else if (Math.abs(me.x - m.x) > 4) m.d = me.x > m.x ? 1 : -1; }
   });
+  P.filed = true;
 }
 // The school, come up to the place: the lanista, the men who are with him, and the mule with the baggage. Returned as
 // what there is to paint, each with how far down the picture it stands, so that whoever is nearer is painted over
