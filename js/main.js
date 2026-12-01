@@ -626,6 +626,7 @@ function render() {
   if (typeof renderWilds === 'function') renderWilds();          // the map of the province, when the school is outside the walls
   renderTutor();
   if (ui.dev) renderDev();
+  if (typeof cineFirst === 'function') cineFirst();      // the first time he stands at the arena, he is shown it (intro.js)
 }
 
 // The bar down the right-hand side: the day's figures and the two buttons that move time on,
@@ -3260,7 +3261,7 @@ const ACTIONS = {
   cinenext() { if (cineOn()) cineGo(cine.i + 1); },
   cineback() { if (cineOn()) cineGo(cine.i - 1); },
   cineskip() { cineEnd(); },
-  cinereplay() { if (fight && !fight.finished) return; modalQueue.length = 0; paintModal(); cinePlay(null, true); },      // from the menu: shown again, and then the game as it was
+  cinereplay(v) { if (fight && !fight.finished) return; modalQueue.length = 0; paintModal(); cinePlay(v || 'opening', null, true); },      // from the menu: shown again, and then the game as it was
   askreset() {
     showModal(`<h2>Abandon the ludus?</h2><p>Your current game will be lost.</p>
       <div class="row"><button data-act="close">Keep playing</button><button class="primary" data-act="reset">Start anew</button></div>`);
@@ -3332,7 +3333,7 @@ document.addEventListener('change', e => {
 });
 
 // A house newly founded is shown how it came to you (the opening: intro.js), and then told the trade.
-function intro() { if (typeof cinePlay === 'function' && G.dynasty.gen === 1) cinePlay(introNotice); else introNotice(); }
+function intro() { if (typeof cinePlay === 'function' && G.dynasty.gen === 1) cinePlay('opening', introNotice); else introNotice(); }
 function introNotice() {
   showModal(`<h2>Ludus Magnus</h2>
     <p>Your uncle is dead and his gladiator school is yours: two fighters, a leaking roof, and 250 denarii.</p>
@@ -3582,6 +3583,13 @@ function menuModal() {
       ${sw('sayblows', 'A fight read aloud', !!ui.sayBlows, 'every blow', 'the main events')}
       ${back}</div><p class="dim mnote">These are kept on this ${DESKTOP ? 'computer' : 'browser'}, for every campaign.</p></div>`;
   }
+  if (page === 'shown') {      // the runs of pictures (intro.js): the opening always, the others once they have been shown
+    const seen = (G.dynasty && G.dynasty.cines) || {};
+    return `<div class="menu"><h2>What you were shown</h2><div class="mlist">
+      ${item('cinereplay', 'The opening', 'how the school came to you', { v: 'opening' })}
+      ${seen.arena ? item('cinereplay', 'The arena', 'the first sight of it', { v: 'arena' }) : ''}
+      ${back}</div></div>`;
+  }
   if (page === 'stats') return `<div class="menu"><h2>The house in figures</h2>${menuStats()}<div class="mlist">${back}</div></div>`;
   const info = slotInfo(slot);
   return `<div class="menu"><h2>Ludus Magnus</h2><div class="mlist">
@@ -3591,7 +3599,7 @@ function menuModal() {
     ${item('menupage', 'Settings', 'sound, music, how fights are shown', { v: 'settings' })}
     ${item('menupage', 'The house in figures', `day ${G.day}, ${G.tally.wins} won`, { v: 'stats' })}
     ${item('menuhelp', 'Help and keys', 'H')}
-    ${typeof cinePlay === 'function' ? item('cinereplay', 'The opening', inFight ? 'not while a fight is on' : 'how the school came to you', { off: inFight }) : ''}
+    ${typeof cinePlay === 'function' ? item('menupage', 'What you were shown', inFight ? 'not while a fight is on' : 'the opening, and the rest, again', { v: 'shown', off: inFight }) : ''}
     ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}
     ${item('menuexit', ui.exitArm ? 'Press again to leave' : DESKTOP ? 'Exit the game' : 'Save and leave', ui.exitArm ? (inFight ? 'this fight will be lost as it stands' : 'your campaign is saved first') : '', { cls: ui.exitArm ? 'warn' : '' })}
     </div></div>`;
