@@ -227,10 +227,13 @@ function landRoute(W, B, x0, y0, x1, y1) {
 // whatever hour it was, down through dusk and the night, and comes up on the next morning; and stays as far on as that.
 // (landHour is asked by the sky itself, yardSky in yard.js; landDayTurn is looked to at every step, below.)
 const LAND_MORNING = 0.16;      // where on the sky's clock the morning after stands (dawn is at 0.09)
+const LAND_DARK = [0.76, 0.90], LAND_NIGHT = 2.8;      // the hours between which it is full dark; and how many seconds of a day's turning are spent in them
 function landHour(u) {
   const sc = landOn(), sw = sc && sc.sweep; if (!sw) return u;
-  const k = clamp((sceneClock() - sw.t0) / sw.dur, 0, 1), e = k * k * (3 - 2 * k);
-  return (u + sw.from + (sw.to - sw.from) * e) % 1;
+  // (in its stretches: down to nightfall; then slowly through the night, so that the night is seen and not only passed; then up to the morning)
+  const t = clamp(sceneClock() - sw.t0, 0, sw.dur), K = sw.knots; let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1], k = clamp((t - a[0]) / Math.max(0.001, b[0] - a[0]), 0, 1), e = b[2] ? k : k * k * (3 - 2 * k);
+  return (u + sw.from + a[1] + (b[1] - a[1]) * e) % 1;
 }
 function landDayTurn(sc) {
   if (sc.dayWas === undefined) { sc.dayWas = G.day; return; }
@@ -239,7 +242,12 @@ function landDayTurn(sc) {
   const now = sceneClock(), u0 = landHour(((now / YARD_DAY) + 0.2) % 1), still = typeof ui !== 'undefined' && ui.still;
   let far = (LAND_MORNING - u0 + 2) % 1; if (far < 0.2) far += 1;                              // on to the next morning: and if it is morning now, round the whole day to the one after
   const at = sc.sweep ? landHour(0) : 0;                                                      // (how far on it stands already)
-  sc.sweep = { t0: still ? now - 99 : now, from: at, to: at + far, dur: clamp(2.8 + far * 4, 3.2, 6.5) };      // (longer the more of the day there is to go; at once, with nothing moving)
+  // where the night lies on the way there: from full dark (LAND_DARK[0]) to the last of it (LAND_DARK[1]), as far on from now as each is
+  const d1 = (LAND_DARK[0] - u0 + 2) % 1, d2 = (LAND_DARK[1] - u0 + 2) % 1, knots = [[0, 0, 0]]; let t = 0;
+  if (d1 < d2 && d2 <= far) { t += clamp(1.2 + d1 * 4, 1.4, 3.6); knots.push([t, d1, 0]); t += LAND_NIGHT; knots.push([t, d2, 1]); }      // the day runs down; the night is dwelt in
+  else if (d2 < d1 && d2 <= far) { t += Math.max(0.8, LAND_NIGHT * d2 / (LAND_DARK[1] - LAND_DARK[0])); knots.push([t, d2, 1]); }                // (it is night already: what is left of it)
+  t += clamp(1.2 + (far - knots[knots.length - 1][1]) * 4, 1.6, 3.2); knots.push([t, far, 0]);                                                  // and the morning comes up
+  sc.sweep = { t0: still ? now - 99 : now, from: at, to: at + far, dur: t, knots };      // (longer the more of the day there is to go; at once, with nothing moving)
   prov.dirty = true;
 }
 // Just come up to the place: he is out on the road at the edge of the picture, with the men strung out behind him,
