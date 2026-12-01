@@ -380,7 +380,7 @@ function castNow(B, f, ab) {
   if (!t) return;
   const dx = t.x - f.x, dy = t.y - f.y, dist = Math.hypot(dx, dy) || 0.01, x0 = f.x, y0 = f.y;
   f.facing = dx >= 0 ? 1 : -1;
-  if (x.back) { fxDust(B, f.x, f.y, 5); f.x -= dx / dist * 22; f.y -= dy / dist * 10; vfx(B, { k: 'trail', under: true, x: x0, y: y0, x2: f.x, y2: f.y, col: B.col[f.team], dur: 0.35 }); pose('hop', 0.42, { fx: x0 - f.x, fy: y0 - f.y }); }
+  if (x.back) { fxDust(B, f.x, f.y, 5); f.x = clamp(f.x - dx / dist * 22, B.field.x0, B.field.x1); f.y = clamp(f.y - dy / dist * 10, B.field.y0, B.field.y1); vfx(B, { k: 'trail', under: true, x: x0, y: y0, x2: f.x, y2: f.y, col: B.col[f.team], dur: 0.35 }); pose('hop', 0.42, { fx: x0 - f.x, fy: y0 - f.y }); }
   if (!(x.mult || x.net || x.weak)) return;
   // a net with no blow behind it is thrown: it flies, and may miss
   if (x.net && !x.mult) {
@@ -396,6 +396,7 @@ function castNow(B, f, ab) {
     if (go > 5) vfx(B, { k: 'trail', under: true, x: x0, y: y0, x2: f.x, y2: f.y, col: x.lunge ? '#fff0c0' : B.col[f.team], dur: x.lunge ? 0.4 : 0.25 });
     if (x.lunge) { fxDust(B, f.x, f.y, 4); vfx(B, { k: 'speed', x: x0, y: y0, x2: f.x, y2: f.y, dur: 0.4 }); }
   }
+  f.x = clamp(f.x, B.field.x0, B.field.x1); f.y = clamp(f.y, B.field.y0, B.field.y1);      // wherever it took him, he is still on the sand
   // how his body goes into it: a spin for a sweep, in and out for a flurry, a leap for a rush or a killing stroke, a thrust for the rest
   {
     const n = x.n || 1, k = x.aoe ? 'spin' : n > 1 ? 'flurry' : x.lunge || (x.mult || 0) >= 1.7 ? 'leap' : 'thrust';
@@ -436,6 +437,8 @@ function aiPickAbility(B, f) {
     if (x.ham && t && t.hamstrung) s -= 4;
     if (x.stun && t && t.state === 'windup') s += 1;
     if (x.lunge && t && Math.hypot(t.x - f.x, t.y - f.y) > f.reach * 1.5) s += 1.5;
+    if (t && (x.kb || 0) >= 45 && x.mult && wallThrow(B, f, t, x.kb)) s += 2;
+    if (x.back && t && backToWall(B, f, t)) s -= 3;
     if (x.vs && t && vsEdge(x, t).k) s += 3;
     else if (t && setsUp(f, a, t)) s += 1.5;
     if (s > bs) { bs = s; best = a; }
@@ -482,6 +485,8 @@ function abilityRead(B, f, a) {
   if (x.ham && t && t.hamstrung) say(-4, 'He is already hamstrung', 0);
   if (x.stun && t && t.state === 'windup') say(1, 'Breaks the blow he is winding up', 1);
   if (x.lunge && t && Math.hypot(t.x - f.x, t.y - f.y) > f.reach * 1.5) say(1.5, 'Closes the distance', 1);
+  if (t && (x.kb || 0) >= 45 && x.mult && wallThrow(B, f, t, x.kb)) say(2, 'Throws him against the wall: hurt, stunned and left reeling', 1);
+  if (x.back && t && backToWall(B, f, t)) say(-3, 'There is no room behind him', 0);
   const e = t ? vsEdge(x, t) : { m: 1, k: null }, sets = t && !e.k ? setsUp(f, a, t) : null;
   if (e.k) say(3, `He is ${VS_NAMES[e.k]}: this hits ${Math.round((e.m - 1) * 100)}% harder`, 1);
   else if (sets) say(1.5, `Sets him up for ${sets.ab.name}, and brings it sooner`, 1);

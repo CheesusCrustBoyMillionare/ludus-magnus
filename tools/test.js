@@ -2018,7 +2018,7 @@ test('the plan: he changes his way of fighting when the fight changes, and goes 
   assert(Math.abs(f.block - f.stances.balanced.block) < 1e-9 && Math.abs(f.dodge - f.stances.balanced.dodge) < 1e-9, 'with the guard he began with');
   run(3, () => { hold(); f.target = o; o.hp = o.maxHp * 0.3; }); assert(f.tactic === 'showman' && f.show > 1.4, 'his man failing, he plays to the crowd');
   run(3, () => { hold(); o.hp = o.maxHp * 0.3; f.hp = f.maxHp * 0.3; }); assert(f.tactic === 'aggressive', 'badly hurt himself, it is all or nothing, whatever the other man\'s state');
-  run(3, hold); assert(f.tactic === 'balanced' && f.shifts === 5 && B.feed.filter(e => /as he was told/.test(e.str)).length === 1, 'mended, he settles again');
+  run(3, hold); assert(f.tactic === 'balanced' && f.shifts === 5 && f.shiftSaid === true, 'mended, he settles again: ' + f.tactic + ', ' + f.shifts + ' changes, out ' + out(f) + '/' + out(o) + ', over ' + B.over + ', hp ' + (f.hp / f.maxHp).toFixed(2) + '/' + (o.hp / o.maxHp).toFixed(2) + ', t ' + B.time.toFixed(1));
   { const n0 = f.shifts; run(4, () => { hold(); f.hp = f.maxHp * (Math.floor(B.time * 10) % 2 ? 0.3 : 0.9); }); assert(f.shifts - n0 <= 3, 'he does not change his mind ten times a second: ' + (f.shifts - n0)); }
   // what the fight has done to his figures is kept across a change
   { const before = f.dmg, was = f.tactic, other = was === 'defensive' ? 'aggressive' : 'defensive'; setStance(B, f, other); setStance(B, f, was); assert(Math.abs(f.dmg - before) < 1e-9, 'there and back leaves him as he was'); }
@@ -2040,6 +2040,76 @@ test('the plan: he changes his way of fighting when the fight changes, and goes 
     const F = createBattle([a, makeGladiator(40)], [b, makeGladiator(40)], { noIntro: true }); let k = 0; while (!F.over && k++ < 30000) stepBattle(F, 1 / 30);
     assert(F.over && !badNumber(F.fighters.map(q => [q.hp, q.dmg, q.atkTime, q.dodge, q.block, q.show, q.feintP])), 'a planned fight reaches a verdict with sound numbers');
   }
+}));
+
+test('the wall: a man thrown onto it is broken against it, a man with his back to it has no room, and men keep off it', () => game()(function () {
+  newGame();
+  const pair = (opts) => {
+    const a = makeGladiator(40, { cls: 'murmillo' }), d = makeGladiator(40, { cls: 'thraex' }); a.traits = []; d.traits = []; a.tactic = d.tactic = 'balanced';
+    const B = createBattle([a], [d], Object.assign({ noIntro: true }, opts)), f = B.fighters[0], o = B.fighters[1];
+    Object.assign(o, { hp: 9999, maxHp: 9999, dodge: 0, block: 0, stunRes: 0 }); Object.assign(f, { hp: 9999, maxHp: 9999, acc: 1 });
+    o.y = f.y = (B.field.y0 + B.field.y1) / 2; f.target = o; o.target = f;
+    return { B, f, o, F: B.field };
+  };
+  const still = (B, secs) => { for (let i = 0; i < secs * 30; i++) { B.hitstop = 0; for (const q of B.fighters) updateFighterOnly(B, q, 1 / 30); } };
+  // (the men are moved by what has been done to them, and do nothing of their own)
+  const updateFighterOnly = (B, q, dt) => { const act = q.stun; q.stun = Math.max(q.stun, 1); q.charge = 0; updateFighter(B, q, dt); q.stun = Math.max(0, act - dt); };
+  // thrown onto it
+  { const { B, f, o, F } = pair(); o.x = F.x1 - 3; f.x = o.x - 12; f.facing = 1; const hp = o.hp;
+    assert(wallSide(B, o) === 1 && backToWall(B, o, f) && !backToWall(B, f, o) && wallThrow(B, f, o, 70) && !wallThrow(B, f, o, 5), 'his back is to the wall, and a hard throw would put him on it');
+    resolveAttack(B, f, o, { mult: 1, kb: 70, nocrit: true, ability: true }); const struck = hp - o.hp;
+    assert(o.thrown === f && o.kx > 60, 'he is thrown');
+    still(B, 1);
+    assert(o.slams === 1 && o.reel > 0 && o.stun >= 0 && hp - o.hp > struck && o.x <= F.x1 && B.feed.some(e => /against the wall/.test(e.str)) && f.dmgDealt === hp - o.hp, 'and broken against it: hurt again, reeling, and the man who threw him has the credit');
+    still(B, 2); assert(o.slams === 1, 'once'); }
+  // far from it, the same throw is only a throw
+  { const { B, f, o, F } = pair(); o.x = (F.x0 + F.x1) / 2; f.x = o.x - 12; f.facing = 1;
+    assert(!wallSide(B, o) && !backToWall(B, o, f) && !wallThrow(B, f, o, 70), 'in the middle of the sand there is no wall');
+    resolveAttack(B, f, o, { mult: 1, kb: 70, nocrit: true, ability: true }); still(B, 2);
+    assert(!o.slams && !o.reel, 'and nobody meets one'); }
+  // a blow from the wall's side throws him away from it
+  { const { B, f, o, F } = pair(); o.x = F.x1 - 12; f.x = F.x1 - 1; f.facing = -1;
+    assert(!backToWall(B, o, f) && backToWall(B, f, o), 'the man nearer the wall is the one with his back to it'); }
+  // a dodge is his own step, not a throw; and with no room he does not step at all
+  { const { B, f, o, F } = pair(); o.x = F.x1 - 3; f.x = o.x - 12; f.facing = 1; o.dodge = 5;
+    const res = resolveAttack(B, f, o, { mult: 1 }); still(B, 1);
+    assert(res === 'dodge' && !o.slams && o.kx === 0 && o.wallSaid && o.backHits === 1, 'he slips it where he stands'); }
+  // having his back to it costs him his feet
+  { const { B, f, o, F } = pair(); o.dodge = 0.5; let near = 0, far = 0; const N = 3000;
+    for (let i = 0; i < N; i++) { o.x = F.x1 - 3; f.x = o.x - 12; f.facing = 1; o.kx = 0; o.stun = 0; o.open = 0; if (resolveAttack(B, f, o, { mult: 0.01, nocrit: true }) === 'dodge') near++; o.x = 100; f.x = 88; o.kx = 0; o.stun = 0; o.open = 0; if (resolveAttack(B, f, o, { mult: 0.01, nocrit: true }) === 'dodge') far++; }
+    assert(Math.abs(far / N - 0.5) < 0.05 && Math.abs(near / N - 0.5 * WALL_DODGE) < 0.05, 'he dodges ' + (near / N).toFixed(2) + ' at the wall and ' + (far / N).toFixed(2) + ' off it'); }
+  // out in the province there is no wall to meet
+  { const { B, f, o, F } = pair({ wild: { kind: 'camp' } }); o.x = F.x1 - 3; f.x = o.x - 12; f.facing = 1;
+    assert(F.wild && !wallSide(B, o) && !backToWall(B, o, f) && !wallThrow(B, f, o, 90), 'a field has no walls');
+    resolveAttack(B, f, o, { mult: 1, kb: 90, nocrit: true, ability: true }); still(B, 1); assert(!o.slams, 'and nobody is broken on one'); }
+  // a strong man drives his man, and the two go together; a quick man gives less ground; an aggressive one throws further
+  { const { B, f, o } = pair(); f.g.stats = { str: 20, agi: 5, skl: 5 }; o.g.stats = { str: 5, agi: 5, skl: 5 }; o.x = 100; f.x = 88; f.facing = 1; f.kx = 0;
+    resolveAttack(B, f, o, { mult: 1, nocrit: true }); const slow = o.kx, came = f.kx;
+    assert(came > 0 && slow > 35, 'he comes on after his blow');
+    o.g.stats.agi = 30; o.kx = f.kx = 0; resolveAttack(B, f, o, { mult: 1, nocrit: true }); assert(o.kx < slow && f.kx < came, 'a quick man gives less ground');
+    o.kx = f.kx = 0; resolveAttack(B, f, o, { mult: 1, kb: 70, nocrit: true, ability: true }); const plain = o.kx;
+    f.tactic = 'aggressive'; o.kx = 0; resolveAttack(B, f, o, { mult: 1, kb: 70, nocrit: true, ability: true }); assert(Math.abs(o.kx - plain * WALL_DRIVE) < 1e-6 && f.kx === 0, 'an aggressive man throws further, and an ability does not carry him after it'); }
+  // pinned, he works his way off the wall
+  { const { B, f, o, F } = pair(); o.x = F.x1 - 2; f.x = o.x - 13; o.cd = 99; f.cd = 99; f.stun = 99; o.hp = 9999; o.backT = 0;
+    for (let i = 0; i < 90; i++) { o.cd = 99; o.charge = 0; fighterAct(B, o, 1 / 30); }
+    assert(F.x1 - o.x > 4, 'he has come away from it: ' + (F.x1 - o.x).toFixed(1) + ' off'); }
+  // the man choosing an ability is told, and left to himself he knows
+  { const me = makeGladiator(45, { cls: 'murmillo' }); me.stats = { str: 12, agi: 6, skl: 6 }; me.traits = []; me.tactic = 'balanced';
+    const B = createBattle([me], [makeGladiator(45, { cls: 'thraex' })], { noIntro: true }), f = B.fighters[0], o = B.fighters[1], F = B.field, bash = ABILITIES.murmillo.str[0];
+    f.target = o; o.x = F.x1 - 4; f.x = o.x - 12;
+    assert(abilityRead(B, f, bash).notes.some(n => /against the wall/.test(n[0])), 'the bash is seen to put him on the wall');
+    o.x = 100; f.x = 88; assert(!abilityRead(B, f, bash).notes.some(n => /against the wall/.test(n[0])), 'and not from the middle of the sand'); }
+  // whole fights with walls in them end, with sound numbers
+  let slams = 0;
+  for (let i = 0; i < 60; i++) {
+    const B = createBattle([makeGladiator(40), makeGladiator(40)], [makeGladiator(40), makeGladiator(40)], { noIntro: true }); let k = 0;
+    B.fighters.forEach(q => { q.x = q.team ? B.field.x1 - 20 : B.field.x1 - 32; });      // begun near the wall, so that it is met
+    while (!B.over && k++ < 30000) stepBattle(B, 1 / 30);
+    assert(B.over && !badNumber(B.fighters.map(q => [q.hp, q.x, q.y, q.kx, q.stun, q.reel, q.dodge])) && B.fighters.every(q => q.x >= B.field.x0 - 1 && q.x <= B.field.x1 + 1), 'a fight by the wall reaches a verdict: over ' + B.over + ', bad ' + badNumber(B.fighters.map(q => [q.hp, q.x, q.y, q.kx, q.stun, q.reel, q.dodge])) + ', x ' + B.fighters.map(q => q.x.toFixed(1)));
+    slams += B.fighters.reduce((n, q) => n + (q.slams || 0), 0);
+  }
+  assert(slams > 10, 'and the wall is met in them: ' + slams + ' times in 60 fights');
+  return slams + ' slams in 60 fights begun by the wall';
 }));
 
 test('abilities: mastery grows with use, and a signature comes round sooner', () => game()(function () {

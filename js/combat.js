@@ -89,7 +89,7 @@ function makeFighter(g, team, i, n, fld) {
     tall: g.beast ? BEAST_ART[g.cls].lh + BEAST_ART[g.cls].bh + 9 : 45,
     cd: 0.4 + Math.random() * 0.6, state: 'ready', t: 0, move: null,
     target: null, retarget: 0, circle: chance(0.5) ? 1 : -1,
-    facing: team === 0 ? 1 : -1, snare: 0, stun: 0, reel: 0, kx: 0, flash: 0, atkAnim: 0, slash: 0,
+    facing: team === 0 ? 1 : -1, snare: 0, stun: 0, reel: 0, kx: 0, thrown: null, slamT: 0, flash: 0, atkAnim: 0, slash: 0,
     walk: Math.random() * 10, moving: false,
     bleed: 0, bleedT: 0, bleedBy: null, drip: 0, hamstrung: false, armWound: false,
     fallT: 0, guard: 0, hate: null, down: false, yielded: false, fate: null, dmgDealt: 0, dmgTaken: 0, best: 0, used: {}, downedBy: null,
@@ -368,10 +368,13 @@ function resolveAttack(B, a, d, o) {
   const wary = d.open > 0 ? 0.55 : 1;
   if (!o.ability) d.open = 0;
   if (!o.nodge && Math.random() > a.acc) { fxText(B, d, 'miss', '#cfc6b4'); snd(B, 'miss', 1, a); return 'miss'; }
-  const dodge = (o.nodge || d.snare > 0 || d.stun > 0) ? 0 : (d.dodge + (db.dodge || 0)) * (d.hamstrung ? 0.5 : 1) * wary * (flank ? 0.6 : 1);
+  const walled = !d.g.beast && backToWall(B, d, a);
+  if (walled) { d.backHits = (d.backHits || 0) + 1; if (!d.wallSaid) { d.wallSaid = true; fxText(B, d, 'no room', '#e8d7a0'); feed(B, `${d.g.beast ? 'The ' + d.c.name.toLowerCase() : d.g.name} has ${d.g.beast ? 'its' : 'his'} back to the wall`, a.team, 'note'); } }
+  const dodge = (o.nodge || d.snare > 0 || d.stun > 0) ? 0 : (d.dodge + (db.dodge || 0)) * (d.hamstrung ? 0.5 : 1) * wary * (flank ? 0.6 : 1) * (walled ? WALL_DODGE : 1);
   if (Math.random() < dodge) {
     chargeUp(d, 5);
-    d.kx = a.facing * 40;
+    d.kx = a.facing * 40; d.thrown = null;
+    if (backToWall(B, d, a)) d.kx = 0;                  // nowhere to step back to: he slips it where he stands
     fxText(B, d, 'dodge', '#cfe0ff'); snd(B, 'dodge', 1, d);
     B.exc += 0.015 * d.show;
     tryRiposte(B, d);
@@ -408,7 +411,10 @@ function resolveAttack(B, a, d, o) {
   // blows fill the charge: more for landing one than for taking one, and nothing from an ability's own strokes
   if (!o.ability) chargeUp(a, blocked ? 4 : 9);
   chargeUp(d, blocked ? 6 : 5);
-  d.kx = a.facing * (o.kb || (blocked ? 15 : 35)) * (crit ? 1.5 : 1);
+  d.kx = a.facing * (o.kb || (blocked ? 15 : 35)) * (crit ? 1.5 : 1) * (a.tactic === 'aggressive' && !a.g.beast ? WALL_DRIVE : 1); d.thrown = a;
+  // a strong man drives his man: with a plain blow that lands he comes on after it, and the two of them go down the sand together
+  // (a man quick on his feet gives less ground: half his Agility is taken from the Strength that drives him)
+  if (!o.kb && !blocked && !a.g.beast && !d.g.beast) { const drive = a.facing * 35 * Math.max(0, a.g.stats.str - d.g.stats.agi * WALL_FEET) * WALL_STR; d.kx += drive; a.kx += drive; a.thrown = null; }
   d.stun = Math.max(o.stun || 0, blocked ? 0.05 : 0.15) * (1 - d.stunRes);
   if (d.state === 'windup' && (o.stun || crit)) { d.state = 'ready'; d.move = null; d.cd = 0.3; }
   B.exc += (dmg / 220 + (crit ? 0.06 : 0) + (o.ability ? 0.02 : 0)) * a.show;
@@ -472,6 +478,42 @@ function resolveAttack(B, a, d, o) {
   if (!blocked && d.hp < d.maxHp * 0.22) tryYield(B, d, a);
   if (blocked) tryRiposte(B, d);
   return blocked ? 'block' : 'hit';
+}
+
+// ---------- the wall ----------
+// The arena has a wall at either end of the sand, and it is part of the fight. (Out in the province there is none: B.field.wild.)
+//   A man thrown back onto it by a blow is broken against it: hurt a little, stunned, and left reeling (abilities.js), so
+//   that whoever threw him, or a friend, may make him pay. How hard depends on how fast he was still going when he met it.
+//   It does not put him down: that is left to a blow, so that he keeps his chance to yield.
+//   A man with his back to it has no room: he dodges WALL_DODGE as well, and any throw at all puts him on it.
+//   So men keep off it when they can: one who would step back steps round instead, and one who is pinned works his way out.
+//   And a man fighting aggressively drives his man: his blows throw WALL_DRIVE as far.
+const WALL_NEAR = 9, WALL_SLAM = 12, WALL_HURT = 0.1, WALL_DODGE = 0.6, WALL_DRIVE = 1.3, WALL_STR = 0.08, WALL_OUT = 1.1, WALL_FEET = 0.5, KX_DRAG = Math.log(500);
+// Which wall he is close to: -1 the left, 1 the right, 0 neither.
+function wallSide(B, f) { const F = B.field; return F.wild ? 0 : f.x - F.x0 < WALL_NEAR ? -1 : F.x1 - f.x < WALL_NEAR ? 1 : 0; }
+// His back is to the wall, as far as this foe goes: the wall is close behind him and the foe is on the open side.
+function backToWall(B, d, a) { const w = wallSide(B, d); return w !== 0 && !!a && (a.x - d.x) * w < 0; }
+// Would a throw of this strength from this man put him on the wall, still going fast enough to be hurt by it?
+function wallThrow(B, a, d, kb) {
+  const F = B.field; if (F.wild || !kb) return false;
+  const dir = d.x >= a.x ? 1 : -1, gap = dir > 0 ? F.x1 - d.x : d.x - F.x0;
+  return kb * (a.tactic === 'aggressive' ? WALL_DRIVE : 1) - KX_DRAG * gap >= WALL_SLAM;
+}
+function wallSlam(B, f) {
+  const v = Math.abs(f.kx), by = f.thrown && !out(f.thrown) ? f.thrown : null, side = f.kx > 0 ? 1 : -1;
+  const dmg = Math.min(Math.max(1, Math.round(v * WALL_HURT)), Math.max(0, Math.ceil(f.hp) - 1));      // the wall hurts, but it is never the wall that puts a man down
+  f.kx = -f.kx * 0.25; f.slamT = 1; f.slams = (f.slams || 0) + 1; f.thrown = null;
+  f.hp -= dmg; f.dmgTaken += dmg; if (by) by.dmgDealt += dmg;
+  f.stun = Math.max(f.stun, (0.3 + v / 250) * (1 - f.stunRes)); f.reel = Math.max(f.reel, REEL_TIME * (1 - f.stunRes));
+  if (f.state === 'windup') { f.state = 'ready'; f.move = null; f.cd = 0.3; }
+  f.combo = null; f.flash = 0.12;
+  B.exc += 0.05 * (by ? by.show : 1); B.shake = Math.max(B.shake, 1.5 + v / 40); B.hitstop = Math.max(B.hitstop, 0.05);
+  fxText(B, f, 'into the wall ' + dmg, '#ffd24a', true); B.texts[B.texts.length - 1].x -= side * 18;      // said a little way in from the wall, so that it can all be read
+  snd(B, 'block', 1.3, f, 'big'); snd(B, 'stun', 1, f);
+  fxDust(B, f.x, f.y, 6); vfx(B, { k: 'puff', under: true, x: f.x + side * 2, y: f.y, r: 9, n: 6, seed: rand(0, 6), dur: 0.6 });
+  vfx(B, { k: 'ring', under: true, x: f.x, y: f.y, r: 10, col: '#ffe27a', dur: 0.3 });
+  feed(B, by ? `${by.g.name} throws ${f.g.name} against the wall` : `${f.g.name} is thrown against the wall`, by ? by.team : 1 - f.team, 'hit');
+  if (by && f.hp < f.maxHp * 0.22) tryYield(B, f, by);      // and a man with nothing left may give it up there
 }
 
 // ---------- the plan ----------
@@ -543,6 +585,9 @@ function updateFighter(B, f, dt) {
   f.moving = false;
   if (!out(f)) fighterAct(B, f, dt);
   if (f.moving && Math.random() < dt * 4) fxDust(B, f.x - f.facing * 2, f.y, 1);
+  if (f.slamT > 0) f.slamT -= dt;
+  if (!B.field.wild && f.thrown && !out(f) && !(f.slamT > 0) && Math.abs(f.kx) >= WALL_SLAM && (f.kx < 0 ? f.x <= B.field.x0 : f.x >= B.field.x1)) wallSlam(B, f);
+  if (Math.abs(f.kx) < 4) f.thrown = null;
   f.x = clamp(f.x, B.field.x0, B.field.x1);
   f.y = clamp(f.y, B.field.y0, B.field.y1);
 }
@@ -629,6 +674,11 @@ function fighterAct(B, f, dt) {
       f.feinted = false;
       startMove(f, 'strike', f.atkTime * 0.3);
     }
+  } else if (!f.g.beast && backToWall(B, f, t)) {
+    // pinned: he works his way out along the wall, towards whichever end of it has more room, and off it as he goes
+    const w = wallSide(B, f), dir = f.wallDir || (f.wallDir = f.y < (B.field.y0 + B.field.y1) / 2 ? 1 : -1);
+    if ((dir > 0 && f.y > B.field.y1 - 3) || (dir < 0 && f.y < B.field.y0 + 3)) f.wallDir = -dir;
+    walkBy(f, -w * 0.35, f.wallDir, WALL_OUT, dt);
   } else if (f.c.net && dist < f.reach * 0.7 && t.snare <= 0) walkBy(f, -ux, -uy, 0.45, dt);
   else if (f.tactic === 'aggressive' && !f.g.beast) { if (dist > f.reach * 0.65) walkBy(f, ux, uy, 0.3, dt); }       // he crowds his man
   else if ((f.backT > 0 || (f.g.traits.includes('nervous') && f.hp < f.maxHp * 0.3)) && !f.g.beast) {              // he steps out after striking
@@ -636,6 +686,7 @@ function fighterAct(B, f, dt) {
     if (dist < f.reach * 0.95) walkBy(f, -ux, -uy, 0.4, dt);
   }
   else walkBy(f, -uy * f.circle, ux * f.circle, 0.3, dt);
+  if (f.wallDir && !wallSide(B, f)) f.wallDir = 0;
 }
 
 function stepFx(B, dt) {
@@ -1722,7 +1773,7 @@ function drawInspect(ctx, B, who, T) {
   const tm = v => v > 0 && v < 60 ? ` ${v.toFixed(v < 10 ? 1 : 0)}S` : '';
   if (who.bleed > 0) marks.push(['bleed', 'BLEEDING']); if (who.hamstrung) marks.push(['ham', 'HAMSTRUNG']); if (who.armWound) marks.push(['arm', 'ARM WOUND']);
   if (who.snare > 0) marks.push(['net', 'NETTED' + tm(who.snare)]); if (who.stun > 0.3) marks.push(['stun', 'STUNNED' + tm(who.stun)]); else if (who.reel > 0) marks.push(['stun', 'REELING' + tm(who.reel)]);
-  if (who.weakT > 0) marks.push(['weak', 'WEAKENED' + tm(who.weakT)]); if (who.open > 0) marks.push(['open', 'EXPOSED' + tm(who.open)]);
+  if (who.weakT > 0) marks.push(['weak', 'WEAKENED' + tm(who.weakT)]); if (wallSide(B, who) && who.target && backToWall(B, who, who.target)) marks.push(['open', 'BACK TO THE WALL']); if (who.open > 0) marks.push(['open', 'EXPOSED' + tm(who.open)]);
   if (who.buff) { const b = who.buff, k = b.dr > 0 || b.block ? 'GUARDED' : b.dmg > 0 ? 'FURY' : b.haste ? 'HASTE' : 'ROUSED'; marks.push(['buff', k + tm(b.t)]); }
   const traits = g.beast ? [] : (g.traits || []).map(t => TRAITS[t]).filter(Boolean).slice(0, 4);
   const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';

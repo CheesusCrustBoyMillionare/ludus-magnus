@@ -190,7 +190,7 @@ const ACTIVITIES = { rest: 'Rest', str: 'Train strength', agi: 'Train agility', 
 
 const TACTICS = {
   balanced:   { name: 'Balanced',   desc: 'No orders. Fights as he was taught.' },
-  aggressive: { name: 'Aggressive', desc: 'Hits harder and faster, guards worse.' },
+  aggressive: { name: 'Aggressive', desc: 'Hits harder and faster, drives his man back, guards worse.' },
   defensive:  { name: 'Defensive',  desc: 'Guards better, hits softer and slower.' },
   showman:    { name: 'Play to the crowd', desc: 'Slower, but the crowd loves it: more fame.' },
 };

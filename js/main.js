@@ -2480,7 +2480,8 @@ function startFight(boutId, tourneyBout) {
       <ul><li><b>The gold bar</b> under a man's health is his charge. It fills slowly over time, and faster with every blow he lands or takes.</li>
       <li><b>When it is full, the fight pauses</b> and you choose which ability he uses: keys 1 to 5, or click. If you would rather your men chose for themselves, switch <b>Abilities</b> to auto, below the sand.</li>
       <li><b>You also choose the target.</b> When more than one enemy is standing, click one on the sand or in the panel (or press T) to aim at him. <b>All on him</b> (F) makes all your men attack that enemy. <b>Hold it</b> (W) keeps the charge for a better moment.</li>
-      <li><b>Set him up, then make him pay.</b> Some abilities leave a foe in the net, reeling, bleeding, hamstrung or weakened. Others hit much harder on a man in one of those states: their tags say which. A man who carries both gets the second sooner after the first lands.</li>
+      <li><b>Set him up, then make him pay.</b> Some abilities leave a foe netted, reeling, bleeding or hamstrung; others hit harder on a man in that state. Their tags say which.</li>
+      <li><b>The wall.</b> A man thrown onto the wall at either end is hurt and left reeling, and one with his back to it dodges badly.</li>
       <li><b>Styles.</b> Strength beats Agility, Agility beats Skill, Skill beats Strength. The marks on the bout card show whose style has the edge.</li>
       <li><b>Throw in the cloth</b> (key C): your worst-hurt man yields at once. A man who yields is spared far more often than one who is struck down. You can do it once per bout, and never in a fight to the death.</li></ul>
       <p>Below the sand you can speed the fight up, <b>pause</b> it (Space), or skip to the result. Hover over any fighter to see who he is and what he carries. The crowd's bar matters: an exciting fight earns more fame.</p>
@@ -2606,7 +2607,7 @@ function paintOrders() {
     const side = (f, foe) => {
       const st = [];
       if (f.stun > 0.3) st.push('Stunned'); else if (f.reel > 0) st.push('Reeling'); if (f.snare > 0) st.push('Netted'); if (f.hamstrung) st.push('Hamstrung'); if (f.armWound) st.push('Arm wounded');
-      if (f.bleed > 0) st.push('Bleeding'); if (f.open > 0) st.push('Exposed'); if (f.weakT > 0) st.push('Weakened'); if (f.buff) st.push('Roused'); if (f.state === 'windup') st.push('Winding up');
+      if (f.bleed > 0) st.push('Bleeding'); if (f.target && backToWall(B, f, f.target)) st.push('Back to the wall'); if (f.open > 0) st.push('Exposed'); if (f.weakT > 0) st.push('Weakened'); if (f.buff) st.push('Roused'); if (f.state === 'windup') st.push('Winding up');
       return `<div class="pside${foe ? ' foe' : ''}"><canvas width="96" height="112" data-rface="${B.fighters.indexOf(f)}"></canvas>
         <div><b>${f.g.beast ? 'The ' + f.c.name.toLowerCase() : f.g.name}</b> ${f.g.beast ? '' : styleMark(f.g)}<small>${foe ? 'his mark' : 'is charged'}</small>
         <div class="bar hp"><i style="width:${Math.round(clamp(f.hp / f.maxHp, 0, 1) * 100)}%"></i></div>
