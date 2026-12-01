@@ -1090,6 +1090,110 @@ test('landmarks: every one is good for something, the use can be had and had aga
   assert(ran >= LANDMARKS.length && alts > 25, 'too little was tried: ' + ran + ' uses, ' + alts + ' changed by a story');
 }));
 
+// The game with its drawing code as well as its rules, and a stand-in for the page: a canvas that takes whatever is
+// drawn on it and keeps nothing, except a count of what was drawn and a note of anything drawn at a place that is
+// not a number. (No picture is looked at: what is tested is that every picture can be painted.)
+function drawingGame() {
+  const tally = { calls: 0, bad: [] };
+  const grad = { addColorStop() {} };
+  // (what is drawn most is taken by plain methods, since there are millions of calls; anything else a canvas can do is taken by the catch-all behind them)
+  const rest = new Proxy({}, { get: (t, k) => (typeof k === 'symbol' ? undefined : () => { tally.calls++; }) });
+  const mk2d = cv => { const none = () => { tally.calls++; }, c = { canvas: cv, fillStyle: '#000', strokeStyle: '#000', globalAlpha: 1, globalCompositeOperation: 'source-over', lineWidth: 1, font: '', imageSmoothingEnabled: false,
+      fillRect(x, y, w, h) { tally.calls++; if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h)) && tally.bad.length < 20) tally.bad.push(tally.what + ': fillRect(' + [x, y, w, h].join(', ') + ')'); },
+      getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 }), createLinearGradient: () => grad, createRadialGradient: () => grad, createPattern: () => grad, measureText: () => ({ width: 10 }),
+      getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w || 1) * (h || 1) * 4)), width: w || 1, height: h || 1 }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w || 1) * (h || 1) * 4)), width: w || 1, height: h || 1 }) };
+    for (const k of ['clearRect', 'strokeRect', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'scale', 'rotate', 'transform', 'setTransform', 'resetTransform', 'drawImage', 'fillText', 'strokeText', 'putImageData', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo']) c[k] = none;
+    return Object.setPrototypeOf(c, rest); };
+  const mkEl = tag => { const el = { tagName: String(tag).toUpperCase(), style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, children: [], width: 300, height: 150, hidden: false, innerHTML: '', innerText: '',
+      appendChild(c) { return c; }, removeChild() {}, remove() {}, setAttribute() {}, getAttribute: () => null, addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 590, height: 190 }), focus() {}, click() {}, toDataURL: () => 'data:,' };
+    let c2 = null; el.getContext = () => c2 || (c2 = mk2d(el)); return el; };
+  const mem = {};
+  const ctx = { console, Math, Date, JSON, assert, mem, tally,
+    performance: { now: () => 100000 },
+    localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } },
+    document: { createElement: mkEl, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, body: mkEl('body'), head: mkEl('head'), documentElement: mkEl('html'), activeElement: null, title: '' },
+    requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    navigator: { userAgent: 'node' }, location: { href: '', search: '', hash: '' }, Image: function () { return mkEl('img'); },
+    matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, removeEventListener() {}, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1 };
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  for (const f of ['data', 'sim', 'jobs', 'wilds', 'combat', 'abilities', 'show', 'sfx', 'yard', 'places', 'village', 'province', 'lands']) vm.runInContext(read('js/' + f + '.js'), ctx, { filename: f + '.js' });
+  // what the page gives them, which they only call: none of it is under test here
+  vm.runInContext('var ui = { still: false }; var render = () => {}, save = () => {}, showEvent = () => {}, checkEnd = () => {}, ACTIONS = { landleave() {} }; var QUICK = ' + (quick ? 'true' : 'false') + ';' + HELPERS, ctx);
+  return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
+}
+
+test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, with somebody waiting there or nobody, and walked about', () => drawingGame()(function () {
+  // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
+  const names = Object.keys(LAND_SCENES);
+  // every landmark on the map has a picture, and nothing has a picture that is not on the map
+  // (where on the map each stands is not asked here: with the map's drawing loaded, that lays out the whole country to find out)
+  for (const n of LANDMARKS) assert(LAND_SCENES[n], n + ' has no picture');
+  for (const n of names) { assert(LANDMARKS.includes(n), n + ' has a picture but is not a landmark on the map'); const L = LAND_SCENES[n]; assert(PLACE_SCENES[L.key] && PLACE_SCENES[L.key].wild && typeof PLACE_SCENES[L.key].draw === 'function', n + ': nothing paints ' + L.key); assert(L.walk && typeof L.walk.blocks === 'function' && Array.isArray(L.walk.start), n + ' cannot be walked about'); }
+  assert(new Set(names.map(n => LAND_SCENES[n].key)).size === names.length, 'two places share a picture');
+  // which story each place is part of, and every way that story can end
+  const taleOf = {}, endsOf = {};
+  for (const id in TALES) { const t = TALES[id], ends = new Set(); for (const st of t.steps) { if (st.mark && !taleOf[st.mark]) taleOf[st.mark] = id; for (const o of st.opts || []) for (const fn of [o.run, o.won, o.lost]) if (fn) for (const m of fn.toString().matchAll(/t\.end = (?:[^;']*\? )?'(\w+)'(?: : '(\w+)')?/g)) { ends.add(m[1]); if (m[2]) ends.add(m[2]); } } for (const k in (t.lore || {})) ends.add(k); endsOf[id] = [...ends]; assert(endsOf[id].length >= 2, 'the story ' + id + ' has fewer than two endings to show'); }
+  assert(Object.keys(taleOf).filter(m => LAND_SCENES[m]).length >= 30, 'too few places know their story');
+  // whoever is waiting at a place, put there for the purpose
+  const realSites = landSites; let fake = null; landSites = n => (fake ? fake(n) : realSites(n));
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const W = wildMap(), day0 = G.day; W.tales = W.tales || {};
+  const set = (name, o) => { const id = taleOf[name]; if (id) { if (o.tale) W.tales[id] = JSON.parse(JSON.stringify(o.tale)); else delete W.tales[id]; }
+    W.used = W.used || {}; if (o.used) W.used[name] = G.day; else delete W.used[name];
+    fake = o.wait === 'tale' ? (() => [{ kind: 'tale', name: 'Somebody', x: 0, y: 0 }]) : o.wait ? (() => [{ kind: o.wait, errand: true, name: 'Somebody waiting', x: 0, y: 0 }]) : (() => []);
+    yardForce = { weather: o.weather || 'clear', u: o.u }; ui.still = !!o.still;
+    prov.scene = o.live ? { name, t0: performance.now() - 5000, told: null, look: '', hover: null } : null; };
+  let paints = 0, walked = 0, spotsSeen = 0;
+  for (const name of names) {
+    const L = LAND_SCENES[name], Wk = L.walk, id = taleOf[name], states = [null];
+    if (id) { states.push({ step: 0 }, { step: 1 }, { step: 1, help: true, asked: true, paid: true, proof: true, seen: true, child: true, tasted: true, bought: true }, { step: 2 }); for (const e of endsOf[id]) states.push({ step: 2, done: day0, end: e }); }
+    // (the quick run looks at each state by day walked about and by night from the road, with nobody waiting and with a fight waiting; the full run at every hour, used and not, and with whoever might wait)
+    for (const tale of states) for (const wait of QUICK ? [null, 'errand_fight'] : [null, 'tale', 'errand_fight', 'errand_give']) {
+      const tag = `${name} [${tale ? tale.end || 'step ' + tale.step : 'no story'}${wait ? ', ' + wait : ''}]`;
+      // ---- it paints: at every hour, used or not, looked at from the road or walked about in; and with nothing moving
+      for (const [u, used, live] of QUICK ? (wait ? [[0.3, false, true]] : [[0.3, false, true], [0.85, true, false]]) : [[0.3, false, false], [0.3, true, false], [0.3, false, true], [0.3, true, true], [0.68, true, true], [0.85, false, false], [0.85, true, true]]) {
+        tally.what = tag + (used ? ' used' : '') + (live ? ' walked' : '') + ' at ' + u;
+        set(name, { tale, wait, used, live, u });
+        try { if (live) { for (let i = 0; i < 6; i++) landStep(0.05); assert(prov.scene.party && Number.isFinite(prov.scene.party.me.x) && Number.isFinite(prov.scene.party.me.y), 'the lanista is nowhere'); walked++; } drawPlace(cv, 7 + (paints * 7.31) % 240, L.key); paints++; }
+        catch (e) { throw new Error(tally.what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
+      }
+      if (!QUICK) { tally.what = tag + ' still, in rain'; set(name, { tale, wait, used: true, live: true, u: 0.3, still: true, weather: 'rain' }); try { landStep(0.05); drawPlace(cv, 31, L.key); paints++; } catch (e) { throw new Error(tally.what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); } }
+      // ---- and what is in it can be gone up to
+      set(name, { tale, wait, used: false, live: true, u: 0.3 });
+      for (let i = 0; i < (QUICK ? 3 : 30); i++) landStep(0.05);
+      const f = L.facts(), B = Wk.blocks(f), spots = L.spots(f), ids = spots.map(s => s.id), me = prov.scene.party.me;
+      assert(!landIn(Wk, B, Wk.start[0], Wk.start[1]), tag + ': the school is set down where it cannot stand');
+      assert(new Set(ids).size === ids.length, tag + ': two things answer to one name: ' + ids.join(', '));
+      assert(ids.includes('leave'), tag + ': there is no way back to the road');
+      if (wait === 'tale' && id && tale && !tale.done) { /* (whether the story is met here at this step is the story's business: wilds.js) */ }
+      if (wait && wait !== 'tale') assert(ids.includes('errand') && spots.find(s => s.id === 'errand').mark, tag + ': somebody is waiting, and cannot be gone up to');
+      for (const s of spots) {
+        spotsSeen++;
+        const [x0, y0, x1, y1] = s.box, here = tag + ' / ' + s.id;
+        assert(typeof s.name === 'string' && s.name.length > 2, here + ' has no name');
+        assert((typeof s.go === 'function') !== (typeof s.look === 'string' && s.look.length > 10), here + ' is neither a thing to do nor a thing to look at (or is both)');
+        assert(x0 >= 0 && y0 >= 0 && x1 <= 590 && y1 <= 190 && x1 - x0 >= 12 && y1 - y0 >= 8, here + ': its place in the picture is off it, or too small to click: ' + s.box);
+        if (s.mark) assert(s.mark[0] > 8 && s.mark[0] < 582 && s.mark[1] > 9 && s.mark[1] < 184, here + ': its mark is off the picture');
+        if (s.id === 'leave') continue;
+        const g = s.at ? (s.at[0] < 10 ? null : landFree(Wk, B, s.at[0], s.at[1])) : landBeside(Wk, B, s.box, me.x);
+        if (s.at && s.at[0] >= 10) { assert(s.at[1] >= Wk.top && s.at[1] <= Wk.foot, here + ': he is sent to stand off the ground: ' + s.at); }      // (a place given inside something that stands there is taken to mean the nearest ground to it: landFree)
+        assert(g && Number.isFinite(g.x) && Number.isFinite(g.y) && !landIn(Wk, B, g.x, g.y), here + ': there is nowhere to stand to it');
+        // nobody is spoken to from on top of him
+        if (!s.at && x1 - x0 <= 44) assert(Math.abs(g.x - (x0 + x1) / 2) >= (x1 - x0) / 2 + 4, here + ': he stands in front of what he came to see');
+        if (QUICK) continue;      // (the way to each is found in the full run)
+        const way = landRoute(Wk, B, me.x, me.y, g.x, g.y); assert(Array.isArray(way) && way.length >= 1 && way.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)), here + ': there is no way to it');
+      }
+      const rest = Wk.rest ? Wk.rest(f) : null; if (rest) { assert(Array.isArray(rest) && rest.length >= 8, tag + ': there is not a place for each of eight men'); for (const r of rest) assert(r[0] > 4 && r[0] < 586 && r[1] > 100 && r[1] <= 190 && (r[2] === 1 || r[2] === -1), tag + ': a man is sent off the picture: ' + r); }
+    }
+  }
+  fake = null; landSites = realSites; yardForce = null; prov.scene = null; ui.still = false;
+  assert(!tally.bad.length, 'something was drawn at a place that is not a number: ' + tally.bad.slice(0, 3).join('; '));
+  assert(paints > (QUICK ? 600 : 6000) && walked > (QUICK ? 400 : 3000) && spotsSeen > (QUICK ? 2000 : 5000) && tally.calls > 1e5, `too little was tried: ${paints} pictures, ${walked} walked about, ${spotsSeen} things gone up to`);
+  return `${names.length} places, ${paints} pictures, ${spotsSeen} things gone up to`;
+}));
+
 test('before a fight in the wild the enemy is counted, and those counted are those met; an eagle sees more', () => game()(function () {
   const rnd = Math.random;
   const setup = () => { newGame(); G.denarii = 5000; G.tally.wins = 1; assert(wildEnter(), 'the school marches out'); G.field.packs = []; };
