@@ -2824,7 +2824,7 @@ const ACTIONS = {
   },
   rsort() { const i = RSORTS.findIndex(s => s[0] === (ui.rsort || 'cells')); ui.rsort = RSORTS[(i + 1) % RSORTS.length][0]; render(); },
   sel(v, w, el, e) { if (e.target.closest('select')) return; ui.sel = +v; render(); },
-  close() { closeModal(); checkEnd(); },
+  close() { closeModal(); checkEnd(); if (typeof cineFirst === 'function') cineFirst(); },      // (a notice gone: if the school's fame has just brought the Emperor's summons, that is shown now. intro.js)
   endday() {
     if (G.over) { checkEnd(); return; }
     const open = G.bouts ? G.bouts.filter(b => !b.done).length : 0;
@@ -3174,10 +3174,13 @@ const ACTIONS = {
   ruinboon(v) { ruinBoon(v); save(); refreshRuin(); },
   ruinbuy(v) { if (buyLegacy(v)) { save(); refreshRuin(); } },
   ruinstart() {
+    // how it fell, and who was got out: kept with the family, for the pictures of it (intro.js)
+    if (G.ruin) { const got = G.ruin.fighter ? byId(G.ruin.fighter) : null; G.dynasty.fell = { why: G.ruin.why, man: got ? got.name : null }; (G.dynasty.cines = G.dynasty.cines || {}).fall = 1; }
     if (!startHeir()) return;
     modalQueue.length = 0; paintModal();
     ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.tab = 'ludus';
-    render(); heirIntro();
+    save(); render();
+    if (typeof cinePlay === 'function') cinePlay('fall', heirIntro); else heirIntro();
   },
   devclose() { ui.dev = false; renderDev(); },
   dev(v, w) {
@@ -3588,6 +3591,9 @@ function menuModal() {
     return `<div class="menu"><h2>What you were shown</h2><div class="mlist">
       ${item('cinereplay', 'The opening', 'how the school came to you', { v: 'opening' })}
       ${seen.arena ? item('cinereplay', 'The arena', 'the first sight of it', { v: 'arena' }) : ''}
+      ${seen.summons ? item('cinereplay', 'The summons', 'the Emperor sends for the school', { v: 'summons' }) : ''}
+      ${seen.loss ? item('cinereplay', 'The first man you lost', G.dynasty.lost ? esc(G.dynasty.lost.name) : '', { v: 'loss' }) : ''}
+      ${seen.fall ? item('cinereplay', 'The fall of the house', 'and the heir who began again', { v: 'fall' }) : ''}
       ${back}</div></div>`;
   }
   if (page === 'stats') return `<div class="menu"><h2>The house in figures</h2>${menuStats()}<div class="mlist">${back}</div></div>`;

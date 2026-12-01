@@ -51,17 +51,84 @@ const CINE_ARENA = [
   { key: 'arena', force: { u: 0.6, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'A great arena of white stone, four storeys of arches, hung with the purple of the Emperor, and a crowd at its gates.',
     text: () => 'There are greater arenas in greater towns, and the greatest of them is the Emperor\'s. The way to every one is across this sand.' },
 ];
+// The Emperor sends for the school: shown when its fame first reaches what brings his games (cineFirst). It is the
+// opening again, the other way about: the gate, which shuts now; a letter; the same road, back up it; and what is at the end of it.
+const cineMarchers = () => G.roster.filter(g => !g.away).length;
+const CINE_SUMMONS = [
+  { key: 'cine_gate_shut', force: { u: 0.688, weather: 'clear' }, alt: 'The gate of the school at dusk, mended and shut, torches lit beside it. A rider in a purple cloak is knocking, his horse behind him.',
+    text: () => 'A rider came to the gate at dusk, in the Emperor\'s colours. The gate was shut, and he had to knock.' },
+  { key: 'cine_letter_rome', force: { u: 0.695, weather: 'clear' }, alt: 'Your counting room by lamplight. The rider stands at the table, a sealed roll on it, and you are reading.',
+    text: () => 'The letter was four lines long. The Emperor had heard the name of the school, and would see three of its men at his games.' },
+  { key: 'cine_road_back', force: { u: 0.3, weather: 'clear' }, alt: 'The same paved road, walked the other way: you at the head, your men behind you carrying their kit, and a loaded mule last.',
+    text: () => { const n = cineMarchers(); return `It is six days by the same road, the other way. You came down it with a mule, and you go back up it with ${n === 1 ? 'one man' : n > 1 ? (['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || n) + ' men' : 'a school'} behind you.`; } },
+  { key: 'arena', force: { u: 0.36, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'The Great Arena: four storeys of white stone hung with purple, and the town at its gates.',
+    text: () => 'The Great Arena holds fifty thousand, and the Emperor sits among them.' },
+  { key: 'arena', same: true, force: { u: 0.36, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'The Great Arena: four storeys of white stone hung with purple, and the town at its gates.',
+    text: () => `His games are fought on a games day, three of yours against three of his. Rome is slow to send twice for a school it has seen lose: go up when the school is ready, and not before.` },
+];
+// The fall of the house, and the heir: shown when the heir begins (ruinstart, in main.js), between the succession and
+// the first notice of the new house. What it tells is what happened: how the house fell (the creditors, or the cells
+// empty), and the man who was got out, if one was. Those are kept with the family (G.dynasty.fell) when it happens, so
+// that it can be shown again; an older save that fell before this was written is told the commoner story.
+function cineFallList() {
+  const D = G.dynasty || {}, F = D.fell || {}, empty = F.why === 'empty', out = [];
+  if (F.man) out.push({ key: 'cine_postern', force: { u: 0.84, weather: 'clear' }, alt: 'The back wall of the school by night. A small door stands open on a lit kitchen; a man with a bundle is crossing to a cart under the cypresses, and somebody holds a lantern for him.',
+    text: () => `${empty ? 'Before the gate was chained' : 'The night before they came'}, one man went out by the kitchen gate: ${F.man}, with nothing on him but what he knew.` });
+  out.push(empty
+    ? { key: 'cine_gate_empty', force: { u: 0.61, weather: 'wind' }, alt: 'The gate of the school, chained and sealed, a notice of sale nailed beside it. You are standing in front of it, alone in the street.',
+      text: () => 'There was nobody left in the cells, and nothing in the purse to fill them. The gate was chained, and the house was sold for what its walls would fetch.' }
+    : { key: 'cine_gate_debt', force: { u: 0.035, weather: 'clear' }, alt: 'The gate of the school at dawn, chained and sealed, a soldier to each side of it. A magistrate holds a scroll; your men are being led away up the street.',
+      text: () => 'They came at dawn with soldiers and a magistrate\'s seal, and took the school, the men and the keys. The gate shut well enough, with you on the wrong side of it.' });
+  out.push({ key: 'cine_road', force: { u: 0.5, weather: 'cloud' }, alt: 'The paved road again, and one traveller on it with a loaded mule.',
+    text: () => 'A house is more than its walls. Its name went down the road to the next who would carry it, and that was you.' });
+  out.push({ key: 'ludus', force: { u: 0.035, weather: 'clear' }, alt: 'A yard, early in the morning: the new school.',
+    text: () => `You are the ${ordinal(Math.max(2, D.gen || 2))} of your house to keep a school. It begins again in a rented yard, under a name that has done this before.` });
+  return out;
+}
+// The first man the house loses: shown once, when the lanista is next in the town with nothing else before him
+// (cineFirst). Who he was is kept with the family when it happens (G.dynasty.lost), so that it can be shown again
+// when the school is another school: his name, what he fought as, what he had won, who killed him and when, and how
+// many of his fellows were there to burn him.
+const cineLost = () => (G.dynasty && G.dynasty.lost) || { name: 'He', cls: 'murmillo', wins: 0, day: 1, by: '', n: 1 };
+function cineLossList() {
+  const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w.toLowerCase(), F = cineLost(), cls = CLASSES[F.cls] ? CLASSES[F.cls].name : 'gladiator';
+  const won = F.wins > 1 ? `${F.wins} victories` : F.wins === 1 ? 'one victory' : 'no victory yet';
+  return [
+    { key: 'cine_cell', force: { u: 0.8, weather: 'clear' }, alt: 'A cell in the barracks by night: a cot with the blanket folded on it, a helmet on its peg, marks scratched on the wall. A man stands in the doorway, looking in.',
+      text: () => `That night ${F.name}'s cell was empty. Somebody had folded his blanket.` },
+    { key: 'cine_pyre_school', force: { u: 0.675, weather: 'clear' }, alt: 'A pyre burning outside the town at dusk, and the men of the school standing close about it.',
+      text: () => F.n > 0 ? 'The school burned him outside the walls, and every man of it who could stand was there.' : 'You burned him outside the walls. There was nobody else left to come.' },
+    { key: 'ludus', force: { u: 0.04, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
+      text: () => F.n > 0 ? 'In the morning the others trained. Dead men stay dead.' : 'In the morning the yard was empty. Dead men stay dead.' },
+    { key: 'ludus', same: true, force: { u: 0.04, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
+      text: () => `${F.name}, ${an(cls)}: ${won}, and ${F.by ? 'killed by ' + F.by : 'lost a long way from the sand'} on day ${F.day}. His urn is in the record house.` },
+  ];
+}
 // Every run of pictures there is: what it is called, what the button that ends it says, and its pictures.
 const CINES = {
   opening: { name: 'How the school came to you', end: 'Open the gates', list: CINE_OPENING },
   arena: { name: 'The first sight of the arena', end: 'To the arena', list: CINE_ARENA },
+  summons: { name: 'The Emperor sends for you', end: 'Make ready', list: CINE_SUMMONS },
+  loss: { name: 'The first man you lost', end: 'Go on', list: cineLossList },
+  fall: { name: 'The fall of the house', end: 'Begin again', list: cineFallList },      // (its pictures are chosen when it is shown)
 };
 // The first time the lanista of a new house stands at the arena, he is shown it (called whenever the screen is laid
 // out: render, in main.js). Once for a house and all its heirs; and a house that has already fought there has seen it.
+let cineKnown = null;      // the game last looked at here: one just opened that already has its dead is not shown the first of them now
 function cineFirst() {
-  if (cine || typeof G === 'undefined' || !G || G.field || G.over || ui.tab !== 'arena' || fight || modalQueue.length) return;
+  if (typeof G === 'undefined' || !G) return;
+  if (cineKnown !== G) { cineKnown = G; if ((G.fallen || []).length && !G.mourned) G.mourned = true; }
+  if (cine || G.field || G.over || G.ruin || fight || modalQueue.length) return;
   const D = G.dynasty, seen = D.cines || (D.cines = {});
-  if (seen.arena) return;
+  // the first man lost: once for a house
+  if ((G.fallen || []).length && !G.mourned) {
+    const f = G.fallen[0];
+    G.mourned = true; seen.loss = 1; D.lost = { name: f.name, cls: f.cls, wins: f.wins || 0, day: f.day, by: f.by || '', n: G.roster.filter(g => !g.away).length };
+    save(); cinePlay('loss'); return;
+  }
+  // the summons: once for each house that earns it (an heir's house earns its own), and not again if it is withdrawn and comes a second time
+  if (G.fame >= FINAL_FAME && !G.won && !G.summoned) { G.summoned = true; seen.summons = 1; save(); cinePlay('summons'); return; }
+  if (ui.tab !== 'arena' || seen.arena) return;
   seen.arena = 1;
   if (D.gen > 1 || G.tally.wins + G.tally.losses > 0) return;
   save(); cinePlay('arena');
@@ -100,7 +167,8 @@ function cineTown(E, x) {
 }
 
 // ---------- the pyre ----------
-PLACE_SCENES.cine_pyre = { wild: true, draw(E) {
+// (school: years on, one of your own men on it, and the school about it)
+function cinePyre(E, school) {
   const { R, T } = E, ctx = E.ctx(), still = cineStill(), px = 300, py = 164, top = py - 24;
   const grow = still ? 1 : clamp(0.35 + cineU() / 7, 0.35, 1);      // it has only just been lit
   cineGround(E, '#8c8a52');
@@ -130,15 +198,56 @@ PLACE_SCENES.cine_pyre = { wild: true, draw(E) {
     ctx.globalAlpha = 0.42 * (1 - p) * Math.min(1, p * 6) * grow; R(sx - w / 2, sy, w, Math.max(3, w >> 1), q % 2 ? '#3c3632' : '#5c544c'); R(sx - w / 2 + 1, sy - 1, w - 3, 1, '#6e665c');
   }
   ctx.globalAlpha = 1;
+  if (school) {      // the man with the torch; you; and his fellows, close, on the side the smoke is not going
+    E.P(238, 170, 1, { tunic: '#4a4038', hair: '#8a8478', skin: '#c9966c', item: 'staff' }); E.flame(244, 132, 5);
+    cineYou(E, 214, 175, 1, { cloak: true });
+    const n = clamp(cineLost().n, 0, 7), TU = ['#8a2a20', '#2f5a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#5a8a9a'];
+    for (let i = 0; i < n; i++) E.P(360 + i * 15 + (i % 2) * 3, 166 + ((i * 2) % 3) * 6, -1, { tunic: shade(TU[i % 7], 0.82), skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 3 ? '#2a1c14' : '#6a4a2a', item: 'lanista' });
+    return;
+  }
   // the man who lit it, his torch still in his hand; and, standing well off, the three who are owed
   E.P(238, 170, 1, { tunic: '#4a4038', hair: '#8a8478', skin: '#c9966c', item: 'staff' }); E.flame(244, 132, 5);
   E.P(382, 171, -1, { tunic: '#7a7a3a', hair: '#2a1c14', item: 'scroll' });
   E.P(401, 176, -1, { tunic: '#4a6a8a', skin: '#c9966c', hair: '#6a4a2a', item: 'bag' });
   E.P(416, 169, still || Math.sin(T * 0.23) > -0.5 ? -1 : 1, { tunic: '#6a4a7a', skin: '#e3b48f', hair: '#2a1c14', item: 'lanista' });      // (one of them looks back at the town now and then)
+}
+PLACE_SCENES.cine_pyre = { wild: true, draw(E) { cinePyre(E, false); } };
+PLACE_SCENES.cine_pyre_school = { wild: true, draw(E) { cinePyre(E, true); } };
+
+// ---------- the cell ----------
+// His cell in the barracks, that night: the cot and the blanket folded on it, what he fought in on its pegs, the bouts
+// he won scratched on the wall, and one of the others in the doorway.
+PLACE_SCENES.cine_cell = { indoor: true, floor: 142, draw(E) {
+  const { R, T } = E, still = cineStill(), F = cineLost();
+  // the wall: stone, limewashed once; the floor, flags
+  R(0, 14, 590, 128, '#8f8470'); R(0, 14, 590, 2, '#6a6050'); E.brick(0, 16, 590, 126, 'rgba(40,30,16,.22)'); R(0, 136, 590, 6, 'rgba(30,20,10,.25)');
+  for (let i = 0; i < 26; i++) R((i * 149 + 30) % 570, 24 + (i * 37) % 100, 10 + (i % 4) * 6, 2 + (i % 3), 'rgba(236,228,206,.10)');
+  E.floor(142, '#6e6656', 'rgba(20,14,8,.3)');
+  // the window, high up and barred, and what light there is coming down from it onto the cot
+  R(246, 30, 34, 26, '#4a4234'); R(249, 33, 28, 20, '#1f2b54'); for (let q = 0; q < 4; q++) R(253 + q * 7, 33, 2, 20, '#2a2620'); R(244, 56, 38, 3, '#6a6050');
+  E.shaft([[249, 33], [277, 33], [330, 176], [222, 176]]);
+  // the cot: its frame, the straw, and the blanket folded square at the head of it
+  R(196, 166, 124, 2, 'rgba(0,0,0,.3)'); R(198, 150, 120, 5, '#6e5230'); R(198, 150, 120, 1, '#8a6a3a'); R(198, 154, 120, 1, '#4a3620'); R(200, 155, 4, 12, '#5e4426'); R(312, 155, 4, 12, '#5e4426');
+  R(200, 145, 116, 5, '#c9b88a'); R(200, 145, 116, 1, '#e0d2a6'); for (let q = 0; q < 116; q += 9) R(200 + q, 147 + (q % 2), 4, 1, '#a8956a');
+  R(204, 136, 26, 9, '#8a3a2c'); R(204, 136, 26, 1, '#b0503c'); R(204, 139, 26, 1, '#6a2a20'); R(204, 142, 26, 1, '#6a2a20'); R(228, 136, 2, 9, '#6a2a20');
+  // what he fought in: the helmet on its peg, the shield against the wall, the wooden sword they train with
+  R(346, 84, 3, 4, '#4a3620'); R(340, 88, 15, 11, '#8d9094'); R(340, 88, 15, 2, '#c1c7cc'); R(338, 97, 19, 2, '#6a6a72'); R(346, 82, 3, 6, '#c23b2e'); R(344, 80, 7, 3, '#c23b2e'); R(342, 93, 5, 3, '#2a2620');
+  R(372, 104, 22, 38, '#7a2a20'); R(372, 104, 22, 2, '#c9a21e'); R(372, 140, 22, 2, '#c9a21e'); R(372, 104, 2, 38, '#5a1c16'); R(380, 119, 6, 8, '#c9a21e'); R(381, 121, 4, 4, '#e8c860'); R(370, 142, 26, 1, 'rgba(0,0,0,.3)');
+  R(404, 96, 3, 46, '#a8834a'); R(404, 96, 1, 46, '#c9a763'); R(400, 128, 11, 2, '#7a5a34'); R(404, 130, 3, 8, '#5e4426');
+  // the bouts he won, scratched in fives over the cot
+  { const n = Math.min(40, F.wins || 0); for (let i = 0; i < n; i++) { const g = Math.floor(i / 5), k = i % 5, x = 206 + (g % 5) * 20, y = 74 + Math.floor(g / 5) * 14; if (k < 4) R(x + k * 3, y, 1, 9, 'rgba(40,30,16,.6)'); else for (let q = 0; q < 13; q++) R(x - 2 + q, y + 7 - Math.round(q * 0.45), 1, 1, 'rgba(40,30,16,.6)'); } }
+  // a stool, his bowl on it, his sandals under the cot
+  R(150, 152, 16, 2, '#8a6a3a'); R(151, 154, 2, 11, '#5e4426'); R(163, 154, 2, 11, '#5e4426'); R(153, 148, 10, 4, '#b8703c'); R(153, 148, 10, 1, '#d08a54'); R(149, 165, 18, 1, 'rgba(0,0,0,.25)');
+  R(240, 163, 7, 3, '#6b4526'); R(250, 164, 7, 3, '#6b4526');
+  // the door, open on the passage and its lamp; and one of the others, who has stopped in it
+  R(470, 46, 50, 96, '#3a3026'); R(474, 50, 42, 92, '#5a4a34'); R(474, 50, 42, 92, 'rgba(255,170,80,.16)'); R(516, 50, 8, 92, '#5e4426'); R(516, 50, 1, 92, '#7a5a34');
+  E.lamp(500, 72); E.shaft([[474, 60], [516, 60], [470, 182], [380, 182]]);
+  if (F.n > 0 || !G.dynasty.lost) E.P(488, 158, still || Math.sin(T * 0.19) > -0.7 ? -1 : 1, { tunic: '#6a5a44', skin: '#c9966c', hair: '#2a1c14', item: 'lanista' });
 } };
 
 // ---------- the letter ----------
-PLACE_SCENES.cine_letter = { indoor: true, floor: 142, draw(E) {
+// (rome: years on, the same kind of room in your own house, and the man at the table is the Emperor's)
+function cineLetter(E, rome) {
   const { R, T } = E, still = cineStill(), u = cineU();
   // the wall, plastered and painted red to the height of a man's waist; the boards of the floor
   R(0, 16, 590, 126, '#b79d74'); R(0, 16, 590, 2, '#8a7350'); R(0, 104, 590, 38, '#8e3b2c'); R(0, 104, 590, 1, '#b0503c'); R(0, 102, 590, 2, '#e0cda0'); R(0, 140, 590, 2, '#5a241a');
@@ -161,19 +270,24 @@ PLACE_SCENES.cine_letter = { indoor: true, floor: 142, draw(E) {
   R(338, 152, 14, 2, '#94703f'); R(339, 154, 2, 9, '#5e4426'); R(349, 154, 2, 9, '#5e4426'); R(337, 163, 16, 1, 'rgba(0,0,0,.25)');
   // the messenger, the dust of the road still on him, and you with the letter open in your hands
   const sway = still ? 0 : Math.sin(T * 0.7) > 0.92 ? 1 : 0;
-  E.P(236 + sway, 166, 1, { tunic: '#7d6a4c', skin: '#c9966c', hair: '#3a2a1c', item: 'bag' });
+  if (rome) { E.P(236 + sway, 166, 1, { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', item: 'bag' }); R(232, 139, 8, 2, '#e8b545'); R(232, 155, 8, 1, '#e8b545'); }      // (purple, and gold at the neck and the hem)
+  else E.P(236 + sway, 166, 1, { tunic: '#7d6a4c', skin: '#c9966c', hair: '#3a2a1c', item: 'bag' });
   cineYou(E, 322, 166, -1, { item: 'scroll' });
   // the table between you: the purse he brought, some of it counted out, a tablet and a lamp not lit
   R(256, 165, 52, 2, 'rgba(0,0,0,.25)'); R(254, 139, 54, 4, '#8a6a3a'); R(254, 139, 54, 1, '#a8834a'); R(254, 142, 54, 1, '#5e4426'); R(257, 143, 3, 23, '#6e5230'); R(302, 143, 3, 23, '#6e5230'); R(260, 150, 42, 2, '#6e5230');
+  if (rome) { R(264, 135, 22, 4, '#f2ecd8'); R(264, 135, 22, 1, '#fffaf0'); R(264, 138, 22, 1, '#c9c0aa'); R(262, 135, 2, 4, '#c9a21e'); R(286, 135, 2, 4, '#c9a21e'); R(273, 136, 4, 3, '#7a3a8e'); R(274, 139, 2, 3, '#7a3a8e'); R(292, 134, 5, 5, '#a02d22'); R(293, 135, 2, 2, '#d0564a'); return; }      // the roll it came in, its ribbon, and the seal broken off it
   R(266, 131, 10, 8, '#8a5a2c'); R(266, 131, 2, 8, '#6e4420'); R(268, 128, 6, 3, '#8a5a2c'); R(267, 130, 8, 1, '#3a2a1c'); R(270, 126, 2, 2, '#a8763a'); R(273, 133, 2, 4, 'rgba(255,255,255,.14)');
   const coins = still ? 7 : Math.min(7, 2 + Math.floor(u / 1.4));      // (he counts them out while you read)
   for (let i = 0; i < coins; i++) { const cx = 279 + (i % 4) * 4, cy = 137 - Math.floor(i / 4) * 2; R(cx, cy, 3, 2, '#e8b545'); R(cx, cy, 3, 1, '#ffe08a'); }
   R(294, 136, 9, 3, '#5e4426'); R(295, 137, 7, 1, '#d8c48a');
-} };
+}
+PLACE_SCENES.cine_letter = { indoor: true, floor: 142, draw(E) { cineLetter(E, false); } };
+PLACE_SCENES.cine_letter_rome = { indoor: true, floor: 142, draw(E) { cineLetter(E, true); } };
 
 // ---------- the road ----------
-PLACE_SCENES.cine_road = { wild: true, draw(E) {
-  const { R, T } = E, ctx = E.ctx(), still = cineStill(), s = still ? 140 : T * 24, walk = still ? 0.6 : T * 9;
+// (back: the other way, years on, with the school behind you)
+function cineRoad(E, back) {
+  const { R, T } = E, ctx = E.ctx(), still = cineStill(), s = (still ? 140 : T * 24) * (back ? -1 : 1), walk = still ? 0.6 : T * 9;
   const at = (x0, span, k) => ((((x0 - s * (k || 1)) % span) + span) % span) - 60;      // where something beside the road has got to: it goes by, and another like it comes
   cineGround(E, '#a09a56');
   // far fields, hardly moving; and nearer, olives in their rows
@@ -188,6 +302,15 @@ PLACE_SCENES.cine_road = { wild: true, draw(E) {
   for (let i = 0; i < 4; i++) E.cypress(Math.round(at(i * 330 + 90, 1320, 1)), 149, 34 + (i * 7) % 14);
   { const x = Math.round(at(700, 1320, 1)); R(x - 2, 147, 30, 3, 'rgba(0,0,0,.18)'); R(x, 126, 26, 22, '#d2c8b0'); R(x, 126, 26, 1, '#eee6d2'); R(x + 22, 126, 4, 22, '#b3a98f'); R(x - 2, 122, 30, 4, '#c4baa0'); R(x - 2, 122, 30, 1, '#eee6d2'); R(x + 9, 134, 8, 14, '#6a5c48'); R(x + 5, 130, 16, 1, '#9a917a'); }
   for (let i = 0; i < 2; i++) { const x = Math.round(at(i * 660 + 380, 1320, 1)); R(x - 2, 148, 10, 2, 'rgba(0,0,0,.2)'); R(x, 135, 6, 14, '#d8d0bc'); R(x, 135, 6, 1, '#f2ecdc'); R(x + 4, 135, 2, 14, '#b8b09a'); R(x + 1, 134, 4, 1, '#d8d0bc'); R(x + 1, 139, 3, 1, '#8a826c'); R(x + 1, 141, 4, 1, '#8a826c'); R(x + 2, 143, 2, 1, '#8a826c'); }
+  if (back) {      // you at the head of them, each man with his kit on his back, and the mule last
+    const n = clamp(cineMarchers(), 1, 7), TU = ['#8a2a20', '#2f5a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#5a8a9a'], x0 = 250 - n * 9;
+    cineMule(E, x0 + 34 + n * 24 + 22, 169, -1, still ? 0 : walk);
+    for (let i = n - 1; i >= 0; i--) E.P(x0 + 34 + i * 24, 166 + (i % 2) * 4, -1, { tunic: TU[i % 7], skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 3 ? '#2a1c14' : '#6a4a2a', item: 'sack', moving: !still, walk: walk + i * 1.3 });
+    if (!still) { ctx.globalAlpha = 0.5; for (let q = 0; q < 5; q++) { const p = (T * 1.6 + q / 5) % 1; R(x0 + 50 + q * (n * 5) + p * 12, 169 - p * 5, 2 + Math.round(p * 2), 1, '#d6be8c'); } ctx.globalAlpha = 1; }
+    cineYou(E, x0, 167, -1, { moving: !still, walk, item: 'staff', cloak: true });
+    for (let i = 0; i < 26; i++) { const x = at(i * 67, 1742, 1.5), h = 4 + (i * 5) % 6; R(x, 190 - h, 2, h, '#6f7a3a'); R(x + 2, 191 - h, 1, h, '#8a9648'); R(x - 2, 192 - h, 1, h - 2, '#5c6630'); }
+    return;
+  }
   // you, and the mule with everything you own on it
   const mx = 244, yx = 300;
   cineMule(E, mx, 169, 1, still ? 0 : walk);
@@ -196,7 +319,9 @@ PLACE_SCENES.cine_road = { wild: true, draw(E) {
   cineYou(E, yx, 167, 1, { moving: !still, walk, item: 'staff', cloak: true });
   // and, nearest of all, the grass of the near verge going by fastest
   for (let i = 0; i < 26; i++) { const x = at(i * 67, 1742, 1.5), h = 4 + (i * 5) % 6; R(x, 190 - h, 2, h, '#6f7a3a'); R(x + 2, 191 - h, 1, h, '#8a9648'); R(x - 2, 192 - h, 1, h - 2, '#5c6630'); }
-} };
+}
+PLACE_SCENES.cine_road = { wild: true, draw(E) { cineRoad(E, false); } };
+PLACE_SCENES.cine_road_back = { wild: true, draw(E) { cineRoad(E, true); } };
 
 // ---------- the gate ----------
 PLACE_SCENES.cine_gate = { wild: true, draw(E) {
@@ -250,6 +375,90 @@ PLACE_SCENES.cine_gate = { wild: true, draw(E) {
   cineMule(E, yx - 46, 172, 1, moving ? T * 9 : 0);
   for (let q = 0; q < 10; q++) R(Math.round(yx - 30 + q * 3), 155 + Math.round(Math.sin(q / 9 * Math.PI) * 4), 2, 1, '#5e4426');
   cineYou(E, yx, 170, 1, { moving, walk: T * 9, item: 'staff', cloak: true });
+} };
+
+// ---------- the gate, years on ----------
+// The same wall from the same place in the street: whole, limewashed, its roofs sound, the board straight and gilded,
+// torches at the gate and the gate shut. A rider in the Emperor's purple comes up the street, gets down, and knocks.
+// (sealed: 'debt' or 'empty', the day the house fell: nobody at home, the colours down, and a chain on the gate)
+function cineGateWhole(E, sealed) {
+  const { R, T } = E, ctx = E.ctx(), still = cineStill(), u = cineU(), gx = 262, gw = 66, wt = 62, gy = 130;
+  cineGround(E, '#7f8250');
+  for (const [x, y, w] of [[40, 34, 190], [356, 28, 200]]) { R(x, y + 8, w, wt - y - 8, '#e0d2ae'); R(x, y + 8, w, 2, 'rgba(40,24,8,.2)'); E.tiles(x - 3, y, w + 6, 8); for (let q = 14; q < w - 10; q += 44) { R(x + q, y + 14, 8, 9, '#3a2a1c'); R(x + q, y + 14, 8, 1, '#7a5a34'); if (!sealed) R(x + q + 1, y + 16, 6, 6, 'rgba(255,190,110,.5)'); } }      // (and somebody at home behind every window)
+  R(0, wt, 590, gy - wt, '#e4d8b8'); R(0, wt, 590, 2, '#f4ecd4'); R(0, wt - 3, 590, 3, '#b5522e'); R(0, wt - 4, 590, 1, '#d87650'); R(0, gy - 16, 590, 16, '#a8463a'); R(0, gy - 16, 590, 1, '#c8604e'); R(0, gy - 2, 590, 2, '#7a2f26');
+  for (let i = 0; i < 30; i++) R((i * 173 + 20) % 580, wt + 6 + (i * 29) % 40, 5 + (i % 4) * 3, 1, i % 2 ? 'rgba(255,250,235,.12)' : 'rgba(60,44,20,.05)');
+  for (const bx of sealed ? [] : [70, 150, 430, 510]) { R(bx, 70, 14, 1, '#5a4326'); R(bx + 1, 71, 12, 30 + (still || Math.sin(T * 1.8 + bx) > 0 ? 0 : 1), '#8a2a20'); R(bx + 1, 71, 2, 30, '#6a1c16'); R(bx + 4, 80, 6, 6, '#e8b545'); R(bx + 1, 99, 12, 2, '#e8b545'); }      // the colours of the house, down the wall
+  // the board, straight, and its letters gilded; the gateway, and both leaves of the gate hung and shut
+  R(gx + 4, wt - 20, 58, 13, '#5e4426'); R(gx + 4, wt - 20, 58, 1, '#8a6a3a'); R(gx + 4, wt - 8, 58, 1, '#3a2a1c'); R(gx + 5, wt - 19, 56, 11, '#4a3520');
+  if (typeof provText === 'function') provText(ctx, 'LVDVS', gx + 33 - Math.round(provTextW('LVDVS') / 2), wt - 17, sealed ? '#b9a682' : '#ffe08a');
+  R(gx - 6, wt - 6, gw + 12, gy - wt + 6, '#d6c8a4'); R(gx - 6, wt - 6, gw + 12, 2, '#f0e6c8'); R(gx - 6, wt - 6, 2, gy - wt + 6, '#f0e6c8'); R(gx + gw + 4, wt - 6, 2, gy - wt + 6, '#a89a76');
+  R(gx, wt + 4, gw, gy - wt - 4, '#6a4a28'); for (let q = 0; q < gw; q += 6) R(gx + q, wt + 4, 1, gy - wt - 4, q % 12 ? '#7c5a32' : '#553a1e');
+  R(gx + gw / 2 - 1, wt + 4, 2, gy - wt - 4, '#2a1c14'); R(gx, wt + 4, gw, 2, '#2a1c14');
+  for (const by of [wt + 14, gy - 16]) { R(gx, by, gw, 3, '#3a3a40'); R(gx, by, gw, 1, '#6a6a72'); for (let q = 3; q < gw; q += 8) R(gx + q, by + 1, 2, 1, '#c1c7cc'); }
+  R(gx + gw / 2 - 7, 100, 4, 4, '#c9a21e'); R(gx + gw / 2 + 3, 100, 4, 4, '#c9a21e'); R(gx + gw / 2 - 6, 104, 2, 3, '#8a6a1e'); R(gx + gw / 2 + 4, 104, 2, 3, '#8a6a1e');      // rings to knock with
+  for (const tx of [gx - 16, gx + gw + 15]) { R(tx, 92, 2, 12, '#3a3a40'); R(tx - 2, 91, 6, 2, '#5a5a62'); if (!sealed) E.lamp(tx + 1, 91); }
+  E.paving(gy, '#b8ac8c', 'rgba(60,44,20,.14)');
+  E.cypress(26, gy + 2, 40); E.cypress(566, gy + 2, 44); if (!sealed) { E.amphora(238, gy + 6, '#b8703c'); E.amphora(350, gy + 6, '#b8703c'); }
+  if (sealed) {
+    // the beam across it, the chain, and the magistrate's seal on the chain; the notice of sale nailed up beside it
+    R(gx - 4, 106, gw + 8, 5, '#7a5a34'); R(gx - 4, 106, gw + 8, 1, '#a8834a'); R(gx - 4, 110, gw + 8, 1, '#4a3520'); R(gx - 7, 104, 3, 9, '#3a3a40'); R(gx + gw + 4, 104, 3, 9, '#3a3a40');
+    for (let i = 0; i < 9; i++) R(gx + 12 + i * 5, 112 + Math.round(Math.sin(i / 8 * Math.PI) * 4), 3, 2, i % 2 ? '#8d9094' : '#6a6a72');
+    R(gx + gw / 2 - 3, 116, 6, 6, '#a02d22'); R(gx + gw / 2 - 2, 117, 2, 2, '#d0564a'); R(gx + gw / 2 - 1, 122, 1, 4, '#7a3a8e'); R(gx + gw / 2 + 1, 122, 1, 3, '#7a3a8e');
+    R(gx - 36, 84, 18, 22, '#f2ecd8'); R(gx - 36, 84, 18, 1, '#fffaf0'); R(gx - 36, 105, 18, 1, '#c9c0aa'); for (let q = 0; q < 5; q++) R(gx - 34, 89 + q * 3, 14 - (q % 2) * 4, 1, '#6a5c48'); R(gx - 28, 85, 2, 2, '#3a3a40');
+    if (sealed === 'debt') {
+      const sol = (x, y, d, o) => { E.P(x, y, d, Object.assign({ tunic: '#8a2a20', skin: '#c9966c', hair: '#2a1c14', item: 'staff' }, o)); R(x - 3, y - 37, 6, 4, '#8d9094'); R(x - 3, y - 37, 6, 1, '#c1c7cc'); R(x - 1, y - 39, 2, 2, '#c23b2e'); R(d > 0 ? x - 7 : x + 3, y - 23, 4, 13, '#7a2a20'); R(d > 0 ? x - 7 : x + 3, y - 23, 4, 1, '#c9a21e'); };
+      sol(gx - 12, 138, -1); sol(gx + gw + 12, 138, 1);
+      // your men, roped one to the next, led off up the street; and the magistrate, who has something for you to hear
+      const go = still ? 60 : Math.min(260, u * 7), moving = !still && go < 260;
+      for (let i = 0; i < 3; i++) { const x = Math.round(384 + i * 24 + go), y = 160 + (i % 2) * 4; if (x > 610) continue; E.P(x, y, 1, { tunic: ['#8a7a5a', '#7a6a52', '#94846a'][i], skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a', item: 'lanista', moving, walk: T * 6 + i * 1.3 }); if (i) for (let q = 0; q < 6; q++) R(x - 21 + q * 3, y - 21 + (q % 3 === 1 ? 1 : 0), 2, 1, '#5e4426'); }
+      if (384 + 78 + go < 610) sol(Math.round(384 + 78 + go), 163, 1, { moving, walk: T * 6 });
+      E.P(226, 150, -1, { tunic: '#f1ead8', skin: '#e3b48f', hair: '#8a8478', item: 'scroll' }); R(222, 138, 8, 1, '#7a3a8e');
+      cineYou(E, 176, 168, 1, { cloak: true });
+    } else cineYou(E, gx + gw / 2 - 30, 152, 1, { cloak: true });      // nobody but you, and the wind
+    return;
+  }
+  // he rides up, gets down, and knocks; the horse stands where he left it
+  const k = still ? 1 : clamp(u / 4, 0, 1), e = k * k * (3 - 2 * k), hx = -30 + e * 262, arrived = k >= 1, mounted = !arrived;
+  { const c = '#3a2c24', x = Math.round(hx), y = 160 - (mounted && Math.sin(T * 9) > 0 ? 1 : 0); E.mule(x, y, 1, c); R(x - 8, y - 15, 16, 2, '#7a3a8e'); R(x - 8, y - 15, 16, 1, '#e8b545'); R(x - 9, y - 13, 2, 9, c); R(x + 8, y - 22, 3, 2, c);      // a horse, its cloth in his colours, a long tail
+    if (mounted) { R(x - 3, y - 27, 7, 12, '#7a3a8e'); R(x - 3, y - 27, 2, 12, '#5a2a6a'); R(x - 2, y - 34, 5, 7, '#c9966c'); R(x - 2, y - 35, 5, 2, '#2a1c14'); R(x + 2, y - 31, 1, 1, '#1c1310'); R(x - 3, y - 16, 7, 1, '#e8b545'); R(x + 1, y - 15, 3, 7, '#c9966c'); } }
+  if (arrived) {
+    const rx = gx + gw / 2 - 14, knock = !still && ((u * 1.1) % 2.4) < 0.9 && Math.sin(u * 16) > 0 ? 1 : 0;
+    E.P(rx, 140, 1, { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', item: 'bag' });
+    R(rx - 4, 114, 8, 1, '#e8b545'); R(rx - 4, 129, 8, 1, '#e8b545'); R(rx + 5, 112 - knock, 3 + knock * 2, 2, '#c9966c');      // gold at his neck and his hem, and his fist on the wood
+  }
+}
+PLACE_SCENES.cine_gate_shut = { wild: true, draw(E) { cineGateWhole(E, null); } };
+PLACE_SCENES.cine_gate_debt = { wild: true, draw(E) { cineGateWhole(E, 'debt'); } };
+PLACE_SCENES.cine_gate_empty = { wild: true, draw(E) { cineGateWhole(E, 'empty'); } };
+
+// ---------- the kitchen gate ----------
+// The back of the school by night: a small door open on the kitchen, the one who holds the lantern, and the man who
+// was got out, crossing with his bundle to a cart that waits under the cypresses.
+PLACE_SCENES.cine_postern = { wild: true, draw(E) {
+  const { R, T } = E, ctx = E.ctx(), still = cineStill(), u = cineU(), wt = 58, gy = 130, dx = 246;
+  cineGround(E, '#6f7448');
+  R(170, 34, 180, wt - 34, '#cdbf9c'); E.tiles(167, 26, 186, 8); R(312, 12, 9, 14, '#b8a888'); R(311, 11, 11, 2, '#8a7c60');      // the kitchen's roof, and its chimney still warm
+  if (!still) for (let q = 0; q < 5; q++) { const p = (T * 0.1 + q / 5) % 1; ctx.globalAlpha = 0.4 * (1 - p); R(314 + p * 14, 8 - p * 22, 3 + Math.round(p * 5), 3, '#b8b4ac'); } ctx.globalAlpha = 1;
+  R(0, wt, 590, gy - wt, '#d6c9a6'); R(0, wt, 590, 2, '#ece2c4'); R(0, wt - 3, 590, 3, '#b5522e'); R(0, wt - 4, 590, 1, '#d87650');
+  for (let i = 0; i < 30; i++) { const x = (i * 173 + 20) % 580; R(x, wt + 4 + (i * 29) % 44, 2 + (i % 3), 10 + (i * 7) % 16, 'rgba(60,50,30,.10)'); }
+  R(0, gy - 6, 590, 6, 'rgba(50,60,36,.2)');
+  for (const wx2 of [96, 400, 520]) { R(wx2, 80, 10, 8, '#2a1c14'); R(wx2, 80, 10, 1, '#7a5a34'); for (let q = 2; q < 10; q += 3) R(wx2 + q, 80, 1, 8, '#5e4426'); }      // barred windows, dark
+  // the door: small, low, and the light of the kitchen in it
+  R(dx - 4, 90, 30, gy - 90, '#bcae8a'); R(dx - 4, 90, 30, 2, '#d8cba6'); R(dx, 94, 22, gy - 94, '#a86a2c'); R(dx + 2, 98, 18, gy - 98, '#e8a850'); R(dx + 5, 104, 12, gy - 104, '#f6cf80'); R(dx + 22, 94, 6, gy - 94, '#4f3a22'); R(dx + 27, 94, 1, gy - 94, '#34261a');
+  E.fire(dx + 11, 118, 60); sceneGlow(ctx, dx + 11, 114, 54, '255,176,90', 0.5); scenePool(ctx, dx + 11, gy + 12, 70, '255,170,80', 0.4);
+  // the lane behind the school: beaten earth, the woodpile, the barrels the kitchen empties
+  R(0, gy, 590, 30, '#8a7c5c'); R(0, gy, 590, 2, 'rgba(40,24,8,.3)'); for (let i = 0; i < 40; i++) R((i * 131 + 9) % 584, gy + 4 + (i * 17) % 24, 6 + (i % 3) * 4, 1, i % 2 ? 'rgba(40,24,8,.14)' : 'rgba(255,240,200,.08)');
+  for (let r = 0; r < 4; r++) for (let q = 0; q < 7 - r; q++) { const x = 316 + q * 7 + r * 3, y = gy - 5 - r * 6; R(x, y, 6, 6, '#7a5430'); R(x + 1, y + 1, 4, 4, '#a37a48'); R(x + 2, y + 2, 2, 2, '#6e4a26'); }
+  E.barrel(206, gy + 5); E.barrel(220, gy + 8); E.crate(150, gy + 6, 18, 12);
+  // the cart that waits, and the mule in its shafts, under the cypresses
+  E.cypress(470, gy + 4, 46); E.cypress(498, gy + 8, 38); E.cypress(60, gy + 4, 40);
+  { const x = 410, y = 160; R(x - 2, y, 52, 2, 'rgba(0,0,0,.25)'); R(x, y - 16, 44, 8, '#6e5230'); R(x, y - 16, 44, 1, '#8a6a3a'); R(x, y - 9, 44, 1, '#4a3620'); R(x, y - 22, 2, 7, '#4a3620'); R(x + 42, y - 22, 2, 7, '#4a3620'); R(x + 44, y - 13, 16, 2, '#4a3620');
+    for (const wx3 of [x + 10, x + 34]) { for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; R(wx3 + Math.round(Math.cos(an) * 7), y - 7 + Math.round(Math.sin(an) * 7), 2, 2, '#4a3620'); } R(wx3, y - 7, 2, 2, '#5e4426'); }
+    E.mule(x + 70, y, 1, '#6a5440'); }
+  // whoever holds the lantern for him; and the man himself, his bundle on his back, not looking round
+  cineYou(E, dx - 18, 150, 1, { cloak: true }); E.lamp(dx - 10, 132); R(dx - 11, 132, 3, 4, '#8a6a30');
+  const k = still ? 0.5 : clamp((u - 1.2) / 7, 0, 1), mx = dx + 14 + k * 142, my = 144 + k * 14;
+  E.P(mx, my, 1, { tunic: '#4a4038', skin: '#c9966c', hair: '#2a1c14', item: 'sack', moving: !still && k > 0 && k < 1, walk: T * 8 });
 } };
 
 // ---------- the pit, from inside it ----------
@@ -383,7 +592,7 @@ function cinePlay(name, done, replay) {
       <button class="primary" data-act="cinenext">Continue<span class="k">Enter</span></button>
     </div>`;
   document.body.appendChild(el);
-  cine = { list: C.list, end: C.end, el, cv: el.querySelector('#cineCanvas'), i: 0, t0: performance.now() / 1000, done: done || null, replay: !!replay, still, last: 0, painted: -1, busy: false, hold: false, raf: 0, was: yardForce };
+  cine = { list: typeof C.list === 'function' ? C.list() : C.list, end: C.end, el, cv: el.querySelector('#cineCanvas'), i: 0, t0: performance.now() / 1000, done: done || null, replay: !!replay, still, last: 0, painted: -1, busy: false, hold: false, raf: 0, was: yardForce };
   cineWrite(); cineFit();
   cine.raf = requestAnimationFrame(cineFrame);
   if (!still) requestAnimationFrame(() => requestAnimationFrame(() => { if (cine) cine.el.classList.remove('dark'); }));      // it comes up out of the dark
