@@ -1094,16 +1094,19 @@ test('landmarks: every one is good for something, the use can be had and had aga
 // drawn on it and keeps nothing, except a count of what was drawn and a note of anything drawn at a place that is
 // not a number. (No picture is looked at: what is tested is that every picture can be painted.)
 function drawingGame() {
-  const tally = { calls: 0, bad: [] };
+  const tally = { calls: 0, bad: [], snowTop: 999 };
   const grad = { addColorStop() {} };
-  // (what is drawn most is taken by plain methods, since there are millions of calls; anything else a canvas can do is taken by the catch-all behind them)
+  // (as on a real canvas, what it can do belongs to all of them and only what it is set to belongs to each: the game
+  // puts a watch of its own on fillRect for a while and takes it off again, and what is underneath must still be there.
+  // What is drawn most is taken by plain methods, since there are millions of calls; anything else by the catch-all.)
   const rest = new Proxy({}, { get: (t, k) => (typeof k === 'symbol' ? undefined : () => { tally.calls++; }) });
-  const mk2d = cv => { const none = () => { tally.calls++; }, c = { canvas: cv, fillStyle: '#000', strokeStyle: '#000', globalAlpha: 1, globalCompositeOperation: 'source-over', lineWidth: 1, font: '', imageSmoothingEnabled: false,
-      fillRect(x, y, w, h) { tally.calls++; if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h)) && tally.bad.length < 20) tally.bad.push(tally.what + ': fillRect(' + [x, y, w, h].join(', ') + ')'); },
-      getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 }), createLinearGradient: () => grad, createRadialGradient: () => grad, createPattern: () => grad, measureText: () => ({ width: 10 }),
-      getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w || 1) * (h || 1) * 4)), width: w || 1, height: h || 1 }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w || 1) * (h || 1) * 4)), width: w || 1, height: h || 1 }) };
-    for (const k of ['clearRect', 'strokeRect', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'scale', 'rotate', 'transform', 'setTransform', 'resetTransform', 'drawImage', 'fillText', 'strokeText', 'putImageData', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo']) c[k] = none;
-    return Object.setPrototypeOf(c, rest); };
+  const none = () => { tally.calls++; };
+  const can = { fillRect(x, y, w, h) { tally.calls++; if (w >= 150 && this.fillStyle === '#eef3f9' && y < tally.snowTop) tally.snowTop = y; if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h)) && tally.bad.length < 20) tally.bad.push(tally.what + ': fillRect(' + [x, y, w, h].join(', ') + ')'); },
+    getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 }), createLinearGradient: () => grad, createRadialGradient: () => grad, createPattern: () => grad, measureText: () => ({ width: 10 }),
+    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w || 1) * (h || 1) * 4)), width: w || 1, height: h || 1 }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w || 1) * (h || 1) * 4)), width: w || 1, height: h || 1 }) };
+  for (const k of ['clearRect', 'strokeRect', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'scale', 'rotate', 'transform', 'setTransform', 'resetTransform', 'drawImage', 'fillText', 'strokeText', 'putImageData', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo']) can[k] = none;
+  Object.setPrototypeOf(can, rest);
+  const mk2d = cv => Object.assign(Object.create(can), { canvas: cv, fillStyle: '#000', strokeStyle: '#000', globalAlpha: 1, globalCompositeOperation: 'source-over', lineWidth: 1, font: '', imageSmoothingEnabled: false });
   const mkEl = tag => { const el = { tagName: String(tag).toUpperCase(), style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, children: [], width: 300, height: 150, hidden: false, innerHTML: '', innerText: '',
       appendChild(c) { return c; }, removeChild() {}, remove() {}, setAttribute() {}, getAttribute: () => null, addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 590, height: 190 }), focus() {}, click() {}, toDataURL: () => 'data:,' };
     let c2 = null; el.getContext = () => c2 || (c2 = mk2d(el)); return el; };
@@ -1123,7 +1126,7 @@ function drawingGame() {
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
 }
 
-test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, with somebody waiting there or nobody, and walked about', () => drawingGame()(function () {
+test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with somebody waiting there or nobody, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
   const names = Object.keys(LAND_SCENES);
@@ -1188,10 +1191,19 @@ test('the places of the province: every landmark has its picture, and it can be 
       const rest = Wk.rest ? Wk.rest(f) : null; if (rest) { assert(Array.isArray(rest) && rest.length >= 8, tag + ': there is not a place for each of eight men'); for (const r of rest) assert(r[0] > 4 && r[0] < 586 && r[1] > 100 && r[1] <= 190 && (r[2] === 1 || r[2] === -1), tag + ': a man is sent off the picture: ' + r); }
     }
   }
+  // ---- and in every season and every weather: and when snow lies, it lies on the land behind as well as on the strip in front
+  const dayIn = se => { for (let d = 1; d < 3000; d++) if (seasonNo(d) === se && seasonNo(d + 5) === se) return d + 2; throw new Error('no day in season ' + se); }, wet = ['The drowned temple', 'The huts on stilts', 'The causeway', 'The great waterfall'];      // (these four are water or rock to the front strip)
+  let weathers = 0;
+  for (const name of names) for (const se of [0, 1, 2, 3]) for (const weather of QUICK ? (se === 3 ? ['rain'] : se === 2 ? ['wind'] : []) : ['clear', 'cloud', 'rain', 'wind']) for (const u of QUICK ? [0.3] : [0.3, 0.85]) {
+    tally.what = name + ' in season ' + se + ', ' + weather + ', at ' + u; G.day = dayIn(se); set(name, { tale: taleOf[name] ? { step: 1 } : null, wait: 'tale', used: true, live: true, u, weather }); tally.snowTop = 999;
+    try { landStep(0.05); drawPlace(cv, 40 + weathers, LAND_SCENES[name].key); weathers++; } catch (e) { throw new Error(tally.what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
+    if (se === 3 && weather === 'rain') { assert(yardWeather(40).kind === 'snow', 'rain in winter is not snow'); assert(tally.snowTop < 200, tally.what + ': no snow lies'); if (!wet.includes(name)) assert(tally.snowTop <= 150, tally.what + ': snow lies only on the strip in front, from ' + tally.snowTop + ' down, and the land behind is bare'); }
+  }
+  G.day = day0;
   fake = null; landSites = realSites; yardForce = null; prov.scene = null; ui.still = false;
   assert(!tally.bad.length, 'something was drawn at a place that is not a number: ' + tally.bad.slice(0, 3).join('; '));
   assert(paints > (QUICK ? 600 : 6000) && walked > (QUICK ? 400 : 3000) && spotsSeen > (QUICK ? 2000 : 5000) && tally.calls > 1e5, `too little was tried: ${paints} pictures, ${walked} walked about, ${spotsSeen} things gone up to`);
-  return `${names.length} places, ${paints} pictures, ${spotsSeen} things gone up to`;
+  return `${names.length} places, ${paints + weathers} pictures, ${spotsSeen} things gone up to`;
 }));
 
 test('before a fight in the wild the enemy is counted, and those counted are those met; an eagle sees more', () => game()(function () {
