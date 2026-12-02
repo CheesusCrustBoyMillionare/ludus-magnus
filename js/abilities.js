@@ -36,6 +36,14 @@ const STYLE_EDGE = 0.1;
 // foe into a state that another ability he carries is waiting for, his charge starts again at SETUP_CHARGE, so the
 // second comes while the first still holds.
 const REEL_TIME = 6, SETUP_CHARGE = 70;
+// How much of what is written against a payoff is given (1 is all of it), and how much a man choosing for himself leans
+// towards an ability that pays just now, and towards one that sets up another he carries. He does not lean towards
+// setting up at all: a man uses little more than one ability in a fight, and one spent on making ready is mostly one
+// wasted. (Over 1,440 campaigns the careful player won 85% with a lean of 1.5 and 88% with none.) What sets up is
+// still said to the player who is choosing, and not counted for or against it.
+// The one exception is the net: a netman who carries the thrust for it throws the net first, as his trade is. (Without
+// that lean a Retiarius of no great training won 42 fights in a hundred, and with it 45.)
+const VS_SCALE = 1, AI_PAY = 3, AI_SET = 0, AI_NET = 1.5;
 const VS_NAMES = { net: 'in the net', reel: 'reeling', bleed: 'bleeding', ham: 'hamstrung', weak: 'weakened' };
 const VS_SAY = { net: 'caught in the net', reel: 'caught reeling', bleed: 'into the wound', ham: 'cannot get clear', weak: 'through his guard' };
 // Which of those states a foe is in.
@@ -45,7 +53,7 @@ const leavesIn = x => ({ net: !!x.net, reel: (x.stun || 0) >= 0.5 || (x.kb || 0)
 // What a blow of this ability is multiplied by against this foe, and for which state (the best of them, if several).
 function vsEdge(x, o) {
   let m = 1, k = null;
-  if (x.vs && o) { const st = foeStates(o); for (const s in x.vs) if (st[s] && x.vs[s] > m) { m = x.vs[s]; k = s; } }
+  if (x.vs && o) { const st = foeStates(o); for (const s in x.vs) { const v = 1 + (x.vs[s] - 1) * VS_SCALE; if (st[s] && v > m) { m = v; k = s; } } }
   return { m, k };
 }
 // The ability he carries, other than this one, that is waiting for a state this one can leave a man in (and that the man is not in already).
@@ -439,8 +447,8 @@ function aiPickAbility(B, f) {
     if (x.lunge && t && Math.hypot(t.x - f.x, t.y - f.y) > f.reach * 1.5) s += 1.5;
     if (t && (x.kb || 0) >= 45 && x.mult && wallThrow(B, f, t, x.kb)) s += 2;
     if (x.back && t && backToWall(B, f, t)) s -= 3;
-    if (x.vs && t && vsEdge(x, t).k) s += 3;
-    else if (t && setsUp(f, a, t)) s += 1.5;
+    if (x.vs && t && vsEdge(x, t).k) s += AI_PAY;
+    else { const su = t ? setsUp(f, a, t) : null; if (su) s += su.k === 'net' ? AI_NET : AI_SET; }
     if (s > bs) { bs = s; best = a; }
   }
   return best;
@@ -489,7 +497,7 @@ function abilityRead(B, f, a) {
   if (x.back && t && backToWall(B, f, t)) say(-3, 'There is no room behind him', 0);
   const e = t ? vsEdge(x, t) : { m: 1, k: null }, sets = t && !e.k ? setsUp(f, a, t) : null;
   if (e.k) say(3, `He is ${VS_NAMES[e.k]}: this hits ${Math.round((e.m - 1) * 100)}% harder`, 1);
-  else if (sets) say(1.5, `Sets him up for ${sets.ab.name}, and brings it sooner`, 1);
+  else if (sets) say(sets.k === 'net' ? AI_NET : AI_SET, `Sets him up for ${sets.ab.name}, and brings it sooner`, 1);
   let dmg = 0;
   if (x.mult && t) {
     const per = Math.max(1, Math.round(f.dmg * x.mult * e.m * (x.exec && t.hp < t.maxHp * 0.4 ? x.exec : 1) * styleEdge(f.style, t.style) - (x.pierce ? 0 : t.armor)));
