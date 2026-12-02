@@ -488,7 +488,7 @@ function resolveAttack(B, a, d, o) {
 //   A man with his back to it has no room: he dodges WALL_DODGE as well, and any throw at all puts him on it.
 //   So men keep off it when they can: one who would step back steps round instead, and one who is pinned works his way out.
 //   And a man fighting aggressively drives his man: his blows throw WALL_DRIVE as far.
-const WALL_NEAR = 9, WALL_SLAM = 12, WALL_HURT = 0.1, WALL_DODGE = 0.6, WALL_DRIVE = 1.3, WALL_STR = 0.08, WALL_OUT = 1.1, WALL_FEET = 0.5, KX_DRAG = Math.log(500);
+const WALL_NEAR = 9, WALL_SLAM = 12, WALL_HURT = 0.1, WALL_DODGE = 0.6, WALL_DRIVE = 1.15, WALL_STR = 0.04, WALL_OUT = 1.1, WALL_FEET = 0.5, KX_DRAG = Math.log(500);
 // Which wall he is close to: -1 the left, 1 the right, 0 neither.
 function wallSide(B, f) { const F = B.field; return F.wild ? 0 : f.x - F.x0 < WALL_NEAR ? -1 : F.x1 - f.x < WALL_NEAR ? 1 : 0; }
 // His back is to the wall, as far as this foe goes: the wall is close behind him and the foe is on the open side.
