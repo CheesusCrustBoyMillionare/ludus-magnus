@@ -88,8 +88,9 @@ function makeFighter(g, team, i, n, fld) {
     style: styleOf(g), buff: null, weakT: 0, weakAmt: 0,
     tall: g.beast ? BEAST_ART[g.cls].lh + BEAST_ART[g.cls].bh + 9 : 45,
     cd: 0.4 + Math.random() * 0.6, state: 'ready', t: 0, move: null,
-    target: null, retarget: 0, circle: chance(0.5) ? 1 : -1,
+    target: null, prey: null, retarget: 0, circle: chance(0.5) ? 1 : -1,
     facing: team === 0 ? 1 : -1, snare: 0, stun: 0, reel: 0, kx: 0, thrown: null, slamT: 0, flash: 0, atkAnim: 0, slash: 0,
+    hitT: 0, slipT: 0, slipD: 0,                 // for the picture only: how long he is still seen staggering from a blow, or slipping one, and which way he went from it
     walk: Math.random() * 10, moving: false,
     bleed: 0, bleedT: 0, bleedBy: null, drip: 0, hamstrung: false, armWound: false,
     fallT: 0, guard: 0, hate: null, down: false, yielded: false, fate: null, dmgDealt: 0, dmgTaken: 0, best: 0, used: {}, downedBy: null,
@@ -374,7 +375,8 @@ function resolveAttack(B, a, d, o) {
   if (Math.random() < dodge) {
     chargeUp(d, 5);
     d.kx = a.facing * 40; d.thrown = null;
-    if (backToWall(B, d, a)) d.kx = 0;                  // nowhere to step back to: he slips it where he stands
+    d.slipT = SLIP_TIME; d.slipD = a.facing;            // (he is seen to go, the way the blow was going: poseOf, spriteRects)
+    if (backToWall(B, d, a)) d.kx = d.slipD = 0;        // nowhere to step back to: he slips it where he stands
     fxText(B, d, 'dodge', '#cfe0ff'); snd(B, 'dodge', 1, d);
     B.exc += 0.015 * d.show;
     tryRiposte(B, d);
@@ -420,6 +422,7 @@ function resolveAttack(B, a, d, o) {
   B.exc += (dmg / 220 + (crit ? 0.06 : 0) + (o.ability ? 0.02 : 0)) * a.show;
   B.shake = Math.max(B.shake, crit ? 2 : 0.8);
   const heavy = clamp(dmg / d.maxHp / 0.2, 0, 1);            // how much of him it took, a fifth of his health counting as all of it
+  if (!blocked) d.hitT = HIT_TIME * (0.6 + 0.4 * heavy);     // (he is seen to stagger, longer and further for a heavier blow: spriteRects)
   if (crit) { B.hitstop = Math.max(B.hitstop, 0.06 + 0.04 * heavy); B.flashT = 0.07; }
   else if (!blocked && heavy > 0.45 && B.fighters.length <= 6) B.hitstop = Math.max(B.hitstop, 0.045 * heavy);      // a hard blow holds the eye a moment; in a crowd of men it would only stutter
   vfx(B, { k: 'hit', x: d.x - a.facing * 2.5, y: d.y, dir: a.facing, size: blocked ? 0.75 : 0.9 + heavy * 0.6 + (crit ? 0.35 : 0), col: blocked ? '#ffe9a0' : '#ffffff', col2: blocked ? '#c9d1d9' : '#e8584a', dur: blocked ? 0.16 : 0.22 });
@@ -488,6 +491,9 @@ function resolveAttack(B, a, d, o) {
 //   A man with his back to it has no room: he dodges WALL_DODGE as well, and any throw at all puts him on it.
 //   So men keep off it when they can: one who would step back steps round instead, and one who is pinned works his way out.
 //   And a man fighting aggressively drives his man: his blows throw WALL_DRIVE as far.
+// How long a man is seen to stagger from a blow that landed, and to slip one that did not. Neither changes anything
+// in the fight: they are only for the picture (spriteRects, poseOf), and they hold through the hold of a hard blow.
+const HIT_TIME = 0.34, SLIP_TIME = 0.3;
 const WALL_NEAR = 9, WALL_SLAM = 12, WALL_HURT = 0.1, WALL_DODGE = 0.6, WALL_DRIVE = 1.15, WALL_STR = 0.04, WALL_OUT = 1.1, WALL_FEET = 0.5, KX_DRAG = Math.log(500);
 // Which wall he is close to: -1 the left, 1 the right, 0 neither.
 function wallSide(B, f) { const F = B.field; return F.wild ? 0 : f.x - F.x0 < WALL_NEAR ? -1 : F.x1 - f.x < WALL_NEAR ? 1 : 0; }
@@ -547,9 +553,69 @@ function planStep(B, f) {
 // whoever is on a friend: tried, the first had all three of a side on one man and won two fights in three, and the second lost.
 // Setting the whole side on a man is the lanista's to do from the rail: markFoe.)
 function planLean(B, f, o) {
+  if (f.prey) { if (out(f.prey)) f.prey = null; else return o === f.prey ? PLAN_PREY : 0; }      // his man, named on the sand: until that man is down
   const p = f.plan.prey;
   if (p === 'hurt') return (1 - o.hp / o.maxHp) * 70;
   return 0;
+}
+// One man of the player's is given one man of theirs, before the fight (main.js): he counts so much the nearer that it
+// is him he goes to, though a friend being cut down or a man he hates may still draw him off. Named twice, it is unsaid.
+const PLAN_PREY = 60;
+function setPrey(B, f, o) {
+  if (!f || f.g.beast || out(f)) return false;
+  if (!o || out(o) || o.team === f.team) { f.prey = null; return false; }
+  f.prey = f.prey === o ? null : o; f.retarget = 0;
+  return true;
+}
+// The man he will go to as things stand: the one he was given, or else whoever his own choosing would light on first.
+function planFoe(B, f) {
+  if (f.prey && !out(f.prey)) return f.prey;
+  let best = null, bd = 1e9;
+  for (const o of B.fighters) {
+    if (o.team === f.team || out(o)) continue;
+    const dd = Math.hypot(o.x - f.x, (o.y - f.y) * 1.3) - (f.plan && f.plan.prey === 'hurt' ? (1 - o.hp / o.maxHp) * 70 : 0);
+    if (dd < bd) { bd = dd; best = o; }
+  }
+  return best;
+}
+// His figures as they would be under another way of fighting, by the same rule setStance changes them.
+function asStance(f, T) {
+  const a = f.stances[f.tactic], b = f.stances[T] || a;
+  return { dmg: f.dmg * b.dmg / a.dmg, atkTime: f.atkTime * b.atkTime / a.atkTime, show: f.show * b.show / a.show,
+    dodge: Math.max(0, f.dodge + b.dodge - a.dodge), block: Math.max(0, f.block + b.block - a.block) };
+}
+// What plain blows come to in a second, one man on another, on the average: aim, the other's feet and shield, his
+// armour, the edge of style and the telling blow. (Abilities, feints, the wall and a man at his back are left out of it.)
+function blowRate(a, A, d, D) {
+  const hit = clamp(a.acc, 0, 1) * (1 - clamp(D.dodge, 0, 0.95));
+  const raw = A.dmg * (a.armWound ? 0.8 : 1) * styleEdge(a.style, d.style) * (1 - (d.resist || 0));
+  const pc = clamp(Math.max(0.01, a.crit - d.critRes), 0, 1), pb = clamp(D.block * (a.g.traits.includes('undershield') ? 0.67 : 1), 0, 1);
+  const land = (m, blk) => Math.max(1, raw * m * (blk ? 0.25 : 1) - d.armor * (blk ? 0.5 : 1));
+  const avg = (1 - pc) * ((1 - pb) * land(1, false) + pb * land(1, true)) + pc * ((1 - pb) * land(a.critMult, false) + pb * land(a.critMult, true));
+  return hit * avg / Math.max(0.2, A.atkTime);
+}
+// Fighting way T against the man o: what he gives and takes in a second, and how both stand to his standing order.
+function planOdds(f, o, T) {
+  const me = asStance(f, T), base = asStance(f, f.base), him = asStance(o, o.tactic);
+  const give = blowRate(f, me, o, him), take = blowRate(o, him, f, me), give0 = blowRate(f, base, o, him), take0 = blowRate(o, him, f, base);
+  return { give, take, dGive: give / give0 - 1, dTake: take / take0 - 1, dShow: me.show / base.show - 1, trade: give / Math.max(0.01, take), same: T === f.base };
+}
+// What the figures say for each line of his plan, against the man he will meet. At the start, whichever way gives most
+// for what it takes. Badly hurt, where a beaten man may be spared, his guard, since a man who lasts may live; where none
+// is spared, whichever way trades best. His man failing, the crowd if he is far the stronger and no one's life hangs on
+// it, and otherwise an end to it if that trades better.
+function planAdvice(B, f) {
+  const o = planFoe(B, f), adv = { open: 'usual', hurt: 'usual', ahead: 'usual' };
+  if (!o) return adv;
+  const od = k => planOdds(f, o, PLAN_STANCE[k] || f.base), t0 = planOdds(f, o, f.base).trade, better = k => od(k).trade > t0 * 1.04;
+  const top = ks => ks.reduce((b, k) => od(k).trade > od(b).trade ? k : b);
+  { const k = top(['rush', 'wait']); if (better(k)) adv.open = k; }
+  if (B.death || B.hunt || o.g.beast) { const k = top(['guard', 'all']); if (better(k)) adv.hurt = k; }
+  else if (f.base !== 'defensive') adv.hurt = 'guard';
+  const margin = (f.hp / o.hp) * t0;
+  if (!B.death && !B.hunt && margin > 1.5 && f.base !== 'showman') adv.ahead = 'show';
+  else if (better('finish')) adv.ahead = 'finish';
+  return adv;
 }
 
 function walkBy(f, ux, uy, mult, dt) {
@@ -569,13 +635,13 @@ function performMove(B, f, t, dx, dy, dist) {
   f.atkAnim = 1; f.slash = 0.12;
   if (!f.g.beast) {
     if (/trident|spear|hasta|lance|pilum/.test(String(f.c.weapon))) vfx(B, { k: 'jab', x: f.x, y: f.y, dir: f.facing, len: f.reach, dur: 0.14 });
-    else vfx(B, { k: 'arc', x: f.x, y: f.y, dir: f.facing, size: 0.55, col: '#efe8d2', dur: 0.16 });
-  }
+    else vfx(B, { k: 'swing', f, x: f.x, y: f.y, dir: f.facing, r: f.c.weapon === 'gladius' ? 20 : 19, col: '#efe8d2', dur: 0.17 });
+  } else vfx(B, { k: 'maul', kind: f.g.cls, x: f.x, y: f.y, dir: f.facing, dur: 0.26 });      // a beast's blow: what it struck with is seen in the air where it struck (drawVfx)
 }
 
 function updateFighter(B, f, dt) {
   if (f.pose && ((f.pose.t -= dt) <= 0 || out(f))) f.pose = null;
-  f.flash = Math.max(0, f.flash - dt);
+  f.flash = Math.max(0, f.flash - dt); f.hitT = Math.max(0, f.hitT - dt); f.slipT = Math.max(0, f.slipT - dt);
   f.atkAnim = Math.max(0, f.atkAnim - dt * 4);
   f.slash = Math.max(0, f.slash - dt);
   f.guard = Math.max(0, f.guard - dt);
@@ -620,7 +686,7 @@ function fighterAct(B, f, dt) {
         if (o === f.target) dd -= 6;
         if (o === f.hate) dd -= 30;
         if (f.team === 0 && o === B.marked) dd -= 45;      // the man the lanista has set the whole side on
-        if (f.planned) dd -= planLean(B, f, o);
+        if (f.planned || f.prey) dd -= planLean(B, f, o);
         if (o.hp < o.maxHp * 0.35) dd -= f.tactic === 'aggressive' || f.g.traits.includes('bloodthirsty') ? 22 : 9;
         if (o.snare > 0 || o.stun > 0.3) dd -= 8;
         const m = o.target;
@@ -698,7 +764,7 @@ function stepFx(B, dt) {
         const pool = p.drip && B.stains.find(q => q.pool && Math.abs(q.x - p.x) < 5 && Math.abs(q.y - p.y) < 2.5);
         if (pool) pool.pool = Math.min(5, pool.pool + 0.22);
         else if (p.drip && B.stains.length < 600) fxPool(B, p.x, p.y, 1.2);
-        else if (B.stains.length < 600) B.stains.push({ x: p.x, y: p.y, w: p.s === 3 ? 2 : 1, tall: p.s === 3 ? 1 : 0, t: B.clock });
+        else if (B.stains.length < 600) B.stains.push({ x: p.x, y: p.y, w: p.s === 3 ? 2 : 1, tall: p.s === 3 ? 1 : 0, t: B.clock, d: p.vx > 7 ? 1 : p.vx < -7 ? -1 : 0 });      // (d: which way it was going, for the shape of the mark it leaves: show.js)
       }
     }
   }
@@ -766,6 +832,10 @@ function stepIntro(B, dt) {
   }
 }
 
+// How far apart two living bodies are kept (below, where they are kept from stacking). No reach may be shorter than
+// this: whoever's is walks at his man and seldom gets a blow in, as the wolf did while its reach was 11. A boar's and a
+// wolf's are exactly this, so widening it by one would silence both; tools/test.js holds every reach to it.
+const BODY_GAP = 12;
 function stepBattle(B, dt) {
   if (B.kill) {                               // the picture is closing on a man about to die: nothing moves until it has
     B.kill.t += dt;
@@ -816,7 +886,7 @@ function stepBattle(B, dt) {
         if (p.to.state === 'windup') { p.to.state = 'ready'; p.to.move = null; }
         feed(B, `${p.from.g.name} nets ${p.to.g.name}`, p.from.team);
         if (p.ab) seesOpening(B, p.from, p.ab, p.to, was);
-      } else if (!out(p.to)) fxText(B, p.to, 'net misses', '#cfc6b4');
+      } else if (!out(p.to)) { fxText(B, p.to, 'net misses', '#cfc6b4'); vfx(B, { k: 'netdown', under: true, x: clamp(p.to.x + (p.to.x >= p.from.x ? 7 : -7), B.field.x0, B.field.x1), y: p.to.y + 1.5, dur: 1.9 }); }      // (and lies on the sand beyond him for a while: drawVfx)
     }
   }
   B.projs = B.projs.filter(p => !p.dead);
@@ -826,7 +896,7 @@ function stepBattle(B, dt) {
     const a = F[i], b = F[j];
     if (out(a) || out(b)) continue;
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
-    if (d < 12) { const push = (12 - d) / 2; a.x -= dx / d * push; a.y -= dy / d * push; b.x += dx / d * push; b.y += dy / d * push; }
+    if (d < BODY_GAP) { const push = (BODY_GAP - d) / 2; a.x -= dx / d * push; a.y -= dy / d * push; b.x += dx / d * push; b.y += dy / d * push; }
   }
   const alive = [0, 0], frac = [0, 0];
   for (const f of F) { if (!out(f)) alive[f.team]++; frac[f.team] += f.hp / f.maxHp; }
@@ -862,39 +932,60 @@ function shade(hex, f) {
 }
 
 // How a man's whole body moves when he uses an ability. castAbility (abilities.js) sets f.pose = { k, t, dur, fx, fy }:
-// k is the kind of movement, t counts down from dur, and fx, fy are where he started from (so that a rush is seen
-// crossing the sand, though the rules moved him at once). Returns where to draw him, how stretched, and what trails.
+// k is the kind of movement, t counts down from dur, and fx, fy are where he started from (the rules moved him at
+// once: what is seen of the crossing is what he leaves behind him). Returns where to draw him, how stretched, and what trails.
 function poseOf(f) {
   const p = f.pose;
-  if (!p || f.down || f.yielded) return null;
+  if (f.down || f.yielded) return null;
+  if (!p) {
+    // No ability: but a man who has just slipped a blow is seen to go. He is out of its way and back again in the
+    // time it takes: a skip off the sand, the way the blow was going (f.slipD), with the places he was a moment ago
+    // fading behind him as he goes. None of it moves him in the fight: it is where he is drawn. With his back to the
+    // wall he has nowhere to go (slipD nothing), and ducks under it where he stands.
+    if (!(f.slipT > 0) || f.snare > 0) return null;
+    const u = 1 - f.slipT / SLIP_TIME, b = Math.sin(Math.PI * Math.pow(u, 0.55)), ox = (f.slipD || 0) * 5 * b;
+    if (!f.slipD) return { ox: 0, oy: 0, sx: 1 + 0.08 * b, sy: 1 - 0.16 * b, flip: 1, lift: 0, ghosts: 0, gx: 0, gy: 0 };
+    return { ox, oy: 0, sx: 1, sy: 1, flip: 1, lift: 2.4 * b, ghosts: u < 0.5 ? 2 : 0, gx: -ox / 14, gy: 0, ga: 2 * (1 - u / 0.5) };
+  }
   const u = clamp(1 - p.t / p.dur, 0, 1), d = f.facing, S = Math.sin, PI = Math.PI;
   const P = { ox: 0, oy: 0, sx: 1, sy: 1, flip: 1, lift: 0, ghosts: 0, gx: -d, gy: 0 };
   const far = Math.hypot(p.fx || 0, p.fy || 0);
-  if (far > 1) {                                   // the run-in, over the first part of the move
-    const part = p.k === 'hop' ? 0.85 : 0.32, k = 1 - Math.min(1, u / part), e = k * k;
+  if (far > 1 && p.k === 'hop') {                  // a skip away from a man: seen crossing the sand, over most of the move
+    const k = 1 - Math.min(1, u / 0.85), e = k * k;
     P.ox += p.fx * 2 * e; P.oy += p.fy * 2 * e;
     if (k > 0.05) { P.ghosts = 3; P.gx = p.fx / far; P.gy = p.fy / far; }
+  } else if (far > 1) {
+    // A rush at a man. The blow lands the moment he is there, and what a blow does is seen at once: so he is drawn
+    // there, at the end of his run and not the beginning of it, with the places he came through going out behind
+    // him, the furthest the faintest. (To draw him still crossing the sand had the other man struck from ten paces
+    // off, and reeling before anyone had reached him.)
+    const k = 1 - Math.min(1, u / 0.34);
+    if (k > 0.04) { P.ghosts = far > 14 ? 5 : far > 6 ? 4 : 3; P.gx = p.fx / far; P.gy = p.fy / far; P.gs = clamp(far * 2 / (P.ghosts + 0.5), 5, 14); P.ga = Math.min(1, k * 1.5); }
   }
-  if (p.k === 'leap') {                            // up, and down on him with his whole weight
-    const a = S(Math.min(1, u / 0.62) * PI);
-    P.lift = a * 15; P.sy = 1 + a * 0.1; P.sx = 1 - a * 0.05;
-    if (u > 0.62) { const q = 1 - (u - 0.62) / 0.38; P.sy = 1 - 0.16 * q; P.sx = 1 + 0.12 * q; }
-  } else if (p.k === 'thrust') {                   // drawn back, then driven forward and held
-    const a = u < 0.22 ? -4 * (u / 0.22) : u < 0.42 ? -4 + 13 * ((u - 0.22) / 0.2) : 9 * (1 - (u - 0.42) / 0.58);
-    P.ox += d * a; if (u > 0.22 && u < 0.6) { P.sx = 1.1; P.sy = 0.96; P.ghosts = Math.max(P.ghosts, 2); }
+  // How his body goes with it. All of these begin where the blow lands, since that is when they begin to be seen
+  // (the making ready was the band across the picture, where there was one): what is left is the blow going through.
+  if (p.k === 'leap') {                            // he is in the air over him as it lands, comes down on it with his whole weight, and is up again
+    const a = Math.pow(Math.max(0, 1 - u / 0.2), 2);
+    P.lift = a * (far > 1 ? 8 : 11); P.sy = 1 + a * 0.1; P.sx = 1 - a * 0.05;
+    if (u > 0.2) { const q = Math.max(0, 1 - (u - 0.2) / 0.45); P.sy = 1 - 0.16 * q; P.sx = 1 + 0.12 * q; }
+  } else if (p.k === 'thrust') {                   // driven forward as it lands and held there, then drawn back
+    const a = u < 0.3 ? 1 : Math.pow(1 - (u - 0.3) / 0.7, 1.6);
+    P.ox += d * 6 * a; if (u < 0.3) { P.sx = 1.1; P.sy = 0.96; P.ghosts = Math.max(P.ghosts, 2); }
   } else if (p.k === 'spin') {                     // round on his heel, twice
     if (u < 0.86) P.flip = Math.floor(u * 9) % 2 ? -1 : 1;
     P.sx = 1 + 0.1 * S(u * PI); P.lift = 2 * S(u * PI);
-  } else if (p.k === 'flurry') {                   // in and out with every cut
-    P.ox += d * (3.5 * S(u * PI * 2 * (p.n || 2)) + 4 * S(u * PI)); P.ghosts = Math.max(P.ghosts, 2);
+  } else if (p.k === 'flurry') {                   // in with every cut and out between them: forward as each one lands, a beat apart (comboStep, in abilities.js), and back to his place after the last
+    const tt = u * p.dur, beat = 0.13, last = ((p.n || 2) - 0.5) * beat;
+    P.ox += d * (2.5 + 3.5 * Math.cos(Math.min(tt, last) / beat * 2 * PI)) * (tt < last ? 1 : Math.max(0, 1 - (tt - last) / 0.1)); P.ghosts = Math.max(P.ghosts, 2);
   } else if (p.k === 'brace') {                    // sets his feet and sinks behind his guard
     const a = S(Math.min(1, u * 1.6) * PI);
     P.sy = 1 - 0.15 * a; P.sx = 1 + 0.1 * a;
   } else if (p.k === 'surge') {                    // draws himself up
     const a = S(u * PI);
     P.sy = 1 + 0.13 * a; P.sx = 1 - 0.05 * a; P.lift = 3 * a;
-  } else if (p.k === 'throw') {                    // back on his heel, then the whole arm forward
-    P.ox += d * (u < 0.35 ? -5 * (u / 0.35) : -5 + 11 * S((u - 0.35) / 0.65 * PI * 0.5) - 6 * Math.max(0, (u - 0.7) / 0.3));
+  } else if (p.k === 'throw') {                    // the whole arm forward and his weight after it, as it leaves his hand; then back onto his heels
+    const a = Math.pow(1 - u, 1.8);
+    P.ox += d * 6 * a; P.sx = 1 + 0.07 * a; P.sy = 1 - 0.03 * a;
   } else if (p.k === 'hop') {                      // a skip out of reach
     P.lift = S(u * PI) * 9;
   }
@@ -903,19 +994,22 @@ function poseOf(f) {
 function drawFighter(ctx, f, o) {
   const P = poseOf(f);
   if (!P) return drawSprite(ctx, o);
-  const x = o.x + P.ox, y = o.y + P.oy, none = { len: 0, a: 0 };
-  for (let i = P.ghosts; i >= 1; i--) {            // where he was a moment ago
-    ctx.globalAlpha = 0.2 - i * 0.045;
-    drawSprite(ctx, Object.assign({}, o, { x: x + P.gx * i * 7, y: y + P.gy * i * 7 - P.lift, shadow: none, flash: 0, light: null }));
+  const x = o.x + P.ox, y = o.y + P.oy, none = { len: 0, a: 0 }, air = P.lift > 1;
+  for (let i = P.ghosts, gs = P.gs || 7; i >= 1; i--) {            // where he was a moment ago (P.gs: how far apart those places are; P.ga: how much of them is left)
+    ctx.globalAlpha = clamp(0.27 * (1 - (i - 1) / (P.ghosts + 0.6)) * (P.ga === undefined ? 1 : P.ga), 0, 1);
+    drawSprite(ctx, Object.assign({}, o, { x: x + P.gx * i * gs, y: y + P.gy * i * gs - P.lift * Math.max(0, 1 - i * 0.3), shadow: none, flash: 0, light: null, plain: true }));      // (plain: himself and no dark line, which laid one over another went to a smudge)
   }
   ctx.globalAlpha = 1;
-  if (P.lift > 1) {                                // his shadow stays on the sand, and shrinks as he rises
+  // Off the ground, what is dark under his feet stays on the sand, and shrinks as he rises; and where he throws a
+  // shadow of his own shape that stays down too, and comes away from his feet (sh.air: how far he is above the sand).
+  const sil = air && o.shadow && o.shadow.sil && o.shadow.a > 0;
+  if (air) {
     const w = Math.round(9 - P.lift * 0.25);
-    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(Math.round(x) - w, Math.round(y) - 1, w * 2, 2);
+    ctx.fillStyle = sil ? `rgba(0,0,0,${(o.shadow.a * 0.8).toFixed(3)})` : 'rgba(0,0,0,.22)'; ctx.fillRect(Math.round(x) - w, Math.round(y) - 1, w * 2, 2);
   }
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y - P.lift)); ctx.scale(P.sx, P.sy);
-  drawSprite(ctx, Object.assign({}, o, { x: 0, y: 0, facing: o.facing * P.flip, shadow: P.lift > 1 ? none : o.shadow }));
+  drawSprite(ctx, Object.assign({}, o, { x: 0, y: 0, facing: o.facing * P.flip, shadow: !air ? o.shadow : sil ? Object.assign({}, o.shadow, { air: P.lift / P.sy }) : none }));
   ctx.restore();
 }
 
@@ -935,6 +1029,11 @@ function drawSprite(ctx, o) {
   if (beast) beastRects(o); else spriteRects(o);
   const n = S.n, X = S.x, Y = S.y, W = S.w, H = S.h, C = S.c, I = S.ink;
   if (o.lightOnly) { if (o.light) sprLight(ctx, o.light); return; }      // (nothing of him but the light on him: for whoever lays it on after the dark has come down over the picture, as the yard does)
+  // (thrown: he throws a shadow of his own shape, sprShadow; a man lying flat keeps the pool he lies in. M: where he
+  // is, found once for the shadow and for the light on him.)
+  const sh = o.shadow, thrown = !!sh && !!sh.sil && sh.a > 0 && !o.solid && !o.plain && !(o.down && !o.falling);
+  const M = thrown || (o.light && !o.solid && !(o.flash > HIT_WHITE)) ? sprGrid() : null;
+  if (thrown && M) sprShadow(ctx, sh, Math.round(o.y + (sh.air || 0)), M);      // (sh.air: he is off the ground by so much, and his shadow is not)
   if (!o.plain && !(beast && o.solid)) {
     ctx.fillStyle = SPRITE_INK;
     for (let e = 0; e < 4; e++) { const dx = SPRITE_EDGE[e][0], dy = SPRITE_EDGE[e][1]; for (let i = 0; i < n; i++) if (I[i]) ctx.fillRect(X[i] + dx, Y[i] + dy, W[i], H[i]); }
@@ -942,7 +1041,100 @@ function drawSprite(ctx, o) {
   if (o.solid) { ctx.fillStyle = o.solid; for (let i = 0; i < n; i++) if (I[i]) ctx.fillRect(X[i], Y[i], W[i], H[i]); return; }
   let last = null;
   for (let i = 0; i < n; i++) { if (C[i] !== last) ctx.fillStyle = last = C[i]; ctx.fillRect(X[i], Y[i], W[i], H[i]); }
-  if (o.light && !(o.flash > HIT_WHITE)) sprLight(ctx, o.light);
+  if (o.light && !(o.flash > HIT_WHITE)) sprLight(ctx, o.light, M);
+  if (o.snare > 0) sprNet(ctx, o, M || sprGrid());
+}
+// A man in the net, or a beast. It was thrown over him and hangs from him, so it has his shape and not a box's: it
+// begins at the top of him, each row of it runs from just outside one edge of him to just outside the other and can
+// only widen as it goes down, and at his feet it lies out a little way on the ground, where its weights are. Its
+// meshes are diamonds, the cords crossing at a knot, and it is not still while he fights it. (M: where he is,
+// sprGrid. It goes no further to either side of his middle than a net would, so that a spear held out does not
+// carry it away with it.)
+const NET_CORD = 'rgba(226,214,176,.8)', NET_RIM = '#d9cba2', NET_KNOT = '#f6eed6', NET_LEAD = '#5d5443';
+function sprNet(ctx, o, M) {
+  if (!M) return;
+  const g = _lg, x0 = M.x0, y0 = M.y0, w = M.w, h = M.h, a = o.g.beast ? BEAST_ART[o.g.cls] : null;
+  const mid = Math.round(o.x), gy = Math.round(o.y), half = a ? (a.bw >> 1) + a.hw + 3 : 11, tug = Math.sin((o.clock || 0) * 11) > 0.35 ? 1 : 0;
+  let lo = 1e9, hi = -1e9, L = 0, R = -1;
+  for (let y = 0; y < h; y++) {
+    let p = -1, q = -1; for (let x = 0, r = y * w; x < w; x++) if (g[r + x]) { if (p < 0) p = x; q = x; }
+    if (p >= 0) { lo = Math.min(lo, x0 + p - 1); hi = Math.max(hi, x0 + q + 1); }
+    if (hi < lo) continue;
+    const l = Math.max(lo, mid - half), r = Math.min(hi, mid + half), py = y0 + y, v = py - gy + 80;
+    for (let px = l; px <= r; px++) {
+      const u = px - mid + tug + 80, s = (u + v) % 5 === 0, t = (u - v + 160) % 5 === 0, edge = (px < L || px > R) && R >= L;      // (edge: where it steps out to go round more of him, the cord that runs along the step)
+      if (!s && !t && !edge) continue;
+      ctx.fillStyle = s && t ? NET_KNOT : NET_CORD; ctx.fillRect(px, py, 1, 1);
+    }
+    L = l; R = r;
+  }
+  if (R < L) return;
+  ctx.fillStyle = NET_CORD; for (let px = L - 2; px <= R + 2; px++) if ((px - mid + tug) & 1) ctx.fillRect(px, gy + ((px - mid + 80) % 3 === 0 ? 1 : 0), 1, 1);      // what of it lies on the ground
+  ctx.fillStyle = NET_LEAD; ctx.fillRect(L - 3, gy, 2, 1); ctx.fillRect(R + 2, gy, 2, 1); ctx.fillRect(mid - 1, gy + 1, 2, 1);
+}
+// A net in the air. It leaves his hand a bundle and opens as it goes: a round of mesh, never the same shape twice,
+// with its weights going round the rim of it; it rises and comes down over the other man's head, and what is dark on
+// the sand under it keeps pace. One that is going to miss goes long, and comes down on the sand beyond him.
+function drawNets(ctx, B) {
+  for (const p of B.projs) {
+    const k = clamp(p.k || 0, 0, 1), dir = p.to.x >= p.from.x ? 1 : -1, x0 = p.from.x * 2 + p.from.facing * 7, y0 = p.from.y * 2;
+    const x1 = (p.hit ? p.to.x : clamp(p.to.x + dir * 7, B.field.x0, B.field.x1)) * 2, y1 = (p.hit ? p.to.y : p.to.y + 1.5) * 2, up0 = 26, up1 = p.hit ? 30 : 3;
+    const gx = Math.round(x0 + (x1 - x0) * k), gy = Math.round(y0 + (y1 - y0) * k), cx = gx, cy = Math.round(gy - (up0 + (up1 - up0) * k) - Math.sin(k * Math.PI) * 13);
+    const rx = Math.round(3 + 8 * Math.min(1, 0.2 + k * 1.25)), ry = Math.max(2, Math.round(rx * (0.62 + 0.2 * Math.sin(k * 7))));
+    const hwAt = yy => Math.abs(yy) > ry ? -1 : Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry + 0.5))));
+    ctx.fillStyle = 'rgba(0,0,0,.15)';
+    for (let yy = -2; yy <= 2; yy++) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / 6.5)); ctx.fillRect(gx - hw, gy + yy, hw * 2, 1); }
+    for (let yy = -ry; yy <= ry; yy++) {
+      const hw = hwAt(yy), out = hwAt(yy + (yy < 0 ? -1 : 1));
+      for (let xx = -hw; xx <= hw; xx++) {
+        const rim = Math.abs(xx) >= hw || Math.abs(xx) > out, s = (xx + yy + 80) % 4 === 0, t = (xx - yy + 80) % 4 === 0;
+        if (!rim && !s && !t) continue;
+        ctx.fillStyle = rim ? NET_RIM : s && t ? NET_KNOT : NET_CORD; ctx.fillRect(cx + xx, cy + yy, 1, 1);
+      }
+    }
+    ctx.fillStyle = NET_LEAD;
+    for (let i = 0; i < 5; i++) { const an = k * 9 + i * 1.2566; ctx.fillRect(Math.round(cx + Math.cos(an) * (rx + 1)) - 1, Math.round(cy + Math.sin(an) * (ry + 1)), 2, 2); }
+  }
+}
+// Where a figure is, on a small grid: 1 wherever any part of his body lies. The list of rectangles he was drawn from
+// (_spr) is laid down on it. The light on him and the shadow he throws are both found from it. It gives back where
+// the grid lies in the picture and how big it is (always the same object), or nothing if he is too big for the grid.
+const _lg = new Uint8Array(128 * 96), _lgAt = { x0: 0, y0: 0, w: 0, h: 0 };
+function sprGrid() {
+  const S = _spr, n = S.n, X = S.x, Y = S.y, W = S.w, H = S.h, I = S.ink, g = _lg;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < n; i++) if (I[i]) { if (X[i] < x0) x0 = X[i]; if (Y[i] < y0) y0 = Y[i]; if (X[i] + W[i] > x1) x1 = X[i] + W[i]; if (Y[i] + H[i] > y1) y1 = Y[i] + H[i]; }
+  x0 = Math.floor(x0); y0 = Math.floor(y0); const w = Math.ceil(x1) - x0, h = Math.ceil(y1) - y0;
+  if (!(w > 0 && h > 0) || w > 128 || h > 96) return null;
+  g.fill(0, 0, w * h);
+  for (let i = 0; i < n; i++) if (I[i]) { const ax = Math.max(0, Math.round(X[i]) - x0), bx = Math.min(w, Math.round(X[i] + W[i]) - x0), by = Math.min(h, Math.round(Y[i] + H[i]) - y0); if (bx > ax) for (let y = Math.max(0, Math.round(Y[i]) - y0); y < by; y++) g.fill(1, y * w + ax, y * w + bx); }
+  const M = _lgAt; M.x0 = x0; M.y0 = y0; M.w = w; M.h = h;
+  return M;
+}
+// The shadow a figure throws. Not only what is dark under his feet, but his own shape laid along the ground away from
+// the light: flat, and drawn out further the lower the sun stands (sh.len), so that late in the day a raised sword, a
+// spear or the crest of a helm is seen lying on the sand beside him. It falls a little toward the rail as well as to
+// the side, as the shade of the wall does; so it lies in front of his feet and under whoever stands nearer. Every dot
+// of it is laid once, so it is of one darkness throughout (sh.a). sh.dir: which way, less than nothing to the left.
+// gy: the ground under him, in the picture. M: where he is (sprGrid).
+const _sg = new Uint8Array(240 * 20);
+function sprShadow(ctx, sh, gy, M) {
+  const g = _lg, s = _sg, x0 = M.x0, y0 = M.y0, w = M.w, h = M.h;
+  const low = clamp(((sh.len || 0) - 2) / 12, 0, 1), kx = clamp(0.1 + (sh.len || 0) * 0.062, 0.1, 1.15) * (sh.dir < 0 ? -1 : 1), ky = 0.11 + 0.17 * low, top = gy - y0; if (top <= 0) return;
+  const reach = Math.ceil(top * Math.abs(kx)) + 1, sw = w + reach, rows = Math.min(20, Math.floor(top * ky) + 1), ox = kx < 0 ? reach : 0;
+  if (sw > 240) return;
+  s.fill(0, 0, sw * rows);
+  for (let y = 0; y < h; y++) {
+    const up = gy - (y0 + y); if (up <= 0) break;      // (what is at the ground or under it throws nothing)
+    const r = Math.min(rows - 1, Math.floor(up * ky)) * sw + ox + Math.round(up * kx);
+    for (let x = 0, q = y * w; x < w; x++) if (g[q + x]) s[r + x] = 1;
+  }
+  ctx.fillStyle = 'rgba(0,0,0,' + sh.a + ')';
+  for (let r = 0; r < rows; r++) for (let x = 0, q = r * sw; x < sw; x++) {
+    if (!s[q + x]) continue;
+    let e = x + 1; while (e < sw && s[q + e]) e++;
+    ctx.fillRect(x0 - ox + x, gy + r, e - x, 1); x = e;
+  }
 }
 // The light on a figure. He is painted in his own colours whatever the hour; what tells where the light is, is his
 // edge: bright along the side the sun or a flame is on, a little along the top of him when the light is overhead,
@@ -951,15 +1143,10 @@ function drawSprite(ctx, o) {
 // between an arm and his body, or between his legs, it comes through and lights the far limb as well.
 // L: la, lc: how strong the light on his left is, 0 to 1, and its colour as r,g,b; ra, rc: on his right; ta, tc:
 // from above. Whoever draws him works it out (in a fight, drawBattle); with no L he is drawn as he always was.
-const _lg = new Uint8Array(128 * 96);
-function sprLight(ctx, L) {
-  const S = _spr, n = S.n, X = S.x, Y = S.y, W = S.w, H = S.h, I = S.ink, g = _lg;
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (let i = 0; i < n; i++) if (I[i]) { if (X[i] < x0) x0 = X[i]; if (Y[i] < y0) y0 = Y[i]; if (X[i] + W[i] > x1) x1 = X[i] + W[i]; if (Y[i] + H[i] > y1) y1 = Y[i] + H[i]; }
-  x0 = Math.floor(x0); y0 = Math.floor(y0); const w = Math.ceil(x1) - x0, h = Math.ceil(y1) - y0;
-  if (!(w > 0 && h > 0) || w > 128 || h > 96) return;
-  g.fill(0, 0, w * h);
-  for (let i = 0; i < n; i++) if (I[i]) { const ax = Math.max(0, Math.round(X[i]) - x0), bx = Math.min(w, Math.round(X[i] + W[i]) - x0), by = Math.min(h, Math.round(Y[i] + H[i]) - y0); if (bx > ax) for (let y = Math.max(0, Math.round(Y[i]) - y0); y < by; y++) g.fill(1, y * w + ax, y * w + bx); }
+// (M: where he is, if whoever asks has found it already: sprGrid.)
+function sprLight(ctx, L, M) {
+  M = M || sprGrid(); if (!M) return;
+  const g = _lg, x0 = M.x0, y0 = M.y0, w = M.w, h = M.h;
   // dx: which way the light comes from, across (-1 from the left, 1 from the right) or 0 from above; deep: how far in from the edge (0, or 1 for the pixel behind it)
   // (L.mask, where whoever draws him has kept what has since been painted over him: x, y, w, h, and m, which is 1
   // wherever he is hidden. No light is laid there. A place in the town keeps one for each of its people: places.js.)
@@ -983,10 +1170,14 @@ function sprLight(ctx, L) {
   edge(L.tc, L.ta || 0, 0, 0);
 }
 function spriteRects(o) {
-  // o: {x,y,facing,g,team,col,colD,moving,walk,clock,atkAnim,windup,windP,recoil,bash,guard,flash,down,falling,yielded,snare,cheer,shadow,solid}
+  // o: {x,y,facing,g,team,col,colD,moving,walk,clock,atkAnim,windup,windP,recoil,hit,slip,dazed,bash,guard,flash,down,falling,yielded,snare,cheer,shadow,solid}
   const g = o.g, c = CLASSES[g.cls], cls = g.cls, d = o.facing;
   const look = gearLook(g), armorT = look.armor, weaponT = look.weapon;
-  const X = Math.round(o.x), Y = Math.round(o.y) - (o.cheer && Math.sin(o.cheer * 9) > 0.3 ? 2 : 0);
+  const kneel = o.yielded || o.falling, upright = !kneel && !o.cheer && !(o.down && !o.falling);
+  const striking = upright && !o.windup && o.atkAnim > 0.45;
+  // A blow is made with the whole body: he comes forward with it onto his front foot, and is a moment going back.
+  const adv = !upright || o.windup ? 0 : striking ? 2 : o.atkAnim > 0.2 ? 1 : 0;
+  const X = Math.round(o.x) + d * adv, Y = Math.round(o.y) - (o.cheer && Math.sin(o.cheer * 9) > 0.3 ? 2 : 0);
   const white = o.flash > HIT_WHITE, hurtK = o.flash > 0 && !white ? o.flash / HIT_WHITE : 0;
   let lean = 0;       // sideways shift of everything above the hips: into a blow, back from a hit
   let inked = 1;      // whether what is being drawn is body, and so has the dark line round it
@@ -1015,12 +1206,15 @@ function spriteRects(o) {
 
   // shadow: a pool under the feet, drawn out along the ground when the light is low (to the right; or, where the
   // light comes from the right, sh.dir less than nothing, to the left)
+  // (Where he throws a shadow of his own shape, sh.sil, that is laid by drawSprite, sprShadow, and here there is only
+  // what is dark under his feet; a man lying flat has the whole pool still.)
   const sh = o.shadow || { len: 0, a: 0.2 };
-  if (sh.a > 0) {
-    const sc = `rgba(0,0,0,${sh.a})`, lf = sh.dir < 0 ? sh.len : 0;
-    sprPut(X - 9 - lf, Y - 2, 18 + sh.len, 3, sc, 0); sprPut(X - 6 - lf, Y + 1, 12 + sh.len, 1, sc, 0);
+  if (sh.a > 0 && !sh.air) {                  // (off the ground, sh.air, what is dark under him is left on the sand: drawFighter)
+    const own = !!sh.sil && !o.solid && !o.plain && !(o.down && !o.falling), len = own ? 0 : sh.len;
+    const sc = `rgba(0,0,0,${own ? (sh.a * 0.7).toFixed(3) : sh.a})`, lf = sh.dir < 0 ? len : 0;
+    sprPut(X - 9 - lf, Y - 2, 18 + len, 3, sc, 0); sprPut(X - 6 - lf, Y + 1, 12 + len, 1, sc, 0);
     sprPut(X - 5, Y - 1, 10, 2, `rgba(0,0,0,${(sh.a * 0.9).toFixed(3)})`, 0);      // darkest right under his feet
-    if (sh.len) { sprPut(sh.dir < 0 ? X - 7 - sh.len : X - 5, Y - 3, 12 + sh.len, 1, sc, 0); sprPut(sh.dir < 0 ? X - 12 - sh.len : X + 9 + sh.len, Y - 2, 3, 2, sc, 0); }
+    if (len) { sprPut(sh.dir < 0 ? X - 7 - len : X - 5, Y - 3, 12 + len, 1, sc, 0); sprPut(sh.dir < 0 ? X - 12 - len : X + 9 + len, Y - 2, 3, 2, sc, 0); }
   }
 
   // ---- lying on the sand ----
@@ -1039,20 +1233,31 @@ function spriteRects(o) {
   }
 
   // ---- pose ----
-  const kneel = o.yielded || o.falling;
   const ph = (o.walk || 0) * Math.PI / 2;                       // walk cycle: one stride every four units of o.walk
-  const by = kneel ? 8 : (o.moving ? (Math.abs(Math.sin(ph)) > 0.7 ? 1 : 0) : (Math.sin((o.clock || 0) * (o.hurt >= 2 ? 5.4 : 2.6)) > 0.55 ? 1 : 0));      // breathing: a badly hurt man pants
-  const striking = !kneel && !o.cheer && !o.windup && o.atkAnim > 0.45;
+  // What has just happened to him shows in his whole body for a moment after. Struck (o.hit: one at the instant of the
+  // blow, falling to nothing), he is bent back from it, head furthest, his rear foot thrown out behind to hold him
+  // up, his sword arm dropped and his guard beaten down. Slipping a blow (o.slip, the same; less than nothing if it
+  // came from behind him, and he goes forward from it), he sways out of its way. Gathered to strike, at the top of
+  // his wind-up, he is down and back; and the blow takes him down onto his front knee. A man reeling or stunned
+  // (o.dazed) is not steady on his feet, and his head goes a beat behind him.
+  const free = upright && !striking && !o.windup, hitK = free ? o.hit || 0 : 0;
+  const struck = hitK > 0.2, slips = free && !struck && Math.abs(o.slip || 0) > 0.2 ? (o.slip < 0 ? -1 : 1) : 0, coil = !!o.windup && !kneel && (o.windP === undefined ? 1 : o.windP) > 0.55;
+  const dz = o.dazed && free && !struck ? Math.round(Math.sin((o.clock || 0) * 4.2) * 1.3) : 0;
+  const sink = striking || coil || hitK > 0.55 ? 1 : 0;
+  const by = kneel ? 8 : sink ? sink : (o.moving ? (Math.abs(Math.sin(ph)) > 0.7 ? 1 : 0) : (Math.sin((o.clock || 0) * (o.hurt >= 2 ? 5.4 : 2.6)) > 0.55 ? 1 : 0));      // breathing: a badly hurt man pants
   // lean forward on the move and into a blow; rock back while winding up or when struck
-  const leanAmt = kneel ? 0 : (o.moving ? 1 : 0) + (striking ? 2 : o.atkAnim > 0 && !o.windup ? 1 : 0) - (o.windup ? 1 : 0) - Math.round((o.recoil || 0) * 2) + (o.hurt >= 3 && !striking && !o.windup && !o.cheer ? 1 : 0);      // and stoops
-  const sway = (o.moving ? -1 : 0) + (Math.sin((o.clock || 0) * 3.1 + seed) > 0.6 ? -1 : 0) - (striking ? 1 : 0);   // crests and plumes trail behind
+  const leanAmt = kneel ? 0 : clamp((o.moving ? 1 : 0) + (striking ? 3 : o.atkAnim > 0 && !o.windup ? 1 : 0) - (o.windup ? (coil ? 2 : 1) : 0) - Math.round((o.recoil || 0) * 2) + (o.hurt >= 3 && free && !struck ? 1 : 0) - (struck ? (hitK > 0.6 ? 2 : 1) : 0) - slips * 2 + dz, -3, 3);      // (hurt >= 3: and stoops)
+  const headLean = striking ? 1 : struck ? (hitK > 0.45 ? -1 : 0) : slips ? -slips : dz || (o.dazed && free) ? Math.round(Math.sin((o.clock || 0) * 4.2 - 1.1)) - dz : 0;
+  const sway = (o.moving ? -1 : 0) + (Math.sin((o.clock || 0) * 3.1 + seed) > 0.6 ? -1 : 0) - (striking ? 1 : 0) + (hitK > 0.5 ? 2 : 0);   // crests and plumes trail behind, and are thrown forward when his head goes back
 
   // ---- legs ----
   const greave = (x, lift, tall) => { P(x, (tall ? -10 : -8) - lift, 4, tall ? 9 : 7, legM); P(x + 1, (tall ? -10 : -8) - lift, 1, tall ? 9 : 7, legML); };
-  const leg = (x, lift, back, gr) => {
-    P(x, -13, 4, 7, back ? skinD : skin);
+  // (knee: how far his thigh is set off from his shin, when the leg is not straight under him: stretched out behind
+  // him in a lunge, or thrown back to hold him up. The thigh is shorter by as much as he is down on his knees, sink.)
+  const leg = (x, lift, back, gr, knee) => {
+    P(x + knee, -13 + sink, 4, 7 - sink, back ? skinD : skin);
     P(x, -7 - lift, 4, 6, back ? skinD : skin);
-    if (!back) P(x + 3, -13, 1, 12 - lift, skinD);
+    if (!back) { P(x + knee + 3, -13 + sink, 1, 6 - sink, skinD); P(x + 3, -7 - lift, 1, 6, skinD); }
     if (gr) greave(x, lift, gr === 2); else { P(x, -5 - lift, 4, 1, leather); P(x, -3 - lift, 4, 1, leather); }
     P(x, -2 - lift, 5, 2, leather); P(x, -1 - lift, 6, 1, shade(leather, 0.7));
   };
@@ -1060,16 +1265,19 @@ function spriteRects(o) {
     P(-9, -3, 10, 3, skinD); P(-11, -3, 2, 3, leather);       // rear shin flat on the sand
     P(-1, -8, 4, 6, skin); P(1, -3, 6, 3, skin); P(6, -2, 3, 2, leather);
   } else {
-    const fdx = o.moving ? Math.round(Math.sin(ph) * 2.5) : striking ? 2 : 0;       // a stride, or a step into the blow
+    // a stride; or a lunge, the front foot well out and the rear one left where it was, the leg stretched behind him
+    // (his whole body has come forward by adv); or, struck, the rear foot thrown back
+    // (a blow is nearly always struck on the move: the lunge is held through it all the same, and his stride taken up again after)
+    const walks = o.moving && !striking, still = !walks, fdx = walks ? Math.round(Math.sin(ph) * 2.5) : striking ? 3 : adv ? 1 : 0, rdx = walks ? fdx : adv + (struck ? 2 : 0);
     const gFront = cls === 'murmillo' ? 1 : (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
     const gBack = (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
-    leg(-4 - fdx, o.moving ? Math.max(0, Math.round(-Math.cos(ph) * 1.6)) : 0, true, gBack);
-    leg(0 + fdx, o.moving ? Math.max(0, Math.round(Math.cos(ph) * 1.6)) : 0, false, gFront);
+    leg(-4 - rdx, walks ? Math.max(0, Math.round(-Math.cos(ph) * 1.6)) : 0, true, gBack, still ? (striking ? 2 : struck || adv ? 1 : 0) : 0);
+    leg(0 + fdx, walks ? Math.max(0, Math.round(Math.cos(ph) * 1.6)) : 0, false, gFront, striking ? -1 : 0);
   }
 
   // ---- hips and belt ----
-  P(-5, -16 + (kneel ? 8 : 0), 10, 4, cloth); P(-5, -13 + (kneel ? 8 : 0), 10, 1, clothD);
-  if (!kneel) { const fl = o.moving ? Math.round(Math.sin(ph + 1.2)) : 0; P(1 + fl, -12, 3, 3, cloth); P(1 + fl, -9, 3, 1, clothD); }
+  P(-5, -16 + (kneel ? 8 : sink), 10, 4, cloth); P(-5, -13 + (kneel ? 8 : sink), 10, 1, clothD);
+  if (!kneel) { const fl = striking ? 1 : o.moving ? Math.round(Math.sin(ph + 1.2)) : 0; P(1 + fl, -12 + sink, 3, 3, cloth); P(1 + fl, -9 + sink, 3, 1, clothD); }
   lean = leanAmt;
   P(-5, -18 + by, 10, 2, team); P(-5, -17 + by, 10, 1, teamD);
   P(-3, -18 + by, 1, 1, gold); P(0, -18 + by, 1, 1, gold); P(3, -18 + by, 1, 1, gold);
@@ -1106,6 +1314,7 @@ function spriteRects(o) {
   if (o.hamstrung && !kneel) { P(0, -9, 3, 2, '#a3261b'); P(1, -7, 1, 3, '#7a1a12'); }
 
   // ---- head ----
+  lean = leanAmt + headLean;
   if (helmed) {
     P(-4, -38 + by, 8, 5, metal); P(-3, -38 + by, 5, 1, metalL); P(-2, -37 + by, 2, 1, metalL); P(-4, -38 + by, 1, 5, metalD);
     P(-3, -33 + by, 7, 4, metal); P(1, -33 + by, 3, 3, metalD);
@@ -1138,6 +1347,7 @@ function spriteRects(o) {
     }
   }
 
+  lean = leanAmt;
   if (kneel) {
     // weapon and shield dropped
     L(7, -1, 15, -1, 1, blade); P(6, -2, 1, 2, hilt);
@@ -1155,11 +1365,13 @@ function spriteRects(o) {
       windup: { e: [-4, -25], h: [-7, -27], v: [0.97, -0.24] },
       strike: { e: [4, -24],  h: [9, -24],  v: [1, 0] },
       cheer:  { e: [-1, -31], h: [1, -36],  v: [0, -1] },
+      reel:   { e: [1, -21],  h: [4, -19],  v: [0.9, 0.44] },       // struck: his point drops
     } : {
       idle:   { e: [-4, -22], h: [-5, -26], v: [0.22, -0.97] },     // sword held high behind the shoulder
       windup: { e: [-4, -25], h: [-6, -29], v: [-0.35, -0.94] },
       strike: { e: [3, -24],  h: [8, -24],  v: [1, 0] },
       cheer:  { e: [-1, -31], h: [1, -36],  v: [0, -1] },
+      reel:   { e: [0, -21],  h: [3, -18],  v: [0.64, 0.77] },      // struck: his sword arm drops, the blade hanging
     };
     const mix = (a, b, t) => ({ e: [a.e[0] + (b.e[0] - a.e[0]) * t, a.e[1] + (b.e[1] - a.e[1]) * t], h: [a.h[0] + (b.h[0] - a.h[0]) * t, a.h[1] + (b.h[1] - a.h[1]) * t], v: [a.v[0] + (b.v[0] - a.v[0]) * t, a.v[1] + (b.v[1] - a.v[1]) * t] });
     const ease = t => t * t * (3 - 2 * t);
@@ -1168,6 +1380,7 @@ function spriteRects(o) {
     else if (o.windup) A = mix(K.idle, K.windup, ease(o.windP === undefined ? 1 : o.windP));
     else if (o.atkAnim > 0.45) A = K.strike;
     else if (o.atkAnim > 0) A = mix(K.strike, K.idle, ease(1 - o.atkAnim / 0.45));
+    if (struck) A = mix(A, K.reel, ease(Math.min(1, hitK * 1.6)));
     A = { e: [Math.round(A.e[0]), Math.round(A.e[1])], h: [Math.round(A.h[0]), Math.round(A.h[1])], v: A.v };
     const vn = Math.hypot(A.v[0], A.v[1]) || 1;
     const hx = A.h[0], hy = A.h[1] + by;
@@ -1199,19 +1412,15 @@ function spriteRects(o) {
     L(-1, -26 + by, A.e[0], A.e[1] + by, 3, arm); L(A.e[0], A.e[1] + by, hx, hy, 3, arm);
     if (manica) P(A.e[0] - 1, A.e[1] + by - 1, 3, 1, armD);
     P(hx - 1, hy - 1, 3, 3, skin); P(hx - 1, hy + 1, 3, 1, skinD);
-    if (striking && o.atkAnim > 0.55) {          // the sweep of the blow: a fading trail from the wind-up to the strike
-      const reach = long ? 16 : c.weapon === 'gladius' ? 9 : 7;
+    if (striking && o.atkAnim > 0.55) {          // a tick of light at the point, where the blow stopped (the way it came is drawn over him: drawVfx, 'swing')
       inked = 0;
-      for (let i = 1; i <= 5; i++) {
-        const t = i / 6, m = mix(K.windup, K.strike, t), n = Math.hypot(m.v[0], m.v[1]) || 1;
-        P(Math.round(m.h[0] + m.v[0] / n * reach), Math.round(m.h[1] + by + m.v[1] / n * reach - Math.sin(t * Math.PI) * 3), 2, 2, `rgba(255,255,255,${(0.1 + t * 0.5).toFixed(2)})`);
-      }
       P(Math.round(tx) + 1, Math.round(ty) - 3, 1, 7, 'rgba(255,255,255,.8)');
       inked = 1;
     }
 
     // ---- off hand: shield, net or second blade ----
-    const so = o.bash ? 4 : o.guard > 0 ? 2 : 0, sy = (o.guard > 0 ? -3 : 0) + by + (o.moving && Math.sin(ph * 2) > 0.2 ? 1 : 0);      // the shield rides with his stride
+    // (struck, his guard is beaten down and open: it stays where it was while he goes back from it, and drops)
+    const so = o.bash ? 4 : o.guard > 0 ? 2 : struck ? 2 : 0, sy = (o.guard > 0 ? -3 : struck ? 2 : 0) + by + (o.moving && Math.sin(ph * 2) > 0.2 ? 1 : 0);      // the shield rides with his stride
     if (cls === 'murmillo') {
       const sx = 4 + so;
       P(sx, -29 + sy, 6, 19, teamD); P(sx + 1, -28 + sy, 4, 17, team); P(sx + 1, -28 + sy, 1, 17, teamL);
@@ -1246,28 +1455,48 @@ function spriteRects(o) {
     }
   }
 
-  lean = 0;
-  // ---- snared in the net ----
-  if (o.snare > 0) {
-    for (let i = -10; i <= 10; i += 4) sprPut(X + i, Y - 38, 1, 38, 'rgba(232,220,180,.75)', 0);
-    for (let j = -38; j <= -2; j += 5) sprPut(X - 10, Y + j, 21, 1, 'rgba(232,220,180,.75)', 0);
-  }
+  lean = 0;      // (a man in the net: the net is laid over him once he is drawn, by drawSprite, which knows his shape: sprNet)
 }
 
 // ---------- beasts ----------
 // bw/bh body, lh/lw legs, hw/hh head, hy head height relative to the back, tail style
+// The beasts are drawn to a man's measure. He stands 38 high to the crown of his head, which makes a pixel a little under
+// two inches; and by that a great bear's back comes to his chest, its shoulders stand nearly as high as his own, and
+// from nose to rump it is longer than he is tall; a lion's back is at his waist and its mane at his chest, a boar's
+// is at his hip, and a wolf's a little under that. (They were drawn at some two thirds of this: the bear a large dog,
+// the lion and the wolf no higher than a man's knee.)
+// back: so long a body is set that far back from the spot the beast stands on. Its head then comes as near a man as
+// it did when the beast was small and no nearer, the rest of it is behind, and the spot it stands on is near the middle
+// of its length.
 const BEAST_ART = {
-  boar: { col: '#5e4636', bw: 18, bh: 9, lh: 4, lw: 3, hw: 7, hh: 7, hy: 3, tail: 0 },
-  wolf: { col: '#8b8e94', bw: 17, bh: 6, lh: 6, lw: 2, hw: 6, hh: 5, hy: -2, tail: 1 },
-  lion: { col: '#c9974a', bw: 20, bh: 8, lh: 7, lw: 3, hw: 7, hh: 7, hy: -3, tail: 2, mane: '#8a5a22' },
-  bear: { col: '#6b4a2e', bw: 22, bh: 12, lh: 6, lw: 4, hw: 8, hh: 8, hy: 1, tail: 0 },
+  boar: { col: '#5e4636', bw: 27, bh: 13, lh: 6, lw: 4, hw: 10, hh: 10, hy: 4, tail: 0, back: 7 },
+  wolf: { col: '#8b8e94', bw: 23, bh: 8, lh: 9, lw: 3, hw: 8, hh: 7, hy: -3, tail: 1, back: 5 },
+  lion: { col: '#c9974a', bw: 30, bh: 11, lh: 11, lw: 4, hw: 10, hh: 10, hy: -4, tail: 2, mane: '#8a5a22', back: 8 },
+  bear: { col: '#6b4a2e', bw: 36, bh: 16, lh: 10, lw: 6, hw: 12, hh: 11, hy: 3, tail: 0, back: 10 },
 };
+// How far the front of a beast's head is before the spot it stands on, and how far its rump is behind it.
+function beastFore(a) { return (a.bw >> 1) - (a.back || 0) + a.hw; }
+function beastAft(a) { return (a.bw >> 1) + (a.back || 0); }
+// Where a beast's picture lies about the spot it stands on, as it stands still and faces right: how far behind it (aft,
+// to its rump: a tail may be cut short; and rear, to the end of its tail), how far before it (to the end of its muzzle),
+// and how high. Whatever shows a beast in a frame sets it by these. They are taken from the picture itself, once for
+// each kind of beast.
+const _beastBox = {};
+function beastBox(g) {
+  if (_beastBox[g.cls]) return _beastBox[g.cls];
+  const S = _spr; S.n = 0;
+  beastRects({ x: 0, y: 0, facing: 1, g, clock: 0, walk: 0, atkAnim: 0, flash: 0, moving: false });
+  const aft = beastAft(BEAST_ART[g.cls]) + 1; let fore = 0, tall = 0, rear = aft;
+  for (let i = 0; i < S.n; i++) if (S.ink[i]) { fore = Math.max(fore, S.x[i] + S.w[i]); tall = Math.max(tall, -S.y[i]); rear = Math.max(rear, -S.x[i]); }
+  S.n = 0;
+  return _beastBox[g.cls] = { aft, rear, fore, tall };
+}
 
 // A beast, with the same dark line round it as a fighter has. Each kind has its own head, ears, tail and markings;
 // what they share is a rounded body on BEAST_ART's measures, legs that step in diagonal pairs, a mouth that opens
 // to strike, and wounds that show.
 function beastRects(o) {
-  const kind = o.g.cls, a = BEAST_ART[kind], d = o.facing, X = Math.round(o.x), Y = Math.round(o.y), T = o.clock || 0;
+  const kind = o.g.cls, bear = kind === 'bear', a = BEAST_ART[kind], d = o.facing, X = Math.round(o.x) - d * (a.back || 0), Y = Math.round(o.y), T = o.clock || 0;
   const white = o.flash > HIT_WHITE, hurtK = o.flash > 0 && !white ? o.flash / HIT_WHITE : 0;
   let inked = 1;      // body has the dark line round it; shadow, claws, the flash of a blow and a net do not
   const P = (x, y, w, h, col) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, white ? '#fff' : hurtK ? flush(col, hurtK) : col, inked);
@@ -1276,11 +1505,28 @@ function beastRects(o) {
   const eye = { boar: '#c23b2e', wolf: '#e8c84a', lion: '#e8a83a', bear: '#1c1310' }[kind];
   const seed = faceSeed(o.g);
   // its shadow: a pool under it; or, out in the province, where the sun is somewhere (o.shadow.cast), thrown from it as a man's is
-  { const sh = o.shadow && o.shadow.cast ? o.shadow : null;
-    if (!sh) { sprPut(X - hb - 2, Y - 2, a.bw + 8, 3, 'rgba(0,0,0,.2)', 0); sprPut(X - hb + 1, Y - 1, a.bw + 2, 2, 'rgba(0,0,0,.18)', 0); }
-    else { const sc = `rgba(0,0,0,${(sh.a * 0.9).toFixed(3)})`, lf = sh.dir < 0 ? sh.len : 0; sprPut(X - hb - 2 - lf, Y - 2, a.bw + 4 + sh.len, 3, sc, 0); sprPut(X - hb + 1, Y - 1, a.bw + 2, 2, `rgba(0,0,0,${(sh.a * 0.8).toFixed(3)})`, 0); if (sh.len > 3) sprPut(sh.dir < 0 ? X - hb - 4 - sh.len : X + hb + 2 + sh.len, Y - 2, 2, 2, sc, 0); } }
+  // (or, where it throws one of its own shape, sprShadow, only what is dark under it)
+  // (hs: a beast with a back has so long a head that the dark goes on under that as well, whichever way it faces)
+  { const sh = o.shadow && o.shadow.cast ? o.shadow : null, own = !!o.shadow && !!o.shadow.sil && o.shadow.a > 0 && !o.solid && !o.plain && !(o.down && !o.falling);
+    const hs = a.back ? a.hw : 0, sx0 = X - hb - (d < 0 ? hs : 0), sl = a.bw + hs;
+    if (o.shadow && o.shadow.air) { /* off the ground: what is dark under it is left on the sand (drawFighter) */ }
+    else if (own) { sprPut(sx0 - 1, Y - 2, sl + 4, 3, `rgba(0,0,0,${(o.shadow.a * 0.7).toFixed(3)})`, 0); sprPut(sx0 + 1, Y - 1, sl + 2, 2, `rgba(0,0,0,${(o.shadow.a * 0.8).toFixed(3)})`, 0); }
+    else if (!sh) { sprPut(sx0 - 2, Y - 2, sl + 8, 3, 'rgba(0,0,0,.2)', 0); sprPut(sx0 + 1, Y - 1, sl + 2, 2, 'rgba(0,0,0,.18)', 0); }
+    else { const sc = `rgba(0,0,0,${(sh.a * 0.9).toFixed(3)})`, lf = sh.dir < 0 ? sh.len : 0; sprPut(sx0 - 2 - lf, Y - 2, sl + 4 + sh.len, 3, sc, 0); sprPut(sx0 + 1, Y - 1, sl + 2, 2, `rgba(0,0,0,${(sh.a * 0.8).toFixed(3)})`, 0); if (sh.len > 3) sprPut(sh.dir < 0 ? sx0 - 4 - sh.len : X + hb + 2 + sh.len + (d > 0 ? hs : 0), Y - 2, 2, 2, sc, 0); } }
 
   if (o.down && !o.falling) {                    // on its side, legs out, done
+    if (bear) {                                  // (so much of it lies in a mound, round over the back, its head on the sand before it)
+      const w = a.bw, h = a.bh - 2;
+      P(-hb + 7, -h, w - 15, 1, colL); P(-hb + 4, -h + 1, w - 8, 1, col); P(-hb + 2, -h + 2, w - 4, 1, col); P(-hb + 1, -h + 3, w - 2, 1, col); P(-hb, -h + 4, w, h - 7, col);
+      P(-hb, -3, w, 2, colD); P(-hb + 1, -1, w - 2, 1, colDD);
+      P(-hb + 2, -h + 5, 8, h - 9, shade(col, 0.9)); P(hb - 11, -h + 3, 9, h - 7, shade(col, 1.08));
+      for (let k = 5; k < w - 5; k += 4) P(-hb + k, -h + 5 + (k & 4 ? 1 : 0), 1, 2, colD);
+      P(-hb + 8, -h - 4, a.lw, 5, colD); P(-hb + 8, -h - 5, a.lw + 1, 1, colDD); P(hb - a.lw - 9, -h - 3, a.lw, 5, colD); P(hb - a.lw - 9, -h - 4, a.lw + 1, 1, colDD);      // its legs, stiff
+      P(hb - 2, -a.hh + 1, a.hw, 1, colL); P(hb - 2, -a.hh + 2, a.hw + 1, a.hh - 2, col); P(hb - 2, -2, a.hw + 1, 2, colD); P(hb - 1, -a.hh - 1, 3, 2, colD);      // its head, and an ear
+      P(hb + a.hw - 2, -6, 6, 5, '#a8845c'); P(hb + a.hw - 2, -6, 6, 1, '#c09a6e'); P(hb + a.hw - 2, -1, 6, 1, '#8a6a48'); P(hb + a.hw + 2, -6, 2, 2, ink);
+      P(hb + a.hw - 5, -a.hh + 4, 2, 1, ink); P(hb + a.hw + 3, -1, 2, 1, '#b3261c');      // the eye, shut, and the tongue
+      return;
+    }
     P(-hb + 1, -a.bh + 1, a.bw - 2, 1, colL); P(-hb, -a.bh + 2, a.bw, a.bh - 3, col); P(-hb + 1, -1, a.bw - 2, 1, colDD); P(-hb, -3, a.bw, 2, colD);
     P(-hb + 3, -a.bh - 3, a.lw, 5, colD); P(-hb + 3, -a.bh - 4, a.lw + 1, 1, colDD); P(hb - a.lw - 4, -a.bh - 3, a.lw, 5, colD); P(hb - a.lw - 4, -a.bh - 4, a.lw + 1, 1, colDD);
     if (a.mane) { P(hb - 6, -a.hh - 2, a.hw + 4, a.hh + 2, a.mane); P(hb - 5, -a.hh - 3, a.hw + 1, 1, shade(a.mane, 1.2)); }
@@ -1292,7 +1538,10 @@ function beastRects(o) {
     return;
   }
 
-  const lunge = Math.round(o.atkAnim * 3) - (o.windup ? 2 : 0);
+  // It gathers itself and springs: back on its haunches, then its whole length forward with its forefeet off the
+  // ground, and settling back onto them. Struck, it flinches back.
+  const strike = !o.windup && o.atkAnim > 0.45;
+  const lunge = (o.windup ? -3 : strike ? 5 : Math.round(o.atkAnim * 5)) - (o.hit > 0.65 ? 2 : o.hit > 0.25 ? 1 : 0);
   const frame = o.moving ? Math.floor(o.walk) % 4 : -1;
   const bob = o.moving ? frame % 2 : (Math.sin(T * (o.hurt >= 2 ? 4.6 : 2.2)) > 0.6 ? 1 : 0);
   const sw = o.moving ? [2, 0, -2, 0][frame] : 0;
@@ -1300,72 +1549,101 @@ function beastRects(o) {
   const x0 = -hb + lunge, top = -(a.lh + a.bh) - (o.moving ? bob : 0) + crouch, bw = a.bw, bh = a.bh, lh = a.lh - crouch, lw = a.lw;
 
   // ---- legs: far pair behind in shade, near pair in front; diagonal pairs swing together, the stepping foot lifted ----
-  const leg = (x, swing, c, cD, claws) => {
-    const up = Math.ceil(lh / 2), lo = lh - up, lift = o.moving && swing > 0 ? 1 : 0;
+  const leg = (x, swing, c, cD, claws, raise) => {      // (raise: lifted so far off the ground, as its forefeet are when it springs)
+    const up = Math.ceil(lh / 2), lo = lh - up, lift = (o.moving && swing > 0 ? 1 : 0) + (raise || 0);
     P(x, -lh, lw + 1, up, c);                                       // thigh or shoulder
     P(x + Math.sign(swing), -lo - lift, lw, lo, c); P(x + Math.sign(swing), -lo - lift, 1, lo, cD);
-    P(x + Math.sign(swing) + (swing ? swing > 0 ? 1 : -1 : 0), -1 - lift, lw + 1, 1, cD);      // the paw or hoof
-    if (claws) { inked = 0; P(x + Math.sign(swing) + lw + (swing > 0 ? 1 : 0), -1 - lift, 1, 1, '#f2ecd8'); inked = 1; }
+    const px = x + Math.sign(swing) + (swing ? swing > 0 ? 1 : -1 : 0), flat = bear ? 1 : 0;      // (flat: a bear's foot is broad and long, and it walks on the whole of it)
+    if (flat) P(px, -2 - lift, lw + 1, 1, cD);
+    P(px, -1 - lift, lw + 1 + flat, 1, cD);                         // the paw or hoof
+    if (claws) { inked = 0; P(x + Math.sign(swing) + lw + (swing > 0 ? 1 : 0) + flat, -1 - lift, 1 + flat, 1, '#f2ecd8'); inked = 1; }
   };
-  const claws = kind === 'bear' || kind === 'lion';
-  leg(x0 + 1, -sw, colD, colDD, false); leg(x0 + bw - lw - 5, sw, colD, colDD, false);
+  const claws = bear || kind === 'lion', hind = bear ? 2 : 0;      // (hind: a bear's rump is round, and its hind legs are under it and not at the end of it)
+  const tuck = bear || kind === 'boar' ? 0 : kind === 'wolf' ? 2 : 3;      // (how far a lion's belly or a wolf's is drawn up behind its chest: its thighs reach up to it)
+  if (tuck) P(x0 + 1, -lh - tuck, lw + 1, tuck, colD);
+  leg(x0 + 1 + hind, -sw, colD, colDD, false); leg(x0 + bw - lw - 5 + (strike ? 1 : 0), sw, colD, colDD, false, strike ? 2 : 0);
   // ---- tail ----
   const wag = Math.sin(T * (o.moving ? 9 : 3) + seed) > 0 ? 1 : 0;
-  if (kind === 'wolf') { P(x0 - 3, top + 1, 4, 2, col); P(x0 - 6, top + 2 + wag, 4, 3, col); P(x0 - 7, top + 4 + wag, 3, 2, belly); P(x0 - 6, top + 2 + wag, 4, 1, colD); }
+  if (kind === 'wolf') { P(x0 - 3, top + 1, 4, 3, col); P(x0 - 7, top + 2 + wag, 5, 4, col); P(x0 - 8, top + 5 + wag, 3, 2, belly); P(x0 - 7, top + 2 + wag, 5, 1, colD); }
   if (kind === 'lion') { P(x0 - 4, top + 2, 5, 1, col); P(x0 - 6, top + 1 - wag, 2, 2, col); P(x0 - 7, top - 2 - wag, 1, 4, col); P(x0 - 9, top - 4 - wag, 3, 3, a.mane); }
   if (kind === 'boar') { P(x0 - 1, top + 2, 1, 2, colD); P(x0 - 2, top + 1 + wag, 1, 2, colD); }
-  if (kind === 'bear') P(x0 - 1, top + 2, 2, 2, colD);
+  if (bear) P(x0 - 1, top + 3, 2, 2, colD);
   // ---- body: rounded at the corners, lit along the back, in shade under the belly ----
-  P(x0 + 1, top, bw - 2, 1, colL); P(x0, top + 1, bw, bh - 2, col); P(x0 + 1, top + bh - 1, bw - 2, 1, colDD);
-  P(x0, top + bh - 3, bw, 2, colD); P(x0 + 3, top + bh - 2, bw - 8, 1, belly);
-  P(x0, top + 1, 1, 1, colD);                                       // the haunch
-  P(x0 + 1, top + 2, 4, bh - 4, shade(col, 0.9)); P(x0 + bw - 6, top + 1, 5, bh - 3, shade(col, 1.08));      // hip and shoulder
-  if (kind === 'boar') { for (let k = 1; k < bw - 1; k += 2) P(x0 + k, top - 1 - (k % 4 === 1 ? 1 : 0), 1, 1 + (k % 4 === 1 ? 1 : 0), ink); P(x0 + 4, top + 3, bw - 9, 1, colL); }      // a ridge of bristles
+  if (bear) {
+    // (A bear is too big to be a box with its corners off. Its rump is round and its belly hangs; its shoulders stand in
+    // a hump above its back, the highest of it; and its coat is shag all over, with a fringe of it under the belly. It
+    // is lit from above, so it is light along the top, dark below, and darker where the shoulder and the haunch stand out.)
+    const cM = shade(col, 1.1), cS = shade(col, 0.86);
+    P(x0 + 4, top, bw - 4, 1, cM); P(x0 + 2, top + 1, bw - 2, 1, cM); P(x0 + 1, top + 2, bw - 1, 1, cM); P(x0, top + 3, bw, bh - 8, col);
+    P(x0, top + bh - 5, bw, 2, cS); P(x0 + 1, top + bh - 3, bw - 1, 1, colD); P(x0 + 2, top + bh - 2, bw - 3, 1, colD); P(x0 + 4, top + bh - 1, bw - 7, 1, colDD);
+    P(x0 + bw - 19, top - 1, 18, 1, cM); P(x0 + bw - 15, top - 2, 13, 1, cM); P(x0 + bw - 12, top - 3, 9, 1, cM); P(x0 + bw - 10, top - 4, 5, 1, colL);      // the hump
+    P(x0 + 4, top, bw - 23, 1, colL); P(x0 + bw - 19, top - 1, 4, 1, colL); P(x0 + bw - 15, top - 2, 3, 1, colL); P(x0 + bw - 12, top - 3, 2, 1, colL);      // the light along the top of it, behind the hump
+    P(x0 + bw - 5, top - 3, 2, 1, colL); P(x0 + bw - 3, top - 2, 1, 1, colL); P(x0 + bw - 2, top - 1, 1, 1, colL);                                           // and before it
+    P(x0 + bw - 14, top + 2, 1, bh - 8, cS); P(x0 + bw - 13, top + bh - 6, 1, 1, cS); P(x0 + 9, top + 5, 1, bh - 10, cS); P(x0 + 8, top + bh - 5, 1, 1, colD);      // behind the shoulder, and before the haunch
+    for (let k = 4; k < bw - 4; k += 4) if (k !== 8) P(x0 + k, top + 4 + (k & 4 ? 1 : 0), 1, 2, colD);      // shag, in two ragged rows
+    for (let k = 6; k < bw - 6; k += 4) P(x0 + k, top + bh - 8 + (k & 4 ? 0 : 1), 1, 2, colD);
+    P(x0 + 11, top + bh - 2, bw - 23, 1, belly); P(x0 + 12, top + bh, 3, 1, colDD); P(x0 + 17, top + bh, 2, 1, colDD); P(x0 + 21, top + bh, 3, 1, colDD);      // and what hangs under it
+  } else {
+    // (At a man's measure a lion or a wolf is not a box either: its chest is deep and its belly is drawn up behind it
+    // (tuck), so the body is the depth of the loin all along and the chest hangs below that in front. A boar is deep
+    // all the way, and highest at the shoulder, where the ridge of bristles stands.)
+    const cut = Math.round(bw * 0.45), lb = bh - tuck;
+    P(x0 + 2, top, bw - 4, 1, colL); P(x0 + 1, top + 1, bw - 2, 1, col); P(x0, top + 2, bw, lb - 4, col);
+    P(x0, top + lb - 2, bw, 1, colD); P(x0 + 1, top + lb - 1, bw - 2, 1, colDD);
+    if (tuck) { P(x0 + cut - 3, top + lb - 2, 3, 2, col); P(x0 + cut - 3, top + lb, 3, 1, colDD); }
+    P(x0 + cut, top + lb - 2, bw - cut, tuck + 1, col); P(x0 + cut, top + bh - 2, bw - cut, 1, colD); P(x0 + cut + 1, top + bh - 1, bw - cut - 2, 1, colDD);
+    P(x0 + cut + 2, top + bh - 2, bw - cut - 7, 1, belly);
+    P(x0, top + 2, 1, 1, colD);                                       // the haunch
+    P(x0 + 1, top + 3, 6, lb - 6, shade(col, 0.9)); P(x0 + bw - 9, top + 2, 8, bh - 5, shade(col, 1.08));      // hip and shoulder
+    if (kind === 'boar') { P(x0 + bw - 14, top - 1, 13, 1, col); P(x0 + bw - 11, top - 2, 8, 1, colL); }      // the shoulder
+  }
+  if (kind === 'boar') { for (let k = 1; k < bw - 1; k += 2) { const up = k >= bw - 11 && k < bw - 3 ? 2 : k >= bw - 14 ? 1 : 0; P(x0 + k, top - 1 - up - (k % 4 === 1 ? 1 : 0), 1, 1 + (k % 4 === 1 ? 1 : 0), ink); } P(x0 + 4, top + 4, bw - 12, 1, colL); }      // a ridge of bristles
   if (kind === 'wolf') { P(x0 + 2, top, bw - 5, 2, colD); P(x0 + bw - 7, top + 2, 4, 1, colD); }          // a dark saddle
   if (kind === 'lion') P(x0 + 2, top + 1, bw - 10, 1, colL);
-  if (kind === 'bear') { P(x0 + 3, top - 1, bw - 8, 1, col); P(x0 + bw - 9, top - 2, 7, 2, col); P(x0 + bw - 8, top - 3, 5, 1, colL); for (let k = 2; k < bw - 3; k += 3) P(x0 + k, top + 3 + (k % 2), 1, 2, colD); }      // the hump, and shag
   // ---- wounds ----
   if (o.hurt) { const bl = '#a3261b', blD = '#7a1a12'; P(x0 + 6, top + 2, 3, 2, bl); P(x0 + 7, top + 4, 1, 2, blD); if (o.hurt >= 2) { P(x0 + bw - 9, top + 3, 2, 3, bl); P(x0 + 3, top + 4, 2, 1, bl); } if (o.hurt >= 3) { P(x0 + 9, top + 1, 4, 1, bl); P(x0 + bw - 5, top + bh - 3, 2, 3, blD); } }
-  // near legs go over the body
-  leg(x0 + 3, sw, col, colD, claws); leg(x0 + bw - lw - 2, -sw, col, colD, claws);
+  // near legs go over the body (and the near forefoot, when it springs, is up and reaching: a lion's or a bear's with the claws out)
+  if (tuck) { P(x0 + 2, -lh - tuck - 1, lw + 3, tuck + 1, col); P(x0 + 2, -lh - tuck - 1, 1, tuck + 1, shade(col, 0.9)); }
+  leg(x0 + 3 + hind, sw, col, colD, claws); leg(x0 + bw - lw - 2 + (strike ? (claws ? 3 : 1) : 0), strike ? 1 : -sw, col, colD, claws, strike ? (claws ? 3 : 2) : 0);
 
   // ---- head ----
-  const hx = x0 + bw - 2, hy = top + a.hy + (o.moving ? 0 : bob) + crouch, hw = a.hw, hh = a.hh;
+  // (a boar puts its head down to charge and throws it up as it strikes; the others go for him with the head up)
+  const toss = kind === 'boar' ? (o.windup ? 2 : strike ? -2 : 0) : strike ? -1 : 0;
+  const hx = x0 + bw - 2, hy = top + a.hy + (o.moving ? 0 : bob) + crouch + toss, hw = a.hw, hh = a.hh;
   const open = o.atkAnim > 0.3 || o.windup;
   if (kind === 'lion') {                         // the mane first: a ruff all round the face
     const m = a.mane, mL = shade(m, 1.25), mD = shade(m, 0.75);
     P(hx - 5, hy - 2, hw + 4, hh + 5, m); P(hx - 4, hy - 4, hw + 1, 2, m); P(hx - 6, hy, 2, hh + 1, mD); P(hx - 4, hy + hh + 3, hw, 1, mD);
-    P(hx - 3, hy - 4, hw - 2, 1, mL); P(hx - 4, hy - 2, 1, 3, mL); for (let k = 0; k < 4; k++) P(hx - 4 + k * 2, hy + 2 + (k % 2) * 2, 1, 3, mD);
+    P(hx - 3, hy - 4, hw - 2, 1, mL); P(hx - 4, hy - 2, 1, 3, mL); for (let k = 0; k < 6; k++) P(hx - 4 + k * 2, hy + 2 + (k % 2) * 3, 1, 4, mD);
   }
   if (kind === 'wolf') P(hx - 2, hy + 1, 4, hh, shade(col, 0.92));          // the ruff of the neck
-  P(hx + 1, hy, hw - 1, 1, colL); P(hx, hy + 1, hw, hh - 1, col); P(hx, hy + hh - 2, hw, 2, colD);
+  if (bear) {                                   // a long head carried low, under the hump: the brow falls away to the muzzle, and the neck is as thick as the head
+    P(hx + 1, hy, hw - 4, 1, colL); P(hx, hy + 1, hw - 1, 1, col); P(hx + hw - 3, hy + 1, 2, 1, colL); P(hx, hy + 2, hw, hh - 2, col); P(hx, hy + hh - 2, hw, 2, colD);
+    P(hx, hy + 2, 1, hh - 4, shade(col, 0.86));
+  } else { P(hx + 1, hy, hw - 1, 1, colL); P(hx, hy + 1, hw, hh - 1, col); P(hx, hy + hh - 2, hw, 2, colD); }
   // ears
-  if (kind === 'wolf') { P(hx + 1, hy - 3, 2, 3, col); P(hx + 1, hy - 4, 1, 1, colD); P(hx + 2, hy - 2, 1, 2, '#6a4a52'); P(hx + 4, hy - 2, 1, 2, colD); }
-  else if (kind === 'boar') { P(hx + 1, hy - 2, 2, 3, colD); P(hx + 2, hy - 1, 1, 1, '#8a6a5a'); }
-  else { P(hx + 1, hy - 2, 2, 2, kind === 'lion' ? col : colD); P(hx + 2, hy - 1, 1, 1, kind === 'lion' ? '#8a5a3a' : colDD); if (kind === 'bear') P(hx + hw - 3, hy - 2, 2, 2, colD); }
+  if (kind === 'wolf') { P(hx + 1, hy - 3, 3, 3, col); P(hx + 1, hy - 5, 2, 2, col); P(hx + 1, hy - 6, 1, 1, colD); P(hx + 2, hy - 3, 1, 3, '#6a4a52'); P(hx + 5, hy - 3, 2, 3, colD); P(hx + 5, hy - 4, 1, 1, colD); }
+  else if (kind === 'boar') { P(hx + 1, hy - 3, 3, 4, colD); P(hx + 2, hy - 2, 1, 2, '#8a6a5a'); }
+  else if (bear) { P(hx + 1, hy - 2, 3, 2, colD); P(hx + 2, hy - 3, 1, 1, colD); P(hx + 2, hy - 1, 1, 1, colDD); P(hx + 5, hy - 2, 2, 2, colD); }      // round, and small for the head
+  else { P(hx + 2, hy - 2, 3, 2, col); P(hx + 3, hy - 1, 1, 1, '#8a5a3a'); }
   // muzzle
   const mz = hy + hh - 4;
   if (kind === 'wolf') { P(hx + hw - 1, mz, 5, 3, col); P(hx + hw - 1, mz + 2, 5, 1, belly); P(hx + hw - 1, mz, 5, 1, colL); P(hx + hw + 3, mz, 1, 1, ink); P(hx + 1, hy + hh - 2, hw - 2, 1, belly); }
-  else if (kind === 'boar') { P(hx + hw - 1, mz - 1, 4, 4, col); P(hx + hw + 2, mz - 1, 1, 4, '#8a6a5a'); P(hx + hw + 2, mz, 1, 1, ink); P(hx + hw + 2, mz + 2, 1, 1, ink); }
-  else if (kind === 'lion') { P(hx + hw - 1, mz, 3, 3, belly); P(hx + hw + 1, mz, 1, 1, '#5a3a2a'); P(hx + hw - 2, mz + 2, 3, 1, '#f4ead4'); }
-  else { P(hx + hw - 1, mz, 4, 3, '#a8845c'); P(hx + hw - 1, mz, 4, 1, '#c09a6e'); P(hx + hw + 2, mz, 1, 1, ink); }
-  // the eye: it narrows when it strikes, and now and then it blinks
-  const blink = !open && Math.sin(T * 1.1 + seed) > 0.975;
-  if (!blink) { P(hx + hw - 3, hy + 2, open ? 2 : 1, 1, eye); if (kind !== 'bear') P(hx + hw - 4, hy + 1, 3, 1, colD); } else P(hx + hw - 4, hy + 2, 3, 1, colD);
-  if (kind === 'boar') { P(hx + hw, hy + hh - 2, 1, 2, '#f2ecd8'); P(hx + hw + 1, hy + hh - 4, 1, 2, '#f2ecd8'); P(hx + hw + 2, hy + hh - 5, 1, 1, '#ffffff'); }       // tusks, curving up
+  else if (kind === 'boar') { P(hx + hw - 1, mz - 2, 4, 6, col); P(hx + hw - 1, mz - 2, 4, 1, colL); P(hx + hw + 2, mz - 2, 1, 6, '#8a6a5a'); P(hx + hw + 2, mz - 1, 1, 1, ink); P(hx + hw + 2, mz + 2, 1, 1, ink); }
+  else if (kind === 'lion') { P(hx + hw - 3, mz - 2, 5, 5, belly); P(hx + hw - 3, mz - 2, 5, 1, colL); P(hx + hw, mz - 2, 2, 2, '#5a3a2a'); P(hx + hw - 4, mz + 3, 5, 1, '#f4ead4'); }
+  else { P(hx + hw - 2, mz - 1, 6, 4, '#a8845c'); P(hx + hw - 2, mz - 1, 6, 1, '#c09a6e'); P(hx + hw - 2, mz + 2, 6, 1, '#8a6a48'); P(hx + hw + 2, mz - 1, 2, 2, ink); }
+  // the eye: it narrows when it strikes, and now and then it blinks (a bear's is small, and set low in its face)
+  const blink = !open && Math.sin(T * 1.1 + seed) > 0.975, wolf = kind === 'wolf', ex = hx + hw - (wolf ? 3 : bear ? 4 : 5), ey = hy + (wolf ? 2 : 3);
+  if (!blink) { P(ex, ey, open || !(wolf || bear) ? 2 : 1, 1, eye); if (!bear) P(ex - 1, ey - 1, wolf ? 3 : 4, 1, colD); } else P(ex - 1, ey, 3, 1, colD);
+  if (kind === 'boar') { P(hx + hw - 1, hy + hh - 2, 2, 2, '#f2ecd8'); P(hx + hw + 1, hy + hh - 4, 1, 3, '#f2ecd8'); P(hx + hw + 2, hy + hh - 6, 1, 2, '#ffffff'); }       // tusks, curving up
   // the mouth: open to bite, with the teeth showing
   if (open) {
-    const jw = kind === 'wolf' ? 5 : 4;
-    P(hx + hw - 1, hy + hh - 1, jw, 2, '#7a1a12'); P(hx + hw - 1, hy + hh + 1, jw - 1, 1, colD);
-    P(hx + hw, hy + hh - 1, 1, 1, '#ffffff'); P(hx + hw + 2, hy + hh - 1, 1, 1, '#ffffff'); P(hx + hw + 1, hy + hh, 1, 1, '#ffffff');
-    if (kind === 'lion' || kind === 'bear') P(hx + hw + jw - 2, hy + hh - 1, 1, 2, '#ffffff');
+    const jx = hx + hw - (bear ? 2 : 1), jw = kind === 'wolf' ? 5 : bear ? 6 : 4;
+    P(jx, hy + hh - 1, jw, 2, '#7a1a12'); P(jx, hy + hh + 1, jw - 1, 1, colD);
+    P(jx + 1, hy + hh - 1, 1, 1, '#ffffff'); P(jx + 3, hy + hh - 1, 1, 1, '#ffffff'); P(jx + 2, hy + hh, 1, 1, '#ffffff');
+    if (kind === 'lion' || bear) P(jx + jw - 1, hy + hh - 1, 1, 2, '#ffffff');
   }
-  inked = 0;                                     // what follows is light and net, not part of the outline
-  if (o.slash > 0) { P(hx + hw + 4, hy, 1, hh + 2, '#ffffff'); P(hx + hw + 6, hy + 1, 1, hh, 'rgba(255,255,255,.6)'); if (claws) P(hx + hw + 8, hy + 2, 1, hh - 2, 'rgba(255,255,255,.35)'); }
-  if (o.snare > 0) {
-    for (let i = -hb - 2; i <= hb + a.hw + 2; i += 4) sprPut(X + (d > 0 ? i : -i), Y + top - 4, 1, -top + 4, 'rgba(232,220,180,.75)', 0);
-    for (let j = top - 4; j <= -2; j += 5) sprPut(X - hb - a.hw - 2, Y + j, a.bw + 2 * a.hw + 4, 1, 'rgba(232,220,180,.75)', 0);
-  }
+  // (what it struck with, seen in the air in front of it, is drawn over the fight: 'maul', in drawVfx; and a net over it by drawSprite: sprNet)
 }
 
 // The arena sprite on a portrait canvas. Beasts still use this; fighters get a close-up (art.js).
@@ -1373,7 +1651,12 @@ function drawSpritePortrait(canvas, g, team, col, colD) {
   const ctx = canvas.getContext('2d');
   const full = canvas.width >= 100;
   const low = !full && g.beast;                 // a beast stands low: in a small frame it is shown whole, not cropped as a man is to his head
-  const s = full ? 3 : low ? Math.max(1, Math.round(canvas.width / 30)) : Math.max(2, Math.round(canvas.width / 18));
+  // (Whole, and in the middle: it is set by its own length, tail and all, and one whose body is too long for the frame
+  // at the usual size is drawn smaller. Before, every beast stood too far to the right in a small frame, and its head
+  // was cut off by the edge. If even then it is a little too long, as a bear is, or a lion with its tail, it is the
+  // end of its tail or its rump that is cut short and not its head.)
+  const box = g.beast ? beastBox(g) : null, body = box ? box.aft + box.fore : 0, len = box ? box.rear + box.fore : 0;
+  const s = box ? Math.max(1, Math.min(full ? 3 : Math.round(canvas.width / 30), Math.round(canvas.width / (body + 6)))) : full ? 3 : Math.max(2, Math.round(canvas.width / 18));
   const w = canvas.width / s, h = canvas.height / s;
   ctx.setTransform(s, 0, 0, s, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -1383,7 +1666,7 @@ function drawSpritePortrait(canvas, g, team, col, colD) {
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, w, 2);
   if (full) { ctx.fillStyle = '#c9a763'; ctx.fillRect(0, h - 5, w, 5); ctx.fillStyle = '#a88a52'; ctx.fillRect(0, h - 5, w, 1); }
   drawSprite(ctx, {
-    x: Math.round(w / 2) - (full ? 4 : low ? -5 : 2), y: low ? Math.round(h * 0.74) : full ? Math.round(h) - 3 : Math.round(h) + 20, facing: 1, g, team: team || 0, col, colD,
+    x: box ? Math.round(Math.min((w - len) / 2, w - 1 - len)) + box.rear : Math.round(w / 2) - (full ? 4 : 2), y: low ? Math.round(h * 0.74) : full ? Math.round(h) - 3 : Math.round(h) + 20, facing: 1, g, team: team || 0, col, colD,
     moving: false, walk: 0, clock: 0, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0,
   });
 }
@@ -1395,6 +1678,25 @@ function drawIcon(ctx, name, x, y, s) {
   map.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = ART_PAL[row[i]]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i * s, y + j * s, s, s); } } });
 }
 const STYLE_COL = { str: '#e2695c', agi: '#ffd24a', skl: '#8fc0ff' };
+
+// The card before a fight, where a side is all beasts, whose bodies are long and set back (BEAST_ART). Men stand in
+// a rank a fixed step apart, which would leave a bear or a lion hanging over the edge of the card and hiding
+// whatever stood behind it. Such a side is set out by the beasts' own lengths: the longest innermost and drawn
+// first, each of the others far enough out from it that the head of the one behind is seen past it, and all of them
+// at a size the card will hold with what is written on it: a side of several has its count and its strength written
+// further across the card than the two words one beast alone has, so its rank is given less of the card's width (80
+// against 100) and the innermost nose stops short of the writing. It gives back who they are in the order they are
+// drawn (show), how far in each stands from the outermost (at), how far the rank reaches out beyond that one (out),
+// and the size (z); or nothing, for a side with a man in it, which is drawn as it always was.
+function introRank(first) {
+  if (!first.length || !first.every(f => f.g.beast) || !first.some(f => BEAST_ART[f.g.cls].back)) return null;
+  const len = f => { const b = beastBox(f.g); return b.aft + b.fore; };
+  const show = first.slice().sort((p, q) => len(q) - len(p)), n = show.length, box = show.map(f => beastBox(f.g)), at = new Array(n).fill(0);
+  for (let i = n - 2; i >= 0; i--) at[i] = at[i + 1] + Math.max(6, box[i + 1].fore - box[i].fore + 0.36 * len(show[i]));
+  let out = 0, inn = 0, tall = 0;
+  for (let i = 0; i < n; i++) { out = Math.max(out, box[i].aft - at[i]); inn = Math.max(inn, at[i] + box[i].fore); tall = Math.max(tall, box[i].tall); }
+  return { show, at, out, z: Math.min(n === 1 ? 2.3 : n === 2 ? 1.8 : 1.45, (n === 1 ? 100 : 80) / (out + inn), 56 / tall) };
+}
 
 // The announcement of an ability: the sand dims, a slanted band in his side's colour sweeps in with streaks of speed,
 // his likeness close up at one end and the ability's name at the other, and it is gone again in under a second.
@@ -1426,10 +1728,11 @@ function drawIntro(ctx, B, T) {
       const y = top + 3 + (i * 29) % (bot - top - 6), x = ((i * 67 + T * dir * 90) % 240 + 240) % 240 + (t ? 150 : -40);
       ctx.fillStyle = `rgba(255,255,255,${(0.06 + (i % 3) * 0.04).toFixed(2)})`; ctx.fillRect(x + off, y, 30 + (i % 4) * 12, 1);
     }
-    // its men, large: one alone stands tall, a band stands in a rank
-    const show = fs.slice(0, 4), n = show.length, zoom = n === 1 ? 2.3 : n === 2 ? 1.8 : 1.45, x0 = (t ? 320 - (n === 1 ? 34 : 26) : (n === 1 ? 34 : 26)) + off, gap = n === 1 ? 0 : Math.min(18, 36 / (n - 1));
+    // its men, large: one alone stands tall, a band stands in a rank (and a side of beasts by the beasts' own lengths: introRank)
+    const first = fs.slice(0, 4), n = first.length, rank = introRank(first), show = rank ? rank.show : first;
+    const zoom = rank ? rank.z : n === 1 ? 2.3 : n === 2 ? 1.8 : 1.45, x0 = (t ? 320 - (n === 1 ? 34 : 26) : (n === 1 ? 34 : 26)) + off, gap = n === 1 ? 0 : Math.min(18, 36 / (n - 1));
     show.forEach((f, i) => {
-      const k = n - 1 - i, x = x0 + dir * k * gap, bob = Math.round(Math.sin(T * 3 + i * 1.7) * 0.6);
+      const k = n - 1 - i, x = rank ? (t ? 318 : 2) + off + dir * (rank.out + rank.at[i]) * zoom : x0 + dir * k * gap, bob = Math.round(Math.sin(T * 3 + i * 1.7) * 0.6);
       ctx.save(); ctx.translate(Math.round(x), bot + (f.g.beast ? (n === 1 ? 2 : 0) : n === 1 ? 34 : 14) + (f.g.beast ? 0 : bob) + (k % 2 ? -3 : 0)); ctx.scale(zoom, zoom);
       drawSprite(ctx, { x: 0, y: 0, facing: dir, g: f.g, team: f.team, col, colD, moving: false, walk: 0, clock: T + i, atkAnim: 0, flash: clash >= 0 && clash < 0.08 ? 1 : 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: f.noHelm, cheer: n === 1 && clash > 0.5 && clash < 1.5 && !f.g.beast ? T : 0 });
       ctx.restore();
@@ -1571,7 +1874,9 @@ function drawOutro(ctx, B, T) {
     ctx.save(); ctx.beginPath(); ctx.rect(cx, cy, 54, ch); ctx.clip();
     ctx.fillStyle = colD; ctx.fillRect(cx, cy, 54, ch);
     const g3 = ctx.createLinearGradient(0, cy, 0, cy + ch); g3.addColorStop(0, 'rgba(255,255,255,.18)'); g3.addColorStop(0.5, col); g3.addColorStop(1, 'rgba(0,0,0,.4)'); ctx.globalAlpha = 0.85; ctx.fillStyle = g3; ctx.fillRect(cx, cy, 54, ch); ctx.globalAlpha = 1;
-    ctx.translate(cx + 27, cy + ch + (h.g.beast ? -3 : 16)); ctx.scale(h.g.beast ? 1.3 : 1.9, h.g.beast ? 1.3 : 1.9);
+    // (a beast too long for the frame at a beast's usual size, a bear, is drawn as large as the frame will hold and in the middle of it)
+    const hbox = h.g.beast ? beastBox(h.g) : null, hz = hbox ? Math.min(1.3, 50 / (hbox.aft + hbox.fore)) : 1.9;
+    ctx.translate(cx + 27 + (hz < 1.3 ? (wt ? -1 : 1) * (hbox.aft - hbox.fore) / 2 * hz : 0), cy + ch + (h.g.beast ? -3 : 16)); ctx.scale(hz, hz);
     drawSprite(ctx, { x: 0, y: 0, facing: wt ? -1 : 1, g: h.g, team: h.team, col, colD, moving: false, walk: 0, clock: T, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: h.noHelm, cheer: !h.g.beast && !out(h) ? T : 0 });
     ctx.restore();
     ctx.fillStyle = '#e0aa3e'; ctx.fillRect(cx + 54, cy, 0.7, ch);
@@ -1759,7 +2064,7 @@ function drawFatal(ctx, B, T) {
 function drawInspect(ctx, B, who, T) {
   const g = who.g, w = 122, col = B.col[who.team], colD = B.colD[who.team], gone = out(who);
   const V = B.view || { z: 1, ox: 0, oy: 0 }, sx = f => f.x * Z * V.z + V.ox / SCALE, sy = f => f.y * Z * V.z + V.oy / SCALE;
-  const fx = sx(who), fy = sy(who), tg = !gone && who.target && !out(who.target) ? who.target : null;
+  const fx = sx(who), fy = sy(who), tg = gone ? null : B.planning ? (who.team === 0 && !g.beast ? planFoe(B, who) : null) : who.target && !out(who.target) ? who.target : null;
   ctx.save(); ctx.textBaseline = 'alphabetic';
   // on the sand: a ring under him, and a line to his man
   ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 0.6; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 6);
@@ -1793,7 +2098,9 @@ function drawInspect(ctx, B, who, T) {
   // his likeness, in a small frame
   ctx.save(); ctx.beginPath(); ctx.rect(cx + 4, cy + 3, 18, 21); ctx.clip();
   ctx.fillStyle = colD; ctx.fillRect(cx + 4, cy + 3, 18, 21); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(cx + 4, cy + 3, 18, 8);
-  ctx.translate(cx + 13, cy + (g.beast ? 22 : 37)); ctx.scale(g.beast ? 0.55 : 0.85, g.beast ? 0.55 : 0.85);
+  // (a beast too long for the frame, a bear, is shown from its head back as far as there is room: its head and its shoulders, as a man is)
+  const ibox = g.beast ? beastBox(g) : null, ilong = !!ibox && (ibox.aft + ibox.fore) * 0.55 > 18;
+  ctx.translate(cx + 13 + (ilong ? (who.team ? -1 : 1) * (8 - ibox.fore * 0.55) : 0), cy + (g.beast ? 22 : 37)); ctx.scale(g.beast ? 0.55 : 0.85, g.beast ? 0.55 : 0.85);
   drawSprite(ctx, { x: 0, y: 0, facing: who.team ? -1 : 1, g, team: who.team, col, colD, moving: false, walk: 0, clock: T, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: who.noHelm });
   ctx.restore();
   ctx.strokeStyle = '#e0aa3e'; ctx.lineWidth = 0.5; ctx.strokeRect(cx + 4, cy + 3, 18, 21);
@@ -1890,7 +2197,9 @@ function drawCutIn(ctx, B, T) {
     ctx.fillStyle = B.colD[tg.team]; ctx.fillRect(px0, py0, pw, ph);
     const g2 = ctx.createLinearGradient(0, py0, 0, py0 + ph); g2.addColorStop(0, 'rgba(255,255,255,.14)'); g2.addColorStop(1, 'rgba(0,0,0,.4)'); ctx.fillStyle = g2; ctx.fillRect(px0, py0, pw, ph);
     ctx.beginPath(); ctx.rect(px0, py0, pw, ph); ctx.clip();
-    ctx.save(); ctx.translate(Math.round(px0 + pw / 2 + dir * jolt * 5), py0 + ph + 8); ctx.scale(1.45, 1.45);
+    // (a beast longer than the panel is moved along until its head is clear of the panel's edge)
+    const tfore = tg.g.beast ? Math.max(0, Math.round(beastBox(tg.g).fore * 1.45 - (pw / 2 - 3))) : 0;
+    ctx.save(); ctx.translate(Math.round(px0 + pw / 2 + dir * (jolt * 5 + tfore)), py0 + ph + 8); ctx.scale(1.45, 1.45);
     drawSprite(ctx, fig(tg.g, tg.team, -dir, { flash: hit >= 0 && hit < 0.12 ? 1 : 0, recoil: jolt, noHelm: tg.noHelm }));
     ctx.restore();
     if (jolt > 0) {                             // and the blow arriving on him
@@ -1940,12 +2249,16 @@ function drawCutIn(ctx, B, T) {
     const wind = hit < 0 ? cl((t - 0.5) / Math.max(0.2, ts - 0.5)) : 0, lunge = hit < 0 ? -wind * 5 : 12 * Math.max(0.45, 1 - hit * 1.4);
     const zoom = 2.5 + (hit >= 0 ? 0.3 * Math.max(0, 1 - hit / 0.5) : wind * 0.08), fx = Math.round(px + dir * lunge), breath = hit < 0 ? Math.sin(T * 5) * 0.4 : 0;
     const pose = hit < 0 ? (t > 0.5 ? { windup: true, windP: wind } : {}) : { atkAnim: Math.max(0.6, 1 - hit * 0.9) };
-    ctx.save(); ctx.translate(fx, bot + 44 + Math.round(breath)); ctx.scale(zoom, zoom);
+    // (A man stands with his feet well below the band, so that it holds him from the waist up. A beast stands lower
+    // than he does, and standing there showed the top of its back and nothing else. The band cuts its legs off four pixels
+    // below the belly and no higher: all of it but its feet is seen, and its head stays in the band when it is lowered to spring.)
+    const fbox = f.g.beast ? beastBox(f.g) : null, drop = fbox ? Math.round(Math.max(0, BEAST_ART[f.g.cls].lh - 4) * 2.5) : 44;
+    ctx.save(); ctx.translate(fx, bot + drop + Math.round(breath)); ctx.scale(zoom, zoom);
     if (hit >= 0 && hit < 0.6) for (let q = 2; q >= 1; q--) { ctx.globalAlpha = 0.3 * (1 - hit / 0.6) / q; drawSprite(ctx, fig(f.g, f.team, dir, Object.assign({ x: -dir * 6 * q, flash: 1, noHelm: f.noHelm }, pose))); }
     ctx.globalAlpha = 1; drawSprite(ctx, fig(f.g, f.team, dir, Object.assign({ flash: hit >= 0 && hit < 0.07 ? 1 : 0, noHelm: f.noHelm }, pose)));
     ctx.restore();
-    if (hit >= 0 && hit < 0.32) {               // the stroke itself, across the whole band
-      const k = hit / 0.32, x0 = px + dir * (18 + k * 60);
+    if (hit >= 0 && hit < 0.32) {               // the stroke itself, across the whole band: it leaves from the front of him, which on a beast is its nose
+      const k = hit / 0.32, x0 = px + dir * ((fbox ? fbox.fore * 2.5 : 18) + k * 60);
       ctx.globalAlpha = 1 - k;
       for (const [w, cc, dx] of [[9, acc, -dir * 5], [5, '#ffffff', 0]]) { ctx.strokeStyle = cc; ctx.lineWidth = w * (1 - k * 0.6); ctx.beginPath(); ctx.moveTo(x0 + dx + dir * 26, top - 4); ctx.quadraticCurveTo(x0 + dx + dir * 46, cy, x0 + dx - dir * 6, bot + 4); ctx.stroke(); }
       ctx.globalAlpha = 1;
@@ -2072,8 +2385,8 @@ function hudFace(ctx, B, f, x, y, w, h, T, lit) {
   ctx.fillStyle = lit || HUD_BRONZE; ctx.fillRect(x - 0.25, y - 0.25, w + 0.5, h + 0.5);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.fillStyle = B.colD[f.team]; ctx.fillRect(x, y, w, h); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, y, w, h * 0.4);
-  const k = g.beast ? 0.3 : 0.6;
-  ctx.translate(x + w / 2 + (g.beast ? 0 : (f.team ? 0.6 : -0.6)), y + (g.beast ? h + 1 : h * 2.42)); ctx.scale(k, k);
+  const k = g.beast ? 0.3 : 0.6, box = g.beast ? beastBox(g) : null, great = !!box && (box.aft + box.fore) * k > w + 1;      // (great: a bear, too long for the frame. It is shown from its head back as far as there is room)
+  ctx.translate(x + w / 2 + (great ? (f.team ? -1 : 1) * (w / 2 - 0.5 - box.fore * k) : g.beast ? 0 : (f.team ? 0.6 : -0.6)), y + (g.beast ? h + 1 : h * 2.42)); ctx.scale(k, k);
   drawSprite(ctx, { x: 0, y: 0, facing: f.team ? -1 : 1, g, team: f.team, col: B.col[f.team], colD: B.colD[f.team], moving: false, walk: 0, clock: 0, atkAnim: 0, flash: gone ? 0 : f.flash, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: f.noHelm });
   ctx.restore();
   if (gone) { ctx.fillStyle = 'rgba(14,9,6,.62)'; ctx.fillRect(x, y, w, h); }
@@ -2153,6 +2466,28 @@ function drawSpectator(ctx, p, up) {
 }
 
 const ARENA_TORCHES = [24, 132, 294, 402];      // x of each wall torch, in sprite pixels
+// The light of a wall torch, painted once and laid on with every frame: what hangs round the flame, and the pool it
+// throws on the sand at the foot of the wall (half a round, widest against the wall, since that is where the torch
+// is). Both go out from the middle in steps, each a little brighter and yellower than the one outside it.
+let _torchGlow = null;
+function torchGlow() {
+  if (_torchGlow) return _torchGlow;
+  const mk = (w, h, cx, cy, rings) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    for (const [rx, ry, col] of rings) {
+      g.fillStyle = col;
+      for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++) {
+        const q = 1 - (dy * dy) / (ry * ry), hw = q > 0 ? Math.round(rx * Math.sqrt(q)) : 0;
+        if (hw > 0 && cy + dy >= 0) g.fillRect(cx - hw, cy + dy, hw * 2, 1);
+      }
+    }
+    return c;
+  };
+  const halo = [], pool = [];
+  for (let i = 0; i < 8; i++) { const r = 38 - i * 4.4; halo.push([r, r * 0.74, `rgba(255,${150 + i * 6},${60 + i * 5},${i < 2 ? 0.02 : 0.034})`]); }
+  for (let i = 0; i < 10; i++) { const k = 1 - i / 10; pool.push([12 + 62 * k, 6 + 40 * k, `rgba(255,${168 + i * 3},${78 + i * 3},0.034)`]); }
+  return (_torchGlow = { halo: mk(80, 60, 40, 30, halo), pool: mk(152, 50, 76, 1, pool) });
+}
 const ARENA_AISLES = [70, 142, 278, 350];       // x of each flight of stairs up through the stands
 
 // Everything that does not move is painted once per fight onto its own canvas (428x240 sprite pixels).
@@ -2478,16 +2813,49 @@ function renderBackdrop(B) {
   // banners: each side's colours, and gold ones in the grander arenas
   // (the banners hang here; they move, so show.js draws them live)
   // sand
+  // It is not all of one colour. It is paler far off, toward the wall, and deeper at the near edge; it lies in long
+  // swells of lighter and darker, wider than they are deep as everything on the ground is when seen from the rail;
+  // and it is worn pale in the middle, where the fighting is. Where one tone gives way to the next the two are broken
+  // into each other grain by grain, so that nothing on it has a hard edge. (SAND: the tones, the fourth of them the
+  // sand's own colour, which is laid first and left wherever it is wanted.)
   R(0, 86, 428, 154, th.sand);
   const sd = shade(th.sand, 0.9), sl = shade(th.sand, 1.12);
-  for (let i = 0; i < 11; i++) {                            // lighter where it has been walked smooth, darker where it lies deep
-    const cx = 30 + (i * 137) % 370, cy = 104 + (i * 71) % 120, rx = 22 + (i % 4) * 9, ry = 5 + (i % 3) * 3;
-    ctx.fillStyle = i % 3 ? 'rgba(255,240,200,.07)' : 'rgba(90,60,20,.06)';
-    for (let yy = -ry; yy <= ry; yy++) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(cx - hw, cy + yy, hw * 2, 1); }
+  {
+    const SAND = [0.9, 0.935, 0.97, 1, 1.03, 1.06, 1.095].map(f => shade(th.sand, f)), sm = t => t * t * (3 - 2 * t);
+    const swell = (x, y, wide, deep, s) => {      // a figure at each corner of a grid, and smoothly between them
+      const gx = x / wide, gy = y / deep, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = sm(gx - x0), fy = sm(gy - y0);
+      const a = wildHash(x0, y0, s), b = wildHash(x0 + 1, y0, s), c = wildHash(x0, y0 + 1, s), d = wildHash(x0 + 1, y0 + 1, s);
+      return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy - 0.5;
+    };
+    for (let y = 86; y < 240; y++) {
+      const far = 1 - (y - 86) / 154;
+      let run = -1, x0 = 0;
+      for (let x = (y & 1) - 1; x < 428; x += 2) {      // (two dots to a grain, and each row half a grain along from the last)
+        const dx = (x - 214) / 170, dy = (y - 168) / 52, worn = Math.max(0, 1 - dx * dx - dy * dy);
+        const v = 3 + (far - 0.5) * 2 + swell(x + y * 1.3, y, 64, 17, 911) * 1.9 + swell(x - y * 0.9, y, 27, 7, 914) * 0.8 + worn * 0.8;      // (the two sets of swells lie across each other)
+        const lo = Math.floor(v), k = clamp(lo + (wildHash(x, y, 912) < sm(v - lo) ? 1 : 0), 0, 6);
+        if (k !== run) { if (run >= 0 && run !== 3) R(x0, y, x - x0, 1, SAND[run]); run = k; x0 = x; }
+      }
+      if (run >= 0 && run !== 3) R(x0, y, 428 - x0, 1, SAND[run]);
+    }
+    // the marks of the wind: low ridges across it, each lit along its top and in shade under it, shorter and closer the further off they are
+    for (let i = 0; i < 84; i++) {
+      const d = Math.pow(wildHash(i, 1, 913), 0.75), y = 91 + Math.round(d * 144), w = Math.round(5 + d * 13 + wildHash(i, 2, 913) * 8), x = Math.round(wildHash(i, 3, 913) * 444) - 10;
+      R(x + 2, y, w - 4, 1, 'rgba(255,244,212,.2)'); R(x, y + 1, w, 1, 'rgba(96,62,22,.13)'); R(x + 1, y + 2, w - 5, 1, 'rgba(96,62,22,.05)');
+    }
   }
   ctx.fillStyle = 'rgba(90,60,20,.09)';                    // the rake's rings, out from the middle
   for (const rr of [46, 82, 120, 160]) for (let a = 0; a < 360; a += 3) { const x = 214 + Math.cos(a * Math.PI / 180) * rr * 1.5, y = 168 + Math.sin(a * Math.PI / 180) * rr * 0.5; if (y > 96 && y < 238 && x > 2 && x < 426 && (a + rr) % 9) ctx.fillRect(Math.round(x), Math.round(y), 2, 1); }
-  for (const s of B.specks) R(s.x, s.y, s.w, 1, s.c ? sd : sl);
+  for (const s of B.specks) R(s.x, s.y, s.y < 132 ? 1 : s.w, 1, s.c ? sd : sl);      // loose grains, finer the further off
+  // a few stones the rake has missed, and the sand that has drifted against the foot of the wall
+  for (let i = 0; i < 15; i++) {
+    const x = 3 + Math.round(wildHash(i, 4, 913) * 420), y = 97 + Math.round(wildHash(i, 5, 913) * 138), w = y > 168 && wildHash(i, 6, 913) > 0.45 ? 3 : 2;
+    R(x, y, w, 1, shade(th.sand, 1.24)); R(x, y + 1, w, 1, shade(th.sand, 0.7)); R(x + w, y + 1, 2, 1, 'rgba(60,36,10,.22)');
+  }
+  for (let x = 0; x < 428; x += 3) {
+    const h = wildHash(x, 7, 913); if (x > 186 && x < 240 ? h < 0.8 : h < 0.42) continue;
+    R(x, 85, 3, 1, shade(th.sand, 0.86)); if (h > 0.86) R(x + 1, 84, 2, 1, shade(th.sand, 0.82));
+  }
   // the wall's shade falls across the near sand, further when the sun is low. (Painted here only for a bout to the
   // death, whose light does not change, or where there is no sky to ask. By day it is laid on every frame, as long
   // and as dark as the hour and the cloud make it: see drawBattle.)
@@ -2606,47 +2974,106 @@ function renderWildSnow(B) {
 function vfx(B, o) { if (B.vfx.length < 60) B.vfx.push(Object.assign({ t: 0, dur: 0.4 }, o)); }
 function drawVfx(ctx, B, under) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  // A line of light from one place to another: as thick as w0 where it begins and a point where it ends, in c0 and, toward the point, c1.
+  const streak = (x0, y0, x1, y1, w0, c0, c1) => {
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    for (let i = 0; i <= n; i++) { const q = i / n, w = Math.max(1, Math.round(w0 * (1 - q * 0.85))); ctx.fillStyle = q > 0.6 ? c1 : c0; ctx.fillRect(Math.round(x0 + (x1 - x0) * q - w / 2), Math.round(y0 + (y1 - y0) * q - w / 2), w, w); }
+  };
+  // A star of four points: each arm full at the middle of the star and drawn out to a single dot at its end.
+  const star = (cx, cy, arm, fat, col) => {
+    ctx.fillStyle = col;
+    for (let i = -arm; i <= arm; i++) { const t = Math.round(fat * Math.pow(1 - Math.abs(i) / (arm + 1), 1.8)); ctx.fillRect(cx + i, cy - t, 1, t * 2 + 1); if (i < -t || i > t) ctx.fillRect(cx - t, cy + i, t * 2 + 1, 1); }
+  };
   for (const v of B.vfx) {
     const k = clamp(v.t / v.dur, 0, 1), a = 1 - k;
     if (!!v.under !== under) continue;
-    if (v.k === 'ring') {                      // a ring spreading over the sand
-      const r = (v.r0 || 3) + ((v.r || 16) - (v.r0 || 3)) * (1 - (1 - k) * (1 - k)), n = Math.max(14, Math.round(r * 1.6));
-      ctx.globalAlpha = a * (v.a || 0.9);
-      for (let i = 0; i < n; i++) { const an = i / n * 6.283; R(v.x * 2 + Math.cos(an) * r * 2 - 1, v.y * 2 + Math.sin(an) * r * 0.9 - 1, v.w || 3, v.w || 3, v.col); }
-      if (v.fill) { ctx.globalAlpha = a * 0.24; for (let yy = -r * 0.9; yy <= r * 0.9; yy += 2) { const hw = r * 2 * Math.sqrt(Math.max(0, 1 - (yy * yy) / (r * r * 0.81))); R(v.x * 2 - hw, v.y * 2 + yy, hw * 2, 2, v.col); } }
-    } else if (v.k === 'trail') {              // where he was a moment ago, and where he is
-      for (let i = 0; i < 7; i++) { const q = i / 6; ctx.globalAlpha = a * q * 0.5; R((v.x + (v.x2 - v.x) * q) * 2 - 5, (v.y + (v.y2 - v.y) * q) * 2 - 34, 10, 30, v.col); R((v.x + (v.x2 - v.x) * q) * 2 - 8, (v.y + (v.y2 - v.y) * q) * 2 - 2, 16, 2, fightDust(B, v.x2 * 2, v.y2 * 2).lite); }
-    } else if (v.k === 'arc') {                // the sweep of a blade: a crescent that opens and fades
-      const rad = 12 + v.size * 9, th = v.size > 1.4 ? 4 : 3, from = -1.25, span = 2.5 * Math.min(1, k * 2.2 + 0.25);
-      ctx.globalAlpha = a;
-      for (let i = 0; i <= 12; i++) { const an = from + span * (i / 12), px = v.x * 2 + v.dir * (Math.cos(an) * rad - rad * 0.55), py = v.y * 2 - 24 + Math.sin(an) * rad * 1.15; R(px, py, th, th, i > 8 ? '#ffffff' : v.col); if (v.size > 1.2) R(px - v.dir * 2, py, th, th, v.col2 || v.col); }
-    } else if (v.k === 'hit') {                // where a blow landed: a star of light, thrown on the way the blow was going
-      const sz = v.size || 1, cx = v.x * 2, cy = v.y * 2 - 23, e = 1 - (1 - k) * (1 - k), len = sz * (14 + 12 * e), c2 = v.col2 || v.col;
-      ctx.globalAlpha = Math.min(1, a * 2.4);
-      // the rays: unbroken, thick at the root and thin at the tip, long and short by turns, leaving the middle as they go
-      for (let i = 0; i < 7; i++) {
-        const an = (i - 3) * 0.5 + (i % 2 ? 0.1 : -0.08), reach = len * (i % 2 ? 0.7 : 1);
-        for (let q = 0.2 + e * 0.4; q <= 1; q += 0.1) { const w = q > 0.78 ? 2 : q > 0.5 ? 3 : 4; R(cx + v.dir * Math.cos(an) * reach * q - w / 2, cy + Math.sin(an) * reach * q * 0.85 - w / 2, w, w, q > 0.78 ? c2 : v.col); }
+    if (v.k === 'ring') {                      // a ring spreading over the sand: one unbroken line, lying flat, heavy as it leaves and thinning as it goes out
+      const r = (v.r0 || 3) + ((v.r || 16) - (v.r0 || 3)) * (1 - (1 - k) * (1 - k)), rx = r * 2, ry = r * 0.9, cx = Math.round(v.x * 2), cy = Math.round(v.y * 2);
+      const tx = Math.max(1, (v.w || 3) * (1 - k * 0.75)), rxi = rx - tx, ryi = ry - Math.max(1, tx * 0.5), Y = Math.ceil(ry);
+      if (v.fill) { ctx.globalAlpha = a * 0.22; ctx.fillStyle = v.col; for (let yy = -Y; yy <= Y; yy++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry)))); if (hw > 0) ctx.fillRect(cx - hw, cy + yy, hw * 2, 1); } }
+      ctx.globalAlpha = a * (v.a || 0.9); ctx.fillStyle = v.col;
+      for (let yy = -Y; yy <= Y; yy++) {
+        const ho = Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry)))); if (ho <= 0) continue;
+        const hi = rxi > 0 && ryi > 0 && Math.abs(yy) < ryi ? Math.round(rxi * Math.sqrt(1 - (yy * yy) / (ryi * ryi))) : 0;
+        if (hi <= 0) ctx.fillRect(cx - ho, cy + yy, ho * 2, 1); else { const w = Math.max(1, ho - hi); ctx.fillRect(cx - ho, cy + yy, w, 1); ctx.fillRect(cx + ho - w, cy + yy, w, 1); }
       }
-      // the heart of it: a four-pointed star, white on its own colour
-      if (k < 0.55) {
-        const c = Math.round(sz * (k < 0.25 ? 4 : 3)), arm = c + Math.round(sz * 5);
-        R(cx - c - 1, cy - c - 1, c * 2 + 2, c * 2 + 2, c2); R(cx - arm - 1, cy - 2, arm * 2 + 2, 4, c2); R(cx - 2, cy - arm - 1, 4, arm * 2 + 2, c2);
-        R(cx - c, cy - c, c * 2, c * 2, '#ffffff'); R(cx - arm, cy - 1, arm * 2, 2, '#ffffff'); R(cx - 1, cy - arm, 2, arm * 2, '#ffffff');
+    } else if (v.k === 'trail') {              // the way he came, on the ground: what his feet tore up, in a line from where he was to where he is, standing thickest where he has just been and settling from the far end
+      const D = fightDust(B, v.x2 * 2, v.y2 * 2), dx = (v.x2 - v.x) * 2, dy = (v.y2 - v.y) * 2, len = Math.hypot(dx, dy), n = clamp(Math.round(len / 5), 3, 14), thick = clamp(D.a, 0.4, 1);
+      for (let i = 0; i <= n; i++) {
+        const q = i / n, live = clamp((q - k * 0.8) * 4 + 0.35, 0, 1); if (live <= 0) continue;
+        const px = Math.round(v.x * 2 + dx * q), py = Math.round(v.y * 2 + dy * q), h = wildHash(i, Math.round(v.x * 7 + v.y * 3), 911);
+        ctx.globalAlpha = a * live * 0.55 * thick; ctx.fillStyle = D.mid; ctx.fillRect(px - 4, py + (i & 1), 8, 1); ctx.fillStyle = D.lite; ctx.fillRect(px - 2 + Math.round(h * 3), py - 1 + (i & 1), 4, 1);      // the torn ground
+        const up = Math.round(k * (4 + h * 7)), sz = k < 0.5 ? 2 : 1;
+        ctx.globalAlpha = a * live * 0.7 * thick; ctx.fillStyle = h > 0.5 ? D.lite : D.mid; ctx.fillRect(px - 3 + Math.round(h * 6), py - 2 - up, sz, sz);      // and what rose from it
+      }
+    } else if (v.k === 'arc') {                // the sweep of a blade: a crescent, full in the middle and drawn out to a point at either end, that opens downward, bright where the blade is and fading where it has been
+      const rad = 12 + v.size * 9, wide = v.size > 1.4 ? 5 : v.size > 0.8 ? 4 : 3, from = -1.25, span = 2.5 * Math.min(1, k * 2.2 + 0.25), ry = rad * 1.15;
+      const cx = v.x * 2 - v.dir * rad * 0.55, cy = Math.round(v.y * 2 - 24), y1 = Math.round(Math.sin(from + span) * ry);
+      for (let yy = Math.round(Math.sin(from) * ry); yy <= y1; yy++) {
+        const an = Math.asin(clamp(yy / ry, -1, 1)), q = clamp((an - from) / span, 0, 1), w = Math.max(1, Math.round(wide * Math.cos(an * 1.18))), xo = Math.round(cx + v.dir * Math.cos(an) * rad);
+        ctx.globalAlpha = a * (0.3 + 0.7 * q);
+        ctx.fillStyle = q > 0.72 ? '#ffffff' : v.col; ctx.fillRect(v.dir > 0 ? xo - w : xo, cy + yy, w, 1);
+        if (v.size > 1.2 && w > 2) { ctx.fillStyle = v.col2 || v.col; ctx.fillRect(v.dir > 0 ? xo - w : xo + w - 2, cy + yy, 2, 1); }      // (a great blow: its own colour along the inside of the curve)
+      }
+    } else if (v.k === 'swing') {              // a plain blow: the way the blade came, from behind his shoulder over his head and down to where it stopped. It follows the blade and is gone after it: thin where it began, full and white where the blade is
+      const at = v.f && !out(v.f) ? v.f : v, r = v.r || 19, cx = Math.round(at.x * 2) + v.dir * 2, cy = Math.round(at.y * 2) - 25, A0 = -2.2, SP = 2.42;
+      const head = A0 + SP * Math.min(1, k * 5 + 0.8), tail = A0 + SP * Math.min(0.82, k * 1.5);      // (the blade is there already when it is first seen: what is left to do is fade, from where it began)
+      for (let yy = -r; yy <= 5; yy++) for (let xx = -r; xx <= r; xx++) {
+        const rho = Math.hypot(xx + 0.5, yy + 0.5); if (rho > r || rho < r - 4) continue;
+        const an = Math.atan2(yy + 0.5, xx + 0.5); if (an < tail || an > head) continue;
+        const p = (an - tail) / (head - tail); if (rho < r - 1 - 2.6 * p * p) continue;
+        ctx.globalAlpha = a * (0.22 + 0.78 * p); ctx.fillStyle = p > 0.74 ? '#ffffff' : v.col;
+        ctx.fillRect(v.dir > 0 ? cx + xx : cx - xx - 1, cy + yy, 1, 1);
+      }
+    } else if (v.k === 'hit') {                // where a blow landed: a star of light, thrown on the way the blow was going
+      const sz = v.size || 1, cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 23, e = 1 - (1 - k) * (1 - k), len = sz * (13 + 13 * e), c2 = v.col2 || v.col;
+      ctx.globalAlpha = Math.min(1, a * 2.4);
+      // the rays: each one line, thick at the root and a point at the tip, long and short by turns, leaving the middle as they go
+      for (let i = 0; i < 7; i++) {
+        const an = (i - 3) * 0.5 + (i % 2 ? 0.1 : -0.08), reach = len * (i % 2 ? 0.68 : 1), q0 = 0.22 + e * 0.5, ux = v.dir * Math.cos(an), uy = Math.sin(an) * 0.85;
+        streak(cx + ux * reach * q0, cy + uy * reach * q0, cx + ux * reach, cy + uy * reach, (i % 2 ? 2 : 3) * (sz > 1.2 ? 1.3 : 1) * (1 - k * 0.5), v.col, c2);
+      }
+      // the heart of it: a star of four points, white on its own colour, there for an instant and drawing in as it goes
+      if (k < 0.6) {
+        const q = k / 0.6, fat = Math.max(1, Math.round(sz * 3.2 * (1 - q * 0.75))), arm = Math.round(sz * (7 + 3 * Math.min(1, k * 6)) * (1 - q * 0.45));
+        star(cx, cy, arm + 1, fat + 1, c2); star(cx, cy, arm, fat, '#ffffff');
+      }
+    } else if (v.k === 'maul') {               // a beast's blow, in the air in front of it where it landed: the rake of a lion's claws or a bear's, three of them side by side; a wolf's jaws shutting; a boar's tusk coming up
+      const A = BEAST_ART[v.kind] || BEAST_ART.wolf, cx = Math.round(v.x * 2) + v.dir * (beastFore(A) + 9), gy = Math.round(v.y * 2);
+      if (v.kind === 'wolf') {
+        const shut = Math.min(1, k / 0.3), gap = Math.round(7 * (1 - shut * shut)), cy = gy - 13; ctx.globalAlpha = Math.min(1, a * 1.8);
+        for (let i = -1; i <= 1; i++) for (let s = -1; s <= 1; s += 2) {      // three teeth above and three below, each a point
+          const tx = cx + i * 4 + (s > 0 ? 1 : -1), ty = cy + s * (gap + 1);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(tx - 1, ty + (s > 0 ? 1 : -2), 3, 2); ctx.fillRect(tx, ty + (s > 0 ? -1 : 0), 1, 2); ctx.fillStyle = '#b3261c'; ctx.fillRect(tx - 1, ty + (s > 0 ? 3 : -3), 3, 1);
+        }
+        if (shut >= 1 && k < 0.6) star(cx, cy, 5, 1, '#ffffff');      // and the snap of them meeting
+      } else if (v.kind === 'boar') {             // (the tusk itself, going up: a short curve of ivory that climbs from its snout and is gone at the top)
+        const p = Math.min(1, k / 0.45), n = Math.round(15 * p), i0 = Math.max(0, n - 7); ctx.globalAlpha = k < 0.45 ? 1 : Math.max(0, 1 - (k - 0.45) / 0.3);
+        for (let i = i0; i < n; i++) { const q = i / 14, w = 1 + Math.round(2 * (i - i0) / Math.max(1, n - 1 - i0)), px = cx - v.dir * 6 + v.dir * Math.round(8 * Math.sin(q * 1.5)), py = gy - 4 - Math.round(q * 14); ctx.fillStyle = i > n - 3 ? '#ffffff' : '#f2ecd8'; ctx.fillRect(px - (w >> 1), py - (w >> 1), w, w); }
+      } else {                                    // (white while the claws are going through, and red where they have been)
+        const p = Math.min(1, k / 0.3), n = Math.round(13 * p), cy = gy - 27; ctx.globalAlpha = Math.min(1, a * 1.7);
+        for (let j = -1; j <= 1; j++) for (let i = 0; i < n; i++) {
+          const w = Math.sin((i + 0.5) / 13 * Math.PI) > 0.62 ? 2 : 1, px = cx + v.dir * (j * 5 - 5 + Math.round(i * 0.7)), py = cy + j * 2 + i + Math.abs(j);
+          ctx.fillStyle = p < 1 ? (i > n - 4 ? '#ffffff' : '#fff0e4') : w > 1 ? '#ffb4a2' : '#e8584a'; ctx.fillRect(px - (w >> 1), py, w, 1);
+        }
       }
     } else if (v.k === 'jab') {                // a thrust: a line of light along the shaft, and a point at the end of it
       const len = Math.min(34, (v.len || 16) * 1.5) * Math.min(1, k * 4 + 0.3), x0 = v.x * 2 + v.dir * 9; ctx.globalAlpha = a * 0.9;
       R(v.dir > 0 ? x0 : x0 - len, v.y * 2 - 25, len, 1, '#efe8d2'); R(v.dir > 0 ? x0 + len * 0.4 : x0 - len, v.y * 2 - 24, len * 0.6, 1, '#ffffff'); R(v.dir > 0 ? x0 + len - 2 : x0 - len, v.y * 2 - 26, 3, 3, '#ffffff');
     } else if (v.k === 'puff') {               // dust thrown up and hanging: a man has gone down in it, or been driven through it
-      const n = v.n || 5, D = fightDust(B, v.x * 2, v.y * 2), thick = clamp(D.a, 0.4, 1); for (let i = 0; i < n; i++) { const an = i / n * 6.283 + (v.seed || 0), d = (v.r || 9) * (0.35 + 0.65 * (1 - (1 - k) * (1 - k))), sz = Math.max(2, Math.round((5 - (i % 3)) * (1 - k * 0.5))); ctx.globalAlpha = a * 0.5 * thick; R(v.x * 2 + Math.cos(an) * d * 2 - sz / 2, v.y * 2 - 1 + Math.sin(an) * d * 0.55 - k * (5 + (i % 3) * 3) - sz / 2, sz, sz, i % 2 ? D.lite : D.mid); }
+      // (each of them round: a square with its corners off)
+      const n = v.n || 5, D = fightDust(B, v.x * 2, v.y * 2), thick = clamp(D.a, 0.4, 1); for (let i = 0; i < n; i++) { const an = i / n * 6.283 + (v.seed || 0), d = (v.r || 9) * (0.35 + 0.65 * (1 - (1 - k) * (1 - k))), sz = Math.max(2, Math.round((6 - (i % 3)) * (1 - k * 0.5))); ctx.globalAlpha = a * 0.5 * thick;
+        const px = Math.round(v.x * 2 + Math.cos(an) * d * 2 - sz / 2), py = Math.round(v.y * 2 - 1 + Math.sin(an) * d * 0.55 - k * (5 + (i % 3) * 3) - sz / 2); ctx.fillStyle = i % 2 ? D.lite : D.mid;
+        if (sz < 3) ctx.fillRect(px, py, sz, sz); else { ctx.fillRect(px + 1, py, sz - 2, 1); ctx.fillRect(px, py + 1, sz, sz - 2); ctx.fillRect(px + 1, py + sz - 1, sz - 2, 1); } }
     } else if (v.k === 'motes' && v.f && !out(v.f)) {      // sparks rising round him
       for (let i = 0; i < 9; i++) { const up = (k * 46 + i * 11) % 44; ctx.globalAlpha = a * (1 - up / 50); R(v.f.x * 2 + Math.sin(i * 2.4 + k * 3) * 11, v.f.y * 2 - 4 - up, 2, 2, v.col); }
     } else if (v.k === 'flash') {              // the sand lights for an instant under a great blow
       ctx.globalAlpha = a * 0.5; for (let i = 0; i < 4; i++) R(v.x * 2 - 22 + i * 3, v.y * 2 - 3 + i, 44 - i * 6, 2, v.col);
     } else if (v.k === 'burst') {              // a telling blow: light thrown out in rays from where it landed
-      const len = (v.size || 1) * (10 + k * 26); ctx.globalAlpha = Math.min(1, a * 1.5);
-      for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + 0.4; for (let q = 0.45; q <= 1; q += 0.18) R(v.x * 2 + Math.cos(an) * len * q, v.y * 2 - 22 + Math.sin(an) * len * q * 0.8, 3, 3, q > 0.8 ? '#ffffff' : v.col); }
-      if (k < 0.3) R(v.x * 2 - 3, v.y * 2 - 25, 6, 6, '#ffffff');
+      const sz = v.size || 1, e = 1 - (1 - k) * (1 - k), len = sz * (11 + e * 25), cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 22; ctx.globalAlpha = Math.min(1, a * 1.6);
+      // (eight of them, long and short by turns, each a line that leaves the middle as it goes and ends in a white point)
+      for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + 0.4, reach = len * (i % 2 ? 0.72 : 1), q0 = 0.3 + e * 0.45, ux = Math.cos(an), uy = Math.sin(an) * 0.8; streak(cx + ux * reach * q0, cy + uy * reach * q0, cx + ux * reach, cy + uy * reach, (i % 2 ? 2 : 3) * (1 - k * 0.4), v.col, '#ffffff'); }
+      if (k < 0.35) { const q = k / 0.35; star(cx, cy, Math.round(sz * 6 * (1 - q * 0.4)), Math.max(1, Math.round(sz * 2.5 * (1 - q * 0.6))), '#ffffff'); }
     } else if (v.k === 'spray') {              // an opened vein: blood thrown the way the blade was going, and falling
       ctx.globalAlpha = a;
       for (let i = 0; i < 11; i++) { const an = -0.95 + i * 0.19, sp = 14 + (i * 7) % 13; R(v.x * 2 + v.dir * Math.cos(an) * sp * k * 1.7, v.y * 2 - 22 + Math.sin(an) * sp * k + k * k * 28, i % 3 ? 2 : 3, 2, i % 2 ? '#c22a1e' : '#e8584a'); }
@@ -2658,8 +3085,16 @@ function drawVfx(ctx, B, under) {
       ctx.globalAlpha = a;
       for (let i = 0; i < 8; i++) { const an = i * 0.85 + 1, d = k * 19; R(v.x * 2 + Math.cos(an) * d * 1.3, v.y * 2 - 22 + Math.sin(an) * d + k * k * 15, i % 3 ? 3 : 2, 2, i % 2 ? '#b9c2cb' : '#8f979f'); }
     } else if (v.k === 'slashx') {             // the killing stroke: two cuts crossing, drawn in red
-      ctx.globalAlpha = a; const n = Math.round(15 * Math.min(1, k * 3.2));
-      for (let i = 0; i < n; i++) { const c = i > n - 4 ? '#ffffff' : '#c22a1e'; R(v.x * 2 - 15 + i * 2, v.y * 2 - 38 + i * 2, 3, 3, c); R(v.x * 2 + 13 - i * 2, v.y * 2 - 38 + i * 2, 3, 3, c); }
+      // (each of them full in the middle and a point at either end, with a line of light down the heart of it and white where the blade is; the second on the heels of the first)
+      ctx.globalAlpha = Math.min(1, a * 2.2); const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 24;
+      for (let j = 0; j < 2; j++) {
+        const p = clamp((k - j * 0.1) * 5, 0, 1), n = Math.round(31 * p), sx = j ? -1 : 1;
+        for (let i = 0; i < n; i++) {
+          const w = Math.max(1, Math.round(3.4 * Math.sin(i / 30 * Math.PI))), px = cx + sx * (i - 15), py = cy - 15 + i, tip = p < 1 && i > n - 5;
+          ctx.fillStyle = tip ? '#ffffff' : '#c22a1e'; ctx.fillRect(px - (w >> 1), py - (w >> 1), w, w);
+          if (w > 2 && !tip) { ctx.fillStyle = '#ff8a78'; ctx.fillRect(px, py, 1, 1); }
+        }
+      }
     } else if (v.k === 'legcut') {             // low, across the back of the knee
       ctx.globalAlpha = a; const w = 24 * Math.min(1, k * 3); R(v.x * 2 - 12, v.y * 2 - 9, w, 2, '#ffffff'); R(v.x * 2 - 12, v.y * 2 - 7, w * 0.8, 1, '#c22a1e'); R(v.x * 2 - 2, v.y * 2 - 6 + k * 8, 2, 2, '#c22a1e');
     } else if (v.k === 'mark' && v.f && !out(v.f)) {       // he is open: a mark closes on him
@@ -2679,16 +3114,40 @@ function drawVfx(ctx, B, under) {
       R(cx - 4, cy - 8 + Math.round(k * 14), 8, 1, '#ffffff');
     } else if (v.k === 'wind' && v.f && !out(v.f)) {       // quickness: the air streaming off him
       for (let i = 0; i < 7; i++) { const off = (k * 64 + i * 17) % 42; ctx.globalAlpha = a * 0.75 * (1 - off / 46); R(v.f.x * 2 - v.f.facing * (6 + off) - 5, v.f.y * 2 - 6 - i * 6, 11, 1, v.col); }
-    } else if (v.k === 'flame' && v.f && !out(v.f)) {      // fury: fire coming up round his feet
-      for (let i = 0; i < 8; i++) { const up = (k * 54 + i * 9) % 28, px = v.f.x * 2 - 14 + i * 4; ctx.globalAlpha = Math.min(1, a * 1.6) * (1 - up / 32); R(px, v.f.y * 2 - 3 - up, 4, 6, i % 2 ? '#ff6a2a' : '#f5a02a'); R(px + 1, v.f.y * 2 - 6 - up, 2, 4, '#ffe27a'); }
+    } else if (v.k === 'flame' && v.f && !out(v.f)) {      // fury: fire coming up round his feet, in tongues that lean and leap, tall as it catches and dying down
+      const fx = Math.round(v.f.x * 2), fy = Math.round(v.f.y * 2), tc = B.clock;
+      for (let i = 0; i < 9; i++) {
+        const fl = Math.sin(tc * 17 + i * 2.3), h = Math.round((6 + (i * 5) % 7 + fl * 2.5) * Math.sin(Math.min(1, k * 5) * 1.5708) * (1 - k * k));
+        ctx.globalAlpha = Math.min(1, a * 2.2); flameAt(ctx, fx - 14 + Math.round(i * 3.5), fy - (i % 3 === 1 ? 0 : 1), h, Math.sin(tc * 9 + i * 1.7));
+        const up = (k * 60 + i * 13) % 30; ctx.globalAlpha = Math.min(1, a * 1.6) * (1 - up / 30); R(fx - 13 + ((i * 7) % 27), fy - 8 - up, 1, 1, i % 2 ? '#ffe27a' : '#f5a02a');      // and sparks going up from it
+      }
     } else if (v.k === 'cracks') {             // a blow that takes in everyone near: the sand splits outward from it
       const len = (v.r || 20) * 2 * Math.min(1, k * 2.6), D = fightDust(B, v.x * 2, v.y * 2), chip = D === DUST_SAND ? '#e2cf9c' : D.lite; ctx.globalAlpha = a * 0.85;
       for (let i = 0; i < 7; i++) { const an = i * 0.9 + 0.3; for (let q = 4; q < len; q += 3) R(v.x * 2 + Math.cos(an) * q + Math.sin(q * 1.3 + i) * 1.5, v.y * 2 + Math.sin(an) * q * 0.45, 2, 1, '#4a3320'); R(v.x * 2 + Math.cos(an) * len - 2, v.y * 2 + Math.sin(an) * len * 0.45 - k * 9, 4, 3, chip); }
+    } else if (v.k === 'netdown') {            // a net that missed: it comes down open on the sand and lies there, a round of mesh with its weights at the rim, until it is hauled in
+      const cx = Math.round(v.x * 2), cy = Math.round(v.y * 2), rx = Math.round(4 + 7 * Math.min(1, k * 14)), ry = Math.max(1, Math.round(rx * 0.36));
+      ctx.globalAlpha = Math.min(1, a * 3.5);
+      for (let yy = -ry; yy <= ry; yy++) {
+        const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry + 0.5))));
+        for (let xx = -hw; xx <= hw; xx++) { const rim = Math.abs(xx) >= hw - (Math.abs(yy) === ry ? 9 : 0), s = (xx + yy * 2 + 80) % 4 === 0, t = (xx - yy * 2 + 80) % 4 === 0; if (!rim && !s && !t) continue; ctx.fillStyle = rim ? NET_RIM : s && t ? NET_KNOT : NET_CORD; ctx.fillRect(cx + xx, cy + yy, 1, 1); }
+      }
+      ctx.fillStyle = NET_LEAD; for (let i = 0; i < 4; i++) { const an = 0.5 + i * 1.5708; ctx.fillRect(Math.round(cx + Math.cos(an) * (rx + 1)) - 1, Math.round(cy + Math.sin(an) * (ry + 1)), 2, 1); }
     } else if (v.k === 'speed') {              // a rush: lines of speed along the way he came
       for (let i = 0; i < 6; i++) { const q = (k * 1.5 + i * 0.17) % 1, px = v.x + (v.x2 - v.x) * q, py = v.y + (v.y2 - v.y) * q; ctx.globalAlpha = a * 0.8; R(px * 2 - 9, py * 2 - 8 - i * 6, 18, 1, '#fff0c0'); }
     }
   }
   ctx.globalAlpha = 1;
+}
+// One tongue of fire, standing on x, y and h high: broad at the foot, a point at the top, leaning to one side or the
+// other as it goes up (lean, -1 to 1); red at its edge and its tip, orange within, and yellow at the heart of it.
+function flameAt(ctx, x, y, h, lean) {
+  if (!(h >= 2)) return;
+  for (let i = 0; i < h; i++) {
+    const q = i / h, w = q < 0.3 ? 3 : q < 0.72 ? 2 : 1, ox = Math.round(lean * q * q * 2.4) - (w >> 1);
+    ctx.fillStyle = q > 0.72 ? '#d84a1a' : '#f0862a'; ctx.fillRect(x + ox, y - i, w, 1);
+    if (w === 3) { ctx.fillStyle = '#d84a1a'; ctx.fillRect(x + ox, y - i, 1, 1); ctx.fillRect(x + ox + 2, y - i, 1, 1); ctx.fillStyle = '#ffe27a'; ctx.fillRect(x + ox + 1, y - i, 1, 1); }
+    else if (w === 2 && q < 0.55) { ctx.fillStyle = '#ffc04a'; ctx.fillRect(x + ox + (lean > 0 ? 0 : 1), y - i, 1, 1); }
+  }
 }
 // What shows on a man for as long as it lasts: the glow of a buff, stars round a stunned head, the sag of a weakened arm.
 function drawAuras(ctx, B, T) {
@@ -2705,7 +3164,7 @@ function drawAuras(ctx, B, T) {
     if (f.buff) {                               // and by its kind: a brow of light over a guard, flame at the feet of a fury
       const b = f.buff, al = 0.6 * Math.min(1, b.t);
       if (b.dr > 0 || b.block) { ctx.globalAlpha = al; for (let i = 0; i <= 10; i++) R(x - 14 + i * 2.8, top + 4 - Math.sin(i / 10 * Math.PI) * 6, 3, 2, i % 5 === 2 ? '#ffffff' : '#8fc0ff'); }
-      else if (b.dmg > 0) { ctx.globalAlpha = al; for (let i = 0; i < 4; i++) { const up = (T * 22 + i * 5) % 8; R(x - 10 + i * 6, y - 3 - up, 3, 4, i % 2 ? '#ff6a2a' : '#f5a02a'); R(x - 9 + i * 6, y - 5 - up, 1, 2, '#ffe27a'); } }
+      else if (b.dmg > 0) { ctx.globalAlpha = Math.min(1, al * 1.4); for (let i = 0; i < 5; i++) flameAt(ctx, Math.round(x) - 11 + i * 5 + (i & 1), Math.round(y) - (i === 2 ? 0 : 1), Math.round(4 + (i * 3) % 3 + Math.sin(T * 15 + i * 2.1) * 1.6), Math.sin(T * 8 + i * 1.9)); }
       else if (b.haste || b.dodge) { ctx.globalAlpha = al * 0.8; for (let i = 0; i < 3; i++) { const off = (T * 40 + i * 13) % 22; R(x - f.facing * (8 + off) - 4, y - 10 - i * 9, 8, 1, '#fff6c0'); } }
     }
     if (f.bleed > 0) { ctx.globalAlpha = 0.95; const d = (T * 30 + f.x * 3) % 20; R(x - 3, y - 20 + d, 2, 3, '#c22a1e'); R(x + 4, y - 26 + ((d + 9) % 20), 1, 2, '#e8584a'); if (d > 17) R(x - 4, y - 1, 4, 1, '#8e1b14'); }      // bleeding: it runs off him and spots the sand
@@ -2742,6 +3201,10 @@ function drawBattle(ctx, B) {
   const focus = finish ? B.finish : picking, kz = B.kill;
   if (kz) { want = 1.7; cam.tx = (kz.by ? (kz.f.x + kz.by.x) / 2 : kz.f.x) * 2; cam.ty = (kz.by ? (kz.f.y + kz.by.y) / 2 : kz.f.y) * 2 - 16; cam.lv = 1; }      // the slain and the slayer, close, the moment before
   else if (focus) { cam.tx = focus.x * 2; cam.ty = focus.y * 2 - 16; cam.lv = 1; }
+  else if (B.planning && B.intro <= 0 && !B.over) {      // the plan is being made: the whole sand, stood back, and lifted until the nearest man stands clear of the choices
+    let y1 = 0; for (const f of B.fighters) if (!out(f)) y1 = Math.max(y1, f.y * 2);
+    cam.lv = 1; cam.tx = 214; cam.ty = y1 - ((720 - (B.under || 0)) / 2 - 18) / FINE;
+  }
   else if (!B.fixedCam && B.intro <= 0 && !B.over) {
     const live = B.fighters.filter(f => !out(f));
     if (live.length) {
@@ -2762,7 +3225,7 @@ function drawBattle(ctx, B) {
   // the picture as they cover, so that the man it has stopped for stands clear above them, even one fighting at the near
   // edge of the sand; and it comes down again as they are put away.
   let under = 0;
-  if (picking && typeof document !== 'undefined') { const pk = document.getElementById('arenaPick'), cr = ctx.canvas.getBoundingClientRect(); if (pk && !pk.hidden && cr.height) under = clamp((cr.bottom - pk.getBoundingClientRect().top) / cr.height, 0, 0.6) * CH; }
+  if ((picking || (B.planning && B.intro <= 0 && !B.over)) && typeof document !== 'undefined') { const pk = document.getElementById('arenaPick'), cr = ctx.canvas.getBoundingClientRect(); if (pk && !pk.hidden && cr.height) under = clamp((cr.bottom - pk.getBoundingClientRect().top) / cr.height, 0, 0.6) * CH; }
   B.under = (B.under || 0) + (under - (B.under || 0)) * (1 - Math.pow(0.002, cdt)); if (B.under < 0.5 && !under) B.under = 0;
   const uu = B.under;
   const cox = cz === 1 ? 0 : clamp(CW / 2 - cam.x * FINE * cz, CW - 428 * FINE * cz, 0), coy = cz === 1 && !uu ? 0 : clamp((CH - uu) / 2 - cam.y * FINE * cz, CH - 240 * FINE * cz - uu, 0);
@@ -2844,21 +3307,21 @@ function drawBattle(ctx, B) {
     for (let i = 0; i < 9; i++) { ctx.fillStyle = `rgba(${col},${(a * (1 - i / 9)).toFixed(3)})`; ctx.fillRect(0, 86 + i * 4, 428, 4); }
   }
 
-  let shadow = dusk ? { len: Math.round(16 * (1 - duskOv * 0.85)), a: +(0.3 * (1 - duskOv * 0.5)).toFixed(3) } : { len: 5, a: 0.22 };      // (the long shadows of a low sun, unless cloud has it)
+  let shadow = dusk ? { len: Math.round(16 * (1 - duskOv * 0.85)), a: +(0.3 * (1 - duskOv * 0.5)).toFixed(3), sil: true } : { len: 5, a: 0.22, sil: true };      // (the long shadows of a low sun, unless cloud has it)
   // In the arena, by day, a shadow keeps the hour as the shadows in the yard do, by the same sky (yardSky): thrown
   // to the right through the morning and to the left once the sun has crossed, longer as it gets low; under cloud
   // only what is dark under a man's feet; and by night, when a bout is fought so late, the little the moon throws.
   // (A bout to the death has its own light, of the sun going down and the torches: the long shadow above.)
   if (!dusk && !B.wild && typeof yardSky === 'function' && typeof sceneClock === 'function') {
     const sky = yardSky(sceneClock()), ov = typeof yardWeather === 'function' ? Math.min(1, yardWeather(sceneClock()).over || 0) : 0, low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0;
-    shadow = { len: sky.sun ? Math.round((2 + low * 12) * (1 - ov * 0.85)) : 1, a: +((sky.sun ? 0.22 + low * 0.06 : 0.16) * (1 - ov * 0.5)).toFixed(3), dir: (sky.sun || sky.moon || [0])[0] > 295 ? -1 : 1, cast: true };
+    shadow = { len: sky.sun ? Math.round((2 + low * 12) * (1 - ov * 0.85)) : 1, a: +((sky.sun ? 0.22 + low * 0.06 : 0.16) * (1 - ov * 0.5)).toFixed(3), dir: (sky.sun || sky.moon || [0])[0] > 295 ? -1 : 1, cast: true, sil: true };
   }
   // Out in the province a shadow is thrown from the sun, wherever in the sky the hour has put it (B._sun: see
   // renderWild): away to the right while it is on the left and to the left once it has crossed, long when it is low
   // and short at noon; and under cloud there is hardly one to throw, only what is dark under a man's feet.
   if (B.wild && B._sun !== undefined) {
     const ov = typeof yardWeather === 'function' && typeof sceneClock === 'function' ? Math.min(1, yardWeather(sceneClock()).over || 0) : 0, low = B._sun ? B._sun[3] : 0;
-    shadow = { len: B._sun ? Math.round((2 + low * 18) * (1 - ov * 0.85)) : 0, a: +((B._sun ? 0.22 + low * 0.08 : 0.16) * (1 - ov * 0.5)).toFixed(3), dir: B._sun && B._sun[0] > 214 ? -1 : 1, cast: true };
+    shadow = { len: B._sun ? Math.round((2 + low * 18) * (1 - ov * 0.85)) : 0, a: +((B._sun ? 0.22 + low * 0.08 : 0.16) * (1 - ov * 0.5)).toFixed(3), dir: B._sun && B._sun[0] > 214 ? -1 : 1, cast: true, sil: true };
   }
   // The light on the men (sprLight). From the sun, on the side their shadows are thrown away from: low and strong
   // toward either end of the day and in the red of a bout to the death, more from overhead at noon, and hardly any
@@ -2891,7 +3354,8 @@ function drawBattle(ctx, B) {
       x: f.x * 2, y: f.y * 2, facing: f.facing, g: f.g, team: f.team, col: B.col[f.team], colD: B.colD[f.team],
       moving: f.moving, walk: f.walk, clock: T + f.walk, atkAnim: f.atkAnim,
       windup: f.state === 'windup', windP: f.t0 ? clamp(1 - f.t / f.t0, 0, 1) : 1,
-      recoil: clamp(Math.abs(f.kx) / 40, 0, 1), shadow, light: lightOn(f),
+      recoil: clamp(-f.kx * f.facing / 40, -1, 1), shadow, light: lightOn(f),      // (thrown back he rocks back; carried forward, after his own blow or by one from behind, he goes with it)
+      hit: f.hitT > 0 ? f.hitT / HIT_TIME : 0, slip: f.slipT > 0 ? f.slipT / SLIP_TIME * (f.slipD * f.facing > 0 ? -1 : 1) : 0, dazed: f.reel > 0 || f.stun > 0.3,
       bash: f.state === 'windup' && f.move === 'bash', guard: f.guard,
       flash: f.flash, down: f.down, falling: f.fallT > 0, yielded: f.yielded, snare: f.snare, slash: f.slash,
       cheer: (B.over && !out(f) && f.team === B.winner && B.slowmo <= 0) || f.flourish > 0 ? T + f.walk : 0,
@@ -2934,7 +3398,7 @@ function drawBattle(ctx, B) {
     if (!cold || f.down || f.fallT > 0) continue;
     const P = poseOf(f), x = o.x + (P ? P.ox : 0), y = o.y + (P ? P.oy - P.lift : 0), d = o.facing * (P ? P.flip : 1), a = f.g.beast ? BEAST_ART[f.g.cls] : null;
     const rate = o.hurt >= 2 ? 0.85 : f.moving || f.atkAnim > 0 || o.windup ? 0.6 : 0.38;
-    if (a) sceneBreath(ctx, x + d * ((a.bw >> 1) + a.hw + 1), y - a.lh - a.bh + a.hy + a.hh - 2, d, f.g.id * 37 + 11, rate, T);
+    if (a) sceneBreath(ctx, x + d * (beastFore(a) + 1), y - a.lh - a.bh + a.hy + a.hh - 2, d, f.g.id * 37 + 11, rate, T);
     else sceneBreath(ctx, x + d * 5, y - (f.yielded ? 22 : 30), d, f.g.id * 37 + 11, rate, T);      // (his mouth: thirty pixels up, or on his knees twenty-two)
   }
   drawVfx(ctx, B, false);
@@ -2947,7 +3411,14 @@ function drawBattle(ctx, B) {
     ctx.beginPath(); ctx.ellipse(picking.x * 2, picking.y * 2 + 1, 15, 5, 0, 0, 7); ctx.stroke();
     drawSprite(ctx, { ...spr(picking), flash: 0 });
   }
-  for (const p of B.parts) { const z = p.s || 2; ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x * 2), Math.round((p.y - p.h) * 2), z, z); if (z === 3) { ctx.fillStyle = '#e8584a'; ctx.fillRect(Math.round(p.x * 2), Math.round((p.y - p.h) * 2), 1, 1); } }
+  // What is in the air: blood, dust, sparks off a shield. A drop of blood that is going fast is drawn out behind itself, darker, the way it came.
+  for (const p of B.parts) {
+    const z = p.s || 2, px = Math.round(p.x * 2), py = Math.round((p.y - p.h) * 2);
+    if (!p.spark && !p.drip) { const ax = p.vx > 9 ? -1 : p.vx < -9 ? 1 : 0, ay = p.vh > 14 ? 1 : p.vh < -14 ? -1 : 0, tz = Math.max(1, z - 1); if (ax || ay) { ctx.fillStyle = '#7a1a12'; ctx.fillRect(ax < 0 ? px - tz : ax > 0 ? px + z : px, ay < 0 ? py - tz : ay > 0 ? py + z : py, tz, tz); } }
+    ctx.fillStyle = p.col; ctx.fillRect(px, py, z, z);
+    if (z === 3) { ctx.fillStyle = '#e8584a'; ctx.fillRect(px, py, 1, 1); }
+  }
+  drawNets(ctx, B);           // and a net, thrown
   showFront(ctx, B, T);       // dust, things thrown from the stands
 
   // ---- light: the colour of the hour, torches, darkened edges, the flash of a telling blow ----
@@ -2974,9 +3445,9 @@ function drawBattle(ctx, B) {
     if (lit > 0) {                    // lit: a flame, a halo, and a pool of light on the sand below
       ctx.globalCompositeOperation = 'lighter';
       const k = (0.85 + Math.sin(T * 9 + x) * 0.15) * lit;
-      for (let i = 0; i < 7; i++) { const r = 34 - i * 4; ctx.fillStyle = `rgba(255,150,60,${(0.035 * k).toFixed(3)})`; ctx.fillRect(x + 1 - r, 66 - r * 0.7, r * 2, r * 1.4); }
-      for (let i = 0; i < 7; i++) { const w = 62 - i * 8, h = 26 - i * 3; ctx.fillStyle = `rgba(255,170,80,${(0.028 * k).toFixed(3)})`; ctx.fillRect(x + 1 - w / 2, 87 + i, w, h); }
-      ctx.globalCompositeOperation = 'source-over';
+      const glow = torchGlow();
+      ctx.globalAlpha = Math.min(1, k); ctx.drawImage(glow.halo, x + 1 - 40, 66 - 30); ctx.drawImage(glow.pool, x + 1 - 76, 86 - 1);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       const ln = typeof showWind === 'function' && showWind(B, x, 66, T) > 0.5 ? 1 : 0;      // (a gust has the top of the flame over)
       ctx.fillStyle = '#e2702a'; ctx.fillRect(x - 1 + ln, 63 - fl, 4, 3); ctx.fillRect(x - 1, 66 - fl, 4, 3 + fl); ctx.fillStyle = '#f5c04a'; ctx.fillRect(x + ln, 64 - fl, 2, 2); ctx.fillRect(x, 66 - fl, 2, 2); ctx.fillStyle = '#fff0b0'; ctx.fillRect(x, 66, 1, 2);
     } else { ctx.fillStyle = '#2a1c14'; ctx.fillRect(x - 1, 66, 4, 3); }
@@ -2999,14 +3470,7 @@ function drawBattle(ctx, B) {
   if (typeof sceneVignette === 'function') sceneVignette(ctx, 428, 240, 0.22);
   if (B.flashT > 0) { ctx.fillStyle = `rgba(255,250,235,${Math.min(0.2, B.flashT * 1.8).toFixed(3)})`; ctx.fillRect(0, 0, 428, 240); }
 
-  // ---- world-unit layer: nets, bars, floating text ----
-  view(WORLD);
-  for (const p of B.projs) {
-    const px = Math.round(p.x), py = Math.round(p.y - 12 - Math.sin(p.k * Math.PI) * 10);
-    ctx.fillStyle = 'rgba(232,220,180,.9)';
-    for (let i = 0; i <= 6; i += 2) { ctx.fillRect(px - 3 + i, py - 3, 1, 7); ctx.fillRect(px - 3, py - 3 + i, 7, 1); }
-  }
-
+  // ---- interface layer: bars, floating text ----
   // bars, wound pips and names over each fighter (interface units; world positions are scaled by Z)
   view(SCALE);
   ctx.textAlign = 'center';
@@ -3052,8 +3516,10 @@ function drawBattle(ctx, B) {
   ctx.globalAlpha = 1;
   {
     const aim = B.pick && !out(B.pick) && B.pick.target && !out(B.pick.target) ? B.pick.target : null, pulse = 1 + Math.sin(performance.now() / 150) * 0.1;
-    const bracket = (o, col, r) => {
-      const x = o.x * Z, y = (o.y - o.tall * 0.3) * Z, sx = r * Z * pulse, sy = (o.tall * 0.42 + 2) * Z * pulse, arm = 3.5 * Z;
+    const bracket = (o, col, r0) => {
+      // (the corners stand round a man at a fixed width; a beast longer than that, a bear or a lion, has them set round the whole of it)
+      const bb = o.g.beast ? beastBox(o.g) : null, great = !!bb && (bb.aft + bb.fore) / 4 + 1 > r0, r = great ? (bb.aft + bb.fore) / 4 + 1 : r0;
+      const x = (o.x - (great ? o.facing * (bb.aft - bb.fore) / 4 : 0)) * Z, y = (o.y - o.tall * 0.3) * Z, sx = r * Z * pulse, sy = (o.tall * 0.42 + 2) * Z * pulse, arm = 3.5 * Z;
       ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2.2;
       for (let pass = 0; pass < 2; pass++) {
         for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.beginPath(); ctx.moveTo(x + dx * sx - dx * arm, y + dy * sy); ctx.lineTo(x + dx * sx, y + dy * sy); ctx.lineTo(x + dx * sx, y + dy * sy - dy * arm); ctx.stroke(); }
@@ -3067,6 +3533,22 @@ function drawBattle(ctx, B) {
       ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.moveTo(x - 3.5, y); ctx.lineTo(x + 3.5, y); ctx.lineTo(x, y + 4.5); ctx.closePath(); ctx.fill();
     }
     if (aim) bracket(aim, '#ffd24a', 8);
+    if (B.planning && B.intro <= 0 && !B.over) {      // the plan being made: the man it is being made for, and a line from each man to the one he has been given
+      const sel = B.planSel && !out(B.planSel) ? B.planSel : null, ph = (performance.now() / 60) % 8;
+      const line = (a, d, col, wd, dash) => {
+        const ax = a.x * Z, ay = (a.y - 1) * Z, bx = d.x * Z, by = (d.y - 1) * Z;
+        ctx.setLineDash(dash); ctx.lineDashOffset = -ph; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = wd + 1.4; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+      };
+      for (const m of B.fighters) if (m.team === 0 && m !== sel && !out(m) && m.prey && !out(m.prey)) { ctx.globalAlpha = 0.6; line(m, m.prey, B.col[0], 1, [5, 3]); ctx.globalAlpha = 1; }
+      if (sel) {
+        const o = planFoe(B, sel);
+        if (o) { if (sel.prey) line(sel, o, '#ffd24a', 1.3, [5, 3]); else { ctx.globalAlpha = 0.55; line(sel, o, '#f2e6cc', 0.9, [1.5, 3]); ctx.globalAlpha = 1; } bracket(o, sel.prey ? '#ff5a4a' : '#f2e6cc', 8); }
+        bracket(sel, '#ffd24a', 8);
+      }
+      const hv = B.inspect && !out(B.inspect) && B.inspect !== sel && (B.inspect.team !== 0 ? sel : !B.inspect.g.beast) ? B.inspect : null;
+      if (hv && hv !== (sel && planFoe(B, sel))) { ctx.globalAlpha = 0.7; bracket(hv, hv.team === 0 ? '#ffd24a' : '#ff9a8a', 8); ctx.globalAlpha = 1; }
+    }
     if (B.answer && !B.pick && !out(B.answer.f) && !out(B.answer.t)) {      // the man about to use an ability, the man it is meant for, and the line between them
       const a = B.answer.f, d = B.answer.t, ax = a.x * Z, ay = (a.y - a.tall * 0.45) * Z, bx = d.x * Z, by = (d.y - d.tall * 0.45) * Z, ph = (performance.now() / 60) % 8;
       ctx.setLineDash([5, 3]); ctx.lineDashOffset = -ph; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
@@ -3154,7 +3636,7 @@ function drawBattle(ctx, B) {
 
   // the man the mouse is on: what he is, how he stands, and what he carries
   const who = B.inspect && B.fighters.includes(B.inspect) ? B.inspect : null;
-  if (who && !B.pick && !B.answer && !B.planning && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
+  if (who && !B.pick && !B.answer && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
   if (B.cut) drawCutIn(ctx, B, T);
   if (B.fatal) drawFatal(ctx, B, T);
   if (B.paused && !B.over) { ctx.fillStyle = 'rgba(8,5,2,.28)'; ctx.fillRect(0, 0, 320, 180); hudPlate(ctx, 116, 77, 88, 19, { line: '#e0aa3e' }); ctx.fillStyle = 'rgba(232,194,122,.35)'; ctx.fillRect(120, 79.5, 80, 0.25); ctx.fillRect(120, 93.25, 80, 0.25); ctx.font = 'bold 11px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; edgedText(ctx, 'PAUSED', 160, 90.4, '#f5d584', 0.4, '#000'); }

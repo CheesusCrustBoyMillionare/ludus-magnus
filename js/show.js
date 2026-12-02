@@ -716,7 +716,7 @@ function showBack(ctx, B, T) {
     if (c.wide) { ctx.fillStyle = 'rgba(96,66,30,.14)'; ctx.fillRect(x - len / 2, y - 3, len, 1); ctx.fillRect(x - len / 2 + 3, y + 3, len - 6, 1); ctx.fillStyle = 'rgba(255,238,196,.1)'; ctx.fillRect(x - len / 2 + 2, y - 2, len - 4, 1); }
   }
   for (const s of B.stains) {
-    const age = T - (s.t || 0), x = Math.round(s.x * 2), y = Math.round(s.y * 2), w = s.w * 2;
+    const age = T - (s.t || 0), x = Math.round(s.x * 2), y = Math.round(s.y * 2);
     // On snow it does not go brown, as it does where sand drinks it: it stays red, and what soaks out round it is pink.
     if (s.sn === undefined) s.sn = fightSnow(B, x, y) > 0.4 ? 1 : 0;
     const soak = s.sn ? '214,84,80' : '120,52,28';
@@ -734,10 +734,29 @@ function showBack(ctx, B, T) {
       if (age < 5 && rx > 3) { ctx.fillStyle = age < 1.5 ? '#e8584a' : '#b3261c'; ctx.fillRect(x - Math.round(rx * 0.45), y - 1, Math.max(1, Math.round(rx * 0.4)), 1); }      // the wet of it catching the light
       continue;
     }
-    if (age > 2.5) { ctx.fillStyle = `rgba(${soak},${Math.min(s.sn ? 0.32 : 0.2, (age - 2.5) * 0.03).toFixed(3)})`; ctx.fillRect(x - 1, y, w + 2, 2); ctx.fillRect(x, y + 2, w, 1); }
+    // A mark of blood is not a square. Each has a shape of its own, kept from the first time it is drawn (s.k): a
+    // drop, a dash, a blot with a ragged edge. And one that was thrown (s.d: which way it was going when it landed,
+    // from stepFx) is drawn out that way, with a spot or two flung on beyond it.
+    if (s.k === undefined) s.k = Math.floor(wildHash(x, y, 2401) * 256);
+    const k = s.k, d = s.d || 0, sz = s.tall || s.w >= 3 ? 3 : s.w >= 2 ? 2 : 1;
+    if (age > 2.5) { ctx.fillStyle = `rgba(${soak},${Math.min(s.sn ? 0.32 : 0.2, (age - 2.5) * 0.03).toFixed(3)})`; ctx.fillRect(x - 1, y, sz * 2 + 2, 2); ctx.fillRect(x, y + 2, sz * 2, 1); if (sz > 1) ctx.fillRect(x, y - 1, sz * 2, 1); }
     ctx.fillStyle = age < 1.2 ? '#c22a1e' : s.sn ? '#a8221a' : age < 5 ? '#8e1b14' : age < 14 ? '#76241a' : '#633024';
-    ctx.fillRect(x, y, w, s.tall ? 3 : 2);
-    if (age < 1.2) { ctx.fillStyle = '#e8584a'; ctx.fillRect(x, y, 1, 1); }
+    if (sz === 1) {
+      const v = k & 3;
+      ctx.fillRect(x, y, v === 1 ? 1 : 2, 1); if (v !== 2) ctx.fillRect(x + (v ? 1 : 0), y + 1, 1, 1);
+      if (d) { ctx.fillRect(d > 0 ? x + 2 : x - 1, y + (k >> 2 & 1), 1, 1); if (k & 8) ctx.fillRect(d > 0 ? x + 4 : x - 3, y + (k >> 4 & 1), 1, 1); }
+    } else if (sz === 2) {
+      const o = k & 1;
+      ctx.fillRect(x + 1, y - 1, 2, 1); ctx.fillRect(x, y, 4, 1); ctx.fillRect(x + o, y + 1, 3, 1);
+      if (d) { ctx.fillRect(d > 0 ? x + 4 : x - 2, y, 2, 1); ctx.fillRect(d > 0 ? x + 7 : x - 4, y + (k & 2 ? 1 : -1), 1, 1); }
+      else if (k & 4) ctx.fillRect(x + (k & 8 ? 5 : -2), y + 1, 1, 1);
+    } else {
+      const o = k & 1;
+      ctx.fillRect(x + 1 + o, y - 1, 3, 1); ctx.fillRect(x, y, 6, 1); ctx.fillRect(x + o, y + 1, 5, 1); ctx.fillRect(x + 2 - o, y + 2, 2 + o, 1);
+      if (d) { ctx.fillRect(d > 0 ? x + 6 : x - 3, y + o, 3, 1); ctx.fillRect(d > 0 ? x + 10 : x - 5, y + (k & 2 ? 2 : -1), 1, 1); ctx.fillRect(d > 0 ? x + 12 : x - 8, y + o, 2, 1); }
+      else { if (k & 4) ctx.fillRect(x - 2, y + 2, 1, 1); if (k & 8) ctx.fillRect(x + 7, y - 1, 1, 1); if (k & 16) ctx.fillRect(x + 3, y + 4, 1, 1); }
+    }
+    if (age < 1.2) { ctx.fillStyle = '#e8584a'; ctx.fillRect(x + (sz > 1 ? 1 : 0), y, 1, 1); }      // the wet of it
   }
   for (const l of S.litter) { R(l.x, l.y, 2, 1, l.col); R(l.x, l.y + 1, 2, 1, 'rgba(0,0,0,.18)'); }
   for (const p of B.props) {              // helmets torn off: they spin away, land, and lie there
@@ -769,8 +788,11 @@ function showFront(ctx, B, T) {
   for (const p of S.puffs) {
     const k = p.life / p.max, r = p.r + Math.round((1 - k) * 3);
     const D = p.d || DUST_SAND;      // (of whatever was under the foot that raised it: see fightDust, in combat.js)
+    // (a puff, not a box: narrower at the top and a little at the foot, and lighter along the top of it once it has any size)
+    const x = Math.round(p.x) - r, y = Math.round(p.y - (1 - k) * 7) - r, cap = r > 2 ? 2 : 1;
     ctx.fillStyle = `rgba(${D.soft},${(0.42 * D.a * k).toFixed(3)})`;
-    ctx.fillRect(Math.round(p.x) - r, Math.round(p.y - (1 - k) * 7) - r, r * 2, r + 1);
+    ctx.fillRect(x + cap, y, r * 2 - cap * 2, 1); ctx.fillRect(x, y + 1, r * 2, r - 1); ctx.fillRect(x + 1, y + r, r * 2 - 2, 1);
+    if (r > 2) { ctx.fillStyle = `rgba(255,255,255,${(0.1 * D.a * k).toFixed(3)})`; ctx.fillRect(x + cap, y, r, 1); }
   }
   for (const o of S.thrown) {
     const x = o.x0 + (o.x1 - o.x0) * o.t, y = o.y0 + (o.y1 - o.y0) * o.t - Math.sin(o.t * Math.PI) * o.arc;

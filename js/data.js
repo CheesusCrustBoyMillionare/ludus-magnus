@@ -280,11 +280,15 @@ const HOUSES = [
 ];
 
 // Animals for the beast hunts. They use the same combat numbers as a fighting style.
+// A reach is never less than the 12 that two living bodies are kept apart (BODY_GAP, combat.js): with less, a beast walks
+// at its man for ever and seldom strikes. The wolf's was 11, and a wolf hardly bit. pw is what a beast's might is counted at
+// beside a man of the same skills, for the book and for the strength told outside the walls; it is set from how the
+// beast fights (the wolf's was 0.62 while it could not bite, and is 0.82 by the same measure now that it can).
 const BEASTS = {
   boar: { name: 'Boar', beast: true, move: 'charge', reach: 12, dmg: 9, speed: 1.2, atkTime: 1.0, block: 0, dodge: 0.06, armor: 1,
           shield: null, weapon: 'tusks', bias: { str: 3, agi: 2, skl: 1 }, hpMult: 1.2, budget: 1.05, pw: 0.82 },
-  wolf: { name: 'Wolf', beast: true, move: null, reach: 11, dmg: 10, speed: 1.35, atkTime: 0.72, block: 0, dodge: 0.16, armor: 0,
-          shield: null, weapon: 'bite', bias: { str: 2, agi: 4, skl: 2 }, hpMult: 1.0, budget: 0.95, pw: 0.62 },
+  wolf: { name: 'Wolf', beast: true, move: null, reach: 12, dmg: 10, speed: 1.35, atkTime: 0.72, block: 0, dodge: 0.16, armor: 0,
+          shield: null, weapon: 'bite', bias: { str: 2, agi: 4, skl: 2 }, hpMult: 1.0, budget: 0.95, pw: 0.82 },
   lion: { name: 'Lion', beast: true, move: 'pounce', reach: 13, dmg: 10, speed: 1.25, atkTime: 0.85, block: 0, dodge: 0.12, crit: 0.14, armor: 0,
           shield: null, weapon: 'claws', bias: { str: 3, agi: 3, skl: 2 }, hpMult: 1.1, budget: 1.0, pw: 1.0 },
   bear: { name: 'Bear', beast: true, move: 'maul', reach: 14, dmg: 11, speed: 0.95, atkTime: 1.25, block: 0, dodge: 0.03, armor: 1.5,

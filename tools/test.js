@@ -784,6 +784,27 @@ test('bouts to the death and beast hunts follow their own rules', () => game()(f
   }
 }));
 
+test('every beast and every fighting man can reach whoever stands against him', () => game()(function () {
+  newGame();
+  // Two living bodies are kept BODY_GAP apart (stepBattle), so a shorter reach than that seldom comes within reach of
+  // anyone. The wolf's was eleven against a gap of twelve, and a wolf hardly bit.
+  { const B = createBattle([makeGladiator(30)], [makeGladiator(30)], { noIntro: true }), [a, b] = B.fighters;
+    a.x = 100; b.x = 104; a.y = b.y = 80; stepBattle(B, 1 / 30);
+    assert(Math.abs(Math.hypot(b.x - a.x, b.y - a.y) - BODY_GAP) < 0.001, 'two men set down four apart are ' + Math.hypot(b.x - a.x, b.y - a.y).toFixed(2) + ' apart a moment later, and not BODY_GAP'); }
+  for (const k in CLASSES) assert(CLASSES[k].reach >= BODY_GAP, 'a ' + k + ' cannot reach a man who stands against him');
+  for (const k in BEASTS) assert(BEASTS[k].reach >= BODY_GAP, 'a ' + k + ' cannot reach a man who stands against it');
+  // and it is so on the sand: every kind of beast gets its blows in, fight after fight
+  const blow = performMove, FIGHTS = 16, said = []; let n = 0;
+  performMove = function (B, f) { if (f.g.beast) n++; return blow.apply(this, arguments); };
+  for (const kind of Object.keys(BEASTS)) {
+    n = 0;
+    for (let i = 0; i < FIGHTS; i++) fight([makeGladiator(30)], [makeBeast(kind, 30)], { hunt: true });
+    assert(n >= FIGHTS * 4, 'a ' + kind + ' strikes only ' + (n / FIGHTS).toFixed(1) + ' times a fight');
+    said.push(kind + ' ' + (n / FIGHTS).toFixed(1));
+  }
+  return said.join(', ') + ' blows a fight';
+}));
+
 test('three skills: power, potential, and old fighters converted', () => game()(function () {
   newGame();
   assert(STATS.join() === 'str,agi,skl' && Object.keys(STAT_NAMES).length === 3, 'strength, agility and skill');
@@ -2040,6 +2061,31 @@ test('the plan: he changes his way of fighting when the fight changes, and goes 
   };
   assert(lean('near', () => {}) === 0, 'with no order, the nearest');
   assert(lean('hurt', (T, foes) => { foes[2].hp = foes[2].maxHp * 0.45; }) === 2, 'told to, the worst hurt, though he is furthest');
+  // a man of theirs named for him on the sand: he goes to that man though others are nearer, and chooses for himself again once that man is down
+  { const me = makeGladiator(40); me.traits = [];
+    const T = createBattle([me, makeGladiator(40)], [makeGladiator(40), makeGladiator(40), makeGladiator(40)], { noIntro: true }), m = T.fighters[0], foes = T.fighters.filter(q => q.team === 1);
+    foes.forEach((q, i) => { q.x = m.x + 30 + i * 8; q.y = m.y; q.target = null; });
+    assert(!m.prey && !m.planned && planFoe(T, m) === foes[0], 'left to himself he will meet the nearest');
+    assert(setPrey(T, m, foes[2]) && m.prey === foes[2] && planFoe(T, m) === foes[2], 'he is given a man');
+    m.target = null; m.retarget = 0; fighterAct(T, m, 1 / 30); assert(m.target === foes[2], 'and goes for him, though he is the furthest');
+    foes[2].down = true; m.retarget = 0; fighterAct(T, m, 1 / 30); assert(m.target === foes[0] && !m.prey, 'that man down, he chooses for himself again');
+    setPrey(T, m, foes[1]); setPrey(T, m, foes[1]); assert(!m.prey, 'named twice, it is unsaid');
+    assert(!setPrey(T, m, T.fighters[1]) && !m.prey, 'and he is not set on a man of his own side'); }
+  // what each line of the plan would come to against the man he meets: the figures shown before the fight are the figures he then has
+  { const a = makeGladiator(40, { cls: 'murmillo' }), b = makeGladiator(40); a.traits = []; a.tactic = 'balanced';
+    const T = createBattle([a], [b], { noIntro: true }), f = T.fighters[0], o = T.fighters[1];
+    const u = planOdds(f, o, 'balanced'), r = planOdds(f, o, 'aggressive'), w = planOdds(f, o, 'defensive'), s = planOdds(f, o, 'showman');
+    assert(u.same && Math.abs(u.dGive) < 1e-9 && Math.abs(u.dTake) < 1e-9 && u.give > 0 && u.take > 0, 'his standing order is the measure');
+    assert(r.dGive > 0.15 && r.dTake > 0 && w.dGive < -0.1 && w.dTake < 0 && s.dShow > 0.4 && s.dGive < 0, 'going in hard gives more and takes more, guarding less of both, and the crowd is slower work: ' + JSON.stringify([r, w, s]));
+    const adv = planAdvice(T, f); assert(PLAN.open.opts[adv.open] && PLAN.hurt.opts[adv.hurt] && PLAN.ahead.opts[adv.ahead] && !badNumber([u, r, w, s]), 'and something sound is suggested for each line');
+    T.death = true; assert(planAdvice(T, f).ahead !== 'show', 'no one is told to play to the crowd with his life on it');
+    setStance(T, f, 'aggressive'); const now = planOdds(f, o, 'aggressive');
+    assert(Math.abs(now.give - r.give) < 1e-6 && Math.abs(now.take - r.take) < 1e-6, 'what was promised of a way of fighting is what he has when he goes over to it');
+    // and the figure is a fair one: a thousand plain blows come to about what it says
+    { let sum = 0; const N = 4000, hp = o.hp, ox = o.x, oy = o.y; for (let i = 0; i < N; i++) { o.hp = 1e6; o.x = ox; o.y = oy; o.thrown = null; o.reel = 0; o.hamstrung = false;      // (a telling blow may hamstring him, and a hamstrung man dodges half as well: he is put right each time)
+      o.open = 0; o.target = f; f.riposte = false; o.backHits = 0; const h0 = o.hp; resolveAttack(T, f, o, {}); sum += h0 - o.hp; o.down = o.yielded = false; o.stun = 0; o.snare = 0; o.kx = 0; }
+      o.hp = hp; const per = sum / N, say = now.give * asStance(f, 'aggressive').atkTime;
+      assert(Math.abs(per / say - 1) < 0.12, 'a plain blow comes to ' + per.toFixed(2) + ' on the average, and was reckoned at ' + say.toFixed(2)); } }
   // the men of other houses come with plans, and a fight between planned men ends
   let withPlan = 0; for (let i = 0; i < 200; i++) if (planSet(makeEnemy(ENEMY_BUDGET[2], 2)).length) withPlan++;
   assert(withPlan > 40 && withPlan < 180, withPlan + ' of 200 rivals have a plan');
@@ -3125,7 +3171,12 @@ if (!quick) {
   // (Measured again once abilities set one another up, men had plans for the fight and the wall was part of it: the
   // careful player wins about 86%, 1,964 of 2,280, and the one who takes no contracts about 70%, 1,099 of 1,560. The men
   // of other houses use all of that as well as the auto-player does, and the game is the harder by a few points; the
-  // limits below are set about those figures. Before them the same counts stood at 89% and 79%.)
+  // limits were set about those figures. Before them the same counts stood at 89% and 79%.)
+  // (And again once a wolf could bite. Its reach had been one short of the gap two bodies keep, a wolf hardly struck,
+  // and every pack in the province was easier than it looked. With the wolves biting the careful player wins about 83%,
+  // 1,297 of 1,560, and the one who takes no contracts about 67%, 888 of 1,320: three points fewer each. The province is
+  // the more dangerous for it: fights out there are won 85% of the time where they were won 89%, and about half a man
+  // more is lost to them in a campaign. The limits below are set about those figures.)
   // A hundred and twenty campaigns of each are played, all at once, a process to every twenty. The limits are set
   // about three of chance's own steps (standard deviations) either side of what was measured, so that chance alone
   // crosses one of them about once in three hundred runs of the suite. They are wide: they catch a campaign that has
@@ -3149,8 +3200,8 @@ if (!quick) {
 
   test('a careful player usually wins the campaign, and not always', () => {
     assert(!campaignsError, campaignsError);
-    { const w = sum(careful, d => d.results.won); if (w < 92 || w > 115) again(); assert(!campaignsError, campaignsError); }
-    const n = N * lots, lo = lots > 1 ? 190 : 92, hi = lots > 1 ? 223 : 115;
+    { const w = sum(careful, d => d.results.won); if (w < 87 || w > 112) again(); assert(!campaignsError, campaignsError); }
+    const n = N * lots, lo = lots > 1 ? 182 : 87, hi = lots > 1 ? 217 : 112;
     const won = sum(careful, d => d.results.won), day = middle([].concat(...careful.map(d => d.winDays))), second = middle(careful.map(d => d.medianTierDay[0])), rate = sum(careful, d => d.winRate) / careful.length;
     assert(won >= lo, `careful auto-player won only ${won} of ${n} campaigns; expected at least ${lo}`);
     assert(won <= hi, `careful auto-player won ${won} of ${n} campaigns; expected no more than ${hi}: the campaign has grown too easy`);
@@ -3162,8 +3213,8 @@ if (!quick) {
 
   test('a player who takes no contracts can win, less often', () => {
     assert(!campaignsError, campaignsError);
-    { const w = sum(nowork, d => d.won); if (w < 69 || w > 99 || w >= sum(careful, d => d.results.won)) again(); assert(!campaignsError, campaignsError); }
-    const n = N * lots, lo = lots > 1 ? 147 : 69, hi = lots > 1 ? 189 : 99;
+    { const w = sum(nowork, d => d.won); if (w < 65 || w > 96 || w >= sum(careful, d => d.results.won)) again(); assert(!campaignsError, campaignsError); }
+    const n = N * lots, lo = lots > 1 ? 139 : 65, hi = lots > 1 ? 183 : 96;
     const won = sum(nowork, d => d.won), all = sum(careful, d => d.results.won);
     assert(won >= lo, `without contracts only ${won} of ${n} campaigns were won; expected at least ${lo}: a school should not need the work to live`);
     assert(won <= hi, `without contracts ${won} of ${n} campaigns were won; expected no more than ${hi}: the work should be worth taking`);

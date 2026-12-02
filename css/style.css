@@ -1694,19 +1694,27 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 
 /* ---- choosing an ability: who it is for ---- */
 #arenaPick.planning { max-height: calc(100% - var(--arena-bar, 86px) - 60px); overflow: auto; }
-#arenaPick .pfoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 7px; font: 11px Georgia, serif; color: #54401f; }
-#arenaPick .pfoes .lbl { font: 700 10px var(--display); letter-spacing: .12em; text-transform: uppercase; color: #5a4830; margin-right: 2px; }
-#arenaPick .pfoes .tchip { cursor: default; } #arenaPick .pfoes .tchip em { font-size: 10px; color: #54401f; }
-#arenaPick .pmen { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 5px; }
-#arenaPick .pman { padding: 4px 8px 5px; background: rgba(255, 250, 235, .45); border: 1px solid #a08a62; }
-#arenaPick .pman.all { background: rgba(245, 213, 132, .35); }
-#arenaPick .pwho { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; color: #2c1c10; }
-#arenaPick .pwho canvas { width: 24px; height: 28px; image-rendering: pixelated; border: 1px solid #3a2414; }
-#arenaPick .pwho b { font: 700 13px var(--display); letter-spacing: .08em; text-transform: uppercase; color: #7a1f16; }
-#arenaPick .pwho small { display: block; font: 11px Georgia, serif; color: #5a4830; }
-#arenaPick .planrow > span b { color: #2c1c10; }
-#arenaPick .plan { gap: 2px; margin-top: 2px; } #arenaPick .planrow { grid-template-columns: 6.6em minmax(0, 1fr); }
-#arenaPick .planrow .seg { flex-wrap: nowrap; } #arenaPick .planrow .seg button.mini { display: inline-block; padding: 1px 5px; font-size: 10px; }
+#arenaPick .pmid .rate { display: block; } #arenaPick .pmid .rate b { display: inline; font: bold 12px Georgia, serif; letter-spacing: 0; color: #2c1c10; }
+#arenaPick .pmen { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 5px; }
+#arenaPick .pmen .pman { display: flex; align-items: center; gap: 7px; flex: 1 1 150px; max-width: 250px; padding: 3px 20px 3px 5px; }
+#arenaPick .pmen .pman canvas { width: 22px; height: 26px; flex: none; image-rendering: pixelated; border: 1px solid #1c120a; }
+#arenaPick .pmen .pman b { font-size: 12px; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#arenaPick .pmen .pman small { margin: 0; white-space: nowrap; }
+#arenaPick .pmen .pman.on { background: linear-gradient(180deg, #ac3327, #6c1c15); box-shadow: 0 0 0 2px #e0aa3e; }
+#arenaPick .prow { display: grid; grid-template-columns: 9em repeat(3, minmax(0, 1fr)); gap: 4px; align-items: stretch; margin-top: 3px; }
+#arenaPick .prow > span { align-self: center; font: 10px/1.15 Georgia, serif; color: #54401f; }
+#arenaPick .prow > span b { display: block; font: 700 12px var(--display); letter-spacing: .08em; text-transform: uppercase; color: #7a1f16; }
+#arenaPick .prow > button { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; padding: 3px 8px 4px; }
+#arenaPick .prow > button b { font-size: 13px; padding: 0; }
+#arenaPick .prow > button.sug { box-shadow: 0 0 0 2px #e0aa3e, inset 0 1px 0 rgba(240, 205, 140, .3); }
+#arenaPick .prow > button .rib { order: 3; margin-left: auto; font: 700 9px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #24170f; background: #e0aa3e; padding: 0 5px; text-shadow: none; }
+#arenaPick .tags i.good { color: #b6e39a; } #arenaPick .tags i.bad { color: #f6ab9c; }
+#arenaPick .prow.foes { grid-template-columns: 9em minmax(0, 1fr); margin-top: 5px; }
+#arenaPick.planning { padding-top: 7px; } #arenaPick.planning .pfoot { margin-top: 5px; } #arenaPick.planning .pfoot > span { flex: 1; }
+#arenaPick .prow.foes .seg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: 11px Georgia, serif; color: #54401f; }
+#arenaPick .prow.foes .tchip { text-shadow: none; text-transform: none; letter-spacing: 0; box-shadow: none; border-radius: 0; }
+#arenaPick .prow.foes .tchip b { display: inline; font: 700 12px Georgia, serif; letter-spacing: 0; padding: 0; }
+#arenaPick .tchip em.good { color: #3a7226; } #arenaPick .tchip em.bad { color: #a3261b; }
 #arenaPick.planning .pfoot { position: sticky; bottom: -8px; background: #d8c8a4; padding: 5px 0 4px; margin-top: 5px; }
 #arenaPick.planning .phead { margin-bottom: 4px; }
 #arenaPick .pfoot button.primary { display: inline-block; padding: 4px 14px; font-size: 13px; }
