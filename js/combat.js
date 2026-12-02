@@ -785,6 +785,7 @@ function stepBattle(B, dt) {
   stepFx(B, dt);
   if (B.over) { stepOutro(B, dt); return; }
   if (B.intro > 0) { stepIntro(B, dt); return; }
+  if (B.planning) return;                     // the men are on the sand, and the player is giving them their plans (main.js)
   if (B.pick) { if (out(B.pick) || !B.ask) B.pick = null; else return; }      // stopped, waiting for the player to choose an ability
   if (B.answer) { if (out(B.answer.f) || out(B.answer.t) || !B.ask) answerAbility(B, null); else return; }      // or to answer one
   if (B.cut) {                                // an ability is being announced: everything waits until the band has crossed
@@ -3153,7 +3154,7 @@ function drawBattle(ctx, B) {
 
   // the man the mouse is on: what he is, how he stands, and what he carries
   const who = B.inspect && B.fighters.includes(B.inspect) ? B.inspect : null;
-  if (who && !B.pick && !B.answer && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
+  if (who && !B.pick && !B.answer && !B.planning && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
   if (B.cut) drawCutIn(ctx, B, T);
   if (B.fatal) drawFatal(ctx, B, T);
   if (B.paused && !B.over) { ctx.fillStyle = 'rgba(8,5,2,.28)'; ctx.fillRect(0, 0, 320, 180); hudPlate(ctx, 116, 77, 88, 19, { line: '#e0aa3e' }); ctx.fillStyle = 'rgba(232,194,122,.35)'; ctx.fillRect(120, 79.5, 80, 0.25); ctx.fillRect(120, 93.25, 80, 0.25); ctx.font = 'bold 11px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; edgedText(ctx, 'PAUSED', 160, 90.4, '#f5d584', 0.4, '#000'); }

@@ -1992,6 +1992,13 @@ test('perks: new perks, a craft for each style, another three, and unlearning', 
 
 test('the plan: he changes his way of fighting when the fight changes, and goes for whom he was told', () => game()(function () {
   newGame();
+  // the plan is made on the sand: while it is being made nothing moves, and what is chosen then is what he fights by
+  { const g = makeGladiator(40), B = createBattle([g], [makeGladiator(40)], { noIntro: true }), f = B.fighters[0], x0 = f.x;
+    B.planning = true; for (let i = 0; i < 60; i++) stepBattle(B, 1 / 30);
+    assert(B.time === 0 && f.x === x0 && !B.over && !f.planned, 'the fight waits for the plan');
+    g.plan = Object.assign(planOf(g), { open: 'rush' }); f.plan = planOf(g); f.planned = planSet(g).length > 0; B.planning = false;
+    for (let i = 0; i < 20; i++) stepBattle(B, 1 / 30);
+    assert(B.time > 0 && f.planned && f.tactic === 'aggressive', 'and he opens as he was told to on the sand'); }
   // what a plan is
   for (const k in PLAN) { const o = Object.keys(PLAN[k].opts); assert(o.length >= 2 && o.every(x => PLAN[k].opts[x][0] && PLAN[k].opts[x][1].length > 12) && o.slice(1).every(x => k === 'prey' || TACTICS[PLAN_STANCE[x]]), k + ' is a real choice'); }
   const g = makeGladiator(40, { cls: 'murmillo' }); g.traits = []; g.tactic = 'balanced';

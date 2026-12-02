@@ -210,8 +210,10 @@
       if (on && !st.pickWas) {
         const b = pk.querySelector('button:not(:disabled)'), who = typeof fight !== 'undefined' && fight && fight.B && fight.B.pick && fight.B.pick.g ? fight.B.pick.g.name : '';
         const aw = !who && typeof fight !== 'undefined' && fight && fight.B && fight.B.answer ? fight.B.answer : null;
-        pk.setAttribute('role', 'group'); pk.setAttribute('aria-label', aw ? 'Answer the ability coming at ' + aw.t.g.name : 'Choose an ability' + (who ? ' for ' + who : ''));
-        say(aw ? 'The fight waits. ' + aw.ab.name + ' is coming at ' + aw.t.g.name + '. Choose his answer.' : 'The fight waits. Choose an ability' + (who ? ' for ' + who : '') + '.');
+        const pl = typeof fight !== 'undefined' && fight && fight.B && fight.B.planning;
+        if (pl) { pk.setAttribute('role', 'group'); pk.setAttribute('aria-label', 'Plan the fight'); say('Before the fight begins, give each man his plan. Press Begin the fight when you are ready.'); }
+        else { pk.setAttribute('role', 'group'); pk.setAttribute('aria-label', aw ? 'Answer the ability coming at ' + aw.t.g.name : 'Choose an ability' + (who ? ' for ' + who : ''));
+        say(aw ? 'The fight waits. ' + aw.ab.name + ' is coming at ' + aw.t.g.name + '. Choose his answer.' : 'The fight waits. Choose an ability' + (who ? ' for ' + who : '') + '.'); }
         if (st.tabbing && b && !pk.contains(doc.activeElement)) b.focus({ preventScroll: true });
       }
       st.pickWas = on; }

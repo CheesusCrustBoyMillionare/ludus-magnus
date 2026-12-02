@@ -382,10 +382,12 @@ const HINTS = [
 const FIGHT_HINTS = [
   { id: 'f_card', when: B => B.intro > 0.6 && B.introDur - B.intro > 0.9, gone: B => B.intro <= 0.3,
     text: () => 'This card shows the two sides: who they are, their power and their style. Below that is how they compare, and whose style has the edge. Click the sand to put it away.' },
-  { id: 'f_hud', when: B => B.intro <= 0 && !B.over && !B.pick && !B.answer && B.time > 1.2, gone: B => B.over || B.time > 16,
+  { id: 'f_hud', when: B => B.intro <= 0 && !B.over && !B.pick && !B.answer && !B.planning && B.time > 1.2, gone: B => B.over || B.time > 16,
     text: () => 'Your men are red; theirs are blue. Each corner shows a man\'s health as a number and, in gold, his <b>charge</b>. Hover over any fighter to see everything about him. <b>Space</b> pauses. The bar below has half speed, single steps, and the <b>Log</b> of everything that has happened.' },
   { id: 'f_pick', when: B => B.pick && !out(B.pick), gone: B => !B.pick,
     text: B => `<b>${B.pick.g.name}</b> has a full charge, and the fight has paused for you. Each card says what the ability does, the reasons for and against using it right now, and roughly what it would do to the man in front of him. The one ringed in gold is my suggestion. Press its number, or <b>A</b> to let him decide.` },
+  { id: 'f_plan', when: B => B.planning && B.intro <= 0 && !B.over, gone: B => !B.planning,
+    text: () => 'Before the first blow you give each man his <b>plan</b> for this fight: how he opens, what he does when he is badly hurt, and what he does when his man is failing. Look at who he is facing first. Leave a line as it is and he follows his standing order. Press <b>Begin the fight</b> (or Enter) when you are ready.' },
   { id: 'f_answer', when: B => B.answer && !B.pick, gone: B => !B.answer,
     text: B => `<b>${B.answer.f.g.beast ? 'The ' + B.answer.f.c.name.toLowerCase() : B.answer.f.g.name}</b> is about to use an ability on <b>${B.answer.t.g.name}</b>, and he has seen it coming. He can spend charge to <b>brace</b> against it or to <b>slip</b> it, or keep his charge and take it. A man you have told to <b>hold</b> a full charge can spend it to <b>strike first</b> and break the ability off. Press a number, or <b>A</b> to let him decide.` },
   { id: 'f_low', when: B => !B.over && B.intro <= 0 && canOrder(B, 'yield') && B.fighters.some(f => f.team === 0 && !out(f) && f.hp < f.maxHp * 0.3), gone: B => B.over || B.towel,
@@ -905,10 +907,8 @@ function gladDetail(g) {
     abil: () => abilityBlock(g),
     gear: () => gearBlock(g),
     story: () => storyBlock(g) + questBlock(g),
-    orders: () => `<div class="sendhead"${tip('orders')}><span>How he fights in every bout, until you change it</span></div>
+    orders: () => `<div class="sendhead"${tip('orders')}><span>How he fights in every bout, until you change it. His plan for a fight is made on the sand, before it begins</span></div>
       <div class="tactics">${Object.entries(TACTICS).map(([k, t]) => `<button class="${g.tactic === k ? 'primary' : ''}" data-act="tactic" data-v="${g.id}" data-w="${k}"><b>${t.name}</b><span>${t.desc}</span></button>`).join('')}</div>
-      <div class="sendhead"${tip('plan')}><span>His plan: what he changes to when the fight changes</span></div>
-      <div class="plan">${(p => Object.entries(PLAN).map(([k, d]) => `<div class="planrow"><span${tip(d.name + ": " + d.sub + ".")}><b>${d.name}</b></span><div class="seg">${Object.entries(d.opts).map(([o, [nm, ds]]) => `<button class="mini${p[k] === o ? ' primary on' : ''}" data-act="plan" data-v="${g.id}" data-w="${k}:${o}"${tip(ds)}>${nm}</button>`).join('')}</div></div>`).join(''))(planOf(g))}</div>
       <hr class="sep">
       ${g.away ? `<small>He is away from the ludus: ${jobTitle(jobOf(g)).toLowerCase()}, back ${backWhen(jobOf(g))}. He cannot be sold or freed until he returns.</small>` : `
       <div class="partings">
@@ -2498,6 +2498,7 @@ function startFight(boutId, tourneyBout) {
     foeCol: side && side.col, foeColD: side && side.colD });
   B.cutins = !ui.noCut;                       // abilities are announced with a band across the screen
   B.fixedCam = !!ui.fixedCam;
+  B.planning = planners(B).length > 0;        // the fight does not begin until each man has his plan
   SFX.init(); SFX.play('horn'); SFX.music('arena');
   fight = { bout: b, B, speed: ui.fspeed || 1, wager, pay: odds.pay, wkind: (ui.wkind || {})[b.id] || 'win', last: 0, raf: 0 };
   $('#arenaHead').innerHTML = `<span style="color:${TEAM_COL[0]}">Your ludus</span> <span class="dim">vs</span> <span style="color:${side ? side.col : '#6fa4e6'}">${b.house}</span>${b.death ? ' &middot; <span class="death">to the death</span>' : ''}`;
@@ -2516,6 +2517,7 @@ function startWildFight() {
   const B = createBattle(picks, F.foes, { ask: !ui.autoCast, wild: F.backdrop, hunt: true, mercy: [mercyBonus(), 0], names: ['Your school', F.title] });
   B.cutins = !ui.noCut;                       // abilities are announced with a band across the screen
   B.fixedCam = !!ui.fixedCam;
+  B.planning = planners(B).length > 0;
   SFX.init(); SFX.play('horn'); SFX.music('arena');
   fight = { wild: true, bout: null, B, speed: ui.fspeed || 1, wager: 0, pay: 0, last: 0, raf: 0 };
   $('#arenaHead').innerHTML = `<span style="color:${TEAM_COL[0]}">Your school</span> <span class="dim">against</span> <span style="color:#6fa4e6">${F.title}</span>`;
@@ -2576,6 +2578,8 @@ function villageLeft() {
   render();
   outsideTold();
 }
+// The men of yours a plan can be made for: beasts make none.
+const planners = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(f));
 // The order buttons: greyed while your voice recovers, with the seconds left on them.
 function paintOrders() {
   if (!fight) return;
@@ -2595,7 +2599,9 @@ function paintOrders() {
     sk.classList.toggle('armed', fight.armed === 'skip');
   }
   const ans = !pick && B.answer && !out(B.answer.t) && !out(B.answer.f) ? B.answer : null;
-  const state = [ans ? 'ans' + B.fighters.indexOf(ans.t) + '.' + B.fighters.indexOf(ans.f) + ans.ab.id : '', canOrder(B, 'yield'), pick ? pick.g.id : 0, !!ui.autoCast, B.over, !!ui.noCut, pick && pick.target ? B.fighters.indexOf(pick.target) : -1, B.marked ? B.fighters.indexOf(B.marked) : -1].join();
+  const planning = B.planning && B.intro <= 0 && !B.over ? planners(B) : null;
+  if (B.planning && planning && !planning.length) B.planning = false;
+  const state = [planning ? 'plan' + planning.map(f => JSON.stringify(f.plan)).join() : '', ans ? 'ans' + B.fighters.indexOf(ans.t) + '.' + B.fighters.indexOf(ans.f) + ans.ab.id : '', canOrder(B, 'yield'), pick ? pick.g.id : 0, !!ui.autoCast, B.over, !!ui.noCut, pick && pick.target ? B.fighters.indexOf(pick.target) : -1, B.marked ? B.fighters.indexOf(B.marked) : -1].join();
   if (state === fight.ordState) return;
   fight.ordState = state;
   $('#ordYield').disabled = !canOrder(B, 'yield');
@@ -2604,7 +2610,21 @@ function paintOrders() {
   $('#cutBtn').textContent = ui.noCut ? 'Cut-ins: off' : 'Cut-ins: on';
   // the fight has stopped for one of yours: his abilities, to choose from
   const el = $('#arenaPick');
-  el.hidden = !pick && !ans;
+  el.hidden = !pick && !ans && !(planning && planning.length);
+  el.classList.toggle('planning', !!(planning && planning.length));
+  // before the first blow: each man's plan for this fight
+  if (planning && planning.length) {
+    const foes = B.fighters.filter(f => f.team !== 0), many = foes.length > 1, lines = Object.entries(PLAN).filter(([k]) => k !== 'prey' || many);
+    const rows = (p, v) => lines.map(([k, d]) => `<div class="planrow"><span${tip(d.name + ': ' + d.sub + '.')}><b>${d.name}</b></span><div class="seg">${Object.entries(d.opts).map(([o, [nm, ds]]) => `<button class="mini${p && p[k] === o ? ' primary on' : ''}" data-act="fplan" data-v="${v}" data-w="${k}:${o}"${tip(ds)}>${nm}</button>`).join('')}</div></div>`).join('');
+    const same = k => planning.every(f => f.plan[k] === planning[0].plan[k]) ? planning[0].plan[k] : null;
+    el.innerHTML = `<div class="phead"><div class="pside"></div><div class="pmid"><b>Plan the fight</b><span${tip('plan')}>what each man changes to when the fight changes</span></div><div class="pside foe"></div></div>
+      <div class="pfoes"><span class="lbl">Against</span>${foes.slice(0, 8).map(o => `<span class="tchip">${o.g.beast ? '' : styleMark(o.g)}<b>${o.g.beast ? 'The ' + o.c.name.toLowerCase() : o.g.name}</b>${o.g.beast ? '' : `<em>${CLASSES[o.g.cls] ? CLASSES[o.g.cls].name : ''}</em>`}</span>`).join('')}${foes.length > 8 ? `<span>and ${foes.length - 8} more</span>` : ''}</div>
+      <div class="pmen">${planning.length > 1 ? `<div class="pman all"><div class="pwho"><b>Every man</b><small>the same word to all of them</small></div><div class="plan">${rows(Object.fromEntries(lines.map(([k]) => [k, same(k)])), 'all')}</div></div>` : ''}
+        ${planning.map(f => `<div class="pman"><div class="pwho"><canvas width="96" height="112" data-rface="${B.fighters.indexOf(f)}"></canvas><span><b>${f.g.name}</b> ${styleMark(f.g)}<small>${CLASSES[f.g.cls] ? CLASSES[f.g.cls].name : ''} &middot; ${TACTICS[f.base] ? TACTICS[f.base].name : ''}</small></span></div><div class="plan">${rows(f.plan, B.fighters.indexOf(f))}</div></div>`).join('')}</div>
+      <div class="pfoot"><span>Left as they are, each man fights as his standing order says. What you choose is remembered for his next fight.</span>
+        <button class="primary" data-act="fplango">Begin the fight <span class="k">Enter</span></button></div>`;
+    paintResultFaces();
+  }
   const side = (f, foe, word) => {
       const st = [];
       if (f.stun > 0.3) st.push('Stunned'); else if (f.reel > 0) st.push('Reeling'); if (f.snare > 0) st.push('Netted'); if (f.hamstrung) st.push('Hamstrung'); if (f.armWound) st.push('Arm wounded');
@@ -2707,7 +2727,7 @@ function fightLoop(ts) {
   { const V = f.B.view || { z: 1, ox: 0, oy: 0 }; f.hover = f.mouse ? { x: (f.mouse.u * 1280 - V.ox) / (WORLD * V.z), y: (f.mouse.v * 720 - V.oy) / (WORLD * V.z) } : null; }
   f.B.inspect = f.hover ? f.B.fighters.filter(q => Math.abs(q.x - f.hover.x) < 9 && f.hover.y > q.y - (out(q) ? 8 : 24) && f.hover.y < q.y + 4).sort((a, b) => (out(a) - out(b)) || Math.abs(a.x - f.hover.x) - Math.abs(b.x - f.hover.x))[0] || null : null;
   for (const s of f.B.snd) SFX.play(s[0], s[1], s[2], s[3]);
-  SFX.hold(!!(f.B.pick || f.B.answer || f.paused) && !f.B.over);
+  SFX.hold(!!(f.B.pick || f.B.answer || f.paused || (f.B.planning && f.B.intro <= 0)) && !f.B.over);
   {                                           // the band follows the fight: who is failing, what kind of fight it is, and whether it is nearly done
     const B = f.B, live = t => B.fighters.filter(q => q.team === t && !out(q)), frac = t => { const a = B.fighters.filter(q => q.team === t); return live(t).reduce((n, q) => n + Math.max(0, q.hp), 0) / Math.max(1, a.reduce((n, q) => n + q.maxHp, 0)); };
     const mine = live(0), foes = live(1), on = !B.over && B.intro <= 0;
@@ -2776,7 +2796,7 @@ function finishFight() {
   if (!f || f.finished) return;
   f.finished = true;
   cancelAnimationFrame(f.raf);
-  f.B.ask = false; f.B.pick = null; f.B.cutins = false;             // nobody is asked, and nothing announced, while the rest is played out unseen
+  f.B.ask = false; f.B.pick = null; f.B.planning = false; f.B.cutins = false;             // nobody is asked, and nothing announced, while the rest is played out unseen
   $('#arenaPick').hidden = true; $('#arenaLog').hidden = true; if ($('#arenaTip')) $('#arenaTip').hidden = true;
   let guard = 0;
   while ((!f.B.over || f.B.outro <= f.B.outroEnd) && guard++ < 20000) stepBattle(f.B, 1 / 30);
@@ -2982,7 +3002,14 @@ const ACTIONS = {
   smithclear() { if (!ui.clearArm) { ui.clearArm = true; render(); return; } ui.clearArm = false; const r = sellOutclassed(); if (r.n) { SFX.ui('coin'); log(`${r.n} spare piece${r.n === 1 ? '' : 's'} sold back to the smith for ${r.sum} denarii.`); } save(); render(); },
   wearbest(v) { const g = byId(v); if (!g) return; for (const it of bestSpares(g)) equip(g, it.id); save(); render(); },
   tactic(v, w) { const g = byId(v); if (g && TACTICS[w]) { g.tactic = w; save(); render(); } },
-  plan(v, w) { const g = byId(v), [k, o] = String(w).split(':'); if (g && PLAN[k] && PLAN[k].opts[o]) { g.plan = Object.assign(planOf(g), { [k]: o }); save(); render(); } },
+  // the plan is made on the sand, before the fight: v is the man (or 'all'), w is "line:choice"
+  fplan(v, w) {
+    const B = fight && !fight.finished ? fight.B : null; if (!B || !B.planning) return;
+    const [k, o] = String(w).split(':'); if (!PLAN[k] || !PLAN[k].opts[o]) return;
+    for (const f of planners(B)) if (v === 'all' || B.fighters.indexOf(f) === +v) { f.g.plan = Object.assign(planOf(f.g), { [k]: o }); f.plan = planOf(f.g); f.planned = planSet(f.g).length > 0; }
+    SFX.ui('tick'); paintOrders();
+  },
+  fplango() { const B = fight && !fight.finished ? fight.B : null; if (!B || !B.planning) return; B.planning = false; SFX.play('horn'); paintOrders(); },
   equip(v, w) { const g = byId(v); if (g && equip(g, w)) { save(); render(); } },
   unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { save(); render(); } },
   sell(v) {
@@ -3508,7 +3535,8 @@ document.addEventListener('keydown', e => {
   if (ui.noKeys && e.key.length === 1 && e.key !== ' ') return;       // single keys are switched off: every one of them has a button
   if (e.key === 'h' || e.key === 'H' || e.key === 'F1') { e.preventDefault(); ACTIONS.help(); return; }
   const B = fight.B;
-  if (B.answer && !B.pick) {
+  if (B.planning && B.intro <= 0 && e.key === 'Enter' && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); ACTIONS.fplango(); }
+  else if (B.answer && !B.pick) {
     if (/^[1-4]$/.test(e.key)) { e.preventDefault(); ACTIONS.abanswer(['brace', 'slip', 'first', 'take'][+e.key - 1]); }
     else if (e.key === 'a' || e.key === 'A') { e.preventDefault(); ACTIONS.abanswer(''); }
   }

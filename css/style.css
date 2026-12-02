@@ -1693,6 +1693,23 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .trait .unlearn:hover, .trait .unlearn.primary { opacity: 1; }
 
 /* ---- choosing an ability: who it is for ---- */
+#arenaPick.planning { max-height: calc(100% - var(--arena-bar, 86px) - 60px); overflow: auto; }
+#arenaPick .pfoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 7px; font: 11px Georgia, serif; color: #54401f; }
+#arenaPick .pfoes .lbl { font: 700 10px var(--display); letter-spacing: .12em; text-transform: uppercase; color: #5a4830; margin-right: 2px; }
+#arenaPick .pfoes .tchip { cursor: default; } #arenaPick .pfoes .tchip em { font-size: 10px; color: #54401f; }
+#arenaPick .pmen { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 5px; }
+#arenaPick .pman { padding: 4px 8px 5px; background: rgba(255, 250, 235, .45); border: 1px solid #a08a62; }
+#arenaPick .pman.all { background: rgba(245, 213, 132, .35); }
+#arenaPick .pwho { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; color: #2c1c10; }
+#arenaPick .pwho canvas { width: 24px; height: 28px; image-rendering: pixelated; border: 1px solid #3a2414; }
+#arenaPick .pwho b { font: 700 13px var(--display); letter-spacing: .08em; text-transform: uppercase; color: #7a1f16; }
+#arenaPick .pwho small { display: block; font: 11px Georgia, serif; color: #5a4830; }
+#arenaPick .planrow > span b { color: #2c1c10; }
+#arenaPick .plan { gap: 2px; margin-top: 2px; } #arenaPick .planrow { grid-template-columns: 6.6em minmax(0, 1fr); }
+#arenaPick .planrow .seg { flex-wrap: nowrap; } #arenaPick .planrow .seg button.mini { display: inline-block; padding: 1px 5px; font-size: 10px; }
+#arenaPick.planning .pfoot { position: sticky; bottom: -8px; background: #d8c8a4; padding: 5px 0 4px; margin-top: 5px; }
+#arenaPick.planning .phead { margin-bottom: 4px; }
+#arenaPick .pfoot button.primary { display: inline-block; padding: 4px 14px; font-size: 13px; }
 #arenaPick .pcoming { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 7px; font: 12px Georgia, serif; color: #2c1c10; }
 #arenaPick .pcoming > b { display: inline-flex; align-items: center; gap: 5px; font: 700 13px var(--display); letter-spacing: .06em; text-transform: uppercase; color: #7a1f16; }
 #arenaPick .pcoming > b .ic { width: 14px; height: 14px; }
