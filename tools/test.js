@@ -3027,6 +3027,10 @@ if (!quick) {
   // cells passes to an heir, as one in debt does, that is the only way to lose one, and the figures are some five
   // points higher than they were while an empty school was the end). Before these limits were set the careful player
   // won 199 of 200, and nothing here would have said so: there was a floor and no ceiling.
+  // (Measured again once abilities set one another up, men had plans for the fight and the wall was part of it: the
+  // careful player wins about 86%, 1,964 of 2,280, and the one who takes no contracts about 70%, 1,099 of 1,560. The men
+  // of other houses use all of that as well as the auto-player does, and the game is the harder by a few points; the
+  // limits below are set about those figures. Before them the same counts stood at 89% and 79%.)
   // A hundred and twenty campaigns of each are played, all at once, a process to every twenty. The limits are set
   // about three of chance's own steps (standard deviations) either side of what was measured, so that chance alone
   // crosses one of them about once in three hundred runs of the suite. They are wide: they catch a campaign that has
@@ -3050,8 +3054,8 @@ if (!quick) {
 
   test('a careful player usually wins the campaign, and not always', () => {
     assert(!campaignsError, campaignsError);
-    { const w = sum(careful, d => d.results.won); if (w < 100 || w > 118) again(); assert(!campaignsError, campaignsError); }
-    const n = N * lots, lo = lots > 1 ? 202 : 100, hi = lots > 1 ? 230 : 118;
+    { const w = sum(careful, d => d.results.won); if (w < 92 || w > 115) again(); assert(!campaignsError, campaignsError); }
+    const n = N * lots, lo = lots > 1 ? 190 : 92, hi = lots > 1 ? 223 : 115;
     const won = sum(careful, d => d.results.won), day = middle([].concat(...careful.map(d => d.winDays))), second = middle(careful.map(d => d.medianTierDay[0])), rate = sum(careful, d => d.winRate) / careful.length;
     assert(won >= lo, `careful auto-player won only ${won} of ${n} campaigns; expected at least ${lo}`);
     assert(won <= hi, `careful auto-player won ${won} of ${n} campaigns; expected no more than ${hi}: the campaign has grown too easy`);
@@ -3063,8 +3067,8 @@ if (!quick) {
 
   test('a player who takes no contracts can win, less often', () => {
     assert(!campaignsError, campaignsError);
-    { const w = sum(nowork, d => d.won); if (w < 74 || w > 104 || w >= sum(careful, d => d.results.won)) again(); assert(!campaignsError, campaignsError); }
-    const n = N * lots, lo = lots > 1 ? 154 : 74, hi = lots > 1 ? 196 : 104;
+    { const w = sum(nowork, d => d.won); if (w < 69 || w > 99 || w >= sum(careful, d => d.results.won)) again(); assert(!campaignsError, campaignsError); }
+    const n = N * lots, lo = lots > 1 ? 147 : 69, hi = lots > 1 ? 189 : 99;
     const won = sum(nowork, d => d.won), all = sum(careful, d => d.results.won);
     assert(won >= lo, `without contracts only ${won} of ${n} campaigns were won; expected at least ${lo}: a school should not need the work to live`);
     assert(won <= hi, `without contracts ${won} of ${n} campaigns were won; expected no more than ${hi}: the work should be worth taking`);
