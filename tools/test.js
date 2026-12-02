@@ -951,6 +951,7 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
     asked = 0; steps = 0;
     while (!B.over && steps++ < 30000) {
       stepBattle(B, 1 / 30);
+      if (B.answer) { assert(B.answer.t.team === 0 && B.answer.f.team === 1, 'it stops, too, for an ability coming at one of yours'); answerAbility(B, ['brace', 'slip', 'first', 'take'][steps % 4]); }
       if (B.pick) {
         const who = B.pick, t0 = B.time;
         assert(who.team === 0 && who.charge >= 100 && who.abl.length > 1, 'it stops for one of yours, charged, with a choice to make');
@@ -2110,6 +2111,93 @@ test('the wall: a man thrown onto it is broken against it, a man with his back t
   }
   assert(slams > 10, 'and the wall is met in them: ' + slams + ' times in 60 fights');
   return slams + ' slams in 60 fights begun by the wall';
+}));
+
+test('answers: an ability is seen coming, and a man may brace against it, slip it, or strike first with a held charge', () => game()(function () {
+  newGame();
+  const bull = ABILITIES.murmillo.str[3], vein = Object.values(ABILITIES.thraex).flat().find(a => a.fx.nodge), cast = Object.values(ABILITIES.retiarius).flat().find(a => a.fx.net && !a.fx.mult);
+  assert(bull.fx.mult && bull.fx.stun && bull.fx.kb >= 60 && vein && cast, 'the abilities this is tried with are what they were');
+  // f is about to use something on o, in the middle of the sand
+  const pair = (opts, cls) => {
+    const a = makeGladiator(40, { cls: cls || 'murmillo' }), d = makeGladiator(40, { cls: 'thraex' }); a.traits = []; d.traits = []; a.tactic = d.tactic = 'balanced';
+    a.stats = { str: 12, agi: 8, skl: 8 }; d.stats = { str: 8, agi: 10, skl: 8 };
+    const B = createBattle(opts && opts.mine ? [d] : [a], opts && opts.mine ? [a] : [d], Object.assign({ noIntro: true }, opts)), f = B.fighters.find(q => q.g === a), o = B.fighters.find(q => q.g === d);
+    Object.assign(o, { hp: 9999, maxHp: 9999, dodge: 0, block: 0, stunRes: 0, charge: 50 }); Object.assign(f, { hp: 9999, maxHp: 9999, acc: 1, charge: 100 });
+    o.y = f.y = (B.field.y0 + B.field.y1) / 2; o.x = 110; f.x = 98; f.target = o; o.target = f;
+    return { B, f, o };
+  };
+  const opt = (c, k) => c.list.find(q => q.k === k);
+  // what he may do, and when he may do nothing
+  { const { B, f, o } = pair(); let c = answersTo(B, f, o, bull);
+    assert(c && !opt(c, 'brace').no && !opt(c, 'slip').no && opt(c, 'first').no && c.dmg > 0 && opt(c, 'slip').p > 0.2 && opt(c, 'slip').p < 0.85, 'with charge enough he may brace or slip, and striking first needs all of it');
+    o.charge = 100; c = answersTo(B, f, o, bull); assert(!opt(c, 'first').no, 'a full charge may strike first');
+    o.x = f.x + 80; assert(opt(answersTo(B, f, o, bull), 'first').no, 'but not from across the sand'); o.x = 110;
+    o.charge = ANSWER_COST - 1; assert(!answersTo(B, f, o, bull), 'a man without the charge has no answer');
+    o.charge = 50; o.stun = 1; assert(!answersTo(B, f, o, bull), 'nor a stunned man'); o.stun = 0;
+    o.snare = 2; assert(!answersTo(B, f, o, bull), 'nor a man in a net'); o.snare = 0;
+    assert(!answersTo(B, f, o, ABILITIES.murmillo.skl[0]) && !answersTo(B, f, o, ABILITIES.murmillo.agi[2]), 'and what is not aimed at him needs no answer');
+    assert(opt(answersTo(B, f, o, cast), 'brace').no && !opt(answersTo(B, f, o, cast), 'slip').no, 'a net can be slipped, not braced against');
+    assert(opt(answersTo(B, f, o, vein), 'slip').no && !opt(answersTo(B, f, o, vein), 'brace').no, 'what cannot be dodged cannot be slipped, but can be braced against');
+    const beast = createBattle([makeGladiator(40)], [makeBeast(Object.keys(BEASTS)[0], 30)], { noIntro: true }), w = beast.fighters[1], m = beast.fighters[0]; w.charge = 100; m.charge = 100; w.x = m.x + 10;
+    assert(!answersTo(beast, m, w, m.abl[0]), 'a beast answers nothing'); }
+  // braced: half of it, and he keeps his feet
+  { let plain = 0, braced = 0; const N = 300;
+    for (let i = 0; i < N; i++) {
+      for (const br of [0, 1]) {
+        const { B, f, o } = pair(); const hp = o.hp;
+        if (br) { assert(answerNow(B, f, bull, o, 'brace') === true && o.charge === 50 - ANSWER_COST && o.answer.kind === 'brace' && o.answers === 1, 'he braces, and it has cost him'); }
+        castGo(B, f, bull);
+        if (br) { braced += hp - o.hp; assert(!o.reel && o.stun < 0.2 && Math.abs(o.kx) < 30, 'he is not stunned, thrown or left reeling: ' + [o.reel, o.stun, o.kx]); }
+        else { plain += hp - o.hp; assert(o.reel > 0 && o.stun >= bull.fx.stun * 0.99 && Math.abs(o.kx) > 60, 'unbraced, he is'); }
+      }
+    }
+    assert(Math.abs(braced / plain - BRACE_DMG) < 0.06, 'braced, it does ' + (braced / plain).toFixed(2) + ' of what it would'); }
+  // slipped: none of it, as often as his feet allow; and the answer is spent with the ability it was made to
+  { let clear = 0, p = 0; const N = 600;
+    for (let i = 0; i < N; i++) {
+      const { B, f, o } = pair(); const hp = o.hp; p = opt(answersTo(B, f, o, bull), 'slip').p;
+      answerNow(B, f, bull, o, 'slip'); castGo(B, f, bull);
+      if (o.hp === hp) { clear++; assert(!o.reel && !o.stun, 'clear of it altogether'); } else assert(o.reel > 0, 'too slow, he takes all of it');
+      if (i === 0) { f.charge = 100; o.charge = 0; castAbility(B, f, bull); assert(!o.answer, 'an answer is good for one ability'); }
+    }
+    assert(Math.abs(clear / N - p) < 0.07, 'he slips ' + (clear / N).toFixed(2) + ' of them, where his chance is ' + p.toFixed(2));
+    const { B, f, o } = pair(null, 'retiarius'); o.g.stats.agi = 200; answerNow(B, f, cast, o, 'slip'); castGo(B, f, cast);
+    for (let i = 0; i < 30; i++) stepBattle(B, 1 / 30);
+    assert(o.answer.ok ? !o.snare : true, 'a slipped net does not land'); }
+  // struck first: the ability never comes
+  { const { B, f, o } = pair(); o.charge = 100; const hp = f.hp;
+    assert(answerNow(B, f, bull, o, 'first') === false, 'it is broken off');
+    assert(f.charge === FIRST_LEFT && f.stun > 0 && f.hp < hp && o.charge < 40 && !f.casts && !o.answer && f.broken === 1 && B.log.some(l => /strikes first/.test(l.str)), 'he is hit and stunned, keeps half his charge, and has used nothing'); }
+  // left to himself a man answers what is heavy and lets the rest go
+  { const { B, f, o } = pair();
+    assert(aiAnswer(B, f, o, ABILITIES.murmillo.agi[3]) === 'take', 'a blow he can bear, he bears');
+    o.hp = 60; o.maxHp = 200; assert(aiAnswer(B, f, o, bull) !== 'take', 'one that would break him, he answers');
+    o.charge = 100; assert(aiAnswer(B, f, o, bull) === 'first', 'and with a full charge he gets in first');
+    o.charge = 10; assert(aiAnswer(B, f, o, bull) === 'take', 'with nothing to spend he can only take it');
+    o.charge = 50; f.charge = 100; castAbility(B, f, bull); assert(f.casts === 1 && o.answers === 1 && !B.answer, 'nobody is asked where nobody is watching'); }
+  // with the player watching, the fight stops for his man's answer
+  { const { B, f, o } = pair({ mine: true, ask: true }); f.abl = [bull]; o.cd = 99;
+    assert(o.team === 0 && f.team === 1, 'the man it is aimed at is yours');
+    let k = 0; while (!B.answer && k++ < 60) { o.charge = 50; stepBattle(B, 1 / 30); }
+    assert(B.answer && B.answer.t === o && B.answer.f === f && B.answer.ab === bull && !f.casts, 'the fight has stopped, and the ability has not come yet');
+    const t0 = B.time; for (let i = 0; i < 30; i++) stepBattle(B, 1 / 30);
+    assert(B.time === t0 && B.answer, 'and it waits');
+    assert(answerAbility(B, 'brace') && !B.answer && f.casts === 1 && o.answers === 1, 'his answer given, it comes');
+    // told not to ask after all, it goes on by itself
+    const two = pair({ mine: true, ask: true }); two.f.abl = [bull]; two.o.cd = 99; k = 0;
+    while (!two.B.answer && k++ < 60) { two.o.charge = 50; stepBattle(two.B, 1 / 30); }
+    assert(two.B.answer, 'stopped again'); two.B.ask = false; stepBattle(two.B, 1 / 30); two.B.hitstop = 0;
+    assert(!two.B.answer && two.f.casts === 1, 'and let go'); }
+  // whole fights with answers in them end, with sound numbers
+  let ans = 0, broke = 0;
+  for (let i = 0; i < 60; i++) {
+    const B = createBattle([makeGladiator(40), makeGladiator(40)], [makeGladiator(40), makeGladiator(40)], { noIntro: true }); let k = 0;
+    while (!B.over && k++ < 30000) stepBattle(B, 1 / 30);
+    assert(B.over && !badNumber(B.fighters.map(q => [q.hp, q.x, q.y, q.kx, q.stun, q.charge])) && B.fighters.every(q => q.charge >= 0 && q.charge <= 100), 'a fight with answers in it reaches a verdict');
+    ans += B.fighters.reduce((n, q) => n + (q.answers || 0), 0); broke += B.fighters.reduce((n, q) => n + (q.broken || 0), 0);
+  }
+  assert(ans > 10, 'and answers are made in them: ' + ans + ' in 60 fights');
+  return ans + ' answers in 60 fights of two a side';
 }));
 
 test('abilities: mastery grows with use, and a signature comes round sooner', () => game()(function () {

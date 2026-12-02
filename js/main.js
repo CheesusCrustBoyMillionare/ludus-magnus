@@ -33,7 +33,7 @@ const TIPS = {
   rating: 'Power is his three skills added together: how good he is today. Potential is his three talents added together: how fast he learns. A man with low power and high potential is worth the wait.',
   style: 'His style is his highest skill. Strength beats Agility, Agility beats Skill, Skill beats Strength. Against the style his own beats, he deals 10% more damage and takes 10% less. If his two highest skills are equal he has no style: no advantage and no weakness.',
   charge: 'The gold bar under his health in a fight. It fills slowly over time, and faster with every blow he lands or takes. When it is full he uses an ability. If he is your man, the fight pauses so you can choose which.',
-  abilities: 'Each skill teaches an ability at 5, 10, 16, 22 and 28. Which abilities he learns depends on his type of fighter. He takes five into the arena. Once he knows more than five, click an ability to add it to his five or take it out.\nSome abilities set a man up and others make him pay: a blow marked "+50% if reeling" hits that much harder on a foe who is in that state (in the net, reeling from a stun or a hard throw, bleeding, hamstrung, weakened). If he carries both, the first brings the second sooner.',
+  abilities: 'Each skill teaches an ability at 5, 10, 16, 22 and 28. Which abilities he learns depends on his type of fighter. He takes five into the arena. Once he knows more than five, click an ability to add it to his five or take it out.\nSome abilities set a man up and others make him pay: a blow marked "+50% if reeling" hits that much harder on a foe who is in that state (in the net, reeling from a stun or a hard throw, bleeding, hamstrung, weakened). If he carries both, the first brings the second sooner.\nAn ability aimed at a man is seen coming, and he can spend charge on an answer: brace (half the damage, and he keeps his feet), slip it (a chance by his Agility to avoid all of it), or, if he is holding a full charge, strike first and break it off. When you are choosing abilities yourself the fight stops for you to choose his answer too.',
   autocast: 'Ask me: the fight pauses each time one of your men has a full charge, and you choose his ability (keys 1 to 5). Auto: your men choose for themselves and the fight never pauses.',
   skl: 'Skill: more of his blows land, more are critical hits, and he blocks more if he carries a shield. A fighter whose highest skill is Skill has the edge over a Strength fighter, and is at a disadvantage against an Agility fighter. Teaches an ability at 5, 10 and 16.',
   talent: 'Talent: how quickly this skill improves with training. One star is slow, five is exceptional.',
@@ -382,10 +382,12 @@ const HINTS = [
 const FIGHT_HINTS = [
   { id: 'f_card', when: B => B.intro > 0.6 && B.introDur - B.intro > 0.9, gone: B => B.intro <= 0.3,
     text: () => 'This card shows the two sides: who they are, their power and their style. Below that is how they compare, and whose style has the edge. Click the sand to put it away.' },
-  { id: 'f_hud', when: B => B.intro <= 0 && !B.over && !B.pick && B.time > 1.2, gone: B => B.over || B.time > 16,
+  { id: 'f_hud', when: B => B.intro <= 0 && !B.over && !B.pick && !B.answer && B.time > 1.2, gone: B => B.over || B.time > 16,
     text: () => 'Your men are red; theirs are blue. Each corner shows a man\'s health as a number and, in gold, his <b>charge</b>. Hover over any fighter to see everything about him. <b>Space</b> pauses. The bar below has half speed, single steps, and the <b>Log</b> of everything that has happened.' },
   { id: 'f_pick', when: B => B.pick && !out(B.pick), gone: B => !B.pick,
     text: B => `<b>${B.pick.g.name}</b> has a full charge, and the fight has paused for you. Each card says what the ability does, the reasons for and against using it right now, and roughly what it would do to the man in front of him. The one ringed in gold is my suggestion. Press its number, or <b>A</b> to let him decide.` },
+  { id: 'f_answer', when: B => B.answer && !B.pick, gone: B => !B.answer,
+    text: B => `<b>${B.answer.f.g.beast ? 'The ' + B.answer.f.c.name.toLowerCase() : B.answer.f.g.name}</b> is about to use an ability on <b>${B.answer.t.g.name}</b>, and he has seen it coming. He can spend charge to <b>brace</b> against it or to <b>slip</b> it, or keep his charge and take it. A man you have told to <b>hold</b> a full charge can spend it to <b>strike first</b> and break the ability off. Press a number, or <b>A</b> to let him decide.` },
   { id: 'f_low', when: B => !B.over && B.intro <= 0 && canOrder(B, 'yield') && B.fighters.some(f => f.team === 0 && !out(f) && f.hp < f.maxHp * 0.3), gone: B => B.over || B.towel,
     text: () => 'One of your men is close to going down: his row is flashing red. <b>Throw in the cloth</b> (press C twice) makes your worst-hurt man yield at once. A man who yields is spared far more often than one who is struck down. You can do it once per bout.' },
   { id: 'f_end', when: B => B.over && B.outro > 0.9 && !B.wild && !B.hunt, gone: () => false,
@@ -2592,7 +2594,8 @@ function paintOrders() {
     sk.textContent = fight.armed === 'skip' ? 'Sure? Skip it' : 'Skip to result';
     sk.classList.toggle('armed', fight.armed === 'skip');
   }
-  const state = [canOrder(B, 'yield'), pick ? pick.g.id : 0, !!ui.autoCast, B.over, !!ui.noCut, pick && pick.target ? B.fighters.indexOf(pick.target) : -1, B.marked ? B.fighters.indexOf(B.marked) : -1].join();
+  const ans = !pick && B.answer && !out(B.answer.t) && !out(B.answer.f) ? B.answer : null;
+  const state = [ans ? 'ans' + B.fighters.indexOf(ans.t) + '.' + B.fighters.indexOf(ans.f) + ans.ab.id : '', canOrder(B, 'yield'), pick ? pick.g.id : 0, !!ui.autoCast, B.over, !!ui.noCut, pick && pick.target ? B.fighters.indexOf(pick.target) : -1, B.marked ? B.fighters.indexOf(B.marked) : -1].join();
   if (state === fight.ordState) return;
   fight.ordState = state;
   $('#ordYield').disabled = !canOrder(B, 'yield');
@@ -2601,18 +2604,45 @@ function paintOrders() {
   $('#cutBtn').textContent = ui.noCut ? 'Cut-ins: off' : 'Cut-ins: on';
   // the fight has stopped for one of yours: his abilities, to choose from
   const el = $('#arenaPick');
-  el.hidden = !pick;
-  if (pick) {
-    const tg = pick.target && !out(pick.target) ? pick.target : null, edge = tg ? styleEdge(pick.style, tg.style) : 1;
-    const side = (f, foe) => {
+  el.hidden = !pick && !ans;
+  const side = (f, foe, word) => {
       const st = [];
       if (f.stun > 0.3) st.push('Stunned'); else if (f.reel > 0) st.push('Reeling'); if (f.snare > 0) st.push('Netted'); if (f.hamstrung) st.push('Hamstrung'); if (f.armWound) st.push('Arm wounded');
       if (f.bleed > 0) st.push('Bleeding'); if (f.target && backToWall(B, f, f.target)) st.push('Back to the wall'); if (f.open > 0) st.push('Exposed'); if (f.weakT > 0) st.push('Weakened'); if (f.buff) st.push('Roused'); if (f.state === 'windup') st.push('Winding up');
       return `<div class="pside${foe ? ' foe' : ''}"><canvas width="96" height="112" data-rface="${B.fighters.indexOf(f)}"></canvas>
-        <div><b>${f.g.beast ? 'The ' + f.c.name.toLowerCase() : f.g.name}</b> ${f.g.beast ? '' : styleMark(f.g)}<small>${foe ? 'his mark' : 'is charged'}</small>
+        <div><b>${f.g.beast ? 'The ' + f.c.name.toLowerCase() : f.g.name}</b> ${f.g.beast ? '' : styleMark(f.g)}<small>${word || (foe ? 'his mark' : 'is charged')}</small>
         <div class="bar hp"><i style="width:${Math.round(clamp(f.hp / f.maxHp, 0, 1) * 100)}%"></i></div>
         <div class="st"><span class="num">${Math.max(0, Math.round(f.hp))} / ${f.maxHp}</span>${st.map(w => `<span class="chip">${w}</span>`).join('')}</div></div></div>`;
+  };
+  // a foe's ability is coming at one of yours: what it is, and what he may do about it
+  if (ans) {
+    const { f, t, ab } = ans, can = answersTo(B, f, t, ab) || { x: abilityFx(f.g, ab), list: [], dmg: 0 }, sug = aiAnswer(B, f, t, ab), ch = Math.floor(t.charge);
+    const says = {
+      brace: ['He sets himself against it.', ['Half the damage', 'No stun', 'Not thrown', 'Not left reeling']],
+      slip: ['He tries to step clear of all of it, net and blade alike. If he is too slow he takes the whole of it.', [`${Math.round(((can.list.find(q => q.k === 'slip') || {}).p || 0) * 100)}% to avoid it wholly`]],
+      first: ['He gets his blow in before the other man has begun. Only a man holding a full charge can.', ['Breaks it off', `Stuns ${FIRST_STUN}s`, 'A blow of his own']],
+      take: ['He keeps his charge for his own ability.', ['Costs nothing']],
     };
+    const card = (k, i) => {
+      const a = can.list.find(q => q.k === k) || { cost: 0, no: '' }, on = sug === k;
+      return `<button data-act="abanswer" data-v="${k}" class="${on ? 'sug' : ''}" ${a.no ? 'disabled' : ''} style="--sk:${k === 'brace' ? '#8fc0ff' : k === 'slip' ? STYLE_COL.agi : k === 'first' ? '#ffd24a' : '#8a7a5a'}">
+        <span class="key">${i + 1}</span>${on ? '<span class="rib">Suggested</span>' : ''}
+        <b>${ANSWERS[k]}</b>
+        <span class="tags">${says[k][1].map(s => `<i>${s}</i>`).join('')}</span>
+        <small>${says[k][0]}</small>
+        ${a.no ? `<span class="note bad">&#9660; ${a.no}</span>` : ''}
+        <span class="foot"><span>${a.cost ? `costs <b>${a.cost}</b> of his ${ch} charge` : 'free'}</span></span></button>`;
+    };
+    el.innerHTML = `<div class="phead">${side(t, false, 'is its mark')}<div class="pmid"><b>Answer it</b><span class="bad">&#9660; ${ab.name} is coming</span></div>${side(f, true, 'is about to use it')}</div>
+      <div class="pcoming"><b>${ab.skill ? ic(ab.skill) : ''}${ab.name}</b><span class="tags">${abilityTags(ab, f.g).map(s => `<i>${s}</i>`).join('')}</span><span class="dmg">${can.dmg ? `about <b>${can.dmg}</b> damage if he takes it` : ''}</span></div>
+      <div class="abrow">${['brace', 'slip', 'first', 'take'].map(card).join('')}</div>
+      <div class="pfoot"><span>Keys <b>1</b>&ndash;<b>4</b> answer &middot; a held charge can strike first</span>
+        <button class="mini" data-act="abanswer" data-v="">Let him choose <span class="k">A</span></button></div>`;
+    paintResultFaces();
+    SFX.ui('chime');
+  }
+  if (pick) {
+    const tg = pick.target && !out(pick.target) ? pick.target : null, edge = tg ? styleEdge(pick.style, tg.style) : 1;
     const reads = pick.abl.map(a => abilityRead(B, pick, a)), bestI = reads.reduce((b, r, i) => r.score > reads[b].score ? i : b, 0);
     const card = (a, i) => {
       const r = reads[i], n = pick.used[a.name] || 0;
@@ -2677,7 +2707,7 @@ function fightLoop(ts) {
   { const V = f.B.view || { z: 1, ox: 0, oy: 0 }; f.hover = f.mouse ? { x: (f.mouse.u * 1280 - V.ox) / (WORLD * V.z), y: (f.mouse.v * 720 - V.oy) / (WORLD * V.z) } : null; }
   f.B.inspect = f.hover ? f.B.fighters.filter(q => Math.abs(q.x - f.hover.x) < 9 && f.hover.y > q.y - (out(q) ? 8 : 24) && f.hover.y < q.y + 4).sort((a, b) => (out(a) - out(b)) || Math.abs(a.x - f.hover.x) - Math.abs(b.x - f.hover.x))[0] || null : null;
   for (const s of f.B.snd) SFX.play(s[0], s[1], s[2], s[3]);
-  SFX.hold(!!(f.B.pick || f.paused) && !f.B.over);
+  SFX.hold(!!(f.B.pick || f.B.answer || f.paused) && !f.B.over);
   {                                           // the band follows the fight: who is failing, what kind of fight it is, and whether it is nearly done
     const B = f.B, live = t => B.fighters.filter(q => q.team === t && !out(q)), frac = t => { const a = B.fighters.filter(q => q.team === t); return live(t).reduce((n, q) => n + Math.max(0, q.hp), 0) / Math.max(1, a.reduce((n, q) => n + q.maxHp, 0)); };
     const mine = live(0), foes = live(1), on = !B.over && B.intro <= 0;
@@ -2685,8 +2715,8 @@ function fightLoop(ts) {
       peril: on && frac(0) < 0.35 && frac(0) < frac(1),
       climax: on && (B.time > 120 || (mine.length + foes.length <= 2 && Math.max(frac(0), frac(1)) < 0.45)) });
   }
-  if (f.B.pick && f.askedOf !== f.B.pick) SFX.play('ready');          // the fight has stopped for your man: a call to say so
-  f.askedOf = f.B.pick || null;
+  if ((f.B.pick || f.B.answer) && f.askedOf !== (f.B.pick || f.B.answer)) SFX.play('ready');          // the fight has stopped for your man: a call to say so
+  f.askedOf = f.B.pick || f.B.answer || null;
   f.B.snd.length = 0;
   SFX.crowd(f.B.exc + (f.B.over ? 0.3 : 0));
   paintOrders(); paintFightLog(); paintFightTip();
@@ -3214,6 +3244,11 @@ const ACTIONS = {
     fight.armed = null; if (giveOrder(fight.B, v)) paintOrders();
   },
   abpick(v) { if (fight && !fight.finished && pickAbility(fight.B, v)) paintOrders(); },
+  abanswer(v) {
+    const B = fight && !fight.finished ? fight.B : null, w = B && B.answer; if (!w) return;
+    if (v && v !== 'take') { const can = answersTo(B, w.f, w.t, w.ab), a = can && can.list.find(q => q.k === v); if (!a || a.no) return; }      // an answer he cannot make is no answer
+    if (answerAbility(B, v || null)) paintOrders();
+  },
   fcam() { ui.fixedCam = !ui.fixedCam; try { localStorage.setItem('ludus-magnus-fixedcam', ui.fixedCam ? '1' : '0'); } catch (e) { /* storage unavailable */ } if (fight) fight.B.fixedCam = ui.fixedCam; paintSpeed(); },
   flog() { ui.flog = !ui.flog; if (fight) fight.logSig = ''; paintFightLog(); paintSpeed(); },
   abtarget(v) { const B = fight && !fight.finished ? fight.B : null; if (B && B.pick && aimAt(B, B.fighters[+v])) { SFX.ui('tick'); paintOrders(); } },
@@ -3473,7 +3508,11 @@ document.addEventListener('keydown', e => {
   if (ui.noKeys && e.key.length === 1 && e.key !== ' ') return;       // single keys are switched off: every one of them has a button
   if (e.key === 'h' || e.key === 'H' || e.key === 'F1') { e.preventDefault(); ACTIONS.help(); return; }
   const B = fight.B;
-  if (B.pick && /^[1-5]$/.test(e.key)) { const a = B.pick.abl[+e.key - 1]; if (a) { e.preventDefault(); ACTIONS.abpick(a.id); } }
+  if (B.answer && !B.pick) {
+    if (/^[1-4]$/.test(e.key)) { e.preventDefault(); ACTIONS.abanswer(['brace', 'slip', 'first', 'take'][+e.key - 1]); }
+    else if (e.key === 'a' || e.key === 'A') { e.preventDefault(); ACTIONS.abanswer(''); }
+  }
+  else if (B.pick && /^[1-5]$/.test(e.key)) { const a = B.pick.abl[+e.key - 1]; if (a) { e.preventDefault(); ACTIONS.abpick(a.id); } }
   else if (B.pick && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); ACTIONS.abpickai(); }
   else if (B.pick && (e.key === 't' || e.key === 'T' || (e.key === 'Tab' && (document.activeElement || document.body) === document.body && !document.documentElement.classList.contains('tabbing')))) { e.preventDefault(); ACTIONS.abnext(e.shiftKey ? -1 : 1); }
   else if (B.pick && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); ACTIONS.abmark(); }

@@ -209,8 +209,9 @@
     { const pk = q('#arenaPick'), on = !!pk && !pk.hidden;
       if (on && !st.pickWas) {
         const b = pk.querySelector('button:not(:disabled)'), who = typeof fight !== 'undefined' && fight && fight.B && fight.B.pick && fight.B.pick.g ? fight.B.pick.g.name : '';
-        pk.setAttribute('role', 'group'); pk.setAttribute('aria-label', 'Choose an ability' + (who ? ' for ' + who : ''));
-        say('The fight waits. Choose an ability' + (who ? ' for ' + who : '') + '.');
+        const aw = !who && typeof fight !== 'undefined' && fight && fight.B && fight.B.answer ? fight.B.answer : null;
+        pk.setAttribute('role', 'group'); pk.setAttribute('aria-label', aw ? 'Answer the ability coming at ' + aw.t.g.name : 'Choose an ability' + (who ? ' for ' + who : ''));
+        say(aw ? 'The fight waits. ' + aw.ab.name + ' is coming at ' + aw.t.g.name + '. Choose his answer.' : 'The fight waits. Choose an ability' + (who ? ' for ' + who : '') + '.');
         if (st.tabbing && b && !pk.contains(doc.activeElement)) b.focus({ preventScroll: true });
       }
       st.pickWas = on; }
@@ -236,7 +237,7 @@
     const B = fight.B, now = Date.now();
     if (st.logB !== B) { st.logB = B; st.logN = B.log.length; st.spokeN = 0; st.stoodAt = now; st.stood = ''; if (ui.sayBlows && !B.spoken) B.spoken = []; return; }
     if (ui.sayBlows && !B.spoken) { B.spoken = []; st.spokeN = 0; } else if (!ui.sayBlows && B.spoken) B.spoken = null;
-    if (fight.paused && !B.pick) return;
+    if (fight.paused && !B.pick && !B.answer) return;
     if (B.spoken && B.spoken.length > st.spokeN) { const fresh = B.spoken.slice(st.spokeN).slice(-6); st.spokeN = B.spoken.length; say(fresh.map(([who, w]) => blowWords(who, w)).join('. ')); }
     if (B.log.length > st.logN) { const fresh = B.log.slice(st.logN).slice(-4); st.logN = B.log.length; say(fresh.map(l => l.str).join('. ')); }
     const s = standing(B);

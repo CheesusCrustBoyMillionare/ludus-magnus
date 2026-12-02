@@ -786,6 +786,7 @@ function stepBattle(B, dt) {
   if (B.over) { stepOutro(B, dt); return; }
   if (B.intro > 0) { stepIntro(B, dt); return; }
   if (B.pick) { if (out(B.pick) || !B.ask) B.pick = null; else return; }      // stopped, waiting for the player to choose an ability
+  if (B.answer) { if (out(B.answer.f) || out(B.answer.t) || !B.ask) answerAbility(B, null); else return; }      // or to answer one
   if (B.cut) {                                // an ability is being announced: everything waits until the band has crossed
     B.cut.t += dt;
     if (!B.cut.struck && B.cut.t >= B.cut.ts && B.cutins) { B.cut.struck = true; snd(B, 'strike', 1, B.cut.f, B.cut.f.g.beast ? 'beast' : ''); }
@@ -799,7 +800,7 @@ function stepBattle(B, dt) {
   if (B.heartT > 0.9 && B.fighters.some(f => f.team === 0 && !out(f) && !f.g.beast && f.hp < f.maxHp * 0.25)) { B.heartT = 0; snd(B, 'heart'); }
   B.exc = clamp(B.exc - 0.012 * dt, 0, 1);
   B.excSum += B.exc * dt;
-  for (const f of B.fighters) { updateFighter(B, f, dt); if (B.pick) break; }      // the moment it stops for a man of yours, nobody else moves
+  for (const f of B.fighters) { updateFighter(B, f, dt); if (B.pick || B.answer) break; }      // the moment it stops for a man of yours, nobody else moves
   for (const p of B.projs) {
     p.t += dt;
     const k = Math.min(1, p.t / p.dur);
@@ -2104,7 +2105,7 @@ function drawHud(ctx, B) {
       if (low) { ctx.fillStyle = 'rgba(200,30,20,' + (0.14 + 0.12 * Math.sin(T * 7)).toFixed(3) + ')'; ctx.fillRect(x + 0.5, y, W - 1, ih); }
       if (!gone && f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(x + 0.5, y, W - 1, ih); }      // he has just been hit
       ctx.fillStyle = gone ? shade(col, 0.5) : col; ctx.fillRect(x + 0.5, y, 1.25, ih);
-      if (B.pick === f) { ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 0.5, y, W - 1, 0.5); ctx.fillRect(x + 0.5, y + ih - 0.5, W - 1, 0.5); }
+      if (B.pick === f || (B.answer && B.answer.t === f)) { ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 0.5, y, W - 1, 0.5); ctx.fillRect(x + 0.5, y + ih - 0.5, W - 1, 0.5); }
       const nx = many ? x + 4 : x + 14.5, bx = x + 45, bw = many ? 46 : 35;
       if (!many) hudFace(ctx, B, f, x + 3.5, y + 1.25, 9, 9.25, T, ready ? '#ffd24a' : B.pick === f ? '#ffd24a' : null);
       const name = hudFit(ctx, String(f.g.name || ''), bx - nx - 1.5, many ? 4 : 4.75, many ? 3.5 : 3.75, HUD_FONT);
@@ -2735,7 +2736,7 @@ function drawBattle(ctx, B) {
   const cam = B.cam || (B.cam = { z: 1, x: 214, y: 120, lv: 1, t: performance.now() });
   const now = performance.now(), cdt = Math.min(0.1, (now - cam.t) / 1000);
   cam.t = now;
-  const picking = B.pick && !out(B.pick) ? B.pick : null, finish = B.over && B.finish && B.outro < 0.55;
+  const picking = B.pick && !out(B.pick) ? B.pick : B.answer && !out(B.answer.t) ? B.answer.t : null, finish = B.over && B.finish && B.outro < 0.55;
   let want = finish ? 1.5 : picking ? 1.18 : 1, slow = false;
   const focus = finish ? B.finish : picking, kz = B.kill;
   if (kz) { want = 1.7; cam.tx = (kz.by ? (kz.f.x + kz.by.x) / 2 : kz.f.x) * 2; cam.ty = (kz.by ? (kz.f.y + kz.by.y) / 2 : kz.f.y) * 2 - 16; cam.lv = 1; }      // the slain and the slayer, close, the moment before
@@ -3065,6 +3066,13 @@ function drawBattle(ctx, B) {
       ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.moveTo(x - 3.5, y); ctx.lineTo(x + 3.5, y); ctx.lineTo(x, y + 4.5); ctx.closePath(); ctx.fill();
     }
     if (aim) bracket(aim, '#ffd24a', 8);
+    if (B.answer && !B.pick && !out(B.answer.f) && !out(B.answer.t)) {      // the man about to use an ability, the man it is meant for, and the line between them
+      const a = B.answer.f, d = B.answer.t, ax = a.x * Z, ay = (a.y - a.tall * 0.45) * Z, bx = d.x * Z, by = (d.y - d.tall * 0.45) * Z, ph = (performance.now() / 60) % 8;
+      ctx.setLineDash([5, 3]); ctx.lineDashOffset = -ph; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+      bracket(a, '#ff5a4a', 9); bracket(d, '#ffd24a', 8);
+      ctx.font = 'bold 13px ' + HUD_FONT; ctx.textAlign = 'center'; edgedText(ctx, '!', ax, (a.y - a.tall - 6 + Math.sin(performance.now() / 120) * 1.2) * Z, '#ff5a4a', 0.6, '#000');
+    }
   }
   ctx.setTransform(SCALE * K, 0, 0, SCALE * K, 0, 0);
 
@@ -3128,7 +3136,7 @@ function drawBattle(ctx, B) {
     ctx.font = 'bold 5px ' + HUD_NUM;
   }
   ctx.textAlign = 'center';
-  if (B.death && live && !B.pick) {             // no quarter in this one
+  if (B.death && live && !B.pick && !B.answer) {             // no quarter in this one
     hudPlate(ctx, 132, 154.5, 56, 8, { line: '#a3261b', top: '#4a0f0a', bot: '#240604' }); ctx.font = 'bold 4.25px ' + HUD_FONT; ctx.fillStyle = '#ff8a7a'; ctx.fillText('SINE MISSIONE', 160, 160.3); ctx.font = 'bold 5px ' + HUD_NUM;
   }
   if (B.pick && !out(B.pick)) {                     // the man the fight has stopped for
@@ -3138,9 +3146,14 @@ function drawBattle(ctx, B) {
     ctx.font = 'bold 4.25px ' + HUD_FONT; ctx.fillStyle = '#ffd24a'; ctx.fillText(`${f.g.name.toUpperCase()} IS READY: CHOOSE${many ? '  -  CLICK A FOE TO AIM AT HIM' : ''}`, 160, 159.1); ctx.font = 'bold 5px ' + HUD_NUM;
   }
 
+  else if (B.answer && !out(B.answer.t)) {        // or the man an ability is coming at
+    hudPlate(ctx, 78, 153, 164, 9, { line: '#ff5a4a' });
+    ctx.font = 'bold 4.25px ' + HUD_FONT; ctx.fillStyle = '#ff8a7a'; ctx.fillText(`${B.answer.ab.name.toUpperCase()} IS COMING AT ${B.answer.t.g.name.toUpperCase()}: ANSWER IT`, 160, 159.1); ctx.font = 'bold 5px ' + HUD_NUM;
+  }
+
   // the man the mouse is on: what he is, how he stands, and what he carries
   const who = B.inspect && B.fighters.includes(B.inspect) ? B.inspect : null;
-  if (who && !B.pick && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
+  if (who && !B.pick && !B.answer && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
   if (B.cut) drawCutIn(ctx, B, T);
   if (B.fatal) drawFatal(ctx, B, T);
   if (B.paused && !B.over) { ctx.fillStyle = 'rgba(8,5,2,.28)'; ctx.fillRect(0, 0, 320, 180); hudPlate(ctx, 116, 77, 88, 19, { line: '#e0aa3e' }); ctx.fillStyle = 'rgba(232,194,122,.35)'; ctx.fillRect(120, 79.5, 80, 0.25); ctx.fillRect(120, 93.25, 80, 0.25); ctx.font = 'bold 11px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; edgedText(ctx, 'PAUSED', 160, 90.4, '#f5d584', 0.4, '#000'); }

@@ -1693,6 +1693,12 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .trait .unlearn:hover, .trait .unlearn.primary { opacity: 1; }
 
 /* ---- choosing an ability: who it is for ---- */
+#arenaPick .pcoming { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 7px; font: 12px Georgia, serif; color: #2c1c10; }
+#arenaPick .pcoming > b { display: inline-flex; align-items: center; gap: 5px; font: 700 13px var(--display); letter-spacing: .06em; text-transform: uppercase; color: #7a1f16; }
+#arenaPick .pcoming > b .ic { width: 14px; height: 14px; }
+#arenaPick .pcoming .tags i { color: #2c1c10; background: rgba(120, 80, 30, .16); border-color: rgba(90, 60, 20, .6); }
+#arenaPick .pcoming .dmg { margin-left: auto; } #arenaPick .pcoming .dmg b { color: #a3261b; }
+#arenaPick .abrow button:disabled { opacity: .55; cursor: default; }
 #arenaPick .ptargets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 7px; }
 #arenaPick .ptargets .lbl { font: 700 10px var(--display); letter-spacing: .12em; text-transform: uppercase; color: #5a4830; margin-right: 2px; }
 #arenaPick .tchip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; background: rgba(255, 250, 235, .55); border: 1px solid #a08a62; color: #2a1c14; font: 12px Georgia, serif; cursor: pointer; }
