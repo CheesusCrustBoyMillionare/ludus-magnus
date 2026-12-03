@@ -457,7 +457,8 @@ const PLACE_SCENES = {
     for (let x = 34; x < 590; x += 116) { R(x, 70, 1, 8, '#6b573c'); R(x + 40, 70, 1, 8, '#6b573c'); R(x, 72, 41, 1, '#8a7a5a'); for (let q = 0; q < 5; q++) sceneCloth(E.ctx(), x + 4 + q * 8, 73, 5, 5 + (q % 2), ['#e8dcc0', '#b85a48', '#8fa8c8', '#e8dcc0', '#c9a21e'][q], sceneSwing(T, x + q * 8, E.wx.gust || 0, 0.8), 73); }      // washing, strung between the windows, and blown about when there is a wind
     const stall = (x, c, goods) => {
       R(x, 86, 2, 46, '#6b4f2c'); R(x + 62, 86, 2, 46, '#6b4f2c');
-      for (let i = 0; i < 8; i++) R(x - 4 + i * 9, 80, 9, 9, i % 2 ? '#f1ead8' : c); R(x - 4, 89, 72, 2, shade(c, 0.7));
+      { const g = E.wx.gust || 0;      // the awning: in a wind its free edge lifts and bellies, a ripple running along the cloth
+        for (let i = 0; i < 8; i++) { const lift = g > 0.02 ? Math.round(Math.sin(T * 7 - i * 0.9 + x * 0.1) * g * 1.5) : 0; R(x - 4 + i * 9, 80, 9, 9 + lift, i % 2 ? '#f1ead8' : c); R(x - 4 + i * 9, 89 + lift, 9, 2, shade(c, 0.7)); } }
       R(x - 2, 118, 68, 14, '#8a6a3a'); R(x - 2, 118, 68, 2, '#a8834a');
       goods(x);
     };
