@@ -5759,9 +5759,10 @@ function provMovers(ctx, T, R, inView) {
     for (let i = 0, n = mounts ? Math.min(3, men.length + 1) : 0; i < n; i++) { const hx = fx - 27 + i * 3, hy = fy + 13 + i * 7; provAt(hx, hy, 8, 'ink').folk = true; provRider(ctx, hx, hy, { face: i % 2 ? 'right' : 'left', t: T + i * 3, moving: false, empty: true, tunic: '#000000' }, mounts, i); }
     provAt(fx, fy, 5, 'flat');                                                                                         // the fire
     R(fx - 4, fy, 8, 2, '#3a2a1c'); R(fx - 4, fy - 1, 2, 1, '#5a4326'); R(fx + 2, fy - 1, 2, 1, '#5a4326');
-    R(fx - 2, fy - 5 - fl, 4, 5 + fl, '#e2702a'); R(fx - 1, fy - 3 - fl, 2, 3, '#f5c04a'); R(fx - 1 + fl, fy - 7 - fl, 1, 2, '#e2702a');
-    for (let q = 0; q < 3; q++) { const p = (T * 0.9 + q / 3) % 1; ctx.globalAlpha = 1 - p; R(fx - 2 + ((q * 3 + Math.floor(T * 0.9 + q / 3)) % 5), fy - 8 - p * 12, 1, 1, '#f5c04a'); } ctx.globalAlpha = 1;
-    for (let q = 0; q < 3; q++) { const p = (T * 0.3 + q / 3) % 1; ctx.globalAlpha = 0.4 * (1 - p); R(fx - 1 + Math.sin(p * 5 + q) * 2 + p * 5, fy - 10 - p * 18, 2 + Math.round(p * 2), 2, '#b8b4ac'); } ctx.globalAlpha = 1;
+    const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, cl = sceneLeanOf(T, fx, air), ch = Math.round((5 + fl) * (1 - 0.35 * air.rain) * (1 - 0.22 * Math.min(1, cl)));      // (the fire leans from a wind and burns low in rain, as every other fire does)
+    sceneLean(ctx, fx - 2, fy - ch, 4, ch, '#e2702a', fy, cl); sceneLean(ctx, fx - 1, fy - Math.min(3, ch) - fl, 2, Math.min(3, ch), '#f5c04a', fy, cl); sceneLean(ctx, fx - 1 + fl, fy - ch - 2, 1, 2, '#e2702a', fy, cl);
+    for (let q = 0; q < (air.rain > 0.3 ? 1 : 3); q++) { const p = (T * 0.9 + q / 3) % 1; ctx.globalAlpha = (1 - p) * (1 - air.rain * 0.5); R(fx - 2 + ((q * 3 + Math.floor(T * 0.9 + q / 3)) % 5) + cl * ch + p * air.gust * 18, fy - 8 - p * (12 - air.gust * 7 - air.rain * 4), 1, 1, '#f5c04a'); } ctx.globalAlpha = 1;
+    for (let q = 0; q < 3; q++) { const p = (T * 0.3 + q / 3) % 1; ctx.globalAlpha = 0.4 * (1 - p) * (1 - 0.3 * air.gust); R(fx - 1 + Math.sin(p * 5 + q) * 2 * (1 - 0.6 * air.gust) + p * (5 + air.gust * 30), fy - 10 - p * (18 - air.gust * 11), 2 + Math.round(p * 2), 2, '#b8b4ac'); } ctx.globalAlpha = 1;
     const seat = [[-10, -1, 'right'], [10, 0, 'left'], [-8, 6, 'right'], [8, 7, 'left']];      // (to either side of the fire, so that it is seen between them)
     men.forEach((g, i) => {
       const x = fx + seat[i][0], y = fy + seat[i][1];
@@ -5931,7 +5932,7 @@ function drawProvince(cv, T) {
   const smoke = (sx, sy, n) => { const blow = Math.min(1, gustNow * 0.5 + provWind(sx, sy, T, gustNow) * (0.35 + 0.5 * gustNow));
     for (let i = 0; i < n; i++) { const q = (T * 0.28 + i / n) % 1; ctx.globalAlpha = 0.5 * (1 - q) * (1 - 0.35 * blow); R(sx + Math.sin(q * 5 + i) * 3 * (1 - 0.6 * blow) + q * (6 + 30 * blow), sy - q * (22 - 13 * blow), 3 + Math.round(q * 3), 2 + Math.round(q * 2), '#d8d4cc'); } ctx.globalAlpha = 1; };
   prov.white = wx.white || 0; prov.wetNow = wx.wet || 0;      // (for the track the column leaves: see provStep)
-  prov.rainy = wx.rain > 0.25 || wx.snow > 0.25; prov.dry = !prov.rainy && !(wx.wet > 0.25) && !(wx.white > 0.2);      // hoods go up in the one, and dust rises off the roads in the other
+  prov.rainy = wx.rain > 0.25 || wx.snow > 0.25; prov.rainNow = wx.rain || 0; prov.dry = !prov.rainy && !(wx.wet > 0.25) && !(wx.white > 0.2);      // hoods go up in the one, and dust rises off the roads in the other
   provRec.begin(); provMovers(provRec.ctx, T, provRec.R, inView); drawMarks(provRec.ctx, T, provRec.R, inView, dark, smoke, ctx); drawOutFolk(provRec.ctx, T, inView, dark);
   provRec.paint(ctx, camX, camY, prov.sunNow);
   if (lamps) provRec.lamps(g => {      // those who carry a light: the flame of it, and its round on the ground
