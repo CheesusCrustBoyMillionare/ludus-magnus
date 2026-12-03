@@ -4756,7 +4756,7 @@ function provRider(ctx, X, Y, o, lvl, who) {
   const ph = o.moving ? Math.floor((((o.walk % 6.2832) + 6.2832) % 6.2832) / 1.5708) & 3 : -1, bob = ph === 1 || ph === 3 ? 1 : 0, f = o.face, side = f === 'left' || f === 'right', d = f === 'left' ? -1 : 1;
   const flick = ph < 0 && o.t !== undefined && Math.sin(o.t * 1.3 + who * 2.1) > 0.92 ? 1 : 0;
   const cloth = who === 0 ? '#7a2a8a' : '#a8261c', gold = '#e8b545', leather = '#6b4424';
-  R(-7, 0, 15, 2, 'rgba(0,0,0,.26)');
+  R(-7, 0, 15, 2, typeof vilDim === 'undefined' || vilDim >= 1 ? 'rgba(0,0,0,.26)' : 'rgba(0,0,0,' + (0.26 * vilDim).toFixed(3) + ')');
   if (side) {
     const F = (x, y, w, h, c) => R(d > 0 ? x : -x - w, y, w, h, c);
     // legs, two and two, stepping
@@ -5792,6 +5792,7 @@ function drawProvince(cv, T) {
   const LU = clamp(10 / (6 * ((cv.clientWidth || PROV.VW * 2) / PROV.VW)), 1, 2);
   // the same hour and the same weather as over the town
   const sky = provSky(), wx = yardWeather(sceneClock());
+  if (typeof vilDimOf === 'function') vilDim = vilDimOf(sky, wx);
   provLit = sky.sun && typeof sprLight === 'function' && typeof mixHex === 'function' ? (() => { const low = clamp((sky.shadow.len - 2) / 12, 0, 1), over = Math.min(1, wx.over || 0), dayK = clamp(1 - sky.night * 3, 0, 1), a = Math.min(0.3, (0.18 + 0.3 * low) * (1 - over * 0.85)) * dayK, c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.2 * (1 - low) * (1 - over * 0.7) * dayK; return a < 0.02 && top < 0.02 ? null : sky.sun[0] > 295 ? { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c } : { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c }; })() : null;
   // The wind in the trees. Where it is blowing (provWind) the head of every tree leans a dot downwind, two in a gale,
   // and comes back when the gust has gone by; at the edge of a gust it shivers. It is done with the land as it was

@@ -301,6 +301,11 @@ function vilChild(ctx, X, Y, face, walk, tunic) {
 // o.light: the light on him, as on a man in a fight (sprLight, in combat.js): an edge of it down the side it comes
 // from. What he is made of is set down as he is drawn, so that it can be found where he ends. o.lightOnly: nothing
 // of him but that light, for whoever lays it on after the rest of the picture (the town after dark: drawVillage).
+// How dark a shadow lies at a man's feet on the maps, of what it is in full sun: less as cloud fills the sky, little
+// under a closed one, and after dark only what the moon gives (vilDim: set at each frame by whichever map is drawing,
+// the town's or the province's).
+let vilDim = 1;
+const vilDimOf = (sky, wx) => { const over = Math.min(1, (wx && wx.over) || 0); return sky.sun ? 1 - over * 0.75 : 0.45 * (1 - over * 0.6); };
 function vilPerson(ctx, X, Y, o) {
   const rec = !!o.light && typeof sprPut === 'function' && typeof sprLight === 'function', only = rec && !!o.lightOnly;
   if (rec) _spr.n = 0;
@@ -309,7 +314,7 @@ function vilPerson(ctx, X, Y, o) {
   const f = o.face, skin = o.skin || '#d9a57c', hair = o.hair || '#3a2a1c', t = o.tunic, tD = shade(t, 0.72), side = f === 'left' || f === 'right', d = f === 'left' ? -1 : 1;
   const ph = o.moving ? Math.floor((((o.walk % 6.2832) + 6.2832) % 6.2832) / 1.5708) & 3 : -1, up = ph === 1 || ph === 3 ? 1 : 0;      // which moment of the step; and whether he is risen
   const B = (x, y, w, h, c) => R(x, y - up, w, h, c);                                                    // whatever of him is above the legs
-  R(-3, -1, 7, 2, 'rgba(0,0,0,.28)');
+  R(-3, -1, 7, 2, vilDim >= 1 ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,' + (0.28 * vilDim).toFixed(3) + ')');
   if (ph < 0 || up) { R(-2, -4 - up, 2, 3 + up, skin); R(1, -4 - up, 2, 3 + up, skin); }                // legs: standing, or passing under him
   else if (side) { const lead = ph === 0 ? d : -d; R(lead > 0 ? 2 : -3, -4, 2, 3, skin); R(lead > 0 ? -3 : 2, -5, 2, 3, skin); }      // one forward and planted, the other back and lifted
   else { R(-2, ph === 0 ? -5 : -4, 2, 3, skin); R(1, ph === 2 ? -5 : -4, 2, 3, skin); }                 // lifted by turns
@@ -691,6 +696,7 @@ function drawVillage(cv, T) {
   // the same hour and the same weather as over the school next door
   const sky = typeof yardSky === 'function' ? yardSky(T) : { night: 0, tint: '#ffffff' }, wx = typeof yardWeather === 'function' ? yardWeather(T) : { rain: 0, gust: 0, wet: 0, over: 0 };
   const night = sky.night, dark = night > 0.6, games = typeof isGamesDay === 'function' && isGamesDay();
+  vilDim = sky.shadow ? vilDimOf(sky, wx) : 1;
   const snowK = vil.snow ? Math.min(1, (wx.white || 0) * 1.5) : 0;      // snow lying, where snow would lie (vil.snow: see villageLayer)
   if (snowK > 0.03) { ctx.globalAlpha = snowK; ctx.drawImage(vil.snow, 0, 0, VILLAGE.W, VILLAGE.H); ctx.globalAlpha = 1; }
   if (typeof SFX !== 'undefined') { SFX.ambience(wx.rain, night); SFX.mood({ night: night > 0.6 }); }            // rain on the roofs, crickets after dark
