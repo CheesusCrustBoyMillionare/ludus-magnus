@@ -2801,7 +2801,11 @@ const provAt = (x, y, wide, kind) => provRec.at(x, y, wide, kind);
 // out here he stood twice the height of a house and three times that of a cow. Whatever he is drawn into on the slate
 // is marked, and is painted at PROV.FIG of its size (provRec.paint): three-quarters, which sets him beside a mule, a
 // cart and a farmhouse door about as he should be.
-function provMan(ctx, x, y, o) { const g = provRec.here(); if (g && ctx === provRec.ctx) g.folk = true; vilPerson(ctx, x, y, o); provBreath(ctx, x, y, o); }
+// The sun on whoever is out in the province: an edge of it down the side of him it is on, and along the top of him at
+// noon (provLit: set by drawProvince at each frame from the hour and the cloud, and nothing after dark; the same
+// light as on the people of the town, see drawVillage).
+let provLit = null;
+function provMan(ctx, x, y, o) { const g = provRec.here(); if (g && ctx === provRec.ctx) g.folk = true; vilPerson(ctx, x, y, provLit && !o.light ? Object.assign({ light: provLit }, o) : o); provBreath(ctx, x, y, o); }
 // Breath, in the cold: in winter whoever is out in the province breathes a little cloud (vilBreath, in village.js:
 // the same that the people of the town breathe).
 function provBreath(ctx, x, y, o) { if (prov.landSe === 3 && typeof vilBreath === 'function') vilBreath(ctx, x, y, o); }
@@ -4740,7 +4744,7 @@ function drawTrade(ctx, T, R, inView) {
 // who: 0 the lanista (his horse is the best of them), 1.. the men, each on a beast of a different coat.
 const HORSE_COATS = ['#d8d2c4', '#7a4a2a', '#5a3a22', '#8a5a34', '#3a2a22', '#a8703c'];
 function provRider(ctx, X, Y, o, lvl, who) {
-  if (!lvl) { vilPerson(ctx, X, Y, o); if (o.kit) provKit(ctx, X, Y, o); if (typeof provBreath === 'function') provBreath(ctx, X, Y, o); return; }      // (drawn straight: the column marks its own groups as men, where it sets them down)
+  if (!lvl) { vilPerson(ctx, X, Y, typeof provLit !== 'undefined' && provLit && !o.light ? Object.assign({ light: provLit }, o) : o); if (o.kit) provKit(ctx, X, Y, o); if (typeof provBreath === 'function') provBreath(ctx, X, Y, o); return; }      // (drawn straight: the column marks its own groups as men, where it sets them down)
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); };
   const coat = HORSE_COATS[who % HORSE_COATS.length], dk = shade(coat, 0.72), lt = shade(coat, 1.18), mane = who === 0 ? '#f4f0e6' : '#2a1c14';
   // A horse walks in four beats, as a man now walks in four moments (vilPerson): near hind, near fore, off hind, off fore,
@@ -5784,6 +5788,7 @@ function drawProvince(cv, T) {
   const LU = clamp(10 / (6 * ((cv.clientWidth || PROV.VW * 2) / PROV.VW)), 1, 2);
   // the same hour and the same weather as over the town
   const sky = provSky(), wx = yardWeather(sceneClock());
+  provLit = sky.sun && typeof sprLight === 'function' && typeof mixHex === 'function' ? (() => { const low = clamp((sky.shadow.len - 2) / 12, 0, 1), over = Math.min(1, wx.over || 0), dayK = clamp(1 - sky.night * 3, 0, 1), a = Math.min(0.3, (0.18 + 0.3 * low) * (1 - over * 0.85)) * dayK, c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.2 * (1 - low) * (1 - over * 0.7) * dayK; return a < 0.02 && top < 0.02 ? null : sky.sun[0] > 295 ? { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c } : { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c }; })() : null;
   // The wind in the trees. Where it is blowing (provWind) the head of every tree leans a dot downwind, two in a gale,
   // and comes back when the gust has gone by; at the edge of a gust it shivers. It is done with the land as it was
   // painted: the top of the tree, with the ground about it, is laid down again a dot to the east, and the eye takes
