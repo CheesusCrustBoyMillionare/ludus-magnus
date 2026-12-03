@@ -5767,16 +5767,17 @@ function provMovers(ctx, T, R, inView) {
     for (let q = 0; q < (air.rain > 0.3 ? 1 : 3); q++) { const p = (T * 0.9 + q / 3) % 1; ctx.globalAlpha = (1 - p) * (1 - air.rain * 0.5); R(fx - 2 + ((q * 3 + Math.floor(T * 0.9 + q / 3)) % 5) + cl * ch + p * air.gust * 18, fy - 8 - p * (12 - air.gust * 7 - air.rain * 4), 1, 1, '#f5c04a'); } ctx.globalAlpha = 1;
     for (let q = 0; q < 3; q++) { const p = (T * 0.3 + q / 3) % 1; ctx.globalAlpha = 0.4 * (1 - p) * (1 - 0.3 * air.gust); R(fx - 1 + Math.sin(p * 5 + q) * 2 * (1 - 0.6 * air.gust) + p * (5 + air.gust * 30), fy - 10 - p * (18 - air.gust * 11), 2 + Math.round(p * 2), 2, '#b8b4ac'); } ctx.globalAlpha = 1;
     const seat = [[-10, -1, 'right'], [10, 0, 'left'], [-8, 6, 'right'], [8, 7, 'left']];      // (to either side of the fire, so that it is seen between them)
+    const fa = (0.42 + 0.1 * fl) * (1 - 0.35 * air.rain), fc = '255,176,90', byFire = (left, k) => typeof sprLight === 'function' ? (left ? { la: 0, lc: fc, ra: fa * k, rc: fc, ta: 0, tc: fc } : { la: fa * k, lc: fc, ra: 0, rc: fc, ta: 0, tc: fc }) : null;      // (the fire is the light on them: an edge of it down the side of each man that is to it, and his shadow thrown away from it)
     men.forEach((g, i) => {
-      const x = fx + seat[i][0], y = fy + seat[i][1];
+      const x = fx + seat[i][0], y = fy + seat[i][1], left = seat[i][0] < 0;
       provAt(x, y, 5, 'ink').folk = true;
-      R(x - 3, y - 1, 7, 2, 'rgba(0,0,0,.28)');
+      R(x - 3 + (left ? -3 - fl : 2), y - 1, 8 + fl, 2, 'rgba(0,0,0,.28)');
       ctx.save(); ctx.beginPath(); ctx.rect(x - 8, y - 30, 16, 30); ctx.clip();      // sitting: set down into the ground to the hips
-      vilPerson(ctx, x, y + 4, { face: seat[i][2], t: T, moving: false, tunic: g.injury > 0 ? '#8a8a8a' : '#c23b2e', hair: g.look.hair, skin: g.look.skin, hood: prov.rainy ? (g.injury > 0 ? '#5e5e5e' : '#7a2018') : null });
+      vilPerson(ctx, x, y + 4, { face: seat[i][2], t: T, moving: false, tunic: g.injury > 0 ? '#8a8a8a' : '#c23b2e', hair: g.look.hair, skin: g.look.skin, hood: prov.rainy ? (g.injury > 0 ? '#5e5e5e' : '#7a2018') : null, light: byFire(left, 1) });
       ctx.restore();
     });
     provAt(fx - 18, fy - 3, 5, 'ink').folk = true;
-    vilPerson(ctx, fx - 18, fy - 3, { face: 'right', t: T, moving: false, tunic: '#f1ead8', stripe: '#7a2a8a', hair: '#4a3320', laurel: true });
+    vilPerson(ctx, fx - 18, fy - 3, { face: 'right', t: T, moving: false, tunic: '#f1ead8', stripe: '#7a2a8a', hair: '#4a3320', laurel: true, light: byFire(true, 0.6) });
     return;
   }
   for (const f of folk) { provAt(f.x, f.y, f.wide, 'ink').folk = true; const gk = gateEnter(ctx, f.x, f.y); if (gk >= 0) { f.draw(); gateLeave(ctx, gk); } }      // (its cart is of a size with its men)
