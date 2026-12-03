@@ -6081,7 +6081,8 @@ function drawProvince(cv, T) {
       E.vx += ((gd > 0.5 ? gx / gd * want : 0) - E.vx) * turn; E.vy += ((gd > 0.5 ? gy / gd * want : 0) - E.vy) * turn;
       E.x += E.vx * edt; E.y += E.vy * edt;
       const going = clamp(Math.hypot(E.vx, E.vy) / EAGLE.speed, 0, 1); if (Math.abs(E.vx) > 6) E.head = E.vx > 0 ? 1 : -1;
-      const an = T * (0.55 - el * 0.05), rr = (22 + el * 9) * (1 - 0.75 * going), ex = Math.round(E.x - camX + Math.cos(an) * rr), ey = Math.round(E.y - camY - 30 - el * 4 + Math.sin(an) * rr * 0.45), flap = Math.sin(T * (2.2 + going * 5)) > 0.75 - going * 0.6 ? 1 : 0, wspan = 3 + el, bank = going > 0.3 ? E.head : Math.cos(an) > 0 ? 1 : -1;
+      E.wing = (E.wing === undefined ? T * 2.2 : E.wing) + edt * (2.2 + going * 5);      // (her wingbeat, kept as a running sum: the clock multiplied by her speed runs away whenever her speed changes, and her wings flickered)
+      const an = T * (0.55 - el * 0.05), rr = (22 + el * 9) * (1 - 0.75 * going), ex = Math.round(E.x - camX + Math.cos(an) * rr), ey = Math.round(E.y - camY - 30 - el * 4 + Math.sin(an) * rr * 0.45), flap = Math.sin(E.wing) > 0.75 - going * 0.6 ? 1 : 0, wspan = 3 + el, bank = going > 0.3 ? E.head : Math.cos(an) > 0 ? 1 : -1;
       const P = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, ww, hh); };
       P(ex - wspan + 6, ey + 34 + el * 4, wspan * 2 + 1, 1, 'rgba(0,0,0,.16)'); P(ex + 5, ey + 35 + el * 4, 3, 1, 'rgba(0,0,0,.12)');
       P(ex - wspan, ey - flap, wspan, 1, '#4a3a2a'); P(ex + 1, ey - flap, wspan, 1, '#4a3a2a'); P(ex - wspan - 1, ey - flap - 1, 2, 1, '#3a2c20'); P(ex + wspan, ey - flap - 1, 2, 1, '#3a2c20');
