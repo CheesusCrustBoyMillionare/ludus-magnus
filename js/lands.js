@@ -430,7 +430,7 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
     scn.oakWas = now; if (f.siege) scn.oakCx = f.away ? 50 : 0; if (!f.stands) { scn.release = null; scn.sawLeft = undefined; }
     if (scn.release) rel = { u: T - scn.release.t, ran: scn.release.ran, cx: scn.release.cx }; }
   const going = !!rel && rel.u >= 0 && rel.u < 8;
-  const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * (0.7 + gust * 1.6) + i * 1.9) * (0.7 + gust * 2.2));
+  const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 1.6 + i * 1.9) * (0.7 + gust * 2.2));
   // ---- the fields, as far as the hedge: strips of them, as each household sows its own ----
   const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16);
   R(0, 122, 590, 68, grass);
@@ -675,7 +675,7 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   if (scn) { if (scn.usedWas === false && f.used && !still) { scn.blessT = T; scn.blessStart = scn.blessEnd = undefined; } scn.usedWas = !!f.used;
     // (she does not begin until the men are in their line, or have been long enough about it; and they keep it until she has done)
     if (scn.blessT !== undefined && scn.blessStart === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.blessT > 9) { scn.blessStart = T; scn.blessEnd = T + (f.stands ? ((338 - groveLineEnd()) * 2 + 30) / 24 + 1.2 : 4.5); } } }
-  const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * (0.7 + gust * 1.6) + i * 1.9) * (0.7 + gust * 2.2));
+  const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 1.6 + i * 1.9) * (0.7 + gust * 2.2));
   const leaf = [['#3f6f30', '#5a8a3a', '#7fa94e'], ['#35602a', '#4c7a34', '#6c9844'], ['#7c5224', '#a4702a', '#c89236'], ['#5a4a30', '#6e5a38', '#8a7448']][SE];
   const far = ['#5f8458', '#557a50', '#8a7446', '#9a9c92'][SE], bark = '#55432f', barkFar = '#4f4a3a';
   // ---- the wood behind: trees past counting, going off into their own shade ----
@@ -840,7 +840,7 @@ LAND_SCENES[MILL.name] = { key: 'land_mill', facts: millFacts,
   } };
 PLACE_SCENES.land_mill = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = millFacts(), SE = E.season, sun = sceneSun, bare = SE === 3, still = typeof ui !== 'undefined' && ui.still, night = sky.night;
-  const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * (0.7 + gust * 1.6) + i * 1.9) * (0.7 + gust * 2.2)), frozen = bare && E.snow > 0.5;
+  const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 1.6 + i * 1.9) * (0.7 + gust * 2.2)), frozen = bare && E.snow > 0.5;
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: bread just bought, the sacks just asked for, the story just ended
   const scn = (() => { const s = landOn(); return s && s.name === MILL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   if (scn && !still) { if (scn.usedWas === false && f.used) scn.breadT = T; if (scn.kindWas === false && f.t.kind) scn.kindT = T; if (scn.openWas === true && !f.open) scn.endT = T; }

@@ -909,7 +909,7 @@ function drawVillage(cv, T) {
     const bx = 30 + ((i * 97) % 530) + Math.sin(T * 0.5 + i * 2) * 18 + Math.sin(T * 2.3 + i) * 3, by = [18, 44, 100, 132, 176, 120][i] + Math.cos(T * 0.4 + i) * 6 + Math.sin(T * 3.1 + i) * 2, open = Math.sin(T * 14 + i) > 0, c = ['#f4f4f0', '#f2d060', '#e8a0c0', '#a8c0f0'][i % 4];
     R(bx, by, 1, 1, '#2a1c14'); if (open) { R(bx - 1, by - 1, 1, 2, c); R(bx + 1, by - 1, 1, 2, c); } else R(bx, by - 1, 1, 1, c);
   }
-  VIL_TREES.forEach(([tx, ty], i) => { const p2 = (T * 0.11 + i * 0.37) % (1.6 - wx.gust); if (SEn < 3 && p2 < 1 && (i % 3 === 0 || wx.gust > 0.3 || SEn === 2)) R(tx - 4 + Math.sin(p2 * 8 + i) * 4 + wx.gust * p2 * 20, ty - 12 + p2 * 13, Math.sin(p2 * 18) > 0 ? 2 : 1, 1, SEn === 2 ? (i % 2 ? '#d08a3a' : '#a8562a') : i % 2 ? '#8ab04a' : '#b8a040'); });      // a leaf coming down: from every tree in autumn, from none in winter
+  VIL_TREES.forEach(([tx, ty], i) => { const span = 1.6 - wx.gust, p2 = (((typeof sceneRun === 'function' ? sceneRun('leaf', T, 0.11 / span) : T * 0.11 / span) + i * 0.37) % 1) * span; if (SEn < 3 && p2 < 1 && (i % 3 === 0 || wx.gust > 0.3 || SEn === 2)) R(tx - 4 + Math.sin(p2 * 8 + i) * 4 + wx.gust * p2 * 20, ty - 12 + p2 * 13, Math.sin(p2 * 18) > 0 ? 2 : 1, 1, SEn === 2 ? (i % 2 ? '#d08a3a' : '#a8562a') : i % 2 ? '#8ab04a' : '#b8a040'); });      // a leaf coming down: from every tree in autumn, from none in winter
   if (night < 0.5 && wx.rain < 0.3) VIL_DOORS.forEach((p, i) => {
     if (p.kind === 'market') return;
     for (let q = 0; q < 2; q++) { const cyc = (T * 0.07 + i * 0.31 + q * 0.5) % 1, away = cyc > 0.86, sx = p.x + 6 + ((i * 13 + q * 23 + Math.floor(T * 0.07 + i * 0.31 + q * 0.5) * 7) % Math.max(4, p.w - 12)), sy = p.y + 3 + q * 3, hop = Math.sin(T * 6 + i + q) > 0.7 ? 1 : 0;
@@ -925,7 +925,7 @@ function drawVillage(cv, T) {
       for (const [tx, ty] of VIL_TREES) { ctx.beginPath(); ctx.moveTo(tx - 2, ty); ctx.lineTo(tx + 2, ty); ctx.lineTo(tx + dir * (len + 6) + 5, ty + 3); ctx.lineTo(tx + dir * (len + 6) - 5, ty + 3); ctx.closePath(); ctx.fill(); } }
   }
   // PASS 28. leaves turning in the light on every tree
-  if (night < 0.6 && SEn < 3) VIL_TREES.forEach(([tx, ty], i) => { for (let q = 0; q < 2; q++) { const a = T * (1.1 + wx.gust * 3) + i * 1.7 + q * 2.4; if (Math.sin(a * 1.3) > 0.2) R(tx - 3 + Math.cos(a) * 3, ty - 10 + Math.sin(a * 0.7) * 3, 1, 1, SEn === 2 ? 'rgba(250,210,130,.75)' : 'rgba(200,236,150,.75)'); } });
+  if (night < 0.6 && SEn < 3) VIL_TREES.forEach(([tx, ty], i) => { for (let q = 0; q < 2; q++) { const a = T * 1.1 + (typeof sceneRun === 'function' ? sceneRun('gust', T, wx.gust || 0) : 0) * 3 + i * 1.7 + q * 2.4; if (Math.sin(a * 1.3) > 0.2) R(tx - 3 + Math.cos(a) * 3, ty - 10 + Math.sin(a * 0.7) * 3, 1, 1, SEn === 2 ? 'rgba(250,210,130,.75)' : 'rgba(200,236,150,.75)'); } });
   // the shadows of clouds going over the town, and now and then a flight of birds
   // (It takes a sun to throw one: none after dark, a little darker as the sky fills, and gone when it has closed
   // over altogether. They go over faster in a wind: vil.cloud is how far they have come.)

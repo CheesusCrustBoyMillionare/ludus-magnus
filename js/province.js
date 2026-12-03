@@ -2821,8 +2821,12 @@ function provRows(o) {
 // never quite the same way twice; and this is how hard it blows at a spot, from 0 (still) to 1. On a windy day (gust:
 // see yardWeather) the gusts come faster, last longer, and leave less lull between them. Whatever the wind moves asks
 // here: the trees, the grass and the corn (drawProvince).
+// (How fast the fronts cross is a running sum, provRun, and not the clock multiplied by the gust: that product runs
+// away while a wind rises or falls, the more the longer the game has been open, and the whole country thrashed.)
+let provRunT = -1, provRun = 0;
 function provWind(x, y, T, gust) {
-  const s = 0.86 * Math.sin(x * 0.016 + y * 0.006 - T * (0.8 + gust * 0.9) + 2.2 * Math.sin(y * 0.011 - x * 0.003 + T * 0.05)) + 0.14 * Math.sin(x * 0.047 - y * 0.019 - T * 2.3);
+  if (T > provRunT) { if (provRunT >= 0) provRun += Math.min(0.25, T - provRunT) * gust; provRunT = T; } else if (T < provRunT - 1) provRunT = T;
+  const s = 0.86 * Math.sin(x * 0.016 + y * 0.006 - T * 0.8 - provRun * 0.9 + 2.2 * Math.sin(y * 0.011 - x * 0.003 + T * 0.05)) + 0.14 * Math.sin(x * 0.047 - y * 0.019 - T * 2.3);
   const lull = 0.6 - gust * 0.7;
   return s > lull ? Math.min(1, (s - lull) / (1 - lull)) : 0;
 }

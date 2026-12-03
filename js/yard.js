@@ -135,6 +135,13 @@ function mixHex(a, b, t) {
 // The yard keeps the hour and the weather (yardSky, yardWeather). The town, the province and the arena ask it,
 // so that dusk falls and rain comes on everywhere at once. T here is always the clock of the page, in seconds.
 const sceneClock = () => performance.now() / 1000;
+// A pace that rises with the wind cannot be had by multiplying the clock by the wind's strength. The clock counts from
+// when the game was opened, so while a wind is rising or falling that product runs away, the faster the longer the game
+// has been open, and whatever keeps the pace thrashes. sceneRun keeps a running sum instead: of rate, over the time
+// gone by since it was last asked under the same name. T * a + sceneRun(name, T, rate) * b is then the clock kept at
+// the pace a + rate * b, and it does not run away. (A clock that has gone back, or leapt, adds nothing.)
+const sceneRuns = {};
+function sceneRun(key, T, rate) { const s = sceneRuns[key] || (sceneRuns[key] = { t: T, v: 0 }); if (T > s.t) { s.v += Math.min(0.25, T - s.t) * rate; s.t = T; } else if (T < s.t - 1) s.t = T; return s.v; }
 // The colour of the hour, at full strength or part of the way from plain daylight.
 function sceneTint(sky, k) { return k >= 1 ? sky.tint : mixHex('#ffffff', sky.tint, k); }
 // The corners fall away a little, so the eye rests on the middle. Drawn in the scene's own units.
@@ -515,7 +522,7 @@ function sceneGrade(ctx, sky, wx) {
 // PASS 33. Bunting for a games day: a line of little flags in the town's colours, slung between two points and lifting in the wind.
 function sceneBunting(ctx, T, x0, x1, y, wx) {
   const R = (x, yy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(yy), w, h); }, n = Math.floor((x1 - x0) / 9);
-  for (let i = 0; i <= n; i++) { const f = i / n, sag = Math.sin(f * Math.PI) * 7, fx = x0 + f * (x1 - x0), fy = y + sag, lift = Math.round(Math.sin(T * (2 + wx.gust * 4) + i * 0.8) * (0.6 + wx.gust * 1.6)); R(fx, fy, 9, 1, '#5a4a36'); if (i < n) { const c = ['#c23b2e', '#e8b545', '#3a6ea8', '#f1ead8'][i % 4]; R(fx + 2, fy + 1, 5, 2, c); R(fx + 3 + (lift > 0 ? 1 : 0), fy + 3, 3, 2, c); R(fx + 4 + lift, fy + 5, 1, 1, shade(c, 0.8)); } }
+  for (let i = 0; i <= n; i++) { const f = i / n, sag = Math.sin(f * Math.PI) * 7, fx = x0 + f * (x1 - x0), fy = y + sag, lift = Math.round(Math.sin(T * 2 + sceneRun('gust', T, wx.gust) * 4 + i * 0.8) * (0.6 + wx.gust * 1.6)); R(fx, fy, 9, 1, '#5a4a36'); if (i < n) { const c = ['#c23b2e', '#e8b545', '#3a6ea8', '#f1ead8'][i % 4]; R(fx + 2, fy + 1, 5, 2, c); R(fx + 3 + (lift > 0 ? 1 : 0), fy + 3, 3, 2, c); R(fx + 4 + lift, fy + 5, 1, 1, shade(c, 0.8)); } }
 }
 // Moths about a light after dark: three of them, never still.
 function sceneMoths(ctx, T, x, y, a) {
@@ -841,7 +848,7 @@ function drawYard(cv, T) {
     const banner = (bx) => { const sw = sceneSwing(T, bx, wx.gust, 0.42), C = (x2, y2, w2, h2, c2) => sceneCloth(ctx, x2, y2, w2, h2, c2, sw, GY - 60); C(bx, GY - 60, 8, 12, '#c23b2e'); C(bx, GY - 60, 2, 12, '#7e241c'); C(bx, GY - 48, 3, 3, '#c23b2e'); C(bx + 5, GY - 48, 3, 3, '#c23b2e'); C(bx + 3, GY - 57, 2, 4, '#e8b545'); };      // (heavy cloth: in a wind its tails swing out, and no more)
     banner(x + 3); banner(x + 51);
     const champ = typeof titleYours === 'function' && titleYours();      // a man of yours holds the championship: gold flies over the gate
-    if (t >= 2 || champ) { const fw = 12 + Math.round(Math.sin(T * (3 + wx.gust * 7)) * (1 + wx.gust)); R(x + 27, GY - 78, 2, 14, '#5a4334'); R(x + 29, GY - 78, fw, 7, champ ? '#e8b545' : '#c23b2e'); if (champ) { R(x + 29, GY - 78, fw, 1, '#fff0b0'); R(x + 32, GY - 76, 4, 3, '#a8261c'); } }
+    if (t >= 2 || champ) { const fw = 12 + Math.round(Math.sin(T * 3 + sceneRun('gust', T, wx.gust) * 7) * (1 + wx.gust)); R(x + 27, GY - 78, 2, 14, '#5a4334'); R(x + 29, GY - 78, fw, 7, champ ? '#e8b545' : '#c23b2e'); if (champ) { R(x + 29, GY - 78, fw, 1, '#fff0b0'); R(x + 32, GY - 76, 4, 3, '#a8261c'); } }
     if (t >= 3) { R(x + 26, GY - 61, 10, 9, '#e8b545'); R(x + 28, GY - 59, 6, 5, '#f8dc88'); }
     { const n = Math.min(5, typeof trophies === 'function' ? trophies() : 0);      // festival crowns, hung under the lintel
       for (let i = 0; i < n; i++) { const wx0 = x + 15 + i * 7, wy = GY - 53; R(wx0, wy, 4, 1, '#6f8f48'); R(wx0 - 1, wy + 1, 1, 3, '#6f8f48'); R(wx0 + 4, wy + 1, 1, 3, '#6f8f48'); R(wx0, wy + 4, 4, 1, '#5d7f3f'); R(wx0 + 1, wy + 5, 2, 1, '#a02d22'); } }
