@@ -361,7 +361,7 @@ function villageLayer() {
   vil.layerKey = key;
   const GR = ['#7e9a4b', '#869a48', '#8a9250', '#7c8c5a'][SE], GR1 = ['#718c42', '#7a8a40', '#7c8246', '#6e7e50'][SE], GR2 = ['#8eab58', '#98a852', '#a09a58', '#8c9a6c'][SE];      // the grass of the season
   const cv = document.createElement('canvas'); cv.width = VILLAGE.W * VILLAGE.S; cv.height = VILLAGE.H * VILLAGE.S;
-  const ctx = cv.getContext('2d'); ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false;
+  let ctx = cv.getContext('2d'); ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false;
   // What each dot of the picture is, for the snow that will lie on it (see the foot of this function): 1 the lit slope
   // of a roof, 5 its shaded slope, 2 the face of a wall, 3 an awning, 4 a tree that keeps its leaf, 6 a bed of the kitchen garden; and nothing for the
   // ground and whatever else there is, which the snow tells apart by its colour. A dot is whatever was painted on it last
@@ -596,7 +596,7 @@ function villageLayer() {
     R(wx0 + 2, wy0 + 2, 6, 6, dark); R(wx0 + 3, wy0 + 3, 4, 4, '#a39a84'); for (let q = 0; q < 10; q += 3) { R(wx0 + q, wy0, 2, 1, '#f0e8d6'); R(wx0 + q, wy0 + 9, 2, 1, '#f0e8d6'); }
   }
   // trees: a round crown, lit from the upper left, over its own shadow
-  VIL_TREES.forEach(([tx, ty], i) => {
+  const tree = ([tx, ty], i) => {
     const kind = (i * 7 + 3) % 5;
     ell(tx + 2, ty + 1, kind === 2 ? 5 : 8, 3, 'rgba(0,0,0,.22)'); ell(tx + 1, ty + 1, kind === 2 ? 4 : 6, 2, 'rgba(0,0,0,.14)');
     if (kind === 2) {                            // a cypress: tall and dark, and the same all the year
@@ -618,7 +618,12 @@ function villageLayer() {
         else if (SE > 0 && kind === 4) for (let q = 0; q < 4; q++) R(tx - r + 2 + rnd(i * 9 + q, r * 2 - 4), ty - 2 - r * 2 + 3 + rnd(i * 5 + q + 40, r * 1.3), 1, 1, q % 2 ? '#e8902a' : '#d8382a');   // in fruit in summer and autumn
       }
     }
-  });
+  };
+  VIL_TREES.forEach(tree);
+  // The trees a second time, on a sheet of their own (vil.crowns): where a wind is on a tree its head is laid over
+  // itself from this, a dot or two downwind (drawVillage). Not in winter, when they are bare.
+  vil.crowns = null;
+  if (SE !== 3) { const cr = document.createElement('canvas'), map = ctx, keep = cover.slice(); cr.width = cv.width; cr.height = cv.height; ctx = cr.getContext('2d'); ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false; VIL_TREES.forEach(tree); ctx = map; cover.set(keep); vil.crowns = cr; }
   if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market' || p.kind === 'forum') continue; for (let q = 0, n = Math.floor(p.w / 5); q < n; q++) R(p.x + 2 + rnd(q + p.x, p.w - 6), p.y + 1 + rnd(q + p.y + 9, 11), 3, 1, 'rgba(250,252,255,.42)'); }      // frost on the far slope of every roof
   // Snow, for when it lies (vil.snow: a sheet of its own, laid over the map by how much of it there is: see drawVillage).
   // It lies by what is under it. Deep on a roof, whiter on the slope that has the light, with a tile showing here and
@@ -676,6 +681,11 @@ function drawVillage(cv, T) {
   ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(villageLayer(), 0, 0, VILLAGE.W, VILLAGE.H);
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  // the heads of the trees in a wind: each laid over itself a dot or two downwind, the top of it furthest, and every
+  // tree in its own time (vil.crowns: see villageLayer)
+  if (vil.crowns && typeof yardWeather === 'function') { const g = yardWeather(T).gust || 0, S = VILLAGE.S;
+    if (g > 0.02) VIL_TREES.forEach(([tx, ty], i) => { const cyp = (i * 7 + 3) % 5 === 2, r = 6 + (i % 3), top = cyp ? ty - 21 : ty - 5 - 2 * r, h = (cyp ? ty - 3 : ty - 4) - top, half = h >> 1, sw = Math.round(g * (1 + Math.sin(T * 2.6 + i * 1.3) + 0.4 * Math.sin(T * 6.1 + i))); if (sw < 1) return;
+      ctx.drawImage(vil.crowns, (tx - 10) * S, top * S, 20 * S, half * S, tx - 10 + sw, top, 20, half); if (sw > 1) ctx.drawImage(vil.crowns, (tx - 10) * S, (top + half) * S, 20 * S, (h - half) * S, tx - 10 + sw - 1, top + half, 20, h - half); }); }
   // the washing on the line by the forge: hanging straight in still air, and blown about when there is a wind
   { const g = typeof yardWeather === 'function' ? yardWeather(T).gust || 0 : 0; [[240, 3, 4, '#e8e2d0'], [244, 2, 5, '#b85a48'], [247, 3, 3, '#8fa8c8']].forEach(([x, w, h, c]) => { if (typeof sceneCloth === 'function') sceneCloth(ctx, x, 114, w, h, c, sceneSwing(T, x, g, 0.7), 114); else R(x, 114, w, h, c); }); }
   // the same hour and the same weather as over the school next door
