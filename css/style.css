@@ -545,6 +545,9 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
   #app.out:not(.noyard) #yard { left: 3px; right: 3px; margin: 0 auto; width: min(calc(100% - 6px), calc((var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)); }
   #app.out:not(.noyard) .fill > div, #app.out:not(.noyard) .fill > div:first-child { padding-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
   #app.out.noyard .fill > div, #app.out.noyard .fill > div:first-child { padding-top: 0; }
+  /* (in a window wide for its height the picture is narrower than the room and stands in the middle of it: the two
+     buttons keep to the picture's own corner, and do not hang half off its edge) */
+  #app.out:not(.noyard) #outbar { right: calc((100% - min(100% - 6px, (var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)) / 2 + 6px); }
 }
 @media (min-width: 721px) and (max-width: 1000px) {
   #app.out:not(.noyard) .fill > div, #app.out:not(.noyard) .fill > div:first-child { padding-top: 0; }
