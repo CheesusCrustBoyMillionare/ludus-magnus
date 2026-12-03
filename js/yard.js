@@ -437,6 +437,16 @@ function sceneFlame(ctx, T, x, y, h, col, air) {
 // How far over a flame at x is laid by the wind just now: dots downwind for each dot it stands up.
 function sceneLeanOf(T, x, air) { const g = air ? air.gust || 0 : 0; return g > 0.02 ? Math.max(0, g * (0.6 + 0.3 * Math.sin(T * 6 + x * 0.3) + 0.14 * Math.sin(T * 13.7 + x))) : 0; }
 // A block of a flame that leans: each row of it a little further downwind than the row under (base: the row its foot is on).
+// Cloth hung by its top edge, in a wind: its foot swings out downwind, further the harder it blows, and it is never
+// still. sceneSwing says how far over a piece at x is just now (dots across for each dot down; nothing in still air,
+// and k for how light the cloth is); sceneCloth draws a block of it, each row further over than the row above (top:
+// the row it hangs from).
+function sceneSwing(T, x, gust, k) { return gust > 0.02 ? gust * (k || 1) * (0.42 + 0.36 * Math.sin(T * 4.2 + x * 0.37) + 0.2 * Math.sin(T * 9.1 + x)) : 0; }
+function sceneCloth(ctx, x, y, w, h, col, sw, top) {
+  x = Math.round(x); y = Math.round(y); ctx.fillStyle = col;
+  if (!sw) { ctx.fillRect(x, y, w, h); return; }
+  for (let j = 0; j < h; j++) ctx.fillRect(x + Math.round(sw * (y + j - top)), y + j, w, 1);
+}
 function sceneLean(ctx, x, y, w, h, col, base, lean) {
   x = Math.round(x); y = Math.round(y); ctx.fillStyle = col;
   if (!lean) { ctx.fillRect(x, y, w, h); return; }
@@ -828,7 +838,7 @@ function drawYard(cv, T) {
     for (let yy = GY - 36; yy < GY; yy += 10) R(x + 16, yy, 30, 1, '#3a2a1c');
     R(x + 12, GY - 48, 38, 4, W.d);
     fires.push([x + 6, GY - 40, 14], [x + 56, GY - 40, 14]);       // torches either side of the gate
-    const banner = (bx) => { R(bx, GY - 60, 8, 12, '#c23b2e'); R(bx, GY - 60, 2, 12, '#7e241c'); R(bx, GY - 48, 3, 3, '#c23b2e'); R(bx + 5, GY - 48, 3, 3, '#c23b2e'); R(bx + 3, GY - 57, 2, 4, '#e8b545'); };
+    const banner = (bx) => { const sw = sceneSwing(T, bx, wx.gust, 0.42), C = (x2, y2, w2, h2, c2) => sceneCloth(ctx, x2, y2, w2, h2, c2, sw, GY - 60); C(bx, GY - 60, 8, 12, '#c23b2e'); C(bx, GY - 60, 2, 12, '#7e241c'); C(bx, GY - 48, 3, 3, '#c23b2e'); C(bx + 5, GY - 48, 3, 3, '#c23b2e'); C(bx + 3, GY - 57, 2, 4, '#e8b545'); };      // (heavy cloth: in a wind its tails swing out, and no more)
     banner(x + 3); banner(x + 51);
     const champ = typeof titleYours === 'function' && titleYours();      // a man of yours holds the championship: gold flies over the gate
     if (t >= 2 || champ) { const fw = 12 + Math.round(Math.sin(T * (3 + wx.gust * 7)) * (1 + wx.gust)); R(x + 27, GY - 78, 2, 14, '#5a4334'); R(x + 29, GY - 78, fw, 7, champ ? '#e8b545' : '#c23b2e'); if (champ) { R(x + 29, GY - 78, fw, 1, '#fff0b0'); R(x + 32, GY - 76, 4, 3, '#a8261c'); } }

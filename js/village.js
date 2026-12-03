@@ -437,7 +437,7 @@ function villageLayer() {
   // a bed of flowers by the upper street, crates by the market, hay by the school, washing by the forge
   for (const fx of [468]) { R(fx, 66, 8, 5, '#5a4326'); for (let k = 0; k < 4; k++) R(fx + k * 2, 66 + (k % 2), 2, 2, ['#e06a8a', '#f2e6a0', '#b9a0e0', '#e8a0a0'][k]); }
   R(138, 140, 7, 7, '#a8834a'); R(138, 140, 7, 1, '#c9a25a'); R(141, 135, 6, 6, '#a8834a'); R(141, 135, 6, 1, '#c9a25a');
-  R(238, 112, 1, 12, '#5a4326'); R(250, 112, 1, 12, '#5a4326'); R(238, 113, 13, 1, '#3a2a1c'); R(240, 114, 3, 4, '#e8e2d0'); R(244, 114, 2, 5, '#b85a48'); R(247, 114, 3, 3, '#8fa8c8');
+  R(238, 112, 1, 12, '#5a4326'); R(250, 112, 1, 12, '#5a4326'); R(238, 113, 13, 1, '#3a2a1c');      // (what hangs on the line is drawn as it blows: see drawVillage)
   // a well on the grass by the kitchen garden, and a cart by the lower street
   R(126, 176, 8, 6, '#8f8872'); R(127, 177, 6, 4, '#2c3f52'); R(125, 172, 1, 5, '#6b4a2a'); R(134, 172, 1, 5, '#6b4a2a'); R(125, 171, 10, 1, '#6b4a2a');
   R(214, 172, 14, 5, '#8a6a3a'); R(214, 171, 14, 1, '#a8834a'); R(216, 176, 3, 3, '#3a2a1c'); R(223, 176, 3, 3, '#3a2a1c'); R(216, 168, 10, 3, '#d9c27a');
@@ -676,6 +676,8 @@ function drawVillage(cv, T) {
   ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(villageLayer(), 0, 0, VILLAGE.W, VILLAGE.H);
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  // the washing on the line by the forge: hanging straight in still air, and blown about when there is a wind
+  { const g = typeof yardWeather === 'function' ? yardWeather(T).gust || 0 : 0; [[240, 3, 4, '#e8e2d0'], [244, 2, 5, '#b85a48'], [247, 3, 3, '#8fa8c8']].forEach(([x, w, h, c]) => { if (typeof sceneCloth === 'function') sceneCloth(ctx, x, 114, w, h, c, sceneSwing(T, x, g, 0.7), 114); else R(x, 114, w, h, c); }); }
   // the same hour and the same weather as over the school next door
   const sky = typeof yardSky === 'function' ? yardSky(T) : { night: 0, tint: '#ffffff' }, wx = typeof yardWeather === 'function' ? yardWeather(T) : { rain: 0, gust: 0, wet: 0, over: 0 };
   const night = sky.night, dark = night > 0.6, games = typeof isGamesDay === 'function' && isGamesDay();
