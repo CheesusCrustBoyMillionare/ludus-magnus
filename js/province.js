@@ -4745,7 +4745,10 @@ function drawTrade(ctx, T, R, inView) {
 const HORSE_COATS = ['#d8d2c4', '#7a4a2a', '#5a3a22', '#8a5a34', '#3a2a22', '#a8703c'];
 function provRider(ctx, X, Y, o, lvl, who) {
   if (!lvl) { vilPerson(ctx, X, Y, typeof provLit !== 'undefined' && provLit && !o.light ? Object.assign({ light: provLit }, o) : o); if (o.kit) provKit(ctx, X, Y, o); if (typeof provBreath === 'function') provBreath(ctx, X, Y, o); return; }      // (drawn straight: the column marks its own groups as men, where it sets them down)
-  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X + x), Math.round(Y + y), w, h); };
+  // The sun on the horse, and then on the man: what is painted of the beast is written down as it goes (as vilPerson
+  // writes a man down), and lit along its edge before he is set on it; he has his own light after.
+  const lit = typeof provLit !== 'undefined' && provLit && !o.light && typeof sprPut === 'function' && typeof sprLight === 'function' ? provLit : null; let rec = !!lit; if (rec) _spr.n = 0;
+  const R = (x, y, w, h, c) => { const px = Math.round(X + x), py = Math.round(Y + y); if (rec && !(c[0] === 'r' && c[3] === 'a')) sprPut(px, py, w, h, c, 1); ctx.fillStyle = c; ctx.fillRect(px, py, w, h); };
   const coat = HORSE_COATS[who % HORSE_COATS.length], dk = shade(coat, 0.72), lt = shade(coat, 1.18), mane = who === 0 ? '#f4f0e6' : '#2a1c14';
   // A horse walks in four beats, as a man now walks in four moments (vilPerson): near hind, near fore, off hind, off fore,
   // each lifted and set a little forward in its turn, and the beast rising a dot between the pairs. Standing, it flicks
@@ -4779,10 +4782,11 @@ function provRider(ctx, X, Y, o, lvl, who) {
   // the rider, sitting it: drawn from the hips up and set down into the horse's back, so that no leg shows under him to
   // stand on; and his legs drawn again where a rider's are: one down the near side, bent at the knee, when the horse is
   // seen from the side, and one down each flank when it is seen end on
+  if (rec) { sprLight(ctx, lit); rec = false; }
   const sit = side ? 5 : 6, leg = o.skin || '#d9a57c', shin = lvl >= 3 ? '#c9a23a' : leg, shoe = '#4a3320';      // on a war-horse he rides in greaves
   if (o.empty) return;      // (a horse with nobody up: tethered, at the camp)
   ctx.save(); ctx.beginPath(); ctx.rect(Math.round(X - 8), Math.round(Y - 30), 16, 26 - sit - bob); ctx.clip();
-  vilPerson(ctx, X + (side ? -d : 0), Y - sit - bob, Object.assign({}, o, { moving: false }));
+  vilPerson(ctx, X + (side ? -d : 0), Y - sit - bob, Object.assign(lit ? { light: lit } : {}, o, { moving: false }));
   ctx.restore();
   if (typeof provBreath === 'function') provBreath(ctx, X + (side ? -d : 0), Y - sit - bob, o);      // (a man on a horse breathes as one on foot does)
   if (o.kit) provKit(ctx, X + (side ? -d : 0), Y - sit - bob, Object.assign({}, o, { moving: false }));
