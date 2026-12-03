@@ -3749,7 +3749,7 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     if (!m.dw && AFTER[m.name]) AFTER[m.name](m.x + m.r, m.y + 14, m);
     if (m.dw) {                                // somebody about the yard, or the hens, or the dog: each dwelling has its own
       if (m.name === 'A windmill') {             // the sails, going round as fast as the wind over that hill
-        const hx = m.fl ? m.x + 15 : m.x + 8, hy = m.y - 5, an0 = T * (0.5 + wildHash(m.x, m.y, 1960) * 0.5);
+        const hx = m.fl ? m.x + 15 : m.x + 8, hy = m.y - 5, an0 = T * (0.5 + wildHash(m.x, m.y, 1960) * 0.5) + provRun * 1.8;
         for (let q = 0; q < 4; q++) { const an = an0 + q * Math.PI / 2, ca = Math.cos(an), sa = Math.sin(an); for (let i = 1; i < 9; i++) { R(Math.round(hx + ca * i), Math.round(hy + sa * i), 1, 1, '#6b4f2c'); if (i > 2) R(Math.round(hx + ca * i - sa * 1.4), Math.round(hy + sa * i + ca * 1.4), 1, 1, '#f1ead8'); } }
         R(hx, hy, 1, 1, '#3a2a1c');
       }
