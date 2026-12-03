@@ -602,7 +602,8 @@ const PLACE_SCENES = {
     if (E.games && t > 0) for (let r = 1; r < rows; r++) { const y = 124 - (r + 1) * 26, inset = r * 8; let n = 0;      // the town in the upper arches, on its feet
       for (let x = 46 + inset; x < 546 - inset; x += 30, n++) { if ((n * 7 + r * 3) % 4 === 0) continue; const up = Math.sin(T * 3 + n * 1.3 + r) > 0.5 ? 1 : 0;
         R(x + 3, y + 17 - up, 3, 3, TOWN_SKINS[(n + r) % 4]); R(x + 2, y + 20 - up, 5, 6 + up, TOWN_TUNICS[(n * 3 + r) % 9]); R(x + 9, y + 18, 3, 3, TOWN_SKINS[(n + r + 1) % 4]); R(x + 8, y + 21, 5, 5, TOWN_TUNICS[(n * 5 + r + 2) % 9]); } }
-    for (let i = 0; i < 7; i++) { const x = 70 + i * 75; R(x, top - 14, 1, 14, '#5a4326'); if (shut) { R(x + 1, top - 13, 1, 7, imperial ? '#7a3a8e' : '#8a7a5a'); continue; } R(x + 1, top - 14 + (Math.sin(T * 4 + i) > 0 ? 0 : 1), 7, 4, imperial ? (i % 2 ? '#e8b545' : '#7a3a8e') : ['#8a2a20', '#c9a21e', '#2f6db8'][i % 3]); }
+    for (let i = 0; i < 7; i++) { const x = 70 + i * 75; R(x, top - 14, 1, 14, '#5a4326'); if (shut) { R(x + 1, top - 13, 1, 7, imperial ? '#7a3a8e' : '#8a7a5a'); continue; } const fc = imperial ? (i % 2 ? '#e8b545' : '#7a3a8e') : ['#8a2a20', '#c9a21e', '#2f6db8'][i % 3], fy = top - 14 + (Math.sin(T * 4 + i) > 0 ? 0 : 1), g = E.wx.gust || 0;
+      if (g < 0.02) R(x + 1, fy, 7, 4, fc); else { const L = 7 + Math.round(g * 3); for (let q = 0; q < L; q++) R(x + 1 + q, fy + Math.round(Math.sin(T * 10 - q * 0.9 + i * 1.7) * g * 1.7 * (q / L)), 1, 4, fc); } }      // (in a wind a flag stands out longer, and a wave runs down it from the pole)
     R(270, 96, 50, 28, '#120c0a'); R(274, 92, 42, 4, '#120c0a'); R(280, 88, 30, 4, '#120c0a'); R(266, 88, 4, 36, W.l); R(320, 88, 4, 36, W.l);       // the great gate
     if (!shut) for (let i = 0; i < 6; i++) R(273 + i * 8, 96, 1, 28, '#3a2a1c');
     else {                                                 // shut for the month: the doors closed, a beam across them, and a chain
@@ -614,11 +615,12 @@ const PLACE_SCENES = {
     if (t === 0) { R(262, 84, 66, 5, W.d); R(262, 84, 66, 1, W.l); R(290, 78, 10, 7, '#e8e2d2'); R(292, 80, 2, 2, '#1c1410'); R(296, 80, 2, 2, '#1c1410'); R(293, 83, 4, 1, '#1c1410'); }      // a beam over the way in, and an ox skull nailed to it
     if (imperial) {                                       // the Emperor's colours down the gate and along the wall, and gold on the cornice
       R(30, top, 530, 2, '#e8b545'); R(262, 84, 66, 4, '#e8b545'); R(262, 84, 66, 1, '#fff0b0');
-      for (const x of [240, 334, 120, 454]) { const w = Math.sin(T * 2.4 + x) > 0 ? 1 : 0; R(x, top + 6, 16, 1, '#5a4326'); R(x + 1, top + 7, 14, 40 + w, '#7a3a8e'); R(x + 1, top + 7, 14, 2, '#9a5aaa'); R(x + 1, top + 7, 2, 40 + w, '#5a2a6a'); R(x + 5, top + 18, 6, 6, '#e8b545'); R(x + 3, top + 20, 10, 2, '#e8b545'); R(x + 1, top + 45 + w, 14, 2, '#e8b545'); }
+      for (const x of [240, 334, 120, 454]) { const w = Math.sin(T * 2.4 + x) > 0 ? 1 : 0, sw = sceneSwing(T, x, E.wx.gust || 0, 0.17), C = (x2, y2, w2, h2, c2) => sceneCloth(E.ctx(), x2, y2, w2, h2, c2, sw, top + 7);      // (long heavy cloth: in a wind its foot swings out from the wall)
+        R(x, top + 6, 16, 1, '#5a4326'); C(x + 1, top + 7, 14, 40 + w, '#7a3a8e'); C(x + 1, top + 7, 14, 2, '#9a5aaa'); C(x + 1, top + 7, 2, 40 + w, '#5a2a6a'); C(x + 5, top + 18, 6, 6, '#e8b545'); C(x + 3, top + 20, 10, 2, '#e8b545'); C(x + 1, top + 45 + w, 14, 2, '#e8b545'); }
       R(288, 124, 14, 30, '#7a3a8e'); R(288, 124, 1, 30, '#e8b545'); R(301, 124, 1, 30, '#e8b545');
     }
     if (E.games) {
-      for (let i = 0; i < 13; i++) { const bx = 250 + i * 7, by = 82 + Math.round(Math.sin(i / 12 * Math.PI) * 4); R(bx, by, 7, 1, '#3a2a1c'); R(bx + 1, by + 1, 5, 3 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3]); }
+      for (let i = 0; i < 13; i++) { const bx = 250 + i * 7, by = 82 + Math.round(Math.sin(i / 12 * Math.PI) * 4); R(bx, by, 7, 1, '#3a2a1c'); sceneCloth(E.ctx(), bx + 1, by + 1, 5, 3 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3], sceneSwing(T, bx, E.wx.gust || 0, 0.9), by + 1); }      // (and blown out sideways from its cord when there is a wind)
       for (let i = 0; i < 12; i++) E.P(330 + i * 17 + (i % 2) * 3, 150 + (i % 3) * 8, -1, townsman(i));          // the queue
       E.P(250, 156, 1, { tunic: '#e3b04a', hair: '#2a1c14', apron: '#f1ead8', item: 'ladle' });                  // someone selling hot sausage to it
       E.sign(295, 78, 'GAMES TODAY', true);
