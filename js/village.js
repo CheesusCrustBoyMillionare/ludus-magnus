@@ -713,11 +713,12 @@ function drawVillage(cv, T) {
   if (!iced) { const q = (T * 0.25) % 1; ctx.globalAlpha = 0.6 * (1 - q); R(388 - q * 4, 178, 2 + Math.round(q * 8), 1, '#d6ecf8'); ctx.globalAlpha = 1; }
   // what you have built, alive: steam off the bath, the school's flag (the flame on your shrine burns at the temple, outside the walls)
   { const F2 = G.fac || {}, lu = placeOf('ludus');
-    if ((F2.baths | 0) >= 2 && night < 0.7) for (let q = 0; q < 2; q++) { const p2 = (T * 0.3 + q / 2) % 1; ctx.globalAlpha = 0.4 * (1 - p2); R(lu.x + lu.w - 26 + q * 4 + Math.sin(p2 * 5) * 2, lu.y + 20 - p2 * 9, 3, 2, '#eef6f8'); } ctx.globalAlpha = 1;
+    if ((F2.baths | 0) >= 2 && night < 0.7) for (let q = 0; q < 2; q++) { const p2 = (T * 0.3 + q / 2) % 1; ctx.globalAlpha = 0.4 * (1 - p2); R(lu.x + lu.w - 26 + q * 4 + Math.sin(p2 * 5) * 2 + p2 * (wx.gust || 0) * 14, lu.y + 20 - p2 * (9 - (wx.gust || 0) * 4), 3, 2, '#eef6f8'); }      // (the steam is carried off downwind when it blows) ctx.globalAlpha = 1;
   }
   // what moves on the buildings: water, smoke, the forge fire, flags
-  if (!iced) { for (let i = 0; i < 4; i++) { const a = T * 2 + i * 1.6; R(296 + Math.cos(a) * 5, 118 + Math.sin(a) * 3, 2, 1, '#d6ecf8'); }
-    R(295, 109 - Math.abs(Math.sin(T * 3)) * 2, 2, 3, '#bfe0f4'); }
+  if (!iced) { const fg = wx.gust || 0, fb = fg > 0.02 ? fg * (0.6 + 0.4 * Math.sin(T * 5.3)) : 0;      // the fountain: in a wind its jet is bent over and its spray carried off the basin's lee side
+    for (let i = 0; i < 4; i++) { const a = T * 2 + i * 1.6; R(296 + Math.cos(a) * 5 + fb * 3, 118 + Math.sin(a) * 3, 2, 1, '#d6ecf8'); }
+    R(295 + Math.round(fb * 2), 109 - Math.abs(Math.sin(T * 3)) * 2, 2, 3, '#bfe0f4'); if (fb > 0.3) { const q = (T * 1.7) % 1; ctx.globalAlpha = 0.7 * (1 - q); R(298 + q * fb * 12, 110 + q * 7, 1, 1, '#d6ecf8'); R(297 + ((q + 0.5) % 1) * fb * 12, 110 + ((q + 0.5) % 1) * 7, 1, 1, '#eef6f8'); ctx.globalAlpha = 1; } }
   const f = placeOf('smith'), glow = 0.55 + 0.45 * Math.sin(T * 7);
   // the forge fire, seen through the open door at the back of the dark shop: a bed of coals, and flames standing on it
   { const fx = f.dx, fy = f.y + 45;
