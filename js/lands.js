@@ -1962,7 +1962,7 @@ function villaFacts() {
 }
 // The woman of a place, as the men are painted but for her gown and her hair.
 function landLady(E, x, y, d, o) {
-  const R = E.R; E.P(x, y, d, { tunic: o.tunic, skin: o.skin || '#d9b08c', hair: o.hair, moving: !!o.moving, walk: o.walk || 0 });
+  const R = E.R; E.P(x, y, d, { tunic: o.tunic, skin: o.skin || '#d9b08c', hair: o.hair, long: true, moving: !!o.moving, walk: o.walk || 0 });
   R(x - 4, y - 11, 8, 10, o.tunic); R(x - 4, y - 11, 2, 10, shade(o.tunic, 0.82)); R(x - 4, y - 2, 8, 1, o.hem || shade(o.tunic, 0.7)); R(x - 3, y - 37, 6, 2, o.hair); R(d > 0 ? x - 4 : x + 3, y - 36, 1, 6, o.hair); R(d > 0 ? x - 5 : x + 3, y - 34, 2, 3, o.hair);
   if (o.shawl) { R(x - 4, y - 28, 8, 3, o.shawl); R(d > 0 ? x - 4 : x + 2, y - 26, 2, 10, o.shawl); }
 }

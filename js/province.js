@@ -3118,7 +3118,7 @@ function drawFieldWork(ctx, T, R, inView) {
         provAt(lx + d * 5, y + 1, 4); basket(lx + d * 5 - 2, y + 1, fruit);
       } else if (k === 'gather') {      // under the trees of an orchard: one reaching up into a tree, a basket by her, and a full one stood ready
         const reach = Math.sin(T * 1.9 + W.seed) > -0.2;
-        provAt(x, y, 6); provMan(ctx, x, y, { face, t: T, walk: 0, moving: false, tunic, hair }); if (reach) { R(x + d * 3, y - 17, 1, 5, skin); R(x + d * 3, y - 18, 1, 1, fruit); }
+        provAt(x, y, 6); provMan(ctx, x, y, { face, t: T, walk: 0, moving: false, tunic, hair, long: true }); if (reach) { R(x + d * 3, y - 17, 1, 5, skin); R(x + d * 3, y - 18, 1, 1, fruit); }
         provAt(x - d * 5, y + 1, 4); basket(x - d * 5 - 2, y + 1, fruit); if (hv(6) > 0.4) { provAt(x - d * 10, y + 2, 4); basket(x - d * 10 - 2, y + 2, fruit); }
       } else {      // the olives: a cloth spread under the tree, and two with long poles beating the fruit down onto it
         provAt(x, y - 1, 12, 'flat'); R(x - 7, y - 1, 15, 3, '#d8d2c0'); R(x - 7, y - 1, 15, 1, '#ece6d6'); for (let q = 0; q < 6; q++) R(x - 6 + Math.floor(hv(10 + q) * 13), y - 1 + Math.floor(hv(16 + q) * 3), 1, 1, q % 2 ? '#3a3a22' : '#5a6a2a');
@@ -3170,7 +3170,7 @@ function drawFieldWork(ctx, T, R, inView) {
       R(cd > 0 ? cxx + 5 : bx + 5, y - 4, Math.abs(bx - cxx) - 9, 1, wood);                                                                           // the shafts
       const px = cxx - cd * 9; provAt(px, y + 2, 6); man(px, y + 2, { face: cd > 0 ? 'right' : 'left', moving: false, walk: 0 }); R(px + cd * 3, y - (pitch ? 18 : 9), 1, pitch ? 12 : 8, wood); if (pitch) { R(px + cd * 2, y - 21, 3, 3, straw); R(px + cd * 2, y - 19, 3, 1, '#b89a4a'); }      // the pitchfork, and a sheaf going up on it
       }
-      provAt(x, y + 5, 6); man(x, y + 5, { tunic: ['#b8703c', '#8a2a6a', '#3f7a5a'][Math.floor(hv(7) * 3)], moving: Math.sin(T * 1.3 + W.seed) > -0.2 }); R(x - d * 4, y - 5, 3, 3, '#c9a763'); R(x - d * 4, y - 6, 3, 1, strawL);      // the gleaner, her basket on her hip
+      provAt(x, y + 5, 6); man(x, y + 5, { tunic: ['#b8703c', '#8a2a6a', '#3f7a5a'][Math.floor(hv(7) * 3)], long: true, moving: Math.sin(T * 1.3 + W.seed) > -0.2 }); R(x - d * 4, y - 5, 3, 3, '#c9a763'); R(x - d * 4, y - 6, 3, 1, strawL);      // the gleaner, her basket on her hip
     }
   }
 }
@@ -4502,7 +4502,7 @@ function drawTrade(ctx, T, R, inView) {
   const W = tradeWays();
   const shown = (x, y) => inView(x, y, 36) && wildSeen(x, y) && !inTownWalls(x, y), rowC = C => { tface = C.face; return rowOf(ctx, C.dir, C.face, C.along); };
   let tface = 'right';      // which way whoever is being drawn is going: a beast going up or down the map is drawn end on
-  const man = (x, y, face, moving, tunic, hair) => provMan(ctx, x, y, { face, t: T, walk: T * 8 + x, moving, tunic, hair: hair || '#3a2a1c', hood: prov.rainy ? shade(tunic, 0.62) : null });
+  const man = (x, y, face, moving, tunic, hair, long) => provMan(ctx, x, y, { face, t: T, walk: T * 8 + x, moving, tunic, hair: hair || '#3a2a1c', long: !!long, hood: prov.rainy ? shade(tunic, 0.62) : null });
   const beast = (bx, by, c, d, big, gait) => { if (tface === 'up' || tface === 'down') return beastEnd(R, bx, by, c, tface === 'up', big, gait === 0 ? 1 : gait === 2 ? 2 : 0); const w = big ? 10 : 7, h = big ? 5 : 3; R(bx - (w >> 1), by + 1, w + 1, 1, 'rgba(0,0,0,.22)'); R(bx - (w >> 1), by - h - 2, w, h, c); R(d > 0 ? bx + (w >> 1) : bx - (w >> 1) - 3, by - h - 4, 3, 4, c);
     beastLegs(R, d > 0 ? bx - (w >> 1) : bx + (w >> 1) - 1, d > 0 ? bx + (w >> 1) - 1 : bx - (w >> 1), by - 2, 3, shade(c, 0.6), d, gait, big ? shade(c, 0.42) : null); R(d > 0 ? bx - (w >> 1) - 1 : bx + (w >> 1), by - h, 1, 3, shade(c, 0.6));
     if (big) { R(d > 0 ? bx + (w >> 1) + 2 : bx - (w >> 1) - 4, by - h - 6, 2, 1, '#f1ead8'); R(d > 0 ? bx + (w >> 1) : bx - (w >> 1) - 2, by - h - 6, 2, 1, '#f1ead8'); }
@@ -4702,7 +4702,7 @@ function drawTrade(ctx, T, R, inView) {
         row.part(-4, () => { man(x - d * 4, y, face, true, '#8a6a4a', '#6a4a2a'); R(x - d * 8, y - 13, 1, 13, '#6b4f2c'); }, 20);
         for (let q = 0; q < 3; q++) row.part(8 + q * 10, () => beast(x + d * (8 + q * 10), y + (q % 2) * 3, ['#e8e2d2', '#8a6444', '#3a2e24'][Math.floor(hv(6 + q) * 3)], d, hv(9) > 0.5, (gait + q) & 3), 10);
       } else if (kind === 2) {                      // a woman with a basket on her head, and a child
-        man(x, y, face, true, ['#b8703c', '#8a2a6a', '#3f7a5a'][Math.floor(hv(3) * 3)], '#2a1c14'); R(x - 2, y - 22, 5, 3, '#c9a763'); R(x - 2, y - 22, 5, 1, '#e0c488'); R(x - 1, y - 23, 3, 1, ['#d8382a', '#e8c040', '#55803a'][Math.floor(hv(4) * 3)]);
+        man(x, y, face, true, ['#b8703c', '#8a2a6a', '#3f7a5a'][Math.floor(hv(3) * 3)], '#2a1c14', true); R(x - 2, y - 22, 5, 3, '#c9a763'); R(x - 2, y - 22, 5, 1, '#e0c488'); R(x - 1, y - 23, 3, 1, ['#d8382a', '#e8c040', '#55803a'][Math.floor(hv(4) * 3)]);
         row.part(-7, () => { R(x - d * 7 - 1, y - 7, 2, 2, '#d9a57c'); R(x - d * 7 - 1, y - 5, 2, 3, '#c9b25a'); R(x - d * 7 - 1 + step, y - 2, 1, 2, '#3a2a1c'); }, 22);
       } else {                                      // a man with fowls slung on a stick
         man(x, y, face, true, '#6a5a3a', '#3a2a1c'); R(x - 5, y - 15, 11, 1, '#6b4f2c'); for (const ox of [-5, 4]) { R(x + ox, y - 14, 2, 4, '#f1ead8'); R(x + ox, y - 10, 1, 1, '#c23b2e'); }

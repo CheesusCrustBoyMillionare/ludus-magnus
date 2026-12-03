@@ -793,7 +793,7 @@ const PLACE_SCENES = {
     // crossed swords over the hearth, barrels by the bar, and the girl who carries the wine
     for (let k = 0; k < 12; k++) { R(548 + k * 2, 62 + k * 2, 2, 2, '#c1c7cc'); R(572 - k * 2, 62 + k * 2, 2, 2, '#c1c7cc'); } R(546, 60, 4, 4, '#8a6230'); R(572, 60, 4, 4, '#8a6230');
     E.barrel(24, 176); E.barrel(38, 178); E.barrel(31, 164);
-    E.walker(2, 182, 11, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#d9a57c', apron: '#e8dcc0', item: 'pot' });
+    E.walker(2, 182, 11, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#d9a57c', apron: '#e8dcc0', item: 'pot', long: true });
     // the talk of the town, pinned up by the door
     { const news = Math.min(6, (G.rivalNews || []).length);
       R(496, 100, 36, 30, '#5e4426'); R(498, 102, 32, 26, '#8a6a3a');

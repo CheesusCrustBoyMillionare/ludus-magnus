@@ -322,6 +322,9 @@ function vilPerson(ctx, X, Y, o) {
   if (f === 'up') B(-2, -14, 5, 3, hair);
   else if (f === 'down') { if (!blink) { B(-1, -12, 1, 1, '#1c1310'); B(1, -12, 1, 1, '#1c1310'); } }
   else { if (!blink) B(f === 'left' ? -2 : 2, -12, 1, 1, '#1c1310'); B(f === 'left' ? 2 : -2, -14, 1, 3, hair); }
+  if (o.long) {                                                                                         // a woman's hair, worn long: down her back, or to her shoulders either side of her face
+    if (f === 'up') B(-2, -14, 5, 7, hair); else if (f === 'down') { B(-3, -14, 1, 6, hair); B(3, -14, 1, 6, hair); } else B(f === 'left' ? 2 : -3, -14, 2, 7, hair);
+  }
   if (o.laurel) { B(-2, -15, 5, 1, '#e3b04a'); }
   if (o.hood) {                                                                                         // a hood up against the weather, and the cloak's edge on the shoulders
     B(-3, -16, 7, 2, o.hood); B(-3, -14, 1, 3, o.hood); B(3, -14, 1, 3, o.hood); B(-3, -10, 7, 1, o.hood);

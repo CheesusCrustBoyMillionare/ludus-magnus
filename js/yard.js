@@ -100,11 +100,16 @@ function yardPerson(ctx, X, Y, d, o) {
   }
   if (plain) {                                   // townsfolk differ: a long gown, a beard, a bald head, a border on the hem, a cloak
     const hair = o.hair || '#3a2a1c';
-    if (hsh % 4 === 0) { U(-4, -10, 8, 7, o.tunic); U(-4, -10, 2, 7, tunicD); U(-4, -4, 8, 1, shade(o.tunic, 1.25)); U(-4, -35, 1, 8, hair); U(-3, -37, 6, 1, hair); }
+    if (hsh % 4 === 0) { U(-4, -10, 8, 7, o.tunic); U(-4, -10, 2, 7, tunicD); U(-4, -4, 8, 1, shade(o.tunic, 1.25)); U(-3, -37, 6, 1, hair); }
+    else if (o.long) { }      // (no beard on her, and no bald head)
     else if (hsh % 5 === 1) { U(0, -30, 3, 2, hair); U(2, -31, 1, 1, hair); }
     else if (hsh % 7 === 2) { U(-2, -36, 5, 2, skin); U(-3, -35, 1, 1, hair); }
     if (hsh % 3 === 0) U(-4, -12, 8, 1, shade(o.tunic, 1.3));
     if (hsh % 6 === 3) { U(-5, -27, 3, 13, shade(o.tunic, 0.58)); U(-5, -27, 9, 2, shade(o.tunic, 0.58)); }
+  }
+  if (o.long || (plain && hsh % 4 === 0)) {      // a woman's hair, worn long: over the back of her head and down behind her shoulders
+    const hair = o.hair || '#3a2a1c';
+    U(-4, -36, 2, 6, hair); U(-5, -31, 2, 11, hair); U(-4, -30, 1, 9, shade(hair, 0.78)); U(-5, -21, 1, 1, shade(hair, 0.78));
   }
   if (rec) sprLight(ctx, o.light);
   if (sceneCold && !only) sceneBreath(ctx, X + d * 4, Y - 30 - ub, d, hsh, !!o.moving);      // in winter, out of doors, he breathes a cloud
