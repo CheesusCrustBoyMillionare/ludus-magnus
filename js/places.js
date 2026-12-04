@@ -172,6 +172,11 @@ function drawPlace(cv, T, tab) {
       wetGround(y);                             // and the wet, when it has rained
     },
     wet: y => wetGround(y),
+    // (and again on ground that was laid later, over what was wet already: a road or a strand painted in front of the
+    // rest. Only from y down, and between x0 and x1 where the rest is water: so that nothing behind it is wetted twice.)
+    wetOn: (y, x0, x1) => { if (scene.indoor) return; const first = !wetDone; wetDone = true; const xa = x0 === undefined ? 0 : x0, xb = x1 === undefined ? 590 : x1;
+      ctx.save(); ctx.beginPath(); ctx.rect(xa, y, xb - xa, 190 - y); ctx.clip(); if (wx.wet > 0) R(xa, y, xb - xa, 190 - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); ctx.restore();
+      if (first) sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(2)); },
     // PASS 25. the floor of a room: stone flags, boards or tiles, laid so that they widen toward you
     floor: (y, c, d, kind) => {
       R(0, y, 590, 190 - y, c);

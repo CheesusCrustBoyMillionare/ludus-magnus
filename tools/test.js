@@ -1175,6 +1175,15 @@ function drawingGame() {
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
 }
 
+// Nobody at a place is painted by the bare hour. Whoever is there by day and not by night (or the other way) either
+// grows faint as he goes or walks away: the line that puts him in the picture says which (landFaint, landGo).
+test('whoever is at a place by the hour is seen to go, and does not go out like a lamp', () => {
+  const src = read('js/lands.js').split('\n'); let gated = 0;
+  src.forEach((l, i) => { if (/^\s*if \((?=[^{]*?(night [<>]|\bdark\b|\bdusk\b|\bevening\b))[^{]*?\) people\.push\(/.test(l)) { gated++; assert(/landFaint\(|landGo\(/.test(l), 'lands.js line ' + (i + 1) + ': somebody is there by the hour, and is neither faint as he goes nor walks away: ' + l.trim().slice(0, 90)); } });
+  assert(gated >= 15, 'too few are there by the hour: ' + gated);
+  return gated + ' who are there by the hour';
+});
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();
@@ -1293,6 +1302,33 @@ test('the places of the province: every landmark has its picture, and it can be 
     try { landStep(0.05); drawPlace(cv, 40 + weathers, LAND_SCENES[name].key); weathers++; } catch (e) { throw new Error(tally.what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
     if (se === 3 && weather === 'rain') { assert(yardWeather(40).kind === 'snow', 'rain in winter is not snow'); assert(tally.snowTop < 200, tally.what + ': no snow lies'); if (!wet.includes(name)) assert(tally.snowTop <= 150, tally.what + ': snow lies only on the strip in front, from ' + tally.snowTop + ' down, and the land behind is bare'); }
   }
+  // ---- and whoever is at a place by day and not by night is seen to go: nobody goes out like a lamp when the hour comes
+  {
+    // how much of him is here: all of him well before his hour, none at it, and less and less between
+    let last = 1; for (let n = 0; n <= 1.0001; n += 0.01) { const b = landBy(n, 0.7), c = landAfter(n, 0.3); assert(b >= 0 && b <= 1 && b <= last + 1e-9 && Math.abs(b + landAfter(n, 0.7 - LAND_GOING) - 1) < 1e-9 && c >= 0 && c <= 1, 'how much of him is here at ' + n.toFixed(2)); assert(last - b < 0.06, 'he goes too suddenly at ' + n.toFixed(2)); last = b; }
+    assert(landBy(0.7 - LAND_GOING, 0.7) === 1 && landBy(0.7, 0.7) === 0 && landAfter(0.3, 0.3) === 0 && landAfter(0.3 + LAND_GOING, 0.3) === 1, 'the ends of his going');
+    // faint: painted through less and less, and what it was painted through is put back
+    { const cx = { globalAlpha: 0.8 }, E0 = { ctx: () => cx }; let seen = []; ui.still = false;
+      for (const k of [1, 0.5, 0.25, 0]) landFaint(E0, k, () => seen.push(cx.globalAlpha));
+      assert(seen.length === 3 && Math.abs(seen[0] - 0.8) < 1e-9 && Math.abs(seen[1] - 0.4) < 1e-9 && Math.abs(seen[2] - 0.2) < 1e-9 && cx.globalAlpha === 0.8, 'faint: ' + seen);
+      ui.still = true; seen = []; landFaint(E0, 0.5, () => seen.push(cx.globalAlpha)); assert(seen[0] === 0.8, 'with nothing moving he is simply there'); ui.still = false; }
+    // walking: he sets off from where he was, and that is kept while he is away; going as the dark comes on, coming back as it lifts
+    { const E0 = { key: 'test_going' }; let g = landGo(E0, 0.2, 0.7, 100); assert(g.k === 0 && g.x0 === 100, 'by day he is where he is');
+      g = landGo(E0, 0.55, 0.7, 140); assert(g.k > 0.2 && g.k < 0.3 && g.out === true && g.x0 === 140, 'he sets off: ' + JSON.stringify(g));
+      g = landGo(E0, 0.65, 0.7, 190); assert(g.k > 0.7 && g.out === true && g.x0 === 140, 'and keeps to where he set off from: ' + JSON.stringify(g));
+      g = landGo(E0, 0.9, 0.7, 20); assert(g.k === 1, 'gone');
+      g = landGo(E0, 0.6, 0.7, 20); assert(Math.abs(g.k - 0.5) < 1e-9 && g.out === false && g.x0 === 140, 'coming back: ' + JSON.stringify(g));
+      g = landGo(E0, 0.3, 0.7, 77); assert(g.k === 0 && g.x0 === 77, 'and back'); } }
+  // ---- and when it rains, the puddles lie on the ground: laid before anybody is stood there, never over them
+  { const wg = sceneWetGround, lp = landParty; let laid = 0, late = 0, stood = false;
+    sceneWetGround = (...r) => { laid++; if (stood) late++; return wg(...r); }; landParty = (...r) => { stood = true; return lp(...r); };
+    try { for (const name of names) for (const u of QUICK ? [0.3] : [0.3, 0.85]) {
+      tally.what = name + ' in summer rain, at ' + u; G.day = dayIn(1); set(name, { tale: taleOf[name] ? { step: 1 } : null, wait: 'tale', used: true, live: true, u, weather: 'rain' }); laid = 0; late = 0; stood = false;
+      landStep(0.05); drawPlace(cv, 45 + weathers, LAND_SCENES[name].key); weathers++;
+      assert(yardWeather(45).kind === 'rain' && stood, tally.what + ': it is not raining there, or nobody stands there');
+      assert(laid >= 1, tally.what + ': no wet lies on the ground');
+      assert(late === 0, tally.what + ': the puddles are painted after the people, and so in front of them');
+    } } finally { sceneWetGround = wg; landParty = lp; } }
   G.day = day0;
   fake = null; landSites = realSites; yardForce = null; prov.scene = null; ui.still = false;
   assert(!tally.bad.length, 'something was drawn at a place that is not a number: ' + tally.bad.slice(0, 3).join('; '));

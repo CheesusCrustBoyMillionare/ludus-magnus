@@ -399,7 +399,7 @@ function sceneBirds(ctx, T, sky, wx, H, seed) {
   const q = ((T + seed * 11) % 53) / 9;
   ctx.fillStyle = '#2a2a33';
   if (q < 1) for (let i = 0; i < 6; i++) { const bx = Math.round(610 - q * 660 + Math.abs(i - 2.5) * 7), by = Math.round(16 + seed % 14 + Math.sin(q * 5) * 5 + (i - 2.5) * 3), f = Math.floor(T * 7 + i) % 2 ? -1 : 1; ctx.fillRect(bx, by, 2, 1); ctx.fillRect(bx - 2, by + f, 2, 1); ctx.fillRect(bx + 2, by + f, 2, 1); }
-  if (sky.sun && sky.sun[0] > 380) for (let i = 0; i < 4; i++) { const an = T * (1.1 + i * 0.23) + i * 2 + seed, bx = Math.round(295 + Math.cos(an) * (150 + i * 30) + Math.sin(an * 2.3) * 30), by = Math.round(H - 34 + Math.sin(an * 1.7) * 14 + i * 3), f = Math.sin(T * 16 + i) > 0 ? 1 : 0; ctx.fillRect(bx, by, 1, 1); ctx.fillRect(bx - 2, by - f, 2, 1); ctx.fillRect(bx + 1, by - f, 2, 1); }
+  if (sky.sun && sky.sun[0] > 380) for (let i = 0; i < 4; i++) { const an = T * 70 / (150 + i * 30) + i * 2 + seed,      /* (round at the pace the skein crosses at: the wider its round, the slower it turns) */ bx = Math.round(295 + Math.cos(an) * (150 + i * 30) + Math.sin(an * 2.3) * 30), by = Math.round(H - 34 + Math.sin(an * 1.7) * 14 + i * 3), f = Math.sin(T * 16 + i) > 0 ? 1 : 0; ctx.fillRect(bx, by, 1, 1); ctx.fillRect(bx - 2, by - f, 2, 1); ctx.fillRect(bx + 1, by - f, 2, 1); }
 }
 // Wet weather. Every light lies on the wet ground in a long broken streak; the ground takes a sheen of the sky;
 // puddles hold the sky and are ringed where drops fall; water runs off the eaves; and in a heavy storm, lightning.
