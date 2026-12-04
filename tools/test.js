@@ -1181,7 +1181,11 @@ test('whoever is at a place by the hour is seen to go, and does not go out like 
   const src = read('js/lands.js').split('\n'); let gated = 0;
   src.forEach((l, i) => { if (/^\s*if \((?=[^{]*?(night [<>]|\bdark\b|\bdusk\b|\bevening\b))[^{]*?\) people\.push\(/.test(l)) { gated++; assert(/landFaint\(|landGo\(/.test(l), 'lands.js line ' + (i + 1) + ': somebody is there by the hour, and is neither faint as he goes nor walks away: ' + l.trim().slice(0, 90)); } });
   assert(gated >= 15, 'too few are there by the hour: ' + gated);
-  return gated + ' who are there by the hour';
+  // (and the birds and the small creatures the same: whatever is painted only before some hour of the night is faint as it goes.
+  // Not smoke, nor a fire, nor a fish laid out: and not the lists of who can be spoken to.)
+  let small = 0; src.forEach((l, i) => { if (/^\s*(if|for) \([^{]*night < [0-9.]+/.test(l) && !/people\.push\(|out\.push\(|E\.flame\(|u \* gust|the first fish/.test(l)) { small++; assert(/landFaint\(|landGo\(/.test(l), 'lands.js line ' + (i + 1) + ': something is there by the hour, and goes out like a lamp: ' + l.trim().slice(0, 90)); } });
+  assert(small >= 30, 'only ' + small + ' creatures found that go by the hour: has the way they are written changed?');
+  return gated + ' who are there by the hour, and ' + small + ' birds and creatures';
 });
 
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
@@ -1312,12 +1316,12 @@ test('the places of the province: every landmark has its picture, and it can be 
       for (const k of [1, 0.5, 0.25, 0]) landFaint(E0, k, () => seen.push(cx.globalAlpha));
       assert(seen.length === 3 && Math.abs(seen[0] - 0.8) < 1e-9 && Math.abs(seen[1] - 0.4) < 1e-9 && Math.abs(seen[2] - 0.2) < 1e-9 && cx.globalAlpha === 0.8, 'faint: ' + seen);
       ui.still = true; seen = []; landFaint(E0, 0.5, () => seen.push(cx.globalAlpha)); assert(seen[0] === 0.8, 'with nothing moving he is simply there'); ui.still = false; }
-    // walking: he sets off from where he was, and that is kept while he is away; going as the dark comes on, coming back as it lifts
+    // walking: he sets off from where he was, and that is kept while he is going (home: which side he left by); going as the dark comes on, coming back as it lifts
     { const E0 = { key: 'test_going' }; let g = landGo(E0, 0.2, 0.7, 100); assert(g.k === 0 && g.x0 === 100, 'by day he is where he is');
       g = landGo(E0, 0.55, 0.7, 140); assert(g.k > 0.2 && g.k < 0.3 && g.out === true && g.x0 === 140, 'he sets off: ' + JSON.stringify(g));
       g = landGo(E0, 0.65, 0.7, 190); assert(g.k > 0.7 && g.out === true && g.x0 === 140, 'and keeps to where he set off from: ' + JSON.stringify(g));
       g = landGo(E0, 0.9, 0.7, 20); assert(g.k === 1, 'gone');
-      g = landGo(E0, 0.6, 0.7, 20); assert(Math.abs(g.k - 0.5) < 1e-9 && g.out === false && g.x0 === 140, 'coming back: ' + JSON.stringify(g));
+      g = landGo(E0, 0.6, 0.7, 20); assert(Math.abs(g.k - 0.5) < 1e-9 && g.out === false && g.x0 === 20 && g.home === 140, 'coming back, he makes for where his pacing is now (and does not jump to it when he is there): ' + JSON.stringify(g));
       g = landGo(E0, 0.3, 0.7, 77); assert(g.k === 0 && g.x0 === 77, 'and back'); } }
   // ---- and when it rains, the puddles lie on the ground: laid before anybody is stood there, never over them
   { const wg = sceneWetGround, lp = landParty; let laid = 0, late = 0, stood = false;
