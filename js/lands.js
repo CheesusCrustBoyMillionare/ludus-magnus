@@ -1060,7 +1060,7 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   if (f.miller || (leaving && endU < outAt)) { const near = nearTo(299, 172, 90), wave = endKind === 'stayed' && endU > 5 && endU < 13 && !still; head(299, 152, { skin: '#e8a58c', hair: '#8a8a8a', d: near ? (me.x > 299 ? 1 : -1) : -1, shut: !(f.tale || near || endU < 13) });
     if (wave) { const wv = Math.sin(T * 7) > 0 ? 1 : 0; R(305, 140, 2, 6, '#e8a58c'); R(305 + wv, 137, 3, 3, '#e8a58c'); } }                                                                              // (staying, he waves the school off)
   // lizards, on the warm stone of the near lip: gone a little way off, very quickly, when anybody's foot comes near
-  if (SE !== 3 && night < 0.5) landFaint(E, landBy(night, 0.5), () => { [[236, 174], [332, 177], [404, 173]].forEach(([lx, ly], i) => { const Z = scn ? (scn.liz || (scn.liz = {})) : {}, cur = Z[i] === undefined ? lx : Z[i], flee = me && Math.hypot(me.x - cur, (me.y - ly) * 1.5) < 26, tgt = flee ? clamp(cur + (cur >= me.x ? 1 : -1) * 30, 180, 440) : cur, nx = still || !scn ? lx : cur + clamp(tgt - cur, -3, 3); if (scn && !still) Z[i] = nx;
+  if (SE !== 3 && night < 0.5 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { [[236, 174], [332, 177], [404, 173]].forEach(([lx, ly], i) => { const Z = scn ? (scn.liz || (scn.liz = {})) : {}, cur = Z[i] === undefined ? lx : Z[i], flee = me && Math.hypot(me.x - cur, (me.y - ly) * 1.5) < 26, tgt = flee ? clamp(cur + (cur >= me.x ? 1 : -1) * 30, 180, 440) : cur, nx = still || !scn ? lx : cur + clamp(tgt - cur, -3, 3); if (scn && !still) Z[i] = nx;
     const x = Math.round(nx), d = i % 2 ? 1 : -1; R(x - 3, ly, 6, 1, '#6a7a4a'); R(x + d * 3, ly, 2, 1, '#7a8a5a'); R(x - d * 6, ly, 3, 1, '#5a6a3e'); R(x - 2, ly + 1, 1, 1, '#5a6a3e'); R(x + 2, ly - 1, 1, 1, '#5a6a3e'); }); });
   // ---- whoever is here ----
   const people = [];
@@ -1463,7 +1463,7 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   if (!f.quiet) for (let i = 0; i < 30; i++) { const lx = 200 + (i * 37) % 200, ly = 158 + (i * 11) % 24; R(lx, ly, 14, 1, 'rgba(255,248,220,.22)'); R(lx + 2, ly + 1, 10, 1, 'rgba(120,100,60,.14)'); }      // the marks of the broom
   for (const px of [151, 441]) { R(px - 5, 165, 11, 2, 'rgba(0,0,0,.2)'); R(px - 3, 150, 6, 16, '#c9c2ae'); R(px - 3, 150, 2, 16, '#e8e2d2'); R(px + 2, 150, 1, 16, stoneDD); R(px - 4, 149, 8, 2, stoneD); R(px - 1, 155, 2, 2, '#6e757c'); }      // the two posts men were tied to
   for (let i = 0; i < 40; i++) { const k = i / 40, px = -6 + k * 124, py = 182 - Math.sin(k * Math.PI) * 2; R(px, py, 6, 2, 'rgba(160,140,96,.4)'); }
-  if (SE !== 3 && night < 0.5) landFaint(E, landBy(night, 0.5), () => { [[330, 124], [470, 138]].forEach(([lx, ly], i) => { const d = i % 2 ? 1 : -1; R(lx - 3, ly - 1, 6, 1, '#6a7a4a'); R(lx + d * 3, ly - 1, 2, 1, '#7a8a5a'); R(lx - d * 6, ly - 1, 3, 1, '#5a6a3e'); }); });      // lizards, on the warm stone
+  if (SE !== 3 && night < 0.5 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { [[330, 124], [470, 138]].forEach(([lx, ly], i) => { const d = i % 2 ? 1 : -1; R(lx - 3, ly - 1, 6, 1, '#6a7a4a'); R(lx + d * 3, ly - 1, 2, 1, '#7a8a5a'); R(lx - d * 6, ly - 1, 3, 1, '#5a6a3e'); }); });      // lizards, on the warm stone
   E.wet(152);
   if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; for (let y = 124; y < 190; y += 2) { const k = Math.min(1, (y - 122) / 30), w = Math.round(295 * Math.sqrt(k)) + (y >= 152 ? 300 : 0); R(295 - w, y, w * 2, 2, '#eef3f9'); } ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -4169,7 +4169,7 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   for (let q = 0; q < 86; q++) { const cx = HX + 82 + Math.round(Math.sin(q * 0.23) * 4) + Math.round(q * 0.16); R(cx, HY + 8 + q, 2 + (q % 9 === 0 ? 2 : 0), 1, '#3a362c'); if (q % 13 === 0) R(cx + 2, HY + 8 + q, 6, 1, '#3a362c'); }      // a crack through the face
   for (let q = 0; q < 40; q++) { const lx = HX + 4 + Math.round(wildHash(q, 3, 4503) * (HW - 12)), ly = HY + 6 + Math.round(wildHash(q, 4, 4504) * (HH - 12)); R(lx, ly, 3 + (q % 3) * 2, 2, SE === 3 ? '#8a8a6a' : LI[q % 3]); }      // lichen
   // a lizard on its brow, that goes into the crack
-  if (day && SE !== 3) landFaint(E, landBy(night, 0.5), () => { { const lz = still ? 0 : Math.floor(T * 0.4) % 3, hid = nearTo(136, 178, 50); if (!hid) { R(HX + 22 + lz * 14, HY + 25, 8, 2, '#5f8f3a'); R(HX + 30 + lz * 14, HY + 24, 3, 2, '#7aa84a'); R(HX + 18 + lz * 14, HY + 26, 4, 1, '#5f8f3a'); } } });
+  if (day && SE !== 3 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { { const lz = still ? 0 : Math.floor(T * 0.4) % 3, hid = nearTo(136, 178, 50); if (!hid) { R(HX + 22 + lz * 14, HY + 25, 8, 2, '#5f8f3a'); R(HX + 30 + lz * 14, HY + 24, 3, 2, '#7aa84a'); R(HX + 18 + lz * 14, HY + 26, 4, 1, '#5f8f3a'); } } });
   // ---- a drum of the neck; the folds of the robe; and the hand ----
   R(212, 165, 34, 2, 'rgba(0,0,0,.2)'); R(214, 136, 30, 29, S1); R(214, 136, 30, 3, SL); R(236, 139, 8, 26, S5); for (let q = 0; q < 3; q++) R(216, 144 + q * 7, 26, 1, S4);
   R(248, 165, 180, 3, 'rgba(0,0,0,.2)'); R(250, 112, 106, 54, S1); R(250, 112, 106, 3, SL); R(250, 162, 106, 4, S5);
@@ -4182,7 +4182,7 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   // the grass coming over all of it
   for (const [gx, gw] of [[76, 26], [150, 30], [216, 22], [262, 40], [330, 30], [410, 26], [452, 36], [540, 30]]) for (let q = 0; q < gw; q += 3) { const sw = still ? 0 : Math.round(Math.sin(T * 1.5 + gx + q) * (0.4 + gust * 2)); R(gx + q, 160 - (q % 5), 1, 7 + (q % 5), SE === 3 ? '#8a8a5a' : gr); R(gx + q + 1 + sw, 157 - (q % 4), 1, 9, SE === 3 ? '#a0a070' : '#86b058'); }
   // butterflies
-  if (day && SE !== 3 && !still) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 2; q++) { const an = T * 1.6 + q * 3, bx = 300 + Math.cos(an * 0.5) * 60, by = 100 + Math.sin(an * 0.7) * 16, fl = Math.sin(T * 12 + q) > 0; R(bx, by, 1, 2, '#3a2a1c'); R(bx - (fl ? 2 : 1), by, fl ? 2 : 1, 2, q ? '#f4f4f0' : '#e8c040'); R(bx + 1, by, fl ? 2 : 1, 2, q ? '#f4f4f0' : '#e8c040'); } });
+  if (day && SE !== 3 && !still && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 2; q++) { const an = T * 1.6 + q * 3, bx = 300 + Math.cos(an * 0.5) * 60, by = 100 + Math.sin(an * 0.7) * 16, fl = Math.sin(T * 12 + q) > 0; R(bx, by, 1, 2, '#3a2a1c'); R(bx - (fl ? 2 : 1), by, fl ? 2 : 1, 2, q ? '#f4f4f0' : '#e8c040'); R(bx + 1, by, fl ? 2 : 1, 2, q ? '#f4f4f0' : '#e8c040'); } });
   // ---- the grass before it ----
   R(0, 168, 590, 22, grass); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 2), 3, 2, grassD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? grassD : grassL);
   if (drilling || f.used) landBlob(R, 310, 180, 110, 6, shade(grass, 0.88));
