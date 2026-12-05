@@ -1850,7 +1850,7 @@ PLACE_SCENES.land_ferry = { wild: true, draw(E) {
   if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; for (let y = 124; y < 190; y += 2) R(0, y, ferryShore(y) - 4, 2, '#eef3f9'); ctx.globalAlpha = 1; }
   // the far bank: its landing, its post, a willow, and a heron
   for (let y = 124; y < 190; y += 3) { const x1 = ferryFar(y); R(x1 + 1, y - 5, 1, 6, '#5f8a3a'); } R(540, 160, 20, 3, woodL); R(540, 163, 2, 6, woodD); R(556, 163, 2, 6, woodD); R(546, 128, 3, 36, woodD);
-  R(572, 104, 3, 40, '#4a3a26'); if (SE !== 3) { landBlob(R, 573, 102, 16, 10, '#6c8c42'); for (let q = -14; q < 16; q += 3) R(573 + q, 106, 1, 9 + ((q * 7) & 7), '#5a7a3a'); }
+  R(572, 104, 3, 40, '#4a3a26'); if (SE !== 3) { landBlob(R, 573, 102, 16, 10, SE === 2 ? '#b09a3c' : '#6c8c42'); for (let q = -14; q < 16; q += 3) R(573 + q, 106, 1, 9 + ((q * 7) & 7), SE === 2 ? '#98822e' : '#5a7a3a'); }
   { const flee = moving && bx > 470, hx = flee ? 566 : 552, hy = 158; R(hx, hy - 12, 2, 12, '#8a8e94'); R(hx - 3, hy - 16, 7, 5, '#c8ccd0'); R(hx - 6, hy - 22, 2, 7, '#c8ccd0'); R(hx - 9, hy - 22, 4, 2, '#c8ccd0'); R(hx - 12, hy - 21, 3, 1, '#e8b545'); }
   // ---- the ferryman's house, his fish on the rack, the bell, the jetty and the rope ----
   E.shade(60, 160, 104);
@@ -3183,7 +3183,7 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
     R(fx + 8, fy + fh, w - 16, 6, k === 2 ? W1 : W2); R(fx + 8, fy + fh, w - 16, 2, W0); });                                                                                                                // the shelf
   // turf hanging over the lip of the topmost cut, and bushes holding on above it
   R(108, 46, 380, 6, TURF[0]); R(108, 46, 380, 2, TURF[1]); R(110, 52, 376, 2, '#6a6444'); for (let c = 0; c < 370; c += 9) if (v(c + 30, 16) > 0.45) R(112 + c, 52, 3 + Math.floor(v(c + 30, 17) * 4), 5, TURF[2]);
-  for (const [bx, by] of [[150, 40], [232, 36], [404, 38], [462, 42]]) { landBlob(R, bx, by, 9, 6, '#627a3e'); R(bx - 6, by - 6, 8, 2, '#86a05a'); R(bx, by + 5, 2, 3, '#4a3320'); }
+  for (const [bx, by] of [[150, 40], [232, 36], [404, 38], [462, 42]]) { if (E.season === 3) { for (const [tx, th] of [[-6, 5], [-3, 8], [0, 10], [3, 8], [6, 5]]) R(bx + tx, by + 5 - th, 1, th, '#5a4630'); R(bx - 6, by + 4, 13, 1, '#5a4630'); } else { landBlob(R, bx, by, 9, 6, ['#627a3e', '#647a3c', '#8c6e34'][E.season]); R(bx - 6, by - 6, 8, 2, ['#86a05a', '#88a058', '#b8923e'][E.season]); } R(bx, by + 5, 2, 3, '#4a3320'); }      // (in leaf, turned, and in winter only their twigs)
   // the walls coming forward at either end: the west one in the light, the east in shade
   R(96, 76, 54, 90, W2); R(96, 76, 6, 90, W1); R(96, 76, 54, 2, W0); for (let q = 84; q < 164; q += 10) { R(98, q, 50, 1, W3); R(110 + (q % 20), q - 8, 1, 8, W3); }
   const EX = 444, EW = 52; R(EX, 76, EW, 90, W4); R(EX + EW - 6, 76, 6, 90, W6); R(EX, 76, EW, 2, W3); for (let q = 84; q < 164; q += 10) { R(EX + 2, q, EW - 4, 1, W5); R(EX + 14 + (q % 20), q - 8, 1, 8, W5); }
