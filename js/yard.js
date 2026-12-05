@@ -924,11 +924,11 @@ function drawYard(cv, T) {
       for (let r = 0; r < n; r++) for (let q = 0; q < 7; q++) { const lx = gx + 1 + q * 3 + (r % 2), ly = GY + r * 3; R(lx, ly, 2, 2, (q + r) % 3 ? '#5f8f3f' : '#7fae4f'); if ((q + r * 2) % 5 === 0) R(lx, ly - 1, 1, 1, r === 1 ? '#c23b2e' : '#e8d24a'); }
       for (let q = 0; q < 5; q++) R(gx - 1 + q * 6, GY - 5, 1, 5, '#7a5a2a'); R(gx - 1, GY - 4, 26, 1, '#94703f'); R(gx - 1, GY - 2, 26, 1, '#7a5a2a');
     } });
-    if ((F.stores | 0) >= 3) { const ph = T * 0.22, px = 392 + Math.sin(ph) * 9, py = GY + 15, d = Math.cos(ph) > 0 ? 1 : -1, root = Math.sin(T * 2.4) > 0.5 ? 1 : 0;
+    if ((F.stores | 0) >= 3) { const asleep = sky.night >= 0.5, ph = asleep ? 0 : T * 0.22, px = 392 + Math.sin(ph) * 9, py = GY + 15, d = Math.cos(ph) > 0 ? 1 : -1, root = !asleep && Math.sin(T * 2.4) > 0.5 ? 1 : 0;      // (at night it stands where it is, asleep)
       things.push({ y: py, draw: () => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(px - 5, py - 1, 11, 2);
         R(px - 4, py - 6, 9, 5, '#e3a6a0'); R(px - 4, py - 6, 9, 1, '#f0bcb4'); R(px + (d > 0 ? 4 : -7), py - 6 + root, 4, 4, '#e3a6a0'); R(px + (d > 0 ? 7 : -8), py - 4 + root, 2, 2, '#c98880'); R(px + (d > 0 ? 4 : -5), py - 8 + root, 2, 2, '#c98880');
         R(px - 3, py - 1, 1, 2, '#c98880'); R(px + 2, py - 1, 1, 2, '#c98880'); R(px + (d > 0 ? -5 : 5), py - 5, 1, 1, '#c98880'); } }); }
-    if (sky.night < 0.5 && wx.rain < 0.3) {       // hens about the granary door, by day and in the dry
+    if (sky.night < 0.5 && wx.rain < 0.3 && !(wx.snow > 0.3)) {       // hens about the granary door, by day and in the dry: not in rain, nor in falling snow
       for (let i = 0; i < 3; i++) {
         const ph = T * 0.35 + i * 2.1, hx = 340 + Math.sin(ph) * 16 + i * 14, hy = GY + 9 + i * 4 + Math.round(Math.sin(ph * 1.7) * 2), d = Math.cos(ph) > 0 ? 1 : -1, peck = Math.sin(T * 3 + i * 1.3) > 0.6 ? 1 : 0;
         things.push({ y: hy, draw: () => {
@@ -1032,7 +1032,7 @@ function drawYard(cv, T) {
 
   // ---- people going about their day ----
   const dt = clamp(T - yardPrev, 0, 0.1); yardPrev = T;
-  const night = sky.night > 0.6, wetDay = wx.rain > 0.3, folk = [];
+  const night = sky.night > 0.6, snowing = wx.snow > 0.3, wetDay = wx.rain > 0.3 || snowing, folk = [];      // (snow keeps them under the eaves as rain does, and nobody lies down in it)
   // staff walk a round of stops; at night they keep to the first of them
   // Is the master of the school standing near this spot? (Then whoever is there, and is not busy, turns to him.)
   const guestNear = (x, y) => typeof vil !== 'undefined' && vil.inside === 'ludus' && !vil.leaving && Math.abs(yardGuest.x - x) < 44 && Math.abs(yardGuest.x - x) > 3 && Math.abs(yardGuest.y - y) < 26;
@@ -1086,9 +1086,9 @@ function drawYard(cv, T) {
         // no more than two wander off at once, so the yard never knots up
         const away = resters.filter(o => { const b = yardAgents['g' + o.id]; return b && b !== a && Math.hypot(b.tx - b.home[0], b.ty - b.home[1]) > 4; }).length;
         const r = away >= 2 ? Math.random() * 0.46 : Math.random();
-        if (night) go(hx, hy, 'nap', 6);
+        if (night && !snowing) go(hx, hy, 'nap', 6);
         else if (wetDay || r < 0.28) go(hx, hy, 'idle', rand(3, 7));
-        else if (r < 0.46) go(hx, hy, 'nap', rand(8, 14));
+        else if (r < 0.46 && !(wx.white > 0.3)) go(hx, hy, 'nap', rand(8, 14));
         else if (r < 0.66) go(238 + rand(0, 46), GY + 8 + rand(0, 5), 'drink', rand(3, 5));
         else if (r < 0.84) go(146 + (i % 4) * 15 + rand(0, 5), 160 + (i % 3) * 6, 'watch', rand(4, 8));
         else {
