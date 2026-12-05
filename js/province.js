@@ -2812,6 +2812,12 @@ function* provLandSteps(fresh, se) {
         fish.push({ x: X, y: Y, d, run: 0, ice: true, seed: tx * 211 + ty * 13 });
       } }
     const hashOf = (x, y) => { let v = Math.imul(x, 374761393) + Math.imul(y, 668265263); v = Math.imul(v ^ (v >>> 13), 1274126177); return (v ^ (v >>> 16)) >>> 0; };      // (a grain to it, with no pattern in it)
+    // How deep the snow lies on each kind of ground (a road's squares counted as the ground the road runs over), and
+    // which tiles have a neighbour it lies otherwise on: there it is read between the tiles, so that it thins from the
+    // hillside to the grass, or into a wood, a little at a time and not along the sides of the squares.
+    const lieDeep = new Float32Array(TW * TH), lieMix = new Uint8Array(TW * TH);
+    for (let i = 0; i < TW * TH; i++) { const k0 = L.t[i], tk = k0 === T_ROAD ? roadUnder(i % TW, (i - i % TW) / TW) : k0; lieDeep[i] = tk === T_SAND ? 0.5 : tk === T_FOREST || tk === T_MARSH ? 0.6 : tk === T_PEAK || tk === T_HILL ? 0.85 : 0.74; }
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { const i = ty * TW + tx; for (let dy = -1; dy <= 1 && !lieMix[i]; dy++) for (let dx = -1; dx <= 1; dx++) if (lieDeep[clT(ty + dy, TH) * TW + clT(tx + dx, TW)] !== lieDeep[i]) { lieMix[i] = 1; break; } }
     for (let y0 = 0; y0 < H; y0 += STRIP) {
       const hh = Math.min(STRIP, H - y0), top = y0 > 0 ? 1 : 0;      // (with the row above it, to know what is over each dot)
       st.clearRect(0, 0, W, STRIP + 1); st.drawImage(whole, 0, y0 - top, W, hh + top, 0, 0, W, hh + top);
@@ -2839,7 +2845,7 @@ function* provLandSteps(fresh, se) {
           // cuts the corners of those, and at a bend or on a slant most of a square is the grass beside it. That grass is
           // as white as any other (or, in the hills, as the hillside: roadUnder); and the ribbon is as thin where it has
           // strayed onto the square next door.)
-          else { const way = tk0 === T_BRIDGE || (roadBand ? roadBand[Y * W + X] > 0 : tk0 === T_ROAD), tk = tk0 === T_ROAD && !way ? roadUnder(tX, Math.min(TH - 1, Math.floor(Y / 10))) : tk0; d = way ? 0.34 : tk === T_SAND ? 0.5 : tk === T_FOREST || tk === T_MARSH ? 0.6 : tk === T_PEAK || tk === T_HILL ? 0.85 : 0.74; if (lum < 96) d *= 0.62; }      // (less on what is dark: ploughland in its furrows, a hedge, a fence, so that the fields keep their lines)
+          else { const way = tk0 === T_BRIDGE || (roadBand ? roadBand[Y * W + X] > 0 : tk0 === T_ROAD); d = way ? 0.34 : lieMix[row + tX] ? between(lieDeep, X, Y) : lieDeep[row + tX]; if (lum < 96) d *= 0.62; }      // (less on what is dark: ploughland in its furrows, a hedge, a fence, so that the fields keep their lines)
           const patch = 0.72 + 0.18 * (sA[X] * ca + cA[X] * sa) + 0.1 * (sB[X] * cb - cB[X] * sb), grain = (hashOf(X, Y) & 15) / 16;
           const a = d * patch + (grain - 0.5) * 0.16; if (a <= 0.02) continue;
           const o = (yy * W + X) * 4, sh = lum > 150 ? 0 : lum > 105 ? 1 : 2;
