@@ -3771,7 +3771,7 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     if (MORE[n]) MORE[n](x, y);
     if (FOLK[n] && !lit) FOLK[n](x, y);
     { const reg = wildRegion(x + m.r, y), wv2 = Math.sin(T * 5 + x) > 0 ? 1 : 0;
-      if (reg === 'Blackmere') for (let q = 0; q < 3; q++) { const span = m.r * 2 + 70, px = x - 30 + ((T * (3 + q) + q * 37 + x) % span); ctx.globalAlpha = 0.12; R(px, y + 1 + q * 4, 16 + q * 4, 3, '#dce8e4'); ctx.globalAlpha = 1; }      // mist lying over anything in the marsh, and moving
+      if (reg === 'Blackmere') for (let q = 0; q < 3; q++) { const mg = prov.gustNow || 0, span = m.r * 2 + 70, px = x - 30 + ((T * (3 + q) + provRun * (12 + q * 4) + q * 37 + x) % span); ctx.globalAlpha = 0.12 * (1 - 0.6 * mg); R(px, y + 1 + q * 4, 16 + q * 4, 3, '#dce8e4'); ctx.globalAlpha = 1; }      // mist lying over anything in the marsh, and moving
       const PEN = { 'A villa in its garden': [19, -14, '#a8261c'], 'The mill': [12, -13, '#c9a21e'], 'The ferry': [3, -9, '#2f6db8'], "The hunters' lodge": [5, -9, '#35602b'], "The fishers' huts": [5, -5, '#2f6db8'], 'The white temple': [18, -26, '#e8b545'] }[n];
       if (PEN) { const px = x + PEN[0], py = y + PEN[1], g0 = prov.gustNow || 0, bl = provWind(px, py, T, g0) + g0 * 0.4, pw = Math.sin(T * (bl > 0.6 ? 11 : 5) + x) > 0 ? 1 : 0; R(px, py - 7, 1, 8, '#5a4326');
         if (bl < 0.06) { R(px + 1, py - 7, 2, 4, PEN[2]); R(px + 1, py - 3, 1, 1, shade(PEN[2], 0.82)); }
@@ -5059,17 +5059,18 @@ const daysWord = n => n < 0 ? 'no way there' : n === 0 ? 'there this week' : `${
 // Roughly how long to somewhere, and which way: as the crow flies, so the road may prove longer.
 const wayTo = (x, y) => { const F = G.field, d = Math.hypot(x - F.x, y - F.y), n = marchDays(d); return d < 40 ? 'close by' : `${n === 0 ? 'this week' : `about ${n} week${n === 1 ? '' : 's'}`} ${COMPASS[Math.round(Math.atan2(y - F.y, x - F.x) / (Math.PI / 4) + 8) % 8]}`; };
 // ---------- the hour, out in the country ----------
-// Out here the day is as long as the day's march: dawn when the column sets out fresh, dusk as the march runs out,
-// night when it is spent. dayPart is 0 at dawn and 1 at nightfall.
+// Out here the light keeps time with the week's march: dawn when the column sets out fresh, dusk as the march runs
+// out, dark when it is spent and camp is made. It stands for the week going by, not for one day of it, and the dial
+// says so: it names how far on the week is, not the hour. dayPart is 0 as the week opens and 1 at its end.
 const dayPart = () => clamp(((G.field && G.field.march) || 0) / marchDay(), 0, 1);
-const HOURS = [[0.1, 'DAWN'], [0.38, 'MORNING'], [0.6, 'MIDDAY'], [0.86, 'AFTERNOON'], [2, 'DUSK']];
+const HOURS = [[0.1, 'SETTING OUT'], [0.38, 'EARLY WEEK'], [0.6, 'MIDWEEK'], [0.86, 'LATE WEEK'], [2, "WEEK'S END"]];
 const hourWord = () => HOURS.find(h => dayPart() < h[0])[1];
 // The light for that hour, from the same sky as the yard's (its day runs dawn to dusk over the first 0.7 of its clock).
 // How dark it is out there, 0 to 1. The day on the march runs dawn to dusk, so lamps are lit as dusk comes on, and
 // again in the short night when camp is made.
 function provDark() { const nk = (performance.now() - (prov.night || -1e9)) / CAMP_MS; return Math.max(provSky().night * 2.4, nk >= 0 && nk < 1 ? Math.sin(nk * Math.PI) : 0); }
 function provSky() { return yardSky((((0.05 + dayPart() * 0.6) - 0.2 + 1) % 1) * YARD_DAY); }
-// The dial: the sun on its arc from dawn to dusk, the hour in a word, the day, and what is left of this week's march.
+// The dial: the sun on its arc as the week goes by, how far on the week is in a word, the week, and what is left of its march.
 function provDial(ctx, x, y) {
   const p = dayPart(), camped = performance.now() - (prov.night || -1e9) < CAMP_MS - 300;
   ctx.fillStyle = 'rgba(24,16,10,.82)'; ctx.fillRect(x, y, 96, 27);
@@ -5081,7 +5082,7 @@ function provDial(ctx, x, y) {
   const a = Math.PI * (1 - p), sx = Math.round(cx + Math.cos(a) * r), sy = Math.round(cy - Math.sin(a) * r);
   if (camped) { ctx.fillStyle = '#cfd8e8'; ctx.fillRect(cx - 2, cy - 12, 5, 5); ctx.fillStyle = 'rgba(24,16,10,.82)'; ctx.fillRect(cx, cy - 12, 3, 4); }      // a moon, while they sleep
   else { ctx.fillStyle = p > 0.86 ? '#f08a4a' : '#ffd24a'; ctx.fillRect(sx - 2, sy - 2, 5, 5); ctx.fillStyle = '#fff0b0'; ctx.fillRect(sx - 1, sy - 1, 3, 3); }
-  provText(ctx, camped ? 'NIGHT' : hourWord(), x + 40, y + 3, p > 0.86 ? '#f0a070' : '#f2e6cc');      // (in the map's own letters, as every word on it is: see LETTER)
+  provText(ctx, camped ? 'IN CAMP' : hourWord(), x + 40, y + 3, p > 0.86 ? '#f0a070' : '#f2e6cc');      // (in the map's own letters, as every word on it is: see LETTER)
   provText(ctx, `WEEK ${G.day}`, x + 40, y + 11, '#a8947a');
   provText(ctx, 'MARCH', x + 40, y + 19, '#c9b9a0');
   ctx.fillStyle = '#2a2418'; ctx.fillRect(x + 64, y + 19, 28, 5); ctx.fillStyle = p > 0.86 ? '#e2695c' : '#e0aa3e'; ctx.fillRect(x + 64, y + 19, Math.round(28 * (1 - p)), 5);
@@ -6122,7 +6123,7 @@ function drawProvince(cv, T) {
     const fx = F.x - camX + 10, fy = F.y - camY + 2, fl = Math.sin(T * 14) > 0 ? 1 : 0;      // (the dark itself, and the fire's light in it, are laid with the rest: provNight)
     ctx.globalAlpha = a;
     // (the fire is the camp's own now, with the tents and the men about it: see provMovers)
-    { const nx = Math.round(PROV.VW / 2 - provTextW('NIGHT', 'tall', { fat: 1 }) / 2); provText(ctx, 'NIGHT', nx, 32, '#e8dcc0', 'tall', { fat: 1 }); }      // (in the tall hand, as the regions are named)
+    { const nx = Math.round(PROV.VW / 2 - provTextW('THE WEEK ENDS', 'tall', { fat: 1 }) / 2); provText(ctx, 'THE WEEK ENDS', nx, 32, '#e8dcc0', 'tall', { fat: 1 }); }      // (in the tall hand, as the regions are named)
     ctx.globalAlpha = 1;
   }
   const mw = marchWord(), pk = hv && hv.out ? null : !hv && !mw ? provPeek() : (hv ? provPeek() : null);      // (a place under the walls says for itself that it costs no time)
