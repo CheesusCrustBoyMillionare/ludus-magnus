@@ -743,7 +743,7 @@ const PLACE_SCENES = {
       E.sign(x, 160, `${name} ${Math.round(f)}`, f >= 60);
     };
     fire(96, '#b05ad0', P.magistrate, 'MAGISTRATE'); fire(295, '#f0e0a0', P.temple, 'TEMPLE'); fire(494, '#e8b545', P.guild, 'GUILD');
-    E.P(262, 112, 1, { tunic: '#f1ead8', hair: '#c9c2b2' });                          // the priest
+    E.P(262, 112, 1, { hood: false, tunic: '#f1ead8', hair: '#c9c2b2' });             // the priest (under the porch, as those at their prayers are: no hood up in the rain)
     E.P(72, 150, 1, { tunic: '#7a2a8a', hair: '#3a2a1c' }); E.P(520, 150, -1, { tunic: '#c9a21e', hair: '#2a1c14', item: 'bag' });      // the Magistrate's man, and the Guild's
     for (let i = 0; i < 3; i++) E.walker(i, 170 + (i % 2) * 8, i % 2 ? -10 : 12, townsman(i + 5));
     E.shade(164, 124, 262);
@@ -769,7 +769,7 @@ const PLACE_SCENES = {
       E.P(hx, 168, k === 'guild' ? -1 : 1, { tunic: c, hair: '#2a1c14', item: 'scroll' }); E.sign(hx, 184, 'A REQUEST FOR YOU', true); }
     if (G.blessed && G.blessed >= G.day) { for (let i = 0; i < 14; i++) if (Math.sin(T * 4 + i * 2.3) > 0.2) R(206 + (i * 37) % 180, 20 + (i * 23) % 80, 1, 1, '#fff0b0'); E.sign(295, 30, 'THE SCHOOL IS BLESSED', true); }
     // those who have come to pray
-    E.P(238, 122, 1, Object.assign(townsman(3), { face: 'up' })); E.P(352, 120, -1, Object.assign(townsman(6), { face: 'up' })); E.P(366, 124, -1, Object.assign(townsman(1), { face: 'up' }));
+    E.P(238, 122, 1, Object.assign(townsman(3), { face: 'up', hood: false })); E.P(352, 120, -1, Object.assign(townsman(6), { face: 'up', hood: false })); E.P(366, 124, -1, Object.assign(townsman(1), { face: 'up', hood: false }));
     E.lamp(190, 108); E.lamp(400, 108);
   } },
 
