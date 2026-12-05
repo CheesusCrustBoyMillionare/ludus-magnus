@@ -288,18 +288,19 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
     g.addColorStop(0, `rgba(255,200,130,${a.toFixed(3)})`); g.addColorStop(0.5, `rgba(255,150,100,${(a * 0.4).toFixed(3)})`); g.addColorStop(1, 'rgba(255,150,100,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 590, H);
   }
-  if (night > 0.05) {
-    for (let i = 0; i < 70; i++) { ctx.globalAlpha = night * 0.16; R(40 + i * 7.4 + ((i * 37) % 23), 4 + i * 0.5 + ((i * 53) % 17), 1, 1, '#c8d0f0'); }      // the milky way, faint, slanting across
+  const starry = night * (1 - Math.min(1, wx.over || 0) * 0.85);      // how much of the stars a closed sky lets through
+  if (starry > 0.05) {
+    for (let i = 0; i < 70; i++) { ctx.globalAlpha = starry * 0.16; R(40 + i * 7.4 + ((i * 37) % 23), 4 + i * 0.5 + ((i * 53) % 17), 1, 1, '#c8d0f0'); }      // the milky way, faint, slanting across
     for (let i = 0; i < 110; i++) {
       const x = (i * 131) % 588, y = (i * 47) % Math.max(10, H - 8), big = i % 9 === 0, tw = 0.45 + 0.55 * Math.sin(T * (1.1 + (i % 5) * 0.35) + i * 2.1);
-      ctx.globalAlpha = night * (big ? 0.6 + 0.4 * tw : 0.3 + 0.5 * tw);
+      ctx.globalAlpha = starry * (big ? 0.6 + 0.4 * tw : 0.3 + 0.5 * tw);
       R(x, y, 1, 1, i % 11 === 0 ? '#ffd8b0' : i % 13 === 0 ? '#b8d0ff' : '#f4f6ff'); if (big && tw > 0.5) { R(x - 1, y, 3, 1, '#f4f6ff'); R(x, y - 1, 1, 3, '#f4f6ff'); }
     }
     { const C = [[[60, 18], [74, 14], [88, 16], [100, 22], [118, 20], [126, 30], [112, 34]], [[420, 12], [432, 22], [444, 30], [436, 40], [452, 44], [460, 26], [428, 30]]];      // two figures the eye picks out, and a planet that does not twinkle
-      for (const fig of C) { ctx.globalAlpha = night * 0.12; ctx.fillStyle = '#c8d0f0'; for (let q = 0; q < fig.length - 1; q++) { const [ax, ay] = fig[q], [bx, by] = fig[q + 1], n2 = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let t2 = 0; t2 < n2; t2 += 3) ctx.fillRect(Math.round(ax + (bx - ax) * t2 / n2), Math.round(Math.min(H - 10, ay + (by - ay) * t2 / n2)), 1, 1); } ctx.globalAlpha = night * 0.95; for (const [ax, ay] of fig) if (ay < H - 8) { R(ax, ay, 2, 1, '#ffffff'); R(ax, ay - 1, 1, 3, '#e8ecff'); } }
-      ctx.globalAlpha = night; R(250, 26, 2, 2, '#ffc890'); R(249, 26, 4, 1, 'rgba(255,200,144,.5)'); ctx.globalAlpha = 1; }
+      for (const fig of C) { ctx.globalAlpha = starry * 0.12; ctx.fillStyle = '#c8d0f0'; for (let q = 0; q < fig.length - 1; q++) { const [ax, ay] = fig[q], [bx, by] = fig[q + 1], n2 = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let t2 = 0; t2 < n2; t2 += 3) ctx.fillRect(Math.round(ax + (bx - ax) * t2 / n2), Math.round(Math.min(H - 10, ay + (by - ay) * t2 / n2)), 1, 1); } ctx.globalAlpha = starry * 0.95; for (const [ax, ay] of fig) if (ay < H - 8) { R(ax, ay, 2, 1, '#ffffff'); R(ax, ay - 1, 1, 3, '#e8ecff'); } }
+      ctx.globalAlpha = starry; R(250, 26, 2, 2, '#ffc890'); R(249, 26, 4, 1, 'rgba(255,200,144,.5)'); ctx.globalAlpha = 1; }
     const sc = (T * 0.021 + 0.4) % 1;
-    if (sc < 0.012 && night > 0.6) { const k = sc / 0.012, sx = 120 + ((Math.floor(T * 0.021 + 0.4) * 173) % 340) + k * 60, sy = 6 + k * 22; ctx.globalAlpha = (1 - k) * night; for (let q = 0; q < 8; q++) R(sx - q * 2, sy - q * 0.7, 2, 1, q < 2 ? '#ffffff' : '#c8d0f0'); }
+    if (sc < 0.012 && starry > 0.6) { const k = sc / 0.012, sx = 120 + ((Math.floor(T * 0.021 + 0.4) * 173) % 340) + k * 60, sy = 6 + k * 22; ctx.globalAlpha = (1 - k) * starry; for (let q = 0; q < 8; q++) R(sx - q * 2, sy - q * 0.7, 2, 1, q < 2 ? '#ffffff' : '#c8d0f0'); }
     ctx.globalAlpha = 1;
   }
   const disc = (cx, cy, r, c) => { ctx.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy + r * 0.6)); ctx.fillRect(Math.round(cx - w), Math.round(cy + dy), w * 2, 1); } };
@@ -342,6 +343,15 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
     const a = i < 4 ? 1 : clamp(wx.over * 9 - (i - 4), 0, 1); if (a <= 0) continue;
     const sc2 = i < 4 ? 1 + (i % 2) * 0.5 : 1.6 + (i % 3) * 0.5, cx = (T * (2 + (i % 4) * 0.9) * (sc2 > 1.4 ? 1.3 : 1) + i * 197) % 780 - 110, cy = Math.min(H - 14, 10 + (i * 13) % 44);
     ctx.globalAlpha = a; cloud(cx, cy, sc2, i * 5 + 2);
+  }
+  if (wx.over > 0.35) {                          // and a closed sky has a roof on it: long flat banks of cloud, one behind another, going slowly over
+    const deck = clamp((wx.over - 0.35) * 2, 0, 1);
+    for (let i = 0; i < 9; i++) {
+      const w = 150 + (i * 67) % 170, h = 5 + (i * 3) % 5, y = Math.min(H - 20, 1 + i * 6 + (i * 5) % 4), x = Math.round((T * (0.7 + (i % 3) * 0.35) + i * 173) % (590 + w)) - w;
+      ctx.globalAlpha = deck * (0.7 + (i % 3) * 0.15);
+      R(x + 10, y - 1, w - 26, 1, top); R(x, y, w, h, sky.cloud); R(x + 6, y + h - 1, w - 12, 1, under); R(x + 16, y + h, w - 40, 1, under);
+    }
+    ctx.globalAlpha = 1;
   }
   ctx.globalAlpha = 0.35 * (1 - wx.over); for (let i = 0; i < 5; i++) { const cx = (T * 0.5 + i * 170) % 800 - 110, cy = 5 + (i * 7) % 16; for (let q = 0; q < 5; q++) R(cx + q * 9, cy + Math.round(Math.sin(q * 0.9 + i) * 2), 12, 1, top); }      // mares' tails, very high
   if (wx.rain > 0.1 || wx.over > 0.7) { ctx.globalAlpha = 0.18 * Math.max(wx.rain, wx.over - 0.6); ctx.fillStyle = sky.bands[0]; for (let i = 0; i < 3; i++) { const vx = ((T * 3 + i * 230) % 800) - 100; for (let q = 0; q < 16; q++) ctx.fillRect(Math.round(vx + q * 6 - (H - 50) * 0.25), 34 + (q % 3) * 3, 1, 1), ctx.fillRect(Math.round(vx + q * 6), 30, 2, H - 34 - (q % 4) * 5); } }      // rain already falling, far off, under the cloud
