@@ -702,7 +702,8 @@ const PLACE_SCENES = {
     // each patron's colours hang in the colonnade, bright or faded as his favour stands
     [['magistrate', 62, '#7a2a8a'], ['guild', 458, '#c9a21e'], ['temple', 502, '#f1ead8']].forEach(([k, x, c]) => {
       const f = G.patrons[k], col = f >= 35 ? c : mixHex(c, '#8a8478', 0.55), w = Math.sin(T * 3 + x) > 0 ? 1 : 0;
-      R(x, 62, 16, 1, '#5a4326'); R(x + 1, 63, 14, 24 + w, col); R(x + 1, 63, 14, 2, shade(col, 1.25)); R(x + 6, 72, 4, 4, '#e8b545'); R(x + 1, 86 + w, 5, 3, col); R(x + 10, 86 + w, 5, 3, col);
+      const sw = sceneSwing(T, x, E.wx.gust || 0, 0.3), C = (x2, y2, w2, h2, c2) => sceneCloth(E.ctx(), x2, y2, w2, h2, c2, sw, 63);      // (heavy cloth, as on the arena: in a wind its foot swings out)
+      R(x, 62, 16, 1, '#5a4326'); C(x + 1, 63, 14, 24 + w, col); C(x + 1, 63, 14, 2, shade(col, 1.25)); C(x + 6, 72, 4, 4, '#e8b545'); C(x + 1, 86 + w, 5, 3, col); C(x + 10, 86 + w, 5, 3, col);
     });
     for (let i = 0; i < 5; i++) { const px = 120 + i * 78; R(px, 28, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(px + 2, 27, 1, 1, '#6f7780'); }      // pigeons along the roof
     // a pediment over the middle of the colonnade
