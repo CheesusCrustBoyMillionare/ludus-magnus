@@ -8,9 +8,10 @@
 // Each skill teaches an ability at 5, at 10, at 16, at 22 and at 28, and what it teaches depends on how he
 // fights: fifteen for each of the five fighting styles, seventy-five in all. He carries five into a fight
 // (ABILITY_CARRY). As he fights, a charge builds (slowly by itself, faster with every blow given or taken);
-// when it is full he uses one of the five, and if he is yours and you are watching, the fight stops for you
-// to choose. (The last two of each skill lie past twenty, where only a man trained in the school goes, or one
-// of the Emperor's own.)
+// when it is full he uses one of the five, and chooses which for himself. The man the player is fighting as
+// (B.me, in combat.js) is the exception: he holds his charge until he is told which, and may hold it as long as
+// the player likes. (The last two of each skill lie past twenty, where only a man trained in the school goes, or
+// one of the Emperor's own.)
 
 const ABILITY_AT = [5, 10, 16, 22, 28], ABILITY_CARRY = 5;
 const STYLE_BEATS = { str: 'agi', agi: 'skl', skl: 'str' };
@@ -84,7 +85,7 @@ const ABILITIES = {
     ],
     agi: [
       { name: 'Shield rush', desc: 'Crosses the sand at a run and hits shield-first.', fx: { mult: 1.0, lunge: true, kb: 65, stun: 0.3 } },
-      { name: 'Sidestep', desc: 'For five seconds he is much harder to hit, and attacks faster.', fx: { buff: { t: 5, dodge: 0.25, haste: 0.85 } } },
+      { name: 'Light feet', desc: 'For five seconds he is much harder to hit, and attacks faster.', fx: { buff: { t: 5, dodge: 0.25, haste: 0.85 } } },
       { name: 'Second wind', desc: 'Recovers about a fifth of his health, and shakes off bleeding and nets.', fx: { heal: 0.22, cleanse: true } },
       { name: 'Turn the flank', desc: 'Runs round his guard and strikes from the side: the foe is left exposed, and for a while every blow on him lands harder.', fx: { mult: 1.4, lunge: true, expose: 4 } },
       { name: 'Third wind', desc: 'Recovers about a third of his health, shakes off bleeding and nets, and for six seconds is quicker and harder to hit.', fx: { heal: 0.3, cleanse: true, buff: { t: 6, haste: 0.8, dodge: 0.15 } } },
@@ -352,19 +353,22 @@ function comboStep(B, f, dt) {
 // Where the fight is being watched (B.cutins), an ability is announced before it lands: the fight holds, a band
 // crosses the screen with the man's likeness and the ability's name (drawCutIn in combat.js), and only then does
 // castNow do the work. Unwatched fights, and a second cast while one is already being announced, go straight through.
+// Where the player is fighting with his own hands the band is kept for what concerns his own man, and is short: his
+// own abilities, and one that is coming at him which he has no answer to. (One he can answer has its own moment.)
 function castAbility(B, f, ab) {
   for (const o of B.fighters) if (o.answer && o.answer.from === f) o.answer = null;      // whatever was made ready against his last one is spent
   const t = f.castAt && !out(f.castAt) ? f.castAt : f.target && !out(f.target) ? f.target : null;
   if (t && t.team !== f.team && answersTo(B, f, t, ab)) {
-    if (t.team === 0 && B.ask) { B.answer = { f, ab, t }; f.castAt = t; f.state = 'ready'; f.move = null; return; }      // one of yours, with you watching: the fight waits on your word
+    // the player's own man: the moment is drawn out, and he answers it with his own hands (handDown in combat.js), or does not
+    if (t === B.me) { B.answer = { f, ab, t, left: ANSWER_TIME, dur: ANSWER_TIME, said: null }; f.castAt = t; f.state = 'ready'; f.move = null; snd(B, 'ready', 1, t); return; }
     if (!answerNow(B, f, ab, t, aiAnswer(B, f, t, ab))) return;
   }
   castGo(B, f, ab);
 }
 function castGo(B, f, ab) {
-  const many = B.fighters.length > 6;
-  if (!B.cutins || B.cut || (many && f.team !== 0)) return castNow(B, f, ab);
-  B.cut = { f, ab, t: 0, dur: f.team === 0 ? 4.7 : 2.72 };
+  const many = B.fighters.length > 6, t = f.castAt && !out(f.castAt) ? f.castAt : f.target;
+  if (!B.cutins || B.cut || (B.hands ? f !== B.me && t !== B.me : many && f.team !== 0)) return castNow(B, f, ab);
+  B.cut = { f, ab, t: 0, dur: B.hands ? HAND_CUT : f.team === 0 ? 4.7 : 2.72 };
   B.cut.ts = (B.cut.dur + 1) * 0.45;                                      // when, in the band, he lets the blow go       // your own men get the longer look
   f.charge = 100; f.state = 'ready'; f.move = null;
   snd(B, 'cutin', 1, f, f.g.beast ? 'beast' : '');
@@ -453,6 +457,10 @@ function castNow(B, f, ab) {
 // to strike first: the ability is broken off, and the man who began it is hit, stunned and left with half his charge.
 // A beast answers nothing, nor does a man stunned or in a net.
 const ANSWER_COST = 40, BRACE_DMG = 0.5, FIRST_STUN = 0.8, FIRST_LEFT = 50, ANSWER_HEAVY = 0.25;
+// The player's own man answers with the player's hands, and has this long to do it in, of the player's own time:
+// the fight holds for him, and what is in the air all but stops (ANSWER_SLOW). A key that was already on its way
+// down when the moment began is not an answer (ANSWER_GRACE). No answer given, he takes it.
+const ANSWER_TIME = 1.4, ANSWER_SLOW = 0.12, ANSWER_GRACE = 0.12, HAND_CUT = 1.7;
 const ANSWERS = { brace: 'Brace', slip: 'Slip it', first: 'Strike first', take: 'Take it' };
 const answerOf = (f, o) => o.answer && o.answer.from === f ? o.answer : null;
 const slipChance = (f, t, x) => x.nodge ? 0 : clamp(0.45 + t.g.stats.agi * 0.02 - f.g.stats.skl * 0.012, 0.2, 0.85) * (t.hamstrung ? 0.5 : 1);
@@ -501,12 +509,12 @@ function answerNow(B, f, ab, t, kind) {
   if (kind === 'brace') { fxText(B, t, 'braces', '#8fc0ff'); t.guard = Math.max(t.guard, 0.5); vfx(B, { k: 'shield', f: t, col: '#8fc0ff', dur: 0.8 }); snd(B, 'brace', 1, t); }
   return true;
 }
-// The player's word for the man the fight has stopped for (or, with no word given, the man's own choice).
+// The answer of the man the moment was drawn out for (or, with none given, what he would do for himself).
 function answerAbility(B, kind) {
   const w = B.answer; if (!w) return false;
   B.answer = null;
   if (out(w.f)) return true;
-  if (out(w.t) || answerNow(B, w.f, w.ab, w.t, kind || aiAnswer(B, w.f, w.t, w.ab))) castGo(B, w.f, w.ab);
+  if (out(w.t) || answerNow(B, w.f, w.ab, w.t, kind || aiAnswer(B, w.f, w.t, w.ab))) (kind && B.hands ? castNow : castGo)(B, w.f, w.ab);      // (he has seen it coming already: no band)
   return true;
 }
 
@@ -586,47 +594,14 @@ function abilityRead(B, f, a) {
   }
   return { score: s, notes, dmg };
 }
-// ---------- aiming, marking and holding: what the player may say while the fight waits on him ----------
-// The foes still standing, left to right, for stepping through them.
+// ---------- the shout from the sand ----------
+// The foes still standing, left to right, for stepping through them (faceNext, in combat.js).
 const liveFoes = (B, f) => B.fighters.filter(o => o.team !== f.team && !out(o)).sort((a, b) => a.x - b.x || a.y - b.y);
-// Aim the charged man at this foe: his ability will be used on him, and he keeps after him for a while.
-function aimAt(B, o) {
-  const f = B.pick;
-  if (!f || !o || o.team === f.team || out(o)) return false;
-  if (f.state === 'windup' && f.target !== o) { f.state = 'ready'; f.move = null; }
-  f.target = o; f.castAt = o; f.retarget = 4; f.facing = o.x >= f.x ? 1 : -1;
-  return true;
-}
-// The next foe along, or the one before.
-function aimNext(B, dir) {
-  const f = B.pick; if (!f) return false;
-  const foes = liveFoes(B, f); if (foes.length < 2) return false;
-  const i = foes.indexOf(f.target);
-  return aimAt(B, foes[(i + (dir || 1) + foes.length) % foes.length]);
-}
 // Set the whole side on one man: every one of yours leans hard towards him until he is down. The same again takes it off.
 function markFoe(B, o) {
   if (!o || out(o) || o.team === 0) { B.marked = null; return false; }
   B.marked = B.marked === o ? null : o;
-  if (B.marked) { feed(B, `Your men are set on ${o.g.beast ? 'the ' + o.c.name.toLowerCase() : o.g.name}`, 0, 'note'); for (const m of B.fighters) if (m.team === 0 && !out(m) && m !== B.pick) m.retarget = 0; }
-  return true;
-}
-// Hold the charge: he fights on with it full, and the fight stops for him again in a few seconds.
-const HOLD_TIME = 4;
-function holdCharge(B) {
-  const f = B.pick;
-  if (!f) return false;
-  f.holdT = HOLD_TIME; B.pick = null;
-  fxText(B, f, 'holds it', '#ffd24a');
-  return true;
-}
-// The player has chosen for the man the fight stopped for.
-function pickAbility(B, id) {
-  const f = B.pick;
-  if (!f) return false;
-  const a = f.abl.find(x => x.id === id) || f.abl[0];
-  B.pick = null;
-  if (f.target && !out(f.target)) f.castAt = f.target;      // whoever he was aimed at when the word was given
-  if (!out(f)) castAbility(B, f, a);
+  if (B.marked) { feed(B, `Your men are set on ${o.g.beast ? 'the ' + o.c.name.toLowerCase() : o.g.name}`, 0, 'note'); for (const m of B.fighters) if (m.team === 0 && !out(m)) m.retarget = 0; }
+  else feed(B, 'Your men choose for themselves again', 0, 'note');
   return true;
 }

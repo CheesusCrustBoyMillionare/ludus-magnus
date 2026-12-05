@@ -38,7 +38,7 @@
   }
 
   // ---------- one thing the keyboard can be put back on ----------
-  const HOSTS = '#modalBox, #arenaPick, #arenaLog, #arenaTip, #arenaBar, #camp, #tutor, #places, #topbar, #sidefoot, #view, #dev, #updatebar';
+  const HOSTS = '#modalBox, #arenaPick, #arenaLog, #arenaTip, #arenaHand, #arenaBar, #camp, #tutor, #places, #topbar, #sidefoot, #view, #dev, #updatebar';
   function keyOf(el) {
     if (!el || el === doc.body || !el.closest) return null;
     const act = el.closest('[data-act]'), host = el.closest(HOSTS);
@@ -205,15 +205,13 @@
       if (text && text !== st[key]) say('Your steward: ' + text);
       st[key] = text;
     }
-    // the choice of abilities: the fight has stopped and waits for an answer
+    // what lies across the foot of a fight while it waits: the plans before the first blow, or the men he may fight on as
     { const pk = q('#arenaPick'), on = !!pk && !pk.hidden;
       if (on && !st.pickWas) {
-        const b = pk.querySelector('button:not(:disabled)'), who = typeof fight !== 'undefined' && fight && fight.B && fight.B.pick && fight.B.pick.g ? fight.B.pick.g.name : '';
-        const aw = !who && typeof fight !== 'undefined' && fight && fight.B && fight.B.answer ? fight.B.answer : null;
-        const pl = typeof fight !== 'undefined' && fight && fight.B && fight.B.planning;
-        if (pl) { pk.setAttribute('role', 'group'); pk.setAttribute('aria-label', 'Plan the fight'); say('Before the fight begins, give each man his plan. Choose a man, then his orders; each says what it would change against the man he meets. Press Begin the fight when you are ready.'); }
-        else { pk.setAttribute('role', 'group'); pk.setAttribute('aria-label', aw ? 'Answer the ability coming at ' + aw.t.g.name : 'Choose an ability' + (who ? ' for ' + who : ''));
-        say(aw ? 'The fight waits. ' + aw.ab.name + ' is coming at ' + aw.t.g.name + '. Choose his answer.' : 'The fight waits. Choose an ability' + (who ? ' for ' + who : '') + '.'); }
+        const b = pk.querySelector('button:not(:disabled)'), B = typeof fight !== 'undefined' && fight && fight.B ? fight.B : null;
+        pk.setAttribute('role', 'group');
+        if (B && B.planning) { pk.setAttribute('aria-label', 'Plan the fight'); say('Before the fight begins, say which man you fight as with your own hands, or that you will watch, and give each man his plan. Choose a man, then his orders; each says what it would change against the man he meets. Press Begin the fight when you are ready.'); }
+        else { pk.setAttribute('aria-label', 'Choose the man you fight as'); say('The fight waits. ' + (B && B.fell ? 'Your man is out of it. Choose the man you fight on as' : 'Choose the man you fight as') + ', or let them fight for themselves.'); }
         if (st.tabbing && b && !pk.contains(doc.activeElement)) b.focus({ preventScroll: true });
       }
       st.pickWas = on; }
@@ -239,11 +237,11 @@
     const B = fight.B, now = Date.now();
     if (st.logB !== B) { st.logB = B; st.logN = B.log.length; st.spokeN = 0; st.stoodAt = now; st.stood = ''; if (ui.sayBlows && !B.spoken) B.spoken = []; return; }
     if (ui.sayBlows && !B.spoken) { B.spoken = []; st.spokeN = 0; } else if (!ui.sayBlows && B.spoken) B.spoken = null;
-    if (fight.paused && !B.pick && !B.answer) return;
+    if (fight.paused) return;
     if (B.spoken && B.spoken.length > st.spokeN) { const fresh = B.spoken.slice(st.spokeN).slice(-6); st.spokeN = B.spoken.length; say(fresh.map(([who, w]) => blowWords(who, w)).join('. ')); }
     if (B.log.length > st.logN) { const fresh = B.log.slice(st.logN).slice(-4); st.logN = B.log.length; say(fresh.map(l => l.str).join('. ')); }
     const s = standing(B);
-    if (s !== st.stood && (now - st.stoodAt > 6000 || (B.pick && st.pickSaid !== B.pick))) { st.stood = s; st.stoodAt = now; st.pickSaid = B.pick || null; say(s); }
+    if (s !== st.stood && now - st.stoodAt > 6000) { st.stood = s; st.stoodAt = now; say(s); }
   }, 900);
 
   // ---------- the province, in words ----------
@@ -286,7 +284,7 @@
   label('yard', 'A picture of your school. Everything in it can be reached from the lists below and from the places of the town.');
   label('village', 'A picture of the town. Its places, and the four that stand outside its east gate, are listed as buttons under "Walk to", just before this picture.');
   label('wildCanvas', 'The map of the province. The arrow keys march the column; the arena, the temple, the record house and the tavern, and the places you know, are listed as buttons beside it.');
-  label('arenaCanvas', 'The fight. Each thing that happens is read out, and the Log button lists all of it.');
+  label('arenaCanvas', 'The fight. Each thing that happens is read out, and the Log button lists all of it. To fight as one of your men takes the picture and a quick hand; the button You: fighting, in the bar below it, lets every man fight for himself while you follow it.');
   { const m = q('#modalBox'); if (m) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.tabIndex = -1; } }
   { const c = q('#camp'); if (c) c.setAttribute('aria-label', 'The camp'); const s = q('#side'); if (s) s.setAttribute('aria-label', 'The week, and the menu'); const b = q('#arenaBar'); if (b) { b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'The fight'); } }
   { const ah = q('#arenaHead'); if (ah) { ah.setAttribute('role', 'heading'); ah.setAttribute('aria-level', '1'); } }

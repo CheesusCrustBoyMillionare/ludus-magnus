@@ -962,34 +962,51 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
     S.hitstop = 0; castAbility(S, sf, abilityById('dimachaerus.agi1')); sf.stun = 1; S.hitstop = 0; stepBattle(S, 1 / 30);
     assert(!sf.combo, 'a stunned man loses the rest of his blows');
   }
-  // watched fights stop for the player's men, and only for them
-  // (About one fight in a hundred is over before a man of yours has a full charge, or before the other side has cast
-  // anything: that is a short fight, not a fault. So it is fought again, a few times at most, until one is found in
-  // which both happened; every fight tried is still held to the rule each time it stops.)
-  let asked = 0, foeCasts = 0, steps = 0;
-  for (let bout = 0; bout < 6 && !(asked > 0 && foeCasts > 0); bout++) {
-    B = createBattle([makeGladiator(40), makeGladiator(40)], [makeGladiator(40), makeGladiator(40)], { noIntro: true, ask: true });
+  // A fight the player has his hands in (hands: true). The man he fights as (B.me) does nothing unasked: he holds a full
+  // charge until he is told which ability, and an ability aimed at him holds the fight for his answer. Every other man,
+  // on his own side too, chooses for himself as he always did.
+  // (About one fight in a hundred is over before his man has a full charge, or before the other side has cast anything:
+  // that is a short fight, not a fault. So it is fought again, a few times at most, until one is found in which both
+  // happened; every fight tried is still held to the rules all the way through.)
+  let asked = 0, foeCasts = 0, held = 0, steps = 0;
+  for (let bout = 0; bout < 8 && !(asked > 0 && foeCasts > 0); bout++) {
+    B = createBattle([makeGladiator(40), makeGladiator(40)], [makeGladiator(40), makeGladiator(40)], { noIntro: true, hands: true });
+    assert(B.hands && B.me && B.me.team === 0, 'his hands are on one of his own men');
     asked = 0; steps = 0;
-    while (!B.over && steps++ < 30000) {
-      stepBattle(B, 1 / 30);
-      if (B.answer) { assert(B.answer.t.team === 0 && B.answer.f.team === 1, 'it stops, too, for an ability coming at one of yours'); answerAbility(B, ['brace', 'slip', 'first', 'take'][steps % 4]); }
-      if (B.pick) {
-        const who = B.pick, t0 = B.time;
-        assert(who.team === 0 && who.charge >= 100 && who.abl.length > 1, 'it stops for one of yours, charged, with a choice to make');
-        for (let i = 0; i < 20; i++) stepBattle(B, 1 / 30);
-        assert(B.pick === who && B.time === t0, 'and stays stopped until you choose');
-        const choice = who.abl[asked % who.abl.length];
-        assert(pickAbility(B, choice.id) && !B.pick && (who.charge === 0 || who.charge === SETUP_CHARGE) && who.lastCast === choice.id, 'he does what you chose');
-        asked++;
+    let who = null, want = -1, c0 = 0, waited = 0;
+    while (!B.over && steps++ < 60000) {
+      const I = B.me;
+      if (B.answer) {                           // an ability is coming at his man: the fight holds for his answer
+        const w = B.answer, t0 = B.time;
+        assert(w.t === I && w.f.team === 1, 'the fight holds for an ability coming at the man he fights as, and for no other');
+        for (let i = 0; i < 6 && B.answer === w; i++) stepBattle(B, 1 / 30);
+        if (B.answer === w) { assert(B.time === t0, 'and nothing moves while it does'); handDown(B, ['guard', 'step', 'strike'][held % 3]); handUp(B); held++; }
+        let n = 0; while (B.answer === w && n++ < 60) stepBattle(B, 1 / 30);
+        assert(B.answer !== w, 'answered or not, it does not hold for ever');
+        want = -1;
+        continue;
       }
+      if (I !== who) { who = I; want = -1; }
+      if (I) {                                  // a plain player: he walks at the man he faces, and keeps striking
+        const t = I.target, d = t ? Math.hypot(t.x - I.x, t.y - I.y) || 1 : 0, far = !!t && d > I.reach * 0.9;
+        handMove(B, far ? (t.x - I.x) / d : 0, far ? (t.y - I.y) / d : 0);
+        if (want < 0 && I.charge >= 100) { want = asked % I.abl.length; c0 = I.casts; waited = 0; handUp(B, 'strike'); }
+        if (want >= 0) {
+          if (I.casts > c0) { assert(I.lastCast === I.abl[want].id, 'he uses the one he was told to'); asked++; want = -1; }
+          else if (I.charge < 100) want = -1;   // (spent on an answer: it is no longer his to use)
+          else if (++waited > 20) handDown(B, 'cast', want);
+          else assert(I.casts === c0, 'a full charge is held until he is told what to do with it');
+        } else if (!B.inp.strike) handDown(B, 'strike');
+      }
+      stepBattle(B, 1 / 30);
     }
-    assert(B.over, 'a watched fight is fought to its end');
+    assert(B.over, 'a fight with his hands in it is fought to its end');
     foeCasts = B.fighters.filter(f => f.team === 1).reduce((m, f) => m + f.casts, 0);
   }
-  assert(asked > 0 && foeCasts > 0, 'you were asked ' + asked + ' times; the other side chose for itself ' + foeCasts + ' times');
-  // unwatched, nobody is asked (and, as above, a fight too short for anybody to cast in is fought again)
+  assert(asked > 0 && foeCasts > 0, 'his man used ' + asked + ' abilities at his word; the other side chose for itself ' + foeCasts + ' times');
+  // with nobody's hands in it, nobody is asked anything (and, as above, a fight too short for anybody to cast in is fought again)
   { let cast = false;
-    for (let bout = 0; bout < 6 && !cast; bout++) { B = fight([makeGladiator(40), makeGladiator(40)], [makeGladiator(40), makeGladiator(40)]); assert(!B.pick, 'unwatched, nobody is asked'); cast = B.fighters.some(f => f.team === 0 && f.casts > 0); }
+    for (let bout = 0; bout < 6 && !cast; bout++) { B = fight([makeGladiator(40), makeGladiator(40)], [makeGladiator(40), makeGladiator(40)]); assert(!B.me && !B.answer && !B.take, 'unwatched, nobody is asked'); cast = B.fighters.some(f => f.team === 0 && f.casts > 0); }
     assert(cast, 'unwatched, your men choose for themselves'); }
   // the cloth is the one order left
   const start = opts => createBattle([makeGladiator(30), makeGladiator(30)], [makeGladiator(30), makeGladiator(30)], Object.assign({ noIntro: true }, opts || {}));
@@ -997,7 +1014,7 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
   assert(!giveOrder(B, 'press') && !giveOrder(B, 'hold'), 'press and hold are gone');
   assert(giveOrder(B, 'yield') && B.fighters.filter(f => f.team === 0 && (f.yielded || f.down || f.killing)).length === 1 && !giveOrder(B, 'yield'), 'the cloth makes one of yours yield, once');
   assert(!giveOrder(start({ death: true }), 'yield'), 'no yielding in a bout to the death');
-  return asked + ' choices asked of the player in one two-a-side fight';
+  return asked + ' abilities used at his word in one two-a-side fight, ' + held + ' moments held for his answer';
 }));
 
 test('the arena: a whole card filled without sending a man twice, and the games remembered afterwards', () => game()(function () {
@@ -1962,49 +1979,159 @@ test('journeys: asked for, promised, and ended at a place in the province', () =
   answerEvent(1); assert(G.pendingEvent.id === 'vigil' && !G.eventQueue.length, 'and is raised when the first is answered');
 }));
 
-test('the sand: aiming an ability, setting the side on one man, and holding a charge', () => game()(function () {
+test('the sand: the man the player fights as goes where he is sent, strikes, guards, steps aside, and is followed by the next', () => game()(function () {
   newGame();
   const mk = (cls, stats) => { const g = makeGladiator(30, { cls }); g.stats = stats || { str: 12, agi: 12, skl: 12 }; g.traits = []; g.hp = maxHp(g); g.morale = 60; g.fatigue = 0; return g; };
-  const setup = () => { const B = createBattle([mk('murmillo'), mk('thraex')], [mk('murmillo'), mk('thraex'), mk('hoplomachus')], { noIntro: true, ask: true }); return B; };
-  const waitPick = B => { let n = 0; while (!B.pick && !B.over && n++ < 20000) { B.fighters.filter(q => q.team === 0).forEach(q => { q.charge = Math.max(q.charge, 99.5); q.hp = q.maxHp; }); stepBattle(B, 1 / 30); } return B.pick; };
-  // the fight stops for a charged man; he can be aimed at any foe still standing
-  let B = setup(), f = waitPick(B);
-  assert(f && f.team === 0 && f.charge >= 100, 'the fight stops for a man of yours');
-  const foes = liveFoes(B, f);
+  const setup = hands => createBattle([mk('murmillo'), mk('thraex'), mk('hoplomachus')], [mk('murmillo'), mk('thraex'), mk('hoplomachus')], { noIntro: true, hands: hands !== false, mercy: [0, 0] });
+  const run = (B, secs, each) => { for (let t = 0; t < secs && !B.over; t += 1 / 60) { if (each) each(); stepBattle(B, 1 / 60); } };
+  // one of his against one of theirs in the middle of the sand, both too tough to be put down, and the other man held off (hold, each moment, keeps him so)
+  const duel = (cls, stats) => {
+    const D = createBattle([mk(cls || 'murmillo', stats)], [mk('murmillo')], { noIntro: true, hands: true, mercy: [0, 0] }), a = D.me, b = D.fighters[1];
+    a.y = b.y = (D.field.y0 + D.field.y1) / 2; a.x = 70; b.x = 130; b.stun = 99; b.hp = b.maxHp = 9999; a.hp = a.maxHp = 9999;
+    stepBattle(D, 1 / 60);
+    return { D, a, b, hold: () => { b.stun = 99; } };
+  };
+
+  // nobody's hands in it: there is no such man, and none of his rules are in it
+  let B = setup(false);
+  assert(!B.hands && B.me === null, 'a fight nobody has his hands in has no such man');
+  run(B, 4); assert(B.me === null && !B.take && !B.answer && B.fighters.every(q => !q.guarding && !q.sides && q.stam === undefined), 'and nobody in it guards or steps aside by hand');
+  setHands(B, true); stepBattle(B, 1 / 60);
+  assert(B.hands && B.take && !B.me, 'hands put into a fight that had none: with more than one of his up, he is asked which');
+
+  // his hands in it: they are on one man of his, and that man does nothing unasked
+  B = setup(); let f = B.me;
+  assert(B.hands && f && f.team === 0 && f === myMen(B)[0] && myMen(B).length === 3, 'his hands are on one of his own men');
+  B.fighters.forEach(q => { if (q.team === 1) { q.stun = 99; q.hp = q.maxHp = 9999; } });
+  { const x0 = f.x, y0 = f.y; run(B, 2); assert(f.x === x0 && f.y === y0 && !f.swings && !f.casts, 'left alone he stands where he is, and strikes at nobody'); }
+
+  // he goes where he is sent: at half pace giving ground, and creeping behind his guard
+  { let { D, a } = duel(); handMove(D, 1, 0); const x1 = a.x; run(D, 0.3); const fwd = a.x - x1;
+    ({ D, a } = duel()); handMove(D, -1, 0); const x2 = a.x; run(D, 0.3); const back = x2 - a.x;
+    ({ D, a } = duel()); handMove(D, 1, 0); handDown(D, 'guard'); const x3 = a.x; run(D, 0.3); const crept = a.x - x3;
+    assert(fwd > 2 && Math.abs(back / fwd - BACK_FEET) < 0.04 && Math.abs(crept / fwd - GUARD_FEET) < 0.04, 'he comes on ' + fwd.toFixed(1) + ', gives ground ' + back.toFixed(1) + ' and creeps ' + crept.toFixed(1) + ' in the same time'); }
+
+  // he strikes when he is told to, for as long as he is told to
+  { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; a.acc = 1; b.dodge = 0; b.block = 0; const hp0 = b.hp;
+    run(D, 1, hold); assert(!a.swings && b.hp === hp0, 'in reach of his man, he still does not strike unasked');
+    handDown(D, 'strike'); run(D, 3, hold); assert(a.swings >= 2 && b.hp < hp0, 'held down, he keeps striking at the man he faces');
+    handUp(D, 'strike'); run(D, 1, hold); const n = a.swings; run(D, 2, hold); assert(a.swings === n, 'and let go, he stops');
+    handDown(D, 'strike'); handUp(D, 'strike'); run(D, 1.5, hold); assert(a.swings === n + 1, 'a touch of the key is one blow'); }
+
+  // his guard: up for as long as it is held, and nothing is struck from behind it
+  { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9;
+    handDown(D, 'guard'); run(D, 0.2, hold); assert(a.guarding && guardUp(D, a), 'his guard is up for as long as it is held');
+    handDown(D, 'strike'); run(D, 2, hold); assert(!a.swings, 'and he strikes nothing from behind it');
+    handUp(D, 'guard'); run(D, 2, hold); assert(!a.guarding && a.swings >= 1, 'lowered, his arm is free again');
+    handUp(D); handDown(D, 'guard'); run(D, 0.1, hold); assert(guardUp(D, a), 'up again');
+    a.snare = 2; assert(!guardUp(D, a), 'a man in a net has no guard'); a.snare = 0;
+    a.stun = 0.5; assert(!guardUp(D, a), 'nor one who is stunned'); a.stun = 0;
+    assert(!guardUp(D, b), 'and nobody has one but the man he fights as'); }
+  // it turns far more of what comes at him and softens the rest; what cannot be blocked goes straight through
+  { const N = 500, { D, a, b } = duel(); b.acc = 1; a.dodge = 0; b.x = a.x + 8; a.target = b; b.target = a; a.facing = 1; b.facing = -1;
+    const blow = (up, o) => { a.guarding = !!up; a.stun = 0; a.kx = 0; a.open = 0; a.hamstrung = false; a.bleed = 0; a.hp = 9999; b.riposte = false; resolveAttack(D, b, a, o); return 9999 - a.hp; };
+    let plain = 0, kept = 0, bare = 0, thru = 0;
+    for (let i = 0; i < N; i++) { plain += blow(0, { nocrit: true }); kept += blow(1, { nocrit: true }); }
+    assert(a.guards === N, 'every blow that came while his guard was up is counted as met on it');
+    assert(kept < plain * 0.85 && kept > plain * 0.4, 'behind his guard he takes ' + (kept / plain).toFixed(2) + ' of what he would');
+    for (let i = 0; i < N; i++) { bare += blow(0, { nocrit: true, unblockable: true }); thru += blow(1, { nocrit: true, unblockable: true }); }
+    assert(Math.abs(thru / bare - 1) < 0.06, 'what cannot be blocked goes through his guard as if it were not there (' + (thru / bare).toFixed(2) + ')'); }
+
+  // a step aside: one press, the way he is going; while it lasts a plain blow misses him outright, and then he must wait for the next
+  { const { D, a, b, hold } = duel(); b.acc = 1; b.x = a.x + 8; a.dodge = 0; a.block = 0;
+    handMove(D, 0, 1); handDown(D, 'step'); const y0 = a.y; hold(); stepBattle(D, 1 / 60);
+    assert(a.sideT > 0 && a.safeT > 0 && a.sideCd === stepRest(a) && a.sideY === 1 && a.sideX === 0, 'he steps the way he is going');
+    const hp = a.hp; assert(resolveAttack(D, b, a) === 'dodge' && a.hp === hp && a.sides === 1, 'a plain blow that comes while he is stepping misses him outright');
+    assert(resolveAttack(D, b, a, { ability: true, nodge: true, nocrit: true }) !== 'dodge' && a.hp < hp, 'an ability is not stepped out of for nothing'); a.stun = 0; a.kx = 0;
+    handMove(D, 0, 0); run(D, STEP_SAFE + 0.05, hold); assert(a.y > y0 + 3 && a.safeT === 0 && a.sideT <= 0, 'it carries him a few paces');
+    const hp2 = a.hp; resolveAttack(D, b, a, { nocrit: true }); assert(a.hp < hp2, 'and when it is over he can be hit again'); a.stun = 0; a.kx = 0;
+    handDown(D, 'step'); run(D, 0.4, hold); assert(a.sideT <= 0 && a.sideCd > 0, 'he has not another in him at once');
+    run(D, stepRest(a), hold); handDown(D, 'step'); hold(); stepBattle(D, 1 / 60); assert(a.sideT > 0, 'but he has when he has got his breath');
+    // standing still, it is back from his man; in a net there is none
+    const two = duel(); two.a.x = two.b.x - 20; handDown(two.D, 'step'); two.hold(); stepBattle(two.D, 1 / 60); assert(two.a.sideT > 0 && two.a.sideX < -0.9, 'standing still, he steps back from his man');
+    const three = duel(); three.a.snare = 5; handDown(three.D, 'step'); three.hold(); stepBattle(three.D, 1 / 60); assert(!(three.a.sideT > 0), 'and a man in a net steps nowhere');
+    // a quick man has the next one sooner, nobody sooner than the least of it, and a cut leg is slow to find it
+    const slow = duel('murmillo', { str: 20, agi: 4, skl: 12 }).a, quick = duel('murmillo', { str: 8, agi: 24, skl: 4 }).a, quickest = duel('murmillo', { str: 2, agi: 99, skl: 2 }).a;
+    assert(stepRest(quick) < stepRest(slow) && stepRest(slow) <= STEP_REST && stepRest(quickest) === STEP_LEAST, 'a quick man has his next step sooner: ' + stepRest(slow).toFixed(1) + 's for a slow man, ' + stepRest(quick).toFixed(1) + 's for a quick one');
+    const whole = stepRest(quick); quick.hamstrung = true; assert(stepRest(quick) > whole, 'and a hamstrung man later'); }
+
+  // left alone, his own feet do a little less for him than they would for a man fighting for himself
+  { const N = 4000, { D, a, b } = duel(); b.acc = 1; a.dodge = 0.8; a.block = 0; a.target = b; b.x = a.x + 8;
+    const slips = () => { let n = 0; for (let i = 0; i < N; i++) { a.stun = 0; a.kx = 0; a.open = 0; a.hamstrung = false; a.hp = 9999; b.riposte = false; if (resolveAttack(D, b, a, { nocrit: true }) === 'dodge') n++; } return n; };
+    const mine = slips(); setHands(D, false); const his = slips();
+    assert(Math.abs(mine / his - HERO_PASSIVE) < 0.05, 'unasked, his feet do ' + (mine / his).toFixed(2) + ' of what a man does for himself'); }
+
+  // a blow begun within reach of him comes on after him: he cannot walk out of it
+  { const begun = d => { d.b.stun = 0; d.b.acc = 1; d.b.cd = 0; d.b.charge = 0; d.a.dodge = 0; d.a.block = 0; d.a.x = 70; d.b.x = 70 + d.b.reach;
+      let n = 0; while (d.b.state !== 'windup' && n++ < 240) { d.b.charge = 0; if (!d.D.me) d.a.stun = 99; stepBattle(d.D, 1 / 60); }
+      assert(d.b.state === 'windup' && d.b.target === d.a, 'the other man begins a blow at him');
+      d.a.x = d.b.x - d.b.reach * 1.4 - HERO_CHASE * 0.5; const hp = d.a.hp, bx = d.b.x;
+      n = 0; while (d.b.state === 'windup' && n++ < 240) { if (!d.D.me) d.a.stun = 99; stepBattle(d.D, 1 / 60); }
+      return { lost: hp - d.a.hp, came: bx - d.b.x }; };
+    const one = begun(duel()); assert(one.lost > 0 && one.came > 0, 'it follows him to where he has gone, and lands');
+    const other = duel(); setHands(other.D, false); const two = begun(other);
+    assert(two.lost === 0 && two.came === 0, 'a man fighting for himself, the same way off, is not followed'); }
+
+  // the man he faces: the nearest of theirs, until he is told another; then that one until he is out of it
+  B = setup(); f = B.me; let holdAll = () => B.fighters.forEach(q => { if (q !== f) q.stun = 99; });
+  B.fighters.forEach(q => { if (q !== f) q.hp = q.maxHp = 9999; }); holdAll(); stepBattle(B, 1 / 60);
+  const foes = liveFoes(B, f), near = foes.slice().sort((p, q) => Math.hypot(p.x - f.x, (p.y - f.y) * 1.3) - Math.hypot(q.x - f.x, (q.y - f.y) * 1.3))[0];
   assert(foes.length === 3 && foes.every(o => o.team === 1) && foes[0].x <= foes[2].x, 'the foes still standing, in order');
-  const other = foes.find(o => o !== f.target);
-  assert(aimAt(B, other) && f.target === other && f.castAt === other && f.retarget > 3, 'he is aimed where he is told');
-  assert(!aimAt(B, f) && !aimAt(B, B.fighters.find(q => q.team === 0 && q !== f)) && !aimAt(B, null), 'only at a foe');
-  const before = f.target; assert(aimNext(B, 1) && f.target !== before && liveFoes(B, f).includes(f.target), 'the next foe along');
-  for (let i = 0; i < 3; i++) aimNext(B, 1); assert(f.target === foes[(foes.indexOf(before) + 4) % 3], 'and round again');
-  // the ability lands on the man he was aimed at, not whoever he happened to be fighting
-  const strike = f.abl.find(a => a.fx.mult && !a.fx.aoe && !a.fx.net) || f.abl.find(a => a.fx.mult);
-  aimAt(B, other); const hp0 = other.hp, othersHp = foes.filter(o => o !== other).map(o => o.hp);
-  B.cutins = false; other.dodge = 0; other.block = 0; f.acc = 1;
-  assert(pickAbility(B, strike.id) && !B.pick, 'the word is given');
-  assert(other.hp < hp0 && foes.filter(o => o !== other).every((o, i) => o.hp === othersHp[i] || strike.fx.aoe), 'the blow falls on the man chosen');
-  assert(f.castAt === null && f.target === other, 'and he stays on him');
-  // a man down cannot be aimed at
-  B = setup(); f = waitPick(B); const dead = liveFoes(B, f)[0]; dead.hp = 0; dead.down = true;
-  assert(!aimAt(B, dead) && liveFoes(B, f).length === 2, 'not at a man who is down');
+  assert(f.target === near && !f.lock, 'left to it, he faces the nearest of theirs');
+  const other = foes.find(o => o !== near);
+  assert(faceFoe(B, other) && f.target === other && f.lock === other, 'told to face a man, he faces him');
+  run(B, 1, holdAll); assert(f.target === other && f.lock === other, 'and goes on facing him, whoever is nearer');
+  assert(!faceFoe(B, B.fighters.find(q => q.team === 0 && q !== f)) && !faceFoe(B, null), 'only one of theirs can be faced');
+  faceFoe(B, foes[0]);
+  assert(faceNext(B, 1) && f.target === foes[1] && faceNext(B, 1) && f.target === foes[2] && faceNext(B, 1) && f.target === foes[0] && faceNext(B, -1) && f.target === foes[2], 'the next foe along, round again, and back');
+  { const dead = f.target; dead.hp = 0; dead.down = true; holdAll(); stepBattle(B, 1 / 60);
+    assert(f.lock === null && f.target !== dead && liveFoes(B, f).length === 2 && !faceFoe(B, dead), 'a man who is out of it is faced no longer'); }
+
+  // his charge is held until he is told what to do with it, and then it is used on the man he faces, not on whoever is nearest
+  B = setup(); f = B.me; holdAll = () => B.fighters.forEach(q => { if (q !== f) q.stun = 99; });
+  B.fighters.forEach(q => { if (q !== f) q.hp = q.maxHp = 9999; }); holdAll(); stepBattle(B, 1 / 60);
+  { const strike = f.abl.find(a => a.fx.mult && !a.fx.aoe && !a.fx.net) || f.abl.find(a => a.fx.mult);
+    f.charge = 100; run(B, 1.5, () => { holdAll(); f.charge = 100; }); assert(f.charge >= 100 && !f.casts, 'a full charge is held until he is told what to do with it');
+    const far = liveFoes(B, f).slice().sort((p, q) => Math.hypot(q.x - f.x, q.y - f.y) - Math.hypot(p.x - f.x, p.y - f.y))[0];
+    assert(far !== f.target && faceFoe(B, far), 'he is set to face the man furthest off'); far.dodge = 0; far.block = 0; f.acc = 1;
+    const hp0 = far.hp, rest = liveFoes(B, f).filter(o => o !== far), restHp = rest.map(o => o.hp);
+    handDown(B, 'cast', f.abl.indexOf(strike)); run(B, 0.4, holdAll);
+    assert(f.casts === 1 && f.lastCast === strike.id && far.hp < hp0, 'told, he uses the one he was told to, on the man he faces');
+    assert(strike.fx.aoe || rest.every((o, i) => o.hp === restHp[i]), 'and on nobody else');
+    handDown(B, 'cast', 0); run(B, 1, holdAll); assert(f.casts === 1, 'with his charge spent, the word does nothing'); }
+
   // the whole side set on one man
-  B = setup(); f = waitPick(B); const mark = liveFoes(B, f)[2];
-  assert(markFoe(B, mark) && B.marked === mark, 'the side is set on a man');
-  B.pick = null; B.ask = false; B.fighters.forEach(q => { q.charge = 0; q.retarget = 0; });
-  for (let i = 0; i < 20; i++) stepBattle(B, 1 / 30);
-  assert(B.fighters.filter(q => q.team === 0 && !out(q)).every(q => q.target === mark), 'and every one of yours goes for him');
-  assert(markFoe(B, mark) && B.marked === null, 'the same again takes it off');
-  markFoe(B, mark); mark.hp = 0; mark.down = true; for (let i = 0; i < 3; i++) stepBattle(B, 1 / 30);
-  assert(B.marked === null, 'a marked man who falls is marked no longer');
-  assert(!markFoe(B, B.fighters.find(q => q.team === 0)), 'your own men cannot be marked');
-  // holding: he keeps the charge and fights on, and the fight stops for him again
-  B = setup(); f = waitPick(B);
-  assert(holdCharge(B) && !B.pick && f.holdT === HOLD_TIME && f.charge >= 100, 'he holds it');
-  B.fighters.forEach(q => { if (q !== f) q.charge = 0; });
-  let asked = 0, t = 0; while (t < 3.5) { stepBattle(B, 1 / 30); t += 1 / 30; if (B.pick === f) { asked = t; break; } B.fighters.forEach(q => { if (q !== f) q.charge = Math.min(q.charge, 50); q.hp = q.maxHp; }); f.charge = 100; }
-  assert(!asked, 'for a while nothing is asked of you');
-  while (t < 9 && B.pick !== f) { stepBattle(B, 1 / 30); t += 1 / 30; B.fighters.forEach(q => { if (q !== f) q.charge = Math.min(q.charge, 50); q.hp = q.maxHp; }); f.charge = 100; }
-  assert(B.pick === f, 'and then the fight stops for him again');
+  B = setup(); f = B.me; stepBattle(B, 1 / 60);
+  { const mark = liveFoes(B, f)[2];
+    assert(markFoe(B, mark) && B.marked === mark, 'the side is set on a man');
+    B.fighters.forEach(q => { q.charge = 0; q.retarget = 0; });
+    for (let i = 0; i < 20; i++) stepBattle(B, 1 / 30);
+    assert(B.fighters.filter(q => q.team === 0 && !out(q) && q !== f).every(q => q.target === mark), 'and every one of his who fights for himself goes for him');
+    assert(markFoe(B, mark) && B.marked === null, 'the same again takes it off');
+    markFoe(B, mark); mark.hp = 0; mark.down = true; for (let i = 0; i < 3; i++) stepBattle(B, 1 / 30);
+    assert(B.marked === null, 'a marked man who falls is marked no longer');
+    assert(!markFoe(B, B.fighters.find(q => q.team === 0)), 'his own men cannot be marked'); }
+
+  // his man goes down: with more than one of his still up the fight waits to be told whom he fights on as; with one, it is that man
+  B = setup(); f = B.me; B.fighters.forEach(q => { if (q.team === 1) q.stun = 99; }); run(B, 0.5);
+  { f.hp = 0; f.down = true; const t0 = B.time; stepBattle(B, 1 / 60);
+    assert(B.me === null && B.fell && B.take && myMen(B).length === 2, 'his man is down, and the fight waits to be told whom he fights on as');
+    run(B, 1); assert(B.time === t0 && B.take, 'nothing moves while it waits');
+    assert(!fightAs(B, f) && !fightAs(B, B.fighters.find(q => q.team === 1)) && B.me === null && B.take, 'not as a man who is down, nor as one of theirs');
+    const next = myMen(B)[1]; assert(fightAs(B, next) && B.me === next && !B.take, 'told, he fights on as that man');
+    run(B, 0.5); assert(B.time > t0, 'and the fight goes on');
+    next.hp = 0; next.down = true; stepBattle(B, 1 / 60);
+    assert(myMen(B).length === 1 && B.me === myMen(B)[0] && !B.take, 'with one man left it is that man, unasked');
+    B.me.hp = 0; B.me.down = true; stepBattle(B, 1 / 60); assert(B.me === null && !B.take, 'and with none, nobody'); }
+
+  // his hands taken out of it and put back: he is the man he was, since there is no changing while that man stands
+  B = setup(); f = myMen(B)[1]; assert(fightAs(B, f) && B.me === f, 'before the first blow he may be any of his own');
+  B.fighters.forEach(q => { if (q.team === 1) q.stun = 99; }); run(B, 0.3);
+  assert(!setHands(B, false) && B.me === null && !B.hands, 'his hands out of it, no man is his');
+  f.charge = 100; run(B, 0.5); assert(f.casts === 1, 'and that man fights for himself: a full charge is used unasked');
+  assert(setHands(B, true) && B.me === null, 'his hands put back'); stepBattle(B, 1 / 60);
+  assert(B.me === f && !B.take, 'he is the man he was, and is not asked');
+  return 'his guard keeps out about a third of what comes; a step aside is back in ' + STEP_LEAST + ' to ' + STEP_REST + ' seconds';
 }));
 
 test('perks: new perks, a craft for each style, another three, and unlearning', () => game()(function () {
@@ -2268,19 +2395,31 @@ test('answers: an ability is seen coming, and a man may brace against it, slip i
     o.charge = 100; assert(aiAnswer(B, f, o, bull) === 'first', 'and with a full charge he gets in first');
     o.charge = 10; assert(aiAnswer(B, f, o, bull) === 'take', 'with nothing to spend he can only take it');
     o.charge = 50; f.charge = 100; castAbility(B, f, bull); assert(f.casts === 1 && o.answers === 1 && !B.answer, 'nobody is asked where nobody is watching'); }
-  // with the player watching, the fight stops for his man's answer
-  { const { B, f, o } = pair({ mine: true, ask: true }); f.abl = [bull]; o.cd = 99;
-    assert(o.team === 0 && f.team === 1, 'the man it is aimed at is yours');
+  // with the player's hands on the man it is aimed at, the moment is drawn out for his answer
+  { const { B, f, o } = pair({ mine: true, hands: true }); f.abl = [bull]; o.cd = 99;
+    assert(o.team === 0 && f.team === 1 && B.me === o, 'the man it is aimed at is the one he fights as');
     let k = 0; while (!B.answer && k++ < 60) { o.charge = 50; stepBattle(B, 1 / 30); }
-    assert(B.answer && B.answer.t === o && B.answer.f === f && B.answer.ab === bull && !f.casts, 'the fight has stopped, and the ability has not come yet');
-    const t0 = B.time; for (let i = 0; i < 30; i++) stepBattle(B, 1 / 30);
-    assert(B.time === t0 && B.answer, 'and it waits');
-    assert(answerAbility(B, 'brace') && !B.answer && f.casts === 1 && o.answers === 1, 'his answer given, it comes');
-    // told not to ask after all, it goes on by itself
-    const two = pair({ mine: true, ask: true }); two.f.abl = [bull]; two.o.cd = 99; k = 0;
+    assert(B.answer && B.answer.t === o && B.answer.f === f && B.answer.ab === bull && !f.casts, 'the fight holds, and the ability has not come yet');
+    const t0 = B.time; for (let i = 0; i < 12; i++) stepBattle(B, 1 / 30);
+    assert(B.time === t0 && B.answer && B.answer.left < ANSWER_TIME && B.answer.left > 0, 'it waits, but the time he has is running');
+    handDown(B, 'guard'); handUp(B); stepBattle(B, 1 / 30); B.hitstop = 0;
+    assert(!B.answer && f.casts === 1 && o.answers === 1 && o.charge < 50, 'his guard is his answer: he braces, it costs him, and the ability comes');
+    // an answer he cannot make is no answer: to strike first he must have a full charge
+    const two = pair({ mine: true, hands: true }); two.f.abl = [bull]; two.o.cd = 99; k = 0;
     while (!two.B.answer && k++ < 60) { two.o.charge = 50; stepBattle(two.B, 1 / 30); }
-    assert(two.B.answer, 'stopped again'); two.B.ask = false; stepBattle(two.B, 1 / 30); two.B.hitstop = 0;
-    assert(!two.B.answer && two.f.casts === 1, 'and let go'); }
+    for (let i = 0; i < 6; i++) stepBattle(two.B, 1 / 30);
+    handDown(two.B, 'strike'); handUp(two.B); stepBattle(two.B, 1 / 30);
+    assert(two.B.answer && two.B.answer.no === 'first' && !two.f.casts, 'striking first without the charge for it is refused, and the moment still holds');
+    // and with no answer given, he takes it when his time has run out
+    k = 0; while (two.B.answer && k++ < 90) stepBattle(two.B, 1 / 30); two.B.hitstop = 0;
+    assert(!two.B.answer && two.f.casts === 1 && !two.o.answers && k > 20, 'no answer given, he takes it when the time has run out');
+    // a key that was already on its way down when the moment began is not an answer
+    const three = pair({ mine: true, hands: true }); three.f.abl = [bull]; three.o.cd = 99; k = 0;
+    while (!three.B.answer && k++ < 60) { three.o.charge = 50; stepBattle(three.B, 1 / 30); }
+    handDown(three.B, 'guard'); assert(three.B.answer && !three.B.answer.said, 'a key already going down when it began is not an answer');
+    // his hands taken out of it while it holds: the man answers for himself, and it goes on
+    setHands(three.B, false); stepBattle(three.B, 1 / 30); three.B.hitstop = 0;
+    assert(!three.B.answer && three.f.casts === 1, 'his hands taken out of it, it goes on by itself'); }
   // whole fights with answers in them end, with sound numbers
   let ans = 0, broke = 0;
   for (let i = 0; i < 60; i++) {
