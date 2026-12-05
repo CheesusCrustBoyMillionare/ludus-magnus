@@ -635,11 +635,12 @@ const PLACE_SCENES = {
       E.P(250, 156, 1, { tunic: '#e3b04a', hair: '#2a1c14', apron: '#f1ead8', item: 'ladle' });                  // someone selling hot sausage to it
       E.sign(295, 78, 'GAMES THIS WEEK', true);
     } else {
-      E.P(210, 152, 1, { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', sweep: Math.sin(T * 3) > 0 });
-      if (shut) { const lx = 392, lh = t === 0 ? 30 : 44, dab = Math.sin(T * 2.2) > 0 ? 1 : 0;
+      const atWork = E.night < 0.6 && !(E.wx.rain > 0.3);      // nobody sweeps the street or whitewashes a wall in the rain or after dark: the ladder and the pail are left where they stand
+      if (atWork) E.P(210, 152, 1, { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', sweep: Math.sin(T * 3) > 0 });
+      if (shut) { const lx = 392, lh = t === 0 ? 30 : 44, dab = atWork && Math.sin(T * 2.2) > 0 ? 1 : 0;
         R(lx + 12, 124 - lh - 8, 20, 16, 'rgba(255,250,235,.16)'); R(lx + 14, 124 - lh - 6, 12 + dab * 3, 10, 'rgba(255,250,235,.14)');      // the patch he has done
         R(lx, 124 - lh, 2, lh, '#6b4f2c'); R(lx + 8, 124 - lh, 2, lh, '#6b4f2c'); for (let q = 4; q < lh; q += 6) R(lx, 124 - q, 10, 1, '#8a6a3a');
-        E.P(lx + 5, 124 - lh + 20, 1, { tunic: '#c9b48a', hair: '#2a1c14', skin: TOWN_SKINS[1], item: 'bucket' }); R(lx + 12, 124 - lh - 2 - dab * 3, 2, 5, '#f4f0e4');
+        if (atWork) { E.P(lx + 5, 124 - lh + 20, 1, { tunic: '#c9b48a', hair: '#2a1c14', skin: TOWN_SKINS[1], item: 'bucket' }); R(lx + 12, 124 - lh - 2 - dab * 3, 2, 5, '#f4f0e4'); }
         R(lx + 16, 118, 6, 6, '#7a5a34'); R(lx + 16, 118, 6, 1, '#f4f0e4'); }
       for (let i = 0; i < 3; i++) E.walker(i, 164 + i * 8, i % 2 ? -13 : 16, townsman(i + 4));
       const dg = daysToGames(); E.sign(295, 78, `${arenaShut() ? 'SHUT FOR BUILDING: ' : ''}NEXT GAMES IN ${dg} WEEK${dg === 1 ? '' : 'S'}`);
