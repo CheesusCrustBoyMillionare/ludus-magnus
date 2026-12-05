@@ -124,7 +124,11 @@ function drawPlace(cv, T, tab) {
       for (let yy = y0; yy < y1; yy++) p.m.fill(1, yy * LW + x0, yy * LW + x1);
     }
   };
+  // In rain and in snow whoever is out in a street of the town has his hood up, as on the map of it: all but the
+  // master, who is not drawn here, a man of stone, and whoever says he has none (hood: false: a man up for sale).
+  const hoodsUp = !scene.indoor && !scene.wild && ((wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25);
   const folk = [], person = (x, y, d, o) => {
+    if (hoodsUp && o.hood === undefined && o.tunic && o.skin !== o.tunic) o = Object.assign({}, o, { hood: shade(o.tunic, 0.62) });
     if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined && Math.abs(host.x - x) < 46 && Math.abs(host.x - x) > 3 && Math.abs(host.y - y) < 30) { d = host.x > x ? 1 : -1; if (o.face) { o = Object.assign({}, o); delete o.face; } }
     if (sunL) o = Object.assign({ light: sunL }, o);
     if (scene.indoor) o = Object.assign({}, o, { cast: castOf(x, y) });
@@ -475,7 +479,7 @@ const PLACE_SCENES = {
     const men = (G.market || []).slice(0, 6);
     men.forEach((m, i) => {
       const x = 216 + i * (men.length > 4 ? 30 : 36), bob = Math.sin(T * 1.2 + i * 2) > 0.9 ? 1 : 0;
-      E.P(x, 128 - bob, i % 2 ? -1 : 1, { tunic: '#b8a888', skin: m.look ? m.look.skin : '#c9966c', hair: m.look ? m.look.hair : '#2a1c14' });
+      E.P(x, 128 - bob, i % 2 ? -1 : 1, { hood: false, tunic: '#b8a888', skin: m.look ? m.look.skin : '#c9966c', hair: m.look ? m.look.hair : '#2a1c14' });
       R(x - 5, 118, 10, 7, '#f1ead8'); R(x - 5, 118, 10, 1, '#c9c0aa'); R(x - 3, 120, 6, 1, '#6b573c'); R(x - 3, 122, 4, 1, '#6b573c');      // a tablet round his neck: his name and price
     });
     E.P(180, 152, 1, { tunic: '#7a2a8a', hair: '#3a2a1c', item: 'staff' });           // the dealer
@@ -491,14 +495,14 @@ const PLACE_SCENES = {
     // the pen at the end of the square: men the dealer is keeping back for you
     { const kept = (G.market || []).filter(m => m.held || m.kept).length;
       R(532, 92, 56, 40, '#2a1c14'); R(528, 88, 62, 5, '#6b4f2c'); R(528, 88, 62, 1, '#8a6a3a'); R(530, 130, 60, 3, '#5e4426');
-      for (let i = 0; i < Math.min(3, kept); i++) E.P(544 + i * 14, 131, -1, { tunic: '#b8a888', skin: TOWN_SKINS[i % 4], hair: '#2a1c14' });
+      for (let i = 0; i < Math.min(3, kept); i++) E.P(544 + i * 14, 131, -1, { hood: false, tunic: '#b8a888', skin: TOWN_SKINS[i % 4], hair: '#2a1c14' });
       for (let x = 533; x < 588; x += 6) R(x, 93, 2, 37, '#7a5a34');
       E.sign(559, 84, kept ? `HELD FOR YOU: ${kept}` : 'THE PEN', kept > 0); }
     // a prize lot stands apart, on a dais hung with gold, with the rival who wants him looking on
     if (G.auction && !G.auction.done && !G.auction.won) {
       const lot = G.auction.g, hc = houseDef(G.auction.h).col;
       R(398, 122, 22, 8, '#e8b545'); R(398, 122, 22, 2, '#fff0b0'); for (let q = 0; q < 4; q++) R(400 + q * 6, 130, 3, 3, '#b6832c');
-      E.P(409, 122, -1, { tunic: '#e8dcc0', skin: lot.look ? lot.look.skin : '#c9966c', hair: lot.look ? lot.look.hair : '#2a1c14' });
+      E.P(409, 122, -1, { hood: false, tunic: '#e8dcc0', skin: lot.look ? lot.look.skin : '#c9966c', hair: lot.look ? lot.look.hair : '#2a1c14' });
       E.P(446, 168, -1, { tunic: hc, hair: '#2a1c14', item: 'bag' });
       E.sign(409, 76, 'THE PRIZE LOT: ONE BID', true);
     }

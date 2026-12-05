@@ -107,9 +107,13 @@ function yardPerson(ctx, X, Y, d, o) {
     if (hsh % 3 === 0) U(-4, -12, 8, 1, shade(o.tunic, 1.3));
     if (hsh % 6 === 3) { U(-5, -27, 3, 13, shade(o.tunic, 0.58)); U(-5, -27, 9, 2, shade(o.tunic, 0.58)); }
   }
-  if (o.long || (plain && hsh % 4 === 0)) {      // a woman's hair, worn long: over the back of her head and down behind her shoulders
+  if (!o.hood && (o.long || (plain && hsh % 4 === 0))) {      // a woman's hair, worn long: over the back of her head and down behind her shoulders
     const hair = o.hair || '#3a2a1c';
     U(-4, -36, 2, 6, hair); U(-5, -31, 2, 11, hair); U(-4, -30, 1, 9, shade(hair, 0.78)); U(-5, -21, 1, 1, shade(hair, 0.78));
+  }
+  if (o.hood) {                                  // o.hood, a colour: his hood up, in rain and in snow. Over his hair and down the back of his head, and its cape on his shoulders
+    const h = o.hood;
+    U(-4, -37, 7, 2, h); U(3, -36, 1, 2, h); U(-4, -35, 2, 7, h); U(-4, -35, 1, 7, shade(h, 0.8)); U(-3, -37, 4, 1, shade(h, 1.3)); U(-4, -28, 7, 2, h); U(-4, -27, 7, 1, shade(h, 0.8));
   }
   if (rec) sprLight(ctx, o.light);
   if (sceneCold && !only) sceneBreath(ctx, X + d * 4, Y - 30 - ub, d, hsh, !!o.moving);      // in winter, out of doors, he breathes a cloud
@@ -980,7 +984,7 @@ function drawYard(cv, T) {
   const men = [];      // each of them as he was drawn, for the light that is laid on him after dark
   // Everyone else in the yard is lit the same: the staff at their work, the master, whoever a patron has sent, the
   // men on the scaffolding (person: yardPerson, with the day's light on him, and kept for the light after dark).
-  const people = [], person = (X, Y, d, o) => { const q = Object.assign({ light: manSun }, o); yardPerson(ctx, X, Y, d, q); people.push({ x: X, y: Y, d, o: q }); };
+  const people = [], person = (X, Y, d, o) => { const q = Object.assign({ light: manSun }, o); if (((wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25) && q.hood === undefined && q.tunic) q.hood = shade(q.tunic, 0.62); yardPerson(ctx, X, Y, d, q); people.push({ x: X, y: Y, d, o: q }); };
   const manGlow = sp => {
     const n = sky.night, FIRE = '255,168,84', MOON = '150,172,240';
     let la = 0, lc = FIRE, ra = 0, rc = FIRE, ta = 0, tc = FIRE;
