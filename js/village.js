@@ -780,7 +780,8 @@ function drawVillage(cv, T) {
   // dark has come down over the map (below, with the lamps), the moon and whatever burns near them.
   const litOver = Math.min(1, wx.over || 0), litLow = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0;
   const sunL = sky.sun && typeof sprLight === 'function' && typeof mixHex === 'function' ? (() => { const a = Math.min(0.3, (0.18 + 0.3 * litLow) * (1 - litOver * 0.85)), c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.2 * (1 - litLow) * (1 - litOver * 0.7); return sky.sun[0] > 295 ? { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c } : { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c }; })() : null;
-  const drawn = [], person = (x, y, o) => { if (sunL) o = Object.assign({ light: sunL }, o); vilPerson(ctx, x, y, o); drawn.push({ x, y, o }); };
+  const hoodsUp = (wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25;      // (in rain and in snow whoever is out in the town has his hood up, as in the province: all but the master, who goes bareheaded under his laurel)
+  const drawn = [], person = (x, y, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (hoodsUp && !o.hood && !o.laurel) o = Object.assign({}, o, { hood: typeof shade === 'function' && o.tunic ? shade(o.tunic, 0.62) : '#5a4a38' }); vilPerson(ctx, x, y, o); drawn.push({ x, y, o }); };
   // Whoever is standing about, and not walking, turns to the lanista when he comes near.
   const toHim = (x, y) => !vil.inside && !vil.enter && Math.hypot(vil.x - x, vil.y - y) < 24 && Math.hypot(vil.x - x, vil.y - y) > 3 ? faceOf(vil.x - x, vil.y - y, 'down') : null;
   const folk = vil.npcs.slice(0, abroad).map(n => ({ y: n.y, draw: () => { const f = n.path ? null : toHim(n.x, n.y); person(n.x, n.y, f ? Object.assign({}, n, { face: f }) : n); } }));
