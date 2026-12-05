@@ -659,7 +659,7 @@ function villageLayer() {
         const eave = m === 5 && at(x, y + 1) !== 5, ridge = m === 1 && at(x, y + 1) === 5;
         if (v > (eave ? 0.45 : m === 5 ? 0.94 : 0.985)) continue;      // a tile showing through; and most of the eave
         a = 0.97; c = ridge || (m === 1 && at(x, y - 1) !== 1) ? [255, 255, 255] : m === 1 ? [247, 250, 253] : v < 0.25 ? [214, 223, 236] : [228, 235, 244];
-      } else if (m === 3) { if (v < 0.72) { a = 0.88; c = [240, 244, 250]; } }
+      } else if (m === 3) { const edge = at(x, y + 1) !== 3; if (v < (edge ? 0.3 : 0.95)) { a = 0.92; c = at(x, y - 1) !== 3 ? [255, 255, 255] : [240, 244, 250]; } }      // an awning: under it but for its front edge, where the stripes show, and a thread of them here and there
       else if (m === 4) { if (at(x, y - 1) !== 4 || (at(x - 1, y) !== 4 && v < 0.7) || v < 0.14) a = 0.92; }
       else if (m === 6) { if ((y & 3) !== 3 && v < 0.9) { a = 0.9; c = [242, 246, 250]; } }      // a bed of the garden: under it, but for the dark of its furrows
       else if (m === 0) {
