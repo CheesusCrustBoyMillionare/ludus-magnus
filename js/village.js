@@ -650,6 +650,9 @@ function villageLayer() {
       if (r >= 172 && r <= 222 && r - b >= 16 && r - b <= 42 && g <= r && g >= b) return 3;
       return 0; };
     const at = (x, y) => cover[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
+    // Where it has been trodden away, in a street or on the stones: in patches that run into one another, wider than
+    // they are deep, and not in blocks (0 to 1, changing slowly from one dot to the next).
+    const trod = (x, y, seed) => { const fx = x / 7, fy = y / 4, x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, w = fy - y0, su = u * u * (3 - 2 * u), sw = w * w * (3 - 2 * w), p = wildHash(x0, y0, seed), q = wildHash(x0 + 1, y0, seed), r = wildHash(x0, y0 + 1, seed), s = wildHash(x0 + 1, y0 + 1, seed); return (p + (q - p) * su) * (1 - sw) + (r + (s - r) * su) * sw; };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const m = cover[y * W + x], v = wildHash(x, y, 1640); let a = 0, c = [247, 250, 253];
       if (m === 1 || m === 5) {
@@ -662,8 +665,8 @@ function villageLayer() {
       else if (m === 0) {
         const k = ground(x, y);
         if (k === 1) { if (v > 0.978) continue; const i = (y * S * W * S + x * S) * 4, lum = 0.3 * src[i] + 0.59 * src[i + 1] + 0.11 * src[i + 2], t = Math.max(0, Math.min(1, (lum - 98) / 20)); a = 0.95; c = [200 + 47 * t, 212 + 38 * t, 230 + 23 * t]; if (t > 0.9 && wildHash(x >> 1, y, 1642) > 0.93) c = [226, 234, 244]; }
-        else if (k === 2) { const tr = wildHash(x >> 2, y >> 1, 1643); if (tr < 0.46) { a = 0.82; c = [238, 242, 247]; } else if (tr < 0.62) { a = 0.42; c = [238, 242, 247]; } }
-        else if (k === 3) { if (wildHash(x >> 2, y >> 1, 1644) < 0.6) { a = 0.86; c = [240, 244, 249]; } }
+        else if (k === 2) { const tr = trod(x, y, 1643) * 0.8 + v * 0.2; a = 0.82 * Math.max(0, Math.min(1, (0.6 - tr) / 0.16)); c = [238, 242, 247]; }
+        else if (k === 3) { const tr = trod(x, y, 1644) * 0.8 + v * 0.2; a = 0.86 * Math.max(0, Math.min(1, (0.64 - tr) / 0.16)); c = [240, 244, 249]; }
         else if (k === 4) { if (y > 0 && ground(x, y - 1) !== 4) a = 0.94; else if (v < 0.16) a = 0.8; }
       }
       if (!a) continue;
