@@ -88,7 +88,8 @@ function* provLandSteps(fresh, se) {
   // what is grown on each plot, and what divides it from the next
   const crop = (tx, ty) => Math.floor(h(Math.floor(tx / 4), Math.floor(ty / 3), 71) * 11), walled = (tx, ty) => h(Math.floor(tx / 4), Math.floor(ty / 3), 72) > 0.6;
   // Each region's grass, meadow and woodland floor has a colour of its own; where two regions meet the line between
-  // them is ragged, so that one country runs into the next instead of stopping at a fence.
+  // them is ragged (regT: which country each tile is), and the colours are mixed across it (regW, below), so that one
+  // country runs into the next instead of stopping at a fence, or in a litter of squares of the two colours.
   const REG_NAMES = WILD_REGIONS.map(q => q.name), regT = new Uint8Array(TW * TH);
   for (let ty = 0; ty < TH; ty++) { if (!(ty & 15)) yield; for (let tx = 0; tx < TW; tx++) regT[ty * TW + tx] = REG_NAMES.indexOf(wildRegion(tx * 10 + 5 + (wildNoise(tx / 6, ty / 6, 801) - 0.5) * 220 + (wildNoise(tx / 2, ty / 2, 803) - 0.5) * 70 + (h(tx, ty, 805) - 0.5) * 50, ty * 10 + 5 + (wildNoise(tx / 6, ty / 6, 802) - 0.5) * 220 + (wildNoise(tx / 2, ty / 2, 804) - 0.5) * 70 + (h(ty, tx, 806) - 0.5) * 50)); }
   const GROUND = {
@@ -96,6 +97,39 @@ function* provLandSteps(fresh, se) {
     'Greywood': ['#74905a', '#7e9a62', '#52705a', '#88925f'], 'The Quarry Hills': ['#8c9a50', '#96a458', '#627a3e', '#9b9865'], 'The High Fells': ['#7c9462', '#869e6a', '#4f7448', '#868e61'],
     'The Barrow Downs': ['#6c9246', '#769c4e', '#4c7238', '#819253'], 'Blackmere': ['#6a8a52', '#74945a', '#4a6a48', '#848e59'],
   };
+  // How much of each country a tile is (regW, a list to each country): the countries of the tiles round it, taken over
+  // five tiles every way, so that from one country to the next it goes over a little at a time, across a hundred paces.
+  // The ground is coloured by it; and so is whatever a country lays over its ground, its water or its woods (shareOf),
+  // so that nothing of a country's stops at a line.
+  const regW = REG_NAMES.map(() => new Float32Array(TW * TH));
+  { const rows = new Uint8Array(TW * TH), cl = (v, n) => (v < 0 ? 0 : v >= n ? n - 1 : v);
+    for (let r = 0; r < REG_NAMES.length; r++) {
+      for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { let n = 0; for (let d = -5; d <= 5; d++) if (regT[ty * TW + cl(tx + d, TW)] === r) n++; rows[ty * TW + tx] = n; }
+      for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { let n = 0; for (let d = -5; d <= 5; d++) n += rows[cl(ty + d, TH) * TW + tx]; regW[r][ty * TW + tx] = n / 121; }
+      yield;
+    } }
+  // (the same for some of the countries together, read between the tiles: nothing where there is none of them, 1 where
+  // there is nothing else, and between the two a little steeper in the middle than it is counted, so that it has two ends)
+  const shareOf = names => {
+    const W = new Float32Array(TW * TH); for (const n of names) { const src = regW[REG_NAMES.indexOf(n)]; for (let i = 0; i < W.length; i++) W[i] += src[i]; }
+    const of = (ax, ay) => W[(ay < 0 ? 0 : ay >= TH ? TH - 1 : ay) * TW + (ax < 0 ? 0 : ax >= TW ? TW - 1 : ax)];
+    const f = (X, Y) => { const u = X / 10 - 0.5, v = Y / 10 - 0.5, x0 = Math.floor(u), y0 = Math.floor(v), fu = u - x0, fv = v - y0, q = (of(x0, y0) * (1 - fu) + of(x0 + 1, y0) * fu) * (1 - fv) + (of(x0, y0 + 1) * (1 - fu) + of(x0 + 1, y0 + 1) * fu) * fv; return q <= 0.001 ? 0 : q >= 0.999 ? 1 : q * q * (3 - 2 * q); };
+    f.of = of;
+    return f;
+  };
+  // the colour of the ground of a tile, of one of four sorts (0 grass, 1 meadow, 2 the floor of a wood, 3 hill): its
+  // country's own, or where countries meet, so much of each
+  const groundRGB = REG_NAMES.map(n => GROUND[n].map(c => { const v = parseInt(c.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; })), groundMixed = [[], [], [], []];
+  const groundOf = (q, i) => {
+    let c = groundMixed[q][i]; if (c) return c;
+    const own = regT[i];
+    if (regW[own][i] >= 0.999) c = GROUND[REG_NAMES[own]][q];
+    else { let r = 0, g = 0, b = 0; for (let n = 0; n < REG_NAMES.length; n++) { const w = regW[n][i]; if (w > 0) { const p = groundRGB[n][q]; r += p[0] * w; g += p[1] * w; b += p[2] * w; } } c = '#' + ((1 << 24) | (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)).toString(16).slice(1); }
+    return (groundMixed[q][i] = c);
+  };
+  // which country's wood a tile of wood is: its own, or where countries meet, one or another of them by lot, as often
+  // as the tile is of each; so that one wood thins out into the next, and its trees do not stop at a line either
+  const woodReg = (tx, ty) => { const i = ty * TW + tx, own = regT[i]; if (regW[own][i] >= 0.999) return REG_NAMES[own]; let r = h(tx, ty, 1961), q = 0; for (; q < REG_NAMES.length - 1; q++) { r -= regW[q][i]; if (r < 0) break; } return REG_NAMES[q]; };
   // The ground under the mountains is not one grey from end to end. Along the edge of a range it is the turf of the hill
   // country it rises out of, and it goes over to bare rock, in the rock of its own country, only as the range deepens:
   // so the land round a range runs up into it, and there is no line where the green stops. How far in a tile is (in
@@ -127,16 +161,20 @@ function* provLandSteps(fresh, se) {
   const peakMix = {};
   const amongPeaks = (tx, ty) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = tx + dx, y = ty + dy; if (x >= 0 && y >= 0 && x < TW && y < TH && pkIn[y * TW + x]) return true; } return false; };
   const peakPair = (tx, ty) => { const reg = REG_NAMES[regT[ty * TW + tx]], g = GROUND[reg]; return g ? [g[3], PEAK_ROCK[reg] || TILE_COL[T_PEAK]] : [TILE_COL[T_PEAK], TILE_COL[T_PEAK]]; };
-  const ground = (k, tx, ty) => { tx = Math.max(0, Math.min(TW - 1, tx)); ty = Math.max(0, Math.min(TH - 1, ty)); const reg = REG_NAMES[regT[ty * TW + tx]], g = GROUND[reg]; return !g ? TILE_COL[k] : k === T_GRASS ? g[0] : k === T_MEADOW ? g[1] : k === T_FOREST ? g[2] : k === T_HILL ? g[3] : k === T_PEAK ? (pr => mixHex(pr[0], pr[1], bare(tx, ty)))(peakPairS(tx, ty)) : TILE_COL[k]; };
+  const ground = (k, tx, ty) => { tx = Math.max(0, Math.min(TW - 1, tx)); ty = Math.max(0, Math.min(TH - 1, ty)); const i = ty * TW + tx; return k === T_GRASS ? groundOf(0, i) : k === T_MEADOW ? groundOf(1, i) : k === T_FOREST ? groundOf(2, i) : k === T_HILL ? groundOf(3, i) : k === T_PEAK ? (pr => mixHex(pr[0], pr[1], bare(tx, ty)))(peakPairS(tx, ty)) : TILE_COL[k]; };
   // The ground a road runs over is that of the country it crosses: turf in the fields, and where it climbs through the
   // hills, theirs. (The ribbon of the road cuts the corners of the squares it is reckoned in, and what shows in those
   // corners should be the hillside, not a patch of lawn: least of all in winter, when the one is white and the other green.)
+  // The same through a marsh or a wood, over sand or a water meadow: where most of what lies round a stretch of road is
+  // one of those, the road lies on that, and not on a row of squares of lawn laid through it.
   const underAt = new Int8Array(TW * TH).fill(-1);
-  const roadUnder = (tx, ty) => { const i = ty * TW + tx; if (underAt[i] >= 0) return underAt[i]; let hill = 0, n = 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = at(tx + dx, ty + dy); if ((!dx && !dy) || o === T_ROAD || o === T_BRIDGE || o === T_WATER) continue; n++; if (o === T_HILL || o === T_PEAK) hill++; }
-    return (underAt[i] = n && hill * 2 > n ? T_HILL : T_GRASS); };
+  const roadUnder = (tx, ty) => { const i = ty * TW + tx; if (underAt[i] >= 0) return underAt[i]; const of = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; let n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = at(tx + dx, ty + dy); if ((!dx && !dy) || o === T_ROAD || o === T_BRIDGE || o === T_WATER) continue; n++; of[o === T_PEAK ? T_HILL : o]++; }
+    let under = T_GRASS; for (const k of [T_HILL, T_MARSH, T_FOREST, T_SAND, T_MEADOW]) if (of[k] * 2 > n) under = k;
+    return (underAt[i] = under); };
   const col = (k, tx, ty) => k === T_WATER ? (deep(tx, ty) ? '#3f7dab' : '#5a9cc6') : k === T_BRIDGE ? '#5a9cc6' : tint(ground(k === T_ROAD ? roadUnder(tx, ty) : k, tx, ty), tone(tx, ty));
 
+  const alike = (c1, c2) => { const p = parseInt(c1.slice(1), 16), q = parseInt(c2.slice(1), 16); return Math.abs((p >> 16) - (q >> 16)) <= 2 && Math.abs(((p >> 8) & 255) - ((q >> 8) & 255)) <= 2 && Math.abs((p & 255) - (q & 255)) <= 2; };
   for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
     const k = at(tx, ty), x = tx * 10, y = ty * 10, base = col(k, tx, ty);
     R(x, y, 10, 10, base);
@@ -160,7 +198,7 @@ function* provLandSteps(fresh, se) {
       if (wet(o) !== wet(k)) return;      // where land meets water the line between them is drawn all in one piece, later (the shore, below)
       const oc = col(o, tx + dx, ty + dy);
       if (o === k) {                             // the same ground in another shade: the two run together
-        if (oc === base || k === T_WATER) return;
+        if (oc === base || k === T_WATER || alike(oc, base)) return;      // (nor where the two can hardly be told apart, as where one country's ground is going over to the next's a little with every tile)
         for (let i = 0; i < 7; i++) { const q = Math.floor(h(tx + i, ty, 840 + n) * 9), inn = Math.floor(h(tx, ty + i, 844 + n) * h(tx + i, ty + n, 848) * 7), sw = 1 + Math.floor(h(tx + i, ty + i, 852 + n) * 3); R(dx ? x + (dx > 0 ? 9 - inn - (sw > 1 ? 1 : 0) : inn) : x + q, dy ? y + (dy > 0 ? 9 - inn : inn) : y + q, dx ? (sw > 1 ? 2 : 1) : sw, dx ? (sw > 2 ? 2 : 1) : 1, oc); }
         return;
       }
@@ -253,22 +291,69 @@ function* provLandSteps(fresh, se) {
   const sdS = new Float32Array(TW * TH), clT = (v, n) => (v < 0 ? 0 : v >= n ? n - 1 : v);
   for (let ty = 0; ty < TH; ty++) { if (!(ty & 15)) yield; for (let tx = 0; tx < TW; tx++) { let sum = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) sum += Math.min(9, shoreD[clT(ty + dy, TH) * TW + clT(tx + dx, TW)]); sdS[ty * TW + tx] = sum / 25 + (wildNoise(tx / 4, ty / 4, 1030) - 0.5) * 1.6; } }
   // (the same between tiles: u and v in tiles, a tile's own depth at the middle of it)
+  const nzT = new Float32Array(TW * TH).fill(-1), nzOf = (ax, ay) => { const i = clT(ay, TH) * TW + clT(ax, TW); return nzT[i] >= 0 ? nzT[i] : (nzT[i] = wildNoise(clT(ax, TW) / 6, clT(ay, TH) / 6, 311)); };      // how light or dark a tile of water lies (see the water, below)
+  const NZ_LT = [], NZ_DK = []; for (let q = 0; q <= 18; q++) { NZ_LT.push('rgba(255,255,255,' + (q / 250).toFixed(3) + ')'); NZ_DK.push('rgba(0,20,60,' + (q / 250).toFixed(3) + ')'); }
   const sdAt = (u, v) => { const x0 = Math.floor(u), y0 = Math.floor(v), fu = u - x0, fv = v - y0, g = (ax, ay) => sdS[clT(ay, TH) * TW + clT(ax, TW)]; return (g(x0, y0) * (1 - fu) + g(x0 + 1, y0) * fu) * (1 - fv) + (g(x0, y0 + 1) * (1 - fu) + g(x0 + 1, y0 + 1) * fu) * fv; };
   const seaAt = (tx, ty) => tx < 16 || !!seaM[ty * TW + tx] || wildRegion(tx * 10 + 5, ty * 10 + 5) === 'The Salt Shore';
   const COLD = ['The High Fells', 'The Barrow Downs', 'The Quarry Hills'];
+  // What a country does to its water, its marsh and its wood does not stop at the line where the country ends: a stain
+  // laid on every tile to one side of that line made a stair of the colour across a lake. It is laid by how much of the
+  // country a spot is (shareOf, above: none of it well outside, all of it well inside, and going over between the two
+  // across a hundred paces), and across a tile a little at a time, in squares of two dots (stainOn, washOn).
+  const peatAt = shareOf(['Blackmere']), coldAt = shareOf(COLD);
+  // how much of such a stain a tile has: none of it (0), all of it (1), or so much at each of its twenty-five squares
+  const stainOn = (fade, x, y) => {
+    const tx = Math.floor((x + 5) / 10), ty = Math.floor((y + 5) / 10); let lo = 1, hi = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = fade.of(tx + dx, ty + dy); if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (hi <= 0.001) return 0; if (lo >= 0.999) return 1;
+    const S = new Float32Array(25); lo = 1; hi = 0;
+    for (let sy = 0; sy < 5; sy++) for (let sx = 0; sx < 5; sx++) { const v = S[sy * 5 + sx] = fade(x + sx * 2 + 1, y + sy * 2 + 1); if (v < lo) lo = v; if (v > hi) hi = v; }
+    return hi <= 0 ? 0 : lo >= 1 ? 1 : S;
+  };
+  // and the stain laid on the tile, as strong at each square as that says: in sixteen strengths, a square here and there
+  // a step up or down from what it should be, so that the steps do not show as bands
+  const washStep = (S, x, y, sx, sy) => (S === 1 ? 16 : Math.max(0, Math.min(16, Math.round(S[sy * 5 + sx] * 16 + (h(x + sx * 2, y + sy * 2, 1933) - 0.5) * 0.9))));
+  const washOn = (x, y, rgb, a0, S) => {
+    if (S === 0) return;
+    if (S === 1) { R(x, y, 10, 10, `rgba(${rgb},${a0})`); return; }
+    for (let sy = 0; sy < 5; sy++) { let from = 0, was = 0;
+      for (let sx = 0; sx <= 5; sx++) { const q = sx < 5 ? washStep(S, x, y, sx, sy) : 0; if (q !== was) { if (was) R(x + from * 2, y + sy * 2, (sx - from) * 2, 2, `rgba(${rgb},${(a0 * was / 16).toFixed(3)})`); from = sx; was = q; } } }
+  };
+  // A patch of something on the ground (mud in a marsh, a burn in a wood, shingle on a beach) is so many tiles of it, but
+  // it is not laid by the tile. How much of it a spot has is taken between the middles of the tiles round it, a little
+  // unevenly: so a patch is a blot with a soft edge, which keeps inside its own tiles, and two tiles of it side by side
+  // run together. (has: whether a tile is one of the patch. It is laid on each tile for itself, the tile beside the
+  // patch too, which has a corner of it where two of the patch's tiles meet round it.)
+  const nineOf = (tx, ty, has) => { const g = []; let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = has(tx + dx, ty + dy) ? 1 : 0; g.push(v); n += v; } g.n = n; return g; };
+  const amid = (g, px, py) => { const u = px / 10 + 0.5, v = py / 10 + 0.5, x0 = Math.floor(u), y0 = Math.floor(v), fu = u - x0, fv = v - y0; return (g[y0 * 3 + x0] * (1 - fu) + g[y0 * 3 + x0 + 1] * fu) * (1 - fv) + (g[y0 * 3 + 3 + x0] * (1 - fu) + g[y0 * 3 + 4 + x0] * fu) * fv; };      // (px, py: a spot of the middle tile of the nine, 0 to 10 each way)
+  const softIn = (x, y, tx, ty, has, rgb, a0, seed) => {
+    const g = nineOf(tx, ty, has); if (!g.n) return;
+    if (g.n === 9) { R(x, y, 10, 10, `rgba(${rgb},${a0})`); return; }
+    for (let sy = 0; sy < 5; sy++) { let from = 0, was = 0;
+      for (let sx = 0; sx <= 5; sx++) { let q = 0; if (sx < 5) { const t = Math.max(0, Math.min(1, (amid(g, sx * 2 + 1, sy * 2 + 1) + (wildNoise((x + sx * 2) / 5, (y + sy * 2) / 5, seed) - 0.5) * 0.3 - 0.5) / 0.3)); q = Math.round(t * t * (3 - 2 * t) * 8); }
+        if (q !== was) { if (was) R(x + from * 2, y + sy * 2, (sx - from) * 2, 2, `rgba(${rgb},${(a0 * was / 8).toFixed(3)})`); from = sx; was = q; } } }
+  };
+  // (and the same for standing water, which has an edge: at each dot all of it or none, a darker rim to it, and lighter out in the middle. cols: rim, water, the middle.)
+  const poolIn = (x, y, tx, ty, has, cols, seed) => {
+    const g = nineOf(tx, ty, has); if (!g.n) return;
+    for (let py = 0; py < 10; py++) { let from = 0, was = null;
+      for (let px = 0; px <= 10; px++) { let c = null; if (px < 10) { const F = g.n === 9 ? 1 : amid(g, px + 0.5, py + 0.5) + (wildNoise((x + px) / 4, (y + py) / 4, seed) - 0.5) * 0.24; c = F > 0.84 ? cols[2] : F > 0.6 ? cols[1] : F > 0.5 ? cols[0] : null; }
+        if (c !== was) { if (was) R(x + from, y + py, px - from, 1, was); from = px; was = c; } } }
+  };
   // The colour of water so deep, in that country: blue, darker as it shelves, the bottom showing green through the
-  // shallows, and going dark over the deeps. (stained: with what the country does to its water laid on too, the peat of
-  // Blackmere or the cold of the high ground. Where a whole tile of water is painted that is laid over it afterwards.)
-  const waterRGB = (depth, sea, reg, stained) => {
+  // shallows, and going dark over the deeps. (pe, co: how much of Blackmere's peat is in it, and of the cold of the high
+  // ground, from none to all: see shareOf. The peat hides the bottom. stained: with the two of them laid on as well; where
+  // a whole tile of water is painted they are laid over it afterwards.)
+  const waterRGB = (depth, sea, pe, co, stained) => {
     const dt = Math.max(0, Math.min(1, (depth - 1.7) / 2.4)), c = [90 - 27 * dt, 156 - 31 * dt, 198 - 27 * dt], mix = (r, g, b2, f) => { c[0] += (r - c[0]) * f; c[1] += (g - c[1]) * f; c[2] += (b2 - c[2]) * f; };
-    if (depth < 1.6 && reg !== 'Blackmere') { const f = Math.min(1, (1.6 - depth) / 1.2) * (sea ? 0.22 : 0.14); if (sea) mix(130, 228, 206, f); else mix(170, 218, 200, f); }
+    if (depth < 1.6) { const f = Math.min(1, (1.6 - depth) / 1.2) * (sea ? 0.22 : 0.14) * (1 - pe); if (sea) mix(130, 228, 206, f); else mix(170, 218, 200, f); }
     else if (depth > 2.6) mix(8, 24, 70, Math.min(0.26, (depth - 2.6) * 0.05));
-    if (stained) { if (reg === 'Blackmere') mix(58, 62, 28, 0.32); else if (!sea && COLD.includes(reg)) mix(214, 228, 242, 0.14); }
+    if (stained) { mix(58, 62, 28, 0.32 * pe); if (!sea) mix(214, 228, 242, 0.14 * co); }
     return c;
   };
   const hexOf = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-  const waterHexes = {};      // (in steps of a quarter, so that the colours stay few)
-  const waterHex = (depth, sea, reg, stained) => { const q = Math.round(Math.max(0, Math.min(9.5, depth)) * 4), key = q + (sea ? 's' : 'f') + (reg === 'Blackmere' ? 'b' : stained && !sea && COLD.includes(reg) ? 'c' : '') + (stained ? 1 : 0); return waterHexes[key] || (waterHexes[key] = hexOf(waterRGB(q / 4, sea, reg, stained))); };
+  const waterHexes = {};      // (in steps of a quarter, and of an eighth of the peat and the cold, so that the colours stay few)
+  const waterHex = (depth, sea, pe, co, stained) => { const q = Math.round(Math.max(0, Math.min(9.5, depth)) * 4), p8 = Math.round(pe * 8), c8 = stained && !sea ? Math.round(co * 8) : 0, key = q + (sea ? 's' : 'f') + p8 + (stained ? 't' : 'u') + c8; return waterHexes[key] || (waterHexes[key] = hexOf(waterRGB(q / 4, sea, p8 / 8, c8 / 8, stained))); };
   // ---- the roads, each laid as one ribbon ----
   // A road is not a row of squares. The middle of each stretch is drawn a little toward its neighbours, so that a road
   // climbing across the grain of the map runs straight up the slant instead of in steps, and a corner is rounded; then
@@ -335,6 +420,61 @@ function* provLandSteps(fresh, se) {
     } }
   }
   const zq = (v, n) => Math.min(n - 1, Math.max(0, Math.floor(((v - 0.5) * 2.4 + 0.5) * n)));      // which of n kinds a stretch of country is
+  // The line the shore is drawn by (see the shore, below, where it is used: wv says how wet each tile is). It stands here
+  // because the sand is painted before the shore, and lies wet along the same line.
+  let lieX = NaN, lieY = NaN, lieU = 0, lieV = 0;      // (the spot last asked about, and where it was carried to: asked about again at once, of other ground, it is not worked out twice)
+  const lieOf = wv => (px, py) => {      // more than nothing: water
+    if (px !== lieX || py !== lieY) {
+    // (It is carried aside by three swings together, a long one, a middling one and a short. They were two, and small:
+    // the line was seldom more than a dot and a half from where the tiles had it, and a straight reach of coast, fifty
+    // paces of it on the Salt Shore, stayed as good as ruled. They are larger now, two or three dots as a rule, and held
+    // in as they grow: however the three fall together the line is never carried more than 0.37 of a tile, whichever
+    // way. That is the most it can be for the middle of a tile never to come out on the wrong side of the line, even
+    // at a corner with water on three sides of it; so nobody stands further into the water than its edge.)
+    const wu = (wildNoise(px / 34, py / 34, 1901) - 0.5) * 0.88 + (wildNoise(px / 15, py / 15, 1905) - 0.5) * 0.64 + (wildNoise(px / 7, py / 7, 1903) - 0.5) * 0.32, wv2 = (wildNoise(px / 34, py / 34, 1902) - 0.5) * 0.88 + (wildNoise(px / 15, py / 15, 1906) - 0.5) * 0.64 + (wildNoise(px / 7, py / 7, 1904) - 0.5) * 0.32;
+    // (And a fourth, which is not left to chance: a slow swell along the shore, some fifty paces from crest to crest, so
+    // that where the other three all happen to lie flat together a straight reach still goes in and out.)
+    const su = wu + 0.24 * Math.sin(py / 8 + px * 0.045), sv = wv2 + 0.24 * Math.sin(px / 8 + py * 0.045 + 2);      // (its crests lie a little aslant, so that they do not run in rows)
+    const far = Math.hypot(su, sv), held = far > 1e-6 ? 0.37 * Math.tanh(far / 0.3) / far : 1;
+    lieX = px; lieY = py; lieU = px / 10 - 0.5 + su * held; lieV = py / 10 - 0.5 + sv * held;
+    }
+    const u = lieU, v = lieV, x0 = Math.floor(u), y0 = Math.floor(v), fu = u - x0, fv = v - y0;
+    return (wv(x0, y0) * (1 - fu) + wv(x0 + 1, y0) * fu) * (1 - fv) + (wv(x0, y0 + 1) * (1 - fu) + wv(x0 + 1, y0 + 1) * fu) * fv - 0.46;
+  };
+  // How wet the ground lies beside water: the share of the tiles round a tile that are water (wetB), read between the
+  // tiles along that same wandering line (lieB). It is for the sand, which is dark where the last wave ran up it.
+  const wetB = new Float32Array(TW * TH);
+  for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (L.t[clT(ty + dy, TH) * TW + clT(tx + dx, TW)] === T_WATER) n++; wetB[ty * TW + tx] = n / 9; }
+  const lieB = lieOf((ax, ay) => wetB[clT(ay, TH) * TW + clT(ax, TW)]);
+  // What sort of marsh each tile of marsh is (as the marsh has it, below), known before any of it is painted: 0 a mere of
+  // open water, 1 a reedbed, 2 a mudflat, 3 a carr, 4 a sedge moor, 5 a quaking bog, 6 a salting, 7 plain marsh (and what
+  // is not marsh, -1). The meres are the marsh's own pools (mereT).
+  const marshK = new Int8Array(TW * TH).fill(-1), mereT = new Uint8Array(TW * TH);
+  for (let i = 0; i < TW * TH; i++) { if (L.t[i] !== T_MARSH) continue; const ax = i % TW, ay = (i - ax) / TW, salt = ax < 30 || wildRegion(ax * 10 + 5, ay * 10 + 5) === 'The Salt Shore'; marshK[i] = h(ax, ay, 1041) < 0.7 ? (salt ? 6 : zq(wildNoise(ax / 7, ay / 7, 1040), 6)) : 7; if (marshK[i] === 0) mereT[i] = 1; }
+  const marshIs = q => (ax, ay) => marshK[clT(ay, TH) * TW + clT(ax, TW)] === q;
+  const shingleAt = (ax, ay) => { if (at(ax, ay) !== T_SAND) return false; const v = h(ax, ay, 330), s2 = h(ax, ay, 986); return v <= 0.718 && v >= 0.07 && s2 < 0.75 && zq(wildNoise(ax / 6, ay / 6, 985), 5) === 1; };      // a tile of sand that is a beach of shingle (as the sand has it, below)
+  // Their water is darker in Blackmere, and goes over to that across the border like everything else the country does
+  // to its water (see shareOf). Three colours: the rim, the water, and the light on it.
+  const POOLS = [['#3d5a52', '#4f7470', '#7a9a98'], ['#34504a', '#44665e', '#6a8a82']], poolSet = {};
+  const poolCols = (x, y) => { const q = Math.round(peatAt(x + 5, y + 5) * 8); return poolSet[q] || (poolSet[q] = POOLS[0].map((c, i) => mixHex(c, POOLS[1][i], q / 8))); };
+  // Where a pool lies against a lake or the river it is one water with it (the shore draws no line between them), and
+  // the one colour goes over to the other across the join, half and half where they meet: not the pool's dark water up
+  // to the side of a square and the lake's blue beyond it. (lakeShare: how much of the lake's colour a spot has, by how
+  // far it is past the join, into the lake or back into the pool: never more than a tile either way.)
+  let nearD = 0;
+  const rgbOf = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255); };
+  const roundOf = (tx, ty, ok) => { const out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const ax = tx + dx, ay = ty + dy; if ((dx || dy) && ax >= 0 && ay >= 0 && ax < TW && ay < TH && ok(ay * TW + ax)) out.push(ay * TW + ax); } return out; };      // the tiles round a tile that will do
+  const nearestOf = (list, cx, cy) => { let bj = -1; nearD = 1e9; for (const j of list) { const ax = (j % TW) * 10, ay = ((j - j % TW) / TW) * 10, d = Math.hypot(Math.max(ax - cx, 0, cx - ax - 10), Math.max(ay - cy, 0, cy - ay - 10)); if (d < nearD) { nearD = d; bj = j; } } return bj; };      // which of them is nearest a spot (and how far: nearD)
+  const lakeShare = (past, cx, cy) => { const r = 8 + (wildNoise(cx / 12, cy / 12, 1942) - 0.5) * 4, t = Math.max(0, Math.min(1, (past + r) / (2 * r))); return t * t * (3 - 2 * t); };
+  const lakeCols = new Map(), lakeCol = j => { let o = lakeCols.get(j); if (!o) { const ax = j % TW, ay = (j - ax) / TW, hex = hexOf(waterRGB(sdS[j], seaAt(ax, ay), peatAt(ax * 10 + 5, ay * 10 + 5), coldAt(ax * 10 + 5, ay * 10 + 5), true)); lakeCols.set(j, o = { hex, rgb: rgbOf(hex) }); } return o; };      // the colour of a tile of open water, taken as one
+  const lakeInto = (tx, ty, x, y) => {      // on a pool: the lake's colour, coming a little way into it
+    const waters = roundOf(tx, ty, j => L.t[j] === T_WATER); if (!waters.length) return;
+    for (let sy = 0; sy < 5; sy++) for (let sx = 0; sx < 5; sx++) { const cx = x + sx * 2 + 1, cy = y + sy * 2 + 1, j = nearestOf(waters, cx, cy), q = Math.round(lakeShare(-nearD, cx, cy) * 16); if (q > 0) R(x + sx * 2, y + sy * 2, 2, 2, `rgba(${lakeCol(j).rgb},${(q / 16).toFixed(3)})`); }
+  };
+  const poolInto = (tx, ty, x, y) => {      // on the lake: the pool's colour, going a little way out into it
+    const meres = roundOf(tx, ty, j => mereT[j]); if (!meres.length) return;
+    for (let sy = 0; sy < 5; sy++) for (let sx = 0; sx < 5; sx++) { const cx = x + sx * 2 + 1, cy = y + sy * 2 + 1, j = nearestOf(meres, cx, cy), q = Math.round((1 - lakeShare(nearD, cx, cy)) * 16); if (q > 0) R(x + sx * 2, y + sy * 2, 2, 2, `rgba(${rgbOf(poolCols((j % TW) * 10, ((j - j % TW) / TW) * 10)[1])},${(q / 16).toFixed(3)})`); }
+  };
   for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
     const k = at(tx, ty), a = h(tx, ty, 40), b = h(tx, ty, 41); let x = tx * 10, y = ty * 10;
     if (k === T_ROAD || k === T_BRIDGE) {
@@ -385,21 +525,28 @@ function* provLandSteps(fresh, se) {
         }
       }
     } else if (k === T_WATER) {
-      const dp = deep(tx, ty), nz = wildNoise(tx / 6, ty / 6, 311), reg = wildRegion(x + 5, y + 5), sea = tx < 16 || reg === 'The Salt Shore' || !!seaM[ty * TW + tx];
+      const dp = deep(tx, ty), nz = nzOf(tx, ty), reg = wildRegion(x + 5, y + 5), sea = tx < 16 || reg === 'The Salt Shore' || !!seaM[ty * TW + tx];
+      const Sp = stainOn(peatAt, x, y), Sc = sea ? 0 : stainOn(coldAt, x, y), even = Sp === 0 || Sp === 1, peC = even ? Sp : Sp[12];      // how much of the peat and of the cold this water has, square by square (see shareOf)
       const sd = Math.min(9, shoreD[ty * TW + tx]);
       const sdA = sdS[ty * TW + tx];      // the depth, smoothed, so that it shelves and does not step
       // Its colour is shaded across the tile toward the depths of the tiles round it, a little at a time and unevenly, so
       // that the water darkens out from the shore and no square of it shows. (Where it is all one depth, it is one colour.)
       { let lo = 99, hi = -99; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = sdS[clT(ty + dy, TH) * TW + clT(tx + dx, TW)]; if (q < lo) lo = q; if (q > hi) hi = q; }
-        if (hi - lo < 0.2 || lo > 7.9) R(x, y, 10, 10, waterHex(sdA, sea, reg, false));
-        else for (let sy = 0; sy < 5; sy++) for (let sx = 0; sx < 5; sx++) R(x + sx * 2, y + sy * 2, 2, 2, waterHex(sdAt(tx + (sx * 2 + 1) / 10 - 0.5, ty + (sy * 2 + 1) / 10 - 0.5) + (h(tx * 5 + sx, ty * 5 + sy, 1931) - 0.5) * 0.35, sea, reg, false)); }
-      R(x, y, 10, 10, nz > 0.5 ? `rgba(255,255,255,${((nz - 0.5) * 0.14).toFixed(3)})` : `rgba(0,20,60,${((0.5 - nz) * 0.14).toFixed(3)})`);      // light and dark, so that no reach of it is one flat blue
+        if ((hi - lo < 0.2 || lo > 7.9) && (even || lo >= 1.6)) R(x, y, 10, 10, waterHex(sdA, sea, peC, 0, false));
+        else for (let sy = 0; sy < 5; sy++) for (let sx = 0; sx < 5; sx++) R(x + sx * 2, y + sy * 2, 2, 2, waterHex(sdAt(tx + (sx * 2 + 1) / 10 - 0.5, ty + (sy * 2 + 1) / 10 - 0.5) + (h(tx * 5 + sx, ty * 5 + sy, 1931) - 0.5) * 0.35, sea, even ? Sp : Sp[sy * 5 + sx], 0, false)); }
+      // light and dark, so that no reach of it is one flat blue: laid by quarters of the tile, each taken between this
+      // tile and those round it, so that it goes from the one to the other by half-steps too small to show as squares
+      { const qs = [0, 0, 0, 0]; let same = true;
+        for (let n = 0; n < 4; n++) { const ox = n & 1 ? 1 : -1, oy = n & 2 ? 1 : -1; qs[n] = Math.round(((nz * 0.75 + nzOf(tx + ox, ty) * 0.25) * 0.75 + (nzOf(tx, ty + oy) * 0.75 + nzOf(tx + ox, ty + oy) * 0.25) * 0.25 - 0.5) * 35); if (qs[n] !== qs[0]) same = false; }
+        if (same) { if (qs[0]) R(x, y, 10, 10, qs[0] > 0 ? NZ_LT[qs[0]] : NZ_DK[-qs[0]]); }
+        else for (let n = 0; n < 4; n++) if (qs[n]) R(x + (n & 1 ? 5 : 0), y + (n & 2 ? 5 : 0), 5, 5, qs[n] > 0 ? NZ_LT[qs[n]] : NZ_DK[-qs[n]]); }
       for (let q = 0, n = 1 + Math.floor(a * 3); q < n; q++) R(x + Math.floor(h(tx, ty, 312 + q) * 7), y + 1 + Math.floor(h(tx, ty, 316 + q) * 8), 2 + Math.floor(h(tx, ty, 320 + q) * 4), 1, dp ? '#5a9cc6' : '#8fc3e0');
-      if (reg === 'Blackmere') R(x, y, 10, 10, 'rgba(58,62,28,.32)');                                                      // peat water, brown as tea
-      else if (!sea && (reg === 'The High Fells' || reg === 'The Barrow Downs' || reg === 'The Quarry Hills')) R(x, y, 10, 10, 'rgba(214,228,242,.14)');      // cold water off the high ground
-      if (sdA < 1.6 && reg !== 'Blackmere') { for (let q = 0; q < 3; q++) R(x + Math.floor(h(tx, ty, 987 + q) * 8), y + Math.floor(h(tx, ty, 990 + q) * 9), 2, 1, sea ? 'rgba(226,210,150,.3)' : 'rgba(190,200,150,.25)'); }      // the bottom showing through the shallows
+      washOn(x, y, '58,62,28', 0.32, Sp);             // peat water, brown as tea
+      washOn(x, y, '214,228,242', 0.14, Sc);          // cold water off the high ground
+      if (sdA < 1.6) { for (let q = 0; q < 3; q++) if (h(tx, ty, 1936 + q) >= peC) R(x + Math.floor(h(tx, ty, 987 + q) * 8), y + Math.floor(h(tx, ty, 990 + q) * 9), 2, 1, sea ? 'rgba(226,210,150,.3)' : 'rgba(190,200,150,.25)'); }      // the bottom showing through the shallows
       else if (sdA > 2.6) { for (let q = 0; q < 4; q++) R(x + Math.floor(h(tx, ty, 993 + q) * 8), y + Math.floor(h(tx, ty, 997 + q) * 9), 3, 2, q % 2 ? 'rgba(8,24,70,.05)' : 'rgba(120,170,210,.05)'); }      // and going dark over the deeps
       if (b > 0.8) R(x + 5, y + 7, 3, 1, '#35709c');
+      poolInto(tx, ty, x, y);      // (a pool of the marsh beside it: one water with it)
       const e = h(tx, ty, 324), narrow = !sea && ((!wet(at(tx - 2, ty)) && !wet(at(tx + 2, ty))) || (!wet(at(tx, ty - 2)) && !wet(at(tx, ty + 2))));
       if (narrow && e > 0.9 && e <= 0.972) { for (let q = 0; q < 4; q++) R(x + 1 + Math.floor(h(tx, ty, 620 + q) * 6), y + 1 + q * 2 + Math.floor(h(tx, ty, 624 + q) * 2), 2 + Math.floor(h(tx, ty, 628 + q) * 3), 1, '#e6f3fa'); R(x + 3, y + 5, 2, 2, '#7d7a72'); }      // white water over stones
       else if (narrow && e < 0.05) { const bw = 4 + Math.floor(b * 4); R(x + 1, y + 4, bw, 3, '#d2c08a'); R(x + 2, y + 3, Math.max(1, bw - 2), 1, '#e0d09c'); R(x + 2, y + 5, 1, 1, '#a39a8a'); }                                                                              // a bar of gravel
@@ -431,7 +578,14 @@ function* provLandSteps(fresh, se) {
     else if (k === T_SAND) {
       const v = h(tx, ty, 330);
       if (a > 0.6) R(x + Math.floor(b * 8), y + Math.floor(a * 8), 2, 1, '#c2ad72');
-      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_WATER)) { R(x, y, 10, 10, 'rgba(110,85,40,.16)'); R(x + Math.floor(b * 5), y + 2 + Math.floor(a * 6), 4, 1, 'rgba(255,255,255,.28)'); }      // wet from the last wave
+      softIn(x, y, tx, ty, shingleAt, '120,120,116', 0.14, 1973);      // a beach of shingle is grey (its stones are set down below): a blot of it over the sand, not a square
+      // wet from the last wave: darkest at the water's edge and drying out up the beach, along the shore as it is really
+      // drawn; not a square of it to every tile that has water beside it
+      { let by = false; for (let dy = -1; dy <= 1 && !by; dy++) for (let dx = -1; dx <= 1; dx++) if (wetB[clT(ty + dy, TH) * TW + clT(tx + dx, TW)] > 0) { by = true; break; }
+        if (by) for (let sy = 0; sy < 5; sy++) { let from = 0, was = 0;
+          for (let sx = 0; sx <= 5; sx++) { let q = 0; if (sx < 5) { const t = Math.max(0, Math.min(1, (lieB(x + sx * 2 + 1, y + sy * 2 + 1) + 0.4) / 0.4)); q = Math.max(0, Math.min(8, Math.round(t * t * (3 - 2 * t) * 8 + (h(x + sx * 2, y + sy * 2, 1935) - 0.5) * 0.8))); }
+            if (q !== was) { if (was) R(x + from * 2, y + sy * 2, (sx - from) * 2, 2, `rgba(110,85,40,${(0.18 * was / 8).toFixed(3)})`); from = sx; was = q; } } }
+        if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_WATER)) R(x + Math.floor(b * 5), y + 2 + Math.floor(a * 6), 4, 1, 'rgba(255,255,255,.28)'); }
       if (v > 0.93) { const dw = 5 + Math.floor(b * 4), dx = x + Math.floor(a * (10 - dw)), dy = y + 4 + Math.floor(h(tx, ty, 331) * 3); R(dx, dy, dw, 2, '#e8d8a4'); R(dx + 1, dy - 1, dw - 2, 1, '#f0e2b4'); R(dx, dy + 2, dw + 1, 1, '#c2ad72'); if (b > 0.4) { R(dx + 2, dy - 3, 1, 2, '#9aa860'); R(dx + 4, dy - 2, 1, 1, '#9aa860'); } }      // a dune, with marram on it
       else if (v > 0.86) for (let q = 0; q < 2 + Math.floor(b * 3); q++) { const gx = x + 1 + Math.floor(h(tx, ty, 332 + q) * 8), gy = y + 3 + Math.floor(h(tx, ty, 336 + q) * 5); R(gx, gy, 1, 3, '#9aa860'); R(gx + (q % 2 ? 1 : -1), gy - 1, 1, 1, '#aab870'); }      // marram grass
       else if (v > 0.8) { const wy = y + 2 + Math.floor(b * 6); for (let q = 0; q < 10; q += 2) if (h(tx + q, ty, 340) > 0.3) R(x + q, wy + ((q >> 1) % 2), 2, 1, q % 4 ? '#6b6a3a' : '#57562e'); }      // wrack left by the tide
@@ -446,7 +600,7 @@ function* provLandSteps(fresh, se) {
         else if (s2 > 0.975) { R(x + 1, y + 2, 1, 6, '#6b4f2c'); R(x + 8, y + 2, 1, 6, '#6b4f2c'); R(x + 1, y + 3, 8, 1, '#8a7a5c'); for (let q = 0; q < 3; q++) R(x + 2 + q * 2, y + 4, 1, 2, q % 2 ? '#b8c0c8' : '#98a4b0'); }      // fish hung to dry
         else if (s2 > 0.96) for (let q = 0; q < 4; q++) R(x + 1 + q * 2, y + 2 + q * 2 + (q % 2), 1, 1, '#b39c60');                                                                // somebody walked here
         else if (bz === 0 && s2 < 0.6) for (let q = 0; q < 3; q++) { R(x + (q % 2) * 2 + Math.floor(s3 * 2), y + 1 + q * 3, 4, 1, '#c6b176'); R(x + 5 + (q % 2), y + 2 + q * 3, 3, 1, '#c6b176'); }      // sand in ripples
-        else if (bz === 1 && s2 < 0.75) { R(x, y, 10, 10, 'rgba(120,120,116,.14)'); for (let q = 0; q < 6; q++) R(x + Math.floor(h(tx, ty, 1006 + q) * 9), y + Math.floor(h(tx, ty, 1012 + q) * 9), 1 + (q % 2), 1, ['#a39a8a', '#e4dfcd', '#8a8478'][q % 3]); }      // a beach of shingle
+        else if (bz === 1 && s2 < 0.75) { for (let q = 0; q < 6; q++) R(x + Math.floor(h(tx, ty, 1006 + q) * 9), y + Math.floor(h(tx, ty, 1012 + q) * 9), 1 + (q % 2), 1, ['#a39a8a', '#e4dfcd', '#8a8478'][q % 3]); }      // a beach of shingle
         else if (bz === 2 && s2 < 0.32) { const dw = 7 + Math.floor(s3 * 3), dx0 = x + Math.floor(s3 * 30) % 3; R(dx0 + 1, y + 7, dw + 1, 1, '#bfa868'); R(dx0, y + 4, dw, 3, '#ecdca8'); R(dx0 + 1, y + 3, dw - 3, 1, '#f4e6b8'); R(dx0 + dw - 3, y + 4, 3, 3, '#d2be86'); if (s3 > 0.4) { R(dx0 + 2, y + 1, 1, 3, '#9aa860'); R(dx0 + 3, y + 2, 1, 1, '#aab870'); R(dx0 + 5, y + 2, 1, 2, '#9aa860'); } }      // a high dune
         else if (bz === 3 && s2 < 0.4) { const pw = 5 + Math.floor(s3 * 4), px = x + Math.floor(s3 * 30) % (10 - pw + 1); R(px, y + 3, pw, 4, '#efe9d8'); R(px + 1, y + 2, pw - 2, 1, '#efe9d8'); R(px + 1, y + 7, pw - 3, 1, '#efe9d8'); R(px + 2, y + 4, 1, 2, '#d6ceb6'); R(px + 3, y + 5, pw - 4, 1, '#d6ceb6'); }      // salt, dried white in a pan
         else if (bz === 4 && s2 < 0.14) { const pw = 4 + Math.floor(s3 * 3), px = x + 1 + Math.floor(s3 * 30) % 3; R(px - 1, y + 3, pw + 2, 5, '#b8a26a'); R(px, y + 4, pw, 3, '#5fa8b8'); R(px + 1, y + 4, pw - 2, 1, '#8fd0d8'); if (s3 > 0.5) R(px + pw - 2, y + 6, 1, 1, '#d8603a'); else R(px + 1, y + 6, 2, 1, '#3f7a5a'); }      // a pool the tide left
@@ -475,14 +629,16 @@ function* provLandSteps(fresh, se) {
     }
     else if (k === T_MARSH) {
       const v = h(tx, ty, 220), mreg = wildRegion(x + 5, y + 5), salt = mreg === 'The Salt Shore' || tx < 30, mz = salt ? 6 : zq(wildNoise(tx / 7, ty / 7, 1040), 6), m1 = h(tx, ty, 1041), m2 = h(tx, ty, 1042), m3 = h(tx, ty, 1043);
-      const pw0 = mreg === 'Blackmere' ? ['#34504a', '#44665e', '#6a8a82'] : ['#3d5a52', '#4f7470', '#7a9a98'];
+      const pw0 = poolCols(x, y);
+      softIn(x, y, tx, ty, marshIs(2), '96,84,58', 0.5, 1971);        // the mud of a mudflat, here or coming in from beside here: a blot of it, not a square (see softIn)
+      softIn(x, y, tx, ty, marshIs(3), '84,122,58', 0.22, 1972);      // and the moss of a carr
       // A marsh is a mere of open water, a reedbed, a mudflat with a creek through it, a carr of stunted alder, a
       // sedge moor white with cotton-grass, a quaking bog of red and green moss, or by the sea a salting.
       if (m1 < 0.7) {
-        if (mz === 0) { const mere = (ax, ay) => at(ax, ay) === T_WATER || (at(ax, ay) === T_MARSH && ax >= 30 && zq(wildNoise(ax / 7, ay / 7, 1040), 6) === 0 && h(ax, ay, 1041) < 0.7); const iw = mere(tx - 1, ty) ? 0 : 1 + Math.floor(m2 * 2), ie = mere(tx + 1, ty) ? 0 : 1 + Math.floor(m3 * 2), inn = mere(tx, ty - 1) ? 0 : 1 + Math.floor(m3 * 2), is = mere(tx, ty + 1) ? 0 : 1 + Math.floor(m2 * 2); R(x + iw, y + inn + (inn ? 1 : 0), 10 - iw - ie, 10 - inn - is - (inn ? 1 : 0) - (is ? 1 : 0), pw0[0]); R(x + iw + (iw ? 1 : 0), y + inn, 10 - iw - ie - (iw ? 1 : 0) - (ie ? 1 : 0), 10 - inn - is, pw0[0]); R(x + (iw ? iw + 1 : 0), y + (inn ? inn + 1 : 0), 10 - (iw ? iw + 1 : 0) - (ie ? ie + 1 : 0), 10 - (inn ? inn + 1 : 0) - (is ? is + 1 : 0), pw0[1]); R(x + 2 + Math.floor(m2 * 4), y + 3 + Math.floor(m3 * 3), 3, 1, pw0[2]); if (m3 > 0.8) { R(x + 5, y + 6, 3, 2, '#5f8f4a'); R(x + 6, y + 6, 1, 1, m2 > 0.5 ? '#f4d0d8' : '#f4f4f0'); } else if (m3 < 0.1) { R(x + 3, y + 5, 2, 1, '#6a5a3a'); R(x + 5, y + 5, 1, 1, '#2f6a3a'); R(x + 6, y + 6, 1, 1, '#6a5a3a'); } }      // open water, lilies on it, a duck and her young
+        if (mz === 0) { const mere = (ax, ay) => at(ax, ay) === T_WATER || (at(ax, ay) === T_MARSH && ax >= 30 && zq(wildNoise(ax / 7, ay / 7, 1040), 6) === 0 && h(ax, ay, 1041) < 0.7); const iw = mere(tx - 1, ty) ? 0 : 1 + Math.floor(m2 * 2), ie = mere(tx + 1, ty) ? 0 : 1 + Math.floor(m3 * 2), inn = mere(tx, ty - 1) ? 0 : 1 + Math.floor(m3 * 2), is = mere(tx, ty + 1) ? 0 : 1 + Math.floor(m2 * 2); R(x + iw, y + inn + (inn ? 1 : 0), 10 - iw - ie, 10 - inn - is - (inn ? 1 : 0) - (is ? 1 : 0), pw0[0]); R(x + iw + (iw ? 1 : 0), y + inn, 10 - iw - ie - (iw ? 1 : 0) - (ie ? 1 : 0), 10 - inn - is, pw0[0]); R(x + (iw ? iw + 1 : 0), y + (inn ? inn + 1 : 0), 10 - (iw ? iw + 1 : 0) - (ie ? ie + 1 : 0), 10 - (inn ? inn + 1 : 0) - (is ? is + 1 : 0), pw0[1]); lakeInto(tx, ty, x, y); R(x + 2 + Math.floor(m2 * 4), y + 3 + Math.floor(m3 * 3), 3, 1, pw0[2]); if (m3 > 0.8) { R(x + 5, y + 6, 3, 2, '#5f8f4a'); R(x + 6, y + 6, 1, 1, m2 > 0.5 ? '#f4d0d8' : '#f4f4f0'); } else if (m3 < 0.1) { R(x + 3, y + 5, 2, 1, '#6a5a3a'); R(x + 5, y + 5, 1, 1, '#2f6a3a'); R(x + 6, y + 6, 1, 1, '#6a5a3a'); } }      // open water, lilies on it, a duck and her young
         else if (mz === 1) for (let q = 0, n = 6 + Math.floor(m2 * 4); q < n; q++) { const rx0 = x + Math.floor(h(tx, ty, 1044 + q) * 10), ry0 = y + Math.floor(h(tx, ty, 1061 + q) * 4), hh = 4 + Math.floor(h(tx, ty, 1072 + q) * 4); R(rx0, ry0, 1, hh, ['#b8a85a', '#9aaa5a', '#c8b870'][q % 3]); if (q % 2) R(rx0, ry0 - 1, 1, 2, '#7a5a34'); }      // reeds, taller than a man, gone to gold
-        else if (mz === 2) { R(x, y, 10, 10, 'rgba(96,84,58,.5)'); let gx = x + 3 + Math.floor(wildNoise(tx / 2, ty / 2, 1045) * 4); for (let q = 0; q < 10; q++) { gx += h(tx + q, ty, 1046) > 0.62 ? 1 : h(tx, ty + q, 1047) > 0.62 ? -1 : 0; R(gx, y + q, 2, 1, pw0[1]); if (q % 4 === 0) R(gx, y + q, 1, 1, pw0[2]); } if (m2 > 0.6) for (let q = 0; q < 3; q++) { R(x + 1 + q * 2, y + 2 + q + Math.floor(m3 * 4), 1, 1, '#4a4030'); } }      // mud, a creek winding through it, and where a bird has walked
-        else if (mz === 3) { R(x, y, 10, 10, 'rgba(84,122,58,.22)'); if (m2 < 0.6) { const ax = x + 2 + Math.floor(m3 * 5), ay = y + 6 + Math.floor(m2 * 4); R(ax - 2, ay + 1, 6, 1, 'rgba(0,0,0,.2)'); R(ax, ay - 3, 1, 4, '#3a3028'); R(ax + 1, ay - 2, 1, 2, '#3a3028'); R(ax - 2, ay - 6, 5, 3, '#44663a'); R(ax - 1, ay - 7, 3, 1, '#44663a'); R(ax - 2, ay - 6, 2, 1, '#5c8250'); } else { R(x + 2 + Math.floor(m3 * 4), y + 5, 4, 2, pw0[0]); R(x + 1 + Math.floor(m3 * 4), y + 4, 2, 1, '#6f9a48'); } }      // a carr: alder standing in the wet, moss between
+        else if (mz === 2) { let gx = x + 3 + Math.floor(wildNoise(tx / 2, ty / 2, 1045) * 4); for (let q = 0; q < 10; q++) { gx += h(tx + q, ty, 1046) > 0.62 ? 1 : h(tx, ty + q, 1047) > 0.62 ? -1 : 0; R(gx, y + q, 2, 1, pw0[1]); if (q % 4 === 0) R(gx, y + q, 1, 1, pw0[2]); } if (m2 > 0.6) for (let q = 0; q < 3; q++) { R(x + 1 + q * 2, y + 2 + q + Math.floor(m3 * 4), 1, 1, '#4a4030'); } }      // mud, a creek winding through it, and where a bird has walked
+        else if (mz === 3) { if (m2 < 0.6) { const ax = x + 2 + Math.floor(m3 * 5), ay = y + 6 + Math.floor(m2 * 4); R(ax - 2, ay + 1, 6, 1, 'rgba(0,0,0,.2)'); R(ax, ay - 3, 1, 4, '#3a3028'); R(ax + 1, ay - 2, 1, 2, '#3a3028'); R(ax - 2, ay - 6, 5, 3, '#44663a'); R(ax - 1, ay - 7, 3, 1, '#44663a'); R(ax - 2, ay - 6, 2, 1, '#5c8250'); } else { R(x + 2 + Math.floor(m3 * 4), y + 5, 4, 2, pw0[0]); R(x + 1 + Math.floor(m3 * 4), y + 4, 2, 1, '#6f9a48'); } }      // a carr: alder standing in the wet, moss between
         else if (mz === 4) for (let q = 0, n = 2 + Math.floor(m2 * 3); q < n; q++) { const sx = x + 1 + Math.floor(h(tx, ty, 1044 + q) * 7), sy = y + 3 + Math.floor(h(tx, ty, 1061 + q) * 5); if (q % 2) { R(sx, sy, 3, 2, '#8a9a5a'); R(sx + 1, sy - 1, 1, 1, '#a4b472'); } else { R(sx, sy - 1, 1, 3, '#8a9a5a'); R(sx, sy - 2, 1, 1, '#f6f6f2'); R(sx + 1, sy - 2, 1, 1, '#e4e4dc'); } }      // sedge, and cotton-grass in its white tufts
         else if (mz === 5) { for (let q = 0; q < 4; q++) R(x + Math.floor(h(tx, ty, 1044 + q) * 7), y + Math.floor(h(tx, ty, 1061 + q) * 8), 3, 2, ['#8a4a3a', '#7a9a3a', '#b8a03a', '#a05a44'][q]); if (m2 > 0.7) { R(x + 3, y + 4, 4, 2, '#1e2622'); R(x + 4, y + 4, 2, 1, '#3a4a44'); } }      // a quaking bog: moss in red and green and yellow, and a black eye of water
         else { for (let q = 0, n = 3 + Math.floor(m2 * 5); q < n; q++) R(x + Math.floor(h(tx, ty, 1044 + q) * 10), y + Math.floor(h(tx, ty, 1061 + q) * 10), 1, 1, q % 3 ? '#a888c8' : '#c8b0e0'); if (m3 > 0.5) { let gx = x + 4 + Math.floor(m2 * 3); for (let q = 0; q < 10; q++) { gx += h(tx + q, ty, 1046) > 0.6 ? 1 : h(tx, ty + q, 1047) > 0.6 ? -1 : 0; R(gx, y + q, 1, 1, '#6fa8c8'); } } if (m3 < 0.15) { R(x + 2, y + 5, 5, 2, '#e8e2d0'); R(x + 3, y + 5, 3, 1, '#f6f2e6'); } }      // a salting: sea-lavender, a tidal creek, a crust of salt
@@ -646,6 +802,10 @@ function* provLandSteps(fresh, se) {
     fray(tx, ty, farm);
   }
   // ---- depth: high ground throws its shade to the south and east, and the shore has a strand ----
+  // (The shade at the foot of a hill or of a wood is deepest against it and runs out to nothing a little way off: it has
+  // no far edge. And where the high ground stops, the shade stops on a slant and not on the side of the square.)
+  const shadeN = (x, y, tx, ty, hi, rgb, a0, far) => { const lt = at(tx - 1, ty - 1) !== hi, rt = at(tx + 1, ty - 1) !== hi; for (let q = 0; q < far; q++) { const len = 10 - (lt ? q : 0) - (rt ? q : 0); if (len > 0) R(x + (lt ? q : 0), y + q, len, 1, 'rgba(' + rgb + ',' + (a0 * (1 - q / far)).toFixed(3) + ')'); } };
+  const shadeW = (x, y, tx, ty, hi, rgb, a0, far) => { const tp = at(tx - 1, ty - 1) !== hi, bt = at(tx - 1, ty + 1) !== hi; for (let q = 0; q < far; q++) { const len = 10 - (tp ? q : 0) - (bt ? q : 0); if (len > 0) R(x + q, y + (tp ? q : 0), 1, len, 'rgba(' + rgb + ',' + (a0 * (1 - q / far)).toFixed(3) + ')'); } };
   for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
     const k = at(tx, ty), x = tx * 10, y = ty * 10;
     if (k === T_PEAK) continue;
@@ -656,8 +816,8 @@ function* provLandSteps(fresh, se) {
       if (w === T_PEAK) for (let q = 0; q < 5; q++) { const len = 2 + Math.floor(h(tx, ty * 5 + q, 1363) * 5); R(x, y + q * 2, len, 2, sh); R(x, y + q * 2, len >> 1, 2, sh); }
       if (n !== T_PEAK && w !== T_PEAK) for (let q = 0; q < 3; q++) R(x, y + q, 3 - q + (h(tx, ty, 1364 + q) > 0.5 ? 1 : 0), 1, sh);
     }
-    else if ((k === T_GRASS || k === T_MEADOW || k === T_SAND || k === T_ROAD) && (n === T_HILL || w === T_HILL)) { R(x, y, 10, 5, 'rgba(18,20,40,.07)'); R(x, y, 5, 10, 'rgba(18,20,40,.05)'); }
-    else if ((k === T_GRASS || k === T_MEADOW || k === T_ROAD) && (n === T_FOREST || w === T_FOREST)) { if (n === T_FOREST) R(x, y, 10, 4, 'rgba(10,30,10,.12)'); if (w === T_FOREST) R(x, y, 3, 10, 'rgba(10,30,10,.09)'); }
+    else if ((k === T_GRASS || k === T_MEADOW || k === T_SAND || k === T_ROAD) && (n === T_HILL || w === T_HILL)) { if (n === T_HILL) shadeN(x, y, tx, ty, T_HILL, '18,20,40', 0.11, 7); if (w === T_HILL) shadeW(x, y, tx, ty, T_HILL, '18,20,40', 0.08, 7); }
+    else if ((k === T_GRASS || k === T_MEADOW || k === T_ROAD) && (n === T_FOREST || w === T_FOREST)) { if (n === T_FOREST) shadeN(x, y, tx, ty, T_FOREST, '10,30,10', 0.15, 6); if (w === T_FOREST) shadeW(x, y, tx, ty, T_FOREST, '10,30,10', 0.1, 5); }
   } }
   // ---- the shore ----
   // Where land meets water, the line between them is not the sides of the squares the land is laid out in. It is drawn
@@ -670,25 +830,12 @@ function* provLandSteps(fresh, se) {
   // Nothing of this is known to the rules: the column walks by the tiles, and may have a foot in the water's edge.
   // A bridge and the road over it are left as they were painted, and so is the ground under the town.
   yield;
-  { const wetV = new Uint8Array(TW * TH), mereV = new Uint8Array(TW * TH), STRAND = [T_GRASS, T_MEADOW, T_HILL], openOf = new Map();
-    for (let i = 0; i < TW * TH; i++) { const k = L.t[i], ax = i % TW, ay = (i - ax) / TW; wetV[i] = k === T_WATER || k === T_BRIDGE ? 1 : 0; mereV[i] = k === T_MARSH && ax >= 30 && zq(wildNoise(ax / 7, ay / 7, 1040), 6) === 0 && h(ax, ay, 1041) < 0.7 && wildRegion(ax * 10 + 5, ay * 10 + 5) !== 'The Salt Shore' ? 1 : 0; }      // (a pool of the marsh: as the marsh itself has it, above)
+  { const wetV = new Uint8Array(TW * TH), mereV = mereT, STRAND = [T_GRASS, T_MEADOW, T_HILL], openOf = new Map();      // (mereV: a pool of the marsh, as the marsh itself has it, above)
+    for (let i = 0; i < TW * TH; i++) { const k = L.t[i]; wetV[i] = k === T_WATER || k === T_BRIDGE ? 1 : 0; }
+    const wetSands = {}, wetSand = c => wetSands[c] || (wetSands[c] = mixHex(c, '#6e5528', 0.18));      // sand where the water has just been: see the sand, above
+    const mixes = {}, mixedOf = (c1, c2, q) => mixes[c1 + c2 + q] || (mixes[c1 + c2 + q] = mixHex(c1, c2, q / 8));
     const wv = (ax, ay) => wetV[clT(ay, TH) * TW + clT(ax, TW)];
-    const lieOf = wv => (px, py) => {      // more than nothing: water
-      // (It is carried aside by three swings together, a long one, a middling one and a short. They were two, and small:
-      // the line was seldom more than a dot and a half from where the tiles had it, and a straight reach of coast, fifty
-      // paces of it on the Salt Shore, stayed as good as ruled. They are larger now, two or three dots as a rule, and held
-      // in as they grow: however the three fall together the line is never carried more than 0.37 of a tile, whichever
-      // way. That is the most it can be for the middle of a tile never to come out on the wrong side of the line, even
-      // at a corner with water on three sides of it; so nobody stands further into the water than its edge.)
-      const wu = (wildNoise(px / 34, py / 34, 1901) - 0.5) * 0.88 + (wildNoise(px / 15, py / 15, 1905) - 0.5) * 0.64 + (wildNoise(px / 7, py / 7, 1903) - 0.5) * 0.32, wv2 = (wildNoise(px / 34, py / 34, 1902) - 0.5) * 0.88 + (wildNoise(px / 15, py / 15, 1906) - 0.5) * 0.64 + (wildNoise(px / 7, py / 7, 1904) - 0.5) * 0.32;
-      // (And a fourth, which is not left to chance: a slow swell along the shore, some fifty paces from crest to crest, so
-      // that where the other three all happen to lie flat together a straight reach still goes in and out.)
-      const su = wu + 0.24 * Math.sin(py / 8 + px * 0.045), sv = wv2 + 0.24 * Math.sin(px / 8 + py * 0.045 + 2);      // (its crests lie a little aslant, so that they do not run in rows)
-      const far = Math.hypot(su, sv), held = far > 1e-6 ? 0.37 * Math.tanh(far / 0.3) / far : 1, u = px / 10 - 0.5 + su * held, v = py / 10 - 0.5 + sv * held;
-      const x0 = Math.floor(u), y0 = Math.floor(v), fu = u - x0, fv = v - y0;
-      return (wv(x0, y0) * (1 - fu) + wv(x0 + 1, y0) * fu) * (1 - fv) + (wv(x0, y0 + 1) * (1 - fu) + wv(x0 + 1, y0 + 1) * fu) * fv - 0.46;
-    };
-    const lie = lieOf(wv);
+    const lie = lieOf(wv);      // more than nothing: water (lieOf: above, before the sand)
     const wm = (ax, ay) => { const j = clT(ay, TH) * TW + clT(ax, TW); return wetV[j] | mereV[j]; }, lieM = lieOf(wm);      // (the same, with the marsh's own pools counted as water: a pool lying against a lake is one water with it, and there is no shore between them)
     fresh.wetLie = lie;      // (kept: the chart of the whole province draws its coasts by it too)
     fresh.wetLieM = lieM;    // (and with the meres: for what is seen in the water, at the end of the painting, and the light on it)
@@ -722,7 +869,7 @@ function* provLandSteps(fresh, se) {
         } }
       } }
     // what is known of a tile of water: whether it is the sea, whether the sea is open there (land on one side of it at most), and its country
-    const waterOf = j => { let o = openOf.get(j); if (!o) { const ax = j % TW, ay = (j - ax) / TW, sea = seaAt(ax, ay); let land = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!wv(ax + dx, ay + dy)) land++; openOf.set(j, o = { sea, open: sea && land <= 1, reg: wildRegion(ax * 10 + 5, ay * 10 + 5) }); } return o; };
+    const waterOf = j => { let o = openOf.get(j); if (!o) { const ax = j % TW, ay = (j - ax) / TW, sea = seaAt(ax, ay); let land = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!wv(ax + dx, ay + dy)) land++; openOf.set(j, o = { sea, open: sea && land <= 1, pe: peatAt(ax * 10 + 5, ay * 10 + 5), co: coldAt(ax * 10 + 5, ay * 10 + 5) }); } return o; };
     for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
       const i = ty * TW + tx, k = L.t[i], w = wetV[i];
       if (k === T_ROAD || k === T_BRIDGE || mereV[i] || inTown(tx, ty, 2)) continue;
@@ -747,8 +894,8 @@ function* provLandSteps(fresh, se) {
               if (W) {
                 if (W.open && f < 0.15 && !(X & 1) && !(Y & 1)) { const gx = lie(X + 1.5, Y + 0.5) - lie(X - 0.5, Y + 0.5), gy = lie(X + 0.5, Y + 1.5) - lie(X + 0.5, Y - 0.5), gn = Math.hypot(gx, gy); if (gn > 0.001) surf.push(X, Y, gx / gn, gy / gn); }
                 if (f < 0.1 && W.open && h(Math.floor(X / 3), Math.floor(Y / 2), 1913) > 0.42) c = '#e6f3fa';      // the sea breaking
-                else if (f < 0.13 && h(X, Y, 1914) > 0.3) c = w ? 'rgba(190,224,240,.4)' : hexOf(waterRGB(sdS[j], W.sea, W.reg, true).map((v, q) => v + ([190, 224, 240][q] - v) * 0.4));
-                else if (!w) c = waterHex(sdS[j], W.sea, W.reg, true);
+                else if (f < 0.13 && h(X, Y, 1914) > 0.3) c = w ? 'rgba(190,224,240,.4)' : hexOf(waterRGB(sdS[j], W.sea, W.pe, W.co, true).map((v, q) => v + ([190, 224, 240][q] - v) * 0.4));
+                else if (!w) c = waterHex(sdS[j], W.sea, W.pe, W.co, true);
               }
             } else if (w || f > -0.14) {           // land here: come in over the water, or the edge of it
               const j = w ? pick(px, py, 0) : i;
@@ -756,7 +903,7 @@ function* provLandSteps(fresh, se) {
                 const o = L.t[j], ax = j % TW, ay = (j - ax) / TW, near = f > -0.14;
                 if (STRAND.includes(o)) { if (near && h(X, Y, 1915) > 0.2) c = h(X >> 1, Y >> 1, 1916) > 0.5 ? '#d2c08a' : '#bfae78'; else if (w) c = col(o, ax, ay); }
                 else if (near) c = tint(col(o, ax, ay), o === T_SAND ? 0.9 : 0.84);
-                else if (w) c = col(o, ax, ay);
+                else if (w) c = o === T_SAND ? wetSand(col(o, ax, ay)) : col(o, ax, ay);
               }
             }
           }
@@ -772,7 +919,10 @@ function* provLandSteps(fresh, se) {
       if (wetV[i] || k === T_ROAD || inTown(tx, ty, 2)) continue;
       let by = !!me; if (!by) for (let dy = -1; dy <= 1 && !by; dy++) for (let dx = -1; dx <= 1; dx++) if (mereV[clT(ty + dy, TH) * TW + clT(tx + dx, TW)]) { by = true; break; }
       if (!by) continue;
-      const x = tx * 10, y = ty * 10, pw = wildRegion(x + 5, y + 5) === 'Blackmere' ? ['#34504a', '#44665e'] : ['#3d5a52', '#4f7470'], ground = col(k, tx, ty);
+      const x = tx * 10, y = ty * 10, pw = poolCols(x, y), ground = col(k, tx, ty);
+      // (and where the pool is one water with a lake, its colour goes over to the lake's toward it: see lakeShare)
+      const waters = roundOf(tx, ty, j => L.t[j] === T_WATER), meres = me || !waters.length ? null : roundOf(tx, ty, j => mereV[j]);
+      const poolAt = (px, py) => { if (!waters.length) return pw[1]; const cx = x + px + 0.5, cy = y + py + 0.5, j = nearestOf(waters, cx, cy), dW = nearD; let dM = 0; if (meres) { nearestOf(meres, cx, cy); dM = nearD; } const q = Math.round(lakeShare(dM - dW, cx, cy) * 8); return q ? mixedOf(pw[1], lakeCol(j).hex, q) : pw[1]; };
       const oW = me && !wm(tx - 1, ty), oE = me && !wm(tx + 1, ty), oN = me && !wm(tx, ty - 1), oS = me && !wm(tx, ty + 1);      // the sides on which the pool was painted with a margin of ground and a rim: those are painted out where the water now runs on past them
       for (let py = 0; py < 10; py++) {
         let from = 0, was = null;
@@ -782,7 +932,7 @@ function* provLandSteps(fresh, se) {
             const f = lieM(x + px + 0.5, y + py + 0.5);
             if (f <= 0) { if (me) c = ground; }
             else if (f < 0.12) c = pw[0];
-            else if (!me || (oW && px < 3) || (oE && px > 6) || (oN && py < 3) || (oS && py > 6)) c = pw[1];
+            else if (!me || (oW && px < 3) || (oE && px > 6) || (oN && py < 3) || (oS && py > 6)) c = poolAt(px, py);
           }
           if (c !== was) { if (was) R(x + from, y + py, px - from, 1, was); from = px; was = c; }
         }
@@ -802,10 +952,33 @@ function* provLandSteps(fresh, se) {
     if (!roomFor(tx, ty, kinds, room || 3) || Math.hypot(tx - tx0, ty - ty0) < 12 || fresh.herds.some(q => Math.hypot(q.x - x, q.y - y) < far)) return;
     fresh.herds.push({ kind, x, y, n, seed: tx * 977 + ty * 131 });
   };
+  // Blackmere's water is black. Its marsh and all its water are darkened: as far as the marsh and the water really go,
+  // dot by dot where their edges wander (see the shore), not by the squares they are reckoned in; and less and less
+  // across the border of the country (see shareOf), not up to a line.
+  const marshLie = lieOf((ax, ay) => (L.t[clT(ay, TH) * TW + clT(ax, TW)] === T_MARSH ? 1 : 0)), waterLie = fresh.wetLieM;
+  const landBy = (tx, ty, px, py) => {      // the nearest tile of land to a spot of a tile of water (as the shore picks it)
+    const sx = px < 5 ? -1 : 1, sy = py < 5 ? -1 : 1, byX = Math.min(px, 9 - px) <= Math.min(py, 9 - py);
+    for (const [dx, dy] of byX ? [[sx, 0], [0, sy], [sx, sy], [-sx, 0], [0, -sy], [sx, -sy], [-sx, sy], [-sx, -sy]] : [[0, sy], [sx, 0], [sx, sy], [0, -sy], [-sx, 0], [-sx, sy], [sx, -sy], [-sx, -sy]]) { const ax = clT(tx + dx, TW), ay = clT(ty + dy, TH), o = L.t[ay * TW + ax]; if (o !== T_WATER && o !== T_BRIDGE) return o === T_ROAD ? roadUnder(ax, ay) : o; }
+    return -1;
+  };
+  const blackWash = (tx, ty, k, x, y) => {
+    const road = k === T_ROAD; if (k === T_BRIDGE || (road && roadUnder(tx, ty) !== T_MARSH)) return;      // (a road through the marsh lies on marsh, and is darkened with it, all but the road itself)
+    let marsh = 0, wetN = 0, other = 0;      // of the nine tiles: marsh, water (or a crossing), and other dry ground, which the marsh has a wandering edge against
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = at(tx + dx, ty + dy); if (o === T_MARSH) marsh++; else if (o === T_WATER || o === T_BRIDGE) wetN++; else if (o < T_WATER && o !== T_ROAD) other++; }
+    if (!marsh && !wetN) return;
+    const S = stainOn(peatAt, x, y); if (S === 0) return;
+    if (k === T_MARSH ? !other : k === T_WATER && marsh + wetN === 9) { washOn(x, y, '14,26,30', 0.16, S); return; }      // all of it marsh or water
+    for (let py = 0; py < 10; py++) { let from = 0, was = 0;
+      for (let px = 0; px <= 10; px++) { let q = 0;
+        if (px < 10) { const X = x + px + 0.5, Y = y + py + 0.5;
+          if (road ? !roadBand[(y + py) * TW * 10 + x + px] : waterLie(X, Y) > 0 || (k === T_WATER ? landBy(tx, ty, px, py) === T_MARSH : k === T_MARSH ? marshLie(X, Y) > 0 : marsh > 0 && k < T_WATER && marshLie(X, Y) > 0)) q = washStep(S, x, y, px >> 1, py >> 1); }
+        if (q !== was) { if (was) R(x + from, y + py, px - from, 1, `rgba(14,26,30,${(0.16 * was / 16).toFixed(3)})`); from = px; was = q; } } }
+  };
   for (let ty = 1; ty < TH - 1; ty++) { yield; for (let tx = 1; tx < TW - 1; tx++) {
     const k = at(tx, ty), x = tx * 10, y = ty * 10, a = h(tx, ty, 90), b = h(tx, ty, 91), reg = wildRegion(x + 5, y + 5);
     const sh = (sx, sy, sw) => R(sx, sy, sw, 1, 'rgba(0,0,0,.2)');
     const v1 = h(tx, ty, 440), v2 = h(tx, ty, 441), v3 = h(tx, ty, 442), v4 = h(tx, ty, 443);
+    blackWash(tx, ty, k, x, y);
     if (reg === 'The Barrow Downs' && (k === T_GRASS || k === T_HILL || k === T_MEADOW)) {
       if (a > 0.965) {                         // standing stones: tall, short, leaning on a neighbour, or long since fallen
         const hh = 4 + Math.floor(b * 5);
@@ -825,7 +998,6 @@ function* provLandSteps(fresh, se) {
         if (v4 > 0.8) R(cx, cy - ry - 2, 1, 2, '#a8a290');
       }
     } else if (reg === 'Blackmere') {
-      if (k === T_MARSH || wet(k)) R(x, y, 10, 10, 'rgba(14,26,30,.16)');                    // black water
       if (k === T_MARSH && a > 0.86) {         // drowned trees, each with its own branches
         const hh = 5 + Math.floor(b * 5), t1 = x + 2 + Math.floor(v1 * 5);
         sh(t1 - 1, y + 9, 4); R(t1, y + 9 - hh, 1, hh, '#4a4038');
@@ -1524,8 +1696,8 @@ function* provLandSteps(fresh, se) {
     const kind = SET_OF[name]; if (!kind) return;
     const big = kind === 'corn', kinds = setKinds[SET_GROUND[kind] || 'base'], cx = x + r, cy = y, RX = r + (big ? 66 : 40), RY = big ? 48 : 31, v = q => lmV(q, 3000 + sd);      // a farm's fields run a good deal further than a quarry's spoil
     const self = marks.find(m => m.name === name && m.x === x && m.y === y);
-    const ok = (px, py) => {
-      if (px > x - 9 && px < x + 2 * r + 9 && py > y - 26 && py < y + 15) return false;                       // not under the place itself
+    const ok = (px, py, under) => {
+      if (!under && px > x - 9 && px < x + 2 * r + 9 && py > y - 26 && py < y + 15) return false;             // not under the place itself (but what stains the ground lies there too, under it: wash, below)
       const dx = (px - cx) / RX, dy = (py - cy) / RY, e = dx * dx + dy * dy; if (e > 1 + (wildHash(Math.round(px / 6), Math.round(py / 6), 3100 + sd) - 0.5) * 0.35) return false;      // a ragged edge to it
       const ttx = Math.floor(px / 10), tty = Math.floor(py / 10), k = at(ttx, tty);
       if (!kinds.includes(k) || farm(ttx, tty) || inTown(ttx, tty, 4)) return false;
@@ -1535,7 +1707,23 @@ function* provLandSteps(fresh, se) {
       return true;
     };
     const dot = (px, py, w, hh, c) => { if (ok(px, py)) R(px, py, w, hh, c); };
-    const wash = (c, k2) => { for (let py = cy - RY; py <= cy + RY; py += 2) for (let px = cx - RX; px <= cx + RX; px += 2) { const dx = (px - cx) / RX, dy = (py - cy) / RY; if (dx * dx + dy * dy < (k2 || 0.8) && ok(px, py)) R(px, py, 2, 2, c); } };
+    // A stain on the ground of the place: strongest about its middle, and thinning out to nothing toward its rim and
+    // toward wherever it must stop short (a road, another place, ground of another kind), so that it has no edge to it
+    // and no straight side; and it lies under the place itself, which stands on it, and not round a square left bare.
+    const wash = (c, k2) => {
+      const m = /^rgba\((\d+),(\d+),(\d+),([.\d]+)\)$/.exec(c), rgb = m[1] + ',' + m[2] + ',' + m[3], a0 = +m[4], nx = RX + 1, ny = RY + 1, far = new Uint8Array(nx * ny), lim = Math.min(0.98, (k2 || 0.8) + 0.14);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const px = cx - RX + i * 2, py = cy - RY + j * 2, dx = (px - cx) / RX, dy = (py - cy) / RY; if (dx * dx + dy * dy < lim && ok(px, py, true)) far[j * nx + i] = 9; }
+      for (let d = 1; d <= 5; d++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {      // how far in from where it stops each spot of it is, counted in spots, as far as five
+        if (far[j * nx + i] !== 9) continue;
+        let edge = i === 0 || j === 0 || i === nx - 1 || j === ny - 1;
+        for (let oy = -1; oy <= 1 && !edge; oy++) for (let ox = -1; ox <= 1; ox++) if (far[(j + oy) * nx + i + ox] === d - 1) { edge = true; break; }
+        if (edge) far[j * nx + i] = d;
+      }
+      for (let j = 0; j < ny; j++) { const py = cy - RY + j * 2; let from = 0, was = 0;
+        for (let i = 0; i <= nx; i++) { let q = 0; const d = i < nx ? far[j * nx + i] : 0;
+          if (d) { const t = d > 5 ? 1 : Math.max(0, Math.min(1, (d - 0.5) / 5 + (wildNoise((cx - RX + i * 2) / 5, py / 5, 3200 + sd) - 0.5) * 0.3)); q = Math.round(t * t * (3 - 2 * t) * 8); }
+          if (q !== was) { if (was) R(cx - RX + from * 2, py, (i - from) * 2, 2, 'rgba(' + rgb + ',' + (a0 * was / 8).toFixed(3) + ')'); from = i; was = q; } } }
+    };
     const strew = (n, fn) => { for (let q = 0; q < n; q++) { const an = v(q * 3) * 6.283, rr = Math.sqrt(v(q * 3 + 1)), px = Math.round(cx + Math.cos(an) * RX * rr), py = Math.round(cy + Math.sin(an) * RY * rr); if (ok(px, py)) fn(px, py, v(q * 3 + 2), q); } };
     if (kind === 'vines') {                                  // rows of vines on their stakes, in blocks with a cart-way between
       for (let ry2 = -30; ry2 <= 28; ry2 += 5) for (let dx = -RX; dx <= RX; dx += 3) {
@@ -2203,11 +2391,32 @@ function* provLandSteps(fresh, se) {
   const inFields = (cx, cy) => marks.some(m => { const k = SET_OF[m.name]; if (k !== 'corn' && k !== 'vines') return false; const rx = m.r + (k === 'corn' ? 66 : 40), ry = k === 'corn' ? 48 : 31, dx = (cx - m.x - m.r) / rx, dy = (cy - m.y) / ry; return dx * dx + dy * dy < 0.92; });
   const nearMark = (cx, cy) => marks.some(m => cx > m.x - 6 && cx < m.x + m.r * 2 + 4 && cy > m.y - m.r * 1.6 && cy < m.y + 16) || inFields(cx, cy);
 
+  // what has befallen a tile of wood: 0 nothing, 1 burnt, 2 blown down, 3 drowned (as the wood has it, below; known for any tile, so that a tile knows of those beside it)
+  const blightOf = new Int8Array(TW * TH).fill(-1);
+  const woodEdge = (ax, ay) => at(ax - 1, ay) !== T_FOREST || at(ax + 1, ay) !== T_FOREST || at(ax, ay - 1) !== T_FOREST || at(ax, ay + 1) !== T_FOREST;
+  const blightAt = (ax, ay) => {
+    if (ax < 0 || ay < 0 || ax >= TW || ay >= TH) return 0;
+    const i = ay * TW + ax; if (blightOf[i] >= 0) return blightOf[i];
+    return (blightOf[i] = at(ax, ay) !== T_FOREST || woodEdge(ax, ay) || wildNoise(ax / 4, ay / 4, 77) < 0.13 || !(wildNoise(ax / 5, ay / 5, 874) < WOOD.blight) ? 0 : woodReg(ax, ay) === 'Blackmere' ? 3 : wildNoise(ax / 22, ay / 22, 877) > 0.5 ? 1 : 2);
+  };
+  // where the canopy is open and the light comes down to the floor of the wood (as the wood has it, below; known for any tile, for the same reason)
+  const openOf = new Int8Array(TW * TH).fill(-1);
+  const openAt = (ax, ay) => {
+    if (ax < 0 || ay < 0 || ax >= TW || ay >= TH) return false;
+    const i = ay * TW + ax; if (openOf[i] < 0) openOf[i] = at(ax, ay) === T_FOREST && !woodEdge(ax, ay) && !(wildNoise(ax / 4, ay / 4, 77) < 0.13) && !(wildNoise(ax / 5, ay / 5, 874) < WOOD.blight) && wildNoise(ax / 6, ay / 6, 875) > WOOD.thin ? 1 : 0;
+    return openOf[i] === 1;
+  };
   for (let ty = 0; ty < TH; ty++) { yield; for (let tx = 0; tx < TW; tx++) {
     const k = at(tx, ty), x = tx * 10, y = ty * 10, a = h(tx, ty, 60), b = h(tx, ty, 61);
     if (k === T_FOREST) {
-      const reg = wildRegion(x + 5, y + 5), edge = at(tx - 1, ty) !== T_FOREST || at(tx + 1, ty) !== T_FOREST || at(tx, ty - 1) !== T_FOREST || at(tx, ty + 1) !== T_FOREST;
+      const reg = woodReg(tx, ty), edge = woodEdge(tx, ty);
       const glade = !edge && wildNoise(tx / 4, ty / 4, 77) < 0.13;
+      { let any = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) any |= 1 << blightAt(tx + dx, ty + dy);      // a burn, a windfall or drowned ground, here or beside here: laid as a blot, not as a square (softIn, poolIn)
+        if (any & 2) feats.push({ y: y - 14, d: () => softIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 1, '34,26,20', 0.42, 1974) });
+        if (any & 4) feats.push({ y: y - 14, d: () => softIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 2, '120,110,60', 0.18, 1975) });
+        if (any & 8) feats.push({ y: y - 14, d: () => poolIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 3, ['#34504a', '#3d5a52', '#4f7470'], 1976) }); }
+      { let lit = false; for (let dy = -1; dy <= 1 && !lit; dy++) for (let dx = -1; dx <= 1; dx++) if (openAt(tx + dx, ty + dy)) { lit = true; break; }      // light on the floor of the wood, here or beside here: the same way
+        if (lit) feats.push({ y: y - 14, d: () => softIn(x, y, tx, ty, openAt, '240,240,170', 0.07, 1977) }); }
       if (glade) {                               // a clearing: stumps, a log, toadstools, sun on the grass
         feats.push({ y: y + 5, d: () => {
           if (a > 0.86) { R(x + 3, y + 5, 3, 2, '#6b4f2c'); R(x + 3, y + 5, 3, 1, '#c9a763'); }                                         // a stump
@@ -2224,10 +2433,9 @@ function* provLandSteps(fresh, se) {
       const age = wildNoise(tx / 7, ty / 7, 872), turn = wildNoise(tx / 11, ty / 11, 873), blight = wildNoise(tx / 5, ty / 5, 874), thin = wildNoise(tx / 6, ty / 6, 875);
       if (!edge && blight < WOOD.blight) {
         const what = reg === 'Blackmere' ? 'drowned' : wildNoise(tx / 22, ty / 22, 877) > 0.5 ? 'burnt' : 'blown', c1 = h(tx, ty, 886), c2 = h(tx, ty, 887);
-        feats.push({ y: y - 14, d: () => {
-          if (what === 'burnt') { R(x, y, 10, 10, 'rgba(34,26,20,.42)'); for (let q = 0; q < 3; q++) R(x + Math.floor(h(tx, ty, 888 + q) * 9), y + Math.floor(h(tx, ty, 891 + q) * 9), 2, 1, q % 2 ? '#1e1a16' : '#8a8478'); }
-          else if (what === 'drowned') { R(x, y, 10, 10, '#3d5a52'); R(x + 1 + Math.floor(c1 * 3), y + 2 + Math.floor(c2 * 4), 5 + Math.floor(c2 * 3), 3, '#4f7470'); R(x + 2 + Math.floor(c1 * 4), y + 3 + Math.floor(c2 * 4), 3, 1, '#7a9a98'); }
-          else R(x, y, 10, 10, 'rgba(120,110,60,.18)');
+        feats.push({ y: y - 14, d: () => {      // (the burn itself, the standing water and the litter of the windfall are laid already: above)
+          if (what === 'burnt') { for (let q = 0; q < 3; q++) R(x + Math.floor(h(tx, ty, 888 + q) * 9), y + Math.floor(h(tx, ty, 891 + q) * 9), 2, 1, q % 2 ? '#1e1a16' : '#8a8478'); }
+          else if (what === 'drowned') R(x + 3 + Math.floor(c1 * 3), y + 4 + Math.floor(c2 * 2), 3, 1, '#7a9a98');
         } });
         const cx = x + 2 + Math.floor(c1 * 6), cy = y + 4 + Math.floor(c2 * 5);
         if (what === 'burnt') {
@@ -2250,8 +2458,7 @@ function* provLandSteps(fresh, se) {
       const open = !edge && thin > WOOD.thin, old = !edge && !open && age > WOOD.old, young = !open && age < WOOD.young, fall = turn > WOOD.turn;
       if (open) {                                // light on the floor of the wood
         const fl = wildNoise(tx / 3, ty / 3, 878), c1 = h(tx, ty, 894), c2 = h(tx, ty, 895);
-        feats.push({ y: y - 14, d: () => {
-          R(x, y, 10, 10, 'rgba(240,240,170,.07)');
+        feats.push({ y: y - 14, d: () => {      // (the light itself is laid already: above)
           if (a > 0.93) { const bx = x + 2 + Math.floor(c1 * 4), by = y + 4 + Math.floor(c2 * 3); R(bx - 1, by + 2, 6, 1, 'rgba(0,0,0,.2)'); R(bx, by, 4, 2, '#8a8478'); R(bx + 1, by - 1, 2, 1, '#a39a8a'); R(bx, by - 1 + (c1 > 0.5 ? 1 : 0), 2 + Math.floor(c2 * 2), 1, '#6f8a4a'); }      // a boulder under moss
           else if (a > 0.86) { const lx = x + Math.floor(c1 * 3); R(lx, y + 6, 7, 2, '#5a4326'); R(lx, y + 6, 3 + Math.floor(c2 * 4), 1, '#6f8a4a'); R(lx + 6, y + 6, 1, 2, '#c9a763'); }                                                 // a mossed log
           else if (a > 0.8) { const mx = x + 5, my = y + 5; for (let q = 0; q < 6; q++) R(mx + Math.round(Math.cos(q * 1.05 + c1) * 3), my + Math.round(Math.sin(q * 1.05 + c1) * 2), 1, 1, q % 2 ? '#e8dcc0' : '#c8a878'); }          // a ring of mushrooms
@@ -2456,7 +2663,20 @@ function* provLandSteps(fresh, se) {
   yield;
   feats.sort((p1, p2) => p1.y - p2.y);
   { let n = 0; for (const ft of feats) { ft.d(); if (!(++n & 31)) yield; } }
-  for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) if (at(tx, ty) === T_FOREST && wildRegion(tx * 10 + 5, ty * 10 + 5) === 'Greywood') R(tx * 10, ty * 10 - 4, 10, 12, 'rgba(128,132,136,.16)');      // an old wood, gone grey
+  // An old wood, gone grey: a haze over Greywood's trees. It thins out where the wood ends and where the country ends,
+  // a little at a time (see shareOf), and stops at the side of a square on neither. (It lies a little above the ground
+  // the trees stand on, which is where their heads are.)
+  { const greyAt = shareOf(['Greywood']), woodV = (ax, ay) => (L.t[clT(ay, TH) * TW + clT(ax, TW)] === T_FOREST ? 1 : 0);
+    const wood = (X, Y) => { const u = X / 10 - 0.5, v = Y / 10 - 0.5, x0 = Math.floor(u), y0 = Math.floor(v), fu = u - x0, fv = v - y0; return (woodV(x0, y0) * (1 - fu) + woodV(x0 + 1, y0) * fu) * (1 - fv) + (woodV(x0, y0 + 1) * (1 - fu) + woodV(x0 + 1, y0 + 1) * fu) * fv; };      // how much wood there is at a spot, taken between the tiles
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) n += woodV(tx + dx, ty + dy);
+      if (!n) continue;
+      const x = tx * 10, y = ty * 10 - 3, S = stainOn(greyAt, x, y + 3); if (S === 0) continue;
+      if (n === 9 && S === 1) { R(x, y, 10, 10, 'rgba(128,132,136,.18)'); continue; }
+      for (let sy = 0; sy < 5; sy++) { let from = 0, was = 0;
+        for (let sx = 0; sx <= 5; sx++) { let q = 0; if (sx < 5) { const t = Math.max(0, Math.min(1, (wood(x + sx * 2 + 1, y + sy * 2 + 4) - 0.15) / 0.5)); q = Math.max(0, Math.min(16, Math.round(t * t * (3 - 2 * t) * (S === 1 ? 1 : S[sy * 5 + sx]) * 16 + (h(x + sx * 2, y + sy * 2, 1958) - 0.5) * 0.9))); }
+          if (q !== was) { if (was) R(x + from * 2, y + sy * 2, (sx - from) * 2, 2, `rgba(128,132,136,${(0.18 * was / 16).toFixed(3)})`); from = sx; was = q; } } }
+    } }
   // What stands at the water's edge is seen in it. Every tree, tower and pier with water at its foot is painted once
   // more upside down below itself, shorter than it stands (the water is looked at from above), paler and bluer, broken
   // by the ripple into lines, and only where there is water to hold it: not on the strand, nor on the surf at its edge.
@@ -2601,7 +2821,7 @@ function* provLandSteps(fresh, se) {
           const lum = (r * 3 + g * 5 + b * 2) / 10, tX = Math.min(TW - 1, Math.floor(X / 10)), tk0 = L.t[row + tX], pool = tk0 === T_MARSH && g > r + 15 && b > r + 12;
           if (pool || (b > r + 22 && b >= g - 4)) {                                               // water: left as it is, but for the ice
             let f = 0;
-            if (pool) f = 0.74;
+            if (pool) { const t = Math.min(1, between(fromLand, X, Y) * 2); f = t <= 0 ? 0.74 : 0.74 + 0.12 * t * t * (3 - 2 * t); }      // (thicker toward a lake it lies against, whose shelf is as thick as that at the bank: the two are one ice, with no line across it at the sides of the squares)
             else if (tk0 !== T_BRIDGE) { const open = between(fromOpen, X, Y);
               if (open > 0.8) { const v = between(fromLand, X, Y), edge = (1.7 + 0.4 * (sA[X] * ca + cA[X] * sa) + 0.25 * (sB[X] * cb - cB[X] * sb) + ((hashOf(X >> 1, Y >> 1) & 7) - 3.5) * 0.02) * Math.min(1, (open - 0.8) / 2); f = v < edge ? Math.min(0.86, (edge - v) / 0.3 + 0.4) : 0; } }
             if (f > 0) { const o = (yy * W + X) * 4, gr = hashOf(X, Y) & 31, sh = gr === 0 ? 2 : gr < 8 ? 1 : 0; I[o] = IR[sh]; I[o + 1] = IG[sh]; I[o + 2] = IB[sh]; I[o + 3] = Math.round(f * 255); iced = true;      // (a darker fleck in it, and here and there a white one where it has cracked)
