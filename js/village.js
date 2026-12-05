@@ -691,8 +691,8 @@ function drawVillage(cv, T) {
   if (vil.crowns && typeof yardWeather === 'function') { const g = yardWeather(T).gust || 0, S = VILLAGE.S;
     if (g > 0.02) VIL_TREES.forEach(([tx, ty], i) => { const cyp = (i * 7 + 3) % 5 === 2, r = 6 + (i % 3), top = cyp ? ty - 21 : ty - 5 - 2 * r, h = (cyp ? ty - 3 : ty - 4) - top, half = h >> 1, sw = Math.round(g * (1 + Math.sin(T * 2.6 + i * 1.3) + 0.4 * Math.sin(T * 6.1 + i))); if (sw < 1) return;
       ctx.drawImage(vil.crowns, (tx - 10) * S, top * S, 20 * S, half * S, tx - 10 + sw, top, 20, half); if (sw > 1) ctx.drawImage(vil.crowns, (tx - 10) * S, (top + half) * S, 20 * S, (h - half) * S, tx - 10 + sw - 1, top + half, 20, h - half); }); }
-  // the washing on the line by the forge: hanging straight in still air, and blown about when there is a wind
-  { const g = typeof yardWeather === 'function' ? yardWeather(T).gust || 0 : 0; [[240, 3, 4, '#e8e2d0'], [244, 2, 5, '#b85a48'], [247, 3, 3, '#8fa8c8']].forEach(([x, w, h, c]) => { if (typeof sceneCloth === 'function') sceneCloth(ctx, x, 114, w, h, c, sceneSwing(T, x, g, 0.7), 114); else R(x, 114, w, h, c); }); }
+  // the washing on the line by the forge: hanging straight in still air, and blown about when there is a wind; taken in for rain, for snow and for the night
+  { const w0 = typeof yardWeather === 'function' ? yardWeather(T) : {}, g = w0.gust || 0, taken = (w0.rain || 0) >= 0.15 || (w0.snow || 0) >= 0.15 || (typeof yardSky === 'function' && yardSky(T).night >= 0.6); if (!taken) [[240, 3, 4, '#e8e2d0'], [244, 2, 5, '#b85a48'], [247, 3, 3, '#8fa8c8']].forEach(([x, w, h, c]) => { if (typeof sceneCloth === 'function') sceneCloth(ctx, x, 114, w, h, c, sceneSwing(T, x, g, 0.7), 114); else R(x, 114, w, h, c); }); }
   // the same hour and the same weather as over the school next door
   const sky = typeof yardSky === 'function' ? yardSky(T) : { night: 0, tint: '#ffffff' }, wx = typeof yardWeather === 'function' ? yardWeather(T) : { rain: 0, gust: 0, wet: 0, over: 0 };
   const night = sky.night, dark = night > 0.6, games = typeof isGamesDay === 'function' && isGamesDay();
