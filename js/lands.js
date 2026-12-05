@@ -904,7 +904,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   R(244, 52, 238, 20, roof); for (let r = 0; r < 4; r++) { R(244, 52 + r * 5, 238, 1, shade(roof, 1.25)); for (let q = (r % 2) * 4; q < 238; q += 8) R(244 + q, 53 + r * 5, 1, 4, shade(roof, 0.78)); } R(244, 71, 238, 2, shade(roof, 0.6)); R(240, 50, 246, 3, shade(roof, 1.1));
   R(430, 34, 12, 18, stone); R(430, 34, 12, 2, stoneL); R(439, 34, 3, 18, stoneD); R(428, 32, 16, 3, stoneD);                                              // the chimney of the oven
   if (!still) for (let q = 0; q < 7; q++) { const u = (T * 0.1 + q * 0.143) % 1; ctx.globalAlpha = 0.5 * (1 - u); R(434 + Math.round(u * 16 * (1 + gust * 3) + Math.sin(u * 6 + q) * 3), 30 - Math.round(u * 30), 3 + Math.round(u * 5), 3, '#e8e2d8'); } ctx.globalAlpha = 1;
-  R(326, 116, 24, 36, woodD); R(328, 118, 20, 34, '#2a1c14'); R(326, 116, 24, 2, woodL); R(322, 152, 32, 2, stoneL);                                        // the door, standing open
+  R(326, 116, 24, 36, woodD); R(328, 118, 20, 34, '#2a1c14'); R(326, 116, 24, 2, woodL); R(322, 152, 32, 2, stoneL); if (night > 0.45) { ctx.globalAlpha = 0.55; R(330, 120, 16, 32, '#f0c060'); ctx.globalAlpha = 1; E.glow(338, 136, 16); }                                        // the door, standing open
   for (const wx2 of [280, 384]) { R(wx2, 120, 14, 14, woodD); R(wx2 + 2, 122, 10, 10, night > 0.4 ? '#f5c04a' : '#3a2a1c'); R(wx2 + 6, 122, 1, 10, woodD); }
   R(292, 78, 20, 26, woodD); R(294, 80, 16, 24, '#2a1c14'); R(300, 70, 3, 10, woodD); R(288, 68, 40, 3, woodD); { const hands = !still && (f.home || f.stayed || (f.open && f.t.step === 1)), hk = hands ? (Math.sin(T * 0.45) + 1) / 2 : 0, hy = Math.round(98 - hk * 16); R(322, 71, 1, hy - 81, '#c9b48a'); E.sack(322, hy); }      // the door of the loft, the hoist over it, and a sack on its way up
   for (const wx2 of [404, 448]) { R(wx2, 84, 10, 12, woodD); R(wx2 + 2, 86, 6, 8, '#3a2a1c'); }
@@ -2041,7 +2041,7 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
   R(160, 100, 240, 58, wall); R(160, 100, 240, 1, wallL); R(160, 156, 240, 2, wallD); R(sun > 0 ? 392 : 160, 100, 8, 58, 'rgba(90,70,40,.14)');
   R(154, 86, 252, 14, tile); R(154, 86, 252, 1, tileL); R(154, 99, 252, 1, tileD); for (let q = 156; q < 406; q += 6) R(q, 87, 1, 12, tileD); for (let q = 0; q < 3; q++) R(154, 90 + q * 4, 252, 1, 'rgba(60,20,10,.14)');
   R(366, 72, 10, 14, wall); R(366, 72, 10, 2, tileD); R(366, 74, 2, 12, wallD);                                                                              // a chimney
-  for (const wxx of [178, 212, 328, 362]) { R(wxx, 116, 12, 16, lit ? '#f0c060' : '#3a3228'); R(wxx, 116, 12, 1, '#1c1310'); R(wxx - 4, 115, 4, 18, '#4f8a62'); R(wxx + 12, 115, 4, 18, '#4f8a62'); for (let q = 0; q < 5; q++) { R(wxx - 4, 117 + q * 3, 4, 1, '#3a6a4a'); R(wxx + 12, 117 + q * 3, 4, 1, '#3a6a4a'); } R(wxx - 4, 133, 20, 2, wallD); }      // windows, and their shutters
+  for (const wxx of [178, 212, 328, 362]) { if (lit) E.glow(wxx + 6, 124, 13); R(wxx, 116, 12, 16, lit ? '#f0c060' : '#3a3228'); R(wxx, 116, 12, 1, '#1c1310'); R(wxx - 4, 115, 4, 18, '#4f8a62'); R(wxx + 12, 115, 4, 18, '#4f8a62'); for (let q = 0; q < 5; q++) { R(wxx - 4, 117 + q * 3, 4, 1, '#3a6a4a'); R(wxx + 12, 117 + q * 3, 4, 1, '#3a6a4a'); } R(wxx - 4, 133, 20, 2, wallD); }      // windows, and their shutters
   // the porch: two columns, a pediment, and the two leaves of the door
   R(240, 92, 72, 8, marble); R(240, 92, 72, 1, '#ffffff'); R(240, 99, 72, 1, '#b8b4a8'); for (let q = 0; q < 12; q++) R(246 + q * 3, 91 - q, 60 - q * 6, 1, q % 2 ? '#dcd6c8' : marble); R(274, 84, 4, 4, tile);
   for (const px of [246, 300]) { R(px, 100, 6, 56, marble); R(px, 100, 1, 56, '#ffffff'); R(px + 4, 100, 2, 56, '#b8b4a8'); R(px - 1, 100, 8, 2, '#dcd6c8'); R(px - 1, 154, 8, 3, '#dcd6c8'); }
@@ -2053,7 +2053,7 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
   R(104, 92, 9, 12, wallD); R(104, 92, 9, 2, tileD);                                                                                                         // its chimney, always going
   if (!still) for (let q = 0; q < 5; q++) { const u = (T * 0.16 + q * 0.2) % 1; ctx.globalAlpha = 0.38 * (1 - u); R(107 + Math.sin(u * 5 + q) * 4 + u * gust * 30, 90 - u * 34, 4 + u * 5, 3, '#d8d4cc'); } ctx.globalAlpha = 1;
   R(112, 126, 20, 32, '#2a1c14'); R(110, 124, 24, 2, '#5a3a22'); R(110, 124, 2, 34, '#5a3a22'); R(132, 124, 2, 34, '#5a3a22'); { const fl = still ? 0.5 : 0.5 + 0.5 * Math.sin(T * 7); ctx.globalAlpha = 0.35 + 0.2 * fl; R(114, 146, 16, 12, '#e2702a'); ctx.globalAlpha = 1; R(118, 150, 8, 6, '#3a3f48'); R(117, 149, 10, 1, '#5a5f68'); }      // the door of it, and a pot on the fire inside
-  R(140, 132, 12, 10, lit ? '#f0c060' : '#3a3228'); R(139, 142, 14, 2, wall);                                                                                    // and its window, with a sill
+  if (lit) E.glow(146, 137, 10); R(140, 132, 12, 10, lit ? '#f0c060' : '#3a3228'); R(139, 142, 14, 2, wall);                                                                                    // and its window, with a sill
   if (f.jar) { R(143, 136, 5, 6, '#b8703c'); R(144, 134, 3, 2, '#b8703c'); R(143, 136, 1, 6, '#8a5028'); }                                                        // (one jar of it, on the sill)
   for (let q = 0; q < 3; q++) R(98 + q * 4, 150 - q, 3, 8 + q, '#7a5a34'); R(98, 147, 12, 1, '#5a4326'); for (let q = 0; q < 6; q++) R(146 + q * 2, 126 - (q % 2), 1, 5, ['#c23b2e', '#e8d27a', '#c9b890'][q % 3]);      // firewood; onions and peppers on a string
   // ---- the gravel ----
@@ -2448,7 +2448,7 @@ PLACE_SCENES.land_watch = { wild: true, draw(E) {
   R(X0 - 2, 156, W + 4, 6, stoneD); R(X0 - 2, 156, W + 4, 1, stone);                                                                                             // its footing
   R(X0 - 2, TOP - 2, W + 4, 3, stoneD); R(X0 - 2, TOP - 3, W + 4, 1, stoneL);                                                                                     // the string course under the battlements
   for (const sy of [66, 136]) { R(X0 + 8, sy, 2, 8, '#2a241e'); R(X1 - 11, sy + 6, 2, 8, '#2a241e'); }                                                             // slits
-  R(298, 96, 16, 22, '#2a1c14'); R(296, 94, 20, 2, stoneL); R(296, 94, 2, 24, stoneD); R(314, 94, 2, 24, stoneDD); R(296, 118, 20, 2, stoneD); if (lit) { ctx.globalAlpha = 0.5; R(300, 100, 12, 16, '#f0c060'); ctx.globalAlpha = 1; }      // the door, a ladder's height up
+  R(298, 96, 16, 22, '#2a1c14'); R(296, 94, 20, 2, stoneL); R(296, 94, 2, 24, stoneD); R(314, 94, 2, 24, stoneDD); R(296, 118, 20, 2, stoneD); if (lit) { ctx.globalAlpha = 0.5; R(300, 100, 12, 16, '#f0c060'); ctx.globalAlpha = 1; E.glow(306, 108, 13); }      // the door, a ladder's height up
   for (const lx of [300, 310]) R(lx, 118, 2, 46, woodL); for (let q = 0; q < 9; q++) R(300, 122 + q * 5, 12, 1, wood);                                             // and the ladder
   for (let q = 0; q < 6; q++) { const vx = X0 + 2 + (q * 13) % (W - 6), vy = 150 - (q * 17) % 40; R(vx, vy, 2, 6 + (q % 3) * 3, SE === 3 ? '#5a6044' : '#4a7a3a'); }      // ivy, at the foot of it
   // the iron basket, lit at night; and a horn hung by the door
@@ -2639,7 +2639,7 @@ PLACE_SCENES.land_fishers = { wild: true, draw(E) {
   // ---- the huts ----
   const hut = (x, w, h, lean) => { R(x - 2, 152, w + 6, 2, 'rgba(0,0,0,.2)'); R(x, 152 - h, w, h, tim); R(x, 152 - h, 2, h, sun > 0 ? timL : timD); R(x + w - 2, 152 - h, 2, h, sun > 0 ? timD : timL); for (let q = 4; q < w; q += 5) R(x + q, 152 - h, 1, h, timD);
     for (let q = 0; q < 12; q++) R(x - 5 + q + lean, 152 - h - q, w + 10 - q * 2, 1, q % 2 ? thatch : thatchD); R(x - 5 + lean, 152 - h, w + 10, 2, thatchD);
-    const dx = x + Math.round(w / 2) - 5; R(dx, 152 - 20, 10, 20, '#1c1310'); R(dx - 2, 152 - 23, 14, 3, timD); R(dx - 2, 152 - 23, 14, 1, '#8a8474'); if (night > 0.45) { ctx.globalAlpha = 0.6; R(dx + 1, 152 - 18, 8, 18, '#f0c060'); ctx.globalAlpha = 1; } };
+    const dx = x + Math.round(w / 2) - 5; R(dx, 152 - 20, 10, 20, '#1c1310'); R(dx - 2, 152 - 23, 14, 3, timD); R(dx - 2, 152 - 23, 14, 1, '#8a8474'); if (night > 0.45) { ctx.globalAlpha = 0.6; R(dx + 1, 152 - 18, 8, 18, '#f0c060'); ctx.globalAlpha = 1; E.glow(dx + 5, 143, 14); } };
   hut(64, 46, 26, 0); hut(124, 52, 30, 1); hut(190, 44, 24, -1);
   R(112, 126, 1, 26, timD); for (let q = 0; q < 4; q++) { R(104 + q * 5, 130 + (q % 2) * 2, 2, 7, '#c9b890'); R(104 + q * 5, 130 + (q % 2) * 2, 2, 1, '#8a8474'); } R(102, 129, 22, 1, timD);      // fish split and hung to dry
   R(238, 142, 12, 10, tim); R(238, 142, 12, 1, timL); R(240, 138, 8, 4, '#b8703c');                                                                                              // a barrel, and a crock on it
@@ -2857,7 +2857,7 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
   R(36, 160, 80, 2, 'rgba(0,0,0,.2)'); R(40, 128, 70, 32, stone); R(40, 128, 3, 32, sun > 0 ? stoneL : stoneD); R(106, 128, 4, 32, sun > 0 ? stoneD : stoneL);
   for (let r = 0; r < 5; r++) { R(40, 134 + r * 6, 70, 1, 'rgba(60,56,48,.3)'); for (let q = 0; q < 6; q++) R(46 + q * 12 + (r % 2) * 6, 128 + r * 6, 1, 6, 'rgba(60,56,48,.25)'); }
   for (let q = 0; q < 12; q++) R(34 + q * 2, 128 - q, 82 - q * 4, 1, q % 2 ? (SE === 3 ? '#6a7052' : '#6f9a48') : (SE === 3 ? '#5a6044' : '#5a8a3a')); R(34, 128, 82, 2, '#5a4a3a');
-  R(66, 138, 14, 22, '#2a1c14'); R(64, 136, 18, 2, wood); if (night > 0.45) { ctx.globalAlpha = 0.6; R(68, 140, 10, 20, '#f0c060'); ctx.globalAlpha = 1; } R(86, 130, 1, 14, woodL); R(86, 129, 4, 1, woodL); R(89, 130, 1, 2, woodL);      // its door, and old Mato's crook over it
+  R(66, 138, 14, 22, '#2a1c14'); R(64, 136, 18, 2, wood); if (night > 0.45) { ctx.globalAlpha = 0.6; R(68, 140, 10, 20, '#f0c060'); ctx.globalAlpha = 1; E.glow(73, 150, 14); } R(86, 130, 1, 14, woodL); R(86, 129, 4, 1, woodL); R(89, 130, 1, 2, woodL);      // its door, and old Mato's crook over it
   R(96, 150, 12, 10, wood); R(96, 150, 12, 1, woodL); R(98, 146, 8, 4, '#ece6d6');                                                                                // a fleece on a barrel
   // ---- the fold: the far wall, the flock, and the near wall ----
   const FX0 = 250, FX1 = 480;
@@ -3389,7 +3389,7 @@ PLACE_SCENES.land_bees = { wild: true, draw(E) {
   // ---- the keeper's hut ----
   R(68, 160, 72, 2, 'rgba(0,0,0,.2)'); R(72, 122, 62, 38, '#cdbd94'); R(72, 122, 5, 38, '#e0d2ac'); R(126, 122, 8, 38, 'rgba(60,40,20,.14)');
   for (let q = 0; q < 16; q++) R(64 + q, 122 - q, 78 - q * 2, 1, q % 2 ? '#9a7a42' : '#b8964e'); R(64, 122, 78, 2, '#7a5a2a');
-  R(94, 136, 14, 24, '#3a2416'); R(92, 134, 18, 2, wood); if (night > 0.45) { ctx.globalAlpha = 0.6; R(96, 138, 10, 22, '#f0c060'); ctx.globalAlpha = 1; } R(116, 134, 9, 8, night > 0.45 ? '#f0c060' : '#3a3228');
+  R(94, 136, 14, 24, '#3a2416'); R(92, 134, 18, 2, wood); if (night > 0.45) { ctx.globalAlpha = 0.6; R(96, 138, 10, 22, '#f0c060'); ctx.globalAlpha = 1; E.glow(101, 149, 14); E.glow(120, 138, 9); } R(116, 134, 9, 8, night > 0.45 ? '#f0c060' : '#3a3228');
   for (let q = 0; q < 4; q++) { R(76 + q * 4, 150 - (q % 2) * 2, 4, 10 + (q % 2) * 2, '#b8703c'); R(76 + q * 4, 150 - (q % 2) * 2, 4, 1, '#d08a54'); }                     // jars along the wall
   // her table, set out before it in the evenings
   if (evening) { R(150, 156, 34, 3, wood); R(150, 156, 34, 1, woodL); R(153, 159, 2, 8, woodD); R(179, 159, 2, 8, woodD); R(156, 152, 5, 4, '#b8703c'); R(164, 153, 3, 3, '#c9a05a'); R(170, 153, 3, 3, '#c9a05a'); R(176, 150, 4, 6, '#b8703c'); if (!still) E.fire(167, 150, 10); R(166, 150, 2, 4, '#f0c060'); }
@@ -3488,7 +3488,7 @@ PLACE_SCENES.land_stilts = { wild: true, draw(E) {
     R(hx - 6, py - 4, HW + 12, 6, plat); R(hx - 6, py - 4, HW + 12, 1, platL); R(hx - 6, py + 1, HW + 12, 1, legD); for (let q = 0; q < HW + 12; q += 8) R(hx - 6 + q, py - 3, 1, 4, legD);      // the floor
     R(hx, py - 38, HW, 34, wall); R(hx, py - 38, 4, 34, wallL); R(hx + HW - 14, py - 38, 14, 34, 'rgba(40,30,10,.16)'); for (let q = 6; q < HW; q += 5) R(hx + q, py - 38, 1, 34, 'rgba(60,50,30,.22)'); for (const by of [py - 28, py - 16]) R(hx, by, HW, 1, roofD);      // walls of reed, bound
     for (let q = 0; q < 18; q++) R(hx - 8 + q, py - 40 - q, HW + 16 - q * 2, 1, q % 2 ? roof : '#766646'); R(hx - 8, py - 40, HW + 16, 2, roofD); R(hx - 2, py - 57, HW - 28, 1, roofL); for (let q = 0; q < HW + 14; q += 6) R(hx - 7 + q, py - 41 + (q % 12 ? 0 : 1), 2, 4, roofD);      // the roof
-    R(hx + 22, py - 26, 16, 22, shut ? '#544628' : '#2a241e'); R(hx + 20, py - 28, 20, 2, legD); if (shut) for (let q = 0; q < 4; q++) R(hx + 22, py - 24 + q * 5, 16, 1, '#3a322a'); else if (lit) { ctx.globalAlpha = 0.7; R(hx + 24, py - 24, 12, 20, '#f5c04a'); ctx.globalAlpha = 1; R(hx + 24, 166 + 4, 12, 1, 'rgba(245,192,74,.35)'); }      // its door: open, or shut and barred
+    R(hx + 22, py - 26, 16, 22, shut ? '#544628' : '#2a241e'); R(hx + 20, py - 28, 20, 2, legD); if (shut) for (let q = 0; q < 4; q++) R(hx + 22, py - 24 + q * 5, 16, 1, '#3a322a'); else if (lit) { E.glow(hx + 30, py - 14, 16); ctx.globalAlpha = 0.7; R(hx + 24, py - 24, 12, 20, '#f5c04a'); ctx.globalAlpha = 1; R(hx + 24, 166 + 4, 12, 1, 'rgba(245,192,74,.35)'); }      // its door: open, or shut and barred
   }
   if (lit && !shut && !still) E.fire(322, 104, 26);
   if (!shut && !still) for (let q = 0; q < 4; q++) { const u = (T * 0.13 + q * 0.25) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(318 + Math.sin(u * 5 + q) * 4 + u * gust * 30, 62 - u * 34, 3 + u * 5, 3, '#d8d4cc'); } ctx.globalAlpha = 1;
@@ -4700,7 +4700,7 @@ PLACE_SCENES.land_lodge = { wild: true, draw(E) {
   R(344, 48, 20, 30, '#8f8a84'); R(344, 48, 4, 30, '#b5aea4'); R(358, 50, 6, 28, '#6a665e'); R(342, 46, 24, 3, '#77736a'); for (let q = 0; q < 4; q++) R(346 + (q % 2) * 8, 54 + q * 6, 8, 1, '#6a665e');
   if (!still) for (let q = 0; q < 6; q++) { const u = (T * 0.13 + q / 6) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(Math.round(350 + Math.sin(u * 5 + q) * 4 + u * gust * 40), Math.round(44 - u * 44), 5 + Math.round(u * 7), 4, '#d8d4cc'); } ctx.globalAlpha = 1;
   // the door, and the spread of the antlers over it; a window; and the boar on the wall
-  R(278, 122, 28, 42, '#2a1c14'); R(276, 120, 32, 2, L2); R(276, 120, 2, 44, L2); R(306, 120, 2, 44, L2); R(291, 122, 2, 42, '#4a3320'); if (lit) { ctx.globalAlpha = 0.55; R(280, 124, 24, 40, '#e8a040'); ctx.globalAlpha = 1; }
+  R(278, 122, 28, 42, '#2a1c14'); R(276, 120, 32, 2, L2); R(276, 120, 2, 44, L2); R(306, 120, 2, 44, L2); R(291, 122, 2, 42, '#4a3320'); if (lit) { ctx.globalAlpha = 0.55; R(280, 124, 24, 40, '#e8a040'); ctx.globalAlpha = 1; E.glow(292, 144, 18); }
   { const ax = 292, ay = 116; R(ax - 4, ay - 4, 9, 6, bone); R(ax - 2, ay + 2, 5, 3, '#c8c0a8'); for (const s of [-1, 1]) { landLimb(R, ax + s * 3, ay - 3, ax + s * 26, ay - 16, 2, 1, bone, 0, 0); for (let q = 1; q < 5; q++) landLimb(R, ax + s * (3 + q * 5), ay - 3 - Math.round(q * 2.8), ax + s * (2 + q * 5), ay - 12 - Math.round(q * 2.8), 1, 1, bone, 0, 0); } }
   R(328, 126, 26, 20, lit ? '#f5c04a' : '#2a1c14'); R(326, 124, 30, 2, LL); R(326, 146, 30, 2, LL); R(340, 126, 2, 20, LL); R(328, 135, 26, 1, LL);
   { const bx = 224, by = 118; R(bx - 2, by - 4, 30, 26, '#5a4326'); R(bx - 2, by - 4, 30, 2, LL); landBlob(R, bx + 12, by + 8, 11, 9, '#3a2e26'); R(bx + 4, by + 8, 16, 10, '#3a2e26'); R(bx + 6, by + 16, 12, 5, '#4a3a30'); R(bx + 8, by + 19, 2, 1, '#1c1310'); R(bx + 14, by + 19, 2, 1, '#1c1310'); R(bx + 4, by + 14, 2, 6, bone); R(bx + 18, by + 14, 2, 6, bone); R(bx + 6, by + 6, 2, 2, '#e8c040'); R(bx + 16, by + 6, 2, 2, '#e8c040'); R(bx + 1, by - 1, 4, 5, '#3a2e26'); R(bx + 19, by - 1, 4, 5, '#3a2e26'); }
