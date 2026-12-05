@@ -126,7 +126,8 @@ function drawPlace(cv, T, tab) {
   };
   // In rain and in snow whoever is out in a street of the town has his hood up, as on the map of it: all but the
   // master, who is not drawn here, a man of stone, and whoever says he has none (hood: false: a man up for sale).
-  const hoodsUp = !scene.indoor && !scene.wild && ((wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25);
+  // So have the people at a landmark out in the country; in the wilds and on the road nobody is dressed for it.
+  const hoodsUp = !scene.indoor && (!scene.wild || String(tab).indexOf('land_') === 0) && ((wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25);
   const folk = [], person = (x, y, d, o) => {
     if (hoodsUp && o.hood === undefined && o.tunic && o.skin !== o.tunic) o = Object.assign({}, o, { hood: shade(o.tunic, 0.62) });
     if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined && Math.abs(host.x - x) < 46 && Math.abs(host.x - x) > 3 && Math.abs(host.y - y) < 30) { d = host.x > x ? 1 : -1; if (o.face) { o = Object.assign({}, o); delete o.face; } }
