@@ -851,7 +851,9 @@ const PLACE_SCENES = {
     R(250, 150, 90, 18, '#b8ab94');
     if (sceneSeason() === 3) { R(254, 153, 82, 12, '#c6d9e6'); R(254, 153, 82, 1, '#eef5f9'); R(262, 157, 22, 1, '#a9c3d6'); R(283, 158, 9, 1, '#a9c3d6'); R(306, 161, 18, 1, '#a9c3d6'); R(296, 155, 12, 1, '#f6fafc'); R(270, 162, 9, 1, '#f6fafc'); }      // in winter it is frozen over, as the town's pond is: grey ice, a crack or two, and where the light lies on it
     else { R(254, 153, 82, 12, '#4f8fb8'); for (let i = 0; i < 4; i++) R(260 + ((i * 23 + Math.floor(T * 6)) % 70), 156 + (i % 2) * 4, 5, 1, '#d6ecf8'); if (E.wx.rain > 0.1) { for (let i = 0; i < 5; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(262 + i * 16 - rp * 4), 155 + (i * 3) % 8, Math.round(2 + rp * 8), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }        // the pool in the court
-    for (const x of [70, 150, 440, 520]) { R(x - 8, 132, 16, 8, '#7a5a34'); R(x - 7, 124, 14, 9, '#5d7f3f'); R(x - 4, 120, 8, 5, '#6f8f48'); R(x - 2, 122, 2, 2, '#e8a0a0'); }
+    for (const x of [70, 150, 440, 520]) { R(x - 8, 132, 16, 8, '#7a5a34');      // the shrubs in their tubs turn with the year: in flower in spring and summer, rust in autumn, bare twigs in winter
+      if (E.season === 3) { R(x - 1, 121, 1, 11, '#6b4f2c'); R(x - 4, 124, 3, 1, '#6b4f2c'); R(x - 5, 122, 1, 2, '#6b4f2c'); R(x, 126, 4, 1, '#6b4f2c'); R(x + 4, 123, 1, 3, '#6b4f2c'); R(x + 1, 122, 2, 1, '#7a5f3a'); R(x - 3, 128, 2, 1, '#7a5f3a'); }
+      else { R(x - 7, 124, 14, 9, seasonHex('#5d7f3f', E.season)); R(x - 4, 120, 8, 5, seasonHex('#6f8f48', E.season)); if (E.season < 2) R(x - 2, 122, 2, 2, '#e8a0a0'); } }
     // the household: whoever you have taken on, each at his work
     let n = 0;
     const post = (role, x, o, word) => { if (!st[role]) return; const k = n++; E.P(x, 150 + (k % 2) * 6, x < 295 ? 1 : -1, o); E.sign(x, k % 2 ? 185 : 174, `${word} ${E.pips(st[role].skill, 3)}`, st[role].skill >= 3); };
@@ -872,7 +874,7 @@ const PLACE_SCENES = {
     for (let i = 0; i < 3; i++) { const q = (T * 0.25 + i / 3) % 1; E.ctx().globalAlpha = 0.4 * (1 - q); R(470 + Math.sin(q * 5 + i) * 3 + q * (8 + (E.wx.gust || 0) * 26), 44 - q * (30 - (E.wx.gust || 0) * 10), 3 + Math.round(q * 4), 3, '#d8d4cc'); } E.ctx().globalAlpha = 1; R(468, 40, 6, 8, '#8f8a84');      // the kitchen chimney
     // antefixes along the eaves, a vine up the corner, a balcony over the door
     for (let x = 46; x < 546; x += 18) R(x, 57, 3, 3, '#d06a3e');
-    for (let q = 0; q < 26; q++) { const vx = 60 + Math.round(Math.sin(q * 0.9) * 3); R(vx, 122 - q * 2, 2, 2, q % 3 ? '#4f7a3a' : '#6f8f48'); if (q % 5 === 2) R(vx + 2, 121 - q * 2, 2, 2, '#7a2a8a'); }
+    for (let q = 0; q < 26; q++) { const vx = 60 + Math.round(Math.sin(q * 0.9) * 3); if (E.season === 3) { R(vx, 122 - q * 2, 1, 2, '#6b4f2c'); continue; } R(vx, 122 - q * 2, 2, 2, seasonHex(q % 3 ? '#4f7a3a' : '#6f8f48', E.season)); if (q % 5 === 2 && E.season >= 1) R(vx + 2, 121 - q * 2, 2, 2, '#7a2a8a'); }      // (the vine: in leaf from spring, its grapes in summer and autumn, a bare stem in winter)
     R(262, 64, 66, 3, '#8a6a3a'); for (let x = 264; x < 328; x += 6) R(x, 60, 1, 4, '#6b4f2c'); R(262, 59, 66, 1, '#a8834a');
     // those looking for a place wait along the wall
     { const seek = (G.hires || []).filter(h => h.role !== 'faber' && h.role !== 'doctore').length;
@@ -888,7 +890,7 @@ const PLACE_SCENES = {
         if (gl >= 3) E.tiles(x - 6, 114, 48, 10); else { R(x - 6, 116, 48, 8, '#b89a5a'); R(x - 6, 116, 48, 1, '#d0b46e'); for (let q = 0; q < 48; q += 5) R(x - 6 + q, 116, 1, 8, '#9a7e44'); }
         for (let q = 0; q < gl; q++) E.sack(x - 8 - q * 8, 152);
       }
-      if (gl >= 2) for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) { R(x - 4 + q * 7, 160 + r * 6, 5, 2, '#6b4f2c'); R(x - 3 + q * 7, 158 + r * 6, 3, 2, (q + r) % 3 ? '#5d7f3f' : '#8ab04a'); }      // the kitchen garden
+      if (gl >= 2) for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) { R(x - 4 + q * 7, 160 + r * 6, 5, 2, '#6b4f2c'); if (E.season === 3) { if ((q + r) % 2) R(x - 2 + q * 7, 159 + r * 6, 1, 1, '#7a745a'); } else R(x - 3 + q * 7, 158 + r * 6, 3, 2, seasonHex((q + r) % 3 ? '#5d7f3f' : '#8ab04a', E.season)); }      // the kitchen garden
       if (gl >= 3) { const sn = Math.sin(T * 2) > 0.7 ? 1 : 0; R(x - 28, 170, 12, 6, '#e0a8a0'); R(x - 18 , 171 + sn, 5, 4, '#e0a8a0'); R(x - 14, 173 + sn, 2, 2, '#c98880'); R(x - 27, 176, 2, 3, '#c98880'); R(x - 20, 176, 2, 3, '#c98880'); R(x - 29, 169, 1, 2, '#c98880'); }
       E.sign(x + 14, 110, `GRANARY ${E.pips(gl, 3)}`, gl >= 3); }
     E.sign(470, 28, `THE TABLE: ${RATIONS[G.ration].name.toUpperCase()}`);

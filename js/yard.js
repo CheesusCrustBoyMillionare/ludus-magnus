@@ -921,7 +921,8 @@ function drawYard(cv, T) {
     if ((F.stores | 0) >= 2) things.push({ y: GY + 2, draw: () => {
       const gx = 386, n = (F.stores | 0) >= 3 ? 3 : 2;
       R(gx, GY - 1, 24, 2 + n * 3, '#5a4026'); R(gx, GY - 1, 24, 1, '#6e5032');
-      for (let r = 0; r < n; r++) for (let q = 0; q < 7; q++) { const lx = gx + 1 + q * 3 + (r % 2), ly = GY + r * 3; R(lx, ly, 2, 2, (q + r) % 3 ? '#5f8f3f' : '#7fae4f'); if ((q + r * 2) % 5 === 0) R(lx, ly - 1, 1, 1, r === 1 ? '#c23b2e' : '#e8d24a'); }
+      const se = sceneSeason();      // the beds turn with the year: green in spring, in fruit through summer and autumn as the leaves rust, and dug over to stubble in winter
+      for (let r = 0; r < n; r++) for (let q = 0; q < 7; q++) { const lx = gx + 1 + q * 3 + (r % 2), ly = GY + r * 3; if (se === 3) { if ((q + r) % 2) R(lx, ly + 1, 1, 1, '#7a745a'); continue; } R(lx, ly, 2, 2, seasonHex((q + r) % 3 ? '#5f8f3f' : '#7fae4f', se)); if (se > 0 && (q + r * 2) % 5 === 0) R(lx, ly - 1, 1, 1, r === 1 ? '#c23b2e' : '#e8d24a'); }
       for (let q = 0; q < 5; q++) R(gx - 1 + q * 6, GY - 5, 1, 5, '#7a5a2a'); R(gx - 1, GY - 4, 26, 1, '#94703f'); R(gx - 1, GY - 2, 26, 1, '#7a5a2a');
     } });
     if ((F.stores | 0) >= 3) { const asleep = sky.night >= 0.5, ph = asleep ? 0 : T * 0.22, px = 392 + Math.sin(ph) * 9, py = GY + 15, d = Math.cos(ph) > 0 ? 1 : -1, root = !asleep && Math.sin(T * 2.4) > 0.5 ? 1 : 0;      // (at night it stands where it is, asleep)
