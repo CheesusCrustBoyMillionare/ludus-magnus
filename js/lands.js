@@ -365,6 +365,22 @@ function landGo(E, night, limit, x) {
   st.n = night; st.k = k;
   return { k, out: st.out, x0: k > 0 && st.out ? st.x0 : x, home: st.x0 };      // (coming back, he makes for wherever his pacing has got to by now: and so is not seen to jump to it)
 }
+// Rain on open water: where each drop falls a ring opens and is gone. Asked for by a place as soon as its water is
+// painted, so that whatever stands in the water stands over them (n of them at a time, in the box given; ok says
+// whether a spot is water, where the water is not the whole box). Nothing in fair weather, and none on ice: in
+// winter it is snow that falls.
+function landRainRings(E, n, seed, x0, y0, w, h, ok) {
+  const rain = E.wx.rain || 0; if (!(rain > 0.05)) return;
+  const c = E.ctx(), was = c.globalAlpha, still = typeof ui !== 'undefined' && ui.still;
+  for (let i = 0; i < n; i++) {
+    const t = still ? i * 0.37 : E.T * 1.3 + i * 0.37, turn = Math.floor(t), u = t - turn, x = Math.round(x0 + wildHash(i, turn, seed) * w), y = Math.round(y0 + wildHash(turn, i, seed + 1) * h);
+    if (ok && !ok(x, y)) continue;
+    const r = 1 + Math.round(u * 4); c.globalAlpha = was * Math.min(1, 0.85 * rain) * (1 - u);
+    if (r < 2) { E.R(x, y, 1, 1, '#e4f2f8'); continue; }
+    E.R(x - r, y, 1, 1, '#d8ecf4'); E.R(x + r, y, 1, 1, '#d8ecf4'); E.R(x - r + 1, y - 1, r * 2 - 1, 1, '#d8ecf4'); E.R(x - r + 1, y + 1, r * 2 - 1, 1, '#d8ecf4');
+  }
+  c.globalAlpha = was;
+}
 function landSnow(E, y, h) {
   if (!(E.snow > 0.03)) return;
   const c = E.ctx(), was = c.globalAlpha;
@@ -1842,6 +1858,7 @@ PLACE_SCENES.land_ferry = { wild: true, draw(E) {
   for (let x = 0; x < 300; x += 3) { const h = wildHash(x, 2, 3001); R(x, 118 - Math.round(h * 4), 3, 5 + Math.round(h * 4), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#3f6236'); } for (let x = 540; x < 590; x += 3) { const h = wildHash(x, 3, 3002); R(x, 116 - Math.round(h * 5), 3, 7 + Math.round(h * 5), SE === 3 ? '#5a5a48' : '#3f6236'); }
   for (let y = 122; y < 190; y++) { const x0 = ferryShore(y), x1 = ferryFar(y), kk = (y - 122) / 68; R(x0, y, x1 - x0, 1, mixHex(waterL, water, Math.min(1, kk * 2.4))); R(x0, y, 2, 1, waterD); R(x1 - 2, y, 2, 1, waterD); }
   for (let i = 0; i < 60; i++) { const u = still ? (i * 0.37) % 1 : (T * 0.1 + i * 0.137) % 1, y = Math.round(124 + u * 64), x0 = ferryShore(y), x1 = ferryFar(y), x = x0 + 6 + ((i * 53) % Math.max(10, x1 - x0 - 14)); R(x, y, 4 + (i % 3) * 3, 1, i % 4 ? waterL : '#dcecf4'); }      // the river coming down, and showing it
+  landRainRings(E, 30, 5330, 0, 126, 590, 62, (x, y) => x > ferryShore(y) + 5 && x < ferryFar(y) - 5);
   if (!still) { const u = (T * 0.07) % 1; if (u < 0.3) { ctx.globalAlpha = 0.6 * (1 - u / 0.3); const rx = 420 + Math.floor(T * 0.07) % 5 * 22, ry = 140 + Math.floor(T * 0.07) % 3 * 9; R(rx - u * 20, ry, 4 + u * 40, 1, '#ffffff'); ctx.globalAlpha = 1; } }      // a fish, rising
   for (let i = 0; i < 180; i++) { const gx = (i * 97 + 13) % 300, gy = 130 + (i * 53) % 59; if (gx < ferryShore(gy) - 3) R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
   for (let y = 126; y < 190; y += 3) { const x0 = ferryShore(y), sw = still ? 0 : Math.round(Math.sin(T * 1.3 + y) * (0.6 + gust * 2)); R(x0 - 2 + sw, y - 5, 1, 6, SE >= 2 ? '#8a7a4a' : '#5f8a3a'); if (y % 6 === 0) { R(x0 + 1 + sw, y - 7, 1, 8, SE >= 2 ? '#9a8a5a' : '#6f9a44'); R(x0 + 1 + sw, y - 9, 1, 2, '#5a4326'); } }      // reeds along this bank
@@ -1931,7 +1948,7 @@ PLACE_SCENES.land_drowned = { wild: true, draw(E) {
   // ---- the marsh: black water to the trees, and mist on it ----
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 3101); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
   R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL);
-  for (let i = 0; i < 40; i++) { const u = still || frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 40; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1;
+  for (let i = 0; i < 40; i++) { const u = still || frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 40; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
   for (const [tx, ty, th] of [[84, 150, 44], [522, 146, 52], [450, 130, 26]]) { R(tx, ty - th, 3, th, '#3a3228'); landLimb(R, tx + 1, ty - th + 10, tx - 10, ty - th - 4, 2, 1, '#3a3228', 0, 0); landLimb(R, tx + 1, ty - th + 18, tx + 12, ty - th + 4, 2, 1, '#3a3228', 0, 0); R(tx - 1, ty, 5, 10, 'rgba(20,30,26,.5)'); }      // dead trees, standing in it
   for (let y = 0; y < 3; y++) { const ma = 0.16 + (still ? 0 : 0.05 * Math.sin(T * 0.3 + y)); ctx.globalAlpha = ma * (1 - 0.7 * gust); R(0, 116 + y * 5, 590, 6, '#c8d4cc'); if (gust > 0.05 && !still) { const run = sceneRun('gust', T, gust) * 34; ctx.globalAlpha = ma * 0.6 * gust; for (let k = 0; k < 5; k++) R(Math.round((k * 131 + y * 47 + run * (1 + y * 0.2)) % 680) - 80, 116 + y * 5 + (k % 2), 50 + (k % 3) * 18, 4, '#c8d4cc'); } } ctx.globalAlpha = 1;                                                    // mist
   // ---- the temple ----
@@ -3474,7 +3491,7 @@ PLACE_SCENES.land_stilts = { wild: true, draw(E) {
   // ---- the marsh ----
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 4001); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
   R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL);
-  for (let i = 0; i < 40; i++) { const u = still || frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 40; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1;
+  for (let i = 0; i < 40; i++) { const u = still || frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 40; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
   for (let y = 0; y < 2; y++) { ctx.globalAlpha = 0.14; R(0, 118 + y * 5, 590, 5, '#c8d4cc'); } ctx.globalAlpha = 1;
   // ---- the three huts, as they stand on the map: legs, a floor, walls of reed, and the roof ----
   const HUTS = [[196, 134], [290, 122], [378, 138]], HW = 64;
@@ -4513,7 +4530,7 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
   // ---- the marsh ----
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 4901); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
   R(0, 122, 590, 48, water); for (let y = 124; y < 170; y += 5) R(0, y, 590, 1, waterL);
-  for (let i = 0; i < 44; i++) { const u = still || frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 42; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1;
+  for (let i = 0; i < 44; i++) { const u = still || frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 42; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5320, 4, 126, 582, 42);
   for (const [tx, ty, th] of [[40, 134, 30], [566, 132, 34]]) { R(tx, ty - th, 3, th, '#3a3228'); landLimb(R, tx + 1, ty - th + 8, tx - 9, ty - th - 4, 2, 1, '#3a3228', 0, 0); landLimb(R, tx + 1, ty - th + 14, tx + 10, ty - th + 2, 2, 1, '#3a3228', 0, 0); }
   for (let y = 0; y < 3; y++) { const ma = 0.16 + (still ? 0 : 0.05 * Math.sin(T * 0.3 + y)); ctx.globalAlpha = ma * (1 - 0.7 * gust); R(0, 116 + y * 5, 590, 6, '#c8d4cc'); if (gust > 0.05 && !still) { const run = sceneRun('gust', T, gust) * 34; ctx.globalAlpha = ma * 0.6 * gust; for (let k = 0; k < 5; k++) R(Math.round((k * 131 + y * 47 + run * (1 + y * 0.2)) % 680) - 80, 116 + y * 5 + (k % 2), 50 + (k % 3) * 18, 4, '#c8d4cc'); } } ctx.globalAlpha = 1;
   // the banks it runs between
