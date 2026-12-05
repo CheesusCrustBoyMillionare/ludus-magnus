@@ -843,9 +843,11 @@ function* provLandSteps(fresh, se) {
     // Ground against ground, the same way and by the same wandering line, before the water's edge is drawn over it: where
     // sand, the floor of a wood or the marsh meets other dry ground, each lends the other a corner, and the border between
     // them is not the sides of squares. (Not on a road, among the fields, or under the town; nor against rock or water,
-    // which have edges of their own.)
-    { const dryK = k => k < T_WATER && k !== T_ROAD && k !== T_BRIDGE;
-      for (const K of [T_SAND, T_FOREST, T_MARSH]) {
+    // which have edges of their own.) A water meadow does the same against grass and the hillside, and only against
+    // those: a small one lying in grass was a paler square. (Its borders with sand, wood and marsh are theirs, above.)
+    { const dryAll = k => k < T_WATER && k !== T_ROAD && k !== T_BRIDGE, lush = k => k === T_MEADOW || k === T_GRASS || k === T_HILL;
+      for (const K of [T_MEADOW, T_SAND, T_FOREST, T_MARSH]) {
+        const dryK = K === T_MEADOW ? lush : dryAll;
         const lieK = lieOf((ax, ay) => (L.t[clT(ay, TH) * TW + clT(ax, TW)] === K ? 1 : 0));
         for (let ty = 0; ty < TH; ty++) { if (ty & 1) yield; for (let tx = 0; tx < TW; tx++) {
           const i = ty * TW + tx, k = L.t[i]; if (!dryK(k) || farm(tx, ty) || inTown(tx, ty, 4)) continue;
