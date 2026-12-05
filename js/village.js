@@ -714,6 +714,13 @@ function drawVillage(cv, T) {
     if (!still) { ctx.globalAlpha = 0.5; R(px - fwd * 4, py, 2, 1, '#bfe0f4'); R(px - fwd * 6, py + 1, 2, 1, '#bfe0f4'); ctx.globalAlpha = 1; }
   }
   if (!iced) { const q = (T * 0.25) % 1; ctx.globalAlpha = 0.6 * (1 - q); R(388 - q * 4, 178, 2 + Math.round(q * 8), 1, '#d6ecf8'); ctx.globalAlpha = 1; }
+  if (!iced && (wx.rain || 0) > 0.05) {          // and rain on it, and in the basin of the fountain: a drop, and the ring it leaves
+    for (let i = 0; i < 7; i++) {
+      const t = T * 1.4 + i * 0.37, turn = Math.floor(t), u = t - turn, basin = i > 4, rx = basin ? 292 + wildHash(i, turn, 1681) * 8 : 370 + wildHash(i, turn, 1681) * 22, ry = basin ? 116 + wildHash(turn, i, 1682) * 4 : 175 + wildHash(turn, i, 1682) * 5, w = u < 0.3 || basin ? 1 : 3;
+      ctx.globalAlpha = Math.min(1, 0.9 * wx.rain) * (1 - u); R(rx - (w >> 1), ry, w, 1, '#e4f2f8');
+    }
+    ctx.globalAlpha = 1;
+  }
   // what you have built, alive: steam off the bath, the school's flag (the flame on your shrine burns at the temple, outside the walls)
   { const F2 = G.fac || {}, lu = placeOf('ludus');
     if ((F2.baths | 0) >= 2 && night < 0.7) for (let q = 0; q < 2; q++) { const p2 = (T * 0.3 + q / 2) % 1; ctx.globalAlpha = 0.4 * (1 - p2); R(lu.x + lu.w - 26 + q * 4 + Math.sin(p2 * 5) * 2 + p2 * (wx.gust || 0) * 14, lu.y + 20 - p2 * (9 - (wx.gust || 0) * 4), 3, 2, '#eef6f8'); }      // (the steam is carried off downwind when it blows) ctx.globalAlpha = 1;
