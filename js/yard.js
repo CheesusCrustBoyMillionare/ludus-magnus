@@ -329,7 +329,7 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
   }
   if (night > 0.1 && night < 0.75 && wx.over < 0.6) { const ex = sky.sun ? (sky.sun[0] < 295 ? 60 : 530) : 510, ey = H - 30, tw = Math.sin(T * 2.3) > -0.4; ctx.globalAlpha = Math.min(1, (night - 0.1) * 4) * (1 - wx.over); R(ex, ey, 2, 2, '#fffbe8'); if (tw) { R(ex - 2, ey, 6, 1, '#fff4c8'); R(ex, ey - 2, 1, 6, '#fff4c8'); } ctx.globalAlpha = 1; }      // the evening star, first out
   // clouds
-  const top = sky.moon && night > 0.5 ? mixHex(sky.cloud, '#b4bee8', 0.5) : mixHex(sky.cloud, '#ffffff', 0.3 * (1 - night)), under = mixHex(mixHex(sky.cloud, sky.bands[0], 0.42), sky.sunCol || sky.cloud, sky.sun ? low * 0.45 : 0);
+  const top = sky.moon && night > 0.5 ? mixHex(sky.cloud, '#b4bee8', 0.5) : mixHex(sky.cloud, '#ffffff', 0.3 * (1 - night)), under = mixHex(mixHex(sky.cloud, sky.bands[0], 0.42), sky.sunCol || sky.cloud, sky.sun ? low * 0.45 * (1 - Math.min(1, wx.over || 0)) : 0);      // (under a closed sky the low sun does not get at their undersides)
   const cloud = (cx, cy, sc2, seed) => {
     const n = 3 + seed % 3;
     for (let l = 0; l < n; l++) {
