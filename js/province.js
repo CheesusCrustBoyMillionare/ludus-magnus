@@ -2830,7 +2830,9 @@ function* provLandSteps(fresh, se) {
               const a = f * 0.62 * (0.72 + 0.18 * (sA[X] * ca + cA[X] * sa)); O[o] = SR[0]; O[o + 1] = SG[0]; O[o + 2] = SB[0]; O[o + 3] = Math.round(a * 255); }
             continue; }
           let d;
-          if (g > r + 8 && g > b + 8) { const ka = k - W * 4; d = (yy + top > 0) && !(D[ka + 1] > D[ka] + 8 && D[ka + 1] > D[ka + 2] + 8) ? 0.8 : 0.28; }      // an evergreen: white along the top of each bough
+          // (Green well clear of red, which the winter's ground never is: its turf and the floor of its marsh are a
+          // dull green that stood just on the old line, a tile of it over and the next under, and took thin snow in squares.)
+          if (g > r + 14 && g > b + 8) { const ka = k - W * 4; d = (yy + top > 0) && !(D[ka + 1] > D[ka] + 14 && D[ka + 1] > D[ka + 2] + 8) ? 0.8 : 0.28; }      // an evergreen: white along the top of each bough
           else if (lum < 62) d = 0.12;                                                            // trunk, bough, doorway, shadow
           else if (r > 130 && r > g * 1.45 && r > b * 1.6) d = 0.92;                              // a tiled roof
           // (A road is thin under snow where the road itself runs, which is not the squares it is reckoned in: the ribbon
