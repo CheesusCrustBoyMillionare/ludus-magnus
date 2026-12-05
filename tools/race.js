@@ -23,7 +23,7 @@ const PLANS = {
   gear:      { gearFirst: true },                                 // the smith before the school
   notrain:   { noFac: true },                                     // builds nothing
   eagle:     { eagle: 1.15 },                                     // goes for the lost eagle as soon as he is strong enough
-  finalBold: { finalAt: 0.2 },                                    // tries the Emperor's Games every games day, whatever the odds
+  finalBold: { finalAt: 0.2 },                                    // tries the Emperor's Games every games week, whatever the odds
   finalMid:  { finalAt: 0.4 },
   buyup:     { swapAt: 3 },                                       // trades up to any better man the dealer shows
   ground:    { groundFirst: true },                               // the training ground before anything else

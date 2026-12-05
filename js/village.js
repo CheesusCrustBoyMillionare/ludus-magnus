@@ -69,7 +69,7 @@ const vil = {
 };
 // What each place is, said when the mouse rests on it.
 const PLACE_INFO = {
-  facilities: 'YOUR HOUSE: STAFF, RATIONS AND THE STORES', ludus: 'YOUR SCHOOL: THE MEN, THEIR TRAINING AND ITS BUILDINGS', arena: 'THE ARENA: BOUTS ON GAMES DAYS',
+  facilities: 'YOUR HOUSE: STAFF, RATIONS AND THE STORES', ludus: 'YOUR SCHOOL: THE MEN, THEIR TRAINING AND ITS BUILDINGS', arena: 'THE ARENA: BOUTS ON GAMES WEEKS',
   patrons: 'THE TEMPLE: THE PATRONS WHOSE FAVOUR YOU NEED', chronicle: 'THE RECORD HOUSE: THE CHRONICLE OF YOUR HOUSE', market: 'THE MARKET: FIGHTERS FOR SALE',
   smith: 'THE BLACKSMITH: WEAPONS AND ARMOUR', contracts: 'THE FORUM: PAID WORK FOR YOUR MEN', rivals: 'THE TAVERN: THE RIVAL HOUSES, DICE AND BETTING',
 };      // (of all nine: the four outside the walls say theirs on the map of the province)
@@ -758,11 +758,11 @@ function drawVillage(cv, T) {
   R(572, gy0, 18, 12, '#b8ab94'); R(572, gy1, 18, 12, '#b8ab94'); R(572, gy0, 18, 2, '#d8cdb6'); R(572, gy1, 18, 2, '#d8cdb6'); R(572, gy0 + 10, 18, 2, '#8f846e'); R(572, gy1 + 10, 18, 2, '#8f846e');
   for (let i = 572; i < 590; i += 4) { R(i, gy0 - 2, 2, 2, '#d8cdb6'); R(i, gy1 - 2, 2, 2, '#d8cdb6'); }
   R(576, gy0 + 12, 12, 2, '#8f846e'); R(576, gy1 - 2, 12, 2, '#6f6654');
-  if (games) for (let i = 0; i < 3; i++) { R(573 + i * 6, gy0 + 13 + (i === 1 ? 1 : 0), 6, 1, '#3a2a1c'); R(574 + i * 6, gy0 + 14 + (i === 1 ? 1 : 0), 4, 2 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i]); }      // games today: bunting under the arch, on the way to the arena
+  if (games) for (let i = 0; i < 3; i++) { R(573 + i * 6, gy0 + 13 + (i === 1 ? 1 : 0), 6, 1, '#3a2a1c'); R(574 + i * 6, gy0 + 14 + (i === 1 ? 1 : 0), 4, 2 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i]); }      // games this week: bunting under the arch, on the way to the arena
   if (snowK > 0.03) { ctx.globalAlpha = snowK; R(572, gy0 - 2, 18, 1, '#f7fafd'); R(572, gy0, 18, 1, '#eef2f7'); R(572, gy1 - 2, 18, 1, '#f7fafd'); R(572, gy1, 18, 1, '#eef2f7'); ctx.globalAlpha = 1; }      // snow on the gate's two towers
   R(585, gy0 - 8, 1, 8, '#5a4326'); R(586, gy0 - 8 + (Math.sin(T * 4) > 0 ? 0 : 1), 4, 3, '#a02d22');
   if (ui.wayTo === 'gate' || isOut(ui.wayTo)) { const ay = gy0 - 6 + Math.round(Math.sin(T * 6) * 2); R(579, ay, 3, 6, '#f5d584'); R(577, ay + 6, 7, 1, '#f5d584'); R(578, ay + 7, 5, 1, '#f5d584'); R(579, ay + 8, 3, 1, '#f5d584'); }
-  // building work: whatever was improved today stands in scaffolding until the day is ended, and comes down in dust
+  // building work: whatever was improved this week stands in scaffolding until the day is ended, and comes down in dust
   { const lu = placeOf('ludus'), sm = placeOf('smith');
     arenaRaised();
     worksTick();
@@ -824,7 +824,7 @@ function drawVillage(cv, T) {
       { const cy = VIL_GATE.y + 14; still(556, cy, { tunic: hd ? hd.col : '#55555a', hair: '#2a1c14', face: 'left' }); folk.push({ y: cy + 0.1, draw: () => { R(560, cy - 18, 1, 18, '#5a4326'); R(559, cy - 20, 3, 3, '#c9d1d9'); } });
         notes.push([556, cy - 22, '#c23b2e']); }
     }
-    if (games) (G.market || []).slice(0, 4).forEach((g, i) => {           // games day: the dealer's new men, roped in a line by the stalls
+    if (games) (G.market || []).slice(0, 4).forEach((g, i) => {           // games week: the dealer's new men, roped in a line by the stalls
       const x = m.x + m.w + 5 + i * 6, y = m.dy - 3 + (i % 2);
       still(x, y, { tunic: '#b8a888', hair: g.look ? g.look.hair : '#2a1c14', skin: g.look ? g.look.skin : '#c9966c', face: 'left' });
       if (i) folk.push({ y: y + 0.1, draw: () => R(x - 6, y - 9, 6, 1, '#6b5334') });
@@ -844,7 +844,7 @@ function drawVillage(cv, T) {
       if (n >= 7) { const u = (T * 0.035) % 2, k = u < 1 ? u : 2 - u; still(fo.x + 22 + k * 56, fy + 26, { tunic: '#8a4a3a', hair: '#6a4a2a', face: u < 1 ? 'right' : 'left', moving: true, walk: T * 7 }); } }
     // two who meet every morning on the east side of the square, and have never yet run out of things to say
     still(327, 112, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#e3b48f', face: 'right' }); still(336, 113, { tunic: '#5a8a9a', hair: '#c9c2b2', face: 'left' }); talks.push([{ x: 327, y: 112 }, { x: 336, y: 113 }, 'square']);
-    // games day: the school's men are marched from their own gate to the east gate, on the way to the arena, once, and
+    // games week: the school's men are marched from their own gate to the east gate, on the way to the arena, once, and
     // wait there in a rank while there are bouts still to fight and the master is in the town
     if (games && !G.field && !vil.out && (G.bouts || []).some(b => !b.done)) {
       const men = G.roster.filter(g => !g.away && g.injury <= 0).slice(0, 6), lu = placeOf('ludus');
@@ -1022,10 +1022,10 @@ function drawVillage(cv, T) {
   // there is no page to write on.
   const marks = typeof villageMarks === 'function' ? villageMarks() : {};
   const ov = typeof document !== 'undefined' ? document.getElementById('vlabels') : null, sc = cv.clientWidth > 0 ? cv.clientWidth / VILLAGE.W : 1, tight = sc < 0.9 || (!!ov && typeof provTextW === 'function');      // (tight: the names must be kept short. In the letters of the map they always must: those are wider than the type of the page.)
-  // The gate says what lies beyond it that will not wait: games today (and how many bouts are still to fight).
-  const gateLabel = games ? (tight ? 'GATE: GAMES' : 'GATE: GAMES TODAY') : 'GATE';
+  // The gate says what lies beyond it that will not wait: games this week (and how many bouts are still to fight).
+  const gateLabel = games ? (tight ? 'GATE: GAMES' : 'GATE: GAMES THIS WEEK') : 'GATE';
   const labelOf = p => p.name.toUpperCase();
-  const say = !vil.hover ? '' : heard ? 'THE TALK OF THE TOWN: WHAT THESE TWO ARE SAYING TODAY' : hov === 'gate' ? 'THE EAST GATE: OUT TO THE ARENA, THE TEMPLE, THE RECORD HOUSE AND THE TAVERN' + (open ? ', AND THE PROVINCE BEYOND' : '  -  THE ROADS BEYOND THEM OPEN AFTER YOUR FIRST GAMES') : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS COME TO PAY WHAT IS OWED  -  CLICK TO GO OVER` : `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS WORK FOR YOU  -  CLICK TO HEAR IT`) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === ui.tab ? '  -  OPEN NOW' : '  -  CLICK TO WALK THERE') : (fountainFolk().length ? 'CLICK ANYONE WAITING BY THE FOUNTAIN TO HEAR THEM  -  ' : '') + 'W A S D TO WALK  -  CLICK A BUILDING TO WALK THERE  -  THE ARENA IS OUT AT THE GATE';
+  const say = !vil.hover ? '' : heard ? 'THE TALK OF THE TOWN: WHAT THESE TWO ARE SAYING THIS WEEK' : hov === 'gate' ? 'THE EAST GATE: OUT TO THE ARENA, THE TEMPLE, THE RECORD HOUSE AND THE TAVERN' + (open ? ', AND THE PROVINCE BEYOND' : '  -  THE ROADS BEYOND THEM OPEN AFTER YOUR FIRST GAMES') : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS COME TO PAY WHAT IS OWED  -  CLICK TO GO OVER` : `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS WORK FOR YOU  -  CLICK TO HEAR IT`) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === ui.tab ? '  -  OPEN NOW' : '  -  CLICK TO WALK THERE') : (fountainFolk().length ? 'CLICK ANYONE WAITING BY THE FOUNTAIN TO HEAR THEM  -  ' : '') + 'W A S D TO WALK  -  CLICK A BUILDING TO WALK THERE  -  THE ARENA IS OUT AT THE GATE';
   const rumour = heard ? (list => list.length ? list[(vilWord(heard.id) + G.day * 5) % list.length] : '')(typeof townRumours === 'function' ? townRumours() : []) : '';
   for (const p of PLACES) if (ui.wayTo === p.key && p.key !== ui.tab) {      // the steward's arrow
     const ay = p.dy - 20 + Math.round(Math.sin(T * 6) * 2);

@@ -481,7 +481,7 @@ function signsApart(signs) {
     a.x = Math.max(half(a) + 2, a.x - Math.ceil(over / 2)); b.x = Math.min(588 - half(b), b.x + Math.ceil(over / 2));
   }
 }
-// A sign: a name on a plaque, its middle at x and the foot of its letters at y (gold: one that matters today). Kept
+// A sign: a name on a plaque, its middle at x and the foot of its letters at y (gold: one that matters this week). Kept
 // inside the picture, however long the name is.
 function sceneSign(ctx, x, y, text, gold) {
   const tw = provTextW(text), w = tw + 8; x = Math.max(Math.ceil(w / 2) + 2, Math.min(588 - Math.ceil(w / 2), Math.round(x))); y = Math.round(y);
@@ -519,7 +519,7 @@ function sceneGrade(ctx, sky, wx) {
   { const se = sceneSeason(); if (se === 2) { ctx.fillStyle = 'rgba(255,196,120,.05)'; ctx.fillRect(0, 0, 590, 190); } else if (se === 3) { ctx.fillStyle = 'rgba(176,198,230,.075)'; ctx.fillRect(0, 0, 590, 190); } }      // autumn is warm, winter cold
   const g = ctx.createLinearGradient(0, 0, 0, 190); g.addColorStop(0, 'rgba(255,255,255,.03)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.05)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 590, 190);
 }
-// PASS 33. Bunting for a games day: a line of little flags in the town's colours, slung between two points and lifting in the wind.
+// PASS 33. Bunting for a games week: a line of little flags in the town's colours, slung between two points and lifting in the wind.
 function sceneBunting(ctx, T, x0, x1, y, wx) {
   const R = (x, yy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(yy), w, h); }, n = Math.floor((x1 - x0) / 9);
   for (let i = 0; i <= n; i++) { const f = i / n, sag = Math.sin(f * Math.PI) * 7, fx = x0 + f * (x1 - x0), fy = y + sag, lift = Math.round(Math.sin(T * 2 + sceneRun('gust', T, wx.gust) * 4 + i * 0.8) * (0.6 + wx.gust * 1.6)); R(fx, fy, 9, 1, '#5a4a36'); if (i < n) { const c = ['#c23b2e', '#e8b545', '#3a6ea8', '#f1ead8'][i % 4]; R(fx + 2, fy + 1, 5, 2, c); R(fx + 3 + (lift > 0 ? 1 : 0), fy + 3, 3, 2, c); R(fx + 4 + lift, fy + 5, 1, 1, shade(c, 0.8)); } }
@@ -853,8 +853,8 @@ function drawYard(cv, T) {
     { const n = Math.min(5, typeof trophies === 'function' ? trophies() : 0);      // festival crowns, hung under the lintel
       for (let i = 0; i < n; i++) { const wx0 = x + 15 + i * 7, wy = GY - 53; R(wx0, wy, 4, 1, '#6f8f48'); R(wx0 - 1, wy + 1, 1, 3, '#6f8f48'); R(wx0 + 4, wy + 1, 1, 3, '#6f8f48'); R(wx0, wy + 4, 4, 1, '#5d7f3f'); R(wx0 + 1, wy + 5, 2, 1, '#a02d22'); } }
     sign(x + 31, GY - 84 + (t >= 2 || champ ? 0 : 10), 'THE STREET GATE');
-    if (isGamesDay() && G.bouts) sign(x + 31, GY - 24, G.bouts.some(b => !b.done) ? 'GAMES TODAY' : 'THE GAMES ARE OVER');
-    else if (G.festival && G.festival.day > G.day && G.festival.day - G.day <= 5) sign(x + 31, GY - 24, `FESTIVAL IN ${G.festival.day - G.day} DAY${G.festival.day - G.day === 1 ? '' : 'S'}`);
+    if (isGamesDay() && G.bouts) sign(x + 31, GY - 24, G.bouts.some(b => !b.done) ? 'GAMES THIS WEEK' : 'THE GAMES ARE OVER');
+    else if (G.festival && G.festival.day > G.day && G.festival.day - G.day <= 5) sign(x + 31, GY - 24, `FESTIVAL IN ${G.festival.day - G.day} WEEK${G.festival.day - G.day === 1 ? '' : 'S'}`);
     perches.push([x + 20, GY - 66], [150, t === 0 ? 68 : t >= 2 ? 69 : 74], [470, t === 0 ? 68 : t >= 2 ? 69 : 74], [300, GY + 12, 1], [356, GY + 17, 1], [132, GY + 18, 1]);
   }
 
@@ -1162,7 +1162,7 @@ function drawYard(cv, T) {
       if (!moving && who) { const sx = X + d * 3, sy = Y - 26, ax = who.x - d * 6 - sx, ay = who.y - 30 - sy, n = Math.hypot(ax, ay) || 1; for (let q = 0; q <= 9; q += 2) R(Math.round(sx + ax / n * q) - (d > 0 ? 0 : 1), Math.round(sy + ay / n * q), 2, 2, q > 6 ? '#e3b48f' : '#d9a57c'); }      // a hand out towards him
     } });
   }
-  // building work: whatever was improved today stands in scaffolding, with men on it; when the day is ended it comes down in dust
+  // building work: whatever was improved this week stands in scaffolding, with men on it; when the day is ended it comes down in dust
   { worksTick();
     const boxes = yardHits.filter(h => h.fac), of = h => h.fac === 'stables' ? ['stables', 'eagle'] : [h.fac];
     for (const h of boxes) {
@@ -1270,7 +1270,7 @@ function sceneLitter(ctx, T, y, se) {
 }
 
 // ---------- building work ----------
-// Whatever was improved today stands in scaffolding until the day is ended (G.works: what, and the day it was begun);
+// Whatever was improved this week stands in scaffolding until the day is ended (G.works: what, and the day it was begun);
 // then the poles come down in a cloud of dust (ui.dust: what, and when). Looked to once a frame by either picture.
 function worksTick() {
   if (typeof G === 'undefined' || !G || typeof ui === 'undefined') return {};
@@ -1306,7 +1306,7 @@ function sceneDust(ctx, p, x, y, w, h) {
     ctx.fillStyle = 'rgba(214,196,160,' + (0.62 * (1 - p)).toFixed(3) + ')'; for (let dy = -r; dy <= r; dy++) { const hw = Math.round(Math.sqrt(r * r - dy * dy)); ctx.fillRect(Math.round(cx - hw), Math.round(cy + dy), hw * 2 + 1, 1); } }
 }
 
-// A card for the fighter the mouse is resting on in the yard: who he is, how he stands today, and what he is set to.
+// A card for the fighter the mouse is resting on in the yard: who he is, how he stands this week, and what he is set to.
 // Written as text of the page beside him, so that it can be read at any size of picture.
 function fighterCard(cv, h) {
   let el = document.getElementById('ycard');
@@ -1315,7 +1315,7 @@ function fighterCard(cv, h) {
   if (!el) { if (!cv.parentNode) return; el = document.createElement('div'); el.id = 'ycard'; el.setAttribute('aria-hidden', 'true'); cv.parentNode.insertBefore(el, cv.nextSibling); }
   const sc = cv.clientWidth / YARD.W, cx = cv.offsetLeft + cv.clientLeft + (h.x0 + h.x1) / 2 * sc, top = cv.offsetTop + cv.clientTop + h.y0 * sc, below = h.y0 * sc < 96;
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), mhp = typeof maxHp === 'function' ? maxHp(g) : g.hp, bar = (label, v, max, cls, word) => '<div class="yb"><i>' + label + '</i><u><s class="' + cls + '" style="width:' + clamp(Math.round(v / max * 100), 0, 100) + '%"></s></u><em>' + word + '</em></div>';
-  const doing = g.injury > 0 ? 'Injured: ' + g.injury + ' day' + (g.injury === 1 ? '' : 's') + ' to mend' : ({ rest: 'Resting', str: 'Drilling strength', agi: 'Drilling agility', skl: 'Drilling skill', spar: 'Sparring', teach: 'Teaching the others' }[g.activity] || 'Resting') + (g.auto ? ' (the doctore\'s choice)' : '');
+  const doing = g.injury > 0 ? 'Injured: ' + g.injury + ' week' + (g.injury === 1 ? '' : 's') + ' to mend' : ({ rest: 'Resting', str: 'Drilling strength', agi: 'Drilling agility', skl: 'Drilling skill', spar: 'Sparring', teach: 'Teaching the others' }[g.activity] || 'Resting') + (g.auto ? ' (the doctore\'s choice)' : '');
   const html = '<b>' + esc(g.name) + '</b><small>' + esc((typeof RANKS !== 'undefined' && RANKS[g.rank] ? RANKS[g.rank].name + ' &middot; ' : '') + (typeof CLASSES !== 'undefined' && CLASSES[g.cls] ? CLASSES[g.cls].name : '')).replace('&amp;middot;', '&middot;') + (typeof rating === 'function' ? ' &middot; power ' + rating(g) : '') + '</small>'
     + bar('Health', g.hp, mhp, 'hp', Math.round(g.hp) + '/' + mhp) + bar('Fatigue', g.fatigue, 100, 'ft', Math.round(g.fatigue)) + bar('Morale', g.morale, 100, 'mo', Math.round(g.morale))
     + '<p>' + esc(doing) + (g.perkPending > 0 ? ' &middot; <span class="gold">a perk to choose</span>' : '') + '</p>';

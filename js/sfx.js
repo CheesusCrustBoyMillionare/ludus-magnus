@@ -429,7 +429,7 @@ const SFX = (() => {
       if (b.strum && i === 0 && !M.night) chord.forEach((d, k) => lyre(pitch(mode, d), 0.06, t + 0.03 + k * 0.035, 1.8));      // a hand across the strings opens each phrase
       if (c !== '-' && !(M.night && Math.random() < 0.4)) lyre(pitch(mode, chord[+c] + (c !== '0' && Math.random() < 0.25 ? 7 : 0)), rnd(0.09, 0.13), t + human(), 1.5);
       for (const x of (b.tune || [])) if (x.at === i) pipe(pitch(mode, b.root + x.d + b.up, 1), 0.07, t, x.len * M.beat * 0.95);
-      if (M.festive && !M.night) { if (i === 0) dum(t, 0.07); else if (i === 3 || i === 6) tek(t + human(), 0.045); }       // games day: someone keeps time on a hand drum
+      if (M.festive && !M.night) { if (i === 0) dum(t, 0.07); else if (i === 3 || i === 6) tek(t + human(), 0.045); }       // games week: someone keeps time on a hand drum
       return;
     }
     if (mode === 'wild') {

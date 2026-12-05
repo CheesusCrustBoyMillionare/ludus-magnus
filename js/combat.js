@@ -62,6 +62,7 @@ function makeFighter(g, team, i, n, fld) {
   if (has('shieldmate') && n > 1) { dmg *= 1.08; resist = 0.08; }
   if (has('fleet')) { moveK = 1.15; dodge += 0.03; }
   if (has('ironwill')) stunK = 0.3;
+  if (has('rooted')) stunK += 0.25;
   if (has('testudo')) { if (c.shield) block += 0.08; armorK = 1; }
   if (has('longreach')) { reach += 3; dmg *= 1.06; }
   if (has('twinfury')) { atk *= 0.92; crit += 0.05; }
@@ -104,7 +105,7 @@ function createBattle(teamA, teamB, opts) {
   opts = opts || {};
   const B = {
     fighters: [], time: 0, over: false, winner: -1, outro: 0, outroEnd: 2,
-    exc: 0.15, excSum: 0, death: !!opts.death, hunt: !!opts.hunt, mercy: opts.mercy || [0, 0],
+    exc: 0.15, excSum: 0, death: !!opts.death, hunt: !!opts.hunt, blunt: !!opts.blunt, mercy: opts.mercy || [0, 0],
     hitstop: 0, shake: 0, slowmo: 0, clock: 0, flashT: 0,
     light: opts.light || (opts.death ? 'dusk' : 'day'),          // bouts to the death are fought as the sun goes down
     intro: opts.noIntro ? 0 : 4.6, introDur: 4.6,
@@ -266,6 +267,7 @@ function fatal(B, d, by) {
 // in the wild. Decided once, the moment it is asked.
 function fateOf(B, f) {
   if (f.g.beast || (f.down && B.death)) return 'dead';
+  if (B.blunt) return 'spared';              // a trial with blunted swords: a man is put down, and gets up again
   const avg = B.time > 0 ? B.excSum / B.time : 0;
   const p = B.hunt ? clamp((B.wild && f.team === 0 ? 0.65 : 0.5) + B.mercy[f.team], 0, 0.9)
     : clamp((f.yielded ? 0.88 : 0.72) + 0.25 * avg + B.mercy[f.team] + Math.min(0.1, f.dmgDealt / 300) + (f.g.traits.includes('blessed') ? 0.1 : 0), 0, 0.98);
@@ -274,8 +276,8 @@ function fateOf(B, f) {
 // A man is spared: said at once.
 function spare(B, f) {
   f.fate = 'spared'; f.revealed = true;
-  fxText(B, f, B.wild ? 'LIVES' : B.hunt ? 'DRAGGED CLEAR' : 'MISSIO', '#ffffff', true); snd(B, 'spared', 1, f);
-  feed(B, B.wild ? `${f.g.name} is still breathing` : B.hunt ? `${f.g.name} is dragged clear by the handlers` : `The crowd spares ${f.g.name}`, f.team);
+  fxText(B, f, B.blunt ? 'DOWN' : B.wild ? 'LIVES' : B.hunt ? 'DRAGGED CLEAR' : 'MISSIO', '#ffffff', true); snd(B, 'spared', 1, f);
+  feed(B, B.blunt ? `${f.g.name} is on his back` : B.wild ? `${f.g.name} is still breathing` : B.hunt ? `${f.g.name} is dragged clear by the handlers` : `The crowd spares ${f.g.name}`, f.team);
 }
 // A man is killed: the blow, the blood, and (where such things are shown) the death itself.
 function slay(B, f) {
@@ -417,6 +419,7 @@ function resolveAttack(B, a, d, o) {
   // a strong man drives his man: with a plain blow that lands he comes on after it, and the two of them go down the sand together
   // (a man quick on his feet gives less ground: half his Agility is taken from the Strength that drives him)
   if (!o.kb && !blocked && !a.g.beast && !d.g.beast) { const drive = a.facing * 35 * Math.max(0, a.g.stats.str - d.g.stats.agi * WALL_FEET) * WALL_STR; d.kx += drive; a.kx += drive; a.thrown = null; }
+  if (!d.g.beast && d.g.traits.includes('rooted')) d.kx *= 0.5;      // (the one man who is not moved: see TRAITS.rooted)
   d.stun = Math.max(o.stun || 0, blocked ? 0.05 : 0.15) * (1 - d.stunRes);
   if (d.state === 'windup' && (o.stun || crit)) { d.state = 'ready'; d.move = null; d.cd = 0.3; }
   B.exc += (dmg / 220 + (crit ? 0.06 : 0) + (o.ability ? 0.02 : 0)) * a.show;

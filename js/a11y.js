@@ -120,7 +120,7 @@
     if (sig === st.places) return;
     st.places = sig;
     const info = k => { const t = (typeof PLACE_INFO !== 'undefined' && PLACE_INFO[k]) || ''; return t ? t.slice(t.indexOf(':') + 2).toLowerCase() : ''; };
-    const note = p => [info(p.key), p.key === 'arena' && typeof daysToGames === 'function' ? (daysToGames() === 0 ? 'games today' : `games in ${daysToGames()} day${daysToGames() === 1 ? '' : 's'}`) : '', marks[p.key] === '!' ? 'something new since you were last in' : marks[p.key] ? `${marks[p.key]} waiting` : ''].filter(Boolean).join(', ');
+    const note = p => [info(p.key), p.key === 'arena' && typeof daysToGames === 'function' ? (daysToGames() === 0 ? 'games this week' : `games in ${daysToGames()} week${daysToGames() === 1 ? '' : 's'}`) : '', marks[p.key] === '!' ? 'something new since you were last in' : marks[p.key] ? `${marks[p.key]} waiting` : ''].filter(Boolean).join(', ');
     nav.innerHTML = '<b id="placesHead">Walk to</b>' + PLACES.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === ui.tab ? ' aria-current="page"' : ''}>${p.name}<span class="sr">: ${note(p)}</span></button>`).join('')
       + folk.map((f, i) => `<button data-act="goto" data-v="giver${i}">${f.q && f.q.giver ? f.q.giver.name : 'A visitor'}<span class="sr">, waiting at the fountain ${f.owed ? 'to pay what is owed' : 'with work'}</span></button>`).join('')
       + outs.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === at ? ' aria-current="page"' : ''}>${p.name}<span class="sr">: ${p.what}, outside the east gate; ${note(p)}</span></button>`).join('')      // the four outside the walls: he goes by the gate
@@ -251,7 +251,7 @@
   // underfoot, how dangerous it is, how much of the day is left, the way home and the nearest places known. It is said
   // when asked for (a button the keyboard reaches before the map), and the changes are said as they happen.
   const GROUND = ['open grass', 'forest', 'hill country', 'marsh', 'sand', 'a road', 'a bridge', 'meadow', 'water', 'bare rock'];
-  const way = (x, y) => wayTo(x, y).replace(/^today /, 'within the day, to the ').replace(/^(about \d+ days?) /, '$1 to the ');
+  const way = (x, y) => wayTo(x, y).replace(/^this week /, 'within the week, to the ').replace(/^(about \d+ weeks?) /, '$1 to the ');
   const ground = F => { try { return GROUND[wildTile(F.x, F.y)] || 'open country'; } catch (e) { return 'open country'; } };
   function whereabouts() {
     const F = G.field; if (!F) return '';
@@ -259,7 +259,7 @@
     let rows = []; try { rows = placeRows().slice(0, 4); } catch (e) { /* none known */ }
     const here = (() => { try { return landmarkHere(); } catch (e) { return ''; } })();
     return 'The column is in ' + wildRegion(F.x, F.y) + ', on ' + ground(F) + (here ? ', at ' + here : '') + '. ' + (TIER_WORD[t - 1] ? TIER_WORD[t - 1].charAt(0).toUpperCase() + TIER_WORD[t - 1].slice(1) + ' danger' : 'No danger') + '. '
-      + left + ' percent of the day\'s march is left. The town gate is ' + way(WILD.TOWN.x, WILD.TOWN.y) + '. '
+      + left + ' percent of the week\'s march is left. The town gate is ' + way(WILD.TOWN.x, WILD.TOWN.y) + '. '
       + (typeof homeGround === 'function' && homeGround(F.x, F.y) ? 'Under the walls: ' + OUT_PLACES.map(p => p.what + ', ' + way(p.x, p.y)).join('; ') + '. Each is a button beside the map. ' : '')
       + (rows.length ? 'Places known: ' + rows.map(r => r.name + ', ' + way(r.st.x, r.st.y)).join('; ') + '.' : 'No place is known yet.');
   }
@@ -271,7 +271,7 @@
     const now = { region: wildRegion(F.x, F.y), ground: ground(F), here: (() => { try { return landmarkHere() || ''; } catch (e) { return ''; } })(), known, day: G.day, blocked: prov.hint > performance.now(), tied: prov.tied > performance.now() };
     const was = st.prov; st.prov = now;
     if (!was) { say(whereabouts()); return; }
-    if (now.day !== was.day) say('Day ' + now.day + '.');
+    if (now.day !== was.day) say('Week ' + now.day + '.');
     if (now.region !== was.region) say('Into ' + now.region + ': ' + (TIER_WORD[wildTier(F.x, F.y) - 1] || 'no') + ' danger.');
     if (now.ground !== was.ground) say('Onto ' + now.ground + '.');
     if (now.here && now.here !== was.here) { const el = q('#campHere'); say('At ' + now.here + '. ' + (el ? el.textContent : '')); }
@@ -288,7 +288,7 @@
   label('wildCanvas', 'The map of the province. The arrow keys march the column; the arena, the temple, the record house and the tavern, and the places you know, are listed as buttons beside it.');
   label('arenaCanvas', 'The fight. Each thing that happens is read out, and the Log button lists all of it.');
   { const m = q('#modalBox'); if (m) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.tabIndex = -1; } }
-  { const c = q('#camp'); if (c) c.setAttribute('aria-label', 'The camp'); const s = q('#side'); if (s) s.setAttribute('aria-label', 'The day, and the menu'); const b = q('#arenaBar'); if (b) { b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'The fight'); } }
+  { const c = q('#camp'); if (c) c.setAttribute('aria-label', 'The camp'); const s = q('#side'); if (s) s.setAttribute('aria-label', 'The week, and the menu'); const b = q('#arenaBar'); if (b) { b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'The fight'); } }
   { const ah = q('#arenaHead'); if (ah) { ah.setAttribute('role', 'heading'); ah.setAttribute('aria-level', '1'); } }
 
   queue();

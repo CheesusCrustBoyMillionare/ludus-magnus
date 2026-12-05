@@ -7,7 +7,7 @@
 // has a button of its own under it as well, so nothing here needs the mouse.
 //   prov.scene: { name, t0, told, look, hover } while a place is being looked at (not kept in the save).
 //   G.field.spot: the landmark the column last went up to, so that having come away it does not go straight back.
-// A place has: key (its painter, in PLACE_SCENES), facts() (how it stands today), and spots(facts): what can be
+// A place has: key (its painter, in PLACE_SCENES), facts() (how it stands this week), and spots(facts): what can be
 // clicked, nearest first, each { id, name, box: [x0, y0, x1, y1], look or go }.
 
 const LAND_SCENES = {};
@@ -105,13 +105,13 @@ function landPanelHtml() {
   } else if (sc.told) {
     body = `<div class="lstory"><h3>${sc.told.title}</h3><p class="evtext">${sc.told.html}</p>${sc.told.diff}<div class="row"><button class="primary" data-act="landcont">Continue<span class="key">Enter</span></button></div></div>`;
   } else {
-    const st = landUseState(n), u = st && st.u, words = u ? landUseWords(u) : '', note = G.field.note && G.field.note.day === G.day && String(G.field.note.text).startsWith(`<b>${n}.`) ? G.field.note : null;      // (what was had here today; not what was had at some other place this morning)
+    const st = landUseState(n), u = st && st.u, words = u ? landUseWords(u) : '', note = G.field.note && G.field.note.day === G.day && String(G.field.note.text).startsWith(`<b>${n}.`) ? G.field.note : null;      // (what was had here this week; not what was had at some other place this morning)
     const things = landSpots().filter(s => s.id !== 'use' && s.id !== 'leave');
     body = `<div class="lidle">
       ${note ? `<div class="dealmsg ${note.ok ? '' : 'bad'}">${note.text}</div>` : ''}
       ${sc.look ? `<p class="llook">${sc.look}</p>` : ''}
       ${u && st.wait && !u.off ? `<div class="luse spent"><span>${u.verb}: ${st.why.charAt(0).toLowerCase() + st.why.slice(1)}</span></div>` : u ? `<div class="luse ${u.changed ? 'changed' : ''}"><span>${u.off ? u.off : u.what}${!u.off && words ? ` <i>${words.charAt(0).toUpperCase() + words.slice(1)}.</i>` : ''}</span>
-        ${u.off ? '' : `<button class="${st.why ? '' : 'primary'}" data-act="landuse" ${st.why ? 'disabled' : ''}${tip(st.why || (u.cool > 1 ? `You can use it again after ${u.cool} days.` : 'You can use it once a day.'))}>${u.verb}${st.cost ? ` &middot; ${st.cost}` : ''}<span class="key">F</span></button>`}
+        ${u.off ? '' : `<button class="${st.why ? '' : 'primary'}" data-act="landuse" ${st.why ? 'disabled' : ''}${tip(st.why || (u.cool > 1 ? `You can use it again after ${u.cool} weeks.` : 'You can use it once a week.'))}>${u.verb}${st.cost ? ` &middot; ${st.cost}` : ''}<span class="key">F</span></button>`}
         ${st.why && !u.off ? `<small class="hwhy">${st.why}</small>` : ''}</div>` : ''}
       ${things.length ? `<div class="lspots"><span class="gl">Here</span>${things.map(s => `<button class="mini ${s.go ? 'primary' : ''}" data-act="landspot" data-v="${s.id}">${s.name}</button>`).join('')}</div>` : ''}</div>`;
   }
@@ -752,7 +752,7 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   landBlob(R, 452, 118, 8, 22, '#2a1e14'); landBlob(R, 453, 120, 6, 19, '#120c08'); R(443, 98, 18, 1, shade(bark, 1.3)); R(448, 132, 9, 6, '#8a7a5a'); R(448, 132, 9, 1, '#a8976e'); R(451, 131, 3, 1, '#c23b2e');      // the hollow, and what is kept in it
   cloth(452, 86, 30, '#e8e2d2', 4); cloth(452, 74, 30, '#c23b2e', 7);
   for (const [tx, foot, w] of [[44, 178, 38], [552, 180, 40]]) { R(tx - w, foot, w * 2, 4, 'rgba(10,20,8,.3)'); landTrunk(R, tx, foot, w, 0, shade(bark, 0.9), sun); for (const [rx, rw] of [[-w * 0.9, 12], [w * 0.5, 14]]) { R(tx + rx, foot - 1, rw, 4, shade(bark, 0.9)); R(tx + rx, foot - 1, rw, 1, shade(bark, 1.15)); } for (let i = 0; i < 8; i++) R(tx - w * 0.6 + (i * 11) % (w * 1.2), foot - 5 + (i * 5) % 6, 3, 1, bare ? '#6a7052' : '#5f8a3a'); }
-  cloth(44, 112, 38, '#c9a21e', 2); cloth(552, 104, 40, '#8a7a5a', 5); if (f.used) cloth(44, 98, 38, '#e0564a', 9);      // (and a new one today, for the school's)
+  cloth(44, 112, 38, '#c9a21e', 2); cloth(552, 104, 40, '#8a7a5a', 5); if (f.used) cloth(44, 98, 38, '#e0564a', 9);      // (and a new one this week, for the school's)
   if (sky.night > 0.5) landFaint(E, landAfter(sky.night, 0.5), () => { { const bl = !still && Math.sin(T * 0.7) > 0.95; landBlob(R, 452, 114, 5, 6, '#3a3028'); if (!bl) { R(449, 111, 2, 2, '#f5d060'); R(454, 111, 2, 2, '#f5d060'); R(450, 112, 1, 1, '#1c1310'); R(455, 112, 1, 1, '#1c1310'); } R(452, 115, 1, 2, '#8a7a5a'); } });      // an owl, in the hollow, when it is dark
   // ---- the roof of it: leaves, open to the sky only over the stone ----
   const roof = [[40, 8, 74, 30], [132, 6, 72, 24], [196, 16, 40, 16], [18, 44, 42, 18], [92, 34, 52, 14], [550, 8, 74, 30], [458, 6, 72, 24], [396, 16, 40, 16], [572, 44, 42, 18], [498, 34, 52, 14]];
@@ -1382,7 +1382,7 @@ function landSpar(E, x, y, d, look, ph) {
 // THE OLD OLD_ARENA
 // In the Long Meadows: a ring of broken seats round a floor of sand, where there have been no games for forty years.
 // It is seen from inside, from the west gate. Old Hirpus sweeps the sand every morning as if there were games
-// tomorrow, and the story of the last games begins and ends with him. When the palm is brought he has the seventh
+// next week, and the story of the last games begins and ends with him. When the palm is brought he has the seventh
 // fight fought out on his sand, and judges it from the editor's box: that is seen, with two men of the school or with
 // all of them. Afterwards the gilded palm stands in the box and he calls the faults from it when the school trains
 // here. If the palm was never brought, nobody sweeps, his broom leans where he left it, and the grass comes through.
@@ -4021,14 +4021,18 @@ PLACE_SCENES.land_needle = { wild: true, draw(E) {
 // In the Quarry Hills: ordered for a temple that was never paid for. Three shafts of white marble lie where they
 // stopped, on the rollers they were moving on; one was stood up, fluted, with the block left rough on it for the
 // capital; and one is still in the bed of the rock, uncut. A mallet lies on a block, among the chips. One mason is
-// still at it. The drums are the right height to throw a man over.
+// still at it. The drums are the right height to throw a man over. And on the nearest of the fallen shafts a man stands
+// with his arms folded: Statius, whom nobody has put on his back (the story 'column', in wilds.js). He is there until
+// a man of the school beats him, and then he is in the school.
 // =====================================================================================================
 const COLUMNS = { name: 'The unfinished columns' };
 const COL_PAIRS = [[172, 178, 1], [190, 178, -1], [258, 185, 1], [276, 185, -1], [344, 178, 1], [362, 178, -1], [214, 187, 1], [232, 187, -1]];      // (who wrestles whom, and where)
 function columnsFacts() {
   const sites = landSites(COLUMNS.name);
-  return { used: (wildMap().used || {})[COLUMNS.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const t = (wildMap().tales || {}).column || { step: 0 };
+  return { used: (wildMap().used || {})[COLUMNS.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null, t, stands: !t.done || t.end === 'stands' };
 }
+const COL_MAN = [306, 149];      // where Statius stands: on the top of the front shaft
 LAND_SCENES[COLUMNS.name] = { key: 'land_columns', facts: columnsFacts,
   // the white ground before them
   walk: { top: 172, foot: 189, start: [80, 182],
@@ -4037,6 +4041,9 @@ LAND_SCENES[COLUMNS.name] = { key: 'land_columns', facts: columnsFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [60, 96, 150, 130] : [462, 132, 486, 172], at: f.errand.kind === 'errand_fight' ? [110, 178] : [446, 180], mark: f.errand.kind === 'errand_fight' ? [104, 88] : [474, 124], go: () => landMeet(f.errand) });
+    if (f.stands) { const [sx, sy] = COL_MAN, who = f.t.step || f.t.tries || f.t.done ? 'Statius' : 'The man on the column', box = [sx - 13, sy - 42, sx + 13, sy + 1];
+      if (f.tale) out.push({ id: 'tale', name: who === 'Statius' ? 'Speak to Statius' : who, box, at: [sx - 26, 178], mark: [sx, sy - 46], go: () => landMeet(f.tale) });
+      else out.push({ id: 'statius', name: who, box, at: [sx - 26, 178], look: f.t.done ? 'On the shaft, his arms folded. He nods to your men, which he does for nobody else.' : f.t.step ? 'He has not moved. He is looking at the forest road, where Carbo burns his charcoal.' : 'He has not moved. He looks your men over one at a time, and then at the road. He will be here another day.' }); }
     out.push({ id: 'mason', name: 'The mason', box: [536, 130, 562, 170], at: [522, 180], look: 'He was the youngest of forty when the money stopped. He comes up most days, and does a little. He says somebody will want them.' });
     out.push({ id: 'stood', name: 'The one they stood up', box: [428, 24, 466, 130], look: 'To see how it would look. Fluted to the top, and the block for the capital left rough, as it came from the bed.' });
     out.push({ id: 'shafts', name: 'The ones that lie', box: [150, 126, 420, 148], at: [300, 178], look: 'On their rollers, where they stopped the day the word came. Every joint is cut to a hair, for a temple that was never paid for.' });
@@ -4085,6 +4092,8 @@ PLACE_SCENES.land_columns = { wild: true, draw(E) {
   if (!day) people.push([171, () => { landSitter(R, 549, 170, -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#8a8478', turn: false }); for (let q = 0; q < 6; q++) { const an = q / 6 * Math.PI * 2; R(Math.round(526 + Math.cos(an) * 6), Math.round(170 + Math.sin(an) * 2), 3, 2, '#8a8474'); } R(522, 169, 9, 2, '#3a2a1c'); if (!still) { E.flame(526, 170, 5); E.fire(526, 166, 22); } }]);
   // one mason still at it: his chisel, his mallet, and the dust of it
   if (day) people.push([170, () => { const near = nearTo(549, 180, 60), hit = !near && !still && Math.sin(T * 4.4) > 0.3; E.P(549, 170, near && me.x > 549 ? 1 : -1, { tunic: '#7a6a4a', skin: TOWN_SKINS[1], hair: '#8a8478' }); if (!near) { R(538, hit ? 150 : 144, 4, 3, '#8f8a84'); R(540, hit ? 153 : 147, 1, 8, wood); R(534, 156, 6, 1, '#5a5a5a'); if (hit) { R(531, 152, 2, 2, M0); R(527, 155, 1, 1, M1); } if (!still) for (let q = 0; q < 2; q++) { const u = (T * 0.2 + q / 2) % 1; ctx.globalAlpha = 0.3 * (1 - u); R(528 + q * 4 + Math.sin(u * 4) * 2, 150 - u * 16, 4, 3, '#f4f0e4'); } ctx.globalAlpha = 1; } }]);
+  // Statius, on the front shaft: his arms folded, turning only his head to whoever comes
+  if (f.stands) people.push([150, () => { const [sx, sy] = COL_MAN, d = me && me.x < sx - 4 ? -1 : 1; R(sx - 6, sy, 12, 1, 'rgba(0,0,0,.22)'); E.P(sx, sy, d, Object.assign({ tunic: '#b9b2a2' }, COLUMN_LOOK)); R(sx - 4, sy - 22, 8, 2, COLUMN_LOOK.skin); R(sx - 4, sy - 20, 8, 1, shade(COLUMN_LOOK.skin, 0.8)); }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([131, () => { E.P(86, 128, 1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(110, 130, 1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(134, 128, 1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // men up on the bed of the rock, who have been watching the road
     else people.push([171, () => { E.P(474, 171, -1, townsman(3)); R(465, 150, 5, 7, '#e8dcc0'); }]);
@@ -4570,6 +4579,7 @@ LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [20, 110, 80, 160] : [552, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [70, 178] : [540, 182], mark: f.errand.kind === 'errand_fight' ? [50, 102] : [564, 132], go: () => landMeet(f.errand) });
+    if (f.tale) out.push({ id: 'tale', name: 'Speak to the old burner by the fire', box: [360, 148, 384, 174], at: [352, 180], mark: [372, 142], go: () => landMeet(f.tale) });
     out.push({ id: 'clamp', name: 'The clamp', box: [196, 96, 318, 150], at: [258, 178], look: 'A stack of cordwood the height of two men, turfed over and set alight inside. It must burn without flame for nine days. They watch it day and night, and it is watched now.' });
     out.push({ id: 'burner', name: 'The burner with the rake', box: [316, 130, 350, 170], at: [306, 180], look: 'Black to the eyes. Where the turf slumps he shovels on more; where it smokes blue he stops a vent. He has not slept more than an hour together since the new moon.' });
     out.push({ id: 'wood', name: 'The cordwood', box: [70, 128, 162, 166], at: [116, 178], look: 'Oak and beech, cut to a length and stacked to dry a year. Next year\'s clamps, and the year after\'s.' });
@@ -4618,7 +4628,7 @@ PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
   people.push([168, () => { const near = nearTo(336, 180, 60), u = still ? 0.3 : (T * 0.03) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, bx = near ? 336 : Math.round(332 + tri * 26), d = near ? (me.x > bx ? 1 : -1) : -1, work = !near && !still && Math.sin(T * 2.4) > 0; E.P(bx, 168, d, Object.assign({ moving: false }, sooty)); R(bx + d * 5 - (d < 0 ? 18 : 0), 146 + (work ? 3 : 0), 18, 1, '#6b4f2c'); R(bx + d * 22 - (d < 0 ? 4 : 0), 144 + (work ? 3 : 0), 4, 6, '#8f8a84'); R(bx - 2, 134, 2, 2, '#e8e2d2'); R(bx + 1, 134, 2, 2, '#e8e2d2'); }]);      // (and the whites of his eyes)
   // their fire, and the one who sits at it; and a black dog
   people.push([181, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(391 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, '#6a655c'); } R(385, 179, 13, 2, C3); R(388, 177, 7, 2, woodD); for (const tx of [382, 400]) R(tx, 160, 1, 20, woodD); R(382, 160, 19, 1, woodD); R(391, 161, 1, 8, '#3a3f48'); R(386, 168, 11, 8, '#3a3f48'); R(385, 167, 13, 1, '#5a5f68'); if (!still) { E.flame(391, 180, 6); E.fire(391, 175, lit ? 26 : 12); } }]);
-  if (!f.used) people.push([172, () => landSitter(R, 372, 172, 1, Object.assign({ turn: false }, sooty))]);
+  if (!f.used || f.tale) people.push([172, () => landSitter(R, 372, 172, 1, Object.assign({ turn: false }, sooty))]);      // (old Carbo, when there is a story to be had of him: he keeps his place by the fire whoever sits down at it)
   people.push([169, () => { const up = nearTo(414, 180, 40); landDog(R, 414, 169, -1, up ? { c: C3, wag: !still && Math.sin(T * 10) > 0 } : { c: C3, lie: true, up: !still && Math.sin(T * 0.4) > 0.7 }); }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([160, () => { for (let q = 0; q < 3; q++) landDog(R, 36 + q * 18, 150 + (q % 2) * 8, 1, { c: '#7a7a76', down: !still && Math.sin(T * 0.7 + q * 2) > 0.5 }); }]);      // wolves, at the edge of the trees

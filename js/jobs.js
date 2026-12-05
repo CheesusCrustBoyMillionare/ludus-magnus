@@ -2,7 +2,7 @@
 // Work and journeys away from the ludus: the patrons' contracts, what happens on the road,
 // and the journeys of their own that fighters ask leave for.
 //
-// G.contracts  offers on the board, replaced every games day
+// G.contracts  offers on the board, replaced every games week
 // G.jobs       outings under way; each fighter on one carries g.away = the job's id
 // G.reports    what came of an outing, waiting to be shown to the player
 // g.quest      a fighter's own journey: { id, since, heard } and, where it ends at a landmark, { mark, x, y, tier }
@@ -199,7 +199,7 @@ for (const k in CONTRACTS) {
 
 // The going rate: between a fifth and a quarter of what the same men would win at the games over the same days. Work
 // away from the sand keeps a school fed between games; it is not a way to grow rich, or great. (At 0.065, and with
-// three to six offers every market day, work paid a school as much as the arena did and no careful player could lose:
+// three to six offers every market week, work paid a school as much as the arena did and no careful player could lose:
 // see tools/race.js.)
 const JOB_RATE = 0.045;
 // What work away from the sand is worth besides the money. It is a living, not a road to glory: a man learns far less
@@ -254,7 +254,7 @@ function jobOdds(D, need, men, edge, land) {
 const oddsWord = p => p >= 0.75 ? 'Well suited' : p >= 0.5 ? 'Suited' : p >= 0.3 ? 'A risk' : 'Poorly suited';
 const contractOdds = (c, men) => jobOdds(CONTRACTS[c.type], c.need, men, 0, c.land);
 
-// Would he be away on a games day?
+// Would he be away on a games week?
 function missesGames(days) {
   for (let d = G.day; d < G.day + days; d++) if (gamesOn(d)) return true;
   return false;
@@ -271,7 +271,7 @@ const WORK_NAMES = [[85, 'First choice'], [60, 'Sought after'], [35, 'Reliable']
 const workRep = () => G.workRep || 0;
 const workWord = r => WORK_NAMES.find(x => r >= x[0])[1];
 const workPay = r => 1 + r * 0.002;
-const workOffers = (t, r) => 1 + (r >= 60 ? 1 : 0);      // one offer each market day, and a second for a house that is sought after: work is not always to be had
+const workOffers = (t, r) => 1 + (r >= 60 ? 1 : 0);      // one offer each market week, and a second for a house that is sought after: work is not always to be had
 function workMove(d) { G.workRep = clamp(workRep() + d, 0, 100); }
 function makeContract(type, t) {
   const D = CONTRACTS[type], days = rint(D.days[0], D.days[1]), diff = rand(0.85, 1.3);
@@ -301,7 +301,7 @@ function contractTerms(c, terms) {
 // Once between games a few coins in the right taverns turn up one more piece of work.
 const askAroundCost = () => 20 + tier() * 15;
 function askAroundBlock() {
-  if (G.askedAround === dealCycle()) return 'You have asked around since the last market day.';
+  if (G.askedAround === dealCycle()) return 'You have asked around since the last market week.';
   const t = tier();
   if (!Object.keys(CONTRACTS).some(k => CONTRACTS[k].tier <= t && !G.contracts.some(c => c.type === k) && !G.jobs.some(J => J.type === k))) return 'There is no other work to be had.';
   if (G.denarii < askAroundCost()) return `You are ${askAroundCost() - G.denarii} denarii short.`;
@@ -350,7 +350,7 @@ function sendContract(cid, ids, terms) {
   men.forEach(g => { g.away = J.id; });
   G.jobs.push(J);
   G.contracts = G.contracts.filter(x => x !== c);
-  log(`${namesOf(men)} ${men.length > 1 ? 'leave' : 'leaves'} on contract for ${PATRONS[c.patron].name}: ${D.name}. Back in ${c.days} day${c.days === 1 ? '' : 's'}.`);
+  log(`${namesOf(men)} ${men.length > 1 ? 'leave' : 'leaves'} on contract for ${PATRONS[c.patron].name}: ${D.name}. Back in ${c.days} week${c.days === 1 ? '' : 's'}.`);
   save();
   return true;
 }
@@ -423,7 +423,7 @@ function finishJob(J) {
         continue;
       }
       fieldWound(g, rint(2, 5), D.scar);
-      lines.push(`<b>${g.name}</b> comes back wounded, and will rest for ${g.injury} day${g.injury === 1 ? '' : 's'}.`);
+      lines.push(`<b>${g.name}</b> comes back wounded, and will rest for ${g.injury} week${g.injury === 1 ? '' : 's'}.`);
     }
     back.push(g);
   }
@@ -497,7 +497,7 @@ function jobsTick() {
   if (!isGamesDay() && chance(0.07) && EVENTS.quest.can()) raiseEvent('quest', EVENTS.quest.make());
 }
 
-// Which matter, if any, comes up from this outing today. Word from the road never comes two days running, however many
+// Which matter, if any, comes up from this outing this week. Word from the road never comes two days running, however many
 // are away; and nothing that has come up lately comes up again until a good many other things have.
 const FIELD_GAP = 3, FIELD_MEMORY = 8;
 function fieldEventFor(J) {
@@ -546,9 +546,9 @@ const FIELD_EVENTS = {
         return `More armed men were hiding nearby. Your men broke through, but ${g.name} was wounded, and the work is less likely to succeed.`;
       }) },
       { label: c => `Pay what they ask (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return `You send the ${c.cost} denarii, and your men are allowed to pass.`; }) },
-      { label: () => 'Tell them to go another way (a day late, tiring)', run: c => onJob(c, (J, men) => {
+      { label: () => 'Tell them to go another way (a week late, tiring)', run: c => onJob(c, (J, men) => {
         J.end++; men.forEach(x => { x.fatigue = clamp(x.fatigue + 15, 0, 100); });
-        return 'Your men go round through the hills. It tires them, and they will come home a day later than planned.';
+        return 'Your men go round through the hills. It tires them, and they will come home a week later than planned.';
       }) },
     ],
   },
@@ -588,7 +588,7 @@ const FIELD_EVENTS = {
     opts: [
       { label: c => `Pay the physician (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return 'The physician cleans and dresses the wound. Your fighter can go on working, with no harm done.'; }) },
       { label: () => 'Have him carry on untreated (he comes home injured)', run: c => onJob(c, (J, men, g) => { J.edge -= 0.1; fieldWound(g, rint(3, 5)); return `${g.name} bandages the wound himself and goes on working. He will come home injured, and the job is less likely to succeed.`; }) },
-      { label: () => 'Call them home (the job is abandoned)', run: c => onJob(c, (J, men, g) => { abandon(J); fieldWound(g, 2); return 'You call your men home. The job is abandoned, and they will be back tomorrow. The hurt man needs two days to heal.'; }) },
+      { label: () => 'Call them home (the job is abandoned)', run: c => onJob(c, (J, men, g) => { abandon(J); fieldWound(g, 2); return 'You call your men home. The job is abandoned, and they will be back next week. The hurt man needs two weeks to heal.'; }) },
     ],
   },
   dice: {
@@ -691,7 +691,7 @@ const FIELD_EVENTS = {
     text: c => `<b>${jn(jobById(c.job))}</b> drank from a bad well on the road, and ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'have' : 'has'} been sick all night. A woman in the village sells a cure for ${c.cost} denarii.`,
     opts: [
       { label: c => `Buy the cure (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return 'The cure works. By noon your men are well enough to travel, and no time is lost.'; }) },
-      { label: () => 'Rest for a day (home a day late)', run: c => onJob(c, (J, men) => { J.end++; men.forEach(x => { x.fatigue = clamp(x.fatigue - 10, 0, 100); }); return 'Your men rest for a day until they are better. They will come home a day later than planned.'; }) },
+      { label: () => 'Rest for a week (home a week late)', run: c => onJob(c, (J, men) => { J.end++; men.forEach(x => { x.fatigue = clamp(x.fatigue - 10, 0, 100); }); return 'Your men rest for a week until they are better. They will come home a week later than planned.'; }) },
       { label: () => 'Make them go on sick (tiring, morale -5, hurts the job)', run: c => onJob(c, (J, men) => { J.edge -= 0.1; men.forEach(x => { x.fatigue = clamp(x.fatigue + 20, 0, 100); evMor(x, -5); }); return 'Your men travel on while still sick. They are much more tired, morale is -5, and the job is less likely to succeed.'; }) },
     ],
   },
@@ -760,7 +760,7 @@ const FIELD_EVENTS = {
         if (chance(clamp(0.35 + g.stats.agi * 0.03, 0.35, 0.85))) { men.forEach(x => { x.fatigue = clamp(x.fatigue + 10, 0, 100); }); return 'Your men wade across in deep, cold water. They are more tired, but they get across safely and lose no time.'; }
         J.edge -= 0.08; fieldWound(g, rint(1, 3)); return `The current knocks ${g.name} off his feet and throws him against a rock. He gets across, but he is injured, and the job is less likely to succeed.`;
       }) },
-      { label: () => 'Wait for the river to go down (home a day late)', run: c => onJob(c, J => { J.end++; return 'Your men wait a day for the river to go down. They will come home a day later than planned.'; }) },
+      { label: () => 'Wait for the river to go down (home a week late)', run: c => onJob(c, J => { J.end++; return 'Your men wait a week for the river to go down. They will come home a week later than planned.'; }) },
     ],
   },
   oldfoe: {
@@ -790,9 +790,9 @@ const FIELD_EVENTS = {
     title: 'The employer wants to keep your men longer', fits: D => !D.travel,
     can: J => J.kind === 'contract' && J.pay > 0,
     make: J => fieldCtx(J, { more: round5(Math.max(15, (jobById(J.id) || J).pay * 0.35)) }),
-    text: c => `The employer is pleased with <b>${jn(jobById(c.job))}</b>, and asks to keep ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'them' : 'him'} two days beyond what was agreed, for ${c.more} denarii more.`,
+    text: c => `The employer is pleased with <b>${jn(jobById(c.job))}</b>, and asks to keep ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'them' : 'him'} two weeks beyond what was agreed, for ${c.more} denarii more.`,
     opts: [
-      { label: c => `Agree (+${c.more} denarii, home two days later)`, run: c => onJob(c, J => { J.end += 2; J.pay += c.more; return `You agree. Your men will come home two days later, and the pay will be ${J.pay} denarii.`; }) },
+      { label: c => `Agree (+${c.more} denarii, home two weeks later)`, run: c => onJob(c, J => { J.end += 2; J.pay += c.more; return `You agree. Your men will come home two weeks later, and the pay will be ${J.pay} denarii.`; }) },
       { label: () => 'Refuse', run: c => onJob(c, () => 'You refuse. The employer is sorry, but accepts it. Your men will come home on time.') },
     ],
   },
@@ -949,7 +949,7 @@ Object.assign(EVENTS, FIELD_EVENTS, {
         }
         fieldWound(g, rint(3, 5)); g.morale = clamp(g.morale - 20, 0, 100);
         addStory(g, 'Was caught at the quarry wall, and beaten for it.'); endQuest(g, 'failed');
-        return `It fails. The guard dogs caught them at the wall. ${g.name} was beaten and thrown out, and will be some days healing. His brother was dragged back inside. The Magistrate has been told: favour -8.`;
+        return `It fails. The guard dogs caught them at the wall. ${g.name} was beaten and thrown out, and will be some weeks healing. His brother was dragged back inside. The Magistrate has been told: favour -8.`;
       }) },
       { label: () => 'Leave his brother there (morale -25)', run: c => questMan(c, g => {
         g.morale = clamp(g.morale - 25, 0, 100); addStory(g, 'Found his brother in the quarries, and was made to leave him.'); endQuest(g, 'failed');
@@ -1010,7 +1010,7 @@ Object.assign(EVENTS, FIELD_EVENTS, {
       { label: c => `Hire the old champion as your trainer (${c.cost * 2} denarii)`, ok: c => G.denarii >= c.cost * 2 && staffLvl('doctore') < 3, run: c => questMan(c, g => {
         G.denarii -= c.cost * 2; G.staff.doctore = { name: 'The old master', skill: 3, wage: 5 };
         questReward(g, 'oldschool', 'Brought the old master down from the hills to teach the whole house.');
-        return `The old champion rides down from the hills on a mule, with two of his beehives. He is now your school's trainer, of the highest grade, at a wage of 5 denarii a day. ${g.name} gains +5% accuracy from the old style.`;
+        return `The old champion rides down from the hills on a mule, with two of his beehives. He is now your school's trainer, of the highest grade, at a wage of 5 denarii a week. ${g.name} gains +5% accuracy from the old style.`;
       }) },
     ],
   },

@@ -16,21 +16,21 @@ const bar = (cls, v, m) => `<div class="bar ${cls}" role="img" aria-label="${BAR
 // ---------- tooltips ----------
 
 const TIPS = {
-  day: 'Each day every fighter trains or rests, and you pay for food and wages.\nThe season only changes how the town looks. Each season lasts three months, and the year starts in spring.',
-  denarii: 'Your money. The smaller figure is what a normal day earns or costs you after food, wages and the Guild stipend.\nIf you stay in debt too long the creditors take the ludus, and an heir starts again.',
-  fame: 'Fame comes from winning bouts, and exciting bouts earn more. Fame unlocks bigger arenas, with richer purses and stronger opponents. Each time it does, the arena is shut for 30 days while the greater one is built.',
-  games: 'You can only fight bouts on a games day. There are games every fifth day. When your fame reaches a greater arena, the arena is shut for 30 days while it is built, and there are no games until it opens.\nEvery fifth day is also market day, whether the arena is open or shut: the slave dealer, the smith, the hiring hall and the contract board all get new stock.',
-  skip: 'Runs the days forward to the next games. It stops early if an event needs a decision or men come home. While the arena is shut it runs to the next market day instead. Key: G',
+  day: 'Each week every fighter trains or rests, and you pay for food and wages.\nThe season only changes how the town looks. Each season lasts thirteen weeks, and the year starts in spring.',
+  denarii: 'Your money. The smaller figure is what a normal week earns or costs you after food, wages and the Guild stipend.\nIf you stay in debt too long the creditors take the ludus, and an heir starts again.',
+  fame: 'Fame comes from winning bouts, and exciting bouts earn more. Fame unlocks bigger arenas, with richer purses and stronger opponents. Each time it does, the arena is shut for 30 weeks while the greater one is built.',
+  games: 'You can only fight bouts on a games week. There are games every fifth week. When your fame reaches a greater arena, the arena is shut for 30 weeks while it is built, and there are no games until it opens.\nEvery fifth week is also market week, whether the arena is open or shut: the slave dealer, the smith, the hiring hall and the contract board all get new stock.',
+  skip: 'Runs the weeks forward to the next games. It stops early if an event needs a decision or men come home. While the arena is shut it runs to the next market week instead. Key: G',
   steward: 'Restarts the first-week tutorial from the beginning. The steward will also explain each new thing the first time it happens.',
-  endday: 'Ends the day: every fighter trains or rests, you pay for food and wages, and the next day begins. Key: E',
+  endday: 'Ends the week: every fighter trains or rests, you pay for food and wages, and the next week begins. Key: E',
   saves: 'Save slots, backups, export and import.',
-  health: 'He enters the arena with the health he has now. A day of rest restores far more health than a day of training.',
+  health: 'He enters the arena with the health he has now. A week of rest restores far more health than a week of training.',
   fatigue: 'Rises with training and with every bout. A tired man\'s charge fills more slowly, so he uses abilities less often. Above 75 he is exhausted, and may be injured if he trains.',
   morale: 'Men with high morale train faster and hit harder; men with low morale yield sooner. Better rations, a cook, the Temple and victories raise it. Defeats and the deaths of comrades lower it.',
-  autorest: 'When ticked, an exhausted fighter rests for the day instead of risking an injury by training. He goes back to his assignment afterwards.',
+  autorest: 'When ticked, an exhausted fighter rests for the week instead of risking an injury by training. He goes back to his assignment afterwards.',
   str: 'Strength: how hard he hits. A fighter whose highest skill is Strength has the edge over an Agility fighter, and is at a disadvantage against a Skill fighter. Teaches an ability at 5, 10 and 16.',
   agi: 'Agility: faster attacks, faster movement and more dodges. A fighter whose highest skill is Agility has the edge over a Skill fighter, and is at a disadvantage against a Strength fighter. Teaches an ability at 5, 10 and 16.',
-  rating: 'Power is his three skills added together: how good he is today. Potential is his three talents added together: how fast he learns. A man with low power and high potential is worth the wait.',
+  rating: 'Power is his three skills added together: how good he is now. Potential is his three talents added together: how fast he learns. A man with low power and high potential is worth the wait.',
   style: 'His style is his highest skill. Strength beats Agility, Agility beats Skill, Skill beats Strength. Against the style his own beats, he deals 10% more damage and takes 10% less. If his two highest skills are equal he has no style: no advantage and no weakness.',
   charge: 'The gold bar under his health in a fight. It fills slowly over time, and faster with every blow he lands or takes. When it is full he uses an ability. If he is your man, the fight pauses so you can choose which.',
   abilities: 'Each skill teaches an ability at 5, 10, 16, 22 and 28. Which abilities he learns depends on his type of fighter. He takes five into the arena. Once he knows more than five, click an ability to add it to his five or take it out.\nSome abilities set a man up and others make him pay: a blow marked "+50% if reeling" hits that much harder on a foe who is in that state (in the net, reeling from a stun or a hard throw, bleeding, hamstrung, weakened). If he carries both, the first brings the second sooner.\nAn ability aimed at a man is seen coming, and he can spend charge on an answer: brace (half the damage, and he keeps his feet), slip it (a chance by his Agility to avoid all of it), or, if he is holding a full charge, strike first and break it off. When you are choosing abilities yourself the fight stops for you to choose his answer too.',
@@ -47,7 +47,7 @@ const TIPS = {
   shoulders: 'Pauldrons: some protection, and a chance to shrug off a bleeding wound.',
   rarity: 'Grades run F, E, D, C, B, A, S, from worst to best. Each step up is stronger and costs more.',
   armoury: 'Gear you own that nobody is wearing. A fighter\'s gear comes back here when he dies, is sold or is freed.',
-  smithlevel: 'A better smith offers more pieces each market day, and higher grades. A journeyman or better can add fittings. A master armourer can reforge two pieces between games instead of one. The better the forge, the more often a commission or a reforging comes out master-wrought.',
+  smithlevel: 'A better smith offers more pieces each market week, and higher grades. A journeyman or better can add fittings. A master armourer can reforge two pieces between games instead of one. The better the forge, the more often a commission or a reforging comes out master-wrought.',
   orders: 'Standing orders he follows in every bout.',
   plan: 'Orders for when the fight changes. Where a line names a way of fighting he goes over to it while the line holds, and back to his standing order afterwards. Being badly hurt counts before having his man failing, and that before the start. The last line only matters when he faces more than one. Left as they are, he fights exactly as his standing order says.',
   sell: 'Sells him to the dealer for half his market value, or 60% once the dealer counts you as an old friend. Proven fighters are worth far more than raw recruits.',
@@ -60,31 +60,31 @@ const TIPS = {
   power: 'Might: how dangerous he is right now, counting skills, gear, traits, morale and current health. The bookmakers set their odds from the same number, and from which style beats which.',
   purse: 'The full purse is paid only if you win. A loser gets a small share, or nothing in a bout to the death. The more excited the crowd, the more fame the bout earns.',
   wager: 'A bet on your own side, at the bookmakers\' odds. If you lose the bout you lose the stake.',
-  favour: 'Rises with gifts and with the things each patron cares about. Falls a little every market day (every fifth day).',
+  favour: 'Rises with gifts and with the things each patron cares about. Falls a little every market week (every fifth week).',
   feud: 'Grows when you kill their fighters or they kill yours. At 40 their champion challenges you, and refusing costs you.',
-  rations: 'Paid per fighter per day. Better food means higher morale.',
+  rations: 'Paid per fighter per week. Better food means higher morale.',
   dynasty: 'If debt takes the ludus, or every man is lost and you cannot afford another, an heir starts again with what the family has kept. The Chronicle shows the history of the house.',
   friend: 'Friends hit harder when they fight on the same side. If one dies, the other grieves, and may swear to kill the man who did it.',
   rivalbond: 'Rivals inside your own ludus train harder to outdo each other, but fight worse on the same side.',
-  vow: 'He has sworn to face this rival. When that man is on the day\'s list of bouts he fights him with extra fury, and winning lifts him greatly.',
-  contract: 'Paid work for a patron. The men you send are away for the days shown: they do not train, and they miss any games held while they are gone. Success pays money and favour; failure costs favour.',
-  asked: 'This patron has asked for your house by name. Doing it earns extra favour. If the offer is still on the board at the next market day, you lose favour.',
+  vow: 'He has sworn to face this rival. When that man is on the week\'s list of bouts he fights him with extra fury, and winning lifts him greatly.',
+  contract: 'Paid work for a patron. The men you send are away for the weeks shown: they do not train, and they miss any games held while they are gone. Success pays money and favour; failure costs favour.',
+  asked: 'This patron has asked for your house by name. Doing it earns extra favour. If the offer is still on the board at the next market week, you lose favour.',
   odds: 'The chance that the men you have chosen succeed. It depends on the skills the work calls for, and on their fighting style, traits, homeland, morale, fatigue, and whether they are friends or rivals.',
   danger: 'How likely a man is to come home wounded. If deadly work goes badly, he may not come home at all.',
   away: 'Away from the ludus. He does not train, costs you no food, and cannot fight until he is back.',
   flight: 'A man with very low morale, or one you broke a promise to, may desert while he is away. If he runs, his gear goes with him.',
   quest: 'A personal matter you promised to help him with. It ends at a place out in the province: take the whole school there. See it through and he comes back changed, and will never desert you.',
-  awaygames: 'While the arena is open, games are held there every fifth day whether you are there or not. If you are not back at its door that day you miss them: no purse, no fame, and an unanswered challenge still costs you.',
+  awaygames: 'While the arena is open, games are held there every fifth week whether you are there or not. If you are not back at its door that week you miss them: no purse, no fame, and an unanswered challenge still costs you.',
   bigmap: 'Shows the whole province at once: everywhere you have walked and every marked place. Click anywhere on it to set out for that spot. Key: M',
   minimap: 'The whole province. Click for the full map. Clear where you have walked, and faint, as the old maps have it, where you have not. White is the town, purple is you, gold is a place a clue points to, and red is a place you have found but not yet dealt with.',
-  makecamp: 'Ends the day where you are. The men rest: fatigue falls and wounds heal, though more slowly than at home. Scout also ends the day, but reveals more of the map and gives less rest. Key: E',
-  fieldrules: 'Marching takes time. A day\'s march covers more ground by road, and less through forest, hill and marsh. Going into a place takes a day, and so does making camp. Nobody trains out here: marching tires the men and camp rests them. In a fight, every fit man takes part. To go home, walk back into the town.',
+  makecamp: 'Ends the week where you are. The men rest: fatigue falls and wounds heal, though more slowly than at home. Scout also ends the week, but reveals more of the map and gives less rest. Key: E',
+  fieldrules: 'Marching takes time. A week\'s march covers more ground by road, and less through forest, hill and marsh. Going into a place takes a week, and so does making camp. Nobody trains out here: marching tires the men and camp rests them. In a fight, every fit man takes part. To go home, walk back into the town.',
   eagle: 'The hunt for the lost eagle of the Seventeenth Legion. Each clue marks the next place on the map.',
   sound: 'Volume of the whole game, music included. All the way down is silent.',
   music: 'Volume of the music compared with the other sounds. All the way down turns the music off and leaves the other sounds alone. The yard has a slow tune for lyre and pipe; the arena has a faster one that grows with the crowd.',
   promise: 'You promised him his freedom. Once he has won the victories you agreed on he will come to claim it, and the whole yard will see whether you keep your word.',
 };
-// The daily assignments, as buttons on each fighter's card: [activity, label, tooltip].
+// The weekly assignments, as buttons on each fighter's card: [activity, label, tooltip].
 const ACT_BUTTONS = [
   ['rest', 'Rest', 'Rest: restores health and lowers fatigue. Trains nothing.'],
   ['str', 'Strength', 'Train strength: harder blows. Beats Agility.'],
@@ -264,13 +264,13 @@ const TAB_NAMES = { ludus: 'Ludus', arena: 'Arena', contracts: 'Contracts', mark
 
 const TUTORIAL = [
   { ch: 'Welcome', target: '#side',
-    text: 'Welcome, dominus. This side bar shows the day, your money and your fame, and holds the <b>End day</b> button. The picture on the left is your school. The one on the right is the town: you walk around it to visit each building. The arena and three other places stand outside its east gate. Hover the mouse over anything and I will explain it.' },
+    text: 'Welcome, dominus. This side bar shows the week, your money and your fame, and holds the <b>End week</b> button. The picture on the left is your school. The one on the right is the town: you walk around it to visit each building. The arena and three other places stand outside its east gate. Hover the mouse over anything and I will explain it.' },
   { ch: 'The school', tab: 'ludus', target: '.lrow .acts', until: () => G.roster.some(g => g.activity !== 'rest'),
-    text: 'These are your fighters. Each one trains one skill a day, or rests. <b>Set one of them to train</b> with the small buttons on his row: strength, agility or skill. Keys <b>1 to 5</b> do the same for the selected fighter, and the <b>Everyone</b> buttons above the list give one order to the whole school.' },
+    text: 'These are your fighters. Each one trains one skill a week, or rests. <b>Set one of them to train</b> with the small buttons on his row: strength, agility or skill. Keys <b>1 to 5</b> do the same for the selected fighter, and the <b>Everyone</b> buttons above the list give one order to the whole school.' },
   { tab: 'ludus', target: '.schoolbar',
-    text: 'This strip sums up the school: who is fit to fight, who is hurt, exhausted, away or idle, and what each day costs you. The button beside it changes the order of the list.' },
+    text: 'This strip sums up the school: who is fit to fight, who is hurt, exhausted, away or idle, and what each week costs you. The button beside it changes the order of the list.' },
   { ch: 'A fighter', tab: 'ludus', target: '.statrow',
-    text: 'Click a fighter and his dossier opens here. Three skills decide how he fights, and each beats one of the others: <b>Strength beats Agility, Agility beats Skill, Skill beats Strength</b>. His highest skill is his style. The stars show his talent for each skill: more stars, faster gains. The <b>Today</b> line above shows what today\'s work will do for him.' },
+    text: 'Click a fighter and his dossier opens here. Three skills decide how he fights, and each beats one of the others: <b>Strength beats Agility, Agility beats Skill, Skill beats Strength</b>. His highest skill is his style. The stars show his talent for each skill: more stars, faster gains. The <b>This week</b> line above shows what this week\'s work will do for him.' },
   { tab: 'ludus', target: '[data-act=dtab][data-v=abil]', until: () => ui.tab === 'ludus' && ui.dtab === 'abil',
     text: 'A dossier has five pages. <b>Open Abilities</b>. You can also move between pages with the left and right arrow keys.' },
   { tab: 'ludus', target: '.abcols',
@@ -279,29 +279,29 @@ const TUTORIAL = [
     text: 'Now <b>open Gear</b>.' },
   { tab: 'ludus', target: '.gearlist',
     text: 'This is what he wears, slot by slot. For now your men fight with practice weapons and no armour. The <b>Blacksmith</b> sells better gear, graded F to S, and can put a piece straight onto a man. Spare gear waits on your racks: each slot here offers the best spare piece for it, <b>+ more</b> shows the rest, and <b>Wear the best</b> puts on every piece that would be an improvement. The <b>Story</b> page holds his friends, grudges and history. The <b>Orders</b> page sets how he fights, and shows what he would sell for.' },
-  { ch: 'The day', target: '[data-act=endday]', until: () => G.day >= 2,
-    text: 'Nothing happens until the day ends. Press <b>End day</b>, or the E key.' },
+  { ch: 'The week', target: '[data-act=endday]', until: () => G.day >= 2,
+    text: 'Nothing happens until the week ends. Press <b>End week</b>, or the E key.' },
   { tab: 'ludus', target: '.lrow .gauges',
     text: 'Each row has three gauges: health, fatigue and morale. Training builds fatigue. A tired man fights badly and can be injured in training, so rest him before the games. While the box above the list is ticked, exhausted men rest without being told.' },
   { ch: 'The town', target: '#village', go: 'contracts', until: () => ui.tab === 'contracts',
     text: 'There is paid work in town. You are the figure with the gold mark over his head, at the door of the Ludus. <b>Walk to Contracts</b>: move with <b>W A S D</b>, or click the building to walk there. Step onto its doorstep and it opens.' },
   { tab: 'contracts', target: '#view .panel.list',
-    text: 'Patrons hire fighters by the day. Each offer shows what it pays and what it risks. Its bar shows the best chance of success your available men could give, and <b>Pick the best</b> chooses who should go. But a man you send is <b>away</b> for those days: he does not train, and he misses any games held while he is gone. With only two fighters, I would keep them home this week.' },
+    text: 'Patrons hire fighters by the week. Each offer shows what it pays and what it risks. Its bar shows the best chance of success your available men could give, and <b>Pick the best</b> chooses who should go. But a man you send is <b>away</b> for those weeks: he does not train, and he misses any games held while he is gone. With only two fighters, I would keep them home this week.' },
   { target: '#village', go: 'market', until: () => ui.tab === 'market',
     text: 'Now walk to the <b>Market</b>.' },
   { tab: 'market', target: '#view .panel.list',
-    text: 'New men arrive every fifth day, on market day. Each man shows his power and three skills, and his card shows how he compares with your own men. Without a scout you cannot see how fast he will learn. Your barracks hold three men for now, and every man must be fed every day, so buy only when you can afford to feed him. The dealer will also buy your men, at half their value.' },
+    text: 'New men arrive every fifth week, on market week. Each man shows his power and three skills, and his card shows how he compares with your own men. Without a scout you cannot see how fast he will learn. Your barracks hold three men for now, and every man must be fed every week, so buy only when you can afford to feed him. The dealer will also buy your men, at half their value.' },
   { target: '#village', go: 'facilities', until: () => ui.tab === 'facilities',
     text: 'Walk to your own house, <b>Household</b>, at the top left.' },
   { tab: 'facilities', target: '#view .schoolbar',
-    text: 'Here you hire staff, improve the house and set the rations. Each item says exactly what it gives. The school\'s own buildings (barracks, training ground, infirmary, baths) are improved at the <b>Ludus</b>: press <b>The school</b> there. The doctore is hired there too, and the stables are there. Everything costs money, either once or every day: this strip shows what a day costs and how long your money will last. A doctore lets men spar; an infirmary keeps more of the fallen alive. Do not spend everything you have: stay in debt too long and the creditors take the house.' },
+    text: 'Here you hire staff, improve the house and set the rations. Each item says exactly what it gives. The school\'s own buildings (barracks, training ground, infirmary, baths) are improved at the <b>Ludus</b>: press <b>The school</b> there. The doctore is hired there too, and the stables are there. Everything costs money, either once or every week: this strip shows what a week costs and how long your money will last. A doctore lets men spar; an infirmary keeps more of the fallen alive. Do not spend everything you have: stay in debt too long and the creditors take the house.' },
   { ch: 'The games', target: '[data-act=skipdays]', until: () => isGamesDay(),
-    text: 'Games are held every fifth day. Only when your fame earns the school a greater arena does it shut, for a month, while the new one is built. <b>To the games</b> (the G key) runs the days forward to the next games, stopping if anything needs you. Set your men to train first.' },
+    text: 'Games are held every fifth week. Only when your fame earns the school a greater arena does it shut, for thirty weeks, while the new one is built. <b>To the games</b> (the G key) runs the weeks forward to the next games, stopping if anything needs you. Set your men to train first.' },
   { target: '#village', go: 'arena', until: () => ui.tab === 'arena' || !isGamesDay(),
-    text: 'It is a games day. The arena stands outside the walls, north of the east road: the number beside the <b>gate</b> is how many bouts are waiting there. <b>Go out at the east gate</b>, at the end of the upper street, and on the map beyond it click the <b>Arena</b>: the school walks to its door and goes in. It costs no time.' },
+    text: 'It is a games week. The arena stands outside the walls, north of the east road: the number beside the <b>gate</b> is how many bouts are waiting there. <b>Go out at the east gate</b>, at the end of the upper street, and on the map beyond it click the <b>Arena</b>: the school walks to its door and goes in. It costs no time.' },
   { tab: 'arena', target: '.bout:not(.done)', until: () => !G.bouts || G.bouts.some(b => b.done),
-    text: 'Each row on the left is a bout. Click one and it opens here. Compare <b>might</b>, the number beside each name: it says how dangerous that man is today. Look for the small arrows too: <b>&#9650;</b> means your man\'s style beats his opponent\'s, and <b>&#9660;</b> means the reverse. Start with a bout marked <b>Favoured</b>. Click a fighter\'s name to enter him, or press <b>Pick the best</b> (B) and I will choose. The bar shows your chance of winning. Bet only if you trust him. Then press <b>Send a man to the sand</b> (Enter) to start the fight. I will advise you once it begins.' },
-  { ch: 'Afterwards', text: 'A win pays a purse and fame, and fame opens bigger arenas. A beaten man may be spared or killed, and wounds keep him out for days. The result screen shows what the bout paid, how each of your men came out of it, and the full log of the fight if you want it. Fighters earn rank from their bouts, and each new rank lets you choose a perk in his dossier.' },
+    text: 'Each row on the left is a bout. Click one and it opens here. Compare <b>might</b>, the number beside each name: it says how dangerous that man is this week. Look for the small arrows too: <b>&#9650;</b> means your man\'s style beats his opponent\'s, and <b>&#9660;</b> means the reverse. Start with a bout marked <b>Favoured</b>. Click a fighter\'s name to enter him, or press <b>Pick the best</b> (B) and I will choose. The bar shows your chance of winning. Bet only if you trust him. Then press <b>Send a man to the sand</b> (Enter) to start the fight. I will advise you once it begins.' },
+  { ch: 'Afterwards', text: 'A win pays a purse and fame, and fame opens bigger arenas. A beaten man may be spared or killed, and wounds keep him out for weeks. The result screen shows what the bout paid, how each of your men came out of it, and the full log of the fight if you want it. Fighters earn rank from their bouts, and each new rank lets you choose a perk in his dossier.' },
   { text: 'That is the trade. Three more places stand outside the east gate with the arena: at the temple, <b>Patrons</b> reward you for their favour; at the tavern, <b>Rivals</b> shows the other houses and your feuds; and the record house keeps the <b>Chronicle</b> of your history. The <b>Blacksmith</b> has his forge by the square. Your saved games are under <b>Saves</b>, at the bottom of the side bar. Press <b>H</b> at any time, even in the middle of a fight, for help: seven short pages, including the keys, opened at the page for wherever you are. I will be quiet now, and speak only when something new happens.' },
 ];
 
@@ -309,48 +309,48 @@ const TUTORIAL = [
 const shutNew = () => !Object.keys(tutorState().seen).some(k => /^shut\d/.test(k));      // has he never yet spoken of a shut month?
 const HINTS = [
   { id: 'debt', when: () => G.denarii < 0,
-    text: () => `We are in debt, dominus. If we stay in debt for ${graceDays()} days in a row, the creditors take the house, and morale falls every day we owe money. Sell a man, cut the rations, dismiss staff, or win a purse.` },
+    text: () => `We are in debt, dominus. If we stay in debt for ${graceDays()} weeks in a row, the creditors take the house, and morale falls every week we owe money. Sell a man, cut the rations, dismiss staff, or win a purse.` },
   { id: 'thin', when: () => { const net = stipend() - upkeep(); return net < 0 && G.denarii >= 0 && Math.floor(G.denarii / -net) < daysToGames(); },
     text: () => 'At this rate we run out of money before the next games, dominus. <b>Household</b> shows where it goes. Cheaper rations, one wage less, or a contract that pays before then would see us through.' },
   // The month the arena is shut for building is where a school is ruined. He speaks of the first when it happens; of a
   // later one only if the purse will not last it. Each has an id of its own, so that he can speak again at the next.
   { id: () => 'shut' + (G.shuts || []).length, when: () => { const s = shutAhead(); return s && !G.field && (shutNew() || G.denarii < s.cost) && s; },
     text: s => {
-      const have = Math.max(0, G.denarii), lack = s.cost - G.denarii, when = `The arena is shut for the building for <b>${s.left} ${s.left === 1 ? 'day' : 'days'}</b> more, dominus`;
-      if (!shutNew()) return `${when}. At today's rate the wait until the games on day ${s.back} will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Spend nothing we need not, and find work for the month.`;
+      const have = Math.max(0, G.denarii), lack = s.cost - G.denarii, when = `The arena is shut for the building for <b>${s.left} ${s.left === 1 ? 'week' : 'weeks'}</b> more, dominus`;
+      if (!shutNew()) return `${when}. At this week's rate the wait until the games on week ${s.back} will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Spend nothing we need not, and find work for the wait.`;
       const money = !s.cost ? 'The Guild\'s stipend covers our food and wages, so the wait costs us nothing.'
-        : lack > 0 ? `At today's rate the wait will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Spend nothing we need not.`
-        : `At today's rate the wait will cost about <b>${s.cost} denarii</b>. We have ${have}, which is enough if it is not spent first.`;
-      return `Our name has outgrown the arena, dominus, and they are building a greater one. ${when}: there are no games and no purses until day ${s.back}, but food and wages go on. ${money} While it is shut, <b>Contracts</b> and the country beyond the <b>east gate</b> still pay. It will be so each time our fame reaches a greater arena.`;
+        : lack > 0 ? `At this week's rate the wait will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Spend nothing we need not.`
+        : `At this week's rate the wait will cost about <b>${s.cost} denarii</b>. We have ${have}, which is enough if it is not spent first.`;
+      return `Our name has outgrown the arena, dominus, and they are building a greater one. ${when}: there are no games and no purses until week ${s.back}, but food and wages go on. ${money} While it is shut, <b>Contracts</b> and the country beyond the <b>east gate</b> still pay. It will be so each time our fame reaches a greater arena.`;
     } },
   { id: 'field1', when: () => G.field && G.field.far,
-    text: () => 'This is the province, dominus, and the whole school is with you. Move the column with <b>W A S D</b> or by clicking. The map is uncovered as you walk. <b>Marching takes time</b>: the bar at the top left shows how much of today\'s march is left, and when it runs out night falls and a day passes. Point at any spot to see how many days away it is. Once you set out, the days left are counted at the bottom of the map. Going into a place takes a day, and so does making camp (<b>E</b>). <b>M</b> shows the whole map. To go home, walk back in at the town gate.' },
+    text: () => 'This is the province, dominus, and the whole school is with you. Move the column with <b>W A S D</b> or by clicking. The map is uncovered as you walk. <b>Marching takes time</b>: the bar at the top left shows how much of this week\'s march is left, and when it runs out night falls and a week passes. Point at any spot to see how many weeks away it is. Once you set out, the weeks left are counted at the bottom of the map. Going into a place takes a week, and so does making camp (<b>E</b>). <b>M</b> shows the whole map. To go home, walk back in at the town gate.' },
   { id: 'field2', when: () => G.field && tutorState().seen.field1 && wildSites().find(st => siteKnown(st) && !siteDone(st)),
     text: st => `A place has come into view: <b>${st.name}</b>. Hover over a place to see what it is. The red skulls show how hard it will be. Click a name under <b>Places known</b>, on the right, to walk there. If there is a fight, every fit man takes part, up to nine.` },
   { id: 'fieldgames', when: () => G.field && G.field.far && daysToGames() <= 1,
-    text: () => `The games are ${daysToGames() === 0 ? 'today' : 'tomorrow'}. If we are not back at the arena's door on the day they are held without us: no purses, and the Magistrate notices. <b>Go home</b> (R) takes us to the town gate, and the arena is a step from it.` },
+    text: () => `The games are ${daysToGames() === 0 ? 'this week' : 'next week'}. If we are not back at the arena's door that week they are held without us: no purses, and the Magistrate notices. <b>Go home</b> (R) takes us to the town gate, and the arena is a step from it.` },
   { id: 'fieldworn', when: () => G.field && G.roster.some(g => !g.away) && fieldParty().length * 2 <= G.roster.filter(g => !g.away).length,
     text: () => 'Half the school or more is unfit to fight. <b>Make camp</b> rests them, though more slowly than at home. Or turn for home before something finds us in this state.' },
   { id: 'fieldfar', when: () => G.field && G.field.far && wildTier(G.field.x, G.field.y) >= 3,
     text: () => 'We are a long way from town now. The skulls beside the region\'s name, at the top left, show how dangerous it is. Enemies out here are stronger than anything near the town, and the rewards are bigger.' },
   { id: 'hurt', when: () => G.roster.find(g => g.injury > 0 && !g.away),
-    text: g => `<b>${g.name}</b> is wounded. He cannot train or fight until he heals; his row shows the days left. A medicus and a better infirmary shorten the wait.` },
+    text: g => `<b>${g.name}</b> is wounded. He cannot train or fight until he heals; his row shows the weeks left. A medicus and a better infirmary shorten the wait.` },
   { id: 'perk', when: () => G.roster.find(g => g.perkPending > 0),
     text: g => `<b>${g.name}</b> has earned a new rank. Open his dossier and press <b>Choose a perk</b>. You pick one of three, and the choice is permanent.` },
   { id: 'spent', when: () => G.roster.find(g => g.fatigue > 75 && g.injury <= 0 && !g.away),
-    text: g => `<b>${g.name}</b> is exhausted. His charge fills slowly in a fight, and if he trains like this he may be injured. A day or two of rest fixes it${G.autoRest ? '. He will rest without being told while the box above the roster is ticked' : ''}.` },
+    text: g => `<b>${g.name}</b> is exhausted. His charge fills slowly in a fight, and if he trains like this he may be injured. A week or two of rest fixes it${G.autoRest ? '. He will rest without being told while the box above the roster is ticked' : ''}.` },
   { id: 'choose', when: () => G.roster.find(g => abilitiesKnown(g).length > ABILITY_CARRY),
     text: g => `<b>${g.name}</b> now knows more than five abilities, and only five go with him into the arena. On the <b>Abilities</b> page of his dossier, click an ability to take it out, and another to put it in.` },
   { id: 'idle', when: () => G.day >= 3 && !isGamesDay() && G.roster.find(g => !g.away && g.injury <= 0 && g.activity === 'rest' && g.hp >= maxHp(g) && g.fatigue <= 0),
-    text: g => `<b>${g.name}</b> is resting although he is healthy and not tired: a day of training wasted. Set him to train a skill with the buttons on his row, or with keys 1 to 5.` },
+    text: g => `<b>${g.name}</b> is resting although he is healthy and not tired: a week of training wasted. Set him to train a skill with the buttons on his row, or with keys 1 to 5.` },
   { id: 'full', when: () => G.roster.length >= capacity() && G.day >= 2,
     text: () => 'Every cell is full. To buy another man, improve the <b>Barracks</b> at the <b>Ludus</b> (press <b>The school</b> there), or sell a man: the dealer at the <b>Market</b> shows what he would pay.' },
   { id: 'request', when: () => G.request && !G.request.done && !G.field && (G.request.type === 'tithe' || G.request.day === G.day) && G.request,
     text: r => `${PATRONS[r.patron].name} ask${r.patron === 'guild' ? '' : 's'} something of us, dominus: ${requestText(r)}. If we do it we gain ${r.favor} favour${r.pay ? ` and ${r.pay} denarii` : ''}; if we do not, we lose four. It is listed under <b>Patrons</b>. Once they know us better, you can also <b>ask</b> them for things there.` },
   { id: 'called', when: () => (G.bouts || []).find(b => b.called && !b.done),
-    text: b => `Your challenge to <b>${b.house}</b> is on today's list of bouts at the <b>Arena</b>: their champion, for a double purse. You made the challenge, dominus. If we send nobody, the town will not let us forget it.` },
+    text: b => `Your challenge to <b>${b.house}</b> is on this week's list of bouts at the <b>Arena</b>: their champion, for a double purse. You made the challenge, dominus. If we send nobody, the town will not let us forget it.` },
   { id: 'grudge', when: () => (G.bouts || []).find(b => b.grudge && !b.done),
-    text: b => `<b>${b.house}</b> has challenged you: there is a grudge match on today\'s list of bouts at the <b>Arena</b>. Fight it, win or lose, and the feud cools. Ignore it and the Magistrate and your own men will think less of you.` },
+    text: b => `<b>${b.house}</b> has challenged you: there is a grudge match on this week\'s list of bouts at the <b>Arena</b>. Fight it, win or lose, and the feud cools. Ignore it and the Magistrate and your own men will think less of you.` },
   { id: 'gear', when: () => G.armoury.length > 0,
     text: () => 'There is a spare piece of gear in the armoury. To give it to a man, select it at the <b>Blacksmith</b> and press <b>Give him</b> beside his name, or open his dossier and go to <b>Gear</b>. A weapon can only be used by the type of fighter it was made for.' },
   { id: 'away', when: () => G.jobs.length > 0,
@@ -358,13 +358,13 @@ const HINTS = [
   { id: 'quest', when: () => G.roster.find(g => g.quest && QUESTS[g.quest.id] && !g.away),
     text: g => `You gave <b>${g.name}</b> your word. The place is ${questWhere(g)}, out through the east gate, and it is marked on the province map. Take the whole school there, and do not keep him waiting for weeks.` },
   { id: 'gate', when: () => gateOpen() && !G.field,
-    text: () => 'The gate-captain will let you past the arena now. Out at the <b>east gate</b>, beyond the arena and the tavern, is the province: lairs, outlaws, old tombs, and stranger things. The whole school marches out together. Days pass as you march, and each place you go into takes a day. Watch the date of the games: they are held without you if you are away.' },
+    text: () => 'The gate-captain will let you past the arena now. Out at the <b>east gate</b>, beyond the arena and the tavern, is the province: lairs, outlaws, old tombs, and stranger things. The whole school marches out together. Weeks pass as you march, and each place you go into takes a week. Watch the date of the games: they are held without you if you are away.' },
   { id: 'asked', when: () => G.contracts.find(c => c.asked),
-    text: c => `${PATRONS[c.patron].name} has asked for your house by name: see <b>Contracts</b>. It earns more favour than ordinary work, and you lose favour if it is still on the board at the next market day.` },
+    text: c => `${PATRONS[c.patron].name} has asked for your house by name: see <b>Contracts</b>. It earns more favour than ordinary work, and you lose favour if it is still on the board at the next market week.` },
   { id: 'festival', when: () => G.festival && G.festival.day - G.day <= 5 && G.festival.day > G.day,
-    text: () => `A festival is coming: <b>${FESTIVALS[G.festival.type].name}</b>. ${FESTIVALS[G.festival.type].blurb} It is held on a games day, alongside the ordinary bouts. Have your best men rested for it.` },
+    text: () => `A festival is coming: <b>${FESTIVALS[G.festival.type].name}</b>. ${FESTIVALS[G.festival.type].blurb} It is held on a games week, alongside the ordinary bouts. Have your best men rested for it.` },
   { id: 'tourney', when: () => G.tourney && G.tourney.state === 'open',
-    text: () => 'The tournament is open for entries at the <b>Arena</b>. You enter one champion. He fights up to three bouts in one day with little rest between them, and the last man standing wins the laurel. He takes no part in the ordinary games that day.' },
+    text: () => 'The tournament is open for entries at the <b>Arena</b>. You enter one champion. He fights up to three bouts in one day with little rest between them, and the last man standing wins the laurel. He takes no part in the ordinary games that week.' },
   { id: 'feud', when: () => G.houses.find(H => H.grudge >= 40),
     text: H => `The feud with <b>${houseDef(H.id).name}</b> is now so bad that their champion will challenge you at the next games. Refuse him and the town, and your own men, will think less of you. See <b>Rivals</b>.` },
   { id: 'bond', when: () => G.bonds.length > 0,
@@ -496,8 +496,8 @@ function perkEffect(g, t) {
     add('Crowd appeal', a.show, b.show, pc);
     add('Charge fills at', a.chargeRate, b.chargeRate, pc);
     add('Training speed', r0, r1, pc);
-    add('Fatigue from a day of training', t0, t1, f1, true);
-    add('Health from a day of rest', h0, h1, v => Math.round(v));
+    add('Fatigue from a week of training', t0, t1, f1, true);
+    add('Health from a week of rest', h0, h1, v => Math.round(v));
     add('Speed on the sand', a.speed, b.speed, f1); add('Reach', a.reach, b.reach, v => Math.round(v));
     add('Stuns shortened by', a.stunRes, b.stunRes, pc); add('Charge at the start', a.charge, b.charge, v => Math.round(v) + '%');
     if (Math.abs(b.dmg - a.dmg) < 1e-6) add('Damage when fighting beside others', a3.dmg, b3.dmg, f1);
@@ -529,49 +529,49 @@ function perkModal(g) {
 }
 
 // The book of the trade: a page to each part of it, opened at the page for wherever you are standing.
-const HELP_TABS = [['basics', 'The day'], ['fighters', 'Fighters'], ['fights', 'The sand'], ['town', 'The town'], ['province', 'The province'], ['legend', 'Marks'], ['keys', 'Keys']];
+const HELP_TABS = [['basics', 'The week'], ['fighters', 'Fighters'], ['fights', 'The sand'], ['town', 'The town'], ['province', 'The province'], ['legend', 'Marks'], ['keys', 'Keys']];
 function helpModal() {
   if (!HELP_TABS.some(t => t[0] === ui.helpTab)) ui.helpTab = 'basics';
   const sec = (h, body) => `<div class="hsec"><h3>${h}</h3><p>${body}</p></div>`;
   const keys = (title, rows) => `<div class="hsec"><h3>${title}</h3><table class="keys">${rows.map(([k, t]) => `<tr><td><b>${k}</b></td><td>${t}</td></tr>`).join('')}</table></div>`;
   const pages = {
-    basics: () => sec('Time', 'Nothing happens until you <b>end the day</b>. Each day every man trains one skill, spars or rests, and you pay for food and wages. Every fifth day is <b>market day</b>: the market, the smith, the hiring hall and the contract board all get new stock.')
-      + sec('The arena\'s year', 'Every market day is also a <b>games</b> day. Each time your fame reaches a greater arena, the arena is <b>shut for a month</b> from the next day while it is built: no bouts, no purses and no festivals, though the town carries on as usual. Use that month for training, contracts, and trips out of the east gate. Then the new arena opens, and the games go on as before. The side bar always shows how long it is until the next games.')
-      + sec('The aim', `Win bouts for purses and <b>fame</b>. Fame opens bigger arenas, and at ${FINAL_FAME} the Emperor sends for you. If you lose every man, or stay in debt beyond the days of grace, the house falls.`)
-      + sec('Money', 'Purses, wagers, contracts and the Guild\'s stipend bring money in. Food, wages, men and gear take it out. The ledger under <b>Household</b> shows each day\'s balance.')
-      + sec('Debt and heirs', 'When your money falls below zero the creditors allow a few days of grace, and then take the ludus. That is not the end: an heir starts again with whatever the family managed to keep, and legacy points buy a better start. The same happens if you lose every man and cannot afford another.')
+    basics: () => sec('Time', 'Nothing happens until you <b>end the week</b>. Each week every man trains one skill, spars or rests, and you pay for food and wages. Every fifth week is <b>market week</b>: the market, the smith, the hiring hall and the contract board all get new stock.')
+      + sec('The arena\'s year', 'Every market week is also a <b>games</b> week. Each time your fame reaches a greater arena, the arena is <b>shut for thirty weeks</b> from the next week while it is built: no bouts, no purses and no festivals, though the town carries on as usual. Use that time for training, contracts, and trips out of the east gate. Then the new arena opens, and the games go on as before. The side bar always shows how long it is until the next games.')
+      + sec('The aim', `Win bouts for purses and <b>fame</b>. Fame opens bigger arenas, and at ${FINAL_FAME} the Emperor sends for you. If you lose every man, or stay in debt beyond the weeks of grace, the house falls.`)
+      + sec('Money', 'Purses, wagers, contracts and the Guild\'s stipend bring money in. Food, wages, men and gear take it out. The ledger under <b>Household</b> shows each week\'s balance.')
+      + sec('Debt and heirs', 'When your money falls below zero the creditors allow a few weeks of grace, and then take the ludus. That is not the end: an heir starts again with whatever the family managed to keep, and legacy points buy a better start. The same happens if you lose every man and cannot afford another.')
       + sec('Where to look', 'Hover over anything to see what it means, or move to it with Tab. <b>Settings</b>, in the menu, can stop the pictures moving, turn off the single-key shortcuts, and make Tab stop at every explanation. The steward can take you through the first week again: use the button at the bottom of this page.')
-      + sec('Saving', 'The game saves itself after everything you do, and keeps a backup from the morning of the last market day. <b>Saves</b>, at the bottom of the side bar, holds five campaigns.'),
+      + sec('Saving', 'The game saves itself after everything you do, and keeps a backup from the morning of the last market week. <b>Saves</b>, at the bottom of the side bar, holds five campaigns.'),
     fighters: () => sec('Three skills', '<b>Strength</b> hits harder and gives more health. <b>Agility</b> attacks faster and dodges. <b>Skill</b> lands more blows, scores more critical hits and blocks. <b>Power</b> is the three added together.')
       + sec('Style', 'A man\'s highest skill is his style. <b>Strength beats Agility, Agility beats Skill, Skill beats Strength</b>: the style with the edge hits 10% harder. If his two highest skills are equal he has no style: no edge and no weakness.')
       + sec('Training', 'Train a skill and its bar fills. When the bar is full, the skill goes up by one. <b>Potential</b> (the stars) is how fast he learns it. Training tires him. A tired man trains worse and fights worse, and an exhausted one must rest.')
       + sec('Abilities', 'Each skill teaches an ability at 5, 10, 16, 22 and 28, different for each type of fighter. He takes five into a fight. Once he knows more than five, choose which on his Abilities page.')
       + sec('Rank and perks', 'Fights give experience, experience raises his rank, and each new rank lets you choose a perk. The traits he arrived with, good and bad, are permanent.')
-      + sec('Morale, wounds, bonds', 'Low morale makes a man worse at everything. Wounds keep him out for days: an infirmary and a medicus shorten that. Men make friends and rivals. A man grieves when a friend dies, and may swear revenge.')
+      + sec('Morale, wounds, bonds', 'Low morale makes a man worse at everything. Wounds keep him out for weeks: an infirmary and a medicus shorten that. Men make friends and rivals. A man grieves when a friend dies, and may swear revenge.')
       + sec('Freedom', 'After eight victories you may free a man by granting him the wooden sword. He leaves, the school gains fame, and every man left in the yard gains morale. If you promise a man his freedom, keep the promise.'),
-    fights: () => sec('Before the bout', 'Pick your men, place a bet if you like, and start the fight. <b>Might</b> is how dangerous a man is today, counting gear, wounds and fatigue. The odds are worked out from it.')
+    fights: () => sec('Before the bout', 'Pick your men, place a bet if you like, and start the fight. <b>Might</b> is how dangerous a man is this week, counting gear, wounds and fatigue. The odds are worked out from it.')
       + sec('The charge', 'Each fighter\'s gold bar fills over time, and with every blow he lands or takes. When it is full, the fight pauses and you choose his ability. Or set <b>Abilities: auto</b> and he chooses for himself.')
       + sec('How it ends', 'A man is beaten when he goes down or yields. The crowd then judges him: a good show, or yielding, makes mercy far more likely. In a bout <b>to the death</b> nobody can yield or be spared.')
       + sec('The cloth', '<b>Throw in the cloth</b> makes your worst-hurt man yield at once. Once per bout, and you press it twice to confirm.')
       + sec('The crowd', 'Critical hits, abilities and a close fight excite the crowd. An excited crowd means more fame and more men spared. A dull fight gets cabbage stalks thrown at it.')
       + sec('Aiming', 'When the fight pauses for one of your men, his ability is used on his target. To change it, click an enemy on the sand or in the panel, or press <b>T</b>. <b>All on him</b> (F) sends all your men at that enemy until he is down. <b>Hold it</b> (W) keeps the charge and asks again in four seconds.')
       + sec('Watching', 'Pause, step, or run at half speed to look closely. Hover over any fighter to see who he is and what condition he is in. <b>Log</b> lists everything that has happened in the fight. Cut-ins and the moving camera can be turned off.')
-      + sec('Festivals', 'Some games days are festivals: a beast hunt; a melee of four or five a side; funeral games, to the death for richer purses; a triumph, with armed captives and a cheap market; Saturnalia, with no deaths and generous bookmakers; the Games of Mars, a duel for each fighting style; or the eight-man Laurel Tournament, where you may bet on any man before the first round, tend your own man between rounds, or enter nobody and watch. The arena screen shows the next three. <b>Sponsor</b> a festival in its last five days and its bouts earn more fame. Win enough of its bouts and the house keeps its <b>crown</b>, which adds fame to every later bout.'),
+      + sec('Festivals', 'Some games weeks are festivals: a beast hunt; a melee of four or five a side; funeral games, to the death for richer purses; a triumph, with armed captives and a cheap market; Saturnalia, with no deaths and generous bookmakers; the Games of Mars, a duel for each fighting style; or the eight-man Laurel Tournament, where you may bet on any man before the first round, tend your own man between rounds, or enter nobody and watch. The arena screen shows the next three. <b>Sponsor</b> a festival in its last five weeks and its bouts earn more fame. Win enough of its bouts and the house keeps its <b>crown</b>, which adds fame to every later bout.'),
     town: () => sec('Inside the walls, and outside', 'The Household, the Ludus, the Market, the Blacksmith and Contracts are in the town. The <b>Arena</b>, the temple (<b>Patrons</b>), the record house (<b>Chronicle</b>) and the tavern (<b>Rivals</b>) stand outside its <b>east gate</b>, on the map of the province: go out at the gate and click one, and you walk to its door and go in. Going to them costs no time.')
-      + sec('The slave market', 'Buy men here, or sell your own for half their value. A scout shows a recruit\'s potential before you pay. New men arrive every market day.')
+      + sec('The slave market', 'Buy men here, or sell your own for half their value. A scout shows a recruit\'s potential before you pay. New men arrive every market week.')
       + sec('The blacksmith', 'Each man wears a weapon and five pieces of armour, graded F (rusted) to S (imperial). A weapon adds damage. Armour takes damage off every blow, but its weight costs a little dodge. Improve the forge for better stock.')
-      + sec('Training', 'Each man rests, trains one skill, or spars (all three at once). Sparring is worth more with a stronger partner. A Veteranus or better can <b>Teach</b>: men training a skill he is clearly better at learn it faster. <b>Auto</b> lets the doctore choose: rest when a man needs it, otherwise the skill he learns fastest. With high morale a man sometimes has a great day and learns far more.')
-      + sec('The school', 'At the <b>Ludus</b>, press <b>The school</b> to see its buildings. Barracks hold more men. The training ground speeds up training. The infirmary heals men and the baths rest them. The stables let the column march further each day in the province, and house the eagle that scouts ahead. The <b>doctore</b> is hired there, and the regimen is set there.')
-      + sec('Household', 'Staff are paid by the day. Better rations cost more and raise morale, and the granary makes them cheaper. Some things are found elsewhere: the shrine is with the <b>Patrons</b>, the stables and the doctore are at the <b>Ludus</b>, and the armourer is hired at the <b>Blacksmith</b>.')
-      + sec('Patrons', 'The <b>Magistrate</b> makes purses bigger, and at 60 favour adds a bout to every games. The <b>Grain Guild</b> pays a daily stipend. The <b>Temple</b> makes the crowd more merciful. Gifts, and the right choices in events, win favour.')
+      + sec('Training', 'Each man rests, trains one skill, or spars (all three at once). Sparring is worth more with a stronger partner. A Veteranus or better can <b>Teach</b>: men training a skill he is clearly better at learn it faster. <b>Auto</b> lets the doctore choose: rest when a man needs it, otherwise the skill he learns fastest. With high morale a man sometimes has a great week and learns far more.')
+      + sec('The school', 'At the <b>Ludus</b>, press <b>The school</b> to see its buildings. Barracks hold more men. The training ground speeds up training. The infirmary heals men and the baths rest them. The stables let the column march further each week in the province, and house the eagle that scouts ahead. The <b>doctore</b> is hired there, and the regimen is set there.')
+      + sec('Household', 'Staff are paid by the week. Better rations cost more and raise morale, and the granary makes them cheaper. Some things are found elsewhere: the shrine is with the <b>Patrons</b>, the stables and the doctore are at the <b>Ludus</b>, and the armourer is hired at the <b>Blacksmith</b>.')
+      + sec('Patrons', 'The <b>Magistrate</b> makes purses bigger, and at 60 favour adds a bout to every games. The <b>Grain Guild</b> pays a weekly stipend. The <b>Temple</b> makes the crowd more merciful. Gifts, and the right choices in events, win favour.')
       + sec('Rival houses', 'A feud grows when you kill a house\'s men or they kill yours. When it is bad enough the house challenges you to a grudge match. Fight it and the feud cools; refuse and it costs you.')
       + sec('Contracts', 'Paid work away from the ludus, for money and favour: guard duty, caravans, hunts. A man you send is away until the work is over, and some come home changed.')
       + sec('Things that happen', 'Now and then an event asks you to make a choice. Every choice has a cost. After you choose, the window shows exactly what changed.'),
     province: () => sec('Getting out', 'The east gate is always open as far as the arena, the temple, the record house and the tavern, which stand under the walls. The country beyond them is yours once you have fought your first games. Every fit man marches with you.')
-      + sec('Time on the road', 'Days pass as you march. Going into a place takes a day, and so does making camp. Before you set out, the map shows how many days away any spot is. The column stops at night.')
+      + sec('Time on the road', 'Weeks pass as you march. Going into a place takes a week, and so does making camp. Before you set out, the map shows how many weeks away any spot is. The column stops at night.')
       + sec('Places', 'Lairs, camps, shrines, ruins and villages. The skulls beside a place show how hard it is. The farther from town, the harder and the richer. Each place can only be done once.')
       + sec('Fights in the wild', 'There is no crowd and no mercy. Whether a man who goes down lives or dies depends on luck and your medicus. Beasts never spare anyone.')
-      + sec('Home', 'While the arena is open, games are still held there every fifth day, and you miss them if you are not back at its door on the day. <b>Go home</b> sends the column back to the gate by the shortest road; the arena is a step from it.')
+      + sec('Home', 'While the arena is open, games are still held there every fifth week, and you miss them if you are not back at its door that week. <b>Go home</b> sends the column back to the gate by the shortest road; the arena is a step from it.')
       + sec('The eagle', 'There is an old story in the province about a lost legion\'s eagle. Men who have a journey to make will tell you where they need to go.'),
     legend: () => `<div class="hsec wide"><h3>Styles</h3><div class="tri">${ic('str')} <b>Strength</b> <i>beats</i> ${ic('agi')} <b>Agility</b> <i>beats</i> ${ic('skl')} <b>Skill</b> <i>beats</i> ${ic('str')} <b>Strength</b></div></div>
       <div class="hsec wide"><h3>Grades of steel</h3><div class="grades">${RARITY.map((r, i) => `<span><span class="rar r${i}">${r}</span> ${MATERIAL[i]}</span>`).join('')}</div></div>
@@ -580,7 +580,7 @@ function helpModal() {
       <div class="hsec"><h3>On a fighter\'s card</h3><p><span class="chip red">Injured 2d</span> out until healed &nbsp; <span class="chip red">Exhausted</span> must rest &nbsp; <span class="chip gold">Perk to choose</span> a rank gained &nbsp; <span class="chip gold">Away</span> on a contract</p></div>
       <div class="hsec"><h3>On the province map</h3><p>Skulls beside a place: how dangerous it is, one to five. A gold name: a place you have marked, or one that somebody has asked you to go to.</p></div>`,
     keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
-      + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place outside the walls, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the day'], ['G', 'skip ahead to the next games (or to market day, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
+      + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place outside the walls, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the week'], ['G', 'skip ahead to the next games (or to market week, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
       + keys('In a fight', [['1 to 5', 'choose the ability'], ['A', 'let him choose this once'], ['Space', 'pause'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
       + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home'], ['F', 'use the landmark the column stands at'], ['V', 'go up to a landmark that has a picture; Esc comes away again'], ['W A S D', 'at such a landmark, walk about it: the men follow; or click the ground'], ['1 2 3', 'answer whoever is met there']]),
   };
@@ -622,8 +622,8 @@ function render() {
   hideTip();
   if (G && !G.field) tabHome();
   { const y = $('#yard'); if (y) { if (!y.dataset.home) y.dataset.home = y.dataset.tip; y.dataset.tip = ui.tab !== 'ludus' && PLACE_TIPS[ui.tab] ? PLACE_TIPS[ui.tab] : y.dataset.home; } }      // the picture's tooltip follows the picture
-  if (G) SFX.mood({ tense: G.denarii < 0, festive: isGamesDay() });       // the yard's tune darkens in debt, and gains a drum on games days
-  if (G && typeof arenaHold === 'function') arenaHold();      // fame has reached a greater arena: it is shut from tomorrow (sim.js)
+  if (G) SFX.mood({ tense: G.denarii < 0, festive: isGamesDay() });       // the yard's tune darkens in debt, and gains a drum on games weeks
+  if (G && typeof arenaHold === 'function') arenaHold();      // fame has reached a greater arena: it is shut from next week (sim.js)
   renderTop(); renderTabs(); renderView(); paintPortraits();
   // a browser may briefly pair a cached page with newer scripts; never let a missing yard stop the game
   if (typeof startYard === 'function') startYard();
@@ -639,7 +639,7 @@ function render() {
 // The purse and the fame in the bar at the side are seen to move: when either changes, the figure runs from what it was to
 // what it is over most of a second, and what was gained or lost rises beside it and fades. (Not when the pictures are held
 // still; and not when another campaign has been opened, or an heir has taken over, when the figures are simply different.)
-const TICK = { den: null, fame: null, key: '', day: 0, raf: 0 };
+const TICK = { den: null, fame: null, key: '', week: 0, raf: 0 };
 const tickAt = (t, now) => { const p = clamp((now - t.t0) / 700, 0, 1), e = 1 - Math.pow(1 - p, 3); return Math.round(t.from + (t.to - t.from) * e); };
 function tickNum(k, v) {
   const now = performance.now(), key = slot + ':' + (G.dynasty ? G.dynasty.gen : 0), other = TICK.key !== key || G.day < TICK.day, t = TICK[k];
@@ -664,15 +664,15 @@ function renderTop() {
   const t = tier();
   const next = TIERS[t + 1] ? TIERS[t + 1].fame : FINAL_FAME;
   const shown = { den: tickNum('den', G.denarii), fame: tickNum('fame', G.fame) }; TICK.key = slot + ':' + (G.dynasty ? G.dynasty.gen : 0); TICK.day = G.day;      // the figures as they stand this instant, on their way to what they are
-  const dg = daysToGames(), net = stipend() - upkeep(), shut = arenaShut(), far = dg > GAMES_EVERY;      // far: the next games are past the next market day, so the days are run to that
+  const dg = daysToGames(), net = stipend() - upkeep(), shut = arenaShut(), far = dg > GAMES_EVERY;      // far: the next games are past the next market week, so the days are run to that
   $('#topbar').innerHTML = `
     <h1 class="title">LUDUS MAGNUS${G.dynasty.gen > 1 ? ` <small${tip('dynasty')}>${ordinal(G.dynasty.gen)} generation</small>` : ''}</h1>
-    <div class="stat"${tip('day')}><b>${ic('day')}${G.day}</b><span>Day<span class="season"> &middot; ${SEASONS[seasonNo(G.day)]}</span></span></div>
-    <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}<span id="tkDen">${shown.den}</span><span class="sr"> denarii</span></b><span>${net >= 0 ? '+' : ''}${net} a day</span></div>
+    <div class="stat"${tip('day')}><b>${ic('day')}${G.day}</b><span>Week<span class="season"> &middot; ${SEASONS[seasonNo(G.day)]}</span></span></div>
+    <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}<span id="tkDen">${shown.den}</span><span class="sr"> denarii</span></b><span>${net >= 0 ? '+' : ''}${net} a week</span></div>
     <div class="stat"${tip('fame')}><b>${ic('fame')}<span id="tkFame">${shown.fame}</span><small>/${next}</small><span class="sr"> fame</span></b><span>${TIERS[t].name}</span></div>
-    <div class="stat games${shut ? ' shut' : ''}"${tip('games')}><b>${ic('games')}${dg === 0 ? 'TODAY' : dg + (dg === 1 ? ' day' : ' days')}</b><span>${shut ? 'Arena shut &middot; next games' : 'Next games'}</span></div>
-    <button class="primary" data-act="endday"${tip('endday')}>End day<span class="key">E</span></button>
-    <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || GAMES_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? 'To market day' : 'To the games'}<span class="key">G</span></button>`;
+    <div class="stat games${shut ? ' shut' : ''}"${tip('games')}><b>${ic('games')}${dg === 0 ? 'THIS WEEK' : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${shut ? 'Arena shut &middot; next games' : 'Next games'}</span></div>
+    <button class="primary" data-act="endday"${tip('endday')}>End week<span class="key">E</span></button>
+    <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || GAMES_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? 'To market week' : 'To the games'}<span class="key">G</span></button>`;
 
   $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip('Settings, saves, statistics of your house, and quitting.')}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip('Turns full screen on or off. Esc also leaves full screen.')}>${isFull() ? 'Leave full screen' : 'Full screen'}</button>` : ''}<button class="wide" data-act="help"${tip('Help: how the game works, and the keys. Key: H')}>Help</button><button class="wide" data-act="saves"${tip('saves')}>Saves</button>${volSlider('sound')}${volSlider('music')}`;
 }
@@ -777,12 +777,12 @@ function statusChips(g) {
   if (g.perkPending > 0) s += `<span class="chip gold"${tip('perk')}>Perk to choose</span>`;
   if (g.injury > 0) s += `<span class="chip red"${tip('injured')}>Injured ${g.injury}d</span>`;
   if (g.fatigue > 75) s += `<span class="chip red"${tip('exhausted')}>Exhausted</span>`;
-  if (g.foughtDay === G.day) s += `<span class="chip">Fought today</span>`;
+  if (g.foughtDay === G.day) s += `<span class="chip">Fought this week</span>`;
   if (g.wins >= 8) s += `<span class="chip gold"${tip('veteran')}>Veteran</span>`;
   return s;
 }
 
-// One fighter on one row: face, name and standing, his three skills, the three gauges, and today's work as five small buttons.
+// One fighter on one row: face, name and standing, his three skills, the three gauges, and this week's work as five small buttons.
 function gladCard(g) {
   // a button that cannot be used stays hoverable so its tooltip can say why
   const actBtn = ([k, label, what], i) => {
@@ -803,30 +803,30 @@ function gladCard(g) {
   </div>`;
 }
 
-// What today holds for him, in a sentence or two: what his work will do and when it will pay.
+// What this week holds for him, in a sentence or two: what his work will do and when it will pay.
 function todayNote(g) {
   const J = jobOf(g);
   if (J) return `Away: ${jobTitle(J).toLowerCase()}, back ${backWhen(J)}.`;
   const [heal, shed] = restGain(g), need = Math.max(Math.ceil((maxHp(g) - g.hp) / heal), Math.ceil(g.fatigue / shed));
-  const mend = need <= 0 ? 'He is whole and fresh.' : `Whole and fresh in ${need} day${need === 1 ? '' : 's'}.`;
-  if (g.injury > 0) return `<b class="bad">Injured.</b> He can only rest: ${g.injury} more day${g.injury === 1 ? '' : 's'} before he trains or fights.`;
+  const mend = need <= 0 ? 'He is whole and fresh.' : `Whole and fresh in ${need} week${need === 1 ? '' : 's'}.`;
+  if (g.injury > 0) return `<b class="bad">Injured.</b> He can only rest: ${g.injury} more week${g.injury === 1 ? '' : 's'} before he trains or fights.`;
   const tired = G.autoRest && g.fatigue > 75;
   if (g.activity === 'rest' || tired) {
-    return `<b>${tired ? 'Too tired to train, so he rests.' : 'Resting.'}</b> Each day gives back ${Math.round(heal)} health and sheds ${shed} fatigue. ${need <= 0 && !tired ? '<span class="bad">Rest is wasted on him today.</span>' : mend}`;
+    return `<b>${tired ? 'Too tired to train, so he rests.' : 'Resting.'}</b> Each week gives back ${Math.round(heal)} health and sheds ${shed} fatigue. ${need <= 0 && !tired ? '<span class="bad">Rest is wasted on him this week.</span>' : mend}`;
   }
   const byDoc = g.auto ? ' <span class="dim">(the doctore\'s choice)</span>' : '';
   if (g.activity === 'teach') {
     const pupils = G.roster.filter(o => o !== g && !o.away && o.injury <= 0 && STATS.includes(o.activity) && g.stats[o.activity] >= o.stats[o.activity] + 2);
-    return `<b>Teaching.</b>${byDoc} ${pupils.length ? `${namesOf(pupils)} ${pupils.length === 1 ? 'learns' : 'learn'} ${Math.round((0.2 + 0.05 * g.rank) * 100)}% faster for it.` : '<span class="bad">Nobody is training a skill he is clearly better at, so his day is wasted.</span>'} He barely tires.`;
+    return `<b>Teaching.</b>${byDoc} ${pupils.length ? `${namesOf(pupils)} ${pupils.length === 1 ? 'learns' : 'learn'} ${Math.round((0.2 + 0.05 * g.rank) * 100)}% faster for it.` : '<span class="bad">Nobody is training a skill he is clearly better at, so his week is wasted.</span>'} He barely tires.`;
   }
   const spar = g.activity === 'spar', sb = spar ? sparBonus(g) : 1, rate = trainRate(g) * sb, tire = trainTire(g, spar);
   const days = s => g.stats[s] >= STAT_CAP ? 0 : Math.max(1, Math.ceil((needProg(g.stats[s]) - g.prog[s]) / (rate * g.pot[s] * (spar ? 0.32 : 1) * (1 + teachBonus(g, s)))));
-  const gains = (spar ? STATS : [g.activity]).map(s => { const d = days(s); return d ? `${STAT_NAMES[s]} ${g.stats[s] + 1} in ${d} day${d === 1 ? '' : 's'}` : `${STAT_NAMES[s]} can go no higher`; }).join(', ');
+  const gains = (spar ? STATS : [g.activity]).map(s => { const d = days(s); return d ? `${STAT_NAMES[s]} ${g.stats[s] + 1} in ${d} week${d === 1 ? '' : 's'}` : `${STAT_NAMES[s]} can go no higher`; }).join(', ');
   const left = Math.max(0, Math.ceil((75 - g.fatigue) / tire));
-  const warn = g.fatigue > 75 ? '<span class="bad">He is exhausted and may be injured.</span>' : left <= 1 ? '<span class="bad">Exhausted after today.</span>' : `Exhausted in ${left} days at this pace.`;
+  const warn = g.fatigue > 75 ? '<span class="bad">He is exhausted and may be injured.</span>' : left <= 1 ? '<span class="bad">Exhausted after this week.</span>' : `Exhausted in ${left} weeks at this pace.`;
   const tb = spar ? 0 : teachBonus(g, g.activity), bc = Math.round(breakChance(g) * 100);
   const extra = (tb ? ` <span class="good">Taught: +${Math.round(tb * 100)}%.</span>` : '') + (spar ? (sb > 1 ? ' <span class="good">A stronger partner: +15%.</span>' : sb < 1 ? ' <span class="bad">Nobody to spar with: 15% less.</span>' : '') : '')
-    + (bc ? ` <span class="dim"${tip('A man with good morale sometimes has a great day, and learns two and a half times as much. The higher his morale, the more likely it is.')}>${bc}% chance of a great day.</span>` : '');
+    + (bc ? ` <span class="dim"${tip('A man with good morale sometimes has a great week, and learns two and a half times as much. The higher his morale, the more likely it is.')}>${bc}% chance of a great week.</span>` : '');
   return `<b>${spar ? 'Sparring.' : 'Drilling ' + STAT_NAMES[g.activity].toLowerCase() + '.'}</b>${byDoc} ${gains}. ${warn}${extra}`;
 }
 
@@ -847,8 +847,8 @@ function schoolBar() {
     return `<button class="${off ? 'off' : ''}" data-act="actall" data-w="${k}"${tip(off ? 'Sparring needs a doctore. Hire one at the Ludus (press The school there).' : `Set every man who is here and uninjured to: ${label.toLowerCase()}.`)}>${actLabel(k)}</button>`;
   }).join('') + `<button class="${staffLvl('doctore') ? '' : 'off'}" data-act="actall" data-w="auto"${tip(staffLvl('doctore') ? 'A for Auto: the doctore sets the work of every man who is here. He rests them when they need it and before the games, and otherwise trains each man in the skill he learns fastest.' : 'Auto needs a doctore. Hire one at the Ludus (press The school there).')}>A</button>`;
   return `<div class="panel schoolbar">
-    <div class="tally">${bit(fit, 'fit to fight', 'good', 'Uninjured, here, and not yet fought today.') || '<span class="bad">No one fit to fight</span>'}${bit(hurt, 'injured', 'bad', 'Resting until they heal. An infirmary and a medicus shorten it.')}${bit(spent, 'exhausted', 'bad', TIPS.exhausted)}${bit(away, 'away', 'gold', TIPS.away)}${bit(idle, 'idle', 'bad', 'Resting although healthy and not tired: a day of training wasted.')}
-      <span${tip('Food for every man here, and the wages of your household, each day.')}>upkeep <b class="num">${upkeep()}</b> a day</span></div>
+    <div class="tally">${bit(fit, 'fit to fight', 'good', 'Uninjured, here, and not yet fought this week.') || '<span class="bad">No one fit to fight</span>'}${bit(hurt, 'injured', 'bad', 'Resting until they heal. An infirmary and a medicus shorten it.')}${bit(spent, 'exhausted', 'bad', TIPS.exhausted)}${bit(away, 'away', 'gold', TIPS.away)}${bit(idle, 'idle', 'bad', 'Resting although healthy and not tired: a week of training wasted.')}
+      <span${tip('Food for every man here, and the wages of your household, each week.')}>upkeep <b class="num">${upkeep()}</b> a week</span></div>
     <button class="mini" data-act="rsort"${tip('Change the order of the list: by cell, strongest first, or readiest to fight first.')}>${RSORTS.find(s => s[0] === (ui.rsort || 'cells'))[1]}</button>
     <div class="acts mini"><span class="lbl">Everyone</span>${all}</div>
   </div>`;
@@ -900,7 +900,7 @@ function gladDetail(g) {
   if (!DTABS.some(t => t[0] === ui.dtab)) ui.dtab = 'stats';
   const tac = Object.entries(TACTICS).map(([k, t]) => `<option value="${k}" ${g.tactic === k ? 'selected' : ''}>${t.name}</option>`).join('');
   const pages = {
-    stats: () => `<div class="today"><span class="lbl">Today</span><div>${todayNote(g)}</div></div>
+    stats: () => `<div class="today"><span class="lbl">This week</span><div>${todayNote(g)}</div></div>
       ${statRows(g)}<hr class="sep">${traitList(g)}<hr class="sep">
       <div class="dim" style="font-size:13px">${c.desc}</div>
       <div class="dim" style="font-size:13px;margin-top:4px">Worth about <b class="num">${value(g)}</b> denarii.</div>`,
@@ -942,17 +942,17 @@ function gladDetail(g) {
 
 // How things stand behind each door, in a line, for the map of the town.
 function villageStatus(key) {
-  const dg = daysToGames(), when = n => n === 0 ? 'TODAY' : n === 1 ? 'TOMORROW' : `IN ${n} DAYS`, net = stipend() - upkeep();
+  const dg = daysToGames(), when = n => n === 0 ? 'THIS WEEK' : n === 1 ? 'NEXT WEEK' : `IN ${n} WEEKS`, net = stipend() - upkeep();
   const here = G.roster.filter(g => !g.away), hurt = G.roster.filter(g => g.injury > 0).length, away = G.roster.length - here.length;
   if (key === 'ludus') return `${G.roster.filter(canFight).length} FIT TO FIGHT${hurt ? `, ${hurt} HURT` : ''}${away ? `, ${away} AWAY` : ''}${G.roster.some(g => g.perkPending > 0) ? ', A PERK TO CHOOSE' : ''}`;
-  if (key === 'facilities') return `PURSE ${G.denarii}, ${net >= 0 ? '+' : ''}${net} A DAY${G.denarii < 0 ? ' - THE CREDITORS ARE AT THE DOOR' : ''}`;
-  if (key === 'arena') { const open = (G.bouts || []).filter(b => !b.done).length; return isGamesDay() ? (open ? `${open} BOUT${open === 1 ? '' : 'S'} WAITING TODAY` : 'THE DAY\'S BOUTS ARE DONE') : arenaShut() ? `SHUT FOR BUILDING, GAMES ${when(dg)}` : `GAMES ${when(dg)}`; }
+  if (key === 'facilities') return `PURSE ${G.denarii}, ${net >= 0 ? '+' : ''}${net} A WEEK${G.denarii < 0 ? ' - THE CREDITORS ARE AT THE DOOR' : ''}`;
+  if (key === 'arena') { const open = (G.bouts || []).filter(b => !b.done).length; return isGamesDay() ? (open ? `${open} BOUT${open === 1 ? '' : 'S'} WAITING THIS WEEK` : 'THE WEEK\'S BOUTS ARE DONE') : arenaShut() ? `SHUT FOR BUILDING, GAMES ${when(dg)}` : `GAMES ${when(dg)}`; }
   if (key === 'market') return `${G.market.length} FOR SALE, ${Math.max(0, capacity() - G.roster.length)} CELL${capacity() - G.roster.length === 1 ? '' : 'S'} FREE, FRESH STOCK ${when(daysToMarket())}`;
   if (key === 'smith') return `${G.smith.stock.length} PIECE${G.smith.stock.length === 1 ? '' : 'S'} FOR SALE${G.armoury.length ? `, ${G.armoury.length} SPARE ON YOUR RACKS` : ''}`;
   if (key === 'contracts') return `${G.contracts.length} OFFER${G.contracts.length === 1 ? '' : 'S'} OF WORK${G.contracts.some(c => c.asked) ? ', ONE ASKS FOR YOU BY NAME' : ''}${G.jobs.length ? `, ${G.jobs.length} OUTING${G.jobs.length === 1 ? '' : 'S'} UNDER WAY` : ''}`;
   if (key === 'patrons') return `MAGISTRATE ${Math.round(G.patrons.magistrate)}, GUILD ${Math.round(G.patrons.guild)}, TEMPLE ${Math.round(G.patrons.temple)}`;
   if (key === 'rivals') { const hot = G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0]; return `YOU STAND ${ordinal(G.houses.filter(H => H.prestige > G.fame).length + 1).toUpperCase()} OF ${G.houses.length + 1}${hot && hot.grudge >= 25 ? `, ${feudWord(hot.grudge).toUpperCase()} WITH ${houseDef(hot.id).name.toUpperCase()}` : ''}`; }
-  return `DAY ${G.day}, ${G.tally.wins} WON AND ${G.tally.losses} LOST${G.fallen.length ? `, ${G.fallen.length} FALLEN` : ''}`;
+  return `WEEK ${G.day}, ${G.tally.wins} WON AND ${G.tally.losses} LOST${G.fallen.length ? `, ${G.fallen.length} FALLEN` : ''}`;
 }
 
 function viewLudus() {
@@ -974,7 +974,7 @@ function viewLudus() {
 // ---------- contracts and journeys ----------
 
 const daysLeft = J => J ? Math.max(1, J.end - G.day) : 0;
-const backWhen = J => { const n = daysLeft(J); return n === 1 ? 'tomorrow' : `in ${n} days (day ${J.end})`; };
+const backWhen = J => { const n = daysLeft(J); return n === 1 ? 'next week' : `in ${n} weeks (week ${J.end})`; };
 const asPct = p => Math.round(p * 100) + '%';
 function suitTip(g, D, need, land) {
   const a = aptitude(g, D, land), p = jobOdds(D, need, [g], 0, land);
@@ -1023,8 +1023,8 @@ function contractCard(c) {
     <h3>${D.name} <small>${PATRONS[c.patron].name}</small>${c.asked ? ` <span class="chip gold"${tip('asked')} style="vertical-align:2px;margin:0 0 0 6px">Asked of you by name</span>` : ''}</h3>
     <p style="margin:2px 0">${D.text(c)}</p>
     <div class="kvs">
-      <div${tip('contract')}><span>Pay</span><b class="num gold">${c.pay}</b><small>${Math.round(c.pay / c.size / c.days)} a man a day</small></div>
-      <div><span>Away</span><b class="num">${c.days} day${c.days === 1 ? '' : 's'}</b><small class="${gamesDay ? 'bad' : 'good'}">${gamesDay ? `misses the games on day ${gamesDay}` : 'back before the games'}</small></div>
+      <div${tip('contract')}><span>Pay</span><b class="num gold">${c.pay}</b><small>${Math.round(c.pay / c.size / c.days)} a man a week</small></div>
+      <div><span>Away</span><b class="num">${c.days} week${c.days === 1 ? '' : 's'}</b><small class="${gamesDay ? 'bad' : 'good'}">${gamesDay ? `misses the games on week ${gamesDay}` : 'back before the games'}</small></div>
       <div${tip('danger')}><span>Risk</span><b class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger)}</b><small>wound ${pct1(wound)}${death >= 0.005 ? `, death ${pct1(death)}` : ''} a man</small></div>
       <div><span>Calls for</span><b class="calls">${stat}</b><small>${suits}</small></div>
     </div>
@@ -1050,9 +1050,9 @@ function contractCard(c) {
 function questsHtml() {
   if (typeof errands !== 'function') return '';
   const mine = errands().map(q => { const T = ERRANDS[q.tpl], second = T.type === 'rescue' && q.step === 1, left = Math.max(0, q.until - G.day);
-    return prow(`<div class="grow"><span class="t">${T.title(second ? q.mark2 : q.mark)}</span><small>for ${q.giver.name} &middot; ${second ? q.mark2 : q.mark}, ${wildRegion(second ? q.x2 : q.x, second ? q.y2 : q.y)} &middot; danger ${q.tier} of 5 &middot; <span class="${left <= 3 ? 'bad' : ''}">${left} day${left === 1 ? '' : 's'} left</span>${goalHint(T) ? ` &middot; <span class="gold">${goalHint(T)}</span>` : ''}</small></div>
+    return prow(`<div class="grow"><span class="t">${T.title(second ? q.mark2 : q.mark)}</span><small>for ${q.giver.name} &middot; ${second ? q.mark2 : q.mark}, ${wildRegion(second ? q.x2 : q.x, second ? q.y2 : q.y)} &middot; danger ${q.tier} of 5 &middot; <span class="${left <= 3 ? 'bad' : ''}">${left} week${left === 1 ? '' : 's'} left</span>${goalHint(T) ? ` &middot; <span class="gold">${goalHint(T)}</span>` : ''}</small></div>
       <span class="end">${q.relic ? `<span class="chip gold"${tip(RELICS[q.relic].note)}>${RELICS[q.relic].name}</span> ` : ''}<b class="gold num">${q.pay}</b></span>`); }).join('');
-  const waiting = asksNow().map(q => prow(`<div class="grow"><span class="t">${q.giver.name}</span><small>${GIVERS[q.giver.kind].what}, waiting by the fountain in the square &middot; ${Math.max(1, q.leaves - G.day + 1)} more day${q.leaves - G.day + 1 === 1 ? '' : 's'}</small></div><span class="end"><span class="chip gold">walk to the fountain</span></span>`)).join('');
+  const waiting = asksNow().map(q => prow(`<div class="grow"><span class="t">${q.giver.name}</span><small>${GIVERS[q.giver.kind].what}, waiting by the fountain in the square &middot; ${Math.max(1, q.leaves - G.day + 1)} more week${q.leaves - G.day + 1 === 1 ? '' : 's'}</small></div><span class="end"><span class="chip gold">walk to the fountain</span></span>`)).join('');
   const paying = owed().map(q => prow(`<div class="grow"><span class="t good">${q.giver.name} is waiting to pay you</span><small>${ERRANDS[q.tpl].title(q.mark)}: done &middot; at the fountain in the square${ERRANDS[q.tpl].next ? ' &middot; and has more to say' : ''}</small></div><span class="end"><b class="gold num">${q.owedPay}</b></span>`)).join('');
   if (!mine && !waiting && !paying) return '';
   return `<div class="subhead"${tip('Townspeople with work of their own wait at the fountain in the square. Click one of them on the town map to hear what they want. A quest you accept is marked on the province map, out through the east gate. You can have three quests at a time.')}><span>Quests</span><small>${errands().length} of 3 taken on${G.questsDone ? ` &middot; ${G.questsDone} done` : ''}</small><button class="mini" data-act="quests">Open the quests window</button></div><div class="panel list oneline">${paying}${mine}${waiting}</div>`;
@@ -1063,12 +1063,12 @@ function viewContracts() {
     const D = CONTRACTS[x.type], b = bestTeam(x);
     return lrow('csel', x.id,
     `<div class="grow"><span class="t">${D.name}${x.asked ? ` <span class="chip gold"${tip('asked')}>Asked by name</span>` : ''}</span>
-      <small>${PATRONS[x.patron].name} &middot; ${x.size === 1 ? 'one man' : x.size + ' men'} &middot; ${x.days} day${x.days === 1 ? '' : 's'}${missesGames(x.days) ? ' <span class="bad">over the games</span>' : ''} &middot; <span class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger).toLowerCase()}</span></small></div>
-     <div class="bestodds"${tip(b ? `The best you could send today: ${namesOf(b.men)}.` : 'You have too few men free for this.')}>${b ? `${oddsBar(b.p)}<small>at best ${asPct(b.p)}</small>` : '<small class="bad">too few free</small>'}</div>
+      <small>${PATRONS[x.patron].name} &middot; ${x.size === 1 ? 'one man' : x.size + ' men'} &middot; ${x.days} week${x.days === 1 ? '' : 's'}${missesGames(x.days) ? ' <span class="bad">over the games</span>' : ''} &middot; <span class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger).toLowerCase()}</span></small></div>
+     <div class="bestodds"${tip(b ? `The best you could send this week: ${namesOf(b.men)}.` : 'You have too few men free for this.')}>${b ? `${oddsBar(b.p)}<small>at best ${asPct(b.p)}</small>` : '<small class="bad">too few free</small>'}</div>
      <span class="end"><b class="gold num">${x.pay}</b></span>`); }).join('')
-    || '<div class="listnote">Nobody in town has work for your men today. New offers come with each market day.</div>';
-  const away = G.jobs.map(J => { const len = Math.max(1, J.end - J.start); return prow(`<div class="grow"${tip(`${jobTitle(J)}: ${J.kind === 'quest' ? 'a journey of his own' : `${PATRONS[J.patron].name}, ${J.pay} denarii if it goes well`}. Day ${Math.min(len, G.day - J.start)} of ${len}.`)}><span class="t">${jobTitle(J)}</span><small>${J.kind === 'quest' ? 'a journey of his own' : `${PATRONS[J.patron].name} &middot; ${J.pay} denarii if it goes well`} &middot; back ${backWhen(J)}</small></div>
-      <div class="bestodds"${tip(`Day ${Math.min(len, G.day - J.start)} of ${len}.`)}>${bar('prog', G.day - J.start, len)}</div>
+    || '<div class="listnote">Nobody in town has work for your men this week. New offers come with each market week.</div>';
+  const away = G.jobs.map(J => { const len = Math.max(1, J.end - J.start); return prow(`<div class="grow"${tip(`${jobTitle(J)}: ${J.kind === 'quest' ? 'a journey of his own' : `${PATRONS[J.patron].name}, ${J.pay} denarii if it goes well`}. Week ${Math.min(len, G.day - J.start)} of ${len}.`)}><span class="t">${jobTitle(J)}</span><small>${J.kind === 'quest' ? 'a journey of his own' : `${PATRONS[J.patron].name} &middot; ${J.pay} denarii if it goes well`} &middot; back ${backWhen(J)}</small></div>
+      <div class="bestodds"${tip(`Week ${Math.min(len, G.day - J.start)} of ${len}.`)}>${bar('prog', G.day - J.start, len)}</div>
       <span class="end">${jobMen(J).map(g => `<span class="chip pick" data-act="dossier" data-v="${g.id}">${g.name}</span>`).join('')}</span>`); }).join('')
     || '<div class="listnote">Every man is in the yard.</div>';
   const waiting = G.roster.filter(g => g.quest && QUESTS[g.quest.id]).map(g => prow(`<div class="grow"><span class="t">${QUESTS[g.quest.id].name}</span><small>${questWhere(g)} &middot; take the school there</small></div>
@@ -1079,13 +1079,13 @@ function viewContracts() {
   const below = 34 + Math.max(1, G.jobs.length > 2 ? Math.ceil(G.jobs.length / 2) : G.jobs.length) * 26 + (nw ? 34 + (nw > 2 ? Math.ceil(nw / 2) : nw) * 26 : 0) + (nq ? 34 + nq * 26 : 0);
   const dense = G.contracts.length * 46 + 8 + below > 478;
   return `<div class="fill even">
-    <div><h2>Work on offer <small>until the next market day</small>${(why => `<button class="mini h2btn" data-act="caround" ${why ? 'disabled' : ''}${tip(`Pay to find one more offer of work. Once between games.${why ? '\n' + why : ''}`)}>Ask around &mdash; ${askAroundCost()}</button>`)(askAroundBlock())}</h2>
+    <div><h2>Work on offer <small>until the next market week</small>${(why => `<button class="mini h2btn" data-act="caround" ${why ? 'disabled' : ''}${tip(`Pay to find one more offer of work. Once between games.${why ? '\n' + why : ''}`)}>Ask around &mdash; ${askAroundCost()}</button>`)(askAroundBlock())}</h2>
       <div class="daymore mkt">
         <span class="${free ? '' : 'bad'}"><b class="num">${free}</b> free to send</span>
         ${gone ? `<span class="gold"><b class="num">${gone}</b> away</span>` : ''}
-        <span${tip('The board is cleared and filled again every market day, which is every fifth day.')}>new offers ${dm === 0 ? '<b>today</b>' : `in <b class="num">${dm}</b> day${dm === 1 ? '' : 's'}`}</span>
+        <span${tip('The board is cleared and filled again every market week, which is every fifth week.')}>new offers ${dm === 0 ? '<b>this week</b>' : `in <b class="num">${dm}</b> week${dm === 1 ? '' : 's'}`}</span>
         ${asked ? `<span class="gold"${tip('asked')}>${PATRONS[asked.patron].name} asks for you by name</span>` : ''}
-        ${bountyLive() ? `<span class="gold"${tip(`The Magistrate pays ${G.bounty.pay} denarii for ${G.bounty.name}, last seen in ${G.bounty.region}, out through the east gate. It is marked on the map of the province, danger ${G.bounty.tier} of 5, and stands for ${G.bounty.until - G.day} more day${G.bounty.until - G.day === 1 ? '' : 's'}. Take the school there.`)}>bounty: <b class="num">${G.bounty.pay}</b> for ${G.bounty.name}</span>` : ''}
+        ${bountyLive() ? `<span class="gold"${tip(`The Magistrate pays ${G.bounty.pay} denarii for ${G.bounty.name}, last seen in ${G.bounty.region}, out through the east gate. It is marked on the map of the province, danger ${G.bounty.tier} of 5, and stands for ${G.bounty.until - G.day} more week${G.bounty.until - G.day === 1 ? '' : 's'}. Take the school there.`)}>bounty: <b class="num">${G.bounty.pay}</b> for ${G.bounty.name}</span>` : ''}
         <span${tip(`How the town rates your house's contract work: ${Math.round(workRep())} of 100. Good service raises it; failures and men called home lower it. It adds ${Math.round((workPay(workRep()) - 1) * 100)}% to what every contract pays. At Reliable (35) the board carries one more offer, and at First choice (85) another.`)}>name for work <b class="${workRep() >= 35 ? 'gold' : ''}">${workWord(workRep())}</b>${workRep() >= 1 ? ` <small class="num">+${Math.round((workPay(workRep()) - 1) * 100)}% pay</small>` : ''}</span></div>
       <div class="pane" data-pane="offers"><div class="panel list ${dense ? 'oneline' : ''}">${rows}</div>
         <div class="subhead"><span>Away from the ludus</span></div><div class="panel list oneline ${G.jobs.length > 2 ? 'twoup' : ''}">${away}</div>
@@ -1108,7 +1108,7 @@ function questBlock(g) {
   if (!g.quest || !QUESTS[g.quest.id]) return '';
   const Q = QUESTS[g.quest.id], waited = G.day - g.quest.since;
   return `<hr class="sep"><div${tip('quest')}><b class="gold">${Q.name}</b></div>
-    <div style="font-size:13px">You gave him your word. The place is ${questWhere(g)}, out through the east gate; it is marked on the map of the province. Take the whole school there, and him with it.${g.quest.heard ? ' He has told you what is waiting there, so you know what it will take.' : ''}${waited >= 10 ? ` <span class="bad">He has waited ${waited} days.</span>` : ''}</div>${journeyGo(g, 'Set out for it') ? `<div class="row" style="margin-top:6px">${journeyGo(g, 'Set out for it')}</div>` : ''}`;
+    <div style="font-size:13px">You gave him your word. The place is ${questWhere(g)}, out through the east gate; it is marked on the map of the province. Take the whole school there, and him with it.${g.quest.heard ? ' He has told you what is waiting there, so you know what it will take.' : ''}${waited >= 10 ? ` <span class="bad">He has waited ${waited} weeks.</span>` : ''}</div>${journeyGo(g, 'Set out for it') ? `<div class="row" style="margin-top:6px">${journeyGo(g, 'Set out for it')}</div>` : ''}`;
 }
 
 // What came of the outings that ended this morning.
@@ -1135,8 +1135,8 @@ function lastGames() {
   const L = G.cardLog || []; if (!L.length) return '';
   const C = L[0], s = cardSum(C.rows), two = C.rows.length > 7, lines = two ? Math.ceil(C.rows.length / 2) : C.rows.length;
   const rows = C.rows.map(r => `<div class="lrow gres" style="cursor:default"${tip(`${r.t}, against ${r.house}.\n${r.men.join(', ')} fought it${r.dead.length ? `; ${r.dead.join(' and ')} died` : ''}${r.kills ? `; ${r.kills} slain` : ''}. The crowd ${r.exc > 55 ? 'roared' : r.exc > 30 ? 'was pleased' : 'was restless'}.`)}><div class="grow"><span class="t">${r.t}${r.death ? ' <span class="chip red">To the death</span>' : ''} <small class="inl">${two ? '' : `vs ${swatch(r.houseId)}${r.house} &middot; `}${r.men.join(', ')}${r.dead.length ? ` &middot; <span class="bad">${r.dead.join(' and ')} died</span>` : ''}</small></span></div><span class="end">${boutResLine(r)}</span></div>`).join('');
-  const older = L.slice(1, 1 + clamp(7 - Math.max(1, lines), 0, 3)).map(c => `<div class="lrow gres old" style="cursor:default"><div class="grow"><span class="t">Day ${c.day} <small class="inl">${c.arena}</small></span></div><span class="end">${c.rows.length ? cardLine(cardSum(c.rows)) : '<span class="dim">' + (c.away ? 'the school was away' : 'no bout fought') + '</span>'}</span></div>`).join('');
-  return `<div class="subhead"><span>The last games</span><small>day ${C.day} &middot; ${C.arena}${C.rows.length ? ` &middot; ${cardLine(s)}${C.passed ? ` &middot; ${C.passed} let pass` : ''}` : ''}</small></div><div class="panel list tight lastgames">
+  const older = L.slice(1, 1 + clamp(7 - Math.max(1, lines), 0, 3)).map(c => `<div class="lrow gres old" style="cursor:default"><div class="grow"><span class="t">Week ${c.day} <small class="inl">${c.arena}</small></span></div><span class="end">${c.rows.length ? cardLine(cardSum(c.rows)) : '<span class="dim">' + (c.away ? 'the school was away' : 'no bout fought') + '</span>'}</span></div>`).join('');
+  return `<div class="subhead"><span>The last games</span><small>week ${C.day} &middot; ${C.arena}${C.rows.length ? ` &middot; ${cardLine(s)}${C.passed ? ` &middot; ${C.passed} let pass` : ''}` : ''}</small></div><div class="panel list tight lastgames">
     ${C.rows.length ? `<div class="gresrows ${two ? 'two' : ''}">${rows}</div>` : `<div class="listnote">${C.away ? 'The school was on the road, and the games went on without it.' : 'You sent no one to the sand.'}</div>`}
     ${older}</div>`;
 }
@@ -1163,9 +1163,9 @@ function boutCard(b) {
     const chips = avail.length
       ? avail.map(g => {
         const worn = g.hp < maxHp(g) * 0.7 || g.fatigue > 60;
-        return `<span class="chip pick ${picks.includes(g.id) ? 'on' : ''} ${worn ? 'red' : ''}" data-act="pick" data-v="${b.id}" data-w="${g.id}"${tip(`${g.name}: might ${might(g)}. Health ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.${worn ? '\nHe is not at his best today.' : ''}${elsewhere(g.id) ? '\nHe is already entered in another bout: choosing him here takes him out of that one.' : ''}`)}>${g.name} <span class="num">${might(g)}</span>${one ? edgeMark(g, one) : ''}${elsewhere(g.id) ? ' <small>busy</small>' : ''}</span>`;
+        return `<span class="chip pick ${picks.includes(g.id) ? 'on' : ''} ${worn ? 'red' : ''}" data-act="pick" data-v="${b.id}" data-w="${g.id}"${tip(`${g.name}: might ${might(g)}. Health ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.${worn ? '\nHe is not at his best this week.' : ''}${elsewhere(g.id) ? '\nHe is already entered in another bout: choosing him here takes him out of that one.' : ''}`)}>${g.name} <span class="num">${might(g)}</span>${one ? edgeMark(g, one) : ''}${elsewhere(g.id) ? ' <small>busy</small>' : ''}</span>`;
       }).join('')
-      : `<span class="dim">${b.defence ? `${G.title.name} cannot fight today. If he does not fight, he loses the title.` : b.novice ? 'You have no Tiro or Gregarius fit to fight.' : b.style ? `You have no one fit who fights in the ${STAT_NAMES[b.style].toLowerCase()} style.` : 'No one is fit to fight.'}</span>`;
+      : `<span class="dim">${b.defence ? `${G.title.name} cannot fight this week. If he does not fight, he loses the title.` : b.novice ? 'You have no Tiro or Gregarius fit to fight.' : b.style ? `You have no one fit who fights in the ${STAT_NAMES[b.style].toLowerCase()} style.` : 'No one is fit to fight.'}</span>`;
     const mine = picks.map(byId);
     const odds = winOdds(mine, boutEnemies(b));
     const ready = picks.length === b.size, best = bestBoutTeam(b), isBest = ready && best && Math.abs(best.p - odds.p) < 0.001;
@@ -1191,7 +1191,7 @@ function boutCard(b) {
   // What is particular to this bout, if anything is: said once, on the line with the warnings.
   const cond = b.style ? `${STAT_NAMES[b.style].toLowerCase()} fighters only` : b.captive ? 'they have nothing left to lose' : b.defence ? `${G.title ? G.title.name : 'your man'}'s title is staked` : b.title ? 'beat him and the title is yours' : b.novice ? 'a Tiro or a Gregarius only' : b.grudge ? 'win or lose, the feud cools' : b.called ? 'you challenged them: be sure to send a man' : H && H.grudge >= 25 ? feudWord(H.grudge).toLowerCase() + ' between you' : '';
   const warns = [b.death ? `<span>${b.funeral ? 'Funeral games: ' : b.captive ? 'The triumph: ' : b.raised ? 'At your asking: ' : ''}Sine missione &mdash; to the death</span>` : '', b.hunt ? '<span>Beasts give no quarter</span>' : '',
-    b.final ? `<span${tip(`Win, and you win the campaign. Lose, and you lose ${FINAL_LOSS} fame and cannot try again for ${FINAL_WAIT} days. Do not try it before the school is ready.`)}>Lose before the Emperor: ${FINAL_LOSS} fame gone, no summons for ${FINAL_WAIT} days</span>` : ''].filter(Boolean).join('');
+    b.final ? `<span${tip(`Win, and you win the campaign. Lose, and you lose ${FINAL_LOSS} fame and cannot try again for ${FINAL_WAIT} weeks. Do not try it before the school is ready.`)}>Lose before the Emperor: ${FINAL_LOSS} fame gone, no summons for ${FINAL_WAIT} weeks</span>` : ''].filter(Boolean).join('');
   // The card is read whole in the room under the arena's picture: the purse and the fame stand in its heading, and
   // nothing in it takes two lines that can be said in one.
   return `<div class="panel bout ${b.done ? 'done' : ''} ${them.length > 2 || (b.death && them.length > 1) ? 'many' : ''}">
@@ -1212,16 +1212,16 @@ function viewArena() {
     let fitN = 0;
     const ready = G.roster.map(g => {
       const J = jobOf(g), back = J ? J.end - G.day : 0;
-      const [word, cls, short] = J ? (back <= dg ? [`away, back in ${back} day${back === 1 ? '' : 's'}`, 'gold', `back in ${back}`] : ['away over the games', 'bad', 'away'])
-        : g.injury > dg ? [`injured: ${g.injury} days, he will miss them`, 'bad', `injured ${g.injury}d`] : g.injury > 0 ? [`injured: ${g.injury} day${g.injury === 1 ? '' : 's'}, healed in time`, 'gold', `mending ${g.injury}d`]
-        : g.fatigue > 60 ? ['tired: rest him before the day', 'bad', 'tired'] : g.hp < maxHp(g) * 0.7 ? ['hurt: rest will mend him', 'gold', 'hurt'] : ['ready', 'good', ''];
+      const [word, cls, short] = J ? (back <= dg ? [`away, back in ${back} week${back === 1 ? '' : 's'}`, 'gold', `back in ${back}`] : ['away over the games', 'bad', 'away'])
+        : g.injury > dg ? [`injured: ${g.injury} weeks, he will miss them`, 'bad', `injured ${g.injury}d`] : g.injury > 0 ? [`injured: ${g.injury} week${g.injury === 1 ? '' : 's'}, healed in time`, 'gold', `mending ${g.injury}d`]
+        : g.fatigue > 60 ? ['tired: rest him before the games', 'bad', 'tired'] : g.hp < maxHp(g) * 0.7 ? ['hurt: rest will mend him', 'gold', 'hurt'] : ['ready', 'good', ''];
       if (cls !== 'bad') fitN++;
       return `<span class="chip rdy ${cls}"${tip(`${g.name}, ${CLASSES[g.cls].name}, might ${might(g)}: ${word}.`)}>${g.name} <span class="num">${might(g)}</span>${short ? ` <small>${short}</small>` : ''}</span>`;
     }).join('');
     const shut = arenaShut(), soon = !shut && !!shutSpan(G.day + 1);
     return `<div class="fill even">
-    <div><h2>${shut ? 'The arena is shut' : 'The arena is quiet'} <small>${shut ? `it opens in ${arenaOpens() - G.day} day${arenaOpens() - G.day === 1 ? '' : 's'}` : `the next games are in ${dg} day${dg === 1 ? '' : 's'}`}</small></h2><div class="pane" data-pane="quiet">
-      <div class="quietnote">${shut ? `A greater arena is being built, and the first games after the gates open are in <b>${dg}</b> days. Until then there are no purses to be won here: train your men, hire them out, or take them out by the east gate.` : `Train, rest and arm your fighters until then.${soon ? ' From tomorrow the arena is shut for thirty days, while a greater one is built.' : ''}`}</div>
+    <div><h2>${shut ? 'The arena is shut' : 'The arena is quiet'} <small>${shut ? `it opens in ${arenaOpens() - G.day} week${arenaOpens() - G.day === 1 ? '' : 's'}` : `the next games are in ${dg} week${dg === 1 ? '' : 's'}`}</small></h2><div class="pane" data-pane="quiet">
+      <div class="quietnote">${shut ? `A greater arena is being built, and the first games after the gates open are in <b>${dg}</b> weeks. Until then there are no purses to be won here: train your men, hire them out, or take them out by the east gate.` : `Train, rest and arm your fighters until then.${soon ? ' From next week the arena is shut for thirty weeks, while a greater one is built.' : ''}`}</div>
       <div class="subhead"><span>Who will be ready</span><small>${G.roster.length ? `${fitN} of ${G.roster.length}, as things stand` : ''}</small></div>
       <div class="readymen">${ready || '<span class="dim">You have no fighters.</span>'}</div>${lastGames()}</div></div>
     <div><h2>The road to Rome <small${tip('Fame opens greater arenas, with richer purses and deadlier opponents. The fame of a bout grows with the excitement of the crowd, and beating a house that stands above you earns more.')}>fame <b class="num">${G.fame}</b> &middot; ${G.fame < FINAL_FAME ? `the Emperor summons at ${FINAL_FAME}` : '<span class="gold">the Emperor summons you</span>'}</small></h2><div class="pane" data-pane="road">${road}${festivalNote()}${arenaStandings()}</div></div>
@@ -1245,13 +1245,13 @@ function viewArena() {
   // What else is true of the day (a run of wins, the title, a bout sold, what it has come to so far): a line under the
   // heading, and only when there is something to put in it.
   const more = `${(G.streak || 0) >= 2 ? `<span class="gold"${tip(`A run of victories draws the crowd: each win in a row adds 2% to the fame of the next, up to 20%. A defeat ends it. Your longest run is ${G.bestStreak || 0}.`)}><b class="num">${G.streak}</b> won running &middot; +${Math.round(streakBonus() * 100)}% fame</span>` : ''}
-${titleYours() ? `<span class="gold"${tip('Your man holds the championship. While he does, every victory of the school earns 10% more fame, and a challenger comes for the title each games day. If he does not fight, he loses it.')}>${G.title.name} is champion</span>` : ''}
-${G.fix ? '<span class="bad"><b>You have agreed to lose your next bout.</b></span>' : ''}${fought.length ? `<span${tip('Today\'s total so far: money from purses and wagers, and fame won.')}>so far ${cardLine(cardSum(fought))}</span>` : ''}`.trim();
+${titleYours() ? `<span class="gold"${tip('Your man holds the championship. While he does, every victory of the school earns 10% more fame, and a challenger comes for the title each games week. If he does not fight, he loses it.')}>${G.title.name} is champion</span>` : ''}
+${G.fix ? '<span class="bad"><b>You have agreed to lose your next bout.</b></span>' : ''}${fought.length ? `<span${tip('This week\'s total so far: money from purses and wagers, and fame won.')}>so far ${cardLine(cardSum(fought))}</span>` : ''}`.trim();
   return `<div class="fill even">
-    <div><div class="schoolbar phead"><h2>Today's games</h2><div class="tally">
+    <div><div class="schoolbar phead"><h2>This week's games</h2><div class="tally">
         <span class="${left.length ? 'gold' : ''}"><b class="num">${left.length}</b> to fight</span>
-        <span class="${fit ? '' : 'bad'}"${tip('A man fights once a day. Whoever has fought, is hurt or is away cannot be sent.')}><b class="num">${fit}</b> fit</span>
-        ${left.length ? `<span${tip('purse')}>purses <b class="num">${purse}</b></span>` : '<span>the day is done</span>'}</div>
+        <span class="${fit ? '' : 'bad'}"${tip('A man fights once a week. Whoever has fought, is hurt or is away cannot be sent.')}><b class="num">${fit}</b> fit</span>
+        ${left.length ? `<span${tip('purse')}>purses <b class="num">${purse}</b></span>` : '<span>the games are done</span>'}</div>
         ${left.length > 1 ? `<div class="acts mini"><button class="mini" data-act="bfill" ${planned.length && !same ? '' : 'disabled'}${tip(planned.length ? `Enters men in ${planned.length === left.length ? 'every bout' : planned.length + ' of the ' + left.length + ' bouts'} at once. The hardest bouts get the best men, and nobody is entered twice.${CP.skipped.length ? '\nA bout your best men would probably lose is left empty for you to decide.' : ''} Key: F` : 'There is no bout here that your men have a fair chance of winning.')}>${same && planned.length ? 'Card filled' : 'Fill the card'}</button>${anyPick ? `<button class="mini" data-act="bclear"${tip('Take every man off the card and start again.')}>Clear</button>` : ''}</div>` : ''}</div>
       ${more ? `<div class="daymore">${more}</div>` : ''}
       <div class="pane" data-pane="bouts"><div class="panel list ${items.length > 6 ? 'longcard oneline' : items.length > 5 ? 'longcard' : ''}">${rows}</div></div></div>
@@ -1266,7 +1266,7 @@ function arenaStandings() {
   return `<div class="panel standings"><div class="kvs three">
       <div><span>Record</span><b class="num">${W}&ndash;${L}</b><small${tip(`Festival crowns held by the house: ${Object.keys(G.trophies || {}).map(k => `${FESTIVALS[k].name} \u00d7${G.trophies[k]}`).join(', ') || 'none yet'}. Each adds 2% to the fame of every bout, up to 20%.`)}>${W + L ? Math.round(W / (W + L) * 100) + '%' + (trophies() ? '' : ' won') : 'no bout fought yet'}${trophies() ? ` &middot; <i class="gold" style="font-style:normal">${trophies()} crown${trophies() === 1 ? '' : 's'}</i>` : ''}</small></div>
       <div${tip('Each win in a row adds 2% to the fame of the next, up to 20%. A defeat ends the run.')}><span>Won running</span><b class="num ${(G.streak || 0) >= 2 ? 'gold' : ''}">${G.streak || 0}</b><small>longest ${G.bestStreak || 0}</small></div>
-      <div${tip('From the second arena up there is a champion. Beat him in the title bout and your man holds it: 10% more fame for every victory, and a challenger to face each games day.')}><span>Champion</span><b class="${T && T.house === null ? 'gold' : ''}" style="font-size:15px">${holder ? holder.name : '&mdash;'}</b><small>${!holder ? (tier() < 1 ? 'the pits crown no one' : 'the title stands empty') : T.house === null ? `yours &middot; ${T.defences} defence${T.defences === 1 ? '' : 's'}` : houseDef(T.house).name}</small></div>
+      <div${tip('From the second arena up there is a champion. Beat him in the title bout and your man holds it: 10% more fame for every victory, and a challenger to face each games week.')}><span>Champion</span><b class="${T && T.house === null ? 'gold' : ''}" style="font-size:15px">${holder ? holder.name : '&mdash;'}</b><small>${!holder ? (tier() < 1 ? 'the pits crown no one' : 'the title stands empty') : T.house === null ? `yours &middot; ${T.defences} defence${T.defences === 1 ? '' : 's'}` : houseDef(T.house).name}</small></div>
     </div>
     <div class="sendhead"><span>The best in the province</span></div><div class="ranks">${ranks}</div></div>`;
 }
@@ -1285,7 +1285,7 @@ function fitNotes(m) {
   const mine = G.roster, out = [], st = styleOf(m);
   if (!mine.length) return ['He would be your first fighter.'];
   const weaker = mine.filter(g => rating(g) < rating(m)).length;
-  out.push(weaker === mine.length ? '<b class="good">Stronger than every man you have.</b>' : weaker ? `Stronger than ${weaker} of your ${mine.length}.` : `Weaker than every man you have${mine.length === 1 ? '' : ' today'}.`);
+  out.push(weaker === mine.length ? '<b class="good">Stronger than every man you have.</b>' : weaker ? `Stronger than ${weaker} of your ${mine.length}.` : `Weaker than every man you have${mine.length === 1 ? '' : ' this week'}.`);
   const same = mine.filter(g => g.cls === m.cls).length;
   out.push(same ? `You have ${same} ${CLASSES[m.cls].name}${same === 1 ? '' : ' fighters'} already.` : `<b class="good">Your first ${CLASSES[m.cls].name}.</b>`);
   if (st) {
@@ -1304,9 +1304,9 @@ function viewMarket() {
     const deal = scout ? dealOf(m) : null, why = buyBlock(m);
     return lrow('msel', m.id, `<canvas width="48" height="56" style="width:34px;height:40px" data-mportrait="${m.id}"></canvas>
       <div class="grow"><span class="t">${m.name} ${styleMark(m)} <small class="inl">${CLASSES[m.cls].name} of ${m.origin}</small></span>
-        <div class="l2"><span class="sks"${tip('rating')}><b class="num pw"><span class="sr">power </span>${rating(m)}</b>${skills(m)}</span>${bgChip(m)}${m.held ? `<span class="chip gold"${tip('You have paid the dealer to keep him for you past the next market day.')}>Held</span>` : m.kept ? `<span class="chip gold"${tip('Kept back for you from the last market. He goes at the next games if you do not buy him.')}>Kept for you</span>` : ''}${m.ordered ? `<span class="chip gold"${tip('The kind of man you sent the dealer for.')}>Sent for</span>` : ''}${m.levy ? `<span class="chip gold"${tip('Taken out of a file of prisoners at a word from the Magistrate, and priced at half. He goes on the next market day.')}>From the Magistrate</span>` : ''}${m.spoils ? `<span class="chip gold"${tip('Brought home in the general\'s train and sold off after his triumph: a fifth under the usual price.')}>Spoils</span>` : ''}${scout ? `<span class="chip gold"${tip('talent')}>Potential ${potential(m)}</span>` : ''}${m.gear && m.gear.weapon ? `<span class="chip"${tip('He comes with his own weapon, and it is in the price.')}>Armed</span>` : ''}${m.traits.map(t => `<span class="chip ${TRAITS[t].good ? '' : 'red'}"${tip(TRAITS[t].desc)}>${TRAITS[t].name}</span>`).join('')}${deal ? `<span class="chip ${deal[0] === 'good' ? 'gold' : 'red'}"${tip(deal[2])}>${deal[1]}</span>` : ''}</div></div>
+        <div class="l2"><span class="sks"${tip('rating')}><b class="num pw"><span class="sr">power </span>${rating(m)}</b>${skills(m)}</span>${bgChip(m)}${m.held ? `<span class="chip gold"${tip('You have paid the dealer to keep him for you past the next market week.')}>Held</span>` : m.kept ? `<span class="chip gold"${tip('Kept back for you from the last market. He goes at the next games if you do not buy him.')}>Kept for you</span>` : ''}${m.ordered ? `<span class="chip gold"${tip('The kind of man you sent the dealer for.')}>Sent for</span>` : ''}${m.levy ? `<span class="chip gold"${tip('Taken out of a file of prisoners at a word from the Magistrate, and priced at half. He goes on the next market week.')}>From the Magistrate</span>` : ''}${m.spoils ? `<span class="chip gold"${tip('Brought home in the general\'s train and sold off after his triumph: a fifth under the usual price.')}>Spoils</span>` : ''}${scout ? `<span class="chip gold"${tip('talent')}>Potential ${potential(m)}</span>` : ''}${m.gear && m.gear.weapon ? `<span class="chip"${tip('He comes with his own weapon, and it is in the price.')}>Armed</span>` : ''}${m.traits.map(t => `<span class="chip ${TRAITS[t].good ? '' : 'red'}"${tip(TRAITS[t].desc)}>${TRAITS[t].name}</span>`).join('')}${deal ? `<span class="chip ${deal[0] === 'good' ? 'gold' : 'red'}"${tip(deal[2])}>${deal[1]}</span>` : ''}</div></div>
       <span class="end price"${why ? tip(why) : ''}><b class="num ${why ? 'bad' : 'gold'}"><span class="sr">price </span>${m.price}</b><small>${Math.round(m.price / rating(m))} a point</small></span>`, 'lud');
-  }).join('') || '<div class="listnote">The dealer has nothing left until the next market day.</div>';
+  }).join('') || '<div class="listnote">The dealer has nothing left until the next market week.</div>';
   const lotRow = lot ? lrow('msel', lot.id, `<canvas width="48" height="56" style="width:34px;height:40px" data-mportrait="${lot.id}"></canvas>
       <div class="grow"><span class="t gold">${lot.name} ${styleMark(lot)} <small class="inl">${CLASSES[lot.cls].name} of ${lot.origin}</small></span>
         <div class="l2"><span class="sks"><b class="num pw"><span class="sr">power </span>${rating(lot)}</b>${skills(lot)}</span><span class="chip gold">The prize lot</span>${bgChip(lot)}</div></div>
@@ -1357,7 +1357,7 @@ function viewMarket() {
       <div class="daymore mkt">
         <span class="${free > 0 ? '' : 'bad'}"${tip('Each man needs a cell. Each improvement to the barracks adds two: improve them at the Ludus (press The school there).')}><b class="num">${Math.max(0, free)}</b> cell${free === 1 ? '' : 's'} free</span>
         <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
-        <span${tip('The dealer brings new men every market day (every fifth day), and takes away whoever was not sold.')}>fresh stock ${dg === 0 ? '<b>today</b>' : `in <b class="num">${dg}</b> day${dg === 1 ? '' : 's'}`}</span>
+        <span${tip('The dealer brings new men every market week (every fifth week), and takes away whoever was not sold.')}>fresh stock ${dg === 0 ? '<b>this week</b>' : `in <b class="num">${dg}</b> week${dg === 1 ? '' : 's'}`}</span>
         <span class="${dealer() >= 3 ? 'gold' : ''}"${tip(`Your standing with the dealer: ${dealer()}. Each man you buy from him counts 2, and each man you sell him counts 1.\nKnown to him (3): haggling goes your way more often.\nA good customer (8): he brings one more man to every market.\nAn old friend (15): he pays 60% of a man\'s value instead of half, and tells you the other house\'s limit in an auction.${dealerNext(dealer()) ? `\n${dealerNext(dealer())} more to the next.` : ''}`)}>the dealer: <b>${dealerWord(dealer()).toLowerCase()}</b></span>
         <span class="${scout ? 'gold' : ''}"${tip(scout ? 'Your scout shows each man\'s potential and whether the price is fair.' : TIPS.hidden)}>${scout ? 'scout at your side' : 'no scout: talent hidden'}</span></div>
       <div class="pane" data-pane="market"><div class="panel list ${dense ? 'dense' : ''}">${lotRow}${rows}</div>${lotNote}${orders}
@@ -1384,18 +1384,18 @@ function facTile(k) {
 function staffTile(k) {
   const r = STAFF_ROLES[k], st = G.staff[k], armed = ui.fireArm === k, offers = G.hires.filter(h => h.role === k).length;
   return st
-    ? `<div class="htile"${tip(r.desc(st.skill))}><div class="hh"><b>${r.name}</b>${grade(st.skill, staffMax(k))}<span class="end num dim">${st.wage ? st.wage + ' a day' : 'no wage'}</span></div>
-        <small>${st.name}, ${STAFF_GRADES[st.skill].toLowerCase()}, ${servedDays(st)} day${servedDays(st) === 1 ? '' : 's'} in the post. ${r.desc(st.skill)}</small>
-        <div class="hbtns">${st.skill < staffMax(k) ? `<button class="mini ${raiseBlock(k) ? '' : 'primary'}" data-act="raise" data-v="${k}" ${raiseBlock(k) ? 'disabled' : ''}${tip(`Raise him to ${STAFF_GRADES[st.skill + 1].toLowerCase()}: ${r.desc(st.skill + 1)}\nIt costs less than hiring a new man of that grade${st.wage ? `, and his wage goes to ${1 + 2 * (st.skill + 1)} a day` : ''}. A man must have served ${raiseDays(st)} days first.${raiseBlock(k) ? '\n' + raiseBlock(k) : ''}`)}>Raise &mdash; ${raiseCost(st)}</button>` : ''}<button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button></div></div>`
+    ? `<div class="htile"${tip(r.desc(st.skill))}><div class="hh"><b>${r.name}</b>${grade(st.skill, staffMax(k))}<span class="end num dim">${st.wage ? st.wage + ' a week' : 'no wage'}</span></div>
+        <small>${st.name}, ${STAFF_GRADES[st.skill].toLowerCase()}, ${servedDays(st)} week${servedDays(st) === 1 ? '' : 's'} in the post. ${r.desc(st.skill)}</small>
+        <div class="hbtns">${st.skill < staffMax(k) ? `<button class="mini ${raiseBlock(k) ? '' : 'primary'}" data-act="raise" data-v="${k}" ${raiseBlock(k) ? 'disabled' : ''}${tip(`Raise him to ${STAFF_GRADES[st.skill + 1].toLowerCase()}: ${r.desc(st.skill + 1)}\nIt costs less than hiring a new man of that grade${st.wage ? `, and his wage goes to ${1 + 2 * (st.skill + 1)} a week` : ''}. A man must have served ${raiseDays(st)} weeks first.${raiseBlock(k) ? '\n' + raiseBlock(k) : ''}`)}>Raise &mdash; ${raiseCost(st)}</button>` : ''}<button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button></div></div>`
     : `<div class="htile vacant"${tip(`A journeyman would give: ${r.desc(1)}`)}><div class="hh"><b>${r.name}</b><span class="end ${offers ? 'gold' : 'dim'}">${offers ? (LUDUS_POSTS.includes(k) ? 'one is asking, below' : 'one in the hall') : 'post vacant'}</span></div>
         <small>${r.desc(1)}</small>
-        ${offers ? '' : `<div class="hbtns"><button class="mini" data-act="seek" data-v="${k}" ${seekBlock(k) ? 'disabled' : ''}${tip(`Pay to send for one: a ${r.name.toLowerCase()} will be ${LUDUS_POSTS.includes(k) ? 'at the gate of the school' : 'in the hall'} on the next market day, and he will be as good as this town can offer. The money is spent whether or not you hire him. You can only send for one man at a time.${seekBlock(k) ? '\n' + seekBlock(k) : ''}`)}>${G.hireOrder === k ? 'Sent for' : `Send for one &mdash; ${seekCost()}`}</button></div>`}</div>`;
+        ${offers ? '' : `<div class="hbtns"><button class="mini" data-act="seek" data-v="${k}" ${seekBlock(k) ? 'disabled' : ''}${tip(`Pay to send for one: a ${r.name.toLowerCase()} will be ${LUDUS_POSTS.includes(k) ? 'at the gate of the school' : 'in the hall'} on the next market week, and he will be as good as this town can offer. The money is spent whether or not you hire him. You can only send for one man at a time.${seekBlock(k) ? '\n' + seekBlock(k) : ''}`)}>${G.hireOrder === k ? 'Sent for' : `Send for one &mdash; ${seekCost()}`}</button></div>`}</div>`;
 }
 // A man looking for a place: what he would give, against whoever holds the post now.
 function hireTile(h) {
   const cur = G.staff[h.role], better = cur && h.skill > cur.skill, worse = cur && h.skill < cur.skill, dw = cur ? h.wage - cur.wage : h.wage;
   const note = cur ? `${better ? 'Better' : worse ? 'Worse' : 'No better'} than ${cur.name}, your ${STAFF_GRADES[cur.skill].toLowerCase()}; wages ${dw > 0 ? 'rise by ' + dw : dw < 0 ? 'fall by ' + -dw : 'stay the same'}.` : 'Fills an empty post.';
-  return `<div class="htile hire"${tip(`${STAFF_ROLES[h.role].desc(h.skill)}\n${note}`)}><div class="hh"><b>${STAFF_ROLES[h.role].name}</b>${grade(h.skill)}<span class="end num dim">${h.wage} a day</span></div>
+  return `<div class="htile hire"${tip(`${STAFF_ROLES[h.role].desc(h.skill)}\n${note}`)}><div class="hh"><b>${STAFF_ROLES[h.role].name}</b>${grade(h.skill)}<span class="end num dim">${h.wage} a week</span></div>
     <small>${h.name}${h.sought ? ', who came because you sent for him' : ''}. <span class="${cur ? (better ? 'good' : worse ? 'bad' : '') : 'good'}">${note}</span></small>
     <button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}>${cur ? 'Replace' : 'Hire'} &mdash; ${h.fee}</button></div>`;
 }
@@ -1410,11 +1410,11 @@ function armourerRow() {
   const k = 'faber', r = STAFF_ROLES[k], st = G.staff[k], armed = ui.fireArm === k;
   const offers = G.hires.filter(h => h.role === k).map(h => {
     const better = st && h.skill > st.skill, worse = st && h.skill < st.skill;
-    return `<button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}${tip(`${h.name}, ${STAFF_GRADES[h.skill].toLowerCase()}: ${r.desc(h.skill)}\n${h.fee} denarii now and ${h.wage} a day.${st ? `\n${better ? 'Better' : worse ? 'Worse' : 'No better'} than ${st.name}.` : ''}`)}>${st ? 'Replace with' : 'Hire'} ${h.name} ${grade(h.skill)} &mdash; ${h.fee}</button>`;
+    return `<button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}${tip(`${h.name}, ${STAFF_GRADES[h.skill].toLowerCase()}: ${r.desc(h.skill)}\n${h.fee} denarii now and ${h.wage} a week.${st ? `\n${better ? 'Better' : worse ? 'Worse' : 'No better'} than ${st.name}.` : ''}`)}>${st ? 'Replace with' : 'Hire'} ${h.name} ${grade(h.skill)} &mdash; ${h.fee}</button>`;
   }).join('');
   return `<div class="workrow" style="margin-top:4px"><span class="lbl"${tip(`A man of your own at the forge. ${r.desc(1)} A better one does more.`)}>Armourer</span>
-    ${st ? `<span${tip(r.desc(st.skill))}><b>${st.name}</b> ${grade(st.skill)} <small class="dim num">${st.wage ? st.wage + ' a day' : 'no wage'}</small></span><button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button>` : ''}
-    ${offers || (st ? '' : '<small class="dim">post vacant, and nobody is applying for it: new applicants come every market day</small>')}</div>`;
+    ${st ? `<span${tip(r.desc(st.skill))}><b>${st.name}</b> ${grade(st.skill)} <small class="dim num">${st.wage ? st.wage + ' a week' : 'no wage'}</small></span><button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button>` : ''}
+    ${offers || (st ? '' : '<small class="dim">post vacant, and nobody is applying for it: new applicants come every market week</small>')}</div>`;
 }
 const regimenButtons = () => REGIMENS.map((r, i) => `<button class="ration ${(G.regimen === undefined ? 1 : G.regimen) === i ? 'primary' : ''}" data-act="regimen" data-v="${i}"${tip(`${r.what}\nTraining ${Math.round(r.rate * 100)}% as fast, ${Math.round(r.tire * 100)}% as tiring; morale settles ${r.morale > 0 ? r.morale + ' higher' : r.morale < 0 ? -r.morale + ' lower' : 'where the table puts it'}.`)}><b>${r.name}</b><span>${r.rate === 1 ? 'as usual' : `${r.rate > 1 ? '+' : '&minus;'}${Math.abs(Math.round((r.rate - 1) * 100))}% learning`}</span></button>`).join('');
 // The school's own buildings and how hard the men are worked: the other face of the Ludus screen.
@@ -1427,12 +1427,12 @@ function schoolPanel() {
       <span class="${free > 0 ? '' : 'bad'}"${tip('Each man needs a cell. The barracks add two at a time.')}><b class="num">${G.roster.length}</b> of <b class="num">${capacity()}</b> cells taken</span>
       <span${tip('The combined effect of the training ground, the doctore and the regimen, before each man\'s own talent and condition are counted.')}>training at <b class="num">${rate}%</b></span>
       <span class="${hurt ? 'bad' : ''}"><b class="num">${hurt}</b> injured</span>
-      <span class="${teachers().length ? 'gold' : ''}"${tip(`A ${RANKS[TEACH_RANK].name} or better can be set to teach: men drilling a skill he is clearly better at learn it faster.${teachers().length ? '\nTeaching today: ' + namesOf(teachers()) + '.' : ''}`)}><b class="num">${teachers().length}</b> teaching</span>
+      <span class="${teachers().length ? 'gold' : ''}"${tip(`A ${RANKS[TEACH_RANK].name} or better can be set to teach: men drilling a skill he is clearly better at learn it faster.${teachers().length ? '\nTeaching this week: ' + namesOf(teachers()) + '.' : ''}`)}><b class="num">${teachers().length}</b> teaching</span>
       <span${tip('Men on Auto: the doctore sets their work each morning.')}><b class="num">${G.roster.filter(g => g.auto).length}</b> left to the doctore</span></div></div>
     <div class="pane" data-pane="school"><div class="htiles">${SCHOOL_FACS.map(facTile).join('')}</div>
       <div class="subhead"${tip('The doctore trains the men. Without one they cannot spar or be set to Auto. He is hired here, at the school.')}><span>The doctore</span><small>${G.staff.doctore ? 'at his post' : asking.length ? asking.length + ' asking at the gate' : 'post vacant'}</small></div>
       <div class="htiles">${LUDUS_POSTS.map(staffTile).join('')}${asking.map(hireTile).join('')}</div>
-      <div class="subhead"${tip('How hard the men are worked. It sets how fast they learn, how tired a day of training leaves them, and the level their morale settles at.')}><span>Regimen</span><small>${here.length} in the yard</small></div><div class="rations">${regimenButtons()}</div>
+      <div class="subhead"${tip('How hard the men are worked. It sets how fast they learn, how tired a week of training leaves them, and the level their morale settles at.')}><span>Regimen</span><small>${here.length} in the yard</small></div><div class="rations">${regimenButtons()}</div>
       ${asking.length ? '' : `<div class="quietnote" style="margin-top:8px">These are the school's own walls: cells, the ground the men drill on, where they are mended and rested, and the stables the column marches out from. The house across the way keeps the rest of the staff, the table and the stores; the shrine is with the Patrons, and the armourer at the Blacksmith.</div>`}</div>`;
 }
 
@@ -1447,16 +1447,16 @@ function viewFacilities() {
   const avg = fed ? Math.round(G.roster.filter(g => !g.away).reduce((n, g) => n + g.morale, 0) / fed) : 0;
   const rations = RATIONS.map((r, i) => {
     const each = Math.max(1, r.cost - (boon('grain') ? 1 : 0)), on = G.ration === i;
-    return `<button class="ration ${on ? 'primary' : ''}" data-act="ration" data-v="${i}"${tip(`${each} denarii a man each day before any savings. Morale drifts towards ${Math.round(moraleAt(i))}, three points a day.`)}><b>${r.name}</b><span>morale to ${Math.round(moraleAt(i))}</span></button>`;
+    return `<button class="ration ${on ? 'primary' : ''}" data-act="ration" data-v="${i}"${tip(`${each} denarii a man each week before any savings. Morale drifts towards ${Math.round(moraleAt(i))}, three points a week.`)}><b>${r.name}</b><span>morale to ${Math.round(moraleAt(i))}</span></button>`;
   }).join('');
   const last = net < 0 ? Math.floor(Math.max(0, G.denarii) / -net) : -1;
   return `<div class="fill even">
-    <div><h2>Household <small>the fee once, the wage every day</small></h2>
+    <div><h2>Household <small>the fee once, the wage every week</small></h2>
       <div class="daymore mkt">
         <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
-        <span class="${net < 0 ? 'bad' : 'good'}"${tip('The Guild stipend minus food and wages, on a day with no games.')}><b class="num">${net > 0 ? '+' : ''}${net}</b> a day</span>
-        ${last >= 0 ? `<span class="${last < dg ? 'bad' : ''}"${tip('How long your money lasts at this rate if nothing else comes in. Purses, wagers and contracts are what bring more.')}>purse lasts <b class="num">${last}</b> day${last === 1 ? '' : 's'}</span>` : ''}
-        <span${tip('New applicants come to the hiring hall every market day (every fifth day).')}>new applicants ${dm === 0 ? '<b>today</b>' : `in <b class="num">${dm}</b> day${dm === 1 ? '' : 's'}`}</span></div>
+        <span class="${net < 0 ? 'bad' : 'good'}"${tip('The Guild stipend minus food and wages, on a week with no games.')}><b class="num">${net > 0 ? '+' : ''}${net}</b> a week</span>
+        ${last >= 0 ? `<span class="${last < dg ? 'bad' : ''}"${tip('How long your money lasts at this rate if nothing else comes in. Purses, wagers and contracts are what bring more.')}>purse lasts <b class="num">${last}</b> week${last === 1 ? '' : 's'}</span>` : ''}
+        <span${tip('New applicants come to the hiring hall every market week (every fifth week).')}>new applicants ${dm === 0 ? '<b>this week</b>' : `in <b class="num">${dm}</b> week${dm === 1 ? '' : 's'}`}</span></div>
       <div class="pane" data-pane="staff">${lack ? `<div class="listnote stewsays"><b>Your steward:</b> We have no ${STAFF_ROLES[lack[0]].name.toLowerCase()}, dominus: ${lack[1]}.${LUDUS_POSTS.includes(lack[0]) ? ' He is hired at the Ludus (press The school there).' : SMITH_POSTS.includes(lack[0]) ? ' He is hired at the Blacksmith.' : ''}${G.hireOrder ? ` Word is out for a ${STAFF_ROLES[G.hireOrder].name.toLowerCase()}.` : ''}</div>` : ''}<div class="htiles">${staff}</div>
       <div class="subhead"><span>Hiring hall</span><small>${hallMen.length} looking for work${askLudus ? ' &middot; a doctore is asking at the Ludus' : ''}${askSmith ? ' &middot; an armourer is asking at the Blacksmith' : ''}</small></div><div class="htiles ${hallMen.length > 4 ? 'brief' : ''}">${hall}</div></div></div>
     <div><h2>The house <small${tip('The barracks, training ground, infirmary and baths are improved at the Ludus, where the regimen is also set. The stables and the doctore are there too. The shrine is with the Patrons, and the armourer is at the Blacksmith.')}>other buildings are at the places that use them</small></h2><div class="pane" data-pane="fac"><div class="htiles solo">${fac}</div>
@@ -1470,15 +1470,15 @@ function staffSection() {
     const s = G.staff[k];
     return `<div class="panel"><h3>${r.name}</h3>${s
       ? `<div>${s.name} <span class="dim">&middot; ${STAFF_GRADES[s.skill]}</span></div><p style="font-size:14px">${r.desc(s.skill)}</p>
-         <div class="row"><span class="num dim">${s.wage} denarii/day</span><button data-act="fire" data-v="${k}">Dismiss</button></div>`
+         <div class="row"><span class="num dim">${s.wage} denarii/week</span><button data-act="fire" data-v="${k}">Dismiss</button></div>`
       : `<p class="dim">Post vacant.</p><p class="dim" style="font-size:13px">${r.desc(1)}</p>`}</div>`;
   }).join('');
   const hall = G.hires.map(h => `<div class="panel"><h3>${h.name} <small>${STAFF_GRADES[h.skill]} ${STAFF_ROLES[h.role].name.toLowerCase()}</small></h3>
       <p style="font-size:14px">${STAFF_ROLES[h.role].desc(h.skill)}</p>
-      <div class="row"><span class="num dim">${h.wage} denarii/day</span>
+      <div class="row"><span class="num dim">${h.wage} denarii/week</span>
       <button class="primary" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}>${G.staff[h.role] ? 'Replace' : 'Hire'} &mdash; ${h.fee} denarii</button></div></div>`).join('');
   return `<h2>Staff</h2><div class="cards">${mine}</div>
-    <h2 style="margin-top:20px">Hiring hall <small>new faces every market day</small></h2>
+    <h2 style="margin-top:20px">Hiring hall <small>new faces every market week</small></h2>
     <div class="cards">${hall || '<div class="panel dim">No one is looking for work.</div>'}</div>`;
 }
 
@@ -1491,10 +1491,10 @@ function ledger() {
   rows.push(['Guild stipend', `favour ${Math.round(G.patrons.guild)}`, stipend()]);
   // the purse over the last days, as bars
   const P = (G.purseLog || []).slice(-24), hi = Math.max(1, ...P.map(Math.abs));
-  const spark = P.length > 1 ? `<div class="spark"${tip(`The purse at each day's end, over the last ${P.length} days: from ${P[0]} to ${P[P.length - 1]}.`)}>${P.map(v => `<i class="${v < 0 ? 'neg' : ''}" style="height:${Math.max(6, Math.round(Math.abs(v) / hi * 100))}%"></i>`).join('')}</div>` : '';
-  return `<h2>Daily ledger <small>purses, wagers and gifts come on top</small></h2>
+  const spark = P.length > 1 ? `<div class="spark"${tip(`The purse at each week's end, over the last ${P.length} weeks: from ${P[0]} to ${P[P.length - 1]}.`)}>${P.map(v => `<i class="${v < 0 ? 'neg' : ''}" style="height:${Math.max(6, Math.round(Math.abs(v) / hi * 100))}%"></i>`).join('')}</div>` : '';
+  return `<h2>Weekly ledger <small>purses, wagers and gifts come on top</small></h2>
     <div class="panel ledger n${rows.length + 1}">${rows.map(([n, why, v]) => `<div><span>${n}</span> ${cell(v)}<small>${why}</small></div>`).join('')}
-      <div class="net"><span>Each day</span> ${cell(stipend() - upkeep())}<small>on a day without games</small></div></div>${spark}`;
+      <div class="net"><span>Each week</span> ${cell(stipend() - upkeep())}<small>on a week without games</small></div></div>${spark}`;
 }
 
 // How a patron stands towards you, in a word.
@@ -1504,8 +1504,8 @@ const STANDING = [[80, 'Devoted'], [60, 'Trusted'], [35, 'Friendly'], [15, 'Know
 const BY_NAME = 'Offers of work that ask for you by name';
 const PATRON_GIVES = {
   magistrate: f => [[`Purses <b class="num">+${Math.round(f * 0.3)}%</b>`, f > 0], [BY_NAME, f >= 35], ['You may accuse a rival school before him', f >= 40], ['An extra bout at every games', f >= 60], ['Fame from every bout <b class="num">+10%</b>', f >= 80]],
-  guild: f => [[`A stipend of <b class="num">${Math.round(f / 10 * (1 + tier()))}</b> denarii a day`, f >= 5], [BY_NAME, f >= 35], ['Wagers won pay <b class="num">20% more</b>', f >= 80]],
-  temple: f => [[`Morale settles <b class="num">${Math.round(f / 10)}</b> higher`, f >= 5], [`The fallen are spared <b class="num">${Math.round(f * 0.1)}%</b> more often`, f >= 5], [BY_NAME, f >= 35], ['Wounds from the arena mend a day sooner', f >= 80]],
+  guild: f => [[`A stipend of <b class="num">${Math.round(f / 10 * (1 + tier()))}</b> denarii a week`, f >= 5], [BY_NAME, f >= 35], ['Wagers won pay <b class="num">20% more</b>', f >= 80]],
+  temple: f => [[`Morale settles <b class="num">${Math.round(f / 10)}</b> higher`, f >= 5], [`The fallen are spared <b class="num">${Math.round(f * 0.1)}%</b> more often`, f >= 5], [BY_NAME, f >= 35], ['Wounds from the arena mend a week sooner', f >= 80]],
 };
 // The cards stand in the order of the three fires in the picture above them, each under its own.
 const PATRON_ORDER = ['magistrate', 'temple', 'guild'];
@@ -1520,7 +1520,7 @@ const PATRON_WAYS = {
 function giftGain(k, f) {
   const to = Math.min(100, f + 10);
   if (k === 'magistrate') return `purses +${Math.round(to * 0.3) - Math.round(f * 0.3)}%${f < 60 && to >= 60 ? ', the extra bout' : f < 40 && to >= 40 ? ', accusing rivals' : ''}`;
-  if (k === 'guild') { const d = Math.round(to / 10 * (1 + tier())) - Math.round(f / 10 * (1 + tier())); return d > 0 ? `+${d} a day, repaid in ${Math.ceil(giftCost(k) / d)} days` : 'nothing more a day yet'; }
+  if (k === 'guild') { const d = Math.round(to / 10 * (1 + tier())) - Math.round(f / 10 * (1 + tier())); return d > 0 ? `+${d} a week, repaid in ${Math.ceil(giftCost(k) / d)} weeks` : 'nothing more a week yet'; }
   return `morale +${Math.round(to / 10) - Math.round(f / 10)}, ${Math.round(to * 0.1) - Math.round(f * 0.1)}% more spared`;
 }
 
@@ -1531,15 +1531,15 @@ function patronRequest() {
   const P = PATRONS[r.patron], reward = `Favour +${r.favor}${r.pay ? ` and ${r.pay} denarii` : ''}; left undone, favour &minus;4.`;
   if (r.done) return `<span class="seg"><span class="lbl">Asked of you</span><b>${P.name}</b> got what they asked for. They will remember it.</span>`;
   const stale = r.type !== 'tithe' && r.day !== G.day;
-  const what = r.type === 'wins' ? `win <b>${r.need}</b> bouts at ${stale ? 'the games just gone' : 'today\'s games'} (<b class="num">${r.got}</b> so far)` : r.type === 'show' ? `win a bout ${stale ? 'at the games just gone' : 'today'} with the crowd on its feet (a crowd at 45 or better over the whole bout)` : r.type === 'stake' ? `put <b class="num">${r.need}</b> denarii or more on a man of your own ${stale ? 'at the games just gone' : 'today'}, and win the wager` : `an offering of <b class="num">${r.cost}</b> denarii before the next games`;
-  return `<span class="seg"><span class="lbl">Asked of you</span><b>${P.name}</b> ask${r.patron === 'guild' ? '' : 's'}: ${what}. <span class="dim">${stale ? 'The day has passed: it will be held against you at the next games. ' : ''}${reward}</span>
+  const what = r.type === 'wins' ? `win <b>${r.need}</b> bouts at ${stale ? 'the games just gone' : 'this week\'s games'} (<b class="num">${r.got}</b> so far)` : r.type === 'show' ? `win a bout ${stale ? 'at the games just gone' : 'this week'} with the crowd on its feet (a crowd at 45 or better over the whole bout)` : r.type === 'stake' ? `put <b class="num">${r.need}</b> denarii or more on a man of your own ${stale ? 'at the games just gone' : 'this week'}, and win the wager` : `an offering of <b class="num">${r.cost}</b> denarii before the next games`;
+  return `<span class="seg"><span class="lbl">Asked of you</span><b>${P.name}</b> ask${r.patron === 'guild' ? '' : 's'}: ${what}. <span class="dim">${stale ? 'The week has passed: it will be held against you at the next games. ' : ''}${reward}</span>
     ${r.type === 'tithe' ? `<button class="mini primary" data-act="tithe" ${G.denarii < r.cost ? 'disabled' : ''} style="margin-left:6px">Make the offering &mdash; ${r.cost}</button>` : ''}</span>`;
 }
 // What has been granted and is still running.
 function patronBoons() {
   const b = [];
   if (G.richCard && G.richCard >= G.day) b.push('a richer card at the next games');
-  if (G.grainUntil && G.grainUntil > G.day) b.push(`grain at the Guild's cost for ${G.grainUntil - G.day} more day${G.grainUntil - G.day === 1 ? '' : 's'}`);
+  if (G.grainUntil && G.grainUntil > G.day) b.push(`grain at the Guild's cost for ${G.grainUntil - G.day} more week${G.grainUntil - G.day === 1 ? '' : 's'}`);
   if (G.blessed && G.blessed >= G.day) b.push('the temple\'s blessing on your fallen at the next games');
   if (G.bookUntil && G.bookUntil >= G.day) b.push('the Guild\'s book behind you: wagers won at the next games pay 50% more');
   if (G.rigged && G.rigged >= G.day) b.push('<span class="bad">a bought man at the editor\'s elbow, against you</span>');
@@ -1547,7 +1547,7 @@ function patronBoons() {
   return b.length ? `<span class="seg"><span class="lbl">In force</span>${b.join(' &middot; ')}</span>` : '';
 }
 function viewPatrons() {
-  const dg = daysToMarket();      // favour fades on market day
+  const dg = daysToMarket();      // favour fades on market week
   const him = k => k === 'guild' ? 'them' : k === 'temple' ? 'her' : 'him', his = k => k === 'guild' ? 'their' : k === 'temple' ? 'her' : 'his';
   const cards = PATRON_ORDER.map(k => {
     const p = PATRONS[k], f = G.patrons[k], cost = giftCost(k), stand = STANDING.find(x => f >= x[0])[1], next = PATRON_MARKS[k].find(m => m > f);
@@ -1555,7 +1555,7 @@ function viewPatrons() {
     // What is doing with this patron on the contract board is told by the line of the list that is about that work:
     // in gold when he has asked for you by name, which is the part that costs favour to miss; the rest when the mouse rests on it.
     const board = `${work.length ? `On the contract board now: ${work.length} offer${work.length === 1 ? '' : 's'} from ${him(k)}.` : `Nothing on the contract board from ${him(k)} now.`}${out ? ` ${out} of your outings ${out === 1 ? 'is' : 'are'} in ${his(k)} service.` : ''}`;
-    const byName = `<li class="${asked ? 'on ask' : f >= 35 ? 'on' : 'off'}"${tip(`${asked ? TIPS.asked : 'From 35 favour, some of the offers on the contract board ask for your house by name. Doing one earns extra favour; leaving it on the board until the next market day costs favour.'}
+    const byName = `<li class="${asked ? 'on ask' : f >= 35 ? 'on' : 'off'}"${tip(`${asked ? TIPS.asked : 'From 35 favour, some of the offers on the contract board ask for your house by name. Doing one earns extra favour; leaving it on the board until the next market week costs favour.'}
 ${board}`)}>${asked ? 'On the board now: work that asks for you by name' : BY_NAME}</li>`;
     const gives = PATRON_GIVES[k](f).map(([t, on]) => t === BY_NAME ? byName : `<li class="${on ? 'on' : 'off'}">${t}</li>`).join('');
     const why = f >= 100 ? 'Favour could go no higher.' : G.denarii < cost ? `You are ${cost - G.denarii} denarii short.` : '';
@@ -1565,19 +1565,19 @@ ${board}`)}>${asked ? 'On the board now: work that asks for you by name' : BY_NA
     return `<div class="panel patron">
       <h3><span${tip(p.desc)}>${p.name}</span> <small class="${f >= 60 ? 'gold' : f < 15 ? 'dim' : ''}">${stand}</small></h3>
       <div class="favour"${tip('favour')}><span>Favour</span><div class="bar prog"><i style="width:${pct(f, 100)}%"></i>${PATRON_MARKS[k].map(m => `<u class="${f >= m ? 'got' : ''}" style="left:${m}%"></u>`).join('')}</div><b class="num">${Math.round(f)}</b><small>${next ? `${Math.ceil(next - f)} to the next mark` : 'every mark reached'}</small></div>
-      <ul class="gives">${gives}<li class="${(G.honoured || {})[k] ? 'on' : 'off'}"${tip('The first time a patron reaches 60 favour, they send a gift. It happens once for each patron.')}>${(G.honoured || {})[k] ? `Given on day ${G.honoured[k]}: ${HONOURS[k]}` : `At 60, once: ${HONOURS[k]}`}</li></ul>
+      <ul class="gives">${gives}<li class="${(G.honoured || {})[k] ? 'on' : 'off'}"${tip('The first time a patron reaches 60 favour, they send a gift. It happens once for each patron.')}>${(G.honoured || {})[k] ? `Given on week ${G.honoured[k]}: ${HONOURS[k]}` : `At 60, once: ${HONOURS[k]}`}</li></ul>
       <div class="asks"><div class="askhead"><span class="lbl"${tip('Spend favour to get something now. One request to each patron between one games and the next.')}>Ask of ${him(k)}</span><span class="moves"${tip(ways)}>what moves ${him(k)}?</span></div>${asks}</div>
       <div class="buyrow"><button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}${tip('Favour +10. Each gift to the same patron costs more than the last.')}>Send a gift &mdash; ${cost}</button>
         <small class="${why ? 'bad' : 'dim'}">${why || `+10 favour: ${giftGain(k, f)}`}</small></div>
     </div>`;
   }).join('');
-  // what was answered to the last thing asked today is said across the whole width, where it takes a line and not five
+  // what was answered to the last thing asked this week is said across the whole width, where it takes a line and not five
   const m = ui.petMsg && ui.petMsg.day === G.day && PATRONS[ui.petMsg.k] ? ui.petMsg : null;
   const news = [m ? `<span class="seg ${m.ok ? '' : 'no'}"><span class="lbl">${PATRONS[m.k].name}</span>${m.text}</span>` : '', patronRequest(), patronBoons()].filter(Boolean).join(' ');
   return `<div class="fill one"><div><div class="schoolbar phead"><h2>Patrons <small>the three powers of the town</small></h2><div class="tally">
       <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
-      <span class="good"${tip('What the Guild pays you every day, set by their favour and your standing.')}>stipend <b class="num">+${stipend()}</b> a day</span>
-      <span${tip('favour')}>favour fades by one ${dg === 0 ? '<b>today</b>' : `in <b class="num">${dg}</b> day${dg === 1 ? '' : 's'}`}</span></div>
+      <span class="good"${tip('What the Guild pays you every week, set by their favour and your standing.')}>stipend <b class="num">+${stipend()}</b> a week</span>
+      <span${tip('favour')}>favour fades by one ${dg === 0 ? '<b>this week</b>' : `in <b class="num">${dg}</b> week${dg === 1 ? '' : 's'}`}</span></div>
       ${facButton('shrine')}</div>
     ${news ? `<div class="today preq">${news}</div>` : ''}
     <div class="pane" data-pane="patrons"><div class="threecol">${cards}</div></div></div></div>`;
@@ -1609,7 +1609,7 @@ const feudWord = g => g >= 70 ? 'Blood feud' : g >= 40 ? 'Open feud' : g >= 25 ?
 const DIE_PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const DIE = n => `<span class="die">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i${DIE_PIPS[n].includes(i) ? ' class="on"' : ''}></i>`).join('')}</span>`;
 const houseTag = id => `${swatch(id)}<b>${houseDef(id).name}</b>`;
-// What the keeper has to say today.
+// What the keeper has to say this week.
 function tavernTalk() {
   const t = G.tavern || {}, top = G.houses.slice().sort((a, b) => b.prestige - a.prestige)[0], hot = hottestHouse();
   const up = G.houses.filter(H => H.was != null && H.prestige > H.was).sort((a, b) => (b.prestige - b.was) - (a.prestige - a.was))[0];
@@ -1628,8 +1628,8 @@ function tavernHtml() {
   const said = ui.tavMsg && ui.tavMsg.day === G.day ? `<div class="dealmsg ${ui.tavMsg.ok ? 'good' : 'bad'}">${ui.tavMsg.text}</div>` : '';
   return `<div class="panel tavbar"><div class="deals"><span class="lbl">The Crossed Swords</span>
       <button data-act="tbook"${tip(`A bookmaker by the hearth takes bets on the bouts the rival houses fight against each other at the next games. He pays fair odds, less a 10% cut. One bet per games.${t.bet ? `\nYou have ${t.bet.stake} on ${houseDef(t.bet.on).name}.` : ''}`)}>The book${t.bet ? ` &middot; ${t.bet.stake} down` : ''}</button>
-      <button data-act="tdice"${tip(`Three dice each. The higher throw wins the stake, and you lose a tie. ${diceLeft()} of ${DICE_THROWS} throws left today.`)}>Dice &middot; ${diceLeft()}</button>
-      <button class="${armed ? 'primary' : ''}" data-act="tnight" ${nwhy ? 'disabled' : ''}${tip(`Buy every fit man at home a night here, once between one games and the next: morale +10 and fatigue +8 for each. Sometimes two of them come home friends, or learn something from an old fighter. Sometimes there is a brawl with another house's men, and one of yours is hurt for a day.${nwhy ? '\n' + nwhy : ''}`)}>${armed ? 'Sure?' : `A night for the men${nwhy ? '' : ` &mdash; ${nightCost()}`}`}</button></div>
+      <button data-act="tdice"${tip(`Three dice each. The higher throw wins the stake, and you lose a tie. ${diceLeft()} of ${DICE_THROWS} throws left this week.`)}>Dice &middot; ${diceLeft()}</button>
+      <button class="${armed ? 'primary' : ''}" data-act="tnight" ${nwhy ? 'disabled' : ''}${tip(`Buy every fit man at home a night here, once between one games and the next: morale +10 and fatigue +8 for each. Sometimes two of them come home friends, or learn something from an old fighter. Sometimes there is a brawl with another house's men, and one of yours is hurt for a week.${nwhy ? '\n' + nwhy : ''}`)}>${armed ? 'Sure?' : `A night for the men${nwhy ? '' : ` &mdash; ${nightCost()}`}`}</button></div>
     ${said || `<div class="keeper"${tip(tavernTalk())}>${tavernTalk()}</div>`}</div>`;
 }
 function bookModal(msg) {
@@ -1642,7 +1642,7 @@ function bookModal(msg) {
   const pairs = houseCard().map(({ A, B }) => { const q = bookQuote(A, B); return `<div class="bpair">${side(A, B, q.a, q.p)}<span class="bvs">against</span>${side(B, A, q.b, 1 - q.p)}</div>`; }).join('');
   const last = t.last ? `<p class="dim">Last time: ${t.last.off ? `the bout was never fought, and your ${t.last.stake} came back.` : `${t.last.stake} on ${houseDef(t.last.on).name} against ${houseDef(t.last.vs).name}, and they ${t.last.win ? `won. The book paid ${t.last.pay}.` : 'lost.'}`}</p>` : '';
   if (modalQueue.length) closeModal();
-  showModal(`<h2>The book <small>${days ? `the games are in ${days} day${days === 1 ? '' : 's'}` : 'for the games after these'}</small></h2>
+  showModal(`<h2>The book <small>${days ? `the games are in ${days} week${days === 1 ? '' : 's'}` : 'for the games after these'}</small></h2>
     <p>At every games the rival houses also fight each other: champion against champion. A bookmaker by the hearth takes bets on those bouts. He pays fair odds less a 10% cut, and he has never been known to forget the cut.</p>
     ${pairs}${msg ? `<p class="${msg.ok ? 'good' : 'bad'}">${msg.text}</p>` : ''}${last}
     <div class="row"><button data-act="close">${bet ? 'Leave it to the sand' : 'Keep your money'}</button></div>`);
@@ -1652,16 +1652,16 @@ function diceModal(res) {
   const out = res && res.ok ? `<div class="dice">${row('You', res.mine, res.win)}${row('The table', res.theirs, !res.win)}</div>
     <p class="${res.win ? 'good' : 'bad'}">${res.venus ? `Three sixes: the Venus. The whole room groans, and you are paid double: ${res.gain} denarii.` : res.win ? `Yours. ${res.gain} denarii come across the table.` : res.tie ? `A tie, and the table wins a tie. Your ${res.stake} denarii go.` : sum(res.mine) === 3 ? `Three ones: the Dogs. Your ${res.stake} denarii go, and somebody barks.` : `Theirs. Your ${res.stake} denarii go.`}</p>` : res ? `<p class="bad">${res.text}</p>` : '';
   if (modalQueue.length) closeModal();
-  showModal(`<h2>Dice <small>${left ? `${left} throw${left === 1 ? '' : 's'} left today` : 'no more today'}</small></h2>
+  showModal(`<h2>Dice <small>${left ? `${left} throw${left === 1 ? '' : 's'} left this week` : 'no more this week'}</small></h2>
     <p>A mule-driver, a cooper and a man who will not say what he does, round a board in the corner. Three dice each. The higher throw wins the stake, the table wins a tie, and three sixes, the Venus, pays double.</p>
     ${out}
-    <div class="row">${DICE_STAKES.map(s => { const st = tavernStake(s), why = diceBlock(st); return `<button class="${s === DICE_STAKES[0] ? 'primary' : ''}" data-act="tdice" data-v="${st}" ${why ? 'disabled' : ''}${why ? tip(why) : ''}>Throw for ${st}</button>`; }).join('')}<button data-act="close">${res ? 'Get up from the table' : 'Not today'}</button></div>`);
+    <div class="row">${DICE_STAKES.map(s => { const st = tavernStake(s), why = diceBlock(st); return `<button class="${s === DICE_STAKES[0] ? 'primary' : ''}" data-act="tdice" data-v="${st}" ${why ? 'disabled' : ''}${why ? tip(why) : ''}>Throw for ${st}</button>`; }).join('')}<button data-act="close">${res ? 'Get up from the table' : 'Not this week'}</button></div>`);
 }
 
 // ---- visiting houses: another player's school, brought in by a code (the rules are in sim.js) ----
 function visitorRows() {
   const today = (G.bouts || []).filter(b => !b.done && b.visitId);
-  return (G.visitors || []).map(X => `<span class="chip pick vis ${ui.hsel === X.id ? 'on' : ''}" data-act="rowsel" data-v="hsel" data-w="${X.id}"${tip(`${X.name}: ${X.won + X.lost ? `${X.lost} to you, ${X.won} to them` : 'never met'}. ${X.men.length ? `${X.men.length} ${X.men.length === 1 ? 'man' : 'men'}` : 'No man left'}, as they stood on their day ${X.day}.${today.some(b => b.visitId === X.id) ? '\nOn today\'s card.' : ''}`)}>${swatch(X.id)}${X.name} <small>${X.won + X.lost ? `${X.lost}&ndash;${X.won}` : X.men.length ? X.men.length + ' men' : 'none left'}${today.some(b => b.visitId === X.id) ? ' &middot; today' : ''}</small></span>`).join('');
+  return (G.visitors || []).map(X => `<span class="chip pick vis ${ui.hsel === X.id ? 'on' : ''}" data-act="rowsel" data-v="hsel" data-w="${X.id}"${tip(`${X.name}: ${X.won + X.lost ? `${X.lost} to you, ${X.won} to them` : 'never met'}. ${X.men.length ? `${X.men.length} ${X.men.length === 1 ? 'man' : 'men'}` : 'No man left'}, as they stood on their week ${X.day}.${today.some(b => b.visitId === X.id) ? '\nOn this week\'s card.' : ''}`)}>${swatch(X.id)}${X.name} <small>${X.won + X.lost ? `${X.lost}&ndash;${X.won}` : X.men.length ? X.men.length + ' men' : 'none left'}${today.some(b => b.visitId === X.id) ? ' &middot; this week' : ''}</small></span>`).join('');
 }
 function visitorDetail(X) {
   const men = X.men.slice().sort((a, b) => rating(b) - rating(a)), best = G.roster.slice().sort((a, b) => rating(b) - rating(a))[0];
@@ -1682,21 +1682,21 @@ function visitorDetail(X) {
         <div><span>Slain here</span><b class="num">${X.slain.length}</b><small>${X.slain.length ? X.slain.slice(-3).join(', ') : 'none of them'}</small></div>
         <div><span>Styles</span><b class="sks">${styles || '&ndash;'}</b><small>${men.length} ${men.length === 1 ? 'man' : 'men'} in town</small></div>
       </div>
-      <div class="deals"><span class="lbl"${tip(`These are another player's men, as they stood on day ${X.day} of their own game. Nothing done to them here reaches the game they came from.\nA visiting house sends men to one bout at the games. With more than one in town, they take it in turns.`)}>From another province</span>
+      <div class="deals"><span class="lbl"${tip(`These are another player's men, as they stood on week ${X.day} of their own game. Nothing done to them here reaches the game they came from.\nA visiting house sends men to one bout at the games. With more than one in town, they take it in turns.`)}>From another province</span>
         <button data-act="visitopen"${tip('A newer code from the same player replaces these men with the house as it stands now. Its record against you is kept.')}>Bring a newer code</button>
-        <button class="${armed ? 'primary' : ''}" data-act="visitgo" data-v="${X.id}"${tip('The house leaves town, and its record against you goes with it. A bout against it that has not been fought comes off today\'s card.')}>${armed ? 'Sure?' : 'Send them home'}</button>
-        ${card.length ? `<span class="gold">On today's card: ${card.map(b => b.size === 1 ? 'a duel' : b.size + ' a side').join('; ')}.</span>` : men.length ? '' : '<span class="bad">No man of theirs is left alive here. A newer code brings the house back.</span>'}</div>
+        <button class="${armed ? 'primary' : ''}" data-act="visitgo" data-v="${X.id}"${tip('The house leaves town, and its record against you goes with it. A bout against it that has not been fought comes off this week\'s card.')}>${armed ? 'Sure?' : 'Send them home'}</button>
+        ${card.length ? `<span class="gold">On this week's card: ${card.map(b => b.size === 1 ? 'a duel' : b.size + ' a side').join('; ')}.</span>` : men.length ? '' : '<span class="bad">No man of theirs is left alive here. A newer code brings the house back.</span>'}</div>
     </div>
     <div class="panel list ${men.length > 4 ? 'twoup' : ''}">${list}</div>`;
 }
 function visitModal() {
   const code = houseCode(), n = codeMen().length, full = (G.visitors || []).length;
   return `<div class="visits"><h2>Houses from other provinces</h2>
-    <p class="savenow">A code carries your house as it stands today: your ${VISIT.MEN} best men, with their skills, kit, scars and records. Give it to a friend and your men appear at their games. Take theirs, and their men appear at yours, in one bout on every card. Each game keeps its own likeness: nothing that befalls a visiting man reaches the game he came from.</p>
+    <p class="savenow">A code carries your house as it stands this week: your ${VISIT.MEN} best men, with their skills, kit, scars and records. Give it to a friend and your men appear at their games. Take theirs, and their men appear at yours, in one bout on every card. Each game keeps its own likeness: nothing that befalls a visiting man reaches the game he came from.</p>
     <div class="slot"><div class="slothead"><span class="lbl">Your house</span>
       <input type="text" maxlength="${VISIT.NAME}" value="${esc(G.dynasty.house || '')}" placeholder="${esc(houseName())}" data-chg="housename" aria-label="The name your house goes by in other games"${tip('The name your house goes by in other players\' games.')}></div>
       ${code ? `<textarea class="code" id="visitOut" readonly rows="5" aria-label="Your house's code">${code}</textarea>
-      <div class="slotacts"><button class="primary" data-act="visitcopy">${ui.visitCopied === code ? 'Copied' : 'Copy the code'}</button><span class="dim">${n} ${n === 1 ? 'man' : 'men'}, ${code.length} characters: your house as of today.</span></div>`
+      <div class="slotacts"><button class="primary" data-act="visitcopy">${ui.visitCopied === code ? 'Copied' : 'Copy the code'}</button><span class="dim">${n} ${n === 1 ? 'man' : 'men'}, ${code.length} characters: your house as of this week.</span></div>`
         : '<p class="dim" style="margin:6px 0 0">You have nobody to send.</p>'}
     </div>
     <div class="slot"><div class="slothead"><span class="lbl">A friend's house</span></div>
@@ -1731,7 +1731,7 @@ function viewRivals() {
     ? prow(`<span class="rk gold">${i + 1}</span><div class="grow"><span class="t gold">Your ludus</span><small>${above ? `${above.p - r.p} behind ${above.name}` : 'First in the province'}${below ? ` &middot; ${r.p - below.p} ahead of ${below.name}` : ''}</small></div>
         <div class="ren"${tip('Your renown is your fame.')}>${bar('prog', r.p, top)}</div><span class="end num gold">${r.p}</span>`)
     : lrow('hsel', r.id, `<span class="rk">${i + 1}</span><div class="grow"><span class="t">${swatch(r.id)}${r.name}</span>
-        <small>${r.H.won + r.H.lost ? `${r.H.lost}&ndash;${r.H.won} to you` : 'never met'} &middot; <span class="${r.H.grudge >= 40 ? 'bad' : ''}">${feudWord(r.H.grudge).toLowerCase()}</span>${today.some(b => b.houseId === r.id) ? ' &middot; <span class="gold">on today\'s card</span>' : ''}</small></div>
+        <small>${r.H.won + r.H.lost ? `${r.H.lost}&ndash;${r.H.won} to you` : 'never met'} &middot; <span class="${r.H.grudge >= 40 ? 'bad' : ''}">${feudWord(r.H.grudge).toLowerCase()}</span>${today.some(b => b.houseId === r.id) ? ' &middot; <span class="gold">on this week\'s card</span>' : ''}</small></div>
         <div class="feudbar"${tip(`Feud ${Math.round(r.H.grudge)} of 100.\n${TIPS.feud}`)}><div class="bar hp"><i style="width:${pct(r.H.grudge, 100)}%"></i><u style="left:40%"></u></div></div>
         <div class="ren"${tip(`Renown ${r.p}${r.H.was != null && r.H.was !== r.p ? `, ${r.p > r.H.was ? 'up' : 'down'} ${Math.abs(r.p - r.H.was)} since the games before last` : ''}. A house gains about ${houseDef(r.id).rate} every games, and more for beating you.`)}>${bar('prog', r.p, top)}</div><span class="end num">${r.p}${r.H.was != null && r.H.was !== r.p ? `<small class="trend ${r.p > r.H.was ? 'up' : 'down'}">${r.p > r.H.was ? '&#9650;' : '&#9660;'}${Math.abs(r.p - r.H.was)}</small>` : ''}</span>`)).join('');
   const hot = G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0], call = (G.bouts || []).find(b => b.grudge && !b.done);
@@ -1756,11 +1756,11 @@ function viewRivals() {
     const deal = (kind, label, what) => { const why = dealBlock(H, kind), cost = dealCost(kind), armed = ui.dealArm === H.id + ':' + kind; return `<button class="${armed ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="${kind}" ${why ? 'disabled' : ''}${tip(why ? `${what}\n${why}` : what)}>${armed ? 'Sure?' : label}${cost && !armed ? ` &mdash; ${cost}` : ''}</button>`; };
     const said = ui.dealMsg && ui.dealMsg.hid === H.id && ui.dealMsg.day === G.day ? `<div class="dealmsg ${ui.dealMsg.ok ? 'good' : 'bad'}">${ui.dealMsg.text}</div>` : '';
     const deals = `<div class="deals"><span class="lbl"${tip('You may deal with each house once between one games and the next.')}>Dealings</span>
-        ${deal('spar', 'Train against them', `A day in their yard for every fit man you have at home: about a day and a half of training in ${STAT_NAMES[sparStat(H)].toLowerCase()}, which is what this house does best, and some fatigue. Only a house you have no real quarrel with (a feud under ${SPAR_FEUD}) will have you.`)}
+        ${deal('spar', 'Train against them', `A week in their yard for every fit man you have at home: about a week and a half of training in ${STAT_NAMES[sparStat(H)].toLowerCase()}, which is what this house does best, and some fatigue. Only a house you have no real quarrel with (a feud under ${SPAR_FEUD}) will have you.`)}
         ${deal('gift', 'Send a gift', 'Wine and hounds for their lanista: the feud eases by 20.')}
         ${deal('challenge', H.called ? 'Called out' : 'Call them out', 'Their champion against a man of yours at the next games, for a double purse and double fame. The feud deepens by 10; win, and their renown falls. Fail to appear and it costs you fame, favour and your men\'s respect.')}
         ${deal('sabotage', 'Sabotage', 'A two-in-three chance that their best man misses the next games and their renown falls. Otherwise your man is caught: Magistrate favour -10, fame -5, and the feud deepens by 25.')}</div>`;
-    // what came of today's dealing with them is said where their way of fighting is told, for the day
+    // what came of this week's dealing with them is said where their way of fighting is told, for the day
     const head = said || `<div class="today"><span class="lbl">Their way</span><div>${typeof way === 'function' ? way() : way}</div></div>`;
     detail = `<div class="panel housecard" style="border-left:6px solid ${d.col}">
         ${head}
@@ -1771,7 +1771,7 @@ function viewRivals() {
           <div><span>Styles</span><b class="sks">${styles || '&ndash;'}</b><small${lead && lead[1] ? tip(mineBeat(lead[0]) ? `${mineBeat(lead[0])} of your men fight in the style that beats their ${STAT_NAMES[lead[0]].toLowerCase()} men, of whom they have most.` : `None of your men fights in the style that beats ${STAT_NAMES[lead[0]].toLowerCase()}, which most of theirs use: train ${STAT_NAMES[STYLE_LOSES[lead[0]]].toLowerCase()}.`) : ''}>${lead && lead[1] ? (mineBeat(lead[0]) ? `${mineBeat(lead[0])} of yours beat ${STAT_NAMES[lead[0]].toLowerCase()}` : `<span class="bad">none of yours beats ${STAT_NAMES[lead[0]].toLowerCase()}</span>`) : ''}</small></div>
         </div>
         ${deals}
-        ${card.length ? `<div class="gold oncard">On today's card: ${card.map(b => `${b.grudge ? 'a grudge match' : b.called ? 'your challenge' : b.size === 1 ? 'a duel' : b.size + ' a side'}${b.death ? ', to the death' : ''}`).join('; ')}.</div>` : ''}
+        ${card.length ? `<div class="gold oncard">On this week's card: ${card.map(b => `${b.grudge ? 'a grudge match' : b.called ? 'your challenge' : b.size === 1 ? 'a duel' : b.size + ' a side'}${b.death ? ', to the death' : ''}`).join('; ')}.</div>` : ''}
       </div>
       <div class="panel list ${men.length > 4 ? 'twoup' : ''}">${list}</div>`;
   } else if (X) detail = visitorDetail(X);
@@ -1784,11 +1784,11 @@ function viewRivals() {
     <div><div class="schoolbar phead"><h2${tip('Renown, and the feud with each house.\nKilling a house\'s men, or losing yours to them, deepens the feud. At the mark on the red bar (40) their champion calls you out; answer it and the feud cools, whoever wins.')}>Standing</h2><div class="tally">
         <span class="${mine === 0 ? 'gold' : ''}"><b class="num">${ordinal(mine + 1)}</b> of ${rows.length}</span>
         ${above ? `<span${tip('Renown comes from fame: win bouts, and beat houses that stand above you.')}><b class="num">${above.p - G.fame + 1}</b> fame to pass ${above.name}</span>` : '<span class="gold">no one stands above you</span>'}
-        ${call ? `<span class="bad"${tip('Leave it unanswered and it costs you.')}><b>${call.house} calls you out today</b></span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${feudWord(hot.grudge).toLowerCase()} with ${houseDef(hot.id).name}</span>` : '<span>no feud worth the name</span>'}</div></div>
+        ${call ? `<span class="bad"${tip('Leave it unanswered and it costs you.')}><b>${call.house} calls you out this week</b></span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${feudWord(hot.grudge).toLowerCase()} with ${houseDef(hot.id).name}</span>` : '<span>no feud worth the name</span>'}</div></div>
       <div class="pane" data-pane="houses">${tavernHtml()}<div class="panel list standing oneline">${table}</div>
       <div class="subhead"><span>Visiting houses</span><small>other players' schools, brought here by a code</small><button class="mini" data-act="visitopen"${tip('A friend who plays can send you their house as a code, and take yours. Their men then turn up at your games.')}>Exchange codes</button></div>
       ${vis ? `<div class="readymen">${visitorRows()}</div>` : ''}
-      ${news.length ? `<div class="subhead"><span>Word from the other schools</span></div><div class="rnews">${news.map(({ x }) => x.text ? `<div><span class="d">Day ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div><span class="d">Day ${x.d}</span><span>${swatch(x.w)}<b>${houseDef(x.w).name}</b> beat ${swatch(x.l)}${houseDef(x.l).name} <small>${x.by} carried it</small></span></div>`).join('')}</div>` : ''}</div></div>
+      ${news.length ? `<div class="subhead"><span>Word from the other schools</span></div><div class="rnews">${news.map(({ x }) => x.text ? `<div><span class="d">Week ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div><span class="d">Week ${x.d}</span><span>${swatch(x.w)}<b>${houseDef(x.w).name}</b> beat ${swatch(x.l)}${houseDef(x.l).name} <small>${x.by} carried it</small></span></div>`).join('')}</div>` : ''}</div></div>
     <div><h2>${d ? d.name : X ? X.name : 'Rival houses'} <small${d ? tip(d.blurb) : ''}>${H ? `${d.lanista} &middot; ${H.roster.length} fighters` : X ? X.men.length + ' fighters, from another province' : ''}</small></h2><div class="pane" data-pane="house-${S ? S.id : ''}">${detail}</div></div>
   </div>`;
 }
@@ -1797,16 +1797,16 @@ function festivalNote(brief) {
   const f = G.festival;
   if (!f) return '';
   const today = f.day === G.day && G.bouts, type = today ? (f.shown || f.type) : f.type, F = FESTIVALS[type], left = f.day - G.day;
-  const when = today ? 'today' : left === 1 ? 'tomorrow' : 'in ' + left + ' days';
+  const when = today ? 'this week' : left === 1 ? 'next week' : 'in ' + left + ' weeks';
   const need = today ? crownNeed() : FEST_CROWN[type], won = f.won || 0;
   const crownText = type === 'tourney' ? 'win the tournament' : type === 'melee' ? 'win the great melee' : `win ${need} of the festival's bouts`;
   const crown = f.crowned ? '<span class="gold">crowned victor</span>' : today && type !== 'tourney' ? `crown: ${won} of ${need} won` : `crown: ${crownText}`;
-  const crownTip = `Be named victor of the festival: ${crownText} on the day. It pays ${round5(PURSE[tier()] * 0.8)} denarii (50% more for a sponsor), pleases the Magistrate, and the crown stays with the house: each one adds 2% to the fame of every bout after, up to 20%. You hold ${trophies()}.`;
+  const crownTip = `Be named victor of the festival: ${crownText} at the festival. It pays ${round5(PURSE[tier()] * 0.8)} denarii (50% more for a sponsor), pleases the Magistrate, and the crown stays with the house: each one adds 2% to the fame of every bout after, up to 20%. You hold ${trophies()}.`;
   const sb = sponsorBlock(), canAsk = !f.sponsor && left <= 5 && left >= 0 && !(today && G.bouts.some(b => b.done));
   const sponsor = f.sponsor ? `<span class="chip gold"${tip('Your name is on the festival: your men earn 25% more fame in its bouts, and the crown pays 50% more.')}>Sponsor</span>`
     : canAsk ? `<button class="mini" data-act="sponsor" ${sb ? 'disabled' : ''}${tip(`Pay ${sponsorCost()} denarii to put your name on the festival. The Magistrate is pleased at once, your men earn 25% more fame in the festival's bouts, and its crown pays 50% more.${sb ? '\n' + sb : ''}`)}>Sponsor it &mdash; ${sponsorCost()}</button>` : '';
   if (brief) return `<div class="panel festline"><b${tip(F.blurb)}>${F.name}</b> <small>${when}</small> <small${tip(crownTip)}>&middot; ${crown}</small>${sponsor}</div>`;
-  const Q = G.festQueue || [], then = Q.slice(0, 1).map(x => `<span${tip(`${FESTIVALS[x.type].blurb}${Q.length > 1 ? '\nAfter it: ' +Q.slice(1).map(y => `${FESTIVALS[y.type].name}, day ${y.day}`).join('; ') + '.' : ''}`)}><b>${FESTIVALS[x.type].name}</b> <small>day ${x.day}</small></span>`).join('');      // the one after this; those after that, when the mouse rests on it
+  const Q = G.festQueue || [], then = Q.slice(0, 1).map(x => `<span${tip(`${FESTIVALS[x.type].blurb}${Q.length > 1 ? '\nAfter it: ' +Q.slice(1).map(y => `${FESTIVALS[y.type].name}, week ${y.day}`).join('; ') + '.' : ''}`)}><b>${FESTIVALS[x.type].name}</b> <small>week ${x.day}</small></span>`).join('');      // the one after this; those after that, when the mouse rests on it
   return `<div class="panel festcard"><h3><span${tip(F.blurb)}>${F.name}</span> <small>${when}</small>${sponsor}</h3>
     <div class="festmeta"><span${tip(crownTip)}>${crown}</span>${then ? `<span class="lbl">Then</span>${then}` : ''}</div></div>`;
 }
@@ -1841,14 +1841,14 @@ What the rounds have cost him: he has ${Math.round(tHealth(g) * 100)}% of his he
       : '<small class="dim">click a man on the bracket to see what the bookmakers pay on him</small>'}</div>`;
   }
   const past = (G.laurels || []).filter(x => x.day !== G.day).slice(-3).reverse();
-  const pastRow = past.length ? `<div class="tpast"><span class="lbl">Past laureates</span>${past.map(x => `<span>${x.hid ? swatch(x.hid) : ''}<b class="${x.hid ? '' : 'gold'}">${x.name}</b> <small>day ${x.day}</small></span>`).join('')}</div>` : '';
+  const pastRow = past.length ? `<div class="tpast"><span class="lbl">Past laureates</span>${past.map(x => `<span>${x.hid ? swatch(x.hid) : ''}<b class="${x.hid ? '' : 'gold'}">${x.name}</b> <small>week ${x.day}</small></span>`).join('')}</div>` : '';
   let body;
   if (open) {
     const avail = G.roster.filter(canFight);
     if (!avail.some(g => g.id === ui.tpick)) ui.tpick = null;
     const chips = avail.map(g => `<span class="chip pick ${ui.tpick === g.id ? 'on' : ''}" data-act="tpick" data-v="${g.id}">${g.name} <span class="num">${might(g)}</span></span>`).join('')
       || '<span class="dim">No one is fit to enter.</span>';
-    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip('Choose a champion. He may fight up to three bouts today, and he sits out the ordinary games.')}>Your champion</span>${chips}</div>
+    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip('Choose a champion. He may fight up to three bouts this week, and he sits out the ordinary games.')}>Your champion</span>${chips}</div>
       <div class="row fightrow"><button class="primary" data-act="tenter" ${ui.tpick && G.denarii >= T.fee ? '' : 'disabled'}${tip(G.denarii < T.fee ? `The entry fee is ${T.fee} denarii, and you have not got it.` : 'He is entered, and the draw is fixed.')}>Enter the lists &mdash; ${T.fee}</button>
         <button class="mini ${ui.watchArm ? 'primary' : ''}" data-act="twatch"${tip('Enter nobody and watch it fought out now. A bet you have laid still stands.')}>${ui.watchArm ? 'Sure? Watch' : 'Watch from the stands'}</button>${pastRow.replace('class="tpast"', 'class="tpast inrow"')}</div>`;
   } else if (T.state === 'running' && T.bout && me) {
@@ -1903,7 +1903,7 @@ function savesModal() {
         <span class="when" title="${exact(info.savedAt)}">saved ${ago(info.savedAt)}</span></div>
       <div class="slotway"${tip(info.won ? 'The Great Arena is won.' : `${info.fame} of the ${FINAL_FAME} fame that brings the final games.`)}><i style="width:${Math.round(clamp(info.fame / FINAL_FAME, 0, 1) * 100)}%"></i>${TIERS.slice(1).map(t => `<u style="left:${Math.round(t.fame / FINAL_FAME * 100)}%"></u>`).join('')}</div>
       <div class="slotfacts">
-        <div><span>Day</span><b class="num">${info.day}</b></div>
+        <div><span>Week</span><b class="num">${info.day}</b></div>
         <div><span>Arena</span><b>${info.tier}</b></div>
         <div><span>Fame</span><b class="num">${info.fame}</b></div>
         <div><span>Purse</span><b class="num ${info.denarii < 0 ? 'bad' : ''}">${info.denarii}</b></div>
@@ -1913,7 +1913,7 @@ function savesModal() {
       <div class="slotacts">
         ${cur ? '<span class="dim">It saves itself after everything you do.</span>' : `<button class="primary" data-act="slotload" data-v="${n}">Load</button><button data-act="slotcopy" data-v="${n}"${tip('Replaces this save with the game you are playing now. The game you are playing stays in its own slot too.')}>${ui.confirmSlot === 'copy' + n ? 'Overwrite it?' : 'Overwrite with current'}</button>`}
         <span class="sp"></span>
-        ${back ? `<button class="mini" data-act="slotrestore" data-v="${n}"${tip(`A copy from the morning of the last market day, saved ${exact(bak.savedAt)}. Going back loses everything since.`)}>${ui.confirmSlot === 'restore' + n ? `Go back to day ${bak.day}?` : `Back to day ${bak.day}`}</button>` : ''}
+        ${back ? `<button class="mini" data-act="slotrestore" data-v="${n}"${tip(`A copy from the morning of the last market week, saved ${exact(bak.savedAt)}. Going back loses everything since.`)}>${ui.confirmSlot === 'restore' + n ? `Go back to week ${bak.day}?` : `Back to week ${bak.day}`}</button>` : ''}
         <button class="mini" data-act="slotexport" data-v="${n}"${tip('Writes this save to a file you can keep, or carry to another computer.')}>Export</button>
         <button class="mini ${ui.confirmSlot === 'del' + n ? 'danger' : ''}" data-act="slotdel" data-v="${n}">${ui.confirmSlot === 'del' + n ? 'Really delete?' : 'Delete'}</button>
       </div></div>`);
@@ -1924,7 +1924,7 @@ function savesModal() {
       <button class="mini" data-act="slotimport" data-v="${n}"${tip('Reads a file written by Export into this slot.')}>Import</button></div>`).join('')}</div>` : '';
   const now = slotInfo(slot);
   return `<div class="saves"><h2>Saves</h2>
-    <p class="savenow">${now ? `You are playing <b>${esc(now.label) || 'slot ' + slot}</b>: day ${now.day}, ${now.tier}, saved ${ago(now.savedAt)}. It saves itself after everything you do, and keeps a copy from the morning of the last market day.` : 'The game saves itself after everything you do.'}</p>
+    <p class="savenow">${now ? `You are playing <b>${esc(now.label) || 'slot ' + slot}</b>: week ${now.day}, ${now.tier}, saved ${ago(now.savedAt)}. It saves itself after everything you do, and keeps a copy from the morning of the last market week.` : 'The game saves itself after everything you do.'}</p>
     ${ui.saveMsg ? `<p class="${ui.saveErr ? 'bad' : 'good'}" style="margin:0 0 6px">${ui.saveMsg}</p>` : ''}
     ${rows.join('')}${free}
     <p class="dim" style="font-size:11px;margin:6px 0 0">${rows.length} of ${SLOT_COUNT} slots used${used ? `, about ${Math.max(1, Math.round(used / 1024))} KB` : ''}. Saves live in this ${typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? 'browser, on this computer: clearing the site\'s data removes them' : 'program\'s own folder on this computer'}. Export writes one to a file you can keep or carry elsewhere.</p>
@@ -1984,7 +1984,7 @@ function storyBlock(g) {
   // who he is, in a few sentences made from what he has done
   const sc = {}; for (const x of scars) sc[x.k] = (sc[x.k] || 0) + 1;
   const scarWords = Object.entries(sc).map(([k, n]) => plural(n, { cut: 'cut', deep: 'deep wound', claw: 'claw mark', arm: 'wound to the arm' }[k] || 'scar'));
-  const bio = [`<b>${g.name}</b>${ep ? `, called <b class="gold">${ep}</b>,` : ''} is a ${c.name} from ${g.origin || 'nobody knows where'}, ${RANKS[g.rank].name} of this house for ${plural(days, 'day')}.`,
+  const bio = [`<b>${g.name}</b>${ep ? `, called <b class="gold">${ep}</b>,` : ''} is a ${c.name} from ${g.origin || 'nobody knows where'}, ${RANKS[g.rank].name} of this house for ${plural(days, 'week')}.`,
     fought ? `He has fought ${plural(fought, 'time')} and won ${g.wins}${g.kills ? `, and killed ${plural(g.kills, 'man', 'men')}` : ''}.` : 'He has not yet stood on the sand for you.',
     scarWords.length ? `He carries ${scarWords.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : fought >= 3 ? 'No blade has marked him yet.' : '',
     (g.fame || 0) >= 40 ? 'The city knows his name.' : (g.fame || 0) >= 15 ? 'People in town have begun to know his face.' : ''].filter(Boolean).join(' ');
@@ -1998,7 +1998,7 @@ function storyBlock(g) {
   // page is read without scrolling. They stand two abreast, at about thirty-six letters to a line, and a row is as tall
   // as the longer of its two: fifteen lines of rows is what the page holds.
   const all = story.slice().reverse(), open = ui.storyAll === g.id, room = (() => { const L = x => Math.max(1, Math.ceil(String(x.t).replace(/<[^>]+>/g, '').length / 36)); let n = 0, used = 0; while (n < 8 && n < all.length) { const h = Math.max(L(all[n]), all[n + 1] ? L(all[n + 1]) : 0); if (used + h > 15 && n) break; used += h; n += 2; } return Math.max(1, Math.min(n, all.length)); })(), shown = open ? all : all.slice(0, room);
-  const lines = shown.map(x => `<div class="sline ${storyKind(x.t)}"><span class="d">Day ${x.d}</span><span>${x.t}</span></div>`).join('');
+  const lines = shown.map(x => `<div class="sline ${storyKind(x.t)}"><span class="d">Week ${x.d}</span><span>${x.t}</span></div>`).join('');
   return `<p class="sbio">${bio}</p>
     ${people || vows.length ? `<div class="sties">${people}${vows.join('')}</div>` : ''}
     <div class="shead"><span>His story</span>${all.length > room ? `<button class="mini" data-act="storyall" data-v="${g.id}">${open ? 'Latest only' : `All ${all.length}`}</button>` : ''}</div>
@@ -2074,13 +2074,13 @@ function gearBlock(g) {
       <span class="dpic">${slotPic(it, slot)}${up ? '<u class="up">&#9650;</u>' : ''}${sm ? '<u class="sm">&#9679;</u>' : ''}</span>
       <span class="dtxt"><small>${SLOT_INFO[slot].name}</small><b>${it ? `<span class="rar r${it.r}">${RARITY[it.r]}</span> ${itemName(it)}` : `<span class="dim">${slot === 'weapon' ? 'Practice ' + WEAPON_NAMES[g.cls] : 'Nothing'}</span>`}</b><i>${it ? itemGist(it) : sp.length ? `${sp.length} on the racks` : ''}</i></span></div>`;
   };
-  let pick = `<div class="dpick hint"><span class="dim">Click a slot to change it. <span class="good">&#9650;</span> something better is on your racks &middot; <span class="gold">&#9679;</span> the smith has something better today.</span></div>`;
+  let pick = `<div class="dpick hint"><span class="dim">Click a slot to change it. <span class="good">&#9650;</span> something better is on your racks &middot; <span class="gold">&#9679;</span> the smith has something better this week.</span></div>`;
   if (open && SLOT_INFO[open]) {
     const it = g.gear[open], sp = spareOf(open), sm = smithOf(open);
     const tiles = sp.map(({ x, dl }) => `<button ${tileLook(x, 'rtile big' + (dl.d > 0.05 ? ' gain' : ''))} data-act="equip" data-v="${g.id}" data-w="${x.id}" data-cmp="${x.id}:${g.id}">${itemArt(x, 72)}<em class="${dl.d > 0.05 ? 'good' : dl.d < -0.05 ? 'bad' : 'dim'}">${dl.short}</em></button>`).join('');
     pick = `<div class="dpick"><div class="dpickhead"><span class="lbl">${SLOT_INFO[open].name}</span>
         <span class="grow">${it ? `${itemName(it)} <small class="dim">${itemGist(it)}</small>` : `<span class="dim">${open === 'weapon' ? 'A practice ' + WEAPON_NAMES[g.cls] : 'Nothing worn'}</span>`}</span>
-        ${sm ? `<small class="gold"${tip('The blacksmith has something better for this slot today. He will fit it straight onto him.')}>smith: ${sm} better</small>` : ''}
+        ${sm ? `<small class="gold"${tip('The blacksmith has something better for this slot this week. He will fit it straight onto him.')}>smith: ${sm} better</small>` : ''}
         ${it ? `<button class="mini" data-act="unequip" data-v="${g.id}" data-w="${open}"${tip('Take it off him; it goes back to the racks.')}>Take off</button>` : ''}</div>
       <div class="dpicktiles">${tiles || `<span class="dim">Nothing on the racks fits this slot${open === 'weapon' ? ': only a ' + WEAPON_NAMES[g.cls] + ' will do for him' : ''}.</span>`}</div></div>`;
   }
@@ -2120,7 +2120,7 @@ function viewSmith() {
       <span class="nm"><span class="rar r${x.r}">${RARITY[x.r]}</span> ${x.slot === 'weapon' ? WEAPON_NAMES[x.cls] : SLOT_INFO[x.slot].piece}</span>
       <small${best(x).length ? tip('Better than what they wear now: ' + best(x).join(', ') + '.') : x.pride ? tip('The smith is proudest of this piece. He sells it 20% cheaper, so that it will be seen in the arena.') : ''}>${best(x).length ? `<span class="good">for ${best(x).length === 1 ? best(x)[0] : best(x).length + ' men'}</span>` : x.slot === 'weapon' && !G.roster.some(g => g.cls === x.cls) ? '<span class="dim">no one can use it</span>' : `<span class="dim">${itemGist(x)}</span>`}</small>
       <b class="num ${G.denarii < buyPrice(x) ? 'bad' : 'gold'}">${buyPrice(x)}</b>`, 'stile');
-  const stock = S.stock.map(x => row(x)).join('') || '<div class="listnote">He has sold everything he had. Come back on the next market day.</div>';
+  const stock = S.stock.map(x => row(x)).join('') || '<div class="listnote">He has sold everything he had. Come back on the next market week.</div>';
   const tile = x => `<button ${tileLook(x, 'rtile big' + (ui.isel === x.id ? ' sel' : ''))} data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, rackSz)}${best(x).length ? '<u>&#9650;</u>' : ''}</button>`;
   const racks = mine.length ? mine.map(tile).join('') : '<div class="listnote">The racks are empty. A piece you buy without giving it to a man waits here.</div>';
   // every man's kit at a glance: one cell a slot
@@ -2156,11 +2156,11 @@ function viewSmith() {
   const up = lv < 4 ? SMITH_COST[lv] : 0;
   const forge = `<div class="panel forge"><div class="row">
       <div style="flex:1;min-width:200px"><h3${tip('smithlevel')}>${SMITH_NAMES[lv]} <span class="pips">${'●'.repeat(lv)}${'○'.repeat(4 - lv)}</span></h3>
-      <div class="dim forgesays">Offers ${4 + lv} pieces each market day, graded ${range[0]} to ${range[range.length - 1]}.${lv < 4 ? ` <span class="gold">Improved: ${5 + lv} pieces, graded ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0)[0]} to ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0).slice(-1)[0]}.</span>` : ' There is no finer forge in the empire.'}</div></div>
+      <div class="dim forgesays">Offers ${4 + lv} pieces each market week, graded ${range[0]} to ${range[range.length - 1]}.${lv < 4 ? ` <span class="gold">Improved: ${5 + lv} pieces, graded ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0)[0]} to ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0).slice(-1)[0]}.</span>` : ' There is no finer forge in the empire.'}</div></div>
       ${lv < 4 ? `<div style="text-align:right"><button data-act="smithup" ${G.denarii < up ? 'disabled' : ''}>Improve the forge &mdash; ${up}</button>${G.denarii < up ? `<small class="bad" style="display:block;font-size:11px">short by ${up - G.denarii}</small>` : ''}</div>` : ''}
     </div>
-    <div class="workrow"><span class="lbl"${tip(`Pay now, 20% over the usual price, and the piece you order is on your racks on the next market day: grade ${RARITY[forgeMax()]}, the best this forge makes. About ${Math.round(masterChance('order') * 100)} times in 100 it comes out master-wrought: permanently better than its grade.`)}>Commission</span>
-      ${S.order ? `<b class="gold">${RARITY[S.order.r]} ${S.order.slot === 'weapon' ? WEAPON_NAMES[S.order.cls] : SLOT_INFO[S.order.slot].piece}</b> <small class="dim">ready on the next market day</small>`
+    <div class="workrow"><span class="lbl"${tip(`Pay now, 20% over the usual price, and the piece you order is on your racks on the next market week: grade ${RARITY[forgeMax()]}, the best this forge makes. About ${Math.round(masterChance('order') * 100)} times in 100 it comes out master-wrought: permanently better than its grade.`)}>Commission</span>
+      ${S.order ? `<b class="gold">${RARITY[S.order.r]} ${S.order.slot === 'weapon' ? WEAPON_NAMES[S.order.cls] : SLOT_INFO[S.order.slot].piece}</b> <small class="dim">ready on the next market week</small>`
         : [...new Set(G.roster.map(g => g.cls))].map(k => `<button class="mini" data-act="smithorder" data-v="weapon" data-w="${k}" ${orderItemBlock('weapon') ? 'disabled' : ''}${tip(`A grade ${RARITY[forgeMax()]} ${WEAPON_NAMES[k]} for ${orderItemCost('weapon')}.`)}>${WEAPON_NAMES[k]}</button>`).join('')
           + ARMOR_SLOTS.map(k => `<button class="mini" data-act="smithorder" data-v="${k}" ${orderItemBlock(k) ? 'disabled' : ''}${tip(`A grade ${RARITY[forgeMax()]} ${SLOT_INFO[k].piece} for ${orderItemCost(k)}.`)}>${SLOT_INFO[k].piece}</button>`).join('')}</div>
     ${outclassed().length ? `<div class="workrow"><span class="lbl">Racks</span><button class="mini ${ui.clearArm ? 'primary' : ''}" data-act="smithclear"${tip(`Sells the ${outclassed().length} spare piece${outclassed().length === 1 ? '' : 's'} that would not improve any of your men and are not the best of their kind on the racks: ${outclassed().map(x => RARITY[x.r] + ' ' + itemName(x)).join(', ')}.`)}>${ui.clearArm ? 'Sure? ' : ''}Sell what no one needs &mdash; ${outclassed().reduce((n, x) => n + Math.round(itemPrice(x) / 2), 0)}</button></div>` : ''}
@@ -2170,7 +2170,7 @@ function viewSmith() {
     <div><h2>For sale <small>${S.stock.length} piece${S.stock.length === 1 ? '' : 's'}</small></h2>
       <div class="daymore mkt">
         <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
-        <span${tip('The smith lays out new pieces every market day (every fifth day); what he has not sold is gone.')}>new stock ${dg === 0 ? '<b>today</b>' : `in <b class="num">${dg}</b> day${dg === 1 ? '' : 's'}`}</span>
+        <span${tip('The smith lays out new pieces every market week (every fifth week); what he has not sold is gone.')}>new stock ${dg === 0 ? '<b>this week</b>' : `in <b class="num">${dg}</b> week${dg === 1 ? '' : 's'}`}</span>
         <span${tip('armoury')}><b class="num">${G.armoury.length}</b> spare on your racks</span>
         <span${tip('rarity')}>grades ${RARITY.map((r, k) => `<span class="rar r${k}">${r}</span>`).join('')}</span></div>
       <div class="pane" data-pane="smith"><div class="panel list stall ${S.stock.length > 5 ? 'row8' : ''}">${stock}</div>
@@ -2190,7 +2190,7 @@ function dynastyPanel() {
   if (D.gen === 1 && !D.history.length) return '';
   const boons = D.boons.map(b => `<span class="chip gold"${tip(BOONS[b].desc)}>${BOONS[b].name}</span>`).join('') || '<span class="dim">No boons yet.</span>';      // what each gives, when the mouse rests on it
   const tree = Object.keys(D.tree).filter(k => D.tree[k]).map(k => `<div class="dline"${tip(LEGACY_TREE[k].desc(D.tree[k]))}><b>${LEGACY_TREE[k].name}</b> <span class="pips">${'●'.repeat(D.tree[k])}</span> <span class="dim">${LEGACY_TREE[k].desc(D.tree[k])}</span></div>`).join('');
-  const past = D.history.slice(-4).reverse().map(h => `<div class="dline"><b>${cap1(ordinal(h.gen))}</b> <span class="dim">${h.days} days &middot; the ${h.tier} &middot; ${h.fame} fame &middot; ${h.wins} victories &middot; left ${h.earned} legacy</span></div>`).join('');
+  const past = D.history.slice(-4).reverse().map(h => `<div class="dline"><b>${cap1(ordinal(h.gen))}</b> <span class="dim">${h.days} weeks &middot; the ${h.tier} &middot; ${h.fame} fame &middot; ${h.wins} victories &middot; left ${h.earned} legacy</span></div>`).join('');
   return `<div class="subhead"><span>The dynasty</span><small>${ordinal(D.gen)} generation &middot; ${D.points} legacy unspent</small></div><div class="readymen">${boons}</div>
     ${tree ? `<div class="subhead"><span>What the house has learned</span></div>${tree}` : ''}${past ? `<div class="subhead"><span>Those who came before</span><small>${D.history.length > 4 ? 'the last four' : ''}</small></div>${past}` : ''}`;
 }
@@ -2203,10 +2203,10 @@ function ruinModal() {
     const h = D.history[D.history.length - 1];
     const fall = R.why === 'empty'
       ? '<h2>The gates are chained</h2><p>Your cells are empty and your purse cannot fill them. A school with no men is no school: the gates are chained shut, and the house is sold for what its walls will fetch.</p>'
-      : '<h2>The creditors come</h2><p>The days of grace are spent and the purse is still empty. They arrive at dawn with soldiers and a magistrate\'s seal, and take the ludus, the men and the keys.</p>';
+      : '<h2>The creditors come</h2><p>The weeks of grace are spent and the purse is still empty. They arrive at dawn with soldiers and a magistrate\'s seal, and take the ludus, the men and the keys.</p>';
     return `${steps}${fall}
       <p>But a house is more than its walls. Your heir will begin again, and the family keeps what this ludus earned.</p>
-      <ul><li>Lasted <b class="num">${h.days}</b> days</li><li>Reached the <b>${h.tier}</b> with <b class="num">${h.fame}</b> fame</li><li>Won <b class="num">${h.wins}</b> bouts</li></ul>
+      <ul><li>Lasted <b class="num">${h.days}</b> weeks</li><li>Reached the <b>${h.tier}</b> with <b class="num">${h.fame}</b> fame</li><li>Won <b class="num">${h.wins}</b> bouts</li></ul>
       <p>The house earns <b class="gold num">${R.earned}</b> legacy${D.points > R.earned ? `, and holds <b class="num">${D.points}</b> in all` : ''}.</p>
       <div class="row"><button class="primary" data-act="ruinstep" data-v="${G.roster.length ? 1 : R.offers.length ? 2 : 3}">Send for your heir</button></div>`;      // with nobody left to smuggle out, that step is passed over
   }
@@ -2258,7 +2258,7 @@ function provincePanel() {
     ${lead ? `<div class="quietnote"><b>The eagle of the Seventeenth.</b> ${lead}</div>` : ''}`;
 }
 
-const LOG_FILTERS = [['all', 'Everything'], ['gold', 'Great days'], ['good', 'Good news'], ['bad', 'Bad news']];
+const LOG_FILTERS = [['all', 'Everything'], ['gold', 'Great weeks'], ['good', 'Good news'], ['bad', 'Bad news']];
 const LOG_ABOUT = [['all', 'Any matter'], ['sand', 'The sand'], ['road', 'The road'], ['house', 'The house'], ['men', 'The men']];
 function viewChronicle() {
   const f = LOG_FILTERS.some(x => x[0] === ui.lfilter) ? ui.lfilter : 'all';
@@ -2273,7 +2273,7 @@ function viewChronicle() {
   let rows = '', day = null;
   for (const e of pages[pg]) {
     if (e.d !== day) { day = e.d; const ago = G.day - e.d, P = G.dayPurse || {}, net = P[e.d] !== undefined && P[e.d - 1] !== undefined ? P[e.d] - P[e.d - 1] : null;
-      rows += `<div class="dayhead"><b>Day ${e.d}</b><span>${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : ago + ' days ago'}${gamesOn(e.d) ? ' &middot; a games day' : e.d > 0 && e.d % GAMES_EVERY === 0 ? ' &middot; market day' : ''}${net !== null ? ` &middot; <b class="num ${net < 0 ? 'bad' : net > 0 ? 'good' : 'dim'}"${tip('What the purse gained or lost over that whole day, everything counted.')}>${net > 0 ? '+' : ''}${net}</b> denarii` : ''}</span></div>`; }
+      rows += `<div class="dayhead"><b>Week ${e.d}</b><span>${ago === 0 ? 'this week' : ago === 1 ? 'last week' : ago + ' weeks ago'}${gamesOn(e.d) ? ' &middot; a games week' : e.d > 0 && e.d % GAMES_EVERY === 0 ? ' &middot; market week' : ''}${net !== null ? ` &middot; <b class="num ${net < 0 ? 'bad' : net > 0 ? 'good' : 'dim'}"${tip('What the purse gained or lost over that whole week, everything counted.')}>${net > 0 ? '+' : ''}${net}</b> denarii` : ''}</span></div>`; }
     rows += `<div class="entry ${e.k}">${e.t}</div>`;
   }
   const count = k => G.log.filter(e => e.k === k).length;
@@ -2284,7 +2284,7 @@ function viewChronicle() {
   const place = G.houses.filter(H => H.prestige > G.fame).length + 1;
   const standing = `<div class="panel housestand">
       <div class="kvs">
-        <div><span>Day</span><b class="num">${G.day}</b><small>${G.dynasty.gen > 1 ? ordinal(G.dynasty.gen) + ' generation' : 'of this ludus'}</small></div>
+        <div><span>Week</span><b class="num">${G.day}</b><small>${G.dynasty.gen > 1 ? ordinal(G.dynasty.gen) + ' generation' : 'of this ludus'}</small></div>
         <div><span>Bouts</span><b class="num">${T.wins}&ndash;${T.losses}</b><small>${fought ? Math.round(T.wins / fought * 100) + '% won' : 'none fought yet'}</small></div>
         <div><span>Standing</span><b class="num">${cap1(ordinal(place))}</b><small>of ${G.houses.length + 1} schools</small></div>
         <div><span>Fallen</span><b class="num ${G.fallen.length ? 'bad' : ''}">${G.fallen.length}</b><small>${G.roster.length} in the cells now</small></div>
@@ -2295,19 +2295,19 @@ function viewChronicle() {
   // the men who have done most for it
   const lead = (label, key, unit) => { const g = G.roster.slice().sort((a, b) => b[key] - a[key])[0]; return g && g[key] > 0 ? `<div><span>${label}</span><b>${g.name}</b><small>${g[key]} ${unit}${g[key] === 1 ? '' : 's'}</small></div>` : ''; };
   const honours = lead('Most victories', 'wins', 'win') + lead('Most kills', 'kills', 'kill') + lead('Most famous', 'fame', 'fame');
-  // the years: where the house stood on each games day
+  // the years: where the house stood on each games week
   const A = (G.annals || []).slice(-40), top = Math.max(1, ...A.map(x => x.f));
-  const years = A.length > 1 ? `<div class="subhead"><span>The years</span><small>fame on each market day</small></div><div class="yearsbox"><div class="spark years"${tip(`Fame at each market day, from day ${A[0].d} to day ${A[A.length - 1].d}: ${A[0].f} to ${A[A.length - 1].f}. The marks are where each greater arena opens.`)}>${A.map(x => `<i style="height:${Math.max(4, Math.round(x.f / top * 100))}%"${tip(`Day ${x.d}: ${x.f} fame, ${x.w} won and ${x.l} lost, ${x.c} denarii.`)}></i>`).join('')}${TIERS.filter(x => x.fame > 0 && x.fame < top).map(x => `<u style="bottom:${Math.round(x.fame / top * 100)}%"></u>`).join('')}</div></div>` : '';
+  const years = A.length > 1 ? `<div class="subhead"><span>The years</span><small>fame on each market week</small></div><div class="yearsbox"><div class="spark years"${tip(`Fame at each market week, from week ${A[0].d} to week ${A[A.length - 1].d}: ${A[0].f} to ${A[A.length - 1].f}. The marks are where each greater arena opens.`)}>${A.map(x => `<i style="height:${Math.max(4, Math.round(x.f / top * 100))}%"${tip(`Week ${x.d}: ${x.f} fame, ${x.w} won and ${x.l} lost, ${x.c} denarii.`)}></i>`).join('')}${TIERS.filter(x => x.fame > 0 && x.fame < top).map(x => `<u style="bottom:${Math.round(x.fame / top * 100)}%"></u>`).join('')}</div></div>` : '';
   const dyn = dynastyPanel();
   const tabs = [['house', 'The house'], ['deeds', `Deeds <span class="num">${deedCount()}/${DEEDS.length}</span>`], ['records', 'Records'], ['men', `The men <span class="num">${G.fallen.length + (G.alumni || []).length}</span>`]].concat(dyn ? [['dynasty', 'Dynasty']] : []);
   const ct = tabs.some(x => x[0] === ui.ctab) ? ui.ctab : 'house';
   let right;
   if (ct === 'deeds') {
     const row = D => { const day = (G.deeds || {})[D.id], at = D.at ? D.at() : null;
-      return `<div class="deed ${day ? 'done' : ''}"${tip(`${D.name}: ${D.what}${day ? `\nDone on day ${day}.` : at ? `\n${Math.min(at[0], at[1])} of ${at[1]} so far.` : '\nNot yet.'}`)}><b>${D.name}</b><small>${D.what}</small><span class="num">${day ? 'day ' + day : at ? `${Math.min(at[0], at[1])}/${at[1]}` : '&mdash;'}</span></div>`; };
+      return `<div class="deed ${day ? 'done' : ''}"${tip(`${D.name}: ${D.what}${day ? `\nDone on week ${day}.` : at ? `\n${Math.min(at[0], at[1])} of ${at[1]} so far.` : '\nNot yet.'}`)}><b>${D.name}</b><small>${D.what}</small><span class="num">${day ? 'week ' + day : at ? `${Math.min(at[0], at[1])}/${at[1]}` : '&mdash;'}</span></div>`; };
     right = `<div class="deeds"${tip('Each deed can be earned once. If the house falls, every deed is worth one legacy point to the heir.')}>${DEEDS.map(row).join('')}</div>`;
   } else if (ct === 'records') {
-    const R = G.records || {}, rec = (label, k, fmt, none) => { const x = R[k]; return `<div${x ? tip(`${x.who}, against ${x.vs || 'the field'}, on day ${x.day}.`) : ''}><span>${label}</span><b class="num ${x ? '' : 'dim'}">${x ? fmt(x.v) : '&mdash;'}</b><small>${x ? `${x.who} &middot; day ${x.day}` : none}</small></div>`; };
+    const R = G.records || {}, rec = (label, k, fmt, none) => { const x = R[k]; return `<div${x ? tip(`${x.who}, against ${x.vs || 'the field'}, on week ${x.day}.`) : ''}><span>${label}</span><b class="num ${x ? '' : 'dim'}">${x ? fmt(x.v) : '&mdash;'}</b><small>${x ? `${x.who} &middot; week ${x.day}` : none}</small></div>`; };
     const count = (label, v, sub) => `<div><span>${label}</span><b class="num ${v ? '' : 'dim'}">${v || 0}</b><small>${sub}</small></div>`;
     right = `<div class="subhead"><span>The best of the house</span><small>in a single bout won</small></div><div class="panel recbox"><div class="kvs three recs">
         ${rec('Richest purse', 'purse', v => v, 'no bout won yet')}${rec('Most fame', 'fame', v => '+' + v, 'no bout won yet')}${rec('Biggest wager won', 'wager', v => v, 'no wager won yet')}
@@ -2318,8 +2318,8 @@ function viewChronicle() {
         ${count('Places dealt with', wildMap().cleared, 'out in the country')}${count('Regions safe', safeRegions().length, `of ${Object.keys(regionTally()).length}`)}${count('Deeds', deedCount(), `of ${DEEDS.length}`)}</div></div>`;
   } else if (ct === 'men') {
     const WHY = { freed: 'freed', sold: 'sold', deserted: 'ran' };
-    const fallen = G.fallen.slice(-12).reverse().map(x => `<div class="lrow" style="cursor:default"${tip(`${x.name}${CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : ''}: ${x.wins} ${x.wins === 1 ? 'victory' : 'victories'}. Died on day ${x.day}${x.by ? ', killed by ' + x.by : ''}.`)}><div class="grow"><span class="t">${x.name}</span></div><span class="end dim">${x.wins}W &middot; day ${x.day}</span></div>`).join('');
-    const gone = (G.alumni || []).slice(-9).reverse().map(x => `<div class="lrow" style="cursor:default"${tip(`${x.name}${CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : ''}: ${x.wins} ${x.wins === 1 ? 'victory' : 'victories'}, ${x.kills} kill${x.kills === 1 ? '' : 's'}. ${x.why === 'freed' ? 'Given his freedom' : x.why === 'sold' ? 'Sold' : 'Ran'} on day ${x.day}.`)}><div class="grow"><span class="t">${x.name}</span></div><span class="end ${x.why === 'freed' ? 'gold' : 'dim'}">${WHY[x.why] || x.why} &middot; day ${x.day}</span></div>`).join('');
+    const fallen = G.fallen.slice(-12).reverse().map(x => `<div class="lrow" style="cursor:default"${tip(`${x.name}${CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : ''}: ${x.wins} ${x.wins === 1 ? 'victory' : 'victories'}. Died on week ${x.day}${x.by ? ', killed by ' + x.by : ''}.`)}><div class="grow"><span class="t">${x.name}</span></div><span class="end dim">${x.wins}W &middot; week ${x.day}</span></div>`).join('');
+    const gone = (G.alumni || []).slice(-9).reverse().map(x => `<div class="lrow" style="cursor:default"${tip(`${x.name}${CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : ''}: ${x.wins} ${x.wins === 1 ? 'victory' : 'victories'}, ${x.kills} kill${x.kills === 1 ? '' : 's'}. ${x.why === 'freed' ? 'Given his freedom' : x.why === 'sold' ? 'Sold' : 'Ran'} on week ${x.day}.`)}><div class="grow"><span class="t">${x.name}</span></div><span class="end ${x.why === 'freed' ? 'gold' : 'dim'}">${WHY[x.why] || x.why} &middot; week ${x.day}</span></div>`).join('');
     right = `${honours ? `<div class="subhead"><span>Honours</span><small>of the men you have now</small></div><div class="panel recbox"><div class="kvs three">${honours}</div></div>` : ''}
       <div class="subhead"><span>The fallen</span><small>${G.fallen.length}${G.fallen.length > 12 ? ', the last twelve shown' : ''}</small></div>${fallen ? `<div class="panel list tight threeup menlist">${fallen}</div>` : '<div class="quietnote">No fighter of this house has died yet.</div>'}
       <div class="subhead"><span>Those who left</span><small>${(G.alumni || []).length}${(G.alumni || []).length > 9 ? ', the last nine shown' : ''}</small></div>${gone ? `<div class="panel list tight threeup menlist">${gone}</div>` : '<div class="quietnote">Nobody has been sold, freed or lost to the road.</div>'}`;
@@ -2425,7 +2425,7 @@ function eventDiff(b) {
     const bits = [];
     for (const k of STATS) if (g.stats[k] > o[k]) bits.push([`${STAT_NAMES[k]} +${g.stats[k] - o[k]}`, 1]);
     for (const t of g.traits) if (!o.traits.includes(t) && TRAITS[t]) bits.push([`now ${TRAITS[t].name}`, TRAITS[t].good ? 1 : -1]);
-    if (g.injury > o.injury) bits.push([`laid up ${g.injury} day${g.injury === 1 ? '' : 's'}`, -1]); else if (g.injury < o.injury) bits.push([g.injury ? `mends sooner (${g.injury}d)` : 'healed', 1]);
+    if (g.injury > o.injury) bits.push([`laid up ${g.injury} week${g.injury === 1 ? '' : 's'}`, -1]); else if (g.injury < o.injury) bits.push([g.injury ? `mends sooner (${g.injury}d)` : 'healed', 1]);
     if (Math.round(g.hp - o.hp) > 0 && g.injury >= o.injury) bits.push([`health ${sg(g.hp - o.hp)}`, 1]);
     if (Math.round(g.morale - o.morale)) bits.push([`morale ${sg(g.morale - o.morale)}`, g.morale > o.morale ? 1 : -1]);
     if (Math.round(g.fatigue - o.fatigue)) bits.push([`fatigue ${sg(g.fatigue - o.fatigue)}`, g.fatigue < o.fatigue ? 1 : -1]);
@@ -2444,7 +2444,7 @@ function showEvent() {
   const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : '<small>not possible now</small>'}</button>`; }).join('');
   const tt = tutorState(), first = (tt.on || tt.hints) && !tt.seen.event;
   if (first) { tt.seen.event = true; save(); }
-  showModal(`<div class="ev">${eventArt(pe.id)}<h2>${E.title}</h2>${eventPeople(pe.c)}<p class="evtext">${E.text(pe.c)}</p>${first ? '<p class="evnote"><b>Your steward:</b> events like this come up every few days, dominus. Every answer has a cost. After you choose, I will show you what changed. A greyed-out answer is one you cannot afford, or do not qualify for, today.</p>' : ''}
+  showModal(`<div class="ev">${eventArt(pe.id)}<h2>${E.title}</h2>${eventPeople(pe.c)}<p class="evtext">${E.text(pe.c)}</p>${first ? '<p class="evnote"><b>Your steward:</b> events like this come up every few weeks, dominus. Every answer has a cost. After you choose, I will show you what changed. A greyed-out answer is one you cannot afford, or do not qualify for, this week.</p>' : ''}
     <div class="evopts">${btns}</div>
     <div class="evfoot"><span>Your purse: <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> denarii</span><span>Keys 1&ndash;${E.opts.length} answer</span></div></div>`);
   SFX.ui('scroll');
@@ -2455,13 +2455,13 @@ function checkEnd() {
   if (G.over && !ui.overShown) {
     ui.overShown = true;
     const why = 'Your cells are empty and your purse cannot fill them. The gates are chained shut.';
-    showModal(`<h2>The ludus falls</h2><p>${why}</p><p class="dim">You lasted ${G.day} days and earned ${G.fame} fame.</p>
+    showModal(`<h2>The ludus falls</h2><p>${why}</p><p class="dim">You lasted ${G.day} weeks and earned ${G.fame} fame.</p>
       <div class="row"><button class="primary" data-act="reset">Begin again</button></div>`);
   }
   if (G.won && !G.wonShown) {
     G.wonShown = true; save();
     showModal(`<h2>Ave, lanista</h2><p>Your fighters stand alone on the sand of the Great Arena. The Emperor rises. Fifty thousand voices shout the name of your house.</p>
-      <p>You have won the Emperor's Games on day ${G.day}. The ludus is yours to run for as long as you like.</p>${okBtn('Glory')}`);
+      <p>You have won the Emperor's Games on week ${G.day}. The ludus is yours to run for as long as you like.</p>${okBtn('Glory')}`);
   }
 }
 
@@ -2507,14 +2507,15 @@ function startFight(boutId, tourneyBout) {
   drawBattle($('#arenaCanvas').getContext('2d'), B);
   fight.raf = requestAnimationFrame(fightLoop);
 }
-// A fight out in the province: every fit man you have, against whatever was waiting (wilds.js sets it up).
+// A fight out in the province: every fit man you have, against whatever was waiting (wilds.js sets it up). A trial
+// (F.trial) is one man's: the one who was named for it (F.solo), with blunted swords, so that nobody dies of it.
 function startWildFight() {
   const F = G.field && G.field.fight;
   if (!F) return;
-  const picks = fieldParty();
+  const all = fieldParty(), picks = F.solo ? [all.find(g => g.id === F.solo) || all[0]].filter(Boolean) : all;
   if (!picks.length) { G.field.fight = null; return; }
   for (const e of F.foes) if (!e.name) e.name = e.beast ? 'The great beast' : 'Their leader';      // nobody goes into a fight without a name to be called by
-  const B = createBattle(picks, F.foes, { ask: !ui.autoCast, wild: F.backdrop, hunt: true, mercy: [mercyBonus(), 0], names: ['Your school', F.title] });
+  const B = createBattle(picks, F.foes, { ask: !ui.autoCast, wild: F.backdrop, hunt: !F.trial, blunt: !!F.trial, mercy: [mercyBonus(), 0], names: ['Your school', F.title] });
   B.cutins = !ui.noCut;                       // abilities are announced with a band across the screen
   B.fixedCam = !!ui.fixedCam;
   B.planning = planners(B).length > 0;
@@ -2550,17 +2551,17 @@ function outsideTold() {
       <li><b>The tavern</b>, on the same road just outside the gate, where the <b>rival</b> houses drink, dice and bet.</li>
       <li><b>The temple</b>, to the north of them, where the <b>patrons</b> are met.</li>
       <li><b>The record house</b>, to the south, which keeps the <b>chronicle</b> of your house.</li></ul>
-      <p>Click one and the school walks to its door and goes in; or walk there with <b>W A S D</b>. Going to them costs no time: the day only ends when you end it. To go home, walk back in at the gate (<b>R</b>).${gateOpen() ? '' : ' The gate-captain lets you no further than these until you have fought your first games.'}</p>${okBtn('Go on')}`);
+      <p>Click one and the school walks to its door and goes in; or walk there with <b>W A S D</b>. Going to them costs no time: the week only ends when you end it. To go home, walk back in at the gate (<b>R</b>).${gateOpen() ? '' : ' The gate-captain lets you no further than these until you have fought your first games.'}</p>${okBtn('Go on')}`);
   }
   if (!M.told && wildFree()) {
     M.told = true; save();
     showModal(`<h2>Beyond the walls</h2>
       <p>Past the arena and the tavern is the province, and the whole school marches with you: every man, the mules, the baggage. You have no map of what is out there: the map is blank until you have walked the ground.</p>
-      <ul><li><b>Marching takes time.</b> A day's march covers more ground by road, and less through forest, hill and marsh. Point at a spot and the map shows how many days away it is. Click, and it counts the days down as you go.</li>
-      <li><b>Going into a place takes a day</b>, and so does making camp. Nobody trains out here. Marching tires the men; camp rests them.</li>
+      <ul><li><b>Marching takes time.</b> A week's march covers more ground by road, and less through forest, hill and marsh. Point at a spot and the map shows how many weeks away it is. Click, and it counts the weeks down as you go.</li>
+      <li><b>Going into a place takes a week</b>, and so does making camp. Nobody trains out here. Marching tires the men; camp rests them.</li>
       <li><b>Every fit man fights</b> when there is a fight, and there is no crowd to spare the fallen: whether a man who goes down lives or dies depends on luck and your medicus.</li>
       <li><b>The skulls</b> beside a place show how hard it is. The country gets more dangerous the farther you go from home.</li>
-      <li><b>Games are still held at the arena</b> every fifth day, in the months when it is open. If you are not back at its door that day, you miss them.</li>
+      <li><b>Games are still held at the arena</b> every fifth week, while it is open. If you are not back at its door that week, you miss them.</li>
       <li>Each place out in the country can only be done once. To go home, walk back into the town.</li></ul>${okBtn('March')}`);
   }
 }
@@ -2777,7 +2778,7 @@ function fightReport(B) {
     const g = f.g;
     if (f.fate === 'dead') return ['Dead', 'red'];
     if (f.team === 1) return out(f) ? [f.yielded ? 'Yielded' : 'Down, spared', ''] : ['Standing', ''];
-    const days = g.injury > 0 ? ` &middot; ${g.injury} day${g.injury === 1 ? '' : 's'}` : '';
+    const days = g.injury > 0 ? ` &middot; ${g.injury} week${g.injury === 1 ? '' : 's'}` : '';
     if (f.fate) return [(f.yielded || f.hp > 0 ? 'Yielded' : 'Carried off') + days, 'red'];
     return g.injury > 0 ? ['Wounded' + days, 'red'] : ['Unhurt', 'ok'];
   };
@@ -2906,8 +2907,8 @@ const ACTIONS = {
     if (G.over) { checkEnd(); return; }
     const open = G.bouts ? G.bouts.filter(b => !b.done).length : 0;
     if (open && G.roster.some(canFight) && !ui.confirmSkip) {      // asked every time: to stay is not to have been asked (forceend is the answer that ends it)
-      showModal(`<h2>Leave the games?</h2><p>There ${open === 1 ? 'is still a bout' : `are still ${open} bouts`} to be fought today, and fighters fit to enter.</p>
-        <div class="row"><button data-act="close">Stay</button><button class="primary" data-act="forceend">End the day</button></div>`);
+      showModal(`<h2>Leave the games?</h2><p>There ${open === 1 ? 'is still a bout' : `are still ${open} bouts`} to be fought this week, and fighters fit to enter.</p>
+        <div class="row"><button data-act="close">Stay</button><button class="primary" data-act="forceend">End the week</button></div>`);
       return;
     }
     ui.confirmSkip = false;
@@ -2941,7 +2942,7 @@ const ACTIONS = {
   ltopic(v) { ui.ltopic = v; ui.lpage = 0; render(); },
   lcopy() {
     const f = ui.lfilter || 'all', topic = ui.ltopic || 'all', shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
-    const text = `Ludus Magnus: the chronicle of the house, day ${G.day}\n\n${logText(shown)}\n`;
+    const text = `Ludus Magnus: the chronicle of the house, week ${G.day}\n\n${logText(shown)}\n`;
     copyText(text, () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); });
   },
   // Visiting houses: the dialogue where codes change hands, and sending a house home (asked twice).
@@ -2982,7 +2983,7 @@ const ACTIONS = {
     if (kind !== 'gift' && ui.dealArm !== key) { ui.dealArm = key; SFX.ui('warn'); render(); return; }
     ui.dealArm = null;
     const r = houseDeal(H, kind, id ? +id : 0);
-    ui.dealMsg = { hid: v, day: G.day, ok: r.ok, text: r.text };
+    ui.dealMsg = { hid: v, week: G.day, ok: r.ok, text: r.text };
     SFX.ui(r.ok ? (kind === 'buy' ? 'coin' : 'chime') : 'thud');
     save(); render();
   },
@@ -3075,9 +3076,9 @@ const ACTIONS = {
     log(`${g.name} the ${CLASSES[g.cls].name} is bought at market.`);
     ui.sel = g.id; save(); render();
   },
-  mhaggle(v) { const m = G.market.find(x => x.id === +v), r = haggle(m); if (r) { ui.mktMsg = { id: +v, day: G.day, ok: r.ok, text: r.text }; SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); } },
+  mhaggle(v) { const m = G.market.find(x => x.id === +v), r = haggle(m); if (r) { ui.mktMsg = { id: +v, week: G.day, ok: r.ok, text: r.text }; SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); } },
   mhold(v) { if (holdMan(G.market.find(x => x.id === +v))) { SFX.ui('coin'); save(); render(); } },
-  mtry(v) { const r = tryMan(G.market.find(x => x.id === +v)); if (r) { ui.mktMsg = { id: +v, day: G.day, ok: r.ok, text: r.text }; SFX.ui('thud'); save(); render(); } },
+  mtry(v) { const r = tryMan(G.market.find(x => x.id === +v)); if (r) { ui.mktMsg = { id: +v, week: G.day, ok: r.ok, text: r.text }; SFX.ui('thud'); save(); render(); } },
   morder(v) { if (orderMan(v)) { SFX.ui('coin'); save(); render(); } },
   mbid(v) {                                    // one bid, and it cannot be taken back: asked twice
     if (ui.bidArm !== +v) { ui.bidArm = +v; SFX.ui('warn'); render(); return; }
@@ -3159,7 +3160,7 @@ const ACTIONS = {
     if (ui.petArm !== key) { ui.petArm = key; SFX.ui('warn'); render(); return; }
     ui.petArm = null;
     const r = petition(v, w);
-    ui.petMsg = { k: v, day: G.day, ok: r.ok, text: r.text };
+    ui.petMsg = { k: v, week: G.day, ok: r.ok, text: r.text };
     SFX.ui(r.ok ? 'chime' : 'thud'); save(); render();
   },
   tithe() { if (payTithe()) { SFX.ui('coin'); save(); render(); } },
@@ -3247,7 +3248,7 @@ const ACTIONS = {
     const d = readSlot(+v); if (!d) return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' }));
-    a.download = `ludus-magnus-slot${v}-day${d.day}.json`;
+    a.download = `ludus-magnus-slot${v}-week${d.day}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     refreshSaves(`Slot ${v} exported as ${a.download}.`);
@@ -3349,7 +3350,7 @@ const ACTIONS = {
   },
   bigmap() { if (!G.field || (prov.scene && !landLeave())) return; prov.big = !prov.big; prov.path = prov.big ? prov.path : prov.path; render(); },
   scout() { if (!G.field) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
-  makecamp() { if (!G.field) return; prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone(); },      // a rested column starts tomorrow with a whole day's march
+  makecamp() { if (!G.field) return; prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone(); },      // a rested column starts next week with a whole day's march
   landuse() {
     if (!G.field || G.pendingEvent) return;
     const n = landmarkHere(), st = n && landUseState(n); if (!st || st.why) return;
@@ -3454,12 +3455,12 @@ function introNotice() {
   showModal(`<h2>Ludus Magnus</h2>
     <p>Your uncle is dead and his gladiator school is yours: two fighters, a leaking roof, and 250 denarii.</p>
     <ul>
-      <li>Set each fighter to <b>train</b> or <b>rest</b>, then end the day.</li>
-      <li>Every fifth day there are <b>games</b>: win bouts for purses and fame. Each time your fame reaches a greater arena, it shuts for a month while that arena is built.</li>
+      <li>Set each fighter to <b>train</b> or <b>rest</b>, then end the week.</li>
+      <li>Every fifth week there are <b>games</b>: win bouts for purses and fame. Each time your fame reaches a greater arena, it shuts for thirty weeks while that arena is built.</li>
       <li>Fame opens bigger arenas. At ${FINAL_FAME} fame, the Emperor sends for you.</li>
       <li>Between games, hire men out on <b>contracts</b>, arm them at the <b>Blacksmith</b>, hire staff under <b>Household</b> and win the favour of the powerful under <b>Patrons</b>.</li>
       <li>Tired or wounded men lose. Dead men stay dead.</li>
-      <li>Stay in debt for ${graceDays()} days and the creditors take the ludus. That is not the end: your heir starts again, with whatever the family managed to keep. The same happens if you lose every man and cannot afford another.</li>
+      <li>Stay in debt for ${graceDays()} weeks and the creditors take the ludus. That is not the end: your heir starts again, with whatever the family managed to keep. The same happens if you lose every man and cannot afford another.</li>
     </ul>
     <p class="dim" style="font-size:13px">Your steward can walk you through the first week (about five minutes), and afterwards speak up only when something new happens. You can dismiss him at any time, and call him back from the Chronicle.</p>
     <div class="row"><button class="primary" data-act="tutstart">Show me the ropes</button><button data-act="close">I know the trade</button></div>`);
@@ -3487,9 +3488,9 @@ const DEV = {
     let n = 0;
     const stop = () => v === 'games' ? isGamesDay() : v === 'festival' ? G.festival.day === G.day : n >= +v;
     do { if (G.denarii < 0) G.denarii = 0; endDay(); G.pendingEvent = null; n++; } while (!stop() && !G.over && !G.ruin && n < 40);
-    return `Advanced ${n} day${n === 1 ? '' : 's'} to day ${G.day}. Events on the way were skipped.`;
+    return `Advanced ${n} week${n === 1 ? '' : 's'} to week ${G.day}. Events on the way were skipped.`;
   },
-  heal: () => { G.roster.forEach(g => { g.hp = maxHp(g); g.fatigue = 0; g.injury = 0; g.morale = 85; g.foughtDay = -1; }); return 'Everyone is healed, rested, cheerful and free to fight today.'; },
+  heal: () => { G.roster.forEach(g => { g.hp = maxHp(g); g.fatigue = 0; g.injury = 0; g.morale = 85; g.foughtDay = -1; }); return 'Everyone is healed, rested, cheerful and free to fight this week.'; },
   stats: v => { const g = devSel(); if (!g) return 'No fighter.'; STATS.forEach(k => { g.stats[k] = clamp(g.stats[k] + +v, 2, STAT_CAP); }); g.hp = maxHp(g); return `${g.name}: every stat ${+v >= 0 ? '+' : ''}${v}.`; },
   rank: () => { const g = devSel(); if (!g) return 'No fighter.'; if (g.rank >= RANKS.length - 1) return `${g.name} is already a ${RANKS[RANKS.length - 1].name}.`; g.xp = RANKS[g.rank + 1].xp; checkRank(g); return `${g.name} is now a ${RANKS[g.rank].name} with a perk to choose.`; },
   wins: () => { const g = devSel(); if (!g) return 'No fighter.'; g.wins += 3; G.tally.wins += 3; return `${g.name} has ${g.wins} victories.`; },
@@ -3500,7 +3501,7 @@ const DEV = {
     return `${g.name} the ${CLASSES[g.cls].name} joins${G.roster.length > capacity() ? ' (over the barracks limit)' : ''}.`;
   },
   remove: () => { const g = devSel(); if (!g) return 'No fighter.'; G.roster = G.roster.filter(x => x !== g); departed(g, 'sold'); return `${g.name} is gone; his gear is in the armoury.`; },
-  hurt: () => { const g = devSel(); if (!g) return 'No fighter.'; g.injury = 4; g.hp = Math.round(maxHp(g) * 0.2); g.fatigue = 90; return `${g.name} is injured for 4 days and exhausted.`; },
+  hurt: () => { const g = devSel(); if (!g) return 'No fighter.'; g.injury = 4; g.hp = Math.round(maxHp(g) * 0.2); g.fatigue = 90; return `${g.name} is injured for 4 weeks and exhausted.`; },
   bond: v => { const a = G.roster[0], b = G.roster[1]; if (!a || !b) return 'Needs two fighters.'; return makeBond(a, b, v) ? `${a.name} and ${b.name}: ${v === 'friend' ? 'sworn friends' : 'bitter rivals'}.` : 'Those two cannot bond (already bonded, or too many bonds).'; },
   kit: v => { const g = devSel(); if (!g) return 'No fighter.'; stripGear(g); SLOTS.forEach(sl => { g.gear[sl] = makeItem(sl, +v, g.cls); }); return `${g.name} wears a full ${RARITY[+v]} set; what he had is in the armoury.`; },
   loot: () => { for (let i = 0; i < 6; i++) { const sl = pick(SLOTS); G.armoury.push(makeItem(sl, rint(0, 6), pick(G.roster.length ? G.roster.map(g => g.cls) : Object.keys(CLASSES)))); } return 'Six random pieces added to the armoury.'; },
@@ -3513,7 +3514,7 @@ const DEV = {
   games: v => {
     if (v) G.festival = { day: G.day, type: v };
     genBouts(); ui.tab = 'arena'; villagePlace('arena');
-    return v ? `Held today: ${FESTIVALS[G.festival.shown || v].name}.` : 'Ordinary games are held today.';
+    return v ? `Held this week: ${FESTIVALS[G.festival.shown || v].name}.` : 'Ordinary games are held this week.';
   },
   event: v => {
     const E = EVENTS[v];
@@ -3538,12 +3539,12 @@ function devPanel() {
   const g = devSel();
   const sec = (name, html) => `<h4>${name}</h4><div>${html}</div>`;
   return `<div class="row" style="margin-bottom:4px"><b class="gold" style="flex:1;letter-spacing:.1em">DEV TOOLS</b><button data-act="devclose">Close (Shift+Y)</button></div>
-    <div class="dim">Day ${G.day} &middot; ${G.denarii} den &middot; ${G.fame} fame &middot; ${TIERS[tier()].name}<br>
-      debt day ${G.debtDays} of ${graceDays()} &middot; ${ordinal(G.dynasty.gen)} generation &middot; games ${isGamesDay() ? 'today' : 'in ' + daysToGames()} &middot; ${FESTIVALS[G.festival.type].name.replace('The ', '')} day ${G.festival.day}</div>
+    <div class="dim">Week ${G.day} &middot; ${G.denarii} den &middot; ${G.fame} fame &middot; ${TIERS[tier()].name}<br>
+      debt week ${G.debtDays} of ${graceDays()} &middot; ${ordinal(G.dynasty.gen)} generation &middot; games ${isGamesDay() ? 'this week' : 'in ' + daysToGames()} &middot; ${FESTIVALS[G.festival.type].name.replace('The ', '')} week ${G.festival.day}</div>
     ${ui.devMsg ? `<div class="devmsg">${ui.devMsg}</div>` : ''}
     ${sec('Money', b('+100', 'money', 100) + b('+1,000', 'money', 1000) + b('+10,000', 'money', 10000) + b('-300', 'money', -300))}
     ${sec('Fame', b('+50', 'fame', 50) + b('+250', 'fame', 250) + b('Next arena', 'fame', 'tier') + b('Emperor\'s summons', 'fame', 'final'))}
-    ${sec('Time', b('+1 day', 'days', 1) + b('+5 days', 'days', 5) + b('To games', 'days', 'games') + b('To festival', 'days', 'festival'))}
+    ${sec('Time', b('+1 week', 'days', 1) + b('+5 weeks', 'days', 5) + b('To games', 'days', 'games') + b('To festival', 'days', 'festival'))}
     ${sec('Selected fighter' + (g ? ': ' + g.name : ''), b('Stats +3', 'stats', 3) + b('Stats -3', 'stats', -3) + b('Rank up', 'rank') + b('+3 wins', 'wins') + b('Injure', 'hurt') + b('Remove', 'remove')
       + '<br>' + [0, 2, 4, 6].map(r => b(RARITY[r] + ' kit', 'kit', r)).join(''))}
     ${sec('Roster', b('Heal all', 'heal') + b('Add recruit', 'recruit') + b('Add champion', 'recruit', 'champion') + b('Befriend first two', 'bond', 'friend') + b('Rival first two', 'bond', 'rival'))}
@@ -3551,7 +3552,7 @@ function devPanel() {
       + '<br>' + RATIONS.map((r, i) => b(r.name, 'ration', i)).join(''))}
     ${sec('Blacksmith', b('Level +1', 'smith', 'up') + b('Restock', 'smith', 'restock') + b('6 random pieces', 'loot'))}
     ${sec('Patrons and rivals', b('Favour +30', 'favour', 30) + b('Favour -30', 'favour', -30) + b('Start a feud', 'feud'))}
-    ${sec('Games today', b('Ordinary', 'games', '') + Object.keys(FESTIVALS).map(k => b(FESTIVALS[k].name.replace('The ', ''), 'games', k)).join(''))}
+    ${sec('Games this week', b('Ordinary', 'games', '') + Object.keys(FESTIVALS).map(k => b(FESTIVALS[k].name.replace('The ', ''), 'games', k)).join(''))}
     ${sec('Fight in progress', b('Win it', 'fight', 'win') + b('Lose it', 'fight', 'lose'))}
     ${sec('Events', Object.keys(EVENTS).map(id => `<button class="${EVENTS[id].can() ? '' : 'off'}" data-act="dev" data-v="event" data-w="${id}" title="${esc(EVENTS[id].title)}">${id}</button>`).join(''))}
     ${sec('Dynasty', b('+50 legacy', 'legacy', 50) + b('Random boon', 'boon') + b('Send the creditors', 'ruin'))}
@@ -3598,7 +3599,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === ' ' && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); ACTIONS.pause(); }
 });
 // Keys for everything done often, so the hand can stay off the mouse:
-//   W A S D walk the lanista about the village, E end the day, G to the games, up and down through the list on screen,
+//   W A S D walk the lanista about the village, E end the week, G to the games, up and down through the list on screen,
 //   left and right through a fighter's dossier pages, 1-5 to set the chosen fighter's work, H for the page of help, B to buy the man chosen at market, Enter to dismiss a notice, 1-4 to answer an event.
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !G) return;
@@ -3670,7 +3671,7 @@ const menuOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div c
 function menuStats() {
   const rows = [], add = (a, b) => rows.push([a, b]), num = n => (+n || 0).toLocaleString('en');
   const w = G.tally.wins, l = G.tally.losses, men = G.roster, best = men.slice().sort((a, b) => b.wins - a.wins)[0];
-  add('Day', num(G.day) + (G.dynasty.gen > 1 ? `, ${ordinal(G.dynasty.gen)} generation` : ''));
+  add('Week', num(G.day) + (G.dynasty.gen > 1 ? `, ${ordinal(G.dynasty.gen)} generation` : ''));
   add('Standing', `${TIERS[tier()].name}, ${num(G.fame)} fame`);
   add('Purse', `${num(G.denarii)} denarii`);
   add('Bouts won and lost', `${num(w)} and ${num(l)}${w + l ? ` (${Math.round(100 * w / (w + l))}% won)` : ''}`);
@@ -3722,7 +3723,7 @@ function menuModal() {
     ${item('menusave', 'Save now', inFight ? 'not while a fight is on' : ui.menuMsg || `slot ${slot}${info && info.label ? ', ' + esc(info.label) : ''}: kept at every step`, { off: inFight })}
     ${item('menusaves', 'Saves', inFight ? 'not while a fight is on' : 'load, copy, or begin another campaign', { off: inFight })}
     ${item('menupage', 'Settings', 'sound, music, how fights are shown', { v: 'settings' })}
-    ${item('menupage', 'The house in figures', `day ${G.day}, ${G.tally.wins} won`, { v: 'stats' })}
+    ${item('menupage', 'The house in figures', `week ${G.day}, ${G.tally.wins} won`, { v: 'stats' })}
     ${item('menuhelp', 'Help and keys', 'H')}
     ${typeof cinePlay === 'function' ? item('menupage', 'What you were shown', inFight ? 'not while a fight is on' : 'the opening, and the rest, again', { v: 'shown', off: inFight }) : ''}
     ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}

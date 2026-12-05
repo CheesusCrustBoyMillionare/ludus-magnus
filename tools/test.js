@@ -164,12 +164,12 @@ test('200 days of play keep the books straight', () => game()(function () {
     for (const g of G.roster) if (g.quest) quests++;
     for (const g of G.roster) assert(!g.away || jobById(g.away), g.name + ' is away on a job that does not exist');
     for (const J of G.jobs) assert(J.end > G.day && jobMen(J).length, 'a job outlived its men or its days');
-    assert(!!G.bouts === isGamesDay(), 'bouts exist exactly on games days (day ' + G.day + ')');
+    assert(!!G.bouts === isGamesDay(), 'bouts exist exactly on games weeks (day ' + G.day + ')');
     if (G.bouts) { games++; assert(G.bouts.every(b => boutEnemies(b).length === b.size || b.hunt), 'every bout has its opponents'); }
     for (const g of G.roster) assert(g.hp >= 1 && g.hp <= maxHp(g) && g.fatigue >= 0 && g.fatigue <= 100 && g.morale >= 0 && g.morale <= 100, g.name + ' out of range');
     const bad = badNumber(G); assert(!bad, 'bad number at ' + bad + ' on day ' + G.day);
   }
-  assert(games === gamesNo(G.day) && games >= 22 && games <= 40 && events > 10, 'expected games every fifth day (but for a month each time a greater arena is built) and some events, got ' + games + ' and ' + events);
+  assert(games === gamesNo(G.day) && games >= 22 && games <= 40 && events > 10, 'expected games every fifth week (but for a month each time a greater arena is built) and some events, got ' + games + ' and ' + events);
   assert(sent > 15, 'expected contracts to run, got ' + sent);
   assert(G.houses.every(h => h.roster.length >= 3 && h.roster.length <= 9), 'rival rosters stay stocked');
 }));
@@ -314,7 +314,7 @@ test('visiting houses: a house goes into a code and comes out of it the same, an
   assert(!badNumber(e.house) && Number.isFinite(power(m)) && Object.prototype.brute === undefined, 'nothing in it is not a number, and nothing leaked');
 }));
 
-test('visiting houses: a code is short, says when it is damaged, and one made today is read for good', () => game()(function () {
+test('visiting houses: a code is short, says when it is damaged, and one made this week is read for good', () => game()(function () {
   newGame();
   // the lists a code's numbers point into hold everything the game has, in room enough
   const L = CODE_LISTS, room = { trait: 7, cls: 4, origin: 4, tactic: 3, fit: 4, relic: 6, scar: 2 };
@@ -1024,7 +1024,7 @@ test('the arena: a whole card filled without sending a man twice, and the games 
     const day = G.day, n = G.bouts.length;
     endDay();
     const C = G.cardLog[0];
-    assert(C && C.day === day && C.rows.length === 1 && C.passed === n - 1 && typeof C.rows[0].t === 'string' && C.rows[0].t.length, 'the games day is written down');
+    assert(C && C.day === day && C.rows.length === 1 && C.passed === n - 1 && typeof C.rows[0].t === 'string' && C.rows[0].t.length, 'the games week is written down');
     const s = cardSum(C.rows);
     assert(s.w + s.l === 1 && s.purse === r.purse && s.fame === r.fameGain, 'the day adds up');
     logged++;
@@ -1415,7 +1415,7 @@ test('the quick ways through are closed: a lost final costs fame and a wait, and
   let B = null; for (let i = 0; i < 20 && !(B && B.winner === 1); i++) { G.roster.forEach(g => { g.hp = maxHp(g); g.injury = 0; g.foughtDay = 0; }); B = fight(G.roster.slice(0, 3), boutEnemies(b)); }
   assert(B.winner === 1, 'three novices do not beat the men of the Emperor');
   const fame = G.fame, r = applyBoutResult(b, B, 0, 1);
-  assert(!r.win && !G.won && G.fame === fame - FINAL_LOSS && G.finalBar === G.day + FINAL_WAIT && r.lines.some(l => /summons/.test(l)), 'a lost final: ' + FINAL_LOSS + ' fame, and no summons for ' + FINAL_WAIT + ' days');
+  assert(!r.win && !G.won && G.fame === fame - FINAL_LOSS && G.finalBar === G.day + FINAL_WAIT && r.lines.some(l => /summons/.test(l)), 'a lost final: ' + FINAL_LOSS + ' fame, and no summons for ' + FINAL_WAIT + ' weeks');
   G.fame = FINAL_FAME + 500; G.roster.forEach(g => { g.injury = 0; });
   G.day = b ? G.day + GAMES_EVERY : G.day; genBouts(); assert(!G.bouts.some(x => x.final), 'no summons while Rome is still waiting');
   G.day = G.finalBar + (GAMES_EVERY - G.finalBar % GAMES_EVERY) % GAMES_EVERY; genBouts(); assert(G.bouts.some(x => x.final), 'and then it comes again');
@@ -1488,7 +1488,7 @@ test('festivals: triumph, Saturnalia, the Games of Mars, sponsors, crowns and th
   assert(G.bouts.filter(b => !b.grudge).every(b => !b.death && b.saturn) && G.roster.every(g => g.morale >= 60), 'no blood, and the men are merry');
   const sb = G.bouts.find(b => b.saturn && b.houseId);
   assert(stakesBlock(sb) && !raiseStakes(sb.id), 'the stakes cannot be raised');
-  assert(festToday('saturnalia') && plainPay > 0, 'the festival is today');
+  assert(festToday('saturnalia') && plainPay > 0, 'the festival is this week');
   { const b1 = G.bouts.find(b => b.houseId && b.size === 1), o = winOdds([G.roster[0]], boutEnemies(b1)); G.festival.shown = 'hunt'; const o2 = winOdds([G.roster[0]], boutEnemies(b1)); G.festival.shown = 'saturnalia';
     assert(o.pay > o2.pay, 'the bookmakers pay more'); }
   // the Games of Mars: one duel for each style, and only that style may enter
@@ -1746,7 +1746,7 @@ test('fighter stories: bonds, grief, vows and promises', () => game()(function (
   const fame = G.fame, n = G.roster.length;
   EVENTS.promiseDue.opts[0].run(G.pendingEvent.c);
   assert(G.roster.length === n - 1 && G.fame > fame && !G.roster.includes(c), 'keeping your word frees him and earns fame');
-  assert(Object.keys(EVENTS).every(id => !EVENTS[id].auto || id === 'promiseDue' || id === 'quest' || id === 'errandOffer' || id === 'errandThanks' || EVENTS[id].field || EVENTS[id].wild || id === 'eagleHome' || Object.values(QUESTS).some(Q => Q.finale === id)) && !badNumber(G), 'only promises and matters from the road are raised outside the daily roll');
+  assert(Object.keys(EVENTS).every(id => !EVENTS[id].auto || id === 'promiseDue' || id === 'quest' || id === 'errandOffer' || id === 'errandThanks' || EVENTS[id].field || EVENTS[id].wild || id === 'eagleHome' || Object.values(QUESTS).some(Q => Q.finale === id)) && !badNumber(G), 'only promises and matters from the road are raised outside the weekly roll');
 }));
 
 test('contracts: terms, a name for good work, and asking around', () => game()(function () {
@@ -2393,7 +2393,7 @@ test('the chronicle: what each entry is about, what each day brought, and the wh
   const days = Object.keys(G.dayPurse).map(Number); assert(days.length >= 29 && days.includes(G.day - 1) && G.dayPurse[G.day - 1] === G.denarii && days.every(d => d > G.day - 61), 'the purse is noted at each day\u2019s end');
   // as plain words: day by day, newest first, no markup
   const text = logText([{ d: 1, t: 'Bought <b>a man</b> &mdash; cheap.', k: '' }, { d: 2, t: 'A great day.', k: 'gold' }, { d: 2, t: 'A bad one.', k: 'bad' }]);
-  assert(text.indexOf('Day 2') < text.indexOf('Day 1') && text.includes('* A great day.') && text.includes('- A bad one.') && text.includes('Bought a man - cheap.') && !/[<>]|&mdash;/.test(text), 'the chronicle in plain words: ' + JSON.stringify(text));
+  assert(text.indexOf('Week 2') < text.indexOf('Week 1') && text.includes('* A great day.') && text.includes('- A bad one.') && text.includes('Bought a man - cheap.') && !/[<>]|&mdash;/.test(text), 'the chronicle in plain words: ' + JSON.stringify(text));
 }));
 
 test('the annals: deeds, records, the years, and those who left', () => game()(function () {
@@ -2422,10 +2422,10 @@ test('the annals: deeds, records, the years, and those who left', () => game()(f
   assert(G.alumni.length === 1 && G.alumni[0].name === gone.name && G.alumni[0].why === 'freed' && checkDeeds().some(D => D.id === 'freed'), 'a man freed is on the roll, and it is a deed');
   const dead = G.roster[2]; G.roster = G.roster.filter(x => x !== dead); departed(dead, 'dead');
   assert(G.alumni.length === 1, 'the dead are not among those who left');
-  // the years: a line for each games day
+  // the years: a line for each games week
   G.bouts.forEach(x => { x.done = true; }); G.day = 9; endDay();
-  assert(G.annals.length === 1 && G.annals[0].d === 10 && G.annals[0].f === G.fame && G.annals[0].w === G.tally.wins, 'the games day is written into the years');
-  endDay(); assert(G.annals.length === 1, 'and only games days');
+  assert(G.annals.length === 1 && G.annals[0].d === 10 && G.annals[0].f === G.fame && G.annals[0].w === G.tally.wins, 'the games week is written into the years');
+  endDay(); assert(G.annals.length === 1, 'and only games weeks');
   assert(!badNumber(G), 'the annals left a bad number');
 }));
 
@@ -2549,14 +2549,14 @@ test('the province: with stables the school rides, and better stables turn the h
   assert(box.HORSE_COATS.length >= 5 && src.includes('const mounts = (G.fac && G.fac.stables) | 0;'), 'every man has a beast of a different coat, and it follows the stables');
 });
 
-test('the calendar: games every fifth day, and the arena shut for a month each time fame reaches a greater one', () => game()(function () {
+test('the calendar: games every fifth week, and the arena shut for a month each time fame reaches a greater one', () => game()(function () {
   newGame();
   const days = () => { const on = []; for (let d = 1; d <= 90; d++) if (gamesOn(d)) on.push(d); return on; };
-  assert(days().length === 18 && days().every(d => d % 5 === 0) && !arenaShut() && shutAhead() === null && G.arenaBuilt === 0 && !arenaHold(), 'no month is shut of itself: games on every fifth day, and nothing to see coming');
-  // fame reaches the next arena on a games day: the day is fought out, and the arena is shut from the morrow for thirty days
+  assert(days().length === 18 && days().every(d => d % 5 === 0) && !arenaShut() && shutAhead() === null && G.arenaBuilt === 0 && !arenaHold(), 'no month is shut of itself: games on every fifth week, and nothing to see coming');
+  // fame reaches the next arena on a games week: the day is fought out, and the arena is shut from the morrow for thirty days
   G.day = 20; G.richCard = 25; G.festival = { day: 30, type: 'tourney' }; G.festQueue = null; G.fame = TIERS[1].fame;
-  assert(arenaHold() && !arenaHold() && G.shuts.join() === '21,51' && G.arenaBuilt === 1, 'shut once, from tomorrow, for a month: ' + G.shuts.join());
-  assert(isGamesDay() && !arenaShut() && nextGames() === 55 && nextMarket() === 25 && G.richCard === 55, 'today\'s games stand, the next are after it opens, and what was promised for the next games is kept for them');
+  assert(arenaHold() && !arenaHold() && G.shuts.join() === '21,51' && G.arenaBuilt === 1, 'shut once, from next week, for a month: ' + G.shuts.join());
+  assert(isGamesDay() && !arenaShut() && nextGames() === 55 && nextMarket() === 25 && G.richCard === 55, 'this week\'s games stand, the next are after it opens, and what was promised for the next games is kept for them');
   assert(days().join() === '5,10,15,20,55,60,65,70,75,80,85,90', 'no games while it is shut: ' + days().join());
   assert(days().every((d, i) => gamesNo(d) === i + 1 && gamesDayNo(i + 1) === d) && gamesNo(54) === 4 && gamesNo(4) === 0, 'and they can be counted, there and back');
   assert(gamesOn(G.festival.day) && gamesNo(G.festival.day) % 3 === 0 && G.festival.day > 51, 'the festival is put back to a day with games: ' + G.festival.day);
@@ -2564,7 +2564,7 @@ test('the calendar: games every fifth day, and the arena shut for a month each t
   { const s = shutAhead(), net = upkeep() - stipend();
     assert(net > 0 && s.left === 31 && s.back === 55 && s.days === 35 && s.cost === net * 35, 'from the day it is called: 35 days to the next games, at what a day costs now');
     G.day = 21; assert(arenaShut() && !isGamesDay() && daysToGames() === 34 && daysToMarket() === 4 && arenaOpens() === 51 && shutAhead().left === 30, 'the arena is shut, and says for how long');
-    G.day = 50; assert(isMarketDay() && !isGamesDay() && arenaShut() && daysToGames() === 5 && shutAhead().left === 1, 'market day while it is shut is no games day');
+    G.day = 50; assert(isMarketDay() && !isGamesDay() && arenaShut() && daysToGames() === 5 && shutAhead().left === 1, 'market week while it is shut is no games week');
     G.day = 51; assert(!arenaShut() && daysToGames() === 4 && shutAhead() === null, 'and then it opens'); }
   // fame lost and won back does not shut it again; the next arena does; and one reached while it is shut runs the work a month from then
   G.fame = TIERS[1].fame - 10; assert(!arenaHold()); G.fame = TIERS[1].fame; assert(!arenaHold() && G.shuts.length === 1, 'an arena is built once');
@@ -2575,15 +2575,15 @@ test('the calendar: games every fifth day, and the arena shut for a month each t
   newGame(); while (G.roster.length < 4) G.roster.push(makeGladiator(26));
   G.fame = TIERS[1].fame; G.denarii = 500; endDay(); G.pendingEvent = null; G.reports.length = 0;
   assert(G.day === 2 && arenaShut() && G.shuts.join() === '2,32', 'shut on the morrow of the day the fame was won');
-  assert([1, 90, 91, 180, 181, 271, 360, 361].map(seasonNo).join() === '0,0,1,1,2,3,3,0' && SEASONS.length === 4, 'three months to a season, and the year begins again in spring');
-  // the day itself: a shut arena has its market days, with fresh stock and new work, and no bouts
+  assert([1, 13, 14, 26, 27, 40, 52, 53].map(seasonNo).join() === '0,0,1,1,2,3,3,0' && SEASONS.length === 4, 'thirteen weeks to a season, and the year begins again in spring');
+  // the day itself: a shut arena has its market weeks, with fresh stock and new work, and no bouts
   newGame(); while (G.roster.length < 4) G.roster.push(makeGladiator(26));
   G.shuts = [[31, 61]];
   while (G.day < 34) { G.denarii = 500; endDay(); G.pendingEvent = null; G.reports.length = 0; }
   G.patrons.magistrate = Math.max(G.patrons.magistrate, 12);      // (he must have some favour to lose: now and then a month of play had already brought it to nothing, where it stays, and the day could not be seen to take one from it)
   const stock = G.market.map(m => m.id).join(), work = G.contracts.map(c => c.id).join(), fav = G.patrons.magistrate, years = (G.annals || []).length;
   G.denarii = 500; endDay(); G.pendingEvent = null;
-  assert(G.day === 35 && !G.bouts && !G.tourney, 'no bouts on a market day when the arena is shut');
+  assert(G.day === 35 && !G.bouts && !G.tourney, 'no bouts on a market week when the arena is shut');
   assert(G.market.map(m => m.id).join() !== stock && G.contracts.map(c => c.id).join() !== work && G.patrons.magistrate === fav - 1 && G.annals.length === years + 1, 'but the dealer and the board change, favour fades, and the day is written into the years');
   assert(!missesGames(20) && (G.day = 58, missesGames(8)) && !missesGames(7), 'a man sent out while it is shut misses nothing until the arena opens');
   // festivals fall only on days there are games, every third of them, and every other one is the tournament
@@ -2708,15 +2708,15 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(v.includes('function villageLabels(ov, cv, sc, L)') && css.includes('#vlabels .vl') && v.includes('Math.max(10, Math.round(6 * sc * 10) / 10)'), 'the words on the map are text of the page, and never smaller than can be read');
   assert(y.includes('function dayTurn(ctx, w, h)') && m.includes('ui.turnAt = performance.now();') && v.includes('dayTurn(ctx, 590, 190)'), 'the night goes over both pictures when a day is ended');
   assert(!/max-width: 1000px\) \{ #yard \{ display: none; \} \}/.test(css) && css.includes('#app:not(.noyard) #yard { position: absolute; left: 3px; top: 3px; width: calc(50% - 8px); height: auto; }'), 'a narrow window keeps the picture of the place');
-  // the season in the pictures as on the map; scaffolding on whatever was built today; people who turn to him
+  // the season in the pictures as on the map; scaffolding on whatever was built this week; people who turn to him
   assert(y.includes('const sceneSeason = ()') && y.includes("hillsPaint(made[1], base, deep, seed, se)") && y.includes('function sceneLitter(ctx, T, y, se)') && pl.includes('sceneLitter(ctx, T, y, SE);') && y.includes('sceneLitter(ctx, T, GY, sceneSeason());'), 'the hills and the ground of every picture turn with the season');
   assert(/\[\[0\.5, 0\.7, 0\.87\], \[0\.68, 0\.82, 0\.9\], \[0\.36, 0\.6, 0\.86\], \[0\.38, 0\.66, 0\.88\]\]\[sceneSeason\(\)\]/.test(y), 'and the weather leans with it: spring as it was, a dry summer, a wet autumn');
-  assert(m.includes('(G.works = G.works || {})[v] = G.day;') && m.includes('.smith = G.day;') && y.includes('function worksTick()') && y.includes('if (W[k] < G.day) { D[k] = now; delete W[k]; }') && y.includes('function sceneScaffold(') && y.includes('function sceneDust('), 'what is built today stands in scaffolding, and comes down in dust when the day is ended');
+  assert(m.includes('(G.works = G.works || {})[v] = G.day;') && m.includes('.smith = G.day;') && y.includes('function worksTick()') && y.includes('if (W[k] < G.day) { D[k] = now; delete W[k]; }') && y.includes('function sceneScaffold(') && y.includes('function sceneDust('), 'what is built this week stands in scaffolding, and comes down in dust when the day is ended');
   assert(['barracks', 'infirmary', 'baths', 'stores', 'stables'].every(k => y.includes("school: true, fac: '" + k + "' }")) && v.includes("[['stables', 'eagle'], VIL_STABLE.x") && v.includes('(G.works = G.works || {}).arena = G.day;') && v.includes('G.arenaWas = L;') && p.includes('if (o.works) {'), 'on the school\'s buildings in the yard and on the map, and on an arena that has just been raised');
   assert(pl.includes('if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined') && y.includes('const guestNear = (x, y) =>') && v.includes('const toHim = (x, y) =>'), 'whoever is standing about turns to him when he comes near: in a place, in the yard, and in the street');
   // the second round of looks: walkers round the furniture, a march and a procession, figures that move, doors, an idle master, snow, a card for a man
   assert(pl.includes('const walkY = (x, y) =>') && pl.includes('person(Math.round(x), walkY(x, y),'), 'whoever walks by in a place bears round what stands in his way');
-  assert(v.includes('if (vil.march !== G.day) { vil.march = G.day; vil.marchT = T; }') && v.includes("=== 'funeral' ? 'funeral'") && v.includes('!(G.festival && G.festival.day === G.day)) {'), 'the school is marched to the arena on a games day, and a festival has its procession');
+  assert(v.includes('if (vil.march !== G.day) { vil.march = G.day; vil.marchT = T; }') && v.includes("=== 'funeral' ? 'funeral'") && v.includes('!(G.festival && G.festival.day === G.day)) {'), 'the school is marched to the arena on a games week, and a festival has its procession');
   assert(m.includes('function tickNum(k, v)') && m.includes('id="tkDen"') && m.includes('id="tkFame"') && css.includes('@keyframes tkf'), 'the purse and the fame are seen to move');
   assert(y.includes("const SCENE_DOORS = { market: 'curtain', contracts: 'linen', patrons: 'bronze', chronicle: 'bronze', facilities: 'red', arena: 'portcullis' };"), 'each place opens in its own way');
   assert(y.includes('const guestGlance = T =>') && pl.includes('guestGlance(T) ? -1 : 1') && v.includes('vil.idleT > 4'), 'left with nothing to do, he looks about him');
@@ -2859,7 +2859,7 @@ test('the province: bounties, foraging, scouting and regions made safe', () => g
   const d0 = G.denarii, f0 = G.patrons.magistrate, fame0 = G.fame, B = fight(fieldParty(), G.field.fight.foes, { hunt: true }); B.winner = 0;
   const r = applyWildResult(B);
   assert(r.win && !G.bounty && !bountyLive() && wildSites().length === base && G.denarii >= d0 + b.pay - upkeep() && G.patrons.magistrate > f0 && G.fame > fame0 && wildMap().bounties === 1 && !wildMap().marks.bounty, 'the bounty is paid and gone');
-  // an old bounty lapses, and a new one is posted on a games day
+  // an old bounty lapses, and a new one is posted on a games week
   postBounty(); const old = G.bounty; G.day = old.until + 1;
   assert(!bountyLive() && wildSites().length === base, 'a bounty lapses after twenty days');
   assert(postBounty() && G.bounty !== old && bountyLive(), 'and another is posted');
@@ -2916,7 +2916,7 @@ test('the province: land, fog, days in the field, fights, spoils and the eagle',
   { const days = G.day, n = G.log.length; wildLeave('arena'); assert(!G.field && G.day === days && G.log.length === n, 'in at the arena\'s door: the school is home, no time has passed, and nothing is written of so short a walk');
     assert(wildEnter('arena') && G.field.door === 'arena' && Math.hypot(G.field.x - outPlace('arena').x, G.field.y - outPlace('arena').y) < DOOR_REACH && G.field.armed, 'and out at it again, onto the ground before it');
     G.field.x = 1400; G.field.y = 900; wildFar(); assert(G.field.far && /marches out into the country/.test(G.log[G.log.length - 1].t), 'a march beyond the home ground is written down');
-    G.field.days = 2; wildLeave('rivals'); assert(/comes home at the tavern after 2 days/.test(G.log[G.log.length - 1].t), 'and so is the coming home from it, wherever the school comes in'); }
+    G.field.days = 2; wildLeave('rivals'); assert(/comes home at the tavern after 2 weeks/.test(G.log[G.log.length - 1].t), 'and so is the coming home from it, wherever the school comes in'); }
   G.tally.wins = 1;
   assert(gateOpen() && wildFree() && wildEnter() && G.field && G.field.packs.length > 5, 'then the whole school may march where it likes, and bands roam the country');
   const seen0 = wildExplored();
@@ -3001,10 +3001,10 @@ test('the province: a day passes for each day\'s march', () => game()(function (
   newGame();
   G.day = 7; assert(wildEnter(), 'the gate opens after the first games');
   const d0 = G.day;
-  assert(!wildMarched(MARCH_DAY * 0.6, 1) && G.day === d0, 'most of a day\'s march: still today');
-  assert(marchDays(MARCH_DAY * 0.3) === 0 && marchDays(MARCH_DAY * 0.5) === 1 && marchDays(MARCH_DAY * 2.3) === 2, 'the forecast counts what is left of today');
+  assert(!wildMarched(MARCH_DAY * 0.6, 1) && G.day === d0, 'most of a day\'s march: still this week');
+  assert(marchDays(MARCH_DAY * 0.3) === 0 && marchDays(MARCH_DAY * 0.5) === 1 && marchDays(MARCH_DAY * 2.3) === 2, 'the forecast counts what is left of this week');
   assert(wildMarched(MARCH_DAY * 0.5, 1) && G.day === d0 + 1 && G.field.days === 1, 'the rest of it: night falls and a day passes');
-  assert(Math.abs(G.field.march - MARCH_DAY * 0.1) < 1e-6, 'what was walked past nightfall counts toward tomorrow');
+  assert(Math.abs(G.field.march - MARCH_DAY * 0.1) < 1e-6, 'what was walked past nightfall counts toward next week');
   const m0 = G.field.march; wildMarched(100, 1.25); const road = G.field.march - m0; wildMarched(100, 0.55); const marsh = G.field.march - m0 - road;
   assert(road < 100 && marsh > 100, 'a road is quicker than open ground, and marsh slower');
   assert(pathCost(0, 0, [{ x: 30, y: 40 }]) > 0, 'a path has a cost');
@@ -3248,7 +3248,7 @@ if (!quick) {
     assert(day >= 340 && day <= 600, 'median victory on day ' + day + '; allowed 340-600');
     assert(second <= 45, 'second arena reached on day ' + second + '; expected by day 45');
     assert(rate >= 0.5 && rate <= 0.85, 'bout win rate ' + rate.toFixed(2) + '; allowed 0.50-0.85');
-    return `${won}/${n} campaigns won, median day ${day}, ${Math.round(rate * 100)}% of bouts` + (lots > 1 ? ' (the first lot fell outside its limits, and a second was played)' : '');
+    return `${won}/${n} campaigns won, median week ${day}, ${Math.round(rate * 100)}% of bouts` + (lots > 1 ? ' (the first lot fell outside its limits, and a second was played)' : '');
   });
 
   test('a player who takes no contracts can win, less often', () => {

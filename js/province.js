@@ -3521,7 +3521,7 @@ function drawTown(ctx, T, R, tx, ty, tr, night) {
 // The arena, the temple, the record house and the tavern (OUT_PLACES, in wilds.js) stand outside the town, a bowshot
 // from its east gate. Like the town they are drawn live, because they change: the arena is as great as the school's
 // name has made the games (arenaLevel, in village.js: a pit, a ring of timber, an amphitheatre of stone, the great
-// arena, and that arena dressed for the Emperor), full on a games day and barred in a month without any; your own
+// arena, and that arena dressed for the Emperor), full on a games week and barred in a month without any; your own
 // shrine stands in the temple's precinct as you have built it; and the lamps are lit after dark.
 // Each is drawn from its doorstep (p.x, p.y), which is where the column goes in. o: what the day is (games, shut,
 // lit: lamps showing), and which arena (L) and shrine (shrine) stand.
@@ -3580,7 +3580,7 @@ function drawOutPlace(p, T, R, o) {
       if (!o.shut) for (const q of L === 2 ? [-rx + 2, rx - 3] : [-rx + 2, -Math.round(rx / 2), Math.round(rx / 2) - 1, rx - 3]) flag(x + q, cy - Math.round(ry * Math.sqrt(Math.max(0, 1 - (q * q) / (rx * rx)))) + 2, L === 4 ? (o.games ? gold : purple) : o.games ? '#c23b2e' : '#c9a21e', 6);
       if (L >= 3) for (const sx of [-10, 9]) { R(x + sx, y - 1, 2, 2, '#a39d8a'); R(x + sx, y - 5, 2, 4, L === 4 ? gold : '#d9d2bd'); R(x + sx, y - 6, 2, 1, L === 4 ? '#fff0b0' : '#e4ddc8'); }      // a statue to either side of the gate
     }
-    // What is in it. On a games day the seats fill (the bank of a pit holds few; the great arena, the town) and two
+    // What is in it. On a games week the seats fill (the bank of a pit holds few; the great arena, the town) and two
     // men fight on the sand; on other days a man rakes it. In a month without games nothing stirs.
     if (!o.shut) {
       const sand = L === 0 ? 0.3 : L === 1 ? 0.3 : 0.4;
@@ -3640,7 +3640,7 @@ function drawOutPlace(p, T, R, o) {
     torch(x + 2, y - 1);
   }
 }
-// What each of them shows today.
+// What each of them shows this week.
 function outLook(p) {
   const key = p.key, W = (G && G.works) || {};
   return { L: typeof arenaLevel === 'function' ? arenaLevel() : 2, games: isGamesDay(), shut: key === 'arena' && arenaShut(), shrine: (G.fac && G.fac.shrine) | 0, works: key === 'arena' && (W.arena !== undefined || arenaShut()), shrineWork: W.shrine !== undefined };
@@ -3659,7 +3659,7 @@ function drawOutPlaces(ctx, T, R, inView, night, lamps, snowOn) {
   }
 }
 // Whoever is about them, standing for himself among the travellers and the column (provRec): the school's own men at
-// liberty outside the tavern, a priest on the temple steps, the town going in at the arena on a games day and an old
+// liberty outside the tavern, a priest on the temple steps, the town going in at the arena on a games week and an old
 // watchman at its gate in a month without any, a clerk at the record house door.
 function drawOutFolk(ctx, T, inView, night) {
   if (night > 0.6) return;
@@ -4959,7 +4959,7 @@ function provStep(dt) {
   const moved = Math.hypot(F.x - x0, F.y - y0);
   prov.moving = moved > 0.01;
   prov.still = prov.moving ? 0 : (prov.still || 0) + dt;      // how long it has stood
-  if (moved > 0 && !homeGround(F.x, F.y) && wildMarched(moved, wildPace(F.x, F.y))) {            // a day's march done: night, and tomorrow they go on (a walk under the walls, between the gate and the arena, is no part of a march)
+  if (moved > 0 && !homeGround(F.x, F.y) && wildMarched(moved, wildPace(F.x, F.y))) {            // a day's march done: night, and next week they go on (a walk under the walls, between the gate and the arena, is no part of a march)
     prov.night = performance.now(); SFX.ui('camp'); save();
     fieldDayDone();
     if (!G.field) return;
@@ -5055,9 +5055,9 @@ function siteDanger(s) {
 }
 const siteKnown = s => (!!wildMap().marks[s.id] && !siteDone(s)) || (!!wildMap().seen[s.id] && siteShown(s));
 const COMPASS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
-const daysWord = n => n < 0 ? 'no way there' : n === 0 ? 'there today' : `${n} day${n === 1 ? "'s" : "s'"} march`;
+const daysWord = n => n < 0 ? 'no way there' : n === 0 ? 'there this week' : `${n} week${n === 1 ? "'s" : "s'"} march`;
 // Roughly how long to somewhere, and which way: as the crow flies, so the road may prove longer.
-const wayTo = (x, y) => { const F = G.field, d = Math.hypot(x - F.x, y - F.y), n = marchDays(d); return d < 40 ? 'close by' : `${n === 0 ? 'today' : `about ${n} day${n === 1 ? '' : 's'}`} ${COMPASS[Math.round(Math.atan2(y - F.y, x - F.x) / (Math.PI / 4) + 8) % 8]}`; };
+const wayTo = (x, y) => { const F = G.field, d = Math.hypot(x - F.x, y - F.y), n = marchDays(d); return d < 40 ? 'close by' : `${n === 0 ? 'this week' : `about ${n} week${n === 1 ? '' : 's'}`} ${COMPASS[Math.round(Math.atan2(y - F.y, x - F.x) / (Math.PI / 4) + 8) % 8]}`; };
 // ---------- the hour, out in the country ----------
 // Out here the day is as long as the day's march: dawn when the column sets out fresh, dusk as the march runs out,
 // night when it is spent. dayPart is 0 at dawn and 1 at nightfall.
@@ -5069,7 +5069,7 @@ const hourWord = () => HOURS.find(h => dayPart() < h[0])[1];
 // again in the short night when camp is made.
 function provDark() { const nk = (performance.now() - (prov.night || -1e9)) / CAMP_MS; return Math.max(provSky().night * 2.4, nk >= 0 && nk < 1 ? Math.sin(nk * Math.PI) : 0); }
 function provSky() { return yardSky((((0.05 + dayPart() * 0.6) - 0.2 + 1) % 1) * YARD_DAY); }
-// The dial: the sun on its arc from dawn to dusk, the hour in a word, the day, and what is left of today's march.
+// The dial: the sun on its arc from dawn to dusk, the hour in a word, the day, and what is left of this week's march.
 function provDial(ctx, x, y) {
   const p = dayPart(), camped = performance.now() - (prov.night || -1e9) < CAMP_MS - 300;
   ctx.fillStyle = 'rgba(24,16,10,.82)'; ctx.fillRect(x, y, 96, 27);
@@ -5082,7 +5082,7 @@ function provDial(ctx, x, y) {
   if (camped) { ctx.fillStyle = '#cfd8e8'; ctx.fillRect(cx - 2, cy - 12, 5, 5); ctx.fillStyle = 'rgba(24,16,10,.82)'; ctx.fillRect(cx, cy - 12, 3, 4); }      // a moon, while they sleep
   else { ctx.fillStyle = p > 0.86 ? '#f08a4a' : '#ffd24a'; ctx.fillRect(sx - 2, sy - 2, 5, 5); ctx.fillStyle = '#fff0b0'; ctx.fillRect(sx - 1, sy - 1, 3, 3); }
   provText(ctx, camped ? 'NIGHT' : hourWord(), x + 40, y + 3, p > 0.86 ? '#f0a070' : '#f2e6cc');      // (in the map's own letters, as every word on it is: see LETTER)
-  provText(ctx, `DAY ${G.day}`, x + 40, y + 11, '#a8947a');
+  provText(ctx, `WEEK ${G.day}`, x + 40, y + 11, '#a8947a');
   provText(ctx, 'MARCH', x + 40, y + 19, '#c9b9a0');
   ctx.fillStyle = '#2a2418'; ctx.fillRect(x + 64, y + 19, 28, 5); ctx.fillStyle = p > 0.86 ? '#e2695c' : '#e0aa3e'; ctx.fillRect(x + 64, y + 19, Math.round(28 * (1 - p)), 5);
 }
@@ -5104,7 +5104,7 @@ function marchWord() {
   const F = G.field;
   if (!prov.path || !prov.path.length) return null;
   const n = marchDays(pathCost(F.x, F.y, prov.path)), miss = daysToGames() <= n && n > 0;
-  return { text: `${(prov.dest || 'YOUR MARK').toUpperCase()}: ${n === 0 ? 'THERE TODAY' : `${n} DAY${n === 1 ? '' : 'S'} TO GO, ARRIVING DAY ${G.day + n}`}${miss ? '  -  THE GAMES WILL BE HELD WITHOUT YOU' : ''}`, miss };
+  return { text: `${(prov.dest || 'YOUR MARK').toUpperCase()}: ${n === 0 ? 'THERE THIS WEEK' : `${n} WEEK${n === 1 ? '' : 'S'} TO GO, ARRIVING WEEK ${G.day + n}`}${miss ? '  -  THE GAMES WILL BE HELD WITHOUT YOU' : ''}`, miss };
 }
 // Whatever the mouse is resting on: a known place, the town, or nothing.
 function provHover() {
@@ -5144,7 +5144,7 @@ function hoverLines(hv) {
   if (hv.landmark) return [[[hv.name.toUpperCase(), '#f2e6cc']].concat(loreOf(hv.name) ? [[loreOf(hv.name), taleLore(hv.name) ? '#f5d584' : '#f2e6cc']] : [], [[(hv.dw ? 'It stands in ' : 'A landmark of ') + wildRegion(hv.x, hv.y) + '.', '#d8c8a8']], !hv.dw && landUse(hv.name) && !landUse(hv.name).off ? [['Here: ' + landUse(hv.name).verb.toLowerCase() + (landUse(hv.name).cost ? ' (' + landUse(hv.name).cost + ' denarii)' : '') + '.', '#c9b47e']] : []), 0];
   const done = siteDone(hv), mark = wildMap().marks[hv.id] && !done, dz = siteDanger(hv);
   const lines = [[hv.name.toUpperCase(), mark ? '#f5d584' : '#f2e6cc']];
-  if (done) lines.push([doneWord(hv) + (wildMap().done[hv.id] > 1 ? ' on day ' + wildMap().done[hv.id] : '') + '.' + (SITE_GONE.includes(hv.kind) ? ' Nothing is left here.' : ' The school has been here; there is nothing more to do.'), SITE_GONE.includes(hv.kind) ? '#a8947a' : '#c9b47e']);
+  if (done) lines.push([doneWord(hv) + (wildMap().done[hv.id] > 1 ? ' on week ' + wildMap().done[hv.id] : '') + '.' + (SITE_GONE.includes(hv.kind) ? ' Nothing is left here.' : ' The school has been here; there is nothing more to do.'), SITE_GONE.includes(hv.kind) ? '#a8947a' : '#c9b47e']);
   else { lines.push([SITE_WHAT[hv.kind] || '', '#d8c8a8']); if (mark) lines.push(['Marked: something sent you here.', '#f5d584']); if (!dz) lines.push(['No danger known.', '#9fce86']); }
   lines.push([wayTo(hv.x, hv.y).toUpperCase() + '  -  CLICK TO MARCH THERE', '#a8947a']);
   return [lines, done ? 0 : dz];
@@ -5920,7 +5920,7 @@ function drawProvince(cv, T) {
   // the town, with its gate facing you
   const tx = WILD.TOWN.x, ty = WILD.TOWN.y;
   const dark = prov.darkNow = provDark(), lamps = dark > 0.3 ? Math.min(1, (dark - 0.3) * 3) : 0;      // how dark it is, and how far the lamps are lit (as the windows are: see drawMarks)
-  const gustNow = prov.gustNow = wx.gust || 0;      // how hard it is blowing today: for the smoke, and for the flags on the town
+  const gustNow = prov.gustNow = wx.gust || 0;      // how hard it is blowing this week: for the smoke, and for the flags on the town
   prov.sunNow = provSun(sky, wx);      // how the sun throws a shadow at this hour: for the town's walls, and for everything that is painted by provRec
   const snowOn = prov.landSe === 3 && typeof document !== 'undefined' ? Math.min(1, (wx.white || 0) * 1.5) : 0;      // how far the snow has come on what is drawn afresh (provSnowCap), as it has on the land
   if (inView(tx, ty, 70)) { drawTown(ctx, T, R, tx, ty, tier(), dark);
@@ -6049,7 +6049,7 @@ function drawProvince(cv, T) {
     for (const p of OUT_PLACES) {
       if (!inView(p.x, p.y, 60)) continue;
       const on = hot === p.key || (prov.bound && prov.bound.key === p.key);
-      const text = p.key !== 'arena' ? p.name.toUpperCase() : dg === 0 ? 'ARENA: TODAY' : arenaShut() ? 'ARENA: SHUT' : 'ARENA: ' + dg + ' DAY' + (dg === 1 ? '' : 'S');
+      const text = p.key !== 'arena' ? p.name.toUpperCase() : dg === 0 ? 'ARENA: THIS WEEK' : arenaShut() ? 'ARENA: SHUT' : 'ARENA: ' + dg + ' WEEK' + (dg === 1 ? '' : 'S');
       tag(p.x, p.y + 14, text, on ? '#2a1a0c' : p.key === 'arena' && dg === 0 ? '#f5d584' : '#f2e6cc', on ? '#f5d584' : null);
       if (marks[p.key]) { const m = String(marks[p.key]), w0 = provTextW(text) + 6, bx = Math.round(p.x - w0 / 2) + w0 + 1; const box = () => { R(0, -7, provTextW(m) + 4, 9, '#c23b2e'); provText(ctx, m, 2, -5, '#fff'); };
         ctx.save(); ctx.translate(LU <= 1 ? bx : Math.round(p.x) + (bx - Math.round(p.x)) * LU, p.y + 14); ctx.scale(LU, LU); box(); ctx.restore(); }
@@ -6266,7 +6266,7 @@ function provChart(w, bare) {
     const ls = Math.max(1, Math.round(p / 2)); provText(c, 'N', Math.round(cx - 2.5 * ls), Math.round(cy - r - 0.6 * p) - 7 * ls, INK, 'tall', { k: ls });      // (the chart's words in the map's own letters, a dot of them to half a tile)
     const len = Math.round(marchDay() / 10 * p), x0 = 5 * p, y0 = 174 * p, th = Math.max(2, g * 2);
     R(x0 - 1, y0 - 1, len + 2, th + 2, INK); for (let q = 0; q < 4; q++) R(x0 + Math.round(len * q / 4), y0, Math.round(len * (q + 1) / 4) - Math.round(len * q / 4), th, q % 2 ? INK : '#eadbb6');
-    provText(c, "A DAY'S MARCH", x0, Math.round(y0 - 0.9 * p) - 5 * ls, INK, 'small', { k: ls }); }
+    provText(c, "A WEEK'S MARCH", x0, Math.round(y0 - 0.9 * p) - 5 * ls, INK, 'small', { k: ls }); }
   return (kept[key] = chart);
 }
 // The chart as it lies under the fog in the country itself: a dot of it to two of the country's, so that its ink is of
@@ -6412,11 +6412,11 @@ function placeRows() {
 // A little compass for a place: the needle lies the way it is from where the column stands, and the figure is the days' march.
 function compassHtml(x, y) {
   const F = G.field, d = Math.hypot(x - F.x, y - F.y), n = marchDays(d), near = d < 40, deg = Math.round((Math.atan2(y - F.y, x - F.x) * 180 / Math.PI + 90) / 5) * 5;
-  return `<span class="pcomp ${near ? 'here' : ''}"${tip(near ? 'You are standing at it.' : wayTo(x, y).replace(/^./, c => c.toUpperCase()) + '.')}><span class="ring">${near ? '' : `<i style="transform:rotate(${deg}deg)"></i>`}</span><b class="num">${near ? '&middot;' : n === 0 ? '&lt;1' : n}</b><small>${near ? 'here' : n <= 1 ? 'day' : 'days'}</small></span>`;
+  return `<span class="pcomp ${near ? 'here' : ''}"${tip(near ? 'You are standing at it.' : wayTo(x, y).replace(/^./, c => c.toUpperCase()) + '.')}><span class="ring">${near ? '' : `<i style="transform:rotate(${deg}deg)"></i>`}</span><b class="num">${near ? '&middot;' : n === 0 ? '&lt;1' : n}</b><small>${near ? 'here' : n <= 1 ? 'week' : 'weeks'}</small></span>`;
 }
 function placesHtml() {
   const all = placeRows(), show = placeRoom();
-  if (!all.length) return '<div class="listnote">No place is known yet. Walk on, or spend a day scouting from high ground.</div>';
+  if (!all.length) return '<div class="listnote">No place is known yet. Walk on, or spend a week scouting from high ground.</div>';
   return all.slice(0, show).map(({ st, tag, sub, name, what }) => { const dz = siteDanger(st);
     return `<div class="lrow place" data-act="wildgo" data-v="${st.id}"${tip(`${what ? what + '\n' : ''}${dz ? 'Danger ' + dz + ' of 5. ' : 'No danger known. '}Click to set out for it.`)}>
       ${compassHtml(st.x, st.y)}
@@ -6430,7 +6430,7 @@ function campNowHtml() {
   const hurt = G.roster.filter(g => !g.away && g.injury > 0).length;
   return `<div${tip('The combined strength of your fit men. It is compared with the strength of whatever you meet. A wounded man adds nothing to it.')}><span>Strength</span><b class="num">${yours()} <small>${fit} fit${hurt ? ` &middot; <i class="bad">${hurt} hurt</i>` : ''}</small></b></div>
     <div${tip('How dangerous this region is: what roams it, and how hard its places are. One skull near the town, five in the far corners.')}><span>${wildRegion(F.x, F.y)}</span><b><span class="skulls">${'<i></i>'.repeat(t)}</span> <small>${TIER_WORD[t - 1] || 'no'} danger</small></b></div>
-    <div${tip('How much of today\'s march is left before the day ends. You cover more ground by road, and less through forest, hill and marsh.')}><span>Day's march</span><b class="num ${left < 0.2 ? 'bad' : ''}">${Math.round(left * 100)}% left</b><i class="marchbar ${left < 0.2 ? 'low' : ''}"><i style="width:${Math.round(left * 100)}%"></i></i></div>
+    <div${tip('How much of this week\'s march is left before the week ends. You cover more ground by road, and less through forest, hill and marsh.')}><span>Week's march</span><b class="num ${left < 0.2 ? 'bad' : ''}">${Math.round(left * 100)}% left</b><i class="marchbar ${left < 0.2 ? 'low' : ''}"><i style="width:${Math.round(left * 100)}%"></i></i></div>
     <div${tip('The way back to the town gate from here.')}><span>Home</span><b>${wayTo(WILD.TOWN.x, WILD.TOWN.y)}</b></div>`;
 }
 
@@ -6440,7 +6440,7 @@ function hereHtml() {
   const { u, cost, why } = st, words = landUseWords(u), told = taleLore(n), pic = typeof LAND_SCENES !== 'undefined' && !!LAND_SCENES[n];
   return `<div class="here ${u.changed ? 'changed' : ''}"><div class="hhead"><b>${n}</b><small>${told || LORE[n] || ''}</small></div>
     <div class="hbody"><span>${u.off ? u.off : u.what}${!u.off && words ? ` <i>${words.charAt(0).toUpperCase() + words.slice(1)}.</i>` : ''}</span>
-    ${u.off ? '' : `<button class="mini ${why ? '' : 'primary'}" data-act="landuse" ${why ? 'disabled' : ''}${tip(why || (u.cool > 1 ? `You can use it again after ${u.cool} days.` : 'You can use it once a day.'))}>${u.verb}${cost ? ` &middot; ${cost}` : ''}<span class="key">F</span></button>`}${pic ? `<button class="mini" data-act="landenter"${tip('Go up to it: the place itself, and whoever is there.')}>Go up to it<span class="key">V</span></button>` : ''}</div>${why && !u.off ? `<small class="hwhy">${why}</small>` : ''}</div>`;
+    ${u.off ? '' : `<button class="mini ${why ? '' : 'primary'}" data-act="landuse" ${why ? 'disabled' : ''}${tip(why || (u.cool > 1 ? `You can use it again after ${u.cool} weeks.` : 'You can use it once a week.'))}>${u.verb}${cost ? ` &middot; ${cost}` : ''}<span class="key">F</span></button>`}${pic ? `<button class="mini" data-act="landenter"${tip('Go up to it: the place itself, and whoever is there.')}>Go up to it<span class="key">V</span></button>` : ''}</div>${why && !u.off ? `<small class="hwhy">${why}</small>` : ''}</div>`;
 }
 
 function provFrame(ts) {
@@ -6479,10 +6479,10 @@ function provFrame(ts) {
 // trail of the eagle: each with who asked, where it is, how far, how dangerous, how long is left and what it pays,
 // and a button to set out for it.
 function questsModal() {
-  const F = G.field, M = wildMap(), dn = n => `${n} day${n === 1 ? '' : 's'}`, from = F ? [F.x, F.y] : [WILD.TOWN.x + 22, WILD.TOWN.y];
+  const F = G.field, M = wildMap(), dn = n => `${n} week${n === 1 ? '' : 's'}`, from = F ? [F.x, F.y] : [WILD.TOWN.x + 22, WILD.TOWN.y];
   // how long the march is, by the way the column would actually take
   const march = (x, y) => { const path = wildRoute(from[0], from[1], x, y); return path ? marchDays(pathCost(from[0], from[1], path)) : null; };
-  const far = (x, y, n) => { const dir = F ? wayTo(x, y).replace(/^(today|about \d+ days?) ?/, '') : ''; return n === null ? 'no way there on foot' : `${n === 0 ? 'there today' : n === 1 ? 'a day’s march' : n + ' days’ march'}${dir && dir !== 'close by' ? ' ' + dir : ''}${F ? '' : ' from the gate'}`; };
+  const far = (x, y, n) => { const dir = F ? wayTo(x, y).replace(/^(this week|about \d+ weeks?) ?/, '') : ''; return n === null ? 'no way there on foot' : `${n === 0 ? 'there this week' : n === 1 ? 'a week’s march' : n + ' weeks’ march'}${dir && dir !== 'close by' ? ' ' + dir : ''}${F ? '' : ' from the gate'}`; };
   const go = (id, label) => F && siteById(id) ? `<button class="mini primary" data-act="questgo" data-v="${id}">${label || 'Set out'}</button>` : '';
   const sk = t => t ? `<span class="skulls"${tip(`Danger ${t} of 5.`)}>${'<i></i>'.repeat(t)}</span>` : '';
   const chip = (txt, cls, t) => `<span class="qchip ${cls || ''}"${t ? tip(t) : ''}>${txt}</span>`;
@@ -6494,12 +6494,12 @@ function questsModal() {
   // ---- from the town ----
   { const rows = errands().map(q => {
       const T = ERRANDS[q.tpl], second = T.type === 'rescue' && q.step === 1, mark = second ? q.mark2 : q.mark, x = second ? q.x2 : q.x, y = second ? q.y2 : q.y, left = Math.max(0, q.until - G.day), n = march(x, y), hint = goalHint(T), armed = ui.dropArm === q.id;
-      const what = T.type === 'rescue' ? (second ? 'The trail leads here: there will be a fight.' : 'Ask here which way they were taken.') : T.type === 'fight' ? 'There will be a fight.' : T.type === 'fetch' ? `Search for ${T.thing || 'what was lost'}${q.tries ? ` (looked ${q.tries === 1 ? 'once' : q.tries + ' times'} already)` : ''}.` : T.cost ? `Carry the offering there, and add ${T.cost} denarii of your own.` : T.day ? 'It will take a day there.' : 'Carry it there.';
+      const what = T.type === 'rescue' ? (second ? 'The trail leads here: there will be a fight.' : 'Ask here which way they were taken.') : T.type === 'fight' ? 'There will be a fight.' : T.type === 'fetch' ? `Search for ${T.thing || 'what was lost'}${q.tries ? ` (looked ${q.tries === 1 ? 'once' : q.tries + ' times'} already)` : ''}.` : T.cost ? `Carry the offering there, and add ${T.cost} denarii of your own.` : T.day ? 'It will take a week there.' : 'Carry it there.';
       const chips = clock(left, n) + chip(far(x, y, n)) + (q.tier ? chip(sk(q.tier), 'plain') : '') + chip(`<b class="num">${q.pay}</b> denarii`, 'gold', 'Paid at the fountain in the square, when you are home.') + (q.fame ? chip(`+${q.fame} fame`) : '') + (T.favor ? chip(`${PATRONS[T.favor[0]].name.replace(/^The /, '')} +${T.favor[1]}`, '', 'Favour, when it is paid.') : '')
         + (q.relic ? chip(RELICS[q.relic].name, 'gold', RELICS[q.relic].note) : '') + (hint ? chip(hint, 'gold', 'Doing it this way earns extra pay or fame.') : '') + (T.type === 'rescue' ? chip(second ? 'second of two places' : 'first of two places') : '');
       return { left, html: card('quest', T.title(mark), `for ${q.giver.name}, ${GIVERS[q.giver.kind].what} &middot; ${mark}, ${wildRegion(x, y)}`, chips, `${T.ask(q)}<div class="qnote">${what}${q.boss && T.lead ? ' ' + T.lead(q) : ''}</div>`,
         go('e' + q.id) + `<button class="mini ${armed ? 'primary' : ''}" data-act="questdrop" data-v="${q.id}"${tip('Give up this quest. You lose 1 fame, the same as if you had let the time run out. Press twice to confirm.')}>${armed ? 'Sure?' : 'Give it up'}</button>`, left <= 3 || (n !== null && n >= left)) }; }).sort((u, v) => u.left - v.left);
-    const owe = owed().map(q => card('done', ERRANDS[q.tpl].title(q.mark), `${q.giver.name} is waiting at the fountain in the square`, chip(`<b class="num">${q.owedPay}</b> denarii to collect`, 'gold') + (q.owedFame ? chip(`+${q.owedFame} fame`) : '') + (q.well ? chip('done well', 'gold') : '') + (ERRANDS[q.tpl].next ? chip('has more to say', 'warn', 'The same person has something more to ask.') : '') + chip(`sends it round in ${dn(Math.max(0, 30 - (G.day - q.done)))}`, '', 'If you do not collect it within a month, 80% of it is sent to your steward.'), '', F ? '<button class="mini" data-act="questgo" data-v="home">Go home</button>' : ''));
+    const owe = owed().map(q => card('done', ERRANDS[q.tpl].title(q.mark), `${q.giver.name} is waiting at the fountain in the square`, chip(`<b class="num">${q.owedPay}</b> denarii to collect`, 'gold') + (q.owedFame ? chip(`+${q.owedFame} fame`) : '') + (q.well ? chip('done well', 'gold') : '') + (ERRANDS[q.tpl].next ? chip('has more to say', 'warn', 'The same person has something more to ask.') : '') + chip(`sends it round in ${dn(Math.max(0, 30 - (G.day - q.done)))}`, '', 'If you do not collect it within thirty weeks, 80% of it is sent to your steward.'), '', F ? '<button class="mini" data-act="questgo" data-v="home">Go home</button>' : ''));
     const ask = asksNow().map(q => card('asking', q.giver.name, `${GIVERS[q.giver.kind].what}, waiting by the fountain in the square`, chip(`waits ${dn(Math.max(1, q.leaves - G.day + 1))} more`, q.leaves - G.day <= 0 ? 'warn' : '') + chip('walk up to the fountain to hear it'), '', ''));
     if (rows.length || owe.length || ask.length) groups.push([`From the town <small>${errands().length} of 3 in hand</small>`, owe.concat(rows.map(r => r.html), ask)]); }
   // ---- the Magistrate's bounty ----
@@ -6507,7 +6507,7 @@ function questsModal() {
     groups.push(['The Magistrate', [card('bounty', b.name, `a price on their heads &middot; ${b.region}`, clock(left, n) + chip(far(b.x, b.y, n)) + chip(sk(b.tier), 'plain') + chip(`<b class="num">${b.pay}</b> denarii`, 'gold', 'Paid by the Magistrate when it is done.'), 'Take the school there and deal with them. If the time runs out you lose nothing but the bounty.', go('bounty'), left <= 3 || (n !== null && n >= left))]]); }
   // ---- journeys promised to your own men ----
   { const rows = G.roster.filter(x => x.quest && QUESTS[x.quest.id]).map(g => { const Q = QUESTS[g.quest.id], id = questMarkId(g), st = siteById(id), waited = G.day - g.quest.since, n = st ? march(st.x, st.y) : null, next = 15 - (waited % 15);
-      return card('journey', `${g.name}: ${lower(Q.name)}`, questWhere(g), chip(`promised ${dn(waited)} ago`, waited >= 10 ? 'warn' : '') + (st ? chip(far(st.x, st.y, n)) + (siteDanger(st) ? chip(sk(siteDanger(st)), 'plain') : chip('no fight expected')) : chip('the place is not yet found', 'warn')) + chip(`loses heart in ${dn(next)}`, next <= 3 ? 'warn' : '', 'Every fifteen days he is kept waiting costs him 8 morale.') + (g.quest.heard ? chip('he has told you what it is', 'gold', 'Every cost at the end of his journey is 25% lower.') : '') + (g.away ? chip('away on contract', 'bad') : '') + chip('never deserts, once it is done', 'gold'),
+      return card('journey', `${g.name}: ${lower(Q.name)}`, questWhere(g), chip(`promised ${dn(waited)} ago`, waited >= 10 ? 'warn' : '') + (st ? chip(far(st.x, st.y, n)) + (siteDanger(st) ? chip(sk(siteDanger(st)), 'plain') : chip('no fight expected')) : chip('the place is not yet found', 'warn')) + chip(`loses heart in ${dn(next)}`, next <= 3 ? 'warn' : '', 'Every fifteen weeks he is kept waiting costs him 8 morale.') + (g.quest.heard ? chip('he has told you what it is', 'gold', 'Every cost at the end of his journey is 25% lower.') : '') + (g.away ? chip('away on contract', 'bad') : '') + chip('never deserts, once it is done', 'gold'),
         Q.ask(g, g.quest.mark || 'the place'), st && !g.away ? go(id) : '', waited >= 12); });
     if (rows.length) groups.push(['Promised to your men', rows]); }
   // ---- stories of the places ----
@@ -6521,7 +6521,7 @@ function questsModal() {
       groups.push(['The lost eagle', [card('eagle', 'The eagle of the Seventeenth', st ? `${st.name}, ${wildRegion(st.x, st.y)}` : 'the trail of a lost legion', (st ? chip(far(st.x, st.y, n)) + (siteDanger(st) ? chip(sk(siteDanger(st)), 'plain') : '') : '') + chip(`step ${Math.min(5, M.story)} of 5`) + chip('no time limit'), lead, st ? go(st.id) : '')]]); } }
   // ---- the head of it: what presses ----
   const urgent = errands().filter(q => q.until - G.day <= 3).length + (bountyLive() && G.bounty.until - G.day <= 3 ? 1 : 0), toCollect = owed().reduce((s2, q) => s2 + q.owedPay, 0), promised = errands().reduce((s2, q) => s2 + q.pay, 0) + (bountyLive() ? G.bounty.pay : 0);
-  const head = `<div class="qsum">${urgent ? `<span class="bad"><b class="num">${urgent}</b> will not wait three days</span>` : '<span>nothing presses</span>'}${promised ? `<span><b class="gold num">${promised}</b> denarii promised for what is in hand</span>` : ''}${toCollect ? `<span class="gold"><b class="num">${toCollect}</b> waiting at the fountain</span>` : ''}<span><b class="num">${G.questsDone || 0}</b> done so far</span></div>`;
+  const head = `<div class="qsum">${urgent ? `<span class="bad"><b class="num">${urgent}</b> will not wait three weeks</span>` : '<span>nothing presses</span>'}${promised ? `<span><b class="gold num">${promised}</b> denarii promised for what is in hand</span>` : ''}${toCollect ? `<span class="gold"><b class="num">${toCollect}</b> waiting at the fountain</span>` : ''}<span><b class="num">${G.questsDone || 0}</b> done so far</span></div>`;
   return `<div class="quests"><h2>Quests <small>${F ? 'from where the column stands' : 'from the town gate'}</small></h2>${head}
     ${groups.length ? (() => {
       // The window is read whole: its cards stand two abreast, and when even so they would not fit (about five rows of
@@ -6538,7 +6538,7 @@ function questsModal() {
 function campRow(g) {
   const state = g.injury > 0 ? `<span class="chip red">Wounded ${g.injury}d</span>` : g.fatigue > 75 ? '<span class="chip red">Exhausted</span>' : g.perkPending > 0 ? '<span class="chip gold">Perk</span>' : '';
   const short = g.injury > 0 ? `<i class="bad">${g.injury}d</i>` : g.fatigue > 75 ? '<i class="bad">spent</i>' : '';
-  return `<div class="lrow grow-row ${g.injury > 0 || g.fatigue > 75 ? 'hurt' : g.perkPending > 0 ? 'perk' : ''}" data-act="campsel" data-v="${g.id}"${tip(`${g.name}, ${CLASSES[g.cls].name}, power ${rating(g)}.${g.injury > 0 ? ` Wounded for ${g.injury} more day${g.injury === 1 ? '' : 's'}.` : g.fatigue > 75 ? ' Exhausted.' : g.perkPending > 0 ? ' Has a perk to choose.' : ''}\nHealth ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.\nClick for his dossier.`)}>
+  return `<div class="lrow grow-row ${g.injury > 0 || g.fatigue > 75 ? 'hurt' : g.perkPending > 0 ? 'perk' : ''}" data-act="campsel" data-v="${g.id}"${tip(`${g.name}, ${CLASSES[g.cls].name}, power ${rating(g)}.${g.injury > 0 ? ` Wounded for ${g.injury} more week${g.injury === 1 ? '' : 's'}.` : g.fatigue > 75 ? ' Exhausted.' : g.perkPending > 0 ? ' Has a perk to choose.' : ''}\nHealth ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.\nClick for his dossier.`)}>
     <canvas width="48" height="56" style="width:25px;height:29px" data-portrait="${g.id}"></canvas>
     <div class="grow"><span class="t">${g.name} ${styleMark(g)}</span><small>${CLASSES[g.cls].name} &middot; power ${rating(g)}</small>${short ? `<small class="brief">${short}</small>` : ''}</div>
     <div class="chips">${state}</div>
@@ -6557,15 +6557,15 @@ function renderWilds() {
   const journeys = unseen.map(g => `<div><b>${g.name}</b>: ${questWhere(g)}.</div>`).join('');
   const lead = eagleLead();
   const head = `<div class="camphead"><div class="title"><span>THE PROVINCE</span><span class="hbtns"><button class="mini ${errands().length || owed().length || bountyLive() || talesOpen().length || G.roster.some(g => g.quest) ? 'primary' : ''}" data-act="quests"${tip('Everything the school has been asked to do: quests from the town, the bounty, journeys promised to your men, and the eagle. Key: Q')}>Quests</button><button class="mini" data-act="help"${tip('Help: how the game works, and the keys. Key: H')}>Help</button><button class="mini" data-act="menu"${tip('Settings, saves, statistics of your house, and quitting.' + (typeof escFree === 'function' && !escFree() ? '' : ' Key: Esc'))}>Menu</button></span></div>
-      <div class="stat"${tip('day')}><b>${ic('day')}${G.day}</b><span>Day &middot; ${F.days} out</span></div>
-      <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}${G.denarii}</b><span>${stipend() - upkeep() >= 0 ? '+' : ''}${stipend() - upkeep()} a day</span></div>
-      <div class="stat games"${tip('awaygames')}><b>${ic('games')}${dg === 0 ? 'TODAY' : dg + (dg === 1 ? ' day' : ' days')}</b><span>${dg === 0 ? 'Games, at the arena' : 'Games at the arena'}</span></div></div>`;
+      <div class="stat"${tip('day')}><b>${ic('day')}${G.day}</b><span>Week &middot; ${F.days} out</span></div>
+      <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}${G.denarii}</b><span>${stipend() - upkeep() >= 0 ? '+' : ''}${stipend() - upkeep()} a week</span></div>
+      <div class="stat games"${tip('awaygames')}><b>${ic('games')}${dg === 0 ? 'THIS WEEK' : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${dg === 0 ? 'Games, at the arena' : 'Games at the arena'}</span></div></div>`;
   let body;
   // a man's card is too much for the camp's narrow column: it is laid over the map's edge, as wide as it is at the school
   if (sel) body = `<div class="campman"><div class="row"><button data-act="campback">&laquo; Back to the camp</button></div>${gladDetail(sel)}</div>`;
   else body = `<div class="campnow"><canvas id="wildMini" width="240" height="180" data-act="bigmap"${tip('minimap')} style="cursor:pointer"></canvas><div class="nowlist" id="campNow">${campNowHtml()}</div></div>
       <div class="campbtns four"><button class="primary" data-act="makecamp"${tip('makecamp')}>Make camp<span class="key">E</span></button>
-        <button data-act="scout"${tip(`Spend the day scouting from high ground: the map is uncovered for a long way round${staffLvl('scout') ? ', further for your scout' : '; a scout would see further'}. The men get some rest.`)}>Scout</button>
+        <button data-act="scout"${tip(`Spend the week scouting from high ground: the map is uncovered for a long way round${staffLvl('scout') ? ', further for your scout' : '; a scout would see further'}. The men get some rest.`)}>Scout</button>
         <button data-act="wildgo" data-v="home"${tip('Sends the column back to the town gate by the shortest route, and into the town when it arrives. You can still steer away, or click somewhere else, to change course.')}>Go home<span class="key">R</span></button><button data-act="bigmap"${tip('bigmap')}>${prov.big ? 'Close map' : 'Whole map'}<span class="key">M</span></button></div>
       <div class="outrow"${tip('The four places of the town that stand outside its walls. Click one and the column walks to its door and goes in. It costs no time.')}>${(marks => OUT_PLACES.map(p => `<button class="mini" data-act="wildgo" data-v="${p.key}">${p.name}${marks[p.key] ? ` <i class="vm">${marks[p.key]}</i>` : ''}</button>`).join(''))(villageMarks())}</div>
       ${F.note && F.note.day === G.day && !prov.scene ? `<div class="dealmsg ${F.note.ok ? '' : 'bad'}" style="margin:0 0 6px">${F.note.text}</div>` : ''}
@@ -6575,7 +6575,7 @@ function renderWilds() {
       <div class="pane" data-pane="camp"><div class="subhead"><span>Places known</span><small>click to go</small></div><div class="panel list" id="placeList">${placesHtml()}</div>
       <div class="subhead"><span>The school</span><small>${fieldParty().length} of ${men.length} fit${men.some(g => g.injury > 0) ? ` &middot; <span class="bad">${men.filter(g => g.injury > 0).length} hurt</span>` : ''}${men.some(g => g.perkPending > 0) ? ` &middot; <span class="gold">${men.filter(g => g.perkPending > 0).length === 1 ? 'perk: ' + men.find(g => g.perkPending > 0).name : men.filter(g => g.perkPending > 0).length + ' perks to choose'}</span>` : ''}</small></div>
       <div class="panel list ${men.length > 2 ? 'twoup dense' : ''}">${men.map(campRow).join('') || '<div class="listnote">Nobody is with you.</div>'}</div>
-      <div class="listnote"${tip('fieldrules')}>${Math.round(wildExplored() * 100)}% walked &middot; ${M.cleared} places dealt with &middot; <span class="${safeRegions().length ? 'gold' : ''}"${tip(`A region is safe when every lair and outlaw camp in it has been dealt with. Each safe region pays ${SAFE_TOLL} denarii a day, at home or away, and the family keeps it.\n${Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n')}`)}>${safeRegions().length} of ${Object.keys(regionTally()).length} regions safe${safeRegions().length ? ` (+${SAFE_TOLL * safeRegions().length} a day)` : ''}</span>${M.bounties ? ` &middot; ${M.bounties} bount${M.bounties === 1 ? 'y' : 'ies'} taken` : ''}</div></div>`;
+      <div class="listnote"${tip('fieldrules')}>${Math.round(wildExplored() * 100)}% walked &middot; ${M.cleared} places dealt with &middot; <span class="${safeRegions().length ? 'gold' : ''}"${tip(`A region is safe when every lair and outlaw camp in it has been dealt with. Each safe region pays ${SAFE_TOLL} denarii a week, at home or away, and the family keeps it.\n${Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n')}`)}>${safeRegions().length} of ${Object.keys(regionTally()).length} regions safe${safeRegions().length ? ` (+${SAFE_TOLL * safeRegions().length} a week)` : ''}</span>${M.bounties ? ` &middot; ${M.bounties} bount${M.bounties === 1 ? 'y' : 'ies'} taken` : ''}</div></div>`;
   $('#camp').innerHTML = head + body;
   if (typeof landRender === 'function') landRender();      // the place the column has gone up to, if it has: its picture, and what is to be done there
   prov.dirty = true;

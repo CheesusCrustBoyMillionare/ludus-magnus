@@ -189,7 +189,7 @@ function botQuest(R) {
   const T = ERRANDS[q.tpl], party = fieldParty();
   const dist = Math.hypot(q.x - WILD.TOWN.x, q.y - WILD.TOWN.y) + (T.type === 'rescue' ? Math.hypot(q.x2 - q.x, q.y2 - q.y) : 0), days = Math.max(1, Math.ceil(dist / (marchDay() * 0.85)));
   const back = T.type === 'rescue' ? Math.max(1, Math.ceil(Math.hypot(q.x2 - WILD.TOWN.x, q.y2 - WILD.TOWN.y) / (marchDay() * 0.85))) : days;
-  // a short one is fitted in between two games days; a long one costs a games day, and the bot will pay that once in a while, setting out the morning after the games
+  // a short one is fitted in between two games weeks; a long one costs a games week, and the bot will pay that once in a while, setting out the morning after the games
   const fits = daysToGames() >= days + back + 1, mayMiss = daysToGames() === GAMES_EVERY - 1 && days + back + 1 <= 8 && G.day - (G.lastTrip || -99) >= GAMES_EVERY * 4;
   if (isGamesDay() || (!fits && !mayMiss)) return 0;                                 // only when it can be home again before the games
   if (party.length < Math.min(3, G.roster.length) || party.reduce((n, g) => n + g.hp / maxHp(g), 0) / party.length < 0.6) return 0;      // not until enough of them are fit

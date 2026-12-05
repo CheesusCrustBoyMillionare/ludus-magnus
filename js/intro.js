@@ -35,18 +35,18 @@ const CINE_OPENING = [
   { key: 'ludus', force: { u: 0.035, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
     text: cineMen },
   { key: 'ludus', same: true, title: true, force: { u: 0.035, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
-    text: () => 'There are games every fifth day, and the school is yours.' },
+    text: () => 'There are games every fifth week, and the school is yours.' },
 ];
 
 // The first sight of the arena: shown the first time the lanista of a new house goes in at its door (cineFirst), as it
 // stood that day, whatever it has grown to since. pose: what is made to seem so while a picture is painted, and put
-// back at once (the fame of the school, which is what the arena is built by; and a games day).
+// back at once (the fame of the school, which is what the arena is built by; and a games week).
 const CINE_ARENA = [
   { key: 'arena', force: { u: 0.2, weather: 'clear' }, pose: { fame: 0 }, alt: 'The arena from the street: a fence of split logs, an ox skull over the way in, a man sweeping in front of it.',
     text: () => 'The town calls it the arena. It is a fence of split logs round a pit in a field, with the skull of an ox nailed over the way in.' },
   { key: 'cine_pit', force: { u: 0.1, weather: 'clear' }, alt: 'Inside it, early: the sand, empty benches on a bank of earth, and one man with a rake.',
-    text: () => 'Four days in five there is nobody in it but the man who rakes the sand.' },
-  { key: 'cine_pit_full', force: { u: 0.34, weather: 'clear' }, alt: 'The same pit on a games day: every bench full, and two men with swords circling each other on the sand.',
+    text: () => 'Four weeks in five there is nobody in it but the man who rakes the sand.' },
+  { key: 'cine_pit_full', force: { u: 0.34, weather: 'clear' }, alt: 'The same pit on a games week: every bench full, and two men with swords circling each other on the sand.',
     text: () => 'On the fifth the whole town sits round it. A man who wins here brings home a purse, and the name of his school is spoken; a man who loses may not be brought home at all.' },
   { key: 'arena', force: { u: 0.6, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'A great arena of white stone, four storeys of arches, hung with the purple of the Emperor, and a crowd at its gates.',
     text: () => 'There are greater arenas in greater towns, and the greatest of them is the Emperor\'s. The way to every one is across this sand.' },
@@ -64,7 +64,7 @@ const CINE_SUMMONS = [
   { key: 'arena', force: { u: 0.36, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'The Great Arena: four storeys of white stone hung with purple, and the town at its gates.',
     text: () => 'The Great Arena holds fifty thousand, and the Emperor sits among them.' },
   { key: 'arena', same: true, force: { u: 0.36, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'The Great Arena: four storeys of white stone hung with purple, and the town at its gates.',
-    text: () => `His games are fought on a games day, three of yours against three of his. Rome is slow to send twice for a school it has seen lose: go up when the school is ready, and not before.` },
+    text: () => `His games are fought on a games week, three of yours against three of his. Rome is slow to send twice for a school it has seen lose: go up when the school is ready, and not before.` },
 ];
 // The fall of the house, and the heir: shown when the heir begins (ruinstart, in main.js), between the succession and
 // the first notice of the new house. What it tells is what happened: how the house fell (the creditors, or the cells
@@ -101,7 +101,7 @@ function cineLossList() {
     { key: 'ludus', force: { u: 0.04, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
       text: () => F.n > 0 ? 'In the morning the others trained. Dead men stay dead.' : 'In the morning the yard was empty. Dead men stay dead.' },
     { key: 'ludus', same: true, force: { u: 0.04, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
-      text: () => `${F.name}, ${an(cls)}: ${won}, and ${F.by ? 'killed by ' + F.by : 'lost a long way from the sand'} on day ${F.day}. His urn is in the record house.` },
+      text: () => `${F.name}, ${an(cls)}: ${won}, and ${F.by ? 'killed by ' + F.by : 'lost a long way from the sand'} on week ${F.day}. His urn is in the record house.` },
   ];
 }
 // Every run of pictures there is: what it is called, what the button that ends it says, and its pictures.
@@ -463,7 +463,7 @@ PLACE_SCENES.cine_postern = { wild: true, draw(E) {
 
 // ---------- the pit, from inside it ----------
 // Seen from the sand, looking across at the far side: the fence, the bank of earth behind it with its benches, the way
-// in. Empty, with the man who rakes it; or on a games day, with the town on every bench and two men at work.
+// in. Empty, with the man who rakes it; or on a games week, with the town on every bench and two men at work.
 function cinePit(E, full) {
   const { R, T } = E, ctx = E.ctx(), still = cineStill(), u = cineU(), W = { c: '#7a5a34', d: '#5e4426', l: '#94703f' };
   // the bank the town sits on, and its benches: four rows, each further back and higher

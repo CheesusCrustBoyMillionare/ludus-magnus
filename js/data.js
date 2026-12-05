@@ -81,7 +81,7 @@ const TRAITS = {
   finisher:    { name: 'Finisher',    good: true,  desc: '+25% damage against a foe below a third of his health.' },
   fleet:       { name: 'Fleet of foot', good: true, desc: 'Moves 15% faster and dodges 3% more.' },
   ironwill:    { name: 'Iron will',   good: true,  desc: 'Stuns are 30% shorter, and nets hold him for a third less time.' },
-  mender:      { name: 'Quick to mend', good: true, desc: 'A day of rest restores 30% more health and sheds 20% more fatigue.' },
+  mender:      { name: 'Quick to mend', good: true, desc: 'A week of rest restores 30% more health and sheds 20% more fatigue.' },
   quickstudy:  { name: 'Quick study', good: true,  desc: 'Every use of an ability counts twice towards mastering it.' },
   teacher:     { name: 'Born teacher', good: true, desc: 'When he teaches, his pupils learn a further 15% faster.' },
   darling:     { name: 'The crowd\'s darling', good: true, desc: 'A bout he helps to win earns 20% more fame.' },
@@ -111,6 +111,8 @@ const TRAITS = {
   gravewise:   { name: 'Grave-wise',   good: true, special: true, desc: 'Knows where the dead kept their silver. While he is with the school, ruins and tombs yield 50% more.' },
   reaver:      { name: 'Outlaw-hunter', good: true, special: true, desc: 'Has fought where there is no sand and no rules. +10% damage in any fight outside the arena.' },
   eaglesworn:  { name: 'Eagle-sworn',  good: true, special: true, desc: 'Trains under the eagle of the Seventeenth. +5% damage, and trains 5% faster.' },
+  // brought by one man only, out of a story of the province
+  rooted:      { name: 'Never thrown', good: true, special: true, desc: 'Thirty years of standing where a shaft of marble wanted to go. A blow drives him back half as far, and he shakes off a stun a quarter sooner.' },
 };
 
 // ---------- equipment ----------
@@ -146,12 +148,12 @@ const SMITH_ODDS = [
 const FACILITIES = {
   barracks:  { name: 'Barracks',        desc: 'Cells for your fighters.', effect: l => `Room for ${3 + 2 * l} gladiators` },
   ground:    { name: 'Training ground', desc: 'Posts, weights and a doctore to shout at them.', effect: l => l ? `Every man trains ${20 * l}% faster` : 'Bare sand: no help to training' },
-  infirmary: { name: 'Infirmary',       desc: 'A medicus, clean linen, sour wine.', effect: l => l ? `A day's rest restores ${22 + 8 * l}% of health, wounds mend sooner, the fallen are ${4 * l}% more likely to live` : `A day's rest restores 22% of health` },
-  baths:     { name: 'Baths',           desc: 'Hot water does what the whip cannot.', effect: l => `A day's rest sheds ${30 + 8 * l} fatigue and lifts morale by ${2 + 2 * l}` },
+  infirmary: { name: 'Infirmary',       desc: 'A medicus, clean linen, sour wine.', effect: l => l ? `A week's rest restores ${22 + 8 * l}% of health, wounds mend sooner, the fallen are ${4 * l}% more likely to live` : `A week's rest restores 22% of health` },
+  baths:     { name: 'Baths',           desc: 'Hot water does what the whip cannot.', effect: l => `A week's rest sheds ${30 + 8 * l} fatigue and lifts morale by ${2 + 2 * l}` },
   shrine:    { name: 'Shrine', desc: 'An altar of your own in the Temple precinct, for the gods of the house, and for Nemesis.', effect: l => l ? `Morale settles ${3 * l} higher, and the fallen are ${2 * l}% more likely to live` : 'No shrine: the men pray where they can' },
   stores:    { name: 'Granary & garden', desc: 'Dry storage, a kitchen garden, a pig.', effect: l => l ? `Food costs ${10 * l}% less` : 'Everything is bought at the gate, at the gate\'s price' },
   eagle:     { name: 'Eagle', desc: 'A hunting eagle, kept in a mews at the stables and flown over the column on the march.', effect: l => l ? `In the province you see ${20 * l}% further, and are ${15 * l}% more likely to learn how strong an enemy is before you fight` : 'No bird: the school sees what a man on foot sees' },
-  stables:   { name: 'Stables & carts', desc: 'Mules, a wagon, and a boy who knows the roads.', effect: l => l ? `In the province the column goes ${12 * l}% further in a day` : 'The school marches on its own feet' },
+  stables:   { name: 'Stables & carts', desc: 'Mules, a wagon, and a boy who knows the roads.', effect: l => l ? `In the province the column goes ${12 * l}% further in a week` : 'The school marches on its own feet' },
 };
 // How hard the men are worked. rate: how fast they learn. tire: what a day's drill costs them. morale: where spirits settle.
 const REGIMENS = [
@@ -178,13 +180,14 @@ const TIERS = [
 ];
 const FINAL_FAME = 1100;
 // To be beaten before the Emperor is not forgotten: the summons is withdrawn, and has to be earned again. (Without this
-// the quickest way to win was to go up for it every games day at any odds: see tools/race.js, the plan finalBold.)
+// the quickest way to win was to go up for it every games week at any odds: see tools/race.js, the plan finalBold.)
 const FINAL_LOSS = 120, FINAL_WAIT = 20;      // fame lost, and days before Rome will send again
 const GAMES_EVERY = 5;
-// Every fifth day is market day (the dealer, the smith, the hiring hall and the board of work all change), and a games
-// day too, unless the arena is shut. It is shut for a month each time the school's fame reaches a greater arena, while
+// Every fifth week is market week (the dealer, the smith, the hiring hall and the board of work all change), and a games
+// week too, unless the arena is shut. It is shut for thirty weeks each time the school's fame reaches a greater arena, while
 // that arena is built (see arenaHold, in sim.js).
-const MONTH = 30;
+const MONTH = 30;                 // the weeks the arena is shut for (the name is from when a turn was a day)
+const SEASON = 13;                // weeks to a season: four seasons to a year of fifty-two, beginning in spring (seasonNo, in sim.js)
 
 const ACTIVITIES = { rest: 'Rest', str: 'Train strength', agi: 'Train agility', skl: 'Train skill', spar: 'Spar (needs a doctore)' };
 
@@ -237,10 +240,10 @@ const RANKS = [
 
 const STAFF_ROLES = {
   doctore: { name: 'Doctore', desc: s => `Training +${15 * s}%. Fighters may spar.` },
-  medicus: { name: 'Medicus', desc: s => `Injuries often mend a day sooner (${15 * s}% each day). The fallen are ${3 * s}% more likely to live.` },
-  cook:    { name: 'Cook',    desc: s => `Morale settles ${5 * s} higher. A day's rest restores ${4 * s}% more health.` },
+  medicus: { name: 'Medicus', desc: s => `Injuries often mend a week sooner (${15 * s}% each week). The fallen are ${3 * s}% more likely to live.` },
+  cook:    { name: 'Cook',    desc: s => `Morale settles ${5 * s} higher. A week's rest restores ${4 * s}% more health.` },
   scout:   { name: 'Scout',   desc: s => `Reveals a recruit's talent before you buy${s >= 2 ? ', finds an extra recruit' : ''}${s >= 3 ? ', haggles prices down 10%' : ''}.` },
-  unctor:  { name: 'Unctor',  desc: s => `A day's rest sheds ${5 * s} more fatigue. Training tires ${6 * s}% less.` },
+  unctor:  { name: 'Unctor',  desc: s => `A week's rest sheds ${5 * s} more fatigue. Training tires ${6 * s}% less.` },
   dispensator: { name: 'Dispensator', desc: s => `Keeps the books: food and wages cost ${6 * s}% less.` },
   faber:   { name: 'Armourer', desc: s => `Blades he keeps do ${(0.3 * s).toFixed(1)} more damage, and armour takes ${(0.25 * s).toFixed(2)} more off a blow.` },
 };
@@ -257,7 +260,7 @@ const PATRONS = {
   },
   guild: {
     name: 'The Grain Guild', desc: 'Merchants who like their name shouted in the arena, and gamblers who like to know the result.',
-    perk: () => `A stipend of ${stipend()} denarii a day`,
+    perk: () => `A stipend of ${stipend()} denarii a week`,
   },
   temple: {
     name: 'The Temple of Nemesis', desc: 'Gladiators pray to her. So does the crowd.',
@@ -301,7 +304,7 @@ const FESTIVALS = {
   melee:   { name: 'The Great Melee', blurb: 'A battle restaged with live steel: four or five a side against a single rival house.' },
   funeral: { name: 'Funeral Games', blurb: 'A great man is dead and his heirs honour him in blood. Every bout is to the death, and every purse is far richer.' },
   tourney: { name: 'The Laurel Tournament', blurb: 'Eight fighters, three rounds, one day. The last man standing takes the laurel.' },
-  triumph: { name: 'A Triumph', blurb: 'A general is home from the frontier, and his prisoners are given swords. The captives fight to the death for rich purses, and the dealer sells the survivors 20% cheaper that day.' },
+  triumph: { name: 'A Triumph', blurb: 'A general is home from the frontier, and his prisoners are given swords. The captives fight to the death for rich purses, and the dealer sells the survivors 20% cheaper that week.' },
   saturnalia: { name: 'Saturnalia', blurb: 'The world is turned upside down. No bout is to the death, every bout earns far more fame, the bookmakers pay a quarter more, and the men are given the run of the wine.' },
   mars: { name: 'The Games of Mars', blurb: 'Three rich duels, each open to one way of fighting only: one for strength, one for agility, one for skill. A school with only one kind of man will sit most of it out.' },
 };
@@ -317,7 +320,7 @@ const LEGACY_TREE = {
   purse:  { name: 'The family silver',     cost: [15, 25, 40], desc: l => `Begin with ${50 * l} more denarii.` },
   blood:  { name: 'Good stock',            cost: [15, 30, 45], desc: l => `Your first fighters begin with ${2 * l} more stat points each.` },
   name:   { name: 'The family name',       cost: [20, 40],     desc: l => `Begin with ${25 * l} fame.` },
-  credit: { name: 'A patient creditor',    cost: [15, 30],     desc: l => `${2 * l} more days of grace when in debt.` },
+  credit: { name: 'A patient creditor',    cost: [15, 30],     desc: l => `${2 * l} more weeks of grace when in debt.` },
   cells:  { name: 'Deeds to the cells',    cost: [30],         desc: () => 'The barracks begin one level higher.' },
   yard:   { name: 'The old training yard', cost: [30],         desc: () => 'The training ground begins one level higher.' },
   forge:  { name: 'The family smith',      cost: [35],         desc: () => 'The blacksmith begins one level higher.' },
@@ -325,19 +328,19 @@ const LEGACY_TREE = {
 
 // One of three is offered at each succession and kept for good. Higher tiers are offered to houses that got further.
 const BOONS = {
-  doctore:   { tier: 1, name: 'The old doctore',        desc: 'He trained your father\'s men and will train yours. A journeyman doctore from the first day, unpaid.' },
-  cook:      { tier: 1, name: 'The family cook',        desc: 'A journeyman cook from the first day, unpaid.' },
+  doctore:   { tier: 1, name: 'The old doctore',        desc: 'He trained your father\'s men and will train yours. A journeyman doctore from the first week, unpaid.' },
+  cook:      { tier: 1, name: 'The family cook',        desc: 'A journeyman cook from the first week, unpaid.' },
   magistrate:{ tier: 1, name: 'A friend at the forum',  desc: 'The Magistrate remembers the family. Begin with 20 more of his favour.' },
   guild:     { tier: 1, name: 'An old partnership',     desc: 'The Grain Guild remembers the family. Begin with 20 more of its favour.' },
   temple:    { tier: 1, name: 'A family altar',         desc: 'The Temple remembers the family. Begin with 20 more of its favour.' },
-  grain:     { tier: 1, name: 'A standing grain order', desc: 'Rations cost one denarius less per man each day.' },
+  grain:     { tier: 1, name: 'A standing grain order', desc: 'Rations cost one denarius less per man each week.' },
   blade:     { tier: 1, name: 'An heirloom blade',      desc: 'Your first fighter begins with a C-grade weapon.' },
-  scout:     { tier: 2, name: 'The family\'s eye',      desc: 'A journeyman scout from the first day, unpaid. You always see a recruit\'s talent.' },
+  scout:     { tier: 2, name: 'The family\'s eye',      desc: 'A journeyman scout from the first week, unpaid. You always see a recruit\'s talent.' },
   veteran:   { tier: 2, name: 'A proven man',           desc: 'Your first fighter begins one rank up, with a perk to choose.' },
   bargain:   { tier: 2, name: 'The smith owes a debt',  desc: 'Everything at the blacksmith costs 15% less.' },
   crowd:     { tier: 2, name: 'A name they know',       desc: 'Every victory earns 10% more fame.' },
   third:     { tier: 2, name: 'A cousin\'s fighter',    desc: 'Begin with three fighters, not two.' },
-  medicus:   { tier: 3, name: 'The family physician',   desc: 'A seasoned medicus from the first day, unpaid.' },
+  medicus:   { tier: 3, name: 'The family physician',   desc: 'A seasoned medicus from the first week, unpaid.' },
   laurel:    { tier: 3, name: 'Old glory',              desc: 'Every purse you win is 10% richer.' },
   heirblood: { tier: 3, name: 'Blood of the house',     desc: 'Every fighter who joins your ludus has 8% more health.' },
   panoply:   { tier: 3, name: 'The ancestral panoply',  desc: 'Begin with a B-grade weapon for your first fighter and a B-grade cuirass.' },

@@ -8,9 +8,9 @@ let placeLayer = null, placeMask = null;
 const placeLit = {};      // each place's lamps, hearths and shafts of daylight, as it last said they were (drawPlace)
 const RAR_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b545', '#f0705e'];
 const PLACE_TIPS = {
-  market: 'The slave market. The men on the block are for sale today. The pen holds any man the dealer is keeping for you, and a man on a gold platform is the prize lot, sold by auction.',
+  market: 'The slave market. The men on the block are for sale this week. The pen holds any man the dealer is keeping for you, and a man on a gold platform is the prize lot, sold by auction.',
   smith: 'The forge. The pieces hanging on the wall are what the smith has for sale, coloured by grade. Your armourer works at the bench, and a piece you have commissioned waits under a cloth.',
-  arena: 'The arena, seen from the street. In a month when it is shut the gates are barred, the flags furled and the bookmakers gone. It grows with your fame: first a log fence round the pits, then arches of timber, then stone, and finally the Emperor\'s purple down its walls. On games days the town queues at its gates. The statue is the champion, the wreaths are your festival crowns, and the bookmakers keep their board by the wall.',
+  arena: 'The arena, seen from the street. While it is shut the gates are barred, the flags furled and the bookmakers gone. It grows with your fame: first a log fence round the pits, then arches of timber, then stone, and finally the Emperor\'s purple down its walls. On games weeks the town queues at its gates. The statue is the champion, the wreaths are your festival crowns, and the bookmakers keep their board by the wall.',
   contracts: 'The forum. Each tablet on the board is an offer of work, and a gold one asks for you by name. The carriers tie their mules at the rail on the corner, and the packs by the road belong to your men who are away.',
   patrons: 'The temple. The three fires burn as high as each patron\'s favour. Your own shrine stands to the right of the steps.',
   rivals: 'The tavern. The shields on the wall are the schools of the province, the most renowned first: click one to read about that house. A crown marks the house that holds the championship, and a laurel marks the winner of the last tournament. The bookmaker, under the talk of the town, takes bets on the bouts the houses fight against each other, and there are dice in the corner.',
@@ -451,7 +451,7 @@ function placeGuest(E, tab) {
   } };
 }
 const PLACE_SCENES = {
-  // ---- the slave market: stalls, and the block with today's men on it ----
+  // ---- the slave market: stalls, and the block with this week's men on it ----
   market: { draw(E) {
     const { R, T } = E;
     R(0, 62, 590, 60, '#c9b48a'); R(0, 62, 590, 2, '#e0cfa6');
@@ -479,7 +479,7 @@ const PLACE_SCENES = {
       R(x - 5, 118, 10, 7, '#f1ead8'); R(x - 5, 118, 10, 1, '#c9c0aa'); R(x - 3, 120, 6, 1, '#6b573c'); R(x - 3, 122, 4, 1, '#6b573c');      // a tablet round his neck: his name and price
     });
     E.P(180, 152, 1, { tunic: '#7a2a8a', hair: '#3a2a1c', item: 'staff' });           // the dealer
-    E.sign(296, 76, men.length ? `ON THE BLOCK TODAY: ${G.market.length}` : 'THE BLOCK IS EMPTY', men.length > 0);
+    E.sign(296, 76, men.length ? `ON THE BLOCK THIS WEEK: ${G.market.length}` : 'THE BLOCK IS EMPTY', men.length > 0);
     for (let i = 0; i < 4; i++) E.walker(i, 168 + (i % 2) * 10, i % 2 ? -14 : 17, townsman(i + 2));
     // a third stall, of fruit; a clerk at his table taking the money; and buyers come to look at the block
     stall(110, '#c9a21e', x => { for (let i = 0; i < 7; i++) { R(x + 3 + i * 9, 113, 7, 5, '#8a6a3a'); R(x + 4 + i * 9, 111, 5, 3, ['#c23b2e', '#e3b04a', '#6f9a3a'][i % 3]); R(x + 5 + i * 9, 110, 2, 1, ['#e06a5a', '#f2d06a', '#8ab04a'][i % 3]); } });
@@ -629,7 +629,7 @@ const PLACE_SCENES = {
       for (let i = 0; i < 13; i++) { const bx = 250 + i * 7, by = 82 + Math.round(Math.sin(i / 12 * Math.PI) * 4); R(bx, by, 7, 1, '#3a2a1c'); sceneCloth(E.ctx(), bx + 1, by + 1, 5, 3 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3], sceneSwing(T, bx, E.wx.gust || 0, 0.9), by + 1); }      // (and blown out sideways from its cord when there is a wind)
       for (let i = 0; i < 12; i++) E.P(330 + i * 17 + (i % 2) * 3, 150 + (i % 3) * 8, -1, townsman(i));          // the queue
       E.P(250, 156, 1, { tunic: '#e3b04a', hair: '#2a1c14', apron: '#f1ead8', item: 'ladle' });                  // someone selling hot sausage to it
-      E.sign(295, 78, 'GAMES TODAY', true);
+      E.sign(295, 78, 'GAMES THIS WEEK', true);
     } else {
       E.P(210, 152, 1, { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', sweep: Math.sin(T * 3) > 0 });
       if (shut) { const lx = 392, lh = t === 0 ? 30 : 44, dab = Math.sin(T * 2.2) > 0 ? 1 : 0;
@@ -638,7 +638,7 @@ const PLACE_SCENES = {
         E.P(lx + 5, 124 - lh + 20, 1, { tunic: '#c9b48a', hair: '#2a1c14', skin: TOWN_SKINS[1], item: 'bucket' }); R(lx + 12, 124 - lh - 2 - dab * 3, 2, 5, '#f4f0e4');
         R(lx + 16, 118, 6, 6, '#7a5a34'); R(lx + 16, 118, 6, 1, '#f4f0e4'); }
       for (let i = 0; i < 3; i++) E.walker(i, 164 + i * 8, i % 2 ? -13 : 16, townsman(i + 4));
-      const dg = daysToGames(); E.sign(295, 78, `${arenaShut() ? 'SHUT FOR BUILDING: ' : ''}NEXT GAMES IN ${dg} DAY${dg === 1 ? '' : 'S'}`);
+      const dg = daysToGames(); E.sign(295, 78, `${arenaShut() ? 'SHUT FOR BUILDING: ' : ''}NEXT GAMES IN ${dg} WEEK${dg === 1 ? '' : 'S'}`);
     }
     E.shade(30, 124, 530);
     if (t >= 2) for (let x = 53; x < 540; x += 60) { if (x > 250 && x < 330) continue; const y = 124 - rows * 26 + 12, sc = imperial ? '#e8b545' : '#e8e2d2'; R(x, y + 6, 4, 10, sc); R(x + 1, y + 3, 2, 3, sc); R(x - 1, y + 16, 6, 2, imperial ? '#b6832c' : '#c9c2ae'); }      // statues in the upper arches of a great arena
@@ -665,7 +665,7 @@ const PLACE_SCENES = {
       E.sign(537, 126, n ? `FESTIVAL CROWNS: ${n}` : 'NO FESTIVAL CROWN YET', n > 0); }
     // what the heralds are crying
     if (G.festival && G.festival.day >= G.day && G.festival.day - G.day <= 5) { const left = G.festival.day - G.day, F = FESTIVALS[left === 0 && G.festival.shown ? G.festival.shown : G.festival.type];
-      E.sign(295, 66, `${F.name.toUpperCase()} ${left === 0 ? 'TODAY' : left === 1 ? 'TOMORROW' : 'IN ' + left + ' DAYS'}`, true);
+      E.sign(295, 66, `${F.name.toUpperCase()} ${left === 0 ? 'THIS WEEK' : left === 1 ? 'NEXT WEEK' : 'IN ' + left + ' WEEKS'}`, true);
       if (left > 0) E.P(232, 158, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }
     for (const x of [22, 574]) E.cypress(x, 126, 40);
     E.lamp(258, 110); E.lamp(332, 110);
@@ -882,7 +882,7 @@ const PLACE_SCENES = {
       if (gl >= 3) { const sn = Math.sin(T * 2) > 0.7 ? 1 : 0; R(x - 28, 170, 12, 6, '#e0a8a0'); R(x - 18 , 171 + sn, 5, 4, '#e0a8a0'); R(x - 14, 173 + sn, 2, 2, '#c98880'); R(x - 27, 176, 2, 3, '#c98880'); R(x - 20, 176, 2, 3, '#c98880'); R(x - 29, 169, 1, 2, '#c98880'); }
       E.sign(x + 14, 110, `GRANARY ${E.pips(gl, 3)}`, gl >= 3); }
     E.sign(470, 28, `THE TABLE: ${RATIONS[G.ration].name.toUpperCase()}`);
-    if (G.denarii >= 0) { const net = stipend() - upkeep(); E.sign(392, 108, `${net >= 0 ? '+' : ''}${net} A DAY`, net >= 0); }
+    if (G.denarii >= 0) { const net = stipend() - upkeep(); E.sign(392, 108, `${net >= 0 ? '+' : ''}${net} A WEEK`, net >= 0); }
     E.lamp(228, 110); E.lamp(360, 96);
   } },
 
@@ -895,7 +895,7 @@ const PLACE_SCENES = {
     R(24, 22, 372, 104, '#4a3520'); for (let r = 0; r <= 4; r++) R(24, 22 + r * 26, 372, 3, '#6b4f2c'); for (let c = 0; c <= 12; c++) R(24 + c * 31, 22, 2, 104, '#6b4f2c');
     const scrolls = Math.min(144, Math.floor(G.log.length / 2) + G.day);
     for (let i = 0; i < scrolls; i++) { const cell = i % 48, k = Math.floor(i / 48), cx = 28 + (cell % 12) * 31 + k * 8, cy = 40 - k * 5 + Math.floor(cell / 12) * 26; R(cx, cy, 7, 6, '#f1ead8'); R(cx, cy, 7, 1, '#ffffff'); R(cx + 2, cy + 2, 3, 2, i % 5 ? '#c9c0aa' : '#a02d22'); }
-    E.sign(210, 16, `DAY ${G.day}  -  ${G.tally.wins} WON, ${G.tally.losses} LOST`);
+    E.sign(210, 16, `WEEK ${G.day}  -  ${G.tally.wins} WON, ${G.tally.losses} LOST`);
     // the dead of the house: an urn each, on the shelf by the window
     R(416, 70, 120, 3, '#6b4f2c');
     G.fallen.slice(-9).forEach((f, i) => { const x = 424 + i * 13; R(x - 3, 60, 7, 10, '#5a5e64'); R(x - 2, 57, 5, 3, '#7d8288'); R(x - 3, 63, 7, 1, '#3a3d42'); });

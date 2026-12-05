@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- saving ----------
 // The game autosaves to the current slot after every action. Each slot also keeps one
-// backup, taken on the morning of the most recent games day.
+// backup, taken on the morning of the most recent games week.
 
 const SLOT_COUNT = 5;
 const CURRENT_KEY = 'ludus-magnus-current';
@@ -20,7 +20,7 @@ const slotKey = n => 'ludus-magnus-slot-' + n;
 let slot = 1;
 
 // The house falls when the cells are empty and no man on the block can be paid for (it passes to an heir: see beginRuin). A block with nobody on it is
-// not that: the dealer brings more on the next games day, and a full purse will buy them.
+// not that: the dealer brings more on the next games week, and a full purse will buy them.
 const houseEmpty = () => !G.roster.length && G.market.length > 0 && G.denarii < Math.min(...G.market.map(m => m.price));
 function save() {
   try {
@@ -107,7 +107,7 @@ const logTopic = (e, topic) => !LOG_TOPICS[topic] || LOG_TOPICS[topic].test(Stri
 // The chronicle as plain words, newest day first, for copying out of the game.
 function logText(entries) {
   const out = []; let day = null;
-  for (const e of entries.slice().reverse()) { if (e.d !== day) { day = e.d; out.push((out.length ? '\n' : '') + 'Day ' + e.d); } out.push('  ' + (e.k === 'gold' ? '* ' : e.k === 'bad' ? '- ' : '  ') + String(e.t).replace(/<[^>]+>/g, '').replace(/&mdash;/g, '-').replace(/&middot;/g, '.').replace(/&[a-z]+;/g, ' ')); }
+  for (const e of entries.slice().reverse()) { if (e.d !== day) { day = e.d; out.push((out.length ? '\n' : '') + 'Week ' + e.d); } out.push('  ' + (e.k === 'gold' ? '* ' : e.k === 'bad' ? '- ' : '  ') + String(e.t).replace(/<[^>]+>/g, '').replace(/&mdash;/g, '-').replace(/&middot;/g, '.').replace(/&[a-z]+;/g, ' ')); }
   return out.join('\n');
 }
 function log(text, kind) {
@@ -282,8 +282,8 @@ function mercyBonus() { return 0.04 * G.fac.infirmary + 0.03 * staffLvl('medicus
 // ---- what may be asked of a patron, and what a patron may ask of you ----
 // A petition spends favour for something now. One may be put to each patron between one games and the next, and only
 // by a house he knows well enough to listen to.
-const nextGames = () => { for (let d = G.day + 1; ; d++) if (gamesOn(d)) return d; };      // the next day there are games, after today
-const nextMarket = () => G.day + (GAMES_EVERY - G.day % GAMES_EVERY);                    // the next market day, after today
+const nextGames = () => { for (let d = G.day + 1; ; d++) if (gamesOn(d)) return d; };      // the next day there are games, after this week
+const nextMarket = () => G.day + (GAMES_EVERY - G.day % GAMES_EVERY);                    // the next market week, after this week
 const hottestHouse = () => G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0];
 const PETITIONS = {
   magistrate: [
@@ -292,7 +292,7 @@ const PETITIONS = {
     { id: 'fine', name: 'Have a rival fined', cost: 12, need: 40, desc: 'The house you have the worst feud with loses 25 renown. They will know who asked.',
       block: () => hottestHouse().grudge >= 15 ? '' : 'You have no quarrel worth bringing before him.',
       run: () => { const H = hottestHouse(); H.prestige = Math.max(0, H.prestige - 25); feud(H, 8); return `${houseDef(H.id).name} is found to have broken some ordinance of the games, and pays for it in the forum.`; } },
-    { id: 'levy', name: 'The pick of the prisoners', cost: 15, need: 60, desc: 'A prisoner of war, better than anything on the block, is sent to the market for you at half his price. He goes with the rest on the next market day.',
+    { id: 'levy', name: 'The pick of the prisoners', cost: 15, need: 60, desc: 'A prisoner of war, better than anything on the block, is sent to the market for you at half his price. He goes with the rest on the next market week.',
       block: () => (G.market || []).some(m => m.levy) ? 'The man he sent is at the market still.' : '',
       run: () => { const g = makeGladiator(18 + tier() * 8 + rint(8, 11)); g.gear = emptyGear(); g.bg = 'captive'; BACKGROUNDS.captive.make(g); g.hp = maxHp(g); g.levy = true; g.price = Math.max(5, round5(marketPrice(g) * 0.5)); G.market.unshift(g);
         return `A file of prisoners goes through the town to the mines, and one is taken out of it at the Magistrate's word: ${g.name} of ${g.origin}, a ${CLASSES[g.cls].name}. He is at the market, and the dealer has been told the price: ${g.price} denarii.`; } },
@@ -300,15 +300,15 @@ const PETITIONS = {
   guild: [
     { id: 'advance', name: 'An advance', cost: 8, need: 20, desc: () => `${guildAdvance()} denarii now, against the stipend.`,
       run: () => { const n = guildAdvance(); G.denarii += n; return `A clerk counts ${n} denarii onto the table and writes your name in a long book.`; } },
-    { id: 'grain', name: 'Grain at their cost', cost: 10, need: 35, desc: 'Your men eat for nothing until the next market day.',
-      run: () => { G.grainUntil = nextMarket(); return 'Their carts will stop at your gate first. Until the next market day the barley costs you nothing.'; } },
+    { id: 'grain', name: 'Grain at their cost', cost: 10, need: 35, desc: 'Your men eat for nothing until the next market week.',
+      run: () => { G.grainUntil = nextMarket(); return 'Their carts will stop at your gate first. Until the next market week the barley costs you nothing.'; } },
     { id: 'book', name: 'Their book behind your men', cost: 14, need: 60, desc: 'At the next games every wager you win pays 50% more.',
       run: () => { G.bookUntil = nextGames(); return 'The men who make the odds are told whose money to be generous with. At the next games your wagers are written at a better price.'; } },
   ],
   temple: [
     { id: 'blessing', name: 'A blessing on the school', cost: 10, need: 20, desc: 'Every man\'s morale +15, and the fallen are spared 10% more often at the next games.',
       run: () => { G.roster.forEach(g => { g.morale = clamp(g.morale + 15, 0, 100); }); G.blessed = nextGames(); return 'The priests come with fire and laurel and go round every cell. The men stand straighter for it.'; } },
-    { id: 'heal', name: 'The priests\' care', cost: 12, need: 35, desc: 'Every wound mends two days sooner, and every man is made whole.',
+    { id: 'heal', name: 'The priests\' care', cost: 12, need: 35, desc: 'Every wound mends two weeks sooner, and every man is made whole.',
       block: () => G.roster.some(g => !g.away && (g.injury > 0 || g.hp < maxHp(g))) ? '' : 'Nobody here needs it.',
       run: () => { G.roster.forEach(g => { if (g.away) return; g.injury = Math.max(0, g.injury - 2); g.hp = maxHp(g); }); return 'The temple keeps men who know wounds better than any medicus. They work through the night.'; } },
     { id: 'oracle', name: 'The oracle names a champion', cost: 18, need: 60, desc: 'Your best man who does not already have it gains the trait Favoured of Nemesis for good: the crowd spares him more often when he falls.',
@@ -320,7 +320,7 @@ const guildAdvance = () => 60 + tier() * 60 + stipend() * 3;
 const oracleMan = () => G.roster.filter(g => !g.traits.includes('blessed')).sort((a, b) => statSum(b) - statSum(a))[0] || null;
 // Why a petition cannot be put just now, or nothing if it can.
 function petitionBlock(k, P) {
-  if ((G.petitioned || {})[k] === dealCycle()) return 'You have asked something of them since the last market day.';
+  if ((G.petitioned || {})[k] === dealCycle()) return 'You have asked something of them since the last market week.';
   if (G.patrons[k] < P.need) return `They do not know you well enough yet: it takes ${P.need} favour.`;
   return P.block ? P.block() : '';
 }
@@ -348,8 +348,8 @@ function genRequest() {
   log(`${PATRONS[k].name} asks something of you: ${requestText(G.request)}.`, 'gold');
 }
 function requestText(r) {
-  return r.type === 'wins' ? `win ${r.need} bouts at today's games` : r.type === 'show' ? 'win a bout today that has the crowd on its feet'
-    : r.type === 'stake' ? `put ${r.need} denarii or more on a man of your own today, and win the wager`
+  return r.type === 'wins' ? `win ${r.need} bouts at this week's games` : r.type === 'show' ? 'win a bout this week that has the crowd on its feet'
+    : r.type === 'stake' ? `put ${r.need} denarii or more on a man of your own this week, and win the wager`
     : `an offering of ${r.cost} denarii before the next games`;
 }
 function fulfilRequest(lines) {
@@ -376,7 +376,7 @@ function raiseBlock(role) {
   const st = G.staff[role];
   if (!st) return 'The post is vacant.';
   if (st.skill >= staffMax(role)) return st.skill > 3 ? 'There is no grade above his.' : 'He is a master of his trade already.';
-  if (servedDays(st) < raiseDays(st)) return `He has served ${servedDays(st)} of the ${raiseDays(st)} days it takes.`;
+  if (servedDays(st) < raiseDays(st)) return `He has served ${servedDays(st)} of the ${raiseDays(st)} weeks it takes.`;
   if (G.denarii < raiseCost(st)) return `You are ${raiseCost(st) - G.denarii} denarii short.`;
   return '';
 }
@@ -457,7 +457,7 @@ function rerollPerk(g) {
 const forgetCost = g => 100 + 50 * g.rank;
 function forgetBlock(g, t) {
   if (!g.traits.includes(t) || !perkLearnable(t)) return 'That is not something he was taught.';
-  if (G.forgot === dealCycle()) return 'One man has been set to unlearn something since the last market day. It is slow work.';
+  if (G.forgot === dealCycle()) return 'One man has been set to unlearn something since the last market week. It is slow work.';
   if (G.denarii < forgetCost(g)) return `You are ${forgetCost(g) - G.denarii} denarii short.`;
   return '';
 }
@@ -574,26 +574,26 @@ function tier() {
   return t;
 }
 function capacity() { return 3 + 2 * G.fac.barracks; }
-// The calendar. There are games every fifth day, except while the arena is shut to be rebuilt: when the school's fame
+// The calendar. There are games every fifth week, except while the arena is shut to be rebuilt: when the school's fame
 // reaches a greater arena (TIERS), the old one is shut from the next day for a month while the new is raised. G.shuts
 // lists every time it has been shut, each as [the first day shut, the day it opens]; G.arenaBuilt is the greatest
 // arena that has been raised, so that fame lost and won back does not shut it twice.
 const shutSpan = d => (G.shuts || []).find(s => d >= s[0] && d < s[1]);
 const arenaOpenOn = d => !shutSpan(d);                                            // is the arena open on this day?
 const gamesOn = d => d > 0 && d % GAMES_EVERY === 0 && arenaOpenOn(d);            // are there games on this day?
-const arenaShut = () => !arenaOpenOn(G.day);                                      // today
+const arenaShut = () => !arenaOpenOn(G.day);                                      // this week
 const isMarketDay = () => G.day % GAMES_EVERY === 0;
 const daysToMarket = () => isMarketDay() ? 0 : GAMES_EVERY - (G.day % GAMES_EVERY);
 function isGamesDay() { return gamesOn(G.day); }
 function daysToGames() { for (let n = 0; n <= MONTH * 4; n++) if (gamesOn(G.day + n)) return n; return 0; }
-// Games days are numbered from the first: how many there have been by a given day, and the day the nth falls on (those
-// to come are counted as the calendar stands today).
-const fifths = (a, b) => Math.max(0, Math.floor(b / GAMES_EVERY) - Math.floor((a - 1) / GAMES_EVERY));      // market days from a to b, both counted
+// Games weeks are numbered from the first: how many there have been by a given day, and the day the nth falls on (those
+// to come are counted as the calendar stands this week).
+const fifths = (a, b) => Math.max(0, Math.floor(b / GAMES_EVERY) - Math.floor((a - 1) / GAMES_EVERY));      // market weeks from a to b, both counted
 const gamesNo = d => (G.shuts || []).reduce((n, s) => n - fifths(s[0], Math.min(s[1] - 1, d)), Math.max(0, Math.floor(d / GAMES_EVERY)));
 const gamesDayNo = n => { let d = 0; for (let k = 0; k < n;) { d += GAMES_EVERY; if (gamesOn(d)) k++; } return d; };
-// The day the arena opens again, while it is shut (or is to be shut tomorrow).
+// The day the arena opens again, while it is shut (or is to be shut next week).
 const arenaOpens = () => { const s = shutSpan(G.day) || shutSpan(G.day + 1); return s ? s[1] : G.day; };
-// The school has made its name at a greater arena: the old one is shut from tomorrow while the new is built. (Today's
+// The school has made its name at a greater arena: the old one is shut from next week while the new is built. (This week's
 // games, if there are any, are fought out.) If it is shut already, the work runs a month from now. Whatever was promised
 // for the next games is kept for the first games after it, and the festivals are put back. Looked to at the end of every
 // day, and by the screen whenever it is drawn, so that it is seen the moment the fame is won. True if it has just shut.
@@ -607,12 +607,12 @@ function arenaHold() {
   if (last && last[1] >= from) last[1] = from + MONTH; else G.shuts.push([from, from + MONTH]);
   for (const k of ['richCard', 'bookUntil', 'blessed']) if (G[k] > G.day) G[k] = nextGames();
   if (G.festival && G.festival.day > G.day) { G.festQueue = null; scheduleFestival(); }
-  log(`The school has outgrown its arena. From tomorrow it is shut for ${MONTH} days while the ${TIERS[t].name} is built: no games and no purses until day ${nextGames()}.`, 'gold');
+  log(`The school has outgrown its arena. From next week it is shut for ${MONTH} weeks while the ${TIERS[t].name} is built: no games and no purses until week ${nextGames()}.`, 'gold');
   return true;
 }
-// The wait while the arena is shut (or is to be shut tomorrow): the days left until it opens, the day of the first
-// games after that, and what the wait will cost at today's rate (food and wages less the stipend, for every day from
-// tomorrow to those games). Nothing while it is open. It is with the arena shut that a school is ruined, so the
+// The wait while the arena is shut (or is to be shut next week): the days left until it opens, the day of the first
+// games after that, and what the wait will cost at this week's rate (food and wages less the stipend, for every day from
+// next week to those games). Nothing while it is open. It is with the arena shut that a school is ruined, so the
 // steward speaks of it when it happens (see HINTS in main.js).
 function shutAhead() {
   if (!shutSpan(G.day) && !shutSpan(G.day + 1)) return null;
@@ -621,7 +621,7 @@ function shutAhead() {
 }
 // The seasons, three months to each, for the look of the town and nothing else: the year begins in spring.
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
-const seasonNo = d => Math.floor(((Math.max(1, d) - 1) % (MONTH * 12)) / (MONTH * 3));
+const seasonNo = d => Math.floor(((Math.max(1, d) - 1) % (SEASON * 4)) / SEASON);
 function foodCost() { return G.grainUntil && G.grainUntil > G.day ? 0 : Math.round(G.roster.filter(g => !g.away).length * Math.max(1, RATIONS[G.ration].cost - (boon('grain') ? 1 : 0)) * (1 - 0.1 * facLvl('stores'))); }
 // What the dispensator saves on the day's outgoings.
 function thrift() { return Math.round((foodCost() + wages()) * 0.06 * staffLvl('dispensator')); }
@@ -791,7 +791,7 @@ function tryMan(m) {
   const quick = stars(m.pot[best]) >= 4, slow = stars(m.pot[worst]) <= 2, all = STATS.reduce((n, k) => n + m.pot[k], 0) / STATS.length;
   const said = [quick ? `He takes to ${STAT_NAMES[best].toLowerCase()} as if he had been waiting to be shown.` : `There is nothing in him that will come quickly; ${STAT_NAMES[best].toLowerCase()} is the best of it.`];
   if (slow && worst !== best) said.push(`His ${STAT_NAMES[worst].toLowerCase()} will be slow work.`);
-  said.push(all >= 1.15 ? 'Your doctore says: buy him before somebody else sees this.' : all >= 0.95 ? 'Your doctore says he will do.' : 'Your doctore says he is what he is today, and will not be much more.');
+  said.push(all >= 1.15 ? 'Your doctore says: buy him before somebody else sees this.' : all >= 0.95 ? 'Your doctore says he will do.' : 'Your doctore says he is what he is this week, and will not be much more.');
   return { ok: all >= 0.95, text: said.join(' ') };
 }
 function marketPrice(g) {
@@ -930,7 +930,7 @@ function dealCost(kind, g) {
 }
 // Why a dealing cannot be had just now, or nothing if it can.
 function dealBlock(H, kind, g) {
-  if (H.dealt === dealCycle()) return 'You have already dealt with this house since the last market day.';
+  if (H.dealt === dealCycle()) return 'You have already dealt with this house since the last market week.';
   const cost = dealCost(kind, g);
   if (kind === 'gift' && H.grudge <= 0) return 'There is no quarrel to mend.';
   if (kind === 'spar') {
@@ -946,7 +946,7 @@ function dealBlock(H, kind, g) {
     if (g === houseChampion(H)) return 'No house sells its champion.';
     if (H.roster.length <= 3) return 'They have too few men to part with one.';
     if (G.roster.length >= capacity()) return 'You have no cell free.';
-    if ((G.bouts || []).some(b => !b.done && b.enemyIds && b.enemyIds.includes(g.id))) return 'He is on today\'s card.';
+    if ((G.bouts || []).some(b => !b.done && b.enemyIds && b.enemyIds.includes(g.id))) return 'He is on this week\'s card.';
     if (G.tourney && G.tourney.state !== 'done') return 'Not while the tournament is being fought.';
     if (isWanted(g)) return 'One of your own men has business with him on the sand.';
   }
@@ -980,8 +980,8 @@ function houseDeal(H, kind, gid) {
   if (kind === 'spar') {
     const st = sparStat(H), men = G.roster.filter(x => !x.away && x.injury <= 0); G.denarii -= cost;
     men.forEach(x => { addProg(x, st, 1.5 * x.pot[st]); x.fatigue = clamp(x.fatigue + 15, 0, 100); });
-    log(`Your men train a day against ${def.name}.`);
-    return { ok: true, text: `${def.lanista} opens the yard to you for a day. ${men.length === 1 ? men[0].name + ' comes' : 'Your men come'} home bruised, tired and the better at ${STAT_NAMES[st].toLowerCase()} for it; and each house has had a long look at the other.` };
+    log(`Your men train a week against ${def.name}.`);
+    return { ok: true, text: `${def.lanista} opens the yard to you for a week. ${men.length === 1 ? men[0].name + ' comes' : 'Your men come'} home bruised, tired and the better at ${STAT_NAMES[st].toLowerCase()} for it; and each house has had a long look at the other.` };
   }
   if (kind === 'challenge') {
     H.called = true; feud(H, 10);
@@ -1053,7 +1053,7 @@ function bookSettle(W, L) {
 // Dice: three each, the higher throw takes the stake, and a tied throw is the table's. Three sixes is the Venus, and is paid double.
 const diceLeft = () => { const t = tavern(); return t.diceDay === G.day ? Math.max(0, DICE_THROWS - (t.dice || 0)) : DICE_THROWS; };
 function diceBlock(stake) {
-  if (diceLeft() <= 0) return 'The table has had enough of you for one day.';
+  if (diceLeft() <= 0) return 'The table has had enough of you for one week.';
   if (stake > G.denarii) return `You are ${stake - G.denarii} denarii short.`;
   return '';
 }
@@ -1071,7 +1071,7 @@ function tavernDice(stake) {
 const nightMen = () => G.roster.filter(g => !g.away && g.injury <= 0);
 const nightCost = () => nightMen().length * (NIGHT_HEAD + 4 * tier());
 function nightBlock() {
-  if (tavern().night === dealCycle()) return 'They have already had their night out since the last market day.';
+  if (tavern().night === dealCycle()) return 'They have already had their night out since the last market week.';
   if (G.field) return 'The school is on the road.';
   if (!nightMen().length) return 'You have nobody fit to send.';
   if (nightCost() > G.denarii) return `You are ${nightCost() - G.denarii} denarii short.`;
@@ -1089,7 +1089,7 @@ function tavernNight() {
   } else if (r < 0.4) {
     const hot = hottestHouse(), H = hot && hot.grudge > 0 ? hot : pick(G.houses), g = men[0];
     feud(H, 6); g.injury = Math.max(g.injury, 1); kind = 'brawl';
-    text += ` There were men of ${houseDef(H.id).name} at the next table, and words, and then stools. <b>${g.name}</b> will be a day mending, and the feud is the worse by 6.`;
+    text += ` There were men of ${houseDef(H.id).name} at the next table, and words, and then stools. <b>${g.name}</b> will be a week mending, and the feud is the worse by 6.`;
     addStory(g, `Fought men of ${houseDef(H.id).name} across a tavern table.`);
   } else if (r < 0.58) {
     men.forEach(g => addProg(g, 'skl', 0.5 * g.pot.skl)); kind = 'veteran';
@@ -1273,7 +1273,7 @@ function reforgeBlock(it) {
   if (it.relic) return 'It is one of a kind: no smith can reforge it.';
   if (it.r >= 6) return 'There is no better steel.';
   if (it.r >= forgeMax()) return `This forge can make nothing better than grade ${RARITY[forgeMax()]}. Improve the forge.`;
-  if (reforgesDone() >= reforgeLimit()) return reforgeLimit() > 1 ? 'He has reforged two pieces since the last market day, and that is all even his shop can do.' : 'He has reforged one piece since the last market day, and it is slow work.';
+  if (reforgesDone() >= reforgeLimit()) return reforgeLimit() > 1 ? 'He has reforged two pieces since the last market week, and that is all even his shop can do.' : 'He has reforged one piece since the last market week, and it is slow work.';
   if (G.denarii < reforgeCost(it)) return `You are ${reforgeCost(it) - G.denarii} denarii short.`;
   return '';
 }
@@ -1399,7 +1399,7 @@ function stripGear(g) {
   for (const slot of SLOTS) if (g.gear[slot]) { G.armoury.push(g.gear[slot]); g.gear[slot] = null; }
 }
 
-// The blacksmith's stock changes every games day. A better smith offers more pieces and rarer ones.
+// The blacksmith's stock changes every games week. A better smith offers more pieces and rarer ones.
 function genSmith() {
   const S = G.smith, odds = SMITH_ODDS[S.level];
   if (S.order) { const it = makeItem(S.order.slot, S.order.r, S.order.cls); if (chance(masterChance('order'))) it.mw = true; G.armoury.push(it); log(it.mw ? `The smith has finished your commission, and it is the best thing he has made this year: ${itemName(it)} is on the racks.` : `The smith has finished your commission: ${itemName(it)} is on the racks.`, 'gold'); S.order = null; }
@@ -1556,7 +1556,7 @@ function storyAfterBout(g, f, foes, win, bout, lines) {
 
 const round5 = v => Math.round(v / 5) * 5;
 
-// The festival to come, and the two after it: the town knows its calendar. A festival is every third games day (which is
+// The festival to come, and the two after it: the town knows its calendar. A festival is every third games week (which is
 // every fifteenth day while the arena is open, and none at all while it is shut for building), and every other one the tournament.
 const FEST_GAMES = FESTIVAL_EVERY / GAMES_EVERY;
 function festType(day, prev) {
@@ -1575,7 +1575,7 @@ function scheduleFestival() {
   G.festival = { day, type: q[0].type };
   G.festQueue = q.slice(1);
 }
-// Is this festival being held today?
+// Is this festival being held this week?
 const festToday = type => !!G.festival && G.festival.day === G.day && (G.festival.shown || G.festival.type) === type;
 // Festival crowns won, of every kind.
 const trophies = () => Object.values(G.trophies || {}).reduce((a, b) => a + b, 0);
@@ -1586,7 +1586,7 @@ function sponsorBlock() {
   const F = G.festival;
   if (!F || F.day < G.day) return 'There is no festival to sponsor.';
   if (F.sponsor) return 'Your name is on it already.';
-  if (F.day - G.day > 5) return 'It cannot be sponsored yet: come back in the last five days before the festival.';
+  if (F.day - G.day > 5) return 'It cannot be sponsored yet: come back in the last five weeks before the festival.';
   if (F.day === G.day && (G.bouts || []).some(b => b.done)) return 'The games have begun.';
   if (G.denarii < sponsorCost()) return `You are ${sponsorCost() - G.denarii} denarii short.`;
   return '';
@@ -1893,7 +1893,7 @@ function finishTourneyOffscreen() {
 const boutTitle = b => b.final ? "The Emperor's Games" : b.visit ? 'Visitors &middot; ' + DIFF[b.diff].name : b.captive ? 'Captives &middot; ' + DIFF[b.diff].name : b.style ? `Games of Mars &middot; ${STAT_NAMES[b.style]}` : b.defence ? 'Title defence' : b.title ? 'The championship' : b.novice ? "Novices' duel" : b.grudge ? 'Grudge match' : b.called ? 'Your challenge' : b.vow ? 'A vow to settle' : b.hunt ? 'Beast hunt &middot; ' + DIFF[b.diff].name : b.melee ? 'The great melee'
   : ['Duel', 'Pairs', 'Melee', 'Melee', 'Melee'][b.size - 1] + ' &middot; ' + DIFF[b.diff].name;
 
-// The men who give the best chance in this bout, of those fit to fight today and not spoken for: every team is tried.
+// The men who give the best chance in this bout, of those fit to fight this week and not spoken for: every team is tried.
 // Where two teams stand within a hair of each other, the lighter one goes, and the better men are kept for elsewhere.
 function bestTeamOf(b, taken) {
   const avail = G.roster.filter(g => boutFit(b, g) && !(taken && taken.includes(g.id))), foes = boutEnemies(b);
@@ -1934,7 +1934,7 @@ function cardPlan() {
   const tries = [tryOrder((x, y) => foeMight(y) - foeMight(x)), tryOrder((x, y) => foeMight(x) - foeMight(y)), tryOrder((x, y) => y.purse + y.fame * 5 - x.purse - x.fame * 5)];
   return tries.reduce((best, t) => t.worth > best.worth + 1e-9 ? t : best);
 }
-// What the games day came to, kept once the arena empties.
+// What the games week came to, kept once the arena empties.
 function closeCard() {
   const fought = (G.bouts || []).filter(b => b.res);
   if (!G.bouts || !G.bouts.length) return;
@@ -1966,8 +1966,8 @@ function titleHolder() {
   return (H && H.roster.find(g => g.id === T.gid)) || null;
 }
 const titleYours = () => !!G.title && G.title.house === null && !!titleHolder();
-// From the amphitheatre up there is a champion. A rival who holds it can be challenged each games day;
-// if your man holds it, the best of the others comes for it each games day, and only he may answer.
+// From the amphitheatre up there is a champion. A rival who holds it can be challenged each games week;
+// if your man holds it, the best of the others comes for it each games week, and only he may answer.
 function titleBout(t, bouts, booked) {
   if (t < 1) return;
   const strongest = () => { let best = null; for (const H of G.houses) for (const g of H.roster) if (!booked.has(g.id) && (!best || statSum(g) > statSum(best.g))) best = { g, H }; return best; };
@@ -1980,7 +1980,7 @@ function titleBout(t, bouts, booked) {
   const T = G.title;
   if (T.house !== null) {
     const c = titleHolder();
-    if (booked.has(c.id)) return;                 // he is answering a challenge or a grudge today
+    if (booked.has(c.id)) return;                 // he is answering a challenge or a grudge this week
     booked.add(c.id);
     bouts.push({ id: ++G.nextId, size: 1, diff: 'hard', death: false, title: true, done: false, houseId: T.house, house: houseDef(T.house).name, enemyIds: [c.id],
       purse: round5(PURSE[t] * 2.2), fame: Math.round(FAME[t] * 2.2) });
@@ -2140,7 +2140,7 @@ function trainRate(g) {
 // ---- teaching, sparring partners, the doctore's own judgement, and days when it all comes right ----
 const TEACH_RANK = 2;                 // a Veteranus or better may be set to teach
 const canTeach = g => g.rank >= TEACH_RANK;
-// The men teaching today: here, whole, and of the rank for it.
+// The men teaching this week: here, whole, and of the rank for it.
 const teachers = () => G.roster.filter(t => !t.away && t.injury <= 0 && t.activity === 'teach' && canTeach(t));
 // What a teacher adds to one man's work on one skill: nothing unless he is clearly the better at it. Only the best teacher counts.
 function teachBonus(g, st) {
@@ -2154,9 +2154,9 @@ function sparBonus(g) {
   if (!others.length) return 0.85;
   return others.some(o => statSum(o) > statSum(g)) ? 1.15 : 1;
 }
-// The chance that today is one of the days when everything comes right: better in good spirits, none in poor.
+// The chance that this week is one of the days when everything comes right: better in good spirits, none in poor.
 const breakChance = g => g.morale < 50 ? 0 : 0.03 + 0.04 * (g.morale - 50) / 50;
-// What the doctore would set a man to today, if it were left to him: rest when he needs it and before the games,
+// What the doctore would set a man to this week, if it were left to him: rest when he needs it and before the games,
 // otherwise the skill he learns fastest that still has room to grow.
 function doctorePick(g) {
   if (g.injury > 0) return 'rest';
@@ -2206,7 +2206,7 @@ function endDay() {
     } else {
       const spar = g.activity === 'spar';
       let m = trainRate(g) * (spar ? sparBonus(g) : 1);
-      if (chance(breakChance(g))) { m *= 2.5; g.morale = clamp(g.morale + 4, 0, 100); log(`${g.name} has a day when everything comes right: he learns in one what takes most men three.`, 'good'); }
+      if (chance(breakChance(g))) { m *= 2.5; g.morale = clamp(g.morale + 4, 0, 100); log(`${g.name} has a week when everything comes right: he learns in one what takes most men three.`, 'good'); }
       for (const st of (spar ? STATS : [g.activity])) {
         if (addProg(g, st, m * g.pot[st] * (spar ? 0.32 : 1) * (1 + teachBonus(g, st)))) log(`${g.name}'s ${STAT_NAMES[st].toLowerCase()} rises to ${g.stats[st]}.`, 'good');
       }
@@ -2218,7 +2218,7 @@ function endDay() {
       g.hp += mh * 0.06;
       if (g.fatigue > 75 && chance(0.12)) {
         g.injury = Math.round(rint(2, 4) * (g.traits.includes('frail') ? 1.5 : 1));
-        log(`${g.name}, worked past exhaustion, tears a muscle. Out for ${g.injury} day${g.injury === 1 ? "" : "s"}.`, 'bad');
+        log(`${g.name}, worked past exhaustion, tears a muscle. Out for ${g.injury} week${g.injury === 1 ? "" : "s"}.`, 'bad');
       }
     }
     const target = Math.min(100, moraleBase(G.ration));
@@ -2232,7 +2232,7 @@ function endDay() {
     const sp = G.roster.filter(g => !g.away && g.injury <= 0 && g.activity === 'spar');
     if (sp.length >= 2 && chance(0.03 * (sp.length - 1))) {
       const a = pick(sp), b = pick(sp.filter(x => x !== a)), type = chance(0.5) ? 'friend' : 'rival';
-      if (b && makeBond(a, b, type)) log(type === 'friend' ? `${a.name} and ${b.name}, sparring day after day, have become friends.` : `${a.name} and ${b.name} have stopped pulling their blows when they spar. There is something between them now.`, type === 'friend' ? 'good' : '');
+      if (b && makeBond(a, b, type)) log(type === 'friend' ? `${a.name} and ${b.name}, sparring week after week, have become friends.` : `${a.name} and ${b.name} have stopped pulling their blows when they spar. There is something between them now.`, type === 'friend' ? 'good' : '');
     }
   }
   G.denarii += stipend() - upkeep();
@@ -2241,7 +2241,7 @@ function endDay() {
   if (G.denarii < 0) {
     G.debtDays++;
     G.roster.forEach(g => { g.morale = clamp(g.morale - 5, 0, 100); });
-    log(`The ludus is in debt (day ${G.debtDays} of ${graceDays()} before the creditors come).`, 'bad');
+    log(`The ludus is in debt (week ${G.debtDays} of ${graceDays()} before the creditors come).`, 'bad');
     if (G.debtDays >= graceDays()) beginRuin();
   } else G.debtDays = 0;
 
@@ -2265,17 +2265,17 @@ function endDay() {
   G.day++;
   if (G.festival.day < G.day) scheduleFestival();
   if (typeof rollAsks === 'function') rollAsks();      // somebody new at the fountain, perhaps (wilds.js)
-  if (G.festival.day - G.day === 5) log(`Heralds cry it through the town: ${FESTIVALS[G.festival.type].name}, in five days.`, 'gold');
-  // Every fifth day is market day; unless the arena is shut for building, it is a games day as well.
+  if (G.festival.day - G.day === 5) log(`Heralds cry it through the town: ${FESTIVALS[G.festival.type].name}, in five weeks.`, 'gold');
+  // Every fifth week is market week; unless the arena is shut for building, it is a games week as well.
   if (isMarketDay()) for (const k in G.patrons) G.patrons[k] = Math.max(0, G.patrons[k] - 1);
   if (isGamesDay()) { genRequest(); genBouts(); checkWishes(); } else { G.bouts = null; G.tourney = null; }
   if (isMarketDay()) {
     genMarket(); genHires(); genSmith(); genContracts(); postBounty();
-    (G.annals = G.annals || []).push({ d: G.day, f: G.fame, c: G.denarii, w: G.tally.wins, l: G.tally.losses }); if (G.annals.length > 80) G.annals.shift();      // where the house stood, each market day
-    if (isGamesDay()) log(G.field ? `Games are held today at the ${TIERS[tier()].name}, and your school is out in the country.` : `Games are held today at the ${TIERS[tier()].name}. Fresh stock at the market.`, G.field ? 'bad' : 'gold');
-    else log('Market day. The arena is shut for the building, but there is fresh stock at the market and new work on the board.', 'gold');
+    (G.annals = G.annals || []).push({ d: G.day, f: G.fame, c: G.denarii, w: G.tally.wins, l: G.tally.losses }); if (G.annals.length > 80) G.annals.shift();      // where the house stood, each market week
+    if (isGamesDay()) log(G.field ? `Games are held this week at the ${TIERS[tier()].name}, and your school is out in the country.` : `Games are held this week at the ${TIERS[tier()].name}. Fresh stock at the market.`, G.field ? 'bad' : 'gold');
+    else log('Market week. The arena is shut for the building, but there is fresh stock at the market and new work on the board.', 'gold');
   }
-  if ((G.shuts || []).some(s => s[1] === G.day)) log(`The scaffolding is down, and the ${TIERS[tier()].name} opens today: games every fifth day, as before.`, 'gold');
+  if ((G.shuts || []).some(s => s[1] === G.day)) log(`The scaffolding is down, and the ${TIERS[tier()].name} opens this week: games every fifth week, as before.`, 'gold');
 
   if (houseEmpty()) beginRuin('empty');
   if (!G.over && !G.ruin) jobsTick();
@@ -2307,7 +2307,7 @@ const SCAR_KINDS = ['cut', 'deep', 'claw', 'arm'];
 const CODE_LISTS = {
   trait: ['brute', 'quick', 'ironhide', 'showy', 'keen', 'disciplined', 'tireless', 'bloodthirsty', 'lionheart', 'lazy', 'frail', 'nervous', 'guarded', 'ironlungs', 'thickskin', 'killer', 'steady',
     'duelist', 'shieldmate', 'opener', 'finisher', 'fleet', 'ironwill', 'mender', 'quickstudy', 'teacher', 'darling', 'testudo', 'undershield', 'longnet', 'longreach', 'twinfury', 'laureate',
-    'heirblood', 'embittered', 'beastslayer', 'travelled', 'watchful', 'pitfighter', 'drillmaster', 'blessed', 'atpeace', 'bloodoath', 'twoshares', 'provider', 'oldschool', 'gravewise', 'reaver', 'eaglesworn'],
+    'heirblood', 'embittered', 'beastslayer', 'travelled', 'watchful', 'pitfighter', 'drillmaster', 'blessed', 'atpeace', 'bloodoath', 'twoshares', 'provider', 'oldschool', 'gravewise', 'reaver', 'eaglesworn', 'rooted'],
   cls: ['murmillo', 'thraex', 'retiarius', 'hoplomachus', 'dimachaerus'],
   origin: ['Gaul', 'Thrace', 'Numidia', 'Germania', 'Hispania', 'Greece', 'Britannia', 'Syria'],
   tactic: ['balanced', 'aggressive', 'defensive', 'showman'],
@@ -2376,7 +2376,7 @@ const visitorOf = id => (G.visitors || []).find(x => x.id === id) || null;
 // The name your house goes by in another player's game: one you have given it, or else the campaign's.
 function houseName() { return G.dynasty.house || cleanName(G.label, VISIT.NAME) || 'A distant ludus'; }
 function nameHouse(s) { G.dynasty.house = cleanName(s, VISIT.NAME); save(); }
-// The men a code carries: the best the house has, whatever state they are in today. They arrive rested and whole.
+// The men a code carries: the best the house has, whatever state they are in this week. They arrive rested and whole.
 const codeMen = () => G.roster.slice().sort((a, b) => statSum(b) - statSum(a) || a.id - b.id).slice(0, VISIT.MEN);
 // Your house as a code, or nothing if there is nobody to send. What is written, and in how many bits, is the format:
 // unpackHouse reads it back in the same order, and neither may change without the other and a new number after 'LM'.
@@ -2516,8 +2516,8 @@ function admitHouse(text) {
   const X = { id, uid: h.uid, name: h.name, col: col[0], colD: col[1], day: h.day, fame: h.fame, men: h.men,
     slain: old ? old.slain : [], won: old ? old.won : 0, lost: old ? old.lost : 0, last: old ? old.last : 0 };
   if (old) G.visitors[G.visitors.indexOf(old)] = X; else G.visitors.push(X);
-  const text2 = old ? `${X.name} comes to town again: ${n} ${n === 1 ? 'man' : 'men'}, as they stood on day ${X.day} of their own game.`
-    : `${X.name} has taken lodgings in the town: ${n} ${n === 1 ? 'man' : 'men'}, as they stood on day ${X.day} of their own game. They will be on the card at the next games.`;
+  const text2 = old ? `${X.name} comes to town again: ${n} ${n === 1 ? 'man' : 'men'}, as they stood on week ${X.day} of their own game.`
+    : `${X.name} has taken lodgings in the town: ${n} ${n === 1 ? 'man' : 'men'}, as they stood on week ${X.day} of their own game. They will be on the card at the next games.`;
   log(text2);
   save();
   return { ok: true, id, text: text2 };
@@ -2587,17 +2587,17 @@ function applyBoutResult(bout, B, wager, pay, kind) {
       if (f.hp > 0) {
         g.hp = Math.max(1, Math.round(f.hp));
         g.injury = rint(1, 3); addScar(g, 'cut');
-        lines.push(`<b>${g.name}</b> yields, and the crowd lets him live. Wounded for ${g.injury} day${g.injury === 1 ? "" : "s"}.`);
+        lines.push(`<b>${g.name}</b> yields, and the crowd lets him live. Wounded for ${g.injury} week${g.injury === 1 ? "" : "s"}.`);
       } else {
       g.hp = Math.max(1, Math.round(maxHp(g) * 0.1));
       g.injury = Math.max(1, Math.round(rint(3, 7) * (g.traits.includes('frail') ? 1.5 : 1)) - G.fac.infirmary); addScar(g, bout.hunt ? 'claw' : 'deep');
-      lines.push(`<b>${g.name}</b> ${bout.hunt ? 'is dragged clear by the handlers, badly mauled' : 'falls, but the crowd grants mercy'}. Wounded for ${g.injury} day${g.injury === 1 ? "" : "s"}.`);
+      lines.push(`<b>${g.name}</b> ${bout.hunt ? 'is dragged clear by the handlers, badly mauled' : 'falls, but the crowd grants mercy'}. Wounded for ${g.injury} week${g.injury === 1 ? "" : "s"}.`);
       }
     } else {
       g.hp = Math.max(1, Math.round(f.hp));
       if (f.hamstrung || f.armWound) {
         g.injury = rint(1, 2); addScar(g, f.armWound ? 'arm' : 'cut');
-        lines.push(`<b>${g.name}</b> carries a wound out of the arena. Resting for ${g.injury} day${g.injury === 1 ? "" : "s"}.`);
+        lines.push(`<b>${g.name}</b> carries a wound out of the arena. Resting for ${g.injury} week${g.injury === 1 ? "" : "s"}.`);
       }
     }
     if (win) { g.wins++; g.morale = clamp(g.morale + 10, 0, 100); }
@@ -2672,7 +2672,7 @@ function applyBoutResult(bout, B, wager, pay, kind) {
       G.title = { house: null, gid: man.id, name: man.name, defences: 0 };
       if (G.roster.includes(man)) addStory(man, 'Took the championship of the arena.');
       favor('magistrate', 3);
-      lines.push(`<span class="gold"><b>${man.name}</b> is champion of the arena. Every games day now, the best of the others will come to take it from him.</span>`);
+      lines.push(`<span class="gold"><b>${man.name}</b> is champion of the arena. Every games week now, the best of the others will come to take it from him.</span>`);
     } else if (win) {
       G.title.defences++;
       lines.push(`<span class="gold"><b>${man.name}</b> keeps the championship: ${G.title.defences} defence${G.title.defences === 1 ? '' : 's'} made.</span>`);
@@ -2702,7 +2702,7 @@ function applyBoutResult(bout, B, wager, pay, kind) {
   bout.res = { win, purse, fame: fameGain, bet: wager ? wagerGain - wager : 0, men: mine.map(f => f.g.name), dead: dead.map(g => g.name), kills, exc: Math.round(avgExc * 100) };
   if (bout.tourney) advanceTourney(win, lines);
   if (bout.final && win) G.won = true;
-  if (bout.final && !win) { const drop = Math.min(G.fame, FINAL_LOSS); G.fame -= drop; G.finalBar = G.day + FINAL_WAIT; lines.push(`<span class="bad">Beaten before the Emperor. Rome is slow to send twice for a school it has seen lose: <b class="num">${drop}</b> fame is gone, and no summons will come for ${FINAL_WAIT} days, however the school stands by then.</span>`); log(`Beaten at the Emperor's Games: ${drop} fame lost, and no summons for ${FINAL_WAIT} days.`, 'bad'); }
+  if (bout.final && !win) { const drop = Math.min(G.fame, FINAL_LOSS); G.fame -= drop; G.finalBar = G.day + FINAL_WAIT; lines.push(`<span class="bad">Beaten before the Emperor. Rome is slow to send twice for a school it has seen lose: <b class="num">${drop}</b> fame is gone, and no summons will come for ${FINAL_WAIT} weeks, however the school stands by then.</span>`); log(`Beaten at the Emperor's Games: ${drop} fame lost, and no summons for ${FINAL_WAIT} weeks.`, 'bad'); }
   if (win) {                                  // what goes in the book of records
     const who = mine.map(f => f.g.name).join(' & ');
     setRecord('purse', purse, who, bout.house, true); setRecord('fame', fameGain, who, bout.house, true); setRecord('wager', wagerGain, who, bout.house, true);
@@ -2723,7 +2723,7 @@ const gn = id => { const g = byId(id); return g ? g.name : 'someone'; };
 const evMor = (g, d) => { if (g) g.morale = clamp(g.morale + d, 0, 100); };
 const evAllMor = d => G.roster.forEach(g => evMor(g, d));
 const evTire = (g, d) => { if (g) g.fatigue = clamp(g.fatigue + d, 0, 100); };
-const evDays = n => `${n} day${n === 1 ? '' : 's'}`;
+const evDays = n => `${n} week${n === 1 ? '' : 's'}`;
 const evBest = (list, f) => list.slice().sort((a, b) => f(b) - f(a))[0];
 const evPower = g => g.stats.str + g.stats.agi + g.stats.skl;
 
@@ -2732,7 +2732,7 @@ const EVENTS = {
     title: 'A magistrate\'s banquet',
     can: () => fit().length > 0,
     make: () => ({ g: pick(fit()).id, pay: 50 + tier() * 40 }),
-    text: c => `A magistrate wants to hire <b>${gn(c.g)}</b> for a night, to stand at the door of his banquet and impress the guests. He will pay ${c.pay} denarii. The gladiator will get no sleep, and will be very tired tomorrow.`,
+    text: c => `A magistrate wants to hire <b>${gn(c.g)}</b> for a night, to stand at the door of his banquet and impress the guests. He will pay ${c.pay} denarii. The gladiator will get no sleep, and will be very tired next week.`,
     opts: [
       { label: c => `Send him (+${c.pay} denarii, very tiring)`, run: c => { const g = byId(c.g); G.denarii += c.pay; if (g) g.fatigue = clamp(g.fatigue + 35, 0, 100); return `${gn(c.g)} comes back at dawn, exhausted. You are paid ${c.pay} denarii.`; } },
       { label: () => 'Refuse', run: () => 'You refuse. The magistrate\'s servant leaves without a word.' },
@@ -2758,7 +2758,7 @@ const EVENTS = {
       { label: () => 'Do nothing (men may fall sick)', run: () => {
         const sick = fit().filter(() => chance(0.4));
         sick.forEach(g => { g.injury = rint(2, 4); });
-        return sick.length ? `The fever spreads. ${sick.map(g => g.name).join(', ')} ${sick.length > 1 ? 'are' : 'is'} too sick to train or fight for several days.` : 'You are lucky: the fever passes, and nobody else falls sick.';
+        return sick.length ? `The fever spreads. ${sick.map(g => g.name).join(', ')} ${sick.length > 1 ? 'are' : 'is'} too sick to train or fight for several weeks.` : 'You are lucky: the fever passes, and nobody else falls sick.';
       } },
     ],
   },
@@ -2770,7 +2770,7 @@ const EVENTS = {
     opts: [
       { label: () => 'Whip them both (morale -12 each)', run: c => { [c.a, c.b].forEach(id => { const g = byId(id); if (g) g.morale = clamp(g.morale - 12, 0, 100); }); return 'Both men are whipped, and there is no more trouble. Each of them loses 12 morale.'; } },
       { label: () => 'Let them fight it out (may end well or badly)', run: c => {
-        if (chance(0.5)) { const g = byId(chance(0.5) ? c.a : c.b); if (g) { g.injury = rint(2, 3); const a = byId(c.a), b = byId(c.b); if (a && b) makeBond(a, b, 'rival'); return `The fight ends badly. ${g.name} has a cracked rib and is out for ${g.injury} day${g.injury === 1 ? "" : "s"}, and the two men are now rivals.`; } }
+        if (chance(0.5)) { const g = byId(chance(0.5) ? c.a : c.b); if (g) { g.injury = rint(2, 3); const a = byId(c.a), b = byId(c.b); if (a && b) makeBond(a, b, 'rival'); return `The fight ends badly. ${g.name} has a cracked rib and is out for ${g.injury} week${g.injury === 1 ? "" : "s"}, and the two men are now rivals.`; } }
         [c.a, c.b].forEach(id => { const g = byId(id); if (g) g.morale = clamp(g.morale + 8, 0, 100); });
         const a = byId(c.a), b = byId(c.b); if (a && b) makeBond(a, b, 'friend');
         return 'They fight until both are tired, and end the night drinking together. They are friends now, and each gains 8 morale.';
@@ -2875,12 +2875,12 @@ const EVENTS = {
     make: () => ({ g: pick(fit()).id, h: G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0].id, cost: 30 + tier() * 25 }),
     text: c => `<b>${gn(c.g)}</b> is suddenly very sick. It looks like poison. A kitchen boy saw a stranger near the water barrels, wearing the colours of ${houseDef(c.h).name}.`,
     opts: [
-      { label: c => `Pay a physician (${c.cost} denarii; out 1 day)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const g = byId(c.g); if (g) g.injury = 1; return 'The physician treats him. He will be well again in one day.'; } },
-      { label: () => 'Leave him to recover alone (out 3 to 5 days)', run: c => { const g = byId(c.g); if (!g) return 'It passes.'; g.injury = rint(3, 5); return `He recovers slowly, without a physician. He cannot train or fight for ${g.injury} days.`; } },
+      { label: c => `Pay a physician (${c.cost} denarii; out 1 week)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const g = byId(c.g); if (g) g.injury = 1; return 'The physician treats him. He will be well again in one week.'; } },
+      { label: () => 'Leave him to recover alone (out 3 to 5 weeks)', run: c => { const g = byId(c.g); if (!g) return 'It passes.'; g.injury = rint(3, 5); return `He recovers slowly, without a physician. He cannot train or fight for ${g.injury} weeks.`; } },
       { label: () => 'Accuse them to the Magistrate (needs favour 40; feud +10)', ok: () => G.patrons.magistrate >= 40, run: c => {
         const H = houseOf(c.h); H.prestige = Math.max(0, H.prestige - 30); feud(H, 10); favor('magistrate', -5);
         const g = byId(c.g); if (g) g.injury = 2;
-        return `The Magistrate believes you. He fines ${houseDef(c.h).name} and has their man whipped in public, and they lose 30 renown. They will want revenge: your feud with them grows by 10. Asking cost you 5 Magistrate favour, and your fighter is out for 2 days.`;
+        return `The Magistrate believes you. He fines ${houseDef(c.h).name} and has their man whipped in public, and they lose 30 renown. They will want revenge: your feud with them grows by 10. Asking cost you 5 Magistrate favour, and your fighter is out for 2 weeks.`;
       } },
     ],
   },
@@ -3051,7 +3051,7 @@ const EVENTS = {
       { label: () => 'Have the men fix it (tiring, morale -2)', run: () => { fit().forEach(g => evTire(g, 14)); evAllMor(-2); return 'Your men spend a day on the roof and fix it themselves. Everyone is more tired, and morale is -2.'; } },
       { label: () => 'Leave it (morale -7, men may fall sick)', run: () => {
         evAllMor(-7); const sick = fit().filter(() => chance(0.25)).slice(0, 2); sick.forEach(g => { g.injury = rint(1, 3); });
-        return sick.length ? `The men sleep in wet beds: morale -7. ${sick.map(g => g.name).join(' and ')} ${sick.length > 1 ? 'fall' : 'falls'} sick and cannot train for a few days.` : 'The men sleep in wet beds, and complain about it: morale -7.';
+        return sick.length ? `The men sleep in wet beds: morale -7. ${sick.map(g => g.name).join(' and ')} ${sick.length > 1 ? 'fall' : 'falls'} sick and cannot train for a few weeks.` : 'The men sleep in wet beds, and complain about it: morale -7.';
       } },
     ],
   },
@@ -3160,7 +3160,7 @@ const EVENTS = {
     opts: [
       { label: c => `Pay for a sacrifice (${c.cost} denarii; morale +12, Temple favour +4)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evMor(byId(c.g), 12); favor('temple', 4); return 'A priest makes a sacrifice to turn the bad luck away. The fighter is calmer and sleeps: morale +12. Temple favour +4.'; } },
       { label: () => 'Tell him to forget it (morale -9, may turn nervous)', run: c => { const g = byId(c.g); evMor(g, -9); if (g && chance(0.25) && !g.traits.includes('nervous') && g.traits.length < 4) { g.traits.push('nervous'); return `${g.name} says no more about it, but he is still afraid: morale -9. He has become Nervous.`; } return `${gn(c.g)} says no more about it, but he is still uneasy: morale -9.`; } },
-      { label: () => 'Give him a day of rest (morale +6, less tired)', run: c => { const g = byId(c.g); evMor(g, 6); evTire(g, -20); if (g) g.activity = 'rest'; return 'He rests for the day, and by evening he can laugh about the dream. Morale +6, and he is much less tired.'; } },
+      { label: () => 'Give him a week of rest (morale +6, less tired)', run: c => { const g = byId(c.g); evMor(g, 6); evTire(g, -20); if (g) g.activity = 'rest'; return 'He rests for the day, and by evening he can laugh about the dream. Morale +6, and he is much less tired.'; } },
     ],
   },
   meat: {
@@ -3171,7 +3171,7 @@ const EVENTS = {
     opts: [
       { label: c => `Throw it out and buy fresh (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return 'You throw the bad pork away and buy fresh meat. The men eat well.'; } },
       { label: () => 'Cook it thoroughly and serve it (men may fall sick)', run: () => {
-        if (chance(0.45)) { const sick = fit().filter(() => chance(0.5)); sick.forEach(g => { g.injury = Math.max(g.injury, 1); evTire(g, 20); }); evAllMor(-6); return sick.length ? `The meat makes the men sick. ${sick.map(g => g.name).join(', ')} cannot train or fight tomorrow, and morale is -6 for everyone.` : 'The meat upsets the men\'s stomachs, but nobody is too sick to train. Morale -6 for everyone.'; }
+        if (chance(0.45)) { const sick = fit().filter(() => chance(0.5)); sick.forEach(g => { g.injury = Math.max(g.injury, 1); evTire(g, 20); }); evAllMor(-6); return sick.length ? `The meat makes the men sick. ${sick.map(g => g.name).join(', ')} cannot train or fight next week, and morale is -6 for everyone.` : 'The meat upsets the men\'s stomachs, but nobody is too sick to train. Morale -6 for everyone.'; }
         return 'You are lucky: nobody notices anything wrong, and nobody falls sick.';
       } },
       { label: () => 'Give them no meat this week (morale -4)', run: () => { evAllMor(-4); return 'The men eat barley and beans all week, and complain about it: morale -4 for everyone.'; } },
@@ -3205,7 +3205,7 @@ const EVENTS = {
     title: 'The town asks for gladiators in its parade',
     can: () => fit().length > 0,
     make: () => ({ g: evBest(fit(), g => g.wins * 3 + evPower(g)).id }),
-    text: c => `Tomorrow the town holds a parade in honour of its founder, and the council would like gladiators to march in it, armed and looking dangerous. They ask for <b>${gn(c.g)}</b> by name.`,
+    text: c => `Next week the town holds a parade in honour of its founder, and the council would like gladiators to march in it, armed and looking dangerous. They ask for <b>${gn(c.g)}</b> by name.`,
     opts: [
       { label: () => 'Send every fit man (most fame, Magistrate favour +6, tiring)', run: () => { const f = 4 + fit().length * 2; fit().forEach(g => evTire(g, 12)); G.fame += f; favor('magistrate', 6); return `All your fit men march in the parade. Fame +${f}, Magistrate favour +6. They are more tired after a long day on their feet.`; } },
       { label: c => `Send only ${gn(c.g)} (fame +4, Magistrate favour +3)`, run: c => { const g = byId(c.g); evTire(g, 12); evMor(g, 6); if (g) g.fame = (g.fame || 0) + 4; G.fame += 4; favor('magistrate', 3); return `${gn(c.g)} marches in the parade, and the crowd throws flowers at him. Fame +4, Magistrate favour +3. He is more tired, but pleased: morale +6.`; } },
@@ -3249,7 +3249,7 @@ const EVENTS = {
     title: 'Admirers at the gate',
     can: () => fit().some(g => g.wins > 0),
     make: () => ({ g: evBest(fit().filter(g => g.wins > 0), g => g.wins).id, pay: 25 + tier() * 25 }),
-    text: c => `Since the last games, people have been gathering outside your gate every morning, hoping to see <b>${gn(c.g)}</b>. Today there are forty of them.`,
+    text: c => `Since the last games, people have been gathering outside your gate every morning, hoping to see <b>${gn(c.g)}</b>. This week there are forty of them.`,
     opts: [
       { label: c => `Charge them to watch him train (+${c.pay} denarii)`, run: c => { G.denarii += c.pay; const g = byId(c.g); evTire(g, 8); evMor(g, 4); return `The crowd pays to watch him train, and he shows off for them. +${c.pay} denarii. He is a little more tired, and pleased: morale +4.`; } },
       { label: () => 'Send him out to meet them (fame +5, his morale +10)', run: c => { const g = byId(c.g); evMor(g, 10); if (g) g.fame = (g.fame || 0) + 5; G.fame += 5; return `${gn(c.g)} goes out to greet his admirers, and they love him for it. Fame +5, and his morale is +10.`; } },
@@ -3350,7 +3350,7 @@ const EVENTS = {
     title: 'The travelling smith',
     can: () => G.roster.length > 0,
     make: () => { const g = pick(G.roster), slot = pick(SLOTS), r = clamp(tier() + rint(2, 3), 2, 6), it = { slot, r, cls: g.cls }; return { slot, r, cls: g.cls, price: Math.max(25, Math.round(itemPrice(it) * 0.7 / 5) * 5) }; },      // a third under what the town's smith would ask
-    text: c => `A travelling smith has stopped his cart at your gate. He has one piece of equipment for sale: ${itemName(c)}. He wants ${c.price} denarii, which is cheaper than the town smith would charge, and he is leaving today.`,
+    text: c => `A travelling smith has stopped his cart at your gate. He has one piece of equipment for sale: ${itemName(c)}. He wants ${c.price} denarii, which is cheaper than the town smith would charge, and he is leaving this week.`,
     opts: [
       { label: c => `Buy it (${c.price} denarii)`, ok: c => G.denarii >= c.price, run: c => { G.denarii -= c.price; const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); return `You buy it, and it goes into your armoury: ${itemName(it)}.`; } },
       { label: c => `Offer only ${Math.round(c.price * 0.6)} denarii (he may refuse and leave)`, ok: c => G.denarii >= Math.round(c.price * 0.6), run: c => {
@@ -3367,7 +3367,7 @@ const EVENTS = {
     text: c => `A Greek physician who has treated gladiators for twenty years is passing through town. For ${c.cost} denarii he will spend a day treating <b>${gn(c.g)}</b>, the man who needs it most.`,
     opts: [
       { label: c => `Have him treat that one man (${c.cost} denarii; fully healed)`, ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (g) { g.injury = 0; g.hp = maxHp(g); g.fatigue = clamp(g.fatigue - 40, 0, 100); } return `The physician treats ${gn(c.g)} for a day. His injury is healed, his health is full again, and he is much less tired.`; } },
-      { label: c => `Have him treat everyone (${c.cost * 2} denarii; a smaller benefit each)`, ok: c => G.denarii >= c.cost * 2, run: c => { G.denarii -= c.cost * 2; G.roster.forEach(g => { g.injury = Math.max(0, g.injury - 2); g.fatigue = clamp(g.fatigue - 20, 0, 100); g.hp = Math.min(maxHp(g), g.hp + Math.round(maxHp(g) * 0.3)); }); return 'The physician treats every man in turn. Each one recovers two days sooner from any injury, gets back some health, and is less tired.'; } },
+      { label: c => `Have him treat everyone (${c.cost * 2} denarii; a smaller benefit each)`, ok: c => G.denarii >= c.cost * 2, run: c => { G.denarii -= c.cost * 2; G.roster.forEach(g => { g.injury = Math.max(0, g.injury - 2); g.fatigue = clamp(g.fatigue - 20, 0, 100); g.hp = Math.min(maxHp(g), g.hp + Math.round(maxHp(g) * 0.3)); }); return 'The physician treats every man in turn. Each one recovers two weeks sooner from any injury, gets back some health, and is less tired.'; } },
       { label: () => 'Refuse', run: () => 'You refuse, and he travels on.' },
     ],
   },
@@ -3403,7 +3403,7 @@ const EVENTS = {
     opts: [
       { label: c => `Buy the dog (${c.cost} denarii; agility practice, small risk of a bite)`, ok: c => G.denarii >= c.cost, run: c => {
         G.denarii -= c.cost; fit().forEach(g => addProg(g, 'agi', 1.5));
-        const g = chance(0.25) ? pick(fit()) : null; if (g) { g.injury = 1; addScar(g, 'claw'); return `Dodging the dog is good agility practice for every fit man. But it bites ${g.name}, who is out for a day and will carry the scar.`; }
+        const g = chance(0.25) ? pick(fit()) : null; if (g) { g.injury = 1; addScar(g, 'claw'); return `Dodging the dog is good agility practice for every fit man. But it bites ${g.name}, who is out for a week and will carry the scar.`; }
         return 'Dodging the dog is good agility practice for every fit man, and nobody is bitten.';
       } },
       { label: () => 'Refuse', run: () => 'You refuse, and the dealer sells the dog to the arena.' },
@@ -3436,7 +3436,7 @@ const EVENTS = {
     title: 'The feast of Hercules',
     can: () => fit().length > 0,
     make: () => ({ cost: 45 + tier() * 35 }),
-    text: c => `Tomorrow is the feast of Hercules, the god of gladiators, and your men ask to be allowed to celebrate it. A bull to sacrifice would cost ${c.cost} denarii.`,
+    text: c => `Next week is the feast of Hercules, the god of gladiators, and your men ask to be allowed to celebrate it. A bull to sacrifice would cost ${c.cost} denarii.`,
     opts: [
       { label: c => `Buy the bull and give them the feast (${c.cost} denarii; morale +13, Temple favour +8)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evAllMor(13); favor('temple', 8); fit().forEach(g => evTire(g, -10)); return 'You buy the bull. The men sacrifice it and feast on the meat. Morale +13, Temple favour +8, and they are less tired for the day off.'; } },
       { label: () => 'Give them the day off, but no bull (morale +6, Temple favour +2)', run: () => { evAllMor(6); favor('temple', 2); return 'You give the men the day off, and they celebrate simply, with a little wine. Morale +6, Temple favour +2.'; } },
@@ -3510,7 +3510,7 @@ const EVENTS = {
 };
 
 function rollEvent() {
-  if (G.pendingEvent) return;       // something from the road already wants an answer today
+  if (G.pendingEvent) return;       // something from the road already wants an answer this week
   const all = Object.keys(EVENTS).filter(id => !EVENTS[id].auto && EVENTS[id].can());
   if (!all.length) return;
   const seen = G.recentEvents || (G.recentEvents = []), fresh = all.filter(id => !seen.includes(id));      // nothing comes round again until a dozen other things have

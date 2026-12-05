@@ -608,7 +608,7 @@ const ic = name => `<i class="ic ic-${name}"></i>`;
 // the fighter himself: features from his id, expression from his morale, fatigue and injuries, scars
 // from the wounds he has taken, and each piece of kit he wears drawn in its own material.
 
-// What his face is doing today. The worst thing wins.
+// What his face is doing this week. The worst thing wins.
 function moodOf(g) {
   if (g.injury > 0) return 'hurt';
   if (g.traits.includes('embittered') || (g.wish && g.wish.type === 'avenge')) return 'angry';

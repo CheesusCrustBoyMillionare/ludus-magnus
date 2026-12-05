@@ -483,7 +483,7 @@ const BOUNTY_NAMES = {
 };
 const bountyLive = () => !!G.bounty && G.bounty.until >= G.day;
 const bountySite = () => ({ id: 'bounty', kind: 'bounty', x: G.bounty.x, y: G.bounty.y, tier: G.bounty.tier, name: G.bounty.name, fixed: true });
-// A new bounty, somewhere a little beyond what the school has faced. Posted on games days; one stands at a time.
+// A new bounty, somewhere a little beyond what the school has faced. Posted on games weeks; one stands at a time.
 function postBounty(force) {
   if (bountyLive() && !force) return null;
   delete wildMap().marks.bounty;
@@ -502,7 +502,7 @@ function postBounty(force) {
   const kind = chance(0.6) ? 'outlaws' : 'beast', bt = wildTier(spot.x, spot.y);
   G.bounty = { kind, name: pick(BOUNTY_NAMES[kind]), x: spot.x, y: spot.y, tier: bt, pay: round5(40 * bt + PURSE[tier()] * 0.6), until: G.day + 20, region: wildRegion(spot.x, spot.y) };
   wildMark('bounty', 'bounty');
-  log(`The Magistrate posts a bounty: ${G.bounty.pay} denarii for ${G.bounty.name}, last seen in ${G.bounty.region}. It stands for twenty days.`, 'gold');
+  log(`The Magistrate posts a bounty: ${G.bounty.pay} denarii for ${G.bounty.name}, last seen in ${G.bounty.region}. It stands for twenty weeks.`, 'gold');
   return G.bounty;
 }
 function bountyFoes(b) {
@@ -534,7 +534,7 @@ function campForage() {
   const coin = round5((6 + 3 * men.length) * t * rand(0.7, 1.3));
   G.denarii += coin;
   let text = `The men come back with game, hides and what the hedgerows give: worth <b class="gold num">${coin}</b> denarii.`, ok = true;
-  if (t >= 3 && chance(0.15)) { const g = pick(men.filter(x => G.roster.includes(x))); if (g) { g.injury = rint(1, 2); g.hp = Math.max(1, g.hp - maxHp(g) * 0.2); text += ` <span class="bad">${g.name} met something with teeth, and is hurt for ${g.injury} day${g.injury === 1 ? '' : 's'}.</span>`; ok = false; } }
+  if (t >= 3 && chance(0.15)) { const g = pick(men.filter(x => G.roster.includes(x))); if (g) { g.injury = rint(1, 2); g.hp = Math.max(1, g.hp - maxHp(g) * 0.2); text += ` <span class="bad">${g.name} met something with teeth, and is hurt for ${g.injury} week${g.injury === 1 ? '' : 's'}.</span>`; ok = false; } }
   else if (chance(0.12)) { G.roster.filter(x => !x.away).forEach(x => { x.hp = Math.min(maxHp(x), x.hp + maxHp(x) * 0.1); }); text += ' And herbs for the pot: every man is a little better for it.'; }
   G.field.note = { day: G.day, ok, text };
   save();
@@ -613,7 +613,7 @@ function wildLeave(at) {
   if (!G.field) return;
   const F = G.field, days = F.days, p = at ? outPlace(at) : null, where = p ? `at ${p.what}` : 'through the east gate';
   G.field = null;
-  if (days) log(`The school comes home ${where} after ${days} day${days === 1 ? '' : 's'} in the country.`);
+  if (days) log(`The school comes home ${where} after ${days} week${days === 1 ? '' : 's'} in the country.`);
   else if (F.far) log(`The school comes back in ${where}.`);
   if (!p && wildMap().story === 5) raiseEvent('eagleHome', {});
   save();
@@ -675,7 +675,7 @@ function wildRoute(x0, y0, x1, y1, cost) {
   return pts.reverse();
 }
 function pathCost(x, y, path) { let c = 0; for (const p of path) { c += marchCost(x, y, p.x, p.y); x = p.x; y = p.y; } return c; }
-// How many nights will pass on the way, given what is left of today's march.
+// How many nights will pass on the way, given what is left of this week's march.
 function marchDays(cost) { const left = marchDay() - ((G.field && G.field.march) || 0); return cost <= left ? 0 : Math.ceil((cost - left) / marchDay()); }
 // The column has walked d units over ground of this pace. True when that ended the day: night falls, and a day passes.
 function wildMarched(d, pace) {
@@ -790,12 +790,14 @@ function siteFinish(sid) {
   if (q && HOSTILE_SITES.includes(q.kind)) {                 // the last of them in this country: its roads are safe
     const r = wildRegion(q.x, q.y), t = regionTally()[r];
     M.safe = M.safe || {};
-    if (t && t.done >= t.n && !M.safe[r]) { M.safe[r] = G.day; M.justSafe = r; G.fame += 10; favor('guild', 5); log(`${r} is made safe: no lair or outlaw camp is left in it. The carters will pay ${SAFE_TOLL} denarii a day for the roads.`, 'gold'); }
+    if (t && t.done >= t.n && !M.safe[r]) { M.safe[r] = G.day; M.justSafe = r; G.fame += 10; favor('guild', 5); log(`${r} is made safe: no lair or outlaw camp is left in it. The carters will pay ${SAFE_TOLL} denarii a week for the roads.`, 'gold'); }
   }
 }
 // The line for the report when a region has just been made safe.
-function safeLine(lines) { const M = wildMap(); if (M.justSafe) { lines.push(`<span class="gold"><b>${M.justSafe}</b> is safe: nothing that bites or robs is left in it. The carters' guild will pay you <b class="num">${SAFE_TOLL}</b> denarii a day for the roads, and it is worth <b class="num">+10</b> fame.</span>`); delete M.justSafe; } }
+function safeLine(lines) { const M = wildMap(); if (M.justSafe) { lines.push(`<span class="gold"><b>${M.justSafe}</b> is safe: nothing that bites or robs is left in it. The carters' guild will pay you <b class="num">${SAFE_TOLL}</b> denarii a week for the roads, and it is worth <b class="num">+10</b> fame.</span>`); delete M.justSafe; } }
 
+// What losing one leaves to be said, where it is not simply being driven off: the line for the report, or nothing.
+const WILD_LOSSES = {};
 // What winning a fight in the wild brings. Each returns the lines of the report.
 const WILD_WINS = {
   lair(F) {
@@ -884,16 +886,19 @@ function applyWildResult(B) {
     STATS.forEach(s => addProg(g, s, win ? 0.8 : 0.5));
     g.xp += win ? 3 : 1;
     if (f.fate === 'dead') { dead.push(g); lines.push(`<span class="bad"><b>${g.name}</b> dies out here, a long way from the sand.</span>`); continue; }
-    if (f.fate) {
+    if (f.fate && F.trial) {              // blunted swords: he is bruised, and that is all
+      g.hp = Math.max(1, Math.round(maxHp(g) * 0.4)); g.injury = 1;
+      lines.push(`<b>${g.name}</b> gets up slowly. Bruised: resting for a week.`);
+    } else if (f.fate) {
       g.hp = Math.max(1, Math.round(maxHp(g) * 0.12));
       g.injury = Math.round(rint(3, 6) * (g.traits.includes('frail') ? 1.5 : 1)); addScar(g, F.beasts ? 'claw' : 'deep');
-      lines.push(`<b>${g.name}</b> is carried from the field alive. Wounded for ${g.injury} days.`);
+      lines.push(`<b>${g.name}</b> is carried from the field alive. Wounded for ${g.injury} weeks.`);
     } else {
       g.hp = Math.max(1, Math.round(f.hp));
-      if (f.hamstrung || f.armWound) { g.injury = rint(1, 2); addScar(g, f.armWound ? 'arm' : 'cut'); lines.push(`<b>${g.name}</b> carries a wound away. Resting for ${g.injury} day${g.injury === 1 ? '' : 's'}.`); }
+      if (f.hamstrung || f.armWound) { g.injury = rint(1, 2); addScar(g, f.armWound ? 'arm' : 'cut'); lines.push(`<b>${g.name}</b> carries a wound away. Resting for ${g.injury} week${g.injury === 1 ? '' : 's'}.`); }
     }
     g.morale = clamp(g.morale + (win ? 6 : -8), 0, 100);
-    addStory(g, win ? `Fought in the wild: ${F.title.toLowerCase()}.` : `Was beaten in the wild: ${F.title.toLowerCase()}.`);
+    addStory(g, F.story ? F.story[win ? 0 : 1] : win ? `Fought in the wild: ${F.title.toLowerCase()}.` : `Was beaten in the wild: ${F.title.toLowerCase()}.`);
   }
   for (const g of dead) {
     G.roster = G.roster.filter(x => x !== g); departed(g, 'dead');
@@ -909,10 +914,10 @@ function applyWildResult(B) {
     // a beaten outlaw who lived may be worth keeping
     const live = foes.find(f => f.fate === 'spared' && f.g.outlaw);
     if (live && F.win === 'camp' && G.roster.length < capacity()) raiseEvent('wCaptive', { g: live.g });
-    log(`Victory in the wild: ${F.title.toLowerCase()}.`, 'good');
+    log(F.trial ? `The trial is won: ${F.title}.` : `Victory in the wild: ${F.title.toLowerCase()}.`, 'good');
   } else {
-    lines.push('<span class="dim">You are driven off. Whatever is here will still be here when you come back stronger.</span>');
-    log(`Driven off in the wild: ${F.title.toLowerCase()}.`, 'bad');
+    lines.push((WILD_LOSSES[F.win] && WILD_LOSSES[F.win](F)) || '<span class="dim">You are driven off. Whatever is here will still be here when you come back stronger.</span>');
+    log(F.trial ? `The trial is lost: ${F.title}.` : `Driven off in the wild: ${F.title.toLowerCase()}.`, 'bad');
   }
   if (F.pack) {                          // a roaming band, met in the open: win or lose, it is gone afterwards
     G.field.packs = G.field.packs.filter(p => p.id !== F.pack);
@@ -948,7 +953,7 @@ const yours = () => Math.round(fieldParty().reduce((n, g) => n + power(g), 0));
 const WILD_EVENTS = {
   wLair: {
     title: 'A den of wild beasts', can: wildCan('lair'), make: wildMake('lair'),
-    text: c => `<b>${site(c).name}</b> <span class="bad">${skulls(site(c).tier)}</span>. Dangerous animals live here. They have been killing sheep, and lately people too. If you attack, every fit man you have fights together.${sizeUp(c, () => wildBeasts(site(c).tier))} The fight will take the rest of the day.`,
+    text: c => `<b>${site(c).name}</b> <span class="bad">${skulls(site(c).tier)}</span>. Dangerous animals live here. They have been killing sheep, and lately people too. If you attack, every fit man you have fights together.${sizeUp(c, () => wildBeasts(site(c).tier))} The fight will take the rest of the week.`,
     opts: [
       { label: () => 'Attack the beasts', ok: canFightNow, run: c => { const s = site(c); return wildFight(s.name, wildBeasts(s.tier), s.tier >= 3 ? 'rock' : 'forest', 'lair', { sid: s.id, day: true }); } },
       leaveIt,
@@ -956,7 +961,7 @@ const WILD_EVENTS = {
   },
   wCamp: {
     title: 'An outlaw camp', can: wildCan('camp'), make: wildMake('camp'),
-    text: c => `<b>${site(c).name}</b> <span class="bad">${skulls(site(c).tier)}</span>. About ${['two', 'three', 'five', 'six', 'eight'][site(c).tier - 1]} armed outlaws are camped here. Their lookout has already seen you, and they will not talk.${sizeUp(c, () => wildMen(site(c).tier, wildCount(site(c).tier)))} The fight will take the rest of the day.`,
+    text: c => `<b>${site(c).name}</b> <span class="bad">${skulls(site(c).tier)}</span>. About ${['two', 'three', 'five', 'six', 'eight'][site(c).tier - 1]} armed outlaws are camped here. Their lookout has already seen you, and they will not talk.${sizeUp(c, () => wildMen(site(c).tier, wildCount(site(c).tier)))} The fight will take the rest of the week.`,
     opts: [
       { label: () => 'Attack the camp', ok: canFightNow, run: c => { const s = site(c); return wildFight(s.name, wildMen(s.tier, wildCount(s.tier)), 'camp', 'camp', { sid: s.id, day: true }); } },
       leaveIt,
@@ -964,7 +969,7 @@ const WILD_EVENTS = {
   },
   wBounty: {
     title: 'The bounty target', can: () => !!G.field, make: () => { if (!bountyLive()) postBounty(true); return {}; },
-    text: c => { const b = G.bounty; return `<b>${b.name}</b> <span class="bad">${skulls(b.tier)}</span>. ${b.kind === 'beast' ? 'You have found the beast the Magistrate wants killed. It has been killing animals and people.' : 'You have found the outlaws the Magistrate wants dead. They have seen you, and they know why you have come.'} The Magistrate will pay <b class="gold num">${b.pay}</b> denarii when you bring proof.${sizeUp(c, () => bountyFoes(G.bounty))} The fight will take the rest of the day.`; },
+    text: c => { const b = G.bounty; return `<b>${b.name}</b> <span class="bad">${skulls(b.tier)}</span>. ${b.kind === 'beast' ? 'You have found the beast the Magistrate wants killed. It has been killing animals and people.' : 'You have found the outlaws the Magistrate wants dead. They have seen you, and they know why you have come.'} The Magistrate will pay <b class="gold num">${b.pay}</b> denarii when you bring proof.${sizeUp(c, () => bountyFoes(G.bounty))} The fight will take the rest of the week.`; },
     opts: [
       { label: () => 'Fight for the bounty', ok: canFightNow, run: () => { const b = G.bounty; return wildFight(b.name, bountyFoes(b), b.kind === 'beast' ? 'forest' : 'camp', 'bounty', { tier: b.tier, day: true }); } },
       leaveIt,
@@ -972,14 +977,14 @@ const WILD_EVENTS = {
   },
   wRuin: {
     title: 'An old ruin', can: wildCan('ruin'), make: wildMake('ruin'),
-    text: c => `<b>${site(c).name}</b> <span class="bad">${skulls(site(c).tier)}</span>. Nobody has been here for a long time, and there may be valuables inside. Searching it will take the rest of the day.`,
+    text: c => `<b>${site(c).name}</b> <span class="bad">${skulls(site(c).tier)}</span>. Nobody has been here for a long time, and there may be valuables inside. Searching it will take the rest of the week.`,
     opts: [
       { label: () => 'Search carefully (safe)', run: c => { const s = site(c), lines = ruinLoot(s, 1); siteFinish(s.id); aDay(); return lines.join(' '); } },
       { label: () => 'Break in by force (more loot; risk of a fight or an injury)', run: c => {
         const s = site(c);
         if (chance(0.25 + 0.08 * s.tier) && canFightNow()) return wildFight(s.name, s.tier >= 3 ? wildMen(s.tier, wildCount(s.tier) - 1) : wildBeasts(s.tier), 'ruin', 'guardians', { sid: s.id, day: true });
         const lines = ruinLoot(s, 1.6);
-        if (chance(0.3)) { const g = pick(G.roster.filter(x => !x.away)); if (g) { g.injury = Math.max(g.injury, rint(2, 4)); addScar(g, 'cut'); lines.push(`Part of the ruin collapses on <b>${g.name}</b>. He is injured, and will be out for ${g.injury} days.`); } }
+        if (chance(0.3)) { const g = pick(G.roster.filter(x => !x.away)); if (g) { g.injury = Math.max(g.injury, rint(2, 4)); addScar(g, 'cut'); lines.push(`Part of the ruin collapses on <b>${g.name}</b>. He is injured, and will be out for ${g.injury} weeks.`); } }
         siteFinish(s.id); aDay();
         return lines.join(' ');
       } },
@@ -988,7 +993,7 @@ const WILD_EVENTS = {
   },
   wShrine: {
     title: 'A forgotten shrine', can: wildCan('shrine'), make: () => Object.assign(wildMake('shrine')(), { cost: 30 + 15 * wildTier(G.field.x, G.field.y) }),
-    text: c => `<b>${site(c).name}</b>. An old altar stands beside a spring, and nobody looks after it any more. Your men have gone quiet. You could make an offering of ${c.cost} denarii here. Stopping will take the rest of the day.`,
+    text: c => `<b>${site(c).name}</b>. An old altar stands beside a spring, and nobody looks after it any more. Your men have gone quiet. You could make an offering of ${c.cost} denarii here. Stopping will take the rest of the week.`,
     opts: [
       { label: c => `Make the offering (${c.cost} denarii; morale +15, one man blessed)`, ok: c => G.denarii >= c.cost, run: c => {
         const s = site(c), men = G.roster.filter(g => !g.away), g = men.slice().sort((a, b) => a.morale - b.morale)[0];
@@ -1006,10 +1011,10 @@ const WILD_EVENTS = {
     text: c => {
       const M = wildMap();
       if (M.chain.herb === 2 && M.chain.hermit === c.sid) return `You give the old man the mereswort he asked for. He smells it, and for the first time he looks pleased. "Good," he says. "Now I will train your men properly."`;
-      return `<b>${site(c).name}</b>. A thin old man lives here alone. He fought in arenas for thirty years, and he thinks your men's footwork is poor. He offers to train them for a day, for nothing. He says he would teach them much more if you brought him <b>mereswort</b>, a herb from the Blackmere marsh, for his aching joints.`;
+      return `<b>${site(c).name}</b>. A thin old man lives here alone. He fought in arenas for thirty years, and he thinks your men's footwork is poor. He offers to train them for a week, for nothing. He says he would teach them much more if you brought him <b>mereswort</b>, a herb from the Blackmere marsh, for his aching joints.`;
     },
     opts: [
-      { label: () => 'Let him train your men (takes the day)', run: c => {
+      { label: () => 'Let him train your men (takes the week)', run: c => {
         const s = site(c), M = wildMap(), men = G.roster.filter(g => !g.away && g.injury <= 0);
         if (M.chain.herb === 2 && M.chain.hermit === s.id) {
           men.forEach(g => { const k = STATS.slice().sort((a, b) => g.stats[a] - g.stats[b])[0]; if (g.stats[k] < STAT_CAP) g.stats[k]++; });
@@ -1017,16 +1022,16 @@ const WILD_EVENTS = {
           return 'He trains your men harder than they have ever been trained. <b>Every fit man gains a point in his weakest stat.</b>';
         }
         men.forEach(g => STATS.forEach(k => addProg(g, k, 0.9 * g.pot[k])));
-        if (!M.chain.herb) { M.chain.herb = 1; M.chain.hermit = s.id; wildMark('herb', 'herb'); wildMark(s.id, 'hermit'); aDay(); return 'He trains your men hard for the day, and every fit man gets practice in all his stats. <span class="gold">The place where mereswort grows is now marked on your map. Bring some back to him, and he will teach them more.</span>'; }
+        if (!M.chain.herb) { M.chain.herb = 1; M.chain.hermit = s.id; wildMark('herb', 'herb'); wildMark(s.id, 'hermit'); aDay(); return 'He trains your men hard for the week, and every fit man gets practice in all his stats. <span class="gold">The place where mereswort grows is now marked on your map. Bring some back to him, and he will teach them more.</span>'; }
         siteFinish(s.id); aDay();
-        return 'He trains your men hard for the day, and every fit man gets practice in all his stats.';
+        return 'He trains your men hard for the week, and every fit man gets practice in all his stats.';
       } },
       leaveIt,
     ],
   },
   wHamlet: {
     title: 'A hidden village of runaways', can: () => wildCan('hamlet')() && true, make: () => Object.assign(wildMake('hamlet')(), { g: makeGladiator(WILD_RECRUIT[wildTier(G.field.x, G.field.y) - 1] + 8), fee: 40 + 40 * wildTier(G.field.x, G.field.y) }),
-    text: c => `<b>${site(c).name}</b>. Runaway slaves and their children are living here in secret, hidden from the authorities. They are afraid of you. One of them is not: <b>${c.g.name}</b> of ${c.g.origin} offers to join your school as a ${CLASSES[c.g.cls].name}, if you pay ${c.fee} denarii to his people. Dealing with them will take the rest of the day.`,
+    text: c => `<b>${site(c).name}</b>. Runaway slaves and their children are living here in secret, hidden from the authorities. They are afraid of you. One of them is not: <b>${c.g.name}</b> of ${c.g.origin} offers to join your school as a ${CLASSES[c.g.cls].name}, if you pay ${c.fee} denarii to his people. Dealing with them will take the rest of the week.`,
     opts: [
       { label: c => `Pay, and take him into your school (${c.fee} denarii)`, ok: c => G.denarii >= c.fee && G.roster.length < capacity(), run: c => { const s = site(c); G.denarii -= c.fee; welcome(c.g); c.g.morale = 80; G.roster.push(c.g); addStory(c.g, 'Came out of a hidden hamlet in the hills to swear the oath.'); siteFinish(s.id); aDay(); return `You pay his people. ${c.g.name} says goodbye to his mother and joins your school.`; } },
       { label: () => 'Report them to the Magistrate (60 denarii, favour +8, morale -8)', run: c => { const s = site(c); favor('magistrate', 8); G.denarii += 60; G.roster.forEach(x => { if (!x.away) x.morale = clamp(x.morale - 8, 0, 100); }); siteFinish(s.id); aDay(); return 'You send word to the Magistrate, who will have the runaways rounded up. You are paid 60 denarii: Magistrate favour +8. Your men, who were all slaves once themselves, are disgusted: morale -8.'; } },
@@ -1035,7 +1040,7 @@ const WILD_EVENTS = {
   },
   wHealer: {
     title: 'A country healer', can: wildCan('healer'), make: () => Object.assign(wildMake('healer')(), { cost: 25 + 15 * wildTier(G.field.x, G.field.y) }),
-    text: c => `<b>${site(c).name}</b>. A woman who heals with herbs lives here. For ${c.cost} denarii she will treat every wound and injury among your men. It will take the rest of the day.`,
+    text: c => `<b>${site(c).name}</b>. A woman who heals with herbs lives here. For ${c.cost} denarii she will treat every wound and injury among your men. It will take the rest of the week.`,
     opts: [
       { label: c => `Pay her (${c.cost} denarii; everyone fully healed)`, ok: c => G.denarii >= c.cost, run: c => { const s = site(c); G.denarii -= c.cost; G.roster.forEach(g => { if (!g.away) { g.injury = 0; g.hp = maxHp(g); g.fatigue = Math.max(0, g.fatigue - 40); } }); siteFinish(s.id); fieldDay('camp'); return 'She treats every man. By morning all injuries are healed, everyone is at full health, and they are much less tired.'; } },
       leaveIt,
@@ -1043,7 +1048,7 @@ const WILD_EVENTS = {
   },
   wMerchant: {
     title: 'A travelling merchant', can: wildCan('merchant'), make: () => { const s = wildSites().find(x => x.kind === 'merchant'), t = clamp(s.tier + 2, 2, 6), slot = pick(SLOTS); return { sid: s.id, slot, r: t, cls: G.roster.length ? pick(G.roster).cls : 'murmillo', cost: Math.round(ITEM_PRICE[t] * SLOT_INFO[slot].price * 0.8 / 5) * 5 }; },
-    text: c => `<b>${site(c).name}</b> sells equipment out here, away from the town's smiths. He has one piece to offer: <b>${MATERIAL[c.r]} ${c.slot === 'weapon' ? WEAPON_NAMES[c.cls] : SLOT_INFO[c.slot].piece}</b>, grade ${RARITY[c.r]}, for ${c.cost} denarii. He will be gone tomorrow.`,
+    text: c => `<b>${site(c).name}</b> sells equipment out here, away from the town's smiths. He has one piece to offer: <b>${MATERIAL[c.r]} ${c.slot === 'weapon' ? WEAPON_NAMES[c.cls] : SLOT_INFO[c.slot].piece}</b>, grade ${RARITY[c.r]}, for ${c.cost} denarii. He will be gone next week.`,
     opts: [
       { label: c => `Buy it (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { const s = site(c); G.denarii -= c.cost; const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); siteFinish(s.id); return `You buy it. ${itemName(it)} is now in your armoury.`; } },
       { label: () => 'Buy nothing', run: c => { siteFinish(site(c).id); return 'You buy nothing, and he travels on.'; } },
@@ -1051,7 +1056,7 @@ const WILD_EVENTS = {
   },
   wCache: {
     title: 'The buried treasure', can: wildCan('cache'), make: wildMake('cache'),
-    text: c => `<b>${site(c).name}</b>. This is the place your clue pointed to: a pile of stones that somebody built on purpose. Digging here will take the rest of the day.`,
+    text: c => `<b>${site(c).name}</b>. This is the place your clue pointed to: a pile of stones that somebody built on purpose. Digging here will take the rest of the week.`,
     opts: [
       { label: () => 'Dig', run: c => {
         const s = site(c), M = wildMap(), big = s.id === 'cacheA', coin = round5((big ? 350 : 500) * rand(0.9, 1.2));
@@ -1065,7 +1070,7 @@ const WILD_EVENTS = {
   },
   wHerb: {
     title: 'Where the mereswort grows', can: wildCan('herb'), make: wildMake('herb'),
-    text: () => 'You have found the mereswort the old fighter asked for. It grows out in the middle of the marsh, in dark water. Gathering it will take the rest of the day, and will tire your men a little.',
+    text: () => 'You have found the mereswort the old fighter asked for. It grows out in the middle of the marsh, in dark water. Gathering it will take the rest of the week, and will tire your men a little.',
     opts: [
       { label: () => 'Wade in and gather it', run: c => { const M = wildMap(); M.chain.herb = 2; siteFinish('herb'); G.roster.forEach(g => { if (!g.away) g.fatigue = clamp(g.fatigue + 8, 0, 100); }); aDay(); return 'Your men wade in and gather a sackful. They are a little more tired. <span class="gold">Now take it back to the old fighter.</span>'; } },
       leaveIt,
@@ -1074,7 +1079,7 @@ const WILD_EVENTS = {
   // ---- the eagle of the Seventeenth ----
   wDeserter: {
     title: 'An old soldier who was there', can: wildCan('deserter'), make: wildMake('deserter'),
-    text: () => 'A man of seventy is chopping wood outside a hut. He stands like a soldier, and he has an army brand on his arm that he has tried to burn off. When you mention the lost Seventeenth legion, he stops working. At last he says he will tell you what happened to it, if you sit and eat with him. Listening will take the rest of the day.',
+    text: () => 'A man of seventy is chopping wood outside a hut. He stands like a soldier, and he has an army brand on his arm that he has tried to burn off. When you mention the lost Seventeenth legion, he stops working. At last he says he will tell you what happened to it, if you sit and eat with him. Listening will take the rest of the week.',
     opts: [
       { label: () => 'Sit down and listen to his story', run: () => {
         const M = wildMap(); M.story = 2; siteFinish('deserter'); wildMark('battlefield', 'eagle'); aDay();
@@ -1085,7 +1090,7 @@ const WILD_EVENTS = {
   },
   wBattlefield: {
     title: 'The battlefield of the Seventeenth', can: wildCan('battlefield'), make: wildMake('battlefield'),
-    text: c => `This is the valley where the legion died. The long grass is full of old bones. A band of about six scavengers <span class="bad">${skulls(site(c).tier)}</span> is still digging here for what the dead soldiers carried, and they will fight to keep you away.${sizeUp(c, () => wildMen(4, 6))} The fight will take the rest of the day.`,
+    text: c => `This is the valley where the legion died. The long grass is full of old bones. A band of about six scavengers <span class="bad">${skulls(site(c).tier)}</span> is still digging here for what the dead soldiers carried, and they will fight to keep you away.${sizeUp(c, () => wildMen(4, 6))} The fight will take the rest of the week.`,
     opts: [
       { label: () => 'Attack the scavengers', ok: canFightNow, run: c => wildFight('The field of the Seventeenth', wildMen(4, 6), 'ruin', 'battlefield', { sid: 'battlefield', day: true }) },
       leaveIt,
@@ -1093,7 +1098,7 @@ const WILD_EVENTS = {
   },
   wChief: {
     title: 'The fort of Crixos One-Eye', can: wildCan('chief'), make: wildMake('chief'),
-    text: c => `A wooden fort stands on an island in the marsh, reached by a single raised path. On the gate tower is a big man wearing a Roman officer's helmet: the outlaw chief, Crixos One-Eye. He has eight men with him. <span class="bad">${skulls(5)}</span>${sizeUp(c, chiefFoes)} The fight will take the rest of the day.`,
+    text: c => `A wooden fort stands on an island in the marsh, reached by a single raised path. On the gate tower is a big man wearing a Roman officer's helmet: the outlaw chief, Crixos One-Eye. He has eight men with him. <span class="bad">${skulls(5)}</span>${sizeUp(c, chiefFoes)} The fight will take the rest of the week.`,
     opts: [
       { label: () => 'Attack the fort', ok: canFightNow, run: () => {
         const foes = wildMen(4, 7, 4), boss = makeEnemy(CHIEF_BUDGET, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss);
@@ -1104,7 +1109,7 @@ const WILD_EVENTS = {
   },
   wBarrow: {
     title: 'The tomb of the hill-king', can: wildCan('barrow'), make: wildMake('barrow'),
-    text: c => `At the end of the hill road stands a great burial mound, as big as a temple, ringed with standing stones. It is the tomb of the hill-king. His grandsons have guarded its door all their lives, with fierce beasts they keep for the purpose: nine enemies in all. <span class="bad">${skulls(5)}</span>${sizeUp(c, barrowFoes)} This is the hardest fight in the province. It will take the rest of the day.`,
+    text: c => `At the end of the hill road stands a great burial mound, as big as a temple, ringed with standing stones. It is the tomb of the hill-king. His grandsons have guarded its door all their lives, with fierce beasts they keep for the purpose: nine enemies in all. <span class="bad">${skulls(5)}</span>${sizeUp(c, barrowFoes)} This is the hardest fight in the province. It will take the rest of the week.`,
     opts: [
       { label: () => 'Attack the guards of the tomb', ok: canFightNow, run: () => {
         const foes = wildMen(5, 6, 6); foes.forEach(f => { f.traits = [...new Set(f.traits.concat('lionheart'))]; });
@@ -1130,12 +1135,12 @@ const WILD_EVENTS = {
       const g = byId(c.g), k = site(c).kind;
       if (!g) return 'There is nothing here for you now.';
       const Q = questDef(g);
-      if (Q && Q.marks) return Q.at(g) + (Q.foes ? ` <span class="bad">${skulls(site(c).tier)}</span>${sizeUp(c, () => Q.foes(g, clamp(site(c).tier || g.quest.tier || 1, 1, 5)))}` : '') + ' It will take the rest of the day.';
+      if (Q && Q.marks) return Q.at(g) + (Q.foes ? ` <span class="bad">${skulls(site(c).tier)}</span>${sizeUp(c, () => Q.foes(g, clamp(site(c).tier || g.quest.tier || 1, 1, 5)))}` : '') + ' It will take the rest of the week.';
       return {
-        quarry: `You have reached the stone quarries, where gangs of slaves work under overseers with whips. <b>${g.name}</b>'s brother is somewhere inside. It will take the rest of the day to find him and learn what the overseer wants for him.`,
-        slavers: `You have found the slavers' camp. The captain who burned <b>${g.name}</b>'s village is here, sitting by his fire, with about five armed men <span class="bad">${skulls(3)}</span>. ${g.name} is ready to fight.${sizeUp(c, () => wildMen(3, 5))} The fight will take the rest of the day.`,
-        vow: `You have reached the shrine of <b>${g.name}</b>'s people, on a cliff above the sea. He has come to keep the promise he made before his first fight. He will pray here through the night, which will take the rest of the day.`,
-        master: `You have found the old champion, living among his beehives. He watches <b>${g.name}</b> walk up the path, and before anyone speaks he says, "Your weight is on the wrong foot." It will take the rest of the day to persuade him to teach.`,
+        quarry: `You have reached the stone quarries, where gangs of slaves work under overseers with whips. <b>${g.name}</b>'s brother is somewhere inside. It will take the rest of the week to find him and learn what the overseer wants for him.`,
+        slavers: `You have found the slavers' camp. The captain who burned <b>${g.name}</b>'s village is here, sitting by his fire, with about five armed men <span class="bad">${skulls(3)}</span>. ${g.name} is ready to fight.${sizeUp(c, () => wildMen(3, 5))} The fight will take the rest of the week.`,
+        vow: `You have reached the shrine of <b>${g.name}</b>'s people, on a cliff above the sea. He has come to keep the promise he made before his first fight. He will pray here through the night, which will take the rest of the week.`,
+        master: `You have found the old champion, living among his beehives. He watches <b>${g.name}</b> walk up the path, and before anyone speaks he says, "Your weight is on the wrong foot." It will take the rest of the week to persuade him to teach.`,
       }[k];
     },
     opts: [
@@ -1165,7 +1170,7 @@ const WILD_EVENTS = {
       { label: c => c.beasts ? 'Run for it (a man may be hurt)' : `Pay them (${c.toll} denarii)`, run: c => {
         if (!c.beasts) { G.denarii -= c.toll; return `You pay the ${c.toll} denarii, and the robbers let you pass.`; }
         const g = pick(G.roster.filter(x => !x.away));
-        if (g && chance(0.5)) { g.injury = Math.max(g.injury, rint(2, 3)); addScar(g, 'claw'); return `You get away, but one of the animals bites <b>${g.name}</b> in the leg. He is injured, and will be out for ${g.injury} days.`; }
+        if (g && chance(0.5)) { g.injury = Math.max(g.injury, rint(2, 3)); addScar(g, 'claw'); return `You get away, but one of the animals bites <b>${g.name}</b> in the leg. He is injured, and will be out for ${g.injury} weeks.`; }
         return 'You run for a mile, and the animals give up the chase. Nobody is hurt.';
       } },
     ],
@@ -1189,7 +1194,7 @@ const WILD_EVENTS = {
     title: 'One of the outlaws is still alive', auto: true, can: () => !!G.field, make: () => ({ g: wildMen(1, 1)[0] }),
     text: c => `After the fight, your men find one outlaw still alive: <b>${c.g.name}</b> of ${c.g.origin}. He is wounded, but he shows no fear. He fought as a ${CLASSES[c.g.cls].name} before he became an outlaw, and your men think he would make a good gladiator.`,
     opts: [
-      { label: () => 'Take him into your school', ok: () => G.roster.length < capacity(), run: c => { const g = c.g; delete g.outlaw; g.gear = emptyGear(); g.weapon = 0; g.armor = 0; g.id = ++G.nextId; g.wins = g.losses = g.kills = 0; g.xp = 0; g.rank = 0; g.perkPending = 0; g.injury = 4; g.morale = 45; g.hp = Math.round(maxHp(g) * 0.4); g.story = []; g.scars = []; g.activity = 'rest'; welcome(g); G.roster.push(g); addStory(g, 'An outlaw taken alive in the wild, who chose the oath over the cross.'); return `${g.name} swears the gladiator's oath and joins your school. He is badly hurt and needs four days to heal, and his morale is low.`; } },
+      { label: () => 'Take him into your school', ok: () => G.roster.length < capacity(), run: c => { const g = c.g; delete g.outlaw; g.gear = emptyGear(); g.weapon = 0; g.armor = 0; g.id = ++G.nextId; g.wins = g.losses = g.kills = 0; g.xp = 0; g.rank = 0; g.perkPending = 0; g.injury = 4; g.morale = 45; g.hp = Math.round(maxHp(g) * 0.4); g.story = []; g.scars = []; g.activity = 'rest'; welcome(g); G.roster.push(g); addStory(g, 'An outlaw taken alive in the wild, who chose the oath over the cross.'); return `${g.name} swears the gladiator's oath and joins your school. He is badly hurt and needs four weeks to heal, and his morale is low.`; } },
       { label: () => 'Hand him to the Magistrate (40 denarii, favour +3)', run: () => { G.denarii += 40; favor('magistrate', 3); return 'You hand him over to the Magistrate, who pays you 40 denarii and has him executed. Magistrate favour +3.'; } },
       { label: () => 'Let him go (morale +3)', run: () => { G.roster.forEach(g => { if (!g.away) g.morale = clamp(g.morale + 3, 0, 100); }); return 'You let him go free, to his great surprise. Your men approve: morale +3.'; } },
     ],
@@ -1199,7 +1204,7 @@ const WILD_EVENTS = {
 const firesideMan = () => G.roster.find(g => questDef(g) && !g.away && !g.quest.talked) || null;
 WILD_EVENTS.wFireside = {
   title: 'A fighter sits alone by the fire', can: () => !!G.field && !!firesideMan(), make: () => ({ g: firesideMan().id }),
-  text: c => `Your men have made camp for the night. <b>${gn(c.g)}</b>, whose journey this is, has not eaten. He is sitting apart from the others, looking down the road you will take tomorrow.`,
+  text: c => `Your men have made camp for the night. <b>${gn(c.g)}</b>, whose journey this is, has not eaten. He is sitting apart from the others, looking down the road you will take next week.`,
   opts: [
     { label: () => 'Sit with him and ask what troubles him (his morale +8)', run: c => { const g = byId(c.g), Q = questDef(g); if (!Q) return 'He is asleep, or seems to be.'; g.quest.talked = true; g.quest.heard = true; evMor(g, 8); return `After a long silence, he tells you. ${Q.fire ? Q.fire(g) : '"It is nothing. It is just a thing I have to do."'} Now you know what is waiting at the end of his journey. His morale is +8.`; } },
     { label: () => 'Send him food and wine (his morale +4)', run: c => { const g = byId(c.g); if (!g || !g.quest) return 'He is asleep, or seems to be.'; g.quest.talked = true; evMor(g, 4); return `${g.name} eats, and later he joins the others by the fire. His morale is +4.`; } },
@@ -1389,14 +1394,14 @@ const ERRANDS = {
           const g = makeGladiator(WILD_RECRUIT[q.tier - 1] + 6); if (q.boss) g.name = q.boss; g.morale = 70; g.injury = 3; welcome(g); G.roster.push(g);
           addStory(g, `Called himself the best blade in the province, at ${lower(q.mark)}, until this house taught him otherwise.`);
           q.owedPay = round5(q.owedPay * 0.5);
-          return `${g.name} swears the oath and joins your school. He needs three days to heal. ${q.giver.name} paid to see him shamed, not hired, and will pay only half.`; } },
+          return `${g.name} swears the oath and joins your school. He needs three weeks to heal. ${q.giver.name} paid to see him shamed, not hired, and will pay only half.`; } },
         { label: () => 'Send him away in disgrace (fame)', run: q => { q.owedFame += 2; return `You break his sword and march him out past the crowd. That is what ${q.giver.name} paid for: extra fame when you are paid.`; } },
         { label: () => 'Let him go with honour (fame, morale, less pay)', run: q => { fieldParty().forEach(g => evMor(g, 5)); G.fame += 2; q.owedPay = round5(q.owedPay * 0.8); return `You hand back his sword and let him go. The crowd and your men like it: fame +2, morale +5. ${q.giver.name} wanted him shamed, and will pay less.`; } },
       ] } },
   heirloom: { type: 'fetch', givers: ['widow'], marks: ['The hot spring', 'A villa in its garden', 'The wine press', 'The salt pans', 'The bones of a whale', 'The great oak'], pay: 0.8,
     title: m => `Lost at ${lower(m)}`, thing: "her husband's ring",
     ask: q => `"My husband lost his ring at ${lower(q.mark)} the summer before he died. I am too old to go and look for it. Find it and bring it back to me, and I will pay ${q.pay} denarii."`,
-    at: q => `You have reached ${lower(q.mark)}. The ring was lost somewhere here. Searching properly will take the whole day.`,
+    at: q => `You have reached ${lower(q.mark)}. The ring was lost somewhere here. Searching properly will take the whole week.`,
     won: q => `You find the ring. It is plain iron and worth nothing, but it is the one she wants.` },
   ledger: { type: 'fetch', guard: true, givers: ['merchant', 'clerk'], marks: ['The lime kiln', 'The great quarry', 'The mill', "The fishers' huts", 'The salt pans'], pay: 1.1,
     title: m => `The strongbox at ${lower(m)}`, thing: 'the strongbox',
@@ -1416,9 +1421,9 @@ const ERRANDS = {
     at: q => `You have reached ${lower(q.mark)}. The soldiers saw you coming, and they are glad to see you.`,
     won: q => `The soldiers count their pay and sign for it. They have wine tonight for the first time in a month.`,
     twist: { title: 'An offer from the soldiers',
-      text: q => `With the pay handed over, the officer at ${lower(q.mark)} makes your men an offer. They can spend a day training against his soldiers, who fight in a line. Or they can sit down and drink with them.`,
+      text: q => `With the pay handed over, the officer at ${lower(q.mark)} makes your men an offer. They can spend a week training against his soldiers, who fight in a line. Or they can sit down and drink with them.`,
       opts: [
-        { label: () => 'Train with the soldiers (experience, costs a day)', run: () => { aDay(); fieldParty().forEach(g => { g.xp += 2; g.fatigue = clamp(g.fatigue + 12, 0, 100); }); return 'Your men spend the day fighting against a shield wall. Every man with you gains experience, and is more tired for it. A day passes.'; } },
+        { label: () => 'Train with the soldiers (experience, costs a week)', run: () => { aDay(); fieldParty().forEach(g => { g.xp += 2; g.fatigue = clamp(g.fatigue + 12, 0, 100); }); return 'Your men spend the week fighting against a shield wall. Every man with you gains experience, and is more tired for it. A week passes.'; } },
         { label: () => 'Drink with them (morale, rest)', run: () => { fieldParty().forEach(g => { evMor(g, 8); g.fatigue = clamp(g.fatigue - 8, 0, 100); }); return 'Your men spend the evening drinking and singing with the soldiers. Morale +8, and they are less tired.'; } },
         { label: () => 'Thank him and leave', run: () => 'You thank him and march on.' },
       ] } },
@@ -1430,8 +1435,8 @@ const ERRANDS = {
     after: (q, lines) => { fieldParty().forEach(g => { g.morale = clamp(g.morale + 10, 0, 100); }); lines.push('Every man with you is in better spirits: morale +10.'); } },
   survey: { type: 'give', day: true, givers: ['scholar'], marks: ['The great quarry', 'The broken aqueduct', 'The unfinished columns', 'The salt pans', 'The causeway', 'The fallen colossus'], pay: 0.9,
     title: m => `A survey of ${lower(m)}`,
-    ask: q => `"The governor wants ${lower(q.mark)} measured and mapped. It is dangerous country, and I will not send my assistant there without guards. Take him with you. He needs one day there. I will pay ${q.pay} denarii."`,
-    at: q => `You have reached ${lower(q.mark)}. The surveyor's assistant unpacks his measuring tools. He needs the whole day.`,
+    ask: q => `"The governor wants ${lower(q.mark)} measured and mapped. It is dangerous country, and I will not send my assistant there without guards. Take him with you. He needs one week there. I will pay ${q.pay} denarii."`,
+    at: q => `You have reached ${lower(q.mark)}. The surveyor's assistant unpacks his measuring tools. He needs the whole week.`,
     won: q => `The assistant finishes his measurements. From here your men have had a good look at the country too.`,
     after: (q, lines) => { const before = Object.keys(wildMap().seen).length; for (let dy = -260; dy <= 260; dy += 60) for (let dx = -260; dx <= 260; dx += 60) if (Math.hypot(dx, dy) <= 260) wildReveal(q.x + dx, q.y + dy); const n = Object.keys(wildMap().seen).length - before; if (n) lines.push(`<span class="gold">${n} new place${n === 1 ? '' : 's'} on your map.</span>`); } },
   rescue: { type: 'rescue', givers: ['widow', 'shepherd', 'merchant'], marks: ["The fishers' huts", 'A burnt village', 'The ferry', "The shepherds' fold", 'The mill'], marks2: ['An old battlefield', 'The bog oak', 'The gallows', 'The causeway', 'The drowned temple', 'The old arena'], bg: 'camp', favor: ['guild', 4], fame: 3, pay: 1.4,
@@ -1465,7 +1470,7 @@ const ERRANDS = {
     after: (q, lines) => {
       const sick = G.roster.filter(g => g.injury > 0); sick.forEach(g => { g.injury = Math.max(0, g.injury - 2); });
       fieldParty().forEach(g => { g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.25); });
-      lines.push(`<span class="gold">The physician boils some of the root for your men, and it works${sick.length ? `: ${namesOf(sick)} will recover two days sooner` : ''}. Every man with you gets back some health.</span>`); } },
+      lines.push(`<span class="gold">The physician boils some of the root for your men, and it works${sick.length ? `: ${namesOf(sick)} will recover two weeks sooner` : ''}. Every man with you gets back some health.</span>`); } },
   burial: { type: 'give', day: true, givers: ['veteran', 'priest'], marks: ['An old battlefield', 'The gallows', 'A burnt village', 'The causeway'], favor: ['temple', 4], fame: 1, pay: 0.7,
     title: m => `The unburied at ${lower(m)}`,
     ask: q => `"Dead men are lying unburied at ${lower(q.mark)}. I knew some of them, and I have dreamed of them every night this month. I am too old to dig. Go there and bury them properly. I can pay ${q.pay} denarii, which is all I have."`,
@@ -1545,7 +1550,7 @@ const errandSites = () => errands().map(q => {
   const T = ERRANDS[q.tpl], second = T.type === 'rescue' && q.step === 1;
   return { id: 'e' + q.id, kind: 'errand_' + (T.type === 'rescue' ? (second ? 'fight' : 'clue') : T.type), x: second ? q.x2 : q.x, y: second ? q.y2 : q.y, tier: q.tier, name: T.title(second ? q.mark2 : q.mark), fixed: true, errand: q.id };
 }).concat(journeySites()).concat(taleSites());      // and the landmarks where your own men's journeys end, and where a story of the place stands
-// How strong the school is, for the purpose of who comes asking: its best company as the men stand today, at home or away.
+// How strong the school is, for the purpose of who comes asking: its best company as the men stand this week, at home or away.
 const schoolMight = () => Math.round(G.roster.slice().sort((a, b) => power(b) - power(a)).slice(0, WILD.PARTY).reduce((n, g) => n + power(g), 0));
 // What a piece of work would set against it: the strength of whoever is waiting at the end of it; or, where nobody is, of
 // the kind of company that keeps the roads in that country.
@@ -1559,7 +1564,7 @@ const SUIT_HARD = 1.05, SUIT_EASY = 0.4;
 const errandSuits = (need, tier, mine) => need <= mine * SUIT_HARD && (need >= mine * SUIT_EASY || tier >= 5 || tier >= fitTier(mine));
 // A new matter for the fountain. Nobody brings a school work that is beyond it or beneath it: each is weighed against
 // the school's strength, and only one that suits is brought (its weight is kept on it, as q.need). Null if nothing suits
-// today. A matter asked for by name (the next part of something begun, or one made for an event) always comes.
+// this week. A matter asked for by name (the next part of something begun, or one made for an event) always comes.
 function errandNew(only, giver) {
   const mine = schoolMight(), want = clamp(fitTier(mine) - (chance(0.3) ? 1 : 0), 1, 5), taken = asksNow().concat(errands()).map(q => q.tpl), M = wildMap();
   const keys = Object.keys(ERRANDS).filter(k => (only ? k === only : !ERRANDS[k].chain) && !taken.includes(k) && !(ERRANDS[k].relic && (M.relics.includes(ERRANDS[k].relic) || G.armoury.some(it => it.relic === ERRANDS[k].relic))));
@@ -1568,7 +1573,7 @@ function errandNew(only, giver) {
   if (!pool.length) return null;
   const make = (tpl, spot) => {
     const T = ERRANDS[tpl], kind = giver ? giver.kind : pick(T.givers), Gv = GIVERS[kind], t = spot.t;
-    // a quest far out costs a games day, so it is paid about what that day would have brought
+    // a quest far out costs a games week, so it is paid about what that day would have brought
     const q = { id: ++G.nextId, tpl, mark: spot.m, x: spot.p.x, y: spot.p.y, tier: t, giver: giver ? { kind: giver.kind, name: giver.name } : { kind, name: pick(Gv.names) }, step: 0,
       boss: T.keeper || (T.boss ? (L => { const free = L.filter(n => !G.roster.some(g => g.name === n)); return pick(free.length ? free : L); })(QUEST_NAMES[T.boss === 'great' ? greatKind(t) : T.boss]) : null),      // never the name of a man who has since sworn to you
       pay: round5(((80 + 60 * t) * rand(0.9, 1.2) + PURSE[tier()]) * (T.pay || 1)), fame: t + (T.fame || 0), leaves: G.day + 3, days: 10 + t * 3, relic: T.relic || null };
@@ -1594,7 +1599,7 @@ function errandNew(only, giver) {
 function rollAsks(force) {
   const A = asksNow();
   G.asks = A.filter(q => q.leaves >= G.day);
-  for (const q of errands().slice()) if (q.until < G.day) { G.errands = errands().filter(e => e !== q); delete wildMap().marks['e' + q.id]; G.fame = Math.max(0, G.fame - 1); log(`${q.giver.name} waited ${q.days} days for word of ${lower(ERRANDS[q.tpl].title(q.mark))}, and has gone elsewhere. It is talked of.`, 'bad'); }
+  for (const q of errands().slice()) if (q.until < G.day) { G.errands = errands().filter(e => e !== q); delete wildMap().marks['e' + q.id]; G.fame = Math.max(0, G.fame - 1); log(`${q.giver.name} waited ${q.days} weeks for word of ${lower(ERRANDS[q.tpl].title(q.mark))}, and has gone elsewhere. It is talked of.`, 'bad'); }
   for (const q of owed().slice()) if (G.day - q.done > 30) { G.owed = owed().filter(o => o !== q); const n = round5(q.owedPay * 0.8); G.denarii += n; G.fame += q.owedFame; log(`${q.giver.name} could wait no longer, and left ${n} denarii with your steward.`, 'gold'); }
   if (!force && (!gateOpen() || G.asks.length >= 2 || !chance(0.4))) return null;
   const q = errandNew(typeof force === 'string' ? force : null);
@@ -1688,58 +1693,58 @@ const bestWits = () => Math.max(0, ...fieldParty().map(g => g.stats.skl + g.stat
 const ERRAND_EVENTS = {
   wErrandFight: {
     title: 'You have reached your quest', can: () => !!G.field, make: () => errandEnsure('fight'),
-    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(T.type === 'rescue' ? q.mark2 : q.mark)}</b> <span class="bad">${skulls(q.tier)}</span>. ${T.type === 'rescue' ? T.at2(q) : T.at(q)}${T.lead && q.boss ? ' ' + T.lead(q) : ''}${sizeUp(c, () => T.foes(q))} The fight will take the rest of the day.`; },
+    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(T.type === 'rescue' ? q.mark2 : q.mark)}</b> <span class="bad">${skulls(q.tier)}</span>. ${T.type === 'rescue' ? T.at2(q) : T.at(q)}${T.lead && q.boss ? ' ' + T.lead(q) : ''}${sizeUp(c, () => T.foes(q))} The fight will take the rest of the week.`; },
     opts: [
       { label: () => 'Fight', ok: c => canFightNow() && !errandC(c).gone, run: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return wildFight(T.title(T.type === 'rescue' ? q.mark2 : q.mark), T.foes(q), T.bg || 'forest', 'errand', { eid: q.id, tier: q.tier, day: true }); } },
-      { label: () => 'Not today', run: () => 'You pull back without fighting. You can return later, as long as the quest has not run out of time.' },
+      { label: () => 'Not this week', run: () => 'You pull back without fighting. You can return later, as long as the quest has not run out of time.' },
     ],
   },
   wErrandFetch: {
     title: 'The place you must search', can: () => !!G.field, make: () => errandEnsure('fetch'),
     text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)}${q.tries ? ` You have already searched here ${q.tries === 1 ? 'once' : q.tries + ' times'} without success. Each search makes the next more likely to succeed.` : ''}`; },
     opts: [
-      { label: () => 'Search carefully (takes the day; may find nothing)', ok: c => !errandC(c).gone, run: c => {
+      { label: () => 'Search carefully (takes the week; may find nothing)', ok: c => !errandC(c).gone, run: c => {
         const q = errandC(c), T = ERRANDS[q.tpl]; aDay();
         if (chance(clamp((T.hard ? 0.3 : 0.5) + bestWits() * 0.012 + (q.tries || 0) * 0.15, 0.2, 0.95))) return errandDone(q, []).join(' ');
-        q.tries = (q.tries || 0) + 1; return `You search all day and find nothing. But you have ruled out a good part of ${lower(q.mark)}, so the next search is more likely to succeed.`; } },
+        q.tries = (q.tries || 0) + 1; return `You search all week and find nothing. But you have ruled out a good part of ${lower(q.mark)}, so the next search is more likely to succeed.`; } },
       { label: () => 'Search fast and roughly (certain to find it; risk of a fight or an injury)', ok: c => !errandC(c).gone, run: c => {
         const q = errandC(c), T = ERRANDS[q.tpl];
         if (T.guard && !q.clear && chance(0.5) && canFightNow()) return wildFight(T.title(q.mark), wildMen(q.tier, Math.max(2, wildCount(q.tier) - 1)), 'ruin', 'errandGuard', { eid: q.id, tier: q.tier, day: true });
         const lines = [];
-        if (chance(T.hard ? 0.5 : 0.25)) { const g = pick(fieldParty()); if (g) { g.injury = Math.max(g.injury, rint(1, 3)); addScar(g, 'cut'); lines.push(`You find it within the hour, but <b>${g.name}</b> is hurt in the rush, and will be out for ${g.injury} day${g.injury === 1 ? '' : 's'}.`); } }
+        if (chance(T.hard ? 0.5 : 0.25)) { const g = pick(fieldParty()); if (g) { g.injury = Math.max(g.injury, rint(1, 3)); addScar(g, 'cut'); lines.push(`You find it within the hour, but <b>${g.name}</b> is hurt in the rush, and will be out for ${g.injury} week${g.injury === 1 ? '' : 's'}.`); } }
         return lines.concat(errandDone(q, [])).join(' '); } },
-      { label: () => 'Not today', run: () => 'You leave the search for another day.' },
+      { label: () => 'Not this week', run: () => 'You leave the search for another week.' },
     ],
   },
   wErrandGive: {
     title: 'You have arrived', can: () => !!G.field, make: () => errandEnsure('give'),
-    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)}${T.cost ? ` Your own gift will cost <b class="num">${T.cost}</b> denarii.` : ''}${T.day ? ' It will take the rest of the day.' : ''}`; },
+    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)}${T.cost ? ` Your own gift will cost <b class="num">${T.cost}</b> denarii.` : ''}${T.day ? ' It will take the rest of the week.' : ''}`; },
     opts: [
-      { label: c => { const T = ERRANDS[errandC(c).tpl]; return T.cost ? `Make the offering (${T.cost} denarii)` : T.day ? 'Stay for the day and do it' : T.verb || 'Hand it over'; }, ok: c => !errandC(c).gone && G.denarii >= (ERRANDS[errandC(c).tpl].cost || 0), run: c => {
+      { label: c => { const T = ERRANDS[errandC(c).tpl]; return T.cost ? `Make the offering (${T.cost} denarii)` : T.day ? 'Stay for the week and do it' : T.verb || 'Hand it over'; }, ok: c => !errandC(c).gone && G.denarii >= (ERRANDS[errandC(c).tpl].cost || 0), run: c => {
         const q = errandC(c), T = ERRANDS[q.tpl];
         if (T.ambush && !q.amb && chance(0.35) && canFightNow()) { q.amb = true; return wildFight('Men on the road', wildMen(q.tier, Math.max(2, wildCount(q.tier) - 1)), 'camp', 'errandAmb', { eid: q.id, tier: q.tier, day: true }); }
         if (T.cost) G.denarii -= T.cost;
         if (T.day) aDay();
         return errandDone(q, []).join(' '); } },
-      { label: () => 'Not today', run: () => 'You do not finish the quest today. You can return later.' },
+      { label: () => 'Not this week', run: () => 'You do not finish the quest this week. You can return later.' },
     ],
   },
   wErrandClue: {
     title: 'A witness tells you where to go', can: () => !!G.field, make: () => errandEnsure('clue'),
     text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)} ${T.clue(q)}`; },
     opts: [
-      { label: c => `Go after them, to ${lower(errandC(c).mark2)}`, ok: c => !errandC(c).gone, run: c => { const q = errandC(c); q.step = 1; wildMark('e' + q.id, 'quest'); return `<span class="gold">${q.mark2} is now marked on your map.</span> You have ${Math.max(0, q.until - G.day)} days left to finish this quest for ${q.giver.name}.`; } },
-      { label: () => 'Not today', run: () => 'You do not follow the trail yet. You can come back and ask again.' },
+      { label: c => `Go after them, to ${lower(errandC(c).mark2)}`, ok: c => !errandC(c).gone, run: c => { const q = errandC(c); q.step = 1; wildMark('e' + q.id, 'quest'); return `<span class="gold">${q.mark2} is now marked on your map.</span> You have ${Math.max(0, q.until - G.day)} weeks left to finish this quest for ${q.giver.name}.`; } },
+      { label: () => 'Not this week', run: () => 'You do not follow the trail yet. You can come back and ask again.' },
     ],
   },
   // in town: the one at the fountain says what is wanted
   errandOffer: {
     title: 'Someone asks for your help', can: () => true, make: () => { const q = asksNow()[0] || rollAsks(true); return { a: q ? q.id : 0 }; },
     text: c => { const q = asksNow().find(a => a.id === c.a); if (!q) return 'Whoever it was has gone.'; const T = ERRANDS[q.tpl], p = { x: q.x, y: q.y };
-      return `<b>${q.giver.name}</b>, ${GIVERS[q.giver.kind].what}, is waiting by the fountain to speak to you. ${T.ask(q)}<br><br><small style="color:#5a4326">The place is ${lower(q.mark)}, in ${wildRegion(p.x, p.y)}, reached through the east gate. Danger: <span class="bad">${skulls(q.tier)}</span>. ${q.relic ? `<b>${RELICS[q.relic].name}</b>: ${RELICS[q.relic].note} ` : ''}It must be done within ${q.days} days${goalHint(T) ? ', and ' + goalHint(T) : ''}. You have accepted ${errands().length} of the 3 quests you can hold at once.</small>`; },
+      return `<b>${q.giver.name}</b>, ${GIVERS[q.giver.kind].what}, is waiting by the fountain to speak to you. ${T.ask(q)}<br><br><small style="color:#5a4326">The place is ${lower(q.mark)}, in ${wildRegion(p.x, p.y)}, reached through the east gate. Danger: <span class="bad">${skulls(q.tier)}</span>. ${q.relic ? `<b>${RELICS[q.relic].name}</b>: ${RELICS[q.relic].note} ` : ''}It must be done within ${q.days} weeks${goalHint(T) ? ', and ' + goalHint(T) : ''}. You have accepted ${errands().length} of the 3 quests you can hold at once.</small>`; },
     opts: [
-      { label: () => 'Accept the quest', ok: c => errands().length < 3 && !!asksNow().find(a => a.id === c.a), run: c => { const q = errandTake(c.a); return q ? `You accept. The place is now marked on your map of the province: <b>${q.mark}</b>. You have ${q.days} days to do it.` : 'The quest could not be agreed.'; } },
-      { label: () => 'Not today', run: c => { const q = asksNow().find(a => a.id === c.a); return q ? `You do not decide yet. ${q.giver.name} will wait at the fountain for ${Math.max(1, q.leaves - G.day + 1)} more day${q.leaves - G.day + 1 === 1 ? '' : 's'}, and will then ask somebody else.` : 'Nobody is there.'; } },
+      { label: () => 'Accept the quest', ok: c => errands().length < 3 && !!asksNow().find(a => a.id === c.a), run: c => { const q = errandTake(c.a); return q ? `You accept. The place is now marked on your map of the province: <b>${q.mark}</b>. You have ${q.days} weeks to do it.` : 'The quest could not be agreed.'; } },
+      { label: () => 'Not this week', run: c => { const q = asksNow().find(a => a.id === c.a); return q ? `You do not decide yet. ${q.giver.name} will wait at the fountain for ${Math.max(1, q.leaves - G.day + 1)} more week${q.leaves - G.day + 1 === 1 ? '' : 's'}, and will then ask somebody else.` : 'Nobody is there.'; } },
       { label: () => 'Refuse for good', run: c => { G.asks = asksNow().filter(a => a.id !== c.a); return 'You refuse. They leave to ask somebody else, and will not come back.'; } },
     ],
   },
@@ -1797,15 +1802,15 @@ const ROAD_EVENTS = {
     title: 'A storm is coming', can: () => !!G.field, make: () => ({}),
     text: () => 'A heavy storm is coming in from the west, and hail has started to fall. There is a sheltered hollow nearby where your men could wait it out.',
     opts: [
-      { label: () => 'Take shelter (loses the rest of the day; men rest)', run: () => { aDay(); fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 10, 0, 100); }); return 'You wait out the storm under cover. The day is lost, but your men are rested: a little less tired.'; } },
+      { label: () => 'Take shelter (loses the rest of the week; men rest)', run: () => { aDay(); fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 10, 0, 100); }); return 'You wait out the storm under cover. The week is lost, but your men are rested: a little less tired.'; } },
       { label: () => 'March through it (no time lost; tiring, morale -3)', run: () => { fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 14, 0, 100); evMor(g, -3); }); return 'You march on through the storm and lose no time. Every man is soaked and more tired: morale -3.'; } },
     ],
   },
   wShepherdBoy: {
     title: 'A boy offers to show you a short cut', can: () => !!G.field, make: () => ({}),
-    text: () => 'A shepherd boy has been watching your men from the hillside. He comes down and says he knows a short cut that would save you half a day of marching. He will show you the way for five denarii.',
+    text: () => 'A shepherd boy has been watching your men from the hillside. He comes down and says he knows a short cut that would save you half a week of marching. He will show you the way for five denarii.',
     opts: [
-      { label: () => 'Pay him five denarii (usually saves half a day)', ok: () => G.denarii >= 5, run: () => { G.denarii -= 5; if (chance(0.8)) { G.field.march = Math.max(0, (G.field.march || 0) - marchDay() * 0.4); return 'The short cut is real, and better than the road. You have saved nearly half a day of marching.'; } fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 8, 0, 100); }); return 'The path ends at a marsh, and the boy has run off with your five denarii. Your men are a little more tired from the wasted walk.'; } },
+      { label: () => 'Pay him five denarii (usually saves half a week)', ok: () => G.denarii >= 5, run: () => { G.denarii -= 5; if (chance(0.8)) { G.field.march = Math.max(0, (G.field.march || 0) - marchDay() * 0.4); return 'The short cut is real, and better than the road. You have saved nearly half a week of marching.'; } fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 8, 0, 100); }); return 'The path ends at a marsh, and the boy has run off with your five denarii. Your men are a little more tired from the wasted walk.'; } },
       { label: () => 'Stay on the road', run: () => 'You stay on the road, and the boy goes back to his sheep.' },
     ],
   },
@@ -1822,7 +1827,7 @@ const ROAD_EVENTS = {
     title: 'An old soldier offers advice', can: () => !!G.field && fieldParty().length > 0, make: () => ({ g: pick(fieldParty()).id }),
     text: c => `An old soldier is sitting by the road. He watches <b>${gn(c.g)}</b> walk past, and remarks that he drops his shoulder when he moves, which is a fault in a fighter. He could show him how to correct it.`,
     opts: [
-      { label: () => 'Stop and let him teach (loses the rest of the day; skill practice)', run: c => { const g = byId(c.g); aDay(); if (g) addProg(g, 'skl', 2); return `The lesson takes the rest of the day. ${gn(c.g)} corrects the fault, and gets a good deal of skill practice from it.`; } },
+      { label: () => 'Stop and let him teach (loses the rest of the week; skill practice)', run: c => { const g = byId(c.g); aDay(); if (g) addProg(g, 'skl', 2); return `The lesson takes the rest of the week. ${gn(c.g)} corrects the fault, and gets a good deal of skill practice from it.`; } },
       { label: () => 'Give him some bread and march on (morale +2)', run: () => { fieldParty().forEach(g => evMor(g, 2)); return 'You give the old man some bread and march on. Your men approve: morale +2.'; } },
     ],
   },
@@ -1830,7 +1835,7 @@ const ROAD_EVENTS = {
     title: 'A village wedding', can: () => !!G.field, make: () => ({}),
     text: () => 'A village on your road is celebrating a wedding. The villagers insist that your men stop and join the feast.',
     opts: [
-      { label: () => 'Stay for the feast (loses the rest of the day; morale +10)', run: () => { aDay(); fieldParty().forEach(g => { evMor(g, 10); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.1); }); return 'Your men eat, drink and dance for the rest of the day. Morale +10, and they get back a little health.'; } },
+      { label: () => 'Stay for the feast (loses the rest of the week; morale +10)', run: () => { aDay(); fieldParty().forEach(g => { evMor(g, 10); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.1); }); return 'Your men eat, drink and dance for the rest of the week. Morale +10, and they get back a little health.'; } },
       { label: () => 'Have one drink and march on (morale +3)', run: () => { fieldParty().forEach(g => evMor(g, 3)); return 'Your men have one cup of wine each, and march on. The villagers cheer them: morale +3.'; } },
     ],
   },
@@ -1916,9 +1921,9 @@ const TOWN_EVENTS = {
   },
   physician: {
     title: 'A travelling physician', can: () => home().length > 0, make: () => ({ g: home().slice().sort((a, b) => (b.injury - a.injury) || (a.hp / maxHp(a) - b.hp / maxHp(b)))[0].id, cost: 50 + tier() * 30 }),
-    text: c => `A skilled Greek physician is passing through town, and leaves tomorrow. For ${c.cost} denarii he will treat <b>${gn(c.g)}</b>, the man who needs it most.`,
+    text: c => `A skilled Greek physician is passing through town, and leaves next week. For ${c.cost} denarii he will treat <b>${gn(c.g)}</b>, the man who needs it most.`,
     opts: [
-      { label: c => `Pay him (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (!g) return 'The man he came to see is gone.'; if (g.injury > 0) { g.injury = Math.max(0, Math.ceil(g.injury / 2) - 1); return `The physician treats the injury far better than your own man could. ${g.name} will now be fit again in ${g.injury} day${g.injury === 1 ? '' : 's'}, less than half the time.`; } g.hp = maxHp(g); g.fatigue = clamp(g.fatigue - 20, 0, 100); return `The physician finds no injury, but he treats ${g.name} all the same. He is back at full health, and less tired.`; } },
+      { label: c => `Pay him (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (!g) return 'The man he came to see is gone.'; if (g.injury > 0) { g.injury = Math.max(0, Math.ceil(g.injury / 2) - 1); return `The physician treats the injury far better than your own man could. ${g.name} will now be fit again in ${g.injury} week${g.injury === 1 ? '' : 's'}, less than half the time.`; } g.hp = maxHp(g); g.fatigue = clamp(g.fatigue - 20, 0, 100); return `The physician finds no injury, but he treats ${g.name} all the same. He is back at full health, and less tired.`; } },
       { label: () => 'Refuse', run: () => 'You refuse, and the physician travels on.' },
     ],
   },
@@ -1966,7 +1971,7 @@ const TOWN_EVENTS = {
   },
   rivalOffer: {
     title: 'A rival offers to buy a fighter', can: () => G.roster.length > 2 && G.roster.some(g => g.wins >= 3 && !g.away), make: () => { const g = pick(G.roster.filter(x => x.wins >= 3 && !x.away)), H = pick(G.houses); return { g: g.id, h: H.id, pay: round5(value(g) * 1.4) }; },
-    text: c => `${houseDef(c.h).name} has sent a man with an offer: <b class="gold num">${c.pay}</b> denarii for <b>${gn(c.g)}</b>, which is well above his worth. The offer is for today only, and the price is fixed.`,
+    text: c => `${houseDef(c.h).name} has sent a man with an offer: <b class="gold num">${c.pay}</b> denarii for <b>${gn(c.g)}</b>, which is well above his worth. The offer is for this week only, and the price is fixed.`,
     opts: [
       { label: c => `Sell him (+${c.pay} denarii; morale -5)`, run: c => { const g = byId(c.g); if (!g) return 'He is gone already.'; G.denarii += c.pay; G.roster = G.roster.filter(x => x !== g); evAllMor(-5); return `You sell ${g.name} for ${c.pay} denarii, and he leaves your school. The other men do not like seeing him sold: morale -5 for everyone.`; } },
       { label: () => 'Refuse (his morale +12, feud +3)', run: c => { evMor(byId(c.g), 12); feud(houseOf(c.h), 3); return `You refuse to sell. ${gn(c.g)} hears that you would not part with him, and is proud of it: morale +12. The rival school is offended: feud +3.`; } },
@@ -1998,7 +2003,7 @@ const TOWN_EVENTS = {
   },
   omenBirds: {
     title: 'A bad omen before the games', can: () => daysToGames() <= 3 && fit().length > 0, make: () => ({}),
-    text: () => 'Twelve crows have settled on the barracks roof and will not leave. The games are only days away, and the men take it as a sign of bad luck.',
+    text: () => 'Twelve crows have settled on the barracks roof and will not leave. The games are only weeks away, and the men take it as a sign of bad luck.',
     opts: [
       { label: () => 'Pay a priest to explain it (25 denarii; morale +8)', ok: () => G.denarii >= 25, run: () => { G.denarii -= 25; evAllMor(8); return 'The priest watches the crows for an hour, and then declares that they are a good sign from the god Mars. The men believe him: morale +8 for everyone.'; } },
       { label: () => 'Tell them it means nothing (each man: morale +3 or -5)', run: () => { fit().forEach(g => evMor(g, chance(0.5) ? 3 : -5)); return 'You tell the men that crows are only birds. About half of them believe you and feel better (morale +3). The rest go on worrying (morale -5).'; } },
@@ -2039,6 +2044,58 @@ function taleRecruit(name, budget, cls, how) {
   const g = makeGladiator(budget, cls ? { cls } : null);
   g.name = name; g.morale = 60; welcome(g); G.roster.push(g); addStory(g, how);
   return g;
+}
+
+// THE MEN WORTH GOING OUT FOR. A few men of the province are like nobody the market sells: each has a name, a face, a
+// thing only he can do (a trait of his own, in TRAITS) and one skill that will come to him faster than to anybody.
+// None is to be had for a walk or for money: the town talks of him (townRumours), he is seen at his place (lands.js),
+// and he comes to the school only when one man of it has beaten him alone, with blunted swords (a trial: see
+// startWildFight, in main.js). He is no stronger than a story's man may be (taleBudget), and what he is when he is
+// beaten is what he is when he joins: the same man, kept in the story's book (t.man) from the first sight of him.
+// Statius, at the unfinished columns, is the first of them.
+const COLUMN_LOOK = { skin: '#c9966c', hair: '#2a1c14' };
+function columnMan(id) {
+  const t = taleOf(id), want = taleBudget(28 + taleTier(id) * 4, 3);
+  if (!t.man) {
+    const g = makeGladiator(want, { cls: 'murmillo' });
+    g.name = 'Statius'; g.origin = 'Hispania'; g.look = Object.assign({}, COLUMN_LOOK);
+    g.traits = ['rooted']; g.pot = { str: 1.0, agi: 1.4, skl: 0.8 }; g.tactic = 'defensive'; g.morale = 70;      // it is his feet: he will learn to move them faster than anybody, and a sword slowly
+    t.man = g;
+  } else if (statSum(t.man) < want) growStats(t.man, want - statSum(t.man));      // (he has been standing against the quarrymen all the while the school was getting better)
+  t.man.hp = maxHp(t.man);
+  return t.man;
+}
+// As he stands to be fought: himself, with what a man of that country fights in. A school that knows about his knee
+// (t.edge: 1 told, 2 drilled in it) meets a man that much slower on his feet; the man who joins is not the slower for it.
+function columnFoe(id) {
+  const t = taleOf(id), g = JSON.parse(JSON.stringify(columnMan(id))), k = 0;      // (blunted swords, and no more on his back than his tunic)
+  if (t.edge) { g.stats.agi = Math.max(2, g.stats.agi - 3 * t.edge); g.stats.skl = Math.max(2, g.stats.skl - 2 * t.edge); g.tactic = 'balanced'; }      // (turned, and turned again, he cannot keep his stance)
+  g.weapon = k; g.armor = k; g.gear = null; g.boss = true; g.morale = 90; g.hp = maxHp(g);
+  return g;
+}
+const columnCan = () => canFightNow() && G.roster.length < capacity();
+// How the two of them stand, said before the school commits a man; and what has gone before.
+function columnOdds(t, id) {
+  const g = taleLead();
+  return (canFightNow() ? ` Statius is of strength <b class="num">${Math.round(power(columnFoe(id)))}</b>; ${g.name}, your best man, is of strength <b class="num">${Math.round(power(g))}</b>.` : '')
+    + (t.tries ? ` He has put a man of yours down ${t.tries === 1 ? 'once' : t.tries === 2 ? 'twice' : t.tries + ' times'} already.` : '')
+    + (G.roster.length < capacity() ? '' : ' <span class="dim">There is no room in your school for another man.</span>');
+}
+function columnTrial(t, id) {
+  const g = taleLead();
+  wildFight('Statius', [columnFoe(id)], 'rock', 'tale', { tier: taleTier(id), solo: g.id, trial: true, story: ['Put Statius on his back at the unfinished columns, which nobody had done.', 'Was put on his back by Statius, at the unfinished columns.'] });
+  return `The mason brings two blunted swords out of his box, and sits down on a block to watch. ${g.name} takes one, and Statius the other.`;
+}
+function columnWon(t, id, F) {
+  const g = columnMan(id), by = G.roster.find(x => x.id === (F && F.solo)); delete t.man; t.end = 'oath';
+  welcome(g); g.hp = maxHp(g); G.roster.push(g); G.fame += 2;
+  addStory(g, `Stood on a fallen column for years, where the temple was never built, until ${by ? by.name : 'a man of this school'} put him on his back. He kept his word.`);
+  const sworn = !!by && makeBond(by, g, 'friend');
+  return `It takes a long time. Then Statius is sitting on the white ground, looking at his own feet as if they had told him a lie. He gets up, gives the blunted sword back to the mason, and picks up his cloak. "Well," he says. "That is that." <b>${g.name}</b> joins your school${sworn ? `. He will stand beside ${by.name} before anybody: the two are sworn friends` : ''}. The quarrymen will tell it at every feast: fame +2.`;
+}
+function columnLost(t, id, F) {
+  const by = G.roster.find(x => x.id === (F && F.solo)); t.tries = (t.tries || 0) + 1;
+  return `${by ? by.name : 'Your man'} is on his back among the marble chips. Statius steps up onto the shaft again and folds his arms. "Come back when he can stand," he says. He means it kindly.`;
 }
 
 const TALES = {
@@ -2196,6 +2253,35 @@ const TALES = {
         ] },
     ] },
 
+  // ---- the unfinished columns, and the charcoal burners: a man worth going out for (see columnMan) ----
+  column: { name: 'The one who stands',
+    lore: { oath: { 'The unfinished columns': 'Nobody stands on the fallen shaft now. The mason says it looks wrong without him.', 'The charcoal burners': 'Old Carbo asks after Statius, and whether he has learned to step back yet.' },
+      stands: { 'The unfinished columns': 'Statius still stands on the fallen shaft. Nobody has put him on his back.' },
+      sold: { 'The unfinished columns': 'Nobody stands on the fallen shaft now. A quarry lad put Statius down at the feast, in front of everybody.', 'The charcoal burners': 'Old Carbo will not speak to you.' } },
+    steps: [
+      { mark: 'The unfinished columns', who: 'A man standing on a fallen column', title: 'The one who stands',
+        text: (t, id) => `A man is standing on the nearest of the fallen shafts with his arms folded, as if he had been set up there. The mason does not look round. "That is <b>Statius</b>. He was rope-man on the rollers: thirty years of standing where a shaft of marble wanted to go. When the money stopped there was no more marble to stand against, so now he stands against men. The quarrymen come up on feast days to put him on his back. Nobody has done it. He says he will work for the first man who does, and for nobody else."` + columnOdds(t, id),
+        opts: [
+          { label: () => `Send ${taleLead().name} against him, alone (blunted swords: a beating, not a death)`, ok: columnCan, go: 'end', run: columnTrial, won: columnWon, lost: columnLost },
+          { label: () => 'Ask the mason how he could be beaten', run: () => 'The mason puts his chisel down. "Everybody tries to push him. You cannot push him: I have seen a shaft of nine tons try. If anybody knows another way it is old <b>Carbo</b>, who was rope-man before him and taught him to stand. He burns charcoal in the forest now."' },
+          { label: () => 'Leave him standing', go: 'wait', run: () => 'He watches you go down the road, and does not unfold his arms.' },
+        ] },
+      { mark: 'The charcoal burners', title: 'The man who taught him',
+        text: () => `<b>Carbo</b> is the oldest of the burners, and sits by the fire because he can no longer stand at the clamp all night. "Statius? I taught him. Feet apart, weight low, and never a step back. He was better at it than I was." He looks at your men. "I know why you ask. There is a thing about him that he has told nobody, and I am the one who was there when it happened."`,
+        opts: [
+          { label: () => 'Have him show your men, all afternoon (tiring)', run: t => { t.edge = 2; taleTire(8); return 'A roller went over his left knee, twenty years ago. It will not bend quickly, and so he cannot step back even when he ought to. Carbo walks your men round and round the fire, always to the left, until they are sick of it. "Go to his left, and keep going," he says. Your men are tired.'; } },
+          { label: () => 'Hear it, and thank him', run: t => { t.edge = 1; return 'A roller went over his left knee, twenty years ago. It will not bend quickly, and so he cannot step back even when he ought to. "Go to his left, and keep going," Carbo says. "And do not tell him who told you."'; } },
+          { label: () => 'Tell him to keep it: he will be beaten fairly or not at all (morale)', run: t => { t.edge = 0; taleCheer(4); return 'Carbo looks at you for a while, and then laughs until he coughs. "Then you will be a long time at it," he says. Your men heard what you said, and liked it: morale +4.'; } },
+        ] },
+      { mark: 'The unfinished columns', title: 'The left knee',
+        text: (t, id) => `Statius is where you left him. He watches you come up the forest road, and he knows where you have been. "You have seen Carbo," he says. "${t.edge ? 'Then you know. Well, a man who goes that far to find out has earned the use of it.' : 'And he says you would not hear it. He sent a boy to tell me. I did not think there was a lanista like that.'}" He steps down off the marble.` + columnOdds(t, id),
+        opts: [
+          { label: () => `Send ${taleLead().name} against him, alone (blunted swords: a beating, not a death)`, ok: columnCan, go: 'end', run: columnTrial, won: columnWon, lost: columnLost },
+          { label: () => 'Leave him his name, and ask him to teach your men to stand (experience, fame)', go: 'end', run: t => { t.end = 'stands'; fieldParty().forEach(g => { g.xp = (g.xp || 0) + 3; }); G.fame += 2; taleCheer(3); return 'He thinks about it, and then he laughs. He has your men up on the shaft one at a time for the rest of the day, and puts every one of them off it. They learn something each time. Then he gets back up and folds his arms. Each fit man gains 3 experience; fame +2, morale +3.'; } },
+          { label: () => 'Sell what you know to the quarrymen (coin; morale -4)', ok: t => !!t.edge, go: 'end', run: (t, id) => { t.end = 'sold'; const n = taleCoin(id, 30); taleCheer(-4); return `The quarrymen have lost a great deal of money on Statius, and they pay <b class="gold num">${n}</b> denarii to get it back. At the next feast a lad of nineteen goes to his left, and keeps going, and puts him down in front of everybody. Statius is not seen on the column again. Your men do not like what you did: morale -4.`; } },
+        ] },
+    ] },
+
   // ---- the wine press, and the bee garden ----
   vintner: { name: 'Drunken bees',
     lore: { supper: { 'The wine press': 'The wine-maker and the beekeeper are courting, and still arguing.', 'The bee garden': 'The beekeeper sells her honey to the governor. The wine-maker comes to supper.' }, quits: { 'The wine press': 'The wine here tastes of honey. The wine-maker will not admit why.' } },
@@ -2321,7 +2407,7 @@ const TALES = {
     lore: { held: { 'The old arena': 'Old Hirpus still sweeps it every morning. Its last games were finished at last, by your men.' }, quiet: { 'The old arena': 'Nobody sweeps it any more. Grass is growing through the sand.' } },
     steps: [
       { mark: 'The old arena', who: 'An old man with a broom', title: 'The man who sweeps the sand',
-        text: () => `An old man is sweeping the sand of the old arena, as if there were games tomorrow. There have been no games here for forty years. His name is <b>Hirpus</b>, and he has worked here all his life. "The last games were never finished," he says. "The Magistrate's men broke them up during the seventh fight. The man who gave the games hid the winner's prizes, a palm branch and a purse of money, and buried them under the old arch. He died that winter. If I had the palm, I could finish the games properly. Dig it up and bring it to me."`,
+        text: () => `An old man is sweeping the sand of the old arena, as if there were games next week. There have been no games here for forty years. His name is <b>Hirpus</b>, and he has worked here all his life. "The last games were never finished," he says. "The Magistrate's men broke them up during the seventh fight. The man who gave the games hid the winner's prizes, a palm branch and a purse of money, and buried them under the old arch. He died that winter. If I had the palm, I could finish the games properly. Dig it up and bring it to me."`,
         opts: [
           { label: () => 'Go and dig at the old arch', run: () => 'He tells you exactly where under the arch to dig, and then tells you again to be sure.' },
           { label: () => 'Ask who was winning the last fight', run: t => { t.asked = true; return 'A Thracian called Sagaris was fighting a murmillo whose name he has forgotten, which upsets him. Sagaris had the man down, but the fight was stopped before it was judged. He tells you exactly where under the arch to dig.'; } },
@@ -2471,6 +2557,7 @@ WILD_WINS.tale = F => {
   if (more) lines.push(more.trim());
   return lines;
 };
+WILD_LOSSES.tale = F => { if (!TALES[F.tid]) return ''; const t = taleOf(F.tid), o = TALES[F.tid].steps[t.step].opts[F.opt || 0]; return o.lost ? o.lost(t, F.tid, F) : ''; };
 
 // =====================================================================================================
 // WHAT A PLACE IS GOOD FOR
@@ -2492,8 +2579,8 @@ const LAND_USE = {
   'The old arch': { verb: 'Read the names cut in it', cool: 5, what: 'Legions, consuls, and under them forty years of gladiators who scratched their own.', fx: { cheer: 4 } },
   'The wine press': { verb: 'Buy wine for the men', cost: 12, cool: 2, what: 'New wine, from the vat, in whatever will hold it.', fx: { cheer: 8 },
     alt: { 'vintner.supper': { cost: 8, what: 'Sergius is in a generous temper these days. It tastes of thyme honey.', fx: { cheer: 10 } }, 'vintner.quits': { cost: 14, what: 'Sergius remembers who cost him forty denarii. He sells, at his price.', fx: { cheer: 8 } } } },
-  'The fallen colossus': { verb: 'Train in its shadow', day: 'forage', cool: 6, what: 'A day of drill between the fingers of an emperor. It puts things in proportion.', fx: { xp: 2, tire: 10 } },
-  'An old battlefield': { verb: 'Glean the field', day: 'forage', cool: 8, what: 'A day turning the furrows for what the plough has missed.', fx: { coin: [8, 26], cheer: -2 } },
+  'The fallen colossus': { verb: 'Train in its shadow', week: 'forage', cool: 6, what: 'A week of drill between the fingers of an emperor. It puts things in proportion.', fx: { xp: 2, tire: 10 } },
+  'An old battlefield': { verb: 'Glean the field', week: 'forage', cool: 8, what: 'A week turning the furrows for what the plough has missed.', fx: { coin: [8, 26], cheer: -2 } },
   'The bee garden': { verb: 'Buy honey for the wounds', cost: 15, cool: 3, what: 'Nothing closes a cut like it. The keeper is never stung; your men are.', fx: { heal: 0.1, mend: 1 },
     alt: { 'vintner.supper': { cost: 10, what: 'Albia is in a generous temper these days.', fx: { heal: 0.12, mend: 1 } } } },
   'The mill': { verb: 'Buy bread', cost: 10, what: 'New bread from the mill oven, eaten on the mill-race wall.', fx: { rest: 12, cheer: 3 },
@@ -2511,15 +2598,15 @@ const LAND_USE = {
   "The hunters' lodge": { verb: 'Buy game', cost: 15, cool: 2, what: 'Venison, hung a week. They will not sell the liver.', fx: { heal: 0.1, cheer: 4 } },
   'A burnt village': { verb: 'Search the ash', cool: 10, what: 'Somebody always buried something under the hearth.', fx: { coin: [4, 16], cheer: -3 },
     alt: { 'watch.back': { verb: 'Stand a moment at the grave', cool: 4, what: 'One grave in the ash has a stone on it. Your men put it there.', fx: { cheer: 4 } }, 'watch.oath': { verb: 'Stand a moment at the grave', cool: 4, what: 'One grave in the ash has a stone on it.', fx: { cheer: 4 } } } },
-  'The great quarry': { verb: 'Lift stone with the quarrymen', day: 'forage', cool: 6, what: 'A day on the benches, paid by the block. It makes shoulders.', fx: { xp: 1, coin: [8, 18], tire: 16 },
-    alt: { 'kiln.broken': { off: 'The quarrymen will not work beside the men who put the wedge in.' }, 'kiln.round': { what: 'A day on the benches, paid by the block, and the overseer adds something for old times.', fx: { xp: 1, coin: [12, 24], tire: 16 } } } },
+  'The great quarry': { verb: 'Lift stone with the quarrymen', week: 'forage', cool: 6, what: 'A week on the benches, paid by the block. It makes shoulders.', fx: { xp: 1, coin: [8, 18], tire: 16 },
+    alt: { 'kiln.broken': { off: 'The quarrymen will not work beside the men who put the wedge in.' }, 'kiln.round': { what: 'A week on the benches, paid by the block, and the overseer adds something for old times.', fx: { xp: 1, coin: [12, 24], tire: 16 } } } },
   'The lime kiln': { verb: 'Dry out by the kiln', what: 'It has been alight for nineteen years, and it is warm for forty paces round.', fx: { rest: 10 },
     alt: { 'kiln.out': { off: 'The kiln is cold. They are waiting on a priest to light it again.' }, 'kiln.round': { what: 'Fuscus clears his own bench for you, and has bread sent for.', fx: { rest: 14, cheer: 3 } } } },
   'The unfinished columns': { verb: 'Wrestle among the columns', cool: 3, what: 'Flat drums of marble, the right height to throw a man over.', fx: { cheer: 5, tire: 5 } },
   'The watchtower': { verb: 'Ask what they have seen', cool: 4, what: 'Two men and a long view north: they know what has moved on every road for a week.', fx: { see: 320 },
     alt: { 'watch.back': { what: 'Rufio comes down the ladder himself, and tells you everything he has seen and a good deal he has guessed.', fx: { see: 460, cheer: 2 } }, 'watch.gone': { what: 'One man cannot watch every way at once. He tells you what he can.', fx: { see: 220 } }, 'watch.oath': { what: 'One man cannot watch every way at once. He tells you what he can.', fx: { see: 220 } } } },
-  'The hot spring': { verb: 'Soak the road out of them', day: 'scout', cool: 3, what: 'The rest of the day in water as hot as a man can bear.', fx: { rest: 30, heal: 0.14, mend: 1 },
-    alt: { 'miller.stayed': { what: 'The rest of the day in the hot water. Gnaeus the miller moves over to make room, and explains at length how happy he is.', fx: { rest: 30, heal: 0.14, mend: 1, cheer: 3 } } } },
+  'The hot spring': { verb: 'Soak the road out of them', week: 'scout', cool: 3, what: 'The rest of the week in water as hot as a man can bear.', fx: { rest: 30, heal: 0.14, mend: 1 },
+    alt: { 'miller.stayed': { what: 'The rest of the week in the hot water. Gnaeus the miller moves over to make room, and explains at length how happy he is.', fx: { rest: 30, heal: 0.14, mend: 1, cheer: 3 } } } },
   'The eagle rock': { verb: 'Climb it for the view', cool: 4, what: 'A hard hour up, and half the province laid out at the top.', fx: { see: 440, tire: 8 } },
   'The ring of stones': { verb: 'Sleep inside the ring', day: 'camp', cool: 4, what: 'Nothing has ever troubled anybody who slept inside it. The men sleep like the dead.', fx: { cheer: 5 },
     alt: { 'giant.taken': { what: 'The men would as soon not sleep here now. They do, and do not say much.', fx: { cheer: -2 } } } },
@@ -2548,13 +2635,13 @@ const LAND_USE = {
     alt: { 'oak.stands': { cost: 12, what: 'The priestess knows you. She takes less, and thumbs each man on the forehead.', fx: { favor: ['temple', 2], cheer: 8 } }, 'oak.felled': { off: 'The priestess looks through you. The grove does not want your silver.' } } },
   'The white temple': { verb: 'Have the priests bless the school', cost: 40, cool: 8, what: 'Fire and laurel. Until the next games the crowd will be slower to turn down its thumb on a man of yours.', fx: { bless: true, cheer: 8 } },
   'The barrow of kings': { verb: 'Pour wine for the kings', cost: 10, cool: 6, what: 'They were here before Rome. It does no harm to be civil.', fx: { cheer: 4 } },
-  'The fort': { verb: 'Drill with the garrison', day: 'forage', cool: 6, what: 'A day on the parade ground under a centurion who does not like gladiators and means to prove why.', fx: { xp: 2, tire: 12 },
-    alt: { 'gallows.freed': { what: 'A day on the parade ground. The men whose pay you found make sure yours are shown everything.', fx: { xp: 3, tire: 10, cheer: 3 } }, 'gallows.hanged': { verb: 'Collect on the quartermaster\'s contract', day: null, cool: 10, what: 'Oil, leather and wine. Sulca pays promptly, in coin out of the pay chest.', fx: { coin: [14, 22], cheer: -3 } } } },
-  'The old arena': { verb: 'Train on the old sand', day: 'forage', cool: 6, what: 'A day of work where better men than yours once died.', fx: { xp: 2, tire: 10 },
-    alt: { 'sweeper.held': { what: 'A day of work on sand swept that morning, with Hirpus in the editor\'s box calling the faults.', fx: { xp: 3, tire: 10, cheer: 3 } }, 'sweeper.quiet': { what: 'A day of work. The grass is coming up through the sand, and nobody sweeps it.', fx: { xp: 2, tire: 10, cheer: -2 } } } },
+  'The fort': { verb: 'Drill with the garrison', week: 'forage', cool: 6, what: 'A week on the parade ground under a centurion who does not like gladiators and means to prove why.', fx: { xp: 2, tire: 12 },
+    alt: { 'gallows.freed': { what: 'A week on the parade ground. The men whose pay you found make sure yours are shown everything.', fx: { xp: 3, tire: 10, cheer: 3 } }, 'gallows.hanged': { verb: 'Collect on the quartermaster\'s contract', week: null, cool: 10, what: 'Oil, leather and wine. Sulca pays promptly, in coin out of the pay chest.', fx: { coin: [14, 22], cheer: -3 } } } },
+  'The old arena': { verb: 'Train on the old sand', week: 'forage', cool: 6, what: 'A week of work where better men than yours once died.', fx: { xp: 2, tire: 10 },
+    alt: { 'sweeper.held': { what: 'A week of work on sand swept that morning, with Hirpus in the editor\'s box calling the faults.', fx: { xp: 3, tire: 10, cheer: 3 } }, 'sweeper.quiet': { what: 'A week of work. The grass is coming up through the sand, and nobody sweeps it.', fx: { xp: 2, tire: 10, cheer: -2 } } } },
   'The ferry': { verb: 'Ask the ferryman for news', cost: 5, cool: 4, what: 'Everybody who crosses the river tells him something.', fx: { see: 300 } },
 };
-// The use of a place as it stands today, with whatever a story has done to it.
+// The use of a place as it stands this week, with whatever a story has done to it.
 function landUse(name) {
   const base = LAND_USE[name]; if (!base) return null;
   if (base.alt) for (const k in base.alt) { const [tid, end] = k.split('.'); if (taleEnd(tid) === end) return Object.assign({ changed: true }, base, base.alt[k], { alt: null }); }
@@ -2564,7 +2651,7 @@ function landUse(name) {
 function landUseState(name) {
   const u = landUse(name); if (!u) return null;
   const M = wildMap(), last = (M.used || {})[name], cool = u.cool || 1, wait = last ? Math.max(0, last + cool - G.day) : 0, cost = u.cost || 0;
-  const why = u.off ? u.off : wait ? `Again in ${wait} day${wait === 1 ? '' : 's'}.` : G.denarii < cost ? `You are ${cost - G.denarii} denarii short.` : u.fx.xp && !fieldParty().length ? 'Nobody is fit for it.' : '';
+  const why = u.off ? u.off : wait ? `Again in ${wait} week${wait === 1 ? '' : 's'}.` : G.denarii < cost ? `You are ${cost - G.denarii} denarii short.` : u.fx.xp && !fieldParty().length ? 'Nobody is fit for it.' : '';
   return { u, cost, wait, why };
 }
 // What it does, in a few words: before (what it would do) or after (what it did, with the coin counted).
@@ -2573,7 +2660,7 @@ function landUseWords(u, got) {
   if (f.rest) out.push(`fatigue -${f.rest}`);
   if (f.tire) out.push(`fatigue +${f.tire}`);
   if (f.heal) out.push(`health +${Math.round(f.heal * 100)}%`);
-  if (f.mend) out.push('a day off one wound');
+  if (f.mend) out.push('a week off one wound');
   if (f.cheer) out.push(`morale ${f.cheer > 0 ? '+' : ''}${f.cheer}`);
   if (f.xp) out.push(`+${f.xp} experience for each fit man`);
   if (f.coin) out.push(got !== undefined ? `+${got} denarii` : 'a little silver');
@@ -2581,7 +2668,7 @@ function landUseWords(u, got) {
   if (f.fame) out.push(`fame +${f.fame}`);
   if (f.see) out.push('the country round is made known');
   if (f.bless) out.push('blessed until the next games');
-  if (u.day) out.push('takes the rest of the day');
+  if (u.day) out.push('takes the rest of the week');
   return out.join(', ');
 }
 // Has it. Returns what happened, in words, or null if it could not be had.
@@ -2616,7 +2703,7 @@ function landmarkHere() {
 }
 
 // ---------- the talk of the town ----------
-// What people in the square are saying today: a line for each thing worth saying, drawn from how the school, the town
+// What people in the square are saying this week: a line for each thing worth saying, drawn from how the school, the town
 // and the country outside the gate really stand. The village shows one when the mouse rests on two who are talking
 // (village.js). Nothing here is made up: a den that is spoken of is a den that is out there, where they say it is.
 const rumourWay = (x, y) => ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][((Math.round(Math.atan2(y - WILD.TOWN.y, x - WILD.TOWN.x) / (Math.PI / 4)) % 8) + 8) % 8];
@@ -2636,8 +2723,11 @@ function townRumours() {
   kind('hermit', s => `A hermit keeps a cell ${at(s)}. He knows more than he says.`);
   kind('shrine', s => `There is an old shrine ${at(s)}. It still answers, they say, if you bring it something.`);
   kind('hamlet', s => `There is a hamlet ${at(s)}, that is on no tax roll. They keep to themselves there.`);
+  // a man worth going out for, for as long as he is still out there
+  { const t = (wildMap().tales || {}).column, spot = !(t && t.done) && (typeof document === 'undefined' || landmarkCache) ? landmarkAt('The unfinished columns') : null;
+    if (spot) say(`There is a man up at the unfinished columns, ${at(spot)}, that nobody has ever put on his back. He says he will work for the first one who does.`); }
   // the Magistrate's bounty, the worst of the regions, and the ones the school has made safe
-  if (bountyLive()) { const left = G.bounty.until - G.day; say(`The Magistrate will pay for ${rumourName(G.bounty.name)}, last seen in ${rumourName(G.bounty.region)}, ${rumourWay(G.bounty.x, G.bounty.y)} of the town. ${left > 0 ? `${left} more day${left === 1 ? '' : 's'} and the offer is gone.` : 'The offer ends today.'}`); }
+  if (bountyLive()) { const left = G.bounty.until - G.day; say(`The Magistrate will pay for ${rumourName(G.bounty.name)}, last seen in ${rumourName(G.bounty.region)}, ${rumourWay(G.bounty.x, G.bounty.y)} of the town. ${left > 0 ? `${left} more week${left === 1 ? '' : 's'} and the offer is gone.` : 'The offer ends this week.'}`); }
   { const tally = regionTally(), worst = Object.keys(tally).map(r => ({ r, left: tally[r].n - tally[r].done })).filter(o => o.left >= 2).sort((a, b) => b.left - a.left)[0];
     if (worst) say(`${worst.r} is the worst of it: ${worst.left} dens and camps, and nobody to clear them.`);
     safeRegions().slice(0, 2).forEach(r => say(`${r} is quiet since the school went through it. The carters go that way singing.`)); }
@@ -2646,8 +2736,8 @@ function townRumours() {
     if (spot) say(`Have you ever seen ${rumourName(name)}? It stands ${at(spot)}.`); }
   // the town itself: the games, the houses, the market, the school
   const dg = daysToGames(), F = G.festival;
-  if (F && FESTIVALS[F.type] && F.day > G.day && F.day - G.day <= 6) say(`${FESTIVALS[F.type].name} in ${F.day - G.day} day${F.day - G.day === 1 ? '' : 's'}. My cousin is coming in from the country for it.`);
-  say(dg === 0 ? 'Games today. Half the town is at the arena already.' : dg === 1 ? 'Games tomorrow. I have my seat, have you?' : '');
+  if (F && FESTIVALS[F.type] && F.day > G.day && F.day - G.day <= 6) say(`${FESTIVALS[F.type].name} in ${F.day - G.day} week${F.day - G.day === 1 ? '' : 's'}. My cousin is coming in from the country for it.`);
+  say(dg === 0 ? 'Games this week. Half the town is at the arena already.' : dg === 1 ? 'Games next week. I have my seat, have you?' : '');
   { const holder = typeof titleHolder === 'function' ? titleHolder() : null;
     if (holder) say(G.title.house === null ? `${holder.name} holds the championship, and he is one of the lanista's own. Nobody wants to draw him.` : `${holder.name} still holds the championship. Nobody wants to draw him.`); }
   { const hot = (G.houses || []).slice().sort((a, b) => b.grudge - a.grudge)[0], hd = hot && houseDef(hot.id);
@@ -2655,7 +2745,7 @@ function townRumours() {
     const top = (G.houses || []).slice().sort((a, b) => b.prestige - a.prestige)[0], td = top && houseDef(top.id);
     if (td) say(top.prestige > G.fame ? `${td.name} is still the house to beat. ${td.lanista} does not let anybody forget it.` : `${td.name} used to be the house to beat. Now it is the lanista's school they talk about.`); }
   { const best = (G.market || []).slice().sort((a, b) => b.price - a.price)[0];
-    if (best && CLASSES[best.cls]) say(`Have you seen the ${CLASSES[best.cls].name.toLowerCase()} on the block today? ${best.name}, from ${best.origin}. The dealer wants ${best.price} for him.`); }
+    if (best && CLASSES[best.cls]) say(`Have you seen the ${CLASSES[best.cls].name.toLowerCase()} on the block this week? ${best.name}, from ${best.origin}. The dealer wants ${best.price} for him.`); }
   { const fine = ((G.smith && G.smith.stock) || []).slice().sort((a, b) => b.r - a.r)[0];
     if (fine && fine.r >= 3) say('The smith has a piece on his wall this week that is fit for a consul. He will not say where he got the steel.'); }
   if (G.denarii < 0) say('They say the lanista owes money all over town. The creditors were at his door this morning.');
