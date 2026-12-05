@@ -997,7 +997,7 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
 PLACE_SCENES.land_spring = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = springFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const turf = ['#8a9a5a', '#93945a', '#8f8652', '#84836a'][SE], turfD = shade(turf, 0.8), turfL = shade(turf, 1.15), rock = '#a2aab4', rockD = '#646c78', rockM = '#8a929c', rockL = '#c4cad2';
-  const crust = '#f2efe6', crustD = '#d8d4c8', hot = '#7fd0c8', hotD = '#5fb8b0', hotL = '#a8e4dc';
+  const dusk = (c, k) => mixHex(c, '#16283c', k * night), crust = dusk('#f2efe6', 0.3), crustD = dusk('#d8d4c8', 0.3), hot = dusk('#7fd0c8', 0.5), hotD = dusk('#5fb8b0', 0.5), hotL = dusk('#a8e4dc', 0.5);      // (pale water in a white bowl: the dark of the hour, which is laid over the whole place, left it as good as shining, so it is darkened here as the night comes on)
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: how the miller's story
   // went, the moment it was settled here (endT, endKind: dragged, home or stayed; pearl: the woman in the water was spoken to)
   const scn = (() => { const s = landOn(); return s && s.name === SPRING.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
