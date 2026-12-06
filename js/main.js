@@ -399,7 +399,7 @@ const FIGHT_HINTS = [
   { id: 'f_hud', when: B => !B.hands && B.intro <= 0 && !B.over && !B.answer && !B.planning && B.time > 1.2, gone: B => B.over || B.hands || B.time > 16,
     text: () => 'Your men are red; theirs are blue. Each corner shows a man\'s health as a number and, in gold, his <b>charge</b>. Hover over any fighter to see everything about him. <b>P</b> pauses, and <b>L</b> opens the log of everything that has happened. <b>You: watching</b>, on the bar below, puts your own hands into the fight.' },
   { id: 'f_charge', when: B => B.hands && B.me && !B.over && B.intro <= 0 && !B.planning && !B.take && !B.answer && !B.cut && B.me.charge >= 100 && B.me.stun <= 0, gone: B => B.over || !B.me || B.me.charge < 100, hold: () => true, top: () => true,
-    text: B => `<b>${B.me.g.name}</b>'s <b>charge</b> is full: the gold bar under his health, and the one under the sand. It buys one <b>ability</b>, and the fight has stopped for you to choose it. Each card says what the ability does, the reasons for and against using it right now, and roughly what it would do to the man he faces. Press its number (<b>1</b>${B.me.abl.length > 1 ? ' to <b>' + B.me.abl.length + '</b>' : ''}) or click the card.${liveFoes(B, B.me).length > 1 ? ' <b>Tab</b>, or a click on one of theirs, changes whom he faces.' : ''} <b>Hold it</b> (Q) if the moment is wrong: he fights on with it full, and you are asked again in a few seconds.` },
+    text: B => `<b>${B.me.g.name}</b>'s <b>charge</b> is full: the gold bar under his health. It buys one <b>ability</b>, and the fight has stopped for you to choose it. Each card says what the ability does, the reasons for and against using it right now, and roughly what it would do to the man he faces. Press its number (<b>1</b>${B.me.abl.length > 1 ? ' to <b>' + B.me.abl.length + '</b>' : ''}) or click the card.${liveFoes(B, B.me).length > 1 ? ' <b>Tab</b>, or a click on one of theirs, changes whom he faces.' : ''} <b>Hold it</b> (Q) if the moment is wrong: he fights on with it full, and you are asked again in a few seconds.` },
   { id: 'f_answer', when: B => B.answer && B.answer.t === B.me, gone: B => !B.answer, hold: () => true, top: () => true,
     text: B => `<b>${B.answer.f.g.beast ? 'The ' + B.answer.f.c.name.toLowerCase() : B.answer.f.g.name}</b> is about to use <b>${B.answer.ab.name}</b> on your man, and he has seen it coming. For a moment everything all but stops, and he may answer it as he fights. <b>Guard</b> (the right button) braces against it: half the hurt, and he keeps his feet. <b>Step aside</b> (Space) tries to slip it altogether: his Agility against the other man's Skill. Either costs 40 of his charge. If he is holding a <b>full</b> charge, <b>Strike</b> (the left button) gets his blow in first and breaks the ability off. Press nothing and he takes it. The plate at the foot of the sand shows what each would cost him, and how long he has.` },
   { id: 'f_take', when: B => !!B.take && !B.over && !!B.fell, gone: B => !B.take, top: () => true,
@@ -2765,7 +2765,7 @@ function paintOrders() {
         ${tg && mates > 1 ? `<button class="mini ${B.marked === tg ? 'primary' : ''}" data-act="abmark"${tip('Makes all your men attack this man until he is down. Press again to cancel.')}>${B.marked === tg ? 'All are on him' : 'All on him'} <span class="k">F</span></button>` : ''}</div>` : ''}
       <div class="abrow">${pick.abl.map(card).join('')}</div>
       <div class="pfoot"><span>The fight waits for you. Keys <b>1</b>&ndash;<b>${pick.abl.length}</b> choose${foes.length > 1 ? ' &middot; <b>Tab</b>, or a click on a foe, changes whom he faces' : ''}.</span>
-        <button class="mini" data-act="abhold"${tip('Hold the charge: he fights on with it full, and the fight stops for him again in four seconds. Until then its number, or its button under the sand, uses an ability at once. Use it when the moment is wrong: his man is out of reach, or about to go down anyway.')}>Hold it <span class="k">Q</span></button></div>`;
+        <button class="mini" data-act="abhold"${tip('Hold the charge: he fights on with it full, and the fight stops for him again in four seconds. Until then its number uses an ability at once. Use it when the moment is wrong: his man is out of reach, or about to go down anyway.')}>Hold it <span class="k">Q</span></button></div>`;
     paintResultFaces();
   }
   // His man is out of it (or he has only now put his hands in), and more than one of his is still standing: whom he
@@ -2778,10 +2778,10 @@ function paintOrders() {
     paintResultFaces();
   }
 }
-// The strip under the sand, for as long as the player's hands are in the fight: the man he fights as and that man's
-// abilities (lit when his charge is full, and used from here or by their numbers), whom he faces, and the keys. Each
-// part is made again only when what it says has changed, since a button made again under the mouse loses its click;
-// his charge is a bar that is moved each moment, and the abilities are lit and put out where they stand.
+// The strip under the sand, for as long as the player's hands are in the fight: whom he faces, and the keys; and a
+// word where he has no man to fight as. (His man's name, abilities and charge are not on it: they are in his corner
+// of the sand, and he is asked which ability when his charge is full.) Each part is made again only when what it
+// says has changed, since a button made again under the mouse loses its click.
 function paintHand() {
   const el = $('#arenaHand');
   if (!el || !fight || fight.finished) return;
@@ -2793,11 +2793,9 @@ function paintHand() {
   if (!el.firstChild) el.innerHTML = '<div class="hme"></div><div class="hface"></div><div class="hkeys"></div>';
   const sig = [f ? B.fighters.indexOf(f) : -1, f ? f.abl.map(a => a.id).join('.') : '', !!B.take, B.over].join();
   if (sig !== fight.handSig) {
-    fight.handSig = sig; fight.handChg = -1; fight.handFull = null;
+    fight.handSig = sig;
     el.querySelector('.hme').innerHTML = !f ? `<span class="gl">${B.over ? 'It is over' : B.take ? 'Choose your man' : 'No man of yours to fight as'}</span>`
-      : `<span class="hwho"><span class="gl">You fight as</span><b>${f.g.name}</b></span>
-        <span class="habs">${f.abl.map((a, i) => `<button class="hab" data-act="fcast" data-v="${i}" data-key="${i + 1}" style="--sk:${a.skill ? STYLE_COL[a.skill] : '#e0aa3e'}"${tip(`${a.name}: ${a.desc}${abilityTags(a, f.g).length ? '\n' + abilityTags(a, f.g).join(' · ') : ''}\nKey ${i + 1}, when his charge is full. It is used on the man he faces.`)}>${a.skill ? ic(a.skill) : ''}<b>${a.name}</b></button>`).join('')}</span>
-        <span class="hchg"${tip('His charge. It fills slowly as he fights, and faster with every blow he lands or takes. Full, it buys one ability, and he holds it until you say which. Part of it will pay for an answer when an ability is aimed at him: 40 to brace or to slip it, all of it to strike first.')}><i></i><em data-n="0" aria-hidden="true"></em></span>`;
+      : '';
     el.querySelector('.hkeys').innerHTML = `<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Click</kbd> strike</span><span><kbd>Right click</kbd> guard</span><span><kbd>Space</kbd> step aside</span><span><kbd>Tab</kbd> next foe</span>`;
   }
   const t = f && f.target && !out(f.target) ? f.target : null, mates = B.fighters.filter(x => x.team === 0 && !out(x)).length, foes = f ? liveFoes(B, f).length : 0;
@@ -2807,11 +2805,6 @@ function paintHand() {
     fight.faceSig = fsig;
     el.querySelector('.hface').innerHTML = !f || B.over ? '' : `${swap.length ? `<span class="gl">Or fight as</span>${swap.map(m => `<button class="mini" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip('Fight as ' + m.g.name + ' instead. Only for the first few seconds, and only until your man has struck or been hurt.')}>${m.g.name}</button>`).join('')}` : ''}<span class="gl">${t && f.lock === t ? 'Set on' : 'Faces'}</span><b>${t ? nm(t) : 'no one'}</b>
       ${t && mates > 1 ? `<button class="mini${B.marked === t ? ' on' : ''}" data-act="fmark" data-key="F" aria-pressed="${B.marked === t}"${tip('Sets every man of yours on the man you face, until he is down. Press again to let them choose for themselves.')}>${B.marked === t ? 'All are on him' : 'All on him'}</button>` : ''}`;
-  }
-  if (f) {
-    const c = Math.floor(clamp(f.charge, 0, 100)), full = f.charge >= 100;
-    if (c !== fight.handChg) { fight.handChg = c; const bar = el.querySelector('.hchg i'), num = el.querySelector('.hchg em'); if (bar) bar.style.width = c + '%'; if (num) num.dataset.n = full ? 'FULL' : c; }      // (a figure written as an attribute, and drawn by the stylesheet: written as text, every point of it would set the page's reader looking the whole screen over. a11y.js)
-    if (full !== fight.handFull) { fight.handFull = full; el.querySelectorAll('.hab').forEach(b => { b.classList.toggle('ready', full); b.setAttribute('aria-disabled', !full); }); el.querySelector('.hchg').classList.toggle('full', full); }
   }
 }
 // The whole telling of a fight, as lines: when, whose, and what.
@@ -3450,7 +3443,7 @@ const ACTIONS = {
     ui.watch = !on; try { localStorage.setItem('ludus-magnus-watch', ui.watch ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     if (fight && !fight.finished) { setHands(fight.B, on); handsOff(); fight.speed = fightSpeed(fight.B); fight.ordState = ''; paintOrders(); paintHand(); }
   },
-  // One of his abilities (v, its place among them), from the strip under the sand: the same as its number key.
+  // One of his abilities (v, its place among them), by its number key.
   fcast(v) { if (handsLive()) handDown(fight.B, 'cast', +v); },
   // the fight has stopped for his man's full charge: the ability he names, the foe he turns to, the whole side set on that foe, or the charge held
   abpick(v) { if (picking() && pickAbility(fight.B, +v)) { handsOff(); paintOrders(); } },
