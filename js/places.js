@@ -55,6 +55,7 @@ function drawPlace(cv, T, tab) {
     placeLayer.width = placeMask.width = cv.width; placeLayer.height = placeMask.height = cv.height;
   }
   yardHits = [];                                // nothing here is clickable as the yard's fighters and buildings are
+  sceneBodies = [];                             // (everybody drawn in it, for what is written over it to be cut round: signsBegin, in yard.js)
   let ctx = main;
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   const sky = yardSky(T), wx = yardWeather(T), late = [], lamps = [], fires = [], shafts = [], glows = [];
@@ -326,7 +327,7 @@ function drawPlace(cv, T, tab) {
   if (!scene.indoor) { if (!wetDone) wetGround(120); sceneWhite(ctx, 590, 122, 68, wx.white * 0.2); sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(1)); sceneSnow(ctx, 590, 190, T, wx.snow); sceneStorm(ctx, 590, 190, T, wx); sceneAir(ctx, T, sky, wx, 128, true); sceneWet(ctx, T, sky, wx, 128, lamps, [], true, folk); }
   if (town && tab !== 'arena' && E.games) sceneBunting(ctx, T, 40, 550, 44, wx);
   if (!scene.indoor) sceneGrade(ctx, sky, wx);
-  late.forEach(f => f());
+  ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx);      // (what is written over the place, behind whoever stands in it)
   sceneVignette(ctx, 590, 190, scene.indoor ? 0.42 : 0.3);
   placeLit[tab] = { lamps, fires, shafts };      // (where its lights are, for the shadows of its people the next time it is drawn: castOf)
 }
@@ -349,15 +350,15 @@ const GUEST = {
   market: () => { const men = (G.market || []).slice(0, 6), i = men.findIndex(m => m.id === ui.msel);
     return { door: 570, y: 182, wait: 430, point: i >= 0 ? { x: 216 + i * (men.length > 4 ? 30 : 36), y: 104, frame: [16, 46] } : null }; },
   rivals: () => { const rows = G.houses.map(H => ({ id: H.id, p: H.prestige })).concat([{ p: G.fame, you: true }]).sort((a, b) => b.p - a.p), i = rows.findIndex(h => h.id !== undefined && h.id === ui.hsel);
-    return { door: 14, y: 162, wait: 130, point: i >= 0 ? { x: 196 + i * 62, y: 47 } : null, exit: 'foot' }; },
-  patrons: () => ({ door: 20, y: 176, wait: 330, point: null, exit: 'foot' }),
-  arena: () => ({ door: 20, y: 176, wait: 250, point: null, exit: 'foot' }),      // (the four places outside the walls are left by the foot of the picture: see GUEST_OFF)
+    return { door: 14, y: 162, wait: 130, point: i >= 0 ? { x: 196 + i * 62, y: 47 } : null }; },
+  patrons: () => ({ door: 20, y: 176, wait: 330, point: null }),
+  arena: () => ({ door: 20, y: 176, wait: 250, point: null }),
   facilities: () => ({ door: 20, y: 176, wait: 300, point: null }),
-  chronicle: () => ({ door: 20, y: 162, wait: 300, point: null, exit: 'foot' }),
+  chronicle: () => ({ door: 20, y: 162, wait: 300, point: null }),
 };
 // How far up the picture he may walk: no further back than the line he keeps, or a little way off the foot of the wall.
-// A place he leaves by the foot of its picture (exit: 'foot') and not by its door: he walks straight down from where he
-// stands, and on until the whole of him is off it (GUEST_OFF: where his feet are by then).
+// Every place is left by the foot of its picture, and not by the door he came in at: he walks straight down from where
+// he stands, and on until the whole of him is off it (GUEST_OFF: where his feet are by then).
 const GUEST_OFF = 234;
 const guestTop = (tab, o) => Math.min(o.y, ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) + 22), GUEST_FOOT = 186;
 // A click on the picture of the place he is in, where nothing in it was clicked: he walks to that spot (Gs.goal), and
@@ -435,11 +436,11 @@ function placeGuest(E, tab) {
   if (Gs.y === undefined) Gs.y = o.y;
   const sel = pt ? pt.x + ':' + pt.y : ''; if (Gs.sel !== sel) { if (Gs.sel !== null) Gs.goal = null; Gs.sel = sel; }      // something new chosen in the list: he leaves where he was sent and goes to it
   const dt = clamp(T - Gs.t, 0, 0.1); Gs.t = T;
-  const lv = vil.leaving && vil.leaving.key === tab ? vil.leaving : null;      // sent elsewhere: he makes for the door
+  const lv = vil.leaving && vil.leaving.key === tab ? vil.leaving : null;      // sent elsewhere: he makes for the foot of the picture
   const goal = lv ? null : Gs.goal || null;                                    // sent to a spot in the picture: he goes there
-  const side = pt ? (pt.x > 40 ? -1 : 1) : 0, tx = lv ? o.door : goal ? goal.x : pt ? pt.x + side * 13 : o.wait, ty = goal ? goal.y : o.y;
+  const side = pt ? (pt.x > 40 ? -1 : 1) : 0, tx = goal ? goal.x : pt ? pt.x + side * 13 : o.wait, ty = goal ? goal.y : o.y;
   // the way there, round whatever stands between (worked out afresh only when where he is going changes)
-  const foot = !!lv && o.exit === 'foot', rk = foot ? 'foot' : Math.round(tx) + ':' + Math.round(ty); if (Gs.rk !== rk) { Gs.rk = rk; Gs.route = foot ? guestRoute(tab, o, Gs.x, Gs.y, Gs.x, GUEST_FOOT) : guestRoute(tab, o, Gs.x, Gs.y, tx, ty); if (foot) { const end = Gs.route[Gs.route.length - 1] || Gs; Gs.route.push({ x: end.x, y: GUEST_OFF }); } }
+  const foot = !!lv, rk = foot ? 'foot' : Math.round(tx) + ':' + Math.round(ty); if (Gs.rk !== rk) { Gs.rk = rk; Gs.route = foot ? guestRoute(tab, o, Gs.x, Gs.y, Gs.x, GUEST_FOOT) : guestRoute(tab, o, Gs.x, Gs.y, tx, ty); if (foot) { const end = Gs.route[Gs.route.length - 1] || Gs; Gs.route.push({ x: end.x, y: GUEST_OFF }); } }
   const way = Gs.route || [], to = way[0] || { x: Gs.x, y: Gs.y }, gx = to.x - Gs.x, gy = to.y - Gs.y, gap = Math.hypot(gx, gy), moving = way.length > 0;
   if (lv) { vil.sceneT = performance.now(); if (!lv.pace) { lv.pace = 62 * LEAVE_PACE; lv.need = routeLength(Gs, way) / lv.pace; } if (!moving) lv.out = true; }      // half as fast again as he walks about the place, and the map waits for him
   if (moving) { const step = (lv ? lv.pace : 62) * dt; if (gap <= step) { Gs.x = to.x; Gs.y = to.y; way.shift(); } else { Gs.x += gx / gap * step; Gs.y += gy / gap * step; } if (Math.abs(gx) > 0.5) Gs.d = gx > 0 ? 1 : -1; Gs.walk += dt * 11 * (lv ? LEAVE_PACE : 1); if (goal) guestSteps(Gs, dt); }
@@ -910,7 +911,7 @@ const PLACE_SCENES = {
       E.sign(x + 14, 110, `GRANARY ${E.pips(gl, 3)}`, gl >= 3); }
     E.sign(470, 28, `THE TABLE: ${RATIONS[G.ration].name.toUpperCase()}`);
     if (G.denarii >= 0) { const net = stipend() - upkeep(); E.sign(392, 108, `${net >= 0 ? '+' : ''}${net} A WEEK`, net >= 0); }
-    E.lamp(228, 110); E.lamp(360, 96);
+    for (const tx of [227, 361]) { R(tx - 1, 106, 3, 8, '#2e2620'); R(tx, 99, 2, 10, '#6b4a28'); R(tx, 99, 1, 10, '#8a6234'); R(tx - 2, 104, 5, 1, '#2e2620'); R(tx - 2, 97, 5, 3, '#3a2e26'); R(tx - 2, 97, 5, 1, '#5a4a3e'); E.lamp(tx + 1, 97); }      // a torch in an iron bracket on the wall to each side of the door, lit at dusk
   } },
 
   // ---- the record house: shelves that fill as your chronicle grows ----

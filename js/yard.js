@@ -56,7 +56,30 @@ function yardWeather(T) {
 // o.light: the light on him, as it is on a fighter (sprLight, in combat.js): an edge of sun, of moon or of fire down
 // the side it comes from. He is set down as a list of what he is made of while he is drawn, so that it can be found
 // where he ends. o.lightOnly: nothing of him but that light, for whoever lays it on after the rest of the picture.
+// Whatever is written over a picture (the name of a building on its plaque, what a thing costs, who is waiting) is
+// behind whoever stands in it, and never across his face. It is set down when the picture is done, so that the hour
+// does not darken it; so it is painted on a sheet of its own (signsBegin: the sheet to paint on), everybody who was
+// drawn in the picture is cut out of that sheet (sceneBodies: each of them, as yardPerson was asked for him), and the
+// sheet is laid on the picture (signsEnd).
+let sceneBodies = null, signSheet = null;
+function signsBegin(main) {
+  if (typeof main.getTransform !== 'function' || typeof document === 'undefined') return main;
+  const cv = main.canvas; if (!signSheet || signSheet.width !== cv.width || signSheet.height !== cv.height) { signSheet = document.createElement('canvas'); signSheet.width = cv.width; signSheet.height = cv.height; }
+  const c = signSheet.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, cv.width, cv.height);
+  c.setTransform(main.getTransform()); c.imageSmoothingEnabled = false;
+  return c;
+}
+function signsEnd(main, c) {
+  const bodies = sceneBodies || []; sceneBodies = null;
+  if (c === main) return main;
+  c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out';
+  for (const [x, y, d, o] of bodies) yardPerson(c, x, y, d, Object.assign({}, o, { light: null, cut: true }));
+  c.globalCompositeOperation = 'source-over';
+  const m = main.getTransform(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(signSheet, 0, 0); main.setTransform(m);
+  return main;
+}
 function yardPerson(ctx, X, Y, d, o) {
+  if (sceneBodies && !o.lightOnly && !o.cut) sceneBodies.push([X, Y, d, o]);
   const rec = !!o.light && typeof sprPut === 'function' && typeof sprLight === 'function', only = rec && !!o.lightOnly;
   if (rec) _spr.n = 0;
   const P = (x, y, w, h, c) => { const px = d > 0 ? X + x : X - x - w; if (rec) sprPut(px, Y + y, w, h, c, 1); if (only) return; ctx.fillStyle = c; ctx.fillRect(px, Y + y, w, h); };
@@ -65,7 +88,7 @@ function yardPerson(ctx, X, Y, d, o) {
   // or the moon: away from it, longer the lower it stands, and hardly any under cloud (sceneSun, sceneLow, sceneDim:
   // the scene that is drawing sets them). Where there is no sky, whoever draws him says (o.cast: which way, dir; how
   // far, ext, of which the first eleven are under him; how dark, a): a place of the town does, under a roof.
-  if (!only) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - 7, Y - 2, 14, 3); { const c = o.cast, ext = c ? c.ext : Math.round(11 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
+  if (!only && !o.cut) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - 7, Y - 2, 14, 3); { const c = o.cast, ext = c ? c.ext : Math.round(11 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
   const st = o.moving ? (Math.sin(o.walk) > 0 ? 1 : -1) : 0;      // stride
   // the body rises a little in the middle of each stride; standing, it lifts now and then with a breath
   // (kept, o._ub, so that the light laid on him afterwards is laid on him as he was drawn)
@@ -599,6 +622,7 @@ function yardSky(T) {
 function drawYard(cv, T) {
   YARD.S = cv.width / 590;                    // whatever whole number of canvas pixels to the unit the screen calls for (see fitScenes in main.js)
   const main = cv.getContext('2d'), GY = YARD.GY, F = G.fac, t = tier();
+  sceneBodies = [];
   let ctx = main;                           // drawing switches to the scene layer once the sky is done
   ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -1257,7 +1281,7 @@ function drawYard(cv, T) {
   sceneAir(ctx, T, sky, wx, GY, false);
   if (typeof isGamesDay === 'function' && isGamesDay()) sceneBunting(ctx, T, 168, 500, 60, wx);
   sceneGrade(ctx, sky, wx);
-  late.forEach(f => f());
+  ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx);      // (what is written over the yard, behind whoever stands in it)
   sceneVignette(ctx, 590, 190, 0.3);
 }
 

@@ -49,6 +49,21 @@ function landEnter(name, quiet) {
   render();
   return true;
 }
+// The way out of a place is the foot of its picture: the strip along the bottom of it is the spot that leaves (LAND_OUT,
+// the box of every place's 'leave'), and he walks straight down out of the picture, the men after him, until the whole
+// of him is off it (LAND_OFF: where his feet are by then), and only then is the school back on the road. (As the
+// places of the town are left: GUEST_OFF, in places.js.) Asked for while a story is being read, or with the pictures
+// held still, or where the place cannot be walked about, it is simply left.
+const LAND_OUT = [0, 182, 590, 190], LAND_OFF = 236;
+function landOut() {
+  const sc = landOn(); if (!sc) return false;
+  if (G.pendingEvent && landShows(G.pendingEvent)) return false;
+  const W = landWalkOf(), P = sc.party;
+  if (!W || !P || !landIdle() || (typeof ui !== 'undefined' && ui.still)) return landLeave();
+  if (P.leaving) return true;
+  P.leaving = true; P.goal = { x: P.me.x, y: LAND_OFF }; P.then = () => landLeave(); P.way = null; P.stuck = 0; prov.dirty = true;
+  return true;
+}
 // Back to the road. Not while something is waiting on an answer.
 function landLeave() {
   const sc = landOn(); if (!sc) return false;
@@ -69,13 +84,14 @@ const landIdle = () => { const sc = landOn(), pe = G.pendingEvent; return !!sc &
 // One of them is chosen, in the picture or by its button.
 function landSpot(id) {
   const sc = landOn(); if (!sc || !landIdle()) return;
-  const s = landSpots().find(x => x.id === id); if (!s) return;
+  const s = landSpots().find(x => x.id === id); if (!s || (sc.party && sc.party.leaving)) return;
+  if (id === 'leave') { s.go(); return; }      // (the way out: he walks out by the foot of the picture, from wherever he stands: landOut)
   // Where the place can be walked about he goes over to it first, whatever it is: to where the spot says (at), or to
   // the nearest ground under it; and only when he is there is it spoken to, or looked at and described.
   const W = landWalkOf(), P = sc.party, cx = (s.box[0] + s.box[2]) / 2;
   if (s.go) sc.metAt = s.box;      // (whoever is spoken to stands here: and if he joins the school, it is from here that he walks to it)
   const act = s.go || (() => { if (landOn() !== sc) return; if (P && Math.abs(cx - P.me.x) > 2) P.me.d = cx > P.me.x ? 1 : -1; sc.look = `<b>${s.name}.</b> ${s.look}`; if (s.on) s.on(); SFX.ui('tick'); landPaintPanel(); });
-  if (W && P) { const B = W.blocks(LAND_SCENES[sc.name].facts()), g = s.at ? (s.at[0] < 10 ? { x: s.at[0], y: clamp(P.me.y, W.top, W.foot) } : landFree(W, B, s.at[0], s.at[1])) : landBeside(W, B, s.box, P.me.x);
+  if (W && P) { const B = W.blocks(LAND_SCENES[sc.name].facts()), g = s.at ? landFree(W, B, s.at[0], s.at[1]) : landBeside(W, B, s.box, P.me.x);
     if (g && Math.hypot(g.x - P.me.x, g.y - P.me.y) > 3) { P.goal = g; P.then = act; P.stuck = 0; prov.dirty = true; return; } }
   act();
 }
@@ -92,7 +108,7 @@ function landClick(cv, e) {
   const p = landPoint(cv, e), s = landAt(p.x, p.y);
   if (s) { landSpot(s.id); return; }
   const sc = landOn(), W = landWalkOf();      // a click on the ground and nothing else: he walks there
-  if (W && sc.party) { const g = landFree(W, W.blocks(LAND_SCENES[sc.name].facts()), p.x, p.y); if (g) { sc.party.goal = g; sc.party.then = null; sc.party.stuck = 0; prov.dirty = true; } }
+  if (W && sc.party && !sc.party.leaving) { const g = landFree(W, W.blocks(LAND_SCENES[sc.name].facts()), p.x, p.y); if (g) { sc.party.goal = g; sc.party.then = null; sc.party.stuck = 0; prov.dirty = true; } }
 }
 
 // ---------- beside the picture ----------
@@ -280,7 +296,7 @@ function landStep(dt) {
   if (!W) { villageStill(); return; }
   landDayTurn(sc); landAsk(sc);
   const f = L.facts(), B = W.blocks(f), P = sc.party || (sc.party = landPartyNew(W)), me = P.me, idle = landIdle(), k = vil.keys, still = typeof ui !== 'undefined' && ui.still;
-  const kx = idle ? (k.r ? 1 : 0) - (k.l ? 1 : 0) : 0, ky = idle ? (k.d ? 1 : 0) - (k.u ? 1 : 0) : 0, sp = LAND_PACE * dt, x0 = me.x, y0 = me.y;
+  const keys = idle && !P.leaving, kx = keys ? (k.r ? 1 : 0) - (k.l ? 1 : 0) : 0, ky = keys ? (k.d ? 1 : 0) - (k.u ? 1 : 0) : 0, sp = LAND_PACE * dt, x0 = me.x, y0 = me.y;
   let dx = 0, dy = 0;
   if (kx || ky) { P.goal = null; P.then = null; const n = Math.hypot(kx, ky); dx = kx / n * sp; dy = ky / n * sp * 0.7; }
   else if (P.goal && (idle || !P.then)) {
@@ -304,8 +320,8 @@ function landStep(dt) {
   }
   me.moving = Math.hypot(me.x - x0, me.y - y0) > 0.01;
   if (me.moving) { me.walk += dt * 11; if (Math.abs(me.x - x0) > 0.05) me.d = me.x > x0 ? 1 : -1; if (me.x > 0) guestSteps(P, dt); P.stuck = 0; prov.dirty = true; }
-  else if (P.goal) { P.stuck += dt; if (P.stuck > 0.5) { P.goal = null; P.then = null; } }
-  if (kx < 0 && me.x < 2) { landLeave(); return; }      // walked off by the way he came: back to the road
+  else if (P.goal) { P.stuck += dt; if (P.stuck > 0.5) { if (P.leaving) { landLeave(); return; } P.goal = null; P.then = null; } }
+  if (ky > 0 && me.y >= W.foot - 0.5) landOut();      // walked down to the foot of the picture, and still walking: out of it, and back to the road
   if (!P.trail.length || Math.hypot(me.x - P.trail[0].x, me.y - P.trail[0].y) >= 2) { P.trail.unshift({ x: me.x, y: me.y }); if (P.trail.length > 170) P.trail.pop(); }
   const rest = W.rest ? W.rest(f) : null      // (where each man is to go and stay, if the place has them somewhere just now: its own business when);
   G.roster.filter(g => !g.away).slice(0, 8).forEach((g, i) => {
@@ -315,7 +331,7 @@ function landStep(dt) {
       let need = 16 * (i + 1) + 4, px = me.x, py = me.y, t = null;
       for (const q of P.trail) { const d = Math.hypot(q.x - px, q.y - py); if (d >= need) { const u = need / d; t = { x: px + (q.x - px) * u, y: py + (q.y - py) * u }; break; } need -= d; px = q.x; py = q.y; }
       if (!t) t = { x: px - need, y: py };
-      tx = t.x; ty = clamp(t.y + (i % 2 ? 3 : -3), W.top, W.foot);
+      tx = t.x; ty = clamp(t.y + (i % 2 ? 3 : -3), W.top, P.leaving ? LAND_OFF : W.foot);      // (and out by the foot of the picture after him, when he leaves)
     }
     // (a man who was not of the school when it came here has joined it here: he begins where he was spoken to, and walks to his place in the file)
     const from = !P.men[g.id] && P.filed && !still && sc.metAt ? { x: (sc.metAt[0] + sc.metAt[2]) / 2, y: clamp(sc.metAt[3] + 2, W.top, W.foot) } : null;
@@ -467,7 +483,7 @@ LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
     else if (!f.siege || f.away) out.push({ id: 'swing', name: 'The swing', box: [414, 62, 448, 138], look: f.siege ? 'Two ropes and a board. No child has been let near it since the saw came.' : 'Two ropes and a board worn hollow. The ropes are new; the board is not.' });
     out.push({ id: 'trunk', name: 'The trunk', box: [274, 62, 328, 136], look: f.stands ? 'There is a new ribbon round it, and the mark of a chain in the bark under the ribbon.' : f.felled ? 'Names are cut in the bark as high as a boy can climb. Nobody has cut one this year.' : f.siege ? 'A chain goes twice round it, and is shut with a ploughman\'s padlock. Six men could not reach round it without one.' : 'Six men with their arms out cannot reach round it. Names are cut in the bark as high as a boy can climb, and the oldest have grown shut.' });
     out.push({ id: 'town', name: 'The town', box: [14, 100, 100, 124], look: 'The walls, and the smoke of the bakers. The oak was a tree when that was a ford and three huts.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 180], go: () => ACTIONS.landleave() });      // (resting in the shade is asked for beside the picture, not in it: the ground is for walking on)
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });      // (resting in the shade is asked for beside the picture, not in it: the ground is for walking on)
     return out;
   } };
 PLACE_SCENES.land_oak = { wild: true, draw(E) {
@@ -719,7 +735,7 @@ LAND_SCENES[GROVE.name] = { key: 'land_grove', facts: groveFacts,
     out.push({ id: 'cloths', name: 'The cloths', box: [214, 58, 244, 124], look: 'Strips of cloth, one for every prayer. The oldest have gone the colour of the bark.' });
     out.push({ id: 'lamps', name: 'The lamps', box: [356, 136, 374, 172], look: 'Two of them, one each side of the stone. They are lit at dusk whether anybody is here to see or not.' });
     out.push({ id: 'deer', name: 'The far side of the clearing', box: [140, 112, 206, 136], look: 'A doe comes to the edge of the trees there, most days. Nothing is hunted inside the ring, and she knows it as well as the priestess does.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 184], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_grove = { wild: true, draw(E) {
@@ -889,7 +905,7 @@ LAND_SCENES[MILL.name] = { key: 'land_mill', facts: millFacts,
     out.push({ id: 'wheel', name: 'The wheel', box: [204, 100, 268, 164], look: 'Sixteen paddles, and no two of an age. It has stopped for frost and for nothing else in a hundred years.' });
     out.push({ id: 'race', name: 'The race', box: [70, 150, 204, 172], look: 'Walled in stone as far as the wheel. Everybody who buys bread here eats it sitting on that wall, and the ducks know it.' });
     out.push({ id: 'cat', name: 'The mill cat', box: [356, 126, 380, 146], look: 'Fat, and the colour of flour. It is paid in mice, and has been overpaid for years.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 184], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_mill = { wild: true, draw(E) {
@@ -1024,7 +1040,7 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
     out.push({ id: 'altar', name: 'The little altar', box: [140, 150, 164, 172], look: 'To whoever has the spring in her keeping. Somebody leaves a cup of milk on it, and nobody has seen who.' });
     out.push({ id: 'crust', name: 'The upper basin', box: [436, 106, 530, 138], look: 'It comes up there, too hot to touch, and builds its own bowl out of what it carries. White where it is new, and the colour of rust where it has run a long time.' });
     if (st) out.push({ id: 'pool', name: 'The basin', box: [320, 144, 384, 164], look: 'As hot as a man can bear at this end, and hotter at the other. The crust underfoot is as smooth as the inside of a bowl.' });      // (the soak itself is asked for beside the picture)
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 184], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_spring = { wild: true, draw(E) {
@@ -1179,7 +1195,7 @@ LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
     out.push({ id: 'rocks', name: 'The rocks', box: [462, 98, 566, 120], look: f.dark ? 'Black, and under the water at high tide. Nothing warns anybody off them now.' : 'Black, and under the water at high tide. They are what the beacon is for.' });
     if (!f.dark) out.push({ id: 'dog', name: "The keeper's dog", box: [240, 146, 266, 162], look: 'Old, sandy, and deaf in one ear. It has met every stranger on this coast for twelve years, and not yet met one it did not like.' });
     if (st) out.push({ id: 'ash', name: st.u.off ? 'The cold hearth' : "The keeper's fire", box: [278, 160, 304, 180], look: st.u.off || 'Driftwood, in a ring of stones out of the wind. It is the only fire here he may sit at.' });      // (sitting down at it is asked for beside the picture)
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 184], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_beacon = { wild: true, draw(E) {
@@ -1314,7 +1330,7 @@ LAND_SCENES[WRECK.name] = { key: 'land_wreck', facts: wreckFacts,
     out.push({ id: 'hull', name: 'The wreck', box: [252, 96, 480, 132], look: 'A grain ship, driven in by a winter gale. Her ribs have gone grey, and every plank a man could reach has long since gone for firewood.' });
     if (f.late) out.push({ id: 'second', name: 'The second hulk', box: [484, 104, 584, 140], look: 'She came in on a night with no light on the point. Her grain is still in her, and nobody has had the heart to take it.' });
     out.push({ id: 'point', name: 'The beacon, on the point', box: [52, 80, 92, 122], look: f.lit ? 'A white tower on the far headland, and a thread of smoke over it. It is burning.' : f.dark ? 'A white tower on the far headland. Nothing over it but gulls.' : 'A white tower on the far headland, and no smoke over it. From here the wreckers can see the moment it is lit.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 184], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_wreck = { wild: true, draw(E) {
@@ -1461,7 +1477,7 @@ LAND_SCENES[OLD_ARENA.name] = { key: 'land_arena_old', facts: arenaFacts,
     out.push({ id: 'box', name: "The editor's box", box: [262, 70, 328, 114], look: f.held ? 'Where the giver of the games sat. A palm of gilded bronze stands on the rail now, forty years late.' : 'Where the giver of the games sat. The awning poles are still in their sockets; the awning went for somebody\'s sails.' });
     out.push({ id: 'tiers', name: 'The seats', box: [360, 60, 500, 116], look: f.quiet ? 'Seats for four thousand. Nobody is going to sit in them again.' : 'Seats for four thousand, and a fig tree in the third row. Goats get in.' });
     if (!(f.errand && f.errand.kind !== 'errand_fight')) out.push({ id: 'gate', name: 'The east gate', box: [504, east - 36, 536, east], look: 'Where the fighters came in. The cells under it still have their pegs, and one or two of them still have a name over them.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 180], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
@@ -1549,7 +1565,7 @@ LAND_SCENES[ARCH.name] = { key: 'land_arch', facts: archFacts,
     out.push({ id: 'traveller', name: 'The traveller', box: [388, 138, 412, 176], look: 'He has his boots off and his back against the pier. He has walked from the coast, he says, and the town can wait another hour.' });
     if (f.dug) out.push({ id: 'earth', name: 'The turned earth', box: [286, 162, 314, 176], look: 'Three paving stones put back crooked, and fresh earth between them. Nobody passing would think twice about it.' });
     out.push({ id: 'town', name: 'The town', box: [278, 100, 322, 124], look: 'The east gate, through the arch, as whoever built it meant it to be seen.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_arch = { wild: true, draw(E) {
@@ -1650,7 +1666,7 @@ LAND_SCENES[GALLOWS.name] = { key: 'land_gallows', facts: gallowsFacts,
     out.push({ id: 'board', name: 'The notices', box: [210, 124, 250, 152], look: 'Who is wanted, for what, and what is paid. Half of them are older than the nails that hold them.' });
     if (f.hanged) out.push({ id: 'grave', name: 'The grave', box: [418, 148, 448, 174], look: 'New earth, and a stone his wife and brothers had saved for. It has his name on it and his trade, and nothing about how he died.' });
     out.push({ id: 'fort', name: 'The fort, on the skyline', box: [498, 96, 552, 122], look: f.open ? 'A morning\'s walk off. He can see it from the barrel, and whoever robbed the pay chest can see him.' : 'A palisade and a red flag, a morning\'s walk off.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 180], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_gallows = { wild: true, draw(E) {
@@ -1766,7 +1782,7 @@ LAND_SCENES[FORT.name] = { key: 'land_fort', facts: fortFacts,
     out.push({ id: 'standard', name: 'The standard', box: [176, 84, 198, 166], look: 'The cohort\'s standard, and under it the pay chest, with two locks and a sentry who is supposed to be looking at it.' });
     out.push({ id: 'squad', name: 'The squad at drill', box: [204, 126, 300, 166], look: 'Four men, forward and back, shields locked. They have done it every day of their service, and will do it tomorrow.' });
     out.push({ id: 'horses', name: 'The horse lines', box: [536, 132, 588, 164], look: 'The officers\' horses, and one mule that thinks it is one.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_fort = { wild: true, draw(E) {
@@ -1858,7 +1874,7 @@ LAND_SCENES[FERRY.name] = { key: 'land_ferry', facts: ferryFacts,
     out.push({ id: 'boat', name: 'The boat', box: [340, 148, 520, 178], look: 'Flat, wide, and tarred every spring. It goes over on the rope, hand over hand, with the river trying to take it the whole way.' });
     out.push({ id: 'house', name: "The ferryman's house", box: [60, 94, 164, 150], look: 'Plaster and tile, and nets on the wall. He has children in there, and half a day\'s fares to feed them on.' });
     out.push({ id: 'far', name: 'The far bank', box: [538, 110, 590, 160], look: 'The road goes on from there to the marsh country. A heron fishes at the landing, and moves over for the boat without looking at it.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_ferry = { wild: true, draw(E) {
@@ -1947,7 +1963,7 @@ LAND_SCENES[DROWNED.name] = { key: 'land_drowned', facts: drownedFacts,
     out.push({ id: 'bell', name: f.silent ? 'Where the bell hung' : 'The bell', box: [250, 84, 280, 106], look: f.silent ? 'An iron yoke, and a rope. The bronze went to a founder in the town, by weight.' : 'Green bronze, hung from the last of the architrave. It is not a big bell. Over water it does not need to be.' });
     out.push({ id: 'columns', name: 'The columns', box: [330, 96, 404, 150], look: 'Two standing, two broken, and the rest somewhere under the water. The marsh took it in one winter, and has not given any of it back.' });
     out.push({ id: 'water', name: 'The black water', box: [60, 132, 200, 160], look: 'Still, and deeper than it looks. Lights are seen over it after dark, and nobody from the huts will say what they are.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_drowned = { wild: true, draw(E) {
@@ -2042,7 +2058,7 @@ LAND_SCENES[VILLA.name] = { key: 'land_villa', facts: villaFacts,
     out.push({ id: 'house', name: 'The house', box: [238, 84, 314, 126], look: 'A porch of two columns, and green shutters. A senator comes for the summer. The lady does not have gladiators indoors.' });
     out.push({ id: 'roses', name: 'The roses', box: [488, 140, 580, 162], look: 'Red, white and a pink she had brought from Paestum. The gardener is not allowed to prune them himself.' });
     out.push({ id: 'basin', name: 'The basin', box: [396, 136, 440, 162], look: 'Marble, with a jet of water no higher than a hand. There are fish in it, each of which has a name.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_villa = { wild: true, draw(E) {
@@ -2155,7 +2171,7 @@ LAND_SCENES[SALTPANS.name] = { key: 'land_saltpans', facts: saltFacts,
     out.push({ id: 'pans', name: 'The pans', box: [150, 126, 470, 139], look: 'The sea is let into the first and walked down to the last, and each is whiter. It is raked while it is wet and heaped while it is dry.' });
     out.push({ id: 'wheel', name: 'The wheel', box: [92, 110, 134, 150], look: 'It lifts the sea a man\'s height, a bucket at a time, all day. The boy who treads it is paid in salt.' });
     out.push({ id: 'store', name: 'The store', box: [484, 104, 560, 160], look: 'Sacks of it, and salt fish and salt meat hung in the roof. Half the province eats in winter out of this shed.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
@@ -2270,7 +2286,7 @@ LAND_SCENES[DOLMEN.name] = { key: 'land_dolmen', facts: dolmenFacts,
     out.push({ id: 'chamber', name: 'The dark under it', box: [278, 126, 336, 164], look: 'A grave, once. Whoever was laid in it has been gone a long time, and the shepherds\' dogs will not go in.' });
     out.push({ id: 'kerb', name: 'The kerb of the cairn', box: [150, 158, 214, 168], look: 'There was a hill of stones over all of this. Most of it is in the field walls for a mile round.' });
     if (f.sent) out.push({ id: 'prints', name: 'The prints', box: [380, 162, 470, 172], at: [400, 176], look: 'Bare feet, half as long again as yours, and deep. They go east, to the ring of stones, and they have worn a path.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
@@ -2364,7 +2380,7 @@ LAND_SCENES[STONE_RING.name] = { key: 'land_ring', facts: ringFacts,
     out.push({ id: 'tall', name: 'The tall stones', box: [404, 62, 470, 124], look: f.oath ? 'There is a bed of bracken behind the tallest, and twelve years of a man\'s shape worn in the turf.' : f.taken ? 'A bed of bracken behind the tallest, already blowing away.' : 'Two of them, with the last lintel still across. A man could sit against the foot of one and not be seen from the road.' });
     out.push({ id: 'altar', name: 'The altar stone', box: [276, 148, 328, 164], look: 'Flat, and worn in the middle. There are flowers on it this morning, and nobody will say who brings them.' });
     out.push({ id: 'oldman', name: 'The old man', box: [90, 110, 250, 126], at: [170, 168], look: 'He walks the round of it, sunwise, every day he can stand, touching each stone. He has never been heard to say why.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 180], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_ring = { wild: true, draw(E) {
@@ -2449,7 +2465,7 @@ LAND_SCENES[WATCHTOWER.name] = { key: 'land_watch', facts: watchFacts,
     out.push({ id: 'tower', name: 'The tower', box: [284, 52, 330, 96], look: 'Squared stone, and a door a ladder\'s height off the ground, so that the ladder can be pulled up. It has been, more than once.' });
     out.push({ id: 'basket', name: 'The fire basket', box: [330, 22, 346, 46], look: 'Lit at dusk and fed till dawn. From the fort they count on seeing it, and send a rider if they do not.' });
     out.push({ id: 'horse', name: 'The lean-to', box: [352, 128, 406, 164], look: 'One horse between two men, for whichever of them has to ride for the fort. It has not been out in a month, and is fat.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_watch = { wild: true, draw(E) {
@@ -2554,7 +2570,7 @@ LAND_SCENES[BURNT.name] = { key: 'land_burnt', facts: burntFacts,
     out.push({ id: 'hearth', name: 'The hearth', box: [352, 92, 376, 164], look: 'The only thing here that fire was meant for, and the only thing it left standing. Somebody always buried something under it.' });
     out.push({ id: 'well', name: 'The well', box: [448, 128, 484, 166], look: 'The frame is burnt, and the water is good. Whoever did this did not stay long enough to foul it.' });
     out.push({ id: 'ash', name: 'The ash', box: [60, 150, 180, 166], look: 'It lies where it fell. Fireweed has come up through it, and the foxes have been at what the fire left.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_burnt = { wild: true, draw(E) {
@@ -2651,7 +2667,7 @@ LAND_SCENES[FISHERS.name] = { key: 'land_fishers', facts: fishersFacts,
     out.push({ id: 'boats', name: 'The boats', box: [430, 138, 540, 164], look: f.out ? 'One drawn up for its seams to be pitched. The rest are out, and will be till the light goes.' : f.carted ? 'Half of them keel up on the shingle, for good. The young men have gone to the salt pans for work.' : 'Every one drawn up, in perfect fishing weather. Nobody has so much as wetted a keel since the jawbone went.' });
     out.push({ id: 'nets', name: 'The nets', box: [284, 124, 342, 160], look: f.out ? 'Wet, and full of weed, and being picked over by two children and a cat.' : 'Dry as a bone. A net is not meant to be dry.' });
     out.push({ id: 'huts', name: 'The huts', box: [60, 104, 236, 150], look: 'Driftwood, thatch, and a ship\'s timber over each door. They have blown down more than once, and are put up again the same.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_fishers = { wild: true, draw(E) {
@@ -2748,7 +2764,7 @@ LAND_SCENES[WHALE.name] = { key: 'land_whale', facts: whaleFacts,
     if (!f.carted) out.push({ id: 'ribs', name: 'The ribs', box: [262, 96, 420, 126], look: f.back ? 'There is a fish laid between two of them, the first of this morning\'s catch.' : f.cast ? 'There is plaster on some of them still, where the mould was taken. The rain is seeing to it.' : 'Like the frame of a ship that was never planked. Every fisherman on the coast carries a sliver of one.' });
     if (!f.carted) out.push({ id: 'skull', name: 'The skull', box: [150, 118, 250, 150], look: f.open ? 'It lies crooked without its jaw, like a man with his mouth knocked shut.' : 'As big as a hut. Children are dared to crawl in at the eye, and most of them do, once.' });
     if (f.carted) out.push({ id: 'hollow', name: 'The hollow', box: [170, 150, 470, 166], at: [300, 174], look: 'The shape of it in the sand, and the tracks of three carts. The tide will have both by winter.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_whale = { wild: true, draw(E) {
@@ -2870,7 +2886,7 @@ LAND_SCENES[FOLD.name] = { key: 'land_fold', facts: foldFacts,
     if (f.dog) out.push({ id: 'dog', name: 'The old white dog', box: [436, 144, 468, 168], at: [430, 176], look: 'He counts you in at the gate, every one, and then lies down again. He goes up to the stone at dusk, and is back before the moon.' });
     out.push({ id: 'flock', name: 'The flock', box: [330, 136, 430, 156], look: f.open ? 'They are quiet. They have been quiet every morning for a month, which is not like sheep.' : 'A hundred and forty, by the boy\'s count, and a hundred and thirty-eight by anybody else\'s.' });
     out.push({ id: 'bothy', name: 'The bothy', box: [36, 114, 110, 160], look: 'Stone to the eaves and turf above. One room, one bed, and a crook over the door that nobody has taken down since the spring.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_fold = { wild: true, draw(E) {
@@ -2963,7 +2979,7 @@ LAND_SCENES[WOLFSTONE.name] = { key: 'land_wolf', facts: wolfFacts,
     out.push({ id: 'stone', name: 'The wolf stone', box: [252, 50, 320, 118], at: [236, 178], look: 'Carved by no one living. The eyes are two hollows a fist deep, and whoever cut the teeth cut them to be counted. For Mars, whose beast the wolf is. It is avoided after dark.' });
     out.push({ id: 'marks', name: 'The marks on its flank', box: [322, 100, 392, 150], at: [350, 176], look: 'Rows of strokes, cut one at a time by a great many hands. Nobody knows what was being counted. The last few are not old.' });
     out.push({ id: 'hollow', name: 'The hollow between its feet', box: [266, 140, 298, 166], at: [282, 176], look: 'Dry, and deep enough for a man\'s arm. Things are left in it, and things are taken out of it, and it is not always the same people.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 40, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_wolf = { wild: true, draw(E) {
@@ -3081,7 +3097,7 @@ LAND_SCENES[KILN.name] = { key: 'land_kiln', facts: kilnFacts,
     if (f.open) out.push({ id: 'fence', name: 'What is left of his fence', box: [420, 140, 500, 166], look: 'Posts, and the holes where the rails were. The goat has noticed.' });
     out.push({ id: 'stone', name: 'The stone waiting to be burned', box: [150, 140, 214, 166], look: f.fed ? 'A cartload from the quarry, and another behind it. It goes in at the top white, and comes out at the bottom whiter.' : f.out ? 'A little loose stone, come too late.' : 'Two days of it, he says, and he has counted it more than once.' });
     out.push({ id: 'lime', name: 'The lime', box: [376, 146, 420, 166], look: 'Quicklime. It is kept dry, and nobody here rubs his eyes.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_kiln = { wild: true, draw(E) {
@@ -3188,7 +3204,7 @@ LAND_SCENES[QUARRY.name] = { key: 'land_quarry', facts: quarryFacts,
     out.push({ id: 'face', name: f.broken ? 'What was the face' : 'The face in the rock', box: [448, 96, 492, 160], at: [436, 178], look: f.broken ? 'It split along the mouth. The lower half lies on the floor in three pieces, and nobody has been told to move them.' : f.round ? 'They have cut a door\'s width clear on either side of it. Somebody has left flowers, and a priest has been to look.' : 'Closed eyes, a mouth, a beard, as tall as a door. Nobody carved it. The longer you look, the less it is a trick of the stone.' });
     out.push({ id: 'crane', name: 'The crane', box: [272, 30, 372, 64], look: f.idle ? 'Standing, with a block hung on it eight days. The rope has begun to stretch.' : 'Two men in a wheel, walking nowhere, and a block the weight of an ox going up as if it were being thought about.' });
     out.push({ id: 'water', name: 'The water', box: [150, 150, 204, 166], at: [176, 176], look: 'In the lowest corner, the colour it only is in a quarry. The old workings go down under it, and are not safe.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_quarry = { wild: true, draw(E) {
@@ -3316,7 +3332,7 @@ LAND_SCENES[WINEPRESS.name] = { key: 'land_press', facts: pressFacts,
     out.push({ id: 'press', name: 'The press', box: [236, 76, 366, 126], look: 'Two posts, a beam, and a screw of oak as thick as a man\'s leg. The whole valley treads its grapes here, and it has never been still at harvest.' });
     out.push({ id: 'vat', name: f.open ? 'The bees in the vat' : 'The vat', box: [246, 136, 356, 166], at: [300, 176], look: f.open ? 'They come over the hill in a line you could draw with a rule. They drink, and are too heavy to fly, and drown. The must tastes of thyme.' : f.supper ? 'The bees still come. Nobody fishes them out now, and nobody speaks of forty denarii.' : 'The wine here tastes of honey. The wine-maker will not admit why.' });
     out.push({ id: 'vines', name: 'The vines', box: [60, 122, 220, 146], look: 'In rows, on their posts, as far as the wall. What is not picked by the Ides goes to the starlings.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_press = { wild: true, draw(E) {
@@ -3417,7 +3433,7 @@ LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
     out.push({ id: 'skeps', name: 'The skeps', box: [252, 126, 420, 152], at: [336, 178], look: 'Five, of straw, each bound in its rings and each with a door the size of a thumbnail. Put your ear near one, if you like. The men of the school would as soon you did it than they.' });
     out.push({ id: 'lavender', name: 'The lavender', box: [240, 160, 430, 170], at: [336, 180], look: 'A row of it before the bench, and thyme behind. The honey tastes of both, and so does a certain wine.' });
     out.push({ id: 'hut', name: 'The keeper\'s hut', box: [70, 104, 136, 160], look: f.supper ? 'There is a table set out before it in the evenings, with two cups.' : 'One room, and the wax press, and jars to the rafters.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_bees = { wild: true, draw(E) {
@@ -3508,7 +3524,7 @@ LAND_SCENES[STILTS.name] = { key: 'land_stilts', facts: stiltsFacts,
     out.push({ id: 'huts', name: 'The huts', box: [196, 70, 440, 120], look: f.torc ? 'The ladders are up, and the doors are shut. You can feel them looking.' : f.kept ? 'The children here are not afraid of the marsh. Their mothers are, and watch from the doors.' : 'Reed, withy and black oak piles. Everything they own is a ladder\'s height above the water, and they pull the ladder up at night.' });
     out.push({ id: 'child', name: f.kept ? 'The children' : 'The child on the walk', box: [262, 108, 290, 132], at: [276, 178], look: f.torc ? 'Uisca was told that he woke up and went home. She is looking at you now, and she does not believe it.' : f.buried ? 'Uisca. She asks again whether he is warm now, and you tell her again.' : f.kept ? 'Fishing off the walk, with their feet in the air over black water. Uisca is the smallest, and tells the others what to do.' : 'Seven years old, perhaps, with her legs over the edge. She looks you over, and has not decided.' });
     out.push({ id: 'trap', name: 'The eel trap', box: [452, 140, 480, 166], look: 'A long basket of withies with a mouth that lets in and does not let out. They smoke what it catches over peat.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_stilts = { wild: true, draw(E) {
@@ -3615,7 +3631,7 @@ LAND_SCENES[BOGOAK.name] = { key: 'land_bogoak', facts: bogFacts,
     if (f.buried) out.push({ id: 'grave', name: 'The grave', box: [468, 150, 520, 168], at: [494, 178], look: 'A mound on the dry rise, and a wooden horse on it, with one leg mended. He has the ring on his arm still, and the blanket over him.' });
     out.push({ id: 'oak', name: 'The oak', box: [262, 24, 352, 110], look: 'Dead longer than anybody can say, and black right through. It does not rot. Rags are tied on it for the sick, and nobody admits to tying them.' });
     out.push({ id: 'skull', name: 'The skull in the roots', box: [276, 150, 298, 166], at: [280, 178], look: 'Set there, not fallen there: it looks out over the water. A dog\'s, or a wolf\'s. After dark there are lights in it.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
@@ -3723,7 +3739,7 @@ LAND_SCENES[AQUEDUCT.name] = { key: 'land_aqueduct', facts: aquaFacts,
     out.push({ id: 'channel', name: 'The channel', box: [150, 12, 346, 34], look: 'Water still runs in what is left of it: mountain water, forty miles from the mountains. Only eleven arches are down, he says.' });
     out.push({ id: 'leak', name: 'The leak', box: [344, 36, 366, 150], at: [378, 176], look: 'It comes out of the broken end and falls the height of the piers, and has dug itself a pool. Half the country waters its goats here.' });
     out.push({ id: 'fallen', name: 'Where the rest of it lies', box: [440, 142, 510, 166], look: f.pegged ? 'The masons have numbered every block in red, to go back where it came from.' : 'Squared stone, in the grass, as it came down. Some of it has gone into barns.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
@@ -3823,7 +3839,7 @@ LAND_SCENES[WATERFALL.name] = { key: 'land_fall', facts: fallFacts,
     if (f.smug) out.push({ id: 'man', name: 'A man on a rock', box: [404, 132, 430, 166], at: [392, 176], look: 'He has a line in the water with no hook on it, and a cudgel beside him. He says good day, and watches where you look.' });
     out.push({ id: 'fall', name: 'The fall', box: [286, 0, 328, 100], look: 'Out of a cleft under the snow, and down in two leaps. Cold enough to stop the breath. It takes a week off a man.' });
     out.push({ id: 'pool', name: 'The pool', box: [330, 150, 400, 168], at: [366, 176], look: 'Green where it is deep, and white where it is beaten. The trout in it are the size of a forearm, and know it.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 181], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_fall = { wild: true, draw(E) {
@@ -3917,7 +3933,7 @@ LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
     out.push({ id: 'doors', name: 'The bronze doors', box: [278, 86, 312, 136], look: 'Shut, except at the festival. They are green where nobody touches them, and gold at the height of a hand.' });
     out.push({ id: 'gable', name: 'The figures in the gable', box: [232, 30, 358, 56], look: 'A god between two victories, and a fallen man at either end, where the roof comes down. He has been falling for two hundred years.' });
     out.push({ id: 'figures', name: 'The figures by the steps', box: [118, 96, 146, 152], look: 'A magistrate, to the left, who paid for the steps. To the right, the gladiator who paid for the magistrate.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
@@ -4007,7 +4023,7 @@ LAND_SCENES[NEEDLE.name] = { key: 'land_needle', facts: needleFacts,
     out.push({ id: 'tip', name: 'The tip of it', box: [290, 10, 310, 40], look: 'Gold, or gilt. Nobody has been up to see, and nobody has been up to steal it, which is the stranger of the two.' });
     out.push({ id: 'foot', name: 'What is left at its foot', box: [258, 152, 342, 168], at: [300, 178], look: 'A lamp, a jar, flowers, and a coin from everybody who passes. Travellers leave one. The old man will tell you who takes them, if you ask, and it is not him.' });
     out.push({ id: 'oldman', name: 'An old man', box: [400, 128, 470, 168], at: [400, 178], look: 'He has come to ask it something. He has been coming for three days, he says, and has not got so far as asking.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_needle = { wild: true, draw(E) {
@@ -4096,7 +4112,7 @@ LAND_SCENES[COLUMNS.name] = { key: 'land_columns', facts: columnsFacts,
     out.push({ id: 'stood', name: 'The one they stood up', box: [428, 24, 466, 130], look: 'To see how it would look. Fluted to the top, and the block for the capital left rough, as it came from the bed.' });
     out.push({ id: 'shafts', name: 'The ones that lie', box: [150, 126, 420, 148], at: [300, 178], look: 'On their rollers, where they stopped the day the word came. Every joint is cut to a hair, for a temple that was never paid for.' });
     out.push({ id: 'bed', name: 'The bed of the rock', box: [56, 98, 240, 124], look: 'One more, marked out and half freed, still lying in the hill it was to come from.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_columns = { wild: true, draw(E) {
@@ -4183,7 +4199,7 @@ LAND_SCENES[COLOSSUS.name] = { key: 'land_colossus', facts: colossusFacts,
     out.push({ id: 'robe', name: 'The folds of the robe', box: [244, 108, 350, 166], at: [296, 178], look: 'Cut to look like wool, and the lichen has made it look like wool that wants washing.' });
     out.push({ id: 'feet', name: 'Its feet, still on the plinth', box: [452, 54, 560, 110], look: 'Sandalled, to the ankle, and above that nothing. Whatever was written on the plinth has been cut away with care.' });
     out.push({ id: 'shin', name: 'A length of the shin', box: [404, 140, 450, 168], at: [426, 178], look: 'Hollow, and green inside: the legs were bronze, under the stone. Nobody has thought to look further in than an arm goes.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 26, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_colossus = { wild: true, draw(E) {
@@ -4279,7 +4295,7 @@ LAND_SCENES[BARROW.name] = { key: 'land_barrow', facts: barrowFacts,
     out.push({ id: 'warden', name: 'The warden', box: [150, 130, 200, 170], at: [176, 180], look: 'His people have kept it since before Rome, he says, and will after. He lets you look. He does not let you in.' });
     out.push({ id: 'jars', name: 'What is left at the door', box: [252, 152, 276, 168], at: [262, 176], look: 'Jars, with the wine long dried in them. They were here before Rome. It does no harm to be civil.' });
     out.push({ id: 'way', name: 'The stones along the way in', box: [90, 136, 150, 168], at: [120, 180], look: 'Four of them, two and two, each the height of a man. A horse is cut on each, and each horse is running in at the door.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_barrow = { wild: true, draw(E) {
@@ -4369,7 +4385,7 @@ LAND_SCENES[BATTLEFIELD.name] = { key: 'land_battle', facts: battleFacts,
     out.push({ id: 'spears', name: 'The spears', box: [150, 110, 440, 150], at: [300, 178], look: 'Standing where they were stuck, grey as old fence. The heads have rusted to the shape of leaves.' });
     out.push({ id: 'wheel', name: 'A chariot wheel', box: [470, 130, 520, 168], at: [494, 178], look: 'Sunk to the axle. Nobody on either side had brought chariots since their grandfathers\' day. Somebody had.' });
     out.push({ id: 'furrows', name: 'The furrows', box: [120, 170, 460, 178], at: [290, 182], look: 'The plough still turns up iron: buckles, arrowheads, a ring with the finger in it. The ploughman keeps a jar of it by his door.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_battle = { wild: true, draw(E) {
@@ -4458,7 +4474,7 @@ LAND_SCENES[EAGLEROCK.name] = { key: 'land_eagle', facts: eagleFacts,
     out.push({ id: 'rock', name: 'The rock', box: [276, 60, 326, 150], at: [300, 178], look: 'Ledge above ledge, and the cracks between them just wide enough for fingers. A hard hour up, and half the province at the top.' });
     out.push({ id: 'goat', name: 'A goat', box: [356, 78, 384, 100], look: 'Where no goat should be able to stand. It looks down at you as if the difficulty were yours.' });
     out.push({ id: 'bones', name: 'What the eagles dropped', box: [236, 154, 280, 170], at: [258, 178], look: 'Hares, mostly, and a lamb or two. And one thing with a collar, which the shepherds do not talk about.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_eagle = { wild: true, draw(E) {
@@ -4550,7 +4566,7 @@ LAND_SCENES[CAUSEWAY.name] = { key: 'land_causeway', facts: causewayFacts,
     out.push({ id: 'lamp', name: 'The lamp at the far end', box: [520, 92, 546, 132], look: 'Lit at dusk by whoever crosses last. It is a rule older than the stones, and it has not once been broken.' });
     out.push({ id: 'punt', name: 'The punt', box: [226, 152, 300, 166], at: [262, 178], look: 'Tied under the fourth stone, and nobody will say whose. The pole is worn smooth at two heights, by two different hands.' });
     out.push({ id: 'rag', name: 'The rag on the pole', box: [56, 96, 86, 126], at: [72, 180], look: 'Red, so that the end of it can be found in a mist. It is renewed every year, and nobody is ever seen doing it.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 152, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_causeway = { wild: true, draw(E) {
@@ -4633,7 +4649,7 @@ LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
     out.push({ id: 'wood', name: 'The cordwood', box: [70, 128, 162, 166], at: [116, 178], look: 'Oak and beech, cut to a length and stacked to dry a year. Next year\'s clamps, and the year after\'s.' });
     out.push({ id: 'sacks', name: 'The sacks', box: [488, 140, 536, 168], at: [512, 180], look: 'What they make: light as bread, black as the men, and worth more by weight than the wood it came from. The smiths in the town send for it.' });
     out.push({ id: 'dog', name: 'A black dog', box: [396, 154, 430, 170], at: [414, 180], look: 'It was not black when it was whelped, they tell you. Nothing here was.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
@@ -4715,7 +4731,7 @@ LAND_SCENES[LODGE.name] = { key: 'land_lodge', facts: lodgeFacts,
     out.push({ id: 'game', name: 'The game, hung up', box: [416, 84, 480, 140], at: [448, 178], look: 'A roe, two hares and a brace of something with long tails, hung a week and out of the reach of the dog. They will not sell the liver.' });
     out.push({ id: 'hide', name: 'A hide on a frame', box: [100, 104, 160, 162], at: [130, 178], look: 'A red deer\'s, scraped and laced out to dry. It will be a jerkin by the winter.' });
     out.push({ id: 'dog', name: 'A dog, asleep', box: [318, 156, 350, 170], at: [334, 180], look: 'It hunts in its sleep. Its legs go, and its tail, and now and then it catches whatever it is.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: [0, 150, 30, 190], at: [-12, 182], go: () => ACTIONS.landleave() });
+    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
     return out;
   } };
 PLACE_SCENES.land_lodge = { wild: true, draw(E) {

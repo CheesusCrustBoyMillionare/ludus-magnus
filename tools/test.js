@@ -1218,6 +1218,26 @@ test('whoever is at a place by the hour is seen to go, and does not go out like 
   return gated + ' who are there by the hour, and ' + small + ' birds and creatures';
 });
 
+// A place of the province is left by the foot of its picture: asked for (the button, Esc, or the strip along the bottom
+// of the picture), he walks straight down from wherever he stands until he is off it, and only then is the school on
+// the road again; and a place of the town is left the same way, whichever side its door is on.
+test('a place is left by the foot of its picture: he walks down out of it, and not off to one side', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  let n = 0;
+  for (const name of Object.keys(LAND_SCENES)) { const W = LAND_SCENES[name].walk; if (!W) continue;
+    prov.scene = { name, t0: 0, told: null, look: '', hover: null }; const sc = prov.scene;
+    for (let i = 0; i < 200 && !(sc.party && !sc.party.goal); i++) landStep(0.05);
+    const me = sc.party.me, x0 = me.x; assert(!sc.party.goal && me.x > 0, name + ': he has not walked in');
+    const leave = LAND_SCENES[name].spots(LAND_SCENES[name].facts()).find(s => s.id === 'leave'); assert(leave && leave.box === LAND_OUT && !leave.at, name + ': its way out is not the foot of the picture');
+    assert(landOut() && prov.scene === sc && sc.party.leaving, name + ': he is gone before he has walked out');
+    let low = me.y, side = 0; for (let i = 0; i < 400 && prov.scene === sc; i++) { landStep(0.05); low = Math.max(low, me.y); side = Math.max(side, Math.abs(me.x - x0)); }
+    assert(prov.scene === null, name + ': he never gets out'); assert(low > 228, name + ': he was not off the foot of the picture when it was left: ' + low);
+    assert(side < 200, name + ': he went off to the side: ' + side); n++; }
+  assert(n >= 30, 'places walked out of: ' + n);
+  assert(Object.keys(GUEST).every(k => !('exit' in GUEST[k]())), 'a place of the town is still left by its door');
+  return n + ' places';
+}));
+
 // The first time the school walks into the bee garden it is a fair evening there, whatever the hour and the weather
 // were; the beekeeper asks the lanista to watch the sun go down with her; and if he does the Guild thinks better of him.
 test('the bee garden is first seen on a fair evening, and watching the sun go down there with its keeper is worth 4 with the Guild', () => drawingGame()(function () {

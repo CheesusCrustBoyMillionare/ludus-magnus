@@ -3535,7 +3535,7 @@ const ACTIONS = {
     if (day) fieldDayDone(); else render();
   },
   landenter() { if (!G.field || G.pendingEvent || prov.scene) return; const n = landmarkHere(); if (n) landEnter(n); },
-  landleave() { if (landLeave()) SFX.ui('step'); },
+  landleave() { if (landOut()) SFX.ui('step'); },
   landclick(v, w, el, e) { landClick(el, e); },
   landspot(v) { landSpot(v); },
   landcont() { landCont(); },
