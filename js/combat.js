@@ -2582,10 +2582,10 @@ function hudFace(ctx, B, f, x, y, w, h, T, lit) {
 // The two corner panels: each side under its own name and colour, and one line a fighter: his face, his name and style,
 // his health over his charge, and whatever ails or aids him.
 function drawHud(ctx, B) {
-  const many = B.fighters.length > 10, rh = many ? 6 : 12, T = B.clock, HEAD = 8, W = 96;
+  const many = B.fighters.length > 10, rh = many ? 6 : 8.5, T = B.clock, HEAD = 6.5, W = 74;      // (kept small: whatever they cover is that much of the fight not seen)
   ctx.textBaseline = 'alphabetic';
   for (const t of [0, 1]) {
-    const fs = B.fighters.filter(f => f.team === t), x = t ? 222 : 2, y0 = 2, H = HEAD + fs.length * rh, col = B.col[t], colD = B.colD[t];
+    const fs = B.fighters.filter(f => f.team === t), x = t ? 318 - W : 2, y0 = 2, H = HEAD + fs.length * rh, col = B.col[t], colD = B.colD[t];
     hudPlate(ctx, x, y0, W, H);
     // the head of it: the side's colour, its name, and how many of it still stand
     const hg = ctx.createLinearGradient(x, 0, x + W, 0);
@@ -2595,10 +2595,10 @@ function drawHud(ctx, B) {
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 0.5, y0 + HEAD - 2, W - 1, 1.5);
     ctx.fillStyle = HUD_BRONZE_L; ctx.fillRect(x + 0.5, y0 + HEAD - 0.5, W - 1, 0.25);
     ctx.fillStyle = HUD_EDGE; ctx.fillRect(x + 0.5, y0 + HEAD - 0.25, W - 1, 0.25);
-    const up = fs.filter(f => !out(f)).length, title = hudFit(ctx, String(B.names ? B.names[t] : t ? 'Their side' : 'Your side').toUpperCase(), W - 24, 4.75, 3.75, HUD_FONT);
-    ctx.textAlign = t ? 'right' : 'left'; edgedText(ctx, title, t ? x + W - 3 : x + 3, y0 + 5.9, '#fff6d8', 0.25, 'rgba(0,0,0,.55)');
-    ctx.font = 'bold 4.5px ' + HUD_NUM; ctx.textAlign = t ? 'left' : 'right';
-    if (fs.length > 1) edgedText(ctx, up + '/' + fs.length, t ? x + 3 : x + W - 3, y0 + 5.9, up ? '#fff6d8' : '#ffb0a4', 0.25, 'rgba(0,0,0,.55)');
+    const up = fs.filter(f => !out(f)).length, title = hudFit(ctx, String(B.names ? B.names[t] : t ? 'Their side' : 'Your side').toUpperCase(), W - 20, 4.25, 3.5, HUD_FONT);
+    ctx.textAlign = t ? 'right' : 'left'; edgedText(ctx, title, t ? x + W - 3 : x + 3, y0 + 4.9, '#fff6d8', 0.25, 'rgba(0,0,0,.55)');
+    ctx.font = 'bold 4.25px ' + HUD_NUM; ctx.textAlign = t ? 'left' : 'right';
+    if (fs.length > 1) edgedText(ctx, up + '/' + fs.length, t ? x + 3 : x + W - 3, y0 + 4.9, up ? '#fff6d8' : '#ffb0a4', 0.25, 'rgba(0,0,0,.55)');
     fs.forEach((f, i) => {
       const y = y0 + HEAD + i * rh, gone = out(f), ready = !gone && f.charge >= 100, frac = clamp(f.hp / f.maxHp, 0, 1), low = !gone && frac < 0.25, ih = rh - 0.5;
       if (i % 2) { ctx.fillStyle = 'rgba(255,240,210,.045)'; ctx.fillRect(x + 0.5, y, W - 1, ih); }
@@ -2608,27 +2608,27 @@ function drawHud(ctx, B) {
       if (!gone && f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fillRect(x + 0.5, y, W - 1, ih); }      // he has just been hit
       ctx.fillStyle = gone ? shade(col, 0.5) : col; ctx.fillRect(x + 0.5, y, 1.25, ih);
       if (B.me === f) { ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 0.5, y, W - 1, 0.5); ctx.fillRect(x + 0.5, y + ih - 0.5, W - 1, 0.5); }      // the man the player is fighting as
-      const nx = many ? x + 4 : x + 14.5, bx = x + 45, bw = many ? 46 : 35;
-      if (!many) hudFace(ctx, B, f, x + 3.5, y + 1.25, 9, 9.25, T, ready || B.me === f ? '#ffd24a' : null);
-      const name = hudFit(ctx, String(f.g.name || ''), bx - nx - 1.5, many ? 4 : 4.75, many ? 3.5 : 3.75, HUD_FONT);
-      ctx.textAlign = 'left'; ctx.fillStyle = gone ? '#9c8f7a' : HUD_INK; ctx.fillText(name, nx, y + (many ? 4.4 : 5.4));
-      if (!many) { if (f.style) { ctx.globalAlpha = gone ? 0.45 : 1; drawIcon(ctx, f.style, nx - 0.5, y + 6.2, 0.4); ctx.globalAlpha = 1; } }
+      const nx = many ? x + 4 : x + 11, bx = x + (many ? 34 : 39), bw = many ? 32 : 22;
+      if (!many) hudFace(ctx, B, f, x + 2.75, y + 0.75, 6.5, 6.75, T, ready || B.me === f ? '#ffd24a' : null);
+      const name = hudFit(ctx, String(f.g.name || ''), bx - nx - 1.5, many ? 4 : 4.25, 3.5, HUD_FONT);
+      ctx.textAlign = 'left'; ctx.fillStyle = gone ? '#9c8f7a' : HUD_INK; ctx.fillText(name, nx, y + (many ? 4.4 : 4));
+      if (!many) { if (f.style) { ctx.globalAlpha = gone ? 0.45 : 1; drawIcon(ctx, f.style, nx - 0.5, y + 4.5, 0.36); ctx.globalAlpha = 1; } }
       if (gone) {
         const slain = f.fate === 'dead' && (f.revealed || !f.revealAt);
-        ctx.font = 'bold ' + (many ? 3.75 : 4.5) + 'px ' + HUD_FONT; ctx.fillStyle = slain ? '#e2695c' : '#c9b9a0';
-        ctx.fillText(slain ? 'SLAIN' : f.yielded ? 'YIELDED' : 'DOWN', bx, y + (many ? 4.3 : 6.9));
-        if (!many) { ctx.fillStyle = slain ? 'rgba(226,105,92,.4)' : 'rgba(201,185,160,.28)'; const tw = ctx.measureText(slain ? 'SLAIN' : f.yielded ? 'YIELDED' : 'DOWN').width; ctx.fillRect(bx + tw + 2, y + 5.4, x + W - 3 - (bx + tw + 2), 0.25); }
+        ctx.font = 'bold ' + (many ? 3.75 : 4) + 'px ' + HUD_FONT; ctx.fillStyle = slain ? '#e2695c' : '#c9b9a0';
+        ctx.fillText(slain ? 'SLAIN' : f.yielded ? 'YIELDED' : 'DOWN', bx, y + (many ? 4.3 : 5.2));
+        if (!many) { ctx.fillStyle = slain ? 'rgba(226,105,92,.4)' : 'rgba(201,185,160,.28)'; const tw = ctx.measureText(slain ? 'SLAIN' : f.yielded ? 'YIELDED' : 'DOWN').width; ctx.fillRect(bx + tw + 2, y + 3.9, x + W - 3 - (bx + tw + 2), 0.25); }
         return;
       }
       const lag = clamp((f.hudHp === undefined ? f.hp : f.hudHp) / f.maxHp, 0, 1);
-      hudGauge(ctx, bx, many ? y + 1 : y + 2, bw, many ? 2 : 3.5, frac, low && Math.sin(T * 7) > 0 ? shade(col, 1.35) : col, { lag });
-      hudGauge(ctx, bx, many ? y + 4 : y + 7.25, bw, many ? 1 : 1.75, f.charge / 100, ready ? '#fff0b0' : '#e0aa3e', { trough: '#2a2418', ticks: many ? 0 : 4 });
+      hudGauge(ctx, bx, many ? y + 1 : y + 1.25, bw, many ? 2 : 3, frac, low && Math.sin(T * 7) > 0 ? shade(col, 1.35) : col, { lag });
+      hudGauge(ctx, bx, many ? y + 4 : y + 5.25, bw, many ? 1 : 1.5, f.charge / 100, ready ? '#fff0b0' : '#e0aa3e', { trough: '#2a2418', ticks: many ? 0 : 4 });
       if (!many) {
         // his health in figures, and READY when he is charged
-        ctx.font = 'bold 5px ' + HUD_NUM; ctx.textAlign = 'right'; ctx.fillStyle = low ? '#ff8a7a' : HUD_INK; ctx.fillText(Math.max(0, Math.ceil(f.hp)), x + W - 2, y + 5.6);
-        if (ready) { ctx.font = 'bold 3.25px ' + HUD_FONT; ctx.fillStyle = '#fff0b0'; ctx.fillText('READY', x + W - 2, y + 9.4); }
+        ctx.font = 'bold 4.5px ' + HUD_NUM; ctx.textAlign = 'right'; ctx.fillStyle = low ? '#ff8a7a' : HUD_INK; ctx.fillText(Math.max(0, Math.ceil(f.hp)), x + W - 2, y + 4.4);
+        if (ready) { ctx.font = 'bold 3px ' + HUD_FONT; ctx.fillStyle = '#fff0b0'; ctx.fillText('READY', x + W - 2, y + 7.4); }
         ctx.textAlign = 'left';
-        hudMarks(f).slice(0, 6).forEach((k, j) => drawMark(ctx, k, nx + 5.5 + j * 4, y + 7.3, 0.5));      // what ails or aids him, under his name
+        hudMarks(f).slice(0, 6).forEach((k, j) => drawMark(ctx, k, nx + 5 + j * 3.6, y + 5.5, 0.45));      // what ails or aids him, under his name
       } else {
         let px = bx + bw + 1.25;
         const pip = c => { ctx.fillStyle = c; ctx.fillRect(px, y + 1, 1.5, 3); px += 2; };
