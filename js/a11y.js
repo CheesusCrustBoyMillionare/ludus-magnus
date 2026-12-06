@@ -176,8 +176,6 @@
     for (const el of qa('.lrow.sel:not([aria-current])')) if (!el.hasAttribute('role')) el.setAttribute('aria-current', 'true');
     // the panes that scroll can be scrolled from the keyboard
     for (const p of qa('.pane:not([tabindex]), .log:not([tabindex]), #arenaLog .lb:not([tabindex])')) if (p.scrollHeight > p.clientHeight + 2) { p.tabIndex = 0; p.setAttribute('role', 'group'); if (!p.getAttribute('aria-label')) p.setAttribute('aria-label', (p.querySelector('h2') || {}).textContent || 'List'); }
-    // with the setting on, Tab stops at everything that has an explanation
-    if (ui.tipStops) for (const el of qa('[data-tip]:not([tabindex]):not(button):not(canvas):not(input):not(label), [data-cmp]:not([tabindex]):not(button)')) { if (el.closest('button, [role=button]')) continue; el.tabIndex = 0; if (!el.hasAttribute('role')) { el.setAttribute('role', 'note'); el.setAttribute('aria-description', first(el.dataset.tip)); } }
     // explanations are read out with the buttons they belong to
     for (const el of qa('button[data-tip]:not([aria-description]), [role=button][data-tip]:not([aria-description])')) { const t = (el.dataset.tip || '').replace(/\n/g, ' '); if (t && t !== el.getAttribute('aria-label')) el.setAttribute('aria-description', t); }
 
@@ -222,9 +220,8 @@
   new MutationObserver(queue).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 
   // ---------- a fight, read out ----------
-  // The sand is a picture. Three things are said of it. Each new line of its log (the same lines the Log button shows).
-  // How every man stands, whenever that has changed, which is what the bars at the top of the picture show. And, for
-  // whoever asks for it in Settings, every word that rises over a man: each blow, block, dodge and miss.
+  // The sand is a picture. Two things are said of it. Each new line of its log (the same lines the Log button shows).
+  // And how every man stands, whenever that has changed, which is what the bars at the top of the picture show.
   const nameOf = f => (f.g.beast ? 'The ' + f.c.name : f.g.name);
   function standing(B) {
     const up = t => B.fighters.filter(f => f.team === t && !f.down && !f.yielded);
@@ -232,14 +229,11 @@
     const side = t => { const all = B.fighters.filter(f => f.team === t), on = up(t); return on.length + ' of ' + all.length + ' standing at ' + Math.round(100 * on.reduce((s, f) => s + Math.max(0, f.hp), 0) / Math.max(1, all.reduce((s, f) => s + f.maxHp, 0))) + ' percent of their health'; };
     return 'Yours: ' + side(0) + '. Theirs: ' + side(1);
   }
-  const blowWords = (who, w) => (/^!?\d+$/.test(w) ? who + ' takes ' + w.replace('!', '') + (w[0] === '!' ? ', a critical hit' : '') : /^\+\d+$/.test(w) ? who + ' gains ' + w.slice(1) + ' health' : /^block \d+$/.test(w) ? who + ' blocks, and takes ' + w.slice(6) : w === 'miss' ? 'A blow at ' + who + ' misses' : w === 'dodge' ? who + ' dodges' : w === 'net misses' ? 'The net misses ' + who : who + ': ' + w.toLowerCase());
   setInterval(() => {
     if (typeof fight === 'undefined' || !fight || !fight.B || !fight.B.log) { st.logB = null; return; }
     const B = fight.B, now = Date.now();
-    if (st.logB !== B) { st.logB = B; st.logN = B.log.length; st.spokeN = 0; st.stoodAt = now; st.stood = ''; if (ui.sayBlows && !B.spoken) B.spoken = []; return; }
-    if (ui.sayBlows && !B.spoken) { B.spoken = []; st.spokeN = 0; } else if (!ui.sayBlows && B.spoken) B.spoken = null;
+    if (st.logB !== B) { st.logB = B; st.logN = B.log.length; st.stoodAt = now; st.stood = ''; return; }
     if (fight.paused) return;
-    if (B.spoken && B.spoken.length > st.spokeN) { const fresh = B.spoken.slice(st.spokeN).slice(-6); st.spokeN = B.spoken.length; say(fresh.map(([who, w]) => blowWords(who, w)).join('. ')); }
     if (B.log.length > st.logN) { const fresh = B.log.slice(st.logN).slice(-4); st.logN = B.log.length; say(fresh.map(l => l.str).join('. ')); }
     const s = standing(B);
     if (s !== st.stood && now - st.stoodAt > 6000) { st.stood = s; st.stoodAt = now; say(s); }

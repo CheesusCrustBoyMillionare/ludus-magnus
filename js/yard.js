@@ -1471,7 +1471,7 @@ function yardFrame(ts) {
   if (!cv || !G) { yardRaf = 0; return; }
   const arena = document.getElementById('arena'), wilds = document.getElementById('wilds');
   // nothing is painted while the picture cannot be seen: under a fight, or under the map of the province, or under the main menu, or put away
-  // (the Yard switch, or a window too narrow for it); put away, it is painted afresh the moment it is back
+  // (a window too narrow for it); put away, it is painted afresh the moment it is back
   // held still, the picture is painted once when the screen is drawn (startYard) and again only if its size changes
   const shown = cv.offsetWidth > 0;
   if (!shown) cv._drawnW = 0;

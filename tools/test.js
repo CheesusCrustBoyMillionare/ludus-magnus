@@ -2177,6 +2177,8 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
   { const { D, a, b } = duel(), hold = () => {}; a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0;
     let n = 0; while (!tolds(D).length && n++ < 240) stepBattle(D, 1 / 60);
     assert(tolds(D)[0] === b && D.tell > 0, 'a blow begun at him is told, and the fight slows');
+    { const p = toldAt(D, b); D.view = { z: 2, ox: -100, oy: -50 }; const q = toldAt(D, b); delete D.view;      // (the steward points at the first of them: f_ring, main.js)
+      assert(p.x === b.x * WORLD && p.y < b.y * WORLD - b.tall * FINE && p.r > 0 && q.r === 2 * p.r && Math.abs(q.x - (2 * p.x - 100)) < 1e-9 && Math.abs(q.y - (2 * p.y - 50)) < 1e-9, 'the ring over the striker has a place on the picture, over his head, and goes with the view'); }
     const t0 = D.time; hold(); stepBattle(D, 1 / 60); assert(Math.abs((D.time - t0) * 60 - TELL_SLOW) < 0.01, 'to ' + TELL_SLOW + ' of its pace');
     run(D, 2, hold); assert(!(D.tell > 0) || tolds(D).length > 0, 'and no longer than the blow is in the air');
     const sk = v => ({ g: { stats: { str: 10, agi: 10, skl: v } } }), T = (mine, his) => tellTime({ me: sk(mine) }, sk(his));
@@ -3195,7 +3197,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(v.includes('if (isOut(key)) { vil.bound = { key, then: then || null };') && m.includes('if (to) provBound(to.key, to.then);') && p.includes('function provDoor(p)') && p.includes('wildLeave(p.key);') && p.includes('villagePlace(p.key);') && m.includes('function villageLeft()') && m.includes('if (!wildEnter(from)) return;'), 'he is sent to a place outside the walls by the gate, goes in at its door, and comes out at it again');
   assert(v.includes('function outStep(dt, frozen, steer)') && v.includes("vil.leaving = { key: vil.out, t: 0 }") && p.includes('if (to && !outPlace(to.key)) villageWalkTo(to.key, to.then);') && m.includes('function tabHome()'), 'he is seen to its door in its picture, as from any place; sent to the town from one, he goes home by the gate; and its screen is not to be had anywhere else');
   { const css0 = read('css/style.css'), html = read('index.html');
-    assert(m.includes("app.classList.toggle('out', out);") && css0.includes('#app.out #village, #app.out #vlabels { display: none; }') && css0.includes('#app.out:not(.noyard) #yard { left: 3px; right: 3px; margin: 0 auto;') && html.includes('<div id="outbar" hidden></div>') && m.includes('data-act="goto" data-v="gate"') && v.includes('if (!cv.offsetWidth) return;'), 'in a place outside the walls the town is not shown: its picture has the room of both, and two buttons are the way out'); }
+    assert(m.includes("app.classList.toggle('out', out);") && css0.includes('#app.out #village, #app.out #vlabels { display: none; }') && css0.includes('#app.out #yard { left: 3px; right: 3px; margin: 0 auto;') && html.includes('<div id="outbar" hidden></div>') && m.includes('data-act="goto" data-v="gate"') && v.includes('if (!cv.offsetWidth) return;'), 'in a place outside the walls the town is not shown: its picture has the room of both, and two buttons are the way out'); }
   assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y);      // (under the walls of the town nobody is hunted)') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
   assert(p.includes('band = roadBand = new Uint8Array(PW * PH)') && p.includes('way = tk0 === T_BRIDGE || (roadBand ? roadBand[Y * W + X] > 0 : tk0 === T_ROAD)') && p.includes('d = way ? 0.34 :') && p.includes('ground(k === T_ROAD ? roadUnder(tx, ty) : k, tx, ty)'), 'snow lies thin where a road runs, and not over the whole of every square a slanting road is reckoned in');
   assert(m.includes("LUDUS_POSTS = ['doctore']") && m.includes("SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eagle']") && !m.includes('Hire one under Household'), 'the doctore and the stables are at the school');
@@ -3226,7 +3228,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(m.includes('G.seenAt || (G.seenAt = {})') && m.includes("m.market = '!'") && m.includes('m.ludus = G.roster.filter(g => g.perkPending > 0).length'), 'a door says what is waiting behind it, and what is new since you were last in');
   assert(v.includes('function villageLabels(ov, cv, sc, L)') && css.includes('#vlabels .vl') && v.includes('Math.max(10, Math.round(6 * sc * 10) / 10)'), 'the words on the map are text of the page, and never smaller than can be read');
   assert(y.includes('function dayTurn(ctx, w, h)') && m.includes('ui.turnAt = performance.now();') && v.includes('dayTurn(ctx, 590, 190)'), 'the night goes over both pictures when a day is ended');
-  assert(!/max-width: 1000px\) \{ #yard \{ display: none; \} \}/.test(css) && css.includes('#app:not(.noyard) #yard { position: absolute; left: 3px; top: 3px; width: calc(50% - 8px); height: auto; }'), 'a narrow window keeps the picture of the place');
+  assert(!/max-width: 1000px\) \{ #yard \{ display: none; \} \}/.test(css) && css.includes('#app #yard { position: absolute; left: 3px; top: 3px; width: calc(50% - 8px); height: auto; }'), 'a narrow window keeps the picture of the place');
   // the season in the pictures as on the map; scaffolding on whatever was built this week; people who turn to him
   assert(y.includes('const sceneSeason = ()') && y.includes("hillsPaint(made[1], base, deep, seed, se)") && y.includes('function sceneLitter(ctx, T, y, se)') && pl.includes('sceneLitter(ctx, T, y, SE);') && y.includes('sceneLitter(ctx, T, GY, sceneSeason());'), 'the hills and the ground of every picture turn with the season');
   assert(/\[\[0\.5, 0\.7, 0\.87\], \[0\.68, 0\.82, 0\.9\], \[0\.36, 0\.6, 0\.86\], \[0\.38, 0\.66, 0\.88\]\]\[sceneSeason\(\)\]/.test(y), 'and the weather leans with it: spring as it was, a dry summer, a wet autumn');
@@ -3250,11 +3252,16 @@ test('the town: an arena as great as the games, the doctore and the stables at t
     assert(p.includes('function provSeason(ctx, x0, y0, w, h, step, wx)') && p.split('provSeason(ctx, ').length - 1 === 3 && p.includes('sceneSnow(ctx, PROV.VW, PROV.VH, T, wx.snow, 140)'), 'the season and the snow lie over the province, near and far');
     assert(p.includes('const LU = clamp(10 / (6 * ((cv.clientWidth || PROV.VW * 2) / PROV.VW)), 1, 2);') && p.includes('const tag = (x, y, ...rest) =>') && p.includes('lines, sk, LU, PROV.VW, PROV.VH'), 'and the words on it are written large enough for the size it is shown at');
     assert(css.includes('@media (min-width: 1150px) {\n  #arenaBar .grp button { font-size: 12.5px;'), 'the controls of a fight are of a size to be read'); }
-  // the side bar: no switch for the picture of the yard; a slider each for the sound and the music
+  // the side bar: a slider each for the sound and the music
   const s = read('js/sfx.js'), foot = m.slice(m.indexOf("$('#sidefoot').innerHTML"), m.indexOf('function volSlider'));
-  assert(foot.length > 100 && !foot.includes('yardtoggle') && foot.includes("volSlider('sound')") && foot.includes("volSlider('music')"), 'the Yard button is gone from the side bar, and the sliders are there');
+  assert(foot.length > 100 && foot.includes("volSlider('sound')") && foot.includes("volSlider('music')"), 'the sliders are not in the side bar');
   assert(m.includes('type="range" min="0" max="100"') && m.includes("addEventListener('input'") && s.includes('setVolume(v)') && s.includes('setMusicVolume(v)') && s.includes('get volume()') && s.includes('get musicVolume()'), 'a slider sets how loud, as it is moved');
-  assert(m.includes("sw('yardtoggle', 'The picture of the yard'"), 'the picture can still be put away under Settings');
+  // Settings: the sound, the music, the whole screen, who fights and the cut-ins, and nothing else. The picture of the yard is always
+  // shown, the view of a fight follows the fighting, the keys are on, and the pictures are held still only by the system's wish for less motion.
+  { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + read('js/a11y.js') + read('js/combat.js') + read('js/village.js') + read('css/style.css');
+    assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'fullscreen,fhands,cutins' && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
+    for (const gone of ['yardtoggle', 'noyard', 'fcam', 'fixedCam', 'stilltoggle', 'keystoggle', 'noKeys', 'tipstops', 'tipStops', 'sayblows', 'sayBlows', 'B.spoken']) assert(!all.includes(gone), 'a setting that was removed has left something behind: ' + gone);
+    assert(m.includes("ui.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);") && !m.includes('ludus-magnus-still'), 'the pictures are not held still by the system\'s wish alone'); }
 });
 test('the province: places make the country round them', () => {
   const src = read('js/province.js'), wilds = read('js/wilds.js');

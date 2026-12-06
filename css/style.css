@@ -293,7 +293,6 @@ html, body { overflow: hidden; }
 #app { height: 100vh; max-width: 1440px; padding: 0 14px 10px; display: flex; flex-direction: column; }
 #head { flex: none; display: flex; gap: 14px; align-items: stretch; padding-top: 8px; }
 #yard { flex: none; width: auto; height: 132px; margin: 3px 0 5px 3px; }
-#app.noyard #yard { display: none; }
 #topbar { padding: 2px 0 16px; gap: 4px 18px; }
 #topbar .title { font-size: 22px; }
 #topbar button { padding: 4px 10px; }
@@ -376,7 +375,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #side { flex: none; width: 152px; display: flex; flex-direction: column; min-height: 0; }
 #yard { position: absolute; z-index: 2; left: 3px; top: 3px; width: calc((100% - 14px) * 0.63 - 6px); height: auto; aspect-ratio: 59 / 19; margin: 0; }
 .fill, .fill.even { grid-template-columns: minmax(0, 63fr) minmax(0, 37fr); }
-#app:not(.noyard) .fill > div:first-child { padding-top: calc(((100cqw - 14px) * 0.63 - 6px) * 19 / 59 + 14px); }
+#app .fill > div:first-child { padding-top: calc(((100cqw - 14px) * 0.63 - 6px) * 19 / 59 + 14px); }
 
 #topbar { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 5px; padding: 0 0 18px; }
 #topbar .title { font-size: 14px; letter-spacing: .12em; margin: 0 0 2px; text-align: center; white-space: nowrap; }
@@ -467,7 +466,7 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
   #topbar button, #topbar button.primary { width: auto; margin: 0; }
   #sidefoot { margin: 0; padding: 0; display: flex; }
   #sidefoot button, #sidefoot button.wide { padding: 4px 8px; }
-  #app:not(.noyard) .fill > div:first-child { padding-top: 0; }
+  #app .fill > div:first-child { padding-top: 0; }
   #modal { justify-content: center; padding-right: 16px; }
   #modalBox > .row { justify-content: flex-start; }
   #tutor { right: 16px; }
@@ -490,34 +489,31 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
 #yard { width: calc((100% - 14px) * 0.5 - 6px); }
 #village { position: absolute; z-index: 2; right: 3px; top: 3px; width: calc((100% - 14px) * 0.5 - 6px); height: auto; aspect-ratio: 59 / 19; display: block;
   image-rendering: pixelated; cursor: pointer; background: #7e9a4b; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 5px 0 #0009; }
-#app .fill > div, #app:not(.noyard) .fill > div:first-child { padding-top: calc(((100cqw - 14px) * 0.5 - 6px) * 19 / 59 + 14px); }
-#app.noyard .fill:not(.one) > div:first-child { padding-top: 0; }
+#app .fill > div, #app .fill > div:first-child { padding-top: calc(((100cqw - 14px) * 0.5 - 6px) * 19 / 59 + 14px); }
 /* In one of the four places outside the walls there is no town to show. The picture of the place has the width of both
    pictures, as tall as still leaves room for its screen, and two buttons stand in its corner for the way out. */
 #app.out #village, #app.out #vlabels { display: none; }
 #outbar { position: absolute; z-index: 3; top: 9px; right: 9px; display: flex; gap: 5px; }
 #outbar button { background-color: #1a120d; }
-#app.out.noyard #outbar { position: static; justify-content: flex-end; margin: 2px 3px 6px; }
 @media (min-width: 721px) {
-  #app.out:not(.noyard) #yard { left: 3px; right: 3px; margin: 0 auto; width: min(calc(100% - 6px), calc((var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)); }
-  #app.out:not(.noyard) .fill > div, #app.out:not(.noyard) .fill > div:first-child { padding-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
-  #app.out.noyard .fill > div, #app.out.noyard .fill > div:first-child { padding-top: 0; }
+  #app.out #yard { left: 3px; right: 3px; margin: 0 auto; width: min(calc(100% - 6px), calc((var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)); }
+  #app.out .fill > div, #app.out .fill > div:first-child { padding-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
   /* (in a window wide for its height the picture is narrower than the room and stands in the middle of it: the two
      buttons keep to the picture's own corner, and do not hang half off its edge) */
-  #app.out:not(.noyard) #outbar { right: calc((100% - min(100% - 6px, (var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)) / 2 + 6px); }
+  #app.out #outbar { right: calc((100% - min(100% - 6px, (var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)) / 2 + 6px); }
 }
 @media (min-width: 721px) and (max-width: 1000px) {
-  #app.out:not(.noyard) .fill > div, #app.out:not(.noyard) .fill > div:first-child { padding-top: 0; }
-  #app.out:not(.noyard) #view { margin-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
+  #app.out .fill > div, #app.out .fill > div:first-child { padding-top: 0; }
+  #app.out #view { margin-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
 }
 #tutor { right: 158px; }
 #modal { padding-right: calc(164px * var(--z, 1)); }
 @media (max-width: 1000px) {
   #village { position: static; width: 100%; margin: 3px 0 10px; }
-  #app:not(.noyard) #yard { position: absolute; left: 3px; top: 3px; width: calc(50% - 8px); height: auto; }
-  #app:not(.noyard) #village { position: absolute; right: 3px; top: 3px; width: calc(50% - 8px); margin: 0; }
-  #app:not(.noyard) #view { margin-top: calc((50cqw - 8px) * 19 / 59 + 14px); }
-  #app .fill > div, #app:not(.noyard) .fill > div:first-child { padding-top: 0; }
+  #app #yard { position: absolute; left: 3px; top: 3px; width: calc(50% - 8px); height: auto; }
+  #app #village { position: absolute; right: 3px; top: 3px; width: calc(50% - 8px); margin: 0; }
+  #app #view { margin-top: calc((50cqw - 8px) * 19 / 59 + 14px); }
+  #app .fill > div, #app .fill > div:first-child { padding-top: 0; }
   #modal { padding-right: 16px; }
   #tutor { right: 16px; }
 }
@@ -1092,21 +1088,25 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
    (tutorPlace, main.js): over it (the tail at the foot of the bubble), under it (.under), or to the left or the right
    of it (.lefts, .rights: the tail on the side of the bubble). Only its buttons take the mouse: a click on the rest
    of it lands on whatever is beneath. */
-#tutor.bubble { right: auto; bottom: auto; width: min(290px, calc(var(--vw, 100vw) - 24px)); padding: 8px 12px 10px; font-size: 13.5px; line-height: 1.38; color: #2c1c10;
+#arenaTip.bubble, #tutor.bubble { right: auto; bottom: auto; width: min(290px, calc(var(--vw, 100vw) - 24px)); padding: 8px 12px 10px; font-size: 13.5px; line-height: 1.38; color: #2c1c10;
   background: #f4ecd8; border: 2px solid #2a1a0c; border-radius: 9px; box-shadow: 0 0 0 1px #c9a763 inset, 0 5px 0 #0009; pointer-events: none; }
-#tutor.bubble::after { content: ''; position: absolute; left: var(--tail, 40px); top: 100%; width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #f4ecd8; border: solid #2a1a0c; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-#tutor.bubble.under::after { top: 0; border-width: 2px 0 0 2px; }
-#tutor.bubble.lefts::after { left: 100%; top: var(--tail, 40px); border-width: 2px 2px 0 0; }
-#tutor.bubble.rights::after { left: 0; top: var(--tail, 40px); border-width: 0 0 2px 2px; }
+#arenaTip.bubble::after, #tutor.bubble::after { content: ''; position: absolute; left: var(--tail, 40px); top: 100%; width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #f4ecd8; border: solid #2a1a0c; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#arenaTip.bubble.under::after, #tutor.bubble.under::after { top: 0; border-width: 2px 0 0 2px; }
+#arenaTip.bubble.lefts::after, #tutor.bubble.lefts::after { left: 100%; top: var(--tail, 40px); border-width: 2px 2px 0 0; }
+#arenaTip.bubble.rights::after, #tutor.bubble.rights::after { left: 0; top: var(--tail, 40px); border-width: 0 0 2px 2px; }
 #tutor.bubble.coming { visibility: hidden; }
-#tutor.bubble button { pointer-events: auto; }
-#tutor.bubble p { margin: 5px 0 8px; }
-#tutor.bubble b { color: #7a1f16; }
-#tutor.bubble .who { display: none; }      /* (who is speaking can be seen) */
+#arenaTip.bubble button, #tutor.bubble button { pointer-events: auto; }
+#arenaTip.bubble p, #tutor.bubble p { margin: 5px 0 8px; }
+#arenaTip.bubble b, #tutor.bubble b { color: #7a1f16; }
+#arenaTip.bubble .who, #tutor.bubble .who { display: none; }      /* (who is speaking can be seen) */
 #tutor.bubble .bar { margin: 2px 0 0; }
 #tutor.bubble .dim { color: #5a4830; }
 /* The light on what he is speaking of: a veil over the page, with holes cut in it over that and over himself. */
 #spot { position: fixed; inset: 0; z-index: 16; pointer-events: none; background: rgba(8, 5, 3, .42); }
+/* In a fight, what he says of a ring on the sand is the same bubble, and the same veil lies over the fight with a hole over the ring (fightTipPlace, main.js). */
+#arenaSpot { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: rgba(8, 5, 3, .42); }
+#arenaTip.bubble { width: min(340px, calc(var(--vw, 100vw) - 24px)); }      /* (wide enough for his two buttons side by side) */
+#arenaTip.bubble .wait { color: #5a4830; }
 #arenaTip { position: absolute; left: 16px; bottom: 132px; width: min(330px, 40%); z-index: 5; padding: 9px 12px 10px; border: 1px solid var(--edge); background: #33261d var(--grain); box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px var(--edge), 0 6px 0 #000a; font-size: 13.5px; line-height: 1.4; }
 #arenaTip[hidden] { display: none; }
 #arenaTip.top { bottom: auto; top: 16px; left: 50%; transform: translateX(-50%); width: min(560px, 60%); }
@@ -2133,8 +2133,8 @@ html.still .tut-glow, html.still .itemart.shim, html.still .rtile.fresh::after {
 /* a very narrow window, or a page enlarged four times over: one column, and the page itself scrolls, downwards only.
    (The one-screen layout above needs room for two columns; below this width there is none.) */
 @media (max-width: 720px) {
-  #app:not(.noyard) #yard, #app:not(.noyard) #village { position: static; width: 100%; margin: 3px 0 8px; }
-  #app:not(.noyard) #view { margin-top: 0; }
+  #app #yard, #app #village { position: static; width: 100%; margin: 3px 0 8px; }
+  #app #view { margin-top: 0; }
   html, body { overflow-x: hidden; overflow-y: auto; height: auto; }
   #app { height: auto; min-height: var(--vh, 100vh); padding: 6px 8px 16px; }
   #main { flex: none; }
@@ -2282,13 +2282,11 @@ html.still .tut-glow, html.still .itemart.shim, html.still .rtile.fresh::after {
     --pw-out: calc(var(--ph-out) * 59 / 19);
     --top: calc(var(--ph) + 10px); }      /* how far down the screen and the bar begin */
   #app.out { --top: calc(var(--ph-out) + 10px); }
-  #app.out.noyard { --top: 0px; }
   #yard { left: var(--inset); width: var(--pw); }
   #village { right: var(--inset); width: var(--pw); }
-  #app.out:not(.noyard) #yard { width: var(--pw-out); }
-  #app.out:not(.noyard) #outbar { right: calc((100% - var(--pw-out)) / 2 + 6px); }
-  #app.out.noyard #outbar { margin-right: 149px; }
-  #app .fill > div, #app:not(.noyard) .fill > div:first-child, #app.out:not(.noyard) .fill > div, #app.out:not(.noyard) .fill > div:first-child { padding-top: var(--top); }
+  #app.out #yard { width: var(--pw-out); }
+  #app.out #outbar { right: calc((100% - var(--pw-out)) / 2 + 6px); }
+  #app .fill > div, #app .fill > div:first-child, #app.out .fill > div, #app.out .fill > div:first-child { padding-top: var(--top); }
   #view { margin-right: 146px; }
   #side { position: absolute; right: 12px; bottom: 4px; top: calc(4px + var(--top)); }      /* the bar: under the pictures, at the right */
   /* (a man's card: one page of it was fitted to the last pixel of the height the screen had in a window just the size

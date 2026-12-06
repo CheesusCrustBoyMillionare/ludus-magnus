@@ -1,15 +1,14 @@
 'use strict';
 // Interface: screens, modals, and the arena overlay.
 
-const ui = { tab: 'ludus', sel: null, picks: {}, wagers: {}, cpicks: {}, cterms: {}, dtab: 'stats', noyard: false };
+const ui = { tab: 'ludus', sel: null, picks: {}, wagers: {}, cpicks: {}, cterms: {}, dtab: 'stats' };
 // In a fight the player fights as one of his men with his own hands, unless he has said he would sooner watch (ui.watch).
 // That takes a keyboard: on a thing with only a finger to point with, watching is how it begins.
 ui.watch = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
-try { ui.noyard = localStorage.getItem('ludus-magnus-yard') === 'off'; { const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1'; } ui.handsTold = localStorage.getItem('ludus-magnus-hands-told') === '1'; ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1; ui.fixedCam = localStorage.getItem('ludus-magnus-fixedcam') === '1'; ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0'; } catch (e) { /* storage unavailable */ }
-// Three settings for those who play without a mouse, or cannot have things moving: single keys off (so that a slip of the hand,
-// or speech typed for another program, does nothing), the pictures held still, and a stop for Tab at every explanation.
-// Still pictures follow the system's own wish for less motion until the player says otherwise.
-try { ui.noKeys = localStorage.getItem('ludus-magnus-keys') === '0'; ui.tipStops = localStorage.getItem('ludus-magnus-tipstops') === '1'; ui.sayBlows = localStorage.getItem('ludus-magnus-sayblows') === '1'; const st = localStorage.getItem('ludus-magnus-still'); ui.still = st === null ? !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : st === '1'; } catch (e) { /* storage unavailable */ }
+try { { const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1'; } ui.handsTold = localStorage.getItem('ludus-magnus-hands-told') === '1'; ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1; ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0'; } catch (e) { /* storage unavailable */ }
+// For those who cannot have things moving, the pictures are held still (each is painted once, and nothing fades): that
+// follows the system's own wish for less motion, and there is no switch for it.
+ui.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 document.documentElement.classList.toggle('still', !!ui.still);
 const $ = s => document.querySelector(s);
 const pct = (v, m) => Math.round(clamp(v / m, 0, 1) * 100);
@@ -422,6 +421,9 @@ const FIGHT_HINTS = [
     text: () => 'This card shows the two sides: who they are, their power and their style. Below that is how they compare, and whose style has the edge. Click the sand to put it away.' },
   { id: 'f_keys', when: B => B.hands && B.me && B.intro <= 0 && !B.planning && !B.over && !B.take, gone: B => B.over || !B.hands || !B.me, hold: () => true, top: () => true,
     text: B => `You fight as <b>${B.me.g.name}</b> with your own hands: he is the man under the gold mark. <b>W A S D</b> move him. The <b>left mouse button</b> strikes at the man he faces; hold it down and he keeps striking. When a man begins a blow at him, a <b>ring</b> shows over that man's head and fills as the blow comes, and the fight slows for a moment: longer if yours is the more skilled man. Have his guard up or be out of the way before it is full. The <b>right button</b> holds his guard up: a blow that lands on it does less, and may be turned altogether, more often by a strong man with a good shield; but he cannot strike from behind it and only creeps. <b>Space</b> steps him aside, the way he is going: the blow misses outright, and stepped from while the ring over the striker is in its gold part, he has an opening for a hard counter. Then it is a few seconds before he has another step in him, fewer for an agile man (the ring at his feet fills as it comes back). His skills and his kit still decide how hard and how surely he hits. The keys are written under the sand, and <b>P</b> pauses.${planners(B).length > 1 ? ' Your other men fight for themselves. For the first few seconds, until he has struck or been hurt, you may <b>fight as another</b> of them instead: click that man on the sand, or his name under the sand.' : ''}` },
+  { id: 'f_ring', when: B => B.hands && B.me && !B.over && B.intro <= 0 && !B.planning && !B.take && !B.answer && !B.cut && !!toldSoonest(B) && toldSoonest(B).t <= (toldSoonest(B).t0 || 1) * 0.65, gone: B => B.over || !B.me || !toldSoonest(B), hold: () => true, top: () => true,
+    at: B => toldSoonest(B),
+    text: B => { const o = toldSoonest(B); return `<b>${o.g.beast ? 'The ' + o.c.name.toLowerCase() : o.g.name}</b> has begun a blow at your man. The <b>ring</b> over his head fills as it comes, and the blow lands when it is full. Before then, hold up his <b>guard</b> (the right button) or <b>step aside</b> (Space). ${o.g.beast ? 'Over a man, the last of the ring is <b>gold</b>: step aside while his blow is in the gold' : 'The last of the ring is <b>gold</b>: step aside while the blow is in the gold'}, and your man has an opening for a hard counter.`; } },
   { id: 'f_hud', when: B => !B.hands && B.intro <= 0 && !B.over && !B.answer && !B.planning && B.time > 1.2, gone: B => B.over || B.hands || B.time > 16,
     text: () => 'Your men are red; theirs are blue. Each corner shows a man\'s health as a number and, in gold, his <b>charge</b>. Hover over any fighter to see everything about him. <b>P</b> pauses, and <b>L</b> opens the log of everything that has happened. <b>You: watching</b>, on the bar below, puts your own hands into the fight.' },
   { id: 'f_charge', when: B => B.hands && B.me && !B.over && B.intro <= 0 && !B.planning && !B.take && !B.answer && !B.cut && B.me.charge >= 100 && B.me.stun <= 0, gone: B => B.over || !B.me || B.me.charge < 100, hold: () => true, top: () => true,
@@ -435,10 +437,11 @@ const FIGHT_HINTS = [
   { id: 'f_end', when: B => B.over && B.outro > 0.9 && !B.wild && !B.hunt, gone: () => false,
     text: () => 'The fight is over. Now the crowd judges each fallen man: watch the stands, and the editor\'s thumb above his box. A good show means more of them are spared. Then the summary appears, and a click takes you to the result.' },
 ];
+const toldSoonest = B => tolds(B).reduce((a, o) => !a || o.t < a.t ? o : a, null);      // of the blows on their way to his man, the one that lands first
 function paintFightTip() {
   const el = $('#arenaTip'); if (!el) return;
   const t = G && tutorState(), B = fight && !fight.finished ? fight.B : null;
-  if (!B || !t || (!t.on && !t.hints)) { el.hidden = true; if (fight) fight.tipHold = false; return; }
+  if (!B || !t || (!t.on && !t.hints)) { el.hidden = true; if (fight) fight.tipHold = false; fightTipPlace(el, null); return; }
   let h = FIGHT_HINTS.find(x => x.id === fight.tipId);
   if (h && (t.seen[h.id] || h.gone(B))) { h = null; fight.tipId = null; }
   if (!h) { h = FIGHT_HINTS.find(x => !t.seen[x.id] && x.when(B)) || null; fight.tipId = h ? h.id : null; if (h) SFX.ui('hint'); }
@@ -446,12 +449,41 @@ function paintFightTip() {
   // until he has been answered. Said while it is waiting already (the plans, a man to be chosen), nothing more is held.
   const hold = !!(h && h.hold && h.hold(B)), top = !!(h && h.top && h.top(B));
   fight.tipHold = hold;
-  const sig = h ? h.id + (hold ? '!' : '') + (top ? '^' : '') : '';
-  if (sig === fight.tipSig) return;
-  fight.tipSig = sig;
-  if (!h) { el.hidden = true; return; }
-  el.className = top ? 'top' : ''; el.hidden = false;
-  el.innerHTML = `<div class="who">Your steward</div><p>${h.text(B)}</p>${hold ? '<div class="wait">The fight waits while you read.</div>' : ''}<div class="row"><button class="primary" data-act="fhintok" data-v="${h.id}">Understood${hold ? ' <span class="k">Enter</span>' : ''}</button><button data-act="tutoff" style="margin-left:auto">No more advice</button></div>`;
+  // What he says of a thing on the sand (at) is a bubble beside that thing, as on his tour; in a narrow window it is the panel.
+  const o = h && h.at && !tutNarrow.matches ? h.at(B) : null;
+  const sig = h ? h.id + (hold ? '!' : '') + (top ? '^' : '') + (o ? '@' : '') : '';
+  if (sig !== fight.tipSig) {
+    fight.tipSig = sig; fight.tipSide = null;
+    el.hidden = !h;
+    if (h) {
+      el.className = o ? 'bubble' : top ? 'top' : '';
+      el.innerHTML = `<div class="who">Your steward</div><p>${h.text(B)}</p>${hold ? '<div class="wait">The fight waits while you read.</div>' : ''}<div class="row"><button class="primary" data-act="fhintok" data-v="${h.id}">Understood${hold ? ' <span class="k">Enter</span>' : ''}</button><button data-act="tutoff" style="margin-left:auto">No more advice</button></div>`;
+    }
+  }
+  fightTipPlace(el, o, B);
+}
+// What he says about a ring on the sand is put where his words on the tour are (tutorPlace): a bubble over the ring
+// with its tail to it, or beside it or under it where that fits better, and the rest of the fight dimmed (#arenaSpot)
+// with a hole over the ring. o: the man the ring is over, or nobody, when what he says is the panel it otherwise is.
+// Called at every frame of the fight, since the picture may still be moving under it.
+function fightTipPlace(el, o, B) {
+  const spot = $('#arenaSpot'), cv = $('#arenaCanvas');
+  if (!o || !spot || !cv) { if (spot) spot.hidden = true; if (el.style.left) el.style.left = el.style.top = ''; return; }
+  const z = ui.z || 1, vw = innerWidth, vh = innerHeight, n1 = v => Math.round(v * 10) / 10;
+  const cr = cv.getBoundingClientRect(), k = cr.width / 1280, p = toldAt(B, o), cx = cr.left + p.x * k, cy = cr.top + p.y * k, r = p.r * k * 1.7;
+  const d = `M0 0H${n1(vw / z)}V${n1(vh / z)}H0ZM${n1((cx - r) / z)} ${n1(cy / z)}a${n1(r / z)} ${n1(r / z)} 0 1 0 ${n1(2 * r / z)} 0a${n1(r / z)} ${n1(r / z)} 0 1 0 ${n1(-2 * r / z)} 0Z`;
+  if (spot._d !== d) { spot._d = d; spot.style.clipPath = `path(evenodd, "${d}")`; }
+  spot.hidden = false;
+  const b = el.getBoundingClientRect(), W = b.width, H = b.height, gap = 11 * z, A = [cx - r, cy - r, 2 * r, 2 * r];
+  const bx = clamp(cx - W / 2, 6, vw - W - 6), by = clamp(cy - H / 2, 4, vh - H - 4), far = B.me && B.me.x > o.x ? 'lefts' : 'rights';      // beside it, on the side away from his own man
+  const spots = { above: [bx, A[1] - H - gap], under: [bx, A[1] + A[3] + gap], lefts: [A[0] - W - gap, by], rights: [A[0] + A[2] + gap, by] };
+  const fits = ([x, y]) => x >= 4 && y >= 4 && x + W <= vw - 4 && y + H <= vh - 4;
+  const side = fight.tipSide && fits(spots[fight.tipSide]) ? fight.tipSide : ['above', far, far === 'lefts' ? 'rights' : 'lefts', 'under'].find(n => fits(spots[n])) || 'under';
+  fight.tipSide = side;      // (and it stays on the side it was first put, while it fits there: the picture is still settling under it)
+  const x = clamp(spots[side][0], 4, Math.max(4, vw - W - 4)), y = clamp(spots[side][1], 4, Math.max(4, vh - H - 4));
+  el.style.left = n1(x / z) + 'px'; el.style.top = n1(y / z) + 'px';
+  el.style.setProperty('--tail', n1((side === 'lefts' || side === 'rights' ? clamp(cy - y, 18, H - 18) : clamp(cx - x, 18, W - 18)) / z) + 'px');
+  el.classList.toggle('under', side === 'under'); el.classList.toggle('lefts', side === 'lefts'); el.classList.toggle('rights', side === 'rights');
 }
 
 // The steward's notes on this save. Older saves have none: they get advice only if they ask for it.
@@ -801,7 +833,7 @@ function setVol(kind, v, from) {
 // before the place. (W A S D walks out too.)
 function renderTabs() {
   const app = $('#app'), out = !!(G && !G.field && typeof vil !== 'undefined' && vil.out), bar = $('#outbar');
-  app.classList.toggle('noyard', ui.noyard); app.classList.toggle('out', out);
+  app.classList.toggle('out', out);
   if (!bar) return;
   const h = out ? `<button class="leave" data-act="goto" data-v="gate"${tip(`Walks out of ${outPlace(vil.out).what} by the foot of the picture, onto the map of the province: the other places outside the walls and the town gate are a click away from there. W A S D does the same.`)}>Leave</button>` : '';
   if (bar.dataset.h !== h) { bar.innerHTML = h; bar.dataset.h = h; }
@@ -2711,7 +2743,6 @@ const planners = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(
 // as he usually does (a plan kept from an older fight is dropped here).
 function fightBegin(B) {
   B.cutins = !ui.noCut;                       // abilities are announced with a band across the screen
-  B.fixedCam = !!ui.fixedCam;
   B.planning = false; B.askAb = true;         // (and when his own man's charge is full the fight stops and asks him which ability: combat.js)
   for (const f of planners(B)) { delete f.g.plan; f.plan = planOf(f.g); f.planned = false; }
   if (B.hands) { const last = myMen(B).find(f => f.g.id === ui.meId); if (last) fightAs(B, last); }
@@ -2984,7 +3015,7 @@ function finishFight() {
   f.finished = true;
   cancelAnimationFrame(f.raf);
   setHands(f.B, false); f.B.planning = false; f.B.cutins = false;             // nobody's hands are in it, and nothing is announced, while the rest is played out unseen
-  $('#arenaPick').hidden = true; $('#arenaLog').hidden = true; $('#arenaHand').hidden = true; if ($('#arenaTip')) $('#arenaTip').hidden = true;
+  $('#arenaPick').hidden = true; $('#arenaLog').hidden = true; $('#arenaHand').hidden = true; if ($('#arenaTip')) { $('#arenaTip').hidden = true; fightTipPlace($('#arenaTip'), null); }
   let guard = 0;
   while ((!f.B.over || f.B.outro <= f.B.outroEnd) && guard++ < 20000) stepBattle(f.B, 1 / 30);
   f.B.snd.length = 0; SFX.quiet();
@@ -3163,11 +3194,6 @@ const ACTIONS = {
     save(); render();
   },
   gearmore(v, w) { const k = v + ':' + w; ui.gearOpen = ui.gearOpen === k ? null : k; render(); },
-  yardtoggle() {
-    ui.noyard = !ui.noyard;
-    try { localStorage.setItem('ludus-magnus-yard', ui.noyard ? 'off' : 'on'); } catch (e) { /* storage unavailable */ }
-    render();
-  },
   cpick(v, w) {
     const c = G.contracts.find(x => x.id === +v); if (!c) return;
     const id = +w;
@@ -3492,7 +3518,6 @@ const ACTIONS = {
     if (fight.armed !== v) { fight.armed = v; fight.armT = performance.now(); SFX.ui('warn'); paintOrders(); return; }
     fight.armed = null; if (giveOrder(fight.B, v)) paintOrders();
   },
-  fcam() { ui.fixedCam = !ui.fixedCam; try { localStorage.setItem('ludus-magnus-fixedcam', ui.fixedCam ? '1' : '0'); } catch (e) { /* storage unavailable */ } if (fight) fight.B.fixedCam = ui.fixedCam; paintSpeed(); },
   flog() { ui.flog = !ui.flog; if (fight) fight.logSig = ''; paintFightLog(); paintSpeed(); },
   // The man he fights as: one of his still standing (v, his place among the fighters), or nobody ('watch'). It is said
   // for this fight when the fight asks, or early in it while his man is untouched (maySwap); after that, while his man
@@ -3825,7 +3850,6 @@ document.addEventListener('keydown', e => {
     if (!e.repeat && (e.key === 'Escape' || e.key === 'Enter') && $('#modalBox [data-act=close]')) { e.preventDefault(); $('#modalBox [data-act=close]').click(); }
     return;
   }
-  if (ui.noKeys && e.key.length === 1 && e.key !== ' ') return;       // single keys are switched off: every one of them has a button (and the arrows, Space, Tab and the mouse are left)
   if (fight.tipHold) {                        // the steward is saying a thing the fight waits for: Enter is his "Understood", and the man's keys wait with it
     if (e.key === 'Enter' && !e.repeat && !onButton()) { e.preventDefault(); const b = $('#arenaTip button.primary'); if (b) b.click(); return; }
     if (HAND_CODES[e.code]) { e.preventDefault(); return; }
@@ -3876,7 +3900,6 @@ document.addEventListener('keydown', e => {
   if (!$('#arena').hidden && ($('#modal').hidden || (fight && !fight.finished))) return;       // a fight has its own keys; its result, once it is over, is a notice like any other
   const at = document.activeElement || document.body;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && at.type !== 'checkbox') return;
-  if (ui.noKeys && e.key.length === 1 && e.key !== ' ') return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const press = el => { if (el && !el.disabled) { e.preventDefault(); el.click(); } };
   // A key held down repeats itself. That walks the lanista and runs down a list, and nothing else: a day is not ended
@@ -3961,19 +3984,13 @@ function menuModal() {
   const back = item('menupage', 'Back', '', { v: 'main' });
   if (page === 'settings') {
     const sw = (act, label, on, yes, no) => item('menuset', label, on ? yes || 'on' : no || 'off', { v: act, cls: on ? 'on' : 'off', pressed: !!on });
-    // the switches stand two abreast: in one column the page was within a line of the window's height
+    // the sliders and the switches stand two abreast
     return `<div class="menu"><h2>Settings</h2><div class="mlist two">
       <div class="mitem mvol">${volSlider('sound')}</div>
       <div class="mitem mvol">${volSlider('music')}</div>
       ${canFull() ? sw('fullscreen', 'Full screen', isFull()) : ''}
-      ${sw('yardtoggle', 'The picture of the yard', !ui.noyard, 'shown', 'hidden')}
       ${sw('fhands', 'In a fight', !(fight && !fight.finished ? !fight.B.hands : ui.watch), 'you fight as one of your men', 'you watch, and they fight for themselves')}
       ${sw('cutins', 'Cut-ins when an ability is used', !ui.noCut)}
-      ${sw('fcam', 'The view of a fight', !ui.fixedCam, 'follows the fighting', 'the whole arena, fixed')}
-      ${sw('stilltoggle', 'The pictures and the map', !ui.still, 'moving', 'held still')}
-      ${sw('keystoggle', 'Letter and number keys', !ui.noKeys, 'on', 'off')}
-      ${sw('tipstops', 'Tab stops at explanations', !!ui.tipStops, 'on', 'off')}
-      ${sw('sayblows', 'A fight read aloud', !!ui.sayBlows, 'every blow', 'the main events')}
       ${back}</div><p class="dim mnote">These are kept on this ${DESKTOP ? 'computer' : 'browser'}, for every campaign.</p></div>`;
   }
   if (page === 'shown') {      // the runs of pictures (intro.js): the opening always, the others once they have been shown
@@ -4011,12 +4028,8 @@ Object.assign(ACTIONS, {
   },
   menupage(v) { if (v === 'main' && titleOn()) { closeModal(); return; } ui.menuPage = v; ui.exitArm = false; repaintMenu(); },      // (Settings opened from the main menu has only that to go back to)
   menuset(v) { if (ACTIONS[v]) ACTIONS[v](); repaintMenu(); },
-  stilltoggle() { ui.still = !ui.still; try { localStorage.setItem('ludus-magnus-still', ui.still ? '1' : '0'); } catch (e) { /* storage unavailable */ } document.documentElement.classList.toggle('still', ui.still); render(); },
-  keystoggle() { ui.noKeys = !ui.noKeys; try { localStorage.setItem('ludus-magnus-keys', ui.noKeys ? '0' : '1'); } catch (e) { /* storage unavailable */ } villageStill(); },
   // out in the province: the surroundings, in words (a11y.js listens for this and says them)
   lookabout() { document.dispatchEvent(new CustomEvent('lookabout')); },
-  sayblows() { ui.sayBlows = !ui.sayBlows; try { localStorage.setItem('ludus-magnus-sayblows', ui.sayBlows ? '1' : '0'); } catch (e) { /* storage unavailable */ } },
-  tipstops() { ui.tipStops = !ui.tipStops; try { localStorage.setItem('ludus-magnus-tipstops', ui.tipStops ? '1' : '0'); } catch (e) { /* storage unavailable */ } render(); },
   // the list of places, for a keyboard: he walks there as he would for a click on the building
   goto(v) { villageWalkTo(v); },
   menusave() { if (fight && !fight.finished) return; save(); ui.menuMsg = `saved to slot ${slot}, just now`; ui.exitArm = false; SFX.ui('coin'); repaintMenu(); },

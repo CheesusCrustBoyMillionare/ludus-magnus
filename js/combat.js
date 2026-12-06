@@ -162,8 +162,7 @@ function edgedText(ctx, str, x, y, col, d, edge) {
   for (const [ox, oy] of EDGE8) ctx.fillText(str, x + ox * d, y + oy * d);
   ctx.fillStyle = col; ctx.fillText(str, x, y);
 }
-// Every word that rises over a man on the sand comes through here. When someone is having the fight read to him
-// (B.spoken is then a list: see a11y.js) the same word is kept, with the name of the man it rose over.
+// Every word that rises over a man on the sand comes through here.
 // Words and figures that rise over the sand. They are of four kinds, and each kind has its own place so that they do not
 // lie on top of one another: what a blow took is thrown out beside the man it landed on, away from whoever struck him;
 // what has befallen him (a wound, a net) and the great words (a yielding, a verdict) go up over his head, each new one
@@ -171,7 +170,6 @@ function edgedText(ctx, str, x, y, col, d, edge) {
 const FX_QUIET = { miss: 1, dodge: 1, feint: 1, 'reads it': 1, riposte: 1, 'net misses': 1, 'armour holds': 1 };
 function fxText(B, f, str, col, big) {
   str = String(str);
-  if (B.spoken) B.spoken.push([f.g.beast ? 'The ' + f.c.name : f.g.name, str]);
   const fig = /^!?\d+$/.test(str), blk = /^block \d+$/.test(str), crit = fig && str[0] === '!';
   const kind = big ? 'big' : fig || blk ? 'fig' : FX_QUIET[str] ? 'quiet' : 'word';
   const t = { str: crit ? str.slice(1) : str, col, big: !!big, kind, crit, blk, h: big ? 6.5 : kind === 'word' ? 4 : kind === 'quiet' ? 3.4 : crit ? 6 : 4.6 };
@@ -761,6 +759,10 @@ const statOf = (f, k) => (f.g.stats && f.g.stats[k]) || 0;
 // How long the fight is slowed for a blow f has begun at the player's man; and the blows now on their way to him.
 const tellTime = (B, f) => clamp(TELL_TIME * (1 + (statOf(B.me, 'skl') - statOf(f, 'skl')) * TELL_SKL), TELL_MIN, TELL_MAX);
 const tolds = B => B.me ? B.fighters.filter(o => o.team !== B.me.team && !out(o) && o.state === 'windup' && o.move === 'strike' && o.target === B.me) : [];
+// Where the ring over a man who has begun a blow at him is on the picture (1280 by 720), and how big: it is drawn
+// there, and the steward points at it the first time there is one (f_ring, main.js). It stands higher over a marked man, clear of his mark.
+const TOLD_R = 5.2, toldUp = (B, o) => o === B.marked ? 22 : 14;
+function toldAt(B, o) { const V = B.view || { z: 1, ox: 0, oy: 0 }; return { x: o.x * WORLD * V.z + V.ox, y: (o.y * WORLD - o.tall * FINE - toldUp(B, o) * SCALE) * V.z + V.oy, r: TOLD_R * SCALE * V.z }; }
 const blockNull = (a, d) => clamp(BLOCK_NULL + (statOf(d, 'str') - statOf(a, 'str')) * BLOCK_STR + d.block * BLOCK_SHIELD, BLOCK_MIN, BLOCK_MAX);
 // The opening: the last of a blow's making, as it is shown on the ring over the striker. A step aside taken then
 // shows him the man open behind his blow. It is COUNTER of the ring against his equal, more by COUNTER_SKL for each
@@ -3834,7 +3836,7 @@ function drawBattle(ctx, B) {
   // The camera. While they fight it follows them: it frames the men still standing, coming closer when they are
   // bunched and drawing back when they spread, in a few fixed steps so that the picture is not forever creeping. It
   // closes on the man the fight has stopped for, hard on the blow that ends it, gives a little at a heavy blow, and
-  // stands back for the verdict and the reckoning. B.fixedCam holds it still except for those last two.
+  // stands back for the verdict and the reckoning.
   const cam = B.cam || (B.cam = { z: 1, x: 214, y: 120, lv: 1, t: performance.now() });
   const now = performance.now(), cdt = Math.min(0.1, (now - cam.t) / 1000);
   cam.t = now;
@@ -3849,7 +3851,7 @@ function drawBattle(ctx, B) {
     let y1 = 0; for (const f of B.fighters) if (!out(f)) y1 = Math.max(y1, f.y * 2);
     cam.lv = 1; cam.tx = 214; cam.ty = y1 - ((720 - (B.under || 0)) / 2 - 18) / FINE;
   }
-  else if (!B.fixedCam && B.intro <= 0 && !B.over) {
+  else if (B.intro <= 0 && !B.over) {
     const live = B.fighters.filter(f => !out(f));
     if (live.length) {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -3864,7 +3866,7 @@ function drawBattle(ctx, B) {
   const ck = 1 - Math.pow(kz ? 0.0006 : slow ? 0.1 : 0.004, cdt);
   cam.z += (want - cam.z) * ck; if (Math.abs(cam.z - want) < 0.004) cam.z = want;
   if (cam.tx != null) { cam.x += (cam.tx - cam.x) * ck; cam.y += (cam.ty - cam.y) * ck; }
-  const cz = cam.z + (B.fixedCam || finish ? 0 : Math.min(0.05, B.flashT * 0.45)), CW = 1280, CH = 720;      // and it starts forward at a heavy blow
+  const cz = cam.z + (finish ? 0 : Math.min(0.05, B.flashT * 0.45)), CW = 1280, CH = 720;      // and it starts forward at a heavy blow
   // While the fight waits on a choice (the plans before it, or whom to fight as next), the choices lie across the foot
   // of the picture. The view is lifted by as much of the picture as they cover, so that every man stands clear above
   // them, even one at the near edge of the sand; and it comes down again as they are put away.
@@ -4214,7 +4216,7 @@ function drawBattle(ctx, B) {
       ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.moveTo(x - 3.5, y); ctx.lineTo(x + 3.5, y); ctx.lineTo(x, y + 4.5); ctx.closePath(); ctx.fill();
     }
     for (const o of tolds(B)) {                   // a blow on its way to him: a ring over the man who has begun it, filling as his arm comes round
-      const x = o.x * Z, y = over(o, o === B.marked ? 22 : 14), r = 5.2, k = clamp(1 - o.t / (o.t0 || 1), 0, 1), top = -Math.PI / 2;
+      const x = o.x * Z, y = over(o, toldUp(B, o)), r = TOLD_R, k = clamp(1 - o.t / (o.t0 || 1), 0, 1), top = -Math.PI / 2;
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,90,74,.7)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, top, top + Math.PI * 2 * k); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(255,233,160,.8)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();

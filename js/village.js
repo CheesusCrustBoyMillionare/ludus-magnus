@@ -215,7 +215,7 @@ function outStep(dt, frozen, steer) {
   if (Lv.out || Lv.t > (Lv.need !== undefined ? Lv.need + 0.5 : DOOR_LEAVE) || (Lv.t > 0.2 && performance.now() - (vil.sceneT || 0) > 250)) { vil.leaving = null; if (typeof villageLeft === 'function') villageLeft(); }
 }
 // Is the picture of the place on the screen and moving, so that he can be seen to its door?
-function sceneShown() { if (typeof document === 'undefined' || (typeof ui !== 'undefined' && (ui.still || ui.noyard))) return false; const cv = document.getElementById('yard'); return !!cv && cv.offsetWidth > 0; }
+function sceneShown() { if (typeof document === 'undefined' || (typeof ui !== 'undefined' && ui.still)) return false; const cv = document.getElementById('yard'); return !!cv && cv.offsetWidth > 0; }
 function villageStep(dt, frozen) {
   if (vil.enter) {                              // on his way in at a door
     vil.enter.t += dt;
