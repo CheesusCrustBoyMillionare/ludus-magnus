@@ -347,7 +347,7 @@ function comboStep(B, f, dt) {
   f.facing = c.foes[0].x >= f.x ? 1 : -1;
   abilityStrike(B, f, c.foes, c.x);
   if (c.x.aoe) vfx(B, { k: 'ring', under: true, x: f.x, y: f.y, r: c.x.aoe, r0: 6, col: '#ead2a0', dur: 0.3, a: 0.6 });
-  if (--c.left <= 0) { f.combo = null; f.cd = f.atkTime * 0.6; } else c.t = 0.13;
+  if (--c.left <= 0) { f.combo = null; f.cd = f.atkTime * ABIL_RECOVER; } else c.t = 0.13;
 }
 
 // Where the fight is being watched (B.cutins), an ability is announced before it lands: the fight holds, a band
@@ -447,7 +447,7 @@ function castNow(B, f, ab) {
   }
   seesOpening(B, f, ab, t, was);
   if ((x.n || 1) > 1) f.combo = { foes, left: x.n - 1, t: 0.13, x };
-  else f.cd = f.atkTime * 0.6;
+  else f.cd = f.atkTime * ABIL_RECOVER;      // (he is so long coming back from it: combat.js, with the making of a blow)
 }
 
 // ---------- answering an ability ----------
@@ -502,7 +502,7 @@ function answerNow(B, f, ab, t, kind) {
     feed(B, `${t.g.name} strikes first: ${f.g.beast ? 'the ' + f.c.name.toLowerCase() : f.g.name} never gets to ${ab.name}`, t.team, 'ability');
     f.castAt = null; f.state = 'ready'; f.move = null; f.broken = (f.broken || 0) + 1;
     resolveAttack(B, t, f, { mult: 1, nodge: true, unblockable: true, stun: FIRST_STUN, kb: 30 }); f.charge = Math.min(f.charge, FIRST_LEFT);
-    t.atkAnim = 1; t.slash = 0.16; t.cd = t.atkTime * 0.6; B.exc += 0.06 * t.show;
+    t.atkAnim = 1; t.slash = 0.16; t.cd = t.atkTime * ABIL_RECOVER; B.exc += 0.06 * t.show;
     return false;
   }
   t.answer = { kind, from: f, ok: kind === 'slip' && Math.random() < a.p };

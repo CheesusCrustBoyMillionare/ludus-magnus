@@ -94,6 +94,9 @@ function makeFighter(g, team, i, n, fld) {
     target: null, prey: null, retarget: 0, circle: chance(0.5) ? 1 : -1,
     facing: team === 0 ? 1 : -1, snare: 0, stun: 0, reel: 0, kx: 0, thrown: null, slamT: 0, flash: 0, atkAnim: 0, slash: 0,
     hitT: 0, slipT: 0, slipD: 0,                 // for the picture only: how long he is still seen staggering from a blow, or slipping one, and which way he went from it
+    // and: how long since his last blow landed and how long he is coming back from it, which of his two blows is next, a false start and how long it is, which way a blow took him and how heavy it was, how long his fall is
+    atkAge: 9, atkRec: 0.4, swingN: (g.id | 0) & 1, feintT: 0, feint0: 1, hitD: 1, hitW: 1, fall0: 0,
+    dodged: null,                                // the man who has stepped out of the blow he is in the middle of (handAct)
     walk: Math.random() * 10, moving: false,
     bleed: 0, bleedT: 0, bleedBy: null, drip: 0, hamstrung: false, armWound: false,
     fallT: 0, guard: 0, hate: null, down: false, yielded: false, fate: null, dmgDealt: 0, dmgTaken: 0, best: 0, used: {}, downedBy: null,
@@ -289,7 +292,7 @@ function spare(B, f) {
 // A man is killed: the blow, the blood, and (where such things are shown) the death itself.
 function slay(B, f) {
   f.fate = 'dead'; f.revealed = true; f.killing = false;
-  fxText(B, f, B.wild ? 'DEAD' : B.hunt ? 'MAULED' : 'IUGULA!', '#ff5a4a', true); snd(B, 'killed', 1, f); f.fallT = 0.3;
+  fxText(B, f, B.wild ? 'DEAD' : B.hunt ? 'MAULED' : 'IUGULA!', '#ff5a4a', true); snd(B, 'killed', 1, f); f.fall0 = FALL_TIME; f.fallT = f.down ? FALL_LIE : FALL_TIME * 0.6;      // (on his knees, he goes over from there; on the sand already, he only stirs)
   feed(B, B.wild ? `${f.g.name} does not get up` : B.hunt ? `The handlers are too late for ${f.g.name}` : `Thumbs are turned: ${f.g.name} dies`, f.team);
   f.down = true; f.yielded = false; f.flash = 0.12; B.shake = 3;
   fxBlood(B, f, 14, -f.facing);
@@ -313,7 +316,7 @@ function verdictNow(B, f) {
 }
 function knockDown(B, d, a, how) {
   d.hp = 0; d.down = true; d.downedBy = a || d.downedBy; d.state = 'ready'; d.bleed = 0; B.lastDown = d;
-  d.fallT = 0.35; snd(B, 'down', 1, d);
+  d.fall0 = d.fallT = FALL_TIME; snd(B, 'down', 1, d);
   B.exc += 0.2 * (a ? a.show : 1);
   B.hitstop = 0.12; B.shake = 3; B.flashT = 0.12;
   fxBlood(B, d, 16, a ? a.facing : 1);
@@ -364,7 +367,7 @@ function giveOrder(B, kind) {
 function tryRiposte(B, d) {
   if (d.g.beast || out(d) || d.state !== 'ready' || d.stun > 0.2) return;
   if (Math.random() >= clamp(d.g.stats.skl * 0.015, 0, 0.35) * (d.tactic === 'defensive' ? 1.4 : 1)) return;
-  d.cd = Math.min(d.cd, 0.1); d.riposte = true;
+  d.cd = Math.min(d.cd, RIPOSTE - d.atkTime * GATHER); d.riposte = true;
   fxText(B, d, 'riposte', '#e8d7a0');
 }
 
@@ -380,7 +383,7 @@ function resolveAttack(B, a, d, o) {
   if (!o.nodge && !counter && Math.random() > a.acc) { fxText(B, d, 'miss', '#cfc6b4'); snd(B, 'miss', 1, a); return 'miss'; }
   // the man the player fights as: what his own feet and shield do for him unasked, whether his guard is up, and whether he has just stepped out of the way
   const mine = d === B.me, own = mine ? HERO_PASSIVE : 1, guarded = guardUp(B, d);
-  if (mine && d.safeT > 0 && !o.ability && !o.nodge) {
+  if (mine && (d.safeT > 0 || a.dodged === d) && !o.ability && !o.nodge) {      // (dodged: he stepped while this very blow was being made ready)
     chargeUp(d, 5); d.sides = (d.sides || 0) + 1;
     fxText(B, d, 'steps clear', '#cfe0ff'); snd(B, 'dodge', 1, d);
     B.exc += 0.02 * d.show;
@@ -396,7 +399,7 @@ function resolveAttack(B, a, d, o) {
   if (Math.random() < dodge) {
     chargeUp(d, 5);
     d.kx = a.facing * 40; d.thrown = null;
-    d.slipT = SLIP_TIME; d.slipD = a.facing;            // (he is seen to go, the way the blow was going: poseOf, spriteRects)
+    d.slipT = SLIP_TIME; d.slipD = a.facing;            // (he is seen to go, the way the blow was going: sprPose)
     if (backToWall(B, d, a)) d.kx = d.slipD = 0;        // nowhere to step back to: he slips it where he stands
     fxText(B, d, 'dodge', '#cfe0ff'); snd(B, 'dodge', 1, d);
     B.exc += 0.015 * d.show;
@@ -455,11 +458,11 @@ function resolveAttack(B, a, d, o) {
   if (!o.kb && !blocked && !a.g.beast && !d.g.beast) { const drive = a.facing * 35 * Math.max(0, a.g.stats.str - d.g.stats.agi * WALL_FEET) * WALL_STR; d.kx += drive; a.kx += drive; a.thrown = null; }
   if (!d.g.beast && d.g.traits.includes('rooted')) d.kx *= 0.5;      // (the one man who is not moved: see TRAITS.rooted)
   d.stun = Math.max(o.stun || 0, blocked ? 0.05 : 0.15) * (1 - d.stunRes);
-  if (d.state === 'windup' && (o.stun || crit)) { d.state = 'ready'; d.move = null; d.cd = 0.3; }
+  if (d.state === 'windup' && (o.stun || (crit && d.t <= armTime(d)))) { d.state = 'ready'; d.move = null; d.cd = BROKEN - d.atkTime * GATHER; }      // (his blow is broken: by a stun whenever it comes, by a crit once his arm is on its way)
   B.exc += (dmg / 220 + (crit ? 0.06 : 0) + (o.ability ? 0.02 : 0)) * a.show;
   B.shake = Math.max(B.shake, crit ? 2 : 0.8);
   const heavy = clamp(dmg / d.maxHp / 0.2, 0, 1);            // how much of him it took, a fifth of his health counting as all of it
-  if (!blocked) d.hitT = HIT_TIME * (0.6 + 0.4 * heavy);     // (he is seen to stagger, longer and further for a heavier blow: spriteRects)
+  if (!blocked) { d.hitT = HIT_TIME * (0.6 + 0.4 * heavy); d.hitW = heavy; d.hitD = a.facing === d.facing ? -1 : 1; }     // (he is seen to stagger, longer and further for a heavier blow, and away from whoever struck it: sprPose)
   if (crit) { B.hitstop = Math.max(B.hitstop, 0.06 + 0.04 * heavy); B.flashT = 0.07; }
   else if (!blocked && heavy > 0.45 && B.fighters.length <= 6) B.hitstop = Math.max(B.hitstop, 0.045 * heavy);      // a hard blow holds the eye a moment; in a crowd of men it would only stutter
   vfx(B, { k: 'hit', x: d.x - a.facing * 2.5, y: d.y, dir: a.facing, size: blocked ? 0.75 : 0.9 + heavy * 0.6 + (crit ? 0.35 : 0), col: blocked ? '#ffe9a0' : '#ffffff', col2: blocked ? '#c9d1d9' : '#e8584a', dur: blocked ? 0.16 : 0.22 });
@@ -528,9 +531,11 @@ function resolveAttack(B, a, d, o) {
 //   A man with his back to it has no room: he dodges WALL_DODGE as well, and any throw at all puts him on it.
 //   So men keep off it when they can: one who would step back steps round instead, and one who is pinned works his way out.
 //   And a man fighting aggressively drives his man: his blows throw WALL_DRIVE as far.
-// How long a man is seen to stagger from a blow that landed, and to slip one that did not. Neither changes anything
-// in the fight: they are only for the picture (spriteRects, poseOf), and they hold through the hold of a hard blow.
-const HIT_TIME = 0.34, SLIP_TIME = 0.3;
+// How long a man is seen to stagger from a blow that landed, and to slip one that did not; and how long he is going
+// down (FALL_TIME: his knees go, he pitches over, and for the last FALL_LIE of it he is on the sand and settling).
+// None of them changes anything in the fight: they are only for the picture (sprPose), and they hold through the
+// hold of a hard blow.
+const HIT_TIME = 0.46, SLIP_TIME = 0.36, FALL_TIME = 0.66, FALL_LIE = 0.16;
 const WALL_NEAR = 9, WALL_SLAM = 12, WALL_HURT = 0.1, WALL_DODGE = 0.6, WALL_DRIVE = 1.15, WALL_STR = 0.04, WALL_OUT = 1.1, WALL_FEET = 0.5, KX_DRAG = Math.log(500);
 // Which wall he is close to: -1 the left, 1 the right, 0 neither.
 function wallSide(B, f) { const F = B.field; return F.wild ? 0 : f.x - F.x0 < WALL_NEAR ? -1 : F.x1 - f.x < WALL_NEAR ? 1 : 0; }
@@ -548,7 +553,7 @@ function wallSlam(B, f) {
   f.kx = -f.kx * 0.25; f.slamT = 1; f.slams = (f.slams || 0) + 1; f.thrown = null;
   f.hp -= dmg; f.dmgTaken += dmg; if (by) by.dmgDealt += dmg;
   f.stun = Math.max(f.stun, (0.3 + v / 250) * (1 - f.stunRes)); f.reel = Math.max(f.reel, REEL_TIME * (1 - f.stunRes));
-  if (f.state === 'windup') { f.state = 'ready'; f.move = null; f.cd = 0.3; }
+  if (f.state === 'windup') { f.state = 'ready'; f.move = null; f.cd = BROKEN - f.atkTime * GATHER; }
   f.combo = null; f.flash = 0.12;
   B.exc += 0.05 * (by ? by.show : 1); B.shake = Math.max(B.shake, 1.5 + v / 40); B.hitstop = Math.max(B.hitstop, 0.05);
   fxText(B, f, 'into the wall ' + dmg, '#ffd24a', true); B.texts[B.texts.length - 1].x -= side * 18;      // said a little way in from the wall, so that it can all be read
@@ -661,7 +666,37 @@ function walkBy(f, ux, uy, mult, dt) {
   f.walk += dt * 8; f.moving = true;
 }
 
-function startMove(f, move, t) { f.state = 'windup'; f.move = move; f.t = t; f.t0 = t; }
+// A blow is WIND_UP of a man's time in the making, and he is RECOVER of it coming back. (Long enough in the making
+// to be read: he gathers, holds, and strikes. It was three tenths and seven.) The first GATHER of his time in the
+// making is the gathering, and that is what was added: it was taken from his coming back. So that no style is the
+// better or the worse off for a blow being longer to read, the rest of the fight keeps time with it:
+//   A man who has stood ready has gathered already. As much of the gathering as he has been ready and waiting for
+//   (coming at his man, or stunned) is done when he begins: gathered. But not where his blow is at the man the player
+//   fights as, who is given the whole of every blow to read.
+//   Struck while he is still gathering, he goes on gathering (gatherOn): only his arm, once it is on its way
+//   (armTime), is held up by a blow. And a crit breaks his blow only then, though a stun breaks it whenever it
+//   comes. Broken, he is BROKEN seconds getting ready again, less his gathering.
+//   After an ability he is ABIL_RECOVER of his time coming back, where it was six tenths; a riposte is RIPOSTE
+//   seconds in coming, less his gathering; and a man who believes a feint is open for FEINT_OPEN seconds and the
+//   feinter's gathering besides, which is as much longer as the true blow is in coming.
+//   And he stands still for the gathering too, where he used to be free to follow his man: so his blow follows a man
+//   who has gone, or been knocked, just past the end of it. STEP_IN paces for each second of his time, and he steps
+//   in with it (performMove). A beast's blow follows nobody: given this, the bear won some five fights in a hundred
+//   more against a man than it ever had.
+// (Measured, seven thousand duels for each style among novices and as many among seasoned men: with these, every
+// style wins within two or three fights in a hundred of what it won when a blow was three tenths in the making, and
+// a man against a beast likewise. Without them, among seasoned men, the murmillo lost six or seven in a hundred and
+// the retiarius gained as many: a man with a short blade was walked out of, held up and broken the more often, and
+// was the later with his first blow.)
+const WIND_UP = 0.45, RECOVER = 0.55, GATHER = 0.15;
+const ABIL_RECOVER = 0.45, FEINT_OPEN = 0.9, BROKEN = 0.3, RIPOSTE = 0.1, STEP_IN = 1;
+// (head: how much of the making is done already. swingN: which of his two blows this is, sprPose. dodged: nobody has stepped out of it yet.)
+function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.dodged = null; }
+// How much of his gathering he has done before he begins: as long as he has stood ready, less the moment it took to see that he was.
+function gathered(f, dt) { return clamp(-f.cd - dt, 0, f.atkTime * GATHER); }
+// How long before his blow lands his arm goes: the making of it, less the gathering.
+function armTime(f) { return f.t0 * (1 - GATHER / WIND_UP); }
+function gatherOn(f, dt) { if (f.state === 'windup' && f.t > armTime(f)) f.t = Math.max(armTime(f), f.t - dt); }
 
 // ---------- the man the player fights as ----------
 // Where the player is fighting with his own hands (B.hands), one man of his is his to move: B.me. He goes where he
@@ -675,7 +710,9 @@ function startMove(f, move, t) { f.state = 'windup'; f.move = move; f.t = t; f.t
 //   with it, below). But he cannot strike from behind it, he
 //   only creeps (GUARD_FEET), and his arm is slow to make ready there (GUARD_ARM of its usual pace). A man at his
 //   back goes through it as through any shield, and so does whatever cannot be blocked.
-//   A step aside takes him clear: for STEP_SAFE seconds a plain blow at him misses outright. Then it is STEP_REST
+//   A step aside takes him clear: for STEP_SAFE seconds a plain blow at him misses outright, and so does one that
+//   was already being made ready when he stepped, however long it is in coming (a blow is long enough in the making
+//   now that a step taken when it is first seen would otherwise be over before it arrived). Then it is STEP_REST
 //   seconds before he has another in him, less for a quick man (STEP_AGI a point of Agility) and never less than
 //   STEP_LEAST; half as long again on a cut leg; and there is none at all in a net. (An ability is not stepped out
 //   of for nothing. That is an answer, and it is paid for: abilities.js.)
@@ -684,10 +721,13 @@ function startMove(f, move, t) { f.state = 'windup'; f.move = move; f.t = t; f.t
 // A fight with nobody's hands in it (one being worked out, or only watched) has no such man: B.me is null, and every
 // one of these rules is out of it.
 // (These figures are held to what tools/hands.js measures, a scripted player against men of the same worth, a
-// thousand fights of novices and a thousand of seasoned men: left to walk in and strike, 39 to 47 fights won in a
-// hundred where a man fighting for himself wins 51; played carefully, 77 to 81, and against a man worth a third
-// more 32 to 39 where a man fighting for himself wins 13 to 15. Keeping to the end of his reach and backing off
-// between blows wins 40; standing behind the guard and running away win none to speak of.)
+// thousand fights of novices and a thousand of seasoned men: left to walk in and strike, 44 to 49 fights won in a
+// hundred where a man fighting for himself wins 48 to 50; played carefully, 78 or 79, and against a man worth a
+// third more 31 to 34 where a man fighting for himself wins 14 to 18. Keeping to the end of his reach and backing
+// off between blows wins 44 to 46; standing behind the guard and running away win none to speak of. Every blow at
+// him is the whole of WIND_UP in the making, where another man's is gathered for as long as the striker has stood
+// ready (gathered): that is worth three or four fights in a hundred to him, and without it walking in and striking
+// wins 40 to 46 and careful play 75 to 77. When a blow was three tenths in the making they won 38 to 45, and 79.)
 const HERO_PASSIVE = 0.9, GUARD_FEET = 0.4, GUARD_ARM = 0.35;
 const STEP_TIME = 0.24, STEP_SAFE = 0.36, STEP_PACE = 2.6, STEP_REST = 6, STEP_AGI = 0.1, STEP_LEAST = 1.5, BACK_FEET = 0.5, HERO_CHASE = 10;
 // A blow coming at him is told: a ring over the head of the man who has begun it, filling as his arm comes round, and
@@ -797,7 +837,7 @@ function handAct(B, f, dt) {
   const t = f.target;
   let dx = f.facing, dy = 0, dist = 1e9, ux = f.facing, uy = 0;
   if (t) { dx = t.x - f.x; dy = t.y - f.y; dist = Math.hypot(dx, dy) || 0.01; ux = dx / dist; uy = dy / dist; f.facing = dx >= 0 ? 1 : -1; }
-  if (f.stun > 0) { f.stun -= dt; f.combo = null; f.guarding = false; f.sideT = 0; return; }
+  if (f.stun > 0) { f.stun -= dt; f.combo = null; f.guarding = false; f.sideT = 0; gatherOn(f, dt); return; }
   if (f.combo) { comboStep(B, f, dt); return; }
   if (f.sideT > 0) {                          // in the middle of a step aside: he goes, and nothing else
     f.sideT -= dt;
@@ -824,6 +864,7 @@ function handAct(B, f, dt) {
     const sl = Math.hypot(sx, sy) || 1;
     I.sideT = 0; f.guarding = false;
     f.sideX = sx / sl; f.sideY = sy / sl; f.sideT = STEP_TIME; f.safeT = STEP_SAFE; f.sideCd = stepRest(f); f.sideOf = f.sideCd;
+    for (const o of tolds(B)) o.dodged = f;      // (and whatever blow is already on its way to him, he is out of: however long it is in coming)
     f.pose = { k: 'step', t: STEP_TIME, dur: STEP_TIME, fx: 0, fy: 0, gx: -f.sideX, gy: -f.sideY * 0.8 };
     fxDust(B, f.x, f.y, 4); snd(B, 'hop', 1, f);
     return;
@@ -833,12 +874,12 @@ function handAct(B, f, dt) {
   else if (f.cd <= 0 && (I.strike || I.hitT > 0)) {
     if (t && dist <= f.reach * 1.2 && !f.feinted && t.open <= 0 && Math.random() < f.feintP) {
       // (his feints are his own, as any man's are: a false start, and the true blow after it while the key is still down)
-      f.feinted = true; f.cd = f.atkTime * 0.3; f.atkAnim = 0.6; I.hitT = Math.max(I.hitT, f.cd + 0.1);
+      f.feinted = true; f.cd = f.atkTime * 0.3; f.atkAnim = 0.6; f.feintT = f.feint0 = f.cd; I.hitT = Math.max(I.hitT, f.cd + 0.1);
       if (Math.random() < clamp(0.25 + t.g.stats.skl * 0.022, 0, 0.8)) fxText(B, t, 'reads it', '#cfc6b4');
-      else { t.open = 0.9; fxText(B, f, 'feint', '#e8d7a0'); }
+      else { t.open = FEINT_OPEN + f.atkTime * GATHER; fxText(B, f, 'feint', '#e8d7a0'); }
     } else {
       f.feinted = false; I.hitT = 0; f.swings = (f.swings || 0) + 1;
-      startMove(f, 'strike', f.atkTime * 0.3);
+      startMove(f, 'strike', f.atkTime * WIND_UP, gathered(f, dt));
       return;
     }
   }
@@ -851,28 +892,31 @@ function handAct(B, f, dt) {
 
 function performMove(B, f, t, dx, dy, dist) {
   f.move = null;
-  // (the man the player fights as cannot walk out of a blow that was begun within reach of him: it comes on after him)
-  if (!out(t) && t === B.me && dist > f.reach * 1.4 && dist <= f.reach * 1.4 + HERO_CHASE) {
+  // (the man the player fights as cannot walk out of a blow that was begun within reach of him: it comes on after him.
+  // And any man's blow follows its man a little way, since he has stood still for the whole making of it: STEP_IN.
+  // A beast's does not.)
+  if (!out(t) && dist > f.reach * 1.4 && dist <= f.reach * 1.4 + (t === B.me ? HERO_CHASE : f.g.beast ? 0 : f.atkTime * STEP_IN)) {
     const go = dist - f.reach * 1.2;
     f.x = clamp(f.x + dx / dist * go, B.field.x0, B.field.x1); f.y = clamp(f.y + dy / dist * go, B.field.y0, B.field.y1); dist -= go;
     fxDust(B, f.x, f.y, 2);
   }
   // (and a blow he has stepped right away from is a blow stepped clear of, the same as one that passed him by)
-  if (!out(t) && (dist <= f.reach * 1.4 || (t === B.me && t.safeT > 0))) resolveAttack(B, f, t);
+  if (!out(t) && (dist <= f.reach * 1.4 || (t === B.me && (t.safeT > 0 || f.dodged === t)))) resolveAttack(B, f, t);
   f.state = 'ready';
-  f.cd = f.atkTime * 0.7 * (f.buff && f.buff.haste ? f.buff.haste : 1);
+  f.cd = f.atkTime * RECOVER * (f.buff && f.buff.haste ? f.buff.haste : 1);
   if (f.tactic === 'defensive') f.backT = 0.3;
-  f.atkAnim = 1; f.slash = 0.12;
+  f.atkAnim = 1; f.slash = 0.12; f.atkAge = 0; f.atkRec = clamp(f.cd, 0.32, 0.8); f.dodged = null;
   if (!f.g.beast) {
-    if (/trident|spear|hasta|lance|pilum/.test(String(f.c.weapon))) vfx(B, { k: 'jab', x: f.x, y: f.y, dir: f.facing, len: f.reach, dur: 0.14 });
-    else vfx(B, { k: 'swing', f, x: f.x, y: f.y, dir: f.facing, r: f.c.weapon === 'gladius' ? 20 : 19, col: '#efe8d2', dur: 0.17 });
+    const sv = swingOf(f.g.cls, f.swingN).vfx;      // (what is seen of it in the air goes with the blow it was: SWING)
+    if (sv.jab) vfx(B, { k: 'jab', x: f.x, y: f.y, dir: f.facing, len: sv.len || f.reach, up: sv.up, slope: sv.slope, x0: sv.x0, dur: 0.14 });
+    else vfx(B, { k: 'swing', f, x: f.x, y: f.y, dir: f.facing, r: sv.r, a0: sv.a0, span: sv.span, cx: sv.cx, cy: sv.cy, col: '#efe8d2', dur: 0.17 });
   } else vfx(B, { k: 'maul', kind: f.g.cls, x: f.x, y: f.y, dir: f.facing, dur: 0.26 });      // a beast's blow: what it struck with is seen in the air where it struck (drawVfx)
 }
 
 function updateFighter(B, f, dt) {
   if (f.pose && ((f.pose.t -= dt) <= 0 || out(f))) f.pose = null;
   f.flash = Math.max(0, f.flash - dt); f.hitT = Math.max(0, f.hitT - dt); f.slipT = Math.max(0, f.slipT - dt);
-  f.atkAnim = Math.max(0, f.atkAnim - dt * 4);
+  f.atkAnim = Math.max(0, f.atkAnim - dt * 4); f.atkAge = Math.min(9, f.atkAge + dt); f.feintT = Math.max(0, f.feintT - dt);
   f.slash = Math.max(0, f.slash - dt);
   f.guard = Math.max(0, f.guard - dt);
   f.open = Math.max(0, f.open - dt); f.flourish = Math.max(0, f.flourish - dt);
@@ -934,7 +978,7 @@ function fighterAct(B, f, dt) {
   const dx = t.x - f.x, dy = t.y - f.y, dist = Math.hypot(dx, dy) || 0.01;
   const ux = dx / dist, uy = dy / dist;
   f.facing = dx >= 0 ? 1 : -1;
-  if (f.stun > 0) { f.stun -= dt; f.combo = null; return; }
+  if (f.stun > 0) { f.stun -= dt; f.combo = null; gatherOn(f, dt); return; }      // (stunned, his arm waits; but what he was still gathering, he goes on gathering)
   if (f.combo) { comboStep(B, f, dt); return; }             // in the middle of an ability of several blows
 
   if (f.state === 'windup') {
@@ -956,12 +1000,12 @@ function fighterAct(B, f, dt) {
     f.flankT = 0;
     if (!f.feinted && t.open <= 0 && Math.random() < f.feintP) {
       // a feint: a false start that costs little, and leaves a man who believes it open to the true blow
-      f.feinted = true; f.cd = f.atkTime * 0.3; f.atkAnim = 0.6;
+      f.feinted = true; f.cd = f.atkTime * 0.3; f.atkAnim = 0.6; f.feintT = f.feint0 = f.cd;
       if (Math.random() < clamp(0.25 + t.g.stats.skl * 0.022, 0, 0.8)) fxText(B, t, 'reads it', '#cfc6b4');
-      else { t.open = 0.9; fxText(B, f, 'feint', '#e8d7a0'); }
+      else { t.open = FEINT_OPEN + f.atkTime * GATHER; fxText(B, f, 'feint', '#e8d7a0'); }
     } else {
       f.feinted = false;
-      startMove(f, 'strike', f.atkTime * 0.3);
+      startMove(f, 'strike', f.atkTime * WIND_UP, t === B.me ? 0 : gathered(f, dt));      // (he has gathered for as long as he has stood ready: but the man the player fights as is given the whole of it to read)
       if (t === B.me) B.tell = Math.max(B.tell || 0, tellTime(B, f));
     }
   } else if (!f.g.beast && backToWall(B, f, t)) {
@@ -1177,25 +1221,16 @@ function shade(hex, f) {
   return (_shades[k] = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')');
 }
 
-// How a man's whole body moves when he uses an ability. castAbility (abilities.js) sets f.pose = { k, t, dur, fx, fy }:
+// Where the whole of a man goes when he uses an ability. castAbility (abilities.js) sets f.pose = { k, t, dur, fx, fy }:
 // k is the kind of movement, t counts down from dur, and fx, fy are where he started from (the rules moved him at
-// once: what is seen of the crossing is what he leaves behind him). Returns where to draw him, how stretched, and what trails.
+// once: what is seen of the crossing is what he leaves behind him). Returns where to draw him, how far off the ground,
+// which way round, and what trails. What his limbs do meanwhile is the pose of his body (sprPose): and so is a blow
+// slipped, or a guard held up, which move nothing of him but his limbs.
 function poseOf(f) {
   const p = f.pose;
-  if (f.down || f.yielded) return null;
-  if (!p) {
-    // No ability: but a man who has just slipped a blow is seen to go. He is out of its way and back again in the
-    // time it takes: a skip off the sand, the way the blow was going (f.slipD), with the places he was a moment ago
-    // fading behind him as he goes. None of it moves him in the fight: it is where he is drawn. With his back to the
-    // wall he has nowhere to go (slipD nothing), and ducks under it where he stands.
-    if (f.guarding && !(f.slipT > 0)) return { ox: 0, oy: 0, sx: 1.05, sy: 0.93, flip: 1, lift: 0, ghosts: 0, gx: 0, gy: 0 };      // (the player's own man with his guard up: set low behind it, shield or none)
-    if (!(f.slipT > 0) || f.snare > 0) return null;
-    const u = 1 - f.slipT / SLIP_TIME, b = Math.sin(Math.PI * Math.pow(u, 0.55)), ox = (f.slipD || 0) * 5 * b;
-    if (!f.slipD) return { ox: 0, oy: 0, sx: 1 + 0.08 * b, sy: 1 - 0.16 * b, flip: 1, lift: 0, ghosts: 0, gx: 0, gy: 0 };
-    return { ox, oy: 0, sx: 1, sy: 1, flip: 1, lift: 2.4 * b, ghosts: u < 0.5 ? 2 : 0, gx: -ox / 14, gy: 0, ga: 2 * (1 - u / 0.5) };
-  }
+  if (f.down || f.yielded || !p) return null;
   const u = clamp(1 - p.t / p.dur, 0, 1), d = f.facing, S = Math.sin, PI = Math.PI;
-  const P = { ox: 0, oy: 0, sx: 1, sy: 1, flip: 1, lift: 0, ghosts: 0, gx: -d, gy: 0 };
+  const P = { ox: 0, oy: 0, flip: 1, lift: 0, ghosts: 0, gx: -d, gy: 0 };
   const far = Math.hypot(p.fx || 0, p.fy || 0);
   if (far > 1 && p.k === 'hop') {                  // a skip away from a man: seen crossing the sand, over most of the move
     const k = 1 - Math.min(1, u / 0.85), e = k * k;
@@ -1209,35 +1244,18 @@ function poseOf(f) {
     const k = 1 - Math.min(1, u / 0.34);
     if (k > 0.04) { P.ghosts = far > 14 ? 5 : far > 6 ? 4 : 3; P.gx = p.fx / far; P.gy = p.fy / far; P.gs = clamp(far * 2 / (P.ghosts + 0.5), 5, 14); P.ga = Math.min(1, k * 1.5); }
   }
-  // How his body goes with it. All of these begin where the blow lands, since that is when they begin to be seen
-  // (the making ready was the band across the picture, where there was one): what is left is the blow going through.
-  if (p.k === 'leap') {                            // he is in the air over him as it lands, comes down on it with his whole weight, and is up again
-    const a = Math.pow(Math.max(0, 1 - u / 0.2), 2);
-    P.lift = a * (far > 1 ? 8 : 11); P.sy = 1 + a * 0.1; P.sx = 1 - a * 0.05;
-    if (u > 0.2) { const q = Math.max(0, 1 - (u - 0.2) / 0.45); P.sy = 1 - 0.16 * q; P.sx = 1 + 0.12 * q; }
-  } else if (p.k === 'thrust') {                   // driven forward as it lands and held there, then drawn back
-    const a = u < 0.3 ? 1 : Math.pow(1 - (u - 0.3) / 0.7, 1.6);
-    P.ox += d * 6 * a; if (u < 0.3) { P.sx = 1.1; P.sy = 0.96; P.ghosts = Math.max(P.ghosts, 2); }
-  } else if (p.k === 'spin') {                     // round on his heel, twice
-    if (u < 0.86) P.flip = Math.floor(u * 9) % 2 ? -1 : 1;
-    P.sx = 1 + 0.1 * S(u * PI); P.lift = 2 * S(u * PI);
-  } else if (p.k === 'flurry') {                   // in with every cut and out between them: forward as each one lands, a beat apart (comboStep, in abilities.js), and back to his place after the last
+  // All of these begin where the blow lands, since that is when they begin to be seen (the making ready was the band
+  // across the picture, where there was one): what is left is the blow going through.
+  if (p.k === 'leap') P.lift = Math.pow(Math.max(0, 1 - u / 0.2), 2) * (far > 1 ? 8 : 11);      // in the air over him as it lands
+  else if (p.k === 'thrust') { P.ox += d * 2.5 * (u < 0.3 ? 1 : Math.pow(1 - (u - 0.3) / 0.7, 1.6)); if (u < 0.3) P.ghosts = Math.max(P.ghosts, 2); }      // driven forward as it lands and held there, then drawn back
+  else if (p.k === 'spin') { if (u < 0.86) P.flip = Math.floor(u * 9) % 2 ? -1 : 1; P.lift = 2 * S(u * PI); }      // round on his heel, twice
+  else if (p.k === 'flurry') {                     // in with every cut and out between them: forward as each one lands, a beat apart (comboStep, in abilities.js), and back to his place after the last
     const tt = u * p.dur, beat = 0.13, last = ((p.n || 2) - 0.5) * beat;
-    P.ox += d * (2.5 + 3.5 * Math.cos(Math.min(tt, last) / beat * 2 * PI)) * (tt < last ? 1 : Math.max(0, 1 - (tt - last) / 0.1)); P.ghosts = Math.max(P.ghosts, 2);
-  } else if (p.k === 'brace') {                    // sets his feet and sinks behind his guard
-    const a = S(Math.min(1, u * 1.6) * PI);
-    P.sy = 1 - 0.15 * a; P.sx = 1 + 0.1 * a;
-  } else if (p.k === 'surge') {                    // draws himself up
-    const a = S(u * PI);
-    P.sy = 1 + 0.13 * a; P.sx = 1 - 0.05 * a; P.lift = 3 * a;
-  } else if (p.k === 'throw') {                    // the whole arm forward and his weight after it, as it leaves his hand; then back onto his heels
-    const a = Math.pow(1 - u, 1.8);
-    P.ox += d * 6 * a; P.sx = 1 + 0.07 * a; P.sy = 1 - 0.03 * a;
-  } else if (p.k === 'hop') {                      // a skip out of reach
-    P.lift = S(u * PI) * 9;
-  } else if (p.k === 'step') {                     // a step aside (handAct): low and quick, and this one does move him, so only where he was is drawn behind him
-    P.lift = S(u * PI) * 2.2; P.sy = 1 - 0.07 * S(u * PI); P.ghosts = 2; P.gx = p.gx; P.gy = p.gy; P.gs = 6; P.ga = 1 - u * 0.6;
-  }
+    P.ox += d * (1.5 + 2 * Math.cos(Math.min(tt, last) / beat * 2 * PI)) * (tt < last ? 1 : Math.max(0, 1 - (tt - last) / 0.1)); P.ghosts = Math.max(P.ghosts, 2);
+  } else if (p.k === 'surge') P.lift = 1.5 * S(u * PI);                     // up onto his toes
+  else if (p.k === 'throw') P.ox += d * 2 * Math.pow(1 - u, 1.8);           // his weight after his arm
+  else if (p.k === 'hop') P.lift = S(u * PI) * 9;                           // a skip out of reach
+  else if (p.k === 'step') { P.lift = S(u * PI) * 2.2; P.ghosts = 2; P.gx = p.gx; P.gy = p.gy; P.gs = 6; P.ga = 1 - u * 0.6; }      // a step aside (handAct): low and quick, and this one does move him, so only where he was is drawn behind him
   return P;
 }
 function drawFighter(ctx, f, o) {
@@ -1257,17 +1275,19 @@ function drawFighter(ctx, f, o) {
     ctx.fillStyle = sil ? `rgba(0,0,0,${(o.shadow.a * 0.8).toFixed(3)})` : 'rgba(0,0,0,.22)'; ctx.fillRect(Math.round(x) - w, Math.round(y) - 1, w * 2, 2);
   }
   ctx.save();
-  ctx.translate(Math.round(x), Math.round(y - P.lift)); ctx.scale(P.sx, P.sy);
-  drawSprite(ctx, Object.assign({}, o, { x: 0, y: 0, facing: o.facing * P.flip, shadow: !air ? o.shadow : sil ? Object.assign({}, o.shadow, { air: P.lift / P.sy }) : none }));
+  ctx.translate(Math.round(x * FINE) / FINE, Math.round((y - P.lift) * FINE) / FINE);
+  drawSprite(ctx, Object.assign({}, o, { x: 0, y: 0, facing: o.facing * P.flip, shadow: !air ? o.shadow : sil ? Object.assign({}, o.shadow, { air: P.lift }) : none }));
   ctx.restore();
 }
 
 // A fighter, with a dark line round him so he stands clear of the sand and of the men beside him.
 // The line is the figure itself in ink, drawn a pixel off in each direction, with the figure on top.
-// The figure is worked out once, into a list of rectangles (spriteRects, beastRects), and the list is laid down five
-// times: four in ink, a pixel off each way, and once in its own colours. Working him out five times over was most of
-// the cost of a frame of a fight. Every rectangle is still filled by itself, so where two overlap the ink lies as
-// dark as it always did. What is light and not body (his shadow, the sweep of a blow, a net over him) has no line.
+// The figure is worked out once, into a list of rectangles (spriteRects, beastRects), and the list is laid down in
+// ink, a pixel off each way, and then once in its own colours. Working him out five times over was most of the cost
+// of a frame of a fight. Every rectangle is still filled by itself, so where two overlap the ink lies as dark as it
+// always did. (A man's ink is laid in two strokes to a rectangle, one a pixel wider either way and one a pixel
+// taller: outside him that is the same line as four copies of it a pixel off, and he has many more rectangles now
+// that his limbs turn.) What is light and not body (his shadow, the sweep of a blow, a net over him) has no line.
 // o.solid draws the whole figure in that one colour, as a shadow of himself; a beast drawn so has no line round it.
 const SPRITE_EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1]], SPRITE_INK = 'rgba(30,18,9,.62)';
 const _spr = { n: 0, x: [], y: [], w: [], h: [], c: [], ink: [] };
@@ -1285,7 +1305,8 @@ function drawSprite(ctx, o) {
   if (thrown && M) sprShadow(ctx, sh, Math.round(o.y + (sh.air || 0)), M);      // (sh.air: he is off the ground by so much, and his shadow is not)
   if (!o.plain && !(beast && o.solid)) {
     ctx.fillStyle = SPRITE_INK;
-    for (let e = 0; e < 4; e++) { const dx = SPRITE_EDGE[e][0], dy = SPRITE_EDGE[e][1]; for (let i = 0; i < n; i++) if (I[i]) ctx.fillRect(X[i] + dx, Y[i] + dy, W[i], H[i]); }
+    if (!beast) { for (let i = 0; i < n; i++) if (I[i]) { ctx.fillRect(X[i] - 1, Y[i], W[i] + 2, H[i]); ctx.fillRect(X[i], Y[i] - 1, W[i], H[i] + 2); } }
+    else for (let e = 0; e < 4; e++) { const dx = SPRITE_EDGE[e][0], dy = SPRITE_EDGE[e][1]; for (let i = 0; i < n; i++) if (I[i]) ctx.fillRect(X[i] + dx, Y[i] + dy, W[i], H[i]); }
   }
   if (o.solid) { ctx.fillStyle = o.solid; for (let i = 0; i < n; i++) if (I[i]) ctx.fillRect(X[i], Y[i], W[i], H[i]); return; }
   let last = null;
@@ -1418,19 +1439,265 @@ function sprLight(ctx, L, M) {
   if (la < 0.06 && ra > 0.12) edge(DARK, ra * 0.5, -1, 0); else if (ra < 0.06 && la > 0.12) edge(DARK, la * 0.5, 1, 0);      // the side turned from it
   edge(L.tc, L.ta || 0, 0, 0);
 }
+// ---------- how a man stands and moves ----------
+// A man is drawn from his joints. A pose is where they are: how far his hips have come forward and down (px, py), how
+// far his shoulders lean past them (lean), his chest sunk with his breath (bob), his head (hx forward, hy down, ht the
+// tilt of it), each foot from where it stands at rest and how far it is off the ground (ffx, ffy the front one; bfx,
+// bfy the back), his sword arm (a1 the turn of the upper arm at the shoulder and r1 how long it is seen, a2 and r2
+// the forearm, av the turn of what he holds, wl how far that has slid forward through his hand), his other arm the
+// same (b1, q1, b2, q2, bv), his shield (sx forward, sy down, st tipped), his crest (sway), the flap of his cloth,
+// and lift, his whole body off the ground. Lengths are sprite pixels. Turns are degrees: nothing is straight ahead,
+// ninety straight down, less than nothing upward.
+// sprPose works a pose out from what he is doing, and spriteRects draws one. A fight keeps each man's pose from one
+// frame to the next and carries it on (fightPoses); whoever else draws a man gets the pose his flags ask for, at once.
+const POSE_TURNS = { a1: 1, a2: 1, av: 1, b1: 1, b2: 1, bv: 1 };                              // the ones that go round
+const POSE_LOW = { px: 1, py: 1, ffx: 1, ffy: 1, bfx: 1, bfy: 1 };                            // his hips and feet
+const POSE_SLOW = { px: 1, py: 1, lean: 1, hx: 1, hy: 1, ht: 1, sx: 1, sy: 1, st: 1 };        // his trunk, which has weight
+const poseTurn = v => v - 360 * Math.round(v / 360);
+const poseEase = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+// p toward t by w, a key at a time (only the keys t has); a turn goes the short way round. low: how much of that his
+// hips and feet take, where they are to be left more to themselves (a man walking as he recovers).
+function poseMix(p, t, w, low) {
+  if (!(w > 0)) return p;
+  for (const k in t) { const dv = t[k] - p[k], kw = low !== undefined && POSE_LOW[k] ? w * low : w; if (kw) p[k] += (POSE_TURNS[k] ? poseTurn(dv) : dv) * kw; }
+  return p;
+}
+// Between two poses with the same keys, by the numbers as written: so that an arm goes round the way it was set down to.
+function poseLerp(a, b, s) { const r = {}; for (const k in a) r[k] = a[k] + (b[k] - a[k]) * s; return r; }
+
+// A blow has three poses: gathered for it (ant), landed (hit), and gone through (fol). The arm is written so that the
+// numbers from ant to hit to fol run the way it swings. vfx: what is seen in the air behind the blade (drawVfx).
+const _arm = (a1, r1, a2, r2, av, wl) => ({ a1, r1, a2, r2, av, wl: wl || 0 }), _off = (b1, q1, b2, q2, bv) => ({ b1, q1, b2, q2, bv });
+const _lite = (body, k) => body.map(o => { const r = {}; for (const n in o) r[n] = o[n] * k; return r; });
+const _swing = (body, arms, vfx) => {
+  const all = Object.assign({ ffy: 0, bfy: 0 }, body[0], body[1], body[2], arms[0], arms[1], arms[2]);
+  const key = i => { const o = Object.assign({}, body[i], arms[i]), r = {}; for (const k in all) r[k] = o[k] === undefined ? 0 : o[k]; return r; };
+  return { ant: key(0), hit: key(1), fol: key(2), vfx };
+};
+// With his whole body. A cut from above: back and down as he gathers, then onto his front foot and over it. A thrust:
+// coiled low, and the length of him behind it. A cut from below: he rises with it.
+const BODY_HACK = [
+  { px: -1.5, py: 1, lean: -2, hx: -0.3, ht: -0.4, ffx: 0.5, bfx: -1, sx: -0.5, sy: -1 },
+  { px: 3.5, py: 1.5, lean: 3, hx: 0.8, hy: 0.5, ht: 0.5, ffx: 4.5, bfx: -1.5, sx: -1.5, sy: 1 },
+  { px: 4, py: 2.4, lean: 3.6, hx: 1, hy: 1, ht: 0.8, ffx: 4.5, bfx: -1.5, sx: -1.5, sy: 1.5 }];
+const BODY_STAB = [
+  { px: -2, py: 1.5, lean: -1, ffx: 0, bfx: -1.5, sx: 0.8 },
+  { px: 4.5, py: 2, lean: 3.5, hx: 1, hy: 0.3, ffx: 6, bfx: -1.5, sx: -1, sy: 0.5 },
+  { px: 5, py: 2.2, lean: 3.8, hx: 1, hy: 0.4, ffx: 6, bfx: -1.5, sx: -1, sy: 0.5 }];
+const BODY_RISE = [
+  { px: -1, py: 2.2, lean: 1.2, hy: 0.6, ffx: 0.5, bfx: -1.5, sx: 0.5, sy: 0.5 },
+  { px: 3, py: 0.6, lean: 1, hx: 0.3, hy: -0.4, ht: -0.3, ffx: 3.5, bfx: -1, sx: -1, sy: -0.5 },
+  { px: 3.2, py: 0.3, lean: -0.3, hy: -0.6, ht: -0.6, ffx: 3.5, bfx: -1, sx: -1, sy: -0.5 }];
+const BODY_OVER = [Object.assign({}, BODY_HACK[0], { sx: 1, sy: -0.5 }), BODY_HACK[1], BODY_HACK[2]];      // (the spear drawn back over his shoulder, and his shield out in front of him while it is)
+const TWIN_REST = _off(50, 4, 50, 3.8, -37), TWIN_UP = _off(45, 1.6, 45, 1.3, -75), TWIN_BACK = _arm(150, 4.5, -95, 4.2, -100);
+const SWING = {
+  hack:   _swing(BODY_HACK, [_arm(-126, 4.3, -131, 4.6, -125), _arm(14, 4.1, 17, 5.2, 30), _arm(38, 4.3, 44, 5, 68)], { a0: -2.2, span: 2.6, r: 20, cx: 5, cy: 25 }),      // over his head and down
+  thrust: _swing(BODY_STAB, [_arm(156, 4.9, 54, 4.3, -5), _arm(18, 4.7, 6, 5, 0), _arm(16, 4.8, 4, 5.2, 2)], { jab: 1, up: 22, x0: 12 }),                                    // from the hip, straight in
+  hook:   _swing(BODY_HACK, [_arm(-104, 4.1, -138, 4.3, -160), _arm(24, 4.9, 37, 5, 55), _arm(40, 4.6, 55, 4.8, 85)], { a0: -2.3, span: 3.1, r: 17, cx: 5, cy: 25 }),       // the curved blade over a guard and down behind it
+  rise:   _swing(BODY_RISE, [_arm(135, 5.6, 108, 4.7, 125), _arm(14, 4.1, -29, 5.1, -50), _arm(-20, 4.2, -60, 4.8, -95)], { a0: 2, span: -2.9, r: 17, cx: 4, cy: 24 }),     // from low behind him, up
+  over:   _swing(BODY_OVER, [_arm(-164, 3.6, -77, 4.6, 8, 0), _arm(-41, 4.6, 12.5, 4.6, 14, 4), _arm(-30, 4.6, 20, 4.6, 18, 4)], { jab: 1, up: 27, slope: 0.24, x0: 14 }),  // the spear from over his shoulder, down
+  under:  _swing(BODY_STAB, [_arm(143, 5, 50, 3.9, -6, -2), _arm(32, 4.7, 11, 5.1, -4, 3), _arm(30, 4.8, 9, 5.2, -3, 3)], { jab: 1, up: 21, slope: -0.07, x0: 14 }),        // and from the hip
+  rake:   _swing(BODY_HACK, [_arm(-130, 3.9, -54.5, 4.3, -42, -2), _arm(7, 4, 29, 5.1, 24, 2), _arm(25, 4.2, 45, 5, 40, 2)], { a0: -1, span: 1.5, r: 27, cx: 6, cy: 27 }),  // the trident raised, and brought down
+  cut:    _swing(_lite(BODY_HACK, 0.85), [Object.assign(_arm(-146, 3.6, -140, 3.9, -160), TWIN_REST), Object.assign(_arm(20.6, 4.3, 29, 5.1, 40), TWIN_UP), Object.assign(_arm(42, 4.4, 60, 4.8, 80), TWIN_UP)], { a0: -2.4, span: 3, r: 18, cx: 5, cy: 25 }),      // one blade across
+  left:   _swing(_lite(BODY_STAB, 0.9), [Object.assign({}, TWIN_BACK, _off(135, 4.2, 30, 4, -15)), Object.assign({}, TWIN_BACK, _off(14, 4.1, 6, 4.5, -5)), Object.assign({}, TWIN_BACK, _off(12, 4.2, 4, 4.6, -3))], { jab: 1, up: 23, x0: 13, len: 13 }),      // and the other in after it
+};
+// Each school has two blows, and makes them by turns (f.swingN, which startMove counts).
+const SWINGS = { murmillo: ['hack', 'thrust'], thraex: ['hook', 'rise'], hoplomachus: ['over', 'under'], retiarius: ['under', 'rake'], dimachaerus: ['cut', 'left'] };
+const swingOf = (cls, n) => SWING[(SWINGS[cls] || SWINGS.murmillo)[(n | 0) & 1]];
+// Standing to a man: his knees unlocked and his feet apart, his shield a little out.
+const POSE_READY = { py: 1, lean: 0.7, hy: 0.3, ffx: 1.5, bfx: -1.5, sx: 0.5, sy: -0.5 }, READY_SHORT = { a1: 131, a2: -99, av: -70 }, READY_LONG = { a1: 68, a2: -3, av: -11 };
+// His guard held up (the player's man): low behind it, his feet set, his blade back by his hip. Without a shield,
+// the shaft across him, or the two blades crossed. And a blow caught on a shield by a man who was not holding it up.
+const GUARD_BODY = { py: 2, lean: 0.5, hx: -0.3, hy: 1, ffx: 2, ffy: 0, bfx: -2, bfy: 0, sx: 1.5, sy: -2.5, st: 0 };
+const GUARD_SHORT = _arm(140, 4.6, 55, 4, -18), GUARD_LONG = _arm(100, 4.5, 10, 3.5, -22);
+const GUARD_NET = Object.assign(_arm(80, 4.5, -35, 4, -58), _off(20, 3.5, -40, 3, 0)), GUARD_TWIN = Object.assign(_arm(95, 4.5, -25, 4.2, -62), _off(55, 4, -35, 4, -118));
+const BLOCK_CATCH = { py: 1, lean: -0.5, hy: 0.6, bfx: -2, sx: 2.5, sy: -3, st: 0.5 };
+// Struck: bent back from it, head furthest, his rear foot thrown out behind to hold him up, his sword arm dropped
+// and his guard beaten down. Struck from behind, the other way.
+const REEL_BACK = { px: -1, py: 1.2, lean: -3.5, hx: -1.2, hy: -0.3, ht: -1.6, ffx: -0.5, bfx: -3.5, bfy: 0, sx: 2, sy: 2, st: -0.8, b1: 30, b2: 10, bv: 10 };
+const REEL_FWD = { px: 1, py: 1.2, lean: 3.5, hx: 1.2, hy: 0.8, ht: 1.5, ffx: 3.5, bfx: 0.5, sx: -0.5, sy: 2, b1: 20, b2: 0 };
+const REEL_SHORT = _arm(79, 5.1, 45, 4.2, 50), REEL_LONG = _arm(68, 5.4, 34, 3.6, 26);
+// Slipping a blow: swayed back out of its way onto his rear foot; forward from one that came from behind; and under
+// it, where there is a wall at his back.
+const SLIP_BACK = { px: -2, py: 1, lean: -3.8, hx: -1, hy: 0.3, ht: -1, ffx: -1, ffy: 0.8, bfx: -3, sx: -1, sy: -1 };
+const SLIP_FWD = { px: 2, py: 1.5, lean: 3.5, hx: 1, hy: 1, ffx: 3, bfx: 1 };
+const SLIP_DUCK = { py: 4.5, lean: 2, hx: 0.5, hy: 1.5, ffx: 1.5, bfx: -1.5, sy: -1 };
+// On his knees, and what is left of him going over onto the sand.
+const POSE_KNEEL = { px: 0, py: 7.5, lean: 0.5, hx: 0.3, hy: 0.8, ht: 0.5, ffx: 3.5, ffy: 0, bfx: -6, bfy: 0, a1: 100, r1: 4, a2: 95, r2: 3.5, av: 90, wl: 0, b1: 80, q1: 4, b2: 85, q2: 3.5, bv: 90, sx: 0, sy: 0, st: 0, lift: 0 };
+const POSE_SLUMP = { px: 1.5, py: 9.5, lean: 6.5, hx: 1.5, hy: 2.5, ht: 1.5, a1: 60, a2: 40, b1: 50, b2: 30 };
+const POSE_CHEER = { a1: -90, r1: 5, a2: -68, r2: 5.4, av: -90, lean: -0.5, hy: -0.5, ht: -0.5, b1: -60, q1: 4, b2: -80, q2: 4, bv: -85, sy: -3 };
+// What his body does in an ability (f.pose, set by castAbility; where the whole of him goes is poseOf's).
+const ABIL_LUNGE = { px: 5.5, py: 2.4, lean: 4, hx: 1.2, hy: 0.4, ffx: 7, ffy: 0, bfx: -1.5, bfy: 0 };
+const ABIL_AIR = { px: 1, lean: 2, ffx: 2, ffy: 3, bfx: -2.5, bfy: 2.5 }, ABIL_LAND = { py: 4, lean: 3.4, hx: 1, hy: 1.2, ffx: 4, ffy: 0, bfx: -2, bfy: 0 };
+const ABIL_SPIN = { py: 1, lean: 0, ffx: 1, bfx: -1, a1: 0, r1: 4.6, a2: 0, r2: 5, av: 0, b1: 170, b2: 175, bv: 180, sx: -3, sy: 0 };
+const ABIL_SURGE = { lean: -1.2, hy: -1, ht: -0.5, ffx: 1, bfx: -1, a1: -35, r1: 4.6, a2: -70, r2: 4.6, av: -80, b1: -30, b2: -60, bv: -100, sx: 1, sy: -2 };
+const ABIL_THROW = { px: 3.5, py: 1.8, lean: 3.5, hx: 1, ffx: 5, ffy: 0, bfx: -1.5, bfy: 0, a1: 140, a2: 60, av: 10, b1: -10, q1: 4, b2: -5, q2: 4, bv: 0, sx: 4, sy: -1 };
+const ABIL_HOP = { lean: -1.2, ffx: 1, ffy: 2, bfx: -2, bfy: 3 }, ABIL_STEP = { py: 2, ffx: 2.5, bfx: -3, bfy: 1.2 };
+
+// The pose a man's flags ask for.
+// o: what spriteRects is given. Of it this reads g, clock, hurt; moving and walk (or, from a fight, ph the turn of his
+// stride, amp its length, beta how much of it each foot is on the ground, back if he is going backward); engaged
+// (standing to a man); guarding (his guard held up) and guard (a blow just met); windup, windP and swing (which of
+// his two blows); atkU (how far he has come back from a blow, nothing to one) or, from whoever does not keep that,
+// atkAnim (one at the blow, falling to nothing); feint; gath (how much of his next blow he has gathered, standing
+// ready: nothing to one); abil ({ k, u, dur, n, dir }); recoil; hit, hitD (less than
+// nothing: struck from behind) and hitW (how heavy); slip and duck; dazed; snare; cheer; yielded, falling and fallP.
+function sprPose(o) {
+  const g = o.g, cls = g.cls, c = CLASSES[cls], long = c.weapon === 'spear' || c.weapon === 'trident', net = cls === 'retiarius';
+  const T = o.clock || 0, seed = faceSeed(g), S = Math.sin, PI = Math.PI, hurt = o.hurt || 0;
+  const p = { px: 0, py: 0, lean: 0, bob: 0.4 + 0.4 * S(T * (hurt >= 2 ? 5.4 : 2.6)), hx: 0, hy: 0, ht: 0, ffx: 0, ffy: 0, bfx: 0, bfy: 0,      // (his breath: a badly hurt man pants)
+    a1: long ? 63 : 127, r1: long ? 4.5 : 5, a2: long ? 0 : -104, r2: long ? 3 : 4.1, av: (long ? -14 : -77) + 2 * S(T * 1.7 + seed), wl: 0,
+    b1: net ? 59 : 50, q1: net ? 3 : 4, b2: net ? 59 : 50, q2: net ? 2.8 : 3.8, bv: -37,
+    sx: 0, sy: 0, st: 0, sway: -0.5 + 0.5 * S(T * 3.1 + seed), flap: 0, lift: 0 };
+  if (o.down && !o.falling) return p;
+  const upright = !o.yielded && !o.falling && !o.cheer;
+  // ---- how he stands ----
+  const eng = upright ? o.engaged || 0 : 0;
+  if (eng > 0) { poseMix(p, POSE_READY, eng); poseMix(p, long ? READY_LONG : READY_SHORT, eng); p.px += 0.4 * eng * S(T * 1.6 + seed); }      // (and his weight is never quite still)
+  if (hurt >= 2) { p.lean += hurt >= 3 ? 1.3 : 0.6; p.hy += hurt >= 3 ? 0.6 : 0.3; p.py += 0.4; if (hurt >= 3) { p.av += 12; p.sy += 1; } }      // hurt, he stoops; and his point and his shield begin to drop
+  // ---- on the move ----
+  if (o.moving && upright) {
+    const ph = o.ph !== undefined ? o.ph : (o.walk || 0) * PI / 2, amp = o.amp || 2.5, beta = o.beta || 0.55, run = clamp((amp - 2.4) / 2.2, 0, 1), W = 2 * PI;
+    // A foot is on the ground for beta of the stride, going back under him as he goes on, and is then carried forward
+    // through the air: higher and further the faster he is going.
+    const foot = (f, k) => {
+      f = ((f % W) + W) % W; const st = W * beta;
+      if (f < st) { p[k + 'x'] += amp * (1 - 2 * f / st); return; }
+      const s = (f - st) / (W - st); p[k + 'x'] -= amp * Math.cos(PI * s); p[k + 'y'] += S(PI * s) * (1 + 0.5 * amp);
+    };
+    foot(ph, 'ff'); foot(ph + PI, 'bf');
+    p.lean += o.back ? -0.5 : 0.8 + 1.2 * run; p.py += 0.3 + 0.4 * run; p.hy += 0.2 * run;
+    p.flap += S(ph + 1.2) * (0.6 + 0.6 * run); p.sway -= 1; p.sy += 0.5 + 0.5 * S(ph * 2);      // (the shield rides with his stride)
+    p.a1 += 3 * S(ph); p.b1 += 6 * S(ph + PI); p.b2 += 8 * S(ph + PI);
+  }
+  // ---- his guard ----
+  const gd = o.guard || 0;
+  if (o.guarding && upright) {
+    poseMix(p, GUARD_BODY, 1, o.moving ? 0.35 : 1); poseMix(p, c.shield ? (long ? GUARD_LONG : GUARD_SHORT) : net ? GUARD_NET : GUARD_TWIN, 1);
+    const j = clamp((gd - 0.12) / 0.13, 0, 1);      // a blow met on it rocks him, and drives his shield in on him
+    if (j > 0) { p.lean -= 1.6 * j; p.px -= 0.8 * j; p.hy += 0.5 * j; p.sx -= 1.5 * S(PI * j); }
+  } else if (gd > 0 && upright) {
+    const j = clamp(gd / 0.25, 0, 1);
+    poseMix(p, c.shield ? BLOCK_CATCH : net ? GUARD_NET : GUARD_TWIN, poseEase(j * 1.6));
+    p.lean -= 1.4 * j; p.px -= 0.7 * j; p.sx -= 1.2 * S(PI * j);
+  }
+  // ---- a blow ----
+  // Gathered over the first half of his wind-up and held there; then the blow itself, which is quick, and has landed
+  // when the wind-up is done. After it he goes through with it, is a moment there with his weight on it, and comes
+  // back to his guard.
+  const sw = swingOf(cls, o.swing);
+  if (upright && o.windup) {
+    const wp = o.windP === undefined ? 0.6 : o.windP;
+    if (wp < 0.72) poseMix(p, sw.ant, poseEase(wp / 0.5));
+    else poseMix(p, poseLerp(sw.ant, sw.hit, Math.pow((wp - 0.72) / 0.28, 1.7)), 1);
+  } else if (upright) {
+    const u = o.atkU !== undefined ? o.atkU : 1 - (o.atkAnim || 0);
+    if (u < 1) poseMix(p, u < 0.16 ? poseLerp(sw.hit, sw.fol, 1 - (1 - u / 0.16) * (1 - u / 0.16)) : sw.fol, u < 0.42 ? 1 : 1 - poseEase((u - 0.42) / 0.58), o.moving ? clamp(1 - (u - 0.08) / 0.2, 0, 1) : undefined);
+    if (o.feint > 0) poseMix(p, poseLerp(sw.ant, sw.hit, 0.3), Math.pow(S(PI * clamp(o.feint, 0, 1)), 0.8) * 0.7);      // a false start: begun, and taken back
+    // Ready and waiting, he has gathered already (gathered): his next blow is seen drawn back before it is begun, as far
+    // as it will be when he begins it. His feet are his own while he comes on.
+    if (o.gath > 0 && !o.guarding && !(gd > 0)) poseMix(p, swingOf(cls, (o.swing | 0) + 1).ant, poseEase(o.gath * GATHER / WIND_UP / 0.5), o.moving ? 0.35 : 1);
+  }
+  // ---- an ability ----
+  const ab = upright ? o.abil : null;
+  if (ab) {
+    const u = ab.u, k = ab.k, kinds = SWINGS[cls] || SWINGS.murmillo;
+    if (k === 'thrust') {            // the length of him behind it, held, and drawn back
+      const w = u < 0.3 ? 1 : 1 - poseEase((u - 0.3) / 0.7);
+      poseMix(p, SWING[kinds[cls === 'murmillo' || cls === 'hoplomachus' ? 1 : 0]].hit, w); poseMix(p, ABIL_LUNGE, w);
+    } else if (k === 'leap') {       // in the air with the blow already coming down; onto it with his whole weight; and up
+      const s = SWING[kinds[net ? 1 : 0]];
+      if (u < 0.2) { const a = u / 0.2; poseMix(p, poseLerp(s.hit, s.fol, a), 1); poseMix(p, ABIL_AIR, 1 - a); poseMix(p, ABIL_LAND, a); }
+      else { const w = 1 - poseEase((u - 0.2) / 0.6); poseMix(p, s.fol, w); poseMix(p, ABIL_LAND, w); }
+    } else if (k === 'spin') poseMix(p, ABIL_SPIN, u < 0.86 ? 1 : 1 - (u - 0.86) / 0.14);      // his blade held out as he goes round
+    else if (k === 'flurry') {       // a cut lands on every beat, one blow and then the other, and his arm is back between them
+      const tt = u * (ab.dur || 0.5), beat = 0.13, last = ((ab.n || 2) - 0.5) * beat, bi = Math.floor(Math.min(tt, last) / beat), bp = Math.min(tt, last) / beat - bi;
+      const a = SWING[kinds[bi & 1]], b = SWING[kinds[(bi + 1) & 1]];
+      if (tt >= last) poseMix(p, a.fol, Math.max(0, 1 - (tt - last) / 0.18));
+      else if (bp < 0.45) { poseMix(p, a.hit, 1); poseMix(p, b.ant, poseEase(bp / 0.45), 0); }
+      else { poseMix(p, b.hit, 1); poseMix(p, poseLerp(b.ant, b.hit, Math.pow((bp - 0.45) / 0.55, 1.5)), 1, 0); }
+    } else if (k === 'brace') {      // sets his feet and sinks behind his guard
+      const a = S(Math.min(1, u * 1.6) * PI);
+      poseMix(p, GUARD_BODY, a); poseMix(p, c.shield ? (long ? GUARD_LONG : GUARD_SHORT) : net ? GUARD_NET : GUARD_TWIN, a); p.py += 0.8 * a;
+    } else if (k === 'surge') poseMix(p, ABIL_SURGE, S(u * PI));                                // draws himself up
+    else if (k === 'throw') poseMix(p, ABIL_THROW, Math.pow(1 - u, 1.8));                       // the whole arm forward and his weight after it; then back onto his heels
+    else if (k === 'hop') { poseMix(p, ABIL_HOP, S(u * PI)); if (u > 0.8) p.py += 2 * S((u - 0.8) / 0.2 * PI); }      // a skip out of reach, and he lands on bent knees
+    else if (k === 'step') { const a = Math.pow(S(u * PI), 0.6); poseMix(p, ABIL_STEP, a); p.lean += 2.2 * (ab.dir || 0) * a; }      // a step aside: low and quick
+  }
+  // ---- what is done to him ----
+  const rc = upright ? o.recoil || 0 : 0;      // thrown back he rocks back and braces; carried forward he goes with it
+  if (rc) { p.lean -= 1.6 * rc; p.hx -= 0.5 * rc; p.ht -= 0.5 * rc; if (rc > 0) { p.bfx -= 1.5 * rc; p.px -= 0.5 * rc; } else p.ffx -= 1.5 * rc; }
+  const hk = upright ? o.hit || 0 : 0;
+  if (hk > 0) {
+    // (o.hit begins at six tenths for a light blow and at one for a heavy one, and falls to nothing: so a heavy blow
+    // staggers him for longer. hitW is how heavy it was, and says how far.)
+    const hv = o.hitW === undefined ? 1 : o.hitW, n = clamp(hk / (0.6 + 0.4 * hv), 0, 1), w = (n > 0.72 ? 1 : poseEase(n / 0.72)) * (0.5 + 0.5 * hv), back = !(o.hitD < 0);
+    poseMix(p, back ? REEL_BACK : REEL_FWD, w); poseMix(p, long ? REEL_LONG : REEL_SHORT, w);
+    if (back && n > 0.6) p.ffy += (n - 0.6) / 0.4 * 1.2 * w;      // the first of it takes his front foot off the sand
+    p.sway += 2 * w;
+  }
+  const sl = upright && !(hk > 0.2) ? o.slip || 0 : 0;
+  if (sl) {
+    const w = S(PI * Math.pow(1 - Math.min(1, Math.abs(sl)), 0.55));
+    poseMix(p, o.duck ? SLIP_DUCK : sl > 0 ? SLIP_BACK : SLIP_FWD, w);
+    if (!o.duck && sl > 0) poseMix(p, long ? { a1: 100, a2: -10, av: -30 } : { a1: 150, a2: -80, av: -60 }, w);
+  }
+  if (o.dazed && upright && !o.windup) {      // reeling or stunned: not steady on his feet, his head a beat behind him, his point hanging
+    const zs = S(T * 4.2), zl = S(T * 4.2 - 1.1);
+    p.lean += 1.5 * zs; p.ht += 1.2 * zl; p.hx += 0.6 * zl; p.py += 0.8; p.ffx += 0.5 * zs; p.a2 += 15; p.av += 25 + 10 * zs; p.sy += 1.5;
+  }
+  if (o.snare > 0 && upright) {               // in the net: hunched, his arms held in by it, and pulling at it
+    const tg = S(T * 11);
+    poseMix(p, { a1: 100, r1: 3.6, a2: 20, r2: 3.6, sx: -1 }, 0.7); p.py += 1.5; p.lean += 1 + 0.5 * tg; p.hy += 0.8; p.hx += 0.4 * tg;
+  }
+  // ---- his arm up to the stands ----
+  if (o.cheer) { const pm = S(o.cheer * 9), up = Math.max(0, pm); poseMix(p, POSE_CHEER, 1); p.lift += 2 * up; p.a2 += 8 * pm; p.av += 6 * pm; p.b2 += 8 * pm; p.sy -= 1.5 * up; }
+  // ---- on his knees ----
+  if (o.yielded || o.falling) {
+    const fp = o.falling && o.fallP !== undefined ? o.fallP : -1;
+    const K = Object.assign({}, POSE_KNEEL);
+    if (o.yielded && !o.falling) { K.b1 = -72; K.q1 = 6.3; K.b2 = -90; K.q2 = 5; K.hy = 0; K.ht = -0.4; }      // a finger raised: he asks for his life
+    if (fp < 0) poseMix(p, K, 1);
+    else { poseMix(p, K, poseEase(fp / 0.5)); if (fp > 0.5) poseMix(p, POSE_SLUMP, poseEase((fp - 0.5) / 0.5)); }      // his knees go; and he pitches forward onto the sand
+  }
+  // His legs are only so long. With his feet apart his hips must come down for both to reach the ground (which is
+  // the dip in his stride, and what puts him down onto his front knee in a lunge).
+  const need = (hipx, ax, up) => 12 - up - Math.sqrt(Math.max(4, 143.9 - (ax - hipx) * (ax - hipx)));
+  p.py = Math.max(p.py, need(p.px + 2, 2 + p.ffx, p.ffy), need(p.px - 2, p.bfx - 2, p.bfy));
+  return p;
+}
+// The pose each man in a fight is drawn in, kept from one frame to the next (f.an), so that he goes from what he was
+// doing to what he is doing and is never simply somewhere else. sprPose says where he should be: he is carried toward
+// it, at once where the pose is itself on its way through something quick (o.quick: a blow, a hit, an ability), and
+// over a moment where it has changed under him, his trunk slower than his limbs. His stride is counted here as well,
+// by the ground he has in fact covered: so his feet keep pace with him, go backward when he does, and stop when he
+// stops. flags: what he is doing, for sprPose (drawBattle's). adt: how long since the last frame, by the fight's clock.
+function fightPoses(B, flags, adt) {
+  for (const f of B.fighters) {
+    if (f.g.beast) continue;
+    const an = f.an || (f.an = { x: f.x, y: f.y, ph: f.walk * Math.PI / 2, sp: 0, t0: f.walk, pose: null });
+    const mx = (f.x - an.x) * 2, my = (f.y - an.y) * 2, mv = Math.hypot(mx, my); an.x = f.x; an.y = f.y;
+    if (adt > 0) an.sp += (Math.min(80, mv / adt) - an.sp) * (1 - Math.exp(-adt * 9));
+    an.amp = clamp(an.sp / 11, 1.7, 4.6); an.beta = clamp(0.62 - (an.sp - 14) / 38 * 0.3, 0.32, 0.62); an.back = mx * f.facing < -Math.abs(my) * 0.6;
+    if (f.moving && mv > 0 && mv < 14) an.ph += (an.back ? -1 : 1) * Math.PI * an.beta * mv / an.amp;
+    const o = flags(f), t = sprPose(o), cur = an.pose;
+    if (!cur) { an.pose = t; continue; }
+    const kb = 1 - Math.exp(-adt * (o.quick ? 110 : 16)), kl = 1 - Math.exp(-adt * (o.quick ? 110 : 26));
+    for (const k in t) { const dv = t[k] - cur[k]; cur[k] += (POSE_TURNS[k] ? poseTurn(dv) : dv) * (POSE_SLOW[k] ? kb : kl); }
+  }
+}
+
 function spriteRects(o) {
-  // o: {x,y,facing,g,team,col,colD,moving,walk,clock,atkAnim,windup,windP,recoil,hit,slip,dazed,bash,guard,flash,down,falling,yielded,snare,cheer,shadow,solid}
+  // o: {x,y,facing,g,team,col,colD,clock,flash,down,falling,settle,yielded,snare,shadow,solid,noHelm,hurt,hamstrung,armWound,shieldDmg},
+  // and either pose, already worked out, or what he is doing, for sprPose to work one out from (see there).
+  // fine: how many places to a pixel he may be set at: one, where a pixel of his is a pixel of the picture; a fight gives more.
   const g = o.g, c = CLASSES[g.cls], cls = g.cls, d = o.facing;
   const look = gearLook(g), armorT = look.armor, weaponT = look.weapon;
-  const kneel = o.yielded || o.falling, upright = !kneel && !o.cheer && !(o.down && !o.falling);
-  const striking = upright && !o.windup && o.atkAnim > 0.45;
-  // A blow is made with the whole body: he comes forward with it onto his front foot, and is a moment going back.
-  const adv = !upright || o.windup ? 0 : striking ? 2 : o.atkAnim > 0.2 ? 1 : 0;
-  const X = Math.round(o.x) + d * adv, Y = Math.round(o.y) - (o.cheer && Math.sin(o.cheer * 9) > 0.3 ? 2 : 0);
+  const fine = o.fine || 1, q = v => Math.round(v * fine) / fine;
+  const X = q(o.x), Y = q(o.y);
   const white = o.flash > HIT_WHITE, hurtK = o.flash > 0 && !white ? o.flash / HIT_WHITE : 0;
-  let lean = 0;       // sideways shift of everything above the hips: into a blow, back from a hit
   let inked = 1;      // whether what is being drawn is body, and so has the dark line round it
-  const P = (x, y, w, h, col) => sprPut(d > 0 ? X + x + lean : X - x - w - lean, Y + y, w, h, white ? '#fff' : hurtK ? flush(col, hurtK) : col, inked);
+  const P = (x, y, w, h, col) => { if (!(w > 0 && h > 0)) return; x = q(x); sprPut(d > 0 ? X + x : X - x - w, Y + q(y), w, h, white ? '#fff' : hurtK ? flush(col, hurtK) : col, inked); };
   const L = (x0, y0, x1, y1, w, col) => {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), o2 = w >> 1;
     for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; P(Math.round(x0 + (x1 - x0) * t) - o2, Math.round(y0 + (y1 - y0) * t) - o2, w, w, col); }
@@ -1467,244 +1734,270 @@ function spriteRects(o) {
   }
 
   // ---- lying on the sand ----
+  // (o.settle: he has only now come down, and is not yet still: one, falling to nothing)
   if (o.down && !o.falling) {
+    const up = o.settle ? 1.5 * o.settle * o.settle : 0, F = (x, y, w, h, col) => P(x, y - up, w, h, col);
     if (c.shield) { P(-16, -11, 8, 4, teamD); P(-15, -10, 6, 2, team); P(-13, -10, 2, 2, gold); }
-    P(-18, -4, 10, 3, skin); P(-18, -2, 10, 1, skinD); P(-20, -4, 2, 3, leather);
-    P(-9, -6, 6, 5, cloth); P(-9, -2, 6, 1, clothD);
-    P(-3, -8, 11, 7, torso); P(-3, -2, 11, 1, torsoD); P(-4, -8, 2, 7, team);
-    if (armorT === 2) { P(0, -8, 6, 4, metal); P(0, -8, 6, 1, metalL); }
-    if (armorT === 3) { for (let x = -1; x < 8; x += 2) P(x, -8, 1, 6, '#7c8792'); }
+    F(-18, -4, 10, 3, skin); F(-18, -2, 10, 1, skinD); F(-20, -4, 2, 3, leather);
+    F(-9, -6, 6, 5, cloth); F(-9, -2, 6, 1, clothD);
+    F(-3, -8, 11, 7, torso); F(-3, -2, 11, 1, torsoD); F(-4, -8, 2, 7, team);
+    if (armorT === 2) { F(0, -8, 6, 4, metal); F(0, -8, 6, 1, metalL); }
+    if (armorT === 3) { for (let x = -1; x < 8; x += 2) F(x, -8, 1, 6, '#7c8792'); }
     L(6, -3, 13, -1, 2, arm);
-    if (helmed) { P(8, -9, 7, 7, metal); P(8, -9, 7, 1, metalL); P(13, -6, 2, 3, ink); if (cls === 'murmillo' || cls === 'thraex' || cls === 'hoplomachus') P(6, -10, 3, 3, cls === 'hoplomachus' ? '#f0ead8' : team); }
-    else { P(8, -8, 6, 6, skin); P(8, -8, 6, 2, hair); P(8, -6, 2, 3, hair); P(12, -5, 1, 1, ink); }
-    L(14, -1, 22, -1, 1, blade); P(13, -2, 1, 2, hilt);
+    if (helmed) { F(8, -9, 7, 7, metal); F(8, -9, 7, 1, metalL); F(13, -6, 2, 3, ink); if (cls === 'murmillo' || cls === 'thraex' || cls === 'hoplomachus') F(6, -10, 3, 3, cls === 'hoplomachus' ? '#f0ead8' : team); }
+    else { F(8, -8, 6, 6, skin); F(8, -8, 6, 2, hair); F(8, -6, 2, 3, hair); F(12, -5, 1, 1, ink); }
+    if (c.weapon === 'spear' || c.weapon === 'trident') { P(-3, 0, 21, 1, wood); P(18, c.weapon === 'trident' ? -1 : 0, 4, c.weapon === 'trident' ? 2 : 1, blade); }      // (a shaft lies its whole length along him)
+    else { L(14, -1, 22, -1, 1, blade); P(13, -2, 1, 2, hilt); }
     return;
   }
 
-  // ---- pose ----
-  const ph = (o.walk || 0) * Math.PI / 2;                       // walk cycle: one stride every four units of o.walk
-  // What has just happened to him shows in his whole body for a moment after. Struck (o.hit: one at the instant of the
-  // blow, falling to nothing), he is bent back from it, head furthest, his rear foot thrown out behind to hold him
-  // up, his sword arm dropped and his guard beaten down. Slipping a blow (o.slip, the same; less than nothing if it
-  // came from behind him, and he goes forward from it), he sways out of its way. Gathered to strike, at the top of
-  // his wind-up, he is down and back; and the blow takes him down onto his front knee. A man reeling or stunned
-  // (o.dazed) is not steady on his feet, and his head goes a beat behind him.
-  const free = upright && !striking && !o.windup, hitK = free ? o.hit || 0 : 0;
-  const struck = hitK > 0.2, slips = free && !struck && Math.abs(o.slip || 0) > 0.2 ? (o.slip < 0 ? -1 : 1) : 0, coil = !!o.windup && !kneel && (o.windP === undefined ? 1 : o.windP) > 0.55;
-  const dz = o.dazed && free && !struck ? Math.round(Math.sin((o.clock || 0) * 4.2) * 1.3) : 0;
-  const sink = striking || coil || hitK > 0.55 ? 1 : 0;
-  const by = kneel ? 8 : sink ? sink : (o.moving ? (Math.abs(Math.sin(ph)) > 0.7 ? 1 : 0) : (Math.sin((o.clock || 0) * (o.hurt >= 2 ? 5.4 : 2.6)) > 0.55 ? 1 : 0));      // breathing: a badly hurt man pants
-  // lean forward on the move and into a blow; rock back while winding up or when struck
-  const leanAmt = kneel ? 0 : clamp((o.moving ? 1 : 0) + (striking ? 3 : o.atkAnim > 0 && !o.windup ? 1 : 0) - (o.windup ? (coil ? 2 : 1) : 0) - Math.round((o.recoil || 0) * 2) + (o.hurt >= 3 && free && !struck ? 1 : 0) - (struck ? (hitK > 0.6 ? 2 : 1) : 0) - slips * 2 + dz, -3, 3);      // (hurt >= 3: and stoops)
-  const headLean = striking ? 1 : struck ? (hitK > 0.45 ? -1 : 0) : slips ? -slips : dz || (o.dazed && free) ? Math.round(Math.sin((o.clock || 0) * 4.2 - 1.1)) - dz : 0;
-  const sway = (o.moving ? -1 : 0) + (Math.sin((o.clock || 0) * 3.1 + seed) > 0.6 ? -1 : 0) - (striking ? 1 : 0) + (hitK > 0.5 ? 2 : 0);   // crests and plumes trail behind, and are thrown forward when his head goes back
+  // ---- his pose, and the parts of him it moves ----
+  const p = o.pose || sprPose(o), RAD = Math.PI / 180;
+  const kneel = !!(o.yielded || o.falling), bare = kneel && (!!o.yielded || o.fallP === undefined || o.fallP > 0.3);      // (bare: what he held lies on the sand)
+  const landed = !kneel && !o.cheer && !o.windup && (o.atkU !== undefined ? o.atkU < 0.14 : o.atkAnim > 0.55), left = cls === 'dimachaerus' && (o.swing & 1);      // (landed: his blow has only now stopped; left: it was his other blade)
+  const pvx = p.px, pvy = p.py - (p.lift || 0), by = pvy + p.bob;      // his hips; and how far his trunk is down
+  const leanAt = y => p.lean * clamp((-16 - y) / 12, 0, 1.5), tiltAt = y => p.ht * clamp((-30 - y) / 7, -0.2, 1.3);
+  // A part of him that leans: cut into rows, each set over by as much as he leans at that height.
+  const rows = (x, y, w, h, col, ox, oy, at) => {
+    let i0 = 0, s0 = q(at(y + 0.5));
+    for (let i = 1; i <= h; i++) { const s = i < h ? q(at(y + i + 0.5)) : NaN; if (s !== s0) { P(x + ox + s0, y + i0 + oy, w, i - i0, col); i0 = i; s0 = s; } }
+  };
+  const U = (x, y, w, h, col) => rows(x, y, w, h, col, pvx, by, leanAt);                           // his trunk
+  const hdx = pvx + leanAt(-29.5) + p.hx, hdy = by + p.hy, Hd = (x, y, w, h, col) => rows(x, y, w, h, col, hdx, hdy, tiltAt);      // his head
+  // A limb, from one joint to the next, w thick: laid in slices across the way it runs longest, each set where the
+  // limb is at that slice, so that it turns by degrees and not a whole step at a time. It is a little thicker
+  // across the slices the more it slants, to be as thick as it was. edge: a colour for one pixel along it (eo: how
+  // far in from its near side; left out, its far side). c0, c1: it runs on that much further at its beginning and at
+  // its end, measured the way the slices are counted (a blade or a shaft, which has no joint to finish it).
+  const lap = fine > 1 ? 1 / fine : 0;
+  const limb = (x0, y0, x1, y1, w, col, edge, eo, c0, c1) => {
+    let dx = x1 - x0, dy = y1 - y0; const len = Math.hypot(dx, dy) || 1, up = Math.abs(dy) >= Math.abs(dx), maj = Math.abs(up ? dy : dx);
+    if ((c0 || c1) && maj > 0.01) { x0 -= dx / maj * (c0 || 0); y0 -= dy / maj * (c0 || 0); x1 += dx / maj * (c1 || 0); y1 += dy / maj * (c1 || 0); dx = x1 - x0; dy = y1 - y0; }
+    const a0 = up ? y0 : x0, a1 = up ? y1 : x1, lo = Math.min(a0, a1), hi = Math.max(a0, a1), n = Math.max(1, Math.ceil(hi - lo - 0.01));
+    const wide = q(Math.min(w * 1.3, w * len / Math.max(0.01, maj))), off = (w >> 1) + (wide - w) / 2, es = eo === undefined ? wide - 1 : eo;
+    const at = i => { const s = lo + i, e = Math.min(s + 1, hi), t = a1 !== a0 ? ((s + e) / 2 - a0) / (a1 - a0) : 0; return q((up ? x0 + dx * t : y0 + dy * t) - off); };
+    let j0 = 0, m0 = at(0);
+    for (let i = 1; i <= n; i++) {
+      const m = i < n ? at(i) : NaN;
+      if (m === m0) continue;
+      const s = lo + j0, e = Math.min(lo + i, hi) - s + (i < n ? lap : 0);
+      if (up) { P(m0, s, wide, e, col); if (edge) P(m0 + es, s, 1, e, edge); } else { P(s, m0, e, wide, col); if (edge) P(s, m0 + es, e, 1, edge); }
+      j0 = i; m0 = m;
+    }
+  };
+  const joint = (x, y, w, col) => P(x - (w >> 1), y - (w >> 1), w, w, col);
+  // An arm of two parts from a shoulder to where its hand must be, the elbow dropped below the line between them.
+  const reachTo = (x0, y0, x1, y1, r, col) => {
+    const dx = x1 - x0, dy = y1 - y0, dd = Math.hypot(dx, dy) || 0.01, far = Math.min(dd, r * 2 - 0.001), hh = Math.sqrt(Math.max(0, r * r - far * far / 4)), sg = dx >= 0 ? 1 : -1;
+    const ex = x0 + dx / dd * far / 2 - dy / dd * hh * sg, ey = y0 + dy / dd * far / 2 + dx / dd * hh * sg;
+    limb(x0, y0, ex, ey, 3, col); limb(ex, ey, x1, y1, 3, col); joint(ex, ey, 3, col);
+  };
 
   // ---- legs ----
-  const greave = (x, lift, tall) => { P(x, (tall ? -10 : -8) - lift, 4, tall ? 9 : 7, legM); P(x + 1, (tall ? -10 : -8) - lift, 1, tall ? 9 : 7, legML); };
-  // (knee: how far his thigh is set off from his shin, when the leg is not straight under him: stretched out behind
-  // him in a lunge, or thrown back to hold him up. The thigh is shorter by as much as he is down on his knees, sink.)
-  const leg = (x, lift, back, gr, knee) => {
-    P(x + knee, -13 + sink, 4, 7 - sink, back ? skinD : skin);
-    P(x, -7 - lift, 4, 6, back ? skinD : skin);
-    if (!back) { P(x + knee + 3, -13 + sink, 1, 6 - sink, skinD); P(x + 3, -7 - lift, 1, 6, skinD); }
-    if (gr) greave(x, lift, gr === 2); else { P(x, -5 - lift, 4, 1, leather); P(x, -3 - lift, 4, 1, leather); }
-    P(x, -2 - lift, 5, 2, leather); P(x, -1 - lift, 6, 1, shade(leather, 0.7));
+  // Thigh and shin, each six long, from his hip to wherever his foot is: the knee is found from the two, and bends
+  // forward. Where that would put it under the sand he is down on it, and the shin lies out behind.
+  const TH = 6, SN = 6, hipY = -13 + pvy, sole = shade(leather, 0.7);
+  const gFront = cls === 'murmillo' ? 1 : (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
+  const gBack = (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
+  const leg = (hx, ax, ay, back, gr) => {
+    const dx = ax - hx, dy = ay - hipY, dd = Math.hypot(dx, dy) || 0.01, far = Math.min(dd, TH + SN - 0.001), hh = Math.sqrt(Math.max(0, TH * TH - far * far / 4));
+    let kx = hx + dx / dd * far / 2 + dy / dd * hh, ky = hipY + dy / dd * far / 2 - dx / dd * hh, flat = false;
+    if (ky > -2) { ky = -2; kx = hx + Math.sqrt(Math.max(0, TH * TH - (ky - hipY) * (ky - hipY))); ax = kx - SN; ay = -1.5; flat = true; }
+    const sk = back ? skinD : skin, se = back ? null : skinD;
+    joint(kx, ky, 4, sk); limb(hx, hipY, kx, ky, 4, sk, se);
+    if (gr) {      // a greave: the shin in metal, and a tall one over the knee as well
+      const sl = Math.hypot(ax - kx, ay - ky) || 1, e = gr === 2 ? 3 : 1;
+      if (gr === 2) joint(kx, ky, 4, legM);
+      limb(kx - (ax - kx) / sl * e, ky - (ay - ky) / sl * e, ax, ay, 4, legM, legML, 1);
+    } else {
+      limb(kx, ky, ax, ay, 4, sk, se);
+      for (const t of [1 / 3, 2 / 3]) { const cx = kx + (ax - kx) * t, cy = ky + (ay - ky) * t; if (flat) P(cx, cy - 2, 1, 4, leather); else P(cx - 2, cy, 4, 1, leather); }      // the straps of his sandal
+    }
+    if (flat) P(ax - 2, ay - 1.5, 2, 3, leather);
+    else { P(ax - 2, ay - 1, 5, 2, leather); P(ax - 2, ay, 6, 1, sole); }
+    return [kx, ky];
   };
-  if (kneel) {
-    P(-9, -3, 10, 3, skinD); P(-11, -3, 2, 3, leather);       // rear shin flat on the sand
-    P(-1, -8, 4, 6, skin); P(1, -3, 6, 3, skin); P(6, -2, 3, 2, leather);
-  } else {
-    // a stride; or a lunge, the front foot well out and the rear one left where it was, the leg stretched behind him
-    // (his whole body has come forward by adv); or, struck, the rear foot thrown back
-    // (a blow is nearly always struck on the move: the lunge is held through it all the same, and his stride taken up again after)
-    const walks = o.moving && !striking, still = !walks, fdx = walks ? Math.round(Math.sin(ph) * 2.5) : striking ? 3 : adv ? 1 : 0, rdx = walks ? fdx : adv + (struck ? 2 : 0);
-    const gFront = cls === 'murmillo' ? 1 : (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
-    const gBack = (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
-    leg(-4 - rdx, walks ? Math.max(0, Math.round(-Math.cos(ph) * 1.6)) : 0, true, gBack, still ? (striking ? 2 : struck || adv ? 1 : 0) : 0);
-    leg(0 + fdx, walks ? Math.max(0, Math.round(Math.cos(ph) * 1.6)) : 0, false, gFront, striking ? -1 : 0);
-  }
+  const up = p.lift || 0;      // (off the ground, his feet come up with the rest of him)
+  leg(pvx - 2, p.bfx - 2, -1 - p.bfy - up, true, gBack);
+  const knee = leg(pvx + 2, p.ffx + 2, -1 - p.ffy - up, false, gFront);
 
   // ---- hips and belt ----
-  P(-5, -16 + (kneel ? 8 : sink), 10, 4, cloth); P(-5, -13 + (kneel ? 8 : sink), 10, 1, clothD);
-  if (!kneel) { const fl = striking ? 1 : o.moving ? Math.round(Math.sin(ph + 1.2)) : 0; P(1 + fl, -12 + sink, 3, 3, cloth); P(1 + fl, -9 + sink, 3, 1, clothD); }
-  lean = leanAmt;
-  P(-5, -18 + by, 10, 2, team); P(-5, -17 + by, 10, 1, teamD);
-  P(-3, -18 + by, 1, 1, gold); P(0, -18 + by, 1, 1, gold); P(3, -18 + by, 1, 1, gold);
+  P(pvx - 5, pvy - 17, 10, 5, cloth); P(pvx - 5, pvy - 13, 10, 1, clothD);
+  if (pvy < 5) { P(pvx + 1 + p.flap, pvy - 12, 3, 3, cloth); P(pvx + 1 + p.flap, pvy - 9, 3, 1, clothD); }
+  U(-5, -18, 10, 2, team); U(-5, -17, 10, 1, teamD);
+  U(-3, -18, 1, 1, gold); U(0, -18, 1, 1, gold); U(3, -18, 1, 1, gold);
 
   // ---- torso ----
-  P(-5, -28 + by, 10, 10, torso); P(-5, -28 + by, 2, 10, torsoD);
+  U(-5, -28, 10, 10, torso); U(-5, -28, 2, 10, torsoD);
   if (armorT === 0 || armorT === 2) {
-    P(-2, -24 + by, 6, 1, skinD); P(1, -22 + by, 1, 1, skinD); P(1, -20 + by, 1, 1, skinD); P(3, -27 + by, 1, 3, skinL);
-    L(-4, -27 + by, 3, -19 + by, 1, leather);
+    U(-2, -24, 6, 1, skinD); U(1, -22, 1, 1, skinD); U(1, -20, 1, 1, skinD); U(3, -27, 1, 3, skinL);
+    for (let i = 0; i <= 8; i++) U(Math.round(-4 + 7 * i / 8), -27 + i, 1, 1, leather);
   }
   if (armorT === 1) {
-    for (let y = -26; y <= -20; y += 3) P(-5, y + by, 10, 1, torsoD);
-    P(-2, -28 + by, 1, 10, torsoD); P(2, -28 + by, 1, 10, torsoD);
+    for (let y = -26; y <= -20; y += 3) U(-5, y, 10, 1, torsoD);
+    U(-2, -28, 1, 10, torsoD); U(2, -28, 1, 10, torsoD);
   }
   if (armorT === 2) {
-    P(-3, -27 + by, 7, 7, metal); P(-3, -27 + by, 7, 1, metalL); P(-3, -21 + by, 7, 1, metalD);
-    P(-3, -27 + by, 1, 7, metalD); P(-1, -25 + by, 3, 3, metalL); P(0, -24 + by, 1, 1, metal);
+    U(-3, -27, 7, 7, metal); U(-3, -27, 7, 1, metalL); U(-3, -21, 7, 1, metalD);
+    U(-3, -27, 1, 7, metalD); U(-1, -25, 3, 3, metalL); U(0, -24, 1, 1, metal);
   }
   if (armorT === 3) {
-    for (let y = -28; y <= -20; y += 2) { P(-5, y + by, 10, 1, '#cfd7df'); P(-5, y + 1 + by, 10, 1, '#7c8792'); }
-    P(-5, -28 + by, 10, 1, gold); P(-5, -19 + by, 10, 1, gold);
-    P(-6, -29 + by, 5, 3, '#cfd7df'); P(-6, -27 + by, 5, 1, '#7c8792');
+    for (let y = -28; y <= -20; y += 2) { U(-5, y, 10, 1, '#cfd7df'); U(-5, y + 1, 10, 1, '#7c8792'); }
+    U(-5, -28, 10, 1, gold); U(-5, -19, 10, 1, gold);
+    U(-6, -29, 5, 3, '#cfd7df'); U(-6, -27, 5, 1, '#7c8792');
   }
-  if (look.shoulders && armorT !== 3) { P(-6, -29 + by, 5, 3, shM); P(-6, -29 + by, 5, 1, shML); P(-6, -27 + by, 5, 1, shMD); if (look.shouldersT >= 3) P(-5, -30 + by, 3, 1, shML); }
-  P(-1, -29 + by, 3, 1, skinD);
+  if (look.shoulders && armorT !== 3) { U(-6, -29, 5, 3, shM); U(-6, -29, 5, 1, shML); U(-6, -27, 5, 1, shMD); if (look.shouldersT >= 3) U(-5, -30, 3, 1, shML); }
+  U(-1, -29, 3, 1, skinD);
   // ---- wounds: the worse he is hurt, the more of it shows ----
   if (o.hurt) {
     const bl = '#a3261b', blD = '#7a1a12';
-    P(-1, -25 + by, 2, 2, bl); P(0, -23 + by, 1, 2, blD);
-    if (o.hurt >= 2) { P(-4, -22 + by, 3, 2, bl); P(-3, -20 + by, 1, 2, blD); P(1, -27 + by, 2, 1, bl); }
-    if (o.hurt >= 3) { P(-2, -27 + by, 4, 1, bl); P(2, -21 + by, 2, 3, bl); P(-1, -16 + (kneel ? 8 : 0), 3, 2, blD); if (!kneel) P(1, -11, 2, 3, bl); }
+    U(-1, -25, 2, 2, bl); U(0, -23, 1, 2, blD);
+    if (o.hurt >= 2) { U(-4, -22, 3, 2, bl); U(-3, -20, 1, 2, blD); U(1, -27, 2, 1, bl); }
+    if (o.hurt >= 3) { U(-2, -27, 4, 1, bl); U(2, -21, 2, 3, bl); P(pvx - 1, pvy - 16, 3, 2, blD); if (!kneel) P((pvx + 2 + knee[0]) / 2 - 1, (hipY + knee[1]) / 2 - 1, 2, 3, bl); }
   }
-  if (o.armWound) { P(-5, -27 + by, 2, 3, '#a3261b'); P(-5, -24 + by, 1, 2, '#7a1a12'); }
-  if (o.hamstrung && !kneel) { P(0, -9, 3, 2, '#a3261b'); P(1, -7, 1, 3, '#7a1a12'); }
+  if (o.armWound) { U(-5, -27, 2, 3, '#a3261b'); U(-5, -24, 1, 2, '#7a1a12'); }
+  if (o.hamstrung && !kneel) { P(knee[0] - 2, knee[1] - 2, 3, 2, '#a3261b'); P(knee[0] - 1, knee[1], 1, 3, '#7a1a12'); }
 
   // ---- head ----
-  lean = leanAmt + headLean;
+  const sway = p.sway;      // crests and plumes trail behind him, and are thrown forward when his head goes back
   if (helmed) {
-    P(-4, -38 + by, 8, 5, metal); P(-3, -38 + by, 5, 1, metalL); P(-2, -37 + by, 2, 1, metalL); P(-4, -38 + by, 1, 5, metalD);
-    P(-3, -33 + by, 7, 4, metal); P(1, -33 + by, 3, 3, metalD);
-    P(1, -32 + by, 1, 1, ink); P(3, -32 + by, 1, 1, ink); P(2, -31 + by, 1, 1, ink);
-    P(-5, -34 + by, 11, 1, metalL); P(-5, -33 + by, 2, 3, metal); P(-2, -30 + by, 5, 1, metalD);
-    if (look.head === 3 && Math.sin((o.clock || 0) * 0.8 + seed) > 0.93) { P(-2, -37 + by, 1, 1, '#ffffff'); P(-3, -36 + by, 1, 1, '#ffffff'); }      // and on a fine helm
+    Hd(-4, -38, 8, 5, metal); Hd(-3, -38, 5, 1, metalL); Hd(-2, -37, 2, 1, metalL); Hd(-4, -38, 1, 5, metalD);
+    Hd(-3, -33, 7, 4, metal); Hd(1, -33, 3, 3, metalD);
+    Hd(1, -32, 1, 1, ink); Hd(3, -32, 1, 1, ink); Hd(2, -31, 1, 1, ink);
+    Hd(-5, -34, 11, 1, metalL); Hd(-5, -33, 2, 3, metal); Hd(-2, -30, 5, 1, metalD);
+    if (look.head === 3 && Math.sin((o.clock || 0) * 0.8 + seed) > 0.93) { Hd(-2, -37, 1, 1, '#ffffff'); Hd(-3, -36, 1, 1, '#ffffff'); }      // and on a fine helm
     if (cls === 'murmillo') {            // tall fin crest
-      P(-4, -39 + by, 8, 1, metalD);
-      P(-5, -40 + by, 8, 1, team); P(-5 + sway, -42 + by, 8, 2, team); P(-4 + sway, -43 + by, 6, 1, teamL); P(3, -41 + by, 1, 2, team);
-      P(-4 + sway, -42 + by, 1, 2, teamD); P(-2 + sway, -42 + by, 1, 2, teamD); P(0 + sway, -42 + by, 1, 2, teamD); P(-4, -40 + by, 1, 1, teamD); P(-2, -40 + by, 1, 1, teamD); P(0, -40 + by, 1, 1, teamD); P(2, -41 + by, 1, 2, teamD);
+      Hd(-4, -39, 8, 1, metalD);
+      Hd(-5, -40, 8, 1, team); Hd(-5 + sway, -42, 8, 2, team); Hd(-4 + sway, -43, 6, 1, teamL); Hd(3, -41, 1, 2, team);
+      Hd(-4 + sway, -42, 1, 2, teamD); Hd(-2 + sway, -42, 1, 2, teamD); Hd(0 + sway, -42, 1, 2, teamD); Hd(-4, -40, 1, 1, teamD); Hd(-2, -40, 1, 1, teamD); Hd(0, -40, 1, 1, teamD); Hd(2, -41, 1, 2, teamD);
     } else if (cls === 'thraex') {       // griffin hook with a plume behind it
-      P(-5, -40 + by, 4, 2, team); P(-5 + sway, -42 + by, 4, 2, team); P(-6, -41 + by, 1, 5, teamD); P(-4 + sway, -43 + by, 2, 1, teamL);
-      P(0, -41 + by, 2, 3, metal); P(1, -43 + by, 3, 2, metal); P(4, -42 + by, 1, 2, metalL); P(2, -42 + by, 1, 1, ink);
+      Hd(-5, -40, 4, 2, team); Hd(-5 + sway, -42, 4, 2, team); Hd(-6, -41, 1, 5, teamD); Hd(-4 + sway, -43, 2, 1, teamL);
+      Hd(0, -41, 2, 3, metal); Hd(1, -43, 3, 2, metal); Hd(4, -42, 1, 2, metalL); Hd(2, -42, 1, 1, ink);
     } else if (cls === 'hoplomachus') {  // feathers; any other school wears the helm plain
-      P(-1, -42 + by, 2, 4, '#f0ead8'); P(-3, -41 + by, 2, 3, '#f0ead8'); P(1, -40 + by, 2, 2, '#d8d0b8');
-      P(-1 + sway, -44 + by, 2, 2, '#f0ead8'); P(-3 + sway, -43 + by, 2, 2, '#f0ead8'); P(1 + sway, -42 + by, 2, 2, '#d8d0b8');
-      P(-1 + sway, -45 + by, 2, 1, team); P(-3 + sway, -44 + by, 2, 1, team); P(1 + sway, -43 + by, 2, 1, team); P(-5, -41 + by, 2, 3, '#d8d0b8');
+      Hd(-1, -42, 2, 4, '#f0ead8'); Hd(-3, -41, 2, 3, '#f0ead8'); Hd(1, -40, 2, 2, '#d8d0b8');
+      Hd(-1 + sway, -44, 2, 2, '#f0ead8'); Hd(-3 + sway, -43, 2, 2, '#f0ead8'); Hd(1 + sway, -42, 2, 2, '#d8d0b8');
+      Hd(-1 + sway, -45, 2, 1, team); Hd(-3 + sway, -44, 2, 1, team); Hd(1 + sway, -43, 2, 1, team); Hd(-5, -41, 2, 3, '#d8d0b8');
     }
   } else {
-    P(-3, -36 + by, 7, 7, skin); P(-3, -30 + by, 7, 1, skinD); P(-3, -36 + by, 1, 7, skinD);
-    P(2, -34 + by, 1, 1, Math.sin((o.clock || 0) * 1.3 + seed) > 0.975 ? skinD : ink); P(1, -35 + by, 3, 1, shade(hair, 0.8)); P(4, -33 + by, 1, 1, skin); P(2, -31 + by, 2, 1, skinD); P(-1, -34 + by, 1, 2, skinD);      // he blinks; a brow, a nose, a mouth and an ear
+    Hd(-3, -36, 7, 7, skin); Hd(-3, -30, 7, 1, skinD); Hd(-3, -36, 1, 7, skinD);
+    Hd(2, -34, 1, 1, Math.sin((o.clock || 0) * 1.3 + seed) > 0.975 ? skinD : ink); Hd(1, -35, 3, 1, shade(hair, 0.8)); Hd(4, -33, 1, 1, skin); Hd(2, -31, 2, 1, skinD); Hd(-1, -34, 1, 2, skinD);      // he blinks; a brow, a nose, a mouth and an ear
     const style = seed % 3;
-    if (style !== 1) { P(-3, -37 + by, 7, 2, hair); P(-3, -35 + by, 2, 3, hair); } else P(-3, -36 + by, 6, 1, shade(hair, 1.2));
-    if (style === 2) P(-4, -35 + by, 2, 6, hair);
-    if (seed % 5 < 2) { P(1, -31 + by, 3, 2, hair); P(0, -32 + by, 1, 2, hair); }
-    if (seed % 7 === 0) P(3, -35 + by, 1, 3, shade(skin, 0.6));          // an old scar
-    if (cls === 'retiarius') { P(-3, -36 + by, 7, 1, team); P(-4, -36 + by, 1, 3, teamD); }
+    if (style !== 1) { Hd(-3, -37, 7, 2, hair); Hd(-3, -35, 2, 3, hair); } else Hd(-3, -36, 6, 1, shade(hair, 1.2));
+    if (style === 2) Hd(-4, -35, 2, 6, hair);
+    if (seed % 5 < 2) { Hd(1, -31, 3, 2, hair); Hd(0, -32, 1, 2, hair); }
+    if (seed % 7 === 0) Hd(3, -35, 1, 3, shade(skin, 0.6));          // an old scar
+    if (cls === 'retiarius') { Hd(-3, -36, 7, 1, team); Hd(-4, -36, 1, 3, teamD); }
     if (cls === 'dimachaerus') {
-      P(-3, -38 + by, 7, 3, metal); P(-3, -38 + by, 6, 1, metalL); P(-4, -36 + by, 2, 4, metal); P(-1, -39 + by, 2, 1, metalD);
+      Hd(-3, -38, 7, 3, metal); Hd(-3, -38, 6, 1, metalL); Hd(-4, -36, 2, 4, metal); Hd(-1, -39, 2, 1, metalD);
     }
   }
 
-  lean = leanAmt;
-  if (kneel) {
-    // weapon and shield dropped
-    L(7, -1, 15, -1, 1, blade); P(6, -2, 1, 2, hilt);
-    if (c.shield) { P(-18, -3, 8, 3, teamD); P(-17, -2, 6, 1, team); }
-    L(-2, -26 + by, -4, -19 + by, 3, arm); P(-5, -19 + by, 2, 2, skin);
-    if (o.yielded) { L(2, -27 + by, 4, -33 + by, 3, arm); L(4, -33 + by, 4, -38 + by, 2, skin); P(4, -41 + by, 1, 3, skin); }
-    else { L(2, -26 + by, 4, -19 + by, 3, arm); P(4, -19 + by, 2, 2, skin); }
-  } else {
-    // ---- weapon arm ----
-    // Key poses for elbow (e), hand (h) and the direction the weapon points (v). The arm eases between
-    // them: drawn back through the wind-up, snapped forward on the blow, then carried back to guard.
-    const long = c.weapon === 'spear' || c.weapon === 'trident';
-    const K = long ? {
-      idle:   { e: [1, -22],  h: [4, -22],  v: [0.97, -0.24] },
-      windup: { e: [-4, -25], h: [-7, -27], v: [0.97, -0.24] },
-      strike: { e: [4, -24],  h: [9, -24],  v: [1, 0] },
-      cheer:  { e: [-1, -31], h: [1, -36],  v: [0, -1] },
-      reel:   { e: [1, -21],  h: [4, -19],  v: [0.9, 0.44] },       // struck: his point drops
-    } : {
-      idle:   { e: [-4, -22], h: [-5, -26], v: [0.22, -0.97] },     // sword held high behind the shoulder
-      windup: { e: [-4, -25], h: [-6, -29], v: [-0.35, -0.94] },
-      strike: { e: [3, -24],  h: [8, -24],  v: [1, 0] },
-      cheer:  { e: [-1, -31], h: [1, -36],  v: [0, -1] },
-      reel:   { e: [0, -21],  h: [3, -18],  v: [0.64, 0.77] },      // struck: his sword arm drops, the blade hanging
-    };
-    const mix = (a, b, t) => ({ e: [a.e[0] + (b.e[0] - a.e[0]) * t, a.e[1] + (b.e[1] - a.e[1]) * t], h: [a.h[0] + (b.h[0] - a.h[0]) * t, a.h[1] + (b.h[1] - a.h[1]) * t], v: [a.v[0] + (b.v[0] - a.v[0]) * t, a.v[1] + (b.v[1] - a.v[1]) * t] });
-    const ease = t => t * t * (3 - 2 * t);
-    let A = K.idle;
-    if (o.cheer) A = K.cheer;
-    else if (o.windup) A = mix(K.idle, K.windup, ease(o.windP === undefined ? 1 : o.windP));
-    else if (o.atkAnim > 0.45) A = K.strike;
-    else if (o.atkAnim > 0) A = mix(K.strike, K.idle, ease(1 - o.atkAnim / 0.45));
-    if (struck) A = mix(A, K.reel, ease(Math.min(1, hitK * 1.6)));
-    A = { e: [Math.round(A.e[0]), Math.round(A.e[1])], h: [Math.round(A.h[0]), Math.round(A.h[1])], v: A.v };
-    const vn = Math.hypot(A.v[0], A.v[1]) || 1;
-    const hx = A.h[0], hy = A.h[1] + by;
-    const vx = A.v[0] / vn, vy = A.v[1] / vn;
-    let tx, ty;
-    if (long) {
-      const ax = hx - vx * 9, ay = hy - vy * 9, bx = hx + vx * 12, bY = hy + vy * 12;
-      L(ax, ay, bx, bY, 1, wood);
-      tx = bx + vx * 4; ty = bY + vy * 4;
-      if (c.weapon === 'spear') {
-        L(bx, bY, tx, ty, 1, blade);
-        P(Math.round(bx + vx * 1.5 - vy), Math.round(bY + vy * 1.5 + vx), 1, 1, blade); P(Math.round(bx + vx * 1.5 + vy), Math.round(bY + vy * 1.5 - vx), 1, 1, bladeD);
-      } else {
-        L(bx - vy * 2, bY + vx * 2, bx + vy * 2, bY - vx * 2, 1, bladeD);
-        for (const k of [-2, 0, 2]) L(bx - vy * k, bY + vx * k, bx - vy * k + vx * 4, bY + vx * k + vy * 4, 1, blade);
+  // ---- his arms, and what is in them ----
+  // Each from its shoulder: the upper arm at its turn, the forearm at its own from the elbow, and what the hand holds
+  // at a turn of its own again.
+  const long = c.weapon === 'spear' || c.weapon === 'trident';
+  const s1x = pvx - 1 + leanAt(-26), s2x = pvx + 2 + leanAt(-26), sy0 = by - 26;
+  const e1x = s1x + Math.cos(p.a1 * RAD) * p.r1, e1y = sy0 + Math.sin(p.a1 * RAD) * p.r1, hx = e1x + Math.cos(p.a2 * RAD) * p.r2, hy = e1y + Math.sin(p.a2 * RAD) * p.r2;
+  const e2x = s2x + Math.cos(p.b1 * RAD) * p.q1, e2y = sy0 + Math.sin(p.b1 * RAD) * p.q1, gx = e2x + Math.cos(p.b2 * RAD) * p.q2, gy = e2y + Math.sin(p.b2 * RAD) * p.q2;
+  const hand = (x, y) => { P(x - 1, y - 1, 3, 3, skin); P(x - 1, y + 1, 3, 1, skinD); };
+  const sword = (x, y, turn, len, hook) => {      // a blade from a hand: bright along one edge and dark along the other, and a point of light at its tip
+    const vx = Math.cos(turn * RAD), vy = Math.sin(turn * RAD);
+    let tx = x + vx * len, ty = y + vy * len;
+    limb(x + vx, y + vy, tx, ty, 2, blade, bladeD, undefined, 1, 1);
+    if (hook) { const rx = vx * 0.64 - vy * 0.77, ry = vx * 0.77 + vy * 0.64; limb(tx, ty, tx + rx * 4, ty + ry * 4, 2, blade, null, undefined, 1, 1); tx += rx * 4; ty += ry * 4; }      // (the sica hooks forward)
+    P(tx - 0.5, ty - 1, 1, 1, '#ffffff');
+    if (weaponT === 3) { const k = ((o.clock || 0) * 0.55 + seed * 0.13) % 1; if (k < 0.22) P(x + vx * (1 + (len - 1) * k / 0.22) - 0.5, y + vy * (1 + (len - 1) * k / 0.22) - 0.5, 1, 1, '#ffffff'); }      // a glint runs up a fine blade
+    P(x - vy - 1, y + vx - 1, 2, 2, hilt); P(x + vy - 1, y - vx - 1, 2, 2, hilt);
+    return [tx, ty];
+  };
+  if (bare) {
+    // what he held is on the sand, and his hands are empty: one hanging, and one raised if he asks for his life
+    // (A man going down has only now let go of it, dk: the blade drops from his hand to lie in front of him, and his
+    // shield is off his arm and over behind him.)
+    const dk = o.falling && o.fallP !== undefined ? clamp((o.fallP - 0.3) / 0.3, 0, 1) : 1;
+    if (dk < 1) {
+      const tv = (p.av + poseTurn(-p.av) * dk) * RAD, vx = Math.cos(tv), vy = Math.sin(tv), wx = hx + ((long ? 10 : 6.5) - hx) * dk, wy = hy + (-0.5 - hy) * dk * dk;
+      if (long) { limb(wx - vx * 9, wy - vy * 9, wx + vx * 12, wy + vy * 12, 1, wood); limb(wx + vx * 12, wy + vy * 12, wx + vx * 16, wy + vy * 16, c.weapon === 'trident' ? 2 : 1, blade); }
+      else { limb(wx + vx * 0.5, wy + vy * 0.5, wx + vx * 9.5, wy + vy * 9.5, 1, blade); P(wx - 1, wy - 1, 1, 2, hilt); }
+      if (c.shield) {
+        const tall = cls === 'murmillo' ? 19 : cls === 'thraex' ? 10 : 8, w = q(6 + 2 * dk), h = q(tall + (3 - tall) * dk);
+        const cx = pvx + 7 + (-14 - pvx - 7) * dk, cy0 = by - 29 + tall / 2, cy = cy0 + (-1.5 - cy0) * dk * dk - 5 * Math.sin(Math.PI * dk);
+        P(cx - w / 2, cy - h / 2, w, h, teamD); P(cx - w / 2 + 1, cy - h / 2 + 1, w - 2, h - 2, team);
       }
     } else {
-      const len = c.weapon === 'gladius' ? 9 : c.weapon === 'sica' ? 5 : 7;
-      tx = hx + vx * len; ty = hy + vy * len;
-      L(hx + vx, hy + vy, tx, ty, 2, blade); L(hx + vx, hy + vy, tx, ty, 1, bladeD);
-      if (c.weapon === 'sica') {         // the blade hooks forward
-        const cs = 0.64, sn = 0.77, rx = vx * cs - vy * sn, ry = vx * sn + vy * cs;
-        L(tx, ty, tx + rx * 4, ty + ry * 4, 2, blade); tx += rx * 4; ty += ry * 4;
-      }
-      P(Math.round(tx), Math.round(ty) - 1, 1, 1, '#ffffff');
-      if (weaponT === 3) { const q = ((o.clock || 0) * 0.55 + seed * 0.13) % 1; if (q < 0.22) { const k = q / 0.22; P(Math.round(hx + vx * (1 + (len - 1) * k)), Math.round(hy + vy * (1 + (len - 1) * k)), 1, 1, '#ffffff'); } }      // a glint runs up a fine blade
-      P(Math.round(hx - vy) - 1, Math.round(hy + vx) - 1, 2, 2, hilt); P(Math.round(hx + vy) - 1, Math.round(hy - vx) - 1, 2, 2, hilt);
+      if (long) { P(1, -1, 21, 1, wood); P(22, c.weapon === 'trident' ? -2 : -1, 4, c.weapon === 'trident' ? 2 : 1, blade); }
+      else { P(7, -1, 9, 1, blade); P(6, -2, 1, 2, hilt); }
+      if (c.shield) { P(-18, -3, 8, 3, teamD); P(-17, -2, 6, 1, team); }
     }
-    L(-1, -26 + by, A.e[0], A.e[1] + by, 3, arm); L(A.e[0], A.e[1] + by, hx, hy, 3, arm);
-    if (manica) P(A.e[0] - 1, A.e[1] + by - 1, 3, 1, armD);
-    P(hx - 1, hy - 1, 3, 3, skin); P(hx - 1, hy + 1, 3, 1, skinD);
-    if (striking && o.atkAnim > 0.55) {          // a tick of light at the point, where the blow stopped (the way it came is drawn over him: drawVfx, 'swing')
-      inked = 0;
-      P(Math.round(tx) + 1, Math.round(ty) - 3, 1, 7, 'rgba(255,255,255,.8)');
-      inked = 1;
-    }
-
-    // ---- off hand: shield, net or second blade ----
-    // (struck, his guard is beaten down and open: it stays where it was while he goes back from it, and drops)
-    const so = o.bash ? 4 : o.guard > 0 ? 2 : struck ? 2 : 0, sy = (o.guard > 0 ? -3 : struck ? 2 : 0) + by + (o.moving && Math.sin(ph * 2) > 0.2 ? 1 : 0);      // the shield rides with his stride
+    limb(s1x, sy0, e1x, e1y, 3, arm); limb(e1x, e1y, hx, hy, 3, arm); joint(s1x, sy0, 3, arm); joint(e1x, e1y, 3, arm); P(hx - 1, hy - 1, 2, 2, skin);
+    limb(s2x, sy0, e2x, e2y, 3, arm); joint(s2x, sy0, 3, arm);
+    if (o.yielded && !o.falling) { limb(e2x, e2y, gx, gy, 2, skin); P(gx - 1, gy - 4, 1, 3, skin); }
+    else { limb(e2x, e2y, gx, gy, 3, arm); joint(e2x, e2y, 3, arm); P(gx - 1, gy - 1, 2, 2, skin); }
+    return;
+  }
+  // ---- his shield ----
+  if (c.shield) {
+    // The shield hangs on his other arm, the far one, out in front of him: it goes with his trunk and a little with his
+    // lean, and is put out, lifted, dropped and tipped by his pose. The arm behind it is seen where the shield leaves
+    // it bare. His sword arm is the near one, and is drawn after it: a blow passes in front of his own shield.
+    const sbx = pvx + leanAt(-22) * 0.7 + p.sx, sby = by + p.sy, tipAt = y => p.st * (-21 - y) / 9;
+    const Sd = (x, y, w, h, col) => rows(x, y, w, h, col, sbx, sby, tipAt);
+    reachTo(s2x, sy0, sbx + 6.5, sby - 21.5, 4.2, skinD);
     if (cls === 'murmillo') {
-      const sx = 4 + so;
-      P(sx, -29 + sy, 6, 19, teamD); P(sx + 1, -28 + sy, 4, 17, team); P(sx + 1, -28 + sy, 1, 17, teamL);
-      P(sx, -29 + sy, 6, 1, metal); P(sx, -11 + sy, 6, 1, metal);
-      P(sx + 2, -21 + sy, 2, 3, gold); P(sx + 1, -25 + sy, 4, 1, gold); P(sx + 1, -15 + sy, 4, 1, gold);
+      Sd(4, -29, 6, 19, teamD); Sd(5, -28, 4, 17, team); Sd(5, -28, 1, 17, teamL);
+      Sd(4, -29, 6, 1, metal); Sd(4, -11, 6, 1, metal);
+      Sd(6, -21, 2, 3, gold); Sd(5, -25, 4, 1, gold); Sd(5, -15, 4, 1, gold);
     } else if (cls === 'thraex') {
-      const sx = 4 + so;
-      P(sx, -27 + sy, 6, 10, teamD); P(sx + 1, -26 + sy, 4, 8, team); P(sx + 1, -26 + sy, 1, 8, teamL);
-      P(sx + 2, -23 + sy, 2, 2, gold); P(sx, -27 + sy, 6, 1, metal);
-    } else if (cls === 'hoplomachus') {
-      const sx = 4 + so;
-      P(sx + 1, -26 + sy, 4, 8, metal); P(sx, -25 + sy, 6, 6, metal); P(sx + 1, -26 + sy, 2, 1, metalL); P(sx, -25 + sy, 1, 3, metalL);
-      P(sx + 1, -24 + sy, 4, 4, team); P(sx + 2, -23 + sy, 2, 2, metalL); P(sx + 5, -22 + sy, 1, 3, metalD);
-    }
-    if (c.shield && o.shieldDmg) {          // cracks, then a corner gone
-      const sx = 4 + so, top = cls === 'murmillo' ? -29 : -27;
-      P(sx + 2, top + 3 + sy, 1, 4, ink); P(sx + 3, top + 6 + sy, 1, 3, ink); P(sx + 1, top + 8 + sy, 2, 1, ink);
-      if (o.shieldDmg >= 2) { P(sx + 3, top + sy, 3, 3, '#3a2a1c'); P(sx + 2, top + 2 + sy, 2, 2, '#3a2a1c'); P(sx + 4, top + 5 + sy, 1, 3, ink); P(sx, top + 5 + sy, 2, 1, ink); }
-    }
-    if (cls === 'retiarius') {
-      L(2, -26 + by, 5, -21 + by, 3, arm); P(4, -22 + by, 3, 3, skin);
-      P(-8, -34 + by, 5, 1, metalL); P(-8, -33 + by, 4, 8, metal); P(-8, -33 + by, 1, 8, metalL); P(-5, -33 + by, 1, 8, metalD);   // shoulder guard
-      P(4, -20 + by, 5, 6, '#cfc3a0'); P(5, -14 + by, 3, 4, '#cfc3a0'); P(6, -10 + by, 1, 3, '#b3a785');
-      for (let y = -19; y <= -11; y += 2) P(5 + (y & 2 ? 0 : 1), y + by, 1, 1, '#8f8363');
-      P(7, -19 + by, 1, 1, '#8f8363'); P(7, -15 + by, 1, 1, '#8f8363');
+      Sd(4, -27, 6, 10, teamD); Sd(5, -26, 4, 8, team); Sd(5, -26, 1, 8, teamL);
+      Sd(6, -23, 2, 2, gold); Sd(4, -27, 6, 1, metal);
     } else {
-      const up = striking;
-      const fx = up ? 4 : 7, fy = (up ? -24 : -20) + by, wx = up ? 0.25 : 0.8, wy = up ? -0.97 : -0.6;
-      L(fx + wx, fy + wy, fx + wx * 7, fy + wy * 7, 2, blade); L(fx + wx, fy + wy, fx + wx * 7, fy + wy * 7, 1, bladeD);
-      P(Math.round(fx - wy) - 1, Math.round(fy + wx) - 1, 2, 2, hilt);
-      L(2, -26 + by, fx, fy, 3, arm); P(fx - 1, fy - 1, 3, 3, skin);
+      Sd(5, -26, 4, 8, metal); Sd(4, -25, 6, 6, metal); Sd(5, -26, 2, 1, metalL); Sd(4, -25, 1, 3, metalL);
+      Sd(5, -24, 4, 4, team); Sd(6, -23, 2, 2, metalL); Sd(9, -22, 1, 3, metalD);
+    }
+    if (o.shieldDmg) {          // cracks, then a corner gone
+      const top = cls === 'murmillo' ? -29 : -27;
+      Sd(6, top + 3, 1, 4, ink); Sd(7, top + 6, 1, 3, ink); Sd(5, top + 8, 2, 1, ink);
+      if (o.shieldDmg >= 2) { Sd(7, top, 3, 3, '#3a2a1c'); Sd(6, top + 2, 2, 2, '#3a2a1c'); Sd(8, top + 5, 1, 3, ink); Sd(4, top + 5, 2, 1, ink); }
     }
   }
+  // ---- weapon arm ----
+  let tip;
+  if (long) {
+    const vx = Math.cos(p.av * RAD), vy = Math.sin(p.av * RAD), bk = 9 - p.wl, fw = 12 + p.wl, bx = hx + vx * fw, bY = hy + vy * fw;
+    limb(hx - vx * bk, hy - vy * bk, bx, bY, 1, wood, null, undefined, 0, 1);
+    tip = [bx + vx * 4, bY + vy * 4];
+    if (c.weapon === 'spear') {
+      limb(bx, bY, tip[0], tip[1], 1, blade, null, undefined, 0, 1);
+      P(bx + vx * 1.5 - vy, bY + vy * 1.5 + vx, 1, 1, blade); P(bx + vx * 1.5 + vy, bY + vy * 1.5 - vx, 1, 1, bladeD);
+    } else {
+      limb(bx - vy * 2, bY + vx * 2, bx + vy * 2, bY - vx * 2, 1, bladeD, null, undefined, 0, 1);
+      for (const k of [-2, 0, 2]) limb(bx - vy * k, bY + vx * k, bx - vy * k + vx * 4, bY + vx * k + vy * 4, 1, blade, null, undefined, 0, 1);
+    }
+  } else tip = sword(hx, hy, p.av, c.weapon === 'gladius' ? 9 : c.weapon === 'sica' ? 5 : 7, c.weapon === 'sica');
+  limb(s1x, sy0, e1x, e1y, 3, arm); limb(e1x, e1y, hx, hy, 3, arm); joint(s1x, sy0, 3, arm); joint(e1x, e1y, 3, arm);
+  if (manica) P(e1x - 1, e1y - 1, 3, 1, armD);
+  hand(hx, hy);
+  if (landed && !left) {          // a tick of light at the point, where the blow stopped (the way it came is drawn over him: drawVfx, 'swing')
+    inked = 0;
+    P(tip[0] + 1, tip[1] - 3, 1, 7, 'rgba(255,255,255,.8)');
+    inked = 1;
+  }
 
-  lean = 0;      // (a man in the net: the net is laid over him once he is drawn, by drawSprite, which knows his shape: sprNet)
+  // ---- his other hand, where it holds no shield: a net, or a second blade ----
+  if (cls === 'retiarius') {
+    U(-8, -34, 5, 1, metalL); U(-8, -33, 4, 8, metal); U(-8, -33, 1, 8, metalL); U(-5, -33, 1, 8, metalD);   // shoulder guard
+    limb(s2x, sy0, e2x, e2y, 3, arm); limb(e2x, e2y, gx, gy, 3, arm); joint(s2x, sy0, 3, arm); joint(e2x, e2y, 3, arm); P(gx - 1, gy - 1, 3, 3, skin);
+    // the net, gathered, hanging from his hand; what is lowest of it swings a little behind the rest
+    const f1 = p.flap * 0.4, f2 = p.flap * 0.8;
+    P(gx - 1, gy + 1, 5, 6, '#cfc3a0'); P(gx - f1, gy + 7, 3, 4, '#cfc3a0'); P(gx + 1 - f2, gy + 11, 1, 3, '#b3a785');
+    for (let i = 0; i < 5; i++) P(gx + (i & 1) - (i > 2 ? f1 : 0), gy + 2 + i * 2, 1, 1, '#8f8363');
+    P(gx + 2, gy + 2, 1, 1, '#8f8363'); P(gx + 2, gy + 6, 1, 1, '#8f8363');
+  } else if (!c.shield) {
+    const t2 = sword(gx, gy, p.bv, 7, false);
+    limb(s2x, sy0, e2x, e2y, 3, arm); limb(e2x, e2y, gx, gy, 3, arm); joint(s2x, sy0, 3, arm); joint(e2x, e2y, 3, arm); P(gx - 1, gy - 1, 3, 3, skin);
+    if (landed && left) { inked = 0; P(t2[0] + 1, t2[1] - 3, 1, 7, 'rgba(255,255,255,.8)'); inked = 1; }
+  }
+  // (a man in the net: the net is laid over him once he is drawn, by drawSprite, which knows his shape: sprNet)
 }
 
 // ---------- beasts ----------
@@ -3289,12 +3582,13 @@ function drawVfx(ctx, B, under) {
         ctx.fillStyle = q > 0.72 ? '#ffffff' : v.col; ctx.fillRect(v.dir > 0 ? xo - w : xo, cy + yy, w, 1);
         if (v.size > 1.2 && w > 2) { ctx.fillStyle = v.col2 || v.col; ctx.fillRect(v.dir > 0 ? xo - w : xo + w - 2, cy + yy, 2, 1); }      // (a great blow: its own colour along the inside of the curve)
       }
-    } else if (v.k === 'swing') {              // a plain blow: the way the blade came, from behind his shoulder over his head and down to where it stopped. It follows the blade and is gone after it: thin where it began, full and white where the blade is
-      const at = v.f && !out(v.f) ? v.f : v, r = v.r || 19, cx = Math.round(at.x * 2) + v.dir * 2, cy = Math.round(at.y * 2) - 25, A0 = -2.2, SP = 2.42;
-      const head = A0 + SP * Math.min(1, k * 5 + 0.8), tail = A0 + SP * Math.min(0.82, k * 1.5);      // (the blade is there already when it is first seen: what is left to do is fade, from where it began)
-      for (let yy = -r; yy <= 5; yy++) for (let xx = -r; xx <= r; xx++) {
+    } else if (v.k === 'swing') {              // a plain blow: the way the blade came round to where it stopped. It follows the blade and is gone after it: thin where it began, full and white where the blade is
+      // (a0: where it began, a turn in radians, nothing straight ahead and less than nothing upward; span: how far round it came from there, and which way; cx, cy: what it turned about, forward of his feet and up from them. Each blow has its own: SWING)
+      const at = v.f && !out(v.f) ? v.f : v, r = v.r || 19, cx = Math.round(at.x * 2) + v.dir * (v.cx === undefined ? 2 : v.cx), cy = Math.round(at.y * 2) - (v.cy || 25), A0 = v.a0 === undefined ? -2.2 : v.a0, SP = v.span || 2.42, sg = SP < 0 ? -1 : 1, W = Math.PI * 2;
+      const head = Math.min(1, k * 5 + 0.8), tail = Math.min(0.82, k * 1.5);      // (how far round, of the whole of it: the blade is there already when it is first seen, and what is left to do is fade, from where it began)
+      for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) {
         const rho = Math.hypot(xx + 0.5, yy + 0.5); if (rho > r || rho < r - 4) continue;
-        const an = Math.atan2(yy + 0.5, xx + 0.5); if (an < tail || an > head) continue;
+        const an = ((((Math.atan2(yy + 0.5, xx + 0.5) - A0) * sg) % W) + W) % W / Math.abs(SP); if (an < tail || an > head) continue;
         const p = (an - tail) / (head - tail); if (rho < r - 1 - 2.6 * p * p) continue;
         ctx.globalAlpha = a * (0.22 + 0.78 * p); ctx.fillStyle = p > 0.74 ? '#ffffff' : v.col;
         ctx.fillRect(v.dir > 0 ? cx + xx : cx - xx - 1, cy + yy, 1, 1);
@@ -3332,8 +3626,10 @@ function drawVfx(ctx, B, under) {
         }
       }
     } else if (v.k === 'jab') {                // a thrust: a line of light along the shaft, and a point at the end of it
-      const len = Math.min(34, (v.len || 16) * 1.5) * Math.min(1, k * 4 + 0.3), x0 = v.x * 2 + v.dir * 9; ctx.globalAlpha = a * 0.9;
-      R(v.dir > 0 ? x0 : x0 - len, v.y * 2 - 25, len, 1, '#efe8d2'); R(v.dir > 0 ? x0 + len * 0.4 : x0 - len, v.y * 2 - 24, len * 0.6, 1, '#ffffff'); R(v.dir > 0 ? x0 + len - 2 : x0 - len, v.y * 2 - 26, 3, 3, '#ffffff');
+      // (up: how high off the sand; x0: how far forward of his feet it begins; slope: how much it drops for each pixel it goes, a spear from over the shoulder coming down as it goes in)
+      const len = Math.min(34, (v.len || 16) * 1.5) * Math.min(1, k * 4 + 0.3), x0 = v.x * 2 + v.dir * (v.x0 || 9), y0 = v.y * 2 - (v.up || 25), sl = v.slope || 0; ctx.globalAlpha = a * 0.9;
+      for (let i = 0; i < len; i += 4) { const w = Math.min(4, len - i), y = y0 + Math.round((i + 2) * sl); R(v.dir > 0 ? x0 + i : x0 - i - w, y, w, 1, '#efe8d2'); if (i >= len * 0.4) R(v.dir > 0 ? x0 + i : x0 - i - w, y + 1, w, 1, '#ffffff'); }
+      R(v.dir > 0 ? x0 + len - 2 : x0 - len - 1, y0 + Math.round(len * sl) - 1, 3, 3, '#ffffff');
     } else if (v.k === 'puff') {               // dust thrown up and hanging: a man has gone down in it, or been driven through it
       // (each of them round: a square with its corners off)
       const n = v.n || 5, D = fightDust(B, v.x * 2, v.y * 2), thick = clamp(D.a, 0.4, 1); for (let i = 0; i < n; i++) { const an = i / n * 6.283 + (v.seed || 0), d = (v.r || 9) * (0.35 + 0.65 * (1 - (1 - k) * (1 - k))), sz = Math.max(2, Math.round((6 - (i % 3)) * (1 - k * 0.5))); ctx.globalAlpha = a * 0.5 * thick;
@@ -3636,18 +3932,41 @@ function drawBattle(ctx, B) {
     if (me.guarding) { ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(143,192,255,.85)'; ctx.beginPath(); ctx.ellipse(mx, my, 17, 6.5, 0, 0, 7); ctx.stroke(); }
   }
   const sorted = B.fighters.slice().sort((a, b) => (flat(a) === flat(b) ? a.y - b.y : flat(a) ? -1 : 1));
-  const spr = f => ({
-      x: f.x * 2, y: f.y * 2, facing: f.facing, g: f.g, team: f.team, col: B.col[f.team], colD: B.colD[f.team],
-      moving: f.moving, walk: f.walk, clock: T + f.walk, atkAnim: f.atkAnim,
-      windup: f.state === 'windup', windP: f.t0 ? clamp(1 - f.t / f.t0, 0, 1) : 1,
-      recoil: clamp(-f.kx * f.facing / 40, -1, 1), shadow, light: lightOn(f),      // (thrown back he rocks back; carried forward, after his own blow or by one from behind, he goes with it)
-      hit: f.hitT > 0 ? f.hitT / HIT_TIME : 0, slip: f.slipT > 0 ? f.slipT / SLIP_TIME * (f.slipD * f.facing > 0 ? -1 : 1) : 0, dazed: f.reel > 0 || f.stun > 0.3,
-      bash: f.state === 'windup' && f.move === 'bash', guard: f.guard,
-      flash: f.flash, down: f.down, falling: f.fallT > 0, yielded: f.yielded, snare: f.snare, slash: f.slash,
+  // What each man is doing, for the pose he is drawn in (sprPose): flags. And the men themselves, each in the pose
+  // he has been carried to since the last frame (fightPoses): spr. (dark: for the pose alone, without the light on him.)
+  const fighting = B.intro <= 0 && !B.over;
+  const flags = (f, dark) => {
+    const an = f.an, falling = f.fallT > FALL_LIE, wp = f.t0 ? clamp(1 - f.t / f.t0, 0, 1) : 1, t = f.target, ps = f.pose;
+    const off = t && !out(t) && !out(f) ? Math.hypot(t.x - f.x, t.y - f.y) : 1e9;      // how far off his man is
+    return {
+      x: f.x * 2, y: f.y * 2, facing: f.facing, g: f.g, team: f.team, col: B.col[f.team], colD: B.colD[f.team], fine: FINE,
+      moving: f.moving, walk: f.walk, clock: T + (an ? an.t0 : f.walk), atkAnim: f.atkAnim,
+      ph: an ? an.ph : undefined, amp: an ? an.amp : undefined, beta: an ? an.beta : undefined, back: an ? an.back : false,      // (his stride, as fightPoses has counted it)
+      windup: f.state === 'windup', windP: wp, swing: f.swingN | 0,
+      atkU: f.g.beast ? undefined : clamp(f.atkAge / (f.atkRec || 0.4), 0, 1), feint: f.feintT > 0 ? 1 - f.feintT / (f.feint0 || 1) : 0,
+      engaged: fighting && off < f.reach * 2 + 12 ? 1 : 0,      // (standing to a man, and not far off him)
+      // (gath: ready and waiting a few paces from his man, he has gathered, and is seen to have: gathered. Not where his
+      // blow will be at the man the player fights as, since that one is made from the beginning.)
+      gath: fighting && !f.g.beast && f.state === 'ready' && f.cd <= 0 && !(f.stun > 0) && (f === B.me ? !(f.sideT > 0) : t !== B.me) ? clamp(-f.cd / (f.atkTime * GATHER), 0, 1) * clamp(1 - (off - f.reach * 1.3) / 10, 0, 1) : 0,
+      abil: ps ? { k: ps.k, u: clamp(1 - ps.t / ps.dur, 0, 1), dur: ps.dur, n: ps.n, dir: ps.gx ? clamp(-ps.gx * f.facing, -1, 1) : 0 } : null,
+      recoil: clamp(-f.kx * f.facing / 40, -1, 1), shadow, light: dark ? null : lightOn(f),      // (thrown back he rocks back; carried forward, after his own blow or by one from behind, he goes with it)
+      hit: f.hitT > 0 ? f.hitT / HIT_TIME : 0, hitD: f.hitD, hitW: f.hitW,
+      slip: f.slipT > 0 ? f.slipT / SLIP_TIME * (f.slipD * f.facing > 0 ? -1 : 1) : 0, duck: f.slipT > 0 && !f.slipD, dazed: f.reel > 0 || f.stun > 0.3,
+      guard: f.guard, guarding: f.guarding,
+      // (falling: his knees going and himself after them; then, for the last of it, flat and not yet still)
+      flash: f.flash, down: f.down, falling, fallP: falling ? clamp(1 - (f.fallT - FALL_LIE) / ((f.fall0 || FALL_TIME) - FALL_LIE), 0, 1) : undefined, settle: f.down && !falling && f.fallT > 0 ? f.fallT / FALL_LIE : 0,
+      yielded: f.yielded, snare: f.snare, slash: f.slash,
+      // (quick: his pose is itself on its way through something fast, and he is to be in it now and not presently)
+      quick: !falling && ((f.state === 'windup' && wp > 0.66) || f.atkAge < 0.12 || f.flash > 0 || !!ps || f.slipT > SLIP_TIME * 0.8),
       cheer: (B.over && !out(f) && f.team === B.winner && B.slowmo <= 0) || f.flourish > 0 ? T + f.walk : 0,
       noHelm: f.noHelm, hurt: f.hp < f.maxHp * 0.3 ? 3 : f.hp < f.maxHp * 0.55 ? 2 : f.hp < f.maxHp * 0.8 ? 1 : 0,
       hamstrung: f.hamstrung, armWound: f.armWound, shieldDmg: f.shieldHits >= 9 ? 2 : f.shieldHits >= 4 ? 1 : 0,
-  });
+    };
+  };
+  // (by the fight's own clock, which a hard blow holds: so the men hold with it)
+  const adt = B.hitstop > 0 ? 0 : clamp(T - (B.animT === undefined ? T : B.animT), 0, 0.1); B.animT = T;
+  fightPoses(B, f => flags(f, true), adt);
+  const spr = f => { const o = flags(f); if (f.an) o.pose = f.an.pose; return o; };
   // In winter whoever is on his feet breathes a cloud, as the men in the yard do (sceneBreath, in yard.js), by the
   // fight's own clock: harder when he is at work, and hardest when he is badly hurt. A beast breathes from its muzzle.
   const cold = typeof sceneSeason === 'function' && typeof sceneBreath === 'function' && sceneSeason() === 3;
@@ -3685,7 +4004,7 @@ function drawBattle(ctx, B) {
     const P = poseOf(f), x = o.x + (P ? P.ox : 0), y = o.y + (P ? P.oy - P.lift : 0), d = o.facing * (P ? P.flip : 1), a = f.g.beast ? BEAST_ART[f.g.cls] : null;
     const rate = o.hurt >= 2 ? 0.85 : f.moving || f.atkAnim > 0 || o.windup ? 0.6 : 0.38;
     if (a) sceneBreath(ctx, x + d * (beastFore(a) + 1), y - a.lh - a.bh + a.hy + a.hh - 2, d, f.g.id * 37 + 11, rate, T);
-    else sceneBreath(ctx, x + d * 5, y - (f.yielded ? 22 : 30), d, f.g.id * 37 + 11, rate, T);      // (his mouth: thirty pixels up, or on his knees twenty-two)
+    else { const q = o.pose; sceneBreath(ctx, x + d * (5 + (q ? q.px + q.lean * 1.1 + q.hx : 0)), y - 30 + (q ? q.py + q.bob + q.hy : f.yielded ? 8 : 0), d, f.g.id * 37 + 11, rate, T); }      // (his mouth: thirty pixels up as he stands, and wherever his pose has taken it)
   }
   drawVfx(ctx, B, false);
   drawAuras(ctx, B, T);
