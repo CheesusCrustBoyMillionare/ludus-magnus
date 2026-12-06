@@ -22,8 +22,8 @@ const TIPS = {
   day: 'Each week every fighter trains or rests, and you pay for food and wages.\nThe season only changes how the town looks. Each season lasts thirteen weeks, and the year starts in spring.',
   denarii: 'Your money. The smaller figure is what a normal week earns or costs you after food, wages and the Guild stipend.\nIf you stay in debt too long the creditors take the ludus, and an heir starts again.',
   fame: 'Fame comes from winning bouts, and exciting bouts earn more. Fame unlocks bigger arenas, with richer purses and stronger opponents. Each time it does, the arena is shut for 30 weeks while the greater one is built.',
-  games: 'You can only fight bouts on a games week. There are games every fifth week. When your fame reaches a greater arena, the arena is shut for 30 weeks while it is built, and there are no games until it opens.\nEvery fifth week is also market week, whether the arena is open or shut: the slave dealer, the smith, the hiring hall and the contract board all get new stock.',
-  skip: 'Runs the weeks forward to the next games. It stops early if an event needs a decision or men come home. While the arena is shut it runs to the next market week instead. Key: G',
+  games: 'You can only fight bouts on a games week. There are games every thirteenth week, once a season. When your fame reaches a greater arena, the arena is shut for 30 weeks while it is built, and there are no games until it opens.\nEvery fifth week is also market week, whether the arena is open or shut: the slave dealer, the smith, the hiring hall and the contract board all get new stock.',
+  skip: 'Runs the weeks forward to the next games, or to the next market week if that comes first. It stops early if an event needs a decision or men come home. Key: G',
   steward: 'Restarts the first-week tutorial from the beginning. The steward will also explain each new thing the first time it happens.',
   endday: 'Ends the week: every fighter trains or rests, you pay for food and wages, and the next week begins. Key: E',
   saves: 'Save slots, backups, export and import.',
@@ -78,7 +78,7 @@ const TIPS = {
   away: 'Away from the ludus. He does not train, costs you no food, and cannot fight until he is back.',
   flight: 'A man with very low morale, or one you broke a promise to, may desert while he is away. If he runs, his gear goes with him.',
   quest: 'A personal matter you promised to help him with. It ends at a place out in the province: take the whole school there. See it through and he comes back changed, and will never desert you.',
-  awaygames: 'While the arena is open, games are held there every fifth week whether you are there or not. If you are not back at its door that week you miss them: no purse, no fame, and an unanswered challenge still costs you.',
+  awaygames: 'While the arena is open, games are held there every thirteenth week whether you are there or not. If you are not back at its door that week you miss them: no purse, no fame, and an unanswered challenge still costs you.',
   bigmap: 'Shows the whole province at once: everywhere you have walked and every marked place. Click anywhere on it to set out for that spot. Key: M',
   minimap: 'The whole province. Click for the full map. Clear where you have walked, and faint, as the old maps have it, where you have not. White is the town, purple is you, gold is a place a clue points to, and red is a place you have found but not yet dealt with.',
   makecamp: 'Ends the week where you are. The men rest: fatigue falls and wounds heal, though more slowly than at home. Scout also ends the week, but reveals more of the map and gives less rest. Key: E',
@@ -553,7 +553,7 @@ function helpModal() {
   const sec = (h, body) => `<div class="hsec"><h3>${h}</h3><p>${body}</p></div>`;
   const keys = (title, rows) => `<div class="hsec"><h3>${title}</h3><table class="keys">${rows.map(([k, t]) => `<tr><td><b>${k}</b></td><td>${t}</td></tr>`).join('')}</table></div>`;
   const pages = {
-    basics: () => sec('Time', 'Nothing happens until you <b>end the week</b>. Each week every man trains one skill, spars or rests, and you pay for food and wages. Every fifth week is <b>market week</b>: the market, the smith, the hiring hall and the contract board all get new stock.')
+    basics: () => sec('Time', 'Nothing happens until you <b>end the week</b>. Each week every man trains one skill, spars or rests, and you pay for food and wages. Every fifth week is <b>market week</b>: the market, the smith, the hiring hall and the contract board all get new stock. Every thirteenth week, once a season, there are <b>games</b> at the arena.')
       + sec('The arena\'s year', 'Every market week is also a <b>games</b> week. Each time your fame reaches a greater arena, the arena is <b>shut for thirty weeks</b> from the next week while it is built: no bouts, no purses and no festivals, though the town carries on as usual. Use that time for training, contracts, and trips out of the east gate. Then the new arena opens, and the games go on as before. The side bar always shows how long it is until the next games.')
       + sec('The aim', `Win bouts for purses and <b>fame</b>. Fame opens bigger arenas, and at ${FINAL_FAME} the Emperor sends for you. If you lose every man, or stay in debt beyond the weeks of grace, the house falls.`)
       + sec('Money', 'Purses, wagers, contracts and the Guild\'s stipend bring money in. Food, wages, men and gear take it out. The ledger under <b>Household</b> shows each week\'s balance.')
@@ -592,7 +592,7 @@ function helpModal() {
       + sec('Time on the road', 'Weeks pass as you march. Going into a place takes a week, and so does making camp. Before you set out, the map shows how many weeks away any spot is. The column makes camp when the week\'s march is spent.')
       + sec('Places', 'Lairs, camps, shrines, ruins and villages. The skulls beside a place show how hard it is. The farther from town, the harder and the richer. Each place can only be done once.')
       + sec('Fights in the wild', 'There is no crowd and no mercy. Whether a man who goes down lives or dies depends on luck and your medicus. Beasts never spare anyone.')
-      + sec('Home', 'While the arena is open, games are still held there every fifth week, and you miss them if you are not back at its door that week. <b>Go home</b> sends the column back to the gate by the shortest road; the arena is a step from it.')
+      + sec('Home', 'While the arena is open, games are still held there every thirteenth week, and you miss them if you are not back at its door that week. <b>Go home</b> sends the column back to the gate by the shortest road; the arena is a step from it.')
       + sec('The eagle', 'There is an old story in the province about a lost legion\'s eagle. Men who have a journey to make will tell you where they need to go.'),
     legend: () => `<div class="hsec wide"><h3>Styles</h3><div class="tri">${ic('str')} <b>Strength</b> <i>beats</i> ${ic('agi')} <b>Agility</b> <i>beats</i> ${ic('skl')} <b>Skill</b> <i>beats</i> ${ic('str')} <b>Strength</b></div></div>
       <div class="hsec wide"><h3>Grades of steel</h3><div class="grades">${RARITY.map((r, i) => `<span><span class="rar r${i}">${r}</span> ${MATERIAL[i]}</span>`).join('')}</div></div>
@@ -686,7 +686,7 @@ function renderTop() {
   const t = tier();
   const next = TIERS[t + 1] ? TIERS[t + 1].fame : FINAL_FAME;
   const shown = { den: tickNum('den', G.denarii), fame: tickNum('fame', G.fame) }; TICK.key = slot + ':' + (G.dynasty ? G.dynasty.gen : 0); TICK.day = G.day;      // the figures as they stand this instant, on their way to what they are
-  const dg = daysToGames(), net = stipend() - upkeep(), shut = arenaShut(), far = dg > GAMES_EVERY;      // far: the next games are past the next market week, so the days are run to that
+  const dg = daysToGames(), net = stipend() - upkeep(), shut = arenaShut(), far = dg > (daysToMarket() || MARKET_EVERY);      // far: the next games are past the next market week, so the days are run to that
   $('#topbar').innerHTML = `
     <h1 class="title">LUDUS MAGNUS${G.dynasty.gen > 1 ? ` <small${tip('dynasty')}>${ordinal(G.dynasty.gen)} generation</small>` : ''}</h1>
     <div class="stat"${tip('day')}><b>${ic('day')}${G.day}</b><span>Week<span class="season"> &middot; ${SEASONS[seasonNo(G.day)]}</span></span></div>
@@ -694,7 +694,7 @@ function renderTop() {
     <div class="stat"${tip('fame')}><b>${ic('fame')}<span id="tkFame">${shown.fame}</span><small>/${next}</small><span class="sr"> fame</span></b><span>${TIERS[t].name}</span></div>
     <div class="stat games${shut ? ' shut' : ''}"${tip('games')}><b>${ic('games')}${dg === 0 ? 'THIS WEEK' : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${shut ? 'Arena shut &middot; next games' : 'Next games'}</span></div>
     <button class="primary" data-act="endday"${tip('endday')}>End week<span class="key">E</span></button>
-    <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || GAMES_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? 'To market week' : 'To the games'}<span class="key">G</span></button>`;
+    <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || MARKET_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? 'To market week' : 'To the games'}<span class="key">G</span></button>`;
 
   $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip('Settings, saves, statistics of your house, and quitting.')}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip('Turns full screen on or off. Esc also leaves full screen.')}>${isFull() ? 'Leave full screen' : 'Full screen'}</button>` : ''}<button class="wide" data-act="help"${tip('Help: how the game works, and the keys. Key: H')}>Help</button><button class="wide" data-act="saves"${tip('saves')}>Saves</button>${volSlider('sound')}${volSlider('music')}`;
 }
@@ -744,7 +744,7 @@ function tabHome() {
 // A number is something that wants you: bouts to fight, a contract that asks for you by name, a perk to choose, a man
 // asking for the doctore's post. A '!' is only news: stock, offers or faces that have changed since you were last in.
 function villageMarks() {
-  const seen = G.seenAt || (G.seenAt = {}), last = G.day - G.day % GAMES_EVERY, here = typeof vil !== 'undefined' ? vil.inside : ui.tab;
+  const seen = G.seenAt || (G.seenAt = {}), last = G.day - G.day % MARKET_EVERY, here = typeof vil !== 'undefined' ? vil.inside : ui.tab;
   if (here) seen[here] = G.day;                                         // where you are, you have seen
   const fresh = k => last > 0 && (seen[k] || 0) < last, asking = k => !G.staff[k] && G.hires.some(h => h.role === k);
   const m = { arena: G.bouts ? G.bouts.filter(b => !b.done).length : 0, contracts: G.contracts.filter(c => c.asked).length };
@@ -2301,7 +2301,7 @@ function viewChronicle() {
   let rows = '', day = null;
   for (const e of pages[pg]) {
     if (e.d !== day) { day = e.d; const ago = G.day - e.d, P = G.dayPurse || {}, net = P[e.d] !== undefined && P[e.d - 1] !== undefined ? P[e.d] - P[e.d - 1] : null;
-      rows += `<div class="dayhead"><b>Week ${e.d}</b><span>${ago === 0 ? 'this week' : ago === 1 ? 'last week' : ago + ' weeks ago'}${gamesOn(e.d) ? ' &middot; a games week' : e.d > 0 && e.d % GAMES_EVERY === 0 ? ' &middot; market week' : ''}${net !== null ? ` &middot; <b class="num ${net < 0 ? 'bad' : net > 0 ? 'good' : 'dim'}"${tip('What the purse gained or lost over that whole week, everything counted.')}>${net > 0 ? '+' : ''}${net}</b> denarii` : ''}</span></div>`; }
+      rows += `<div class="dayhead"><b>Week ${e.d}</b><span>${ago === 0 ? 'this week' : ago === 1 ? 'last week' : ago + ' weeks ago'}${gamesOn(e.d) ? ' &middot; a games week' : e.d > 0 && e.d % MARKET_EVERY === 0 ? ' &middot; market week' : ''}${net !== null ? ` &middot; <b class="num ${net < 0 ? 'bad' : net > 0 ? 'good' : 'dim'}"${tip('What the purse gained or lost over that whole week, everything counted.')}>${net > 0 ? '+' : ''}${net}</b> denarii` : ''}</span></div>`; }
     rows += `<div class="entry ${e.k}">${e.t}</div>`;
   }
   const count = k => G.log.filter(e => e.k === k).length;
@@ -2619,7 +2619,7 @@ function outsideTold() {
       <li><b>Going into a place takes a week</b>, and so does making camp. Nobody trains out here. Marching tires the men; camp rests them.</li>
       <li><b>Every fit man fights</b> when there is a fight, and there is no crowd to spare the fallen: whether a man who goes down lives or dies depends on luck and your medicus.</li>
       <li><b>The skulls</b> beside a place show how hard it is. The country gets more dangerous the farther you go from home.</li>
-      <li><b>Games are still held at the arena</b> every fifth week, while it is open. If you are not back at its door that week, you miss them.</li>
+      <li><b>Games are still held at the arena</b> every thirteenth week, while it is open. If you are not back at its door that week, you miss them.</li>
       <li>Each place out in the country can only be done once. To go home, walk back into the town.</li></ul>${okBtn('March')}`);
   }
 }
@@ -2635,6 +2635,7 @@ function villageLeft() {
   SFX.ui('door'); SFX.music('wild');
   if (to && to.key !== 'gate') provBound(to.key, to.then);
   render();
+  if (from === 'arena' && typeof honeyAsk === 'function' && honeyAsk(true)) { save(); showEvent(); }      // the first games fought: the Magistrate is waiting outside (wilds.js)
   outsideTold();
 }
 // The men of yours a plan can be made for: beasts make none.
@@ -3305,7 +3306,7 @@ const ACTIONS = {
   skipdays() {
     if (G.over) { checkEnd(); return; }
     let n = 0;
-    do { endDay(); n++; } while (n < GAMES_EVERY && !isMarketDay() && !G.over && !G.pendingEvent && !G.reports.length);
+    do { endDay(); n++; } while (n < GAMES_EVERY && !isMarketDay() && !isGamesDay() && !G.over && !G.pendingEvent && !G.reports.length);
     ui.turnAt = performance.now();
     render();
     SFX.ui(G.ruin ? 'thud' : isGamesDay() ? 'herald' : 'day');

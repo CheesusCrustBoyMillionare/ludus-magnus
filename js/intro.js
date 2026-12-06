@@ -27,7 +27,7 @@ const CINE_OPENING = [
   { key: 'cine_pyre', force: { u: 0.675, weather: 'clear' }, alt: 'A pyre burning on a hill outside a town at dusk. Three men stand apart from it, one with a scroll.',
     text: () => 'Your uncle kept a school of gladiators for thirty years. When they burned him, the only men at the pyre were the ones he owed.' },
   { key: 'cine_letter', force: { u: 0.32, weather: 'clear' }, alt: 'A counting room. A dusty messenger stands at a table with a purse on it, and you are reading a letter.',
-    text: () => `He had no son. The letter that found you a month later left you everything that was his: the school, and a purse of ${G.dynasty.gen === 1 && G.day === 1 ? G.denarii : 250} denarii.` },
+    text: () => `He had no son. The letter that found you a month later left you everything that was his: the school, and a purse of ${G.dynasty.gen === 1 && G.day === 1 ? G.denarii : 500} denarii.` },
   { key: 'cine_road', force: { u: 0.42, weather: 'wind' }, alt: 'A paved road through dry country. You are walking it with a staff, a loaded mule behind you.',
     text: () => 'It was six days on the road, and you spent them reckoning what a school of gladiators might be worth.' },
   { key: 'cine_gate', force: { u: 0.625, weather: 'rain' }, alt: 'The wall of the school in the rain, towards evening. One leaf of the gate hangs from a single hinge, and there are holes in the roof.',

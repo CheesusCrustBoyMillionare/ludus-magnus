@@ -283,7 +283,7 @@ function mercyBonus() { return 0.04 * G.fac.infirmary + 0.03 * staffLvl('medicus
 // A petition spends favour for something now. One may be put to each patron between one games and the next, and only
 // by a house he knows well enough to listen to.
 const nextGames = () => { for (let d = G.day + 1; ; d++) if (gamesOn(d)) return d; };      // the next day there are games, after this week
-const nextMarket = () => G.day + (GAMES_EVERY - G.day % GAMES_EVERY);                    // the next market week, after this week
+const nextMarket = () => G.day + (MARKET_EVERY - G.day % MARKET_EVERY);                    // the next market week, after this week
 const hottestHouse = () => G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0];
 const PETITIONS = {
   magistrate: [
@@ -498,7 +498,8 @@ function migrate() {
     G.shuts = []; for (let a = MONTH + 1; a <= G.day; a += MONTH * 2) G.shuts.push([a, Math.min(a + MONTH, G.day + 1)]);
     G.arenaBuilt = tier();
   }
-  if (G.festival && !gamesOn(G.festival.day)) { G.festQueue = null; scheduleFestival(); }      // a festival promised for a day on which, now, there are no games
+  if (!G.cal13) { G.cal13 = 1; for (const H of G.houses || []) for (const g of H.roster || []) delete g.outUntil; }      // a save from when the games were every fifth week: nobody is kept from them by that count
+  if (G.festival && (!gamesOn(G.festival.day) || gamesNo(G.festival.day) % FEST_GAMES)) { G.festQueue = null; scheduleFestival(); }      // a festival promised for a day on which, now, there are no games
   for (const k in FACILITIES) if (G.fac[k] === undefined) G.fac[k] = 0;      // buildings added since this save was made
   if (G.regimen === undefined) G.regimen = 1;
   G.hires = G.hires || [];
@@ -574,7 +575,7 @@ function tier() {
   return t;
 }
 function capacity() { return 3 + 2 * G.fac.barracks; }
-// The calendar. There are games every fifth week, except while the arena is shut to be rebuilt: when the school's fame
+// The calendar. There are games every thirteenth week (and a market every fifth), except while the arena is shut to be rebuilt: when the school's fame
 // reaches a greater arena (TIERS), the old one is shut from the next day for a month while the new is raised. G.shuts
 // lists every time it has been shut, each as [the first day shut, the day it opens]; G.arenaBuilt is the greatest
 // arena that has been raised, so that fame lost and won back does not shut it twice.
@@ -582,13 +583,13 @@ const shutSpan = d => (G.shuts || []).find(s => d >= s[0] && d < s[1]);
 const arenaOpenOn = d => !shutSpan(d);                                            // is the arena open on this day?
 const gamesOn = d => d > 0 && d % GAMES_EVERY === 0 && arenaOpenOn(d);            // are there games on this day?
 const arenaShut = () => !arenaOpenOn(G.day);                                      // this week
-const isMarketDay = () => G.day % GAMES_EVERY === 0;
-const daysToMarket = () => isMarketDay() ? 0 : GAMES_EVERY - (G.day % GAMES_EVERY);
+const isMarketDay = () => G.day % MARKET_EVERY === 0;
+const daysToMarket = () => isMarketDay() ? 0 : MARKET_EVERY - (G.day % MARKET_EVERY);
 function isGamesDay() { return gamesOn(G.day); }
 function daysToGames() { for (let n = 0; n <= MONTH * 4; n++) if (gamesOn(G.day + n)) return n; return 0; }
 // Games weeks are numbered from the first: how many there have been by a given day, and the day the nth falls on (those
 // to come are counted as the calendar stands this week).
-const fifths = (a, b) => Math.max(0, Math.floor(b / GAMES_EVERY) - Math.floor((a - 1) / GAMES_EVERY));      // market weeks from a to b, both counted
+const fifths = (a, b) => Math.max(0, Math.floor(b / GAMES_EVERY) - Math.floor((a - 1) / GAMES_EVERY));      // the weeks games fall on, from a to b, both counted
 const gamesNo = d => (G.shuts || []).reduce((n, s) => n - fifths(s[0], Math.min(s[1] - 1, d)), Math.max(0, Math.floor(d / GAMES_EVERY)));
 const gamesDayNo = n => { let d = 0; for (let k = 0; k < n;) { d += GAMES_EVERY; if (gamesOn(d)) k++; } return d; };
 // The day the arena opens again, while it is shut (or is to be shut next week).
@@ -647,7 +648,7 @@ function welcome(g) {
 function newGame(dynasty, carried) {
   const D = dynasty || newDynasty(), lv = k => D.tree[k] || 0, has = b => D.boons.includes(b);
   G = {
-    v: 1, day: 1, denarii: 250 + 50 * lv('purse'), fame: 25 * lv('name'), nextId: 0, debtDays: 0,
+    v: 1, day: 1, denarii: 500 + 50 * lv('purse'), fame: 25 * lv('name'), nextId: 0, debtDays: 0,
     roster: [], market: [], bouts: null, log: [],
     fac: { barracks: lv('cells'), ground: lv('yard'), infirmary: 0, baths: 0, shrine: 0, stores: 0, stables: 0, eagle: 0 }, regimen: 1,
     ration: 1, pendingEvent: null, won: false, over: false, fallen: [],
@@ -685,7 +686,7 @@ function newGame(dynasty, carried) {
   initHouses(); genMarket(); genHires(); genSmith(); genContracts(); scheduleFestival();
   log(D.gen > 1
     ? `The old ludus is gone. You are its heir, the ${ordinal(D.gen)} of your house to keep a school, and you begin again with ${G.denarii} denarii.`
-    : 'You inherit a crumbling ludus, two fighters and a purse of 250 denarii.', 'gold');
+    : 'You inherit a crumbling ludus, two fighters and a purse of 500 denarii.', 'gold');
   save();
 }
 function ordinal(n) { return ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n] || n + 'th'; }
@@ -879,11 +880,15 @@ const ENEMY_BUDGET = [20, 30, 43, 55];
 const RIVAL_PEAK = 66;        // what the best man of a rival house trains to at the greatest arena: above its other men, below the Emperor's
 const FINAL_BUDGET = 72;      // the Emperor's champions: more than any man of the arenas (three times MADE_CAP), now that a skill can be trained past twenty
 const ENEMY_PERKS = [0, 1, 1, 2, 3];
-const PURSE = [70, 140, 180, 235];
-// What a contract's pay is reckoned from (jobs.js). It was the purse, until the arena came to be open the year round
-// and the purses of the two greater arenas were cut to answer it: the work pays what it always paid.
+// What a bout is worth at each arena. The games are a season apart (GAMES_EVERY), where they were every fifth week, and
+// a day of them is worth more: thirteen fifths of the fame, and about three and a half times the purse (what it took,
+// played out by tools/autoplay.js, for a careful school to win the campaign about as often as it did).
+const PURSE = [240, 475, 615, 800];
+// What a contract's pay is reckoned from (jobs.js), and a quest's and a bounty's (wilds.js). It was the purse, until the
+// arena came to be open the year round and the purses of the two greater arenas were cut to answer it: the work pays
+// what it always paid, whatever the games now pay.
 const WORK_BASE = [70, 140, 240, 340];
-const FAME = [10, 18, 28, 40];
+const FAME = [26, 47, 73, 104];
 const DIFF = {
   easy: { name: 'Favoured', stat: 0.85, purse: 0.7, fame: 0.7 },
   even: { name: 'Even match', stat: 1.0, purse: 1.0, fame: 1.0 },
@@ -918,7 +923,8 @@ const houseForm = (H, r) => { (H.form = H.form || []).push(r); if (H.form.length
 // ---- dealings ----
 // Once between each games you may have one dealing with each house: mend the quarrel with a gift, call their champion
 // out, buy one of their men from under them, or do them harm in the dark.
-const dealCycle = () => Math.floor(G.day / GAMES_EVERY);
+const dealCycle = () => Math.floor(G.day / MARKET_EVERY);
+const gamesCycle = () => Math.floor(G.day / GAMES_EVERY);      // which games a man is kept from (outUntil)
 // A house you have no quarrel with will let your men train against theirs for a fee: a day at what that house does
 // best. What each teaches follows its way of fighting.
 const SPAR_FEUD = 25, SPAR_STAT = { butchers: 'str', savage: 'str', quick: 'agi', fanatics: 'skl', wealthy: 'skl' };
@@ -996,7 +1002,7 @@ function houseDeal(H, kind, gid) {
   G.denarii -= cost;                           // sabotage
   if (chance(0.65)) {
     const c = houseChampion(H); H.prestige = Math.max(0, H.prestige - (20 + tier() * 10));
-    if (c) c.outUntil = dealCycle() + 1;
+    if (c) c.outUntil = gamesCycle() + 1;
     return { ok: true, text: `Something in the stew, a cut girth, a word in the wrong ear. ${c ? `${c.name}, their best man, will not fight at the next games, and t` : 'T'}he town is laughing at ${def.name}.` };
   }
   favor('magistrate', -10); feud(H, 25); G.fame = Math.max(0, G.fame - 5);
@@ -1141,7 +1147,7 @@ function houseMove() {
     H.prestige += 12;
     text = `gave the Magistrate a dinner the town is still talking about, and stands the higher for it`;
   } else {
-    H.prestige = Math.max(0, H.prestige - 12); const c0 = houseChampion(H), c = c0 && !isWanted(c0) ? c0 : null; if (c) c.outUntil = dealCycle() + 1;      // a man one of yours has sworn to meet is never kept from the sand by it
+    H.prestige = Math.max(0, H.prestige - 12); const c0 = houseChampion(H), c = c0 && !isWanted(c0) ? c0 : null; if (c) c.outUntil = gamesCycle() + 1;      // a man one of yours has sworn to meet is never kept from the sand by it
     text = `has fever in its barracks, and lost a week's training to it${c ? `. ${c.name}, their best man, will not fight at the next games` : ''}`;
   }
   const move = { d: G.day, h: H.id, text };
@@ -1556,8 +1562,8 @@ function storyAfterBout(g, f, foes, win, bout, lines) {
 
 const round5 = v => Math.round(v / 5) * 5;
 
-// The festival to come, and the two after it: the town knows its calendar. A festival is every third games week (which is
-// every fifteenth day while the arena is open, and none at all while it is shut for building), and every other one the tournament.
+// The festival to come, and the two after it: the town knows its calendar. A festival is every second games week (which is
+// every twenty-sixth week while the arena is open, and none at all while it is shut for building), and every other one the tournament.
 const FEST_GAMES = FESTIVAL_EVERY / GAMES_EVERY;
 function festType(day, prev) {
   if (gamesNo(day) % (FEST_GAMES * 2) === 0) return 'tourney';
@@ -2030,7 +2036,7 @@ function genBouts() {
   const sizes = t === 0 ? [1, 1, 1] : t === 1 ? [1, 1, 2] : t === 2 ? [1, 2, 2, 3] : [1, 2, 3, 3];
   if (G.patrons.magistrate >= 60) sizes.push(t >= 1 ? 2 : 1);
   const diffs = ['easy', 'even', 'hard', 'even', 'hard'];
-  for (const H of G.houses) for (const g of H.roster) if (g.outUntil !== undefined) { if (g.outUntil >= dealCycle()) booked.add(g.id); else delete g.outUntil; }
+  for (const H of G.houses) for (const g of H.roster) if (g.outUntil !== undefined) { if (g.outUntil >= gamesCycle()) booked.add(g.id); else delete g.outUntil; }
   // a house you have called out sends its best man to answer
   for (const H of G.houses) {
     if (!H.called) continue;
@@ -2260,22 +2266,23 @@ function endDay() {
     G.fame = Math.max(0, G.fame - 5);
     log(`${was} did not appear to defend the championship. ${foe ? `It passes to ${foe.name} of ${lapsed.house} without a blow struck.` : 'It stands empty.'}`, 'bad');
   }
+  if (typeof honeyAsk === 'function') honeyAsk();      // (the Magistrate, if the school fought its first games and never came out at the arena's door: wilds.js)
   closeCard();
   arenaHold();
   G.day++;
   if (G.festival.day < G.day) scheduleFestival();
   if (typeof rollAsks === 'function') rollAsks();      // somebody new at the fountain, perhaps (wilds.js)
   if (G.festival.day - G.day === 5) log(`Heralds cry it through the town: ${FESTIVALS[G.festival.type].name}, in five weeks.`, 'gold');
-  // Every fifth week is market week; unless the arena is shut for building, it is a games week as well.
+  // Every fifth week is market week; every thirteenth, unless the arena is shut for building, a games week.
   if (isMarketDay()) for (const k in G.patrons) G.patrons[k] = Math.max(0, G.patrons[k] - 1);
   if (isGamesDay()) { genRequest(); genBouts(); checkWishes(); } else { G.bouts = null; G.tourney = null; }
   if (isMarketDay()) {
     genMarket(); genHires(); genSmith(); genContracts(); postBounty();
     (G.annals = G.annals || []).push({ d: G.day, f: G.fame, c: G.denarii, w: G.tally.wins, l: G.tally.losses }); if (G.annals.length > 80) G.annals.shift();      // where the house stood, each market week
-    if (isGamesDay()) log(G.field ? `Games are held this week at the ${TIERS[tier()].name}, and your school is out in the country.` : `Games are held this week at the ${TIERS[tier()].name}. Fresh stock at the market.`, G.field ? 'bad' : 'gold');
-    else log('Market week. The arena is shut for the building, but there is fresh stock at the market and new work on the board.', 'gold');
+    if (!isGamesDay()) log(arenaShut() ? 'Market week. The arena is shut for the building, but there is fresh stock at the market and new work on the board.' : 'Market week. There is fresh stock at the market and new work on the board.', 'gold');
   }
-  if ((G.shuts || []).some(s => s[1] === G.day)) log(`The scaffolding is down, and the ${TIERS[tier()].name} opens this week: games every fifth week, as before.`, 'gold');
+  if (isGamesDay()) log(G.field ? `Games are held this week at the ${TIERS[tier()].name}, and your school is out in the country.` : `Games are held this week at the ${TIERS[tier()].name}.${isMarketDay() ? ' Fresh stock at the market.' : ''}`, G.field ? 'bad' : 'gold');
+  if ((G.shuts || []).some(s => s[1] === G.day)) log(`The scaffolding is down, and the ${TIERS[tier()].name} opens this week: games every thirteenth week, as before.`, 'gold');
 
   if (houseEmpty()) beginRuin('empty');
   if (!G.over && !G.ruin) jobsTick();

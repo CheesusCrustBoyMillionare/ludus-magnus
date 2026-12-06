@@ -500,7 +500,7 @@ function postBounty(force) {
   }
   if (!spot) return null;
   const kind = chance(0.6) ? 'outlaws' : 'beast', bt = wildTier(spot.x, spot.y);
-  G.bounty = { kind, name: pick(BOUNTY_NAMES[kind]), x: spot.x, y: spot.y, tier: bt, pay: round5(40 * bt + PURSE[tier()] * 0.6), until: G.day + 20, region: wildRegion(spot.x, spot.y) };
+  G.bounty = { kind, name: pick(BOUNTY_NAMES[kind]), x: spot.x, y: spot.y, tier: bt, pay: round5(40 * bt + WORK_BASE[tier()] * 0.6), until: G.day + 20, region: wildRegion(spot.x, spot.y) };
   wildMark('bounty', 'bounty');
   log(`The Magistrate posts a bounty: ${G.bounty.pay} denarii for ${G.bounty.name}, last seen in ${G.bounty.region}. It stands for twenty weeks.`, 'gold');
   return G.bounty;
@@ -1567,16 +1567,16 @@ const errandSuits = (need, tier, mine) => need <= mine * SUIT_HARD && (need >= m
 // this week. A matter asked for by name (the next part of something begun, or one made for an event) always comes.
 function errandNew(only, giver) {
   const mine = schoolMight(), want = clamp(fitTier(mine) - (chance(0.3) ? 1 : 0), 1, 5), taken = asksNow().concat(errands()).map(q => q.tpl), M = wildMap();
-  const keys = Object.keys(ERRANDS).filter(k => (only ? k === only : !ERRANDS[k].chain) && !taken.includes(k) && !(ERRANDS[k].relic && (M.relics.includes(ERRANDS[k].relic) || G.armoury.some(it => it.relic === ERRANDS[k].relic))));
+  const keys = Object.keys(ERRANDS).filter(k => (only ? k === only : !ERRANDS[k].chain && !ERRANDS[k].own) && !taken.includes(k) && !(ERRANDS[k].relic && (M.relics.includes(ERRANDS[k].relic) || G.armoury.some(it => it.relic === ERRANDS[k].relic))));
   // the unique pieces are spoken of less often than ordinary work, and only once the school can get there
   const pool = keys.filter(k => !ERRANDS[k].relic || only || (chance(0.3) && (landmarkAt(ERRANDS[k].marks[0]) ? wildTier(landmarkAt(ERRANDS[k].marks[0]).x, landmarkAt(ERRANDS[k].marks[0]).y) : 9) <= tier() + 3));
   if (!pool.length) return null;
   const make = (tpl, spot) => {
     const T = ERRANDS[tpl], kind = giver ? giver.kind : pick(T.givers), Gv = GIVERS[kind], t = spot.t;
-    // a quest far out costs a games week, so it is paid about what that day would have brought
+    // a quest is paid by its country, and by what work pays a school of this standing (WORK_BASE)
     const q = { id: ++G.nextId, tpl, mark: spot.m, x: spot.p.x, y: spot.p.y, tier: t, giver: giver ? { kind: giver.kind, name: giver.name } : { kind, name: pick(Gv.names) }, step: 0,
       boss: T.keeper || (T.boss ? (L => { const free = L.filter(n => !G.roster.some(g => g.name === n)); return pick(free.length ? free : L); })(QUEST_NAMES[T.boss === 'great' ? greatKind(t) : T.boss]) : null),      // never the name of a man who has since sworn to you
-      pay: round5(((80 + 60 * t) * rand(0.9, 1.2) + PURSE[tier()]) * (T.pay || 1)), fame: t + (T.fame || 0), leaves: G.day + 3, days: 10 + t * 3, relic: T.relic || null };
+      pay: round5(((80 + 60 * t) * rand(0.9, 1.2) + WORK_BASE[tier()]) * (T.pay || 1)), fame: t + (T.fame || 0), leaves: G.day + 3, days: 10 + t * 3, relic: T.relic || null };
     if (T.type === 'rescue') { const s2 = T.marks2.map(m => ({ m, p: landmarkAt(m) })).filter(o => o.p && o.m !== q.mark); if (!s2.length) return null; const o = pick(s2); q.mark2 = o.m; q.x2 = o.p.x; q.y2 = o.p.y; q.tier = clamp(Math.max(t, wildTier(o.p.x, o.p.y) - 1), 1, 5); }
     q.need = errandMight(q);
     return q;
@@ -1665,7 +1665,7 @@ function errandPay(id, refuse) {
   G.owed = owed().filter(o => o !== q);
   if (refuse) { G.fame += q.owedFame + 2; G.roster.forEach(g => { g.morale = clamp(g.morale + 3, 0, 100); }); lines.push(`You refuse the money and tell ${q.giver.name} to keep it. The whole town hears of it by nightfall: <b class="num">+${q.owedFame + 2}</b> fame. Your own men respect you for it: morale +3.`); }
   else { G.denarii += q.owedPay; G.fame += q.owedFame; lines.push(`You are paid <b class="gold num">${q.owedPay}</b> denarii, and gain <b class="num">+${q.owedFame}</b> fame.`); }
-  if (T.favor) { favor(T.favor[0], T.favor[1]); lines.push(`${PATRONS[T.favor[0]].name} hears of it: favour +${T.favor[1]}.`); }
+  if (T.favor) { favor(T.favor[0], T.favor[1]); lines.push(`${PATRONS[T.favor[0]].name} ${q.giver.kind === T.favor[0] ? 'is pleased' : 'hears of it'}: favour +${T.favor[1]}.`); }
   if (T.next && !asksNow().some(a => a.tpl === T.next) && !errands().some(e => e.tpl === T.next)) {      // and there is more
     const nx = errandNew(T.next, q.giver);
     if (nx) { if (nx.tier < q.tier) { nx.pay += 60 * (q.tier - nx.tier); nx.fame += q.tier - nx.tier; nx.tier = q.tier; }      // what follows is never easier than what came before, wherever it lies
@@ -1685,7 +1685,7 @@ Object.assign(WILD_WINS, {
 // For an event to be raised there must be such a matter in hand; if there is none, one is made (as the bounty is).
 function errandEnsure(kind) {
   const find = () => errandSites().find(x => x.kind === 'errand_' + kind);
-  if (!find()) { const key = Object.keys(ERRANDS).find(k => { const T = ERRANDS[k]; return !T.relic && !errands().some(q => q.tpl === k) && (kind === 'clue' ? T.type === 'rescue' : T.type === kind); }), q = key && errandNew(key); if (q) { q.until = G.day + q.days; errands().push(q); wildMark('e' + q.id, 'quest'); } }
+  if (!find()) { const key = Object.keys(ERRANDS).find(k => { const T = ERRANDS[k]; return !T.relic && !T.own && !errands().some(q => q.tpl === k) && (kind === 'clue' ? T.type === 'rescue' : T.type === kind); }), q = key && errandNew(key); if (q) { q.until = G.day + q.days; errands().push(q); wildMark('e' + q.id, 'quest'); } }
   const st = find(); return st ? { sid: st.id } : {};
 }
 const errandC = c => errandOf(c.sid) || { tpl: 'wolves', mark: 'this place', mark2: 'that place', tier: 1, pay: 0, fame: 0, giver: { name: 'Nobody', kind: 'shepherd' }, gone: true };
@@ -1775,6 +1775,35 @@ for (const k in ERRANDS) {
 }
 for (const id in ERRAND_EVENTS) Object.assign(ERRAND_EVENTS[id], id === 'errandOffer' || id === 'errandThanks' ? { auto: true } : { auto: true, wild: true });
 Object.assign(EVENTS, ERRAND_EVENTS);
+
+// ---------- the Magistrate's honey ----------
+// The first games the school fights at, the Magistrate is waiting outside the arena when it comes out (villageLeft, in
+// main.js; or, if it never comes out by that door, at the week's end), and wants a jar of honey from the bee garden:
+// the first thing anybody asks of the school out in the province, and a short walk. Refused for the moment, he is at
+// the fountain with the others for five weeks. It is asked once (G.honeyAsked: the week it was), and by him alone
+// (own: nobody else brings it to the fountain).
+GIVERS.magistrate = { what: 'who stages the games', names: ['The Magistrate'], tunic: '#7a2a8a', hair: '#8a8a8a', skin: '#e3b48f' };
+ERRANDS.honey = { type: 'give', own: true, verb: 'Ask her for a jar, in his name', givers: ['magistrate'], marks: ['The bee garden'], favor: ['magistrate', 8], fame: 1, pay: 0.5,
+  title: () => 'Honey for the Magistrate',
+  ask: q => `"You will be taking them out into the country now. They all do, after their first games. Then you can do something for me on the way. The woman who keeps ${lower(q.mark)} sells her honey to the governor and to nobody else, and she has sent my steward home twice with an empty jar. She will not send away a man who walks in with a school of gladiators behind him. Bring me a jar of it. There are ${q.pay} denarii in it for you, and I remember who does me a kindness."`,
+  at: q => `You have reached ${lower(q.mark)}. Albia the beekeeper hears whose table the honey is wanted for, and goes on with her work for some time before she answers. "So he sends gladiators now," she says. "Well. It is an improvement on the steward."`,
+  won: () => 'She cuts a comb into a jar, ties a cloth over the mouth of it, and puts it into your hands. "Tell him it is the governor\'s honey, and that he may explain it to the governor."' };
+function honeyAsk(outside) {
+  if (G.honeyAsked || G.over || G.ruin || !isGamesDay() || !(G.bouts || []).some(b => b.res) || (outside && !G.field)) return false;
+  const c = EVENTS.magistrateHoney.make();
+  if (!c.a) return false;
+  G.honeyAsked = G.day;
+  raiseEvent('magistrateHoney', c);
+  return true;
+}
+EVENTS.magistrateHoney = { title: 'Outside the arena', auto: true, can: () => true,
+  make: () => { const q = asksNow().find(a => a.tpl === 'honey') || errandNew('honey', { kind: 'magistrate', name: 'The Magistrate' }); if (q && !asksNow().includes(q)) { q.leaves = G.day + 5; asksNow().push(q); } return { a: q ? q.id : 0 }; },
+  text: c => { const q = asksNow().find(a => a.id === c.a); if (!q) return 'The Magistrate\'s litter has gone.'; const T = ERRANDS[q.tpl], won = (G.bouts || []).some(b => b.res && b.res.win);
+    return `The crowd is still coming out past you when a litter is set down before the arena's door, and <b>the Magistrate</b> gets out of it, with a clerk at his elbow. He watched your men today${won ? ', and says they will do' : ', and is kind enough not to speak of it'}. ${T.ask(q)}<br><br><small style="color:#5a4326">The place is ${lower(q.mark)}, in ${wildRegion(q.x, q.y)}, out along the road from here. Danger: <span class="bad">${skulls(q.tier)}</span>. It must be done within ${q.days} weeks.</small>`; },
+  opts: [
+    { label: () => 'Tell him he shall have it', ok: c => errands().length < 3 && !!asksNow().find(a => a.id === c.a), run: c => { const q = errandTake(c.a); return q ? `He nods, as a man does who was not expecting any other answer, and gets back into his litter. The place is now marked on your map of the province: <b>${q.mark}</b>. You have ${q.days} weeks to do it.` : 'The matter could not be agreed.'; } },
+    { label: () => 'Ask for time to think on it', run: () => 'He raises an eyebrow. "Think, then. You will find me by the fountain in the square, for the next five weeks. After that I shall have found somebody who thinks faster."' },
+  ] };
 // What is said first when the lanista walks up to the fountain: the next person waiting.
 // i: which of those standing there (as fountainFolk lists them); with none named, whoever is first.
 function fountainTalk(i) {

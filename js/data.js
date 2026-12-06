@@ -182,10 +182,11 @@ const FINAL_FAME = 1100;
 // To be beaten before the Emperor is not forgotten: the summons is withdrawn, and has to be earned again. (Without this
 // the quickest way to win was to go up for it every games week at any odds: see tools/race.js, the plan finalBold.)
 const FINAL_LOSS = 120, FINAL_WAIT = 20;      // fame lost, and days before Rome will send again
-const GAMES_EVERY = 5;
-// Every fifth week is market week (the dealer, the smith, the hiring hall and the board of work all change), and a games
-// week too, unless the arena is shut. It is shut for thirty weeks each time the school's fame reaches a greater arena, while
-// that arena is built (see arenaHold, in sim.js).
+const GAMES_EVERY = 13, MARKET_EVERY = 5;
+// There are games every thirteenth week, once a season, unless the arena is shut. It is shut for thirty weeks each time
+// the school's fame reaches a greater arena, while that arena is built (see arenaHold, in sim.js). Every fifth week is
+// market week (the dealer, the smith, the hiring hall and the board of work all change), whatever the arena is doing.
+// (The two went together, every fifth week, until the games were put a season apart.)
 const MONTH = 30;                 // the weeks the arena is shut for (the name is from when a turn was a day)
 const SEASON = 13;                // weeks to a season: four seasons to a year of fifty-two, beginning in spring (seasonNo, in sim.js)
 
@@ -298,7 +299,7 @@ const BEASTS = {
           shield: null, weapon: 'claws', bias: { str: 4, agi: 1, skl: 1 }, hpMult: 1.25, budget: 1.1, pw: 1.0 },
 };
 
-const FESTIVAL_EVERY = 15;
+const FESTIVAL_EVERY = 26;      // every second games
 const FESTIVALS = {
   hunt:    { name: 'The Beast Hunt', blurb: 'Animals from across the empire are loosed on the sand. Beasts never yield and never spare a man, and the crowd adores a man who kills one.' },
   melee:   { name: 'The Great Melee', blurb: 'A battle restaged with live steel: four or five a side against a single rival house.' },
