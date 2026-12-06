@@ -144,6 +144,10 @@ function drawPlace(cv, T, tab) {
   const wetGround = y => { wetDone = true; if (scene.indoor) return; if (wx.wet > 0) R(0, y, 590, 190 - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(2)); };
   // Somebody walking by along y: where a table, a fountain or a cart stands in his way he bears round the front of it.
   const inWay = typeof guestRects === 'function' ? guestRects(tab) : [];
+  // Those who walk through a place go round the front of whatever stands in their way (walkY), so they are painted when
+  // the place has painted everything that stands in it (walkers: below, after scene.draw), the furthest of them first,
+  // and not where the place happened to ask for them: or a fountain they are walking in front of would be over them.
+  const walkers = [];
   const walkY = (x, y) => { let out = y; for (const r of inWay) { if (y < r[1] || y >= r[3]) continue; const dx = x < r[0] - 6 ? r[0] - 6 - x : x > r[2] + 6 ? x - r[2] - 6 : 0; if (dx < 26) { const k = 1 - dx / 26, e = k * k * (3 - 2 * k); out = Math.max(out, Math.round(y + (Math.min(186, r[3] + 1) - y) * e)); } } return out; };
   const E = {
     T, R, sky, wx, night: sky.night, games: isGamesDay(), folk, snow: snowK, season: SE, key: tab,
@@ -154,9 +158,9 @@ function drawPlace(cv, T, tab) {
     // a person on the street, feet at x, y; d is 1 facing right, -1 left
     P: (x, y, d, o) => person(Math.round(x), Math.round(y), d, Object.assign({ tunic: '#8a4a3a' }, o)),
     // someone walking the length of the picture and coming round again
-    walker: (i, y, speed, o) => { if (sky.night > 0.6 && i > 0) return; const x = (((i * 137 + T * speed) % 660) + 660) % 660 - 35, lap = Math.floor((i * 137 + T * speed) / 660), k = Math.abs(i * 5 + lap * 3) % 8, carry = (o && o.item) || sky.night > 0.6 ? {} : k === 1 ? { item: 'basket' } : k === 3 ? { item: 'jar' } : k === 5 ? { item: 'sack' } : {}; person(Math.round(x), walkY(x, y), speed > 0 ? 1 : -1, Object.assign({ tunic: '#8a4a3a', moving: true, walk: T * 9 + i }, o, carry)); },      // some of them are carrying something home, and not the same thing each time they come by. After dark all but one have gone in, as on the map of the town, and he carries nothing
+    walker: (i, y, speed, o) => { if (sky.night > 0.6 && i > 0) return; const x = (((i * 137 + T * speed) % 660) + 660) % 660 - 35, lap = Math.floor((i * 137 + T * speed) / 660), k = Math.abs(i * 5 + lap * 3) % 8, carry = (o && o.item) || sky.night > 0.6 ? {} : k === 1 ? { item: 'basket' } : k === 3 ? { item: 'jar' } : k === 5 ? { item: 'sack' } : {}; walkers.push([Math.round(x), walkY(x, y), speed > 0 ? 1 : -1, Object.assign({ tunic: '#8a4a3a', moving: true, walk: T * 9 + i }, o, carry)]); },      // some of them are carrying something home, and not the same thing each time they come by. After dark all but one have gone in, as on the map of the town, and he carries nothing
     sign: (x, y, text, gold) => { if (!(typeof cineOn === 'function' && cineOn())) late.push(() => sceneSign(ctx, x, y, text, gold)); },      // (shown in a run of pictures, intro.js, a place has nothing written over it)
-    lamp: (x, y) => lamps.push([x, y]),
+    lamp: (x, y, foot) => lamps.push([x, y, foot === undefined ? y : foot]),      // (foot: how far down the picture the thing that carries it stands, if that is lower than the flame: a lamp on a post)
     glow: (x, y, r) => glows.push([x, y, r]),            // a lit window or doorway out of doors: the dark of the hour is laid over the whole place, and takes the light out of it; this is its glow, put back over the dark
     fire: (x, y, r) => fires.push([x, y, r]),            // a hearth: it lights the room about it, and flickers
     shaft: pts => shafts.push(pts),                      // daylight (or the moon) coming in: the four corners of where it falls, from the opening round to the floor
@@ -225,6 +229,8 @@ function drawPlace(cv, T, tab) {
     }
   }
   scene.draw(E);
+  walkers.sort((a, b) => a[1] - b[1]);
+  for (const [wx0, wy0, wd, wo] of walkers) { const stood = folk.slice(); person(wx0, wy0, wd, wo); for (const [px, py, pd, po] of stood) if (py > wy0 && py - wy0 < 40 && Math.abs(px - wx0) < 20) E.again(px, py, pd, po); }      // (and whoever stands nearer than he passes, and across him, is drawn again over him)
   if (snowK > 0.03) { const caps = placeSnowCaps(placeLayer, [tab, cv.width, G.day, typeof tier === 'function' ? tier() : 0].join(), T); if (caps) { ctx.globalAlpha = snowK; ctx.drawImage(caps, 0, 0, 590, caps.height); ctx.globalAlpha = 1; } }
   // and the master of the house, if he has come in. He is drawn where he stands in the depth of the picture: over
   // whoever is further off, under whoever is nearer; and after the dog, the children and the pigeons that go along the
@@ -270,8 +276,12 @@ function drawPlace(cv, T, tab) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(placeLayer, 0, 0);
   ctx.setTransform(S, 0, 0, S, 0, 0);
   // lamps and torches: lit when it grows dark, and always under a roof
-  if (la > 0) for (const [lx, ly] of lamps) {
-    ctx.globalAlpha = la; E.flame(lx, ly, 5);
+  // (The flame is set down after the dark of the hour, so that it is not dimmed by it; so whoever stands nearer than
+  // the lamp, and across its flame, is cut out of it, as he is out of what is written over the picture: signsBegin.)
+  if (la > 0) for (const [lx, ly, lf] of lamps) {
+    const near = (sceneBodies || []).filter(([bx, by]) => by > lf && by - 40 < ly && Math.abs(bx - lx) < 11);
+    if (near.length) { ctx = signsBegin(main); ctx.globalAlpha = la; E.flame(lx, ly, 5); ctx.globalAlpha = 1; ctx = signsEnd(main, ctx, near); }
+    else { ctx.globalAlpha = la; E.flame(lx, ly, 5); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
     ctx.globalCompositeOperation = 'source-over'; sceneGlow(ctx, lx, ly - 4, 30, '255,170,80', 0.4 * la); if (!scene.indoor) sceneMoths(ctx, T, lx, ly - 6, la);
     if (scene.indoor) for (let q = 0; q < 4; q++) { const an = T * (0.25 + q * 0.07) + lx + q * 1.7, mx = lx + Math.cos(an) * (8 + q * 5), my = ly - 6 + Math.sin(an * 1.3) * (6 + q * 3); ctx.fillStyle = `rgba(255,236,190,${(0.25 + 0.2 * Math.sin(T * 1.1 + q + lx)).toFixed(3)})`; ctx.fillRect(Math.round(mx), Math.round(my), 1, 1); }      // dust turning in the lamplight
@@ -327,7 +337,7 @@ function drawPlace(cv, T, tab) {
   if (!scene.indoor) { if (!wetDone) wetGround(120); sceneWhite(ctx, 590, 122, 68, wx.white * 0.2); sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(1)); sceneSnow(ctx, 590, 190, T, wx.snow); sceneStorm(ctx, 590, 190, T, wx); sceneAir(ctx, T, sky, wx, 128, true); sceneWet(ctx, T, sky, wx, 128, lamps, [], true, folk); }
   if (town && tab !== 'arena' && E.games) sceneBunting(ctx, T, 40, 550, 44, wx);
   if (!scene.indoor) sceneGrade(ctx, sky, wx);
-  ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx);      // (what is written over the place, behind whoever stands in it)
+  { const bodies = sceneBodies || []; sceneBodies = null; ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx, bodies); }      // (what is written over the place, behind whoever stands in it)
   sceneVignette(ctx, 590, 190, scene.indoor ? 0.42 : 0.3);
   placeLit[tab] = { lamps, fires, shafts };      // (where its lights are, for the shadows of its people the next time it is drawn: castOf)
 }
@@ -862,7 +872,8 @@ const PLACE_SCENES = {
       for (let i = 0; i < 4; i++) R(lx + 3 + i * 5, 101, 2, 2, '#d0a648'); }
     R(290, 108, 2, 4, '#d0a648'); R(298, 108, 2, 4, '#d0a648'); R(290, 111, 2, 1, '#8f6e2a'); R(298, 111, 2, 1, '#8f6e2a');
     R(264, 122, 62, 2, '#b3a584'); R(264, 122, 62, 1, '#d2c6a8');
-    for (const x of [236, 344]) E.column(x, 66, 54);
+    for (const x of [238, 346]) E.column(x, 73, 47);      // the two columns of the porch: they carry the beam the balcony stands on (below)
+    R(233, 66, 125, 3, '#ddd2b6'); R(233, 66, 125, 1, '#f4ecd8'); R(233, 69, 125, 1, 'rgba(0,0,0,.18)');
     E.paving(124, '#d8c9a8', '#c4b490');
     R(250, 150, 90, 18, '#b8ab94');
     if (sceneSeason() === 3) { R(254, 153, 82, 12, '#c6d9e6'); R(254, 153, 82, 1, '#eef5f9'); R(262, 157, 22, 1, '#a9c3d6'); R(283, 158, 9, 1, '#a9c3d6'); R(306, 161, 18, 1, '#a9c3d6'); R(296, 155, 12, 1, '#f6fafc'); R(270, 162, 9, 1, '#f6fafc'); }      // in winter it is frozen over, as the town's pond is: grey ice, a crack or two, and where the light lies on it
@@ -891,7 +902,7 @@ const PLACE_SCENES = {
     // antefixes along the eaves, a vine up the corner, a balcony over the door
     for (let x = 46; x < 546; x += 18) R(x, 57, 3, 3, '#d06a3e');
     for (let q = 0; q < 26; q++) { const vx = 60 + Math.round(Math.sin(q * 0.9) * 3); if (E.season === 3) { R(vx, 122 - q * 2, 1, 2, '#6b4f2c'); continue; } R(vx, 122 - q * 2, 2, 2, seasonHex(q % 3 ? '#4f7a3a' : '#6f8f48', E.season)); if (q % 5 === 2 && E.season >= 1) R(vx + 2, 121 - q * 2, 2, 2, '#7a2a8a'); }      // (the vine: in leaf from spring, its grapes in summer and autumn, a bare stem in winter)
-    R(262, 64, 66, 3, '#8a6a3a'); for (let x = 264; x < 328; x += 6) R(x, 60, 1, 4, '#6b4f2c'); R(262, 59, 66, 1, '#a8834a');
+    R(233, 63, 125, 3, '#8a6a3a'); for (let x = 235; x < 357; x += 6) R(x, 60, 1, 3, '#6b4f2c'); R(233, 59, 125, 1, '#a8834a');      // (the balcony: from column to column, on the beam they carry)
     // those looking for a place wait along the wall
     { const seek = (G.hires || []).filter(h => h.role !== 'faber' && h.role !== 'doctore').length;
       R(108, 122, 60, 3, '#7a5a34'); R(112, 125, 2, 5, '#5e4426'); R(162, 125, 2, 5, '#5e4426');
@@ -911,7 +922,7 @@ const PLACE_SCENES = {
       E.sign(x + 14, 110, `GRANARY ${E.pips(gl, 3)}`, gl >= 3); }
     E.sign(470, 28, `THE TABLE: ${RATIONS[G.ration].name.toUpperCase()}`);
     if (G.denarii >= 0) { const net = stipend() - upkeep(); E.sign(392, 108, `${net >= 0 ? '+' : ''}${net} A WEEK`, net >= 0); }
-    for (const tx of [227, 361]) { R(tx - 1, 106, 3, 8, '#2e2620'); R(tx, 99, 2, 10, '#6b4a28'); R(tx, 99, 1, 10, '#8a6234'); R(tx - 2, 104, 5, 1, '#2e2620'); R(tx - 2, 97, 5, 3, '#3a2e26'); R(tx - 2, 97, 5, 1, '#5a4a3e'); E.lamp(tx + 1, 97); }      // a torch in an iron bracket on the wall to each side of the door, lit at dusk
+    for (const tx of [228, 362]) { R(tx - 1, 106, 3, 8, '#2e2620'); R(tx, 99, 2, 10, '#6b4a28'); R(tx, 99, 1, 10, '#8a6234'); R(tx - 2, 104, 5, 1, '#2e2620'); R(tx - 2, 97, 5, 3, '#3a2e26'); R(tx - 2, 97, 5, 1, '#5a4a3e'); E.lamp(tx + 1, 97); }      // a torch in an iron bracket on the wall to each side of the door, lit at dusk
   } },
 
   // ---- the record house: shelves that fill as your chronicle grows ----

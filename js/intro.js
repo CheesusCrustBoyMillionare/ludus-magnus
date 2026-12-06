@@ -71,7 +71,7 @@ const CINE_SUMMONS = [
 // empty), and the man who was got out, if one was. Those are kept with the family (G.dynasty.fell) when it happens, so
 // that it can be shown again; an older save that fell before this was written is told the commoner story.
 function cineFallList() {
-  const D = G.dynasty || {}, F = D.fell || {}, empty = F.why === 'empty', out = [];
+  const D = G.dynasty || {}, F = D.fell || {}, empty = F.why === 'empty' || F.why === 'field', out = [];      // (a house whose lanista did not come back from the province is shut up as an empty one is)
   if (F.man) out.push({ key: 'cine_postern', force: { u: 0.84, weather: 'clear' }, alt: 'The back wall of the school by night. A small door stands open on a lit kitchen; a man with a bundle is crossing to a cart under the cypresses, and somebody holds a lantern for him.',
     text: () => `${empty ? 'Before the gate was chained' : 'The night before they came'}, one man went out by the kitchen gate: ${F.man}, with nothing on him but what he knew.` });
   out.push(empty

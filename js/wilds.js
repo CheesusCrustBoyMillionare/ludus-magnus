@@ -910,6 +910,7 @@ function applyWildResult(B) {
   const day = F.day;
   G.field.fight = null;
   if (houseEmpty()) beginRuin('empty');
+  else if (dead.length && !G.roster.some(g => !g.away)) beginRuin('field');      // every man who marched out is dead on the road, and the lanista with them: the house passes to an heir (sim.js)
   if (day && !G.over && !G.ruin) fieldDay('march');
   save();
   return { win, lines };
@@ -1241,11 +1242,16 @@ function eagleLead() {
 // =====================================================================================================
 const LANDMARKS = ['The great oak', 'A villa in its garden', 'The old arch', 'The wine press', 'The fallen colossus', 'An old battlefield', 'The bee garden', 'The mill', 'A wreck on the strand', 'The beacon', 'The bones of a whale', "The fishers' huts", 'The charcoal burners', "The hunters' lodge", 'A burnt village', 'The great quarry', 'The lime kiln', 'The unfinished columns', 'The watchtower', 'The hot spring', 'The eagle rock', 'The ring of stones', "The giant's table", 'The needle', 'The drowned temple', 'The causeway', 'The bog oak', 'The huts on stilts', 'The wolf stone', "The shepherds' fold", 'The gallows', 'The broken aqueduct', 'The great waterfall', 'The salt pans', 'The sacred grove', 'The white temple', 'The barrow of kings', 'The fort', 'The old arena', 'The ferry'];
 // Where each landmark stands, as a place the school can walk to. The map paints them (province.js); without the map
-// (the tests) each is given a spot of its own from its name.
-let landmarkCache = null;
+// (the tests) each is given a spot of its own from its name. Where there is a page, only what the map gave is kept:
+// asked before the map has been painted, the spots given from the names are an answer for now and are not kept, or the
+// school would go on walking up to one landmark and finding itself at another (the lodge's spot by its name is a few
+// paces from where the map puts the old arch). (landmarkGuess: that answer for now, given again until the map has its
+// marks or a second has gone by and the map can be asked once more.)
+let landmarkCache = null, landmarkGuess = null, landmarkTried = 0;
 function landmarkSpots() {
   if (landmarkCache) return landmarkCache;
-  const L = wildLand(), out = {};
+  if (landmarkGuess && !(typeof prov !== 'undefined' && prov.marks) && Date.now() - landmarkTried < 1000) return landmarkGuess;
+  const L = wildLand(), out = {}; let mapped = typeof document === 'undefined';
   const snap = (x, y) => {
     const tx0 = clamp(Math.floor(x / 10), 2, WILD.TW - 3), ty0 = clamp(Math.floor(y / 10), 2, WILD.TH - 3);
     for (let r = 0; r <= 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -1256,13 +1262,14 @@ function landmarkSpots() {
     return null;
   };
   if (typeof provLand === 'function' && typeof prov !== 'undefined' && typeof document !== 'undefined') {
-    try { if (!prov.marks) provLand(); for (const m of prov.marks || []) if (!m.dw) { const p = snap(m.x + m.r, m.y + 14); if (p) out[m.name] = p; } } catch (e) { /* no canvas: fall through */ }
+    try { if (!prov.marks) provLand(); for (const m of prov.marks || []) if (!m.dw) { const p = snap(m.x + m.r, m.y + 14); if (p) { out[m.name] = p; mapped = true; } } } catch (e) { /* no canvas: fall through */ }
   }
   LANDMARKS.forEach((n, i) => {
     if (out[n]) return;
     for (let t = 0; t < 4000; t++) { const p = snap(30 + wildHash(i, t, 991) * (WILD.W - 60), 30 + wildHash(t, i, 992) * (WILD.H - 60)); if (p && Math.hypot(p.x - WILD.TOWN.x, p.y - WILD.TOWN.y) > 160) { out[n] = p; break; } }
   });
-  return (landmarkCache = out);
+  if (mapped) { landmarkCache = out; landmarkGuess = null; } else { landmarkGuess = out; landmarkTried = Date.now(); }
+  return out;
 }
 const landmarkAt = name => landmarkSpots()[name] || null;
 const lower = s => s.charAt(0).toLowerCase() + s.slice(1);

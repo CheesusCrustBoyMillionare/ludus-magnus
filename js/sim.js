@@ -706,17 +706,18 @@ function rollBoons(score) {
 }
 
 // The house falls: the creditors take a ludus that stays in debt, and one with empty cells and a purse that cannot fill
-// them is shut up ('empty'). Either way the game pauses on the succession until an heir is named. (An empty school
+// them is shut up ('empty'); and one whose lanista marched out into the province and lost every man he had with him
+// does not see him again ('field': applyWildResult, in wilds.js). Either way the game pauses on the succession until an heir is named. (An empty school
 // used to be the end of the campaign, the only one there was: about 7 careful campaigns in 100 stopped dead there.)
 function beginRuin(why) {
   if (G.ruin) return;
-  const empty = why === 'empty';
+  const empty = why === 'empty', field = why === 'field';
   const D = G.dynasty, earned = legacyScore();
   D.points += earned;
   D.history.push({ gen: D.gen, days: G.day, fame: G.fame, wins: G.tally.wins, tier: TIERS[tier()].name, earned });
-  G.ruin = { step: 0, earned, offers: rollBoons(earned), fighter: null, boon: null, why: empty ? 'empty' : 'debt' };
+  G.ruin = { step: 0, earned, offers: rollBoons(earned), fighter: null, boon: null, why: empty ? 'empty' : field ? 'field' : 'debt' };
   G.pendingEvent = null; G.eventQueue = [];
-  log(empty ? 'The cells are empty and the purse cannot fill them. The gates are chained shut, and the house passes to an heir.' : 'The creditors come with soldiers and take the ludus, the men and the keys.', 'bad');
+  log(field ? 'Every man who marched out with the school is dead in the province, and its lanista does not come home. The house passes to an heir.' : empty ? 'The cells are empty and the purse cannot fill them. The gates are chained shut, and the house passes to an heir.' : 'The creditors come with soldiers and take the ludus, the men and the keys.', 'bad');
 }
 function ruinFighter(id) { if (G.ruin) G.ruin.fighter = id && byId(id) ? +id : null; }
 function ruinBoon(id) { if (G.ruin && G.ruin.offers.includes(id)) G.ruin.boon = id; }

@@ -551,7 +551,7 @@ function villageLayer() {
       if (SM >= 4) { R(x, y + 13, w, 1, '#e8b545'); R(p.dx - 2, y + 9, 4, 4, '#e8b545'); R(p.dx - 4, y + 10, 2, 2, '#e8b545'); R(p.dx + 2, y + 10, 2, 2, '#e8b545'); }      // gilded, with the eagle on it
       wall(x + 2, y + 28, w - 4, 18, SM === 0 ? '#a89878' : SM >= 3 ? '#c4b8a2' : '#b8ab94');
       if (SM >= 3) for (const qx of [x + 2, x + w - 5]) for (let q = 0; q < 18; q += 4) R(qx, y + 28 + q, 3, 3, '#ddd4c0');                                 // dressed stone at the corners
-      win(x + 9, y + 34); if (SM >= 2) win(x + 17, y + 34);
+      R(x + 9, y + 33, 11, 9, '#2a1a12'); R(x + 8, y + 32, 13, 1, '#5a4326'); R(x + 8, y + 33, 1, 9, '#6f5140'); R(x + 20, y + 33, 1, 9, '#6f5140'); R(x + 8, y + 42, 13, 1, '#cfc4a8'); R(x + 8, y + 43, 13, 1, 'rgba(0,0,0,.15)');      // the wide window of the shop, that the forge fire is seen through (it burns there: below, with what moves)
       R(p.dx - 7, y + 33, 14, 13, '#2a1a12'); R(p.dx - 8, y + 32, 16, 1, '#5a4326'); R(p.dx - 5, y + h, 10, 2, '#b8a888');
       if (SM >= 2) { for (let q = 0; q < 16; q += 4) { R(p.dx - 8 + q, y + 29, 2, 3, '#8a2a20'); R(p.dx - 6 + q, y + 29, 2, 3, '#e8dcc0'); } R(p.dx - 8, y + 32, 16, 1, '#5e1c16'); }      // an awning over the door
       R(x + w - 16, y + 38, 8, 3, '#55504a'); R(x + w - 14, y + 41, 4, 5, '#3f3a36');                                                                        // the anvil outside
@@ -759,12 +759,12 @@ function drawVillage(cv, T) {
     for (let i = 0; i < 4; i++) { const a = T * 2 + i * 1.6; R(296 + Math.cos(a) * 5 + fb * 3, 118 + Math.sin(a) * 3, 2, 1, '#d6ecf8'); }
     R(295 + Math.round(fb * 2), 109 - Math.abs(Math.sin(T * 3)) * 2, 2, 3, '#bfe0f4'); if (fb > 0.3) { const q = (T * 1.7) % 1; ctx.globalAlpha = 0.7 * (1 - q); R(298 + q * fb * 12, 110 + q * 7, 1, 1, '#d6ecf8'); R(297 + ((q + 0.5) % 1) * fb * 12, 110 + ((q + 0.5) % 1) * 7, 1, 1, '#eef6f8'); ctx.globalAlpha = 1; } }
   const f = placeOf('smith'), glow = 0.55 + 0.45 * Math.sin(T * 7);
-  // the forge fire, seen through the open door at the back of the dark shop: a bed of coals, and flames standing on it
-  { const fx = f.dx, fy = f.y + 45;
-    R(fx - 6, f.y + 35, 12, 11, `rgba(255,120,40,${(0.1 + 0.08 * glow).toFixed(3)})`);
+  // the forge fire, seen through the wide window of the dark shop: a bed of coals, and flames standing on it
+  { const fx = f.x + 14, fy = f.y + 42;
+    R(f.x + 9, f.y + 33, 11, 9, `rgba(255,120,40,${(0.1 + 0.08 * glow).toFixed(3)})`);
     R(fx - 4, fy - 1, 8, 2, '#8a2a14'); for (let i = 0; i < 4; i++) R(fx - 4 + i * 2, fy - 1, 2, 1, (i + Math.floor(T * 5)) % 3 ? '#e2702a' : '#ffd070');
     for (let i = 0; i < 4; i++) { const hgt = 2 + ((i * 5 + Math.floor(T * 8 + i * 0.7)) % 4); R(fx - 4 + i * 2 + (hgt > 3 ? 1 : 0), fy - 1 - hgt, hgt > 3 ? 1 : 2, hgt, i % 2 ? '#f08a3a' : '#e2702a'); R(fx - 4 + i * 2 + (i % 2), fy - 2, 1, 1, '#ffd070'); R(fx - 4 + i * 2 + (hgt > 3 ? 1 : i % 2), fy - 1 - hgt, 1, 1, '#ffe9a0'); }
-    const sp = (T * 1.3) % 1; if (sp < 0.6) R(fx - 2 + Math.sin(T * 3) * 3, fy - 6 - sp * 7, 1, 1, '#ffe9a0'); }
+    const sp = (T * 1.3) % 1; if (sp < 0.6) R(fx - 1 + Math.sin(T * 3) * 3, fy - 6 - sp * 4, 1, 1, '#ffe9a0'); }
   for (let i = 0; i < 4; i++) { const p = (T * 0.35 + i * 0.25) % 1; ctx.globalAlpha = 0.5 * (1 - p); R(f.x + f.w - 14 + Math.sin(p * 5 + i) * 3 + p * (wx.gust || 0) * 20, f.y + 4 - p * (16 - (wx.gust || 0) * 5), 4 + Math.round(p * 3), 3, '#d8d4cc'); }      // (the smith's smoke: carried off downwind, and lower, when it blows)
   ctx.globalAlpha = 1;
 

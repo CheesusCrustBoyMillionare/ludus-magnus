@@ -15,6 +15,7 @@ let yardForce = null;
 let yardSel = null;         // where the fighter whose dossier is open stands in the yard, this frame
 // The master, standing with nothing to do, looks over his shoulder every so often: a second or so in every nine.
 const guestGlance = T => ((T * 0.11 + 0.2) % 1) > 0.87;
+const YARD_OFF = 234;      // where the lanista's feet are when the whole of him has walked off the foot of the picture (as GUEST_OFF, in places.js)
 const yardGuest = { token: 0, x: 537, y: 136, d: -1, t: 0, walk: 0 };      // the lanista, when he has come in at the gate       // for testing from the console: { weather: 'rain', u: 0.8 } pins the weather and the hour
 
 // Anyone who walks about the yard. He heads for (tx, ty), then waits there.
@@ -60,7 +61,8 @@ function yardWeather(T) {
 // behind whoever stands in it, and never across his face. It is set down when the picture is done, so that the hour
 // does not darken it; so it is painted on a sheet of its own (signsBegin: the sheet to paint on), everybody who was
 // drawn in the picture is cut out of that sheet (sceneBodies: each of them, as yardPerson was asked for him), and the
-// sheet is laid on the picture (signsEnd).
+// sheet is laid on the picture (signsEnd). (The flame of a lamp is set down the same way, when somebody stands in front
+// of the lamp: drawPlace, in places.js.)
 let sceneBodies = null, signSheet = null;
 function signsBegin(main) {
   if (typeof main.getTransform !== 'function' || typeof document === 'undefined') return main;
@@ -69,8 +71,7 @@ function signsBegin(main) {
   c.setTransform(main.getTransform()); c.imageSmoothingEnabled = false;
   return c;
 }
-function signsEnd(main, c) {
-  const bodies = sceneBodies || []; sceneBodies = null;
+function signsEnd(main, c, bodies) {
   if (c === main) return main;
   c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out';
   for (const [x, y, d, o] of bodies) yardPerson(c, x, y, d, Object.assign({}, o, { light: null, cut: true }));
@@ -1198,9 +1199,9 @@ function drawYard(cv, T) {
     const Gs = yardGuest; if (Gs.token !== vil.insideT) { Gs.token = vil.insideT; Gs.x = 537; Gs.y = GY + 8; Gs.d = -1; Gs.t = T; Gs.walk = 0; Gs.goal = null; Gs.sel = null; }
     { const sel = (ui.school ? 's' : 'm') + ui.sel; if (Gs.sel !== sel) { if (Gs.sel !== null) Gs.goal = null; Gs.sel = sel; } }      // another man's dossier opened: he leaves where he was sent (see sceneWalk, places.js) and goes over to him
     const gdt = clamp(T - Gs.t, 0, 0.1); Gs.t = T;
-    const lv = vil.leaving && vil.leaving.key === 'ludus' ? vil.leaving : null;      // sent somewhere else: back to the street gate at a good pace, and out (see village.js)
+    const lv = vil.leaving && vil.leaving.key === 'ludus' ? vil.leaving : null;      // sent somewhere else: straight down out of the foot of the picture at a good pace, as every place is left (YARD_OFF; see village.js)
     const goal = lv ? null : Gs.goal || null;                                    // sent to a spot in the yard by a click on it: he goes there, and waits
-    const who = yardSel && yardSel.id === ui.sel && !ui.school && !lv && !goal ? yardSel : null, tx = lv ? 537 : goal ? goal.x : who ? who.x + (who.x > 300 ? 17 : -17) : 492, ty = lv ? GY + 8 : goal ? goal.y : who ? clamp(who.y + 3, GY + 6, YARD.H - 6) : GY + 12, gx = tx - Gs.x, gy = ty - Gs.y, far = Math.hypot(gx, gy), moving = far > 1.2;
+    const who = yardSel && yardSel.id === ui.sel && !ui.school && !lv && !goal ? yardSel : null, tx = lv ? Gs.x : goal ? goal.x : who ? who.x + (who.x > 300 ? 17 : -17) : 492, ty = lv ? YARD_OFF : goal ? goal.y : who ? clamp(who.y + 3, GY + 6, YARD.H - 6) : GY + 12, gx = tx - Gs.x, gy = ty - Gs.y, far = Math.hypot(gx, gy), moving = far > 1.2;
     if (lv) { vil.sceneT = performance.now(); if (!lv.pace) { lv.pace = 58 * LEAVE_PACE; lv.need = far / lv.pace; } if (!moving) lv.out = true; }
     if (moving) { const st = Math.min(far, (lv ? lv.pace : 58) * gdt); Gs.x += gx / far * st; Gs.y += gy / far * st; if (Math.abs(gx) > 0.5) Gs.d = gx > 0 ? 1 : -1; Gs.walk += gdt * 11 * (lv ? LEAVE_PACE : 1); if (goal) guestSteps(Gs, gdt); } else if (!goal) Gs.d = who ? (who.x > Gs.x ? 1 : -1) : -1;
     if (goal && moving) things.push({ y: goal.y - 0.5, draw: () => { ctx.globalAlpha = 0.45 + 0.35 * Math.sin(T * 6); R(goal.x - 4, goal.y - 1, 9, 2, '#f5d584'); R(goal.x - 2, goal.y - 2, 5, 4, '#f5d584'); ctx.globalAlpha = 1; } });      // where he has been sent, marked on the sand
@@ -1281,7 +1282,7 @@ function drawYard(cv, T) {
   sceneAir(ctx, T, sky, wx, GY, false);
   if (typeof isGamesDay === 'function' && isGamesDay()) sceneBunting(ctx, T, 168, 500, 60, wx);
   sceneGrade(ctx, sky, wx);
-  ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx);      // (what is written over the yard, behind whoever stands in it)
+  { const bodies = sceneBodies || []; sceneBodies = null; ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx, bodies); }      // (what is written over the yard, behind whoever stands in it)
   sceneVignette(ctx, 590, 190, 0.3);
 }
 

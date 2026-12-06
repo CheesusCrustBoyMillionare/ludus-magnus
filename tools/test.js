@@ -1218,6 +1218,23 @@ test('whoever is at a place by the hour is seen to go, and does not go out like 
   return gated + ' who are there by the hour, and ' + small + ' birds and creatures';
 });
 
+// The lanista marches with his men. If every man he has with him dies in a fight in the province, he does not come
+// home either: the house falls, and passes to an heir, as it does when it is empty or in debt. A fight that is lost
+// with a man left alive, or with the dead all on the other side, ends nothing.
+test('when every man with the school dies in a fight in the province, the house falls and passes to an heir', () => game()(function () {
+  const out = () => { newGame(); wildMap(); G.tally.wins = 1; G.denarii = 5000; assert(wildEnter() && G.field, 'the school marches out'); wildFight('An outlaw patrol', [], 'forest', 'pack', { tier: 1 }); return fieldParty(); };
+  const B = (men, fates, winner) => ({ time: 20, winner, fighters: men.map((g, i) => ({ team: 0, g, fate: fates[i] || null, hp: 5 })) });
+  let men = out(); assert(men.length >= 2, 'men with it: ' + men.length);
+  applyWildResult(B(men, men.map((g, i) => i ? 'dead' : 'down'), 1));
+  assert(!G.ruin && G.roster.length === 1, 'beaten, with one man carried off alive: the house stands');
+  men = out(); const home = men[0]; home.away = true; men = fieldParty(); applyWildResult(B(men, men.map(() => 'dead'), 1));
+  assert(G.ruin && G.ruin.why === 'field' && G.roster.length === 1 && G.roster[0] === home, 'every man with him dead, and one away on a contract: the house falls all the same');
+  men = out(); applyWildResult(B(men, men.map(() => 'dead'), 1));
+  assert(G.ruin && G.ruin.why === 'field' && !G.roster.length && !G.over && G.dynasty.history.length === 1 && G.log.some(l => l.t.includes('does not come home')), 'every man dead: the house falls, and is not the end of the family');
+  assert(typeof ruinModal !== 'function' || /Nobody comes home/.test(ruinModal()), 'and it is told as what it was');
+  return 'why ' + G.ruin.why + ', legacy ' + G.ruin.earned;
+}));
+
 // A place of the province is left by the foot of its picture: asked for (the button, Esc, or the strip along the bottom
 // of the picture), he walks straight down from wherever he stands until he is off it, and only then is the school on
 // the road again; and a place of the town is left the same way, whichever side its door is on.
@@ -3217,7 +3234,8 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(['barracks', 'infirmary', 'baths', 'stores', 'stables'].every(k => y.includes("school: true, fac: '" + k + "' }")) && v.includes("[['stables', 'eagle'], VIL_STABLE.x") && v.includes('(G.works = G.works || {}).arena = G.day;') && v.includes('G.arenaWas = L;') && p.includes('if (o.works) {'), 'on the school\'s buildings in the yard and on the map, and on an arena that has just been raised');
   assert(pl.includes('if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined') && y.includes('const guestNear = (x, y) =>') && v.includes('const toHim = (x, y) =>'), 'whoever is standing about turns to him when he comes near: in a place, in the yard, and in the street');
   // the second round of looks: walkers round the furniture, a march and a procession, figures that move, doors, an idle master, snow, a card for a man
-  assert(pl.includes('const walkY = (x, y) =>') && pl.includes('person(Math.round(x), walkY(x, y),'), 'whoever walks by in a place bears round what stands in his way');
+  assert(pl.includes('const walkY = (x, y) =>') && pl.includes('walkers.push([Math.round(x), walkY(x, y),'), 'whoever walks by in a place bears round what stands in his way');
+  assert(pl.indexOf('for (const [wx0, wy0, wd, wo] of walkers)') > pl.indexOf('  scene.draw(E);') && pl.includes('walkers.sort((a, b) => a[1] - b[1]);'), 'and is painted when everything that stands there has been, the furthest first, so that what he walks in front of is not over him');
   assert(v.includes('if (vil.march !== G.day) { vil.march = G.day; vil.marchT = T; }') && v.includes("=== 'funeral' ? 'funeral'") && v.includes('!(G.festival && G.festival.day === G.day)) {'), 'the school is marched to the arena on a games week, and a festival has its procession');
   assert(m.includes('function tickNum(k, v)') && m.includes('id="tkDen"') && m.includes('id="tkFame"') && css.includes('@keyframes tkf'), 'the purse and the fame are seen to move');
   assert(y.includes("const SCENE_DOORS = { market: 'curtain', contracts: 'linen', patrons: 'bronze', chronicle: 'bronze', facilities: 'red', arena: 'portcullis' };"), 'each place opens in its own way');

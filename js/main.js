@@ -2286,7 +2286,9 @@ function ruinModal() {
   const steps = `<div class="dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px">The succession &middot; ${R.step + 1} of 4</div>`;
   if (R.step === 0) {
     const h = D.history[D.history.length - 1];
-    const fall = R.why === 'empty'
+    const fall = R.why === 'field'
+      ? '<h2>Nobody comes home</h2><p>The last of the men you marched out with is dead on the road, a long way from the sand, and there is nobody left to stand between you and whoever killed them. The school waits a week for its lanista, and then another. The gates are chained shut.</p>'
+      : R.why === 'empty'
       ? '<h2>The gates are chained</h2><p>Your cells are empty and your purse cannot fill them. A school with no men is no school: the gates are chained shut, and the house is sold for what its walls will fetch.</p>'
       : '<h2>The creditors come</h2><p>The weeks of grace are spent and the purse is still empty. They arrive at dawn with soldiers and a magistrate\'s seal, and take the ludus, the men and the keys.</p>';
     return `${steps}${fall}
