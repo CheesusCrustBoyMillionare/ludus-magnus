@@ -2644,7 +2644,7 @@ function drawHud(ctx, B) {
 // What is coming and about what it would cost him; the three things he may do about it, each on the key that does
 // it in the ordinary way of the fight (his guard braces, his step aside slips it, his blow strikes first), with its
 // price in charge, or why he cannot; and how much of the moment is left. HAND_KEYS: what those keys are called (main.js has the keys themselves).
-const HAND_KEYS = { strike: 'J', guard: 'K', step: 'SPACE' }, ANSWER_KEY = { brace: 'guard', slip: 'step', first: 'strike' };
+const HAND_KEYS = { strike: 'CLICK', guard: 'R-CLICK', step: 'SPACE' }, ANSWER_KEY = { brace: 'guard', slip: 'step', first: 'strike' };
 function drawAnswer(ctx, B, w, T) {
   const can = answersTo(B, w.f, w.t, w.ab); if (!can) return;
   const x0 = 55, y0 = 133, W = 210, cw = 68;
@@ -3828,33 +3828,33 @@ function drawBattle(ctx, B) {
   const live = B.intro <= 0 && !B.over;
   if (!B.wild) {                 // nobody is watching out here
     const e = clamp(B.exc, 0, 1), word = e > 0.55 ? 'ROARING' : e > 0.3 ? 'STIRRING' : 'QUIET';
-    hudPlate(ctx, 108, 163.5, 104, 14);
-    if (e > 0.55) { ctx.fillStyle = 'rgba(255,210,74,' + (0.07 + 0.05 * Math.sin(T * 10)).toFixed(3) + ')'; ctx.fillRect(108.5, 164, 103, 13); }      // the whole plate warms when they roar
-    hudGauge(ctx, 111, 172.5, 98, 3, e, e > 0.55 ? (Math.sin(T * 10) > 0 ? '#ffe27a' : '#ffd24a') : e > 0.3 ? '#e0aa3e' : '#b98a2e', { trough: '#1c130c' });
-    for (const v of [0.3, 0.55]) { ctx.fillStyle = HUD_EDGE; ctx.fillRect(111 + 98 * v - 0.5, 171.75, 1, 4.5); ctx.fillStyle = HUD_BRONZE_L; ctx.fillRect(111 + 98 * v - 0.25, 171.75, 0.5, 4.5); }      // where it stirs, and where it roars
-    ctx.font = 'bold 4.25px ' + HUD_FONT; ctx.textAlign = 'left'; ctx.fillStyle = HUD_DIM; ctx.fillText('CROWD', 111, 169.9);
-    ctx.fillStyle = e > 0.55 ? '#ffd24a' : e > 0.3 ? HUD_INK : HUD_DIM; ctx.fillText(word, 111 + ctx.measureText('CROWD ').width + 1.5, 169.9);
-    ctx.font = 'bold 5px ' + HUD_NUM;
+    hudPlate(ctx, 124, 169.5, 72, 8.5);
+    if (e > 0.55) { ctx.fillStyle = 'rgba(255,210,74,' + (0.07 + 0.05 * Math.sin(T * 10)).toFixed(3) + ')'; ctx.fillRect(124.5, 170, 71, 7.5); }      // the whole plate warms when they roar
+    hudGauge(ctx, 126.5, 174.75, 67, 2, e, e > 0.55 ? (Math.sin(T * 10) > 0 ? '#ffe27a' : '#ffd24a') : e > 0.3 ? '#e0aa3e' : '#b98a2e', { trough: '#1c130c' });
+    for (const v of [0.3, 0.55]) { ctx.fillStyle = HUD_EDGE; ctx.fillRect(126.5 + 67 * v - 0.4, 174.25, 0.8, 3); ctx.fillStyle = HUD_BRONZE_L; ctx.fillRect(126.5 + 67 * v - 0.2, 174.25, 0.4, 3); }      // where it stirs, and where it roars
+    ctx.font = 'bold 3.5px ' + HUD_FONT; ctx.textAlign = 'left'; ctx.fillStyle = HUD_DIM; ctx.fillText('CROWD', 126.5, 173.5);
+    ctx.fillStyle = e > 0.55 ? '#ffd24a' : e > 0.3 ? HUD_INK : HUD_DIM; ctx.fillText(word, 126.5 + ctx.measureText('CROWD ').width + 1, 173.5);
+    ctx.font = 'bold 4px ' + HUD_NUM;
   }
   if (live) {                    // the clock: how long it has run, and when the judges will end it
     const left = 150 - B.time, s2 = Math.floor(left < 30 ? Math.max(0, left) : B.time), str = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`;
     if (B.wild) hudPlate(ctx, 144, 169, 32, 8.5);
     ctx.textAlign = 'right';
-    if (left < 30) { ctx.fillStyle = Math.sin(T * 8) > 0 ? '#ff8a7a' : '#e2695c'; ctx.fillText(B.wild ? str : `ENDS IN ${str}`, B.wild ? 166 : 209, B.wild ? 175.3 : 170.2); }
-    else { ctx.fillStyle = '#f2e6cc'; ctx.fillText(str, B.wild ? 166 : 209, B.wild ? 175.3 : 170.2); }
+    if (left < 30) { ctx.fillStyle = Math.sin(T * 8) > 0 ? '#ff8a7a' : '#e2695c'; ctx.fillText(B.wild ? str : `ENDS ${str}`, B.wild ? 166 : 193.5, B.wild ? 175.3 : 173.6); }
+    else { ctx.fillStyle = '#f2e6cc'; ctx.fillText(str, B.wild ? 166 : 193.5, B.wild ? 175.3 : 173.6); }
   }
   if (live && B.fighters.length > 2) for (const t of [0, 1]) {      // how each side stands as a whole
     const fs = B.fighters.filter(f => f.team === t), up = fs.filter(f => !out(f)), tot = fs.reduce((n, f) => n + f.maxHp, 0), has = up.reduce((n, f) => n + Math.max(0, f.hp), 0);
-    const x = t ? 218 : 38, w = 64, fr = clamp(has / Math.max(1, tot), 0, 1);
-    hudPlate(ctx, x - 3, 166.5, w + 6, 11);
-    ctx.fillStyle = B.col[t]; ctx.fillRect(t ? x + w + 1.25 : x - 2.5, 167, 1.25, 10);
-    hudGauge(ctx, x, 172.5, w, 3, fr, B.col[t], { right: !t });
-    ctx.font = 'bold 3.75px ' + HUD_FONT; ctx.textAlign = t ? 'left' : 'right'; ctx.fillStyle = HUD_INK; ctx.fillText(`${up.length} OF ${fs.length} STANDING`, t ? x : x + w, 170.6);
+    const x = t ? 202 : 74, w = 44, fr = clamp(has / Math.max(1, tot), 0, 1);
+    hudPlate(ctx, x - 3, 170, w + 6, 8);
+    ctx.fillStyle = B.col[t]; ctx.fillRect(t ? x + w + 1.25 : x - 2.5, 170.5, 1.25, 7);
+    hudGauge(ctx, x, 174.75, w, 2, fr, B.col[t], { right: !t });
+    ctx.font = 'bold 3.25px ' + HUD_FONT; ctx.textAlign = t ? 'left' : 'right'; ctx.fillStyle = HUD_INK; ctx.fillText(`${up.length} OF ${fs.length} STANDING`, t ? x : x + w, 173.6);
     ctx.font = 'bold 5px ' + HUD_NUM;
   }
   ctx.textAlign = 'center';
   if (B.death && live && !answering && !B.take) {             // no quarter in this one
-    hudPlate(ctx, 132, 154.5, 56, 8, { line: '#a3261b', top: '#4a0f0a', bot: '#240604' }); ctx.font = 'bold 4.25px ' + HUD_FONT; ctx.fillStyle = '#ff8a7a'; ctx.fillText('SINE MISSIONE', 160, 160.3); ctx.font = 'bold 5px ' + HUD_NUM;
+    hudPlate(ctx, 136, 162, 48, 6.5, { line: '#a3261b', top: '#4a0f0a', bot: '#240604' }); ctx.font = 'bold 3.5px ' + HUD_FONT; ctx.fillStyle = '#ff8a7a'; ctx.fillText('SINE MISSIONE', 160, 166.6); ctx.font = 'bold 5px ' + HUD_NUM;
   }
   if (answering) drawAnswer(ctx, B, answering, T);      // an ability is coming at the player's man: what it is, what he may do, and how long he has
 
@@ -3863,7 +3863,7 @@ function drawBattle(ctx, B) {
   if (who && !answering && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
   if (B.cut) drawCutIn(ctx, B, T);
   if (B.fatal) drawFatal(ctx, B, T);
-  if (B.paused && !B.over) { ctx.fillStyle = 'rgba(8,5,2,.28)'; ctx.fillRect(0, 0, 320, 180); hudPlate(ctx, 116, 77, 88, 19, { line: '#e0aa3e' }); ctx.fillStyle = 'rgba(232,194,122,.35)'; ctx.fillRect(120, 79.5, 80, 0.25); ctx.fillRect(120, 93.25, 80, 0.25); ctx.font = 'bold 11px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; edgedText(ctx, 'PAUSED', 160, 90.4, '#f5d584', 0.4, '#000'); }
+  if (B.paused && !B.over) { ctx.fillStyle = 'rgba(8,5,2,.28)'; ctx.fillRect(0, 0, 320, 180); hudPlate(ctx, 116, 77, 88, 19, { line: '#e0aa3e' }); ctx.fillStyle = 'rgba(232,194,122,.35)'; ctx.fillRect(120, 79.5, 80, 0.25); ctx.fillRect(120, 93.25, 80, 0.25); ctx.font = 'bold 11px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; edgedText(ctx, 'PAUSED', 160, 90.4, '#f5d584', 0.4, '#000'); ctx.font = 'bold 4px ' + HUD_FONT; edgedText(ctx, 'P TO GO ON', 160, 101, '#f2e6cc', 0.3, '#000'); }      // (there is no button for it)
 
   if (B.over) drawOutro(ctx, B, T);
 }

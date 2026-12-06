@@ -2108,6 +2108,24 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 /* While the plans are made that strip has nothing to do. It keeps its room, so that the sand does not jump when the
    fight begins, and the plan lies over it: that much more of the sand is left to be seen above the plan. */
 #arenaHand.idle { visibility: hidden; }
+/* The bar under the sand is one row: the few buttons that are left at its two ends, and between them the man he
+   fights as. Nothing is written over the sand: the sand has the room of it. */
+#arenaHead { display: none; }
+#arenaBar { flex-wrap: nowrap; justify-content: space-between; gap: 0 10px; width: 100%; padding: 3px 8px; }
+#arenaBar > .grp { flex: none; display: grid; gap: 3px; border: 0 !important; box-shadow: none !important; padding: 0; }      /* (stood two deep, to leave the middle its width) */
+#arenaBar > .grp { grid-auto-flow: row; grid-template-rows: none; }
+#arenaBar > .grp button { grid-row: auto; }
+#arenaBar > #arenaCtl { grid-template-columns: auto auto; }
+#arenaBar .grp button { font-size: 11px; padding: 4px 8px; }
+#arenaBar #arenaHand .hme { flex: 0 0 100%; justify-content: center; }
+#arenaBar #arenaHand .habs { flex-wrap: nowrap; }
+#arenaBar #arenaHand .hab { padding: 4px 6px; gap: 4px; }
+#arenaBar #arenaHand .hab::after { margin-left: 3px; }
+#arenaBar #arenaHand .hkeys { flex: 0 1 auto; }
+@media (max-width: 1500px) { #arenaBar #arenaHand .habs { flex-wrap: wrap; justify-content: center; } }
+#arenaBar #skipBtn { margin-left: 0; }
+#arenaBar #arenaHand { flex: 1 1 auto; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0; }
+@media (max-width: 1100px) { #arenaBar { flex-wrap: wrap; justify-content: center; } #arenaBar #arenaHand { order: -1; flex-basis: 100%; } }
 #arenaPick.planning { bottom: calc(var(--arena-bar, 86px) + 18px - var(--arena-hand, 0px)); max-height: calc(100% - var(--arena-bar, 86px) + var(--arena-hand, 0px) - 60px); }
 #arenaTip { bottom: calc(var(--arena-bar, 86px) + 46px); }
 #arenaTip .row .k { font: bold 10px Consolas, monospace; margin-left: 5px; padding: 0 4px; border: 1px solid currentColor; border-radius: 2px; opacity: .8; }
