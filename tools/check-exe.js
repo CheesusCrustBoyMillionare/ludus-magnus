@@ -1,4 +1,4 @@
-// Launches dist/LudusMagnus.exe, asks the page inside it whether the game booted, then closes it.
+// Launches dist/LudusMagnus.exe, asks the page inside it whether the game booted (the main menu is up and painted, with the game under it), then closes it.
 // usage (from the project folder): node tools/check-exe.js
 const { spawn, execSync } = require('child_process');
 const path = require('path');
@@ -18,6 +18,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const ws = new WebSocket(page.webSocketDebuggerUrl);
     await new Promise(r => ws.addEventListener('open', r));
     const expr = `(() => { try { return JSON.stringify({ href: location.href, day: G.day, slot, village: (() => { const v = document.querySelector('#village'); return !!v && v.getContext('2d').getImageData(300, 300, 1, 1).data[3] > 0; })(), font: [...document.fonts].some(f => f.family.includes('Cinzel') && f.status === 'loaded'), yard: (() => { const y = document.querySelector('#yard'); return !!y && y.getContext('2d').getImageData(300, 300, 1, 1).data[3] > 0; })(),
+      title: (() => { const c = document.querySelector('#titleCanvas'); return !!c && !!document.querySelector('#title button') && c.getContext('2d').getImageData(300, 300, 1, 1).data[3] > 0; })(),
       portrait: (() => { const c = document.querySelector('[data-portrait]'); return !!c && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v !== 0); })() }); }
       catch (e) { return JSON.stringify({ href: location.href, error: String(e), body: document.body ? document.body.innerText.slice(0, 160) : '' }); } })()`;
     report = await new Promise(res => {
@@ -26,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     ws.close();
     const r = JSON.parse(report);
-    ok = !r.error && r.village && r.portrait && r.yard && r.font;
+    ok = !r.error && r.village && r.portrait && r.yard && r.title && r.font;
   }
   try { execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: "ignore" }); } catch (e) { /* already gone */ }
   console.log(ok ? 'EXE OK' : 'EXE BROKEN', report);

@@ -21,7 +21,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/province.js` | The province map screen (draws what `wilds.js` rules) |
 | `js/lands.js` | Landmark scenes (`LAND_SCENES`), painted like the town's places |
 | `js/intro.js`, `js/art.js` | The opening pictures; icons and item art |
-| `js/main.js` | The interface: screens, modals, the arena overlay, `ACTIONS` |
+| `js/main.js` | The interface: the main menu the game opens on, screens, modals, the arena overlay, `ACTIONS` |
 | `js/a11y.js` | Keyboard and screen-reader support |
 
 The first six are the rules and run without a page (`tools/rules.js` names them); the tools and tests play the game through them in Node.

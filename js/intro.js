@@ -118,7 +118,7 @@ let cineKnown = null;      // the game last looked at here: one just opened that
 function cineFirst() {
   if (typeof G === 'undefined' || !G) return;
   if (cineKnown !== G) { cineKnown = G; if ((G.fallen || []).length && !G.mourned) G.mourned = true; }
-  if (cine || G.field || G.over || G.ruin || fight || modalQueue.length) return;
+  if (cine || G.field || G.over || G.ruin || fight || modalQueue.length || (typeof titleOn === 'function' && titleOn())) return;      // (and not while the main menu is up: main.js)
   const D = G.dynasty, seen = D.cines || (D.cines = {});
   // the first man lost: once for a house
   if ((G.fallen || []).length && !G.mourned) {

@@ -714,7 +714,7 @@ function paintModal() {
   if (typeof paintResultFaces === 'function') paintResultFaces();
   m.hidden = false;
 }
-function closeModal() { modalQueue.shift(); paintModal(); }
+function closeModal() { modalQueue.shift(); paintModal(); if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); } }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
 const okBtn = (label) => `<div class="row"><button class="primary" data-act="close">${label || 'Continue'}</button></div>`;
 
 // ---------- rendering ----------
@@ -1963,20 +1963,23 @@ What the rounds have cost him: he has ${Math.round(tHealth(g) * 100)}% of his he
 
 // ---------- save menu ----------
 
+// How long ago a campaign was saved, in words.
+function ago(t) {
+  if (!t) return 'at an unknown time';
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
+  if (m < 60 * 24) { const h = Math.round(m / 60); return `${h} hour${h === 1 ? '' : 's'} ago`; }
+  return 'on ' + new Date(t).toLocaleDateString([], { dateStyle: 'medium' });
+}
+// (Opened from the main menu before any campaign has been begun, no slot is the one being played, and there is no game to copy.)
 function savesModal() {
-  const ago = t => {
-    if (!t) return 'at an unknown time';
-    const m = Math.round((Date.now() - t) / 60000);
-    if (m < 1) return 'just now';
-    if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
-    if (m < 60 * 24) { const h = Math.round(m / 60); return `${h} hour${h === 1 ? '' : 's'} ago`; }
-    return 'on ' + new Date(t).toLocaleDateString([], { dateStyle: 'medium' });
-  };
+  const fresh = titleFresh();
   const exact = t => t ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
   const rows = [], empty = [];
   let used = 0;
   for (let n = 1; n <= SLOT_COUNT; n++) {
-    const info = slotInfo(n), bak = slotInfo(n, true), cur = n === slot && !!info;
+    const info = slotInfo(n), bak = slotInfo(n, true), cur = n === slot && !!info && !fresh;
     if (!info) { empty.push(n); continue; }
     used += info.size + (bak ? bak.size : 0);
     const state = info.won ? '<span class="chip gold">Victor</span>' : info.over ? '<span class="chip red">Fallen</span>' : '';
@@ -1996,7 +1999,7 @@ function savesModal() {
         <div><span>Best of ${info.roster}</span><b>${info.best ? `${info.best} <small class="num">${info.bestPower}</small>` : '&ndash;'}</b></div>
       </div>
       <div class="slotacts">
-        ${cur ? '<span class="dim">It saves itself after everything you do.</span>' : `<button class="primary" data-act="slotload" data-v="${n}">Load</button><button data-act="slotcopy" data-v="${n}"${tip('Replaces this save with the game you are playing now. The game you are playing stays in its own slot too.')}>${ui.confirmSlot === 'copy' + n ? 'Overwrite it?' : 'Overwrite with current'}</button>`}
+        ${cur ? (titleOn() ? '<button class="primary" data-act="titlego">Continue</button>' : '<span class="dim">It saves itself after everything you do.</span>') : `<button class="primary" data-act="slotload" data-v="${n}">Load</button>${fresh ? '' : `<button data-act="slotcopy" data-v="${n}"${tip('Replaces this save with the game you are playing now. The game you are playing stays in its own slot too.')}>${ui.confirmSlot === 'copy' + n ? 'Overwrite it?' : 'Overwrite with current'}</button>`}`}
         <span class="sp"></span>
         ${back ? `<button class="mini" data-act="slotrestore" data-v="${n}"${tip(`A copy from the morning of the last market week, saved ${exact(bak.savedAt)}. Going back loses everything since.`)}>${ui.confirmSlot === 'restore' + n ? `Go back to week ${bak.day}?` : `Back to week ${bak.day}`}</button>` : ''}
         <button class="mini" data-act="slotexport" data-v="${n}"${tip('Writes this save to a file you can keep, or carry to another computer.')}>Export</button>
@@ -2005,9 +2008,9 @@ function savesModal() {
   }
   const free = empty.length ? `<div class="slotfree"><div class="lbl">Empty slots</div>${empty.map(n => `<div class="slot empty"><span class="sn">${n}</span>
       <button class="mini" data-act="slotnew" data-v="${n}"${tip('Begin a new ludus here. The game you are playing stays in its own slot.')}>New game</button>
-      <button class="mini" data-act="slotcopy" data-v="${n}"${tip('Puts a copy of the game you are playing here: a save to come back to.')}>Copy current</button>
+      ${fresh ? '' : `<button class="mini" data-act="slotcopy" data-v="${n}"${tip('Puts a copy of the game you are playing here: a save to come back to.')}>Copy current</button>`}
       <button class="mini" data-act="slotimport" data-v="${n}"${tip('Reads a file written by Export into this slot.')}>Import</button></div>`).join('')}</div>` : '';
-  const now = slotInfo(slot);
+  const now = fresh ? null : slotInfo(slot);
   return `<div class="saves"><h2>Saves</h2>
     <p class="savenow">${now ? `You are playing <b>${esc(now.label) || 'slot ' + slot}</b>: week ${now.day}, ${now.tier}, saved ${ago(now.savedAt)}. It saves itself after everything you do, and keeps a copy from the morning of the last market week.` : 'The game saves itself after everything you do.'}</p>
     ${ui.saveMsg ? `<p class="${ui.saveErr ? 'bad' : 'good'}" style="margin:0 0 6px">${ui.saveMsg}</p>` : ''}
@@ -2018,9 +2021,11 @@ function savesModal() {
 function refreshSaves(msg, err) {
   ui.saveMsg = msg || ''; ui.saveErr = !!err;
   if (modalQueue.length) { modalQueue[0] = savesModal(); paintModal(); }
+  titleWrite();
 }
 // After the game in memory has been replaced: forget selections and redraw everything.
 function afterLoad() {
+  titleEnd();
   modalQueue.length = 0; paintModal();
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
@@ -2538,6 +2543,7 @@ function showEvent() {
 }
 
 function checkEnd() {
+  if (titleOn()) return;      // (not over the main menu: it is said when the player goes on)
   if (G.ruin && !ui.ruinShown) { ui.ruinShown = true; modalQueue.length = 0; showModal(ruinModal()); return; }
   if (G.over && !ui.overShown) {
     ui.overShown = true;
@@ -3388,18 +3394,26 @@ const ACTIONS = {
   },
   helptab(v) { ui.helpTab = v; if (modalQueue.length) { modalQueue[0] = helpModal(); paintModal(); } },
   helptut() { closeModal(); if (G.field) { tutorState().hints = true; tutorState().seen = {}; save(); render(); } else ACTIONS.tuton(); },
-  slotload(v) { save(); if (loadSlot(+v)) afterLoad(); else refreshSaves('That slot could not be read.', true); },
+  slotload(v) { if (!titleFresh()) save(); if (loadSlot(+v)) afterLoad(); else refreshSaves('That slot could not be read.', true); },
   slotcopy(v) {
     if (slotInfo(+v) && !confirmSlot('copy' + v)) return;
     refreshSaves(copyToSlot(+v) ? `Current game copied to slot ${v}.` : 'There is no room left to store another save.', false);
   },
-  slotnew(v) { save(); slot = +v; newGame(); afterLoad(); intro(); },
+  slotnew(v) { if (!titleFresh()) save(); slot = +v; newGame(); afterLoad(); intro(); },
   slotdel(v) {
     if (!confirmSlot('del' + v)) return;
     deleteSlot(+v);
     if (+v === slot) {            // the game being played was deleted: move to another save, or start afresh here
       let n = 0;
       for (let i = 1; i <= SLOT_COUNT && !n; i++) if (slotInfo(i)) n = i;
+      if (titleOn()) {            // at the main menu he stays at it, with another campaign behind it, or none
+        titleScreen.at = n ? slotInfo(n).savedAt : 0;
+        titleScreen.fresh = !(n && loadSlot(n));
+        if (titleScreen.fresh) unbegunHouse();
+        ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.tab = 'ludus';
+        render(); titleWrite(); refreshSaves(`Slot ${v} deleted.`);
+        return;
+      }
       if (n && loadSlot(n)) { afterLoad(); return; }
       newGame(); afterLoad(); intro(); return;
     }
@@ -3558,6 +3572,19 @@ const ACTIONS = {
   cineback() { if (cineOn()) cineGo(cine.i - 1); },
   cineskip() { cineEnd(); },
   cinereplay(v) { if (fight && !fight.finished) return; modalQueue.length = 0; paintModal(); cinePlay(v || 'opening', null, true); },      // from the menu: shown again, and then the game as it was
+  // the main menu (further down): on with the campaign behind it, a new one, its settings, and in the exe the way out; and the way to it from the menu
+  titlego() { if (!titleOn()) return; modalQueue.length = 0; paintModal(); titleEnd(); resume(); },
+  titlenew() {
+    if (!titleOn()) return;
+    if (titleScreen.fresh) { titleEnd(); save(); intro(); return; }      // the house behind the menu is the new one: it is kept from now
+    let free = 0;
+    for (let n = SLOT_COUNT; n >= 1; n--) if (!slotInfo(n)) free = n;
+    if (free) { ACTIONS.slotnew(free); return; }
+    ACTIONS.saves(); refreshSaves('Every slot is in use. To begin a new game, delete a campaign here first (Export will write it to a file to keep).', true);
+  },
+  titleset() { ui.menuPage = 'settings'; ui.menuMsg = ''; ui.exitArm = false; showModal(menuModal()); },
+  titleexit() { window.close(); },      // (the exe: everything was saved before the menu came up)
+  menutitle() { if (fight && !fight.finished) return; save(); closeModal(); titleShow(); },
   askreset() {
     showModal(`<h2>Abandon the ludus?</h2><p>Your current game will be lost.</p>
       <div class="row"><button data-act="close">Keep playing</button><button class="primary" data-act="reset">Start anew</button></div>`);
@@ -3583,6 +3610,7 @@ const CHANGES = {
 const CLICK_SOUND = {
   fplan: '', fplansel: 'tick', fprey: 'tick', fplanall: 'tick',
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
+  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', menutitle: 'scroll',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
@@ -3901,7 +3929,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- the menu: Esc, from anywhere ----------
-// Settings, saving, the figures of the house, help, the whole screen (in a browser) and the way out.
+// Settings, saving, the figures of the house, help, the whole screen (in a browser), the way to the main menu, and in the exe the way out.
 
 const DESKTOP = location.hostname === 'ludus.game';          // inside the exe, which answers for that name
 const canFull = () => !DESKTOP && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
@@ -3969,7 +3997,8 @@ function menuModal() {
     ${item('menuhelp', 'Help and keys', 'H')}
     ${typeof cinePlay === 'function' ? item('menupage', 'What you were shown', inFight ? 'not while a fight is on' : 'the opening, and the rest, again', { v: 'shown', off: inFight }) : ''}
     ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}
-    ${item('menuexit', ui.exitArm ? 'Press again to leave' : DESKTOP ? 'Exit the game' : 'Save and leave', ui.exitArm ? (inFight ? 'this fight will be lost as it stands' : 'your campaign is saved first') : '', { cls: ui.exitArm ? 'warn' : '' })}
+    ${item('menutitle', 'Main menu', inFight ? 'not while a fight is on' : 'your campaign is saved first', { off: inFight })}
+    ${DESKTOP ? item('menuexit', ui.exitArm ? 'Press again to leave' : 'Exit the game', ui.exitArm ? (inFight ? 'this fight will be lost as it stands' : 'your campaign is saved first') : '', { cls: ui.exitArm ? 'warn' : '' }) : ''}
     </div></div>`;
 }
 function repaintMenu() { if (menuOpen()) { modalQueue[0] = menuModal(); paintModal(); } }
@@ -3980,7 +4009,7 @@ Object.assign(ACTIONS, {
     if (fight && !fight.finished && !fight.B.over && !fight.paused) { fight.paused = true; paintSpeed(); }      // the sand waits
     SFX.ui('scroll'); showModal(menuModal());
   },
-  menupage(v) { ui.menuPage = v; ui.exitArm = false; repaintMenu(); },
+  menupage(v) { if (v === 'main' && titleOn()) { closeModal(); return; } ui.menuPage = v; ui.exitArm = false; repaintMenu(); },      // (Settings opened from the main menu has only that to go back to)
   menuset(v) { if (ACTIONS[v]) ACTIONS[v](); repaintMenu(); },
   stilltoggle() { ui.still = !ui.still; try { localStorage.setItem('ludus-magnus-still', ui.still ? '1' : '0'); } catch (e) { /* storage unavailable */ } document.documentElement.classList.toggle('still', ui.still); render(); },
   keystoggle() { ui.noKeys = !ui.noKeys; try { localStorage.setItem('ludus-magnus-keys', ui.noKeys ? '0' : '1'); } catch (e) { /* storage unavailable */ } villageStill(); },
@@ -3993,15 +4022,11 @@ Object.assign(ACTIONS, {
   menusave() { if (fight && !fight.finished) return; save(); ui.menuMsg = `saved to slot ${slot}, just now`; ui.exitArm = false; SFX.ui('coin'); repaintMenu(); },
   menusaves() { closeModal(); ACTIONS.saves(); },
   menuhelp() { closeModal(); ACTIONS.help(); },
-  menuexit() {
+  menuexit() {            // (the exe only: a tab in a browser is the player's own to close, and the main menu is where he leaves from)
     if (!ui.exitArm) { ui.exitArm = true; repaintMenu(); return; }
     ui.exitArm = false;
     if (!(fight && !fight.finished)) save();
-    if (DESKTOP) { window.close(); return; }
-    if (isFull()) document.exitFullscreen().catch(() => { /* already out */ });
-    modalQueue[0] = `<div class="menu"><h2>Saved</h2><p>Your campaign is kept in this browser, in slot ${slot}. You can close this tab now; it will be here when you come back.</p>${okBtn('Back to the game')}</div>`;
-    paintModal();
-    try { window.close(); } catch (e) { /* a tab the player opened is his own to close */ }
+    window.close();
   },
   fullscreen() {
     if (!canFull()) return;
@@ -4009,7 +4034,7 @@ Object.assign(ACTIONS, {
     if (p && p.catch) p.catch(() => { /* refused by the browser: nothing to do */ });
   },
 });
-document.addEventListener('fullscreenchange', () => { if (G) { renderTop(); if (G.field && typeof renderWilds === 'function') renderWilds(); } repaintMenu(); escHints(); });
+document.addEventListener('fullscreenchange', () => { if (G) { renderTop(); if (G.field && typeof renderWilds === 'function') renderWilds(); } repaintMenu(); titleWrite(); escHints(); });
 // Esc opens it when nothing else is open. (When something is, Esc shuts that: see the keys below.)
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !G) return;
@@ -4020,11 +4045,106 @@ document.addEventListener('keydown', e => {
     if (ui.menuPage && ui.menuPage !== 'main' && $('#modalBox .mlist')) ACTIONS.menupage('main'); else ACTIONS.close();
     return;
   }
-  if (!$('#modal').hidden || modalQueue.length) return;
+  if (!$('#modal').hidden || modalQueue.length || titleOn()) return;      // (the main menu is not left by Esc, and has no menu over it)
   if (G.field && $('#arena').hidden && typeof prov !== 'undefined' && prov.big) return;      // the whole map is up: Esc folds it
   if (G.field && $('#arena').hidden && typeof landIdle === 'function' && landIdle()) return;      // a place is being looked at, and nothing there waits on an answer: Esc goes back to the road
   e.preventDefault(); e.stopPropagation();
   ACTIONS.menu();
+}, true);
+
+// ---------- the main menu ----------
+// The first thing on the screen when the game is opened, and where "Main menu" in the menu leads. The campaign last
+// played is already loaded under it: its picture is the yard of that school as it stands, at its own hour, with the name
+// of the game over it, and under the picture are the ways on. Saves and Settings are the game's own windows, opened over
+// it. Nothing of the game is said or asked (a report, an event, a fight still to be fought) until the player goes on.
+
+let titleScreen = null;      // the main menu, while it is up: its element, its canvas, whether the house behind it has yet been begun, and when it was last saved
+const titleOn = () => !!titleScreen;
+// With no campaign kept, the house behind it is one founded only so that there is something to show: it is not kept until it is begun.
+const titleFresh = () => !!titleScreen && titleScreen.fresh;
+function unbegunHouse() { newGame(); deleteSlot(slot); }
+// What it offers. With every slot in use a new game has no room, and is sent to the saves to make some.
+function titleMenu() {
+  const fresh = titleScreen.fresh, item = (act, label, note, primary) => `<button class="titem${primary ? ' primary' : ''}" data-act="${act}"><b>${label}</b>${note ? `<small>${note}</small>` : ''}</button>`;
+  let kept = 0, free = 0;
+  for (let n = SLOT_COUNT; n >= 1; n--) { if (slotInfo(n)) kept++; else free = n; }
+  return `${fresh ? '' : item('titlego', 'Continue', `${G.label ? esc(G.label) + ' &middot; ' : ''}week ${G.day} &middot; ${TIERS[tier()].name} &middot; saved ${ago(titleScreen.at || G.savedAt)}`, true)}
+    ${item('titlenew', 'New game', fresh ? 'a school, two men and a leaking roof' : free ? 'a new house, in slot ' + free : 'every slot is in use', fresh)}
+    ${item('saves', 'Saves', fresh ? (kept ? 'load one, or bring one in from a file' : 'bring a campaign in from a file') : kept > 1 ? kept + ' campaigns kept' : 'copy, export, or bring one in from a file')}
+    ${item('titleset', 'Settings', 'sound, music, how fights are shown')}
+    ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}
+    ${DESKTOP ? item('titleexit', 'Exit the game', '') : ''}`;
+}
+// The buttons are written again when what they say has changed; the keyboard stays on the one it was on, and when the menu comes up it is on the first.
+function titleWrite(first) {
+  if (!titleScreen) return;
+  const box = titleScreen.el.querySelector('.titlemenu'), at = document.activeElement, was = at && box.contains(at) ? at.dataset.act : '';
+  box.innerHTML = titleMenu();
+  const to = (was && box.querySelector(`[data-act="${was}"]`)) || (first || was ? box.querySelector('button') : null);
+  if (to) to.focus({ preventScroll: true });
+}
+// The picture: the yard, on a canvas of its own with a whole number of its pixels to each of the yard's. Held still, it is painted once.
+function titleFrame(ts) {
+  const T = titleScreen;
+  if (!T) return;
+  T.raf = requestAnimationFrame(titleFrame);
+  if (ts - T.last < 30 || typeof drawYard !== 'function') return;
+  const cv = T.cv, w = cv.getBoundingClientRect().width * (window.devicePixelRatio || 1);
+  if (w > 8) { const k = Math.max(2, Math.min(6, Math.ceil(w / 590 - 0.04))); if (cv.width !== 590 * k) { cv.width = 590 * k; cv.height = 190 * k; T.painted = false; } }
+  if (ui.still && T.painted) return;
+  T.last = ts;
+  try { drawYard(cv, ts / 1000); T.painted = true; }
+  catch (e) { console.error(e); cancelAnimationFrame(T.raf); }      // a picture that cannot be painted leaves the menu standing over the dark
+}
+// at: when the campaign behind it was last saved, where that is not what the campaign itself says (loading a campaign saves it again).
+function titleShow(fresh, at) {
+  if (titleScreen) return;
+  const old = document.getElementById('title'); if (old) old.remove();      // (one still fading from a moment ago)
+  const el = document.createElement('div');
+  el.id = 'title'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Ludus Magnus: the main menu');
+  el.className = ui.still ? '' : 'dark';
+  el.innerHTML = `<div class="titlestage" role="img" aria-label="The yard of your school, as it stands.">
+      <canvas id="titleCanvas" width="1180" height="380" aria-hidden="true"></canvas>
+      <div class="titlename" aria-hidden="true">Ludus Magnus</div>
+      <div class="titleshade"></div>
+    </div>
+    <div class="titlemenu"></div>`;
+  document.body.appendChild(el);
+  hideTip();
+  titleScreen = { el, cv: el.querySelector('#titleCanvas'), fresh: !!fresh, at: at || 0, last: 0, painted: false, raf: 0 };
+  titleWrite(true);
+  titleScreen.raf = requestAnimationFrame(titleFrame);
+  if (!ui.still) requestAnimationFrame(() => requestAnimationFrame(() => { if (titleScreen) titleScreen.el.classList.remove('dark'); }));      // it comes up out of the dark
+}
+// The player has gone on: it fades from over the game, and the yard under it is painted again.
+function titleEnd() {
+  const T = titleScreen;
+  if (!T) return;
+  cancelAnimationFrame(T.raf); titleScreen = null;
+  T.el.classList.add('gone'); T.el.inert = true;
+  setTimeout(() => T.el.remove(), ui.still ? 0 : 500);
+  const y = $('#yard'); if (y) y._drawnW = 0;
+  if (typeof startYard === 'function') startYard();
+}
+// The game goes on from where it was left: what was waiting to be shown, told or asked is brought out now.
+function resume() {
+  if (typeof cineFirst === 'function') cineFirst();
+  showReports();
+  if (G.pendingEvent) showEvent();
+  else if (G.field && G.field.fight && !fight) startWildFight();      // the game was closed with a fight out in the province still to be fought: fight it
+  checkEnd();
+}
+// While it is up and nothing is open over it, the keys are its own: Tab and the arrows go round what it offers, Enter and
+// Space take the one the keyboard is on, and nothing reaches the game under it.
+document.addEventListener('keydown', e => {
+  if (!titleScreen || modalQueue.length) return;
+  if (e.key === 'Tab') e.stopPropagation(); else e.stopImmediatePropagation();      // (Tab is still heard by a11y.js, which notes that the keyboard is in use)
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const btns = [...titleScreen.el.querySelectorAll('button:not(:disabled)')], i = btns.indexOf(document.activeElement);
+  const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' || (e.key === 'Tab' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'Tab' ? -1 : 0;
+  if (step) { e.preventDefault(); if (btns.length) btns[i < 0 ? 0 : (i + step + btns.length) % btns.length].focus(); }
+  else if (e.key === 'Escape') e.preventDefault();
+  else if ((e.key === 'Enter' || e.key === ' ') && i < 0) { e.preventDefault(); if (btns.length) btns[0].focus(); }      // the keyboard was nowhere: it is put on the first, and the next press takes it
 }, true);
 
 // ---------- noticing a newer published version ----------
@@ -4054,13 +4174,13 @@ setInterval(checkForUpdate, 10 * 60 * 1000);
 
 // ---------- boot ----------
 
-if (load()) {
+// The campaign last played is loaded, or with none kept a house is founded, and the main menu is shown over it.
+{
+  const at = {};      // when each campaign was last saved, as its slot says now: loading one saves it again
+  for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n); if (d) at[n] = d.savedAt; }
+  const kept = load();
+  if (!kept) unbegunHouse();
   render();
-  showReports();
-  if (G.pendingEvent) showEvent();
-  else if (G.field && G.field.fight) startWildFight();      // the page was closed with a fight out in the province still to be fought: fight it
-  checkEnd();
-} else {
-  newGame(); render(); intro();
+  titleShow(!kept, at[slot]);
 }
 checkForUpdate();

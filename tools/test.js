@@ -3699,6 +3699,26 @@ test('saves: slots, backup, import, and upgrading old saves', () => game()(funct
   G = null; assert(load() && slot === 1 && G.day === 5, 'restart resumes the slot last played');
 }));
 
+test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {
+  const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
+  assert(boot.includes('titleShow(') && boot.includes('unbegunHouse()') && !boot.includes('showReports(') && !boot.includes('intro('), 'the game does not open on the main menu');
+  for (const act of ['titlego', 'titlenew', 'titleset', 'titleexit', 'menutitle']) assert(main.includes('\n  ' + act + '('), 'the main menu has no ' + act);
+  assert(main.includes("item('menutitle', 'Main menu'") && main.includes('data-act="titlego"'), 'the menu does not lead to the main menu, or the main menu does not lead on');
+  assert(main.includes('function unbegunHouse() { newGame(); deleteSlot(slot); }'), 'the house behind the main menu is kept before it is begun');
+  // what lies under it waits: the yard is not painted, the pictures a house is shown once are not begun, and nothing under it can be reached
+  assert(read('js/yard.js').includes("!(typeof titleOn === 'function' && titleOn())") && read('js/intro.js').includes("(typeof titleOn === 'function' && titleOn())") && read('js/a11y.js').includes('#title:not(.gone)'), 'the game under the main menu is not held back');
+  assert(/function checkEnd\(\) \{\s+if \(titleOn\(\)\) return;/.test(main), 'the end of a house is told over the main menu');
+  // a house founded only to stand behind the menu leaves nothing for the next visit to find, until it is begun (and saved)
+  game()(function () {
+    for (const k in mem) delete mem[k];
+    G = null; assert(!load(), 'nothing kept, yet something was loaded');
+    newGame(); deleteSlot(slot);
+    G = null; assert(!load() && !slotInfo(1), 'a house that was never begun was found again');
+    newGame(); deleteSlot(slot); save();
+    G = null; assert(load() && G.day === 1 && slot === 1, 'a house begun from the main menu is not kept');
+  });
+});
+
 if (!quick) {
   console.log('\nBalance (simulated)');
 
