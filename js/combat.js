@@ -769,6 +769,9 @@ const PRESS_KEEP = 1.2, BREAK_OFF = 0.28, LUNGE = 16;
 // after it is asked for and he strikes no oftener: HERO_WIND of his time, where another's is WIND_UP, and the rest of
 // it coming back. And while he makes it his feet are still his own, at WIND_FEET of his pace.
 const HERO_WIND = 0.3, WIND_FEET = 0.4;
+// A step aside takes him clear of a blow that is no more than STEP_AHEAD seconds from landing. Taken sooner than
+// that it is only as good as the STEP_SAFE seconds it lasts and the ground it covers.
+const STEP_AHEAD = 0.4;
 // Whom the player may fight as: a man of his own who is still on his feet.
 const myMen = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(f));
 const stepRest = f => Math.max(STEP_LEAST, STEP_REST - f.g.stats.agi * STEP_AGI) * (f.hamstrung ? 1.5 : 1);
@@ -896,7 +899,7 @@ function handAct(B, f, dt) {
     const sl = Math.hypot(sx, sy) || 1;
     I.sideT = 0; f.guarding = false; f.snapT = 0.1;
     f.sideX = sx / sl; f.sideY = sy / sl; f.sideT = STEP_TIME; f.safeT = STEP_SAFE; f.sideCd = stepRest(f); f.sideOf = f.sideCd;
-    for (const o of tolds(B)) o.dodged = f;      // (and whatever blow is already on its way to him, he is out of: however long it is in coming)
+    for (const o of tolds(B)) if (o.t <= STEP_AHEAD) o.dodged = f;      // (and a blow that is nearly on him he is out of, though it land after his step is over; one stepped from too soon comes on after him)
     f.pose = { k: 'step', t: STEP_TIME, dur: STEP_TIME, fx: 0, fy: 0, gx: -f.sideX, gy: -f.sideY * 0.8 };
     fxDust(B, f.x, f.y, 4); snd(B, 'hop', 1, f);
     return;

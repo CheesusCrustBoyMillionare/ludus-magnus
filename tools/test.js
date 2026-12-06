@@ -2089,16 +2089,21 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     const slow = duel('murmillo', { str: 20, agi: 4, skl: 12 }).a, quick = duel('murmillo', { str: 8, agi: 24, skl: 4 }).a, quickest = duel('murmillo', { str: 2, agi: 99, skl: 2 }).a;
     assert(stepRest(quick) < stepRest(slow) && stepRest(slow) <= STEP_REST && stepRest(quickest) === STEP_LEAST, 'a quick man has his next step sooner: ' + stepRest(slow).toFixed(1) + 's for a slow man, ' + stepRest(quick).toFixed(1) + 's for a quick one');
     const whole = stepRest(quick); quick.hamstrung = true; assert(stepRest(quick) > whole, 'and a hamstrung man later'); }
-  // and a blow that was already being made ready when he stepped misses him too, however long it is in coming
+  // and a blow that was nearly on him when he stepped misses him too, though it land after his step is over; one stepped from too soon does not
   { const { D, a, b } = duel(); a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0; b.acc = 1; a.dodge = 0; a.block = 0;
     let n = 0; while (!tolds(D).length && n++ < 240) { b.charge = 0; stepBattle(D, 1 / 60); }
     assert(tolds(D)[0] === b && b.dodged === null, 'a blow is begun at him');
-    b.t = b.t0 = STEP_SAFE + 0.6;      // (a slow one: longer in coming than his step keeps him clear)
+    assert(STEP_AHEAD > STEP_SAFE, 'he is clear of a blow further off than his step lasts');
+    b.t0 = STEP_SAFE + 0.6; b.t = STEP_AHEAD - 0.01;      // (longer in coming than his step keeps him clear, and near enough)
     handMove(D, 0, 1); handDown(D, 'step'); stepBattle(D, 1 / 60); handMove(D, 0, 0);
     assert(a.sideT > 0 && b.dodged === a, 'he steps while it is being made ready');
     const hp = a.hp, sides = a.sides | 0; n = 0; while (b.state === 'windup' && n++ < 240) { b.charge = 0; stepBattle(D, 1 / 60); }
     assert(b.state !== 'windup' && a.safeT === 0 && a.hp === hp && a.sides === sides + 1 && b.dodged === null, 'and it misses him, though his step is long over');
     a.kx = 0; a.stun = 0; resolveAttack(D, b, a, { nocrit: true }); assert(a.hp < hp, 'the next one, which he did not step out of, lands'); }
+  { const { D, a, b } = duel(); a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0;
+    let n = 0; while (!tolds(D).length && n++ < 240) { b.charge = 0; stepBattle(D, 1 / 60); }
+    b.t0 = STEP_AHEAD + 1; b.t = STEP_AHEAD + 0.3; handMove(D, 0, 1); handDown(D, 'step'); stepBattle(D, 1 / 60); handMove(D, 0, 0);
+    assert(a.sideT > 0 && b.dodged === null, 'stepped from while it is still ' + (STEP_AHEAD + 0.3).toFixed(1) + ' seconds off, a blow is not stepped clear of'); }
 
   // a blow on its way to him is told, and the fight slowed while he reads it: for longer the more Skill he has over the striker
   { const { D, a, b } = duel(), hold = () => {}; a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0;
