@@ -396,7 +396,8 @@ function resolveAttack(B, a, d, o) {
     chargeUp(d, 5); d.sides = (d.sides || 0) + 1;
     fxText(B, d, 'steps clear', '#cfe0ff'); snd(B, 'dodge', 1, d);
     B.exc += 0.02 * d.show;
-    if (!a.g.beast && Math.random() < counterOdds(a, d)) {      // and he sees the man open behind his blow
+    if (a.opened === d) {      // he stepped in the last of its making (counterArc): and he sees the man open behind his blow
+      a.opened = null;
       d.counterT = COUNTER_TIME; d.cd = 0; d.counters = (d.counters || 0) + 1; a.open = Math.max(a.open, 0.9);
       fxText(B, d, 'opening!', '#ffd24a', true); B.exc += 0.02 * d.show;
     } else tryRiposte(B, d);
@@ -702,7 +703,7 @@ function walkBy(f, ux, uy, mult, dt) {
 const WIND_UP = 0.45, RECOVER = 0.55, GATHER = 0.15;
 const ABIL_RECOVER = 0.45, FEINT_OPEN = 0.9, BROKEN = 0.3, RIPOSTE = 0.1, STEP_IN = 1;
 // (head: how much of the making is done already. swingN: which of his two blows this is, sprPose. dodged: nobody has stepped out of it yet.)
-function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.dodged = null; }
+function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.dodged = null; f.opened = null; }
 // How much of his gathering he has done before he begins: as long as he has stood ready, less the moment it took to see that he was.
 function gathered(f, dt) { return clamp(-f.cd - dt, 0, f.atkTime * GATHER); }
 // How long before his blow lands his arm goes: the making of it, less the gathering.
@@ -746,19 +747,23 @@ const STEP_TIME = 0.24, STEP_SAFE = 0.36, STEP_PACE = 2.6, STEP_REST = 3.6, STEP
 // more or less (TELL_SKL) for each point of Skill he has over or under the man striking, between TELL_MIN and TELL_MAX.
 // His guard up when it lands, he takes BLOCK_TAKE of it, and may turn it altogether: BLOCK_NULL of the time, more by
 // BLOCK_STR for each point of Strength he has over the striker and by BLOCK_SHIELD of what his shield is worth
-// (nothing, without one), between BLOCK_MIN and BLOCK_MAX. Either way the striker is beaten off it: GUARD_OPEN. A step that takes him clear of a blow may show him the
-// opening: COUNTER of the time, more by COUNTER_SKL a point of Skill over the striker (COUNTER_MIN to COUNTER_MAX).
+// (nothing, without one), between BLOCK_MIN and BLOCK_MAX. Either way the striker is beaten off it: GUARD_OPEN. A step that takes him clear of a blow shows him the
+// opening, if it was taken in the last of the blow's making: counterArc.
 // Then his arm is ready at once, and his next blow within COUNTER_TIME seconds cannot miss and lands COUNTER_DMG as hard.
 const TELL_SLOW = 0.5, TELL_TIME = 0.4, TELL_SKL = 0.05, TELL_MIN = 0.15, TELL_MAX = 0.9;
 const GUARD_OPEN = 2;      // a man whose blow is met on that guard is this many times as long coming back from it
 const BLOCK_TAKE = 0.8, BLOCK_NULL = 0.05, BLOCK_STR = 0.012, BLOCK_SHIELD = 0.4, BLOCK_MIN = 0.02, BLOCK_MAX = 0.7;
-const COUNTER = 0.1, COUNTER_SKL = 0.03, COUNTER_MIN = 0.03, COUNTER_MAX = 0.85, COUNTER_DMG = 1.35, COUNTER_TIME = 1.5;
+const COUNTER = 0.2, COUNTER_SKL = 0.015, COUNTER_MIN = 0.1, COUNTER_MAX = 0.5, COUNTER_DMG = 1.35, COUNTER_TIME = 1.5;
 const statOf = (f, k) => (f.g.stats && f.g.stats[k]) || 0;
 // How long the fight is slowed for a blow f has begun at the player's man; and the blows now on their way to him.
 const tellTime = (B, f) => clamp(TELL_TIME * (1 + (statOf(B.me, 'skl') - statOf(f, 'skl')) * TELL_SKL), TELL_MIN, TELL_MAX);
 const tolds = B => B.me ? B.fighters.filter(o => o.team !== B.me.team && !out(o) && o.state === 'windup' && o.move === 'strike' && o.target === B.me) : [];
 const blockNull = (a, d) => clamp(BLOCK_NULL + (statOf(d, 'str') - statOf(a, 'str')) * BLOCK_STR + d.block * BLOCK_SHIELD, BLOCK_MIN, BLOCK_MAX);
-const counterOdds = (a, d) => clamp(COUNTER + (statOf(d, 'skl') - statOf(a, 'skl')) * COUNTER_SKL, COUNTER_MIN, COUNTER_MAX);
+// The opening: the last of a blow's making, as it is shown on the ring over the striker. A step aside taken then
+// shows him the man open behind his blow. It is COUNTER of the ring against his equal, more by COUNTER_SKL for each
+// point of Skill he has over the striker and less for each he is short, between COUNTER_MIN and COUNTER_MAX. (No
+// beast is caught so.)
+const counterArc = (a, d) => a.g.beast ? 0 : clamp(COUNTER + (statOf(d, 'skl') - statOf(a, 'skl')) * COUNTER_SKL, COUNTER_MIN, COUNTER_MAX);
 const KEY_HOLD = 0.25, CAST_HOLD = 0.5;      // a key pressed a moment too soon still counts, for this long
 // And one pressed while he could do nothing about it (in the middle of a blow or a step, stunned, his arm not yet back)
 // is kept until he can, for as long as PRESS_KEEP: the KEY_HOLD of it is counted only from when he is free.
@@ -899,7 +904,7 @@ function handAct(B, f, dt) {
     const sl = Math.hypot(sx, sy) || 1;
     I.sideT = 0; f.guarding = false; f.snapT = 0.1;
     f.sideX = sx / sl; f.sideY = sy / sl; f.sideT = STEP_TIME; f.safeT = STEP_SAFE; f.sideCd = stepRest(f); f.sideOf = f.sideCd;
-    for (const o of tolds(B)) if (o.t <= STEP_AHEAD) o.dodged = f;      // (and a blow that is nearly on him he is out of, though it land after his step is over; one stepped from too soon comes on after him)
+    for (const o of tolds(B)) { const late = o.t <= o.t0 * counterArc(o, f); if (late) o.opened = f; if (late || o.t <= STEP_AHEAD) o.dodged = f; }      // (and a blow that is nearly on him he is out of, though it land after his step is over; one stepped from too soon comes on after him)
     f.pose = { k: 'step', t: STEP_TIME, dur: STEP_TIME, fx: 0, fy: 0, gx: -f.sideX, gy: -f.sideY * 0.8 };
     fxDust(B, f.x, f.y, 4); snd(B, 'hop', 1, f);
     return;
@@ -4205,6 +4210,15 @@ function drawBattle(ctx, B) {
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,90,74,.7)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, top, top + Math.PI * 2 * k); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(255,233,160,.8)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      // The last of it is the opening (counterArc): marked in gold on the ring from the first, wider or narrower by
+      // his Skill against the striker's, and bright gold as the blow comes into it. A step taken then is a counter.
+      const arc = me ? counterArc(o, me) : 0, a0 = top + Math.PI * 2 * (1 - arc);
+      if (arc > 0) {
+        ctx.fillStyle = 'rgba(255,210,74,.3)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, top + Math.PI * 2); ctx.closePath(); ctx.fill();
+        if (k > 1 - arc) { ctx.fillStyle = '#ffe07a'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, top + Math.PI * 2 * k); ctx.closePath(); ctx.fill(); }
+        ctx.strokeStyle = k > 1 - arc ? '#ffffff' : '#ffd24a'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r + 0.6, a0, top + Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(20,12,6,.8)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(x + Math.cos(a0) * (r - 2.2), y + Math.sin(a0) * (r - 2.2)); ctx.lineTo(x + Math.cos(a0) * (r + 1.6), y + Math.sin(a0) * (r + 1.6)); ctx.stroke();
+      }
     }
     if (aim && !B.planning) { ctx.globalAlpha = me.lock === aim ? 1 : 0.6; bracket(aim, me.lock === aim ? '#ffd24a' : '#f2e6cc', 8); ctx.globalAlpha = 1; }      // (gold once he has been told to face him; pale while it is only whoever is nearest)
     if (me) {                                     // and over his own head, a mark of gold, so that he is not lost in a press of men

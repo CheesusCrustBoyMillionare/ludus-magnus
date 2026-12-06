@@ -2114,11 +2114,20 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     const sk = v => ({ g: { stats: { str: 10, agi: 10, skl: v } } }), T = (mine, his) => tellTime({ me: sk(mine) }, sk(his));
     assert(T(20, 10) > T(10, 10) && T(10, 10) > T(10, 20) && T(10, 10) === TELL_TIME && T(1, 99) === TELL_MIN && T(99, 1) === TELL_MAX, 'longer against a lesser man (' + T(20, 10).toFixed(2) + 's), shorter against a better (' + T(10, 20).toFixed(2) + 's)'); }
 
-  // a step that takes him clear may show him the opening: more often the more Skill he has over the striker; and the blow after it is sure and hard
+  // a step taken in the last of a blow's making shows him the opening: the last fifth of the ring against his equal, more of it the more Skill he has over the striker; and the blow after it is sure and hard
   { const N = 600, mk = (mine, his) => { const d = duel('murmillo', { str: 10, agi: 10, skl: mine }); d.b.g.stats = { str: 10, agi: 10, skl: his }; d.b.acc = 1; d.a.target = d.b; d.b.target = d.a; return d; };
-    const seen = d => { let k = 0; for (let i = 0; i < N; i++) { d.a.safeT = 1; d.a.counterT = 0; d.a.riposte = false; resolveAttack(d.D, d.b, d.a); if (d.a.counterT > 0) k++; } return k / N; };
-    const hi = seen(mk(26, 6)), ev = seen(mk(12, 12)), lo = seen(mk(6, 26));
-    assert(hi > ev + 0.2 && ev > lo && Math.abs(ev - COUNTER) < 0.05, 'he sees the opening ' + Math.round(hi * 100) + ' times in a hundred against a lesser man, ' + Math.round(ev * 100) + ' against his equal, ' + Math.round(lo * 100) + ' against a better');
+    const arc = d => counterArc(d.b, d.a), hi = arc(mk(26, 6)), ev = arc(mk(12, 12)), lo = arc(mk(6, 26));
+    assert(ev === COUNTER && COUNTER === 0.2 && hi > ev && ev > lo && hi <= COUNTER_MAX && lo >= COUNTER_MIN && arc(mk(99, 1)) === COUNTER_MAX && arc(mk(1, 99)) === COUNTER_MIN, 'the opening is the last ' + ev + ' of the ring against his equal, ' + hi.toFixed(2) + ' against a lesser man, ' + lo.toFixed(2) + ' against a better');
+    { const beast = { g: { beast: true, stats: { skl: 1 } } }; assert(counterArc(beast, mk(12, 12).a) === 0, 'and a beast shows none'); }
+    // stepped from in it, he has the opening when the blow passes him; stepped from just before it, he has not
+    const step = at => { const d = mk(12, 12); d.a.x = d.b.x - d.b.reach * 0.9; d.b.stun = 0; d.b.cd = 0; d.b.feintP = 0; d.a.dodge = 0;
+      let n = 0; while (!tolds(d.D).length && n++ < 240) { d.b.charge = 0; stepBattle(d.D, 1 / 60); }
+      d.b.t = d.b.t0 * at; handMove(d.D, 0, 1); handDown(d.D, 'step'); stepBattle(d.D, 1 / 60); handMove(d.D, 0, 0);
+      const flag = d.b.opened === d.a, clear = d.b.dodged === d.a; n = 0; while (d.b.state === 'windup' && n++ < 240) { d.b.charge = 0; stepBattle(d.D, 1 / 60); }
+      return { flag, clear, open: d.a.counterT > 0, b: d.b }; };
+    const inn = step(COUNTER * 0.9), early = step(COUNTER * 1.3);
+    assert(inn.flag && inn.clear && inn.open && inn.b.opened === null, 'a step taken in the last fifth of the blow clears it and shows him the opening');
+    assert(!early.flag && early.clear && !early.open, 'one taken just before it clears the blow and shows him none');
     const d = mk(12, 12); d.b.dodge = 1; d.b.block = 0; d.a.acc = 0; d.a.counterT = 1; const h0 = d.b.hp;
     assert(resolveAttack(d.D, d.a, d.b, { nocrit: true }) !== 'dodge' && d.b.hp < h0 && d.a.counterT === 0, 'the blow he then strikes cannot miss or be slipped, and it is spent');
     d.a.counterT = 0.5; run(d.D, 0.7, d.hold); assert(!(d.a.counterT > 0), 'an opening not taken is soon gone'); }
