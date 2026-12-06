@@ -334,7 +334,7 @@ function vilChild(ctx, X, Y, face, walk, tunic) {
 // under a closed one, and after dark only what the moon gives (vilDim: set at each frame by whichever map is drawing,
 // the town's or the province's).
 let vilDim = 1;
-const vilDimOf = (sky, wx) => { const over = Math.min(1, (wx && wx.over) || 0); return sky.sun ? 1 - over * 0.75 : 0.45 * (1 - over * 0.6); };
+const vilDimOf = (sky, wx) => { const over = Math.min(1, (wx && wx.over) || 0); return (sky.sun ? 1 - over * 0.75 : 0.45 * (1 - over * 0.6)) * (sky.up === undefined ? 1 : sky.up); };      // (and less of one as the sun, or the moon, goes down behind the land: yardSky)
 function vilPerson(ctx, X, Y, o) {
   const rec = !!o.light && typeof sprPut === 'function' && typeof sprLight === 'function', only = rec && !!o.lightOnly;
   if (rec) _spr.n = 0;
@@ -818,7 +818,7 @@ function drawVillage(cv, T) {
   // day an edge of sun on the side it is on, never strong, since they are small; and after dark, laid on when the
   // dark has come down over the map (below, with the lamps), the moon and whatever burns near them.
   const litOver = Math.min(1, wx.over || 0), litLow = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0;
-  const sunL = sky.sun && typeof sprLight === 'function' && typeof mixHex === 'function' ? (() => { const a = Math.min(0.3, (0.18 + 0.3 * litLow) * (1 - litOver * 0.85)), c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.2 * (1 - litLow) * (1 - litOver * 0.7); return sky.sun[0] > 295 ? { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c } : { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c }; })() : null;
+  const sunL = sky.sun && typeof sprLight === 'function' && typeof mixHex === 'function' ? (() => { const a = Math.min(0.3, (0.18 + 0.3 * litLow) * (1 - litOver * 0.85)) * sky.up, c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.2 * (1 - litLow) * (1 - litOver * 0.7) * sky.up; return sky.sun[0] > 295 ? { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c } : { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c }; })() : null;
   const hoodsUp = (wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25;      // (in rain and in snow whoever is out in the town has his hood up, as in the province: all but the master, who goes bareheaded under his laurel)
   const drawn = [], person = (x, y, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (hoodsUp && !o.hood && !o.laurel) o = Object.assign({}, o, { hood: typeof shade === 'function' && o.tunic ? shade(o.tunic, 0.62) : '#5a4a38' }); vilPerson(ctx, x, y, o); drawn.push({ x, y, o }); };
   // Whoever is standing about, and not walking, turns to the lanista when he comes near.
@@ -983,7 +983,7 @@ function drawVillage(cv, T) {
   sceneRain(ctx, 590, 190, T, wx.rain, 150, Object.assign({ part: 2, hid: vilBlocked }, VIL_RAIN));      // where the rain strikes the ground (not the roofs: it is seen to go, there, and that is all)
   // PASS 27. the shadows lengthen and swing with the sun: laid over the ones painted on the map
   if (typeof sceneLow !== 'undefined' && night < 0.6) {
-    const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, dir = sky.sun && sky.sun[0] > 295 ? -1 : 1, dull = Math.min(1, wx.over || 0), len = Math.round(low * 14 * (1 - dull * 0.5));      // (under cloud a shadow is short and faint, and under a closed sky there is next to none)
+    const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, dir = sky.sun && sky.sun[0] > 295 ? -1 : 1, dull = Math.min(1, wx.over || 0), len = Math.round(low * 14 * (1 - dull * 0.5) * (sky.up === undefined ? 1 : sky.up));      // (under cloud a shadow is short and faint, and under a closed sky there is next to none)
     if (len > 1) { ctx.fillStyle = `rgba(20,14,6,${((0.1 + low * 0.08) * (1 - dull * 0.85)).toFixed(3)})`; for (const p of VIL_DOORS) { ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h); ctx.lineTo(p.x + p.w, p.y + p.h); ctx.lineTo(p.x + p.w + dir * len, p.y + p.h + 4 + (len >> 2)); ctx.lineTo(p.x + dir * len, p.y + p.h + 4 + (len >> 2)); ctx.closePath(); ctx.fill(); }
       for (const [tx, ty] of VIL_TREES) { ctx.beginPath(); ctx.moveTo(tx - 2, ty); ctx.lineTo(tx + 2, ty); ctx.lineTo(tx + dir * (len + 6) + 5, ty + 3); ctx.lineTo(tx + dir * (len + 6) - 5, ty + 3); ctx.closePath(); ctx.fill(); } }
   }
@@ -1028,7 +1028,7 @@ function drawVillage(cv, T) {
     // the brand the master carries, on the side of him it is on and by how near he is. Whoever stands in front of
     // one of them is in front of the light on him as well.
     if (drawn.length && typeof sprLight === 'function') {
-      const FIRE = '255,168,84', MOON = '150,172,240', moonA = sky.moon ? 0.26 * night * (1 - litOver) : 0, moonLeft = sky.moon && sky.moon[0] < 295;
+      const FIRE = '255,168,84', MOON = '150,172,240', moonA = sky.moon ? 0.26 * night * (1 - litOver) * sky.up : 0, moonLeft = sky.moon && sky.moon[0] < 295;
       const fires = torches.map(([lx, ly]) => [lx, ly - 6, 30]).concat(PLACES.filter(p => p.kind !== 'market').map(p => [p.dx, p.y + p.h + 1, 24]), vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 8, 15]]);
       ctx.globalCompositeOperation = 'lighter';
       for (const p of drawn) {

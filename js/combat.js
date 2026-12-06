@@ -3888,7 +3888,7 @@ function drawBattle(ctx, B) {
   // cloud is over it, and how low the sun is, 0 at noon to 1 at the rim. Not for a bout to the death, which has a
   // light of its own, nor out in the province, which has its own sky.)
   const hr = !dusk && !B.wild && typeof yardSky === 'function' && typeof sceneClock === 'function' ? yardSky(sceneClock()) : null;
-  const hrOv = hr && typeof yardWeather === 'function' ? Math.min(1, yardWeather(sceneClock()).over || 0) : 0, hrLow = hr && hr.sun ? clamp((hr.sun[1] - 12) / 58, 0, 1) : 0;
+  const hrOv = hr && typeof yardWeather === 'function' ? Math.min(1, yardWeather(sceneClock()).over || 0) : 0, hrLow = hr && hr.sun ? clamp((hr.sun[1] - 12) / 58, 0, 1) : 0, hrUp = hr && hr.up !== undefined ? hr.up : 1;
   const lit = dusk ? 1 : hr ? clamp((hr.night - 0.45) / 0.4, 0, 1) : 0;      // the torches: lit for a bout to the death, and for any that is fought after dark; they come up as the light goes
   if (hr && B._rim) {      // the sky over the rim: blue, or red at either end of the day, or grey, or dark with a few stars
     const grey = mixHex('#8d98a3', '#1a2030', hr.night);
@@ -3942,7 +3942,7 @@ function drawBattle(ctx, B) {
   // The wall's shade across the near sand, by day: further out the lower the sun is, faint under cloud, and after
   // dark only the little there is from the moon. It lies on whatever is on the sand there, and on snow it is blue.
   if (hr) {
-    const d = 20 + hrLow * 12, a = (hr.sun ? 0.34 : 0.13) * (1 - hrOv * 0.75) * (1 - lying * 0.45), col = lying > 0.5 ? '36,52,92' : '50,28,8';
+    const d = 20 + hrLow * 12 * hrUp, a = (hr.sun ? 0.13 + 0.21 * hrUp : 0.13) * (1 - hrOv * 0.75) * (1 - lying * 0.45), col = lying > 0.5 ? '36,52,92' : '50,28,8';
     for (let i = 0; i < 5; i++) { const y0 = Math.round(i * d / 5), y1 = Math.round((i + 1) * d / 5); ctx.fillStyle = `rgba(${col},${(a * (1 - i / 5)).toFixed(3)})`; ctx.fillRect(0, 86 + y0, 428, y1 - y0); }
   }
   // A bout to the death has the long shade of its low sun, well out over the sand: and that too is faint under
@@ -3959,7 +3959,8 @@ function drawBattle(ctx, B) {
   // (A bout to the death has its own light, of the sun going down and the torches: the long shadow above.)
   if (!dusk && !B.wild && typeof yardSky === 'function' && typeof sceneClock === 'function') {
     const sky = yardSky(sceneClock()), ov = typeof yardWeather === 'function' ? Math.min(1, yardWeather(sceneClock()).over || 0) : 0, low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0;
-    shadow = { len: sky.sun ? Math.round((2 + low * 12) * (1 - ov * 0.85)) : 1, a: +((sky.sun ? 0.22 + low * 0.06 : 0.16) * (1 - ov * 0.5)).toFixed(3), dir: (sky.sun || sky.moon || [0])[0] > 295 ? -1 : 1, cast: true, sil: true };
+    const up = sky.up === undefined ? 1 : sky.up;       // how far the sun has come over the land: its shadows grow out of the night's and sink back into them
+    shadow = { len: sky.sun ? Math.round(1 + ((2 + low * 12) * (1 - ov * 0.85) - 1) * up) : 1, a: +((sky.sun ? 0.16 + (0.06 + low * 0.06) * up : 0.16) * (1 - ov * 0.5)).toFixed(3), dir: (sky.sun || sky.moon || [0])[0] > 295 ? -1 : 1, cast: true, sil: true };
   }
   // Out in the province a shadow is thrown from the sun, wherever in the sky the hour has put it (B._sun: see
   // renderWild): away to the right while it is on the left and to the left once it has crossed, long when it is low
@@ -3977,7 +3978,7 @@ function drawBattle(ctx, B) {
   if (typeof mixHex === 'function') {
     const from = -(shadow.dir || 1);
     if (dusk) sunL = { dir: -1, a: 0.65 * (1 - duskOv * 0.85), col: '255,196,120', top: 0.08 };
-    else if (hr) sunL = hr.sun ? { dir: from, a: (0.22 + 0.4 * hrLow) * (1 - hrOv * 0.85), col: rgbOf(mixHex(hr.sunCol, '#ffffff', 0.45)), top: 0.24 * (1 - hrLow) * (1 - hrOv * 0.7) } : { dir: from, a: 0.24 * (1 - hrOv), col: '186,204,255', top: 0.08 * (1 - hrOv) };
+    else if (hr) sunL = hr.sun ? { dir: from, a: (0.22 + 0.4 * hrLow) * (1 - hrOv * 0.85) * hrUp, col: rgbOf(mixHex(hr.sunCol, '#ffffff', 0.45)), top: 0.24 * (1 - hrLow) * (1 - hrOv * 0.7) * hrUp } : { dir: from, a: 0.24 * (1 - hrOv) * hrUp, col: '186,204,255', top: 0.08 * (1 - hrOv) * hrUp };
     else if (B.wild && B._sun) { const ov = wxF ? Math.min(1, wxF.over || 0) : 0, low = B._sun[3]; sunL = { dir: from, a: (0.22 + 0.4 * low) * (1 - ov * 0.85), col: rgbOf(mixHex(B._sun[2], '#ffffff', 0.3)), top: 0.24 * (1 - low) * (1 - ov * 0.7) }; }
   }
   const lightOn = f => {

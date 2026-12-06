@@ -94,7 +94,7 @@ function drawPlace(cv, T, tab) {
   // drawn): each of them keeps the part of himself that something solid has since been painted over (lit: m), and no
   // light is laid there.
   const litOver = Math.min(1, wx.over || 0), litLow = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, canLight = typeof sprLight === 'function';
-  const sunL = canLight && !scene.indoor && sky.sun ? (() => { const a = (0.22 + 0.4 * litLow) * (1 - litOver * 0.85), c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.24 * (1 - litLow) * (1 - litOver * 0.7); return sceneSun > 0 ? { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c } : { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c }; })() : null;
+  const sunL = canLight && !scene.indoor && sky.sun ? (() => { const a = (0.22 + 0.4 * litLow) * (1 - litOver * 0.85) * sky.up, c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.24 * (1 - litLow) * (1 - litOver * 0.7) * sky.up; return sceneSun > 0 ? { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c } : { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c }; })() : null;
   const la = scene.indoor ? Math.max(0.55, sky.night) : Math.min(1, Math.max(0, (sky.night - 0.2) * 2));      // how far the lamps are alight: when it grows dark, and always under a roof
   const inShaft = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   // Under a roof there is no sun to throw a shadow: a man's shadow there is thrown by whatever lights him most, away
@@ -305,7 +305,7 @@ function drawPlace(cv, T, tab) {
   // near he is to it, the hearth's never quite steady; and out of doors a little from the moon, cold.
   // (It is laid on after the dark of the roof and the corners of a room, and after the daylight that comes in: it is light, and it is on them.)
   if (lit.length) {
-    const FIRE = '255,168,84', MOON = '150,172,240', moonA = !scene.indoor && sky.moon ? 0.34 * sky.night * (1 - litOver) : 0;
+    const FIRE = '255,168,84', MOON = '150,172,240', moonA = !scene.indoor && sky.moon ? 0.34 * sky.night * (1 - litOver) * sky.up : 0;
     ctx.globalCompositeOperation = 'lighter';
     for (const p of lit) {
       let a1 = 0, c1 = FIRE, a2 = 0, c2 = FIRE, ta = 0, tc = FIRE;      // (on his left, on his right, from above)

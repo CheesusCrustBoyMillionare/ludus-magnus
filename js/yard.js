@@ -147,14 +147,29 @@ function yardPerson(ctx, X, Y, d, o) {
 // The yard turns through a day every four minutes: a long day, a short dusk, night, and dawn.
 // It is only for show; it has nothing to do with the game's days.
 const YARD_DAY = 240;
-const YARD_KEYS = [
-  { at: 0.00, bands: ['#e9b497', '#f1cdb0', '#f7e2c8'], tint: '#ffdcc6', night: 0.12, cloud: '#fbe6d4' },   // dawn
-  { at: 0.09, bands: ['#8fbcd4', '#a9cfdc', '#c5dfe0'], tint: '#ffffff', night: 0, cloud: '#eef6f8' },      // day
-  { at: 0.56, bands: ['#8fbcd4', '#a9cfdc', '#c5dfe0'], tint: '#ffffff', night: 0, cloud: '#eef6f8' },
-  { at: 0.66, bands: ['#c9744f', '#e59a66', '#f3c88f'], tint: '#ffbe94', night: 0.2, cloud: '#f6c9a0' },    // dusk
-  { at: 0.74, bands: ['#151d3c', '#1f2b54', '#2d3b68'], tint: '#6c7cc0', night: 1, cloud: '#3a4672' },      // night
-  { at: 0.92, bands: ['#151d3c', '#1f2b54', '#2d3b68'], tint: '#6c7cc0', night: 1, cloud: '#3a4672' },
-  { at: 1.00, bands: ['#e9b497', '#f1cdb0', '#f7e2c8'], tint: '#ffdcc6', night: 0.12, cloud: '#fbe6d4' },
+// How dark it is at each hour (night: 0 by day, 1 in the dead of night): what goes home at dusk, what is lit, and how
+// much of the stars there is are all asked of this, so it is kept as it has always been, straight from one hour to the next.
+const YARD_KEYS = [{ at: 0.00, night: 0.12 }, { at: 0.09, night: 0 }, { at: 0.56, night: 0 }, { at: 0.66, night: 0.2 }, { at: 0.74, night: 1 }, { at: 0.92, night: 1 }, { at: 1.00, night: 0.12 }];
+// And the colours of the hour: the sky from the top of it to the land (bands), what the light does to everything under
+// it (tint), and the clouds. The day and the night are held (hold); between them the colours go through what a sky
+// goes through, and not straight from blue to orange to black, which is grey and then brown on the way: gold along the
+// land with the top still blue, the sunset, a violet dusk with the last of the red low down, the blue hour, the night;
+// and in the morning the first light, rose, the dawn, a pale gold morning, the day. The sun is behind the land from
+// about 0.64 to about 0.06 (SKY_SET), and the sunset and the dawn are set to that. (The last is the first again, a day on.)
+const YARD_HUES = [
+  { at: 0.035, bands: ['#a9a6c8', '#efc2a6', '#f9dfb8'], tint: '#ffdcc6', cloud: '#fbe2d0' },                // dawn
+  { at: 0.08, bands: ['#8fb4d0', '#bfd3d6', '#f1e3c0'], tint: '#fff3e2', cloud: '#fdf3e2' },                 // a pale gold morning
+  { at: 0.125, bands: ['#8fbcd4', '#a9cfdc', '#c5dfe0'], tint: '#ffffff', cloud: '#eef6f8', hold: true },    // day
+  { at: 0.56, bands: ['#8fbcd4', '#a9cfdc', '#c5dfe0'], tint: '#ffffff', cloud: '#eef6f8', hold: true },
+  { at: 0.615, bands: ['#86aacb', '#c3cdc2', '#f2d7a0'], tint: '#ffeed2', cloud: '#fbecd0' },                // the gold of the evening
+  { at: 0.66, bands: ['#b56a78', '#e48f60', '#f6c887'], tint: '#ffbe94', cloud: '#f6c9a0' },                 // sunset
+  { at: 0.70, bands: ['#3d3768', '#84507c', '#d3805e'], tint: '#bb96b6', cloud: '#946c8c' },                 // dusk
+  { at: 0.725, bands: ['#1c2552', '#2e376a', '#5a5280'], tint: '#8088c4', cloud: '#4c507e' },                // the blue hour
+  { at: 0.75, bands: ['#151d3c', '#1f2b54', '#2d3b68'], tint: '#6c7cc0', cloud: '#3a4672', hold: true },     // night
+  { at: 0.92, bands: ['#151d3c', '#1f2b54', '#2d3b68'], tint: '#6c7cc0', cloud: '#3a4672', hold: true },
+  { at: 0.955, bands: ['#1b2654', '#35427c', '#7c6c98'], tint: '#828cc8', cloud: '#4e5586' },                // first light
+  { at: 0.995, bands: ['#4c5290', '#aa7a9c', '#f0aa8a'], tint: '#dcb4c2', cloud: '#cc9caa' },                // rose
+  { at: 1.035, bands: ['#a9a6c8', '#efc2a6', '#f9dfb8'], tint: '#ffdcc6', cloud: '#fbe2d0' },                // dawn again
 ];
 function mixHex(a, b, t) {
   const p = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], x = p(a), y = p(b);
@@ -303,17 +318,17 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, night = sky.night;
   sceneLow = sky.sun ? low : 0.35; sceneSun = (sky.sun || sky.moon || [0])[0] < 295 ? 1 : -1;
-  sceneDim = (sky.sun ? 1 : 0.5) * (1 - Math.min(1, wx.over || 0) * 0.85);
+  sceneDim = (sky.sun ? 1 : 0.5) * (1 - Math.min(1, wx.over || 0) * 0.85) * sky.up;
   { const S = scenePx(ctx), key = S ? sky.bands.join() + '|' + H + '|' + S : '';
     if (S && key === skyKept.next && key !== skyKept.key) { const [cv, c] = sceneKeep(590, Math.floor(19 * H / 20) + Math.ceil(H / 20) + 1, S); skyBands(c, sky.bands, H); skyKept.cv = cv; skyKept.key = key; }
     skyKept.next = key;
     if (S && key === skyKept.key) sceneLay(ctx, skyKept.cv, 0, 0, S); else skyBands(ctx, sky.bands, H); }
   if (sky.sun && low > 0.25 && wx.over < 0.8) {                    // the horizon lit where the sun is going down or coming up
-    const [sx] = sky.sun, g = ctx.createRadialGradient(sx, H, 0, sx, H, 220), a = (low - 0.25) * 0.6 * (1 - wx.over);
+    const [sx] = sky.sun, g = ctx.createRadialGradient(sx, H, 0, sx, H, 220), a = (low - 0.25) * 0.6 * (1 - wx.over) * (0.25 + 0.75 * sky.up);      // (and a little of it left when the sun has gone, until the sky itself has let go of it)
     g.addColorStop(0, `rgba(255,200,130,${a.toFixed(3)})`); g.addColorStop(0.5, `rgba(255,150,100,${(a * 0.4).toFixed(3)})`); g.addColorStop(1, 'rgba(255,150,100,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 590, H);
   }
-  const starry = night * (1 - Math.min(1, wx.over || 0) * 0.85);      // how much of the stars a closed sky lets through
+  const starK = clamp((night - 0.42) / 0.5, 0, 1), starry = starK * starK * (3 - 2 * starK) * (1 - Math.min(1, wx.over || 0) * 0.85);      // the stars: none while the sky is still lit (the evening star is the first out, below), and then all of them, slowly; and how much of them a closed sky lets through
   if (starry > 0.05) {
     for (let i = 0; i < 70; i++) { ctx.globalAlpha = starry * 0.16; R(40 + i * 7.4 + ((i * 37) % 23), 4 + i * 0.5 + ((i * 53) % 17), 1, 1, '#c8d0f0'); }      // the milky way, faint, slanting across
     for (let i = 0; i < 110; i++) {
@@ -338,24 +353,34 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
     if (low > 0.5) { ctx.fillStyle = `rgba(255,220,160,${((low - 0.5) * 0.5).toFixed(3)})`; for (let q = 0; q < 8; q++) { const an = q * Math.PI / 4 + T * 0.05; ctx.fillRect(Math.round(sx + Math.cos(an) * 13), Math.round(sy + Math.sin(an) * 13), 3, 1); ctx.fillRect(Math.round(sx + Math.cos(an) * 17), Math.round(sy + Math.sin(an) * 17), 2, 1); } }
   }
   if (sky.moon) {
+    ctx.globalAlpha = (1 - wx.over * 0.9) * (0.45 + 0.55 * clamp(night * 1.3, 0, 1));      // (pale while the sky is still light)
     const [mx, my] = sky.moon, g = ctx.createRadialGradient(mx, my, 4, mx, my, 30);
     g.addColorStop(0, 'rgba(210,220,255,.28)'); g.addColorStop(1, 'rgba(210,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(mx - 40, my - 40, 80, 80);
     disc(mx, my, 7, '#eef0f8');
     R(mx - 3, my - 2, 3, 2, '#cfd4e6'); R(mx + 1, my + 2, 2, 2, '#cfd4e6'); R(mx + 2, my - 4, 2, 1, '#d8dcec'); R(mx - 4, my + 3, 2, 1, '#d8dcec');
     const ph = (((typeof G !== 'undefined' && G && G.day) || 0) % 16) / 16, k = Math.abs(ph * 2 - 1), shift = (ph < 0.5 ? -1 : 1) * Math.round(5 + 11 * (1 - k));      // the dark of it: none at the full, most of the face at the new
-    ctx.fillStyle = sky.bands[0]; for (let dy = -7; dy <= 7; dy++) { const w = Math.round(Math.sqrt(49 - dy * dy + 4)), a0 = Math.max(-w, shift - w), a1 = Math.min(w, shift + w); if (a1 > a0) ctx.fillRect(Math.round(mx + a0), Math.round(my + dy), a1 - a0, 1); }
+    ctx.globalAlpha = 1 - wx.over * 0.9; { const f = clamp(my / H, 0, 1); ctx.fillStyle = f < 0.5 ? mixHex(sky.bands[0], sky.bands[1], f * 2) : mixHex(sky.bands[1], sky.bands[2], (f - 0.5) * 2); }      // (the colour of the sky where it hangs)
+    for (let dy = -7; dy <= 7; dy++) { const w = Math.round(Math.sqrt(49 - dy * dy + 4)), a0 = Math.max(-w, shift - w), a1 = Math.min(w, shift + w); if (a1 > a0) ctx.fillRect(Math.round(mx + a0), Math.round(my + dy), a1 - a0, 1); }
   }
   ctx.globalAlpha = 1;
-  if (sky.sun && low > 0.45 && wx.over < 0.7) {                    // rays standing up from a low sun, and the far side of the sky flushed
-    const [sx, sy] = sky.sun, a = (low - 0.45) * 0.16 * (1 - wx.over);
-    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,214,150,${a.toFixed(3)})`;
-    for (let q = 0; q < 6; q++) { const an = -Math.PI / 2 + (q - 2.5) * 0.36 + Math.sin(T * 0.05 + q) * 0.03, w = 0.05 + (q % 2) * 0.03; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(an - w) * 260, sy + Math.sin(an - w) * 260); ctx.lineTo(sx + Math.cos(an + w) * 260, sy + Math.sin(an + w) * 260); ctx.closePath(); ctx.fill(); }
+  // Rays standing up from a low sun, and the far side of the sky flushed. They come as the sun gets low (rise), and go
+  // as it sinks behind the land, so that there is nothing left of them when it is gone (set: how much of it is up,
+  // from yardSky); each is brightest at the sun and is lost in the sky further up, its edges
+  // are soft (three wedges, one inside another), and each comes and goes a little on its own.
+  if (sky.sun && low > 0.45 && wx.over < 0.7) {
+    const [sx, sy] = sky.sun, ease = v => v * v * (3 - 2 * v), rise = ease(clamp((low - 0.45) / 0.35, 0, 1)), set = sky.up, ray = rise * set * (1 - wx.over);
+    ctx.globalCompositeOperation = 'lighter';
+    if (ray > 0.01) for (let q = 0; q < 6; q++) {
+      const an = -Math.PI / 2 + (q - 2.5) * 0.36 + Math.sin(T * 0.05 + q) * 0.03, w = 0.05 + (q % 2) * 0.03, own = 0.6 + 0.4 * Math.sin(T * 0.13 + q * 1.9), a = 0.05 * ray * own;
+      const g = ctx.createRadialGradient(sx, sy, 6, sx, sy, 230); g.addColorStop(0, `rgba(255,214,150,${a.toFixed(3)})`); g.addColorStop(0.45, `rgba(255,214,150,${(a * 0.55).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); ctx.fillStyle = g;
+      for (const k of [1.7, 1, 0.45]) { ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(an - w * k) * 260, sy + Math.sin(an - w * k) * 260); ctx.lineTo(sx + Math.cos(an + w * k) * 260, sy + Math.sin(an + w * k) * 260); ctx.closePath(); ctx.fill(); }
+    }
     ctx.globalCompositeOperation = 'source-over';
-    const fx = sx < 295 ? 590 : 0, g2 = ctx.createRadialGradient(fx, H, 0, fx, H, 240); g2.addColorStop(0, `rgba(230,150,190,${((low - 0.45) * 0.5).toFixed(3)})`); g2.addColorStop(1, 'rgba(230,150,190,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, 590, H);
+    const fx = sx < 295 ? 590 : 0, g2 = ctx.createRadialGradient(fx, H, 0, fx, H, 240); g2.addColorStop(0, `rgba(230,150,190,${((low - 0.45) * 0.5 * set).toFixed(3)})`); g2.addColorStop(1, 'rgba(230,150,190,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, 590, H);
   }
   if (night > 0.1 && night < 0.75 && wx.over < 0.6) { const ex = sky.sun ? (sky.sun[0] < 295 ? 60 : 530) : 510, ey = H - 30, tw = Math.sin(T * 2.3) > -0.4; ctx.globalAlpha = Math.min(1, (night - 0.1) * 4) * (1 - wx.over); R(ex, ey, 2, 2, '#fffbe8'); if (tw) { R(ex - 2, ey, 6, 1, '#fff4c8'); R(ex, ey - 2, 1, 6, '#fff4c8'); } ctx.globalAlpha = 1; }      // the evening star, first out
   // clouds
-  const top = sky.moon && night > 0.5 ? mixHex(sky.cloud, '#b4bee8', 0.5) : mixHex(sky.cloud, '#ffffff', 0.3 * (1 - night)), under = mixHex(mixHex(sky.cloud, sky.bands[0], 0.42), sky.sunCol || sky.cloud, sky.sun ? low * 0.45 * (1 - Math.min(1, wx.over || 0)) : 0);      // (under a closed sky the low sun does not get at their undersides)
+  const top = sky.moon && night > 0.5 ? mixHex(sky.cloud, '#b4bee8', 0.5) : mixHex(sky.cloud, '#ffffff', 0.3 * (1 - night)), under = mixHex(mixHex(sky.cloud, sky.bands[0], 0.42), sky.sunCol || sky.cloud, sky.sun ? low * 0.45 * sky.up * (1 - Math.min(1, wx.over || 0)) : 0);      // (under a closed sky the low sun does not get at their undersides)
   const cloud = (cx, cy, sc2, seed) => {
     const n = 3 + seed % 3;
     for (let l = 0; l < n; l++) {
@@ -557,7 +582,7 @@ function sceneTown(ctx, base, seed, T) {
 // grey-blue in rain, a little cold by moonlight. Slight; it pulls a scene together.
 function sceneGrade(ctx, sky, wx) {
   const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0;
-  if (low > 0.3 && wx.over < 0.7) { ctx.fillStyle = `rgba(255,170,90,${((low - 0.3) * 0.09 * (1 - wx.over)).toFixed(3)})`; ctx.fillRect(0, 0, 590, 190); }
+  if (low > 0.3 && wx.over < 0.7) { ctx.fillStyle = `rgba(255,170,90,${((low - 0.3) * 0.09 * (1 - wx.over) * sky.up).toFixed(3)})`; ctx.fillRect(0, 0, 590, 190); }
   if (wx.rain > 0 || wx.over > 0.3) { ctx.fillStyle = `rgba(120,132,152,${(Math.max(wx.rain, wx.over * 0.6) * 0.09).toFixed(3)})`; ctx.fillRect(0, 0, 590, 190); }
   if (sky.night > 0.5) { ctx.fillStyle = `rgba(40,50,110,${((sky.night - 0.5) * 0.1).toFixed(3)})`; ctx.fillRect(0, 0, 590, 190); }
   { const se = sceneSeason(); if (se === 2) { ctx.fillStyle = 'rgba(255,196,120,.05)'; ctx.fillRect(0, 0, 590, 190); } else if (se === 3) { ctx.fillStyle = 'rgba(176,198,230,.075)'; ctx.fillRect(0, 0, 590, 190); } }      // autumn is warm, winter cold
@@ -609,11 +634,19 @@ function yardSky(T) {
   if (yardForce && yardForce.u != null) u = yardForce.u;
   let i = 0; while (i < YARD_KEYS.length - 2 && u >= YARD_KEYS[i + 1].at) i++;
   const a = YARD_KEYS[i], b = YARD_KEYS[i + 1], t = (u - a.at) / (b.at - a.at);
+  // (the colours: out of the day and out of the night slowly, and into them slowly, so that neither begins or ends at a stroke)
+  const hu = u < YARD_HUES[0].at ? u + 1 : u; let j = 0; while (j < YARD_HUES.length - 2 && hu >= YARD_HUES[j + 1].at) j++;
+  const ha = YARD_HUES[j], hb = YARD_HUES[j + 1], h0 = clamp((hu - ha.at) / (hb.at - ha.at), 0, 1), ht = ha.hold && hb.hold ? 0 : ha.hold ? Math.pow(h0, 1.7) : hb.hold ? 1 - Math.pow(1 - h0, 1.7) : h0;
   const sunP = u < 0.70 ? u / 0.70 : -1, moonP = u >= 0.70 ? (u - 0.70) / 0.30 : -1;
   const arc = p => [40 + p * 510, SKY_SET - Math.sin(p * Math.PI) * (SKY_SET - 12)];
   const low = sunP >= 0 ? 1 - Math.sin(sunP * Math.PI) : 1;   // 0 at noon, 1 at the horizon
+  // How much of the sun, or of the moon, is up: all of it for most of its way across, and less and less of it over the
+  // last of its way down behind the land (and the first of its way up), to nothing where it goes out. Whatever it
+  // lights, and the shadows it throws, go by this, so that none of them is there one moment and gone the next when
+  // the sun is put out and the moon is lit.
+  const body = arc(sunP >= 0 ? sunP : moonP), upK = clamp((SKY_SET - 3 - body[1]) / 22, 0, 1), up = upK * upK * (3 - 2 * upK);
   return {
-    bands: a.bands.map((c, k) => mixHex(c, b.bands[k], t)), tint: mixHex(a.tint, b.tint, t), cloud: mixHex(a.cloud, b.cloud, t),
+    bands: ha.bands.map((c, k) => mixHex(c, hb.bands[k], ht)), tint: mixHex(ha.tint, hb.tint, ht), cloud: mixHex(ha.cloud, hb.cloud, ht), up,
     night: a.night + (b.night - a.night) * t,
     sun: sunP >= 0 ? arc(sunP) : null, sunCol: mixHex('#fbeab0', '#f08a4a', Math.max(0, low * 1.4 - 0.4)), moon: moonP >= 0 ? arc(moonP) : null,
     shadow: { len: Math.round(2 + low * 12), a: 0.2 },
@@ -1025,8 +1058,8 @@ function drawYard(cv, T) {
   // burning near them, warm: the brazier, the torches at the gate, the lamp at the shrine. What comes after dark is
   // laid on when the dark has come down over the picture (manGlow, below), or the dark would take it.
   const manOver = Math.min(1, wx.over || 0), manLow = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, rgbOf = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(',');
-  const manShadow = { len: sky.sun ? Math.round(sky.shadow.len * (1 - manOver * 0.85)) : 2, a: sky.sun ? sky.shadow.a : +(sky.shadow.a * 0.8).toFixed(3), dir: sceneSun };
-  const manSun = sky.sun ? (() => { const a = (0.22 + 0.4 * manLow) * (1 - manOver * 0.85), c = rgbOf(mixHex(sky.sunCol, '#ffffff', 0.45)), top = 0.24 * (1 - manLow) * (1 - manOver * 0.7); return sceneSun > 0 ? { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c } : { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c }; })() : null;
+  const manShadow = { len: sky.sun ? Math.round(2 + (sky.shadow.len * (1 - manOver * 0.85) - 2) * sky.up) : 2, a: sky.sun ? sky.shadow.a : +(sky.shadow.a * 0.8).toFixed(3), dir: sceneSun };
+  const manSun = sky.sun ? (() => { const a = (0.22 + 0.4 * manLow) * (1 - manOver * 0.85) * sky.up, c = rgbOf(mixHex(sky.sunCol, '#ffffff', 0.45)), top = 0.24 * (1 - manLow) * (1 - manOver * 0.7) * sky.up; return sceneSun > 0 ? { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c } : { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c }; })() : null;
   const men = [];      // each of them as he was drawn, for the light that is laid on him after dark
   // Everyone else in the yard is lit the same: the staff at their work, the master, whoever a patron has sent, the
   // men on the scaffolding (person: yardPerson, with the day's light on him, and kept for the light after dark).
@@ -1034,7 +1067,7 @@ function drawYard(cv, T) {
   const manGlow = sp => {
     const n = sky.night, FIRE = '255,168,84', MOON = '150,172,240';
     let la = 0, lc = FIRE, ra = 0, rc = FIRE, ta = 0, tc = FIRE;
-    if (sky.moon) { const a = 0.34 * n * (1 - manOver); if (sceneSun > 0) { la = a; lc = MOON; } else { ra = a; rc = MOON; } ta = 0.12 * n * (1 - manOver); tc = MOON; }
+    if (sky.moon) { const a = 0.34 * n * (1 - manOver) * sky.up; if (sceneSun > 0) { la = a; lc = MOON; } else { ra = a; rc = MOON; } ta = 0.12 * n * (1 - manOver); tc = MOON; }
     for (const [fx, fy, r] of fires) {      // a flame: by how near he is to it, on the side of him it is on
       const dx = fx - sp.x, a = Math.min(0.6, 0.8 * n * clamp(1 - Math.hypot(dx, (fy - sp.y) * 1.3) / (60 + r * 3.5), 0, 1)); if (a < 0.04) continue;      // (no more than so much, however near: it is laid on as light, and a man a step from the brazier would burn white)
       if (dx < 0) { if (a > la) { la = a; lc = FIRE; } } else if (a > ra) { ra = a; rc = FIRE; }
