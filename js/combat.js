@@ -727,7 +727,7 @@ function gatherOn(f, dt) { if (f.state === 'windup' && f.t > armTime(f)) f.t = M
 //   seconds before he has another in him, less for a quick man (STEP_AGI a point of Agility) and never less than
 //   STEP_LEAST; half as long again on a cut leg; and there is none at all in a net. (An ability is not stepped out
 //   of for nothing. That is an answer, and it is paid for: abilities.js.)
-//   He gives ground slowly (BACK_FEET of his pace, going straight back from the man he faces), so he cannot walk out
+//   He gives ground slower than he comes on (BACK_FEET of his pace, going straight back from the man he faces), so he cannot walk out
 //   of a fight; nor out of a blow, since one begun within reach of him comes on after him (HERO_CHASE).
 // A fight with nobody's hands in it (one being worked out, or only watched) has no such man: B.me is null, and every
 // one of these rules is out of it.
@@ -740,7 +740,7 @@ function gatherOn(f, dt) { if (f.state === 'windup' && f.t > armTime(f)) f.t = M
 // ready (gathered): that is worth three or four fights in a hundred to him, and without it walking in and striking
 // wins 40 to 46 and careful play 75 to 77. When a blow was three tenths in the making they won 38 to 45, and 79.)
 const HERO_PASSIVE = 0.9, GUARD_FEET = 0.4, GUARD_ARM = 0.35;
-const STEP_TIME = 0.24, STEP_SAFE = 0.36, STEP_PACE = 2.6, STEP_REST = 4.6, STEP_AGI = 0.1, STEP_LEAST = 1.2, BACK_FEET = 0.5, HERO_CHASE = 10;
+const STEP_TIME = 0.24, STEP_SAFE = 0.36, STEP_PACE = 2.6, STEP_REST = 4.6, STEP_AGI = 0.1, STEP_LEAST = 1.2, BACK_FEET = 0.7, HERO_CHASE = 10;
 // A blow coming at him is told: a ring over the head of the man who has begun it, filling as his arm comes round, and
 // the fight slowed (TELL_SLOW) while he reads it. That lasts TELL_TIME seconds by the clock on the wall, a twentieth
 // more or less (TELL_SKL) for each point of Skill he has over or under the man striking, between TELL_MIN and TELL_MAX.

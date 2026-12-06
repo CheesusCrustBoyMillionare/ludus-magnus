@@ -2006,7 +2006,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
   B.fighters.forEach(q => { if (q.team === 1) { q.stun = 99; q.hp = q.maxHp = 9999; } });
   { const x0 = f.x, y0 = f.y; run(B, 2); assert(f.x === x0 && f.y === y0 && !f.swings && !f.casts, 'left alone he stands where he is, and strikes at nobody'); }
 
-  // he goes where he is sent: at half pace giving ground, and creeping behind his guard
+  // he goes where he is sent: slower giving ground, and creeping behind his guard
   { let { D, a } = duel(); handMove(D, 1, 0); const x1 = a.x; run(D, 0.3); const fwd = a.x - x1;
     ({ D, a } = duel()); handMove(D, -1, 0); const x2 = a.x; run(D, 0.3); const back = x2 - a.x;
     ({ D, a } = duel()); handMove(D, 1, 0); handDown(D, 'guard'); const x3 = a.x; run(D, 0.3); const crept = a.x - x3;
