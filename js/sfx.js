@@ -228,6 +228,7 @@ const SFX = (() => {
     // his own blow begun, and his guard put up: quiet, and at once
     draw(v, pan) { const p = rnd(0.9, 1.15); noise({ dur: 0.09, type: 'bandpass', f0: 900 * p, f1: 2600 * p, vol: 0.22, q: 1.2, attack: 0.015, pan, wet: 0.1 }); },
     guardup(v, pan, kind) { tone({ f0: kind ? 170 : 260, f1: kind ? 95 : 180, dur: 0.07, vol: 0.22, attack: 0.002, pan, wet: 0.15 }); noise({ dur: 0.05, type: 'highpass', f0: 2400, vol: 0.1, attack: 0.005, pan }); },
+    stepback(v, pan) { tone({ type: 'triangle', f0: 620, f1: 880, dur: 0.07, vol: 0.1, attack: 0.005, pan, wet: 0.15 }); },      // his step aside is back
     miss(v, pan) { const p = rnd(0.8, 1.25); noise({ dur: 0.14, type: 'bandpass', f0: 420 * p, f1: 1900 * p, vol: 0.5, q: 1.5, attack: 0.03, pan, wet: 0.15 }); },
     net(v, pan) {
       noise({ dur: 0.34, type: 'bandpass', f0: 260, f1: 1500, vol: 0.2, q: 1.6, attack: 0.08, pan, wet: 0.2 });

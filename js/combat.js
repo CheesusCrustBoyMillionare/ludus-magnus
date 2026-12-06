@@ -740,7 +740,7 @@ function gatherOn(f, dt) { if (f.state === 'windup' && f.t > armTime(f)) f.t = M
 // ready (gathered): that is worth three or four fights in a hundred to him, and without it walking in and striking
 // wins 40 to 46 and careful play 75 to 77. When a blow was three tenths in the making they won 38 to 45, and 79.)
 const HERO_PASSIVE = 0.9, GUARD_FEET = 0.4, GUARD_ARM = 0.35;
-const STEP_TIME = 0.24, STEP_SAFE = 0.36, STEP_PACE = 2.6, STEP_REST = 6, STEP_AGI = 0.1, STEP_LEAST = 1.5, BACK_FEET = 0.5, HERO_CHASE = 10;
+const STEP_TIME = 0.24, STEP_SAFE = 0.36, STEP_PACE = 2.6, STEP_REST = 4.6, STEP_AGI = 0.1, STEP_LEAST = 1.2, BACK_FEET = 0.5, HERO_CHASE = 10;
 // A blow coming at him is told: a ring over the head of the man who has begun it, filling as his arm comes round, and
 // the fight slowed (TELL_SLOW) while he reads it. That lasts TELL_TIME seconds by the clock on the wall, a twentieth
 // more or less (TELL_SKL) for each point of Skill he has over or under the man striking, between TELL_MIN and TELL_MAX.
@@ -765,6 +765,10 @@ const KEY_HOLD = 0.25, CAST_HOLD = 0.5;      // a key pressed a moment too soon 
 // A blow he has begun he may still break off, with his guard or a step aside, until the stroke itself: while more
 // than BREAK_OFF of its making is left. His own blow begins with a short step in (LUNGE), so that the press is seen at once.
 const PRESS_KEEP = 1.2, BREAK_OFF = 0.28, LUNGE = 16;
+// His own blow is quicker in the making than another man's and longer in the coming back, so that it lands sooner
+// after it is asked for and he strikes no oftener: HERO_WIND of his time, where another's is WIND_UP, and the rest of
+// it coming back. And while he makes it his feet are still his own, at WIND_FEET of his pace.
+const HERO_WIND = 0.3, WIND_FEET = 0.4;
 // Whom the player may fight as: a man of his own who is still on his feet.
 const myMen = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(f));
 const stepRest = f => Math.max(STEP_LEAST, STEP_REST - f.g.stats.agi * STEP_AGI) * (f.hamstrung ? 1.5 : 1);
@@ -839,6 +843,7 @@ function holdCharge(B) {
 // One moment of him. (What every man does unasked has been done already: he bleeds, his charge builds, his plan turns him.)
 function handAct(B, f, dt) {
   const I = B.inp;
+  if (f.sideCd > 0 && f.sideCd <= dt) snd(B, 'stepback', 1, f);      // (his step aside is back, and is heard to be)
   f.sideCd = Math.max(0, f.sideCd - dt); f.safeT = Math.max(0, f.safeT - dt); f.counterT = Math.max(0, (f.counterT || 0) - dt); f.holdT = Math.max(0, (f.holdT || 0) - dt);
   // (what he was asked for while he could not do it waits for him: PRESS_KEEP)
   { const busy = f.stun > 0 || !!f.combo || f.sideT > 0 || f.state === 'windup';
@@ -872,6 +877,7 @@ function handAct(B, f, dt) {
     if (!(f.move === 'strike' && f.t > f.t0 * BREAK_OFF && (I.guard || (I.sideT > 0 && f.sideCd <= 0 && f.snare <= 0)))) {
       f.t -= dt;
       if (f.t <= 0) { if (t) performMove(B, f, t, dx, dy, dist); else { f.state = 'ready'; f.move = null; } }
+      else { const ml = Math.hypot(I.mx, I.my); if (ml > 0.01) walkBy(f, I.mx / ml, I.my / ml, WIND_FEET * Math.min(1, ml), dt); }      // (he may still shift his feet under it)
       return;
     }
     f.state = 'ready'; f.move = null; f.cd = 0; f.swingN = ((f.swingN | 0) + 1) & 1; f.broke = (f.broke || 0) + 1; I.hitT = 0; f.snapT = 0.1;      // (and the blow he did not strike is the one he strikes next)
@@ -905,7 +911,7 @@ function handAct(B, f, dt) {
       else { t.open = FEINT_OPEN + f.atkTime * GATHER; fxText(B, f, 'feint', '#e8d7a0'); }
     } else {
       f.feinted = false; I.hitT = 0; f.swings = (f.swings || 0) + 1;
-      startMove(f, 'strike', f.atkTime * WIND_UP, gathered(f, dt));
+      startMove(f, 'strike', f.atkTime * HERO_WIND, gathered(f, dt) * HERO_WIND / WIND_UP);
       // (seen and heard at once: a short step in behind it, where there is room for one, and the air of it)
       f.snapT = 0.1; snd(B, 'draw', 1, f); fxDust(B, f.x - f.facing * 2, f.y, 2);
       if (t && dist > f.reach * 0.7) { f.kx += f.facing * LUNGE; f.thrown = null; }
@@ -932,7 +938,7 @@ function performMove(B, f, t, dx, dy, dist) {
   // (and a blow he has stepped right away from is a blow stepped clear of, the same as one that passed him by)
   if (!out(t) && (dist <= f.reach * 1.4 || (t === B.me && (t.safeT > 0 || f.dodged === t)))) resolveAttack(B, f, t);
   f.state = 'ready';
-  f.cd = f.atkTime * RECOVER * (f.buff && f.buff.haste ? f.buff.haste : 1);
+  f.cd = f.atkTime * (f === B.me ? 1 - HERO_WIND : RECOVER) * (f.buff && f.buff.haste ? f.buff.haste : 1);      // (the player's own man: quicker in the making, and so longer coming back)
   // Met on the guard of the man the player fights as, his blow is beaten off: he is GUARD_OPEN times as long coming
   // back from it, and is seen thrown back off the guard for the first of that.
   if (f.beaten) { f.beaten = false; f.cd *= GUARD_OPEN; f.beatT = f.beat0 = Math.min(f.cd, 1.1); f.kx = -f.facing * 48; f.thrown = null; fxText(B, f, 'beaten off', '#ffe9a0'); fxDust(B, f.x, f.y, 3); }
@@ -3976,6 +3982,10 @@ function drawBattle(ctx, B) {
   const me = B.me && !out(B.me) && B.intro <= 0 && !B.over ? B.me : null;
   if (me) {
     const mx = Math.round(me.x * 2), my = Math.round(me.y * 2) + 1, k = me.sideCd > 0 && me.sideOf ? clamp(1 - me.sideCd / me.sideOf, 0, 1) : 1;
+    // (the moment his step is back, the ring flares and a second goes out from it)
+    if (k < 1) me.ringT = undefined; else if (me.ringT === undefined && me.sideOf) me.ringT = T;
+    const fl = me.ringT !== undefined ? clamp((T - me.ringT) / 0.45, 0, 1) : 1;
+    if (fl < 1) { ctx.lineWidth = 2 * (1 - fl) + 0.5; ctx.strokeStyle = `rgba(255,240,170,${(0.9 * (1 - fl)).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(mx, my, 14 + 9 * fl, 5 + 3.2 * fl, 0, 0, 7); ctx.stroke(); }
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,12,6,.5)'; ctx.beginPath(); ctx.ellipse(mx, my, 14, 5, 0, 0, 7); ctx.stroke();
     ctx.lineWidth = 1.5; ctx.strokeStyle = k < 1 ? 'rgba(255,210,74,.9)' : `rgba(255,210,74,${(0.75 + 0.2 * Math.sin(T * 5)).toFixed(2)})`;
     ctx.beginPath(); ctx.ellipse(mx, my, 14, 5, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();

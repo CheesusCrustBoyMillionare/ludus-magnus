@@ -2027,6 +2027,14 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     ({ D, a, hold } = begin()); handDown(D, 'step'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'ready' && a.sideT > 0 && a.broke === 1, 'a step aside breaks it off the same way');
     ({ D, a, hold } = begin()); a.t = a.t0 * BREAK_OFF * 0.9; handDown(D, 'guard'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'windup' && !a.broke, 'once the stroke itself has begun it is gone through with');
     handUp(D); run(D, 1, hold); assert(a.state === 'ready' && !a.broke, 'to the end'); }
+  // his own blow is quicker in the making than another man's and as much longer coming back, and his feet are his own under it
+  { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; a.cd = 0; a.feintP = 0; a.acc = 1;
+    handDown(D, 'strike'); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold();
+    assert(a.state === 'windup' && Math.abs(a.t0 - a.atkTime * HERO_WIND) < 1e-9 && HERO_WIND < WIND_UP, 'his blow is ' + HERO_WIND + ' of his time in the making, where another man\'s is ' + WIND_UP);
+    const y0 = a.y; handMove(D, 0, 1); stepBattle(D, 1 / 60); hold(); const went = a.y - y0; handMove(D, 0, 0);
+    assert(a.state === 'windup' && went > 0, 'and he may shift his feet while he makes it');
+    let n = 0; while (a.state === 'windup' && n++ < 300) { hold(); stepBattle(D, 1 / 60); }
+    assert(Math.abs(a.cd - a.atkTime * (1 - HERO_WIND)) < 0.03, 'then he is the rest of his time coming back (' + (a.cd / a.atkTime).toFixed(2) + ')'); }
   // what he is asked for while he cannot do it waits for him, a while
   { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; a.acc = 1; a.cd = 0; a.feintP = 0;
     handDown(D, 'strike'); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold(); a.t = Math.min(a.t, 0.2);      // (a blow, and he is asked for another while it is in the making)
