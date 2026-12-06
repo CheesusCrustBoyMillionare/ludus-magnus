@@ -2042,7 +2042,12 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
       assert(blockNull(st(0, 10), st(0.4, 10)) > blockNull(st(0, 10), st(0.2, 10)) && blockNull(st(0, 10), st(0.2, 10)) > blockNull(st(0, 10), st(0, 10)), 'and a better shield turns more than a worse, and that more than none');
       assert(blockNull(st(0, 99), st(0, 1)) === BLOCK_MIN && blockNull(st(0, 1), st(0.9, 99)) === BLOCK_MAX, 'within its bounds'); }
     for (let i = 0; i < N; i++) { bare += blow(0, { nocrit: true, unblockable: true }); thru += blow(1, { nocrit: true, unblockable: true }); }
-    assert(Math.abs(thru / bare - 1) < 0.06, 'what cannot be blocked goes through his guard as if it were not there (' + (thru / bare).toFixed(2) + ')'); }
+    assert(Math.abs(thru / bare - 1) < 0.06, 'what cannot be blocked goes through his guard as if it were not there (' + (thru / bare).toFixed(2) + ')');
+    // and the man whose blow is met on it is beaten off: GUARD_OPEN times as long before he can strike again
+    { const back = up => { a.guarding = !!up; a.stun = 0; a.snare = 0; a.kx = 0; a.safeT = 0; a.hp = 9999; b.buff = null; b.beatT = 0; b.x = a.x + 8; performMove(D, b, a, -8, 0, 8); return b.cd; };
+      const open = back(0), seen = b.beatT, shut = back(1);
+      assert(Math.abs(shut / open - GUARD_OPEN) < 1e-9 && GUARD_OPEN === 2, 'a blow met on his guard leaves the striker ' + (shut / open).toFixed(2) + ' times as long coming back');
+      assert(!seen && b.beatT > 0 && !b.beaten && b.kx * b.facing < 0, 'and he is seen thrown back off it, as he is not from a blow that landed'); } }
 
   // a step aside: one press, the way he is going; while it lasts a plain blow misses him outright, and then he must wait for the next
   { const { D, a, b, hold } = duel(); b.acc = 1; b.x = a.x + 8; a.dodge = 0; a.block = 0;
