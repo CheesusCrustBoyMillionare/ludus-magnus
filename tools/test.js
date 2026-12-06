@@ -1201,7 +1201,7 @@ function drawingGame() {
   vm.createContext(ctx);
   for (const f of RULES.concat('show', 'sfx', 'yard', 'places', 'village', 'province', 'lands')) vm.runInContext(read('js/' + f + '.js'), ctx, { filename: f + '.js' });
   // what the page gives them, which they only call: none of it is under test here
-  vm.runInContext('var ui = { still: false }; var render = () => {}, save = () => {}, showEvent = () => {}, checkEnd = () => {}, ACTIONS = { landleave() {} }; var QUICK = ' + (quick ? 'true' : 'false') + ';' + HELPERS, ctx);
+  vm.runInContext('var ui = {}; var render = () => {}, save = () => {}, showEvent = () => {}, checkEnd = () => {}, ACTIONS = { landleave() {} }; var QUICK = ' + (quick ? 'true' : 'false') + ';' + HELPERS, ctx);
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
 }
 
@@ -1267,7 +1267,7 @@ test('the bee garden is first seen on a fair evening, and watching the sun go do
   assert(landEventHere({ id: 'landSunset', c: { land: BEEGARDEN.name } }) === BEEGARDEN.name, 'and it is asked beside the picture');
   const g0 = G.patrons.guild; EVENTS.landSunset.opts[0].run({});
   assert(G.patrons.guild === g0 + 4, 'the Guild: ' + g0 + ' to ' + G.patrons.guild);
-  ui.still = true; landHourSet(sc, BEE_SUNSET, 8); ui.still = false; assert(Math.abs(hour() - BEE_SUNSET) < 0.01 && yardSky(sceneClock()).night <= 0.41, 'the hour runs on to the sunset, and she is still there to see it: ' + hour());
+  landHourSet(sc, BEE_SUNSET, 0); assert(Math.abs(hour() - BEE_SUNSET) < 0.01 && yardSky(sceneClock()).night <= 0.41, 'the hour runs on to the sunset, and she is still there to see it: ' + hour());
   sc = enter(); assert(!sc.fair && !sc.ask && !landFair(), 'only the first time');
   const g1 = G.patrons.guild; delete wildMap().beeEve; sc = enter(); EVENTS.landSunset.opts[1].run({}); assert(G.patrons.guild === g1 && wildMap().beeEve === 'passed', 'and nothing for going on by');
   prov.scene = null;
@@ -1294,7 +1294,7 @@ test('the places of the province: every landmark has its picture, and it can be 
   const set = (name, o) => { const id = taleOf[name]; if (id) { if (o.tale) W.tales[id] = JSON.parse(JSON.stringify(o.tale)); else delete W.tales[id]; }
     W.used = W.used || {}; if (o.used) W.used[name] = G.day; else delete W.used[name];
     fake = o.wait === 'tale' ? (() => [{ kind: 'tale', name: 'Somebody', x: 0, y: 0 }]) : o.wait ? (() => [{ kind: o.wait, errand: true, name: 'Somebody waiting', x: 0, y: 0 }]) : (() => []);
-    yardForce = { weather: o.weather || 'clear', u: o.u }; ui.still = !!o.still;
+    yardForce = { weather: o.weather || 'clear', u: o.u };
     prov.scene = o.live ? { name, t0: performance.now() - 5000, told: null, look: '', hover: null } : null; };
   let paints = 0, walked = 0, spotsSeen = 0; let weatherNote = '';
   for (const name of names) {
@@ -1303,14 +1303,14 @@ test('the places of the province: every landmark has its picture, and it can be 
     // (the quick run looks at each state by day walked about and by night from the road, with nobody waiting and with a fight waiting; the full run at every hour, used and not, and with whoever might wait)
     for (const tale of states) for (const wait of QUICK ? [null, 'errand_fight'] : [null, 'tale', 'errand_fight', 'errand_give']) {
       const tag = `${name} [${tale ? tale.end || 'step ' + tale.step : 'no story'}${wait ? ', ' + wait : ''}]`;
-      // ---- it paints: at every hour, used or not, looked at from the road or walked about in; and with nothing moving
+      // ---- it paints: at every hour, used or not, looked at from the road or walked about in; and in rain
       for (const [u, used, live] of QUICK ? (wait ? [[0.3, false, true]] : [[0.3, false, true], [0.85, true, false]]) : [[0.3, false, false], [0.3, true, false], [0.3, false, true], [0.3, true, true], [0.68, true, true], [0.85, false, false], [0.85, true, true]]) {
         tally.what = tag + (used ? ' used' : '') + (live ? ' walked' : '') + ' at ' + u;
         set(name, { tale, wait, used, live, u });
         try { if (live) { for (let i = 0; i < 6; i++) landStep(0.05); assert(prov.scene.party && Number.isFinite(prov.scene.party.me.x) && Number.isFinite(prov.scene.party.me.y), 'the lanista is nowhere'); walked++; } drawPlace(cv, 7 + (paints * 7.31) % 240, L.key); paints++; }
         catch (e) { throw new Error(tally.what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
       }
-      if (!QUICK) { tally.what = tag + ' still, in rain'; set(name, { tale, wait, used: true, live: true, u: 0.3, still: true, weather: 'rain' }); try { landStep(0.05); drawPlace(cv, 31, L.key); paints++; } catch (e) { throw new Error(tally.what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); } }
+      if (!QUICK) { tally.what = tag + ' in rain'; set(name, { tale, wait, used: true, live: true, u: 0.3, weather: 'rain' }); try { landStep(0.05); drawPlace(cv, 31, L.key); paints++; } catch (e) { throw new Error(tally.what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); } }
       // ---- and what is in it can be gone up to
       set(name, { tale, wait, used: false, live: true, u: 0.3 });
       for (let i = 0; i < (QUICK ? 3 : 30); i++) landStep(0.05);
@@ -1348,7 +1348,7 @@ test('the places of the province: every landmark has its picture, and it can be 
         for (const tier of QUICK ? [3] : [1, 2, 3, 4, 5]) for (const u of QUICK ? [0.3] : [0.3, 0.85]) {
           const q = { id: 90000 + quests, tpl, mark, mark2: mark, tier, step: type === 'fight' && T.type === 'rescue' ? 1 : 0, boss: 'Somebody', giver: { kind: T.givers[0], name: 'Somebody' }, pay: 100, fame: 1, until: G.day + 9 };
           G.errands = [q]; const id = taleOf[mark]; if (id) delete W.tales[id]; delete W.used[mark];
-          fake = () => [{ kind: 'errand_' + type, errand: q.id, name: 'x', x: 0, y: 0 }]; yardForce = { weather: 'clear', u }; ui.still = false; prov.scene = { name: mark, t0: performance.now() - 5000, told: null, look: '', hover: null };
+          fake = () => [{ kind: 'errand_' + type, errand: q.id, name: 'x', x: 0, y: 0 }]; yardForce = { weather: 'clear', u }; prov.scene = { name: mark, t0: performance.now() - 5000, told: null, look: '', hover: null };
           tally.what = tpl + ' (' + type + ', tier ' + tier + ') at ' + mark; got = null; grew = 0;
           try { landStep(0.05); drawPlace(cv, 50 + quests, LAND_SCENES[mark].key); } catch (e) { throw new Error(tally.what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
           const Q = landQuestHere(fake()[0]), sp = LAND_SCENES[mark].spots(LAND_SCENES[mark].facts()).find(x => x.id === 'errand');
@@ -1365,7 +1365,7 @@ test('the places of the province: every landmark has its picture, and it can be 
   // ---- and a day spent at a place is seen to go: the light runs down to night and comes up on the next morning, and stays there
   { const at = secs => { tally.now = secs * 1000; }, night = () => yardSky(sceneClock()).night, hour = () => landHour(((sceneClock() / YARD_DAY) + 0.2) % 1);
     for (const [name, start] of [['The ring of stones', 0.3], ['An old battlefield', 0.55], ['The fallen colossus', 0.1], ['The great quarry', 0.85]]) {
-      const t0 = YARD_DAY * 400 + (start - 0.2) * YARD_DAY, day = G.day; at(t0); fake = () => []; yardForce = null; ui.still = false;
+      const t0 = YARD_DAY * 400 + (start - 0.2) * YARD_DAY, day = G.day; at(t0); fake = () => []; yardForce = null;
       prov.scene = { name, t0: performance.now() - 5000, told: null, look: '', hover: null };
       landStep(0.05); assert(Math.abs(hour() - start) < 0.01 && !prov.scene.sweep, name + ': the hour moved before any day was spent');
       const was = night(); at(t0 + 30); landStep(0.05); assert(!prov.scene.sweep, name + ': the light ran on though no day had passed');
@@ -1379,8 +1379,6 @@ test('the places of the province: every landmark has its picture, and it can be 
       // a second day spent there turns it again, from where it stands
       G.day = day + 2; landStep(0.05); const s2 = prov.scene.sweep; assert(s2 !== sw && s2.from > sw.from + 0.1 && s2.to > s2.from + 0.8, name + ': a second day did not turn the light again');
       at(t0 + 30 + sw.dur + 20 + s2.dur + 1); landStep(0.05); assert(night() < 0.15 && Math.abs(hour() - LAND_MORNING) < 0.06, name + ': the second morning did not come');
-      // with nothing moving it is morning at once
-      ui.still = true; G.day = day + 3; landStep(0.05); assert(night() < 0.15 && Math.abs(hour() - LAND_MORNING) < 0.06, name + ': held still, the morning did not come at once'); ui.still = false;
       G.day = day; prov.scene = null; assert(landHour(0.4) === 0.4, 'away from a place its hour is kept on the road');
     }
     tally.now = 100000; }
@@ -1398,10 +1396,9 @@ test('the places of the province: every landmark has its picture, and it can be 
     let last = 1; for (let n = 0; n <= 1.0001; n += 0.01) { const b = landBy(n, 0.7), c = landAfter(n, 0.3); assert(b >= 0 && b <= 1 && b <= last + 1e-9 && Math.abs(b + landAfter(n, 0.7 - LAND_GOING) - 1) < 1e-9 && c >= 0 && c <= 1, 'how much of him is here at ' + n.toFixed(2)); assert(last - b < 0.06, 'he goes too suddenly at ' + n.toFixed(2)); last = b; }
     assert(landBy(0.7 - LAND_GOING, 0.7) === 1 && landBy(0.7, 0.7) === 0 && landAfter(0.3, 0.3) === 0 && landAfter(0.3 + LAND_GOING, 0.3) === 1, 'the ends of his going');
     // faint: painted through less and less, and what it was painted through is put back
-    { const cx = { globalAlpha: 0.8 }, E0 = { ctx: () => cx }; let seen = []; ui.still = false;
+    { const cx = { globalAlpha: 0.8 }, E0 = { ctx: () => cx }; let seen = [];
       for (const k of [1, 0.5, 0.25, 0]) landFaint(E0, k, () => seen.push(cx.globalAlpha));
-      assert(seen.length === 3 && Math.abs(seen[0] - 0.8) < 1e-9 && Math.abs(seen[1] - 0.4) < 1e-9 && Math.abs(seen[2] - 0.2) < 1e-9 && cx.globalAlpha === 0.8, 'faint: ' + seen);
-      ui.still = true; seen = []; landFaint(E0, 0.5, () => seen.push(cx.globalAlpha)); assert(seen[0] === 0.8, 'with nothing moving he is simply there'); ui.still = false; }
+      assert(seen.length === 3 && Math.abs(seen[0] - 0.8) < 1e-9 && Math.abs(seen[1] - 0.4) < 1e-9 && Math.abs(seen[2] - 0.2) < 1e-9 && cx.globalAlpha === 0.8, 'faint: ' + seen); }
     // walking: he sets off from where he was, and that is kept while he is going (home: which side he left by); going as the dark comes on, coming back as it lifts
     { const E0 = { key: 'test_going' }; let g = landGo(E0, 0.2, 0.7, 100); assert(g.k === 0 && g.x0 === 100, 'by day he is where he is');
       g = landGo(E0, 0.55, 0.7, 140); assert(g.k > 0.2 && g.k < 0.3 && g.out === true && g.x0 === 140, 'he sets off: ' + JSON.stringify(g));
@@ -1420,7 +1417,7 @@ test('the places of the province: every landmark has its picture, and it can be 
       assert(late === 0, tally.what + ': the puddles are painted after the people, and so in front of them');
     } } finally { sceneWetGround = wg; landParty = lp; } }
   G.day = day0;
-  fake = null; landSites = realSites; yardForce = null; prov.scene = null; ui.still = false;
+  fake = null; landSites = realSites; yardForce = null; prov.scene = null;
   assert(!tally.bad.length, 'something was drawn at a place that is not a number: ' + tally.bad.slice(0, 3).join('; '));
   assert(paints > (QUICK ? 600 : 6000) && walked > (QUICK ? 400 : 3000) && spotsSeen > (QUICK ? 2000 : 5000) && tally.calls > 1e5, `too little was tried: ${paints} pictures, ${walked} walked about, ${spotsSeen} things gone up to`);
   return `${names.length} places, ${paints + weathers} pictures, ${spotsSeen} things gone up to, ${weatherNote}`;
@@ -3182,7 +3179,7 @@ test('the steward\'s tour: every line fits a bubble, he leads only where there i
   // the bubble at his head, and the light on what he speaks of
   assert(html.indexOf('<div id="spot" aria-hidden="true" hidden></div>') > 0 && html.indexOf('id="spot"') < html.indexOf('id="tutor"'), 'the veil lies under his words');
   assert(css.includes('#spot { position: fixed; inset: 0; z-index: 16; pointer-events: none;') && css.includes('#tutor.bubble { right: auto; bottom: auto;') && css.includes('#tutor.bubble button { pointer-events: auto; }') && /#tutor\.bubble \{[^}]*pointer-events: none;/.test(css), 'neither the veil nor the bubble takes a click meant for what is under it: only his buttons do');
-  assert(v.includes("if (typeof tutorPlace === 'function') tutorPlace();") && v.includes('(vil.stew && (vil.stew.path || vil.stew.wait > 0))') && m.includes("el.classList.toggle('bubble', on);"), 'his words go where he goes, and the town is painted while he walks');
+  assert(v.includes("if (typeof tutorPlace === 'function') tutorPlace();") && m.includes("el.classList.toggle('bubble', on);"), 'his words go where he goes');
   assert(m.includes('stewardTo(door ? (isOut(door) ? \'gate\' : door)') && m.includes('if (!t || !t.on || G.ruin) stewardHome();') && m.includes('ui.wayTo = door;'), 'he goes ahead to the door he wants you at, and home when the tour is over');
 });
 
@@ -3214,7 +3211,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(pl.includes('folk.push([x, y, d, o])') && pl.includes('if (py > Y && py - Y < 40 && Math.abs(px - X) < 20) E.again(px, py, pd, po);') && pl.includes('if (guestFront) guest.draw();') && pl.includes('if (!scene.indoor && catFirst) cat();') && pl.includes('if (!scene.indoor && !catFirst) cat();'), 'and he is drawn behind whoever stands nearer than he does, the cat among them');
   // the pictures say what in them can be clicked; a place come into opens like a door; a place left stands in half light
   assert(y.includes('function sceneOver(cv, T, tab)') && y.includes('sceneOver(cv, T, tab);') && y.includes("cur = 'pointer';") && y.includes('function sceneWord(h)') && y.includes('watchScene(cv);'), 'what can be clicked in a picture is ringed and named, and the pointer says so');
-  assert(y.includes('const gone = hasVil && !first && !inside;') && y.includes('if (!first && F.tab !== tab && !still) F.wipe = 0;') && pl.includes('function sceneSpot(tab, x, y)'), 'the doors open on a place come into, and one he has left is dimmed');
+  assert(y.includes('const gone = hasVil && !first && !inside;') && y.includes('if (!first && F.tab !== tab) F.wipe = 0;') && pl.includes('function sceneSpot(tab, x, y)'), 'the doors open on a place come into, and one he has left is dimmed');
   // the arena in a month without games: barred, furled and empty, on the map and from the street
   assert(p.includes("shut: key === 'arena' && arenaShut()") && p.includes("works: key === 'arena' && (W.arena !== undefined || arenaShut())") && p.includes("o.shut ? '#5e4426' : '#2a1a12'") && p.includes('if (arenaShut()) man(A.x + 9, A.y + 2,') && pl.includes('shut = arenaShut()') && pl.includes("'NO BOOK TILL IT OPENS'"), 'a shut arena looks shut');
   // the rest of the look of the town: seasons, a town that grows, the stables on the map, what waits behind each door, words that can be read
@@ -3257,11 +3254,10 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(foot.length > 100 && foot.includes("volSlider('sound')") && foot.includes("volSlider('music')"), 'the sliders are not in the side bar');
   assert(m.includes('type="range" min="0" max="100"') && m.includes("addEventListener('input'") && s.includes('setVolume(v)') && s.includes('setMusicVolume(v)') && s.includes('get volume()') && s.includes('get musicVolume()'), 'a slider sets how loud, as it is moved');
   // Settings: the sound, the music, the whole screen, who fights and the cut-ins, and nothing else. The picture of the yard is always
-  // shown, the view of a fight follows the fighting, the keys are on, and the pictures are held still only by the system's wish for less motion.
-  { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + read('js/a11y.js') + read('js/combat.js') + read('js/village.js') + read('css/style.css');
+  // shown, the view of a fight follows the fighting, the keys are on, and the pictures are never held still.
+  { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + ['a11y', 'combat', 'village', 'yard', 'places', 'province', 'lands', 'intro'].map(f => read('js/' + f + '.js')).join('') + read('css/style.css');
     assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'fullscreen,fhands,cutins' && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
-    for (const gone of ['yardtoggle', 'noyard', 'fcam', 'fixedCam', 'stilltoggle', 'keystoggle', 'noKeys', 'tipstops', 'tipStops', 'sayblows', 'sayBlows', 'B.spoken']) assert(!all.includes(gone), 'a setting that was removed has left something behind: ' + gone);
-    assert(m.includes("ui.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);") && !m.includes('ludus-magnus-still'), 'the pictures are not held still by the system\'s wish alone'); }
+    for (const gone of ['yardtoggle', 'noyard', 'fcam', 'fixedCam', 'stilltoggle', 'keystoggle', 'noKeys', 'tipstops', 'tipStops', 'sayblows', 'sayBlows', 'B.spoken', 'ui.still', 'html.still', 'cineStill']) assert(!all.includes(gone), 'a setting that was removed has left something behind: ' + gone); }
 });
 test('the province: places make the country round them', () => {
   const src = read('js/province.js'), wilds = read('js/wilds.js');

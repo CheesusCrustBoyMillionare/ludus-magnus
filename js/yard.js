@@ -203,9 +203,9 @@ function yardSnow(ctx, R, y, h, k) {
   ctx.globalAlpha = was;
 }
 function sceneWhite(ctx, w, y, h, white) { if (!(white > 0)) return; ctx.fillStyle = 'rgba(244,248,252,' + (0.34 * white).toFixed(3) + ')'; ctx.fillRect(0, y, w, h); ctx.fillStyle = 'rgba(255,255,255,' + (0.3 * white).toFixed(3) + ')'; for (let i = 0; i < 40; i++) ctx.fillRect((i * 131 + 9) % (w - 8), y + 2 + (i * 43) % Math.max(4, h - 4), 5 + (i % 4) * 3, 1); }
-// A storm in autumn: when the rain is at its heaviest the sky lights, twice in quick succession, every so often. (Never with the pictures held still.)
+// A storm in autumn: when the rain is at its heaviest the sky lights, twice in quick succession, every so often.
 function sceneStorm(ctx, w, h, T, wx) {
-  if (!(wx.rain > 0.7) || sceneSeason() !== 2 || (typeof ui !== 'undefined' && ui.still)) return;
+  if (!(wx.rain > 0.7) || sceneSeason() !== 2) return;
   const n = Math.floor(T / 7), p = T - n * 7, on = Math.abs(Math.sin(n * 91.7) * 43758.5) % 1 > 0.35;
   const a = !on ? 0 : p < 0.07 ? 0.3 : p > 0.16 && p < 0.21 ? 0.2 : 0;
   if (a > 0) { ctx.fillStyle = 'rgba(236,240,255,' + a + ')'; ctx.fillRect(0, 0, w, h); }
@@ -1289,7 +1289,7 @@ function drawYard(cv, T) {
 // The night that goes over the pictures when a day is ended: a second of dusk, dark with a few stars, and dawn. Painted
 // over the picture of the place and over the map of the town alike (ui.turnAt is when the day was ended).
 function dayTurn(ctx, w, h) {
-  if (typeof ui === 'undefined' || !ui.turnAt || ui.still) return;
+  if (typeof ui === 'undefined' || !ui.turnAt) return;
   const p = (performance.now() - ui.turnAt) / 1000;
   if (p < 0 || p >= 1) return;
   const a = Math.pow(Math.sin(p * Math.PI), 0.8);
@@ -1376,7 +1376,7 @@ function fighterCard(cv, h) {
 }
 
 // ---------- over either picture: what the mouse is on, the doors of a place just come into, the half light of one just left ----------
-const sceneFx = { hover: null, tab: null, wipe: -1, dim: 0, t: 0, key: '' };
+const sceneFx = { hover: null, tab: null, wipe: -1, dim: 0, t: 0 };
 // What opens on the picture of a place when it is come into: plank doors unless it has something of its own.
 const SCENE_DOORS = { market: 'curtain', contracts: 'linen', patrons: 'bronze', chronicle: 'bronze', facilities: 'red', arena: 'portcullis' };
 // Which thing in the picture a point is on: a fighter first (the nearest the front), then anything else that is not
@@ -1400,13 +1400,13 @@ function sceneOver(cv, T, tab) {
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   const dt = clamp(T - F.t, 0, 0.1); F.t = T;
-  const hasVil = typeof vil !== 'undefined', still = typeof ui !== 'undefined' && !!ui.still, inside = hasVil && vil.inside === tab, first = F.tab === null;
+  const hasVil = typeof vil !== 'undefined', inside = hasVil && vil.inside === tab, first = F.tab === null;
   // he has gone out of the place, and has not yet come into another: its picture stands in half light until he does
   const gone = hasVil && !first && !inside;
-  F.dim = still ? (gone ? 1 : 0) : clamp(F.dim + (gone ? 1 : -1) * dt * 3.5, 0, 1);
+  F.dim = clamp(F.dim + (gone ? 1 : -1) * dt * 3.5, 0, 1);
   if (F.dim > 0) { ctx.fillStyle = 'rgba(14,9,6,' + (0.38 * F.dim).toFixed(3) + ')'; ctx.fillRect(0, 0, YARD.W, YARD.H); }
   // come into a place: its doors open on the picture of it
-  if (!first && F.tab !== tab && !still) F.wipe = 0;
+  if (!first && F.tab !== tab) F.wipe = 0;
   F.tab = tab;
   if (F.wipe >= 0) {
     F.wipe += dt / 0.45;
@@ -1435,11 +1435,11 @@ function sceneOver(cv, T, tab) {
   const m = F.hover; let cur = '';
   if (m && F.wipe < 0) {
     const h = sceneHit(m.x, m.y), walk = inside && (!h || h.low) && typeof sceneSpot === 'function' ? sceneSpot(tab, m.x, m.y) : null;
-    if (walk) { if (!still) { ctx.globalAlpha = 0.3 + 0.15 * Math.sin(T * 6); R(walk.x - 4, walk.y - 1, 9, 2, '#f5d584'); R(walk.x - 2, walk.y - 2, 5, 4, '#f5d584'); ctx.globalAlpha = 1; } }
+    if (walk) { ctx.globalAlpha = 0.3 + 0.15 * Math.sin(T * 6); R(walk.x - 4, walk.y - 1, 9, 2, '#f5d584'); R(walk.x - 2, walk.y - 2, 5, 4, '#f5d584'); ctx.globalAlpha = 1; }
     else if (h) {
       cur = 'pointer';
       const x0 = Math.max(1, h.x0), y0 = Math.max(1, h.y0), x1 = Math.min(YARD.W - 1, h.x1), y1 = Math.min(YARD.H - 1, h.y1), c = '#f5d584';
-      ctx.globalAlpha = still ? 0.85 : 0.6 + 0.3 * Math.sin(T * 6);
+      ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 6);
       R(x0, y0, x1 - x0, 1, c); R(x0, y1 - 1, x1 - x0, 1, c); R(x0, y0, 1, y1 - y0, c); R(x1 - 1, y0, 1, y1 - y0, c); ctx.globalAlpha = 1;
       fighterCard(cv, h);
       const say = sceneWord(h);
@@ -1450,14 +1450,12 @@ function sceneOver(cv, T, tab) {
   if (cur !== 'pointer') fighterCard(cv, null);
   dayTurn(ctx, YARD.W, YARD.H);
 }
-// Where the mouse is over the picture, kept for the line round what it is on (sceneOver). With the pictures held still
-// the picture is painted again only when the mouse comes onto something else.
+// Where the mouse is over the picture, kept for the line round what it is on (sceneOver).
 function watchScene(cv) {
   if (cv._watched) return;
   cv._watched = true;
-  const again = () => { const h = sceneFx.hover ? sceneHit(sceneFx.hover.x, sceneFx.hover.y) : null, k = h ? [h.x0, h.y0, h.x1, h.y1].join() : ''; if (k !== sceneFx.key) { sceneFx.key = k; if (typeof ui !== 'undefined' && ui.still) cv._drawnW = 0; } };
-  cv.addEventListener('mousemove', e => { sceneFx.hover = scenePoint(cv, e); again(); });
-  cv.addEventListener('mouseleave', () => { sceneFx.hover = null; again(); fighterCard(cv, null); });
+  cv.addEventListener('mousemove', e => { sceneFx.hover = scenePoint(cv, e); });
+  cv.addEventListener('mouseleave', () => { sceneFx.hover = null; fighterCard(cv, null); });
 }
 
 // The picture is the yard at your own school, and the place itself at any other door in the village (places.js).
@@ -1472,10 +1470,8 @@ function yardFrame(ts) {
   const arena = document.getElementById('arena'), wilds = document.getElementById('wilds');
   // nothing is painted while the picture cannot be seen: under a fight, or under the map of the province, or under the main menu, or put away
   // (a window too narrow for it); put away, it is painted afresh the moment it is back
-  // held still, the picture is painted once when the screen is drawn (startYard) and again only if its size changes
   const shown = cv.offsetWidth > 0;
-  if (!shown) cv._drawnW = 0;
-  if (shown && ts - yardLast > 30 && !(typeof cineOn === 'function' && cineOn()) && !(typeof titleOn === 'function' && titleOn()) && !(arena && !arena.hidden) && !(wilds && !wilds.hidden) && !(typeof ui !== 'undefined' && ui.still && cv._drawnW === cv.width)) { yardLast = ts; cv._drawnW = cv.width; try { drawScene(cv, ts / 1000); } catch (e) { console.error(e); yardRaf = 0; return; } }
+  if (shown && ts - yardLast > 30 && !(typeof cineOn === 'function' && cineOn()) && !(typeof titleOn === 'function' && titleOn()) && !(arena && !arena.hidden) && !(wilds && !wilds.hidden)) { yardLast = ts; try { drawScene(cv, ts / 1000); } catch (e) { console.error(e); yardRaf = 0; return; } }
   yardRaf = requestAnimationFrame(yardFrame);
 }
 // Draw once at once, then keep it moving while the canvas is on the page.
@@ -1483,7 +1479,7 @@ function startYard() {
   const cv = document.getElementById('yard');
   if (!cv) return;
   watchScene(cv);
-  if (cv.offsetWidth > 0) { drawScene(cv, performance.now() / 1000); cv._drawnW = cv.width; } else cv._drawnW = 0;      // put away: not painted until it is back (yardFrame)
+  if (cv.offsetWidth > 0) drawScene(cv, performance.now() / 1000);      // put away, it is not painted until it is back (yardFrame)
   if (!yardRaf) yardRaf = requestAnimationFrame(yardFrame);
 }
 // What was clicked: a fighter (nearest the front wins) or a building.

@@ -434,7 +434,6 @@ function sceneWalk(tab, x, y) {
   const Gs = tab === 'ludus' ? yardGuest : sceneGuests[tab] || (sceneGuests[tab] = { token: 0 });
   if (vil.leaving && vil.leaving.key === tab) { vil.path = null; vil.then = null; vil.bound = null; }
   Gs.goal = goal;
-  if (ui.still) { Gs.x = goal.x; Gs.y = goal.y; Gs.rk = null; const cv = document.getElementById('yard'); if (cv) cv._drawnW = 0; }      // pictures held still: he is simply there
   return true;
 }
 // His footfalls, while he is walking where he was sent in the picture.

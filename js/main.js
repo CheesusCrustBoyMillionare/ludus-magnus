@@ -6,10 +6,6 @@ const ui = { tab: 'ludus', sel: null, picks: {}, wagers: {}, cpicks: {}, cterms:
 // That takes a keyboard: on a thing with only a finger to point with, watching is how it begins.
 ui.watch = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
 try { { const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1'; } ui.handsTold = localStorage.getItem('ludus-magnus-hands-told') === '1'; ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1; ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0'; } catch (e) { /* storage unavailable */ }
-// For those who cannot have things moving, the pictures are held still (each is painted once, and nothing fades): that
-// follows the system's own wish for less motion, and there is no switch for it.
-ui.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-document.documentElement.classList.toggle('still', !!ui.still);
 const $ = s => document.querySelector(s);
 const pct = (v, m) => Math.round(clamp(v / m, 0, 1) * 100);
 const BAR_NAMES = { hp: 'Health', fat: 'Fatigue', mor: 'Morale', prog: 'Progress' };
@@ -180,7 +176,6 @@ function fitScene(cv, devW) {
   if (cv.width === spec[0] * k) return;
   cv.width = spec[0] * k; cv.height = spec[1] * k;         // this clears it; the scene redraws on its next frame
   if (cv.id === 'arenaCanvas' && typeof fight !== 'undefined' && fight && fight.B) drawBattle(cv.getContext('2d'), fight.B);
-  if (cv.id === 'landCanvas' && typeof prov !== 'undefined') prov.dirty = true;      // (the picture of a place of the province: painted again even while the pictures are held still)
 }
 function fitScenes() {
   if (typeof ResizeObserver !== 'function') return;
@@ -776,7 +771,7 @@ const TICK = { den: null, fame: null, key: '', week: 0, raf: 0 };
 const tickAt = (t, now) => { const p = clamp((now - t.t0) / 700, 0, 1), e = 1 - Math.pow(1 - p, 3); return Math.round(t.from + (t.to - t.from) * e); };
 function tickNum(k, v) {
   const now = performance.now(), key = slot + ':' + (G.dynasty ? G.dynasty.gen : 0), other = TICK.key !== key || G.day < TICK.day, t = TICK[k];
-  if (other || !t || ui.still) { TICK[k] = { from: v, to: v, t0: 0 }; return v; }
+  if (other || !t) { TICK[k] = { from: v, to: v, t0: 0 }; return v; }
   if (t.to !== v) { const d = v - t.to; TICK[k] = { from: tickAt(t, now), to: v, t0: now }; tickFloat(k, d); if (!TICK.raf) TICK.raf = requestAnimationFrame(tickRun); setTimeout(tickRun, 760); }      // (and once more when it should be done, in case no frame came)
   return tickAt(TICK[k], now);
 }
@@ -4096,17 +4091,16 @@ function titleWrite(first) {
   const to = (was && box.querySelector(`[data-act="${was}"]`)) || (first || was ? box.querySelector('button') : null);
   if (to) to.focus({ preventScroll: true });
 }
-// The picture: the yard, on a canvas of its own with a whole number of its pixels to each of the yard's. Held still, it is painted once.
+// The picture: the yard, on a canvas of its own with a whole number of its pixels to each of the yard's.
 function titleFrame(ts) {
   const T = titleScreen;
   if (!T) return;
   T.raf = requestAnimationFrame(titleFrame);
   if (ts - T.last < 30 || typeof drawYard !== 'function') return;
   const cv = T.cv, w = cv.getBoundingClientRect().width * (window.devicePixelRatio || 1);
-  if (w > 8) { const k = Math.max(2, Math.min(6, Math.ceil(w / 590 - 0.04))); if (cv.width !== 590 * k) { cv.width = 590 * k; cv.height = 190 * k; T.painted = false; } }
-  if (ui.still && T.painted) return;
+  if (w > 8) { const k = Math.max(2, Math.min(6, Math.ceil(w / 590 - 0.04))); if (cv.width !== 590 * k) { cv.width = 590 * k; cv.height = 190 * k; } }
   T.last = ts;
-  try { drawYard(cv, ts / 1000); T.painted = true; }
+  try { drawYard(cv, ts / 1000); }
   catch (e) { console.error(e); cancelAnimationFrame(T.raf); }      // a picture that cannot be painted leaves the menu standing over the dark
 }
 // at: when the campaign behind it was last saved, where that is not what the campaign itself says (loading a campaign saves it again).
@@ -4115,7 +4109,7 @@ function titleShow(fresh, at) {
   const old = document.getElementById('title'); if (old) old.remove();      // (one still fading from a moment ago)
   const el = document.createElement('div');
   el.id = 'title'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Ludus Magnus: the main menu');
-  el.className = ui.still ? '' : 'dark';
+  el.className = 'dark';
   el.innerHTML = `<div class="titlestage" role="img" aria-label="The yard of your school, as it stands.">
       <canvas id="titleCanvas" width="1180" height="380" aria-hidden="true"></canvas>
       <div class="titlename" aria-hidden="true">Ludus Magnus</div>
@@ -4124,10 +4118,10 @@ function titleShow(fresh, at) {
     <div class="titlemenu"></div>`;
   document.body.appendChild(el);
   hideTip();
-  titleScreen = { el, cv: el.querySelector('#titleCanvas'), fresh: !!fresh, at: at || 0, last: 0, painted: false, raf: 0 };
+  titleScreen = { el, cv: el.querySelector('#titleCanvas'), fresh: !!fresh, at: at || 0, last: 0, raf: 0 };
   titleWrite(true);
   titleScreen.raf = requestAnimationFrame(titleFrame);
-  if (!ui.still) requestAnimationFrame(() => requestAnimationFrame(() => { if (titleScreen) titleScreen.el.classList.remove('dark'); }));      // it comes up out of the dark
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (titleScreen) titleScreen.el.classList.remove('dark'); }));      // it comes up out of the dark
 }
 // The player has gone on: it fades from over the game, and the yard under it is painted again.
 function titleEnd() {
@@ -4135,8 +4129,7 @@ function titleEnd() {
   if (!T) return;
   cancelAnimationFrame(T.raf); titleScreen = null;
   T.el.classList.add('gone'); T.el.inert = true;
-  setTimeout(() => T.el.remove(), ui.still ? 0 : 500);
-  const y = $('#yard'); if (y) y._drawnW = 0;
+  setTimeout(() => T.el.remove(), 500);
   if (typeof startYard === 'function') startYard();
 }
 // The game goes on from where it was left: what was waiting to be shown, told or asked is brought out now.

@@ -6614,7 +6614,7 @@ function drawMini(cv) {
   for (const st of wildSites()) { if (siteDone(st)) continue; if (M.marks[st.id]) dot(st.x, st.y, '#f5d584', 2); else if (M.seen[st.id] && siteShown(st)) dot(st.x, st.y, '#c23b2e', 1); }
   dot(WILD.TOWN.x, WILD.TOWN.y, '#f1ead8', 2);
   ctx.strokeStyle = 'rgba(26,17,12,.75)'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(prov.camX / 10) + 0.5, Math.round(prov.camY / 10) + 0.5, PROV.VW / 10, PROV.VH / 10);
-  if ((typeof ui !== 'undefined' && ui.still) || Math.floor(performance.now() / 400) % 2) dot(F.x, F.y, '#7a2a8a', 2);
+  if (Math.floor(performance.now() / 400) % 2) dot(F.x, F.y, '#7a2a8a', 2);
 }
 
 // The places you know of and have not dealt with, to set out for with a click: first what you were sent for or gave
@@ -6685,11 +6685,7 @@ function provFrame(ts) {
     try {
       if (busy || prov.big) villageStill(); else if (prov.scene) landStep(dt); else provStep(dt);      // (prov.scene: a place is being looked at, lands.js; nothing moves on the map meanwhile, and the keys walk the lanista about the place)
       if (G.field && !(arena && !arena.hidden)) {
-        // held still (the system's wish for less motion), the map is painted while the column is on the move, the
-        // mouse is over it or night is falling, and for a few frames after, and otherwise left as it is
-        const kk = vil.keys, moving = prov.dirty || cv._drawnW !== cv.width || prov.path || kk.u || kk.d || kk.l || kk.r || prov.mouse || prov.hint > performance.now() || prov.tied > performance.now() || performance.now() - (prov.night || -1e9) < CAMP_MS + 500;
-        prov.settle = moving ? 4 : Math.max(0, (prov.settle || 0) - 1);
-        if (!ui.still || prov.settle > 0) { prov.dirty = false; if (prov.scene && typeof landDraw === 'function') landDraw(T); else { cv._drawnW = cv.width; drawProvince(cv, T); } }
+        if (prov.scene && typeof landDraw === 'function') landDraw(T); else drawProvince(cv, T);
         if (ts - prov.mini > 400) {
           prov.mini = ts; const m = document.getElementById('wildMini'); if (m) drawMini(m);
           SFX.mood({ danger: wildTier(G.field.x, G.field.y) });
@@ -6809,7 +6805,6 @@ function renderWilds() {
       <div class="listnote"${tip('fieldrules')}>${Math.round(wildExplored() * 100)}% walked &middot; ${M.cleared} places dealt with &middot; <span class="${safeRegions().length ? 'gold' : ''}"${tip(`A region is safe when every lair and outlaw camp in it has been dealt with. Each safe region pays ${SAFE_TOLL} denarii a week, at home or away, and the family keeps it.\n${Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n')}`)}>${safeRegions().length} of ${Object.keys(regionTally()).length} regions safe${safeRegions().length ? ` (+${SAFE_TOLL * safeRegions().length} a week)` : ''}</span>${M.bounties ? ` &middot; ${M.bounties} bount${M.bounties === 1 ? 'y' : 'ies'} taken` : ''}</div></div>`;
   $('#camp').innerHTML = head + body;
   if (typeof landRender === 'function') landRender();      // the place the column has gone up to, if it has: its picture, and what is to be done there
-  prov.dirty = true;
   if (!prov.raf) { prov.last = 0; prov.prev = 0; prov.raf = requestAnimationFrame(provFrame); }
   const m = document.getElementById('wildMini'); if (m) drawMini(m);
   paintPortraits();

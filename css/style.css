@@ -2115,8 +2115,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .ab .sig { color: rgba(240, 220, 170, .62); }
 .facbtn .pips { color: #f5d584; }
 
-/* movement: whatever loops stops when the player asks for still pictures, or the system asks for less motion */
-html.still .tut-glow, html.still .itemart.shim, html.still .rtile.fresh::after { animation: none; }
+/* movement: whatever loops stops when the system asks for less motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
