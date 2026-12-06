@@ -759,10 +759,29 @@ function faceNext(B, dir) {
   const foes = liveFoes(B, f); if (!foes.length) return false;
   return faceFoe(B, foes[(foes.indexOf(f.target) + (dir || 1) + foes.length) % foes.length]);
 }
+// His charge full, the fight stops for him and he is asked which ability (B.pick: only where the fight is being shown
+// and asks, B.askAb, which main.js sets). He names one, and it is used on the man he faces; or he holds the charge,
+// fights on with it full, and is asked again in HOLD_TIME seconds. While he holds it its number still uses it at once.
+const HOLD_TIME = 4;
+function pickAbility(B, i) {
+  const f = B.pick, ab = f && f.abl[i];
+  if (!ab) return false;
+  B.pick = null; f.guarding = false;
+  if (f.target && !out(f.target)) f.castAt = f.target;
+  if (!out(f)) castAbility(B, f, ab);
+  return true;
+}
+function holdCharge(B) {
+  const f = B.pick;
+  if (!f) return false;
+  f.holdT = HOLD_TIME; B.pick = null;
+  fxText(B, f, 'holds it', '#ffd24a');
+  return true;
+}
 // One moment of him. (What every man does unasked has been done already: he bleeds, his charge builds, his plan turns him.)
 function handAct(B, f, dt) {
   const I = B.inp;
-  f.sideCd = Math.max(0, f.sideCd - dt); f.safeT = Math.max(0, f.safeT - dt); f.counterT = Math.max(0, (f.counterT || 0) - dt);
+  f.sideCd = Math.max(0, f.sideCd - dt); f.safeT = Math.max(0, f.safeT - dt); f.counterT = Math.max(0, (f.counterT || 0) - dt); f.holdT = Math.max(0, (f.holdT || 0) - dt);
   I.hitT = Math.max(0, I.hitT - dt); I.sideT = Math.max(0, I.sideT - dt); I.castT = Math.max(0, I.castT - dt);
   if (f.lock && out(f.lock)) f.lock = null;
   if (f.lock) f.target = f.lock;
@@ -797,6 +816,7 @@ function handAct(B, f, dt) {
     I.castT = 0; I.cast = -1;
     if (ab) { f.guarding = false; if (t) f.castAt = t; castAbility(B, f, ab); return; }
   }
+  if (B.askAb && f.charge >= 100 && !(f.holdT > 0) && f.abl.length && !B.answer) { B.pick = f; return; }      // his charge is full: the fight stops, and he is asked which
   // a step aside, the way he is going; or, standing still, back from his man
   if (I.sideT > 0 && f.sideCd <= 0 && f.snare <= 0) {
     let sx = I.mx, sy = I.my;
@@ -1063,6 +1083,7 @@ function stepBattle(B, dt) {
   if (B.over) { stepOutro(B, dt); return; }
   if (B.intro > 0) { stepIntro(B, dt); return; }
   if (B.planning) return;                     // the men are on the sand, and the player is giving them their plans (main.js)
+  if (B.pick) { if (!B.hands || B.pick !== B.me || out(B.pick) || B.pick.charge < 100) B.pick = null; else return; }      // stopped: his man's charge is full, and he is choosing an ability
   // The player's own man. If he is out of it and others of his are still up, the hands go to the next: at once
   // where there is only one, and otherwise the fight waits to be told which (B.take: main.js asks, and calls fightAs).
   if (B.me && out(B.me)) { fightAs(B, null); B.fell = true; }

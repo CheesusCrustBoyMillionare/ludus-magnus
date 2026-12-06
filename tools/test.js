@@ -2085,6 +2085,17 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     const mine = slips(); setHands(D, false); const his = slips();
     assert(Math.abs(mine / his - HERO_PASSIVE) < 0.05, 'unasked, his feet do ' + (mine / his).toFixed(2) + ' of what a man does for himself'); }
 
+  // where the fight asks (B.askAb), a full charge stops it for him to choose; the ability he names is used, or he holds the charge and is asked again
+  { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; D.askAb = true; a.charge = 100;
+    run(D, 0.2, hold); assert(D.pick === a, 'his charge full, the fight stops for him');
+    const t0 = D.time; run(D, 0.5, hold); assert(D.time === t0 && !a.casts, 'and nothing moves until he has chosen');
+    assert(holdCharge(D) && !D.pick && a.holdT === HOLD_TIME, 'he may hold it'); run(D, 1, hold); assert(!D.pick && D.time > t0 && a.charge >= 100, 'and fights on with it full');
+    a.charge = 100; run(D, HOLD_TIME, hold); assert(D.pick === a, 'until he is asked again');
+    assert(!pickAbility(D, 99) && D.pick === a, 'an ability he has not got is no answer');
+    assert(pickAbility(D, 0) && !D.pick, 'the one he names is taken'); run(D, 1.5, hold); assert(a.casts === 1 && a.charge < 100, 'and used');
+    a.charge = 100; a.holdT = 0; run(D, 0.2, hold); assert(D.pick === a, 'asked again when it is full again'); setHands(D, false); stepBattle(D, 1 / 60); assert(!D.pick, 'and not at all with his hands out of it');
+    const none = duel(); none.a.charge = 100; run(none.D, 0.5, none.hold); assert(!none.D.pick, 'a fight that does not ask does not stop'); }
+
   // a blow begun within reach of him comes on after him: he cannot walk out of it
   { const begun = d => { d.b.stun = 0; d.b.acc = 1; d.b.cd = 0; d.b.charge = 0; d.a.dodge = 0; d.a.block = 0; d.a.x = 70; d.b.x = 70 + d.b.reach;
       let n = 0; while (d.b.state !== 'windup' && n++ < 240) { d.b.charge = 0; if (!d.D.me) d.a.stun = 99; stepBattle(d.D, 1 / 60); }

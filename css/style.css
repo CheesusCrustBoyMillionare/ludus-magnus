@@ -2128,6 +2128,18 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 @media (max-width: 1100px) { #arenaBar { flex-wrap: wrap; justify-content: center; } #arenaBar #arenaHand { order: -1; flex-basis: 100%; } }
 #arenaPick.planning { bottom: calc(var(--arena-bar, 86px) + 18px - var(--arena-hand, 0px)); max-height: calc(100% - var(--arena-bar, 86px) + var(--arena-hand, 0px) - 60px); }
 #arenaTip { bottom: calc(var(--arena-bar, 86px) + 46px); }
+/* the abilities to choose from when his charge is full: a card each */
+#arenaPick .abrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
+#arenaPick .abrow button { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px 6px; border-top: 3px solid var(--sk, #e0aa3e); }
+#arenaPick .abrow button.sug { box-shadow: 0 0 0 2px #e0aa3e, inset 0 1px 0 rgba(240, 205, 140, .3); }
+#arenaPick .abrow button b { display: flex; align-items: center; gap: 5px; font-size: 14px; padding-right: 18px; }
+#arenaPick .abrow button b .ic { width: 14px; height: 14px; flex: none; }
+#arenaPick .abrow button .rib { align-self: flex-start; font: 700 9px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #24170f; background: #e0aa3e; padding: 0 5px; text-shadow: none; }
+#arenaPick .abrow button small { margin: 0; }
+#arenaPick .abrow button .foot b { display: inline; font: bold 13px Georgia, serif; color: #ffd24a; padding: 0; }
+@media (max-width: 760px) { #arenaPick .abrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } #arenaPick .pmid span { display: none; } }
+#arenaPick .abrow button:disabled { opacity: .55; cursor: default; }
+#arenaPick .pfoot .k { margin-left: 4px; }
 /* The sand has the whole window, and what is pressed lies over it, as the way to the map and the way home lie over a
    place: the cloth and whose hands at the bottom on the left, the rest at the bottom on the right, and the man fought
    as between them, above the crowd (--arena-low: main.js measures where that is). */
