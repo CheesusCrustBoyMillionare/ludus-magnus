@@ -273,70 +273,75 @@ const TAB_NAMES = { ludus: 'Ludus', arena: 'Arena', contracts: 'Contracts', mark
 // ---------- the steward ----------
 // He teaches in two ways. First a walk through the first week. He comes out of the Household and walks up to you in
 // the town, and from then on goes ahead of you to each door (stewardTo, in village.js). What he says is a line or two
-// in a bubble at his head, and what he is speaking of is lit while the rest of the page is put a little in the dark
-// (tutorPlace). Mostly he has you do each thing once: a step with `until` moves on by itself when you have done it.
+// in a bubble, with its tail to the thing he is speaking of (or at his own head, when that is nothing on the page),
+// and that thing is lit while the rest of the page is put a little in the dark (tutorPlace). Mostly he has you do
+// each thing once: a step with `until` moves on by itself when you have done it.
 // After that he keeps quiet until something happens for the first time, and then says what it means, once, from a
 // panel in the corner.
 // A step is what he says, which must be short enough for a bubble, and: `tab`, the place whose screen it is about (he
-// waits at its door); `go`, a place he leads you to; `target`, what is lit on the page.
+// waits at its door); `go`, a place he leads you to; `target`, what on the page he is speaking of (all of them, where
+// there are several); `side`, which side of that the bubble is to stand on, if not under it; `town`, that it is the
+// town itself he is speaking of.
 
 const TUTORIAL = [
   { text: 'Welcome, dominus. I am your steward. Walk with me, and I will show you the school and the town.' },
-  { target: '#side',
+  { target: '#side', side: 'lefts',
     text: 'This bar shows the week, your money and your fame, and holds the <b>End week</b> button. Rest the mouse on anything, here or anywhere, and I will say what it is.' },
   { target: '#yard',
-    text: 'That picture is the place you are in: for now, your school. This one is the town. You are the man with the gold mark over his head, and you walk about it to reach each building.' },
+    text: 'This picture is the place you are in: for now, your school. When you go into another building, it shows the inside of that one.' },
+  { town: true,
+    text: 'And this is the town. You are the man with the gold mark over his head, here beside me. You walk about it to reach each building.' },
   { tab: 'ludus', target: '.lrow .acts', until: () => G.roster.some(g => g.activity !== 'rest'),
-    text: 'These are your fighters. Each trains one skill a week, or rests. <b>Set one of them to train</b> with the small buttons on his row: strength, agility or skill.' },
+    text: 'These are your fighters. Each trains one skill a week, or rests. <b>Set one of them to train</b> with these small buttons on his row: strength, agility or skill.' },
   { tab: 'ludus', target: '.schoolbar',
     text: 'This strip sums up the school: who is fit, hurt or idle, and what a week costs. Its <b>Everyone</b> buttons give one order to all your men.' },
   { tab: 'ludus', target: '.statrow',
-    text: 'Click a fighter and his dossier opens here. Each skill beats one of the others: <b>Strength beats Agility, Agility beats Skill, Skill beats Strength</b>. His highest skill is his style.' },
-  { tab: 'ludus', target: '.today',
-    text: 'The stars beside a skill are his talent for it: more stars, faster gains. This line says what this week\'s work will do for him.' },
+    text: 'Click a fighter and his dossier opens here. Each of these skills beats one of the others: <b>Strength beats Agility, Agility beats Skill, Skill beats Strength</b>. His highest is his style.' },
+  { tab: 'ludus', target: '.statrow .stars',
+    text: 'These stars are his talent for each skill: more stars, faster gains. The <b>This week</b> line above them says what this week\'s work will do for him.' },
   { tab: 'ludus', target: '[data-act=dtab][data-v=abil]', until: () => ui.tab === 'ludus' && ui.dtab === 'abil',
-    text: 'A dossier has five pages. <b>Open Abilities</b>.' },
+    text: 'A dossier has five pages. <b>Open Abilities</b>, here.' },
   { tab: 'ludus', target: '.abcols',
     text: 'He learns an ability when a skill reaches 5, 10 and 16, and two more past 20. In a fight his gold bar fills as blows land. When it is full he uses one, and you choose which.' },
   { tab: 'ludus', target: '[data-act=dtab][data-v=gear]', until: () => ui.tab === 'ludus' && ui.dtab === 'gear',
     text: 'Now <b>open Gear</b>.' },
-  { tab: 'ludus', target: '.gearlist',
-    text: 'This is what he wears, slot by slot. For now your men have practice weapons and no armour. The <b>Blacksmith</b> sells better, and <b>Wear the best</b> puts on the best you own.' },
-  { target: '[data-act=endday]', until: () => G.day >= 2,
-    text: 'Nothing happens until the week ends. Press <b>End week</b>, or the E key.' },
+  { tab: 'ludus', target: '.dollbox',
+    text: 'This is what he wears, slot by slot: click a slot to change it. For now your men have practice weapons and no armour. The <b>Blacksmith</b> sells better.' },
+  { target: '[data-act=endday]', side: 'lefts', until: () => G.day >= 2,
+    text: 'Nothing happens until the week ends. Press <b>End week</b> here, or the E key.' },
   { tab: 'ludus', target: '.lrow .gauges',
-    text: 'Each row has three gauges: health, fatigue and morale. Training tires a man, and a tired man fights badly and can be hurt. Rest him before the games.' },
+    text: 'These three gauges are a man\'s health, fatigue and morale. Training tires him, and a tired man fights badly and can be hurt. Rest him before the games.' },
   { go: 'contracts', until: () => ui.tab === 'contracts',
     text: 'There is paid work in town. <b>Follow me to Contracts</b>: walk with <b>W A S D</b>, or click the building. Step onto its doorstep and it opens.' },
-  { tab: 'contracts', target: '#view .panel.list',
-    text: 'Patrons hire fighters by the week. Each offer shows what it pays and what it risks, and <b>Pick the best</b> chooses who should go.' },
-  { tab: 'contracts', target: '#view .panel.list',
-    text: 'But a man you send is <b>away</b>: he does not train, and he misses any games held while he is gone. With only two fighters, I would keep them home this week.' },
+  { tab: 'contracts', target: '#view .panel.list:not(.oneline)',
+    text: 'Patrons hire fighters by the week. Each offer in this list shows who is asking, how many men, and for how long. Click one to read what it pays and what it risks.' },
+  { tab: 'contracts', target: '[data-act=cbest]',
+    text: '<b>Pick the best</b> chooses who should go. But a man you send is <b>away</b>: he does not train, and he misses any games held meanwhile. With only two fighters, I would keep them home.' },
   { go: 'market', until: () => ui.tab === 'market',
     text: 'Now the <b>Market</b>. This way, dominus.' },
-  { tab: 'market', target: '#view .panel.list',
-    text: 'New men arrive every fifth week. Each shows his power and his three skills. Every man must be fed every week, so buy only when you can afford to keep him.' },
+  { tab: 'market', target: '#view .panel.list:not(.sellmen)',
+    text: 'New men arrive here every fifth week. Each shows his power and his three skills. Every man must be fed every week, so buy only when you can afford to keep him.' },
   { go: 'facilities', until: () => ui.tab === 'facilities',
     text: 'Now your own house, the <b>Household</b>, at the top left.' },
-  { tab: 'facilities', target: '#view .schoolbar',
-    text: 'Here you hire staff, improve the house and set the rations. This strip shows what a week costs, and how long your money will last.' },
-  { tab: 'facilities', target: '#view .schoolbar',
-    text: 'The school\'s own buildings are improved at the <b>Ludus</b>, under <b>The school</b>. Do not spend everything: stay in debt too long and the creditors take the house.' },
-  { target: '[data-act=skipdays]', until: () => isGamesDay(),
-    text: 'Games are held every thirteenth week. Set your men to train, then press <b>To the games</b> (the G key): it runs the weeks forward, stopping if anything needs you.' },
+  { tab: 'facilities', target: '#view .htiles:not(.solo)',
+    text: 'These are the posts of your household, and whoever is looking for work. Each says what it gives: the fee is paid once, the wage every week. The school\'s own buildings are improved at the <b>Ludus</b>.' },
+  { tab: 'facilities', target: '#view .ledger',
+    text: 'This ledger shows what a week costs you, and the <b>rations</b> above it are most of that. Do not spend everything: stay in debt too long and the creditors take the house.' },
+  { target: '[data-act=skipdays]', side: 'lefts', until: () => isGamesDay(),
+    text: 'Games are held every thirteenth week. Set your men to train, then press this button (the <b>G</b> key) until they come: it runs the weeks forward to the next market or games.' },
   { go: 'arena', until: () => ui.tab === 'arena' || !isGamesDay(),
     text: 'It is a games week, and the arena stands outside the walls. <b>Follow me to the east gate</b>, go out at it, and on the map beyond click the <b>Arena</b>. It costs no time.' },
-  { tab: 'arena', target: '.bout:not(.done)',
-    text: 'Each row on the left is a bout: click one and it opens. <b>Might</b>, the number beside each name, says how dangerous that man is this week. <b>&#9650;</b> means your man\'s style beats his opponent\'s, and <b>&#9660;</b> the reverse.' },
+  { tab: 'arena', target: '#view .panel.list',
+    text: 'Each of these rows is a bout: click one and it opens beside them. <b>Might</b>, the number beside each name, says how dangerous that man is this week. <b>&#9650;</b> means your man\'s style beats his opponent\'s, and <b>&#9660;</b> the reverse.' },
   { tab: 'arena', target: '.bout:not(.done)', until: () => !G.bouts || G.bouts.some(b => b.done),
-    text: 'Start with a bout marked <b>Favoured</b>. Click a fighter\'s name to enter him, or press <b>Pick the best</b> (B). Then <b>Send a man to the sand</b> (Enter). I will advise you once it begins.' },
+    text: 'Start with a bout marked <b>Favoured</b>. Here, click a fighter\'s name to enter him, or press <b>Pick the best</b> (B). Then <b>To the sand</b> (Enter). I will advise you once it begins.' },
   { text: 'A win pays a purse and fame, and fame opens bigger arenas. A beaten man may be spared or killed, and wounds keep him out for weeks.' },
   { text: 'Fighters earn rank from their bouts, and each new rank lets you choose a perk in his dossier.' },
   { text: 'Three more places stand outside the east gate: the temple, for your <b>Patrons</b>; the tavern, for your <b>Rivals</b>; and the record house, which keeps the <b>Chronicle</b>. The <b>Blacksmith</b> has his forge by the square.' },
   { text: 'That is the trade. Press <b>H</b> at any time for help, even in the middle of a fight. I will go home now, and speak only when something new happens.' },
 ];
 // Where a tour begun before he walked the town (21 longer steps, read from a panel) is taken up in this one.
-const TUT_WAS = [0, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 27];
+const TUT_WAS = [0, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 22, 23, 24, 26, 28];
 
 // Things he explains the first time they happen. `when` returns whatever the text needs, or nothing.
 const shutNew = () => !Object.keys(tutorState().seen).some(k => /^shut\d/.test(k));      // has he never yet spoken of a shut month?
@@ -454,11 +459,11 @@ function tutorState() {
   const t = G.tut || (G.tut = { step: 0, on: false });
   if (t.hints === undefined) t.hints = !!t.on;
   if (!t.seen) t.seen = {};
-  if (t.v !== 2) { if (t.on) t.step = TUT_WAS[t.step] || 0; t.v = 2; }      // a tour begun before he walked the town is taken up where it was
+  if (t.v !== 3) { if (t.on) t.step = t.v === 2 ? t.step + (t.step > 2 ? 1 : 0) : TUT_WAS[t.step] || 0; t.v = 3; }      // a tour begun before he walked the town is taken up where it was (and one from his first day of walking: it had no step for the town)
   return t;
 }
 // The tour is begun. The master is stood on the step of his school, out in the street, where the steward can walk up to him.
-function tourBegin() { G.tut = { step: 0, on: true, hints: true, seen: {}, v: 2 }; ui.tab = 'ludus'; ui.dtab = 'stats'; villagePlace('ludus'); vil.inside = null; vil.stew = null; ui.stewNew = true; }
+function tourBegin() { G.tut = { step: 0, on: true, hints: true, seen: {}, v: 3 }; ui.tab = 'ludus'; ui.dtab = 'stats'; villagePlace('ludus'); vil.inside = null; vil.stew = null; ui.stewNew = true; }
 const stewardSays = (head, text, buttons, done) => `<div class="who">${head}</div>${done === undefined ? '' : `<div class="bar prog"><i style="width:${Math.round(done * 100)}%"></i></div>`}<p>${text}</p><div class="row">${buttons}</div>`;
 
 function renderTutor() {
@@ -487,17 +492,12 @@ function renderTutor() {
        ${TUTORIAL.slice(0, t.step).some(x => !x.until) ? '<button data-act="tutback">Back</button>' : ''}
        <button data-act="tutoff" style="margin-left:auto">Dismiss him</button>`, t.step / TUTORIAL.length);
     el.hidden = false;
-    const target = s.target && !away ? document.querySelector(s.target) : null;
-    if (target) { target.classList.add('tut-glow'); if (fresh && target.scrollIntoView) target.scrollIntoView({ block: 'nearest' }); }
-    ui.tutAim = { sel: away ? null : s.target || null, town: !!door };      // what is lit: the thing itself, or the whole town when he is taking you somewhere in it
-    ui.wayTo = door;                                                          // a gold frame round that door, and an arrow over it
+    const targets = s.target && !away ? [...document.querySelectorAll(s.target)] : [];
+    targets.forEach(x => x.classList.add('tut-glow'));
+    if (fresh && targets[0] && targets[0].scrollIntoView) targets[0].scrollIntoView({ block: 'nearest' });
+    ui.tutAim = { sel: away ? null : s.target || null, town: !!door || !!s.town, side: s.side };      // what is lit, and what the bubble's tail is to: the thing itself, or the town (and himself in it) when he speaks of that or is taking you somewhere in it
+    ui.wayTo = door;                                                                                  // a gold frame round that door, and an arrow over it
     tutorPlace();
-    // in the corner (the town is not on the screen), he steps to the other side of the room rather than stand in front of what he is pointing at
-    el.classList.remove('aside');
-    if (target && !el.classList.contains('bubble')) {
-      const a = el.getBoundingClientRect(), b = target.getBoundingClientRect();
-      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) el.classList.add('aside');
-    }
     return;
   }
   for (const h of HINTS) {
@@ -505,7 +505,6 @@ function renderTutor() {
     if (t.seen[id]) continue;
     const about = h.when();
     if (!about) continue;
-    el.classList.remove('aside');
     if (ui.stewardSaid !== 'hint' + id) { SFX.ui('hint'); ui.stewardSaid = 'hint' + id; }
     el.innerHTML = stewardSays('Your steward', h.text(about), `<button class="primary" data-act="hintok" data-v="${id}">Understood</button><button data-act="tutoff" style="margin-left:auto">No more advice</button>`);
     el.hidden = false;
@@ -516,39 +515,51 @@ function renderTutor() {
   tutorPlace();
 }
 
-// Where the steward's words are put, and what is lit. While he can be seen in the town his words are a bubble at his
-// head, and go with him: over him where there is room and nothing he speaks of is covered, and under his feet where
-// there is not. When the town is not on the screen (in a place outside the walls, out in the province, in a fight), or
-// the window is too narrow for a bubble, they are the panel in the corner that his later advice is. The light (#spot)
-// is a veil over the whole page with holes in it: one over what he is speaking of, and one over himself. Called
-// whenever he says something new, and at every frame of the town (villageFrame), since he walks.
+// Where the steward's words are put, and what is lit. His words are a bubble with its tail to whatever he is speaking
+// of: beside that thing when it is something on the page (under it where there is room, or on the side the step asks
+// for, or wherever else it fits), and at his own head when it is not: when he greets you, when he speaks of the town
+// he stands in, and while he walks ahead of you. With nothing on the page to point at and himself not to be seen (in
+// a place outside the walls, out in the province, in a fight), or in a window too narrow for a bubble, they are the
+// panel in the corner that his later advice is. The light (#spot) is a veil over the whole page with holes in it: one
+// over what he is speaking of, and one over himself. Called whenever he says something new, and at every frame of
+// the town (villageFrame), since he walks.
 const tutNarrow = matchMedia('(max-width: 720px)');
 function tutorPlace() {
   const el = $('#tutor'), spot = $('#spot'), cv = $('#village'); if (!el || !spot || !cv) return;
-  const t = G && G.tut, s = vil.stew, z = ui.z || 1, aim = ui.tutAim;
-  const tour = !!(t && t.on && !el.hidden && !G.field && $('#arena').hidden), town = tour && cv.offsetWidth > 0, seen = town && !!s && !s.home && !tutNarrow.matches;
-  const cr = town ? cv.getBoundingClientRect() : null, k = cr ? cr.width / VILLAGE.W : 1, at = (x, y) => [cr.left + x * k, cr.top + y * k], pad = (r, n) => [r.left - n, r.top - n, r.width + 2 * n, r.height + 2 * n];
-  // what he is speaking of: a thing on the page, or the whole town when he is taking you somewhere in it
-  const q = tour && aim && aim.sel ? document.querySelector(aim.sel) : null, lit = !tour || !aim ? null : aim.town ? cr && pad(cr, 0) : q && q.offsetWidth ? pad(q.getBoundingClientRect(), 5) : null;
-  const holes = lit ? [lit] : [];
-  if (lit && seen && !aim.town) { const [x, y] = at(s.x, s.y - 9); holes.push([x - 12 * k, y - 14 * k, 24 * k, 28 * k]); }
+  const t = G && G.tut, s = vil.stew, z = ui.z || 1, aim = ui.tutAim, vw = innerWidth, vh = innerHeight;
+  const tour = !!(t && t.on && !el.hidden && !G.field && $('#arena').hidden), town = tour && cv.offsetWidth > 0, seen = town && !!s && !s.home;
+  const cr = town ? cv.getBoundingClientRect() : null, k = cr ? cr.width / VILLAGE.W : 1, at = (x, y) => [cr.left + x * k, cr.top + y * k];
+  // What he is speaking of: the whole town, or a thing on the page. Several things of a kind (the buttons of every row) are lit as one.
+  let lit = tour && aim && aim.town && cr ? [cr.left, cr.top, cr.width, cr.height] : null;
+  if (tour && aim && aim.sel) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const q of document.querySelectorAll(aim.sel)) { if (!q.offsetWidth) continue; const r = q.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
+    if (x1 > x0) lit = [x0 - 5, y0 - 5, x1 - x0 + 10, y1 - y0 + 10];
+  }
+  const thing = lit && !aim.town ? lit : null, holes = lit ? [lit] : [];
+  if (thing && seen) { const [x, y] = at(s.x, s.y - 9); holes.push([x - 12 * k, y - 14 * k, 24 * k, 28 * k]); }
   const n1 = v => Math.round(v * 10) / 10;
-  const d = holes.length ? `M0 0H${innerWidth}V${innerHeight}H0Z` + holes.map(([x, y, w, h]) => { const r = Math.min(8, w / 2, h / 2); return `M${n1(x + r)} ${n1(y)}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${n1(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${n1(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}Z`; }).join('') : '';
+  const d = holes.length ? `M0 0H${vw}V${vh}H0Z` + holes.map(([x, y, w, h]) => { const r = Math.min(8, w / 2, h / 2); return `M${n1(x + r)} ${n1(y)}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${n1(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${n1(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}Z`; }).join('') : '';
   if (spot._d !== d) { spot._d = d; spot.hidden = !d; if (d) spot.style.clipPath = `path(evenodd, "${d}")`; }
   // the bubble
-  el.classList.toggle('bubble', seen);
-  if (!seen) { if (el.style.left) el.style.left = el.style.top = ''; el.classList.remove('under', 'coming'); return; }
-  el.classList.toggle('coming', t.step === 0 && !!s.path);      // not a word until he has walked up to you
-  const b = el.getBoundingClientRect(), [hx, top] = at(s.x, s.y - 20), foot = top + 24 * k, gap = 11 * z;
-  const x = clamp(hx - b.width * 0.35, 6, innerWidth - b.width - 6);
-  // what the bubble should not lie over: the thing he is speaking of, or the building he is taking you to
-  const p = aim && aim.town && ui.wayTo && !isOut(ui.wayTo) ? placeOf(ui.wayTo) : null, keep = p ? [...at(p.x, p.y - 8), p.w * k, (p.h + 14) * k] : aim && !aim.town ? lit : null;
-  const fits = y => y >= 4 && y + b.height <= innerHeight - 4, over = y => !!keep && x < keep[0] + keep[2] && keep[0] < x + b.width && y < keep[1] + keep[3] && keep[1] < y + b.height;
-  const ya = top - b.height - gap, yu = foot + gap;
-  const under = fits(ya) && !over(ya) ? false : fits(yu) && !over(yu) ? true : !fits(ya);
-  el.style.left = n1(x / z) + 'px'; el.style.top = n1(Math.max(4, under ? Math.min(yu, innerHeight - b.height - 4) : ya) / z) + 'px';
-  el.style.setProperty('--tail', n1(clamp(hx - x, 18, b.width - 18) / z) + 'px');
-  el.classList.toggle('under', under);
+  const on = tour && !tutNarrow.matches && (!!thing || seen);
+  el.classList.toggle('bubble', on);
+  if (!on) { if (el.style.left) el.style.left = el.style.top = ''; el.classList.remove('under', 'lefts', 'rights', 'coming'); return; }
+  el.classList.toggle('coming', !thing && t.step === 0 && !!s.path);      // not a word until he has walked up to you
+  // What its tail is to (A): the thing, or himself from his head to his feet. And what it must not lie over (keep):
+  // the building he is taking you to.
+  const b = el.getBoundingClientRect(), W = b.width, H = b.height, gap = 11 * z, f = thing ? 0.5 : 0.35;
+  const A = thing || (([x, y]) => [x - 6 * k, y, 12 * k, 24 * k])(at(s.x, s.y - 20)), cx = A[0] + A[2] / 2, cy = A[1] + A[3] / 2;
+  const p = !thing && ui.wayTo && !isOut(ui.wayTo) ? placeOf(ui.wayTo) : null, keep = p ? [...at(p.x, p.y - 8), p.w * k, (p.h + 14) * k] : null;
+  const bx = clamp(cx - W * f, 6, vw - W - 6), by = clamp(cy - H * f, 4, vh - H - 4);
+  const spots = { above: [bx, A[1] - H - gap], under: [bx, A[1] + A[3] + gap], lefts: [A[0] - W - gap, by], rights: [A[0] + A[2] + gap, by] };
+  const fits = ([x, y]) => x >= 4 && y >= 4 && x + W <= vw - 4 && y + H <= vh - 4, clear = ([x, y]) => !keep || !(x < keep[0] + keep[2] && keep[0] < x + W && y < keep[1] + keep[3] && keep[1] < y + H);
+  const order = thing ? [aim.side, 'under', 'above', 'lefts', 'rights'].filter(Boolean) : ['above', 'under'];
+  const side = order.find(n => fits(spots[n]) && clear(spots[n])) || order.find(n => fits(spots[n])) || 'under';
+  const x = clamp(spots[side][0], 4, Math.max(4, vw - W - 4)), y = clamp(spots[side][1], 4, Math.max(4, vh - H - 4));
+  el.style.left = n1(x / z) + 'px'; el.style.top = n1(y / z) + 'px';
+  el.style.setProperty('--tail', n1((side === 'lefts' || side === 'rights' ? clamp(cy - y, 18, H - 18) : clamp(cx - x, 18, W - 18)) / z) + 'px');
+  el.classList.toggle('under', side === 'under'); el.classList.toggle('lefts', side === 'lefts'); el.classList.toggle('rights', side === 'rights');
 }
 
 // A day has passed out in the province: show what it brought.

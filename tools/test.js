@@ -3155,11 +3155,15 @@ test('the steward\'s tour: every line fits a bubble, he leads only where there i
   assert(WAS.length === 21 && WAS.every((n, i) => n < TUT.length && (!i || n > WAS[i - 1])), 'each step of the old tour has its place in this one, in order');
   for (const i of did) assert(typeof TUT[WAS[i]].until === 'function', 'old step ' + (i + 1) + ' was a thing to do, and is taken up at one');
   for (const i in led) assert(TUT[WAS[i]].go === led[i], 'old step ' + (+i + 1) + ' led to ' + led[i]);
-  assert(m.includes('if (t.v !== 2) { if (t.on) t.step = TUT_WAS[t.step] || 0; t.v = 2; }') && m.includes("G.tut = { step: 0, on: true, hints: true, seen: {}, v: 2 }"), 'a save says which tour its step is counted in');
+  assert(m.includes('if (t.v !== 3) { if (t.on) t.step = t.v === 2 ? t.step + (t.step > 2 ? 1 : 0) : TUT_WAS[t.step] || 0; t.v = 3; }') && m.includes("G.tut = { step: 0, on: true, hints: true, seen: {}, v: 3 }") && TUT[3].town && !TUT[3].target && !TUT[3].tab, 'a save says which tour its step is counted in, and a tour from his first day of walking makes room for the step about the town');
+  // his words stand beside the thing he is speaking of, with a tail to it: every step that speaks of something says what, and it is there
+  TUT.forEach((s, i) => assert(!s.side || (s.target && ['lefts', 'rights', 'above', 'under'].includes(s.side)), 'step ' + (i + 1) + ' asks for a side of nothing, or one there is not: ' + s.side));
+  assert(TUT.filter(s => s.target).length >= 18 && TUT.filter(s => /^(This|These|Here)\b/.test(s.text) && !s.target && !s.town).length === 0, 'a step that says "this" or "these" has something on the page to say it of');
+  assert(m.includes("const order = thing ? [aim.side, 'under', 'above', 'lefts', 'rights'].filter(Boolean) : ['above', 'under'];") && m.includes("for (const q of document.querySelectorAll(aim.sel))") && css.includes('#tutor.bubble.lefts::after { left: 100%; top: var(--tail, 40px);') && css.includes('#tutor.bubble.rights::after { left: 0; top: var(--tail, 40px);') && !css.includes('#tutor.aside'), 'the bubble stands under, over or beside the thing, wherever it fits, and all of a kind are lit as one');
   // the bubble at his head, and the light on what he speaks of
   assert(html.indexOf('<div id="spot" aria-hidden="true" hidden></div>') > 0 && html.indexOf('id="spot"') < html.indexOf('id="tutor"'), 'the veil lies under his words');
   assert(css.includes('#spot { position: fixed; inset: 0; z-index: 16; pointer-events: none;') && css.includes('#tutor.bubble { right: auto; bottom: auto;') && css.includes('#tutor.bubble button { pointer-events: auto; }') && /#tutor\.bubble \{[^}]*pointer-events: none;/.test(css), 'neither the veil nor the bubble takes a click meant for what is under it: only his buttons do');
-  assert(v.includes("if (typeof tutorPlace === 'function') tutorPlace();") && v.includes('(vil.stew && (vil.stew.path || vil.stew.wait > 0))') && m.includes("el.classList.toggle('bubble', seen);"), 'his words go where he goes, and the town is painted while he walks');
+  assert(v.includes("if (typeof tutorPlace === 'function') tutorPlace();") && v.includes('(vil.stew && (vil.stew.path || vil.stew.wait > 0))') && m.includes("el.classList.toggle('bubble', on);"), 'his words go where he goes, and the town is painted while he walks');
   assert(m.includes('stewardTo(door ? (isOut(door) ? \'gate\' : door)') && m.includes('if (!t || !t.on || G.ruin) stewardHome();') && m.includes('ui.wayTo = door;'), 'he goes ahead to the door he wants you at, and home when the tour is over');
 });
 
