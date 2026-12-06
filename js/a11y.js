@@ -73,7 +73,7 @@
     if (box.hidden) return;
     box.dataset.by = 'key';
     const r = t.getBoundingClientRect();
-    placeTip({ clientX: r.left - 6, clientY: r.bottom - 8 });          // under it, and clear of it
+    placeTip({ clientX: r.left - 6, clientY: r.bottom - 8 }, null, t.matches(TIP_BTN) ? t : null);          // under it, and clear of it
   }
 
   // ---------- Enter and Space on what is not a real button ----------

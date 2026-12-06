@@ -111,11 +111,28 @@ function fillTip(box, el) {
 }
 // An explanation is set down once, beside where the mouse came onto the thing it explains, and stays there: so the
 // mouse can be moved onto it, to read it under a magnifier or to keep it up. Over something big (the picture of the
-// yard) it is set under the thing, not in the middle of it.
-function placeTip(e, of) {
+// yard) it is set under the thing, not in the middle of it. The explanation of a button is set clear of the button:
+// under it, over it or to one side, in the first of those places that is on the screen and covers no other button, tick box or slider.
+const TIP_BTN = 'button, [role=button], [data-act], label, input, select';
+const tipHits = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+function tipSpot(e, btn, w, h, pad) {
+  const b = btn.getBoundingClientRect(), fit = (v, size, room) => Math.max(6, Math.min(v, room - 6 - size));
+  const cx = fit(e.clientX + pad, w, innerWidth), cy = fit(e.clientY - h / 2, h, innerHeight);
+  const spots = [[cx, b.bottom + 6], [cx, b.top - h - 6], [b.right + 6, cy], [b.left - w - 6, cy]]
+    .filter(([x, y]) => x >= 6 && y >= 6 && x + w <= innerWidth - 6 && y + h <= innerHeight - 6)
+    .map(([x, y]) => ({ left: x, top: y, right: x + w, bottom: y + h }));
+  if (spots.length < 2) return spots[0];
+  // a button counts only if it can be seen and pressed where it is: not one behind a veil
+  const seen = o => { const r = o.getBoundingClientRect(); if (!r.width || !r.height) return null; const top = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find(x => !onTip(x)); return top && (o.contains(top) || top.contains(o)) ? r : null; };
+  const others = [...document.querySelectorAll(TIP_BTN)].filter(o => o !== btn && !o.contains(btn) && !btn.contains(o)).map(seen).filter(Boolean);
+  return spots.find(sp => !others.some(o => tipHits(sp, o))) || spots[0];
+}
+function placeTip(e, of, btn) {
   // the tooltip is scaled with the rest of the interface, so its position is set in scaled units
   const el = $('#tip'), pad = 14, r = el.getBoundingClientRect(), z = ui.z || 1;
   let x = e.clientX + pad, y = e.clientY + pad;
+  const spot = btn ? tipSpot(e, btn, r.width, r.height, pad) : null;
+  if (spot) { el.style.left = spot.left / z + 'px'; el.style.top = spot.top / z + 'px'; return; }
   const big = of && of.getBoundingClientRect ? of.getBoundingClientRect() : null;
   if (big && big.width > 260 && big.height > 110) { y = big.bottom + 4; if (y + r.height > innerHeight - 6) y = big.top - r.height - 4; x = e.clientX - r.width / 2; if (x + r.width > innerWidth - 6) x = innerWidth - 6 - r.width; }
   else {
@@ -196,17 +213,25 @@ let tipGo = 0;                    // the moment's grace between leaving a thing 
 function hideTip() { clearTimeout(tipGo); tipGo = 0; tipTarget = null; clsTip = null; const el = $('#tip'); if (el) { el.hidden = true; delete el.dataset.by; } }
 const tipSoon = () => { clearTimeout(tipGo); tipGo = setTimeout(hideTip, 220); };
 const onTip = t => !!(t && t.closest && t.closest('#tip'));
+// What the mouse has come onto. A button is never left under an explanation: one lying over the button goes at once,
+// one open for something else goes when the button has none of its own, and the button's own is set clear of it.
+function tipOver(t, e) {
+  const el = t.closest ? t.closest('[data-tip], [data-cmp]') : null, btn = t.closest ? t.closest(TIP_BTN) : null;
+  const box = $('#tip'), own = btn && el && btn.contains(el) ? btn : null;
+  if (el === tipTarget) { if (el) { clearTimeout(tipGo); tipGo = 0; } else if (!tipGo && !clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); }      // come off the explanation onto nothing: it goes
+  else if (!el) { tipTarget = null; if (!clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); }
+  else {
+    clearTimeout(tipGo); tipGo = 0;
+    tipTarget = el;
+    if (!clsTip) { delete box.dataset.by; fillTip(box, el); placeTip(e, el, own); }      // (a type's name under the mouse is being explained instead)
+  }
+  if (!btn || box.hidden || clsTip) return;
+  if (!el) hideTip();
+  else if (tipHits(box.getBoundingClientRect(), btn.getBoundingClientRect())) { if (own && box.dataset.by === 'key') { delete box.dataset.by; placeTip(e, el, own); } else if (!own) hideTip(); }
+}
 document.addEventListener('mouseover', e => {
   if (onTip(e.target)) { clearTimeout(tipGo); tipGo = 0; return; }      // the mouse is on the explanation itself: it stays
-  const el = e.target.closest ? e.target.closest('[data-tip], [data-cmp]') : null;
-  const box = $('#tip');
-  if (el === tipTarget) { if (el) { clearTimeout(tipGo); tipGo = 0; } else if (!tipGo && !clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); return; }      // come off the explanation onto nothing: it goes
-  if (!el) { tipTarget = null; if (!clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); return; }
-  clearTimeout(tipGo); tipGo = 0;
-  tipTarget = el;
-  if (clsTip) return;                                     // a type's name is under the mouse: that is being explained
-  delete box.dataset.by;
-  fillTip(box, el); placeTip(e, el);
+  tipOver(e.target, e);
 });
 // A click on an explanation puts it away and goes through to whatever is under it, so that an explanation which has
 // stayed where it was put is never in the way of the next thing to be pressed.
@@ -249,7 +274,11 @@ document.addEventListener('mousemove', e => {
   requestAnimationFrame(() => {
     const ev = tipMove, box = $('#tip'), hit = classAt(ev);
     tipMove = null;
-    if (onTip(ev.target)) return;                         // reading the explanation: nothing changes
+    if (onTip(ev.target)) {                               // reading the explanation: nothing changes, unless it lies over a button
+      const under = document.elementsFromPoint(ev.clientX, ev.clientY).find(x => !onTip(x)), b = under && under.closest(TIP_BTN);
+      if (b && b !== tipTarget && !b.contains(tipTarget)) tipOver(under, ev);
+      return;
+    }
     if (hit && hit.el !== tipTarget) {                    // unless the word is itself a thing with a tooltip of its own
       if (clsTip !== hit.k) { clsTip = hit.k; clearTimeout(tipGo); tipGo = 0; delete box.dataset.by; box.classList.remove('rich'); box.textContent = classTip(hit.k); box.hidden = false; placeTip(ev); }
     } else if (clsTip) {

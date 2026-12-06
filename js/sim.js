@@ -2286,7 +2286,7 @@ function endDay() {
 
   if (houseEmpty()) beginRuin('empty');
   if (!G.over && !G.ruin) jobsTick();
-  if (!G.over && !G.ruin && !isGamesDay() && !G.field && chance(0.22)) rollEvent();
+  if (!G.over && !G.ruin && !isGamesDay() && !G.field && chance(0.13)) rollEvent();      // something happens at the school about one week in eight
   if (!G.over && !G.ruin) checkDeeds();
   doctoreRound();
   if (isMarketDay()) backupSlot();

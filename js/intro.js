@@ -43,9 +43,9 @@ const CINE_ARENA = [
   { key: 'arena', force: { u: 0.2, weather: 'clear' }, pose: { fame: 0 }, alt: 'The arena from the street: a fence of split logs, an ox skull over the way in, a man sweeping in front of it.',
     text: () => 'The town calls it the arena. It is a fence of split logs round a pit in a field, with the skull of an ox nailed over the way in.' },
   { key: 'cine_pit', force: { u: 0.1, weather: 'clear' }, alt: 'Inside it, early: the sand, empty benches on a bank of earth, and one man with a rake.',
-    text: () => 'Four weeks in five there is nobody in it but the man who rakes the sand.' },
+    text: () => 'Twelve weeks in thirteen there is nobody in it but the man who rakes the sand.' },
   { key: 'cine_pit_full', force: { u: 0.34, weather: 'clear' }, alt: 'The same pit on a games week: every bench full, and two men with swords circling each other on the sand.',
-    text: () => 'On the fifth the whole town sits round it. A man who wins here brings home a purse, and the name of his school is spoken; a man who loses may not be brought home at all.' },
+    text: () => 'On the thirteenth, once a season, the whole town sits round it. A man who wins here brings home a purse, and the name of his school is spoken; a man who loses may not be brought home at all.' },
   { key: 'arena', force: { u: 0.6, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'A great arena of white stone, four storeys of arches, hung with the purple of the Emperor, and a crowd at its gates.',
     text: () => 'There are greater arenas in greater towns, and the greatest of them is the Emperor\'s. The way to every one is across this sand.' },
 ];
