@@ -394,10 +394,8 @@ const HINTS = [
 const FIGHT_HINTS = [
   { id: 'f_card', when: B => B.intro > 0.6 && B.introDur - B.intro > 0.9, gone: B => B.intro <= 0.3,
     text: () => 'This card shows the two sides: who they are, their power and their style. Below that is how they compare, and whose style has the edge. Click the sand to put it away.' },
-  { id: 'f_plan', when: B => B.planning && B.intro <= 0 && !B.over, gone: B => !B.planning, top: () => true,
-    text: B => `Before the first blow you say <b>which man you fight as</b> with your own hands, in the top row; choose <b>No one</b> there, and you watch. And you give each man his <b>plan</b> for this fight: how he opens, what he does when he is badly hurt, and what he does when his man is failing. Each choice shows what it would change against the man he meets: how much more or less he <b>gives</b> and <b>takes</b>. The one ringed in gold is my suggestion.${planners(B).length > 1 ? ' <b>Click a man of yours</b> on the sand to plan for him, and <b>a man of theirs</b> to set him on that man.' : ''} Hover over anyone to see what he is. Press <b>Begin the fight</b> (or Enter) when you are ready.` },
   { id: 'f_keys', when: B => B.hands && B.me && B.intro <= 0 && !B.planning && !B.over && !B.take, gone: B => B.over || !B.hands || !B.me, hold: () => true, top: () => true,
-    text: B => `You fight as <b>${B.me.g.name}</b> with your own hands: he is the man under the gold mark. <b>W A S D</b> move him. The <b>left mouse button</b> strikes at the man he faces; hold it down and he keeps striking. When a man begins a blow at him, a <b>ring</b> shows over that man's head and fills as the blow comes, and the fight slows for a moment: longer if yours is the more skilled man. Have his guard up or be out of the way before it is full. The <b>right button</b> holds his guard up: a blow that lands on it does less, and may be turned altogether, more often by a strong man with a good shield; but he cannot strike from behind it and only creeps. <b>Space</b> steps him aside, the way he is going: the blow misses outright, and a skilled man may see an opening for a hard counter. Then it is a few seconds before he has another step in him, fewer for an agile man (the ring at his feet fills as it comes back). His skills and his kit still decide how hard and how surely he hits. The keys are written under the sand, and <b>P</b> pauses.${planners(B).length > 1 ? ' Your other men fight for themselves, by their plans.' : ''}` },
+    text: B => `You fight as <b>${B.me.g.name}</b> with your own hands: he is the man under the gold mark. <b>W A S D</b> move him. The <b>left mouse button</b> strikes at the man he faces; hold it down and he keeps striking. When a man begins a blow at him, a <b>ring</b> shows over that man's head and fills as the blow comes, and the fight slows for a moment: longer if yours is the more skilled man. Have his guard up or be out of the way before it is full. The <b>right button</b> holds his guard up: a blow that lands on it does less, and may be turned altogether, more often by a strong man with a good shield; but he cannot strike from behind it and only creeps. <b>Space</b> steps him aside, the way he is going: the blow misses outright, and a skilled man may see an opening for a hard counter. Then it is a few seconds before he has another step in him, fewer for an agile man (the ring at his feet fills as it comes back). His skills and his kit still decide how hard and how surely he hits. The keys are written under the sand, and <b>P</b> pauses.${planners(B).length > 1 ? ' Your other men fight for themselves. For the first few seconds, until he has struck or been hurt, you may <b>fight as another</b> of them instead: click that man on the sand, or his name under the sand.' : ''}` },
   { id: 'f_hud', when: B => !B.hands && B.intro <= 0 && !B.over && !B.answer && !B.planning && B.time > 1.2, gone: B => B.over || B.hands || B.time > 16,
     text: () => 'Your men are red; theirs are blue. Each corner shows a man\'s health as a number and, in gold, his <b>charge</b>. Hover over any fighter to see everything about him. <b>P</b> pauses, and <b>L</b> opens the log of everything that has happened. <b>You: watching</b>, on the bar below, puts your own hands into the fight.' },
   { id: 'f_charge', when: B => B.hands && B.me && !B.over && B.intro <= 0 && !B.planning && !B.take && !B.answer && !B.cut && B.me.charge >= 100 && B.me.stun <= 0, gone: B => B.over || !B.me || B.me.charge < 100, hold: () => true, top: () => true,
@@ -570,7 +568,7 @@ function helpModal() {
       + sec('Morale, wounds, bonds', 'Low morale makes a man worse at everything. Wounds keep him out for weeks: an infirmary and a medicus shorten that. Men make friends and rivals. A man grieves when a friend dies, and may swear revenge.')
       + sec('Freedom', 'After eight victories you may free a man by granting him the wooden sword. He leaves, the school gains fame, and every man left in the yard gains morale. If you promise a man his freedom, keep the promise.'),
     fights: () => sec('Before the bout', 'Pick your men, place a bet if you like, and start the fight. <b>Might</b> is how dangerous a man is this week, counting gear, wounds and fatigue. The odds are worked out from it.')
-      + sec('Your own man', 'On the sand you fight as <b>one of your men</b>, with your own hands. You say which before the first blow, where the plans are made. You move him, strike, guard and step aside; every other man, friend and foe, fights for himself. His skills and his kit still decide how hard, how fast and how surely he hits: your hands choose the moment and the place. If he goes down, you take up another of yours and fight on as him.')
+      + sec('Your own man', 'On the sand you fight as <b>one of your men</b>, with your own hands. He is the man you fought as last, if he is in this fight, and otherwise the first of yours; for the first ten seconds, until he has struck or been hurt, a click on another of your men (or on his name under the sand) makes you that man instead. You move him, strike, guard and step aside; every other man, friend and foe, fights for himself. His skills and his kit still decide how hard, how fast and how surely he hits: your hands choose the moment and the place. If he goes down, you take up another of yours and fight on as him.')
       + sec('Guard and step', 'A man who begins a blow at yours has a <b>ring</b> over his head, which fills as the blow comes; and the fight slows a little while it does, for longer the more Skill your man has over him, and hardly at all against a far better man. A blow that lands on a raised <b>guard</b> does a fifth less, and may be turned altogether: more often the more Strength your man has over the striker and the better his shield (a man with no shield turns few). But he cannot strike from behind it, and only creeps. A man at his back goes through it, and so does what cannot be blocked. A <b>step aside</b> timed against a blow makes it miss outright, and he may see an <b>opening</b>, more often the more Skill he has over the striker: his arm is ready at once, and his next blow cannot miss and lands a third harder. Then it is some seconds before he has another step: about six for a slow man, fewer by a tenth of a second for each point of Agility. He gives ground slowly, and a blow begun within reach of him follows him, so a fight cannot be walked out of.')
       + sec('The charge', 'Each fighter\'s gold bar fills over time, and with every blow he lands or takes. Full, it buys one ability. Your own man holds his until you press its number, and uses it on <b>the man he faces</b>: the nearest, unless you have set him on another with Tab or a click. Everyone else chooses for himself.')
       + sec('Answers', 'An ability aimed at your man is seen coming: everything all but stops for a moment, and he may answer as he fights. <b>Guard</b> braces: half the hurt, and he keeps his feet. <b>Step aside</b> slips it, by his Agility against the other\'s Skill. Each costs 40 charge. Holding a full charge, <b>strike</b> gets his blow in first and breaks it off. Press nothing and he takes it.')
@@ -605,7 +603,7 @@ function helpModal() {
     keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
       + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place outside the walls, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the week'], ['G', 'skip ahead to the next games (or to market week, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
       + keys('In a fight, as your man', [['W A S D', 'move him (the arrow keys too)'], ['Left click', 'strike at the man he faces; held, he keeps striking'], ['Right click', 'guard, for as long as it is held'], ['Space', 'step aside, the way he is going'], ['1 to 5', 'use an ability, when his charge is full'], ['Tab, or click a foe', 'face the next foe (Shift: the one before), or that one'], ['F', 'all on him: the whole side set on the man he faces'], ['Right click, Space, left click', 'when an ability comes at him: brace, slip it, strike first']])
-      + keys('In any fight', [['P', 'pause (Space too, while you are only watching)'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['1 to 9', 'before the first blow, the man to plan for; when your man is down, the man to fight on as'], ['Enter', 'begin the fight, once the plans are made'], ['H or F1', 'this help'], ['Esc', 'the menu'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
+      + keys('In any fight', [['P', 'pause (Space too, while you are only watching)'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['1 to 9', 'when your man is down, the man to fight on as'], ['Enter', 'begin the fight, once the plans are made'], ['H or F1', 'this help'], ['Esc', 'the menu'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
       + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home'], ['F', 'use the landmark the column stands at'], ['V', 'go up to a landmark that has a picture; Esc comes away again'], ['W A S D', 'at such a landmark, walk about it: the men follow; or click the ground'], ['1 2 3', 'answer whoever is met there']]),
   };
   return `<div class="help"><h2>How to run a ludus</h2>
@@ -931,7 +929,7 @@ function gladDetail(g) {
     abil: () => abilityBlock(g),
     gear: () => gearBlock(g),
     story: () => storyBlock(g) + questBlock(g),
-    orders: () => `<div class="sendhead"${tip('orders')}><span>How he fights in every bout, until you change it. His plan for a fight is made on the sand, before it begins</span></div>
+    orders: () => `<div class="sendhead"${tip('orders')}><span>How he fights in every bout, until you change it</span></div>
       <div class="tactics">${Object.entries(TACTICS).map(([k, t]) => `<button class="${g.tactic === k ? 'primary' : ''}" data-act="tactic" data-v="${g.id}" data-w="${k}"><b>${t.name}</b><span>${t.desc}</span></button>`).join('')}</div>
       <hr class="sep">
       ${g.away ? `<small>He is away from the ludus: ${jobTitle(jobOf(g)).toLowerCase()}, back ${backWhen(jobOf(g))}. He cannot be sold or freed until he returns.</small>` : `
@@ -2516,7 +2514,7 @@ function fightTold(held) {
     <li><b>Step aside</b> with Space, the way he is going: timed against a blow, the blow misses outright, and a skilled man may see an opening for a hard counter. Then it is a few seconds before he has another step in him, fewer for an agile man.</li>
     <li><b>The gold bar</b> is his charge. Full, it buys one <b>ability</b>: keys 1 to 5, used on the man he faces. Tab, or a click on a foe, changes whom he faces.</li>
     <li><b>An ability aimed at him</b> slows everything for a moment, and the same keys answer it: guard braces against it, a step slips it, and a strike, with a full charge held, gets in first.</li>
-    <li><b>Before the first blow</b> you say which man you fight as, and give every man his plan. If your man goes down, you take up another and fight on as him.</li>
+    <li>The fight begins at once. You fight as the man you fought as last, or the first of yours, and may change to another for the first few seconds by clicking him; if he goes down, you take up another and fight on as him.</li>
     <li><b>All on him</b> (F) sets your whole side on the man you face. <b>Throw in the cloth</b> (C, twice) makes your worst-hurt man yield at once: once a bout, and never to the death.</li>
     <li><b>Styles.</b> Strength beats Agility, Agility beats Skill, Skill beats Strength.</li>
     <li><b>Or watch.</b> <b>You: fighting</b>, under the sand, takes your hands out of it: every man fights for himself, and the fight can be run faster or skipped. To learn a man's keys where nobody is hurt, there is <b>Practice</b> on his Orders page.</li></ul>
@@ -2639,13 +2637,15 @@ function villageLeft() {
 }
 // The men of yours a plan can be made for: beasts make none.
 const planners = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(f));
-// What every fight that is to be shown begins with: how it is to be seen, the plans to be made before the first blow,
-// and, where the player is fighting with his own hands, the man he fights as. That is the man he fought as last, if he
-// is one of these (ui.meId), and otherwise the first of them; he is asked before the first blow (paintOrders).
+// What every fight that is to be shown begins with: how it is to be seen, and, where the player is fighting with his
+// own hands, the man he fights as. That is the man he fought as last, if he is one of these (ui.meId), and otherwise
+// the first of them. Nothing is asked before the first blow: there are no plans to make, and every man of his fights
+// as he usually does (a plan kept from an older fight is dropped here).
 function fightBegin(B) {
   B.cutins = !ui.noCut;                       // abilities are announced with a band across the screen
   B.fixedCam = !!ui.fixedCam;
-  B.planning = planners(B).length > 0;        // the fight does not begin until each man has his plan
+  B.planning = false;
+  for (const f of planners(B)) { delete f.g.plan; f.plan = planOf(f.g); f.planned = false; }
   if (B.hands) { const last = myMen(B).find(f => f.g.id === ui.meId); if (last) fightAs(B, last); }
   SFX.init(); SFX.play('horn'); SFX.music('arena');
 }
@@ -2772,10 +2772,11 @@ function paintHand() {
     el.querySelector('.hkeys').innerHTML = `<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Click</kbd> strike</span><span><kbd>Right click</kbd> guard</span><span><kbd>Space</kbd> step aside</span><span><kbd>Tab</kbd> next foe</span>`;
   }
   const t = f && f.target && !out(f.target) ? f.target : null, mates = B.fighters.filter(x => x.team === 0 && !out(x)).length, foes = f ? liveFoes(B, f).length : 0;
-  const fsig = [f ? 1 : 0, t ? B.fighters.indexOf(t) : -1, !!(f && t && f.lock === t), B.marked ? B.fighters.indexOf(B.marked) : -1, mates > 1, foes > 1, B.over].join();
+  const swap = maySwap(B) ? myMen(B).filter(m => m !== f) : [];
+  const fsig = [swap.map(m => B.fighters.indexOf(m)).join('.'), f ? 1 : 0, t ? B.fighters.indexOf(t) : -1, !!(f && t && f.lock === t), B.marked ? B.fighters.indexOf(B.marked) : -1, mates > 1, foes > 1, B.over].join();
   if (fsig !== fight.faceSig) {
     fight.faceSig = fsig;
-    el.querySelector('.hface').innerHTML = !f || B.over ? '' : `<span class="gl">${t && f.lock === t ? 'Set on' : 'Faces'}</span><b>${t ? nm(t) : 'no one'}</b>
+    el.querySelector('.hface').innerHTML = !f || B.over ? '' : `${swap.length ? `<span class="gl">Or fight as</span>${swap.map(m => `<button class="mini" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip('Fight as ' + m.g.name + ' instead. Only for the first few seconds, and only until your man has struck or been hurt.')}>${m.g.name}</button>`).join('')}` : ''}<span class="gl">${t && f.lock === t ? 'Set on' : 'Faces'}</span><b>${t ? nm(t) : 'no one'}</b>
       ${t && mates > 1 ? `<button class="mini${B.marked === t ? ' on' : ''}" data-act="fmark" data-key="F" aria-pressed="${B.marked === t}"${tip('Sets every man of yours on the man you face, until he is down. Press again to let them choose for themselves.')}>${B.marked === t ? 'All are on him' : 'All on him'}</button>` : ''}`;
   }
   if (f) {
@@ -3397,13 +3398,14 @@ const ACTIONS = {
   fcam() { ui.fixedCam = !ui.fixedCam; try { localStorage.setItem('ludus-magnus-fixedcam', ui.fixedCam ? '1' : '0'); } catch (e) { /* storage unavailable */ } if (fight) fight.B.fixedCam = ui.fixedCam; paintSpeed(); },
   flog() { ui.flog = !ui.flog; if (fight) fight.logSig = ''; paintFightLog(); paintSpeed(); },
   // The man he fights as: one of his still standing (v, his place among the fighters), or nobody ('watch'). It is said
-  // for this fight, before the first blow or when the fight asks; while his man stands there is no changing him.
+  // for this fight when the fight asks, or early in it while his man is untouched (maySwap); after that, while his man
+  // stands, there is no changing him.
   fme(v) {
     const B = fight && !fight.finished ? fight.B : null; if (!B || B.over) return;
     if (v === 'watch') { setHands(B, false); if (B.planning) B.meWas = null; handsOff(); }
     else {
-      const m = B.fighters[+v]; if (!m || !myMen(B).includes(m) || (B.me && !B.planning && !B.take)) return;
-      const asked = !!B.take;
+      const m = B.fighters[+v]; if (!m || !myMen(B).includes(m) || m === B.me || (B.me && !B.planning && !B.take && !maySwap(B))) return;
+      const asked = !!B.take || maySwap(B);
       setHands(B, true); fightAs(B, m); handsOff();
       if (asked) { B.slowmo = 0.5; feed(B, `You fight ${B.fell ? 'on ' : ''}as ${m.g.name}`, 0, 'note'); vfx(B, { k: 'ring', under: true, x: m.x, y: m.y, r: 15, col: '#ffd24a', dur: 0.5, fill: true }); }
       if (B.planning) B.planSel = m;
@@ -3541,6 +3543,8 @@ document.addEventListener('mousedown', e => {
   e.preventDefault();
   if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
   const B = fight.B, o = fight.under;
+  // early in a fight, the button pressed on another man of his own: he fights as that man instead (and strikes at nothing, which would settle it)
+  if (e.button === 0 && o && o !== B.me && maySwap(B) && myMen(B).includes(o)) { SFX.ui('tick'); ACTIONS.fme(B.fighters.indexOf(o)); return; }
   if (e.button === 0) { if (o && o.team !== 0 && !out(o) && !B.answer && B.me.lock !== o && faceFoe(B, o)) SFX.ui('tick'); handDown(B, 'strike'); }
   else handDown(B, 'guard');
 });

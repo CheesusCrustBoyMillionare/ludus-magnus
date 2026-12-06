@@ -2150,6 +2150,13 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
 
   // his hands taken out of it and put back: he is the man he was, since there is no changing while that man stands
   B = setup(); f = myMen(B)[1]; assert(fightAs(B, f) && B.me === f, 'before the first blow he may be any of his own');
+  // and early in the fight, while that man is untouched, he may still change his mind; not once he has struck or been hurt, nor later
+  { const S = setup(); S.fighters.forEach(q => { q.stun = 99; }); stepBattle(S, 1 / 60); const m = S.me;
+    assert(maySwap(S), 'early, and untouched, he may change his man');
+    m.swings = 1; assert(!maySwap(S), 'not once he has struck'); m.swings = 0;
+    m.hp -= 1; assert(!maySwap(S), 'nor once he has been hurt'); m.hp = m.maxHp;
+    S.time = SWAP_TIME + 0.1; assert(!maySwap(S), 'nor when the fight is no longer young'); S.time = 1;
+    setHands(S, false); assert(!maySwap(S), 'nor with his hands out of it'); }
   B.fighters.forEach(q => { if (q.team === 1) q.stun = 99; }); run(B, 0.3);
   assert(!setHands(B, false) && B.me === null && !B.hands, 'his hands out of it, no man is his');
   f.charge = 100; run(B, 0.5); assert(f.casts === 1, 'and that man fights for himself: a full charge is used unasked');

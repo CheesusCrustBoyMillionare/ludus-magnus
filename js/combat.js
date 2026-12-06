@@ -712,6 +712,10 @@ const KEY_HOLD = 0.25, CAST_HOLD = 0.5;      // a key pressed a moment too soon 
 const myMen = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(f));
 const stepRest = f => Math.max(STEP_LEAST, STEP_REST - f.g.stats.agi * STEP_AGI) * (f.hamstrung ? 1.5 : 1);
 const guardUp = (B, d) => d === B.me && !!d.guarding && d.stun <= 0 && d.snare <= 0;
+// He may change his mind about which man he is while the fight is young (SWAP_TIME seconds) and the man he has is
+// untouched: has struck at nobody, and has not been hurt.
+const SWAP_TIME = 10;
+const maySwap = B => !!(B.hands && B.me && !B.over && !B.take && B.intro <= 0 && B.time < SWAP_TIME && !B.me.swings && B.me.hp >= B.me.maxHp && myMen(B).length > 1);
 // The player's hands go to this man (or, given nobody, to no one).
 function fightAs(B, f) {
   const was = B.me, I = B.inp;
