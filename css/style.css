@@ -1097,10 +1097,23 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .visits textarea.code:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
 .visits .slotacts button { flex: none; white-space: nowrap; }
 
-/* ---- the steward: chapters of the tour, and his place at your shoulder in a fight ---- */
-#tutor .chs { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0 0; }
-#tutor .chs button { padding: 0 6px; font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
-#tutor .chs button.on { background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: none; opacity: 1; }
+/* ---- the steward on his tour: his words in a bubble at his head, and his place at your shoulder in a fight ---- */
+/* While he can be seen in the town what he says is put at his head and goes with him (tutorPlace, main.js): over him
+   (the tail at the foot of the bubble) or, where there is no room, under his feet (.under). Only its buttons take the
+   mouse: a click on the rest of it lands on whatever is beneath. */
+#tutor.bubble { right: auto; bottom: auto; width: min(290px, calc(var(--vw, 100vw) - 24px)); padding: 8px 12px 10px; font-size: 13.5px; line-height: 1.38; color: #2c1c10;
+  background: #f4ecd8; border: 2px solid #2a1a0c; border-radius: 9px; box-shadow: 0 0 0 1px #c9a763 inset, 0 5px 0 #0009; pointer-events: none; }
+#tutor.bubble::after { content: ''; position: absolute; left: var(--tail, 40px); top: 100%; width: 14px; height: 14px; margin: -7px 0 0 -7px; background: #f4ecd8; border: solid #2a1a0c; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#tutor.bubble.under::after { top: 0; border-width: 2px 0 0 2px; }
+#tutor.bubble.coming { visibility: hidden; }
+#tutor.bubble button { pointer-events: auto; }
+#tutor.bubble p { margin: 5px 0 8px; }
+#tutor.bubble b { color: #7a1f16; }
+#tutor.bubble .who { display: none; }      /* (who is speaking can be seen) */
+#tutor.bubble .bar { margin: 2px 0 0; }
+#tutor.bubble .dim { color: #5a4830; }
+/* The light on what he is speaking of: a veil over the page, with holes cut in it over that and over himself. */
+#spot { position: fixed; inset: 0; z-index: 16; pointer-events: none; background: rgba(8, 5, 3, .42); }
 #arenaTip { position: absolute; left: 16px; bottom: 132px; width: min(330px, 40%); z-index: 5; padding: 9px 12px 10px; border: 1px solid var(--edge); background: #33261d var(--grain); box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px var(--edge), 0 6px 0 #000a; font-size: 13.5px; line-height: 1.4; }
 #arenaTip[hidden] { display: none; }
 #arenaTip.top { bottom: auto; top: 16px; left: 50%; transform: translateX(-50%); width: min(560px, 60%); }
@@ -2121,7 +2134,7 @@ html.still .tut-glow, html.still .itemart.shim, html.still .rtile.fresh::after {
 #arenaPick .pfoot .k, #arenaPick button .k { opacity: 1; }
 #arenaPick button .foot span { color: #eadfc2; }
 #modalBox button .good { color: #9fd070; } #modalBox button .bad { color: #ee8274; }
-.perkcard .k, .evopt .k, .perkcard .fx i, #tutor .chs button { opacity: 1; }
+.perkcard .k, .evopt .k, .perkcard .fx i { opacity: 1; }
 .perkcard .kind, .perkcard .take { color: #f5d584; }
 
 /* a very narrow window, or a page enlarged four times over: one column, and the page itself scrolls, downwards only.

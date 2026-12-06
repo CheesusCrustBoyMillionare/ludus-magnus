@@ -263,8 +263,38 @@ function villageStep(dt, frozen) {
   else if (vil.x < 570) vil.gated = false;
   townStep(dt);
 }
+// ---------- the steward ----------
+
+// While he shows the school's new master round (the tour: TUTORIAL, in main.js) the steward is a man in the town like any
+// other. He comes out at the door of the Household and walks up to the lanista; after that he walks ahead to the door
+// of whatever he means to show next, and waits beside it, a step to the left of the doorstep. vil.stew: where he is,
+// the door he waits at or is bound for (key), and the way there (path). Dismissed, he walks home and goes in (home).
+// What he says is written at his head by the page (tutorPlace, in main.js).
+const STEW = { SPEED: 120, tunic: '#2f6f73', hair: '#cfcfcf', skin: '#d9a57c' };
+const stewSpot = key => key === 'gate' ? { x: VIL_GATE.x - 24, y: VIL_GATE.y + 4 } : (p => ({ x: p.dx - 12, y: p.dy + 2 }))(placeOf(key));
+// Sends him to wait by that door ('gate': the east gate). Not yet in the town, he comes out at his own door and walks
+// from there; or he is simply put where he is wanted (put), as when a game is opened in the middle of the tour.
+function stewardTo(key, put) {
+  const to = stewSpot(key), h = placeOf('facilities');
+  if (!vil.stew) vil.stew = { x: put ? to.x : h.dx, y: put ? to.y : h.dy, face: 'down', walk: 0, moving: false, key: null, path: null, wait: 0, home: false };
+  const s = vil.stew;
+  if (s.key === key && !s.home) return;
+  s.wait = s.key && !s.home ? 0.7 : 0;      // he says where he is going, and then sets off
+  s.key = key; s.home = false; s.path = Math.hypot(s.x - to.x, s.y - to.y) < 1 ? null : vilPath(s.x, s.y, to.x, to.y);
+}
+function stewardHome() { const s = vil.stew, h = placeOf('facilities'); if (!s || s.home) return; s.home = true; s.wait = 0; s.path = vilPath(s.x, s.y, h.dx, h.dy); }
+function stewardStep(dt) {
+  const s = vil.stew; if (!s) return;
+  s.moving = false;
+  if (s.wait > 0) { s.wait -= dt; return; }
+  if (!s.path) return;
+  s.moving = true; s.walk += dt * 13;
+  if (followPath(s, dt, STEW.SPEED)) { s.path = null; s.moving = false; s.face = 'down'; if (s.home) vil.stew = null; }
+}
+
 // The town goes on, whether he is in it or not.
 function townStep(dt) {
+  stewardStep(dt);
   // townsfolk, going from door to door about their own business
   if (!vil.npcs.length) {
     const tunics = ['#8a4a3a', '#4a6a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#8a8a8a', '#b06a8a', '#5a8a9a'];
@@ -895,6 +925,11 @@ function drawVillage(cv, T) {
       else { const peck = Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0; R(hx, hy - 2, 3, 2, i % 3 ? '#8f97a0' : '#c9d1d9'); R(hx + 2, hy - 3 + peck, 1, 1, '#6f7780'); }
     }
   }
+  if (vil.stew) { const s = vil.stew; folk.push({ y: s.y, draw: () => {      // the steward, with his tablets under his arm
+    const f = s.moving ? s.face : toHim(s.x, s.y) || s.face;
+    person(s.x, s.y, { face: f, walk: s.walk, moving: s.moving, tunic: STEW.tunic, hair: STEW.hair, skin: STEW.skin });
+    if (f !== 'up') R(s.x + (f === 'left' ? -5 : 4), s.y - 9, 2, 3, '#efe3c4');
+  } }); }
   if (!vil.inside) folk.push({ y: vil.y, draw: () => {
     const look = { face: vil.face, walk: vil.walk, moving: vil.moving, tunic: '#f1ead8', stripe: '#7a2a8a', hair: '#4a3320', laurel: true };
     if (vil.idleT > 4 && !vil.path) look.face = ['left', 'down', 'right', 'down'][Math.floor((vil.idleT - 4) / 2.4) % 4];      // left standing, he looks up and down the street
@@ -1038,7 +1073,10 @@ function drawVillage(cv, T) {
   const labelOf = p => p.name.toUpperCase();
   const say = !vil.hover ? '' : heard ? 'THE TALK OF THE TOWN: WHAT THESE TWO ARE SAYING THIS WEEK' : hov === 'gate' ? 'THE EAST GATE: OUT TO THE ARENA, THE TEMPLE, THE RECORD HOUSE AND THE TAVERN' + (open ? ', AND THE PROVINCE BEYOND' : '  -  THE ROADS BEYOND THEM OPEN AFTER YOUR FIRST GAMES') : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS COME TO PAY WHAT IS OWED  -  CLICK TO GO OVER` : `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS WORK FOR YOU  -  CLICK TO HEAR IT`) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === ui.tab ? '  -  OPEN NOW' : '  -  CLICK TO WALK THERE') : (fountainFolk().length ? 'CLICK ANYONE WAITING BY THE FOUNTAIN TO HEAR THEM  -  ' : '') + 'W A S D TO WALK  -  CLICK A BUILDING TO WALK THERE  -  THE ARENA IS OUT AT THE GATE';
   const rumour = heard ? (list => list.length ? list[(vilWord(heard.id) + G.day * 5) % list.length] : '')(typeof townRumours === 'function' ? townRumours() : []) : '';
-  for (const p of PLACES) if (ui.wayTo === p.key && p.key !== ui.tab) {      // the steward's arrow
+  const frame = (x, y, w, h) => { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(T * 6); R(x, y, w, 2, '#f5d584'); R(x, y + h - 2, w, 2, '#f5d584'); R(x, y, 2, h, '#f5d584'); R(x + w - 2, y, 2, h, '#f5d584'); ctx.globalAlpha = 1; };
+  if (ui.wayTo === 'gate' || isOut(ui.wayTo)) frame(564, VIL_GATE.y - 27, 26, 48);      // the gate, when the steward is taking you out at it
+  for (const p of PLACES) if (ui.wayTo === p.key && p.key !== ui.tab) {      // where the steward is taking you: a gold frame round it, and his arrow over its door
+    frame(p.x - 4, p.y - 4, p.w + 8, p.h + 14);
     const ay = p.dy - 20 + Math.round(Math.sin(T * 6) * 2);
     R(p.dx - 1, ay, 3, 6, '#f5d584'); R(p.dx - 3, ay + 6, 7, 1, '#f5d584'); R(p.dx - 2, ay + 7, 5, 1, '#f5d584'); R(p.dx - 1, ay + 8, 3, 1, '#f5d584'); R(p.dx, ay + 9, 1, 1, '#f5d584');
   }
@@ -1146,13 +1184,14 @@ const vilWord = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31
 function villageFrame(ts) {
   const cv = document.getElementById('village');
   if (!cv || !G) { vil.raf = 0; return; }
+  if (typeof tutorPlace === 'function') tutorPlace();      // the steward's words go where he goes
   const arena = document.getElementById('arena');
   const wilds = document.getElementById('wilds');
   const ovl = document.getElementById('vlabels'); if (ovl && ((wilds && !wilds.hidden) || (arena && !arena.hidden)) && !ovl.hidden) ovl.hidden = true;      // its words are put away with it
   if (wilds && !wilds.hidden && !(arena && !arena.hidden)) { /* under the map of the province: not seen, so not painted */ }
   else if (ts - vil.last > 15 && !(arena && !arena.hidden)) {
     // held still (a setting, or the system's wish for less motion), the town is painted only while he is on his way somewhere, or the mouse is over it
-    const k = vil.keys, busy = vil.dirty || cv._drawnW !== cv.width || vil.path || vil.enter || vil.outT > 0 || vil.hover || k.u || k.d || k.l || k.r || performance.now() - (vil.insideT || -1e9) < 1200;
+    const k = vil.keys, busy = vil.dirty || cv._drawnW !== cv.width || vil.path || vil.enter || vil.outT > 0 || vil.hover || (vil.stew && (vil.stew.path || vil.stew.wait > 0)) || k.u || k.d || k.l || k.r || performance.now() - (vil.insideT || -1e9) < 1200;
     if (ui.still && !busy) { vil.prev = 0; vil.raf = requestAnimationFrame(villageFrame); return; }
     vil.dirty = false; cv._drawnW = cv.width;
     vil.last = ts; try { drawVillage(cv, ts / 1000); } catch (e) { console.error(e); vil.raf = 0; return; } }

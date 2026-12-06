@@ -3083,6 +3083,66 @@ test('the town: what people are saying is true of the country, the town and the 
   G.denarii = -50; assert(townRumours().some(s => /owes money/.test(s)), 'and so are the lanista\'s debts');
   G.fame = FINAL_FAME; assert(townRumours().some(s => /Rome has sent/.test(s)), 'and the summons from Rome');
 }));
+// The steward is a man in the town while he shows its new master round it (vil.stew, village.js): he comes out at the
+// Household, walks up to the door of the school, goes ahead to each door he is sent to, and goes home when dismissed.
+test('the town: the steward walks up from the Household, goes ahead to each door round whatever is in the way, and goes home', () => {
+  const ctx = { console, Math, Date, assert, performance: { now: () => 0 }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
+  vm.createContext(ctx);
+  vm.runInContext(rulesSource(['village']) + '\nvar ui = {};', ctx);
+  return vm.runInContext('(' + function () {
+    newGame(); villagePlace('ludus');
+    for (const key of PLACES.map(p => p.key).concat('gate')) { const s = stewSpot(key); assert(!vilBlocked(s.x, s.y), 'he has no ground to stand on at ' + key); }
+    // each step of his: through nothing, and no faster than he walks
+    const walk = () => { let t = 0; while (vil.stew && (vil.stew.path || vil.stew.wait > 0) && t < 30) { const x0 = vil.stew.x, y0 = vil.stew.y; townStep(0.05); t += 0.05; if (vil.stew) { assert(!vilBlocked(vil.stew.x, vil.stew.y), 'he walks through something at ' + Math.round(vil.stew.x) + ', ' + Math.round(vil.stew.y)); assert(Math.hypot(vil.stew.x - x0, vil.stew.y - y0) <= STEW.SPEED * 0.05 + 0.01, 'he goes faster than he walks'); } } return t; };
+    const there = key => { const at = stewSpot(key); return !!vil.stew && vil.stew.x === at.x && vil.stew.y === at.y && !vil.stew.moving && !vil.stew.path; };
+    stewardTo('ludus');
+    const h = placeOf('facilities');
+    assert(vil.stew.x === h.dx && vil.stew.y === h.dy && vil.stew.path && !(vil.stew.wait > 0), 'he comes out at his own door, and sets off at once');
+    walk();
+    assert(there('ludus') && Math.hypot(vil.stew.x - vil.x, vil.stew.y - vil.y) < 16, 'he walks up to the lanista at the door of the school');
+    for (const key of ['contracts', 'market', 'facilities', 'gate', 'smith', 'ludus']) {
+      stewardTo(key); assert(vil.stew.wait > 0 && vil.stew.key === key, 'he says where he is going before he sets off for ' + key);
+      const t = walk(); assert(there(key), 'he does not reach ' + key); assert(t < 8, 'he is ' + t.toFixed(1) + ' seconds on the way to ' + key);
+    }
+    stewardTo('ludus'); assert(!vil.stew.path && !(vil.stew.wait > 0), 'sent where he is, he stays');
+    stewardHome(); assert(vil.stew.home && vil.stew.path, 'dismissed, he sets off home'); walk();
+    assert(vil.stew === null, 'and is gone in at his own door');
+    stewardHome(); assert(vil.stew === null, 'nobody is sent home who is not there');
+    stewardTo('market', true); assert(there('market'), 'a game opened in the middle of the tour finds him where he was');
+    stewardHome(); stewardTo('market'); assert(!vil.stew.home && vil.stew.key === 'market', 'called back on his way home, he comes');
+  }.toString() + ')()', ctx);
+});
+
+// The tour itself (TUTORIAL, main.js): what he says has to fit a bubble, what he lights and where he leads have to be
+// there, and a tour begun in the old one of 21 longer steps is taken up at the step that says the same thing.
+test('the steward\'s tour: every line fits a bubble, he leads only where there is a door, and an old tour is taken up where it was', () => {
+  const m = read('js/main.js'), css = read('css/style.css'), html = read('index.html'), v = read('js/village.js');
+  const cut = (a, b) => { const i = m.indexOf(a), j = m.indexOf(b, i); assert(i >= 0 && j > i, 'main.js has no ' + a); return m.slice(i + a.length, j); };
+  const TUT = eval('[' + cut('const TUTORIAL = [', '\n];') + ']'), WAS = eval('[' + cut('const TUT_WAS = [', '];') + ']');
+  assert(TUT.length >= 20, 'the tour is ' + TUT.length + ' steps');
+  const doors = ['ludus', 'contracts', 'market', 'facilities', 'smith', 'arena'];
+  TUT.forEach((s, i) => {
+    const said = s.text.replace(/<[^>]+>/g, '').replace(/&#?\w+;/g, '*');
+    assert(said.length >= 10 && said.length <= 215, 'step ' + (i + 1) + ' is ' + said.length + ' letters, which is no bubble: ' + said.slice(0, 50));
+    assert(!s.tab || doors.includes(s.tab), 'step ' + (i + 1) + ' is about a place that is not there: ' + s.tab);
+    assert(!s.go || (doors.includes(s.go) && typeof s.until === 'function' && !s.target), 'step ' + (i + 1) + ' leads somewhere, so it ends when you are there, and it is the town that is lit');
+    assert(!s.target || (s.target.match(/#[\w-]+|\.[\w-]+|data-act=\w+/g) || []).every(n => n[0] === '#' ? html.includes('id="' + n.slice(1) + '"') : n[0] === '.' ? m.includes(n.slice(1)) : m.includes(n.replace('=', '="'))), 'step ' + (i + 1) + ' lights something the page does not have: ' + s.target);
+  });
+  assert(!TUT[0].target && !TUT[0].until && !TUT[0].tab, 'he begins by greeting you, where you stand');
+  assert(!TUT[TUT.length - 1].until, 'and ends when you thank him');
+  // the old tour: which of its 21 steps were things to do
+  const did = [1, 4, 6, 8, 10, 12, 14, 16, 17], led = { 10: 'contracts', 12: 'market', 14: 'facilities', 17: 'arena' };
+  assert(WAS.length === 21 && WAS.every((n, i) => n < TUT.length && (!i || n > WAS[i - 1])), 'each step of the old tour has its place in this one, in order');
+  for (const i of did) assert(typeof TUT[WAS[i]].until === 'function', 'old step ' + (i + 1) + ' was a thing to do, and is taken up at one');
+  for (const i in led) assert(TUT[WAS[i]].go === led[i], 'old step ' + (+i + 1) + ' led to ' + led[i]);
+  assert(m.includes('if (t.v !== 2) { if (t.on) t.step = TUT_WAS[t.step] || 0; t.v = 2; }') && m.includes("G.tut = { step: 0, on: true, hints: true, seen: {}, v: 2 }"), 'a save says which tour its step is counted in');
+  // the bubble at his head, and the light on what he speaks of
+  assert(html.indexOf('<div id="spot" aria-hidden="true" hidden></div>') > 0 && html.indexOf('id="spot"') < html.indexOf('id="tutor"'), 'the veil lies under his words');
+  assert(css.includes('#spot { position: fixed; inset: 0; z-index: 16; pointer-events: none;') && css.includes('#tutor.bubble { right: auto; bottom: auto;') && css.includes('#tutor.bubble button { pointer-events: auto; }') && /#tutor\.bubble \{[^}]*pointer-events: none;/.test(css), 'neither the veil nor the bubble takes a click meant for what is under it: only his buttons do');
+  assert(v.includes("if (typeof tutorPlace === 'function') tutorPlace();") && v.includes('(vil.stew && (vil.stew.path || vil.stew.wait > 0))') && m.includes("el.classList.toggle('bubble', seen);"), 'his words go where he goes, and the town is painted while he walks');
+  assert(m.includes('stewardTo(door ? (isOut(door) ? \'gate\' : door)') && m.includes('if (!t || !t.on || G.ruin) stewardHome();') && m.includes('ui.wayTo = door;'), 'he goes ahead to the door he wants you at, and home when the tour is over');
+});
+
 test('the town: an arena as great as the games, the doctore and the stables at the school, and the way out at every door', () => {
   const v = read('js/village.js'), m = read('js/main.js'), p = read('js/province.js'), pl = read('js/places.js'), y = read('js/yard.js');
   const w = read('js/wilds.js');
