@@ -575,6 +575,10 @@ function sceneAir(ctx, T, sky, wx, gy, splash) {
 
 }
 
+// How far down the picture the sun and the moon come up from and go down to (the middle of the disc). It is under the
+// land in every scene (the lowest skyline anywhere is at 93, and the disc is 8 high above its middle), so that they
+// rise from behind the land and sink behind it whole, and are never put out while half of them still shows.
+const SKY_SET = 104;
 function yardSky(T) {
   let u = ((T / YARD_DAY) + 0.2) % 1;                         // begin in mid-morning
   if (typeof landHour === 'function') u = landHour(u);         // (at a place out in the province, the hour a day spent there has brought it to: lands.js)
@@ -582,7 +586,7 @@ function yardSky(T) {
   let i = 0; while (i < YARD_KEYS.length - 2 && u >= YARD_KEYS[i + 1].at) i++;
   const a = YARD_KEYS[i], b = YARD_KEYS[i + 1], t = (u - a.at) / (b.at - a.at);
   const sunP = u < 0.70 ? u / 0.70 : -1, moonP = u >= 0.70 ? (u - 0.70) / 0.30 : -1;
-  const arc = p => [40 + p * 510, 70 - Math.sin(p * Math.PI) * 58];
+  const arc = p => [40 + p * 510, SKY_SET - Math.sin(p * Math.PI) * (SKY_SET - 12)];
   const low = sunP >= 0 ? 1 - Math.sin(sunP * Math.PI) : 1;   // 0 at noon, 1 at the horizon
   return {
     bands: a.bands.map((c, k) => mixHex(c, b.bands[k], t)), tint: mixHex(a.tint, b.tint, t), cloud: mixHex(a.cloud, b.cloud, t),
