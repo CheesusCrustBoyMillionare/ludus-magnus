@@ -11,6 +11,9 @@ let yardHits = [];          // click targets: { x0, x1, y0, y1, fighter | tab }
 let yardPrev = 0;           // when the yard was last drawn, to step the people in it
 const yardAgents = {};      // staff and resting fighters who move about: where they are and what they are doing
 let yardBirds = null;
+// The hens, behind the main menu: how far each has been put off its round by the lanista (x, y), how much of a flight
+// from him it has left (fly, in seconds) and which way that goes (vx, vy).
+const HEN_FLY = 0.75, yardHens = [0, 1, 2].map(() => ({ x: 0, y: 0, fly: 0, vx: 0, vy: 0, t: 0 }));
 let yardForce = null;
 let yardSel = null;         // where the fighter whose dossier is open stands in the yard, this frame
 // The master, standing with nothing to do, looks over his shoulder every so often: a second or so in every nine.
@@ -664,7 +667,7 @@ function drawYard(cv, T) {
   // names and signs are drawn last, after the light of the hour has been laid over the scene
   const late = [];
   // (Every word in the picture is in the letters the map of the province is written in: see LETTER, in province.js.)
-  const bare = (typeof cineOn === 'function' && cineOn()) || (typeof titleOn === 'function' && titleOn());      // shown in the opening (intro.js) or behind the main menu (main.js): the picture alone, with no names or signs written over it
+  const menu = typeof titleOn === 'function' && titleOn(), bare = menu || (typeof cineOn === 'function' && cineOn());      // shown in the opening (intro.js) or behind the main menu (main.js): the picture alone, with no names or signs written over it
   const label = (x, y, text) => !bare && late.push(() => {
     // a name over a man's head stands on bare sand or a wall: a dark edge all round it, so it reads on either
     const lx = Math.round(x - provTextW(text) / 2), ly = Math.round(y) - 5;
@@ -999,12 +1002,26 @@ function drawYard(cv, T) {
         R(px - 3, py - 1, 1, 2, '#c98880'); R(px + 2, py - 1, 1, 2, '#c98880'); R(px + (d > 0 ? -5 : 5), py - 5, 1, 1, '#c98880'); } }); }
     if (sky.night < 0.5 && wx.rain < 0.3 && !(wx.snow > 0.3)) {       // hens about the granary door, by day and in the dry: not in rain, nor in falling snow
       for (let i = 0; i < 3; i++) {
-        const ph = T * 0.35 + i * 2.1, hx = 340 + Math.sin(ph) * 16 + i * 14, hy = GY + 9 + i * 4 + Math.round(Math.sin(ph * 1.7) * 2), d = Math.cos(ph) > 0 ? 1 : -1, peck = Math.sin(T * 3 + i * 1.3) > 0.6 ? 1 : 0;
+        const ph = T * 0.35 + i * 2.1, ox = 340 + Math.sin(ph) * 16 + i * 14, oy = GY + 9 + i * 4 + Math.round(Math.sin(ph * 1.7) * 2);      // where its round has it
+        // Behind the main menu, where the lanista is walked about, a hen he comes close to goes off from him in a flutter, a
+        // little way and no higher than his knee; and when he has gone from its ground it walks back to its round.
+        const h = yardHens[i], dt = clamp(T - h.t, 0, 0.1); h.t = T;
+        let back = false;
+        if (!menu) { h.x = 0; h.y = 0; h.fly = 0; }
+        else {
+          const gx = ox + h.x - yardGuest.x, gy = (oy + h.y - yardGuest.y) * 1.6;
+          if (h.fly <= 0 && Math.hypot(gx, gy) < 24) { const way = Math.atan2(gy, gx || i - 1.5) + rand(-0.6, 0.6); h.fly = HEN_FLY; h.vx = Math.cos(way) * 84; h.vy = Math.sin(way) * 36; }
+          if (h.fly > 0) { h.fly -= dt; h.x = clamp(ox + h.x + h.vx * dt, 14, 576) - ox; h.y = clamp(oy + h.y + h.vy * dt, GY + 6, YARD.H - 6) - oy; }
+          else { const far = Math.hypot(h.x, h.y); back = far > 0.5 && Math.hypot(ox - yardGuest.x, (oy - yardGuest.y) * 1.6) > 40; if (back) { const st = Math.min(far, 17 * dt); h.x -= h.x / far * st; h.y -= h.y / far * st; } }
+        }
+        const up = h.fly > 0, hx = ox + h.x, hy = oy + Math.round(h.y), by = hy - (up ? Math.round(Math.sin((1 - h.fly / HEN_FLY) * Math.PI) * 9) : 0);
+        const d = up ? (h.vx > 0 ? 1 : -1) : back ? (h.x > 0 ? -1 : 1) : Math.cos(ph) > 0 ? 1 : -1, peck = !up && !back && Math.sin(T * 3 + i * 1.3) > 0.6 ? 1 : 0, col = i === 1 ? '#8a5a32' : '#f1ead8', dark = i === 1 ? '#6b4526' : '#d8d0bc';
         things.push({ y: hy, draw: () => {
           ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(hx - 3, hy - 1, 6, 1);
-          R(hx - 2, hy - 4, 5, 3, i === 1 ? '#8a5a32' : '#f1ead8'); R(hx - 3 * d - (d < 0 ? 0 : 1), hy - 5, 2, 2, i === 1 ? '#6b4526' : '#d8d0bc');      // body and tail
-          R(hx + 2 * d, hy - 6 + peck * 2, 2, 2, i === 1 ? '#8a5a32' : '#f1ead8'); R(hx + 2 * d + (d > 0 ? 2 : -1), hy - 5 + peck * 2, 1, 1, '#e3b04a'); R(hx + 2 * d, hy - 7 + peck * 2, 1, 1, '#c23b2e');
-          R(hx - 1, hy - 1, 1, 1, '#e3b04a'); R(hx + 1, hy - 1, 1, 1, '#e3b04a');
+          R(hx - 2, by - 4, 5, 3, col); R(hx - 3 * d - (d < 0 ? 0 : 1), by - 5, 2, 2, dark);      // body and tail
+          R(hx + 2 * d, by - 6 + peck * 2, 2, 2, col); R(hx + 2 * d + (d > 0 ? 2 : -1), by - 5 + peck * 2, 1, 1, '#e3b04a'); R(hx + 2 * d, by - 7 + peck * 2, 1, 1, '#c23b2e');
+          if (up) { if (Math.floor(T * 16 + i) % 2) R(hx - 1, by - 7, 3, 3, dark); else R(hx - 1, by - 2, 3, 2, dark); }      // its wings going
+          else { R(hx - 1, hy - 1, 1, 1, '#e3b04a'); R(hx + 1, hy - 1, 1, 1, '#e3b04a'); }
         } });
       }
     }
@@ -1104,7 +1121,7 @@ function drawYard(cv, T) {
   const night = sky.night > 0.6, snowing = wx.snow > 0.3, wetDay = wx.rain > 0.3 || snowing, folk = [];      // (snow keeps them under the eaves as rain does, and nobody lies down in it)
   // staff walk a round of stops; at night they keep to the first of them
   // Is the master of the school standing near this spot? (Then whoever is there, and is not busy, turns to him.)
-  const guestNear = (x, y) => typeof vil !== 'undefined' && vil.inside === 'ludus' && !vil.leaving && Math.abs(yardGuest.x - x) < 44 && Math.abs(yardGuest.x - x) > 3 && Math.abs(yardGuest.y - y) < 26;
+  const guestNear = (x, y) => (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus' && !vil.leaving)) && Math.abs(yardGuest.x - x) < 44 && Math.abs(yardGuest.x - x) > 3 && Math.abs(yardGuest.y - y) < 26;
   const staffer = (key, look, route, speed) => {
     const a = yardAgent(key, route[0].x, route[0].y);
     if (a.n >= route.length) a.n = 0;
@@ -1218,13 +1235,15 @@ function drawYard(cv, T) {
       }
     } });
   });
-  if (typeof vil !== 'undefined' && vil.inside === 'ludus') {      // the master, in at the street gate: over to the man whose dossier is open, or else by the gate with his thumbs in his belt
-    const Gs = yardGuest; if (Gs.token !== vil.insideT) { Gs.token = vil.insideT; Gs.x = 537; Gs.y = GY + 8; Gs.d = -1; Gs.t = T; Gs.walk = 0; Gs.goal = null; Gs.sel = null; }
-    { const sel = (ui.school ? 's' : 'm') + ui.sel; if (Gs.sel !== sel) { if (Gs.sel !== null) Gs.goal = null; Gs.sel = sel; } }      // another man's dossier opened: he leaves where he was sent (see sceneWalk, places.js) and goes over to him
+  // the master, in at the street gate: over to the man whose dossier is open, or else by the gate with his thumbs in his belt.
+  // Behind the main menu he is always in his yard, and goes wherever in it he is sent (titlewalk, main.js).
+  if (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus')) {
+    const Gs = yardGuest, came = menu ? 'menu' : vil.insideT; if (Gs.token !== came) { Gs.token = came; Gs.x = 537; Gs.y = GY + 8; Gs.d = -1; Gs.t = T; Gs.walk = 0; Gs.goal = null; Gs.sel = null; }
+    if (!menu) { const sel = (ui.school ? 's' : 'm') + ui.sel; if (Gs.sel !== sel) { if (Gs.sel !== null) Gs.goal = null; Gs.sel = sel; } }      // another man's dossier opened: he leaves where he was sent (see sceneWalk, places.js) and goes over to him
     const gdt = clamp(T - Gs.t, 0, 0.1); Gs.t = T;
-    const lv = vil.leaving && vil.leaving.key === 'ludus' ? vil.leaving : null;      // sent somewhere else: straight down out of the foot of the picture at a good pace, as every place is left (YARD_OFF; see village.js)
+    const lv = !menu && vil.leaving && vil.leaving.key === 'ludus' ? vil.leaving : null;      // sent somewhere else: straight down out of the foot of the picture at a good pace, as every place is left (YARD_OFF; see village.js)
     const goal = lv ? null : Gs.goal || null;                                    // sent to a spot in the yard by a click on it: he goes there, and waits
-    const who = yardSel && yardSel.id === ui.sel && !ui.school && !lv && !goal ? yardSel : null, tx = lv ? Gs.x : goal ? goal.x : who ? who.x + (who.x > 300 ? 17 : -17) : 492, ty = lv ? YARD_OFF : goal ? goal.y : who ? clamp(who.y + 3, GY + 6, YARD.H - 6) : GY + 12, gx = tx - Gs.x, gy = ty - Gs.y, far = Math.hypot(gx, gy), moving = far > 1.2;
+    const who = !menu && yardSel && yardSel.id === ui.sel && !ui.school && !lv && !goal ? yardSel : null, tx = lv ? Gs.x : goal ? goal.x : who ? who.x + (who.x > 300 ? 17 : -17) : 492, ty = lv ? YARD_OFF : goal ? goal.y : who ? clamp(who.y + 3, GY + 6, YARD.H - 6) : GY + 12, gx = tx - Gs.x, gy = ty - Gs.y, far = Math.hypot(gx, gy), moving = far > 1.2;
     if (lv) { vil.sceneT = performance.now(); if (!lv.pace) { lv.pace = 58 * LEAVE_PACE; lv.need = far / lv.pace; } if (!moving) lv.out = true; }
     if (moving) { const st = Math.min(far, (lv ? lv.pace : 58) * gdt); Gs.x += gx / far * st; Gs.y += gy / far * st; if (Math.abs(gx) > 0.5) Gs.d = gx > 0 ? 1 : -1; Gs.walk += gdt * 11 * (lv ? LEAVE_PACE : 1); if (goal) guestSteps(Gs, gdt); } else if (!goal) Gs.d = who ? (who.x > Gs.x ? 1 : -1) : -1;
     if (goal && moving) things.push({ y: goal.y - 0.5, draw: () => { ctx.globalAlpha = 0.45 + 0.35 * Math.sin(T * 6); R(goal.x - 4, goal.y - 1, 9, 2, '#f5d584'); R(goal.x - 2, goal.y - 2, 5, 4, '#f5d584'); ctx.globalAlpha = 1; } });      // where he has been sent, marked on the sand

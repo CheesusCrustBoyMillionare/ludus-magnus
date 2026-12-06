@@ -3593,6 +3593,10 @@ const ACTIONS = {
   cineskip() { cineEnd(); },
   cinereplay(v) { if (fight && !fight.finished) return; modalQueue.length = 0; paintModal(); cinePlay(v || 'opening', null, true); },      // from the menu: shown again, and then the game as it was
   // the main menu (further down): on with the campaign behind it, a new one, its settings, and in the exe the way out; and the way to it from the menu
+  titlewalk(v, w, el, e) {                  // a click on the picture behind the main menu: the lanista walks to the spot, as he does in his yard (sceneWalk, places.js)
+    const T = titleScreen, p = T && typeof scenePoint === 'function' ? scenePoint(T.cv, e) : null;
+    if (p && typeof sceneSpot === 'function') yardGuest.goal = sceneSpot('ludus', p.x, p.y);
+  },
   titlego() { if (!titleOn()) return; modalQueue.length = 0; paintModal(); titleEnd(); resume(); },
   titlenew() {
     if (!titleOn()) return;
@@ -3630,7 +3634,7 @@ const CHANGES = {
 const CLICK_SOUND = {
   fplan: '', fplansel: 'tick', fprey: 'tick', fplanall: 'tick',
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
-  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', menutitle: 'scroll',
+  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
@@ -4110,7 +4114,7 @@ function titleShow(fresh, at) {
   const el = document.createElement('div');
   el.id = 'title'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Ludus Magnus: the main menu');
   el.className = 'dark';
-  el.innerHTML = `<div class="titlestage" role="img" aria-label="The yard of your school, as it stands.">
+  el.innerHTML = `<div class="titlestage" data-act="titlewalk" role="img" aria-label="The yard of your school, as it stands. A click on it sends the lanista walking there.">
       <canvas id="titleCanvas" width="1180" height="380" aria-hidden="true"></canvas>
       <div class="titlename" aria-hidden="true">Ludus Magnus</div>
       <div class="titleshade"></div>

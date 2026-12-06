@@ -3705,8 +3705,12 @@ test('saves: slots, backup, import, and upgrading old saves', () => game()(funct
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {
   const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
   assert(boot.includes('titleShow(') && boot.includes('unbegunHouse()') && !boot.includes('showReports(') && !boot.includes('intro('), 'the game does not open on the main menu');
-  for (const act of ['titlego', 'titlenew', 'titleset', 'titleexit', 'menutitle']) assert(main.includes('\n  ' + act + '('), 'the main menu has no ' + act);
+  for (const act of ['titlego', 'titlenew', 'titleset', 'titleexit', 'menutitle', 'titlewalk']) assert(main.includes('\n  ' + act + '('), 'the main menu has no ' + act);
   assert(main.includes("item('menutitle', 'Main menu'") && main.includes('data-act="titlego"'), 'the menu does not lead to the main menu, or the main menu does not lead on');
+  // the picture behind it can be walked: a click sends the lanista to the spot, and he is in his yard there wherever the game has him
+  { const y = read('js/yard.js'); assert(main.includes('data-act="titlewalk"') && main.includes("yardGuest.goal = sceneSpot('ludus', p.x, p.y);") && y.includes("if (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus')) {") && y.includes("came = menu ? 'menu' : vil.insideT"), 'the lanista cannot be walked about the picture behind the main menu'); }
+  // and the hens will not be walked up to there: one he comes close to flutters off, and nowhere else are they put off their round
+  { const y = read('js/yard.js'); assert(y.includes('if (!menu) { h.x = 0; h.y = 0; h.fly = 0; }') && y.includes('if (h.fly <= 0 && Math.hypot(gx, gy) < 24) {') && y.includes('const HEN_FLY = 0.75, yardHens = '), 'the hens behind the main menu do not fly from the lanista'); }
   assert(main.includes('function unbegunHouse() { newGame(); deleteSlot(slot); }'), 'the house behind the main menu is kept before it is begun');
   // what lies under it waits: the yard is not painted, the pictures a house is shown once are not begun, and nothing under it can be reached
   assert(read('js/yard.js').includes("!(typeof titleOn === 'function' && titleOn())") && read('js/intro.js').includes("(typeof titleOn === 'function' && titleOn())") && read('js/a11y.js').includes('#title:not(.gone)'), 'the game under the main menu is not held back');
