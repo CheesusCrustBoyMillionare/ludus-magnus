@@ -173,7 +173,7 @@ if (typeof ResizeObserver !== 'undefined') {
 // at least what the screen really shows, and never fewer than `min`. The browser then only ever shrinks the picture
 // a little, smoothly, so every pixel of the art comes out the same size on any screen, and big screens get more of them.
 // (Before, the canvases had one fixed size and were stretched by an uneven amount: pixels of two sizes at 1440p and 4K.)
-const SCENES = { yard: [590, 190, 2], village: [590, 190, 2], wildCanvas: [480, 360, 2], arenaCanvas: [1280, 720, 1] };
+const SCENES = { yard: [590, 190, 2], village: [590, 190, 2], landCanvas: [590, 190, 2], wildCanvas: [480, 360, 2], arenaCanvas: [1280, 720, 1] };
 function fitScene(cv, devW) {
   const spec = SCENES[cv.id];
   if (!spec || !(devW > 8)) return;                        // hidden: leave it as it is
@@ -181,6 +181,7 @@ function fitScene(cv, devW) {
   if (cv.width === spec[0] * k) return;
   cv.width = spec[0] * k; cv.height = spec[1] * k;         // this clears it; the scene redraws on its next frame
   if (cv.id === 'arenaCanvas' && typeof fight !== 'undefined' && fight && fight.B) drawBattle(cv.getContext('2d'), fight.B);
+  if (cv.id === 'landCanvas' && typeof prov !== 'undefined') prov.dirty = true;      // (the picture of a place of the province: painted again even while the pictures are held still)
 }
 function fitScenes() {
   if (typeof ResizeObserver !== 'function') return;
@@ -696,7 +697,7 @@ function renderTop() {
     <button class="primary" data-act="endday"${tip('endday')}>End week<span class="key">E</span></button>
     <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || MARKET_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? 'To market week' : 'To the games'}<span class="key">G</span></button>`;
 
-  $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip('Settings, saves, statistics of your house, and quitting.')}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip('Turns full screen on or off. Esc also leaves full screen.')}>${isFull() ? 'Leave full screen' : 'Full screen'}</button>` : ''}<button class="wide" data-act="help"${tip('Help: how the game works, and the keys. Key: H')}>Help</button><button class="wide" data-act="saves"${tip('saves')}>Saves</button>${volSlider('sound')}${volSlider('music')}`;
+  $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip('Settings, saves, statistics of your house, and quitting.')}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip('Turns full screen on or off. Esc also leaves full screen.')}>${isFull() ? 'Leave full screen' : 'Full screen'}</button>` : ''}<button class="wide half" data-act="help"${tip('Help: how the game works, and the keys. Key: H')}>Help</button><button class="wide half" data-act="saves"${tip('saves')}>Saves</button>${volSlider('sound')}${volSlider('music')}`;
 }
 // A slider for how loud: the sound of the whole game, or the music within it. (See the 'input' listener, and SFX in sfx.js.)
 const volWord = v => v > 0 ? String(v) : 'off';

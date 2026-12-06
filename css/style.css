@@ -2308,3 +2308,94 @@ html.still .tut-glow, html.still .itemart.shim, html.still .rtile.fresh::after {
 
 /* Leave: the way out of a place outside the walls, in the corner of its picture (see renderTabs, in main.js) */
 #outbar button.leave { padding: 7px 22px; font-size: 17px; letter-spacing: .08em; }
+
+/* =====================================================================================
+   No room left bare. The bar stood beside the pictures for the whole height of the window, and most of it was empty:
+   now the pictures have the whole width, and the bar stands under them at the right, no taller than its buttons need.
+   A screen keeps the height it was set out for (538px in the town, 392px in a place outside the walls: what each had
+   in a wide window before), and the pictures have everything else, as far as the width of the window lets them grow.
+   (In a window shorter than the game is drawn for there is nothing to give them, and no room under a picture for the
+   bar: there everything stands as it did.)
+   ===================================================================================== */
+#topbar .stat b span { font: inherit; letter-spacing: inherit; text-transform: none; color: inherit; }      /* the purse and the fame are figures like the week, not captions (their spans are there to be counted up: tickNum, in main.js) */
+/* The bar, in any window wide enough to have it at the side. Each of its four figures stands over its caption, and the
+   caption has a line of its own however long it is (beside the figure a long one ran off the edge of the bar). End week
+   and everything under it keep to the foot of the bar, and the figures share the height that is left over them: written
+   large where the bar has the height for it. The buttons stand a little closer than they did, and Help and Saves side by
+   side, so that all of it has room under the picture of a place outside the walls (below). */
+@media (min-width: 1001px) {
+  #side { container: side / size; }
+  #topbar { flex: 1 1 auto; min-height: 0; gap: 3px; padding-bottom: 14px; }
+  #topbar .title { margin: 0; }
+  #topbar .stat { flex: 1 1 auto; max-height: 46px; flex-direction: column; justify-content: center; gap: 0; padding: 2px 4px; }
+  #topbar .stat .ic { width: 16px; height: 16px; }
+  #topbar .stat > span { max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #topbar .stat.games.shut span { font-size: 8.5px; letter-spacing: 0; }
+  #topbar button.primary { margin-top: auto; padding: 6px; }
+  #sidefoot { margin-top: 0; grid-template-columns: 1fr 1fr; gap: 3px; padding-top: 4px; }
+  #sidefoot button.wide { padding: 3px 0; }
+  #sidefoot button.wide.half { grid-column: auto; }
+  #sidefoot .wide + .wide { margin-top: 0; }
+  #sidefoot .vol { padding-top: 0; }
+  @container side (min-height: 446px) {
+    #topbar .stat { max-height: 72px; gap: 3px; padding: 4px; }
+    #topbar .stat b { font-size: 18px; }
+    #topbar .stat b small { font-size: 12px; }
+    #topbar .stat .ic { width: 20px; height: 20px; }
+    #topbar .stat span, #topbar .stat.games.shut span { font-size: 10px; letter-spacing: .06em; }
+    #topbar .stat > span { white-space: normal; }
+  }
+}
+@media (min-width: 1001px) and (min-height: 746px) {
+  #app { padding: 4px 12px; gap: 0;
+    --W: calc(min(var(--vw, 100vw), 1440px) - 24px);      /* the width between its edges */
+    /* a picture of the town: half the width, or as tall as the screen under it can spare; never smaller than it was */
+    --ph: max(min((var(--W) - 22px) / 2 * 19 / 59, var(--vh, 100vh) - 556px), (var(--W) / 2 - 87px) * 19 / 59);
+    --pw: calc(var(--ph) * 59 / 19);
+    --inset: calc((var(--W) - 2 * var(--pw) - 16px) / 2);      /* what is left over at either end of the two of them */
+    /* the picture of a place outside the walls, by the same rule */
+    --ph-out: max(min((var(--W) - 6px) * 19 / 59, var(--vh, 100vh) - 410px), min((var(--W) - 154px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46));
+    --pw-out: calc(var(--ph-out) * 59 / 19);
+    --top: calc(var(--ph) + 10px); }      /* how far down the screen and the bar begin */
+  #app.out { --top: calc(var(--ph-out) + 10px); }
+  #app.out.noyard { --top: 0px; }
+  #yard { left: var(--inset); width: var(--pw); }
+  #village { right: var(--inset); width: var(--pw); }
+  #app.out:not(.noyard) #yard { width: var(--pw-out); }
+  #app.out:not(.noyard) #outbar { right: calc((100% - var(--pw-out)) / 2 + 6px); }
+  #app.out.noyard #outbar { margin-right: 149px; }
+  #app .fill > div, #app:not(.noyard) .fill > div:first-child, #app.out:not(.noyard) .fill > div, #app.out:not(.noyard) .fill > div:first-child { padding-top: var(--top); }
+  #view { margin-right: 146px; }
+  #side { position: absolute; right: 12px; bottom: 4px; top: calc(4px + var(--top)); }      /* the bar: under the pictures, at the right */
+  /* (a man's card: one page of it was fitted to the last pixel of the height the screen had in a window just the size
+     the game is drawn for, so the card gives up as much from its own margins, and every page is still read whole) */
+  #view .mancol > .dossier { padding-top: 6px; padding-bottom: 5px; }
+  #view .mancol > .dossier .subtabs { margin-top: 4px; }
+}
+
+/* In a narrow window the bar lies across the top, as wide as the window: its figures in a row, then its buttons. (It had
+   kept the width it has at the side, and stood as a thin column with nothing beside it, a third of the window high.) */
+@media (max-width: 1000px) { #side { width: auto; } }
+
+/* The province: the map and the camp stand nearer the edges of the window. */
+#wilds { padding: 4px 8px 4px 6px; gap: 10px; }
+/* A place of the province, gone up to: its picture has the width of the whole window, as tall as leaves room under it for
+   what is to be read there. The story of the place is under it at the left, and the camp at the right, with only what
+   is of use at a place (the map, and the list of places to march to, wait until the column is back on the road). */
+@media (min-width: 1001px) and (min-height: 600px) {
+  #wilds.scene { display: grid; grid-template-columns: minmax(0, 1fr) 329px; grid-template-rows: auto minmax(0, 1fr); gap: 8px 10px; }
+  #wilds.scene #land { display: contents; }
+  #wilds.scene #landCanvas { grid-column: 1 / -1; grid-row: 1; justify-self: center; width: min(100% - 6px, (var(--vh, 100vh) - 342px) * 59 / 19); margin: 3px 0; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge); }
+  #wilds.scene #landPanel { grid-column: 1; grid-row: 2; margin: 0 0 3px 3px; background: #17100c; box-shadow: 0 0 0 1px var(--edge), 0 0 0 3px var(--bronze-d); }
+  #wilds.scene #camp { grid-column: 2; grid-row: 2; position: static; }
+  #wilds.scene #camp .campnow, #wilds.scene #camp .lead, #wilds.scene #camp [data-pane="camp"] > .subhead:first-child, #wilds.scene #placeList, #wilds.scene #camp [data-pane="camp"] > .listnote { display: none; }
+  #wilds.scene #camp .camphead { margin-bottom: 6px; } #wilds.scene #camp .campbtns.four, #wilds.scene #camp .outrow { margin-bottom: 5px; }
+  #wilds.scene #camp .campman { top: 4px; right: 8px; bottom: 4px; }      /* a man's card, over the corner of the window */
+  /* what is told at the left, and what may be answered beside it: the whole of it read without scrolling */
+  #wilds.scene #landPanel .lstory { max-width: none; display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 8px 22px; align-content: start; }
+  #wilds.scene #landPanel .lstory > * { grid-column: 1; }
+  #wilds.scene #landPanel .lstory > .evopts { grid-column: 2; grid-row: 1 / span 3; align-content: start; }
+  #wilds.scene #landPanel .lstory > .lfoot { grid-column: 2; grid-row: 4; }
+  #wilds.scene #landPanel .lstory > .row { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+  #wilds.scene #landPanel .lidle { max-width: none; }
+}
