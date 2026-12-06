@@ -851,8 +851,16 @@ const PLACE_SCENES = {
   facilities: { draw(E) {
     const { R, T } = E, st = G.staff;
     R(50, 58, 490, 66, '#e8dcc0'); R(50, 58, 490, 2, '#f8f0dc'); R(50, 116, 490, 8, '#c9b890'); E.tiles(42, 46, 506, 12);
-    for (let x = 80; x < 520; x += 62) { R(x, 72, 14, 20, '#3a2a1c'); R(x, 72, 14, 2, '#8a6a3a'); R(x + 6, 72, 1, 20, '#8a6a3a'); }
-    R(270, 78, 50, 46, '#3a2416'); R(266, 74, 58, 4, '#8a6a3a'); R(294, 78, 2, 46, '#5a3c20');          // the door
+    for (const x of [80, 142, 204, 372, 434, 496]) { R(x, 72, 14, 20, '#3a2a1c'); R(x, 72, 14, 2, '#8a6a3a'); R(x + 6, 72, 1, 20, '#8a6a3a'); }      // three windows to each side of the door, and none behind it
+    // the door: a stone surround under the balcony, and two leaves of oak in it, each of two panels, with a rail of
+    // bronze studs across the middle, a ring to each leaf, and a worn step
+    R(266, 76, 58, 48, '#cfc3a4'); R(266, 76, 1, 48, '#e6dcc2'); R(323, 76, 1, 48, '#ada083'); R(264, 73, 62, 3, '#ddd2b6'); R(264, 73, 62, 1, '#f4ecd8'); R(264, 76, 62, 1, '#a39679');
+    R(270, 79, 50, 45, '#24160d');
+    for (const lx of [271, 296]) { R(lx, 80, 23, 44, '#6e4827'); R(lx, 80, 1, 44, '#87592f'); R(lx + 22, 80, 1, 44, '#553619'); R(lx, 80, 23, 2, '#4a2e17');
+      for (const py of [85, 105]) { R(lx + 3, py, 17, 14, '#573719'); R(lx + 3, py, 17, 1, '#3c2511'); R(lx + 3, py, 1, 14, '#3c2511'); R(lx + 3, py + 13, 17, 1, '#8a5e33'); R(lx + 19, py, 1, 14, '#8a5e33'); }
+      for (let i = 0; i < 4; i++) R(lx + 3 + i * 5, 101, 2, 2, '#d0a648'); }
+    R(290, 108, 2, 4, '#d0a648'); R(298, 108, 2, 4, '#d0a648'); R(290, 111, 2, 1, '#8f6e2a'); R(298, 111, 2, 1, '#8f6e2a');
+    R(264, 122, 62, 2, '#b3a584'); R(264, 122, 62, 1, '#d2c6a8');
     for (const x of [236, 344]) E.column(x, 66, 54);
     E.paving(124, '#d8c9a8', '#c4b490');
     R(250, 150, 90, 18, '#b8ab94');
