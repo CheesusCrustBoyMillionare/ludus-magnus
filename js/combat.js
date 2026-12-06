@@ -700,7 +700,10 @@ function walkBy(f, ux, uy, mult, dt) {
 // a man against a beast likewise. Without them, among seasoned men, the murmillo lost six or seven in a hundred and
 // the retiarius gained as many: a man with a short blade was walked out of, held up and broken the more often, and
 // was the later with his first blow.)
-const WIND_UP = 0.45, RECOVER = 0.55, GATHER = 0.15;
+// (Since then a blow has been made twice as quick to see, from its beginning to the end of his coming back from it,
+// and no oftener: the making and the gathering are half what they were, 0.45 and 0.15, and what was taken from them is
+// given to his coming back. What is seen of his coming back, atkRec, is a quarter of his time.)
+const WIND_UP = 0.225, RECOVER = 0.775, GATHER = 0.075;
 const ABIL_RECOVER = 0.45, FEINT_OPEN = 0.9, BROKEN = 0.3, RIPOSTE = 0.1, STEP_IN = 1;
 // (head: how much of the making is done already. swingN: which of his two blows this is, sprPose. dodged: nobody has stepped out of it yet.)
 function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.dodged = null; f.opened = null; }
@@ -773,10 +776,10 @@ const PRESS_KEEP = 1.2, BREAK_OFF = 0.28, LUNGE = 16;
 // His own blow is quicker in the making than another man's and longer in the coming back, so that it lands sooner
 // after it is asked for and he strikes no oftener: HERO_WIND of his time, where another's is WIND_UP, and the rest of
 // it coming back. And while he makes it his feet are still his own, at WIND_FEET of his pace.
-const HERO_WIND = 0.3, WIND_FEET = 0.4;
+const HERO_WIND = 0.15, WIND_FEET = 0.4;
 // A step aside takes him clear of a blow that is no more than STEP_AHEAD seconds from landing. Taken sooner than
 // that it is only as good as the STEP_SAFE seconds it lasts and the ground it covers.
-const STEP_AHEAD = 0.4;
+const STEP_AHEAD = 0.2;
 // Whom the player may fight as: a man of his own who is still on his feet.
 const myMen = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(f));
 const stepRest = f => Math.max(STEP_LEAST, STEP_REST - f.g.stats.agi * STEP_AGI) * (f.hamstrung ? 1.5 : 1);
@@ -951,7 +954,7 @@ function performMove(B, f, t, dx, dy, dist) {
   // back from it, and is seen thrown back off the guard for the first of that.
   if (f.beaten) { f.beaten = false; f.cd *= GUARD_OPEN; f.beatT = f.beat0 = Math.min(f.cd, 1.1); f.kx = -f.facing * 48; f.thrown = null; fxText(B, f, 'beaten off', '#ffe9a0'); fxDust(B, f.x, f.y, 3); }
   if (f.tactic === 'defensive') f.backT = 0.3;
-  f.atkAnim = 1; f.slash = 0.12; f.atkAge = 0; f.atkRec = clamp(f.cd, 0.32, 0.8); f.dodged = null;
+  f.atkAnim = 1; f.slash = 0.12; f.atkAge = 0; f.atkRec = clamp(f.atkTime * 0.25, 0.15, 0.3); f.dodged = null;      // (atkRec: how long he is seen coming back from it: not the whole of a long recovery, or he would stand in his blow)
   if (!f.g.beast) {
     const sv = swingOf(f.g.cls, f.swingN).vfx;      // (what is seen of it in the air goes with the blow it was: SWING)
     if (sv.jab) vfx(B, { k: 'jab', x: f.x, y: f.y, dir: f.facing, len: sv.len || f.reach, up: sv.up, slope: sv.slope, x0: sv.x0, dur: 0.14 });
@@ -1551,7 +1554,7 @@ const SWING = {
 const SWINGS = { murmillo: ['hack', 'thrust'], thraex: ['hook', 'rise'], hoplomachus: ['over', 'under'], retiarius: ['under', 'rake'], dimachaerus: ['cut', 'left'] };
 const swingOf = (cls, n) => SWING[(SWINGS[cls] || SWINGS.murmillo)[(n | 0) & 1]];
 // Standing to a man: his knees unlocked and his feet apart, his shield a little out.
-const POSE_READY = { py: 1, lean: 0.7, hy: 0.3, ffx: 1.5, bfx: -1.5, sx: 0.5, sy: -0.5 }, READY_SHORT = { a1: 131, a2: -99, av: -70 }, READY_LONG = { a1: 68, a2: -3, av: -11 };
+const POSE_READY = { py: 1, lean: 0.7, hy: 0.3, ffx: 1.5, bfx: -1.5, sx: 0.5, sy: -0.5 }, READY_SHORT = { a1: 112, a2: -18, av: -50 }, READY_LONG = { a1: 68, a2: -3, av: -11 };
 // His guard held up (the player's man): low behind it, his feet set, his blade back by his hip. Without a shield,
 // the shaft across him, or the two blades crossed. And a blow caught on a shield by a man who was not holding it up.
 const GUARD_BODY = { py: 2, lean: 0.5, hx: -0.3, hy: 1, ffx: 2, ffy: 0, bfx: -2, bfy: 0, sx: 1.5, sy: -2.5, st: 0 };
@@ -1596,7 +1599,9 @@ function sprPose(o) {
   const g = o.g, cls = g.cls, c = CLASSES[cls], long = c.weapon === 'spear' || c.weapon === 'trident', net = cls === 'retiarius';
   const T = o.clock || 0, seed = faceSeed(g), S = Math.sin, PI = Math.PI, hurt = o.hurt || 0;
   const p = { px: 0, py: 0, lean: 0, bob: 0.4 + 0.4 * S(T * (hurt >= 2 ? 5.4 : 2.6)), hx: 0, hy: 0, ht: 0, ffx: 0, ffy: 0, bfx: 0, bfy: 0,      // (his breath: a badly hurt man pants)
-    a1: long ? 63 : 127, r1: long ? 4.5 : 5, a2: long ? 0 : -104, r2: long ? 3 : 4.1, av: (long ? -14 : -77) + 2 * S(T * 1.7 + seed), wl: 0,
+    // (a blade is carried low at his side, its point forward and a little up. It was folded back onto his own shoulder,
+    // hand and all, and stood up behind his head.)
+    a1: long ? 63 : 104, r1: long ? 4.5 : 5, a2: long ? 0 : 38, r2: long ? 3 : 4.1, av: (long ? -14 : -32) + 2 * S(T * 1.7 + seed), wl: 0,
     b1: net ? 59 : 50, q1: net ? 3 : 4, b2: net ? 59 : 50, q2: net ? 2.8 : 3.8, bv: -37,
     sx: 0, sy: 0, st: 0, sway: -0.5 + 0.5 * S(T * 3.1 + seed), flap: 0, lift: 0 };
   if (o.down && !o.falling) return p;
@@ -1644,7 +1649,7 @@ function sprPose(o) {
     else poseMix(p, poseLerp(sw.ant, sw.hit, Math.pow((wp - 0.72) / 0.28, 1.7)), 1);
   } else if (upright) {
     const u = o.atkU !== undefined ? o.atkU : 1 - (o.atkAnim || 0);
-    if (u < 1) poseMix(p, u < 0.16 ? poseLerp(sw.hit, sw.fol, 1 - (1 - u / 0.16) * (1 - u / 0.16)) : sw.fol, u < 0.42 ? 1 : 1 - poseEase((u - 0.42) / 0.58), o.moving ? clamp(1 - (u - 0.08) / 0.2, 0, 1) : undefined);
+    if (u < 1) poseMix(p, u < 0.16 ? poseLerp(sw.hit, sw.fol, 1 - (1 - u / 0.16) * (1 - u / 0.16)) : sw.fol, u < 0.22 ? 1 : Math.pow(1 - (u - 0.22) / 0.78, 1.7), o.moving ? clamp(1 - (u - 0.08) / 0.2, 0, 1) : undefined);
     if (o.beat > 0) { const w = o.beat > 0.7 ? poseEase((1 - o.beat) / 0.3 * 0.6 + 0.4) : poseEase(o.beat / 0.7); poseMix(p, BEAT_BODY, w); poseMix(p, long ? BEAT_LONG : BEAT_SHORT, w); if (o.beat > 0.6) p.ffy += (o.beat - 0.6) / 0.4 * 2.2; }      // beaten off a guard: thrown back at once, and a while gathering himself
     if (o.feint > 0) poseMix(p, poseLerp(sw.ant, sw.hit, 0.3), Math.pow(S(PI * clamp(o.feint, 0, 1)), 0.8) * 0.7);      // a false start: begun, and taken back
     // Ready and waiting, he has gathered already (gathered): his next blow is seen drawn back before it is begun, as far
@@ -1871,8 +1876,11 @@ function spriteRects(o) {
     return [kx, ky];
   };
   const up = p.lift || 0;      // (off the ground, his feet come up with the rest of him)
-  leg(pvx - 2, p.bfx - 2, -1 - p.bfy - up, true, gBack);
-  const knee = leg(pvx + 2, p.ffx + 2, -1 - p.ffy - up, false, gFront);
+  // He stands with his shield side to his man, and it is his other side that is seen: so the leg he leads with is
+  // the far one, darker and behind, and the near one, on the side of his sword arm, is the one he has back. (They
+  // were the other way about: his near leg led under a near arm that was drawn back, and he was twisted at the waist.)
+  const knee = leg(pvx + 2, p.ffx + 2, -1 - p.ffy - up, true, gFront);
+  leg(pvx - 2, p.bfx - 2, -1 - p.bfy - up, false, gBack);
 
   // ---- hips and belt ----
   P(pvx - 5, pvy - 17, 10, 5, cloth); P(pvx - 5, pvy - 13, 10, 1, clothD);
@@ -2027,7 +2035,7 @@ function spriteRects(o) {
       for (const k of [-2, 0, 2]) limb(bx - vy * k, bY + vx * k, bx - vy * k + vx * 4, bY + vx * k + vy * 4, 1, blade, null, undefined, 0, 1);
     }
   } else tip = sword(hx, hy, p.av, c.weapon === 'gladius' ? 9 : c.weapon === 'sica' ? 5 : 7, c.weapon === 'sica');
-  limb(s1x, sy0, e1x, e1y, 3, arm); limb(e1x, e1y, hx, hy, 3, arm); joint(s1x, sy0, 3, arm); joint(e1x, e1y, 3, arm);
+  joint(s1x, sy0, 3, arm); joint(e1x, e1y, 3, arm); limb(s1x, sy0, e1x, e1y, 3, arm, armD); limb(e1x, e1y, hx, hy, 3, arm, armD);      // (dark along one edge, so that it is seen where it lies across his own body)
   if (manica) P(e1x - 1, e1y - 1, 3, 1, armD);
   hand(hx, hy);
   if (landed && !left) {          // a tick of light at the point, where the blow stopped (the way it came is drawn over him: drawVfx, 'swing')

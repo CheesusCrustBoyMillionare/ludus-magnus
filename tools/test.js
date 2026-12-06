@@ -904,6 +904,7 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
     const F = createBattle([me, makeGladiator(45)], foes, { noIntro: true });
     for (let i = 0; i < 90; i++) stepBattle(F, 1 / 30);
     const f = F.fighters[0]; f.hp = Math.max(1, f.maxHp * 0.5); f.charge = 100;
+    F.fighters.forEach(q => { if (q !== f) q.charge = 0; });      // (nobody with a charge held to strike first with: that is tried by itself, under answers)
     castAbility(F, f, ab);
     assert((f.charge === 0 || f.charge === SETUP_CHARGE) && f.casts >= 1 && !badNumber(F.fighters.map(q => [q.hp, q.x, q.y, q.cd, q.charge, q.snare, q.stun, q.reel, q.bleed, q.weakT, q.open])), ab.id + ' left a bad number');
     { const x = abilityFx(me, ab); if (x.mult && !((x.n || 1) > 1)) assert(f.cd === f.atkTime * ABIL_RECOVER, ab.id + ': he is not ' + ABIL_RECOVER + ' of his time coming back from it'); }
@@ -950,7 +951,7 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
     assert(F.vfx.some(v => v.k === 'banner' && v.text === 'BLADE STORM') && F.vfx.some(v => v.k === 'ring') && F.vfx.some(v => v.k === 'arc'), 'a ribbon with its name, a ring at his feet, and the arc of the blade');
     let steps = 0; while (f.combo && steps++ < 90) stepBattle(F, 1 / 30);
     assert(!f.combo && steps > 8 && steps < 60, 'the rest follow over about half a second (' + steps + ' frames)');
-    for (let i = 0; i < 90; i++) stepBattle(F, 1 / 30);
+    for (let i = 0; i < 90; i++) { f.charge = 0; stepBattle(F, 1 / 30); }      // (his charge kept empty: or he has it full again, and uses it again, before they have)
     assert(!F.vfx.some(v => v.k === 'banner' && v.text === 'BLADE STORM'), 'and the pictures clear away');
     // a thrown net flies before it lands
     const R = createBattle([makeGladiator(45, { cls: 'retiarius' })], [makeGladiator(45)], { noIntro: true }), r = R.fighters[0];
@@ -2093,10 +2094,10 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
   { const { D, a, b } = duel(); a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0; b.acc = 1; a.dodge = 0; a.block = 0;
     let n = 0; while (!tolds(D).length && n++ < 240) { b.charge = 0; stepBattle(D, 1 / 60); }
     assert(tolds(D)[0] === b && b.dodged === null, 'a blow is begun at him');
-    assert(STEP_AHEAD > STEP_SAFE, 'he is clear of a blow further off than his step lasts');
-    b.t0 = STEP_SAFE + 0.6; b.t = STEP_AHEAD - 0.01;      // (longer in coming than his step keeps him clear, and near enough)
+    b.t0 = STEP_SAFE + 0.6; b.t = STEP_AHEAD - 0.01;      // (near enough to landing)
     handMove(D, 0, 1); handDown(D, 'step'); stepBattle(D, 1 / 60); handMove(D, 0, 0);
     assert(a.sideT > 0 && b.dodged === a, 'he steps while it is being made ready');
+    b.t = STEP_SAFE + 0.3;      // (and it is longer in coming than his step keeps him clear)
     const hp = a.hp, sides = a.sides | 0; n = 0; while (b.state === 'windup' && n++ < 240) { b.charge = 0; stepBattle(D, 1 / 60); }
     assert(b.state !== 'windup' && a.safeT === 0 && a.hp === hp && a.sides === sides + 1 && b.dodged === null, 'and it misses him, though his step is long over');
     a.kx = 0; a.stun = 0; resolveAttack(D, b, a, { nocrit: true }); assert(a.hp < hp, 'the next one, which he did not step out of, lands'); }

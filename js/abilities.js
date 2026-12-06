@@ -294,7 +294,9 @@ function styleEdge(a, d) {
 
 // ---------- in the fight ----------
 
-function chargeUp(f, n) { if (!out(f)) f.charge = Math.min(100, f.charge + n * f.chargeRate); }
+// (CHARGE_RATE: everything that fills a charge fills it this many times as fast as it was first set down to.)
+const CHARGE_RATE = 2;
+function chargeUp(f, n) { if (!out(f)) f.charge = Math.min(100, f.charge + n * f.chargeRate * CHARGE_RATE); }
 
 // The look of one blow of an ability landing.
 function abilityHit(B, f, o, x, res) {

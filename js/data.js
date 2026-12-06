@@ -31,7 +31,7 @@ const CLASSES = {
   },
   dimachaerus: {
     name: 'Dimachaerus', desc: 'Two blades and no shield. Kills quickly or dies quickly.',
-    reach: 13, dmg: 7.9, speed: 1.1, atkTime: 0.61, block: 0, dodge: 0.18, armor: 0,
+    reach: 13, dmg: 8.3, speed: 1.1, atkTime: 0.61, block: 0, dodge: 0.21, armor: 0,
     shield: null, weapon: 'twin', helm: 'band', bias: { str: 3, agi: 3, skl: 1 },
   },
 };
