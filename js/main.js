@@ -718,21 +718,17 @@ function setVol(kind, v, from) {
 const TAB_KEYS = ['ludus', 'arena', 'contracts', 'rivals', 'market', 'smith', 'facilities', 'patrons', 'chronicle'];
 // The screens are reached on foot now (see village.js); all that is left to do here is hide or show the school picture.
 // In one of the four places outside the walls the town is not shown at all: the picture of the place is given the room
-// of both (the 'out' class: see style.css), and two buttons in its corner are the way out, since there is no map of the
-// town to click. (W A S D walks out too.)
+// of both (the 'out' class: see style.css), and Leave in its corner is the way out, since there is no map of the town to
+// click: he walks down out of the foot of the picture (GUEST_OFF, in places.js), and is on the map of the province
+// before the place. (W A S D walks out too.)
 function renderTabs() {
   const app = $('#app'), out = !!(G && !G.field && typeof vil !== 'undefined' && vil.out), bar = $('#outbar');
   app.classList.toggle('noyard', ui.noyard); app.classList.toggle('out', out);
   if (!bar) return;
-  const h = out && !leaveIn(vil.out) ? `<button class="mini" data-act="goto" data-v="gate"${tip('Walks out at the door, onto the map of the province, where the other places outside the walls and the town gate are a click away. W A S D does the same.')}>To the map</button><button class="mini" data-act="goto" data-v="ludus"${tip('Walks home: out at the door, in at the east gate, and along the street to your school.')}>Home</button>` : '';
+  const h = out ? `<button class="leave" data-act="goto" data-v="gate"${tip(`Walks out of ${outPlace(vil.out).what} by the foot of the picture, onto the map of the province: the other places outside the walls and the town gate are a click away from there. W A S D does the same.`)}>Leave</button>` : '';
   if (bar.dataset.h !== h) { bar.innerHTML = h; bar.dataset.h = h; }
   bar.hidden = !h;
 }
-// The places outside the walls whose own screen has the way out of them (Leave, in its heading), and no buttons in the
-// corner of the picture: he walks down out of the foot of the picture, and is on the map of the province before it.
-const LEAVE_IN = ['arena', 'patrons', 'chronicle', 'rivals'];
-const leaveIn = key => LEAVE_IN.includes(key);
-const leaveBtn = key => typeof vil !== 'undefined' && vil.out === key && leaveIn(key) && !G.field ? `<button class="mini leave" data-act="goto" data-v="gate"${tip(`Walks out of ${outPlace(key).what}, onto the map of the province: the other places outside the walls and the town gate are a click away from there. W A S D does the same.`)}>Leave</button>` : '';
 // Called by the village when the lanista steps onto a doorstep.
 function villageEnter(key) { if (ui.tab === key) return; ui.tab = key; SFX.ui('door'); render(); }
 // The screens of the arena, the temple, the record house and the tavern are to be had only in them. Wherever else he
@@ -1252,7 +1248,7 @@ function viewArena() {
     }).join('');
     const shut = arenaShut(), soon = !shut && !!shutSpan(G.day + 1);
     return `<div class="fill even">
-    <div><h2>${leaveBtn('arena')}${shut ? 'The arena is shut' : 'The arena is quiet'} <small>${shut ? `it opens in ${arenaOpens() - G.day} week${arenaOpens() - G.day === 1 ? '' : 's'}` : `the next games are in ${dg} week${dg === 1 ? '' : 's'}`}</small></h2><div class="pane" data-pane="quiet">
+    <div><h2>${shut ? 'The arena is shut' : 'The arena is quiet'} <small>${shut ? `it opens in ${arenaOpens() - G.day} week${arenaOpens() - G.day === 1 ? '' : 's'}` : `the next games are in ${dg} week${dg === 1 ? '' : 's'}`}</small></h2><div class="pane" data-pane="quiet">
       <div class="quietnote">${shut ? `A greater arena is being built, and the first games after the gates open are in <b>${dg}</b> weeks. Until then there are no purses to be won here: train your men, hire them out, or take them out by the east gate.` : `Train, rest and arm your fighters until then.${soon ? ' From next week the arena is shut for thirty weeks, while a greater one is built.' : ''}`}</div>
       <div class="subhead"><span>Who will be ready</span><small>${G.roster.length ? `${fitN} of ${G.roster.length}, as things stand` : ''}</small></div>
       <div class="readymen">${ready || '<span class="dim">You have no fighters.</span>'}</div>${lastGames()}</div></div>
@@ -1284,7 +1280,7 @@ ${G.fix ? '<span class="bad"><b>You have agreed to lose your next bout.</b></spa
         <span class="${left.length ? 'gold' : ''}"><b class="num">${left.length}</b> to fight</span>
         <span class="${fit ? '' : 'bad'}"${tip('A man fights once a week. Whoever has fought, is hurt or is away cannot be sent.')}><b class="num">${fit}</b> fit</span>
         ${left.length ? `<span${tip('purse')}>purses <b class="num">${purse}</b></span>` : '<span>the games are done</span>'}</div>
-        ${left.length > 1 ? `<div class="acts mini"><button class="mini" data-act="bfill" ${planned.length && !same ? '' : 'disabled'}${tip(planned.length ? `Enters men in ${planned.length === left.length ? 'every bout' : planned.length + ' of the ' + left.length + ' bouts'} at once. The hardest bouts get the best men, and nobody is entered twice.${CP.skipped.length ? '\nA bout your best men would probably lose is left empty for you to decide.' : ''} Key: F` : 'There is no bout here that your men have a fair chance of winning.')}>${same && planned.length ? 'Card filled' : 'Fill the card'}</button>${anyPick ? `<button class="mini" data-act="bclear"${tip('Take every man off the card and start again.')}>Clear</button>` : ''}</div>` : ''}${leaveBtn('arena')}</div>
+        ${left.length > 1 ? `<div class="acts mini"><button class="mini" data-act="bfill" ${planned.length && !same ? '' : 'disabled'}${tip(planned.length ? `Enters men in ${planned.length === left.length ? 'every bout' : planned.length + ' of the ' + left.length + ' bouts'} at once. The hardest bouts get the best men, and nobody is entered twice.${CP.skipped.length ? '\nA bout your best men would probably lose is left empty for you to decide.' : ''} Key: F` : 'There is no bout here that your men have a fair chance of winning.')}>${same && planned.length ? 'Card filled' : 'Fill the card'}</button>${anyPick ? `<button class="mini" data-act="bclear"${tip('Take every man off the card and start again.')}>Clear</button>` : ''}</div>` : ''}</div>
       ${more ? `<div class="daymore">${more}</div>` : ''}
       <div class="pane" data-pane="bouts"><div class="panel list ${items.length > 6 ? 'longcard oneline' : items.length > 5 ? 'longcard' : ''}">${rows}</div></div></div>
     <div><div class="pane" data-pane="bout">${festivalNote(true)}${cur ? (cur.id === 'lists' ? tourneyPanel() : boutCard(cur)) : ''}</div></div>
@@ -1606,7 +1602,7 @@ ${board}`)}>${asked ? 'On the board now: work that asks for you by name' : BY_NA
   // what was answered to the last thing asked this week is said across the whole width, where it takes a line and not five
   const m = ui.petMsg && ui.petMsg.day === G.day && PATRONS[ui.petMsg.k] ? ui.petMsg : null;
   const news = [m ? `<span class="seg ${m.ok ? '' : 'no'}"><span class="lbl">${PATRONS[m.k].name}</span>${m.text}</span>` : '', patronRequest(), patronBoons()].filter(Boolean).join(' ');
-  return `<div class="fill one"><div><div class="schoolbar phead"><h2>Patrons <small>the three powers of the town</small></h2>${leaveBtn('patrons')}<div class="tally">
+  return `<div class="fill one"><div><div class="schoolbar phead"><h2>Patrons <small>the three powers of the town</small></h2><div class="tally">
       <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
       <span class="good"${tip('What the Guild pays you every week, set by their favour and your standing.')}>stipend <b class="num">+${stipend()}</b> a week</span>
       <span${tip('favour')}>favour fades by one ${dg === 0 ? '<b>this week</b>' : `in <b class="num">${dg}</b> week${dg === 1 ? '' : 's'}`}</span></div>
@@ -1813,7 +1809,7 @@ function viewRivals() {
   const vis = (G.visitors || []).length, news = (G.rivalMoves || []).map(x => ({ d: x.d + 0.5, x })).concat((G.rivalNews || []).map(x => ({ d: x.d, x }))).sort((a, b) => b.d - a.d)
     .slice(0, Math.max(0, 4 - (vis > 3 ? 3 : vis > 2 ? 2 : vis ? 1 : 0) - (ui.tavMsg && ui.tavMsg.day === G.day ? 2 : 0)));
   return `<div class="fill even">
-    <div><div class="schoolbar phead"><h2${tip('Renown, and the feud with each house.\nKilling a house\'s men, or losing yours to them, deepens the feud. At the mark on the red bar (40) their champion calls you out; answer it and the feud cools, whoever wins.')}>Standing</h2>${leaveBtn('rivals')}<div class="tally">
+    <div><div class="schoolbar phead"><h2${tip('Renown, and the feud with each house.\nKilling a house\'s men, or losing yours to them, deepens the feud. At the mark on the red bar (40) their champion calls you out; answer it and the feud cools, whoever wins.')}>Standing</h2><div class="tally">
         <span class="${mine === 0 ? 'gold' : ''}"><b class="num">${ordinal(mine + 1)}</b> of ${rows.length}</span>
         ${above ? `<span${tip('Renown comes from fame: win bouts, and beat houses that stand above you.')}><b class="num">${above.p - G.fame + 1}</b> fame to pass ${above.name}</span>` : '<span class="gold">no one stands above you</span>'}
         ${call ? `<span class="bad"${tip('Leave it unanswered and it costs you.')}><b>${call.house} calls you out this week</b></span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${feudWord(hot.grudge).toLowerCase()} with ${houseDef(hot.id).name}</span>` : '<span>no feud worth the name</span>'}</div></div>
@@ -2364,7 +2360,7 @@ function viewChronicle() {
   // Each column's heading shares a line with its tabs, and the pager stands with the second row of them: the room under
   // the picture goes to the log and the annals.
   return `<div class="fill">
-    <div><div class="chead"><h2${tip(`${shown.length} of the last ${G.log.length} entries.`)}>Chronicle</h2>${leaveBtn('chronicle')}<div class="subtabs logtabs">${filters}<button class="copy" data-act="lcopy" ${shown.length ? '' : 'disabled'}${tip('Copies what is listed here, every page of it, as plain text: to keep the story of the house, or to send it to somebody.')}>${ui.lcopied === G.day + ':' + shown.length ? 'Copied' : 'Copy'}</button></div></div>
+    <div><div class="chead"><h2${tip(`${shown.length} of the last ${G.log.length} entries.`)}>Chronicle</h2><div class="subtabs logtabs">${filters}<button class="copy" data-act="lcopy" ${shown.length ? '' : 'disabled'}${tip('Copies what is listed here, every page of it, as plain text: to keep the story of the house, or to send it to somebody.')}>${ui.lcopied === G.day + ':' + shown.length ? 'Copied' : 'Copy'}</button></div></div>
       <div class="subtabs logtabs about">${abouts}${pager}</div>
       <div class="pane" data-pane="log-${f}-${topic}-${pg}"><div class="panel log">${rows || '<div class="dim">Nothing of that kind has happened yet.</div>'}</div></div></div>
     <div><div class="chead"><h2>Annals</h2><div class="subtabs logtabs">${tabs.map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-act="ctab" data-v="${k}"${k === 'deeds' ? tip('Achievements of the house, each earned once. Each is worth one legacy point to the heir if the house falls.') : ''}>${n}</button>`).join('')}</div></div>
