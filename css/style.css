@@ -2128,6 +2128,24 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 @media (max-width: 1100px) { #arenaBar { flex-wrap: wrap; justify-content: center; } #arenaBar #arenaHand { order: -1; flex-basis: 100%; } }
 #arenaPick.planning { bottom: calc(var(--arena-bar, 86px) + 18px - var(--arena-hand, 0px)); max-height: calc(100% - var(--arena-bar, 86px) + var(--arena-hand, 0px) - 60px); }
 #arenaTip { bottom: calc(var(--arena-bar, 86px) + 46px); }
+/* The sand has the whole window, and what is pressed lies over it, as the way to the map and the way home lie over a
+   place: the cloth and whose hands at the bottom on the left, the rest at the bottom on the right, and the man fought
+   as between them, above the crowd (--arena-low: main.js measures where that is). */
+#arena { gap: 0; padding: 0; background: #000; }
+#arena #arenaCanvas { width: min(100%, calc(var(--vh, 100vh) * 16 / 9)); border: 0; box-shadow: none; }
+#arena #arenaBar { position: absolute; inset: 0; width: auto; max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: none; display: block; }
+#arena #arenaBar > * { position: absolute; pointer-events: auto; }
+#arena #arenaBar > #arenaOrders { left: 9px; bottom: 9px; }
+#arena #arenaBar > #arenaCtl { right: 9px; bottom: 9px; }
+#arena #arenaBar > .grp button { background-color: #1a120d; }
+#arena #arenaBar > #arenaHand { left: 50%; transform: translateX(-50%); bottom: var(--arena-low, 52px); width: max-content; max-width: 70%; gap: 2px 14px; padding: 0; background: none; text-shadow: 0 1px 0 #000, 0 0 3px #000, 0 0 5px #000; }
+#arena #arenaBar > #arenaHand .hme { min-height: 0; flex-wrap: nowrap; }
+#arena #arenaBar > #arenaHand .habs { flex-wrap: nowrap; }
+#arena #arenaBar > #arenaHand .hab { padding: 3px 6px; font-size: 10.5px; background-color: #1a120d; }
+#arena #arenaBar > #arenaHand .hface .mini { background-color: #1a120d; }
+#arena #arenaBar > #arenaHand .hchg { width: 72px; }
+#arena #arenaBar > #arenaHand .hkeys { font-size: 10.5px; gap: 2px 10px; color: #f2e6cc; }
+@media (max-width: 1250px) { #arena #arenaBar > #arenaHand .hme, #arena #arenaBar > #arenaHand .habs { flex-wrap: wrap; justify-content: center; } }
 #arenaTip .row .k { font: bold 10px Consolas, monospace; margin-left: 5px; padding: 0 4px; border: 1px solid currentColor; border-radius: 2px; opacity: .8; }
 #arenaTip .wait { margin: -3px 0 7px; font: italic 11.5px Georgia, serif; color: var(--dim); }
 /* the fight waiting to hear whom he fights as, and the row of the plan that says it before the first blow */

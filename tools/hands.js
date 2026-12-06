@@ -34,7 +34,7 @@ vm.runInContext(src + '\n(' + (function () {
   const DT = 1 / 60, SEE = 0.2, LAPSE = 0.15;
   // One scripted player. see: how late he sees things; steps, guards: whether he uses them.
   function player(kind) {
-    const P = { kind, hist: [], hold: 0, seen: new Map(), ahead: false, ansT: -1 };
+    const P = { kind, hist: [], hold: 0, seen: new Map(), ahead: false, ansT: -1, was: 0 };
     const careful = kind === 'clean' || kind === 'guard' || kind === 'step';
     P.tick = B => {
       const f = B.me, I = B.inp;
@@ -80,8 +80,9 @@ vm.runInContext(src + '\n(' + (function () {
           if (kind !== 'guard' && f.sideCd <= 0 && f.snare <= 0 && f.state !== 'windup') { handDown(B, 'step'); handMove(B, -uy, ux); }
           else if (kind !== 'step') P.hold = Math.max(P.hold, w.at - B.time + 0.12);
         }
-        if (P.hold > 0) { P.hold -= DT; guard = true; strike = false; }
+        if (P.hold > 0) { P.hold -= B.time - P.was; guard = true; strike = false; }      // (held by the fight's clock, which runs slow while a blow is being told)
       }
+      P.was = B.time;
       handMove(B, mx, my);
       if (strike && !I.strike) handDown(B, 'strike'); else if (!strike && I.strike) handUp(B, 'strike');
       if (guard && !I.guard) handDown(B, 'guard'); else if (!guard && I.guard) handUp(B, 'guard');

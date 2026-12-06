@@ -2027,13 +2027,19 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     a.snare = 2; assert(!guardUp(D, a), 'a man in a net has no guard'); a.snare = 0;
     a.stun = 0.5; assert(!guardUp(D, a), 'nor one who is stunned'); a.stun = 0;
     assert(!guardUp(D, b), 'and nobody has one but the man he fights as'); }
-  // it turns far more of what comes at him and softens the rest; what cannot be blocked goes straight through
+  // a blow that lands on it does less, and some are turned altogether; what cannot be blocked goes straight through
   { const N = 500, { D, a, b } = duel(); b.acc = 1; a.dodge = 0; b.x = a.x + 8; a.target = b; b.target = a; a.facing = 1; b.facing = -1;
     const blow = (up, o) => { a.guarding = !!up; a.stun = 0; a.kx = 0; a.open = 0; a.hamstrung = false; a.bleed = 0; a.hp = 9999; b.riposte = false; resolveAttack(D, b, a, o); return 9999 - a.hp; };
     let plain = 0, kept = 0, bare = 0, thru = 0;
     for (let i = 0; i < N; i++) { plain += blow(0, { nocrit: true }); kept += blow(1, { nocrit: true }); }
     assert(a.guards === N, 'every blow that came while his guard was up is counted as met on it');
-    assert(kept < plain * 0.85 && kept > plain * 0.4, 'behind his guard he takes ' + (kept / plain).toFixed(2) + ' of what he would');
+    assert(kept < plain * 0.92 && kept > plain * 0.4, 'behind his guard he takes ' + (kept / plain).toFixed(2) + ' of what he would');
+    assert(a.turned > 0 && a.turned < N, 'and some of them he turns altogether (' + a.turned + ' of ' + N + ')');
+    // how often: by his Strength over the striker's, and by what his shield is worth
+    { const st = (f, str) => ({ g: { stats: { str, agi: 10, skl: 10 } }, block: f });
+      assert(blockNull(st(0, 10), st(0.3, 25)) > blockNull(st(0, 10), st(0.3, 10)) && blockNull(st(0, 25), st(0.3, 10)) < blockNull(st(0, 10), st(0.3, 10)), 'a stronger man turns more, and fewer from a stronger striker');
+      assert(blockNull(st(0, 10), st(0.4, 10)) > blockNull(st(0, 10), st(0.2, 10)) && blockNull(st(0, 10), st(0.2, 10)) > blockNull(st(0, 10), st(0, 10)), 'and a better shield turns more than a worse, and that more than none');
+      assert(blockNull(st(0, 99), st(0, 1)) === BLOCK_MIN && blockNull(st(0, 1), st(0.9, 99)) === BLOCK_MAX, 'within its bounds'); }
     for (let i = 0; i < N; i++) { bare += blow(0, { nocrit: true, unblockable: true }); thru += blow(1, { nocrit: true, unblockable: true }); }
     assert(Math.abs(thru / bare - 1) < 0.06, 'what cannot be blocked goes through his guard as if it were not there (' + (thru / bare).toFixed(2) + ')'); }
 
@@ -2041,7 +2047,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
   { const { D, a, b, hold } = duel(); b.acc = 1; b.x = a.x + 8; a.dodge = 0; a.block = 0;
     handMove(D, 0, 1); handDown(D, 'step'); const y0 = a.y; hold(); stepBattle(D, 1 / 60);
     assert(a.sideT > 0 && a.safeT > 0 && a.sideCd === stepRest(a) && a.sideY === 1 && a.sideX === 0, 'he steps the way he is going');
-    const hp = a.hp; assert(resolveAttack(D, b, a) === 'dodge' && a.hp === hp && a.sides === 1, 'a plain blow that comes while he is stepping misses him outright');
+    const hp = a.hp; assert(resolveAttack(D, b, a) === 'dodge' && a.hp === hp && a.sides === 1, 'a plain blow that comes while he is stepping misses him outright'); a.counterT = 0;
     assert(resolveAttack(D, b, a, { ability: true, nodge: true, nocrit: true }) !== 'dodge' && a.hp < hp, 'an ability is not stepped out of for nothing'); a.stun = 0; a.kx = 0;
     handMove(D, 0, 0); run(D, STEP_SAFE + 0.05, hold); assert(a.y > y0 + 3 && a.safeT === 0 && a.sideT <= 0, 'it carries him a few paces');
     const hp2 = a.hp; resolveAttack(D, b, a, { nocrit: true }); assert(a.hp < hp2, 'and when it is over he can be hit again'); a.stun = 0; a.kx = 0;
@@ -2054,6 +2060,24 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     const slow = duel('murmillo', { str: 20, agi: 4, skl: 12 }).a, quick = duel('murmillo', { str: 8, agi: 24, skl: 4 }).a, quickest = duel('murmillo', { str: 2, agi: 99, skl: 2 }).a;
     assert(stepRest(quick) < stepRest(slow) && stepRest(slow) <= STEP_REST && stepRest(quickest) === STEP_LEAST, 'a quick man has his next step sooner: ' + stepRest(slow).toFixed(1) + 's for a slow man, ' + stepRest(quick).toFixed(1) + 's for a quick one');
     const whole = stepRest(quick); quick.hamstrung = true; assert(stepRest(quick) > whole, 'and a hamstrung man later'); }
+
+  // a blow on its way to him is told, and the fight slowed while he reads it: for longer the more Skill he has over the striker
+  { const { D, a, b } = duel(), hold = () => {}; a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0;
+    let n = 0; while (!tolds(D).length && n++ < 240) stepBattle(D, 1 / 60);
+    assert(tolds(D)[0] === b && D.tell > 0, 'a blow begun at him is told, and the fight slows');
+    const t0 = D.time; hold(); stepBattle(D, 1 / 60); assert(Math.abs((D.time - t0) * 60 - TELL_SLOW) < 0.01, 'to ' + TELL_SLOW + ' of its pace');
+    run(D, 2, hold); assert(!(D.tell > 0) || tolds(D).length > 0, 'and no longer than the blow is in the air');
+    const sk = v => ({ g: { stats: { str: 10, agi: 10, skl: v } } }), T = (mine, his) => tellTime({ me: sk(mine) }, sk(his));
+    assert(T(20, 10) > T(10, 10) && T(10, 10) > T(10, 20) && T(10, 10) === TELL_TIME && T(1, 99) === TELL_MIN && T(99, 1) === TELL_MAX, 'longer against a lesser man (' + T(20, 10).toFixed(2) + 's), shorter against a better (' + T(10, 20).toFixed(2) + 's)'); }
+
+  // a step that takes him clear may show him the opening: more often the more Skill he has over the striker; and the blow after it is sure and hard
+  { const N = 600, mk = (mine, his) => { const d = duel('murmillo', { str: 10, agi: 10, skl: mine }); d.b.g.stats = { str: 10, agi: 10, skl: his }; d.b.acc = 1; d.a.target = d.b; d.b.target = d.a; return d; };
+    const seen = d => { let k = 0; for (let i = 0; i < N; i++) { d.a.safeT = 1; d.a.counterT = 0; d.a.riposte = false; resolveAttack(d.D, d.b, d.a); if (d.a.counterT > 0) k++; } return k / N; };
+    const hi = seen(mk(26, 6)), ev = seen(mk(12, 12)), lo = seen(mk(6, 26));
+    assert(hi > ev + 0.2 && ev > lo && Math.abs(ev - COUNTER) < 0.05, 'he sees the opening ' + Math.round(hi * 100) + ' times in a hundred against a lesser man, ' + Math.round(ev * 100) + ' against his equal, ' + Math.round(lo * 100) + ' against a better');
+    const d = mk(12, 12); d.b.dodge = 1; d.b.block = 0; d.a.acc = 0; d.a.counterT = 1; const h0 = d.b.hp;
+    assert(resolveAttack(d.D, d.a, d.b, { nocrit: true }) !== 'dodge' && d.b.hp < h0 && d.a.counterT === 0, 'the blow he then strikes cannot miss or be slipped, and it is spent');
+    d.a.counterT = 0.5; run(d.D, 0.7, d.hold); assert(!(d.a.counterT > 0), 'an opening not taken is soon gone'); }
 
   // left alone, his own feet do a little less for him than they would for a man fighting for himself
   { const N = 4000, { D, a, b } = duel(); b.acc = 1; a.dodge = 0.8; a.block = 0; a.target = b; b.x = a.x + 8;
@@ -2131,7 +2155,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
   f.charge = 100; run(B, 0.5); assert(f.casts === 1, 'and that man fights for himself: a full charge is used unasked');
   assert(setHands(B, true) && B.me === null, 'his hands put back'); stepBattle(B, 1 / 60);
   assert(B.me === f && !B.take, 'he is the man he was, and is not asked');
-  return 'his guard keeps out about a third of what comes; a step aside is back in ' + STEP_LEAST + ' to ' + STEP_REST + ' seconds';
+  return 'a blow on his guard does ' + BLOCK_TAKE + ' of its hurt; a step aside is back in ' + STEP_LEAST + ' to ' + STEP_REST + ' seconds';
 }));
 
 test('perks: new perks, a craft for each style, another three, and unlearning', () => game()(function () {

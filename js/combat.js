@@ -376,19 +376,23 @@ function resolveAttack(B, a, d, o) {
   const flank = !d.g.beast && !a.g.beast && d.target && d.target !== a && !out(d.target) && Math.sign(a.x - d.x) === -d.facing;
   const wary = d.open > 0 ? 0.55 : 1;
   if (!o.ability) d.open = 0;
-  if (!o.nodge && Math.random() > a.acc) { fxText(B, d, 'miss', '#cfc6b4'); snd(B, 'miss', 1, a); return 'miss'; }
+  const counter = a === B.me && a.counterT > 0 && !o.ability;      // the blow he was shown the opening for: it does not miss
+  if (!o.nodge && !counter && Math.random() > a.acc) { fxText(B, d, 'miss', '#cfc6b4'); snd(B, 'miss', 1, a); return 'miss'; }
   // the man the player fights as: what his own feet and shield do for him unasked, whether his guard is up, and whether he has just stepped out of the way
   const mine = d === B.me, own = mine ? HERO_PASSIVE : 1, guarded = guardUp(B, d);
   if (mine && d.safeT > 0 && !o.ability && !o.nodge) {
     chargeUp(d, 5); d.sides = (d.sides || 0) + 1;
     fxText(B, d, 'steps clear', '#cfe0ff'); snd(B, 'dodge', 1, d);
     B.exc += 0.02 * d.show;
-    tryRiposte(B, d);
+    if (!a.g.beast && Math.random() < counterOdds(a, d)) {      // and he sees the man open behind his blow
+      d.counterT = COUNTER_TIME; d.cd = 0; d.counters = (d.counters || 0) + 1; a.open = Math.max(a.open, 0.9);
+      fxText(B, d, 'opening!', '#ffd24a', true); B.exc += 0.02 * d.show;
+    } else tryRiposte(B, d);
     return 'dodge';
   }
   const walled = !d.g.beast && backToWall(B, d, a);
   if (walled) { d.backHits = (d.backHits || 0) + 1; if (!d.wallSaid) { d.wallSaid = true; fxText(B, d, 'no room', '#e8d7a0'); feed(B, `${d.g.beast ? 'The ' + d.c.name.toLowerCase() : d.g.name} has ${d.g.beast ? 'its' : 'his'} back to the wall`, a.team, 'note'); } }
-  const dodge = (o.nodge || d.snare > 0 || d.stun > 0) ? 0 : (d.dodge + (db.dodge || 0)) * own * (d.hamstrung ? 0.5 : 1) * wary * (flank ? 0.6 : 1) * (walled ? WALL_DODGE : 1);
+  const dodge = (o.nodge || counter || d.snare > 0 || d.stun > 0) ? 0 : (d.dodge + (db.dodge || 0)) * own * (d.hamstrung ? 0.5 : 1) * wary * (flank ? 0.6 : 1) * (walled ? WALL_DODGE : 1);
   if (Math.random() < dodge) {
     chargeUp(d, 5);
     d.kx = a.facing * 40; d.thrown = null;
@@ -402,7 +406,8 @@ function resolveAttack(B, a, d, o) {
   let dmg = a.dmg * (a.armWound ? 0.8 : 1) * (0.8 + Math.random() * 0.4) * (o.mult || 1);
   dmg *= styleEdge(a.style, d.style);                 // strength beats agility beats skill beats strength
   dmg *= (1 + (ab.dmg || 0)) * (a.weakT > 0 ? 1 - a.weakAmt : 1) * (1 - (db.dr || 0)) * (1 - (d.resist || 0));
-  if (a.riposte) { dmg *= 1.15; a.riposte = false; }
+  if (counter) { dmg *= COUNTER_DMG; a.counterT = 0; a.riposte = false; fxText(B, a, 'counter', '#ffd24a', true); B.exc += 0.03 * a.show; }
+  else if (a.riposte) { dmg *= 1.15; a.riposte = false; }
   if (flank && !d.flankSaid) { d.flankSaid = true; feed(B, `${a.g.name} takes ${d.g.name} from behind`, a.team); }
   if (d.snare > 0) dmg *= 1.1;
   if (a.hate === d) dmg *= 1.15;        // a man facing the rival he has sworn to beat
@@ -413,11 +418,22 @@ function resolveAttack(B, a, d, o) {
   const crit = !o.nocrit && (o.crit || Math.random() < Math.max(0.01, a.crit - d.critRes));
   if (crit) dmg *= a.critMult;
   let blocked = false;
-  const turn = guarded ? Math.min(GUARD_MAX, (d.block + (db.block || 0)) * own + (d.c.shield ? GUARD_BLOCK : GUARD_PARRY)) : (d.block + (db.block || 0)) * own;      // (a guard held up turns far more: behind a shield, or with the blade alone)
-  if (!o.unblockable && d.snare <= 0 && Math.random() < turn * wary * (flank ? 0.3 : 1) * (a.g.traits.includes('undershield') ? 0.67 : 1)) { blocked = true; dmg *= 0.25; }
-  else if (guarded && !o.unblockable && !flank) dmg *= GUARD_SOFT;      // and what comes past it has lost something on the way
+  const met = guarded && !o.unblockable && !flank;      // his guard is up and the blow comes at the front of it
   if (guarded) d.guards = (d.guards || 0) + 1;
-  const armor = o.pierce ? 0 : d.armor * (blocked ? 0.5 : 1);
+  if (met) {
+    // (a feint he believed, or a blade made to go under a shield, and it is turned less often)
+    if (!o.ability && Math.random() < blockNull(a, d) * wary * (a.g.traits.includes('undershield') ? 0.67 : 1)) {
+      chargeUp(a, 4); chargeUp(d, 6);
+      d.turned = (d.turned || 0) + 1; d.guard = 0.25; d.kx = a.facing * 8; d.thrown = null;
+      fxText(B, d, 'turned', '#ffe9a0', true); snd(B, 'block', 1.2, d, d.c.shield);
+      vfx(B, { k: 'hit', x: d.x - a.facing * 2.5, y: d.y, dir: a.facing, size: 0.9, col: '#ffe9a0', col2: '#c9d1d9', dur: 0.18 });
+      for (let i = 0; i < 6; i++) B.parts.push({ x: d.x - a.facing * 3, y: d.y, h: 10, vx: rand(-34, 34), vh: rand(10, 44), col: '#ffe9a0', spark: true });
+      B.exc += 0.025 * d.show;
+      return 'block';
+    }
+    blocked = true; dmg *= BLOCK_TAKE;
+  } else if (!o.unblockable && d.snare <= 0 && Math.random() < (d.block + (db.block || 0)) * own * wary * (flank ? 0.3 : 1) * (a.g.traits.includes('undershield') ? 0.67 : 1)) { blocked = true; dmg *= 0.25; }
+  const armor = o.pierce ? 0 : met ? d.armor : d.armor * (blocked ? 0.5 : 1);
   dmg = Math.max(1, Math.round(dmg - armor));
   d.hp -= dmg;
   a.dmgDealt += dmg; d.dmgTaken += dmg; if (dmg > a.best) a.best = dmg;
@@ -655,8 +671,8 @@ function startMove(f, move, t) { f.state = 'windup'; f.move = move; f.t = t; f.t
 // the moment and the place, and that is all they choose. What they are worth:
 //   Left alone he is a little worse off than a man fighting for himself: his own feet and shield do only HERO_PASSIVE
 //   of what they would, since he is waiting to be told.
-//   With his guard up he turns far more (GUARD_BLOCK more behind a shield, GUARD_PARRY with only a blade, never more
-//   than GUARD_MAX), and what gets past has lost something (GUARD_SOFT). But he cannot strike from behind it, he
+//   With his guard up when a blow lands he takes less of it, and may turn it altogether (BLOCK_TAKE and the figures
+//   with it, below). But he cannot strike from behind it, he
 //   only creeps (GUARD_FEET), and his arm is slow to make ready there (GUARD_ARM of its usual pace). A man at his
 //   back goes through it as through any shield, and so does whatever cannot be blocked.
 //   A step aside takes him clear: for STEP_SAFE seconds a plain blow at him misses outright. Then it is STEP_REST
@@ -668,12 +684,29 @@ function startMove(f, move, t) { f.state = 'windup'; f.move = move; f.t = t; f.t
 // A fight with nobody's hands in it (one being worked out, or only watched) has no such man: B.me is null, and every
 // one of these rules is out of it.
 // (These figures are held to what tools/hands.js measures, a scripted player against men of the same worth, a
-// thousand fights of novices and a thousand of seasoned men: left to walk in and strike, 41 to 46 fights won in a
-// hundred where a man fighting for himself wins 52; played carefully, 69 to 76, and against a man worth a third
-// more 25 to 37 where a man fighting for himself wins 13 to 15. Keeping to the end of his reach and backing off
-// between blows wins 39; standing behind the guard and running away win none to speak of.)
-const HERO_PASSIVE = 0.9, GUARD_BLOCK = 0.28, GUARD_PARRY = 0.28, GUARD_MAX = 0.85, GUARD_SOFT = 0.9, GUARD_FEET = 0.4, GUARD_ARM = 0.35;
-const STEP_TIME = 0.24, STEP_SAFE = 0.36, STEP_PACE = 2.6, STEP_REST = 4, STEP_AGI = 0.05, STEP_LEAST = 1.5, BACK_FEET = 0.5, HERO_CHASE = 10;
+// thousand fights of novices and a thousand of seasoned men: left to walk in and strike, 39 to 47 fights won in a
+// hundred where a man fighting for himself wins 51; played carefully, 77 to 81, and against a man worth a third
+// more 32 to 39 where a man fighting for himself wins 13 to 15. Keeping to the end of his reach and backing off
+// between blows wins 40; standing behind the guard and running away win none to speak of.)
+const HERO_PASSIVE = 0.9, GUARD_FEET = 0.4, GUARD_ARM = 0.35;
+const STEP_TIME = 0.24, STEP_SAFE = 0.36, STEP_PACE = 2.6, STEP_REST = 6, STEP_AGI = 0.1, STEP_LEAST = 1.5, BACK_FEET = 0.5, HERO_CHASE = 10;
+// A blow coming at him is told: a ring over the head of the man who has begun it, filling as his arm comes round, and
+// the fight slowed (TELL_SLOW) while he reads it. That lasts TELL_TIME seconds by the clock on the wall, a twentieth
+// more or less (TELL_SKL) for each point of Skill he has over or under the man striking, between TELL_MIN and TELL_MAX.
+// His guard up when it lands, he takes BLOCK_TAKE of it, and may turn it altogether: BLOCK_NULL of the time, more by
+// BLOCK_STR for each point of Strength he has over the striker and by BLOCK_SHIELD of what his shield is worth
+// (nothing, without one), between BLOCK_MIN and BLOCK_MAX. A step that takes him clear of a blow may show him the
+// opening: COUNTER of the time, more by COUNTER_SKL a point of Skill over the striker (COUNTER_MIN to COUNTER_MAX).
+// Then his arm is ready at once, and his next blow within COUNTER_TIME seconds cannot miss and lands COUNTER_DMG as hard.
+const TELL_SLOW = 0.5, TELL_TIME = 0.4, TELL_SKL = 0.05, TELL_MIN = 0.15, TELL_MAX = 0.9;
+const BLOCK_TAKE = 0.8, BLOCK_NULL = 0.05, BLOCK_STR = 0.012, BLOCK_SHIELD = 0.4, BLOCK_MIN = 0.02, BLOCK_MAX = 0.7;
+const COUNTER = 0.1, COUNTER_SKL = 0.03, COUNTER_MIN = 0.03, COUNTER_MAX = 0.85, COUNTER_DMG = 1.35, COUNTER_TIME = 1.5;
+const statOf = (f, k) => (f.g.stats && f.g.stats[k]) || 0;
+// How long the fight is slowed for a blow f has begun at the player's man; and the blows now on their way to him.
+const tellTime = (B, f) => clamp(TELL_TIME * (1 + (statOf(B.me, 'skl') - statOf(f, 'skl')) * TELL_SKL), TELL_MIN, TELL_MAX);
+const tolds = B => B.me ? B.fighters.filter(o => o.team !== B.me.team && !out(o) && o.state === 'windup' && o.move === 'strike' && o.target === B.me) : [];
+const blockNull = (a, d) => clamp(BLOCK_NULL + (statOf(d, 'str') - statOf(a, 'str')) * BLOCK_STR + d.block * BLOCK_SHIELD, BLOCK_MIN, BLOCK_MAX);
+const counterOdds = (a, d) => clamp(COUNTER + (statOf(d, 'skl') - statOf(a, 'skl')) * COUNTER_SKL, COUNTER_MIN, COUNTER_MAX);
 const KEY_HOLD = 0.25, CAST_HOLD = 0.5;      // a key pressed a moment too soon still counts, for this long
 // Whom the player may fight as: a man of his own who is still on his feet.
 const myMen = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(f));
@@ -725,7 +758,7 @@ function faceNext(B, dir) {
 // One moment of him. (What every man does unasked has been done already: he bleeds, his charge builds, his plan turns him.)
 function handAct(B, f, dt) {
   const I = B.inp;
-  f.sideCd = Math.max(0, f.sideCd - dt); f.safeT = Math.max(0, f.safeT - dt);
+  f.sideCd = Math.max(0, f.sideCd - dt); f.safeT = Math.max(0, f.safeT - dt); f.counterT = Math.max(0, (f.counterT || 0) - dt);
   I.hitT = Math.max(0, I.hitT - dt); I.sideT = Math.max(0, I.sideT - dt); I.castT = Math.max(0, I.castT - dt);
   if (f.lock && out(f.lock)) f.lock = null;
   if (f.lock) f.target = f.lock;
@@ -800,7 +833,8 @@ function performMove(B, f, t, dx, dy, dist) {
     f.x = clamp(f.x + dx / dist * go, B.field.x0, B.field.x1); f.y = clamp(f.y + dy / dist * go, B.field.y0, B.field.y1); dist -= go;
     fxDust(B, f.x, f.y, 2);
   }
-  if (!out(t) && dist <= f.reach * 1.4) resolveAttack(B, f, t);
+  // (and a blow he has stepped right away from is a blow stepped clear of, the same as one that passed him by)
+  if (!out(t) && (dist <= f.reach * 1.4 || (t === B.me && t.safeT > 0))) resolveAttack(B, f, t);
   f.state = 'ready';
   f.cd = f.atkTime * 0.7 * (f.buff && f.buff.haste ? f.buff.haste : 1);
   if (f.tactic === 'defensive') f.backT = 0.3;
@@ -904,6 +938,7 @@ function fighterAct(B, f, dt) {
     } else {
       f.feinted = false;
       startMove(f, 'strike', f.atkTime * 0.3);
+      if (t === B.me) B.tell = Math.max(B.tell || 0, tellTime(B, f));
     }
   } else if (!f.g.beast && backToWall(B, f, t)) {
     // pinned: he works his way out along the wall, towards whichever end of it has more room, and off it as he goes
@@ -1018,6 +1053,7 @@ function stepBattle(B, dt) {
   }
   const dt0 = dt;
   if (B.slowmo > 0) { B.slowmo -= dt; dt *= 0.25; }
+  else if (B.tell > 0) { if (tolds(B).length) { B.tell -= dt; dt *= TELL_SLOW; } else B.tell = 0; }      // a blow is on its way to the player's man, and he is given a moment to read it
   const held = B.answer && B.answer.t === B.me && !out(B.answer.t) && !out(B.answer.f);      // an ability is coming at the player's man, and the moment is drawn out for his answer
   stepFx(B, held ? dt * ANSWER_SLOW : dt);
   if (B.over) { stepOutro(B, dt); return; }
@@ -3743,27 +3779,34 @@ function drawBattle(ctx, B) {
     const bracket = (o, col, r0) => {
       // (the corners stand round a man at a fixed width; a beast longer than that, a bear or a lion, has them set round the whole of it)
       const bb = o.g.beast ? beastBox(o.g) : null, great = !!bb && (bb.aft + bb.fore) / 4 + 1 > r0, r = great ? (bb.aft + bb.fore) / 4 + 1 : r0;
-      const x = (o.x - (great ? o.facing * (bb.aft - bb.fore) / 4 : 0)) * Z, y = (o.y - o.tall * 0.3) * Z, sx = r * Z * pulse, sy = (o.tall * 0.42 + 2) * Z * pulse, arm = 3.5 * Z;
+      const x = (o.x - (great ? o.facing * (bb.aft - bb.fore) / 4 : 0)) * Z, high = o.tall * FINE / SCALE, y = o.y * Z - high * 0.46, sx = r * Z * pulse, sy = (high * 0.54 + 3) * pulse, arm = 3.5 * Z;      // (his height is in the pixels he is drawn with)
       ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2.2;
       for (let pass = 0; pass < 2; pass++) {
         for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.beginPath(); ctx.moveTo(x + dx * sx - dx * arm, y + dy * sy); ctx.lineTo(x + dx * sx, y + dy * sy); ctx.lineTo(x + dx * sx, y + dy * sy - dy * arm); ctx.stroke(); }
         ctx.strokeStyle = col; ctx.lineWidth = 1.1;
       }
     };
+    const over = (o, up) => o.y * Z - o.tall * FINE / SCALE - up;      // so far over a man's head (his height is in the pixels he is drawn with)
     if (B.marked && !out(B.marked)) {
-      const o = B.marked, x = o.x * Z, y = (o.y - o.tall - 7 + Math.sin(performance.now() / 200) * 1.2) * Z;
+      const o = B.marked, x = o.x * Z, y = over(o, 13) + Math.sin(performance.now() / 200) * 1.8;
       bracket(o, '#ff5a4a', 9);
       ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(x - 4.6, y - 0.6); ctx.lineTo(x + 4.6, y - 0.6); ctx.lineTo(x, y + 5.6); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.moveTo(x - 3.5, y); ctx.lineTo(x + 3.5, y); ctx.lineTo(x, y + 4.5); ctx.closePath(); ctx.fill();
     }
+    for (const o of tolds(B)) {                   // a blow on its way to him: a ring over the man who has begun it, filling as his arm comes round
+      const x = o.x * Z, y = over(o, o === B.marked ? 22 : 14), r = 5.2, k = clamp(1 - o.t / (o.t0 || 1), 0, 1), top = -Math.PI / 2;
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,90,74,.7)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, top, top + Math.PI * 2 * k); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,233,160,.8)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    }
     if (aim && !B.planning) { ctx.globalAlpha = me.lock === aim ? 1 : 0.6; bracket(aim, me.lock === aim ? '#ffd24a' : '#f2e6cc', 8); ctx.globalAlpha = 1; }      // (gold once he has been told to face him; pale while it is only whoever is nearest)
     if (me) {                                     // and over his own head, a mark of gold, so that he is not lost in a press of men
-      const x = me.x * Z, y = (me.y - me.tall - 7 + Math.sin(performance.now() / 240) * 0.8) * Z;
+      const x = me.x * Z, y = over(me, 12) + Math.sin(performance.now() / 240) * 1.2;
       ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(x - 4.2, y - 0.6); ctx.lineTo(x + 4.2, y - 0.6); ctx.lineTo(x, y + 5.2); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(x - 3.1, y); ctx.lineTo(x + 3.1, y); ctx.lineTo(x, y + 4.1); ctx.closePath(); ctx.fill();
     }
     if (B.take) myMen(B).forEach((f, i) => {      // the men he may fight on as, each with his number
-      const x = f.x * Z, y = (f.y - f.tall - 9) * Z;
+      const x = f.x * Z, y = over(f, 8);
       bracket(f, '#ffd24a', 8);
       hudPlate(ctx, x - 4.5, y - 7, 9, 8.5, { line: '#e0aa3e' }); ctx.font = 'bold 6px ' + HUD_NUM; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd24a'; ctx.fillText(String(i + 1), x, y - 0.6);
     });
@@ -3784,11 +3827,11 @@ function drawBattle(ctx, B) {
       if (hv && hv !== (sel && planFoe(B, sel))) { ctx.globalAlpha = 0.7; bracket(hv, hv.team === 0 ? '#ffd24a' : '#ff9a8a', 8); ctx.globalAlpha = 1; }
     }
     if (answering) {      // the man about to use an ability, the man it is meant for, and the line between them
-      const a = answering.f, d = answering.t, ax = a.x * Z, ay = (a.y - a.tall * 0.45) * Z, bx = d.x * Z, by = (d.y - d.tall * 0.45) * Z, ph = (performance.now() / 60) % 8;
+      const a = answering.f, d = answering.t, ax = a.x * Z, ay = a.y * Z - a.tall * FINE / SCALE * 0.55, bx = d.x * Z, by = d.y * Z - d.tall * FINE / SCALE * 0.55, ph = (performance.now() / 60) % 8;
       ctx.setLineDash([5, 3]); ctx.lineDashOffset = -ph; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
       ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
       bracket(a, '#ff5a4a', 9); bracket(d, '#ffd24a', 8);
-      ctx.font = 'bold 13px ' + HUD_FONT; ctx.textAlign = 'center'; edgedText(ctx, '!', ax, (a.y - a.tall - 6 + Math.sin(performance.now() / 120) * 1.2) * Z, '#ff5a4a', 0.6, '#000');
+      ctx.font = 'bold 13px ' + HUD_FONT; ctx.textAlign = 'center'; edgedText(ctx, '!', ax, over(a, 7) + Math.sin(performance.now() / 120) * 1.8, '#ff5a4a', 0.6, '#000');
     }
   }
   ctx.setTransform(SCALE * K, 0, 0, SCALE * K, 0, 0);
