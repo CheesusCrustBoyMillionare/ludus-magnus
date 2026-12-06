@@ -35,7 +35,7 @@ const CINE_OPENING = [
   { key: 'ludus', force: { u: 0.035, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
     text: cineMen },
   { key: 'ludus', same: true, title: true, force: { u: 0.035, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
-    text: () => 'There are games every fifth week, and the school is yours.' },
+    text: () => 'There are games once a season, and the school is yours.' },
 ];
 
 // The first sight of the arena: shown the first time the lanista of a new house goes in at its door (cineFirst), as it

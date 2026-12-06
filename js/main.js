@@ -309,7 +309,7 @@ const TUTORIAL = [
   { tab: 'facilities', target: '#view .schoolbar',
     text: 'Here you hire staff, improve the house and set the rations. Each item says exactly what it gives. The school\'s own buildings (barracks, training ground, infirmary, baths) are improved at the <b>Ludus</b>: press <b>The school</b> there. The doctore is hired there too, and the stables are there. Everything costs money, either once or every week: this strip shows what a week costs and how long your money will last. A doctore lets men spar; an infirmary keeps more of the fallen alive. Do not spend everything you have: stay in debt too long and the creditors take the house.' },
   { ch: 'The games', target: '[data-act=skipdays]', until: () => isGamesDay(),
-    text: 'Games are held every fifth week. Only when your fame earns the school a greater arena does it shut, for thirty weeks, while the new one is built. <b>To the games</b> (the G key) runs the weeks forward to the next games, stopping if anything needs you. Set your men to train first.' },
+    text: 'Games are held every thirteenth week, once a season. Only when your fame earns the school a greater arena does it shut, for thirty weeks, while the new one is built. <b>To the games</b> (the G key) runs the weeks forward to the next games, stopping if anything needs you. Set your men to train first.' },
   { target: '#village', go: 'arena', until: () => ui.tab === 'arena' || !isGamesDay(),
     text: 'It is a games week. The arena stands outside the walls, north of the east road: the number beside the <b>gate</b> is how many bouts are waiting there. <b>Go out at the east gate</b>, at the end of the upper street, and on the map beyond it click the <b>Arena</b>: the school walks to its door and goes in. It costs no time.' },
   { tab: 'arena', target: '.bout:not(.done)', until: () => !G.bouts || G.bouts.some(b => b.done),
@@ -555,7 +555,7 @@ function helpModal() {
   const keys = (title, rows) => `<div class="hsec"><h3>${title}</h3><table class="keys">${rows.map(([k, t]) => `<tr><td><b>${k}</b></td><td>${t}</td></tr>`).join('')}</table></div>`;
   const pages = {
     basics: () => sec('Time', 'Nothing happens until you <b>end the week</b>. Each week every man trains one skill, spars or rests, and you pay for food and wages. Every fifth week is <b>market week</b>: the market, the smith, the hiring hall and the contract board all get new stock. Every thirteenth week, once a season, there are <b>games</b> at the arena.')
-      + sec('The arena\'s year', 'Every market week is also a <b>games</b> week. Each time your fame reaches a greater arena, the arena is <b>shut for thirty weeks</b> from the next week while it is built: no bouts, no purses and no festivals, though the town carries on as usual. Use that time for training, contracts, and trips out of the east gate. Then the new arena opens, and the games go on as before. The side bar always shows how long it is until the next games.')
+      + sec('The arena\'s year', 'Each time your fame reaches a greater arena, the arena is <b>shut for thirty weeks</b> from the next week while it is built: no bouts, no purses and no festivals, though the town carries on as usual. Use that time for training, contracts, and trips out of the east gate. Then the new arena opens, and the games go on as before. The side bar always shows how long it is until the next games.')
       + sec('The aim', `Win bouts for purses and <b>fame</b>. Fame opens bigger arenas, and at ${FINAL_FAME} the Emperor sends for you. If you lose every man, or stay in debt beyond the weeks of grace, the house falls.`)
       + sec('Money', 'Purses, wagers, contracts and the Guild\'s stipend bring money in. Food, wages, men and gear take it out. The ledger under <b>Household</b> shows each week\'s balance.')
       + sec('Debt and heirs', 'When your money falls below zero the creditors allow a few weeks of grace, and then take the ludus. That is not the end: an heir starts again with whatever the family managed to keep, and legacy points buy a better start. The same happens if you lose every man and cannot afford another.')
@@ -3577,16 +3577,17 @@ document.addEventListener('change', e => {
 function intro() { if (typeof cinePlay === 'function' && G.dynasty.gen === 1) cinePlay('opening', introNotice); else introNotice(); }
 function introNotice() {
   showModal(`<h2>Ludus Magnus</h2>
-    <p>Your uncle is dead and his gladiator school is yours: two fighters, a leaking roof, and 250 denarii.</p>
+    <p>Your uncle is dead and his gladiator school is yours: two fighters, a leaking roof, and ${G.denarii} denarii.</p>
     <ul>
       <li>Set each fighter to <b>train</b> or <b>rest</b>, then end the week.</li>
-      <li>Every fifth week there are <b>games</b>: win bouts for purses and fame. Each time your fame reaches a greater arena, it shuts for thirty weeks while that arena is built.</li>
-      <li>Fame opens bigger arenas. At ${FINAL_FAME} fame, the Emperor sends for you.</li>
-      <li>Between games, hire men out on <b>contracts</b>, arm them at the <b>Blacksmith</b>, hire staff under <b>Household</b> and win the favour of the powerful under <b>Patrons</b>.</li>
+      <li>Every thirteenth week, once a season, there are <b>games</b>: win bouts for purses and fame. On the sand you fight as one of your men, with your own hands, or stand back and watch.</li>
+      <li>Fame opens bigger arenas. Each time it earns a greater one, the arena shuts for thirty weeks while that one is built. At ${FINAL_FAME} fame, the Emperor sends for you.</li>
+      <li>Between games, walk the town: hire men out on <b>contracts</b>, buy more at the <b>Market</b>, arm them at the <b>Blacksmith</b> and hire staff under <b>Household</b>. Every fifth week is market week, and all of them have new stock.</li>
+      <li>The arena stands outside the east gate, with the temple where you court your <b>Patrons</b>. Once you have fought your first games, the province beyond them is open to you.</li>
       <li>Tired or wounded men lose. Dead men stay dead.</li>
       <li>Stay in debt for ${graceDays()} weeks and the creditors take the ludus. That is not the end: your heir starts again, with whatever the family managed to keep. The same happens if you lose every man and cannot afford another.</li>
     </ul>
-    <p class="dim" style="font-size:13px">Your steward can walk you through the first week (about five minutes), and afterwards speak up only when something new happens. You can dismiss him at any time, and call him back from the Chronicle.</p>
+    <p class="dim" style="font-size:13px">Your steward can walk you through the first week (about five minutes), and afterwards speak up only when something new happens. You can dismiss him at any time, and call him back from Help or the Chronicle.</p>
     <div class="row"><button class="primary" data-act="tutstart">Show me the ropes</button><button data-act="close">I know the trade</button></div>`);
 }
 
