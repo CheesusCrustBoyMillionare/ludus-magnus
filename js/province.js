@@ -3071,7 +3071,7 @@ function provWind(x, y, T, gust) {
 const PROV_RAIN = { w: PROV.VW, h: PROV.VH, gy: 0, bottom: PROV.VH, vx: 95, drop: 160, dur: 0.25, seed: 5 };
 function provRain(ctx, camX, camY, T, amt, gust) {
   if (!(amt > 0)) return;
-  const W = PROV.VW, H = PROV.VH; ctx.fillStyle = `rgba(200,215,235,${(0.5 * amt).toFixed(3)})`;
+  ctx.fillStyle = `rgba(200,215,235,${(0.5 * amt).toFixed(3)})`;
   rainDrops(T, amt, 170, PROV_RAIN, (x, y, s) => {      // (x, y: the foot of the streak)
     if (s >= 0) return;
     if (provWind(camX + x, camY + y, T, gust) > 0.12) { ctx.fillRect(x - 2, y - 6, 1, 2); ctx.fillRect(x - 1, y - 4, 1, 2); ctx.fillRect(x, y - 2, 1, 2); }
@@ -4000,7 +4000,7 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
     const x = m.x, y = m.y, n = m.name;
     if (MORE[n]) MORE[n](x, y);
     if (FOLK[n] && !lit) FOLK[n](x, y);
-    { const reg = wildRegion(x + m.r, y), wv2 = Math.sin(T * 5 + x) > 0 ? 1 : 0;
+    { const reg = wildRegion(x + m.r, y);
       if (reg === 'Blackmere') for (let q = 0; q < 3; q++) { const mg = prov.gustNow || 0, span = m.r * 2 + 70, px = x - 30 + ((T * (3 + q) + provRun * (12 + q * 4) + q * 37 + x) % span); ctx.globalAlpha = 0.12 * (1 - 0.6 * mg); R(px, y + 1 + q * 4, 16 + q * 4, 3, '#dce8e4'); ctx.globalAlpha = 1; }      // mist lying over anything in the marsh, and moving
       const PEN = { 'A villa in its garden': [19, -14, '#a8261c'], 'The mill': [12, -13, '#c9a21e'], 'The ferry': [3, -9, '#2f6db8'], "The hunters' lodge": [5, -9, '#35602b'], "The fishers' huts": [5, -5, '#2f6db8'], 'The white temple': [18, -26, '#e8b545'] }[n];
       if (PEN) { const px = x + PEN[0], py = y + PEN[1], g0 = prov.gustNow || 0, bl = provWind(px, py, T, g0) + g0 * 0.4, pw = Math.sin(T * (bl > 0.6 ? 11 : 5) + x) > 0 ? 1 : 0; R(px, py - 7, 1, 8, '#5a4326');
@@ -4671,7 +4671,7 @@ const toTown = a => { const w = line(a, { x: WILD.TOWN.x + 30, y: WILD.TOWN.y })
   }
   // charcoal to the town, and logs from the nearest woodcutter to the clamps; grapes down from the vineyard houses to the
   // press, and jars from the press to the town; and the road the watch walks, between the fort and its tower
-  const gate = { x: WILD.TOWN.x + 30, y: WILD.TOWN.y }, door = m => [[14, 18], [6, 20], [22, 20], [14, 26], [14, 12]].map(([ox, oy]) => ({ x: m.x + ox, y: m.y + oy }));
+  const door = m => [[14, 18], [6, 20], [22, 20], [14, 26], [14, 12]].map(([ox, oy]) => ({ x: m.x + ox, y: m.y + oy }));
   const from = (name, to, lo, hi, n) => { const out = []; if (!to) return out;
     const near = (prov.marks || []).filter(m => m.name === name).map(m => ({ m, d: Math.hypot(m.x - to.x, m.y - to.y) })).filter(o => o.d > lo && o.d < hi).sort((a, b) => a.d - b.d);
     for (const o of near) { let w = null; for (const q of door(o.m)) { w = line(q, to); if (w) break; } if (w) out.push(w); if (out.length >= n) break; }
@@ -5367,7 +5367,7 @@ function provCard(ctx, px, py, lines, skulls, u, W, H) {
 }
 const loreOf = n => taleLore(n) || LORE[n];
 function hoverLines(hv) {
-  if (hv.kind === 'tale') { const T = TALES[hv.tale], t = taleOf(hv.tale), dz = siteDanger(hv);
+  if (hv.kind === 'tale') { const T = TALES[hv.tale], dz = siteDanger(hv);
     return [[[hv.name.toUpperCase(), '#f5d584'], [hv.waiting ? 'Waiting for anybody who will listen.' : T.name + ': the story leads here.', '#d8c8a8']].concat(dz ? [] : [['No fight is looked for.', '#9fce86']], [[wayTo(hv.x, hv.y).toUpperCase() + '  -  CLICK TO MARCH THERE', '#a8947a']]), dz]; }
   if (hv.out) { const info = PLACE_INFO[hv.out.key].split(': '), here = G.field.door === hv.out.key && Math.hypot(hv.x - G.field.x, hv.y - G.field.y) < DOOR_REACH + 2;
     return [[[info[0], '#f5d584'], [info[1].charAt(0) + info[1].slice(1).toLowerCase() + '.', '#f2e6cc'], [typeof villageStatus === 'function' ? villageStatus(hv.out.key) : '', '#d8c8a8'], [here ? 'YOU ARE AT ITS DOOR  -  CLICK TO GO IN' : 'CLICK TO GO IN  -  IT COSTS NO TIME', '#a8947a']], 0]; }
@@ -6521,7 +6521,7 @@ function provVeil() {
 }
 // The whole province on the table: everything you have walked, everything marked, and a click to set out for it.
 function drawOverview(cv, T) {
-  const F = G.field, ctx = cv.getContext('2d'), M = wildMap(), k = cv.width / WILD.W, Fg = WILD.FOG;
+  const F = G.field, ctx = cv.getContext('2d'), M = wildMap(), k = cv.width / WILD.W;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(provChart(cv.width), 0, 0, cv.width, cv.height);      // the chart (see provChart): the country in ink, not the country itself made small
   ctx.setTransform(k, 0, 0, k, 0, 0);

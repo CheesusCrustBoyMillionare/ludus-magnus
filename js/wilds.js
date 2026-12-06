@@ -524,22 +524,6 @@ const safeRegions = () => Object.keys((G.dynasty && G.dynasty.map && G.dynasty.m
 const SAFE_TOLL = 3;
 
 // ---------- a day in camp, spent on something other than rest ----------
-// Foraging: the men hunt and gather instead of resting. Coin for the purse, little rest, and now and then a hurt.
-function campForage() {
-  const F = G.field; if (!F) return null;
-  const men = fieldParty(), t = wildTier(F.x, F.y);
-  if (!men.length) { F.note = { day: G.day, ok: false, text: 'Nobody is fit to send out.' }; return null; }
-  F.march = 0; fieldDay('forage');
-  if (!G.field) return null;
-  const coin = round5((6 + 3 * men.length) * t * rand(0.7, 1.3));
-  G.denarii += coin;
-  let text = `The men come back with game, hides and what the hedgerows give: worth <b class="gold num">${coin}</b> denarii.`, ok = true;
-  if (t >= 3 && chance(0.15)) { const g = pick(men.filter(x => G.roster.includes(x))); if (g) { g.injury = rint(1, 2); g.hp = Math.max(1, g.hp - maxHp(g) * 0.2); text += ` <span class="bad">${g.name} met something with teeth, and is hurt for ${g.injury} week${g.injury === 1 ? '' : 's'}.</span>`; ok = false; } }
-  else if (chance(0.12)) { G.roster.filter(x => !x.away).forEach(x => { x.hp = Math.min(maxHp(x), x.hp + maxHp(x) * 0.1); }); text += ' And herbs for the pot: every man is a little better for it.'; }
-  G.field.note = { day: G.day, ok, text };
-  save();
-  return coin;
-}
 // Scouting: the day is spent looking at the country. The fog lifts for a long way round, further with a scout.
 function campScout() {
   const F = G.field; if (!F) return null;
@@ -850,12 +834,12 @@ const WILD_WINS = {
     return ['Among the scavengers\' loot is a centurion\'s helmet, stripped of its crest. One of them, to save his neck, says who wears that crest now: <b>Crixos One-Eye</b>, who keeps a stockade in the Blackmere and calls himself a legate.', '<span class="gold">One-Eye\'s stockade is marked on your map.</span>'];
   },
   chief() {
-    const M = wildMap(), it = wildRelic('crest'); M.story = 4; siteFinish('chief'); wildMark('barrow', 'eagle');
+    const M = wildMap(); wildRelic('crest'); M.story = 4; siteFinish('chief'); wildMark('barrow', 'eagle');
     G.denarii += 400; favor('magistrate', 10); G.fame += 20;
     return ['One-Eye is dead, and <b>the centurion\'s crest</b> is in your armoury with 400 denarii of his hoard.', 'Nailed over his chair was the eagle\'s bare staff. A prisoner in his cellar, once a standard-bearer\'s boy, says the tribes carried the eagle itself north as a grave-gift, to <b>the hill-king\'s barrow</b> at the end of the fell road.', '<span class="gold">The barrow is marked on your map. Nothing in this province is guarded harder.</span>'];
   },
   barrow() {
-    const M = wildMap(), it = wildRelic('vambrace'); M.story = 5; siteFinish('barrow'); G.fame += 40;
+    const M = wildMap(); wildRelic('vambrace'); M.story = 5; siteFinish('barrow'); G.fame += 40;
     return ['Behind the last door, on the breast of a king dead forty years, lies <b>the eagle of the Seventeenth</b>: gilt gone green, one wing bent, the thunderbolt still in its claws.', 'The <b>hill-king\'s arm-ring</b> is in your armoury.', '<span class="gold">Carry the eagle home. What becomes of it is for you to say.</span>'];
   },
 };
@@ -2703,7 +2687,7 @@ function landUseWords(u, got) {
 // Has it. Returns what happened, in words, or null if it could not be had.
 function landUseRun(name) {
   const st = landUseState(name); if (!st || st.why || !G.field) return null;
-  const { u, cost } = st, f = u.fx || {}, M = wildMap(), men = G.roster.filter(g => !g.away), tier = (() => { const p = landmarkAt(name); return p ? clamp(wildTier(p.x, p.y), 1, 5) : 1; })();
+  const { u, cost } = st, f = u.fx || {}, M = wildMap(), tier = (() => { const p = landmarkAt(name); return p ? clamp(wildTier(p.x, p.y), 1, 5) : 1; })();
   G.denarii -= cost; (M.used || (M.used = {}))[name] = G.day;
   let got;
   if (u.day) { G.field.march = 0; fieldDay(u.day); if (!G.field) return u.what; M.used[name] = G.day; }      // the day is spent first; what the place gives is had at the end of it

@@ -1,10 +1,10 @@
 // Headless duels: style-vs-style win rates and fight length.
 // usage (from the project folder): node tools/duels.js .
-const fs = require('fs'), vm = require('vm'), path = require('path');
+const vm = require('vm');
 const root = process.argv[2];
 const ctx = { console, Math, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
-const src = ['data', 'sim', 'jobs', 'wilds', 'combat', 'abilities'].map(f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('\n');
+const src = require('./rules').rulesSource(null, root);
 vm.runInContext(src + `
 newGame();
 function run(a, b) { const B = createBattle(a, b, {}); let n = 0; while (!B.over && n++ < 20000) stepBattle(B, 1/30); return B; }

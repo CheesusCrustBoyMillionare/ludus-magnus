@@ -4158,7 +4158,7 @@ function drawBattle(ctx, B) {
   hudLag(B);
   for (const f of B.fighters) {
     if (out(f) || B.intro > 0) continue;
-    const fx = f.x * Z, x = Math.round(fx) - 7, y = Math.round(f.y * Z) - Math.round(f.tall * FINE / SCALE) - 4, ny = y - 3 - f.team * 6;
+    const fx = f.x * Z, x = Math.round(fx) - 7, y = Math.round(f.y * Z) - Math.round(f.tall * FINE / SCALE) - 4;
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - 0.5, y - 0.25, 16, 5);
     ctx.fillStyle = HUD_EDGE; ctx.fillRect(x - 1, y - 1, 16, 5);
     ctx.fillStyle = f.charge >= 100 ? '#ffd24a' : '#5c4020'; ctx.fillRect(x - 0.75, y - 0.75, 15.5, 4.5);      // a bronze rim, gold when he is charged

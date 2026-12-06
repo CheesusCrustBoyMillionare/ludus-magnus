@@ -1,18 +1,22 @@
 // Ludus Magnus test suite. Run from the project folder:
 //   node tools/test.js            everything (about two minutes; briefly opens the exe)
-//   node tools/test.js --quick    rule checks only (a few seconds)
+//   node tools/test.js --quick    rule checks only (about half a minute)
 //   node tools/test.js --no-exe   everything except launching the exe
+//   node tools/test.js --only province    only the rule checks with that in their names (a second or two)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { spawnSync } = require('child_process');
+const { RULES, rulesSource } = require('./rules');
 
 const root = path.join(__dirname, '..');
-const args = new Set(process.argv.slice(2));
-const quick = args.has('--quick'), noExe = quick || args.has('--no-exe');
+const argv = process.argv.slice(2), args = new Set(argv);
+const only = args.has('--only') ? String(argv[argv.indexOf('--only') + 1] || '').toLowerCase() : '';
+const quick = args.has('--quick') || !!only, noExe = quick || args.has('--no-exe');
 const failures = [];
-let passed = 0;
+let passed = 0, skipped = 0;
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 function test(name, fn) {
+  if (only && !name.toLowerCase().includes(only)) { skipped++; return; }
   const t0 = Date.now();
   try {
     const note = fn();
@@ -33,7 +37,7 @@ function game() {
     localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } },
   };
   vm.createContext(ctx);
-  vm.runInContext(['data', 'sim', 'jobs', 'wilds', 'combat', 'abilities'].map(f => read('js/' + f + '.js')).join('\n') + HELPERS, ctx);
+  vm.runInContext(rulesSource() + HELPERS, ctx);
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
 }
 // Helpers available inside the game context.
@@ -90,6 +94,13 @@ test('every drawing and screen function that is called exists somewhere', () => 
   for (const f in src) for (const m of src[f].matchAll(/(?<![.\w$])((?:vil|village|prov|draw|render|view|wild|yard|show|paint|camp|ability)[A-Z]\w*)\(/g)) { n++; assert(declared.has(m[1]), `${f} calls ${m[1]}(), which is not defined in any script`); }
   assert(n > 150, 'expected to find the calls, found ' + n);
   return n + ' calls checked';
+});
+
+test('nothing is left lying about: no global, local, button handler or style that nothing uses', () => {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'unused.js')], { encoding: 'utf8', maxBuffer: 1 << 24 });
+  const lines = (r.stdout || r.stderr || '').trim().split('\n');
+  assert(r.status === 0, lines.slice(0, 4).join('; ') + (lines.length > 5 ? '; ... (node tools/unused.js lists them all)' : ''));
+  return lines.pop().replace(/^unused: /, '');
 });
 
 test('page is stamped: every script and stylesheet address carries its current fingerprint', () => {
@@ -1188,7 +1199,7 @@ function drawingGame() {
     matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, removeEventListener() {}, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1 };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
-  for (const f of ['data', 'sim', 'jobs', 'wilds', 'combat', 'abilities', 'show', 'sfx', 'yard', 'places', 'village', 'province', 'lands']) vm.runInContext(read('js/' + f + '.js'), ctx, { filename: f + '.js' });
+  for (const f of RULES.concat('show', 'sfx', 'yard', 'places', 'village', 'province', 'lands')) vm.runInContext(read('js/' + f + '.js'), ctx, { filename: f + '.js' });
   // what the page gives them, which they only call: none of it is under test here
   vm.runInContext('var ui = { still: false }; var render = () => {}, save = () => {}, showEvent = () => {}, checkEnd = () => {}, ACTIONS = { landleave() {} }; var QUICK = ' + (quick ? 'true' : 'false') + ';' + HELPERS, ctx);
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
@@ -3035,7 +3046,7 @@ test('rival houses: at the greatest arena the best man of each trains on past th
 test('a place: he goes round what stands on its floor, never through it, and ends where he was sent', () => {
   const ctx = { console, Math, Date, assert, performance: { now: () => 0 }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
   vm.createContext(ctx);
-  vm.runInContext(['data', 'sim', 'jobs', 'wilds', 'combat', 'abilities', 'places'].map(f => read('js/' + f + '.js')).join('\n') + '\nvar ui = {}, YARD = { W: 590, H: 190, GY: 128 };', ctx);
+  vm.runInContext(rulesSource(['places']) + '\nvar ui = {}, YARD = { W: 590, H: 190, GY: 128 };', ctx);
   return vm.runInContext('(' + function () {
     newGame(); G.fac.stores = 3; G.jobs = [{}, {}];
     let seed = 7, ways = 0, bent = 0; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -3248,7 +3259,7 @@ test('the province: the rainbow stands still, and the one at the end of it runs 
   assert(lep.state === 'run', 'the bow fades: he goes whether anyone is near or not');
 });
 
-test('the province: bounties, foraging, scouting and regions made safe', () => game()(function () {
+test('the province: bounties, scouting and regions made safe', () => game()(function () {
   newGame(); G.tally.wins = 1; G.day = 6; while (G.roster.length < 4) G.roster.push(makeGladiator(30));
   const base = wildSites().length;
   // a bounty is posted, marked on the map, and is a place like any other
@@ -3270,13 +3281,8 @@ test('the province: bounties, foraging, scouting and regions made safe', () => g
   postBounty(); const old = G.bounty; G.day = old.until + 1;
   assert(!bountyLive() && wildSites().length === base, 'a bounty lapses after twenty days');
   assert(postBounty() && G.bounty !== old && bountyLive(), 'and another is posted');
-  // foraging: a day passes, coin comes in, little rest
   if (!G.field) wildEnter();
   G.roster.forEach(g => { g.injury = 0; g.fatigue = 50; g.hp = maxHp(g); });
-  const day0 = G.day, d1 = G.denarii, net = stipend() - upkeep();
-  const coin = campForage();
-  assert(coin > 0 && G.day === day0 + 1 && G.denarii === d1 + net + coin && G.field.note && G.field.note.day === G.day, 'a day foraging pays');
-  assert(G.roster.every(g => g.fatigue < 50 && g.fatigue > 30), 'and rests the men a little');
   // scouting: the fog lifts a long way round
   const seen0 = wildExplored(), day1 = G.day;
   campScout();
@@ -3692,6 +3698,6 @@ if (!noExe) {
   });
 }
 
-console.log(`\n${failures.length ? 'FAILED' : 'ALL PASSED'}: ${passed} passed, ${failures.length} failed${quick ? ' (quick run: balance and exe checks skipped)' : noExe ? ' (exe launch skipped)' : ''}`);
+console.log(`\n${failures.length ? 'FAILED' : 'ALL PASSED'}: ${passed} passed, ${failures.length} failed${only ? ` (only "${only}": ${skipped} other rule checks, and the balance and exe checks, skipped)` : quick ? ' (quick run: balance and exe checks skipped)' : noExe ? ' (exe launch skipped)' : ''}`);
 if (failures.length) console.log('Failed: ' + failures.join('; '));
 process.exit(failures.length ? 1 : 0);

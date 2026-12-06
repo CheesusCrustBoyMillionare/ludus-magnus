@@ -929,7 +929,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   if (E.snow > 0.03) { ctx.globalAlpha = 0.78 * E.snow; R(0, 122, 590, 22, '#eef3f9'); R(0, 172, 590, 18, '#eef3f9'); R(244, 152, 346, 20, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 174 + (i * 53) % 14, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
   E.wet(122);
   // ---- the house ----
-  const wall = '#d9c9a0', wallD = '#b8a67c', wallL = '#efe2bc', roof = '#8a5a32';
+  const wall = '#d9c9a0', wallD = '#b8a67c', roof = '#8a5a32';
   E.shade(252, 152, 222);
   R(252, 72, 222, 80, wall); R(252, 72, 222, 2, 'rgba(40,24,8,.25)'); R(sun > 0 ? 452 : 252, 72, 22, 80, wallD); R(252, 144, 222, 8, stone); R(252, 144, 222, 1, stoneL); for (let q = 0; q < 222; q += 16) R(252 + q + 7, 145, 1, 7, stoneD);
   for (let i = 0; i < 40; i++) { const u = wildHash(i, 1, 2302), v = wildHash(i, 2, 2303); R(256 + u * 210, 76 + v * 64, 4 + (i % 4) * 3, 1, i % 2 ? 'rgba(255,248,224,.3)' : 'rgba(120,96,56,.16)'); }                                                        // the plaster, patched
@@ -1154,7 +1154,7 @@ function beaconKeeper(f, T) {
     if (u < 1.5) return Object.assign(along([[0, 1.5, fire, door, { item: 'jar' }]], u), { light: 0 });
     if (u < 5.6) return { inside: true, light };
     if (u < 7.1) return Object.assign(along([[5.6, 7.1, door, fire]], u), { light: 1 }); }
-  if (scn.fireT !== undefined && T - scn.fireT < 14) { const u = T - scn.fireT, from = [372, 166]; return u < 1.2 && !f.lit ? P(fire[0], fire[1], -1, jar) : Object.assign(P(fire[0], fire[1], -1, f.lit ? {} : jar), { beckon: f.lit && u < 8 }); }      // the school at his fire: he is at it too, and, if he has cause to be glad of them, waving them down
+  if (scn.fireT !== undefined && T - scn.fireT < 14) { const u = T - scn.fireT; return u < 1.2 && !f.lit ? P(fire[0], fire[1], -1, jar) : Object.assign(P(fire[0], fire[1], -1, f.lit ? {} : jar), { beckon: f.lit && u < 8 }); }      // the school at his fire: he is at it too, and, if he has cause to be glad of them, waving them down
   const p = f.lit ? along([[0, 0.3, fire, null, {}], [0.3, 0.38, fire, [344, 161]], [0.38, 0.58, [344, 161], null, { count: true }], [0.58, 0.68, [344, 161], [392, 163]], [0.68, 0.84, [392, 163], null, { d: 1, up: true }], [0.84, 1, [392, 163], fire]], (T * 0.04) % 1)
     : along([[0, 0.5, fire, null, jar], [0.5, 0.58, fire, [374, 165], jar], [0.58, 0.9, [374, 165], null, Object.assign({ d: 1, peer: true }, jar)], [0.9, 1, [374, 165], fire, jar]], (T * 0.045) % 1);
   if (!p.moving && me && Math.hypot(me.x - p.x, (me.y - p.y) * 1.5) < 110) { p.d = me.x > p.x ? 1 : -1; p.peer = p.up = p.count = false; }
@@ -1184,7 +1184,7 @@ LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
   } };
 PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = beaconFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
-  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', seaD = '#2f5878', stone = '#b5ad9c', stoneD = '#8f8a80', stoneL = '#d2cab8', wood = '#8a6a3a', woodD = '#5e4426';
+  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', stone = '#b5ad9c', stoneD = '#8f8a80', stoneL = '#d2cab8', wood = '#8a6a3a', woodD = '#5e4426';
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: the school just sat down at the fire, the beacon just to be lit
   const scn = (() => { const s = landOn(); return s && s.name === BEACON.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   if (scn && !still) { if (scn.usedWas === false && f.used) scn.fireT = T; if (scn.litWas === false && f.lit) scn.litT = T; }
@@ -1304,7 +1304,7 @@ LAND_SCENES[WRECK.name] = { key: 'land_wreck', facts: wreckFacts,
       if (sc.jarsT !== undefined) { const u = now - sc.jarsT; if (u < 4.5) return WRECK_JARS; if (u < 10) return WRECK_MULE; }
       return sc.pickT !== undefined && (sc.pickEnd === undefined || now < sc.pickEnd) ? WRECK_PICK : null; } },
   spots(f) {
-    const out = [], st = landUseState(WRECK.name);
+    const out = [];
     if (f.tale && f.crew) out.push({ id: 'tale', name: 'Speak to their captain', box: [320, 132, 346, 176], at: [312, 180], mark: [333, 128], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 580, 186] : [402, 140, 430, 166], at: f.errand.kind === 'errand_fight' ? [490, 186] : [416, 172], mark: f.errand.kind === 'errand_fight' ? [520, 134] : [416, 134], go: () => landMeet(f.errand) });
     if (f.crew && !f.tale) out.push({ id: 'captain', name: "The wreckers' captain", box: [320, 132, 346, 176], look: f.dark ? 'He nods to you as to a man he has done business with. Your men do not like being nodded to.' : f.t.bought ? 'He is still laughing. He has your money, and he knows where the oil is going.' : 'A cutlass, a good coat that was made for somebody else, and four men. He counts yours as you come up the sand.' });
@@ -1467,7 +1467,7 @@ LAND_SCENES[OLD_ARENA.name] = { key: 'land_arena_old', facts: arenaFacts,
 PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = arenaFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night;
   const stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#b5aa94', stoneDD = '#8f8876', sandC = '#cbbd8c', sandD = '#b3a474', sandL = '#ddd0a2', green = ['#6f9a48', '#7a9446', '#8a8444', '#7a785a'][SE];
-  const scn = (() => { const s = landOn(); return s && s.name === OLD_ARENA.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const scn = (() => { const s = landOn(); return s && s.name === OLD_ARENA.name ? s : null; })();
   // what the place remembers while it is looked at: the last fight just called for (showT; showAll: with every man), a day's training just begun (trainT)
   if (scn && !still) { if (scn.openWas === true && f.held && scn.showT === undefined) { scn.showT = T; scn.showAll = !!(scn.told && /whole day of games/.test(scn.told.html)); } if (scn.usedWas === false && f.used) scn.trainT = T; }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
@@ -1770,7 +1770,7 @@ LAND_SCENES[FORT.name] = { key: 'land_fort', facts: fortFacts,
     return out;
   } };
 PLACE_SCENES.land_fort = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = fortFacts(), sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = fortFacts(), still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const earth = '#b8a47a', earthD = '#a08c62', earthL = '#cbb88e', wood = '#7a5a34', woodD = '#5a4326', woodL = '#94703f', red = '#a8261c';
   const scn = (() => { const s = landOn(); return s && s.name === FORT.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: Sulca just found out (marched off, marchT; or only found out, loose), a day's drill just begun (drillT)
@@ -1817,7 +1817,7 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
   people.push([173, () => { const st = !still && Math.sin(T * 3) > 0; E.P(488, 174, -1, { tunic: '#8a8a7a', apron: '#e8e2d2', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'ladle' }); if (st) R(476, 162, 2, 1, '#e8e0d0'); }]);                                                                 // the cook, at his pot
   if (f.errand && !landWaiting(E, people, f.errand) && f.errand.kind !== 'errand_fight') people.push([178, () => { soldier(520, 178, -1, { shield: false }); R(512, 156, 5, 6, '#f2ecd8'); R(512, 156, 5, 1, '#c9c0aa'); }]);      // an optio with a tablet, sent to find the school
   people.push(...landParty(E, { from: 0, mule: [40, 176], lanista: [140, 182],
-    pose: (x, y, d, look) => { const i = FORT_RANK.findIndex(p => p[0] === x && p[1] === y); if (drilling) landSpar(E, x, y, d, look, 0); else E.P(x, y, d, look); },
+    pose: (x, y, d, look) => { if (drilling) landSpar(E, x, y, d, look, 0); else E.P(x, y, d, look); },
     at: [[118, 180], [100, 187], [82, 181], [64, 188], [128, 189], [46, 184], [108, 173], [30, 188]], rest: null }));
   people.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
   { const spots = LAND_SCENES[FORT.name].spots(f); landMarks(E, spots); landHover(E, spots); }
@@ -1951,7 +1951,7 @@ LAND_SCENES[DROWNED.name] = { key: 'land_drowned', facts: drownedFacts,
     return out;
   } };
 PLACE_SCENES.land_drowned = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = drownedFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = drownedFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const frozen = SE === 3, water = frozen ? '#7e949c' : '#2e4842', waterL = frozen ? '#8ea4ac' : '#3d5a52', waterH = frozen ? '#c8d8de' : '#587a78', stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#a8a290', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#5f8a3a';
   const scn = (() => { const s = landOn(); return s && s.name === DROWNED.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: the bell just cut down (cutT), or just promised to another hour (ringT), a coin just thrown (coinT), an office or the names just begun (hearT)
@@ -2558,7 +2558,7 @@ LAND_SCENES[BURNT.name] = { key: 'land_burnt', facts: burntFacts,
     return out;
   } };
 PLACE_SCENES.land_burnt = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = burntFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = burntFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const ash = '#8a8478', ashL = '#b5aea4', ashD = '#5a544c', char = '#1c1612', charL = '#3a322a', wallC = '#4a443a', wallL = '#6a645c';
   const scn = (() => { const s = landOn(); return s && s.name === BURNT.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: the school set to dig with him (digT), Rufio just gone his way (goT; joined: with the school), the ash just searched or the grave stood at (seekT)
@@ -2566,7 +2566,7 @@ PLACE_SCENES.land_burnt = { wild: true, draw(E) {
     if (scn.usedWas === false && f.used) { scn.seekT = T; scn.seekEnd = undefined; }
     if (scn.seekT !== undefined && scn.seekEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.seekT > 9) scn.seekEnd = T + 7; } }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
-  const digU = scn && scn.digT !== undefined ? T - scn.digT : 99, goU = scn && scn.goT !== undefined ? T - scn.goT : 99, digging = digU < 12, seeking = !!scn && scn.seekT !== undefined && (scn.seekEnd === undefined || T < scn.seekEnd);
+  const digU = scn && scn.digT !== undefined ? T - scn.digT : 99, goU = scn && scn.goT !== undefined ? T - scn.goT : 99, digging = digU < 12;
   const FIN = 2.6, finishing = (f.gone || f.oath) && goU < FIN;      // (he finishes the last of them before he will go anywhere)
   const done = f.graves && !digging && !finishing;      // (the graves are filled once the digging is over)
   // (and the man who has sworn walks from the grave to his place in the file: he is kept out of it until he has finished, and then begins from where he dug)
@@ -2655,8 +2655,8 @@ LAND_SCENES[FISHERS.name] = { key: 'land_fishers', facts: fishersFacts,
     return out;
   } };
 PLACE_SCENES.land_fishers = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = fishersFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
-  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58', thatch = '#b89a50', thatchD = '#94783a';
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = fishersFacts(), sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
+  const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58', thatch = '#b89a50', thatchD = '#94783a';
   const scn = (() => { const s = landOn(); return s && s.name === FISHERS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   const fishing = f.out && night < 0.55 && !(wx.rain > 0.5), up = f.out ? (fishing ? 1 : 4) : f.carted ? 3 : 4;      // (how many are on the beach just now)
   // ---- the sea ----
@@ -2752,7 +2752,7 @@ LAND_SCENES[WHALE.name] = { key: 'land_whale', facts: whaleFacts,
     return out;
   } };
 PLACE_SCENES.land_whale = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = whaleFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = whaleFacts(), sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
   const sand = '#dccfa6', sandD = '#c0ae80', sandL = '#eee2bc', sea = '#3d6d92', bone = '#e8e2d0', boneL = '#f8f4e8', boneD = '#b8b09a', boneDD = '#8f8876', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58';
   const scn = (() => { const s = landOn(); return s && s.name === WHALE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: the jawbone just to go back (liftT), the rest just to be loaded (loadT), the plaster just agreed (castT), a sliver just taken (takeT)
@@ -2967,7 +2967,7 @@ LAND_SCENES[WOLFSTONE.name] = { key: 'land_wolf', facts: wolfFacts,
     return out;
   } };
 PLACE_SCENES.land_wolf = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = wolfFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = wolfFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const grass = ['#7a9a4c', '#829448', '#8a824a', '#767a5a'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.14), st = '#8a8a86', stL = '#a8a8a2', stD = '#66665f', stDD = '#4a4a46', dark = '#2a241e', boneC = '#efe8d8', moss = ['#6f8a5a', '#8aa06a', '#5a7248'], wood = '#8a6a3a';
   const scn = (() => { const s = landOn(); return s && s.name === WOLFSTONE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: the dog just to come away (awayT), bread just left him (breadT), meat just left at the stone (meatT)
@@ -3085,8 +3085,8 @@ LAND_SCENES[KILN.name] = { key: 'land_kiln', facts: kilnFacts,
     return out;
   } };
 PLACE_SCENES.land_kiln = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = kilnFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], turfD = shade(turf, 0.8), turfL = '#c3ba8c', K1 = '#b8ab94', K2 = '#a39a84', K3 = '#8f8676', KL = '#d8cdb6', KD = '#6d6658', lime = '#f0ece0', white = '#ffffff', dust = '#ddd5bd', wood = '#6b4f2c', woodL = '#8a6a3a';
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = kilnFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const turf = ['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], turfL = '#c3ba8c', K1 = '#b8ab94', K2 = '#a39a84', K3 = '#8f8676', KL = '#d8cdb6', KD = '#6d6658', lime = '#f0ece0', white = '#ffffff', dust = '#ddd5bd', wood = '#6b4f2c', woodL = '#8a6a3a';
   const scn = (() => { const s = landOn(); return s && s.name === KILN.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   const fire = f.out ? 0 : f.open ? 0.4 : 1, fl = still ? 0 : Math.sin(T * 9) > 0 ? 1 : 0, lit = night > 0.4;
   // ---- the Quarry Hills ----
@@ -3192,7 +3192,7 @@ LAND_SCENES[QUARRY.name] = { key: 'land_quarry', facts: quarryFacts,
     return out;
   } };
 PLACE_SCENES.land_quarry = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = quarryFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = quarryFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night;
   const W0 = '#f1ead6', W1 = '#e2d9c0', W2 = '#cfc5a8', W3 = '#b9ae90', W4 = '#9c9278', W5 = '#7f775f', W6 = '#6f6a5c', TURF = [['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], '#c3ba8c', '#7c7550'], v = (q, k) => wildHash(q, 16, 3800 + k), wood = '#6b4f2c', woodL = '#8a6a3a', woodD = '#4a3620';
   const scn = (() => { const s = landOn(); return s && s.name === QUARRY.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: the face just split (breakT), stone just to be lifted (liftT)
@@ -3200,7 +3200,7 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
     if (scn.usedWas === false && f.used) { scn.liftT = T; scn.liftEnd = undefined; }
     if (scn.liftT !== undefined && scn.liftEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.liftT > 9) scn.liftEnd = T + 8; } }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
-  const breakU = scn && scn.breakT !== undefined ? T - scn.breakT : 99, lifting = !!scn && scn.liftT !== undefined && (scn.liftEnd === undefined || T < scn.liftEnd), working = !f.idle && night < 0.5 && !(wx.rain > 0.5);
+  const breakU = scn && scn.breakT !== undefined ? T - scn.breakT : 99, working = !f.idle && night < 0.5 && !(wx.rain > 0.5);
   // ---- the hill it was cut from, standing behind and to either side ----
   R(0, 122, 590, 68, TURF[0]);
   for (let i = 0; i < 110; i++) { const fr = (i + 1) / 110, hw = Math.round(270 * Math.pow(fr, 0.42) + (v(i, 3) - 0.5) * 6), cx = 300 + Math.round((v(i >> 2, 4) - 0.5) * 4), lw = Math.round(hw * 0.75); R(cx - hw, 26 + i, hw + lw, 1, i < 4 ? TURF[1] : TURF[0]); R(cx + lw, 26 + i, hw - lw, 1, TURF[2]); if (i % 3 === 1) R(cx - hw + Math.floor(v(i, 5) * hw * 1.5), 26 + i, 6 + Math.floor(v(i, 6) * 12), 1, v(i, 7) > 0.5 ? TURF[1] : TURF[2]); }
@@ -3225,7 +3225,7 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
   { const fx = 452, fy = 100, lit2 = W2, dk = W6, bk = '#4f4a3e';
     R(fx - 2, fy - 2, 38, 62, W3); R(fx - 2, fy - 2, 38, 1, W2); R(fx - 2, fy - 2, 1, 62, W2);                                                                    // where the block fell away: a fresh, paler scar
     if (f.round) { R(fx - 6, fy - 4, 3, 66, bk); R(fx + 37, fy - 4, 3, 66, bk); R(fx - 6, fy - 6, 46, 3, bk); }                                                    // (cut clear, a door's width either side)
-    const top = !(f.broken && breakU > 0.4), low = !(f.broken && breakU > 0.4);
+    const low = !(f.broken && breakU > 0.4);
     R(fx + 4, fy + 2, 26, 3, lit2); R(fx + 2, fy + 5, 30, 8, W3); R(fx + 4, fy + 4, 26, 1, W2);                                                                    // the brow
     R(fx + 5, fy + 13, 9, 2, dk); R(fx + 20, fy + 13, 9, 2, dk); R(fx + 5, fy + 15, 9, 1, lit2); R(fx + 20, fy + 15, 9, 1, lit2); R(fx + 4, fy + 11, 11, 1, bk); R(fx + 19, fy + 11, 11, 1, bk);      // the eyes, closed
     R(fx + 15, fy + 13, 4, 14, W3); R(fx + 15, fy + 13, 1, 14, lit2); R(fx + 18, fy + 14, 1, 13, dk); R(fx + 13, fy + 26, 8, 2, dk);                                 // the nose
@@ -3320,8 +3320,8 @@ LAND_SCENES[WINEPRESS.name] = { key: 'land_press', facts: pressFacts,
     return out;
   } };
 PLACE_SCENES.land_press = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = pressFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
-  const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), stone = '#b8ab94', stoneL = '#d8cdb6', stoneD = '#8f8676', must = '#7a2a4a', mustL = '#9a3a5a', wood = '#6b4f2c', woodL = '#94703f', woodD = '#5a4326', leaf = SE === 3 ? '#7a6a4a' : SE === 2 ? '#8a8a3a' : '#557a36';
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = pressFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night;
+  const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], stone = '#b8ab94', stoneL = '#d8cdb6', stoneD = '#8f8676', must = '#7a2a4a', mustL = '#9a3a5a', wood = '#6b4f2c', woodL = '#94703f', woodD = '#5a4326', leaf = SE === 3 ? '#7a6a4a' : SE === 2 ? '#8a8a3a' : '#557a36';
   const scn = (() => { const s = landOn(); return s && s.name === WINEPRESS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   const work = night < 0.5 && SE !== 3, home = !(f.supper && night > 0.3), bees = night < 0.55 && SE !== 3 && !(wx.rain > 0.3);
   // ---- the vines it serves, behind: row on row ----
@@ -3421,7 +3421,7 @@ LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
     return out;
   } };
 PLACE_SCENES.land_bees = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = beeFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = beeFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const grass = ['#8ab050', '#92a84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), straw = '#d9b060', strawL = '#e6c478', strawD = '#b89040', wood = '#7a5a34', woodL = '#a8834a', woodD = '#5e4426', FL = ['#b9a0e0', '#f2e6a0', '#e8a0c0', '#f4f4f0', '#9a7ad0'];
   const scn = (() => { const s = landOn(); return s && s.name === BEEGARDEN.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   const bloom = SE !== 3, bees = night < 0.55 && bloom && !(wx.rain > 0.3), evening = f.supper && night > 0.3 && night < 0.9;
@@ -3512,7 +3512,7 @@ LAND_SCENES[STILTS.name] = { key: 'land_stilts', facts: stiltsFacts,
     return out;
   } };
 PLACE_SCENES.land_stilts = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = stiltsFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = stiltsFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const frozen = SE === 3, water = frozen ? '#7e949c' : '#2e4842', waterL = frozen ? '#8ea4ac' : '#3d5a52', waterH = frozen ? '#c8d8de' : '#587a78', leg = '#4a4038', legD = '#3a322a', plat = '#6b5a44', platL = '#8a7a5a', wall = '#8a7a5a', wallL = '#a39270', roof = '#6a5a3a', roofL = '#8a7a52', roofD = '#544628', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#6a7a3a', reedL = SE >= 2 ? '#a8965a' : '#8a9a4a';
   const scn = (() => { const s = landOn(); return s && s.name === STILTS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: eel just traded for (eelT)
@@ -3619,8 +3619,8 @@ LAND_SCENES[BOGOAK.name] = { key: 'land_bogoak', facts: bogFacts,
     return out;
   } };
 PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = bogFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
-  const water = '#2e4842', waterL = '#3d5a52', waterH = '#587a78', oak = '#3a322a', oakL = '#57493c', oakD = '#241e18', mossC = '#7a8a6a', mossD = '#5f6f52', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', peat = '#3a2e22', peatL = '#4a3e2c', green = ['#5a7a3a', '#4a6a34', '#7a8a4a'];
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = bogFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const water = '#2e4842', waterL = '#3d5a52', oak = '#3a322a', oakL = '#57493c', oakD = '#241e18', mossC = '#7a8a6a', mossD = '#5f6f52', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', peat = '#3a2e22', peatL = '#4a3e2c', green = ['#5a7a3a', '#4a6a34', '#7a8a4a'];
   const scn = (() => { const s = landOn(); return s && s.name === BOGOAK.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: a grave just to be dug for him (digT), the ring just to be cut from him or the peat just to be put back over him (endT), peat just cut or the grave just stood at (cutT)
   if (scn && !still) { if (scn.openWas === true && f.buried) scn.digT = T; if (scn.openWas === true && (f.torc || f.kept)) scn.endT = T; if (scn.usedWas === false && f.used) { scn.cutT = T; scn.cutEnd = undefined; }
@@ -3727,7 +3727,7 @@ LAND_SCENES[AQUEDUCT.name] = { key: 'land_aqueduct', facts: aquaFacts,
     return out;
   } };
 PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = aquaFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = aquaFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), S1 = '#c9c2ae', SL = '#e4dfcd', SD = '#a39a84', S2 = '#d8d2c0', S3 = '#b5ad9c', SDD = '#8f8676', ivy = SE === 3 ? '#5a6a44' : '#5f8f3a', wat = '#6fa8c8', watL = '#9ccbe8', wood = '#6b4f2c', woodL = '#94703f';
   const scn = (() => { const s = landOn(); return s && s.name === AQUEDUCT.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   const day = night < 0.5, lit = night > 0.4;
@@ -3827,13 +3827,13 @@ LAND_SCENES[WATERFALL.name] = { key: 'land_fall', facts: fallFacts,
     return out;
   } };
 PLACE_SCENES.land_fall = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = fallFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = fallFacts(), still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const LIT = '#a2aab4', MID = '#7d8692', DARK = '#646c78', DEEP = '#4a515c', BLK = '#2f343c', W1 = '#9ccbe8', W2 = '#d8ecf6', W3 = '#7fb6d8', jg = (i, k) => wildHash(i, 41, 4200 + k);
-  const scn = (() => { const s = landOn(); return s && s.name === WATERFALL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const scn = (() => { const s = landOn(); return s && s.name === WATERFALL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null;
   // what the place remembers while it is looked at: the fall just to be stood under (underT)
   if (scn && !still) { if (scn.usedWas === false && f.used) { scn.underT = T; scn.underEnd = undefined; } if (scn.underT !== undefined && scn.underEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.underT > 9) scn.underEnd = T + 8; } }
   if (scn) scn.usedWas = !!f.used;
-  const under = !!scn && scn.underT !== undefined && (scn.underEnd === undefined || T < scn.underEnd), lit = night > 0.4, day = (1 - night) * (1 - (wx.over || 0) * 0.7);
+  const lit = night > 0.4, day = (1 - night) * (1 - (wx.over || 0) * 0.7);
   // ---- the mountain: its face, from the foot of it ----
   const CX = 306;
   for (let i = 0; i < 166; i++) { const fr = (i + 1) / 166, half = Math.max(1, Math.round(300 * Math.pow(0.34 + fr * 0.66, 1.3) + (jg(i, 1) - 0.5) * (4 + fr * 10))), px = Math.round(CX + 10 * (1 - fr)), yy = i, snL = i < 20 + Math.round((jg(i, 2) - 0.5) * 8), snR = i < 12 + Math.round((jg(i, 3) - 0.5) * 6);
@@ -4100,13 +4100,13 @@ LAND_SCENES[COLUMNS.name] = { key: 'land_columns', facts: columnsFacts,
     return out;
   } };
 PLACE_SCENES.land_columns = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = columnsFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = columnsFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night;
   const turf = ['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], turfL = '#c3ba8c', M0 = '#ffffff', M1 = '#f8f6ee', M2 = '#e8e4d8', M3 = '#d8d4c6', M4 = '#c4bfae', M5 = '#b8b2a0', Q1 = '#e2d9c0', Q2 = '#cfc5a8', Q3 = '#b9ae90', Q4 = '#9c9278', wood = '#6b4f2c', woodL = '#94703f';
   const scn = (() => { const s = landOn(); return s && s.name === COLUMNS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: wrestling just begun (wrestT)
   if (scn && !still) { if (scn.usedWas === false && f.used) { scn.wrestT = T; scn.wrestEnd = undefined; } if (scn.wrestT !== undefined && scn.wrestEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.wrestT > 9) scn.wrestEnd = T + 10; } }
   if (scn) scn.usedWas = !!f.used;
-  const wrestling = !!scn && scn.wrestT !== undefined && (scn.wrestEnd === undefined || T < scn.wrestEnd), day = night < 0.5;
+  const day = night < 0.5;
   // ---- the hills, and the bed of rock with one still lying in it uncut ----
   R(0, 122, 590, 68, turf);
   for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.013 + 0.5) * 7 + Math.sin(x * 0.05) * 2); R(x, 122 + h - 8, 4, 11, turfL); R(x, 122 + h - 8, 4, 1, shade(turfL, 1.1)); }
@@ -4187,7 +4187,7 @@ LAND_SCENES[COLOSSUS.name] = { key: 'land_colossus', facts: colossusFacts,
     return out;
   } };
 PLACE_SCENES.land_colossus = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = colossusFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = colossusFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const grass = ['#86b050', '#8ea84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), S1 = '#c9c3ae', SL = '#e4dfcd', S2 = '#d8d2c0', S3 = '#b5af9b', S4 = '#a8a290', S5 = '#8f8a78', SD = '#6d6858', LI = ['#9aa85a', '#c9b860', '#7a8a4a'], gr = '#6f9a48';
   const scn = (() => { const s = landOn(); return s && s.name === COLOSSUS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: a day's drill just begun (drillT)
@@ -4283,7 +4283,7 @@ LAND_SCENES[BARROW.name] = { key: 'land_barrow', facts: barrowFacts,
     return out;
   } };
 PLACE_SCENES.land_barrow = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = barrowFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = barrowFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), G1 = ['#6c9246', '#74903f', '#8a8440', '#70745a'][SE], G2 = ['#648a40', '#6c883a', '#827c3a', '#686c52'][SE], GL = ['#86ac58', '#8eaa52', '#a49c52', '#868a6c'][SE], GD = ['#4f7434', '#557230', '#686230', '#525642'][SE], S1 = '#a8a290', SL = '#cfc9b6', SD = '#6d6858', S2 = '#b8b2a0', S3 = '#8f8876';
   const scn = (() => { const s = landOn(); return s && s.name === BARROW.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: wine just to be poured (pourT)
@@ -4373,7 +4373,7 @@ LAND_SCENES[BATTLEFIELD.name] = { key: 'land_battle', facts: battleFacts,
     return out;
   } };
 PLACE_SCENES.land_battle = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = battleFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = battleFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const grass = ['#86b050', '#8ea84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), wood = '#6b4f2c', grey = '#8a8474', iron = '#c1c7cc', rust = '#8f6a4a', bone = '#e8e2d2', S1 = '#a8a290', SL = '#cfc9b6', S2 = '#b8b2a0', pop = ['#c23b2e', '#d8382a'];
   const scn = (() => { const s = landOn(); return s && s.name === BATTLEFIELD.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: a day's gleaning just begun (gleanT)
@@ -4462,9 +4462,9 @@ LAND_SCENES[EAGLEROCK.name] = { key: 'land_eagle', facts: eagleFacts,
     return out;
   } };
 PLACE_SCENES.land_eagle = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = eagleFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = eagleFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const LIT = '#a2aab4', DARK = '#646c78', MID = '#8a929c', LED = '#c8ced6', CRK = '#4a515c', turf = ['#8a9a5e', '#8e9658', '#8e8a56', '#80826a'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), jg = (i, k) => wildHash(i, 5, 4800 + k);
-  const scn = (() => { const s = landOn(); return s && s.name === EAGLEROCK.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const scn = (() => { const s = landOn(); return s && s.name === EAGLEROCK.name ? s : null; })();
   // what the place remembers while it is looked at: the climb just begun (climbT)
   if (scn && !still) { if (scn.usedWas === false && f.used) { scn.climbT = T; scn.climbEnd = undefined; } if (scn.climbT !== undefined && scn.climbEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.climbT > 9) scn.climbEnd = T + 13; } }
   if (scn) scn.usedWas = !!f.used;
@@ -4554,10 +4554,9 @@ LAND_SCENES[CAUSEWAY.name] = { key: 'land_causeway', facts: causewayFacts,
     return out;
   } };
 PLACE_SCENES.land_causeway = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = causewayFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = causewayFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const frozen = SE === 3, water = frozen ? '#7e949c' : '#2e4842', waterL = frozen ? '#8ea4ac' : '#3d5a52', waterH = frozen ? '#c8d8de' : '#587a78', ST1 = '#9a8866', ST2 = '#a89878', STL = '#c4b490', pile = '#4a4038', rope = '#8a7a5a', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#6a7a3a', reedL = SE >= 2 ? '#a8965a' : '#8a9a4a';
-  const scn = (() => { const s = landOn(); return s && s.name === CAUSEWAY.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
-  const lit = night > 0.35, fl = still ? 0 : Math.sin(T * 9) > 0 ? 1 : 0, day = night < 0.6;
+  const lit = night > 0.35, fl = still ? 0 : Math.sin(T * 9) > 0 ? 1 : 0;
   // ---- the marsh ----
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 4901); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
   R(0, 122, 590, 48, water); for (let y = 124; y < 170; y += 5) R(0, y, 590, 1, waterL);
@@ -4638,7 +4637,7 @@ LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
     return out;
   } };
 PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = charcoalFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = charcoalFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const grass = ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], C1 = '#3a342c', C2 = '#4a443a', C3 = '#2a2620', C4 = '#241f1a', turfC = SE === 3 ? '#5a5a44' : '#5a6a3a', wood = '#7a5a34', woodL = '#94703f', woodD = '#5e4426', cut = '#c9a763', ember = '#e2702a';
   const scn = (() => { const s = landOn(); return s && s.name === CHARCOAL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   const lit = night > 0.4, fl = still ? 0 : Math.sin(T * 9) > 0 ? 1 : 0;
@@ -4720,7 +4719,7 @@ LAND_SCENES[LODGE.name] = { key: 'land_lodge', facts: lodgeFacts,
     return out;
   } };
 PLACE_SCENES.land_lodge = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = lodgeFacts(), SE = E.season, sun = sceneSun, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = lodgeFacts(), SE = E.season, still = typeof ui !== 'undefined' && ui.still, night = sky.night, gust = wx.gust || 0;
   const grass = ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], L1 = '#7a5a34', L2 = '#5e4426', LL = '#94703f', LE = '#b8904f', RF = '#5a4a3a', RFL = '#7a6a52', RFD = '#4a3c2e', pole = '#6b4f2c', bone = '#e8e2d2';
   const scn = (() => { const s = landOn(); return s && s.name === LODGE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   // what the place remembers while it is looked at: game just bought (gameT)

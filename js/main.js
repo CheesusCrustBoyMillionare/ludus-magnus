@@ -1,7 +1,7 @@
 'use strict';
 // Interface: screens, modals, and the arena overlay.
 
-const ui = { tab: 'ludus', sel: null, picks: {}, wagers: {}, cpicks: {}, cterms: {}, qwith: {}, dtab: 'stats', noyard: false };
+const ui = { tab: 'ludus', sel: null, picks: {}, wagers: {}, cpicks: {}, cterms: {}, dtab: 'stats', noyard: false };
 // In a fight the player fights as one of his men with his own hands, unless he has said he would sooner watch (ui.watch).
 // That takes a keyboard: on a thing with only a finger to point with, watching is how it begins.
 ui.watch = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
@@ -716,7 +716,6 @@ function setVol(kind, v, from) {
   if (kind !== 'music' && $('#muteBtn')) paintSpeed();
 }
 
-const TAB_KEYS = ['ludus', 'arena', 'contracts', 'rivals', 'market', 'smith', 'facilities', 'patrons', 'chronicle'];
 // The screens are reached on foot now (see village.js); all that is left to do here is hide or show the school picture.
 // In one of the four places outside the walls the town is not shown at all: the picture of the place is given the room
 // of both (the 'out' class: see style.css), and Leave in its corner is the way out, since there is no map of the town to
@@ -922,7 +921,6 @@ function abilityBlock(g) {
 function gladDetail(g) {
   const c = CLASSES[g.cls];
   if (!DTABS.some(t => t[0] === ui.dtab)) ui.dtab = 'stats';
-  const tac = Object.entries(TACTICS).map(([k, t]) => `<option value="${k}" ${g.tactic === k ? 'selected' : ''}>${t.name}</option>`).join('');
   const pages = {
     stats: () => `<div class="today"><span class="lbl">This week</span><div>${todayNote(g)}</div></div>
       ${statRows(g)}<hr class="sep">${traitList(g)}<hr class="sep">
@@ -1087,7 +1085,7 @@ function questsHtml() {
   return `<div class="subhead"${tip('Townspeople with work of their own wait at the fountain in the square. Click one of them on the town map to hear what they want. A quest you accept is marked on the province map, out through the east gate. You can have three quests at a time.')}><span>Quests</span><small>${errands().length} of 3 taken on${G.questsDone ? ` &middot; ${G.questsDone} done` : ''}</small><button class="mini" data-act="quests">Open the quests window</button></div><div class="panel list oneline">${paying}${mine}${waiting}</div>`;
 }
 function viewContracts() {
-  const c = keepSel('csel', G.contracts), dg = daysToGames(), dm = daysToMarket(), free = G.roster.filter(canSend).length, gone = G.roster.filter(g => g.away).length, asked = G.contracts.find(x => x.asked);
+  const c = keepSel('csel', G.contracts), dm = daysToMarket(), free = G.roster.filter(canSend).length, gone = G.roster.filter(g => g.away).length, asked = G.contracts.find(x => x.asked);
   const rows = G.contracts.map(x => {
     const D = CONTRACTS[x.type], b = bestTeam(x);
     return lrow('csel', x.id,
@@ -1172,8 +1170,6 @@ function lastGames() {
 const might = g => Math.round(power(g));
 
 function boutCard(b) {
-  const D = DIFF[b.diff];
-  const kind = ['Duel', 'Pairs', 'Melee', 'Melee', 'Melee'][b.size - 1];
   const them = boutEnemies(b).slice().sort((x, y) => power(y) - power(x)), one = them.length === 1 && !them[0].beast ? them[0] : null;
   const foes = them.map(e => e.beast
     ? `<div class="lrow foe" style="cursor:default"><div class="grow"><span class="t">${e.name}</span><small>a beast: it never yields, and never spares a man</small></div><span class="end num"${tip('power')}>${might(e)}</span></div>`
@@ -1326,7 +1322,7 @@ function fitNotes(m) {
 
 function viewMarket() {
   const A = G.auction && !G.auction.won ? G.auction : null, lot = A && !A.done ? A.g : null;
-  const full = G.roster.length >= capacity(), g = keepSel('msel', (lot ? [lot] : []).concat(G.market)), scout = staffLvl('scout'), dg = daysToMarket(), free = capacity() - G.roster.length;
+  const g = keepSel('msel', (lot ? [lot] : []).concat(G.market)), scout = staffLvl('scout'), dg = daysToMarket(), free = capacity() - G.roster.length;
   const bgChip = m => m.bg && BACKGROUNDS[m.bg] && BACKGROUNDS[m.bg].name ? `<span class="chip"${tip(BACKGROUNDS[m.bg].desc)}>${BACKGROUNDS[m.bg].name}</span>` : '';
   const skills = m => STATS.map(k => `<span class="sk"${tip(`${STAT_NAMES[k]} ${m.stats[k]}`)}>${ic(k)}<b class="num">${m.stats[k]}</b></span>`).join('');
   const rows = G.market.map(m => {
@@ -1494,23 +1490,6 @@ function viewFacilities() {
   </div>`;
 }
 
-function staffSection() {
-  const mine = Object.entries(STAFF_ROLES).map(([k, r]) => {
-    const s = G.staff[k];
-    return `<div class="panel"><h3>${r.name}</h3>${s
-      ? `<div>${s.name} <span class="dim">&middot; ${STAFF_GRADES[s.skill]}</span></div><p style="font-size:14px">${r.desc(s.skill)}</p>
-         <div class="row"><span class="num dim">${s.wage} denarii/week</span><button data-act="fire" data-v="${k}">Dismiss</button></div>`
-      : `<p class="dim">Post vacant.</p><p class="dim" style="font-size:13px">${r.desc(1)}</p>`}</div>`;
-  }).join('');
-  const hall = G.hires.map(h => `<div class="panel"><h3>${h.name} <small>${STAFF_GRADES[h.skill]} ${STAFF_ROLES[h.role].name.toLowerCase()}</small></h3>
-      <p style="font-size:14px">${STAFF_ROLES[h.role].desc(h.skill)}</p>
-      <div class="row"><span class="num dim">${h.wage} denarii/week</span>
-      <button class="primary" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}>${G.staff[h.role] ? 'Replace' : 'Hire'} &mdash; ${h.fee} denarii</button></div></div>`).join('');
-  return `<h2>Staff</h2><div class="cards">${mine}</div>
-    <h2 style="margin-top:20px">Hiring hall <small>new faces every market week</small></h2>
-    <div class="cards">${hall || '<div class="panel dim">No one is looking for work.</div>'}</div>`;
-}
-
 function ledger() {
   const fed = G.roster.filter(g => !g.away).length, each = Math.max(1, RATIONS[G.ration].cost - (boon('grain') ? 1 : 0));
   const cell = v => `<b class="num ${v < 0 ? 'bad' : v > 0 ? 'good' : 'dim'}">${v > 0 ? '+' : ''}${v}</b>`;
@@ -1637,7 +1616,6 @@ const feudWord = g => g >= 70 ? 'Blood feud' : g >= 40 ? 'Open feud' : g >= 25 ?
 // ---- the tavern's own business: the book, the dice, and a night for the men ----
 const DIE_PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const DIE = n => `<span class="die">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i${DIE_PIPS[n].includes(i) ? ' class="on"' : ''}></i>`).join('')}</span>`;
-const houseTag = id => `${swatch(id)}<b>${houseDef(id).name}</b>`;
 // What the keeper has to say this week.
 function tavernTalk() {
   const t = G.tavern || {}, top = G.houses.slice().sort((a, b) => b.prestige - a.prestige)[0], hot = hottestHouse();
@@ -1653,7 +1631,7 @@ function tavernTalk() {
   return says[G.day % says.length];
 }
 function tavernHtml() {
-  const t = G.tavern || {}, nwhy = nightBlock(), armed = ui.dealArm === 'night', n = nightMen().length;
+  const t = G.tavern || {}, nwhy = nightBlock(), armed = ui.dealArm === 'night';
   const said = ui.tavMsg && ui.tavMsg.day === G.day ? `<div class="dealmsg ${ui.tavMsg.ok ? 'good' : 'bad'}">${ui.tavMsg.text}</div>` : '';
   return `<div class="panel tavbar"><div class="deals"><span class="lbl">The Crossed Swords</span>
       <button data-act="tbook"${tip(`A bookmaker by the hearth takes bets on the bouts the rival houses fight against each other at the next games. He pays fair odds, less a 10% cut. One bet per games.${t.bet ? `\nYou have ${t.bet.stake} on ${houseDef(t.bet.on).name}.` : ''}`)}>The book${t.bet ? ` &middot; ${t.bet.stake} down` : ''}</button>
@@ -2982,7 +2960,6 @@ function finishFight() {
 // ---------- actions ----------
 
 const ACTIONS = {
-  tab(v) { ui.tab = v; villagePlace(v); render(); },                 // a jump, for the dev drawer and the steward; the player walks
   village(v, w, el, e) { const k = villagePick(el, e); if (k) villageWalkTo(k); },
   yard(v, w, el, e) {                       // click a fighter to open his dossier, a building to go to its screen
     const h = typeof yardPick === 'function' ? yardPick(el, e) : null;
@@ -3410,7 +3387,6 @@ const ACTIONS = {
   },
   reload() { save(); location.reload(); },
   updatelater() { const el = document.getElementById('updatebar'); if (el) el.remove(); },
-  musictoggle() { SFX.toggleMusic(); renderTop(); },
   mute() { SFX.toggle(); paintSpeed(); renderTop(); SFX.ui('click'); },
   speed(v) { if (fight && !(fight.B.hands && +v > 1)) { fight.speed = +v; ui.fspeed = +v; try { localStorage.setItem('ludus-magnus-fspeed', v); } catch (e) { /* storage unavailable */ } if (fight.paused) fight.paused = false; paintSpeed(); } },
   fstep() {                                   // stop it, or if it is stopped move it on a tenth of a second
@@ -3447,8 +3423,6 @@ const ACTIONS = {
     ui.watch = !on; try { localStorage.setItem('ludus-magnus-watch', ui.watch ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     if (fight && !fight.finished) { setHands(fight.B, on); handsOff(); fight.speed = fightSpeed(fight.B); fight.ordState = ''; paintOrders(); paintHand(); }
   },
-  // One of his abilities (v, its place among them), by its number key.
-  fcast(v) { if (handsLive()) handDown(fight.B, 'cast', +v); },
   // the fight has stopped for his man's full charge: the ability he names, the foe he turns to, the whole side set on that foe, or the charge held
   abpick(v) { if (picking() && pickAbility(fight.B, +v)) { handsOff(); paintOrders(); } },
   abtarget(v) { if (picking() && faceFoe(fight.B, fight.B.fighters[+v])) { SFX.ui('tick'); paintOrders(); } },
@@ -3531,10 +3505,10 @@ const CLICK_SOUND = {
   fplan: '', fplansel: 'tick', fprey: 'tick', fplanall: 'tick',
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   visitcopy: '', visitadmit: '', visitgo: '',
-  tab: 'tick', village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
+  village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
-  endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', wildgo: 'tick', campsel: 'tick', campback: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', tactic: 'tick', plan: 'tick', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', fcast: '', fmark: '', cutins: 'click', abil: 'tick', mute: '', musictoggle: 'click', fightgo: '', tutnext: 'tick', tutback: 'tick', hintok: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
+  endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', wildgo: 'tick', campsel: 'tick', campback: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', tactic: 'tick', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', fmark: '', cutins: 'click', abil: 'tick', mute: '', fightgo: '', tutnext: 'tick', tutback: 'tick', hintok: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');

@@ -522,15 +522,7 @@ const SFX = (() => {
     mood(o) { for (const k in o) if (k in M && ['night', 'tense', 'festive', 'danger', 'phase', 'peril', 'kind', 'climax', 'won'].includes(k)) M[k] = o[k]; },
     // The arena's piece holds back while the fight waits on the player.
     hold(on) { M.hold = !!on; },
-    get musicOn() { return musicOn; },
     get musicNow() { return { piece: M.mode || null, step: M.step, heat: Math.round(M.heat * 100) / 100 }; },
-    toggleMusic() {
-      musicOn = !musicOn;
-      try { localStorage.setItem(MUSIC_KEY, musicOn ? '1' : '0'); } catch (e) { /* storage unavailable */ }
-      if (!ctx) return;
-      musicBus.gain.setTargetAtTime(musicLevel(), ctx.currentTime, 0.15);
-      if (musicOn) { M.mode = undefined; conduct(); }    // start the piece afresh
-    },
     // The sliders: 0 to 100. Nothing is off; anything more is on, and that loud.
     get volume() { return muted ? 0 : vol; },
     get musicVolume() { return musicOn ? mvol : 0; },

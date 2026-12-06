@@ -1136,7 +1136,7 @@ function growStats(g, n, cap) {
 // fever. It moves their renown, and sometimes the strength of what they put on the sand.
 function houseMove() {
   if (!chance(0.4) || G.houses.length < 2) return null;
-  const t = tier(), H = pick(G.houses), def = houseDef(H.id), r = Math.random(); let text;
+  const t = tier(), H = pick(G.houses), r = Math.random(); let text;
   if (r < 0.3 && H.roster.length < 5) {
     const g = makeRival(H, ENEMY_BUDGET[t] * rand(1.05, 1.15), t); g.wins += rint(3, 6); g.rank = Math.max(g.rank || 0, clamp(t, 0, RANKS.length - 1)); H.roster.push(g); H.prestige += 6;
     text = `has bought a new man out of a school in the south: ${g.name}, a ${CLASSES[g.cls].name} with ${g.wins} victories`;
@@ -1793,7 +1793,6 @@ function enterTourney(gid) {
   if (!T || T.state !== 'open' || !g || !canFight(g) || G.denarii < T.fee) return false;
   G.denarii -= T.fee; T.entrant = g.id; T.state = 'running';
   g.foughtDay = G.day;                     // he is kept out of the ordinary bouts
-  const f = T.field;                       // strongest first; the favourite sits in the far half of the draw
   tFresh(T);
   T.alive = tourneyDraw(T); T.rounds = [T.alive.map(tSnap)];
   log(`${g.name} is entered in the Laurel Tournament.`, 'gold');

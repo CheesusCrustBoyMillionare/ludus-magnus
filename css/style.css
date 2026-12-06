@@ -57,23 +57,10 @@ select { padding: 4px 6px; max-width: 100%; }
 #topbar .stat span { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); }
 #topbar .games b { color: var(--red); }
 
-#tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 16px; }
-#tabs button { border-bottom-width: 2px; text-transform: uppercase; letter-spacing: .1em; font-size: 13px; }
-#tabs button.on { background: var(--gold); color: #24170f; border-color: var(--gold); }
-#tabs .badge { background: var(--red); color: #fff; border-radius: 8px; padding: 0 6px; margin-left: 6px; font: bold 11px Consolas, monospace; }
-
 .panel { background: var(--panel); border: 2px solid var(--line); padding: 14px; box-shadow: 0 3px 0 #0006; }
-.grid { display: grid; gap: 12px; }
-.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 
-/* gladiator card */
-.gcard { display: grid; grid-template-columns: 72px 1fr; gap: 10px; cursor: pointer; }
-.gcard.sel { border-color: var(--gold); background: var(--panel2); }
-.gcard canvas, .portrait { background: #d9b877; border: 2px solid var(--line); image-rendering: pixelated; display: block; }
-.gcard .name { font-size: 16px; }
-.gcard .sub { font-size: 12px; color: var(--dim); margin-bottom: 4px; }
+.portrait { background: #d9b877; border: 2px solid var(--line); image-rendering: pixelated; display: block; }
 .chip { display: inline-block; font-size: 11px; padding: 0 6px; border: 1px solid var(--line); margin: 0 4px 3px 0; text-transform: uppercase; letter-spacing: .06em; }
 .chip.red { border-color: var(--red); color: #f08a7c; }
 .chip.gold { border-color: var(--gold); color: var(--gold); }
@@ -90,7 +77,6 @@ select { padding: 4px 6px; max-width: 100%; }
 
 .statrow { display: grid; grid-template-columns: 90px 30px 1fr 74px; gap: 8px; align-items: center; margin: 4px 0; }
 .statrow .stars { color: var(--gold); font-size: 12px; letter-spacing: 1px; }
-.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; margin: 6px 0; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sep { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
 .trait { margin: 3px 0; font-size: 14px; }
@@ -196,7 +182,7 @@ body { background: #17110e var(--grain); }
 body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(ellipse at 50% 0%, rgba(120, 80, 40, .16), transparent 55%), radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, .5), transparent 60%); }
 #app { position: relative; z-index: 1; }
 
-h1, h2, h3, #topbar .title, #tabs button, button, .stat span, .chip, .acts .lbl, .barrow, .gearlist .lbl, #tutor .who, .death, #arenaHead { font-family: var(--display); }
+h1, h2, h3, #topbar .title, button, .stat span, .chip, .acts .lbl, .barrow, .gearlist .lbl, #tutor .who, .death, #arenaHead { font-family: var(--display); }
 h2 { font-weight: 700; font-size: 19px; letter-spacing: .14em; text-shadow: 0 2px 0 #000; padding-bottom: 5px; border-bottom: 1px solid var(--bronze-d); box-shadow: 0 1px 0 rgba(232, 194, 122, .12); }
 h2 small { font-family: Georgia, serif; letter-spacing: .04em; text-transform: none; font-size: 13px; }
 h3 { font-weight: 700; letter-spacing: .05em; }
@@ -226,8 +212,8 @@ h3 small { font-family: Georgia, serif; font-weight: normal; letter-spacing: 0; 
     var(--grain), linear-gradient(180deg, #35281f, #271d17);
   box-shadow: inset 0 0 0 1px var(--bronze-d), inset 0 0 0 2px #1a110c, inset 0 2px 0 2px rgba(232, 194, 122, .07), 0 3px 0 #0009;
 }
-.gcard.sel, .panel.sel { background-color: #382a20; box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 0 2px #1a110c, 0 0 0 1px var(--gold), 0 0 14px rgba(227, 176, 74, .18), 0 3px 0 #0009; }
-.gcard canvas, .portrait { border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 2px 0 #0008; }
+.panel.sel { background-color: #382a20; box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 0 2px #1a110c, 0 0 0 1px var(--gold), 0 0 14px rgba(227, 176, 74, .18), 0 3px 0 #0009; }
+.portrait { border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 2px 0 #0008; }
 #yard { border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 5px 0 #0009; }
 
 /* bronze plates for anything you press */
@@ -238,12 +224,9 @@ button:hover:not(:disabled) { background: linear-gradient(180deg, #8a652f, #5a3f
 button.primary { background: linear-gradient(180deg, #ac3327, #6c1c15); border-color: var(--edge); box-shadow: inset 0 1px 0 rgba(255, 175, 145, .5), inset 0 -2px 0 rgba(0, 0, 0, .4), 0 2px 0 #000a; }
 button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #c8402f, #82241a); }
 select { background: #241a14; border: 1px solid var(--edge); box-shadow: inset 0 0 0 1px var(--bronze-d), 0 2px 0 #0008; border-radius: 2px; }
-#tabs { gap: 5px; }
-#tabs button { font-weight: 700; font-size: 12px; letter-spacing: .14em; padding: 7px 13px; }
-#tabs button.on, .acts button.on, .chip.pick.on, #arenaCtl button.on, #tabs button.on:hover:not(:disabled), .acts button.on:hover:not(:disabled) {
+.acts button.on, .chip.pick.on, #arenaCtl button.on, .acts button.on:hover:not(:disabled) {
   background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: 0 1px 0 rgba(255, 240, 200, .55); border-color: var(--edge);
   box-shadow: inset 0 1px 0 rgba(255, 250, 220, .8), inset 0 -2px 0 rgba(90, 55, 10, .5), 0 2px 0 #000a; }
-#tabs .badge { font-family: Consolas, monospace; box-shadow: 0 1px 0 #000; }
 .acts button, button.mini, #dev button { box-shadow: inset 0 1px 0 rgba(240, 205, 140, .4), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 1px 0 #000a; }
 .acts button { font-size: 11px; letter-spacing: .06em; }
 
@@ -259,11 +242,9 @@ select { background: #241a14; border: 1px solid var(--edge); box-shadow: inset 0
 /* icons and item pictures */
 .ic { display: inline-block; width: 22px; height: 22px; flex: none; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; vertical-align: middle; }
 #topbar .ic { width: 20px; height: 20px; }
-.barrow.icrow { grid-template-columns: 22px 1fr; }
 .statrow { grid-template-columns: minmax(104px, auto) 24px minmax(30px, 1fr) auto; }
 .statname { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .statname small { flex-basis: 100%; margin-left: 28px; margin-top: -4px; }
-.gcard { grid-template-columns: 96px 1fr; gap: 12px; }
 .itemart { image-rendering: pixelated; display: block; flex: none; box-shadow: 0 2px 0 #0008; }
 .itemart.shim { --glow: 240, 112, 94; animation: shimmer 3.6s ease-in-out infinite; }
 .itemart.shim.relic { --glow: 251, 224, 138; }
@@ -307,12 +288,7 @@ select { background: #241a14; border: 1px solid var(--edge); box-shadow: inset 0
 #arenaOrders { display: flex; gap: 8px; align-items: center; }
 #arenaOrders button { min-width: 108px; font-weight: 700; letter-spacing: .08em; }
 #arenaOrders button:disabled { opacity: .45; cursor: default; }
-#ordPress.on { background: linear-gradient(180deg, #ff9a6a, #c2452a); color: #2a1208; text-shadow: none; }
-#ordHold.on { background: linear-gradient(180deg, #b6d4ff, #4a7ac0); color: #0e1c30; text-shadow: none; }
 
-/* a fighter who is away on contract or on the road */
-.gcard.away canvas { opacity: .4; filter: grayscale(.6); }
-.gcard.away .barrow { opacity: .5; }
 .chip.pick.red { border-color: var(--red); }
 
 /* =====================================================================================
@@ -322,18 +298,11 @@ select { background: #241a14; border: 1px solid var(--edge); box-shadow: inset 0
 html, body { overflow: hidden; }
 #app { height: 100vh; max-width: 1440px; padding: 0 14px 10px; display: flex; flex-direction: column; }
 #head { flex: none; display: flex; gap: 14px; align-items: stretch; padding-top: 8px; }
-#headmain { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
 #yard { flex: none; width: auto; height: 132px; margin: 3px 0 5px 3px; }
 #app.noyard #yard { display: none; }
 #topbar { padding: 2px 0 16px; gap: 4px 18px; }
 #topbar .title { font-size: 22px; }
 #topbar button { padding: 4px 10px; }
-#tabs { margin: 6px 0 8px; gap: 4px; align-items: center; }
-#tabs { flex-wrap: nowrap; }
-#tabs button { padding: 5px 7px; font-size: 11px; letter-spacing: .05em; white-space: nowrap; }
-@media (max-width: 1000px) { #tabs { flex-wrap: wrap; } }
-#topbar button.yardbtn { opacity: .7; font-size: 12px; }
-@media (max-width: 1000px) { #topbar button.yardbtn { display: none; } }
 #view { flex: 1; min-height: 0; overflow: auto; }
 h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .panel { padding: 12px 14px; }
@@ -395,8 +364,6 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .threecol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .log { max-height: none; }
 
-.rivalgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 12px; margin-top: 8px; }
-
 /* Everything is enlarged together to fill a big window (--z, --vw and --vh are set by fitScreen in main.js;
    --vw and --vh are the window's size measured in enlarged pixels). */
 #app, #arena, #modal, #tutor, #tip, #dev, #updatebar { zoom: var(--z, 1); }      /* the whole veil is enlarged, not the box in it: a box enlarged inside a centring veil is centred as if it were still small, and lands to the right */
@@ -426,11 +393,8 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #topbar .stat span { font-size: 9px; letter-spacing: .06em; margin: 0; text-align: right; line-height: 1.15; }
 #topbar button { padding: 5px 6px; width: 100%; }
 #topbar button.primary { padding: 9px 6px; font-size: 15px; font-weight: 700; letter-spacing: .08em; margin-top: 3px; }
-#tabs { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 3px; margin: 0; }
-#tabs button { display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 8px; font-size: 11px; letter-spacing: .08em; }
-#tabs button .key, #topbar button .key { margin-left: auto; font: 10px Consolas, monospace; opacity: .5; letter-spacing: 0; text-shadow: none; }
+#topbar button .key { margin-left: auto; font: 10px Consolas, monospace; opacity: .5; letter-spacing: 0; text-shadow: none; }
 #topbar button { display: flex; align-items: center; justify-content: center; gap: 6px; }
-#tabs .badge { margin-left: 0; }
 #sidefoot { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding-top: 8px; }
 #sidefoot button { padding: 3px 0; font-size: 10px; letter-spacing: .04em; }
 #sidefoot button.wide { grid-column: 1 / -1; padding: 5px 0; font-size: 11px; }
@@ -507,7 +471,6 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
   #side { width: auto; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
   #topbar { flex-direction: row; flex-wrap: wrap; padding-bottom: 14px; flex: 1 1 100%; }
   #topbar button, #topbar button.primary { width: auto; margin: 0; }
-  #tabs { flex-direction: row; flex-wrap: wrap; flex: 1; }
   #sidefoot { margin: 0; padding: 0; display: flex; }
   #sidefoot button, #sidefoot button.wide { padding: 4px 8px; }
   #app:not(.noyard) .fill > div:first-child { padding-top: 0; }
@@ -625,12 +588,6 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
 #arenaPick .who .vs { font: 12px Georgia, serif; letter-spacing: 0; text-transform: none; color: #2c1c10; }
 #arenaPick .who .good { color: #3a7226; } #arenaPick .who .bad { color: #a3261b; }
 #modalBox { max-width: 620px; }
-table.report { width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0 2px; }
-table.report th { text-align: left; font: 700 10px var(--display); letter-spacing: .08em; text-transform: uppercase; color: #5a4830; padding: 2px 6px 3px 0; border-bottom: 1px solid rgba(110, 72, 26, .5); }
-table.report td { padding: 2px 6px 2px 0; border-bottom: 1px solid rgba(110, 72, 26, .2); vertical-align: top; }
-table.report td.num, table.report th:nth-child(2), table.report th:nth-child(3), table.report th:nth-child(4) { text-align: right; padding-right: 10px; }
-table.report tr.foe td { color: #5a4830; }
-table.report small { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
 
 /* the ludus: the school at a glance, fuller roster rows, and a dossier that says what this week will do */
 .schoolbar { display: flex; align-items: center; gap: 10px; padding: 4px 9px; margin-bottom: 6px; font-size: 12px; }
@@ -748,8 +705,7 @@ table.report small { font-size: 10px; text-transform: uppercase; letter-spacing:
 .oddsbox .bar { height: 8px; margin: 3px 0 0; }
 
 /* the smith: what a piece does, who it would help, and what every man is wearing */
-.smithrow small.inl, .wearer small.inl { display: inline; font-size: 11px; color: var(--dim); margin-left: 4px; }
-.smithrow .end .dim { font-size: 11px; }
+.wearer small.inl { display: inline; font-size: 11px; color: var(--dim); margin-left: 4px; }
 .schoolbar .rar { min-width: 13px; padding: 0 2px; font-size: 10px; margin-left: 2px; }
 .wearers { border-top: 1px solid rgba(110, 72, 26, .45); }
 .wearer { min-height: 32px; padding: 3px 2px; }
@@ -832,10 +788,6 @@ table.report small { font-size: 10px; text-transform: uppercase; letter-spacing:
 .tactics button b { font-size: 12px; letter-spacing: .06em; }
 .tactics button span { font: 12px Georgia, serif; letter-spacing: 0; text-transform: none; opacity: .85; white-space: normal; }
 .plan { display: grid; gap: 4px; margin-top: 5px; }
-.planrow { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 6px; align-items: center; }
-.planrow > span b { display: block; font-size: 12px; letter-spacing: .04em; }
-.planrow .seg { display: flex; flex-wrap: wrap; gap: 3px; }
-.planrow .seg button.mini { padding: 2px 5px; font-size: 11px; white-space: nowrap; }
 .partings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .partings > div { display: grid; gap: 4px; align-content: start; }
 .partings small { font-size: 12px; color: var(--dim); line-height: 1.35; }
@@ -847,14 +799,9 @@ table.report small { font-size: 10px; text-transform: uppercase; letter-spacing:
 /* the steward comes out to the province, and a page of help */
 #tutor { z-index: 19; }
 #tutor.field { right: auto; left: 16px; }
-.helpcols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 6px 22px; }
-.helpcols h3 { margin: 8px 0 1px; font-size: 13px; letter-spacing: .08em; }
-.helpcols h3:first-child { margin-top: 0; }
-.helpcols p { margin: 0; font-size: 13px; line-height: 1.4; }
 table.keys { width: 100%; border-collapse: collapse; font-size: 12px; margin: 2px 0 6px; }
 table.keys td { padding: 2px 6px 2px 0; border-bottom: 1px solid rgba(110, 72, 26, .2); vertical-align: top; }
 table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospace; }
-#modalBox:has(.helpcols) { max-width: 820px; }
 #sidefoot .wide + .wide { margin-top: 3px; }
 #camp .row button { white-space: nowrap; }
 
@@ -995,12 +942,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .dossier .dbody .trait { margin: 1px 0; font-size: 13px; }
 /* gear, two slots abreast */
 .gearlist.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px; font-size: 13px; }
-.gslot { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; align-items: start; padding: 3px 0; border-bottom: 1px solid rgba(92, 64, 32, .3); min-width: 0; }
-.gslot .lbl { padding-top: 2px; }
-.gslot .worn { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 22px; }
-.gslot .worn button { padding: 0 6px; font-size: 10px; }
-.gslot .spare { margin-top: 2px; gap: 3px; }
-.gslot .spare button { padding: 1px 6px; font-size: 10.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* abilities, tighter */
 .dossier .abcols { gap: 6px; }
 .dossier .abgroup { margin-bottom: 2px; }
@@ -1014,9 +955,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .panel.list.twoup .lrow:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
 /* the armoury as tiles */
 .panel.racks { padding: 6px 10px; }
-.rackrow { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid rgba(92, 64, 32, .3); }
-.rackrow:last-child { border-bottom: 0; }
-.rackrow > div { display: flex; flex-wrap: wrap; gap: 4px; }
 .rtile { position: relative; padding: 2px; line-height: 0; border: 1px solid var(--rc, var(--edge)); background: #1c140f; box-shadow: none; border-radius: 2px; }
 .rtile canvas { display: block; }
 .rtile i { position: absolute; left: 1px; top: 0; font: bold 9px/11px Consolas, monospace; color: var(--rc, #fff); text-shadow: 0 0 2px #000, 0 0 2px #000; }
@@ -1044,7 +982,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .dossier .abcols { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .dossier .abcols .ab .dim { -webkit-line-clamp: 2; }
 }
-.panel.list .lrow.staffrow, [data-pane="staff"] .lrow { min-height: 32px; }
+[data-pane="staff"] .lrow { min-height: 32px; }
 
 [data-pane="smith"] .lrow { min-height: 30px; padding-top: 2px; padding-bottom: 2px; }
 [data-pane="smith"] .panel.kit { padding: 5px 10px; }
@@ -1158,8 +1096,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .visits textarea.code::placeholder { color: rgba(60, 40, 20, .6); }
 .visits textarea.code:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
 .visits .slotacts button { flex: none; white-space: nowrap; }
-.visitlist .listnote { display: flex; align-items: center; gap: 10px; }
-.visitlist .listnote button { flex: none; margin-left: auto; }
 
 /* ---- the steward: chapters of the tour, and his place at your shoulder in a fight ---- */
 #tutor .chs { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0 0; }
@@ -1530,8 +1466,6 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 .htile.vacant { opacity: .78; border-style: dashed; } .htile.vacant small { grid-column: 1 / -1; }
 .htile.hire { border-left: 3px solid var(--gold); }
 [data-pane="staff"] > h2, [data-pane="fac"] h2 { margin-top: 8px; }
-.twogroups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.twogroups .rations .ration { padding: 4px 3px; } .twogroups .rations .ration b { font-size: 11px; } .twogroups .rations .ration span { font-size: 11px; }
 .ledger.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .spark { display: flex; align-items: flex-end; gap: 2px; height: 26px; margin-top: 5px; padding: 0 2px; border-bottom: 1px solid var(--bronze-d); }
 .spark i { flex: 1; background: linear-gradient(180deg, #e0aa3e, #8a5a10); min-width: 2px; }
@@ -1652,9 +1586,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .facbtn .pips { font-size: 8px; letter-spacing: 1px; color: var(--gold); vertical-align: 1px; }
 .htiles.solo { grid-template-columns: 1fr; }
 
-/* ---- the camp: three ways to spend a day ---- */
-.camprow button { padding-left: 6px; padding-right: 6px; white-space: nowrap; }
-
 /* ---- the annals: deeds, records, the years ---- */
 .deeds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 6px; }
 .deed { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; align-items: baseline; padding: 3px 8px 4px; background: var(--panel); border: 1px solid var(--edge); opacity: .72; }
@@ -1680,7 +1611,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .ab .sig { position: absolute; right: 4px; top: 1px; font-size: 13px; line-height: 1; color: rgba(240, 220, 170, .28); cursor: pointer; padding: 1px 3px; }
 .ab .sig:hover { color: #f5d584; } .ab .sig.on { color: var(--gold); text-shadow: 0 0 5px rgba(224, 170, 62, .7); }
 .ab.sigd { box-shadow: inset 0 0 0 1px var(--gold); }
-.pmast { display: block; font-size: 10px; letter-spacing: .06em; color: var(--gold); margin: -1px 0 1px; }
 .ab.on small { margin-right: 15px; }
 
 /* ---- perks: a man's own craft, and unlearning ---- */
@@ -1716,11 +1646,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 #arenaPick.planning .pfoot { position: sticky; bottom: -8px; background: #d8c8a4; padding: 5px 0 4px; margin-top: 5px; }
 #arenaPick.planning .phead { margin-bottom: 4px; }
 #arenaPick .pfoot button.primary { display: inline-block; padding: 4px 14px; font-size: 13px; }
-#arenaPick .pcoming { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 7px; font: 12px Georgia, serif; color: #2c1c10; }
-#arenaPick .pcoming > b { display: inline-flex; align-items: center; gap: 5px; font: 700 13px var(--display); letter-spacing: .06em; text-transform: uppercase; color: #7a1f16; }
-#arenaPick .pcoming > b .ic { width: 14px; height: 14px; }
-#arenaPick .pcoming .tags i { color: #2c1c10; background: rgba(120, 80, 30, .16); border-color: rgba(90, 60, 20, .6); }
-#arenaPick .pcoming .dmg { margin-left: auto; } #arenaPick .pcoming .dmg b { color: #a3261b; }
 #arenaPick .ptargets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 7px; }
 #arenaPick .ptargets .lbl { font: 700 10px var(--display); letter-spacing: .12em; text-transform: uppercase; color: #5a4830; margin-right: 2px; }
 #arenaPick .tchip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; background: rgba(255, 250, 235, .55); border: 1px solid #a08a62; color: #2a1c14; font: 12px Georgia, serif; cursor: pointer; }
@@ -1804,8 +1729,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .quests .qhead b { flex: 1; font: 700 15px var(--display); letter-spacing: .04em; color: #2c1c10; }
 .quests .ptag { flex: none; font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 1px 6px; border: 1px solid #8a5a10; color: #6b4410; background: rgba(255, 255, 255, .3); }
 .quests .ptag.bounty { border-color: #a3261b; color: #a3261b; } .quests .ptag.journey { border-color: #7a2a8a; color: #5a1e68; } .quests .ptag.done { border-color: #3a7226; color: #2e5a1e; }
-.quests .qmeta { font-size: 12.5px; color: #5a4628; margin: 3px 0 0; }
-.quests .qmeta .skulls { display: inline-flex; vertical-align: middle; }
 .quests .qbody { font-size: 13.5px; line-height: 1.4; margin-top: 5px; }
 .quests .qnote { margin-top: 4px; font-size: 12.5px; color: #5a4628; }
 .quests .qcard button.mini { flex: none; }
@@ -1844,9 +1767,7 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 /* the arena: what a bout and a card came to */
 .lrow.gres .end { font-size: 12px; white-space: nowrap; }
 .lrow.gres.old { opacity: .75; }
-.listnote.gsum { color: var(--text); }
 .foughtbox small { display: block; margin-top: 3px; }
-.schoolbar .tally .sofar { flex-basis: 100%; }
 .lrow.done .end .good, .lrow.done .end .bad, .lrow.done .end .gold { opacity: 1; }
 
 /* the province panel: tags beside the names, danger in a word, and the close list of men still saying something */
@@ -1963,7 +1884,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .rtile.big em { display: block; padding: 2px 0 1px; font: normal 11px/12px Consolas, monospace; white-space: nowrap; }
 .rtile.big em.good { color: #9fce86; } .rtile.big em.bad { color: #f08a7c; }
 .rtile.big.gain { border-color: var(--green); }
-.rackrow > div { gap: 5px; }
 .panel.racks { grid-template-columns: minmax(0, 1fr); }
 /* new on the racks: a light passes over it, a few seconds, the first time it is shown */
 .rtile.fresh::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255, 246, 216, .55) 50%, transparent 65%); background-size: 300% 100%; animation: glint 1.5s linear 4 both; animation-delay: var(--age, 0ms); }
@@ -2062,13 +1982,11 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #arenaBar button[data-key]::after { margin-left: 6px; font-size: 9px; padding: 0 3px; }
 #arenaBar .grp button[data-act=speed] { min-width: 32px; padding: 5px 6px; font-family: Consolas, monospace; font-weight: bold; font-size: 12px; margin-right: -5px; border-radius: 0; }
 #arenaBar .grp button[data-act=speed]:first-of-type { border-radius: 2px 0 0 2px; }
-#arenaBar .grp #pauseBtn { margin-left: 9px; min-width: 96px; }
 /* on a screen with the room for it, the controls of a fight are of a size to be read and hit */
 @media (min-width: 1150px) {
   #arenaBar .grp button { font-size: 12.5px; padding: 7px 10px; }
   #arenaBar button[data-key]::after { font-size: 10.5px; padding: 0 4px; }
   #arenaBar .grp button[data-act=speed] { font-size: 13.5px; min-width: 38px; padding: 7px 8px; }
-  #arenaBar .grp #pauseBtn { min-width: 112px; }
 }
 #arenaOrders button { min-width: 0; }
 #arenaBar #skipBtn { margin-left: 6px; }
@@ -2172,7 +2090,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 :root { --dim: #bca98c; }
 .bad { color: #ee8274; }
 #topbar .games b, #camp .games b { color: #f08a7c; }
-#tabs button .key, #topbar button .key, #camp button .key, #arenaPick button .key { opacity: 1; }
+#topbar button .key, #camp button .key, #arenaPick button .key { opacity: 1; }
 #modalBox .dim, #modalBox small { color: #5a4830; }
 #modalBox .gold, #modalBox .pips { color: #6f4708; }
 #modalBox .chip.gold { color: #5e3c06; border-color: #6f4708; }
@@ -2235,8 +2153,8 @@ html.still .tut-glow, html.still .itemart.shim, html.still .rtile.fresh::after {
   .schoolbar .acts, .lrow .acts { display: flex; margin-left: 0; }
   .lrow { height: auto; min-height: 0; row-gap: 4px; }
   .lrow .end, .lrow .gauges { margin-left: auto; }
-  .vitals.four, .kvs, .kvs.three, .threecol, .htiles, .ledger, .twogroups, .abcols, .outcomes, .perkcards, .resmen.two, .rankrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .threecol, .twogroups, .abcols, .perkcards, .resmen.two { grid-template-columns: minmax(0, 1fr); }
+  .vitals.four, .kvs, .kvs.three, .threecol, .htiles, .ledger, .abcols, .outcomes, .perkcards, .resmen.two, .rankrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .threecol, .abcols, .perkcards, .resmen.two { grid-template-columns: minmax(0, 1fr); }
   .rankrow { display: flex; gap: 4px 8px; }
   .statrow { grid-template-columns: minmax(0, auto) 24px minmax(0, 1fr); } .statrow .stars { grid-column: 1 / -1; }
   h2 .h2opt { float: none; margin-top: 4px; }

@@ -1,0 +1,60 @@
+# Ludus Magnus
+
+A gladiator-school management game that runs in the browser. Plain scripts, no build step, no dependencies:
+`index.html` loads `css/style.css` and the scripts in `js/` in order. `desktop/build.ps1` wraps the same files
+into `dist/LudusMagnus.exe` (WebView2). Pushing `main` publishes the game on GitHub Pages.
+
+## Where things are
+
+Scripts are loaded in this order, and each can use anything declared at the top of an earlier one (there are no modules).
+
+| File | What it holds |
+| --- | --- |
+| `js/data.js` | Static data: styles, origins, traits, gear, facilities |
+| `js/sim.js` | Game state `G`, saving, days, economy, bouts, events |
+| `js/jobs.js` | Contracts and journeys away from the school |
+| `js/wilds.js` | The province: rules only (land, sites, quests, stories) |
+| `js/combat.js` | The fight: rules and its pixel rendering |
+| `js/abilities.js` | Styles and abilities |
+| `js/show.js`, `js/sfx.js` | Arena crowd and effects; synthesized sound |
+| `js/yard.js`, `js/places.js`, `js/village.js` | The school picture, the town's places, the walkable town |
+| `js/province.js` | The province map screen (draws what `wilds.js` rules) |
+| `js/lands.js` | Landmark scenes (`LAND_SCENES`), painted like the town's places |
+| `js/intro.js`, `js/art.js` | The opening pictures; icons and item art |
+| `js/main.js` | The interface: screens, modals, the arena overlay, `ACTIONS` |
+| `js/a11y.js` | Keyboard and screen-reader support |
+
+The first six are the rules and run without a page (`tools/rules.js` names them); the tools and tests play the game through them in Node.
+
+## How the code is written
+
+- Lines are long (often 300+ characters) and the big files are 100 to 900 KB. Do not read a file whole: search for the
+  name and read the lines round it (`grep -n -o -E ".{0,100}name.{0,100}"`).
+- A button is `<button data-act="name" data-v="...">`; one click listener calls `ACTIONS[name](v, w, el, e)` in
+  `main.js`. A sound for it goes in `CLICK_SOUND`.
+- Screens are rebuilt as HTML strings by `render()`; pictures are canvases painted every frame by their own loops.
+- `typeof X !== 'undefined'` guards are there because tests load only some of the scripts. Keep them in the rules scripts.
+- Comments are plain sentences saying what a thing is for. Match that.
+- Saves are in `localStorage` and old saves are upgraded on load (`sim.js`); a change to the shape of `G` needs an upgrade step and a test.
+- `tools/test.js` reads some source text directly (it cuts pieces out of scripts between two names). If a test fails after
+  code was moved or renamed, look there first.
+
+## Working on it
+
+```
+node tools/serve.js                 # dev server on :8137 that caches nothing (also the "ludus-magnus" preview config)
+node tools/test.js --only province  # only the checks with that in their names: a second or two
+node tools/test.js --quick          # all rule checks: about half a minute
+node tools/test.js                  # everything, with the balance campaigns and the exe: about two minutes
+node tools/unused.js                # lists globals, locals, handlers and styles that nothing uses (part of the tests)
+node tools/stamp.js                 # writes file fingerprints into index.html: run last, before committing
+powershell -ExecutionPolicy Bypass -File desktop\build.ps1   # rebuild the exe after game files change
+```
+
+- The full suite fails while `index.html` is unstamped or the exe is older than the game files. Order: edit, test with
+  `--only` or `--quick`, stamp, build the exe, run the full suite.
+- A successful exe build does not show that the exe works: the full suite (or `node tools/check-exe.js`) launches it.
+- When something is replaced, delete what it replaced, with its styles and its test. `tools/unused.js` fails the suite otherwise;
+  a name kept on purpose goes in its `KEPT` list with the reason.
+- Other tools: `tools/autoplay.js` and `tools/race.js` play whole campaigns, `tools/duels.js` and `tools/hands.js` measure
+  fights, `tools/a11y-audit.js` checks contrast in the browser. Each says how to run it at its top.

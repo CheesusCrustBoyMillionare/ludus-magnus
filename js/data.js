@@ -55,8 +55,6 @@ const ORIGINS = [
     names: ['Barates', 'Malchos', 'Zabdas', 'Hairan', 'Iamlik', 'Sohaem', 'Azizos', 'Bolan'] },
 ];
 
-const RIVAL_HOUSES = ['Ludus Corvinus', 'House Aquila', 'Ludus Ferox', 'The Sons of Dis', 'Ludus Vespa', 'House Lupara', 'Ludus Aureus'];
-
 const TRAITS = {
   brute:       { name: 'Brute',       good: true,  desc: '+12% damage, slightly easier to hit.' },
   quick:       { name: 'Quick hands', good: true,  desc: 'Attacks 10% faster.' },
@@ -189,8 +187,6 @@ const GAMES_EVERY = 13, MARKET_EVERY = 5;
 // (The two went together, every fifth week, until the games were put a season apart.)
 const MONTH = 30;                 // the weeks the arena is shut for (the name is from when a turn was a day)
 const SEASON = 13;                // weeks to a season: four seasons to a year of fifty-two, beginning in spring (seasonNo, in sim.js)
-
-const ACTIVITIES = { rest: 'Rest', str: 'Train strength', agi: 'Train agility', skl: 'Train skill', spar: 'Spar (needs a doctore)' };
 
 const TACTICS = {
   balanced:   { name: 'Balanced',   desc: 'No orders. Fights as he was taught.' },

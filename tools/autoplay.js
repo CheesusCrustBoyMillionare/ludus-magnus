@@ -1,10 +1,10 @@
 // Auto-player: plays full campaigns headless and reports how they went.
 // usage (from the project folder): node tools/autoplay.js . [runs] [good|casual]
-const fs = require('fs'), vm = require('vm'), path = require('path');
+const vm = require('vm');
 const root = process.argv[2], RUNS = +(process.argv[3] || 30), SKILL = process.argv[4] || 'good';
 const ctx = { console, Math, RUNS, SKILL, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
-const src = ['data', 'sim', 'jobs', 'wilds', 'combat', 'abilities'].map(f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('\n');
+const src = require('./rules').rulesSource(null, root);
 vm.runInContext(src + `
 const good = SKILL === 'good';
 const WAGERS = [500, 250, 100, 50, 25];

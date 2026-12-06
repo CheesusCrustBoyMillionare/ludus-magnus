@@ -17,12 +17,11 @@
 //
 // The house rule these figures are held to: sloppy a little under none, clean clearly over it but not by so much
 // that a far better man is beaten, and none of the last three a way to win.
-const fs = require('fs'), vm = require('vm'), path = require('path');
-const root = path.join(__dirname, '..');
+const vm = require('vm');
 const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,clean,guard,step,turtle,poker,runner').split(',');
 const ctx = { console, Math, N, BUDGET, WHO, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
-let src = ['data', 'sim', 'jobs', 'wilds', 'combat', 'abilities'].map(f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('\n');
+let src = require('./rules').rulesSource();
 // To try other figures without touching the game: a fifth argument, NAME=value pairs with commas between (HERO_PASSIVE=0.8,STEP_REST=2.4).
 for (const kv of (process.argv[5] || '').split(',').filter(Boolean)) {
   const [k, v] = kv.split('='), re = new RegExp('\\b' + k + ' = [-\\d.]+');

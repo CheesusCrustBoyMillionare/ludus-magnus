@@ -48,7 +48,6 @@ const TOWN_FOLK = [5, 7, 9, 12];
 // The arena grows with the school's name, and the games with it: a pit dug in a field, a ring of timber, an
 // amphitheatre of stone, the great arena, and at the last that arena hung with purple and gold for the Emperor's
 // games. It stands outside the walls (province.js paints it); this says which of the five it is.
-const ARENA_NAMES = ['the village pits', 'a timber ring', 'an amphitheatre of stone', 'the great arena', 'the great arena, dressed for the Emperor'];
 const arenaLevel = () => typeof G === 'undefined' || !G ? 3 : G.won || G.fame >= FINAL_FAME ? 4 : clamp(tier(), 0, 3);
 // A greater arena has been raised: it is not finished in a day (see worksOn, in yard.js).
 function arenaRaised() {

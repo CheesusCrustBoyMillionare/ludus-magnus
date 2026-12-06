@@ -132,5 +132,5 @@ console.log(JSON.stringify({ plan: S.name, runs: RUNS, won: won.length, medianWi
 `;
 const ctx = { console, Math, RUNS, SKILL: 'good', SPEC, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
-const src = ['data', 'sim', 'jobs', 'wilds', 'combat', 'abilities'].map(f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('\n');
+const src = require('./rules').rulesSource(null, root);
 vm.runInContext(src + bot, ctx);
