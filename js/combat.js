@@ -372,6 +372,14 @@ function tryRiposte(B, d) {
   fxText(B, d, 'riposte', '#e8d7a0');
 }
 
+// A blow met on a guard held up, for the eye: the fight holds a moment and shakes, sparks fly back the way the blow
+// came, and a ring goes out over the sand from the man who met it. (k: how much of all that; a turned blow is all of it.)
+function wardFx(B, a, d, k) {
+  B.hitstop = Math.max(B.hitstop, 0.09 * k); B.shake = Math.max(B.shake, 2.2 * k);
+  vfx(B, { k: 'ring', x: d.x, y: d.y, r0: 4, r: 15 + 7 * k, w: 3, col: '#ffe9a0', a: 0.75, dur: 0.38, under: true });
+  for (let i = 0; i < 12 * k; i++) B.parts.push({ x: d.x - a.facing * 4, y: d.y, h: rand(8, 15), vx: -a.facing * rand(10, 70) + rand(-12, 12), vh: rand(10, 60), col: chance(0.4) ? '#ffffff' : '#ffe9a0', spark: true });
+}
+
 // o: {mult, unblockable, pierce, bleed, stun, kb, nocrit, nodge, crit, ham, ability}
 function resolveAttack(B, a, d, o) {
   o = o || {};
@@ -429,9 +437,9 @@ function resolveAttack(B, a, d, o) {
     if (!o.ability && Math.random() < blockNull(a, d) * wary * (a.g.traits.includes('undershield') ? 0.67 : 1)) {
       chargeUp(a, 4); chargeUp(d, 6);
       d.turned = (d.turned || 0) + 1; d.guard = GUARD_JOLT; d.kx = a.facing * 8; d.thrown = null; a.beaten = true;
-      vfx(B, { k: 'ward', x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 1.25, col: '#ffe9a0', dur: 0.3 });
+      vfx(B, { k: 'ward', x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 2, col: '#ffe9a0', dur: 0.5 }); wardFx(B, a, d, 1);
       fxText(B, d, 'turned', '#ffe9a0', true); snd(B, 'block', 1.2, d, d.c.shield);
-      vfx(B, { k: 'hit', x: d.x - a.facing * 2.5, y: d.y, dir: a.facing, size: 0.9, col: '#ffe9a0', col2: '#c9d1d9', dur: 0.18 });
+      vfx(B, { k: 'hit', x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 1.5, col: '#ffe9a0', col2: '#c9d1d9', dur: 0.26 });
       for (let i = 0; i < 6; i++) B.parts.push({ x: d.x - a.facing * 3, y: d.y, h: 10, vx: rand(-34, 34), vh: rand(10, 44), col: '#ffe9a0', spark: true });
       B.exc += 0.025 * d.show;
       return 'block';
@@ -472,7 +480,7 @@ function resolveAttack(B, a, d, o) {
   if (blocked) {
     fxText(B, d, 'block ' + dmg, '#e8e2d0');
     d.guard = met ? GUARD_JOLT : 0.25; snd(B, 'block', 1, d, d.c.shield);
-    if (met) { if (!o.ability) a.beaten = true; vfx(B, { k: 'ward', x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 1, col: '#ffe9a0', dur: 0.26 }); }      // (met on a guard held up: the striker is thrown off it, performMove)
+    if (met) { if (!o.ability) a.beaten = true; vfx(B, { k: 'ward', x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 1.6, col: '#ffe9a0', dur: 0.44 }); wardFx(B, a, d, 0.7); }      // (met on a guard held up: the striker is thrown off it, performMove)
     for (let i = 0; i < 4; i++) B.parts.push({ x: d.x - a.facing * 3, y: d.y, h: 10, vx: rand(-30, 30), vh: rand(10, 40), col: '#ffe9a0', spark: true });
     // a shield only takes so much: it splinters, then hangs in pieces (for show; it still turns blows)
     d.shieldHits++;
@@ -910,7 +918,7 @@ function performMove(B, f, t, dx, dy, dist) {
   f.cd = f.atkTime * RECOVER * (f.buff && f.buff.haste ? f.buff.haste : 1);
   // Met on the guard of the man the player fights as, his blow is beaten off: he is GUARD_OPEN times as long coming
   // back from it, and is seen thrown back off the guard for the first of that.
-  if (f.beaten) { f.beaten = false; f.cd *= GUARD_OPEN; f.beatT = f.beat0 = Math.min(f.cd, 0.9); f.kx = -f.facing * 22; f.thrown = null; }
+  if (f.beaten) { f.beaten = false; f.cd *= GUARD_OPEN; f.beatT = f.beat0 = Math.min(f.cd, 1.1); f.kx = -f.facing * 48; f.thrown = null; fxText(B, f, 'beaten off', '#ffe9a0'); fxDust(B, f.x, f.y, 3); }
   if (f.tactic === 'defensive') f.backT = 0.3;
   f.atkAnim = 1; f.slash = 0.12; f.atkAge = 0; f.atkRec = clamp(f.cd, 0.32, 0.8); f.dodged = null;
   if (!f.g.beast) {
@@ -1519,8 +1527,8 @@ const GUARD_BODY = { py: 2, lean: 0.5, hx: -0.3, hy: 1, ffx: 2, ffy: 0, bfx: -2,
 const GUARD_SHORT = _arm(140, 4.6, 55, 4, -18), GUARD_LONG = _arm(100, 4.5, 10, 3.5, -22);
 const GUARD_NET = Object.assign(_arm(80, 4.5, -35, 4, -58), _off(20, 3.5, -40, 3, 0)), GUARD_TWIN = Object.assign(_arm(95, 4.5, -25, 4.2, -62), _off(55, 4, -35, 4, -118));
 // His blow met on a guard and beaten off it: thrown back onto his rear foot, his arm flung up and wide.
-const GUARD_JOLT = 0.4;      // how long a blow met on a guard held up is seen in the man who met it
-const BEAT_BODY = { px: -1.5, py: 0.8, lean: -3, hx: -0.9, hy: -0.2, ht: -1.2, ffx: -0.5, ffy: 0, bfx: -3.2, bfy: 0, sx: -1, sy: 1 };
+const GUARD_JOLT = 0.5;      // how long a blow met on a guard held up is seen in the man who met it
+const BEAT_BODY = { px: -2.6, py: 1.2, lean: -4.6, hx: -1.4, hy: -0.4, ht: -1.8, ffx: -0.5, ffy: 0, bfx: -4.2, bfy: 0, sx: -1.5, sy: 1.5 };
 const BEAT_SHORT = _arm(205, 5, -125, 4.2, -135), BEAT_LONG = _arm(120, 4.8, -45, 3.4, -52);
 const BLOCK_CATCH = { py: 1, lean: -0.5, hy: 0.6, bfx: -2, sx: 2.5, sy: -3, st: 0.5 };
 // Struck: bent back from it, head furthest, his rear foot thrown out behind to hold him up, his sword arm dropped
@@ -1588,7 +1596,7 @@ function sprPose(o) {
     // A blow met on it: for the first instant his guard is thrust out to meet it; then it rocks him, drives his
     // guard in on him and his rear foot back, and he comes up again behind it.
     const j = clamp((gd - 0.12) / (GUARD_JOLT - 0.12), 0, 1), out = clamp((j - 0.78) / 0.22, 0, 1), inn = S(PI * Math.min(1, j / 0.78)) ;
-    if (j > 0) { p.lean += 1.2 * out - 2.4 * inn; p.px += 1 * out - 1.4 * inn; p.py += 0.7 * inn; p.hy += 0.6 * inn; p.bfx -= 1.6 * inn; p.sx += 2.2 * out - 2 * inn; p.sy -= 1 * out; if (!c.shield) { p.a1 -= 14 * out - 10 * inn; p.av += 10 * inn; } }
+    if (j > 0) { p.lean += 2 * out - 3.4 * inn; p.px += 1.8 * out - 2.2 * inn; p.py += 1.2 * inn; p.hy += 0.8 * inn; p.bfx -= 2.6 * inn; p.sx += 3.5 * out - 2.6 * inn; p.sy -= 1.6 * out; if (!c.shield) { p.a1 -= 14 * out - 10 * inn; p.av += 10 * inn; } }
   } else if (gd > 0 && upright) {
     const j = clamp(gd / 0.25, 0, 1);
     poseMix(p, c.shield ? BLOCK_CATCH : net ? GUARD_NET : GUARD_TWIN, poseEase(j * 1.6));
@@ -1606,7 +1614,7 @@ function sprPose(o) {
   } else if (upright) {
     const u = o.atkU !== undefined ? o.atkU : 1 - (o.atkAnim || 0);
     if (u < 1) poseMix(p, u < 0.16 ? poseLerp(sw.hit, sw.fol, 1 - (1 - u / 0.16) * (1 - u / 0.16)) : sw.fol, u < 0.42 ? 1 : 1 - poseEase((u - 0.42) / 0.58), o.moving ? clamp(1 - (u - 0.08) / 0.2, 0, 1) : undefined);
-    if (o.beat > 0) { const w = o.beat > 0.7 ? poseEase((1 - o.beat) / 0.3 * 0.6 + 0.4) : poseEase(o.beat / 0.7); poseMix(p, BEAT_BODY, w); poseMix(p, long ? BEAT_LONG : BEAT_SHORT, w); if (o.beat > 0.6) p.ffy += (o.beat - 0.6) / 0.4 * 1.4; }      // beaten off a guard: thrown back at once, and a while gathering himself
+    if (o.beat > 0) { const w = o.beat > 0.7 ? poseEase((1 - o.beat) / 0.3 * 0.6 + 0.4) : poseEase(o.beat / 0.7); poseMix(p, BEAT_BODY, w); poseMix(p, long ? BEAT_LONG : BEAT_SHORT, w); if (o.beat > 0.6) p.ffy += (o.beat - 0.6) / 0.4 * 2.2; }      // beaten off a guard: thrown back at once, and a while gathering himself
     if (o.feint > 0) poseMix(p, poseLerp(sw.ant, sw.hit, 0.3), Math.pow(S(PI * clamp(o.feint, 0, 1)), 0.8) * 0.7);      // a false start: begun, and taken back
     // Ready and waiting, he has gathered already (gathered): his next blow is seen drawn back before it is begun, as far
     // as it will be when he begins it. His feet are his own while he comes on.
@@ -3624,7 +3632,7 @@ function drawVfx(ctx, B, under) {
       const sz = v.size || 1, cx = Math.round(v.x * 2), cy = Math.round(v.y * 2) - 22;
       for (let ring = 0; ring < 2; ring++) {
         const kk = clamp(ring ? (k - 0.22) / 0.78 : k, 0, 1); if (ring && k < 0.22) continue;
-        const e = 1 - (1 - kk) * (1 - kk), H = Math.round(sz * (9 + 8 * e)), bulge = sz * (4 + 5 * e), fat = Math.max(1, (ring ? 2 : 4) * (1 - kk));
+        const e = 1 - (1 - kk) * (1 - kk), H = Math.round(sz * (9 + 8 * e)), bulge = sz * (4 + 5 * e), fat = Math.max(1, (ring ? 3 : 6) * (1 - kk));
         for (let yy = -H; yy <= H; yy++) {
           const q = yy / H, m = 1 - q * q, w = Math.max(1, Math.round(fat * m + 0.3)), xo = Math.round(cx + v.dir * (bulge * m + 6 * e - (ring ? 3 : 0)));
           ctx.globalAlpha = (1 - kk) * (0.3 + 0.7 * m); ctx.fillStyle = !ring && m > 0.75 && kk < 0.55 ? '#ffffff' : v.col;
