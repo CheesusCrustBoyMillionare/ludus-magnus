@@ -731,16 +731,6 @@ function drawYard(cv, T) {
   ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, 0); ctx.imageSmoothingEnabled = false;
   sceneHills(ctx, 75, sky, 3, 1, T);
   if (snowK > 0.03) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(240,245,251,' + (0.5 * snowK).toFixed(3) + ')'; ctx.fillRect(0, 0, 590, 80); ctx.globalCompositeOperation = 'source-over'; }      // snow on the hills: laid on what has been painted here so far, which is the hills and nothing else
-  if (t >= 1) {                                 // a town of some standing has water brought to it
-    R(60, 43, 330, 4, '#b7b3a4'); R(60, 43, 330, 1, '#d6d2c2'); R(60, 46, 330, 1, '#9c988a');
-    for (let x = 64; x < 388; x += 18) {       // piers lit on one side, round-headed arches between them, a stain where the channel leaks
-      R(x, 47, 4, 30, '#aaa697'); R(x, 47, 1, 30, '#c4c0b0'); R(x + 3, 47, 1, 30, '#8f8b7d'); R(x - 1, 74, 6, 3, '#9c988a');
-      R(x + 4, 47, 14, 3, '#aaa697'); R(x + 4, 50, 2, 2, '#aaa697'); R(x + 16, 50, 2, 2, '#aaa697'); R(x + 4, 52, 1, 2, '#aaa697'); R(x + 17, 52, 1, 2, '#aaa697'); R(x + 6, 50, 10, 1, '#8f8b7d');
-      if ((x >> 1) % 5 === 0) { R(x + 1, 48, 1, 9, '#7f8a6a'); R(x + 2, 50, 1, 5, '#7f8a6a'); }
-    }
-    for (let q = 0; q < 3; q++) R(60 + ((T * 14 + q * 110) % 330), 43, 4, 1, '#9ccbe8');      // water going along the channel
-    snowOn(60, 42, 330, 1, 0);
-  }
   for (const [cx, ch] of [[36, 30], [164, 24], [232, 34], [306, 26], [444, 32], [462, 22], [488, 28]]) {      // cypresses beyond the wall
     R(cx, 78 - ch + 4, 2, ch, '#3a2a1c');
     for (let q = 0; q < ch; q++) { const w = Math.round(Math.sin(q / ch * Math.PI) * 4) + 1; R(cx + 1 - w, 76 - q, w * 2, 1, q % 3 ? '#35543a' : '#416446'); if (w > 1) { R(cx + 1 - w, 76 - q, 1, 1, '#527a56'); R(cx + w, 76 - q, 1, 1, '#294430'); } }
