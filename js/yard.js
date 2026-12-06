@@ -349,7 +349,12 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
     for (let i = 0; i < 9; i++) {
       const w = 150 + (i * 67) % 170, h = 5 + (i * 3) % 5, y = Math.min(H - 20, 1 + i * 6 + (i * 5) % 4), x = Math.round((T * (0.7 + (i % 3) * 0.35) + i * 173) % (590 + w)) - w;
       ctx.globalAlpha = deck * (0.7 + (i % 3) * 0.15);
-      R(x + 10, y - 1, w - 26, 1, top); R(x, y, w, h, sky.cloud); R(x + 6, y + h - 1, w - 12, 1, under); R(x + 16, y + h, w - 40, 1, under);
+      // (each a cloud and not a bar: its ends drawn in, row by row, a flat shaded belly, and a few low heads along its
+      // top with the light on them. Nothing of it is laid twice, so that where it is thin it is thin all over.)
+      for (let j = 0; j < h; j++) { const a = j === 0 ? 9 : j === 1 ? 4 : j === h - 1 ? 12 : j === h - 2 ? 5 : 0, b = j === 0 ? 14 : j === 1 ? 6 : j === h - 1 ? 20 : j === h - 2 ? 8 : 0; R(x + a, y + j, w - a - b, 1, j === h - 1 ? under : sky.cloud); }
+      const n = 3 + i % 3, span = (w - 40) / n;
+      for (let k = 0; k < n; k++) { const cx = x + 20 + span * (k + 0.5) + ((i * 7 + k * 13) % 9) - 4, rx = span * (0.3 + ((i + k * 3) % 4) * 0.04), ry = 2 + (i + k * 2) % 3;
+        for (let dy = 1; dy <= ry; dy++) { const hw = Math.round(rx * Math.sqrt(1 - ((dy - 0.5) / ry) * ((dy - 0.5) / ry))); if (hw > 1) R(Math.round(cx) - hw, y - dy, hw * 2, 1, dy === ry ? top : sky.cloud); } }
     }
     ctx.globalAlpha = 1;
   }
