@@ -47,6 +47,7 @@ function yardWeather(T) {
   let k = kind(i), prev = kind(i - 1), amt = k === 'clear' ? 0 : Math.min(1, p / 0.12, (1 - p) / 0.12);
   let wet = Math.max(k === 'rain' ? Math.min(1, p / 0.3) : 0, prev === 'rain' && k !== 'rain' ? Math.max(0, 1 - p / 0.6) : 0);
   if (yardForce && yardForce.weather) { k = yardForce.weather; amt = k === 'clear' ? 0 : 1; wet = k === 'rain' ? 1 : 0; }
+  else if (typeof landFair === 'function' && landFair()) { k = prev = 'clear'; amt = 0; wet = 0; }      // (a place that is being seen on a fair evening, whatever the week is doing: see lands.js)
   // In winter what would be rain is snow: nothing runs or pools, it falls slowly and lies white for a while (white).
   if (k === 'rain' && sceneSeason() === 3) return { kind: 'snow', rain: 0, snow: amt, gust: 0, over: amt * 0.85, wet: 0, white: Math.max(wet, amt) };
   return { kind: k, rain: k === 'rain' ? amt : 0, snow: 0, white: prev === 'rain' && sceneSeason() === 3 ? wet : 0, gust: k === 'wind' ? amt : 0, over: amt * ({ cloud: 0.75, rain: 1, wind: 0.3 }[k] || 0), wet: sceneSeason() === 3 ? 0 : wet };

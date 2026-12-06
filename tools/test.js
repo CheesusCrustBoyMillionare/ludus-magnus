@@ -1207,6 +1207,25 @@ test('whoever is at a place by the hour is seen to go, and does not go out like 
   return gated + ' who are there by the hour, and ' + small + ' birds and creatures';
 });
 
+// The first time the school walks into the bee garden it is a fair evening there, whatever the hour and the weather
+// were; the beekeeper asks the lanista to watch the sun go down with her; and if he does the Guild thinks better of him.
+test('the bee garden is first seen on a fair evening, and watching the sun go down there with its keeper is worth 4 with the Guild', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const hour = () => landHour(((sceneClock() / YARD_DAY) + 0.2) % 1), enter = () => { prov.scene = { name: BEEGARDEN.name, t0: 0, told: null, look: '', hover: null }; LAND_SCENES[BEEGARDEN.name].first(prov.scene); return prov.scene; };
+  yardForce = null; let sc = enter();
+  assert(sc.fair && landFair() && yardWeather(sceneClock()).kind === 'clear', 'it is fair there');
+  assert(Math.abs(hour() - BEE_HOUR) < 0.01 && BEE_HOUR > 0.5 && BEE_HOUR < 0.66, 'and late in the afternoon: ' + hour());
+  assert(sc.ask === 'landSunset' && EVENTS.landSunset && EVENTS.landSunset.opts.length === 2, 'she asks');
+  assert(landEventHere({ id: 'landSunset', c: { land: BEEGARDEN.name } }) === BEEGARDEN.name, 'and it is asked beside the picture');
+  const g0 = G.patrons.guild; EVENTS.landSunset.opts[0].run({});
+  assert(G.patrons.guild === g0 + 4, 'the Guild: ' + g0 + ' to ' + G.patrons.guild);
+  ui.still = true; landHourSet(sc, BEE_SUNSET, 8); ui.still = false; assert(Math.abs(hour() - BEE_SUNSET) < 0.01 && yardSky(sceneClock()).night <= 0.41, 'the hour runs on to the sunset, and she is still there to see it: ' + hour());
+  sc = enter(); assert(!sc.fair && !sc.ask && !landFair(), 'only the first time');
+  const g1 = G.patrons.guild; delete wildMap().beeEve; sc = enter(); EVENTS.landSunset.opts[1].run({}); assert(G.patrons.guild === g1 && wildMap().beeEve === 'passed', 'and nothing for going on by');
+  prov.scene = null;
+  return 'hour ' + BEE_HOUR + ', sunset ' + BEE_SUNSET;
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

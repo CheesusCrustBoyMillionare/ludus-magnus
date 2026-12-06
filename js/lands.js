@@ -25,6 +25,7 @@ function landEventHere(pe) {
   if (!pe || typeof G === 'undefined' || !G || !G.field) return null;
   const n = (landOn() && landOn().name) || landmarkHere(); if (!n || !LAND_SCENES[n]) return null;
   if (pe.c && pe.c.sid !== undefined) { const s = siteById(pe.c.sid), p = landmarkAt(n); return s && p && Math.hypot(s.x - p.x, s.y - p.y) < 16 ? n : null; }
+  if (pe.c && pe.c.land) return pe.c.land === n ? n : null;      // (something the place itself has asked: see landAsk)
   return landOn() && landOn().name === n && /^wAfter_/.test(pe.id) ? n : null;
 }
 // Is this matter being told in the picture that is open (and not in a window)?
@@ -43,6 +44,7 @@ function landEnter(name, quiet) {
   prov.path = null; prov.bound = null; prov.big = false; prov.trail = []; villageStill();
   F.spot = name;
   prov.scene = { name, t0: performance.now(), told: null, look: '', hover: null };
+  if (LAND_SCENES[name].first) LAND_SCENES[name].first(prov.scene);      // (what a place does the first time it is walked into)
   if (!quiet) SFX.ui('step');
   render();
   return true;
@@ -235,6 +237,21 @@ function landHour(u) {
   const a = K[i], b = K[i + 1], k = clamp((t - a[0]) / Math.max(0.001, b[0] - a[0]), 0, 1), e = b[2] ? k : k * k * (3 - 2 * k);
   return (u + sw.from + a[1] + (b[1] - a[1]) * e) % 1;
 }
+// The hour at a place, set: at once, or run on to over so many seconds (as the sweep of a day's turning is: the sky
+// reads it by landHour, and the hours go on from there). And the weather: a place can be fair while it is looked at
+// (sc.fair), whatever the week is doing (landFair is asked by yardWeather, in yard.js).
+function landHourSet(sc, u, secs) {
+  const now = sceneClock(), cur = landHour(((now / YARD_DAY) + 0.2) % 1), far = (u - cur + 2) % 1, at = sc.sweep ? landHour(0) : 0, still = typeof ui !== 'undefined' && ui.still, dur = secs && !still ? secs : 0.001;
+  sc.sweep = { t0: secs && !still ? now : now - 99, from: at, to: at + far, dur, knots: [[0, 0, 0], [dur, far, 0]] };      // (at once: as if it had been so a good while)
+  if (typeof prov !== 'undefined') prov.dirty = true;
+}
+const landFair = () => { const sc = landOn(); return !!sc && !!sc.fair; };
+// Something a place asks of whoever has just walked into it (sc.ask: the matter): put to him once he has had a moment
+// to look about, beside the picture, as its story would be.
+function landAsk(sc) {
+  if (!sc.ask || G.pendingEvent || sc.told || performance.now() - sc.t0 < 2600) return;
+  const id = sc.ask; sc.ask = null; raiseEvent(id, { land: sc.name }); save(); showEvent();
+}
 function landDayTurn(sc) {
   if (sc.dayWas === undefined) { sc.dayWas = G.day; return; }
   if (G.day === sc.dayWas) { if (sc.sweep && sceneClock() - sc.sweep.t0 < sc.sweep.dur) prov.dirty = true; return; }      // (and while it is turning the picture is painted, even for one who has asked for less motion)
@@ -261,7 +278,7 @@ function landPartyNew(W) {
 function landStep(dt) {
   const sc = landOn(), L = sc && LAND_SCENES[sc.name], W = L && L.walk;
   if (!W) { villageStill(); return; }
-  landDayTurn(sc);
+  landDayTurn(sc); landAsk(sc);
   const f = L.facts(), B = W.blocks(f), P = sc.party || (sc.party = landPartyNew(W)), me = P.me, idle = landIdle(), k = vil.keys, still = typeof ui !== 'undefined' && ui.still;
   const kx = idle ? (k.r ? 1 : 0) - (k.l ? 1 : 0) : 0, ky = idle ? (k.d ? 1 : 0) - (k.u ? 1 : 0) : 0, sp = LAND_PACE * dt, x0 = me.x, y0 = me.y;
   let dx = 0, dy = 0;
@@ -3373,7 +3390,21 @@ function beeFacts() {
   return { t, end, open: !t.done, supper: end === 'supper', quits: end === 'quits', used: (wildMap().used || {})[BEEGARDEN.name] === G.day,
     tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
 }
+// The first time the school walks into the bee garden it is a fair evening, with the sun going down the sky over the
+// hill (BEE_HOUR, on the sky's clock; dusk is at 0.66), whatever the hour and the weather were on the road. And the
+// beekeeper, who stops her work for nobody, asks the lanista to sit and watch it go down with her (landSunset, below):
+// if he does, the hour runs on to the sunset (BEE_SUNSET) while they sit, and the Guild hears of it.
+const BEE_HOUR = 0.59, BEE_SUNSET = 0.68;
+EVENTS.landSunset = { title: 'The bee garden, toward evening', auto: true, wild: true, can: () => !!G.field,
+  text: () => 'Albia does not stop her work for you. She does not stop it for anybody. But the light is lying long and yellow over the hill, the bees are coming home down it in a line, and she looks at the sun, and then at you. &ldquo;You have come at the one hour worth coming,&rdquo; she says. &ldquo;Sit, if your men can be quiet. It goes down behind the hill in a little while, and I watch it. I do not ask twice.&rdquo;',
+  opts: [
+    { label: () => 'Sit, and watch the sun go down with her (Grain Guild favour +4)', run: () => { favor('guild', 4); wildMap().beeEve = 'watched';
+      const sc = landOn(); if (sc && sc.name === BEEGARDEN.name) { landHourSet(sc, BEE_SUNSET, 8); if (sc.party) { sc.party.goal = { x: 424, y: 178 }; sc.party.then = null; sc.party.stuck = 0; } }
+      return 'You sit on the end of the bench, and the school sits in the grass behind you, and nobody says anything. The bees come in against the light until the last of them is home and the hill has the sun. Albia puts the lid on her smoke-pot. &ldquo;Well,&rdquo; she says. &ldquo;A lanista who can sit still.&rdquo; Her honey goes to town on the Grain Guild&rsquo;s carts, and by the next market the carters have the story. Grain Guild favour +4.'; } },
+    { label: () => 'The road will not wait', run: () => { wildMap().beeEve = 'passed'; return 'You tell her the road will not wait. &ldquo;It never does,&rdquo; she says, and goes back to her skeps.'; } },
+  ] };
 LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
+  first(sc) { const M = wildMap(); if (M.beeEve) return; M.beeEve = 'seen'; sc.fair = true; landHourSet(sc, BEE_HOUR, 0); sc.ask = 'landSunset'; },
   // the mown path before the lavender
   walk: { top: 170, foot: 188, start: [96, 182],
     blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [520, 170, 590, 188] : [552, 175, 568, 180]] : []; },
