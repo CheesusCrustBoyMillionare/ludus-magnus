@@ -225,6 +225,9 @@ const SFX = (() => {
       noise({ dur: 0.03, type: 'highpass', f0: 3500, vol: 0.2, pan, wet: 0.3 });
       if (big) tone({ f0: 190, f1: 85, dur: 0.09, vol: 0.4, attack: 0.002, pan, wet: 0.3 });      // wood behind the bronze
     },
+    // his own blow begun, and his guard put up: quiet, and at once
+    draw(v, pan) { const p = rnd(0.9, 1.15); noise({ dur: 0.09, type: 'bandpass', f0: 900 * p, f1: 2600 * p, vol: 0.22, q: 1.2, attack: 0.015, pan, wet: 0.1 }); },
+    guardup(v, pan, kind) { tone({ f0: kind ? 170 : 260, f1: kind ? 95 : 180, dur: 0.07, vol: 0.22, attack: 0.002, pan, wet: 0.15 }); noise({ dur: 0.05, type: 'highpass', f0: 2400, vol: 0.1, attack: 0.005, pan }); },
     miss(v, pan) { const p = rnd(0.8, 1.25); noise({ dur: 0.14, type: 'bandpass', f0: 420 * p, f1: 1900 * p, vol: 0.5, q: 1.5, attack: 0.03, pan, wet: 0.15 }); },
     net(v, pan) {
       noise({ dur: 0.34, type: 'bandpass', f0: 260, f1: 1500, vol: 0.2, q: 1.6, attack: 0.08, pan, wet: 0.2 });

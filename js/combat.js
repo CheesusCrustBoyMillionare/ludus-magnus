@@ -760,6 +760,11 @@ const tolds = B => B.me ? B.fighters.filter(o => o.team !== B.me.team && !out(o)
 const blockNull = (a, d) => clamp(BLOCK_NULL + (statOf(d, 'str') - statOf(a, 'str')) * BLOCK_STR + d.block * BLOCK_SHIELD, BLOCK_MIN, BLOCK_MAX);
 const counterOdds = (a, d) => clamp(COUNTER + (statOf(d, 'skl') - statOf(a, 'skl')) * COUNTER_SKL, COUNTER_MIN, COUNTER_MAX);
 const KEY_HOLD = 0.25, CAST_HOLD = 0.5;      // a key pressed a moment too soon still counts, for this long
+// And one pressed while he could do nothing about it (in the middle of a blow or a step, stunned, his arm not yet back)
+// is kept until he can, for as long as PRESS_KEEP: the KEY_HOLD of it is counted only from when he is free.
+// A blow he has begun he may still break off, with his guard or a step aside, until the stroke itself: while more
+// than BREAK_OFF of its making is left. His own blow begins with a short step in (LUNGE), so that the press is seen at once.
+const PRESS_KEEP = 1.2, BREAK_OFF = 0.28, LUNGE = 16;
 // Whom the player may fight as: a man of his own who is still on his feet.
 const myMen = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(f));
 const stepRest = f => Math.max(STEP_LEAST, STEP_REST - f.g.stats.agi * STEP_AGI) * (f.hamstrung ? 1.5 : 1);
@@ -790,8 +795,9 @@ function setHands(B, on) {
 function handDown(B, k, n) {
   const I = B.inp, w = B.answer;
   if (w && w.t === B.me) { if (w.left < w.dur - ANSWER_GRACE) { const a = k === 'strike' ? 'first' : k === 'guard' ? 'brace' : k === 'step' ? 'slip' : null; if (a) w.said = a; } }
-  else if (k === 'strike') I.hitT = KEY_HOLD;
-  else if (k === 'step') I.sideT = KEY_HOLD;
+  else if (k === 'strike') { I.hitT = KEY_HOLD; I.hitB = PRESS_KEEP; }
+  else if (k === 'step') { I.sideT = KEY_HOLD; I.sideB = PRESS_KEEP; }
+  else if (k === 'guard') I.hitT = 0;      // (his guard is asked for: a blow asked for before it is forgotten)
   else if (k === 'cast') { I.cast = n | 0; I.castT = CAST_HOLD; }
   if (k === 'strike') I.strike = true;
   if (k === 'guard') I.guard = true;
@@ -834,7 +840,12 @@ function holdCharge(B) {
 function handAct(B, f, dt) {
   const I = B.inp;
   f.sideCd = Math.max(0, f.sideCd - dt); f.safeT = Math.max(0, f.safeT - dt); f.counterT = Math.max(0, (f.counterT || 0) - dt); f.holdT = Math.max(0, (f.holdT || 0) - dt);
-  I.hitT = Math.max(0, I.hitT - dt); I.sideT = Math.max(0, I.sideT - dt); I.castT = Math.max(0, I.castT - dt);
+  // (what he was asked for while he could not do it waits for him: PRESS_KEEP)
+  { const busy = f.stun > 0 || !!f.combo || f.sideT > 0 || f.state === 'windup';
+    I.hitB = Math.max(0, (I.hitB || 0) - dt); I.sideB = Math.max(0, (I.sideB || 0) - dt); f.snapT = Math.max(0, (f.snapT || 0) - dt);
+    I.hitT = I.hitB > 0 ? (busy || f.cd > 0 ? I.hitT : Math.max(0, I.hitT - dt)) : 0;
+    I.sideT = I.sideB > 0 ? (busy ? I.sideT : Math.max(0, I.sideT - dt)) : 0;
+    I.castT = Math.max(0, I.castT - dt); }
   if (f.lock && out(f.lock)) f.lock = null;
   if (f.lock) f.target = f.lock;
   else if (!f.target || out(f.target) || f.retarget <= 0) {      // nobody named: the nearest, and he does not change his mind for a pace or two
@@ -857,10 +868,13 @@ function handAct(B, f, dt) {
     f.x += f.sideX * sp * dt; f.y += f.sideY * sp * dt * 0.8; f.walk += dt * 14; f.moving = true;
     return;
   }
-  if (f.state === 'windup') {                 // a blow once begun is gone through with, where he stands
-    f.t -= dt;
-    if (f.t <= 0) { if (t) performMove(B, f, t, dx, dy, dist); else { f.state = 'ready'; f.move = null; } }
-    return;
+  if (f.state === 'windup') {                 // a blow begun is gone through with, where he stands: unless he breaks it off while he is still gathering it
+    if (!(f.move === 'strike' && f.t > f.t0 * BREAK_OFF && (I.guard || (I.sideT > 0 && f.sideCd <= 0 && f.snare <= 0)))) {
+      f.t -= dt;
+      if (f.t <= 0) { if (t) performMove(B, f, t, dx, dy, dist); else { f.state = 'ready'; f.move = null; } }
+      return;
+    }
+    f.state = 'ready'; f.move = null; f.cd = 0; f.swingN = ((f.swingN | 0) + 1) & 1; f.broke = (f.broke || 0) + 1; I.hitT = 0; f.snapT = 0.1;      // (and the blow he did not strike is the one he strikes next)
   }
   // an ability: when the word is given, and his charge is full. Until then he holds it.
   if (I.castT > 0 && f.charge >= 100) {
@@ -874,14 +888,14 @@ function handAct(B, f, dt) {
     let sx = I.mx, sy = I.my;
     if (!sx && !sy) { sx = -ux; sy = -uy; }
     const sl = Math.hypot(sx, sy) || 1;
-    I.sideT = 0; f.guarding = false;
+    I.sideT = 0; f.guarding = false; f.snapT = 0.1;
     f.sideX = sx / sl; f.sideY = sy / sl; f.sideT = STEP_TIME; f.safeT = STEP_SAFE; f.sideCd = stepRest(f); f.sideOf = f.sideCd;
     for (const o of tolds(B)) o.dodged = f;      // (and whatever blow is already on its way to him, he is out of: however long it is in coming)
     f.pose = { k: 'step', t: STEP_TIME, dur: STEP_TIME, fx: 0, fy: 0, gx: -f.sideX, gy: -f.sideY * 0.8 };
     fxDust(B, f.x, f.y, 4); snd(B, 'hop', 1, f);
     return;
   }
-  f.guarding = !!I.guard;
+  { const was = f.guarding; f.guarding = !!I.guard; if (f.guarding && !was) { f.snapT = 0.1; snd(B, 'guardup', 1, f, f.c.shield); } }      // (his guard is up the moment it is asked for, and is heard)
   if (f.guarding) { f.guard = Math.max(f.guard, 0.12); f.cd += dt * (1 - GUARD_ARM); }
   else if (f.cd <= 0 && (I.strike || I.hitT > 0)) {
     if (t && dist <= f.reach * 1.2 && !f.feinted && t.open <= 0 && Math.random() < f.feintP) {
@@ -892,6 +906,9 @@ function handAct(B, f, dt) {
     } else {
       f.feinted = false; I.hitT = 0; f.swings = (f.swings || 0) + 1;
       startMove(f, 'strike', f.atkTime * WIND_UP, gathered(f, dt));
+      // (seen and heard at once: a short step in behind it, where there is room for one, and the air of it)
+      f.snapT = 0.1; snd(B, 'draw', 1, f); fxDust(B, f.x - f.facing * 2, f.y, 2);
+      if (t && dist > f.reach * 0.7) { f.kx += f.facing * LUNGE; f.thrown = null; }
       return;
     }
   }
@@ -3990,7 +4007,7 @@ function drawBattle(ctx, B) {
       flash: f.flash, down: f.down, falling, fallP: falling ? clamp(1 - (f.fallT - FALL_LIE) / ((f.fall0 || FALL_TIME) - FALL_LIE), 0, 1) : undefined, settle: f.down && !falling && f.fallT > 0 ? f.fallT / FALL_LIE : 0,
       yielded: f.yielded, snare: f.snare, slash: f.slash,
       // (quick: his pose is itself on its way through something fast, and he is to be in it now and not presently)
-      quick: !falling && ((f.state === 'windup' && wp > 0.66) || f.atkAge < 0.12 || f.flash > 0 || f.beatT > f.beat0 * 0.8 || f.guard > GUARD_JOLT - 0.1 || !!ps || f.slipT > SLIP_TIME * 0.8),
+      quick: !falling && ((f.state === 'windup' && wp > 0.66) || f.atkAge < 0.12 || f.flash > 0 || f.snapT > 0 || f.beatT > f.beat0 * 0.8 || f.guard > GUARD_JOLT - 0.1 || !!ps || f.slipT > SLIP_TIME * 0.8),
       cheer: (B.over && !out(f) && f.team === B.winner && B.slowmo <= 0) || f.flourish > 0 ? T + f.walk : 0,
       noHelm: f.noHelm, hurt: f.hp < f.maxHp * 0.3 ? 3 : f.hp < f.maxHp * 0.55 ? 2 : f.hp < f.maxHp * 0.8 ? 1 : 0,
       hamstrung: f.hamstrung, armWound: f.armWound, shieldDmg: f.shieldHits >= 9 ? 2 : f.shieldHits >= 4 ? 1 : 0,

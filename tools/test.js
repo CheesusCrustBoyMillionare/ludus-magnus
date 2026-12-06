@@ -2019,6 +2019,21 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     handUp(D, 'strike'); run(D, 1, hold); const n = a.swings; run(D, 2, hold); assert(a.swings === n, 'and let go, he stops');
     handDown(D, 'strike'); handUp(D, 'strike'); run(D, 1.5, hold); assert(a.swings === n + 1, 'a touch of the key is one blow'); }
 
+  // a blow he is still gathering he may break off, with his guard or a step aside; once the stroke has begun he may not
+  { const begin = () => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.feintP = 0; handDown(d.D, 'strike'); handUp(d.D, 'strike'); stepBattle(d.D, 1 / 60); d.hold(); return d; };
+    let { D, a, hold } = begin(); assert(a.state === 'windup' && a.t > a.t0 * BREAK_OFF, 'he has begun a blow');
+    handDown(D, 'guard'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'ready' && a.guarding && a.broke === 1, 'his guard asked for, the blow is broken off and the guard is up');
+    run(D, 1.5, hold); assert(a.guarding && a.swings === 1, 'and it is not struck after all');
+    ({ D, a, hold } = begin()); handDown(D, 'step'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'ready' && a.sideT > 0 && a.broke === 1, 'a step aside breaks it off the same way');
+    ({ D, a, hold } = begin()); a.t = a.t0 * BREAK_OFF * 0.9; handDown(D, 'guard'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'windup' && !a.broke, 'once the stroke itself has begun it is gone through with');
+    handUp(D); run(D, 1, hold); assert(a.state === 'ready' && !a.broke, 'to the end'); }
+  // what he is asked for while he cannot do it waits for him, a while
+  { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; a.acc = 1; a.cd = 0; a.feintP = 0;
+    handDown(D, 'strike'); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold(); a.t = Math.min(a.t, 0.2);      // (a blow, and he is asked for another while it is in the making)
+    handDown(D, 'strike'); handUp(D, 'strike'); run(D, 3, hold); assert(a.swings === 2, 'a blow asked for in the middle of another is struck when his arm is back (' + a.swings + ')');
+    a.cd = 0; a.stun = PRESS_KEEP + 0.5; handDown(D, 'strike'); handUp(D, 'strike'); run(D, 3, hold); assert(a.swings === 2, 'but not one asked for longer ago than ' + PRESS_KEEP + ' seconds');
+    a.cd = 0; a.sideCd = 0; a.stun = 0.4; handDown(D, 'step'); run(D, 0.3, hold); assert(!a.sides && !(a.sideT > 0), 'stunned, he does not step'); run(D, 0.25, hold); assert(a.sideCd > 0, 'and steps as soon as he can'); }
+
   // his guard: up for as long as it is held, and nothing is struck from behind it
   { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9;
     handDown(D, 'guard'); run(D, 0.2, hold); assert(a.guarding && guardUp(D, a), 'his guard is up for as long as it is held');
