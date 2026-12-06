@@ -349,13 +349,16 @@ const GUEST = {
   market: () => { const men = (G.market || []).slice(0, 6), i = men.findIndex(m => m.id === ui.msel);
     return { door: 570, y: 182, wait: 430, point: i >= 0 ? { x: 216 + i * (men.length > 4 ? 30 : 36), y: 104, frame: [16, 46] } : null }; },
   rivals: () => { const rows = G.houses.map(H => ({ id: H.id, p: H.prestige })).concat([{ p: G.fame, you: true }]).sort((a, b) => b.p - a.p), i = rows.findIndex(h => h.id !== undefined && h.id === ui.hsel);
-    return { door: 14, y: 162, wait: 130, point: i >= 0 ? { x: 196 + i * 62, y: 47 } : null }; },
-  patrons: () => ({ door: 20, y: 176, wait: 330, point: null }),
-  arena: () => ({ door: 20, y: 176, wait: 250, point: null }),
+    return { door: 14, y: 162, wait: 130, point: i >= 0 ? { x: 196 + i * 62, y: 47 } : null, exit: 'foot' }; },
+  patrons: () => ({ door: 20, y: 176, wait: 330, point: null, exit: 'foot' }),
+  arena: () => ({ door: 20, y: 176, wait: 250, point: null, exit: 'foot' }),      // (the four places outside the walls are left by the foot of the picture: see GUEST_OFF)
   facilities: () => ({ door: 20, y: 176, wait: 300, point: null }),
-  chronicle: () => ({ door: 20, y: 162, wait: 300, point: null }),
+  chronicle: () => ({ door: 20, y: 162, wait: 300, point: null, exit: 'foot' }),
 };
 // How far up the picture he may walk: no further back than the line he keeps, or a little way off the foot of the wall.
+// A place he leaves by the foot of its picture (exit: 'foot') and not by its door: he walks straight down from where he
+// stands, and on until the whole of him is off it (GUEST_OFF: where his feet are by then).
+const GUEST_OFF = 234;
 const guestTop = (tab, o) => Math.min(o.y, ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) + 22), GUEST_FOOT = 186;
 // A click on the picture of the place he is in, where nothing in it was clicked: he walks to that spot (Gs.goal), and
 // stays there until he is sent somewhere else in it, something is chosen in the list for him to point at, or he leaves.
@@ -436,7 +439,7 @@ function placeGuest(E, tab) {
   const goal = lv ? null : Gs.goal || null;                                    // sent to a spot in the picture: he goes there
   const side = pt ? (pt.x > 40 ? -1 : 1) : 0, tx = lv ? o.door : goal ? goal.x : pt ? pt.x + side * 13 : o.wait, ty = goal ? goal.y : o.y;
   // the way there, round whatever stands between (worked out afresh only when where he is going changes)
-  const rk = Math.round(tx) + ':' + Math.round(ty); if (Gs.rk !== rk) { Gs.rk = rk; Gs.route = guestRoute(tab, o, Gs.x, Gs.y, tx, ty); }
+  const foot = !!lv && o.exit === 'foot', rk = foot ? 'foot' : Math.round(tx) + ':' + Math.round(ty); if (Gs.rk !== rk) { Gs.rk = rk; Gs.route = foot ? guestRoute(tab, o, Gs.x, Gs.y, Gs.x, GUEST_FOOT) : guestRoute(tab, o, Gs.x, Gs.y, tx, ty); if (foot) { const end = Gs.route[Gs.route.length - 1] || Gs; Gs.route.push({ x: end.x, y: GUEST_OFF }); } }
   const way = Gs.route || [], to = way[0] || { x: Gs.x, y: Gs.y }, gx = to.x - Gs.x, gy = to.y - Gs.y, gap = Math.hypot(gx, gy), moving = way.length > 0;
   if (lv) { vil.sceneT = performance.now(); if (!lv.pace) { lv.pace = 62 * LEAVE_PACE; lv.need = routeLength(Gs, way) / lv.pace; } if (!moving) lv.out = true; }      // half as fast again as he walks about the place, and the map waits for him
   if (moving) { const step = (lv ? lv.pace : 62) * dt; if (gap <= step) { Gs.x = to.x; Gs.y = to.y; way.shift(); } else { Gs.x += gx / gap * step; Gs.y += gy / gap * step; } if (Math.abs(gx) > 0.5) Gs.d = gx > 0 ? 1 : -1; Gs.walk += dt * 11 * (lv ? LEAVE_PACE : 1); if (goal) guestSteps(Gs, dt); }
