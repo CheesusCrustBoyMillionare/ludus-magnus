@@ -176,6 +176,7 @@ function landSitter(R, x, y, d, o) {
   R(x - 8, y - 1, 18, 2, 'rgba(0,0,0,.2)');
   F(-1, -5, 11, 4, shade(skin, 0.8)); F(8, -6, 3, 6, skin); F(9, -1, 4, 1, '#6b4526');      // legs out before him, knees a little up
   F(-5, -18, 8, 14, o.tunic); F(-5, -18, 2, 14, shade(o.tunic, 0.72)); F(-5, -6, 9, 2, shade(o.tunic, 0.85));
+  F(-6, -7, 8, 7, o.tunic); F(-7, -6, 2, 6, shade(o.tunic, 0.72)); F(-5, -1, 7, 1, shade(o.tunic, 0.6)); F(2, -5, 1, 4, shade(o.tunic, 0.85));      // what he sits on: the tunic goes down to the ground under him, and out a little behind
   F(1, -15, 2, 8, skin); F(2, -8, 4, 2, shade(skin, 0.8));                                  // an arm, on his knee
   F(-4, -26, 6, 7, skin); F(-4, -27, 6, 2, hair); if (o.turn) { F(1, -25, 1, 4, hair); F(-3, -23, 1, 1, '#1c1310'); } else { F(-4, -25, 1, 4, hair); F(1, -23, 1, 1, '#1c1310'); }      // (o.turn: looking back over his shoulder at somebody)
   if (o.thin) F(-5, -18, 1, 14, 'rgba(0,0,0,.25)');
@@ -512,8 +513,8 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   R(52, 111, 8, 10, '#5a4632'); R(53, 112, 6, 9, '#3a2a1c'); R(48, 104, 16, 5, '#cbbd9c'); R(48, 104, 16, 1, '#efe4c8');
   for (const [rx, rw] of [[24, 14], [68, 12], [82, 10]]) { R(rx, 102, rw, 4, '#b5522e'); R(rx, 102, rw, 1, '#d87650'); R(rx + 1, 106, rw - 2, 2, '#e8dcc0'); }
   for (let q = 0; q < 5; q++) { const u = (T * 0.12 + q * 0.2) % 1; ctx.globalAlpha = 0.35 * (1 - u); R(74 + Math.round(u * 10 * (1 + gust * 2)), 100 - Math.round(u * 16), 2 + Math.round(u * 3), 2, '#e8e2d8'); } ctx.globalAlpha = 1;
-  // the road out from the gate, and the path the town has worn from it to the tree
-  for (let y = 122; y < 190; y++) { const k = (y - 122) / 68, cxr = 58 - k * 70, w = 3 + k * 26; R(cxr - w / 2, y, w, 1, y % 5 === 0 ? '#b09a6c' : '#bca87a'); }
+  // the road out from the gate (as wide as the gate where it leaves it, and under the middle of it), and the path the town has worn from it to the tree
+  for (let y = 121; y < 190; y++) { const k = Math.max(0, y - 122) / 68, cxr = 56 - k * 68, w = 8 + k * 21; R(cxr - w / 2, y, w, 1, y % 5 === 0 ? '#b09a6c' : '#bca87a'); }
   for (let i = 0; i < 60; i++) { const k = i / 60, px = 24 + k * 226, py = 172 - Math.sin(k * Math.PI) * 3 + k * 1; R(px, py, 5, 2, 'rgba(188,168,122,.75)'); if (i % 4 === 0) R(px + 1, py + 2, 3, 1, 'rgba(120,100,60,.3)'); }
   // grass: tufts, and what the season puts in it
   for (let i = 0; i < 240; i++) { const gx = (i * 97 + 13) % 588, gy = 136 + (i * 53) % 53, tall = i % 7 === 0; R(gx, gy - (tall ? 2 : 1), 1, tall ? 3 : 2, i % 3 ? grassD : grassL); if (tall) R(gx + 1, gy - 1, 1, 2, grassL); }
@@ -625,7 +626,8 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   const saw = (sx, sy) => { R(sx, sy, 44, 2, '#c1c7cc'); R(sx, sy, 44, 1, '#e4e8ec'); for (let q = 0; q < 44; q += 3) R(sx + q, sy + 2, 2, 1, '#8d9094'); R(sx - 2, sy - 5, 2, 8, '#7a5a2a'); R(sx + 44, sy - 5, 2, 8, '#7a5a2a'); };
   if (f.siege) {
     const cx = f.away ? 50 : 0, thin = f.t.step >= 2;
-    people.push([166, () => { R(X - 16, 160, 26, 6, '#8a7a5a'); R(X - 16, 160, 26, 1, '#a8976e'); landSitter(R, X - 2, 166, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', thin, turn: !!me && me.x < X - 12 && nearTo(X, 172, 190) });      // (she watches the lanista while he is anywhere near on that side of her, and the saw the rest of the time)
+    people.push([166, () => { R(X - 18, 164, 32, 3, '#4a5a78'); R(X - 18, 164, 32, 1, '#6a7a98'); for (const bx of [X - 15, X - 9, X + 7]) R(bx, 164, 2, 3, '#c9b48a'); for (let q = 0; q < 32; q += 3) R(X - 18 + q, 167, 1, 1, '#c9b48a');      // (the blanket: blue, striped and fringed, and flat on the ground, so that it is not taken for somebody lying there)
+      landSitter(R, X - 2, 166, 1, { tunic: '#7a9a5a', skin: '#d9a57c', hair: '#6a4a2a', thin, turn: !!me && me.x < X - 12 && nearTo(X, 172, 190) });      // (she watches the lanista while he is anywhere near on that side of her, and the saw the rest of the time)
       R(X + 12, 162, 4, 5, '#8a6a3a');
       for (const cy of [148, 154]) { const w = hw(cy); R(X - w, cy + 2, w * 2, 1, 'rgba(0,0,0,.4)'); for (let q = -w, n = 0; q < w; q += 3, n++) { R(X + q, cy + (n % 2), 3, 2, n % 2 ? '#7c848c' : '#d0d8e0'); if (n % 2 === 0) R(X + q + 1, cy, 1, 1, '#ffffff'); } }      // the chain: twice round the oak, and round her with it, across the chest and the waist
       R(X - 7, 156, 2, 5, '#7c848c'); R(X - 8, 160, 4, 1, '#d0d8e0');                                                                                    // a turn of it down to her wrist
