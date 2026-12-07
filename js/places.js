@@ -5,6 +5,21 @@
 // and its 590 by 190 grid, under the yard's sky and weather, and shows the state of the game as well as the place.
 
 let placeLayer = null, placeMask = null;
+// What stands on the back of the ground of a place, by its key. The front of the ground has what stands on it written
+// down by hand (PLACE_BLOCKS below; walk.blocks in lands.js). Behind that, as far back as the ground goes, a place
+// says for itself what is there, by painting it: every block of colour it lays on that strip that is not the ground
+// itself (drawPlace), and everybody who stands there, is kept here as the dots of the picture a man's feet may not be
+// on (m: a row of 590 for each line of the picture from y0 down; a thing is given the room of half a man each side).
+// So he can go as far back as the ground does, round whatever is on it, and is never stood behind a thing that is
+// painted before he is.
+const placeStands = {};
+const placeStood = (key, x, y) => { const s = placeStands[key]; if (!s) return false; x = Math.round(x); y = Math.floor(y); return y >= s.y0 && y < 190 && x >= 0 && x < 590 && s.m[(y - s.y0) * 590 + x] === 1; };
+// That strip, for a place: from where its ground begins to where what was written down by hand takes over.
+function placeStrip(tab) {
+  if (typeof GUEST !== 'undefined' && GUEST[tab]) { if (typeof ui === 'undefined' || typeof G === 'undefined' || !G) return null; const a = guestTop(tab), b = guestFront(tab, GUEST[tab]()); return b > a ? [a, b] : null; }
+  const L = typeof LAND_SCENES !== 'undefined' ? Object.values(LAND_SCENES).find(l => l.key === tab) : null, W = L && L.walk;
+  return W && W.front > W.top ? [W.top, W.front] : null;
+}
 const placeLit = {};      // each place's lamps, hearths and shafts of daylight, as it last said they were (drawPlace)
 const RAR_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b545', '#f0705e'];
 const PLACE_TIPS = {
@@ -57,7 +72,13 @@ function drawPlace(cv, T, tab) {
   yardHits = [];                                // nothing here is clickable as the yard's fighters and buildings are
   sceneBodies = [];                             // (everybody drawn in it, for what is written over it to be cut round: signsBegin, in yard.js)
   let ctx = main;
-  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  // (stand: while the place paints itself, what it lays on the back of its ground is written down: see placeStands)
+  let stand = null, standA = 0, standB = 0;
+  const mark = (x0, y0, x1, y1) => { x0 = Math.max(0, x0 - 5); x1 = Math.min(590, x1 + 5); for (let y = Math.max(standA, y0); y < Math.min(190, y1); y++) stand.fill(1, (y - standA) * 590 + x0, (y - standA) * 590 + x1); };
+  const bare = f => { const s = stand; stand = null; try { return f(); } finally { stand = s; } };      // painted without being written down: the ground itself, and the school that has come to the place
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    if (stand && h > 3 && w < 500 && y < standB && y + h > standA && typeof c === 'string' && (c[0] === '#' || c[3] === '(')) mark(      // (a solid colour, '#...' or 'rgb(...)': a shadow or a light laid over the ground is not a thing standing on it)
+Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, standB)); };
   const sky = yardSky(T), wx = yardWeather(T), late = [], lamps = [], fires = [], shafts = [], glows = [];
   sceneCold = !scene.indoor && sceneSeason() === 3;      // (winter, and out of doors: whoever is in the picture breathes a cloud: see sceneBreath, in yard.js)
   const snowK = scene.indoor ? 0 : Math.min(1, (wx.white || 0) * 1.5);      // snow lying out of doors: on the ground (see paving, below), on the hills, and on the top of whatever stands there (placeSnowCaps)
@@ -134,6 +155,7 @@ function drawPlace(cv, T, tab) {
     if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined && Math.abs(host.x - x) < 46 && Math.abs(host.x - x) > 3 && Math.abs(host.y - y) < 30) { d = host.x > x ? 1 : -1; if (o.face) { o = Object.assign({}, o); delete o.face; } }
     if (sunL) o = Object.assign({ light: sunL }, o);
     if (scene.indoor) o = Object.assign({}, o, { cast: castOf(x, y) });
+    if (stand && y > standA && y - 40 < standB) mark(x - 5, y - 40, x + 5, y + 1);      // (somebody stood on the back of the ground, or reaching up into it: the whole of him, down to his feet)
     folk.push([x, y, d, o]); yardPerson(ctx, x, y, d, o); seen(x, y, d, o); };
   const SE = sceneSeason();
   // The wet on the ground of a place out of doors, from y down: the ground dark with it, its sheen, and the puddles
@@ -155,6 +177,7 @@ function drawPlace(cv, T, tab) {
     // one of them drawn again, over whoever has come to stand behind him: nothing is in front of him now
     again: (x, y, d, o) => { yardPerson(ctx, x, y, d, o); const p = lit.find(q => q.o === o && q.x === x && q.y === y); if (p) p.m.fill(0); },
     ctx: () => ctx,
+    bare,
     // a person on the street, feet at x, y; d is 1 facing right, -1 left
     P: (x, y, d, o) => person(Math.round(x), Math.round(y), d, Object.assign({ tunic: '#8a4a3a' }, o)),
     // someone walking the length of the picture and coming round again
@@ -169,7 +192,7 @@ function drawPlace(cv, T, tab) {
     tiles: (x, y, w, h) => { R(x, y, w, h, '#b5522e'); for (let i = 0; i < w; i += 6) { R(x + i, y, 1, h, '#963f22'); R(x + i + 1, y, 1, h, '#c66444'); if (i + 3 < w) R(x + i + 2, y + h, 3, 1, '#c9684a'); } R(x, y, w, 1, '#d87650'); if (h > 4) R(x, y + (h >> 1), w, 1, 'rgba(60,20,8,.18)'); R(x, y + h + 1, w, 1, 'rgba(0,0,0,.22)');
       if (SE === 3) for (let i = 0; i < w; i += 7) R(x + i + (i * 3) % 4, y + (i % 2), 4, 1, 'rgba(250,252,255,.5)'); },      // frost along the tiles in winter
     // the ground: stones laid in courses that widen toward you, their joints faint, worn pale down the middle where feet go
-    paving: (y, c, d) => {
+    paving: (y, c, d) => bare(() => {
       R(0, y, 590, 190 - y, c);
       for (let yy = y + 3, hr = 4, r = 0; yy < 190; yy += hr, hr += 2, r++) { R(0, yy, 590, 1, 'rgba(40,24,8,.10)'); R(0, yy + 1, 590, 1, 'rgba(255,244,214,.05)'); const pitch = 26 + r * 7; for (let x = ((r % 2) * pitch) / 2 + (r * 13) % 9; x < 590; x += pitch) R(x, yy + 1, 1, hr - 1, 'rgba(40,24,8,.08)'); }
       for (let i = 0; i < 110; i++) R((i * 97) % 588, y + 3 + (i * 53) % (186 - y), 3 + (i % 3) * 2, 1, d);
@@ -181,7 +204,7 @@ function drawPlace(cv, T, tab) {
       for (let i = 0; i < 14; i++) { const wx2 = (i * 211 + 60) % 580, wy = y + 12 + (i * 37) % Math.max(6, 170 - y); R(wx2, wy, 1, 2, '#6f8a4a'); R(wx2 + 1, wy + 1, 1, 1, '#84a05a'); }                                                                              // and coming up between the stones
       yardSnow(ctx, R, y, 190 - y, snowK);      // and snow over it, when snow is lying: drifted at the foot of the wall, trodden along the way people go
       wetGround(y);                             // and the wet, when it has rained
-    },
+    }),
     wet: y => wetGround(y),
     // (and again on ground that was laid later, over what was wet already: a road or a strand painted in front of the
     // rest. Only from y down, and between x0 and x1 where the rest is water: so that nothing behind it is wetted twice.)
@@ -189,7 +212,7 @@ function drawPlace(cv, T, tab) {
       ctx.save(); ctx.beginPath(); ctx.rect(xa, y, xb - xa, 190 - y); ctx.clip(); if (wx.wet > 0) R(xa, y, xb - xa, 190 - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); ctx.restore();
       if (first) sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(2)); },
     // PASS 25. the floor of a room: stone flags, boards or tiles, laid so that they widen toward you
-    floor: (y, c, d, kind) => {
+    floor: (y, c, d, kind) => bare(() => {
       R(0, y, 590, 190 - y, c);
       for (let yy = y + 2, hr = 5, r = 0; yy < 190; yy += hr, hr += 3, r++) {
         R(0, yy, 590, 1, d); R(0, yy + 1, 590, 1, 'rgba(255,240,210,.05)');
@@ -197,7 +220,7 @@ function drawPlace(cv, T, tab) {
         for (let x = ((r * 37) % pitch) - pitch; x < 590; x += pitch) { if (x > 0) R(x, yy + 1, 1, hr - 1, d); const v = wildHash(Math.round(x), r, 1602); if (v > 0.7) R(Math.max(0, x + 1), yy + 1, pitch - 1, hr - 1, 'rgba(255,240,210,.05)'); else if (v < 0.25) R(Math.max(0, x + 1), yy + 1, pitch - 1, hr - 1, 'rgba(0,0,0,.07)'); if (kind === 'tiles' && (Math.round(x / pitch) + r) % 2) R(Math.max(0, x + 1), yy + 1, pitch - 1, hr - 1, 'rgba(0,0,0,.06)'); }
       }
       R(0, y, 590, 2, shade(d, 0.7)); R(0, y + 2, 590, 4, 'rgba(0,0,0,.12)');
-    },
+    }),
     // the shade a building throws on the ground before it: deeper and longer when the sun is low
     shade: (x, y, w) => {
       const len = 3 + Math.round(sky.shadow.len * 0.9), dx = x <= 0 && w >= 590 ? 0 : sceneSun * Math.round(len * (0.5 + sceneLow * 1.4)), c2 = ctx;
@@ -228,7 +251,11 @@ function drawPlace(cv, T, tab) {
       for (const [cx, ch] of [[18, 34], [44, 26], [556, 30], [578, 38], [300, 22]]) E.cypress(cx, 122, ch);
     }
   }
-  scene.draw(E);
+  { const strip = placeStrip(tab), was = placeStands[tab], due = !!strip && (!was || Math.abs(T - was.t) > 0.4 || was.y0 !== strip[0] || was.y1 !== strip[1]);      // (written down afresh every so often: not everything in a place stands still)
+    if (due) { stand = new Uint8Array(590 * (190 - strip[0])); standA = strip[0]; standB = strip[1]; }
+    scene.draw(E);
+    if (due) placeStands[tab] = { t: T, y0: strip[0], y1: strip[1], m: stand };
+    stand = null; }
   walkers.sort((a, b) => a[1] - b[1]);
   for (const [wx0, wy0, wd, wo] of walkers) { const stood = folk.slice(); person(wx0, wy0, wd, wo); for (const [px, py, pd, po] of stood) if (py > wy0 && py - wy0 < 40 && Math.abs(px - wx0) < 20) E.again(px, py, pd, po); }      // (and whoever stands nearer than he passes, and across him, is drawn again over him)
   if (snowK > 0.03) { const caps = placeSnowCaps(placeLayer, [tab, cv.width, G.day, typeof tier === 'function' ? tier() : 0].join(), T); if (caps) { ctx.globalAlpha = snowK; ctx.drawImage(caps, 0, 0, 590, caps.height); ctx.globalAlpha = 1; } }
@@ -366,11 +393,13 @@ const GUEST = {
   facilities: () => ({ door: 20, y: 176, wait: 300, point: null }),
   chronicle: () => ({ door: 20, y: 162, wait: 300, point: null }),
 };
-// How far up the picture he may walk: no further back than the line he keeps, or a little way off the foot of the wall.
+// How far up the picture he may walk: to the foot of the wall, where the ground of the place begins (guestTop), round
+// whatever stands on it. From guestFront down that is what is written down below (PLACE_BLOCKS); behind it, what the
+// place has painted there (placeStands, above).
 // Every place is left by the foot of its picture, and not by the door he came in at: he walks straight down from where
 // he stands, and on until the whole of him is off it (GUEST_OFF: where his feet are by then).
 const GUEST_OFF = 234;
-const guestTop = (tab, o) => Math.min(o.y, ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) + 22), GUEST_FOOT = 186;
+const guestTop = tab => ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) + 2, guestFront = (tab, o) => Math.min(o.y, guestTop(tab) + 20), GUEST_FOOT = 188;
 // A click on the picture of the place he is in, where nothing in it was clicked: he walks to that spot (Gs.goal), and
 // stays there until he is sent somewhere else in it, something is chosen in the list for him to point at, or he leaves.
 // Called back while on his way to the door, he does not go. True if there was anybody there to send.
@@ -379,15 +408,15 @@ const guestTop = (tab, o) => Math.min(o.y, ((PLACE_SCENES[tab] && PLACE_SCENES[t
 // these (he would be drawn over a thing he is behind): he keeps in front of it or clear of it, and goes round it.
 const PLACE_BLOCKS = {
   market: () => [[404, 132, 434, 150], [4, 158, 44, 181]],                                                    // the clerk's table; the cart
-  contracts: () => [[440, 132, 484, 150], [134, 144, 182, 170], [12, 146, 62, 166], [570, 148, 582, 168]]     // the clerk's table, the fountain, the rail and its mule, the milestone
+  contracts: () => [[440, 132, 484, 150], [134, 138, 182, 170], [12, 138, 62, 166], [570, 148, 582, 168]]     // the clerk's table, the fountain, the rail and its mule, the milestone
     .concat((G.jobs || []).length ? [[520, 156, 515 + Math.min(4, G.jobs.length) * 14, 168]] : []),          // and the packs of men who are away
   arena: () => [[158, 130, 182, 149], [118, 138, 152, 156], [498, 130, 576, 158]],                            // the champion's plinth, the bookmakers' table, the rail of crowns
   facilities: () => { const gl = G.fac.stores || 0; return [[250, 150, 340, 168]].concat(gl >= 1 ? [[544, 124, 584, 152]] : [], gl >= 2 ? [[542, 158, 590, 178]] : [], gl >= 3 ? [[518, 169, 536, 179]] : []); },      // the pool; the granary, its garden, the pig
   rivals: () => [[208, 146, 254, 162], [300, 146, 346, 162], [392, 146, 438, 162], [488, 146, 518, 162], [150, 169, 180, 186]],      // the tables, and the dicers' board
   chronicle: () => typeof titleYours === 'function' && titleYours() ? [[538, 138, 554, 164]] : [],            // the champion's plinth
 };
-const guestRects = tab => PLACE_BLOCKS[tab] ? PLACE_BLOCKS[tab]() : [];
-const guestIn = (rects, x, y) => x < 12 || x > 578 || rects.some(r => x > r[0] - 6 && x < r[2] + 6 && y >= r[1] && y < r[3]);
+const guestRects = tab => Object.assign(PLACE_BLOCKS[tab] ? PLACE_BLOCKS[tab]() : [], { key: tab });      // (key: so that what the place has painted on the back of its ground is asked after too)
+const guestIn = (rects, x, y) => x < 12 || x > 578 || rects.some(r => x > r[0] - 6 && x < r[2] + 6 && y >= r[1] && y < r[3]) || placeStood(rects.key, x, y);
 // The nearest spot to x, y that he can stand on.
 function guestFree(tab, o, x, y) {
   const top = guestTop(tab, o), rects = guestRects(tab);
@@ -403,7 +432,7 @@ function guestRoute(tab, o, x0, y0, x1, y1) {
   const rects = guestRects(tab), end = guestFree(tab, o, x1, y1);
   const clear = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2); for (let i = 1; i < n; i++) if (guestIn(rects, ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; };
   if (Math.hypot(end.x - x0, end.y - y0) <= 1) return [];
-  if (!rects.length || clear(x0, y0, end.x, end.y)) return [end];
+  if (clear(x0, y0, end.x, end.y)) return [end];
   const C = 4, top = guestTop(tab, o), w = Math.ceil(590 / C), h = Math.floor((GUEST_FOOT - top) / C) + 1, at = (cx, cy) => ({ x: cx * C + C / 2, y: top + cy * C });
   const cell = (x, y) => clamp(Math.round((y - top) / C), 0, h - 1) * w + clamp(Math.floor(x / C), 0, w - 1), shut = c => { const p = at(c % w, Math.floor(c / w)); return guestIn(rects, p.x, p.y); };
   const a = cell(x0, y0), b = cell(end.x, end.y), from = new Int32Array(w * h).fill(-1), q = [a];

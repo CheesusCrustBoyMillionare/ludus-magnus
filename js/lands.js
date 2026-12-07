@@ -189,14 +189,17 @@ function landLier(R, x, y, d, o) {
   F(5, -6, 7, 4, shade(skin, 0.85)); F(11, -9, 3, 7, skin); F(13, -3, 3, 2, '#6b4526');           // one knee up
 }
 // ---------- walking about a place ----------
-// A place that says where its ground is (walk: { top, foot, start: [x, y], blocks(facts), rest(facts) }) can be walked
+// A place that says where its ground is (walk: { top, front, foot, start: [x, y], blocks(facts), rest(facts) }) can be walked
 // about: W A S D, or a click on the ground, moves the lanista, and the men come after him the way he went, one behind
 // another. What stands on the ground (blocks: each the box it fills, its foot at the bottom) is gone round, not through.
 // Told to take their ease, each man walks to his own place (rest: [x, y, d] for each) and only then lies down; a
 // wounded man sits. Who is where is kept with the place while it is looked at (prov.scene.party), and nowhere else.
+// The ground goes from top down to foot. blocks gives what stands on it from front down (or from top, where there is
+// no front); between top and front, what the place has painted there is what stands on it (placeStands, in places.js:
+// asked after by the key of the place, which is put on its walk at the foot of this file).
 const LAND_PACE = 62;
 const landWalkOf = () => { const sc = landOn(), L = sc && LAND_SCENES[sc.name]; return (L && L.walk) || null; };
-const landIn = (W, B, x, y) => y < W.top || y > W.foot || x < -24 || x > 578 || B.some(b => x > b[0] - 5 && x < b[2] + 5 && y >= b[1] && y <= b[3]);
+const landIn = (W, B, x, y) => y < W.top || y > W.foot || x < -24 || x > 578 || B.some(b => x > b[0] - 5 && x < b[2] + 5 && y >= b[1] && y <= b[3]) || (typeof placeStood === 'function' && placeStood(W.key, x, y));
 // The nearest spot to x, y that he can stand on.
 // Where he stands to speak to somebody, or to look at a thing no wider than a cart: on the ground under it, a pace
 // clear of it to the side he is coming from, so that he is not stood in front of what he came to see. Anything
@@ -204,7 +207,7 @@ const landIn = (W, B, x, y) => y < W.top || y > W.foot || x < -24 || x > 578 || 
 function landBeside(W, B, box, fromX) {
   const cx = (box[0] + box[2]) / 2, w = box[2] - box[0], y = box[3] + 6, side = fromX <= cx ? -1 : 1, off = w <= 64 ? w / 2 + 12 : 0;
   if (!off) return landFree(W, B, cx, y);
-  for (const k of [side, -side]) { const x = cx + k * off; if (x >= 12 && x <= 574 && !landIn(W, B, x, clamp(y, W.top, W.foot))) return { x, y: clamp(y, W.top, W.foot) }; }
+  for (let yy = clamp(y, W.top, W.foot); yy <= W.foot; yy += 2) for (const k of [side, -side]) { const x = cx + k * off; if (x >= 12 && x <= 574 && !landIn(W, B, x, yy)) return { x, y: yy }; }      // (as near under it as there is room to either side of it)
   return landFree(W, B, cx + side * off, y);
 }
 function landFree(W, B, x, y) {
@@ -307,7 +310,7 @@ function landStep(dt) {
   }
   if (dx || dy) {
     // (on a way that was found for him he simply walks it: its first and last steps, between a spot and the grid, may brush the edge of the room left round something, and that is no reason to stop)
-    const led = !kx && !ky && !!P.way && P.way.sure, can = (x, y) => led || !landIn(W, B, x, y);
+    const led = !kx && !ky && !!P.way && P.way.sure, shut = landIn(W, B, me.x, me.y), can = (x, y) => led || shut || !landIn(W, B, x, y);      // (shut: something has come to stand where he is, and he may walk out of it)
     if (can(me.x + dx, me.y + dy)) { me.x += dx; me.y += dy; }
     else if (dx && can(me.x + dx, me.y)) me.x += dx;
     else if (dy && can(me.x, me.y + dy)) me.y += dy;
@@ -349,6 +352,7 @@ function landParty(E, o) {
   const p = !sc ? 1 : clamp((performance.now() - sc.t0) / 1600, 0, 1), k = 1 - Math.pow(1 - p, 2), moving = p < 1;
   const men = G.roster.filter(g => !g.away).slice(0, o.at.length), from = o.from < 295 ? -1 : 1, lx = v => Math.round((from < 0 ? -30 : 620) + (v - (from < 0 ? -30 : 620)) * k);
   const draw = [], lookOf = g => ({ tunic: '#8a3a2e', skin: g.look ? g.look.skin : '#c9966c', hair: g.look ? g.look.hair : '#2a1c14' });
+  const quiet = list => list.map(([y, f]) => [y, () => E.bare(f)]);      // (they are not of the place: none of them is written down as standing on its ground)
   const master = (x, y, d, mv, walk) => { E.P0(x, y, d, { tunic: '#f1ead8', hair: '#4a3320', moving: mv, walk, item: 'lanista' }); R(d > 0 ? x : x - 1, y - 27, 2, 16, '#7a2a8a'); R(x - 3, y - 37, 6, 1, '#6f8f48'); R(d > 0 ? x + 2 : x - 3, y - 36, 1, 1, '#6f8f48'); };
   draw.push([o.mule[1], () => (o.graze && !moving ? landMule(R, T, o.mule[0], o.mule[1], -from, '#8a6a4a') : E.mule(lx(o.mule[0]), o.mule[1], -from, '#8a6a4a'))]);
   draw.push([o.mule[1] + 0.1, () => { const x = lx(o.mule[0]), y = o.mule[1]; R(x - 6, y - 17, 12, 5, '#b8a888'); R(x - 6, y - 17, 12, 1, '#d8c8a8'); R(x - 7, y - 13, 2, 5, '#8a6a3a'); R(x + 5, y - 13, 2, 5, '#8a6a3a'); }]);      // the baggage on it
@@ -359,7 +363,7 @@ function landParty(E, o) {
       draw.push([m.y, () => (!m.pose && o.wade && o.wade(x, y, m.d, look, m) ? null : !m.pose ? E.P(x, y, m.d, Object.assign({ moving: m.moving, walk: m.walk }, look, o.carry && m.moving ? { item: o.carry } : {})) : o.pose ? o.pose(x, y, m.d, look) : m.pose === 'sit' || o.sit ? landSitter(R, x, y, m.d, look) : landLier(R, x, y, m.d, look))]);
       if (m.pose && o.sit && o.held) draw.push([m.y + 0.1, () => o.held(x, y, m.d)]); });      // (taking their ease as the place has it: o.pose paints it, or o.sit says they sit to it, with o.held in the hand)
     draw.push([me.y + 0.2, () => master(Math.round(me.x), Math.round(me.y), me.d, me.moving, me.walk)]);
-    return draw;
+    return quiet(draw);
   }
   men.forEach((g, i) => {
     const look = lookOf(g), [ax, ay] = o.at[i];
@@ -368,7 +372,7 @@ function landParty(E, o) {
     draw.push([ay, () => E.P(lx(ax), ay, -from, Object.assign({ moving, walk: T * 9 + i * 1.7 }, look))]);
   });
   { const [x0, y] = o.lanista; draw.push([y, () => master(lx(x0), y, -from, moving, T * 9)]); }
-  return draw;
+  return quiet(draw);
 }
 // Snow lying on the ground of a place, from y down for h: laid as soon as the ground itself is painted, so that whatever
 // stands on it stands in the snow and is not under it. Blue in its hollows, and bright where it lies smooth.
@@ -459,8 +463,8 @@ function oakFacts() {
 }
 LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
   // the ground under it: from the foot of the trunk down to the edge of the picture, and what stands on it
-  walk: { top: 162, foot: 188, start: [214, 178],
-    blocks(f) { const cx = f.away ? 50 : 0, out = [[270, 162, 330, f.siege ? 171 : 167], [100, 168, 124, 174]];
+  walk: { top: 146, front: 162, foot: 188, start: [214, 178],
+    blocks(f) { const cx = f.away ? 50 : 0, out = [[280, 146, 321, 162], [270, 162, 330, f.siege ? 171 : 167], [100, 168, 124, 174]];      // (the trunk, from the back of the ground down; its foot; the stump)
       if (f.siege) out.push([394 + cx, 170, 490 + cx, 188]);
       if (f.stands) out.push([244, 167, 256, 172]);
       if (f.felled) out.push([396, 170, 408, 178], [462, 166, 486, 176]); else out.push([424, 172, 438, 180]);
@@ -713,8 +717,8 @@ function grovePriestess(f, T) {
 }
 LAND_SCENES[GROVE.name] = { key: 'land_grove', facts: groveFacts,
   // the floor of the clearing, this side of the stone: and the stone, the lamps, the two near oaks and whoever stands there
-  walk: { top: 164, foot: 188, start: [226, 184],
-    blocks(f) { const out = [[264, 164, 326, 173], [234, 164, 244, 170], [360, 164, 370, 170], [20, 164, 68, 179], [528, 164, 578, 182]], p = grovePriestess(f, sceneClock());
+  walk: { top: 148, front: 164, foot: 188, start: [226, 184],
+    blocks(f) { const out = [[22, 148, 66, 164], [526, 148, 578, 164], [264, 164, 326, 173], [234, 164, 244, 170], [360, 164, 370, 170], [20, 164, 68, 179], [528, 164, 578, 182]], p = grovePriestess(f, sceneClock());
       out.push([p.x - 6, p.y - 3, p.x + 6, p.y + 2]);
       if (f.errand) out.push(f.errand.kind === 'errand_fetch' ? [140, 173, 172, 181] : [480, 173, 492, 178]);
       return out; },
@@ -880,7 +884,7 @@ function millFolk(f, T) {
 const millWall = x => 162 + Math.round((236 - x) * 0.02);      // the top of the wall of the race, at x
 LAND_SCENES[MILL.name] = { key: 'land_mill', facts: millFacts,
   // the yard before the house, and the grass this side of the race: the race and its wall are not walked through
-  walk: { top: 156, foot: 188, start: [214, 184],
+  walk: { top: 150, front: 156, foot: 188, start: [214, 184],
     blocks(f) { const out = [[-30, 156, 239, 176], [464, 158, 528, 176], [540, 156, 590, 158]], F = millFolk(f, sceneClock());
       for (const p of [F.V, F.Gn]) if (p && !(p.x > 458 && p.x < 534 && p.y <= 177)) out.push([p.x - 6, p.y - 3, p.x + 6, p.y + 2]);
       if (F.sack) out.push([F.sack[0] - 6, F.sack[1] - 4, F.sack[0] + 6, F.sack[1] + 1]);
@@ -1173,8 +1177,8 @@ function beaconKeeper(f, T) {
 }
 LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
   // the sand before the hut and the tower: and the fire, the keeper, the boat, and whoever else is on it
-  walk: { top: 160, foot: 188, start: [214, 184],
-    blocks(f) { const out = [[282, 171, 300, 178], [486, 166, 546, 178]];
+  walk: { top: 146, front: 160, foot: 188, start: [214, 184],
+    blocks(f) { const out = [[495, 146, 571, 160], [282, 171, 300, 178], [486, 166, 546, 178]];      // (the nets on their poles, first)
       { const k = beaconKeeper(f, sceneClock()); if (k && !k.inside) out.push([k.x - 6, k.y - 3, k.x + 6, k.y + 2]); }
       if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [502, 160, 578, 184] : [530, 177, 562, 182]);
       return out; },
@@ -1305,7 +1309,7 @@ function wreckFacts() {
 }
 LAND_SCENES[WRECK.name] = { key: 'land_wreck', facts: wreckFacts,
   // the dry sand before her: the wreckers' fire and their boat, and whoever stands on it, are gone round
-  walk: { top: 162, foot: 188, start: [198, 184],
+  walk: { top: 148, front: 162, foot: 188, start: [198, 184],
     blocks(f) { const out = [[494, 168, 562, 180]];
       if (f.crew) out.push([280, 176, 300, 183], [326, 169, 340, 175], [258, 162, 312, 170]);
       if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [506, 162, 580, 186] : [404, 162, 428, 168]);
@@ -1454,7 +1458,7 @@ function arenaHirpus(f, T) {
 }
 LAND_SCENES[OLD_ARENA.name] = { key: 'land_arena_old', facts: arenaFacts,
   // the sand: all of it this side of the wall, but for the two posts and whoever is standing on it
-  walk: { top: 154, foot: 188, start: [112, 180],
+  walk: { top: 136, front: 154, foot: 188, start: [112, 180],
     blocks(f) { const out = [[146, 160, 156, 166], [436, 160, 446, 166]], h = arenaHirpus(f, sceneClock());
       if (h && !h.box) out.push([h.x - 6, h.y - 3, h.x + 6, h.y + 2]);
       if (f.errand && f.errand.kind === 'errand_fight') out.push([474, 164, 548, 186]);
@@ -1541,7 +1545,7 @@ function archFacts() {
 }
 LAND_SCENES[ARCH.name] = { key: 'land_arch', facts: archFacts,
   // the road and the grass before it: the two piers, the lamps, the traveller and an open hole are gone round
-  walk: { top: 162, foot: 188, start: [150, 182],
+  walk: { top: 146, front: 162, foot: 188, start: [150, 182],
     blocks(f) { const sc = landOn(), out = [[233, 162, 275, 164], [325, 162, 367, 164], [210, 164, 218, 170], [382, 164, 390, 170], [392, 168, 408, 176]];
       if (sc && sc.hole) out.push([290, 166, 322, 174]);
       if (f.errand && f.errand.kind === 'errand_fight') out.push([470, 164, 548, 186]);
@@ -1643,8 +1647,9 @@ function gallowsFacts() {
 }
 LAND_SCENES[GALLOWS.name] = { key: 'land_gallows', facts: gallowsFacts,
   // the road, and the grass at the foot of the mound
-  walk: { top: 164, foot: 188, start: [150, 180],
-    blocks(f) { const out = [];
+  walk: { top: 146, front: 164, foot: 188, start: [150, 180],
+    blocks(f) { const out = [[486, 146, 590, 164]];      // (the bushes: painted a line at a time, as all that follows here is that begins above front, and so written down by hand)
+     
       if (f.back) out.push([414, 164, 464, 170]);
       if (f.hanged) out.push([420, 164, 446, 173]);
       if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [470, 164, 548, 186] : [494, 173, 508, 178]);
@@ -1762,7 +1767,7 @@ function fortFolk(f, T) {
 }
 LAND_SCENES[FORT.name] = { key: 'land_fort', facts: fortFacts,
   // the parade ground: the standard, the fire, and whoever stands on it are gone round
-  walk: { top: 166, foot: 188, start: [140, 182],
+  walk: { top: 152, front: 166, foot: 188, start: [140, 182],
     blocks(f) { const F = fortFolk(f, sceneClock()), out = [[182, 166, 190, 168], [462, 168, 482, 176]];
       for (const p of [F.Q, F.C, F.march]) if (p) out.push([p.x - 6, p.y - 3, p.x + 6, p.y + 2]);
       return out; },
@@ -1855,8 +1860,8 @@ const ferryRuns = (f, T) => yardSky(T).night < (f.open ? 0.1 : 0.85);      // (b
 const ferryMan = (f, T) => (ferryRuns(f, T) ? { x: 290, y: 172, sits: false } : { x: 152, y: 166, sits: true });
 LAND_SCENES[FERRY.name] = { key: 'land_ferry', facts: ferryFacts,
   // this bank, and the jetty: the river is not walked into
-  walk: { top: 164, foot: 188, start: [120, 182],
-    blocks(f) { const c = ferryMan(f, sceneClock()), out = [[304, 164, 600, 166], [304, 178, 600, 188], [338, 164, 600, 188], [264, 164, 272, 168]];
+  walk: { top: 152, front: 164, foot: 188, start: [120, 182],
+    blocks(f) { const c = ferryMan(f, sceneClock()), out = [[300, 152, 555, 164], [304, 164, 600, 166], [304, 178, 600, 188], [338, 164, 600, 188], [264, 164, 272, 168]];
       if (!c.sits) out.push([c.x - 6, c.y - 3, c.x + 6, c.y + 2]);
       if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [176, 172, 238, 188] : [214, 173, 228, 178]);
       return out; } },
@@ -2041,7 +2046,7 @@ function landLady(E, x, y, d, o) {
 }
 LAND_SCENES[VILLA.name] = { key: 'land_villa', facts: villaFacts,
   // the gravel before the house, and the kitchen yard
-  walk: { top: 165, foot: 188, start: [176, 181],
+  walk: { top: 153, front: 165, foot: 188, start: [176, 181],
     blocks(f) { const out = [[58, 171, 138, 178]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [506, 165, 580, 186] : [540, 174, 556, 179]); return out; },
     rest: f => (f.used ? VILLA_SEATS : null) },
   spots(f) {
@@ -2154,7 +2159,7 @@ function saltFacts() {
 }
 LAND_SCENES[SALTPANS.name] = { key: 'land_saltpans', facts: saltFacts,
   // the track along the landward side of them
-  walk: { top: 166, foot: 188, start: [110, 181],
+  walk: { top: 152, front: 166, foot: 188, start: [110, 181],
     blocks(f) { const out = [[262, 166, 372, 171]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [520, 166, 590, 188] : [556, 174, 572, 179]); return out; },
     rest: f => (f.used ? SALT_SEATS : null) },
   spots(f) {
@@ -2269,8 +2274,8 @@ function landGiant(R, x, y, d, o) {
 }
 LAND_SCENES[DOLMEN.name] = { key: 'land_dolmen', facts: dolmenFacts,
   // the turf before it, worn by everybody who has ever left bread
-  walk: { top: 166, foot: 188, start: [130, 181],
-    blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [500, 166, 590, 188] : [540, 174, 556, 179]] : []; },
+  walk: { top: 148, front: 166, foot: 188, start: [130, 181],
+    blocks(f) { return [[266, 148, 350, 166], [392, 148, 436, 150]].concat(f.errand ? [f.errand.kind === 'errand_fight' ? [500, 166, 590, 188] : [540, 174, 556, 179]] : []); },      // (the dolmen, and the little one)
     rest: f => (f.used && f.fed ? DOLMEN_SEATS : null) },
   spots(f) {
     const out = [];
@@ -2364,8 +2369,9 @@ function ringFacts() {
 }
 LAND_SCENES[STONE_RING.name] = { key: 'land_ring', facts: ringFacts,
   // the ground inside it, trodden
-  walk: { top: 165, foot: 186, start: [120, 180],
-    blocks(f) { const out = []; if (f.buccio) out.push([412, 165, 446, 169]); if (f.used) out.push([282, 174, 300, 180]); if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [506, 165, 590, 186] : [540, 174, 556, 179]); return out; },
+  walk: { top: 146, front: 165, foot: 186, start: [120, 180],
+    blocks(f) { const out = [[51, 146, 64, 152], [100, 146, 112, 149], [236, 153, 253, 158], [411, 146, 427, 162], [449, 146, 465, 162], [485, 146, 501, 147], [528, 146, 547, 153]];      // (the stones that stand nearer than the back of the ground, and the fallen one)
+      if (f.buccio) out.push([412, 165, 446, 169]); if (f.used) out.push([282, 174, 300, 180]); if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [506, 165, 590, 186] : [540, 174, 556, 179]); return out; },
     rest: f => (f.used ? RING_BEDS : null) },
   spots(f) {
     const out = [];
@@ -2449,8 +2455,8 @@ function landSoldier(E, x, y, d, o) {
 }
 LAND_SCENES[WATCHTOWER.name] = { key: 'land_watch', facts: watchFacts,
   // the trodden ground at the foot of it
-  walk: { top: 166, foot: 188, start: [130, 181],
-    blocks(f) { const out = [[296, 166, 316, 168]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [500, 166, 590, 188] : [476, 174, 492, 179]); return out; },
+  walk: { top: 148, front: 166, foot: 188, start: [130, 181],
+    blocks(f) { const out = [[425, 148, 449, 156], [296, 166, 316, 168]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [500, 166, 590, 188] : [476, 174, 492, 179]); return out; },
     rest: () => null },
   spots(f) {
     const out = [];
@@ -2551,7 +2557,7 @@ function burntFacts() {
 }
 LAND_SCENES[BURNT.name] = { key: 'land_burnt', facts: burntFacts,
   // what was the street
-  walk: { top: 166, foot: 188, start: [110, 181],
+  walk: { top: 150, front: 166, foot: 188, start: [110, 181],
     blocks(f) { const out = []; if (f.rufio || f.graves) out.push([232, 166, 316, 170]); if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [506, 166, 590, 188] : [544, 174, 560, 179]); return out; },
     rest(f) { const sc = landOn(), now = sceneClock(); if (!sc) return null;
       if (sc.digT !== undefined && now - sc.digT < 12) return BURNT_DIG;
@@ -2651,7 +2657,7 @@ function fishersFacts() {
 }
 LAND_SCENES[FISHERS.name] = { key: 'land_fishers', facts: fishersFacts,
   // the shingle below the huts
-  walk: { top: 166, foot: 188, start: [110, 181],
+  walk: { top: 150, front: 166, foot: 188, start: [110, 181],
     blocks(f) { const out = [[354, 174, 374, 180]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [506, 166, 590, 188] : [548, 174, 564, 179]); return out; },
     rest: f => (f.used ? FISHERS_SEATS : null) },
   spots(f) {
@@ -2743,8 +2749,8 @@ function whaleFacts() {
 }
 LAND_SCENES[WHALE.name] = { key: 'land_whale', facts: whaleFacts,
   // the hard sand below the bones
-  walk: { top: 166, foot: 188, start: [100, 181],
-    blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [520, 166, 590, 188] : [552, 174, 568, 179]] : []; },
+  walk: { top: 148, front: 166, foot: 188, start: [100, 181],
+    blocks(f) { return [[255, 148, 425, 163], [418, 148, 486, 167]].concat(f.errand ? [f.errand.kind === 'errand_fight' ? [520, 166, 590, 188] : [552, 174, 568, 179]] : []); },      // (the ribs, and the cart)
     rest(f) { const sc = landOn(), now = sceneClock(); if (!sc) return null;
       if (sc.liftT !== undefined && now - sc.liftT < 11.5) return now - sc.liftT < 4 ? WHALE_CART : WHALE_LIFT;
       if (sc.loadT !== undefined && now - sc.loadT < 14) return WHALE_LOAD;
@@ -2870,7 +2876,7 @@ function landSheep(R, x, y, d, T, i, still) {
 }
 LAND_SCENES[FOLD.name] = { key: 'land_fold', facts: foldFacts,
   // the cropped turf before the wall
-  walk: { top: 167, foot: 188, start: [96, 181],
+  walk: { top: 148, front: 167, foot: 188, start: [96, 181],
     blocks(f) { const out = [[154, 174, 172, 180]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [512, 167, 590, 188] : [548, 174, 564, 179]); return out; },
     rest: f => (f.used ? FOLD_SEATS : null) },
   spots(f) {
@@ -2962,7 +2968,7 @@ function wolfFacts() {
 }
 LAND_SCENES[WOLFSTONE.name] = { key: 'land_wolf', facts: wolfFacts,
   // the trodden grass at the foot of it
-  walk: { top: 168, foot: 188, start: [100, 181],
+  walk: { top: 150, front: 168, foot: 188, start: [100, 181],
     blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [512, 168, 590, 188] : [548, 174, 564, 179]] : []; },
     rest: () => null },
   spots(f) {
@@ -3080,8 +3086,9 @@ function kilnFacts() {
 }
 LAND_SCENES[KILN.name] = { key: 'land_kiln', facts: kilnFacts,
   // the white ground before the draw-hole
-  walk: { top: 168, foot: 188, start: [96, 181],
-    blocks(f) { const out = []; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [512, 168, 590, 188] : [548, 174, 564, 179]); return out; },
+  walk: { top: 152, front: 168, foot: 188, start: [96, 181],
+    blocks(f) { const out = [[360, 152, 416, 166]];      // (the planks and the heap of lime)
+      if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [512, 168, 590, 188] : [548, 174, 564, 179]); return out; },
     rest: f => (f.used ? KILN_SEATS : null) },
   spots(f) {
     const out = [];
@@ -3185,7 +3192,7 @@ function quarryFacts() {
 }
 LAND_SCENES[QUARRY.name] = { key: 'land_quarry', facts: quarryFacts,
   // the floor of it
-  walk: { top: 168, foot: 188, start: [80, 181],
+  walk: { top: 160, front: 168, foot: 188, start: [80, 181],
     blocks(f) { const out = []; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [520, 168, 590, 188] : [552, 174, 568, 179]); return out; },
     rest(f) { const sc = landOn(), now = sceneClock(); if (!sc) return null;
       if (sc.liftT !== undefined && (sc.liftEnd === undefined || now < sc.liftEnd)) return QUARRY_LIFT;
@@ -3315,7 +3322,7 @@ function landBees(R, T, x, y, w, h, n) {
 }
 LAND_SCENES[WINEPRESS.name] = { key: 'land_press', facts: pressFacts,
   // the pressing floor, and the stained ground before it
-  walk: { top: 168, foot: 188, start: [96, 181],
+  walk: { top: 156, front: 168, foot: 188, start: [96, 181],
     blocks(f) { const out = [[432, 170, 458, 176]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [520, 168, 590, 188] : [552, 174, 568, 179]); return out; },
     rest: f => (f.used ? PRESS_SEATS : null) },
   spots(f) {
@@ -3416,7 +3423,7 @@ EVENTS.landSunset = { title: 'The bee garden, toward evening', auto: true, wild:
 LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
   first(sc) { const M = wildMap(); if (M.beeEve) return; M.beeEve = 'seen'; sc.fair = true; landHourSet(sc, BEE_HOUR, 0); sc.ask = 'landSunset'; },
   // the mown path before the lavender
-  walk: { top: 170, foot: 188, start: [96, 182],
+  walk: { top: 152, front: 170, foot: 188, start: [96, 182],
     blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [520, 170, 590, 188] : [552, 175, 568, 180]] : []; },
     rest: f => (f.used ? BEE_SEATS : null) },
   spots(f) {
@@ -3723,7 +3730,7 @@ function aquaFacts() {
 }
 LAND_SCENES[AQUEDUCT.name] = { key: 'land_aqueduct', facts: aquaFacts,
   // the grass under it
-  walk: { top: 168, foot: 188, start: [80, 181],
+  walk: { top: 150, front: 168, foot: 188, start: [80, 181],
     blocks(f) { const out = []; if (f.found) out.push([272, 176, 292, 182]); if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [520, 168, 590, 188] : [552, 174, 568, 179]); return out; },
     rest: f => (f.used ? (f.found ? AQUA_FIRE : AQUA_FILL) : null) },
   spots(f) {
@@ -3917,7 +3924,7 @@ function whiteFacts() {
 }
 LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
   // the paving before the steps
-  walk: { top: 170, foot: 188, start: [80, 182],
+  walk: { top: 164, front: 170, foot: 188, start: [80, 182],
     blocks(f) { const out = [[276, 170, 314, 173]]; if (f.errand) out.push(f.errand.kind === 'errand_fight' ? [520, 170, 590, 188] : [544, 175, 572, 180]); return out; },
     rest() { const sc = landOn(), now = sceneClock(); return sc && sc.blessT !== undefined && (sc.blessEnd === undefined || now < sc.blessEnd) ? WHITE_ROW : null; } },
   spots(f) {
@@ -4008,7 +4015,7 @@ function needleFacts() {
 }
 LAND_SCENES[NEEDLE.name] = { key: 'land_needle', facts: needleFacts,
   // the turf before its steps
-  walk: { top: 170, foot: 188, start: [100, 182],
+  walk: { top: 150, front: 170, foot: 188, start: [100, 182],
     blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [520, 170, 590, 188] : [552, 175, 568, 180]] : []; },
     rest() { const sc = landOn(), now = sceneClock(); return sc && sc.cutT !== undefined && (sc.cutEnd === undefined || now < sc.cutEnd) ? NEEDLE_CUT : null; } },
   spots(f) {
@@ -4094,8 +4101,8 @@ function columnsFacts() {
 const COL_MAN = [306, 149];      // where Statius stands: on the top of the front shaft
 LAND_SCENES[COLUMNS.name] = { key: 'land_columns', facts: columnsFacts,
   // the white ground before them
-  walk: { top: 172, foot: 189, start: [80, 182],
-    blocks() { return []; },
+  walk: { top: 158, front: 172, foot: 189, start: [80, 182],
+    blocks() { return [[190, 158, 430, 164]]; },      // (the drums of the fallen column)
     rest() { const sc = landOn(), now = sceneClock(); return sc && sc.wrestT !== undefined && (sc.wrestEnd === undefined || now < sc.wrestEnd) ? COL_PAIRS : null; } },
   spots(f) {
     const out = [];
@@ -4183,8 +4190,8 @@ function colossusFacts() {
 }
 LAND_SCENES[COLOSSUS.name] = { key: 'land_colossus', facts: colossusFacts,
   // the grass before it
-  walk: { top: 170, foot: 189, start: [40, 182],
-    blocks() { return []; },
+  walk: { top: 154, front: 170, foot: 189, start: [40, 182],
+    blocks() { return [[68, 154, 200, 165]]; },      // (the head)
     rest() { const sc = landOn(), now = sceneClock(); return sc && sc.drillT !== undefined && (sc.drillEnd === undefined || now < sc.drillEnd) ? COLOSSUS_DRILL : null; } },
   spots(f) {
     const out = [];
@@ -4279,7 +4286,7 @@ function barrowFacts() {
 }
 LAND_SCENES[BARROW.name] = { key: 'land_barrow', facts: barrowFacts,
   // the forecourt, worn pale
-  walk: { top: 170, foot: 189, start: [70, 182],
+  walk: { top: 156, front: 170, foot: 189, start: [70, 182],
     blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [500, 170, 590, 189] : [546, 175, 562, 180]] : []; },
     rest() { const sc = landOn(), now = sceneClock(); return sc && sc.pourT !== undefined && (sc.pourEnd === undefined || now < sc.pourEnd) ? BARROW_STAND : null; } },
   spots(f) {
@@ -4369,7 +4376,7 @@ function battleFacts() {
 }
 LAND_SCENES[BATTLEFIELD.name] = { key: 'land_battle', facts: battleFacts,
   // the furrows along the near side of it
-  walk: { top: 170, foot: 189, start: [70, 182],
+  walk: { top: 150, front: 170, foot: 189, start: [70, 182],
     blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [506, 170, 590, 189] : [548, 175, 564, 180]] : []; },
     rest() { const sc = landOn(), now = sceneClock(); return sc && sc.gleanT !== undefined && (sc.gleanEnd === undefined || now < sc.gleanEnd) ? BATTLE_GLEAN : null; } },
   spots(f) {
@@ -4459,7 +4466,7 @@ function eagleFacts() {
 }
 LAND_SCENES[EAGLEROCK.name] = { key: 'land_eagle', facts: eagleFacts,
   // the scree at its foot
-  walk: { top: 170, foot: 189, start: [80, 182],
+  walk: { top: 164, front: 170, foot: 189, start: [80, 182],
     blocks(f) { return f.errand ? [f.errand.kind === 'errand_fight' ? [506, 170, 590, 189] : [548, 175, 564, 180]] : []; },
     rest() { const sc = landOn(), now = sceneClock(); return sc && sc.climbT !== undefined && (sc.climbEnd === undefined || now < sc.climbEnd) ? EAGLE_WATCH : null; } },
   spots(f) {
@@ -4632,8 +4639,9 @@ function charcoalFacts() {
 }
 LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
   // the black ground before the clamp
-  walk: { top: 170, foot: 189, start: [70, 182],
-    blocks(f) { const out = [[382, 176, 400, 182]]; if (f.errand && f.errand.kind !== 'errand_fight') out.push([556, 175, 572, 180]); return out; },
+  walk: { top: 152, front: 170, foot: 189, start: [70, 182],
+    blocks(f) { const out = [[196, 152, 326, 166], [382, 176, 400, 182]];      // (the clamp itself, first)
+      if (f.errand && f.errand.kind !== 'errand_fight') out.push([556, 175, 572, 180]); return out; },
     rest: f => (f.used ? CHARCOAL_SEATS : null) },
   spots(f) {
     const out = [];
@@ -4715,7 +4723,7 @@ function lodgeFacts() {
 }
 LAND_SCENES[LODGE.name] = { key: 'land_lodge', facts: lodgeFacts,
   // the yard, trodden
-  walk: { top: 170, foot: 189, start: [60, 182],
+  walk: { top: 152, front: 170, foot: 189, start: [60, 182],
     blocks(f) { const out = [[460, 176, 478, 182]]; if (f.errand && f.errand.kind !== 'errand_fight') out.push([552, 175, 568, 180]); return out; },
     rest: f => (f.used ? LODGE_SEATS : null) },
   spots(f) {
@@ -4890,3 +4898,5 @@ function landWaiting(E, people, site) {
     default: return false;
   }
 }
+// Each place's ground knows the key its picture is painted by: what stands on the back of it is kept under that (placeStands, in places.js).
+for (const L of Object.values(LAND_SCENES)) if (L.walk) L.walk.key = L.key;

@@ -1281,7 +1281,7 @@ test('the places of the province: every landmark has its picture, and it can be 
   // every landmark on the map has a picture, and nothing has a picture that is not on the map
   // (where on the map each stands is not asked here: with the map's drawing loaded, that lays out the whole country to find out)
   for (const n of LANDMARKS) assert(LAND_SCENES[n], n + ' has no picture');
-  for (const n of names) { assert(LANDMARKS.includes(n), n + ' has a picture but is not a landmark on the map'); const L = LAND_SCENES[n]; assert(PLACE_SCENES[L.key] && PLACE_SCENES[L.key].wild && typeof PLACE_SCENES[L.key].draw === 'function', n + ': nothing paints ' + L.key); assert(L.walk && typeof L.walk.blocks === 'function' && Array.isArray(L.walk.start), n + ' cannot be walked about'); }
+  for (const n of names) { assert(LANDMARKS.includes(n), n + ' has a picture but is not a landmark on the map'); const L = LAND_SCENES[n]; assert(PLACE_SCENES[L.key] && PLACE_SCENES[L.key].wild && typeof PLACE_SCENES[L.key].draw === 'function', n + ': nothing paints ' + L.key); assert(L.walk && typeof L.walk.blocks === 'function' && Array.isArray(L.walk.start), n + ' cannot be walked about'); assert(L.walk.key === L.key && (L.walk.front === undefined || (L.walk.top < L.walk.front && L.walk.front < L.walk.foot)), n + ': the back of its ground is not behind the front of it'); }
   assert(new Set(names.map(n => LAND_SCENES[n].key)).size === names.length, 'two places share a picture');
   // which story each place is part of, and every way that story can end
   const taleOf = {}, endsOf = {};
@@ -3090,9 +3090,12 @@ test('a place: he goes round what stands on its floor, never through it, and end
       const o = GUEST[tab](), rects = guestRects(tab), top = guestTop(tab, o);
       const inside = (x, y) => rects.some(r => x > r[0] - 4 && x < r[2] + 4 && y >= r[1] + 1 && y < r[3] - 1);      // (a hair inside the box, to allow for his stride)
       assert(top <= o.y && !guestIn(rects, guestFree(tab, o, o.door, o.y).x, guestFree(tab, o, o.door, o.y).y), tab + ': he can stand where he comes in');
+      // the whole depth of the ground is his: from the foot of the wall, with the back of it left to the place to say what stands there
+      const strip = placeStrip(tab);
+      assert(top === (PLACE_SCENES[tab].floor || 124) + 2 && strip && strip[0] === top && strip[1] === guestFront(tab, o) && strip[1] > top && strip[1] <= o.y && GUEST_FOOT >= 188, tab + ': he is kept off ground he could walk on');
       for (let n = 0; n < 60; n++) {
-        const a = guestFree(tab, o, 12 + rnd() * 566, top + rnd() * (186 - top)), aim = { x: rnd() * 590, y: 100 + rnd() * 90 }, end = guestFree(tab, o, aim.x, aim.y);
-        assert(!guestIn(rects, end.x, end.y) && end.y >= top && end.y <= 186, tab + ': a click is brought to a spot he can stand on');
+        const a = guestFree(tab, o, 12 + rnd() * 566, top + rnd() * (GUEST_FOOT - top)), aim = { x: rnd() * 590, y: 100 + rnd() * 90 }, end = guestFree(tab, o, aim.x, aim.y);
+        assert(!guestIn(rects, end.x, end.y) && end.y >= top && end.y <= GUEST_FOOT, tab + ': a click is brought to a spot he can stand on');
         const way = guestRoute(tab, o, a.x, a.y, aim.x, aim.y); let x = a.x, y = a.y; ways++; if (way.length > 1) bent++;
         for (const p of way) { const d = Math.hypot(p.x - x, p.y - y), k = Math.max(1, Math.ceil(d)); for (let i = 1; i <= k; i++) assert(!inside(x + (p.x - x) * i / k, y + (p.y - y) * i / k), tab + ': he walked through something on his way from ' + Math.round(a.x) + ',' + Math.round(a.y) + ' to ' + Math.round(end.x) + ',' + Math.round(end.y)); x = p.x; y = p.y; }
         assert(Math.hypot(x - end.x, y - end.y) <= 1.01, tab + ': and came to where he was sent');
@@ -3100,6 +3103,15 @@ test('a place: he goes round what stands on its floor, never through it, and end
       }
     }
     assert(bent >= 10, 'some ways go round something: ' + bent + ' of ' + ways);
+    // what a place has painted standing on the back of its ground is gone round like the rest
+    { const tab = 'patrons', o = GUEST[tab](), top = guestTop(tab), m = new Uint8Array(590 * (190 - top));
+      for (let y = top; y < top + 12; y++) m.fill(1, (y - top) * 590 + 280, (y - top) * 590 + 320);
+      assert(!guestIn(guestRects(tab), 300, top + 4), 'bare ground at the foot of the wall cannot be stood on');
+      placeStands[tab] = { t: 0, y0: top, y1: guestFront(tab, o), m };
+      const rects = guestRects(tab), end = guestFree(tab, o, 300, top + 4), way = guestRoute(tab, o, 250, top + 4, 350, top + 4);
+      assert(guestIn(rects, 300, top + 4) && !guestIn(rects, end.x, end.y) && Math.hypot(end.x - 300, end.y - top - 4) < 30, 'he can stand on what the place painted at the back of its ground');
+      assert(way.length > 1 && way.every(p => !guestIn(rects, p.x, p.y)), 'and walks through it');
+      delete placeStands[tab]; }
     return bent + ' of ' + ways + ' ways went round something';
   }.toString() + ')()', ctx);
 });
