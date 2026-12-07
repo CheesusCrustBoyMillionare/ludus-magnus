@@ -667,7 +667,14 @@ const PLACE_SCENES = {
       R(266, 107, 58, 5, '#7a5a34'); R(266, 107, 58, 1, '#a8834a'); R(266, 111, 58, 1, '#4a3520'); R(264, 105, 3, 9, '#3a3a40'); R(323, 105, 3, 9, '#3a3a40');
       for (let i = 0; i < 5; i++) R(288 + i * 3, 112 + (i % 2), 2, 2, '#8d9094'); R(293, 114, 4, 5, '#c9a21e'); R(294, 113, 2, 1, '#8d9094');
     }
-    if (t === 0) { R(262, 84, 66, 5, W.d); R(262, 84, 66, 1, W.l); R(290, 78, 10, 7, '#e8e2d2'); R(292, 80, 2, 2, '#1c1410'); R(296, 80, 2, 2, '#1c1410'); R(293, 83, 4, 1, '#1c1410'); }      // a beam over the way in, and an ox skull nailed to it
+    if (t === 0) { R(262, 84, 66, 5, W.d); R(262, 84, 66, 1, W.l);       // a beam over the way in, and an ox skull nailed to it: the horns out and up from a broad brow, the sockets wide apart, and the long nose hanging down over the beam
+      const bone = '#e8e2d2', boneD = '#c4bca6', horn = '#d2c8aa', hole = '#1c1410';
+      // (the sign of the place hangs just above it: so the horns go out level from the brow and turn up only at their tips, and the nose hangs down into the gateway)
+      R(283, 83, 7, 2, horn); R(282, 82, 3, 2, horn); R(282, 82, 1, 1, '#8a7a5a'); R(284, 85, 5, 1, boneD);
+      R(300, 83, 7, 2, horn); R(305, 82, 3, 2, horn); R(307, 82, 1, 1, '#8a7a5a'); R(301, 85, 5, 1, boneD);
+      R(290, 82, 10, 1, '#f4efe2'); R(289, 83, 12, 5, bone); R(290, 88, 10, 3, bone); R(292, 91, 6, 4, bone); R(293, 95, 4, 2, bone);
+      R(294, 84, 2, 9, '#f4efe2'); R(289, 87, 1, 1, boneD); R(300, 87, 1, 1, boneD); R(299, 88, 1, 3, boneD); R(297, 91, 1, 4, boneD); R(296, 95, 1, 2, boneD);
+      R(290, 85, 3, 2, hole); R(297, 85, 3, 2, hole); R(291, 87, 1, 1, hole); R(298, 87, 1, 1, hole); R(293, 95, 1, 1, hole); R(295, 95, 1, 1, hole); R(294, 83, 1, 1, '#4a4a4e'); }
     if (imperial) {                                       // the Emperor's colours down the gate and along the wall, and gold on the cornice
       R(30, top, 530, 2, '#e8b545'); R(262, 84, 66, 4, '#e8b545'); R(262, 84, 66, 1, '#fff0b0');
       for (const x of [240, 334, 120, 454]) { const w = Math.sin(T * 2.4 + x) > 0 ? 1 : 0, sw = sceneSwing(T, x, E.wx.gust || 0, 0.17), C = (x2, y2, w2, h2, c2) => sceneCloth(E.ctx(), x2, y2, w2, h2, c2, sw, top + 7);      // (long heavy cloth: in a wind its foot swings out from the wall)
