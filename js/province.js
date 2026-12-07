@@ -6678,7 +6678,7 @@ function provFrame(ts) {
   const cv = document.getElementById('wildCanvas');
   if (!cv || !G || !G.field) { prov.raf = 0; return; }
   const arena = document.getElementById('arena'), modal = document.getElementById('modal');
-  const busy = (arena && !arena.hidden) || (modal && !modal.hidden) || !!G.ruin;
+  const busy = (arena && !arena.hidden) || (modal && !modal.hidden) || !!G.ruin || !!ui.man;      // (ui.man: a man's page is up over the map, and the column waits)
   if (ts - prov.last > 15) {
     const T = ts / 1000, dt = Math.min(0.25, Math.max(0, T - (prov.prev || T)));
     prov.last = ts; prov.prev = T;
@@ -6765,7 +6765,7 @@ function questsModal() {
 function campRow(g) {
   const state = g.injury > 0 ? `<span class="chip red">Wounded ${g.injury}d</span>` : g.fatigue > 75 ? '<span class="chip red">Exhausted</span>' : g.perkPending > 0 ? '<span class="chip gold">Perk</span>' : '';
   const short = g.injury > 0 ? `<i class="bad">${g.injury}d</i>` : g.fatigue > 75 ? '<i class="bad">spent</i>' : '';
-  return `<div class="lrow grow-row ${g.injury > 0 || g.fatigue > 75 ? 'hurt' : g.perkPending > 0 ? 'perk' : ''}" data-act="campsel" data-v="${g.id}"${tip(`${g.name}, ${CLASSES[g.cls].name}, power ${rating(g)}.${g.injury > 0 ? ` Wounded for ${g.injury} more week${g.injury === 1 ? '' : 's'}.` : g.fatigue > 75 ? ' Exhausted.' : g.perkPending > 0 ? ' Has a perk to choose.' : ''}\nHealth ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.\nClick for his dossier.`)}>
+  return `<div class="lrow grow-row ${g.injury > 0 || g.fatigue > 75 ? 'hurt' : g.perkPending > 0 ? 'perk' : ''}" data-act="manopen" data-v="${g.id}"${tip(`${g.name}, ${CLASSES[g.cls].name}, power ${rating(g)}.${g.injury > 0 ? ` Wounded for ${g.injury} more week${g.injury === 1 ? '' : 's'}.` : g.fatigue > 75 ? ' Exhausted.' : g.perkPending > 0 ? ' Has a perk to choose.' : ''}\nHealth ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.\nClick for his page: his skills, traits, abilities, gear and story.`)}>
     <canvas width="48" height="56" style="width:25px;height:29px" data-portrait="${g.id}"></canvas>
     <div class="grow"><span class="t">${g.name} ${styleMark(g)}</span><small>${CLASSES[g.cls].name} &middot; power ${rating(g)}</small>${short ? `<small class="brief">${short}</small>` : ''}</div>
     <div class="chips">${state}</div>
@@ -6779,7 +6779,7 @@ function renderWilds() {
   el.hidden = !out;
   provLandAhead();
   if (!out) return;
-  const F = G.field, M = wildMap(), dg = daysToGames(), men = G.roster.filter(g => !g.away), sel = men.find(g => g.id === ui.campSel);
+  const F = G.field, M = wildMap(), dg = daysToGames(), men = G.roster.filter(g => !g.away);
   const unseen = men.filter(g => g.quest && QUESTS[g.quest.id] && !wildSites().some(st => (st.journey || QUEST_SITE[st.kind]) && questAt(st) === g && siteKnown(st)));      // a journey whose place is not yet on the list below
   const journeys = unseen.map(g => `<div><b>${g.name}</b>: ${questWhere(g)}.</div>`).join('');
   const lead = eagleLead();
@@ -6787,10 +6787,8 @@ function renderWilds() {
       <div class="stat"${tip('day')}><b>${ic('day')}${G.day}</b><span>Week &middot; ${F.days} out</span></div>
       <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}${G.denarii}</b><span>${stipend() - upkeep() >= 0 ? '+' : ''}${stipend() - upkeep()} a week</span></div>
       <div class="stat games"${tip('awaygames')}><b>${ic('games')}${dg === 0 ? 'THIS WEEK' : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${dg === 0 ? 'Games, at the arena' : 'Games at the arena'}</span></div></div>`;
-  let body;
-  // a man's card is too much for the camp's narrow column: it is laid over the map's edge, as wide as it is at the school
-  if (sel) body = `<div class="campman"><div class="row"><button data-act="campback">&laquo; Back to the camp</button></div>${gladDetail(sel)}</div>`;
-  else body = `<div class="campnow"><canvas id="wildMini" width="240" height="180" data-act="bigmap"${tip('minimap')} style="cursor:pointer"></canvas><div class="nowlist" id="campNow">${campNowHtml()}</div></div>
+  // (a man of the school clicked has a page of his own over the whole screen: manPage in main.js)
+  const body = `<div class="campnow"><canvas id="wildMini" width="240" height="180" data-act="bigmap"${tip('minimap')} style="cursor:pointer"></canvas><div class="nowlist" id="campNow">${campNowHtml()}</div></div>
       <div class="campbtns four"><button class="primary" data-act="makecamp"${tip('makecamp')}>Make camp<span class="key">E</span></button>
         <button data-act="scout"${tip(`Spend the week scouting from high ground: the map is uncovered for a long way round${staffLvl('scout') ? ', further for your scout' : '; a scout would see further'}. The men get some rest.`)}>Scout</button>
         <button data-act="wildgo" data-v="home"${tip('Sends the column back to the town gate by the shortest route, and into the town when it arrives. You can still steer away, or click somewhere else, to change course.')}>Go home<span class="key">R</span></button><button data-act="bigmap"${tip('bigmap')}>${prov.big ? 'Close map' : 'Whole map'}<span class="key">M</span></button></div>

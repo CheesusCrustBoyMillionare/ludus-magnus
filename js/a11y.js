@@ -89,11 +89,11 @@
   function tendModal() {
     const m = q('#modal'), box = q('#modalBox');
     if (!m || !box) return;
-    const open = !m.hidden, arena = q('#arena'), wilds = q('#wilds'), fightOn = arena && !arena.hidden, away = wilds && !wilds.hidden;
+    const open = !m.hidden, arena = q('#arena'), wilds = q('#wilds'), man = q('#man'), fightOn = arena && !arena.hidden, away = wilds && !wilds.hidden, manUp = !!man && !man.hidden;      // (man: a man's page, over the province: main.js)
     // what lies under something else cannot be reached, by Tab or by a screen reader
     const cineUp = !!doc.getElementById('cine');      // the opening (intro.js) is over everything
     const titleUp = !!doc.querySelector('#title:not(.gone)');      // the main menu (main.js) is over the game, and under a window opened from it
-    const behind = { app: open || fightOn || away || cineUp || titleUp, wilds: open || fightOn || cineUp || titleUp, arena: open || cineUp || titleUp, tutor: open || cineUp || titleUp, title: open || cineUp, dev: false };
+    const behind = { app: open || fightOn || away || manUp || cineUp || titleUp, wilds: open || fightOn || manUp || cineUp || titleUp, man: open || fightOn || cineUp || titleUp, arena: open || cineUp || titleUp, tutor: open || cineUp || titleUp, title: open || cineUp, dev: false };
     for (const id in behind) { const el = doc.getElementById(id); if (el && el.inert !== behind[id]) el.inert = behind[id]; }
     if (open) {
       const h = box.querySelector('h2, h3, .who, b');

@@ -530,7 +530,7 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
   border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge); }
 #camp { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 #camp > * { flex: none; }
-#camp > .pane, #camp > .dossier { flex: 1 1 auto; min-height: 0; overflow: auto; }
+#camp > .pane { flex: 1 1 auto; min-height: 0; overflow: auto; }
 #camp .camphead { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 8px; }
 #camp .camphead .title { grid-column: 1 / -1; font: 700 15px var(--display); letter-spacing: .16em; color: var(--gold); text-shadow: 0 2px 0 #000; }
 #camp .stat { display: flex; flex-direction: column; padding: 2px 6px; background: #1c140f; border: 1px solid var(--bronze-d); line-height: 1.2; }
@@ -798,7 +798,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 
 /* the dossier: the whole man as the arena draws him, beside his face */
 .dossier .dhead .figure { margin-left: -6px; }
-#camp .dossier .dhead .figure { display: none; }
 
 /* ---- the result of a fight ---- */
 #modalBox.wide { max-width: 680px; }
@@ -929,11 +928,11 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .dossier .dbody .trait { margin: 1px 0; font-size: 13px; }
 /* gear, two slots abreast */
 /* abilities, tighter */
-.dossier .abcols { gap: 6px; }
-.dossier .abgroup { margin-bottom: 2px; }
-.dossier .abcols .ab { padding: 2px 6px 3px; margin: 2px 0; font-size: 12.5px; line-height: 1.25; }
-.dossier .abcols .ab .dim { font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.dossier .abcols .ab small { display: inline; float: right; }
+.dossier .abcols, #man .abcols { gap: 6px; }
+.dossier .abgroup, #man .abgroup { margin-bottom: 2px; }
+.dossier .abcols .ab, #man .abcols .ab { padding: 2px 6px 3px; margin: 2px 0; font-size: 12.5px; line-height: 1.25; }
+.dossier .abcols .ab .dim, #man .abcols .ab .dim { font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dossier .abcols .ab small, #man .abcols .ab small { display: inline; float: right; }
 /* orders, tighter */
 .dossier .tactics button { padding-top: 3px; padding-bottom: 3px; }
 /* lists two abreast */
@@ -1145,8 +1144,8 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 @media (max-width: 700px) { .perkcards { grid-template-columns: 1fr; } .perkcard { min-height: 0; } }
 
 /* ---- a fighter's story ---- */
-.dossier .dname .ep { font: italic 13px Georgia, serif; color: var(--gold); }
-.dossier .dbody .sbio { margin: 0 0 6px; font-size: 13.5px; line-height: 1.4; }
+.dossier .dname .ep, #man .dname .ep { font: italic 13px Georgia, serif; color: var(--gold); }
+.dossier .dbody .sbio, #man .sbio { margin: 0 0 6px; font-size: 13.5px; line-height: 1.4; }
 .sties { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .sbond, .svow { display: flex; align-items: center; gap: 7px; padding: 3px 9px 3px 4px; background: #1c140f; border: 1px solid var(--bronze-d); border-left: 3px solid var(--gold); min-width: 0; }
 .sbond { cursor: pointer; } .sbond:hover { background: #2a1f16; }
@@ -1374,13 +1373,6 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 #camp .lrow.place .grow small { flex: 0 1 auto; max-width: 34%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #camp #placeList .listnote, #camp [data-pane="camp"] > .listnote { padding: 2px 6px; font-size: 11.5px; }
 #camp .panel.list.dense .lrow { height: 26px; }
-@media (min-width: 1001px) {
-  #camp { position: relative; }
-  #camp .campman { position: absolute; z-index: 6; top: 76px; right: 0; bottom: 0; width: min(600px, calc(var(--vw, 100vw) - 40px)); display: flex; flex-direction: column; min-height: 0; padding: 0 0 0 10px; background: var(--bg, #17100c); box-shadow: -8px 0 12px #000a; }
-  #camp .campman > .row { flex: none; margin: 0 0 6px; }
-  #camp .campman > .dossier { flex: 1 1 auto; min-height: 0; }
-  #camp .campman .dossier .dhead .figure { display: block; }
-}
 /* The sheet after a fight is read whole. When the fight's own lines are opened they take the room of the lists under
    them (the foes, and what followed), which come back when they are shut. */
 .res:has(.reslog[open]) .resfoes, .res:has(.reslog[open]) .resthen { display: none; }
@@ -2308,10 +2300,9 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #wilds.scene #land { display: contents; }
   #wilds.scene #landCanvas { grid-column: 1 / -1; grid-row: 1; justify-self: center; width: min(100% - 6px, (var(--vh, 100vh) - 342px) * 59 / 19); margin: 3px 0; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge); }
   #wilds.scene #landPanel { grid-column: 1; grid-row: 2; margin: 0 0 3px 3px; background: #17100c; box-shadow: 0 0 0 1px var(--edge), 0 0 0 3px var(--bronze-d); }
-  #wilds.scene #camp { grid-column: 2; grid-row: 2; position: static; }
+  #wilds.scene #camp { grid-column: 2; grid-row: 2; }
   #wilds.scene #camp .campnow, #wilds.scene #camp .lead, #wilds.scene #camp [data-pane="camp"] > .subhead:first-child, #wilds.scene #placeList, #wilds.scene #camp [data-pane="camp"] > .listnote { display: none; }
   #wilds.scene #camp .camphead { margin-bottom: 6px; } #wilds.scene #camp .campbtns.four, #wilds.scene #camp .outrow { margin-bottom: 5px; }
-  #wilds.scene #camp .campman { top: 4px; right: 8px; bottom: 4px; }      /* a man's card, over the corner of the window */
   /* what is told at the left, and what may be answered beside it: the whole of it read without scrolling */
   #wilds.scene #landPanel .lstory { max-width: none; display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 8px 22px; align-content: start; }
   #wilds.scene #landPanel .lstory > * { grid-column: 1; }
@@ -2337,3 +2328,87 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #title .titem.primary { padding-top: 12px; padding-bottom: 12px; }
 #title .titem b { font-weight: 600; white-space: nowrap; }
 #title .titem small { font-size: 12px; text-align: right; color: #ecdcbb; }
+
+/* ---------- a man's page: one man over the whole screen, at the school or out in the province (manPage in main.js) ---------- */
+/* Who he is stands at the left with the work and the orders he is under, what he can do in the middle, what he wears and
+   his story at the right, and nothing is behind a tab. It lies over the town or the province and is enlarged with them; a
+   column that is too long for the window is scrolled by itself. The way to it from a dossier is a small button at the end of
+   the row of its tabs, which is not one of them. */
+.subtabs button.whole { flex: none; margin-left: auto; align-self: center; padding: 1px 8px; font-size: 10.5px; letter-spacing: .06em; white-space: nowrap; border-bottom: 1px solid var(--edge); border-radius: 2px; }
+.subtabs { container: subtabs / inline-size; }
+@container subtabs (max-width: 450px) {      /* (a narrow dossier: the tabs draw in to leave it room) */
+  .subtabs button { padding-left: 6px; padding-right: 6px; letter-spacing: .05em; }
+  .subtabs button.whole { padding: 1px 5px; letter-spacing: .02em; }
+}
+#man { position: fixed; left: 0; top: 0; z-index: 18; width: var(--vw, 100vw); height: var(--vh, 100vh); zoom: var(--z, 1); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 8px 14px 10px; background: #17110e var(--grain); container: man / inline-size; }
+#man .mbar { flex: none; display: flex; align-items: center; gap: 12px; padding-bottom: 7px; border-bottom: 1px solid var(--bronze-d); box-shadow: 0 1px 0 #0008; }
+#man .mbar > button { flex: none; white-space: nowrap; }
+#man .mbar .key { margin-left: 8px; font: 10px Consolas, monospace; opacity: .5; }
+#man .mfaces { flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; overflow: hidden; }
+#man .mface { flex: 0 1 auto; min-width: 32px; display: flex; align-items: center; gap: 6px; padding: 2px 9px 2px 3px; font: 13px Georgia, serif; letter-spacing: 0; text-transform: none; }
+#man .mface canvas { flex: none; width: 24px; height: 28px; image-rendering: pixelated; background: #d9b877; }
+#man .mface span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#man .mface i { flex: none; font-style: normal; font-size: 9px; }
+#man .mface.on { background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: none; }
+#man .mturn { flex: none; display: flex; align-items: center; gap: 7px; }
+#man .mturn small { font-size: 12px; color: var(--dim); white-space: nowrap; }
+#man .mturn button { padding: 0 11px; font: 17px/22px Georgia, serif; }
+#man .mgrid { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 302px minmax(0, 9fr) minmax(0, 11fr); gap: 0 14px; }
+#man .mcol { min-width: 0; min-height: 0; overflow: auto; padding-right: 6px; }
+#man .mcol + .mcol { padding-left: 14px; border-left: 1px solid rgba(110, 72, 26, .45); }
+#man .subhead.first { margin-top: 0; }
+#man .subhead { margin-top: 10px; }
+/* who he is */
+#man .mhero { display: grid; grid-template-columns: 192px minmax(0, 1fr); gap: 8px; }
+#man .mhero .portrait { width: 192px; height: 224px; }
+#man .mtiles { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 4px; }
+#man .mtile { display: flex; flex-direction: column; justify-content: center; padding: 0 8px; background: #1c140f; border: 1px solid var(--bronze-d); line-height: 1.15; }
+#man .mtile b { font: bold 16px Consolas, monospace; }
+#man .mtile span { font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+#man .dname { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 9px; }
+#man .dname h2 { border: 0; box-shadow: none; padding: 0; margin: 0; }
+#man .dline { font-size: 13px; line-height: 1.35; }
+#man .dchips { margin-top: 4px; }
+#man .dchips:empty { display: none; }
+#man .vitals { max-width: none; gap: 2px; margin-top: 6px; }
+#man .vitals > div { grid-template-columns: 96px minmax(0, 1fr) 52px; }
+#man .vitals b { font: 12px Consolas, monospace; text-align: right; white-space: nowrap; }
+#man .who .today { margin: 9px 0 6px; }
+#man .mwork { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 2px; }
+#man .mwork > span { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+#man .mnote { margin-top: 8px; font-size: 12.5px; line-height: 1.35; color: var(--dim); }
+#man .tactics { gap: 4px; margin-top: 0; }
+#man .tactics button { display: block; padding: 3px 4px; text-align: center; white-space: nowrap; }
+#man .tactics button b { font-size: 10.5px; letter-spacing: .04em; }
+#man .mdo { display: grid; gap: 6px; margin-top: 8px; }
+#man .prac { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
+#man .prac label { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
+#man .prac select { flex: 1 1 0; min-width: 0; }
+#man .prac button { white-space: nowrap; }
+#man .mfree { flex: 1 1 90px; min-width: 0; }
+#man .mfree small { display: flex; justify-content: space-between; font: 10px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+#man .mfree .bar { margin: 2px 0 0; height: 6px; }
+/* what he can do */
+#man .mtraits .trait { margin: 2px 0; font-size: 13px; line-height: 1.3; }
+#man .can { container: mcan / inline-size; }
+#man .abhead { gap: 4px; font-size: 11px; white-space: nowrap; }
+#man .abcols .ab small { float: none; display: block; }      /* (three columns in a third of the window: what an ability is to him has a line of its own) */
+@container mcan (max-width: 430px) {
+  #man .abcols { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+/* what he wears, and his story */
+#man .has .today { margin: 0 0 4px; }
+/* a window too narrow for three columns: he stands at the left, and the rest is read down the right, his gear first */
+@container man (max-width: 1150px) {
+  #man .mgrid { grid-template-columns: 302px minmax(0, 1fr); grid-auto-rows: max-content; overflow: auto; align-content: start; }
+  #man .mcol { overflow: visible; }
+  #man .who { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 0; align-self: start; }      /* (he stays in sight while the rest is read) */
+  #man .has { grid-column: 2; grid-row: 1; }
+  #man .can { grid-column: 2; grid-row: 2; margin-top: 4px; }
+  #man .can .subhead.first { margin-top: 12px; }
+}
+@container man (max-width: 700px) {
+  #man .mgrid { grid-template-columns: minmax(0, 1fr); }
+  #man .mcol, #man .mcol + .mcol { grid-column: 1; grid-row: auto; padding-left: 0; border-left: 0; }
+  #man .mfaces span { display: none; }
+}

@@ -144,6 +144,25 @@ test('interface wiring: every button, field and tooltip has a handler', () => {
   return acts.length + ' actions, ' + tipKeys.length + ' tooltips';
 });
 
+test('province and school: a man has a page of his own, over the whole screen', () => {
+  const main = read('js/main.js'), pv = read('js/province.js'), css = read('css/style.css'), html = read('index.html'), a11y = read('js/a11y.js');
+  const page = main.slice(main.indexOf('function manPage(g) {'), main.indexOf('function renderMan() {'));
+  assert(page.length > 2000 && html.includes('<div id="man" role="region"') && html.indexOf('<div id="man"') > html.indexOf('<div id="wilds"') && html.indexOf('<div id="man"') < html.indexOf('<div id="arena"'), 'the page has its own place in index.html, over the province and under a fight');
+  assert(pv.includes('data-act="manopen"') && main.includes('  manopen(v) {') && main.includes('renderView(); renderMan(); paintPortraits();'), 'a man of the camp, clicked, has his page written with everything else');
+  // at the school it is opened from his dossier, by a button or by F, and there it has his week's work on it as the list has
+  { const dos = main.slice(main.indexOf('function gladDetail(g) {'), main.indexOf('// ---------- a man\'s page ----------'));
+    assert(dos.includes('data-act="manopen"') && main.includes("if (k === 'f' && ui.tab === 'ludus') return press($('#view .dossier [data-act=manopen]'));") && page.includes('workButtons(g)') && main.includes('workButtons(g, true)') && main.includes(': rosterSorted();'), 'the page cannot be opened from a dossier at the school, or has not the week\'s work on it there'); }
+  // all of him on the one screen, and nothing of it behind a tab
+  for (const part of ['statRows(g)', 'traitList(g)', 'abilityBlock(g)', 'gearBlock(g)', 'storyBlock(g)', 'questBlock(g)', 'todayNote(g)', 'statusChips(g)', 'data-act="tactic"', 'data-act="practice"', 'data-act="msell"', 'data-act="free"', 'data-act="perk"']) assert(page.includes(part), 'his page leaves out: ' + part);
+  assert(!page.includes('data-act="dtab"') && !page.includes('gladDetail('), 'his page is not the dossier with its tabs');
+  // the ways about it: back, the men beside him, and the keys for both
+  assert(page.includes('data-act="manback"') && page.includes('data-act="manturn"') && main.includes('  manback() {') && main.includes('  manturn(v) {') && main.includes("if (k === 'Escape') press($('#man [data-act=manback]'));") && main.includes("if (manOpen() && $('#arena').hidden) return;"), 'the page has a way back, a way to the next man, and Esc shuts it before it opens the menu');
+  assert(pv.includes('|| !!ui.man;') && a11y.includes('manUp = !!man && !man.hidden') && a11y.includes('wilds: open || fightOn || manUp ||'), 'while it is up the column waits and the province behind it cannot be reached');
+  assert(css.includes('#man { position: fixed;') && css.includes('@container man (max-width: 1150px)'), 'the page fills the window, and a narrow window has it in fewer columns');
+  // what it replaced is gone
+  assert(!/campman|campback|campSel|campsel/.test(main + pv + css), 'the card that was laid over the edge of the map is still about');
+});
+
 test('new game starts in a sane state', () => game()(function () {
   for (let i = 0; i < 30; i++) {
     newGame();
