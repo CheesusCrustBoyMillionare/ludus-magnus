@@ -1362,7 +1362,6 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
    the tip), a place and a man are a line each, and a man's own card is laid over the map's edge at the school's width. */
 #camp .campbtns.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
 #camp .campbtns.four button { padding: 5px 1px; font-size: 10.5px; letter-spacing: 0; overflow: hidden; } #camp .campbtns.four button .key { margin-left: 3px; font-size: 9px; }
-#camp .outrow { margin: 0 0 6px; }
 #camp .lead.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 8px; margin-bottom: 5px; cursor: help; }
 #camp .here .hhead small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #camp .subhead { margin: 4px 0 3px; } #camp [data-pane="camp"] > .subhead:first-child { margin-top: 0; }
@@ -1692,9 +1691,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 #camp .nowlist .skulls { display: inline-flex; vertical-align: middle; min-width: 0; }
 #camp .campbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 0 0 8px; }
 #camp .campbtns button { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
-#camp .outrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: -3px 0 8px; }
-#camp .outrow button { white-space: nowrap; padding-left: 2px; padding-right: 2px; }
-#camp .outrow .vm { font-style: normal; display: inline-block; min-width: 1.2em; padding: 0 2px; text-align: center; background: #c23b2e; color: #fff; }
 #camp .place { align-items: center; gap: 7px; }
 #camp .place .skulls { min-width: 43px; justify-content: flex-end; }
 #camp .ptag { flex: none; width: 52px; text-align: center; font: 8.5px var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 1px 0; border: 1px solid var(--bronze-d); color: var(--gold); background: #1c140f; }
@@ -2302,7 +2298,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #wilds.scene #landPanel { grid-column: 1; grid-row: 2; margin: 0 0 3px 3px; background: #17100c; box-shadow: 0 0 0 1px var(--edge), 0 0 0 3px var(--bronze-d); }
   #wilds.scene #camp { grid-column: 2; grid-row: 2; }
   #wilds.scene #camp .campnow, #wilds.scene #camp .lead, #wilds.scene #camp [data-pane="camp"] > .subhead:first-child, #wilds.scene #placeList, #wilds.scene #camp [data-pane="camp"] > .listnote { display: none; }
-  #wilds.scene #camp .camphead { margin-bottom: 6px; } #wilds.scene #camp .campbtns.four, #wilds.scene #camp .outrow { margin-bottom: 5px; }
+  #wilds.scene #camp .camphead { margin-bottom: 6px; } #wilds.scene #camp .campbtns.four { margin-bottom: 5px; }
   /* what is told at the left, and what may be answered beside it: the whole of it read without scrolling */
   #wilds.scene #landPanel .lstory { max-width: none; display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 8px 22px; align-content: start; }
   #wilds.scene #landPanel .lstory > * { grid-column: 1; }

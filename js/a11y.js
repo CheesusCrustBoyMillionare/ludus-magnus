@@ -253,7 +253,7 @@
     const here = (() => { try { return landmarkHere(); } catch (e) { return ''; } })();
     return 'The column is in ' + wildRegion(F.x, F.y) + ', on ' + ground(F) + (here ? ', at ' + here : '') + '. ' + (TIER_WORD[t - 1] ? TIER_WORD[t - 1].charAt(0).toUpperCase() + TIER_WORD[t - 1].slice(1) + ' danger' : 'No danger') + '. '
       + left + ' percent of the week\'s march is left. The town gate is ' + way(WILD.TOWN.x, WILD.TOWN.y) + '. '
-      + (typeof homeGround === 'function' && homeGround(F.x, F.y) ? 'Under the walls: ' + OUT_PLACES.map(p => p.what + ', ' + way(p.x, p.y)).join('; ') + '. Each is a button beside the map. ' : '')
+      + (typeof homeGround === 'function' && homeGround(F.x, F.y) ? 'Under the walls: ' + OUT_PLACES.map(p => p.what + ', ' + way(p.x, p.y)).join('; ') + '. Each is in the Walk to list. ' : '')
       + (rows.length ? 'Places known: ' + rows.map(r => r.name + ', ' + way(r.st.x, r.st.y)).join('; ') + '.' : 'No place is known yet.');
   }
   doc.addEventListener('lookabout', () => { live.textContent = ''; say(whereabouts()); });
