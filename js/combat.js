@@ -3164,13 +3164,15 @@ function renderWild(B) {
   if (sun) {
     const [sx, sy, sc, low] = sun, n = parseInt(sc.slice(1), 16), glow = a => `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`;
     if (low > 0.4) { blob(sx, crest(sx) + 4, 96, 24, glow((low - 0.4) * 0.4)); blob(sx, crest(sx) + 4, 56, 16, glow((low - 0.4) * 0.4)); }
-    blob(sx, sy, 14, 14, glow(0.25)); blob(sx, sy, 9, 9, sc);
+    blob(sx, sy, 15, 15, glow(0.14)); blob(sx, sy, 11, 11, glow(0.16));
+    if (typeof skySun === 'function') skySun(ctx, sx, sy, sc, low, hour ? mixHex(hour.bands[2], sc, 0.35) : sc); else blob(sx, sy, 9, 9, sc);      // (the sun there is over the school: yard.js)
   }
   // The clouds are not painted here: they go over, so drawBattle draws them every frame, between this sky and the
-  // hills (B._land, at the end of this). Kept for it: where each begins, how high, how wide and how fast against the
-  // others; and their colours at this hour, the body of a cloud, its top, and its underside, which the sun reddens
-  // when it is low.
-  B._clouds = [0, 1, 2, 3].map(c => ({ x: 40 + h(c + 40) * 350, y: Math.round(8 + h(c + 50) * 22), w: Math.round(20 + h(c) * 14), sp: 0.75 + h(c + 60) * 0.5 }));
+  // hills (B._land, at the end of this). Kept for it: where each begins, where its foot is, how wide it is and how big
+  // its heads (they are the clouds there are over the school: cloudRows, in yard.js), which cloud it is, and how fast
+  // against the others; and their colours at this hour, the body of a cloud, its top, and its underside, which the
+  // sun reddens when it is low.
+  B._clouds = [0, 1, 2, 3].map(c => { const r = 7 + Math.round(h(c) * 3); return { x: 40 + h(c + 40) * 350, y: Math.round(r * 1.5 + 3 + h(c + 50) * 16), w: Math.round(r * 5 + h(c + 70) * 14), r, seed: 300 + (seed % 89) * 4 + c, sp: 0.75 + h(c + 60) * 0.5 }; });
   B._cloudCol = !hour ? ['#eef5f8', '#f8fbfc', '#dfeaf0'] : [hour.cloud, mixHex(hour.cloud, '#ffffff', 0.6), mixHex(mixHex(hour.cloud, hour.bands[0], 0.16), hour.sunCol, sun ? sun[3] * 0.4 : 0)];
   // ---- two ranges of far hills, bluer and fainter the further off ----
   // They keep the year too: fresh in spring, bracken and turned woods in autumn, dead grass under a cold haze in
@@ -3333,7 +3335,10 @@ function renderWild(B) {
     for (let y = 0; y < 60; y += 3) R(0, y, 428, 3, shade(over, 0.9 + y / 190));
     R(0, 60, 428, 18, low);
     if (sun) { blob(sun[0], sun[1], 24, 11, 'rgba(255,255,255,.09)'); blob(sun[0], sun[1], 13, 6, 'rgba(255,255,255,.1)'); }      // where the sun is, behind it
-    for (let c = 0; c < 14; c++) { const cx = h(c + 1500) * 428, cy = 4 + h(c + 1510) * 42, w = 34 + h(c + 1520) * 40; blob(cx, cy, w, 4, '#98a1ab'); blob(cx + 10, cy - 3, w * 0.55, 3, '#b0b8c1'); blob(cx - 8, cy + 3, w * 0.7, 2, '#77828e'); }
+    for (let c = 0; c < 9; c++) {      // banks of it, one behind another: the far ones low down, small and pale, and the ones overhead big and dark
+      const k = c / 8, cx = Math.round(h(c + 1500) * 428), cy = Math.round(52 - k * 42), cols = ['#c6cdd4', '#a9b1ba', '#8e98a3', '#77828e'].map(q => mixHex(q, low, 0.5 * (1 - k)));
+      for (const q of cloudRows(900 + c, Math.round(170 + h(c + 1520) * 110), 6 + Math.round(k * 5), 0, 1)) { ctx.fillStyle = cols[q[3]]; ctx.fillRect(cx + q[0], cy + q[1], q[2], 1); }
+    }
     hills([mixHex(HILL[0], low, 0.6), mixHex(HILL[0], low, 0.6), shade(mixHex(HILL[2], grey, 0.3), 0.93), shade(mixHex(HILL[3], grey, 0.3), 0.93)]);
     ctx.drawImage(fg, 0, 0);
     B._dull = dull;
@@ -3908,11 +3913,11 @@ function drawBattle(ctx, B) {
     const wx = typeof yardWeather === 'function' && typeof sceneClock === 'function' ? yardWeather(sceneClock()) : null, ov = wx ? Math.min(1, wx.over || 0) : 0;
     // Out in the province the clouds go over: slowly, faster in a wind, each at a pace of its own, off one side of
     // the picture and in again at the other; behind the hills and whatever stands in front of them (B._land).
-    if (B._clouds && B._land && ov < 0.98) {
+    if (B._clouds && B._land && ov < 0.98 && typeof cloudRows === 'function') {
       const tc = typeof sceneClock === 'function' ? sceneClock() : T, [body, top, under] = B._cloudCol;
       B._drift = (B._drift || 0) + clamp(tc - (B._driftT === undefined ? tc : B._driftT), 0, 0.25) * (1.6 + 7 * (wx ? wx.gust || 0 : 0)); B._driftT = tc;
-      const puff = (cx, cy, rx, ry, col) => { ctx.fillStyle = col; for (let yy = -ry; yy <= ry; yy++) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(cx - hw, cy + yy, hw * 2, 1); } };
-      for (const c of B._clouds) { const cx = Math.round((c.x + B._drift * c.sp) % 548) - 60; puff(cx, c.y, c.w, 3, body); puff(cx + 8, c.y - 3, 11, 3, top); puff(cx - 6, c.y + 2, 14, 2, under); }
+      const cols = [top, body, under, under], sunX = B._sun ? B._sun[0] : null;      // (each lit from the side the sun is on, and from overhead when it is under it)
+      for (const c of B._clouds) { const cx = Math.round((c.x + B._drift * c.sp) % 548) - 60; for (const q of cloudRows(c.seed, c.w, c.r, sunX === null ? 0 : sunX > cx + 60 ? 1 : sunX < cx - 60 ? -1 : 0, 0)) { ctx.fillStyle = cols[q[3]]; ctx.fillRect(cx + q[0], c.y + q[1], q[2], 1); } }
       ctx.drawImage(B._land, 0, 0);
     }
     if (B._dull && ov > 0.02) { ctx.globalAlpha = ov; ctx.drawImage(B._dull, 0, 0); ctx.globalAlpha = 1; }      // and the sky as it is under cloud (see the end of renderWild)

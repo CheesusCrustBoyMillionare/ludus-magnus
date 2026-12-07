@@ -316,6 +316,61 @@ function skyBands(ctx, bands, H) {
     if (i) for (let x = (i % 2) * 2; x < 590; x += 4) ctx.fillRect(x, y0 - 1, 2, 1);
   }
 }
+// A cloud, as the rows it is painted in. It is heaped up of round heads standing on a flat foot: big ones in the
+// middle, smaller ones out at the ends, and on a fair-weather heap one or two more standing up behind. The whole
+// heap is lit along the edge the light comes over (side: -1 the left, 0 overhead, 1 the right) and shaded along
+// the other and under its foot, and some of the middling heads in front have the light on their crowns, so that it
+// is not flat between. w is how wide it is and r how big its biggest heads are: a cloud many times wider than its
+// heads is a flat bank. heavy: one with rain in it, more of it in shade and its belly dark. Each row is
+// [x, y, how many across, tone], x from the middle of the foot and y up from it (less than nothing), and the tone
+// 0 lit, 1 the body, 2 shaded, 3 the dark of the belly. Made once for each cloud, and kept.
+const cloudKept = new Map();
+function cloudRows(seed, w, r, side, heavy) {
+  const key = [seed, w, r, side, heavy].join(); let rows = cloudKept.get(key); if (rows) return rows;
+  const h = n => { const v = Math.sin(seed * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const flat = w > r * 12, skew = 0.8 + h(1) * 0.45, swell = 5 + h(3) * 6, base = [], back = [];
+  for (let x = -w / 2, i = 0; x < w / 2 - 2 && i < 200; i++) {      // (each head stands into the one before it, however small they are, so that there is no gap between any two)
+    const u = (x + w / 2) / w, e = Math.pow(Math.sin(Math.PI * Math.pow(u, skew)), flat ? 0.3 : 0.6) * (flat ? 0.7 + 0.3 * Math.sin(u * swell + h(4) * 6.3) : 1), hr = Math.max(flat ? 2.6 : 1.8, r * (0.3 + 0.7 * e) * (0.78 + 0.34 * h(10 + i)));      // (a bank rises and falls along its length)
+    base.push({ x: x + hr, y: -hr * 0.45, r: hr, crown: i % 2 === 1 }); x += hr * 1.1;
+  }
+  if (!flat) for (let q = 0, m = 1 + Math.floor(h(2) * 2); q < m; q++) { const b = base[Math.floor(base.length * (0.3 + 0.4 * h(40 + q)))]; back.push({ x: b.x + (h(60 + q) - 0.5) * b.r * 0.9, y: b.y - b.r * 0.75, r: b.r * (0.5 + 0.2 * h(50 + q)) }); }
+  const heads = back.concat(base), big = Math.max(...base.map(q => q.r));
+  const x0 = Math.floor(Math.min(...heads.map(q => q.x - q.r))) - 1, x1 = Math.ceil(Math.max(...heads.map(q => q.x + q.r))) + 1, y0 = Math.floor(Math.min(...heads.map(q => q.y - q.r))) - 1, W = x1 - x0, Hh = 3 - y0;
+  const tone = new Int8Array(W * Hh).fill(-1), len = Math.hypot(side * 0.45, 1), lx = side * 0.45 / len, ly = -1 / len;
+  // where there is cloud at all (1), and where a middling head has the light on its crown (2)
+  for (const q of heads) for (let y = Math.floor(q.y - q.r); y <= 0; y++) for (let x = Math.floor(q.x - q.r); x <= Math.ceil(q.x + q.r); x++) {
+    const dx = x + 0.5 - q.x, dy = y + 0.5 - q.y, at = (y - y0) * W + x - x0; if (dx * dx + dy * dy > q.r * q.r) continue;
+    if (q.crown && q.r > big * 0.4 && q.r < big * 0.9 && (dx * lx + dy * ly) / q.r > 0.55) tone[at] = 2; else if (tone[at] < 0) tone[at] = 1;
+  }
+  const is = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= x0 && x < x1 && y >= y0 && y <= 0 && tone[(y - y0) * W + x - x0] > 0; };
+  const kl = Math.max(2, Math.round(r * 0.3)), ks = Math.max(1, Math.round(r * (heavy ? 0.55 : 0.3))), out = new Int8Array(W * Hh).fill(-1);
+  for (let y = y0; y <= 0; y++) for (let x = x0; x < x1; x++) {
+    const at = (y - y0) * W + x - x0; if (tone[at] < 0) continue;
+    const lit = !is(x + lx * kl, y + ly * kl) || !is(x + lx * kl / 2, y + ly * kl / 2), shade = !is(x - lx * ks, y - ly * ks) || !is(x - lx * ks / 2, y - ly * ks / 2);
+    out[at] = shade && lit ? (heavy ? 2 : 1) : shade ? (heavy && (y >= -2 || !is(x - lx * ks / 2, y - ly * ks / 2)) ? 3 : 2) : lit || tone[at] === 2 ? 0 : 1;      // (where it is thin, and so both, it is neither)
+  }
+  { let a = 0, b = W - 1; const at = (0 - y0) * W, inset = Math.max(2, Math.round(r * 0.4));      // and a row under the foot, drawn in at both ends, so that it is not cut off straight (two under a heavy one, the second drawn in further)
+    while (a < W && out[at + a] < 0) a++; while (b >= 0 && out[at + b] < 0) b--;
+    for (let x = a + inset; x <= b - inset; x++) out[at + W + x] = heavy ? 3 : 2;
+    if (heavy) for (let x = a + inset * 3; x <= b - inset * 3; x++) out[at + W * 2 + x] = 3; }
+  rows = [];
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W;) { const t = out[y * W + x]; let e = x + 1; while (e < W && out[y * W + e] === t) e++; if (t >= 0) rows.push([x + x0, y + y0, e - x, t]); x = e; }
+  cloudKept.set(key, rows);
+  return rows;
+}
+// How far the clouds have gone over, as seconds of a still day: they go faster in a wind. (at: when it was last asked.)
+const skyDrift = { at: null, x: 0 };
+// The seas on the moon's face: each [x, y, how many across], from the middle of it.
+const MOON_SEAS = [[-3, -6, 3], [-5, -5, 5], [2, -5, 2], [-5, -4, 5], [1, -4, 4], [-5, -3, 3], [2, -3, 4], [2, -2, 4], [-7, -1, 3], [3, -1, 4], [-7, 0, 4], [4, 0, 2], [-6, 1, 3], [-2, 2, 2], [5, 2, 2], [-3, 3, 4], [-3, 4, 3]];
+const halfW = (r, dy) => Math.round(Math.sqrt(r * r - dy * dy + r * 0.6));      // half the width of a disc of radius r, in the row dy from its middle
+// The sun, at (sx, sy): white hot in the middle and its own colour (col) at the rim. As it goes down (low: 0 at noon
+// to 1 on the land) there is less white in it, it is redder below than above, and a bar or two of the haze that lies
+// along the land (haze: its colour) shows across it. The fight out in the province has the same sun (combat.js).
+function skySun(ctx, sx, sy, col, low, haze) {
+  const hot = 1 - low * 0.7, was = ctx.globalAlpha;
+  for (const [r, k] of [[8, 0.1], [6, 0.5], [4, 0.85]]) { const c = mixHex(col, '#fffdf0', k * hot); for (let dy = -r; dy <= r; dy++) { const w = halfW(r, dy); ctx.fillStyle = dy > 0 && low > 0.3 ? mixHex(c, '#e2553a', (low - 0.3) * (dy / 8) * 0.8) : c; ctx.fillRect(sx - w, sy + dy, w * 2, 1); } }
+  if (low > 0.6) { ctx.globalAlpha = was * Math.min(1, (low - 0.6) * 3) * 0.5; ctx.fillStyle = haze; ctx.fillRect(sx - 7, sy + 2, 14, 1); ctx.fillRect(sx - 5, sy + 5, 10, 1); ctx.globalAlpha = was; }
+}
 const skyKept = { key: '', next: '', cv: null };      // kept once its colours have stood for two frames: through dawn and dusk they change at every frame
 function sceneSkyDraw(ctx, T, sky, wx, H) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -332,38 +387,41 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, 590, H);
   }
   const starK = clamp((night - 0.42) / 0.5, 0, 1), starry = starK * starK * (3 - 2 * starK) * (1 - Math.min(1, wx.over || 0) * 0.85);      // the stars: none while the sky is still lit (the evening star is the first out, below), and then all of them, slowly; and how much of them a closed sky lets through
+  const clearSky = (x, y) => !sky.moon || (x - sky.moon[0]) * (x - sky.moon[0]) + (y - sky.moon[1]) * (y - sky.moon[1]) > 110;      // not behind the moon: no star shows through the dark part of it
   if (starry > 0.05) {
-    for (let i = 0; i < 70; i++) { ctx.globalAlpha = starry * 0.16; R(40 + i * 7.4 + ((i * 37) % 23), 4 + i * 0.5 + ((i * 53) % 17), 1, 1, '#c8d0f0'); }      // the milky way, faint, slanting across
+    for (let i = 0; i < 70; i++) { ctx.globalAlpha = starry * 0.16; if (clearSky(40 + i * 7.4 + ((i * 37) % 23), 4 + i * 0.5 + ((i * 53) % 17))) R(40 + i * 7.4 + ((i * 37) % 23), 4 + i * 0.5 + ((i * 53) % 17), 1, 1, '#c8d0f0'); }      // the milky way, faint, slanting across
     for (let i = 0; i < 110; i++) {
       const x = (i * 131) % 588, y = (i * 47) % Math.max(10, H - 8), big = i % 9 === 0, tw = 0.45 + 0.55 * Math.sin(T * (1.1 + (i % 5) * 0.35) + i * 2.1);
-      ctx.globalAlpha = starry * (big ? 0.6 + 0.4 * tw : 0.3 + 0.5 * tw);
+      ctx.globalAlpha = starry * (big ? 0.6 + 0.4 * tw : 0.3 + 0.5 * tw); if (!clearSky(x, y)) continue;
       R(x, y, 1, 1, i % 11 === 0 ? '#ffd8b0' : i % 13 === 0 ? '#b8d0ff' : '#f4f6ff'); if (big && tw > 0.5) { R(x - 1, y, 3, 1, '#f4f6ff'); R(x, y - 1, 1, 3, '#f4f6ff'); }
     }
     { const C = [[[60, 18], [74, 14], [88, 16], [100, 22], [118, 20], [126, 30], [112, 34]], [[420, 12], [432, 22], [444, 30], [436, 40], [452, 44], [460, 26], [428, 30]]];      // two figures the eye picks out, and a planet that does not twinkle
-      for (const fig of C) { ctx.globalAlpha = starry * 0.12; ctx.fillStyle = '#c8d0f0'; for (let q = 0; q < fig.length - 1; q++) { const [ax, ay] = fig[q], [bx, by] = fig[q + 1], n2 = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let t2 = 0; t2 < n2; t2 += 3) ctx.fillRect(Math.round(ax + (bx - ax) * t2 / n2), Math.round(Math.min(H - 10, ay + (by - ay) * t2 / n2)), 1, 1); } ctx.globalAlpha = starry * 0.95; for (const [ax, ay] of fig) if (ay < H - 8) { R(ax, ay, 2, 1, '#ffffff'); R(ax, ay - 1, 1, 3, '#e8ecff'); } }
-      ctx.globalAlpha = starry; R(250, 26, 2, 2, '#ffc890'); R(249, 26, 4, 1, 'rgba(255,200,144,.5)'); ctx.globalAlpha = 1; }
+      for (const fig of C) { ctx.globalAlpha = starry * 0.12; ctx.fillStyle = '#c8d0f0'; for (let q = 0; q < fig.length - 1; q++) { const [ax, ay] = fig[q], [bx, by] = fig[q + 1], n2 = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let t2 = 0; t2 < n2; t2 += 3) if (clearSky(ax + (bx - ax) * t2 / n2, ay + (by - ay) * t2 / n2)) ctx.fillRect(Math.round(ax + (bx - ax) * t2 / n2), Math.round(Math.min(H - 10, ay + (by - ay) * t2 / n2)), 1, 1); } ctx.globalAlpha = starry * 0.95; for (const [ax, ay] of fig) if (ay < H - 8 && clearSky(ax, ay)) { R(ax, ay, 2, 1, '#ffffff'); R(ax, ay - 1, 1, 3, '#e8ecff'); } }
+      ctx.globalAlpha = starry; if (clearSky(250, 26)) { R(250, 26, 2, 2, '#ffc890'); R(249, 26, 4, 1, 'rgba(255,200,144,.5)'); } ctx.globalAlpha = 1; }
     const sc = (T * 0.021 + 0.4) % 1;
     if (sc < 0.012 && starry > 0.6) { const k = sc / 0.012, sx = 120 + ((Math.floor(T * 0.021 + 0.4) * 173) % 340) + k * 60, sy = 6 + k * 22; ctx.globalAlpha = (1 - k) * starry; for (let q = 0; q < 8; q++) R(sx - q * 2, sy - q * 0.7, 2, 1, q < 2 ? '#ffffff' : '#c8d0f0'); }
     ctx.globalAlpha = 1;
   }
-  const disc = (cx, cy, r, c) => { ctx.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy + r * 0.6)); ctx.fillRect(Math.round(cx - w), Math.round(cy + dy), w * 2, 1); } };
   ctx.globalAlpha = 1 - wx.over * 0.9;
   if (sky.sun) {
-    const [sx, sy] = sky.sun, g = ctx.createRadialGradient(sx, sy, 4, sx, sy, 34 + low * 20);
-    g.addColorStop(0, 'rgba(255,240,190,.5)'); g.addColorStop(1, 'rgba(255,220,160,0)'); ctx.fillStyle = g; ctx.fillRect(sx - 60, sy - 60, 120, 120);
-    disc(sx, sy, 8, sky.sunCol); disc(sx - 1, sy - 1, 5, mixHex(sky.sunCol, '#ffffff', 0.45));
-    ctx.fillStyle = 'rgba(255,244,210,.22)'; ctx.fillRect(sx - 44, sy, 88, 1); ctx.fillStyle = 'rgba(255,244,210,.12)'; ctx.fillRect(sx - 26, sy - 1, 52, 3); ctx.fillRect(sx, sy - 22, 1, 44);      // the glare of it, drawn out sideways
-    if (low > 0.5) { ctx.fillStyle = `rgba(255,220,160,${((low - 0.5) * 0.5).toFixed(3)})`; for (let q = 0; q < 8; q++) { const an = q * Math.PI / 4 + T * 0.05; ctx.fillRect(Math.round(sx + Math.cos(an) * 13), Math.round(sy + Math.sin(an) * 13), 3, 1); ctx.fillRect(Math.round(sx + Math.cos(an) * 17), Math.round(sy + Math.sin(an) * 17), 2, 1); } }
+    const sx = Math.round(sky.sun[0]), sy = Math.round(sky.sun[1]), g = ctx.createRadialGradient(sx, sy, 4, sx, sy, 34 + low * 20);
+    g.addColorStop(0, 'rgba(255,244,205,.6)'); g.addColorStop(0.3, 'rgba(255,232,176,.26)'); g.addColorStop(1, 'rgba(255,220,160,0)'); ctx.fillStyle = g; ctx.fillRect(sx - 60, sy - 60, 120, 120);
+    skySun(ctx, sx, sy, sky.sunCol, low, mixHex(sky.bands[2], sky.sunCol, 0.35));
   }
+  // The moon, in whatever phase the day of the month gives it (sixteen days from new to new, and never quite new, so
+  // that there is always some of it to see by): the lit part of its face with its seas on it, and the edge of the
+  // dark a curve across it, as it is on a ball. Nothing is painted of the dark part: the sky shows there, without
+  // its stars (clearSky, above). It is amber while it is low, and pale while the sky is still light.
   if (sky.moon) {
-    ctx.globalAlpha = (1 - wx.over * 0.9) * (0.45 + 0.55 * clamp(night * 1.3, 0, 1));      // (pale while the sky is still light)
-    const [mx, my] = sky.moon, g = ctx.createRadialGradient(mx, my, 4, mx, my, 30);
-    g.addColorStop(0, 'rgba(210,220,255,.28)'); g.addColorStop(1, 'rgba(210,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(mx - 40, my - 40, 80, 80);
-    disc(mx, my, 7, '#eef0f8');
-    R(mx - 3, my - 2, 3, 2, '#cfd4e6'); R(mx + 1, my + 2, 2, 2, '#cfd4e6'); R(mx + 2, my - 4, 2, 1, '#d8dcec'); R(mx - 4, my + 3, 2, 1, '#d8dcec');
-    const ph = (((typeof G !== 'undefined' && G && G.day) || 0) % 16) / 16, k = Math.abs(ph * 2 - 1), shift = (ph < 0.5 ? -1 : 1) * Math.round(5 + 11 * (1 - k));      // the dark of it: none at the full, most of the face at the new
-    ctx.globalAlpha = 1 - wx.over * 0.9; { const f = clamp(my / H, 0, 1); ctx.fillStyle = f < 0.5 ? mixHex(sky.bands[0], sky.bands[1], f * 2) : mixHex(sky.bands[1], sky.bands[2], (f - 0.5) * 2); }      // (the colour of the sky where it hangs)
-    for (let dy = -7; dy <= 7; dy++) { const w = Math.round(Math.sqrt(49 - dy * dy + 4)), a0 = Math.max(-w, shift - w), a1 = Math.min(w, shift + w); if (a1 > a0) ctx.fillRect(Math.round(mx + a0), Math.round(my + dy), a1 - a0, 1); }
+    const mx = Math.round(sky.moon[0]), my = Math.round(sky.moon[1]), ph = (((typeof G !== 'undefined' && G && G.day) || 0) % 16) / 16, c = Math.min(0.45, Math.cos(ph * Math.PI * 2)), amber = clamp((my - 50) / 45, 0, 1) * 0.7;
+    const lit = dy => { const w = halfW(8, dy), t = Math.round(c * w); return ph < 0.5 ? [t, w] : [-w, -t]; };      // from where to where it is lit, in the row dy from its middle
+    ctx.globalAlpha = (1 - wx.over * 0.9) * (0.45 + 0.55 * clamp(night * 1.3, 0, 1));
+    const g = ctx.createRadialGradient(mx, my, 4, mx, my, 30); g.addColorStop(0, `rgba(210,220,255,${(0.12 + 0.1 * (1 - c)).toFixed(3)})`); g.addColorStop(1, 'rgba(210,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(mx - 40, my - 40, 80, 80);
+    ctx.fillStyle = mixHex('#f2f3ee', '#f3d4a2', amber);
+    for (let dy = -8; dy <= 8; dy++) { const [a, b] = lit(dy); if (b > a) ctx.fillRect(mx + a, my + dy, b - a, 1); }
+    ctx.fillStyle = mixHex('#c3c9dc', '#d6ac84', amber);
+    for (const [x, y, n] of MOON_SEAS) { const [a, b] = lit(y), x0 = Math.max(x, a), x1 = Math.min(x + n, b); if (x1 > x0) ctx.fillRect(mx + x0, my + y, x1 - x0, 1); }
+    if (c > -0.95) for (let dy = -7; dy <= 7; dy++) { const [a, b] = lit(dy); if (b - a > 1) ctx.fillRect(mx + (ph < 0.5 ? a : b - 1), my + dy, 1, 1); }      // (and the edge of the dark is not sharp)
   }
   ctx.globalAlpha = 1;
   // Rays standing up from a low sun, and the far side of the sky flushed. They come as the sun gets low (rise), and go
@@ -381,39 +439,38 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
     ctx.globalCompositeOperation = 'source-over';
     const fx = sx < 295 ? 590 : 0, g2 = ctx.createRadialGradient(fx, H, 0, fx, H, 240); g2.addColorStop(0, `rgba(230,150,190,${((low - 0.45) * 0.5 * set).toFixed(3)})`); g2.addColorStop(1, 'rgba(230,150,190,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, 590, H);
   }
-  if (night > 0.1 && night < 0.75 && wx.over < 0.6) { const ex = sky.sun ? (sky.sun[0] < 295 ? 60 : 530) : 510, ey = H - 30, tw = Math.sin(T * 2.3) > -0.4; ctx.globalAlpha = Math.min(1, (night - 0.1) * 4) * (1 - wx.over); R(ex, ey, 2, 2, '#fffbe8'); if (tw) { R(ex - 2, ey, 6, 1, '#fff4c8'); R(ex, ey - 2, 1, 6, '#fff4c8'); } ctx.globalAlpha = 1; }      // the evening star, first out
-  // clouds
-  const top = sky.moon && night > 0.5 ? mixHex(sky.cloud, '#b4bee8', 0.5) : mixHex(sky.cloud, '#ffffff', 0.3 * (1 - night)), under = mixHex(mixHex(sky.cloud, sky.bands[0], 0.42), sky.sunCol || sky.cloud, sky.sun ? low * 0.45 * sky.up * (1 - Math.min(1, wx.over || 0)) : 0);      // (under a closed sky the low sun does not get at their undersides)
-  const cloud = (cx, cy, sc2, seed) => {
-    const n = 3 + seed % 3;
-    for (let l = 0; l < n; l++) {
-      const r = Math.round(sc2 * (4 + (seed * 7 + l * 5) % 4)), ox = (l - (n - 1) / 2) * sc2 * 8 + ((seed * 3 + l * 11) % 5) - 2, oy = -((seed + l * 3) % 3);
-      for (let dy = -r; dy <= Math.round(r * 0.35); dy++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)) * 1.5); if (w > 0) R(cx + ox - w, cy + oy + dy, w * 2, 1, dy < -r * 0.35 ? top : dy > r * 0.05 ? under : sky.cloud); }
-    }
-    R(cx - n * sc2 * 5, cy + Math.round(sc2 * 2), n * sc2 * 10, 1, under);
-  };
-  for (let i = 0; i < 12; i++) {                 // four in fair weather, a sky full of them in foul
-    const a = i < 4 ? 1 : clamp(wx.over * 9 - (i - 4), 0, 1); if (a <= 0) continue;
-    const sc2 = i < 4 ? 1 + (i % 2) * 0.5 : 1.6 + (i % 3) * 0.5, cx = (T * (2 + (i % 4) * 0.9) * (sc2 > 1.4 ? 1.3 : 1) + i * 197) % 780 - 110, cy = Math.min(H - 14, 10 + (i * 13) % 44);
-    ctx.globalAlpha = a; cloud(cx, cy, sc2, i * 5 + 2);
+  if (night > 0.1 && night < 0.75 && wx.over < 0.6) { const ex = (sky.sun || sky.moon)[0] < 295 === !!sky.sun ? 120 : 470, ey = H - 52, tw = Math.sin(T * 2.3) > -0.4; ctx.globalAlpha = clearSky(ex, ey) ? Math.min(1, (night - 0.1) * 4) * (1 - wx.over) : 0; R(ex, ey, 2, 2, '#fffbe8'); if (tw) { R(ex - 2, ey, 6, 1, '#fff4c8'); R(ex, ey - 2, 1, 6, '#fff4c8'); } ctx.globalAlpha = 1; }      // the evening star, first out: on the side the sun has gone down on, or is to come up on, and clear of the way it and the moon go
+  // The clouds. Each is a heap of round heads on a flat foot (cloudRows), lit from the side the sun or the moon is on,
+  // and from overhead when it is under it or the sky is closed; their tops take the gold of a low sun and their
+  // undersides its red. They go over on the wind, the near ones faster than the far (skyDrift).
+  const overK = Math.min(1, wx.over || 0), lowK = sky.sun ? low * sky.up * (1 - overK) : 0, lightX = overK > 0.6 ? null : (sky.sun || sky.moon || [295])[0];      // (under a closed sky the low sun does not get at them)
+  const top = mixHex(sky.moon && night > 0.5 ? mixHex(sky.cloud, '#b4bee8', 0.5) : mixHex(sky.cloud, '#ffffff', (0.6 - 0.25 * overK) * (1 - night)), '#ffe9b8', lowK * 0.35), under = mixHex(mixHex(sky.cloud, sky.bands[0], 0.42), sky.sunCol || sky.cloud, lowK * 0.45);
+  const near = [top, sky.cloud, under, mixHex(mixHex(under, sky.bands[0], 0.35), mixHex('#56606e', '#10141f', night), overK * 0.5)], hazed = k => near.map(c => mixHex(c, sky.bands[2], k)), far = hazed(0.45);
+  skyDrift.x = skyDrift.at === null ? T : skyDrift.x + clamp(T - skyDrift.at, 0, 0.25) * (1 + 2.5 * (wx.gust || 0)); skyDrift.at = T;
+  const fresh = (((typeof G !== 'undefined' && G && G.day) || 0) % 5) * 97;      // (they are other clouds each day, for five days)
+  const D = skyDrift.x, cloud = (cx, cy, seed, w, r, heavy, cols) => { cx = Math.round(cx); cy = Math.round(cy); const side = lightX === null ? 0 : lightX > cx + 70 ? 1 : lightX < cx - 70 ? -1 : 0; for (const q of cloudRows(seed, w, r, side, heavy)) { ctx.fillStyle = cols[q[3]]; ctx.fillRect(cx + q[0], cy + q[1], q[2], 1); } };
+  // mares' tails, very high: two or three thin streaks together, each thicker in the middle and swept up at its end
+  ctx.globalAlpha = 0.38 * (1 - overK);
+  if (overK < 0.95) for (let i = 0; i < 4; i++) {
+    const cx = Math.round((D * 0.45 + i * 205) % 820) - 115, cy = Math.round(H * 0.05) + 3 + (i * 7) % Math.max(4, Math.round(H * 0.14));
+    for (let s = 0; s < 2 + i % 2; s++) { const x = cx + s * 15 - (s % 2) * 6, y = cy + s * 4, n = 3 + (i + s) % 2, e = x + n * 11;      // (it climbs a row at a time, and no part of it is laid twice)
+      for (let q = 0; q < n; q++) R(x + q * 11, y - q, 13, 1, top); R(x + 13, y, 8, 1, top); R(x - 6, y + 1, 8, 1, top); R(e + 2, y - n, 4, 1, top); R(e + 5, y - n - 1, 3, 1, top); R(e + 7, y - n - 2, 2, 1, top); }
   }
-  if (wx.over > 0.35) {                          // and a closed sky has a roof on it: long flat banks of cloud, one behind another, going slowly over
-    const deck = clamp((wx.over - 0.35) * 2, 0, 1);
-    for (let i = 0; i < 9; i++) {
-      const w = 150 + (i * 67) % 170, h = 5 + (i * 3) % 5, y = Math.min(H - 20, 1 + i * 6 + (i * 5) % 4), x = Math.round((T * (0.7 + (i % 3) * 0.35) + i * 173) % (590 + w)) - w;
-      ctx.globalAlpha = deck * (0.7 + (i % 3) * 0.15);
-      // (each a cloud and not a bar: its ends drawn in, row by row, a flat shaded belly, and a few low heads along its
-      // top with the light on them. Nothing of it is laid twice, so that where it is thin it is thin all over.)
-      for (let j = 0; j < h; j++) { const a = j === 0 ? 9 : j === 1 ? 4 : j === h - 1 ? 12 : j === h - 2 ? 5 : 0, b = j === 0 ? 14 : j === 1 ? 6 : j === h - 1 ? 20 : j === h - 2 ? 8 : 0; R(x + a, y + j, w - a - b, 1, j === h - 1 ? under : sky.cloud); }
-      const n = 3 + i % 3, span = (w - 40) / n;
-      for (let k = 0; k < n; k++) { const cx = x + 20 + span * (k + 0.5) + ((i * 7 + k * 13) % 9) - 4, rx = span * (0.3 + ((i + k * 3) % 4) * 0.04), ry = 2 + (i + k * 2) % 3;
-        for (let dy = 1; dy <= ry; dy++) { const hw = Math.round(rx * Math.sqrt(1 - ((dy - 0.5) / ry) * ((dy - 0.5) / ry))); if (hw > 1) R(Math.round(cx) - hw, y - dy, hw * 2, 1, dy === ry ? top : sky.cloud); } }
-    }
-    ctx.globalAlpha = 1;
-  }
-  ctx.globalAlpha = 0.35 * (1 - wx.over); for (let i = 0; i < 5; i++) { const cx = (T * 0.5 + i * 170) % 800 - 110, cy = 5 + (i * 7) % 16; for (let q = 0; q < 5; q++) R(cx + q * 9, cy + Math.round(Math.sin(q * 0.9 + i) * 2), 12, 1, top); }      // mares' tails, very high
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 5; i++) cloud((D * (0.5 + (i % 3) * 0.18) + i * 163) % 760 - 80, H * (0.5 + ((i * 5) % 4) * 0.035), 40 + i + fresh, 26 + (i * 11) % 18, 4, 0, far);      // small ones far off, low down, pale with the air between
   if (wx.rain > 0.1 || wx.over > 0.7) { ctx.globalAlpha = 0.18 * Math.max(wx.rain, wx.over - 0.6); ctx.fillStyle = sky.bands[0]; for (let i = 0; i < 3; i++) { const vx = ((T * 3 + i * 230) % 800) - 100; for (let q = 0; q < 16; q++) ctx.fillRect(Math.round(vx + q * 6 - (H - 50) * 0.25), 34 + (q % 3) * 3, 1, 1), ctx.fillRect(Math.round(vx + q * 6), 30, 2, H - 34 - (q % 4) * 5); } }      // rain already falling, far off, under the cloud
-  ctx.globalAlpha = 0.7; for (let i = 0; i < 3; i++) { const cx = (T * 0.8 + i * 260) % 720 - 60; R(cx, H - 12 - i * 3, 46 - i * 8, 1, top); R(cx + 8, H - 13 - i * 3, 24, 1, top); } ctx.globalAlpha = 1;      // thin cloud far off, low down
+  if (overK > 0.35) {                            // a closed sky has a roof on it: long banks of cloud, one behind another, going slowly over. They come up from the horizon, the far ones small and pale and the ones overhead big and dark
+    const deck = (overK - 0.35) / 0.65;
+    for (let i = 0; i < 6; i++) {
+      const a = clamp((deck * 7.5 - i) * 4, 0, 1), k = i / 5, w = 240 + i * 24 + (i * 67) % 60; if (a <= 0) continue;
+      ctx.globalAlpha = a; for (let j = 0; j < 2; j++) cloud((D * (0.6 + k * 1.2) + i * 173 + j * (315 + w / 2)) % (630 + w) - w / 2 - 20, H * (0.62 - k * 0.5) + j * 2, 60 + i + j * 20 + fresh, w, 7 + Math.round(k * 6), 1, hazed(0.45 * (1 - k)));      // (two to a row, one half a sky behind the other)
+    }
+  }
+  for (let i = 0; i < 11; i++) {                 // three in fair weather, a sky full of them in foul (each comes quickly once it is its turn to, so that none hangs there half seen while the weather holds)
+    const a = i < 3 ? 1 : clamp((overK * 8.5 - (i - 3)) * 4, 0, 1), big = i >= 3, r = big ? 9 + i % 3 : [11, 8, 9][i]; if (a <= 0) continue;
+    ctx.globalAlpha = a; cloud((D * (1.6 + (i % 4) * 0.4) * (big ? 1.2 : 1) + i * 263) % 800 - 105, Math.max(Math.round(r * 1.5) + 3, H * (big ? 0.2 + ((i * 37) % 32) / 100 : [0.3, 0.19, 0.42][i])), i * 5 + 2 + fresh, big ? 70 + (i * 29) % 36 : [60, 40, 50][i], r, big ? 1 : 0, near);
+  }
+  ctx.globalAlpha = 1;
 }
 
 // The country beyond: three ranges, each paler and bluer than the one in front, their crests rolling and lit from
