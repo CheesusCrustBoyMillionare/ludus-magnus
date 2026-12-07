@@ -321,20 +321,33 @@ function skyBands(ctx, bands, H) {
 // heap is lit along the edge the light comes over (side: -1 the left, 0 overhead, 1 the right) and shaded along
 // the other and under its foot, and some of the middling heads in front have the light on their crowns, so that it
 // is not flat between. w is how wide it is and r how big its biggest heads are: a cloud many times wider than its
-// heads is a flat bank. heavy: one with rain in it, more of it in shade and its belly dark. Each row is
-// [x, y, how many across, tone], x from the middle of the foot and y up from it (less than nothing), and the tone
-// 0 lit, 1 the body, 2 shaded, 3 the dark of the belly. Made once for each cloud, and kept.
-const cloudKept = new Map();
-function cloudRows(seed, w, r, side, heavy) {
-  const key = [seed, w, r, side, heavy].join(); let rows = cloudKept.get(key); if (rows) return rows;
+// heads is a flat bank. heavy: one with rain in it, more of it in shade and its belly dark.
+// life: how much of it there is, in twelfths (CLOUD_WHOLE, or nothing said, is all of it). More than nothing and it
+// is forming: its heads come one after another as small puffs apart, the middle ones first (along a bank, here and
+// there), and swell until they stand into one another, and those behind stand up last. Less than nothing and it is
+// going: it draws in a little, and is eaten away in shreds from its foot and its edges inward until there is
+// nothing left to eat, sooner in some parts of it than in others, so that it comes apart. Each shred goes once and
+// stays gone, so that nothing of it flickers.
+// Each row is [x, y, how many across, tone], x from the middle of the foot and y up from it (less than nothing),
+// and the tone 0 lit, 1 the body, 2 shaded, 3 the dark of the belly. Made once for each cloud at each twelfth, and
+// kept (six hundred of them, and after that the oldest is let go for each new one).
+const CLOUD_WHOLE = 12, cloudKept = new Map();
+function cloudRows(seed, w, r, side, heavy, life) {
+  if (life === undefined) life = CLOUD_WHOLE;
+  const key = [seed, w, r, side, heavy, life].join(); let rows = cloudKept.get(key); if (rows) return rows;
+  if (cloudKept.size >= 600) cloudKept.delete(cloudKept.keys().next().value);      // (the oldest: one a cloud has long since formed or gone past. Should it be one still in the sky, it is made again)
   const h = n => { const v = Math.sin(seed * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const g = Math.abs(life) / CLOUD_WHOLE, forming = life > 0 && g < 1, going = life < 0 && g < 1, come = v => 1 - (1 - v) * (1 - v);      // (come: a head swells fast at first and then slowly)
   const flat = w > r * 12, skew = 0.8 + h(1) * 0.45, swell = 5 + h(3) * 6, base = [], back = [];
   for (let x = -w / 2, i = 0; x < w / 2 - 2 && i < 200; i++) {      // (each head stands into the one before it, however small they are, so that there is no gap between any two)
     const u = (x + w / 2) / w, e = Math.pow(Math.sin(Math.PI * Math.pow(u, skew)), flat ? 0.3 : 0.6) * (flat ? 0.7 + 0.3 * Math.sin(u * swell + h(4) * 6.3) : 1), hr = Math.max(flat ? 2.6 : 1.8, r * (0.3 + 0.7 * e) * (0.78 + 0.34 * h(10 + i)));      // (a bank rises and falls along its length)
-    base.push({ x: x + hr, y: -hr * 0.45, r: hr, crown: i % 2 === 1 }); x += hr * 1.1;
+    const first = flat ? 0.2 + 0.2 * Math.sin(u * swell * 1.7 + h(5) * 6.3) : 0.32 * (1 - e) + 0.08 * h(80 + i);      // when this head begins, of the time the cloud takes to form: the biggest first
+    base.push({ x: x + hr, r: hr * (forming ? come(clamp((g - first) / 0.6, 0, 1)) : going ? 0.6 + 0.4 * g : 1), crown: i % 2 === 1 }); x += hr * 1.1;
   }
-  if (!flat) for (let q = 0, m = 1 + Math.floor(h(2) * 2); q < m; q++) { const b = base[Math.floor(base.length * (0.3 + 0.4 * h(40 + q)))]; back.push({ x: b.x + (h(60 + q) - 0.5) * b.r * 0.9, y: b.y - b.r * 0.75, r: b.r * (0.5 + 0.2 * h(50 + q)) }); }
-  const heads = back.concat(base), big = Math.max(...base.map(q => q.r));
+  if (!flat) for (let q = 0, m = 1 + Math.floor(h(2) * 2); q < m; q++) { const b = base[Math.floor(base.length * (0.3 + 0.4 * h(40 + q)))], hr = b.r * (0.5 + 0.2 * h(50 + q)) * (forming ? come(clamp((g - 0.5) / 0.5, 0, 1)) : 1); back.push({ x: b.x + (h(60 + q) - 0.5) * b.r * 0.9, up: b.r * 1.2, r: hr }); }      // (up: how high it stands, over the head it stands behind)
+  const heads = back.concat(base).filter(q => q.r >= 1.7); for (const q of heads) q.y = q.up ? -q.up : -q.r * 0.45;
+  if (!heads.length) { cloudKept.set(key, []); return []; }
+  const big = Math.max(...heads.map(q => q.r));
   const x0 = Math.floor(Math.min(...heads.map(q => q.x - q.r))) - 1, x1 = Math.ceil(Math.max(...heads.map(q => q.x + q.r))) + 1, y0 = Math.floor(Math.min(...heads.map(q => q.y - q.r))) - 1, W = x1 - x0, Hh = 3 - y0;
   const tone = new Int8Array(W * Hh).fill(-1), len = Math.hypot(side * 0.45, 1), lx = side * 0.45 / len, ly = -1 / len;
   // where there is cloud at all (1), and where a middling head has the light on its crown (2)
@@ -343,23 +356,29 @@ function cloudRows(seed, w, r, side, heavy) {
     if (q.crown && q.r > big * 0.4 && q.r < big * 0.9 && (dx * lx + dy * ly) / q.r > 0.55) tone[at] = 2; else if (tone[at] < 0) tone[at] = 1;
   }
   const is = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= x0 && x < x1 && y >= y0 && y <= 0 && tone[(y - y0) * W + x - x0] > 0; };
-  const kl = Math.max(2, Math.round(r * 0.3)), ks = Math.max(1, Math.round(r * (heavy ? 0.55 : 0.3))), out = new Int8Array(W * Hh).fill(-1);
+  const kl = Math.max(1, Math.round(big * 0.28)), ks = Math.max(1, Math.round(big * (heavy ? 0.5 : 0.28))), out = new Int8Array(W * Hh).fill(-1);      // (how deep the light and the shade go in, by how big it has got)
   for (let y = y0; y <= 0; y++) for (let x = x0; x < x1; x++) {
     const at = (y - y0) * W + x - x0; if (tone[at] < 0) continue;
     const lit = !is(x + lx * kl, y + ly * kl) || !is(x + lx * kl / 2, y + ly * kl / 2), shade = !is(x - lx * ks, y - ly * ks) || !is(x - lx * ks / 2, y - ly * ks / 2);
     out[at] = shade && lit ? (heavy ? 2 : 1) : shade ? (heavy && (y >= -2 || !is(x - lx * ks / 2, y - ly * ks / 2)) ? 3 : 2) : lit || tone[at] === 2 ? 0 : 1;      // (where it is thin, and so both, it is neither)
   }
-  { let a = 0, b = W - 1; const at = (0 - y0) * W, inset = Math.max(2, Math.round(r * 0.4));      // and a row under the foot, drawn in at both ends, so that it is not cut off straight (two under a heavy one, the second drawn in further)
+  if (going) for (let y = y0; y <= 0; y++) for (let x = x0; x < x1; x++) {      // eaten away: six across at a time, the rows out of step, the foot and the edges before the middle, and some lengths of it before others
+    const at = (y - y0) * W + x - x0; if (out[at] < 0) continue;
+    const v = Math.sin((Math.floor((x + (y & 1) * 3 + 4096) / 6) + seed * 7.3) * 12.9898 + y * 78.233) * 43758.5453, in2 = is(x - 3, y) && is(x + 3, y) && is(x, y - 2) && is(x, y + 2), in4 = in2 && is(x - 7, y) && is(x + 7, y) && is(x, y - 4) && is(x, y + 3);
+    if (v - Math.floor(v) < (1 - g) * 2.6 - (in2 ? 0.4 : 0) - (in4 ? 0.35 : 0) - 0.6 * (0.5 + 0.5 * Math.sin(x * 0.11 + seed) * Math.sin(x * 0.043 + seed * 2))) out[at] = -1;
+  }
+  if (g > 0.7) { let a = 0, b = W - 1; const at = (0 - y0) * W, inset = Math.max(2, Math.round(r * 0.4));      // and a row under the foot, drawn in at both ends, so that it is not cut off straight (two under a heavy one, the second drawn in further): once most of it is there, and until it begins to go
     while (a < W && out[at + a] < 0) a++; while (b >= 0 && out[at + b] < 0) b--;
-    for (let x = a + inset; x <= b - inset; x++) out[at + W + x] = heavy ? 3 : 2;
-    if (heavy) for (let x = a + inset * 3; x <= b - inset * 3; x++) out[at + W * 2 + x] = 3; }
+    if (!going) for (let x = a + inset; x <= b - inset; x++) if (out[at + x] >= 0) out[at + W + x] = heavy ? 3 : 2;
+    if (heavy && !going) for (let x = a + inset * 3; x <= b - inset * 3; x++) if (out[at + x] >= 0) out[at + W * 2 + x] = 3; }
   rows = [];
   for (let y = 0; y < Hh; y++) for (let x = 0; x < W;) { const t = out[y * W + x]; let e = x + 1; while (e < W && out[y * W + e] === t) e++; if (t >= 0) rows.push([x + x0, y + y0, e - x, t]); x = e; }
   cloudKept.set(key, rows);
   return rows;
 }
-// How far the clouds have gone over, as seconds of a still day: they go faster in a wind. (at: when it was last asked.)
-const skyDrift = { at: null, x: 0 };
+// How far the clouds have gone over, as seconds of a still day: they go faster in a wind. (at: when it was last asked,
+// and over: how closed the sky was then; grown: how much there is of each cloud the weather brings, 0 to 1.)
+const skyDrift = { at: null, x: 0, over: 0, grown: [] };
 // The seas on the moon's face: each [x, y, how many across], from the middle of it.
 const MOON_SEAS = [[-3, -6, 3], [-5, -5, 5], [2, -5, 2], [-5, -4, 5], [1, -4, 4], [-5, -3, 3], [2, -3, 4], [2, -2, 4], [-7, -1, 3], [3, -1, 4], [-7, 0, 4], [4, 0, 2], [-6, 1, 3], [-2, 2, 2], [5, 2, 2], [-3, 3, 4], [-3, 4, 3]];
 const halfW = (r, dy) => Math.round(Math.sqrt(r * r - dy * dy + r * 0.6));      // half the width of a disc of radius r, in the row dy from its middle
@@ -446,9 +465,13 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
   const overK = Math.min(1, wx.over || 0), lowK = sky.sun ? low * sky.up * (1 - overK) : 0, lightX = overK > 0.6 ? null : (sky.sun || sky.moon || [295])[0];      // (under a closed sky the low sun does not get at them)
   const top = mixHex(sky.moon && night > 0.5 ? mixHex(sky.cloud, '#b4bee8', 0.5) : mixHex(sky.cloud, '#ffffff', (0.6 - 0.25 * overK) * (1 - night)), '#ffe9b8', lowK * 0.35), under = mixHex(mixHex(sky.cloud, sky.bands[0], 0.42), sky.sunCol || sky.cloud, lowK * 0.45);
   const near = [top, sky.cloud, under, mixHex(mixHex(under, sky.bands[0], 0.35), mixHex('#56606e', '#10141f', night), overK * 0.5)], hazed = k => near.map(c => mixHex(c, sky.bands[2], k)), far = hazed(0.45);
-  skyDrift.x = skyDrift.at === null ? T : skyDrift.x + clamp(T - skyDrift.at, 0, 0.25) * (1 + 2.5 * (wx.gust || 0)); skyDrift.at = T;
+  // (still: there is no telling how long it has been, or the weather is not what it was a moment ago: the first sight of a picture, or of another one. Then every cloud is at once as the weather has it.)
+  const still = skyDrift.at === null || Math.abs(T - skyDrift.at) > 1 || Math.abs(overK - skyDrift.over) > 0.08, dt = still ? 0 : clamp(T - skyDrift.at, 0, 0.25);
+  skyDrift.x = skyDrift.at === null ? T : skyDrift.x + dt * (1 + 2.5 * (wx.gust || 0)); skyDrift.at = T; skyDrift.over = overK;
+  // How much there is of cloud n of those the weather brings, in twelfths, for cloudRows: it takes six seconds to form once the weather calls for it (on), and seven to go once it no longer does. No cloud is there one moment and not the next.
+  const life = (n, on) => { const was = skyDrift.grown[n], g = still || was === undefined ? +on : clamp(was + (on ? dt / 6 : -dt / 7), 0, 1); skyDrift.grown[n] = g; return Math.round(g * CLOUD_WHOLE) * (on ? 1 : -1); };
   const fresh = (((typeof G !== 'undefined' && G && G.day) || 0) % 5) * 97;      // (they are other clouds each day, for five days)
-  const D = skyDrift.x, cloud = (cx, cy, seed, w, r, heavy, cols) => { cx = Math.round(cx); cy = Math.round(cy); const side = lightX === null ? 0 : lightX > cx + 70 ? 1 : lightX < cx - 70 ? -1 : 0; for (const q of cloudRows(seed, w, r, side, heavy)) { ctx.fillStyle = cols[q[3]]; ctx.fillRect(cx + q[0], cy + q[1], q[2], 1); } };
+  const D = skyDrift.x, cloud = (cx, cy, seed, w, r, heavy, cols, n) => { cx = Math.round(cx); cy = Math.round(cy); const side = lightX === null ? 0 : lightX > cx + 70 ? 1 : lightX < cx - 70 ? -1 : 0; for (const q of cloudRows(seed, w, r, side, heavy, n)) { ctx.fillStyle = cols[q[3]]; ctx.fillRect(cx + q[0], cy + q[1], q[2], 1); } };
   // mares' tails, very high: two or three thin streaks together, each thicker in the middle and swept up at its end
   ctx.globalAlpha = 0.38 * (1 - overK);
   if (overK < 0.95) for (let i = 0; i < 4; i++) {
@@ -459,16 +482,15 @@ function sceneSkyDraw(ctx, T, sky, wx, H) {
   ctx.globalAlpha = 1;
   for (let i = 0; i < 5; i++) cloud((D * (0.5 + (i % 3) * 0.18) + i * 163) % 760 - 80, H * (0.5 + ((i * 5) % 4) * 0.035), 40 + i + fresh, 26 + (i * 11) % 18, 4, 0, far);      // small ones far off, low down, pale with the air between
   if (wx.rain > 0.1 || wx.over > 0.7) { ctx.globalAlpha = 0.18 * Math.max(wx.rain, wx.over - 0.6); ctx.fillStyle = sky.bands[0]; for (let i = 0; i < 3; i++) { const vx = ((T * 3 + i * 230) % 800) - 100; for (let q = 0; q < 16; q++) ctx.fillRect(Math.round(vx + q * 6 - (H - 50) * 0.25), 34 + (q % 3) * 3, 1, 1), ctx.fillRect(Math.round(vx + q * 6), 30, 2, H - 34 - (q % 4) * 5); } }      // rain already falling, far off, under the cloud
-  if (overK > 0.35) {                            // a closed sky has a roof on it: long banks of cloud, one behind another, going slowly over. They come up from the horizon, the far ones small and pale and the ones overhead big and dark
-    const deck = (overK - 0.35) / 0.65;
-    for (let i = 0; i < 6; i++) {
-      const a = clamp((deck * 7.5 - i) * 4, 0, 1), k = i / 5, w = 240 + i * 24 + (i * 67) % 60; if (a <= 0) continue;
-      ctx.globalAlpha = a; for (let j = 0; j < 2; j++) cloud((D * (0.6 + k * 1.2) + i * 173 + j * (315 + w / 2)) % (630 + w) - w / 2 - 20, H * (0.62 - k * 0.5) + j * 2, 60 + i + j * 20 + fresh, w, 7 + Math.round(k * 6), 1, hazed(0.45 * (1 - k)));      // (two to a row, one half a sky behind the other)
-    }
-  }
-  for (let i = 0; i < 11; i++) {                 // three in fair weather, a sky full of them in foul (each comes quickly once it is its turn to, so that none hangs there half seen while the weather holds)
-    const a = i < 3 ? 1 : clamp((overK * 8.5 - (i - 3)) * 4, 0, 1), big = i >= 3, r = big ? 9 + i % 3 : [11, 8, 9][i]; if (a <= 0) continue;
-    ctx.globalAlpha = a; cloud((D * (1.6 + (i % 4) * 0.4) * (big ? 1.2 : 1) + i * 263) % 800 - 105, Math.max(Math.round(r * 1.5) + 3, H * (big ? 0.2 + ((i * 37) % 32) / 100 : [0.3, 0.19, 0.42][i])), i * 5 + 2 + fresh, big ? 70 + (i * 29) % 36 : [60, 40, 50][i], r, big ? 1 : 0, near);
+  ctx.globalAlpha = 1;
+  { const deck =clamp((overK - 0.35) / 0.65, 0, 1);      // a closed sky has a roof on it: long banks of cloud, one behind another, going slowly over. They come up from the horizon, the far ones small and pale and the ones overhead big and dark
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) {      // (two to a row, one half a sky behind the other and a little after it)
+      const k = i / 5, w = 240 + i * 24 + (i * 67) % 60, n = life(8 + i * 2 + j, deck * 7.5 - i > 0.5 + j * 0.4); if (!n) continue;
+      cloud((D * (0.6 + k * 1.2) + i * 173 + j * (315 + w / 2)) % (630 + w) - w / 2 - 20, H * (0.62 - k * 0.5) + j * 2, 60 + i + j * 20 + fresh, w, 7 + Math.round(k * 6), 1, hazed(0.45 * (1 - k)), n);
+    } }
+  for (let i = 0; i < 11; i++) {                 // three in fair weather, a sky full of them in foul
+    const big = i >= 3, n = big ? life(i - 3, overK * 8.5 - (i - 3) > 0.5) : CLOUD_WHOLE, r = big ? 9 + i % 3 : [11, 8, 9][i]; if (!n) continue;
+    cloud((D * (1.6 + (i % 4) * 0.4) * (big ? 1.2 : 1) + i * 263) % 800 - 105, Math.max(Math.round(r * 1.5) + 3, H * (big ? 0.2 + ((i * 37) % 32) / 100 : [0.3, 0.19, 0.42][i])), i * 5 + 2 + fresh, big ? 70 + (i * 29) % 36 : [60, 40, 50][i], r, big ? 1 : 0, near, n);
   }
   ctx.globalAlpha = 1;
 }
