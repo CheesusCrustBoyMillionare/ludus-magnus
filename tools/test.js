@@ -3261,7 +3261,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(v.includes('G.won || G.fame >= FINAL_FAME ? 4 : clamp(tier(), 0, 3)') && p.includes('L: typeof arenaLevel === \'function\' ? arenaLevel() : 2'), 'which of them stands follows the school\'s fame');
   // the way to them: out at the gate and over the ground beyond it, to a door that opens on the place's own picture; and home the same way
   assert(v.includes('if (isOut(key)) { vil.bound = { key, then: then || null };') && m.includes('if (to) provBound(to.key, to.then);') && p.includes('function provDoor(p)') && p.includes('wildLeave(p.key);') && p.includes('villagePlace(p.key);') && m.includes('function villageLeft()') && m.includes('if (!wildEnter(from)) return;'), 'he is sent to a place outside the walls by the gate, goes in at its door, and comes out at it again');
-  assert(v.includes('function outStep(dt, frozen, steer)') && v.includes("vil.leaving = { key: vil.out, t: 0 }") && p.includes('if (to && !outPlace(to.key)) villageWalkTo(to.key, to.then);') && m.includes('function tabHome()'), 'he is seen to its door in its picture, as from any place; sent to the town from one, he goes home by the gate; and its screen is not to be had anywhere else');
+  assert(v.includes('function outStep(dt, frozen, steer)') && v.includes("vil.leaving = { key: vil.out, t: 0 }") && p.includes('if (to && to.key && !outPlace(to.key)) villageWalkTo(to.key, to.then);') && m.includes('function tabHome()'), 'he is seen to its door in its picture, as from any place; sent to the town from one, he goes home by the gate; and its screen is not to be had anywhere else');
   { const css0 = read('css/style.css'), html = read('index.html');
     assert(m.includes("app.classList.toggle('out', out);") && css0.includes('#app.out #village, #app.out #vlabels { display: none; }') && css0.includes('#app.out #yard { left: 3px; right: 3px; margin: 0 auto;') && html.includes('<div id="outbar" hidden></div>') && m.includes('data-act="goto" data-v="gate"') && v.includes('if (!cv.offsetWidth) return;'), 'in a place outside the walls the town is not shown: its picture has the room of both, and two buttons are the way out'); }
   assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y);      // (under the walls of the town nobody is hunted)') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
@@ -3421,6 +3421,37 @@ test('the province: the wind leans the trees and nothing that stands firm beside
   for (let i = 0; i < runs.length; i += 3) for (let c = runs[i + 1]; c < runs[i + 2]; c++) assert(!firm[runs[i] * 20 + c], 'no run has a firm dot in it');
   assert(JSON.stringify(Array.from(runs)) === JSON.stringify([2, 2, 12, 3, 2, 6, 3, 7, 12, 4, 2, 6, 4, 7, 12, 5, 2, 12]), 'the rows beside the pier are whole, and the rows it stands in are parted at it: ' + JSON.stringify(Array.from(runs)));
   assert(ctx.provRuns(firm, 15, 0, 10, 20) === null, 'a piece that runs off the edge of the land is cut at the edge');
+});
+test('the province: a click on a place sends the column to it and in, and the way there is shown in arrows', () => {
+  const src = read('js/province.js'), vs = read('js/village.js');
+  assert(src.includes('const F = G.field, on = provOn(x, y),') && src.includes('prov.bound = land ? { land } : null;'), 'a click asks what stands under it, and a landmark clicked is remembered as where the column is bound');
+  assert(src.includes('if (on && on.home) F.armed = true;'), 'a click on the town takes the column in though it has only just come out');
+  assert(src.includes('if (site && !land && F.at === site.id) F.at = null;'), 'a click on the place the column stands at meets what is there again');
+  assert(src.includes('sent = lm && prov.bound && prov.bound.land === lm;') && src.includes('(sent || F.spot !== lm) && !prov.path'), 'sent to a landmark it has just come away from, the column goes up to it again');
+  assert(src.includes('if (to && to.key && !outPlace(to.key)) villageWalkTo(to.key, to.then);'), 'a column bound for a landmark that comes home by the way is not sent on to a door that is none');
+  assert(vs.includes('if (vil.at === p.key) vil.at = null;'), 'in the town, a man sent to the door he has just come out at goes in when he reaches it');
+  assert(src.includes('wayArrows(R, prov.path, 2);') && src.includes('wayArrows(R, prov.path, 2, 3);') && vs.includes('wayArrows(R, vil.path, 3);'), 'the way is drawn in arrows on the map, on the map of the whole province and in the town');
+  const from = vs.indexOf('function wayArrows'), to = vs.indexOf('// Doors he goes in at');
+  assert(from > 0 && to > from, 'the arrows can be found');
+  const ctx = { Math };
+  vm.createContext(ctx);
+  vm.runInContext(vs.slice(from, to) + '\nthis.wayArrows = wayArrows; this.wayArrow = wayArrow;', ctx);
+  const dots = f => { const set = new Set(); f((x, y, w, h) => { assert(w === 1 && h === 1 && Number.isInteger(x) && Number.isInteger(y), 'an arrow is made of whole dots'); set.add(x + ',' + y); }); return set; };
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const a = dots(R => ctx.wayArrow(R, 0, 0, dx * 7, dy * 7, '#fff', 1));
+    assert(a.size === 11 && a.has(2 * dx + ',' + 2 * dy) && a.has(-2 * dx + ',' + -2 * dy) && !a.has(3 * dx + ',' + 3 * dy), `an arrow pointing ${dx},${dy} has its point before it and its shaft behind`);
+    assert(a.has(-2 * dy + ',' + 2 * dx) && a.has(2 * dy + ',' + -2 * dx), 'and its head is five dots across');
+  }
+  for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const a = dots(R => ctx.wayArrow(R, 0, 0, dx * 5, dy * 5, '#fff', 1));
+    assert(a.size === 8 && a.has(dx + ',' + dy) && a.has(-2 * dx + ',' + -2 * dy) && a.has(-dx + ',' + dy) && a.has(dx + ',' + -dy), `an arrow pointing ${dx},${dy} on the slant has its point before it and its shaft behind`);
+  }
+  assert(dots(R => ctx.wayArrow(R, 0, 0, 10, -4, '#fff', 1)).has('2,0') && dots(R => ctx.wayArrow(R, 0, 0, 10, -6, '#fff', 1)).has('1,-1'), 'a way between two of the eight is shown by the nearer');
+  const path = [[5, 5], [15, 5], [25, 5], [35, 15], [45, 25], [45, 35], [45, 45], [47, 49]].map(([x, y]) => ({ x, y }));
+  const whole = dots(R => ctx.wayArrows(R, path, 2)), later = dots(R => ctx.wayArrows(R, path.slice(1), 2)), last = dots(R => ctx.wayArrows(R, path.slice(2), 2));
+  assert(later.size === whole.size && [...later].every(d => whole.has(d)), 'the arrows stand where they stood when a turn of the way has been walked');
+  assert(last.size > 0 && last.size < whole.size && [...last].every(d => whole.has(d)), 'and the one that has been walked over is gone, and the rest have not stirred');
+  assert(dots(R => ctx.wayArrows(R, path.slice(-1), 2)).size === 0, 'and there is none on a way of one step');
 });
 test('the province: the rainbow stands still, and the one at the end of it runs for the trees', () => {
   const src = read('js/province.js');

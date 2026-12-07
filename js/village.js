@@ -154,6 +154,7 @@ function villageWalkTo(key, then) {
   vil.then = then || null;
   if (vil.at === p.key && Math.hypot(vil.x - p.dx, vil.y - p.dy) < 7) { vil.path = null; if (INDOORS.includes(p.key) && !vil.inside && !vil.enter) vil.enter = { key: p.key, t: 0 };      // stood on the step outside: he goes in
     const f = vil.then; vil.then = null; if (f) f(); return; }
+  if (vil.at === p.key) vil.at = null;      // sent to the door he has just come out at, from a pace or two off it: he goes in again when he reaches it
   vil.path = vilPath(vil.x, vil.y, p.dx, p.dy);
 }
 // Which building a click landed on ('gate' for the way out of town).
@@ -192,6 +193,22 @@ function followPath(o, dt, speed) {
     else { o.x += dx / d * left; o.y += dy / d * left; o.face = faceOf(dx, dy, o.face); left = 0; }
   }
   return !o.path || !o.path.length;
+}
+// The way he has been sent, in arrows on the ground: one at every so many turns of it (every), counted from its end so
+// that they stand still while he walks it, each pointing on to the next turn and each with a dark edge under it to be
+// seen on snow. u: the size of a dot of an arrow (1, but more on the map of the whole province).
+function wayArrows(R, path, every, u) {
+  u = u || 1;
+  for (let i = path.length - 1 - every; i >= 0; i -= every) {
+    const a = path[i], b = path[i + 1], x = Math.round(a.x), y = Math.round(a.y);
+    wayArrow(R, x, y + Math.ceil(u / 2), b.x - a.x, b.y - a.y, 'rgba(40,26,12,.55)', u); wayArrow(R, x, y, b.x - a.x, b.y - a.y, 'rgba(245,213,132,.95)', u);
+  }
+}
+// One arrow: a shaft and a head, pointing whichever of eight ways is nearest to (dx, dy).
+function wayArrow(R, x, y, dx, dy, col, u) {
+  const o = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)), ux = Math.round(Math.cos(o * Math.PI / 4)), uy = Math.round(Math.sin(o * Math.PI / 4)), P = (a, b) => R(x + a * u, y + b * u, u, u, col);
+  if (ux && uy) { for (let s = -2; s <= 0; s++) P(ux * s, uy * s); for (let t = -1; t <= 1; t++) P(ux * t, uy); P(ux, 0); P(ux, -uy); }
+  else { const vx = -uy, vy = ux; for (let s = -2; s < 0; s++) P(ux * s, uy * s); for (let a = 0; a <= 2; a++) for (let b = a - 2; b <= 2 - a; b++) P(ux * a + vx * b, uy * a + vy * b); }
 }
 
 // Doors he goes in at, instead of standing on the step: he walks into the doorway, small in it, and is gone from the
@@ -788,8 +805,8 @@ function drawVillage(cv, T) {
     for (let i = 0; i < 3; i++) { const q = (T * 0.3 + i / 3 + sx) % 1; ctx.globalAlpha = 0.45 * (1 - q); R(sx + Math.sin(q * 5 + i) * 2 + q * (4 + wx.gust * 20), sy - 5 - q * 14, 3 + Math.round(q * 3), 2 + Math.round(q * 2), '#d8d4cc'); }
     ctx.globalAlpha = 1;
   }
-  if (vil.path && vil.path.length) {             // the way he has been sent, dotted
-    for (let i = 1; i < vil.path.length; i += 2) R(vil.path[i].x - 1, vil.path[i].y - 1, 2, 2, 'rgba(245,213,132,.8)');
+  if (vil.path && vil.path.length) {             // the way he has been sent, in arrows
+    wayArrows(R, vil.path, 3);
     const e = vil.path[vil.path.length - 1]; ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 6); R(e.x - 4, e.y - 1, 9, 2, '#f5d584'); ctx.globalAlpha = 1;
   }
   // What his feet raise is of the ground as the day has left it: dust off a dry street, and it goes down the wind;

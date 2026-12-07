@@ -5121,14 +5121,31 @@ function provClick(cv, e) {
   const x = prov.big ? u * WILD.W : prov.camX + u * PROV.VW, y = prov.big ? v * WILD.H : prov.camY + v * PROV.VH;
   const door = outAt(x, y, prov.big ? 30 : 0);      // a click on one of the places under the walls: to its door, and in
   if (door) { provBound(door.key); if (prov.big) { prov.big = false; render(); } return; }
-  if (!wildFree() && !homeGround(x, y)) { provTied(); return; }
-  const p = provPath(G.field.x, G.field.y, x, y);
-  if (p) { prov.path = p; prov.dest = null; prov.bound = null; prov.big = false; } else prov.hint = performance.now() + 1600;
+  // A click on anything else that has a name is a sending to it, and not to the spot under the finger: to the gate, and
+  // in at it though the column has only just come out; to a place, and what is there is met again though the column
+  // stands on it; to a landmark, to the foot of it where it is gone up to, and up to it (prov.bound.land) though the
+  // column has just come away. Before, a click on the roof of a place walked the column to the roof and left it there,
+  // and one on the place it stood at did nothing until it had walked away and come back.
+  const F = G.field, on = provOn(x, y), site = on && !on.out && !on.home && !on.landmark ? on : null;
+  let tx = x, ty = y, dest = null, land = null;
+  if (on && on.home) { tx = WILD.TOWN.x + 12; ty = WILD.TOWN.y; dest = 'Home'; }
+  else if (site) { tx = site.x; ty = site.y; dest = site.name; land = typeof landSiteScene === 'function' ? landSiteScene(site) : null; }
+  else if (on && on.landmark && !on.dw) {
+    const sp = landmarkSpots()[on.name];
+    if (sp && Math.hypot(sp.x - on.x, sp.y - on.y - 20) < 110) { tx = sp.x; ty = sp.y; dest = on.name; land = typeof LAND_SCENES !== 'undefined' && LAND_SCENES[on.name] ? on.name : null; }
+  }
+  if (!wildFree() && !homeGround(tx, ty)) { provTied(); return; }
+  const p = provPath(F.x, F.y, tx, ty) || (on && on.home ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
+  if (!p) { prov.hint = performance.now() + 1600; return; }
+  prov.path = p; prov.dest = dest; prov.bound = land ? { land } : null; prov.big = false;
+  if (on && on.home) F.armed = true;
+  if (site && !land && F.at === site.id) F.at = null;
 }
 // Which of the places outside the walls stands at a spot on the map (m: how much room to give a careless hand).
 function outAt(x, y, m) { m = m || 0; return OUT_PLACES.find(p => x > p.x - p.w / 2 - m && x < p.x + p.w / 2 + m && y > p.y - p.h - m && y < p.y + 6 + m) || null; }
 // The column is sent to a place that is not to be had by walking to a spot: to the door of one of the places under the
-// walls, and in at it; or home by the gate, and on to a door in the town (prov.bound: its key, and what to do there).
+// walls, and in at it; or home by the gate, and on to a door in the town (prov.bound: its key, and what to do there;
+// or, for a landmark that was clicked, its name as land: provClick).
 function provBound(key, then) {
   const F = G.field; if (!F) return;
   const p = outPlace(key), gx = p ? p.x : WILD.TOWN.x + 12, gy = p ? p.y : WILD.TOWN.y;
@@ -5270,10 +5287,11 @@ function provStep(dt) {
   if (here && !pictured && F.at !== here.id) { F.at = here.id; if (wildVisit(here)) { villageStill(); save(); showEvent(); return; } }
   else if (!here) F.at = null;
   // A landmark that has a picture of its own (lands.js): the column stopping at it goes up to it, as it goes in at a
-  // door; marching by does not. Having come away, it does not go straight back unless it is sent (the button beside the map).
-  { const lm = typeof LAND_SCENES !== 'undefined' ? landmarkHere() || pictured : null;
+  // door; marching by does not. Having come away, it does not go straight back unless it is sent (the button beside the
+  // map, or a click on the place: prov.bound.land).
+  { const lm = typeof LAND_SCENES !== 'undefined' ? landmarkHere() || pictured : null, sent = lm && prov.bound && prov.bound.land === lm;
     if (!lm) F.spot = null;
-    else if (LAND_SCENES[lm] && F.spot !== lm && !prov.path && !kx && !ky && !camped) { landEnter(lm); return; } }
+    else if (LAND_SCENES[lm] && (sent || F.spot !== lm) && !prov.path && !kx && !ky && !camped) { landEnter(lm); return; } }
   if (moved && !tied && wildWalked(moved)) { villageStill(); save(); showEvent(); }      // something on the road: when it is settled the column goes on to where it was bound
 }
 // Back through the gate: and, if the column was sent to a door in the town, on to it.
@@ -5285,7 +5303,7 @@ function provHome() {
   vil.x = VIL_GATE.x - 16; vil.y = VIL_GATE.y; vil.at = null; vil.path = null; vil.then = null; vil.face = 'left';
   SFX.music('ludus');
   render();
-  if (to && !outPlace(to.key)) villageWalkTo(to.key, to.then);
+  if (to && to.key && !outPlace(to.key)) villageWalkTo(to.key, to.then);
   if (G.pendingEvent) showEvent();
 }
 
@@ -5377,9 +5395,13 @@ function marchWord() {
 }
 // Whatever the mouse is resting on: a known place, the town, or nothing.
 function provHover() {
-  const m = prov.mouse, F = G.field;
-  if (!m || !F) return null;
-  const x = prov.big ? m.u * WILD.W : prov.camX + m.u * PROV.VW, y = prov.big ? m.v * WILD.H : prov.camY + m.v * PROV.VH, reach = prov.big ? 46 : 15;
+  const m = prov.mouse;
+  if (!m || !G.field) return null;
+  return provOn(prov.big ? m.u * WILD.W : prov.camX + m.u * PROV.VW, prov.big ? m.v * WILD.H : prov.camY + m.v * PROV.VH);
+}
+// And whatever stands at a spot of the map: what the mouse is told of, and what a click there sends the column to.
+function provOn(x, y) {
+  const reach = prov.big ? 46 : 15;
   if (!prov.big) { const op = outAt(x, y, 0); if (op) return { out: op, x: op.x, y: op.y }; }
   let best = null, bd = reach;
   for (const st of wildSites()) { if (!siteKnown(st)) continue; const d = Math.hypot(st.x - x, st.y - y); if (d < bd) { bd = d; best = st; } }
@@ -5762,16 +5784,38 @@ const TRACK_LIFE = 30000;
 function provTracks(ctx, R, inView) {
   const tk = prov.tracks; if (!tk || !tk.length) return;
   const now = performance.now(); while (tk.length && now - tk[0].t > TRACK_LIFE) tk.shift();
-  for (let i = 1; i < tk.length; i++) {
-    const p = tk[i], q = tk[i - 1]; if (!inView(p.x, p.y, 8)) continue;
-    const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d > 12 || d < 0.01) continue;      // (it was set down somewhere else between the two)
+  if (!tk.length) return;
+  // The feet are the lanista's and the men's, and begin where he stands. The ruts are the cart's, and the cart comes
+  // last: they begin under it and not under him (cartBack: how far behind him it is, by the way the column came).
+  // Each rut is one unbroken line, drawn from each point of the track to the next so that it goes round a turn as the
+  // wheel did; the two are as far apart as the cart's wheels when it is seen end on, and closer when it goes across.
+  // Where the cart has been the feet are single dots between its ruts, since marks reaching from rut to rut made the
+  // track a ladder.
+  const tr = prov.trail || [], F = G.field, head = tk[tk.length - 1], men = Math.min(4, G.roster.filter(g => !g.away).length), ci = Math.min(tr.length - 1, 4 + men * 2);
+  let cartBack = (4 + men * 2) * 5.5;
+  if (tr.length > 3) { cartBack = Math.hypot(F.x - tr[0].x, F.y - tr[0].y); for (let j = 0; j < ci; j++) cartBack += Math.hypot(tr[j].x - tr[j + 1].x, tr[j].y - tr[j + 1].y); }
+  const join = (a, b, col) => { const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.max(Math.abs(dx), Math.abs(dy)); if (n > 14) return; for (let s = 1; s <= n; s++) R(a[0] + Math.round(dx * s / n), a[1] + Math.round(dy * s / n), 1, 1, col); };
+  let ahead = Math.hypot(F.x - head.x, F.y - head.y), A = null, B = null;      // (ahead: how far the lanista has gone on from this point of the track. A, B: where each rut was at the point after this one)
+  for (let i = tk.length - 1; i >= 1; i--) {
+    const p = tk[i], q = tk[i - 1], dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy), on = ahead;
+    if (d > 12) { ahead = 1e9; A = B = null; continue; }      // (it was set down somewhere else between the two: what lies before that, the cart has long since gone over)
+    ahead += d;
+    if (d < 0.01) continue;
+    if (!inView(p.x, p.y, 8)) { A = B = null; continue; }
     const k = wildTile(p.x, p.y), age = 1 - (now - p.t) / TRACK_LIFE;
-    const [col, strong, ruts] = p.snow && k !== T_FOREST ? ['#46587a', 0.6, true] : k === T_SAND ? ['#7a6032', 0.5, true] : k === T_MEADOW ? ['#2c4c22', 0.4, false] : k === T_MARSH ? ['#22302a', 0.45, true] : p.wet && (k === T_ROAD || k === T_GRASS || k === T_HILL) ? ['#3c2c1a', 0.4, true] : k === T_GRASS || k === T_HILL ? ['#2c4c22', 0.2, false] : [null, 0, false];
-    if (!col) continue;
+    // (in snow, on the road itself, the snow is trodden thin and what shows is the wet earth; off it, the blue of a hollow in snow: as for everyone else's track, rutTrail)
+    const [col, strong, ruts] = k === T_BRIDGE || k === T_WATER || inTownWalls(p.x, p.y) ? [null, 0, false] : p.snow && k !== T_FOREST ? [k === T_ROAD ? '#3e2e20' : '#46587a', 0.6, true] : k === T_SAND ? ['#7a6032', 0.5, true] : k === T_MEADOW ? ['#2c4c22', 0.4, false] : k === T_MARSH ? ['#22302a', 0.45, true] : p.wet && (k === T_ROAD || k === T_GRASS || k === T_HILL) ? ['#3c2c1a', 0.4, true] : k === T_GRASS || k === T_HILL ? ['#2c4c22', 0.2, false] : [null, 0, false];
+    if (!col) { A = B = null; continue; }
     const px = -dy / d, py = dx / d, side = i & 1 ? 1 : -1, x = Math.round(p.x), y = Math.round(p.y);
     ctx.globalAlpha = Math.round(age * strong * 16) / 16;
-    R(x + px * 2 * side - 1, y + py * 2 * side, 2, 1, col); if (i % 3 === 0) R(x - px * 3 * side, y - py * 3 * side + 1, 1, 1, col);
-    if (ruts) { R(x + px * 4, y + py * 4, 1, 1, col); R(x - px * 4, y - py * 4, 1, 1, col); if (d > 2.5) { R(x - dx / 2 + px * 4, y - dy / 2 + py * 4, 1, 1, col); R(x - dx / 2 - px * 4, y - dy / 2 - py * 4, 1, 1, col); } }
+    const carted = ruts && on >= cartBack;
+    if (carted) R(Math.round(x + px * side), Math.round(y + 0.5 + py * 0.5 * side), 1, 1, col);
+    else { R(x + px * 2 * side - 1, y + py * 2 * side, 2, 1, col); if (i % 3 === 0) R(x - px * 3 * side, y - py * 3 * side + 1, 1, 1, col); }
+    if (!carted) { A = B = null; continue; }
+    const a = [Math.ceil(x + px * 3.5 - 0.5), Math.round(y + 0.5 + py * 1.5)], b = [Math.ceil(x - px * 3.5 - 0.5), Math.round(y + 0.5 - py * 1.5)];
+    R(a[0], a[1], 1, 1, col); R(b[0], b[1], 1, 1, col);
+    if (A) { join(a, A, col); join(b, B, col); }
+    A = a; B = b;
   }
   ctx.globalAlpha = 1;
 }
@@ -6261,9 +6305,9 @@ function drawProvince(cv, T) {
   drawAmbient(ctx, T, R, camX, camY, false);
   // the morning's mist over the low ground: most in autumn and least in summer, and none in wind or rain
   provMist(ctx, T, camX, camY, clamp(1 - dayPart() / 0.22, 0, 1) * [0.8, 0.45, 1, 0.9][typeof sceneSeason === 'function' ? sceneSeason() : 0] * (1 - (wx.gust || 0)) * (1 - (wx.rain || 0)) * (1 - (wx.snow || 0) * 0.6));
-  if (prov.path && prov.path.length) {         // the way he means to go, dotted, and a mark where it ends
+  if (prov.path && prov.path.length) {         // the way he means to go, in arrows, and a mark where it ends
     const e = prov.path[prov.path.length - 1];
-    for (let i = 1; i < prov.path.length - 1; i += 2) R(prov.path[i].x - 1, prov.path[i].y - 1, 2, 2, 'rgba(245,213,132,.75)');
+    wayArrows(R, prov.path, 2);
     ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 6); R(e.x - 3, e.y - 1, 7, 2, '#f5d584'); R(e.x - 1, e.y - 3, 2, 7, '#f5d584'); ctx.globalAlpha = 1;
   }
   // smoke from the town's hearths, and from any camp you can see
@@ -6618,7 +6662,7 @@ function drawOverview(cv, T) {
       for (const [ox, oy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) provText(nx, nm, rx + ox, ry + oy, 'rgba(236,220,180,.7)', 'small', wide); provText(nx, nm, rx, ry, 'rgba(58,38,16,.92)', 'small', wide); }
   }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(prov.namesCv, 0, 0); ctx.restore();
-  if (prov.path) for (let i = 1; i < prov.path.length; i += 2) R(prov.path[i].x - 3, prov.path[i].y - 3, 6, 6, '#f5d584');
+  if (prov.path && prov.path.length) wayArrows(R, prov.path, 2, 3);
   // how far from home the country turns worse: a dotted ring for each skull
   const tx = WILD.TOWN.x, ty = WILD.TOWN.y;
   [330, 600, 900, 1250].forEach((rad, n) => {
