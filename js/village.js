@@ -37,8 +37,9 @@ VIL_HOUSES.forEach(p => { p.dx = Math.round(p.x + p.w / 2); p.dy = p.y + p.h + 6
 // VIL_BEND[1]. streetY: how far down the map the middle of a street is at x (lower: the lower street).
 const VIL_GATE = { x: 582, y: 121 }, VIL_BEND = [518, 554];
 const streetY = (x, lower) => { const y0 = lower ? 160 : 83; return y0 + (VIL_GATE.y - y0) * clamp((x - VIL_BEND[0]) / (VIL_BEND[1] - VIL_BEND[0]), 0, 1); };
-// Every door in the town that somebody might be going to: the places, and the houses.
+// Every door in the town that somebody might be going to: the places, and the houses. vilDoorBy: the nearest of them.
 const VIL_DOORS = PLACES.concat(VIL_HOUSES);
+const vilDoorBy = (x, y) => VIL_DOORS.reduce((a, p) => Math.hypot(p.dx - x, p.dy - y) < Math.hypot(a.dx - x, a.dy - y) ? p : a);
 // Two cottages at the back of the east quarter, under the north wall; and where the school's stables stand on the
 // map, once it has any.
 const VIL_HUTS = [[214, 12], [360, 12]], VIL_STABLE = { x: 208, y: 55, w: 19, h: 15 };
@@ -300,8 +301,15 @@ function townStep(dt) {
     const tunics = ['#8a4a3a', '#4a6a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#8a8a8a', '#b06a8a', '#5a8a9a'];
     for (let i = 0; i < 12; i++) { const p = VIL_DOORS[(i * 4 + 2) % VIL_DOORS.length]; vil.npcs.push({ x: p.dx + (i % 3) * 6 - 6, y: p.dy + 6 + (i % 2) * 4, face: 'down', walk: i, wait: 1 + i * 0.9, path: null, tunic: tunics[i % 9], hair: i % 2 ? '#2a1c14' : '#6a4a2a', skin: ['#d9a57c', '#c9966c', '#8a5a3a', '#e3b48f'][i % 4] }); }
   }
-  for (const n of vil.npcs) {
-    if (n.path) { n.moving = true; n.walk += dt * 8; if (followPath(n, dt, 38)) { n.path = null; n.moving = false; n.wait = 2 + Math.random() * 7; } continue; }
+  for (const [i, n] of vil.npcs.entries()) {
+    // By night all but two of them are indoors. At dusk (vil.dusk, as the map was last painted) each of the others makes for
+    // the nearest door and goes in at it, and in the morning he comes out of it: nobody is lost in the middle of a street.
+    // (When the map is come back to with the night already deep, vil.deep, they are in.)
+    if (i >= 2 && vil.dusk && !n.home) { const p = vilDoorBy(n.x, n.y); n.home = true; if (vil.deep) { n.path = null; n.moving = false; n.x = p.dx; n.y = p.dy + 5; n.in = true; } else n.path = vilPath(n.x, n.y, p.dx, p.dy + 5); }
+    if (n.home && !vil.dusk) { n.home = n.in = false; n.wait = 0.5 + Math.random() * 6; }
+    if (n.in) continue;
+    if (n.path) { n.moving = true; n.walk += dt * 8; if (followPath(n, dt, 38)) { n.path = null; n.moving = false; n.wait = 2 + Math.random() * 7; if (n.home) n.in = true; } continue; }
+    if (n.home) { n.in = true; continue; }
     n.wait -= dt;
     if (n.wait <= 0) {
       // most errands are to a door; some are only to the square, to sit or to talk
@@ -812,8 +820,15 @@ function drawVillage(cv, T) {
   const cur = PLACES.find(p => p.key === ui.tab);
   if (cur) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 4); R(cur.dx - 6, cur.dy - 4, 12, 5, '#f5d584'); ctx.globalAlpha = 1; }
 
-  // people, the nearer drawn over the farther. By night most of the town is indoors.
-  const abroad = dark ? 2 : TOWN_FOLK[townSize()];      // how many of the townsfolk are in the streets: more in a greater town, and hardly any by night
+  // people, the nearer drawn over the farther. By night most of the town is indoors: and they are seen to go there. As the
+  // light fails whoever stands about by day makes for the nearest door (homeK: how far he has got; goIn: where that puts
+  // one whose place is x, y, or nothing by day), and whatever only crosses the town is on its way if it was still day
+  // when it set out (nightAt: how dark it was so long ago). The townsfolk who walk about are sent home by townStep.
+  const abroad = TOWN_FOLK[townSize()];      // how many of the townsfolk are in the streets: more in a greater town (and all but two of them indoors by night)
+  const homeK = clamp((night - 0.45) / 0.15, 0, 1), nightAt = ago => typeof yardSky === 'function' ? yardSky(T - ago).night : 0;
+  const dawn = vil.nightWas !== undefined && Math.abs(night - vil.nightWas) > 1e-6 ? night < vil.nightWas : !!vil.dawn; vil.nightWas = night; vil.dawn = dawn;      // (coming out again, they face the way they go)
+  const goIn = (x, y, ax, ay) => { if (!homeK) return null; const p = vilDoorBy(ax === undefined ? x : ax, ay === undefined ? y : ay), tx = p.dx, ty = p.dy + 4; return { x: x + (tx - x) * homeK, y: y + (ty - y) * homeK, face: dawn ? faceOf(x - tx, y - ty, 'down') : faceOf(tx - x, ty - y, 'up') }; };
+  vil.dusk = night > 0.45; vil.deep = night > 0.85;
   // The light on them, as on the people of the yard and of the places (vilPerson, and sprLight in combat.js): by
   // day an edge of sun on the side it is on, never strong, since they are small; and after dark, laid on when the
   // dark has come down over the map (below, with the lamps), the moon and whatever burns near them.
@@ -823,13 +838,14 @@ function drawVillage(cv, T) {
   const drawn = [], person = (x, y, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (hoodsUp && !o.hood && !o.laurel) o = Object.assign({}, o, { hood: typeof shade === 'function' && o.tunic ? shade(o.tunic, 0.62) : '#5a4a38' }); vilPerson(ctx, x, y, o); drawn.push({ x, y, o }); };
   // Whoever is standing about, and not walking, turns to the lanista when he comes near.
   const toHim = (x, y) => !vil.inside && !vil.enter && Math.hypot(vil.x - x, vil.y - y) < 24 && Math.hypot(vil.x - x, vil.y - y) > 3 ? faceOf(vil.x - x, vil.y - y, 'down') : null;
-  const folk = vil.npcs.slice(0, abroad).map(n => ({ y: n.y, draw: () => { const f = n.path ? null : toHim(n.x, n.y); person(n.x, n.y, f ? Object.assign({}, n, { face: f }) : n); } }));
-  const still = (x, y, o) => folk.push({ y, draw: () => { const f = o && o.moving ? null : toHim(x, y); person(x, y, Object.assign({ face: 'down', walk: 0, moving: false }, o, f ? { face: f } : null)); } });
+  const folk = vil.npcs.slice(0, abroad).filter((n, i) => i < 2 || !(n.in || (vil.deep && !n.home))).map(n => ({ y: n.y, draw: () => { const f = n.path ? null : toHim(n.x, n.y); person(n.x, n.y, f ? Object.assign({}, n, { face: f }) : n); } }));
+  const still = (x, y, o) => { const g = goIn(x, y); if (g) folk.push({ y: g.y, draw: () => person(g.x, g.y, Object.assign({}, o, { face: g.face, moving: true, walk: T * 8 + x })) }); else stand(x, y, o); };
+  const stand = (x, y, o) => folk.push({ y, draw: () => { const f = o && o.moving ? null : toHim(x, y); person(x, y, Object.assign({ face: 'down', walk: 0, moving: false }, o, f ? { face: f } : null)); } });
   const notes = [];                    // marks over the heads of people who are waiting for you: [x, y, colour]
   const talks = [];                    // two with something to say to each other: [one, the other, a name for the pair]
-  if (!dark && !(G.festival && G.festival.day === G.day)) {      // a carter and his mule, coming along the upper street to the gate, every so often (he keeps off it while a procession has it)
+  if (!(G.festival && G.festival.day === G.day)) {      // a carter and his mule, coming along the upper street to the gate, every so often: by day, and one who came in by day gets to the gate (he keeps off it while a procession has it)
     const cx = ((T * 13) % 900) - 60, cy = Math.round(streetY(cx)) + 2;
-    if (cx > 8 && cx < 566) folk.push({ y: cy, draw: () => {
+    if (cx > 8 && cx < 566 && nightAt((cx + 60) / 13) < 0.6) folk.push({ y: cy, draw: () => {
       const st = Math.sin(T * 9) > 0 ? 1 : 0;
       R(cx - 14, cy + 1, 30, 2, 'rgba(0,0,0,.2)');
       R(cx - 14, cy - 7, 13, 5, '#8a6a3a'); R(cx - 14, cy - 8, 13, 1, '#a8834a'); R(cx - 12, cy - 11, 9, 3, '#d9c27a'); R(cx - 12, cy - 12, 9, 1, '#e6d088');      // the cart and its load
@@ -845,7 +861,7 @@ function drawVillage(cv, T) {
   if (typeof fountainFolk === 'function') fountainFolk().forEach(({ q, owed }, i) => { const Gv = GIVERS[q.giver.kind], gx = [276, 316, 296][i], gy = [138, 140, 146][i]; folk.push({ y: gy, draw: () => { person(gx, gy, { face: i === 1 ? 'left' : 'right', walk: 0, moving: false, tunic: Gv.tunic, hair: Gv.hair, skin: Gv.skin }); if (owed) { R(gx + (i === 1 ? -6 : 4), gy - 12, 3, 4, '#8a6a3a'); R(gx + (i === 1 ? -6 : 4), gy - 12, 3, 1, '#e8b545'); } } }); notes.push([gx, gy - 22, owed ? '#7fb85a' : '#e8b545']); });      // green over one who has come to pay, gold over one who has come to ask
   for (const gy of [VIL_GATE.y - 11, VIL_GATE.y + 23]) folk.push({ y: gy, draw: () => { person(568, gy, { face: 'left', walk: 0, moving: false, tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' }); R(563, gy - 20, 1, 20, '#5a4326'); R(562, gy - 22, 3, 3, '#c9d1d9'); } });
   if (!dark) {
-    const m = placeOf('market');
+    const m = placeOf('market'), notes0 = notes.length, talks0 = talks.length;
     [[16, '#b93a2e'], [49, '#2f6db8'], [82, '#c9a21e']].forEach(([ox, c], i) => still(m.x + ox, m.y + 30 + (Math.sin(T * 1.5 + i * 2) > 0.6 ? -1 : 0), { tunic: c, hair: '#2a1c14', skin: i % 2 ? '#c9966c' : '#d9a57c' }));      // the stallholders
     // the town knows how your house stands, and shows it at the doors
     const hh = placeOf('facilities'), forum = placeOf('contracts');
@@ -861,13 +877,13 @@ function drawVillage(cv, T) {
     const call = (G.bouts || []).find(b => b.grudge && !b.done);
     if (call) {                                                           // a rival's champion in the east gate, on the way to the arena, calling you out
       const hd = call.houseId && typeof houseDef === 'function' ? houseDef(call.houseId) : null;
-      { const cy = VIL_GATE.y + 14; still(556, cy, { tunic: hd ? hd.col : '#55555a', hair: '#2a1c14', face: 'left' }); folk.push({ y: cy + 0.1, draw: () => { R(560, cy - 18, 1, 18, '#5a4326'); R(559, cy - 20, 3, 3, '#c9d1d9'); } });
+      { const cy = VIL_GATE.y + 14; still(556, cy, { tunic: hd ? hd.col : '#55555a', hair: '#2a1c14', face: 'left' }); if (!homeK) folk.push({ y: cy + 0.1, draw: () => { R(560, cy - 18, 1, 18, '#5a4326'); R(559, cy - 20, 3, 3, '#c9d1d9'); } });
         notes.push([556, cy - 22, '#c23b2e']); }
     }
     if (games) (G.market || []).slice(0, 4).forEach((g, i) => {           // games week: the dealer's new men, roped in a line by the stalls
       const x = m.x + m.w + 5 + i * 6, y = m.dy - 3 + (i % 2);
       still(x, y, { tunic: '#b8a888', hair: g.look ? g.look.hair : '#2a1c14', skin: g.look ? g.look.skin : '#c9966c', face: 'left' });
-      if (i) folk.push({ y: y + 0.1, draw: () => R(x - 6, y - 9, 6, 1, '#6b5334') });
+      if (i && !homeK) folk.push({ y: y + 0.1, draw: () => R(x - 6, y - 9, 6, 1, '#6b5334') });
     });
     // the forum is never empty by day: men reading the board, two stopped to talk under the colonnade, the clerk and
     // the man he is dealing with, and one walking up and down waiting to be seen. More offers posted, more people.
@@ -880,7 +896,7 @@ function drawVillage(cv, T) {
       ].slice(0, Math.min(6, n));
       men.forEach(([mx, my, o], i) => still(mx, my - (o.face === 'up' ? lean(i) : 0), o));
       talks.push([{ x: men[1][0], y: men[1][1] }, { x: men[2][0], y: men[2][1] }, 'forum']);
-      if (men.length >= 6) { talks.push([{ x: men[4][0], y: men[4][1] }, { x: men[5][0], y: men[5][1] }, 'clerk']); folk.push({ y: men[4][1] + 0.1, draw: () => { R(men[4][0] - 6, men[4][1] - 9, 2, 3, '#f8f2e0'); R(men[4][0] - 6, men[4][1] - 9, 2, 1, '#c9b890'); } }); }      // the clerk has his tablets out
+      if (men.length >= 6) { talks.push([{ x: men[4][0], y: men[4][1] }, { x: men[5][0], y: men[5][1] }, 'clerk']); if (!homeK) folk.push({ y: men[4][1] + 0.1, draw: () => { R(men[4][0] - 6, men[4][1] - 9, 2, 3, '#f8f2e0'); R(men[4][0] - 6, men[4][1] - 9, 2, 1, '#c9b890'); } }); }      // the clerk has his tablets out
       if (n >= 7) { const u = (T * 0.035) % 2, k = u < 1 ? u : 2 - u; still(fo.x + 22 + k * 56, fy + 26, { tunic: '#8a4a3a', hair: '#6a4a2a', face: u < 1 ? 'right' : 'left', moving: true, walk: T * 7 }); } }
     // two who meet every morning on the east side of the square, and have never yet run out of things to say
     still(327, 112, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#e3b48f', face: 'right' }); still(336, 113, { tunic: '#5a8a9a', hair: '#c9c2b2', face: 'left' }); talks.push([{ x: 327, y: 112 }, { x: 336, y: 113 }, 'square']);
@@ -890,39 +906,40 @@ function drawVillage(cv, T) {
       const men = G.roster.filter(g => !g.away && g.injury <= 0).slice(0, 6), lu = placeOf('ludus');
       if (vil.march !== G.day) { vil.march = G.day; vil.marchT = T; }
       const t = T - vil.marchT, x0 = lu.dx, x1 = 560, dur = (x1 - x0) / 46;
-      men.forEach((g, i) => { const tx = x1 - i * 7, s = clamp((t - i * 0.4) / dur, 0, 1), px = x0 + (tx - x0) * s, py = Math.round(streetY(px)) - 4 + (i % 2) * 3, going = s < 1;      // (along the street, and round its turn)
-        if (s > 0) folk.push({ y: py, draw: () => person(px, py, { face: 'right', moving: going, walk: T * 9 + i * 2, tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin }) }); });
-    }
-    // a festival: its procession goes along the upper street and out at the east gate, for the arena, over and over, all day
-    if (G.festival && G.festival.day === G.day) {
-      const kind = (G.festival.shown || G.festival.type) === 'funeral' ? 'funeral' : (G.festival.shown || G.festival.type) === 'triumph' ? 'triumph' : 'rite', hx = ((T * 15) % 780) - 100, hy = 82;
-      const one = (off, o, extra) => { const px = hx - off, py = Math.round(streetY(px)) - 1 + (off % 3); if (px < 6 || px > 572) return; folk.push({ y: py, draw: () => { person(px, py, Object.assign({ face: 'right', moving: true, walk: T * 8 + off }, o)); if (extra) extra(px, py); } }); };
-      if (kind === 'funeral') {
-        one(0, { tunic: '#2a2a30', hair: '#2a1c14' }, (px, py) => { R(px + 4, py - 17, 1, 9, '#3a2a1c'); R(px + 3, py - 19 - (Math.sin(T * 11) > 0 ? 1 : 0), 3, 3, '#e2702a'); });                  // a torch before the dead, by day
-        one(12, { tunic: '#3a3a44', hair: '#6a4a2a' }); one(24, { tunic: '#3a3a44', hair: '#2a1c14' }, (px, py) => { R(px - 3, py - 13, 18, 2, '#5e4426'); R(px - 1, py - 16, 14, 3, '#e8e2d2'); R(px + 10, py - 17, 3, 2, '#d9a57c'); });      // the bier, on two men's shoulders
-        for (let q = 0; q < 4; q++) one(40 + q * 8, { tunic: q % 2 ? '#2a2a30' : '#4a3a3a', hair: q % 2 ? '#c9c2b2' : '#2a1c14' });                                                                // the mourners
-      } else if (kind === 'triumph') {
-        one(0, { tunic: '#a02d22', hair: '#b4bec8' }, (px, py) => { R(px + 4, py - 24, 1, 16, '#8a6230'); R(px + 1, py - 27, 7, 4, '#e8b545'); R(px + 3, py - 29, 3, 2, '#e8b545'); });                 // the eagle carried before them
-        for (let q = 0; q < 5; q++) one(10 + q * 7, { tunic: '#a02d22', hair: '#b4bec8' }, (px, py) => R(px + 4, py - 18, 1, 14, '#c1c7cc'));                                                              // soldiers, spears up
-        for (let q = 0; q < 3; q++) one(52 + q * 7, { tunic: '#8a7a5a', hair: '#2a1c14', skin: '#c9966c' }, (px, py) => { if (q) R(px + 3, py - 9, 5, 1, '#6b5334'); });                                   // captives, roped
-        one(80, { tunic: '#7a5e48', hair: '#2a1c14' }, (px, py) => { R(px - 16, py - 8, 13, 6, '#8a6a3a'); R(px - 16, py - 9, 13, 1, '#a8834a'); R(px - 14, py - 13, 9, 4, '#e8b545'); R(px - 14, py - 2, 4, 4, '#3a2a1c'); R(px - 8, py - 2, 4, 4, '#3a2a1c'); });      // a cart of what was taken
-      } else {
-        one(0, { tunic: '#f1ead8', hair: '#c9c2b2' }, (px, py) => { R(px + 4, py - 24, 1, 16, '#8a6230'); R(px + 2, py - 26, 6, 6, '#7a2a8a'); R(px + 2, py - 26, 6, 1, '#e8b545'); R(px + 4, py - 24, 2, 2, '#e8b545'); });      // the standard of the games
-        one(10, { tunic: '#f1ead8', hair: '#3a2a1c' }); one(18, { tunic: '#f1ead8', hair: '#6a4a2a' });                                                                                             // priests
-        one(28, { tunic: '#4a6a8a', hair: '#2a1c14' }, (px, py) => R(px + 4, py - 12, 4, 1, '#e8dcc0')); one(36, { tunic: '#7a7a3a', hair: '#2a1c14' }, (px, py) => { R(px + 3, py - 9, 4, 4, '#a8763a'); R(px + 3, py - 9, 4, 1, '#e8dcc0'); });      // a piper, and a drum
-        one(52, { tunic: '#8a4a3a', hair: '#2a1c14' }, (px, py) => { R(px + 6, py - 9, 12, 6, '#e8e2d2'); R(px + 16, py - 12, 5, 5, '#e8e2d2'); R(px + 20, py - 13, 1, 2, '#c9c2ae'); R(px + 7, py - 3, 2, 4, '#c9c2ae'); R(px + 14, py - 3, 2, 4, '#c9c2ae'); for (let q = 0; q < 4; q++) R(px + 7 + q * 3, py - 10, 2, 1, q % 2 ? '#c23b2e' : '#4a6a2a'); });      // a white ox, garlanded, and the man who leads it
-        for (let q = 0; q < 3; q++) one(78 + q * 8, { tunic: ['#a8763a', '#6a4a7a', '#3f7a5a'][q], hair: q % 2 ? '#6a4a2a' : '#2a1c14' });                                                              // and whoever cares to follow
-      }
+      men.forEach((g, i) => { const tx = x1 - i * 7, s = clamp((t - i * 0.4) / dur, 0, 1), px = x0 + (tx - x0) * s + (604 - tx) * homeK * s, py = Math.round(streetY(px)) - 4 + (i % 2) * 3, going = s < 1 || homeK > 0;      // (along the street, and round its turn)
+        if (s > 0 && px < 580) folk.push({ y: py, draw: () => person(px, py, { face: dawn && homeK > 0 ? 'left' : 'right', moving: going, walk: T * 9 + i * 2, tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin }) }); });
     }
     // children chasing each other round the fountain, and the dog that goes with them (none of them, nor the pigeons, when it rains)
     const dryNow = !(wx.rain > 0.3);
-    for (let i = 0; i < 2 && dryNow; i++) { const an = T * 1.3 + i * 0.8, cx = 296 + Math.cos(an) * 24, cy = 124 + Math.sin(an) * 14; folk.push({ y: cy, draw: () => vilChild(ctx, cx, cy, Math.sin(an) > 0 ? 'left' : 'right', T * 16 + i, i ? '#b06a8a' : '#5a8a9a') }); }
-    if (dryNow) { const an = T * 1.3 - 0.55, dx = 296 + Math.cos(an) * 26, dy = 125 + Math.sin(an) * 15, lf = Math.sin(an) > 0; folk.push({ y: dy, draw: () => { R(dx - 3, dy - 3, 6, 3, '#8a6a4a'); R(dx + (lf ? -5 : 3), dy - 5, 3, 3, '#8a6a4a'); R(dx - 3, dy, 1, 1 + (Math.sin(T * 18) > 0 ? 1 : 0), '#6a4a2a'); R(dx + 2, dy, 1, 1 + (Math.sin(T * 18) > 0 ? 0 : 1), '#6a4a2a'); R(dx + (lf ? 3 : -4), dy - 4, 1, 2, '#8a6a4a'); } }); }
+    for (let i = 0; i < 2 && dryNow; i++) { const an = T * 1.3 + i * 0.8, g = goIn(296 + Math.cos(an) * 24, 124 + Math.sin(an) * 14, 296, 124), cx = g ? g.x : 296 + Math.cos(an) * 24, cy = g ? g.y : 124 + Math.sin(an) * 14; folk.push({ y: cy, draw: () => vilChild(ctx, cx, cy, Math.sin(an) > 0 ? 'left' : 'right', T * 16 + i, i ? '#b06a8a' : '#5a8a9a') }); }
+    if (dryNow) { const an = T * 1.3 - 0.55, g = goIn(296 + Math.cos(an) * 26, 125 + Math.sin(an) * 15, 296, 124), dx = g ? g.x : 296 + Math.cos(an) * 26, dy = g ? g.y : 125 + Math.sin(an) * 15, lf = Math.sin(an) > 0; folk.push({ y: dy, draw: () => { R(dx - 3, dy - 3, 6, 3, '#8a6a4a'); R(dx + (lf ? -5 : 3), dy - 5, 3, 3, '#8a6a4a'); R(dx - 3, dy, 1, 1 + (Math.sin(T * 18) > 0 ? 1 : 0), '#6a4a2a'); R(dx + 2, dy, 1, 1 + (Math.sin(T * 18) > 0 ? 0 : 1), '#6a4a2a'); R(dx + (lf ? 3 : -4), dy - 4, 1, 2, '#8a6a4a'); } }); }
     // pigeons in the square: pecking, or up and away
     for (let i = 0; i < 7 && dryNow; i++) {
       const hx = 268 + (i * 37) % 56, hy = 134 + (i * 23) % 12;
-      if (vil.flock > 0) { const q = 1 - vil.flock / 2.6, fx = hx + (i % 2 ? 1 : -1) * q * (30 + i * 6), fy = hy - q * (50 + i * 5), fl = Math.sin(T * 22 + i) > 0 ? 1 : 0; ctx.globalAlpha = 1 - q * 0.8; R(fx - 2, fy - fl, 2, 1, '#c9d1d9'); R(fx + 1, fy - fl, 2, 1, '#c9d1d9'); R(fx, fy, 1, 1, '#8f97a0'); ctx.globalAlpha = 1; }
+      if (vil.flock > 0 || homeK > 0) { const q = Math.max(vil.flock > 0 ? 1 - vil.flock / 2.6 : 0, homeK), fx = hx + (i % 2 ? 1 : -1) * q * (30 + i * 6), fy = hy - q * (50 + i * 5), fl = Math.sin(T * 22 + i) > 0 ? 1 : 0; ctx.globalAlpha = 1 - q * 0.8; R(fx - 2, fy - fl, 2, 1, '#c9d1d9'); R(fx + 1, fy - fl, 2, 1, '#c9d1d9'); R(fx, fy, 1, 1, '#8f97a0'); ctx.globalAlpha = 1; }
       else { const peck = Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0; R(hx, hy - 2, 3, 2, i % 3 ? '#8f97a0' : '#c9d1d9'); R(hx + 2, hy - 3 + peck, 1, 1, '#6f7780'); }
+    }
+    if (homeK > 0) { notes.length = notes0; talks.length = talks0; }      // (nothing is asked of, and nothing is said by, people who are going home)
+  }
+  // a festival: its procession goes along the upper street and out at the east gate, for the arena, over and over, all day (and the one that is in the street when night falls goes on out)
+  if (G.festival && G.festival.day === G.day) {
+    const kind = (G.festival.shown || G.festival.type) === 'funeral' ? 'funeral' : (G.festival.shown || G.festival.type) === 'triumph' ? 'triumph' : 'rite', hx = ((T * 15) % 780) - 100, hy = 82, late = nightAt((hx + 100) / 15) >= 0.6;
+    const one = (off, o, extra) => { const px = hx - off, py = Math.round(streetY(px)) - 1 + (off % 3); if (late || px < 6 || px > 572) return; folk.push({ y: py, draw: () => { person(px, py, Object.assign({ face: 'right', moving: true, walk: T * 8 + off }, o)); if (extra) extra(px, py); } }); };
+    if (kind === 'funeral') {
+      one(0, { tunic: '#2a2a30', hair: '#2a1c14' }, (px, py) => { R(px + 4, py - 17, 1, 9, '#3a2a1c'); R(px + 3, py - 19 - (Math.sin(T * 11) > 0 ? 1 : 0), 3, 3, '#e2702a'); });                  // a torch before the dead, by day
+      one(12, { tunic: '#3a3a44', hair: '#6a4a2a' }); one(24, { tunic: '#3a3a44', hair: '#2a1c14' }, (px, py) => { R(px - 3, py - 13, 18, 2, '#5e4426'); R(px - 1, py - 16, 14, 3, '#e8e2d2'); R(px + 10, py - 17, 3, 2, '#d9a57c'); });      // the bier, on two men's shoulders
+      for (let q = 0; q < 4; q++) one(40 + q * 8, { tunic: q % 2 ? '#2a2a30' : '#4a3a3a', hair: q % 2 ? '#c9c2b2' : '#2a1c14' });                                                                // the mourners
+    } else if (kind === 'triumph') {
+      one(0, { tunic: '#a02d22', hair: '#b4bec8' }, (px, py) => { R(px + 4, py - 24, 1, 16, '#8a6230'); R(px + 1, py - 27, 7, 4, '#e8b545'); R(px + 3, py - 29, 3, 2, '#e8b545'); });                 // the eagle carried before them
+      for (let q = 0; q < 5; q++) one(10 + q * 7, { tunic: '#a02d22', hair: '#b4bec8' }, (px, py) => R(px + 4, py - 18, 1, 14, '#c1c7cc'));                                                              // soldiers, spears up
+      for (let q = 0; q < 3; q++) one(52 + q * 7, { tunic: '#8a7a5a', hair: '#2a1c14', skin: '#c9966c' }, (px, py) => { if (q) R(px + 3, py - 9, 5, 1, '#6b5334'); });                                   // captives, roped
+      one(80, { tunic: '#7a5e48', hair: '#2a1c14' }, (px, py) => { R(px - 16, py - 8, 13, 6, '#8a6a3a'); R(px - 16, py - 9, 13, 1, '#a8834a'); R(px - 14, py - 13, 9, 4, '#e8b545'); R(px - 14, py - 2, 4, 4, '#3a2a1c'); R(px - 8, py - 2, 4, 4, '#3a2a1c'); });      // a cart of what was taken
+    } else {
+      one(0, { tunic: '#f1ead8', hair: '#c9c2b2' }, (px, py) => { R(px + 4, py - 24, 1, 16, '#8a6230'); R(px + 2, py - 26, 6, 6, '#7a2a8a'); R(px + 2, py - 26, 6, 1, '#e8b545'); R(px + 4, py - 24, 2, 2, '#e8b545'); });      // the standard of the games
+      one(10, { tunic: '#f1ead8', hair: '#3a2a1c' }); one(18, { tunic: '#f1ead8', hair: '#6a4a2a' });                                                                                             // priests
+      one(28, { tunic: '#4a6a8a', hair: '#2a1c14' }, (px, py) => R(px + 4, py - 12, 4, 1, '#e8dcc0')); one(36, { tunic: '#7a7a3a', hair: '#2a1c14' }, (px, py) => { R(px + 3, py - 9, 4, 4, '#a8763a'); R(px + 3, py - 9, 4, 1, '#e8dcc0'); });      // a piper, and a drum
+      one(52, { tunic: '#8a4a3a', hair: '#2a1c14' }, (px, py) => { R(px + 6, py - 9, 12, 6, '#e8e2d2'); R(px + 16, py - 12, 5, 5, '#e8e2d2'); R(px + 20, py - 13, 1, 2, '#c9c2ae'); R(px + 7, py - 3, 2, 4, '#c9c2ae'); R(px + 14, py - 3, 2, 4, '#c9c2ae'); for (let q = 0; q < 4; q++) R(px + 7 + q * 3, py - 10, 2, 1, q % 2 ? '#c23b2e' : '#4a6a2a'); });      // a white ox, garlanded, and the man who leads it
+      for (let q = 0; q < 3; q++) one(78 + q * 8, { tunic: ['#a8763a', '#6a4a7a', '#3f7a5a'][q], hair: q % 2 ? '#6a4a2a' : '#2a1c14' });                                                              // and whoever cares to follow
     }
   }
   if (vil.stew) { const s = vil.stew; folk.push({ y: s.y, draw: () => {      // the steward, with his tablets under his arm
@@ -948,7 +965,7 @@ function drawVillage(cv, T) {
   // the mouse on any of them and what they are saying is read out (see the foot of this function): the talk of the town.
   for (let i = 0; i < abroad; i++) for (let j = i + 1; j < abroad; j++) {
     const p = vil.npcs[i], q = vil.npcs[j];
-    if (dark || p.path || q.path || Math.hypot(p.x - q.x, p.y - q.y) > 18) continue;
+    if (dark || p.path || q.path || p.home || q.home || Math.hypot(p.x - q.x, p.y - q.y) > 18) continue;
     talks.push([p, q, 'pair' + i + j]);
   }
   let heard = null;
@@ -968,15 +985,17 @@ function drawVillage(cv, T) {
 
   // small life: butterflies by day, a leaf coming down from a tree, sparrows on the roofs, light on the water, rings where rain falls
   const SEn = typeof seasonNo === 'function' ? seasonNo(G.day) : 0;
-  if (night < 0.4 && wx.rain < 0.2 && SEn < 2) for (let i = 0; i < 6; i++) {      // butterflies, in spring and summer
+  if (night < 0.4 && wx.rain < 0.2 && SEn < 2) for (let i = 0; i < 6; i++) {      // butterflies, in spring and summer: fewer and fewer of them as the light goes
+    if (night > 0.28 + i * 0.02) continue;
     const bx = 30 + ((i * 97) % 530) + Math.sin(T * 0.5 + i * 2) * 18 + Math.sin(T * 2.3 + i) * 3, by = [18, 44, 100, 132, 176, 120][i] + Math.cos(T * 0.4 + i) * 6 + Math.sin(T * 3.1 + i) * 2, open = Math.sin(T * 14 + i) > 0, c = ['#f4f4f0', '#f2d060', '#e8a0c0', '#a8c0f0'][i % 4];
     R(bx, by, 1, 1, '#2a1c14'); if (open) { R(bx - 1, by - 1, 1, 2, c); R(bx + 1, by - 1, 1, 2, c); } else R(bx, by - 1, 1, 1, c);
   }
   VIL_TREES.forEach(([tx, ty], i) => { const span = 1.6 - wx.gust, p2 = (((typeof sceneRun === 'function' ? sceneRun('leaf', T, 0.11 / span) : T * 0.11 / span) + i * 0.37) % 1) * span; if (SEn < 3 && p2 < 1 && (i % 3 === 0 || wx.gust > 0.3 || SEn === 2)) R(tx - 4 + Math.sin(p2 * 8 + i) * 4 + wx.gust * p2 * 20, ty - 12 + p2 * 13, Math.sin(p2 * 18) > 0 ? 2 : 1, 1, SEn === 2 ? (i % 2 ? '#d08a3a' : '#a8562a') : i % 2 ? '#8ab04a' : '#b8a040'); });      // a leaf coming down: from every tree in autumn, from none in winter
+  const roost = clamp((night - 0.38) / 0.12, 0, 1);      // (the sparrows go up off the roofs in the dusk, and are not seen till morning)
   if (night < 0.5 && wx.rain < 0.3) VIL_DOORS.forEach((p, i) => {
     if (p.kind === 'market') return;
-    for (let q = 0; q < 2; q++) { const cyc = (T * 0.07 + i * 0.31 + q * 0.5) % 1, away = cyc > 0.86, sx = p.x + 6 + ((i * 13 + q * 23 + Math.floor(T * 0.07 + i * 0.31 + q * 0.5) * 7) % Math.max(4, p.w - 12)), sy = p.y + 3 + q * 3, hop = Math.sin(T * 6 + i + q) > 0.7 ? 1 : 0;
-      if (away) { const k = (cyc - 0.86) / 0.14; R(sx + k * 30, sy - k * 16, 2, 1, '#5a4a3a'); R(sx + k * 30 - 1, sy - k * 16 - (Math.sin(T * 20) > 0 ? 1 : 0), 1, 1, '#5a4a3a'); }
+    for (let q = 0; q < 2; q++) { const cyc = (T * 0.07 + i * 0.31 + q * 0.5) % 1, away = cyc > 0.86 || roost > 0, sx = p.x + 6 + ((i * 13 + q * 23 + Math.floor(T * 0.07 + i * 0.31 + q * 0.5) * 7) % Math.max(4, p.w - 12)), sy = p.y + 3 + q * 3, hop = Math.sin(T * 6 + i + q) > 0.7 ? 1 : 0;
+      if (away) { const k = roost > 0 ? roost * (4 + (i + q) % 3) : (cyc - 0.86) / 0.14; if (sy - k * 16 < -2) continue; R(sx + k * 30, sy - k * 16, 2, 1, '#5a4a3a'); R(sx + k * 30 - 1, sy - k * 16 - (Math.sin(T * 20) > 0 ? 1 : 0), 1, 1, '#5a4a3a'); }
       else { R(sx, sy - hop, 2, 2, '#6a5a48'); R(sx + (q ? 2 : -1), sy - hop, 1, 1, '#4a3a2c'); R(sx, sy + 1 - hop, 1, 1, '#c8b898'); } }
   });
   if (!iced) for (let i = 0; i < 4; i++) if (Math.sin(T * 2.6 + i * 1.9) > 0.75) R(372 + i * 6, 176 + (i % 2) * 2, 1, 1, '#ffffff');      // the sun on the pond
@@ -999,7 +1018,7 @@ function drawVillage(cv, T) {
       ctx.fillStyle = `rgba(20,24,40,${ca.toFixed(3)})`;
       for (let yy = -ry; yy <= ry; yy += 2) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), hw * 2, 2); }
     } }
-  if (!dark && wx.rain < 0.2) { const q = (T % 37) / 9; if (q < 1) for (let i = 0; i < 6; i++) { const bx = -20 + q * 640 - Math.abs(i - 2.5) * 6, by = 40 + q * 30 + (i - 2.5) * 5, f = Math.floor(T * 8 + i) % 2 ? -1 : 1; R(bx + 2, by + 3, 3, 1, 'rgba(0,0,0,.15)'); R(bx, by, 2, 1, '#2a2a33'); R(bx - 2, by + f, 2, 1, '#2a2a33'); R(bx + 2, by + f, 2, 1, '#2a2a33'); } }
+  if (wx.rain < 0.2) { const q = (T % 37) / 9; if (q < 1 && nightAt(q * 9) < 0.6) for (let i = 0; i < 6; i++) { const bx = -20 + q * 640 - Math.abs(i - 2.5) * 6, by = 40 + q * 30 + (i - 2.5) * 5, f = Math.floor(T * 8 + i) % 2 ? -1 : 1; R(bx + 2, by + 3, 3, 1, 'rgba(0,0,0,.15)'); R(bx, by, 2, 1, '#2a2a33'); R(bx - 2, by + f, 2, 1, '#2a2a33'); R(bx + 2, by + f, 2, 1, '#2a2a33'); } }
 
   // the colour of the hour over everything; then, after dark, the lamps
   if (sky.tint !== '#ffffff') { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = sky.tint; ctx.fillRect(0, 0, 590, 190); ctx.globalCompositeOperation = 'source-over'; }

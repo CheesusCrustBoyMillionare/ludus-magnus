@@ -2924,8 +2924,8 @@ function provLandAhead() {
 // provAt hands back what it has opened, so that whoever carries a light after dark can say so (lamp).
 const PROV_INK = '#1a110b', PROV_SHADE = '#0e0a06';
 const provRec = (() => {
-  const X = [], Y = [], W = [], H = [], A = [], C = [], groups = [], stack = [];      // every rectangle drawn this frame, and whose it is
-  let n = 0, gn = 0, cur = null, tx = 0, ty = 0, sc = 1, alpha = 1, style = '#000', clip = null, path = null;
+  const X = [], Y = [], W = [], H = [], A = [], C = [], D = [], groups = [], stack = [];      // every rectangle drawn this frame, and whose it is
+  let n = 0, gn = 0, cur = null, tx = 0, ty = 0, sc = 1, alpha = 1, dim = 1, style = '#000', clip = null, path = null;
   const open = (x, y, wide, kind) => {
     const g = groups[gn] || (groups[gn] = {});
     g.i = gn++; g.x = x; g.y = y; g.wide = wide || 6; g.ink = kind === 'ink' || kind === 'sign'; g.flat = kind === 'flat' || kind === 'sign'; g.from = g.to = n; g.over = null; g.lamp = 0; g.folk = false; g.afloat = false;
@@ -2942,7 +2942,7 @@ const provRec = (() => {
       if (!(w > 0 && h > 0)) return;
       if (sc !== 1) {      // growing small in a gateway: under the wall, and its shadow with it. Made small, it is still set down in whole dots, as everything on the map is, and not smeared across them
         cur.flat = true; const x1 = Math.round(x + w), y1 = Math.round(y + h); x = Math.round(x); y = Math.round(y); w = Math.max(1, x1 - x); h = Math.max(1, y1 - y); }
-      X[n] = x; Y[n] = y; W[n] = w; H[n] = h; A[n] = alpha; C[n] = style; cur.to = ++n;
+      X[n] = x; Y[n] = y; W[n] = w; H[n] = h; A[n] = alpha * dim; D[n] = dim; C[n] = style; cur.to = ++n;
     },
     save() { stack.push({ tx, ty, sc, alpha, style, clip }); },
     restore() { const s = stack.pop(); if (s) ({ tx, ty, sc, alpha, style, clip } = s); },
@@ -2952,11 +2952,14 @@ const provRec = (() => {
     rect(x, y, w, h) { path = [x * sc + tx, y * sc + ty, (x + w) * sc + tx, (y + h) * sc + ty]; },
     clip() { if (path) clip = clip ? [Math.max(clip[0], path[0]), Math.max(clip[1], path[1]), Math.min(clip[2], path[2]), Math.min(clip[3], path[3])] : path; },
   };
-  const solid = i => A[i] >= 1 && C[i].charCodeAt(0) === 35;      // paint, and not a stain or a glint
+  const solid = i => A[i] >= D[i] && D[i] > 0 && C[i].charCodeAt(0) === 35;      // paint, and not a stain or a glint (what is fading, D, is paint still)
   return {
     ctx, at: open,
     R: (x, y, w, h, c) => { style = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); },
-    begin() { n = gn = 0; cur = null; tx = ty = 0; sc = 1; alpha = 1; clip = path = null; stack.length = 0; },
+    begin() { n = gn = 0; cur = null; tx = ty = 0; sc = 1; alpha = dim = 1; clip = path = null; stack.length = 0; },
+    // Whoever is about by day is not put out like a lamp when the day ends: he is lost in the dusk by degrees. What is drawn
+    // from here on is laid on so much fainter (1: as it is), and throws so much less of a shadow.
+    fade(k) { dim = k; },
     here: () => cur,
     // whoever carries a light after dark (lamp: how far it reaches), for it to be lit once they are all painted
     lamps(fn) { for (let i = 0; i < gn; i++) if (groups[i].lamp) fn(groups[i]); },
@@ -2997,16 +3000,18 @@ const provRec = (() => {
             for (let q = 0; q < rows.length; q += 3) { const up = rows[q]; sh.rect(rows[q + 1] + Math.round(up * sun.kx) - ox, foot + Math.round((up - 1) * sun.ky) - oy, rows[q + 2] + fat + Math.round(2 * sun.kx), tall); }
           }
           sh.fill(); }
-        sh.fillStyle = PROV_SHADE;
+        sh.fillStyle = PROV_SHADE; let faint = 1;
         for (const g of list) {
           if (g.flat) continue;
           const foot = Math.round(g.y);
           for (let i = g.from; i < g.to; i++) {
             if (!solid(i)) continue;
+            if (D[i] !== faint) sh.globalAlpha = faint = D[i];
             const x = Math.round(X[i]), w = Math.ceil(W[i]) + fat, bot = Math.min(foot, Math.round(Y[i] + H[i]));
             for (let yy = Math.round(Y[i]); yy < bot; yy++) { const up = foot - yy; sh.fillRect(x + Math.round(up * sun.kx) - ox, foot + Math.round(up * sun.ky) - oy, w, 1); }
           }
         }
+        sh.globalAlpha = 1;
         to.globalAlpha = sun.a; to.drawImage(sheet, ox, oy); to.globalAlpha = 1;
       }
       // What floats is seen in the water under it: hull, mast and sail the other way up below the waterline, shorter than
@@ -3830,7 +3835,8 @@ function drawOutPlace(p, T, R, o) {
       if (o.games) {
         for (let q = 0, n = [22, 46, 80, 130, 130][L]; q < n; q++) { const an = hv(q + 40) * 6.283, k = (L === 0 ? 0.8 : L >= 3 ? 0.66 : 0.62) + hv(q + 90) * (L === 0 ? 0.17 : L >= 3 ? 0.3 : 0.33), [sx, sy] = on(an, k), up = Math.sin(T * 3 + an * 2) > 0.8 ? 1 : 0; R(sx, sy - up, 1, 1, ['#8a2a20', '#2f6db8', '#e8dcc0', '#c9a21e', '#3f7a5a', '#f1ead8'][q % 6]); }
         const sw = Math.sin(T * 5) > 0 ? 1 : 0; R(x - 2 + sw, cy - 1, 1, 2, '#d9a57c'); R(x - 2 + sw, cy, 1, 1, '#8a2a20'); R(x + 1 - sw, cy - 1, 1, 2, '#d9a57c'); R(x + 1 - sw, cy, 1, 1, '#2f5a8a'); if (sw) R(x - 1, cy - 1, 2, 1, '#c1c7cc');
-      } else if (o.night < 0.5) { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, [sx, sy] = on(0, (k * 2 - 1) * sand); R(sx, sy - 2, 1, 2, '#d9a57c'); R(sx, sy - 1, 1, 1, '#8a6a4a'); R(sx + (u < 1 ? 1 : -1), sy, 2, 1, '#6b4f2c'); }
+      } else if (o.night < 0.5) { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, off = clamp((o.night - 0.3) / 0.2, 0, 1), [sx, sy] = on(0, ((k * 2 - 1) * (1 - off) + off) * sand);      // (at dusk he makes for the edge of it, and is gone when he gets there)
+        R(sx, sy - 2, 1, 2, '#d9a57c'); R(sx, sy - 1, 1, 1, '#8a6a4a'); R(sx + (u < 1 ? 1 : -1), sy, 2, 1, '#6b4f2c'); }
       if (o.games) for (let i = 0; i < 7; i++) { R(x - 10 + i * 3, y - wh - 4 - (i === 3 ? 1 : 0), 3, 1, '#3a2a1c'); R(x - 9 + i * 3, y - wh - 3 - (i === 3 ? 1 : 0), 2, 1 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3]); }      // bunting over the gate
     }
     if (L >= 2) { torch(x - 7, y - 1); torch(x + 7, y - 1); }
@@ -3906,6 +3912,7 @@ function drawOutPlaces(ctx, T, R, inView, night, lamps, snowOn) {
 // watchman at its gate in a month without any, a clerk at the record house door.
 function drawOutFolk(ctx, T, inView, night) {
   if (night > 0.6) return;
+  provRec.fade(clamp((0.6 - night) / 0.22, 0, 1));      // (they are not all there one moment and gone the next)
   const man = (mx, my, o) => { if (!inView(mx, my, 20)) return; provAt(mx, my, 6); provMan(ctx, mx, my, Object.assign({ face: 'down', t: T, walk: 0, moving: false, tunic: '#8a6a4a', hair: '#3a2a1c', hood: prov.rainy ? '#5a4a38' : null }, o)); };
   const A = outPlace('arena'), Tp = outPlace('patrons'), Ch = outPlace('chronicle'), Tv = outPlace('rivals');
   if (arenaShut()) man(A.x + 9, A.y + 2, { tunic: '#6b6b74', hair: '#8a8478', face: Math.sin(T * 0.2) > 0.6 ? 'left' : 'down' });
@@ -3914,6 +3921,7 @@ function drawOutFolk(ctx, T, inView, night) {
   man(Ch.x + 8, Ch.y + 2, { tunic: '#e8dcc0', hair: '#8a8a8a', face: Math.sin(T * 0.3) > 0.5 ? 'right' : 'down' });
   G.roster.filter(g => !g.away && g.injury <= 0 && g.activity === 'rest').slice(0, 3).forEach((g, i) => man(Tv.x + 13 + i * 5, Tv.y + 3 + (i % 2) * 2, { tunic: '#c23b2e', hair: g.look.hair, skin: g.look.skin, face: i % 2 ? 'left' : 'right' }));
   man(Tv.x - 9, Tv.y + 3, { tunic: '#7a7a3a', hair: '#2a1c14', face: Math.sin(T * 0.4) > 0 ? 'right' : 'down' });
+  provRec.fade(1);
 }
 
 // What moves at the landmarks. The land is painted once; these are drawn over it each frame: the beacon's fire, the
@@ -3927,6 +3935,8 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
   const air = { gust: prov.gustNow || 0, rain: prov.rainNow || 0 }, burn = (bx, by, w, h, tip) => { const cl = sceneLeanOf(T, bx, air), hh = Math.max(1, Math.round(h * (1 - 0.35 * air.rain) * (1 - 0.22 * Math.min(1, cl)))); sceneLean(ctx, bx, by - hh, w, hh, '#f5c04a', by, cl); return [cl, hh]; };      // (a fire out of doors: it leans from a wind and burns low in rain. burn says how far over and how high, for what is drawn on it)
   const stir = (sx, sy) => { const bl = provWind(sx, sy, T, air.gust) + air.gust * 0.4; return bl < 0.06 ? 0 : bl > 0.6 ? 1 + (Math.sin(T * 4.3 + sx) > 0 ? 1 : 0) : Math.sin(T * 1.2) > 0 ? 1 : 0; };      // (a net hung to dry: still in a calm, stirring in a breeze, and blown out and shaking in a gale)
   const lit = night > 0.3, fl = Math.sin(T * 11) > 0 ? 1 : 0, glow = (gx, gy, r, c, a) => provGlow(light || ctx, gx, gy, r, c, a);
+  // Men at their work, children, hens: there by day. As the lamps are lit they are lost in the dusk (provRec.fade), and in the morning come out of it.
+  const day = clamp((0.36 - night) / 0.22, 0, 1), byDay = f => { if (day <= 0) return; provRec.fade(day); f(); provRec.fade(1); };
   const apart = (x, y, wide, draw) => { const back = provRec.here(); provAt(x, y, wide); draw(); if (back) provAt(back.x, back.y, back.wide, 'flat'); };      // one of them, and then the dressing goes on
   const man = (mx, my, o) => apart(mx, my, 6, () => provMan(ctx, mx, my, Object.assign({ face: 'right', t: T, walk: T * 6, moving: true, tunic: '#8a6a4a', hair: '#3a2a1c', hood: prov.rainy ? '#5a4a38' : null }, o)));
   const pace = (x0, x1, sp, ph) => { const u = (T * sp + ph) % 2, f = u < 1 ? u : 2 - u; return { x: Math.round(x0 + (x1 - x0) * f), face: (u < 1) === (x1 > x0) ? 'right' : 'left' }; };
@@ -4000,19 +4010,19 @@ function drawMarks(ctx, T, R, inView, night, smoke, light) {
       }
       const g0 = prov.gustNow || 0, pw = provWind(m.x, m.y, T, g0), bl = pw + g0 * 0.4, blow = Math.min(1, g0 * 0.5 + pw * (0.35 + 0.5 * g0));      // (the wind at this house: for the lamp at the inn, and the sparks of the hearth)
       if (m.name === 'A wayside inn') { const sw = bl < 0.06 ? 0 : bl > 0.6 ? 1 + (Math.sin(T * 4.1 + m.x) > 0 ? 1 : 0) : Math.sin(T * 1.3 + m.x) > 0 ? 1 : 0; R(m.x + (m.fl ? 6 : 18) + sw, m.y + 3, 1, 1, lit ? '#f5c04a' : '#8a6a3a'); if (lit) glow(m.x + 12, m.y + 4, 14, '255,180,90', 0.06); }      // a lamp hung out at the inn
-      if (night > 0.15 && night < 0.6 && wildHash(m.x, m.y, 1961) > 0.4) { R(m.x + 9, m.y + 6, 2, 2, '#d9a57c'); R(m.x + 9, m.y + 8, 2, 3, '#8a6a4a'); }      // at dusk, somebody stood in the yard looking at the sky
+      if (night > 0.15 && night < 0.6 && wildHash(m.x, m.y, 1961) > 0.4) { provRec.fade(Math.min(clamp((night - 0.15) / 0.1, 0, 1), clamp((0.6 - night) / 0.15, 0, 1))); R(m.x + 9, m.y + 6, 2, 2, '#d9a57c'); R(m.x + 9, m.y + 8, 2, 3, '#8a6a4a'); provRec.fade(1); }      // at dusk, somebody stood in the yard looking at the sky
       if (lit && wildHash(m.x, m.y, 1962) > 0.3) for (let q = 0; q < 2; q++) { const p2 = (T * 0.5 + q * 0.5 + m.x) % 1; ctx.globalAlpha = 1 - p2; R(m.x + 8 + q * 5 + Math.sin(p2 * 6) * 2 * (1 - 0.6 * blow) + p2 * blow * 16, m.y - 6 - p2 * (12 - 6 * blow), 1, 1, '#f5a040'); ctx.globalAlpha = 1; }      // and sparks going up from the hearth after dark
       const dv = wildHash(m.x, m.y, 1950), d2 = wildHash(m.y, m.x, 1951);
-      if (dv < 0.4 && !lit) { const pc = pace(m.x - 4, m.x + 26, 0.03 + d2 * 0.03, d2); man(pc.x, m.y + 15, { face: pc.face, tunic: ['#8a6a4a', '#7a6a4a', '#5a6a8a', '#8a4a3a', '#b8a888'][Math.floor(d2 * 5)], hair: d2 > 0.6 ? '#c9c2b2' : '#3a2a1c' }); }
-      else if (dv < 0.7 && !lit && !prov.rainy) { for (let q = 0; q < 3; q++) { const pk = Math.sin(T * 5 + q * 2 + dv * 9) > 0 ? 1 : 0, hx = m.x + 2 + q * 5 + Math.round(Math.sin(T * 0.2 + q) * 2); R(hx, m.y + 12 + (q % 2), 2, 2, q % 2 ? '#8a5a32' : '#f1ead8'); R(hx + 2, m.y + 12 + (q % 2) + pk, 1, 1, '#c23b2e'); } }
+      if (dv < 0.4) byDay(() => { const pc = pace(m.x - 4, m.x + 26, 0.03 + d2 * 0.03, d2); man(pc.x, m.y + 15, { face: pc.face, tunic: ['#8a6a4a', '#7a6a4a', '#5a6a8a', '#8a4a3a', '#b8a888'][Math.floor(d2 * 5)], hair: d2 > 0.6 ? '#c9c2b2' : '#3a2a1c' }); });
+      else if (dv < 0.7 && !prov.rainy) byDay(() => { for (let q = 0; q < 3; q++) { const pk = Math.sin(T * 5 + q * 2 + dv * 9) > 0 ? 1 : 0, hx = m.x + 2 + q * 5 + Math.round(Math.sin(T * 0.2 + q) * 2); R(hx, m.y + 12 + (q % 2), 2, 2, q % 2 ? '#8a5a32' : '#f1ead8'); R(hx + 2, m.y + 12 + (q % 2) + pk, 1, 1, '#c23b2e'); } });
       else if (dv >= 0.88) { const gz = Math.sin(T * 0.7 + dv * 9) > 0 ? 1 : 0, gx = m.x - 6; R(gx - 1, m.y + 15, 6, 1, 'rgba(0,0,0,.2)'); R(gx, m.y + 12, 4, 2, '#e8e2d2'); R(gx + 4, m.y + 11 + gz, 2, 2, '#e8e2d2'); R(gx, m.y + 14, 1, 1, '#3a2a1c'); R(gx + 3, m.y + 14, 1, 1, '#3a2a1c'); R(gx - 4, m.y + 9, 1, 5, '#6b4f2c'); }      // a goat on its tether
-      if (d2 > 0.75 && !lit && !(prov.rainNow > 0.25)) for (let q = 0; q < 2; q++) { const an = T * 1.4 + q * Math.PI, cx2 = Math.round(m.x + 14 + Math.cos(an) * 6), cy2 = Math.round(m.y + 20 + Math.sin(an) * 2); R(cx2, cy2 - 3, 2, 2, '#d9a57c'); R(cx2, cy2 - 1, 2, 2, q ? '#c23b2e' : '#4a6a8a'); R(cx2, cy2 + 1, 2, 1, '#3a2a1c'); }      // children, running round each other
+      if (d2 > 0.75 && !(prov.rainNow > 0.25)) byDay(() => { for (let q = 0; q < 2; q++) { const an = T * 1.4 + q * Math.PI, cx2 = Math.round(m.x + 14 + Math.cos(an) * 6), cy2 = Math.round(m.y + 20 + Math.sin(an) * 2); R(cx2, cy2 - 3, 2, 2, '#d9a57c'); R(cx2, cy2 - 1, 2, 2, q ? '#c23b2e' : '#4a6a8a'); R(cx2, cy2 + 1, 2, 1, '#3a2a1c'); } });      // children, running round each other
       if (dv >= 0.7 && dv < 0.88) { const tw = Math.sin(T * 8) > 0 ? 1 : 0, gx = m.x + 20; R(gx - 1, m.y + 14, 6, 1, 'rgba(0,0,0,.2)'); R(gx, m.y + 11, 4, 3, '#7a6a52'); R(gx + 4, m.y + 10, 2, 2, '#7a6a52'); R(gx - 1, m.y + 10 + tw, 1, 2, '#7a6a52'); }
       continue;
     }
     const x = m.x, y = m.y, n = m.name;
     if (MORE[n]) MORE[n](x, y);
-    if (FOLK[n] && !lit) FOLK[n](x, y);
+    if (FOLK[n]) byDay(() => FOLK[n](x, y));
     { const reg = wildRegion(x + m.r, y);
       if (reg === 'Blackmere') for (let q = 0; q < 3; q++) { const mg = prov.gustNow || 0, span = m.r * 2 + 70, px = x - 30 + ((T * (3 + q) + provRun * (12 + q * 4) + q * 37 + x) % span); ctx.globalAlpha = 0.12 * (1 - 0.6 * mg); R(px, y + 1 + q * 4, 16 + q * 4, 3, '#dce8e4'); ctx.globalAlpha = 1; }      // mist lying over anything in the marsh, and moving
       const PEN = { 'A villa in its garden': [19, -14, '#a8261c'], 'The mill': [12, -13, '#c9a21e'], 'The ferry': [3, -9, '#2f6db8'], "The hunters' lodge": [5, -9, '#35602b'], "The fishers' huts": [5, -5, '#2f6db8'], 'The white temple': [18, -26, '#e8b545'] }[n];
@@ -5542,6 +5552,7 @@ function provIcon(ctx, s, T, done) {
     const reg = wildRegion(s.x, s.y), nightNow = typeof provDark === 'function' ? provDark() : 0, lit2 = nightNow > 0.3;
     const hostile2 = k === 'camp' || k === 'slavers' || k === 'chief' || k === 'bounty', homely2 = ['hamlet', 'healer', 'deserter', 'master', 'merchant'].includes(k) || !['lair', 'camp', 'slavers', 'chief', 'bounty', 'ruin', 'battlefield', 'barrow', 'shrine', 'vow', 'quarry', 'cache', 'herb', 'hermit'].includes(k) && !k.startsWith('errand');
     const glowAt = (ox, oy, r) => provGlow(ctx, s.x + (flip ? -ox : ox), s.y + oy, r, '255,170,80', 0.07);
+    const dayK = clamp((0.36 - nightNow) / 0.22, 0, 1), byDay = f => { if (dayK <= 0) return; const was = ctx.globalAlpha; ctx.globalAlpha = was * dayK; f(); ctx.globalAlpha = was; };      // (whoever is about by day: lost in the dusk by degrees, as at the landmarks)
     const fig = (ox, oy, tunic, spear) => { R(ox, oy + 1, 3, 1, 'rgba(0,0,0,.22)'); R(ox, oy - 5, 2, 2, '#d9a57c'); R(ox, oy - 6, 2, 1, '#3a2a1c'); R(ox, oy - 3, 2, 3, tunic); R(ox, oy, 1, 1, '#3a2a1c'); R(ox + 1, oy, 1, 1, '#3a2a1c'); if (spear) { R(ox + 2, oy - 8, 1, 9, '#6b4f2c'); R(ox + 2, oy - 9, 1, 1, '#c1c7cc'); } };
     const beat = (x0, x1, sp) => { const u = (T * sp + sd * 0.13) % 2; return Math.round(x0 + (x1 - x0) * (u < 1 ? u : 2 - u)); };
     // the way in: a track worn to it from the south
@@ -5576,8 +5587,8 @@ function provIcon(ctx, s, T, done) {
     } else if (homely2) {
       // people who live there: a fence round the back of it, somebody about by day, the window lit at night
       for (const px of [-14, -12, -10, 10, 12, 14]) R(px, -3 + Math.abs(Math.abs(px) - 12), 1, 4, '#6b4f2c'); R(-14, -1, 5, 1, '#8a6a3a'); R(10, -1, 5, 1, '#8a6a3a');
-      if (!lit2) { fig(beat(-11, -5, 0.05), 7, ['#8a6a4a', '#5a6a8a', '#8a4a3a', '#b8a888'][Math.floor(v(72) * 4)]); if (k === 'hamlet') fig(beat(11, 6, 0.04), 8, '#b8703c'); }
-      else { R(k === 'hamlet' ? -8 : -3, k === 'hamlet' ? 1 : 1, 1, 1, '#f5c04a'); if (k === 'hamlet') R(2, 2, 1, 1, '#f5c04a'); glowAt(k === 'hamlet' ? -5 : 0, 1, 9); }
+      byDay(() => { fig(beat(-11, -5, 0.05), 7, ['#8a6a4a', '#5a6a8a', '#8a4a3a', '#b8a888'][Math.floor(v(72) * 4)]); if (k === 'hamlet') fig(beat(11, 6, 0.04), 8, '#b8703c'); });
+      if (lit2) { R(k === 'hamlet' ? -8 : -3, k === 'hamlet' ? 1 : 1, 1, 1, '#f5c04a'); if (k === 'hamlet') R(2, 2, 1, 1, '#f5c04a'); glowAt(k === 'hamlet' ? -5 : 0, 1, 9); }
       if (k === 'merchant') { fig(-9, 5, '#7a2a8a'); R(2, 3, 2, 2, '#c9a21e'); R(5, 4, 2, 1, '#b93a2e'); }
     }
     // ---- more of the place the greater it is: tents beyond the first, cots beyond the two, columns beyond the wall ----
@@ -5621,7 +5632,7 @@ function provIcon(ctx, s, T, done) {
     } else if (k === 'quarry') {
       const cg = beat(-9, 3, 0.03); for (let q = 0; q < 3; q++) { fig(cg + q * 4, 9, '#8a7a66'); if (q) R(cg + q * 4 - 2, 8, 2, 1, '#3a3a3a'); } R(12, 6, 7, 4, '#6b4f2c'); R(13, 3, 5, 3, '#f1ead6'); R(13, 3, 5, 1, '#ffffff'); R(13, 10, 2, 2, '#3a2a1c'); R(17, 10, 2, 2, '#3a2a1c');      // men in a chain, and a wagon loaded
     } else if (k === 'merchant') {
-      R(8, 6, 9, 4, '#8a2a20'); R(8, 6, 9, 1, '#b93a2e'); for (let q = 0; q < 4; q++) R(9 + q * 2, 7 + (q % 2), 1, 1, ['#e8b545', '#f1ead8', '#3f7a5a', '#c9a21e'][q]); if (!lit2) { fig(beat(18, 13, 0.03), 10, '#5a6a8a'); fig(6, 11, '#8a6a4a'); }      // his goods laid out on a cloth, and somebody looking
+      R(8, 6, 9, 4, '#8a2a20'); R(8, 6, 9, 1, '#b93a2e'); for (let q = 0; q < 4; q++) R(9 + q * 2, 7 + (q % 2), 1, 1, ['#e8b545', '#f1ead8', '#3f7a5a', '#c9a21e'][q]); byDay(() => { fig(beat(18, 13, 0.03), 10, '#5a6a8a'); fig(6, 11, '#8a6a4a'); });      // his goods laid out on a cloth, and somebody looking
     } else if (k === 'healer') {
       for (let r0 = 0; r0 < 3; r0++) { R(11, 3 + r0 * 2, 9, 1, '#6b4f2c'); for (let q = 0; q < 9; q += 2) R(11 + q + (r0 % 2), 2 + r0 * 2, 1, 1, ['#7fbf6a', '#c9e8a0', '#b9a0e0', '#f2e6a0'][(q + r0) % 4]); } R(-16, -3, 1, 9, '#6b4f2c'); R(-10, -3, 1, 9, '#6b4f2c'); R(-16, -2, 7, 1, '#6b4f2c'); for (let q = 0; q < 3; q++) R(-15 + q * 2, -1, 1, 3, q % 2 ? '#7fbf6a' : '#5f9a4a');      // her beds of simples, and a rack of them drying
     } else if (k === 'deserter') {

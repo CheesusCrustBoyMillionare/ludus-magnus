@@ -181,7 +181,7 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
     // a person on the street, feet at x, y; d is 1 facing right, -1 left
     P: (x, y, d, o) => person(Math.round(x), Math.round(y), d, Object.assign({ tunic: '#8a4a3a' }, o)),
     // someone walking the length of the picture and coming round again
-    walker: (i, y, speed, o) => { if (sky.night > 0.6 && i > 0) return; const x = (((i * 137 + T * speed) % 660) + 660) % 660 - 35, lap = Math.floor((i * 137 + T * speed) / 660), k = Math.abs(i * 5 + lap * 3) % 8, carry = (o && o.item) || sky.night > 0.6 ? {} : k === 1 ? { item: 'basket' } : k === 3 ? { item: 'jar' } : k === 5 ? { item: 'sack' } : {}; walkers.push([Math.round(x), walkY(x, y), speed > 0 ? 1 : -1, Object.assign({ tunic: '#8a4a3a', moving: true, walk: T * 9 + i }, o, carry)]); },      // some of them are carrying something home, and not the same thing each time they come by. After dark all but one have gone in, as on the map of the town, and he carries nothing
+    walker: (i, y, speed, o) => { const ph = (((i * 137 + T * speed) % 660) + 660) % 660, dark = yardSky(T - (speed > 0 ? ph : 660 - ph) / (Math.abs(speed) || 1)).night > 0.6; if (dark && i > 0) return; const x = ph - 35, lap = Math.floor((i * 137 + T * speed) / 660), k = Math.abs(i * 5 + lap * 3) % 8, carry = (o && o.item) || dark ? {} : k === 1 ? { item: 'basket' } : k === 3 ? { item: 'jar' } : k === 5 ? { item: 'sack' } : {}; walkers.push([Math.round(x), walkY(x, y), speed > 0 ? 1 : -1, Object.assign({ tunic: '#8a4a3a', moving: true, walk: T * 9 + i }, o, carry)]); },      // some of them are carrying something home, and not the same thing each time they come by. After dark all but one have gone in, as on the map of the town, and he carries nothing: it is the hour at which each came into the street that says so, and whoever was on his way when night fell goes on to the end of it
     sign: (x, y, text, gold) => { if (!(typeof cineOn === 'function' && cineOn())) late.push(() => sceneSign(ctx, x, y, text, gold)); },      // (shown in a run of pictures, intro.js, a place has nothing written over it)
     lamp: (x, y, foot) => lamps.push([x, y, foot === undefined ? y : foot]),      // (foot: how far down the picture the thing that carries it stands, if that is lower than the flame: a lamp on a post)
     glow: (x, y, r) => glows.push([x, y, r]),            // a lit window or doorway out of doors: the dark of the hour is laid over the whole place, and takes the light out of it; this is its glow, put back over the dark
@@ -273,19 +273,19 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
   const guest = placeGuest(E, tab), guestFront = !!guest && guest.y >= 180, catFirst = !!guest && guest.y > 150, town = !scene.indoor && !scene.wild;      // (town: the cat, the dog, the children and the pigeons of a street; none of them out in the country)
   if (!scene.indoor && catFirst) cat();
   if (guest && !guestFront) guest.draw();
-  if (town && sky.night < 0.6 && wx.rain < 0.4) {      // a dog with business of its own goes through, now and then
+  if (town && wx.rain < 0.4) {      // a dog with business of its own goes through, now and then: by day, and one that set out by day gets where it was going
     const cyc = ((T + tab.length * 17) % 61) / 14;
-    if (cyc < 1) { const d = tab.length % 2 ? 1 : -1, dx = Math.round(d > 0 ? -20 + cyc * 640 : 610 - cyc * 640), dy = 184, st = Math.sin(T * 14) > 0 ? 1 : 0, c = ['#8a6a4a', '#c9b48a', '#3a322c'][tab.length % 3], F = (px, py, w, hh, col) => R(d > 0 ? dx + px : dx - px - w, dy + py, w, hh, col);
+    if (cyc < 1 && yardSky(T - cyc * 14).night < 0.6) { const d = tab.length % 2 ? 1 : -1, dx = Math.round(d > 0 ? -20 + cyc * 640 : 610 - cyc * 640), dy = 184, st = Math.sin(T * 14) > 0 ? 1 : 0, c = ['#8a6a4a', '#c9b48a', '#3a322c'][tab.length % 3], F = (px, py, w, hh, col) => R(d > 0 ? dx + px : dx - px - w, dy + py, w, hh, col);
       R(dx - 6, dy, 13, 2, 'rgba(0,0,0,.2)'); F(-5, -7, 10, 4, c); F(4, -10, 4, 4, c); F(7, -8, 2, 2, c); F(5, -11, 1, 2, shade(c, 0.7)); F(8, -8, 1, 1, '#1c1310'); F(-6, -9 - (Math.sin(T * 9) > 0 ? 1 : 0), 1, 3, c); F(-4 + st, -3, 1, 3, shade(c, 0.75)); F(-1 - st, -3, 1, 3, shade(c, 0.75)); F(2 + st, -3, 1, 3, shade(c, 0.75)); F(4 - st, -3, 1, 3, shade(c, 0.75)); }
   }
-  if (town && sky.night < 0.45 && wx.rain < 0.3) {     // PASS 16: two children, one after the other, right across the picture
+  if (town && wx.rain < 0.3) {     // PASS 16: two children, one after the other, right across the picture: none sets out in the dusk, and those who have run on
     const cyc = ((T + tab.length * 29) % 47) / 9;
-    if (cyc < 1) { const d = tab.length % 2 ? -1 : 1, cx = d > 0 ? -20 + cyc * 640 : 610 - cyc * 640; sceneChild(ctx, cx, 178, d, T * 14, '#b85a48'); sceneChild(ctx, cx - d * (16 + Math.sin(T * 2) * 5), 181, d, T * 14 + 2, '#5a8a9a'); }
+    if (cyc < 1 && yardSky(T - cyc * 9).night < 0.45) { const d = tab.length % 2 ? -1 : 1, cx = d > 0 ? -20 + cyc * 640 : 610 - cyc * 640; sceneChild(ctx, cx, 178, d, T * 14, '#b85a48'); sceneChild(ctx, cx - d * (16 + Math.sin(T * 2) * 5), 181, d, T * 14 + 2, '#5a8a9a'); }
   }
   if (!scene.indoor && !catFirst) cat();
   if (town && sky.night < 0.5 && wx.rain < 0.3) {      // pigeons, wherever people are
-    const up = ((T + tab.length * 17) % 61) / 14, fl = up > 0.05 && up < 0.5 ? (up - 0.05) / 0.45 : 0;      // PASS 35: they go up together when the dog comes through, wheel, and settle again
-    for (let i = 0; i < 6; i++) { const px = 60 + ((i * 163 + tab.length * 37) % 470), py = 176 + (i % 2) * 6, peck = Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0; if (fl > 0) { const a = Math.sin(fl * Math.PI), fx = px + Math.sin(fl * 6 + i) * 40 * a, fy = py - a * (70 + i * 6), wg = Math.sin(T * 20 + i) > 0 ? 1 : 0; R(fx, fy - 1, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(fx - 2, fy - 1 - wg, 2, 1, '#6f7780'); R(fx + 3, fy - 1 - wg, 2, 1, '#6f7780'); } else { R(px, py - 2, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(px + 2, py - 3 + peck, 1, 1, '#6f7780'); R(px, py, 1, 1, '#c98a4a'); R(px - 1, py, 5, 1, 'rgba(0,0,0,.14)'); } }
+    const up = ((T + tab.length * 17) % 61) / 14, fl = up > 0.05 && up < 0.5 ? (up - 0.05) / 0.45 : 0, roost = clamp((sky.night - 0.36) / 0.14, 0, 1), rk = roost * roost * (3 - 2 * roost);      // PASS 35: they go up together when the dog comes through, wheel, and settle again. In the dusk they go up to the roofs to roost, and come down from them in the morning
+    for (let i = 0; i < 6; i++) { const px = 60 + ((i * 163 + tab.length * 37) % 470), py = 176 + (i % 2) * 6, peck = Math.sin(T * 5 + i * 1.7) > 0.5 ? 1 : 0; if (fl > 0 || rk > 0) { const a = Math.sin(fl * Math.PI) * (1 - rk), fx = px + Math.sin(fl * 6 + i) * 40 * a + (i % 2 ? 1 : -1) * rk * (50 + i * 8), fy = py - a * (70 + i * 6) - rk * (py + 6), wg = Math.sin(T * 20 + i) > 0 ? 1 : 0; R(fx, fy - 1, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(fx - 2, fy - 1 - wg, 2, 1, '#6f7780'); R(fx + 3, fy - 1 - wg, 2, 1, '#6f7780'); } else { R(px, py - 2, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(px + 2, py - 3 + peck, 1, 1, '#6f7780'); R(px, py, 1, 1, '#c98a4a'); R(px - 1, py, 5, 1, 'rgba(0,0,0,.14)'); } }
   }
 
   if (guestFront) guest.draw();
@@ -680,12 +680,15 @@ const PLACE_SCENES = {
       E.P(250, 156, 1, { tunic: '#e3b04a', hair: '#2a1c14', apron: '#f1ead8', item: 'ladle' });                  // someone selling hot sausage to it
       E.sign(295, 78, 'GAMES THIS WEEK', true);
     } else {
-      const atWork = E.night < 0.6 && !(E.wx.rain > 0.3);      // nobody sweeps the street or whitewashes a wall in the rain or after dark: the ladder and the pail are left where they stand
-      if (atWork) E.P(210, 152, 1, { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', sweep: Math.sin(T * 3) > 0 });
+      // nobody sweeps the street or whitewashes a wall in the rain or after dark: the ladder and the pail are left where they stand. As the light
+      // goes the sweeper shoulders his broom and goes off down the street, and the other comes down his ladder and goes the other way.
+      const dry = !(E.wx.rain > 0.3), going = (limit, x) => typeof landGo === 'function' ? landGo(E, E.night, limit, x) : { k: E.night < limit ? 0 : 1, out: true }, goS = going(0.6, 210), goW = going(0.59, 0), atWork = dry && !goW.k;
+      if (dry && goS.k < 1) E.P(Math.round(210 - 244 * goS.k), 152, goS.k && goS.out ? -1 : 1, goS.k ? { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', moving: true, walk: T * 8 } : { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', sweep: Math.sin(T * 3) > 0 });
       if (shut) { const lx = 392, lh = t === 0 ? 30 : 44, dab = atWork && Math.sin(T * 2.2) > 0 ? 1 : 0;
         R(lx + 12, 124 - lh - 8, 20, 16, 'rgba(255,250,235,.16)'); R(lx + 14, 124 - lh - 6, 12 + dab * 3, 10, 'rgba(255,250,235,.14)');      // the patch he has done
         R(lx, 124 - lh, 2, lh, '#6b4f2c'); R(lx + 8, 124 - lh, 2, lh, '#6b4f2c'); for (let q = 4; q < lh; q += 6) R(lx, 124 - q, 10, 1, '#8a6a3a');
         if (atWork) { E.P(lx + 5, 124 - lh + 20, 1, { tunic: '#c9b48a', hair: '#2a1c14', skin: TOWN_SKINS[1], item: 'bucket' }); R(lx + 12, 124 - lh - 2 - dab * 3, 2, 5, '#f4f0e4'); }
+        else if (dry && goW.k < 1) { const dn = Math.min(1, goW.k / 0.25), on = Math.max(0, (goW.k - 0.25) / 0.75); E.P(Math.round(lx + 5 + (626 - lx) * on), Math.round(144 - lh + (lh - 18) * dn), on && !goW.out ? -1 : 1, { tunic: '#c9b48a', hair: '#2a1c14', skin: TOWN_SKINS[1], item: 'bucket', moving: on > 0, walk: T * 8 }); }
         R(lx + 16, 118, 6, 6, '#7a5a34'); R(lx + 16, 118, 6, 1, '#f4f0e4'); }
       for (let i = 0; i < 3; i++) E.walker(i, 164 + i * 8, i % 2 ? -13 : 16, townsman(i + 4));
       const dg = daysToGames(); E.sign(295, 78, `${arenaShut() ? 'SHUT FOR BUILDING: ' : ''}NEXT GAMES IN ${dg} WEEK${dg === 1 ? '' : 'S'}`);

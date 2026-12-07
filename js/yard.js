@@ -1080,8 +1080,10 @@ function drawYard(cv, T) {
         R(px - 4, py - 6, 9, 5, '#e3a6a0'); R(px - 4, py - 6, 9, 1, '#f0bcb4'); R(px + (d > 0 ? 4 : -7), py - 6 + root, 4, 4, '#e3a6a0'); R(px + (d > 0 ? 7 : -8), py - 4 + root, 2, 2, '#c98880'); R(px + (d > 0 ? 4 : -5), py - 8 + root, 2, 2, '#c98880');
         R(px - 3, py - 1, 1, 2, '#c98880'); R(px + 2, py - 1, 1, 2, '#c98880'); R(px + (d > 0 ? -5 : 5), py - 5, 1, 1, '#c98880'); } }); }
     if (sky.night < 0.5 && wx.rain < 0.3 && !(wx.snow > 0.3)) {       // hens about the granary door, by day and in the dry: not in rain, nor in falling snow
+      const roost = clamp((sky.night - 0.3) / 0.2, 0, 1), rx = 326 + [46, 26, 34, 42][F.stores | 0], ry = GY + 2;      // (as the light goes they make for the door, one behind another, and are in by dark)
       for (let i = 0; i < 3; i++) {
-        const ph = T * 0.35 + i * 2.1, ox = 340 + Math.sin(ph) * 16 + i * 14, oy = GY + 9 + i * 4 + Math.round(Math.sin(ph * 1.7) * 2);      // where its round has it
+        const ph = T * 0.35 + i * 2.1, rk = clamp(roost * 1.5 - i * 0.25, 0, 1); if (rk >= 1) continue;
+        const ox = (340 + Math.sin(ph) * 16 + i * 14) * (1 - rk) + rx * rk, oy = Math.round((GY + 9 + i * 4 + Math.round(Math.sin(ph * 1.7) * 2)) * (1 - rk) + ry * rk);      // where its round has it
         // Behind the main menu, where the lanista is walked about, a hen he comes close to goes off from him in a flutter, a
         // little way and no higher than his knee; and when he has gone from its ground it walks back to its round.
         const h = yardHens[i], dt = clamp(T - h.t, 0, 0.1); h.t = T;
@@ -1132,9 +1134,9 @@ function drawYard(cv, T) {
       R(mx - 3, my - 15, 8, 3, '#a8452e'); R(568, my - 14, 1, 14, '#5e4426'); } });
     // someone sent by a patron waits inside the gate when you are asked for by name, or asked a favour
     { const asked = (G.contracts || []).find(c => c.asked), req = G.request && !G.request.done ? G.request : null, k = asked ? asked.patron : req ? req.patron : null;
-      if (k && sky.night < 0.7) { const c = k === 'temple' ? '#f1ead8' : k === 'guild' ? '#c9a21e' : '#7a2a8a';
-        things.push({ y: GY + 13, draw: () => person(522, GY + 13, -1, { tunic: c, hair: '#2a1c14', item: 'scroll' }) });
-        label(522, GY + 22, k === 'temple' ? 'from the Temple' : k === 'guild' ? 'from the Guild' : 'from the Magistrate'); } }
+      if (k && sky.night < 0.7) { const c = k === 'temple' ? '#f1ead8' : k === 'guild' ? '#c9a21e' : '#7a2a8a', gk = clamp((sky.night - 0.5) / 0.2, 0, 1), wx0 = Math.round(522 + 16 * gk), wy0 = Math.round(GY + 13 - 11 * gk);      // (he does not wait the night out: at dusk he goes out by the gate, and is back in the morning)
+        things.push({ y: wy0, draw: () => person(wx0, wy0, gk ? 1 : -1, { tunic: c, hair: '#2a1c14', item: 'scroll', moving: gk > 0, walk: T * 8 }) });
+        if (!gk) label(522, GY + 22, k === 'temple' ? 'from the Temple' : k === 'guild' ? 'from the Guild' : 'from the Magistrate'); } }
   }
   yardSel = null;
   // The light on the men at their training, as it is on men in a fight (sprLight, in combat.js). By day an edge of
@@ -1198,15 +1200,19 @@ function drawYard(cv, T) {
   // ---- people going about their day ----
   const dt = clamp(T - yardPrev, 0, 0.1); yardPrev = T;
   const night = sky.night > 0.6, snowing = wx.snow > 0.3, wetDay = wx.rain > 0.3 || snowing, folk = [];      // (snow keeps them under the eaves as rain does, and nobody lies down in it)
-  // staff walk a round of stops; at night they keep to the first of them
+  // staff walk a round of stops; at night they keep to the first of them. (off: for one who does not stay, the stop he
+  // goes to when his work is done, which is not one of his round; and whether it is done now for some other reason than the hour.)
   // Is the master of the school standing near this spot? (Then whoever is there, and is not busy, turns to him.)
   const guestNear = (x, y) => (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus' && !vil.leaving)) && Math.abs(yardGuest.x - x) < 44 && Math.abs(yardGuest.x - x) > 3 && Math.abs(yardGuest.y - y) < 26;
-  const staffer = (key, look, route, speed) => {
-    const a = yardAgent(key, route[0].x, route[0].y);
+  const staffer = (key, look, route, speed, off) => {
+    const done = night || !!(off && off.now), home = off ? off.n : 0, fresh = !yardAgents[key];
+    const a = yardAgent(key, route[done ? home : 0].x, route[done ? home : 0].y);
+    if (fresh && done) a.n = home;                     // (the yard is first looked at after he has gone)
     if (a.n >= route.length) a.n = 0;
-    if (agentMove(a, dt, speed || 16)) {
-      a.n = night ? 0 : (a.n + 1) % route.length;
-      const s = route[a.n]; a.tx = s.x + (a.n ? rand(-3, 3) : 0); a.ty = s.y; a.wait = night ? 4 : rand(s.wait * 0.7, s.wait * 1.3);
+    if (done && off && a.n !== home) { a.n = home; a.tx = route[home].x; a.ty = route[home].y; a.wait = 4; }      // (he does not finish his round first)
+    if (agentMove(a, dt, done && off ? 22 : speed || 16)) {
+      a.n = done ? home : (a.n + 1) % (off ? off.n : route.length);
+      const s = route[a.n]; a.tx = s.x + (a.n ? rand(-3, 3) : 0); a.ty = s.y; a.wait = done ? 4 : rand(s.wait * 0.7, s.wait * 1.3);
     }
     const s = route[a.n];
     if (s.gone && !a.moving) return a;                 // out of the gate on an errand
@@ -1234,9 +1240,10 @@ function drawYard(cv, T) {
   if (G.staff.faber) staffer('faber', { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c' }, [
     { x: 486, y: GY + 7, wait: 12, item: 'hammer', face: 1, pose: m => ({ swing: m.moving || night ? 0.9 : (T * 0.9 + 0.5) % 1 }) },      // (at night his hammer is down)
     gl >= 1 ? { x: 466, y: 158, wait: 4, item: 'sword', face: -1 } : { x: 300, y: GY + 12, wait: 3, item: 'sword' }], 13);
-  if (sky.night < 0.8 && !(wx.rain > 0.3)) staffer('sweeper', { tunic: '#8a7a5a', hair: '#3a2a1c' }, [
+  staffer('sweeper', { tunic: '#8a7a5a', hair: '#3a2a1c' }, [      // (he sweeps by day and in the dry, and goes out by the gate when he stops)
     { x: 40, y: GY + 14, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) }, { x: 112, y: GY + 15, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) },
-    { x: 164, y: GY + 13, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) }, { x: 84, y: GY + 16, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) }], 9);
+    { x: 164, y: GY + 13, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) }, { x: 84, y: GY + 16, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) },
+    { x: 537, y: GY + 2, wait: 4, item: 'broom', gone: true }], 9, { n: 4, now: wx.rain > 0.3 });
 
   // resting fighters fill their day: a nap in the shade, a drink at the baths, a word with a friend,
   // a look at the men training. At night they sleep by the brazier; in rain they keep under the eaves.

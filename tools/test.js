@@ -1237,6 +1237,28 @@ test('whoever is at a place by the hour is seen to go, and does not go out like 
   return gated + ' who are there by the hour, and ' + small + ' birds and creatures';
 });
 
+// The same in the town, in the yard and on the two maps. One who crosses a picture is there by the hour at which he
+// set out, and so gets across; one who works there goes off by a gate or in at a door; and on the map of the province,
+// where the people are a few dots high, they are lost in the dusk by degrees (the slate lays them on fainter: provRec.fade).
+test('in the town and on the maps nobody is put out by the hour either: he gets where he was going, goes in at a door, or is lost in the dusk', () => {
+  const places = read('js/places.js'), yard = read('js/yard.js'), town = read('js/village.js'), src = read('js/province.js');
+  assert(!/sky\.night > 0\.6 && i > 0/.test(places) && /walker: \(i, y, speed, o\) => \{[^\n]*yardSky\(T - /.test(places), 'a passer-by is there by the hour at which he came into the street');
+  assert((places.match(/cyc < 1 && yardSky\(T - cyc \* \d+\)\.night < /g) || []).length === 2, 'the dog and the children of a place the same');
+  assert(!/sky\.night < 0\.8[^\n]*staffer\('sweeper'/.test(yard) && /staffer\('sweeper'[\s\S]{0,900}gone: true/.test(yard), 'the sweeper of the yard goes out by the gate');
+  assert(/const abroad = TOWN_FOLK\[townSize\(\)\];/.test(town) && /vil\.dusk && !n\.home/.test(town) && /if \(n\.home\) n\.in = true;/.test(town), 'the townsfolk on the map of the town go in at a door');
+  assert(!/FOLK\[n\] && !lit/.test(src) && !/if \(!lit2\) \{ fig\(/.test(src) && /byDay\(\(\) => FOLK\[n\]\(x, y\)\)/.test(src), "a landmark's people are not put out when the lamps are lit");
+  const from = src.indexOf('const provRec = (() => {'), to = src.indexOf('const provAt = ');
+  assert(from > 0 && to > from, 'the slate is where it was');
+  const rec = new Function('prov', 'PROV', 'PROV_INK', src.slice(from, to) + '; return provRec;')({}, { FIG: 1, VW: 480, VH: 360 }, '#000');
+  const got = [], canvas = { globalAlpha: 1, fillStyle: '', fillRect() { got.push([this.fillStyle, +this.globalAlpha.toFixed(2)]); }, drawImage() {} };
+  rec.begin(); rec.at(10, 10); rec.R(8, 4, 2, 6, '#aa0000'); rec.fade(0.4); rec.at(30, 10); rec.R(28, 4, 2, 6, '#00aa00'); rec.fade(1); rec.at(50, 10); rec.R(48, 4, 2, 6, '#0000aa');
+  rec.paint(canvas, 0, 0, null);
+  assert(JSON.stringify(got) === JSON.stringify([['#aa0000', 1], ['#00aa00', 0.4], ['#0000aa', 1]]), 'what is drawn while the slate fades is laid on fainter, and nothing else is: ' + JSON.stringify(got));
+  rec.fade(0.2); rec.begin(); rec.at(10, 10); rec.R(8, 4, 2, 6, '#aa0000'); got.length = 0; rec.paint(canvas, 0, 0, null);
+  assert(got.length === 1 && got[0][1] === 1, 'a new frame begins with nothing fading: ' + JSON.stringify(got));
+  return 'passers-by, the sweeper, the townsfolk, and the slate of the province';
+});
+
 // The lanista marches with his men. If every man he has with him dies in a fight in the province, he does not come
 // home either: the house falls, and passes to an heir, as it does when it is empty or in debt. A fight that is lost
 // with a man left alive, or with the dead all on the other side, ends nothing.
