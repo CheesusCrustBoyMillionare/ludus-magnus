@@ -3403,6 +3403,25 @@ test('the province: clearings in the woods, where a rainbow can come down', () =
   for (const s of wildSites()) assert(!C.some(c => Math.hypot(c.x - s.x, c.y - s.y) < 25), 'none is cut where a place stands: ' + s.name);
   return C.length + ' clearings';
 }));
+test('the province: the wind leans the trees and nothing that stands firm beside them', () => {
+  const src = read('js/province.js');
+  assert(src.includes("if (firmK === 2) firmSet(x, y, w, h, 0); else { firmBuf.push(x, y, w, h);") && src.includes('if (firmFoot - firmTop >= 5)'), 'as the land is painted, what stands five dots tall is marked firm, and a tree painted over it unmarks it');
+  assert(src.includes('if (o.runs === undefined) o.runs = provRuns(prov.firm, x, y, w + 2, top + mid);'), 'a tree asks once what stands in the piece of land its lean would move');
+  assert(src.includes('if (prov.firm && provRuns(prov.firm, x, y, len, 1)) continue;'), 'the wind in the grass does not go over a pier or a wall');
+  const from = src.indexOf('function provRuns'), to = src.indexOf('function drawProvince');
+  assert(from > 0 && to > from, 'the runs can be found');
+  const ctx = { Math };
+  vm.createContext(ctx);
+  vm.runInContext('const WILD = { W: 20, H: 10 };\n' + src.slice(from, to) + '\nthis.provRuns = provRuns;', ctx);
+  const firm = new Uint8Array(200);
+  assert(ctx.provRuns(firm, 2, 2, 10, 4) === null && ctx.provRuns(null, 2, 2, 10, 4) === null, 'with nothing firm in it, the piece moves whole');
+  firm[3 * 20 + 6] = 1; firm[4 * 20 + 6] = 1;      // a pier, two dots tall, in the middle of the piece
+  const runs = ctx.provRuns(firm, 2, 2, 10, 4);
+  assert(runs && runs.length % 3 === 0, 'with a pier in it, the piece moves in runs');
+  for (let i = 0; i < runs.length; i += 3) for (let c = runs[i + 1]; c < runs[i + 2]; c++) assert(!firm[runs[i] * 20 + c], 'no run has a firm dot in it');
+  assert(JSON.stringify(Array.from(runs)) === JSON.stringify([2, 2, 12, 3, 2, 6, 3, 7, 12, 4, 2, 6, 4, 7, 12, 5, 2, 12]), 'the rows beside the pier are whole, and the rows it stands in are parted at it: ' + JSON.stringify(Array.from(runs)));
+  assert(ctx.provRuns(firm, 15, 0, 10, 20) === null, 'a piece that runs off the edge of the land is cut at the edge');
+});
 test('the province: the rainbow stands still, and the one at the end of it runs for the trees', () => {
   const src = read('js/province.js');
   assert(src.includes('prov.bow || (prov.bow = bowPlace(camX, camY))') && src.includes('} else prov.bow = null;'), 'the bow is placed once when it shows, and forgotten when it has gone');

@@ -49,7 +49,18 @@ function* provLandSteps(fresh, se) {
     r = ch(r, to[0]); g = ch(g, to[1]); b = ch(b, to[2]);
     return (seasonOf[c] = al === null ? '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1) : 'rgba(' + r + ',' + g + ',' + b + ',' + al + ')');
   };
-  const R = (x, y, w, h, c) => { if (solid && c[0] !== '#') return; ctx.fillStyle = se && !keep ? seasonal(c) : c; ctx.fillRect(x, y, w, h); };
+  // What stands, and is not a tree (fresh.firm: a mark to every dot of the land). The wind leans a tree by laying the
+  // head of it down again a dot to the east with the ground about it (drawProvince), and a pier of the aqueduct, a
+  // wall or a roof in that ground must not go with it. So while the things that stand are painted, from the back of
+  // the picture to the front, every dot is marked as anything but a tree is painted on it, and unmarked when a tree is
+  // painted over it. Only what stands is marked: a thing five dots tall or more. A bush, a stump, a log or a stone in
+  // the grass is ground to the wind, and so is whatever is laid as ground (flat: see where they are painted).
+  // (firmK: 0 nothing is being marked, 1 what is being painted may stand, 2 it is a tree. firmBuf: what one thing has
+  // painted, kept until it is all there and its height is known.)
+  const firm = fresh.firm = new Uint8Array(WILD.W * WILD.H), firmBuf = []; let firmK = 0, firmTop = 0, firmFoot = 0;
+  const firmSet = (x, y, w, h, v) => { const x0 = Math.max(0, Math.round(x)), x1 = Math.min(WILD.W, Math.round(x + w)), y1 = Math.min(WILD.H, Math.round(y + h)); if (x1 > x0) for (let r = Math.max(0, Math.round(y)); r < y1; r++) firm.fill(v, r * WILD.W + x0, r * WILD.W + x1); };
+  const R = (x, y, w, h, c) => { if (solid && c[0] !== '#') return; ctx.fillStyle = se && !keep ? seasonal(c) : c; ctx.fillRect(x, y, w, h);
+    if (firmK && !solid && c[0] === '#') { if (firmK === 2) firmSet(x, y, w, h, 0); else { firmBuf.push(x, y, w, h); if (y < firmTop) firmTop = y; if (y + h > firmFoot) firmFoot = y + h; } } };
   // What stands up tall enough to walk behind or under: an arch, the aqueduct, a tower, a great tree. Each is kept
   // with the line it stands on, so that the map can paint it again over a man who is north of that line
   // (drawProvince). Painted again it leaves out its shadow and anything else that is only a stain on the ground.
@@ -1174,7 +1185,8 @@ function* provLandSteps(fresh, se) {
   // a tree: its kind, its size, and a shade of its own
   const LEAF = { oak: ['#35602b', '#4c7f38', '#69a04a'], beech: ['#3f7032', '#5f9a46', '#7fb85a'], chestnut: ['#4a6a2a', '#7a9a3a', '#69a04a'], blossom: ['#4c7f38', '#69a04a', '#69a04a'],
     olive: ['#557a50', '#74986a', '#90b084'], yew: ['#21402a', '#2d5236', '#3a6442'], gold: ['#b0842a', '#d4a43a', '#ecc85c'], russet: ['#8f4422', '#b45f2c', '#cf8040'] };
-  const tree = (cx, cy, kind, sz, f) => {
+  const tree = (cx, cy, kind, sz, f) => { const stood = firmK; firmK = 2; try { treeOne(cx, cy, kind, sz, f); } finally { firmK = stood; } };      // (a tree, and nothing that stands firm: see firm)
+  const treeOne = (cx, cy, kind, sz, f) => {
     const C = c => tint(c, f * fresh2);
     // A tree is something to go behind. As it is painted it is kept, with the ground it covers, so that the map can paint
     // it again over whoever is north of the foot of it (provRec.paint): thinly, if that is the column or a roaming band,
@@ -1859,8 +1871,8 @@ function* provLandSteps(fresh, se) {
       const x = tx * 10, y = ty * 10;
       if (marks.some(m => Math.hypot(m.x - x, m.y - y) < 110)) return false;
       marks.push({ x, y, r, name });
-      feats.push({ y: y - 61, d: () => setting(x, y, r, name, seed) });      // the country round it, before the place and its trees
-      feats.push({ y: y - 60, d: () => apron(x, y, r, name, tx, ty) });
+      feats.push({ y: y - 61, flat: true, d: () => setting(x, y, r, name, seed) });      // the country round it, before the place and its trees
+      feats.push({ y: y - 60, flat: true, d: () => apron(x, y, r, name, tx, ty) });
       const dr = DRESS[name] || {}, d2 = GREATER[name] || {}, whole = () => { if (d2.u) d2.u(x, y); if (dr.u) dr.u(x, y); draw(x, y); if (dr.o) dr.o(x, y); if (d2.o) d2.o(x, y); lmWeather(x, y, r, seed); if (AVENUE[name]) AVENUE[name](x, y);
         for (let q = 0; q < 14; q++) { const px = x - 4 + Math.floor(lmV(q, 400 + seed) * (r * 2 + 8)), py = y + 12 + Math.floor(lmV(q, 401 + seed) * 8); if (at(Math.floor(px / 10), Math.floor(py / 10)) === T_WATER) R(px, py, 1, 2 + Math.floor(lmV(q, 402 + seed) * 2), q % 3 ? 'rgba(236,230,214,.2)' : 'rgba(30,50,70,.18)'); } };      // and where it stands over water, itself again in it, broken      // what lies under it, the thing itself, and what was added to it since
       feats.push({ y: y + 10, d: whole });
@@ -2207,8 +2219,8 @@ function* provLandSteps(fresh, se) {
       marks.push({ x, y, r: 12, name, dw: true, fl: flip });
       const P = (px, py, w, hh, c) => R(flip ? 2 * x + 24 - px - w : px, py, w, hh, c), v = q => wildHash(seed, q, 1113);
       P.at = px => flip ? 2 * x + 24 - px : px;
-      feats.push({ y: y - 61, d: () => setting(x, y, 12, name, seed) });
-      feats.push({ y: y - 60, d: () => apron(x, y, 12, name, tx, ty) });      // a path worn from its door to the nearest road
+      feats.push({ y: y - 61, flat: true, d: () => setting(x, y, 12, name, seed) });
+      feats.push({ y: y - 60, flat: true, d: () => apron(x, y, 12, name, tx, ty) });      // a path worn from its door to the nearest road
       mirrors.push({ x0: x - 12, x1: x + 36, y0: y - 12, base: y + 10, wide: true, d: () => draw(x, y, P, v) });      // (what stands by the house is seen in the water with it: a mill's wheel, a kiln, nets on their poles. The house itself is not painted a second time: see cot.)
       { const regD = wildRegion(x, y), wet2 = regD === 'Blackmere' || at(tx, ty) === T_SAND, hill2 = at(tx, ty) === T_HILL, encl = v(74), nt = wet2 ? 0 : 1 + Math.floor(v(75) * 3);
         // an orchard tree or two behind it, of whatever grows there
@@ -2426,7 +2438,7 @@ function* provLandSteps(fresh, se) {
       { let any = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) any |= 1 << blightAt(tx + dx, ty + dy);      // a burn, a windfall or drowned ground, here or beside here: laid as a blot, not as a square (softIn, poolIn)
         if (any & 2) feats.push({ y: y - 14, d: () => softIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 1, '34,26,20', 0.42, 1974) });
         if (any & 4) feats.push({ y: y - 14, d: () => softIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 2, '120,110,60', 0.18, 1975) });
-        if (any & 8) feats.push({ y: y - 14, d: () => poolIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 3, ['#34504a', '#3d5a52', '#4f7470'], 1976) }); }
+        if (any & 8) feats.push({ flat: true, y: y - 14, d: () => poolIn(x, y, tx, ty, (ax, ay) => blightAt(ax, ay) === 3, ['#34504a', '#3d5a52', '#4f7470'], 1976) }); }
       { let lit = false; for (let dy = -1; dy <= 1 && !lit; dy++) for (let dx = -1; dx <= 1; dx++) if (openAt(tx + dx, ty + dy)) { lit = true; break; }      // light on the floor of the wood, here or beside here: the same way
         if (lit) feats.push({ y: y - 14, d: () => softIn(x, y, tx, ty, openAt, '240,240,170', 0.07, 1977) }); }
       if (glade) {                               // a clearing: stumps, a log, toadstools, sun on the grass
@@ -2445,7 +2457,7 @@ function* provLandSteps(fresh, se) {
       const age = wildNoise(tx / 7, ty / 7, 872), turn = wildNoise(tx / 11, ty / 11, 873), blight = wildNoise(tx / 5, ty / 5, 874), thin = wildNoise(tx / 6, ty / 6, 875);
       if (!edge && blight < WOOD.blight) {
         const what = reg === 'Blackmere' ? 'drowned' : wildNoise(tx / 22, ty / 22, 877) > 0.5 ? 'burnt' : 'blown', c1 = h(tx, ty, 886), c2 = h(tx, ty, 887);
-        feats.push({ y: y - 14, d: () => {      // (the burn itself, the standing water and the litter of the windfall are laid already: above)
+        feats.push({ flat: true, y: y - 14, d: () => {      // (the burn itself, the standing water and the litter of the windfall are laid already: above)
           if (what === 'burnt') { for (let q = 0; q < 3; q++) R(x + Math.floor(h(tx, ty, 888 + q) * 9), y + Math.floor(h(tx, ty, 891 + q) * 9), 2, 1, q % 2 ? '#1e1a16' : '#8a8478'); }
           else if (what === 'drowned') R(x + 3 + Math.floor(c1 * 3), y + 4 + Math.floor(c2 * 2), 3, 1, '#7a9a98');
         } });
@@ -2490,7 +2502,7 @@ function* provLandSteps(fresh, se) {
       }
       if (edge && a > 0.45) {                    // along the wood's edge: bramble, fern, a felled strip, thorn in blossom, flowers at its foot, or plain brush
         const ez = zq(wildNoise(tx / 6, ty / 6, 1130), 6), e1 = h(tx, ty, 1131), e2 = h(tx, ty, 1132), bx = x + 1 + Math.floor(b * 5);
-        feats.push({ y: y + 9, d: () => {
+        feats.push({ flat: true, y: y + 9, d: () => {
           if (ez === 0) { R(bx - 1, y + 9, 7, 1, 'rgba(0,0,0,.16)'); R(bx - 1, y + 6, 6, 3, '#35542c'); R(bx, y + 5, 4, 1, '#3f6a34'); R(bx - 1, y + 6, 2, 1, '#4c7f38'); for (let q = 0; q < 3; q++) R(bx + Math.floor(h(tx, ty, 1133 + q) * 5), y + 6 + (q % 2), 1, 1, q % 2 ? '#2a1a3a' : '#7a2a4a'); }
           else if (ez === 1) for (let q = 0; q < 3 + Math.floor(e1 * 3); q++) { const fx = x + Math.floor(h(tx, ty, 1133 + q) * 9), fy = y + 5 + Math.floor(h(tx, ty, 1139 + q) * 4); R(fx, fy, 1, 2, '#4f8a3a'); R(fx - 1, fy - 1, 1, 1, '#6faa4e'); R(fx + 1, fy - 1, 1, 1, '#6faa4e'); }
           else if (ez === 2) { if (e1 > 0.5) { R(bx, y + 6, 2, 3, '#6b4f2c'); R(bx, y + 6, 2, 1, '#c9a763'); if (e2 > 0.5) { R(bx + 4, y + 7, 2, 2, '#6b4f2c'); R(bx + 4, y + 7, 2, 1, '#c9a763'); } } else { R(bx - 1, y + 7, 7, 2, '#7a5a34'); R(bx, y + 5, 5, 2, '#8a6a3a'); for (let q = 0; q < 3; q++) R(bx + q * 2, y + 7, 1, 1, '#c9a763'); R(bx - 1, y + 9, 8, 1, 'rgba(0,0,0,.16)'); } }
@@ -2504,7 +2516,7 @@ function* provLandSteps(fresh, se) {
       // the rock of its country; and near a border, something of the rock of the country over it, so that brown mountains do not stand hard against grey ones
       const rock = blendOver(tx, ty, (qx, qy) => { const rg = REG_NAMES[regT[qy * TW + qx]]; return rg === 'The High Fells' ? ['#a2aab4', '#646c78', '#7d8692'] : rg === 'The Quarry Hills' ? ['#d2cbb6', '#8f8876', '#b3ac98'] : rg === 'The Barrow Downs' ? ['#8c8676', '#4f4a3c', '#6d6858'] : ['#aaa496', '#6b665c', '#8a8478']; });
       // scree and broken rock on the ground between
-      feats.push({ y: y, d: () => {
+      feats.push({ flat: true, y: y, d: () => {
         for (let q = 0; q < 2; q++) R(x + Math.floor(h(tx, ty, 81 + q) * 8), y + Math.floor(h(tx, ty, 84 + q) * 8), 2 + (q % 2), 1, q % 2 ? rock[2] : tint(rock[2], 1.12));      // (two marks and not three, in the middle tone of the rock: the ground among the peaks was all speckle)
         if (d >= 2) {                           // the high valleys: snow lying, a tarn, pines, a great boulder
           const g = h(tx, ty, 1025), g2 = h(tx, ty, 1026), cold = reg === 'The High Fells' || north(tx, ty) > 0.62;
@@ -2649,8 +2661,8 @@ function* provLandSteps(fresh, se) {
       if (rz === 0) { if ((tx + ty) % 2 === 0) { const kind = reg === 'The Home Fields' || reg === 'The Long Meadows' ? 'poplar' : reg === 'The Salt Shore' || reg === 'The Quarry Hills' ? 'cypress' : species(tx, ty, reg, r2), cx = x + (side === 'w' ? 2 : side === 'e' ? 7 : 4 + Math.floor(r1 * 2)), cy = y + (side === 'n' ? 4 : side === 's' ? 8 : 5 + Math.floor(r1 * 2)); feats.push({ y: cy, d: () => tree(cx, cy, kind === 'dead' ? 'oak' : kind, 3, 0.94 + r1 * 0.14) }); } continue; }
       if (rz === 1 && r1 > 0.12) { feats.push({ y: y + (side === 's' ? 9 : 3), d: () => band(3, (bx, by, bw, bh) => { R(bx, by, bw, bh, r2 > 0.5 ? '#4f7038' : '#5a7a3c'); if (along) { R(bx, by, bw, 1, '#6f9648'); R(bx, by + bh, bw, 1, 'rgba(0,0,0,.16)'); R(bx + Math.floor(r1 * 8), by + 1, 1, 1, r2 > 0.6 ? '#f4f4f0' : '#c23b2e'); } else { R(bx, by, 1, bh, '#6f9648'); R(bx + 1, by + Math.floor(r1 * 8), 1, 1, r2 > 0.6 ? '#f4f4f0' : '#c23b2e'); } }) }); continue; }      // a hedge, in flower or in berry, with a gap now and then
       if (rz === 2 && r1 > 0.1) { feats.push({ y: y + (side === 's' ? 9 : 3), d: () => band(2, (bx, by, bw, bh) => { R(bx, by, bw, bh, '#a8a090'); if (along) { R(bx, by, bw, 1, '#c8c2b2'); for (let i = 1; i < 10; i += 3) R(bx + i + (ty % 2), by + 1, 1, 1, '#7d7668'); R(bx, by + bh, bw, 1, 'rgba(0,0,0,.18)'); } else { R(bx, by, 1, bh, '#c8c2b2'); for (let i = 1; i < 10; i += 3) R(bx + 1, by + i + (tx % 2), 1, 1, '#7d7668'); } if (r1 < 0.2) R(bx + (along ? 4 : -1), by + (along ? 2 : 4), 2, 1, '#a8a090'); }) }); continue; }      // a wall of field stones, a stone or two fallen from it
-      if (rz === 3) { feats.push({ y: y, d: () => band(2, (bx, by, bw, bh) => { R(bx, by, bw, bh, 'rgba(40,60,50,.35)'); if (along) R(bx + Math.floor(r1 * 5), by, 4, 1, '#6fa8c8'); else R(bx, by + Math.floor(r1 * 5), 1, 4, '#6fa8c8'); if (r2 > 0.6) { R(bx + (along ? Math.floor(r2 * 9) : 0), by + (along ? -2 : Math.floor(r2 * 7)), 1, 3, '#8a9a4a'); } }) }); continue; }      // a ditch, water standing in it
-      if (rz === 4) { const fc = reg === 'The Long Meadows' ? ['#f2e6a0', '#f4f4f0'] : reg === 'Greywood' ? ['#b9a0e0', '#f4f4f0'] : reg === 'The Salt Shore' ? ['#e8a0c0', '#f4f4f0'] : ['#c23b2e', '#6f80d8']; feats.push({ y: y, d: () => band(4, (bx, by, bw, bh) => { for (let q = 0; q < 6; q++) R(bx + Math.floor(h(tx, ty, 1093 + q) * bw), by + Math.floor(h(tx, ty, 1099 + q) * bh), 1, 1, fc[q % 2]); R(bx + Math.floor(r1 * (bw - 1)), by + Math.floor(r2 * (bh - 2)), 1, 2, '#93b055'); }) }); continue; }      // a verge left to flower
+      if (rz === 3) { feats.push({ flat: true, y: y, d: () => band(2, (bx, by, bw, bh) => { R(bx, by, bw, bh, 'rgba(40,60,50,.35)'); if (along) R(bx + Math.floor(r1 * 5), by, 4, 1, '#6fa8c8'); else R(bx, by + Math.floor(r1 * 5), 1, 4, '#6fa8c8'); if (r2 > 0.6) { R(bx + (along ? Math.floor(r2 * 9) : 0), by + (along ? -2 : Math.floor(r2 * 7)), 1, 3, '#8a9a4a'); } }) }); continue; }      // a ditch, water standing in it
+      if (rz === 4) { const fc = reg === 'The Long Meadows' ? ['#f2e6a0', '#f4f4f0'] : reg === 'Greywood' ? ['#b9a0e0', '#f4f4f0'] : reg === 'The Salt Shore' ? ['#e8a0c0', '#f4f4f0'] : ['#c23b2e', '#6f80d8']; feats.push({ flat: true, y: y, d: () => band(4, (bx, by, bw, bh) => { for (let q = 0; q < 6; q++) R(bx + Math.floor(h(tx, ty, 1093 + q) * bw), by + Math.floor(h(tx, ty, 1099 + q) * bh), 1, 1, fc[q % 2]); R(bx + Math.floor(r1 * (bw - 1)), by + Math.floor(r2 * (bh - 2)), 1, 2, '#93b055'); }) }); continue; }      // a verge left to flower
       if (rz === 5) { feats.push({ y: y + (side === 's' ? 9 : 3), d: () => band(3, (bx, by, bw, bh) => { if (along) { R(bx, by + 1, bw, 1, '#8a6a3a'); for (let i = 1; i < 10; i += 4) { R(bx + i, by, 1, 3, '#6b4f2c'); } if (r1 < 0.15) R(bx + 3, by + 1, 4, 1, col(k, tx, ty)); } else { R(bx + 1, by, 1, bh, '#8a6a3a'); for (let i = 1; i < 10; i += 4) R(bx, by + i, 3, 1, '#6b4f2c'); } }) }); continue; }      // posts and a rail, a rail down here and there
     }
     const dFor = nearKind(tx, ty, T_FOREST), dHill = nearKind(tx, ty, T_HILL), dMarsh = nearKind(tx, ty, T_MARSH), dSand = nearKind(tx, ty, T_SAND);
@@ -2662,19 +2674,22 @@ function* provLandSteps(fresh, se) {
       const pal = reg === 'The Quarry Hills' ? ['#b9b083', '#cfc79c', '#8d8660'] : reg === 'The High Fells' ? ['#8f9a78', '#a6b08e', '#6c765a'] : reg === 'The Barrow Downs' ? ['#86a05a', '#9ab56c', '#64803f'] : ['#a3a866', '#b9be7c', '#7f8548'];
       const rx = 3 + Math.floor(e2 * (dHill === 1 ? 5 : 3)), ry = Math.max(2, Math.round(rx * 0.55)), cx = x + Math.floor(e3 * 10), cy = y + 3 + Math.floor(e2 * 7), t = tone(tx, ty);
       const gcol = col(k, tx, ty);
-      feats.push({ y: cy - 6, d: () => hillMound(cx, cy, rx + 1, ry + 1, 0, pal, null, t, gcol) });
+      feats.push({ flat: true, y: cy - 6, d: () => hillMound(cx, cy, rx + 1, ry + 1, 0, pal, null, t, gcol) });
     } else if (dMarsh && e1 < (dMarsh === 1 ? 0.55 : 0.2)) {     // wet ground at the marsh's edge
-      feats.push({ y: y, d: () => {
+      feats.push({ flat: true, y: y, d: () => {
         if (e2 > 0.5) { const pw = 3 + Math.floor(e3 * 4), px = x + Math.floor(e2 * (10 - pw)); R(px, y + 5, pw, 2, '#3d5a52'); R(px + 1, y + 4, Math.max(1, pw - 2), 1, '#3d5a52'); R(px + 1, y + 5, Math.max(1, pw - 2), 1, '#587a78'); }
         for (let q = 0, n = 1 + Math.floor(e3 * 3); q < n; q++) { const rx0 = x + Math.floor(h(tx, ty, 825 + q) * 10), ry0 = y + 1 + Math.floor(h(tx, ty, 828 + q) * 5); R(rx0, ry0, 1, 3 + (q % 2), q % 2 ? '#8a9a4a' : '#9aaa5a'); if (q === 0) R(rx0, ry0 - 1, 1, 2, '#6b4a2a'); }
       } });
     } else if (dSand === 1 && e1 < 0.5) {                        // sand blown in over the grass
-      feats.push({ y: y, d: () => { for (let q = 0, n = 2 + Math.floor(e2 * 3); q < n; q++) { const sw = 2 + Math.floor(h(tx, ty, 831 + q) * 4); R(x + Math.floor(h(tx, ty, 834 + q) * (10 - sw)), y + 1 + Math.floor(h(tx, ty, 837 + q) * 8), sw, 1 + (q % 2), q % 2 ? '#d8c48a' : '#cdb97e'); } if (e3 > 0.6) { R(x + 4, y + 3, 1, 3, '#9aa860'); R(x + 5, y + 2, 1, 1, '#aab870'); } } });
+      feats.push({ flat: true, y: y, d: () => { for (let q = 0, n = 2 + Math.floor(e2 * 3); q < n; q++) { const sw = 2 + Math.floor(h(tx, ty, 831 + q) * 4); R(x + Math.floor(h(tx, ty, 834 + q) * (10 - sw)), y + 1 + Math.floor(h(tx, ty, 837 + q) * 8), sw, 1 + (q % 2), q % 2 ? '#d8c48a' : '#cdb97e'); } if (e3 > 0.6) { R(x + 4, y + 3, 1, 3, '#9aa860'); R(x + 5, y + 2, 1, 1, '#aab870'); } } });
     }
   } }
   yield;
   feats.sort((p1, p2) => p1.y - p2.y);
-  { let n = 0; for (const ft of feats) { ft.d(); if (!(++n & 31)) yield; } }
+  { let n = 0; for (const ft of feats) {
+    firmK = ft.flat ? 0 : 1; firmBuf.length = 0; firmTop = 1e9; firmFoot = -1e9; ft.d(); firmK = 0;      // (flat: ground, or what grows low on it)
+    if (firmFoot - firmTop >= 5) for (let i = 0; i < firmBuf.length; i += 4) firmSet(firmBuf[i], firmBuf[i + 1], firmBuf[i + 2], firmBuf[i + 3], 1);
+    if (!(++n & 31)) yield; } }
   // An old wood, gone grey: a haze over Greywood's trees. It thins out where the wood ends and where the country ends,
   // a little at a time (see shareOf), and stops at the side of a square on neither. (It lies a little above the ground
   // the trees stand on, which is where their heads are.)
@@ -6061,6 +6076,19 @@ function provMovers(ctx, T, R, inView) {
   for (const f of folk) { provAt(f.x, f.y, f.wide, 'ink').folk = true; const gk = gateEnter(ctx, f.x, f.y); if (gk >= 0) { f.draw(); gateLeave(ctx, gk); } }      // (its cart is of a size with its men)
   if (prov.dry && prov.moving && tr.length > 3 && wildTile(cart.x, cart.y) === T_ROAD) { const ux = cart.x - F.x, uy = cart.y - F.y, n = Math.hypot(ux, uy) || 1; provDust(R, off => ({ x: cart.x - ux / n * off, y: cart.y - uy / n * off }), 8, T, 1); }      // the column's own, behind its cart
 }
+// The runs of a piece of the land that the wind may move: in each row of it, every stretch of dots with nothing firm
+// in it (firm: see provLandSteps), as the row, where the stretch begins and where it ends, three numbers to each. Null
+// when nothing in the piece is firm, which is nearly always, and the piece can be moved whole.
+function provRuns(firm, x, y, w, h) {
+  if (!firm) return null;
+  const x0 = Math.max(0, x), x1 = Math.min(WILD.W, x + w), y0 = Math.max(0, y), y1 = Math.min(WILD.H, y + h);
+  let any = false;
+  for (let r = y0; r < y1 && !any; r++) for (let c = x0; c < x1; c++) if (firm[r * WILD.W + c]) { any = true; break; }
+  if (!any) return null;
+  const runs = [];
+  for (let r = y0; r < y1; r++) for (let c = x0, from = -1; c <= x1; c++) { const f = c === x1 || firm[r * WILD.W + c]; if (!f && from < 0) from = c; else if (f && from >= 0) { if (c - from > 1) runs.push(r, from, c); from = -1; } }
+  return runs;
+}
 function drawProvince(cv, T) {
   provLandAhead();      // (the season may have turned: the land is painted again for it, behind this one)
   (prov.lit || (prov.lit = [])).length = 0;      // the lights of this frame: see provNight
@@ -6080,15 +6108,19 @@ function drawProvince(cv, T) {
   // The wind in the trees. Where it is blowing (provWind) the head of every tree leans a dot downwind, two in a gale,
   // and comes back when the gust has gone by; at the edge of a gust it shivers. It is done with the land as it was
   // painted: the top of the tree, with the ground about it, is laid down again a dot to the east, and the eye takes
-  // that for the tree giving. The trunk stays where it is.
+  // that for the tree giving. The trunk stays where it is. Nothing else that stands goes with it: where a pier, a wall
+  // or a roof is in that piece of the land (prov.firm), only the runs of leaf and ground between them are moved, each
+  // within itself (provRuns).
   if (prov.overs) { const land = provLand(), gust = wx.gust || 0, x1 = camX + PROV.VW + 4, y1 = camY + PROV.VH + 2;
     for (const o of prov.overs) {
       if (!o.tree || o.x1 < camX - 4 || o.x0 > x1 || o.base < camY - 2 || o.y0 > y1) continue;
       const g = provWind(o.x0, o.base, T, gust); if (g <= 0.12) continue;
       const lean = g > 0.75 && gust > 0.3 ? 2 : g > 0.4 || Math.sin(T * 8 + o.x0 * 1.3) > 0 ? 1 : 0; if (!lean) continue;
       const h = o.base - o.y0, top = Math.max(2, Math.round(h * 0.55)), x = o.x0 - 2, w = o.x1 - o.x0 + 4, y = o.y0 - 1;
-      ctx.drawImage(land, x, y, w, top, x + lean, y, w, top);
-      if (lean > 1) { const mid = Math.max(1, Math.round(h * 0.2)); ctx.drawImage(land, x, y + top, w, mid, x + 1, y + top, w, mid); }
+      const mid = Math.max(1, Math.round(h * 0.2));
+      if (o.runs === undefined) o.runs = provRuns(prov.firm, x, y, w + 2, top + mid);
+      if (!o.runs) { ctx.drawImage(land, x, y, w, top, x + lean, y, w, top); if (lean > 1) ctx.drawImage(land, x, y + top, w, mid, x + 1, y + top, w, mid); continue; }
+      for (let i = 0, q = o.runs; i < q.length; i += 3) { const d = q[i] < y + top ? lean : lean > 1 ? 1 : 0, n = Math.min(q[i + 2] - d, x + w) - q[i + 1]; if (d && n > 0) ctx.drawImage(land, q[i + 1], q[i], n, 1, q[i + 1] + d, q[i], n, 1); }
     } }
   // When the season turns, the land that was shows a few moments longer and the new one comes up through it.
   if (prov.landWas) { const k = (performance.now() - prov.landTurn) / SEASON_TURN;
@@ -6134,7 +6166,8 @@ function drawProvince(cv, T) {
         if (y % 5 < 4) { ctx.globalAlpha = Math.round(g * 0.4 * 16) / 16; R(xs, y + 1, 5, 1, cn > 1 ? '#8f7a30' : '#5a7a34'); } continue; }
       if (hs > 0.5) continue;
       const kk = wildTile(x, y); if ((kk !== T_MEADOW && kk !== T_GRASS) || !wildSeen(x, y)) continue;
-      ctx.globalAlpha = Math.round(g * (kk === T_MEADOW ? 0.34 : 0.24) * 16) / 16; R(x, y, 4 + Math.floor(hs * 6), 1, '#fffbd6');
+      const len = 4 + Math.floor(hs * 6); if (prov.firm && provRuns(prov.firm, x, y, len, 1)) continue;      // (nor over a pier or a wall that stands in the grass)
+      ctx.globalAlpha = Math.round(g * (kk === T_MEADOW ? 0.34 : 0.24) * 16) / 16; R(x, y, len, 1, '#fffbd6');
     }
     ctx.globalAlpha = 1; }
   // The river runs. Along every stretch of it light moves on the water the way the current goes, down from the fells to
