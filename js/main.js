@@ -988,7 +988,7 @@ function todayNote(g) {
 }
 
 // The school at a glance, and one order for everybody.
-const RSORTS = [['cells', 'by cell'], ['power', 'by power'], ['ready', 'by readiness']];
+const RSORTS = [['cells', 'by arrival'], ['power', 'by power'], ['ready', 'by readiness']];
 function rosterSorted() {
   const r = [...G.roster], fit = g => (canFight(g) ? 2 : g.away ? 0 : 1) + g.hp / maxHp(g) - g.fatigue / 200;
   if (ui.rsort === 'power') r.sort((a, b) => rating(b) - rating(a));
@@ -1006,7 +1006,7 @@ function schoolBar() {
   return `<div class="panel schoolbar">
     <div class="tally">${bit(fit, 'fit to fight', 'good', 'Uninjured, here, and not yet fought this week.') || '<span class="bad">No one fit to fight</span>'}${bit(hurt, 'injured', 'bad', 'Resting until they heal. An infirmary and a medicus shorten it.')}${bit(spent, 'exhausted', 'bad', TIPS.exhausted)}${bit(away, 'away', 'gold', TIPS.away)}${bit(idle, 'idle', 'bad', 'Resting although healthy and not tired: a week of training wasted.')}
       <span${tip('Food for every man here, and the wages of your household, each week.')}>upkeep <b class="num">${upkeep()}</b> a week</span></div>
-    <button class="mini" data-act="rsort"${tip('Change the order of the list: by cell, strongest first, or readiest to fight first.')}>${RSORTS.find(s => s[0] === (ui.rsort || 'cells'))[1]}</button>
+    <button class="mini" data-act="rsort"${tip('Change the order of the list: by arrival, strongest first, or readiest to fight first.')}>${RSORTS.find(s => s[0] === (ui.rsort || 'cells'))[1]}</button>
     <div class="acts mini"><span class="lbl">Everyone</span>${all}</div>
   </div>`;
 }
