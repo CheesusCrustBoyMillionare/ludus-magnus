@@ -1293,6 +1293,22 @@ test('the bee garden is first seen on a fair evening, and watching the sun go do
   return 'hour ' + BEE_HOUR + ', sunset ' + BEE_SUNSET;
 }));
 
+// The map of the province is painted a piece at a time, and part of the way through it asks where every site is, and
+// some sites are at landmarks, whose places are the map's to give. That asking once began the painting again from
+// nothing, and was let off only where the whole thing took under a second: on a slower machine a campaign left out in
+// the province hung the page as it opened. (The clock here is made to run two seconds at every look, as on such a machine.)
+test('the province map is painted once however long it takes: asked where the landmarks are while it is at work, it is not begun again', () => drawingGame()(function () {
+  newGame(); wildMap();
+  let begun = 0; const real = provLandSteps, now = Date.now; let skew = 0;
+  provLandSteps = function (fresh, se) { if (++begun > 3) throw new Error('begun again'); return real(fresh, se); };
+  Date.now = () => now() + (skew += 2000);
+  let spots;
+  try { spots = landmarkSpots(); } finally { Date.now = now; provLandSteps = real; }
+  assert(begun === 1, 'the painting of the province was begun ' + begun + ' times');
+  assert(prov.land && prov.marks && prov.marks.length, 'the province was not painted');
+  assert(LANDMARKS.every(n => spots[n]) && landmarkSpots() === spots, 'the landmarks were not given their places on the map for good');
+}));
+
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; wildPacks();

@@ -2348,6 +2348,11 @@ function* provLandSteps(fresh, se) {
   }
   for (const [k, now] of laterRoad) L.t[k] = now;      // the mill road, back where it runs
   fresh.marks = marks;
+  // The landmarks stand where they will stand, and are told at once to whoever asks (landmarkSpots, in wilds.js). The
+  // fishing places below ask where every site is, and some sites are at landmarks: left to ask for the finished land,
+  // that asking began the painting again from nothing while this one was still at work, and on a machine that took
+  // more than a second to come back to this line it was begun again for ever, and the page never came up.
+  if (!prov.marks) prov.marks = marks;
   // each road, as the run of its own tiles from one end to the other, so that travellers keep to it
   const wayOf = poly => {
     const pts = [];
@@ -2870,9 +2875,12 @@ function* provLandSteps(fresh, se) {
 // (For the season it is: and when the season turns the land is out of date, and is painted again behind what is showing.)
 const provLandStale = () => !prov.land || prov.landSe !== sceneSeason();
 function provLandStep() {
+  if (prov.stepping) throw new Error('the land is asked for by its own painting');      // (what is being painted is left to go on: it is not thrown away and begun again)
   const it = prov.making || (prov.making = provLandSteps({}, sceneSeason()));
   let r;
+  prov.stepping = true;
   try { r = it.next(); } catch (e) { prov.making = null; throw e; }      // begun again from nothing, if it is asked for again
+  finally { prov.stepping = false; }
   if (r.done) {
     prov.making = null;
     // (The land of the season before is kept a few moments, and the new comes up through it: see drawProvince.)
