@@ -123,7 +123,7 @@ function createBattle(teamA, teamB, opts) {
     towel: false, lastDown: null, finish: null,
     // hands: the player is fighting as one of his own men, with his own hands; me: which man; inp: what his hands are
     // doing just now (handDown, handUp, handMove); take: that man is out of it, and the fight waits to be told who is next
-    hands: !!opts.hands, me: null, take: null, inp: { mx: 0, my: 0, strike: false, guard: false, hitT: 0, sideT: 0, cast: -1, castT: 0 },
+    hands: !!opts.hands, me: null, take: null, inp: { mx: 0, my: 0, strike: false, guard: false, hitT: 0, sideT: 0, shoveT: 0, cast: -1, castT: 0 },
     wild: opts.wild || null,                                     // a fight outside the walls: what stands behind it
     field: opts.wild ? { x0: 12, x1: 201, y0: 42, y1: 113, wild: true } : ARENA,
   };
@@ -468,6 +468,7 @@ function resolveAttack(B, a, d, o) {
   if (!d.g.beast && d.g.traits.includes('rooted')) d.kx *= 0.5;      // (the one man who is not moved: see TRAITS.rooted)
   d.stun = Math.max(o.stun || 0, blocked ? 0.05 : 0.15) * (1 - d.stunRes);
   if (d.state === 'windup' && (o.stun || (crit && d.t <= armTime(d)))) { d.state = 'ready'; d.move = null; d.cd = BROKEN - d.atkTime * GATHER; }      // (his blow is broken: by a stun whenever it comes, by a crit once his arm is on its way)
+  if (d.heft > 0 && !blocked) { d.heft = 0; d.state = 'ready'; d.move = null; d.cd = BROKEN; fxText(B, d, 'broken', '#cfc6b4'); }      // (the blow the player's man was gathering is knocked out of him)
   B.exc += (dmg / 220 + (crit ? 0.06 : 0) + (o.ability ? 0.02 : 0)) * a.show;
   B.shake = Math.max(B.shake, crit ? 2 : 0.8);
   const heavy = clamp(dmg / d.maxHp / 0.2, 0, 1);            // how much of him it took, a fifth of his health counting as all of it
@@ -704,7 +705,7 @@ function walkBy(f, ux, uy, mult, dt) {
 const WIND_UP = 0.225, RECOVER = 0.775, GATHER = 0.075;
 const ABIL_RECOVER = 0.45, FEINT_OPEN = 0.9, BROKEN = 0.3, RIPOSTE = 0.1, STEP_IN = 1;
 // (head: how much of the making is done already. swingN: which of his two blows this is, sprPose. dodged: nobody has stepped out of it yet.)
-function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.dodged = null; f.opened = null; }
+function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.dodged = null; f.opened = null; f.heft = 0; }
 // How much of his gathering he has done before he begins: as long as he has stood ready, less the moment it took to see that he was.
 function gathered(f, dt) { return clamp(-f.cd - dt, 0, f.atkTime * GATHER); }
 // How long before his blow lands his arm goes: the making of it, less the gathering.
@@ -779,6 +780,22 @@ const PRESS_KEEP = 1.2, BREAK_OFF = 0.28, LUNGE = 16;
 // after it is asked for and he strikes no oftener: HERO_WIND of his time, where another's is WIND_UP, and the rest of
 // it coming back. And while he makes it his feet are still his own, at WIND_FEET of his pace.
 const HERO_WIND = 0.15, WIND_FEET = 0.4;
+// A heavy blow. The strike button still held down when his blow is made, he does not let it go: he gathers it
+// (f.heft, from nothing to 1), for as long as HEAVY_TIME of his time, and it goes when the button is let go or the
+// gathering is full. It is as much harder as it was gathered, up to HEAVY_DMG, and he is as much longer coming back from it,
+// up to HEAVY_REST of his time: so that blow for blow, gathering gives less in a second than striking. What it buys is
+// in the full one: no shield turns it, and it throws the man HEAVY_KB, which near the wall is onto the wall.
+// While he gathers he may still break it off for his guard or a step; and a blow that lands on him breaks it for him.
+// (tools/hands.js, a thousand fights each: the man who only walks in wins 44 in a hundred holding the button down and
+// 40 touching it, where a man fighting for himself wins 48; the careful player wins 90 gathering every blow and 92
+// gathering none, and 93 shoving whenever he can. Neither is a way to win by itself: they are for the shield and the wall.)
+const HEAVY_TIME = 0.45, HEAVY_DMG = 1.5, HEAVY_REST = 0.25, HEAVY_KB = 70;
+// A shove, with his shield or his shoulder (E, or the strike button from behind his guard). It hurts nobody. The man
+// within SHOVE_REACH of him is thrown back SHOVE_KB, more by SHOVE_STR for each point of Strength he has over him and
+// by SHOVE_SHIELD if he carries a shield, between SHOVE_MIN and SHOVE_MAX (a beast only SHOVE_BEAST of that): onto
+// the wall, if the wall is near. The man is off his balance for SHOVE_OPEN seconds, as after a feint he believed.
+// His own arm is SHOVE_ARM of his time making ready again, and it is SHOVE_REST seconds before he has another shove in him.
+const SHOVE_REACH = 17, SHOVE_KB = 55, SHOVE_STR = 2, SHOVE_SHIELD = 10, SHOVE_MIN = 30, SHOVE_MAX = 90, SHOVE_BEAST = 0.4, SHOVE_OPEN = 0.8, SHOVE_STUN = 0.2, SHOVE_ARM = 0.3, SHOVE_REST = 4, SHOVE_KEEP = 0.5;
 // A step aside takes him clear of a blow that is no more than STEP_AHEAD seconds from landing. Taken sooner than
 // that it is only as good as the STEP_SAFE seconds it lasts and the ground it covers.
 const STEP_AHEAD = 0.2;
@@ -794,7 +811,7 @@ const maySwap = B => !!(B.hands && B.me && !B.over && !B.take && B.intro <= 0 &&
 function fightAs(B, f) {
   const was = B.me, I = B.inp;
   if (was && was !== f) { was.guarding = false; was.sideT = 0; was.safeT = 0; was.lock = null; was.retarget = 0; }
-  I.hitT = I.sideT = I.castT = 0; I.cast = -1;
+  I.hitT = I.sideT = I.shoveT = I.castT = 0; I.cast = -1;
   if (!f || f.team !== 0 || f.g.beast || out(f)) { B.me = null; return false; }
   if (was !== f) { f.guarding = false; f.sideT = 0; f.safeT = 0; f.sideCd = 0; f.lock = null; }
   B.me = f; B.meWas = f; B.take = null;
@@ -807,11 +824,13 @@ function setHands(B, on) {
   return B.hands;
 }
 // What his hands are doing, as main.js hears of it: a key or a button going down, coming up, and which way he is sent.
-//   strike, guard, step: as they say (strike and guard are held; a step is one press)     cast: his ability number n
+//   strike, guard, step, shove: as they say (strike and guard are held; a step or a shove is one press)     cast: his ability number n
+// The strike button pressed while his guard is held up is a shove too: he cannot strike from behind it, but he can push.
 // While an ability is coming at him and the fight is holding for his answer, the same three are his answer to it.
 function handDown(B, k, n) {
   const I = B.inp, w = B.answer;
   if (w && w.t === B.me) { if (w.left < w.dur - ANSWER_GRACE) { const a = k === 'strike' ? 'first' : k === 'guard' ? 'brace' : k === 'step' ? 'slip' : null; if (a) w.said = a; } }
+  else if (k === 'shove' || (k === 'strike' && I.guard)) I.shoveT = SHOVE_KEEP;
   else if (k === 'strike') { I.hitT = KEY_HOLD; I.hitB = PRESS_KEEP; }
   else if (k === 'step') { I.sideT = KEY_HOLD; I.sideB = PRESS_KEEP; }
   else if (k === 'guard') I.hitT = 0;      // (his guard is asked for: a blow asked for before it is forgotten)
@@ -858,6 +877,7 @@ function handAct(B, f, dt) {
   const I = B.inp;
   if (f.sideCd > 0 && f.sideCd <= dt) snd(B, 'stepback', 1, f);      // (his step aside is back, and is heard to be)
   f.sideCd = Math.max(0, f.sideCd - dt); f.safeT = Math.max(0, f.safeT - dt); f.counterT = Math.max(0, (f.counterT || 0) - dt); f.holdT = Math.max(0, (f.holdT || 0) - dt);
+  f.shoveCd = Math.max(0, (f.shoveCd || 0) - dt); I.shoveT = Math.max(0, I.shoveT - dt);
   // (what he was asked for while he could not do it waits for him: PRESS_KEEP)
   { const busy = f.stun > 0 || !!f.combo || f.sideT > 0 || f.state === 'windup';
     I.hitB = Math.max(0, (I.hitB || 0) - dt); I.sideB = Math.max(0, (I.sideB || 0) - dt); f.snapT = Math.max(0, (f.snapT || 0) - dt);
@@ -887,13 +907,16 @@ function handAct(B, f, dt) {
     return;
   }
   if (f.state === 'windup') {                 // a blow begun is gone through with, where he stands: unless he breaks it off while he is still gathering it
-    if (!(f.move === 'strike' && f.t > f.t0 * BREAK_OFF && (I.guard || (I.sideT > 0 && f.sideCd <= 0 && f.snare <= 0)))) {
+    if (!(f.move === 'strike' && (f.t > f.t0 * BREAK_OFF || f.heft > 0) && (I.guard || (I.sideT > 0 && f.sideCd <= 0 && f.snare <= 0)))) {
       f.t -= dt;
-      if (f.t <= 0) { if (t) performMove(B, f, t, dx, dy, dist); else { f.state = 'ready'; f.move = null; } }
+      // (made, and the button still down: he gathers it into a heavy blow. Not the blow he was shown an opening for: that one goes at once.)
+      const more = f.t <= 0 && f.move === 'strike' && I.strike && !!t && f.heft < 1 && !(f.counterT > 0);
+      if (more) { f.t = 0; f.heft = Math.min(1, f.heft + dt / (f.atkTime * HEAVY_TIME)); if (f.heft >= 1) snd(B, 'draw', 1.2, f); }
+      if (f.t <= 0 && !(more && f.heft < 1)) { if (t) performMove(B, f, t, dx, dy, dist); else { f.state = 'ready'; f.move = null; f.heft = 0; } }
       else { const ml = Math.hypot(I.mx, I.my); if (ml > 0.01) walkBy(f, I.mx / ml, I.my / ml, WIND_FEET * Math.min(1, ml), dt); }      // (he may still shift his feet under it)
       return;
     }
-    f.state = 'ready'; f.move = null; f.cd = 0; f.swingN = ((f.swingN | 0) + 1) & 1; f.broke = (f.broke || 0) + 1; I.hitT = 0; f.snapT = 0.1;      // (and the blow he did not strike is the one he strikes next)
+    f.state = 'ready'; f.move = null; f.cd = 0; f.heft = 0; f.swingN = ((f.swingN | 0) + 1) & 1; f.broke = (f.broke || 0) + 1; I.hitT = 0; f.snapT = 0.1;      // (and the blow he did not strike is the one he strikes next)
   }
   // an ability: when the word is given, and his charge is full. Until then he holds it.
   if (I.castT > 0 && f.charge >= 100) {
@@ -914,6 +937,7 @@ function handAct(B, f, dt) {
     fxDust(B, f.x, f.y, 4); snd(B, 'hop', 1, f);
     return;
   }
+  if (I.shoveT > 0 && f.shoveCd <= 0 && f.snare <= 0) { I.shoveT = 0; shove(B, f, t, dist); return; }
   { const was = f.guarding; f.guarding = !!I.guard; if (f.guarding && !was) { f.snapT = 0.1; snd(B, 'guardup', 1, f, f.c.shield); } }      // (his guard is up the moment it is asked for, and is heard)
   if (f.guarding) { f.guard = Math.max(f.guard, 0.12); f.cd += dt * (1 - GUARD_ARM); }
   else if (f.cd <= 0 && (I.strike || I.hitT > 0)) {
@@ -938,8 +962,27 @@ function handAct(B, f, dt) {
   }
 }
 
+// He shoves the man he faces (SHOVE_REACH and the figures with it, above). Out of reach of him, he shoves at the air, and is half as long getting over it.
+function shove(B, f, t, dist) {
+  f.shoves = (f.shoves || 0) + 1; f.snapT = 0.1; f.cd = Math.max(f.cd, f.atkTime * SHOVE_ARM);
+  f.kx += f.facing * LUNGE; f.thrown = null; fxDust(B, f.x, f.y, 3);
+  if (!t || out(t) || dist > SHOVE_REACH) { f.shoveCd = f.shoveOf = SHOVE_REST / 2; fxText(B, f, 'shoves at the air', '#cfc6b4'); snd(B, 'miss', 1, f); return false; }
+  f.shoveCd = f.shoveOf = SHOVE_REST;
+  let kb = clamp(SHOVE_KB + (statOf(f, 'str') - statOf(t, 'str')) * SHOVE_STR + (f.c.shield ? SHOVE_SHIELD : 0), SHOVE_MIN, SHOVE_MAX);
+  if (t.g.beast) kb *= SHOVE_BEAST; else if (t.g.traits.includes('rooted')) kb *= 0.5;
+  t.kx = f.facing * kb; t.thrown = f; t.open = Math.max(t.open, SHOVE_OPEN); t.stun = Math.max(t.stun, SHOVE_STUN * (1 - t.stunRes));
+  t.hitT = HIT_TIME * 0.7; t.hitW = 0.35; t.hitD = f.facing === t.facing ? -1 : 1; f.shoved = (f.shoved || 0) + 1;
+  chargeUp(f, 3); B.exc += 0.02 * f.show; B.shake = Math.max(B.shake, 1);
+  fxText(B, t, 'shoved', '#ffe9a0'); snd(B, 'block', 1.1, t, f.c.shield);
+  vfx(B, { k: 'ward', x: t.x - f.facing * 4, y: t.y, dir: f.facing, size: 1.4, col: '#ffe9a0', dur: 0.4 });
+  fxScuff(B, t.x, t.y, f.facing, 7); fxDust(B, t.x - f.facing * 2, t.y, 3);
+  if (!f.shoveSaid) { f.shoveSaid = true; feed(B, `${f.g.name} shoves ${t.g.beast ? 'the ' + t.c.name.toLowerCase() : t.g.name} back`, f.team, 'note'); }
+  return true;
+}
+
 function performMove(B, f, t, dx, dy, dist) {
   f.move = null; f.beaten = false;
+  const heft = f === B.me ? f.heft || 0 : 0, full = heft >= 1; f.heft = 0;      // (a blow gathered by the player's hand: HEAVY_TIME)
   // (the man the player fights as cannot walk out of a blow that was begun within reach of him: it comes on after him.
   // And any man's blow follows its man a little way, since he has stood still for the whole making of it: STEP_IN.
   // A beast's does not.)
@@ -949,9 +992,12 @@ function performMove(B, f, t, dx, dy, dist) {
     fxDust(B, f.x, f.y, 2);
   }
   // (and a blow he has stepped right away from is a blow stepped clear of, the same as one that passed him by)
-  if (!out(t) && (dist <= f.reach * 1.4 || (t === B.me && (t.safeT > 0 || f.dodged === t)))) resolveAttack(B, f, t);
+  if (!out(t) && (dist <= f.reach * 1.4 || (t === B.me && (t.safeT > 0 || f.dodged === t)))) {
+    const r = resolveAttack(B, f, t, heft > 0 ? { mult: 1 + (HEAVY_DMG - 1) * heft, kb: full ? HEAVY_KB : 0, unblockable: full } : null);
+    if (full) { f.heavies = (f.heavies || 0) + 1; if (r === 'hit' || r === 'down') { fxText(B, f, 'heavy blow', '#ffd24a', true); B.shake = Math.max(B.shake, 2.5); B.hitstop = Math.max(B.hitstop, 0.06); B.exc += 0.03 * f.show; } }
+  }
   f.state = 'ready';
-  f.cd = f.atkTime * (f === B.me ? 1 - HERO_WIND : RECOVER) * (f.buff && f.buff.haste ? f.buff.haste : 1);      // (the player's own man: quicker in the making, and so longer coming back)
+  f.cd = f.atkTime * (f === B.me ? 1 - HERO_WIND + HEAVY_REST * heft : RECOVER) * (f.buff && f.buff.haste ? f.buff.haste : 1);      // (the player's own man: quicker in the making, and so longer coming back)
   // Met on the guard of the man the player fights as, his blow is beaten off: he is GUARD_OPEN times as long coming
   // back from it, and is seen thrown back off the guard for the first of that.
   if (f.beaten) { f.beaten = false; f.cd *= GUARD_OPEN; f.beatT = f.beat0 = Math.min(f.cd, 1.1); f.kx = -f.facing * 48; f.thrown = null; fxText(B, f, 'beaten off', '#ffe9a0'); fxDust(B, f.x, f.y, 3); }
@@ -4001,7 +4047,8 @@ function drawBattle(ctx, B) {
   const flat = f => f.down && f.fallT <= 0;
   drawVfx(ctx, B, true);
   // The man the player is fighting as stands in a ring of gold: dark where he has no step aside in him yet, and
-  // filling round as it comes back. With his guard up the ring is doubled.
+  // filling round as it comes back. With his guard up the ring is doubled. A heavy blow being gathered closes a white
+  // arc outside it; and while he has no shove in him, a short dark arc under him fills as that comes back.
   const me = B.me && !out(B.me) && B.intro <= 0 && !B.over ? B.me : null;
   if (me) {
     const mx = Math.round(me.x * 2), my = Math.round(me.y * 2) + 1, k = me.sideCd > 0 && me.sideOf ? clamp(1 - me.sideCd / me.sideOf, 0, 1) : 1;
@@ -4013,6 +4060,10 @@ function drawBattle(ctx, B) {
     ctx.lineWidth = 1.5; ctx.strokeStyle = k < 1 ? 'rgba(255,210,74,.9)' : `rgba(255,210,74,${(0.75 + 0.2 * Math.sin(T * 5)).toFixed(2)})`;
     ctx.beginPath(); ctx.ellipse(mx, my, 14, 5, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
     if (me.guarding) { ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(143,192,255,.85)'; ctx.beginPath(); ctx.ellipse(mx, my, 17, 6.5, 0, 0, 7); ctx.stroke(); }
+    if (me.heft > 0.08) { ctx.lineWidth = me.heft >= 1 ? 2.5 : 1.5; ctx.strokeStyle = me.heft >= 1 ? '#ffffff' : 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(mx, my, 20, 8, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * me.heft); ctx.stroke(); }
+    if (me.shoveCd > 0 && me.shoveOf) { const q = clamp(1 - me.shoveCd / me.shoveOf, 0, 1), a0 = Math.PI * 0.25, a1 = Math.PI * 0.75;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,12,6,.6)'; ctx.beginPath(); ctx.ellipse(mx, my + 4, 14, 5, 0, a0, a1); ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,233,160,.9)'; ctx.beginPath(); ctx.ellipse(mx, my + 4, 14, 5, 0, a1 - (a1 - a0) * q, a1); ctx.stroke(); }
   }
   const sorted = B.fighters.slice().sort((a, b) => (flat(a) === flat(b) ? a.y - b.y : flat(a) ? -1 : 1));
   // What each man is doing, for the pose he is drawn in (sprPose): flags. And the men themselves, each in the pose

@@ -2141,6 +2141,36 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     handUp(D, 'strike'); run(D, 1, hold); const n = a.swings; run(D, 2, hold); assert(a.swings === n, 'and let go, he stops');
     handDown(D, 'strike'); handUp(D, 'strike'); run(D, 1.5, hold); assert(a.swings === n + 1, 'a touch of the key is one blow'); }
 
+  // a heavy blow: the button held past the making of his blow, he gathers it, and full it goes past a shield and throws his man
+  { const begin = () => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.acc = 1; d.a.feintP = 0; d.b.block = 1; d.b.dodge = 0; handDown(d.D, 'strike'); run(d.D, d.a.atkTime * HERO_WIND + 0.1, d.hold); return d; };
+    let { D, a, b, hold } = begin();
+    assert(a.state === 'windup' && a.heft > 0 && a.heft < 1 && !b.dmgTaken, 'held past its making, his blow is not let go: he gathers it');
+    const x0 = b.x; run(D, a.atkTime * HEAVY_TIME, hold);
+    assert(a.heavies === 1 && b.dmgTaken > 0 && !b.shieldHits, 'gathered full it goes, and no shield turns it'); assert(a.cd > a.atkTime * (1 - HERO_WIND), 'he is longer coming back from it');
+    handUp(D); run(D, 0.5, hold); assert(b.x - x0 > HEAVY_KB / 12, 'and it throws his man back (' + (b.x - x0).toFixed(1) + ')');
+    ({ D, a, b, hold } = begin()); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold();
+    assert(a.state === 'ready' && !a.heavies && b.shieldHits === 1, 'let go before it is full, it goes at once as a plain blow that a shield may meet');
+    ({ D, a, b, hold } = begin()); handDown(D, 'guard'); stepBattle(D, 1 / 60); hold();
+    assert(a.state === 'ready' && !a.heft && a.broke === 1 && !b.dmgTaken, 'his guard asked for while he gathers, the blow is broken off');
+    ({ D, a, b, hold } = begin()); a.block = 0; resolveAttack(D, b, a, { nodge: true });
+    assert(a.state === 'ready' && !a.heft && a.cd > 0, 'and a blow that lands on him while he gathers knocks it out of him');
+    ({ D, a, b, hold } = begin()); a.heft = 0; a.t = 0.01; a.counterT = 1; stepBattle(D, 1 / 60); hold();
+    assert(a.state === 'ready' && b.dmgTaken > 0 && !a.heavies, 'the blow he was shown an opening for is not gathered: it goes at once'); }
+
+  // a shove: it hurts nobody, throws the man in front of him back, further for a stronger man, and onto the wall where the wall is near
+  { let { D, a, b, hold } = duel(); a.x = b.x - 14; const x0 = b.x;
+    handDown(D, 'shove'); stepBattle(D, 1 / 60); hold();
+    assert(a.shoved === 1 && b.kx > 0 && b.thrown === a && b.open > 0 && !b.dmgTaken && a.shoveCd === SHOVE_REST, 'he shoves the man in front of him: thrown back, off his balance, and unhurt');
+    const kx = b.kx; run(D, 1, hold); assert(b.x - x0 > 5, 'the man goes back (' + (b.x - x0).toFixed(1) + ')');
+    a.x = b.x - 14; handDown(D, 'shove'); run(D, 0.4, hold); assert(a.shoves === 1, 'he has not another in him at once');
+    run(D, SHOVE_REST, hold); a.x = b.x - 14; handDown(D, 'shove'); stepBattle(D, 1 / 60); assert(a.shoves === 2, 'but he has when it has come back');
+    ({ D, a, b, hold } = duel('murmillo', { str: 20, agi: 12, skl: 12 })); a.x = b.x - 14; handDown(D, 'shove'); stepBattle(D, 1 / 60); assert(b.kx > kx, 'a stronger man shoves further');
+    ({ D, a, b, hold } = duel()); handDown(D, 'shove'); stepBattle(D, 1 / 60); assert(a.shoves === 1 && !a.shoved && !b.kx && a.shoveCd === SHOVE_REST / 2, 'out of reach of his man, he shoves at the air');
+    ({ D, a, b, hold } = duel()); a.x = b.x - 14; handDown(D, 'guard'); run(D, 0.1, hold); handDown(D, 'strike'); run(D, 0.1, hold);
+    assert(a.shoved === 1 && !a.swings && a.guarding, 'the strike button from behind his guard is a shove');
+    ({ D, a, b, hold } = duel()); b.x = D.field.x1 - 3; a.x = b.x - 14; handDown(D, 'shove'); run(D, 1, hold); assert(b.slams === 1 && b.reel > 0, 'shoved with the wall behind him, a man is thrown against it');
+    ({ D, a, b, hold } = duel()); a.x = b.x - 14; a.snare = 3; handDown(D, 'shove'); run(D, 0.2, hold); assert(!a.shoves, 'and a man in a net shoves nobody'); }
+
   // a blow he is still gathering he may break off, with his guard or a step aside; once the stroke has begun he may not
   { const begin = () => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.feintP = 0; handDown(d.D, 'strike'); handUp(d.D, 'strike'); stepBattle(d.D, 1 / 60); d.hold(); return d; };
     let { D, a, hold } = begin(); assert(a.state === 'windup' && a.t > a.t0 * BREAK_OFF, 'he has begun a blow');

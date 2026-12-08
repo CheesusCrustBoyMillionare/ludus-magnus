@@ -5,12 +5,15 @@
 //
 // The players:
 //   none     nobody: every man for himself (the figure the others are measured against)
-//   sloppy   walks at his man and holds the strike key down; uses whichever ability is first to hand; never guards,
-//            never steps aside, never answers an ability
+//   sloppy   walks at his man and holds the strike key down, so that every blow of his is gathered into a heavy one;
+//            uses whichever ability is first to hand; never guards, never steps aside, never answers an ability
+//   tapper   sloppy, but he touches the key and lets it go: plain blows, none of them gathered
 //   clean    what a careful player does, with a player's limits: he sees a blow begin a fifth of a second late and
 //            now and then not at all; he steps out of it if he has a step in him, guards it if not, strikes otherwise,
 //            chooses his abilities well and answers the heavy ones
+//            (his blows are plain ones: he touches the key)
 //   guard    clean, without the step aside        step     clean, without the guard
+//   heavy    clean, holding the key down: every blow gathered        shover   clean, and he shoves whenever he can
 //   turtle   never lowers his guard, and uses his abilities as they come
 //   poker    keeps to the very end of his reach, strikes from there, and backs away between blows
 //   runner   strikes until he is ahead, then keeps away for the rest of it
@@ -18,7 +21,7 @@
 // The house rule these figures are held to: sloppy a little under none, clean clearly over it but not by so much
 // that a far better man is beaten, and none of the last three a way to win.
 const vm = require('vm');
-const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,clean,guard,step,turtle,poker,runner').split(',');
+const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,heavy,shover,guard,step,turtle,poker,runner').split(',');
 const ctx = { console, Math, N, BUDGET, WHO, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
 let src = require('./rules').rulesSource();
@@ -34,7 +37,7 @@ vm.runInContext(src + '\n(' + (function () {
   // One scripted player. see: how late he sees things; steps, guards: whether he uses them.
   function player(kind) {
     const P = { kind, hist: [], hold: 0, seen: new Map(), ahead: false, ansT: -1, was: 0 };
-    const careful = kind === 'clean' || kind === 'guard' || kind === 'step';
+    const careful = kind === 'clean' || kind === 'guard' || kind === 'step' || kind === 'heavy' || kind === 'shover', taps = kind === 'tapper' || (careful && kind !== 'heavy');
     P.tick = B => {
       const f = B.me, I = B.inp;
       if (!f) return;
@@ -52,7 +55,7 @@ vm.runInContext(src + '\n(' + (function () {
       P.hist.push(B.fighters.filter(o => o.team !== f.team && !out(o) && o.state === 'windup' && o.target === f).map(o => ({ o, at: B.time + o.t })));
       const then = P.hist.length > SEE / DT ? P.hist.shift() : [];
       let mx = 0, my = 0, strike = false, guard = false;
-      if (kind === 'sloppy') {
+      if (kind === 'sloppy' || kind === 'tapper') {
         if (dist > f.reach * 0.9) { mx = ux; my = uy; }
         strike = dist <= f.reach * 1.3;
         if (f.charge >= 100) handDown(B, 'cast', Math.floor(Math.random() * f.abl.length));
@@ -79,11 +82,13 @@ vm.runInContext(src + '\n(' + (function () {
           if (kind !== 'guard' && f.sideCd <= 0 && f.snare <= 0 && f.state !== 'windup') { handDown(B, 'step'); handMove(B, -uy, ux); }
           else if (kind !== 'step') P.hold = Math.max(P.hold, w.at - B.time + 0.12);
         }
+        if (kind === 'shover' && t && dist <= SHOVE_REACH && !(f.shoveCd > 0) && f.state !== 'windup') handDown(B, 'shove');
         if (P.hold > 0) { P.hold -= B.time - P.was; guard = true; strike = false; }      // (held by the fight's clock, which runs slow while a blow is being told)
       }
       P.was = B.time;
       handMove(B, mx, my);
-      if (strike && !I.strike) handDown(B, 'strike'); else if (!strike && I.strike) handUp(B, 'strike');
+      if (taps) { if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } }
+      else if (strike && !I.strike) handDown(B, 'strike'); else if (!strike && I.strike) handUp(B, 'strike');
       if (guard && !I.guard) handDown(B, 'guard'); else if (!guard && I.guard) handUp(B, 'guard');
     };
     return P;
