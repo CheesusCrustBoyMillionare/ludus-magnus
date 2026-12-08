@@ -407,6 +407,7 @@ const guestTop = tab => ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) 
 // x1, y1], with its foot at y1. He is painted after the furniture, so he must never stand with his feet inside one of
 // these (he would be drawn over a thing he is behind): he keeps in front of it or clear of it, and goes round it.
 const PLACE_BLOCKS = {
+  ludus: () => [[540, 167, 562, 178]].concat((G.fac.ground || 0) >= 1 ? [[452, 167, 472, 172]] : []),              // the well; the rack of arms (both in yard.js)
   market: () => [[404, 132, 434, 150], [4, 158, 44, 181]],                                                    // the clerk's table; the cart
   contracts: () => [[440, 132, 484, 150], [134, 138, 182, 170], [12, 138, 62, 166], [570, 148, 582, 168]]     // the clerk's table, the fountain, the rail and its mule, the milestone
     .concat((G.jobs || []).length ? [[520, 156, 515 + Math.min(4, G.jobs.length) * 14, 168]] : []),          // and the packs of men who are away
@@ -453,7 +454,7 @@ function guestRoute(tab, o, x0, y0, x1, y1) {
 const routeLength = (Gs, way) => way.reduce((s, p, i) => s + Math.hypot(p.x - (i ? way[i - 1].x : Gs.x), p.y - (i ? way[i - 1].y : Gs.y)), 0);
 // Where in the picture of a place a click at x, y would send him: the nearest spot to it that he can stand on.
 function sceneSpot(tab, x, y) {
-  if (tab === 'ludus') return { x: clamp(x, 12, 578), y: clamp(y, YARD.GY + 6, YARD.H - 6) };
+  if (tab === 'ludus') return guestFree(tab, YARD_GUEST, x, clamp(y, YARD.GY + 6, YARD.H - 6));
   const o = GUEST[tab] && GUEST[tab]();
   return o ? guestFree(tab, o, x, y) : null;
 }
