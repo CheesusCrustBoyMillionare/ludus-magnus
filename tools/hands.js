@@ -16,6 +16,7 @@
 //   heavy    clean, holding the key down: every blow gathered        shover   clean, and he shoves whenever he can
 //   parry    guard, but he puts it up for the gold of the ring, a twentieth of a second out either way, and gathers a
 //            heavy blow after every parry he makes
+//   thrust, over, rise, low     clean, with every blow of his sent that one way (AIMS, in combat.js)
 //   turtle   never lowers his guard, and uses his abilities as they come
 //   poker    keeps to the very end of his reach, strikes from there, and backs away between blows
 //   runner   strikes until he is ahead, then keeps away for the rest of it
@@ -23,7 +24,7 @@
 // The house rule these figures are held to: sloppy a little under none, clean clearly over it but not by so much
 // that a far better man is beaten, and none of the last three a way to win.
 const vm = require('vm');
-const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,heavy,shover,parry,guard,step,turtle,poker,runner').split(',');
+const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,heavy,shover,parry,thrust,over,rise,low,guard,step,turtle,poker,runner').split(',');
 const ctx = { console, Math, N, BUDGET, WHO, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
 let src = require('./rules').rulesSource();
@@ -39,7 +40,7 @@ vm.runInContext(src + '\n(' + (function () {
   // One scripted player. see: how late he sees things; steps, guards: whether he uses them.
   function player(kind) {
     const P = { kind, hist: [], hold: 0, seen: new Map(), ahead: false, ansT: -1, was: 0 };
-    const careful = kind === 'clean' || kind === 'guard' || kind === 'step' || kind === 'heavy' || kind === 'shover' || kind === 'parry', taps = kind === 'tapper' || (careful && kind !== 'heavy');
+    const careful = kind === 'clean' || kind === 'guard' || kind === 'step' || kind === 'heavy' || kind === 'shover' || kind === 'parry' || !!AIMS[kind], taps = kind === 'tapper' || (careful && kind !== 'heavy');
     P.tick = B => {
       const f = B.me, I = B.inp;
       if (!f) return;
@@ -95,7 +96,8 @@ vm.runInContext(src + '\n(' + (function () {
       }
       P.was = B.time;
       handMove(B, mx, my);
-      if (taps) { if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } }
+      if (AIMS[kind]) handAim(B, kind === 'rise' ? 'up' : kind === 'over' ? 'down' : (kind === 'thrust') === (f.facing > 0) ? 'right' : 'left');
+      if (taps) { if (strike && AIMS[kind]) { B.inp.hitT = KEY_HOLD; B.inp.hitB = PRESS_KEEP; } else if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } }
       else if (strike && !I.strike) handDown(B, 'strike'); else if (!strike && I.strike) handUp(B, 'strike');
       if (guard && !I.guard) handDown(B, 'guard'); else if (!guard && I.guard) handUp(B, 'guard');
     };
