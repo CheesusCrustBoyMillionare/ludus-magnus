@@ -18,6 +18,9 @@ let yardForce = null;
 let yardSel = null;         // where the fighter whose dossier is open stands in the yard, this frame
 // The master, standing with nothing to do, looks over his shoulder every so often: a second or so in every nine.
 const guestGlance = T => ((T * 0.11 + 0.2) % 1) > 0.87;
+// What stands on the sand of the yard just now, and is walked round and not through: [x0, y0, x1, y1] about the feet of
+// each, noted as the picture is painted (stands, in drawYard) and asked after by PLACE_BLOCKS, places.js.
+let yardSolid = [];
 const YARD_GUEST = { y: YARD.GY + 6 };      // how far up the yard the lanista may walk (as GUEST has it for each place, places.js)
 const YARD_OFF = 234;      // where the lanista's feet are when the whole of him has walked off the foot of the picture (as GUEST_OFF, in places.js)
 const yardGuest = { token: 0, x: 537, y: 136, d: -1, t: 0, walk: 0 };      // the lanista, when he has come in at the gate       // for testing from the console: { weather: 'rain', u: 0.8 } pins the weather and the hour
@@ -1055,7 +1058,10 @@ function drawYard(cv, T) {
   // ---- who is where ----
   const names = [];
   const things = posts.map(p => ({ y: p[1], draw: () => drawPost(p) }));
-  // the rack of arms: it stands on the sand, behind whoever is nearer than its feet and in front of whoever is further (and is walked round: PLACE_BLOCKS, places.js)
+  const solid = [], stands = (x0, x1, y) => { solid.push([x0, y - 3, x1, y + 2]); };      // (a thing whose feet are at y, from x0 to x1)
+  for (const p of posts) stands(p[0] - 1, p[0] + 1, p[1]);
+  // the rack of arms: it stands on the sand, behind whoever is nearer than its feet and in front of whoever is further (and is walked round, as everything that stands in the yard is)
+  if (gl >= 1) stands(452, 472, 170);
   if (gl >= 1) things.push({ y: 170, draw: () => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(450, 169, 26, 2); R(452, 148, 2, 22, '#5e4426'); R(470, 148, 2, 22, '#5e4426'); R(450, 152, 24, 2, '#7a5a2a'); for (let i = 0; i < 4; i++) R(455 + i * 5, 136, 1, 18, i % 2 ? '#c1c7cc' : '#7a5a2a'); } });
   {
     const shadow = (x, y, w) => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 1, y - 1, w + 2 + Math.round(sky.shadow.len / 3), 2); };
@@ -1078,6 +1084,7 @@ function drawYard(cv, T) {
       for (let q = 0; q < 5; q++) R(gx - 1 + q * 6, GY - 5, 1, 5, '#7a5a2a'); R(gx - 1, GY - 4, 26, 1, '#94703f'); R(gx - 1, GY - 2, 26, 1, '#7a5a2a');
     } });
     if ((F.stores | 0) >= 3) { const asleep = sky.night >= 0.5, ph = asleep ? 0 : T * 0.22, px = 392 + Math.sin(ph) * 9, py = GY + 15, d = Math.cos(ph) > 0 ? 1 : -1, root = !asleep && Math.sin(T * 2.4) > 0.5 ? 1 : 0;      // (at night it stands where it is, asleep)
+      stands(px - 4, px + 4, py);
       things.push({ y: py, draw: () => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(px - 5, py - 1, 11, 2);
         R(px - 4, py - 6, 9, 5, '#e3a6a0'); R(px - 4, py - 6, 9, 1, '#f0bcb4'); R(px + (d > 0 ? 4 : -7), py - 6 + root, 4, 4, '#e3a6a0'); R(px + (d > 0 ? 7 : -8), py - 4 + root, 2, 2, '#c98880'); R(px + (d > 0 ? 4 : -5), py - 8 + root, 2, 2, '#c98880');
         R(px - 3, py - 1, 1, 2, '#c98880'); R(px + 2, py - 1, 1, 2, '#c98880'); R(px + (d > 0 ? -5 : 5), py - 5, 1, 1, '#c98880'); } }); }
@@ -1110,6 +1117,7 @@ function drawYard(cv, T) {
     }
     {                                           // the yard dog: lies by the barracks door, lifts his head by day, sleeps at night
       const dx = 126, dy = GY + 13, awake = sky.night < 0.5, wag = awake && Math.sin(T * 7) > 0 ? 1 : 0, look = awake && Math.sin(T * 0.4) > 0.3;
+      stands(dx - 6, dx + 6, dy);
       things.push({ y: dy, draw: () => {
         ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(dx - 8, dy - 1, 18, 2);
         R(dx - 6, dy - 5, 12, 4, '#8a6a4a'); R(dx - 6, dy - 2, 12, 1, '#6b4f36'); R(dx - 5, dy - 6, 9, 1, '#9a7a58');
@@ -1126,9 +1134,11 @@ function drawYard(cv, T) {
     sign(485, GY - 50, `${G.tally.wins} WON - ${G.tally.losses} LOST` + ((G.streak || 0) >= 2 ? ` - ${G.streak} RUNNING` : ''));
     // the house gods in their niche on the wall, lit once you have built them a shrine
     if ((G.fac.shrine || 0) >= 1) { things.push({ y: GY, draw: () => { R(398, GY - 34, 12, 16, OUT); R(399, GY - 33, 10, 14, '#d8cdb6'); R(401, GY - 30, 6, 9, '#3a2a1c'); R(403, GY - 28, 2, 5, '#e8e2d2'); R(399, GY - 36, 10, 3, '#b8553a'); R(402, GY - 22, 4, 2, '#e8b545'); } }); fires.push([404, GY - 24, 8]); }
-    // a well in the corner of the yard (walked round, as the rack of arms is)
+    // a well in the corner of the yard
+    solid.push([540, 167, 562, 178]);
     things.push({ y: 176, draw: () => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(538, 175, 26, 2); R(540, 166, 22, 10, '#b5aa94'); R(540, 166, 22, 2, '#d6ccb8'); R(543, 168, 16, 3, '#2a3a44'); for (let q = 0; q < 4; q++) R(541 + q * 6, 171, 1, 5, '#9a8e7c'); R(541, 150, 2, 16, '#6b4f2c'); R(559, 150, 2, 16, '#6b4f2c'); R(539, 148, 24, 3, '#7a5a34'); R(550, 151, 1, 10, '#c9b890'); R(548, 160, 5, 5, '#7a5a2a'); R(548, 160, 5, 1, '#5aa0d0'); } });
     // a mule at the rail by the gate, once there are stables to keep one
+    if ((G.fac.stables || 0) >= 1) stands(568, 586, GY + 9);
     if ((G.fac.stables || 0) >= 1) things.push({ y: GY + 9, draw: () => { const mx = 578, my = GY + 9, b = '#8a6a4a', k = '#5e4a34', tail = Math.sin(T * 3) > 0.6 ? 1 : 0;
       ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(mx - 10, my - 1, 20, 2);
       R(mx - 8, my - 13, 16, 7, b); R(mx - 8, my - 13, 16, 1, '#a8855e'); for (const lx of [-7, -3, 3, 6]) R(mx + lx, my - 6, 2, 6, k);
@@ -1137,6 +1147,7 @@ function drawYard(cv, T) {
     // someone sent by a patron waits inside the gate when you are asked for by name, or asked a favour
     { const asked = (G.contracts || []).find(c => c.asked), req = G.request && !G.request.done ? G.request : null, k = asked ? asked.patron : req ? req.patron : null;
       if (k && sky.night < 0.7) { const c = k === 'temple' ? '#f1ead8' : k === 'guild' ? '#c9a21e' : '#7a2a8a', gk = clamp((sky.night - 0.5) / 0.2, 0, 1), wx0 = Math.round(522 + 16 * gk), wy0 = Math.round(GY + 13 - 11 * gk);      // (he does not wait the night out: at dusk he goes out by the gate, and is back in the morning)
+        stands(wx0 - 1, wx0 + 1, wy0);
         things.push({ y: wy0, draw: () => person(wx0, wy0, gk ? 1 : -1, { tunic: c, hair: '#2a1c14', item: 'scroll', moving: gk > 0, walk: T * 8 }) });
         if (!gk) label(522, GY + 22, k === 'temple' ? 'from the Temple' : k === 'guild' ? 'from the Guild' : 'from the Magistrate'); } }
   }
@@ -1284,6 +1295,7 @@ function drawYard(cv, T) {
   for (const k of Object.keys(yardAgents)) if (k[0] === 'g' && !seen[k]) delete yardAgents[k];
 
   // a brazier by the barracks, lit when the light goes
+  stands(132, 140, 151);
   things.push({ y: 151, draw: () => {
     const bx = 136, by = 151;
     R(bx - 5, by - 1, 10, 2, 'rgba(0,0,0,.2)'); R(bx - 4, by - 9, 1, 9, '#3a2a1c'); R(bx + 3, by - 9, 1, 9, '#3a2a1c'); R(bx - 5, by - 12, 10, 4, '#4a3a34'); R(bx - 5, by - 12, 10, 1, '#6a5a50');
@@ -1353,11 +1365,13 @@ function drawYard(cv, T) {
       if (worksOn(of(h))) things.push({ y: GY + 0.6, draw: () => sceneScaffold(ctx, T, x, y, w, hh, { big: 2, person: (px, py, d, o) => person(px, py, d, o) }) });
       const dp = dustOn(of(h)); if (dp >= 0) things.push({ y: GY + 0.7, draw: () => sceneDust(ctx, dp, x, y, w, hh) });
     }
+    if (worksOn(['ground'])) stands(276, 321, GY + 20);
     if (worksOn(['ground'])) things.push({ y: GY + 20, draw: () => {      // the training ground: timber stacked on the sand, and a man setting a new post
       for (let q = 0; q < 4; q++) { R(276 + q * 2, GY + 17 - q * 2, 26 - q * 4, 2, q % 2 ? '#8a6a3a' : '#a8834a'); }
       R(318, GY + 2, 3, 18, '#7a5a2a'); R(318, GY + 2, 1, 18, '#a8834a'); person(330, GY + 20, -1, { tunic: '#c9b48a', hair: '#2a1c14', item: 'hammer', swing: (T * 1.6) % 1 }); } });
     { const dp = dustOn(['ground']); if (dp >= 0) things.push({ y: GY + 20.1, draw: () => sceneDust(ctx, dp, 270, GY - 4, 70, 24) }); }
   }
+  yardSolid = solid;
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw());
 
   // ---- the light of the hour over everything below the sky, then what glows in the dark ----

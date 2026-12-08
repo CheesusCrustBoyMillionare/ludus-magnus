@@ -407,7 +407,7 @@ const guestTop = tab => ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) 
 // x1, y1], with its foot at y1. He is painted after the furniture, so he must never stand with his feet inside one of
 // these (he would be drawn over a thing he is behind): he keeps in front of it or clear of it, and goes round it.
 const PLACE_BLOCKS = {
-  ludus: () => [[540, 167, 562, 178]].concat((G.fac.ground || 0) >= 1 ? [[452, 167, 472, 172]] : []),              // the well; the rack of arms (both in yard.js)
+  ludus: () => yardSolid.slice(),                                                                               // whatever stands in the yard just now: the well, the posts, the rack of arms, the brazier, the dog and the rest (yard.js)
   market: () => [[404, 132, 434, 150], [4, 158, 44, 181]],                                                    // the clerk's table; the cart
   contracts: () => [[440, 132, 484, 150], [134, 138, 182, 170], [12, 138, 62, 166], [570, 148, 582, 168]]     // the clerk's table, the fountain, the rail and its mule, the milestone
     .concat((G.jobs || []).length ? [[520, 156, 515 + Math.min(4, G.jobs.length) * 14, 168]] : []),          // and the packs of men who are away
