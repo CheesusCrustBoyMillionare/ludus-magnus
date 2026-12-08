@@ -14,6 +14,8 @@
 //            (his blows are plain ones: he touches the key)
 //   guard    clean, without the step aside        step     clean, without the guard
 //   heavy    clean, holding the key down: every blow gathered        shover   clean, and he shoves whenever he can
+//   parry    guard, but he puts it up for the gold of the ring, a twentieth of a second out either way, and gathers a
+//            heavy blow after every parry he makes
 //   turtle   never lowers his guard, and uses his abilities as they come
 //   poker    keeps to the very end of his reach, strikes from there, and backs away between blows
 //   runner   strikes until he is ahead, then keeps away for the rest of it
@@ -21,7 +23,7 @@
 // The house rule these figures are held to: sloppy a little under none, clean clearly over it but not by so much
 // that a far better man is beaten, and none of the last three a way to win.
 const vm = require('vm');
-const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,heavy,shover,guard,step,turtle,poker,runner').split(',');
+const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,heavy,shover,parry,guard,step,turtle,poker,runner').split(',');
 const ctx = { console, Math, N, BUDGET, WHO, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
 let src = require('./rules').rulesSource();
@@ -33,11 +35,11 @@ for (const kv of (process.argv[5] || '').split(',').filter(Boolean)) {
   console.log('trying ' + k + ' = ' + v);
 }
 vm.runInContext(src + '\n(' + (function () {
-  const DT = 1 / 60, SEE = 0.2, LAPSE = 0.15;
+  const DT = 1 / 60, SEE = 0.2, LAPSE = 0.15, R_PARRY = { n: 0 };
   // One scripted player. see: how late he sees things; steps, guards: whether he uses them.
   function player(kind) {
     const P = { kind, hist: [], hold: 0, seen: new Map(), ahead: false, ansT: -1, was: 0 };
-    const careful = kind === 'clean' || kind === 'guard' || kind === 'step' || kind === 'heavy' || kind === 'shover', taps = kind === 'tapper' || (careful && kind !== 'heavy');
+    const careful = kind === 'clean' || kind === 'guard' || kind === 'step' || kind === 'heavy' || kind === 'shover' || kind === 'parry', taps = kind === 'tapper' || (careful && kind !== 'heavy');
     P.tick = B => {
       const f = B.me, I = B.inp;
       if (!f) return;
@@ -80,9 +82,15 @@ vm.runInContext(src + '\n(' + (function () {
           P.seen.set(w.o, w.at);
           if (Math.random() < LAPSE || w.at < B.time) continue;                      // he did not see it, or it has landed already
           if (kind !== 'guard' && f.sideCd <= 0 && f.snare <= 0 && f.state !== 'windup') { handDown(B, 'step'); handMove(B, -uy, ux); }
+          else if (kind === 'parry') { P.at = w.at - w.o.t0 * counterArc(w.o, f) * 0.5 + (Math.random() - 0.5) * 0.1; P.until = w.at + 0.12; }
           else if (kind !== 'step') P.hold = Math.max(P.hold, w.at - B.time + 0.12);
         }
         if (kind === 'shover' && t && dist <= SHOVE_REACH && !(f.shoveCd > 0) && f.state !== 'windup') handDown(B, 'shove');
+        if (kind === 'parry') {
+          if (P.at !== undefined && B.time >= P.at) { P.hold = Math.max(P.hold, P.until - B.time); P.at = undefined; }
+          if ((f.parries || 0) > (P.par || 0)) { P.par = f.parries; P.gather = 1.2; P.hold = 0; R_PARRY.n++; }
+          if (P.gather > 0) { P.gather -= B.time - P.was; if (strike && !I.strike) handDown(B, 'strike'); if (f.heavies > (P.hv || 0)) { P.hv = f.heavies; P.gather = 0; } if (!(P.gather > 0) || !strike) handUp(B, 'strike'); strike = false; }
+        }
         if (P.hold > 0) { P.hold -= B.time - P.was; guard = true; strike = false; }      // (held by the fight's clock, which runs slow while a blow is being told)
       }
       P.was = B.time;
@@ -117,5 +125,6 @@ vm.runInContext(src + '\n(' + (function () {
   const pc = (w, n) => (n ? Math.round(w / n * 1000) / 10 : 0).toFixed(1).padStart(5) + '%';
   console.log(`budget ${BUDGET}, ${N} fights a pairing (${rows[WHO[0]].n} even fights each)\n`);
   console.log('player   even    v better  v worse   time   ' + cls.map(c => c.slice(0, 6).padEnd(7)).join(''));
+  if (R_PARRY.n) console.log('(parries made: ' + R_PARRY.n + ')');
   for (const kind of WHO) { const R = rows[kind]; console.log(kind.padEnd(8) + pc(R.win, R.n) + '   ' + pc(R.strong, R.sn) + '   ' + pc(R.weak, R.wn) + '  ' + (R.time / R.n).toFixed(1).padStart(5) + '   ' + cls.map(c => pc(R.by[c] || 0, R.n / cls.length)).join(' ')); }
 }).toString() + ')()', ctx);

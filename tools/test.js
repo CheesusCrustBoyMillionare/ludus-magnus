@@ -2199,7 +2199,24 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     handDown(D, 'guard'); run(D, 0.2, hold); assert(a.guarding && guardUp(D, a), 'his guard is up for as long as it is held');
     handDown(D, 'strike'); run(D, 2, hold); assert(!a.swings, 'and he strikes nothing from behind it');
     handUp(D, 'guard'); run(D, 2, hold); assert(!a.guarding && a.swings >= 1, 'lowered, his arm is free again');
-    handUp(D); handDown(D, 'guard'); run(D, 0.1, hold); assert(guardUp(D, a), 'up again');
+    handUp(D); handDown(D, 'guard'); run(D, 0.1, hold); assert(guardUp(D, a), 'up again'); handUp(D, 'guard'); assert(a.guardCd === GUARD_REST, 'let go, it is ' + GUARD_REST + ' seconds before he has it again');
+    handDown(D, 'guard'); run(D, GUARD_REST - 0.1, hold); assert(!guardUp(D, a), 'and asked for sooner, it does not come');
+    run(D, 0.2, hold); assert(guardUp(D, a), 'held until then, it is up again');
+    handUp(D); a.cd = 0; a.feintP = 0; a.x = b.x - a.reach * 0.9; handDown(D, 'strike'); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold(); handDown(D, 'guard'); stepBattle(D, 1 / 60); hold();
+    assert(a.state === 'windup' && !a.broke, 'nor does a guard he has not got break off his blow'); handUp(D); a.guardCd = 0; a.state = 'ready'; a.move = null;
+    // the parry: his guard put up in the gold of a blow turns it for certain, and the striker is thrown off it for longer
+    { const come = at => { const d = duel(); d.a.x = d.b.x - 8; d.a.acc = 0; d.b.stun = 0; d.b.target = d.a; d.b.acc = 1; d.b.g.traits = []; startMove(d.b, 'strike', 1); d.b.t = at; return d; };
+      const arc = counterArc(come(1).b, come(1).a);
+      let d = come(arc * 0.5); handDown(d.D, 'guard'); handAct(d.D, d.a, 1 / 60);
+      assert(d.b.parried === d.a, 'put up in the gold, the blow is marked for it');
+      const hp = d.a.hp; performMove(d.D, d.b, d.a, -8, 0, 8); const off = d.b.cd;
+      assert(d.a.hp === hp && d.a.parries === 1 && d.a.turned === 1 && d.a.cd === 0 && d.b.open >= PARRY_OFF - 1e-9, 'it is turned for certain: he is unhurt, his arm ready, and the striker off his balance');
+      const plain = d.b.atkTime * RECOVER; assert(Math.abs(off / plain - parryOpen(d.b, d.a)) < 1e-9 && parryOpen(d.b, d.a) > GUARD_OPEN, 'and the striker is ' + (off / plain).toFixed(2) + ' times as long coming back, where a guard that only stood there makes it ' + GUARD_OPEN);
+      d = come(arc * 1.5); handDown(d.D, 'guard'); handAct(d.D, d.a, 1 / 60); assert(d.a.guarding && !d.b.parried, 'put up before the gold, it is only a guard');
+      d = come(arc * 0.5); d.a.guardCd = 0.5; handDown(d.D, 'guard'); handAct(d.D, d.a, 1 / 60); assert(!d.a.guarding && !d.b.parried, 'and there is no parry from a guard he has not got back');
+      const st = (str, block) => ({ g: { stats: { str } }, block });
+      assert(parryOpen(st(12, 0), st(12, 0)) === PARRY_OPEN && parryOpen(st(12, 0), st(18, 0.3)) > parryOpen(st(12, 0), st(12, 0)) && parryOpen(st(30, 0), st(1, 0)) === PARRY_MIN && parryOpen(st(1, 0), st(30, 0.9)) === PARRY_MAX, 'longer for a strong man with a good shield, within its bounds');
+      const beast = come(arc * 0.5); beast.b.g.beast = true; handDown(beast.D, 'guard'); handAct(beast.D, beast.a, 1 / 60); assert(!beast.b.parried, 'no beast is parried so'); }
     a.snare = 2; assert(!guardUp(D, a), 'a man in a net has no guard'); a.snare = 0;
     a.stun = 0.5; assert(!guardUp(D, a), 'nor one who is stunned'); a.stun = 0;
     assert(!guardUp(D, b), 'and nobody has one but the man he fights as'); }
