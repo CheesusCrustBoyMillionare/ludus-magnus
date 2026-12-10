@@ -229,6 +229,14 @@ const SFX = (() => {
     draw(v, pan) { const p = rnd(0.9, 1.15); noise({ dur: 0.09, type: 'bandpass', f0: 900 * p, f1: 2600 * p, vol: 0.22, q: 1.2, attack: 0.015, pan, wet: 0.1 }); },
     guardup(v, pan, kind) { tone({ f0: kind ? 170 : 260, f1: kind ? 95 : 180, dur: 0.07, vol: 0.22, attack: 0.002, pan, wet: 0.15 }); noise({ dur: 0.05, type: 'highpass', f0: 2400, vol: 0.1, attack: 0.005, pan }); },
     stepback(v, pan) { tone({ type: 'triangle', f0: 620, f1: 880, dur: 0.07, vol: 0.1, attack: 0.005, pan, wet: 0.15 }); },      // his step aside is back
+    // A blow sent a way (AIMS, in combat.js), as he makes it: a thrust is short and thin, an overhead blow comes down, a rising cut goes up, a low cut hisses along the sand.
+    blow(v, pan, kind) {
+      const p = rnd(0.94, 1.08);
+      if (kind === 'thrust') noise({ dur: 0.07, type: 'bandpass', f0: 2600 * p, f1: 3800 * p, vol: 0.3, q: 2.2, attack: 0.004, pan, wet: 0.08 });
+      else if (kind === 'over') noise({ dur: 0.2, type: 'bandpass', f0: 1900 * p, f1: 380 * p, vol: 0.4, q: 1.3, attack: 0.02, pan, wet: 0.15 });
+      else if (kind === 'rise') noise({ dur: 0.16, type: 'bandpass', f0: 480 * p, f1: 2300 * p, vol: 0.34, q: 1.5, attack: 0.02, pan, wet: 0.12 });
+      else noise({ dur: 0.18, type: 'highpass', f0: 3200 * p, vol: 0.16, attack: 0.03, pan, wet: 0.1 });
+    },
     miss(v, pan) { const p = rnd(0.8, 1.25); noise({ dur: 0.14, type: 'bandpass', f0: 420 * p, f1: 1900 * p, vol: 0.5, q: 1.5, attack: 0.03, pan, wet: 0.15 }); },
     net(v, pan) {
       noise({ dur: 0.34, type: 'bandpass', f0: 260, f1: 1500, vol: 0.2, q: 1.6, attack: 0.08, pan, wet: 0.2 });

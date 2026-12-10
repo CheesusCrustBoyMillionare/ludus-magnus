@@ -2201,7 +2201,18 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     assert(shut.met === 1 && near(under.met, AIMS.rise.under, 0.08) && !shut.arm, 'a shield that meets every other blow meets a rising cut ' + Math.round(under.met * 100) + ' times in a hundred, and a blow met makes no wound');
     assert(many('up', 0, 1).arm === 0, 'and good armour on the arm still turns the wound aside');
     assert(a.aims.thrust === N && a.swingK === AIM_SWING.rise.murmillo, 'he is seen making the blow he was sent to make');
-    D.inp.strike = false; handAim(D, 'right'); performMove(D, a, b, 8, 0, 8); assert(D.inp.aim === null, 'the button up, the way lasts for the one blow'); }
+    D.inp.strike = false; handAim(D, 'right'); D.snd.length = 0; D.texts.length = 0; performMove(D, a, b, 8, 0, 8); assert(D.inp.aim === null, 'the button up, the way lasts for the one blow');
+    assert(D.snd.some(q => q[0] === 'blow' && q[3] === 'thrust') && D.texts.some(q => Object.values(q).includes('thrust')), 'the blow is said over him and heard as he makes it');
+    handAim(D, 'up'); assert(D.inp.aim === null, 'and the hand following through after it says nothing more'); handDown(D, 'strike'); handUp(D, 'strike'); handAim(D, 'up'); assert(D.inp.aim === 'up', 'until the button is pressed again');
+    handRose(D, { u: 0.5, v: 0.5, r: 0.025 }); assert(D.inp.rose && D.inp.rose.u === 0.5, 'the rose is where the button went down'); handUp(D); assert(D.inp.rose === null && !D.inp.aimMove, 'and is gone when his hands are taken off'); }
+  // the mouse still on its way when the blow is made: the blow waits for it, a moment and no longer
+  { const begin = moving => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.acc = 1; d.a.feintP = 0; handDown(d.D, 'strike'); handUp(d.D, 'strike'); handAim(d.D, null, moving); stepBattle(d.D, 1 / 60); d.hold(); return d; };
+    let d = begin(false), n = 0; while (d.a.state === 'windup' && n < 200) { stepBattle(d.D, 1 / 60); d.hold(); n++; } const plain = n;
+    d = begin(true); n = 0; while (d.a.state === 'windup' && n < 200) { handAim(d.D, null, true); stepBattle(d.D, 1 / 60); d.hold(); n++; }
+    assert(n > plain && Math.abs((n - plain) / 60 - AIM_WAIT) < 0.04 && !d.a.aims, 'it waits ' + ((n - plain) / 60).toFixed(2) + ' seconds for a mouse that never says, and then goes as his usual blow');
+    d = begin(true); n = 0; while (d.a.state === 'windup' && n < 200) { handAim(d.D, n > plain ? 'up' : null, true); stepBattle(d.D, 1 / 60); d.hold(); n++; }
+    assert(n <= plain + 3 && d.a.aims && d.a.aims.rise === 1, 'and goes the moment the way is said, as the blow that was said');
+    handAim(d.D, 'up', true); assert(!d.D.inp.aimMove, 'a way once said, there is nothing to wait for'); }
 
   // a blow he is still gathering he may break off, with his guard or a step aside; once the stroke has begun he may not
   { const begin = () => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.feintP = 0; handDown(d.D, 'strike'); handUp(d.D, 'strike'); stepBattle(d.D, 1 / 60); d.hold(); return d; };

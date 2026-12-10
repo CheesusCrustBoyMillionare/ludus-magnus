@@ -123,7 +123,7 @@ function createBattle(teamA, teamB, opts) {
     towel: false, lastDown: null, finish: null,
     // hands: the player is fighting as one of his own men, with his own hands; me: which man; inp: what his hands are
     // doing just now (handDown, handUp, handMove); take: that man is out of it, and the fight waits to be told who is next
-    hands: !!opts.hands, me: null, take: null, inp: { mx: 0, my: 0, strike: false, guard: false, hitT: 0, sideT: 0, shoveT: 0, cast: -1, castT: 0, aim: null },
+    hands: !!opts.hands, me: null, take: null, inp: { mx: 0, my: 0, strike: false, guard: false, hitT: 0, sideT: 0, shoveT: 0, cast: -1, castT: 0, aim: null, aimMove: false, aimDone: false, rose: null },
     wild: opts.wild || null,                                     // a fight outside the walls: what stands behind it
     field: opts.wild ? { x0: 12, x1: 201, y0: 42, y1: 113, wild: true } : ARENA,
   };
@@ -167,7 +167,7 @@ function edgedText(ctx, str, x, y, col, d, edge) {
 // lie on top of one another: what a blow took is thrown out beside the man it landed on, away from whoever struck him;
 // what has befallen him (a wound, a net) and the great words (a yielding, a verdict) go up over his head, each new one
 // above the last; and the small change of a fight (a miss, a feint) is said quietly beside the figures.
-const FX_QUIET = { miss: 1, dodge: 1, feint: 1, 'reads it': 1, riposte: 1, 'net misses': 1, 'armour holds': 1 };
+const FX_QUIET = { miss: 1, dodge: 1, feint: 1, 'reads it': 1, riposte: 1, 'net misses': 1, 'armour holds': 1, thrust: 1, overhead: 1, 'rising cut': 1, 'low cut': 1 };
 function fxText(B, f, str, col, big) {
   str = String(str);
   const fig = /^!?\d+$/.test(str), blk = /^block \d+$/.test(str), crit = fig && str[0] === '!';
@@ -711,7 +711,7 @@ function walkBy(f, ux, uy, mult, dt) {
 const WIND_UP = 0.225, RECOVER = 0.775, GATHER = 0.075;
 const ABIL_RECOVER = 0.45, FEINT_OPEN = 0.9, BROKEN = 0.3, RIPOSTE = 0.1, STEP_IN = 1;
 // (head: how much of the making is done already. swingN: which of his two blows this is, sprPose. dodged: nobody has stepped out of it yet.)
-function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.dodged = null; f.opened = null; f.parried = null; f.heft = 0; f.swingK = null; }
+function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.dodged = null; f.opened = null; f.parried = null; f.heft = 0; f.swingK = null; f.aimHeld = 0; }
 // How much of his gathering he has done before he begins: as long as he has stood ready, less the moment it took to see that he was.
 function gathered(f, dt) { return clamp(-f.cd - dt, 0, f.atkTime * GATHER); }
 // How long before his blow lands his arm goes: the making of it, less the gathering.
@@ -820,20 +820,27 @@ const parryOpen = (a, d) => clamp(PARRY_OPEN + (statOf(d, 'str') - statOf(a, 'st
 // (tools/hands.js, four hundred fights each, a careful player sending every blow of his the one way: thrusts win 89 in
 // a hundred, overhead blows 90, rising cuts 93 and low cuts 80, where his usual blows win 92. None of them is the way
 // to win; the low cut least of all, which is for the once it takes to lame a man and not for the whole of a fight.)
+// word is what is said over him as he makes it, and may what is written under it on the rose (drawRose).
 const AIMS = {
-  thrust: { name: 'thrust', dmg: 0.9, acc: 1, bleed: 0.35 },
-  over: { name: 'overhead blow', dmg: 1.15, acc: 0.85, daze: 0.3 },
-  rise: { name: 'rising cut', dmg: 0.85, acc: 1, under: 0.5, arm: 0.3 },
-  low: { name: 'low cut', dmg: 0.7, acc: 0.85, ham: 0.35 },
+  thrust: { name: 'thrust', word: 'thrust', may: 'bleeds', dmg: 0.9, acc: 1, bleed: 0.35 },
+  over: { name: 'overhead blow', word: 'overhead', may: 'dazes', dmg: 1.15, acc: 0.85, daze: 0.3 },
+  rise: { name: 'rising cut', word: 'rising cut', may: 'cuts the arm', dmg: 0.85, acc: 1, under: 0.5, arm: 0.3 },
+  low: { name: 'low cut', word: 'low cut', may: 'lames', dmg: 0.7, acc: 0.85, ham: 0.35 },
 };
+// The mouse still on its way when his blow is made (handAim's moving), and no way yet said, the blow waits for it: as
+// long as AIM_WAIT, and no longer. A mouse that is still loses nothing by it.
+const AIM_WAIT = 0.1;
 const DAZE = 0.5;
 // What is seen of each, for a man of each school: the nearest of the blows his school is drawn making (SWING).
 const AIM_SWING = {
   thrust: { murmillo: 'thrust', thraex: 'thrust', hoplomachus: 'under', retiarius: 'under', dimachaerus: 'left' },
   over: { murmillo: 'hack', thraex: 'hook', hoplomachus: 'over', retiarius: 'rake', dimachaerus: 'cut' },
-  rise: { murmillo: 'rise', thraex: 'rise', hoplomachus: 'under', retiarius: 'under', dimachaerus: 'rise' },
-  low: { murmillo: 'rise', thraex: 'rise', hoplomachus: 'under', retiarius: 'under', dimachaerus: 'rise' },
+  rise: { murmillo: 'rise', thraex: 'rise', hoplomachus: 'rise', retiarius: 'rise', dimachaerus: 'rise' },
+  low: { murmillo: 'low', thraex: 'low', hoplomachus: 'low', retiarius: 'low', dimachaerus: 'low' },
 };
+// And what is seen of it in the air, where his school's own blow would not show which it was: a line straight in, an
+// arc that climbs, an arc that stays by the sand. (An overhead blow is his school's own, which comes down already.)
+const AIM_VFX = { thrust: { jab: 1, up: 22, x0: 12 }, rise: { a0: 2, span: -2.9, r: 17, cx: 4, cy: 24 }, low: { a0: 2.4, span: -1.9, r: 17, cx: 3, cy: 22 } };
 // Which blow the way the mouse was drawn comes to, for a man facing as he faces.
 function aimOf(B, f) { const d = f === B.me ? B.inp.aim : null; return !d ? null : d === 'up' ? 'rise' : d === 'down' ? 'over' : (d === 'right') === (f.facing > 0) ? 'thrust' : 'low'; }
 // A shove, with his shield or his shoulder (E, or the strike button from behind his guard). It hurts nobody. The man
@@ -857,7 +864,7 @@ const maySwap = B => !!(B.hands && B.me && !B.over && !B.take && B.intro <= 0 &&
 function fightAs(B, f) {
   const was = B.me, I = B.inp;
   if (was && was !== f) { was.guarding = false; was.guardCd = 0; was.sideT = 0; was.safeT = 0; was.lock = null; was.retarget = 0; }
-  I.hitT = I.sideT = I.shoveT = I.castT = 0; I.cast = -1; I.aim = null;
+  I.hitT = I.sideT = I.shoveT = I.castT = 0; I.cast = -1; I.aim = null; I.aimMove = false; I.aimDone = false; I.rose = null;
   if (!f || f.team !== 0 || f.g.beast || out(f)) { B.me = null; return false; }
   if (was !== f) { f.guarding = false; f.sideT = 0; f.safeT = 0; f.sideCd = 0; f.lock = null; }
   B.me = f; B.meWas = f; B.take = null;
@@ -881,16 +888,21 @@ function handDown(B, k, n) {
   else if (k === 'step') { I.sideT = KEY_HOLD; I.sideB = PRESS_KEEP; }
   else if (k === 'guard') I.hitT = 0;      // (his guard is asked for: a blow asked for before it is forgotten)
   else if (k === 'cast') { I.cast = n | 0; I.castT = CAST_HOLD; }
-  if (k === 'strike') { I.strike = true; I.aim = null; }      // (a new press: nothing has been drawn yet)
+  if (k === 'strike') { I.strike = true; I.aim = null; I.aimMove = false; I.aimDone = false; }      // (a new press: nothing has been drawn yet)
   if (k === 'guard') I.guard = true;
 }
 function handUp(B, k) {
   const I = B.inp;
   if ((k === 'guard' || !k) && I.guard && B.me) B.me.guardCd = GUARD_REST;      // (his guard is let go: it is a moment before he has it again)
-  if (k === 'strike') I.strike = false; else if (k === 'guard') I.guard = false; else if (!k) { I.strike = I.guard = false; I.mx = I.my = 0; }
+  if (k === 'strike') I.strike = false; else if (k === 'guard') I.guard = false; else if (!k) { I.strike = I.guard = false; I.mx = I.my = 0; I.aimMove = false; I.rose = null; }
 }
 // Which way the mouse has been drawn since the strike button went down: 'left', 'right', 'up', 'down', or not far enough to say.
-function handAim(B, dir) { B.inp.aim = dir === 'left' || dir === 'right' || dir === 'up' || dir === 'down' ? dir : null; }
+// moving: the mouse is still on its way somewhere, and has not got there (AIM_WAIT).
+// (Once the blow it was for has gone, with the button up, the hand's following through says nothing more: aimDone, until the next press.)
+function handAim(B, dir, moving) { if (B.inp.aimDone) return; B.inp.aim = dir === 'left' || dir === 'right' || dir === 'up' || dir === 'down' ? dir : null; B.inp.aimMove = !!moving && !B.inp.aim; }
+// Where on the picture the strike button went down (u and v, each from nothing to 1 across it and down it) and how far
+// the mouse must be drawn from there to say a way (r, of the picture's width): the rose is drawn there (drawRose). Nowhere, and there is none.
+function handRose(B, at) { B.inp.rose = at && at.r > 0 ? { u: at.u, v: at.v, r: at.r } : null; }
 function handMove(B, mx, my) { B.inp.mx = mx || 0; B.inp.my = my || 0; }
 // The man he faces, and strikes at. Left alone it is whoever is nearest. Named (faceFoe), it is that man until he is out of it.
 function faceFoe(B, o) {
@@ -967,7 +979,10 @@ function handAct(B, f, dt) {
       // (made, and the button still down: he gathers it into a heavy blow. Not the blow he was shown an opening for: that one goes at once.)
       const more = f.t <= 0 && f.move === 'strike' && I.strike && !!t && f.heft < 1 && !(f.counterT > 0);
       if (more) { f.t = 0; f.heft = Math.min(1, f.heft + dt / (f.atkTime * HEAVY_TIME)); if (f.heft >= 1) snd(B, 'draw', 1.2, f); }
-      if (f.t <= 0 && !(more && f.heft < 1)) { if (t) performMove(B, f, t, dx, dy, dist); else { f.state = 'ready'; f.move = null; f.heft = 0; } }
+      // (made, the button up, and the mouse still on its way to say which blow: it waits a moment for it)
+      const wait = f.t <= 0 && !more && f.move === 'strike' && !I.strike && !I.aim && I.aimMove && f.aimHeld < AIM_WAIT;
+      if (wait) { f.t = 0; f.aimHeld += dt; }
+      if (f.t <= 0 && !(more && f.heft < 1) && !wait) { if (t) performMove(B, f, t, dx, dy, dist); else { f.state = 'ready'; f.move = null; f.heft = 0; } }
       else { const ml = Math.hypot(I.mx, I.my); if (ml > 0.01) walkBy(f, I.mx / ml, I.my / ml, WIND_FEET * Math.min(1, ml), dt); }      // (he may still shift his feet under it)
       return;
     }
@@ -1043,7 +1058,8 @@ function performMove(B, f, t, dx, dy, dist) {
   f.move = null; f.beaten = false; f.thrownOff = 0;
   const heft = f === B.me ? f.heft || 0 : 0, full = heft >= 1; f.heft = 0;
   const aimK = aimOf(B, f), A = aimK ? AIMS[aimK] : null;      // (and a blow sent a way: AIMS)
-  if (f === B.me) { f.swingK = aimK ? AIM_SWING[aimK][f.g.cls] || null : null; if (!B.inp.strike) B.inp.aim = null; }      // (a blow gathered by the player's hand: HEAVY_TIME)
+  if (f === B.me) { f.swingK = aimK ? AIM_SWING[aimK][f.g.cls] || null : null; if (!B.inp.strike) { B.inp.aim = null; B.inp.aimMove = false; B.inp.aimDone = true; } }
+  if (A) { fxText(B, f, A.word, '#e8d7a0'); snd(B, 'blow', 1, f, aimK); }      // (said and heard as he makes it, whether or not it lands)      // (a blow gathered by the player's hand: HEAVY_TIME)
   // (the man the player fights as cannot walk out of a blow that was begun within reach of him: it comes on after him.
   // And any man's blow follows its man a little way, since he has stood still for the whole making of it: STEP_IN.
   // A beast's does not.)
@@ -1067,7 +1083,7 @@ function performMove(B, f, t, dx, dy, dist) {
   if (f.tactic === 'defensive') f.backT = 0.3;
   f.atkAnim = 1; f.slash = 0.12; f.atkAge = 0; f.atkRec = clamp(f.atkTime * 0.25, 0.15, 0.3); f.dodged = null;      // (atkRec: how long he is seen coming back from it: not the whole of a long recovery, or he would stand in his blow)
   if (!f.g.beast) {
-    const sv = aimK === 'low' ? { a0: 0.2, span: 1.5, r: 17, cx: 4, cy: 31 } : ((f.swingK && SWING[f.swingK]) || swingOf(f.g.cls, f.swingN)).vfx;      // (what is seen of it in the air goes with the blow it was: SWING)
+    const sv = (aimK && AIM_VFX[aimK]) || ((f.swingK && SWING[f.swingK]) || swingOf(f.g.cls, f.swingN)).vfx;      // (what is seen of it in the air goes with the blow it was: SWING)
     if (sv.jab) vfx(B, { k: 'jab', x: f.x, y: f.y, dir: f.facing, len: sv.len || f.reach, up: sv.up, slope: sv.slope, x0: sv.x0, dur: 0.14 });
     else vfx(B, { k: 'swing', f, x: f.x, y: f.y, dir: f.facing, r: sv.r, a0: sv.a0, span: sv.span, cx: sv.cx, cy: sv.cy, col: '#efe8d2', dur: 0.17 });
   } else vfx(B, { k: 'maul', kind: f.g.cls, x: f.x, y: f.y, dir: f.facing, dur: 0.26 });      // a beast's blow: what it struck with is seen in the air where it struck (drawVfx)
@@ -1648,6 +1664,10 @@ const BODY_RISE = [
   { px: -1, py: 2.2, lean: 1.2, hy: 0.6, ffx: 0.5, bfx: -1.5, sx: 0.5, sy: 0.5 },
   { px: 3, py: 0.6, lean: 1, hx: 0.3, hy: -0.4, ht: -0.3, ffx: 3.5, bfx: -1, sx: -1, sy: -0.5 },
   { px: 3.2, py: 0.3, lean: -0.3, hy: -0.6, ht: -0.6, ffx: 3.5, bfx: -1, sx: -1, sy: -0.5 }];
+const BODY_LOW = [
+  { px: -1, py: 2.4, lean: 1.5, hy: 0.6, ffx: 0.5, bfx: -1.5, sx: 0.5, sy: 0.5 },
+  { px: 3.5, py: 3, lean: 4, hx: 1, hy: 1, ht: 0.6, ffx: 5, bfx: -1.5, sx: -1, sy: 0.5 },
+  { px: 3.8, py: 3.2, lean: 4.2, hx: 1, hy: 1.1, ht: 0.7, ffx: 5, bfx: -1.5, sx: -1, sy: 0.5 }];
 const BODY_OVER = [Object.assign({}, BODY_HACK[0], { sx: 1, sy: -0.5 }), BODY_HACK[1], BODY_HACK[2]];      // (the spear drawn back over his shoulder, and his shield out in front of him while it is)
 const TWIN_REST = _off(50, 4, 50, 3.8, -37), TWIN_UP = _off(45, 1.6, 45, 1.3, -75), TWIN_BACK = _arm(150, 4.5, -95, 4.2, -100);
 const SWING = {
@@ -1661,6 +1681,8 @@ const SWING = {
   cut:    _swing(_lite(BODY_HACK, 0.85), [Object.assign(_arm(-146, 3.6, -140, 3.9, -160), TWIN_REST), Object.assign(_arm(20.6, 4.3, 29, 5.1, 40), TWIN_UP), Object.assign(_arm(42, 4.4, 60, 4.8, 80), TWIN_UP)], { a0: -2.4, span: 3, r: 18, cx: 5, cy: 25 }),      // one blade across
   left:   _swing(_lite(BODY_STAB, 0.9), [Object.assign({}, TWIN_BACK, _off(135, 4.2, 30, 4, -15)), Object.assign({}, TWIN_BACK, _off(14, 4.1, 6, 4.5, -5)), Object.assign({}, TWIN_BACK, _off(12, 4.2, 4, 4.6, -3))], { jab: 1, up: 23, x0: 13, len: 13 }),      // and the other in after it
 };
+// (And one that no school makes by itself, but any man may be sent to make: AIMS.)
+SWING.low = _swing(BODY_LOW, [_arm(140, 5.4, 120, 4.6, 130), _arm(62, 4.6, 48, 5, 35), _arm(40, 4.5, 22, 5, 5)], AIM_VFX.low);      // crouched, and drawn across at the knee
 // Each school has two blows, and makes them by turns (f.swingN, which startMove counts).
 const SWINGS = { murmillo: ['hack', 'thrust'], thraex: ['hook', 'rise'], hoplomachus: ['over', 'under'], retiarius: ['under', 'rake'], dimachaerus: ['cut', 'left'] };
 const swingOf = (cls, n) => SWING[(SWINGS[cls] || SWINGS.murmillo)[(n | 0) & 1]];
@@ -3107,6 +3129,25 @@ function hudFace(ctx, B, f, x, y, w, h, T, lit) {
 }
 // The two corner panels: each side under its own name and colour, and one line a fighter: his face, his name and style,
 // his health over his charge, and whatever ails or aids him.
+// The rose: where the strike button went down, the four ways the mouse may be drawn from there and the blow each is,
+// with what it may do written under it. Towards his man is on the side his man is. The one the mouse has been drawn
+// into is lit; inside the ring in the middle, none is, and the blow is his usual one.
+function drawRose(ctx, B) {
+  const R = B.inp.rose, cx = R.u * 320, cy = R.v * 180, r0 = R.r * 320, r1 = r0 + 9, fwd = B.me.facing > 0 ? 'right' : 'left', q = Math.PI / 4, gap = 0.07;
+  const ways = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }, blow = { up: 'rise', down: 'over', [fwd]: 'thrust', [fwd === 'right' ? 'left' : 'right']: 'low' };
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.lineWidth = 0.5;
+  for (const d in ways) {
+    const a = ways[d], on = B.inp.aim === d, A = AIMS[blow[d]];
+    ctx.beginPath(); ctx.arc(cx, cy, r1, a - q + gap, a + q - gap); ctx.arc(cx, cy, r0, a + q - gap * 1.6, a - q + gap * 1.6, true); ctx.closePath();
+    ctx.fillStyle = on ? 'rgba(255,210,74,.8)' : 'rgba(20,12,6,.5)'; ctx.fill(); ctx.strokeStyle = on ? '#fff3c4' : 'rgba(255,233,160,.55)'; ctx.stroke();
+    const side = d === 'left' || d === 'right', tx = cx + Math.cos(a) * (r1 + 2.5), ty = cy + Math.sin(a) * (r1 + (d === 'up' ? 7.5 : 4));
+    ctx.textAlign = d === 'right' ? 'left' : d === 'left' ? 'right' : 'center';
+    ctx.font = 'bold 4.5px Consolas, monospace'; edgedText(ctx, A.word.toUpperCase(), tx, ty - (side ? 2 : 0), on ? '#ffd24a' : '#f2e6cc', 0.5);
+    ctx.font = '3.5px Consolas, monospace'; edgedText(ctx, A.may, tx, ty + (side ? 2.6 : 4.4), on ? '#ffe9a0' : '#cfc6b4', 0.5);
+  }
+  ctx.strokeStyle = B.inp.aim ? 'rgba(255,233,160,.35)' : 'rgba(255,233,160,.9)'; ctx.beginPath(); ctx.arc(cx, cy, r0 - 0.8, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
 function drawHud(ctx, B) {
   const many = B.fighters.length > 10, rh = many ? 6 : 8.5, T = B.clock, HEAD = 6.5, W = 74;      // (kept small: whatever they cover is that much of the fight not seen)
   ctx.textBaseline = 'alphabetic';
@@ -4420,6 +4461,8 @@ function drawBattle(ctx, B) {
 
   // entrance: who is fighting whom, what each is, and whose style has the edge
   if (B.intro > 0) drawIntro(ctx, B, T);
+
+  if (B.inp.rose && B.hands && B.me && !out(B.me) && B.intro <= 0 && !B.over) drawRose(ctx, B);
 
   // crowd meter
   ctx.textAlign = 'center';

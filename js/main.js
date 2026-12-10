@@ -737,7 +737,7 @@ function helpModal() {
       <div class="hsec"><h3>On the province map</h3><p>Skulls beside a place: how dangerous it is, one to five. A gold name: a place you have marked, or one that somebody has asked you to go to.</p></div>`,
     keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
       + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place outside the walls, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the week'], ['G', 'skip ahead to the next games (or to market week, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
-      + keys('In a fight, as your man', [['W A S D', 'move him (the arrow keys too)'], ['Left click', 'a quick blow at the man he faces; held, he gathers a heavy blow, and keeps striking so'], ['Left button held, and the mouse drawn', 'towards his man a thrust (may bleed him), down an overhead blow (may daze), up a rising cut (under a shield; may cut his arm), away a low cut (may hamstring)'], ['Right click', 'guard, for as long as it is held; put up in the gold of the ring, a parry'], ['E, or left click behind his guard', 'shove the man in front of him back'], ['Space', 'step aside, the way he is going'], ['1 to 5', 'choose an ability, when his charge is full and the fight has stopped for it'], ['Q', 'hold the charge instead, and be asked again in a few seconds'], ['Tab, or click a foe', 'face the next foe (Shift: the one before), or that one'], ['F', 'all on him: the whole side set on the man he faces'], ['Right click, Space, left click', 'when an ability comes at him: brace, slip it, strike first']])
+      + keys('In a fight, as your man', [['W A S D', 'move him (the arrow keys too)'], ['Left click', 'a quick blow at the man he faces; held, he gathers a heavy blow, and keeps striking so'], ['Left button held, and the mouse drawn', 'towards his man a thrust (may bleed him), down an overhead blow (may daze), up a rising cut (under a shield; may cut his arm), away a low cut (may hamstring); the rose where you pressed shows which'], ['Right click', 'guard, for as long as it is held; put up in the gold of the ring, a parry'], ['E, or left click behind his guard', 'shove the man in front of him back'], ['Space', 'step aside, the way he is going'], ['1 to 5', 'choose an ability, when his charge is full and the fight has stopped for it'], ['Q', 'hold the charge instead, and be asked again in a few seconds'], ['Tab, or click a foe', 'face the next foe (Shift: the one before), or that one'], ['F', 'all on him: the whole side set on the man he faces'], ['Right click, Space, left click', 'when an ability comes at him: brace, slip it, strike first']])
       + keys('In any fight', [['P', 'pause (Space too, while you are only watching)'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['1 to 9', 'when your man is down, the man to fight on as'], ['Enter', 'begin the fight, once the plans are made'], ['H or F1', 'this help'], ['Esc', 'the menu'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
       + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home'], ['F', 'use the landmark the column stands at'], ['V', 'go up to a landmark that has a picture; Esc comes away again'], ['W A S D', 'at such a landmark, walk about it: the men follow; or click the ground'], ['1 2 3', 'answer whoever is met there']]),
   };
@@ -2712,7 +2712,7 @@ function fightTold(held) {
     <ul><li><b>Move</b> him with W A S D. <b>Strike</b> with the left mouse button: a touch of it is a quick blow at the man he faces.</li>
     <li><b>Parry</b>: put his guard up while the ring is in its gold part, the last of it, and the blow is turned for certain. The striker is thrown off it, three times as long coming back and more for a strong man with a good shield, and off his balance: time enough to gather a heavy blow. A guard that was already up is only a guard.</li>
     <li><b>A heavy blow</b>: hold the button down and he gathers the blow before he lets it go (a white arc closes over the ring at his feet). Full, it is half as hard again, no shield turns it, and it throws the man back, onto the wall if the wall is near. But it is slower to come and slower to come back from, and a blow that lands on him while he gathers it breaks it. Held down, he goes on striking so.</li>
-    <li><b>Send the blow a way</b>: with the left button down, draw the mouse a little way before the blow goes, and a gold point shows which blow it will be. <b>Towards his man</b> is a thrust: a little lighter, and it may open a vein. <b>Down</b> is an overhead blow: heavier, easier to get out of, and it may daze him. <b>Up</b> is a rising cut: lighter, but it comes up under a shield, and it may cut his sword arm. <b>Away from him</b> is a low cut at the leg: the lightest and hardest to land, and it may hamstring him. Not drawn at all, it is his usual blow. A gathered blow may be sent a way too.</li>
+    <li><b>Send the blow a way</b>: with the left button down, draw the mouse a little way before the blow goes. A rose of the four blows opens where you pressed, and the one you have drawn into lights up; a flick is enough, and is read as it begins. <b>Towards his man</b> is a thrust: a little lighter, and it may open a vein. <b>Down</b> is an overhead blow: heavier, easier to get out of, and it may daze him. <b>Up</b> is a rising cut: lighter, but it comes up under a shield, and it may cut his sword arm. <b>Away from him</b> is a low cut at the leg: the lightest and hardest to land, and it may hamstring him. Not drawn at all, it is his usual blow. A gathered blow may be sent a way too.</li>
     <li><b>Shove</b> with E, or with the left button while his guard is up: it hurts nobody, but the man in front of him is thrown back, further by a strong man with a shield, and is off his balance for a moment, easier to hit. Against the wall it stuns him. Then it is a few seconds before he has another shove in him.</li>
     <li><b>Guard</b> with the right button, for as long as you hold it: a blow that lands on it does less and may be turned altogether, and the man who struck it is beaten off, twice as long before he can strike again. But he cannot strike from behind it, and only creeps; and let go, it is three quarters of a second before he can put it up again. A ring over a foe's head fills as his blow comes at your man, and the fight slows a moment while it does.</li>
     <li><b>Step aside</b> with Space, the way he is going: timed against a blow that is nearly on him, the blow misses outright (stepped from too soon, it comes on after him). Stepped from while the ring is in its gold part, the last of it, he has an opening for a hard counter; the gold is wider the more Skill he has over the striker. Then it is a few seconds before he has another step in him, fewer for an agile man.</li>
@@ -2864,7 +2864,7 @@ const handsLive = () => !!(fight && !fight.finished && !fight.paused && !fight.t
 // The fight has stopped for him to choose an ability.
 const picking = () => !!(fight && !fight.finished && !fight.paused && !fight.tipHold && fight.B.pick && !fight.B.over && $('#modal').hidden);
 // Let go of everything: the fight has stopped for something, or the window has lost the keyboard.
-function handsOff() { if (fight) { fight.keys = {}; handUp(fight.B); } }
+function handsOff() { if (fight) { fight.keys = {}; fight.drag = null; handUp(fight.B); } }
 // The order buttons: greyed while your voice recovers, with the seconds left on them.
 function paintOrders() {
   if (!fight) return;
@@ -3039,6 +3039,7 @@ function fightLoop(ts) {
   f.last = ts;
   f.B.paused = !!f.paused;
   if (f.B.hands && f.speed > 1) { f.speed = 1; paintSpeed(); }
+  dragAim(f);
   // which way his hands are sending the man he fights as: the keys held down, taken together
   { const K = f.keys; handMove(f.B, handsLive() ? (K.right ? 1 : 0) - (K.left ? 1 : 0) : 0, handsLive() ? (K.down ? 1 : 0) - (K.up ? 1 : 0) : 0); }
   if (!f.paused && !f.tipHold) for (let i = 0; i < Math.max(1, f.speed); i++) stepBattle(f.B, f.speed < 1 ? dt * f.speed : dt);      // (tipHold: the steward is telling him a thing he must have before it goes on: paintFightTip)
@@ -3797,23 +3798,31 @@ document.addEventListener('mousedown', e => {
   const B = fight.B, o = fight.under;
   // early in a fight, the button pressed on another man of his own: he fights as that man instead (and strikes at nothing, which would settle it)
   if (e.button === 0 && o && o !== B.me && maySwap(B) && myMen(B).includes(o)) { SFX.ui('tick'); ACTIONS.fme(B.fighters.indexOf(o)); return; }
-  if (e.button === 0) { if (o && o.team !== 0 && !out(o) && !B.answer && B.me.lock !== o && faceFoe(B, o)) SFX.ui('tick'); handDown(B, 'strike'); fight.drag = { x: e.clientX, y: e.clientY }; }
+  if (e.button === 0) { if (o && o.team !== 0 && !out(o) && !B.answer && B.me.lock !== o && faceFoe(B, o)) SFX.ui('tick'); handDown(B, 'strike'); const r = e.target.getBoundingClientRect(); fight.drag = { x: e.clientX, y: e.clientY, w: r.width, up: 0, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }] }; handRose(B, { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height, r: AIM_DRAG }); }
   else handDown(B, 'guard');
 });
-document.addEventListener('mouseup', e => { if (fight && !fight.finished) { if (e.button === 0) { handUp(fight.B, 'strike'); fight.drag = null; } else if (e.button === 2) handUp(fight.B, 'guard'); } });
+document.addEventListener('mouseup', e => { if (fight && !fight.finished) { if (e.button === 0) { handUp(fight.B, 'strike'); if (fight.drag && !fight.drag.up) fight.drag.up = performance.now(); } else if (e.button === 2) handUp(fight.B, 'guard'); } });
 document.addEventListener('contextmenu', e => { if (fight && !fight.finished && e.target.id === 'arenaCanvas') e.preventDefault(); });      // (the right button is his guard, not the browser's menu)
-const AIM_DRAG = 0.025;
+// The strike button held and the mouse drawn across the sand: where it has got to from where the button went down
+// says which blow he is sent to make (handAim, in combat.js), once that is AIM_DRAG of the picture's width away. A mouse
+// in flight is taken to be where it will be in AIM_AHEAD milliseconds, by how it has gone over the last AIM_SPAN, so that
+// a flick is read as it begins; one going faster than AIM_FAST of the width a millisecond is on its way somewhere, and
+// the blow waits a moment for it. And the hand goes on a little after the button is let go: it is followed for AIM_AFTER.
+const AIM_DRAG = 0.025, AIM_AHEAD = 70, AIM_SPAN = 100, AIM_FAST = 0.0003, AIM_AFTER = 140;
+function dragAim(f) {
+  const D = f.drag, now = performance.now();
+  if (!D) return;
+  if (D.up && now - D.up > AIM_AFTER) { f.drag = null; handRose(f.B, null); return; }
+  const P = D.pts, a = P[0], b = P[P.length - 1], fresh = now - b.t < 50 && b.t > a.t, vx = fresh ? (b.x - a.x) / (b.t - a.t) : 0, vy = fresh ? (b.y - a.y) / (b.t - a.t) : 0;
+  const dx = b.x - D.x + vx * AIM_AHEAD, dy = b.y - D.y + vy * AIM_AHEAD;
+  handAim(f.B, Math.hypot(dx, dy) < D.w * AIM_DRAG ? null : Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up', Math.hypot(vx, vy) > D.w * AIM_FAST);
+}
 // Where the mouse is over the sand, in the fight's own units, so that a man can be looked at.
 document.addEventListener('mousemove', e => {
   if (!fight) return;
   const cv = $('#arenaCanvas'), r = cv.getBoundingClientRect();
   fight.mouse = e.target === cv ? { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height } : null;
-  // The strike button held and the mouse drawn across the sand: the way it has gone from where it was pressed is the
-  // blow he is sent to make (handAim, in combat.js), once it has gone AIM_DRAG of the picture's width.
-  if (fight.drag && !fight.finished) {
-    if (!(e.buttons & 1)) fight.drag = null;
-    else { const dx = e.clientX - fight.drag.x, dy = e.clientY - fight.drag.y; handAim(fight.B, Math.hypot(dx, dy) < r.width * AIM_DRAG ? null : Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'); }
-  }
+  if (fight.drag && !fight.finished) { const P = fight.drag.pts, now = performance.now(); P.push({ x: e.clientX, y: e.clientY, t: now }); while (P.length > 2 && now - P[0].t > AIM_SPAN) P.shift(); }      // (where it has been lately: dragAim)
 });
 // The sliders for sound and music: heard as they are moved, and a note struck when one is let go, to judge it by.
 document.addEventListener('input', e => { const el = e.target.closest && e.target.closest('input[data-vol]'); if (el) setVol(el.dataset.vol, +el.value, el); });

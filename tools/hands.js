@@ -96,6 +96,7 @@ vm.runInContext(src + '\n(' + (function () {
       }
       P.was = B.time;
       handMove(B, mx, my);
+      if (AIMS[kind]) B.inp.aimDone = false;      // (he sends every blow, and never lets the button up for it)
       if (AIMS[kind]) handAim(B, kind === 'rise' ? 'up' : kind === 'over' ? 'down' : (kind === 'thrust') === (f.facing > 0) ? 'right' : 'left');
       if (taps) { if (strike && AIMS[kind]) { B.inp.hitT = KEY_HOLD; B.inp.hitB = PRESS_KEEP; } else if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } }
       else if (strike && !I.strike) handDown(B, 'strike'); else if (!strike && I.strike) handUp(B, 'strike');
