@@ -2368,6 +2368,22 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     assert(D.snd.some(q => q[0] === 'blow' && q[3] === 'thrust') && D.texts.some(q => Object.values(q).includes('thrust')), 'the blow is said over him and heard as he makes it');
     handAim(D, 'up'); assert(D.inp.aim === null, 'and the hand following through after it says nothing more'); handDown(D, 'strike'); handUp(D, 'strike'); handAim(D, 'up'); assert(D.inp.aim === 'up', 'until the button is pressed again');
     handRose(D, { u: 0.5, v: 0.5, r: 0.025 }); assert(D.inp.rose && D.inp.rose.u === 0.5, 'the rose is where the button went down'); handUp(D); assert(D.inp.rose === null && !D.inp.aimMove, 'and is gone when his hands are taken off'); }
+  // a man fighting for himself sends his blows too: his school's two, as often as his Skill lets him mean them
+  { const { D, a, b } = duel(); const N = 2000, tally = (cls, skl) => { const r = {}; b.g.cls = cls; b.g.stats.skl = skl; for (let i = 0; i < N; i++) { b.swingN = i; const k = meansIt(b) || 'none'; r[k] = (r[k] || 0) + 1; } return r; };
+    const hi = tally('murmillo', 30), lo = tally('murmillo', 1), th = tally('thraex', 30), di = tally('dimachaerus', 30);
+    assert(!hi.rise && !hi.low && Math.abs(hi.over / N - AIM_MOST / 2) < 0.05 && Math.abs(hi.thrust / N - AIM_MOST / 2) < 0.05, 'a skilled Murmillo means his overhead blow and his thrust, each ' + Math.round(hi.over / N * 200) + ' and ' + Math.round(hi.thrust / N * 200) + ' times in a hundred');
+    assert(Math.abs((N - lo.none) / N - AIM_LEAST) < 0.04, 'a man of no Skill means few of them'); assert(th.rise > 0 && th.over > 0 && !th.thrust, 'a Thraex has the rising cut'); assert(!di.over && !di.rise && !di.low && di.thrust > 0, 'and the cut across of the two swords is only a cut');
+    assert(!hi.low && !th.low && !di.low, 'nobody but the man the player fights as cuts low');
+    b.g.beast = true; assert(meansIt(b) === null, 'a beast means nothing by it'); b.g.beast = false; b.g.cls = 'murmillo';
+    // an overhead blow is longer in the making and as much the shorter coming back
+    b.stun = 0; a.guarding = false; a.dodge = 0; a.safeT = 0; b.x = a.x + 8; b.target = a;
+    startMove(b, 'strike', b.atkTime * WIND_UP); sendBlow(b, 'thrust'); const t1 = b.t0; performMove(D, b, a, -8, 0, 8); const c1 = b.cd;
+    startMove(b, 'strike', b.atkTime * WIND_UP); sendBlow(b, 'over'); const t2 = b.t0; performMove(D, b, a, -8, 0, 8); const c2 = b.cd;
+    assert(Math.abs(t2 / t1 - OVER_SLOW) < 1e-9 && Math.abs((t2 + c2) - (t1 + c1)) < 1e-9 && b.aims.over === 1 && b.aims.thrust === 1, 'an overhead blow is ' + (t2 / t1).toFixed(2) + ' times as long in the making, and he strikes no less often for it');
+    // a rising cut gets under a guard that is only held up; a parry meets it
+    const tries = parried => { let met = 0; a.block = 0; a.dodge = 0; b.acc = 1; for (let i = 0; i < 600; i++) { a.guarding = true; a.stun = 0; a.snare = 0; a.hp = 9999; a.safeT = 0; b.parried = parried ? a : null; b.target = a; a.target = b; a.facing = 1; b.facing = -1; if (resolveAttack(D, b, a, { aim: AIMS.rise, nocrit: true }) === 'block') met++; } return met / 600; };
+    const held = tries(false), timed = tries(true);
+    assert(Math.abs(held - AIMS.rise.under) < 0.08 && timed === 1, 'his guard held up meets a rising cut ' + Math.round(held * 100) + ' times in a hundred, and a parry every time'); }
   // the mouse still on its way when the blow is made: the blow waits for it, a moment and no longer
   { const begin = moving => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.acc = 1; d.a.feintP = 0; handDown(d.D, 'strike'); handUp(d.D, 'strike'); handAim(d.D, null, moving); stepBattle(d.D, 1 / 60); d.hold(); return d; };
     let d = begin(false), n = 0; while (d.a.state === 'windup' && n < 200) { stepBattle(d.D, 1 / 60); d.hold(); n++; } const plain = n;
@@ -2530,6 +2546,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
   { const begun = d => { d.b.stun = 0; d.b.acc = 1; d.b.cd = 0; d.b.charge = 0; d.a.dodge = 0; d.a.block = 0; d.a.x = 70; d.b.x = 70 + d.b.reach;
       let n = 0; while (d.b.state !== 'windup' && n++ < 240) { d.b.charge = 0; if (!d.D.me) d.a.stun = 99; stepBattle(d.D, 1 / 60); }
       assert(d.b.state === 'windup' && d.b.target === d.a, 'the other man begins a blow at him');
+      d.b.aimK = null;      // (a plain blow: one he meant might be an overhead blow, which goes wide oftener)
       d.a.x = d.b.x - d.b.reach * 1.4 - HERO_CHASE * 0.5; const hp = d.a.hp, bx = d.b.x;
       n = 0; while (d.b.state === 'windup' && n++ < 240) { if (!d.D.me) d.a.stun = 99; stepBattle(d.D, 1 / 60); }
       return { lost: hp - d.a.hp, came: bx - d.b.x }; };
@@ -2619,7 +2636,7 @@ test('the sand: a blow is gathered and then struck, and the rest of the fight ke
     return { D, a, b, tick: () => { a.stun = 99; a.charge = b.charge = 0; stepBattle(D, 1 / 60); } };
   };
   // b begins a blow at a, having been ready for so long (cd: at nothing he is only just ready, and below it he has been waiting)
-  const begins = (d, cd) => { d.b.stun = 0; d.b.cd = cd; let n = 0; while (d.b.state !== 'windup' && n++ < 30) d.tick(); assert(d.b.state === 'windup' && d.b.target === d.a, 'he begins a blow'); return d.b; };
+  const begins = (d, cd) => { d.b.stun = 0; d.b.cd = cd; let n = 0; while (d.b.state !== 'windup' && n++ < 30) d.tick(); assert(d.b.state === 'windup' && d.b.target === d.a, 'he begins a blow'); if (d.b.slowBy) { d.b.t -= d.b.slowBy; d.b.t0 -= d.b.slowBy; d.b.slowBy = 0; } d.b.aimK = null; return d.b; };      // (a plain blow, whatever he meant by it: an overhead blow keeps its own time, and is measured where the blows are)
   const near = (x, y) => Math.abs(x - y) < 1e-9;
   assert(near(WIND_UP + RECOVER, 1) && GATHER > 0 && GATHER < WIND_UP, 'the making of a blow and the coming back from it are the whole of his time, and the gathering is a part of the making');
 
