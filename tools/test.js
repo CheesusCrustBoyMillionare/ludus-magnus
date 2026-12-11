@@ -1296,6 +1296,71 @@ test('a place is left by the foot of its picture: he walks down out of it, and n
   return n + ' places';
 }));
 
+// Whoever stands further up a picture than a thing is behind the thing, and behind whoever stands nearer than he
+// does, whichever of them is painted first. A place writes down the foot of what it paints (E.stands), paints in its
+// turn what comes late (E.at), and writes down whoever is painted where he stands; the map of the town does the
+// same with its trees, its well and its benches. What is looked at here is what reaches the canvas: no dot of the
+// one behind where the one in front is. And nobody on that map stops in the middle of a bench.
+test('whoever stands behind a thing or a man is painted behind it, whichever is painted first: in a place and on the map of the town', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180;
+  const can = Object.getPrototypeOf(cv.getContext('2d')), fill = can.fillRect, got = [], marks = [], scene = PLACE_SCENES.smith, draw = scene.draw, random = Math.random;
+  const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];      // do two of them share a dot? (each: x, y, w, h)
+  const over = (A, B) => A.some(a => B.some(b => hit(a, b)));
+  const all = f => { const a = got.length; f(); return got.slice(a); };                                              // everything solid that f paints
+  can.fillRect = function (x, y, w, h) { if (typeof this.fillStyle === 'string' && this.fillStyle[0] === '#' && this.globalAlpha > 0.9 && w > 0 && h > 0) got.push([x, y, w, h]); else if (this.fillStyle === '#f5d584' && w > 0 && h > 0) marks.push([x, y, w, h]); return fill.call(this, x, y, w, h); };      // (marks: what is laid on thinly in gold, as the mark on the floor is)
+  try {
+    yardForce = { weather: 'clear', u: 0.4 };
+    // a place: a block that stands at 120, a man behind it and a man before it; a man painted before one who stands
+    // behind him; a post painted after the man who stands before it; and two in a list, the nearer given first
+    const block = [[100, 80, 40, 40]], m = {};
+    scene.draw = E => {
+      E.stands(120); E.R(100, 80, 40, 40, '#3a3a3a'); E.stands();
+      m.behind = all(() => E.P(120, 110, 1, {})); m.before = all(() => E.P(120, 126, 1, {}));
+      m.near = all(() => E.P(300, 150, 1, {})); m.far = all(() => E.P(304, 140, 1, {}));
+      m.man = all(() => E.P(400, 150, 1, {})); m.post = all(() => E.at(140, () => E.R(398, 100, 6, 40, '#5a4326')));
+      E.byDepth([[150, () => { m.b = all(() => E.P(500, 150, 1, {})); }], [140, () => { m.a = all(() => E.P(504, 140, 1, {})); }]]);
+    };
+    drawPlace(cv, 30, 'smith');
+    assert(m.behind && m.behind.length > 0 && !over(m.behind, block), 'a man behind a block is painted on it: ' + JSON.stringify((m.behind || []).filter(r => hit(r, block[0])).slice(0, 3)));
+    assert(m.behind.every(r => r[1] + r[3] <= 80), 'and something other than his head and shoulders is left of him');
+    assert(over(m.before, block), 'a man before the block is not painted over it');
+    assert(m.far.length > 0 && !over(m.far, m.near), 'a man painted after one who stands nearer is painted over him');
+    assert(m.post.length > 0 && !over(m.post, m.man), 'a post painted after the man who stands before it is painted over him');
+    assert(m.post.some(r => r[1] < 110), 'and nothing of it is left above his head');
+    assert(m.a.length > 0 && m.b.length > 0 && over(m.b, m.a), 'two in a list are painted the further first, and the nearer over him');
+    scene.draw = draw; got.length = 0; drawPlace(cv, 31, 'smith'); assert(got.length > 200, 'the smithy is painted as it was: ' + got.length);
+    // the mark on the floor where the master of the house has been sent is under a man who stands on it
+    delete placeStands.smith; vil.inside = 'smith'; vil.insideT = (vil.insideT | 0) + 1;
+    scene.draw = E => { m.on = all(() => E.P(304, 163, 1, {})); };
+    drawPlace(cv, 32, 'smith'); sceneGuests.smith.goal = { x: 300, y: 160 }; sceneGuests.smith.rk = null; marks.length = 0; drawPlace(cv, 32.05, 'smith');
+    const sent = marks.filter(r => hit(r, [296, 158, 9, 4]));
+    assert(sent.length > 0, 'where he has been sent is not marked on the floor: ' + JSON.stringify([sceneGuests.smith.x, sceneGuests.smith.y, sceneGuests.smith.route]));
+    assert(over([[296, 158, 9, 4]], m.on) && !over(sent, m.on), 'the mark on the floor where he has been sent is painted over a man who stands on it');
+    scene.draw = draw; vil.inside = null;
+    // the map of the town: a tree is written down with its foot; he is on none of its dots while he stands behind
+    // it, and is painted over it when he stands before it
+    const [tx, ty] = VIL_TREES[5], W = VILLAGE.W;
+    const him = (x, y) => { let mine = null; const vp = vilPerson; vil.inside = null; vil.enter = null; vil.out = null; vil.outT = 0; vil.path = null; vil.moving = false; vil.face = 'down'; vil.x = x; vil.y = y;
+      vilPerson = function (c, X, Y, o) { const a = got.length, r = vp.apply(this, arguments); if (o && o.laurel && !o.lightOnly) mine = got.slice(a); return r; };
+      try { drawVillage(cv, 400); } finally { vilPerson = vp; } return mine; };
+    const dots = (list, f) => { let n = 0; for (const [x, y, w, h] of list) for (let yy = Math.floor(y); yy < y + h; yy++) for (let xx = Math.floor(x); xx < x + w; xx++) if (f(vil.stands[yy * W + xx])) n++; return n; };
+    let mine = him(tx + 2, ty - 8);
+    assert(vil.stands && vil.stands[(ty - 12) * W + tx] === ty + 2 && vil.stands[(ty - 2) * W + tx] === ty + 2, 'a tree of the town is not written down with its foot');
+    assert(mine && mine.length > 0 && dots(mine, v => v > ty - 8) === 0, 'he is painted on a tree he stands behind: ' + (mine ? dots(mine, v => v > ty - 8) : 'he is not painted at all'));
+    assert(dots([[tx - 2, ty - 23, 9, 15]], v => v > ty - 8) > 30, 'and there was no tree for him to be behind');
+    mine = him(tx + 2, ty + 4);
+    assert(mine && dots(mine, v => v === ty + 2) > 10, 'he is not painted over a tree he stands before: ' + (mine ? dots(mine, v => v === ty + 2) : 'he is not painted at all'));
+    assert(!Object.prototype.hasOwnProperty.call(cv.getContext('2d'), 'fillRect'), 'the map leaves its watch on the canvas');
+    // whoever comes to the square to sit stops before a bench, not in it
+    let seed = 7, stops = 0, sat = 0; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    vil.npcs = []; vil.dusk = false;
+    for (let i = 0; i < 6000; i++) { townStep(0.5); for (const n of vil.npcs) { if (n.path || n.in) continue; const b = VIL_BENCHES.find(([bx, by]) => n.x > bx - 4 && n.x < bx + 16 && n.y > by + 1 && n.y < by + 7); if (n.x >= 262 && n.x <= 332 && n.y >= 132 && n.y <= 146) stops++; if (b) { assert(n.y === b[1] + 6, 'somebody has stopped in a bench: ' + n.x + ',' + n.y); sat++; } } }
+    assert(stops > 100 && sat > 5, 'too few came to the square for it to be seen: ' + stops + ', and to a bench ' + sat);
+    return Object.keys(m).length + ' in a place, the lanista behind a tree of the town and before it, and ' + sat + ' moments on a bench';
+  } finally { can.fillRect = fill; scene.draw = draw; Math.random = random; yardForce = null; }
+}));
+
 // The first time the school walks into the bee garden it is a fair evening there, whatever the hour and the weather
 // were; the beekeeper asks the lanista to watch the sun go down with her; and if he does the Guild thinks better of him.
 test('the bee garden is first seen on a fair evening, and watching the sun go down there with its keeper is worth 4 with the Guild', () => drawingGame()(function () {
@@ -1319,7 +1384,8 @@ test('the bee garden is first seen on a fair evening, and watching the sun go do
 // some sites are at landmarks, whose places are the map's to give. That asking once began the painting again from
 // nothing, and was let off only where the whole thing took under a second: on a slower machine a campaign left out in
 // the province hung the page as it opened. (The clock here is made to run two seconds at every look, as on such a machine.)
-test('the province map is painted once however long it takes: asked where the landmarks are while it is at work, it is not begun again', () => drawingGame()(function () {
+let paintedLand = null;      // (the game this leaves, with the land painted: it is nine seconds' work, and the next check looks at the same land)
+test('the province map is painted once however long it takes: asked where the landmarks are while it is at work, it is not begun again', () => (paintedLand = drawingGame())(function () {
   newGame(); wildMap();
   let begun = 0; const real = provLandSteps, now = Date.now; let skew = 0;
   provLandSteps = function (fresh, se) { if (++begun > 3) throw new Error('begun again'); return real(fresh, se); };
@@ -1330,6 +1396,103 @@ test('the province map is painted once however long it takes: asked where the la
   assert(prov.land && prov.marks && prov.marks.length, 'the province was not painted');
   assert(LANDMARKS.every(n => spots[n]) && landmarkSpots() === spots, 'the landmarks were not given their places on the map for good');
 }));
+
+// On the map of the province whoever is north of a house is behind it. A tree or a tower is painted again over him;
+// a house is not: as the land is painted, each cottage, kiln, lodge and standing stone says where its foot is
+// (house(foot) … house(), in provLandSteps), and is kept as that line and every block of it (prov.houses).
+test('the province: every cottage, mill, kiln, lodge and standing stone says where its foot is, for whoever goes behind it', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const hs = prov.houses.filter(h => h.at.length), near = (m, x0, x1, y0, y1) => hs.filter(h => h.x0 >= m.x + x0 && h.x1 <= m.x + x1 && h.y0 >= m.y + y0 && h.y1 <= m.y + y1);
+  assert(hs.length > 150, 'too few things on the map say where their foot is: ' + hs.length);
+  for (const h of hs) {
+    assert(h.x1 > h.x0 && h.y1 > h.y0 && h.base > h.y0 && h.base <= h.y1 + 16, 'a house whose foot is not under it (a lintel is as far over its foot as the stones that carry it are tall, and no further): ' + JSON.stringify([h.x0, h.y0, h.x1, h.y1, h.base]));
+    for (let i = 0; i < h.at.length; i += 4) assert(h.at[i] >= h.x0 && h.at[i + 1] >= h.y0 && h.at[i] + h.at[i + 2] <= h.x1 && h.at[i + 1] + h.at[i + 3] <= h.y1 && h.at[i + 2] > 0 && h.at[i + 3] > 0, 'a block of a house outside the box of it');
+  }
+  // every dwelling: its cottage, or what it has in place of one (the tower of a windmill, a kiln, a clamp, the walls of a ruin)
+  const dw = prov.marks.filter(m => m.dw); assert(dw.length > 30, 'dwellings: ' + dw.length);
+  for (const m of dw) assert(near(m, -16, 44, -24, 16).some(h => h.base >= m.y + 3 && h.base <= m.y + 12 && h.y1 - h.y0 >= 6), m.name + ' at ' + m.x + ',' + m.y + ' has nothing to be walked behind');
+  // a landmark that is a building stands along one line, ten dots under the spot it is set down at
+  const mark = n => prov.marks.find(m => m.name === n);
+  const one = (n, foot) => { const m = mark(n), own = hs.filter(h => h.base === m.y + foot && h.x0 >= m.x - 20 && h.x1 <= m.x + 70 && h.at.length >= 4 * 12 && h.y1 - h.y0 >= 12); assert(own.length === 1, n + ' is not kept as one house with its foot ' + foot + ' dots down: ' + own.length); return own[0]; };
+  for (const n of ['The ferry', "The hunters' lodge", 'A villa in its garden', 'The wine press', 'The lime kiln', 'The fort', 'The huts on stilts']) one(n, 10);
+  // but with the sea at its door the school halts in the doorway, half way up the place, and there the line is that:
+  // whoever stands in the door is before the place, and whoever is north of the door is behind it
+  for (const n of ["The fishers' huts", 'A wreck on the strand', 'The bones of a whale']) { const m = mark(n), p = landmarkAt(n); assert(p && p.y === m.y + 5, n + ': the school does not halt in its doorway: ' + JSON.stringify(p)); one(n, 5); }
+  // so at no landmark does the school halt behind the place it has come to: nothing wider than a standing stone is before the man where he stands
+  for (const m of prov.marks) { if (m.dw) continue; const p = landmarkAt(m.name), b = [p.x - 3, p.y - 12, p.x + 4, p.y + 1];
+    const over = hs.filter(h => p.y < h.base && h.x1 - h.x0 > 8 && h.at.some((v, i) => i % 4 === 0 && v < b[2] && v + h.at[i + 2] > b[0] && h.at[i + 1] < b[3] && h.at[i + 1] + h.at[i + 3] > b[1]));
+    assert(!over.length, m.name + ': the school halts behind it, ' + (p.x - m.x) + ',' + (p.y - m.y) + ' from where it is set down, with its foot at ' + over.map(h => h.base - m.y)); }
+  // what stands tall is painted again over whoever is behind it, as it was: it is not a house as well
+  for (const n of ['The watchtower', 'The great oak', 'The old arch', 'The needle']) { const m = mark(n); assert(!hs.some(h => h.base === m.y + 10 && h.x0 >= m.x - 20 && h.x1 <= m.x + 70), n + ' is kept twice over'); }
+  // what is walked among says where the foot of each piece of it is: the stones of the ring, the wall of the old arena
+  for (const [n, least] of [['The ring of stones', 20], ['The old arena', 60]]) { const m = mark(n), own = near(m, -20, 70, -40, 34), feet = new Set(own.map(h => h.base)); assert(own.length >= least && feet.size >= 15, n + ': its pieces do not each have a foot: ' + own.length + ' pieces, ' + feet.size + ' feet'); }
+  // a tree painted with a place is kept its own way, and is no part of the house: the grove's stops at the ribbons tied in its oaks
+  { const m = mark('The sacred grove'), own = hs.find(h => h.base === m.y + 10 && h.x0 >= m.x - 20 && h.x1 <= m.x + 70); assert(own && own.y0 >= m.y - 19, 'the oaks of the grove are part of its house: ' + (own && m.y - own.y0)); }
+  // and nothing is noted a second time when a thing is painted again, for the water or over whoever is behind it
+  { const m = mark('The white temple'), o = prov.overs.find(q => !q.tree && q.x0 === m.x - 12 && q.base === m.y + 10), n = prov.houses.length; assert(o, 'the white temple is not kept to be painted again');
+    prov.paintOver(document.createElement('canvas').getContext('2d'), o.d); assert(prov.houses.length === n, 'painted again, the temple noted its avenue a second time'); }
+  return hs.length + ' of them, ' + dw.length + ' dwellings';
+}));
+
+// And whoever is behind one is painted with it left out of him: on a slip, as he would be on the map, with the outline
+// of the house rubbed out of him there, and the slip laid on the map in his turn. The column and the bands, which are
+// gone round with a dark line so as never to be lost, are rubbed out by less than half. Whoever is south of the foot,
+// or clear of the walls, or in the air, is painted as he was; and the shadow of one who is hidden does not lie on the roof.
+test('the province: whoever stands behind a house is painted with the house left out of him, the column by less than half, and whoever is before it as he is', () => {
+  const src = read('js/province.js'), from = src.indexOf('const provRec = (() => {'), to = src.indexOf('const provAt = ');
+  assert(from > 0 && to > from, 'the slate is where it was');
+  const thin = +(/PROV_THIN = ([0-9.]+)/.exec(src) || [])[1]; assert(thin > 0.2 && thin < 0.5, 'how thinly a house is laid over the column: ' + thin);
+  // stand-in canvases that write down what is done to them
+  const log = []; let made = 0;
+  const mk = name => { const cv = { name, width: 0, height: 0 }, c = { canvas: cv, fillStyle: '', globalAlpha: 1, globalCompositeOperation: 'source-over', clearRect() {}, setTransform() {}, beginPath() {}, rect() {}, fill() {},
+    fillRect(x, y, w, h) { log.push({ on: cv, op: 'fill', x, y, w, h, c: this.fillStyle, a: this.globalAlpha, mode: this.globalCompositeOperation }); },
+    drawImage(im, ...r) { log.push({ on: cv, op: 'draw', im, r, a: this.globalAlpha, mode: this.globalCompositeOperation }); } }; cv.getContext = () => c; return cv; };
+  const house = (base, ...blocks) => { const at = blocks.flat(), h = { base, x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, at, mask: null }; for (let i = 0; i < at.length; i += 4) { h.x0 = Math.min(h.x0, at[i]); h.y0 = Math.min(h.y0, at[i + 1]); h.x1 = Math.max(h.x1, at[i] + at[i + 2]); h.y1 = Math.max(h.y1, at[i + 1] + at[i + 3]); } return h; };
+  const one = house(20, [10, 8, 12, 12]), gate = house(20, [60, 0, 2, 20], [80, 0, 2, 20]), wallA = house(60, [100, 40, 4, 20]), wallB = house(61, [102, 40, 4, 21]);
+  const prov = { houses: [one, gate, wallA, wallB] }, map = mk('map');
+  const rec = new Function('prov', 'PROV', 'PROV_INK', 'PROV_SHADE', 'PROV_THIN', 'document', src.slice(from, to) + '; return provRec;')(prov, { FIG: 1, VW: 480, VH: 360, S: 2 }, '#111111', '#222222', thin, { createElement: () => mk('made ' + (++made)) });
+  const put = (x, y, kind, rect, colour) => { rec.at(x, y, 6, kind); rec.R(rect[0], rect[1], rect[2], rect[3], colour); };
+  const frame = (sun, south) => { log.length = 0; rec.begin();
+    put(16, south ? 26 : 18, undefined, [14, south ? 16 : 8, 4, 10], '#aa0000');      // a man behind the house: or, another time, before it
+    put(16, 19, 'ink', [14, 9, 4, 10], '#00aa00');                                   // the column behind it
+    put(16, 24, undefined, [14, 14, 4, 10], '#0000aa');                              // a man before it
+    put(16, 10, 'flat', [15, 9, 3, 2], '#aaaa00');                                   // a bird over it
+    put(40, 17, undefined, [38, 7, 4, 10], '#00aaaa');                               // a man north of its foot and clear of it
+    put(70, 16, undefined, [68, 6, 4, 10], '#aa00aa');                               // a man between two gateposts, which are one house: inside the box of it, and touching neither
+    put(103, 55, 'ink', [101, 45, 4, 10], '#55aa00');                                // the column behind two pieces of one wall that lie over one another
+    put(103, 54, undefined, [101, 44, 4, 10], '#aa5500');                            // and a man behind the same two
+    rec.paint(map.getContext(), 0, 0, sun); };
+  frame(null);
+  const slip = prov.slipCv; assert(slip && one.mask && wallA.mask && wallB.mask && !gate.mask, 'the slip and the outlines that were wanted were made, and no others');
+  const fills = (cv, colour) => log.filter(e => e.op === 'fill' && e.on === cv && e.c === colour), at = e => log.indexOf(e);
+  assert(log.some(e => e.op === 'fill' && e.on === one.mask && e.x === 0 && e.y === 0 && e.w === 12 && e.h === 12), 'the outline of a house is every block of it, on a slip its own size');
+  // behind: on the slip, the house rubbed out of him, the slip laid on the map where he stands
+  const behind = (colour, box, how, n) => {
+    assert(fills(slip, colour).length === 1 && !fills(map, colour).length, colour + ' is behind the house, and was painted straight onto the map');
+    const i = at(fills(slip, colour)[0]), rest = log.slice(i + 1), j = rest.findIndex(e => e.op === 'draw' && e.on === map && e.im === slip); assert(j > 0, colour + ': the slip was not laid on the map');
+    const rub = rest.slice(0, j).filter(e => e.op === 'draw' && e.on === slip); assert(rub.length === n && rub.every(e => e.mode === 'destination-out' && Math.abs(e.a - how) < 1e-9), colour + ': the house was not rubbed out of him as it should be: ' + JSON.stringify(rub.map(e => [e.mode, e.a])));
+    const d = rest[j]; assert(d.mode === 'source-over' && d.a === 1 && JSON.stringify(d.r.slice(4)) === JSON.stringify(box) && d.r[2] === box[2] * 2 && d.r[3] === box[3] * 2, colour + ': the slip is laid where he stands, dot for dot: ' + JSON.stringify(d.r));
+    return rub; };
+  assert(behind('#aa0000', [14, 8, 4, 10], 1, 1)[0].im === one.mask, 'a man behind a house is hidden by it');
+  assert(behind('#00aa00', [13, 8, 6, 12], thin, 1)[0].im === one.mask, 'the column behind a house is thinned by it');
+  assert(fills(slip, '#111111').some(e => at(e) < at(fills(slip, '#00aa00')[0])), 'the dark line round the column goes onto the slip with it');
+  assert(behind('#aa5500', [101, 44, 4, 10], 1, 2).map(e => e.im).sort().join() === [wallA.mask, wallB.mask].sort().join(), 'a man behind two pieces of a wall is hidden by both');
+  // (the column behind two that lie over one another is thinned once: they are put together first)
+  { const rub = behind('#55aa00', [100, 44, 6, 12], thin, 1), all = prov.slipAll; assert(all && rub[0].im === all, 'the two pieces were not put together');
+    const laid = log.filter(e => e.op === 'draw' && e.on === all); assert(laid.length === 2 && laid.every(e => e.mode === 'source-over' && e.a === 1), 'the pieces of the wall, put together: ' + laid.length); }
+  // not behind: straight onto the map
+  for (const [colour, why] of [['#0000aa', 'a man before the house'], ['#aaaa00', 'a bird over it'], ['#00aaaa', 'a man clear of it'], ['#aa00aa', 'a man between its gateposts']]) assert(fills(map, colour).length === 1 && !fills(slip, colour).length, why + ' is painted as he is');
+  // the next frame he has come round to the front of it, and is painted as he is
+  frame(null, true); assert(fills(map, '#aa0000').length === 1 && !fills(slip, '#aa0000').length, 'one who was behind the house a moment ago is still painted behind it');
+  // the shadows: those of the hidden first, and the houses rubbed out of them before any other is laid
+  frame({ kx: 1, ky: 0, a: 0.5 });
+  const sheet = prov.shadeCv, shade = foot => log.filter(e => e.op === 'fill' && e.on === sheet && e.y === foot + 40), rubbed = log.filter(e => e.op === 'draw' && e.on === sheet);
+  assert(sheet && shade(18).length && shade(19).length && shade(24).length && shade(17).length && shade(16).length && !shade(10).length, 'everyone on the ground throws a shadow, and the bird none');
+  assert(rubbed.length === 3 && rubbed.every(e => e.mode === 'destination-out' && e.a === 1) && rubbed.some(e => e.im === one.mask && e.r[0] === one.x0 + 40 && e.r[1] === one.y0 + 40), 'the houses are rubbed out of the shadows of those behind them: ' + rubbed.length);
+  const first = at(rubbed[0]), last = at(rubbed[rubbed.length - 1]);
+  assert(shade(18).concat(shade(19)).every(e => at(e) < first) && shade(24).concat(shade(17), shade(16)).every(e => at(e) > last), 'the shadow of a man before the house is rubbed out with the others, or that of one behind it lies on the roof');
+  return 'the column behind a house is still seen, ' + Math.round((1 - thin) * 100) + ' parts in a hundred';
+});
 
 test('the places of the province: every landmark has its picture, and it can be painted in every state of its story, by day and by night, in every season and weather, with nobody waiting there or whoever each kind of quest puts there, and walked about', () => drawingGame()(function () {
   // out in the province, as wildEnter puts the school there: but without lifting the fog round it, which with the map's own drawing loaded means the whole country is laid out first, and no place's picture has any use for it
@@ -3367,7 +3530,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   // inside a place, a click on its picture where nothing is walks him to the spot; and the list still calls him back to point
   assert(pl.includes('function sceneWalk(tab, x, y)') && pl.includes('Gs.goal = goal;') && pl.includes('goal ? goal.x : pt ?') && y.includes('goal ? goal.x : who ?') && m.includes('sceneWalk(ui.tab, p.x, p.y)') && m.includes('if (!h || h.low) {'), 'a click on the picture of the place he is in walks him to it');
   assert(pl.includes('if (Gs.sel !== null) Gs.goal = null;') && y.includes('if (Gs.sel !== null) Gs.goal = null;') && pl.includes('vil.inside !== tab'), 'until something is chosen for him to go to, and only while he is in the place');
-  assert(pl.includes('folk.push([x, y, d, o])') && pl.includes('if (py > Y && py - Y < 40 && Math.abs(px - X) < 20) E.again(px, py, pd, po);') && pl.includes('if (guestFront) guest.draw();') && pl.includes('if (!scene.indoor && catFirst) cat();') && pl.includes('if (!scene.indoor && !catFirst) cat();'), 'and he is drawn behind whoever stands nearer than he does, the cat among them');
+  assert(pl.includes('behind(Math.round(y), () => yardPerson(') && pl.includes('if (!scene.indoor) behind(150, cat, true);') && pl.includes('behind(guest.y, () => guest.draw(), true);') && !pl.includes('E.again') && !pl.includes('catFirst') && !pl.includes('if (guestFront) guest.draw();'), 'and he is behind whoever stands nearer than he does, the cat among them: each is written down where he stands as he is painted, and nobody is painted twice');
   // the pictures say what in them can be clicked; a place come into opens like a door; a place left stands in half light
   assert(y.includes('function sceneOver(cv, T, tab)') && y.includes('sceneOver(cv, T, tab);') && y.includes("cur = 'pointer';") && y.includes('function sceneWord(h)') && y.includes('watchScene(cv);'), 'what can be clicked in a picture is ringed and named, and the pointer says so');
   assert(y.includes('const gone = hasVil && !first && !inside;') && y.includes('if (!first && F.tab !== tab) F.wipe = 0;') && pl.includes('function sceneSpot(tab, x, y)'), 'the doors open on a place come into, and one he has left is dimmed');

@@ -1248,21 +1248,27 @@ const LANDMARKS = ['The great oak', 'A villa in its garden', 'The old arch', 'Th
 // paces from where the map puts the old arch). (landmarkGuess: that answer for now, given again until the map has its
 // marks or a second has gone by and the map can be asked once more.)
 let landmarkCache = null, landmarkGuess = null, landmarkTried = 0;
+// The middle of the nearest tile to a spot that can be walked to from the town.
+const reachNear = (L, x, y) => {
+  const tx0 = clamp(Math.floor(x / 10), 2, WILD.TW - 3), ty0 = clamp(Math.floor(y / 10), 2, WILD.TH - 3);
+  for (let r = 0; r <= 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const tx = tx0 + dx, ty = ty0 + dy;
+    if (tx > 1 && ty > 1 && tx < WILD.TW - 2 && ty < WILD.TH - 2 && L.reach[ty * WILD.TW + tx]) return { x: tx * 10 + 5, y: ty * 10 + 5 };
+  }
+  return null;
+};
+// Where the school halts at a place the map has set down at x, y, r wide: before its door, or as near to that as can be
+// walked to. (The map asks too, as it paints the place: with the sea at its door the school halts in the doorway, and
+// whoever stands there is before the place and not behind it. See house in provLandSteps.)
+const landmarkHalt = (L, x, y, r) => reachNear(L, x + r, y + 14);
 function landmarkSpots() {
   if (landmarkCache) return landmarkCache;
   if (landmarkGuess && !(typeof prov !== 'undefined' && prov.marks) && Date.now() - landmarkTried < 1000) return landmarkGuess;
   const L = wildLand(), out = {}; let mapped = typeof document === 'undefined';
-  const snap = (x, y) => {
-    const tx0 = clamp(Math.floor(x / 10), 2, WILD.TW - 3), ty0 = clamp(Math.floor(y / 10), 2, WILD.TH - 3);
-    for (let r = 0; r <= 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-      const tx = tx0 + dx, ty = ty0 + dy;
-      if (tx > 1 && ty > 1 && tx < WILD.TW - 2 && ty < WILD.TH - 2 && L.reach[ty * WILD.TW + tx]) return { x: tx * 10 + 5, y: ty * 10 + 5 };
-    }
-    return null;
-  };
+  const snap = (x, y) => reachNear(L, x, y);
   if (typeof provLand === 'function' && typeof prov !== 'undefined' && typeof document !== 'undefined') {
-    try { if (!prov.marks) provLand(); for (const m of prov.marks || []) if (!m.dw) { const p = snap(m.x + m.r, m.y + 14); if (p) { out[m.name] = p; mapped = true; } } } catch (e) { /* no canvas: fall through */ }
+    try { if (!prov.marks) provLand(); for (const m of prov.marks || []) if (!m.dw) { const p = landmarkHalt(L, m.x, m.y, m.r); if (p) { out[m.name] = p; mapped = true; } } } catch (e) { /* no canvas: fall through */ }
   }
   LANDMARKS.forEach((n, i) => {
     if (out[n]) return;

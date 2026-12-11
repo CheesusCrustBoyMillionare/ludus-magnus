@@ -59,7 +59,22 @@ function* provLandSteps(fresh, se) {
   // painted, kept until it is all there and its height is known.)
   const firm = fresh.firm = new Uint8Array(WILD.W * WILD.H), firmBuf = []; let firmK = 0, firmTop = 0, firmFoot = 0;
   const firmSet = (x, y, w, h, v) => { const x0 = Math.max(0, Math.round(x)), x1 = Math.min(WILD.W, Math.round(x + w)), y1 = Math.min(WILD.H, Math.round(y + h)); if (x1 > x0) for (let r = Math.max(0, Math.round(y)); r < y1; r++) firm.fill(v, r * WILD.W + x0, r * WILD.W + x1); };
+  // What stands low and is walked behind all the same: a cottage, a hut, a kiln, a standing stone, the lodge or the
+  // ferry house of a landmark. It is not kept to be painted again over whoever is behind it, as a tree or a tower is
+  // (overs, below): the land stays as it was painted, and whoever stands north of the line of its foot is painted with
+  // the outline of it left out of him (provRec.paint). So each is kept as that line and every block of it
+  // (fresh.houses): whatever is painted between house(foot) and house() is one. One may be begun inside another, and
+  // the other goes on when it is done. (Its shadow and whatever else is only a stain on the ground are no part of it,
+  // nor is a tree painted meanwhile, which is kept its own way; and nothing is noted when it is painted a second time,
+  // for the water.) A thing that is painted without saying where its foot is, is walked over.
+  const houses = fresh.houses = [], houseWas = []; let houseNow = null;
+  const house = foot => {
+    if (solid) return;
+    if (foot === undefined) { houseNow = houseWas.pop() || null; return; }
+    houseWas.push(houseNow); houses.push(houseNow = { base: Math.round(foot), x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, at: [], mask: null });
+  };
   const R = (x, y, w, h, c) => { if (solid && c[0] !== '#') return; ctx.fillStyle = se && !keep ? seasonal(c) : c; ctx.fillRect(x, y, w, h);
+    if (houseNow && !solid && firmK !== 2 && c[0] === '#' && w > 0 && h > 0) { const hx = Math.round(x), hy = Math.round(y), H = houseNow; H.at.push(hx, hy, w, h); if (hx < H.x0) H.x0 = hx; if (hy < H.y0) H.y0 = hy; if (hx + w > H.x1) H.x1 = hx + w; if (hy + h > H.y1) H.y1 = hy + h; }
     if (firmK && !solid && c[0] === '#') { if (firmK === 2) firmSet(x, y, w, h, 0); else { firmBuf.push(x, y, w, h); if (y < firmTop) firmTop = y; if (y + h > firmFoot) firmFoot = y + h; } } };
   // What stands up tall enough to walk behind or under: an arch, the aqueduct, a tower, a great tree. Each is kept
   // with the line it stands on, so that the map can paint it again over a man who is north of that line
@@ -67,6 +82,7 @@ function* provLandSteps(fresh, se) {
   const overs = [];
   const mirrors = [];      // what else is seen in the water it stands by, though nobody walks behind it: a cottage (where it stands: it is read off the land as painted), whatever else stands in its yard, and any place of the province that stands up from the ground (painted again, like a tree)
   const LOW = ['An old battlefield', 'The salt pans', 'The causeway', 'The hot spring', 'The great quarry', 'The great waterfall'];      // (these lie on the ground, or are water themselves: nothing of them is seen in it)
+  const AMONG = ['The ring of stones', 'The old arena', "The shepherds' fold", 'The barrow of kings'];      // (these are walked among, or over: each stone and hut of them says where its own foot is, and the hill of the barrow is ground. See houses.)
   fresh.overs = overs;
   // Where corn stands, for the wind to go over it (drawProvince): a mark to every five paces of the country each way,
   // 1 where it is young and green, 2 where it is tall and ripe; and 3 where the ground is under anything else that is
@@ -1317,10 +1333,10 @@ function* provLandSteps(fresh, se) {
   // the way up to the great ones: trees, stones or figures set in pairs along the path to the door
   const AVENUE = {
     'A villa in its garden': (x, y) => { for (const ay of [19, 28]) for (const ax of [11, 27]) tree(x + ax, y + ay, 'cypress', 3, 1); R(x + 17, y + 14, 5, 16, 'rgba(214,204,176,.5)'); },
-    'The white temple': (x, y) => { for (const ay of [17, 25]) for (const ax of [8, 28]) { R(x + ax - 1, y + ay + 2, 4, 1, 'rgba(0,0,0,.2)'); R(x + ax, y + ay - 3, 2, 5, '#f0ece0'); R(x + ax, y + ay - 3, 1, 5, '#ffffff'); R(x + ax - 1, y + ay + 1, 4, 1, '#d8d4c6'); R(x + ax, y + ay - 5, 2, 2, '#e8b545'); } R(x + 14, y + 13, 8, 16, 'rgba(240,236,224,.45)'); },
-    'The barrow of kings': (x, y) => { for (const ay of [18, 26]) for (const ax of [16, 31]) { R(x + ax - 1, y + ay + 2, 4, 1, 'rgba(0,0,0,.2)'); R(x + ax, y + ay - 5, 2, 7, '#a8a290'); R(x + ax, y + ay - 5, 1, 7, '#cfc9b6'); } },
-    'The sacred grove': (x, y) => { for (const ay of [21, 28]) for (const ax of [12, 26]) { R(x + ax, y + ay - 6, 1, 7, '#5a4326'); R(x + ax - 1, y + ay - 8, 3, 2, '#3a2a1c'); R(x + ax, y + ay - 9, 1, 1, '#f5c04a'); } },
-    'The old arena': (x, y) => { for (const ax of [14, 28]) { R(x + ax, y + 14, 2, 6, '#c9c2ae'); R(x + ax, y + 14, 1, 6, '#e8e2d2'); R(x + ax - 1, y + 13, 4, 1, '#d8d2c0'); } },
+    'The white temple': (x, y) => { for (const ay of [17, 25]) for (const ax of [8, 28]) { R(x + ax - 1, y + ay + 2, 4, 1, 'rgba(0,0,0,.2)'); house(y + ay + 2); R(x + ax, y + ay - 3, 2, 5, '#f0ece0'); R(x + ax, y + ay - 3, 1, 5, '#ffffff'); R(x + ax - 1, y + ay + 1, 4, 1, '#d8d4c6'); R(x + ax, y + ay - 5, 2, 2, '#e8b545'); house(); } R(x + 14, y + 13, 8, 16, 'rgba(240,236,224,.45)'); },
+    'The barrow of kings': (x, y) => { for (const ay of [18, 26]) for (const ax of [16, 31]) { R(x + ax - 1, y + ay + 2, 4, 1, 'rgba(0,0,0,.2)'); house(y + ay + 2); R(x + ax, y + ay - 5, 2, 7, '#a8a290'); R(x + ax, y + ay - 5, 1, 7, '#cfc9b6'); house(); } },
+    'The sacred grove': (x, y) => { for (const ay of [21, 28]) for (const ax of [12, 26]) { house(y + ay + 1); R(x + ax, y + ay - 6, 1, 7, '#5a4326'); R(x + ax - 1, y + ay - 8, 3, 2, '#3a2a1c'); R(x + ax, y + ay - 9, 1, 1, '#f5c04a'); house(); } },
+    'The old arena': (x, y) => { for (const ax of [14, 28]) { house(y + 20); R(x + ax, y + 14, 2, 6, '#c9c2ae'); R(x + ax, y + 14, 1, 6, '#e8e2d2'); R(x + ax - 1, y + 13, 4, 1, '#d8d2c0'); house(); } },
     'The fort': (x, y) => { for (let q = 0; q < 5; q++) { R(x + 20 + (q % 2) * 7, y + 14 + q * 3, 2, 2, '#6b4f2c'); R(x + 20 + (q % 2) * 7, y + 13 + q * 3, 1, 1, '#c1c7cc'); } },
   };
   const DRESS = {
@@ -1646,7 +1662,7 @@ function* provLandSteps(fresh, se) {
         const cx = x + 22, cy = y;
         for (const [rr, ry, c] of [[19, 8.6, '#b5ad9c'], [17, 7.6, '#c9c2ae'], [16, 7, '#a39a84']]) for (let an = Math.PI * 1.08; an < Math.PI * 1.92; an += 0.07) { if (wildHash(Math.floor(an * 5), 3, 1342) < 0.28) continue; R(Math.round(cx + Math.cos(an) * rr), Math.round(cy + Math.sin(an) * ry), 2, 1, c); }      // the tiers of seats, where they still stand
         for (let an = 0.25; an < Math.PI - 0.2; an += 0.35) { if (wildHash(Math.floor(an * 5), 3, 1342) < 0.28) continue; R(Math.round(cx + Math.cos(an) * 22), Math.round(cy + Math.sin(an) * 10) - 1, 1, 2, '#3a342c'); }                                                                                     // the arches of the outer wall, each a dark mouth
-        R(cx - 3, cy + 9, 7, 4, '#c9c2ae'); R(cx - 3, cy + 9, 7, 1, '#f0e8d6'); R(cx - 1, cy + 10, 3, 3, '#2a241e'); R(cx - 4, cy + 8, 9, 1, '#d8d2c0');                                                                                                                                                       // the gate the men came in by
+        house(cy + 13); R(cx - 3, cy + 9, 7, 4, '#c9c2ae'); R(cx - 3, cy + 9, 7, 1, '#f0e8d6'); R(cx - 1, cy + 10, 3, 3, '#2a241e'); R(cx - 4, cy + 8, 9, 1, '#d8d2c0'); house();                                                                                                                                                       // the gate the men came in by
         lmDab(cx - 13, cy - 5, 26, 10, 10, ['#c8bc8c', '#98905c', '#6f9a48'], 60); R(cx - 6, cy - 1, 1, 4, '#8a6a3a'); R(cx - 7, cy - 1, 3, 1, '#8a6a3a'); R(cx + 3, cy + 2, 5, 2, '#f1ead8'); R(cx + 7, cy + 1, 2, 2, '#f1ead8'); R(cx + 3, cy + 4, 1, 1, '#2a1c14'); R(cx + 6, cy + 4, 1, 1, '#2a1c14');      // a post still in the sand, and a sheep grazing where men died
         for (const [bx, by] of [[-8, 11], [44, 6], [47, 9], [-6, -6]]) { R(x + bx, y + by, 4, 3, '#c9c2ae'); R(x + bx, y + by, 4, 1, '#e8e2d2'); } R(x + 12, y - 12, 3, 1, '#6f9a48'); R(x + 36, y - 9, 2, 3, '#5f8f3a');
       } },
@@ -1665,14 +1681,14 @@ function* provLandSteps(fresh, se) {
   const lmRock = (cx, top, base, w0, grow, lit, dark, mid, sd) => { for (let i = 0; i < base - top; i++) { const w = Math.max(1, Math.round(w0 + i * grow + (lmV(i, sd) - 0.5) * 3)), sh = Math.round((lmV(i >> 2, sd + 1) - 0.5) * 2); R(cx - w + sh, top + i, w, 1, i % 6 === 5 ? mid : lit); R(cx + sh, top + i, w + 1, 1, i % 5 === 3 ? tint(dark, 0.86) : dark); if (lmV(i, sd + 2) > 0.7) R(cx - w + sh + 1, top + i, 2, 1, tint(lit, 1.12)); } };
   const GREATER = {
     'The eagle rock': {
-      u: (x, y) => { R(x - 14, y + 10, 46, 2, 'rgba(0,0,0,.2)'); lmRock(x + 16, y - 16, y + 11, 3, 0.42, '#a2aab4', '#646c78', '#8a929c', 70); lmRock(x - 5, y - 6, y + 11, 2, 0.5, '#a2aab4', '#646c78', '#8a929c', 73); lmRock(x + 8, y - 12, y + 11, 6, 0.4, '#98a0aa', '#5a626e', '#8a929c', 76); },      // the whole outcrop the pinnacle stands on
+      u: (x, y) => { R(x - 14, y + 10, 46, 2, 'rgba(0,0,0,.2)'); house(y + 11); lmRock(x + 16, y - 16, y + 11, 3, 0.42, '#a2aab4', '#646c78', '#8a929c', 70); lmRock(x - 5, y - 6, y + 11, 2, 0.5, '#a2aab4', '#646c78', '#8a929c', 73); lmRock(x + 8, y - 12, y + 11, 6, 0.4, '#98a0aa', '#5a626e', '#8a929c', 76); house(); },      // the whole outcrop the pinnacle stands on
       o: (x, y) => { for (const [gx, gy, gw] of [[-8, 0, 4], [18, -9, 5], [10, 5, 4], [22, 3, 3]]) { R(x + gx, y + gy, gw, 1, '#7c9462'); R(x + gx + 1, y + gy - 1, gw - 2, 1, '#96ae78'); } R(x + 19, y - 15, 4, 1, '#f4f6fa'); R(x - 6, y - 5, 3, 1, '#f4f6fa'); R(x - 10, y + 9, 6, 2, '#7d8692'); R(x - 10, y + 9, 6, 1, '#a2aab4'); R(x + 26, y + 8, 5, 3, '#7d8692'); R(x + 26, y + 8, 5, 1, '#a2aab4'); },      // turf on its ledges, a little snow, and what has fallen from it
     },
     'The ring of stones': {
       u: (x, y) => { const cx = x + 16, cy = y + 3; lmSoft(cx, cy + 1, 26, 12, 'rgba(90,120,60,.18)', 79);
-        for (let q = 0; q < 14; q++) { const an = q / 14 * Math.PI * 2 + 0.1; if (Math.sin(an) >= 0.15) continue; const sx = Math.round(cx + Math.cos(an) * 24), sy = Math.round(cy + Math.sin(an) * 11), hh = 10 + (q * 5) % 4; R(sx - 2, sy + 1, 6, 1, 'rgba(0,0,0,.25)'); R(sx - 2, sy - hh, 4, hh + 1, '#a8a290'); R(sx - 2, sy - hh, 1, hh + 1, '#c9c3ae'); R(sx + 1, sy - hh + 1, 1, hh, '#8a8474'); if (q % 3 === 0) R(sx - 2, sy - hh, 3, 1, '#8aa04a'); }
-        const a1 = 10 / 14 * Math.PI * 2 + 0.1, a2 = 11 / 14 * Math.PI * 2 + 0.1; R(Math.round(cx + Math.cos(a1) * 24) - 3, Math.round(cy + Math.sin(a1) * 11) - 15, Math.round(Math.cos(a2) * 24 - Math.cos(a1) * 24) + 6, 3, '#b8b2a0'); R(Math.round(cx + Math.cos(a1) * 24) - 3, Math.round(cy + Math.sin(a1) * 11) - 15, Math.round(Math.cos(a2) * 24 - Math.cos(a1) * 24) + 6, 1, '#d8d2c0'); },      // an outer ring of greater stones, the far half of it, and one lintel still up
-      o: (x, y) => { const cx = x + 16, cy = y + 3; for (let q = 0; q < 14; q++) { const an = q / 14 * Math.PI * 2 + 0.1; if (Math.sin(an) < 0.15) continue; if (q === 2) continue; const sx = Math.round(cx + Math.cos(an) * 24), sy = Math.round(cy + Math.sin(an) * 11), hh = 9 + (q * 5) % 4; for (let i = 0; i < 5; i++) R(sx + 2 + i, sy + 1 + Math.round(i * 0.4), 3, 1, 'rgba(0,0,0,.10)'); R(sx - 2, sy - hh, 4, hh + 1, '#b0aa98'); R(sx - 2, sy - hh, 1, hh + 1, '#d0cab6'); R(sx + 1, sy - hh + 1, 1, hh, '#8a8474'); R(sx - 1, sy - hh + 3, 1, 2, '#8f8876'); if (q % 2) R(sx - 2, sy - hh, 2, 1, '#8aa04a'); } },      // and the near half, in front of everything
+        for (let q = 0; q < 14; q++) { const an = q / 14 * Math.PI * 2 + 0.1; if (Math.sin(an) >= 0.15) continue; const sx = Math.round(cx + Math.cos(an) * 24), sy = Math.round(cy + Math.sin(an) * 11), hh = 10 + (q * 5) % 4; R(sx - 2, sy + 1, 6, 1, 'rgba(0,0,0,.25)'); house(sy + 1); R(sx - 2, sy - hh, 4, hh + 1, '#a8a290'); R(sx - 2, sy - hh, 1, hh + 1, '#c9c3ae'); R(sx + 1, sy - hh + 1, 1, hh, '#8a8474'); if (q % 3 === 0) R(sx - 2, sy - hh, 3, 1, '#8aa04a'); house(); }
+        const a1 = 10 / 14 * Math.PI * 2 + 0.1, a2 = 11 / 14 * Math.PI * 2 + 0.1; house(Math.round(cy + Math.sin(a1) * 11) + 1); R(Math.round(cx + Math.cos(a1) * 24) - 3, Math.round(cy + Math.sin(a1) * 11) - 15, Math.round(Math.cos(a2) * 24 - Math.cos(a1) * 24) + 6, 3, '#b8b2a0'); R(Math.round(cx + Math.cos(a1) * 24) - 3, Math.round(cy + Math.sin(a1) * 11) - 15, Math.round(Math.cos(a2) * 24 - Math.cos(a1) * 24) + 6, 1, '#d8d2c0'); house(); },      // an outer ring of greater stones, the far half of it, and one lintel still up
+      o: (x, y) => { const cx = x + 16, cy = y + 3; for (let q = 0; q < 14; q++) { const an = q / 14 * Math.PI * 2 + 0.1; if (Math.sin(an) < 0.15) continue; if (q === 2) continue; const sx = Math.round(cx + Math.cos(an) * 24), sy = Math.round(cy + Math.sin(an) * 11), hh = 9 + (q * 5) % 4; for (let i = 0; i < 5; i++) R(sx + 2 + i, sy + 1 + Math.round(i * 0.4), 3, 1, 'rgba(0,0,0,.10)'); house(sy + 1); R(sx - 2, sy - hh, 4, hh + 1, '#b0aa98'); R(sx - 2, sy - hh, 1, hh + 1, '#d0cab6'); R(sx + 1, sy - hh + 1, 1, hh, '#8a8474'); R(sx - 1, sy - hh + 3, 1, 2, '#8f8876'); if (q % 2) R(sx - 2, sy - hh, 2, 1, '#8aa04a'); house(); } },      // and the near half, in front of everything
     },
     'The barrow of kings': {
       u: (x, y) => { R(x - 12, y + 9, 72, 3, 'rgba(0,0,0,.18)'); for (let dy = -24; dy <= 0; dy++) { const w = Math.round(34 * Math.sqrt(1 - (dy * dy) / 590)); R(x + 24 - w, y + 9 + dy, w * 2, 1, dy % 4 === 0 ? '#648a40' : '#6c9246'); if (dy < -6) R(x + 24 - w + 2, y + 9 + dy, Math.round(w * 0.8), 1, '#86ac58'); R(x + 24 + w - Math.max(1, Math.round(w * 0.3)), y + 9 + dy, Math.max(1, Math.round(w * 0.3)), 1, '#4f7434'); } lmDab(x - 4, y - 12, 56, 18, 16, ['#98bc68', '#4f7434', '#f4f4f0', '#f2e6a0'], 82); },      // the whole hill of it, of which the chamber is only the door
@@ -1683,7 +1699,7 @@ function* provLandSteps(fresh, se) {
       o: (x, y) => { R(x - 1, y - 2, 4, 5, '#8a8a86'); R(x - 1, y - 2, 4, 1, '#a8a8a2'); R(x - 2, y, 1, 2, '#2a241e'); R(x - 1, y + 3, 4, 1, '#66665f'); R(x, y + 2, 1, 1, '#efe8d8'); R(x + 2, y + 2, 1, 1, '#efe8d8'); R(x + 8, y + 4, 1, 6, '#66665f'); R(x + 4, y + 9, 4, 1, '#a8a8a2'); R(x + 9, y + 9, 4, 1, '#a8a8a2'); for (let q = 0; q < 4; q++) R(x + 16 + q * 2, y - 2 + (q % 2), 1, 2, '#66665f'); },      // the muzzle thrust out, the forelegs, and hackles cut along the back
     },
     'The old arena': {
-      u: (x, y) => { const cx = x + 22, cy = y; for (let an = Math.PI * 1.02; an < Math.PI * 1.98; an += 0.05) { if (wildHash(Math.floor(an * 3), 6, 1346) < 0.42) continue; const ex = Math.round(cx + Math.cos(an) * 24), ey = Math.round(cy + Math.sin(an) * 11), hh = 11 + Math.floor(wildHash(Math.floor(an * 7), 7, 1347) * 5); R(ex - 1, ey - hh, 3, hh + 1, '#cfc8b4'); R(ex - 1, ey - hh, 1, hh + 1, '#ece6d4'); R(ex - 1, ey - hh, 3, 1, '#f0e8d6'); if (Math.floor(an * 20) % 3 === 0) { R(ex, ey - hh + 2, 1, 3, '#3a342c'); R(ex, ey - hh + 7, 1, 3, '#3a342c'); } } R(x - 6, y + 11, 58, 2, 'rgba(0,0,0,.16)'); },      // the outer wall, two storeys of arches where it has not come down
+      u: (x, y) => { const cx = x + 22, cy = y; for (let an = Math.PI * 1.02; an < Math.PI * 1.98; an += 0.05) { if (wildHash(Math.floor(an * 3), 6, 1346) < 0.42) continue; const ex = Math.round(cx + Math.cos(an) * 24), ey = Math.round(cy + Math.sin(an) * 11), hh = 11 + Math.floor(wildHash(Math.floor(an * 7), 7, 1347) * 5); house(ey + 1); R(ex - 1, ey - hh, 3, hh + 1, '#cfc8b4'); R(ex - 1, ey - hh, 1, hh + 1, '#ece6d4'); R(ex - 1, ey - hh, 3, 1, '#f0e8d6'); if (Math.floor(an * 20) % 3 === 0) { R(ex, ey - hh + 2, 1, 3, '#3a342c'); R(ex, ey - hh + 7, 1, 3, '#3a342c'); } house(); } R(x - 6, y + 11, 58, 2, 'rgba(0,0,0,.16)'); },      // the outer wall, two storeys of arches where it has not come down
       o: (x, y) => { const cx = x + 22, cy = y; for (const [bx, by, bw] of [[-10, 6, 5], [-13, 9, 4], [48, 2, 5], [51, 6, 4], [20, -16, 4]]) { R(x + bx, y + by, bw, 3, '#cfc8b4'); R(x + bx, y + by, bw, 1, '#ece6d4'); R(x + bx + bw - 1, y + by + 1, 1, 2, '#a39a84'); } R(cx - 9, cy - 3, 18, 1, 'rgba(120,100,60,.25)'); R(cx - 12, cy + 1, 24, 1, 'rgba(120,100,60,.2)'); R(x + 8, y - 13, 1, 5, '#5f8f3a'); R(x + 34, y - 15, 2, 4, '#5f8f3a'); },
     },
     'An old battlefield': {
@@ -1873,7 +1889,11 @@ function* provLandSteps(fresh, se) {
       marks.push({ x, y, r, name });
       feats.push({ y: y - 61, flat: true, d: () => setting(x, y, r, name, seed) });      // the country round it, before the place and its trees
       feats.push({ y: y - 60, flat: true, d: () => apron(x, y, r, name, tx, ty) });
-      const dr = DRESS[name] || {}, d2 = GREATER[name] || {}, whole = () => { if (d2.u) d2.u(x, y); if (dr.u) dr.u(x, y); draw(x, y); if (dr.o) dr.o(x, y); if (d2.o) d2.o(x, y); lmWeather(x, y, r, seed); if (AVENUE[name]) AVENUE[name](x, y);
+      // (The thing itself, and what was added over it, stand along one line: whoever is north of it is behind them. See houses.
+      // The line is its foot. But where the sea is at its door the school halts in the doorway, a little way up the place
+      // (landmarkHalt), and there the line is that: whoever stands in the door is before the place, as he was always painted.)
+      const halt = landmarkHalt(L, x, y, r), foot = halt && halt.y > y && halt.y < y + 10 ? halt.y : y + 10;
+      const dr = DRESS[name] || {}, d2 = GREATER[name] || {}, stands = !TALL.includes(name) && !LOW.includes(name) && !AMONG.includes(name), whole = () => { if (d2.u) d2.u(x, y); if (dr.u) dr.u(x, y); if (stands) house(foot); draw(x, y); if (dr.o) dr.o(x, y); if (d2.o) d2.o(x, y); if (stands) house(); lmWeather(x, y, r, seed); if (AVENUE[name]) AVENUE[name](x, y);
         for (let q = 0; q < 14; q++) { const px = x - 4 + Math.floor(lmV(q, 400 + seed) * (r * 2 + 8)), py = y + 12 + Math.floor(lmV(q, 401 + seed) * 8); if (at(Math.floor(px / 10), Math.floor(py / 10)) === T_WATER) R(px, py, 1, 2 + Math.floor(lmV(q, 402 + seed) * 2), q % 3 ? 'rgba(236,230,214,.2)' : 'rgba(30,50,70,.18)'); } };      // and where it stands over water, itself again in it, broken      // what lies under it, the thing itself, and what was added to it since
       feats.push({ y: y + 10, d: whole });
       if (TALL.includes(name)) overs.push({ x0: x - 12, x1: x + 56, y0: y - 34, base: y + 10, d: whole });
@@ -2053,8 +2073,8 @@ function* provLandSteps(fresh, se) {
   // -- the Barrow Downs --
   setDown(20, on([T_GRASS, T_HILL, T_MEADOW], 'The Barrow Downs'), 20, 'The ring of stones', (x, y) => {
     const cx = x + 16, cy = y + 3;
-    for (let q = 0; q < 9; q++) { const an = q / 9 * Math.PI * 2 + 0.3, sx = Math.round(cx + Math.cos(an) * 15), sy = Math.round(cy + Math.sin(an) * 7), hh = 6 + (q * 3) % 4; R(sx - 1, sy + 1, 4, 1, 'rgba(0,0,0,.25)'); R(sx - 1, sy - hh, 3, hh + 1, '#a8a290'); R(sx - 1, sy - hh, 1, hh + 1, '#c9c3ae'); }
-    R(cx - 4, cy, 8, 3, '#8f8876'); R(cx - 4, cy, 8, 1, '#b5af9b'); R(cx + 11, cy - 13, 8, 2, '#a8a290');
+    for (let q = 0; q < 9; q++) { const an = q / 9 * Math.PI * 2 + 0.3, sx = Math.round(cx + Math.cos(an) * 15), sy = Math.round(cy + Math.sin(an) * 7), hh = 6 + (q * 3) % 4; R(sx - 1, sy + 1, 4, 1, 'rgba(0,0,0,.25)'); house(sy + 1); R(sx - 1, sy - hh, 3, hh + 1, '#a8a290'); R(sx - 1, sy - hh, 1, hh + 1, '#c9c3ae'); house(); }      // (each stone is walked behind by itself: see houses)
+    house(cy + 3); R(cx - 4, cy, 8, 3, '#8f8876'); R(cx - 4, cy, 8, 1, '#b5af9b'); house(); house(cy - 2); R(cx + 11, cy - 13, 8, 2, '#a8a290'); house();
   });
   setDown(21, on([T_GRASS, T_HILL, T_MEADOW], 'The Barrow Downs'), 16, 'The giant\'s table', (x, y) => {
     sh2(x - 1, y + 10, 26); R(x + 2, y - 6, 5, 16, '#9a9484'); R(x + 2, y - 6, 1, 16, '#bdb8a8'); R(x + 16, y - 5, 5, 15, '#8a8474'); R(x + 9, y - 2, 4, 12, '#857f70');
@@ -2090,7 +2110,7 @@ function* provLandSteps(fresh, se) {
   setDown(32, on(GR, 'The Long Meadows'), 16, 'The shepherds\' fold', (x, y) => {
     for (let q = 0; q < 26; q += 2) { R(x + q, y - 4 + (q % 4 ? 0 : 1), 2, 2, '#b5aa94'); R(x + q, y + 8 + (q % 4 ? 1 : 0), 2, 2, '#a39a84'); } for (let q = -4; q < 10; q += 2) { R(x - 1, y + q, 2, 2, '#b5aa94'); if (q < 2 || q > 5) R(x + 25, y + q, 2, 2, '#a39a84'); }
     for (const [sx, sy] of [[4, 0], [10, 3], [16, -1], [7, 5], [19, 4], [13, 1]]) { R(x + sx, y + sy, 3, 2, sx === 16 ? '#3a322c' : '#f1ead8'); R(x + sx + 3, y + sy, 1, 1, '#2a1c14'); }
-    R(x + 28, y - 6, 6, 8, '#cdbd94'); R(x + 27, y - 9, 8, 3, '#9a7a42'); R(x + 30, y - 2, 2, 4, '#3a2416');
+    house(y + 2); R(x + 28, y - 6, 6, 8, '#cdbd94'); R(x + 27, y - 9, 8, 3, '#9a7a42'); R(x + 30, y - 2, 2, 4, '#3a2416'); house();      // (the hut is walked behind; the wall of the fold is stepped over: see houses)
   });
   // -- anywhere there is a road, far from the town --
   setDown(25, (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty) && Math.hypot(tx - tx0, ty - ty0) > 45, 14, 'The gallows', (x, y) => {
@@ -2195,7 +2215,7 @@ function* provLandSteps(fresh, se) {
   });
   setDown(47, on(GR, 'The Long Meadows'), 22, 'The old arena', (x, y) => {
     const cx = x + 22, cy = y;
-    for (let an = 0; an < Math.PI * 2; an += 0.05) { const gap = wildHash(Math.floor(an * 5), 3, 1342) < 0.28; if (gap) continue; const ex = Math.round(cx + Math.cos(an) * 22), ey = Math.round(cy + Math.sin(an) * 10), back = Math.sin(an) < 0, hh = back ? 5 + Math.floor(wildHash(Math.floor(an * 9), 4, 1343) * 4) : 3; R(ex - 1, ey - hh, 3, hh + 1, back ? '#d8d2c0' : '#c9c2ae'); R(ex - 1, ey - hh, 1, hh + 1, '#f0e8d6'); if (back && Math.floor(an * 20) % 4 === 0) R(ex, ey - hh + 2, 1, 3, '#6d6858'); }
+    for (let an = 0; an < Math.PI * 2; an += 0.05) { const gap = wildHash(Math.floor(an * 5), 3, 1342) < 0.28; if (gap) continue; const ex = Math.round(cx + Math.cos(an) * 22), ey = Math.round(cy + Math.sin(an) * 10), back = Math.sin(an) < 0, hh = back ? 5 + Math.floor(wildHash(Math.floor(an * 9), 4, 1343) * 4) : 3; house(ey + 1); R(ex - 1, ey - hh, 3, hh + 1, back ? '#d8d2c0' : '#c9c2ae'); R(ex - 1, ey - hh, 1, hh + 1, '#f0e8d6'); if (back && Math.floor(an * 20) % 4 === 0) R(ex, ey - hh + 2, 1, 3, '#6d6858'); house(); }      // (each piece of the wall is walked behind by itself, and the sand inside is ground: see houses)
     for (let dy = -6; dy <= 6; dy++) { const w = Math.round(15 * Math.sqrt(1 - (dy * dy) / 40)); R(cx - w, cy + dy, w * 2, 1, dy % 3 ? '#b8ac7c' : '#a89c6c'); }
     for (let q = 0; q < 7; q++) R(cx - 12 + Math.floor(wildHash(q, 5, 1344) * 24), cy - 4 + Math.floor(wildHash(5, q, 1345) * 8), 2, 1, q % 2 ? '#6f9a48' : '#8ab04a');
     R(x + 2, y + 9, 5, 3, '#c9c2ae'); R(x + 2, y + 9, 5, 1, '#e8e2d2'); R(x + 38, y + 10, 4, 2, '#b5ad9c'); R(x + 30, y - 12, 4, 1, '#6f9a48'); tree(cx + 9, cy + 3, 'birch', 3, 1);
@@ -2255,6 +2275,7 @@ function* provLandSteps(fresh, se) {
       wall = o.wall || (BUILD ? BUILD[0][Math.floor(v(14) * BUILD[0].length)] : WALLS[Math.floor(v(14) * WALLS.length)]), roof = ROOFS[o.roof || (BUILD ? BUILD[1][Math.floor(v(15) * BUILD[1].length)] : ['tile', 'thatch', 'slate', 'shingle'][Math.floor(v(15) * 4)])], timber = ['#7a5a34', '#8a6a3a', '#6a5a44', '#8a7a5a'].includes(wall);      // stone and slate in the fells, timber and shingle in the wood, whitewash and tile by the town: each country builds with what it has
     if (solid) return { w, hh, rh };      // (painted again for the water: the house is there already, read off the land)
     { const xa = P.at ? P.at(x - 1) : x - 1, xb = P.at ? P.at(x + w + 1) : x + w + 1; mirrors.push({ x0: Math.min(xa, xb), x1: Math.max(xa, xb), y0: y - rh - 2, base: y + hh, copy: true }); }      // (seen in the water, if it stands by any: see the end of the painting)
+    house(y + hh);      // (and whoever is north of the foot of its wall is behind it: see houses)
     for (let i = 0; i < 4; i++) P(x + w + i, y + 1 + i, 2, hh - 1, 'rgba(0,0,0,.08)');      // its shadow, thrown to the east
     P(x - 1, y + hh, w + 3, 2, 'rgba(0,0,0,.22)'); P(x, y, w, hh, wall); P(x, y, 1, hh, tint(wall, 1.08)); P(x + w - 1, y, 1, hh, tint(wall, 0.84));
     P(x + Math.round(w * 0.66), y, w - Math.round(w * 0.66), hh, 'rgba(40,26,10,.10)'); P(x, y + hh - 1, w, 1, tint(wall, 0.8));      // the east end of the wall in shade, and the footing
@@ -2276,25 +2297,26 @@ function* provLandSteps(fresh, se) {
     if (w >= 10 && hh >= 7) { for (let q = 2; q < w - 2; q += 3) { P(x + q, y + 1, 1, 2, '#3a2a1c'); P(x + q, y + 3, 1, 1, tint(wall, 0.8)); } P(x, y + 4, w, 1, tint(wall, 0.9)); }      // a great house has an upper floor, and a row of windows to it
     if (P.at && o.smoke !== false) fresh.lights.push({ x: P.at(dx + 1), y: y + hh - 2 });
     if (o.smoke !== false && v(18) > 0.4) { const ch = x + 1 + Math.floor(v(19) * (w - 3)); P(ch, y - rh - 2, 2, 3, '#8a8478'); if (P.at) fresh.smokes.push({ x: P.at(ch + 1), y: y - rh - 3 }); }
+    house();
     return { w, hh, rh };
   };
-  const inReg = (kinds, regs) => (tx, ty) => on(kinds)(tx, ty) && regs.includes(wildRegion(tx * 10 + 5, ty * 10 + 5));
+  const inReg =(kinds, regs) => (tx, ty) => on(kinds)(tx, ty) && regs.includes(wildRegion(tx * 10 + 5, ty * 10 + 5));
   const edgeOfWood = (tx, ty) => on(GR)(tx, ty) && [[0, -1], [0, -2], [-1, 0], [3, 0], [1, -2]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_FOREST);
   const DWELL = [
     [5, "A shepherd's hut", (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && at(tx, ty) === T_HILL, (x, y, P, v) => { cot(P, v, x + 1, y + 3, { w: 5 + Math.floor(v(1) * 2), h: 4, roof: 'turf', wall: '#a89c88' }); const pw = 8 + Math.floor(v(2) * 4); P(x + 10, y + 2, pw, 1, '#a8a090'); P(x + 10, y + 9, pw, 1, '#a8a090'); P(x + 10, y + 2, 1, 8, '#c8c2b2'); P(x + 9 + pw, y + 2, 1, 4 + Math.floor(v(3) * 2), '#a8a090'); for (let q = 0; q < 1 + Math.floor(v(4) * 3); q++) { P(x + 12 + q * 2, y + 5 + (q % 2) * 2, 2, 1, '#f1ead8'); P(x + 12 + q * 2, y + 5 + (q % 2) * 2, 1, 1, '#3a2a1c'); } }],
     [5, "A woodcutter's cabin", edgeOfWood, (x, y, P, v) => { const c = cot(P, v, x + 2, y + 3, { wall: '#7a5a34', roof: v(1) > 0.5 ? 'shingle' : 'turf' }); for (let q = 1; q < c.hh; q += 2) P(x + 3, y + 3 + q, c.w - 2, 1, '#5a4326'); const px = x + 5 + c.w; P(px, y + 6, 5 + Math.floor(v(2) * 3), 3, '#8a6a3a'); for (let q = 0; q < 3; q++) P(px + 1 + q * 2, y + 7, 1, 1, '#c9a763'); P(px + 2, y + 10, 2, 2, '#6b4f2c'); P(px + 2, y + 10, 2, 1, '#c9a763'); if (v(3) > 0.5) { P(px + 4, y + 8, 1, 3, '#8a6a3a'); P(px + 4, y + 8, 2, 1, '#b8c0c8'); } }],
-    [3, "A charcoal burner's clamp", (tx, ty) => on(FO)(tx, ty) || edgeOfWood(tx, ty), (x, y, P, v) => { const rw = 5 + Math.floor(v(1) * 2); P(x + 3 - 1, y + 9, rw * 2 + 3, 2, 'rgba(0,0,0,.25)'); for (let i = 0; i < 6; i++) { const w = Math.round(rw * Math.sqrt(1 - (i * i) / 40)); P(x + 3 + rw - w, y + 8 - i, w * 2, 1, i % 3 === 2 ? '#4a4038' : '#3a322c'); } P(x + 3 + rw - 1, y + 8, 2, 1, '#d8742a'); if (!solid) fresh.smokes.push({ x: P.at(x + 3 + rw), y: y + 2 }); P(x + 6 + rw * 2, y + 6, 6, 3, '#6b4f2c'); P(x + 6 + rw * 2, y + 6, 6, 1, '#8a6a3a'); if (v(2) > 0.4) cot(P, v, x + 14 + rw, y + 1, { w: 5, h: 3, roof: 'turf', wall: '#7a5a34', smoke: false }); }],
+    [3, "A charcoal burner's clamp", (tx, ty) => on(FO)(tx, ty) || edgeOfWood(tx, ty), (x, y, P, v) => { const rw = 5 + Math.floor(v(1) * 2); P(x + 3 - 1, y + 9, rw * 2 + 3, 2, 'rgba(0,0,0,.25)'); house(y + 9); for (let i = 0; i < 6; i++) { const w = Math.round(rw * Math.sqrt(1 - (i * i) / 40)); P(x + 3 + rw - w, y + 8 - i, w * 2, 1, i % 3 === 2 ? '#4a4038' : '#3a322c'); } P(x + 3 + rw - 1, y + 8, 2, 1, '#d8742a'); house(); if (!solid) fresh.smokes.push({ x: P.at(x + 3 + rw), y: y + 2 }); P(x + 6 + rw * 2, y + 6, 6, 3, '#6b4f2c'); P(x + 6 + rw * 2, y + 6, 6, 1, '#8a6a3a'); if (v(2) > 0.4) cot(P, v, x + 14 + rw, y + 1, { w: 5, h: 3, roof: 'turf', wall: '#7a5a34', smoke: false }); }],
     [4, "A fisherman's hut", (tx, ty) => on([T_SAND, T_GRASS])(tx, ty) && at(tx, ty) === T_SAND, (x, y, P, v) => { const c = cot(P, v, x + 2, y, { w: 6 + Math.floor(v(1) * 2), h: 4, roof: 'reed', wall: '#b89a6a', smoke: false }); P(x + 2, y + 4, 1, 4, '#5a4326'); P(x + 1 + c.w, y + 4, 1, 4, '#5a4326'); P(x + 4, y + 4, 1, 3, '#5a4326'); const nx = x + 5 + c.w; P(nx, y + 2, 1, 7, '#6b4f2c'); P(nx + 7, y + 2, 1, 7, '#6b4f2c'); for (let q = 0; q < 3; q++) P(nx + 1, y + 3 + q * 2, 6, 1, 'rgba(232,226,208,.7)'); for (let q = 0; q < 3; q++) P(nx + 2 + q * 2, y + 3, 1, 5, 'rgba(232,226,208,.5)'); if (v(2) > 0.4) { P(x + 3, y + 10, 8, 2, '#6b4f2c'); P(x + 4, y + 9, 6, 1, '#8a6a3a'); } }],
-    [3, 'A mill on the water', (tx, ty) => on(GR)(tx, ty) && wet(at(tx + 3, ty)) && !wet(at(tx + 3, ty - 3)), (x, y, P, v) => { const c = cot(P, v, x + 2, y, { w: 10 + Math.floor(v(1) * 3), h: 7 }); const wx = x + 3 + c.w; P(wx, y, 8, 8, '#5a4326'); P(wx + 1, y + 1, 6, 6, '#6fa8c8'); P(wx + 3, y, 2, 8, '#7a5a34'); P(wx, y + 3, 8, 2, '#7a5a34'); P(wx + 3, y + 3, 2, 2, '#3a2a1c'); P(wx, y + 8, 8, 1, '#e6f3fa'); if (v(2) > 0.5) { P(x - 2, y + 6, 4, 3, '#e8dcc0'); P(x - 2, y + 6, 4, 1, '#f4ecd8'); } }],
-    [3, 'A windmill', (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, 1], [1, 1], [-1, 0], [3, 0]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_HILL), (x, y, P, v) => { const tw = v(1) > 0.5 ? '#d8cdb6' : '#b8ab94'; P(x + 3, y + 9, 12, 2, 'rgba(0,0,0,.22)'); for (let i = 0; i < 15; i++) { const w = 5 + Math.floor(i / 5); P(x + 9 - w + (w >> 1), y - 6 + i, w, 1, tw); P(x + 9 - w + (w >> 1), y - 6 + i, 1, 1, tint(tw, 1.1)); } P(x + 6, y - 9, 6, 3, v(2) > 0.5 ? '#a8482a' : '#6b4f2c'); P(x + 8, y + 6, 2, 3, '#3a2416'); const hx = x + 8, hy = y - 5; P(hx - 1, hy - 1, 3, 3, '#5a4326'); P(hx, hy, 1, 1, '#3a2a1c'); }],
+    [3, 'A mill on the water', (tx, ty) => on(GR)(tx, ty) && wet(at(tx + 3, ty)) && !wet(at(tx + 3, ty - 3)), (x, y, P, v) => { const c = cot(P, v, x + 2, y, { w: 10 + Math.floor(v(1) * 3), h: 7 }); const wx = x + 3 + c.w; house(y + 8); P(wx, y, 8, 8, '#5a4326'); P(wx + 1, y + 1, 6, 6, '#6fa8c8'); P(wx + 3, y, 2, 8, '#7a5a34'); P(wx, y + 3, 8, 2, '#7a5a34'); P(wx + 3, y + 3, 2, 2, '#3a2a1c'); house(); P(wx, y + 8, 8, 1, '#e6f3fa'); if (v(2) > 0.5) { P(x - 2, y + 6, 4, 3, '#e8dcc0'); P(x - 2, y + 6, 4, 1, '#f4ecd8'); } }],
+    [3, 'A windmill', (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, 1], [1, 1], [-1, 0], [3, 0]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_HILL), (x, y, P, v) => { const tw = v(1) > 0.5 ? '#d8cdb6' : '#b8ab94'; P(x + 3, y + 9, 12, 2, 'rgba(0,0,0,.22)'); house(y + 9); for (let i = 0; i < 15; i++) { const w = 5 + Math.floor(i / 5); P(x + 9 - w + (w >> 1), y - 6 + i, w, 1, tw); P(x + 9 - w + (w >> 1), y - 6 + i, 1, 1, tint(tw, 1.1)); } P(x + 6, y - 9, 6, 3, v(2) > 0.5 ? '#a8482a' : '#6b4f2c'); P(x + 8, y + 6, 2, 3, '#3a2416'); const hx = x + 8, hy = y - 5; P(hx - 1, hy - 1, 3, 3, '#5a4326'); P(hx, hy, 1, 1, '#3a2a1c'); house(); }],
     [4, 'A field barn', inReg(GR, ['The Long Meadows', 'The Home Fields', 'The Barrow Downs']), (x, y, P, v) => { const c = cot(P, v, x + 1, y + 1, { w: 12 + Math.floor(v(1) * 4), h: 6, roof: v(2) > 0.5 ? 'thatch' : 'shingle', wall: v(3) > 0.5 ? '#8a6a3a' : '#b8ab94', smoke: false }); P(x + 4, y + 3, 4, 4, '#3a2416'); P(x + 5, y + 3, 1, 4, '#5a4326'); const rx = x + 4 + c.w; if (v(4) > 0.5) { P(rx, y + 3, 6, 5, '#d9c070'); P(rx + 1, y + 2, 4, 1, '#e6d088'); P(rx, y + 8, 7, 1, 'rgba(0,0,0,.18)'); } else { P(rx, y + 5, 7, 2, '#8a6a3a'); P(rx + 7, y + 6, 3, 1, '#6b4f2c'); P(rx + 1, y + 7, 2, 2, '#3a2a1c'); P(rx + 4, y + 7, 2, 2, '#3a2a1c'); P(rx + 1, y + 3, 5, 2, '#d9c070'); } }],
     [3, "A peat cutter's hut", inReg(MS, ['Blackmere']), (x, y, P, v) => { cot(P, v, x + 1, y + 2, { w: 6, h: 4, roof: 'turf', wall: '#6a5a44' }); const px = x + 10; P(px, y + 6, 9 + Math.floor(v(1) * 4), 3, '#241c16'); P(px + 1, y + 7, 6, 1, '#3d5a52'); for (let q = 0; q < 2 + Math.floor(v(2) * 3); q++) { P(px + q * 4, y + 1, 3, 4, '#3a2e24'); P(px + q * 4, y + 1, 3, 1, '#5a4a3a'); P(px + q * 4, y + 3, 3, 1, '#2a2018'); } }],
-    [3, 'A lime kiln', inReg(HL, ['The Quarry Hills']), (x, y, P, v) => { P(x + 1, y + 9, 12, 2, 'rgba(0,0,0,.22)'); P(x + 2, y - 1, 9, 10, '#b8b0a0'); P(x + 2, y - 1, 2, 10, '#d0c8b8'); P(x + 3, y - 2, 7, 1, '#8f8876'); P(x + 5, y + 5, 3, 4, '#2a1c14'); P(x + 5, y + 7, 3, 2, '#e2702a'); P(x + 6, y + 6, 1, 1, '#f0c040'); if (!solid) fresh.smokes.push({ x: P.at(x + 6), y: y - 3 }); for (let q = 0; q < 2 + Math.floor(v(1) * 3); q++) { P(x + 13 + q * 3, y + 6 - (q % 2) * 2, 3, 3, '#f0ece0'); P(x + 13 + q * 3, y + 8 - (q % 2) * 2, 3, 1, '#c8c2b2'); } if (v(2) > 0.5) cot(P, v, x + 14, y - 4, { w: 6, h: 4, roof: 'slate', wall: '#b8ab94', smoke: false }); }],
+    [3, 'A lime kiln', inReg(HL, ['The Quarry Hills']), (x, y, P, v) => { P(x + 1, y + 9, 12, 2, 'rgba(0,0,0,.22)'); house(y + 9); P(x + 2, y - 1, 9, 10, '#b8b0a0'); P(x + 2, y - 1, 2, 10, '#d0c8b8'); P(x + 3, y - 2, 7, 1, '#8f8876'); P(x + 5, y + 5, 3, 4, '#2a1c14'); P(x + 5, y + 7, 3, 2, '#e2702a'); P(x + 6, y + 6, 1, 1, '#f0c040'); house(); if (!solid) fresh.smokes.push({ x: P.at(x + 6), y: y - 3 }); for (let q = 0; q < 2 + Math.floor(v(1) * 3); q++) { P(x + 13 + q * 3, y + 6 - (q % 2) * 2, 3, 3, '#f0ece0'); P(x + 13 + q * 3, y + 8 - (q % 2) * 2, 3, 1, '#c8c2b2'); } if (v(2) > 0.5) cot(P, v, x + 14, y - 4, { w: 6, h: 4, roof: 'slate', wall: '#b8ab94', smoke: false }); }],
     [4, 'A wayside inn', (tx, ty) => on(GR)(tx, ty) && byRoad(tx, ty), (x, y, P, v) => { const c = cot(P, v, x + 1, y - 2, { w: 10 + Math.floor(v(1) * 4), h: 9, roof: v(2) > 0.5 ? 'tile' : 'slate' }); P(x + 3, y, 2, 2, '#3a2a1c'); P(x + 7, y, 2, 2, '#e8c060'); const sx = x + 3 + c.w; P(sx, y - 3, 1, 10, '#5a4326'); P(sx, y - 3, 5, 1, '#5a4326'); P(sx + 2, y - 2, 3, 3, ['#c23b2e', '#3a6ea8', '#c9a21e', '#35602b'][Math.floor(v(3) * 4)]); P(sx + 3, y - 1, 1, 1, '#f1ead8'); P(sx + 2, y + 6, 6, 2, '#6b4f2c'); P(sx + 3, y + 6, 4, 1, '#6fa8c8'); if (v(4) > 0.5) { P(sx + 9, y + 3, 5, 3, '#7a5234'); P(sx + 13, y + 1, 2, 3, '#7a5234'); P(sx + 9, y + 6, 1, 2, '#5a3a24'); P(sx + 13, y + 6, 1, 2, '#5a3a24'); } }],
     [2, "A hermit's cell", (tx, ty) => on([T_HILL, T_GRASS])(tx, ty) && [[0, -2], [1, -2], [2, -2], [1, -3]].some(([dx, dy]) => at(tx + dx, ty + dy) === T_PEAK) && ![1, 2, 3, 4].some(dy => [-2, -1, 0, 1, 2, 3, 4].some(dx => at(tx + dx, ty + dy) === T_PEAK)), (x, y, P, v) => { const c = cot(P, v, x + 3, y + 3, { w: 5, h: 4, roof: 'slate', wall: '#a8a090', smoke: false }); P(x + 5, y - 3 - c.rh + 3, 1, 3, '#d8d2c0'); P(x + 4, y - 2 - c.rh + 3, 3, 1, '#d8d2c0'); P(x + 10, y + 5, 6, 4, '#6a5a3a'); for (let q = 0; q < 3; q++) P(x + 11 + q * 2, y + 6 + (q % 2), 1, 2, '#55803a'); P(x + 17, y + 7, 2, 2, '#8a8478'); }],
     [3, "A beekeeper's cottage", (tx, ty) => on([T_MEADOW, T_GRASS])(tx, ty) && at(tx, ty) === T_MEADOW, (x, y, P, v) => { const c = cot(P, v, x + 1, y + 1, { roof: 'thatch' }); const bx = x + 4 + c.w; for (let q = 0; q < 3 + Math.floor(v(1) * 3); q++) { P(bx + q * 4, y + 5, 3, 4, '#c9a763'); P(bx + q * 4 + 1, y + 4, 1, 1, '#c9a763'); P(bx + q * 4, y + 6, 3, 1, '#a8853f'); P(bx + q * 4 + 1, y + 8, 1, 1, '#2a1c14'); } P(bx, y + 9, 16, 1, '#8a6a3a'); for (let q = 0; q < 4; q++) P(bx + Math.floor(v(5 + q) * 14), y + Math.floor(v(9 + q) * 4), 1, 1, '#2a1c14'); }],
     [3, 'A vineyard house', inReg(GR, ['The Salt Shore', 'The Quarry Hills', 'The Home Fields']), (x, y, P, v) => { const c = cot(P, v, x + 1, y, { roof: 'tile', wall: '#f0e8d6' }); const vx = x + 4 + c.w; for (let r0 = 0; r0 < 3; r0++) { P(vx, y + 1 + r0 * 4, 14, 1, '#6b4f2c'); for (let q = 0; q < 14; q += 3) { P(vx + q, y - 1 + r0 * 4, 2, 2, '#4f7a3a'); if (v(q + r0 * 5) > 0.5) P(vx + q + 1, y + 1 + r0 * 4, 1, 1, '#6a3a7a'); } } if (v(2) > 0.5) { P(x + 2, y + 8, 4, 3, '#8a5a34'); P(x + 2, y + 9, 4, 1, '#5a3a24'); } }],
-    [4, 'A house fallen in', on(GR), (x, y, P, v) => { const w = 9 + Math.floor(v(1) * 5), wc = v(2) > 0.5 ? '#b8ab94' : '#cdbd94'; P(x + 1, y + 8, w + 2, 2, 'rgba(0,0,0,.2)'); P(x + 2, y + 2 + Math.floor(v(3) * 3), 1, 7, wc); P(x + 1 + w, y + 4 + Math.floor(v(4) * 3), 1, 5, wc); P(x + 2, y + 8, w, 1, wc); for (let q = 0; q < w; q += 2) if (v(5 + q) > 0.35) P(x + 2 + q, y + 2 + Math.floor(v(20 + q) * 4), 2, 6 - Math.floor(v(20 + q) * 4), tint(wc, 0.9)); P(x + 4, y + 6, 2, 3, '#2a1d12'); for (let q = 0; q < 4; q++) P(x + 2 + Math.floor(v(30 + q) * w), y + 3 + Math.floor(v(34 + q) * 4), 2, 2, '#4c7f38'); for (let q = 0; q < 3; q++) P(x + 4 + w + q * 2, y + 8 - (q % 2), 2, 1, '#a39a8a'); if (v(6) > 0.5) { P(x + 3 + (w >> 1), y - 2, 1, 5, '#5a5046'); P(x + 4 + (w >> 1), y - 1, 2, 1, '#5a5046'); } }],
+    [4, 'A house fallen in', on(GR), (x, y, P, v) => { const w = 9 + Math.floor(v(1) * 5), wc = v(2) > 0.5 ? '#b8ab94' : '#cdbd94'; P(x + 1, y + 8, w + 2, 2, 'rgba(0,0,0,.2)'); house(y + 9); P(x + 2, y + 2 + Math.floor(v(3) * 3), 1, 7, wc); P(x + 1 + w, y + 4 + Math.floor(v(4) * 3), 1, 5, wc); P(x + 2, y + 8, w, 1, wc); for (let q = 0; q < w; q += 2) if (v(5 + q) > 0.35) P(x + 2 + q, y + 2 + Math.floor(v(20 + q) * 4), 2, 6 - Math.floor(v(20 + q) * 4), tint(wc, 0.9)); P(x + 4, y + 6, 2, 3, '#2a1d12'); house(); for (let q = 0; q < 4; q++) P(x + 2 + Math.floor(v(30 + q) * w), y + 3 + Math.floor(v(34 + q) * 4), 2, 2, '#4c7f38'); for (let q = 0; q < 3; q++) P(x + 4 + w + q * 2, y + 8 - (q % 2), 2, 1, '#a39a8a'); if (v(6) > 0.5) { P(x + 3 + (w >> 1), y - 2, 1, 5, '#5a5046'); P(x + 4 + (w >> 1), y - 1, 2, 1, '#5a5046'); } }],
   ];
   DWELL.forEach(([count, name, ok, draw], kn) => { for (let q = 0; q < count; q++) dwell(4000 + kn * 37 + q * 11, ok, name, draw); });
   // The aqueduct that waters the town. It takes its water where the river comes out of the mountains, far to the
@@ -2337,6 +2359,7 @@ function* provLandSteps(fresh, se) {
     if (src) feats.push({ y: src[1] + 8, d: () => { const [sx, sy] = src; R(sx - 7, sy + 5, 16, 2, 'rgba(0,0,0,.22)'); R(sx - 6, sy - 8, 13, 13, '#d8d2c0'); R(sx - 6, sy - 8, 13, 1, '#f0e8d6'); R(sx - 6, sy - 8, 1, 13, '#e4dfcd'); R(sx + 6, sy - 8, 1, 13, '#a39a84'); R(sx - 4, sy - 6, 9, 6, '#4f86ae'); R(sx - 3, sy - 6, 6, 1, '#b4d6ea'); R(sx - 2, sy + 1, 5, 4, '#3a2a1c'); R(sx - 7, sy - 10, 15, 2, '#b5522e'); R(sx - 7, sy - 10, 15, 1, '#d06a3e'); } });      // the water-house at the source: a tank under a tiled roof, and the sluice
     fresh.aqueduct = src; fresh.aqLine = pts;
   }
+  const low = f => Object.assign(f, { low: true });      // (what lies low: it is walked over, and not behind. See houses.)
   const OUT = [
     (x, y, P, v) => cot(P, v, x + 1, y + 4, { w: 5 + Math.floor(v(1) * 3), h: 4 }),
     (x, y, P, v) => { const c = [['#c23b2e', '#f1ead8'], ['#3a6ea8', '#f1ead8'], ['#c9a21e', '#8a4a2a'], ['#35602b', '#e8d8a0'], ['#8a4a8a', '#f1ead8']][Math.floor(v(1) * 5)]; P(x + 1, y + 9, 9, 1, 'rgba(0,0,0,.2)'); P(x + 1, y + 2, 1, 7, '#5a4326'); P(x + 8, y + 2, 1, 7, '#5a4326'); for (let i = 0; i < 8; i += 2) { P(x + 1 + i, y + 1, 2, 2, c[(i >> 1) % 2]); P(x + 1 + i, y + 3, 2, 1, tint(c[(i >> 1) % 2], 0.8)); } P(x + 1, y + 6, 8, 2, '#8a6a3a'); for (let q = 0; q < 3; q++) P(x + 2 + q * 2, y + 5, 1, 1, ['#d8382a', '#e8c040', '#55803a', '#b5522e'][Math.floor(v(2 + q) * 4)]); },      // a stall under its awning
@@ -2344,9 +2367,9 @@ function* provLandSteps(fresh, se) {
     (x, y, P, v) => { P(x + 1, y + 9, 8, 1, 'rgba(0,0,0,.2)'); for (let i = 0; i < 5; i++) { const w = 2 + Math.min(2, i); P(x + 4 - w, y + 4 + i, w * 2, 1, i % 2 ? '#a8482a' : '#b5522e'); } P(x + 3, y + 7, 2, 2, '#2a1c14'); P(x + 3, y + 8, 2, 1, '#e2702a'); P(x + 4, y + 2, 1, 1, 'rgba(216,212,204,.7)'); for (let q = 0; q < 2 + Math.floor(v(1) * 2); q++) { P(x + 8 + q * 2, y + 7, 1, 2, '#b5522e'); P(x + 8 + q * 2, y + 6, 1, 1, '#8a3a22'); } },      // a potter's kiln, and what came out of it
     (x, y, P, v) => { P(x + 2, y + 9, 7, 1, 'rgba(0,0,0,.2)'); P(x + 2, y + 6, 6, 3, '#b8ab94'); P(x + 2, y + 6, 6, 1, '#d8cdb6'); P(x + 3, y + 7, 4, 1, '#4f8fb8'); P(x + 2, y + 2, 1, 4, '#6b4f2c'); P(x + 7, y + 2, 1, 4, '#6b4f2c'); P(x + 1, y + 1, 8, 1, v(1) > 0.5 ? '#a8482a' : '#6b4f2c'); P(x + 5, y + 2, 1, 3, '#8a7a5c'); },      // a well
     (x, y, P, v) => { P(x + 1, y + 9, 9, 1, 'rgba(0,0,0,.2)'); P(x + 1, y + 5, 7, 2, '#8a6a3a'); P(x + 8, y + 6, 3, 1, '#6b4f2c'); P(x + 2, y + 7, 2, 2, '#3a2a1c'); P(x + 5, y + 7, 2, 2, '#3a2a1c'); if (v(1) > 0.5) { P(x + 1, y + 2, 7, 3, '#d9c070'); P(x + 2, y + 1, 5, 1, '#e6d088'); } else for (let q = 0; q < 3; q++) { P(x + 2 + q * 2, y + 2, 1, 3, '#b5522e'); P(x + 2 + q * 2, y + 1, 1, 1, '#8a3a22'); } },      // a cart, loaded
-    (x, y, P, v) => { P(x, y + 3, 10, 1, '#8a6a3a'); P(x, y + 9, 10, 1, '#8a6a3a'); for (let i = 0; i < 10; i += 3) { P(x + i, y + 2, 1, 3, '#6b4f2c'); P(x + i, y + 8, 1, 3, '#6b4f2c'); } P(x, y + 3, 1, 7, '#8a6a3a'); P(x + 9, y + 3, 1, 7, '#8a6a3a'); for (let q = 0; q < 1 + Math.floor(v(1) * 3); q++) { const pg = v(2) > 0.5; P(x + 2 + q * 2, y + 5 + (q % 2) * 2, 3, 2, pg ? '#e0a8a0' : '#f1ead8'); P(x + 2 + q * 2, y + 5 + (q % 2) * 2, 1, 1, pg ? '#c88880' : '#3a2a1c'); } },      // a pen, pigs or goats in it
+    low((x, y, P, v) => { P(x, y + 3, 10, 1, '#8a6a3a'); P(x, y + 9, 10, 1, '#8a6a3a'); for (let i = 0; i < 10; i += 3) { P(x + i, y + 2, 1, 3, '#6b4f2c'); P(x + i, y + 8, 1, 3, '#6b4f2c'); } P(x, y + 3, 1, 7, '#8a6a3a'); P(x + 9, y + 3, 1, 7, '#8a6a3a'); for (let q = 0; q < 1 + Math.floor(v(1) * 3); q++) { const pg = v(2) > 0.5; P(x + 2 + q * 2, y + 5 + (q % 2) * 2, 3, 2, pg ? '#e0a8a0' : '#f1ead8'); P(x + 2 + q * 2, y + 5 + (q % 2) * 2, 1, 1, pg ? '#c88880' : '#3a2a1c'); } }),      // a pen, pigs or goats in it
     (x, y, P, v) => { P(x + 1, y + 2, 1, 8, '#6b4f2c'); P(x + 9, y + 2, 1, 8, '#6b4f2c'); P(x + 1, y + 3, 9, 1, '#c8c0a8'); for (let q = 0; q < 3; q++) P(x + 2 + q * 2 + Math.floor(v(1) * 2), y + 4, 2, 2 + Math.floor(v(2 + q) * 2), ['#f1ead8', '#c23b2e', '#3a6ea8', '#c9a21e', '#e8d8a0'][Math.floor(v(5 + q) * 5)]); },      // washing out to dry
-    (x, y, P, v) => { P(x + 1, y + 2, 9, 7, '#7a6a48'); for (let r0 = 0; r0 < 3; r0++) for (let q = 0; q < 4; q++) { P(x + 2 + q * 2, y + 3 + r0 * 2, 1, 1, r0 === Math.floor(v(1) * 3) ? '#8fb865' : '#4f7a3a'); } P(x + 1, y + 2, 9, 1, '#6b4f2c'); P(x + 1, y + 2, 1, 7, '#6b4f2c'); if (v(2) > 0.5) P(x + 8, y + 4, 1, 3, '#d8382a'); },      // a kitchen garden
+    low((x, y, P, v) => { P(x + 1, y + 2, 9, 7, '#7a6a48'); for (let r0 = 0; r0 < 3; r0++) for (let q = 0; q < 4; q++) { P(x + 2 + q * 2, y + 3 + r0 * 2, 1, 1, r0 === Math.floor(v(1) * 3) ? '#8fb865' : '#4f7a3a'); } P(x + 1, y + 2, 9, 1, '#6b4f2c'); P(x + 1, y + 2, 1, 7, '#6b4f2c'); if (v(2) > 0.5) P(x + 8, y + 4, 1, 3, '#d8382a'); }),      // a kitchen garden
     (x, y, P, v) => { P(x + 1, y + 9, 9, 1, 'rgba(0,0,0,.2)'); for (let q = 0; q < 3 + Math.floor(v(1) * 3); q++) { const ax = x + 1 + (q % 3) * 3, ay = y + 6 - Math.floor(q / 3) * 3; P(ax, ay, 2, 3, q % 2 ? '#b5522e' : '#a8482a'); P(ax, ay - 1, 2, 1, '#8a3a22'); P(ax, ay + 1, 1, 1, '#c8683e'); } },      // jars stacked for the wine ships
     (x, y, P, v) => { P(x, y + 9, 10, 1, 'rgba(0,0,0,.2)'); P(x + 1, y + 3, 1, 6, '#5a4326'); P(x + 8, y + 3, 1, 6, '#5a4326'); P(x, y + 2, 10, 2, '#3a322c'); P(x, y + 2, 10, 1, '#5a5046'); P(x + 2, y + 6, 3, 3, '#6e6a62'); P(x + 3, y + 7, 1, 1, '#e2702a'); P(x + 6, y + 7, 2, 1, '#3a3a40'); P(x + 6, y + 8, 1, 1, '#3a3a40'); },      // a smithy under a lean-to
     (x, y, P, v) => { P(x + 2, y + 9, 6, 1, 'rgba(0,0,0,.2)'); P(x + 3, y + 4, 4, 5, '#e8e2d2'); P(x + 6, y + 4, 1, 5, '#c9c2ae'); P(x + 2, y + 3, 6, 1, '#d8d2c0'); P(x + 2, y + 8, 6, 1, '#d8d2c0'); P(x + 4, y + 2, 2, 1, v(1) > 0.5 ? '#e2702a' : '#5a8a46'); P(x + 4, y + 6, 1, 1, '#c23b2e'); },      // an altar by the way in
@@ -2356,7 +2379,7 @@ function* provLandSteps(fresh, se) {
     if (inTown(tx, ty, 5) || !townBox(tx, ty, 30) || (k !== T_GRASS && k !== T_MEADOW) || farm(tx, ty) || h(tx, ty, 1150) > 0.62) continue;
     const kind = Math.floor(h(tx, ty, 1151) * OUT.length), x = tx * 10, y = ty * 10, flip = h(tx, ty, 1152) > 0.5, P = (px, py, w, hh, c) => R(flip ? 2 * x + 10 - px - w : px, py, w, hh, c), v = q => h(tx, ty, 1153 + q);
     P.at = px => flip ? 2 * x + 10 - px : px;
-    feats.push({ y: y + 9, d: () => OUT[kind](x, y, P, v) });
+    feats.push({ y: y + 9, d: () => { const up = !OUT[kind].low; if (up) house(y + 9); OUT[kind](x, y, P, v); if (up) house(); } });
   }
   for (const [k, now] of laterRoad) L.t[k] = now;      // the mill road, back where it runs
   fresh.marks = marks;
@@ -2932,18 +2955,19 @@ function provLandAhead() {
 // to. Each draws on a slate (provRec.ctx, which takes the few orders a canvas is given by them, and provRec.R), saying
 // first where it stands (provAt). When all have drawn, provRec.paint puts them on the map from the north of the view
 // to the south, so that whoever is nearer is in front, whatever kind of thing he is, and whatever stands tall (an
-// arch, the aqueduct) is painted again over those behind it. Before any of them it lays every shadow on the ground,
+// arch, the aqueduct) is painted again over those behind it; and whoever is behind a house is painted with the outline
+// of the house left out of him (layBehind). Before any of them it lays every shadow on the ground,
 // thrown south and east as the land's own shadows are, short at noon and long when the sun is low. And it goes round
 // those that must be picked out at a glance (the column, a roaming band) with a dark line.
 //   kind: 'ink' to be gone round with the line; 'flat' to throw no shadow (a boat, a bee); 'sign' for both.
 // provAt hands back what it has opened, so that whoever carries a light after dark can say so (lamp).
-const PROV_INK = '#1a110b', PROV_SHADE = '#0e0a06';
+const PROV_INK = '#1a110b', PROV_SHADE = '#0e0a06', PROV_THIN = 0.45;      // (PROV_THIN: how much of a tree, or of a house, is laid over the column or a band behind it)
 const provRec = (() => {
   const X = [], Y = [], W = [], H = [], A = [], C = [], D = [], groups = [], stack = [];      // every rectangle drawn this frame, and whose it is
   let n = 0, gn = 0, cur = null, tx = 0, ty = 0, sc = 1, alpha = 1, dim = 1, style = '#000', clip = null, path = null;
   const open = (x, y, wide, kind) => {
     const g = groups[gn] || (groups[gn] = {});
-    g.i = gn++; g.x = x; g.y = y; g.wide = wide || 6; g.ink = kind === 'ink' || kind === 'sign'; g.flat = kind === 'flat' || kind === 'sign'; g.from = g.to = n; g.over = null; g.lamp = 0; g.folk = false; g.afloat = false;
+    g.i = gn++; g.x = x; g.y = y; g.wide = wide || 6; g.ink = kind === 'ink' || kind === 'sign'; g.flat = kind === 'flat' || kind === 'sign'; g.from = g.to = n; g.over = null; g.lamp = 0; g.folk = false; g.afloat = false; g.behind = null; g.box = null;
     return (cur = g);
   };
   const ctx = {
@@ -2968,6 +2992,46 @@ const provRec = (() => {
     clip() { if (path) clip = clip ? [Math.max(clip[0], path[0]), Math.max(clip[1], path[1]), Math.min(clip[2], path[2]), Math.min(clip[3], path[3])] : path; },
   };
   const solid = i => A[i] >= D[i] && D[i] > 0 && C[i].charCodeAt(0) === 35;      // paint, and not a stain or a glint (what is fading, D, is paint still)
+  // one of them put on the map, or on a slip: the dark line round it first, if it has one, and then all that it drew
+  const lay = (c, g) => {
+    let al = 1; c.globalAlpha = 1;
+    if (g.ink) { c.fillStyle = PROV_INK; for (let i = g.from; i < g.to; i++) if (solid(i)) { c.fillRect(X[i] - 1, Y[i], W[i] + 2, H[i]); c.fillRect(X[i], Y[i] - 1, W[i], H[i] + 2); } }
+    for (let i = g.from; i < g.to; i++) { if (A[i] !== al) c.globalAlpha = al = A[i]; c.fillStyle = C[i]; c.fillRect(X[i], Y[i], W[i], H[i]); }
+    c.globalAlpha = 1;
+  };
+  // the box of all that one of them drew, in whole dots (with the line round it, if it has one)
+  const boxOf = g => {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = g.from; i < g.to; i++) { if (X[i] < x0) x0 = X[i]; if (Y[i] < y0) y0 = Y[i]; if (X[i] + W[i] > x1) x1 = X[i] + W[i]; if (Y[i] + H[i] > y1) y1 = Y[i] + H[i]; }
+    const m = g.ink ? 1 : 0; return [Math.floor(x0) - m, Math.floor(y0) - m, Math.ceil(x1) + m, Math.ceil(y1) + m];
+  };
+  // whether any block of a house comes inside a box: the box of the whole of a place is far wider than its walls
+  const touches = (hs, b) => { const at = hs.at; for (let i = 0; i < at.length; i += 4) if (at[i] < b[2] && at[i] + at[i + 2] > b[0] && at[i + 1] < b[3] && at[i + 1] + at[i + 3] > b[1]) return true; return false; };
+  // the outline of a house (see houses, in provLandSteps): every dot of it, on a slip its own size, made when it is first wanted
+  const maskOf = hs => {
+    if (!hs.mask) { const cv = hs.mask = Object.assign(document.createElement('canvas'), { width: hs.x1 - hs.x0, height: hs.y1 - hs.y0 }), c = cv.getContext('2d'); c.fillStyle = '#000'; for (let i = 0; i < hs.at.length; i += 4) c.fillRect(hs.at[i] - hs.x0, hs.at[i + 1] - hs.y0, hs.at[i + 2], hs.at[i + 3]); }
+    return hs.mask;
+  };
+  // One who is behind a house (g.behind: see paint). He is painted on a slip as he would be on the map, dot for dot; the
+  // outline of every house he is behind is rubbed out of him there, wholly, or by less than half if he is one who is
+  // gone round with the dark line, the column or a band, which are never lost; and the slip is laid on the map.
+  const layBehind = (to, g) => {
+    const S = PROV.S, [x0, y0, x1, y1] = g.box, w = x1 - x0, h = y1 - y0, pw = Math.ceil(w * S), ph = Math.ceil(h * S);
+    const slip = prov.slipCv || (prov.slipCv = document.createElement('canvas')), sx = slip.getContext('2d');
+    if (slip.width < pw || slip.height < ph) { slip.width = Math.max(slip.width, pw, 128); slip.height = Math.max(slip.height, ph, 128); }
+    sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalCompositeOperation = 'source-over'; sx.globalAlpha = 1; sx.imageSmoothingEnabled = false; sx.clearRect(0, 0, pw, ph);
+    sx.setTransform(S, 0, 0, S, -x0 * S, -y0 * S);
+    lay(sx, g);
+    sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = g.ink ? PROV_THIN : 1;
+    if (g.ink && g.behind.length > 1) {      // (behind several that lie over one another, the pieces of one wall: they are put together first, so that he is thinned once and not once for each)
+      const all = prov.slipAll || (prov.slipAll = document.createElement('canvas')), ax = all.getContext('2d');
+      if (all.width < w || all.height < h) { all.width = Math.max(all.width, w, 64); all.height = Math.max(all.height, h, 64); }
+      ax.clearRect(0, 0, w, h); for (const hs of g.behind) ax.drawImage(maskOf(hs), hs.x0 - x0, hs.y0 - y0);
+      sx.drawImage(all, 0, 0, w, h, x0, y0, w, h);
+    } else for (const hs of g.behind) sx.drawImage(maskOf(hs), hs.x0, hs.y0);
+    sx.globalCompositeOperation = 'source-over'; sx.globalAlpha = 1;
+    to.globalAlpha = 1; to.drawImage(slip, 0, 0, pw, ph, x0, y0, w, h);
+  };
   return {
     ctx, at: open,
     R: (x, y, w, h, c) => { style = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); },
@@ -2996,13 +3060,43 @@ const provRec = (() => {
         if (o.x1 < camX - 40 || o.x0 > camX + PROV.VW + 40 || o.base < camY - 40 || o.y0 > camY + PROV.VH + 40) continue;
         let hit = false, seen = false;      // (a tree or a mountain with the column or a band behind it is painted thinly, so that they are never lost: see the tree, in provLand)
         for (const g of list) if (g.y < o.base && g.y > o.y0 - 2 && g.x + g.wide > o.x0 && g.x - g.wide < o.x1) { hit = true; if (!o.soft) break; if (g.ink) { seen = true; break; } }
-        if (hit) order.push({ y: o.base, i: 1e9, over: o, a: seen ? 0.45 : 1 });
+        if (hit) order.push({ y: o.base, i: 1e9, over: o, a: seen ? PROV_THIN : 1 });
       }
       order.sort((a, b) => a.y - b.y || a.i - b.i);
+      // Who is behind a house (prov.houses: see houses, in provLandSteps): whoever stands on the ground north of the line
+      // of its foot, with anything of his over its box. The house is not painted again over him, as a tree is: it is left
+      // out of him as he is painted (layBehind), so that it stays as the land has it, with its snow and with whatever
+      // stands before it. Whoever throws no shadow (a bird, a boat, a mark over a place) is not on the ground, and is
+      // behind nothing.
+      let housed = null;
+      if (prov.houses) for (const hs of prov.houses) {
+        if (hs.x1 < camX - 40 || hs.x0 > camX + PROV.VW + 40 || hs.y1 < camY - 40 || hs.y0 > camY + PROV.VH + 40) continue;
+        for (const g of list) {
+          if (g.flat || !(g.y < hs.base)) continue;
+          const b = g.box || (g.box = boxOf(g));
+          if (b[0] < hs.x1 && b[2] > hs.x0 && b[1] < hs.y1 && b[3] > hs.y0 && touches(hs, b)) { (g.behind || (g.behind = [])).push(hs); if (!housed) housed = [hs]; else if (!housed.includes(hs)) housed.push(hs); }
+        }
+      }
       if (sun && sun.a > 0.01) {      // the shadows: all on one sheet, so that where two cross it is no darker, and the sheet laid on the ground
         const pad = 40, lw = PROV.VW + pad * 2, lh = PROV.VH + pad * 2, ox = camX - pad, oy = camY - pad, fat = Math.max(0, Math.ceil(sun.kx) - 1);
         const sheet = prov.shadeCv || (prov.shadeCv = Object.assign(document.createElement('canvas'), { width: lw, height: lh })), sh = sheet.getContext('2d');
         sh.clearRect(0, 0, lw, lh);
+        let faint = 1;
+        const shade = g => {      // the shadow of one of them
+          const foot = Math.round(g.y);
+          for (let i = g.from; i < g.to; i++) {
+            if (!solid(i)) continue;
+            if (D[i] !== faint) sh.globalAlpha = faint = D[i];
+            const x = Math.round(X[i]), w = Math.ceil(W[i]) + fat, bot = Math.min(foot, Math.round(Y[i] + H[i]));
+            for (let yy = Math.round(Y[i]); yy < bot; yy++) { const up = foot - yy; sh.fillRect(x + Math.round(up * sun.kx) - ox, foot + Math.round(up * sun.ky) - oy, w, 1); }
+          }
+        };
+        // Whoever is behind a house throws his shadow on ground that the house hides: theirs are laid first, and the
+        // houses rubbed out of them.
+        if (housed) {
+          sh.fillStyle = PROV_SHADE; for (const g of list) if (g.behind) shade(g);
+          sh.globalAlpha = faint = 1; sh.globalCompositeOperation = 'destination-out'; for (const hs of housed) sh.drawImage(maskOf(hs), hs.x0 - ox, hs.y0 - oy); sh.globalCompositeOperation = 'source-over';
+        }
         // What stands tall throws its shadow by the hour too, as whoever walks does: every tree, the towers, the piers of
         // the aqueduct. Thinner than a man's, since a wood is all shadow at dusk and should not go black.
         // (All of them are laid as one stroke of the brush, which is far quicker than a stroke each; and where the hour puts
@@ -3015,17 +3109,8 @@ const provRec = (() => {
             for (let q = 0; q < rows.length; q += 3) { const up = rows[q]; sh.rect(rows[q + 1] + Math.round(up * sun.kx) - ox, foot + Math.round((up - 1) * sun.ky) - oy, rows[q + 2] + fat + Math.round(2 * sun.kx), tall); }
           }
           sh.fill(); }
-        sh.fillStyle = PROV_SHADE; let faint = 1;
-        for (const g of list) {
-          if (g.flat) continue;
-          const foot = Math.round(g.y);
-          for (let i = g.from; i < g.to; i++) {
-            if (!solid(i)) continue;
-            if (D[i] !== faint) sh.globalAlpha = faint = D[i];
-            const x = Math.round(X[i]), w = Math.ceil(W[i]) + fat, bot = Math.min(foot, Math.round(Y[i] + H[i]));
-            for (let yy = Math.round(Y[i]); yy < bot; yy++) { const up = foot - yy; sh.fillRect(x + Math.round(up * sun.kx) - ox, foot + Math.round(up * sun.ky) - oy, w, 1); }
-          }
-        }
+        sh.fillStyle = PROV_SHADE;
+        for (const g of list) if (!g.flat && !g.behind) shade(g);
         sh.globalAlpha = 1;
         to.globalAlpha = sun.a; to.drawImage(sheet, ox, oy); to.globalAlpha = 1;
       }
@@ -3049,11 +3134,10 @@ const provRec = (() => {
         }
         to.globalAlpha = 0.3; to.drawImage(sheet, ox, oy); to.globalAlpha = 1;
       }
-      let al = 1;
       for (const g of order) {
-        if (g.over) { if (al !== g.a) to.globalAlpha = al = g.a; prov.paintOver(to, g.over.d); continue; }
-        if (g.ink) { if (al !== 1) to.globalAlpha = al = 1; to.fillStyle = PROV_INK; for (let i = g.from; i < g.to; i++) if (solid(i)) { to.fillRect(X[i] - 1, Y[i], W[i] + 2, H[i]); to.fillRect(X[i], Y[i] - 1, W[i], H[i] + 2); } }
-        for (let i = g.from; i < g.to; i++) { if (A[i] !== al) to.globalAlpha = al = A[i]; to.fillStyle = C[i]; to.fillRect(X[i], Y[i], W[i], H[i]); }
+        if (g.over) { to.globalAlpha = g.a; prov.paintOver(to, g.over.d); }
+        else if (g.behind) layBehind(to, g);
+        else lay(to, g);
       }
       to.globalAlpha = 1;
     },

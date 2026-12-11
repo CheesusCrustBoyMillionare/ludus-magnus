@@ -33,6 +33,10 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
 - A button is `<button data-act="name" data-v="...">`; one click listener calls `ACTIONS[name](v, w, el, e)` in
   `main.js`. A sound for it goes in `CLICK_SOUND`.
 - Screens are rebuilt as HTML strings by `render()`; pictures are canvases painted every frame by their own loops.
+- In the picture of a place, a thing that can be walked behind says where its foot is as it is painted (`E.stands(y)` … `E.stands()`;
+  `E.at(y, fn)` for one painted late; a list of people goes through `E.byDepth`), and whoever stands further up the picture is then
+  painted behind it. The map of the town does the same in `villageLayer` (`foot = …`), and the land of the province in
+  `provLandSteps` (`house(foot)` … `house()`; a tree or a tower is kept in `overs` instead). A new thing without its foot is walked over.
 - `typeof X !== 'undefined'` guards are there because tests load only some of the scripts. Keep them in the rules scripts.
 - Comments are plain sentences saying what a thing is for. Match that.
 - Saves are in `localStorage` and old saves are upgraded on load (`sim.js`); a change to the shape of `G` needs an upgrade step and a test.
