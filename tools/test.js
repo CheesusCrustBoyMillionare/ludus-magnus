@@ -2265,7 +2265,7 @@ test('journeys: asked for, promised, and ended at a place in the province', () =
   answerEvent(1); assert(G.pendingEvent.id === 'vigil' && !G.eventQueue.length, 'and is raised when the first is answered');
 }));
 
-test('the sand: the man the player fights as goes where he is sent, strikes, guards, steps aside, and is followed by the next', () => game()(function () {
+test('the sand: the man the player fights as goes where he is sent, strikes, answers a blow held over him, steps aside, and is followed by the next', () => game()(function () {
   newGame();
   const mk = (cls, stats) => { const g = makeGladiator(30, { cls }); g.stats = stats || { str: 12, agi: 12, skl: 12 }; g.traits = []; g.hp = maxHp(g); g.morale = 60; g.fatigue = 0; return g; };
   const setup = hands => createBattle([mk('murmillo'), mk('thraex'), mk('hoplomachus')], [mk('murmillo'), mk('thraex'), mk('hoplomachus')], { noIntro: true, hands: hands !== false, mercy: [0, 0] });
@@ -2281,7 +2281,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
   // nobody's hands in it: there is no such man, and none of his rules are in it
   let B = setup(false);
   assert(!B.hands && B.me === null, 'a fight nobody has his hands in has no such man');
-  run(B, 4); assert(B.me === null && !B.take && !B.answer && B.fighters.every(q => !q.guarding && !q.sides && q.stam === undefined), 'and nobody in it guards or steps aside by hand');
+  run(B, 4); assert(B.me === null && !B.take && !B.answer && !B.moment && B.fighters.every(q => !q.turned && !q.sides && q.stam === undefined), 'and no blow in it is held for an answer, and nobody steps aside by hand');
   setHands(B, true); stepBattle(B, 1 / 60);
   assert(B.hands && B.take && !B.me, 'hands put into a fight that had none: with more than one of his up, he is asked which');
 
@@ -2291,11 +2291,10 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
   B.fighters.forEach(q => { if (q.team === 1) { q.stun = 99; q.hp = q.maxHp = 9999; } });
   { const x0 = f.x, y0 = f.y; run(B, 2); assert(f.x === x0 && f.y === y0 && !f.swings && !f.casts, 'left alone he stands where he is, and strikes at nobody'); }
 
-  // he goes where he is sent: slower giving ground, and creeping behind his guard
+  // he goes where he is sent: slower giving ground
   { let { D, a } = duel(); handMove(D, 1, 0); const x1 = a.x; run(D, 0.3); const fwd = a.x - x1;
     ({ D, a } = duel()); handMove(D, -1, 0); const x2 = a.x; run(D, 0.3); const back = x2 - a.x;
-    ({ D, a } = duel()); handMove(D, 1, 0); handDown(D, 'guard'); const x3 = a.x; run(D, 0.3); const crept = a.x - x3;
-    assert(fwd > 2 && Math.abs(back / fwd - BACK_FEET) < 0.04 && Math.abs(crept / fwd - GUARD_FEET) < 0.04, 'he comes on ' + fwd.toFixed(1) + ', gives ground ' + back.toFixed(1) + ' and creeps ' + crept.toFixed(1) + ' in the same time'); }
+    assert(fwd > 2 && Math.abs(back / fwd - BACK_FEET) < 0.04, 'he comes on ' + fwd.toFixed(1) + ' and gives ground ' + back.toFixed(1) + ' in the same time'); }
 
   // he strikes when he is told to, for as long as he is told to
   { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; a.acc = 1; b.dodge = 0; b.block = 0; const hp0 = b.hp;
@@ -2313,12 +2312,12 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     handUp(D); run(D, 0.5, hold); assert(b.x - x0 > HEAVY_KB / 12, 'and it throws his man back (' + (b.x - x0).toFixed(1) + ')');
     ({ D, a, b, hold } = begin()); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold();
     assert(a.state === 'ready' && !a.heavies && b.shieldHits === 1, 'let go before it is full, it goes at once as a plain blow that a shield may meet');
-    ({ D, a, b, hold } = begin()); handDown(D, 'guard'); stepBattle(D, 1 / 60); hold();
-    assert(a.state === 'ready' && !a.heft && a.broke === 1 && !b.dmgTaken, 'his guard asked for while he gathers, the blow is broken off');
+    ({ D, a, b, hold } = begin()); handDown(D, 'step'); stepBattle(D, 1 / 60); hold();
+    assert(a.state === 'ready' && !a.heft && a.broke === 1 && !b.dmgTaken && a.sideT > 0, 'a step aside asked for while he gathers, the blow is broken off');
     ({ D, a, b, hold } = begin()); a.block = 0; resolveAttack(D, b, a, { nodge: true });
     assert(a.state === 'ready' && !a.heft && a.cd > 0, 'and a blow that lands on him while he gathers knocks it out of him');
-    ({ D, a, b, hold } = begin()); a.heft = 0; a.t = 0.01; a.counterT = 1; stepBattle(D, 1 / 60); hold();
-    assert(a.state === 'ready' && b.dmgTaken > 0 && !a.heavies, 'the blow he was shown an opening for is not gathered: it goes at once'); }
+    ({ D, a, b, hold } = begin()); a.heft = 0; a.t = 0.01; a.asked = true; stepBattle(D, 1 / 60); hold();
+    assert(a.state === 'ready' && b.shieldHits === 1 && !a.heavies, 'a blow that has been held for its answer is not gathered after it: it goes at once'); }
 
   // a shove: it hurts nobody, throws the man in front of him back, further for a stronger man, and onto the wall where the wall is near
   { let { D, a, b, hold } = duel(); a.x = b.x - 14; const x0 = b.x;
@@ -2329,8 +2328,6 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     run(D, SHOVE_REST, hold); a.x = b.x - 14; handDown(D, 'shove'); stepBattle(D, 1 / 60); assert(a.shoves === 2, 'but he has when it has come back');
     ({ D, a, b, hold } = duel('murmillo', { str: 20, agi: 12, skl: 12 })); a.x = b.x - 14; handDown(D, 'shove'); stepBattle(D, 1 / 60); assert(b.kx > kx, 'a stronger man shoves further');
     ({ D, a, b, hold } = duel()); handDown(D, 'shove'); stepBattle(D, 1 / 60); assert(a.shoves === 1 && !a.shoved && !b.kx && a.shoveCd === SHOVE_REST / 2, 'out of reach of his man, he shoves at the air');
-    ({ D, a, b, hold } = duel()); a.x = b.x - 14; handDown(D, 'guard'); run(D, 0.1, hold); handDown(D, 'strike'); run(D, 0.1, hold);
-    assert(a.shoved === 1 && !a.swings && a.guarding, 'the strike button from behind his guard is a shove');
     ({ D, a, b, hold } = duel()); b.x = D.field.x1 - 3; a.x = b.x - 14; handDown(D, 'shove'); run(D, 1, hold); assert(b.slams === 1 && b.reel > 0, 'shoved with the wall behind him, a man is thrown against it');
     ({ D, a, b, hold } = duel()); a.x = b.x - 14; a.snare = 3; handDown(D, 'shove'); run(D, 0.2, hold); assert(!a.shoves, 'and a man in a net shoves nobody'); }
 
@@ -2346,7 +2343,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
       const r = { hit: 0, dmg: 0, bleed: 0, ham: 0, arm: 0, daze: 0, met: 0 };
       b.dodge = 0; b.block = block || 0; b.armor = 0; b.bleedRes = b.hamRes = b.stunRes = 0; b.armRes = armRes || 0; a.acc = 1; a.crit = 0; D.inp.strike = true;
       for (let i = 0; i < N; i++) {
-        b.hp = b.maxHp = 9999; b.bleed = 0; b.hamstrung = false; b.armWound = false; b.stun = 0; b.x = a.x + 8; b.kx = 0; b.open = 0; a.kx = 0; a.facing = 1; a.riposte = false; a.counterT = 0;
+        b.hp = b.maxHp = 9999; b.bleed = 0; b.hamstrung = false; b.armWound = false; b.stun = 0; b.x = a.x + 8; b.kx = 0; b.open = 0; a.kx = 0; a.facing = 1; a.riposte = false;
         const sh = b.shieldHits; handAim(D, dir); performMove(D, a, b, 8, 0, 8);
         const d = 9999 - b.hp; if (d > 0) { r.hit++; r.dmg += d; } if (b.bleed > 0) r.bleed++; if (b.hamstrung) r.ham++; if (b.armWound) r.arm++; if (b.stun >= DAZE - 1e-9) r.daze++; if (b.shieldHits > sh) r.met++;
       }
@@ -2373,17 +2370,20 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     const hi = tally('murmillo', 30), lo = tally('murmillo', 1), th = tally('thraex', 30), di = tally('dimachaerus', 30);
     assert(!hi.rise && !hi.low && Math.abs(hi.over / N - AIM_MOST / 2) < 0.05 && Math.abs(hi.thrust / N - AIM_MOST / 2) < 0.05, 'a skilled Murmillo means his overhead blow and his thrust, each ' + Math.round(hi.over / N * 200) + ' and ' + Math.round(hi.thrust / N * 200) + ' times in a hundred');
     assert(Math.abs((N - lo.none) / N - AIM_LEAST) < 0.04, 'a man of no Skill means few of them'); assert(th.rise > 0 && th.over > 0 && !th.thrust, 'a Thraex has the rising cut'); assert(!di.over && !di.rise && !di.low && di.thrust > 0, 'and the cut across of the two swords is only a cut');
-    assert(!hi.low && !th.low && !di.low, 'nobody but the man the player fights as cuts low');
+    assert(!hi.low && !th.low && !di.low, 'no man cuts low at another who fights for himself');
+    // at the man the player fights as, some of the blows he means are low cuts, and some of his blows are bent
+    { let low = 0, meant = 0; b.g.cls = 'murmillo'; b.g.stats.skl = 30; for (let i = 0; i < N; i++) { b.swingN = i; const k = meansIt(b, true); if (k) meant++; if (k === 'low') low++; }
+      assert(Math.abs(low / meant - AIM_LOW) < 0.05, 'at him, ' + Math.round(low / meant * 100) + ' in a hundred of the blows a man means are low cuts');
+      sendBlow(b, 'low', true); assert(b.swingK === 'low', 'and he is seen making one');
+      const bends = skl => { let n = 0; b.g.stats.skl = skl; for (let i = 0; i < N; i++) { sendBlow(b, 'thrust', true); if (b.bend) { n++; assert(Math.abs(b.bend) === BEND, 'a bent blow comes in ' + BEND + ' degrees round'); } } return n / N; };
+      const some = bends(15), most = bends(99); assert(Math.abs(some - 15 * BEND_SKL) < 0.04 && Math.abs(most - BEND_MOST) < 0.04, 'a man of some Skill bends ' + Math.round(some * 100) + ' of his blows at him in a hundred, and nobody more than ' + Math.round(most * 100));
+      b.g.stats.skl = 99; sendBlow(b, 'thrust'); assert(b.bend === 0, 'and at a man who fights for himself, none'); b.g.stats.skl = 12; b.swingK = null; }
     b.g.beast = true; assert(meansIt(b) === null, 'a beast means nothing by it'); b.g.beast = false; b.g.cls = 'murmillo';
     // an overhead blow is longer in the making and as much the shorter coming back
-    b.stun = 0; a.guarding = false; a.dodge = 0; a.safeT = 0; b.x = a.x + 8; b.target = a;
+    b.stun = 0; a.dodge = 0; a.safeT = 0; b.x = a.x + 8; b.target = a;
     startMove(b, 'strike', b.atkTime * WIND_UP); sendBlow(b, 'thrust'); const t1 = b.t0; performMove(D, b, a, -8, 0, 8); const c1 = b.cd;
     startMove(b, 'strike', b.atkTime * WIND_UP); sendBlow(b, 'over'); const t2 = b.t0; performMove(D, b, a, -8, 0, 8); const c2 = b.cd;
-    assert(Math.abs(t2 / t1 - OVER_SLOW) < 1e-9 && Math.abs((t2 + c2) - (t1 + c1)) < 1e-9 && b.aims.over === 1 && b.aims.thrust === 1, 'an overhead blow is ' + (t2 / t1).toFixed(2) + ' times as long in the making, and he strikes no less often for it');
-    // a rising cut gets under a guard that is only held up; a parry meets it
-    const tries = parried => { let met = 0; a.block = 0; a.dodge = 0; b.acc = 1; for (let i = 0; i < 600; i++) { a.guarding = true; a.stun = 0; a.snare = 0; a.hp = 9999; a.safeT = 0; b.parried = parried ? a : null; b.target = a; a.target = b; a.facing = 1; b.facing = -1; if (resolveAttack(D, b, a, { aim: AIMS.rise, nocrit: true }) === 'block') met++; } return met / 600; };
-    const held = tries(false), timed = tries(true);
-    assert(Math.abs(held - AIMS.rise.under) < 0.08 && timed === 1, 'his guard held up meets a rising cut ' + Math.round(held * 100) + ' times in a hundred, and a parry every time'); }
+    assert(Math.abs(t2 / t1 - OVER_SLOW) < 1e-9 && Math.abs((t2 + c2) - (t1 + c1)) < 1e-9 && b.aims.over === 1 && b.aims.thrust === 1, 'an overhead blow is ' + (t2 / t1).toFixed(2) + ' times as long in the making, and he strikes no less often for it'); }
   // the mouse still on its way when the blow is made: the blow waits for it, a moment and no longer
   { const begin = moving => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.acc = 1; d.a.feintP = 0; handDown(d.D, 'strike'); handUp(d.D, 'strike'); handAim(d.D, null, moving); stepBattle(d.D, 1 / 60); d.hold(); return d; };
     let d = begin(false), n = 0; while (d.a.state === 'windup' && n < 200) { stepBattle(d.D, 1 / 60); d.hold(); n++; } const plain = n;
@@ -2393,14 +2393,13 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     assert(n <= plain + 3 && d.a.aims && d.a.aims.rise === 1, 'and goes the moment the way is said, as the blow that was said');
     handAim(d.D, 'up', true); assert(!d.D.inp.aimMove, 'a way once said, there is nothing to wait for'); }
 
-  // a blow he is still gathering he may break off, with his guard or a step aside; once the stroke has begun he may not
+  // a blow he is still gathering he may break off with a step aside; once the stroke has begun he may not
   { const begin = () => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.feintP = 0; handDown(d.D, 'strike'); handUp(d.D, 'strike'); stepBattle(d.D, 1 / 60); d.hold(); return d; };
     let { D, a, hold } = begin(); assert(a.state === 'windup' && a.t > a.t0 * BREAK_OFF, 'he has begun a blow');
-    handDown(D, 'guard'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'ready' && a.guarding && a.broke === 1, 'his guard asked for, the blow is broken off and the guard is up');
-    run(D, 1.5, hold); assert(a.guarding && a.swings === 1, 'and it is not struck after all');
-    ({ D, a, hold } = begin()); handDown(D, 'step'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'ready' && a.sideT > 0 && a.broke === 1, 'a step aside breaks it off the same way');
-    ({ D, a, hold } = begin()); a.t = a.t0 * BREAK_OFF * 0.9; handDown(D, 'guard'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'windup' && !a.broke, 'once the stroke itself has begun it is gone through with');
-    handUp(D); run(D, 1, hold); assert(a.state === 'ready' && !a.broke, 'to the end'); }
+    handDown(D, 'step'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'ready' && a.sideT > 0 && a.broke === 1, 'a step aside asked for, the blow is broken off and he steps');
+    run(D, 1.5, hold); assert(a.swings === 1, 'and it is not struck after all');
+    ({ D, a, hold } = begin()); a.t = a.t0 * BREAK_OFF * 0.9; handDown(D, 'step'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'windup' && !a.broke, 'once the stroke itself has begun it is gone through with');
+    handUp(D); run(D, 0.3, hold); assert(a.state === 'ready' && !a.broke, 'to the end'); }
   // his own blow is quicker in the making than another man's and as much longer coming back, and his feet are his own under it
   { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; a.cd = 0; a.feintP = 0; a.acc = 1;
     handDown(D, 'strike'); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold();
@@ -2416,58 +2415,100 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     a.cd = 0; a.stun = PRESS_KEEP + 0.5; handDown(D, 'strike'); handUp(D, 'strike'); run(D, 3, hold); assert(a.swings === 2, 'but not one asked for longer ago than ' + PRESS_KEEP + ' seconds');
     a.cd = 0; a.sideCd = 0; a.stun = 0.4; handDown(D, 'step'); run(D, 0.3, hold); assert(!a.sides && !(a.sideT > 0), 'stunned, he does not step'); run(D, 0.25, hold); assert(a.sideCd > 0, 'and steps as soon as he can'); }
 
-  // his guard: up for as long as it is held, and nothing is struck from behind it
-  { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9;
-    handDown(D, 'guard'); run(D, 0.2, hold); assert(a.guarding && guardUp(D, a), 'his guard is up for as long as it is held');
-    handDown(D, 'strike'); run(D, 2, hold); assert(!a.swings, 'and he strikes nothing from behind it');
-    handUp(D, 'guard'); run(D, 2, hold); assert(!a.guarding && a.swings >= 1, 'lowered, his arm is free again');
-    handUp(D); handDown(D, 'guard'); run(D, 0.1, hold); assert(guardUp(D, a), 'up again'); handUp(D, 'guard'); assert(a.guardCd === GUARD_REST, 'let go, it is ' + GUARD_REST + ' seconds before he has it again');
-    handDown(D, 'guard'); run(D, GUARD_REST - 0.1, hold); assert(!guardUp(D, a), 'and asked for sooner, it does not come');
-    run(D, 0.2, hold); assert(guardUp(D, a), 'held until then, it is up again');
-    handUp(D); a.state = 'ready'; a.move = null; a.cd = 0; a.feintP = 0; a.x = b.x - a.reach * 0.9; handDown(D, 'strike'); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold(); const br = a.broke || 0; handDown(D, 'guard'); stepBattle(D, 1 / 60); hold();
-    assert(a.state === 'windup' && (a.broke || 0) === br, 'nor does a guard he has not got break off his blow'); handUp(D); a.guardCd = 0; a.state = 'ready'; a.move = null;
-    // the parry: his guard put up in the gold of a blow turns it for certain, and the striker is thrown off it for longer
-    { const come = at => { const d = duel(); d.a.x = d.b.x - 8; d.a.acc = 0; d.b.stun = 0; d.b.target = d.a; d.b.acc = 0.5; d.a.dodge = 0.5; d.b.g.traits = []; startMove(d.b, 'strike', 1); d.b.t = at; return d; };
-      const arc = counterArc(come(1).b, come(1).a);
-      let d = come(arc * 0.5); handDown(d.D, 'guard'); handAct(d.D, d.a, 1 / 60);
-      assert(d.b.parried === d.a, 'put up in the gold, the blow is marked for it');
-      const hp = d.a.hp; performMove(d.D, d.b, d.a, -8, 0, 8); const off = d.b.cd;
-      assert(d.a.hp === hp && d.a.parries === 1 && d.a.turned === 1 && d.a.cd === 0 && d.b.open >= PARRY_OFF - 1e-9, 'it is turned for certain: he is unhurt, his arm ready, and the striker off his balance');
-      const plain = d.b.atkTime * RECOVER; assert(Math.abs(off / plain - parryOpen(d.b, d.a)) < 1e-9 && parryOpen(d.b, d.a) > GUARD_OPEN, 'and the striker is ' + (off / plain).toFixed(2) + ' times as long coming back, where a guard that only stood there makes it ' + GUARD_OPEN);
-      d = come(arc * 1.5); handDown(d.D, 'guard'); handAct(d.D, d.a, 1 / 60); assert(d.a.guarding && !d.b.parried, 'put up before the gold, it is only a guard');
-      d = come(arc * 0.5); d.a.guardCd = 0.5; handDown(d.D, 'guard'); handAct(d.D, d.a, 1 / 60); assert(!d.a.guarding && !d.b.parried, 'and there is no parry from a guard he has not got back');
+  // a blow made at him is held over him for his answer (the moment): nothing moves, for longer the more Skill he has over the striker
+  { const come = (kind, o) => { o = o || {}; const d = duel(); d.a.x = d.b.x - 8; d.a.dodge = 0; d.a.block = o.block || 0; d.b.stun = 0; d.b.cd = 0; d.b.feintP = 0; d.b.acc = 1; d.b.crit = 0; d.b.target = d.a;
+      startMove(d.b, 'strike', 1); sendBlow(d.b, kind); d.b.bend = o.bend || 0; d.b.t = 0.001; d.D.snd.length = 0; stepBattle(d.D, 1 / 60); d.M = d.D.moment; return d; };
+    const falls = d => { const hp = d.a.hp; run(d.D, 0.45); return { hurt: d.a.hp < hp, turned: d.a.turned || 0 }; };
+    let d = come('thrust'), M = d.M;
+    assert(M && M.mine && M.d === d.a && M.blows.length === 1 && M.blows[0].f === d.b && M.blows[0].from === 0 && !M.said && d.b.state === 'windup' && d.b.asked, 'a thrust made at him is held over him, and comes in from the side its striker is on');
+    assert(M.dur === MOMENT_TIME && M.left === M.dur && d.D.snd.some(q => q[0] === 'moment'), 'for ' + MOMENT_TIME + ' seconds against his equal, and it is heard');
+    { const t0 = d.D.time, hp = d.a.hp; run(d.D, M.dur - 0.1); assert(d.D.moment === M && d.D.time === t0 && d.a.hp === hp && d.b.state === 'windup', 'and while it is held nothing in the fight moves');
+      run(d.D, 0.2); assert(!d.D.moment && d.a.hp < hp && d.b.state !== 'windup' && !d.a.turned, 'not answered, it falls when the time is gone, and lands as it would on any man'); }
+    { const sk = v => ({ g: { stats: { str: 10, agi: 10, skl: v } } }), T = (mine, his) => momentTime(sk(his), sk(mine));
+      assert(T(20, 10) > T(10, 10) && T(10, 10) > T(10, 20) && T(10, 10) === MOMENT_TIME && T(1, 99) === MOMENT_MIN && T(99, 1) === MOMENT_MAX, 'longer against a lesser man (' + T(20, 10).toFixed(2) + 's), shorter against a better (' + T(10, 20).toFixed(2) + 's)'); }
+    assert(come('over').M.blows[0].from === 90 && come('rise').M.blows[0].from === 270 && come('low').M.blows[0].from === 180, 'an overhead blow comes in from above, a rising cut from below, and a low cut from the far side of him');
+    // his answer: the right button held and the mouse flicked against the blow raises a dome on that side of him, and a blow that comes in through it is turned
+    d = come('over'); M = d.M;
+    assert(handWard(d.D, 'up') && M.said.way === 90 && M.said.k === 1 && M.said.width === domeWidth(d.a, 1) && M.shut === MOMENT_BEAT && d.D.snd.some(q => q[0] === 'dome'), 'flicked up at once, the dome is over him and as wide as it can be');
+    assert(!handWard(d.D, 'left') && M.said.way === 90, 'and the one answer is all he has');
+    { const hp = d.a.hp, t0 = d.D.time; run(d.D, MOMENT_BEAT - 0.06); assert(d.D.moment === M && d.D.time === t0, 'the fight is held a beat more, to show it'); run(d.D, 0.2);
+      assert(!d.D.moment && d.a.hp === hp && d.a.turned === 1 && d.a.cd <= 0 && d.b.open > 0 && d.b.beatT > 0 && d.b.state !== 'windup', 'then the blow falls on the dome and is turned for certain: he is unhurt, his arm ready, and the striker thrown off it'); }
+    assert(!handWard(d.D, 'up'), 'with no blow held over him there is nothing to answer');
+    // how wide: by how soon he answers, and by what his shield is worth
+    { const w = (block, k) => domeWidth({ block }, k);
+      assert(w(0, 0) === DOME_MIN && w(0, 1) === DOME_MAX && w(0, 0.5) > w(0, 0.2) && w(0.3, 1) > w(0, 1) && w(0, 1) < 180 && w(0.3, 1) >= 180, 'the dome is ' + DOME_MIN + ' degrees round at the least and ' + DOME_MAX + ' at the most, and wider behind a shield'); }
+    d = come('over'); run(d.D, d.M.dur - 0.1); handWard(d.D, 'up');
+    assert(d.M.said.k > 0 && d.M.said.k < 0.25 && d.M.said.width < 90, 'answered at the last, it is a sliver (' + Math.round(d.M.said.width) + ' degrees)');
+    { const r = falls(d); assert(!r.hurt && r.turned === 1, 'which still turns a blow that comes straight at it'); }
+    d = come('thrust'); handWard(d.D, 'left'); { const r = falls(d); assert(r.hurt && !r.turned, 'a dome on the wrong side of him turns nothing, and the blow lands'); }
+    d = come('thrust'); handWard(d.D, 'up'); { const r = falls(d); assert(r.hurt && !r.turned, 'the widest dome of a man with no shield does not reach a quarter round'); }
+    d = come('thrust', { block: 0.3 }); handWard(d.D, 'up'); { const r = falls(d); assert(!r.hurt && r.turned === 1, 'behind a good shield it does'); }
+    // a bent blow comes in halfway between two ways: a wide dome on either side of it turns it, a sliver does not
+    d = come('over', { bend: BEND }); assert(d.M.blows[0].from === 90 + BEND, 'a bent blow comes in halfway between two ways'); handWard(d.D, 'up'); assert(falls(d).turned === 1, 'a wide dome on the one side of it turns it');
+    d = come('over', { bend: -BEND }); handWard(d.D, 'right'); assert(falls(d).turned === 1, 'and on the other');
+    d = come('over', { bend: BEND }); run(d.D, d.M.dur - 0.1); handWard(d.D, 'up'); assert(!falls(d).turned, 'a sliver does not');
+    // the striker is thrown off it: twice as long coming back from the least of domes, and longer from a wider one, a stronger man and a better shield
+    { const back = (k, o) => { const q = come('thrust', o); q.D.moment = null; q.b.domed = k === null ? null : q.a; q.b.domeK = k || 0; performMove(q.D, q.b, q.a, -8, 0, 8); q.off = q.b.cd / (q.b.atkTime * RECOVER); return q; };
+      const plain = back(null), least = back(0), most = back(1), shield = back(1, { block: 0.4 });
+      assert(Math.abs(plain.off - 1) < 1e-9 && Math.abs(least.off - TURN_OFF) < 1e-9 && TURN_OFF === 2 && !(least.b.open > 0), 'a blow turned on the least of domes leaves the striker ' + least.off.toFixed(2) + ' times as long coming back');
+      assert(Math.abs(most.off - TURN_OPEN) < 1e-9 && most.b.open === TURN_REEL && shield.off > most.off && most.b.beatT > 0 && most.b.kx * most.b.facing < 0 && !plain.b.beatT, 'and on the widest ' + most.off.toFixed(2) + ' times, off his balance and seen thrown back: longer still behind a shield');
       const st = (str, block) => ({ g: { stats: { str } }, block });
-      assert(parryOpen(st(12, 0), st(12, 0)) === PARRY_OPEN && parryOpen(st(12, 0), st(18, 0.3)) > parryOpen(st(12, 0), st(12, 0)) && parryOpen(st(30, 0), st(1, 0)) === PARRY_MIN && parryOpen(st(1, 0), st(30, 0.9)) === PARRY_MAX, 'longer for a strong man with a good shield, within its bounds');
-      const beast = come(arc * 0.5); beast.b.g.beast = true; handDown(beast.D, 'guard'); handAct(beast.D, beast.a, 1 / 60); assert(!beast.b.parried, 'no beast is parried so'); }
-    a.snare = 2; assert(!guardUp(D, a), 'a man in a net has no guard'); a.snare = 0;
-    a.stun = 0.5; assert(!guardUp(D, a), 'nor one who is stunned'); a.stun = 0;
-    assert(!guardUp(D, b), 'and nobody has one but the man he fights as'); }
-  // a blow that lands on it does less, and some are turned altogether; what cannot be blocked goes straight through
-  { const N = 500, { D, a, b } = duel(); b.acc = 1; a.dodge = 0; b.x = a.x + 8; a.target = b; b.target = a; a.facing = 1; b.facing = -1;
-    const blow = (up, o) => { a.guarding = !!up; a.stun = 0; a.kx = 0; a.open = 0; a.hamstrung = false; a.bleed = 0; a.hp = 9999; b.riposte = false; resolveAttack(D, b, a, o); return 9999 - a.hp; };
-    let plain = 0, kept = 0, bare = 0, thru = 0;
-    for (let i = 0; i < N; i++) { plain += blow(0, { nocrit: true }); kept += blow(1, { nocrit: true }); }
-    assert(a.guards === N, 'every blow that came while his guard was up is counted as met on it');
-    assert(kept < plain * 0.92 && kept > plain * 0.4, 'behind his guard he takes ' + (kept / plain).toFixed(2) + ' of what he would');
-    assert(a.turned > 0 && a.turned < N, 'and some of them he turns altogether (' + a.turned + ' of ' + N + ')');
-    // how often: by his Strength over the striker's, and by what his shield is worth
-    { const st = (f, str) => ({ g: { stats: { str, agi: 10, skl: 10 } }, block: f });
-      assert(blockNull(st(0, 10), st(0.3, 25)) > blockNull(st(0, 10), st(0.3, 10)) && blockNull(st(0, 25), st(0.3, 10)) < blockNull(st(0, 10), st(0.3, 10)), 'a stronger man turns more, and fewer from a stronger striker');
-      assert(blockNull(st(0, 10), st(0.4, 10)) > blockNull(st(0, 10), st(0.2, 10)) && blockNull(st(0, 10), st(0.2, 10)) > blockNull(st(0, 10), st(0, 10)), 'and a better shield turns more than a worse, and that more than none');
-      assert(blockNull(st(0, 99), st(0, 1)) === BLOCK_MIN && blockNull(st(0, 1), st(0.9, 99)) === BLOCK_MAX, 'within its bounds'); }
-    for (let i = 0; i < N; i++) { bare += blow(0, { nocrit: true, unblockable: true }); thru += blow(1, { nocrit: true, unblockable: true }); }
-    assert(Math.abs(thru / bare - 1) < 0.06, 'what cannot be blocked goes through his guard as if it were not there (' + (thru / bare).toFixed(2) + ')');
-    // and the man whose blow is met on it is beaten off: GUARD_OPEN times as long before he can strike again
-    { const back = up => { a.guarding = !!up; a.stun = 0; a.snare = 0; a.kx = 0; a.safeT = 0; a.hp = 9999; b.buff = null; b.beatT = 0; b.x = a.x + 8; performMove(D, b, a, -8, 0, 8); return b.cd; };
-      const open = back(0), seen = b.beatT, shut = back(1);
-      assert(Math.abs(shut / open - GUARD_OPEN) < 1e-9 && GUARD_OPEN === 2, 'a blow met on his guard leaves the striker ' + (shut / open).toFixed(2) + ' times as long coming back');
-      assert(!seen && b.beatT > 0 && !b.beaten && b.kx * b.facing < 0, 'and he is seen thrown back off it, as he is not from a blow that landed'); } }
+      assert(turnOff(st(12, 0), st(18, 0), 1) > turnOff(st(12, 0), st(12, 0), 1) && turnOff(st(1, 0), st(30, 0.9), 1) === TURN_MOST && turnOff(st(30, 0), st(1, 0), 1) === TURN_OFF && turnOff(st(1, 0), st(30, 0.9), 0) === TURN_OFF, 'more for a stronger man, within its bounds, and never less than the least'); }
+    // his other answer is a step aside, if he has one in him: it takes him clear, and throws nobody off
+    d = come('thrust'); handDown(d.D, 'step'); assert(d.M.said && d.M.said.step, 'a step aside asked for while the blow is held is his answer to it');
+    { const hp = d.a.hp; run(d.D, 0.5); assert(!d.D.moment && d.a.hp === hp && d.a.sides === 1 && !d.a.turned && !(d.b.open > 0) && !(d.b.beatT > 0) && d.a.sideCd > 0, 'he steps clear of it, and the striker is not thrown off'); }
+    d = come('thrust'); d.a.sideCd = 2; handDown(d.D, 'step'); assert(!d.M.said, 'a step he has not got is no answer');
+    // a blow of his own that was in the making is given up for his answer
+    d = come('thrust'); startMove(d.a, 'strike', 0.5); handWard(d.D, 'right'); assert(d.a.state === 'ready' && d.a.broke === 1 && d.a.cd === 0, 'his own blow, in the making, is given up for the dome');
+    // who is asked: not a man who can do nothing about it, nor for a beast's blow, an ability, or the same blow twice
+    { const ask = set => { const q = duel(); q.a.x = q.b.x - 8; q.b.stun = 0; q.b.target = q.a; startMove(q.b, 'strike', 1); if (set) set(q); return askMoment(q.D, q.b, q.a, 8); };
+      assert(ask() === true, 'a blow at him is one to be answered');
+      assert(!ask(q => { q.a.stun = 1; }) && !ask(q => { q.a.snare = 2; }) && !ask(q => { q.a.safeT = 0.3; }) && !ask(q => { q.b.dodged = q.a; }), 'but not while he is stunned or netted, or has already stepped out of it');
+      assert(!ask(q => { q.b.g.beast = true; }) && !ask(q => { q.b.move = 'cast'; }) && !ask(q => { q.b.asked = true; }), 'nor a beast\'s, nor an ability, nor the same blow twice');
+      assert(!ask(q => { setHands(q.D, false); }), 'and with nobody\'s hands in the fight, no blow is held'); }
+    // two blows that fall together are held in the one moment, and the one dome must do for both
+    { const two = block => { const T = createBattle([mk('murmillo')], [mk('murmillo'), mk('thraex')], { noIntro: true, hands: true, mercy: [0, 0] }), a = T.me, [b, c] = T.fighters.filter(q => q.team === 1);
+        a.y = b.y = c.y = (T.field.y0 + T.field.y1) / 2; a.x = 100; b.x = 108; c.x = 92; a.hp = a.maxHp = 9999; a.dodge = 0; a.block = block;
+        for (const q of [b, c]) { q.hp = q.maxHp = 9999; q.stun = 0; q.cd = 0; q.feintP = 0; q.acc = 1; q.target = a; startMove(q, 'strike', 1); sendBlow(q, 'thrust'); }
+        b.t = 0.001; c.t = MOMENT_JOIN - 0.02; stepBattle(T, 1 / 60); return { T, a, b, c, M: T.moment }; };
+      let q = two(0); assert(q.M && q.M.blows.length === 2 && q.M.blows[0].from === 0 && q.M.blows[1].f === q.c && q.M.blows[1].from === 180 && q.c.asked, 'two blows that fall together are held in the one moment');
+      { const hp = q.a.hp; handWard(q.T, 'right'); run(q.T, 0.45); assert(q.a.turned === 1 && q.a.hp < hp && q.b.beatT > 0 && !(q.c.beatT > 0), 'a dome on the one side turns the blow that comes in there, and the other lands'); }
+      q = two(0.3); { const hp = q.a.hp; handWard(q.T, 'up'); run(q.T, 0.45); assert(q.a.turned === 2 && q.a.hp === hp, 'the widest dome behind a shield, put up between them, turns both'); } }
+    // his own blow at a man is held the same way, a beat: the line his mouse was drawn is shown, and the man answers it for himself as his Skill lets him
+    { const own = set => { const q = duel(); q.a.x = q.b.x - 8; q.b.stun = 0; q.b.cd = 9; q.a.target = q.b; startMove(q.a, 'strike', 1); if (set) set(q); return askMoment(q.D, q.a, q.b, 8) ? q.D.moment : null; };
+      const M = own(); assert(M && !M.mine && M.d.team === 1 && M.dur === MOMENT_OWN, 'his own blow at a man is held ' + MOMENT_OWN + ' seconds');
+      assert(!own(q => { q.b.stun = 1; }) && !own(q => { q.b.open = 1; }) && !own(q => { q.b.snare = 1; }) && !own(q => { q.b.beatT = 1; }) && !own(q => { q.a.heft = 1; }) && !own(q => { q.b.g.beast = true; }), 'but not one at a man who can answer nothing, nor a heavy blow gathered to the full, nor one at a beast');
+      const man = skl => ({ g: { stats: { str: 12, agi: 12, skl } }, block: 0, open: 0, stun: 0, snare: 0, beatT: 0 }), N = 3000;
+      const tally = (his, mine, s, way) => { let up = 0, right = 0; for (let i = 0; i < N; i++) { const w = foeDome(man(mine), man(his), s); if (w) { up++; if (w.way === way) right++; assert(w.k > 0 && w.k <= 1 && w.width === domeWidth(man(his), w.k) && w.way % 90 === 0, 'his dome is on one of the four sides of him, and as wide as he was quick'); } } return { up: up / N, right: right / Math.max(1, up) }; };
+      const st = { from: 90, from0: 90 }, lo = tally(6, 12, st, 90), ev = tally(12, 12, st, 90), hi = tally(24, 12, st, 90);
+      assert(lo.up < ev.up && ev.up < hi.up && Math.abs(ev.up - (0.5 + ANS_QUICK / ANS_SPREAD)) < 0.04, 'a man of his own Skill raises a dome against ' + Math.round(ev.up * 100) + ' of his blows in a hundred, a lesser man against ' + Math.round(lo.up * 100) + ' and a better against ' + Math.round(hi.up * 100));
+      assert(Math.abs(ev.right - (ANS_READ + 12 * ANS_READ_SKL)) < 0.05 && hi.right > ev.right, 'and reads where it comes from rightly ' + Math.round(ev.right * 100) + ' times in a hundred');
+      assert(foeDome(man(12), Object.assign(man(30), { open: 1 }), st) === null && foeDome(man(12), Object.assign(man(30), { stun: 1 }), st) === null && foeDome(man(12), Object.assign(man(30), { snare: 1 }), st) === null && foeDome(man(12), Object.assign(man(30), { beatT: 1 }), st) === null, 'a man off his balance, stunned, netted or thrown off a dome raises none');
+      // a blow hooked at the last gets round the dome of a man who does not wait to see where it comes in
+      const hook = { from: 0, from0: 90 }, green = tally(2, 2, hook, 0), old = tally(22, 22, hook, 0);
+      assert(green.right < 0.45 && old.right > 0.7, 'a blow hooked at the last is met by a green man\'s dome ' + Math.round(green.right * 100) + ' times in a hundred that he raises one, and by a seasoned man\'s ' + Math.round(old.right * 100));
+      // the line of it: his mouse's own, where he drew one; and where it comes in is the way the last of it was going
+      { const q = duel(); q.a.x = q.b.x - 8; q.a.facing = 1; q.a.target = q.b; handDown(q.D, 'strike');
+        handAim(q.D, 'right'); let s = swipeOf(q.D, q.a, q.b); assert(s.from === 180 && s.from0 === 180 && s.pts.length === 9 && Math.hypot(s.pts[8][0], s.pts[8][1]) < 1e-9 && Math.abs(Math.hypot(s.pts[0][0], s.pts[0][1]) - 1) < 1e-9, 'a thrust with no line drawn for it has its own, a length of one that ends where it lands');
+        handAim(q.D, 'right', false, [[0, 0], [0.01, 0], [0.02, 0], [0.03, 0], [0.04, 0]]); s = swipeOf(q.D, q.a, q.b); assert(roundFrom(s.from, 180) < 1e-6 && roundFrom(s.from0, 180) < 1e-6 && s.pts.length === 5, 'drawn straight towards his man, it comes in from the side he is on');
+        handAim(q.D, 'down', false, [[0, 0], [0, 0.01], [0, 0.02], [0, 0.03], [0, 0.04]]); s = swipeOf(q.D, q.a, q.b); assert(roundFrom(s.from, 90) < 1e-6, 'drawn straight down, from above');
+        handAim(q.D, 'right', false, [[0, 0], [0, 0.01], [0, 0.02], [0.004, 0.03], [0.012, 0.036], [0.025, 0.037], [0.04, 0.037], [0.055, 0.037]]); s = swipeOf(q.D, q.a, q.b);
+        assert(roundFrom(s.from0, 90) < 30 && roundFrom(s.from, 180) < 30, 'begun downwards and hooked across, it sets out to come in from above and comes in from the side');
+        handAim(q.D, null); assert(q.D.inp.path === null, 'and no way said, there is no line kept'); }
+      // past the man's dome, his own feet do not get him out of it; out of a blow that was not held, they may
+      { const q = duel(); q.a.x = q.b.x - 8; q.a.acc = 1; q.b.stun = 0; q.b.cd = 9; q.b.dodge = 1; q.b.block = 0; q.a.target = q.b; startMove(q.a, 'strike', 1); q.a.t = 0.001; stepBattle(q.D, 1 / 60);
+        q.D.moment.said = null; const hp = q.b.hp; run(q.D, MOMENT_OWN + 0.1); assert(q.b.hp < hp && PAST_DODGE === 0, 'a blow of his that was held, and has come in past the man\'s dome, is not slipped by the dice');
+        q.a.asked = false; q.b.stun = 0; q.b.open = 0; assert(resolveAttack(q.D, q.a, q.b, { nocrit: true }) === 'dodge', 'where one that was not held may be'); }
+      // through the man's dome, his blow is turned and it is he who is thrown off
+      { const q = duel(); q.a.x = q.b.x - 8; q.a.acc = 1; q.b.stun = 0; q.b.cd = 9; q.b.dodge = 0; q.b.block = 0; q.a.target = q.b; startMove(q.a, 'strike', 1); q.a.t = 0.001; stepBattle(q.D, 1 / 60);
+        const W = q.D.moment; assert(W && !W.mine && W.blows[0].f === q.a, 'his blow, made, is held'); W.said = { way: W.blows[0].from, k: 1, width: DOME_MAX }; const hp = q.b.hp; run(q.D, MOMENT_OWN + 0.1);
+        assert(!q.D.moment && q.b.hp === hp && q.b.turned === 1 && q.a.beatT > 0 && q.a.cd > q.a.atkTime * (1 - HERO_WIND) * TURN_OFF, 'a blow of his that comes in through the man\'s dome is turned, and it is he who is thrown off'); } } }
 
   // a step aside: one press, the way he is going; while it lasts a plain blow misses him outright, and then he must wait for the next
   { const { D, a, b, hold } = duel(); b.acc = 1; b.x = a.x + 8; a.dodge = 0; a.block = 0;
     handMove(D, 0, 1); handDown(D, 'step'); const y0 = a.y; hold(); stepBattle(D, 1 / 60);
     assert(a.sideT > 0 && a.safeT > 0 && a.sideCd === stepRest(a) && a.sideY === 1 && a.sideX === 0, 'he steps the way he is going');
-    const hp = a.hp; assert(resolveAttack(D, b, a) === 'dodge' && a.hp === hp && a.sides === 1, 'a plain blow that comes while he is stepping misses him outright'); a.counterT = 0;
+    const hp = a.hp; assert(resolveAttack(D, b, a) === 'dodge' && a.hp === hp && a.sides === 1, 'a plain blow that comes while he is stepping misses him outright');
     assert(resolveAttack(D, b, a, { ability: true, nodge: true, nocrit: true }) !== 'dodge' && a.hp < hp, 'an ability is not stepped out of for nothing'); a.stun = 0; a.kx = 0;
     handMove(D, 0, 0); run(D, STEP_SAFE + 0.05, hold); assert(a.y > y0 + 3 && a.safeT === 0 && a.sideT <= 0, 'it carries him a few paces');
     const hp2 = a.hp; resolveAttack(D, b, a, { nocrit: true }); assert(a.hp < hp2, 'and when it is over he can be hit again'); a.stun = 0; a.kx = 0;
@@ -2496,34 +2537,12 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
     b.t0 = STEP_AHEAD + 1; b.t = STEP_AHEAD + 0.3; handMove(D, 0, 1); handDown(D, 'step'); stepBattle(D, 1 / 60); handMove(D, 0, 0);
     assert(a.sideT > 0 && b.dodged === null, 'stepped from while it is still ' + (STEP_AHEAD + 0.3).toFixed(1) + ' seconds off, a blow is not stepped clear of'); }
 
-  // a blow on its way to him is told, and the fight slowed while he reads it: for longer the more Skill he has over the striker
-  { const { D, a, b } = duel(), hold = () => {}; a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0;
+  // a blow on its way to him is told: the ring over the striker has its place on the picture
+  { const { D, a, b } = duel(); a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0;
     let n = 0; while (!tolds(D).length && n++ < 240) stepBattle(D, 1 / 60);
-    assert(tolds(D)[0] === b && D.tell > 0, 'a blow begun at him is told, and the fight slows');
+    assert(tolds(D)[0] === b, 'a blow begun at him is told');
     { const p = toldAt(D, b); D.view = { z: 2, ox: -100, oy: -50 }; const q = toldAt(D, b); delete D.view;      // (the steward points at the first of them: f_ring, main.js)
-      assert(p.x === b.x * WORLD && p.y < b.y * WORLD - b.tall * FINE && p.r > 0 && q.r === 2 * p.r && Math.abs(q.x - (2 * p.x - 100)) < 1e-9 && Math.abs(q.y - (2 * p.y - 50)) < 1e-9, 'the ring over the striker has a place on the picture, over his head, and goes with the view'); }
-    const t0 = D.time; hold(); stepBattle(D, 1 / 60); assert(Math.abs((D.time - t0) * 60 - TELL_SLOW) < 0.01, 'to ' + TELL_SLOW + ' of its pace');
-    run(D, 2, hold); assert(!(D.tell > 0) || tolds(D).length > 0, 'and no longer than the blow is in the air');
-    const sk = v => ({ g: { stats: { str: 10, agi: 10, skl: v } } }), T = (mine, his) => tellTime({ me: sk(mine) }, sk(his));
-    assert(T(20, 10) > T(10, 10) && T(10, 10) > T(10, 20) && T(10, 10) === TELL_TIME && T(1, 99) === TELL_MIN && T(99, 1) === TELL_MAX, 'longer against a lesser man (' + T(20, 10).toFixed(2) + 's), shorter against a better (' + T(10, 20).toFixed(2) + 's)'); }
-
-  // a step taken in the last of a blow's making shows him the opening: the last fifth of the ring against his equal, more of it the more Skill he has over the striker; and the blow after it is sure and hard
-  { const N = 600, mk = (mine, his) => { const d = duel('murmillo', { str: 10, agi: 10, skl: mine }); d.b.g.stats = { str: 10, agi: 10, skl: his }; d.b.acc = 1; d.a.target = d.b; d.b.target = d.a; return d; };
-    const arc = d => counterArc(d.b, d.a), hi = arc(mk(26, 6)), ev = arc(mk(12, 12)), lo = arc(mk(6, 26));
-    assert(ev === COUNTER && COUNTER === 0.2 && hi > ev && ev > lo && hi <= COUNTER_MAX && lo >= COUNTER_MIN && arc(mk(99, 1)) === COUNTER_MAX && arc(mk(1, 99)) === COUNTER_MIN, 'the opening is the last ' + ev + ' of the ring against his equal, ' + hi.toFixed(2) + ' against a lesser man, ' + lo.toFixed(2) + ' against a better');
-    { const beast = { g: { beast: true, stats: { skl: 1 } } }; assert(counterArc(beast, mk(12, 12).a) === 0, 'and a beast shows none'); }
-    // stepped from in it, he has the opening when the blow passes him; stepped from just before it, he has not
-    const step = at => { const d = mk(12, 12); d.a.x = d.b.x - d.b.reach * 0.9; d.b.stun = 0; d.b.cd = 0; d.b.feintP = 0; d.a.dodge = 0;
-      let n = 0; while (!tolds(d.D).length && n++ < 240) { d.b.charge = 0; stepBattle(d.D, 1 / 60); }
-      d.b.t = d.b.t0 * at; handMove(d.D, 0, 1); handDown(d.D, 'step'); stepBattle(d.D, 1 / 60); handMove(d.D, 0, 0);
-      const flag = d.b.opened === d.a, clear = d.b.dodged === d.a; n = 0; while (d.b.state === 'windup' && n++ < 240) { d.b.charge = 0; stepBattle(d.D, 1 / 60); }
-      return { flag, clear, open: d.a.counterT > 0, b: d.b }; };
-    const inn = step(COUNTER * 0.9), early = step(COUNTER * 1.3);
-    assert(inn.flag && inn.clear && inn.open && inn.b.opened === null, 'a step taken in the last fifth of the blow clears it and shows him the opening');
-    assert(!early.flag && early.clear && !early.open, 'one taken just before it clears the blow and shows him none');
-    const d = mk(12, 12); d.b.dodge = 1; d.b.block = 0; d.a.acc = 0; d.a.counterT = 1; const h0 = d.b.hp;
-    assert(resolveAttack(d.D, d.a, d.b, { nocrit: true }) !== 'dodge' && d.b.hp < h0 && d.a.counterT === 0, 'the blow he then strikes cannot miss or be slipped, and it is spent');
-    d.a.counterT = 0.5; run(d.D, 0.7, d.hold); assert(!(d.a.counterT > 0), 'an opening not taken is soon gone'); }
+      assert(p.x === b.x * WORLD && p.y < b.y * WORLD - b.tall * FINE && p.r > 0 && q.r === 2 * p.r && Math.abs(q.x - (2 * p.x - 100)) < 1e-9 && Math.abs(q.y - (2 * p.y - 50)) < 1e-9, 'the ring over the striker has a place on the picture, over his head, and goes with the view'); } }
 
   // left alone, his own feet do a little less for him than they would for a man fighting for himself
   { const N = 4000, { D, a, b } = duel(); b.acc = 1; a.dodge = 0.8; a.block = 0; a.target = b; b.x = a.x + 8;
@@ -2620,7 +2639,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, gua
   f.charge = 100; run(B, 0.5); assert(f.casts === 1, 'and that man fights for himself: a full charge is used unasked');
   assert(setHands(B, true) && B.me === null, 'his hands put back'); stepBattle(B, 1 / 60);
   assert(B.me === f && !B.take, 'he is the man he was, and is not asked');
-  return 'a blow on his guard does ' + BLOCK_TAKE + ' of its hurt; a step aside is back in ' + STEP_LEAST + ' to ' + STEP_REST + ' seconds';
+  return 'a blow is held ' + MOMENT_TIME + ' seconds for his answer; a step aside is back in ' + STEP_LEAST + ' to ' + STEP_REST + ' seconds';
 }));
 
 // A man is drawn from his joints, in whatever pose what he is doing asks for (sprPose, spriteRects). Nothing here
@@ -2645,7 +2664,7 @@ test('the sand: a blow is gathered and then struck, and the rest of the fight ke
     const c = begins(pair(), -0.05); assert(near(c.t0 - c.t, 0.05), 'a man who has waited a twentieth of a second has that much of his gathering done: ' + (c.t0 - c.t));
     const e = begins(pair(), -5); assert(near(e.t0 - e.t, e.atkTime * GATHER) && near(e.t, armTime(e)) && near(armTime(e), e.atkTime * (WIND_UP - GATHER)), 'and one who has stood ready has gathered: his arm goes at once'); }
   // but a blow at the man the player fights as is made from the beginning, however long the striker has waited: the whole of it is his to read
-  { const d = pair(true), b = begins(d, -5); assert(d.D.me === d.a && b.t === b.t0 && d.D.tell > 0, 'a blow at him is the whole of WIND_UP in the making, and is told');
+  { const d = pair(true), b = begins(d, -5); assert(d.D.me === d.a && b.t === b.t0 && tolds(d.D)[0] === b, 'a blow at him is the whole of WIND_UP in the making, and is told');
     // (his own blows are any man's: ready and waiting, he has gathered)
     const o = pair(true); o.b.stun = 99; o.a.cd = -5; handDown(o.D, 'strike'); stepBattle(o.D, 1 / 60);
     assert(o.a.state === 'windup' && near(o.a.t, armTime(o.a)), 'and his own arm goes at once when he has stood ready'); }
@@ -2714,7 +2733,7 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
       for (const k of ['thrust', 'leap', 'spin', 'flurry', 'brace', 'surge', 'throw', 'hop', 'step']) for (let u = 0; u <= 10; u++) P({ engaged: 1, abil: { k, u: u / 10, dur: 0.61, n: 2 + (u % 3), dir: u % 3 - 1 } }, 'in an ability (' + k + ')');
       for (const hitD of [1, -1]) for (const hitW of [0, 0.5, 1]) for (let h = 1; h <= 5; h++) P({ engaged: 1, hit: h / 5, hitD, hitW, flash: h === 5 ? 0.12 : 0 }, 'struck');
       for (let s = -5; s <= 5; s++) { P({ slip: s / 5 }, 'slipping a blow'); P({ slip: s / 5, duck: true }, 'ducking one'); P({ recoil: s / 5 }, 'thrown back'); }
-      P({ guarding: true, guard: 0.12 }, 'behind his guard'); P({ guarding: true, guard: 0.25, moving: true, ph: 1, amp: 2, beta: 0.6 }, 'a blow met on it, creeping'); P({ guard: 0.2 }, 'a blow caught');
+      P({ guarding: true, guard: 0.12 }, 'behind his dome'); P({ guarding: true, guard: 0.25, moving: true, ph: 1, amp: 2, beta: 0.6 }, 'a blow turned on it'); P({ guard: 0.2 }, 'a blow caught');
       P({ dazed: true }, 'dazed'); P({ snare: 1, engaged: 1 }, 'in a net'); P({ cheer: 2.3 }, 'his arm up to the stands'); P({ yielded: true }, 'asking for his life');
       for (let f = 0; f <= 20; f++) P({ falling: true, down: true, fallP: f / 20 }, 'going down');
       P({ falling: true, down: true }, 'sat on the sand'); P({ down: true }, 'down'); P({ down: true, settle: 0.7 }, 'down, and not yet still');
@@ -2737,19 +2756,20 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
     tally.what = 'a fight';
     for (let t = 0; t < 120 && !B.over; t += 1 / 30) {
       if (hands && B.take) fightAs(B, myMen(B)[0]);
-      if (hands && B.me) { const n = Math.floor(t * 2) % 9; handUp(B); handMove(B, n === 3 ? -1 : 1, n === 5 ? 1 : 0); if (n < 3) handDown(B, 'strike'); else if (n < 5) handDown(B, 'guard'); else if (n === 6) handDown(B, 'step'); }
+      if (hands && B.me) { const n = Math.floor(t * 2) % 9; handUp(B); handMove(B, n === 3 ? -1 : 1, n === 5 ? 1 : 0); if (n < 4) handDown(B, 'strike'); else if (n === 6) handDown(B, 'step');
+        const M = B.moment; if (M) { seen.moment = 1; if (M.mine && !M.said && M.left < M.dur * 0.6) handWard(B, ['up', 'left', 'down', 'right'][frames % 4]); if (M.said && !M.said.step && M.mine) seen.dome = 1; } }      // (and he answers the blows held over him, one way and another)
       stepBattle(B, 1 / 30); tally.now += 1000 / 30; drawBattle(ctx, B); frames++;
       for (const f of B.fighters) {
         if (f.g.beast) continue;
         assert(f.an && f.an.pose, 'a man in a fight has the pose he is drawn in');
         for (const k of KEYS) assert(Number.isFinite(f.an.pose[k]), f.g.cls + ' in a fight: his pose has no ' + k);
         assert(Number.isFinite(f.an.ph) && f.an.amp >= 1.7 && f.an.amp <= 4.6, 'and his stride is counted');
-        if (f.state === 'windup') seen.blow = 1; if (f.hitT > 0) seen.struck = 1; if (f.fallT > 0) seen.fall = 1; if (f.pose) seen[f.pose.k] = 1; if (f.guarding) seen.guard = 1; if (f.slipT > 0) seen.slip = 1; if (f.moving) seen.walk = 1;
+        if (f.state === 'windup') seen.blow = 1; if (f.hitT > 0) seen.struck = 1; if (f.fallT > 0) seen.fall = 1; if (f.pose) seen[f.pose.k] = 1; if (f.slipT > 0) seen.slip = 1; if (f.moving) seen.walk = 1;
       }
     }
   }
   assert(!tally.bad.length, 'something in a fight was drawn at a place that is not a number: ' + tally.bad.slice(0, 3).join('; '));
-  for (const k of ['blow', 'struck', 'walk', 'guard', 'step']) assert(seen[k], 'the fights that were painted had no ' + k + ' in them');
+  for (const k of ['blow', 'struck', 'walk', 'moment', 'dome', 'step']) assert(seen[k], 'the fights that were painted had no ' + k + ' in them');
   return poses + ' poses drawn, and ' + frames + ' moments of two fights';
 }));
 

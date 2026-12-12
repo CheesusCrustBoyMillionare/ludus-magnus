@@ -225,9 +225,12 @@ const SFX = (() => {
       noise({ dur: 0.03, type: 'highpass', f0: 3500, vol: 0.2, pan, wet: 0.3 });
       if (big) tone({ f0: 190, f1: 85, dur: 0.09, vol: 0.4, attack: 0.002, pan, wet: 0.3 });      // wood behind the bronze
     },
-    // his own blow begun, and his guard put up: quiet, and at once
+    // his own blow begun: quiet, and at once
     draw(v, pan) { const p = rnd(0.9, 1.15); noise({ dur: 0.09, type: 'bandpass', f0: 900 * p, f1: 2600 * p, vol: 0.22, q: 1.2, attack: 0.015, pan, wet: 0.1 }); },
-    guardup(v, pan, kind) { tone({ f0: kind ? 170 : 260, f1: kind ? 95 : 180, dur: 0.07, vol: 0.22, attack: 0.002, pan, wet: 0.15 }); noise({ dur: 0.05, type: 'highpass', f0: 2400, vol: 0.1, attack: 0.005, pan }); },
+    // A blow held over a man for his answer (askMoment, in combat.js): the fight is heard to sink away as it all but stops.
+    moment(v, pan) { tone({ f0: 540, f1: 130, dur: 0.34, vol: 0.2, attack: 0.012, pan, wet: 0.45 }); noise({ dur: 0.36, f0: 2200, f1: 240, vol: 0.13, attack: 0.03, pan, wet: 0.45 }); },
+    // His dome put up against it: it rings up as it opens, louder and longer the wider it is, and lower behind a shield.
+    dome(v, pan, kind) { tone({ type: 'triangle', f0: kind ? 300 : 430, f1: kind ? 640 : 930, dur: 0.1 + 0.07 * v, vol: 0.2 * Math.min(1.3, v), attack: 0.004, pan, wet: 0.35 }); noise({ dur: 0.07, type: 'highpass', f0: 3000, vol: 0.08, attack: 0.005, pan, wet: 0.2 }); },
     stepback(v, pan) { tone({ type: 'triangle', f0: 620, f1: 880, dur: 0.07, vol: 0.1, attack: 0.005, pan, wet: 0.15 }); },      // his step aside is back
     // A blow sent a way (AIMS, in combat.js), as he makes it: a thrust is short and thin, an overhead blow comes down, a rising cut goes up, a low cut hisses along the sand.
     blow(v, pan, kind) {
