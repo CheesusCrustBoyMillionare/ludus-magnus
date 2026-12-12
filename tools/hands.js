@@ -17,6 +17,8 @@
 //   slow     clean, answering six tenths of a second in
 //   step     clean, but his answer is a step aside, when he has one in him, and nothing when he has not
 //   heavy    clean, holding the key down: every blow gathered        shover   clean, and he shoves whenever he can
+//   opener   clean, but at a man who is thrown off, off his balance or stunned he holds the key down: plain blows at a
+//            man who can answer him, and one gathered to the full in the opening
 //   counter  clean, but he strikes only at a man who is thrown off, off his balance or stunned: he waits for the blow,
 //            turns it, and hits in the opening
 //   hook     clean, with every blow of his drawn round: begun downwards and brought in from the side
@@ -24,10 +26,12 @@
 //   poker    keeps to the very end of his reach, strikes from there, and backs away between blows
 //   runner   strikes until he is ahead, then keeps away for the rest of it
 //
-// The house rule these figures are held to: sloppy a little under none, clean clearly over it but not by so much
-// that a far better man is beaten, and neither of the last two a way to win.
+// The house rule these figures are held to: clean clearly over none but not by so much that a far better man is
+// beaten; no one way of striking (heavy, opener, shover, counter, the sent blows) much over clean; and neither of the
+// last two a way to win. A player who answers nothing (sloppy, tapper) is well under none, whichever way he strikes:
+// a man fighting for himself has no blow of his turned on a dome, and this one has.
 const vm = require('vm');
-const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,quick,slow,step,heavy,shover,counter,hook,thrust,over,rise,low,poker,runner').split(',');
+const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,quick,slow,step,heavy,opener,shover,counter,hook,thrust,over,rise,low,poker,runner').split(',');
 const ctx = { console, Math, N, BUDGET, WHO, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
 let src = require('./rules').rulesSource();
@@ -45,7 +49,7 @@ vm.runInContext(src + '\n(' + (function () {
   // One scripted player.
   function player(kind) {
     const P = { kind, ahead: false, ansT: -1, mom: null };
-    const careful = ['clean', 'quick', 'slow', 'step', 'heavy', 'shover', 'counter', 'hook'].includes(kind) || !!AIMS[kind], sends = !!AIMS[kind] || kind === 'hook', taps = kind === 'tapper' || (careful && kind !== 'heavy');
+    const careful = ['clean', 'quick', 'slow', 'step', 'heavy', 'opener', 'shover', 'counter', 'hook'].includes(kind) || !!AIMS[kind], sends = !!AIMS[kind] || kind === 'hook', taps = kind === 'tapper' || (careful && kind !== 'heavy' && kind !== 'opener');
     P.tick = B => {
       const f = B.me, I = B.inp;
       if (!f) return;
@@ -95,6 +99,7 @@ vm.runInContext(src + '\n(' + (function () {
       if (AIMS[kind]) handAim(B, kind === 'rise' ? 'up' : kind === 'over' ? 'down' : (kind === 'thrust') === (f.facing > 0) ? 'right' : 'left');
       if (kind === 'hook') handAim(B, f.facing > 0 ? 'right' : 'left', false, HOOK.map(p => [p[0] * f.facing, p[1]]));
       if (taps) { if (strike && sends) { B.inp.hitT = KEY_HOLD; B.inp.hitB = PRESS_KEEP; } else if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } }
+      else if (kind === 'opener') { const hold = strike && !!t && cannot(t); if (hold) { if (!I.strike) handDown(B, 'strike'); } else { if (I.strike) handUp(B, 'strike'); if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } } }
       else if (strike && !I.strike) handDown(B, 'strike'); else if (!strike && I.strike) handUp(B, 'strike');
     };
     return P;

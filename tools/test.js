@@ -2477,7 +2477,8 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
     // his own blow at a man is held the same way, a beat: the line his mouse was drawn is shown, and the man answers it for himself as his Skill lets him
     { const own = set => { const q = duel(); q.a.x = q.b.x - 8; q.b.stun = 0; q.b.cd = 9; q.a.target = q.b; startMove(q.a, 'strike', 1); if (set) set(q); return askMoment(q.D, q.a, q.b, 8) ? q.D.moment : null; };
       const M = own(); assert(M && !M.mine && M.d.team === 1 && M.dur === MOMENT_OWN, 'his own blow at a man is held ' + MOMENT_OWN + ' seconds');
-      assert(!own(q => { q.b.stun = 1; }) && !own(q => { q.b.open = 1; }) && !own(q => { q.b.snare = 1; }) && !own(q => { q.b.beatT = 1; }) && !own(q => { q.a.heft = 1; }) && !own(q => { q.b.g.beast = true; }), 'but not one at a man who can answer nothing, nor a heavy blow gathered to the full, nor one at a beast');
+      assert(!own(q => { q.b.stun = 1; }) && !own(q => { q.b.open = 1; }) && !own(q => { q.b.snare = 1; }) && !own(q => { q.b.beatT = 1; }) && !own(q => { q.b.g.beast = true; }), 'but not one at a man who can answer nothing, nor one at a beast');
+      { const H = own(q => { q.a.heft = 1; }); assert(H && !H.mine && H.dur === MOMENT_OWN, 'and a blow gathered to the full is held for his answer like any other'); }
       const man = skl => ({ g: { stats: { str: 12, agi: 12, skl } }, block: 0, open: 0, stun: 0, snare: 0, beatT: 0 }), N = 3000;
       const tally = (his, mine, s, way) => { let up = 0, right = 0; for (let i = 0; i < N; i++) { const w = foeDome(man(mine), man(his), s); if (w) { up++; if (w.way === way) right++; assert(w.k > 0 && w.k <= 1 && w.width === domeWidth(man(his), w.k) && w.way % 90 === 0, 'his dome is on one of the four sides of him, and as wide as he was quick'); } } return { up: up / N, right: right / Math.max(1, up) }; };
       const st = { from: 90, from0: 90 }, lo = tally(6, 12, st, 90), ev = tally(12, 12, st, 90), hi = tally(24, 12, st, 90);
@@ -2502,7 +2503,12 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
       // through the man's dome, his blow is turned and it is he who is thrown off
       { const q = duel(); q.a.x = q.b.x - 8; q.a.acc = 1; q.b.stun = 0; q.b.cd = 9; q.b.dodge = 0; q.b.block = 0; q.a.target = q.b; startMove(q.a, 'strike', 1); q.a.t = 0.001; stepBattle(q.D, 1 / 60);
         const W = q.D.moment; assert(W && !W.mine && W.blows[0].f === q.a, 'his blow, made, is held'); W.said = { way: W.blows[0].from, k: 1, width: DOME_MAX }; const hp = q.b.hp; run(q.D, MOMENT_OWN + 0.1);
-        assert(!q.D.moment && q.b.hp === hp && q.b.turned === 1 && q.a.beatT > 0 && q.a.cd > q.a.atkTime * (1 - HERO_WIND) * TURN_OFF, 'a blow of his that comes in through the man\'s dome is turned, and it is he who is thrown off'); } } }
+        assert(!q.D.moment && q.b.hp === hp && q.b.turned === 1 && q.a.beatT > 0 && q.a.cd > q.a.atkTime * (1 - HERO_WIND) * TURN_OFF, 'a blow of his that comes in through the man\'s dome is turned, and it is he who is thrown off'); }
+      // a blow gathered to the full is held and answered too: the man's dome turns it, where his shield does not
+      { const full = dome => { const q = duel(); q.a.x = q.b.x - 8; q.a.acc = 1; q.b.stun = 0; q.b.cd = 9; q.b.dodge = 0; q.b.block = 1; q.a.target = q.b; handDown(q.D, 'strike'); startMove(q.a, 'strike', 1); q.a.t = 0; q.a.heft = 0.999; stepBattle(q.D, 1 / 60);
+          const W = q.D.moment; assert(W && !W.mine && W.blows[0].f === q.a && q.a.heft === 1, 'gathered to the full, his blow is held for the man\'s answer'); W.said = dome ? { way: W.blows[0].from, k: 1, width: DOME_MAX } : null; q.hp = q.b.hp; run(q.D, MOMENT_OWN + 0.1); return q; };
+        let q = full(true); assert(q.b.hp === q.hp && q.b.turned === 1 && !q.b.shieldHits && q.a.heavies === 1 && q.a.beatT > 0 && q.a.cd > q.a.atkTime * (1 - HERO_WIND + HEAVY_REST) * TURN_OFF, 'through his dome it is turned like any blow, and he is the longer thrown off for the longer he is coming back from it');
+        q = full(false); assert(q.b.hp < q.hp && !q.b.shieldHits && !q.b.turned && q.a.heavies === 1, 'and past his dome no shield turns it'); } } }
 
   // a step aside: one press, the way he is going; while it lasts a plain blow misses him outright, and then he must wait for the next
   { const { D, a, b, hold } = duel(); b.acc = 1; b.x = a.x + 8; a.dodge = 0; a.block = 0;

@@ -727,11 +727,11 @@ function gatherOn(f, dt) { if (f.state === 'windup' && f.t > armTime(f)) f.t = M
 // A fight with nobody's hands in it (one being worked out, or only watched) has no such man: B.me is null, and every
 // one of these rules is out of it.
 // (These figures are held to what tools/hands.js measures, a scripted player against men of the same worth, four
-// hundred fights: left to walk in and strike, with no answer to anything, 37 fights won in a hundred touching the
-// button and 44 holding it down, where a man fighting for himself wins 51; played carefully, with a dome put up a
-// third of a second into most of the blows held over him, 95, and against a man worth a third more 79 where a man
-// fighting for himself wins 19; answering with the step aside alone, as a man at the keys must, 62 and 20. Keeping to
-// the end of his reach and backing off between blows wins 48, and running away none to speak of. Every blow at him is
+// hundred fights: left to walk in and strike, with no answer to anything, 38 fights won in a hundred touching the
+// button and 32 holding it down, where a man fighting for himself wins 49; played carefully, with a dome put up a
+// third of a second into most of the blows held over him, 95, and against a man worth a third more 74 where a man
+// fighting for himself wins 14; answering with the step aside alone, as a man at the keys must, 60 and 18. Keeping to
+// the end of his reach and backing off between blows wins 33, and running away none to speak of. Every blow at him is
 // the whole of WIND_UP in the making, where another man's is gathered for as long as the striker has stood ready
 // (gathered).)
 const HERO_PASSIVE = 0.9;
@@ -761,12 +761,16 @@ const HERO_WIND = 0.15, WIND_FEET = 0.4;
 // up to HEAVY_REST of his time: so that blow for blow, gathering gives less in a second than striking. What it buys is
 // in the full one: no shield turns it, and it throws the man HEAVY_KB, which near the wall is onto the wall.
 // While he gathers he may still break it off for a step, and it is given up for his dome; and a blow that lands on
-// him breaks it for him. A blow gathered to the full is not held for the other man's answer (the moment, below): no
-// dome turns it either.
-// (tools/hands.js, four hundred fights each: the man who only walks in wins 44 in a hundred holding the button down
-// and 37 touching it, where a man fighting for himself wins 51; the careful player wins 97 gathering every blow and
-// 95 gathering none, and 93 shoving whenever he can. Gathering is the way past a man who keeps turning plain blows,
-// and it is paid for in time: a full one is his time and seven tenths again from one to the next.)
+// him breaks it for him. A blow gathered to the full is held for the other man's answer like any other (the moment,
+// below), and his dome turns it though his shield does not; and thrown off it he is the longer coming back, as he is
+// from the blow. So it is the blow for a man who cannot answer: one just thrown off a dome, shoved, stunned or netted.
+// (tools/hands.js, four hundred fights each: the careful player wins 96 in a hundred gathering every blow, 96
+// gathering only those at a man who cannot answer, and 95 gathering none; against a man worth a third more, 81, 80
+// and 74. The man who only walks in and answers nothing wins 32 holding the button down and 38 touching it, where a
+// man fighting for himself wins 49. While no dome turned a full one, gathering every blow won 97 and 89, and no way
+// of paying for it in time or in weight mended that without sinking the man who answers nothing to 18 or 28: what
+// it was worth was all in the man's having no answer to it. A full one is his time and seven tenths again from one
+// to the next.)
 const HEAVY_TIME = 0.45, HEAVY_DMG = 1.5, HEAVY_REST = 0.25, HEAVY_KB = 70;
 // The moment. A blow made at the man the player fights as is held as it is about to fall (B.moment): the fight
 // stops, the picture closes on the two of them, and the way the striker swept his blow is drawn across them
@@ -789,15 +793,15 @@ const HEAVY_TIME = 0.45, HEAVY_DMG = 1.5, HEAVY_REST = 0.25, HEAVY_KB = 70;
 // the one dome must do for both.
 // His own blow at a man is held the same way, for MOMENT_OWN seconds: the way his mouse was really drawn is shown
 // (handAim's path), and the man answers it for himself (foeDome).
-// No beast is in any of this, nor a heavy blow gathered to the full, nor an ability, which has its own answers; and
+// No beast is in any of this, nor an ability, which has its own answers; and
 // a man fighting for himself who is stunned, netted, off his balance or still thrown off a dome answers nothing, so
 // that a blow at him is not held at all: that is the opening a dome makes. (The player's own man, with a hand to
 // answer for him, is stopped only by a stun or a net.) A fight with nobody's hands in it has no moments.
 // (tools/hands.js, four hundred fights each against a man of the same worth: the careful player, who answers a third
-// of a second in, misses one blow in seven and puts one dome in ten on the wrong side, turns 77 in a hundred of the
-// blows held over him and wins 95 fights, and 79 against a man worth a third more; one who answers six tenths of a
-// second in turns 56 and wins 80 and 48; one who never errs wins 98 and 93. A man of the same worth turns 36 in a
-// hundred of the careful player's plain blows, and 25 of blows hooked round.)
+// of a second in, misses one blow in seven and puts one dome in ten on the wrong side, turns 75 in a hundred of the
+// blows held over him and wins 95 fights, and 74 against a man worth a third more; one who answers six tenths of a
+// second in turns 59 and wins 80 and 45; one who never errs wins 97 and 90. A man of the same worth turns 38 in a
+// hundred of the careful player's plain blows, and 26 of blows hooked round.)
 const MOMENT_TIME = 0.8, MOMENT_SKL = 0.05, MOMENT_MIN = 0.4, MOMENT_MAX = 1.4, MOMENT_EASE = 0.15, MOMENT_BEAT = 0.2, MOMENT_OWN = 0.33, MOMENT_JOIN = 0.12, MOMENT_FADE = 0.4;
 const DOME_MIN = 50, DOME_MAX = 170, DOME_SHIELD = 100;
 const TURN_OFF = 2, TURN_OPEN = 3, TURN_STR = 0.05, TURN_SHIELD = 1.5, TURN_MOST = 4, TURN_REEL = 1.5, TURN_BACK = 1.1;
@@ -857,7 +861,7 @@ function foeDome(a, d, s) {
 function askMoment(B, f, t, dist) {
   if (f.asked || !B.hands || !B.me || B.over || f.move !== 'strike' || f.g.beast || t.g.beast || out(t)) return false;
   const mine = t === B.me;
-  if (!mine && (f !== B.me || f.heft >= 1 || dist > f.reach * 1.4 || cannot(t))) return false;
+  if (!mine && (f !== B.me || dist > f.reach * 1.4 || cannot(t))) return false;
   if (mine && (t.stun > 0 || t.snare > 0 || t.sideT > 0 || t.safeT > 0 || f.dodged === t || t.combo || dist > f.reach * 1.4 + HERO_CHASE)) return false;
   f.asked = true;
   const s = swipeOf(B, f, t), M = B.moment = { mine, d: t, blows: [{ f, from: s.from, pts: s.pts }], dur: mine ? momentTime(f, t) : MOMENT_OWN, left: 0, said: mine ? null : foeDome(f, t, s), shut: 0, age: 0 };
@@ -896,8 +900,8 @@ function handWard(B, dir) {
 //   away from him     a low cut, drawn back across the leg: the lightest and the hardest to land, and it may hamstring
 // dmg and acc are what his damage and his aim are multiplied by; bleed, daze, arm and ham the chance of each on a blow
 // that lands unblocked (good armour on that part of him may still turn the wound aside, as it does one from a telling blow).
-// (tools/hands.js, four hundred fights each, a careful player sending every blow of his the one way: thrusts win 95 in
-// a hundred, overhead blows 94, rising cuts 95 and low cuts 88, where his usual blows win 95. None of them is the way
+// (tools/hands.js, four hundred fights each, a careful player sending every blow of his the one way: thrusts win 93 in
+// a hundred, overhead blows 96, rising cuts 95 and low cuts 88, where his usual blows win 95. None of them is the way
 // to win; the low cut least of all, which is for the once it takes to lame a man and not for the whole of a fight.)
 // word is what is said over him as he makes it, and may what is written under it on the rose (drawRose).
 const AIMS = {
@@ -1163,7 +1167,8 @@ function performMove(B, f, t, dx, dy, dist) {
   // (and a blow he has stepped right away from is a blow stepped clear of, the same as one that passed him by)
   if (!out(t) && (dist <= f.reach * 1.4 || (t === B.me && (t.safeT > 0 || f.dodged === t)))) {
     const dazes = !!A && !!A.daze && Math.random() < A.daze;
-    const r = resolveAttack(B, f, t, heft > 0 || A ? { mult: (1 + (HEAVY_DMG - 1) * heft) * (A ? A.dmg : 1), kb: full ? HEAVY_KB : 0, unblockable: full, aim: A, stun: dazes ? DAZE : 0 } : null);
+    // (a blow gathered to the full goes past any shield: but not through the dome the man raised against it, which turns it as it does any blow)
+    const r = resolveAttack(B, f, t, heft > 0 || A ? { mult: (1 + (HEAVY_DMG - 1) * heft) * (A ? A.dmg : 1), kb: full ? HEAVY_KB : 0, unblockable: full && f.domed !== t, aim: A, stun: dazes ? DAZE : 0 } : null);
     if (A) { (f.aims = f.aims || {})[aimK] = (f.aims[aimK] || 0) + 1; if (dazes && r === 'hit') { fxText(B, t, 'dazed', '#ffd24a'); snd(B, 'stun', 1, t); } }
     if (full) { f.heavies = (f.heavies || 0) + 1; if (r === 'hit' || r === 'down') { fxText(B, f, 'heavy blow', '#ffd24a', true); B.shake = Math.max(B.shake, 2.5); B.hitstop = Math.max(B.hitstop, 0.06); B.exc += 0.03 * f.show; } }
   }
