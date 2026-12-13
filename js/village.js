@@ -8,7 +8,8 @@
 // its room as well (renderTabs, in main.js).
 
 const VIL_RAIN = { gy: 6, bottom: 186, drop: 110, dur: 0.16 };      // the rain on the town, which is seen from above: a drop is seen a little way over where it lands (sceneRain, yard.js)
-const VILLAGE = { W: 590, H: 190, S: 2, CELL: 5, SPEED: 190 };
+const VILLAGE = { W: 590, H: 190, S: 2, CELL: 5, SPEED: 190, OY: 0 };      // (OY: on a picture tall enough to fill the window, how much of the country outside the walls is shown north and south of the town: drawVillage)
+const VIL_TALL = 71;
 // Each place: its screen, its name on the map, and the ground it stands on (x, y, w, h). The door is in the
 // middle of the bottom edge, and the doorstep a little below it.
 const PLACES = [
@@ -59,6 +60,7 @@ function arenaRaised() {
 }
 // Things in the way that are not buildings: the fountain, trees, the well.
 const VIL_TREES = [[98, 21], [477, 24], [580, 52], [6, 102], [140, 120], [248, 108], [342, 108], [480, 126], [574, 86], [20, 168], [300, 182], [440, 180], [150, 182], [560, 180], [370, 62], [458, 44], [530, 124], [578, 162]];
+const VIL_GROVE = [[420, -56], [444, -52], [468, -57], [492, -51], [516, -56], [540, -52], [564, -57], [432, -36], [456, -33], [480, -37], [504, -32], [528, -36], [552, -33], [10, -40], [300, -30], [345, -26], [14, 212], [170, 206], [196, 214], [236, 250], [330, 208], [410, 212], [520, 206], [572, 216], [356, 252], [150, 254]];      // the trees of the country outside the walls: an olive grove to the north-east, and the rest where they grew
 const VIL_BENCHES = [[262, 138], [322, 138], [262, 104], [322, 104]];      // the benches of the square: the left end of each, and its top
 const VIL_BLOCKS = [{ x: 286, y: 112, w: 20, h: 16 }, { x: 126, y: 176, w: 8, h: 6 }, { x: 366, y: 173, w: 30, h: 9 }, { x: 572, y: 100, w: 18, h: 10 }, { x: 572, y: 131, w: 18, h: 10 }].concat(VIL_TREES.map(([x, y]) => ({ x: x - 1, y: y - 2, w: 3, h: 3 })));      // a tree stops you at its trunk, not its shade
 
@@ -150,6 +152,11 @@ function villageWalkTo(key, then) {
     return;
   }
   if (key === 'gate') { vil.then = null; vil.path = vilPath(vil.x, vil.y, VIL_GATE.x, VIL_GATE.y); return; }
+  if (key === 'street') {                       // out of the place he is in, and a few paces from its door: the map of the town is shown once he is out (sceneFit, in main.js)
+    vil.then = null; if (!vil.inside && !vil.enter) return;
+    vil.path = vilPath(vil.x, vil.y, vil.x, vil.y + 9) || vilPath(vil.x, vil.y, vil.x - 12, vil.y + 4) || vilPath(vil.x, vil.y, vil.x + 12, vil.y + 4);
+    if (!vil.path) villageOut();
+    return; }
   if (key === 'fountain') { vil.then = () => { if (typeof villageTalk === 'function') villageTalk(); }; if (Math.hypot(vil.x - 296, vil.y - 142) < 8) { const f = vil.then; vil.then = null; f(); return; } vil.path = vilPath(vil.x, vil.y, 296, 142); return; }
   const p = placeOf(key);
   vil.then = then || null;
@@ -168,7 +175,7 @@ function villageAt(x, y) {
 }
 function villagePick(cv, e) {
   const r = cv.getBoundingClientRect();
-  return villageAt((e.clientX - r.left) / r.width * VILLAGE.W, (e.clientY - r.top) / r.height * VILLAGE.H);
+  return villageAt((e.clientX - r.left) / r.width * VILLAGE.W, (e.clientY - r.top) / r.height * (VILLAGE.H + 2 * VILLAGE.OY) - VILLAGE.OY);
 }
 function villageKey(e, down) {
   // out in the province the arrow keys march the column too: in town they belong to the lists
@@ -418,12 +425,13 @@ function villageLayer() {
   const F = (typeof G !== 'undefined' && G && G.fac) || {}, SM = (typeof G !== 'undefined' && G && G.smith) ? (G.smith.level | 0) : 0;
   const SE = typeof seasonNo === 'function' && typeof G !== 'undefined' && G ? seasonNo(G.day) : 0, TS = townSize();      // spring, summer, autumn, winter; and how great a town
   const key = [F.barracks, F.ground, F.infirmary, F.baths, F.stores, F.stables, F.eagle, SM, SE, TS].map(v => v | 0).join('');
-  if (vil.layer && vil.layer.width === VILLAGE.W * VILLAGE.S && vil.layerKey === key) return vil.layer;
+  const OY = VILLAGE.OY, HH = VILLAGE.H + 2 * OY;      // (the country outside the walls, north and south, and how high the whole map is with it)
+  if (vil.layer && vil.layer.width === VILLAGE.W * VILLAGE.S && vil.layer.height === HH * VILLAGE.S && vil.layerKey === key) return vil.layer;
   if (vil.layerKey !== key) vil.grid = null;      // what stands in the way may have changed with it
   vil.layerKey = key;
   const GR = ['#7e9a4b', '#869a48', '#8a9250', '#7c8c5a'][SE], GR1 = ['#718c42', '#7a8a40', '#7c8246', '#6e7e50'][SE], GR2 = ['#8eab58', '#98a852', '#a09a58', '#8c9a6c'][SE];      // the grass of the season
-  const cv = document.createElement('canvas'); cv.width = VILLAGE.W * VILLAGE.S; cv.height = VILLAGE.H * VILLAGE.S;
-  let ctx = cv.getContext('2d'); ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false;
+  const cv = document.createElement('canvas'); cv.width = VILLAGE.W * VILLAGE.S; cv.height = HH * VILLAGE.S;
+  let ctx = cv.getContext('2d'); ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, OY * VILLAGE.S); ctx.imageSmoothingEnabled = false;
   // What each dot of the picture is, for the snow that will lie on it (see the foot of this function): 1 the lit slope
   // of a roof, 5 its shaded slope, 2 the face of a wall, 3 an awning, 4 a tree that keeps its leaf, 6 a bed of the kitchen garden; and nothing for the
   // ground and whatever else there is, which the snow tells apart by its colour. A dot is whatever was painted on it last
@@ -440,7 +448,7 @@ function villageLayer() {
   const rnd = (i, m) => Math.abs(Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1 * m;
 
   // grass, with tufts and flowers
-  R(0, 0, 590, 190, GR);
+  R(0, -OY, 590, HH, GR);
   for (let i = 0; i < 520; i++) R(rnd(i, 590), rnd(i + 900, 190), 2, 1, i % 3 ? GR1 : GR2);
   for (let i = 0; i < [46, 26, 6, 0][SE]; i++) R(rnd(i + 50, 590), rnd(i + 70, 190), 1, 1, ['#f2e6a0', '#e8a0a0', '#f4f4f0'][i % 3]);      // flowers in the grass: many in spring, none in winter
   if (SE === 2) for (let i = 0; i < 70; i++) R(rnd(i + 3, 590), rnd(i + 33, 190), 1, 1, i % 2 ? '#c9822e' : '#a8562a');                     // fallen leaves in autumn
@@ -651,6 +659,45 @@ function villageLayer() {
       R(gx + 10, gy - 5, 6, 1, '#7a5a2a'); R(gx + 10, gy - 1, 6, 1, '#7a5a2a'); R(gx + 10, gy - 5, 1, 5, '#7a5a2a'); R(gx + 15, gy - 5, 1, 5, '#7a5a2a'); R(gx + 11, gy - 3, 3, 2, '#e0a8a0'); R(gx + 14, gy - 3, 1, 1, '#c88880');
       if (l >= 2) { const gr = l >= 3 ? 5 : 4; ell(gx + 13, gy - 9, gr + 2, 2, 'rgba(0,0,0,.2)'); R(gx + 13 - gr, gy - 16, gr * 2, 7, '#d8c9a2'); R(gx + 13 + gr - 2, gy - 16, 2, 7, '#bcae88'); ell(gx + 13, gy - 17, gr + 1, 3, l >= 3 ? '#a8482a' : '#9a7a42'); ell(gx + 12, gy - 18, gr - 1, 2, l >= 3 ? '#c9684a' : '#b8964e'); R(gx + 12, gy - 13, 2, 4, '#3a2416'); }
       if (l >= 3) { R(gx + 3, gy - 22, 4, 4, '#d9c070'); R(gx + 3, gy - 22, 4, 1, '#e6d088'); R(gx + 3, gy - 20, 4, 1, '#b89a4a'); } } }
+  // The country outside the walls, north and south of the town, on a picture tall enough to show it. To the north a
+  // road runs under the wall, with corn, plough and a vineyard beyond it and a farm among them; to the south a stream
+  // with a footbridge over it, sheep on the meadow this side of it and more corn on the far bank. (Its trees: VIL_GROVE.)
+  if (OY) {
+    for (const y0 of [-OY, 190]) {
+      for (let i = 0; i < 200; i++) R(rnd(i + y0 + 71, 590), y0 + rnd(i + 400 + y0, OY), 2, 1, i % 3 ? GR1 : GR2);
+      for (let i = 0; i < [18, 10, 3, 0][SE]; i++) R(rnd(i + 58 + y0, 590), y0 + rnd(i + 78 + y0, OY), 1, 1, ['#f2e6a0', '#e8a0a0', '#f4f4f0'][i % 3]);
+      for (let y = y0; y < y0 + OY; y += 5) for (let x = 0; x < 590; x += 5) { const n = wildNoise(x / 55, (y + 300) / 55, 77); if (n > 0.62) R(x, y, 5, 5, 'rgba(255,255,210,.07)'); else if (n < 0.36) R(x, y, 5, 5, 'rgba(0,30,0,.08)'); }
+    }
+    // a field: so many furrows across it, and a baulk of rough grass round it
+    const field = (x, y, w, h, c, c2, step) => { R(x - 1, y - 1, w + 2, h + 2, GR1); R(x, y, w, h, c); for (let yy = y + 1; yy < y + h; yy += step) R(x, yy, w, 1, c2); for (let q = 0; q < w * h / 60; q++) R(x + rnd(q + x, w - 2), y + rnd(q + y + 9, h - 1), 2, 1, q % 2 ? shade(c, 1.08) : shade(c, 0.92)); };
+    const CORN = [['#9ab04e', '#86a040'], ['#d8b950', '#c2a03c'], ['#b89a5a', '#a08448'], ['#8a7a5c', '#75664a']][SE], EARTH = ['#7a5a34', '#684a28'];      // green in spring, gold in summer, stubble in autumn, bare in winter
+    road(0, -21, 590, 7);
+    for (let x = 14; x < 590; x += 37) { R(x + rnd(x, 12), -19 + rnd(x + 3, 3), 9, 1, '#b08f5c'); }      // ruts
+    field(22, -65, 112, 36, CORN[0], CORN[1], 3);
+    field(142, -65, 66, 36, EARTH[0], EARTH[1], 4);
+    // the vineyard: rows of vines on their stakes
+    R(219, -66, 106, 38, GR1);
+    for (let y = -62; y < -30; y += 7) { R(220, y + 2, 104, 1, '#5a3c20'); for (let x = 221; x < 322; x += 6) { R(x + 1, y, 1, 4, '#6b4a2a'); if (SE === 3) continue; R(x, y - 1, 4, 3, SE === 2 ? '#a8742a' : '#4a7a36'); R(x, y - 1, 2, 1, SE === 2 ? '#cf9a3a' : '#63903f'); if (SE >= 1 && rnd(x + y, 1) > 0.5) R(x + 2, y + 1, 1, 1, '#6a3a7a'); } }
+    // the farm: a thatched house, a rick of hay and a pen
+    { const hx = 352, hy = -62, hw = 26;
+      R(hx + 3, hy + 21, hw, 3, 'rgba(0,0,0,.2)'); R(hx + hw, hy + 5, 2, 16, 'rgba(0,0,0,.18)');
+      R(hx, hy, hw, 6, '#b8964e'); R(hx, hy + 6, hw, 6, '#9a7a42'); for (let q = 0; q < 22; q++) R(hx + 1 + rnd(q + 860, hw - 3), hy + 1 + rnd(q + 890, 10), 1, 2, q % 2 ? '#c8a85a' : '#7a5e30'); R(hx, hy + 5, hw, 1, '#d6b86a'); R(hx, hy + 11, hw, 1, '#6b5028');
+      R(hx + 1, hy + 12, hw - 2, 9, '#cdb78c'); R(hx + 1, hy + 12, hw - 2, 1, '#98875f'); R(hx + 1, hy + 19, hw - 2, 2, '#b3a078'); R(hx + 6, hy + 15, 4, 6, '#3a2416'); R(hx + 15, hy + 15, 3, 3, '#3a2e24'); R(hx + 15, hy + 15, 3, 1, '#8a7a5a');
+      ell(hx + 40, hy + 18, 7, 3, 'rgba(0,0,0,.2)'); ell(hx + 39, hy + 12, 6, 6, '#d9c070'); ell(hx + 38, hy + 10, 4, 3, '#e6d088'); R(hx + 39, hy + 4, 1, 3, '#7a5a2a');
+      for (let x = hx - 22; x <= hx - 4; x += 6) R(x, hy + 9, 1, 12, '#7a5a2a'); R(hx - 22, hy + 11, 19, 1, '#94703f'); R(hx - 22, hy + 16, 19, 1, '#94703f'); R(hx - 22, hy + 9, 1, 1, '#a8834a');
+      R(hx - 17, hy + 17, 7, 4, '#d8a0a0'); R(hx - 11, hy + 18, 2, 2, '#c98888'); R(hx - 16, hy + 21, 1, 1, '#8a5a5a'); R(hx - 12, hy + 21, 1, 1, '#8a5a5a'); }      // and a pig in it
+    // the stream: it comes in from the west and wanders off to the east, bright where the light is on it
+    const sy = x => 228 + Math.round(Math.sin(x / 41) * 6 + Math.sin(x / 15 + 1) * 2), ICE = SE === 3;
+    for (let x = 0; x < 590; x++) { const y = sy(x); R(x, y - 1, 1, 9, '#5f7f3f'); R(x, y, 1, 7, ICE ? '#c6d9e6' : '#4f8fb8'); if ((x * 7 + y) % 11 < 4) R(x, y + 1 + (x % 3), 1, 1, ICE ? '#eef5f9' : '#6fa8cc'); if (ICE && x % 23 === 0) R(x, y + 3, 5, 1, '#a9c3d6'); }
+    for (let i = 0; i < 26; i++) { const rx = 8 + rnd(i + 940, 570), ry = sy(rx) + (i % 2 ? -1 : 8); if (Math.abs(rx - 296) < 16) continue; R(rx, ry - 4, 1, 5, '#6f8a3a'); R(rx + 1, ry - 3, 1, 4, '#8aa64a'); if (i % 3 === 0) R(rx, ry - 5, 1, 1, '#7a5a2a'); }      // reeds on its banks
+    road(293, 194, 6, 67);                                                                                           // the path down from the wall, and over
+    { const by = sy(296); R(289, by - 3, 14, 13, '#8a6a3a'); for (let q = 0; q < 13; q += 3) R(289, by - 3 + q, 14, 1, '#6e5230'); R(288, by - 3, 1, 13, '#5a4326'); R(303, by - 3, 1, 13, '#5a4326'); R(288, by - 4, 1, 1, '#a8834a'); R(303, by - 4, 1, 1, '#a8834a'); R(304, by - 1, 2, 12, 'rgba(0,0,0,.18)'); }
+    for (const [sx, sy2, d] of [[56, 206, 1], [72, 213, -1], [92, 205, 1], [118, 211, 1], [44, 215, -1], [104, 217, -1], [134, 204, -1]]) {      // sheep on the meadow
+      R(sx, sy2 + 4, 7, 1, 'rgba(0,0,0,.18)'); R(sx, sy2, 6, 4, '#efe8d8'); R(sx + 1, sy2 - 1, 4, 1, '#f8f4ea'); R(d > 0 ? sx + 5 : sx - 1, sy2 + 1, 2, 2, '#3a2a1c'); R(sx + 1, sy2 + 4, 1, 1, '#3a2a1c'); R(sx + 4, sy2 + 4, 1, 1, '#3a2a1c'); }
+    field(24, 247, 108, 12, EARTH[0], EARTH[1], 4);
+    field(388, 247, 84, 12, CORN[0], CORN[1], 3);
+    field(480, 247, 96, 12, CORN[0], CORN[1], 3);
+  }
   // the town wall, all the way round, with its battlements
   const stone = '#b8ab94', top = '#d8cdb6', dark = '#8f846e';
   R(0, 0, 590, 3, stone); R(0, 3, 590, 1, dark); R(0, 186, 590, 4, stone); R(0, 186, 590, 1, top);
@@ -688,10 +735,11 @@ function villageLayer() {
     foot = 0;
   };
   VIL_TREES.forEach(tree);
+  if (OY) VIL_GROVE.forEach((t, i) => tree(t, i + 40));      // (and the trees of the country outside the walls)
   // The trees a second time, on a sheet of their own (vil.crowns): where a wind is on a tree its head is laid over
   // itself from this, a dot or two downwind (drawVillage). Not in winter, when they are bare.
   vil.crowns = null;
-  if (SE !== 3) { const cr = document.createElement('canvas'), map = ctx, keep = cover.slice(); cr.width = cv.width; cr.height = cv.height; ctx = cr.getContext('2d'); ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false; VIL_TREES.forEach(tree); ctx = map; cover.set(keep); vil.crowns = cr; }
+  if (SE !== 3) { const cr = document.createElement('canvas'), map = ctx, keep = cover.slice(); cr.width = cv.width; cr.height = VILLAGE.H * VILLAGE.S; ctx = cr.getContext('2d'); ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false; VIL_TREES.forEach(tree); ctx = map; cover.set(keep); vil.crowns = cr; }
   if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market' || p.kind === 'forum') continue; for (let q = 0, n = Math.floor(p.w / 5); q < n; q++) R(p.x + 2 + rnd(q + p.x, p.w - 6), p.y + 1 + rnd(q + p.y + 9, 11), 3, 1, 'rgba(250,252,255,.42)'); }      // frost on the far slope of every roof
   // Snow, for when it lies (vil.snow: a sheet of its own, laid over the map by how much of it there is: see drawVillage).
   // It lies by what is under it. Deep on a roof, whiter on the slope that has the light, with a tile showing here and
@@ -702,12 +750,12 @@ function villageLayer() {
   if (SE === 3) {
     // (The map is read off a copy of itself, not off itself: a canvas that has once been read from is kept where it is
     // slow to draw from, and the map is drawn from at every frame.)
-    const W = VILLAGE.W, H = VILLAGE.H, S = VILLAGE.S, whole = cv, copy = Object.assign(document.createElement('canvas'), { width: W * S, height: H * S }), cc = copy.getContext('2d', { willReadFrequently: true });
-    cc.drawImage(whole, 0, 0); const src = cc.getImageData(0, 0, W * S, H * S).data;
-    const sheet = document.createElement('canvas'); sheet.width = W * S; sheet.height = H * S;
-    const sc = sheet.getContext('2d'), img = sc.createImageData(W * S, H * S), D = img.data;
+    const W = VILLAGE.W, H = VILLAGE.H, S = VILLAGE.S, whole = cv, copy = Object.assign(document.createElement('canvas'), { width: W * S, height: HH * S }), cc = copy.getContext('2d', { willReadFrequently: true });
+    cc.drawImage(whole, 0, 0); const src = cc.getImageData(0, 0, W * S, HH * S).data;
+    const sheet = document.createElement('canvas'); sheet.width = W * S; sheet.height = HH * S;
+    const sc = sheet.getContext('2d'), img = sc.createImageData(W * S, HH * S), D = img.data;      // (the country outside the walls has no cover written down: it is all told by its colour)
     const ground = (x, y) => {      // what the ground is there, by its colour: 1 grass, 2 a street or bare sand, 3 stone, 4 a hedge or a bush; 0 anything else
-      const i = (y * S * W * S + x * S) * 4, r = src[i], g = src[i + 1], b = src[i + 2];
+      const i = ((y + OY) * S * W * S + x * S) * 4, r = src[i], g = src[i + 1], b = src[i + 2];
       if (g >= r + 8 && g >= b + 28) return r > 80 ? 1 : 4;
       if (r >= 178 && r <= 236 && r - b >= 62 && r - b <= 98 && g < r && g > b) return 2;
       if (r >= 172 && r <= 222 && r - b >= 16 && r - b <= 42 && g <= r && g >= b) return 3;
@@ -716,8 +764,8 @@ function villageLayer() {
     // Where it has been trodden away, in a street or on the stones: in patches that run into one another, wider than
     // they are deep, and not in blocks (0 to 1, changing slowly from one dot to the next).
     const trod = (x, y, seed) => { const fx = x / 7, fy = y / 4, x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, w = fy - y0, su = u * u * (3 - 2 * u), sw = w * w * (3 - 2 * w), p = wildHash(x0, y0, seed), q = wildHash(x0 + 1, y0, seed), r = wildHash(x0, y0 + 1, seed), s = wildHash(x0 + 1, y0 + 1, seed); return (p + (q - p) * su) * (1 - sw) + (r + (s - r) * su) * sw; };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const m = cover[y * W + x], v = wildHash(x, y, 1640); let a = 0, c = [247, 250, 253];
+    for (let y = -OY; y < H + OY; y++) for (let x = 0; x < W; x++) {
+      const m = y >= 0 && y < H ? cover[y * W + x] : 0, v = wildHash(x, y + 500, 1640); let a = 0, c = [247, 250, 253];
       if (m === 1 || m === 5) {
         const eave = m === 5 && at(x, y + 1) !== 5, ridge = m === 1 && at(x, y + 1) === 5;
         if (v > (eave ? 0.45 : m === 5 ? 0.94 : 0.985)) continue;      // a tile showing through; and most of the eave
@@ -727,13 +775,13 @@ function villageLayer() {
       else if (m === 6) { if ((y & 3) !== 3 && v < 0.9) { a = 0.9; c = [242, 246, 250]; } }      // a bed of the garden: under it, but for the dark of its furrows
       else if (m === 0) {
         const k = ground(x, y);
-        if (k === 1) { if (v > 0.978) continue; const i = (y * S * W * S + x * S) * 4, lum = 0.3 * src[i] + 0.59 * src[i + 1] + 0.11 * src[i + 2], t = Math.max(0, Math.min(1, (lum - 98) / 20)); a = 0.95; c = [200 + 47 * t, 212 + 38 * t, 230 + 23 * t]; if (t > 0.9 && wildHash(x >> 1, y, 1642) > 0.93) c = [226, 234, 244]; }
+        if (k === 1) { if (v > 0.978) continue; const i = ((y + OY) * S * W * S + x * S) * 4, lum = 0.3 * src[i] + 0.59 * src[i + 1] + 0.11 * src[i + 2], t = Math.max(0, Math.min(1, (lum - 98) / 20)); a = 0.95; c = [200 + 47 * t, 212 + 38 * t, 230 + 23 * t]; if (t > 0.9 && wildHash(x >> 1, y, 1642) > 0.93) c = [226, 234, 244]; }
         else if (k === 2) { const tr = trod(x, y, 1643) * 0.8 + v * 0.2; a = 0.82 * Math.max(0, Math.min(1, (0.6 - tr) / 0.16)); c = [238, 242, 247]; }
         else if (k === 3) { const tr = trod(x, y, 1644) * 0.8 + v * 0.2; a = 0.86 * Math.max(0, Math.min(1, (0.64 - tr) / 0.16)); c = [240, 244, 249]; }
-        else if (k === 4) { if (y > 0 && ground(x, y - 1) !== 4) a = 0.94; else if (v < 0.16) a = 0.8; }
+        else if (k === 4) { if (y > -OY && ground(x, y - 1) !== 4) a = 0.94; else if (v < 0.16) a = 0.8; }
       }
       if (!a) continue;
-      for (let q = 0; q < S * S; q++) { const o = ((y * S + (q / S | 0)) * W * S + x * S + q % S) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = Math.round(a * 255); }
+      for (let q = 0; q < S * S; q++) { const o = (((y + OY) * S + (q / S | 0)) * W * S + x * S + q % S) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = Math.round(a * 255); }
     }
     sc.putImageData(img, 0, 0); vil.snow = sheet;
   }
@@ -750,8 +798,12 @@ function drawVillage(cv, T) {
 
   const ctx = cv.getContext('2d');
   VILLAGE.S = cv.width / VILLAGE.W;           // a whole number, chosen for the screen (see fitScenes in main.js); the still layer is redrawn to match
-  ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(villageLayer(), 0, 0, VILLAGE.W, VILLAGE.H);
+  // (A picture tall enough to fill the window shows the country outside the walls, OY dots of it north and south: the
+  // town is painted where it always was by its own measure, that far down the canvas; whole: something laid over all of it.)
+  const OY = VILLAGE.OY = cv.height * 2 > cv.width ? VIL_TALL : 0, HH = VILLAGE.H + 2 * OY;
+  const whole = fn => { ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); try { return fn(); } finally { ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, OY * VILLAGE.S); } };
+  ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, OY * VILLAGE.S); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(villageLayer(), 0, -OY, VILLAGE.W, HH);
   // Whoever is behind a tree, the well or a bench is not painted where it is. What stands on the map was written down
   // with its foot when the map was painted (vil.stands: villageLayer); to that is added, at every frame, whoever is
   // painted, at the place where he stands (depth). Whatever is painted with a place of its own (behind: y, how far
@@ -787,9 +839,9 @@ function drawVillage(cv, T) {
   const night = sky.night, dark = night > 0.6, games = typeof isGamesDay === 'function' && isGamesDay();
   vilDim = sky.shadow ? vilDimOf(sky, wx) : 1;
   const snowK = vil.snow ? Math.min(1, (wx.white || 0) * 1.5) : 0;      // snow lying, where snow would lie (vil.snow: see villageLayer)
-  if (snowK > 0.03) { ctx.globalAlpha = snowK; ctx.drawImage(vil.snow, 0, 0, VILLAGE.W, VILLAGE.H); ctx.globalAlpha = 1; }
+  if (snowK > 0.03) { ctx.globalAlpha = snowK; ctx.drawImage(vil.snow, 0, -OY, VILLAGE.W, HH); ctx.globalAlpha = 1; }
   if (typeof SFX !== 'undefined') { SFX.ambience(wx.rain, night); SFX.mood({ night: night > 0.6 }); }            // rain on the roofs, crickets after dark
-  if (wx.wet > 0) { R(0, 0, 590, 190, `rgba(40,45,60,${(0.13 * wx.wet).toFixed(3)})`); for (let i = 0; i < 9; i++) { const px = (i * 67 + 20) % (VIL_BEND[0] - 20), py = i % 2 ? 80 + (i * 3) % 8 : 156 + (i * 5) % 8, w = Math.round((8 + (i % 3) * 4) * wx.wet); if (w > 3) { R(px, py, w, 2, 'rgba(160,190,215,.55)'); R(px + 1, py + 2, w - 2, 1, 'rgba(160,190,215,.4)'); } } }
+  if (wx.wet > 0) { R(0, -OY, 590, HH, `rgba(40,45,60,${(0.13 * wx.wet).toFixed(3)})`); for (let i = 0; i < 9; i++) { const px = (i * 67 + 20) % (VIL_BEND[0] - 20), py = i % 2 ? 80 + (i * 3) % 8 : 156 + (i * 5) % 8, w = Math.round((8 + (i % 3) * 4) * wx.wet); if (w > 3) { R(px, py, w, 2, 'rgba(160,190,215,.55)'); R(px + 1, py + 2, w - 2, 1, 'rgba(160,190,215,.4)'); } } }
 
   // the pond: two ducks about their business, and a ring where one has just dabbled
   const iced = (typeof seasonNo === 'function' ? seasonNo(G.day) : 0) === 3;      // (in winter the pond and the fountain are frozen: see villageLayer. The ducks stand about on the ice, and no water moves.)
@@ -1050,7 +1102,7 @@ function drawVillage(cv, T) {
       else { R(sx, sy - hop, 2, 2, '#6a5a48'); R(sx + (q ? 2 : -1), sy - hop, 1, 1, '#4a3a2c'); R(sx, sy + 1 - hop, 1, 1, '#c8b898'); } }
   });
   if (!iced) for (let i = 0; i < 4; i++) if (Math.sin(T * 2.6 + i * 1.9) > 0.75) R(372 + i * 6, 176 + (i % 2) * 2, 1, 1, '#ffffff');      // the sun on the pond
-  sceneRain(ctx, 590, 190, T, wx.rain, 150, Object.assign({ part: 2, hid: vilBlocked }, VIL_RAIN));      // where the rain strikes the ground (not the roofs: it is seen to go, there, and that is all)
+  sceneRain(ctx, 590, 190 + OY, T, wx.rain, 150, Object.assign({ part: 2, hid: vilBlocked }, VIL_RAIN, { gy: VIL_RAIN.gy - OY, bottom: VIL_RAIN.bottom + OY }));      // where the rain strikes the ground (not the roofs: it is seen to go, there, and that is all)
   // PASS 27. the shadows lengthen and swing with the sun: laid over the ones painted on the map
   if (typeof sceneLow !== 'undefined' && night < 0.6) {
     const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0, dir = sky.sun && sky.sun[0] > 295 ? -1 : 1, dull = Math.min(1, wx.over || 0), len = Math.round(low * 14 * (1 - dull * 0.5) * (sky.up === undefined ? 1 : sky.up));      // (under cloud a shadow is short and faint, and under a closed sky there is next to none)
@@ -1072,7 +1124,7 @@ function drawVillage(cv, T) {
   if (wx.rain < 0.2) { const q = (T % 37) / 9; if (q < 1 && nightAt(q * 9) < 0.6) for (let i = 0; i < 6; i++) { const bx = -20 + q * 640 - Math.abs(i - 2.5) * 6, by = 40 + q * 30 + (i - 2.5) * 5, f = Math.floor(T * 8 + i) % 2 ? -1 : 1; R(bx + 2, by + 3, 3, 1, 'rgba(0,0,0,.15)'); R(bx, by, 2, 1, '#2a2a33'); R(bx - 2, by + f, 2, 1, '#2a2a33'); R(bx + 2, by + f, 2, 1, '#2a2a33'); } }
 
   // the colour of the hour over everything; then, after dark, the lamps
-  if (sky.tint !== '#ffffff') { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = sky.tint; ctx.fillRect(0, 0, 590, 190); ctx.globalCompositeOperation = 'source-over'; }
+  if (sky.tint !== '#ffffff') { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = sky.tint; ctx.fillRect(0, -OY, 590, HH); ctx.globalCompositeOperation = 'source-over'; }
   if (night > 0.25) {
     const la = Math.min(1, (night - 0.25) * 2), fl = Math.sin(T * 11) > 0 ? 1 : 0;
     const glow = (gx, gy, r) => sceneGlow(ctx, gx, gy, r * 1.25, '255,170,80', 0.4 * la);
@@ -1111,22 +1163,21 @@ function drawVillage(cv, T) {
         }
         if (a1 < 0.04 && a2 < 0.04 && ta < 0.04) continue;
         const before = drawn.filter(q => q !== p && q.y > p.y && q.y - p.y < 17 && Math.abs(q.x - p.x) < 9);
-        if (before.length) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 590, 190); for (const q of before) ctx.rect(Math.round(q.x) - 4, Math.round(q.y) - 17, 9, 17); ctx.clip('evenodd'); }
+        if (before.length) { ctx.save(); ctx.beginPath(); ctx.rect(0, -OY, 590, HH); for (const q of before) ctx.rect(Math.round(q.x) - 4, Math.round(q.y) - 17, 9, 17); ctx.clip('evenodd'); }
         behind(p.y, () => vilPerson(ctx, p.x, p.y, Object.assign({}, p.o, { lightOnly: true, light: { la: a1, lc: c1, ra: a2, rc: c2, ta, tc } })));
         if (before.length) ctx.restore();
       }
       ctx.globalCompositeOperation = 'source-over';
     }
   }
-  if (wx.white > 0) { ctx.fillStyle = `rgba(244,248,252,${((vil.snow ? 0.06 : 0.3) * wx.white).toFixed(3)})`; ctx.fillRect(0, 0, 590, 190); }      // the white of a snowy day over everything (and all the snow there is, where the map has not been painted for winter)
-  sceneSnow(ctx, 590, 190, T, wx.snow, 110); sceneStorm(ctx, 590, 190, T, wx);
+  if (wx.white > 0) { ctx.fillStyle = `rgba(244,248,252,${((vil.snow ? 0.06 : 0.3) * wx.white).toFixed(3)})`; ctx.fillRect(0, -OY, 590, HH); }      // the white of a snowy day over everything (and all the snow there is, where the map has not been painted for winter)
+  whole(() => { sceneSnow(ctx, 590, HH, T, wx.snow, OY ? 190 : 110); sceneStorm(ctx, 590, HH, T, wx); });
   if (wx.rain > 0) {
-    sceneRain(ctx, 590, 190, T, wx.rain, 150, Object.assign({ part: 1 }, VIL_RAIN));
+    sceneRain(ctx, 590, 190 + OY, T, wx.rain, 150, Object.assign({ part: 1 }, VIL_RAIN, { gy: VIL_RAIN.gy - OY, bottom: VIL_RAIN.bottom + OY }));
   }
   if (wx.gust > 0) { ctx.globalAlpha = wx.gust; for (let i = 0; i < 6; i++) R((i * 211 + T * 120) % 640 - 20, 20 + (i * 43) % 160 - Math.abs(Math.sin(T * 5 + i)) * 8, 2, 1, i % 2 ? '#6f8a3a' : '#a8722e'); ctx.globalAlpha = 1; }
 
-  sceneGrade(ctx, sky, wx);
-  sceneVignette(ctx, 590, 190, 0.3);
+  whole(() => { sceneGrade(ctx, sky, wx, HH); sceneVignette(ctx, 590, HH, 0.3); });
 
   // what the mouse is resting on: a gold line round it, and a word about it along the foot of the map
   const hov = vil.hover ? villageAt(vil.hover.x, vil.hover.y) : null, hg = giverOf(hov), hp = hov && hov !== 'gate' && hov !== 'fountain' && hg < 0 ? placeOf(hov) : null;
@@ -1150,7 +1201,7 @@ function drawVillage(cv, T) {
     const ay = p.dy - 20 + Math.round(Math.sin(T * 6) * 2);
     R(p.dx - 1, ay, 3, 6, '#f5d584'); R(p.dx - 3, ay + 6, 7, 1, '#f5d584'); R(p.dx - 2, ay + 7, 5, 1, '#f5d584'); R(p.dx - 1, ay + 8, 3, 1, '#f5d584'); R(p.dx, ay + 9, 1, 1, '#f5d584');
   }
-  if (ov) villageLabels(ov, cv, sc, { labelOf, marks, games, open, gate: gateLabel, say, gold: !!(hov || heard), rumour, at: heard ? { x: (heard.p.x + heard.q.x) / 2, top: Math.min(heard.p.y, heard.q.y) - 27, foot: Math.max(heard.p.y, heard.q.y) + 6 } : null });
+  if (ov) villageLabels(ov, cv, sc, { labelOf, marks, games, open, gate: gateLabel, say, gold: !!(hov || heard), rumour, oy: OY, at: heard ? { x: (heard.p.x + heard.q.x) / 2, top: Math.min(heard.p.y, heard.q.y) - 27 + OY, foot: Math.max(heard.p.y, heard.q.y) + 6 + OY } : null });
   else {
     { const w = provTextW(gateLabel) + 6; R(590 - w - 1, VIL_GATE.y + 23, w, 8, 'rgba(24,16,10,.82)'); provText(ctx, gateLabel, 590 - w + 2, VIL_GATE.y + 24, '#f5d584'); if (marks.arena) { R(590 - w - 10, VIL_GATE.y + 23, 8, 8, '#c23b2e'); provText(ctx, String(marks.arena), 590 - w - 6 - Math.floor(provTextW(String(marks.arena)) / 2), VIL_GATE.y + 24, '#fff'); } }
     for (const p of PLACES) {
@@ -1161,7 +1212,7 @@ function drawVillage(cv, T) {
     }
     if (say) { const w = provTextW(say) + 10, x0 = Math.round(295 - w / 2); R(x0, 178, w, 10, 'rgba(24,16,10,.88)'); provText(ctx, say, x0 + 5, 180, hov || heard ? '#f5d584' : '#f2e6cc'); }
   }
-  if (typeof dayTurn === 'function') dayTurn(ctx, 590, 190);      // the night that goes over when a day is ended
+  if (typeof dayTurn === 'function') whole(() => dayTurn(ctx, 590, HH));      // the night that goes over when a day is ended
 }
 
 // The words on the map of the town, written as text of the page over the canvas: the names over the doors with what
@@ -1171,20 +1222,20 @@ function villageLabels(ov, cv, sc, L) {
   const left = cv.offsetLeft + cv.clientLeft, top = cv.offsetTop + cv.clientTop, w = cv.clientWidth, h = cv.clientHeight, fs = Math.max(10, Math.round(6 * sc * 10) / 10), H = Math.round(fs * 1.2) + 3;
   const box = [left, top, w, h, fs].join();
   if (ov._box !== box) { ov._box = box; ov.style.left = left + 'px'; ov.style.top = top + 'px'; ov.style.width = w + 'px'; ov.style.height = h + 'px'; ov.style.fontSize = fs + 'px'; }
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), px = v => Math.round(v * sc);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), px = v => Math.round(v * sc), oy = L.oy || 0;      // (oy: how far down the picture the town begins)
   // The names are in the letters of the map of the province (vilLetters), two dots of the page to a dot of a letter. Where
   // the map is shown small they would run into one another, so they are set out first (vilSetOut): each as near over its
   // own door as its neighbours leave room for. Only if there is no setting them out at all are they in the type of the
   // page, which is narrower.
   const can = typeof provTextW === 'function', wide = t => provTextW(t) * 2;
-  const set = can ? vilSetOut(PLACES.map(p => { const t = L.labelOf(p), m = L.marks[p.key], ly = Math.max(1, p.y - 8); return { key: p.key, bw: wide(t) + 8 + (m ? wide(String(m)) + 7 : 0), cx: px(p.dx), top: Math.max(0, px(ly + 8) - H) }; }), w) : null;
+  const set = can ? vilSetOut(PLACES.map(p => { const t = L.labelOf(p), m = L.marks[p.key], ly = Math.max(1, p.y - 8); return { key: p.key, bw: wide(t) + 8 + (m ? wide(String(m)) + 7 : 0), cx: px(p.dx), top: Math.max(0, px(ly + 8 + oy) - H) }; }), w) : null;
   const cut = !!set, word = t => cut ? vilLetters(t) : esc(t);
   let html = '';
   for (const p of PLACES) {
     const on = p.key === ui.tab, ly = Math.max(1, p.y - 8), m = L.marks[p.key], at = set && set.find(q => q.key === p.key);
-    html += '<span class="vl' + (cut ? ' cut' : '') + (on ? ' on' : '') + '" style="' + (at ? 'transform:none;left:' + at.x0 + 'px;top:' + at.top : 'left:' + px(p.dx) + 'px;top:' + Math.max(0, px(ly + 8) - H)) + 'px">' + word(L.labelOf(p)) + (m ? '<i class="vm' + (m === '!' ? ' new' : '') + '">' + word(m) + '</i>' : '') + '</span>';
+    html += '<span class="vl' + (cut ? ' cut' : '') + (on ? ' on' : '') + '" style="' + (at ? 'transform:none;left:' + at.x0 + 'px;top:' + at.top : 'left:' + px(p.dx) + 'px;top:' + Math.max(0, px(ly + 8 + oy) - H)) + 'px">' + word(L.labelOf(p)) + (m ? '<i class="vm' + (m === '!' ? ' new' : '') + '">' + word(m) + '</i>' : '') + '</span>';
   }
-  html += '<span class="vl gate' + (cut ? ' cut' : '') + ' gold" style="top:' + px(VIL_GATE.y + 23) + 'px">' + word(L.gate) + (L.marks.arena ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
+  html += '<span class="vl gate' + (cut ? ' cut' : '') + ' gold" style="top:' + px(VIL_GATE.y + 23 + oy) + 'px">' + word(L.gate) + (L.marks.arena ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
   // the line along the foot: on one line if it will go on one, else broken where it says two things, and over three at most
   const fill = (t, max) => { const out = []; let line = '';
     for (const part of String(t).split('  -  ')) {
@@ -1254,6 +1305,7 @@ const vilWord = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31
 function villageFrame(ts) {
   const cv = document.getElementById('village');
   if (!cv || !G) { vil.raf = 0; return; }
+  if (typeof sceneFit === 'function') sceneFit();          // which picture has the window: the town's, or that of the place he is in
   if (typeof tutorPlace === 'function') tutorPlace();      // the steward's words go where he goes
   const arena = document.getElementById('arena');
   const wilds = document.getElementById('wilds');
@@ -1271,7 +1323,7 @@ function startVillage() {
   if (!document.getElementById('vlabels') && cv.parentNode) { const ov = document.createElement('div'); ov.id = 'vlabels'; ov.setAttribute('aria-hidden', 'true'); cv.parentNode.insertBefore(ov, cv.nextSibling); }      // where its words are written (villageLabels)
   if (!cv._watched) {                         // where the mouse is over the map, for the gold line and the word about it
     cv._watched = true;
-    cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); vil.hover = { x: (e.clientX - r.left) / r.width * VILLAGE.W, y: (e.clientY - r.top) / r.height * VILLAGE.H }; });
+    cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); vil.hover = { x: (e.clientX - r.left) / r.width * VILLAGE.W, y: (e.clientY - r.top) / r.height * (VILLAGE.H + 2 * VILLAGE.OY) - VILLAGE.OY }; });
     cv.addEventListener('mouseleave', () => { vil.hover = null; });
   }
   if (!vil.raf) vil.raf = requestAnimationFrame(villageFrame);
