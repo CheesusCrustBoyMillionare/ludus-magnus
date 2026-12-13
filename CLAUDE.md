@@ -22,6 +22,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/lands.js` | Landmark scenes (`LAND_SCENES`), painted like the town's places |
 | `js/rooms.js` | The inside of a place (lair, camp, ruin): the chart of its nodes and the picture of each room (`ROOMS`), staged like a landmark scene |
 | `js/intro.js`, `js/art.js` | The opening pictures; icons and item art |
+| `js/codex.js` | The encyclopedia's pages, written out of the tables of the rules (`codexEntries`); its window is `codexModal` in `main.js` |
 | `js/main.js` | The interface: the main menu the game opens on, screens, modals, the arena overlay, `ACTIONS` |
 | `js/a11y.js` | Keyboard and screen-reader support |
 

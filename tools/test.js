@@ -4707,6 +4707,58 @@ test('saves: a campaign that cannot be opened is left exactly as it is kept, wit
   });
 });
 
+// The encyclopedia (codex.js writes its pages out of the game's tables; codexModal, in main.js, is the window).
+test('the encyclopedia: everything the game names has a page, every name in a page leads to one, a unique piece is named only once it is found, and it is in the menu and the main menu', () => {
+  const main = read('js/main.js'), html = read('index.html'), css = read('css/style.css');
+  assert(html.indexOf('js/codex.js') > html.indexOf('js/abilities.js') && html.indexOf('js/codex.js') < html.indexOf('js/main.js'), 'the page does not load the encyclopedia after the rules and before the interface');
+  assert(main.includes("item('menucodex', 'Encyclopedia'") && main.includes("item('codex', 'Encyclopedia'") && main.includes('\n  menucodex() { closeModal(); ACTIONS.codex(); },'), 'the encyclopedia is not in the menu, or not in the main menu');
+  for (const act of ['codex', 'codexsec', 'codexpick', 'codexgo', 'codexback']) assert(main.includes('\n  ' + act + '('), 'the encyclopedia has no ' + act);
+  assert(main.includes("classList.toggle('codexbox'") && css.includes('#modalBox.codexbox') && main.includes('id="codexFind"') && /addEventListener\('input', e => \{\n  if \(!e\.target \|\| e\.target\.id !== 'codexFind'/.test(main), 'its window has no width of its own, or nothing is looked for as it is typed');
+  const mem = {}, ctx = { console, Math, Date, assert, localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } } };
+  vm.createContext(ctx);
+  vm.runInContext(rulesSource(['codex']) + HELPERS, ctx);
+  return vm.runInContext('(' + function () {
+    newGame();
+    const E = codexEntries(), ids = new Set(E.map(e => e.id)), has = id => ids.has(id), secs = CODEX_SECTIONS.map(s => s[0]);
+    assert(ids.size === E.length, 'two pages have one name: ' + E.map(e => e.id).filter((id, i, a) => a.indexOf(id) !== i));
+    for (const s of secs) assert(E.some(e => e.sec === s), 'a section with no pages: ' + s);
+    // everything the tables name
+    const want = [].concat(STATS.map(s => 'skill.' + s), Object.keys(CLASSES).map(k => 'style.' + k), Object.keys(TRAITS).map(k => 'trait.' + k), RARITY.map((r, i) => 'grade.' + i), SLOTS.map(k => 'slot.' + k),
+      Object.keys(FITS).map(k => 'fit.' + k), Object.keys(FACILITIES).map(k => 'fac.' + k), Object.keys(STAFF_ROLES).map(k => 'staff.' + k), REGIMENS.map((r, i) => 'regimen.' + i), RATIONS.map((r, i) => 'ration.' + i),
+      TIERS.map((t, i) => 'tier.' + i), Object.keys(FESTIVALS).map(k => 'fest.' + k), Object.keys(BEASTS).map(k => 'beast.' + k), Object.keys(WAGER_KINDS).map(k => 'wager.' + k), Object.keys(PATRONS).map(k => 'patron.' + k),
+      HOUSES.map(h => 'house.' + h.id), Object.keys(CONTRACTS).map(k => 'job.' + k), Object.keys(BACKGROUNDS).filter(k => BACKGROUNDS[k].name).map(k => 'bg.' + k), Object.keys(TACTICS).map(k => 'order.' + k),
+      Object.keys(LEGACY_TREE).map(k => 'legacy.' + k), Object.keys(BOONS).map(k => 'boon.' + k), Object.keys(VS_NAMES).map(k => 'state.' + k), ['abil.blow', 'site.lair', 'site.camp', 'site.ruin']);
+    for (const k in ABILITIES) for (const s of STATS) for (const a of ABILITIES[k][s]) want.push('abil.' + a.id);
+    const none = want.filter(id => !has(id));
+    assert(!none.length && want.length > 250, 'no page for: ' + none.slice(0, 8) + ' (of ' + want.length + ')');
+    // every page is filed, says something, can be found by its name, and leads only to pages that are there
+    for (const e of E) {
+      assert(secs.includes(e.sec) && e.group && e.name && e.tag && e.html.length > 20, 'a page is not filed or says nothing: ' + e.id);
+      assert(!/undefined|NaN|\[object|Infinity|\bnull\b/.test(e.name + e.tag + e.html), 'a page says what it should not: ' + e.id);
+      assert(e.words === e.words.toLowerCase() && e.words.includes(e.name.toLowerCase().replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim()), 'a page cannot be found by its name: ' + e.id);
+      for (const m of e.html.matchAll(/data-act="codexgo" data-v="([^"]+)"/g)) assert(has(m[1]), e.id + ' leads to a page that is not there: ' + m[1]);
+      assert((e.html.match(/<button/g) || []).length === (e.html.match(/data-act="codexgo"/g) || []).length, 'a button in a page that is no name of another page: ' + e.id);
+    }
+    // a page says what the rules do
+    const page = id => E.find(e => e.id === id).html.replace(/<[^>]+>/g, ' ');
+    assert(page('skill.str').includes('0.38 more damage') && page('skill.agi').includes('0.65% more dodge') && page('skill.skl').includes('0.95% more block'), 'a point of a skill is worth what the fight gives for it: ' + page('skill.str'));
+    assert(page('abil.murmillo.str0').includes('Stuns for 1.1 seconds') && page('abil.murmillo.str1').includes('1.5 times as hard on a foe who is reeling') && page('abil.murmillo.str1').includes('Shield bash'), 'an ability says what it does, and what sets it up');
+    assert(page('state.bleed').includes('Open the vein') && page('state.net').includes('Retiarius') && page('trait.beastslayer').includes(CONTRACTS.beasthunt.name) && page('trait.beastslayer').includes(BACKGROUNDS.hunter.name) && page('bg.hunter').includes(TRAITS.beastslayer.name),
+      'a state names the abilities that leave a man in it, and a trait where it is come by');
+    assert(page('fac.ground').includes(FACILITIES.ground.effect(4)) && page('staff.doctore').includes(STAFF_GRADES[4]) && page('grade.6').includes(SMITH_NAMES[4]) && page('fest.hunt').includes('Win 3 of its bouts') && page('job.caravan').includes(DANGER_WORD(CONTRACTS.caravan.danger)),
+      'a building, a post, a grade, a festival and a contract say what their tables do');
+    // a unique piece has no page until the house has found it
+    assert(!E.some(e => e.id.startsWith('relic.')) && page('gear.relics').includes('0 of ' + Object.keys(RELICS).length), 'a unique piece is named before it is found');
+    wildRelic('pelt');
+    const F = codexEntries(), pelt = F.find(e => e.id === 'relic.pelt');
+    assert(pelt && pelt.name === RELICS.pelt.name && pelt.pic.item.relic === 'pelt' && F.filter(e => e.id.startsWith('relic.')).length === 1 && F.find(e => e.id === 'gear.relics').html.includes('data-v="relic.pelt"'), 'a unique piece found has its page, and no other has');
+    // and writing the pages changes nothing of the game
+    const before = JSON.stringify(G); codexEntries();
+    assert(JSON.stringify(G) === before && !badNumber(G), 'reading the encyclopedia changed the game');
+    return E.length + ' pages';
+  }.toString() + ')()', ctx);
+});
+
 if (!quick) {
   console.log('\nBalance (simulated)');
 

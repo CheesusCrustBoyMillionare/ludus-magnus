@@ -1063,6 +1063,49 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .help .marks span { display: flex; align-items: center; gap: 7px; }
 .help .marks canvas { width: 14px; height: 14px; image-rendering: pixelated; background: #1c140f; flex: none; }
 .help table.keys { font-size: 12.5px; }
+/* ---- the encyclopedia: its sections across the top, the list of pages down the left, the page on the right ---- */
+#modalBox.codexbox { max-width: 980px; }
+.codex .ctop { display: flex; align-items: flex-end; gap: 18px; }
+.codex .ctop h2 { flex: 1; margin-bottom: 0; }
+.codex .ctop input { width: 230px; font: 14px Georgia, serif; color: #2c1c10; background: rgba(255, 255, 255, .28); border: 1px solid rgba(90, 60, 20, .6); border-radius: 2px; padding: 4px 8px; margin-bottom: 4px; }
+.codex .ctop input::placeholder { color: rgba(60, 40, 20, .78); }
+.codex .ctop input:focus { outline: 2px solid #2c1c10; outline-offset: 1px; background: rgba(255, 255, 255, .45); }
+.codex .ctabs { margin: 8px 0 0; border-bottom-color: rgba(110, 72, 26, .55); flex-wrap: wrap; }
+.codex .ctabs button { padding: 3px 8px; letter-spacing: .06em; }      /* (ten of them, on one line where the window is as wide as it gets) */
+.codex .cbody { display: grid; grid-template-columns: 236px minmax(0, 1fr); height: min(calc(var(--vh, 100vh) * .58), 520px); border-bottom: 1px solid rgba(110, 72, 26, .55); }
+.codex .clist { overflow-y: auto; padding: 6px 8px 10px 0; border-right: 1px solid rgba(110, 72, 26, .4); }
+.codex .clist h4 { margin: 10px 0 3px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7a1f16; }
+.codex .clist h4:first-child { margin-top: 2px; }
+.codex .citem { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; text-align: left; padding: 2px 8px; margin: 1px 0; font: 13.5px Georgia, serif; letter-spacing: 0; text-transform: none; text-shadow: none; color: #2c1c10; background: none; border: 1px solid transparent; box-shadow: none; }
+.codex .citem b { font-weight: normal; }
+#modalBox .codex .citem small { font-size: 11px; white-space: nowrap; color: #5a4830; }
+.codex .citem:hover:not(:disabled) { background: rgba(120, 80, 30, .16); border-color: transparent; }
+.codex .citem.on { background: linear-gradient(180deg, #6d4e2b, #45301a); color: #f6e9cc; border-color: var(--edge); }
+.codex .citem.on b { font-weight: 600; }
+#modalBox .codex .citem.on small { color: #e6d3a8; }
+.codex .cpage { overflow-y: auto; padding: 10px 6px 12px 20px; font-size: 14px; line-height: 1.45; }
+.codex .cpage:focus-visible { outline-offset: -2px; box-shadow: none; }
+.codex .chd { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 8px; }
+.codex .cwho h3 { margin: 0; font-size: 21px; letter-spacing: .04em; color: #7a1f16; }
+#modalBox .codex .cwho small { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.codex .cpic { flex: none; display: block; }
+.codex .cpic.cic .ic { width: 44px; height: 44px; }
+.codex .cpic.cmark { width: 42px; height: 42px; image-rendering: pixelated; background: #1c140f; border: 1px solid var(--edge); }
+.codex .cpic.cfig { width: 96px; height: 112px; image-rendering: pixelated; border: 1px solid var(--edge); box-shadow: 0 2px 0 #0008; }
+.codex .cpic.cfig.wide { width: 144px; }
+.codex .cpage h4 { margin: 12px 0 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #7a1f16; }
+#modalBox .codex .cpage h4 small { letter-spacing: 0; text-transform: none; font-weight: normal; }
+#modalBox .codex .cpage p { margin: 6px 0; }
+.codex .ctab { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 13.5px; }
+.codex .ctab th, .codex .ctab td { padding: 3px 10px 3px 0; border-bottom: 1px solid rgba(110, 72, 26, .2); vertical-align: top; text-align: left; }
+.codex .ctab th { width: 30%; font-weight: 600; color: #54401f; }
+#modalBox .codex .ctab small { font-size: 11.5px; font-weight: normal; }
+.codex .clink { display: inline; padding: 0; font: inherit; letter-spacing: 0; text-transform: none; text-shadow: none; color: #7a1f16; background: none; border: 0; border-radius: 0; box-shadow: none; text-decoration: underline; text-decoration-color: rgba(122, 31, 22, .45); text-underline-offset: 2px; cursor: pointer; }
+.codex .clink:hover:not(:disabled) { color: #a3261b; background: none; text-decoration-color: currentColor; }
+@media (max-width: 760px) {
+  .codex .cbody { grid-template-columns: 150px minmax(0, 1fr); }
+  .codex .ctop input { width: 150px; }
+}
 /* ---- saves ---- */
 #modalBox.savebox { max-width: 700px; }
 #modalBox .saves .savenow { margin: 0 0 6px; font-size: 13px; color: #54401f; }

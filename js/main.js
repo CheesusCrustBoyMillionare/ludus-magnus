@@ -695,7 +695,7 @@ function helpModal() {
       + sec('The aim', `Win bouts for purses and <b>fame</b>. Fame opens bigger arenas, and at ${FINAL_FAME} the Emperor sends for you. If you lose every man, or stay in debt beyond the weeks of grace, the house falls.`)
       + sec('Money', 'Purses, wagers, contracts and the Guild\'s stipend bring money in. Food, wages, men and gear take it out. The ledger under <b>Household</b> shows each week\'s balance.')
       + sec('Debt and heirs', 'When your money falls below zero the creditors allow a few weeks of grace, and then take the ludus. That is not the end: an heir starts again with whatever the family managed to keep, and legacy points buy a better start. The same happens if you lose every man and cannot afford another.')
-      + sec('Where to look', 'Hover over anything to see what it means, or move to it with Tab. <b>Settings</b>, in the menu, can stop the pictures moving, turn off the single-key shortcuts, and make Tab stop at every explanation. The steward can take you through the first week again: use the button at the bottom of this page.')
+      + sec('Where to look', 'Hover over anything to see what it means, or move to it with Tab. <b>Settings</b>, in the menu, can stop the pictures moving, turn off the single-key shortcuts, and make Tab stop at every explanation. The steward can take you through the first week again: use the button at the bottom of this page. The <b>Encyclopedia</b>, in the menu, has a page for every style, ability, trait, piece of gear, building and beast.')
       + sec('Saving', 'The game saves itself after everything you do, and keeps a backup from the morning of the last market week. <b>Saves</b>, at the bottom of the side bar, holds five campaigns.'),
     fighters: () => sec('Three skills', '<b>Strength</b> hits harder and gives more health. <b>Agility</b> attacks faster and dodges. <b>Skill</b> lands more blows, scores more critical hits and blocks. <b>Power</b> is the three added together.')
       + sec('Style', 'A man\'s highest skill is his style. <b>Strength beats Agility, Agility beats Skill, Skill beats Strength</b>: the style with the edge hits 10% harder. If his two highest skills are equal he has no style: no edge and no weakness.')
@@ -767,6 +767,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
+  $('#modalBox').classList.toggle('codexbox', modalQueue[0].startsWith('<div class="codex">'));
   $('#modalBox').classList.toggle('questbox', modalQueue[0].startsWith('<div class="quests">'));
   paintHelpMarks();
   if (typeof paintResultFaces === 'function') paintResultFaces();
@@ -833,7 +834,7 @@ function renderTop() {
     <button class="primary" data-act="endday"${tip('endday')}>End week<span class="key">E</span></button>
     <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || MARKET_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? 'To market week' : 'To the games'}<span class="key">G</span></button>`;
 
-  $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip('Settings, saves, statistics of your house, and quitting.')}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip('Turns full screen on or off. Esc also leaves full screen.')}>${isFull() ? 'Leave full screen' : 'Full screen'}</button>` : ''}<button class="wide half" data-act="help"${tip('Help: how the game works, and the keys. Key: H')}>Help</button><button class="wide half" data-act="saves"${tip('saves')}>Saves</button>${volSlider('sound')}${volSlider('music')}`;
+  $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip('Settings, saves, the encyclopedia, statistics of your house, and quitting.')}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip('Turns full screen on or off. Esc also leaves full screen.')}>${isFull() ? 'Leave full screen' : 'Full screen'}</button>` : ''}<button class="wide half" data-act="help"${tip('Help: how the game works, and the keys. Key: H')}>Help</button><button class="wide half" data-act="saves"${tip('saves')}>Saves</button>${volSlider('sound')}${volSlider('music')}`;
 }
 // A slider for how loud: the sound of the whole game, or the music within it. (See the 'input' listener, and SFX in sfx.js.)
 const volWord = v => v > 0 ? String(v) : 'off';
@@ -2586,8 +2587,10 @@ function viewChronicle() {
   </div>`;
 }
 
-// The whole man as the arena draws him, in what he wears now, against the arena's wall and sand.
-function paintFigure(cv, g) {
+// The whole man as the arena draws him, in what he wears now, against the arena's wall and sand. (house: a rival
+// school, whose colours he then wears: the encyclopedia shows a man of each, and the beasts, which stand further
+// back from their heads than a man does and are given a wider picture.)
+function paintFigure(cv, g, house) {
   const ctx = cv.getContext('2d'), k = 4, w = cv.width / k, h = cv.height / k;
   ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#54433a'; ctx.fillRect(0, 0, w, h);
@@ -2595,7 +2598,7 @@ function paintFigure(cv, g) {
   for (let y = 4, r = 0; y < h - 8; y += 6, r++) { ctx.fillRect(0, y, w, 1); for (let x = r % 2 ? 4 : 10; x < w; x += 12) ctx.fillRect(x, y - 5, 1, 5); }
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, w, 2);
   ctx.fillStyle = '#c9a763'; ctx.fillRect(0, h - 8, w, 8); ctx.fillStyle = '#a88a52'; ctx.fillRect(0, h - 8, w, 1);
-  drawSprite(ctx, { x: Math.round(w / 2) - 4, y: Math.round(h) - 4, facing: 1, g, team: 0, col: TEAM_COL[0], colD: TEAM_DARK[0],
+  drawSprite(ctx, { x: Math.round(w / 2) + (g.beast ? 4 : -4), y: Math.round(h) - 4, facing: 1, g, team: house ? 1 : 0, col: house ? house.col : TEAM_COL[0], colD: house ? house.colD : TEAM_DARK[0],
     moving: false, walk: 0, clock: 0, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0,
     hurt: g.hp < maxHp(g) * 0.3 ? 3 : g.hp < maxHp(g) * 0.55 ? 2 : g.hp < maxHp(g) * 0.8 ? 1 : 0 });
 }
@@ -3748,6 +3751,25 @@ const ACTIONS = {
   titleset() { ui.menuPage = 'settings'; ui.menuMsg = ''; ui.exitArm = false; showModal(menuModal()); },
   titleexit() { window.close(); },      // (the exe: everything was saved before the menu came up)
   menutitle() { if (fight && !fight.finished) return; save(); closeModal(); titleShow(); },
+  // the encyclopedia (further down): opened from the menu and from the main menu, its sections, its pages, and the names in a page that lead to another
+  codex() {
+    if (modalQueue.length) return;
+    const C = codexAt(); C.all = codexEntries(); C.find = ''; C.back = [];      // (written afresh each time: some pages say how this house stands)
+    if (fight && !fight.finished && !fight.B.over && !fight.paused) { fight.paused = true; paintSpeed(); }      // the sand waits
+    showModal(codexModal()); codexPics();
+    const box = $('#codexFind'); if (box) box.focus({ preventScroll: true });
+  },
+  menucodex() { closeModal(); ACTIONS.codex(); },
+  codexsec(v) { const C = codexAt(), box = $('#codexFind'); C.sec = v; C.id = ''; C.find = ''; if (box) box.value = ''; codexPaint(); },
+  codexpick(v) { codexAt().id = v; codexPaint(true); },
+  // a name in a page: on to that thing's own page, and the page left is remembered for Back
+  codexgo(v) {
+    const C = codexAt(), to = C.all.find(e => e.id === v), now = codexNow();
+    if (!to) return;
+    if (now && now !== to) { C.back.push(now.id); if (C.back.length > 40) C.back.shift(); }
+    codexTo(to);
+  },
+  codexback() { const C = codexAt(), id = C.back.pop(), to = C.all.find(e => e.id === id); if (to) codexTo(to); },
   askreset() {
     showModal(`<h2>Abandon the ludus?</h2><p>Your current game will be lost.</p>
       <div class="row"><button data-act="close">Keep playing</button><button class="primary" data-act="reset">Start anew</button></div>`);
@@ -3774,6 +3796,7 @@ const CLICK_SOUND = {
   fplan: '', fplansel: 'tick', fprey: 'tick', fplanall: 'tick',
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', menutitle: 'scroll', titlewalk: 'tick',
+  codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
@@ -4127,7 +4150,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- the menu: Esc, from anywhere ----------
-// Settings, saving, the figures of the house, help, the whole screen (in a browser), the way to the main menu, and in the exe the way out.
+// Settings, saving, the figures of the house, help, the encyclopedia, the whole screen (in a browser), the way to the main menu, and in the exe the way out.
 
 const DESKTOP = location.hostname === 'ludus.game';          // inside the exe, which answers for that name
 const canFull = () => !DESKTOP && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
@@ -4187,6 +4210,7 @@ function menuModal() {
     ${item('menupage', 'Settings', 'sound, music, how fights are shown', { v: 'settings' })}
     ${item('menupage', 'The house in figures', `week ${G.day}, ${G.tally.wins} won`, { v: 'stats' })}
     ${item('menuhelp', 'Help and keys', 'H')}
+    ${item('menucodex', 'Encyclopedia', 'styles, abilities, traits and gear')}
     ${typeof cinePlay === 'function' ? item('menupage', 'What you were shown', inFight ? 'not while a fight is on' : 'the opening, and the rest, again', { v: 'shown', off: inFight }) : ''}
     ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}
     ${item('menutitle', 'Main menu', inFight ? 'not while a fight is on' : 'your campaign is saved first', { off: inFight })}
@@ -4241,6 +4265,120 @@ document.addEventListener('keydown', e => {
   ACTIONS.menu();
 }, true);
 
+// ---------- the encyclopedia ----------
+// A page for everything the game has a name for: codex.js writes the pages, and this is the window they are read in.
+// The sections stand across the top; the pages of the one that is open are listed down the left, under their
+// headings; the page chosen is on the right, with its picture. Words typed in the box are looked for in every page of
+// every section, and the list is then of the pages that have them all, those named so first. A name in a page that is
+// underlined is the way to that thing's own page, and Back returns from it. It is opened from the menu, and from the
+// main menu; where it was last read is where it opens again.
+const codexOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="codex">');
+const codexAt = () => ui.codex || (ui.codex = { sec: CODEX_SECTIONS[0][0], id: '', find: '', back: [], all: [] });
+const codexSec = k => (CODEX_SECTIONS.find(s => s[0] === k) || CODEX_SECTIONS[0])[1];
+// The pages the list holds now: those found, when something is looked for, and otherwise those of the open section.
+function codexShown() {
+  const C = codexAt(), words = C.find.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return C.all.filter(e => e.sec === C.sec);
+  const named = e => words.every(w => e.name.toLowerCase().includes(w)) ? 1 : 0;
+  return C.all.filter(e => words.every(w => e.words.includes(w))).sort((a, b) => named(b) - named(a));
+}
+// The page that is open: the one chosen, if the list holds it, and otherwise the first of the list.
+function codexNow() { const C = codexAt(), L = codexShown(); return L.find(e => e.id === C.id) || L[0] || null; }
+// What is painted beside a page. A way of fighting, a beast and a rival house's man are shown as the arena draws them.
+function codexPic(p) {
+  if (!p) return '';
+  if (p.ic) return `<span class="cpic cic" aria-hidden="true">${ic(p.ic)}</span>`;
+  if (p.mark) return `<canvas class="cpic cmark" width="14" height="14" data-hmark="${p.mark}" aria-hidden="true"></canvas>`;
+  if (p.item) return `<span class="cpic" aria-hidden="true">${itemArt(p.item, 108)}</span>`;
+  if (p.fig || p.house) { const wide = !!BEASTS[p.fig]; return `<canvas class="cpic cfig${wide ? ' wide' : ''}" width="${wide ? 288 : 192}" height="224" data-codexfig="${p.fig || ''}" data-house="${p.house || ''}" aria-hidden="true"></canvas>`; }      // (a beast is longer than a man is wide)
+  return '';
+}
+// A man of that way of fighting, or a beast of that kind, made only to be painted: he is nobody's, and is not kept.
+function codexMan(k) {
+  const i = Math.max(0, Object.keys(CLASSES).indexOf(k)), o = ORIGINS[(i * 3) % ORIGINS.length];
+  const g = { id: 0, name: '', origin: o.name, cls: k, beast: !!BEASTS[k], stats: { str: 10, agi: 10, skl: 10 }, traits: [], hp: 0, fatigue: 0, morale: 60, injury: 0, tactic: 'balanced', weapon: 2, armor: 2, gear: null, scars: [], look: { skin: o.skin, hair: o.hair[0] } };
+  g.hp = maxHp(g);
+  return g;
+}
+function codexPics() {
+  document.querySelectorAll('#codexPage [data-item]').forEach(paintItem);
+  paintHelpMarks();
+  document.querySelectorAll('[data-codexfig]').forEach(cv => {      // (a rival house's man is one of each way of fighting in turn, in the colours of his house)
+    const n = HOUSES.findIndex(h => h.id === cv.dataset.house), H = HOUSES[n];
+    try { paintFigure(cv, codexMan(H ? Object.keys(CLASSES)[n % 5] : cv.dataset.codexfig), H); } catch (e) { /* the fight's code is not loaded */ }
+  });
+}
+const codexTabs = () => { const C = codexAt(), finding = !!C.find.trim(); return CODEX_SECTIONS.map(([k, n]) => `<button class="${!finding && C.sec === k ? 'on' : ''}" data-act="codexsec" data-v="${k}">${n}</button>`).join(''); };
+function codexList() {
+  const C = codexAt(), L = codexShown(), now = codexNow(), finding = !!C.find.trim();
+  if (!L.length) return '<p class="dim">No page of the encyclopedia says that.</p>';
+  let last = null, html = finding ? `<h4>${L.length} page${L.length === 1 ? '' : 's'} found</h4>` : '';
+  for (const e of L) {
+    if (!finding && e.group !== last) { html += `<h4>${e.group}</h4>`; last = e.group; }
+    html += `<button class="citem${e === now ? ' on' : ''}" data-act="codexpick" data-v="${e.id}"${e === now ? ' aria-current="true"' : ''}><b>${e.name}</b>${finding ? `<small>${codexSec(e.sec)}</small>` : ''}</button>`;
+  }
+  return html;
+}
+function codexPage() {
+  const e = codexNow();
+  if (!e) return '<p class="dim">Try another word, or choose a section above.</p>';
+  return `<div class="chd">${codexPic(e.pic)}<div class="cwho"><small>${codexSec(e.sec)} &middot; ${e.tag}</small><h3>${e.name}</h3></div></div>${e.html}`;
+}
+function codexModal() {
+  const C = codexAt();
+  return `<div class="codex"><div class="ctop"><h2>Encyclopedia</h2><input type="search" id="codexFind" value="${esc(C.find)}" placeholder="Look for a word" aria-label="Look for a word in every page" autocomplete="off" spellcheck="false"></div>
+    <div class="subtabs ctabs" id="codexTabs">${codexTabs()}</div>
+    <div class="cbody"><div class="clist" id="codexList" role="group" aria-label="The pages">${codexList()}</div><div class="cpage" id="codexPage" tabindex="0" role="group" aria-label="The page">${codexPage()}</div></div>
+    <div class="row"><button class="primary" data-act="close">Close</button><button id="codexBack" data-act="codexback"${C.back.length ? '' : ' disabled'}${tip('Back to the page you came from by a name in it.')}>Back</button><span class="dim" style="font-size:12px;margin-left:auto">${C.all.length} pages &middot; Up and Down go through the list, Left and Right the sections</span></div></div>`;
+}
+// What has changed is written again part by part, so that the box being typed in is left alone, with the keyboard in it.
+// keep: the list stays where it was scrolled to (a page of it was chosen, and nothing else about it changed).
+function codexPaint(keep) {
+  if (!codexOpen()) return;
+  modalQueue[0] = codexModal();      // (the window as it would be painted whole, should anything ask for that: paintModal)
+  const list = $('#codexList'), page = $('#codexPage');
+  if (!list || !page) { paintModal(); codexPics(); return; }
+  const top = list.scrollTop;
+  $('#codexTabs').innerHTML = codexTabs(); list.innerHTML = codexList(); page.innerHTML = codexPage(); page.scrollTop = 0;
+  $('#codexBack').disabled = !codexAt().back.length;
+  const on = list.querySelector('.citem.on');
+  list.scrollTop = keep ? top : on ? Math.max(0, on.offsetTop - list.offsetTop - (list.clientHeight - on.offsetHeight) / 2) : 0;      // (a page come to from elsewhere stands in the middle of the list)
+  if (keep && on) on.scrollIntoView({ block: 'nearest' });
+  codexPics();
+}
+// To a page, wherever it is filed: its section is opened, and nothing is looked for any longer.
+function codexTo(e) {
+  const C = codexAt(), box = $('#codexFind');
+  C.sec = e.sec; C.id = e.id; C.find = ''; if (box) box.value = '';
+  codexPaint();
+}
+// Typing in its box looks at once. When the box is emptied the page that was open stays open, in its own section.
+addEventListener('input', e => {
+  if (!e.target || e.target.id !== 'codexFind' || !codexOpen()) return;
+  const C = codexAt(), was = codexNow();
+  C.find = e.target.value;
+  if (!C.find.trim() && was) { C.sec = was.sec; C.id = was.id; } else C.id = '';
+  codexPaint();
+});
+// Its keys: Up and Down go through the list (from the box too, so that a word can be typed and its pages gone through),
+// Left and Right through the sections, and Esc in the box empties it, or shuts the window if it is empty already.
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || !codexOpen() || $('#modal').hidden) return;
+  const C = codexAt(), box = $('#codexFind'), at = document.activeElement, typing = at === box, took = () => { e.preventDefault(); e.stopPropagation(); };
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && at !== $('#codexPage')) {      // (on the page itself they scroll it)
+    const L = codexShown(), to = L[L.indexOf(codexNow()) + (e.key === 'ArrowDown' ? 1 : -1)];
+    took();
+    if (to) { C.id = to.id; codexPaint(true); }
+  } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !typing) {
+    const i = CODEX_SECTIONS.findIndex(s => s[0] === C.sec), n = CODEX_SECTIONS.length;
+    took(); SFX.ui('tick'); ACTIONS.codexsec(CODEX_SECTIONS[(i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n][0]);
+  } else if (e.key === 'Escape' && typing) {      // (the keys of a window leave a box that is being typed in alone)
+    took();
+    if (e.repeat) return;
+    if (C.find) { box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); } else ACTIONS.close();
+  } else if (e.key === 'Enter' && typing) took();      // (and Enter in the box is not "close", as it is for a window over a fight)
+}, true);
+
 // ---------- the main menu ----------
 // The first thing on the screen when the game is opened, and where "Main menu" in the menu leads. The campaign last
 // played is already loaded under it: its picture is the yard of that school as it stands, at its own hour, with the name
@@ -4262,6 +4400,7 @@ function titleMenu() {
     ${item('titlenew', 'New game', fresh && slot ? 'a school, two men and a leaking roof' : free ? 'a new house, in slot ' + free : 'every slot is in use', fresh)}
     ${item('saves', 'Saves', fresh ? (kept ? 'load one, or bring one in from a file' : 'bring a campaign in from a file') : kept > 1 ? kept + ' campaigns kept' : 'copy, export, or bring one in from a file')}
     ${item('titleset', 'Settings', 'sound, music, how fights are shown')}
+    ${item('codex', 'Encyclopedia', 'styles, abilities, traits and gear')}
     ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}
     ${DESKTOP ? item('titleexit', 'Exit the game', '') : ''}`;
 }
