@@ -2833,6 +2833,16 @@ function placeWord(s) {
   S.to.forEach((out, a) => { B.seen[a] = 1; out.forEach(b => { B.ways[a + '-' + b] = 1; }); });
   return true;
 }
+// Has word of it been bought, and does it still hold?
+const placeHeard = s => { const B = (wildMap().places || {})[s.id]; return !!B && B.word === B.deal; };
+// The places word can be bought about in town: each one with a way through it that is on the family's map and still
+// stands, the nearest to the town first, with its price and whether it has been told already.
+function placeWordList() {
+  const far = s => Math.hypot(s.x - WILD.TOWN.x, s.y - WILD.TOWN.y);
+  return wildSites().filter(s => placeIs(s) && siteLive(s) && siteShown(s)).sort((a, b) => far(a) - far(b)).map(s => ({ s, cost: placeWordCost(s), told: placeHeard(s) }));
+}
+// The family's chart of a place it is not in: as it would be read at the mouth, with nothing walked.
+const placeChartOf = s => placeChart({ sid: s.id, at: 0, path: [0], met: true, carried: [], known: {} });
 // What is known of the node behind an opening, in a few words; nothing if nothing is.
 const PLACE_SAID = { fight: 'a fight', find: 'something to take', choice: 'something to be settled', hazard: 'bad going', rest: 'a place to rest', quiet: 'nothing', heart: 'the heart of the place' };
 function placeHint(P, s, i) {

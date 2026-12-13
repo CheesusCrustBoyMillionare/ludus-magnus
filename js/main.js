@@ -727,7 +727,7 @@ function helpModal() {
       + sec('Things that happen', 'Now and then an event asks you to make a choice. Every choice has a cost. After you choose, the window shows exactly what changed.'),
     province: () => sec('Getting out', 'The east gate is always open as far as the arena, the temple, the record house and the tavern, which stand under the walls. The country beyond them is yours once you have fought your first games. Every fit man marches with you.')
       + sec('Time on the road', 'Weeks pass as you march. Every step into a place takes a week, and so does making camp. Before you set out, the map shows how many weeks away any spot is. The column makes camp when the week\'s march is spent.')
-      + sec('Places', 'Lairs, camps, shrines, ruins and villages. The skulls beside a place show how hard it is. The farther from town, the harder and the richer. Each place can only be done once.')
+      + sec('Places', 'Lairs, camps, shrines, ruins and villages. The skulls beside a place show how hard it is. The farther from town, the harder and the richer. Each place can only be done once. A lair, a camp or a ruin is several rooms deep: you go on through its openings to its heart, or turn back. An old hunter at the tavern sells word of what is inside one that is on your map.')
       + sec('Fights in the wild', 'There is no crowd and no mercy. Whether a man who goes down lives or dies depends on luck and your medicus. Beasts never spare anyone.')
       + sec('Home', 'While the arena is open, games are still held there every thirteenth week, and you miss them if you are not back at its door that week. <b>Go home</b> sends the column back to the gate by the shortest road; the arena is a step from it.')
       + sec('The eagle', 'There is an old story in the province about a lost legion\'s eagle. Men who have a journey to make will tell you where they need to go.'),
@@ -1827,7 +1827,7 @@ const HOUSE_WAYS = {
 };
 const feudWord = g => g >= 70 ? 'Blood feud' : g >= 40 ? 'Open feud' : g >= 25 ? 'Bad blood' : g > 0 ? 'A grievance' : 'No quarrel';
 
-// ---- the tavern's own business: the book, the dice, and a night for the men ----
+// ---- the tavern's own business: the book, the dice, a night for the men, and word of a place ----
 const DIE_PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const DIE = n => `<span class="die">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i${DIE_PIPS[n].includes(i) ? ' class="on"' : ''}></i>`).join('')}</span>`;
 // What the keeper has to say this week.
@@ -1846,11 +1846,13 @@ function tavernTalk() {
 }
 function tavernHtml() {
   const t = G.tavern || {}, nwhy = nightBlock(), armed = ui.dealArm === 'night';
+  const mapped = Object.keys(wildMap().seen).length + Object.keys(wildMap().marks).length > 0;      // (whether the map has anything on it at all: which of it he can tell of is only worked out when he is asked)
   const said = ui.tavMsg && ui.tavMsg.day === G.day ? `<div class="dealmsg ${ui.tavMsg.ok ? 'good' : 'bad'}">${ui.tavMsg.text}</div>` : '';
   return `<div class="panel tavbar"><div class="deals"><span class="lbl">The Crossed Swords</span>
       <button data-act="tbook"${tip(`A bookmaker by the hearth takes bets on the bouts the rival houses fight against each other at the next games. He pays fair odds, less a 10% cut. One bet per games.${t.bet ? `\nYou have ${t.bet.stake} on ${houseDef(t.bet.on).name}.` : ''}`)}>The book${t.bet ? ` &middot; ${t.bet.stake} down` : ''}</button>
       <button data-act="tdice"${tip(`Three dice each. The higher throw wins the stake, and you lose a tie. ${diceLeft()} of ${DICE_THROWS} throws left this week.`)}>Dice &middot; ${diceLeft()}</button>
-      <button class="${armed ? 'primary' : ''}" data-act="tnight" ${nwhy ? 'disabled' : ''}${tip(`Buy every fit man at home a night here, once between one games and the next: morale +10 and fatigue +8 for each. Sometimes two of them come home friends, or learn something from an old fighter. Sometimes there is a brawl with another house's men, and one of yours is hurt for a week.${nwhy ? '\n' + nwhy : ''}`)}>${armed ? 'Sure?' : `A night for the men${nwhy ? '' : ` &mdash; ${nightCost()}`}`}</button></div>
+      <button class="${armed ? 'primary' : ''}" data-act="tnight" ${nwhy ? 'disabled' : ''}${tip(`Buy every fit man at home a night here, once between one games and the next: morale +10 and fatigue +8 for each. Sometimes two of them come home friends, or learn something from an old fighter. Sometimes there is a brawl with another house's men, and one of yours is hurt for a week.${nwhy ? '\n' + nwhy : ''}`)}>${armed ? 'Sure?' : `A night for the men${nwhy ? '' : ` &mdash; ${nightCost()}`}`}</button>
+      <button data-act="tword" ${mapped ? '' : 'disabled'}${tip(`An old hunter drinks by the door. He has walked most of this province, and for a price he tells what is inside one lair, camp or ruin on your map: every room of it, what waits in each, and how strong whoever bars the way is. What he tells holds until the place is next disturbed.${mapped ? '' : '\nThere is nothing on your map yet for him to tell you about.'}`)}>Word of a place</button></div>
     ${said || `<div class="keeper"${tip(tavernTalk())}>${tavernTalk()}</div>`}</div>`;
 }
 function bookModal(msg) {
@@ -1867,6 +1869,22 @@ function bookModal(msg) {
     <p>At every games the rival houses also fight each other: champion against champion. A bookmaker by the hearth takes bets on those bouts. He pays fair odds less a 10% cut, and he has never been known to forget the cut.</p>
     ${pairs}${msg ? `<p class="${msg.ok ? 'good' : 'bad'}">${msg.text}</p>` : ''}${last}
     <div class="row"><button data-act="close">${bet ? 'Leave it to the sand' : 'Keep your money'}</button></div>`);
+}
+// Word of a place, bought of the old hunter at the tavern: every place on the family's map that has a way through it,
+// with its price; and under each he has told of already, the chart he drew of it.
+const WORD_KIND = { lair: 'a lair', camp: 'a camp', ruin: 'a ruin', bounty: 'the Magistrate\'s bounty', chief: 'the outlaws\' fort', barrow: 'a tomb of the old kings' };
+function wordModal(msg) {
+  const rows = placeWordList().map(({ s, cost, told }) => { const why = G.denarii < cost ? `It costs ${cost} denarii, and you have ${G.denarii}.` : '', t = clamp(s.tier, 1, 5);
+    return `<div class="wplace${msg && msg.sid === s.id ? ' new' : ''}"><div class="wname"><b>${esc(s.name)}</b> <span class="skulls" role="img" aria-label="danger ${t} of 5">${'<i></i>'.repeat(t)}</span><small>${WORD_KIND[s.kind]}, ${rumourWay(s.x, s.y)} of the town in ${esc(rumourName(wildRegion(s.x, s.y)))}</small></div>
+      ${told ? '<span class="gold">told</span>' : `<button class="mini" data-act="twbuy" data-v="${s.id}" ${why ? 'disabled' : ''}${tip(why || `He tells you every room of it, what waits in each, and how strong whoever bars the way is: ${cost} denarii.`)}>Ask him &middot; ${cost}</button>`}
+      ${msg && msg.sid === s.id ? `<p class="wsaid">${msg.text}</p>` : ''}${told ? roomChartHtml(placeChartOf(s), true) : ''}</div>`; }).join('');
+  if (modalQueue.length) closeModal();
+  showModal(`<h2>Word of a place <small>your purse: ${G.denarii} denarii</small></h2>
+    <p>An old hunter drinks by the door. He has walked most of this province, and for a price he will tell you what is inside one place on your map: every room of it, what waits in each, and how strong whoever bars the way is.</p>
+    <p class="dim">What he tells holds until the place is next disturbed: go in and come out again, and it has changed behind you.</p>
+    ${msg && !msg.sid ? `<p class="bad">${msg.text}</p>` : ''}${rows || '<p>There is no lair, camp or ruin on your map yet. He can only tell you of a place you have found.</p>'}
+    <div class="row"><button data-act="close">Leave him to his cup</button></div>`);
+  const fresh = $('#modalBox .wplace.new'); if (fresh) fresh.scrollIntoView({ block: 'nearest' });      // (the place just told of, and its chart, are brought into view)
 }
 function diceModal(res) {
   const left = diceLeft(), sum = a => a[0] + a[1] + a[2], row = (who, a, won) => `<div class="${won ? 'won' : ''}"><span>${who}</span><span class="throw">${a.map(DIE).join('')}</span><b class="num">${sum(a)}</b></div>`;
@@ -3284,6 +3302,9 @@ const ACTIONS = {
   // A dealing with a house: those that cannot be taken back are asked twice.
   tbook() { bookModal(); },
   bkbet(v, w) { const r = bookBet(v, +w); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); bookModal(r); },
+  tword() { wordModal(); },
+  twbuy(v) { const s = siteById(v), ok = !!s && placeWord(s); SFX.ui(ok ? 'coin' : 'thud'); save(); render();
+    wordModal(ok ? { sid: s.id, text: `He draws it on the table with a wet finger: ${placeShape(s).n} rooms, and what is in each.` } : { text: 'He has nothing to tell you of that.' }); },
   tdice(v) {
     if (!v) { diceModal(); return; }
     const r = tavernDice(+v); SFX.ui(!r.ok ? 'thud' : r.win ? 'coin' : 'warn'); save(); render(); diceModal(r);
@@ -3531,7 +3552,7 @@ const ACTIONS = {
   },
   helptab(v) { ui.helpTab = v; if (modalQueue.length) { modalQueue[0] = helpModal(); paintModal(); } },
   helptut() { closeModal(); if (G.field) { tutorState().hints = true; tutorState().seen = {}; save(); render(); } else ACTIONS.tuton(); },
-  slotload(v) { if (!titleFresh()) save(); if (loadSlot(+v)) afterLoad(); else refreshSaves('That slot could not be read.', true); },
+  slotload(v) { if (!titleFresh()) save(); if (loadSlot(+v)) afterLoad(); else refreshSaves('That campaign could not be opened. It has been left as it was.', true); },
   slotcopy(v) {
     if (slotInfo(+v) && !confirmSlot('copy' + v)) return;
     refreshSaves(copyToSlot(+v) ? `Current game copied to slot ${v}.` : 'There is no room left to store another save.', false);
@@ -3718,7 +3739,7 @@ const ACTIONS = {
   titlego() { if (!titleOn()) return; modalQueue.length = 0; paintModal(); titleEnd(); resume(); },
   titlenew() {
     if (!titleOn()) return;
-    if (titleScreen.fresh) { titleEnd(); save(); intro(); return; }      // the house behind the menu is the new one: it is kept from now
+    if (titleScreen.fresh && slot) { titleEnd(); save(); intro(); return; }      // the house behind the menu is the new one: it is kept from now (in the empty slot it stands in)
     let free = 0;
     for (let n = SLOT_COUNT; n >= 1; n--) if (!slotInfo(n)) free = n;
     if (free) { ACTIONS.slotnew(free); return; }
@@ -4229,15 +4250,16 @@ document.addEventListener('keydown', e => {
 let titleScreen = null;      // the main menu, while it is up: its element, its canvas, whether the house behind it has yet been begun, and when it was last saved
 const titleOn = () => !!titleScreen;
 // With no campaign kept, the house behind it is one founded only so that there is something to show: it is not kept until it is begun.
-const titleFresh = () => !!titleScreen && titleScreen.fresh;
-function unbegunHouse() { newGame(); deleteSlot(slot); }
+const titleFresh = () => !!titleScreen && titleScreen.fresh;      // (unbegunHouse, in sim.js, founds it)
 // What it offers. With every slot in use a new game has no room, and is sent to the saves to make some.
 function titleMenu() {
   const fresh = titleScreen.fresh, item = (act, label, note, primary) => `<button class="titem${primary ? ' primary' : ''}" data-act="${act}"><b>${label}</b>${note ? `<small>${note}</small>` : ''}</button>`;
   let kept = 0, free = 0;
   for (let n = SLOT_COUNT; n >= 1; n--) { if (slotInfo(n)) kept++; else free = n; }
-  return `${fresh ? '' : item('titlego', 'Continue', `${G.label ? esc(G.label) + ' &middot; ' : ''}week ${G.day} &middot; ${TIERS[tier()].name} &middot; saved ${ago(titleScreen.at || G.savedAt)}`, true)}
-    ${item('titlenew', 'New game', fresh ? 'a school, two men and a leaking roof' : free ? 'a new house, in slot ' + free : 'every slot is in use', fresh)}
+  // (a campaign that would not open is still kept: the menu says so, and what may be done about it)
+  const shut = loadFailed && slotInfo(loadFailed) ? `<p class="tnote" role="status">The campaign in slot ${loadFailed} could not be opened. It has been left as it was, and nothing of it is lost. Loading the page again may be all it needs; <b>Saves</b> can write it to a file.</p>` : '';
+  return `${shut}${fresh ? '' : item('titlego', 'Continue', `${G.label ? esc(G.label) + ' &middot; ' : ''}week ${G.day} &middot; ${TIERS[tier()].name} &middot; saved ${ago(titleScreen.at || G.savedAt)}`, true)}
+    ${item('titlenew', 'New game', fresh && slot ? 'a school, two men and a leaking roof' : free ? 'a new house, in slot ' + free : 'every slot is in use', fresh)}
     ${item('saves', 'Saves', fresh ? (kept ? 'load one, or bring one in from a file' : 'bring a campaign in from a file') : kept > 1 ? kept + ' campaigns kept' : 'copy, export, or bring one in from a file')}
     ${item('titleset', 'Settings', 'sound, music, how fights are shown')}
     ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}
@@ -4346,7 +4368,7 @@ setInterval(checkForUpdate, 10 * 60 * 1000);
   for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n); if (d) at[n] = d.savedAt; }
   const kept = load();
   if (!kept) unbegunHouse();
-  render();
+  try { render(); } catch (e) { console.error(e); }      // (a game that cannot be drawn, as when a script of it has not arrived, still shows its menu: which says what could not be opened, and that nothing of it is lost)
   titleShow(!kept, at[slot]);
 }
 checkForUpdate();

@@ -1822,6 +1822,11 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .bside { padding: 6px 9px; background: rgba(120, 80, 30, .12); display: grid; gap: 2px; font-size: 13px; min-height: 92px; align-content: start; }
 .bside .bprice b { font-size: 16px; color: #7a1f16; }
 .bside .bstakes { display: flex; gap: 5px; align-items: center; min-height: 22px; font-size: 12px; }
+/* word of a place, bought at the tavern: each place on the map with its price, and under one that has been told the chart of it */
+.wplace { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 6px 9px; margin: 6px 0; background: rgba(120, 80, 30, .12); font-size: 13px; }
+.wplace .wname small { display: block; }
+.wplace .rchart { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+#modalBox .wplace .wsaid { grid-column: 1 / -1; margin: 0; font-style: italic; }
 .dice { display: grid; gap: 4px; margin: 10px 0 4px; }
 .dice > div { display: grid; grid-template-columns: 90px 1fr 40px; align-items: center; padding: 2px 10px; background: rgba(120, 80, 30, .12); border-left: 4px solid transparent; }
 .dice > div.won { border-left-color: #b8862a; background: rgba(184, 134, 42, .22); }
@@ -2197,9 +2202,10 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 /* The inside of a place (rooms.js): the family's chart of it, beside what the room asks. */
 #landPanel .rbody { display: flex; gap: 18px; align-items: flex-start; min-height: 0; }
 #landPanel .rbody .lstory { flex: 1 1 0; min-width: 0; }
-#landPanel .rchart { flex: 0 1 auto; width: min-content; min-width: 150px; max-width: 38%; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: #1c140f; border: 1px solid var(--bronze-d); }
-#landPanel .rchart .gl { font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
-#landPanel .rchart > svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+#landPanel .rchart { flex: 0 1 auto; width: min-content; min-width: 150px; max-width: 38%; }
+.rchart { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: #1c140f; border: 1px solid var(--bronze-d); color: var(--dim); }
+.rchart .gl { font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.rchart > svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .rway { stroke: var(--bronze); stroke-width: 2; }
 .rway.walked { stroke: var(--gold); stroke-width: 2.5; }
 .rstub line { stroke: var(--bronze); stroke-width: 2; stroke-dasharray: 3 3; }
@@ -2215,9 +2221,9 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .rnode.k-heart path { fill: #f08a7c; }
 .rnode.k-unknown circle { stroke-dasharray: 2 3; }
 .rnode .rstr { font: 9px Consolas, monospace; fill: var(--dim); }
-#landPanel .rkey { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; color: var(--dim); }
-#landPanel .rkey span { display: inline-flex; align-items: center; gap: 4px; }
-#landPanel .rkey svg { width: 14px; height: 14px; overflow: visible; }
+.rkey { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; color: var(--dim); }
+.rkey span { display: inline-flex; align-items: center; gap: 4px; }
+.rkey svg { width: 14px; height: 14px; overflow: visible; }
 @media (max-width: 1000px) { #land { height: auto; width: 100%; max-width: none; aspect-ratio: auto; } }
 #landPanel .luse.spent { color: var(--dim); border-left-color: var(--bronze-d); }
 
@@ -2345,6 +2351,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #title.dark .titlename { opacity: 0; transform: translateY(8px); }
 #title .titlemenu { flex: none; display: flex; flex-direction: column; gap: 6px; width: min(480px, calc(var(--vw, 100vw) - 32px)); transition: opacity .6s ease .25s; }
 #title.dark .titlemenu { opacity: 0; }
+#title .tnote { margin: 0 0 4px; padding: 8px 12px; font-size: 13px; line-height: 1.4; color: #f3e6c8; background: rgba(20, 12, 8, .82); border-left: 3px solid var(--red); }
 #title .titem { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; text-align: left; padding: 9px 13px; }
 #title .titem.primary { padding-top: 12px; padding-bottom: 12px; }
 #title .titem b { font-weight: 600; white-space: nowrap; }

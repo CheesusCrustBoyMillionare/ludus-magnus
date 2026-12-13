@@ -3990,6 +3990,40 @@ test('the province: a scout says what lies behind each opening of a place, more 
   G.denarii = 5; assert(!placeWord(camp) && G.denarii === 5, 'and nothing is told to a man who cannot pay');
 }));
 
+// Word of a place is sold at the tavern (wordModal, in main.js): of the places on the family's map and no others.
+test('the province: word is sold of the places on the family\'s map that still stand and of no others, the nearest to the town first, and of one told of again once it has been dealt again', () => {
+  const m = read('js/main.js'), cut = (a, b) => m.slice(m.indexOf(a), m.indexOf(b));
+  assert(/<button data-act="tword"/.test(cut('\nfunction tavernHtml()', '\nfunction bookModal(')) && /placeWordList\(\)\.map/.test(cut('\nfunction wordModal(', '\nfunction diceModal(')) && cut('\nfunction wordModal(', '\nfunction diceModal(').includes('roomChartHtml(placeChartOf(s), true)')
+    && /\n  twbuy\(v\) \{ const s = siteById\(v\), ok = !!s && placeWord\(s\);/.test(m), 'nobody at the tavern sells word of a place');
+  game()(function () {
+    newGame(); const M = wildMap(), far = s => Math.hypot(s.x - WILD.TOWN.x, s.y - WILD.TOWN.y), has = id => placeWordList().some(w => w.s.id === id), of = s => placeWordList().find(w => w.s.id === s.id);
+    G.tally.wins = 1; G.denarii = 1000;
+    assert(placeWordList().length === 0, 'with nothing on the map there is nothing to be told');
+    const all = wildSites(), [a, b] = all.filter(s => ['lair', 'camp', 'ruin'].includes(s.kind)).sort((x, y) => far(y) - far(x)), other = all.find(s => !placeIs(s) && !s.fixed);
+    M.seen[a.id] = M.seen[b.id] = M.seen[other.id] = M.seen.chief = M.seen.barrow = 1;
+    const L = placeWordList();
+    assert(L.length === 2 && L[0].s.id === b.id && L[1].s.id === a.id && L.every(w => w.cost === placeWordCost(w.s) && !w.told), 'the two places on the map, the nearer first, and nothing that is not a place or whose time has not come: ' + L.map(w => w.s.id));
+    // the fort and the tomb when their time has come, and whoever the Magistrate wants while he is wanted
+    M.story = 3; assert(has('chief') && !has('barrow'), 'the fort is told of once it is to be gone to');
+    M.story = 4; assert(!has('chief') && has('barrow'), 'and the tomb in its turn');
+    M.story = 0; postBounty(true);
+    assert(G.bounty && has('bounty') && placeWordList().every((w, i, l) => !i || far(l[i - 1].s) <= far(w.s)), 'a bounty is on the map from the day it is posted');
+    // before it is told, the chart of a place never entered is its mouth; told, it is the whole of it, read from outside
+    const S = placeShape(a), D = placeDeal(a), cost = placeWordCost(a), coin = G.denarii;
+    assert(!placeHeard(a) && placeChartOf(a).nodes.length === 1 && placeChartOf(a).stubs.length === S.to[0].length, 'a place never entered and never told of is charted past its mouth');
+    assert(placeWord(a) && G.denarii === coin - cost && placeHeard(a) && of(a).told && !of(b).told && !placeHeard(b), 'word is bought of one place, and of that one only');
+    const C = placeChartOf(a);
+    assert(C.nodes.length === S.n && C.nodes.every(n => n.kind === D[n.i].k) && C.nodes.filter(n => n.kind === 'fight' || n.kind === 'heart').every(n => n.strength > 0) && !C.stubs.length && C.ways.length === S.to.reduce((n, o) => n + o.length, 0) && C.ways.every(w => !w.walked) && !placeNow(),
+      'told, the whole of it is on the chart with nobody gone in: ' + JSON.stringify(C.nodes));
+    // gone into and walked out of, it is dealt again: what was told is stale, and he can be asked again
+    assert(wildEnter(), 'out'); standAt(a, S.to[0][0]); G.pendingEvent = null; G.eventQueue = []; placeTurn(placeNow());
+    assert(!placeNow() && placeBook(a.id).deal === 1 && !placeHeard(a) && of(a) && !of(a).told, 'what was told of a place still holds when it has been dealt again');
+    // and nothing is told of a place that no longer stands
+    M.done[a.id] = 1; assert(!has(a.id) && has(b.id), 'word is sold of a place that is done with');
+    assert(!badNumber(G), 'buying word left a bad number');
+  });
+});
+
 test('the province: everything met inside a place can be answered every way it offers, by a column that answers to all of it and by one that answers to none', () => game()(function () {
   const by = {}, titles = new Set(); let ran = 0, opened = 0;
   for (const id in PLACE_SITS) { const Q = PLACE_SITS[id]; by[Q.in + ':' + Q.k] = (by[Q.in + ':' + Q.k] || 0) + 1; titles.add(Q.title); assert(Q.opts.length >= 2 && Q.opts.some(o => !o.need && !o.ok), id + ' can always be answered by somebody'); }
@@ -4191,6 +4225,10 @@ test('the province: the chart of a place shows what has been seen of it and no m
   assert(C.nodes.length === S.n && C.nodes.every(n => n.kind === D[n.i].k) && C.nodes.filter(n => n.kind === 'fight' || n.kind === 'heart').every(n => n.strength > 0) && C.ways.length === S.to.reduce((n, o) => n + o.length, 0) && !C.stubs.length, 'with word of it the whole place is charted');
   html = roomChartHtml(C); d = drawn(html);
   assert(d.nodes === S.n && d.stubs === 0 && d.here === 1 && html.includes('class="rstr"') && html.includes('the heart of it') && !/undefined|NaN/.test(html), 'and drawn');
+  // the same place as it is told at the tavern, read from outside it: the whole of it, and nobody standing in it
+  { const O = placeChartOf(s), told = roomChartHtml(O, true), od = drawn(told);
+    assert(O.nodes.length === S.n && !O.stubs.length && od.nodes === S.n && od.lines === O.ways.length && od.here === 0 && !/ walked| done|You stand|You are here|undefined|NaN/.test(told) && told.includes('As he drew it') && told.includes(`The place as it was told to you: ${S.n} rooms.`) && told.includes('class="rstr"'),
+      'told in town, the chart is the whole place with nobody in it: ' + told.slice(0, 300)); }
   // every node of it, before what waits there is met and after
   for (let i = 1; i < S.n; i++) { const Q = standAt(s, i); open(); const k = D[i].k, c = G.pendingEvent.c;
     V = roomView(); sp = roomSpots(V); opts = EVENTS.wPlace.opts;
@@ -4598,7 +4636,6 @@ test('the main menu: the game opens on it, says nothing of the campaign until th
   { const y = read('js/yard.js'), p = read('js/places.js'); assert(y.indexOf('if (gl >= 1) things.push({ y: 170, draw: () => {') > y.indexOf('const things = posts.map(') && y.includes('things.push({ y: 176, draw: () => {') && y.includes("Gs.route = guestRoute('ludus', YARD_GUEST, Gs.x, Gs.y, tx, lv ? GUEST_FOOT : ty);") && p.includes('ludus: () => yardSolid.slice(),') && y.includes('yardSolid = solid;') && ['for (const p of posts) stands(p[0] - 1, p[0] + 1, p[1]);', 'stands(452, 472, 170);', 'stands(px - 4, px + 4, py);', 'stands(dx - 6, dx + 6, dy);', 'solid.push([540, 167, 562, 178]);', 'stands(568, 586, GY + 9);', 'stands(wx0 - 1, wx0 + 1, wy0);', 'stands(132, 140, 151);', 'stands(276, 321, GY + 20);'].every(s => y.includes(s)) && p.includes("if (tab === 'ludus') return guestFree(tab, YARD_GUEST, x, clamp(y, YARD.GY + 6, YARD.H - 6));"), 'something that stands in the yard is walked over'); }
   // and the hens will not be walked up to there: one he comes close to flutters off, and nowhere else are they put off their round
   { const y = read('js/yard.js'); assert(y.includes('if (!menu) { h.x = 0; h.y = 0; h.fly = 0; }') && y.includes('if (h.fly <= 0 && Math.hypot(gx, gy) < 24) {') && y.includes('const HEN_FLY = 0.75, yardHens = '), 'the hens behind the main menu do not fly from the lanista'); }
-  assert(main.includes('function unbegunHouse() { newGame(); deleteSlot(slot); }'), 'the house behind the main menu is kept before it is begun');
   // what lies under it waits: the yard is not painted, the pictures a house is shown once are not begun, and nothing under it can be reached
   assert(read('js/yard.js').includes("!(typeof titleOn === 'function' && titleOn())") && read('js/intro.js').includes("(typeof titleOn === 'function' && titleOn())") && read('js/a11y.js').includes('#title:not(.gone)'), 'the game under the main menu is not held back');
   assert(/function checkEnd\(\) \{\s+if \(titleOn\(\)\) return;/.test(main), 'the end of a house is told over the main menu');
@@ -4606,10 +4643,67 @@ test('the main menu: the game opens on it, says nothing of the campaign until th
   game()(function () {
     for (const k in mem) delete mem[k];
     G = null; assert(!load(), 'nothing kept, yet something was loaded');
-    newGame(); deleteSlot(slot);
+    unbegunHouse();
+    assert(G && G.day === 1 && slot === 1 && !Object.keys(mem).length, 'the house behind the main menu is kept before it is begun: ' + Object.keys(mem));
     G = null; assert(!load() && !slotInfo(1), 'a house that was never begun was found again');
-    newGame(); deleteSlot(slot); save();
+    unbegunHouse(); save();
     G = null; assert(load() && G.day === 1 && slot === 1, 'a house begun from the main menu is not kept');
+  });
+});
+
+// A campaign that will not open (its upgrade throws: a script of the game has not arrived, or the save is one the
+// upgrade cannot read) stays in its slot as it was kept. Start-up used to found the menu's house in that slot and
+// delete it, backup and all.
+test('saves: a campaign that cannot be opened is left exactly as it is kept, with its backup, and nothing is founded or saved over it', () => {
+  const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
+  assert(/const kept = load\(\);\s+if \(!kept\) unbegunHouse\(\);\s+try \{ render\(\); \} catch \(e\) \{ console\.error\(e\); \}[^\n]*\n\s+titleShow\(/.test(boot) && !main.includes('function unbegunHouse'), 'start-up founds the house behind the menu some way of its own, or shows no menu when the game cannot be drawn');
+  assert(main.includes('loadFailed && slotInfo(loadFailed)') && main.includes('if (titleScreen.fresh && slot) { titleEnd(); save(); intro(); return; }'), 'the main menu does not say that a campaign could not be opened, or begins a house where there is no room for one');
+  game()(function () {
+    const hush = console.error, upgrade = migrate, keys = () => Object.keys(mem).sort().join();
+    const broken = () => { migrate = () => { throw new Error('a script of the game did not arrive'); }; console.error = () => {}; }, mended = () => { migrate = upgrade; console.error = hush; };
+    try {
+      // a campaign in slot 2, the one last played, with a backup that is older than it
+      for (const k in mem) delete mem[k];
+      slot = 2; newGame(); G.day = 30; G.denarii = 777; save(); backupSlot(); G.day = 31; save();
+      const kept = mem[slotKey(2)], back = mem[slotKey(2) + '-backup'];
+      assert(kept && back && kept !== back && mem[CURRENT_KEY] === '2', 'the campaign was not kept to begin with');
+      const put = () => { for (const k in mem) delete mem[k]; mem[slotKey(2)] = kept; mem[slotKey(2) + '-backup'] = back; mem[CURRENT_KEY] = '2'; G = null; slot = 1; loadFailed = 0; };
+      const whole = what => assert(mem[slotKey(2)] === kept && mem[slotKey(2) + '-backup'] === back, what);
+
+      // start-up when its upgrade throws: nothing is loaded, and the house founded behind the menu touches nothing kept
+      put(); broken(); const before = keys();
+      assert(load() === false && loadFailed === 2 && G === null && slot === 1, 'a campaign whose upgrade failed was gone on with');
+      unbegunHouse();
+      whole('a campaign that could not be opened was changed or deleted at start-up');
+      assert(keys() === before && mem[CURRENT_KEY] === '2' && G && G.day === 1 && slot === 1, 'the house behind the menu left something behind, or does not stand in the first slot that holds nothing: ' + keys());
+      // the next time, with everything arrived, it is the campaign that opens
+      mended(); G = null; slot = 1;
+      assert(load() && slot === 2 && G.day === 31 && G.denarii === 777 && loadFailed === 0 && readSlot(2, true).day === 30, 'the campaign last played does not open the next time');
+
+      // the new house begun from the menu is kept in the empty slot it stands in, and the other is as it was
+      put(); broken(); load(); unbegunHouse(); save();
+      whole('beginning a new house wrote over the campaign that could not be opened');
+      assert(readSlot(1).day === 1 && slot === 1, 'the house begun from the menu was not kept');
+
+      // a slot that holds only a backup is not taken for an empty one
+      put(); mem[slotKey(1) + '-backup'] = back; broken(); load(); unbegunHouse(); save();
+      whole('the campaign that could not be opened was changed');
+      assert(slot === 3 && mem[slotKey(1) + '-backup'] === back && !mem[slotKey(1)] && readSlot(3).day === 1, 'the menu\'s house was founded over a backup: it stands in slot ' + slot);
+
+      // every slot in use: the house stands in none, and nothing of it can be kept until there is room
+      put(); for (const n of [1, 3, 4, 5]) mem[slotKey(n)] = kept;
+      broken(); const full = keys(); load(); unbegunHouse(); save(); backupSlot();
+      assert(slot === 0 && G.day === 1 && keys() === full && [1, 2, 3, 4, 5].every(n => mem[slotKey(n)] === kept) && mem[slotKey(2) + '-backup'] === back && mem[CURRENT_KEY] === '2', 'with every slot in use a campaign was written over: ' + keys());
+
+      // asked for from the saves, in the middle of another campaign: that campaign and its slot stay the ones in use
+      put(); mended(); assert(load() && slot === 2, 'the campaign does not open');
+      slot = 4; newGame(); G.day = 5; save();
+      const mine = G, two = mem[slotKey(2)]; broken();
+      assert(loadSlot(2) === false && G === mine && slot === 4 && loadFailed === 2, 'a campaign that would not open took the place of the one being played');
+      save();
+      assert(mem[slotKey(2)] === two && readSlot(4).day === 5 && mem[CURRENT_KEY] === '4', 'the campaign being played was saved over the one that would not open');
+      mended(); assert(loadSlot(2) && G.day === 31 && slot === 2 && loadFailed === 0, 'and it opens once it can be');
+    } finally { mended(); }
   });
 });
 

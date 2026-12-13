@@ -23,6 +23,7 @@ let slot = 1;
 // not that: the dealer brings more on the next games week, and a full purse will buy them.
 const houseEmpty = () => !G.roster.length && G.market.length > 0 && G.denarii < Math.min(...G.market.map(m => m.price));
 function save() {
+  if (!slot) return;      // (a house that stands in no slot: unbegunHouse)
   try {
     G.savedAt = Date.now();
     localStorage.setItem(slotKey(slot), JSON.stringify(G));
@@ -50,11 +51,18 @@ function slotInfo(n, backup) {
     size: JSON.stringify(d).length };
 }
 
+// Which campaign could not be opened, if one could not: the main menu says so.
+let loadFailed = 0;
+// A campaign is opened: upgraded to the game as it is now, and kept again. One whose upgrade fails (a script of the
+// game that has not arrived, or a save the upgrade cannot read) is not gone on with: the game and the slot in use go
+// back to what they were, so that nothing is saved over it, and it stays in its slot exactly as it was kept.
 function loadSlot(n, backup) {
   const d = readSlot(n, backup);
   if (!d) return false;
-  G = d; slot = n;
-  migrate();
+  const was = G, wasSlot = slot;
+  try { G = d; slot = n; migrate(); }
+  catch (e) { G = was; slot = wasSlot; loadFailed = n; if (typeof console !== 'undefined') console.error(e); return false; }
+  if (loadFailed === n) loadFailed = 0;
   save();
   return true;
 }
@@ -70,6 +78,21 @@ function load() {
     return n ? loadSlot(n) : false;
   } catch (e) { return false; }
 }
+// With no campaign to show, a house is founded only so that there is something behind the main menu: it is kept
+// nowhere until it is begun. It stands in a slot that holds nothing, not even a backup, so that beginning it can never
+// write over a campaign that is kept, whether or not that one could be opened; with no such slot it stands in none
+// (slot 0, which save does not write). Which campaign was last played is left as it was, to be tried again next time.
+function unbegunHouse() {
+  let cur = null, free = 0;
+  try {
+    cur = localStorage.getItem(CURRENT_KEY);
+    for (let n = SLOT_COUNT; n >= 1; n--) if (localStorage.getItem(slotKey(n)) === null && localStorage.getItem(slotKey(n) + '-backup') === null) free = n;
+  } catch (e) { free = 1; }      // (nothing can be kept at all: nothing can be written over either)
+  slot = free;
+  newGame();
+  if (free) deleteSlot(free);
+  try { if (cur === null) localStorage.removeItem(CURRENT_KEY); else localStorage.setItem(CURRENT_KEY, cur); } catch (e) { /* unavailable */ }
+}
 
 // A name of your own for a save, so five campaigns can be told apart.
 function nameSlot(n, label) {
@@ -81,7 +104,7 @@ function nameSlot(n, label) {
   try { localStorage.setItem(slotKey(n), JSON.stringify(d)); return true; } catch (e) { return false; }
 }
 function copyToSlot(n) { try { localStorage.setItem(slotKey(n), JSON.stringify(G)); return true; } catch (e) { return false; } }
-function backupSlot() { try { localStorage.setItem(slotKey(slot) + '-backup', JSON.stringify(G)); } catch (e) { /* full */ } }
+function backupSlot() { if (!slot) return; try { localStorage.setItem(slotKey(slot) + '-backup', JSON.stringify(G)); } catch (e) { /* full */ } }
 function deleteSlot(n) { try { localStorage.removeItem(slotKey(n)); localStorage.removeItem(slotKey(n) + '-backup'); } catch (e) { /* unavailable */ } }
 
 // Puts a save file's contents into a slot. Returns an error message, or null if it worked.

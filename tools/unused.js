@@ -20,8 +20,6 @@ const fs = require('fs'), path = require('path');
 
 const KEPT = {
   packText: 'the tests write a house code with it; the game only reads them (unpackText)',
-  placeWord: 'word of a place can be bought by the rules already, and the tests buy it; nobody in the town sells it until the chart of a place is built',
-  placeWordCost: 'the price of that word: see placeWord',
 };
 
 const root = path.join(__dirname, '..');

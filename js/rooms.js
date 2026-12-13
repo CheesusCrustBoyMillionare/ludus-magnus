@@ -130,17 +130,19 @@ const ROOM_GLYPH = {
 };
 const ROOM_WORD = { mouth: 'the way in', fight: 'a fight', find: 'something to be found', choice: 'something to be decided', hazard: 'a danger of the place', rest: 'somewhere to rest', quiet: 'nothing', heart: 'the heart of it', unknown: 'not known' };
 // The family's chart of the place (placeChart, in wilds.js), drawn: what has been seen of it, the way the column came,
-// and the openings before it that lead off the edge of what is known.
-function roomChartHtml(C) {
+// and the openings before it that lead off the edge of what is known. Told is for a place the column is not in, as it
+// was told in town (placeChartOf): nothing on it is walked, and nobody stands in it.
+function roomChartHtml(C, told) {
   const here = C.nodes.find(n => n.here), last = Math.max(...C.nodes.map(n => n.col)), wide = 48 + (last + (C.stubs.length ? 1 : 0)) * 48, X = c => 24 + c * 48, Y = r => 60 + r * 38, at = i => C.nodes.find(n => n.i === i);
   const word = n => ROOM_WORD[n.kind || 'unknown'] + (n.strength ? `, strength ${n.strength}` : '');
   const ways = C.ways.map(w => { const a = at(w.a), b = at(w.b); return `<line class="rway${w.walked ? ' walked' : ''}" x1="${X(a.col)}" y1="${Y(a.row)}" x2="${X(b.col)}" y2="${Y(b.row)}"/>`; }).join('');
   const stubs = C.stubs.map((st, q) => { const dy = (q - (C.stubs.length - 1) / 2) * 22, x = X(here.col), y = Y(here.row); return `<g class="rstub"><title>${st.name}: not known</title><line x1="${x}" y1="${y}" x2="${x + 34}" y2="${y + dy}"/><text x="${x + 41}" y="${y + dy + 4}">?</text></g>`; }).join('');
-  const nodes = C.nodes.map(n => `<g class="rnode k-${n.kind || 'unknown'}${n.here ? ' here' : ''}${n.walked ? ' walked' : ''}${n.done ? ' done' : ''}" transform="translate(${X(n.col)} ${Y(n.row)})"><title>${n.here ? 'You are here: ' : ''}${word(n)}</title><circle r="${n.kind === 'heart' ? 12 : 10}"/>${ROOM_GLYPH[n.kind || 'unknown']}${n.strength ? `<text class="rstr" y="22">${n.strength}</text>` : ''}</g>`).join('');
+  const nodes = C.nodes.map(n => `<g class="rnode k-${n.kind || 'unknown'}${told ? '' : `${n.here ? ' here' : ''}${n.walked ? ' walked' : ''}${n.done ? ' done' : ''}`}" transform="translate(${X(n.col)} ${Y(n.row)})"><title>${n.here && !told ? 'You are here: ' : ''}${word(n)}</title><circle r="${n.kind === 'heart' ? 12 : 10}"/>${ROOM_GLYPH[n.kind || 'unknown']}${n.strength ? `<text class="rstr" y="22">${n.strength}</text>` : ''}</g>`).join('');
   const ahead = C.ways.filter(w => w.a === here.i).map(w => word(at(w.b))).concat(C.stubs.map(() => 'not known'));
-  const words = `Your chart of the place: ${C.nodes.length} ${C.nodes.length === 1 ? 'room' : 'rooms'} on it. You stand at ${word(here)}.${ahead.length ? ` Ahead: ${ahead.join('; ')}.` : ''}`;
+  const words = told ? `The place as it was told to you: ${C.nodes.length} rooms. After the way in: ${C.nodes.filter(n => !n.here).map(word).join('; ')}.`
+    : `Your chart of the place: ${C.nodes.length} ${C.nodes.length === 1 ? 'room' : 'rooms'} on it. You stand at ${word(here)}.${ahead.length ? ` Ahead: ${ahead.join('; ')}.` : ''}`;
   const kinds = Object.keys(ROOM_GLYPH).filter(k => C.nodes.some(n => (n.kind || 'unknown') === k));
-  return `<div class="rchart"><span class="gl">Your chart of it</span><svg viewBox="0 0 ${wide} 124" style="width:${Math.round(wide * 1.15)}px" role="img" aria-label="${words}">${ways}${stubs}${nodes}</svg>
+  return `<div class="rchart"><span class="gl">${told ? 'As he drew it' : 'Your chart of it'}</span><svg viewBox="0 0 ${wide} 124" style="width:${Math.round(wide * 1.15)}px" role="img" aria-label="${words}">${ways}${stubs}${nodes}</svg>
     <div class="rkey">${kinds.map(k => `<span><svg viewBox="-9 -9 18 18" class="rnode k-${k}" aria-hidden="true">${ROOM_GLYPH[k]}</svg>${ROOM_WORD[k]}</span>`).join('')}</div></div>`;
 }
 
