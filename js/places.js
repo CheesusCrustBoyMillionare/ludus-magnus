@@ -24,7 +24,7 @@ const placeLit = {};      // each place's lamps, hearths and shafts of daylight,
 const RAR_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b545', '#f0705e'];
 const PLACE_TIPS = {
   market: 'The slave market. The men on the block are for sale this week. The pen holds any man the dealer is keeping for you, and a man on a gold platform is the prize lot, sold by auction.',
-  smith: 'The forge. The pieces hanging on the wall are what the smith has for sale, coloured by grade. Your armourer works at the bench, and a piece you have commissioned waits under a cloth.',
+  smith: 'The forge. The pieces hanging on the board are what the smith has for sale, each as the list shows it, with a tag in the colour of its grade. Your armourer works at the bench, and a piece you have commissioned waits under a cloth.',
   arena: 'The arena, seen from the street. While it is shut the gates are barred, the flags furled and the bookmakers gone. It grows with your fame: first a log fence round the pits, then arches of timber, then stone, and finally the Emperor\'s purple down its walls. On games weeks the town queues at its gates. The statue is the champion, the wreaths are your festival crowns, and the bookmakers keep their board by the wall.',
   contracts: 'The forum. Each tablet on the board is an offer of work, and a gold one asks for you by name. The carriers tie their mules at the rail on the corner, and the packs by the road belong to your men who are away.',
   patrons: 'The temple. The three fires burn as high as each patron\'s favour. Your own shrine stands to the right of the steps.',
@@ -426,10 +426,28 @@ const townsman = i => ({ tunic: TOWN_TUNICS[i % 9], skin: TOWN_SKINS[i % 4], hai
 // the door is on, goes to whatever is being read in the list beside the picture, and points it out; with nothing of
 // the place's chosen, he waits where a visitor would. Sent somewhere else (vil.leaving, see village.js) he goes back to the door at a good pace, and only then comes out on the map of the town. For each place: where he comes in, the line he walks, where he
 // waits, and (point) what he should be pointing at just now: { x, y } of the thing, and frame: [w, h] to ring it.
+// One piece of the smith's stock as the list beside the picture draws it (drawItemArt, in art.js), its corner at x, y:
+// 32 dots square. It is drawn once, on a sheet of its own at the picture's scale, and set down from that at every frame.
+// (Nothing, and false, where there is no page to make a sheet on.)
+const forgeSheets = new Map();
+function forgeArt(ctx, it, x, y) {
+  if (typeof drawItemArt !== 'function' || typeof document === 'undefined' || !ctx.getTransform) return false;
+  const k = Math.round(ctx.getTransform().a) || 1, key = [k, it.slot, it.r, it.cls || '', it.fit || '', it.mw ? 1 : 0, it.relic || '', it.id || 0].join(':');
+  let sheet = forgeSheets.get(key);
+  if (!sheet) {
+    if (forgeSheets.size > 80) forgeSheets.clear();      // (stock long sold)
+    sheet = document.createElement('canvas'); sheet.width = sheet.height = 32 * k;
+    const c = sheet.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingEnabled = false;
+    drawItemArt(c, it.slot, it.r, it.cls, { fit: it.fit || '', mw: !!it.mw, relic: it.relic || '', seed: it.id || 0 });
+    forgeSheets.set(key, sheet);
+  }
+  ctx.drawImage(sheet, x, y, 32, 32);
+  return true;
+}
 const sceneGuests = {};
 const GUEST = {
   smith: () => { const stock = G.smith.stock.slice(0, 12), i = stock.findIndex(it => it.id === ui.isel);
-    return { door: 568, y: 160, wait: 524, point: i >= 0 ? { x: 308 + (i % 6) * 40, y: 62 + Math.floor(i / 6) * 52, frame: [26, 43] } : null }; },
+    return { door: 568, y: 160, wait: 524, point: i >= 0 ? { x: 308 + (i % 6) * 40, y: 57 + Math.floor(i / 6) * 38, frame: [36, 38] } : null }; },
   contracts: () => { const offers = (G.contracts || []).slice(0, 8), i = offers.findIndex(c => c.id === ui.csel);
     return { door: 20, y: 150, wait: 150, point: i >= 0 ? { x: 221 + (i % 4) * 34, y: 87 + Math.floor(i / 4) * 21 } : null }; },
   market: () => { const men = (G.market || []).slice(0, 6), i = men.findIndex(m => m.id === ui.msel);
@@ -616,36 +634,40 @@ const PLACE_SCENES = {
   // ---- the forge: fire, anvil, and the smith's real stock on the wall ----
   smith: { indoor: true, floor: 140, draw(E) {
     const { R, T } = E, lv = G.smith.level;
-    E.fire(76, 116, 96); E.shaft([[552, 140], [590, 140], [590, 188], [478, 188]]);
+    E.fire(76, 116, 124); E.shaft([[552, 140], [590, 140], [590, 188], [478, 188]]);
     R(0, 0, 590, 140, '#3a3430'); for (let r = 0; r < 14; r++) { R(0, r * 10 + 9, 590, 1, '#2a2522'); for (let x = (r % 2) * 14; x < 590; x += 28) R(x, r * 10, 1, 9, '#2a2522'); }
     E.floor(140, '#4a3f36', '#3a312a', 'flags'); for (let i = 0; i < 30; i++) R((i * 89) % 588, 146 + (i * 37) % 42, 3, 1, '#2e2722');      // stone flags, black with scale and coal dust
     // the hearth, its hood, and the fire
     R(24, 84, 104, 56, '#6b5a4c'); R(24, 84, 104, 3, '#85735f'); for (let i = 0; i < 5; i++) R(24, 96 + i * 10, 104, 1, '#55473b');
     for (let q = 0; q < 5; q++) R(30 - q * 4, 4 + q * 5, 92 + q * 8, 6, 'rgba(0,0,0,.07)');      // soot up the wall over the hood
     R(40, 30, 72, 54, '#2a2420'); R(40, 30, 3, 54, '#3a332e'); R(34, 76, 84, 8, '#3a322c'); R(34, 76, 84, 1, '#4a423a'); R(44, 100, 64, 30, '#170f0b');
-    const glow = 0.6 + 0.4 * Math.sin(T * 7);
+    const glow = 0.6 + 0.4 * Math.sin(T * 7), flick = 0.72 + 0.28 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.1 * Math.sin(T * 23);      // (flick: the fire's light on the room, never twice the same)
     R(48, 118, 56, 12, `rgba(255,${Math.round(110 + 70 * glow)},40,.9)`); for (let i = 0; i < 6; i++) E.flame(54 + i * 9, 122, 8 + ((i * 7 + Math.floor(T * 6)) % 5), i % 2 ? '#e2702a' : '#f08a3a');
     R(132, 110, 22, 16, '#6b4526'); R(132, 110, 22, 2, '#8a6230'); R(150, 116, 12, 3, '#3a2a1c');       // bellows
+    for (let i = 0; i < 9; i++) { const p = (T * 0.22 + i / 9) % 1, ex = 52 + (i * 13) % 48 + Math.sin(p * 7 + i) * 4 + p * 14, ey = 116 - p * (40 + (i % 3) * 16); E.ctx().globalAlpha = (1 - p) * 0.9; R(ex, ey, 1, 1, i % 3 ? '#ffb060' : '#ffe9a0'); } E.ctx().globalAlpha = 1;      // embers going up out of it
+    // a small barred window over the tools, for the day to come in at
+    R(138, 22, 30, 26, '#241a14'); R(140, 24, 26, 22, E.night > 0.6 ? '#1a2234' : '#9fc4dc'); R(140, 24, 26, 3, E.night > 0.6 ? '#141a28' : '#c4dcea'); for (let x = 146; x < 166; x += 7) R(x, 24, 1, 22, '#3a2a1c'); R(136, 48, 34, 2, '#55402a');
     // the anvil, and the smith at it
     const sw = (T * 1.5) % 1;
     R(200, 126, 26, 5, '#5a5e64'); R(196, 124, 34, 3, '#7d8288'); R(206, 131, 14, 10, '#44484d'); R(202, 141, 22, 3, '#2e3135');
     R(208, 121, 12, 3, sw > 0.5 ? '#ffb060' : '#ff8a3a');
+    R(196, 124, 2, 3, `rgba(255,170,90,${(0.5 * flick).toFixed(2)})`); R(200, 127, 1, 4, `rgba(255,150,70,${(0.4 * flick).toFixed(2)})`); R(206, 132, 1, 9, `rgba(255,140,60,${(0.3 * flick).toFixed(2)})`);      // the fire on the side of the anvil that faces it
+    { const c2 = E.ctx(); c2.globalCompositeOperation = 'lighter'; const hot = sw > 0.5 && sw < 0.7 ? 0.09 : 0.035; for (let q = 0; q < 4; q++) R(206 - q * 3, 120 - q * 2, 16 + q * 6, 5 + q * 3, `rgba(255,140,50,${hot.toFixed(2)})`); c2.globalCompositeOperation = 'source-over'; }      // and the heat of the piece on it, brighter under the hammer
     E.P(190, 152, 1, { tunic: '#5a4a3a', apron: '#3a2a1c', hair: '#2a1c14', skin: '#c9966c', item: 'hammer', swing: sw });
     if (sw > 0.5 && sw < 0.64) for (let i = 0; i < 6; i++) R(214 + Math.cos(i * 1.1) * (sw - 0.5) * 90, 120 - Math.abs(Math.sin(i * 1.7)) * (sw - 0.5) * 80, 1, 1, '#ffe9a0');
     R(250, 124, 20, 18, '#6b4f2c'); R(250, 124, 20, 2, '#5aa0d0'); R(250, 132, 20, 1, '#4a3520');         // the quenching tub, steaming
     for (let i = 0; i < 3; i++) { const p = (T * 0.4 + i / 3) % 1; E.ctx().globalAlpha = 0.4 * (1 - p); R(256 + Math.sin(p * 5 + i) * 3, 122 - p * 22, 4 + Math.round(p * 3), 3, '#d8d4cc'); } E.ctx().globalAlpha = 1;
-    // the wall: every piece he has to sell, each on its peg, ringed in the colour of its grade
-    R(296, 40, 250, 3, '#6b4f2c'); R(296, 92, 250, 3, '#6b4f2c');
-    const stock = G.smith.stock.slice(0, 12);
+    // the wall: a board of planks, and on it every piece he has to sell, drawn as the list beside the picture draws it
+    // (forgeArt), each on its peg with a tag under it in the colour of its grade
+    const stock = G.smith.stock.slice(0, 12), bh = stock.length > 6 ? 80 : 42;      // (the board: as tall as the rows he has to hang)
+    R(286, 32, 260, bh + 4, '#2a1e16'); R(288, 34, 256, bh, '#46362a'); for (let x = 288; x < 544; x += 16) R(x, 34, 1, bh, '#3a2c22'); R(288, 34, 256, 2, '#5a4634'); for (let y = 73; y < 34 + bh; y += 39) R(288, y, 256, 2, '#33261c');
     stock.forEach((it, i) => {
-      const x = 308 + (i % 6) * 40, y = 48 + Math.floor(i / 6) * 52, c = RAR_COL[it.r];
-      R(x - 1, y - 4, 2, 4, '#8a6a3a');
-      if (it.slot === 'weapon') { R(x - 1, y, 2, 26, '#c1c7cc'); R(x, y, 1, 26, '#eef2f5'); R(x - 4, y + 26, 8, 2, c); R(x - 1, y + 28, 2, 6, '#6b4526'); }
-      else if (it.slot === 'head') { R(x - 6, y + 4, 12, 10, c); R(x - 6, y + 4, 12, 2, shade(c, 1.3)); R(x - 4, y + 10, 8, 3, '#1c1310'); R(x - 1, y, 2, 5, '#a8342a'); }
-      else if (it.slot === 'chest') { R(x - 7, y + 2, 14, 18, c); R(x - 7, y + 2, 14, 2, shade(c, 1.3)); R(x - 1, y + 4, 2, 14, shade(c, 0.7)); R(x - 9, y + 2, 3, 6, shade(c, 0.85)); R(x + 6, y + 2, 3, 6, shade(c, 0.85)); }
-      else { R(x - 5, y + 4, 4, 16, c); R(x + 1, y + 4, 4, 16, c); R(x - 5, y + 4, 4, 2, shade(c, 1.3)); R(x + 1, y + 4, 4, 2, shade(c, 1.3)); }
+      const x = 308 + (i % 6) * 40, y = 40 + Math.floor(i / 6) * 38, c = RAR_COL[it.r];
+      R(x - 1, y - 3, 2, 3, '#8a6a3a');
+      if (!forgeArt(E.ctx(), it, x - 16, y)) { R(x - 8, y + 6, 16, 20, c); R(x - 8, y + 6, 16, 2, shade(c, 1.3)); }      // (where there is no page to draw it on: a block of its colour)
+      R(x - 3, y + 30, 6, 3, c); R(x - 3, y + 30, 6, 1, shade(c, 1.3));
     });
-    E.sign(420, 34, stock.length ? `${G.smith.stock.length} PIECE${G.smith.stock.length === 1 ? '' : 'S'} FOR SALE` : 'SOLD OUT');
+    E.sign(416, 30, stock.length ? `${G.smith.stock.length} PIECE${G.smith.stock.length === 1 ? '' : 'S'} FOR SALE` : 'SOLD OUT');
     R(552, 60, 34, 80, '#e8dcc0'); R(552, 60, 34, 80, 'rgba(255,240,200,.25)'); R(550, 58, 38, 3, '#6b4f2c'); R(550, 58, 3, 82, '#6b4f2c');      // the door, and daylight
     // tools on the wall by the hearth, a boy at the bellows, coal, a bench, and your own spare pieces in a crate by the door
     R(136, 58, 34, 2, '#6b4f2c'); for (let i = 0; i < 5; i++) { const tx = 140 + i * 6; R(tx, 60, 1, 14 + (i % 2) * 4, '#7d8288'); R(tx - 1, 60 + 14 + (i % 2) * 4, 3, 3, i % 2 ? '#5a5e64' : '#8d9094'); }
@@ -658,7 +680,7 @@ const PLACE_SCENES = {
     R(500, 128, 40, 16, '#7a5a34'); R(500, 128, 40, 2, '#94703f'); for (let x = 506; x < 540; x += 8) R(x, 130, 1, 14, '#5e4426');
     for (let i = 0; i < spare; i++) { R(504 + i * 4, 118 - (i % 2) * 3, 2, 10, i % 3 ? '#c1c7cc' : '#b98a34'); R(503 + i * 4, 127 - (i % 2) * 3, 4, 1, '#6b4526'); }
     if (spare) E.sign(520, 112, `YOUR RACKS: ${G.armoury.length}`);
-    E.ctx().globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) R(40 + i * 10, 141, 150 - i * 30, 8 - i, `rgba(255,150,60,${(0.035 * glow).toFixed(3)})`); E.ctx().globalCompositeOperation = 'source-over';      // firelight across the floor
+    E.ctx().globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) R(14 + i * 14, 141 + i, 264 - i * 38, 13 - i, `rgba(255,150,60,${(0.045 * flick).toFixed(3)})`); E.ctx().globalCompositeOperation = 'source-over';      // firelight across the floor, moving as the fire moves
     // beams, posts and what hangs from them
     R(0, 0, 590, 6, '#241a14'); R(0, 6, 590, 1, '#3a2a1c'); E.at(140, () => { for (const x of [182, 288]) { R(x, 6, 5, 134, '#3a2a1c'); R(x, 6, 1, 134, '#55402a'); R(x - 4, 6, 13, 4, '#3a2a1c'); } });      // (the posts behind whoever is at work in front of them)
     for (let i = 0; i < 3; i++) { const hx = 204 + i * 26, hy = 62 + (i % 2) * 6; R(hx, hy, 2, 9, '#7d8288'); R(hx + 8, hy, 2, 9, '#7d8288'); R(hx, hy, 10, 2, '#8d9094'); R(hx + 4, hy - 4, 2, 4, '#6b4f2c'); }      // horseshoes
@@ -674,16 +696,27 @@ const PLACE_SCENES = {
     if (G.staff.faber) {
       const sw2 = (T * 1.1 + 0.4) % 1;
       E.P(372, 152, 1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c', item: 'hammer', swing: sw2 });
-      E.sign(372, 174, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`, G.staff.faber.skill >= 3);
+      E.sign(356, 176, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`, G.staff.faber.skill >= 3);
     } else if ((G.hires || []).some(h => h.role === 'faber')) {
-      E.P(528, 156, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(520, 176, 'AN ARMOURER SEEKS A PLACE', true);
+      E.P(528, 156, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(540, 176, 'AN ARMOURER SEEKS A PLACE', true);
     }
     // a commission, under its cloth until the next games
     if (G.smith.order) { R(268, 106, 16, 3, '#6b4f2c'); R(274, 109, 4, 15, '#5e4426'); R(266, 96, 20, 10, '#a8261c'); R(266, 96, 20, 2, '#d0463a'); R(268, 106, 3, 3, '#a8261c'); R(281, 106, 3, 4, '#a8261c'); E.sign(276, 92, 'YOUR COMMISSION', true); }
     // ingots stacked by the wall, and a barrel of quenching oil
     for (let i = 0; i < 3 + lv * 2; i++) R(300 + (i % 4) * 9 + (Math.floor(i / 4) % 2) * 4, 136 - Math.floor(i / 4) * 4, 8, 3, i % 3 ? '#8d9094' : '#b98a34');
     E.barrel(468, 144); E.barrel(480, 146);
-    E.lamp(280, 76); E.lamp(540, 44);
+    E.lamp(280, 76);
+    // on the floor nearer you: spears in a rack, shields leaning on a rail, and a harness on its stand
+    E.at(184, () => { R(298, 150, 30, 2, '#5e4426'); R(298, 176, 30, 2, '#5e4426'); R(299, 150, 2, 34, '#4a3520'); R(325, 150, 2, 34, '#4a3520'); for (let i = 0; i < 4; i++) { const x = 304 + i * 6; R(x, 124 - (i % 2) * 4, 1, 58 + (i % 2) * 4, '#8a6a3a'); R(x - 1, 118 - (i % 2) * 4, 3, 6, '#c1c7cc'); R(x, 116 - (i % 2) * 4, 1, 2, '#eef2f5'); } R(298, 184, 30, 1, 'rgba(0,0,0,.25)'); });
+    E.at(186, () => { R(414, 168, 44, 2, '#5e4426'); R(416, 168, 2, 18, '#4a3520'); R(454, 168, 2, 18, '#4a3520');
+      R(420, 156, 11, 28, '#a8261c'); R(420, 156, 11, 1, '#d0463a'); R(420, 156, 1, 28, '#d0463a'); R(430, 156, 1, 28, '#7a1a14'); R(424, 168, 3, 4, '#dcae48'); R(425, 162, 1, 16, '#dcae48');
+      R(433, 160, 10, 24, '#2f5f9a'); R(433, 160, 10, 1, '#4a80c0'); R(442, 160, 1, 24, '#1f4270'); R(437, 170, 2, 3, '#c1c7cc');
+      R(445, 168, 8, 16, '#b98a34'); R(443, 170, 12, 12, '#b98a34'); R(445, 168, 8, 1, '#dcae48'); R(448, 174, 2, 3, '#6b4526'); R(414, 186, 44, 1, 'rgba(0,0,0,.25)'); });
+    E.at(184, () => { const x = 470; R(x - 7, 182, 16, 2, '#3a2a1c'); R(x, 150, 2, 32, '#5e4426'); R(x - 9, 156, 20, 2, '#5e4426');
+      R(x - 7, 156, 16, 15, '#b98a34'); R(x - 7, 156, 16, 2, '#dcae48'); R(x, 158, 2, 11, '#8a6a2a'); R(x - 7, 156, 2, 15, '#dcae48'); R(x + 7, 156, 2, 15, '#8a6a2a'); for (let i = 0; i < 4; i++) R(x - 7 + i * 4, 171, 3, 5, i % 2 ? '#6b4526' : '#7a5230');
+      R(x - 4, 143, 10, 8, '#b98a34'); R(x - 4, 143, 10, 2, '#dcae48'); R(x - 4, 149, 2, 4, '#8a6a2a'); R(x - 2, 147, 6, 1, '#1c1310'); R(x - 1, 138, 4, 5, '#a8261c'); R(x - 1, 138, 4, 1, '#d0463a'); R(x - 7, 184, 16, 1, 'rgba(0,0,0,.25)'); });
+    // the far end of the room is out of the fire's reach: cooler, and a little darker
+    for (let i = 0; i < 8; i++) R(330 + i * 30, 0, 260 - i * 30, 190, 'rgba(60,80,125,.022)');
   } },
 
   // ---- the arena, from the street ----
