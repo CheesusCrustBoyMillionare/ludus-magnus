@@ -573,6 +573,10 @@ const PLACE_SCENES = {
     E.brick(0, 66, 590, 54, '#bfa87c'); R(0, 114, 590, 6, '#b39c70');
     for (const x of [186, 300, 414]) { R(x, 94, 14, 26, '#3a2416'); R(x - 2, 91, 18, 3, '#8a6a3a'); R(x + 6, 94, 1, 26, '#5a3c20'); R(x + 10, 106, 1, 2, '#c9a21e'); }      // doors along the back of the square
     for (let x = 10; x < 590; x += 58) { E.tiles(x - 6, 54, 50, 8); R(x + 8, 78, 8, 12, '#3a2a1c'); R(x + 28, 78, 8, 12, '#3a2a1c'); R(x + 8, 78, 8, 1, '#8a6a3a'); R(x + 28, 78, 8, 1, '#8a6a3a'); }
+    // the light on the wall: the sun on the top courses of it and the foot of it in shade by day; after dark a window here and there is lit
+    const day = E.night < 0.5 ? (E.sky.sun ? 1 : 0.5) * (1 - (E.wx.over || 0) * 0.6) : 0, dark = E.night > 0.4;
+    if (day) { R(0, 64, 590, 8, `rgba(255,240,200,${(0.1 * day).toFixed(3)})`); R(0, 104, 590, 16, `rgba(40,24,8,${(0.07 * day).toFixed(3)})`); R(0, 112, 590, 8, `rgba(40,24,8,${(0.07 * day).toFixed(3)})`); }
+    if (dark) for (const x of [68, 126, 242, 416, 532]) { R(x + 8, 79, 8, 11, '#e8b060'); R(x + 8, 79, 8, 3, '#ffd88a'); R(x + 11, 79, 1, 11, '#8a5a2a'); E.glow(x + 12, 84, 12); }
     E.paving(120, '#cdae78', '#bf9f6a'); E.shade(0, 120, 590);
     for (let x = 34; x < 590; x += 116) { R(x, 70, 1, 8, '#6b573c'); R(x + 40, 70, 1, 8, '#6b573c'); R(x, 72, 41, 1, '#8a7a5a'); for (let q = 0; q < 5 && (E.wx.rain || 0) < 0.15 && (E.wx.snow || 0) < 0.15 && E.night < 0.6; q++) sceneCloth(E.ctx(), x + 4 + q * 8, 73, 5, 5 + (q % 2), ['#e8dcc0', '#b85a48', '#8fa8c8', '#e8dcc0', '#c9a21e'][q], sceneSwing(T, x + q * 8, E.wx.gust || 0, 0.8), 73); }      // washing, strung between the windows, and blown about when there is a wind; taken in for rain, for snow and for the night
     const stall = (x, c, goods) => {
@@ -581,6 +585,7 @@ const PLACE_SCENES = {
         for (let i = 0; i < 8; i++) { const lift = g > 0.02 ? Math.round(Math.sin(T * 7 - i * 0.9 + x * 0.1) * g * 1.5) : 0; R(x - 4 + i * 9, 80, 9, 9 + lift, i % 2 ? '#f1ead8' : c); R(x - 4 + i * 9, 89 + lift, 9, 2, shade(c, 0.7)); } }
       R(x - 2, 118, 68, 14, '#8a6a3a'); R(x - 2, 118, 68, 2, '#a8834a');
       goods(x);
+      if (day) { R(x, 91, 62, 27, `rgba(40,24,8,${(0.22 * day).toFixed(3)})`); R(x - 2, 118, 68, 14, `rgba(40,24,8,${(0.12 * day).toFixed(3)})`); E.shade(x - 4, 132, 72); }      // the awning's shade on the goods under it, and the stall's on the ground
     };
     stall(22, '#b93a2e', x => { for (let i = 0; i < 5; i++) E.amphora(x + 8 + i * 12, 118, i % 2 ? '#b8703c' : '#c98a4a'); });
     stall(452, '#2f6db8', x => { for (let i = 0; i < 6; i++) { R(x + 4 + i * 10, 112, 8, 6, ['#c23b2e', '#e3b04a', '#3f7a5a', '#7a2a8a'][i % 4]); R(x + 4 + i * 10, 112, 8, 1, '#f1ead8'); } });
@@ -594,7 +599,11 @@ const PLACE_SCENES = {
     for (let q = 0; q < 3; q++) { R(178 + q * 6, 127 + q * 6, 18 - q * 6, 6, '#a18b64'); R(178 + q * 6, 127 + q * 6, 18 - q * 6, 1, '#dccba2'); R(178 + q * 6, 132 + q * 6, 18 - q * 6, 1, '#7d6a48'); }      // the steps
     for (const x of [196, 394]) { R(x, 62, 3, 62, '#6b4f2c'); R(x, 62, 1, 62, '#8a6a3a'); }
     { const g = E.wx.gust || 0; for (let i = 0; i < 14; i++) { const lift = g > 0.02 ? Math.round(Math.sin(T * 7 - i * 0.9) * g * 1.5) : 0; R(190 + i * 15, 58, 15, 7 + lift, i % 2 ? '#f1ead8' : '#8a2a3a'); R(190 + i * 15, 65 + lift, 15, 2, i % 2 ? '#c9c0aa' : '#5e1c28'); } R(190, 58, 210, 1, '#6b4f2c'); }
-    R(199, 67, 195, 55, 'rgba(40,24,10,.16)'); R(199, 67, 195, 6, 'rgba(40,24,10,.12)');      // the shade of the awning on the wall behind them
+    if (day) { R(199, 67, 195, 55, `rgba(40,24,10,${(0.24 * day).toFixed(3)})`); R(199, 67, 195, 6, `rgba(40,24,10,${(0.12 * day).toFixed(3)})`); R(194, 122, 204, 3, `rgba(40,24,10,${(0.12 * day).toFixed(3)})`); E.shade(190, 145, 214); }      // the shade of the awning on the wall behind them and on the stone they stand on, and the block's on the ground
+    // a torch on each post of the awning, and a brazier by the clerk's table: lit when the light goes
+    for (const x of [192, 399]) { R(x, 92, 3, 2, '#3a2a1c'); R(x + 1, 86, 1, 8, '#5e4426'); R(x, 85, 3, 2, '#2a1c14'); if (dark) { E.flame(x + 1, 85, 6, '#f08a3a'); E.lamp(x + 1, 82, 124); } }
+    E.at(152, () => { R(441, 150, 12, 2, 'rgba(0,0,0,.22)'); R(443, 138, 1, 13, '#3a342e'); R(450, 138, 1, 13, '#3a342e'); R(446, 140, 2, 11, '#2a2420'); R(440, 134, 14, 4, '#4a423a'); R(440, 134, 14, 1, '#6a6058'); R(442, 133, 10, 1, dark ? '#ff9a4a' : '#7a2414'); for (let i = 0; i < 4; i++) R(442 + i * 3, 132, 2, 1, i % 2 ? '#2a1410' : dark ? '#ffb040' : '#5a1c12'); if (dark) E.flame(447, 132, 8, '#f08a3a'); });
+    if (dark) E.lamp(447, 128, 152);
     const men = (G.market || []).slice(0, 6), step = men.length > 4 ? 27 : 36;
     men.forEach((m, i) => {
       const x = 238 + i * step, on = typeof ui !== 'undefined' && m.id === ui.msel, y = 125 + (on ? 3 : 0), d = i % 2 ? -1 : 1;
@@ -617,7 +626,17 @@ const PLACE_SCENES = {
     E.P(140, 150, -1, { tunic: '#c9a21e', hair: '#6a4a2a' });
     E.stands(150); R(404, 132, 30, 4, '#6b4f2c'); R(407, 136, 3, 14, '#5e4426'); R(428, 136, 3, 14, '#5e4426'); R(410, 128, 10, 4, '#f1ead8'); for (let i = 0; i < 4; i++) R(422 + (i % 2) * 3, 130 - Math.floor(i / 2) * 2, 2, 2, '#e8b545'); E.stands();
     E.P(420, 152, -1, { tunic: '#e8dcc0', hair: '#8a8a8a', item: 'scroll' });
-    for (let i = 0, n = Math.min(5, (G.market || []).length + 1); i < n; i++) E.P(232 + i * 34, 166 + (i % 2) * 5, i % 2 ? -1 : 1, Object.assign(townsman(i + 6), { face: 'up' }));
+    // the buyers, in knots before the block and not in a row: three who are bidding, one or another of them with a hand
+    // up; two who talk it over between themselves; and the lanista of the house that likes you least, with his man behind him
+    { const n = Math.min(5, (G.market || []).length + 1), hand = (x, y, d, skin) => E.at(y, () => { R(x + d * 4 - (d < 0 ? 1 : 0), y - 38, 2, 9, skin); R(x + d * 4 - (d < 0 ? 2 : 0), y - 40, 3, 2, skin); });
+      const knot = [[236, 164, 1], [250, 170, 1], [224, 172, 1], [306, 166, 1], [322, 168, -1]];
+      for (let i = 0; i < n; i++) { const [x, y, d] = knot[i], o = townsman(i + 6), up = i < 3 && men.length && Math.floor(T * 0.5 + i * 0.37) % 3 === i;
+        E.P(x, y, d, Object.assign(o, { face: i < 3 ? 'up' : undefined })); if (up) hand(x, y, d, o.skin); }
+      if (men.length && (G.houses || []).length) { const H = G.houses.slice().sort((a, b) => (b.grudge || 0) - (a.grudge || 0))[0], hc = (houseDef(H.id) || {}).col || '#7a2a2a';
+        E.P(360, 168, -1, { tunic: hc, hair: '#2a1c14', skin: '#c9966c', face: 'up' }); E.at(168, () => { R(355, 141, 10, 2, '#e8dcc0'); R(355, 143, 2, 12, '#e8dcc0'); });      // (a cloak over his shoulder)
+        E.P(374, 172, -1, { tunic: shade(hc, 0.6), hair: '#1c1310', skin: '#8a5a3a', item: 'staff' }); } }
+    // and trade at the stalls: a woman choosing fruit, a man with a jar he has bought, one counting his coin at the cloth
+    E.P(126, 153, 1, { tunic: '#7a9a8a', hair: '#2a1c14', skin: '#e3b48f', item: 'basket' }); E.P(78, 153, -1, { tunic: '#8a6a9a', hair: '#6a4a2a', skin: '#c9966c', item: 'jar' }); E.P(470, 153, 1, { tunic: '#a8834a', hair: '#2a1c14', skin: '#d9a57c', item: 'bag' });
     E.stands(126); R(200, 119, 194, 1, '#c9b48a'); for (let x = 200; x < 396; x += 32) { R(x, 113, 2, 11, '#5e4426'); R(x, 113, 2, 1, '#8a6a3a'); } E.stands();      // a rope along the front of the block
     // the pen at the end of the square: men the dealer is keeping back for you
     { const kept = (G.market || []).filter(m => m.held || m.kept).length;
