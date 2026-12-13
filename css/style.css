@@ -2293,7 +2293,8 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
    No room left bare. The bar stood beside the pictures for the whole height of the window, and most of it was empty:
    now the pictures have the whole width, and the bar stands under them at the right, no taller than its buttons need.
    The picture is laid out as the picture of a place of the province is, and a little shorter: as wide as the window,
-   or as tall as leaves the screen under it the 392px a screen was set out for, and the bar beside the screen.
+   or as tall as leaves the screen under it the 392px a screen was set out for. The bar stands at the right for the
+   whole height of the window, beside the picture and the screen, and its figures are written to fill it.
    (In a window shorter than the game is drawn for there is nothing to give them, and no room under a picture for the
    bar: there everything stands as it did.)
    ===================================================================================== */
@@ -2330,14 +2331,27 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #app { padding: 4px 12px; gap: 0;
     --W: calc(min(var(--vw, 100vw), 1440px) - 24px);      /* the width between its edges */
     /* the picture: the width of the window, or as tall as leaves the screen its 392px (#landCanvas, by the same rule, leaves a little less) */
-    --ph: min((var(--W) - 6px) * 19 / 59, var(--vh, 100vh) - 410px);
+    --ph: min((var(--W) - 152px) * 19 / 59, var(--vh, 100vh) - 410px);      /* (152px: the bar, which stands beside it) */
     --pw: calc(var(--ph) * 59 / 19);
     --top: calc(var(--ph) + 10px); }      /* how far down the screen and the bar begin */
-  #app #yard, #app #village { width: var(--pw); }
-  #app #outbar { right: calc((100% - var(--pw)) / 2 + 6px); }
+  #app #yard, #app #village { right: 149px; width: var(--pw); }      /* (in the middle of what the bar leaves) */
+  #app #outbar { right: calc((100% - 152px - var(--pw)) / 2 + 155px); }
   #app .fill > div, #app .fill > div:first-child { padding-top: var(--top); }
   #view { margin-right: 146px; }
-  #side { position: absolute; right: 12px; bottom: 4px; top: calc(4px + var(--top)); }      /* the bar: under the pictures, at the right */
+  #side { position: absolute; right: 12px; bottom: 4px; top: 4px; }      /* the bar: at the right, from the top of the window to the foot of it */
+  /* (a bar with the whole height of the window: its four figures share all of it, and are written the larger) */
+  @container side (min-height: 640px) {
+    #topbar { gap: 6px; }
+    #topbar .title { padding: 6px 0 4px; }
+    #topbar .stat { max-height: none; gap: 6px; }
+    #topbar .stat b { font-size: 22px; }
+    #topbar .stat b small { font-size: 13px; }
+    #topbar .stat .ic { width: 26px; height: 26px; }
+    #topbar .stat span, #topbar .stat.games.shut span { font-size: 11px; }
+    #topbar button.primary { margin-top: 4px; padding: 10px 6px; }
+    #sidefoot { gap: 5px; padding-top: 6px; }
+    #sidefoot button.wide { padding: 6px 0; }
+  }
   /* (a man's card: one page of it was fitted to the last pixel of the height the screen had in a window just the size
      the game is drawn for, so the card gives up as much from its own margins, and every page is still read whole) */
   #view .mancol > .dossier { padding-top: 6px; padding-bottom: 5px; }
