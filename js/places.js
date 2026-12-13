@@ -451,7 +451,7 @@ const GUEST = {
   contracts: () => { const offers = (G.contracts || []).slice(0, 8), i = offers.findIndex(c => c.id === ui.csel);
     return { door: 20, y: 150, wait: 150, point: i >= 0 ? { x: 221 + (i % 4) * 34, y: 87 + Math.floor(i / 4) * 21 } : null }; },
   market: () => { const men = (G.market || []).slice(0, 6), i = men.findIndex(m => m.id === ui.msel);
-    return { door: 570, y: 182, wait: 430, point: i >= 0 ? { x: 216 + i * (men.length > 4 ? 30 : 36), y: 104, frame: [16, 46] } : null }; },
+    return { door: 570, y: 182, wait: 430, point: i >= 0 ? { x: 238 + i * (men.length > 4 ? 27 : 36), y: 104, frame: [24, 50] } : null }; },
   rivals: () => { const rows = G.houses.map(H => ({ id: H.id, p: H.prestige })).concat([{ p: G.fame, you: true }]).sort((a, b) => b.p - a.p), i = rows.findIndex(h => h.id !== undefined && h.id === ui.hsel);
     return { door: 14, y: 162, wait: 130, point: i >= 0 ? { x: 196 + i * 62, y: 47 } : null }; },
   patrons: () => ({ door: 20, y: 176, wait: 330, point: null }),
@@ -585,16 +585,32 @@ const PLACE_SCENES = {
     stall(22, '#b93a2e', x => { for (let i = 0; i < 5; i++) E.amphora(x + 8 + i * 12, 118, i % 2 ? '#b8703c' : '#c98a4a'); });
     stall(452, '#2f6db8', x => { for (let i = 0; i < 6; i++) { R(x + 4 + i * 10, 112, 8, 6, ['#c23b2e', '#e3b04a', '#3f7a5a', '#7a2a8a'][i % 4]); R(x + 4 + i * 10, 112, 8, 1, '#f1ead8'); } });
     E.P(52, 150, 1, { tunic: '#b93a2e', hair: '#2a1c14', apron: '#e8dcc0' }); E.P(486, 150, -1, { tunic: '#2f6db8', hair: '#6a4a2a' });
-    // the block: a wooden stage, and on it whoever the dealer has brought
-    R(196, 128, 200, 14, '#7a5a34'); R(196, 128, 200, 2, '#94703f'); for (let x = 200; x < 396; x += 22) R(x, 130, 1, 12, '#5e4426'); R(190, 142, 212, 3, 'rgba(0,0,0,.25)');
-    const men = (G.market || []).slice(0, 6);
+    // the block: a platform of dressed stone with steps up the end of it, and a striped awning on four posts over it;
+    // on it whoever the dealer has brought, each as he is (his own face and build, and whatever he was sold with: the
+    // painter of the sand draws him), with his price chalked on a board hung from the awning over him. The one being read stands a step
+    // forward in the light, and his board is gold. The dealer is up there with them, calling the sale.
+    R(190, 145, 214, 3, 'rgba(0,0,0,.25)'); R(196, 124, 200, 21, '#a18b64'); R(194, 122, 204, 4, '#dccba2'); R(194, 126, 204, 2, '#7d6a48');
+    for (let y = 134; y < 145; y += 6) R(196, y, 200, 1, '#86724e'); for (let i = 0; i < 12; i++) R(204 + i * 17 + (i % 2) * 8, 128 + (i % 2) * 6, 1, 6, '#86724e');
+    for (let q = 0; q < 3; q++) { R(178 + q * 6, 127 + q * 6, 18 - q * 6, 6, '#a18b64'); R(178 + q * 6, 127 + q * 6, 18 - q * 6, 1, '#dccba2'); R(178 + q * 6, 132 + q * 6, 18 - q * 6, 1, '#7d6a48'); }      // the steps
+    for (const x of [196, 394]) { R(x, 62, 3, 62, '#6b4f2c'); R(x, 62, 1, 62, '#8a6a3a'); }
+    { const g = E.wx.gust || 0; for (let i = 0; i < 14; i++) { const lift = g > 0.02 ? Math.round(Math.sin(T * 7 - i * 0.9) * g * 1.5) : 0; R(190 + i * 15, 58, 15, 7 + lift, i % 2 ? '#f1ead8' : '#8a2a3a'); R(190 + i * 15, 65 + lift, 15, 2, i % 2 ? '#c9c0aa' : '#5e1c28'); } R(190, 58, 210, 1, '#6b4f2c'); }
+    R(199, 67, 195, 55, 'rgba(40,24,10,.16)'); R(199, 67, 195, 6, 'rgba(40,24,10,.12)');      // the shade of the awning on the wall behind them
+    const men = (G.market || []).slice(0, 6), step = men.length > 4 ? 27 : 36;
     men.forEach((m, i) => {
-      const x = 216 + i * (men.length > 4 ? 30 : 36), bob = Math.sin(T * 1.2 + i * 2) > 0.9 ? 1 : 0;
-      E.P(x, 128 - bob, i % 2 ? -1 : 1, { hood: false, tunic: '#b8a888', skin: m.look ? m.look.skin : '#c9966c', hair: m.look ? m.look.hair : '#2a1c14' });
-      E.stands(129); R(x - 5, 118, 10, 7, '#f1ead8'); R(x - 5, 118, 10, 1, '#c9c0aa'); R(x - 3, 120, 6, 1, '#6b573c'); R(x - 3, 122, 4, 1, '#6b573c'); E.stands();      // a tablet round his neck: his name and price
+      const x = 238 + i * step, on = typeof ui !== 'undefined' && m.id === ui.msel, y = 125 + (on ? 3 : 0), d = i % 2 ? -1 : 1;
+      if (on) sceneGlow(E.ctx(), x, y - 20, 26, '255,236,170', 0.3);
+      if (typeof drawSprite === 'function') drawSprite(E.ctx(), { x, y, facing: d, g: m, team: 0, moving: false, walk: 0, clock: T + m.id, atkAnim: 0, flash: 0, down: false, snare: 0 });
+      else E.P(x, y, d, { hood: false, tunic: '#b8a888', skin: m.look ? m.look.skin : '#c9966c', hair: m.look ? m.look.hair : '#2a1c14' });
     });
-    E.P(180, 152, 1, { tunic: '#7a2a8a', hair: '#3a2a1c', item: 'staff' });           // the dealer
-    E.sign(296, 76, men.length ? `ON THE BLOCK THIS WEEK: ${G.market.length}` : 'THE BLOCK IS EMPTY', men.length > 0);
+    { const call = Math.sin(T * 2.2) > 0.2;      // the dealer, his staff in one hand and the other up as he calls a price
+      E.P(212, 125, 1, { tunic: '#7a2a8a', hair: '#3a2a1c', item: 'staff' }); if (call) { R(216, 93, 2, 6, '#d9a57c'); R(216, 91, 3, 2, '#d9a57c'); } }
+    men.forEach((m, i) => {
+      const x = 238 + i * step, t = String(m.price || ''), w = provTextW(t) + 6, x0 = Math.round(x - w / 2), gold = !!(m.held || m.kept || (typeof ui !== 'undefined' && m.id === ui.msel));
+      R(x0 + 1, 67, 1, 5, '#8a7a5a'); R(x0 + w - 2, 67, 1, 5, '#8a7a5a'); R(x0 - 1, 71, w + 2, 11, '#2a1c14'); R(x0, 72, w, 9, gold ? '#e8b545' : '#8a6a3a'); R(x0 + 1, 73, w - 2, 7, '#1c1310');
+      provText(E.ctx(), t, x0 + 3, 74, gold ? '#ffe9a0' : '#f2e6cc');
+    });
+
+    E.sign(296, 54, men.length ? `ON THE BLOCK THIS WEEK: ${G.market.length}` : 'THE BLOCK IS EMPTY', men.length > 0);
     for (let i = 0; i < 4; i++) E.walker(i, 168 + (i % 2) * 10, i % 2 ? -14 : 17, townsman(i + 2));
     // a third stall, of fruit; a clerk at his table taking the money; and buyers come to look at the block
     E.at(132, () => stall(110, '#c9a21e', x => { for (let i = 0; i < 7; i++) { R(x + 3 + i * 9, 113, 7, 5, '#8a6a3a'); R(x + 4 + i * 9, 111, 5, 3, ['#c23b2e', '#e3b04a', '#6f9a3a'][i % 3]); R(x + 5 + i * 9, 110, 2, 1, ['#e06a5a', '#f2d06a', '#8ab04a'][i % 3]); } }));      // (behind the dealer, who was painted before it and stands in front of the end of it)
@@ -602,7 +618,7 @@ const PLACE_SCENES = {
     E.stands(150); R(404, 132, 30, 4, '#6b4f2c'); R(407, 136, 3, 14, '#5e4426'); R(428, 136, 3, 14, '#5e4426'); R(410, 128, 10, 4, '#f1ead8'); for (let i = 0; i < 4; i++) R(422 + (i % 2) * 3, 130 - Math.floor(i / 2) * 2, 2, 2, '#e8b545'); E.stands();
     E.P(420, 152, -1, { tunic: '#e8dcc0', hair: '#8a8a8a', item: 'scroll' });
     for (let i = 0, n = Math.min(5, (G.market || []).length + 1); i < n; i++) E.P(232 + i * 34, 166 + (i % 2) * 5, i % 2 ? -1 : 1, Object.assign(townsman(i + 6), { face: 'up' }));
-    E.stands(129); R(196, 124, 200, 1, '#c9b48a'); for (let x = 198; x < 396; x += 28) R(x, 118, 2, 10, '#5e4426'); E.stands();      // a rope along the front of the block
+    E.stands(126); R(200, 119, 194, 1, '#c9b48a'); for (let x = 200; x < 396; x += 32) { R(x, 113, 2, 11, '#5e4426'); R(x, 113, 2, 1, '#8a6a3a'); } E.stands();      // a rope along the front of the block
     // the pen at the end of the square: men the dealer is keeping back for you
     { const kept = (G.market || []).filter(m => m.held || m.kept).length;
       R(532, 92, 56, 40, '#2a1c14'); R(528, 88, 62, 5, '#6b4f2c'); R(528, 88, 62, 1, '#8a6a3a'); R(530, 130, 60, 3, '#5e4426');
