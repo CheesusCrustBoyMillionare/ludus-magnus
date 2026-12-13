@@ -276,8 +276,8 @@
 
   // ---------- the pictures themselves ----------
   const label = (id, text, extra) => { const el = doc.getElementById(id); if (!el) return; el.setAttribute('role', 'img'); el.setAttribute('aria-label', text); if (extra) for (const k in extra) el.setAttribute(k, extra[k]); };
-  label('yard', 'A picture of the place you are in. Everything in it can be reached from the lists after it and from the places of the town.');
-  label('village', 'A map of the town, shown while you are in the street. Its places, and the four that stand outside its east gate, are listed as buttons under "Walk to", just before this picture.');
+  label('yard', 'A picture of your school. Everything in it can be reached from the lists below and from the places of the town.');
+  label('village', 'A picture of the town. Its places, and the four that stand outside its east gate, are listed as buttons under "Walk to", just before this picture.');
   label('wildCanvas', 'The map of the province. The arrow keys march the column; the arena, the temple, the record house and the tavern, and the places you know, are listed as buttons beside it.');
   label('arenaCanvas', 'The fight. Each thing that happens is read out, and L opens the list of all of it; P pauses. To fight as one of your men takes the picture and a quick hand; the button You: fighting, in the bar below it, lets every man fight for himself while you follow it.');
   { const m = q('#modalBox'); if (m) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.tabIndex = -1; } }

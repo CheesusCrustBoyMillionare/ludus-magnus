@@ -40,12 +40,12 @@ const PLACE_TIPS = {
 // is a top, and takes snow; and so do the upper courses of a tiled roof or an awning, wherever they are. It is found
 // once for a place on a given day, and kept (placeCaps), and until it is found nothing is laid.
 let placeCaps = null;
-function placeSnowCaps(layer, top, key, T) {      // (top: how far down the layer the place begins, on a tall picture)
+function placeSnowCaps(layer, key, T) {
   let P = placeCaps; if (!P || P.key !== key) P = placeCaps = { key, was: null, at: 0, sheet: null };
   if (P.sheet) return P.sheet;
   if (P.was && T - P.at < 1.2 && T >= P.at) return null;
   const W = 590, H = 119, look = Object.assign(document.createElement('canvas'), { width: W, height: H }), lc = look.getContext('2d', { willReadFrequently: true });
-  lc.imageSmoothingEnabled = false; lc.drawImage(layer, 0, top, layer.width, Math.round(layer.width * H / 590), 0, 0, W, H);
+  lc.imageSmoothingEnabled = false; lc.drawImage(layer, 0, 0, layer.width, Math.round(layer.height * H / 190), 0, 0, W, H);
   const B = lc.getImageData(0, 0, W, H).data;
   if (!P.was || T < P.at) { P.was = B; P.at = T; return null; }
   const A = P.was, same = i => A[i + 3] > 250 && B[i + 3] > 250 && A[i] === B[i] && A[i + 1] === B[i + 1] && A[i + 2] === B[i + 2], open = i => A[i + 3] < 40 && B[i + 3] < 40;
@@ -60,110 +60,12 @@ function placeSnowCaps(layer, top, key, T) {      // (top: how far down the laye
   sc.putImageData(img, 0, 0); P.was = null;
   return (P.sheet = sheet);
 }
-// What stands on the ground of a place and is the same wherever it stands: each with its foot at x, y.
-const sceneProps = R => ({
-  barrel: (x, y) => { R(x - 6, y - 1, 14, 2, 'rgba(0,0,0,.2)'); R(x - 5, y - 12, 10, 12, '#7a5a34'); R(x - 4, y - 11, 1, 10, '#94703f'); R(x - 5, y - 12, 10, 1, '#94703f'); R(x - 5, y - 9, 10, 1, '#3a2a1c'); R(x - 5, y - 4, 10, 1, '#3a2a1c'); R(x + 3, y - 12, 2, 12, '#5e4426'); },
-  crate: (x, y, w, h) => { R(x - 1, y - 1, w + 4, 2, 'rgba(0,0,0,.2)'); R(x, y - h, w, h, '#8a6a3a'); R(x + w - 1, y - h, 1, h, '#6e5230'); R(x, y - h, 1, h, '#9c7c48'); R(x, y - h, w, 1, '#a8834a'); R(x, y - 1, w, 1, '#5e4426'); R(x + Math.floor(w / 2), y - h, 1, h, '#5e4426'); },
-  sack: (x, y, c) => { R(x - 5, y - 1, 11, 2, 'rgba(0,0,0,.2)'); R(x - 4, y - 7, 8, 7, c || '#c9b48a'); R(x - 3, y - 6, 1, 5, 'rgba(255,255,255,.18)'); R(x - 3, y - 9, 6, 2, c || '#c9b48a'); R(x - 1, y - 10, 2, 1, '#8a6a3a'); R(x - 4, y - 1, 8, 1, '#a8956a'); },
-  amphora: (x, y, c) => { R(x - 3, y, 8, 1, 'rgba(0,0,0,.2)'); R(x - 2, y - 9, 5, 8, c || '#b8703c'); R(x - 1, y - 8, 1, 6, 'rgba(255,255,255,.2)'); R(x - 1, y - 12, 3, 3, c || '#b8703c'); R(x - 3, y - 11, 1, 3, '#8a5028'); R(x + 3, y - 11, 1, 3, '#8a5028'); R(x - 1, y - 1, 3, 2, '#8a5028'); },
-});
-// The ground before a place, on a picture tall enough to show it (from 190 down to the foot of the picture: TALL, in
-// yard.js): what stands there, nearer than anybody in the place walks. Each thing is given as [how far down the picture
-// its foot is, what paints it], so that whoever walks out by the foot of the picture goes behind what is nearer than he
-// is and in front of the rest (foreDraw). K is what there is to paint with: R, T, the season (SE), and flame(x, y, h).
-const PLACE_FORE = {
-  // the school: the rope round the training ground, the rack of wooden swords, shields stacked, a bench with the water, and the stores
-  ludus: (K, P) => { const R = K.R, out = [];
-    out.push([216, () => { for (let x = 22; x <= 568; x += 42) { if (x > 250 && x < 340) continue; R(x - 3, 215, 8, 2, 'rgba(0,0,0,.2)'); R(x - 1, 203, 3, 13, '#7a5a2a'); R(x - 1, 203, 1, 13, '#94703f'); R(x - 2, 202, 5, 2, '#5e4426');
-      if (x + 42 <= 568 && !(x + 42 > 250 && x + 42 < 340)) for (let q = 1; q < 41; q++) R(x + 1 + q, 206 + Math.round(Math.sin(q / 41 * Math.PI) * 3), 1, 1, q % 2 ? '#c9b48a' : '#a8956a'); } }]);
-    out.push([252, () => { const x = 70, y = 252; R(x - 2, y - 1, 52, 2, 'rgba(0,0,0,.2)'); R(x, y - 26, 3, 26, '#6e5230'); R(x + 45, y - 26, 3, 26, '#6e5230'); R(x, y - 26, 1, 26, '#94703f'); R(x - 1, y - 22, 50, 2, '#7a5a2a'); R(x - 1, y - 8, 50, 2, '#7a5a2a');
-      for (let i = 0; i < 6; i++) { const sx = x + 6 + i * 7; R(sx, y - 30 + (i % 2) * 2, 2, 27, '#c9a763'); R(sx, y - 30 + (i % 2) * 2, 1, 27, '#e6c98a'); R(sx - 1, y - 9, 4, 1, '#5e4426'); R(sx, y - 6, 2, 4, '#5e4426'); } }]);
-    out.push([262, () => { for (let i = 0; i < 3; i++) { const x = 146 + i * 5, y = 262 - i * 2; R(x - 1, y - 1, 16, 2, 'rgba(0,0,0,.2)'); R(x, y - 19, 13, 19, i === 2 ? '#a8452e' : '#8f3a26'); R(x, y - 19, 13, 1, '#c9684a'); R(x, y - 19, 1, 19, '#c9684a'); R(x + 12, y - 19, 1, 19, '#6e2a1c'); R(x + 5, y - 12, 3, 4, '#e8b545'); R(x, y - 1, 13, 1, '#6e2a1c'); } }]);
-    out.push([268, () => { const x = 376, y = 268; R(x - 1, y - 1, 62, 2, 'rgba(0,0,0,.2)'); R(x, y - 9, 60, 3, '#8a6a3a'); R(x, y - 9, 60, 1, '#a8834a'); R(x + 3, y - 6, 3, 6, '#6e5230'); R(x + 54, y - 6, 3, 6, '#6e5230'); P.amphora(x + 12, y - 9); P.amphora(x + 22, y - 9, '#c9966c');
-      R(x + 38, y - 16, 9, 7, '#7a5a34'); R(x + 38, y - 16, 9, 1, '#94703f'); R(x + 38, y - 13, 9, 1, '#3a2a1c'); R(x + 39, y - 15, 7, 1, '#6fa8cc'); }]);
-    out.push([258, () => { P.barrel(512, 258); P.barrel(526, 260); P.sack(545, 260); P.sack(553, 262, '#b8a070'); P.crate(486, 262, 16, 11); }]);
-    return out; },
-  // your own house: two beds of the garden with a low hedge round each, a sundial between them, and a stone seat
-  facilities: (K, P) => { const R = K.R, SE = K.SE, out = [], leaf = SE === 2 ? '#8a8a3a' : SE === 3 ? '#5a6a48' : '#4a7a36', lit = SE === 2 ? '#a89a48' : SE === 3 ? '#6e7e5a' : '#63903f';
-    for (const x of [48, 350]) out.push([252, () => { R(x - 2, 250, 196, 3, 'rgba(0,0,0,.14)'); R(x, 224, 192, 27, '#cfc6b0'); R(x, 224, 192, 1, '#e8e2d2'); R(x, 250, 192, 1, '#a89e86'); R(x + 3, 227, 186, 21, '#6b5028');
-      for (let q = 0; q < 186; q += 4) { R(x + 3 + q, 225, 4, 4, q % 8 ? leaf : lit); R(x + 3 + q, 244, 4, 5, q % 8 ? lit : leaf); } for (let q = 0; q < 20; q += 4) { R(x + 3, 228 + q, 4, 4, leaf); R(x + 185, 228 + q, 4, 4, lit); }
-      for (let i = 0; i < 22; i++) { const fx = x + 12 + (i * 37) % 168, fy = 232 + (i * 13) % 10; R(fx, fy, 2, 3, leaf); if (SE < 2) R(fx, fy - 1, 2, 2, ['#e8a0a0', '#f2e6a0', '#f4f4f0', '#b06a8a'][i % 4]); } }]);
-    out.push([262, () => { const x = 295, y = 262; R(x - 9, y - 1, 20, 2, 'rgba(0,0,0,.2)'); R(x - 7, y - 4, 14, 4, '#c9c0aa'); R(x - 4, y - 20, 8, 16, '#d6ccb8'); R(x - 4, y - 20, 2, 16, '#ece6d6'); R(x + 2, y - 20, 2, 16, '#b5aa94'); R(x - 8, y - 23, 16, 3, '#e8e2d2'); R(x - 8, y - 21, 16, 1, '#b5aa94'); R(x - 1, y - 27, 1, 4, '#8a6a2a'); R(x, y - 26, 3, 1, '#8a6a2a'); }]);
-    out.push([278, () => { for (const x of [226, 318]) { R(x - 1, 277, 48, 2, 'rgba(0,0,0,.18)'); R(x, 268, 46, 4, '#d6ccb8'); R(x, 268, 46, 1, '#ece6d6'); R(x + 3, 272, 5, 6, '#b5aa94'); R(x + 38, 272, 5, 6, '#b5aa94'); } }]);
-    return out; },
-  // the market: the backs of the nearer stalls along the foot of the picture, and what is stacked between them
-  market: (K, P) => { const R = K.R, out = [];
-    [[36, '#b93a2e'], [246, '#3f7a5a'], [452, '#c9922e']].forEach(([x, col], i) => out.push([286, () => {
-      R(x + 4, 258, 3, 30, '#6e5230'); R(x + 95, 258, 3, 30, '#6e5230'); R(x, 268, 102, 20, '#8a6a3a'); R(x, 268, 102, 1, '#a8834a'); for (let q = 12; q < 102; q += 17) R(x + q, 269, 1, 19, '#6e5230');
-      for (let q = 0; q < 102; q += 6) R(x + q, 250, 6, 9, (q / 6) % 2 ? '#efe6cf' : col); R(x, 250, 102, 1, 'rgba(255,255,255,.25)'); R(x, 258, 102, 2, 'rgba(0,0,0,.22)'); for (let q = 0; q < 102; q += 6) R(x + q + 1, 260, 4, 2, (q / 6) % 2 ? '#efe6cf' : col);
-      if (i === 0) for (let q = 0; q < 5; q++) P.amphora(x + 16 + q * 16, 268, q % 2 ? '#c9966c' : '#b8703c'); else if (i === 1) for (let q = 0; q < 6; q++) { R(x + 10 + q * 14, 263, 9, 5, '#8a6a3a'); R(x + 11 + q * 14, 261, 7, 3, ['#c23b2e', '#e8b545', '#6f9a3a'][q % 3]); } else for (let q = 0; q < 4; q++) { R(x + 12 + q * 22, 262, 14, 6, ['#6a4a7a', '#4a6a8a', '#b93a2e', '#efe6cf'][q]); R(x + 12 + q * 22, 262, 14, 1, 'rgba(255,255,255,.25)'); } }]));
-    out.push([232, () => { P.sack(176, 232); P.sack(186, 234, '#b8a070'); P.sack(181, 227); P.amphora(200, 233); P.amphora(209, 235, '#c9966c'); }]);
-    out.push([236, () => { P.crate(392, 236, 18, 12); P.crate(412, 238, 14, 9); P.crate(396, 224, 14, 10); P.barrel(436, 238); }]);
-    return out; },
-  // the forum: stone seats, a milestone with the roads cut on it, and laurels in their tubs
-  contracts: (K, P) => { const R = K.R, SE = K.SE, out = [];
-    out.push([246, () => { for (const x of [196, 344]) { R(x - 1, 245, 52, 2, 'rgba(0,0,0,.18)'); R(x, 235, 50, 4, '#d6ccb8'); R(x, 235, 50, 1, '#ece6d6'); R(x + 3, 239, 6, 7, '#b5aa94'); R(x + 41, 239, 6, 7, '#b5aa94'); } }]);
-    out.push([266, () => { const x = 104, y = 266; R(x - 8, y - 1, 18, 2, 'rgba(0,0,0,.2)'); R(x - 6, y - 4, 13, 4, '#b5aa94'); R(x - 4, y - 30, 9, 26, '#d6ccb8'); R(x - 4, y - 30, 2, 26, '#ece6d6'); R(x + 3, y - 30, 2, 26, '#b5aa94'); R(x - 3, y - 32, 7, 2, '#ece6d6'); for (let q = 0; q < 4; q++) R(x - 2, y - 26 + q * 5, 5 - (q % 2), 1, '#8a7f6a'); }]);
-    for (const x of [40, 548]) out.push([258, () => { R(x - 7, 257, 16, 2, 'rgba(0,0,0,.2)'); R(x - 6, 248, 13, 10, '#b8703c'); R(x - 6, 248, 13, 2, '#d08a50'); R(x + 5, 248, 2, 10, '#8a5028'); R(x, 238, 2, 10, '#5a3c20');
-      if (SE === 3) { R(x - 4, 234, 9, 1, '#5a3c20'); R(x - 2, 230, 1, 5, '#5a3c20'); R(x + 3, 231, 1, 4, '#5a3c20'); } else { R(x - 6, 226, 13, 13, '#3f6a2c'); R(x - 4, 223, 9, 4, '#3f6a2c'); R(x - 5, 227, 5, 6, '#57863a'); R(x - 3, 224, 4, 3, '#69a04a'); } }]);
-    out.push([272, () => { P.crate(446, 272, 16, 11); P.sack(470, 272); P.amphora(482, 271); }]);
-    return out; },
-  // the temple: two tripods burning before it, an altar with what has been left on it, and a clipped hedge either side
-  patrons: (K, P) => { const R = K.R, SE = K.SE, out = [], leaf = SE === 3 ? '#4a5e44' : '#3f6a2c', lit = SE === 3 ? '#5e7256' : '#57863a';
-    for (const x of [14, 406]) out.push([240, () => { R(x - 1, 239, 172, 2, 'rgba(0,0,0,.16)'); R(x, 228, 170, 12, leaf); R(x, 228, 170, 3, lit); for (let q = 0; q < 170; q += 9) R(x + q, 231 + (q % 2), 1, 8, '#2f5234'); R(x, 239, 170, 1, '#2f5234'); }]);
-    for (const x of [228, 362]) out.push([262, () => { R(x - 8, 261, 17, 2, 'rgba(0,0,0,.2)'); R(x - 6, 258, 13, 4, '#b5aa94'); R(x - 1, 240, 2, 18, '#8a6a2a'); R(x - 5, 250, 1, 9, '#8a6a2a'); R(x + 4, 250, 1, 9, '#8a6a2a'); R(x - 6, 236, 13, 4, '#b98a34'); R(x - 6, 236, 13, 1, '#e8c060'); R(x - 4, 240, 9, 1, '#7a5628'); K.flame(x, 236, 9); }]);
-    out.push([276, () => { const x = 295, y = 276; R(x - 20, y - 1, 42, 2, 'rgba(0,0,0,.2)'); R(x - 18, y - 4, 37, 4, '#c9c0aa'); R(x - 14, y - 18, 29, 14, '#e8e2d2'); R(x - 14, y - 18, 3, 14, '#f8f4ea'); R(x + 12, y - 18, 3, 14, '#c9c2ae'); R(x - 17, y - 21, 35, 3, '#d8d2c0'); R(x - 17, y - 21, 35, 1, '#f8f4ea');
-      R(x - 9, y - 14, 19, 1, '#b98a34'); R(x - 10, y - 25, 6, 4, '#b8703c'); R(x - 2, y - 24, 5, 3, '#c23b2e'); R(x + 5, y - 25, 4, 4, '#e8b545'); R(x - 3, y - 12, 7, 5, '#3f7a3a'); R(x - 1, y - 10, 3, 1, '#a02d22'); }]);
-    return out; },
-  // the street before the arena: a rail to tie up at, a cart of hay, and what the sellers have brought
-  arena: (K, P) => { const R = K.R, out = [];
-    out.push([244, () => { const x = 44; R(x - 2, 243, 96, 2, 'rgba(0,0,0,.18)'); for (const q of [0, 44, 88]) { R(x + q, 228, 3, 16, '#6e5230'); R(x + q, 228, 1, 16, '#94703f'); } R(x - 2, 231, 94, 2, '#7a5a2a'); R(x - 2, 231, 94, 1, '#94703f'); R(x + 18, 233, 1, 6, '#c9b48a'); R(x + 60, 233, 1, 5, '#c9b48a'); }]);
-    out.push([270, () => { const x = 404, y = 270; R(x - 2, y - 1, 78, 2, 'rgba(0,0,0,.2)'); R(x, y - 20, 62, 12, '#8a6a3a'); R(x, y - 20, 62, 1, '#a8834a'); for (let q = 10; q < 62; q += 13) R(x + q, y - 19, 1, 11, '#6e5230'); R(x + 62, y - 12, 16, 2, '#6e5230');
-      R(x + 2, y - 30, 58, 10, '#d9c070'); R(x + 6, y - 33, 48, 3, '#e6d088'); for (let q = 0; q < 14; q++) R(x + 4 + (q * 23) % 54, y - 29 + (q * 7) % 8, 3, 1, '#b89a4a');
-      for (const wx of [x + 10, x + 46]) { for (let q = -7; q < 7; q++) { const hw = Math.round(Math.sqrt(49 - (q + 0.5) * (q + 0.5))); R(wx - hw, y - 7 + q, hw * 2, 1, '#5e4426'); if (Math.abs(q + 0.5) < 5) { const iw = Math.round(Math.sqrt(25 - (q + 0.5) * (q + 0.5))); R(wx - iw, y - 7 + q, iw * 2, 1, '#8a6a3a'); } } R(wx - 1, y - 12, 2, 10, '#5e4426'); R(wx - 5, y - 8, 10, 2, '#5e4426'); R(wx - 1, y - 8, 2, 2, '#3a2a1c'); } }]);
-    out.push([238, () => { P.amphora(246, 238); P.amphora(255, 240, '#c9966c'); P.amphora(264, 238); P.crate(276, 240, 16, 10); P.sack(300, 240); }]);
-    out.push([262, () => { P.barrel(538, 262); P.barrel(552, 264); P.crate(512, 266, 18, 12); }]);
-    return out; },
-  // the forge: the bench nearest the door with its tools, the quenching tub, the coal, and iron in bars
-  smith: (K, P) => { const R = K.R, out = [];
-    out.push([258, () => { const x = 52, y = 258; R(x - 2, y - 1, 132, 2, 'rgba(0,0,0,.25)'); R(x, y - 16, 128, 4, '#6e5230'); R(x, y - 16, 128, 1, '#8a6a3a'); R(x + 4, y - 12, 4, 12, '#4a3824'); R(x + 120, y - 12, 4, 12, '#4a3824'); R(x + 8, y - 5, 112, 2, '#4a3824');
-      R(x + 12, y - 19, 12, 3, '#3a3a40'); R(x + 16, y - 18, 14, 1, '#7a5a2a'); R(x + 40, y - 18, 16, 1, '#55555c'); R(x + 40, y - 17, 1, 1, '#55555c'); R(x + 55, y - 19, 1, 3, '#55555c'); R(x + 70, y - 20, 8, 4, '#8d9094'); R(x + 70, y - 20, 8, 1, '#c8ccd0'); R(x + 92, y - 21, 3, 5, '#b98a34'); R(x + 100, y - 18, 18, 2, '#8d9094'); }]);
-    out.push([268, () => { const x = 286, y = 268; R(x - 2, y - 1, 30, 2, 'rgba(0,0,0,.25)'); R(x, y - 18, 26, 18, '#5e4426'); R(x, y - 18, 2, 18, '#7a5a34'); R(x + 23, y - 18, 3, 18, '#3a2a1c'); R(x, y - 14, 26, 1, '#3a3a40'); R(x, y - 5, 26, 1, '#3a3a40'); R(x + 1, y - 20, 24, 3, '#2a3a48'); R(x + 3, y - 20, 9, 1, '#5a7a94'); }]);
-    out.push([262, () => { const x = 420, y = 262; R(x - 22, y - 1, 46, 2, 'rgba(0,0,0,.25)'); for (let q = 0; q < 6; q++) R(x - 20 + q * 3, y - 2 - q * 2, 40 - q * 6, 2, q % 2 ? '#1c1a1c' : '#262428'); for (let q = 0; q < 9; q++) R(x - 14 + (q * 11) % 28, y - 3 - (q * 5) % 8, 2, 1, q % 3 ? '#3a383c' : '#5a4a44'); }]);
-    out.push([256, () => { const x = 500, y = 256; R(x - 1, y - 1, 34, 2, 'rgba(0,0,0,.25)'); for (let r = 0; r < 3; r++) for (let q = 0; q < 3 - r; q++) { R(x + r * 5 + q * 10, y - 4 - r * 4, 9, 4, '#6a6a72'); R(x + r * 5 + q * 10, y - 4 - r * 4, 9, 1, '#8d9094'); R(x + r * 5 + q * 10 + 8, y - 4 - r * 4, 1, 4, '#3a3a40'); } }]);
-    return out; },
-  // the tavern: the tables nearest the door, with their stools, and the barrels waiting to go down
-  rivals: (K, P) => { const R = K.R, out = [];
-    [[92, 250], [286, 266], [470, 250]].forEach(([x, y], i) => out.push([y, () => {
-      R(x - 2, y - 1, 60, 2, 'rgba(0,0,0,.25)'); R(x, y - 15, 56, 4, '#7a5a34'); R(x, y - 15, 56, 1, '#94703f'); R(x + 4, y - 11, 4, 11, '#5e4426'); R(x + 48, y - 11, 4, 11, '#5e4426');
-      R(x + 10, y - 19, 4, 4, '#b8703c'); R(x + 11, y - 19, 2, 1, '#d08a50'); R(x + 30, y - 20, 5, 5, '#8a8478'); R(x + 30, y - 20, 5, 1, '#c8ccd0'); if (i !== 1) R(x + 40, y - 18, 4, 3, '#b8703c'); else { R(x + 18, y - 17, 3, 2, '#efe6cf'); R(x + 23, y - 17, 3, 2, '#efe6cf'); }
-      for (const sx of [x - 12, x + 60]) { R(sx - 1, y + 3, 11, 2, 'rgba(0,0,0,.22)'); R(sx, y - 5, 9, 3, '#6e5230'); R(sx, y - 5, 9, 1, '#8a6a3a'); R(sx + 1, y - 2, 2, 6, '#4a3824'); R(sx + 6, y - 2, 2, 6, '#4a3824'); } }]));
-    out.push([274, () => { P.barrel(548, 272); P.barrel(562, 274); P.barrel(555, 262); }]);
-    return out; },
-  // the record house: a desk for whoever comes to read, with rolls on it, the baskets the rolls are carried in, and a strip of the long carpet
-  chronicle: (K, P) => { const R = K.R, out = [];
-    out.push([226, () => { R(330, 214, 200, 12, '#8f2a22'); R(330, 214, 200, 1, '#e8b545'); R(330, 225, 200, 1, '#e8b545'); for (let q = 6; q < 196; q += 12) R(330 + q, 219, 6, 2, '#e8b545'); }]);
-    out.push([258, () => { const x = 70, y = 258; R(x - 2, y - 1, 124, 2, 'rgba(0,0,0,.25)'); R(x, y - 17, 120, 4, '#7a5a34'); R(x, y - 17, 120, 1, '#94703f'); R(x + 4, y - 13, 4, 13, '#5e4426'); R(x + 112, y - 13, 4, 13, '#5e4426'); R(x + 8, y - 6, 104, 2, '#5e4426');
-      for (let q = 0; q < 4; q++) { R(x + 12 + q * 9, y - 20, 7, 3, '#efe6cf'); R(x + 12 + q * 9, y - 20, 1, 3, '#b8a888'); R(x + 18 + q * 9, y - 20, 1, 3, '#b8a888'); } R(x + 60, y - 18, 26, 1, '#f4ecd8'); R(x + 60, y - 19, 2, 3, '#b8a888'); R(x + 84, y - 19, 2, 3, '#b8a888'); R(x + 98, y - 21, 4, 4, '#3a2a1c'); R(x + 100, y - 25, 1, 4, '#e8e2d2'); }]);
-    for (const x of [250, 276]) out.push([266, () => { R(x - 1, 265, 20, 2, 'rgba(0,0,0,.25)'); R(x, 254, 18, 12, '#a8834a'); for (let q = 0; q < 12; q += 3) R(x, 254 + q, 18, 1, '#7a5a2a'); for (let q = 2; q < 18; q += 4) R(x + q, 254, 1, 12, '#8a6a3a'); for (let q = 0; q < 4; q++) { R(x + 2 + q * 4, 248 - (q % 2) * 2, 3, 7, '#efe6cf'); R(x + 2 + q * 4, 248 - (q % 2) * 2, 3, 1, '#b8a888'); } }]);
-    out.push([274, () => { const x = 420, y = 274; R(x - 1, y - 1, 62, 2, 'rgba(0,0,0,.25)'); R(x, y - 9, 60, 3, '#7a5a34'); R(x, y - 9, 60, 1, '#94703f'); R(x + 4, y - 6, 3, 6, '#5e4426'); R(x + 53, y - 6, 3, 6, '#5e4426'); }]);
-    return out; },
-};
-// The ground before a place, painted: a little darker toward the foot of the picture, where it is nearest, and then
-// what stands on it (PLACE_FORE), all of it whose foot is between y0 and y1 down the picture. (Asked for twice by the
-// painter of a place: for what is further off than the man walking out of it, before he is painted, and then the rest.)
-function foreDraw(tab, K, y0, y1) {
-  const list = PLACE_FORE[tab] ? PLACE_FORE[tab](K, sceneProps(K.R)) : [];
-  list.sort((a, b) => a[0] - b[0]).forEach(p => { if (p[0] >= y0 && p[0] < y1) p[1](); });
-}
 // Where the ground of a place lies, for the rain (sceneRain, yard.js). Where it strikes is painted with the wet of
 // the ground (part 2), under whoever stands there; the streaks of the same rain last, over everything (part 1).
-const PLACE_RAIN = (part, b) => ({ gy: 130, bottom: (b || 190) - 1, part });
+const PLACE_RAIN = part => ({ gy: 130, bottom: 189, part });
 function drawPlace(cv, T, tab) {
   const S = cv.width / 590, main = cv.getContext('2d'), scene = PLACE_SCENES[tab];
-  // (a tall picture: OY, how far down it the place begins, HT, how high it is, and B, how far down the ground goes in the place's own measure)
-  const OY = sceneLift(cv), HT = sceneHigh(cv), B = HT - OY, whole = fn => { ctx.setTransform(S, 0, 0, S, 0, 0); try { return fn(); } finally { ctx.setTransform(S, 0, 0, S, 0, OY * S); } };
-  if (!placeLayer || placeLayer.width !== cv.width || placeLayer.height !== cv.height) {
+  if (!placeLayer || placeLayer.width !== cv.width) {
     placeLayer = document.createElement('canvas'); placeMask = document.createElement('canvas');
     placeLayer.width = placeMask.width = cv.width; placeLayer.height = placeMask.height = cv.height;
   }
@@ -232,16 +134,16 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
     sky.tint = mixHex(sky.tint, mixHex('#aab2c0', '#59669c', sky.night), wx.over * 0.75);
   }
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
-  if (scene.indoor) R(0, 0, 590, HT, '#1c1410');
+  if (scene.indoor) R(0, 0, 590, 190, '#1c1410');
   else {                                        // the sky, with the sun or the moon on its way across
     sky.cloud = mixHex(sky.cloud, mixHex('#7f8894', '#2a3248', sky.night), wx.over * 0.7);
-    sceneSkyDraw(ctx, T, sky, wx, 122 + OY); sceneBirds(ctx, T, sky, wx, 122 + OY, tab.length);
+    sceneSkyDraw(ctx, T, sky, wx, 122); sceneBirds(ctx, T, sky, wx, 122, tab.length);
   }
   // everything under the sky goes on its own layer, so the light of the hour stains the place and not the sky
   ctx = placeLayer.getContext('2d');
   if (Object.prototype.hasOwnProperty.call(ctx, 'fillRect')) delete ctx.fillRect;      // (the watch kept on it while a place is drawn, below: never left on, whatever went wrong last time)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(S, 0, 0, S, 0, OY * S); ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
 
   // Everybody drawn in the place is written down as he is drawn (where his feet are, which way he faces, what he is):
   // the wet of the ground is not laid over whoever stands on it (sceneWet).
@@ -307,7 +209,7 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
   // it, so that the puddles lie behind the people, the trees and the rest: paving does it, and a place that paints
   // its own ground (lands.js) asks for it (E.wet). A place that did neither has it last, over everything.
   let wetDone = false;
-  const wetGround = y => { wetDone = true; if (scene.indoor) return; if (wx.wet > 0) R(0, y, 590, B - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); sceneRain(ctx, 590, B, T, wx.rain, 110, PLACE_RAIN(2, B)); };
+  const wetGround = y => { wetDone = true; if (scene.indoor) return; if (wx.wet > 0) R(0, y, 590, 190 - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(2)); };
   // Somebody walking by along y: where a table, a fountain or a cart stands in his way he bears round the front of it.
   const inWay = typeof guestRects === 'function' ? guestRects(tab) : [];
   // Those who walk through a place go round the front of whatever stands in their way (walkY), so they are painted when
@@ -316,8 +218,7 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
   const walkers = [];
   const walkY = (x, y) => { let out = y; for (const r of inWay) { if (y < r[1] || y >= r[3]) continue; const dx = x < r[0] - 6 ? r[0] - 6 - x : x > r[2] + 6 ? x - r[2] - 6 : 0; if (dx < 26) { const k = 1 - dx / 26, e = k * k * (3 - 2 * k); out = Math.max(out, Math.round(y + (Math.min(186, r[3] + 1) - y) * e)); } } return out; };
   const E = {
-    ...sceneProps(R),
-    T, R, sky, wx, B, night: sky.night, games: isGamesDay(), snow: snowK, season: SE, key: tab,
+    T, R, sky, wx, night: sky.night, games: isGamesDay(), snow: snowK, season: SE, key: tab,
     P0: (x, y, d, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (scene.indoor) o = Object.assign({}, o, { cast: castOf(Math.round(x), Math.round(y)) }); behind(Math.round(y), () => yardPerson(ctx, Math.round(x), Math.round(y), d, o), true); seen(Math.round(x), Math.round(y), d, o); },      // one who is not among the people of the place: the master himself
     ctx: () => ctx,
     bare,
@@ -332,7 +233,7 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
     P: (x, y, d, o) => person(Math.round(x), Math.round(y), d, Object.assign({ tunic: '#8a4a3a' }, o)),
     // someone walking the length of the picture and coming round again
     walker: (i, y, speed, o) => { const ph = (((i * 137 + T * speed) % 660) + 660) % 660, dark = yardSky(T - (speed > 0 ? ph : 660 - ph) / (Math.abs(speed) || 1)).night > 0.6; if (dark && i > 0) return; const x = ph - 35, lap = Math.floor((i * 137 + T * speed) / 660), k = Math.abs(i * 5 + lap * 3) % 8, carry = (o && o.item) || dark ? {} : k === 1 ? { item: 'basket' } : k === 3 ? { item: 'jar' } : k === 5 ? { item: 'sack' } : {}; walkers.push([Math.round(x), walkY(x, y), speed > 0 ? 1 : -1, Object.assign({ tunic: '#8a4a3a', moving: true, walk: T * 9 + i }, o, carry)]); },      // some of them are carrying something home, and not the same thing each time they come by. After dark all but one have gone in, as on the map of the town, and he carries nothing: it is the hour at which each came into the street that says so, and whoever was on his way when night fell goes on to the end of it
-    sign: (x, y, text, gold) => { if (!(typeof cineOn === 'function' && cineOn())) late.push(() => sceneSign(ctx, x, Math.max(y, signTop(cv)), text, gold)); },      // (shown in a run of pictures, intro.js, a place has nothing written over it)
+    sign: (x, y, text, gold) => { if (!(typeof cineOn === 'function' && cineOn())) late.push(() => sceneSign(ctx, x, y, text, gold)); },      // (shown in a run of pictures, intro.js, a place has nothing written over it)
     lamp: (x, y, foot) => lamps.push([x, y, foot === undefined ? y : foot]),      // (foot: how far down the picture the thing that carries it stands, if that is lower than the flame: a lamp on a post)
     glow: (x, y, r) => glows.push([x, y, r]),            // a lit window or doorway out of doors: the dark of the hour is laid over the whole place, and takes the light out of it; this is its glow, put back over the dark
     fire: (x, y, r) => fires.push([x, y, r]),            // a hearth: it lights the room about it, and flickers
@@ -343,28 +244,28 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
       if (SE === 3) for (let i = 0; i < w; i += 7) R(x + i + (i * 3) % 4, y + (i % 2), 4, 1, 'rgba(250,252,255,.5)'); },      // frost along the tiles in winter
     // the ground: stones laid in courses that widen toward you, their joints faint, worn pale down the middle where feet go
     paving: (y, c, d) => bare(() => {
-      R(0, y, 590, B - y, c);
-      for (let yy = y + 3, hr = 4, r = 0; yy < B; yy += hr, hr += 2, r++) { R(0, yy, 590, 1, 'rgba(40,24,8,.10)'); R(0, yy + 1, 590, 1, 'rgba(255,244,214,.05)'); const pitch = 26 + r * 7; for (let x = ((r % 2) * pitch) / 2 + (r * 13) % 9; x < 590; x += pitch) R(x, yy + 1, 1, hr - 1, 'rgba(40,24,8,.08)'); }
-      for (let i = 0; i < 110; i++) R((i * 97) % 588, y + 3 + (i * 53) % (B - 4 - y), 3 + (i % 3) * 2, 1, d);
-      for (let i = 0; i < 9; i++) { const ox = 30 + (i * 149) % 520, oy = y + 10 + (i * 37) % Math.max(6, B - 20 - y), rx = 30 + (i % 4) * 12; for (let dy = -3; dy <= 3; dy++) { const w = Math.round(rx * Math.sqrt(1 - (dy * dy) / 12)); R(ox - w, oy + dy, w * 2, 1, i % 3 ? 'rgba(255,244,205,.06)' : 'rgba(60,40,14,.06)'); } }
+      R(0, y, 590, 190 - y, c);
+      for (let yy = y + 3, hr = 4, r = 0; yy < 190; yy += hr, hr += 2, r++) { R(0, yy, 590, 1, 'rgba(40,24,8,.10)'); R(0, yy + 1, 590, 1, 'rgba(255,244,214,.05)'); const pitch = 26 + r * 7; for (let x = ((r % 2) * pitch) / 2 + (r * 13) % 9; x < 590; x += pitch) R(x, yy + 1, 1, hr - 1, 'rgba(40,24,8,.08)'); }
+      for (let i = 0; i < 110; i++) R((i * 97) % 588, y + 3 + (i * 53) % (186 - y), 3 + (i % 3) * 2, 1, d);
+      for (let i = 0; i < 9; i++) { const ox = 30 + (i * 149) % 520, oy = y + 10 + (i * 37) % Math.max(6, 170 - y), rx = 30 + (i % 4) * 12; for (let dy = -3; dy <= 3; dy++) { const w = Math.round(rx * Math.sqrt(1 - (dy * dy) / 12)); R(ox - w, oy + dy, w * 2, 1, i % 3 ? 'rgba(255,244,205,.06)' : 'rgba(60,40,14,.06)'); } }
       R(0, y, 590, 2, 'rgba(40,24,8,.3)'); R(0, y + 2, 590, 3, 'rgba(40,24,8,.10)');
       for (let i = 0; i < 40; i++) { const wx2 = (i * 131 + 17) % 586, tall = i % 5 === 0; R(wx2, y - (tall ? 3 : 1), 1, tall ? 4 : 2, '#5f7f3f'); R(wx2 + 1, y - 1, 1, 2, '#7a9a4b'); if (tall) R(wx2, y - 4, 1, 1, i % 2 ? '#e8a0a0' : '#f2e6a0'); }      // PASS 34: weeds where the wall meets the ground
       if (SE >= 2) for (let i = 0; i < 40; i++) { const wx2 = (i * 131 + 17) % 586, tall = i % 5 === 0, wc = SE === 2 ? '#8a7a3a' : '#7a745a'; R(wx2, y - (tall ? 3 : 1), 1, tall ? 4 : 2, wc); R(wx2 + 1, y - 1, 1, 2, shade(wc, 1.2)); if (tall) R(wx2, y - 4, 1, 1, shade(wc, 0.8)); }      // gone brown in autumn, and to stubble in winter
       sceneLitter(ctx, T, y, SE);
-      for (let i = 0; i < 14; i++) { const wx2 = (i * 211 + 60) % 580, wy = y + 12 + (i * 37) % Math.max(6, B - 20 - y); R(wx2, wy, 1, 2, '#6f8a4a'); R(wx2 + 1, wy + 1, 1, 1, '#84a05a'); }                                                                              // and coming up between the stones
-      yardSnow(ctx, R, y, B - y, snowK);      // and snow over it, when snow is lying: drifted at the foot of the wall, trodden along the way people go
+      for (let i = 0; i < 14; i++) { const wx2 = (i * 211 + 60) % 580, wy = y + 12 + (i * 37) % Math.max(6, 170 - y); R(wx2, wy, 1, 2, '#6f8a4a'); R(wx2 + 1, wy + 1, 1, 1, '#84a05a'); }                                                                              // and coming up between the stones
+      yardSnow(ctx, R, y, 190 - y, snowK);      // and snow over it, when snow is lying: drifted at the foot of the wall, trodden along the way people go
       wetGround(y);                             // and the wet, when it has rained
     }),
     wet: y => wetGround(y),
     // (and again on ground that was laid later, over what was wet already: a road or a strand painted in front of the
     // rest. Only from y down, and between x0 and x1 where the rest is water: so that nothing behind it is wetted twice.)
     wetOn: (y, x0, x1) => { if (scene.indoor) return; const first = !wetDone; wetDone = true; const xa = x0 === undefined ? 0 : x0, xb = x1 === undefined ? 590 : x1;
-      ctx.save(); ctx.beginPath(); ctx.rect(xa, y, xb - xa, B - y); ctx.clip(); if (wx.wet > 0) R(xa, y, xb - xa, B - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); ctx.restore();
-      if (first) sceneRain(ctx, 590, B, T, wx.rain, 110, PLACE_RAIN(2, B)); },
+      ctx.save(); ctx.beginPath(); ctx.rect(xa, y, xb - xa, 190 - y); ctx.clip(); if (wx.wet > 0) R(xa, y, xb - xa, 190 - y, `rgba(60,45,30,${(0.16 * wx.wet).toFixed(3)})`); sceneWetGround(ctx, T, sky, wx, 128, true); ctx.restore();
+      if (first) sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(2)); },
     // PASS 25. the floor of a room: stone flags, boards or tiles, laid so that they widen toward you
     floor: (y, c, d, kind) => bare(() => {
-      R(0, y, 590, B - y, c);
-      for (let yy = y + 2, hr = 5, r = 0; yy < B; yy += hr, hr += 3, r++) {
+      R(0, y, 590, 190 - y, c);
+      for (let yy = y + 2, hr = 5, r = 0; yy < 190; yy += hr, hr += 3, r++) {
         R(0, yy, 590, 1, d); R(0, yy + 1, 590, 1, 'rgba(255,240,210,.05)');
         const pitch = kind === 'boards' ? 70 + r * 22 : kind === 'tiles' ? 24 + r * 9 : 34 + r * 12;
         for (let x = ((r * 37) % pitch) - pitch; x < 590; x += pitch) { if (x > 0) R(x, yy + 1, 1, hr - 1, d); const v = wildHash(Math.round(x), r, 1602); if (v > 0.7) R(Math.max(0, x + 1), yy + 1, pitch - 1, hr - 1, 'rgba(255,240,210,.05)'); else if (v < 0.25) R(Math.max(0, x + 1), yy + 1, pitch - 1, hr - 1, 'rgba(0,0,0,.07)'); if (kind === 'tiles' && (Math.round(x / pitch) + r) % 2) R(Math.max(0, x + 1), yy + 1, pitch - 1, hr - 1, 'rgba(0,0,0,.06)'); }
@@ -381,6 +282,9 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
     // courses of brick or dressed stone across a wall
     brick: (x, y, w, h, c) => { for (let r = 0; r * 6 < h; r++) { for (let q = (r % 2) * 9 + 4 - 18, k = 0; q < w; q += 18, k++) { const v = wildHash(x + q, y + r, 1600); if (v > 0.72) R(Math.max(x, x + q + 1), y + r * 6, Math.min(17, x + w - Math.max(x, x + q + 1)), 5, 'rgba(255,244,214,.07)'); else if (v < 0.24) R(Math.max(x, x + q + 1), y + r * 6, Math.min(17, x + w - Math.max(x, x + q + 1)), 5, 'rgba(40,24,8,.07)'); } R(x, y + r * 6, w, 1, 'rgba(255,248,224,.08)'); R(x, y + r * 6 + 5, w, 1, c); for (let q = (r % 2) * 9 + 4; q < w; q += 18) R(x + q, y + r * 6, 1, 5, c); } },      // each stone a shade of its own, lit along its top
     wreath: (x, y, c) => { R(x - 3, y - 4, 6, 1, c); R(x - 4, y - 3, 1, 5, c); R(x + 3, y - 3, 1, 5, c); R(x - 3, y + 2, 6, 1, c); R(x - 1, y + 3, 2, 2, '#a02d22'); },
+    barrel: (x, y) => { R(x - 6, y - 1, 14, 2, 'rgba(0,0,0,.2)'); R(x - 5, y - 12, 10, 12, '#7a5a34'); R(x - 4, y - 11, 1, 10, '#94703f'); R(x - 5, y - 12, 10, 1, '#94703f'); R(x - 5, y - 9, 10, 1, '#3a2a1c'); R(x - 5, y - 4, 10, 1, '#3a2a1c'); R(x + 3, y - 12, 2, 12, '#5e4426'); },
+    crate: (x, y, w, h) => { R(x - 1, y - 1, w + 4, 2, 'rgba(0,0,0,.2)'); R(x, y - h, w, h, '#8a6a3a'); R(x + w - 1, y - h, 1, h, '#6e5230'); R(x, y - h, 1, h, '#9c7c48'); R(x, y - h, w, 1, '#a8834a'); R(x, y - 1, w, 1, '#5e4426'); R(x + Math.floor(w / 2), y - h, 1, h, '#5e4426'); },
+    sack: (x, y, c) => { R(x - 5, y - 1, 11, 2, 'rgba(0,0,0,.2)'); R(x - 4, y - 7, 8, 7, c || '#c9b48a'); R(x - 3, y - 6, 1, 5, 'rgba(255,255,255,.18)'); R(x - 3, y - 9, 6, 2, c || '#c9b48a'); R(x - 1, y - 10, 2, 1, '#8a6a3a'); R(x - 4, y - 1, 8, 1, '#a8956a'); },
     // a cypress. In a wind it bends from the foot, its top furthest over and never still, and the taller the tree the
     // further it goes; with snow lying on it it stands as it is (its cap of snow is found once, where it stood).
     cypress: (x0, y, h) => { const g = snowK > 0.03 ? 0 : wx.gust || 0, bend = g > 0.02 ? g * h * 0.15 * (0.5 + 0.34 * Math.sin(T * 2.3 + x0 * 0.21) + 0.16 * Math.sin(T * 5.3 + x0)) : 0;
@@ -388,6 +292,7 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
     // a mule, feet at x, y; d is 1 facing right
     mule: (x, y, d, c) => at(y, () => { const b = c || '#8a6a4a', k = shade(b, 0.7); R(x - 8, y - 13, 16, 7, b); R(x - 8, y - 13, 16, 1, shade(b, 1.2)); R(x - 7, y - 6, 2, 6, k); R(x - 3, y - 6, 2, 6, k); R(x + 3, y - 6, 2, 6, k); R(x + 6, y - 6, 2, 6, k);
       R(x + d * 7 - (d < 0 ? 3 : 0), y - 18, 4, 7, b); R(x + d * 9 - (d < 0 ? 5 : 0), y - 20, 6, 4, b); R(x + d * 9 - (d < 0 ? 0 : 0), y - 23, 1, 3, k); R(x + d * 12 - (d < 0 ? 0 : 0), y - 23, 1, 3, k); R(x - d * 9, y - 12, 1, 5 + (Math.sin(T * 3 + x) > 0.6 ? 1 : 0), k); R(x + d * 13 - (d < 0 ? 1 : 0), y - 18, 2, 2, '#e8dcc0'); }),
+    amphora: (x, y, c) => { R(x - 3, y, 8, 1, 'rgba(0,0,0,.2)'); R(x - 2, y - 9, 5, 8, c || '#b8703c'); R(x - 1, y - 8, 1, 6, 'rgba(255,255,255,.2)'); R(x - 1, y - 12, 3, 3, c || '#b8703c'); R(x - 3, y - 11, 1, 3, '#8a5028'); R(x + 3, y - 11, 1, 3, '#8a5028'); R(x - 1, y - 1, 3, 2, '#8a5028'); },
   };
   if (!scene.indoor) {                          // the country beyond the town: two ranges of hills, cypresses, a roof or two
     sceneHills(ctx, 100, sky, 28, 2 + tab.length, T);
@@ -399,15 +304,12 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
   }
   { const strip = placeStrip(tab), was = placeStands[tab], due = !!strip && (!was || Math.abs(T - was.t) > 0.4 || was.y0 !== strip[0] || was.y1 !== strip[1]);      // (written down afresh every so often: not everything in a place stands still)
     if (due) { stand = new Uint8Array(590 * (190 - strip[0])); standA = strip[0]; standB = strip[1]; }
-    if (scene.indoor && OY) bare(() => {          // under a roof, on a tall picture: the timbers of it over the room, a tie beam along the head of the wall, rafters going up into the dark and a purlin across them
-      R(0, -OY, 590, OY, '#241a14'); for (let x = 22; x < 590; x += 78) { R(x, -OY, 7, OY, '#3d2c1e'); R(x, -OY, 1, OY, '#54402c'); R(x + 6, -OY, 1, OY, '#2a1c14'); }
-      R(0, -27, 590, 5, '#36271b'); R(0, -27, 590, 1, '#4c3a28'); R(0, -22, 590, 2, 'rgba(0,0,0,.3)'); R(0, -7, 590, 7, '#45321f'); R(0, -7, 590, 1, '#5e4830'); R(0, -1, 590, 1, '#2a1c14'); });
     scene.draw(E); footNow = 0;
     if (due) placeStands[tab] = { t: T, y0: strip[0], y1: strip[1], m: stand };
     stand = null; }
   walkers.sort((a, b) => a[1] - b[1]);
   for (const [wx0, wy0, wd, wo] of walkers) person(wx0, wy0, wd, wo);      // (behind whoever stands nearer than he passes)
-  if (snowK > 0.03) { const caps = placeSnowCaps(placeLayer, OY * S, [tab, cv.width, cv.height, G.day, typeof tier === 'function' ? tier() : 0].join(), T); if (caps) { ctx.globalAlpha = snowK; ctx.drawImage(caps, 0, 0, 590, caps.height); ctx.globalAlpha = 1; } }
+  if (snowK > 0.03) { const caps = placeSnowCaps(placeLayer, [tab, cv.width, G.day, typeof tier === 'function' ? tier() : 0].join(), T); if (caps) { ctx.globalAlpha = snowK; ctx.drawImage(caps, 0, 0, 590, caps.height); ctx.globalAlpha = 1; } }
   // and the master of the house, if he has come in. He is drawn where he stands in the depth of the picture: over
   // whoever is further off, behind whoever is nearer; and so are the cat, and the dog, the children and the pigeons
   // that go along the foot of it (each is written down as it is painted: see behind, above).
@@ -420,11 +322,7 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
   };
   const guest = placeGuest(E, tab), town = !scene.indoor && !scene.wild;      // (town: the cat, the dog, the children and the pigeons of a street; none of them out in the country)
   if (!scene.indoor) behind(150, cat, true);
-  // (the ground before the place, on a tall picture: darker toward the foot of it, and what stands there, behind him or in front of him as he walks out over it)
-  const foreK = B > 190 ? { R, T, SE, flame: E.flame } : null, foreY = guest ? guest.y : 999;
-  if (foreK) { for (let q = 0; q < 6; q++) R(0, 196 + q * 15, 590, B - 196 - q * 15, 'rgba(30,18,6,.028)'); foreDraw(tab, foreK, 0, foreY); }
   if (guest) { guest.marks(); behind(guest.y, () => guest.draw(), true); }
-  if (foreK) foreDraw(tab, foreK, foreY, 999);
   if (town && wx.rain < 0.4) {      // a dog with business of its own goes through, now and then: by day, and one that set out by day gets where it was going
     const cyc = ((T + tab.length * 17) % 61) / 14;
     if (cyc < 1 && yardSky(T - cyc * 14).night < 0.6) { const d = tab.length % 2 ? 1 : -1, dx = Math.round(d > 0 ? -20 + cyc * 640 : 610 - cyc * 640), dy = 184, st = Math.sin(T * 14) > 0 ? 1 : 0, c = ['#8a6a4a', '#c9b48a', '#3a322c'][tab.length % 3], F = (px, py, w, hh, col) => R(d > 0 ? dx + px : dx - px - w, dy + py, w, hh, col);
@@ -451,7 +349,7 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
   }
   ctx = main;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(placeLayer, 0, 0);
-  ctx.setTransform(S, 0, 0, S, 0, OY * S);
+  ctx.setTransform(S, 0, 0, S, 0, 0);
   // lamps and torches: lit when it grows dark, and always under a roof
   // (The flame is set down after the dark of the hour, so that it is not dimmed by it; so whoever stands nearer than
   // the lamp, and across its flame, is cut out of it, as he is out of what is written over the picture: signsBegin.)
@@ -466,9 +364,8 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
   if (la > 0 && !scene.indoor) for (const [gx, gy, gr] of glows) sceneGlow(ctx, gx, gy, gr, '255,196,110', 0.5 * la);
   if (scene.indoor) {
     const fy = scene.floor || 142, day = (1 - sky.night) * (1 - wx.over * 0.6);
-    if (OY) { ctx.fillStyle = 'rgba(10,6,4,.4)'; ctx.fillRect(0, -OY, 590, OY); }
     const cg = ctx.createLinearGradient(0, 0, 0, 74); cg.addColorStop(0, 'rgba(10,6,4,.4)'); cg.addColorStop(1, 'rgba(10,6,4,0)'); ctx.fillStyle = cg; ctx.fillRect(0, 0, 590, 74);      // the roof timbers lost in the dark
-    for (const side of [0, 1]) { const eg = ctx.createLinearGradient(side ? 590 : 0, 0, side ? 520 : 70, 0); eg.addColorStop(0, 'rgba(10,6,4,.3)'); eg.addColorStop(1, 'rgba(10,6,4,0)'); ctx.fillStyle = eg; ctx.fillRect(side ? 520 : 0, -OY, 70, HT); }
+    for (const side of [0, 1]) { const eg = ctx.createLinearGradient(side ? 590 : 0, 0, side ? 520 : 70, 0); eg.addColorStop(0, 'rgba(10,6,4,.3)'); eg.addColorStop(1, 'rgba(10,6,4,0)'); ctx.fillStyle = eg; ctx.fillRect(side ? 520 : 0, 0, 70, 190); }
     for (const [lx] of lamps) scenePool(ctx, lx, fy + 14, 46, '255,170,80', 0.15 * la);
     for (const [fx, fy2, fr] of fires) { const k = 0.82 + 0.18 * Math.sin(T * 9 + fx) * Math.sin(T * 5.3 + 1); sceneGlow(ctx, fx, fy2, fr, '255,140,60', 0.3 * k); scenePool(ctx, fx, fy + 16, fr * 1.3, '255,150,70', 0.2 * k); }
     for (const pts of shafts) {
@@ -512,11 +409,11 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
     }
     ctx.globalCompositeOperation = 'source-over';
   }
-  if (!scene.indoor) { if (!wetDone) wetGround(120); sceneWhite(ctx, 590, 122, B - 122, wx.white * 0.2); sceneRain(ctx, 590, B, T, wx.rain, 110, PLACE_RAIN(1, B)); whole(() => { sceneSnow(ctx, 590, HT, T, wx.snow); sceneStorm(ctx, 590, HT, T, wx); }); sceneAir(ctx, T, sky, wx, 128, true, B); sceneWet(ctx, T, sky, wx, 128, lamps, [], true, folk); }
+  if (!scene.indoor) { if (!wetDone) wetGround(120); sceneWhite(ctx, 590, 122, 68, wx.white * 0.2); sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(1)); sceneSnow(ctx, 590, 190, T, wx.snow); sceneStorm(ctx, 590, 190, T, wx); sceneAir(ctx, T, sky, wx, 128, true); sceneWet(ctx, T, sky, wx, 128, lamps, [], true, folk); }
   if (town && tab !== 'arena' && E.games) sceneBunting(ctx, T, 40, 550, 44, wx);
-  if (!scene.indoor) whole(() => sceneGrade(ctx, sky, wx, HT));
+  if (!scene.indoor) sceneGrade(ctx, sky, wx);
   { const bodies = sceneBodies || []; sceneBodies = null; ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx, bodies); }      // (what is written over the place, behind whoever stands in it)
-  whole(() => sceneVignette(ctx, 590, HT, scene.indoor ? 0.42 : 0.3));
+  sceneVignette(ctx, 590, 190, scene.indoor ? 0.42 : 0.3);
   placeLit[tab] = { lamps, fires, shafts };      // (where its lights are, for the shadows of its people the next time it is drawn: castOf)
 }
 
@@ -549,7 +446,7 @@ const GUEST = {
 // place has painted there (placeStands, above).
 // Every place is left by the foot of its picture, and not by the door he came in at: he walks straight down from where
 // he stands, and on until the whole of him is off it (GUEST_OFF: where his feet are by then).
-const GUEST_OFF = 44;      // (below the foot of the picture, E.B: 190 on a picture of the old shape)
+const GUEST_OFF = 234;
 const guestTop = tab => ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) + 2, guestFront = (tab, o) => Math.min(o.y, guestTop(tab) + 20), GUEST_FOOT = 188;
 // A click on the picture of the place he is in, where nothing in it was clicked: he walks to that spot (Gs.goal), and
 // stays there until he is sent somewhere else in it, something is chosen in the list for him to point at, or he leaves.
@@ -630,7 +527,7 @@ function placeGuest(E, tab) {
   const goal = lv ? null : Gs.goal || null;                                    // sent to a spot in the picture: he goes there
   const side = pt ? (pt.x > 40 ? -1 : 1) : 0, tx = goal ? goal.x : pt ? pt.x + side * 13 : o.wait, ty = goal ? goal.y : o.y;
   // the way there, round whatever stands between (worked out afresh only when where he is going changes)
-  const foot = !!lv, rk = foot ? 'foot' : Math.round(tx) + ':' + Math.round(ty); if (Gs.rk !== rk) { Gs.rk = rk; Gs.route = foot ? guestRoute(tab, o, Gs.x, Gs.y, Gs.x, GUEST_FOOT) : guestRoute(tab, o, Gs.x, Gs.y, tx, ty); if (foot) { const end = Gs.route[Gs.route.length - 1] || Gs; Gs.route.push({ x: end.x, y: E.B + GUEST_OFF }); } }
+  const foot = !!lv, rk = foot ? 'foot' : Math.round(tx) + ':' + Math.round(ty); if (Gs.rk !== rk) { Gs.rk = rk; Gs.route = foot ? guestRoute(tab, o, Gs.x, Gs.y, Gs.x, GUEST_FOOT) : guestRoute(tab, o, Gs.x, Gs.y, tx, ty); if (foot) { const end = Gs.route[Gs.route.length - 1] || Gs; Gs.route.push({ x: end.x, y: GUEST_OFF }); } }
   const way = Gs.route || [], to = way[0] || { x: Gs.x, y: Gs.y }, gx = to.x - Gs.x, gy = to.y - Gs.y, gap = Math.hypot(gx, gy), moving = way.length > 0;
   if (lv) { vil.sceneT = performance.now(); if (!lv.pace) { lv.pace = 62 * LEAVE_PACE; lv.need = routeLength(Gs, way) / lv.pace; } if (!moving) lv.out = true; }      // half as fast again as he walks about the place, and the map waits for him
   if (moving) { const step = (lv ? lv.pace : 62) * dt; if (gap <= step) { Gs.x = to.x; Gs.y = to.y; way.shift(); } else { Gs.x += gx / gap * step; Gs.y += gy / gap * step; } if (Math.abs(gx) > 0.5) Gs.d = gx > 0 ? 1 : -1; Gs.walk += dt * 11 * (lv ? LEAVE_PACE : 1); if (goal) guestSteps(Gs, dt); }

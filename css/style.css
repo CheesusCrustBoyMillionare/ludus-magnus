@@ -147,7 +147,7 @@ button.mini.better { border-color: var(--green); }
 .item h3 { font-size: 16px; }
 
 /* the ludus yard */
-#yard { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; border: 2px solid var(--line); box-shadow: 0 3px 0 #0006; margin: 14px 0 0; cursor: pointer; background: #8fbcd4; }
+#yard { display: block; width: 100%; height: auto; aspect-ratio: 59 / 19; image-rendering: pixelated; border: 2px solid var(--line); box-shadow: 0 3px 0 #0006; margin: 14px 0 0; cursor: pointer; background: #8fbcd4; }
 
 /* dev tools drawer (Shift+Y) */
 #dev { position: fixed; top: 0; right: 0; bottom: 0; width: min(330px, 92vw); z-index: 45; overflow: auto; background: #120c0a; border-left: 2px solid var(--gold);
@@ -373,7 +373,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #app { flex-direction: row; gap: 14px; padding: 8px 12px 8px 14px; }
 #main { flex: 1; min-width: 0; min-height: 0; position: relative; container-type: inline-size; display: flex; flex-direction: column; }
 #side { flex: none; width: 152px; display: flex; flex-direction: column; min-height: 0; }
-#yard { position: absolute; z-index: 2; left: 3px; top: 3px; width: calc((100% - 14px) * 0.63 - 6px); height: auto; aspect-ratio: 16 / 9; margin: 0; }
+#yard { position: absolute; z-index: 2; left: 3px; top: 3px; width: calc((100% - 14px) * 0.63 - 6px); height: auto; aspect-ratio: 59 / 19; margin: 0; }
 .fill, .fill.even { grid-template-columns: minmax(0, 63fr) minmax(0, 37fr); }
 #app .fill > div:first-child { padding-top: calc(((100cqw - 14px) * 0.63 - 6px) * 19 / 59 + 14px); }
 
@@ -479,25 +479,40 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
 #tutor { width: min(360px, calc(var(--vw, 100vw) - 32px)); }
 
 /* =====================================================================================
-   The picture of the place and the map of the town, which is how you get about. The bar keeps
-   only the figures, the two buttons that move time on, and the small switches. (Where the
-   pictures stand is set out at the end of this sheet, and for a narrow window just below.)
+   Two pictures across the top: the school on the left, the village on the right. The village is
+   how you get about, so it never hides. The bar on the right keeps only the figures, the two
+   buttons that move time on, and the small switches.
    ===================================================================================== */
 #side { width: 132px; }
 #topbar .title { font-size: 12px; letter-spacing: .1em; }
 .fill, .fill.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-#village { position: absolute; z-index: 2; height: auto; aspect-ratio: 16 / 9; display: block;
+#yard { width: calc((100% - 14px) * 0.5 - 6px); }
+#village { position: absolute; z-index: 2; right: 3px; top: 3px; width: calc((100% - 14px) * 0.5 - 6px); height: auto; aspect-ratio: 59 / 19; display: block;
   image-rendering: pixelated; cursor: pointer; background: #7e9a4b; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 5px 0 #0009; }
-/* One picture at a time: the map of the town while he is in the street, the picture of the place once he is in it
-   (sceneFit, in main.js). Two buttons stand in the corner of a place's picture: for its screen, and for the way out. */
-#app.street #yard, #app:not(.street) #village, #app:not(.street) #vlabels { display: none; }
+#app .fill > div, #app .fill > div:first-child { padding-top: calc(((100cqw - 14px) * 0.5 - 6px) * 19 / 59 + 14px); }
+/* In one of the four places outside the walls there is no town to show. The picture of the place has the width of both
+   pictures, as tall as still leaves room for its screen, and two buttons stand in its corner for the way out. */
+#app.out #village, #app.out #vlabels { display: none; }
 #outbar { position: absolute; z-index: 3; top: 9px; right: 9px; display: flex; gap: 5px; }
 #outbar button { background-color: #1a120d; }
+@media (min-width: 721px) {
+  #app.out #yard { left: 3px; right: 3px; margin: 0 auto; width: min(calc(100% - 6px), calc((var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)); }
+  #app.out .fill > div, #app.out .fill > div:first-child { padding-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
+  /* (in a window wide for its height the picture is narrower than the room and stands in the middle of it: the two
+     buttons keep to the picture's own corner, and do not hang half off its edge) */
+  #app.out #outbar { right: calc((100% - min(100% - 6px, (var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)) / 2 + 6px); }
+}
+@media (min-width: 721px) and (max-width: 1000px) {
+  #app.out .fill > div, #app.out .fill > div:first-child { padding-top: 0; }
+  #app.out #view { margin-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
+}
 #tutor { right: 158px; }
 #modal { padding-right: calc(164px * var(--z, 1)); }
 @media (max-width: 1000px) {
-  #app #yard, #app #village { position: absolute; left: 3px; right: auto; top: 3px; width: calc(100% - 6px); height: auto; margin: 0; }
-  #app #view { margin-top: calc((100cqw - 6px) * 9 / 16 + 14px); }
+  #village { position: static; width: 100%; margin: 3px 0 10px; }
+  #app #yard { position: absolute; left: 3px; top: 3px; width: calc(50% - 8px); height: auto; }
+  #app #village { position: absolute; right: 3px; top: 3px; width: calc(50% - 8px); margin: 0; }
+  #app #view { margin-top: calc((50cqw - 8px) * 19 / 59 + 14px); }
   #app .fill > div, #app .fill > div:first-child { padding-top: 0; }
   #modal { padding-right: 16px; }
   #tutor { right: 16px; }
@@ -2278,6 +2293,14 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 /* Leave: the way out of a place outside the walls, in the corner of its picture (see renderTabs, in main.js) */
 #outbar button.leave { padding: 7px 22px; font-size: 17px; letter-spacing: .08em; }
 
+/* =====================================================================================
+   No room left bare. The bar stood beside the pictures for the whole height of the window, and most of it was empty:
+   now the pictures have the whole width, and the bar stands under them at the right, no taller than its buttons need.
+   A screen keeps the height it was set out for (538px in the town, 392px in a place outside the walls: what each had
+   in a wide window before), and the pictures have everything else, as far as the width of the window lets them grow.
+   (In a window shorter than the game is drawn for there is nothing to give them, and no room under a picture for the
+   bar: there everything stands as it did.)
+   ===================================================================================== */
 #topbar .stat b span { font: inherit; letter-spacing: inherit; text-transform: none; color: inherit; }      /* the purse and the fame are figures like the week, not captions (their spans are there to be counted up: tickNum, in main.js) */
 /* The bar, in any window wide enough to have it at the side. Each of its four figures stands over its caption, and the
    caption has a line of its own however long it is (beside the figure a long one ran off the edge of the bar). End week
@@ -2307,52 +2330,30 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
     #topbar .stat > span { white-space: normal; }
   }
 }
-/* =====================================================================================
-   One picture, and the whole window for it, as the sand has in a fight. The picture is 16 by 9 and as large as the
-   window lets it be. The screen of a place lies over the foot of its picture, with the bar at its right, in the height
-   a screen was set out for: 392px in a place outside the walls, and up to 538px in one inside them (the 'in' class); and the picture stands higher while the screen is up,
-   so that the ground of the place (234 of its 332 dots down: TALL, in yard.js) meets the top of the screen and it is
-   only the open sky that goes off the top of the window. Put away (the 'low' class), or in the street, there is only
-   the bar, laid along the foot of the picture, and the picture stands in the middle of the window.
-   (In a window too narrow for two columns the picture has the width of the page and the screen stands under it.)
-   ===================================================================================== */
-@media (min-width: 1001px) {
-  #app { display: block; max-width: none; padding: 0; overflow: hidden; background: #000;
-    --pw: min(var(--vw, 100vw), var(--vh, 100vh) * 16 / 9); --ph: calc(var(--pw) * 9 / 16);      /* the picture */
-    --W: min(var(--vw, 100vw), 1440px); --ex: calc((var(--vw, 100vw) - var(--W)) / 2);           /* the width the screen is set out in, and what is left over at either end of it */
-    --foot: 392px; --strip: 46px; }
-  #app.in { --foot: max(392px, min(538px, calc(var(--vh, 100vh) - 250px))); }      /* (a place inside the walls: its screen is the longer, and has what the window can spare over the buildings of the picture) */
-  #main { position: absolute; inset: 0; display: block; }
-  #yard, #village { left: calc((var(--vw, 100vw) - var(--pw)) / 2); right: auto; top: calc((var(--vh, 100vh) - var(--ph)) / 2); width: var(--pw); margin: 0; border: 0; box-shadow: none; transition: top .3s ease; }
-  #app:not(.low) #yard { top: min(0px, calc(var(--vh, 100vh) - var(--foot) - var(--ph) * 234 / 332)); }
-  #app .fill > div, #app .fill > div:first-child { padding-top: 0; }
-  /* the screen and the bar, on a dark ground of their own with a line of bronze along the top of it */
-  #main::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: var(--foot); pointer-events: none; background: rgba(23, 17, 14, .96) var(--grain); border-top: 1px solid var(--edge); box-shadow: 0 -1px 0 var(--bronze), 0 -2px 0 var(--edge), 0 -8px 16px #0008; }
-  #view { position: absolute; z-index: 3; left: calc(var(--ex) + 12px); right: calc(var(--ex) + 156px); bottom: 6px; height: calc(var(--foot) - 16px); margin: 0; }
-  #side { position: absolute; z-index: 3; right: calc(var(--ex) + 12px); bottom: 6px; top: auto; height: calc(var(--foot) - 16px); }
-  #outbar { top: auto; right: calc(var(--ex) + 12px); bottom: calc(var(--foot) + 6px); align-items: stretch; transition: bottom .3s ease; }      /* (on the top edge of the screen, at the right) */
-  #app.low #outbar { bottom: calc(var(--strip) + 6px); }
-  #outbar button.leave { padding: 5px 18px; font-size: 14px; }
-  #outbar button .key { margin-left: 8px; font: 10px Consolas, monospace; letter-spacing: 0; text-shadow: none; }
-  #modal { padding-right: 16px; }
-  #tutor { right: 16px; }
-  /* the screen put away, and the street: the bar alone, along the foot */
-  #app.low #view, #app.street #view { display: none; }
-  #app.low #main::after, #app.street #main::after { height: var(--strip); }
-  #app.low #side, #app.street #side { left: calc(var(--ex) + 12px); width: auto; height: calc(var(--strip) - 10px); bottom: 5px; flex-direction: row; align-items: center; gap: 14px; }
-  #app.low #topbar, #app.street #topbar { flex: 1 1 auto; flex-direction: row; align-items: center; gap: 8px; padding: 0; }
-  #app.low #topbar::after, #app.street #topbar::after { display: none; }
-  #app.low #topbar .title, #app.street #topbar .title { display: none; }
-  #app.low #topbar .stat, #app.street #topbar .stat { flex: 0 1 auto; max-height: none; flex-direction: row; gap: 6px; padding: 3px 7px; }
-  #app.low #topbar .stat b, #app.street #topbar .stat b { font-size: 15px; }
-  #app.low #topbar .stat > span, #app.street #topbar .stat > span { font-size: 9px; letter-spacing: .06em; white-space: nowrap; }
-  #app.low #topbar button, #app.street #topbar button { width: auto; margin: 0; padding: 5px 9px; }
-  #app.low #topbar button.primary, #app.street #topbar button.primary { margin-left: auto; padding: 6px 12px; }
-  #app.low #sidefoot, #app.street #sidefoot { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; }
-  #app.low #sidefoot button.wide, #app.street #sidefoot button.wide { padding: 5px 9px; white-space: nowrap; }
-  #app.low #sidefoot .vol, #app.street #sidefoot .vol { display: none; }      /* (how loud is set in the menu, or with the screen up) */
+@media (min-width: 1001px) and (min-height: 746px) {
+  #app { padding: 4px 12px; gap: 0;
+    --W: calc(min(var(--vw, 100vw), 1440px) - 24px);      /* the width between its edges */
+    /* a picture of the town: half the width, or as tall as the screen under it can spare; never smaller than it was */
+    --ph: max(min((var(--W) - 22px) / 2 * 19 / 59, var(--vh, 100vh) - 556px), (var(--W) / 2 - 87px) * 19 / 59);
+    --pw: calc(var(--ph) * 59 / 19);
+    --inset: calc((var(--W) - 2 * var(--pw) - 16px) / 2);      /* what is left over at either end of the two of them */
+    /* the picture of a place outside the walls, by the same rule */
+    --ph-out: max(min((var(--W) - 6px) * 19 / 59, var(--vh, 100vh) - 410px), min((var(--W) - 154px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46));
+    --pw-out: calc(var(--ph-out) * 59 / 19);
+    --top: calc(var(--ph) + 10px); }      /* how far down the screen and the bar begin */
+  #app.out { --top: calc(var(--ph-out) + 10px); }
+  #yard { left: var(--inset); width: var(--pw); }
+  #village { right: var(--inset); width: var(--pw); }
+  #app.out #yard { width: var(--pw-out); }
+  #app.out #outbar { right: calc((100% - var(--pw-out)) / 2 + 6px); }
+  #app .fill > div, #app .fill > div:first-child, #app.out .fill > div, #app.out .fill > div:first-child { padding-top: var(--top); }
+  #view { margin-right: 146px; }
+  #side { position: absolute; right: 12px; bottom: 4px; top: calc(4px + var(--top)); }      /* the bar: under the pictures, at the right */
+  /* (a man's card: one page of it was fitted to the last pixel of the height the screen had in a window just the size
+     the game is drawn for, so the card gives up as much from its own margins, and every page is still read whole) */
+  #view .mancol > .dossier { padding-top: 6px; padding-bottom: 5px; }
+  #view .mancol > .dossier .subtabs { margin-top: 4px; }
 }
-@media (min-width: 1001px) and (max-width: 1240px) { #app.low #topbar .stat > span, #app.street #topbar .stat > span { display: none; } }      /* (no room for the captions of the figures: each still says what it is when the mouse is on it) */
 
 /* In a narrow window the bar lies across the top, as wide as the window: its figures in a row, then its buttons. (It had
    kept the width it has at the side, and stood as a thin column with nothing beside it, a third of the window high.) */

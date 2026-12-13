@@ -5,18 +5,6 @@
 // Drawn on a 590x190 grid at 2 canvas pixels per unit, using the arena's fighter sprites.
 
 const YARD = { W: 590, H: 190, S: 2, GY: 128 };
-// The pictures of the school, the town and its places fill the window, 16 by 9: TALL.H dots high, with what was the
-// whole picture (190 dots) standing TALL.OY down it, more sky over it and more ground before it. A picture on a canvas
-// of the old shape (a landmark, a room, a picture in a window of the page) is painted as it always was. sceneLift: how
-// far down the canvas the old picture begins, and sceneHigh: how many dots high the canvas is.
-const TALL = { H: 332, OY: 44 };
-// While the screen of a place is up its picture stands higher, and the top of it is off the top of the window (style.css).
-// sceneTop: how far down the place's own 190 dots the window begins, so that nothing written over the place is written
-// out of sight (sceneFit, in main.js, measures it; signTop: the highest a sign may be put on this canvas).
-let sceneTop = 0;
-const signTop = cv => (cv.id === 'yard' ? sceneTop + 5 : -99);
-const sceneLift = cv => (cv.height * 2 > cv.width ? TALL.OY : 0);
-const sceneHigh = cv => (cv.height * 2 > cv.width ? TALL.H : 190);
 let yardRaf = 0, yardLast = 0;
 let yardLayer = null, yardMask = null;      // off-screen canvases: the scene without its sky, and the shape of it
 let yardHits = [];          // click targets: { x0, x1, y0, y1, fighter | tab }
@@ -34,7 +22,7 @@ const guestGlance = T => ((T * 0.11 + 0.2) % 1) > 0.87;
 // each, noted as the picture is painted (stands, in drawYard) and asked after by PLACE_BLOCKS, places.js.
 let yardSolid = [];
 const YARD_GUEST = { y: YARD.GY + 6 };      // how far up the yard the lanista may walk (as GUEST has it for each place, places.js)
-const YARD_OFF = 44;      // how far below the foot of the picture the lanista's feet are when the whole of him has walked off it (as GUEST_OFF, in places.js)
+const YARD_OFF = 234;      // where the lanista's feet are when the whole of him has walked off the foot of the picture (as GUEST_OFF, in places.js)
 const yardGuest = { token: 0, x: 537, y: 136, d: -1, t: 0, walk: 0 };      // the lanista, when he has come in at the gate       // for testing from the console: { weather: 'rain', u: 0.8 } pins the weather and the hour
 
 // Anyone who walks about the yard. He heads for (tx, ty), then waits there.
@@ -678,14 +666,13 @@ function sceneTown(ctx, base, seed, T) {
 }
 // PASS 32. The colour of the whole picture at that hour and in that weather, laid over last: gold when the sun is low,
 // grey-blue in rain, a little cold by moonlight. Slight; it pulls a scene together.
-function sceneGrade(ctx, sky, wx, h) {
-  h = h || 190;      // (how many dots high the picture is)
+function sceneGrade(ctx, sky, wx) {
   const low = sky.sun ? clamp((sky.shadow.len - 2) / 12, 0, 1) : 0;
-  if (low > 0.3 && wx.over < 0.7) { ctx.fillStyle = `rgba(255,170,90,${((low - 0.3) * 0.09 * (1 - wx.over) * sky.up).toFixed(3)})`; ctx.fillRect(0, 0, 590, h); }
-  if (wx.rain > 0 || wx.over > 0.3) { ctx.fillStyle = `rgba(120,132,152,${(Math.max(wx.rain, wx.over * 0.6) * 0.09).toFixed(3)})`; ctx.fillRect(0, 0, 590, h); }
-  if (sky.night > 0.5) { ctx.fillStyle = `rgba(40,50,110,${((sky.night - 0.5) * 0.1).toFixed(3)})`; ctx.fillRect(0, 0, 590, h); }
-  { const se = sceneSeason(); if (se === 2) { ctx.fillStyle = 'rgba(255,196,120,.05)'; ctx.fillRect(0, 0, 590, h); } else if (se === 3) { ctx.fillStyle = 'rgba(176,198,230,.075)'; ctx.fillRect(0, 0, 590, h); } }      // autumn is warm, winter cold
-  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.03)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.05)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 590, h);
+  if (low > 0.3 && wx.over < 0.7) { ctx.fillStyle = `rgba(255,170,90,${((low - 0.3) * 0.09 * (1 - wx.over) * sky.up).toFixed(3)})`; ctx.fillRect(0, 0, 590, 190); }
+  if (wx.rain > 0 || wx.over > 0.3) { ctx.fillStyle = `rgba(120,132,152,${(Math.max(wx.rain, wx.over * 0.6) * 0.09).toFixed(3)})`; ctx.fillRect(0, 0, 590, 190); }
+  if (sky.night > 0.5) { ctx.fillStyle = `rgba(40,50,110,${((sky.night - 0.5) * 0.1).toFixed(3)})`; ctx.fillRect(0, 0, 590, 190); }
+  { const se = sceneSeason(); if (se === 2) { ctx.fillStyle = 'rgba(255,196,120,.05)'; ctx.fillRect(0, 0, 590, 190); } else if (se === 3) { ctx.fillStyle = 'rgba(176,198,230,.075)'; ctx.fillRect(0, 0, 590, 190); } }      // autumn is warm, winter cold
+  const g = ctx.createLinearGradient(0, 0, 0, 190); g.addColorStop(0, 'rgba(255,255,255,.03)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.05)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 590, 190);
 }
 // PASS 33. Bunting for a games week: a line of little flags in the town's colours, slung between two points and lifting in the wind.
 function sceneBunting(ctx, T, x0, x1, y, wx) {
@@ -702,8 +689,8 @@ function scenePool(ctx, x, y, r, rgb, a) { ctx.save(); ctx.translate(x, y); ctx.
 
 // The air between you and the scene, from the ground at gy down: mist lying at dawn, motes in the daylight, the
 // front of the picture a little darker than the back, and what the wind carries (splash: unless the scene does its own).
-function sceneAir(ctx, T, sky, wx, gy, splash, foot) {      // (foot: how far down the foot of the picture is, where that is not 190)
-  for (let i = 0; i < 4; i++) { ctx.fillStyle = `rgba(30,18,6,${(0.035 * (i + 1)).toFixed(3)})`; ctx.fillRect(0, (foot || 190) - (4 - i) * 5, 590, 5); }
+function sceneAir(ctx, T, sky, wx, gy, splash) {
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = `rgba(30,18,6,${(0.035 * (i + 1)).toFixed(3)})`; ctx.fillRect(0, 190 - (4 - i) * 5, 590, 5); }
   if (sky.night < 0.6) {                                           // the shadows of the clouds going over the ground
     ctx.fillStyle = `rgba(20,24,44,${((0.05 + 0.05 * wx.over) * (1 - sky.night)).toFixed(3)})`;
     for (let i = 0; i < 3; i++) { const cx = ((T * (5 + i * 2) + i * 260) % 900) - 150, cy = gy + 16 + i * 14, rx = 70 + i * 24; for (let dy = -6; dy <= 6; dy += 2) { const w = Math.round(rx * Math.sqrt(1 - (dy * dy) / 49)); ctx.fillRect(Math.round(cx - w + dy * 2), cy + dy, w * 2, 2); } }
@@ -757,8 +744,6 @@ function drawYard(cv, T) {
   const main = cv.getContext('2d'), GY = YARD.GY, F = G.fac, t = tier();
   sceneBodies = [];
   let ctx = main;                           // drawing switches to the scene layer once the sky is done
-  // (a tall picture: OY, how far down it the yard begins, HT, how high it is, and B, how far down the sand goes in the yard's own measure)
-  const OY = sceneLift(cv), HT = sceneHigh(cv), B = HT - OY, whole = fn => { ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, 0); try { return fn(); } finally { ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, OY * YARD.S); } };
   ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -775,7 +760,7 @@ function drawYard(cv, T) {
   // building names sit on a dark plaque so they read against any wall
   // (They are set down together, when the rest is done, so that two that would lie one over the other can be moved
   // apart first: see signsApart.)
-  const signs = [], sign = (x, y, text) => { if (bare) return; if (!signs.length) late.push(() => { signsApart(signs); for (const q of signs) sceneSign(ctx, q.x, q.y, q.text, false); }); signs.push({ x, y: Math.max(y, signTop(cv)), text }); };
+  const signs = [], sign = (x, y, text) => { if (bare) return; if (!signs.length) late.push(() => { signsApart(signs); for (const q of signs) sceneSign(ctx, q.x, q.y, q.text, false); }); signs.push({ x, y, text }); };
   const sky = yardSky(T), lights = [], fires = [], perches = [];
   const wx = yardWeather(T);
   sceneCold = sceneSeason() === 3;      // (winter: everybody in the yard breathes a cloud: see sceneBreath)
@@ -812,7 +797,7 @@ function drawYard(cv, T) {
   const hit = (x0, y0, x1, y1, o) => yardHits.push(Object.assign({ x0, y0, x1, y1 }, o));
 
   // ---- sky, hills, sun ----
-  sceneSkyDraw(ctx, T, sky, wx, 76 + OY);
+  sceneSkyDraw(ctx, T, sky, wx, 76);
   if (sky.night < 0.3 && wx.rain < 0.2) {        // now and then a skein of birds crosses the sky
     const q = (T % 48) / 10;
     if (q < 1) for (let i = 0; i < 5; i++) {
@@ -823,13 +808,13 @@ function drawYard(cv, T) {
 
   // Everything under the sky is drawn on its own layer, so the light of the hour can be laid over
   // exactly what is there (roofs and chimneys included) without staining the sky behind it.
-  if (!yardLayer || yardLayer.width !== cv.width || yardLayer.height !== cv.height) {
+  if (!yardLayer || yardLayer.width !== cv.width) {
     yardLayer = document.createElement('canvas'); yardMask = document.createElement('canvas');
     yardLayer.width = yardMask.width = cv.width; yardLayer.height = yardMask.height = cv.height;
   }
   ctx = yardLayer.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, OY * YARD.S); ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, 0); ctx.imageSmoothingEnabled = false;
   sceneHills(ctx, 75, sky, 3, 1, T);
   if (snowK > 0.03) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(240,245,251,' + (0.5 * snowK).toFixed(3) + ')'; ctx.fillRect(0, 0, 590, 80); ctx.globalCompositeOperation = 'source-over'; }      // snow on the hills: laid on what has been painted here so far, which is the hills and nothing else
   for (const [cx, ch] of [[36, 30], [164, 24], [232, 34], [306, 26], [444, 32], [462, 22], [488, 28]]) {      // cypresses beyond the wall
@@ -1032,7 +1017,7 @@ function drawYard(cv, T) {
   }
 
   // ---- the yard ----
-  R(0, GY, 590, B - GY, '#d9b877'); R(0, GY, 590, 3, 'rgba(60,35,10,.3)'); R(0, GY + 3, 590, 3, 'rgba(60,35,10,.12)');
+  R(0, GY, 590, YARD.H - GY, '#d9b877'); R(0, GY, 590, 3, 'rgba(60,35,10,.3)'); R(0, GY + 3, 590, 3, 'rgba(60,35,10,.12)');
   {
     const oval = (cx, cy, rx, ry, c) => { ctx.fillStyle = c; for (let yy = -ry; yy <= ry; yy++) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), hw * 2, 1); } };
     for (let i = 0; i < 12; i++) oval(30 + (i * 149) % 540, GY + 14 + (i * 37) % 40, 26 + (i % 4) * 10, 3 + (i % 3) * 2, i % 3 ? 'rgba(255,244,205,.08)' : 'rgba(90,60,20,.07)');      // lights and darks in the sand
@@ -1050,10 +1035,10 @@ function drawYard(cv, T) {
     sceneLitter(ctx, T, GY, sceneSeason());
     for (let i = 0; i < 26; i++) { const x = (i * 211 + 40) % 580, y = GY + 16 + (i * 29) % 42; R(x, y, 2, 1, '#a8905c'); R(x, y - 1, 1, 1, '#c8b078'); }      // pebbles
   }
-  for (let i = 0; i < 90; i++) { const sx = (i * 97) % 588, sy = GY + 6 + (i * 53) % (B - GY - 8); R(sx, sy, 1 + (i % 3), 1, i % 2 ? '#c9a763' : '#e6c98a'); }
-  yardSnow(ctx, R, GY, B - GY, snowK);
+  for (let i = 0; i < 90; i++) { const sx = (i * 97) % 588, sy = GY + 6 + (i * 53) % (YARD.H - GY - 8); R(sx, sy, 1 + (i % 3), 1, i % 2 ? '#c9a763' : '#e6c98a'); }
+  yardSnow(ctx, R, GY, YARD.H - GY, snowK);
   if (wx.wet > 0) {
-    R(0, GY, 590, B - GY, `rgba(70,45,20,${(0.22 * wx.wet).toFixed(3)})`);
+    R(0, GY, 590, YARD.H - GY, `rgba(70,45,20,${(0.22 * wx.wet).toFixed(3)})`);
     const pc = mixHex('#a88a58', sky.bands[2], 0.55), pl = mixHex('#c8b078', sky.bands[1], 0.7);
     for (const [px, py, pw] of [[70, 172, 26], [180, 183, 34], [300, 174, 30], [412, 181, 28], [522, 169, 24], [244, 151, 18], [470, 186, 22]]) {
       const w = Math.round(pw * wx.wet); if (w < 4) continue;
@@ -1061,7 +1046,7 @@ function drawYard(cv, T) {
     }
   }
   sceneWetGround(ctx, T, sky, wx, GY, false);      // the sheen of the wet, on the sand and under the men
-  sceneRain(ctx, 590, B, T, wx.rain, 170, { gy: GY + 4, bottom: B - 2, part: 2 });      // and where the rain is striking it (the streaks of the same rain: below, last)
+  sceneRain(ctx, 590, 190, T, wx.rain, 170, { gy: GY + 4, bottom: YARD.H - 2, part: 2 });      // and where the rain is striking it (the streaks of the same rain: below, last)
   const gl = F.ground;
   if (gl >= 2) { for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; R(300 + Math.cos(a) * 130, 160 + Math.sin(a) * 20, 3, 1, '#f0dca8'); } }
   const posts = [[214, 150], [274, 152], [334, 150], [394, 153]].slice(0, gl + 1);
@@ -1358,9 +1343,9 @@ function drawYard(cv, T) {
     const gdt = clamp(T - Gs.t, 0, 0.1); Gs.t = T;
     const lv = !menu && vil.leaving && vil.leaving.key === 'ludus' ? vil.leaving : null;      // sent somewhere else: straight down out of the foot of the picture at a good pace, as every place is left (YARD_OFF; see village.js)
     const goal = lv ? null : Gs.goal || null;                                    // sent to a spot in the yard by a click on it: he goes there, and waits
-    const who = !menu && yardSel && yardSel.id === ui.sel && !ui.school && !lv && !goal ? yardSel : null, tx = lv ? Gs.x : goal ? goal.x : who ? who.x + (who.x > 300 ? 17 : -17) : 492, ty = lv ? B + YARD_OFF : goal ? goal.y : who ? clamp(who.y + 3, GY + 6, YARD.H - 6) : GY + 12;
+    const who = !menu && yardSel && yardSel.id === ui.sel && !ui.school && !lv && !goal ? yardSel : null, tx = lv ? Gs.x : goal ? goal.x : who ? who.x + (who.x > 300 ? 17 : -17) : 492, ty = lv ? YARD_OFF : goal ? goal.y : who ? clamp(who.y + 3, GY + 6, YARD.H - 6) : GY + 12;
     // the way there, round the well and the rack of arms (worked out afresh only when where he is going changes); and he leaves by the foot of the picture, round them too
-    const rk = lv ? 'foot' : Math.round(tx) + ':' + Math.round(ty); if (Gs.rk !== rk) { Gs.rk = rk; Gs.route = guestRoute('ludus', YARD_GUEST, Gs.x, Gs.y, tx, lv ? GUEST_FOOT : ty); if (lv) { const end = Gs.route[Gs.route.length - 1] || Gs; Gs.route.push({ x: end.x, y: B + YARD_OFF }); } }
+    const rk = lv ? 'foot' : Math.round(tx) + ':' + Math.round(ty); if (Gs.rk !== rk) { Gs.rk = rk; Gs.route = guestRoute('ludus', YARD_GUEST, Gs.x, Gs.y, tx, lv ? GUEST_FOOT : ty); if (lv) { const end = Gs.route[Gs.route.length - 1] || Gs; Gs.route.push({ x: end.x, y: YARD_OFF }); } }
     const way = Gs.route || [], to = way[0] || Gs, gx = to.x - Gs.x, gy = to.y - Gs.y, far = Math.hypot(gx, gy), moving = way.length > 0;
     if (lv) { vil.sceneT = performance.now(); if (!lv.pace) { lv.pace = 58 * LEAVE_PACE; lv.need = routeLength(Gs, way) / lv.pace; } if (!moving) lv.out = true; }
     if (moving) { const st = (lv ? lv.pace : 58) * gdt; if (far <= st) { Gs.x = to.x; Gs.y = to.y; way.shift(); } else { Gs.x += gx / far * st; Gs.y += gy / far * st; } if (Math.abs(gx) > 0.5) Gs.d = gx > 0 ? 1 : -1; Gs.walk += gdt * 11 * (lv ? LEAVE_PACE : 1); if (goal) guestSteps(Gs, gdt); } else if (!goal) Gs.d = who ? (who.x > Gs.x ? 1 : -1) : -1;
@@ -1386,11 +1371,6 @@ function drawYard(cv, T) {
       R(318, GY + 2, 3, 18, '#7a5a2a'); R(318, GY + 2, 1, 18, '#a8834a'); person(330, GY + 20, -1, { tunic: '#c9b48a', hair: '#2a1c14', item: 'hammer', swing: (T * 1.6) % 1 }); } });
     { const dp = dustOn(['ground']); if (dp >= 0) things.push({ y: GY + 20.1, draw: () => sceneDust(ctx, dp, 270, GY - 4, 70, 24) }); }
   }
-  // the sand before the yard, on a tall picture: darker toward the foot of it, and what stands there (PLACE_FORE, in places.js)
-  if (B > 190 && typeof PLACE_FORE !== 'undefined') {
-    things.push({ y: 190, draw: () => { for (let q = 0; q < 6; q++) R(0, 196 + q * 15, 590, B - 196 - q * 15, 'rgba(30,18,6,.028)'); } });
-    for (const [fy, draw] of PLACE_FORE.ludus({ R, T, SE: sceneSeason(), flame: () => {} }, sceneProps(R))) things.push({ y: fy, draw });
-  }
   yardSolid = solid;
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw());
 
@@ -1405,7 +1385,7 @@ function drawYard(cv, T) {
   }
   ctx = main;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(yardLayer, 0, 0);
-  ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, OY * YARD.S);
+  ctx.setTransform(YARD.S, 0, 0, YARD.S, 0, 0);
   if (sky.night > 0.05) {
     const n = sky.night;
     ctx.globalAlpha = n; for (const [lx, ly] of lights) { R(lx, ly, 6, 7, '#ffd27a'); R(lx + 3, ly, 1, 7, '#b8802e'); } ctx.globalAlpha = 1;
@@ -1425,7 +1405,7 @@ function drawYard(cv, T) {
     for (const m of all) {
       const L = manGlow(m); if (!L) continue;
       const before = all.filter(q => q !== m && q.y > m.y && q.y - m.y < 40 && Math.abs(q.x - m.x) < 30);
-      if (before.length) { ctx.save(); ctx.beginPath(); ctx.rect(0, -OY, 590, HT); for (const q of before) ctx.rect(Math.round(q.x) - 11, Math.round(q.y) - 44, 22, 44); ctx.clip('evenodd'); }
+      if (before.length) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 590, YARD.H); for (const q of before) ctx.rect(Math.round(q.x) - 11, Math.round(q.y) - 44, 22, 44); ctx.clip('evenodd'); }
       m.glow(L);
       if (before.length) ctx.restore();
     }
@@ -1434,9 +1414,9 @@ function drawYard(cv, T) {
   for (const [fx, fy] of fires) sceneSparks(ctx, T, fx, fy - 4, wx);
   sceneWet(ctx, T, sky, wx, GY, lights.map(l => [l[0] + 3, l[1] + 3]).concat(fires.map(f => [f[0], f[1]])), casts.map(([bx, bw, bh]) => [bx - 3, bw + 6, GY - bh]), false, men.map(sp => [sp.x, sp.y]).concat(people.map(p => [p.x, p.y])));
   if (wx.rain > 0) {
-    sceneRain(ctx, 590, B, T, wx.rain, 170, { gy: GY + 4, bottom: B - 2, part: 1 });
-    if (wx.rain > 0.8 && T % 13 < 0.1 && sceneSeason() !== 2) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(0, -OY, 590, HT); }
-    whole(() => sceneStorm(ctx, 590, HT, T, wx));
+    sceneRain(ctx, 590, 190, T, wx.rain, 170, { gy: GY + 4, bottom: YARD.H - 2, part: 1 });
+    if (wx.rain > 0.8 && T % 13 < 0.1 && sceneSeason() !== 2) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(0, 0, 590, 190); }
+    sceneStorm(ctx, 590, 190, T, wx);
   }
   if (wx.gust > 0) {                             // sand and leaves on the wind
     ctx.fillStyle = `rgba(245,228,185,${(0.45 * wx.gust).toFixed(3)})`;
@@ -1445,12 +1425,12 @@ function drawYard(cv, T) {
     for (let i = 0; i < 5; i++) R((i * 211 + T * 120) % 640 - 20, GY + 22 + (i * 23) % 30 - Math.abs(Math.sin(T * 5 + i)) * 8, 2, 1, i % 2 ? '#6f8a3a' : '#a8722e');
     ctx.globalAlpha = 1;
   }
-  whole(() => sceneSnow(ctx, 590, HT, T, wx.snow));
-  sceneAir(ctx, T, sky, wx, GY, false, B);
+  sceneSnow(ctx, 590, 190, T, wx.snow);
+  sceneAir(ctx, T, sky, wx, GY, false);
   if (typeof isGamesDay === 'function' && isGamesDay()) sceneBunting(ctx, T, 168, 500, 60, wx);
-  whole(() => sceneGrade(ctx, sky, wx, HT));
+  sceneGrade(ctx, sky, wx);
   { const bodies = sceneBodies || []; sceneBodies = null; ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx, bodies); }      // (what is written over the yard, behind whoever stands in it)
-  whole(() => sceneVignette(ctx, 590, HT, 0.3));
+  sceneVignette(ctx, 590, 190, 0.3);
 }
 
 // The night that goes over the pictures when a day is ended: a second of dusk, dark with a few stars, and dawn. Painted
@@ -1563,20 +1543,19 @@ function sceneWord(h) {
   return '';
 }
 function sceneOver(cv, T, tab) {
-  const ctx = cv.getContext('2d'), S = cv.width / YARD.W, F = sceneFx, OY = sceneLift(cv), HT = sceneHigh(cv);      // (OY, HT: how far down a tall picture the place begins, and how high the picture is)
-  ctx.setTransform(S, 0, 0, S, 0, OY * S); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
+  const ctx = cv.getContext('2d'), S = cv.width / YARD.W, F = sceneFx;
+  ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   const dt = clamp(T - F.t, 0, 0.1); F.t = T;
   const hasVil = typeof vil !== 'undefined', inside = hasVil && vil.inside === tab, first = F.tab === null;
   // he has gone out of the place, and has not yet come into another: its picture stands in half light until he does
   const gone = hasVil && !first && !inside;
   F.dim = clamp(F.dim + (gone ? 1 : -1) * dt * 3.5, 0, 1);
-  if (F.dim > 0) { ctx.fillStyle = 'rgba(14,9,6,' + (0.38 * F.dim).toFixed(3) + ')'; ctx.fillRect(0, -OY, YARD.W, HT); }
+  if (F.dim > 0) { ctx.fillStyle = 'rgba(14,9,6,' + (0.38 * F.dim).toFixed(3) + ')'; ctx.fillRect(0, 0, YARD.W, YARD.H); }
   // come into a place: its doors open on the picture of it
   if (!first && F.tab !== tab) F.wipe = 0;
   F.tab = tab;
   if (F.wipe >= 0) {
-    ctx.setTransform(S, 0, 0, S * HT / YARD.H, 0, 0);      // (the doors are as tall as the picture, however tall that is)
     F.wipe += dt / 0.45;
     if (F.wipe >= 1) F.wipe = -1;
     else { const e = Math.pow(1 - F.wipe, 2.2), w = Math.round(YARD.W / 2 * e), kind = SCENE_DOORS[tab] || 'planks';
@@ -1598,7 +1577,6 @@ function sceneOver(cv, T, tab) {
           if (w > 3) { const ex = side ? x0 : w - 3; R(ex, 0, 3, YARD.H, K[4]); R(side ? ex : ex + 2, 0, 1, YARD.H, K[5]); if (kind !== 'planks') { const rx = side ? ex + 7 : ex - 8; R(rx, 92, 4, 6, K[3]); R(rx + 1, 94, 2, 3, K[0]); } }      // the leading edge, and a ring to pull it by
         } } }
   }
-  ctx.setTransform(S, 0, 0, S, 0, OY * S);
   // what the mouse is on: a gold line round anything that can be clicked, with a word about it along the foot; and on the
   // open floor of a place he is in, a faint mark where a click would send him
   const m = F.hover; let cur = '';
@@ -1617,7 +1595,7 @@ function sceneOver(cv, T, tab) {
   }
   if (cv.style.cursor !== cur) cv.style.cursor = cur;
   if (cur !== 'pointer') fighterCard(cv, null);
-  ctx.setTransform(S, 0, 0, S, 0, 0); dayTurn(ctx, YARD.W, HT);
+  dayTurn(ctx, YARD.W, YARD.H);
 }
 // Where the mouse is over the picture, kept for the line round what it is on (sceneOver).
 function watchScene(cv) {
@@ -1652,6 +1630,6 @@ function startYard() {
   if (!yardRaf) yardRaf = requestAnimationFrame(yardFrame);
 }
 // What was clicked: a fighter (nearest the front wins) or a building.
-// Where on the picture a click fell, on its own 590 by 190 grid (on a tall picture that grid begins some way down it).
-function scenePoint(cv, e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * YARD.W, y: (e.clientY - r.top) / r.height * sceneHigh(cv) - sceneLift(cv) }; }
+// Where on the picture a click fell, on its own 590 by 190 grid.
+function scenePoint(cv, e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * YARD.W, y: (e.clientY - r.top) / r.height * YARD.H }; }
 function yardPick(cv, e) { const { x, y } = scenePoint(cv, e); return sceneHit(x, y); }

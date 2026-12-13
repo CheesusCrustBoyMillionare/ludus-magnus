@@ -27,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     ws.close();
     const r = JSON.parse(report);
-    ok = !r.error && (r.village || r.yard) && r.portrait && r.title && r.font;      // (one picture at a time: the place the house is in, or the map of the town)
+    ok = !r.error && r.village && r.portrait && r.yard && r.title && r.font;
   }
   try { execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: "ignore" }); } catch (e) { /* already gone */ }
   console.log(ok ? 'EXE OK' : 'EXE BROKEN', report);
