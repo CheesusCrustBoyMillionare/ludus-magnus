@@ -1266,7 +1266,7 @@ function villageFrame(ts) {
   const ovl = document.getElementById('vlabels'); if (ovl && ((wilds && !wilds.hidden) || (arena && !arena.hidden)) && !ovl.hidden) ovl.hidden = true;      // its words are put away with it
   if (wilds && !wilds.hidden && !(arena && !arena.hidden)) { /* under the map of the province: not seen, so not painted */ }
   else if (ts - vil.last > 15 && !(arena && !arena.hidden)) {
-    vil.last = ts; try { drawVillage(cv, ts / 1000); } catch (e) { console.error(e); vil.raf = 0; return; } }
+    vil.last = ts; try { drawVillage(cv, ts / 1000); if (typeof sceneSmooth === 'function') sceneSmooth(cv, cv.width / VILLAGE.W); } catch (e) { console.error(e); vil.raf = 0; return; } }
   else if (arena && !arena.hidden) { villageStill(); vil.prev = 0; if (typeof SFX !== 'undefined') SFX.ambience(0, 0); }
   vil.raf = requestAnimationFrame(villageFrame);
 }

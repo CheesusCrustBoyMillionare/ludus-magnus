@@ -169,7 +169,7 @@ function landRender() {
 // Painted at every frame of the province while a place is open (provFrame, in province.js).
 function landDraw(T) {
   const sc = landOn(), cv = document.getElementById('landCanvas'); if (!sc || !cv) return;
-  const L = landScene(sc.name); if (L) drawPlace(cv, T, L.key);
+  const L = landScene(sc.name); if (L) { drawPlace(cv, T, L.key); sceneSmooth(cv, cv.width / 590); }
 }
 
 // ---------- what the painters share ----------

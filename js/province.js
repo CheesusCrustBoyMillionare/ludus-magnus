@@ -3273,6 +3273,7 @@ function provTextW(text, hand, o) { const L = LETTER[hand || 'small'], s = Strin
 // And the line itself, its top left corner at x, y, in one colour (each letter laid down as runs of ink, row by row).
 function provText(ctx, text, x, y, col, hand, o) {
   const L = LETTER[hand || 'small'], s = String(text).toUpperCase(), k = (o && o.k) || 1, fat = (o && o.fat) || 0, sp = L.gap + ((o && o.track) || 0); ctx.fillStyle = col;
+  if (typeof sceneWord === 'function') sceneWord(ctx, Math.round(x), Math.round(y), provTextW(text, hand, o) + fat, L.h * k);      // (so that a pass that smooths the picture leaves the letters be: yard.js)
   for (let i = 0, px = Math.round(x), py = Math.round(y); i < s.length; i++) {
     const r = letterOf(L, s[i]);
     for (let q = 0; q < r.length; q += 3) ctx.fillRect(px + r[q] * k, py + r[q + 1] * k, r[q + 2] * k + fat, k);
