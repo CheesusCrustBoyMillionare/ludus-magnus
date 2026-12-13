@@ -645,8 +645,21 @@ const PLACE_SCENES = {
     R(40, 30, 72, 54, '#2a2420'); R(40, 30, 3, 54, '#3a332e'); R(34, 76, 84, 8, '#3a322c'); R(34, 76, 84, 1, '#4a423a'); R(44, 100, 64, 30, '#170f0b');
     for (let i = 0; i < 6; i++) { const p = (T * 0.18 + i / 6) % 1; E.ctx().globalAlpha = 0.34 * (1 - p) * Math.min(1, p * 5); R(48 + (i * 13) % 40 + Math.sin(p * 5 + i) * 3, 74 - p * 42, 8 + Math.round(p * 6), 4, '#a89c90'); }      // the smoke, drawn up the hood
     for (let i = 0; i < 3; i++) { const p = (T * 0.05 + i / 3) % 1; E.ctx().globalAlpha = 0.09 * (1 - p) * Math.min(1, p * 6); R(36 + p * 170, 8 + i * 3, 34, 2, '#a89c90'); } E.ctx().globalAlpha = 1;      // and what the hood does not take, along under the beams
-    const blow = Math.max(0, Math.cos(T * 3)), glow = 0.6 + 0.4 * Math.sin(T * 7), flick = 0.72 + 0.28 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.1 * Math.sin(T * 23);      // (flick: the fire's light on the room, never twice the same)
-    R(48, 118, 56, 12, `rgba(255,${Math.round(110 + 70 * glow)},40,.9)`); for (let i = 0; i < 6; i++) E.flame(54 + i * 9, 122, 8 + ((i * 7 + Math.floor(T * 6)) % 5) + Math.round(blow * 4), i % 2 ? '#e2702a' : '#f08a3a');
+    const blow = Math.max(0, Math.cos(T * 3)), flick = 0.72 + 0.28 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.1 * Math.sin(T * 23);      // (flick: the fire's light on the room, never twice the same)
+    // the fire: one body of flame over a bed of coals, its edge torn into tongues that lean and climb, red at the edge and
+    // white at the heart of it, taller in the middle of the hearth and taller again at each breath of the bellows
+    { const c2 = E.ctx(), ft = Math.floor(T * 12) / 12, hot = 0.75 + 0.25 * blow;
+      R(44, 100, 2, 30, `rgba(255,120,50,${(0.22 * flick).toFixed(2)})`); R(106, 100, 2, 30, `rgba(255,120,50,${(0.22 * flick).toFixed(2)})`); for (let i = 0; i < 4; i++) R(46, 100 + i * 5, 60, 5, `rgba(255,110,40,${((0.04 + i * 0.035) * flick).toFixed(3)})`);      // its light on the inside of the hearth
+      for (let x = 46; x < 106; x += 2) {
+        const e = 1 - Math.pow(Math.abs(x - 76) / 34, 2), n = 0.5 + 0.28 * Math.sin(x * 0.42 + ft * 7) + 0.14 * Math.sin(x * 0.17 - ft * 4.3) + 0.08 * Math.sin(x * 1.3 + ft * 13);
+        const h = Math.max(2, Math.round((7 + 15 * n) * e * hot + blow * 3)), y = 125;
+        R(x, y - h, 2, h, '#b8321a'); const h2 = Math.round(h * 0.76); R(x, y - h2, 2, h2, '#e8641e'); const h3 = Math.round(h * 0.52); R(x, y - h3, 2, h3, '#ffa02c'); const h4 = Math.round(h * 0.3); R(x, y - h4, 2, h4, '#ffd65a'); const h5 = Math.round(h * 0.14); if (e > 0.5) R(x, y - h5, 2, h5, '#fff4c8');
+        if (n > 0.78 && e > 0.4) { const up = Math.floor((ft * 9 + x) % 5); R(x, y - h - 3 - up, 2, 2, up > 2 ? '#b8321a' : '#e8641e'); }      // a tongue torn off the top of it
+      }
+      // the coals under it: black lumps, the gaps between them white-hot, brighter when the bellows blow
+      R(46, 125, 60, 2, '#ffb040'); R(46, 127, 60, 2, '#d8501c'); R(46, 129, 60, 1, '#7a2414'); R(46, 125, 60, 1, `rgba(255,244,200,${(0.5 + 0.5 * blow).toFixed(2)})`);
+      for (let i = 0; i < 20; i++) { const x = 46 + i * 3 + (i * 5) % 2, y = 126 + (i * 3) % 3; R(x, y, 2, 2, '#2a1410'); R(x, y, 2, 1, (i + Math.floor(ft * 4)) % 5 ? '#5a1c12' : '#ff8a3a'); }
+      c2.globalCompositeOperation = 'lighter'; for (let q = 0; q < 3; q++) R(50 - q * 2, 112 - q * 3, 52 + q * 4, 16 + q * 3, `rgba(255,130,40,${(0.05 * hot).toFixed(3)})`); c2.globalCompositeOperation = 'source-over'; }      // and the bloom of it
     R(132, 110, 22, 16, '#6b4526'); R(132, 110, 22, 2, '#8a6230'); R(150, 116, 12, 3, '#3a2a1c');       // bellows
     for (let i = 0; i < 9; i++) { const p = (T * 0.22 + i / 9) % 1, ex = 52 + (i * 13) % 48 + Math.sin(p * 7 + i) * 4 + p * 14, ey = 116 - p * (40 + (i % 3) * 16); E.ctx().globalAlpha = (1 - p) * 0.9; R(ex, ey, 1, 1, i % 3 ? '#ffb060' : '#ffe9a0'); } E.ctx().globalAlpha = 1;      // embers going up out of it
     // a small barred window over the tools, for the day to come in at
