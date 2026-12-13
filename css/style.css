@@ -2310,7 +2310,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 /* =====================================================================================
    One picture, and the whole window for it, as the sand has in a fight. The picture is 16 by 9 and as large as the
    window lets it be. The screen of a place lies over the foot of its picture, with the bar at its right, in the height
-   a screen was set out for in a place outside the walls (392px); and the picture stands higher while the screen is up,
+   a screen was set out for: 392px in a place outside the walls, and up to 538px in one inside them (the 'in' class); and the picture stands higher while the screen is up,
    so that the ground of the place (234 of its 332 dots down: TALL, in yard.js) meets the top of the screen and it is
    only the open sky that goes off the top of the window. Put away (the 'low' class), or in the street, there is only
    the bar, laid along the foot of the picture, and the picture stands in the middle of the window.
@@ -2320,16 +2320,17 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #app { display: block; max-width: none; padding: 0; overflow: hidden; background: #000;
     --pw: min(var(--vw, 100vw), var(--vh, 100vh) * 16 / 9); --ph: calc(var(--pw) * 9 / 16);      /* the picture */
     --W: min(var(--vw, 100vw), 1440px); --ex: calc((var(--vw, 100vw) - var(--W)) / 2);           /* the width the screen is set out in, and what is left over at either end of it */
-    --panel: 392px; --strip: 46px; }
+    --foot: 392px; --strip: 46px; }
+  #app.in { --foot: max(392px, min(538px, calc(var(--vh, 100vh) - 250px))); }      /* (a place inside the walls: its screen is the longer, and has what the window can spare over the buildings of the picture) */
   #main { position: absolute; inset: 0; display: block; }
   #yard, #village { left: calc((var(--vw, 100vw) - var(--pw)) / 2); right: auto; top: calc((var(--vh, 100vh) - var(--ph)) / 2); width: var(--pw); margin: 0; border: 0; box-shadow: none; transition: top .3s ease; }
-  #app:not(.low) #yard { top: min(0px, calc(var(--vh, 100vh) - var(--panel) - var(--ph) * 234 / 332)); }
+  #app:not(.low) #yard { top: min(0px, calc(var(--vh, 100vh) - var(--foot) - var(--ph) * 234 / 332)); }
   #app .fill > div, #app .fill > div:first-child { padding-top: 0; }
   /* the screen and the bar, on a dark ground of their own with a line of bronze along the top of it */
-  #main::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: var(--panel); pointer-events: none; background: rgba(23, 17, 14, .96) var(--grain); border-top: 1px solid var(--edge); box-shadow: 0 -1px 0 var(--bronze), 0 -2px 0 var(--edge), 0 -8px 16px #0008; }
-  #view { position: absolute; z-index: 3; left: calc(var(--ex) + 12px); right: calc(var(--ex) + 156px); bottom: 6px; height: calc(var(--panel) - 16px); margin: 0; }
-  #side { position: absolute; z-index: 3; right: calc(var(--ex) + 12px); bottom: 6px; top: auto; height: calc(var(--panel) - 16px); }
-  #outbar { top: auto; right: calc(var(--ex) + 12px); bottom: calc(var(--panel) + 6px); align-items: stretch; transition: bottom .3s ease; }      /* (on the top edge of the screen, at the right) */
+  #main::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: var(--foot); pointer-events: none; background: rgba(23, 17, 14, .96) var(--grain); border-top: 1px solid var(--edge); box-shadow: 0 -1px 0 var(--bronze), 0 -2px 0 var(--edge), 0 -8px 16px #0008; }
+  #view { position: absolute; z-index: 3; left: calc(var(--ex) + 12px); right: calc(var(--ex) + 156px); bottom: 6px; height: calc(var(--foot) - 16px); margin: 0; }
+  #side { position: absolute; z-index: 3; right: calc(var(--ex) + 12px); bottom: 6px; top: auto; height: calc(var(--foot) - 16px); }
+  #outbar { top: auto; right: calc(var(--ex) + 12px); bottom: calc(var(--foot) + 6px); align-items: stretch; transition: bottom .3s ease; }      /* (on the top edge of the screen, at the right) */
   #app.low #outbar { bottom: calc(var(--strip) + 6px); }
   #outbar button.leave { padding: 5px 18px; font-size: 14px; }
   #outbar button .key { margin-left: 8px; font: 10px Consolas, monospace; letter-spacing: 0; text-shadow: none; }

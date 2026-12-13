@@ -878,6 +878,7 @@ function renderTabs() {
   if (!bar || !app) return;
   const street = !!(G && !G.field && typeof vil !== 'undefined' && !vil.inside && !vil.out), out = !street && typeof vil !== 'undefined' && !!vil.out;
   app.classList.toggle('street', street); app.classList.toggle('low', !street && !!ui.low);
+  app.classList.toggle('in', !street && !out && !(G && G.field));      // a place inside the walls, whose screen is the longer (style.css)
   const h = street ? '' : `<button data-act="panel"${tip(ui.low ? 'Brings the screen of this place back over the foot of its picture. Key: V' : 'Puts the screen away, to see the whole picture. Key: V')}>${ui.low ? 'Show screen' : 'Hide screen'}<span class="key">V</span></button><button class="leave" data-act="goto" data-v="${out ? 'gate' : 'street'}"${tip(out ? `Walks out of ${outPlace(vil.out).what} by the foot of the picture, onto the map of the province: the other places outside the walls and the town gate are a click away from there. W A S D does the same.` : 'Walks out by the foot of the picture into the street, where the map of the town is: every other place is a click away from there. W A S D does the same.')}>Leave</button>`;
   if (bar.dataset.h !== h) { bar.innerHTML = h; bar.dataset.h = h; }
   bar.hidden = !h;
