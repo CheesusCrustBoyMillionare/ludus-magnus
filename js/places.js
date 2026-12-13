@@ -637,12 +637,16 @@ const PLACE_SCENES = {
     E.fire(76, 116, 124); E.shaft([[552, 140], [590, 140], [590, 188], [478, 188]]);
     R(0, 0, 590, 140, '#3a3430'); for (let r = 0; r < 14; r++) { R(0, r * 10 + 9, 590, 1, '#2a2522'); for (let x = (r % 2) * 14; x < 590; x += 28) R(x, r * 10, 1, 9, '#2a2522'); }
     E.floor(140, '#4a3f36', '#3a312a', 'flags'); for (let i = 0; i < 30; i++) R((i * 89) % 588, 146 + (i * 37) % 42, 3, 1, '#2e2722');      // stone flags, black with scale and coal dust
+    for (let i = 0; i < 18; i++) R(10 + (i * 53) % 160, 142 + (i * 29) % 30, 10 + (i % 4) * 7, 2 + (i % 2), 'rgba(12,8,6,.15)');      // soot trodden out from the hearth
+    for (let i = 0; i < 16; i++) R(174 + (i * 37) % 100, 146 + (i * 23) % 36, 1 + (i % 3), 1, i % 5 === 0 ? (Math.sin(T * 2 + i) > 0 ? '#ff9a4a' : '#c8622a') : i % 2 ? '#8d9094' : '#6f7478');      // offcuts and scale round the anvil, some of it still hot
     // the hearth, its hood, and the fire
     R(24, 84, 104, 56, '#6b5a4c'); R(24, 84, 104, 3, '#85735f'); for (let i = 0; i < 5; i++) R(24, 96 + i * 10, 104, 1, '#55473b');
     for (let q = 0; q < 5; q++) R(30 - q * 4, 4 + q * 5, 92 + q * 8, 6, 'rgba(0,0,0,.07)');      // soot up the wall over the hood
     R(40, 30, 72, 54, '#2a2420'); R(40, 30, 3, 54, '#3a332e'); R(34, 76, 84, 8, '#3a322c'); R(34, 76, 84, 1, '#4a423a'); R(44, 100, 64, 30, '#170f0b');
-    const glow = 0.6 + 0.4 * Math.sin(T * 7), flick = 0.72 + 0.28 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.1 * Math.sin(T * 23);      // (flick: the fire's light on the room, never twice the same)
-    R(48, 118, 56, 12, `rgba(255,${Math.round(110 + 70 * glow)},40,.9)`); for (let i = 0; i < 6; i++) E.flame(54 + i * 9, 122, 8 + ((i * 7 + Math.floor(T * 6)) % 5), i % 2 ? '#e2702a' : '#f08a3a');
+    for (let i = 0; i < 6; i++) { const p = (T * 0.18 + i / 6) % 1; E.ctx().globalAlpha = 0.34 * (1 - p) * Math.min(1, p * 5); R(48 + (i * 13) % 40 + Math.sin(p * 5 + i) * 3, 74 - p * 42, 8 + Math.round(p * 6), 4, '#a89c90'); }      // the smoke, drawn up the hood
+    for (let i = 0; i < 3; i++) { const p = (T * 0.05 + i / 3) % 1; E.ctx().globalAlpha = 0.09 * (1 - p) * Math.min(1, p * 6); R(36 + p * 170, 8 + i * 3, 34, 2, '#a89c90'); } E.ctx().globalAlpha = 1;      // and what the hood does not take, along under the beams
+    const blow = Math.max(0, Math.cos(T * 3)), glow = 0.6 + 0.4 * Math.sin(T * 7), flick = 0.72 + 0.28 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.1 * Math.sin(T * 23);      // (flick: the fire's light on the room, never twice the same)
+    R(48, 118, 56, 12, `rgba(255,${Math.round(110 + 70 * glow)},40,.9)`); for (let i = 0; i < 6; i++) E.flame(54 + i * 9, 122, 8 + ((i * 7 + Math.floor(T * 6)) % 5) + Math.round(blow * 4), i % 2 ? '#e2702a' : '#f08a3a');
     R(132, 110, 22, 16, '#6b4526'); R(132, 110, 22, 2, '#8a6230'); R(150, 116, 12, 3, '#3a2a1c');       // bellows
     for (let i = 0; i < 9; i++) { const p = (T * 0.22 + i / 9) % 1, ex = 52 + (i * 13) % 48 + Math.sin(p * 7 + i) * 4 + p * 14, ey = 116 - p * (40 + (i % 3) * 16); E.ctx().globalAlpha = (1 - p) * 0.9; R(ex, ey, 1, 1, i % 3 ? '#ffb060' : '#ffe9a0'); } E.ctx().globalAlpha = 1;      // embers going up out of it
     // a small barred window over the tools, for the day to come in at
@@ -657,6 +661,7 @@ const PLACE_SCENES = {
     if (sw > 0.5 && sw < 0.64) for (let i = 0; i < 6; i++) R(214 + Math.cos(i * 1.1) * (sw - 0.5) * 90, 120 - Math.abs(Math.sin(i * 1.7)) * (sw - 0.5) * 80, 1, 1, '#ffe9a0');
     R(250, 124, 20, 18, '#6b4f2c'); R(250, 124, 20, 2, '#5aa0d0'); R(250, 132, 20, 1, '#4a3520');         // the quenching tub, steaming
     for (let i = 0; i < 3; i++) { const p = (T * 0.4 + i / 3) % 1; E.ctx().globalAlpha = 0.4 * (1 - p); R(256 + Math.sin(p * 5 + i) * 3, 122 - p * 22, 4 + Math.round(p * 3), 3, '#d8d4cc'); } E.ctx().globalAlpha = 1;
+    { const q = T % 8; if (q < 2) { for (let i = 0; i < 7; i++) { const p = Math.min(1, q / 2 + i * 0.05); E.ctx().globalAlpha = 0.5 * (1 - p); R(252 + (i * 5) % 14 + Math.sin(p * 6 + i) * 5, 122 - p * (30 + i * 4), 5 + Math.round(p * 5), 4, '#e8e4dc'); } E.ctx().globalAlpha = 1; R(254, 121, 10, 2, '#ff9a4a'); } }      // and every so often a hot piece goes in, and it roars
     // the wall: a board of planks, and on it every piece he has to sell, drawn as the list beside the picture draws it
     // (forgeArt), each on its peg with a tag under it in the colour of its grade
     const stock = G.smith.stock.slice(0, 12), bh = stock.length > 6 ? 80 : 42;      // (the board: as tall as the rows he has to hang)
@@ -671,8 +676,8 @@ const PLACE_SCENES = {
     R(552, 60, 34, 80, '#e8dcc0'); R(552, 60, 34, 80, 'rgba(255,240,200,.25)'); R(550, 58, 38, 3, '#6b4f2c'); R(550, 58, 3, 82, '#6b4f2c');      // the door, and daylight
     // tools on the wall by the hearth, a boy at the bellows, coal, a bench, and your own spare pieces in a crate by the door
     R(136, 58, 34, 2, '#6b4f2c'); for (let i = 0; i < 5; i++) { const tx = 140 + i * 6; R(tx, 60, 1, 14 + (i % 2) * 4, '#7d8288'); R(tx - 1, 60 + 14 + (i % 2) * 4, 3, 3, i % 2 ? '#5a5e64' : '#8d9094'); }
-    const pump = Math.sin(T * 3) > 0 ? 1 : 0;
-    R(132, 110 + pump, 22, 16 - pump, '#6b4526'); R(132, 110 + pump, 22, 2, '#8a6230');
+    const pump = Math.round(2.5 - 2.5 * Math.sin(T * 3));      // the bellows, worked: its top board comes down, and the fire jumps (blow, above)
+    R(132, 110, 22, 16, '#3a3430'); R(132, 110 + pump, 22, 16 - pump, '#6b4526'); R(132, 110 + pump, 22, 2, '#8a6230'); for (let y = 114 + pump; y < 125; y += 3) R(132, y, 22, 1, '#55381e'); R(152, 104 + pump, 2, 7, '#6b4f2c'); R(150, 103 + pump, 6, 2, '#8a6a3a');
     E.P(150, 150, -1, { tunic: '#7a6a4a', hair: '#6a4a2a', skin: '#d9a57c' });
     for (let i = 0; i < 14; i++) R(8 + (i * 7) % 20, 136 - (i % 4), 4, 3, i % 3 ? '#1c1614' : '#2e2a28'); R(6, 138, 26, 3, '#1c1614');
     R(340, 128, 60, 4, '#6b4f2c'); R(344, 132, 4, 12, '#5e4426'); R(392, 132, 4, 12, '#5e4426'); R(352, 120, 10, 8, '#b98a34'); R(352, 120, 10, 2, '#dcae48'); R(354, 124, 6, 2, '#1c1310'); R(370, 124, 16, 2, '#c1c7cc'); R(368, 123, 3, 4, '#6b4526');
@@ -691,7 +696,7 @@ const PLACE_SCENES = {
       R(gx - 12, gy + 6, 24, 3, '#5e4426'); R(gx - 10, gy - 4, 3, 12, '#6b4f2c'); R(gx + 7, gy - 4, 3, 12, '#6b4f2c');
       R(gx - 7, gy - 10, 14, 14, '#8d9094'); R(gx - 5, gy - 12, 10, 18, '#8d9094'); R(gx - 9, gy - 8, 18, 10, '#8d9094'); R(gx - 5, gy - 8, 10, 10, '#a3a6aa'); R(gx - 1, gy - 4, 2, 2, '#3a2a1c');
       R(gx + Math.round(Math.cos(a) * 6), gy - 3 + Math.round(Math.sin(a) * 6), 2, 2, '#6f7478');
-      if (lv >= 1) for (let i = 0; i < 3; i++) R(gx + 8 + ((Math.floor(T * 20) + i * 3) % 9), gy - 12 - ((Math.floor(T * 20) + i * 5) % 7), 1, 1, '#ffe9a0'); }
+      if (lv >= 1 || G.staff.faber) for (let i = 0; i < 7; i++) { const p = ((T * 2.4 + i / 7) % 1); R(gx + 7 + p * (10 + (i % 3) * 5), gy - 11 - p * (6 + (i % 4) * 3) + p * p * 14, 1, 1, p < 0.5 ? '#ffe9a0' : '#ff9a4a'); } }      // sparks thrown off it, falling as they go
     // your own armourer, at the bench, if you keep one
     if (G.staff.faber) {
       const sw2 = (T * 1.1 + 0.4) % 1;
@@ -706,7 +711,14 @@ const PLACE_SCENES = {
     for (let i = 0; i < 3 + lv * 2; i++) R(300 + (i % 4) * 9 + (Math.floor(i / 4) % 2) * 4, 136 - Math.floor(i / 4) * 4, 8, 3, i % 3 ? '#8d9094' : '#b98a34');
     E.barrel(468, 144); E.barrel(480, 146);
     E.lamp(280, 76);
-    // on the floor nearer you: spears in a rack, shields leaning on a rail, and a harness on its stand
+    // on the floor nearer you, by the fire: the coal heap with its shovel, and the long trough the big pieces are quenched in
+    E.at(180, () => { for (let dy = 0; dy < 12; dy++) { const w = 6 + dy * 2; R(40 - w, 167 + dy, w * 2, 1, dy % 3 ? '#1c1614' : '#241d1a'); } for (let i = 0; i < 16; i++) R(20 + (i * 11) % 40, 169 + (i * 5) % 9, 3, 2, i % 4 === 0 ? '#5a534e' : i % 2 ? '#3a3532' : '#4a4440'); for (let dy = 0; dy < 12; dy += 2) R(40 + 5 + dy * 2, 167 + dy, 2, 1, 'rgba(255,150,70,.35)');      // (lumps that catch the light, and the fire along the side of it that faces the hearth)
+      R(62, 150, 2, 26, '#6b4f2c'); R(62, 150, 1, 26, '#8a6a3a'); R(59, 174, 8, 6, '#7d8288'); R(59, 174, 8, 1, '#a3a6aa'); R(14, 179, 54, 1, 'rgba(0,0,0,.25)'); });
+    E.at(182, () => { R(224, 168, 56, 12, '#5a4a3c'); R(224, 168, 56, 2, '#75624f'); R(224, 178, 56, 2, '#3f342a'); R(227, 170, 50, 3, '#2f6a96'); R(227, 170, 50, 1, '#4a8cba'); R(230 + Math.floor((T * 5) % 36), 171, 6, 1, '#7fb4d8'); R(226, 180, 4, 2, '#3a2a1c'); R(274, 180, 4, 2, '#3a2a1c');
+      R(282, 152, 1, 28, '#55504a'); R(285, 154, 1, 26, '#6f7478'); R(281, 150, 3, 3, '#55504a'); R(284, 152, 3, 3, '#6f7478'); R(224, 182, 64, 1, 'rgba(0,0,0,.25)'); });      // (and the tongs, leaning on the end of it)
+    { const ph = (T * 0.06) % 1, out = ph < 0.5, k = out ? ph * 2 : 2 - ph * 2, e = k * k * (3 - 2 * k);      // the boy who fetches: from the ingots to the hearth with a sack, and back with nothing
+      E.P(322 - e * 150, 158, out ? -1 : 1, { tunic: '#6a5038', hair: '#3a2a1c', skin: '#d9a57c', item: out ? 'sack' : undefined, moving: k > 0.02 && k < 0.98, walk: T * 7 }); }
+    // and at the far end: spears in a rack, shields leaning on a rail, and a harness on its stand
     E.at(184, () => { R(298, 150, 30, 2, '#5e4426'); R(298, 176, 30, 2, '#5e4426'); R(299, 150, 2, 34, '#4a3520'); R(325, 150, 2, 34, '#4a3520'); for (let i = 0; i < 4; i++) { const x = 304 + i * 6; R(x, 124 - (i % 2) * 4, 1, 58 + (i % 2) * 4, '#8a6a3a'); R(x - 1, 118 - (i % 2) * 4, 3, 6, '#c1c7cc'); R(x, 116 - (i % 2) * 4, 1, 2, '#eef2f5'); } R(298, 184, 30, 1, 'rgba(0,0,0,.25)'); });
     E.at(186, () => { R(414, 168, 44, 2, '#5e4426'); R(416, 168, 2, 18, '#4a3520'); R(454, 168, 2, 18, '#4a3520');
       R(420, 156, 11, 28, '#a8261c'); R(420, 156, 11, 1, '#d0463a'); R(420, 156, 1, 28, '#d0463a'); R(430, 156, 1, 28, '#7a1a14'); R(424, 168, 3, 4, '#dcae48'); R(425, 162, 1, 16, '#dcae48');
