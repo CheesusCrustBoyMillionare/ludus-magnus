@@ -2292,8 +2292,8 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 /* =====================================================================================
    No room left bare. The bar stood beside the pictures for the whole height of the window, and most of it was empty:
    now the pictures have the whole width, and the bar stands under them at the right, no taller than its buttons need.
-   The picture is the size the picture of a place of the province is: as wide as the window, or as tall as leaves 342px
-   under it, and the screen and the bar have what is under it.
+   The picture is laid out as the picture of a place of the province is, and a little shorter: as wide as the window,
+   or as tall as leaves the screen under it the 392px a screen was set out for, and the bar beside the screen.
    (In a window shorter than the game is drawn for there is nothing to give them, and no room under a picture for the
    bar: there everything stands as it did.)
    ===================================================================================== */
@@ -2329,8 +2329,8 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 @media (min-width: 1001px) and (min-height: 746px) {
   #app { padding: 4px 12px; gap: 0;
     --W: calc(min(var(--vw, 100vw), 1440px) - 24px);      /* the width between its edges */
-    /* the picture: the width of the window, or as tall as leaves the screen its room (#landCanvas, by the same rule) */
-    --ph: min((var(--W) - 6px) * 19 / 59, var(--vh, 100vh) - 342px);
+    /* the picture: the width of the window, or as tall as leaves the screen its 392px (#landCanvas, by the same rule, leaves a little less) */
+    --ph: min((var(--W) - 6px) * 19 / 59, var(--vh, 100vh) - 410px);
     --pw: calc(var(--ph) * 59 / 19);
     --top: calc(var(--ph) + 10px); }      /* how far down the screen and the bar begin */
   #app #yard, #app #village { width: var(--pw); }
