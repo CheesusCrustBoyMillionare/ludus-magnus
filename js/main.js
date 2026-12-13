@@ -857,8 +857,8 @@ function setVol(kind, v, from) {
 
 // The screens are reached on foot (see village.js), and one picture at a time stands over the screen, as wide as the
 // window, the way the picture of a place of the province does: the map of the town while he is in the street, and the
-// picture of the place once he has gone in at its door (the 'street' class: see style.css). Leave, in the corner of a
-// place's picture, is the way out of it, since there is no map of the town beside it to click: into the street from a
+// picture of the place once he has gone in at its door (the 'street' class: see style.css). Leave, in the bar
+// beside it (#outbar: over the bar's other buttons, so that none of the picture is under it), is the way out of it, since there is no map of the town beside it to click: into the street from a
 // place in the town, and from one outside the walls down out of the foot of the picture (GUEST_OFF, in places.js)
 // onto the map of the province before it. (W A S D walks out too.)
 // sceneFit is asked at every frame of the map (villageFrame), since he comes out into the street without the page

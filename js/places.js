@@ -682,9 +682,9 @@ const PLACE_SCENES = {
     for (let i = 0; i < 14; i++) R(8 + (i * 7) % 20, 136 - (i % 4), 4, 3, i % 3 ? '#1c1614' : '#2e2a28'); R(6, 138, 26, 3, '#1c1614');
     R(340, 128, 60, 4, '#6b4f2c'); R(344, 132, 4, 12, '#5e4426'); R(392, 132, 4, 12, '#5e4426'); R(352, 120, 10, 8, '#b98a34'); R(352, 120, 10, 2, '#dcae48'); R(354, 124, 6, 2, '#1c1310'); R(370, 124, 16, 2, '#c1c7cc'); R(368, 123, 3, 4, '#6b4526');
     const spare = Math.min(8, G.armoury.length);
-    R(500, 128, 40, 16, '#7a5a34'); R(500, 128, 40, 2, '#94703f'); for (let x = 506; x < 540; x += 8) R(x, 130, 1, 14, '#5e4426');
-    for (let i = 0; i < spare; i++) { R(504 + i * 4, 118 - (i % 2) * 3, 2, 10, i % 3 ? '#c1c7cc' : '#b98a34'); R(503 + i * 4, 127 - (i % 2) * 3, 4, 1, '#6b4526'); }
-    if (spare) E.sign(520, 112, `YOUR RACKS: ${G.armoury.length}`);
+    R(488, 126, 60, 18, '#7a5a34'); R(488, 126, 60, 2, '#94703f'); for (let x = 494; x < 548; x += 8) R(x, 128, 1, 16, '#5e4426');
+    for (let i = 0; i < spare; i++) { R(494 + i * 6, 116 - (i % 2) * 3, 2, 10, i % 3 ? '#c1c7cc' : '#b98a34'); R(493 + i * 6, 125 - (i % 2) * 3, 4, 1, '#6b4526'); }
+    if (spare) E.sign(518, 140, `YOUR RACKS: ${G.armoury.length}`);      // (its name on the front of it, under the pieces and not over them)
     E.ctx().globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) R(14 + i * 14, 141 + i, 264 - i * 38, 13 - i, `rgba(255,150,60,${(0.045 * flick).toFixed(3)})`); E.ctx().globalCompositeOperation = 'source-over';      // firelight across the floor, moving as the fire moves
     // beams, posts and what hangs from them
     R(0, 0, 590, 6, '#241a14'); R(0, 6, 590, 1, '#3a2a1c'); E.at(140, () => { for (const x of [182, 288]) { R(x, 6, 5, 134, '#3a2a1c'); R(x, 6, 1, 134, '#55402a'); R(x - 4, 6, 13, 4, '#3a2a1c'); } });      // (the posts behind whoever is at work in front of them)
@@ -701,12 +701,12 @@ const PLACE_SCENES = {
     if (G.staff.faber) {
       const sw2 = (T * 1.1 + 0.4) % 1;
       E.P(372, 152, 1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c', item: 'hammer', swing: sw2 });
-      E.sign(356, 176, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`, G.staff.faber.skill >= 3);
+      E.sign(372, 164, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`, G.staff.faber.skill >= 3);      // (at his feet)
     } else if ((G.hires || []).some(h => h.role === 'faber')) {
-      E.P(528, 156, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(540, 176, 'AN ARMOURER SEEKS A PLACE', true);
+      E.P(528, 156, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(532, 168, 'AN ARMOURER SEEKS A PLACE', true);
     }
     // a commission, under its cloth until the next games
-    if (G.smith.order) { R(268, 106, 16, 3, '#6b4f2c'); R(274, 109, 4, 15, '#5e4426'); R(266, 96, 20, 10, '#a8261c'); R(266, 96, 20, 2, '#d0463a'); R(268, 106, 3, 3, '#a8261c'); R(281, 106, 3, 4, '#a8261c'); E.sign(276, 92, 'YOUR COMMISSION', true); }
+    if (G.smith.order) { R(268, 106, 16, 3, '#6b4f2c'); R(274, 109, 4, 15, '#5e4426'); R(266, 96, 20, 10, '#a8261c'); R(266, 96, 20, 2, '#d0463a'); R(268, 106, 3, 3, '#a8261c'); R(281, 106, 3, 4, '#a8261c'); E.sign(258, 91, 'YOUR COMMISSION', true); }      // (its name over it, and clear of the board)
     // ingots stacked by the wall, and a barrel of quenching oil
     for (let i = 0; i < 3 + lv * 2; i++) R(300 + (i % 4) * 9 + (Math.floor(i / 4) % 2) * 4, 136 - Math.floor(i / 4) * 4, 8, 3, i % 3 ? '#8d9094' : '#b98a34');
     E.barrel(468, 144); E.barrel(480, 146);

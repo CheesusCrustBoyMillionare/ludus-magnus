@@ -489,16 +489,12 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
 #village { position: absolute; z-index: 2; left: 3px; top: 3px; height: auto; aspect-ratio: 59 / 19; display: block;
   image-rendering: pixelated; cursor: pointer; background: #7e9a4b; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 5px 0 #0009; }
 /* One of the two is shown (sceneFit, in main.js), as the picture of a place of the province is: as wide as the window, and
-   as tall as still leaves room for the screen under it. Leave stands in the corner of a place's picture, for the way out. */
+   as tall as still leaves room for the screen under it. Leave, the way out of a place, is in the bar and not on its picture. */
 #app.street #yard, #app:not(.street) #village, #app:not(.street) #vlabels { display: none; }
-#outbar { position: absolute; z-index: 3; top: 9px; right: 9px; display: flex; gap: 5px; }
-#outbar button { background-color: #1a120d; }
+#outbar { display: flex; padding-top: 6px; }
 @media (min-width: 721px) {
   #app #yard, #app #village { left: 3px; right: 3px; margin: 0 auto; width: min(calc(100% - 6px), calc((var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)); }
   #app .fill > div, #app .fill > div:first-child { padding-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
-  /* (in a window wide for its height the picture is narrower than the room and stands in the middle of it: the
-     button keeps to the picture's own corner, and does not hang half off its edge) */
-  #app #outbar { right: calc((100% - min(100% - 6px, (var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)) / 2 + 6px); }
 }
 #tutor { right: 158px; }
 #modal { padding-right: calc(164px * var(--z, 1)); }
@@ -2286,8 +2282,11 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #cine .cinepips i.on { background: var(--gold); border-color: var(--gold); }
 #cine button .k { margin-left: 8px; font: bold 10px Consolas, monospace; opacity: .6; border: 1px solid currentColor; border-radius: 2px; padding: 0 4px; }
 
-/* Leave: the way out of a place outside the walls, in the corner of its picture (see renderTabs, in main.js) */
-#outbar button.leave { padding: 7px 22px; font-size: 17px; letter-spacing: .08em; }
+/* Leave: the way out of a place, in the bar over its other buttons, so that nothing of the picture is under it (see
+   renderTabs, in main.js) */
+#outbar button.leave { flex: 1 1 auto; margin: 0; padding: 7px 0; font-size: 15px; letter-spacing: .08em; }
+/* (in a narrow window the bar is a strip over the picture: there it is a button of the strip's own size, first of its row) */
+@media (max-width: 1000px) { #outbar { padding: 0; } #outbar button.leave { flex: none; padding: 4px 14px; font-size: 12px; } }
 
 /* =====================================================================================
    No room left bare. The bar stood beside the pictures for the whole height of the window, and most of it was empty:
@@ -2335,7 +2334,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
     --pw: calc(var(--ph) * 59 / 19);
     --top: calc(var(--ph) + 10px); }      /* how far down the screen and the bar begin */
   #app #yard, #app #village { right: 149px; width: var(--pw); }
-  #app #outbar { right: 155px; }
   #app .fill > div, #app .fill > div:first-child { padding-top: var(--top); }
   #view { margin-right: 146px; }
   #side { position: absolute; right: 12px; bottom: 4px; top: 4px; }      /* the bar: at the right, from the top of the window to the foot of it */
