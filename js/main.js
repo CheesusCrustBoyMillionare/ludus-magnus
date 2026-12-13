@@ -77,7 +77,7 @@ const TIPS = {
   bigmap: 'Shows the whole province at once: everywhere you have walked and every marked place. Click anywhere on it to set out for that spot. Key: M',
   minimap: 'The whole province. Click for the full map. Clear where you have walked, and faint, as the old maps have it, where you have not. White is the town, purple is you, gold is a place a clue points to, and red is a place you have found but not yet dealt with.',
   makecamp: 'Ends the week where you are. The men rest: fatigue falls and wounds heal, though more slowly than at home. Scout also ends the week, but reveals more of the map and gives less rest. Key: E',
-  fieldrules: 'Marching takes time. A week\'s march covers more ground by road, and less through forest, hill and marsh. Going into a place takes a week, and so does making camp. Nobody trains out here: marching tires the men and camp rests them. In a fight, every fit man takes part. To go home, walk back into the town.',
+  fieldrules: 'Marching takes time. A week\'s march covers more ground by road, and less through forest, hill and marsh. Every step into a place takes a week, and so does making camp. Nobody trains out here: marching tires the men and camp rests them. In a fight, every fit man takes part. To go home, walk back into the town.',
   eagle: 'The hunt for the lost eagle of the Seventeenth Legion. Each clue marks the next place on the map.',
   sound: 'Volume of the whole game, music included. All the way down is silent.',
   music: 'Volume of the music compared with the other sounds. All the way down turns the music off and leaves the other sounds alone. The yard has a slow tune for lyre and pipe; the arena has a faster one that grows with the crowd.',
@@ -385,7 +385,7 @@ const HINTS = [
       return `Our name has outgrown the arena, dominus, and they are building a greater one. ${when}: there are no games and no purses until week ${s.back}, but food and wages go on. ${money} While it is shut, <b>Contracts</b> and the country beyond the <b>east gate</b> still pay. It will be so each time our fame reaches a greater arena.`;
     } },
   { id: 'field1', when: () => G.field && G.field.far,
-    text: () => 'This is the province, dominus, and the whole school is with you. Move the column with <b>W A S D</b> or by clicking. The map is uncovered as you walk. <b>Marching takes time</b>: the bar at the top left shows how much of this week\'s march is left, and when it runs out the column makes camp and the week ends. Point at any spot to see how many weeks away it is. Once you set out, the weeks left are counted at the bottom of the map. Going into a place takes a week, and so does making camp (<b>E</b>). <b>M</b> shows the whole map. To go home, walk back in at the town gate.' },
+    text: () => 'This is the province, dominus, and the whole school is with you. Move the column with <b>W A S D</b> or by clicking. The map is uncovered as you walk. <b>Marching takes time</b>: the bar at the top left shows how much of this week\'s march is left, and when it runs out the column makes camp and the week ends. Point at any spot to see how many weeks away it is. Once you set out, the weeks left are counted at the bottom of the map. Every step into a place takes a week, and so does making camp (<b>E</b>). <b>M</b> shows the whole map. To go home, walk back in at the town gate.' },
   { id: 'field2', when: () => G.field && tutorState().seen.field1 && wildSites().find(st => siteKnown(st) && !siteDone(st)),
     text: st => `A place has come into view: <b>${st.name}</b>. Hover over a place to see what it is. The red skulls show how hard it will be. Click a name under <b>Places known</b>, on the right, to walk there. If there is a fight, every fit man takes part, up to nine.` },
   { id: 'fieldgames', when: () => G.field && G.field.far && daysToGames() <= 1,
@@ -726,7 +726,7 @@ function helpModal() {
       + sec('Contracts', 'Paid work away from the ludus, for money and favour: guard duty, caravans, hunts. A man you send is away until the work is over, and some come home changed.')
       + sec('Things that happen', 'Now and then an event asks you to make a choice. Every choice has a cost. After you choose, the window shows exactly what changed.'),
     province: () => sec('Getting out', 'The east gate is always open as far as the arena, the temple, the record house and the tavern, which stand under the walls. The country beyond them is yours once you have fought your first games. Every fit man marches with you.')
-      + sec('Time on the road', 'Weeks pass as you march. Going into a place takes a week, and so does making camp. Before you set out, the map shows how many weeks away any spot is. The column makes camp when the week\'s march is spent.')
+      + sec('Time on the road', 'Weeks pass as you march. Every step into a place takes a week, and so does making camp. Before you set out, the map shows how many weeks away any spot is. The column makes camp when the week\'s march is spent.')
       + sec('Places', 'Lairs, camps, shrines, ruins and villages. The skulls beside a place show how hard it is. The farther from town, the harder and the richer. Each place can only be done once.')
       + sec('Fights in the wild', 'There is no crowd and no mercy. Whether a man who goes down lives or dies depends on luck and your medicus. Beasts never spare anyone.')
       + sec('Home', 'While the arena is open, games are still held there every thirteenth week, and you miss them if you are not back at its door that week. <b>Go home</b> sends the column back to the gate by the shortest road; the arena is a step from it.')
@@ -2822,7 +2822,7 @@ function outsideTold() {
     showModal(`<h2>Beyond the walls</h2>
       <p>Past the arena and the tavern is the province, and the whole school marches with you: every man, the mules, the baggage. You have no map of what is out there: the map is blank until you have walked the ground.</p>
       <ul><li><b>Marching takes time.</b> A week's march covers more ground by road, and less through forest, hill and marsh. Point at a spot and the map shows how many weeks away it is. Click, and it counts the weeks down as you go.</li>
-      <li><b>Going into a place takes a week</b>, and so does making camp. Nobody trains out here. Marching tires the men; camp rests them.</li>
+      <li><b>Every step into a place takes a week</b>, and so does making camp. Nobody trains out here. Marching tires the men; camp rests them.</li>
       <li><b>Every fit man fights</b> when there is a fight, and there is no crowd to spare the fallen: whether a man who goes down lives or dies depends on luck and your medicus.</li>
       <li><b>The skulls</b> beside a place show how hard it is. The country gets more dangerous the farther you go from home.</li>
       <li><b>Games are still held at the arena</b> every thirteenth week, while it is open. If you are not back at its door that week, you miss them.</li>
@@ -3239,6 +3239,7 @@ const ACTIONS = {
     const pe = G.pendingEvent; if (!pe) { closeModal(); return; }
     const E = EVENTS[pe.id];
     if (E.opts[+v].ok && !E.opts[+v].ok(pe.c)) return;
+    if (typeof roomWalks === 'function' && roomWalks(+v)) return;      // (in the room of a place he walks over to an opening before he takes it: rooms.js)
     const inLand = typeof landShows === 'function' && landShows(pe);      // answered beside the picture of a place, not in a window
     const before = eventSnap(), art = inLand ? '' : eventArt(pe.id);
     const res = E.opts[+v].run(pe.c);
@@ -3247,7 +3248,7 @@ const ACTIONS = {
     const title = E.title;
     G.pendingEvent = null; nextEvent(); save();
     if (inLand) { landTold(title, res, eventDiff(before)); render(); if (G.pendingEvent) showEvent(); return; }
-    modalQueue[0] = `<div class="ev">${art}<h2>${E.title}</h2><p class="evtext">${res}</p>${eventDiff(before)}<div class="row"><button class="primary" data-act="close">Continue<span class="k">Enter</span></button></div></div>`;
+    modalQueue[0] = `<div class="ev">${art}<h2>${title}</h2><p class="evtext">${res}</p>${eventDiff(before)}<div class="row"><button class="primary" data-act="close">Continue<span class="k">Enter</span></button></div></div>`;
     paintModal(); render();
     if (G.pendingEvent) showEvent();          // another matter is waiting behind this one
   },
@@ -3684,8 +3685,8 @@ const ACTIONS = {
     if (path) { prov.path = path; prov.dest = v === 'home' ? 'Home' : st.name; if (prov.big) { prov.big = false; render(); } } else prov.hint = performance.now() + 1600;
   },
   bigmap() { if (!G.field || (prov.scene && !landLeave())) return; prov.big = !prov.big; prov.path = prov.big ? prov.path : prov.path; render(); },
-  scout() { if (!G.field) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
-  makecamp() { if (!G.field) return; prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone(); },      // a rested column starts next week with a whole day's march
+  scout() { if (!G.field || placeNow()) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
+  makecamp() { if (!G.field || placeNow()) return; prov.big = false; prov.night = performance.now(); G.field.march = 0; fieldDay('camp'); SFX.ui('camp'); fieldDayDone(); },      // a rested column starts next week with a whole day's march
   landuse() {
     if (!G.field || G.pendingEvent) return;
     const n = landmarkHere(), st = n && landUseState(n); if (!st || st.why) return;

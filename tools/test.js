@@ -65,6 +65,27 @@ function answerEvent(i) {             // resolves the pending event with option 
   G.pendingEvent = null; nextEvent();
   return out;
 }
+function wonWild() {                  // the fight the column is in is counted as won: nobody of the school hurt, every one of the others dead
+  const F = G.field.fight, men = F.solo ? [byId(F.solo)] : fieldParty();
+  return applyWildResult({ time: 20, winner: 0, fighters: men.map(g => ({ team: 0, g, fate: null, hp: g.hp })).concat(F.foes.map(e => ({ team: 1, g: e, fate: 'dead' }))) });
+}
+function standAt(s, i) {              // sets the column down inside a place, before whatever waits at node i
+  placeOpen(s); const P = placeNow(), N = placeDeal(s)[i]; P.at = i; P.path = [0, i]; P.met = N.k !== 'fight' && N.k !== 'heart' && !PLACE_SITS[N.id]; G.pendingEvent = null; G.eventQueue = []; placeRaise(P);      // (where nothing waits, it is met as it is stepped into)
+  return P;
+}
+function provinceWith(pick, ready) {   // a new game in the first province (by its seed) that has such a place: ready() makes the school ready in it before the places are asked for. Returns the place
+  for (let seed = 1; seed <= 60; seed++) { newGame(); wildMap().seed = seed * 7919; if (ready) ready(); const s = wildSites().filter(pick)[0]; if (s) return s; }
+  throw new Error('no province in sixty has such a place');
+}
+function throughPlace(pick) {         // plays the place the column is in to its end: the first opening and the first answer (or those picked), every fight won. Returns the last fight's report
+  let last = null, n = 0;
+  while (G.pendingEvent && n++ < 80) {
+    if (G.pendingEvent.id !== 'wPlace') { G.pendingEvent = null; nextEvent(); continue; }
+    answerEvent(pick ? pick(EVENTS.wPlace.opts.map(o => o.label(G.pendingEvent.c))) : 0);
+    if (G.field && G.field.fight) { last = wonWild(); nextEvent(); }
+  }
+  return last;
+}
 `;
 
 console.log('\nRules');
@@ -77,11 +98,33 @@ test('scripts parse', () => {
 });
 
 test('no two scripts declare the same global name', () => {
+  // The names a line at the top of a script declares: the first, and any that follow it after a comma that is not
+  // inside brackets or a string (let a = null, b = null).
+  const names = line => {
+    const m = /^(?:const|let|class|function\*?) +/.exec(line), out = [];
+    if (!m) return out;
+    let depth = 0, quote = '', want = true;
+    for (let i = m[0].length; i < line.length; i++) {
+      const ch = line[i];
+      if (quote) { if (ch === '\\') i++; else if (ch === quote) quote = ''; continue; }
+      if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+      else if (ch === '/' && line[i + 1] === '/') break;
+      else if ('([{'.includes(ch)) depth++;
+      else if (')]}'.includes(ch)) depth--;
+      else if (depth) continue;
+      else if (ch === ';') break;
+      else if (ch === ',') want = true;
+      else if (want && /[A-Za-z_$]/.test(ch)) { const id = /^[\w$]+/.exec(line.slice(i))[0]; if (!out.length || /^\s*(=(?![=>])|,|;|$)/.test(line.slice(i + id.length))) out.push(id); i += id.length - 1; want = false; }
+      if (/^function/.test(line) && out.length) break;
+    }
+    return out;
+  };
+  assert(names('let a = null, b = [1, 2], c = f(x, y), d;').join() === 'a,b,c,d' && names('const f = (p, q) => p + q, g = "x, y = 1";').join() === 'f,g' && names('function h(a, b) { let c = 1, d = 2; }').join() === 'h', 'the names a line declares are read');
   const seen = {};
   for (const f of fs.readdirSync(path.join(root, 'js'))) {
-    for (const m of read('js/' + f).matchAll(/^(?:const|let|class|function\*?) +([A-Za-z_$][\w$]*)/gm)) {
-      assert(!seen[m[1]] || seen[m[1]] === f, `"${m[1]}" is declared in both ${seen[m[1]]} and ${f}; the page would fail to load`);
-      seen[m[1]] = f;
+    for (const line of read('js/' + f).split('\n')) for (const name of names(line)) {
+      assert(!seen[name] || seen[name] === f, `"${name}" is declared in both ${seen[name]} and ${f}; the page would fail to load`);
+      seen[name] = f;
     }
   }
 });
@@ -1218,7 +1261,7 @@ function drawingGame() {
     matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, removeEventListener() {}, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1 };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
-  for (const f of RULES.concat('show', 'sfx', 'yard', 'places', 'village', 'province', 'lands')) vm.runInContext(read('js/' + f + '.js'), ctx, { filename: f + '.js' });
+  for (const f of RULES.concat('show', 'sfx', 'yard', 'places', 'village', 'province', 'lands', 'rooms')) vm.runInContext(read('js/' + f + '.js'), ctx, { filename: f + '.js' });
   // what the page gives them, which they only call: none of it is under test here
   vm.runInContext('var ui = {}; var render = () => {}, save = () => {}, showEvent = () => {}, checkEnd = () => {}, ACTIONS = { landleave() {} }; var QUICK = ' + (quick ? 'true' : 'false') + ';' + HELPERS, ctx);
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
@@ -1647,7 +1690,7 @@ test('before a fight in the wild the enemy is counted, and those counted are tho
   const rnd = Math.random;
   const setup = () => { newGame(); G.denarii = 5000; G.tally.wins = 1; assert(wildEnter(), 'the school marches out'); G.field.packs = []; };
   // seen: the notice gives their strength, and the fight is against exactly those
-  for (const id of ['wLair', 'wCamp', 'wBounty', 'wBattlefield', 'wChief', 'wBarrow', 'wErrandFight']) {
+  for (const id of ['wBattlefield', 'wErrandFight']) {
     setup(); assert(EVENTS[id] && EVENTS[id].can(), id + ' can be raised');
     const c = EVENTS[id].make(); G.pendingEvent = { id, c };
     EVENTS[id].text(c); assert(c._foes && c._foes.length && typeof c._see === 'boolean', id + ' settles who is there');
@@ -1659,8 +1702,23 @@ test('before a fight in the wild the enemy is counted, and those counted are tho
     assert(G.field.fight && G.field.fight.foes === held, id + ': those counted are those met (' + out + ')');
     G.field.fight = null; G.pendingEvent = null;
   }
+  // inside a place it is the same at every node where somebody stands in the way, the heart and the nodes before it
+  for (const kind of ['lair', 'camp', 'bounty', 'chief', 'barrow']) {
+    setup(); if (kind === 'bounty') postBounty();
+    const s = wildSites().find(x => x.kind === kind), D = placeDeal(s), S = placeShape(s);
+    for (const at of [S.heart, D.findIndex(N => N.k === 'fight')].filter(i => i > 0)) {
+      standAt(s, at); const c = G.pendingEvent.c, id = kind + ' node ' + at;
+      EVENTS.wPlace.text(c); assert(c._foes && c._foes.length && typeof c._see === 'boolean', id + ' settles who is there');
+      c._see = true; const txt = EVENTS.wPlace.text(c), th = Math.round(c._foes.reduce((n, e) => n + power(e), 0));
+      assert(txt.includes('>' + th + '<') && txt.includes('>' + yours() + '<') && !/undefined|NaN/.test(txt), id + ' gives both strengths: ' + txt);
+      assert(EVENTS.wPlace.text(c) === txt && c._foes === placeFoes(s, at), id + ' does not change its mind on a second look');
+      const held = c._foes; EVENTS.wPlace.opts[0].run(c);
+      assert(G.field.fight && G.field.fight.foes === held && G.field.fight.win === 'place' && G.field.fight.sid === s.id, id + ': those counted are those met');
+      G.field.fight = null; G.pendingEvent = null;
+    }
+  }
   // unseen: only your own strength is given
-  setup(); { const c = EVENTS.wCamp.make(); G.pendingEvent = { id: 'wCamp', c }; EVENTS.wCamp.text(c); c._see = false; const txt = EVENTS.wCamp.text(c);
+  setup(); { const s = wildSites().find(x => x.kind === 'camp'); standAt(s, placeShape(s).heart); const c = G.pendingEvent.c; EVENTS.wPlace.text(c); c._see = false; const txt = EVENTS.wPlace.text(c);
     assert(/cannot be told/.test(txt) && txt.includes('>' + yours() + '<'), 'not counted: ' + txt); G.pendingEvent = null; }
   // a story's fight is counted too
   setup(); wildMap().tales = { beacon: { step: 1 } }; { const st = wildSites().find(s => s.tale === 'beacon'); assert(wildVisit(st), 'the wreck'); const c = G.pendingEvent.c; EVENTS.wTale.text(c); c._see = true; const txt = EVENTS.wTale.text(c);
@@ -3219,7 +3277,8 @@ test('the province: every fight that can be started has an ending when it is won
   const names = new Set(); let src = '';
   for (const id in EVENTS) for (const o of EVENTS[id].opts) src += o.run.toString() + ' ; ';
   src.replace(new RegExp("wildFight\\((?:[^;]*?), '(\\w+)', \\{", 'g'), (m, w) => { names.add(w); return m; });
-  assert(names.size >= 12 && names.has('ambush') && names.has('errand') && names.has('journey'), 'the fights were found: ' + [...names]);
+  assert(names.size >= 8 && names.has('ambush') && names.has('errand') && names.has('journey'), 'the fights were found: ' + [...names]);
+  assert(/wildFight\([^;]*'place'/.test(placeFight.toString()), 'a fight inside a place is started as "place"'); names.add('place');
   for (const w of names) assert(typeof WILD_WINS[w] === 'function', 'a fight is started as "' + w + '", and winning it has no ending');
   // the two that froze: won, they pay like any other brush on the road
   for (const title of ['The toll-men', 'The men who left the cart']) {
@@ -3412,7 +3471,7 @@ test('the far country: its outer bands, their leaders and the great beasts are a
   assert(near.every(g => statSum(g) <= 31 && STATS.every(k => g.stats[k] <= MADE_CAP)) && far.every(g => statSum(g) >= 52 && statSum(g) <= 54 && STATS.every(k => g.stats[k] <= MADE_CAP)), 'near the town they are as they were; far out, stronger, but no man of the band past twenty');
   const bosses = []; for (let i = 0; i < 60; i++) bosses.push(questBoss(5, 'X', { boost: 4 }));
   assert(bosses.every(g => statSum(g) >= 61 && statSum(g) <= 63 && STATS.every(k => g.stats[k] <= madeCap(63))) && bosses.some(g => STATS.some(k => g.stats[k] > MADE_CAP)) && bosses.some(g => abilitiesKnown(g).some(a => a.tier === 3)), 'a leader in the far country may have a skill above twenty, and what it teaches');
-  const chief = chiefFoes().slice(-1)[0];
+  const hold = siteById('chief'), chief = placeFoes(hold, placeShape(hold).heart)[0];
   assert(chief.name === 'Crixos One-Eye' && statSum(chief) >= CHIEF_BUDGET - 1 && statSum(chief) <= CHIEF_BUDGET + 1, 'and the outlaw chief is greater than any man of the arenas');
   const great = questBeast('lion', 5, 'Y', 1.6), hunted = makeBeast('lion', 55), mid = questBeast('bear', 3, 'Z');
   assert(statSum(great) === BEAST_CAP && STATS.some(k => great.stats[k] > MADE_CAP) && statSum(hunted) === 55 && STATS.every(k => hunted.stats[k] <= MADE_CAP) && statSum(mid) <= 60, 'the great beasts of the far country go past what a beast could be, so far and no further; those of the arena and the nearer country do not');
@@ -3620,7 +3679,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(m.includes('type="range" min="0" max="100"') && m.includes("addEventListener('input'") && s.includes('setVolume(v)') && s.includes('setMusicVolume(v)') && s.includes('get volume()') && s.includes('get musicVolume()'), 'a slider sets how loud, as it is moved');
   // Settings: the sound, the music, the whole screen, who fights and the cut-ins, and nothing else. The picture of the yard is always
   // shown, the view of a fight follows the fighting, the keys are on, and the pictures are never held still.
-  { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + ['a11y', 'combat', 'village', 'yard', 'places', 'province', 'lands', 'intro'].map(f => read('js/' + f + '.js')).join('') + read('css/style.css');
+  { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + ['a11y', 'combat', 'village', 'yard', 'places', 'province', 'lands', 'rooms', 'intro'].map(f => read('js/' + f + '.js')).join('') + read('css/style.css');
     assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'fullscreen,fhands,cutins' && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
     for (const gone of ['yardtoggle', 'noyard', 'fcam', 'fixedCam', 'stilltoggle', 'keystoggle', 'noKeys', 'tipstops', 'tipStops', 'sayblows', 'sayBlows', 'B.spoken', 'ui.still', 'html.still', 'cineStill']) assert(!all.includes(gone), 'a setting that was removed has left something behind: ' + gone); }
 });
@@ -3791,12 +3850,17 @@ test('the province: bounties, scouting and regions made safe', () => game()(func
   assert(bountyFoes(b).length >= 2, 'somebody is waiting there');
   // taking it: the fight, the pay, the favour
   assert(wildEnter(), 'the school marches out');
-  assert(wildVisit(st) && G.pendingEvent.id === 'wBounty', 'walking up to it raises it');
+  assert(wildVisit(st) && G.pendingEvent.id === 'wPlace' && placeNow().sid === 'bounty', 'walking up to it raises it');
+  // a hunt is always three nodes in a line: the trail, how the quarry is come at, and the quarry
+  const S = placeShape(st), D = placeDeal(st);
+  assert(S.n === 3 && S.to.join('|') === '1|2|' && D[1].k === 'choice' && D[1].id === (b.kind === 'beast' ? 'spoor' : 'watchfire') && placeFoes(st, 2)[0].boss, 'a hunt of three nodes, with the one the bounty names at the end of it');
+  const d0 = G.denarii, f0 = G.patrons.magistrate, fame0 = G.fame, day0 = G.day;
+  answerEvent(0); assert(G.day === day0 + 1 && G.pendingEvent.id === 'wPlace' && EVENTS.wPlace.title === PLACE_SITS[D[1].id].title, 'a week along the trail, and the question of how to come at it');
+  answerEvent(0); answerEvent(0); assert(G.day === day0 + 2 && placeNow().at === 2, 'another week, and the quarry is found');
   answerEvent(0);
-  assert(G.field.fight && G.field.fight.win === 'bounty', 'a fight is set');
-  const d0 = G.denarii, f0 = G.patrons.magistrate, fame0 = G.fame, B = fight(fieldParty(), G.field.fight.foes, { hunt: true }); B.winner = 0;
-  const r = applyWildResult(B);
-  assert(r.win && !G.bounty && !bountyLive() && wildSites().length === base && G.denarii >= d0 + b.pay - upkeep() && G.patrons.magistrate > f0 && G.fame > fame0 && wildMap().bounties === 1 && !wildMap().marks.bounty, 'the bounty is paid and gone');
+  assert(G.field.fight && G.field.fight.win === 'place' && G.field.fight.sid === 'bounty', 'a fight is set');
+  const r = wonWild();
+  assert(r.win && !G.bounty && !bountyLive() && !placeNow() && wildSites().length === base && G.denarii >= d0 + b.pay - 3 * upkeep() && G.patrons.magistrate > f0 && G.fame > fame0 && wildMap().bounties === 1 && !wildMap().marks.bounty, 'the bounty is paid and gone');
   // an old bounty lapses, and a new one is posted on a games week
   postBounty(); const old = G.bounty; G.day = old.until + 1;
   assert(!bountyLive() && wildSites().length === base, 'a bounty lapses after twenty days');
@@ -3820,6 +3884,393 @@ test('the province: bounties, scouting and regions made safe', () => game()(func
   const lines = []; safeLine(lines); assert(lines.length === 1 && !wildMap().justSafe, 'and the report says so, once');
   assert(!badNumber(G), 'the province left a bad number');
 }));
+
+// A lair, a camp, a ruin, a bounty's ground, the stockade and the barrow are each a handful of nodes joined by passages.
+test('the province: a place is laid out from its mouth to its heart, three to nine nodes by its skulls, and every way through it reaches the heart', () => game()(function () {
+  let seen = 0; const sizes = new Set(), kinds = {};
+  for (let seed = 1; seed <= 12; seed++) {
+    newGame(); wildMap().seed = seed * 7919; G.tally.wins = 1; G.day = 6; postBounty();
+    for (const s of wildSites().filter(placeIs)) {
+      const S = placeShape(s), kind = PLACE_KIND[s.kind], D = placeDeal(s), [lo, hi] = PLACE_NODES[clamp(s.tier, 1, 5) - 1], id = kind + ' ' + s.id + ' ' + JSON.stringify(S.to);
+      if (PLACE_MADE[kind]) assert(S.n === PLACE_MADE[kind].nodes.length, id + ' is as it was written');
+      else if (kind === 'hunt') assert(S.n === 3 && S.to[0].length === 1, id + ': a hunt is three nodes in a line');
+      else assert(S.n >= lo && S.n <= hi && S.to[0].length >= 2, id + ' has ' + S.n + ' nodes where ' + lo + ' to ' + hi + ' were wanted, or one way in');
+      assert(S.heart === S.n - 1 && S.to[S.heart].length === 0 && S.to.every((out, a) => a === S.heart || out.length >= 1) && S.to.every((out, a) => out.every(b => b > a)), id + ': the column goes only deeper, and no way ends short of the heart');
+      const reached = new Set([0]); for (let a = 0; a < S.n; a++) if (reached.has(a)) S.to[a].forEach(b => reached.add(b));
+      assert(reached.size === S.n, id + ' has a node no way leads to');
+      assert(S.way.every((w, a) => w.length === S.to[a].length && w.every(x => typeof x === 'string' && x.length > 3) && new Set(w).size === w.length), id + ': every opening has a name, and no two out of one node the same');
+      assert(S.col[0] === 0 && S.col[S.heart] === Math.max(...S.col) && S.row.length === S.n && S.look.length === S.n, id + ' can be set out on a chart');
+      assert(placeShape(s) === S && D.length === S.n && D[0].k === 'mouth' && D[S.heart].k === 'heart', id + ' is the same asked twice, with a mouth and a heart');
+      for (let i = 1; i < S.heart; i++) {
+        const N = D[i]; kinds[kind + ':' + N.k] = (kinds[kind + ':' + N.k] || 0) + 1;
+        assert(['fight', 'find', 'choice', 'hazard', 'rest'].includes(N.k), id + ' node ' + i + ' holds ' + N.k);
+        if (N.k === 'choice' || N.k === 'hazard') assert(PLACE_SITS[N.id] && PLACE_SITS[N.id].k === N.k && PLACE_SITS[N.id].in === kind, id + ' node ' + i + ' has nothing written for it: ' + N.id);
+        if (N.k === 'find') assert(PLACE_FINDS[kind][N.id], id + ' node ' + i + ' has a find that is not one of its kind');
+      }
+      // a place holds the same kinds of thing however often it is dealt, at other nodes and with other things to settle
+      if (!PLACE_MADE[kind] && kind !== 'hunt') {
+        const was = D.map(N => N.k).sort().join(), B = placeBook(s.id); B.deal++;
+        const D2 = placeDeal(s); assert(D2 !== D && D2.map(N => N.k).sort().join() === was && placeShape(s) === S, id + ' dealt again holds other kinds of thing, or has another shape');
+        B.deal--;
+      }
+      sizes.add(S.n); seen++;
+    }
+  }
+  assert(seen > 300 && [3, 4, 5, 6, 7, 8, 9].every(n => sizes.has(n)), 'places of every size from three nodes to nine: ' + [...sizes]);
+  for (const k of ['lair', 'camp', 'ruin']) for (const what of ['fight', 'find', 'choice', 'hazard', 'rest']) assert(kinds[k + ':' + what] > 0, 'no ' + k + ' has a ' + what + ' in it');
+  return seen + ' places';
+}));
+
+test('the province: inside a place every node is a week, a find is carried until the column is out, and to walk out or be driven out deals the place again', () => game()(function () {
+  const ready = () => { G.tally.wins = 1; G.denarii = 5000; G.fac.barracks = 3; while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40))); assert(wildEnter(), 'out'); G.field.packs = []; };
+  const before = (s, i) => placeShape(s).to.findIndex(out => out.includes(i));      // a node from which node i can be stepped into
+  const ruin = provinceWith(x => x.kind === 'ruin' && placeShape(x).n >= 6 && placeFinds(x).length === 2, ready), S = placeShape(ruin), B = placeBook(ruin.id);      // a ruin of some size, with two finds in it
+  // looking in is free, and so is leaving from the mouth: nothing is dealt again
+  const day0 = G.day; assert(wildVisit(ruin) && G.day === day0 && placeNow().at === 0 && B.seen[0] === 1, 'the mouth is looked into for nothing, and is on the chart');
+  { const labels = EVENTS.wPlace.opts.map(o => o.label(G.pendingEvent.c)); assert(labels.length === S.to[0].length + 1 && /Leave it/.test(labels[labels.length - 1]), 'the openings, and the way out: ' + labels.join(' | '));
+    answerEvent(labels.length - 1); assert(!placeNow() && !G.pendingEvent && G.day === day0 && B.deal === 0, 'left from the mouth: no time spent, and it is as it was'); }
+  // a step is a week, and the passage and the node are on the family's chart for good
+  wildVisit(ruin); const D = placeDeal(ruin), first = S.to[0][0], hp0 = G.roster.map(g => g.hp);
+  const said = answerEvent(0);
+  assert(G.day === day0 + 1 && placeNow().at === first && placeNow().path.join() === '0,' + first && B.seen[first] === 1 && B.ways['0-' + first] === 1 && said.includes(S.way[0][0]), 'one opening taken: a week, and it is charted (' + said + ')');
+  assert(G.pendingEvent && G.pendingEvent.id === 'wPlace', 'and what is there is met');
+  // a find is taken up on arriving, and carried
+  const fi = D.findIndex(N => N.k === 'find'), P = placeNow(), purse = () => G.denarii;
+  P.at = before(ruin, fi); P.path = P.at ? [0, P.at] : [0]; P.met = true; P.carried = []; G.pendingEvent = null; G.eventQueue = [];
+  const took = placeStep(P, fi), got = P.carried[0];
+  assert(P.carried.length === 1 && got.id === D[fi].id && got.coin > 0 && took.includes(String(got.coin)) && P.met && !B.taken.length, 'a find is taken up and carried: ' + took);
+  // walking out: a week for every two nodes of depth, what was carried comes out, and the place is dealt again
+  const deep = P.path.length - 1, coin1 = purse(), day1 = G.day, armoury = G.armoury.length;
+  assert(placeWayOut(P) === Math.ceil(deep / 2), 'the way out is half as long as the way in');
+  const out = placeTurn(P);
+  assert(!placeNow() && G.day === day1 + Math.ceil(deep / 2) && purse() > coin1 + got.coin - 3 * upkeep() && G.armoury.length === armoury + (got.it ? 1 : 0) && B.taken.join() === String(got.id) && B.deal === 1 && out.includes(String(got.coin)), 'walked out with it: ' + out);
+  const D1 = placeDeal(ruin);
+  assert(placeShape(ruin) === S && D1 !== D && D1.filter(N => N.k === 'find').length === 1 && !D1.some(N => N.k === 'find' && N.id === got.id) && placeFinds(ruin).length === 2, 'the same shape, dealt again, and that find is gone from it for good');
+  // driven out: the weeks of the way out, the men's spirits, and what was carried stays behind
+  G.pendingEvent = null; G.eventQueue = []; wildVisit(ruin); const P2 = placeNow(), f2 = D1.findIndex(N => N.k === 'find');
+  P2.at = before(ruin, f2); P2.path = P2.at ? [0, P2.at] : [0]; P2.met = true; G.pendingEvent = null; G.eventQueue = []; placeStep(P2, f2);
+  const left = P2.carried[0].id; P2.at = S.heart; P2.path = [0, 1, 2, S.heart]; P2.met = false; G.pendingEvent = null; G.eventQueue = []; placeRaise(P2);
+  answerEvent(0); assert(G.field.fight && G.field.fight.win === 'place', 'the heart is fought for');
+  G.roster.forEach(g => { g.morale = 60; });
+  const day2 = G.day, coin2 = purse(), lost = applyWildResult({ time: 20, winner: 1, fighters: fieldParty().map(g => ({ team: 0, g, fate: null, hp: g.hp })) });
+  assert(!lost.win && !placeNow() && !siteDone(ruin) && G.day === day2 + 2 && B.deal === 2 && B.taken.join() === String(got.id) && purse() <= coin2 && G.roster.every(g => g.morale < 60) && /dropped/.test(lost.lines.join(' ')), 'driven out: two weeks to open country, and the find lies where it fell (' + lost.lines.join(' ') + ')');
+  assert(placeDeal(ruin).some(N => N.k === 'find' && N.id === left), 'and is there to be found again');
+  // a place to rest is a week in camp: they mend as they would there, and not as on the march
+  const camp = provinceWith(x => (x.kind === 'camp' || x.kind === 'lair') && placeDeal(x).some(N => N.k === 'rest') && placeDeal(x).some(N => N.k === 'choice'), ready), ri = placeDeal(camp).findIndex(N => N.k === 'rest'), ni = placeDeal(camp).findIndex(N => N.k === 'choice');
+  const mend = to => { G.pendingEvent = null; G.eventQueue = []; wildVisit(camp); const Q = placeNow(), g = G.roster[0]; Q.at = before(camp, to); Q.path = Q.at ? [0, Q.at] : [0]; G.pendingEvent = null; G.eventQueue = []; g.hp = Math.round(maxHp(g) * 0.4); const h = g.hp; const told = placeStep(Q, to); G.field.place = null; G.pendingEvent = null; G.eventQueue = []; return [(g.hp - h) / maxHp(g), told]; };
+  const [slept, told] = mend(ri), [marched] = mend(ni);
+  assert(slept > 0.12 && marched < 0.06 && slept > marched * 2 && /sleep/.test(told), 'a week of rest inside mends ' + slept.toFixed(2) + ', a week on the way ' + marched.toFixed(2));
+  assert(!badNumber(G), 'a place left a bad number');
+}));
+
+test('the province: a scout says what lies behind each opening of a place, more with each grade, and word bought of it tells the whole of it until it is dealt again', () => game()(function () {
+  const camp = provinceWith(x => x.kind === 'camp' && placeShape(x).n >= 7, () => { G.tally.wins = 1; G.denarii = 1000; assert(wildEnter(), 'out'); }), S = placeShape(camp), D = placeDeal(camp), B = placeBook(camp.id);
+  const look = lvl => { if (lvl) G.staff.scout = { name: 'x', skill: lvl, wage: 0 }; else delete G.staff.scout; G.field.place = null; G.pendingEvent = null; G.eventQueue = []; wildVisit(camp); const c = G.pendingEvent.c; return { P: placeNow(), text: EVENTS.wPlace.text(c), labels: EVENTS.wPlace.opts.map(o => o.label(c)) }; };
+  const two = [...new Set(S.to[0].flatMap(b => S.to[b]))].filter(b => !S.to[0].includes(b));
+  // no scout: only the openings
+  let L = look(0);
+  assert(!Object.keys(L.P.known).length && L.labels.slice(0, -1).every((l, j) => l === 'Take ' + S.way[0][j]) && /not known until you stand before it/.test(L.text), 'unscouted, an opening says nothing of what is behind it: ' + L.labels.join(' | '));
+  // grade one: what kind of thing; grade two: how strong a fight; grade three: two nodes on
+  L = look(1);
+  assert(S.to[0].every((b, j) => L.P.known[b] === 1 && L.labels[j] === `Take ${S.way[0][j]} (${PLACE_SAID[D[b].k]})`) && two.every(b => !L.P.known[b]) && !/of strength/.test(L.labels.join()), 'a scout of the first grade names what waits behind each: ' + L.labels.join(' | '));
+  L = look(2);
+  assert(S.to[0].every((b, j) => L.P.known[b] === 2 && (D[b].k !== 'fight' || L.labels[j].includes('of strength ' + strength(placeFoes(camp, b))))) && two.every(b => !L.P.known[b]), 'one of the second grade counts a fight: ' + L.labels.join(' | '));
+  L = look(3);
+  assert(two.length && two.every(b => L.P.known[b] === 2 && B.seen[b]) && /Your scout has been further/.test(L.text) && S.to[0].every((b, j) => B.ways['0-' + b] && L.text.includes('Beyond ' + S.way[0][j])), 'one of the third has been two nodes on: ' + L.text);
+  // word of the place: paid for, it tells every node as it stands, and charts the whole of it
+  look(0); const cost = placeWordCost(camp), coin = G.denarii;
+  assert(cost === 20 + 20 * camp.tier && placeKnown(placeNow(), S.heart) === 0, 'the price goes by the skulls');
+  assert(placeWord(camp) && G.denarii === coin - cost && B.word === B.deal && !placeWord(camp) && G.denarii === coin - cost, 'bought once, and not sold twice');
+  L = look(0);
+  assert(S.to.every((out, a) => B.seen[a] && out.every(b => B.ways[a + '-' + b])) && placeKnown(L.P, S.heart) === 2 && L.labels.slice(0, -1).every((l, j) => l.includes(PLACE_SAID[D[S.to[0][j]].k])) && /As you were told in town/.test(L.text), 'the whole of it is known and charted: ' + L.labels.join(' | '));
+  // it is good until the place is dealt again: a column that goes in and comes out without the heart has wasted it
+  answerEvent(0); G.pendingEvent = null; G.eventQueue = []; placeTurn(placeNow());
+  L = look(0);
+  assert(B.deal === 1 && B.word === undefined && placeKnown(L.P, S.heart) === 0 && L.labels.slice(0, -1).every((l, j) => l === 'Take ' + S.way[0][j]) && B.seen[S.heart], 'dealt again, the word is stale; the chart is kept');
+  G.denarii = 5; assert(!placeWord(camp) && G.denarii === 5, 'and nothing is told to a man who cannot pay');
+}));
+
+test('the province: everything met inside a place can be answered every way it offers, by a column that answers to all of it and by one that answers to none', () => game()(function () {
+  const by = {}, titles = new Set(); let ran = 0, opened = 0;
+  for (const id in PLACE_SITS) { const Q = PLACE_SITS[id]; by[Q.in + ':' + Q.k] = (by[Q.in + ':' + Q.k] || 0) + 1; titles.add(Q.title); assert(Q.opts.length >= 2 && Q.opts.some(o => !o.need && !o.ok), id + ' can always be answered by somebody'); }
+  for (const k of ['lair', 'camp', 'ruin']) assert(by[k + ':choice'] >= 12 && by[k + ':hazard'] >= 3, 'a dozen things to settle and three kinds of bad going in a ' + k + ': ' + JSON.stringify(by));
+  assert(by['hunt:choice'] === 2 && titles.size === Object.keys(PLACE_SITS).length, 'a hunt has its two, and no two things met are called the same');
+  const bad = t => typeof t !== 'string' || /undefined|NaN|\[object/.test(t);
+  for (const id in PLACE_SITS) {
+    const Q = PLACE_SITS[id];
+    for (let oi = 0; oi < Q.opts.length; oi++) for (const full of [true, false]) {
+      newGame(); G.tally.wins = 1; G.denarii = 5000; G.fac.barracks = 3; G.day = 6;
+      while (G.roster.length < 6) G.roster.push(welcome(makeGladiator(40)));
+      if (full) {
+        const ts = ['beastslayer', 'gravewise', 'watchful', 'travelled', 'brute', 'reaver', 'pitfighter', 'fleet', 'blessed', 'keen', 'lionheart', 'steady', 'disciplined'];
+        G.roster.forEach((g, i) => { g.traits = ts.filter((t, j) => j % G.roster.length === i); if (!i) g.cls = 'retiarius'; g.origin = ['Numidia', 'Britannia', 'Greece', 'Gaul', 'Germania', 'Syria'][i % 6]; });
+        for (const r of ['medicus', 'faber', 'scout', 'cook', 'dispensator']) G.staff[r] = { name: 'Staff ' + r, skill: 2, wage: 0 };
+      } else { G.roster.forEach(g => { g.traits = []; g.cls = 'murmillo'; g.origin = 'Syria'; }); G.staff = {}; }
+      assert(wildEnter(), 'out');
+      if (Q.in === 'hunt') { postBounty(); G.bounty.kind = id === 'spoor' ? 'beast' : 'outlaws'; }
+      const s = wildSites().find(x => PLACE_KIND[x.kind] === Q.in), made = PLACE_MADE[Q.in], at = made ? made.nodes.findIndex(N => N.id === id) : 1;
+      assert(s && at > 0, id + ' has no place to be met in');
+      if (!made) placeDeal(s)[at] = { k: Q.k, id };
+      const P = standAt(s, at), X = placeX(P, s);
+      if (Q.who) { const g = Q.who(X); if (g) { P.man = g.id; G.pendingEvent.c.g = g.id; } }
+      const c = G.pendingEvent.c, text = EVENTS.wPlace.text(c), opts = EVENTS.wPlace.opts, shown = Q.opts.filter(o => !o.need || o.need(placeX(P, s)));
+      assert(EVENTS.wPlace.title === Q.title && !bad(text) && text.length > 40, id + ' is told: ' + text);
+      assert(opts.length === shown.length + (Q.k === 'hazard' ? 1 : 0) && (Q.k !== 'hazard' || /Turn back/.test(opts[opts.length - 1].label(c))), id + ': bad going can always be turned back from');
+      if (full) assert(shown.length === Q.opts.length, id + ': a column that answers to everything is offered every answer, and was offered ' + shown.length + ' of ' + Q.opts.length);
+      else assert(id === 'pen' || shown.every(o => !o.need), id + ' offers an answer nobody is there to give');
+      const idx = shown.indexOf(Q.opts[oi]); if (idx < 0) continue;
+      const label = opts[idx].label(c); assert(!bad(label) && label.length > 5, id + ' answer ' + oi + ' reads: ' + label);
+      if (Q.opts[oi].need) opened++;
+      if (opts[idx].ok && !opts[idx].ok(c)) continue;
+      const out = opts[idx].run(c);
+      assert(!bad(out) && out.length >= 8 && c.was === Q.title, id + ' answer ' + oi + ' gave: ' + out);
+      assert(!badNumber(G), id + ' answer ' + oi + ' left a bad number at ' + badNumber(G));
+      if (G.field.fight) { assert(G.field.fight.win === 'place' && G.field.fight.sid === s.id && G.field.fight.foes.length >= 1 && !placeNow().met, id + ' comes to blows');
+        const r = wonWild(); assert(r.win && placeNow() && placeNow().met && G.pendingEvent && G.pendingEvent.id === 'wPlace' && !bad(r.lines.join(' ')), id + ': the fight won, the ways on are open'); }
+      else assert(placeNow() && placeNow().met && G.eventQueue.some(e => e.id === 'wPlace'), id + ' answer ' + oi + ' did not open the ways on');
+      ran++;
+    }
+  }
+  assert(ran >= 280 && opened >= 45, 'answers run: ' + ran + ', of which ' + opened + ' were opened by a man or a post');
+  return ran + ' answers';
+}));
+
+test('the province: a save made when a place was one fight opens on the mouth of the place, and a fight already begun is the fight for its heart', () => game()(function () {
+  const setup = () => { newGame(); G.tally.wins = 1; G.denarii = 500; G.day = 6; assert(wildEnter(), 'out'); };
+  // a pop-up of the old kind, waiting for its answer, with another behind it
+  setup(); const lair = wildSites().find(x => x.kind === 'lair'), camp = wildSites().find(x => x.kind === 'camp');
+  G.pendingEvent = { id: 'wLair', c: { sid: lair.id, _foes: wildBeasts(1), _see: true } }; G.eventQueue = [{ id: 'wCamp', c: { sid: camp.id } }, { id: 'wCaptive', c: { g: makeGladiator(20) } }];
+  migrate();
+  assert(G.pendingEvent && G.pendingEvent.id === 'wPlace' && G.pendingEvent.c.sid === lair.id && placeNow() && placeNow().sid === lair.id && placeNow().at === 0, 'the old pop-up is the mouth of the lair');
+  assert(G.eventQueue.length === 1 && G.eventQueue[0].id === 'wCaptive' && typeof EVENTS.wPlace.text(G.pendingEvent.c) === 'string' && EVENTS.wPlace.opts.length >= 3, 'the one behind it is dropped, and nothing else is');
+  // every old pop-up, and one left over from a place that is done or a school that is home
+  for (const [id, kind] of [['wCamp', 'camp'], ['wRuin', 'ruin'], ['wChief', 'chief'], ['wBarrow', 'barrow'], ['wBounty', 'bounty']]) {
+    setup(); if (kind === 'bounty') postBounty(); if (kind === 'chief') wildMap().story = 3; if (kind === 'barrow') wildMap().story = 4;
+    const s = wildSites().find(x => x.kind === kind); G.pendingEvent = { id, c: { sid: s.id } }; migrate();
+    assert(G.pendingEvent && G.pendingEvent.id === 'wPlace' && placeNow().sid === s.id, id + ' becomes the mouth of its place');
+  }
+  setup(); siteFinish(lair.id); G.pendingEvent = { id: 'wLair', c: { sid: lair.id } }; migrate(); assert(!G.pendingEvent && !placeNow(), 'a place already done has no mouth to stand at');
+  setup(); G.field = null; G.pendingEvent = { id: 'wRuin', c: { sid: 'x' } }; migrate(); assert(!G.pendingEvent, 'nor is there one for a school that is at home');
+  // a fight that had begun: won, it is the heart, and pays as the heart does
+  for (const [win, kind] of [['lair', 'lair'], ['camp', 'camp'], ['guardians', 'ruin'], ['chief', 'chief'], ['barrow', 'barrow'], ['bounty', 'bounty']]) {
+    setup(); if (kind === 'bounty') postBounty();
+    const s = wildSites().find(x => x.kind === kind), fame = G.fame, coin = G.denarii;
+    wildFight('An old fight', wildMen(1, 2), 'camp', win, kind === 'lair' || kind === 'camp' || kind === 'ruin' ? { sid: s.id, tier: s.tier } : {});
+    migrate();
+    assert(G.field.fight.win === 'place' && G.field.fight.sid === s.id, 'the old fight for a ' + kind + ' is a fight for its heart');
+    const r = wonWild();
+    assert(r.win && (kind === 'bounty' ? !G.bounty : siteDone(s)) && G.denarii + G.fame > coin + fame && !placeNow() && !/undefined|NaN/.test(r.lines.join(' ')) && !badNumber(G), 'and won, the ' + kind + ' falls: ' + r.lines.join(' '));
+  }
+  // a fight of any other kind is left as it was
+  setup(); wildFight('A patrol', wildMen(1, 2), 'forest', 'pack', { tier: 1 }); migrate(); assert(G.field.fight.win === 'pack', 'no other fight is touched');
+}));
+
+// ---------- the inside of a place, on the screen (rooms.js) ----------
+// (In each of these the landmarks are said to stand nowhere, landmarkCache = {}: with the map's drawing loaded, to ask
+// where they stand lays out the whole country, which is ten seconds, and no place of this kind stands at one.)
+
+// Every room there is has a picture, three places for an opening and ground to walk on; and every place on the map, of
+// every kind, is rooms of its own kind from its mouth to its heart, with a look and a place in the picture for every
+// opening it has.
+test('the province: every room of a place has its picture, three openings and ground to walk, and every place is rooms of its own kind from its mouth to its heart', () => drawingGame()(function () {
+  newGame(); landmarkCache = {}; wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const keys = Object.keys(ROOMS);
+  assert(keys.length === 17, 'the rooms: ' + keys.join());
+  for (const key of keys) { const D = ROOMS[key], Sc = PLACE_SCENES[key], W = D.walk, bare = roomShown(key), B = W.blocks(bare);
+    assert(Sc && Sc.wild && typeof Sc.draw === 'function', key + ': nothing paints it');
+    assert(D.key === key && ROOM_WAY_SIZE[D.set] && ROOM_WAY_PAINT[D.set], key + ': it is of no kind of place');
+    assert(!bare.live && !bare.ways.length && !bare.foes.length && !roomSpots(bare).length, key + ': looked at from outside, it is not empty');
+    assert(W.key === key && W.top < W.foot && W.start.length === 2 && !landIn(W, B, W.start[0], W.start[1]), key + ': its ground, and where the school comes to stand on it');
+    assert(D.doors.length === 3 && D.doors.every(d => d.length === 3 && d.every(Number.isFinite) && d[0] > 30 && d[0] < 560 && d[1] <= W.top + 2 && d[2] >= 12), key + ': its three openings: ' + JSON.stringify(D.doors));
+    assert(D.doors[0][0] + 60 <= D.doors[1][0] && D.doors[1][0] + 60 <= D.doors[2][0], key + ': its openings stand on one another');
+    for (const d of D.doors) { const g = landFree(W, B, d[0], W.top + 3); assert(g && Math.abs(g.x - d[0]) <= 24 && g.y <= W.top + 18, key + ': nobody can walk up to its opening at ' + d[0] + ': ' + JSON.stringify(g)); }
+    assert(D.stand.every(Number.isFinite) && D.stand[0] > W.start[0] + 150 && D.stand[1] > W.top && D.stand[1] < W.foot, key + ': where whoever bars the way stands');
+    for (let n = 1; n <= 3; n++) { const sl = (D.slots || ROOM_SLOTS)[n]; assert(sl && sl.length === n && sl.every((q, j) => q >= 0 && q <= 2 && (!j || q > sl[j - 1])), key + ': which openings ' + n + ' ways on are put in'); }
+  }
+  // every place there is: each node of it is a room of its kind, the mouth first and the heart last, and no way on is without a look
+  let places = 0; const used = new Set(), kinds = new Set();
+  for (const seed of QUICK ? [1, 2] : [1, 2, 3, 4, 5, 6]) for (const hunted of ['beast', 'outlaws']) {
+    newGame(); landmarkCache = {}; wildMap().seed = seed * 7919; G.tally.wins = 1; G.day = 6; postBounty(); G.bounty.kind = hunted;
+    for (const s of wildSites().filter(placeIs)) { const kind = PLACE_KIND[s.kind], set = roomSetOf(kind), S = placeShape(s), heart = kind === 'hold' ? 'room_hold' : kind === 'barrow' ? 'room_barrow' : 'room_' + set + '_heart';
+      assert(set === (kind === 'hunt' ? (hunted === 'beast' ? 'cave' : 'camp') : { lair: 'cave', camp: 'camp', ruin: 'ruin', hold: 'camp', barrow: 'ruin' }[kind]), s.name + ': its pictures are of the wrong kind of place: ' + set);
+      for (let i = 0; i < S.n; i++) { const key = roomKey(kind, S, i), D = ROOMS[key], n = S.to[i].length;
+        assert(D && D.set === set, s.name + ': node ' + i + ' has no room of its kind: ' + key);
+        assert(key === (i === 0 ? 'room_' + set + '_mouth' : i === S.heart ? heart : 'room_' + set + '_' + S.look[i]), s.name + ': node ' + i + ' is the wrong room: ' + key);
+        assert(n <= 3 && (D.slots || ROOM_SLOTS)[n].length === n, s.name + ': node ' + i + ' has more ways on than a room has openings');
+        for (const name of S.way[i]) { const look = roomWayLook(set, name); assert(ROOM_WAY_SIZE[set][look], s.name + ': nothing paints ' + name); used.add(set + ':' + look); }
+      }
+      places++; kinds.add(kind); }
+  }
+  assert(places > 40 && kinds.size === 6, 'too few places were looked at: ' + places + ' of ' + [...kinds].join());
+  for (const set in ROOM_WAY_SIZE) for (const look in ROOM_WAY_SIZE[set]) assert(used.has(set + ':' + look), 'an opening is painted that no place has: ' + set + ' ' + look);
+}));
+
+// Every room can be painted as the column finds it: with its ways on and without, with whoever bars the way in it,
+// with the school walked in and resting, by day and by night and in rain, bare as it is from outside, and as it was
+// left when the visit has just ended.
+test('the province: every room is painted as the column finds it: its openings, whoever bars the way, the school at rest in it, and what was left when it is over', () => drawingGame()(function () {
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  const setup = () => { newGame(); landmarkCache = {}; wildMap(); G.tally.wins = 1; G.denarii = 5000; G.fac.barracks = 3; while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40))); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; };
+  const open = () => { prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null, look: '', hover: null }; return prov.scene; };
+  const painted = new Set(), nodes = new Set(), beasts = new Set(); let paints = 0, ways = 0, foes = 0;
+  const paint = (what, key, steps) => { tally.what = what; const n0 = tally.calls;
+    try { for (let i = 0; i < steps; i++) landStep(0.05); drawPlace(cv, 7 + (paints * 7.31) % 240, key); } catch (e) { throw new Error(what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
+    assert(tally.calls > n0 + 200, what + ': next to nothing was painted'); paints++; painted.add(key); };
+  for (const [kind, hunted] of [['lair'], ['camp'], ['ruin'], ['chief'], ['barrow'], ['bounty', 'beast'], ['bounty', 'outlaws']]) {
+    setup(); if (kind === 'bounty') { postBounty(); G.bounty.kind = hunted; } if (kind === 'chief') wildMap().story = 3; if (kind === 'barrow') wildMap().story = 4;
+    // (of the kinds there are many of, the one with the most in it: somewhere to rest and something to find, if any has both)
+    const rich = s => placeDeal(s).reduce((n, N) => n + (N.k === 'rest' ? 20 : N.k === 'find' ? 10 : 1), 0);
+    const all = wildSites().filter(x => x.kind === kind).sort((a, b) => rich(b) - rich(a)), day0 = G.day;
+    assert(all.length, 'there is no ' + kind);
+    for (const s of all.slice(0, QUICK ? 1 : 3)) { const S = placeShape(s), D = placeDeal(s);
+      for (let i = 0; i < S.n; i++) for (const met of [false, true]) {
+        if (met && i === S.heart) continue;      // (the heart once won is the end of the visit)
+        const P = i ? standAt(s, i) : (G.pendingEvent = null, G.eventQueue = [], placeOpen(s), placeRaise(placeNow()), placeNow());
+        if (met) P.met = true;
+        for (const [u, weather, season] of QUICK ? [met ? [0.85, 'clear', 3] : [0.3, 'rain', 0]] : [[0.3, 'clear', 0], [0.85, 'clear', 1], [0.3, 'rain', 2], [0.68, 'clear', 3]]) {
+          G.day = day0 + season * SEASON; if (G.bounty) G.bounty.until = G.day + 20; yardForce = { weather, u };
+          const sc = open(), V = roomView(), tag = `${s.name}, node ${i} (${D[i].k})${met ? ' met' : ''} at ${u}${weather === 'rain' ? ' in rain' : ''}`;
+          assert(V && V.live && V.at === i && ROOMS[V.key] && landScene(ROOM_SCENE) === ROOMS[V.key], tag + ': it has no room');
+          paint(tag + ', from the way in', V.key, 2); paint(tag, V.key, 60);
+          assert(sc.party && Number.isFinite(sc.party.me.x) && Number.isFinite(sc.party.me.y) && sc.party.me.x > 0, tag + ': the lanista is nowhere');
+          sc.hover = roomSpots(V)[0] ? roomSpots(V)[0].id : null; paint(tag + ', pointed at', V.key, 1);
+          nodes.add(V.node + ':' + V.phase); ways += V.ways.length; foes += V.foes.length; V.foes.forEach(f => beasts.add(f));
+        }
+        G.day = day0;
+      }
+      // the visit over and what came of it still being read: the room it ended in, as it was; and then nothing
+      { standAt(s, S.heart); const sc = open(), V = roomView(); paint(s.name + ', the heart', V.key, 4);
+        G.field.place = null; G.pendingEvent = null; G.eventQueue = []; sc.told = { title: 'x', html: 'y', diff: '' };
+        const W = roomView(); assert(W && !W.live && W.key === V.key && W.foes.length === V.foes.length && landScene(ROOM_SCENE) === ROOMS[V.key] && !roomSpots(W).length, s.name + ': the room is gone before what came of it is read');
+        paint(s.name + ', left as it was', W.key, 4);
+        sc.told = null; assert(roomView() === null && landScene(ROOM_SCENE) === null && !landSpots().length, s.name + ': a room is still shown when there is no visit and nothing to read'); }
+    }
+  }
+  // each room bare, as it is when the school is not in it
+  setup(); prov.scene = null; yardForce = { weather: 'clear', u: 0.3 };
+  for (const key of Object.keys(ROOMS)) paint(key + ', bare', key, 0);
+  yardForce = null;
+  assert(painted.size === Object.keys(ROOMS).length, 'a room was never painted: ' + Object.keys(ROOMS).filter(k => !painted.has(k)).join());
+  for (const k of ['mouth:ways', 'fight:fight', 'fight:ways', 'heart:fight', 'find:ways', 'choice:ask', 'choice:ways', 'rest:ways']) assert(nodes.has(k), 'nothing of this kind was painted: ' + k + ' (' + [...nodes].join() + ')');
+  for (const k of ['wolf', 'man', 'chief']) assert(beasts.has(k), 'nobody of this kind was painted: ' + k + ' (' + [...beasts].join() + ')');
+  assert(ways > 20 && foes > 20, 'too little was painted: ' + ways + ' openings, ' + foes + ' of those who bar the way');
+  assert(!tally.bad.length, 'something in a room was drawn at a place that is not a number: ' + tally.bad.slice(0, 3).join('; '));
+}));
+
+// The chart beside the picture is the family's: what has been seen of the place and no more. And the room is what the
+// rules have put: an opening for each way on, whoever bars them where there is a fight, and the way back out.
+test('the province: the chart of a place shows what has been seen of it and no more, and its room what the rules allow: the ways on, whoever bars them, and the way out', () => drawingGame()(function () {
+  const ready = () => { landmarkCache = {}; G.tally.wins = 1; G.denarii = 5000; G.fac.barracks = 3; while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40))); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; };
+  const open = () => { prov.scene = { name: ROOM_SCENE, t0: 0, told: null, look: '', hover: null }; return prov.scene; };
+  const drawn = html => ({ nodes: (html.match(/<g class="rnode /g) || []).length, stubs: (html.match(/<g class="rstub"/g) || []).length, lines: (html.match(/<line class="rway/g) || []).length, here: (html.match(/<g class="rnode [^"]* here/g) || []).length });
+  const s = provinceWith(x => x.kind === 'ruin' && siteLive(x) && placeShape(x).n >= 6 && placeShape(x).to[0].length === 2, ready);      // a ruin of some size, whose way in divides
+  const S = placeShape(s), D = placeDeal(s);
+  // at the mouth, with no scout: the mouth alone, and an opening for each way on, of which nothing is known
+  assert(wildVisit(s) && placeNow().at === 0, 'at its mouth'); const P = placeNow(); open();
+  let C = placeChart(P), html = roomChartHtml(C), d = drawn(html);
+  assert(C.nodes.length === 1 && C.nodes[0].i === 0 && C.nodes[0].here && C.nodes[0].kind === 'mouth' && !C.nodes[0].done === false && !C.ways.length && C.stubs.length === 2, 'unscouted, the chart is the mouth and its openings: ' + JSON.stringify(C));
+  assert(d.nodes === 1 && d.stubs === 2 && d.lines === 0 && d.here === 1 && html.includes('role="img" aria-label="Your chart of the place: 1 room on it. You stand at the way in. Ahead: not known; not known."'), 'and it is drawn so, and said in words: ' + html.slice(0, 400));
+  // the room at the mouth: its two ways on, left to right, each one of the answers; and the last answer leaves
+  let V = roomView(), opts = EVENTS.wPlace.opts;
+  assert(V && V.live && V.key === 'room_ruin_mouth' && V.at === 0 && V.node === 'mouth' && V.phase === 'ways' && V.name === s.name && !V.foes.length && roomView() === V, 'the room at the mouth: ' + JSON.stringify(V));
+  assert(V.ways.length === 2 && V.ways.every((w, j) => w.to === S.to[0][j] && opts[w.i].to === w.to && w.name.toLowerCase().startsWith(S.way[0][j])) && V.ways[0].slot < V.ways[1].slot && V.ways[1].slot <= 2, 'its openings are the ways on, left to right');
+  assert(V.out === opts.length - 1 && opts[V.out].out && V.outName === 'Leave it for now' && roomTitle() === s.name, 'and its last answer leaves');
+  let sp = roomSpots(V);
+  assert(sp.length === 3 && sp[0].id === 'way' + V.ways[0].i && sp[1].id === 'way' + V.ways[1].i && sp[2].id === 'leave' && sp[2].box === LAND_OUT && sp.slice(0, 2).every(x => x.at && x.mark && x.box[0] < x.box[2] && x.box[1] < x.box[3] && x.box[3] < 170) && sp[0].box[2] < sp[1].box[0], 'each opening can be clicked where it is painted, and the foot of the picture leaves');
+  assert(landSpots().length === 3 && landIdle() && landShows(G.pendingEvent) && landEventHere(G.pendingEvent) === ROOM_SCENE, 'the matter of the place is told in its room, and answered by what is clicked in it');
+  // one step in: the room stood in is on the chart with what it holds, and the way walked; the other way in is not
+  const a = S.to[0][0], day = G.day; answerEvent(V.ways[0].i);
+  assert(placeNow() === P && P.at === a && G.day === day + 1, 'a step in is a week');
+  if (G.field.fight) { wonWild(); nextEvent(); }
+  C = placeChart(P); d = drawn(roomChartHtml(C));
+  assert(C.nodes.length === 2 && C.nodes.find(n => n.here).i === a && C.nodes.find(n => n.here).kind === D[a].k && C.nodes[0].walked && C.nodes[0].done && C.ways.length === 1 && C.ways[0].walked && C.stubs.length === S.to[a].length, 'a step in: ' + JSON.stringify(C));
+  assert(d.nodes === 2 && d.lines === 1 && d.stubs === S.to[a].length && d.here === 1, 'and drawn so');
+  assert(roomView() !== V && roomView().at === a && roomView().key === roomKey('ruin', S, a) && (roomView().out < 0 ? roomView().phase === 'ask' : roomView().outName === 'Turn back: a week to open country'), 'the room is the one stepped into: ' + roomView().outName);
+  // word bought of it: every node is on the chart, with what it holds and how strong it is
+  G.denarii = 5000; assert(placeWord(s), 'word of it is bought'); C = placeChart(P);
+  assert(C.nodes.length === S.n && C.nodes.every(n => n.kind === D[n.i].k) && C.nodes.filter(n => n.kind === 'fight' || n.kind === 'heart').every(n => n.strength > 0) && C.ways.length === S.to.reduce((n, o) => n + o.length, 0) && !C.stubs.length, 'with word of it the whole place is charted');
+  html = roomChartHtml(C); d = drawn(html);
+  assert(d.nodes === S.n && d.stubs === 0 && d.here === 1 && html.includes('class="rstr"') && html.includes('the heart of it') && !/undefined|NaN/.test(html), 'and drawn');
+  // every node of it, before what waits there is met and after
+  for (let i = 1; i < S.n; i++) { const Q = standAt(s, i); open(); const k = D[i].k, c = G.pendingEvent.c;
+    V = roomView(); sp = roomSpots(V); opts = EVENTS.wPlace.opts;
+    assert(V.live && V.at === i && V.node === k && V.key === roomKey('ruin', S, i), 'node ' + i + ': its room');
+    if (k === 'fight' || k === 'heart') {
+      assert(V.phase === 'fight' && V.foes.length === placeFoes(s, i).length && V.foes.length && !V.ways.length && sp[0].id === 'foes' && sp[0].opt === 0 && sp[0].name === opts[0].label(c) && V.fightName === sp[0].name, 'node ' + i + ': whoever bars the way is in the room, and is clicked to be fought');
+      assert(V.out === opts.length - 1 && sp.length === 2 && sp[1].id === 'leave' && /^Turn back: /.test(V.outName), 'node ' + i + ': and the column may still turn back');
+    } else if (k === 'choice' || k === 'hazard') assert(V.phase === 'ask' && !V.ways.length && !sp.some(x => x.id !== 'leave'), 'node ' + i + ': nothing leads on until what waits is answered');
+    if (i === S.heart) continue;
+    Q.met = true; V = roomView(); sp = roomSpots(V); opts = EVENTS.wPlace.opts;
+    assert(V.phase === 'ways' && !V.foes.length && V.ways.length === S.to[i].length && new Set(V.ways.map(w => w.slot)).size === V.ways.length && V.ways.every(w => opts[w.i].to === w.to) && V.out >= 0 && sp.length === V.ways.length + 1, 'node ' + i + ': once it is met, its ways on');
+  }
+  // whoever bars the way is painted as what he is: a beast as its kind, whatever it is called, and the leader of men as their leader
+  newGame(); ready();
+  assert(roomBeastOf({ beast: true, cls: 'boar', name: 'Old Ironside' }) === 'boar' && roomBeastOf({ beast: true, name: 'The grey bear of the fells' }) === 'bear' && roomBeastOf({ beast: true, name: 'Something' }) === 'wolf', 'a beast is painted by what it is called, and not by what it is');
+  for (const l of wildSites().filter(x => x.kind === 'lair').slice(0, 6)) { const L = placeShape(l); standAt(l, L.heart); open(); V = roomView();
+    placeFoes(l, L.heart).forEach((f, j) => assert(f.beast && V.foes[j] === f.cls, l.name + ': ' + f.name + ' is painted as a ' + V.foes[j])); }
+  { const camp = wildSites().find(x => x.kind === 'camp'), L = placeShape(camp); standAt(camp, L.heart); open(); V = roomView();
+    assert(V.foes[0] === 'chief' && V.foes.length > 1 && V.foes.slice(1).every(f => f === 'man'), 'the leader of a camp and his men: ' + V.foes.join()); }
+}));
+
+// What is clicked in the room is an answer of the place, given as its button gives it; but he walks to it first. An
+// opening is taken when he reaches it (and at once if it is asked twice); the way out is the foot of the picture, and
+// what leaving came to is read in the room before the map comes back, except from the mouth, where nothing came of it.
+test('the province: an opening is walked to before it is taken, the way out is walked by the foot of the picture, and what a step came to is read in the room it led to', () => {
+  // (camp and the scout are not to be had inside a place: the buttons are not there, and the actions say no)
+  const m = read('js/main.js'), p = read('js/province.js');
+  assert(/\n  scout\(\) \{ if \(!G\.field \|\| placeNow\(\)\) return;/.test(m) && /\n  makecamp\(\) \{ if \(!G\.field \|\| placeNow\(\)\) return;/.test(m), 'the column can make camp or scout from inside a place');
+  assert(/if \(typeof roomWalks === 'function' && roomWalks\(\+v\)\) return;/.test(m.slice(m.indexOf('\n  evopt(v) {'), m.indexOf('\n  evopt(v) {') + 600)), 'an answer of a place is given without walking to it');
+  assert(/!placeIs\(here\) \? landSiteScene\(here\)/.test(p), 'a place that stands at a landmark is met in the landmark\'s picture, and not in its own rooms');
+  drawingGame()(function () {
+    // the page's own answer to a matter (evopt, in main.js), as far as the rules of it go
+    const given = [];
+    ACTIONS.evopt = v => { const pe = G.pendingEvent; if (!pe) return; const E = EVENTS[pe.id], o = E.opts[+v];
+      if (o.ok && !o.ok(pe.c)) return; if (roomWalks(+v)) return;
+      const inLand = landShows(pe), title = E.title, res = o.run(pe.c); given.push(+v);
+      if (G.field && G.field.fight) { G.pendingEvent = null; return; }
+      G.pendingEvent = null; nextEvent(); if (inLand) landTold(title, res, ''); if (G.pendingEvent) landStage(G.pendingEvent); };
+    const walk = (until, max) => { let n = 0; while (!until() && n++ < (max || 600)) landStep(0.05); return until(); };
+    // a school at the mouth of a camp of some size, whose way in divides and whose first room asks nothing: the matter staged in its room, and the school walked in
+    const start = () => { prov.scene = null; given.length = 0;
+      const s = provinceWith(x => x.kind === 'camp' && siteLive(x) && placeShape(x).n >= 5 && placeShape(x).to[0].length >= 2 && !PLACE_SITS[placeDeal(x)[placeShape(x).to[0][0]].id], () => { landmarkCache = {}; G.tally.wins = 1; G.denarii = 5000; G.fac.barracks = 3; while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40))); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] }; });
+      assert(wildVisit(s) && landStage(G.pendingEvent) && prov.scene && prov.scene.name === ROOM_SCENE && landShows(G.pendingEvent), 'the mouth of a place opens its room');
+      const sc = prov.scene; assert(walk(() => sc.party && !sc.party.goal) && sc.party.me.x > 0, 'the school walks into it');
+      return s; };
+    let s = start(), sc = prov.scene, V = roomView(); const P = placeNow(), day0 = G.day;
+    // the further opening, by its button: he is sent to it, and nothing is answered until he is there
+    const w = V.ways[V.ways.length - 1], spot = roomSpots(V).find(x => x.id === 'way' + w.i), x0 = sc.party.me.x;
+    ACTIONS.evopt(w.i);
+    assert(!given.length && P.at === 0 && G.day === day0 && sc.party.goal && String(sc.metAt) === String(spot.box) && sc.sent === '0:' + w.i, 'he is sent to the opening, and it is not taken yet: ' + [given.length, P.at, G.day - day0, !!sc.party.goal, sc.metAt, spot.box, sc.sent].join(' / '));
+    ACTIONS.evopt(V.ways[0].i); assert(!given.length && P.at === 0 && sc.sent === '0:' + V.ways[0].i, 'sent to another on his way, he does not turn for it, or takes it from where he stands');
+    ACTIONS.evopt(w.i); assert(!given.length && sc.sent === '0:' + w.i, 'and sent back to the first');
+    assert(walk(() => given.length > 0) && given[0] === w.i && P.at === w.to && G.day === day0 + 1, 'he reaches it, and it is taken: a week');
+    // what the step came to is read in the room it led to, which the school walks into from the way it came
+    assert(prov.scene === sc && sc.told && /You take /.test(sc.told.html) && !landIdle() && roomView().at === w.to && roomView().live && sc.party === null, 'what the step came to is not read in the room it led to');
+    { const n = given.length, at = P.at; ACTIONS.evopt(0); assert(given.length === n && P.at === at && sc.told, 'an answer of the place is given while what the last came to is still being read'); }
+    landCont(); assert(!sc.told && walk(() => sc.party && !sc.party.goal) && sc.party.me.x > 0, 'and read, the school is in the next room');
+    // asked twice, an answer is given where he stands
+    s = start(); sc = prov.scene; V = roomView();
+    ACTIONS.evopt(V.ways[0].i); assert(!given.length, 'sent'); ACTIONS.evopt(V.ways[0].i); assert(given.length === 1 && placeNow().at === V.ways[0].to, 'asked twice, it is taken at once');
+    // from the mouth, leaving costs nothing and nothing is read: he walks out by the foot of the picture, and the map is back
+    s = start(); sc = prov.scene; V = roomView();
+    const B = JSON.stringify(placeBook(s.id)), day1 = G.day;
+    assert(landOut() && sc.party.leaving && placeNow() && !given.length, 'Esc at the mouth: he is gone before he has walked out');
+    landSpot('way' + V.ways[0].i); ACTIONS.evopt(V.ways[0].i); assert(!given.length && sc.party.leaving, 'on his way out he is sent somewhere else');
+    let low = 0; assert(walk(() => { low = Math.max(low, sc.party ? sc.party.me.y : 0); return !placeNow(); }) && low > 228 && given[0] === V.out, 'he never gets out, or is gone before he is off the foot of the picture: ' + low);
+    assert(!sc.told && roomView() === null && landScene(ROOM_SCENE) === null && G.day === day1 && !G.pendingEvent &&      // (with no room to show, the page puts the map back: landRender)
+      JSON.stringify(placeBook(s.id)).replace(/"seen":\{[^}]*\}/, '') === B.replace(/"seen":\{[^}]*\}/, '') && siteLive(s), 'leaving from the mouth costs something, or the map is not back');
+    // from further in: Esc does nothing; the way back is clicked, walked, and costs its weeks; and it is read before the map is back
+    s = start(); sc = prov.scene; V = roomView();
+    ACTIONS.evopt(V.ways[0].i); ACTIONS.evopt(V.ways[0].i); landCont(); walk(() => sc.party && !sc.party.goal);
+    V = roomView(); const day2 = G.day, deal = placeBook(s.id).deal;
+    assert(V.live && V.at !== 0 && V.out >= 0 && !landOut() && !(sc.party && sc.party.leaving), 'Esc walks the column out of the middle of a place');
+    given.length = 0; landSpot('leave');
+    assert(sc.party.leaving && !given.length && placeNow(), 'the way back is taken before he has walked out');
+    assert(walk(() => !placeNow()) && given[0] === V.out && G.day === day2 + 1 && placeBook(s.id).deal === deal + 1, 'walked out from one room in: a week, and the place is dealt again');
+    assert(prov.scene === sc && sc.told && /walk out the way you came/.test(sc.told.html) && roomView() && !roomView().live && roomView().key === V.key && landScene(ROOM_SCENE), 'what leaving came to is not read in the room that was left');
+    landCont(); assert(!sc.told && roomView() === null && landScene(ROOM_SCENE) === null, 'and read, the room is still there');
+  });
+});
 
 test('the province: land, fog, days in the field, fights, spoils and the eagle', () => game()(function () {
   newGame();
@@ -3863,34 +4314,44 @@ test('the province: land, fog, days in the field, fights, spoils and the eagle',
   const f1 = g.fatigue, h1 = g.hp; fieldDay('camp');
   assert(g.fatigue < f1 && g.hp > h1 && G.field.days === 2 && !G.pendingEvent, 'a day in camp rests them, and nothing from the town interrupts');
   // every kind of place answers when walked up to, once
-  for (const kind of ['lair', 'camp', 'ruin', 'shrine', 'hermit', 'hamlet', 'healer', 'merchant']) {
+  for (const kind of ['shrine', 'hermit', 'hamlet', 'healer', 'merchant']) {
     const s = wildSites().find(x => x.kind === kind && !siteDone(x));
     G.denarii = 5000; G.fac.barracks = 2;
     assert(wildVisit(s) && G.pendingEvent && G.pendingEvent.c.sid === s.id, kind + ' raises its event');
     assert(typeof EVENTS[G.pendingEvent.id].text(G.pendingEvent.c) === 'string', kind + ' has its words');
     const out = answerEvent(0);
-    if (G.field.fight) { assert(G.field.fight.foes.length >= 2 && G.field.fight.sid === s.id, kind + ' comes to a fight'); G.field.fight = null; }
-    else assert(typeof out === 'string' && out.length > 10 && (siteDone(s) || kind === 'hermit'), kind + ' is dealt with: ' + out);
+    assert(!G.field.fight && typeof out === 'string' && out.length > 10 && (siteDone(s) || kind === 'hermit'), kind + ' is dealt with: ' + out);
     assert(!badNumber(G), kind + ' left a bad number');
     G.pendingEvent = null; G.eventQueue = [];
+  }
+  // a lair, a camp and a ruin are places with a way through them: looked into for nothing, gone through a week at a node, and done when the heart falls
+  for (const kind of ['lair', 'camp', 'ruin']) {
+    const s = wildSites().find(x => x.kind === kind && !siteDone(x)), day = G.day;
+    G.denarii = 5000; G.fac.barracks = 3; while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40)));
+    G.roster.forEach(x => { x.injury = 0; x.hp = maxHp(x); });
+    assert(wildVisit(s) && G.pendingEvent && G.pendingEvent.id === 'wPlace' && G.pendingEvent.c.sid === s.id && placeNow().sid === s.id && G.day === day, kind + ' is looked into, and looking costs nothing');
+    const txt = EVENTS.wPlace.text(G.pendingEvent.c); assert(txt.includes(s.name) && !/undefined|NaN/.test(txt), kind + ' has its words: ' + txt);
+    const r = throughPlace();
+    assert(r && r.win && siteDone(s) && !placeNow() && G.day > day && G.day <= day + 2 * placeShape(s).n && !G.pendingEvent, kind + ' is gone through to its heart, and done');
+    assert(!badNumber(G), kind + ' left a bad number');
   }
   // a fight in the wild: nine a side fits the field, and the result is settled
   newGame(); G.tally.wins = 1; G.fac.barracks = 3;
   while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40)));
   wildEnter();
   const lair = wildSites().filter(x => x.kind === 'lair').sort((a, b) => a.tier - b.tier)[0], coin = G.denarii, fame = G.fame;
-  wildVisit(lair); answerEvent(0); G.field.fight.foes = wildBeasts(1);
+  standAt(lair, placeShape(lair).heart); answerEvent(0); G.field.fight.foes = wildBeasts(1);
   const foes9 = wildMen(1, 9), B9 = createBattle(fieldParty(), foes9, { wild: 'forest', hunt: true, noIntro: true });
   assert(B9.fighters.length === 18 && B9.fighters.every(f => f.y >= B9.field.y0 && f.y <= B9.field.y1 && f.markX > 10 && f.markX < 204), 'eighteen men all stand on the field');
   const ys = B9.fighters.filter(f => f.team === 0).map(f => Math.round(f.y)); assert(new Set(ys).size === 9, 'and no two of a side on the same spot');
   let B = fight(fieldParty(), G.field.fight.foes, { wild: 'forest', hunt: true, mercy: [0.3, 0] });
   assert(B.winner === 0, 'nine good men beat two wolves');
   const res = applyWildResult(B);
-  assert(res.win && siteDone(lair) && G.denarii > coin - upkeep() && G.fame > fame && wildMap().cleared === 1 && /denarii/.test(res.lines.join()), 'the lair is cleared, and pays in coin and fame');
+  assert(res.win && siteDone(lair) && !placeNow() && !(wildMap().places || {})[lair.id] && G.denarii > coin - upkeep() && G.fame > fame && wildMap().cleared === 1 && /denarii/.test(res.lines.join()), 'the lair is cleared, and pays in coin and fame');
   assert(!wildVisit(lair) && !siteLive(lair), 'and cannot be done again');
   // defeat: men may die, the place remains
   newGame(); G.tally.wins = 1; wildEnter();
-  const camp = wildSites().find(x => x.kind === 'camp'); wildVisit(camp); answerEvent(0);
+  const camp = wildSites().find(x => x.kind === 'camp'); standAt(camp, placeShape(camp).heart); answerEvent(0);
   G.field.fight.foes = wildMen(5, 8);
   const n0 = G.roster.length; B = fight(fieldParty(), G.field.fight.foes, { wild: 'camp', hunt: true, mercy: [0, 0] });
   const lost = applyWildResult(B);
@@ -3907,12 +4368,21 @@ test('the province: land, fog, days in the field, fights, spoils and the eagle',
   assert(M.story === 1 && M.marks.deserter && siteLive(find('deserter')) && eagleLead().length > 20, 'a tomb gives the first clue and marks the old soldier');
   wildVisit(find('deserter')); answerEvent(0);
   assert(M.story === 2 && M.marks.battlefield && siteDone(find('deserter')), 'the old soldier points to the battlefield');
-  for (const [kind, win, next] of [['battlefield', 'battlefield', 3], ['chief', 'chief', 4], ['barrow', 'barrow', 5]]) {
-    assert(siteLive(find(kind)), kind + ' is open');
-    wildVisit(find(kind)); answerEvent(0);
-    assert(G.field.fight && G.field.fight.win === win && G.field.fight.foes.length >= 6 && G.field.fight.foes.length <= 9, kind + ' is a real fight of ' + G.field.fight.foes.length);
-    const lines = WILD_WINS[win](G.field.fight); G.field.fight = null;
-    assert(M.story === next && lines.length > 0 && siteDone(find(kind)), kind + ' moves the story on');
+  { assert(siteLive(find('battlefield')), 'the battlefield is open');
+    wildVisit(find('battlefield')); answerEvent(0);
+    assert(G.field.fight && G.field.fight.win === 'battlefield' && G.field.fight.foes.length >= 6 && G.field.fight.foes.length <= 9, 'the battlefield is a real fight of ' + G.field.fight.foes.length);
+    const lines = WILD_WINS.battlefield(G.field.fight); G.field.fight = null;
+    assert(M.story === 3 && lines.length > 0 && siteDone(find('battlefield')), 'the battlefield moves the story on'); }
+  // the stockade and the barrow were written by hand: the same every time, with a fight at the door and their master at the heart
+  while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40)));
+  for (const [kind, next, n, master] of [['chief', 4, 8, 'Crixos One-Eye'], ['barrow', 5, 9, 'Cunomor']]) {
+    const s = find(kind), S = placeShape(s), D = placeDeal(s), H = placeFoes(s, S.heart);
+    assert(siteLive(s), kind + ' is open');
+    assert(S.n === n && S.to[0].length === 2 && D.filter(N => N.k === 'fight').length === 2 && D.some(N => N.k === 'find') && D.some(N => N.k === 'choice') && D.some(N => N.k === 'hazard'), kind + ' has its ' + n + ' nodes, as written');
+    assert(H[0].name === master && H.length >= 6 && H.length <= 9, kind + ' has its master at its heart, with ' + H.length + ' in all');
+    assert(wildVisit(s) && G.pendingEvent.id === 'wPlace', kind + ' is walked up to');
+    const r = throughPlace();
+    assert(r && r.win && M.story === next && siteDone(s) && !placeNow() && !/undefined|NaN/.test(r.lines.join(' ')), kind + ' moves the story on');
   }
   assert(M.relics.includes('crest') && M.relics.includes('vambrace') && G.armoury.some(x => x.relic === 'crest'), 'One-Eye and the barrow each give up a relic');
   wildLeave();

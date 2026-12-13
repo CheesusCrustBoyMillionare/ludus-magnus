@@ -487,6 +487,7 @@ const bountySite = () => ({ id: 'bounty', kind: 'bounty', x: G.bounty.x, y: G.bo
 function postBounty(force) {
   if (bountyLive() && !force) return null;
   delete wildMap().marks.bounty;
+  if (wildMap().places) delete wildMap().places.bounty;      // (what was learned of the last one's ground is of no use on this one's)
   G.bounty = null;
   if (!force && !gateOpen()) return null;
   const L = wildLand(), want = clamp(tier() + 1 + (chance(0.4) ? 1 : 0), 1, 5), sites = wildSites();
@@ -500,16 +501,20 @@ function postBounty(force) {
   }
   if (!spot) return null;
   const kind = chance(0.6) ? 'outlaws' : 'beast', bt = wildTier(spot.x, spot.y);
-  G.bounty = { kind, name: pick(BOUNTY_NAMES[kind]), x: spot.x, y: spot.y, tier: bt, pay: round5(40 * bt + WORK_BASE[tier()] * 0.6), until: G.day + 20, region: wildRegion(spot.x, spot.y) };
+  G.bounty = { kind, name: pick(BOUNTY_NAMES[kind]), x: spot.x, y: spot.y, tier: bt, pay: round5((40 * bt + WORK_BASE[tier()] * 0.6) * PLACE_RICH), until: G.day + 20, region: wildRegion(spot.x, spot.y) };
   wildMark('bounty', 'bounty');
   log(`The Magistrate posts a bounty: ${G.bounty.pay} denarii for ${G.bounty.name}, last seen in ${G.bounty.region}. It stands for twenty weeks.`, 'gold');
   return G.bounty;
 }
+// Who is found at the end of the hunt (see PLACES WITH A WAY THROUGH THEM): the one the bounty names, a great one of
+// its kind or a leader of men, and those that run or ride with it.
 function bountyFoes(b) {
-  if (b.kind === 'beast') return wildBeasts(b.tier, [['wolf'], ['boar'], ['bear'], ['lion'], ['bear']][b.tier - 1]);
-  const men = wildMen(b.tier, Math.max(2, wildCount(b.tier) - 1), 3);
-  men[0].name = b.name.replace(/^The |^A |'s band$/g, '').split(' ')[0];
-  return men;
+  if (b.kind === 'beast') {
+    const foes = wildBeasts(b.tier, [['wolf'], ['boar'], ['bear'], ['lion'], ['bear']][b.tier - 1]);
+    foes[0] = questBeast(foes[0].cls, b.tier, /pack/.test(b.name) ? pick(QUEST_NAMES[foes[0].cls]) : b.name.split(' of ')[0]);
+    return foes;
+  }
+  return [questBoss(b.tier, b.name.replace(/^The |^A |'s band$/g, '').split(' ')[0], { boost: 3 })].concat(wildMen(b.tier, Math.max(2, wildCount(b.tier) - 1), 3));
 }
 
 // ---------- the country made safe ----------
@@ -732,8 +737,6 @@ function sizeUp(c, make) {
   const word = th > mine * 1.25 ? 'They are much the stronger' : th > mine * 1.05 ? 'They are the stronger' : th < mine * 0.6 ? 'They are no match for you' : th < mine * 0.9 ? 'You are the stronger' : 'It is an even thing';
   return ` ${facLvl('eagle') ? 'The eagle has been over them' : 'They can be counted'}: ${n === 1 ? 'one' : n}, of strength <b class="num ${th > mine ? 'bad' : 'good'}">${th}</b> against your <b class="num">${mine}</b>. ${word}.`;
 }
-const chiefFoes = () => { const foes = wildMen(4, 7, 4), boss = makeEnemy(CHIEF_BUDGET, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss); return foes.concat(boss); };
-const barrowFoes = () => { const foes = wildMen(5, 6, 6); foes.forEach(f => { f.traits = [...new Set(f.traits.concat('lionheart'))]; }); return foes.concat(wildBeasts(5).slice(0, 3)); };
 function wildFight(title, foes, backdrop, win, o) {
   { const pe = G.pendingEvent, held = pe && pe.c && pe.c._foes; if (held && held.length) { foes = held; delete pe.c._foes; } }      // those who were counted are those who are met
   G.field.fight = Object.assign({ title, foes, backdrop, win, sid: null, day: false, beasts: foes.every(f => f.beast) }, o || {});
@@ -756,9 +759,9 @@ function wildRelic(key) {
   return it;
 }
 // A piece better than the smith would sell this far out.
+const wildPiece = tier => makeItem(pick(SLOTS), clamp(tier + rint(1, 2), 1, 6), G.roster.length ? pick(G.roster).cls : pick(Object.keys(CLASSES)));
 function wildGear(tier) {
-  const slot = pick(SLOTS), r = clamp(tier + rint(1, 2), 1, 6), cls = G.roster.length ? pick(G.roster).cls : pick(Object.keys(CLASSES));
-  const it = makeItem(slot, r, cls);
+  const it = wildPiece(tier);
   G.armoury.push(it);
   return it;
 }
@@ -784,35 +787,6 @@ function safeLine(lines) { const M = wildMap(); if (M.justSafe) { lines.push(`<s
 const WILD_LOSSES = {};
 // What winning a fight in the wild brings. Each returns the lines of the report.
 const WILD_WINS = {
-  lair(F) {
-    const s = siteById(F.sid), c = coinFor(22, s.tier), f = 2 * s.tier, lines = [`The hides and teeth will fetch <b class="gold num">${c}</b> denarii. Word of it is worth <b class="num">+${f}</b> fame.`];
-    G.denarii += c; G.fame += f; learn('beastslayer', 0.35, lines); siteFinish(s.id); safeLine(lines);
-    return lines;
-  },
-  camp(F) {
-    const s = siteById(F.sid), c = coinFor(55, s.tier), lines = [`Their plunder comes to <b class="gold num">${c}</b> denarii. The Magistrate pays for outlaws' heads, and the Guild's carters will sleep easier.`];
-    G.denarii += c; favor('magistrate', 2 + s.tier); favor('guild', 2); G.fame += 3 * s.tier;
-    if (chance(0.3 + 0.1 * s.tier)) { const it = wildGear(s.tier); lines.push(`In the leader's tent: ${itemName(it)}, now in your armoury.`); }
-    learn('reaver', 0.3, lines); siteFinish(s.id); safeLine(lines);
-    const M = wildMap();
-    if (!M.chain.word && s.tier >= 2) { M.chain.word = 1; wildMark('cacheB', 'dig'); lines.push('<span class="gold">One of them, dying, buys a drink of water with a secret: where the band buried its strongbox, by the lower river road. It is marked on your map.</span>'); }
-    return lines;
-  },
-  guardians(F) {                         // whatever was woken in a tomb
-    const s = siteById(F.sid), lines = ruinLoot(s, 1.6);
-    siteFinish(s.id);
-    return lines;
-  },
-  bounty(F) {
-    const b = G.bounty, M = wildMap();
-    if (!b) return ['The ground is yours.'];
-    const f = 4 * b.tier, lines = [`Proof enough for any magistrate. The bounty is <b class="gold num">${b.pay}</b> denarii, and the town will hear of it: <b class="num">+${f}</b> fame.`];
-    G.denarii += b.pay; G.fame += f; favor('magistrate', 3 + b.tier); M.bounties = (M.bounties || 0) + 1;
-    if (b.kind === 'outlaws' && chance(0.35)) { const it = wildGear(b.tier); lines.push(`Among their things: ${itemName(it)}, now in your armoury.`); }
-    learn(b.kind === 'beast' ? 'beastslayer' : 'reaver', 0.3, lines);
-    delete M.marks.bounty; G.bounty = null;
-    return lines;
-  },
   // men who stopped the column and lost by it: what they carried is yours. (Two things on the road name their fight
   // this way; with no answer for it here, winning one stopped the game dead on the last screen of the fight.)
   ambush(F) { return WILD_WINS.pack(F); },
@@ -832,15 +806,6 @@ const WILD_WINS = {
   battlefield() {
     const M = wildMap(); M.story = 3; siteFinish('battlefield'); wildMark('chief', 'eagle');
     return ['Among the scavengers\' loot is a centurion\'s helmet, stripped of its crest. One of them, to save his neck, says who wears that crest now: <b>Crixos One-Eye</b>, who keeps a stockade in the Blackmere and calls himself a legate.', '<span class="gold">One-Eye\'s stockade is marked on your map.</span>'];
-  },
-  chief() {
-    const M = wildMap(); wildRelic('crest'); M.story = 4; siteFinish('chief'); wildMark('barrow', 'eagle');
-    G.denarii += 400; favor('magistrate', 10); G.fame += 20;
-    return ['One-Eye is dead, and <b>the centurion\'s crest</b> is in your armoury with 400 denarii of his hoard.', 'Nailed over his chair was the eagle\'s bare staff. A prisoner in his cellar, once a standard-bearer\'s boy, says the tribes carried the eagle itself north as a grave-gift, to <b>the hill-king\'s barrow</b> at the end of the fell road.', '<span class="gold">The barrow is marked on your map. Nothing in this province is guarded harder.</span>'];
-  },
-  barrow() {
-    const M = wildMap(); wildRelic('vambrace'); M.story = 5; siteFinish('barrow'); G.fame += 40;
-    return ['Behind the last door, on the breast of a king dead forty years, lies <b>the eagle of the Seventeenth</b>: gilt gone green, one wing bent, the thunderbolt still in its claws.', 'The <b>hill-king\'s arm-ring</b> is in your armoury.', '<span class="gold">Carry the eagle home. What becomes of it is for you to say.</span>'];
   },
 };
 // What a ruin or tomb gives up. `rich` is more for the bold.
@@ -897,7 +862,7 @@ function applyWildResult(B) {
     lines.push(...(WILD_WINS[F.win] || WILD_WINS.pack)(F));      // a fight is never left without an ending, whatever it was called
     // a beaten outlaw who lived may be worth keeping
     const live = foes.find(f => f.fate === 'spared' && f.g.outlaw);
-    if (live && F.win === 'camp' && G.roster.length < capacity()) raiseEvent('wCaptive', { g: live.g });
+    if (live && F.captive && G.roster.length < capacity()) raiseEvent('wCaptive', { g: live.g });
     log(F.trial ? `The trial is won: ${F.title}.` : `Victory in the wild: ${F.title.toLowerCase()}.`, 'good');
   } else {
     lines.push((WILD_LOSSES[F.win] && WILD_LOSSES[F.win](F)) || '<span class="dim">You are driven off. Whatever is here will still be here when you come back stronger.</span>');
@@ -911,7 +876,7 @@ function applyWildResult(B) {
   G.field.fight = null;
   if (houseEmpty()) beginRuin('empty');
   else if (dead.length && !G.roster.some(g => !g.away)) beginRuin('field');      // every man who marched out is dead on the road, and the lanista with them: the house passes to an heir (sim.js)
-  if (day && !G.over && !G.ruin) fieldDay('march');
+  for (let i = 0; i < +day && G.field && !G.over && !G.ruin; i++) fieldDay('march');      // (a week, where the fight took the rest of one; or as many as it is to open country, for a column driven out of a place)
   save();
   return { win, lines };
 }
@@ -936,46 +901,6 @@ const strength = foes => Math.round(foes.reduce((n, f) => n + power(f), 0));
 const yours = () => Math.round(fieldParty().reduce((n, g) => n + power(g), 0));
 
 const WILD_EVENTS = {
-  wLair: {
-    title: 'A den of wild beasts', can: wildCan('lair'), make: wildMake('lair'),
-    text: c => `<b>${site(c).name}</b> <span class="bad">${skulls(site(c).tier)}</span>. Dangerous animals live here. They have been killing sheep, and lately people too. If you attack, every fit man you have fights together.${sizeUp(c, () => wildBeasts(site(c).tier))} The fight will take the rest of the week.`,
-    opts: [
-      { label: () => 'Attack the beasts', ok: canFightNow, run: c => { const s = site(c); return wildFight(s.name, wildBeasts(s.tier), s.tier >= 3 ? 'rock' : 'forest', 'lair', { sid: s.id, day: true }); } },
-      leaveIt,
-    ],
-  },
-  wCamp: {
-    title: 'An outlaw camp', can: wildCan('camp'), make: wildMake('camp'),
-    text: c => `<b>${site(c).name}</b> <span class="bad">${skulls(site(c).tier)}</span>. About ${['two', 'three', 'five', 'six', 'eight'][site(c).tier - 1]} armed outlaws are camped here. Their lookout has already seen you, and they will not talk.${sizeUp(c, () => wildMen(site(c).tier, wildCount(site(c).tier)))} The fight will take the rest of the week.`,
-    opts: [
-      { label: () => 'Attack the camp', ok: canFightNow, run: c => { const s = site(c); return wildFight(s.name, wildMen(s.tier, wildCount(s.tier)), 'camp', 'camp', { sid: s.id, day: true }); } },
-      leaveIt,
-    ],
-  },
-  wBounty: {
-    title: 'The bounty target', can: () => !!G.field, make: () => { if (!bountyLive()) postBounty(true); return {}; },
-    text: c => { const b = G.bounty; return `<b>${b.name}</b> <span class="bad">${skulls(b.tier)}</span>. ${b.kind === 'beast' ? 'You have found the beast the Magistrate wants killed. It has been killing animals and people.' : 'You have found the outlaws the Magistrate wants dead. They have seen you, and they know why you have come.'} The Magistrate will pay <b class="gold num">${b.pay}</b> denarii when you bring proof.${sizeUp(c, () => bountyFoes(G.bounty))} The fight will take the rest of the week.`; },
-    opts: [
-      { label: () => 'Fight for the bounty', ok: canFightNow, run: () => { const b = G.bounty; return wildFight(b.name, bountyFoes(b), b.kind === 'beast' ? 'forest' : 'camp', 'bounty', { tier: b.tier, day: true }); } },
-      leaveIt,
-    ],
-  },
-  wRuin: {
-    title: 'An old ruin', can: wildCan('ruin'), make: wildMake('ruin'),
-    text: c => `<b>${site(c).name}</b> <span class="bad">${skulls(site(c).tier)}</span>. Nobody has been here for a long time, and there may be valuables inside. Searching it will take the rest of the week.`,
-    opts: [
-      { label: () => 'Search carefully (safe)', run: c => { const s = site(c), lines = ruinLoot(s, 1); siteFinish(s.id); aDay(); return lines.join(' '); } },
-      { label: () => 'Break in by force (more loot; risk of a fight or an injury)', run: c => {
-        const s = site(c);
-        if (chance(0.25 + 0.08 * s.tier) && canFightNow()) return wildFight(s.name, s.tier >= 3 ? wildMen(s.tier, wildCount(s.tier) - 1) : wildBeasts(s.tier), 'ruin', 'guardians', { sid: s.id, day: true });
-        const lines = ruinLoot(s, 1.6);
-        if (chance(0.3)) { const g = pick(G.roster.filter(x => !x.away)); if (g) { g.injury = Math.max(g.injury, rint(2, 4)); addScar(g, 'cut'); lines.push(`Part of the ruin collapses on <b>${g.name}</b>. He is injured, and will be out for ${g.injury} weeks.`); } }
-        siteFinish(s.id); aDay();
-        return lines.join(' ');
-      } },
-      leaveIt,
-    ],
-  },
   wShrine: {
     title: 'A forgotten shrine', can: wildCan('shrine'), make: () => Object.assign(wildMake('shrine')(), { cost: 30 + 15 * wildTier(G.field.x, G.field.y) }),
     text: c => `<b>${site(c).name}</b>. An old altar stands beside a spring, and nobody looks after it any more. Your men have gone quiet. You could make an offering of ${c.cost} denarii here. Stopping will take the rest of the week.`,
@@ -1081,28 +1006,6 @@ const WILD_EVENTS = {
       leaveIt,
     ],
   },
-  wChief: {
-    title: 'The fort of Crixos One-Eye', can: wildCan('chief'), make: wildMake('chief'),
-    text: c => `A wooden fort stands on an island in the marsh, reached by a single raised path. On the gate tower is a big man wearing a Roman officer's helmet: the outlaw chief, Crixos One-Eye. He has eight men with him. <span class="bad">${skulls(5)}</span>${sizeUp(c, chiefFoes)} The fight will take the rest of the week.`,
-    opts: [
-      { label: () => 'Attack the fort', ok: canFightNow, run: () => {
-        const foes = wildMen(4, 7, 4), boss = makeEnemy(CHIEF_BUDGET, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss);
-        return wildFight('One-Eye\'s stockade', foes.concat(boss), 'camp', 'chief', { sid: 'chief', day: true });
-      } },
-      leaveIt,
-    ],
-  },
-  wBarrow: {
-    title: 'The tomb of the hill-king', can: wildCan('barrow'), make: wildMake('barrow'),
-    text: c => `At the end of the hill road stands a great burial mound, as big as a temple, ringed with standing stones. It is the tomb of the hill-king. His grandsons have guarded its door all their lives, with fierce beasts they keep for the purpose: nine enemies in all. <span class="bad">${skulls(5)}</span>${sizeUp(c, barrowFoes)} This is the hardest fight in the province. It will take the rest of the week.`,
-    opts: [
-      { label: () => 'Attack the guards of the tomb', ok: canFightNow, run: () => {
-        const foes = wildMen(5, 6, 6); foes.forEach(f => { f.traits = [...new Set(f.traits.concat('lionheart'))]; });
-        return wildFight('The hill-king\'s barrow', foes.concat(wildBeasts(5).slice(0, 3)), 'rock', 'barrow', { sid: 'barrow', day: true });
-      } },
-      leaveIt,
-    ],
-  },
   eagleHome: {
     title: 'What to do with the legion\'s eagle', auto: true, can: () => wildMap().story === 5, make: () => ({}),
     text: () => 'You have brought home the lost eagle of the Seventeenth legion, and the whole town knows it. The Magistrate wants it returned to Rome. A dealer from Rome has offered to buy it. And your own men keep coming to look at it. You must decide what to do with it.',
@@ -1199,12 +1102,14 @@ WILD_EVENTS.wFireside = {
 for (const id in WILD_EVENTS) Object.assign(WILD_EVENTS[id], { auto: true, wild: true });
 Object.assign(EVENTS, WILD_EVENTS);
 
-const SITE_EVENT = { bounty: 'wBounty', lair: 'wLair', camp: 'wCamp', ruin: 'wRuin', shrine: 'wShrine', hermit: 'wHermit', hamlet: 'wHamlet', healer: 'wHealer', merchant: 'wMerchant', cache: 'wCache', herb: 'wHerb',
-  deserter: 'wDeserter', battlefield: 'wBattlefield', chief: 'wChief', barrow: 'wBarrow', quarry: 'wJourney', slavers: 'wJourney', vow: 'wJourney', master: 'wJourney', errand_journey: 'wJourney' };
+const SITE_EVENT = { shrine: 'wShrine', hermit: 'wHermit', hamlet: 'wHamlet', healer: 'wHealer', merchant: 'wMerchant', cache: 'wCache', herb: 'wHerb',
+  deserter: 'wDeserter', battlefield: 'wBattlefield', quarry: 'wJourney', slavers: 'wJourney', vow: 'wJourney', master: 'wJourney', errand_journey: 'wJourney' };
 // Raises whatever is found at a place. Called by the map when the school walks up to it.
 function wildVisit(s) {
   if (!siteLive(s) || G.pendingEvent) return false;
-  const id = SITE_EVENT[s.kind], c = EVENTS[id].make();
+  const id = SITE_EVENT[s.kind];
+  if (id === 'wPlace') placeOpen(s);      // (a place with a way through it: the school stands at its mouth)
+  const c = EVENTS[id].make();
   c.sid = s.id;
   if (id === 'wJourney') c.g = questAt(s).id;
   if (id === 'wTale') c.tid = s.tale;
@@ -2727,6 +2632,970 @@ function landmarkHere() {
   for (const n in S) { const d = Math.hypot(S[n].x - F.x, S[n].y - F.y); if (d < bd) { bd = d; best = n; } }
   return best;
 }
+
+// =====================================================================================================
+// PLACES WITH A WAY THROUGH THEM
+// A beasts' lair, an outlaw camp, a ruin, the ground of a bounty, One-Eye's stockade and the hill-king's
+// barrow are not one question and one fight. Each is a handful of nodes joined by passages, from its mouth
+// to its heart: three to nine of them, more the more skulls the place has (a bounty's hunt is always three).
+// The column goes only deeper, or out. Every way reaches the heart, by a longer road or a shorter. Looking
+// in at the mouth costs nothing; every node entered after it costs a week, in which the men mend as they do
+// on the march, and what they have taken in one fight they carry into the next.
+//
+//   the shape (placeShape)   made once from the family's map and where the place stands: the same on every visit
+//   the deal (placeDeal)     what waits at each node: a fight, a find, a choice, a hazard, a rest. Dealt again
+//                            each time the column has been inside and has come out without the heart
+//   the book (placeBook)     wildMap().places[sid] = { deal, seen, ways, taken, foes, word }: how often it has
+//                            been dealt; the nodes and passages on the family's chart (walked, or shown by the
+//                            scout or by word bought in town); the finds gone for good; who has been counted
+//                            on this deal; and the deal that bought word was told of
+//   the visit                G.field.place = { sid, at, path, met, carried, known, man }: where the column
+//                            stands and how it came there, whether what waits here has been dealt with, what
+//                            it has picked up, what is known of this deal, and the man a choice turns on
+//
+// Nothing is known ahead but the openings out of the node the column stands in, unless there is a scout on
+// the staff (placeLook: more with each grade) or word of the place was bought (placeWord). Walking out costs
+// a week for every two nodes of depth and keeps what was picked up. Being beaten costs those weeks, the men's
+// spirits, and what was picked up, which goes back into the place. A find carried out is gone from the place
+// for good; a fight comes back with every deal.
+// It is all told through one event, wPlace, whose words and answers are whatever the node calls for.
+// =====================================================================================================
+const PLACE_KIND = { lair: 'lair', camp: 'camp', ruin: 'ruin', bounty: 'hunt', chief: 'hold', barrow: 'barrow' };      // the places that are like this, and what each is like inside
+const PLACE_NODES = [[3, 4], [4, 5], [5, 7], [6, 8], [8, 9]];      // how many nodes a place has, the mouth and the heart among them, by its skulls
+// A way through meets about half as many again as the one fight used to hold: the heart has what that fight had, with
+// a named one at its head, and a fight on the way is two fifths of that number (PLACE_OUTLIERS), each a little weaker
+// than its kind (PLACE_LESSER). The heart pays twice what the one fight paid (PLACE_RICH), and the finds are over that.
+const PLACE_LESSER = 0.8, PLACE_OUTLIERS = 0.4, PLACE_RICH = 2;
+const PLACE_TITLE = { lair: 'A den of wild beasts', camp: 'An outlaw camp', ruin: 'An old ruin', hunt: 'The bounty target', hold: 'The fort of Crixos One-Eye', barrow: 'The tomb of the hill-king' };
+// What the openings out of a node are called, by the kind of place.
+const PLACE_WAYS = {
+  lair: ['the upper crack', 'the wet passage', 'the low crawl', 'the wide tunnel', 'the gully of bones', 'the root-hung cleft', 'the game trail', 'the dry stream bed'],
+  camp: ['the cart track', 'the path through the thorn', 'the gully', 'the stream bed', 'the track behind the horse lines', 'the path under the palisade', 'the charcoal burners\' path', 'the way through the reeds'],
+  ruin: ['the fallen stair', 'the dark doorway', 'the gap in the wall', 'the cellar steps', 'the long gallery', 'the broken arch', 'the robbers\' hole', 'the old drain'],
+  hunt: ['the trail', 'the last of the trail'],
+};
+// What a node looks like once its business is done, by the kind of place: three of each, as there will be three pictures.
+const PLACE_ROOMS = {
+  lair: ['a low gallery, where the roof comes down to a man\'s shoulder', 'a chamber where water drips into a black pool', 'a ledge of rock above a drop, with a cold wind coming up it'],
+  camp: ['a hollow of trampled bracken between the outer fires', 'a row of lean-tos beside a midden', 'the wagon park, under the trees'],
+  ruin: ['a hall with its roof fallen in and a tree growing through the floor', 'a vaulted cellar, dry and cold', 'a painted room where the plaster still holds its colours'],
+};
+// Which kind of place the rooms of a place are like: its own; the fort and the tomb, the kind each is built on; and a
+// hunt, a lair if it is a beast that is hunted and a camp if it is men.
+const placeLike = kind => (kind === 'hunt' ? (G.bounty && G.bounty.kind !== 'beast' ? 'camp' : 'lair') : PLACE_MADE[kind] ? PLACE_MADE[kind].like : kind);
+const placeIs = s => !!s && !!PLACE_KIND[s.kind];
+const placeNow = () => (G.field && G.field.place) || null;
+const placeBook = sid => { const M = wildMap(), B = M.places || (M.places = {}); return B[sid] || (B[sid] = { deal: 0, seen: {}, ways: {}, taken: [] }); };
+const placeSeed = (s, salt) => (wildMap().seed + Math.floor(wildHash(Math.round(s.x), Math.round(s.y), 700 + salt) * 1e9)) >>> 0;
+const placeDeep = P => P.path.length - 1;
+const placeWayOut = P => Math.ceil(placeDeep(P) / 2);      // the weeks it takes to walk out from where the column stands
+const weeksOf = n => n === 1 ? 'a week' : n + ' weeks';
+
+// Lays a place out: n nodes, the mouth first and the heart last, in stretches. A stretch is two or three chains of
+// nodes side by side (the ways part there, and meet again after it), or one node that every way passes. A chain is
+// one node long or as many as three, so that one way through is shorter than another. Every passage leads to a
+// node made after the one it leaves.
+function placeLay(rnd, n, kind) {
+  const to = [[]], row = [0]; let ends = [0], left = n - 2;
+  const add = r => { to.push([]); row.push(r); return to.length - 1; };
+  const stretch = lens => {
+    const out = [];
+    lens.forEach((len, j) => {
+      let prev = -1;
+      for (let i = 0; i < len; i++) { const id = add(j - (lens.length - 1) / 2); if (i) to[prev].push(id); else ends.forEach(e => to[e].push(id)); prev = id; }
+      if (len) out.push(prev); else out.push(...ends);      // (a chain of none: the way runs straight on, past the others)
+    });
+    ends = out;
+  };
+  if (kind === 'hunt') stretch([1]);
+  else if (left === 1) stretch([1, 0]);
+  else while (left > 0) {
+    const a = Math.min(left - 1, 1 + Math.floor(rnd() * 3)); let b = Math.min(left - a, 1 + Math.floor(rnd() * 2));
+    if (b === a && b > 1 && rnd() < 0.6) b = 1;
+    const lens = [a, b]; left -= a + b;
+    if (left >= 3 && rnd() < 0.3) { lens.push(1); left--; }
+    if (rnd() < 0.5) lens.reverse();
+    stretch(lens);
+    if (left === 1 || (left > 2 && rnd() < 0.4)) { stretch([1]); left--; }
+  }
+  const heart = add(0); ends.forEach(e => to[e].push(heart));
+  const names = PLACE_WAYS[kind];
+  const way = to.map((out, i) => { if (kind === 'hunt') return out.map(() => names[i]); const bag = names.slice(); return out.map(() => bag.splice(Math.floor(rnd() * bag.length), 1)[0]); });
+  return { to, way, row, look: to.map(() => Math.floor(rnd() * 3)) };
+}
+// The shape of a place: { n, heart, to (where the passages out of each node lead), way (what each is called), col and
+// row (where each node stands on the chart: how deep, and which of the ways side by side), look (which room it is) }.
+let placeShapes = {};
+function placeShape(s) {
+  const key = [wildMap().seed, s.id, s.x, s.y].join(':');
+  if (placeShapes[key]) return placeShapes[key];
+  const kind = PLACE_KIND[s.kind], made = PLACE_MADE[kind], rnd = wildRng(placeSeed(s, 1)), [lo, hi] = PLACE_NODES[clamp(s.tier, 1, 5) - 1];
+  const S = made ? { to: made.to.map(a => a.slice()), way: made.way.map(a => a.slice()), row: made.row.slice(), look: made.look.slice() }
+    : placeLay(rnd, kind === 'hunt' ? 3 : lo + Math.floor(rnd() * (hi - lo + 1)), kind);
+  S.n = S.to.length; S.heart = S.n - 1; S.col = S.to.map(() => 0);
+  for (let a = 0; a < S.n; a++) for (const b of S.to[a]) S.col[b] = Math.max(S.col[b], S.col[a] + 1);
+  if (!made) for (let b = 2; b < S.heart; b++) {      // (no room looks like one the column may just have come out of, where that can be helped)
+    const used = new Set(); for (let a = 1; a < b; a++) if (S.to[a].includes(b)) used.add(S.look[a]);
+    if (used.has(S.look[b])) { const free = [0, 1, 2].filter(k => !used.has(k)); if (free.length) S.look[b] = free[b % free.length]; }
+  }
+  return (placeShapes[key] = S);
+}
+// What the nodes between the mouth and the heart hold, in the order a place fills up: a place with one such node has
+// the first of these and a place with seven has them all, so that a small place is not all fighting and a large one
+// has somewhere to sleep. (A lair is mostly beasts and what they have left; a camp is mostly people; a ruin is
+// mostly bad going and things to carry off.) Half the places of a kind have their first two the other way about.
+const PLACE_FILL = {
+  lair: ['choice', 'fight', 'find', 'hazard', 'rest', 'choice', 'fight'],
+  camp: ['choice', 'fight', 'find', 'choice', 'rest', 'hazard', 'fight'],
+  ruin: ['find', 'hazard', 'choice', 'find', 'fight', 'rest', 'choice'],
+};
+function placeFill(s) {
+  const fill = PLACE_FILL[PLACE_KIND[s.kind]].slice(), rnd = wildRng(placeSeed(s, 9));
+  if (rnd() < 0.5) fill.unshift(fill.splice(1, 1)[0]);
+  return { fill: fill.slice(0, placeShape(s).n - 2), rnd };
+}
+// The finds a place holds, for as long as nobody has carried them out: each is one of its kind's (PLACE_FINDS).
+function placeFinds(s) {
+  const kind = PLACE_KIND[s.kind], made = PLACE_MADE[kind];
+  if (made) return made.nodes.filter(N => N.k === 'find').map(N => ({ id: N.id }));
+  if (!PLACE_FILL[kind]) return [];
+  const F = placeFill(s), bag = PLACE_FINDS[kind].map((f, i) => i), out = [];
+  for (const k of F.fill) if (k === 'find' && bag.length) out.push({ id: bag.splice(Math.floor(F.rnd() * bag.length), 1)[0] });
+  return out;
+}
+// What waits at each node on this deal: [{ k: 'mouth' }, { k: 'fight' | 'find' | 'choice' | 'hazard' | 'rest' | 'quiet', id }, ..., { k: 'heart' }].
+// A place holds the same kinds of thing every time (placeFill), but each deal puts them at different nodes and draws
+// the choices and the bad going afresh; where a find has been carried out, there is something to be settled instead.
+// The barrow and the stockade are as they were written (PLACE_MADE), every time.
+let placeDealt = null;
+function placeDeal(s) {
+  const B = placeBook(s.id), key = [wildMap().seed, s.id, s.x, s.y, B.deal, B.taken.join('.')].join(':');
+  if (placeDealt && placeDealt.key === key) return placeDealt.out;
+  const kind = PLACE_KIND[s.kind], S = placeShape(s), made = PLACE_MADE[kind], out = S.to.map(() => ({ k: 'quiet' }));
+  out[0] = { k: 'mouth' }; out[S.heart] = { k: 'heart' };
+  if (made) made.nodes.forEach((N, i) => { if (i && i < S.heart) out[i] = N.k === 'find' && B.taken.includes(N.id) ? { k: 'quiet' } : { k: N.k, id: N.id }; });
+  else if (kind === 'hunt') out[1] = { k: 'choice', id: G.bounty && G.bounty.kind === 'beast' ? 'spoor' : 'watchfire' };
+  else {
+    const rnd = wildRng(placeSeed(s, 2 + B.deal)), finds = placeFinds(s).filter(f => !B.taken.includes(f.id));
+    const shuffled = list => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const sits = k => shuffled(Object.keys(PLACE_SITS).filter(id => PLACE_SITS[id].in === kind && PLACE_SITS[id].k === k));
+    const pool = { choice: sits('choice'), hazard: sits('hazard') };
+    const sit = k => { const id = pool[k].pop() || pool[k === 'choice' ? 'hazard' : 'choice'].pop(); return id ? { k: PLACE_SITS[id].k, id } : { k: 'quiet' }; };
+    const bag = placeFill(s).fill.map(k => (k === 'find' ? (finds.length ? { k, id: finds.shift().id } : sit('choice')) : k === 'fight' || k === 'rest' ? { k } : sit(k)));
+    shuffled(bag).forEach((N, i) => { out[i + 1] = N; });
+  }
+  placeDealt = { key, out };
+  return out;
+}
+// Who waits at a node. Settled the first time anybody looks, and kept in the place's book until it is dealt again, so
+// that those the scout counted, or a man in town told of, are those who are met.
+function placeFoes(s, i) {
+  const B = placeBook(s.id), F = B.foes || (B.foes = {});
+  if (F[i]) return F[i];
+  const kind = PLACE_KIND[s.kind], S = placeShape(s), made = PLACE_MADE[kind], heart = i === S.heart, t = clamp(s.tier, 1, 5);
+  const some = (list, n) => { const bag = list.slice(), got = []; while (got.length < n && bag.length) got.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]); return got; };
+  let foes;
+  if (made) foes = made.nodes[i].foes();
+  else if (kind === 'hunt') foes = bountyFoes(G.bounty);
+  else if (kind === 'lair') {
+    const kinds = beastKinds(t), great = ['wolf', 'boar', 'bear', 'lion', 'lion'][t - 1];
+    if (heart) { kinds.splice(kinds.indexOf(great), 1); foes = [questBeast(great, t, pick(QUEST_NAMES[great]))].concat(kinds.map(k => makeBeast(k, WILD_BUDGET[t - 1]))); }
+    else foes = some(kinds, Math.ceil(kinds.length * PLACE_OUTLIERS)).map(k => makeBeast(k, WILD_BUDGET[t - 1] * PLACE_LESSER));
+  } else if (kind === 'camp' || t >= 3) {      // outlaws in their camp; or, in a ruin of the far country, the robbers who got there first
+    const n = wildCount(t) - (kind === 'ruin' ? 1 : 0);
+    foes = heart ? [questBoss(t, pick(QUEST_NAMES.outlaw))].concat(wildMen(t, n - 1)) : wildMen(t, Math.max(1, Math.round(n * PLACE_OUTLIERS)));
+  } else foes = heart ? wildBeasts(t) : lesser('wolf', t, t);      // a ruin near the town: whatever dens in it
+  return (F[i] = foes);
+}
+// How much is known of a node on this visit: 0 nothing, 1 what kind of thing waits there, 2 and how strong a fight is.
+const placeKnown = (P, i) => { const B = placeBook(P.sid); return B.word === B.deal ? 2 : (P.known[i] || 0); };
+// The column looks about it from where it stands. The node is on the family's chart from now on; and a scout goes
+// ahead: at his first grade he says what kind of thing lies behind each opening, at his second how strong a fight is,
+// and at his third he has been two nodes on.
+function placeLook(P) {
+  const s = siteById(P.sid), S = placeShape(s), B = placeBook(P.sid), L = staffLvl('scout');
+  B.seen[P.at] = 1;
+  let rim = [P.at];
+  for (let d = 0; d < (L >= 3 ? 2 : L >= 1 ? 1 : 0); d++) {
+    const next = [];
+    for (const a of rim) for (const b of S.to[a]) { B.seen[b] = 1; B.ways[a + '-' + b] = 1; P.known[b] = Math.max(P.known[b] || 0, L >= 2 ? 2 : 1); next.push(b); }
+    rim = next;
+  }
+}
+// Word of a place, bought in town: what waits at every node of it as it stands, and the whole of its shape for the
+// family's chart. It is good until the place is next dealt.
+const placeWordCost = s => 20 + 20 * clamp(s.tier, 1, 5);
+function placeWord(s) {
+  if (!placeIs(s) || !siteLive(s) || G.denarii < placeWordCost(s)) return false;
+  const B = placeBook(s.id), S = placeShape(s);
+  if (B.word === B.deal) return false;
+  G.denarii -= placeWordCost(s); B.word = B.deal;
+  S.to.forEach((out, a) => { B.seen[a] = 1; out.forEach(b => { B.ways[a + '-' + b] = 1; }); });
+  return true;
+}
+// What is known of the node behind an opening, in a few words; nothing if nothing is.
+const PLACE_SAID = { fight: 'a fight', find: 'something to take', choice: 'something to be settled', hazard: 'bad going', rest: 'a place to rest', quiet: 'nothing', heart: 'the heart of the place' };
+function placeHint(P, s, i) {
+  const k = placeKnown(P, i), N = placeDeal(s)[i];
+  if (!k) return '';
+  return PLACE_SAID[N.k] + ((N.k === 'fight' || N.k === 'heart') && k >= 2 ? `, of strength ${strength(placeFoes(s, i))}` : '');
+}
+// And of what lies a node beyond each opening, where a scout has been that far or a man in town has told it.
+function placeBeyond(P, s) {
+  const S = placeShape(s), lines = [];
+  S.to[P.at].forEach((b, j) => { const on = S.to[b].map(d => placeHint(P, s, d)).filter(Boolean); if (placeKnown(P, b) && on.length) lines.push(`Beyond ${S.way[P.at][j]}: ${on.join(', or ')}.`); });
+  if (!lines.length) return '';
+  return ` <span class="dim">${placeBook(P.sid).word === placeBook(P.sid).deal ? 'As you were told in town' : staffLvl('scout') >= 3 ? 'Your scout has been further' : 'Of what lies further on, this much is known'}: ${lines.join(' ')}</span>`;
+}
+
+// A piece of gear picked up inside: the column carries it until it is out.
+const placeCoin = (base, s) => round5(base * clamp(s.tier, 1, 5) * rand(0.8, 1.25) * (PLACE_KIND[s.kind] === 'ruin' && G.roster.some(g => !g.away && g.traits.includes('gravewise')) ? 1.5 : 1));
+// The column takes a find up. Says what it was.
+function placeTake(P, s, id) {
+  const f = PLACE_FINDS[PLACE_KIND[s.kind]][id], got = { id, coin: f.coin ? placeCoin(f.coin, s) : 0 };
+  if (f.gear && chance(f.gear)) got.it = wildPiece(s.tier);
+  P.carried.push(got);
+  return `${f.text} ${got.coin ? `It is worth <b class="gold num">${got.coin}</b> denarii` : 'There is no coin in it'}${got.it ? `, and with it is ${itemName(got.it)}` : ''}. Your men carry it with them.`;
+}
+// What the column picked up inside comes home with it: the coin to the purse, the pieces to the armoury, a patron's
+// thanks to the patron; and each find is gone from the place for good.
+function placeBank(P) {
+  const B = placeBook(P.sid), its = []; let coin = 0;
+  for (const c of P.carried) {
+    coin += c.coin || 0;
+    if (c.it) { G.armoury.push(c.it); its.push(itemName(c.it)); }
+    if (c.favor) favor(c.favor[0], c.favor[1]);
+    if (c.id !== undefined) B.taken.push(c.id);
+  }
+  G.denarii += coin; P.carried = [];
+  if (!coin && !its.length) return '';
+  return `What your men picked up on the way in comes out with them: ${[coin ? `<b class="gold num">${coin}</b> denarii` : '', its.length ? `${its.join(' and ')}, now in your armoury` : ''].filter(Boolean).join(', and ')}.`;
+}
+// The visit ends: the heart has fallen ('won'), the column has walked out ('out') or it has been driven out ('rout').
+// Returns what there is to say of it. The weeks of the way out are the caller's to spend (placeWayOut).
+function placeEnd(P, how) {
+  const B = placeBook(P.sid), lines = [];
+  if (how === 'rout') { if (P.carried.length) lines.push('What your men had picked up on the way in is dropped on the way out, and lies where it fell.'); }
+  else { const got = placeBank(P); if (got) lines.push(got); }
+  if (how === 'won') delete wildMap().places[P.sid];      // nothing is left of it to remember
+  else if (placeDeep(P) > 0) { B.deal++; delete B.foes; delete B.word; }      // whoever lives there will not be found where they were
+  G.field.place = null;
+  return lines;
+}
+// The column turns round and walks out.
+function placeTurn(P) {
+  const w = placeWayOut(P), lines = placeEnd(P, 'out');
+  for (let i = 0; i < w && G.field && !G.ruin && !G.over; i++) fieldDay('march');
+  return [`You turn the column round and walk out the way you came: ${weeksOf(w)} to open country.`, ...lines, 'Whatever lives here will not be where you left it when you come back.'].join(' ');
+}
+// The school walks up to the mouth of a place: nothing is spent by looking.
+function placeOpen(s) {
+  G.field.place = { sid: s.id, at: 0, path: [0], met: true, carried: [], known: {} };
+  placeLook(G.field.place);
+}
+const placeRaise = P => raiseEvent('wPlace', { sid: P.sid, g: P.man });
+// Through an opening, to the node behind it. A week goes by on the way; then whatever waits there is met.
+function placeStep(P, to) {
+  const s = siteById(P.sid), S = placeShape(s), kind = PLACE_KIND[s.kind], N = placeDeal(s)[to], way = S.way[P.at][S.to[P.at].indexOf(to)];
+  placeBook(P.sid).ways[P.at + '-' + to] = 1;
+  P.at = to; P.path.push(to); P.met = false; delete P.man;
+  fieldDay(N.k === 'rest' ? 'camp' : 'march');
+  if (!G.field || G.ruin || G.over) return 'The week ends badly, and not here.';
+  if (!siteById(P.sid)) { G.field.place = null; return 'The trail has gone cold. Whoever was here is gone, and the offer with them.'; }
+  placeLook(P);
+  let said = `You take ${way}. A week goes by on it.`;
+  if (N.k === 'find') { said += ' ' + placeTake(P, s, N.id); P.met = true; }
+  else if (N.k === 'rest') { said = `You take ${way}, and it brings you to ${placeText(kind, 'rest', s)} Your men sleep the week out there: they mend and rest as they would in camp.`; P.met = true; }
+  else if (N.k === 'quiet') { said += ' ' + placeText(kind, 'quiet', s); P.met = true; }
+  else if (PLACE_SITS[N.id] && PLACE_SITS[N.id].who) { const g = PLACE_SITS[N.id].who(placeX(P, s)); if (g) P.man = g.id; }
+  placeRaise(P);
+  return said;
+}
+// What a fight inside a place is fought on, and under what name.
+const placeGround = s => ({ lair: s.tier >= 3 ? 'rock' : 'forest', camp: 'camp', ruin: 'ruin', hunt: G.bounty && G.bounty.kind === 'beast' ? 'forest' : 'camp', hold: 'camp', barrow: 'rock' })[PLACE_KIND[s.kind]];
+const placeFight = (s, title, foes, o) => wildFight(title, foes, placeGround(s), 'place', Object.assign({ sid: s.id, day: false, tier: s.tier }, o || {}));
+// What a situation is told about: the visit, the place and its skulls, and the man it turns on, if it has one.
+const placeX = (P, s) => ({ P, s, t: clamp(s.tier, 1, 5), man: (P.man && byId(P.man)) || null });
+// What the family's chart of a place shows, with the column standing in it: every node that has been seen and every
+// passage that is known (the book), each node with where it stands (col, row) and what is known of it now. What a
+// node holds is known where the column has been on this visit, and where the scout or bought word has told it
+// (placeKnown); the mouth and the heart are known for what they are once they are on the chart. An opening out of the
+// node the column stands in is on the chart too, though nothing may be known of where it leads (to: null).
+//   nodes: [{ i, col, row, here, walked, done, kind (null: not known), strength (0: not known) }]
+//   ways:  [{ a, b, walked }]      a passage between two nodes that are both on the chart
+//   stubs: [{ a, j, name }]        an opening of the node the column stands in that leads off the chart: its j-th
+function placeChart(P) {
+  const s = siteById(P.sid), S = placeShape(s), B = placeBook(P.sid), D = placeDeal(s), walked = new Set(P.path), nodes = [], ways = [], stubs = [], on = new Set();
+  for (let i = 0; i < S.n; i++) {
+    if (!B.seen[i] && i !== P.at) continue;      // (where the column stands is on the chart, whatever else is)
+    const k = walked.has(i) ? 2 : placeKnown(P, i), kind = i === 0 || i === S.heart || k ? D[i].k : null;
+    on.add(i);
+    nodes.push({ i, col: S.col[i], row: S.row[i], here: i === P.at, walked: walked.has(i), done: walked.has(i) && (i !== P.at || P.met), kind, strength: (kind === 'fight' || kind === 'heart') && k >= 2 ? strength(placeFoes(s, i)) : 0 });
+  }
+  S.to.forEach((out, a) => out.forEach((b, j) => {
+    if (on.has(a) && on.has(b) && (B.ways[a + '-' + b] || a === P.at)) ways.push({ a, b, walked: P.path.some((x, q) => x === a && P.path[q + 1] === b) });
+    else if (a === P.at) stubs.push({ a, j, name: S.way[a][j] });
+  }));
+  return { nodes, ways, stubs };
+}
+// The words of a kind of place for one of its moments: its own (PLACE_TEXT), or, in the barrow and the stockade, the node's.
+function placeText(kind, what, s, P) {
+  const made = PLACE_MADE[kind], N = made && P ? made.nodes[P.at] : null;
+  if (N && N[what]) return typeof N[what] === 'function' ? N[what](s) : N[what];
+  const T = PLACE_TEXT[made ? made.like : kind][what];
+  return typeof T === 'function' ? T(s) : T;
+}
+
+// What the event shows as things stand: { title, text, opts }.
+function placeView(c) {
+  const P = placeNow(), s = P && siteById(P.sid);
+  if (!P || !s || (c && c.sid !== P.sid)) return { title: 'A place in the wild', text: 'There is nothing here for you now.', opts: [{ label: () => 'March on', run: () => { if (G.field) G.field.place = null; return 'The column marches on.'; } }] };
+  const kind = PLACE_KIND[s.kind], S = placeShape(s), N = placeDeal(s)[P.at], X = placeX(P, s), fight = N.k === 'fight' || N.k === 'heart';
+  const turn = { out: true, label: () => `Turn back and walk out (${weeksOf(placeWayOut(P))} to open country, and the place will not be as you left it)`, run: () => placeTurn(P) };
+  let title = PLACE_TITLE[kind], text, opts, phase = 'ways';
+  if (!P.met && fight) {                      // somebody is in the way
+    if (!c._foes) { c._foes = placeFoes(s, P.at); c._see = placeKnown(P, P.at) >= 2 || chance(seeOdds()); }
+    text = `${placeText(kind, N.k, s, P)} <span class="bad">${skulls(s.tier)}</span>${sizeUp(c, () => placeFoes(s, P.at))}${N.k === 'heart' ? ' This is the heart of the place.' : ''}`;
+    phase = 'fight';
+    opts = [{ label: () => (N.k === 'heart' ? 'Attack' : 'Fight your way through'), ok: canFightNow, run: () => placeFight(s, s.name, placeFoes(s, P.at), { captive: N.k === 'heart' && kind === 'camp' }) }, turn];
+  } else if (!P.met) {                        // something wants an answer
+    const Q = PLACE_SITS[N.id];
+    title = Q.title; phase = 'ask';
+    text = Q.text(X);
+    opts = Q.opts.map(o => ({ o, w: o.need ? o.need(X) : null })).filter(e => !e.o.need || e.w).map(e => ({
+      label: () => e.o.label(X, e.w), ok: e.o.ok ? () => !!e.o.ok(X, e.w) : null,
+      run: () => { const out = e.o.run(X, e.w); if (placeNow() === P && !G.field.fight) { P.met = true; placeRaise(P); } return out; },
+    }));
+    if (Q.k === 'hazard') opts.push(turn);
+  } else {                                    // the mouth, or a node whose business is done: the ways on, and the way out
+    const here = P.at === 0 ? placeText(kind, 'mouth', s, P) : `${placeText(kind, 'on', s, P) || `This is ${PLACE_ROOMS[placeLike(kind)][S.look[P.at]]}.`} ${S.to[P.at].length > 1 ? 'The way divides here.' : 'There is one way on.'}`;
+    const got = P.carried.reduce((n, x) => n + (x.coin || 0), 0);
+    text = `${P.at === 0 ? `<b>${s.name}</b> <span class="bad">${skulls(s.tier)}</span>. ` : ''}${here}${placeBeyond(P, s)}${P.at ? ` <span class="dim">You are ${weeksOf(placeDeep(P))} in${got ? `, and carrying ${got} denarii of what you have found` : ''}.</span>` : ` Every step inside takes a week${S.to[0].some(b => placeKnown(P, b)) ? '.' : ', and what waits there is not known until you stand before it.'}`}`;
+    opts = S.to[P.at].map((b, j) => { const hint = placeHint(P, s, b); return { to: b, label: () => `Take ${S.way[P.at][j]}${hint ? ` (${hint})` : ''}`, ok: canFightNow, run: () => placeStep(P, b) }; });
+    opts.push(P.at === 0 ? { out: true, label: leaveIt.label, run: () => { G.field.place = null; return leaveIt.run(); } } : turn);
+  }
+  return { title, text, phase, opts: opts.map(o => Object.assign({}, o, { ok: o.ok || undefined, run: cc => { cc.was = title; return o.run(cc); } })) };
+}
+const PLACE_EVENT = { auto: true, wild: true, can: () => !!placeNow(), make: () => ({ sid: placeNow().sid }), text: c => placeView(c).text };
+const placePending = () => { const pe = typeof G !== 'undefined' && G && G.pendingEvent; return pe && pe.id === 'wPlace' ? pe : null; };
+Object.defineProperty(PLACE_EVENT, 'title', { enumerable: true, get() { const pe = placePending(); return pe ? pe.c.was || placeView(pe.c).title : 'A place in the wild'; } });
+Object.defineProperty(PLACE_EVENT, 'opts', { enumerable: true, get() { const pe = placePending(); return pe ? placeView(pe.c).opts : []; } });
+EVENTS.wPlace = PLACE_EVENT;
+for (const k in PLACE_KIND) SITE_EVENT[k] = 'wPlace';
+
+// What the heart of a place gives up when it falls, by the kind of place. Each returns the lines of the report.
+const PLACE_PRIZE = {
+  lair(s) {
+    const c = round5(coinFor(22, s.tier) * PLACE_RICH), f = 2 * s.tier * PLACE_RICH, lines = [`The hides and teeth will fetch <b class="gold num">${c}</b> denarii. Word of it is worth <b class="num">+${f}</b> fame.`];
+    G.denarii += c; G.fame += f; learn('beastslayer', 0.35, lines); siteFinish(s.id); safeLine(lines);
+    return lines;
+  },
+  camp(s) {
+    const c = round5(coinFor(55, s.tier) * PLACE_RICH), lines = [`Their plunder comes to <b class="gold num">${c}</b> denarii. The Magistrate pays for outlaws' heads, and the Guild's carters will sleep easier.`];
+    G.denarii += c; favor('magistrate', 2 + s.tier); favor('guild', 2); G.fame += 3 * s.tier * PLACE_RICH;
+    if (chance(0.3 + 0.1 * s.tier)) { const it = wildGear(s.tier); lines.push(`In the leader's tent: ${itemName(it)}, now in your armoury.`); }
+    learn('reaver', 0.3, lines); siteFinish(s.id); safeLine(lines);
+    const M = wildMap();
+    if (!M.chain.word && s.tier >= 2) { M.chain.word = 1; wildMark('cacheB', 'dig'); lines.push('<span class="gold">One of them, dying, buys a drink of water with a secret: where the band buried its strongbox, by the lower river road. It is marked on your map.</span>'); }
+    return lines;
+  },
+  ruin(s) { const lines = ruinLoot(s, PLACE_RICH); siteFinish(s.id); return lines; },
+  hunt() {
+    const b = G.bounty, M = wildMap();
+    if (!b) return ['The ground is yours.'];
+    const f = 4 * b.tier * PLACE_RICH, lines = [`Proof enough for any magistrate. The bounty is <b class="gold num">${b.pay}</b> denarii, and the town will hear of it: <b class="num">+${f}</b> fame.`];
+    G.denarii += b.pay; G.fame += f; favor('magistrate', 3 + b.tier); M.bounties = (M.bounties || 0) + 1;
+    if (b.kind === 'outlaws' && chance(0.35)) { const it = wildGear(b.tier); lines.push(`Among their things: ${itemName(it)}, now in your armoury.`); }
+    learn(b.kind === 'beast' ? 'beastslayer' : 'reaver', 0.3, lines);
+    delete M.marks.bounty; G.bounty = null;
+    return lines;
+  },
+  hold() {
+    const M = wildMap(), c = 400 * PLACE_RICH; wildRelic('crest'); M.story = 4; siteFinish('chief'); wildMark('barrow', 'eagle');
+    G.denarii += c; favor('magistrate', 10); G.fame += 20 * PLACE_RICH;
+    return [`One-Eye is dead, and <b>the centurion's crest</b> is in your armoury with ${c} denarii of his hoard.`, 'Nailed over his chair was the eagle\'s bare staff. A prisoner in his cellar, once a standard-bearer\'s boy, says the tribes carried the eagle itself north as a grave-gift, to <b>the hill-king\'s barrow</b> at the end of the fell road.', '<span class="gold">The barrow is marked on your map. Nothing in this province is guarded harder.</span>'];
+  },
+  barrow() {
+    const M = wildMap(); wildRelic('vambrace'); M.story = 5; siteFinish('barrow'); G.fame += 40 * PLACE_RICH;
+    return ['Behind the last door, on the breast of a king dead forty years, lies <b>the eagle of the Seventeenth</b>: gilt gone green, one wing bent, the thunderbolt still in its claws.', 'The <b>hill-king\'s arm-ring</b> is in your armoury.', '<span class="gold">Carry the eagle home. What becomes of it is for you to say.</span>'];
+  },
+};
+// A fight inside a place is won. At the heart the place falls, and the column is out of it with all it carried; on
+// the way, the node is clear and the ways on are open. (A fight with no visit behind it is one an old save was in the
+// middle of, when a place was one fight: it is the heart.)
+WILD_WINS.place = F => {
+  const P = placeNow(), s = siteById(F.sid);
+  if (!s) return ['The ground is yours.'];
+  if (P && P.sid === F.sid && P.at !== placeShape(s).heart) {
+    const c = coinFor(6, s.tier); G.denarii += c; P.met = true; placeRaise(P);
+    return [F.beasts ? `Pelts worth <b class="gold num">${c}</b> denarii. The way on is open.` : `Their purses hold <b class="gold num">${c}</b> denarii. The way on is open.`];
+  }
+  const lines = PLACE_PRIZE[PLACE_KIND[s.kind]](s, F);
+  if (P && P.sid === F.sid) lines.push(...placeEnd(P, 'won'));
+  return lines;
+};
+// And lost: the column is driven out. It is as far to open country as if it had walked, the men take it harder, and
+// what they had picked up stays behind.
+WILD_LOSSES.place = F => {
+  const P = placeNow();
+  if (!P || P.sid !== F.sid) return '';
+  const w = placeWayOut(P), lines = placeEnd(P, 'rout');
+  G.roster.forEach(g => { if (!g.away) g.morale = clamp(g.morale - 6, 0, 100); });
+  F.day = w;      // (the weeks of the way out: spent when the fight has been reckoned, see applyWildResult)
+  return `<span class="dim">You are driven out, and it is ${weeksOf(w)} back to open country. ${lines.join(' ')} The men will not forget it soon. Whatever lives here will not be where you left it when you come back.</span>`;
+};
+
+// A save made when a place was one pop-up and one fight. A pop-up that was waiting for its answer becomes the mouth of
+// the place, and a fight that had begun is the fight for its heart (WILD_WINS.place takes a fight with no visit so).
+const PLACE_OLD = { events: ['wLair', 'wCamp', 'wRuin', 'wBounty', 'wChief', 'wBarrow'], wins: { lair: 0, camp: 0, guardians: 0, bounty: 'bounty', chief: 'chief', barrow: 'barrow' } };
+function placeUpgrade() {
+  const old = e => !!e && PLACE_OLD.events.includes(e.id);
+  G.eventQueue = (G.eventQueue || []).filter(e => !old(e));
+  if (old(G.pendingEvent)) {
+    const s = G.field ? siteById(G.pendingEvent.c && G.pendingEvent.c.sid) : null;
+    G.pendingEvent = null;
+    if (s && placeIs(s) && siteLive(s)) { placeOpen(s); G.pendingEvent = { id: 'wPlace', c: { sid: s.id } }; }
+  }
+  const F = G.field && G.field.fight;
+  if (F && F.win in PLACE_OLD.wins) { F.sid = F.sid || PLACE_OLD.wins[F.win] || null; F.win = 'place'; }
+}
+
+// ---------- what a place says for itself ----------
+// The words of each kind of place: at its mouth, where a fight stands in the way, at its heart, where there is rest
+// to be had (it follows "it brings you to"), and where there is nothing.
+const placeChief = s => placeFoes(s, placeShape(s).heart)[0].name;
+const PLACE_TEXT = {
+  lair: {
+    mouth: 'Dangerous animals live here. They have been killing sheep, and lately people too. The ground before it is trodden bare, and there are bones in the grass.',
+    fight: 'Not everything that lives here sleeps at the heart of it. What lies up in this part has your scent already.',
+    heart: s => `This is where they sleep. The one the shepherds call <b>${placeChief(s)}</b> gets up from among the others without any hurry.`,
+    rest: 'a dry shelf of rock above a spring, where nothing has trodden for a long time.',
+    quiet: 'There is nothing here but old droppings and a draught.',
+  },
+  camp: {
+    mouth: s => `About ${['two', 'three', 'five', 'six', 'eight'][clamp(s.tier, 1, 5) - 1]} armed outlaws keep their fire somewhere inside, with pickets out between you and it. They will not talk.`,
+    fight: 'Their picket is posted here, across the only way on. There is no going round unseen.',
+    heart: s => `The leader's fire. <b>${placeChief(s)}</b> is on his feet with a sword in his hand before your first man is out of the trees, and the rest of them with him.`,
+    rest: 'a charcoal burners\' hut, long empty, out of sight and hearing of the camp.',
+    quiet: 'Cold ashes and a broken wheel. Nobody is here.',
+  },
+  ruin: {
+    mouth: 'Nobody has been here for a long time, or so it looks from outside. There may be valuables in it, and it is deeper than it seems.',
+    fight: s => (s.tier >= 3 ? 'Men are at work here with crowbars by lamplight: tomb-robbers, and they do not mean to share.' : 'Something has made its den in this part of it, and it does not mean to be driven out.'),
+    heart: s => (s.tier >= 3 ? `The last chamber, and it is not empty. <b>${placeChief(s)}</b> and his crew have been digging here for a month, and what is under the floor is theirs, they say.` : 'The innermost room. What lives in it has dragged its kills in here for years, and it comes for you out of the dark.'),
+    rest: 'a small dry room with its door still on its hinges, that can be barred from inside.',
+    quiet: 'Fallen plaster and bird droppings. Whatever was here was carried off long ago.',
+  },
+  hunt: {
+    mouth: () => { const b = G.bounty || { kind: 'beast', pay: 0 }; return `${b.kind === 'beast' ? 'This is the country of the beast the Magistrate wants killed. It has been killing animals and people, and its trail begins here.' : 'This is the country of the outlaws the Magistrate wants dead. Their trail begins here.'} The Magistrate will pay <b class="gold num">${b.pay}</b> denarii when you bring proof.`; },
+    heart: () => { const b = G.bounty || { kind: 'beast', name: 'The one you came for' }; return `<b>${b.name}</b>. ${b.kind === 'beast' ? 'It has heard you, and it has not run.' : 'They have seen you, and they know why you have come.'}`; },
+  },
+};
+// What may be found lying at a node, by the kind of place: coin (a base, times the skulls) and, sometimes, a piece of gear.
+const PLACE_FINDS = {
+  lair: [
+    { text: 'Under a ledge lie the bones of a pedlar, and his pack beside them, chewed but not emptied.', coin: 14, gear: 0.15 },
+    { text: 'A hunter died here with his back to the rock. His purse is still on his belt, and his gear was good.', coin: 8, gear: 0.6 },
+    { text: 'Shed antlers and old tusks lie in a drift against the wall, more than a man could carry. The carvers in town pay by weight.', coin: 16 },
+    { text: 'Among the bones is a shepherd\'s horn bound in silver, and a dog\'s collar with a silver plate on it.', coin: 12 },
+  ],
+  camp: [
+    { text: 'The store tent is unguarded: sacks of grain, a cask of oil, and three bales of dyed cloth with a merchant\'s seal still on them.', coin: 22 },
+    { text: 'Under a cart, behind the axle, is a strongbox. The lock gives to a spear butt.', coin: 30 },
+    { text: 'A lean-to holds what they have stripped from travellers: boots, cloaks, harness, and some of it soldier\'s kit.', coin: 8, gear: 0.7 },
+    { text: 'A string of pack mules is hobbled here with their loads still on: salt, and a little pepper.', coin: 26 },
+  ],
+  ruin: [
+    { text: 'A niche in the wall was plastered over and painted to match. Behind the plaster are a bronze lamp and a jar of coin.', coin: 24, gear: 0.15 },
+    { text: 'An offering bowl of beaten silver stands on a ledge where the roof has kept the rain off it.', coin: 28 },
+    { text: 'A soldier\'s chest lies under a fallen beam. The wood is rotten, and what is in it is not.', coin: 10, gear: 0.7 },
+    { text: 'A woman was buried here with her rings on, and nobody has been before you.', coin: 34 },
+    { text: 'Under the hearthstone is a jar of small silver, hidden in a hurry and never come back for.', coin: 30 },
+  ],
+  hold: [{ text: 'One-Eye\'s plunder shed: harness, bolts of cloth, and a rack of arms taken from better men.', coin: 20, gear: 1 }],
+  barrow: [{ text: 'A side chamber, where the king\'s wife was laid. Her gold is thin and old, and there is a good deal of it.', coin: 30, gear: 0.3 }],
+};
+
+// ---------- what is met on the way ----------
+// A situation is something at a node that wants an answer: a choice (somebody or something to be settled) or a hazard
+// (bad going, which only costs). Each belongs to one kind of place (in), and has
+//   title, text(X)     what is seen. X is { P: the visit, s: the place, t: its skulls, man: the man it turns on }
+//   who(X)             the man it turns on, where it turns on one (his face is shown with it)
+//   opts               { label(X, w), run(X, w), ok(X, w), need(X) }: an answer with a `need` is offered only when
+//                      somebody with the column answers to it (a trait, a way of fighting, a homeland, a post on the
+//                      staff), and w is that man. Its run says what came of it, and may start a fight (placeFight).
+// The same few things are done by many of them, and are named here.
+const withTrait = (...ts) => () => fieldParty().find(g => ts.some(t => g.traits.includes(t))) || null;
+const withClass = cls => () => fieldParty().find(g => g.cls === cls) || null;
+const withOrigin = (...os) => () => fieldParty().find(g => os.includes(g.origin)) || null;
+const withStaff = role => () => (staffLvl(role) ? G.staff[role] : null);
+const placeHurt = (g, share) => { if (g) g.hp = Math.max(1, Math.round(g.hp - maxHp(g) * share)); };
+const placeWound = (g, weeks, scar) => { if (g) { g.injury = Math.max(g.injury, Math.round(weeks * (g.traits.includes('frail') ? 1.5 : 1))); addScar(g, scar || 'cut'); } };
+const placeUnlucky = () => pick(fieldParty()) || taleLead();
+const placeWeek = () => { if (G.field && !G.ruin && !G.over) fieldDay('march'); };      // a week spent where the column stands
+const placeCarry = (X, base) => { const c = placeCoin(base, X.s); X.P.carried.push({ coin: c }); return c; };
+const placeHeart = X => placeFoes(X.s, placeShape(X.s).heart);
+// The heart is the weaker for something done on the way: every one of them begins hurt by this share of his health.
+const placeSoften = (X, share) => placeHeart(X).forEach(f => { f.hp = Math.max(1, Math.round(f.hp * (1 - share))); });
+// One of the heart's lesser ones will not be there (never the named one). Says whether there was one to spare.
+const placeThin = X => { const H = placeHeart(X); if (H.length < 2) return false; H.pop(); return true; };
+// And one more will: the heart has been warned.
+const placeRouse = X => { const H = placeHeart(X), like = H[H.length - 1]; H.push(like.beast ? makeBeast(like.cls, WILD_BUDGET[X.t - 1]) : wildMen(X.t, 1)[0]); };
+// Everything still ahead of the column is told: what kind of thing waits at each node (1), or how strong as well (2).
+function placeTold(X, lvl) {
+  const S = placeShape(X.s), B = placeBook(X.P.sid), on = new Set([X.P.at]);
+  for (let a = X.P.at; a < S.n; a++) if (on.has(a)) for (const b of S.to[a]) { on.add(b); B.seen[b] = 1; B.ways[a + '-' + b] = 1; X.P.known[b] = Math.max(X.P.known[b] || 0, lvl); }
+}
+// A man met inside who comes over to the school: no better than the country he was found in makes him.
+function placeRecruit(X, how) { const g = makeGladiator(WILD_RECRUIT[X.t - 1] + 2); g.morale = 60; welcome(g); G.roster.push(g); addStory(g, how); return g; }
+// What lives in a lair, by its skulls: the beast, its plural, and its young.
+const PLACE_BEAST = [['wolf', 'wolves', 'cubs'], ['boar', 'boars', 'striped young'], ['bear', 'bears', 'cubs'], ['lion', 'lions', 'cubs'], ['lion', 'lions', 'cubs']];
+
+const PLACE_SITS = {
+  // ---- bad going, in a lair ----
+  badair: { in: 'lair', k: 'hazard', title: 'Bad air',
+    text: () => 'The way dips, and at the bottom of the dip the torches burn low and blue. The air down there is bad, and the way on is through it.',
+    opts: [
+      { label: () => 'Go through at a run (every man is hurt a little, and tired)', run: () => { fieldParty().forEach(g => placeHurt(g, 0.1)); taleTire(6); return 'They go through at a run with their cloaks over their faces. Every man comes out the far side grey and retching, and the worse for it.'; } },
+      { label: () => 'Wait for the wind to turn and clear it (a week)', run: () => { placeWeek(); return 'You wait at the top of the dip. On the fifth day the wind goes round and the torches burn yellow again. Nobody is hurt, and a week is gone.'; } },
+      { need: withStaff('medicus'), label: (X, w) => `${w.name}, your medicus, soaks cloths in sour wine for their mouths (no harm)`, run: (X, w) => `${w.name} has every man tie a cloth soaked in sour wine over his mouth and nose, and sends them through two at a time. Nobody is the worse for it.` },
+    ] },
+  drop: { in: 'lair', k: 'hazard', title: 'A wet drop',
+    text: () => 'The way on is down a wet face of rock, twice the height of a man, with nothing on it to hold.',
+    opts: [
+      { label: () => 'Climb down as you are (a man may fall)', run: () => { if (!chance(0.6)) return 'They go down one at a time, feeling for every hold, and every man reaches the bottom on his feet.'; const g = placeUnlucky(); placeHurt(g, 0.25); placeWound(g, rint(1, 2)); return `<b>${g.name}</b> loses his footing halfway and comes down on the rocks. He can walk, but he will not fight for ${g.injury} week${g.injury === 1 ? '' : 's'}.`; } },
+      { label: () => 'Cut steps and rig a rope (a week)', run: () => { placeWeek(); return 'It takes the week to cut steps and hang a rope a man can trust. Nobody falls.'; } },
+      { need: withClass('retiarius'), label: (X, g) => `${g.name} knots his net into a ladder (no harm)`, run: (X, g) => `${g.name} ties off his net at the top and shakes it down the face. It holds a man in armour as easily as it holds a man who does not want to be held, and they are all down inside the hour.` },
+    ] },
+  squeeze: { in: 'lair', k: 'hazard', title: 'A crack in the rock',
+    text: () => 'The passage closes to a crack that a man must go through sideways, with his armour off and passed through after him.',
+    opts: [
+      { label: () => 'Strip, and pass the gear through by hand (tiring)', run: () => { taleTire(12); return 'It is slow, cold work, and every man is scraped raw by the end of it. They arm again on the far side, tired before anything has begun.'; } },
+      { label: () => 'Send one man to look for a way round (a week)', run: () => { placeWeek(); return 'He is gone four days, and comes back with a way round that a mule could walk. A week is gone.'; } },
+      { need: withTrait('brute'), label: (X, g) => `${g.name} puts his shoulder to the slab that blocks it (he strains himself)`, run: (X, g) => { placeHurt(g, 0.08); g.fatigue = clamp(g.fatigue + 20, 0, 100); return `${g.name} sets his back against one wall and his feet against the slab, and the slab moves. The others walk through upright. He is no use for anything for the rest of the day.`; } },
+    ] },
+  // ---- bad going, in a camp ----
+  caltrops: { in: 'camp', k: 'hazard', title: 'The path is sown',
+    text: () => 'Your first man stops with one foot in the air. Under the leaves the path is sown with iron caltrops, and further on there is a pit with a lid of hurdles.',
+    opts: [
+      { label: () => 'Walk it, and trust to luck (a man may be lamed)', run: () => { if (!chance(0.65)) return 'They walk it in each other\'s footprints, and luck holds.'; const g = placeUnlucky(); placeHurt(g, 0.1); placeWound(g, rint(1, 2)); return `<b>${g.name}</b> finds one with his heel. It goes through the boot. He will not fight for ${g.injury} week${g.injury === 1 ? '' : 's'}.`; } },
+      { label: () => 'Probe every step with a spear (a week)', run: () => { placeWeek(); return 'You clear it a pace at a time, by night, and fill your helmets with their iron. A week is gone.'; } },
+      { need: withTrait('watchful'), label: (X, g) => `${g.name} sees where the leaves have been laid, and leads them round (no harm)`, run: (X, g) => `${g.name} looks at the path for a long moment, and then walks off it to the left, through the nettles. Everyone follows him. Nobody treads on anything.` },
+    ] },
+  thorn: { in: 'camp', k: 'hazard', title: 'A hedge of cut thorn',
+    text: () => 'A hedge of cut blackthorn, as high as a man and staked down, closes the way from bank to bank.',
+    opts: [
+      { label: () => 'Hack a way through it (tiring, and they bleed)', run: () => { taleTire(10); fieldParty().forEach(g => placeHurt(g, 0.05)); return 'It takes the afternoon, and every man is torn to the elbows by the end of it.'; } },
+      { label: () => 'Burn it (those at the fire will see the smoke, and stand to)', run: X => { placeRouse(X); return 'It burns like a torch, and the smoke stands up over the trees for anyone to see. The way is open. They will be waiting for you, and they will have called in a man from the pickets.'; } },
+      { need: withStaff('faber'), label: (X, w) => `${w.name}, your armourer, cuts the stakes and rolls it aside (no harm)`, run: (X, w) => `${w.name} has shears for wire and a saw for anything else. He cuts the stakes at the ground, and four men roll a length of the hedge aside like a carpet.` },
+    ] },
+  dogs: { in: 'camp', k: 'hazard', title: 'Dogs on a chain',
+    text: () => 'Two big dogs are chained across the path. They are on their feet, and they have not barked yet.',
+    opts: [
+      { label: () => 'Kill them quickly (a man is bitten)', run: () => { const g = placeUnlucky(); placeHurt(g, 0.15); const bad = chance(0.4); if (bad) placeWound(g, 1, 'claw'); return `It is done in a moment, but not before one of them has <b>${g.name}</b> by the forearm.${bad ? ' It is a week before he can hold a shield.' : ' He binds it up and says nothing.'}`; } },
+      { label: () => 'Go wide round them, through the bog (tiring)', run: () => { taleTire(14); return 'You go a long way round, to the knees in black water, and come back to the path beyond the reach of the chains. The dogs watch you the whole way and never make a sound.'; } },
+      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} walks up to them with the day's meat (no harm)`, run: (X, g) => `${g.name} goes forward alone, talking low, with his hands full of meat. When your men pass, the dogs are eating, and he is scratching one of them behind the ear.` },
+    ] },
+  // ---- bad going, in a ruin ----
+  prop: { in: 'ruin', k: 'hazard', title: 'One rotten prop',
+    text: () => 'The roof of the passage is held up by a single prop, black with rot, and the passage is the only way on.',
+    opts: [
+      { label: () => 'Go under it one at a time, and quickly (it may come down)', run: () => { if (!chance(0.35)) return 'They go under it one at a time, on their toes, holding their breath. It holds.'; const g = placeUnlucky(); placeHurt(g, 0.3); placeWound(g, rint(2, 4)); return `It comes down on the last man through. They dig <b>${g.name}</b> out alive. He is out for ${g.injury} weeks.`; } },
+      { label: () => 'Shore it with timber from the fallen roof (a week)', run: () => { placeWeek(); return 'You drag beams from the hall behind you and build a frame under it that would hold a temple. A week is gone.'; } },
+      { need: withStaff('faber'), label: (X, w) => `${w.name}, your armourer, wedges it in an hour (no harm)`, run: (X, w) => `${w.name} looks at it, sends for two spear shafts and a shield, and wedges the lot under the lintel. "Do not lean on it," he says, and walks through.` },
+    ] },
+  flood: { in: 'ruin', k: 'hazard', title: 'Black water',
+    text: () => 'The stair goes down into black water. The way on is across a flooded cellar, chest deep, and nobody can see the floor of it.',
+    opts: [
+      { label: () => 'Wade it (cold, and tiring)', run: () => { taleTire(12); fieldParty().forEach(g => placeHurt(g, 0.05)); return 'They wade it with their swords held over their heads. It is colder than it looked, and it takes the heart out of them for a while.'; } },
+      { label: () => 'Dam the stair with rubble and bale it (a week)', run: () => { placeWeek(); return 'It is a week of passing helmets full of water up a stair. At the end of it the floor is mud, and can be walked.'; } },
+      { need: withTrait('travelled'), label: (X, g) => `${g.name} has crossed worse: he ropes them together and finds the steps with his feet (a little tiring)`, run: (X, g) => { taleTire(4); return `${g.name} ties them in a line and goes first, feeling for each step with his foot before he trusts it. Nobody goes under.`; } },
+    ] },
+  slab: { in: 'ruin', k: 'hazard', title: 'A slab that sits too low',
+    text: () => 'One slab in the floor of the passage sits a hair lower than the rest. The men who built this place did not want visitors.',
+    opts: [
+      { label: () => 'Step over it and go on (there may be another)', run: () => { if (!chance(0.3)) return 'Every man steps over it. Nothing happens.'; const g = placeUnlucky(); placeHurt(g, 0.2); placeWound(g, rint(1, 3), 'deep'); return `There is a second one, further on. A block the size of a millstone comes out of the wall and takes <b>${g.name}</b> across the shoulder. He is out for ${g.injury} week${g.injury === 1 ? '' : 's'}.`; } },
+      { label: () => 'Spring it from a distance (whoever is deeper in will hear)', run: X => { placeRouse(X); return 'A thrown stone does it. Half the wall comes down with a noise like a cart on a bridge, and the dust takes an hour to settle. The way is clear. Whoever is further in knows now that they have company.'; } },
+      { need: withTrait('gravewise'), label: (X, g) => `${g.name} has seen its like, and wedges it (no harm)`, run: (X, g) => `${g.name} kneels, runs a knife round the edge of the slab and taps in three wedges. "They all did it the same way," he says. He walks across it to prove it.` },
+    ] },
+
+  // ---- to be settled, in a lair ----
+  young: { in: 'lair', k: 'choice', title: 'The young of the place',
+    text: X => `In a hollow lined with fur lie three ${PLACE_BEAST[X.t - 1][2]}, too small to run. They watch your men without any fear.`,
+    opts: [
+      { label: () => 'Leave them where they are', run: () => 'You leave them. One of them follows the column a little way, and then goes back.' },
+      { label: () => 'Kill them (nothing will grow up here; their dam will fight the harder)', run: X => { const H = placeHeart(X)[0]; if (!H.traits.includes('lionheart')) H.traits.push('lionheart'); G.fame += 1; return 'It is quickly done. Somewhere further in, something that heard it begins to make a noise your men do not like. The shepherds will thank you for it: +1 fame.'; } },
+      { label: () => 'Take them alive for the beast-dealers (heavy, slow work)', run: X => { taleTire(8); return `They go into a cloak tied at the corners, biting. A dealer in town will give <b class="gold num">${placeCarry(X, 18)}</b> denarii for them, if you get them there.`; } },
+      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} sets them crying, and waits where the dam will come (one of the heart's comes alone)`, run: (X, g) => { placeHurt(g, 0.05); return placeThin(X) ? `${g.name} pinches one until it squeals, and stands back in the dark with his spear low. What comes is not the great one, but it comes alone and in a hurry, and it does not go back.` : `${g.name} pinches one until it squeals, and waits. Nothing comes. Whatever is in there is not to be drawn.`; } },
+    ] },
+  herdboy: { in: 'lair', k: 'choice', title: 'A boy in the rocks',
+    text: () => 'A shepherd\'s boy is wedged into a crack too narrow for anything with teeth to follow. He has been there two days. He says he has watched them go by, morning and evening, and counted.',
+    opts: [
+      { label: () => 'Hear what he counted, then send him home with bread (you learn what is ahead, and how strong)', run: X => { placeTold(X, 2); taleCheer(2); return 'He counts on his fingers, twice, to be sure. Then he takes the bread in both hands and goes down the hill without looking back. Your men are the better for having seen him go.'; } },
+      { label: () => 'Send him home at once (his village will remember it)', run: () => { G.fame += 2; return 'He is gone before you have finished saying it. By the time you are home his whole village will know who pulled him out: +2 fame.'; } },
+      { label: () => 'Leave him: there is no time', run: () => { taleCheer(-2); return 'You leave him in his crack. The men do not look at you for a while.'; } },
+    ] },
+  kill: { in: 'lair', k: 'choice', title: 'A fresh kill',
+    text: () => 'A heifer lies half eaten across the way, still warm. They will come back to it tonight.',
+    opts: [
+      { label: () => 'Lie up by it and take them as they come (a week; one of the heart\'s will not go home)', run: X => { placeWeek(); const g = placeUnlucky(); placeHurt(g, 0.1); return placeThin(X) ? `You wait four nights. On the fifth one of them comes to the meat alone, and your men are on it before it can turn. <b>${g.name}</b> is clawed, not badly.` : 'You wait the week out. Nothing comes back to the meat.'; } },
+      { label: () => 'Go on, and let them eat', run: () => 'You step over it and go on.' },
+      { need: withStaff('medicus'), label: (X, w) => `${w.name}, your medicus, dresses the meat with hellebore (the heart is sick when you reach it)`, run: (X, w) => { placeSoften(X, 0.25); return `${w.name} opens his chest, puts on gloves, and works on the carcass for some time. "Do not touch your mouths," he says. Whatever eats here tonight will be sick and slow for days.`; } },
+    ] },
+  hunter: { in: 'lair', k: 'choice', title: 'A hunter under a ledge',
+    text: () => 'A man lies under a ledge with his thigh laid open: a hunter, three days here by his own count. He asks for water. Then he asks you to finish what he came to do.',
+    opts: [
+      { label: () => 'Bind his leg and leave him food; he can crawl out behind you (a little tiring)', run: X => { taleTire(4); const it = wildPiece(X.t); X.P.carried.push({ it }); return `Your men do what they can for him. He gives you what he carried, since he will not need it this year: ${itemName(it)}.`; } },
+      { label: () => 'Take his gear and leave him', run: X => { taleCheer(-4); const it = wildPiece(X.t); X.P.carried.push({ it }); return `You take ${itemName(it)} from beside him. He watches you do it and says nothing. Neither do your men.`; } },
+      { need: withStaff('medicus'), label: (X, w) => `${w.name}, your medicus, sews him up; he tells where they lie (you learn what is ahead)`, run: (X, w) => { placeTold(X, 1); const it = wildPiece(X.t); X.P.carried.push({ it }); return `${w.name} sews him up by torchlight while he talks. He knows every turn of this place and what sleeps at each. He makes you take his gear: ${itemName(it)}.`; } },
+    ] },
+  bones: { in: 'lair', k: 'choice', title: 'A drift of bones',
+    text: () => 'The floor is deep in bones, and they are not all sheep. Among them are things that were never a beast\'s: a belt, a boot, the hoops of a bucket.',
+    opts: [
+      { label: () => 'Turn the bones over for what the dead were carrying (noisy; something may be sleeping there)', run: X => { const c = placeCarry(X, 10); if (!chance(0.35)) return `It is ugly work. It turns up <b class="gold num">${c}</b> denarii in coin and buckles.`; const g = placeUnlucky(); placeHurt(g, 0.15); return `It turns up <b class="gold num">${c}</b> denarii in coin and buckles, and something that was asleep under the heap. <b>${g.name}</b> is bitten through the hand before it is dead.`; } },
+      { label: () => 'Leave the dead alone', run: () => 'You go round by the wall, and nobody speaks until you are past.' },
+      { need: withTrait('gravewise'), label: (X, g) => `${g.name} knows where a dead man keeps his money (no risk)`, run: (X, g) => `${g.name} goes straight to three places in the heap, as if he had put the things there himself, and comes back with <b class="gold num">${placeCarry(X, 14)}</b> denarii sewn into belts and boot linings.` },
+    ] },
+  outcast: { in: 'lair', k: 'choice', title: 'An old one, alone',
+    text: X => `An old ${PLACE_BEAST[X.t - 1][0]}, grey at the muzzle and lame, lies by itself where the way widens. It lifts its head and looks at you. It does not get up.`,
+    opts: [
+      { label: () => 'Kill it and take the pelt', run: X => `It dies without a sound. The pelt is scarred, and worth <b class="gold num">${placeCarry(X, 6)}</b> denarii.` },
+      { label: () => 'Walk round it', run: () => 'It watches you go by, and puts its head down again.' },
+      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} reads it (you learn how strong the heart is)`, run: (X, g) => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return `${g.name} squats and looks at it for a while: the old wounds, and which of them are new. "This was the one that led," he says. "The one that drove it out is half as big again, and it is not alone." You know now what is waiting.`; } },
+    ] },
+  pit: { in: 'lair', k: 'choice', title: 'A hunter\'s pit',
+    text: () => 'Somebody dug a pit across the game trail years ago, and staked it. The cover has fallen in, but the stakes are sound.',
+    opts: [
+      { label: () => 'Cover it again, and drive the next of them onto it (tiring; one of the heart\'s will not be there)', run: X => { taleTire(10); return placeThin(X) ? 'You roof it with branches and leaves, and send two men round to make a noise. Something comes down the trail at a run and goes through the branches. It does not come out.' : 'You roof it and beat the cover behind it, but nothing comes down the trail.'; } },
+      { label: () => 'Pull the stakes for their iron', run: X => `They are good iron, forged for the work. A smith will give <b class="gold num">${placeCarry(X, 5)}</b> denarii for them.` },
+      { label: () => 'Leave it as it is', run: () => 'You go round it.' },
+      { need: withClass('retiarius'), label: (X, g) => `${g.name} hangs his net over it in place of branches (one of the heart's will not be there)`, run: (X, g) => (placeThin(X) ? `${g.name} pegs his net across the mouth of the pit and strews it. What comes down the trail an hour later goes in with the net wrapped round it, and makes very little noise.` : `${g.name} pegs his net across the pit, but nothing comes down the trail.`) },
+    ] },
+  water: { in: 'lair', k: 'choice', title: 'Where they drink',
+    text: () => 'A seep of water has made a pool here, and the mud round it is printed all over.',
+    opts: [
+      { label: () => 'Count the prints (you learn how strong the heart is)', run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return 'It takes a while to tell one from another. In the end you know how many drink here, and that one of them leaves a print a man could put both hands in.'; } },
+      { label: () => 'Fill the skins and let the men sit an hour', run: () => { taleTire(-8); return 'They drink, and wash, and sit with their backs to the rock. They get up the better for it.'; } },
+      { need: withOrigin('Numidia', 'Germania'), label: (X, g) => `${g.name} tracked for his living once: he follows the freshest line (you learn what is ahead)`, run: (X, g) => { placeTold(X, 1); return `${g.name} is gone most of the day, and comes back with mud to the knees and every turn of the place in his head: where they lie, where there is nothing, and where a man could sleep.`; } },
+    ] },
+  altar: { in: 'lair', k: 'choice', title: 'An altar in the rock',
+    text: () => 'Long ago somebody cut a niche in the rock here and set a horned god in it. There are offerings: coins gone green, a knife, a string of teeth.',
+    opts: [
+      { label: () => 'Leave a coin of your own (10 denarii; the men go on easier)', ok: () => G.denarii >= 10, run: () => { G.denarii -= 10; taleCheer(4); return 'You put down ten denarii among the green ones. The men touch the rock as they pass.'; } },
+      { label: () => 'Take what is there (the men will not like it)', run: X => { taleCheer(-3); return `It comes to <b class="gold num">${placeCarry(X, 8)}</b> denarii. Nobody will carry the string of teeth.`; } },
+      { label: () => 'Touch nothing', run: () => 'You go by.' },
+      { need: withTrait('blessed'), label: (X, g) => `${g.name}, whom the goddess watches, says the words`, run: (X, g) => { taleCheer(6); return `${g.name} stands before the niche with his head covered and says something none of the others know. The torches burn straight for a moment. Every man goes on as if he had slept.`; } },
+    ] },
+  fear: { in: 'lair', k: 'choice', title: 'The sound of it', who: () => fieldParty().slice().sort((a, b) => a.morale - b.morale)[0] || null,
+    text: X => `From somewhere ahead comes a sound that is felt in the chest before it is heard. <b>${X.man ? X.man.name : 'One of your men'}</b> has stopped walking. He says he will not go on.`,
+    opts: [
+      { label: () => 'Tell him he may walk last, and be last through every gap', run: X => { evMor(X.man, -5); return 'He walks last. He does not thank you for it, and he does not run.'; } },
+      { label: () => 'Shame him before the others (it may stiffen him, or break him)', run: X => { if (chance(0.5)) { evMor(X.man, 10); return 'He goes white, and then red, and then he pushes to the front and stays there.'; } evMor(X.man, -12); taleCheer(-2); return 'He takes it with his eyes on the ground. He goes on, but there is nothing in him, and the others have seen it.'; } },
+      { need: X => fieldParty().find(g => g !== X.man && (g.traits.includes('lionheart') || g.traits.includes('steady'))) || null, label: (X, g) => `${g.name} takes him by the arm and says something nobody else hears`, run: (X, g) => { evMor(X.man, 8); const sworn = X.man && makeBond(g, X.man, 'friend'); return `${g.name} walks beside him the rest of the way.${sworn ? ' It is the beginning of something: the two are friends from this day.' : ' He is steadier for it.'}`; } },
+    ] },
+  smoke: { in: 'lair', k: 'choice', title: 'A chimney in the rock',
+    text: () => 'A draught pulls steadily up a crack in the roof. Whatever lies ahead, this is its chimney, and the wind is behind you.',
+    opts: [
+      { label: () => 'Light green wood and smoke them (tiring; the heart is the weaker for it)', run: X => { taleTire(8); placeSoften(X, 0.15); return 'You cut green stuff until dark, and feed the fire all night. By morning the whole hill is coughing. They will come to you half blind.'; } },
+      { label: () => 'Go on quietly', run: () => 'You leave the wind alone.' },
+      { need: withOrigin('Britannia', 'Gaul'), label: (X, g) => `${g.name} knows which wood makes the sickening smoke (the heart is much the weaker)`, run: (X, g) => { placeSoften(X, 0.25); return `${g.name} will have nothing but yew and wet elder, and he will not let anybody stand downwind of it. What it does to a man, he says, it does to anything with lungs.`; } },
+    ] },
+  dog: { in: 'lair', k: 'choice', title: 'A shepherd\'s dog',
+    text: () => 'A big rough-coated dog stands over a dead shepherd, and has stood there some days by the look of it. It shows its teeth, and it does not move.',
+    opts: [
+      { label: () => 'Feed it until it will be led (it knows where they lie: you learn what is ahead)', run: X => { placeTold(X, 1); taleCheer(2); return 'It takes half the day and most of the dried meat. After that it goes ahead of the column, and stops and looks back at every place where something is waiting.'; } },
+      { label: () => 'Bury the man; the dog may do as it likes (a little tiring)', run: () => { taleTire(6); taleCheer(3); G.fame += 1; return 'You cover him with stones and put his crook on top. The dog lies down on the cairn. It will be told in his village who did it: +1 fame.'; } },
+      { label: () => 'Go round', run: () => 'You go round. It turns to watch you until you are out of sight.' },
+    ] },
+};
+
+Object.assign(PLACE_SITS, {
+  // ---- to be settled, in a camp ----
+  hostage: { in: 'camp', k: 'choice', title: 'A man tied to a wheel',
+    text: () => 'A young man is tied to a cart wheel with his hands behind him: a carter\'s son, by his boots, kept for what his father will pay. He has seen you, and he has the sense to keep quiet.',
+    opts: [
+      { label: () => 'Cut him loose and send him down the track (the Guild will hear of it; he may be seen going)', run: X => { favor('guild', 3); if (!chance(0.25)) return 'He goes down the track bent double, and nobody sees him go. The Guild will know by tomorrow who sent him home.'; placeRouse(X); return 'He goes down the track at a run, and somebody at the fire sees him go. They will be standing to when you come, with a man called in from the pickets. The Guild will know who sent him home.'; } },
+      { label: () => 'Leave him tied until it is over, and take him home yourself (his father pays, if you come out)', run: X => `You tell him to sit still and be patient. His father has <b class="gold num">${placeCarry(X, 25)}</b> denarii for the man who brings him to the door.` },
+      { label: () => 'Ask him what he has seen from where he sits (you learn what is ahead)', run: X => { placeTold(X, 1); return 'He has had four days to watch them come and go, and nothing else to do. He tells you where the pickets stand and where nobody ever goes.'; } },
+    ] },
+  sleeper: { in: 'camp', k: 'choice', title: 'A lookout, asleep',
+    text: () => 'Their lookout is asleep against a tree, with a horn across his knees.',
+    opts: [
+      { label: () => 'Cut his throat (the fire is not warned)', run: X => { placeSoften(X, 0.12); return 'Nobody blows that horn. The men at the fire will be caught sitting.'; } },
+      { label: () => 'Bind and gag him, and bring him along (the Magistrate pays for a live one; he is slow company)', run: X => { placeSoften(X, 0.12); taleTire(5); return `He wakes with a hand over his mouth. The Magistrate will give <b class="gold num">${placeCarry(X, 15)}</b> denarii for him alive. Nobody blows the horn.`; } },
+      { need: withTrait('reaver'), label: (X, g) => `${g.name} wakes him with a knife under his eye, and asks him things (you learn what is ahead, and how strong)`, run: (X, g) => { placeSoften(X, 0.12); placeTold(X, 2); return `${g.name} has done this before. The man tells him how many are at the fire, who leads them, and which way the pickets face. Then ${g.name} takes the horn, and the man is not seen again.`; } },
+    ] },
+  turncoat: { in: 'camp', k: 'choice', title: 'One who wants out',
+    text: X => `A man steps out of the brush with his hands open. He is one of theirs, and he has had enough of it. For ${20 * X.t} denarii and a head start he will tell you all he knows, and he will not be at the fire when you come to it.`,
+    opts: [
+      { label: X => `Pay him (${20 * X.t} denarii; you learn what is ahead and how strong, and the heart is a man short)`, ok: X => G.denarii >= 20 * X.t, run: X => { G.denarii -= 20 * X.t; placeTold(X, 2); placeThin(X); return 'He counts the money twice, tells it all in a low quick voice, and goes down the hill without his spear.'; } },
+      { label: () => 'Take him along at spear-point instead (he may lead true, or shout)', run: X => { if (chance(0.5)) { placeTold(X, 1); return 'He leads true, with a spear at his kidneys, and points out every picket. You let him go at the end of it.'; } placeRouse(X); return 'At the first bend he fills his lungs and shouts. He does not shout twice, but once is enough: they will be standing to, with a man called in.'; } },
+      { label: () => 'Send him away', run: () => 'He shrugs and goes back into the brush.' },
+    ] },
+  horses: { in: 'camp', k: 'choice', title: 'The horse lines',
+    text: () => 'Their horses and mules are picketed in a hollow, with one boy to mind them.',
+    opts: [
+      { label: () => 'Cut the lines and drive the beasts through the camp (the heart is caught among them)', run: X => { placeSoften(X, 0.15); return 'Thirty frightened animals go through the fire at a gallop. When you come up behind them, half the camp is trampled and the other half is chasing horses.'; } },
+      { label: () => 'Lead two mules away quietly (they are worth money)', run: X => `The boy is looking the other way. Two good mules are worth <b class="gold num">${placeCarry(X, 20)}</b> denarii in any market.` },
+      { label: () => 'Leave them: the boy has not seen you', run: () => 'You go by on the far side of the hollow.' },
+      { need: withOrigin('Numidia', 'Thrace'), label: (X, g) => `${g.name} grew up among horses: he leads the whole string away without a sound (they are worth money, and nobody at the fire can ride for help)`, run: (X, g) => { placeSoften(X, 0.08); return `${g.name} walks in among them, clicking his tongue, and they follow him out of the hollow like dogs. The string is worth <b class="gold num">${placeCarry(X, 32)}</b> denarii, and the men at the fire are on foot.`; } },
+    ] },
+  wine: { in: 'camp', k: 'choice', title: 'The wine',
+    text: () => 'A cart of wine jars, taken off the road and not yet broached, stands under an awning. They mean to drink it tonight.',
+    opts: [
+      { label: () => 'Let your men have a jar (their spirits rise; they are slower for it)', run: () => { taleCheer(6); taleTire(8); return 'One jar goes round, and then a second. They go on in good heart, and not very fast.'; } },
+      { label: () => 'Leave it, and come at them late, when it is drunk (a week; they fight the worse)', run: X => { placeWeek(); placeSoften(X, 0.2); return 'You lie up in the bracken and listen to them drink it. It takes them most of a week. When you come down they can hardly find their swords.'; } },
+      { need: withStaff('medicus'), label: (X, w) => `${w.name}, your medicus, has poppy in his chest: it goes into the jars (the heart fights much the worse)`, run: (X, w) => { placeSoften(X, 0.3); return `${w.name} lifts each seal with a hot knife and puts it back as he found it. By the time you reach the fire they are dull, slow and sick.`; } },
+    ] },
+  pen: { in: 'camp', k: 'choice', title: 'Villagers in a pen',
+    text: () => 'Six villagers are penned in a fold of hurdles, with their hands tied: to be sold south, when the slavers\' agent comes.',
+    opts: [
+      { label: () => 'Break the pen now (they scatter; the camp will know something is wrong)', run: X => { G.fame += 2; favor('temple', 2); placeRouse(X); return 'They go in six directions, and one of them is seen. The fire will be standing to when you reach it, with a man called in. It will be told in their village who let them out: +2 fame, and the Temple hears of it.'; } },
+      { label: () => 'Tell them to lie still until it is over (the Temple will hear how they were brought out)', run: X => { X.P.carried.push({ favor: ['temple', 3] }); return 'They lie down in the straw and do not make a sound. If you come out of this, you bring them with you, and their priest will know who did it.'; } },
+      { need: () => (G.roster.length < capacity() ? { name: 'One of them' } : null), label: () => 'One of them, a smith\'s son, asks for a sword in place of the road home (he joins your school)', run: X => { const g = placeRecruit(X, 'Taken out of an outlaws\' slave pen, and asked for a sword in place of the road home.'); return `You cut him loose and put a dead man's sword in his hand. <b>${g.name}</b>, a ${CLASSES[g.cls].name} by build, is with your school from now on. The rest lie still.`; } },
+    ] },
+  cook: { in: 'camp', k: 'choice', title: 'The cook',
+    text: () => 'An old woman is stirring a pot over a fire of her own. She looks up without surprise. "You will want to know how many," she says.',
+    opts: [
+      { label: X => `Give her silver (${10 * X.t} denarii; you learn what is ahead, and how strong)`, ok: X => G.denarii >= 10 * X.t, run: X => { G.denarii -= 10 * X.t; placeTold(X, 2); return 'She tells you how many, and who leads them, and where each of them sleeps, and puts the silver in the pot.'; } },
+      { label: () => 'Eat what she offers, and say nothing', run: () => { taleTire(-6); return 'It is mutton, and it is good. They go on the better for it. She says nothing more.'; } },
+      { label: () => 'Threaten her (she may talk, or scream)', run: X => { if (chance(0.5)) { placeTold(X, 1); return 'She looks at the sword and tells you where the pickets are. She does not tell you how many are at the fire.'; } placeRouse(X); return 'She screams like a kite. They will be standing to when you come, with a man called in.'; } },
+      { need: withStaff('cook'), label: (X, w) => `${w.name}, your cook, tastes the pot and tells her what it wants (she tells him the rest for nothing)`, run: (X, w) => { placeTold(X, 2); taleTire(-4); return `${w.name} tastes it, makes a face, and finds her some thyme. By the time the pot is right she has told him how many they are, who leads them and where each one sleeps, and fed your men besides.`; } },
+    ] },
+  tallies: { in: 'camp', k: 'choice', title: 'Tally sticks',
+    text: () => 'In a lean-to are bundles of tally sticks, each notched and tied with a carter\'s token: who has paid these men for the use of the road, and how much.',
+    opts: [
+      { label: () => 'Take them to the Magistrate (if you come out)', run: X => { X.P.carried.push({ favor: ['magistrate', 4] }); return 'They go into a sack. The Magistrate will be glad to know which of the town\'s carters have been paying robbers.'; } },
+      { label: () => 'Take them to the Guild, who will pay to see them burned (if you come out)', run: X => `They go into a sack. The Guild will give <b class="gold num">${placeCarry(X, 25)}</b> denarii to have them, and no questions.` },
+      { label: () => 'Burn them here', run: () => 'They burn well. Nobody will ever know who paid.' },
+      { need: withStaff('dispensator'), label: (X, w) => `${w.name}, your steward, reads the notches (he knows whose mark is on the thickest bundle)`, run: (X, w) => `${w.name} runs his thumb down the notches and whistles. The thickest bundle carries the mark of the Guild's own factor. The Guild will give <b class="gold num">${placeCarry(X, 40)}</b> denarii to have that one, and will not haggle.` },
+    ] },
+  wounded: { in: 'camp', k: 'choice', title: 'One of theirs, hurt',
+    text: () => 'A man lies in a lean-to with a spear wound gone bad. His own people have left him water, and nothing else.',
+    opts: [
+      { label: () => 'Finish him', run: () => 'It is a kindness, of a sort.' },
+      { label: () => 'Ask him who leads here, and how many stand with him (you learn how strong the heart is)', run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return 'He owes them nothing. He tells you the leader\'s name, how he fights, and how many will stand with him.'; } },
+      { need: X => (G.roster.length < capacity() ? withStaff('medicus')(X) : null), label: (X, w) => `${w.name}, your medicus, cleans the wound; the man swears he is done with them (he joins your school, hurt)`, run: (X, w) => { const g = placeRecruit(X, 'An outlaw left to die by his own people, and mended by the school\'s medicus.'); g.injury = 4; g.hp = Math.round(maxHp(g) * 0.4); g.morale = 45; return `${w.name} cuts and washes and binds. <b>${g.name}</b> will not fight for four weeks, but he will live, and he says he knows whom he owes it to.`; } },
+    ] },
+  laverna: { in: 'camp', k: 'choice', title: 'The thieves\' altar',
+    text: () => 'They have set up a stone to the goddess of thieves, and hung it with what they could not sell: rings, a child\'s amulet, a priest\'s headband.',
+    opts: [
+      { label: () => 'Take it all (the men are uneasy)', run: X => { taleCheer(-2); return `It comes to <b class="gold num">${placeCarry(X, 14)}</b> denarii. The men who carry it keep it away from their skin.`; } },
+      { label: () => 'Take only the priest\'s things, for the Temple (if you come out)', run: X => { X.P.carried.push({ favor: ['temple', 3] }); return 'You take the headband and the amulet, and leave her the rings.'; } },
+      { label: () => 'Leave it', run: () => 'You leave her what is hers.' },
+      { need: withTrait('blessed'), label: (X, g) => `${g.name}, whom the goddess watches, asks her leave first (it is all taken, and nobody is uneasy)`, run: (X, g) => { taleCheer(2); return `${g.name} pours a little wine at the foot of the stone and says that what was stolen is only being stolen back. Nobody minds carrying it after that: <b class="gold num">${placeCarry(X, 14)}</b> denarii.`; } },
+    ] },
+  ring: { in: 'camp', k: 'choice', title: 'A fight in a ring',
+    text: () => 'In a hollow two of them are fighting with knives inside a ring of others, for a share of something. Nobody is watching the path.',
+    opts: [
+      { label: () => 'Go round while they are busy', run: () => 'You go round. Somebody wins, by the noise.' },
+      { label: () => 'Rush them (a fight, here and now, with the watchers half drunk; they will not be at the fire)', run: X => { const foes = wildMen(X.t, Math.max(1, Math.round(wildCount(X.t) * PLACE_OUTLIERS))); foes.forEach(f => { f.hp = Math.round(f.hp * 0.8); }); placeThin(X); return placeFight(X.s, 'The men at the ring', foes); } },
+      { need: withTrait('pitfighter', 'duelist'), label: (X, g) => `${g.name} walks into the ring and calls out the winner (he fights alone; their best man will not be at the fire)`, run: (X, g) => { placeThin(X); return placeFight(X.s, 'The winner of the ring', wildMen(X.t, 1, 3), { solo: g.id }); } },
+    ] },
+  soldier: { in: 'camp', k: 'choice', title: 'A soldier among them',
+    text: X => `One of them wears a legionary's belt. He walks up to you alone and says he was of the garrison, that he is sick of mutton and thieves, and that he will come over to any man who pays a soldier's bounty: ${50 * X.t} denarii.`,
+    opts: [
+      { label: X => `Pay him (${50 * X.t} denarii; he joins your school, and the heart is a man short)`, ok: X => G.denarii >= 50 * X.t && G.roster.length < capacity(), run: X => { G.denarii -= 50 * X.t; placeThin(X); const g = placeRecruit(X, 'A deserter from the garrison, who sold his sword to the school for a soldier\'s bounty.'); return `He bites one coin, and falls in at the back of the column. <b>${g.name}</b> is yours now.`; } },
+      { label: () => 'Take him to the Magistrate as a deserter (he pays for them, if you come out)', run: X => { const c = placeCarry(X, 15); X.P.carried.push({ favor: ['magistrate', 2] }); placeThin(X); return `He is bound before he understands. The Magistrate gives <b class="gold num">${c}</b> denarii for a deserter, and remembers who brought him.`; } },
+      { label: () => 'Send him back to his fire', run: () => 'He spits, and goes back.' },
+      { need: X => (G.roster.length < capacity() ? withTrait('disciplined', 'drillmaster')(X) : null), ok: X => G.denarii >= 25 * X.t, label: (X, g) => `${g.name} talks to him as one who has stood in a line (${25 * X.t} denarii: half the bounty; he joins your school, and the heart is a man short)`, run: (X, g) => { G.denarii -= 25 * X.t; placeThin(X); const m = placeRecruit(X, 'A deserter from the garrison, talked over to the school by a man who had stood in a line himself.'); makeBond(g, m, 'friend'); return `${g.name} asks him which century, and who his optio was, and whether the bread was as bad as they say. He comes over for half. <b>${m.name}</b> is yours now.`; } },
+    ] },
+
+  // ---- to be settled, in a ruin ----
+  door: { in: 'ruin', k: 'choice', title: 'A sealed door',
+    text: () => 'A side door has been sealed with lead, and somebody has cut a curse into the lead with a nail.',
+    opts: [
+      { label: () => 'Break it open (what is behind it is yours; the curse is somebody\'s)', run: X => { taleCheer(-3); return `Behind it is a closet of plate, wrapped in rotten linen: <b class="gold num">${placeCarry(X, 16)}</b> denarii. Nothing happens to the men who broke it, yet, and they do not stop thinking about it.`; } },
+      { label: () => 'Leave it sealed', run: () => 'You leave it as it was meant to be left.' },
+      { need: withTrait('gravewise'), label: (X, g) => `${g.name} knows how such doors were weighted, and opens it without breaking anything`, run: (X, g) => `${g.name} finds the pin in the lintel and draws it. The door swings in on its own weight, with the seal and the curse still whole. "Now it is not broken," he says, "so nobody is cursed." There is plate behind it: <b class="gold num">${placeCarry(X, 20)}</b> denarii.` },
+    ] },
+  trapped: { in: 'ruin', k: 'choice', title: 'A man under a lintel',
+    text: () => 'A tomb-robber lies with his leg under a fallen lintel. He has been there two days, and his friends have not come back for him.',
+    opts: [
+      { label: () => 'Lift it off him; he can tell you what is ahead (tiring)', run: X => { taleTire(6); placeTold(X, 1); return 'It takes six men and a beam. He tells you every room of the place, crawling beside you, and then he crawls out.'; } },
+      { label: () => 'Take his sack and leave him (the men do not like it)', run: X => { taleCheer(-3); return `There are <b class="gold num">${placeCarry(X, 12)}</b> denarii of somebody's grave goods in it. He curses you until you cannot hear him.`; } },
+      { label: () => 'Leave him, and his sack', run: () => 'You step over him.' },
+      { need: withTrait('brute'), label: (X, g) => `${g.name} lifts it alone; the man will tell him anything (you learn what is ahead, and how strong)`, run: (X, g) => { placeTold(X, 2); return `${g.name} takes the lintel in both arms and stands up with it. The robber looks at him as a man looks at a god, and tells him everything: the rooms, who is in them, and how many.`; } },
+    ] },
+  mosaic: { in: 'ruin', k: 'choice', title: 'A floor that is a map',
+    text: () => 'The floor of this room is a mosaic of the house itself as it stood: every room and passage, with a word set in each.',
+    opts: [
+      { label: () => 'Copy it onto a tablet (you learn what is ahead)', run: X => { placeTold(X, 1); return 'It takes an hour to copy. Some of the rooms have a little skull set in them, and some a little jar.'; } },
+      { label: () => 'Prise out the gilded pieces (the map is spoiled)', run: X => `The gilt pieces come up with a knife: <b class="gold num">${placeCarry(X, 12)}</b> denarii. What is left is a floor with holes in it.` },
+      { need: withOrigin('Greece'), label: (X, g) => `${g.name} can read the words (you learn what is ahead, and how strong the heart is)`, run: (X, g) => { const S = placeShape(X.s); placeTold(X, 1); X.P.known[S.heart] = 2; return `${g.name} reads them aloud: the bath, the cold store, the master's strongroom. Beside the strongroom somebody has scratched, much later, how many men it takes to hold it.`; } },
+    ] },
+  legionary: { in: 'ruin', k: 'choice', title: 'A soldier, unburied',
+    text: () => 'A man in a soldier\'s harness sits against the wall where he died, long ago, with his sword across his knees.',
+    opts: [
+      { label: () => 'Bury him as he would have wished (a little tiring; the men are easier)', run: () => { taleTire(5); taleCheer(4); return 'You lay him under stones, with a coin in his mouth and his face to the east. The men are quieter for it, and steadier.'; } },
+      { label: () => 'Take what he carried (the men do not like it)', run: X => { taleCheer(-2); const it = wildPiece(X.t); X.P.carried.push({ it }); return `The leather is dust, but the metal is sound: ${itemName(it)}.`; } },
+      { label: () => 'Leave him as he is', run: () => 'You go by, and nobody looks at him.' },
+    ] },
+  squatters: { in: 'ruin', k: 'choice', title: 'People living in the vault',
+    text: () => 'A family is living in the vault: runaways, with a fire, a goat and three children. The man stands in front of them with a billhook, shaking.',
+    opts: [
+      { label: () => 'Let them be, and ask only what they know of the place (you learn what is ahead)', run: X => { placeTold(X, 1); return 'The woman answers for him. They have lived here two winters, and they know which rooms to keep out of, and why.'; } },
+      { label: () => 'Give them bread, and go on', run: () => { taleCheer(2); return 'The children eat it before you are out of the room. Your men walk easier.'; } },
+      { label: () => 'Take them to the Magistrate when you come out (he pays for runaways; the men do not like it)', run: X => { taleCheer(-4); return `They come along roped together. The Magistrate gives <b class="gold num">${placeCarry(X, 12)}</b> denarii for the five of them.`; } },
+    ] },
+  idol: { in: 'ruin', k: 'choice', title: 'A god in a niche',
+    text: () => 'A household god of bronze, a hand high, stands in a niche with its silver eyes still in.',
+    opts: [
+      { label: () => 'Take it (it may sit badly with the men)', run: X => { const c = placeCarry(X, 14), bad = chance(0.3); if (bad) taleCheer(-3); return `It is worth <b class="gold num">${c}</b> denarii.${bad ? ' One of the men swears it turned its head as it went into the sack, and the others half believe him.' : ''}`; } },
+      { label: () => 'Leave it an offering (5 denarii; the men are easier)', ok: () => G.denarii >= 5, run: () => { G.denarii -= 5; taleCheer(3); return 'Five denarii go into the niche. It is somebody\'s god, after all.'; } },
+      { label: () => 'Leave it', run: () => 'It watches you go.' },
+      { need: withTrait('blessed'), label: (X, g) => `${g.name}, whom the goddess watches, asks it to come with you`, run: (X, g) => { taleCheer(3); return `${g.name} speaks to it for a while, and then lifts it down with both hands, as one lifts a child. It rides in his pack, and is worth <b class="gold num">${placeCarry(X, 14)}</b> denarii to anyone who would sell it. The men are glad of it.`; } },
+    ] },
+  vintage: { in: 'ruin', k: 'choice', title: 'Wine forty years old',
+    text: () => 'The cellar is dry, and one rack of jars is still sealed: forty years old, by the consul\'s name on the clay.',
+    opts: [
+      { label: () => 'Broach one (their spirits rise; a man may be sick)', run: () => { taleCheer(6); if (!chance(0.25)) return 'It has turned to something like honey and smoke. They drink it out of their helmets, and go on singing under their breath.'; const g = placeUnlucky(); placeHurt(g, 0.1); return `Most of it is like honey and smoke. The jar <b>${g.name}</b> opens is not, and he is on his knees for an hour.`; } },
+      { label: () => 'Carry out what four men can lift (heavy; a wine merchant will pay)', run: X => { taleTire(8); return `Four jars, slung on spear shafts: <b class="gold num">${placeCarry(X, 20)}</b> denarii to the right buyer.`; } },
+      { label: () => 'Leave it', run: () => 'You leave it for the next forty years.' },
+      { need: withStaff('cook'), label: (X, w) => `${w.name}, your cook, knows by the seal which jars have kept (nobody is sick, and the best are carried out)`, run: (X, w) => { taleCheer(6); return `${w.name} taps each seal and smells the clay. Two jars he pours on the floor. One goes round the column, and the best four go out on spear shafts: <b class="gold num">${placeCarry(X, 20)}</b> denarii to the right buyer.`; } },
+    ] },
+  dome: { in: 'ruin', k: 'choice', title: 'A room that whispers',
+    text: () => 'The room is round and domed, and a whisper at one wall is heard at the other. Voices come into it from deeper in: whoever holds the heart of this place is talking.',
+    opts: [
+      { label: () => 'Listen (you learn how strong the heart is)', run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return 'You stand a long time with your ear to the wall. In the end you have counted them, and you know which voice the others stop talking for.'; } },
+      { label: () => 'Shout into it (it will sound like a hundred men: some may run, or all may stand to)', run: X => { if (chance(0.5) && placeThin(X)) return 'Your voice goes into the hill and comes back like an army. There is a silence, and then the sound of somebody running, and not towards you.'; placeRouse(X); return 'Your voice goes into the hill and comes back like an army. Nobody runs. They will be waiting, and one more with them than there was.'; } },
+      { need: withTrait('watchful'), label: (X, g) => `${g.name} counts them by their voices, and hears where they keep their watch (you learn what is ahead, and how strong)`, run: (X, g) => { placeTold(X, 2); return `${g.name} listens with his eyes shut, moving his lips. He can tell you how many, how far, and behind which doors.`; } },
+    ] },
+  diggers: { in: 'ruin', k: 'choice', title: 'Others, digging',
+    text: () => 'Three men from the town are digging here by lamplight: treasure-hunters, with a mule outside and a hole waist deep.',
+    opts: [
+      { label: () => 'Let them dig, for a share of what they have', run: X => `They pay to be left alone: <b class="gold num">${placeCarry(X, 10)}</b> denarii, out of the hole.` },
+      { label: () => 'Drive them off (a fight, here and now)', run: X => placeFight(X.s, 'The diggers', wildMen(Math.max(1, X.t - 1), 2)) },
+      { need: withTrait('travelled'), label: (X, g) => `${g.name} knows their leader from the road (you learn what is ahead)`, run: (X, g) => { placeTold(X, 1); return `${g.name} calls one of them by his name. They have been all through the upper rooms, and they tell him what is in each, and which they ran from.`; } },
+    ] },
+  chest: { in: 'ruin', k: 'choice', title: 'A box bolted to the floor',
+    text: () => 'An iron-bound box is bolted to the floor, and beside the lock there is a small hole that is not a keyhole.',
+    opts: [
+      { label: () => 'Force it (whoever puts his hand to it may lose the use of it)', run: X => { const c = placeCarry(X, 18); if (!chance(0.5)) return `The lid comes up on the third blow: <b class="gold num">${c}</b> denarii. Whatever was in the little hole has rusted solid.`; const g = placeUnlucky(); placeWound(g, rint(1, 2), 'arm'); return `The lid comes up: <b class="gold num">${c}</b> denarii. So does a needle as long as a finger, through <b>${g.name}</b>'s hand. He will not hold a sword for ${g.injury} week${g.injury === 1 ? '' : 's'}.`; } },
+      { label: () => 'Leave it', run: () => 'You leave it bolted to its floor.' },
+      { need: withTrait('keen'), label: (X, g) => `${g.name} sees what the little hole is for, and stops it with a wad of leather`, run: (X, g) => `${g.name} plugs the hole before anybody touches the lock. The needle breaks off against the leather. There are <b class="gold num">${placeCarry(X, 18)}</b> denarii in the box.` },
+    ] },
+  cistern: { in: 'ruin', k: 'choice', title: 'Something in the water',
+    text: () => 'A cistern lies open under a hole in the roof, and at the bottom of it, a spear\'s length down, something catches the light.',
+    opts: [
+      { label: () => 'Send a man down for it (cold; he may come up with nothing)', run: X => { const g = placeUnlucky(); placeHurt(g, 0.08); return chance(0.6) ? `<b>${g.name}</b> goes down three times, and comes up the third time blue, with a silver ewer worth <b class="gold num">${placeCarry(X, 14)}</b> denarii.` : `<b>${g.name}</b> goes down three times, and comes up blue with a handful of roof tile.`; } },
+      { label: () => 'Leave it', run: () => 'Whatever it is, it can stay there.' },
+      { need: withClass('retiarius'), label: (X, g) => `${g.name} drags the bottom with his net`, run: (X, g) => { const c = placeCarry(X, 14), it = chance(0.5) ? wildPiece(X.t) : null; if (it) X.P.carried.push({ it }); return `${g.name} casts three times and brings up everything on the floor of the cistern: a silver ewer worth <b class="gold num">${c}</b> denarii${it ? `, and ${itemName(it)}` : ''}.`; } },
+    ] },
+  lamp: { in: 'ruin', k: 'choice', title: 'A lamp, burning',
+    text: () => 'In a room deep in the place a lamp is burning, and its wick was trimmed today. Whoever tends it is not here.',
+    opts: [
+      { label: () => 'Put it out, and wait in the dark for whoever comes (a week; one of the heart\'s will not go back)', run: X => { placeWeek(); return placeThin(X) ? 'On the fourth night somebody comes with a jar of oil, feeling along the wall. He does not go back.' : 'You wait the week out in the dark. Nobody comes.'; } },
+      { label: () => 'Leave it burning, and go on quietly', run: () => 'You leave it as you found it.' },
+      { need: withTrait('keen', 'watchful'), label: (X, g) => `${g.name} follows the drips of oil on the floor (you learn how strong the heart is)`, run: (X, g) => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return `${g.name} goes off bent double, with a torch held low, and comes back in an hour. He has looked through a crack at the ones who keep the lamp, and counted them.`; } },
+    ] },
+
+  // ---- how a bounty is come at ----
+  spoor: { in: 'hunt', k: 'choice', title: 'The trail',
+    text: () => `The trail is plain now: prints, a kill two days old, and a lie-up in the thorn ahead. <b>${G.bounty ? G.bounty.name : 'The beast'}</b> is close. How will you come at it?`,
+    opts: [
+      { label: () => 'Go straight in, in line, while the light lasts', run: () => 'You form them up and go in.' },
+      { label: () => 'Bait a clearing and wait for it to come to you (a week; it comes hungry and careless)', run: X => { placeWeek(); placeSoften(X, 0.2); return 'You stake a goat in a clearing and lie up round it. For six nights nothing comes. On the seventh it comes, thin and bold.'; } },
+      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} finds where it lies up at noon, and brings you to it asleep`, run: (X, g) => { placeSoften(X, 0.3); return `${g.name} goes ahead alone, and comes back at noon with a finger to his lips. You are within a spear's cast of it before it lifts its head.`; } },
+    ] },
+  watchfire: { in: 'hunt', k: 'choice', title: 'Their fire',
+    text: () => `From the ridge you can see their fire, and count the men who come and go from it: <b>${G.bounty ? G.bounty.name : 'the men you came for'}</b>. They do not know you are here. How will you come at them?`,
+    opts: [
+      { label: () => 'Go down now, openly, and call them out', run: () => 'You go down the hill in line, in plain sight.' },
+      { label: () => 'Wait for the night they drink (a week; they fight the worse for it)', run: X => { placeWeek(); placeSoften(X, 0.2); return 'You watch them for six nights. On the seventh a cask comes up from the valley, and by midnight there is not a sober man at the fire.'; } },
+      { need: withTrait('reaver'), label: (X, g) => `${g.name} knows how such men post a watch, and takes the sentry first (one of them will not be at the fire)`, run: (X, g) => { placeThin(X); placeSoften(X, 0.1); return `${g.name} is gone an hour, and comes back wiping his knife. Nobody at the fire has looked up.`; } },
+    ] },
+});
+
+// ---------- the two places that were written, not dealt ----------
+// One-Eye's stockade and the hill-king's barrow are the same every time: their passages (to, way), where each node
+// stands on the chart (row), and what is at each node (nodes: its kind, its words, who holds it). `like` is the kind
+// of place whose words and pictures they borrow where they have none of their own.
+const barrowKin = n => { const men = wildMen(5, n, 6); men.forEach(f => { f.traits = [...new Set(f.traits.concat('lionheart'))]; }); return men; };
+const barrowNoLions = X => [3, 8].forEach(i => { const F = placeFoes(X.s, i); for (let j = F.length - 1; j >= 0; j--) if (F[j].beast) F.splice(j, 1); });
+const PLACE_MADE = {
+  hold: { like: 'camp', look: [0, 0, 0, 2, 1, 1, 2, 0],
+    to: [[1, 2], [3], [3, 4], [5, 6], [6], [7], [7], []],
+    way: [['the causeway', 'the way through the reed beds'], ['the gate, into the yard'], ['the back of the yard', 'the gap by the store sheds'], ['the cellar hatch', 'the door of the hall'], ['the lane behind the hall'], ['the stair up into the hall'], ['the hall itself'], []],
+    row: [0, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0],
+    nodes: [
+      { k: 'mouth', mouth: 'A wooden fort stands on an island in the marsh, reached by a single raised path. On the gate tower is a big man wearing a Roman officer\'s helmet: the outlaw chief, Crixos One-Eye. He has a dozen men behind those walls, and not all of them are at the gate.' },
+      { k: 'fight', fight: 'The gate at the end of the causeway. Three of his men hold it from behind a hurdle, with javelins.', on: 'The gate is yours, and the causeway behind you is quiet.', foes: () => wildMen(4, 3, 4) },
+      { k: 'hazard', id: 'holdReeds', on: 'You are under the palisade, wet to the waist, where nobody keeps a watch.' },
+      { k: 'choice', id: 'holdPen', on: 'You are in the yard of the stockade, among the sheds.' },
+      { k: 'find', id: 0, on: 'You are among the store sheds, behind the hall.' },
+      { k: 'choice', id: 'holdCellar', on: 'You are in the cellar under the hall. Feet go to and fro over your head.' },
+      { k: 'fight', fight: 'The door of the hall. His house-guard are here, the ones who eat at his table: three of them, in mail.', on: 'The door of the hall stands open, and nobody is left to shut it.', foes: () => wildMen(4, 3, 6) },
+      { k: 'heart', heart: 'The hall. A long fire, a high seat with a bare staff nailed over it, and <b>Crixos One-Eye</b> getting up from the seat with the helmet on his head. The last of his men close round him.',
+        foes: () => { const boss = makeEnemy(CHIEF_BUDGET, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss); return [boss].concat(wildMen(4, 5, 4)); } },
+    ] },
+  barrow: { like: 'ruin', look: [0, 0, 0, 0, 1, 2, 1, 2, 0],
+    to: [[1, 2], [3], [3, 4], [5], [6], [7], [7], [8], []],
+    way: [['the path between the stones', 'the hollow behind the mound'], ['the door of the mound'], ['the way round to the door', 'the robbers\' shaft'], ['the passage into the hill'], ['the crawl at the bottom'], ['the inner door'], ['the gap into the hall'], ['the last door'], []],
+    row: [0, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0, 0],
+    nodes: [
+      { k: 'mouth', mouth: 'At the end of the hill road stands a great burial mound, as big as a temple, ringed with standing stones. It is the tomb of the hill-king. His grandsons have guarded it all their lives, with fierce beasts they keep for the purpose. Nothing in this province is guarded harder.' },
+      { k: 'fight', fight: 'Between the stones a fire is burning, and two of the grandsons sit at it with their spears across their knees. They get up when they see you. They do not call for help.', on: 'The watch-fire burns on, with nobody to feed it.', foes: () => barrowKin(2) },
+      { k: 'choice', id: 'barrowPens', on: 'You are behind the mound, by the pens of stone and thorn.' },
+      { k: 'fight', fight: 'The door of the mound: two stones and a lintel. Before it stand two more of the grandsons, and whatever they keep on a chain there.', on: 'The door of the mound stands open on the dark.', foes: () => barrowKin(2).concat(wildBeasts(5).slice(0, 1)) },
+      { k: 'hazard', id: 'barrowShaft', on: 'You are at the bottom of the shaft, among the bones of the men who dug it.' },
+      { k: 'hazard', id: 'barrowKings', on: 'You are at the end of the passage of the kings, before the inner door.' },
+      { k: 'find', id: 0, on: 'You are in the side chamber, where the king\'s wife lies.' },
+      { k: 'choice', id: 'barrowLamps', on: 'You are in the hall of shields, before the last door.' },
+      { k: 'heart', heart: 'The king\'s chamber. He lies on a bier of stone with his arms on his breast, and between you and him stand the last of his grandsons, the eldest in front. <b>Cunomor</b> has waited for this all his life.',
+        foes: () => [questBoss(5, 'Cunomor', { boost: 6, traits: ['lionheart'] })].concat(barrowKin(4), wildBeasts(5).slice(0, 2)) },
+    ] },
+};
+Object.assign(PLACE_SITS, {
+  holdReeds: { in: 'hold', k: 'hazard', title: 'The reed beds',
+    text: () => 'There is another way onto the island than the causeway: through the reeds, where the eel-fishers go. The mud takes a man to the thigh, and there are things in it that bite.',
+    opts: [
+      { label: () => 'Wade it (tiring, and they bleed)', run: () => { taleTire(12); fieldParty().forEach(g => placeHurt(g, 0.06)); return 'It takes half the night. They come out under the palisade black to the chest, pulling leeches off each other.'; } },
+      { label: () => 'Cut reeds and lay a path of bundles (a week)', run: () => { placeWeek(); return 'You cut and bind and lay by night, a few paces at a time, and nobody on the wall sees it. A week is gone.'; } },
+      { need: withTrait('fleet'), label: (X, g) => `${g.name} finds the fishers' planks, a hand under the water (no harm)`, run: (X, g) => `${g.name} goes ahead, feeling with his feet, and finds what the eel-fishers walk on: a line of planks pegged a hand under the water. The column crosses dry to the knee.` },
+    ] },
+  holdPen: { in: 'hold', k: 'choice', title: 'The pen in the yard',
+    text: () => 'In the middle of the yard is a pen of hurdles, and in it a dozen men and women taken off the roads, waiting for the slavers\' boat.',
+    opts: [
+      { label: () => 'Break it open, and let them take up whatever is lying about (one of the hall\'s will not be there; two of yours are caught up in it)', run: X => { placeThin(X); const a = placeUnlucky(), b = placeUnlucky(); placeHurt(a, 0.1); if (b !== a) placeHurt(b, 0.1); return 'They come out of the pen like dogs off a chain, and go for the nearest of the men who took them with mattocks and tent poles. It is over before you can stop it, and not without cost to your own.'; } },
+      { label: () => 'Tell them to keep down until it is over (there are carters among them: the Guild will hear)', run: X => { X.P.carried.push({ favor: ['guild', 3] }); return 'They get down in the straw. If you walk out of here, they walk out with you.'; } },
+      { label: () => 'Leave them: they are not what you came for', run: () => { taleCheer(-3); return 'You go past the pen. They watch you go, and so do your men.'; } },
+    ] },
+  holdCellar: { in: 'hold', k: 'choice', title: 'A man in the cellar',
+    text: () => 'Under the hall is a cellar, and in it, chained by the ankle, a man of thirty who says he was a standard-bearer\'s boy the year the Seventeenth marched north. He has been One-Eye\'s potboy since. He knows the hall above: where each man sits, and where One-Eye keeps his back to the wall.',
+    opts: [
+      { label: () => 'Strike off his chain and hear him (you learn how strong the hall is, and come up where they do not look)', run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeSoften(X, 0.1); return 'He tells it all in a whisper, with his eyes on the hatch. Then he shows you the stair the potboy uses, which comes up behind the high seat.'; } },
+      { label: () => 'Leave him chained until it is over', run: () => 'You tell him to wait. He has had practice.' },
+    ] },
+  barrowPens: { in: 'barrow', k: 'choice', title: 'The beast pens',
+    text: () => 'Behind the mound are pens of stone and thorn, and in them the lions the grandsons keep for the door. A boy of ten is feeding them. He has not seen you.',
+    opts: [
+      { label: () => 'Kill the lions in their pens (the boy runs to warn the chamber, but there are no lions at the door or in it)', run: X => { barrowNoLions(X); placeRouse(X); return 'It is butcher\'s work, done with spears through the bars. The boy is gone before the first of them is dead. Whoever is inside the hill will know you are coming, and will have sent for another man; but they will have no lions.'; } },
+      { label: () => 'Catch the boy, and go on quietly', run: () => 'He bites, and then he is quiet. The lions watch you pass.' },
+      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} opens the pens on the far side and drives them out onto the fell (no lions, and nobody is warned)`, run: (X, g) => { barrowNoLions(X); return `${g.name} lifts the hurdles on the side away from the mound and walks the lions out with a torch, as a man walks geese. By morning they are a day's run away. The boy is still asleep.`; } },
+    ] },
+  barrowShaft: { in: 'barrow', k: 'hazard', title: 'The robbers\' shaft',
+    text: () => 'On the north side somebody once sank a shaft into the mound, and never came out of it: the rope is still there, rotten, and the bones are at the bottom. It goes down four times the height of a man.',
+    opts: [
+      { label: () => 'Go down on your own rope (a man may fall)', run: () => { if (!chance(0.5)) return 'They go down hand under hand, and every man reaches the bottom.'; const g = placeUnlucky(); placeHurt(g, 0.3); placeWound(g, rint(2, 3)); return `The rope holds. <b>${g.name}</b>'s hands do not. He lands among the men who dug the shaft, and will not fight for ${g.injury} weeks.`; } },
+      { label: () => 'Timber it and build a ladder (a week)', run: () => { placeWeek(); return 'You cut pine on the fell and build a ladder a mule could climb. A week is gone.'; } },
+      { need: withTrait('fleet'), label: (X, g) => `${g.name} goes down first, and makes the rope fast at the bottom (no harm)`, run: (X, g) => `${g.name} goes down like a spider, with the rope round his waist, and makes it fast to a stone at the bottom so that it cannot swing. The others come down it as down a stair.` },
+    ] },
+  barrowKings: { in: 'barrow', k: 'hazard', title: 'The passage of the kings',
+    text: () => 'The passage runs straight into the hill between two rows of painted kings, each as tall as the roof, and each with his eyes on whoever walks between them. The torches gutter. The men have gone very quiet.',
+    opts: [
+      { label: () => 'March them through (their spirits fall)', run: () => { taleCheer(-6); return 'They go through with their eyes on the floor. Not one of them will say afterwards what he thought he saw.'; } },
+      { label: () => 'Let them make their offerings, each to his own gods, and take their time (a week)', run: () => { placeWeek(); return 'It takes a week of small fires and muttering before the last of them will walk it. They walk it with their heads up.'; } },
+      { need: withTrait('blessed', 'steady'), label: (X, g) => `${g.name} walks down the middle of it singing (their spirits rise)`, run: (X, g) => { taleCheer(3); return `${g.name} walks down the middle of the passage singing something from his own country, loudly and not well. The kings do nothing about it. The others follow him, grinning.`; } },
+    ] },
+  barrowLamps: { in: 'barrow', k: 'choice', title: 'The keeper of the lamps',
+    text: () => 'In the hall of shields an old blind man is trimming lamps. He has kept them forty years. He says the king\'s grandsons are behind the last door, and that he will not stand in your way: he asks only that you swear to leave the king his bones.',
+    opts: [
+      { label: () => 'Swear it (the men go in easier, and he tells you how the grandsons stand)', run: X => { taleCheer(4); X.P.known[placeShape(X.s).heart] = 2; return 'You swear it on your own dead. He nods, and tells you how many are behind the door, which of them is the eldest, and which hand he fights with.'; } },
+      { label: () => 'Swear nothing, and go past him', run: () => 'He goes on trimming his lamps.' },
+      { label: () => 'Take the gold from the shields first (those behind the door will hear)', run: X => { placeRouse(X); return `The bosses come off with a knife: <b class="gold num">${placeCarry(X, 20)}</b> denarii of thin gold. The old man says nothing. Behind the last door, somebody has stopped talking.`; } },
+    ] },
+});
 
 // ---------- the talk of the town ----------
 // What people in the square are saying this week: a line for each thing worth saying, drawn from how the school, the town

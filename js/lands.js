@@ -12,6 +12,10 @@
 
 const LAND_SCENES = {};
 const landOn = () => (typeof prov !== 'undefined' && prov.scene) || null;
+// The place a picture is open on, by its name: a landmark; or the room of a lair, a camp or a ruin that the column
+// stands in, which is painted and walked about as a landmark is but belongs to no spot on the map (rooms.js).
+const landScene = name => LAND_SCENES[name] || (typeof roomScene === 'function' ? roomScene(name) : null);
+const roomOn = () => typeof roomIs === 'function' && roomIs(landOn());
 // What is to be done at a landmark just now: the story that stands there, and the quest that leads there.
 function landSites(name) {
   const p = landmarkAt(name); if (!p) return [];
@@ -23,6 +27,8 @@ function landSiteScene(s) { for (const n in LAND_SCENES) { const p = landmarkAt(
 // quest of the place; or, while the place is being looked at, whatever a quest done there leaves to be settled.
 function landEventHere(pe) {
   if (!pe || typeof G === 'undefined' || !G || !G.field) return null;
+  if (pe.id === 'wPlace') return typeof roomFor === 'function' ? roomFor(pe) : null;      // (the inside of a place is its own picture, wherever on the map the place is)
+  if (roomOn()) return null;
   const n = (landOn() && landOn().name) || landmarkHere(); if (!n || !LAND_SCENES[n]) return null;
   if (pe.c && pe.c.sid !== undefined) { const s = siteById(pe.c.sid), p = landmarkAt(n); return s && p && Math.hypot(s.x - p.x, s.y - p.y) < 16 ? n : null; }
   if (pe.c && pe.c.land) return pe.c.land === n ? n : null;      // (something the place itself has asked: see landAsk)
@@ -35,16 +41,17 @@ function landStage(pe) {
   const n = landEventHere(pe); if (!n) return false;
   const sc = landOn();
   if (!sc || sc.name !== n) landEnter(n, true);
+  else if (sc.told && roomOn()) render();      // (in a place the next room is put as soon as the last is answered: what the answer came to is read first, and Continue brings this)
   else { sc.told = null; sc.look = ''; render(); }
   SFX.ui('scroll');
   return true;
 }
 function landEnter(name, quiet) {
-  const F = G.field; if (!F || !LAND_SCENES[name]) return false;
+  const F = G.field; if (!F || !landScene(name)) return false;
   prov.path = null; prov.bound = null; prov.big = false; prov.trail = []; villageStill();
-  F.spot = name;
+  if (LAND_SCENES[name]) F.spot = name;
   prov.scene = { name, t0: performance.now(), told: null, look: '', hover: null };
-  if (LAND_SCENES[name].first) LAND_SCENES[name].first(prov.scene);      // (what a place does the first time it is walked into)
+  if (landScene(name).first) landScene(name).first(prov.scene);      // (what a place does the first time it is walked into)
   if (!quiet) SFX.ui('step');
   render();
   return true;
@@ -57,6 +64,7 @@ function landEnter(name, quiet) {
 const LAND_OUT = [0, 182, 590, 190], LAND_OFF = 236;
 function landOut() {
   const sc = landOn(); if (!sc) return false;
+  if (roomOn()) return roomOut();      // (out of a place is one of its answers, and may cost weeks: rooms.js)
   if (G.pendingEvent && landShows(G.pendingEvent)) return false;
   const W = landWalkOf(), P = sc.party;
   if (!W || !P || !landIdle()) return landLeave();
@@ -77,10 +85,11 @@ function landTold(title, html, diff) { const sc = landOn(); if (sc) { sc.told = 
 function landCont() { const sc = landOn(); if (!sc) return; sc.told = null; render(); if (G.pendingEvent) showEvent(); checkEnd(); }
 // The things in the picture, as it stands now.
 function landSpots() {
-  const sc = landOn(), L = sc && LAND_SCENES[sc.name]; if (!L) return [];
+  const sc = landOn(), L = sc && landScene(sc.name); if (!L) return [];
   return L.spots(L.facts());
 }
-const landIdle = () => { const sc = landOn(), pe = G.pendingEvent; return !!sc && !sc.told && !(pe && landShows(pe)); };
+// (In the room of a place the matter that waits is the room itself, and it is answered by what is clicked in it.)
+const landIdle = () => { const sc = landOn(), pe = G.pendingEvent; return !!sc && !sc.told && (!(pe && landShows(pe)) || roomOn()); };
 // One of them is chosen, in the picture or by its button.
 function landSpot(id) {
   const sc = landOn(); if (!sc || !landIdle()) return;
@@ -91,7 +100,7 @@ function landSpot(id) {
   const W = landWalkOf(), P = sc.party, cx = (s.box[0] + s.box[2]) / 2;
   if (s.go) sc.metAt = s.box;      // (whoever is spoken to stands here: and if he joins the school, it is from here that he walks to it)
   const act = s.go || (() => { if (landOn() !== sc) return; if (P && Math.abs(cx - P.me.x) > 2) P.me.d = cx > P.me.x ? 1 : -1; sc.look = `<b>${s.name}.</b> ${s.look}`; if (s.on) s.on(); SFX.ui('tick'); landPaintPanel(); });
-  if (W && P) { const B = W.blocks(LAND_SCENES[sc.name].facts()), g = s.at ? landFree(W, B, s.at[0], s.at[1]) : landBeside(W, B, s.box, P.me.x);
+  if (W && P) { const B = W.blocks(landScene(sc.name).facts()), g = s.at ? landFree(W, B, s.at[0], s.at[1]) : landBeside(W, B, s.box, P.me.x);
     if (g && Math.hypot(g.x - P.me.x, g.y - P.me.y) > 3) { P.goal = g; P.then = act; P.stuck = 0; return; } }
   act();
 }
@@ -108,11 +117,12 @@ function landClick(cv, e) {
   const p = landPoint(cv, e), s = landAt(p.x, p.y);
   if (s) { landSpot(s.id); return; }
   const sc = landOn(), W = landWalkOf();      // a click on the ground and nothing else: he walks there
-  if (W && sc.party && !sc.party.leaving) { const g = landFree(W, W.blocks(LAND_SCENES[sc.name].facts()), p.x, p.y); if (g) { sc.party.goal = g; sc.party.then = null; sc.party.stuck = 0; } }
+  if (W && sc.party && !sc.party.leaving) { const g = landFree(W, W.blocks(landScene(sc.name).facts()), p.x, p.y); if (g) { sc.party.goal = g; sc.party.then = null; sc.party.stuck = 0; } }
 }
 
 // ---------- beside the picture ----------
 function landPanelHtml() {
+  if (roomOn()) return roomPanelHtml();      // (the inside of a place: its chart, and what the room asks)
   const sc = landOn(), n = sc.name, pe = G.pendingEvent, staged = !!pe && landShows(pe) && !!EVENTS[pe.id], lore = taleLore(n) || LORE[n] || '';
   let body;
   if (staged) {
@@ -143,7 +153,7 @@ function landPaintPanel() {
 // Called whenever the province is laid out afresh (renderWilds, in province.js).
 function landRender() {
   const box = document.getElementById('land'), wilds = document.getElementById('wilds'), sc = landOn(); if (!box || !wilds) return;
-  if (sc && (!G.field || !LAND_SCENES[sc.name])) prov.scene = null;
+  if (sc && (!G.field || !landScene(sc.name))) prov.scene = null;
   const on = !!landOn();
   wilds.classList.toggle('scene', on); box.hidden = !on;
   if (!on) return;
@@ -153,13 +163,13 @@ function landRender() {
     cv.addEventListener('mousemove', e => { const s2 = landOn(); if (!s2) return; const p = landPoint(cv, e), s = landIdle() ? landAt(p.x, p.y) : null; s2.hover = s ? s.id : null; cv.style.cursor = s ? 'pointer' : 'default'; });
     cv.addEventListener('mouseleave', () => { const s2 = landOn(); if (s2) s2.hover = null; });
   }
-  if (cv) cv.setAttribute('aria-label', `${sc.name}: a picture of the place. Everything in it that can be clicked has a button below.`);
+  if (cv) cv.setAttribute('aria-label', `${roomOn() ? roomTitle() : sc.name}: a picture of the place. Everything in it that can be clicked has a button below.`);
   landPaintPanel();
 }
 // Painted at every frame of the province while a place is open (provFrame, in province.js).
 function landDraw(T) {
   const sc = landOn(), cv = document.getElementById('landCanvas'); if (!sc || !cv) return;
-  drawPlace(cv, T, LAND_SCENES[sc.name].key);
+  const L = landScene(sc.name); if (L) drawPlace(cv, T, L.key);
 }
 
 // ---------- what the painters share ----------
@@ -199,7 +209,7 @@ function landLier(R, x, y, d, o) {
 // no front); between top and front, what the place has painted there is what stands on it (placeStands, in places.js:
 // asked after by the key of the place, which is put on its walk at the foot of this file).
 const LAND_PACE = 62;
-const landWalkOf = () => { const sc = landOn(), L = sc && LAND_SCENES[sc.name]; return (L && L.walk) || null; };
+const landWalkOf = () => { const sc = landOn(), L = sc && landScene(sc.name); return (L && L.walk) || null; };
 const landIn = (W, B, x, y) => y < W.top || y > W.foot || x < -24 || x > 578 || B.some(b => x > b[0] - 5 && x < b[2] + 5 && y >= b[1] && y <= b[3]) || (typeof placeStood === 'function' && placeStood(W.key, x, y));
 // The nearest spot to x, y that he can stand on.
 // Where he stands to speak to somebody, or to look at a thing no wider than a cart: on the ground under it, a pace
@@ -293,11 +303,11 @@ function landPartyNew(W) {
 }
 // A moment of it (provFrame, in province.js, while a place is open).
 function landStep(dt) {
-  const sc = landOn(), L = sc && LAND_SCENES[sc.name], W = L && L.walk;
+  const sc = landOn(), L = sc && landScene(sc.name), W = L && L.walk;
   if (!W) { villageStill(); return; }
   landDayTurn(sc); landAsk(sc);
   const f = L.facts(), B = W.blocks(f), P = sc.party || (sc.party = landPartyNew(W)), me = P.me, idle = landIdle(), k = vil.keys;
-  const keys = idle && !P.leaving, kx = keys ? (k.r ? 1 : 0) - (k.l ? 1 : 0) : 0, ky = keys ? (k.d ? 1 : 0) - (k.u ? 1 : 0) : 0, sp = LAND_PACE * dt, x0 = me.x, y0 = me.y;
+  const keys = idle && !P.leaving, kx = keys ? (k.r ? 1 : 0) - (k.l ? 1 : 0) : 0, ky = keys ? (k.d ? 1 : 0) - (k.u ? 1 : 0) : 0, pace = LAND_PACE * (roomOn() ? 1.6 : 1), sp = pace * dt, x0 = me.x, y0 = me.y;      // (through the rooms of a place he does not dawdle)
   let dx = 0, dy = 0;
   if (kx || ky) { P.goal = null; P.then = null; const n = Math.hypot(kx, ky); dx = kx / n * sp; dy = ky / n * sp * 0.7; }
   else if (P.goal && (idle || !P.then)) {
@@ -320,8 +330,8 @@ function landStep(dt) {
   }
   me.moving = Math.hypot(me.x - x0, me.y - y0) > 0.01;
   if (me.moving) { me.walk += dt * 11; if (Math.abs(me.x - x0) > 0.05) me.d = me.x > x0 ? 1 : -1; if (me.x > 0) guestSteps(P, dt); P.stuck = 0; }
-  else if (P.goal) { P.stuck += dt; if (P.stuck > 0.5) { if (P.leaving) { landLeave(); return; } P.goal = null; P.then = null; } }
-  if (ky > 0 && me.y >= W.foot - 0.5) landOut();      // walked down to the foot of the picture, and still walking: out of it, and back to the road
+  else if (P.goal) { P.stuck += dt; if (P.stuck > 0.5) { if (P.leaving) { const then = P.then || landLeave; P.goal = null; P.then = null; then(); return; } P.goal = null; P.then = null; } }
+  if (ky > 0 && me.y >= W.foot - 0.5 && !roomOn()) landOut();      // walked down to the foot of the picture, and still walking: out of it, and back to the road
   if (!P.trail.length || Math.hypot(me.x - P.trail[0].x, me.y - P.trail[0].y) >= 2) { P.trail.unshift({ x: me.x, y: me.y }); if (P.trail.length > 170) P.trail.pop(); }
   const rest = W.rest ? W.rest(f) : null      // (where each man is to go and stay, if the place has them somewhere just now: its own business when);
   G.roster.filter(g => !g.away).slice(0, 8).forEach((g, i) => {
@@ -336,7 +346,7 @@ function landStep(dt) {
     // (a man who was not of the school when it came here has joined it here: he begins where he was spoken to, and walks to his place in the file)
     const from = (!P.men[g.id] && P.filed) && sc.metAt ? { x: (sc.metAt[0] + sc.metAt[2]) / 2, y: clamp(sc.metAt[3] + 2, W.top, W.foot) } : null;
     const m = P.men[g.id] || (P.men[g.id] = { x: from ? from.x : tx, y: from ? from.y : ty, d: from && tx < from.x ? -1 : 1, walk: i * 1.7, moving: false, pose: '' });
-    const gx = tx - m.x, gy = ty - m.y, gd = Math.hypot(gx, gy), v = LAND_PACE * (lie ? 1 : 1.08) * (g.injury > 0 ? 0.8 : 1) * dt;
+    const gx = tx - m.x, gy = ty - m.y, gd = Math.hypot(gx, gy), v = pace * (lie ? 1 : 1.08) * (g.injury > 0 ? 0.8 : 1) * dt;
     if (gd > (m.moving ? 0.6 : 3)) { const st = Math.min(v, gd); m.x += gx / gd * st; m.y += gy / gd * st; m.moving = true; m.walk += dt * 11; if (Math.abs(gx) > 0.5) m.d = gx > 0 ? 1 : -1; m.pose = ''; }
     else { m.moving = false; m.pose = lie ? (g.injury > 0 ? 'sit' : 'lie') : ''; if (lie) m.d = rest[i][2]; else if (Math.abs(me.x - m.x) > 4) m.d = me.x > m.x ? 1 : -1; }
   });
@@ -355,8 +365,8 @@ function landParty(E, o) {
   const draw = [], lookOf = g => ({ tunic: '#8a3a2e', skin: g.look ? g.look.skin : '#c9966c', hair: g.look ? g.look.hair : '#2a1c14' });
   const quiet = list => list.map(([y, f]) => [y, () => E.bare(f)]);      // (they are not of the place: none of them is written down as standing on its ground)
   const master = (x, y, d, mv, walk) => { E.P0(x, y, d, { tunic: '#f1ead8', hair: '#4a3320', moving: mv, walk, item: 'lanista' }); R(d > 0 ? x : x - 1, y - 27, 2, 16, '#7a2a8a'); R(x - 3, y - 37, 6, 1, '#6f8f48'); R(d > 0 ? x + 2 : x - 3, y - 36, 1, 1, '#6f8f48'); };
-  draw.push([o.mule[1], () => (o.graze && !moving ? landMule(R, T, o.mule[0], o.mule[1], -from, '#8a6a4a') : E.mule(lx(o.mule[0]), o.mule[1], -from, '#8a6a4a'))]);
-  draw.push([o.mule[1] + 0.1, () => { const x = lx(o.mule[0]), y = o.mule[1]; R(x - 6, y - 17, 12, 5, '#b8a888'); R(x - 6, y - 17, 12, 1, '#d8c8a8'); R(x - 7, y - 13, 2, 5, '#8a6a3a'); R(x + 5, y - 13, 2, 5, '#8a6a3a'); }]);      // the baggage on it
+  if (o.mule) draw.push([o.mule[1], () => (o.graze && !moving ? landMule(R, T, o.mule[0], o.mule[1], -from, '#8a6a4a') : E.mule(lx(o.mule[0]), o.mule[1], -from, '#8a6a4a'))]);
+  if (o.mule) draw.push([o.mule[1] + 0.1, () => { const x = lx(o.mule[0]), y = o.mule[1]; R(x - 6, y - 17, 12, 5, '#b8a888'); R(x - 6, y - 17, 12, 1, '#d8c8a8'); R(x - 7, y - 13, 2, 5, '#8a6a3a'); R(x + 5, y - 13, 2, 5, '#8a6a3a'); }]);      // the baggage on it
   if (W && sc) {
     const P = sc.party || (sc.party = landPartyNew(W)), me = P.me;
     if (P.goal && !P.then && me.moving && me.x > 8) draw.push([0, () => { const c = E.ctx(); c.globalAlpha = 0.45 + 0.35 * Math.sin(T * 6); R(P.goal.x - 4, P.goal.y - 1, 9, 2, '#f5d584'); R(P.goal.x - 2, P.goal.y - 2, 5, 4, '#f5d584'); c.globalAlpha = 1; }]);      // where he has been sent, marked on the ground

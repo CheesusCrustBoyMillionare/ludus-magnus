@@ -2194,6 +2194,30 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #landPanel .lspots .gl { font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-right: 4px; }
 #landPanel .dealmsg { margin: 0; }
 #landPanel .row { margin: 0; }
+/* The inside of a place (rooms.js): the family's chart of it, beside what the room asks. */
+#landPanel .rbody { display: flex; gap: 18px; align-items: flex-start; min-height: 0; }
+#landPanel .rbody .lstory { flex: 1 1 0; min-width: 0; }
+#landPanel .rchart { flex: 0 1 auto; width: min-content; min-width: 150px; max-width: 38%; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: #1c140f; border: 1px solid var(--bronze-d); }
+#landPanel .rchart .gl { font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+#landPanel .rchart > svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.rway { stroke: var(--bronze); stroke-width: 2; }
+.rway.walked { stroke: var(--gold); stroke-width: 2.5; }
+.rstub line { stroke: var(--bronze); stroke-width: 2; stroke-dasharray: 3 3; }
+.rstub text, .rnode text { font: 700 11px var(--display); fill: var(--dim); text-anchor: middle; }
+.rnode circle { fill: #241a13; stroke: var(--bronze); stroke-width: 1.5; }
+.rnode path { stroke: #e9dcc0; stroke-width: 1.6; fill: #e9dcc0; stroke-linejoin: round; stroke-linecap: round; }
+.rnode path.ln { fill: none; }
+.rnode .dot { fill: var(--dim); stroke: none; }
+.rnode .eye { fill: #241a13; stroke: none; }
+.rnode.walked circle:first-of-type { fill: #5a4322; }
+.rnode.here circle:first-of-type { stroke: var(--gold); stroke-width: 3; }
+.rnode.k-heart path, .rnode.k-fight path { stroke: #f08a7c; }
+.rnode.k-heart path { fill: #f08a7c; }
+.rnode.k-unknown circle { stroke-dasharray: 2 3; }
+.rnode .rstr { font: 9px Consolas, monospace; fill: var(--dim); }
+#landPanel .rkey { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; color: var(--dim); }
+#landPanel .rkey span { display: inline-flex; align-items: center; gap: 4px; }
+#landPanel .rkey svg { width: 14px; height: 14px; overflow: visible; }
 @media (max-width: 1000px) { #land { height: auto; width: 100%; max-width: none; aspect-ratio: auto; } }
 #landPanel .luse.spent { color: var(--dim); border-left-color: var(--bronze-d); }
 
@@ -2306,6 +2330,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #wilds.scene #landPanel .lstory > .lfoot { grid-column: 2; grid-row: 4; }
   #wilds.scene #landPanel .lstory > .row { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
   #wilds.scene #landPanel .lidle { max-width: none; }
+  #wilds.scene #landPanel .rbody .lstory { grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr); gap: 8px 16px; }      /* (the chart of a place stands at the left of both: rooms.js) */
 }
 
 /* ---------- the main menu: the yard, the name of the game over it, and the ways on under it (main.js) ---------- */

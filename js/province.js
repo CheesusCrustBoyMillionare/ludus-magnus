@@ -5367,7 +5367,7 @@ function provStep(dt) {
   }
   const here = tied ? null : wildSites().find(s => Math.hypot(s.x - F.x, s.y - F.y) < 13);
   // (what waits at a landmark that has a picture of its own is not sprung on the column as it comes up: the place is gone up to, below, and whoever it is stands there with a mark over him until he is spoken to: lands.js)
-  const pictured = here && typeof landSiteScene === 'function' ? landSiteScene(here) : null;
+  const pictured = here && typeof landSiteScene === 'function' && !placeIs(here) ? landSiteScene(here) : null;      // (a lair, a camp or a ruin has pictures of its own, of its inside: rooms.js)
   if (here && !pictured && F.at !== here.id) { F.at = here.id; if (wildVisit(here)) { villageStill(); save(); showEvent(); return; } }
   else if (!here) F.at = null;
   // A landmark that has a picture of its own (lands.js): the column stopping at it goes up to it, as it goes in at a
@@ -6993,9 +6993,9 @@ function renderWilds() {
       <div class="stat games"${tip('awaygames')}><b>${ic('games')}${dg === 0 ? 'THIS WEEK' : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${dg === 0 ? 'Games, at the arena' : 'Games at the arena'}</span></div></div>`;
   // (a man of the school clicked has a page of his own over the whole screen: manPage in main.js)
   const body = `<div class="campnow"><canvas id="wildMini" width="240" height="180" data-act="bigmap"${tip('minimap')} style="cursor:pointer"></canvas><div class="nowlist" id="campNow">${campNowHtml()}</div></div>
-      <div class="campbtns four"><button class="primary" data-act="makecamp"${tip('makecamp')}>Make camp<span class="key">E</span></button>
-        <button data-act="scout"${tip(`Spend the week scouting from high ground: the map is uncovered for a long way round${staffLvl('scout') ? ', further for your scout' : '; a scout would see further'}. The men get some rest.`)}>Scout</button>
-        <button data-act="wildgo" data-v="home"${tip('Sends the column back to the town gate by the shortest route, and into the town when it arrives. You can still steer away, or click somewhere else, to change course.')}>Go home<span class="key">R</span></button><button data-act="bigmap"${tip('bigmap')}>${prov.big ? 'Close map' : 'Whole map'}<span class="key">M</span></button></div>
+      <div class="campbtns four"><button class="primary" data-act="makecamp"${placeNow() ? ' disabled' : ''}${tip(placeNow() ? 'Not inside a place: the column rests where the place gives it somewhere to rest.' : 'makecamp')}>Make camp<span class="key">E</span></button>
+        <button data-act="scout"${placeNow() ? ' disabled' : ''}${tip(`Spend the week scouting from high ground: the map is uncovered for a long way round${staffLvl('scout') ? ', further for your scout' : '; a scout would see further'}. The men get some rest.`)}>Scout</button>
+        <button data-act="wildgo" data-v="home"${placeNow() ? ' disabled' : ''}${tip('Sends the column back to the town gate by the shortest route, and into the town when it arrives. You can still steer away, or click somewhere else, to change course.')}>Go home<span class="key">R</span></button><button data-act="bigmap"${placeNow() ? ' disabled' : ''}${tip('bigmap')}>${prov.big ? 'Close map' : 'Whole map'}<span class="key">M</span></button></div>
       ${F.note && F.note.day === G.day && !prov.scene ? `<div class="dealmsg ${F.note.ok ? '' : 'bad'}" style="margin:0 0 6px">${F.note.text}</div>` : ''}
       ${lead && M.story < 6 ? `<div class="lead one"${tip(`${lead}\n${TIPS.eagle || ''}`)}><b class="gold">The eagle.</b> ${lead}</div>` : ''}
       ${journeys ? `<div class="lead one"${tip(`A journey you promised one of your men. You have not yet found the place on the map.\n${unseen.map(g => `${g.name}: ${questWhere(g)}.`).join('\n')}`)}><b class="gold">Promised.</b> ${unseen.map(g => `<b>${g.name}</b>: ${questWhere(g)}.`).join(' ')}</div>` : ''}

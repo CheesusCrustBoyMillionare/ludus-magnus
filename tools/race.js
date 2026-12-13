@@ -80,12 +80,20 @@ rep(`    R.bouts++; if (r.win) R.wins++; R.deaths += before - G.roster.length; R
   }
   credit('arena');
 }
+// A place with a way through it, gone through plainly: the first opening and the first answer every time, and every
+// fight fought, until its heart falls or the column is out of it again.
+function botPlace(s) {
+  if (!s) return;
+  placeOpen(s); placeRaise(placeNow());
+  for (let n = 0; n < 80 && G.pendingEvent && G.field && !G.ruin; n++) { botEvent(); if (G.field && G.field.fight) botWildFight(); }
+}
 // The lost eagle, as a plan: when the school is strong enough it marches out and follows the trail to its end, a few
-// days' march for each place, and gives the eagle back to Rome. (The bot is set on the trail; a player has to find it.)
+// days' march for each place and a week for every node of the stockade and the barrow, and gives the eagle back to
+// Rome. (The bot is set on the trail; a player has to find it.) It measures itself against the heart of each.
 function botEagle(R) {
   if (!S.eagle || G.field || !gateOpen() || G.ruin || wildMap().story >= 6 || isGamesDay() || daysToGames() !== GAMES_EVERY - 1) return 0;
   const party = fieldParty(); if (party.length < 3 || party.reduce((n, g) => n + g.hp / maxHp(g), 0) / party.length < 0.8) return 0;
-  const M = wildMap(), steps = { 2: () => wildMen(4, 6), 3: () => chiefFoes(), 4: () => barrowFoes() };
+  const M = wildMap(), heart = sid => { const s = siteById(sid); return placeFoes(s, placeShape(s).heart); }, steps = { 2: () => wildMen(4, 6), 3: () => heart('chief'), 4: () => heart('barrow') };
   if (M.story < 2) M.story = 2;
   if (!steps[M.story] && M.story !== 5) return 0;
   if (M.story < 5) { const th = strength(steps[M.story]()), me = yours(); R.eagleLook = (R.eagleLook || 0) + 1; R.eagleGap = Math.round(th / Math.max(1, me) * 100); if (th * S.eagle > me) return 0; }
@@ -93,8 +101,8 @@ function botEagle(R) {
   credit('other');
   const start = G.day, march = n => { for (let i = 0; i < n && G.field && !G.ruin; i++) { fieldDay('march'); while (G.pendingEvent) botEvent(); if (G.field && G.field.fight) botWildFight(); } };
   march(3);
-  if (G.field && M.story < 5) { const id = { 2: 'wBattlefield', 3: 'wChief', 4: 'wBarrow' }[M.story], c = { sid: { 2: 'battlefield', 3: 'chief', 4: 'barrow' }[M.story] };
-    if (fieldParty().length >= 2) { EVENTS[id].opts[0].run(c); if (G.field && G.field.fight) botWildFight(); } while (G.pendingEvent) botEvent(); R.eagleSteps = (R.eagleSteps || 0) + 1; }
+  if (G.field && M.story < 5) { const sid = { 2: 'battlefield', 3: 'chief', 4: 'barrow' }[M.story];
+    if (fieldParty().length >= 2) { if (M.story === 2) { EVENTS.wBattlefield.opts[0].run({ sid }); if (G.field && G.field.fight) botWildFight(); } else botPlace(siteById(sid)); } while (G.pendingEvent) botEvent(); R.eagleSteps = (R.eagleSteps || 0) + 1; }
   march(3);
   if (G.field) wildLeave();
   if (M.story === 5) { M.story = 6; M.eagle = 'rome'; G.fame += 250; favor('magistrate', 20); R.eagleDay = G.day; }
