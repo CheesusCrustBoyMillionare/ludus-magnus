@@ -150,6 +150,11 @@ function villageWalkTo(key, then) {
     return;
   }
   if (key === 'gate') { vil.then = null; vil.path = vilPath(vil.x, vil.y, VIL_GATE.x, VIL_GATE.y); return; }
+  if (key === 'street') {                       // out of the place he is in, and a few paces from its door: the map of the town is shown once he is out (sceneFit, in main.js)
+    vil.then = null; if (!vil.inside && !vil.enter) return;
+    vil.path = vilPath(vil.x, vil.y, vil.x, vil.y + 9) || vilPath(vil.x, vil.y, vil.x - 12, vil.y + 4) || vilPath(vil.x, vil.y, vil.x + 12, vil.y + 4);
+    if (!vil.path) villageOut();
+    return; }
   if (key === 'fountain') { vil.then = () => { if (typeof villageTalk === 'function') villageTalk(); }; if (Math.hypot(vil.x - 296, vil.y - 142) < 8) { const f = vil.then; vil.then = null; f(); return; } vil.path = vilPath(vil.x, vil.y, 296, 142); return; }
   const p = placeOf(key);
   vil.then = then || null;
@@ -1254,6 +1259,7 @@ const vilWord = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31
 function villageFrame(ts) {
   const cv = document.getElementById('village');
   if (!cv || !G) { vil.raf = 0; return; }
+  if (typeof sceneFit === 'function') sceneFit();          // which picture is shown: the town's, or that of the place he is in
   if (typeof tutorPlace === 'function') tutorPlace();      // the steward's words go where he goes
   const arena = document.getElementById('arena');
   const wilds = document.getElementById('wilds');

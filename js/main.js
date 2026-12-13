@@ -193,6 +193,7 @@ function fitScene(cv, devW) {
   if (cv.width === spec[0] * k) return;
   cv.width = spec[0] * k; cv.height = spec[1] * k;         // this clears it; the scene redraws on its next frame
   if (cv.id === 'arenaCanvas' && typeof fight !== 'undefined' && fight && fight.B) drawBattle(cv.getContext('2d'), fight.B);
+  if (cv.id === 'yard' && G) { try { drawScene(cv, performance.now() / 1000); } catch (e) { console.error(e); } }      // (the place is not left bare where nothing is painting it: under the main menu)
 }
 function fitScenes() {
   if (typeof ResizeObserver !== 'function') return;
@@ -304,7 +305,8 @@ const TAB_NAMES = { ludus: 'Ludus', arena: 'Arena', contracts: 'Contracts', mark
 // A step is what he says, which must be short enough for a bubble, and: `tab`, the place whose screen it is about (he
 // waits at its door); `go`, a place he leads you to; `target`, what on the page he is speaking of (all of them, where
 // there are several); `side`, which side of that the bubble is to stand on, if not under it; `town`, that it is the
-// town itself he is speaking of.
+// town itself he is speaking of (with a `target` besides, that is what is lit while the map of the town is not on the
+// screen: the way out to it).
 
 const TUTORIAL = [
   { text: 'Welcome, dominus. I am your steward. Walk with me, and I will show you the school and the town.' },
@@ -312,8 +314,8 @@ const TUTORIAL = [
     text: 'This bar shows the week, your money and your fame, and holds the <b>End week</b> button. Rest the mouse on anything, here or anywhere, and I will say what it is.' },
   { target: '#yard',
     text: 'This picture is the place you are in: for now, your school. When you go into another building, it shows the inside of that one.' },
-  { town: true,
-    text: 'And this is the town. You are the man with the gold mark over his head, here beside me. You walk about it to reach each building.' },
+  { town: true, target: '#outbar .leave',
+    text: 'The town is outside: <b>Leave</b> walks you out into the street, and the map of it. On the map you are the man with the gold mark over his head, and you walk about it to reach each building.' },
   { tab: 'ludus', target: '.lrow .acts', until: () => G.roster.some(g => g.activity !== 'rest'),
     text: 'These are your fighters. Each trains one skill a week, or rests. <b>Set one of them to train</b> with these small buttons on his row: strength, agility or skill.' },
   { tab: 'ludus', target: '.schoolbar',
@@ -335,7 +337,7 @@ const TUTORIAL = [
   { tab: 'ludus', target: '.lrow .gauges',
     text: 'These three gauges are a man\'s health, fatigue and morale. Training tires him, and a tired man fights badly and can be hurt. Rest him before the games.' },
   { go: 'contracts', until: () => ui.tab === 'contracts',
-    text: 'There is paid work in town. <b>Follow me to Contracts</b>: walk with <b>W A S D</b>, or click the building. Step onto its doorstep and it opens.' },
+    text: 'There is paid work in town. <b>Follow me to Contracts</b>: press <b>Leave</b>, and on the map walk with <b>W A S D</b> or click the building. Step onto its doorstep and it opens.' },
   { tab: 'contracts', target: '#view .panel.list:not(.oneline)',
     text: 'Patrons hire fighters by the week. Each offer in this list shows who is asking, how many men, and for how long. Click one to read what it pays and what it risks.' },
   { tab: 'contracts', target: '[data-act=cbest]',
@@ -553,7 +555,7 @@ function renderTutor() {
     const targets = s.target && !away ? [...document.querySelectorAll(s.target)] : [];
     targets.forEach(x => x.classList.add('tut-glow'));
     if (fresh && targets[0] && targets[0].scrollIntoView) targets[0].scrollIntoView({ block: 'nearest' });
-    ui.tutAim = { sel: away ? null : s.target || null, town: !!door || !!s.town, side: s.side };      // what is lit, and what the bubble's tail is to: the thing itself, or the town (and himself in it) when he speaks of that or is taking you somewhere in it
+    ui.tutAim = { sel: door ? '#outbar .leave' : s.target || null, town: !!door || !!s.town, side: s.side };      // what is lit, and what the bubble's tail is to: the thing itself, or the town (and himself in it) when he speaks of that or is taking you somewhere in it
     ui.wayTo = door;                                                                                  // a gold frame round that door, and an arrow over it
     tutorPlace();
     return;
@@ -589,12 +591,12 @@ function tutorPlace() {
   const cr = town ? cv.getBoundingClientRect() : null, k = cr ? cr.width / VILLAGE.W : 1, at = (x, y) => [cr.left + x * k, cr.top + y * k];
   // What he is speaking of: the whole town, or a thing on the page. Several things of a kind (the buttons of every row) are lit as one.
   let lit = tour && aim && aim.town && cr ? [cr.left, cr.top, cr.width, cr.height] : null;
-  if (tour && aim && aim.sel) {
+  if (tour && aim && aim.sel && !lit) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const q of document.querySelectorAll(aim.sel)) { if (!q.offsetWidth) continue; const r = q.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
     if (x1 > x0) lit = [x0 - 5, y0 - 5, x1 - x0 + 10, y1 - y0 + 10];
   }
-  const thing = lit && !aim.town ? lit : null, holes = lit ? [lit] : [];
+  const thing = lit && !(aim.town && cr) ? lit : null, holes = lit ? [lit] : [];      // (the town, when its map is on the screen; from inside a place, the way out to it)
   if (thing && seen) { const [x, y] = at(s.x, s.y - 9); holes.push([x - 12 * k, y - 14 * k, 24 * k, 28 * k]); }
   const n1 = v => Math.round(v * 10) / 10;
   const d = holes.length ? `M0 0H${vw}V${vh}H0Z` + holes.map(([x, y, w, h]) => { const r = Math.min(8, w / 2, h / 2); return `M${n1(x + r)} ${n1(y)}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${n1(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${n1(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}Z`; }).join('') : '';
@@ -738,7 +740,7 @@ function helpModal() {
       <div class="hsec"><h3>On a fighter\'s card</h3><p><span class="chip red">Injured 2d</span> out until healed &nbsp; <span class="chip red">Exhausted</span> must rest &nbsp; <span class="chip gold">Perk to choose</span> a rank gained &nbsp; <span class="chip gold">Away</span> on a contract</p></div>
       <div class="hsec"><h3>On the province map</h3><p>Skulls beside a place: how dangerous it is, one to five. A gold name: a place you have marked, or one that somebody has asked you to go to.</p></div>`,
     keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
-      + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place outside the walls, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the week'], ['G', 'skip ahead to the next games (or to market week, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
+      + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the week'], ['G', 'skip ahead to the next games (or to market week, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
       + keys('In a fight, as your man', [['W A S D', 'move him (the arrow keys too)'], ['Left click', 'a quick blow at the man he faces; held, he gathers a heavy blow, and keeps striking so'], ['Left button held, and the mouse drawn', 'towards his man a thrust (may bleed him), down an overhead blow (may daze), up a rising cut (under a shield; may cut his arm), away a low cut (may hamstring); the rose where you pressed shows which'], ['Right button held, and the mouse flicked', 'when a blow is held over him: a dome on that side, up, down, towards the man or away; flick against his swipe'], ['E', 'shove the man in front of him back'], ['Space', 'step aside, the way he is going'], ['1 to 5', 'choose an ability, when his charge is full and the fight has stopped for it'], ['Q', 'hold the charge instead, and be asked again in a few seconds'], ['Tab, or click a foe', 'face the next foe (Shift: the one before), or that one'], ['F', 'all on him: the whole side set on the man he faces'], ['Right click, Space, left click', 'when an ability comes at him: brace, slip it, strike first']])
       + keys('In any fight', [['P', 'pause (Space too, while you are only watching)'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['1 to 9', 'when your man is down, the man to fight on as'], ['Enter', 'begin the fight, once the plans are made'], ['H or F1', 'this help'], ['Esc', 'the menu'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
       + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home'], ['F', 'use the landmark the column stands at'], ['V', 'go up to a landmark that has a picture; Esc comes away again'], ['W A S D', 'at such a landmark, walk about it: the men follow; or click the ground'], ['1 2 3', 'answer whoever is met there']]),
@@ -853,16 +855,24 @@ function setVol(kind, v, from) {
   if (kind !== 'music' && $('#muteBtn')) paintSpeed();
 }
 
-// The screens are reached on foot now (see village.js); all that is left to do here is hide or show the school picture.
-// In one of the four places outside the walls the town is not shown at all: the picture of the place is given the room
-// of both (the 'out' class: see style.css), and Leave in its corner is the way out, since there is no map of the town to
-// click: he walks down out of the foot of the picture (GUEST_OFF, in places.js), and is on the map of the province
-// before the place. (W A S D walks out too.)
+// The screens are reached on foot (see village.js), and one picture at a time stands over the screen, as wide as the
+// window, the way the picture of a place of the province does: the map of the town while he is in the street, and the
+// picture of the place once he has gone in at its door (the 'street' class: see style.css). Leave, in the corner of a
+// place's picture, is the way out of it, since there is no map of the town beside it to click: into the street from a
+// place in the town, and from one outside the walls down out of the foot of the picture (GUEST_OFF, in places.js)
+// onto the map of the province before it. (W A S D walks out too.)
+// sceneFit is asked at every frame of the map (villageFrame), since he comes out into the street without the page
+// being written again.
+function sceneFit() {
+  const app = $('#app'); if (!app || !G || typeof vil === 'undefined') return;
+  if (app.classList.contains('street') !== (!G.field && !vil.inside && !vil.out)) renderTabs();
+}
 function renderTabs() {
-  const app = $('#app'), out = !!(G && !G.field && typeof vil !== 'undefined' && vil.out), bar = $('#outbar');
-  app.classList.toggle('out', out);
+  const app = $('#app'), bar = $('#outbar');
+  const street = !!(G && !G.field && typeof vil !== 'undefined' && !vil.inside && !vil.out), out = !street && typeof vil !== 'undefined' && !!vil.out;
+  app.classList.toggle('street', street);
   if (!bar) return;
-  const h = out ? `<button class="leave" data-act="goto" data-v="gate"${tip(`Walks out of ${outPlace(vil.out).what} by the foot of the picture, onto the map of the province: the other places outside the walls and the town gate are a click away from there. W A S D does the same.`)}>Leave</button>` : '';
+  const h = street || (G && G.field) ? '' : `<button class="leave" data-act="goto" data-v="${out ? 'gate' : 'street'}"${tip(out ? `Walks out of ${outPlace(vil.out).what} by the foot of the picture, onto the map of the province: the other places outside the walls and the town gate are a click away from there. W A S D does the same.` : 'Walks out into the street, where the map of the town is: every other place is a click away from there. W A S D does the same.')}>Leave</button>`;
   if (bar.dataset.h !== h) { bar.innerHTML = h; bar.dataset.h = h; }
   bar.hidden = !h;
 }

@@ -479,43 +479,39 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
 #tutor { width: min(360px, calc(var(--vw, 100vw) - 32px)); }
 
 /* =====================================================================================
-   Two pictures across the top: the school on the left, the village on the right. The village is
-   how you get about, so it never hides. The bar on the right keeps only the figures, the two
-   buttons that move time on, and the small switches.
+   One picture across the top, as wide as the window: the map of the town, which is how you get
+   about, while he is in the street, and the picture of the place once he is in it. The bar on
+   the right keeps only the figures, the two buttons that move time on, and the small switches.
    ===================================================================================== */
 #side { width: 132px; }
 #topbar .title { font-size: 12px; letter-spacing: .1em; }
 .fill, .fill.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-#yard { width: calc((100% - 14px) * 0.5 - 6px); }
-#village { position: absolute; z-index: 2; right: 3px; top: 3px; width: calc((100% - 14px) * 0.5 - 6px); height: auto; aspect-ratio: 59 / 19; display: block;
+#village { position: absolute; z-index: 2; left: 3px; top: 3px; height: auto; aspect-ratio: 59 / 19; display: block;
   image-rendering: pixelated; cursor: pointer; background: #7e9a4b; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 5px 0 #0009; }
-#app .fill > div, #app .fill > div:first-child { padding-top: calc(((100cqw - 14px) * 0.5 - 6px) * 19 / 59 + 14px); }
-/* In one of the four places outside the walls there is no town to show. The picture of the place has the width of both
-   pictures, as tall as still leaves room for its screen, and two buttons stand in its corner for the way out. */
-#app.out #village, #app.out #vlabels { display: none; }
+/* One of the two is shown (sceneFit, in main.js), as the picture of a place of the province is: as wide as the window, and
+   as tall as still leaves room for the screen under it. Leave stands in the corner of a place's picture, for the way out. */
+#app.street #yard, #app:not(.street) #village, #app:not(.street) #vlabels { display: none; }
 #outbar { position: absolute; z-index: 3; top: 9px; right: 9px; display: flex; gap: 5px; }
 #outbar button { background-color: #1a120d; }
 @media (min-width: 721px) {
-  #app.out #yard { left: 3px; right: 3px; margin: 0 auto; width: min(calc(100% - 6px), calc((var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)); }
-  #app.out .fill > div, #app.out .fill > div:first-child { padding-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
-  /* (in a window wide for its height the picture is narrower than the room and stands in the middle of it: the two
-     buttons keep to the picture's own corner, and do not hang half off its edge) */
-  #app.out #outbar { right: calc((100% - min(100% - 6px, (var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)) / 2 + 6px); }
-}
-@media (min-width: 721px) and (max-width: 1000px) {
-  #app.out .fill > div, #app.out .fill > div:first-child { padding-top: 0; }
-  #app.out #view { margin-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
+  #app #yard, #app #village { left: 3px; right: 3px; margin: 0 auto; width: min(calc(100% - 6px), calc((var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)); }
+  #app .fill > div, #app .fill > div:first-child { padding-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
+  /* (in a window wide for its height the picture is narrower than the room and stands in the middle of it: the
+     button keeps to the picture's own corner, and does not hang half off its edge) */
+  #app #outbar { right: calc((100% - min(100% - 6px, (var(--vh, 100vh) - 16px) * 0.46 * 59 / 19)) / 2 + 6px); }
 }
 #tutor { right: 158px; }
 #modal { padding-right: calc(164px * var(--z, 1)); }
 @media (max-width: 1000px) {
-  #village { position: static; width: 100%; margin: 3px 0 10px; }
-  #app #yard { position: absolute; left: 3px; top: 3px; width: calc(50% - 8px); height: auto; }
-  #app #village { position: absolute; right: 3px; top: 3px; width: calc(50% - 8px); margin: 0; }
-  #app #view { margin-top: calc((50cqw - 8px) * 19 / 59 + 14px); }
+  #app #yard, #app #village { position: absolute; left: 3px; right: 3px; top: 3px; height: auto; }
+  #app #view { margin-top: calc(min((100cqw - 6px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46) + 14px); }
   #app .fill > div, #app .fill > div:first-child { padding-top: 0; }
   #modal { padding-right: 16px; }
   #tutor { right: 16px; }
+}
+@media (max-width: 720px) {      /* (a window too narrow to spare any of its width: the picture has all of it) */
+  #app #yard, #app #village { width: calc(100% - 6px); margin: 0; }
+  #app #view { margin-top: calc((100cqw - 6px) * 19 / 59 + 14px); }
 }
 #topbar button { font-size: 12px; letter-spacing: .02em; white-space: nowrap; }
 #topbar button.primary { font-size: 14px; }
@@ -2296,8 +2292,8 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 /* =====================================================================================
    No room left bare. The bar stood beside the pictures for the whole height of the window, and most of it was empty:
    now the pictures have the whole width, and the bar stands under them at the right, no taller than its buttons need.
-   A screen keeps the height it was set out for (538px in the town, 392px in a place outside the walls: what each had
-   in a wide window before), and the pictures have everything else, as far as the width of the window lets them grow.
+   The picture is the size the picture of a place of the province is: as wide as the window, or as tall as leaves 342px
+   under it, and the screen and the bar have what is under it.
    (In a window shorter than the game is drawn for there is nothing to give them, and no room under a picture for the
    bar: there everything stands as it did.)
    ===================================================================================== */
@@ -2333,20 +2329,13 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 @media (min-width: 1001px) and (min-height: 746px) {
   #app { padding: 4px 12px; gap: 0;
     --W: calc(min(var(--vw, 100vw), 1440px) - 24px);      /* the width between its edges */
-    /* a picture of the town: half the width, or as tall as the screen under it can spare; never smaller than it was */
-    --ph: max(min((var(--W) - 22px) / 2 * 19 / 59, var(--vh, 100vh) - 556px), (var(--W) / 2 - 87px) * 19 / 59);
+    /* the picture: the width of the window, or as tall as leaves the screen its room (#landCanvas, by the same rule) */
+    --ph: min((var(--W) - 6px) * 19 / 59, var(--vh, 100vh) - 342px);
     --pw: calc(var(--ph) * 59 / 19);
-    --inset: calc((var(--W) - 2 * var(--pw) - 16px) / 2);      /* what is left over at either end of the two of them */
-    /* the picture of a place outside the walls, by the same rule */
-    --ph-out: max(min((var(--W) - 6px) * 19 / 59, var(--vh, 100vh) - 410px), min((var(--W) - 154px) * 19 / 59, (var(--vh, 100vh) - 16px) * 0.46));
-    --pw-out: calc(var(--ph-out) * 59 / 19);
     --top: calc(var(--ph) + 10px); }      /* how far down the screen and the bar begin */
-  #app.out { --top: calc(var(--ph-out) + 10px); }
-  #yard { left: var(--inset); width: var(--pw); }
-  #village { right: var(--inset); width: var(--pw); }
-  #app.out #yard { width: var(--pw-out); }
-  #app.out #outbar { right: calc((100% - var(--pw-out)) / 2 + 6px); }
-  #app .fill > div, #app .fill > div:first-child, #app.out .fill > div, #app.out .fill > div:first-child { padding-top: var(--top); }
+  #app #yard, #app #village { width: var(--pw); }
+  #app #outbar { right: calc((100% - var(--pw)) / 2 + 6px); }
+  #app .fill > div, #app .fill > div:first-child { padding-top: var(--top); }
   #view { margin-right: 146px; }
   #side { position: absolute; right: 12px; bottom: 4px; top: calc(4px + var(--top)); }      /* the bar: under the pictures, at the right */
   /* (a man's card: one page of it was fitted to the last pixel of the height the screen had in a window just the size
