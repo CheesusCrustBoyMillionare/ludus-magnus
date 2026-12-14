@@ -475,7 +475,7 @@ const guestTop = tab => ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) 
 const PLACE_BLOCKS = {
   ludus: () => yardSolid.slice(),                                                                               // whatever stands in the yard just now: the well, the posts, the rack of arms, the brazier, the dog and the rest (yard.js)
   market: () => [[404, 132, 434, 150], [4, 158, 44, 181], [440, 134, 454, 152], [489, 160, 517, 178], [68, 164, 100, 182]],                                                    // the clerk's table; the cart
-  contracts: () => [[440, 132, 484, 150], [134, 138, 182, 170], [12, 138, 62, 166], [570, 148, 582, 168]]     // the clerk's table, the fountain, the rail and its mule, the milestone
+  contracts: () => [[424, 132, 502, 152], [202, 162, 220, 172], [134, 138, 182, 170], [12, 138, 62, 166], [570, 148, 582, 168]]     // the clerk's station, the crier's block, the fountain, the rail and its mule, the milestone
     .concat((G.jobs || []).length ? [[520, 156, 515 + Math.min(4, G.jobs.length) * 14, 168]] : []),          // and the packs of men who are away
   arena: () => [[166, 124, 230, 152], [120, 120, 168, 134], [498, 130, 576, 158], [230, 122, 242, 134], [348, 122, 360, 134]],                            // the champion's plinth, the bookmakers' stall, the rail of crowns
   facilities: () => { const gl = G.fac.stores || 0; return [[250, 150, 340, 168]].concat(gl >= 1 ? [[544, 124, 584, 152]] : [], gl >= 2 ? [[542, 158, 590, 178]] : [], gl >= 3 ? [[518, 169, 536, 179]] : []); },      // the pool; the granary, its garden, the pig
@@ -1059,9 +1059,27 @@ const PLACE_SCENES = {
       for (let q = 0; q < Math.min(4, c.size || 1); q++) R(x + 2 + q * 3, y + 12, 2, 2, '#3a2a1c');
       R(x + 19, y + 10, 5, 5, '#3a2a1c'); R(x + 20, y + 11, 3, 3, SEAL[c.patron] || '#a02d22'); R(x + 21, y + 15, 1, 2, SEAL[c.patron] || '#a02d22'); });
     const asked = offers.find(c => c.asked);
-    if (asked) E.P(362, 150, -1, { tunic: asked.patron === 'temple' ? '#f1ead8' : asked.patron === 'guild' ? '#c9a21e' : '#7a2a8a', hair: '#2a1c14', item: 'scroll' });      // a patron's man, waiting on you
+    if (asked) { E.P(362, 150, -1, { tunic: asked.patron === 'temple' ? '#f1ead8' : asked.patron === 'guild' ? '#c9a21e' : '#7a2a8a', hair: '#2a1c14', item: 'scroll' }); E.P(375, 153, -1, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff' }); }      // a patron's man, waiting on you, and the guard he came with
     R(96, 96, 20, 28, '#c9c2ae'); R(92, 94, 28, 3, '#d8d2c0'); E.P(106, 96, 1, { tunic: '#d8d2c0', skin: '#d8d2c0', hair: '#c9c2ae' });        // a statue of somebody
-    R(440, 132, 44, 4, '#6b4f2c'); R(444, 136, 3, 14, '#5e4426'); R(477, 136, 3, 14, '#5e4426'); E.P(462, 150, -1, { tunic: '#e8dcc0', hair: '#8a8a8a', item: 'scroll' });      // the clerk at his table
+    // the clerk's station: a desk under an awning on two posts, with his counting frame, his ink and a pile of tablets on it,
+    // a rack of rolls behind him and the strongbox the pay comes out of at the end of it
+    R(424, 150, 80, 2, 'rgba(0,0,0,.16)'); R(426, 106, 2, 46, '#5e4426'); R(498, 106, 2, 46, '#5e4426');
+    for (let i = 0; i < 13; i++) { R(424 + i * 6, 104, 6, 6, i % 2 ? '#f1ead8' : '#4a6a8a'); R(425 + i * 6, 110, 4, 1, i % 2 ? '#d8cfb8' : '#3a5068'); } R(424, 104, 78, 1, 'rgba(255,255,255,.25)');
+    E.at(147, () => { R(472, 116, 18, 31, '#4a3520'); for (let q = 0; q < 3; q++) for (let p = 0; p < 3; p++) { R(473 + p * 6, 117 + q * 9, 4, 8, '#2a2018'); if ((p + q * 2) % 3) { R(474 + p * 6, 120 + q * 9, 3, 3, '#e8dcc0'); R(475 + p * 6, 121 + q * 9, 1, 1, '#a02d22'); } } });
+    E.P(456, 150, -1, { tunic: '#e8dcc0', hair: '#8a8a8a', item: 'scroll' });
+    E.at(151, () => { R(434, 133, 50, 3, '#94703f'); R(434, 133, 50, 1, '#a8834a'); R(436, 136, 46, 14, '#6b4f2c'); for (let q = 1; q < 6; q++) R(436 + q * 8, 137, 1, 13, '#5e4426'); R(436, 136, 46, 1, 'rgba(0,0,0,.25)');
+      R(437, 126, 11, 7, '#4a3520'); R(438, 127, 9, 5, '#d8c9a8'); for (let q = 0; q < 3; q++) { R(438, 128 + q * 2 - (q ? 1 : 0), 9, 1, '#5e4426'); R(439 + ((q * 3 + Math.floor(T / 3)) % 6), 127 + q * 2 - (q ? 1 : 0), 2, 1, q % 2 ? '#a02d22' : '#2f6db8'); }      // (the counting frame: its beads are moved now and then)
+      R(470, 130, 8, 3, '#f1ead8'); R(471, 128, 8, 2, '#e8dcc0'); R(470, 130, 8, 1, '#ffffff'); R(480, 130, 2, 3, '#2a2a2a'); R(481, 126, 1, 4, '#e8e2d2');
+      R(487, 141, 11, 9, '#4a3520'); R(487, 141, 11, 1, '#8d9094'); R(487, 149, 11, 1, '#8d9094'); R(489, 141, 1, 9, '#3a3a40'); R(495, 141, 1, 9, '#3a3a40'); R(492, 144, 1, 2, '#e8b545'); });
+    // who is here for work, by day: men come to sign on, in a line before the clerk (the more of them the more is posted);
+    // one or two reading the board; a carrier loading the mule at the rail; two hired swords idling on the step of the
+    // porch; and the crier up on his block, calling what is posted
+    if (E.night < 0.5) {
+      for (let i = 0; i < Math.min(3, 1 + offers.length); i++) E.P(420 - i * 11, 152 + (i % 2) * 3, 1, Object.assign(townsman(i + 24), { item: i === 1 ? 'sack' : i === 2 ? 'staff' : null }));
+      if (offers.length) { E.P(238, 148, 1, Object.assign(townsman(27), { face: 'up', hood: false })); if (offers.length > 2) E.P(304, 146, -1, Object.assign(townsman(28), { face: 'up', hood: false })); }
+      E.P(72, 168, -1, { tunic: '#8a6a4a', hair: '#2a1c14', item: 'sack' }); R(78, 166, 9, 6, '#b89a66'); R(78, 166, 9, 1, '#d0b47e'); R(84, 163, 8, 5, '#a88a58'); R(84, 163, 8, 1, '#c4a670'); R(77, 172, 16, 1, 'rgba(0,0,0,.18)');
+      E.P(379, 126, 1, { tunic: '#6b4a3a', hair: '#2a1c14', skin: TOWN_SKINS[2], item: 'sword' }); E.P(390, 128, -1, { tunic: '#5a6a4a', hair: '#8a5a2a', skin: TOWN_SKINS[0], item: 'staff' });
+      E.at(171, () => { R(203, 164, 16, 7, '#c9c2ae'); R(202, 163, 18, 2, '#d8d2c0'); R(203, 170, 16, 1, '#a39a84'); R(202, 171, 18, 1, 'rgba(0,0,0,.18)'); }); E.P(211, 164, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }
     // men of yours already out on a job: their packs by the road
     (G.jobs || []).slice(0, 4).forEach((J, i) => { R(520 + i * 14, 160, 9, 8, '#8a6a3a'); R(520 + i * 14, 160, 9, 2, '#a8834a'); R(523 + i * 14, 156, 3, 4, '#c23b2e'); });
     for (let i = 0; i < 4; i++) E.walker(i, 164 + (i % 2) * 10, i % 2 ? -12 : 15, townsman(i + 1));
@@ -1083,8 +1101,8 @@ const PLACE_SCENES = {
       if (E.wx.rain > 0.1) { for (let i = 0; i < 3; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(145 + i * 12 - rp * 3), 162 + (i % 2) * 2, Math.round(2 + rp * 6), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }
     // a rail at the corner of the square, where the carriers tie up their mules (your own stables are in the yard of the school)
     R(14, 150, 2, 14, '#5e4426'); R(58, 150, 2, 14, '#5e4426'); R(12, 152, 50, 2, '#7a5a34'); E.mule(30, 166, 1);
-    // the name the school has for work, on a board hung on the wall over the clerk who keeps it
-    { const rep = workRep(); R(422, 93, 1, 4, '#3a342e'); R(502, 93, 1, 4, '#3a342e'); E.sign(462, 104, `YOUR NAME FOR WORK: ${workWord(rep).toUpperCase()}`, rep >= 35); }
+    // the name the school has for work, on a board along the head of the awning of the clerk who keeps it
+    { const rep = workRep(); E.sign(463, 102, `YOUR NAME FOR WORK: ${workWord(rep).toUpperCase()}`, rep >= 35); }
     if ((G.jobs || []).length) E.sign(546, 150, `${G.jobs.length} OF YOUR OUTINGS AWAY`);
     R(572, 150, 8, 18, '#c9c2ae'); R(570, 148, 12, 3, '#d8d2c0'); R(574, 154, 4, 1, '#8a8478'); R(574, 158, 4, 1, '#8a8478');      // the milestone on the east road
     E.lamp(186, 108); E.lamp(356, 108);
