@@ -826,6 +826,8 @@ const PLACE_SCENES = {
     const { R, T } = E, t = tier(), imperial = G.won || G.fame >= FINAL_FAME, shut = arenaShut(), W = [{ c: '#7a5a34', d: '#5e4426', l: '#94703f' }, { c: '#a88f66', d: '#8f7650', l: '#c4ab7c' }, { c: '#b89b6e', d: '#a3875c', l: '#d8c08e' }, { c: '#d6ccb8', d: '#b5aa94', l: '#f0e8d6' }][Math.min(3, t)];
     E.paving(124, '#cdae78', '#bf9f6a');
     for (let y = 130; y < 190; y += 2) { const half = Math.round(36 + (y - 130) * 0.9); R(295 - half, y, half * 2, 2, 'rgba(255,244,214,.09)'); R(295 - half + 8, y, half * 2 - 16, 2, 'rgba(255,244,214,.06)'); if (y % 6 === 0) R(295 - half + ((y * 37) % (half * 2 - 6)), y, 5, 1, 'rgba(40,24,8,.12)'); }      // the way up to the gate, trodden pale by everyone who has come to the games
+    // the street along the foot of the picture: the ruts of the carts that bring the sand and the beasts, and the marks of hooves between them
+    for (let x = 0; x < 590; x += 3) { const y = 180 + Math.round(Math.sin(x / 80) * 2); if ((x * 7) % 11 < 8) { R(x, y, 3, 1, 'rgba(60,38,14,.26)'); R(x, y + 1, 3, 1, 'rgba(255,244,214,.14)'); R(x, y + 5, 3, 1, 'rgba(60,38,14,.26)'); R(x, y + 6, 3, 1, 'rgba(255,244,214,.09)'); } if (x % 21 === 0) { R(x + 2, y + 2, 2, 1, 'rgba(60,38,14,.22)'); R(x + 9, y + 3, 2, 1, 'rgba(60,38,14,.22)'); } }
     const rows = Math.min(4, 2 + t);                      // a greater arena stands taller
     if (t === 0) {                                        // the village pits: no arches, only a fence of split logs round a hole in a field
       // and over the fence, the back of the stands that go round the pit: a scaffold of poles and braces with the boards
@@ -891,6 +893,7 @@ const PLACE_SCENES = {
       for (let i = 0; i < 13; i++) { const bx = 250 + i * 7, by = (t ? 78 : 86) + Math.round(Math.sin(i / 12 * Math.PI) * 4); R(bx, by, 7, 1, '#3a2a1c'); sceneCloth(E.ctx(), bx + 1, by + 1, 5, 3 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3], sceneSwing(T, bx, E.wx.gust || 0, 0.9), by + 1); }      // (and blown out sideways from its cord when there is a wind)
       for (let i = 0; i < 12; i++) E.P(330 + i * 17 + (i % 2) * 3, 150 + (i % 3) * 8, -1, townsman(i));          // the queue
       E.P(250, 156, 1, { tunic: '#e3b04a', hair: '#2a1c14', apron: '#f1ead8', item: 'ladle' });                  // someone selling hot sausage to it
+      [[108, 162], [98, 168], [109, 174]].forEach(([x, y], i) => E.P(x, y, 1, Object.assign(townsman(i + 13), { item: i === 1 ? null : 'bag' })));      // and men with their money at the bookmakers' table
       notice('GAMES THIS WEEK', true);
     } else {
       // nobody sweeps the street or whitewashes a wall in the rain or after dark: the ladder and the pail are left where they stand. As the light
@@ -904,9 +907,36 @@ const PLACE_SCENES = {
         else if (dry && goW.k < 1) { const dn = Math.min(1, goW.k / 0.25), on = Math.max(0, (goW.k - 0.25) / 0.75); E.P(Math.round(lx + 5 + (626 - lx) * on), Math.round(144 - lh + (lh - 18) * dn), on && !goW.out ? -1 : 1, { tunic: '#c9b48a', hair: '#2a1c14', skin: TOWN_SKINS[1], item: 'bucket', moving: on > 0, walk: T * 8 }); }
         R(lx + 16, 118, 6, 6, '#7a5a34'); R(lx + 16, 118, 6, 1, '#f4f0e4'); }
       for (let i = 0; i < 3; i++) E.walker(i, 164 + i * 8, i % 2 ? -13 : 16, townsman(i + 4));
+      // who else is here in a week without games, by day and in the dry, while the place is open: a man laying a wager, two talking
+      // over the card, a hawker with his basket going up and down, more at the token seller as the games come near, and now
+      // and then a fighter brought in between two guards, along the street and up to the gate
+      if (!shut && dry && E.night < 0.5) { const near = daysToGames();
+        E.P(108, 162, 1, Object.assign(townsman(13), { item: 'bag' })); E.P(56, 158, 1, townsman(9)); E.P(67, 158, -1, townsman(10));
+        E.walker(5, 160, 9, { tunic: '#c9803a', hair: '#2a1c14', apron: '#f1ead8', item: 'basket' });
+        for (let i = 0; i < (near <= 1 ? 4 : near <= 2 ? 2 : 0); i++) E.P(445 - i * 2, 130 + i * 9, 1, townsman(i + 15));
+        const d = (T % 70) / 22 * 337; if (d < 361) { const at = q => { const e = Math.max(0, d - q); return e < 292 ? [Math.round(-30 + e), Math.round(178 - e * 10 / 292)] : [Math.round(262 + 28 * Math.min(1, (e - 292) / 45)), Math.round(168 - 35 * Math.min(1, (e - 292) / 45))]; };
+          [[0, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff' }], [12, { tunic: '#8a6a4a', hair: '#2a1c14', skin: TOWN_SKINS[2] }], [24, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff' }]].forEach(([q, o]) => { if (d - q >= 337) return; const [x, y] = at(q); E.P(x, y, 1, Object.assign(o, { moving: true, walk: T * 8 })); }); } }
       const dg = daysToGames(); notice(`${shut ? 'SHUT: ' : ''}GAMES IN ${dg} WEEK${dg === 1 ? '' : 'S'}`);
     }
     E.shade(30, 124, 530);
+    // old notices of games gone by, pasted to the wall and coming away from it: a corner of each lifts in a wind
+    for (const [x, y, c] of [[185, 100, '#a8261c'], [215, 98, '#2f6db8'], [485, 101, '#a8261c']]) { const lift = (E.wx.gust || 0) > 0.02 && Math.sin(T * 9 + x) > 0 ? 1 : 0; R(x, y, 8, 10, '#d8cfb8'); R(x, y, 8, 1, '#efe8d4'); R(x + 1, y + 2, 6, 2, c); R(x + 1, y + 5, 5, 1, '#6b573c'); R(x + 1, y + 7, 4, 1, '#6b573c'); R(x + 6 - lift, y + 8 - lift, 2 + lift, 2 + lift, shade(W.c, 0.8)); R(x + 5 - lift, y + 8 - lift, 1, 2 + lift, '#b8ab94'); }
+    // the sand of the last games, raked out through the gate and left in a heap by the wall, dark where it was bled on, with the rake leant by it
+    R(211, 124, 20, 2, 'rgba(0,0,0,.18)'); R(212, 121, 18, 4, '#c9ab74'); R(214, 119, 13, 2, '#c9ab74'); R(217, 117, 7, 2, '#d6ba84'); R(214, 119, 9, 1, '#d6ba84'); R(216, 121, 4, 2, '#7a2a1c'); R(222, 119, 3, 1, '#8a3424'); R(225, 122, 3, 1, '#7a2a1c'); R(219, 123, 2, 1, '#8a3424');
+    R(229, 103, 1, 21, '#6b4f2c'); R(227, 102, 5, 1, '#4a3520'); R(227, 103, 1, 2, '#4a3520'); R(229, 103, 1, 2, '#4a3520'); R(231, 103, 1, 2, '#4a3520');
+    // boys at the wall where there is a way to see in: a gap between two logs of the pits, the dark of an arch anywhere greater; one of them up on his toes
+    if (!shut && E.night < 0.5) { const bx = t === 0 ? 54 : 48, tip = Math.sin(T * 1.3) > 0.3 ? 1 : 0; if (t === 0) R(bx + 5, 98, 2, 26, '#1c1410');
+      const boy = (x, h, c, sk) => { R(x - 1, 124, 6, 1, 'rgba(0,0,0,.2)'); R(x, 124 - h, 4, 3, '#3a2a1c'); R(x - 1, 127 - h, 6, h - 6, c); R(x - 1, 127 - h, 1, h - 6, shade(c, 0.75)); R(x, 121, 1, 3, sk); R(x + 3, 121, 1, 3, sk); R(x - 2, 126 - h, 1, 3, sk); R(x + 5, 126 - h, 1, 3, sk); };
+      boy(bx, 13 + tip, '#8a9a5a', TOWN_SKINS[1]); boy(bx + 9, 11, '#b86a4a', TOWN_SKINS[3]); }
+    // a mule at the hitching rail by the street, its panniers on, and the trough it is watered at
+    E.at(184, () => { const mx = 506, my = 184, nod = Math.sin(T * 0.7) > 0.6 ? 1 : 0, flick = Math.sin(T * 3.1) > 0.75 ? 1 : 0, coat = '#6b5a48', dk = '#4a3c30';
+      R(496, 172, 2, 12, '#5e4426'); R(562, 172, 2, 12, '#5e4426'); R(494, 173, 72, 2, '#6b4f2c'); R(494, 173, 72, 1, '#94703f');
+      R(538, 178, 22, 6, '#a39a84'); R(538, 178, 22, 1, '#c9c2ae'); R(540, 179, 18, 2, '#5a8aa8'); R(542 + (Math.floor(T * 1.5) % 3) * 5, 179, 3, 1, '#9ac0d6'); R(538, 184, 22, 1, 'rgba(0,0,0,.2)');
+      R(mx + 3, my, 22, 2, 'rgba(0,0,0,.2)'); for (let q = 0; q < 5; q++) R(mx - 3 + q * 7, my - (q % 2), 3, 1, '#d8c070'); R(mx + 28, my - 1, 3, 2, '#4a3c24');
+      R(mx + 7, my - 6, 2, 6, coat); R(mx + 10, my - 6, 2, 6, dk); R(mx + 17, my - 6, 2, 6, dk); R(mx + 20, my - 6, 2, 6, coat); for (const q of [7, 10, 17, 20]) R(mx + q, my - 1, 2, 1, '#2a2018');
+      R(mx + 6, my - 13, 16, 7, coat); R(mx + 6, my - 13, 16, 1, dk); R(mx + 7, my - 7, 14, 1, '#8a7862'); R(mx + 22 + flick, my - 12, 1, 6, '#3a2e24');
+      R(mx + 3, my - 16 + nod, 4, 6, coat); R(mx + 5, my - 16 + nod, 2, 4, '#3a2e24'); R(mx - 1, my - 17 + nod, 5, 4, coat); R(mx - 2, my - 15 + nod, 2, 3, '#b8a890'); R(mx + 1, my - 16 + nod, 1, 1, '#1c1410'); R(mx + 3, my - 20 + nod, 1, 3, dk); R(mx + 5, my - 19 + nod, 1, 2, dk);
+      R(mx + 11, my - 15, 7, 7, '#8a6a3a'); R(mx + 11, my - 15, 7, 1, '#a8834a'); R(mx + 14, my - 8, 1, 2, '#3a2a1c'); R(mx - 2, my - 12, 1, 2, '#c9b48a'); R(mx - 2, my - 11, 3, 1, '#c9b48a'); });
     if (t >= 2) for (let x = 53; x < 540; x += 60) { if (x > 236 && x < 346) continue; const y = 124 - rows * 26 + 12, sc = imperial ? '#e8b545' : '#e8e2d2'; R(x, y + 6, 4, 10, sc); R(x + 1, y + 3, 2, 3, sc); R(x - 1, y + 16, 6, 2, imperial ? '#b6832c' : '#c9c2ae'); }      // statues in the upper arches of a great arena
     R(250, 124, 90, 3, '#b8a888'); R(250, 124, 90, 1, '#d0c4a4'); R(244, 127, 102, 3, '#a39a84'); R(244, 127, 102, 1, '#b8a888');                               // steps up to the gate
     // a brazier on its stand at either side of them: coals by day, and lit when the light goes or the games are on
