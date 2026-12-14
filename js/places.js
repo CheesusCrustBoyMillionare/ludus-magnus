@@ -1008,8 +1008,31 @@ const PLACE_SCENES = {
     const { R, T } = E;
     R(30, 46, 530, 8, '#d8d2c0'); R(30, 46, 530, 2, '#f8f4ea'); R(24, 38, 542, 8, '#c9c2ae'); E.tiles(20, 30, 550, 8);
     R(30, 54, 530, 66, '#5a4a3e'); for (let x = 40; x < 560; x += 44) R(x + 9, 60, 26, 60, '#463a30');
-    for (let x = 40; x <= 550; x += 44) E.column(x, 57, 60);
+    R(30, 54, 530, 5, 'rgba(0,0,0,.22)'); R(30, 116, 530, 4, '#3a3028');      // the shade under the eaves, and the floor of the walk behind the columns
+    // what is in the bays of the colonnade, back in its shade: the magistrate's door under his colours, a niche behind the
+    // statue, the money-changer at his bench, a stair up, a rack of rolls, the doors of the Guild and of the temple under
+    // theirs, and a scribe at his desk in the last
+    { const door = (x, trim) => { R(x, 86, 18, 34, '#2a2018'); R(x + 1, 88, 8, 32, '#5e4426'); R(x + 9, 88, 8, 32, '#52391f'); R(x + 1, 88, 16, 1, '#7a5a34'); R(x + 8, 102, 1, 2, '#c9a21e'); R(x + 10, 102, 1, 2, '#c9a21e'); R(x - 1, 84, 20, 2, trim); for (let q = 0; q < 2; q++) { R(x + 2, 92 + q * 13, 5, 9, 'rgba(0,0,0,.18)'); R(x + 11, 92 + q * 13, 5, 9, 'rgba(0,0,0,.18)'); } };
+      door(53, '#7a2a8a'); door(449, '#c9a21e'); door(493, '#d8d2c0');
+      R(96, 64, 20, 56, '#6a5a4c'); R(98, 62, 16, 2, '#6a5a4c'); R(101, 60, 10, 2, '#6a5a4c'); R(96, 64, 1, 56, '#52443a');
+      R(140, 64, 20, 14, '#2a2018'); for (let q = 0; q < 4; q++) R(140, 66 + q * 3, 20, 1, '#5e4426'); R(139, 78, 22, 1, '#7a5a34');      // (a shuttered window over the bench)
+      E.P(150, 117, 1, { tunic: '#6a7a4a', hair: '#8a8a8a' });
+      E.at(119, () => { R(138, 106, 24, 13, '#6b4f2c'); R(137, 105, 26, 2, '#94703f'); for (let q = 0; q < 3; q++) R(141 + q * 3, 103 - (q % 2), 2, 2 + (q % 2), '#e8b545'); R(155, 98, 1, 7, '#8d9094'); R(151, 98, 9, 1, '#8d9094'); R(151, 99, 1, 2, '#8d9094'); R(159, 99, 1, 2, '#8d9094'); R(150, 101, 3, 1, '#c9a21e'); R(158, 101, 3, 1, '#c9a21e'); });
+      R(372, 84, 11, 36, '#2a2018'); for (let q = 0; q < 5; q++) { R(372, 116 - q * 5, 11 - q * 2, 5, '#6a5a4c'); R(372, 116 - q * 5, 11 - q * 2, 1, '#8a7a68'); }
+      for (const x0 of [402, 534]) { R(x0, 62, 24, 26, '#4a3520'); for (let q = 0; q < 3; q++) for (let p = 0; p < 4; p++) { R(x0 + 1 + p * 6, 63 + q * 8, 5, 7, '#2a2018'); if ((p + q * 3 + x0) % 4) { R(x0 + 2 + p * 6, 66 + q * 8, 3, 3, '#e8dcc0'); R(x0 + 3 + p * 6, 67 + q * 8, 1, 1, '#a02d22'); } } }
+      R(404, 112, 20, 2, '#7a5a34'); R(406, 114, 2, 6, '#5e4426'); R(420, 114, 2, 6, '#5e4426');      // (a bench under the rack)
+      E.P(541, 117, 1, { tunic: '#e8dcc0', hair: '#2a1c14', item: 'scroll' }); E.at(119, () => { R(546, 104, 12, 2, '#94703f'); R(547, 106, 10, 13, '#6b4f2c'); R(548, 102, 7, 2, '#f1ead8'); R(556, 100, 1, 4, '#3a2a1c'); });
+      E.P(124, 123, 1, townsman(21)); }      // (and somebody with money to change, waiting on the step)
+    for (let x = 40; x <= 550; x += 44) if (x !== 172 && x !== 348) E.column(x, 57, 60);
     E.paving(120, '#d8c9a8', '#c4b490');
+    // the porch in the middle of it, over the board: two columns taller and thicker than the rest, standing forward on a
+    // step, with the name of the place cut in the frieze they carry and a gable over that, joined to the roof
+    R(184, 49, 174, 9, '#3a3028'); R(158, 120, 226, 2, '#e8e2d2'); R(154, 122, 234, 2, '#d8cdb6');
+    for (const x of [172, 358]) { R(x, 52, 12, 68, '#e8e2d2'); R(x, 52, 3, 68, '#f8f4ea'); R(x + 9, 52, 3, 68, '#c9c2ae'); R(x + 5, 52, 1, 68, '#d8d2c0'); R(x - 2, 49, 16, 3, '#f8f4ea'); R(x - 1, 52, 14, 1, '#c9c2ae'); R(x - 2, 117, 16, 3, '#d8d2c0'); R(x - 3, 119, 18, 2, '#c9c2ae'); }
+    R(164, 30, 214, 3, '#f8f4ea'); R(166, 33, 210, 12, '#e8e2d2'); R(166, 44, 210, 1, '#c9c2ae'); R(164, 45, 214, 4, '#d8d2c0'); R(164, 45, 214, 1, '#f8f4ea'); for (const x of [170, 178, 358, 366]) { R(x, 35, 1, 8, '#c9c2ae'); R(x + 2, 35, 1, 8, '#c9c2ae'); R(x + 4, 35, 1, 8, '#c9c2ae'); }
+    provText(E.ctx(), 'THE FORUM', 271 - Math.round(provTextW('THE FORUM') / 2), 35, '#8f866f');
+    for (let i = 0; i < 10; i++) { const x0 = 166 + i * 10, y = 28 - i * 2, w = 210 - i * 20; R(x0, y, w, 2, i % 2 ? '#e8e2d2' : '#ddd6c4'); if (w > 28) R(x0 + 14, y, w - 28, 2, i % 2 ? '#c9c2ae' : '#c2baa6'); R(x0, y, 10, 1, '#c0553a'); R(x0 + w - 10, y, 10, 1, '#c0553a'); }
+    R(265, 16, 12, 6, '#e8b545'); R(267, 18, 8, 2, '#b6832c'); R(269, 5, 4, 5, '#e8b545'); R(270, 3, 2, 2, '#e8b545');
     // the board of work: planks in a frame on two stout posts, under a little roof of tiles, with how much is posted painted
     // along its head (in gold when one of the offers asks for you by name)
     const offers = (G.contracts || []).slice(0, 8), SEAL = { magistrate: '#7a2a8a', guild: '#c9a21e', temple: '#f1ead8' };
@@ -1049,9 +1072,7 @@ const PLACE_SCENES = {
       const sw = sceneSwing(T, x, E.wx.gust || 0, 0.3), C = (x2, y2, w2, h2, c2) => sceneCloth(E.ctx(), x2, y2, w2, h2, c2, sw, 63);      // (heavy cloth, as on the arena: in a wind its foot swings out)
       R(x, 62, 16, 1, '#5a4326'); C(x + 1, 63, 14, 24 + w, col); C(x + 1, 63, 14, 2, shade(col, 1.25)); C(x + 6, 72, 4, 4, '#e8b545'); C(x + 1, 86 + w, 5, 3, col); C(x + 10, 86 + w, 5, 3, col);
     });
-    for (let i = 0; i < 5; i++) { const px = 120 + i * 78; R(px, 28, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(px + 2, 27, 1, 1, '#6f7780'); }      // pigeons along the roof
-    // a pediment over the middle of the colonnade
-    for (let i = 0; i < 6; i++) R(226 + i * 8, 28 - (i + 1) * 3, 92 - i * 16, 3, i % 2 ? '#e8e2d2' : '#ddd6c4'); R(266, 16, 12, 6, '#e8b545'); R(268, 18, 8, 2, '#b6832c');
+    for (let i = 0; i < 5; i++) { const px = 120 + i * 78, on = Math.min(px, 542 - px) - 166, py = on < 0 ? 28 : 26 - Math.min(9, Math.floor(on / 10)) * 2; R(px, py, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(px + 2, py - 1, 1, 1, '#6f7780'); }      // pigeons along the roof, and up the slope of the gable
     // the fountain
     R(136, 160, 44, 10, '#b8ab94'); R(134, 158, 48, 3, '#d8cdb6'); R(139, 161, 38, 5, '#4f8fb8'); R(156, 146, 4, 14, '#c9c2ae'); R(153, 144, 10, 3, '#d8d2c0');
     // In winter it is frozen, as it is on the map of the town: ice in the basin, and ice hanging where the water ran.
