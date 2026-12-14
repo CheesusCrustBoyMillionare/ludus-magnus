@@ -786,7 +786,7 @@ const PLACE_SCENES = {
     R(488, 126, 60, 18, '#7a5a34'); R(488, 126, 60, 2, '#94703f'); for (let x = 494; x < 548; x += 8) R(x, 128, 1, 16, '#5e4426');
     for (let i = 0; i < spare; i++) { R(494 + i * 6, 116 - (i % 2) * 3, 2, 10, i % 3 ? '#c1c7cc' : '#b98a34'); R(493 + i * 6, 125 - (i % 2) * 3, 4, 1, '#6b4526'); }
     if (spare) E.sign(518, 140, `YOUR RACKS: ${G.armoury.length}`);      // (its name on the front of it, under the pieces and not over them)
-    E.ctx().globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) R(14 + i * 14, 141 + i, 264 - i * 38, 13 - i, `rgba(255,150,60,${(0.045 * flick).toFixed(3)})`); E.ctx().globalCompositeOperation = 'source-over';      // firelight across the floor, moving as the fire moves
+    { const c = E.ctx(); c.save(); c.beginPath(); c.rect(0, 140, 590, 50); c.clip(); c.translate(124, 140); c.scale(1, 0.22); sceneGlow(c, 0, 0, 200, '255,150,60', 0.3 * flick); c.restore(); }      // firelight across the floor, moving as the fire moves: brightest at the foot of the hearth, and dying away along the boards and toward the front of them
     // beams, posts and what hangs from them
     R(0, 0, 590, 6, '#241a14'); R(0, 6, 590, 1, '#3a2a1c'); E.at(140, () => { for (const x of [182, 288]) { R(x, 6, 5, 134, '#3a2a1c'); R(x, 6, 1, 134, '#55402a'); R(x - 4, 6, 13, 4, '#3a2a1c'); } });      // (the posts behind whoever is at work in front of them)
     for (let i = 0; i < 3; i++) { const hx = 204 + i * 26, hy = 62 + (i % 2) * 6; R(hx, hy, 2, 9, '#7d8288'); R(hx + 8, hy, 2, 9, '#7d8288'); R(hx, hy, 10, 2, '#8d9094'); R(hx + 4, hy - 4, 2, 4, '#6b4f2c'); }      // horseshoes
