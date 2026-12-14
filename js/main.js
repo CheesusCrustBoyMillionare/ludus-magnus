@@ -314,7 +314,7 @@ const TUTORIAL = [
     text: 'This bar shows the week, your money and your fame, and holds the <b>End week</b> button. Rest the mouse on anything, here or anywhere, and I will say what it is.' },
   { target: '#yard',
     text: 'This picture is the place you are in: for now, your school. When you go into another building, it shows the inside of that one.' },
-  { town: true, target: '#outbar .leave',
+  { town: true, target: '#yardOut .leave',
     text: 'The town is outside: <b>Leave</b> walks you out into the street, and the map of it. On the map you are the man with the gold mark over his head, and you walk about it to reach each building.' },
   { tab: 'ludus', target: '.lrow .acts', until: () => G.roster.some(g => g.activity !== 'rest'),
     text: 'These are your fighters. Each trains one skill a week, or rests. <b>Set one of them to train</b> with these small buttons on his row: strength, agility or skill.' },
@@ -555,7 +555,7 @@ function renderTutor() {
     const targets = s.target && !away ? [...document.querySelectorAll(s.target)] : [];
     targets.forEach(x => x.classList.add('tut-glow'));
     if (fresh && targets[0] && targets[0].scrollIntoView) targets[0].scrollIntoView({ block: 'nearest' });
-    ui.tutAim = { sel: door ? '#outbar .leave' : s.target || null, town: !!door || !!s.town, side: s.side };      // what is lit, and what the bubble's tail is to: the thing itself, or the town (and himself in it) when he speaks of that or is taking you somewhere in it
+    ui.tutAim = { sel: door ? '#yardOut .leave' : s.target || null, town: !!door || !!s.town, side: s.side };      // what is lit, and what the bubble's tail is to: the thing itself, or the town (and himself in it) when he speaks of that or is taking you somewhere in it
     ui.wayTo = door;                                                                                  // a gold frame round that door, and an arrow over it
     tutorPlace();
     return;
@@ -857,8 +857,8 @@ function setVol(kind, v, from) {
 
 // The screens are reached on foot (see village.js), and one picture at a time stands over the screen, as wide as the
 // window, the way the picture of a place of the province does: the map of the town while he is in the street, and the
-// picture of the place once he has gone in at its door (the 'street' class: see style.css). Leave, in the bar
-// beside it (#outbar: over the bar's other buttons, so that none of the picture is under it), is the way out of it, since there is no map of the town beside it to click: into the street from a
+// picture of the place once he has gone in at its door (the 'street' class: see style.css). Leave, in the bottom right
+// corner of the picture (#yardOut: see sceneOutSet), is the way out of it, since there is no map of the town beside it to click: into the street from a
 // place in the town, and from one outside the walls down out of the foot of the picture (GUEST_OFF, in places.js)
 // onto the map of the province before it. (W A S D walks out too.)
 // sceneFit is asked at every frame of the map (villageFrame), since he comes out into the street without the page
@@ -868,14 +868,34 @@ function sceneFit() {
   if (app.classList.contains('street') !== (!G.field && !vil.inside && !vil.out)) renderTabs();
 }
 function renderTabs() {
-  const app = $('#app'), bar = $('#outbar');
+  const app = $('#app');
   const street = !!(G && !G.field && typeof vil !== 'undefined' && !vil.inside && !vil.out), out = !street && typeof vil !== 'undefined' && !!vil.out;
   app.classList.toggle('street', street);
-  if (!bar) return;
   const h = street || (G && G.field) ? '' : `<button class="leave" data-act="goto" data-v="${out ? 'gate' : 'street'}"${tip(out ? `Walks out of ${outPlace(vil.out).what} by the foot of the picture, onto the map of the province: the other places outside the walls and the town gate are a click away from there. W A S D does the same.` : 'Walks out into the street, where the map of the town is: every other place is a click away from there. W A S D does the same.')}>Leave</button>`;
-  if (bar.dataset.h !== h) { bar.innerHTML = h; bar.dataset.h = h; }
-  bar.hidden = !h;
+  sceneOutSet('yardOut', h);
 }
+// The way out of a scene is a button in the bottom right corner of its picture, and it is the same in every one of
+// them: over the yard's canvas for a place of the town, the school and what is outside the walls (#yardOut, which
+// renderTabs fills), and over the land's for a landmark or the inside of a lair, a camp or a ruin (#landOut, which
+// landPaintPanel fills). The pictures are laid out differently in a wide window and in a narrow one, so the button
+// is put there by measuring the picture (sceneOutPlace): whenever it is filled, and whenever a picture changes its size.
+function sceneOutSet(id, h) {
+  const b = document.getElementById(id); if (!b) return;
+  if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h; }
+  b.hidden = !h; sceneOutPlace();
+}
+function sceneOutPlace() {
+  for (const [id, of] of [['yardOut', 'yard'], ['landOut', 'landCanvas']]) {
+    const b = document.getElementById(id), cv = document.getElementById(of); if (!b || !cv || b.hidden) continue;
+    if (typeof ResizeObserver === 'function' && !cv._outSeen) { cv._outSeen = true; new ResizeObserver(sceneOutPlace).observe(cv); }
+    const r = cv.getBoundingClientRect(), p = b.offsetParent;
+    if (!p || r.width < 40) { b.style.visibility = 'hidden'; continue; }      // (no picture on the screen: no button over it)
+    const free = p === document.body && getComputedStyle(p).position === 'static', q = p.getBoundingClientRect();
+    const ox = free ? -window.scrollX : q.left + p.clientLeft - p.scrollLeft, oy = free ? -window.scrollY : q.top + p.clientTop - p.scrollTop, gap = r.width < 500 ? 3 : 7;
+    b.style.left = Math.round(r.right - ox - b.offsetWidth - gap) + 'px'; b.style.top = Math.round(r.bottom - oy - b.offsetHeight - gap) + 'px'; b.style.visibility = '';
+  }
+}
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', sceneOutPlace);
 // Called by the village when the lanista steps onto a doorstep.
 function villageEnter(key) { if (ui.tab === key) return; ui.tab = key; SFX.ui('door'); render(); }
 // The screens of the arena, the temple, the record house and the tavern are to be had only in them. Wherever else he
@@ -4126,7 +4146,7 @@ document.addEventListener('keydown', e => {
   if (villageKey(e, true)) { e.preventDefault(); return; }
   if (held) return;
   if (k === 'h' || k === 'F1') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.help(); return; }
-  if (G.field) { if (k === 'q') { e.preventDefault(); ACTIONS.quests(); } else if (k === 'e') press($('#camp [data-act=makecamp]')); else if (k === 'f') press($('#wilds [data-act=landuse]')); else if (k === 'v') press($('#camp [data-act=landenter]')); else if (prov.scene && /^[1-9]$/.test(k)) press(document.querySelectorAll('#landPanel [data-act=evopt]')[+k - 1]); else if (prov.scene && (k === 'Enter' || k === ' ') && at.tagName !== 'BUTTON') press($('#landPanel [data-act=landcont]')); else if (prov.scene && k === 'Escape') press($('#landPanel [data-act=landleave]')); else if (k === 'm') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.bigmap(); } else if (k === 'r') { e.preventDefault(); SFX.ui('tick'); ACTIONS.wildgo('home'); } else if (k === 'Escape' && prov.big) ACTIONS.bigmap(); return; }           // out in the country, E makes camp
+  if (G.field) { if (k === 'q') { e.preventDefault(); ACTIONS.quests(); } else if (k === 'e') press($('#camp [data-act=makecamp]')); else if (k === 'f') press($('#wilds [data-act=landuse]')); else if (k === 'v') press($('#camp [data-act=landenter]')); else if (prov.scene && /^[1-9]$/.test(k)) press(document.querySelectorAll('#landPanel [data-act=evopt]')[+k - 1]); else if (prov.scene && (k === 'Enter' || k === ' ') && at.tagName !== 'BUTTON') press($('#landPanel [data-act=landcont]')); else if (prov.scene && k === 'Escape') press($('#landOut [data-act=landleave]')); else if (k === 'm') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.bigmap(); } else if (k === 'r') { e.preventDefault(); SFX.ui('tick'); ACTIONS.wildgo('home'); } else if (k === 'Escape' && prov.big) ACTIONS.bigmap(); return; }           // out in the country, E makes camp
   if (k === 'e') return press($('[data-act=endday]'));
   if (k === 'g') return press($('[data-act=skipdays]'));
   if (k === 'ArrowUp' || k === 'ArrowDown') {

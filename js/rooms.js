@@ -159,9 +159,15 @@ function roomPanelHtml() {
       <div class="lfoot"><span>Your purse: <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> denarii</span><span>Keys 1&ndash;${E.opts.length} answer</span></div></div>`;
   }
   const deep = P ? placeDeep(P) : 0, where = !P ? '' : !deep ? 'You stand at the way in. Every step inside takes a week.' : `${deep} ${deep === 1 ? 'room' : 'rooms'} in: ${weeksOf(placeWayOut(P))} back to open country.`;
-  const out = !asked || V.out < 0 ? '' : V.at === 0 ? `<button class="mini" data-act="landleave"${tip('Back to the map of the province. It costs nothing to have looked.')}>Leave it for now<span class="key">Esc</span></button>`
-    : `<button class="mini" data-act="landspot" data-v="leave"${tip('The column walks out the way it came. It takes the weeks it says, and the place is dealt again behind you.')}>${V.outName}</button>`;
-  return `<div class="lhead"><div class="lt"><b>${V ? V.name : ''}</b><small>${where}</small></div>${out}</div><div class="rbody">${sc.chart || ''}${story}</div>`;
+  return `<div class="lhead"><div class="lt"><b>${V ? V.name : ''}</b><small>${where}</small></div></div><div class="rbody">${sc.chart || ''}${story}</div>`;
+}
+// The way out of the room, for the bottom right corner of its picture (landOutHtml, in lands.js): while the room is
+// asking and lets the column go. At the way in it costs nothing; further in, the column walks out the way it came.
+function roomOutHtml() {
+  const sc = landOn(), V = roomView(), pe = G.pendingEvent, asked = !!pe && pe.id === 'wPlace' && !!V && V.live && !sc.told;
+  if (!asked || V.out < 0) return '';
+  return V.at === 0 ? `<button class="leave" data-act="landleave"${tip('Back to the map of the province. It costs nothing to have looked.')}>Leave<span class="key">Esc</span></button>`
+    : `<button class="leave" data-act="landspot" data-v="leave"${tip('The column walks out the way it came. It takes the weeks it says, and the place is dealt again behind you.')}>${V.outName}</button>`;
 }
 
 // ---------- what the pictures share ----------

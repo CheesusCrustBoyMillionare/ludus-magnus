@@ -143,11 +143,19 @@ function landPanelHtml() {
         ${st.why && !u.off ? `<small class="hwhy">${st.why}</small>` : ''}</div>` : ''}
       ${things.length ? `<div class="lspots"><span class="gl">Here</span>${things.map(s => `<button class="mini ${s.go ? 'primary' : ''}" data-act="landspot" data-v="${s.id}">${s.name}</button>`).join('')}</div>` : ''}</div>`;
   }
-  return `<div class="lhead"><div class="lt"><b>${n}</b><small>${lore}</small></div><button class="mini" data-act="landleave" ${staged ? 'disabled' : ''}${tip(staged ? 'This must be answered first.' : 'Back to the map of the province, with the column standing where it stood.')}>Back to the road<span class="key">Esc</span></button></div>${body}`;
+  return `<div class="lhead"><div class="lt"><b>${n}</b><small>${lore}</small></div></div>${body}`;
+}
+// The way out, for the bottom right corner of the picture (sceneOutSet, in main.js): back to the road from a landmark,
+// once whatever is being asked there has been answered; and from the inside of a place, what its room allows (roomOutHtml).
+function landOutHtml() {
+  if (roomOn()) return roomOutHtml();
+  const pe = G.pendingEvent, staged = !!pe && landShows(pe) && !!EVENTS[pe.id];
+  return `<button class="leave" data-act="landleave" ${staged ? 'disabled' : ''}${tip(staged ? 'This must be answered first.' : 'Back to the road: the map of the province, with the column standing where it stood.')}>Leave<span class="key">Esc</span></button>`;
 }
 function landPaintPanel() {
   const el = document.getElementById('landPanel'); if (!el || !landOn()) return;
   el.innerHTML = landPanelHtml();
+  if (typeof sceneOutSet === 'function') sceneOutSet('landOut', landOutHtml());
   if (typeof paintEventArt === 'function') paintEventArt();
 }
 // Called whenever the province is laid out afresh (renderWilds, in province.js).
