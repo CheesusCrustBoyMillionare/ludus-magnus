@@ -417,6 +417,13 @@ function vilBreath(ctx, x, y, o) {
   ctx.globalAlpha = was;
 }
 
+// The bars of the market's pen, and the gate in the middle of them: painted on the map of the town (villageLayer), and
+// again over whoever is shut in it that week (drawVillage).
+function vilPenBars(R, x, y) {
+  for (let xx = x; xx < x + 24; xx += 3) R(xx, y, 1, 12, '#8a6a3a');
+  R(x, y, 24, 1, '#6b4f2c'); R(x, y + 5, 24, 1, '#6b4f2c'); R(x, y + 11, 24, 1, '#6b4f2c'); R(x + 9, y, 1, 12, '#5e4426'); R(x + 15, y, 1, 12, '#5e4426'); R(x + 14, y + 6, 1, 2, '#c1c7cc');
+}
+
 // Everything that does not move, drawn once.
 function villageLayer() {
   // What you have built shows on the map, so the map is painted again whenever a level changes.
@@ -534,7 +541,7 @@ function villageLayer() {
   const shadow = p => { R(p.x + 3, p.y + p.h, p.w, 4, 'rgba(0,0,0,.22)'); R(p.x + p.w, p.y + 5, 3, p.h - 1, 'rgba(0,0,0,.2)'); R(p.x + 5, p.y + p.h + 4, p.w - 2, 1, 'rgba(0,0,0,.1)'); };
   for (const p of PLACES) {
     const { x, y, w, h } = p;
-    shadow(p);
+    if (p.kind !== 'market') shadow(p);      // (the market is open ground, and throws no shade but that of what stands on it)
     if (p.kind === 'villa') {                 // your own house: tiled, with an open court and a garden in it
       tiles(x, y, w, 30, '#b5522e'); R(x + 26, y + 8, 26, 14, '#5a2a18'); R(x + 27, y + 9, 24, 12, '#6f9a4a'); R(x + 36, y + 13, 6, 4, '#6fb0d0'); R(x + 30, y + 11, 2, 2, '#3f6a2a'); R(x + 46, y + 17, 2, 2, '#3f6a2a');
       wall(x + 2, y + 30, w - 4, 16, '#ead9b4'); for (const cx of [x + 8, x + 18, x + w - 21, x + w - 11]) win(cx, y + 35);
@@ -575,11 +582,37 @@ function villageLayer() {
       // the infirmary: a stretch of the front whitewashed, under a green cross, wider as it is improved, with a door of its own
       if (il >= 1) { const iw = 9 + il * 4; R(x + 2, wy, iw, wh, '#f6f1e4'); R(x + 2, wy, iw, 1, '#cfc8b4'); R(x + 2 + iw, wy, 1, wh, '#b8ab94'); R(x + 2, wy + wh - 2, iw, 2, '#ddd6c2'); const cxx = x + 2 + Math.floor(iw / 2); R(cxx, wy + 2, 1, 5, '#3f8a3a'); R(cxx - 2, wy + 4, 5, 1, '#3f8a3a'); if (il >= 2) { R(cxx - 2, y + 40, 4, 8, '#3a2416'); R(cxx - 3, y + 39, 6, 1, '#5a4326'); } if (il >= 3) { R(x + 1, wy - 2, iw + 2, 2, '#c2552e'); R(x + 1, wy - 2, iw + 2, 1, '#de7652'); } }
       R(x + w - 6, y + 22, 1, 11, '#5a4326'); R(x + w - 5, y + 22, 6, 4, '#a02d22'); R(x + w - 5, y + 22, 6, 1, '#c8483a');
-    } else if (p.kind === 'market') {         // a boarded platform and three striped awnings
-      R(x, y + 8, w, h - 8, '#8a6a3a'); for (let yy = y + 11; yy < y + h; yy += 4) R(x, yy, w, 1, '#77592e'); R(x, y + h - 2, w, 2, '#5f4622');
-      [['#b93a2e', 2], ['#2f6db8', 35], ['#c9a21e', 68]].forEach(([c, ox]) => { for (let i = 0; i < 28; i += 4) { R(x + ox + i, y, 2, 14, c); R(x + ox + i + 2, y, 2, 14, '#efe6cf'); } R(x + ox, y + 13, 28, 2, shade(c, 0.7)); R(x + ox, y + 15, 1, 12, '#5a4326'); R(x + ox + 27, y + 15, 1, 12, '#5a4326'); R(x + ox + 4, y + 20, 20, 5, '#a8834a'); R(x + ox + 6, y + 18, 4, 2, '#d9642e'); R(x + ox + 13, y + 18, 4, 2, '#7fae4a'); R(x + ox + 19, y + 18, 3, 2, '#e8d27a'); });
-      for (const ox of [2, 35, 68]) mark(x + ox, y, 28, 13, 3);
-      R(x + 6, y + 33, 7, 7, '#a8834a'); R(x + 6, y + 33, 7, 1, '#c9a25a'); R(x + w - 16, y + 32, 9, 8, '#a8834a'); R(x + w - 16, y + 32, 9, 1, '#c9a25a'); R(p.dx - 6, y + h - 6, 12, 6, '#6b5028'); R(p.dx - 5, y + h, 10, 2, '#b8a888');
+    } else if (p.kind === 'market') {         // the market: the dealer's block under its awning, the potter's stall, the fruit seller's barrow, and the pen
+      // its ground: trodden earth inside a fence of boards, flagged before the block
+      R(x, y + 6, w, 4, '#7a5a34'); R(x, y + 6, w, 1, '#94703f'); for (let xx = x + 2; xx < x + w; xx += 5) R(xx, y + 7, 1, 3, '#5e4426');
+      R(x, y + 10, w, h - 10, '#c9aa74'); for (let i = 0; i < 90; i++) R(x + rnd(i + 2100, w - 2), y + 10 + rnd(i + 2200, h - 11), 2, 1, i % 2 ? '#bb9c66' : '#d6ba86');
+      for (let yy = y + 29; yy < y + h - 1; yy += 5) for (let xx = x + 24 + (((yy - y - 29) / 5) % 2 ? 0 : 4); xx < x + 72; xx += 8) R(xx, yy, Math.min(7, x + 72 - xx), 4, (xx + yy) % 3 ? '#c9c3ae' : '#b9b29c');
+      const awning = (ax, aw, c) => { for (let i = 0; i < aw; i += 4) { R(ax + i, y, 2, 12, c); R(ax + i + 2, y, 2, 12, '#efe6cf'); } R(ax, y, aw, 1, 'rgba(255,255,255,.25)'); R(ax, y + 11, aw, 2, shade(c, 0.7)); mark(ax, y, aw, 11, 3); };
+      // the potter's stall: his pots in a row along the counter
+      awning(x + 1, 24, '#2f6db8'); R(x + 2, y + 13, 1, 10, '#5a4326'); R(x + 23, y + 13, 1, 10, '#5a4326'); R(x + 3, y + 13, 20, 3, 'rgba(0,0,0,.22)');
+      R(x + 3, y + 18, 20, 5, '#a8834a'); R(x + 3, y + 18, 20, 1, '#c9a25a'); R(x + 4, y + 23, 22, 2, 'rgba(0,0,0,.18)');
+      for (let q = 0; q < 5; q++) { const jx = x + 4 + q * 4; R(jx, y + 15, 3, 3, q % 2 ? '#c06a3a' : '#a8522a'); R(jx + 1, y + 14, 1, 1, '#7a3a1c'); R(jx, y + 15, 1, 1, '#d88a5a'); }
+      // the block: dressed stone, long enough for four men and the dealer, under his awning, with two steps down the front of it
+      awning(x + 28, 40, '#b93a2e');
+      R(x + 28, y + 13, 40, 17, '#cfc8b2'); for (let xx = x + 36; xx < x + 68; xx += 8) R(xx, y + 13, 1, 17, '#bdb6a0'); R(x + 28, y + 21, 40, 1, '#bdb6a0'); R(x + 28, y + 13, 40, 5, 'rgba(0,0,0,.2)');
+      R(x + 29, y + 13, 1, 11, '#5a4326'); R(x + 66, y + 13, 1, 11, '#5a4326');
+      R(x + 28, y + 30, 40, 5, '#a39d8a'); R(x + 28, y + 30, 40, 1, '#e4dcc8'); R(x + 28, y + 34, 40, 1, '#8f8872'); for (let xx = x + 33; xx < x + 68; xx += 10) R(xx, y + 31, 1, 3, '#8f8872');
+      R(x + 31, y + 35, 40, 2, 'rgba(0,0,0,.2)'); R(p.dx - 6, y + 32, 12, 3, '#b5ae9a'); R(p.dx - 6, y + 32, 12, 1, '#e4dcc8'); R(p.dx - 7, y + 35, 14, 2, '#b5ae9a'); R(p.dx - 7, y + 35, 14, 1, '#d8d2bf');
+      // the pen: a cage of timber under a roof of boards, with straw on its floor (who is in it is painted as the week has it: drawVillage)
+      R(x + 71, y + 3, 26, 9, '#7a5a34'); for (let xx = x + 75; xx < x + 97; xx += 5) R(xx, y + 3, 1, 9, '#5e4426'); R(x + 71, y + 3, 26, 1, '#94703f'); R(x + 71, y + 11, 26, 1, '#4a3520'); mark(x + 71, y + 3, 26, 9, 1);
+      R(x + 72, y + 12, 24, 12, '#2a1c14'); R(x + 72, y + 21, 24, 3, '#7a6a3a'); for (let q = 0; q < 6; q++) R(x + 73 + q * 4 + (q % 2), y + 22, 2, 1, '#d8c070'); vilPenBars(R, x + 72, y + 12);
+      R(x + 74, y + 24, 24, 2, 'rgba(0,0,0,.2)');
+      // the fruit seller's barrow, heaped (she stands behind it by day)
+      foot = y + 42; R(x + 3, y + 35, 15, 4, '#8a6a3a'); R(x + 3, y + 35, 15, 1, '#a8834a'); R(x + 5, y + 38, 3, 3, '#3a2a1c'); R(x + 6, y + 39, 1, 1, '#6b4f2c'); R(x + 18, y + 36, 4, 1, '#5a4326'); R(x + 15, y + 39, 1, 2, '#5a4326');
+      for (let q = 0; q < 7; q++) R(x + 4 + q * 2, y + 33 - (q % 3 === 1 ? 1 : 0), 2, 2, ['#c23b2e', '#e3b04a', '#6f9a3a', '#d9642e'][q % 4]); foot = 0;
+      R(x + 4, y + 41, 16, 1, 'rgba(0,0,0,.18)');
+      // crates of what has come in, and the brazier by the steps, which is lit when the light goes (drawVillage)
+      foot = y + 42; R(x + 70, y + 33, 9, 8, '#a8834a'); R(x + 70, y + 33, 9, 1, '#c9a25a'); R(x + 70, y + 37, 9, 1, '#8a6a3a'); R(x + 74, y + 33, 1, 8, '#8a6a3a'); R(x + 80, y + 36, 6, 5, '#9a7a44'); R(x + 80, y + 36, 6, 1, '#c9a25a'); foot = 0;
+      R(x + 72, y + 41, 16, 1, 'rgba(0,0,0,.18)');
+      foot = y + 43; R(x + 58, y + 37, 5, 2, '#4a423a'); R(x + 58, y + 37, 5, 1, '#6a6058'); R(x + 59, y + 39, 1, 3, '#3a342e'); R(x + 61, y + 39, 1, 3, '#3a342e'); R(x + 58, y + 36, 5, 1, '#7a2414'); foot = 0;
+      // the rail along the street, and the step at the way in through it
+      foot = y + h + 1; for (const [f0, f1] of [[x, p.dx - 9], [p.dx + 9, x + w]]) { R(f0, y + h - 4, f1 - f0, 1, '#7a5a34'); for (let xx = f0; xx < f1 - 1; xx += 6) R(xx, y + h - 6, 1, 6, '#5e4426'); R(f1 - 1, y + h - 6, 1, 6, '#5e4426'); } foot = 0;
+      R(p.dx - 5, y + h, 10, 2, '#b8a888');
     } else if (p.kind === 'forge') {          // the forge, as good as you have made it
       if (SM === 0) { tiles(x, y, w, 28, '#8a6a3a'); for (let q = 0; q < 50; q++) R(x + 1 + rnd(q + 700, w - 3), y + 1 + rnd(q + 760, 26), 1, 2, q % 2 ? '#b8964e' : '#6b4f2c'); }      // wooden shingles and straw
       else tiles(x, y, w, 28, SM >= 3 ? '#4f4a58' : '#5d5864');
@@ -596,13 +629,36 @@ function villageLayer() {
       if (SM >= 1) { R(x + w - 9, y + 30, 1, 3, '#3a2a1c'); R(x + w - 11, y + 33, 5, 4, SM >= 3 ? '#e8b545' : '#8a8478'); R(x + w - 10, y + 34, 3, 2, '#3a2a1c'); }      // his sign: iron, then gold
       if (SM >= 2) { R(x + 22, y + 36, 1, 10, '#5e4426'); R(x + 30, y + 36, 1, 10, '#5e4426'); R(x + 22, y + 37, 9, 1, '#7a5a2a'); for (let q = 0; q < 3; q++) R(x + 24 + q * 2, y + 33, 1, 9, '#c1c7cc'); }      // a rack of blades for sale
       if (SM >= 4) { for (const qx of [p.dx - 11, p.dx + 9]) { R(qx, y + 30, 2, 16, '#f4ecd8'); R(qx + 1, y + 30, 1, 16, '#d8d0bc'); R(qx - 1, y + 29, 4, 1, '#fbf6ea'); } for (const qx of [x + 4, x + w - 8]) { R(qx, y + 29, 4, 9, '#a8261c'); R(qx, y + 29, 4, 1, '#e8b545'); R(qx + 1, y + 32, 2, 2, '#e8b545'); } }      // columns by the door and the emperor's colours
-    } else if (p.kind === 'forum') {          // an open colonnade where notices are posted
-      R(x, y, w, h, '#c9c2ad'); for (let yy = y + 2; yy < y + h; yy += 7) for (let xx = x + ((yy - y) % 14 ? 2 : 6); xx < x + w - 6; xx += 10) R(xx, yy, 9, 6, '#d6d0bd');
-      R(x, y, w, 9, '#b5522e'); for (let xx = x + 3; xx < x + w; xx += 6) R(xx, y, 1, 9, '#a04628'); R(x, y + 8, w, 1, '#6f2e1a'); R(x, y, w, 1, '#d0673c'); mark(x, y, w, 8, 1);
-      for (let cx = x + 4; cx < x + w - 4; cx += 13) { R(cx, y + 9, 4, 12, '#f1ecdc'); R(cx, y + 9, 1, 12, '#d8d2bf'); }
-      for (const cx of [x + 2, x + w - 6]) for (let yy = y + 24; yy < y + h - 4; yy += 9) { R(cx, yy, 4, 6, '#f1ecdc'); R(cx, yy + 6, 4, 1, 'rgba(0,0,0,.25)'); }
-      R(p.dx - 16, y + 27, 32, 12, '#6b4a2a'); R(p.dx - 15, y + 28, 30, 10, '#8a6a3a'); for (let i = 0; i < 5; i++) R(p.dx - 13 + i * 6, y + 29 + (i % 2) * 3, 4, 5, '#f2e9d2'); R(p.dx - 14, y + 39, 2, 5, '#5a4326'); R(p.dx + 12, y + 39, 2, 5, '#5a4326');
-      R(x, y + h - 1, w, 1, '#8f8872'); R(p.dx - 5, y + h, 10, 2, '#b8a888');
+    } else if (p.kind === 'forum') {          // the forum: a long tiled roof over a colonnade, a gabled porch in the middle of it, and the board of work under the porch
+      const rf = 20, by0 = y + rf, bh = h - rf - 2, tile = '#b5522e';      // (how deep the roof is; where the front under it begins; and how high that is, down to its step)
+      tiles(x, y, w, rf, tile); R(x + 1, by0 - 1, w - 2, 1, '#f0e8d6');
+      // the porch: a roof of its own run out from the ridge to the front, lit on its west slope and shaded on its east,
+      // and the gable end of it lying on the eaves, as the school's does: pale stone, with a gold boss in it
+      { const px = p.dx - 20, pw = 40, py = y + rf / 2 - 1, ph = by0 - py;
+        R(px, py, pw / 2, ph, shade(tile, 1.12)); R(px + pw / 2, py, pw / 2, ph, shade(tile, 0.86));
+        for (let xx = px + 3; xx < px + pw; xx += 3) R(xx, py, 1, ph, shade(tile, xx < p.dx ? 0.97 : 0.75));
+        R(p.dx - 1, py, 1, ph, shade(tile, 1.32)); R(p.dx, py, 1, ph, shade(tile, 0.66)); R(px, py, 1, ph, shade(tile, 0.7)); R(px + pw - 1, py, 1, ph, shade(tile, 0.6));
+        mark(px, py, pw / 2, ph, 1); mark(px + pw / 2, py, pw / 2, ph, 5);
+        for (let q = 0; q < 7; q++) { const gx = px + q * 3, gw = pw - q * 6, gy = by0 - 1 - q; R(gx, gy, gw, 1, q === 0 ? '#f6f0e0' : '#d8d2bf'); R(gx, gy, 2, 1, '#f6f0e0'); R(gx + gw - 2, gy, 2, 1, '#f6f0e0'); mark(gx, gy, gw, 1, 2); }
+        R(p.dx - 2, by0 - 4, 3, 2, '#e8b545'); mark(p.dx - 2, by0 - 4, 3, 2, 2); }
+      // the walk behind the columns, in the shade of the roof: its back wall, a door under his colours for each of the
+      // three patrons, and the money-changer's bench with his coin on it
+      R(x + 2, by0, w - 4, bh, '#7d6f5c'); for (let yy = by0 + 8; yy < by0 + bh - 2; yy += 5) R(x + 2, yy, w - 4, 1, '#756754');
+      R(x + 2, by0, w - 4, 3, '#5a4d3f'); R(x + 2, by0 + 3, w - 4, 1, '#6b5d4c'); R(x + 2, by0 + bh - 2, w - 4, 2, '#8f826c');
+      for (const [bx, c] of [[x + 9, '#7a2a8a'], [x + 74, '#c9a21e'], [x + 87, '#f1ead8']]) { R(bx - 1, by0 + 9, 6, bh - 9, '#3a2a1c'); R(bx, by0 + 10, 4, bh - 10, '#5e4426'); R(bx + 2, by0 + 10, 1, bh - 10, '#4a3520'); R(bx, by0 + 3, 4, 5, c); R(bx, by0 + 3, 4, 1, shade(c, 1.2)); R(bx + 1, by0 + 8, 2, 1, c); }
+      foot = y + h - 1; R(x + 19, by0 + 15, 8, 2, '#94703f'); R(x + 19, by0 + 15, 8, 1, '#b8915a'); R(x + 20, by0 + 17, 6, bh - 17, '#6b4f2c'); R(x + 20, by0 + 14, 2, 1, '#e8b545'); R(x + 23, by0 + 13, 2, 2, '#e8b545');
+      // the board: planks in a frame on two posts, under a little roof of its own (what is posted on it is painted as the week has it: drawVillage)
+      R(p.dx - 15, by0 + 3, 30, 13, '#4a3520'); R(p.dx - 14, by0 + 4, 28, 11, '#8a6a3a'); for (let xx = p.dx - 7; xx < p.dx + 14; xx += 7) R(xx, by0 + 4, 1, 11, '#7a5a34');
+      R(p.dx - 16, by0 + 1, 32, 2, '#a8482a'); R(p.dx - 16, by0 + 1, 32, 1, '#c9684a'); R(p.dx - 15, by0 + 16, 2, bh - 16, '#4a3520'); R(p.dx + 13, by0 + 16, 2, bh - 16, '#4a3520');
+      // the columns: lit down their west side, each with its shadow on the wall behind; the two of the porch thicker
+      // than the rest, with a lamp of bronze on each (lit after dark: drawVillage). Whoever is in the walk is behind them.
+      for (const cx of [x + 3, x + 15, x + w - 19, x + w - 7]) { R(cx + 4, by0 + 2, 1, bh - 3, 'rgba(20,12,6,.3)'); R(cx, by0 + 1, 4, bh - 2, '#f4eedc'); R(cx, by0 + 1, 1, bh - 2, '#fffaf0'); R(cx + 3, by0 + 1, 1, bh - 2, '#cfc6b0'); R(cx - 1, by0, 6, 2, '#fbf6ea'); R(cx - 1, by0 + 1, 6, 1, '#ddd4be'); R(cx - 1, by0 + bh - 1, 6, 1, '#d6ccb6'); }
+      for (const cx of [p.dx - 22, p.dx + 17]) { R(cx + 5, by0 + 2, 1, bh - 3, 'rgba(20,12,6,.3)'); R(cx, by0, 5, bh, '#f4eedc'); R(cx, by0, 1, bh, '#fffaf0'); R(cx + 4, by0, 1, bh, '#cfc6b0'); R(cx - 1, by0 - 1, 7, 2, '#fbf6ea'); R(cx - 1, by0, 7, 1, '#ddd4be'); R(cx - 1, by0 + bh - 1, 7, 1, '#e4dcc8'); R(cx + 2, by0 + 4, 1, 2, '#3a2a1c'); R(cx + 1, by0 + 6, 3, 3, '#8a6a2a'); R(cx + 1, by0 + 6, 3, 1, '#b6923c'); }
+      foot = 0; mark(x + 2, by0, w - 4, bh, 2);
+      R(x + 1, y + h - 2, w - 2, 2, '#e4dcc8'); R(x + 1, y + h - 2, w - 2, 1, '#f6f0e0'); R(p.dx - 5, y + h, 10, 2, '#b8a888');
+      // the clerk's desk, before the east end of the walk, with his tablets and his ink on it (he stands behind it by day: drawVillage)
+      foot = y + h + 1; R(x + w - 28, y + h - 6, 13, 2, '#94703f'); R(x + w - 28, y + h - 6, 13, 1, '#b8915a'); R(x + w - 27, y + h - 4, 11, 4, '#6b4f2c'); R(x + w - 25, y + h - 8, 3, 2, '#f1ead8'); R(x + w - 20, y + h - 8, 2, 2, '#4a3520'); foot = 0;
+      R(x + w - 26, y + h, 13, 1, 'rgba(0,0,0,.2)');
     }
   }
   // The houses of the town (VIL_HOUSES). Each has its own tile and its own plaster, come by from where it stands, so
@@ -697,7 +753,7 @@ function villageLayer() {
   // itself from this, a dot or two downwind (drawVillage). Not in winter, when they are bare.
   vil.crowns = null;
   if (SE !== 3) { const cr = document.createElement('canvas'), map = ctx, keep = cover.slice(); cr.width = cv.width; cr.height = cv.height; ctx = cr.getContext('2d'); ctx.setTransform(VILLAGE.S, 0, 0, VILLAGE.S, 0, 0); ctx.imageSmoothingEnabled = false; VIL_TREES.forEach(tree); ctx = map; cover.set(keep); vil.crowns = cr; }
-  if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market' || p.kind === 'forum') continue; for (let q = 0, n = Math.floor(p.w / 5); q < n; q++) R(p.x + 2 + rnd(q + p.x, p.w - 6), p.y + 1 + rnd(q + p.y + 9, 11), 3, 1, 'rgba(250,252,255,.42)'); }      // frost on the far slope of every roof
+  if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market') continue; for (let q = 0, n = Math.floor(p.w / 5); q < n; q++) R(p.x + 2 + rnd(q + p.x, p.w - 6), p.y + 1 + rnd(q + p.y + 9, 11), 3, 1, 'rgba(250,252,255,.42)'); }      // frost on the far slope of every roof
   // Snow, for when it lies (vil.snow: a sheet of its own, laid over the map by how much of it there is: see drawVillage).
   // It lies by what is under it. Deep on a roof, whiter on the slope that has the light, with a tile showing here and
   // there and along the eave; on the grass everywhere, and blue where a house or a tree throws its shade; thin and
@@ -830,6 +886,13 @@ function drawVillage(cv, T) {
   for (let i = 0; i < 4; i++) { const p = (T * 0.35 + i * 0.25) % 1; ctx.globalAlpha = 0.5 * (1 - p); R(f.x + f.w - 14 + Math.sin(p * 5 + i) * 3 + p * (wx.gust || 0) * 20, f.y + 4 - p * (16 - (wx.gust || 0) * 5), 4 + Math.round(p * 3), 3, '#d8d4cc'); }      // (the smith's smoke: carried off downwind, and lower, when it blows)
   ctx.globalAlpha = 1;
 
+  // what the week has put on the map: a tablet on the forum's board for every offer of work, gold for one that asks for
+  // the school by name; and in the market's pen whoever the block has no room for, and after dark all of them, seen
+  // through its bars
+  { const fo = placeOf('contracts'), mk0 = placeOf('market'), all = (G.market || []).length, from = dark ? 0 : games ? 8 : 4, kept = Math.min(5, Math.max(0, all - from));
+    (G.contracts || []).slice(0, 8).forEach((c, i) => { const tx = fo.dx - 13 + (i % 4) * 7, ty = fo.y + 25 + Math.floor(i / 4) * 5; R(tx, ty, 5, 4, c.asked ? '#e8b545' : '#f1ead8'); R(tx + 1, ty + 2, 3, 1, c.asked ? '#b6832c' : '#b8a888'); });
+    for (let i = 0; i < kept; i++) { const look = (G.market[from + i] || {}).look || {}, hx = mk0.x + [74, 78, 89, 93, 84][i], hy = mk0.y + 14 + (i % 2); R(hx, hy + 1, 3, 3, look.skin || '#c9966c'); R(hx, hy, 3, 1, look.hair || '#2a1c14'); R(hx, hy + 4, 3, 4, '#b8a888'); }
+    if (kept) vilPenBars(R, mk0.x + 72, mk0.y + 12); }
   const lost = (G.fallen || []).some(x => G.day - x.day <= 2), fest = G.festival && G.festival.day >= G.day && G.festival.day - G.day <= 3;
   if (lost) { const lu = placeOf('ludus'); R(lu.dx + 20, lu.y - 6, 1, 12, '#3a2a1c'); R(lu.dx + 21, lu.y - 6 + (Math.sin(T * 3) > 0 ? 0 : 1), 6, 4, '#16110e'); R(lu.dx + 21, lu.y - 2, 4, 2, '#16110e'); }
   if (fest) for (let i = 0; i <= 14; i++) {             // a festival is near: garlands over the square
@@ -916,7 +979,16 @@ function drawVillage(cv, T) {
   for (const gy of [VIL_GATE.y - 11, VIL_GATE.y + 23]) folk.push({ y: gy, draw: () => { person(568, gy, { face: 'left', walk: 0, moving: false, tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' }); R(563, gy - 20, 1, 20, '#5a4326'); R(562, gy - 22, 3, 3, '#c9d1d9'); } });
   if (!dark) {
     const m = placeOf('market'), notes0 = notes.length, talks0 = talks.length;
-    [[16, '#b93a2e'], [49, '#2f6db8'], [82, '#c9a21e']].forEach(([ox, c], i) => still(m.x + ox, m.y + 30 + (Math.sin(T * 1.5 + i * 2) > 0.6 ? -1 : 0), { tunic: c, hair: '#2a1c14', skin: i % 2 ? '#c9966c' : '#d9a57c' }));      // the stallholders
+    // the market by day: the potter by his stall and the fruit seller behind her barrow; the dealer up on the block with
+    // whoever he has to sell this week, as many as it holds (in a week of games his new men are roped in the street
+    // instead: below); a guard by the pen, his spear grounded; and somebody come to look them over
+    { const nod = i => (Math.sin(T * 1.5 + i * 2) > 0.6 ? -1 : 0), lot = (G.market || []).slice(games ? 4 : 0).slice(0, 4);
+      still(m.x + 25, m.y + 31 + nod(0), { tunic: '#2f6db8', hair: '#2a1c14', skin: '#c9966c' });
+      still(m.x + 10, m.y + 37 + nod(1), { tunic: '#3f7a5a', hair: '#6a4a2a', long: true });
+      still(m.x + 62, m.y + 28 + nod(2), { tunic: '#7a2a8a', hair: '#2a1c14', skin: '#c9966c', face: 'left' });
+      lot.forEach((g, i) => still(m.x + 34 + i * 7, m.y + 28, { tunic: '#b8a888', hair: g.look ? g.look.hair : '#2a1c14', skin: g.look ? g.look.skin : '#c9966c' }));
+      still(m.x + 90, m.y + 37, { tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c' }); if (!homeK) folk.push({ y: m.y + 37.1, draw: () => { R(m.x + 94, m.y + 20, 1, 17, '#5a4326'); R(m.x + 94, m.y + 18, 1, 2, '#c1c7cc'); } });
+      if (lot.length) still(m.x + 38, m.y + 42, { tunic: '#6a4a7a', hair: '#8a8a8a', skin: '#e3b48f', face: 'up' }); }
     // the town knows how your house stands, and shows it at the doors
     const hh = placeOf('facilities'), forum = placeOf('contracts');
     if (G.denarii < 0) {                                                  // creditors at your own door
@@ -939,19 +1011,21 @@ function drawVillage(cv, T) {
       still(x, y, { tunic: '#b8a888', hair: g.look ? g.look.hair : '#2a1c14', skin: g.look ? g.look.skin : '#c9966c', face: 'left' });
       if (i && !homeK) folk.push({ y: y + 0.1, draw: () => R(x - 6, y - 9, 6, 1, '#6b5334') });
     });
-    // the forum is never empty by day: men reading the board, two stopped to talk under the colonnade, the clerk and
-    // the man he is dealing with, and one walking up and down waiting to be seen. More offers posted, more people.
+    // the forum is never empty by day: the clerk behind his desk, the money-changer behind his bench and a man stopped to
+    // talk to him, men reading the board, another with business before the clerk, and one walking up and down before
+    // the steps waiting to be seen. More offers posted, more people.
     { const fo = placeOf('contracts'), fy = fo.y, n = clamp(3 + (G.contracts || []).length, 3, 6) + (games ? 1 : 0), lean = i => Math.sin(T * 0.6 + i * 2.1) > 0.9 ? 1 : 0;
       const men = [
-        [fo.dx - 9, fy + 46, { tunic: '#7a7a3a', hair: '#2a1c14', face: 'up' }],
-        [fo.x + 17, fy + 37, { tunic: '#a8763a', hair: '#2a1c14', face: 'right' }], [fo.x + 27, fy + 38, { tunic: '#6a4a7a', hair: '#8a8a8a', skin: '#e3b48f', face: 'left' }],
-        [fo.dx + 6, fy + 47, { tunic: '#4a6a8a', hair: '#6a4a2a', skin: '#c9966c', face: 'up' }],
-        [fo.x + fo.w - 19, fy + 36, { tunic: '#e8dcc0', hair: '#8a8a8a', face: 'left' }], [fo.x + fo.w - 30, fy + 37, { tunic: '#3f7a5a', hair: '#2a1c14', skin: '#8a5a3a', face: 'right' }],
+        [fo.x + fo.w - 22, fy + 43, { tunic: '#e8dcc0', hair: '#8a8a8a', face: n >= 6 ? 'right' : 'down' }],
+        [fo.x + 23, fy + 43, { tunic: '#a8763a', hair: '#2a1c14', face: 'left' }], [fo.x + 16, fy + 48, { tunic: '#4f7f86', hair: '#8a8a8a', skin: '#e3b48f', face: 'right' }],
+        [fo.dx - 9, fy + 50, { tunic: '#7a7a3a', hair: '#2a1c14', face: 'up' }],
+        [fo.dx + 6, fy + 51, { tunic: '#4a6a8a', hair: '#6a4a2a', skin: '#c9966c', face: 'up' }],
+        [fo.x + fo.w - 8, fy + 48, { tunic: '#3f7a5a', hair: '#2a1c14', skin: '#8a5a3a', face: 'left' }],
       ].slice(0, Math.min(6, n));
       men.forEach(([mx, my, o], i) => still(mx, my - (o.face === 'up' ? lean(i) : 0), o));
       talks.push([{ x: men[1][0], y: men[1][1] }, { x: men[2][0], y: men[2][1] }, 'forum']);
-      if (men.length >= 6) { talks.push([{ x: men[4][0], y: men[4][1] }, { x: men[5][0], y: men[5][1] }, 'clerk']); if (!homeK) folk.push({ y: men[4][1] + 0.1, draw: () => { R(men[4][0] - 6, men[4][1] - 9, 2, 3, '#f8f2e0'); R(men[4][0] - 6, men[4][1] - 9, 2, 1, '#c9b890'); } }); }      // the clerk has his tablets out
-      if (n >= 7) { const u = (T * 0.035) % 2, k = u < 1 ? u : 2 - u; still(fo.x + 22 + k * 56, fy + 26, { tunic: '#8a4a3a', hair: '#6a4a2a', face: u < 1 ? 'right' : 'left', moving: true, walk: T * 7 }); } }
+      if (men.length >= 6) talks.push([{ x: men[0][0], y: men[0][1] }, { x: men[5][0], y: men[5][1] }, 'clerk']);
+      if (n >= 7) { const u = (T * 0.035) % 2, k = u < 1 ? u : 2 - u; still(fo.x + 2 + k * 30, fy + 53, { tunic: '#8a4a3a', hair: '#6a4a2a', face: u < 1 ? 'right' : 'left', moving: true, walk: T * 7 }); } }
     // two who meet every morning on the east side of the square, and have never yet run out of things to say
     still(327, 112, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#e3b48f', face: 'right' }); still(336, 113, { tunic: '#5a8a9a', hair: '#c9c2b2', face: 'left' }); talks.push([{ x: 327, y: 112 }, { x: 336, y: 113 }, 'square']);
     // games week: the school's men are marched from their own gate to the east gate, on the way to the arena, once, and
@@ -1076,35 +1150,62 @@ function drawVillage(cv, T) {
     } }
   if (wx.rain < 0.2) { const q = (T % 37) / 9; if (q < 1 && nightAt(q * 9) < 0.6) for (let i = 0; i < 6; i++) { const bx = -20 + q * 640 - Math.abs(i - 2.5) * 6, by = 40 + q * 30 + (i - 2.5) * 5, f = Math.floor(T * 8 + i) % 2 ? -1 : 1; R(bx + 2, by + 3, 3, 1, 'rgba(0,0,0,.15)'); R(bx, by, 2, 1, '#2a2a33'); R(bx - 2, by + f, 2, 1, '#2a2a33'); R(bx + 2, by + f, 2, 1, '#2a2a33'); } }
 
-  // the colour of the hour over everything; then, after dark, the lamps
-  if (sky.tint !== '#ffffff') { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = sky.tint; ctx.fillRect(0, 0, 590, 190); ctx.globalCompositeOperation = 'source-over'; }
-  if (night > 0.25) {
-    const la = Math.min(1, (night - 0.25) * 2), fl = Math.sin(T * 11) > 0 ? 1 : 0;
-    const glow = (gx, gy, r) => sceneGlow(ctx, gx, gy, r * 1.25, '255,170,80', 0.4 * la);
-    for (const p of PLACES) if (p.kind !== 'market') scenePool(ctx, p.dx, p.y + p.h + 3, 15, '255,185,100', 0.3 * la);      // light from every open door lying on the street
-    for (const p of VIL_DOORS) if (p.kind !== 'market' && p.kind !== 'forum') { ctx.fillStyle = `rgba(170,190,255,${(0.22 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y, p.w, 1); ctx.fillRect(p.x, p.y, 1, 14); ctx.fillStyle = `rgba(170,190,255,${(0.1 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y + 1, p.w, 2); }      // PASS 31: the moon along the ridges and gable ends of the roofs
+  // the colour of the hour over everything; then, after dark, the lamps. The dark is not laid flat over the town: it is
+  // a sheet of its own (vil.dark), the colour of the hour, with a warm hole let into it wherever something burns, and
+  // that is what is laid over the map. So by a torch, before an open door and under a lit window the ground, the walls
+  // and whoever stands there are seen in their own colours, warmed by the fire, and the rest of the town is dark.
+  const la = night > 0.25 ? Math.min(1, (night - 0.25) * 2) : 0, fl = Math.sin(T * 11) > 0 ? 1 : 0, mk = placeOf('market'), fm = placeOf('contracts');
+  // what burns on a post: the torches at the corners of the square and on the gate, and the two on the posts of the dealer's awning
+  const torches = [[256, 84], [343, 84], [256, 150], [343, 150], [570, VIL_GATE.y - 25], [570, VIL_GATE.y + 7], [mk.x + 29, mk.y + 24], [mk.x + 66, mk.y + 24]];
+  // the windows with a lamp in them: two at each of your own places, and one in most of the houses, and not the same
+  // houses every night: [x, y, where the foot of its wall is]
+  const wins = [];
+  if (la > 0) {
+    for (const pl of PLACES) if (pl.kind !== 'market' && pl.kind !== 'forum') for (const wx2 of [pl.x + 9, pl.x + pl.w - 12]) wins.push([wx2, pl.y + pl.h - 11, pl.y + pl.h]);
+    VIL_HOUSES.forEach((p, i) => { if ((i * 7 + G.day) % 4 === 0 || p.kind === 2) return; wins.push([p.x + 6 + (i % 2) * 10, p.y + p.r + Math.max(3, Math.floor((p.h - p.r) / 2) - 3), p.y + p.h]); });
+  }
+  // and what all of that lights: [x, y, how far it reaches, how much of the dark it takes off, how flat it lies (1: a round glow; less: a pool on the ground)]
+  const lit = [];
+  if (la > 0) {
+    for (const [lx, ly] of torches) lit.push([lx, ly - 3, 27 + Math.sin(T * 7 + lx) * 1.2, 0.92, 0.8]);
+    for (const p of PLACES) if (p.kind !== 'market' && p.kind !== 'forum') lit.push([p.dx, p.y + p.h + 5, 17, 0.85, 0.62]);      // from every open door, lying on the street before it
+    for (const [wx2, wy, ft] of wins) { lit.push([wx2 + 1.5, wy + 2, 7, 0.5, 1]); lit.push([wx2 + 1.5, ft + 3, 9, 0.45, 0.55]); }      // round a lit window, and on the ground under it
+    lit.push([mk.x + 60, mk.y + 36, 21 + Math.sin(T * 6), 0.88, 0.8]);                           // the brazier by the market's steps
+    for (const lx of [fm.dx - 20, fm.dx + 19]) lit.push([lx + 0.5, fm.y + 29, 17, 0.85, 0.9]);  // the lamps on the columns of the forum's porch
+    lit.push([fm.dx, fm.y + fm.h + 4, 18, 0.5, 0.6]);                                           // (and what falls out of the porch onto the street)
+    lit.push([f.x + 14, f.y + 42, 14, 0.6, 0.75]);                                             // the forge's fire, through its window
+    if (!vil.inside) lit.push([vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 6, 23, 0.9, 0.8]);      // and the brand the master carries
+  }
+  if (sky.tint !== '#ffffff') {
+    if (!lit.length) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = sky.tint; ctx.fillRect(0, 0, 590, 190); ctx.globalCompositeOperation = 'source-over'; }
+    else { const dk = vil.dark || (vil.dark = document.createElement('canvas')); if (dk.width !== 590 || dk.height !== 190) { dk.width = 590; dk.height = 190; }
+      const dc = dk.getContext('2d'); dc.globalCompositeOperation = 'source-over'; dc.fillStyle = sky.tint; dc.fillRect(0, 0, 590, 190);
+      for (const [lx, ly, r, k, flat] of lit) { const a = k * la, g = dc.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(255,224,168,${a.toFixed(3)})`); g.addColorStop(0.5, `rgba(255,208,144,${(a * 0.6).toFixed(3)})`); g.addColorStop(1, 'rgba(255,196,124,0)');
+        dc.save(); dc.translate(lx, ly); dc.scale(1, flat); dc.fillStyle = g; dc.fillRect(-r, -r, r * 2, r * 2); dc.restore(); }
+      ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true; ctx.drawImage(dk, 0, 0, 590, 190); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'source-over'; }
+  }
+  if (la > 0) {
+    const glow = (gx, gy, r, a) => sceneGlow(ctx, gx, gy, r, '255,170,80', a * la);      // the halo of a flame: small, since what it lights is lit already
+    for (const p of VIL_DOORS) if (p.kind !== 'market') { ctx.fillStyle = `rgba(170,190,255,${(0.22 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y, p.w, 1); ctx.fillRect(p.x, p.y, 1, 14); ctx.fillStyle = `rgba(170,190,255,${(0.1 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y + 1, p.w, 2); }      // PASS 31: the moon along the ridges and gable ends of the roofs
     ctx.globalAlpha = la;
-    for (const pl of PLACES) {
-      if (pl.kind === 'market') continue;
-      const wy = pl.y + pl.h - 11;
-      for (const wx2 of pl.kind === 'forum' ? [pl.dx] : [pl.x + 9, pl.x + pl.w - 12]) { R(wx2, wy, 3, 4, '#ffd98a'); R(wx2, wy, 3, 1, '#fff0c0'); }
-      ctx.globalAlpha = 1; glow(pl.dx, pl.y + pl.h + 1, 16); ctx.globalAlpha = la;
-    }
-    VIL_HOUSES.forEach((p, i) => { if ((i * 7 + G.day) % 4 === 0) return; const wy = p.y + p.r + Math.max(3, Math.floor((p.h - p.r) / 2) - 3), wx2 = p.x + 6 + (i % 2) * 10; if (p.kind === 2) return; R(wx2, wy, 3, 4, '#ffd98a'); R(wx2, wy, 3, 1, '#fff0c0'); });      // a lamp in a window of most of the houses, and not the same houses every night
-    const torches = [[256, 84], [343, 84], [256, 150], [343, 150], [570, VIL_GATE.y - 25], [570, VIL_GATE.y + 7]];
-    for (const [lx, ly] of torches) {       // torches at the corners of the square, and on the gate
+    for (const [wx2, wy] of wins) { R(wx2, wy, 3, 4, '#ffd98a'); R(wx2, wy, 3, 1, '#fff0c0'); }
+    ctx.globalAlpha = 1; for (const pl of PLACES) if (pl.kind !== 'market' && pl.kind !== 'forum') glow(pl.dx, pl.y + pl.h + 1, 11, 0.26); ctx.globalAlpha = la;
+    for (const [lx, ly] of torches) {
       const ln = typeof sceneLeanOf === 'function' ? sceneLeanOf(T, lx, wx) : 0, low = wx.rain > 0.3 ? 1 : 0;      // laid over in a wind, and low in the rain
       behind(ly + 2, () => { R(lx, ly - 7, 1, 8, '#3a2a1c'); if (ln) { sceneLean(ctx, lx - 1, ly - 10 - fl, 3, 4 + fl, '#e2702a', ly - 6, ln); sceneLean(ctx, lx, ly - 9 - fl, 1, 2, '#f5c04a', ly - 6, ln); } else { R(lx - 1, ly - 10 - fl + low, 3, 4 + fl - low, '#e2702a'); R(lx, ly - 9 - fl + low, 1, 2, '#f5c04a'); } });      // (behind whoever stands in front of it)
-      ctx.globalAlpha = 1; glow(lx, ly - 2, 15); ctx.globalAlpha = la;
+      ctx.globalAlpha = 1; glow(lx, ly - 8, 10, 0.34); ctx.globalAlpha = la;
     }
+    // the coals of the market's brazier, alight; and the two lamps of the forum's porch
+    { const bx = mk.x + 60, by = mk.y + 36; behind(mk.y + 43, () => { R(bx - 2, by - 3 - fl, 4, 3 + fl, '#e2702a'); R(bx - 1, by - 2 - fl, 2, 2, '#f5c04a'); }); ctx.globalAlpha = 1; glow(bx, by - 2, 10, 0.34); ctx.globalAlpha = la; }
+    for (const lx of [fm.dx - 20, fm.dx + 19]) { const ly = fm.y + 26; R(lx - 1, ly, 3, 3, '#e2702a'); R(lx, ly + 1 - fl, 1, 2, '#f5c04a'); ctx.globalAlpha = 1; glow(lx + 0.5, ly + 1, 8, 0.3); ctx.globalAlpha = la; }
     if (!vil.inside) behind(vil.y, () => { if (typeof sceneLean === 'function') sceneLean(ctx, vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 13 - fl, 2, 3 + fl, '#e2702a', vil.y - 10, sceneLeanOf(T, 7, wx)); else R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 13 - fl, 2, 3 + fl, '#e2702a'); R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 10, 1, 4, '#3a2a1c'); });     // he carries a brand (and takes it in with him: indoors he is not on the map, and no more is it)
-    ctx.globalAlpha = 1; if (!vil.inside) glow(vil.x, vil.y - 6, 13);
+    ctx.globalAlpha = 1; if (!vil.inside) glow(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 12, 9, 0.32);
     // And an edge of that light on whoever is still abroad: cold from the moon, warm from an open door, a torch, or
     // the brand the master carries, on the side of him it is on and by how near he is. Whoever stands in front of
     // one of them is in front of the light on him as well.
     if (drawn.length && typeof sprLight === 'function') {
       const FIRE = '255,168,84', MOON = '150,172,240', moonA = sky.moon ? 0.26 * night * (1 - litOver) * sky.up : 0, moonLeft = sky.moon && sky.moon[0] < 295;
-      const fires = torches.map(([lx, ly]) => [lx, ly - 6, 30]).concat(PLACES.filter(p => p.kind !== 'market').map(p => [p.dx, p.y + p.h + 1, 24]), vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 8, 15]]);
+      const fires = torches.map(([lx, ly]) => [lx, ly - 6, 30]).concat(PLACES.filter(p => p.kind !== 'market' && p.kind !== 'forum').map(p => [p.dx, p.y + p.h + 1, 24]), [[mk.x + 60, mk.y + 34, 24], [fm.dx - 20, fm.y + 27, 22], [fm.dx + 19, fm.y + 27, 22]], vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 8, 15]]);
       ctx.globalCompositeOperation = 'lighter';
       for (const p of drawn) {
         let a1 = 0, c1 = FIRE, a2 = 0, c2 = FIRE, ta = 0, tc = FIRE;      // (on his left, on his right, from above)

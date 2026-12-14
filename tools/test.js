@@ -1395,6 +1395,33 @@ test('whoever stands behind a thing or a man is painted behind it, whichever is 
     mine = him(tx + 2, ty + 4);
     assert(mine && dots(mine, v => v === ty + 2) > 10, 'he is not painted over a tree he stands before: ' + (mine ? dots(mine, v => v === ty + 2) : 'he is not painted at all'));
     assert(!Object.prototype.hasOwnProperty.call(cv.getContext('2d'), 'fillRect'), 'the map leaves its watch on the canvas');
+    // the forum and the market on the map. What stands up in them is written down with its foot as a tree is: a column
+    // of the forum's walk, the clerk's desk, the rail of the market (which stops at the way in); so the clerk, who
+    // stands behind his desk, is painted on none of its dots
+    { const fo = placeOf('contracts'), mkt = placeOf('market'), at = (x, y) => vil.stands[y * W + x];
+      assert(at(fo.x + 4, fo.y + 30) === fo.y + fo.h - 1 && at(fo.dx - 20, fo.y + 30) === fo.y + fo.h - 1, 'a column of the forum is not written down with its foot');
+      assert(at(fo.x + fo.w - 22, fo.y + fo.h - 3) === fo.y + fo.h + 1, 'the desk of the forum\'s clerk is not written down with its foot');
+      assert(at(mkt.x + 20, mkt.y + mkt.h - 4) === mkt.y + mkt.h + 1 && at(mkt.dx, mkt.y + mkt.h - 4) !== mkt.y + mkt.h + 1, 'the rail of the market is not written down with its foot, or it is across the way in');
+      const seen = tunic => { let his = null; const vp = vilPerson; vilPerson = function (c, X, Y, o) { const a = got.length, r = vp.apply(this, arguments); if (o && o.tunic === tunic && !o.lightOnly) his = got.slice(a); return r; }; try { drawVillage(cv, 400); } finally { vilPerson = vp; } return his; };
+      const clerk = seen('#e8dcc0');
+      assert(clerk && clerk.length > 3 && dots(clerk, v => v === fo.y + fo.h + 1) === 0, 'the clerk of the forum is painted on the desk he stands behind: ' + (clerk ? dots(clerk, v => v === fo.y + fo.h + 1) : 'he is not painted at all'));
+      // what the week has put there: a tablet on the board for each offer of work; of the men for sale the block holds
+      // four by day and the pen the rest, and after dark the pen holds them all. And after dark the town is not
+      // darkened flat: the dark is a sheet of its own, with a hole let into it at every fire, laid over the map once
+      const c0 = G.contracts, m0 = G.market, rad = can.createRadialGradient, lay = can.drawImage; let holes = 0, laid = 0;
+      const frame = () => { const a = got.length; drawVillage(cv, 400); const f = got.slice(a); return r => f.some(q => q[0] === r[0] && q[1] === r[1] && q[2] === r[2] && q[3] === r[3]); };
+      can.createRadialGradient = function () { if (vil.dark && this.canvas === vil.dark) holes++; return rad.apply(this, arguments); };
+      can.drawImage = function (im) { if (vil.dark && im === vil.dark && this.globalCompositeOperation === 'multiply') laid++; return lay.apply(this, arguments); };
+      try {
+        G.contracts = Array.from({ length: 5 }, (_, i) => ({ id: 'offer' + i, asked: i === 1, patron: 'guild' })); G.market = Array.from({ length: 6 }, () => ({ look: { skin: '#c9966c', hair: '#2a1c14' } }));
+        const fifth = [fo.dx - 13, fo.y + 30, 5, 4], inPen = i => [mkt.x + [74, 78, 89, 93, 84][i], mkt.y + 18 + (i % 2), 3, 4];
+        let on = frame();
+        assert(on(fifth), 'the fifth offer of work has no tablet on the board of the forum');
+        assert(!on(inPen(4)) && holes === 0 && laid === 0, 'by day all the men for sale are in the pen, or the dark of the night is laid over the town: ' + holes + ', ' + laid);
+        yardForce = { weather: 'clear', u: 0.85 }; on = frame();
+        assert(on(inPen(0)) && on(inPen(4)), 'after dark the men for sale are not shut in the pen');
+        assert(laid === 1 && holes >= 25, 'after dark the town is not lit by what burns in it: the dark laid ' + laid + ' times, with ' + holes + ' lights let into it');
+      } finally { can.createRadialGradient = rad; can.drawImage = lay; G.contracts = c0; G.market = m0; yardForce = { weather: 'clear', u: 0.4 }; drawVillage(cv, 400); } }
     // whoever comes to the square to sit stops before a bench, not in it
     let seed = 7, stops = 0, sat = 0; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     vil.npcs = []; vil.dusk = false;
@@ -3642,6 +3669,8 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   // the rest of the look of the town: seasons, a town that grows, the stables on the map, what waits behind each door, words that can be read
   const css = read('css/style.css');
   assert(v.includes('SE = typeof seasonNo') && v.includes('VIL_HUTS.forEach') && v.includes('const TOWN_FOLK = [5, 7, 9, 12];') && v.includes('(up ? paved : road)(4, 74, b0 - 4, 18);') && v.includes('VIL_STABLE'), 'the map follows the season, the size of the town, and the school\'s stables');
+  // the forum and the market on the map of the town (what stands in them, and their light after dark, are painted in the check of who is behind what)
+  assert(v.includes('tiles(x, y, w, rf, tile);') && v.includes('const awning = (ax, aw, c) =>') && v.includes('function vilPenBars(R, x, y) {') && v.includes("if (p.kind !== 'market') shadow(p);") && v.includes("if (SE === 3) for (const p of VIL_DOORS) { if (p.kind === 'market') continue;") && !v.includes("R(x, y, w, h, '#c9c2ad');") && !v.includes('scenePool('), 'on the map of the town the forum is a roofed colonnade with a porch, and the market a yard with its block, its stalls and its pen');
   // the east gate in the middle of its wall, between the two streets, which turn in and meet before it
   { const gate = eval('(' + v.match(/const VIL_GATE = (\{.*?\})/)[1] + ')'), bend = eval(v.match(/VIL_BEND = (\[.*?\]);/)[1]);
     assert(gate.y > 92 && gate.y < 152 && Math.abs(gate.y - (83 + 160) / 2) <= 1 && bend[0] < bend[1] && bend[1] < 572, 'the gate stands midway between the upper street and the lower, and the streets have met before they reach it');
