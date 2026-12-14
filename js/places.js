@@ -477,7 +477,7 @@ const PLACE_BLOCKS = {
   market: () => [[404, 132, 434, 150], [4, 158, 44, 181], [440, 134, 454, 152], [489, 160, 517, 178], [68, 164, 100, 182]],                                                    // the clerk's table; the cart
   contracts: () => [[440, 132, 484, 150], [134, 138, 182, 170], [12, 138, 62, 166], [570, 148, 582, 168]]     // the clerk's table, the fountain, the rail and its mule, the milestone
     .concat((G.jobs || []).length ? [[520, 156, 515 + Math.min(4, G.jobs.length) * 14, 168]] : []),          // and the packs of men who are away
-  arena: () => [[158, 130, 182, 149], [118, 138, 152, 156], [498, 130, 576, 158], [230, 122, 242, 134], [348, 122, 360, 134]],                            // the champion's plinth, the bookmakers' table, the rail of crowns
+  arena: () => [[166, 124, 230, 152], [118, 138, 152, 156], [498, 130, 576, 158], [230, 122, 242, 134], [348, 122, 360, 134]],                            // the champion's plinth, the bookmakers' table, the rail of crowns
   facilities: () => { const gl = G.fac.stores || 0; return [[250, 150, 340, 168]].concat(gl >= 1 ? [[544, 124, 584, 152]] : [], gl >= 2 ? [[542, 158, 590, 178]] : [], gl >= 3 ? [[518, 169, 536, 179]] : []); },      // the pool; the granary, its garden, the pig
   rivals: () => [[208, 146, 254, 162], [300, 146, 346, 162], [392, 146, 438, 162], [488, 146, 518, 162], [150, 169, 180, 186]],      // the tables, and the dicers' board
   chronicle: () => typeof titleYours === 'function' && titleYours() ? [[538, 138, 554, 164]] : [],            // the champion's plinth
@@ -853,7 +853,7 @@ const PLACE_SCENES = {
     // goes back dark under the seats to the light on the sand at the far end of it, and the grating is drawn up over it.
     const g0 = t === 0 ? 84 : 86, sand = E.night > 0.5 ? '#3a3640' : E.games ? '#e0c48a' : '#b89a66';
     if (t === 0) { for (const x0 of [248, 328]) { for (let x = x0; x < x0 + 14; x += 7) { const h = 62 + ((x * 3) % 4); R(x, 124 - h, 7, h, (x / 7) % 2 ? W.c : shade(W.c, 0.9)); R(x, 124 - h, 1, h, W.l); R(x + 6, 124 - h, 1, h, W.d); R(x + 1, 122 - h, 5, 2, W.c); R(x + 2, 120 - h, 3, 2, W.c); } R(x0 - 1, 80, 16, 2, W.d); R(x0 - 1, 100, 16, 2, W.d); R(x0 - 1, 116, 16, 2, W.d); } R(244, 76, 102, 8, W.d); R(244, 76, 102, 1, W.l); R(244, 83, 102, 1, '#3a2a1c'); }
-    else { R(246, 64, 98, 60, W.c); R(246, 64, 98, 14, shade(W.c, 1.06)); R(244, 62, 102, 3, W.l); R(244, 76, 102, 2, W.d); R(270, 67, 50, 7, shade(W.c, 0.9)); R(270, 67, 50, 1, W.d); for (let i = 0; i < 7; i++) R(274 + i * 6 + (i % 3), 70, 4, 1, W.d);
+    else { R(246, 64, 98, 60, W.c); R(246, 64, 98, 14, shade(W.c, 1.06)); R(244, 62, 102, 3, W.l); R(244, 76, 102, 2, W.d);
       for (const x0 of [248, 330]) { R(x0, 78, 12, 46, W.l); R(x0 + 9, 78, 3, 46, W.c); R(x0 + 3, 80, 1, 42, shade(W.l, 1.06)); R(x0 - 2, 78, 16, 3, W.l); R(x0 - 2, 81, 16, 1, W.d); R(x0 - 2, 120, 16, 4, W.c); } }
     R(262, g0 + (t ? 8 : 0), 66, 124 - g0 - (t ? 8 : 0), '#120c0a'); if (t) { R(266, g0 + 4, 58, 4, '#120c0a'); R(272, g0 + 1, 46, 3, '#120c0a'); R(280, g0 - 1, 30, 2, '#120c0a'); }
     if (!shut) { R(272, 96, 46, 28, '#1c1410'); R(280, 102, 30, 22, '#2a1e16'); R(286, 108, 18, 16, sand); R(286, 108, 18, 2, shade(sand, 0.7)); R(286, 120, 18, 4, shade(sand, 1.08)); R(272, 96, 1, 28, '#0c0806'); R(317, 96, 1, 28, '#0c0806');
@@ -879,40 +879,62 @@ const PLACE_SCENES = {
         R(x, top + 6, 16, 1, '#5a4326'); C(x + 1, top + 7, 14, 40 + w, '#7a3a8e'); C(x + 1, top + 7, 14, 2, '#9a5aaa'); C(x + 1, top + 7, 2, 40 + w, '#5a2a6a'); C(x + 5, top + 18, 6, 6, '#e8b545'); C(x + 3, top + 20, 10, 2, '#e8b545'); C(x + 1, top + 45 + w, 14, 2, '#e8b545'); }
       R(288, 124, 14, 30, '#7a3a8e'); R(288, 124, 1, 30, '#e8b545'); R(301, 124, 1, 30, '#e8b545');
     }
+    // the notice of the games: a board on two posts by the gate, with what is written on it painted there
+    const notice = (text, gold) => { R(376, 96, 2, 28, '#5e4426'); R(426, 96, 2, 28, '#5e4426'); R(372, 122, 10, 2, 'rgba(0,0,0,.2)'); R(422, 122, 10, 2, 'rgba(0,0,0,.2)'); E.sign(402, 106, text, gold); };
+    // the colours on the gate: the school's at one side of it, and at the other the house it meets next (on a day of
+    // games), or the house that likes it least
+    { const nextB = (G.bouts || []).find(b => !b.done && HOUSES.some(h => h.name === b.house || h.id === b.house)), grudge = (G.houses || []).slice().sort((a, b) => (b.grudge || 0) - (a.grudge || 0))[0];
+      const H = nextB ? HOUSES.find(h => h.name === nextB.house || h.id === nextB.house) : grudge ? houseDef(grudge.id) : null;
+      const hang = (x, c, cd, mark) => { const sw = sceneSwing(T, x, E.wx.gust || 0, 0.15), C = (x2, y2, w2, h2, c2) => sceneCloth(E.ctx(), x2, y2, w2, h2, c2, sw, 88); R(x - 1, 87, 10, 1, '#3a2a1c'); C(x, 88, 8, 24, c); C(x, 88, 1, 24, cd); C(x + 7, 88, 1, 24, cd); C(x, 110, 8, 2, cd); C(x + 2, 95, 4, 4, mark); C(x + 3, 93, 2, 8, mark); };
+      if (!shut) { hang(251, '#a8261c', '#7a1a14', '#e8b545'); if (H) hang(331, H.col, H.colD || shade(H.col, 0.6), '#f1ead8'); } }
     if (E.games) {
       for (let i = 0; i < 13; i++) { const bx = 250 + i * 7, by = (t ? 78 : 86) + Math.round(Math.sin(i / 12 * Math.PI) * 4); R(bx, by, 7, 1, '#3a2a1c'); sceneCloth(E.ctx(), bx + 1, by + 1, 5, 3 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3], sceneSwing(T, bx, E.wx.gust || 0, 0.9), by + 1); }      // (and blown out sideways from its cord when there is a wind)
       for (let i = 0; i < 12; i++) E.P(330 + i * 17 + (i % 2) * 3, 150 + (i % 3) * 8, -1, townsman(i));          // the queue
       E.P(250, 156, 1, { tunic: '#e3b04a', hair: '#2a1c14', apron: '#f1ead8', item: 'ladle' });                  // someone selling hot sausage to it
-      E.sign(295, 60, 'GAMES THIS WEEK', true);
+      notice('GAMES THIS WEEK', true);
     } else {
       // nobody sweeps the street or whitewashes a wall in the rain or after dark: the ladder and the pail are left where they stand. As the light
       // goes the sweeper shoulders his broom and goes off down the street, and the other comes down his ladder and goes the other way.
-      const dry = !(E.wx.rain > 0.3), going = (limit, x) => typeof landGo === 'function' ? landGo(E, E.night, limit, x) : { k: E.night < limit ? 0 : 1, out: true }, goS = going(0.6, 210), goW = going(0.59, 0), atWork = dry && !goW.k;
-      if (dry && goS.k < 1) E.P(Math.round(210 - 244 * goS.k), 152, goS.k && goS.out ? -1 : 1, goS.k ? { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', moving: true, walk: T * 8 } : { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', sweep: Math.sin(T * 3) > 0 });
-      if (shut) { const lx = 392, lh = t === 0 ? 30 : 44, dab = atWork && Math.sin(T * 2.2) > 0 ? 1 : 0;
+      const dry = !(E.wx.rain > 0.3), going = (limit, x) => typeof landGo === 'function' ? landGo(E, E.night, limit, x) : { k: E.night < limit ? 0 : 1, out: true }, goS = going(0.6, 410), goW = going(0.59, 0), atWork = dry && !goW.k;
+      if (dry && goS.k < 1) E.P(Math.round(410 - 444 * goS.k), 156, goS.k && goS.out ? -1 : 1, goS.k ? { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', moving: true, walk: T * 8 } : { tunic: '#8a8a8a', hair: '#6a6a6a', item: 'broom', sweep: Math.sin(T * 3) > 0 });
+      if (shut) { const lx = 40, lh = t === 0 ? 30 : 44, dab = atWork && Math.sin(T * 2.2) > 0 ? 1 : 0;
         R(lx + 12, 124 - lh - 8, 20, 16, 'rgba(255,250,235,.16)'); R(lx + 14, 124 - lh - 6, 12 + dab * 3, 10, 'rgba(255,250,235,.14)');      // the patch he has done
         R(lx, 124 - lh, 2, lh, '#6b4f2c'); R(lx + 8, 124 - lh, 2, lh, '#6b4f2c'); for (let q = 4; q < lh; q += 6) R(lx, 124 - q, 10, 1, '#8a6a3a');
         if (atWork) { E.P(lx + 5, 124 - lh + 20, 1, { tunic: '#c9b48a', hair: '#2a1c14', skin: TOWN_SKINS[1], item: 'bucket' }); R(lx + 12, 124 - lh - 2 - dab * 3, 2, 5, '#f4f0e4'); }
         else if (dry && goW.k < 1) { const dn = Math.min(1, goW.k / 0.25), on = Math.max(0, (goW.k - 0.25) / 0.75); E.P(Math.round(lx + 5 + (626 - lx) * on), Math.round(144 - lh + (lh - 18) * dn), on && !goW.out ? -1 : 1, { tunic: '#c9b48a', hair: '#2a1c14', skin: TOWN_SKINS[1], item: 'bucket', moving: on > 0, walk: T * 8 }); }
         R(lx + 16, 118, 6, 6, '#7a5a34'); R(lx + 16, 118, 6, 1, '#f4f0e4'); }
       for (let i = 0; i < 3; i++) E.walker(i, 164 + i * 8, i % 2 ? -13 : 16, townsman(i + 4));
-      const dg = daysToGames(); E.sign(295, 60, `${arenaShut() ? 'SHUT FOR BUILDING: ' : ''}NEXT GAMES IN ${dg} WEEK${dg === 1 ? '' : 'S'}`);
+      const dg = daysToGames(); notice(`${shut ? 'SHUT: ' : ''}GAMES IN ${dg} WEEK${dg === 1 ? '' : 'S'}`);
     }
     E.shade(30, 124, 530);
     if (t >= 2) for (let x = 53; x < 540; x += 60) { if (x > 236 && x < 346) continue; const y = 124 - rows * 26 + 12, sc = imperial ? '#e8b545' : '#e8e2d2'; R(x, y + 6, 4, 10, sc); R(x + 1, y + 3, 2, 3, sc); R(x - 1, y + 16, 6, 2, imperial ? '#b6832c' : '#c9c2ae'); }      // statues in the upper arches of a great arena
     R(250, 124, 90, 3, '#b8a888'); R(250, 124, 90, 1, '#d0c4a4'); R(244, 127, 102, 3, '#a39a84'); R(244, 127, 102, 1, '#b8a888');                               // steps up to the gate
     // a brazier on its stand at either side of them: coals by day, and lit when the light goes or the games are on
     for (const x of [236, 354]) { E.at(134, () => { R(x - 6, 133, 13, 2, 'rgba(0,0,0,.22)'); R(x - 4, 116, 1, 18, '#3a342e'); R(x + 4, 116, 1, 18, '#3a342e'); R(x, 118, 1, 16, '#2a2420'); R(x - 5, 124, 11, 1, '#3a342e'); R(x - 6, 111, 13, 5, '#4a423a'); R(x - 6, 111, 13, 1, '#6a6058'); R(x - 5, 110, 11, 1, '#7a2414'); for (let i = 0; i < 4; i++) R(x - 4 + i * 3, 109, 2, 1, i % 2 ? '#2a1410' : '#c8421c'); if (E.games && E.night <= 0.4) E.flame(x, 109, 7, '#f08a3a'); }); E.lamp(x, 107, 134); }
-    R(96, 108, 26, 16, '#6b4f2c'); R(98, 110, 22, 12, shut ? '#d8cfb8' : '#f1ead8'); if (!shut) for (let i = 0; i < 4; i++) R(100, 112 + i * 3, 12 + (i % 2) * 5, 1, '#6b573c'); R(94, 106, 30, 2, '#4a3520');      // the day's card, posted by the wall
+    // the card, on a board by the wall. On a day of games, a line to a bout: the school's men in red against the
+    // colour of the house they meet, as many a side as fight, a black mark where it is to the death, and a line through
+    // a bout that is over. Any other week, the standing of the houses: each its colour, and a stroke for every bout it
+    // has won here (pale) or lost (dark), the school's own at the head of them.
+    { R(78, 94, 40, 30, '#4a3520'); R(80, 96, 36, 26, shut ? '#d8cfb8' : '#f1ead8'); R(76, 92, 44, 2, '#6b4f2c'); R(82, 124, 2, 4, '#4a3520'); R(112, 124, 2, 4, '#4a3520');
+      if (!shut) { const live = E.games && (G.bouts || []).length, colOf = b => { const h = HOUSES.find(q => q.name === b.house || q.id === b.house); return h ? h.col : '#6b573c'; };
+        if (live) G.bouts.slice(0, 5).forEach((b, i) => { const y = 98 + i * 5, n = Math.min(3, b.size || 1); for (let q = 0; q < n; q++) { R(95 - q * 4, y, 3, 3, '#a8261c'); R(100 + q * 4, y, 3, 3, colOf(b)); } R(98, y + 1, 1, 1, '#6b573c'); if (b.death) R(112, y, 2, 3, '#1c1310'); if (b.done) R(82, y + 1, 32, 1, '#3a2a1c'); });
+        else { const rowsOf = [{ col: '#a8261c', w: (G.tally || {}).wins || 0, l: (G.tally || {}).losses || 0 }].concat((G.houses || []).slice(0, 4).map(h => ({ col: houseDef(h.id).col, w: h.won || 0, l: h.lost || 0 })));
+          rowsOf.forEach((h, i) => { const y = 98 + i * 5; R(82, y, 4, 3, h.col); R(82, y, 4, 1, shade(h.col, 1.3)); const w = Math.min(8, h.w), l = Math.min(13 - w, h.l); for (let q = 0; q < w; q++) R(88 + q * 2, y, 1, 3, '#3a2a1c'); for (let q = 0; q < l; q++) R(88 + (w + q) * 2, y + 1, 1, 2, '#b8a888'); }); } } }
     R(452, 104, 34, 20, '#7a5a34'); for (let i = 0; i < 6; i++) R(450 + i * 6, 98, 6, 6, i % 2 ? '#f1ead8' : '#b93a2e'); R(452, 116, 34, 2, '#94703f'); if (shut) { R(454, 105, 30, 11, '#5e4426'); for (let i = 0; i < 5; i++) R(454 + i * 6, 105, 1, 11, '#4a3520'); R(454, 110, 30, 1, '#3a3a40'); } else E.P(468, 124, -1, { tunic: '#a8763a', hair: '#2a1c14' }); R(452, 116, 34, 8, '#7a5a34'); R(452, 116, 34, 2, '#94703f');      // where the tokens are sold
-    E.sign(295, Math.max(11, top - 20), imperial ? 'THE GREAT ARENA: THE EMPEROR\'S GAMES' : TIERS[Math.min(3, t)].name.toUpperCase(), t >= 3);
+    // the name of the place, on its gate: painted on a board between the towers of the pits, cut in the attic of a
+    // greater one. (The Emperor's games are too long a name for either, and have a sign of their own in gold.)
+    if (imperial) E.sign(295, Math.max(11, top - 20), 'THE GREAT ARENA: THE EMPEROR\'S GAMES', true);
+    else { const name = TIERS[Math.min(3, t)].name.toUpperCase(), w = provTextW(name), x0 = 295 - Math.round(w / 2);
+      if (t === 0) { R(x0 - 5, 63, w + 10, 12, '#2a1c14'); R(x0 - 4, 64, w + 8, 10, '#4a3520'); R(x0 - 4, 64, w + 8, 1, '#6b4f2c'); R(x0 - 3, 62, 1, 2, '#8d9094'); R(x0 + w + 2, 62, 1, 2, '#8d9094'); provText(E.ctx(), name, x0, 66, '#f2e6cc'); }
+      else { R(x0 - 5, 65, w + 10, 10, shade(W.c, 0.86)); R(x0 - 5, 65, w + 10, 1, W.d); R(x0 - 5, 74, w + 10, 1, W.l); provText(E.ctx(), name, x0, 67, t >= 3 ? '#8a6a1e' : shade(W.d, 0.5)); } }
     if (G.fame >= FINAL_FAME && !G.won) {      // the eagle over the gate: the Emperor has sent for you
       R(294, 44, 2, 12, '#8a6230'); R(288, 38, 14, 6, '#e8b545'); R(284, 40, 4, 3, '#e8b545'); R(302, 40, 4, 3, '#e8b545'); R(293, 35, 4, 3, '#e8b545'); E.sign(295, Math.max(23, top - 32), 'THE EMPEROR SUMMONS YOU', true); }
     // the champion, in stone on his plinth; gilded if he is yours
     { const holder = typeof titleHolder === 'function' ? titleHolder() : null, yours = holder && G.title.house === null;
-      R(160, 132, 20, 16, '#b8ab94'); R(158, 130, 24, 3, '#d8cdb6'); R(158, 147, 24, 2, '#a39a84');
-      if (holder) { const c = yours ? '#e8b545' : '#d8d2c0'; E.P(170, 130, 1, { tunic: c, skin: c, hair: yours ? '#b6832c' : '#c9c2ae', item: 'sword' }); E.wreath(170, 96, yours ? '#fff0b0' : '#5d7f3f'); }
-      E.sign(170, 162, holder ? `CHAMPION: ${holder.name.toUpperCase()}` : t >= 1 ? 'THE TITLE STANDS EMPTY' : 'NO CHAMPION IN THE PITS', !!yours); }
+      R(166, 150, 64, 2, 'rgba(0,0,0,.2)'); R(168, 138, 60, 12, '#b8ab94'); R(166, 136, 64, 3, '#d8cdb6'); R(166, 149, 64, 2, '#a39a84'); R(188, 126, 20, 10, '#b8ab94'); R(186, 124, 24, 3, '#d8cdb6');
+      if (holder) { const c = yours ? '#e8b545' : '#d8d2c0'; E.P(198, 124, 1, { tunic: c, skin: c, hair: yours ? '#b6832c' : '#c9c2ae', item: 'sword' }); E.wreath(198, 90, yours ? '#fff0b0' : '#5d7f3f'); }
+      else { R(194, 122, 8, 2, '#a39a84'); R(193, 123, 2, 1, '#8f866f'); }      // (nobody on it yet: only the sockets his feet will stand in)
+      E.sign(198, 148, holder ? holder.name.toUpperCase() : t >= 1 ? 'THE TITLE IS EMPTY' : 'NO CHAMPION', !!yours); }
     // the bookmakers, their board and their strongbox
     R(126, 106, 24, 20, '#2a2a2a'); R(124, 104, 28, 2, '#6b4f2c'); if (!shut) for (let i = 0; i < 4; i++) { R(129, 109 + i * 4, 8 + (i % 2) * 4, 1, '#e8e2d2'); R(143, 109 + i * 4, 4, 1, i % 2 ? '#e8b545' : '#e8e2d2'); } else { R(130, 112, 14, 1, 'rgba(232,226,210,.25)'); R(133, 118, 10, 1, 'rgba(232,226,210,.18)'); }
     R(118, 140, 34, 4, '#6b4f2c'); R(121, 144, 3, 12, '#5e4426'); R(146, 144, 3, 12, '#5e4426'); if (!shut) { for (let i = 0; i < 5; i++) R(124 + (i % 3) * 3, 138 - Math.floor(i / 3) * 2, 2, 2, '#e8b545');
@@ -921,12 +943,12 @@ const PLACE_SCENES = {
     // the festival crowns the house has won, hung on a rail by the wall
     { const n = typeof trophies === 'function' ? trophies() : 0;
       R(500, 132, 2, 26, '#5e4426'); R(572, 132, 2, 26, '#5e4426'); R(498, 130, 78, 3, '#6b4f2c');
-      for (let i = 0; i < Math.min(8, n); i++) E.wreath(508 + i * 9, 140 + (i % 2) * 2, i % 2 ? '#5d7f3f' : '#6f8f48');
-      E.sign(537, 126, n ? `FESTIVAL CROWNS: ${n}` : 'NO FESTIVAL CROWN YET', n > 0); }
+      for (let i = 0; i < Math.min(8, n); i++) E.wreath(508 + i * 9, 146 + (i % 2) * 2, i % 2 ? '#5d7f3f' : '#6f8f48');
+      E.sign(537, 135, n ? `FESTIVAL CROWNS: ${n}` : 'NO CROWNS YET', n > 0); }
     // what the heralds are crying
     if (G.festival && G.festival.day >= G.day && G.festival.day - G.day <= 5) { const left = G.festival.day - G.day, F = FESTIVALS[left === 0 && G.festival.shown ? G.festival.shown : G.festival.type];
       E.sign(295, 46, `${F.name.toUpperCase()} ${left === 0 ? 'THIS WEEK' : left === 1 ? 'NEXT WEEK' : 'IN ' + left + ' WEEKS'}`, true);
-      if (left > 0) E.P(232, 158, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }
+      if (left > 0) E.P(372, 158, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }
     for (const x of [22, 574]) E.cypress(x, 126, 40);
   } },
 
