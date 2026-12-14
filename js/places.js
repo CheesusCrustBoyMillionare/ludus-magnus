@@ -1010,14 +1010,31 @@ const PLACE_SCENES = {
     R(30, 54, 530, 66, '#5a4a3e'); for (let x = 40; x < 560; x += 44) R(x + 9, 60, 26, 60, '#463a30');
     for (let x = 40; x <= 550; x += 44) E.column(x, 57, 60);
     E.paving(120, '#d8c9a8', '#c4b490');
-    // the board: a tablet for every offer, gold for one that asks for you by name
-    R(196, 70, 150, 54, '#6b4f2c'); R(200, 74, 142, 46, '#8a6a3a'); R(192, 68, 158, 3, '#4a3520');
-    const offers = (G.contracts || []).slice(0, 8);
-    offers.forEach((c, i) => { const x = 208 + (i % 4) * 34, y = 79 + Math.floor(i / 4) * 21;
+    // the board of work: planks in a frame on two stout posts, under a little roof of tiles, with how much is posted painted
+    // along its head (in gold when one of the offers asks for you by name)
+    const offers = (G.contracts || []).slice(0, 8), SEAL = { magistrate: '#7a2a8a', guild: '#c9a21e', temple: '#f1ead8' };
+    R(190, 124, 162, 2, 'rgba(0,0,0,.2)'); R(190, 60, 5, 65, '#4a3520'); R(347, 60, 5, 65, '#4a3520'); R(190, 60, 1, 65, '#6b4f2c'); R(347, 60, 1, 65, '#6b4f2c');
+    R(195, 72, 152, 50, '#8a6a3a'); for (let x = 195; x < 347; x += 13) { R(x, 72, 1, 50, '#7a5a34'); if ((x * 7) % 5 < 2) R(x + 4, 78 + (x % 31), 5, 1, 'rgba(60,38,14,.25)'); } R(195, 72, 152, 2, 'rgba(0,0,0,.22)'); R(195, 120, 152, 3, '#6b4f2c'); R(195, 120, 152, 1, '#a8834a');
+    R(194, 62, 154, 10, '#3a2a1c'); R(195, 63, 152, 8, '#4a3520'); R(195, 63, 152, 1, '#6b4f2c'); E.tiles(184, 55, 174, 6); R(186, 61, 170, 1, 'rgba(0,0,0,.3)');
+    { const head = offers.length ? `${offers.length} OFFER${offers.length === 1 ? '' : 'S'} OF WORK` : 'NO WORK POSTED'; provText(E.ctx(), head, 271 - Math.round(provTextW(head) / 2), 64, offers.some(c => c.asked) ? '#f0c04a' : '#f2e6cc'); }
+    // what was posted before and taken down: a nail in each empty place, with a scrap of the old sheet still under some of them
+    for (let i = offers.length; i < 8; i++) { const x = 208 + (i % 4) * 34, y = 79 + Math.floor(i / 4) * 21, k = (i * 5 + 3) % 4; R(x + 12, y - 2, 2, 2, '#5a5a60');
+      if (k === 0) { R(x + 6, y, 14, 6, '#b8a888'); R(x + 6, y + 6, 9, 2, '#b8a888'); R(x + 6, y + 8, 4, 1, '#b8a888'); R(x + 8, y + 3, 8, 1, '#8f866f'); }
+      else if (k === 1) { R(x + 9, y, 8, 4, '#a39a84'); R(x + 11, y + 4, 4, 1, '#a39a84'); }
+      else if (k === 2) { R(x + 2, y + 3, 20, 11, 'rgba(255,244,214,.07)'); } }      // (or only the paler wood where a sheet hung a long time)
+    // a tablet for every offer, gold for one that asks for you by name. On each: a mark for the kind of work (blades where
+    // there is danger in it, a wheel where it is on the road, a wreath where it is neither), a line the longer for the days
+    // it takes, a pip for each man it wants, and the seal of the patron who posts it, in his colour
+    offers.forEach((c, i) => { const x = 208 + (i % 4) * 34, y = 79 + Math.floor(i / 4) * 21, D = (typeof CONTRACTS !== 'undefined' && CONTRACTS[c.type]) || {}, ink = '#6b573c';
       yardHits.push({ x0: x - 2, y0: y - 3, x1: x + 28, y1: y + 18, offer: c.id });
       if (typeof ui !== 'undefined' && ui.csel === c.id) { R(x - 2, y - 2, 30, 20, '#e8b545'); R(x - 1, y - 1, 28, 18, '#6b4f2c'); }
-       R(x, y, 26, 16, c.asked ? '#e8b545' : '#f1ead8'); R(x, y, 26, 1, c.asked ? '#fff0b0' : '#ffffff'); for (let k = 0; k < 3; k++) R(x + 3, y + 4 + k * 4, 14 + ((i + k) % 3) * 3, 1, '#6b573c'); R(x + 12, y - 2, 2, 3, '#a02d22'); });
-    E.sign(271, 64, offers.length ? `${offers.length} OFFER${offers.length === 1 ? '' : 'S'} OF WORK` : 'NO WORK POSTED', offers.some(c => c.asked));
+      R(x + 1, y + 16, 26, 1, 'rgba(0,0,0,.25)'); R(x, y, 26, 16, c.asked ? '#e8b545' : '#f1ead8'); R(x, y, 26, 1, c.asked ? '#fff0b0' : '#ffffff'); R(x, y + 15, 26, 1, c.asked ? '#b6832c' : '#d8cfb8'); R(x + 12, y - 2, 2, 3, '#a02d22');
+      if (D.danger >= 0.3) { for (let q = 0; q < 6; q++) { R(x + 2 + q, y + 3 + q, 1, 1, '#5a5a60'); R(x + 7 - q, y + 3 + q, 1, 1, '#5a5a60'); } R(x + 2, y + 8, 2, 1, '#8a2a20'); R(x + 6, y + 8, 2, 1, '#8a2a20'); }
+      else if (D.travel) { R(x + 3, y + 3, 4, 1, ink); R(x + 3, y + 8, 4, 1, ink); R(x + 2, y + 4, 1, 4, ink); R(x + 7, y + 4, 1, 4, ink); R(x + 4, y + 5, 2, 2, ink); }
+      else { R(x + 3, y + 3, 1, 5, '#5d7f3f'); R(x + 6, y + 3, 1, 5, '#5d7f3f'); R(x + 4, y + 8, 2, 1, '#5d7f3f'); R(x + 2, y + 5, 1, 2, '#6f8f48'); R(x + 7, y + 5, 1, 2, '#6f8f48'); }
+      R(x + 11, y + 4, Math.max(5, Math.min(13, (c.days || 3) * 2)), 1, ink); R(x + 11, y + 7, 9, 1, ink);
+      for (let q = 0; q < Math.min(4, c.size || 1); q++) R(x + 2 + q * 3, y + 12, 2, 2, '#3a2a1c');
+      R(x + 19, y + 10, 5, 5, '#3a2a1c'); R(x + 20, y + 11, 3, 3, SEAL[c.patron] || '#a02d22'); R(x + 21, y + 15, 1, 2, SEAL[c.patron] || '#a02d22'); });
     const asked = offers.find(c => c.asked);
     if (asked) E.P(362, 150, -1, { tunic: asked.patron === 'temple' ? '#f1ead8' : asked.patron === 'guild' ? '#c9a21e' : '#7a2a8a', hair: '#2a1c14', item: 'scroll' });      // a patron's man, waiting on you
     R(96, 96, 20, 28, '#c9c2ae'); R(92, 94, 28, 3, '#d8d2c0'); E.P(106, 96, 1, { tunic: '#d8d2c0', skin: '#d8d2c0', hair: '#c9c2ae' });        // a statue of somebody
@@ -1045,7 +1062,8 @@ const PLACE_SCENES = {
       if (E.wx.rain > 0.1) { for (let i = 0; i < 3; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(145 + i * 12 - rp * 3), 162 + (i % 2) * 2, Math.round(2 + rp * 6), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }
     // a rail at the corner of the square, where the carriers tie up their mules (your own stables are in the yard of the school)
     R(14, 150, 2, 14, '#5e4426'); R(58, 150, 2, 14, '#5e4426'); R(12, 152, 50, 2, '#7a5a34'); E.mule(30, 166, 1);
-    { const rep = workRep(); E.sign(271, 136, `YOUR NAME FOR WORK: ${workWord(rep).toUpperCase()}`, rep >= 35); }
+    // the name the school has for work, on a board hung on the wall over the clerk who keeps it
+    { const rep = workRep(); R(422, 93, 1, 4, '#3a342e'); R(502, 93, 1, 4, '#3a342e'); E.sign(462, 104, `YOUR NAME FOR WORK: ${workWord(rep).toUpperCase()}`, rep >= 35); }
     if ((G.jobs || []).length) E.sign(546, 150, `${G.jobs.length} OF YOUR OUTINGS AWAY`);
     R(572, 150, 8, 18, '#c9c2ae'); R(570, 148, 12, 3, '#d8d2c0'); R(574, 154, 4, 1, '#8a8478'); R(574, 158, 4, 1, '#8a8478');      // the milestone on the east road
     E.lamp(186, 108); E.lamp(356, 108);
