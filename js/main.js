@@ -174,7 +174,7 @@ function fitArena() {
   st.setProperty('--arena-hand', Math.ceil(handH * k) + 'px');      // (the plan before a fight lies over that strip: style.css)
   st.setProperty('--arena-pick', ph ? Math.ceil(ph + 8) + 'px' : '0px');
 }
-addEventListener('resize', () => { fitScreen(); fitArena(); });
+addEventListener('resize', () => { fitScreen(); fitArena(); if (typeof sceneOutPlace === 'function') sceneOutPlace(); });
 fitScreen();
 if (typeof ResizeObserver !== 'undefined') {
   const watch = new ResizeObserver(fitArena);
@@ -891,11 +891,12 @@ function sceneOutPlace() {
     const r = cv.getBoundingClientRect(), p = b.offsetParent;
     if (!p || r.width < 40) { b.style.visibility = 'hidden'; continue; }      // (no picture on the screen: no button over it)
     const free = p === document.body && getComputedStyle(p).position === 'static', q = p.getBoundingClientRect();
-    const ox = free ? -window.scrollX : q.left + p.clientLeft - p.scrollLeft, oy = free ? -window.scrollY : q.top + p.clientTop - p.scrollTop, gap = r.width < 500 ? 3 : 7;
-    b.style.left = Math.round(r.right - ox - b.offsetWidth - gap) + 'px'; b.style.top = Math.round(r.bottom - oy - b.offsetHeight - gap) + 'px'; b.style.visibility = '';
+    // (What is measured is in the pixels of the window, and where the button is put is in those of the interface, which
+    // is enlarged as a whole in a window bigger than it was drawn for: fitScreen. So the one is divided by the other.)
+    const z = free ? 1 : ui.z || 1, ox = free ? -window.scrollX : q.left, oy = free ? -window.scrollY : q.top, ix = free ? 0 : p.clientLeft - p.scrollLeft, iy = free ? 0 : p.clientTop - p.scrollTop, gap = r.width / z < 500 ? 3 : 7;
+    b.style.left = Math.round((r.right - ox) / z - ix - b.offsetWidth - gap) + 'px'; b.style.top = Math.round((r.bottom - oy) / z - iy - b.offsetHeight - gap) + 'px'; b.style.visibility = '';
   }
 }
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', sceneOutPlace);
 // Called by the village when the lanista steps onto a doorstep.
 function villageEnter(key) { if (ui.tab === key) return; ui.tab = key; SFX.ui('door'); render(); }
 // The screens of the arena, the temple, the record house and the tavern are to be had only in them. Wherever else he
