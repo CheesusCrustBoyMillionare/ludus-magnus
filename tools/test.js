@@ -1421,6 +1421,15 @@ test('whoever stands behind a thing or a man is painted behind it, whichever is 
         yardForce = { weather: 'clear', u: 0.85 }; on = frame();
         assert(on(inPen(0)) && on(inPen(4)), 'after dark the men for sale are not shut in the pen');
         assert(laid === 1 && holes >= 25, 'after dark the town is not lit by what burns in it: the dark laid ' + laid + ' times, with ' + holes + ' lights let into it');
+        // after dark the watch is abroad with his lantern, and not by day; no step of his round is on ground that cannot
+        // be walked; and when it has rained the wet ground shines back what burns over it, and dry ground does not
+        const fr = can.fillRect; let shone = 0; can.fillRect = function () { if (String(this.fillStyle).startsWith('rgba(255,178,96,')) shone++; return fr.apply(this, arguments); };
+        try {
+          assert(seen('#4a5068'), 'after dark the watch is not on his round'); assert(shone === 0, 'dry ground shines back the fires: ' + shone);
+          for (let t = 0; t < 160; t += 0.25) { const w = vilWatchAt(t); assert(!vilBlocked(w.x, w.y), 'the round of the watch crosses ground that cannot be walked: ' + w.x + ',' + w.y); }
+          yardForce = { weather: 'rain', u: 0.85 }; drawVillage(cv, 400); assert(shone > 40, 'wet ground does not shine back the fires after dark: ' + shone);
+          yardForce = { weather: 'rain', u: 0.4 }; shone = 0; assert(!seen('#4a5068') && shone === 0, 'by day the watch is abroad, or the wet ground shines with fires that are not lit: ' + shone);
+        } finally { can.fillRect = fr; }
       } finally { can.createRadialGradient = rad; can.drawImage = lay; G.contracts = c0; G.market = m0; yardForce = { weather: 'clear', u: 0.4 }; drawVillage(cv, 400); } }
     // whoever comes to the square to sit stops before a bench, not in it
     let seed = 7, stops = 0, sat = 0; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

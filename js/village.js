@@ -417,6 +417,17 @@ function vilBreath(ctx, x, y, o) {
   ctx.globalAlpha = was;
 }
 
+// The round of the night watch: along the lower street, up across the square and along the upper one, and back the way
+// he came, with a halt at each end of it. vilWatchAt says where that puts him at a moment, and which way he faces.
+const VIL_WATCH = [[40, 160], [270, 160], [270, 84], [500, 84]];
+function vilWatchAt(T) {
+  const P = VIL_WATCH, legs = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), L = legs.reduce((a, b) => a + b, 0), halt = 60, all = 2 * (L + halt), q = ((T * 16) % all + all) % all;
+  const back = q >= L + halt, d = back ? Math.max(0, 2 * L + halt - q) : Math.min(L, q), moving = back ? q < 2 * L + halt : q < L;
+  let i = 0, r = d; while (i < legs.length - 1 && r > legs[i]) { r -= legs[i]; i++; }
+  const k = r / legs[i], dx = (P[i + 1][0] - P[i][0]) * (back ? -1 : 1), dy = (P[i + 1][1] - P[i][1]) * (back ? -1 : 1);
+  return { x: P[i][0] + (P[i + 1][0] - P[i][0]) * k, y: P[i][1] + (P[i + 1][1] - P[i][1]) * k, moving, face: !moving ? 'down' : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down' };
+}
+
 // The bars of the market's pen, and the gate in the middle of them: painted on the map of the town (villageLayer), and
 // again over whoever is shut in it that week (drawVillage).
 function vilPenBars(R, x, y) {
@@ -955,9 +966,38 @@ function drawVillage(cv, T) {
   const drawn = [], person = (x, y, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (hoodsUp && !o.hood && !o.laurel) o = Object.assign({}, o, { hood: typeof shade === 'function' && o.tunic ? shade(o.tunic, 0.62) : '#5a4a38' }); vilPerson(ctx, x, y, o); drawn.push({ x, y, o }); };
   // Whoever is standing about, and not walking, turns to the lanista when he comes near.
   const toHim = (x, y) => !vil.inside && !vil.enter && Math.hypot(vil.x - x, vil.y - y) < 24 && Math.hypot(vil.x - x, vil.y - y) > 3 ? faceOf(vil.x - x, vil.y - y, 'down') : null;
+  // The night watch: when the others have gone in he comes out of the door nearest his round (VIL_WATCH), with a
+  // lantern at the head of a pole (lamp: where it burns), and goes in again when they come out.
+  const watch = homeK > 0 ? (() => { const w = vilWatchAt(T), p = vilDoorBy(w.x, w.y), tx = p.dx, ty = p.dy + 4; return homeK < 1 ? { x: tx + (w.x - tx) * homeK, y: ty + (w.y - ty) * homeK, moving: true, face: dawn ? faceOf(tx - w.x, ty - w.y, 'up') : faceOf(w.x - tx, w.y - ty, 'down') } : w; })() : null;
+  const lamp = watch ? [watch.x + (watch.face === 'left' ? -5 : 5), watch.y - 14] : null;
+  const la = night > 0.25 ? Math.min(1, (night - 0.25) * 2) : 0, fl = Math.sin(T * 11) > 0 ? 1 : 0, mk = placeOf('market'), fm = placeOf('contracts');
+  // what burns on a post: the torches at the corners of the square and on the gate, and the two on the posts of the dealer's awning
+  const torches = [[256, 84], [343, 84], [256, 150], [343, 150], [570, VIL_GATE.y - 25], [570, VIL_GATE.y + 7], [mk.x + 29, mk.y + 24], [mk.x + 66, mk.y + 24]];
+  // the windows with a lamp in them: two at each of your own places, and one in most of the houses, and not the same
+  // houses every night: [x, y, where the foot of its wall is]
+  const wins = [];
+  if (la > 0) {
+    for (const pl of PLACES) if (pl.kind !== 'market' && pl.kind !== 'forum') for (const wx2 of [pl.x + 9, pl.x + pl.w - 12]) wins.push([wx2, pl.y + pl.h - 11, pl.y + pl.h]);
+    VIL_HOUSES.forEach((p, i) => { if ((i * 7 + G.day) % 4 === 0 || p.kind === 2) return; wins.push([p.x + 6 + (i % 2) * 10, p.y + p.r + Math.max(3, Math.floor((p.h - p.r) / 2) - 3), p.y + p.h]); });
+  }
+  // and what all of that lights: [x, y, how far it reaches, how much of the dark it takes off, how flat it lies (1: a round glow; less: a pool on the ground)]
+  const lit = [];
+  if (la > 0) {
+    for (const [lx, ly] of torches) lit.push([lx, ly - 3, 27 + Math.sin(T * 7 + lx) * 1.2, 0.92, 0.8]);
+    for (const p of PLACES) if (p.kind !== 'market' && p.kind !== 'forum') lit.push([p.dx, p.y + p.h + 5, 17, 0.85, 0.62]);      // from every open door, lying on the street before it
+    for (const [wx2, wy, ft] of wins) { lit.push([wx2 + 1.5, wy + 2, 7, 0.5, 1]); lit.push([wx2 + 1.5, ft + 3, 9, 0.45, 0.55]); }      // round a lit window, and on the ground under it
+    lit.push([mk.x + 60, mk.y + 36, 21 + Math.sin(T * 6), 0.88, 0.8]);                           // the brazier by the market's steps
+    for (const lx of [fm.dx - 20, fm.dx + 19]) lit.push([lx + 0.5, fm.y + 29, 17, 0.85, 0.9]);  // the lamps on the columns of the forum's porch
+    lit.push([fm.dx, fm.y + fm.h + 4, 18, 0.5, 0.6]);                                           // (and what falls out of the porch onto the street)
+    lit.push([f.x + 14, f.y + 42, 14, 0.6, 0.75]);                                             // the forge's fire, through its window
+    if (!vil.inside) lit.push([vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 6, 23, 0.9, 0.8]);      // and the brand the master carries
+    if (lamp) lit.push([lamp[0] + 0.5, lamp[1] + 1, 21, 0.9, 0.85], [watch.x, watch.y, 15, 0.55, 0.6]);      // and the lantern of the watch, and what it throws on the ground about his feet
+  }
+  const shine = snowK > 0.3 ? 0 : Math.min(1, (wx.wet || 0) * 1.6) * la;      // how much the wet ground shines back what burns over it (painted below, when the dark has been laid)
   const folk = vil.npcs.slice(0, abroad).filter((n, i) => i < 2 || !(n.in || (vil.deep && !n.home))).map(n => ({ y: n.y, draw: () => { const f = n.path ? null : toHim(n.x, n.y); person(n.x, n.y, f ? Object.assign({}, n, { face: f }) : n); } }));
   const still = (x, y, o) => { const g = goIn(x, y); if (g) folk.push({ y: g.y, draw: () => person(g.x, g.y, Object.assign({}, o, { face: g.face, moving: true, walk: T * 8 + x })) }); else stand(x, y, o); };
   const stand = (x, y, o) => folk.push({ y, draw: () => { const f = o && o.moving ? null : toHim(x, y); person(x, y, Object.assign({ face: 'down', walk: 0, moving: false }, o, f ? { face: f } : null)); } });
+  if (watch) folk.push({ y: watch.y, draw: () => person(watch.x, watch.y, { tunic: '#4a5068', hair: '#2a1c14', skin: '#d9a57c', face: watch.face, moving: watch.moving, walk: T * 8 }) });
   const notes = [];                    // marks over the heads of people who are waiting for you: [x, y, colour]
   const talks = [];                    // two with something to say to each other: [one, the other, a name for the pair]
   if (!(G.festival && G.festival.day === G.day)) {      // a carter and his mule, coming along the upper street to the gate, every so often: by day, and one who came in by day gets to the gate (he keeps off it while a procession has it)
@@ -1154,28 +1194,6 @@ function drawVillage(cv, T) {
   // a sheet of its own (vil.dark), the colour of the hour, with a warm hole let into it wherever something burns, and
   // that is what is laid over the map. So by a torch, before an open door and under a lit window the ground, the walls
   // and whoever stands there are seen in their own colours, warmed by the fire, and the rest of the town is dark.
-  const la = night > 0.25 ? Math.min(1, (night - 0.25) * 2) : 0, fl = Math.sin(T * 11) > 0 ? 1 : 0, mk = placeOf('market'), fm = placeOf('contracts');
-  // what burns on a post: the torches at the corners of the square and on the gate, and the two on the posts of the dealer's awning
-  const torches = [[256, 84], [343, 84], [256, 150], [343, 150], [570, VIL_GATE.y - 25], [570, VIL_GATE.y + 7], [mk.x + 29, mk.y + 24], [mk.x + 66, mk.y + 24]];
-  // the windows with a lamp in them: two at each of your own places, and one in most of the houses, and not the same
-  // houses every night: [x, y, where the foot of its wall is]
-  const wins = [];
-  if (la > 0) {
-    for (const pl of PLACES) if (pl.kind !== 'market' && pl.kind !== 'forum') for (const wx2 of [pl.x + 9, pl.x + pl.w - 12]) wins.push([wx2, pl.y + pl.h - 11, pl.y + pl.h]);
-    VIL_HOUSES.forEach((p, i) => { if ((i * 7 + G.day) % 4 === 0 || p.kind === 2) return; wins.push([p.x + 6 + (i % 2) * 10, p.y + p.r + Math.max(3, Math.floor((p.h - p.r) / 2) - 3), p.y + p.h]); });
-  }
-  // and what all of that lights: [x, y, how far it reaches, how much of the dark it takes off, how flat it lies (1: a round glow; less: a pool on the ground)]
-  const lit = [];
-  if (la > 0) {
-    for (const [lx, ly] of torches) lit.push([lx, ly - 3, 27 + Math.sin(T * 7 + lx) * 1.2, 0.92, 0.8]);
-    for (const p of PLACES) if (p.kind !== 'market' && p.kind !== 'forum') lit.push([p.dx, p.y + p.h + 5, 17, 0.85, 0.62]);      // from every open door, lying on the street before it
-    for (const [wx2, wy, ft] of wins) { lit.push([wx2 + 1.5, wy + 2, 7, 0.5, 1]); lit.push([wx2 + 1.5, ft + 3, 9, 0.45, 0.55]); }      // round a lit window, and on the ground under it
-    lit.push([mk.x + 60, mk.y + 36, 21 + Math.sin(T * 6), 0.88, 0.8]);                           // the brazier by the market's steps
-    for (const lx of [fm.dx - 20, fm.dx + 19]) lit.push([lx + 0.5, fm.y + 29, 17, 0.85, 0.9]);  // the lamps on the columns of the forum's porch
-    lit.push([fm.dx, fm.y + fm.h + 4, 18, 0.5, 0.6]);                                           // (and what falls out of the porch onto the street)
-    lit.push([f.x + 14, f.y + 42, 14, 0.6, 0.75]);                                             // the forge's fire, through its window
-    if (!vil.inside) lit.push([vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 6, 23, 0.9, 0.8]);      // and the brand the master carries
-  }
   if (sky.tint !== '#ffffff') {
     if (!lit.length) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = sky.tint; ctx.fillRect(0, 0, 590, 190); ctx.globalCompositeOperation = 'source-over'; }
     else { const dk = vil.dark || (vil.dark = document.createElement('canvas')); if (dk.width !== 590 || dk.height !== 190) { dk.width = 590; dk.height = 190; }
@@ -1186,6 +1204,19 @@ function drawVillage(cv, T) {
   }
   if (la > 0) {
     const glow = (gx, gy, r, a) => sceneGlow(ctx, gx, gy, r, '255,170,80', a * la);      // the halo of a flame: small, since what it lights is lit already
+    // Wet ground shines back whatever burns over it: a broken streak of the fire's colour lying toward us from the foot
+    // of each flame, steadier on stone than in the mud; behind whoever stands on it, and on no dot where something
+    // stands on the map.
+    if (shine > 0.02) {
+      const TS = townSize(), stone = (x, y) => TS >= 3 || (x > 250 && x < 350) || (TS >= 2 && (y < 100 || x >= VIL_BEND[1])), W = VILLAGE.W;
+      const flames = torches.map(([lx, ly]) => [lx, ly + 2, 1]).concat([[mk.x + 60, mk.y + 44, 1], [fm.dx - 20, fm.y + fm.h + 2, 0.8], [fm.dx + 19, fm.y + fm.h + 2, 0.8], [f.x + 14, f.y + f.h + 2, 0.6]], lamp ? [[lamp[0], watch.y + 2, 0.9]] : [], vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y + 2, 0.9]]);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [fx, fy, k] of flames) { const dull = stone(fx, fy) ? 1 : 0.55; behind(fy, () => {
+        for (let r = 0; r < 13; r++) { const yy = Math.round(fy) + r, w = r < 3 ? 3 : r < 8 ? 2 : 1, x0 = Math.round(fx + Math.sin(T * 3.1 + r * 1.7 + fx) * r / 6) - (w >> 1);
+          if ((r + Math.floor(T * 2.3 + fx)) % 4 === 3 || yy < 0 || yy >= VILLAGE.H || x0 < 0 || x0 + w > W || (vil.stands && (vil.stands[yy * W + x0] || vil.stands[yy * W + x0 + w - 1]))) continue;      // (broken, as water breaks it)
+          R(x0, yy, w, 1, `rgba(255,178,96,${(0.8 * shine * k * dull * (1 - r / 13)).toFixed(3)})`); } }); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
     for (const p of VIL_DOORS) if (p.kind !== 'market') { ctx.fillStyle = `rgba(170,190,255,${(0.22 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y, p.w, 1); ctx.fillRect(p.x, p.y, 1, 14); ctx.fillStyle = `rgba(170,190,255,${(0.1 * la).toFixed(3)})`; ctx.fillRect(p.x, p.y + 1, p.w, 2); }      // PASS 31: the moon along the ridges and gable ends of the roofs
     ctx.globalAlpha = la;
     for (const [wx2, wy] of wins) { R(wx2, wy, 3, 4, '#ffd98a'); R(wx2, wy, 3, 1, '#fff0c0'); }
@@ -1199,13 +1230,14 @@ function drawVillage(cv, T) {
     { const bx = mk.x + 60, by = mk.y + 36; behind(mk.y + 43, () => { R(bx - 2, by - 3 - fl, 4, 3 + fl, '#e2702a'); R(bx - 1, by - 2 - fl, 2, 2, '#f5c04a'); }); ctx.globalAlpha = 1; glow(bx, by - 2, 10, 0.34); ctx.globalAlpha = la; }
     for (const lx of [fm.dx - 20, fm.dx + 19]) { const ly = fm.y + 26; R(lx - 1, ly, 3, 3, '#e2702a'); R(lx, ly + 1 - fl, 1, 2, '#f5c04a'); ctx.globalAlpha = 1; glow(lx + 0.5, ly + 1, 8, 0.3); ctx.globalAlpha = la; }
     if (!vil.inside) behind(vil.y, () => { if (typeof sceneLean === 'function') sceneLean(ctx, vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 13 - fl, 2, 3 + fl, '#e2702a', vil.y - 10, sceneLeanOf(T, 7, wx)); else R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 13 - fl, 2, 3 + fl, '#e2702a'); R(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 10, 1, 4, '#3a2a1c'); });     // he carries a brand (and takes it in with him: indoors he is not on the map, and no more is it)
+    if (lamp) { const [lx, ly] = lamp; behind(watch.y, () => { R(lx, ly + 2, 1, 12, '#3a2a1c'); R(lx - 1, ly - 2, 3, 4, '#5a4326'); R(lx - 1, ly - 1, 3, 2, '#e2702a'); R(lx, ly - 1 - fl, 1, 2, '#f5c04a'); }); ctx.globalAlpha = 1; glow(lx + 0.5, ly, 9, 0.32); ctx.globalAlpha = la; }      // the lantern of the watch, at the head of its pole
     ctx.globalAlpha = 1; if (!vil.inside) glow(vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 12, 9, 0.32);
     // And an edge of that light on whoever is still abroad: cold from the moon, warm from an open door, a torch, or
     // the brand the master carries, on the side of him it is on and by how near he is. Whoever stands in front of
     // one of them is in front of the light on him as well.
     if (drawn.length && typeof sprLight === 'function') {
       const FIRE = '255,168,84', MOON = '150,172,240', moonA = sky.moon ? 0.26 * night * (1 - litOver) * sky.up : 0, moonLeft = sky.moon && sky.moon[0] < 295;
-      const fires = torches.map(([lx, ly]) => [lx, ly - 6, 30]).concat(PLACES.filter(p => p.kind !== 'market' && p.kind !== 'forum').map(p => [p.dx, p.y + p.h + 1, 24]), [[mk.x + 60, mk.y + 34, 24], [fm.dx - 20, fm.y + 27, 22], [fm.dx + 19, fm.y + 27, 22]], vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 8, 15]]);
+      const fires = torches.map(([lx, ly]) => [lx, ly - 6, 30]).concat(PLACES.filter(p => p.kind !== 'market' && p.kind !== 'forum').map(p => [p.dx, p.y + p.h + 1, 24]), [[mk.x + 60, mk.y + 34, 24], [fm.dx - 20, fm.y + 27, 22], [fm.dx + 19, fm.y + 27, 22]], vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y - 8, 15]], lamp ? [[lamp[0], lamp[1], 16]] : []);
       ctx.globalCompositeOperation = 'lighter';
       for (const p of drawn) {
         let a1 = 0, c1 = FIRE, a2 = 0, c2 = FIRE, ta = 0, tc = FIRE;      // (on his left, on his right, from above)
