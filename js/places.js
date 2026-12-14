@@ -1025,14 +1025,29 @@ const PLACE_SCENES = {
       E.P(124, 123, 1, townsman(21)); }      // (and somebody with money to change, waiting on the step)
     for (let x = 40; x <= 550; x += 44) if (x !== 172 && x !== 348) E.column(x, 57, 60);
     E.paving(120, '#d8c9a8', '#c4b490');
+    // the steps: the whole colonnade stands on two of them and the porch on three, broader; their treads are worn pale in
+    // the middle, where everybody goes up, there is grass in the joints at the ends of them, and snow lies on them
+    R(26, 120, 538, 2, '#e8e2d2'); R(22, 122, 546, 2, '#d8cdb6'); R(22, 124, 546, 1, 'rgba(40,24,8,.22)');
+    R(158, 120, 226, 2, '#efeadc'); R(154, 122, 234, 2, '#e0d8c4'); R(150, 124, 242, 2, '#cfc6b0'); R(150, 126, 242, 1, 'rgba(40,24,8,.22)');
+    for (let x = 34; x < 560; x += 30) { R(x, 120, 1, 2, 'rgba(40,24,8,.14)'); R(x + 15, 122, 1, 2, 'rgba(40,24,8,.14)'); } for (let x = 165; x < 390; x += 30) R(x, 124, 1, 2, 'rgba(40,24,8,.14)');
+    R(244, 120, 54, 1, '#f8f4ea'); R(238, 122, 66, 1, '#ece5d2'); R(232, 124, 78, 1, '#ddd5c0'); R(262, 121, 9, 1, 'rgba(40,24,8,.1)'); R(280, 123, 12, 1, 'rgba(40,24,8,.1)');
+    for (const [x, y] of [[24, 123], [31, 121], [561, 121], [565, 123], [152, 125], [389, 125]]) { R(x, y - 2, 1, 3, E.season >= 2 ? '#8a7a3a' : '#5f7f3f'); R(x + 1, y - 1, 1, 2, E.season >= 2 ? '#a08e48' : '#7a9a4b'); }
+    if (E.snow > 0.03) { const sn = 'rgba(246,249,253,' + (0.85 * E.snow).toFixed(3) + ')'; R(26, 120, 538, 1, sn); R(22, 122, 546, 1, sn); R(150, 124, 242, 1, sn); }
+    // the light of the day on it: what stands in the square throws its shadow along the paving, away from the sun and the
+    // longer the lower the sun is; and toward evening the stone of the gable and of the frieze is gold with it (below)
+    const sunlit = E.sky.sun && E.night < 0.3 && !(E.wx.over > 0.6);
+    if (sunlit) { const k = 0.25 + sceneLow * 0.9, cast = (x, y, w, h) => { const len = Math.round(h * k), n = Math.max(2, Math.round(len * 0.3)); for (let r = 0; r < n; r++) R(x + Math.round(sceneSun * len * (r + 1) / n), y + r, w, 1, 'rgba(40,24,8,.13)'); };
+      cast(92, 124, 28, 50); cast(130, 172, 56, 26); cast(172, 126, 12, 70); cast(358, 126, 12, 70); cast(426, 152, 2, 46); cast(498, 152, 2, 46); cast(570, 168, 12, 20); cast(202, 172, 18, 9); cast(14, 164, 2, 14); cast(58, 164, 2, 14); }
     // the porch in the middle of it, over the board: two columns taller and thicker than the rest, standing forward on a
     // step, with the name of the place cut in the frieze they carry and a gable over that, joined to the roof
-    R(184, 49, 174, 9, '#3a3028'); R(158, 120, 226, 2, '#e8e2d2'); R(154, 122, 234, 2, '#d8cdb6');
+    R(184, 49, 174, 9, '#3a3028');
     for (const x of [172, 358]) { R(x, 52, 12, 68, '#e8e2d2'); R(x, 52, 3, 68, '#f8f4ea'); R(x + 9, 52, 3, 68, '#c9c2ae'); R(x + 5, 52, 1, 68, '#d8d2c0'); R(x - 2, 49, 16, 3, '#f8f4ea'); R(x - 1, 52, 14, 1, '#c9c2ae'); R(x - 2, 117, 16, 3, '#d8d2c0'); R(x - 3, 119, 18, 2, '#c9c2ae'); }
     R(164, 30, 214, 3, '#f8f4ea'); R(166, 33, 210, 12, '#e8e2d2'); R(166, 44, 210, 1, '#c9c2ae'); R(164, 45, 214, 4, '#d8d2c0'); R(164, 45, 214, 1, '#f8f4ea'); for (const x of [170, 178, 358, 366]) { R(x, 35, 1, 8, '#c9c2ae'); R(x + 2, 35, 1, 8, '#c9c2ae'); R(x + 4, 35, 1, 8, '#c9c2ae'); }
     provText(E.ctx(), 'THE FORUM', 271 - Math.round(provTextW('THE FORUM') / 2), 35, '#8f866f');
     for (let i = 0; i < 10; i++) { const x0 = 166 + i * 10, y = 28 - i * 2, w = 210 - i * 20; R(x0, y, w, 2, i % 2 ? '#e8e2d2' : '#ddd6c4'); if (w > 28) R(x0 + 14, y, w - 28, 2, i % 2 ? '#c9c2ae' : '#c2baa6'); R(x0, y, 10, 1, '#c0553a'); R(x0 + w - 10, y, 10, 1, '#c0553a'); }
     R(265, 16, 12, 6, '#e8b545'); R(267, 18, 8, 2, '#b6832c'); R(269, 5, 4, 5, '#e8b545'); R(270, 3, 2, 2, '#e8b545');
+    if (sunlit && sceneLow > 0.15) { const g = 'rgba(255,196,110,' + (0.2 * sceneLow).toFixed(3) + ')'; R(164, 30, 214, 19, g); for (let q = 0; q < 10; q++) R(166 + q * 10, 28 - q * 2, 210 - q * 20, 2, g); }
+    if (sunlit && Math.sin(T * 1.7) > 0.6) R(267, 17, 2, 1, '#fff6c8');      // (and the sun on the gilt of the boss)
     // the board of work: planks in a frame on two stout posts, under a little roof of tiles, with how much is posted painted
     // along its head (in gold when one of the offers asks for you by name)
     const offers = (G.contracts || []).slice(0, 8), SEAL = { magistrate: '#7a2a8a', guild: '#c9a21e', temple: '#f1ead8' };
@@ -1060,7 +1075,15 @@ const PLACE_SCENES = {
       R(x + 19, y + 10, 5, 5, '#3a2a1c'); R(x + 20, y + 11, 3, 3, SEAL[c.patron] || '#a02d22'); R(x + 21, y + 15, 1, 2, SEAL[c.patron] || '#a02d22'); });
     const asked = offers.find(c => c.asked);
     if (asked) { E.P(362, 150, -1, { tunic: asked.patron === 'temple' ? '#f1ead8' : asked.patron === 'guild' ? '#c9a21e' : '#7a2a8a', hair: '#2a1c14', item: 'scroll' }); E.P(375, 153, -1, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff' }); }      // a patron's man, waiting on you, and the guard he came with
-    R(96, 96, 20, 28, '#c9c2ae'); R(92, 94, 28, 3, '#d8d2c0'); E.P(106, 96, 1, { tunic: '#d8d2c0', skin: '#d8d2c0', hair: '#c9c2ae' });        // a statue of somebody
+    // the statue before its niche: somebody of the town in stone, a gilt wreath held up in his hand, on a plinth with a
+    // bronze plate that says who he was; a garland laid at the foot of it, a lamp that is lit there after dark, and by
+    // day a pigeon on his head
+    E.at(124, () => { R(90, 120, 32, 4, '#b5ad98'); R(90, 120, 32, 1, '#d8d2c0'); R(95, 98, 22, 22, '#c9c2ae'); R(95, 98, 2, 22, '#e0dacb'); R(114, 98, 3, 22, '#a39a84'); R(92, 95, 28, 3, '#d8d2c0'); R(92, 95, 28, 1, '#f0ebde'); R(93, 98, 26, 1, 'rgba(0,0,0,.16)');
+      R(99, 103, 14, 9, '#8a6a2a'); R(100, 104, 12, 7, '#b6832c'); R(102, 105, 8, 1, '#6b4f2c'); R(102, 107, 6, 1, '#6b4f2c'); R(102, 109, 8, 1, '#6b4f2c');
+      R(96, 117, 7, 2, '#5d7f3f'); R(97, 116, 1, 1, '#e8a0a0'); R(100, 116, 1, 1, '#f2e6a0'); R(102, 117, 1, 1, '#e8a0a0'); R(111, 116, 3, 3, '#b98a34'); R(112, 115, 1, 1, '#3a2a1c'); });
+    E.P(106, 95, 1, { tunic: '#d8d2c0', skin: '#d8d2c0', hair: '#c9c2ae', hood: false });
+    E.at(96, () => { R(111, 76, 2, 6, '#d8d2c0'); R(112, 73, 2, 4, '#c9c2ae'); E.wreath(113, 70, '#e8b545'); if (E.night < 0.5) { R(104, 66, 4, 2, '#8f97a0'); R(107, 65, 2, 1, '#6f7780'); } });
+    if (E.night > 0.4) { E.at(125, () => E.flame(112, 115, 2)); E.glow(112, 113, 11); }
     // the clerk's station: a desk under an awning on two posts, with his counting frame, his ink and a pile of tablets on it,
     // a rack of rolls behind him and the strongbox the pay comes out of at the end of it
     R(424, 150, 80, 2, 'rgba(0,0,0,.16)'); R(426, 106, 2, 46, '#5e4426'); R(498, 106, 2, 46, '#5e4426');
@@ -1092,20 +1115,30 @@ const PLACE_SCENES = {
     });
     for (let i = 0; i < 5; i++) { const px = 120 + i * 78, on = Math.min(px, 542 - px) - 166, py = on < 0 ? 28 : 26 - Math.min(9, Math.floor(on / 10)) * 2; R(px, py, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(px + 2, py - 1, 1, 1, '#6f7780'); }      // pigeons along the roof, and up the slope of the gable
     // the fountain
-    R(136, 160, 44, 10, '#b8ab94'); R(134, 158, 48, 3, '#d8cdb6'); R(139, 161, 38, 5, '#4f8fb8'); R(156, 146, 4, 14, '#c9c2ae'); R(153, 144, 10, 3, '#d8d2c0');
+    R(128, 172, 60, 1, 'rgba(0,0,0,.18)'); R(130, 169, 56, 3, '#a39a84'); R(130, 169, 56, 1, '#c9c2ae');      // (the step round it)
+    R(136, 160, 44, 10, '#b8ab94'); R(136, 160, 2, 10, '#cfc4ad'); R(176, 160, 4, 10, '#9c907a'); R(136, 167, 44, 1, 'rgba(0,0,0,.14)'); R(134, 158, 48, 3, '#d8cdb6'); R(134, 158, 48, 1, '#f0ebde'); R(139, 161, 38, 5, '#4f8fb8'); R(139, 161, 38, 1, '#3f7aa0');
+    R(138, 168, 5, 1, '#6f8a4a'); R(171, 167, 3, 2, '#6f8a4a'); R(156, 146, 4, 14, '#c9c2ae'); R(156, 146, 1, 14, '#e0dacb'); R(150, 144, 16, 2, '#d8d2c0'); R(150, 144, 16, 1, '#f0ebde'); R(152, 146, 12, 2, '#b8ab94');      // (moss on the basin; and the bowl on its stem)
     // In winter it is frozen, as it is on the map of the town: ice in the basin, and ice hanging where the water ran.
     // Otherwise it plays: in a wind its jet is bent over and its spray carried to the lee side, and rain rings the basin.
     if (E.season === 3) { R(139, 161, 38, 5, '#c6d9e6'); R(139, 161, 38, 1, '#eef5f9'); R(146, 163, 12, 1, '#a9c3d6'); R(164, 164, 8, 1, '#a9c3d6'); R(160, 162, 9, 1, '#f6fafc'); R(153, 147, 1, 4, '#e4eef4'); R(162, 147, 1, 3, '#e4eef4'); R(157, 147, 1, 2, '#e4eef4'); }
     else { const fg = E.wx.gust || 0, fb = fg > 0.02 ? fg * (0.6 + 0.4 * Math.sin(T * 5.3)) : 0;
       for (let i = 0; i < 6; i++) { const q = (T * 1.4 + i / 6) % 1; R(157 + Math.round((i % 2 ? 1 : -1) * q * 9 + q * fb * 9), 144 - Math.round(Math.sin(q * Math.PI) * 7 * (1 - 0.3 * fb)), 1, 2, '#d6ecf8'); } for (let i = 0; i < 3; i++) R(142 + ((i * 13 + Math.floor(T * 6)) % 30), 163, 4, 1, '#d6ecf8');
       if (E.wx.rain > 0.1) { for (let i = 0; i < 3; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(145 + i * 12 - rp * 3), 162 + (i % 2) * 2, Math.round(2 + rp * 6), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }
+    if (E.season !== 3) { for (const fx of [150, 165]) for (let q = 0; q < 3; q++) R(fx, 146 + ((Math.floor(T * 9) + q * 5 + fx) % 14), 1, 2, '#d6ecf8'); if (Math.sin(T * 2.1) > 0.3) R(147, 164, 1, 1, '#e8b545'); if (Math.sin(T * 1.3 + 2) > 0.5) R(169, 163, 1, 1, '#e8b545'); }      // the water falling from the lip of the bowl, and a coin or two that somebody has thrown in
+    if (E.night < 0.5 && E.wx.rain < 0.3) { E.P(127, 171, 1, Object.assign(townsman(31), { item: 'jar' })); if (E.season !== 3) { R(176, 155, 3, 2, '#8f97a0'); R(175, 154 + (Math.sin(T * 2) > 0 ? 1 : 0), 2, 1, '#6f7780'); } }      // somebody come for water, and a pigeon drinking at the rim
     // a rail at the corner of the square, where the carriers tie up their mules (your own stables are in the yard of the school)
     R(14, 150, 2, 14, '#5e4426'); R(58, 150, 2, 14, '#5e4426'); R(12, 152, 50, 2, '#7a5a34'); E.mule(30, 166, 1);
     // the name the school has for work, on a board along the head of the awning of the clerk who keeps it
     { const rep = workRep(); E.sign(463, 102, `YOUR NAME FOR WORK: ${workWord(rep).toUpperCase()}`, rep >= 35); }
     if ((G.jobs || []).length) E.sign(546, 150, `${G.jobs.length} OF YOUR OUTINGS AWAY`);
     R(572, 150, 8, 18, '#c9c2ae'); R(570, 148, 12, 3, '#d8d2c0'); R(574, 154, 4, 1, '#8a8478'); R(574, 158, 4, 1, '#8a8478');      // the milestone on the east road
-    E.lamp(186, 108); E.lamp(356, 108);
+    // its light after dark: the two lamps of the board, one on a bracket at each end of the walk and one hung under the
+    // clerk's awning, each with what it throws on the stone under it; and lamplight through the slats of the shutter
+    // over the bench, under the magistrate's door and down the stair
+    for (const x of [42, 526]) { R(x, 97, 5, 1, '#b98a34'); R(x + 2, 98, 1, 2, '#8a6a2a'); } R(431, 110, 1, 4, '#3a2a1c'); R(429, 118, 5, 2, '#b98a34');
+    E.lamp(186, 108); E.lamp(356, 108); E.lamp(44, 96, 120); E.lamp(528, 96, 120); E.lamp(431, 118, 152);
+    for (const [x, y, r] of [[186, 124, 20], [356, 124, 20], [44, 122, 16], [528, 122, 16], [431, 148, 16], [377, 90, 10]]) E.glow(x, y, r);
+    if (E.night > 0.4) { for (let q = 0; q < 4; q++) R(141, 65 + q * 3, 18, 1, '#e8b060'); E.glow(150, 71, 13); R(54, 119, 16, 1, '#e8b060'); E.glow(62, 117, 8); }
   } },
 
   // ---- the temple: three fires, as high as each patron's favour ----
