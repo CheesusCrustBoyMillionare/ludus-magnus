@@ -1402,7 +1402,7 @@ test('whoever stands behind a thing or a man is painted behind it, whichever is 
       assert(at(fo.x + 4, fo.y + 30) === fo.y + fo.h - 1 && at(fo.dx - 20, fo.y + 30) === fo.y + fo.h - 1, 'a column of the forum is not written down with its foot');
       assert(at(fo.x + fo.w - 22, fo.y + fo.h - 3) === fo.y + fo.h + 1, 'the desk of the forum\'s clerk is not written down with its foot');
       assert(at(mkt.x + 20, mkt.y + mkt.h - 4) === mkt.y + mkt.h + 1 && at(mkt.dx, mkt.y + mkt.h - 4) !== mkt.y + mkt.h + 1, 'the rail of the market is not written down with its foot, or it is across the way in');
-      const seen = tunic => { let his = null; const vp = vilPerson; vilPerson = function (c, X, Y, o) { const a = got.length, r = vp.apply(this, arguments); if (o && o.tunic === tunic && !o.lightOnly) his = got.slice(a); return r; }; try { drawVillage(cv, 400); } finally { vilPerson = vp; } return his; };
+      const seen = (tunic, T) => { let his = null; const vp = vilPerson; vilPerson = function (c, X, Y, o) { const a = got.length, r = vp.apply(this, arguments); if (o && o.tunic === tunic && !o.lightOnly) his = got.slice(a); return r; }; try { drawVillage(cv, T || 400); } finally { vilPerson = vp; } return his; };
       const clerk = seen('#e8dcc0');
       assert(clerk && clerk.length > 3 && dots(clerk, v => v === fo.y + fo.h + 1) === 0, 'the clerk of the forum is painted on the desk he stands behind: ' + (clerk ? dots(clerk, v => v === fo.y + fo.h + 1) : 'he is not painted at all'));
       // what the week has put there: a tablet on the board for each offer of work; of the men for sale the block holds
@@ -1429,6 +1429,16 @@ test('whoever stands behind a thing or a man is painted behind it, whichever is 
           for (let t = 0; t < 160; t += 0.25) { const w = vilWatchAt(t); assert(!vilBlocked(w.x, w.y), 'the round of the watch crosses ground that cannot be walked: ' + w.x + ',' + w.y); }
           yardForce = { weather: 'rain', u: 0.85 }; drawVillage(cv, 400); assert(shone > 40, 'wet ground does not shine back the fires after dark: ' + shone);
           yardForce = { weather: 'rain', u: 0.4 }; shone = 0; assert(!seen('#4a5068') && shone === 0, 'by day the watch is abroad, or the wet ground shines with fires that are not lit: ' + shone);
+          // the people with errands: each is out for a part of his time and at home for the rest, his way to the place is
+          // all ground that can be walked, by day he is painted when he is out, with what he went for on the way back, and
+          // after dark he is not; and every torch of the wall is on the map
+          yardForce = { weather: 'clear', u: 0.4 };
+          VIL_ERRANDS.forEach((e, i) => { let out = 0, home = 0, back = null; for (let t = 400; t < 520; t += 0.5) { const r = vilErrandAt(i, t); if (r.end === 0) home++; else { out++; if (r.back && r.moving && back === null) back = t; } }
+            assert(out > 20 && home > 20 && back !== null, 'one with an errand is never out, or never at home: ' + i + ', ' + out + ', ' + home);
+            const P = e.P.slice(0, e.P.length - e.in); for (let j = 1; j < P.length; j++) for (let k = 0; k <= 20; k++) { const x = P[j - 1][0] + (P[j][0] - P[j - 1][0]) * k / 20, y = P[j - 1][1] + (P[j][1] - P[j - 1][1]) * k / 20; assert(!vilBlocked(x, y), 'the way of one with an errand crosses ground that cannot be walked: ' + i + ' at ' + x + ',' + y); }
+            if (i < 2) { const a = got.length, his = seen(e.look.tunic, back); assert(his && his.length > 3, 'one with an errand is not painted on his way home: ' + i); assert(e.carry !== 'basket' || got.slice(a).some(q => q[2] === 3 && q[3] === 3), 'she carries no basket home');
+              yardForce = { weather: 'clear', u: 0.85 }; assert(!seen(e.look.tunic, back), 'one with an errand is abroad after dark: ' + i); yardForce = { weather: 'clear', u: 0.4 }; } });
+          assert(VIL_WALL_TORCHES.length >= 8 && VIL_WALL_TORCHES.every(([x, y]) => x > 0 && x < W && y > 10 && y < 190), 'a torch of the wall is off the map');
         } finally { can.fillRect = fr; }
       } finally { can.createRadialGradient = rad; can.drawImage = lay; G.contracts = c0; G.market = m0; yardForce = { weather: 'clear', u: 0.4 }; drawVillage(cv, 400); } }
     // whoever comes to the square to sit stops before a bench, not in it

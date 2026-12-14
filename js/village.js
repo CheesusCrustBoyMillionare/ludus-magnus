@@ -417,16 +417,36 @@ function vilBreath(ctx, x, y, o) {
   ctx.globalAlpha = was;
 }
 
-// The round of the night watch: along the lower street, up across the square and along the upper one, and back the way
-// he came, with a halt at each end of it. vilWatchAt says where that puts him at a moment, and which way he faces.
-const VIL_WATCH = [[40, 160], [270, 160], [270, 84], [500, 84]];
-function vilWatchAt(T) {
-  const P = VIL_WATCH, legs = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), L = legs.reduce((a, b) => a + b, 0), halt = 60, all = 2 * (L + halt), q = ((T * 16) % all + all) % all;
-  const back = q >= L + halt, d = back ? Math.max(0, 2 * L + halt - q) : Math.min(L, q), moving = back ? q < 2 * L + halt : q < L;
+// A round walked there and back: along the line of points P, a halt at the far end of it, back the way he came, and a
+// halt (home, or as long as the other) where he began. q is how far he has gone since he first set out. vilRoundAt
+// says where that puts him, whether he is walking, whether he is on his way back, which end he stands at (end: 0
+// where he began, 1 the far end) and which way he faces.
+function vilRoundAt(P, q, halt, home) {
+  const legs = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), L = legs.reduce((a, b) => a + b, 0), all = 2 * L + halt + (home === undefined ? halt : home), u = (q % all + all) % all;
+  const back = u >= L + halt, d = back ? Math.max(0, 2 * L + halt - u) : Math.min(L, u), moving = back ? u < 2 * L + halt : u < L;
   let i = 0, r = d; while (i < legs.length - 1 && r > legs[i]) { r -= legs[i]; i++; }
   const k = r / legs[i], dx = (P[i + 1][0] - P[i][0]) * (back ? -1 : 1), dy = (P[i + 1][1] - P[i][1]) * (back ? -1 : 1);
-  return { x: P[i][0] + (P[i + 1][0] - P[i][0]) * k, y: P[i][1] + (P[i + 1][1] - P[i][1]) * k, moving, face: !moving ? 'down' : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down' };
+  return { x: P[i][0] + (P[i + 1][0] - P[i][0]) * k, y: P[i][1] + (P[i + 1][1] - P[i][1]) * k, moving, back, end: moving ? null : back ? 0 : 1, face: !moving ? 'down' : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down' };
 }
+// The round of the night watch: along the lower street, up across the square and along the upper one, and back.
+const VIL_WATCH = [[40, 160], [270, 160], [270, 84], [500, 84]];
+function vilWatchAt(T) { return vilRoundAt(VIL_WATCH, T * 16, 60); }
+// People with an errand: each comes out of a door, goes by the streets to the market or to the forum, stands there a
+// while, and goes home with what he went for (carry), to stay in a good while before he comes again. in: how many
+// of the last points of his way are in the place itself, where nobody else can walk. vilErrandAt: where the one of
+// that number is at a moment (end 0: he is at home, and not to be seen).
+const VIL_ERRANDS = (() => { const m = placeOf('market'), fo = placeOf('contracts'), door = i => [VIL_DOORS[i].dx, VIL_DOORS[i].dy + 4];
+  return [
+    { P: [door(5), [270, 84], [270, 160], [m.dx, 160], [m.dx, m.y + m.h + 2], [m.x + 22, m.y + m.h + 1]], in: 1, carry: 'basket', look: { tunic: '#8a5a7a', hair: '#3a2a1c', skin: '#d9a57c', long: true } },
+    { P: [door(0), [49, 84], [270, 84], [270, 160], [fo.dx - 1, 160], [fo.dx - 1, fo.y + fo.h + 8]], in: 0, carry: 'roll', look: { tunic: '#5a7a4a', hair: '#8a8a8a', skin: '#c9966c' } },
+    { P: [door(10), [503, 160], [m.dx + 3, 160], [m.dx + 3, m.y + m.h + 2], [m.x + 28, m.y + 39]], in: 1, carry: 'jar', look: { tunic: '#b8863a', hair: '#2a1c14', skin: '#b98660' } },
+    { P: [door(8), [417, 84], [334, 84], [334, 160], [fo.x + fo.w - 14, 160], [fo.x + fo.w - 14, fo.y + fo.h + 7]], in: 0, carry: 'roll', look: { tunic: '#6a6aa0', hair: '#3a2a1c', skin: '#d9a57c' } },
+  ]; })();
+function vilErrandAt(i, T) { return vilRoundAt(VIL_ERRANDS[i].P, T * 30 + i * 517, 270, 750); }
+// The torches of the town wall ([x, the foot of its post]: along the north wall, along the south, and one on the
+// west), and the walk of the guard along the top of the south wall, from one corner tower to the other.
+const VIL_WALL_TORCHES = [[70, 12], [190, 12], [310, 12], [430, 12], [540, 12], [70, 186], [190, 186], [310, 186], [430, 186], [540, 186], [7, 95]];
+const VIL_WALL_WALK = [[15, 189], [575, 189]];
 
 // The bars of the market's pen, and the gate in the middle of them: painted on the map of the town (villageLayer), and
 // again over whoever is shut in it that week (drawVillage).
@@ -972,7 +992,7 @@ function drawVillage(cv, T) {
   const lamp = watch ? [watch.x + (watch.face === 'left' ? -5 : 5), watch.y - 14] : null;
   const la = night > 0.25 ? Math.min(1, (night - 0.25) * 2) : 0, fl = Math.sin(T * 11) > 0 ? 1 : 0, mk = placeOf('market'), fm = placeOf('contracts');
   // what burns on a post: the torches at the corners of the square and on the gate, and the two on the posts of the dealer's awning
-  const torches = [[256, 84], [343, 84], [256, 150], [343, 150], [570, VIL_GATE.y - 25], [570, VIL_GATE.y + 7], [mk.x + 29, mk.y + 24], [mk.x + 66, mk.y + 24]];
+  const torches = [[256, 84], [343, 84], [256, 150], [343, 150], [570, VIL_GATE.y - 25], [570, VIL_GATE.y + 7], [mk.x + 29, mk.y + 24], [mk.x + 66, mk.y + 24]].concat(VIL_WALL_TORCHES.filter((t, i) => townSize() >= 1 || i % 2 === 0));      // (and those of the wall: every other one of them, at a village)
   // the windows with a lamp in them: two at each of your own places, and one in most of the houses, and not the same
   // houses every night: [x, y, where the foot of its wall is]
   const wins = [];
@@ -998,6 +1018,16 @@ function drawVillage(cv, T) {
   const still = (x, y, o) => { const g = goIn(x, y); if (g) folk.push({ y: g.y, draw: () => person(g.x, g.y, Object.assign({}, o, { face: g.face, moving: true, walk: T * 8 + x })) }); else stand(x, y, o); };
   const stand = (x, y, o) => folk.push({ y, draw: () => { const f = o && o.moving ? null : toHim(x, y); person(x, y, Object.assign({ face: 'down', walk: 0, moving: false }, o, f ? { face: f } : null)); } });
   if (watch) folk.push({ y: watch.y, draw: () => person(watch.x, watch.y, { tunic: '#4a5068', hair: '#2a1c14', skin: '#d9a57c', face: watch.face, moving: watch.moving, walk: T * 8 }) });
+  // The people with errands (VIL_ERRANDS): more of them in a greater town, each with what he went for in his hand on
+  // the way home; when the light fails whoever of them is out makes for the nearest door, as everyone does.
+  if (homeK < 1) VIL_ERRANDS.slice(0, [2, 3, 4, 4][townSize()]).forEach((e, i) => { const r = vilErrandAt(i, T); if (r.end === 0) return;
+    const g = goIn(r.x, r.y), x = g ? g.x : r.x, y = g ? g.y : r.y, face = g ? g.face : r.end === 1 ? 'up' : r.face, hx = Math.round(x) + (face === 'left' ? -5 : 3), hy = Math.round(y) - 9;
+    folk.push({ y, draw: () => person(x, y, Object.assign({}, e.look, { face, moving: g ? true : r.moving, walk: T * 8 + i })) });
+    if (r.back) folk.push({ y: y + 0.1, draw: () => { if (e.carry === 'basket') { R(hx, hy + 1, 3, 3, '#b08a4a'); R(hx, hy, 3, 1, '#7a5a2a'); R(hx + 1, hy + 1, 1, 1, '#c23b2e'); } else if (e.carry === 'jar') { R(hx, hy, 3, 4, '#b5653a'); R(hx, hy, 3, 1, '#8a4a2a'); R(hx + 1, hy + 2, 1, 1, '#d98a5a'); } else R(hx + 1, hy, 1, 4, '#f1ead8'); } }); });
+  // And the guard of the wall, who walks the top of the south wall by day and by night, his spear on his shoulder.
+  { const r = vilRoundAt(VIL_WALL_WALK, T * 12, 90), sx = Math.round(r.x) + (r.face === 'left' ? 3 : -3);
+    folk.push({ y: r.y, draw: () => person(r.x, r.y, { tunic: '#a02d22', hair: '#b4bec8', skin: '#d9a57c', face: r.face, moving: r.moving, walk: T * 8 }) });
+    folk.push({ y: r.y + 0.1, draw: () => { R(sx, r.y - 21, 1, 15, '#5a4326'); R(sx, r.y - 23, 1, 2, '#c1c7cc'); } }); }
   const notes = [];                    // marks over the heads of people who are waiting for you: [x, y, colour]
   const talks = [];                    // two with something to say to each other: [one, the other, a name for the pair]
   if (!(G.festival && G.festival.day === G.day)) {      // a carter and his mule, coming along the upper street to the gate, every so often: by day, and one who came in by day gets to the gate (he keeps off it while a procession has it)
@@ -1209,7 +1239,7 @@ function drawVillage(cv, T) {
     // stands on the map.
     if (shine > 0.02) {
       const TS = townSize(), stone = (x, y) => TS >= 3 || (x > 250 && x < 350) || (TS >= 2 && (y < 100 || x >= VIL_BEND[1])), W = VILLAGE.W;
-      const flames = torches.map(([lx, ly]) => [lx, ly + 2, 1]).concat([[mk.x + 60, mk.y + 44, 1], [fm.dx - 20, fm.y + fm.h + 2, 0.8], [fm.dx + 19, fm.y + fm.h + 2, 0.8], [f.x + 14, f.y + f.h + 2, 0.6]], lamp ? [[lamp[0], watch.y + 2, 0.9]] : [], vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y + 2, 0.9]]);
+      const flames = torches.slice(0, 8).map(([lx, ly]) => [lx, ly + 2, 1]).concat([[mk.x + 60, mk.y + 44, 1], [fm.dx - 20, fm.y + fm.h + 2, 0.8], [fm.dx + 19, fm.y + fm.h + 2, 0.8], [f.x + 14, f.y + f.h + 2, 0.6]], lamp ? [[lamp[0], watch.y + 2, 0.9]] : [], vil.inside ? [] : [[vil.x + (vil.face === 'left' ? -5 : 5), vil.y + 2, 0.9]]);
       ctx.globalCompositeOperation = 'lighter';
       for (const [fx, fy, k] of flames) { const dull = stone(fx, fy) ? 1 : 0.55; behind(fy, () => {
         for (let r = 0; r < 13; r++) { const yy = Math.round(fy) + r, w = r < 3 ? 3 : r < 8 ? 2 : 1, x0 = Math.round(fx + Math.sin(T * 3.1 + r * 1.7 + fx) * r / 6) - (w >> 1);
