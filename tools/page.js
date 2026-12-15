@@ -39,7 +39,7 @@ function drawingGame(o) {
     matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, removeEventListener() {}, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1 };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
-  for (const f of RULES.concat('show', 'sfx', 'yard', 'places', 'village', 'province', 'lands', 'rooms')) vm.runInContext(read('js/' + f + '.js'), ctx, { filename: f + '.js' });
+  for (const f of RULES.concat('show', 'sfx', 'shade', 'yard', 'places', 'village', 'province', 'lands', 'rooms')) vm.runInContext(read('js/' + f + '.js'), ctx, { filename: f + '.js' });
   // what the page gives them, which they only call: none of it is under test here
   vm.runInContext('var ui = {}; var render = () => {}, save = () => {}, showEvent = () => {}, checkEnd = () => {}, ACTIONS = { landleave() {} }; var QUICK = ' + (o.quick ? 'true' : 'false') + ';' + (o.helpers || ''), ctx);
   return (fn, ...args) => vm.runInContext('(' + fn.toString() + ')(' + args.map(v => JSON.stringify(v)).join(', ') + ')', ctx);      // (whatever is handed to it besides goes in as it is written down: numbers, words, lists)

@@ -566,6 +566,7 @@ function cinePaint(T) {
   try {
     if (P) { G.fame = P.fame; G.won = false; G.shuts = []; if (P.games) G.day += daysToGames(); }      // (what the picture is to show, for as long as it takes to paint)
     if (sc.key === 'ludus') drawYard(cv, T); else drawPlace(cv, T, sc.key);
+    if (typeof sceneShade === 'function') sceneShade(cv, cv.width / 590, true);      // (and the graphics card goes over it, as over the same place in the game: shade.js)
   } finally { if (keep) Object.assign(G, keep); }
 }
 function cineFrame(ts) {

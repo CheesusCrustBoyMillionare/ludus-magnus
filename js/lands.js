@@ -177,7 +177,7 @@ function landRender() {
 // Painted at every frame of the province while a place is open (provFrame, in province.js).
 function landDraw(T) {
   const sc = landOn(), cv = document.getElementById('landCanvas'); if (!sc || !cv) return;
-  const L = landScene(sc.name); if (L) { drawPlace(cv, T, L.key); sceneSmooth(cv, cv.width / 590); }
+  const L = landScene(sc.name); if (L) { drawPlace(cv, T, L.key); if (typeof sceneShade === 'function') sceneShade(cv, cv.width / 590, true); }
 }
 
 // ---------- what the painters share ----------
@@ -943,9 +943,9 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   for (const [wx2, wy, r] of [[150, 100, 22], [186, 106, 16], [96, 108, 14]]) { R(wx2 - 1, wy, 3, 122 - wy, '#4a3a26'); if (!bare) { const c = ['#7a9a4a', '#6c8c42', '#a89a40', ''][SE]; landBlob(R, wx2 + sway(wx2), wy - 2, r, Math.round(r * 0.6), c); landBlob(R, wx2 - sun * 4 + sway(wx2), wy - 6, Math.round(r * 0.6), Math.round(r * 0.3), shade(c, 1.15)); for (let q = -r + 2; q < r; q += 3) R(wx2 + q + sway(q), wy, 1, 8 + ((q * 7) & 7), shade(c, 0.86)); } else for (let q = -10; q <= 10; q += 4) landLimb(R, wx2, wy + 4, wx2 + q * 1.6, wy - 12 + Math.abs(q), 1, 1, '#4a3a26', 0, 0); }
   // ---- the water: along the wall of the race to the wheel, under it, and away behind the house ----
   for (let x = -38; x < 239; x += 50) E.shut(x, 150, Math.min(239, x + 50), millWall(Math.max(0, x)) + 9);      // (nobody walks in the race, on its wall or on the bank beyond it: the wall comes down a dot every fifty)
-  E.bare(() => { for (let y = 122; y < 152; y++) { const k = y - 122, cxw = 216 - k * 0.2, w = 3 + k * 0.55; R(cxw - w / 2, y, w, 1, water); if (!frozen && (y + Math.floor(T * 8)) % 5 === 0) R(cxw - w / 4, y, Math.max(1, w / 3), 1, waterL); R(cxw - w / 2 - 1, y, 1, 1, stoneD); R(cxw + w / 2, y, 1, 1, stoneD); }
-  for (let x = 0; x < 244; x += 2) { const y0 = millWall(x) - 10; R(x, y0, 2, 10, water); R(x, y0, 2, 1, waterD); R(x, y0 - 2, 2, 2, x % 6 ? grassD : '#5f7f3f'); }
-  R(196, 150, 48, 4, water);
+  E.bare(() => { for (let y = 122; y < 152; y++) { const k = y - 122, cxw = 216 - k * 0.2, w = 3 + k * 0.55; R(cxw - w / 2, y, w, 1, water); if (!frozen) E.water(cxw - w / 2, y, w, 1); if (!frozen && (y + Math.floor(T * 8)) % 5 === 0) R(cxw - w / 4, y, Math.max(1, w / 3), 1, waterL); R(cxw - w / 2 - 1, y, 1, 1, stoneD); R(cxw + w / 2, y, 1, 1, stoneD); }
+  for (let x = 0; x < 244; x += 2) { const y0 = millWall(x) - 10; R(x, y0, 2, 10, water); if (!frozen) E.water(x, y0 + 1, 2, 9); R(x, y0, 2, 1, waterD); R(x, y0 - 2, 2, 2, x % 6 ? grassD : '#5f7f3f'); }
+  R(196, 150, 48, 4, water); if (!frozen) E.water(196, 150, 48, 4);
   if (!frozen) for (let i = 0; i < 26; i++) { const u = ((i * 0.137 + T * 0.09) % 1), x = u * 240 - 4, y0 = millWall(x) - 10;      // (towards the wheel: it is the race that turns it)
     R(x, y0 + 2 + (i * 3) % 7, 4 + (i % 3) * 2, 1, i % 4 ? waterL : '#e6f3fa'); }      // it runs in from the left, and shows it
   for (let i = 0; i < 12; i++) { const rx = 8 + i * 19, ry = millWall(rx) - 12; R(rx, ry - 5, 1, 6, bare ? '#8a7a4a' : '#5f8a3a'); R(rx + 2, ry - 3, 1, 4, bare ? '#8a7a4a' : '#6f9a44'); if (i % 3 === 0) R(rx, ry - 7, 1, 2, '#5a4326'); }                          // reeds on the far bank
@@ -1103,7 +1103,7 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   landBlob(R, 481, 112, 33, 3, hot); R(456, 111, 50, 1, hotL); R(462, 113, 38, 1, hotD);                                                                      // the upper basin, where it comes up
   for (let q = 0; q < 3; q++) { const u = (T * 0.8 + q * 0.33) % 1; R(470 + q * 12, 110 - Math.round(Math.sin(u * Math.PI) * 2), 3, 1, '#ffffff'); }  // and can be seen to
   for (let s2 = 0; s2 < 4; s2++) for (const cx of [426 + s2 * 2, 434 + s2 * 3]) { const y = 111 + s2 * 7; R(cx - s2 * 6 + 4, y, 2, 8, (Math.floor(T * 6) + s2 + cx) % 3 ? hotL : '#ffffff'); }      // over the lip, and down
-  landBlob(R, 300, 154, 106, 13, hotD); landBlob(R, 300, 153, 104, 12, hot); landBlob(R, 296, 155, 74, 7, hotD); landBlob(R, 290, 156, 40, 3, '#4aa49c');
+  landBlob(R, 300, 154, 106, 13, hotD); landBlob(R, 300, 153, 104, 12, hot); landBlob(R, 296, 155, 74, 7, hotD); landBlob(R, 290, 156, 40, 3, '#4aa49c'); E.water(196, 141, 208, 24, { round: true, k: 0.5 });
   for (let i = 0; i < 16; i++) { const u = (T * 0.05 + i * 0.0625) % 1, x = 398 - u * 190 + (i % 3) * 8, y = 145 + (i * 5) % 16; if (Math.abs(x - 300) / 100 + Math.abs(y - 153) / 12 < 0.95) R(x, y, 5 + (i % 3) * 3, 1, i % 4 ? hotL : '#d8f4f0'); }                              // it moves across, from where it comes in
   E.bare(() => { for (let i = 0; i < 40; i++) { const k = i / 40, px = 372 + k * 150 + Math.sin(k * 5) * 6, py = 168 + k * 22; R(px - 3, py, 12, 2, i % 3 ? '#e0b070' : '#c9d8a0'); R(px, py, 6, 2, i % 2 ? hot : hotL); } });      // and away down the hill, colouring the stones (a trickle: it is stepped over)
   // the little altar, and what is left on it
@@ -1220,7 +1220,7 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   const keeper = beaconKeeper(f, T), lightK = keeper ? (keeper.light === undefined ? 1 : keeper.light) : 0, litNow = f.lit && lightK > 0;
   // ---- the sea, out to where it meets the sky; and the rocks in it ----
   for (let y = 96; y < 124; y++) { const k = (y - 96) / 28; R(0, y, 590, 1, mixHex(seaL, sea, Math.min(1, k * 1.5))); }
-  R(0, 96, 590, 1, '#a8c4d4');
+  R(0, 96, 590, 1, '#a8c4d4'); E.water(0, 97, 590, 27);
   for (let i = 0; i < 70 + Math.round(rough * 60); i++) { const y = 98 + (i * 7) % 24, k = (y - 96) / 28, sp = 3 + k * 9, x = (((i * 83 + (T * sp * (i % 2 ? 1 : 0.6))) % 610) + 610) % 610 - 10, on = Math.sin(T * 1.3 + i * 2.1) > -0.2; if (on) R(x, y, 3 + Math.round(k * 7), 1, i % 5 === 0 || rough > 0.5 ? '#e6f0f6' : '#8fb6cc'); }
   if (!f.dark) { const u = (T * 0.004) % 1, sx = Math.round(40 + u * 380), sy = 98; R(sx - 7, sy, 15, 2, '#5a4326'); R(sx - 5, sy + 2, 11, 1, '#3a2a1c'); R(sx, sy - 9, 1, 9, '#5a4326'); R(sx - 5, sy - 8, 10, 6, '#e8e2d2'); R(sx - 5, sy - 8, 10, 1, '#f8f4ea'); R(sx + 3, sy - 7, 2, 5, '#c9c2ae'); R(sx - 9, sy + 2, 4, 1, '#e6f0f6'); }      // a ship standing along the coast: they pass, while there is a light to pass by
   for (const [rx, ry, w, h] of [[474, 112, 22, 8], [506, 108, 30, 10], [544, 114, 18, 6], [492, 118, 14, 4]]) { landBlob(R, rx + (w >> 1), ry + h - 1, w >> 1, h - 1, '#2e3036'); R(rx + 3, ry + 1, w - 8, 1, '#565a62'); const sw = Math.sin(T * 1.6 + rx) * (1 + rough); R(rx - 3 + sw, ry + h, w + 6, 1, '#f4f8fa'); R(rx + 2 - sw, ry + h + 1, w - 2, 1, '#cfe0ea'); if (Math.sin(T * 1.1 + rx) > 0.75 - rough * 0.5) { R(rx + 2, ry - 2, 3, 2, '#ffffff'); R(rx + w - 6, ry - 1, 2, 2, '#ffffff'); } }      // the rocks, and the sea breaking on them
@@ -1363,7 +1363,7 @@ PLACE_SCENES.land_wreck = { wild: true, draw(E) {
   const jarsHere = f.jars || (jarsU < 4.5), loaded = scn && scn.jarsT !== undefined && jarsU >= 10, picking = scn && scn.pickT !== undefined && (scn.pickEnd === undefined || T < scn.pickEnd);
   // ---- the sea, the far point with the beacon on it, and (if no light was shown there) what came of it ----
   for (let y = 96; y < 124; y++) { const k = (y - 96) / 28; R(0, y, 590, 1, mixHex(seaL, sea, Math.min(1, k * 1.5))); }
-  R(0, 96, 590, 1, '#a8c4d4');
+  R(0, 96, 590, 1, '#a8c4d4'); E.water(0, 97, 590, 27);
   for (let y = 0; y < 12; y++) R(20 - y, 108 + y, 96 + y * 3, 1, y < 2 ? '#8a9a6a' : '#9a9070'); R(14, 119, 126, 2, '#f4f8fa');                                      // the point
   R(69, 84, 4, 24, '#e8e2d2'); R(72, 84, 1, 24, '#c9c2ae'); R(69, 91, 4, 2, '#a8452e'); R(69, 100, 4, 2, '#a8452e'); R(68, 82, 6, 2, '#8a6a3a'); R(62, 104, 9, 5, '#c9bfa8'); R(61, 102, 11, 2, '#8a7a4a');
   if (f.lit) { R(70, 79, 2, 3, '#f5c04a'); R(70, 78, 1, 1, '#fff0b0'); E.lamp(71, 80); for (let q = 0; q < 4; q++) { const u = (T * 0.1 + q * 0.25) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(71 + Math.round(u * 10 * (0.5 + gust * 2)), 77 - Math.round(u * 12), 2 + Math.round(u * 2), 1, '#b8b0a8'); } ctx.globalAlpha = 1; }
@@ -1891,7 +1891,7 @@ PLACE_SCENES.land_ferry = { wild: true, draw(E) {
   R(0, 122, 590, 68, grass);
   for (let x = 0; x < 300; x += 3) { const h = wildHash(x, 2, 3001); R(x, 118 - Math.round(h * 4), 3, 5 + Math.round(h * 4), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#3f6236'); } for (let x = 540; x < 590; x += 3) { const h = wildHash(x, 3, 3002); R(x, 116 - Math.round(h * 5), 3, 7 + Math.round(h * 5), SE === 3 ? '#5a5a48' : '#3f6236'); }
   // (the water is shut ground, a line at a time, and the far bank with it, which nobody of this side comes to: all but where the jetty lies out over it)
-  E.bare(() => { for (let y = 122; y < 190; y++) { const x0 = ferryShore(y), x1 = ferryFar(y), kk = (y - 122) / 68; R(x0, y, x1 - x0, 1, mixHex(waterL, water, Math.min(1, kk * 2.4))); R(x0, y, 2, 1, waterD); R(x1 - 2, y, 2, 1, waterD); E.shut(y >= 166 && y < 178 ? 336 : x0, y, 590, y + 1); }
+  E.bare(() => { for (let y = 122; y < 190; y++) { const x0 = ferryShore(y), x1 = ferryFar(y), kk = (y - 122) / 68; R(x0, y, x1 - x0, 1, mixHex(waterL, water, Math.min(1, kk * 2.4))); E.water(x0, y, x1 - x0, 1); R(x0, y, 2, 1, waterD); R(x1 - 2, y, 2, 1, waterD); E.shut(y >= 166 && y < 178 ? 336 : x0, y, 590, y + 1); }
     for (let i = 0; i < 60; i++) { const u = (T * 0.1 + i * 0.137) % 1, y = Math.round(124 + u * 64), x0 = ferryShore(y), x1 = ferryFar(y), x = x0 + 6 + ((i * 53) % Math.max(10, x1 - x0 - 14)); R(x, y, 4 + (i % 3) * 3, 1, i % 4 ? waterL : '#dcecf4'); } });      // the river coming down, and showing it
   landRainRings(E, 30, 5330, 0, 126, 590, 62, (x, y) => x > ferryShore(y) + 5 && x < ferryFar(y) - 5);
   { const u = (T * 0.07) % 1; if (u < 0.3) { ctx.globalAlpha = 0.6 * (1 - u / 0.3); const rx = 420 + Math.floor(T * 0.07) % 5 * 22, ry = 140 + Math.floor(T * 0.07) % 3 * 9; R(rx - u * 20, ry, 4 + u * 40, 1, '#ffffff'); ctx.globalAlpha = 1; } }      // a fish, rising
@@ -1982,7 +1982,7 @@ PLACE_SCENES.land_drowned = { wild: true, draw(E) {
   const ringing = bell && (hour || hearing || (scn && scn.ringT !== undefined && T - scn.ringT < 5)), pulls = ringing || (f.silent && dusk), sw = ringing ? Math.round(Math.sin(T * 5) * 3) : 0;
   // ---- the marsh: black water to the trees, and mist on it ----
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 3101); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
-  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL);
+  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL); if (!frozen) E.water(0, 123, 590, 45, { k: 0.6 });
   for (let i = 0; i < 40; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 40; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
   for (const [tx, ty, th] of [[84, 150, 44], [522, 146, 52], [450, 130, 26]]) { R(tx, ty - th, 3, th, '#3a3228'); landLimb(R, tx + 1, ty - th + 10, tx - 10, ty - th - 4, 2, 1, '#3a3228', 0, 0); landLimb(R, tx + 1, ty - th + 18, tx + 12, ty - th + 4, 2, 1, '#3a3228', 0, 0); R(tx - 1, ty, 5, 10, 'rgba(20,30,26,.5)'); }      // dead trees, standing in it
   for (let y = 0; y < 3; y++) { const ma = 0.16 + (0.05 * Math.sin(T * 0.3 + y)); ctx.globalAlpha = ma * (1 - 0.7 * gust); R(0, 116 + y * 5, 590, 6, '#c8d4cc'); if (gust > 0.05) { const run = sceneRun('gust', T, gust) * 34; ctx.globalAlpha = ma * 0.6 * gust; for (let k = 0; k < 5; k++) R(Math.round((k * 131 + y * 47 + run * (1 + y * 0.2)) % 680) - 80, 116 + y * 5 + (k % 2), 50 + (k % 3) * 18, 4, '#c8d4cc'); } } ctx.globalAlpha = 1;                                                    // mist
@@ -2083,7 +2083,7 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
   E.stands(158, { deep: 5 }); R(400, 150, 190, 8, wallD); R(400, 150, 190, 1, wallL); for (let q = 400; q < 590; q += 12) R(q, 151, 1, 7, 'rgba(90,80,60,.25)'); R(400, 148, 190, 2, tile); E.stands();
   E.shut(400, 158, 590, 163); E.bare(() => R(400, 158, 190, 7, grassL));
   // the basin, and its jet
-  E.stands(161); R(398, 154, 40, 7, marble); R(398, 154, 40, 1, '#ffffff'); R(398, 160, 40, 1, '#b8b4a8'); R(401, 155, 34, 3, '#6fa8c8'); R(401, 155, 34, 1, '#b4d6ea'); R(416, 148, 4, 7, marble); R(414, 147, 8, 2, marble);
+  E.stands(161); R(398, 154, 40, 7, marble); R(398, 154, 40, 1, '#ffffff'); R(398, 160, 40, 1, '#b8b4a8'); R(401, 155, 34, 3, '#6fa8c8'); R(401, 155, 34, 1, '#b4d6ea'); if (SE !== 3) E.water(401, 155, 34, 3, { k: 0.5 }); R(416, 148, 4, 7, marble); R(414, 147, 8, 2, marble);
   if (SE !== 3) { const u = (T * 1.6) % 1; R(417, 141 + Math.round(u * 2), 2, 6 - Math.round(u * 2), '#e6f3fa'); R(414 - Math.round(u * 3), 144 + Math.round(u * 8), 1, 2, '#e6f3fa'); R(421 + Math.round(u * 3), 144 + Math.round(u * 8), 1, 2, '#e6f3fa'); ctx.globalAlpha = 0.6 * (1 - u); R(408 - u * 5, 156, 20 + u * 10, 1, '#e6f3fa'); ctx.globalAlpha = 1; }
   // the roses
   for (let b = 0; b < 4; b++) { const bx = 490 + b * 24, by = 160; E.stands(by + 2); landBlob(R, bx + 8, by - 4, 10, 5, SE === 3 ? '#5a6044' : '#3f7a34'); R(bx, by - 8, 16, 1, SE === 3 ? '#6a7052' : '#5a9a48'); if (SE !== 3) for (let q = 0; q < 7; q++) { const h = wildHash(b, q, 3301), h2 = wildHash(q, b, 3302); R(bx + Math.round(h * 15), by - 8 + Math.round(h2 * 6), 2, 2, ['#c23b2e', '#f4efe2', '#e8a0c0'][(b + q) % 3]); } R(bx - 1, by, 18, 2, '#6a4a2a'); } E.stands();
@@ -2184,12 +2184,12 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
   const goU = scn && scn.goT !== undefined ? T - scn.goT : 99, meatU = scn && scn.meatT !== undefined ? T - scn.meatT : 99, work = night < 0.5 && SE !== 3 && !(wx.rain > 0.2);
   // ---- the sea, and the flat shore ----
-  R(0, 116, 590, 10, sea); R(0, 116, 590, 1, '#8ab8d0'); for (let i = 0; i < 26; i++) { const u = (T * 0.05 + i * 0.21) % 1; ctx.globalAlpha = 0.6 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 118 + (i * 5) % 7, 8 + (i % 3) * 4, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
+  R(0, 116, 590, 10, sea); R(0, 116, 590, 1, '#8ab8d0'); E.water(0, 117, 590, 8); for (let i = 0; i < 26; i++) { const u = (T * 0.05 + i * 0.21) % 1; ctx.globalAlpha = 0.6 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 118 + (i * 5) % 7, 8 + (i % 3) * 4, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
   R(0, 125, 590, 2, white); R(0, 126, 590, 64, sand); for (let i = 0; i < 90; i++) R((i * 89 + 7) % 588, 128 + (i * 37) % 36, 3 + (i % 3), 1, i % 2 ? sandD : sandL);
   landSnow(E, 127, 63);
   for (let i = 0; i < 16; i++) { const gx = (i * 151 + 30) % 580, gy = 128 + (i * 13) % 6; if (gx < 140 || gx > 480) { R(gx, gy - 4, 1, 5, '#8a9a5a'); R(gx + 2, gy - 6 + (Math.round(Math.sin(T * 1.4 + i) * gust * 2)), 1, 7, '#a0aa66'); } }      // sea-grass
   // the channel that lets the sea in, and the wheel that lifts it
-  E.shut(60, 148, 104, 154); E.bare(() => { R(60, 126, 12, 24, seaL); R(60, 126, 1, 24, bank); R(71, 126, 1, 24, bank); R(60, 148, 44, 6, seaL); R(60, 147, 44, 1, bank); R(60, 154, 46, 1, bank); for (let q = 0; q < 4; q++) { const u = (T * 0.4 + q * 0.25) % 1; R(62 + (q % 2) * 5, 127 + Math.round(u * 20), 3, 1, '#cfe6f0'); } });      // (water, and nobody walks in it)
+  E.shut(60, 148, 104, 154); E.bare(() => { R(60, 126, 12, 24, seaL); R(60, 126, 1, 24, bank); R(71, 126, 1, 24, bank); R(60, 148, 44, 6, seaL); E.water(61, 126, 10, 22, { k: 0.6 }); E.water(60, 148, 44, 6, { k: 0.6 }); R(60, 147, 44, 1, bank); R(60, 154, 46, 1, bank); for (let q = 0; q < 4; q++) { const u = (T * 0.4 + q * 0.25) % 1; R(62 + (q % 2) * 5, 127 + Math.round(u * 20), 3, 1, '#cfe6f0'); } });      // (water, and nobody walks in it)
   { const cx = 113, cy = 132, r = 17, a0 = T * 0.9; E.stands(cy + 24); R(cx - 1, cy, 3, 24, woodD); R(cx - 9, cy + 22, 19, 2, woodD); landLimb(R, cx - 12, cy + 23, cx, cy, 2, 2, wood, 0, 0); landLimb(R, cx + 12, cy + 23, cx, cy, 2, 2, wood, 0, 0);
     for (let q = 0; q < 8; q++) { const a = a0 + q * Math.PI / 4, ex = cx + Math.cos(a) * r, ey = cy + Math.sin(a) * r; landLimb(R, cx, cy, Math.round(ex), Math.round(ey), 1, 1, woodL, 0, 0); R(Math.round(ex) - 2, Math.round(ey) - 2, 5, 4, wood); if (Math.sin(a) > 0.3) R(Math.round(ex) - 1, Math.round(ey) - 1, 3, 2, seaL); }
     for (let q = 0; q < 24; q++) { const a = q * Math.PI / 12; R(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 2, 2, woodD); } R(cx - 2, cy - 2, 5, 5, woodD); E.stands();
@@ -2690,7 +2690,7 @@ PLACE_SCENES.land_fishers = { wild: true, draw(E) {
   const scn = (() => { const s = landOn(); return s && s.name === FISHERS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   const fishing = f.out && night < 0.55 && !(wx.rain > 0.5), up = f.out ? (fishing ? 1 : 4) : f.carted ? 3 : 4;      // (how many are on the beach just now)
   // ---- the sea ----
-  R(0, 114, 590, 26, sea); R(0, 114, 590, 1, '#8ab8d0'); for (let y = 117; y < 138; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
+  R(0, 114, 590, 26, sea); R(0, 114, 590, 1, '#8ab8d0'); E.water(0, 115, 590, 23); for (let y = 117; y < 138; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
   for (let i = 0; i < 34; i++) { const u = (T * (0.05 + rough * 0.05) + i * 0.19) % 1; ctx.globalAlpha = 0.7 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 117 + (i * 5) % 20, 8 + (i % 3) * 5, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
   // the boats that are out: small sails, a long way off
   if (fishing) for (let b = 0; b < (f.carted ? 1 : 3); b++) { const bx = Math.round(330 + b * 84 + (Math.sin(T * 0.05 + b * 2) * 26)), by = 121 + b * 3, bob = Math.round(Math.sin(T * 1.3 + sceneRun('gust', T, gust) * 1.2 + b * 2) * (1 + rough * 1.5)), belly = Math.round(gust * 2); R(bx - 6, by + bob, 13, 2, timD); R(bx, by - 10 + bob, 1, 10, timD); R(bx + 1, by - 9 + bob, 6, 7, '#e8e2d2'); R(bx + 1, by - 9 + bob, 6, 1, '#f8f4ea'); if (belly) { R(bx + 7, by - 8 + bob, belly, 5, '#e8e2d2'); R(bx + 6 + belly, by - 7 + bob, 1, 3, '#d2cab4'); } R(bx - 3, by - 2 + bob, 2, 2, '#8a3a2e'); R(bx - 7, by + 2 + bob, 15, 1, 'rgba(207,230,240,.5)'); }
@@ -2797,7 +2797,7 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
   const bones = !f.carted || loading, kept = loading ? 1 - loadU / 12 : 1;                                             // (how much of it is still in the sand)
   const jawHome = (f.back || f.cast) && liftU > 8.4, pollio = f.open || lifting || loading || castU < 13.5, cart = f.open || lifting || loading || castU < 13.5, jawOnCart = cart && !jawHome && !(lifting && liftU > 4);
   // ---- the sea, and the strand ----
-  R(0, 114, 590, 22, sea); R(0, 114, 590, 1, '#8ab8d0'); for (let y = 117; y < 134; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
+  R(0, 114, 590, 22, sea); R(0, 114, 590, 1, '#8ab8d0'); E.water(0, 115, 590, 19); for (let y = 117; y < 134; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
   for (let i = 0; i < 30; i++) { const u = (T * (0.05 + rough * 0.05) + i * 0.19) % 1; ctx.globalAlpha = 0.7 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 117 + (i * 5) % 16, 8 + (i % 3) * 5, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
   { const s = Math.sin(T * 0.7) * 2; R(0, 134 + Math.round(s), 590, 3, '#e8f0ec'); R(0, 137 + Math.round(s), 590, 1, 'rgba(232,240,236,.5)'); }
   E.bare(() => { R(0, 138, 590, 52, sand); for (let i = 0; i < 180; i++) R((i * 89 + 7) % 588, 140 + (i * 37) % 48, 3 + (i % 3), 1, i % 2 ? sandD : sandL);
@@ -3562,7 +3562,7 @@ PLACE_SCENES.land_stilts = { wild: true, draw(E) {
   const eelU = scn && scn.eelT !== undefined ? T - scn.eelT : 99, lit = night > 0.45, shut = f.torc, boat = !!f.tale || f.buried || (f.used && !shut), day = night < 0.6;
   // ---- the marsh ----
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 4001); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
-  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL);
+  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL); if (!frozen) E.water(0, 123, 590, 45, { k: 0.6 });
   for (let i = 0; i < 40; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 40; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
   for (let y = 0; y < 2; y++) { ctx.globalAlpha = 0.14; R(0, 118 + y * 5, 590, 5, '#c8d4cc'); } ctx.globalAlpha = 1;
   // ---- the three huts, as they stand on the map: legs, a floor, walls of reed, and the roof ----
@@ -3803,7 +3803,7 @@ PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
   const LX = X0 + 29 * KX + 4, LT = Y0 - 19 * KY + 4;
   E.stands(160); R(LX, LT, 4, 160 - LT, watL); R(LX + 1, LT, 2, 160 - LT, '#d8ecf6'); for (let q = 0; q < 7; q++) { const u = (T * 0.9 + q / 7) % 1; R(LX - 1 + (q % 3), Math.round(LT + u * (158 - LT)), 2, 5, '#ffffff'); } E.stands();      // (whoever is beyond the pool is behind the falling water)
   E.shut(340, 159, 407, 166);                      // (the pool is water: nobody stands in it)
-  E.bare(() => { landBlob(R, LX + 16, 163, 40, 6, '#5a9cc6'); R(LX - 14, 160, 56, 1, '#b4d6ea'); landBlob(R, LX + 16, 164, 30, 3, wat); { for (let q = 0; q < 2; q++) { const u = (T * 0.6 + q * 0.5) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(LX + 2 - u * 16, 161 + q * 2, 8 + u * 32, 1, '#e6f3fa'); } ctx.globalAlpha = 1; const sp = Math.sin(T * 9) > 0 ? 2 : 0; R(LX - 3 - sp, 157, 2, 2, '#e6f3fa'); R(LX + 5 + sp, 157, 2, 2, '#e6f3fa'); } });
+  E.bare(() => { landBlob(R, LX + 16, 163, 40, 6, '#5a9cc6'); R(LX - 14, 160, 56, 1, '#b4d6ea'); landBlob(R, LX + 16, 164, 30, 3, wat); E.water(LX - 24, 157, 80, 12, { round: true }); { for (let q = 0; q < 2; q++) { const u = (T * 0.6 + q * 0.5) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(LX + 2 - u * 16, 161 + q * 2, 8 + u * 32, 1, '#e6f3fa'); } ctx.globalAlpha = 1; const sp = Math.sin(T * 9) > 0 ? 2 : 0; R(LX - 3 - sp, 157, 2, 2, '#e6f3fa'); R(LX + 5 + sp, 157, 2, 2, '#e6f3fa'); } });
   // marked out for repair: the masons' pegs, with a rag on each, and a line run between them
   if (f.pegged) { for (let q = 0; q < 9; q++) { const px = 124 + q * 52; E.stands(168); R(px, 158, 2, 10, wood); R(px + 2, 158 + ((Math.sin(T * 5 + q) > 0) ? 1 : 0), 4, 2, '#c23b2e'); } E.stands(); R(124, 160, 420, 1, 'rgba(232,226,210,.5)'); }
   // and, if the number was a true one, their scaffold on the stub
@@ -3902,7 +3902,7 @@ PLACE_SCENES.land_fall = { wild: true, draw(E) {
   // then the lower leap, broader, with the dark of the cave showing through it at the edges
   leap(CX - 22, 44, 92, 160, 0.4); ctx.globalAlpha = 0.22; R(CX - 22, 110, 44, 50, '#1c2026'); ctx.globalAlpha = 1; if (f.smug) { ctx.globalAlpha = 0.14 + 0.06 * Math.sin(T * 5); R(CX - 14, 132, 28, 26, '#f5c04a'); ctx.globalAlpha = 1; }
   // ---- the pool it has dug at the foot, the rocks round it, and where it runs away ----
-  landBlob(R, CX + 6, 162, 110, 7, '#3f8a8a'); landBlob(R, CX + 6, 162, 96, 5, '#5aa6a6'); landBlob(R, CX, 160, 44, 4, '#e6f3fa'); R(CX + 80, 162, 220, 5, '#5aa6a6'); R(CX + 80, 162, 220, 1, '#9fd8d0'); R(CX + 80, 166, 220, 1, '#3f8a8a');
+  landBlob(R, CX + 6, 162, 110, 7, '#3f8a8a'); landBlob(R, CX + 6, 162, 96, 5, '#5aa6a6'); E.water(CX - 104, 155, 220, 14, { round: true }); landBlob(R, CX, 160, 44, 4, '#e6f3fa'); R(CX + 80, 162, 220, 5, '#5aa6a6'); E.water(CX + 80, 162, 220, 5); R(CX + 80, 162, 220, 1, '#9fd8d0'); R(CX + 80, 166, 220, 1, '#3f8a8a');
   for (let q = 0; q < 3; q++) { const u = (T * 0.6 + q * 0.33) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(Math.round(CX - 30 - u * 50), 160 + q, Math.round(60 + u * 100), 1, '#e6f3fa'); } ctx.globalAlpha = 1; for (let q = 0; q < 8; q++) { const u = (T * 0.3 + q * 0.125) % 1; R(Math.round(CX + 90 + u * 200), 163 + (q % 3), 8, 1, '#dff4f0'); }
   for (const [rx, ry, rw] of [[216, 164, 16], [236, 158, 10], [394, 158, 12], [418, 164, 16], [200, 158, 8], [444, 160, 9]]) { E.stands(Math.min(166, ry + Math.round(rw * 0.55) + 1)); landBlob(R, rx, ry, rw, Math.round(rw * 0.55), MID); R(rx - rw + 3, ry - Math.round(rw * 0.55), rw, 2, LIT); R(rx + 2, ry + 1, rw - 3, Math.round(rw * 0.4), DARK); E.stands(); }      // (the shingle is laid over the foot of the big ones: they stand where it begins, and whoever is on it is before them)
   // the spray, standing off it; and, when the sun is on it, a bow in the spray
@@ -4606,7 +4606,7 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
   const lit = night > 0.35, fl = Math.sin(T * 9) > 0 ? 1 : 0;
   // ---- the marsh ----
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 4901); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
-  R(0, 122, 590, 48, water); for (let y = 124; y < 170; y += 5) R(0, y, 590, 1, waterL);
+  R(0, 122, 590, 48, water); for (let y = 124; y < 170; y += 5) R(0, y, 590, 1, waterL); if (!frozen) E.water(0, 123, 590, 47, { k: 0.6 });
   for (let i = 0; i < 44; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 42; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5320, 4, 126, 582, 42);
   for (const [tx, ty, th] of [[40, 134, 30], [566, 132, 34]]) { R(tx, ty - th, 3, th, '#3a3228'); landLimb(R, tx + 1, ty - th + 8, tx - 9, ty - th - 4, 2, 1, '#3a3228', 0, 0); landLimb(R, tx + 1, ty - th + 14, tx + 10, ty - th + 2, 2, 1, '#3a3228', 0, 0); }
   for (let y = 0; y < 3; y++) { const ma = 0.16 + (0.05 * Math.sin(T * 0.3 + y)); ctx.globalAlpha = ma * (1 - 0.7 * gust); R(0, 116 + y * 5, 590, 6, '#c8d4cc'); if (gust > 0.05) { const run = sceneRun('gust', T, gust) * 34; ctx.globalAlpha = ma * 0.6 * gust; for (let k = 0; k < 5; k++) R(Math.round((k * 131 + y * 47 + run * (1 + y * 0.2)) % 680) - 80, 116 + y * 5 + (k % 2), 50 + (k % 3) * 18, 4, '#c8d4cc'); } } ctx.globalAlpha = 1;

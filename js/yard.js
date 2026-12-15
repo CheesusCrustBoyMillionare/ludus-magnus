@@ -595,6 +595,7 @@ function sceneFlame(ctx, T, x, y, h, col, air) {
   for (let q = -1; q <= 1; q++) { const lick = Math.round((0.6 + 0.4 * Math.sin(T * (9 + q * 2.3) + x + q * 2)) * h * (q ? 0.7 : 1)); sceneLean(ctx, x - 1 + q * 2, y - lick, 3, lick, col || '#e2702a', y, lean); sceneLean(ctx, x + q * 2, y - lick - 1, 1, 1, col || '#e2702a', y, lean); }
   const core = Math.max(1, Math.round(h * (0.55 + 0.15 * Math.sin(T * 13 + x)))), c2 = Math.max(1, Math.round(core * 0.6)); sceneLean(ctx, x - 1, y - core, 3, core, '#f5c04a', y, lean); sceneLean(ctx, x, y - c2, 1, c2, '#fff0b0', y, lean);
   sceneSparks(ctx, T, x, y - h, air, Math.round(lean * h));
+  if (typeof shadeHeat === 'function') shadeHeat(ctx, x, y, 7 + h, 18 + h * 3, (h - 3) / 9);      // and the air over it swims, the more the bigger the fire: hardly at all over a lamp (shade.js)
 }
 // How far over a flame at x is laid by the wind just now: dots downwind for each dot it stands up.
 function sceneLeanOf(T, x, air) { const g = air ? air.gust || 0 : 0; return g > 0.02 ? Math.max(0, g * (0.6 + 0.3 * Math.sin(T * 6 + x * 0.3) + 0.14 * Math.sin(T * 13.7 + x))) : 0; }
@@ -769,6 +770,7 @@ function drawYard(cv, T) {
   const signs = [], sign = (x, y, text) => { if (bare) return; if (!signs.length) late.push(() => { signsApart(signs); for (const q of signs) sceneSign(ctx, q.x, q.y, q.text, false); }); signs.push({ x, y, text }); };
   const sky = yardSky(T), lights = [], fires = [], perches = [];
   const wx = yardWeather(T);
+  if (typeof shadeMood === 'function') shadeMood(sky.night, wx.over, wx.rain, wx.white, sceneSeason(), false);      // (the hour and the weather of the picture, for the graphics card: shade.js)
   sceneCold = sceneSeason() === 3;      // (winter: everybody in the yard breathes a cloud: see sceneBreath)
   // Snow lying (wx.white: how much of it, 0 to 1). It lies on whatever has a top to hold it: snowOn lays it along one,
   // so many lines deep and whole (solid), and then ragged below that, deeper in some places than others (ragged).
@@ -1793,86 +1795,12 @@ function watchScene(cv) {
   cv.addEventListener('mouseleave', () => { sceneFx.hover = null; fighterCard(cv, null); });
 }
 
-// ---------- smoothed edges ----------
-// A picture is painted in square dots, each a whole number of the canvas's own pixels wide (unit), and a slope in it is a
-// stair. With the switch on (Settings; sceneSmoothOn, kept by main.js) a pass over the finished picture takes the corners
-// off the stairs: where the dot beside a dot and the dot over or under it are of one colour that is not its own, and the
-// stair goes on past either of them, that colour is carried half way across the corner between them, so that a stair of
-// one dot a step comes out a straight line. A dot standing alone, the end of a line and the square corner of a wall are
-// left as they are, and so is anything painted smaller than the dots. Words are left as they are written, since a letter
-// is all corners: whatever writes on a picture says where (sceneWord, from provText in province.js), and the pass keeps
-// off the first 32 of those places. It is done by the graphics card (WebGL); where there is none the picture is left as
-// it was painted.
-let sceneSmoothOn = false, smoothGL = null;
-const sceneWords = [];      // where words were written since the pass last went over their canvas: [canvas, left, top, right, bottom] in its own pixels
-function sceneWord(ctx, x, y, w, h) {
-  if (!sceneSmoothOn || !ctx.getTransform) return;
-  if (sceneWords.length > 400) sceneWords.length = 0;      // (words on a canvas the pass never goes over: forgotten)
-  const m = ctx.getTransform();
-  sceneWords.push([ctx.canvas, m.a * (x - 1) + m.e, m.d * (y - 1) + m.f, m.a * (x + w + 1) + m.e, m.d * (y + h + 1) + m.f]);
-}
-const SMOOTH_FRAG = `precision mediump float;
-uniform sampler2D tex; uniform vec2 res; uniform float unit; uniform vec4 keep[32]; uniform int kept;
-vec3 at(vec2 p) { return texture2D(tex, p / res).rgb; }
-bool same(vec3 a, vec3 b) { return distance(a, b) < 0.07; }
-void main() {
-  vec2 p = gl_FragCoord.xy, cell = floor(p / unit), f = fract(p / unit), mid = (cell + 0.5) * unit;
-  vec3 src = at(p), E = at(mid);
-  gl_FragColor = vec4(src, 1.0);
-  if (!same(src, E)) return;
-  for (int i = 0; i < 32; i++) { if (i >= kept) break; vec4 k = keep[i]; if (p.x >= k.x && p.x <= k.z && p.y >= k.y && p.y <= k.w) return; }
-  vec2 s = vec2(f.x < 0.5 ? -1.0 : 1.0, f.y < 0.5 ? -1.0 : 1.0), d = vec2(f.x < 0.5 ? f.x : 1.0 - f.x, f.y < 0.5 ? f.y : 1.0 - f.y);
-  if (d.x + d.y > 0.5 + 1.0 / unit) return;
-  vec3 H = at(mid + vec2(s.x, 0.0) * unit), V = at(mid + vec2(0.0, s.y) * unit);
-  if (!same(H, V) || same(H, E)) return;
-  vec2 corner = mid + 0.5 * s * unit;
-  if (!same(H, at(corner + vec2(0.25 * s.x, -0.25 * s.y) * unit)) || !same(V, at(corner + vec2(-0.25 * s.x, 0.25 * s.y) * unit))) return;
-  if (same(H, at(mid + vec2(s.x, -s.y) * unit)) && same(H, at(mid + vec2(-s.x, s.y) * unit))) return;
-  gl_FragColor = vec4(mix(src, H, clamp((0.5 - d.x - d.y) * unit * 0.7 + 0.5, 0.0, 1.0)), 1.0);
-}`;
-function smoothStart() {
-  const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false });
-  if (!gl) return null;
-  const sh = (kind, src) => { const s = gl.createShader(kind); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  const pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, SMOOTH_FRAG)); gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);      // one triangle that covers the picture
-  const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  return { cv, gl, res: gl.getUniformLocation(pr, 'res'), unit: gl.getUniformLocation(pr, 'unit'), keep: gl.getUniformLocation(pr, 'keep'), kept: gl.getUniformLocation(pr, 'kept'), rects: new Float32Array(128) };
-}
-// The pass itself, over a canvas whose picture has just been painted with `unit` of its pixels to a dot.
-function sceneSmooth(cv, unit) {
-  if (!sceneSmoothOn || smoothGL === false || !(unit >= 2) || typeof document === 'undefined') return;
-  try {
-    if (!smoothGL) smoothGL = smoothStart() || false;
-    if (!smoothGL) return;
-    const { cv: out, gl } = smoothGL;
-    if (gl.isContextLost()) return;
-    if (out.width !== cv.width || out.height !== cv.height) { out.width = cv.width; out.height = cv.height; }
-    gl.viewport(0, 0, out.width, out.height);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, cv);
-    gl.uniform2f(smoothGL.res, out.width, out.height); gl.uniform1f(smoothGL.unit, unit);
-    let n = 0;      // the words on this canvas, in the card's own reckoning (from the foot of the picture up)
-    for (let i = sceneWords.length - 1; i >= 0; i--) { const w = sceneWords[i]; if (w[0] !== cv && (w[0].width !== cv.width || w[0].height !== cv.height)) continue; sceneWords.splice(i, 1);      // (its own, or the sheet of its size that it was painted on before it was shown)
-      if (n < 32) { smoothGL.rects.set([w[1], cv.height - w[4], w[3], cv.height - w[2]], n * 4); n++; } }
-    gl.uniform4fv(smoothGL.keep, smoothGL.rects); gl.uniform1i(smoothGL.kept, n);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const ctx = cv.getContext('2d');
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'copy'; ctx.drawImage(out, 0, 0); ctx.restore();
-  } catch (e) { console.error(e); smoothGL = false; }      // (a card that will not do it: the pictures stay as they are painted)
-}
-
 // The picture is the yard at your own school, and the place itself at any other door in the village (places.js).
 function drawScene(cv, T) {
   const tab = typeof ui !== 'undefined' ? ui.tab : 'ludus';
   if (tab !== 'ludus' && typeof PLACE_SCENES !== 'undefined' && PLACE_SCENES[tab]) drawPlace(cv, T, tab); else drawYard(cv, T);
   sceneOver(cv, T, tab);
-  sceneSmooth(cv, cv.width / YARD.W);
+  if (typeof sceneShade === 'function') sceneShade(cv, cv.width / YARD.W, true);      // and the graphics card goes over it (shade.js)
 }
 function yardFrame(ts) {
   const cv = document.getElementById('yard');

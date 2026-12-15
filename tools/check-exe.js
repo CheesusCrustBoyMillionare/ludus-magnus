@@ -19,7 +19,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await new Promise(r => ws.addEventListener('open', r));
     const expr = `(() => { try { return JSON.stringify({ href: location.href, day: G.day, slot, village: (() => { const v = document.querySelector('#village'); return !!v && v.getContext('2d').getImageData(300, 300, 1, 1).data[3] > 0; })(), font: [...document.fonts].some(f => f.family.includes('Cinzel') && f.status === 'loaded'), yard: (() => { const y = document.querySelector('#yard'); return !!y && y.getContext('2d').getImageData(300, 300, 1, 1).data[3] > 0; })(),
       title: (() => { const c = document.querySelector('#titleCanvas'); return !!c && !!document.querySelector('#title button') && c.getContext('2d').getImageData(300, 300, 1, 1).data[3] > 0; })(),
-      portrait: (() => { const c = document.querySelector('[data-portrait]'); return !!c && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v !== 0); })() }); }
+      portrait: (() => { const c = document.querySelector('[data-portrait]'); return !!c && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v !== 0); })(),
+      shade: typeof shadeGL === 'undefined' ? 'no script' : shadeGL ? (shadeGL.soft ? 'in software' : 'on the card') : shadeGL === false ? 'no card' : 'not asked for' }); }      // (said, not required: a machine with no graphics card shows the pictures as they are painted)
       catch (e) { return JSON.stringify({ href: location.href, error: String(e), body: document.body ? document.body.innerText.slice(0, 160) : '' }); } })()`;
     report = await new Promise(res => {
       ws.addEventListener('message', m => { const d = JSON.parse(m.data); if (d.id === 1) res(d.result.result.value); });

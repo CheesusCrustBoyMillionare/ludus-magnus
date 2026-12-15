@@ -319,6 +319,7 @@ function knockDown(B, d, a, how) {
   d.fall0 = d.fallT = FALL_TIME; snd(B, 'down', 1, d);
   B.exc += 0.2 * (a ? a.show : 1);
   B.hitstop = 0.12; B.shake = 3; B.flashT = 0.12;
+  vfx(B, { k: 'push', x: d.x, y: d.y, r: 42, s: 2.2, dur: 0.42 });      // (the air goes out from the blow that put him down: see drawVfx)
   fxBlood(B, d, 16, a ? a.facing : 1);
   fxDust(B, d.x, d.y, 8);
   vfx(B, { k: 'puff', under: true, x: d.x, y: d.y, r: 10, n: 7, seed: rand(0, 6), dur: 0.7 });
@@ -375,6 +376,7 @@ function tryRiposte(B, d) {
 // came, and a ring goes out over the sand from the man who met it. (k: how much of all that; a turned blow is all of it.)
 function wardFx(B, a, d, k) {
   B.hitstop = Math.max(B.hitstop, 0.09 * k); B.shake = Math.max(B.shake, 2.2 * k);
+  vfx(B, { k: 'push', x: d.x, y: d.y, r: 24 + 10 * k, s: 1.3 * k, dur: 0.32 });      // (and the air goes out with it)
   vfx(B, { k: 'ring', x: d.x, y: d.y, r0: 4, r: 15 + 7 * k, w: 3, col: '#ffe9a0', a: 0.75, dur: 0.38, under: true });
   for (let i = 0; i < 12 * k; i++) B.parts.push({ x: d.x - a.facing * 4, y: d.y, h: rand(8, 15), vx: -a.facing * rand(10, 70) + rand(-12, 12), vh: rand(10, 60), col: chance(0.4) ? '#ffffff' : '#ffe9a0', spark: true });
 }
@@ -1195,7 +1197,7 @@ function performMove(B, f, t, dx, dy, dist) {
     // (a blow gathered to the full goes past any shield: but not through the dome the man raised against it, which turns it as it does any blow)
     const r = resolveAttack(B, f, t, heft > 0 || A ? { mult: (1 + (HEAVY_DMG - 1) * heft) * (A ? A.dmg : 1), kb: full ? HEAVY_KB : 0, unblockable: full && f.domed !== t, aim: A, stun: dazes ? DAZE : 0 } : null);
     if (A) { (f.aims = f.aims || {})[aimK] = (f.aims[aimK] || 0) + 1; if (dazes && r === 'hit') { fxText(B, t, 'dazed', '#ffd24a'); snd(B, 'stun', 1, t); } }
-    if (full) { f.heavies = (f.heavies || 0) + 1; if (r === 'hit' || r === 'down') { fxText(B, f, 'heavy blow', '#ffd24a', true); B.shake = Math.max(B.shake, 2.5); B.hitstop = Math.max(B.hitstop, 0.06); B.exc += 0.03 * f.show; } }
+    if (full) { f.heavies = (f.heavies || 0) + 1; if (r === 'hit' || r === 'down') { fxText(B, f, 'heavy blow', '#ffd24a', true); vfx(B, { k: 'push', x: t.x, y: t.y, r: 36, s: 1.8, dur: 0.36 }); B.shake = Math.max(B.shake, 2.5); B.hitstop = Math.max(B.hitstop, 0.06); B.exc += 0.03 * f.show; } }
   }
   f.state = 'ready';
   f.cd = f.atkTime * (f === B.me ? 1 - HERO_WIND + HEAVY_REST * heft : RECOVER) * (f.buff && f.buff.haste ? f.buff.haste : 1);
@@ -3957,6 +3959,7 @@ function drawVfx(ctx, B, under) {
   for (const v of B.vfx) {
     const k = clamp(v.t / v.dur, 0, 1), a = 1 - k;
     if (!!v.under !== under) continue;
+    if (v.k === 'push') { if (typeof shadeRing === 'function') shadeRing(ctx, v.x * 2, v.y * 2 - 16, 5 + ((v.r || 34) - 5) * (1 - (1 - k) * (1 - k)), (v.s || 1.6) * a); continue; }      // the air a blow pushes out: nothing is painted, and the graphics card bends what is seen through it (shadeRing, in shade.js)
     if (v.k === 'ring') {                      // a ring spreading over the sand: one unbroken line, lying flat, heavy as it leaves and thinning as it goes out
       const r = (v.r0 || 3) + ((v.r || 16) - (v.r0 || 3)) * (1 - (1 - k) * (1 - k)), rx = r * 2, ry = r * 0.9, cx = Math.round(v.x * 2), cy = Math.round(v.y * 2);
       const tx = Math.max(1, (v.w || 3) * (1 - k * 0.75)), rxi = rx - tx, ryi = ry - Math.max(1, tx * 0.5), Y = Math.ceil(ry);
@@ -4477,6 +4480,7 @@ function drawBattle(ctx, B) {
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       const ln = typeof showWind === 'function' && showWind(B, x, 66, T) > 0.5 ? 1 : 0;      // (a gust has the top of the flame over)
       ctx.fillStyle = '#e2702a'; ctx.fillRect(x - 1 + ln, 63 - fl, 4, 3); ctx.fillRect(x - 1, 66 - fl, 4, 3 + fl); ctx.fillStyle = '#f5c04a'; ctx.fillRect(x + ln, 64 - fl, 2, 2); ctx.fillRect(x, 66 - fl, 2, 2); ctx.fillStyle = '#fff0b0'; ctx.fillRect(x, 66, 1, 2);
+      if (typeof shadeHeat === 'function') shadeHeat(ctx, x + 1, 68, 10, 30, lit);      // (and the air over it swims: shade.js)
     } else { ctx.fillStyle = '#2a1c14'; ctx.fillRect(x - 1, 66, 4, 3); }
   }
   // And up in the stands, after dark, the lamps that some of them have brought (B.show.lamps): a point of flame
@@ -4496,6 +4500,14 @@ function drawBattle(ctx, B) {
   }
   if (typeof sceneVignette === 'function') sceneVignette(ctx, 428, 240, 0.22);
   if (B.flashT > 0) { ctx.fillStyle = `rgba(255,250,235,${Math.min(0.2, B.flashT * 1.8).toFixed(3)})`; ctx.fillRect(0, 0, 428, 240); }
+
+  // And the graphics card goes over the place and the men in it, before anything is written over them (shade.js): the
+  // hour is the one the fight is lit by, and a bout to the death is fought in the half dark of its own low sun.
+  if (typeof sceneShade === 'function') {
+    const sk = dusk ? null : B.wild && typeof provSky === 'function' && G && G.field ? provSky() : hr;
+    shadeMood(dusk ? 0.5 : sk ? sk.night : 0, wxF ? wxF.over : 0, wxF ? wxF.rain : 0, wxF ? wxF.white : 0, typeof sceneSeason === 'function' ? sceneSeason() : 0, false);
+    sceneShade(ctx.canvas, FINE * K);
+  }
 
   // ---- interface layer: bars, floating text ----
   // bars, wound pips and names over each fighter (interface units; world positions are scaled by Z)

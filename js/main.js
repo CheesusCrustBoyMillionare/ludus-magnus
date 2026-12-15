@@ -5,7 +5,7 @@ const ui = { tab: 'ludus', sel: null, picks: {}, wagers: {}, cpicks: {}, cterms:
 // In a fight the player fights as one of his men with his own hands, unless he has said he would sooner watch (ui.watch).
 // That takes a keyboard: on a thing with only a finger to point with, watching is how it begins.
 ui.watch = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
-try { { const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1'; } ui.handsTold = localStorage.getItem('ludus-magnus-hands-told') === '1'; ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1; ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0'; sceneSmoothOn = localStorage.getItem('ludus-magnus-smooth') === '1'; } catch (e) { /* storage unavailable */ }
+try { { const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1'; } ui.handsTold = localStorage.getItem('ludus-magnus-hands-told') === '1'; ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1; ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0'; shadeRead(); } catch (e) { /* storage unavailable */ }
 const $ = s => document.querySelector(s);
 const pct = (v, m) => Math.round(clamp(v / m, 0, 1) * 100);
 const BAR_NAMES = { hp: 'Health', fat: 'Fatigue', mor: 'Morale', prog: 'Progress' };
@@ -2679,7 +2679,7 @@ const eventArt = id => { const sc = eventScene(id), y = $('#yard'); return sc ? 
 function paintEventArt() {
   document.querySelectorAll('[data-evface]').forEach(cv => { const g = evFaces[+cv.dataset.evface]; if (g) try { drawPortrait(cv, g, 0); } catch (e) { cv.style.display = 'none'; } });
   document.querySelectorAll('[data-evart]').forEach(cv => {
-    try { const T = performance.now() / 1000; if (cv.dataset.evart === 'ludus') drawYard(cv, T); else drawPlace(cv, T, cv.dataset.evart); } catch (e) { cv.style.display = 'none'; }
+    try { const T = performance.now() / 1000; if (cv.dataset.evart === 'ludus') drawYard(cv, T); else drawPlace(cv, T, cv.dataset.evart); sceneShade(cv, cv.width / 590, true); } catch (e) { cv.style.display = 'none'; }
   });
 }
 // How things stood before an answer was given, and what the answer changed: shown under the outcome so that nobody has
@@ -3714,7 +3714,11 @@ const ACTIONS = {
   abhold() { if (picking() && holdCharge(fight.B)) { handsOff(); paintOrders(); } },
   // The whole side set on the man he faces, or let off him again.
   fmark() { const B = fight && !fight.finished ? fight.B : null; if (B && !B.over && B.me && B.me.target && !out(B.me.target) && markFoe(B, B.me.target)) { SFX.ui('tick'); fight.faceSig = ''; paintHand(); } },
-  smooth() { sceneSmoothOn = !sceneSmoothOn; try { localStorage.setItem('ludus-magnus-smooth', sceneSmoothOn ? '1' : '0'); } catch (e) { /* storage unavailable */ } },      // the corners taken off the stairs in the pictures (sceneSmooth, in yard.js)
+  // What the graphics card does to the pictures (shade.js): the corners taken off their stairs, the light that glows, the air and the water that bend, and the mood of the hour.
+  smooth() { shadeFlip('smooth'); },
+  glow() { shadeFlip('glow'); },
+  bend() { shadeFlip('bend'); },
+  mood() { shadeFlip('mood'); },
   cutins() { ui.noCut = !ui.noCut; try { localStorage.setItem('ludus-magnus-cutins', ui.noCut ? '0' : '1'); } catch (e) { /* storage unavailable */ } if (fight) { fight.B.cutins = !ui.noCut; fight.ordState = ''; paintOrders(); } },
   abil(v, w) { const g = byId(v); if (g && toggleAbility(g, w)) { save(); render(); } },
   absig(v, w) { const g = byId(v); if (g && setSignature(g, w)) { SFX.ui('tick'); save(); render(); } },
@@ -4224,7 +4228,10 @@ function menuModal() {
       ${canFull() ? sw('fullscreen', 'Full screen', isFull()) : ''}
       ${sw('fhands', 'In a fight', !(fight && !fight.finished ? !fight.B.hands : ui.watch), 'you fight as one of your men', 'you watch, and they fight for themselves')}
       ${sw('cutins', 'Cut-ins when an ability is used', !ui.noCut)}
-      ${sw('smooth', 'Smoothed edges in the pictures', sceneSmoothOn, 'on: slopes are drawn as lines', 'off: every dot is square')}
+      ${sw('glow', 'Light that glows in the pictures', shadeOn.glow, 'on: a flame lights the air round it', 'off: light stays where it is painted')}
+      ${sw('bend', 'Heat and water that move', shadeOn.bend, 'on: the air swims over a fire, water slides', 'off: the picture holds still')}
+      ${sw('mood', 'The colour of the hour', shadeOn.mood, 'on: colours turn with the hour and the weather', 'off: colours as they are painted')}
+      ${sw('smooth', 'Smoothed edges in the pictures', shadeOn.smooth, 'on: slopes are drawn as lines', 'off: every dot is square')}
       ${back}</div><p class="dim mnote">These are kept on this ${DESKTOP ? 'computer' : 'browser'}, for every campaign.</p></div>`;
   }
   if (page === 'shown') {      // the runs of pictures (intro.js): the opening always, the others once they have been shown
@@ -4457,7 +4464,7 @@ function titleFrame(ts) {
   const cv = T.cv, w = cv.getBoundingClientRect().width * (window.devicePixelRatio || 1);
   if (w > 8) { const k = Math.max(2, Math.min(6, Math.ceil(w / 590 - 0.04))); if (cv.width !== 590 * k) { cv.width = 590 * k; cv.height = 190 * k; } }
   T.last = ts;
-  try { drawYard(cv, ts / 1000); }
+  try { drawYard(cv, ts / 1000); sceneShade(cv, cv.width / 590, true); }      // (and the graphics card goes over it, as over the yard in the game: shade.js)
   catch (e) { console.error(e); cancelAnimationFrame(T.raf); }      // a picture that cannot be painted leaves the menu standing over the dark
 }
 // at: when the campaign behind it was last saved, where that is not what the campaign itself says (loading a campaign saves it again).

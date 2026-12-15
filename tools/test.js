@@ -1326,6 +1326,44 @@ test('the scenes: what stands in a place says the same to the painter and to the
 // turn what comes late (E.at), and writes down whoever is painted where he stands; the map of the town does the
 // same with its trees, its well and its benches. What is looked at here is what reaches the canvas: no dot of the
 // one behind where the one in front is. And nobody on that map stops in the middle of a bench.
+test('a picture tells the graphics card its hour, where its fires are and where its water is, and nothing painted over water is water', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180;
+  const told = () => { const a = { heat: shadeAir.heat.slice(), water: shadeAir.water.slice() }; shadeAir.heat.length = shadeAir.water.length = shadeAir.rings.length = 0; return a; };      // (what was said of the picture just painted, in the pixels of its canvas: two to a dot)
+  const wet = (a, x, y) => a.water.some(w => w[1] === y * 2 && w[0] <= x * 2 && w[2] > x * 2);
+  told();
+  // the beacon by day: the sea is water, all but where the keeper's house and the tower stand in front of it, and the fire on the sand heats the air
+  yardForce = { weather: 'clear', u: 0.3 }; drawPlace(cv, 1000.3, 'land_beacon');
+  let a = told();
+  assert(shadeHour.night < 0.2 && !shadeHour.indoor && shadeHour.rain === 0, 'the hour of a fair day: ' + JSON.stringify(shadeHour));
+  assert(a.water.length > 20 && [60, 100, 140, 180].some(x => wet(a, x, 100)) && [60, 100, 140, 180].some(x => wet(a, x, 118)), 'the sea is water');
+  assert(a.water.every(w => w[1] >= 97 * 2 && w[3] <= 124 * 2), 'nothing but the sea is');
+  for (let y = 110; y < 121; y++) { assert(!wet(a, 270, y), 'the house stands in front of the sea, and is not water, at ' + y); assert(!wet(a, 402, y), 'nor the tower, at ' + y); }
+  assert(a.heat.length >= 1 && a.heat.every(h => h[4] > 0 && h[4] <= 1 && h[2] > 0 && h[3] > 0), 'the fire on the sand heats the air over it');
+  // the forge: under a roof, and the hearth is hot though no flame of the common kind is painted in it
+  drawPlace(cv, 1000.3, 'smith'); a = told();
+  assert(shadeHour.indoor === 1 && a.heat.some(h => h[4] >= 0.6 && Math.abs(h[0] - 76 * 2) < 2) && !a.water.length, 'the forge');
+  // the market after dark: the hour is dark, and a lamp is too small a fire to bend much
+  yardForce = { weather: 'clear', u: 0.86 }; drawPlace(cv, 1000.3, 'market'); a = told();
+  assert(shadeHour.night > 0.8 && a.heat.filter(h => h[4] < 0.3).length >= 3 && a.heat.every(h => h[4] < 0.7), 'the market by lamplight: ' + shadeHour.night + ', ' + a.heat.map(h => h[4].toFixed(2)));
+  // in winter the marsh is ice, and ice does not move
+  yardForce = { weather: 'clear', u: 0.3 }; drawPlace(cv, 1000.3, 'land_stilts'); assert(told().water.length > 20, 'the marsh is water');
+  { const day = G.day; while (seasonNo(G.day) !== 3) G.day++; drawPlace(cv, 1000.3, 'land_stilts'); assert(shadeHour.season === 3 && !told().water.length, 'frozen, it is not'); G.day = day; }
+  yardForce = null;
+  // the mood: after dark the shadows are bluer and the corners darker, cloud and rain take the colour out of a day, and no weather comes under a roof
+  const look = o => shadeLook(Object.assign({ night: 0, over: 0, rain: 0, snow: 0, season: 0, indoor: 0 }, o)), day = look({}), dark = look({ night: 1 });
+  assert(dark.dark[2] > day.dark[2] && dark.dark[0] < day.dark[0] && dark.vig > day.vig && look({ over: 1, rain: 1 }).sat < day.sat - 0.2 && look({ over: 1, rain: 1 }).lift > day.lift, 'the mood of the night, and of rain');
+  assert(look({ indoor: 1, over: 1, rain: 1, season: 3 }).sat === look({ indoor: 1 }).sat && look({ season: 3 }).light[2] > look({ season: 1 }).light[2], 'no weather under a roof; winter is cold and summer warm');
+  for (const o of [{}, { night: 1 }, { over: 1, rain: 1, snow: 1, season: 3 }, { indoor: 1 }]) { const L = look(o); assert([...L.dark, ...L.light, ...L.fog, L.sat, L.curve, L.lift, L.vig, L.grain].every(v => Number.isFinite(v) && v >= 0 && v < 1.3), 'a mood out of bounds: ' + JSON.stringify(L)); }
+  // the switches: turned, they are kept; and with no card to do the work the pictures are left as painted, and what was said of them forgotten
+  assert(shadeOn.glow && shadeOn.bend && shadeOn.mood && !shadeOn.smooth, 'what is on to begin with');
+  shadeFlip('glow'); assert(!shadeOn.glow && shadeOn.asked.glow && localStorage.getItem('ludus-magnus-glow') === '0', 'a switch turned is kept'); shadeFlip('glow');
+  localStorage.setItem('ludus-magnus-bend', '0'); shadeRead(); assert(!shadeOn.bend && shadeOn.glow, 'and read again'); shadeFlip('bend');
+  drawPlace(cv, 1000.3, 'land_beacon'); assert(shadeAir.water.length > 0, 'said again'); sceneShade(cv, 2, true);
+  assert(shadeGL === false && !shadeAir.water.length && !shadeAir.heat.length, 'no card: nothing is done, and nothing kept');
+  drawPlace(cv, 1000.3, 'land_beacon'); assert(!shadeAir.water.length && !shadeAir.heat.length, 'and nothing more is written down for it');
+}));
+
 test('whoever stands behind a thing or a man is painted behind it, whichever is painted first: in a place and on the map of the town', () => drawingGame()(function () {
   newGame();
   const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180;
@@ -3781,11 +3819,13 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   const s = read('js/sfx.js'), foot = m.slice(m.indexOf("$('#sidefoot').innerHTML"), m.indexOf('function volSlider'));
   assert(foot.length > 100 && foot.includes("volSlider('sound')") && foot.includes("volSlider('music')"), 'the sliders are not in the side bar');
   assert(m.includes('type="range" min="0" max="100"') && m.includes("addEventListener('input'") && s.includes('setVolume(v)') && s.includes('setMusicVolume(v)') && s.includes('get volume()') && s.includes('get musicVolume()'), 'a slider sets how loud, as it is moved');
-  // Settings: the sound, the music, the whole screen, who fights, the cut-ins and the smoothed edges, and nothing else. The picture of the yard is always
+  // Settings: the sound, the music, the whole screen, who fights, the cut-ins and what the graphics card does to the pictures, and nothing else. The picture of the yard is always
   // shown, the view of a fight follows the fighting, the keys are on, and the pictures are never held still.
-  { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + ['a11y', 'combat', 'village', 'yard', 'places', 'province', 'lands', 'rooms', 'intro'].map(f => read('js/' + f + '.js')).join('') + read('css/style.css');
-    assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'fullscreen,fhands,cutins,smooth' && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
-    assert(all.includes("sceneSmoothOn = localStorage.getItem('ludus-magnus-smooth') === '1';") && all.includes('let sceneSmoothOn = false, smoothGL = null;') && all.includes('sceneSmooth(cv, cv.width / YARD.W);') && all.includes('sceneSmooth(cv, cv.width / VILLAGE.W);') && all.includes('sceneSmooth(cv, cv.width / 590);') && all.includes("if (typeof sceneWord === 'function') sceneWord(ctx,") && all.includes('if (!sceneSmoothOn || smoothGL === false ||'), 'the edges of the pictures are smoothed only when asked, over the yard, the town and a place of the province, with the words left as written, and a card that cannot do it leaves the picture as painted');
+  { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + ['a11y', 'combat', 'shade', 'village', 'yard', 'places', 'province', 'lands', 'rooms', 'intro'].map(f => read('js/' + f + '.js')).join('') + read('css/style.css');
+    assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'fullscreen,fhands,cutins,glow,bend,mood,smooth' && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
+    assert(all.includes("const shadeOn = { smooth: false, glow: true, bend: true, mood: true, asked: {} };") && all.includes(' shadeRead(); }') && ['smooth', 'glow', 'bend', 'mood'].every(k => all.includes('  ' + k + "() { shadeFlip('" + k + "'); },")) && all.includes("if (!shadeOn.asked.bend && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) shadeOn.bend = false;"), 'the glow, the bending and the mood are on until they are switched off, the smoothing off until it is asked for, each is kept, and whoever has asked for less movement has no bending');
+    assert(all.includes("sceneShade(cv, cv.width / YARD.W, true);") && all.includes("if (cv.offsetWidth && typeof sceneShade === 'function') sceneShade(cv, cv.width / VILLAGE.W, true);") && all.split('sceneShade(cv, cv.width / 590, true);').length === 5 && all.includes("if (!prov.big && typeof sceneShade === 'function') sceneShade(cv, cv.width / PROV.VW);") && all.indexOf('sceneShade(ctx.canvas, FINE * K);') > 0 && all.indexOf('sceneShade(ctx.canvas, FINE * K);') < all.indexOf('  // ---- interface layer: bars, floating text ----') && all.includes("if (typeof shadeWord === 'function') shadeWord(ctx,"), 'the graphics card goes over the yard, the town, a place, the opening pictures, the menu, the country (not its chart) and the sand, before anything is written over the fight, and the words are left as written');
+    assert(all.includes("if (shadeGL === false || typeof document === 'undefined' || !(unit >= 1) ||") && all.includes('failIfMajorPerformanceCaveat: true') && all.includes('if (shadeGL.soft) for (const k of SHADES) if (!shadeOn.asked[k]) shadeOn[k] = false;') && all.includes('} catch (e) { console.error(e); shadeGL = false; }'), 'a card that cannot do it leaves the pictures as painted, and one that is only a program is put to nothing that was not asked for');
     assert(all.includes('function forgeArt(ctx, it, x, y) {') && all.includes('if (!forgeArt(E.ctx(), it, x - 16, y))') && all.includes('const x = 308 + (i % 6) * 40, y = 40 + Math.floor(i / 6) * 38, c = RAR_COL[it.r];') && all.includes('point: i >= 0 ? { x: 308 + (i % 6) * 40, y: 57 + Math.floor(i / 6) * 38, frame: [36, 38] } : null') && all.includes('E.fire(76, 116, 124);'), 'the forge hangs each piece of the stock as the list draws it, the lanista points at the one being read, and the fire lights the room');
     assert(all.includes('const blow = Math.max(0, Math.cos(T * 3)),') && all.includes('const pump = Math.round(2.5 - 2.5 * Math.sin(T * 3));') && all.includes("item: out ? 'sack' : undefined, moving: k > 0.02 && k < 0.98, walk: T * 7 }") && all.includes('{ const q = T % 8; if (q < 2) {') && all.includes('if (lv >= 1 || G.staff.faber) for (let i = 0; i < 7; i++)'), 'the forge is at work: the bellows are pumped and the fire answers them, a boy fetches and carries, a hot piece is quenched now and then, and the stone throws sparks');
     assert(all.includes('if (spare) E.sign(518, 140, `YOUR RACKS: ${G.armoury.length}`);') && all.includes('E.sign(372, 164, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`') && all.includes("E.sign(258, 91, 'YOUR COMMISSION', true); }") && /<header id="topbar"><\/header>\s*<div id="sidefoot">/.test(read('index.html')), 'each sign of the forge stands on the thing it names, and Leave is in the bar, with none of the picture under it');

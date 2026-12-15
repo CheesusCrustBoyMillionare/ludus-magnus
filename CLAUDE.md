@@ -17,6 +17,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/combat.js` | The fight: rules and its pixel rendering |
 | `js/abilities.js` | Styles and abilities |
 | `js/show.js`, `js/sfx.js` | Arena crowd and effects; synthesized sound |
+| `js/shade.js` | What the graphics card does to a finished picture (WebGL, `sceneShade`): smoothed edges, air and water that bend, glow, the mood of the hour; and their switches |
 | `js/yard.js`, `js/places.js`, `js/village.js` | The school picture, the town's places, the walkable town |
 | `js/province.js` | The province map screen (draws what `wilds.js` rules) |
 | `js/lands.js` | Landmark scenes (`LAND_SCENES`), painted like the town's places |
@@ -48,6 +49,12 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
 - `node tools/scenes.js` paints every such scene, a landmark in every state of its story, and lists a thing painted with no
   foot (it is walked over) or after somebody who stands nearer. The tests fail on any, so a thing added to a scene is given its
   foot until that tool has nothing to say of it.
+- A picture is painted on a 2D canvas and then handed to the graphics card (`sceneShade(cv, unit, smooth)`, as the last thing its
+  frame does; in a fight, before the interface is written over it). What the card needs to know is said while the picture is painted:
+  its hour and weather (`shadeMood`), and in a place, a landmark or a room its fires and its water. A flame painted with `E.flame`
+  heats the air by itself; a fire painted by hand says `E.heat(x, y, w, h, k)`. Water says `E.water(x, y, w, h)` (`{ round: true }` for
+  a pond) once the last of it is painted: whatever is painted over it afterwards, or comes to stand in it, is not water and stays still.
+  Elsewhere the same is said with `shadeHeat`, `shadeWater` and `shadeRing` (a blow's ring: the `push` of `vfx` in combat.js).
 - `typeof X !== 'undefined'` guards are there because tests load only some of the scripts. Keep them in the rules scripts.
 - Comments are plain sentences saying what a thing is for. Match that.
 - Saves are in `localStorage` and old saves are upgraded on load (`sim.js`); a change to the shape of `G` needs an upgrade step and a test.

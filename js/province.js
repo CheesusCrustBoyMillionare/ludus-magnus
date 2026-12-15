@@ -3273,7 +3273,7 @@ function provTextW(text, hand, o) { const L = LETTER[hand || 'small'], s = Strin
 // And the line itself, its top left corner at x, y, in one colour (each letter laid down as runs of ink, row by row).
 function provText(ctx, text, x, y, col, hand, o) {
   const L = LETTER[hand || 'small'], s = String(text).toUpperCase(), k = (o && o.k) || 1, fat = (o && o.fat) || 0, sp = L.gap + ((o && o.track) || 0); ctx.fillStyle = col;
-  if (typeof sceneWord === 'function') sceneWord(ctx, Math.round(x), Math.round(y), provTextW(text, hand, o) + fat, L.h * k);      // (so that a pass that smooths the picture leaves the letters be: yard.js)
+  if (typeof shadeWord === 'function') shadeWord(ctx, Math.round(x), Math.round(y), provTextW(text, hand, o) + fat, L.h * k);      // (so that a pass that smooths the picture leaves the letters be: yard.js)
   for (let i = 0, px = Math.round(x), py = Math.round(y); i < s.length; i++) {
     const r = letterOf(L, s[i]);
     for (let q = 0; q < r.length; q += 3) ctx.fillRect(px + r[q] * k, py + r[q + 1] * k, r[q + 2] * k + fat, k);
@@ -6233,6 +6233,7 @@ function drawProvince(cv, T) {
   // the same hour and the same weather as over the town
   const sky = provSky(), wx = yardWeather(sceneClock());
   if (typeof vilDimOf === 'function') vilDim = vilDimOf(sky, wx);
+  if (typeof shadeMood === 'function') shadeMood(Math.min(1, provGloom(sky)), wx.over, wx.rain, wx.white, typeof sceneSeason === 'function' ? sceneSeason() : 0, false);      // (the hour and the weather of the country, for the graphics card: shade.js)
   provLit = sky.sun && typeof sprLight === 'function' && typeof mixHex === 'function' ? (() => { const low = clamp((sky.shadow.len - 2) / 12, 0, 1), over = Math.min(1, wx.over || 0), dayK = clamp(1 - sky.night * 3, 0, 1), a = Math.min(0.3, (0.18 + 0.3 * low) * (1 - over * 0.85)) * dayK, c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.2 * (1 - low) * (1 - over * 0.7) * dayK; return a < 0.02 && top < 0.02 ? null : sky.sun[0] > 295 ? { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c } : { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c }; })() : null;
   // The wind in the trees. Where it is blowing (provWind) the head of every tree leans a dot downwind, two in a gale,
   // and comes back when the gust has gone by; at the edge of a gust it shivers. It is done with the land as it was
@@ -6890,7 +6891,7 @@ function provFrame(ts) {
     try {
       if (busy || prov.big) villageStill(); else if (prov.scene) landStep(dt); else provStep(dt);      // (prov.scene: a place is being looked at, lands.js; nothing moves on the map meanwhile, and the keys walk the lanista about the place)
       if (G.field && !(arena && !arena.hidden)) {
-        if (prov.scene && typeof landDraw === 'function') landDraw(T); else drawProvince(cv, T);
+        if (prov.scene && typeof landDraw === 'function') landDraw(T); else { drawProvince(cv, T); if (!prov.big && typeof sceneShade === 'function') sceneShade(cv, cv.width / PROV.VW); }      // (the graphics card goes over the country, shade.js; not over the chart of it, which is ink on a table)
         if (ts - prov.mini > 400) {
           prov.mini = ts; const m = document.getElementById('wildMini'); if (m) drawMini(m);
           SFX.mood({ danger: wildTier(G.field.x, G.field.y) });

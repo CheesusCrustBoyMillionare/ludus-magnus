@@ -349,7 +349,7 @@ roomAdd('room_cave_1', 'cave', { indoor: true, doors: [[120, 150, 56], [300, 150
   Q.ways();
   // the pool: black, and ringed where the drop falls into it (nobody walks into it)
   E.shut(238, 161, 362, 178);
-  E.bare(() => { landBlob(R, 300, 169, 66, 9, '#2a2620'); landBlob(R, 300, 169, 62, 7, '#0c1014'); R(262, 165, 30, 1, 'rgba(120,150,170,.3)'); R(310, 172, 24, 1, 'rgba(120,150,170,.2)'); });
+  E.bare(() => { landBlob(R, 300, 169, 66, 9, '#2a2620'); landBlob(R, 300, 169, 62, 7, '#0c1014'); E.water(238, 162, 124, 14, { round: true, k: 0.5 }); R(262, 165, 30, 1, 'rgba(120,150,170,.3)'); R(310, 172, 24, 1, 'rgba(120,150,170,.2)'); });
   const u = (T % 2.4) / 2.4;
   if (u < 0.45) R(300, Math.round(roof(300) + 14 + (u / 0.45) * (153 - roof(300))), 1, 3, '#b8d0e0');
   else { const k = (u - 0.45) / 0.55, rw = Math.round(4 + k * 26); ctx.globalAlpha = 0.6 * (1 - k); R(300 - rw, 168, rw * 2, 1, '#9ab8c8'); R(300 - (rw >> 1), 170, rw, 1, '#9ab8c8'); ctx.globalAlpha = 1; }

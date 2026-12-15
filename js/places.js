@@ -4,7 +4,7 @@
 // the tavern with the houses' shields hung in order of their renown, and so on. Each is drawn on the yard's canvas
 // and its 590 by 190 grid, under the yard's sky and weather, and shows the state of the game as well as the place.
 
-let placeLayer = null, placeMask = null, placeDepth = null;
+let placeLayer = null, placeMask = null, placeDepth = null, placeLake = null;
 // What stands on the ground of a place (of the town, a landmark of the province, a room) says so as it is painted, and
 // nothing else is written down of it for whoever walks there. The foot a thing is painted with (E.stands, E.at, or its
 // place in a list painted in order of depth, E.byDepth) is where nobody may walk:
@@ -111,6 +111,14 @@ function drawPlace(cv, T, tab) {
     if (Y1 < y + h) { clipTo.call(this, x, Y1, w, y + h - Y1); if (body) wrote(Math.floor(x), Y1, Math.ceil(x + w), Math.ceil(y + h)); }
   };
   const bodyAt = y => Math.max(1, Math.min(255, Math.floor(y)));
+  // Water. A place says where it has just painted some (E.water), and that is written down a dot to a dot (lake: how
+  // freely it moves there; lakeWas: what stood at the dot then). Whatever is painted over it afterwards in a solid colour
+  // is not water (dry), nor is a dot where somebody or something has come to stand since: so a rock in the sea, a jetty
+  // over the river and a man in front of either need say nothing. What is left when the picture is done is handed to the
+  // graphics card, which has it slide in its bed (shadeWater, in shade.js).
+  const lake = placeLake || (placeLake = [new Uint8Array(590 * 190), new Uint8Array(590 * 190)]), lakeWas = lake[1]; lake[0].fill(0);
+  let lx0 = 590, ly0 = 190, lx1 = 0, ly1 = 0;      // (the box of the dots that are water)
+  const dry = (x, y, w, h) => { const x0 = Math.max(lx0, x), x1 = Math.min(lx1, Math.round(x + w)), y0 = Math.max(ly0, y), y1 = Math.min(ly1, Math.round(y + h)); if (x1 > x0) for (let yy = y0; yy < y1; yy++) lake[0].fill(0, yy * 590 + x0, yy * 590 + x1); };
   const behind = (y, f, body) => {              // (body: it is somebody that is painted, and he is written down)
     if (clipOn) { clipY = Math.max(y, clipKey); if (!body) return f(); const was = bodyNow; bodyNow = bodyAt(clipY); try { return f(); } finally { bodyNow = was; } }      // (one of several painted in one go: from here on by where this one stands, if that is nearer than their place in the list)
     if (!deep && !body) return f();             // nothing in this picture that anybody could be behind
@@ -125,6 +133,7 @@ function drawPlace(cv, T, tab) {
   const thingBegin = (y, o) => { thingEnd(); if (y > 0) thing = { y, deep: (o && o.deep) || 3, open: !!(o && o.open), list: !!(o && o.list), x0: 590, x1: 0, top: y }; };
   const at = (y, f, o) => behind(y, () => { const was = footNow, t = thing; footNow = y > 0 ? Math.min(255, Math.round(y)) : 0; thing = null; thingBegin(footNow, o); try { return f(); } finally { thingEnd(); thing = t; footNow = was; } });      // a thing that stands at y, painted now: behind whatever is nearer, and written down
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    if (lx1 > lx0 && typeof c === 'string' && (c[0] === '#' || c[3] === '(') && ctx.globalAlpha > 0.9) dry(Math.round(x), Math.round(y), w, h);      // (painted over water: it is water no longer)
     if ((footNow || thing) && typeof c === 'string' && (c[0] === '#' || c[3] === '(') && ctx.globalAlpha > 0.9) { if (footNow) stood(Math.round(x), Math.round(y), w, h);      // (a solid colour, '#...' or 'rgb(...)': a shadow or a light laid over the ground is not a thing standing on it)
       if (thing && !quiet && footNow >= 0) { if (Math.round(y) < thing.top) thing.top = Math.round(y);
         if (Math.round(y) + h >= thing.y - 3 && Math.round(y) <= thing.y + 3) { if (Math.round(x) < thing.x0) thing.x0 = Math.round(x); if (Math.round(x) + w > thing.x1) thing.x1 = Math.round(x) + w; } } }      // (and it comes down to the foot of the thing: the thing is as wide as this on the ground)
@@ -132,6 +141,7 @@ function drawPlace(cv, T, tab) {
   const sky = yardSky(T), wx = yardWeather(T), late = [], lamps = [], fires = [], shafts = [], glows = [], eaves = [];
   sceneCold = !scene.indoor && sceneSeason() === 3;      // (winter, and out of doors: whoever is in the picture breathes a cloud: see sceneBreath, in yard.js)
   const snowK = scene.indoor ? 0 : Math.min(1, (wx.white || 0) * 1.5);      // snow lying out of doors: on the ground (see paving, below), on the hills, and on the top of whatever stands there (placeSnowCaps)
+  if (typeof shadeMood === 'function') shadeMood(sky.night, wx.over, wx.rain, wx.white, sceneSeason(), scene.indoor);      // (the hour and the weather of the picture, for the graphics card: shade.js)
   sceneFoot = scene.indoor ? 0 : footOf(wx, snowK);      // (what a foot raises there as he walks: dust under a roof whatever the day, and out of doors water or snow when that is what lies)
   if (wx.over > 0) {
     const grey = mixHex('#8d98a3', '#1a2030', sky.night);
@@ -234,6 +244,13 @@ function drawPlace(cv, T, tab) {
     through: () => { footNow = -1; },
     // ground that nobody walks on though nothing stands up from it: water, a bed of herbs, the top of a platform
     shut: (x0, y0, x1, y1) => { solid.push([x0, y0, x1, y1]); },
+    // the water that has just been painted there, w wide and h high from x, y: it is written down (lake, above), and the graphics card has what is left of it slide in its bed. o is { round: true } for a pond as wide and as high as that, { k: n } for water that moves less (1 is the sea, or a stream)
+    water: (x, y, w, h, o) => { const k = Math.max(1, Math.min(255, Math.round(((o && o.k) || 1) * 255))), x0 = Math.max(0, Math.round(x)), x1 = Math.min(590, Math.round(x + w)), y0 = Math.max(0, Math.round(y)), y1 = Math.min(190, Math.round(y + h));
+      for (let yy = y0; yy < y1; yy++) { let xa = x0, xb = x1; if (o && o.round) { const t = (yy + 0.5 - (y + h / 2)) / (h / 2), half = t * t < 1 ? Math.sqrt(1 - t * t) * w / 2 : 0; xa = Math.max(x0, Math.round(x + w / 2 - half)); xb = Math.min(x1, Math.round(x + w / 2 + half)); }
+        if (xb > xa) { lake[0].fill(k, yy * 590 + xa, yy * 590 + xb); lakeWas.set(depth.subarray(yy * 590 + xa, yy * 590 + xb), yy * 590 + xa); } }
+      if (x1 > x0 && y1 > y0) { if (x0 < lx0) lx0 = x0; if (x1 > lx1) lx1 = x1; if (y0 < ly0) ly0 = y0; if (y1 > ly1) ly1 = y1; } },
+    // a fire that is painted by hand and not with E.flame: the air over it swims (shadeHeat, in shade.js). x is its middle and y its foot, and the hot air stands w wide and h high over that; k is how hot, 1 a great fire
+    heat: (x, y, w, h, k) => { if (typeof shadeHeat === 'function') shadeHeat(ctx, x, y, w, h, k); },
     // whoever and whatever is in the list, each as [how far down the picture it stands, what paints it]: the furthest first, and none of it over a thing that stands nearer
     at,
     // (each of them stands where the list says: what of it comes down to that foot is the ground nobody walks on, as with a thing painted by E.stands; and whoever of them is a man standing still is in the way by himself)
@@ -432,6 +449,8 @@ function drawPlace(cv, T, tab) {
   if (!scene.indoor) sceneGrade(ctx, sky, wx);
   { const bodies = sceneBodies || []; sceneBodies = null; ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx, bodies); }      // (what is written over the place, behind whoever stands in it)
   sceneVignette(ctx, 590, 190, scene.indoor ? 0.42 : 0.3);
+  if (lx1 > lx0 && typeof shadeWater === 'function') for (let yy = ly0; yy < ly1; yy++) {      // what is still water, a run of dots at a time, for the graphics card
+    for (let xx = lx0, run = lx0, was = 0; xx <= lx1; xx++) { const i = yy * 590 + xx, k = xx < lx1 && depth[i] === lakeWas[i] ? lake[0][i] : 0; if (k !== was) { if (was) shadeWater(ctx, run, yy, xx - run, 1, false, was / 255); run = xx; was = k; } } }
   placeLit[tab] = { lamps, fires, shafts };      // (where its lights are, for the shadows of its people the next time it is drawn: castOf)
 }
 
@@ -766,7 +785,7 @@ const PLACE_SCENES = {
       // the coals under it: black lumps, the gaps between them white-hot, brighter when the bellows blow
       R(46, 125, 60, 2, '#ffb040'); R(46, 127, 60, 2, '#d8501c'); R(46, 129, 60, 1, '#7a2414'); R(46, 125, 60, 1, `rgba(255,244,200,${(0.5 + 0.5 * blow).toFixed(2)})`);
       for (let i = 0; i < 20; i++) { const x = 46 + i * 3 + (i * 5) % 2, y = 126 + (i * 3) % 3; R(x, y, 2, 2, '#2a1410'); R(x, y, 2, 1, (i + Math.floor(ft * 4)) % 5 ? '#5a1c12' : '#ff8a3a'); }
-      c2.globalCompositeOperation = 'lighter'; for (let q = 0; q < 3; q++) R(50 - q * 2, 112 - q * 3, 52 + q * 4, 16 + q * 3, `rgba(255,130,40,${(0.05 * hot).toFixed(3)})`); c2.globalCompositeOperation = 'source-over'; }      // and the bloom of it
+      c2.globalCompositeOperation = 'lighter'; for (let q = 0; q < 3; q++) R(50 - q * 2, 112 - q * 3, 52 + q * 4, 16 + q * 3, `rgba(255,130,40,${(0.05 * hot).toFixed(3)})`); c2.globalCompositeOperation = 'source-over'; E.heat(76, 123, 64, 28, 0.6 + 0.4 * blow); }      // and the bloom of it, and the air swimming in the mouth of the hearth
     R(132, 110, 22, 16, '#6b4526'); R(132, 110, 22, 2, '#8a6230'); R(150, 116, 12, 3, '#3a2a1c');       // bellows
     for (let i = 0; i < 9; i++) { const p = (T * 0.22 + i / 9) % 1, ex = 52 + (i * 13) % 48 + Math.sin(p * 7 + i) * 4 + p * 14, ey = 116 - p * (40 + (i % 3) * 16); E.ctx().globalAlpha = (1 - p) * 0.9; R(ex, ey, 1, 1, i % 3 ? '#ffb060' : '#ffe9a0'); } E.ctx().globalAlpha = 1;      // embers going up out of it
     // a small barred window over the tools, for the day to come in at
@@ -1243,7 +1262,7 @@ const PLACE_SCENES = {
     // In winter it is frozen, as it is on the map of the town: ice in the basin, and ice hanging where the water ran.
     // Otherwise it plays: in a wind its jet is bent over and its spray carried to the lee side, and rain rings the basin.
     if (E.season === 3) { R(139, 161, 38, 5, '#c6d9e6'); R(139, 161, 38, 1, '#eef5f9'); R(146, 163, 12, 1, '#a9c3d6'); R(164, 164, 8, 1, '#a9c3d6'); R(160, 162, 9, 1, '#f6fafc'); R(153, 147, 1, 4, '#e4eef4'); R(162, 147, 1, 3, '#e4eef4'); R(157, 147, 1, 2, '#e4eef4'); }
-    else { const fg = E.wx.gust || 0, fb = fg > 0.02 ? fg * (0.6 + 0.4 * Math.sin(T * 5.3)) : 0;
+    else { E.water(139, 161, 38, 5, { k: 0.5 }); const fg = E.wx.gust || 0, fb = fg > 0.02 ? fg * (0.6 + 0.4 * Math.sin(T * 5.3)) : 0;
       for (let i = 0; i < 6; i++) { const q = (T * 1.4 + i / 6) % 1; R(157 + Math.round((i % 2 ? 1 : -1) * q * 9 + q * fb * 9), 144 - Math.round(Math.sin(q * Math.PI) * 7 * (1 - 0.3 * fb)), 1, 2, '#d6ecf8'); } for (let i = 0; i < 3; i++) R(142 + ((i * 13 + Math.floor(T * 6)) % 30), 163, 4, 1, '#d6ecf8');
       if (E.wx.rain > 0.1) { for (let i = 0; i < 3; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(145 + i * 12 - rp * 3), 162 + (i % 2) * 2, Math.round(2 + rp * 6), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }
     if (E.season !== 3) { for (const fx of [150, 165]) for (let q = 0; q < 3; q++) R(fx, 146 + ((Math.floor(T * 9) + q * 5 + fx) % 14), 1, 2, '#d6ecf8'); if (Math.sin(T * 2.1) > 0.3) R(147, 164, 1, 1, '#e8b545'); if (Math.sin(T * 1.3 + 2) > 0.5) R(169, 163, 1, 1, '#e8b545'); }      // the water falling from the lip of the bowl, and a coin or two that somebody has thrown in
@@ -1402,7 +1421,7 @@ const PLACE_SCENES = {
     E.paving(124, '#d8c9a8', '#c4b490');
     E.shut(250, 150, 340, 168); R(250, 150, 90, 18, '#b8ab94');
     if (sceneSeason() === 3) { R(254, 153, 82, 12, '#c6d9e6'); R(254, 153, 82, 1, '#eef5f9'); R(262, 157, 22, 1, '#a9c3d6'); R(283, 158, 9, 1, '#a9c3d6'); R(306, 161, 18, 1, '#a9c3d6'); R(296, 155, 12, 1, '#f6fafc'); R(270, 162, 9, 1, '#f6fafc'); }      // in winter it is frozen over, as the town's pond is: grey ice, a crack or two, and where the light lies on it
-    else { R(254, 153, 82, 12, '#4f8fb8'); for (let i = 0; i < 4; i++) R(260 + ((i * 23 + Math.floor(T * 6)) % 70), 156 + (i % 2) * 4, 5, 1, '#d6ecf8'); if (E.wx.rain > 0.1) { for (let i = 0; i < 5; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(262 + i * 16 - rp * 4), 155 + (i * 3) % 8, Math.round(2 + rp * 8), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }        // the pool in the court
+    else { R(254, 153, 82, 12, '#4f8fb8'); E.water(254, 153, 82, 12, { k: 0.5 }); for (let i = 0; i < 4; i++) R(260 + ((i * 23 + Math.floor(T * 6)) % 70), 156 + (i % 2) * 4, 5, 1, '#d6ecf8'); if (E.wx.rain > 0.1) { for (let i = 0; i < 5; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(262 + i * 16 - rp * 4), 155 + (i * 3) % 8, Math.round(2 + rp * 8), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }        // the pool in the court
     for (const x of [70, 150, 440, 520]) { E.stands(140); R(x - 8, 132, 16, 8, '#7a5a34');      // the shrubs in their tubs turn with the year: in flower in spring and summer, rust in autumn, bare twigs in winter
       if (E.season === 3) { R(x - 1, 121, 1, 11, '#6b4f2c'); R(x - 4, 124, 3, 1, '#6b4f2c'); R(x - 5, 122, 1, 2, '#6b4f2c'); R(x, 126, 4, 1, '#6b4f2c'); R(x + 4, 123, 1, 3, '#6b4f2c'); R(x + 1, 122, 2, 1, '#7a5f3a'); R(x - 3, 128, 2, 1, '#7a5f3a'); }
       else { R(x - 7, 124, 14, 9, seasonHex('#5d7f3f', E.season)); R(x - 4, 120, 8, 5, seasonHex('#6f8f48', E.season)); if (E.season < 2) R(x - 2, 122, 2, 2, '#e8a0a0'); } E.stands(); }

@@ -876,6 +876,7 @@ function drawVillage(cv, T) {
   const washing = () => { const w0 = typeof yardWeather === 'function' ? yardWeather(T) : {}, g = w0.gust || 0, taken = (w0.rain || 0) >= 0.15 || (w0.snow || 0) >= 0.15 || (typeof yardSky === 'function' && yardSky(T).night >= 0.6); if (!taken) [[240, 3, 4, '#e8e2d0'], [244, 2, 5, '#b85a48'], [247, 3, 3, '#8fa8c8']].forEach(([x, w, h, c]) => { if (typeof sceneCloth === 'function') sceneCloth(ctx, x, 114, w, h, c, sceneSwing(T, x, g, 0.7), 114); else R(x, 114, w, h, c); }); };
   // the same hour and the same weather as over the school next door
   const sky = typeof yardSky === 'function' ? yardSky(T) : { night: 0, tint: '#ffffff' }, wx = typeof yardWeather === 'function' ? yardWeather(T) : { rain: 0, gust: 0, wet: 0, over: 0 };
+  if (typeof shadeMood === 'function') shadeMood(sky.night, wx.over, wx.rain, wx.white, typeof sceneSeason === 'function' ? sceneSeason() : 0, false);      // (the hour and the weather of the map, for the graphics card: shade.js)
   const night = sky.night, dark = night > 0.6, games = typeof isGamesDay === 'function' && isGamesDay();
   vilDim = sky.shadow ? vilDimOf(sky, wx) : 1;
   const snowK = vil.snow ? Math.min(1, (wx.white || 0) * 1.5) : 0;      // snow lying, where snow would lie (vil.snow: see villageLayer)
@@ -885,6 +886,7 @@ function drawVillage(cv, T) {
 
   // the pond: two ducks about their business, and a ring where one has just dabbled
   const iced = (typeof seasonNo === 'function' ? seasonNo(G.day) : 0) === 3;      // (in winter the pond and the fountain are frozen: see villageLayer. The ducks stand about on the ice, and no water moves.)
+  if (!iced && typeof shadeWater === 'function') shadeWater(ctx, 366, 173, 30, 8, true, 0.7);      // (and while it is open the graphics card has it move a little: shade.js)
   for (let i = 0; i < 2; i++) {
     const a = T * 0.22 + i * 3.3, dx = 381 + Math.cos(a) * (9 - i * 3), dy = 177 + Math.sin(a) * 2.5, fwd = -Math.sin(a) > 0 ? 1 : -1, still = night > 0.6 || iced;
     const px = still ? 372 + i * 6 : dx, py = still ? 177 : dy;
@@ -1429,7 +1431,7 @@ function villageFrame(ts) {
   const ovl = document.getElementById('vlabels'); if (ovl && ((wilds && !wilds.hidden) || (arena && !arena.hidden)) && !ovl.hidden) ovl.hidden = true;      // its words are put away with it
   if (wilds && !wilds.hidden && !(arena && !arena.hidden)) { /* under the map of the province: not seen, so not painted */ }
   else if (ts - vil.last > 15 && !(arena && !arena.hidden)) {
-    vil.last = ts; try { drawVillage(cv, ts / 1000); if (typeof sceneSmooth === 'function') sceneSmooth(cv, cv.width / VILLAGE.W); } catch (e) { console.error(e); vil.raf = 0; return; } }
+    vil.last = ts; try { drawVillage(cv, ts / 1000); if (cv.offsetWidth && typeof sceneShade === 'function') sceneShade(cv, cv.width / VILLAGE.W, true); } catch (e) { console.error(e); vil.raf = 0; return; } }
   else if (arena && !arena.hidden) { villageStill(); vil.prev = 0; if (typeof SFX !== 'undefined') SFX.ambience(0, 0); }
   vil.raf = requestAnimationFrame(villageFrame);
 }
