@@ -775,18 +775,19 @@ const HEAVY_TIME = 0.45, HEAVY_DMG = 1.5, HEAVY_REST = 0.25, HEAVY_KB = 70;
 // The moment. A blow made at the man the player fights as is held as it is about to fall (B.moment): the fight
 // stops, the picture closes on the two of them, and the way the striker swept his blow is drawn across them
 // (drawMoment): it comes in from above for an overhead blow, from the striker's side for a thrust, from below for a
-// rising cut and from behind for a low cut, which is drawn back across the leg. He has MOMENT_TIME seconds to answer
+// rising cut and from behind for a low cut, which is drawn back across the leg; and from anywhere between, for a blow
+// may be made any way round (AIM_TURN). He has MOMENT_TIME seconds to answer
 // it, more or less by MOMENT_SKL for each point of Skill he has over or under the striker, between MOMENT_MIN and
 // MOMENT_MAX. His answer is the right button held and the mouse flicked against the swipe (handWard): a dome opens
-// on that side of him, above, below, or to his left or his right. It is DOME_MIN degrees round if he answers with
+// on that side of him, whichever way round he flicked it. It is DOME_MIN degrees round if he answers with
 // the last of his time and DOME_MAX if with the first (the first MOMENT_EASE of his time all counts as the first of
 // it), and wider by DOME_SHIELD of what his shield is worth. Answered, the moment is over MOMENT_BEAT seconds later.
 // A blow that comes in through the dome is turned for certain, and the striker is thrown off it: TURN_OFF times as
 // long coming back from the least of domes and, from the widest, TURN_OPEN, more by TURN_STR for each point of
 // Strength the man has over him and by TURN_SHIELD of what his shield is worth, up to TURN_MOST; and off his balance
 // for as much of TURN_REEL seconds. The man's own arm is ready at once; but a blow of his own that was in the making
-// is given up for it. So the right way always turns a blow that comes straight; a wide dome turns one that comes in
-// between two ways (a bent blow: BEND) as well; and only the widest, behind a shield, reaches a quarter round. A blow
+// is given up for it. So a dome raised with the last of his time must be raised nearly square against the blow, and
+// one raised at once may be a good way off it; and only the widest, behind a shield, reaches a quarter round. A blow
 // that comes in past the dome, or is not answered, is left to the dice as any man's is. Space is his other answer: a
 // step, if he has one in him, takes him clear of the blow, and throws nobody off.
 // Two blows that fall together (the second within MOMENT_JOIN seconds of the first) are held in the one moment, and
@@ -798,12 +799,15 @@ const HEAVY_TIME = 0.45, HEAVY_DMG = 1.5, HEAVY_REST = 0.25, HEAVY_KB = 70;
 // that a blow at him is not held at all: that is the opening a dome makes. (The player's own man, with a hand to
 // answer for him, is stopped only by a stun or a net.) A fight with nobody's hands in it has no moments.
 // (tools/hands.js, four hundred fights each against a man of the same worth: the careful player, who answers a third
-// of a second in, misses one blow in seven and puts one dome in ten on the wrong side, turns 75 in a hundred of the
-// blows held over him and wins 95 fights, and 74 against a man worth a third more; one who answers six tenths of a
-// second in turns 59 and wins 80 and 45; one who never errs wins 97 and 90. A man of the same worth turns 38 in a
-// hundred of the careful player's plain blows, and 26 of blows hooked round.)
+// of a second in, misses one blow in seven, puts one dome in ten a quarter round from the blow and the rest within
+// thirty degrees of it, turns 78 in a hundred of the blows held over him and wins 97 fights, and 76 against a man
+// worth a third more; one who answers six tenths of a second in turns 61 and wins 83 and 46; one who never errs wins
+// 98 and 92. A man of the same worth turns 34 in a hundred of the careful player's plain blows, and 24 of blows
+// hooked round. With the least of domes 50 degrees round, as it was while a dome went up on one of four sides only,
+// the careful player won 83 against the man worth a third more, where he had won 74: a sliver that turned whatever
+// it was raised roughly against cost nothing to raise late.)
 const MOMENT_TIME = 0.8, MOMENT_SKL = 0.05, MOMENT_MIN = 0.4, MOMENT_MAX = 1.4, MOMENT_EASE = 0.15, MOMENT_BEAT = 0.2, MOMENT_OWN = 0.33, MOMENT_JOIN = 0.12, MOMENT_FADE = 0.4;
-const DOME_MIN = 50, DOME_MAX = 170, DOME_SHIELD = 100;
+const DOME_MIN = 30, DOME_MAX = 150, DOME_SHIELD = 100;
 const TURN_OFF = 2, TURN_OPEN = 3, TURN_STR = 0.05, TURN_SHIELD = 1.5, TURN_MOST = 4, TURN_REEL = 1.5, TURN_BACK = 1.1;
 const momentTime = (a, d) => clamp(MOMENT_TIME * (1 + (statOf(d, 'skl') - statOf(a, 'skl')) * MOMENT_SKL), MOMENT_MIN, MOMENT_MAX);
 const domeWidth = (d, k) => DOME_MIN + (DOME_MAX - DOME_MIN) * k + (d.block + (d.buff && d.buff.block || 0)) * DOME_SHIELD;
@@ -812,18 +816,26 @@ const turnOff = (a, d, k) => TURN_OFF + (clamp(TURN_OPEN + (statOf(d, 'str') - s
 // How far round it is from one to another; and whether a dome is in the way of a blow that comes in from there.
 const roundFrom = (a, b) => { const x = Math.abs(a - b) % 360; return x > 180 ? 360 - x : x; };
 const domeMeets = (dome, from) => !!dome && !dome.step && roundFrom(dome.way, from) <= dome.width / 2;
-const WAY_OF = { right: 0, up: 90, left: 180, down: 270 };
-// Where a blow of each kind comes in from, made by a at d; and the kind of the blow f is making (his school's, where he has been sent to make no other).
-const blowFrom = (kind, a, d) => kind === 'over' ? 90 : kind === 'rise' ? 270 : ((a.x >= d.x ? 0 : 180) + (kind === 'low' ? 180 : 0)) % 360;
-const blowKind = (B, f) => aimOf(B, f) || SWING_AIM[(SWINGS[f.g.cls] || SWINGS.murmillo)[(f.swingN | 0) & 1]] || 'thrust';
-// A man fighting for himself may bend his blow at the player's man, so that it comes in halfway between two ways:
-// BEND_SKL a point of his Skill, and never more than BEND_MOST of his blows. (sendBlow)
-const BEND = 45, BEND_SKL = 0.012, BEND_MOST = 0.35;
+// A way said by a hand: any number of degrees, brought round into the circle. Anything else is no way at all.
+const wayOf = w => typeof w === 'number' && isFinite(w) ? ((w % 360) + 360) % 360 : null;
+// A blow may be made any way round. Its turn is how far round it is from a thrust, in degrees: 0 a thrust, which
+// comes in from the striker's own side; 90 an overhead blow, from above; 180 a low cut, from the far side of the man;
+// 270 a rising cut, from below. Between two of them it is part the one and part the other (aimMix), and is called by the nearer (aimKind).
+const AIM_TURN = { thrust: 0, over: 90, low: 180, rise: 270 }, AIM_ROUND = ['thrust', 'over', 'low', 'rise'];
+const aimKind = turn => turn == null ? null : AIM_ROUND[Math.round(turn / 90) % 4];
+// Where a blow of that turn comes in from, made by a at d; and the turn of the blow f is making (his school's, where
+// he has been sent to make no other, and turned as he has turned it: f.bend).
+const blowFrom = (turn, a, d) => a.x >= d.x ? turn : (540 - turn) % 360;
+const blowTurn = (B, f) => { const t = aimOf(B, f); return t != null ? t : wayOf((AIM_TURN[SWING_AIM[(SWINGS[f.g.cls] || SWINGS.murmillo)[(f.swingN | 0) & 1]]] || 0) + (f.bend || 0)); };
+// A man fighting for himself turns his blow at the player's man off the way his school makes it, so that it may come
+// in from anywhere: as much as BEND_SKL degrees either way for each point of his Skill, and never more than BEND_MOST,
+// which is halfway to the next. A green man's blows come in nearly square, and a seasoned man's from all round. (sendBlow)
+const BEND_SKL = 2.5, BEND_MOST = 45;
 // The swipe of a blow, for the rules and for the eye: from, where it comes in; from0, where it set out to come in
 // (the same, unless the player's own hand hooked it on the way); pts, its line, a length of 1 ending where it lands
 // (x to the right, y down). The player's own is the line his mouse was drawn (handAim's path), where he drew one.
 function swipeOf(B, f, t) {
-  const P = f === B.me && B.inp.aim && B.inp.path && B.inp.path.length > 2 ? B.inp.path : null;
+  const P = f === B.me && B.inp.aim != null && B.inp.path && B.inp.path.length > 2 ? B.inp.path : null;
   if (P) {
     const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     const tot = L[L.length - 1];
@@ -833,28 +845,29 @@ function swipeOf(B, f, t) {
       return { from: deg(end[0] - a[0], end[1] - a[1]), from0: deg(b[0] - P[0][0], b[1] - P[0][1]), pts: P.map(p => [(p[0] - end[0]) / tot, (p[1] - end[1]) / tot]) };
     }
   }
-  const from = (blowFrom(blowKind(B, f), f, t) + (f.bend || 0) + 360) % 360, r = from * Math.PI / 180, pts = [];
+  const from = blowFrom(blowTurn(B, f), f, t), r = from * Math.PI / 180, pts = [];
   for (let i = 0; i <= 8; i++) { const k = 1 - i / 8, bow = Math.sin(Math.PI * k) * 0.12; pts.push([Math.cos(r) * k - Math.sin(r) * bow, -Math.sin(r) * k - Math.cos(r) * bow]); }
   return { from, from0: from, pts };
 }
 // A man's own answer to the player's blow. How soon he answers is ANS_QUICK of his time against his equal, more or
 // less by ANS_SKL for each point of Skill between them and by as much as half ANS_SPREAD either way by chance: too
 // slow, and he raises nothing. He reads where it comes from rightly ANS_READ of the time and ANS_READ_SKL more for
-// each point of his Skill (wrongly, it is the next way round); and what he reads is where the blow set out to come
+// each point of his Skill (wrongly, it is a quarter round from there), and his dome goes up within ANS_OFF degrees
+// of what he read; and what he reads is where the blow set out to come
 // in, unless he is man enough to wait for where it does (ANS_WAIT a point of Skill): a blow hooked at the last gets
 // round a green man's dome. A man off his balance, stunned, netted or still thrown off a dome answers nothing (cannot).
 // A blow of the player's that was held for a man's answer and has come in past his dome is slipped by his own feet
 // only PAST_DODGE as often as another would be: his dome was his answer to it. (His shield may still meet it.)
 const PAST_DODGE = 0;
 const cannot = d => d.open > 0 || d.stun > 0 || d.snare > 0 || d.beatT > 0;
-const ANS_QUICK = -0.08, ANS_SKL = 0.03, ANS_SPREAD = 0.6, ANS_READ = 0.4, ANS_READ_SKL = 0.025, ANS_WAIT = 0.04;
+const ANS_QUICK = -0.08, ANS_SKL = 0.03, ANS_SPREAD = 0.6, ANS_READ = 0.4, ANS_READ_SKL = 0.025, ANS_WAIT = 0.04, ANS_OFF = 15;
 function foeDome(a, d, s) {
   if (cannot(d)) return null;
   const k = Math.min(1, ANS_QUICK + (statOf(d, 'skl') - statOf(a, 'skl')) * ANS_SKL + (Math.random() - 0.5) * ANS_SPREAD);
   if (k <= 0) return null;
   const seen = Math.random() < clamp(statOf(d, 'skl') * ANS_WAIT, 0, 0.9) ? s.from : s.from0;
   const right = Math.random() < clamp(ANS_READ + statOf(d, 'skl') * ANS_READ_SKL, 0, 0.95);
-  const way = ((Math.round((seen + Math.random() - 0.5) / 90) + (right ? 0 : Math.random() < 0.5 ? 1 : 3)) % 4) * 90;      // (between two ways, he takes one or the other)
+  const way = wayOf(seen + (Math.random() * 2 - 1) * ANS_OFF + (right ? 0 : Math.random() < 0.5 ? 90 : 270));
   return { way, k, width: domeWidth(d, k) };
 }
 // A blow is made and about to fall. If it is one to be answered it is held (true), once: f.asked.
@@ -882,12 +895,12 @@ function stepMoment(B, dt) {
 }
 // The blow he was in the middle of making is given up for his answer.
 function giveUp(B, f) { if (f.state !== 'windup') return; f.state = 'ready'; f.move = null; f.cd = 0; f.heft = 0; f.swingN = ((f.swingN | 0) + 1) & 1; f.broke = (f.broke || 0) + 1; B.inp.hitT = 0; f.snapT = 0.1; }
-// His answer: the right button held and the mouse flicked that way ('left', 'right', 'up' or 'down': main.js).
-function handWard(B, dir) {
-  const M = B.moment, f = B.me;
-  if (!M || !M.mine || M.said || !f || !(dir in WAY_OF)) return false;
+// His answer: the right button held and the mouse flicked that way (in degrees, as ways are counted: main.js).
+function handWard(B, way) {
+  const M = B.moment, f = B.me; way = wayOf(way);
+  if (!M || !M.mine || M.said || !f || way === null) return false;
   const k = clamp(M.left / (M.dur * (1 - MOMENT_EASE)), 0, 1);
-  M.said = { way: WAY_OF[dir], k, width: domeWidth(f, k) }; M.shut = MOMENT_BEAT;
+  M.said = { way, k, width: domeWidth(f, k) }; M.shut = MOMENT_BEAT;
   giveUp(B, f); f.snapT = 0.1; snd(B, 'dome', 0.7 + 0.5 * k, f, f.c.shield);
   return true;
 }
@@ -898,10 +911,12 @@ function handWard(B, dir) {
 //   downwards         an overhead blow: heavier, easier to see coming and so to get out of, and it may daze (DAZE seconds stunned)
 //   upwards           a rising cut: lighter, it comes up under a shield (which meets it only `under` as often), and it may cut the sword arm
 //   away from him     a low cut, drawn back across the leg: the lightest and the hardest to land, and it may hamstring
+// Drawn any way between two of these, it is a blow between the two (aimMix).
 // dmg and acc are what his damage and his aim are multiplied by; bleed, daze, arm and ham the chance of each on a blow
 // that lands unblocked (good armour on that part of him may still turn the wound aside, as it does one from a telling blow).
-// (tools/hands.js, four hundred fights each, a careful player sending every blow of his the one way: thrusts win 93 in
-// a hundred, overhead blows 96, rising cuts 95 and low cuts 88, where his usual blows win 95. None of them is the way
+// (tools/hands.js, four hundred fights each, a careful player sending every blow of his the one way: thrusts win 95 in
+// a hundred, overhead blows 95, rising cuts 96, low cuts 89, and blows sent halfway between a thrust and an overhead
+// blow 96, where his usual blows win 97. None of them is the way
 // to win; the low cut least of all, which is for the once it takes to lame a man and not for the whole of a fight.)
 // word is what is said over him as he makes it, and may what is written under it on the rose (drawRose).
 const AIMS = {
@@ -910,6 +925,14 @@ const AIMS = {
   rise: { name: 'rising cut', word: 'rising cut', may: 'cuts the arm', dmg: 0.85, acc: 1, under: 0.5, arm: 0.3 },
   low: { name: 'low cut', word: 'low cut', may: 'lames', dmg: 0.7, acc: 0.85, ham: 0.35 },
 };
+// What a blow of that turn is (AIM_TURN). Made square, it is wholly one of the four. Between two of them it is part
+// the one and part the other, by how far round it is from each (part): its weight, its aim and what a shield meets of
+// it lie between theirs, and each wound it may make is as much the less likely. k is the nearer, which it is called by.
+function aimMix(turn) {
+  const q = turn / 90, i = Math.floor(q) % 4, w = q - Math.floor(q), ka = AIM_ROUND[i], kb = AIM_ROUND[(i + 1) % 4], a = AIMS[ka], b = AIMS[kb], k = aimKind(turn);
+  const mix = (n, none) => (a[n] || none) * (1 - w) + (b[n] || none) * w;
+  return { k, name: AIMS[k].name, word: AIMS[k].word, part: { [ka]: 1 - w, [kb]: w }, dmg: mix('dmg', 1), acc: mix('acc', 1), under: mix('under', 1), bleed: mix('bleed', 0), daze: mix('daze', 0), arm: mix('arm', 0), ham: mix('ham', 0) };
+}
 // The mouse still on its way when his blow is made (handAim's moving), and no way yet said, the blow waits for it: as
 // long as AIM_WAIT, and no longer. A mouse that is still loses nothing by it.
 const AIM_WAIT = 0.1;
@@ -928,7 +951,7 @@ const AIM_VFX = { thrust: { jab: 1, up: 22, x0: 12 }, rise: { a0: 2, span: -2.9,
 // those is one of these (SWING_AIM: the cut across of the two-sword man is only a cut). He means it, so that it is
 // that blow and not only the look of it, as often as his Skill lets him: AIM_SKL a point, between AIM_LEAST and
 // AIM_MOST. (meansIt, asked once as he begins the blow: f.aimK.) At the player's own man, AIM_LOW of the blows he
-// means are low cuts instead, which no school makes by itself: so that all four ways are needed to answer him.
+// means are low cuts instead, which no school makes by itself: so that he must be answered on every side.
 // An overhead blow is OVER_SLOW times as long in the making, and as much the shorter coming back, so that he strikes
 // no less often; a rising cut gets under a shield, which meets it only half as often by itself (AIMS.rise.under).
 // The ring over a man who has begun a blow at the player's man shows which it is (drawn where the ring is).
@@ -943,10 +966,12 @@ function meansIt(f, atMe) {
   return !k || Math.random() >= clamp(statOf(f, 'skl') * AIM_SKL, AIM_LEAST, AIM_MOST) ? null : atMe && Math.random() < AIM_LOW ? 'low' : k;
 }
 // The blow he has just begun is this one. (An overhead blow is longer in the making: OVER_SLOW. A low cut is seen to
-// be one. And at the player's own man it may be bent: BEND.)
-function sendBlow(f, k, atMe) { f.aimK = k || null; if (k === 'low') f.swingK = 'low'; f.bend = atMe && !f.g.beast && Math.random() < Math.min(BEND_MOST, statOf(f, 'skl') * BEND_SKL) ? (Math.random() < 0.5 ? BEND : -BEND) : 0; if (k === 'over') { const more = f.t0 * (OVER_SLOW - 1); f.t += more; f.t0 += more; f.slowBy = more; } }
-// Which blow the way the mouse was drawn comes to, for a man facing as he faces.
-function aimOf(B, f) { if (f !== B.me) return f.aimK || null; const d = B.inp.aim; return !d ? null : d === 'up' ? 'rise' : d === 'down' ? 'over' : (d === 'right') === (f.facing > 0) ? 'thrust' : 'low'; }
+// be one. And at the player's own man it is turned off its way, more or less: f.bend, in degrees.)
+function sendBlow(f, k, atMe) { f.aimK = k || null; if (k === 'low') f.swingK = 'low'; f.bend = atMe && !f.g.beast ? (Math.random() * 2 - 1) * Math.min(BEND_MOST, statOf(f, 'skl') * BEND_SKL) : 0; if (k === 'over') { const more = f.t0 * (OVER_SLOW - 1); f.t += more; f.t0 += more; f.slowBy = more; } }
+// The turn of the blow he means (AIM_TURN), or null where he means none and it is his usual blow: for the man the
+// player fights as, what the way the mouse was drawn comes to for a man facing as he faces; for another, the blow he
+// was sent to make, turned as he turned it.
+function aimOf(B, f) { if (f !== B.me) return f.aimK ? wayOf(AIM_TURN[f.aimK] + (f.bend || 0)) : null; const w = B.inp.aim; return w == null ? null : f.facing > 0 ? (360 - w) % 360 : (w + 180) % 360; }
 // A shove, with his shield or his shoulder (E, or the strike button from behind his guard). It hurts nobody. The man
 // within SHOVE_REACH of him is thrown back SHOVE_KB, more by SHOVE_STR for each point of Strength he has over him and
 // by SHOVE_SHIELD if he carries a shield, between SHOVE_MIN and SHOVE_MAX (a beast only SHOVE_BEAST of that): onto
@@ -998,11 +1023,11 @@ function handUp(B, k) {
   const I = B.inp;
   if (k === 'strike') I.strike = false; else if (!k) { I.strike = false; I.mx = I.my = 0; I.aimMove = false; I.rose = null; }
 }
-// Which way the mouse has been drawn since the strike button went down: 'left', 'right', 'up', 'down', or not far enough to say.
+// Which way the mouse has been drawn since the strike button went down, in degrees as ways are counted (0 to the right, 90 up, 180 to the left, 270 down, and anything between): or not far enough to say.
 // moving: the mouse is still on its way somewhere, and has not got there (AIM_WAIT).
 // path: the line it has been drawn along, as points [x, y] counted from where the button went down, in widths of the picture and y downwards: kept with the way it says (swipeOf).
 // (Once the blow it was for has gone, with the button up, the hand's following through says nothing more: aimDone, until the next press.)
-function handAim(B, dir, moving, path) { if (B.inp.aimDone) return; B.inp.aim = dir in WAY_OF ? dir : null; B.inp.aimMove = !!moving && !B.inp.aim; B.inp.path = B.inp.aim && path ? path : null; }
+function handAim(B, way, moving, path) { if (B.inp.aimDone) return; B.inp.aim = wayOf(way); B.inp.aimMove = !!moving && B.inp.aim === null; B.inp.path = B.inp.aim !== null && path ? path : null; }
 // Where on the picture the strike button went down (u and v, each from nothing to 1 across it and down it) and how far
 // the mouse must be drawn from there to say a way (r, of the picture's width): the rose is drawn there (drawRose). Nowhere, and there is none.
 // ward: it is the right button that is down, and the rose is that of his answer to a blow (handWard).
@@ -1077,12 +1102,12 @@ function handAct(B, f, dt) {
   if (f.state === 'windup') {                 // a blow begun is gone through with, where he stands: unless he breaks it off while he is still gathering it
     if (!(f.move === 'strike' && (f.t > f.t0 * BREAK_OFF || f.heft > 0) && I.sideT > 0 && f.sideCd <= 0 && f.snare <= 0)) {
       f.t -= dt;
-      if (f.move === 'strike') { const k = aimOf(B, f); f.swingK = k ? AIM_SWING[k][f.g.cls] || null : null; }      // (he is seen making the blow he has been sent to make)
+      if (f.move === 'strike') { const k = aimKind(aimOf(B, f)); f.swingK = k ? AIM_SWING[k][f.g.cls] || null : null; }      // (he is seen making the blow he has been sent to make)
       // (made, and the button still down: he gathers it into a heavy blow. Not a blow that has had its moment: that one goes at once.)
       const more = f.t <= 0 && f.move === 'strike' && I.strike && !!t && f.heft < 1 && !f.asked;
       if (more) { f.t = 0; f.heft = Math.min(1, f.heft + dt / (f.atkTime * HEAVY_TIME)); if (f.heft >= 1) snd(B, 'draw', 1.2, f); }
       // (made, the button up, and the mouse still on its way to say which blow: it waits a moment for it)
-      const wait = f.t <= 0 && !more && f.move === 'strike' && !I.strike && !I.aim && I.aimMove && f.aimHeld < AIM_WAIT;
+      const wait = f.t <= 0 && !more && f.move === 'strike' && !I.strike && I.aim == null && I.aimMove && f.aimHeld < AIM_WAIT;
       if (wait) { f.t = 0; f.aimHeld += dt; }
       if (f.t <= 0 && !(more && f.heft < 1) && !wait) { if (!t) { f.state = 'ready'; f.move = null; f.heft = 0; } else if (!askMoment(B, f, t, dist)) performMove(B, f, t, dx, dy, dist); }      // (made: and held a moment for the other man's answer, if he has one to give)
       else { const ml = Math.hypot(I.mx, I.my); if (ml > 0.01) walkBy(f, I.mx / ml, I.my / ml, WIND_FEET * Math.min(1, ml), dt); }      // (he may still shift his feet under it)
@@ -1153,7 +1178,7 @@ function shove(B, f, t, dist) {
 function performMove(B, f, t, dx, dy, dist) {
   f.move = null; f.beaten = false; f.thrownOff = 0;
   const heft = f === B.me ? f.heft || 0 : 0, full = heft >= 1; f.heft = 0;
-  const aimK = aimOf(B, f), A = aimK ? AIMS[aimK] : null;      // (and a blow sent a way: AIMS)
+  const turn = aimOf(B, f), A = turn != null ? aimMix(turn) : null, aimK = A ? A.k : null;      // (and a blow sent a way: AIMS, and what lies between two of them)
   if (f === B.me) { f.swingK = aimK ? AIM_SWING[aimK][f.g.cls] || null : null; if (!B.inp.strike) { B.inp.aim = null; B.inp.aimMove = false; B.inp.aimDone = true; } }
   if (A && (f === B.me || t === B.me)) { fxText(B, f, A.word, '#e8d7a0'); snd(B, 'blow', 1, f, aimK); }      // (said and heard as he makes it, whether or not it lands: his own blows, and those made at him)      // (a blow gathered by the player's hand: HEAVY_TIME)
   // (the man the player fights as cannot walk out of a blow that was begun within reach of him: it comes on after him.
@@ -3275,34 +3300,37 @@ function drawMoment(ctx, B, M) {
   }
   ctx.restore();
 }
-// The rose: where the strike button went down, the four ways the mouse may be drawn from there and the blow each is,
-// with what it may do written under it. Towards his man is on the side his man is. The one the mouse has been drawn
-// into is lit; inside the ring in the middle, none is, and the blow is his usual one. (ward: it is the right button
-// that is down, and the four ways are those his dome may be raised: plain, and the one he has raised it lit.)
+// The rose: where the strike button went down, a ring all the way round, for the mouse may be drawn any way from
+// there. The four blows are written at the four points of it where each is made square, with what it may do under
+// it: towards his man is on the side his man is. The part of the ring the mouse has been drawn into is lit, and so
+// are the blows his is made of there, the nearer the brighter; inside the ring in the middle nothing is, and the blow
+// is his usual one. (ward: it is the right button that is down, and the ring is where his dome may be raised: plain,
+// and as far round as the dome goes lit, on the side he has raised it.)
 function drawRose(ctx, B) {
-  if (B.inp.rose.ward) {
-    const R = B.inp.rose, cx = R.u * 320, cy = R.v * 180, r0 = R.r * 320, r1 = r0 + 5, q = Math.PI / 4, gap = 0.09, S = B.moment && B.moment.mine && B.moment.said;
-    ctx.save(); ctx.lineWidth = 0.5;
-    for (const d in WAY_OF) {
-      const a = -WAY_OF[d] * Math.PI / 180, on = !!S && !S.step && S.way === WAY_OF[d];
-      ctx.beginPath(); ctx.arc(cx, cy, r1, a - q + gap, a + q - gap); ctx.arc(cx, cy, r0, a + q - gap * 1.6, a - q + gap * 1.6, true); ctx.closePath();
-      ctx.fillStyle = on ? 'rgba(191,230,255,.9)' : 'rgba(20,12,6,.5)'; ctx.fill(); ctx.strokeStyle = on ? '#ffffff' : 'rgba(191,230,255,.6)'; ctx.stroke();
-    }
+  const R = B.inp.rose, cx = R.u * 320, cy = R.v * 180, r0 = R.r * 320, rad = Math.PI / 180;
+  const ring = (r1, a0, a1) => { ctx.beginPath(); ctx.arc(cx, cy, r1, a0, a1); ctx.arc(cx, cy, r0, a1, a0, true); ctx.closePath(); };
+  const rim = (r, col) => { ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); };
+  ctx.save(); ctx.lineWidth = 0.5;
+  if (R.ward) {
+    const r1 = r0 + 5, S = B.moment && B.moment.mine && B.moment.said;
+    ring(r1, 0, Math.PI * 2); ctx.fillStyle = 'rgba(20,12,6,.5)'; ctx.fill(); rim(r1, 'rgba(191,230,255,.6)'); rim(r0, 'rgba(191,230,255,.6)');
+    if (S && !S.step) { const half = Math.min(179.5, S.width / 2) * rad; ring(r1, -S.way * rad - half, -S.way * rad + half); ctx.fillStyle = 'rgba(191,230,255,.9)'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
     ctx.restore(); return;
   }
-  const R = B.inp.rose, cx = R.u * 320, cy = R.v * 180, r0 = R.r * 320, r1 = r0 + 9, fwd = B.me.facing > 0 ? 'right' : 'left', q = Math.PI / 4, gap = 0.07;
-  const ways = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }, blow = { up: 'rise', down: 'over', [fwd]: 'thrust', [fwd === 'right' ? 'left' : 'right']: 'low' };
-  ctx.save(); ctx.textBaseline = 'middle'; ctx.lineWidth = 0.5;
-  for (const d in ways) {
-    const a = ways[d], on = B.inp.aim === d, A = AIMS[blow[d]];
-    ctx.beginPath(); ctx.arc(cx, cy, r1, a - q + gap, a + q - gap); ctx.arc(cx, cy, r0, a + q - gap * 1.6, a - q + gap * 1.6, true); ctx.closePath();
-    ctx.fillStyle = on ? 'rgba(255,210,74,.8)' : 'rgba(20,12,6,.5)'; ctx.fill(); ctx.strokeStyle = on ? '#fff3c4' : 'rgba(255,233,160,.55)'; ctx.stroke();
-    const side = d === 'left' || d === 'right', tx = cx + Math.cos(a) * (r1 + 2.5), ty = cy + Math.sin(a) * (r1 + (d === 'up' ? 7.5 : 4));
-    ctx.textAlign = d === 'right' ? 'left' : d === 'left' ? 'right' : 'center';
-    ctx.font = 'bold 4.5px Consolas, monospace'; edgedText(ctx, A.word.toUpperCase(), tx, ty - (side ? 2 : 0), on ? '#ffd24a' : '#f2e6cc', 0.5);
-    ctx.font = '3.5px Consolas, monospace'; edgedText(ctx, A.may, tx, ty + (side ? 2.6 : 4.4), on ? '#ffe9a0' : '#cfc6b4', 0.5);
+  const r1 = r0 + 9, me = B.me, aim = B.inp.aim, A = aim != null ? aimMix(aimOf(B, me)) : null, LIT = 26 * rad;
+  ring(r1, 0, Math.PI * 2); ctx.fillStyle = 'rgba(20,12,6,.5)'; ctx.fill(); rim(r1, 'rgba(255,233,160,.55)');
+  if (A) { ring(r1, -aim * rad - LIT, -aim * rad + LIT); ctx.fillStyle = 'rgba(255,210,74,.8)'; ctx.fill(); ctx.strokeStyle = '#fff3c4'; ctx.stroke(); }
+  ctx.textBaseline = 'middle';
+  for (const k of AIM_ROUND) {
+    // (where on the ring the mouse is drawn to make this one square: the other way from where the blow comes in)
+    const way = (blowFrom(AIM_TURN[k], { x: -me.facing }, { x: 0 }) + 180) % 360, a = -way * rad, part = A ? A.part[k] || 0 : 0, on = part >= 0.5, some = part > 0.08;
+    ctx.strokeStyle = on ? '#fff3c4' : 'rgba(255,233,160,.75)'; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r1 - 2), cy + Math.sin(a) * (r1 - 2)); ctx.lineTo(cx + Math.cos(a) * (r1 + 1), cy + Math.sin(a) * (r1 + 1)); ctx.stroke();
+    const side = way === 0 || way === 180, tx = cx + Math.cos(a) * (r1 + 2.5), ty = cy + Math.sin(a) * (r1 + (way === 90 ? 7.5 : 4));
+    ctx.textAlign = way === 0 ? 'left' : way === 180 ? 'right' : 'center';
+    ctx.font = 'bold 4.5px Consolas, monospace'; edgedText(ctx, AIMS[k].word.toUpperCase(), tx, ty - (side ? 2 : 0), on ? '#ffd24a' : some ? '#f6dc8a' : '#f2e6cc', 0.5);
+    ctx.font = '3.5px Consolas, monospace'; edgedText(ctx, AIMS[k].may, tx, ty + (side ? 2.6 : 4.4), on ? '#ffe9a0' : some ? '#eee0b4' : '#cfc6b4', 0.5);
   }
-  ctx.strokeStyle = B.inp.aim ? 'rgba(255,233,160,.35)' : 'rgba(255,233,160,.9)'; ctx.beginPath(); ctx.arc(cx, cy, r0 - 0.8, 0, Math.PI * 2); ctx.stroke();
+  rim(r0 - 0.8, A ? 'rgba(255,233,160,.35)' : 'rgba(255,233,160,.9)');
   ctx.restore();
 }
 function drawHud(ctx, B) {
@@ -4537,21 +4565,21 @@ function drawBattle(ctx, B) {
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,90,74,.7)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, top, top + Math.PI * 2 * k); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(255,233,160,.8)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
-      // (which blow it is, where he means one: a white point in the ring, down for an overhead blow, up for a rising cut, towards his man for a thrust, and away from him for a low cut)
+      // (which blow it is, where he means one: a white point in the ring, pointing the way the blow will go: down for an overhead blow, up for a rising cut, towards his man for a thrust, away from him for a low cut, and aslant for one between two of them)
       if (o.aimK) {
-        const ax = o.aimK === 'thrust' ? (o.facing > 0 ? 1 : -1) : o.aimK === 'low' ? (o.facing > 0 ? -1 : 1) : 0, ay = o.aimK === 'over' ? 1 : o.aimK === 'rise' ? -1 : 0, q = 2.6;
+        const from = blowFrom(aimOf(B, o), { x: -o.facing }, { x: 0 }) * Math.PI / 180, ax = -Math.cos(from), ay = Math.sin(from), q = 2.6;
         ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(20,12,6,.9)'; ctx.lineWidth = 0.6; ctx.beginPath();
-        ctx.moveTo(x + ax * q, y + ay * q); ctx.lineTo(x - ax * q * 0.7 - ay * q * 0.8, y - ay * q * 0.7 - ax * q * 0.8); ctx.lineTo(x - ax * q * 0.7 + ay * q * 0.8, y - ay * q * 0.7 + ax * q * 0.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.moveTo(x + ax * q * 1.15, y + ay * q * 1.15); ctx.lineTo(x - ax * q * 0.9 - ay * q * 0.8, y - ay * q * 0.9 + ax * q * 0.8); ctx.lineTo(x - ax * q * 0.25, y - ay * q * 0.25); ctx.lineTo(x - ax * q * 0.9 + ay * q * 0.8, y - ay * q * 0.9 - ax * q * 0.8); ctx.closePath(); ctx.fill(); ctx.stroke();      // (notched behind, so that it is seen which way it points when it points aslant)
       }
     }
     { const M = B.moment || B.momentWas; if (M && B.intro <= 0 && !B.over) drawMoment(ctx, B, M); }
     if (aim && !B.planning) { ctx.globalAlpha = me.lock === aim ? 1 : 0.6; bracket(aim, me.lock === aim ? '#ffd24a' : '#f2e6cc', 8); ctx.globalAlpha = 1; }      // (gold once he has been told to face him; pale while it is only whoever is nearest)
     if (me) {                                     // and over his own head, a mark of gold, so that he is not lost in a press of men
       const x = me.x * Z, y = over(me, 12) + Math.sin(performance.now() / 240) * 1.2;
-      if (B.inp.aim && B.hands) {      // (the way his blow has been sent: a gold point over the mark, pointing that way)
-        const d = B.inp.aim, ax = d === 'left' ? -1 : d === 'right' ? 1 : 0, ay = d === 'up' ? -1 : d === 'down' ? 1 : 0, cx = x, cy = over(me, 12) - 9;
+      if (B.inp.aim != null && B.hands) {      // (the way his blow has been sent: a gold point over the mark, pointing that way)
+        const d = B.inp.aim * Math.PI / 180, ax = Math.cos(d), ay = -Math.sin(d), cx = x, cy = over(me, 12) - 9;
         ctx.fillStyle = '#ffd24a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 0.8; ctx.beginPath();
-        ctx.moveTo(cx + ax * 5, cy + ay * 5); ctx.lineTo(cx - ax * 3 - ay * 3.6, cy - ay * 3 - ax * 3.6); ctx.lineTo(cx - ax * 3 + ay * 3.6, cy - ay * 3 + ax * 3.6); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        ctx.moveTo(cx + ax * 5.5, cy + ay * 5.5); ctx.lineTo(cx - ax * 4 - ay * 3.4, cy - ay * 4 + ax * 3.4); ctx.lineTo(cx - ax * 1.2, cy - ay * 1.2); ctx.lineTo(cx - ax * 4 + ay * 3.4, cy - ay * 4 - ax * 3.4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
       ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(x - 4.2, y - 0.6); ctx.lineTo(x + 4.2, y - 0.6); ctx.lineTo(x, y + 5.2); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(x - 3.1, y); ctx.lineTo(x + 3.1, y); ctx.lineTo(x, y + 4.1); ctx.closePath(); ctx.fill();
     }
