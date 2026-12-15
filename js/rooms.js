@@ -96,7 +96,7 @@ function roomWalks(i) {
   const s = roomSpots(V).find(x => x.opt === i); if (!s) return false;
   sc.sent = key;
   if (s.id === 'leave') { roomLeave(V, i); return true; }
-  const g = landFree(W, W.blocks(V), s.at[0], s.at[1]); if (!g || Math.hypot(g.x - P.me.x, g.y - P.me.y) <= 3) return false;
+  const g = landFree(W, landBlocks(W), s.at[0], s.at[1]); if (!g || Math.hypot(g.x - P.me.x, g.y - P.me.y) <= 3) return false;
   sc.metAt = s.box; P.goal = g; P.then = () => ACTIONS.evopt(i); P.stuck = 0;
   return true;
 }
@@ -172,20 +172,16 @@ function roomOutHtml() {
 
 // ---------- what the pictures share ----------
 // A room is put down: where its three openings are ([x, the foot of the wall there, how high an opening can be]),
-// where whoever is met stands, where a fire is laid when the column rests, where a find lies, what stands on its
-// ground (blocks), and what paints it. The painter is given Q: { V (roomView), D (the room), people (what stands on
-// the ground, each [its foot, what paints it]), ways() (paints the openings: called once the wall they are in is up) }.
+// where whoever is met stands, where a fire is laid when the column rests, where a find lies, and what paints it
+// (which says, as it paints, what stands on the ground: nothing is written here of where a thing is). The painter is
+// given Q: { V (roomView), D (the room), people (what stands on the ground, each [its foot, what paints it]), ways()
+// (paints the openings: called once the wall they are in is up) }.
 const ROOM_REST = [[-30, 6, 1], [30, 8, -1], [-46, -5, 1], [48, -3, -1], [-16, 16, 1], [14, 18, -1], [-62, 10, 1], [64, 12, -1]];
 function roomAdd(key, set, o, paint) {
   const D = ROOMS[key] = { key, set, doors: o.doors || [[150, 150, 60], [320, 150, 60], [490, 150, 60]], stand: o.stand || [404, 172], fire: o.fire || [286, 168], find: o.find || [236, 160], slots: o.slots || null, facts: roomView, spots: roomSpots };
   D.walk = { key, top: 153, foot: 188, start: [96, 176],
-    blocks(V) {
-      const B = (o.blocks || []).slice(); if (!V || !V.live) return B;
-      if (V.node === 'rest') B.push([D.fire[0] - 9, D.fire[1] - 5, D.fire[0] + 9, D.fire[1] + 2]);
-      if (V.phase === 'fight') B.push([D.stand[0] - 22, D.stand[1] - 12, D.stand[0] + 74, D.stand[1] + 14]);
-      return B;
-    },
     rest: V => (V && V.live && V.node === 'rest' ? ROOM_REST.map(([dx, dy, d]) => [D.fire[0] + dx, clamp(D.fire[1] + dy, 155, 186), d]) : null) };
+  placeWalks[key] = D.walk;
   PLACE_SCENES[key] = { wild: true, indoor: !!o.indoor, floor: 150, draw(E) {
     const V = roomShown(key), people = []; let done = false;
     const ways = () => { if (done) return; done = true; for (const w of V.ways) { const [x, y, mh] = D.doors[w.slot], [bw, bh] = roomWaySize(V.set, w.look, mh); ROOM_WAY_PAINT[V.set](E, w.look, x, y, bw, bh); } };
@@ -286,8 +282,10 @@ function roomTurf(E, y, seed) {
   const { R, T } = E, g = roomGrass(E), gd = shade(g, 0.8), gl = shade(g, 1.14), gust = E.wx.gust || 0;
   R(0, y, 590, 190 - y, g);
   for (let x = 0; x < 590; x += 4) R(x, y - 1 - ((x * 7) % 3), 4, 3, gd);
-  for (let i = 0; i < 70; i++) { const gx = Math.floor(wildHash(i, 1, seed) * 586), gy = y + 6 + Math.floor(wildHash(i, 2, seed) * (182 - y)), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, gd); R(gx + 2 + sw, gy - 5, 1, 6, gl); }
-  for (let i = 0; i < 60; i++) R(Math.floor(wildHash(i, 3, seed) * 586), y + 4 + Math.floor(wildHash(i, 4, seed) * (184 - y)), 3, 1, i % 3 ? gd : gl);
+  E.bare(() => {                                   // (what grows in it is walked through)
+    for (let i = 0; i < 70; i++) { const gx = Math.floor(wildHash(i, 1, seed) * 586), gy = y + 6 + Math.floor(wildHash(i, 2, seed) * (182 - y)), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, gd); R(gx + 2 + sw, gy - 5, 1, 6, gl); }
+    for (let i = 0; i < 60; i++) R(Math.floor(wildHash(i, 3, seed) * 586), y + 4 + Math.floor(wildHash(i, 4, seed) * (184 - y)), 3, 1, i % 3 ? gd : gl);
+  });
 }
 // The rock of a cave from its roof down to the floor (roof: how far down the roof comes at x), in beds, with what hangs from it.
 function roomCaveBack(E, roof, seed) {
@@ -306,13 +304,15 @@ function roomCaveFloor(E, seed) {
   const { R } = E, c = '#574e42', cd = '#3f382f', cl = '#6d6253';
   R(0, 150, 590, 40, c);
   for (let x = 0; x < 590; x += 4) R(x, 149 - (wildHash(x, 1, seed) < 0.4 ? 1 : 0), 4, 3, cd);
-  for (let q = 0; q < 90; q++) R(Math.floor(wildHash(q, 2, seed) * 586), 155 + Math.floor(wildHash(q, 3, seed) * 32), 3 + (q % 4) * 2, 1, q % 3 ? cd : cl);
-  for (let q = 0; q < 14; q++) { const x = Math.floor(wildHash(q, 4, seed) * 580), y = 156 + Math.floor(wildHash(q, 5, seed) * 30); R(x, y, 5, 3, cl); R(x, y + 2, 5, 1, cd); R(x + 1, y - 1, 3, 1, cl); }
+  E.bare(() => {                                   // (the loose stone of it is stepped over)
+    for (let q = 0; q < 90; q++) R(Math.floor(wildHash(q, 2, seed) * 586), 155 + Math.floor(wildHash(q, 3, seed) * 32), 3 + (q % 4) * 2, 1, q % 3 ? cd : cl);
+    for (let q = 0; q < 14; q++) { const x = Math.floor(wildHash(q, 4, seed) * 580), y = 156 + Math.floor(wildHash(q, 5, seed) * 30); R(x, y, 5, 3, cl); R(x, y + 2, 5, 1, cd); R(x + 1, y - 1, 3, 1, cl); }
+  });
 }
-// Bones lying about, n of them, in a box.
-function roomBones(R, x0, y0, w, h, n, seed) {
-  const bone = '#e6dcc4', bd = '#b8ad92';
-  for (let q = 0; q < n; q++) { const x = x0 + Math.floor(wildHash(q, 1, seed) * w), y = y0 + Math.floor(wildHash(q, 2, seed) * h); if (q % 5 === 4) { R(x, y - 3, 6, 5, bone); R(x + 1, y - 2, 1, 2, '#1c1410'); R(x + 4, y - 2, 1, 2, '#1c1410'); R(x + 1, y + 2, 4, 1, bd); } else if (q % 5 === 3) { for (let r = 0; r < 4; r++) { R(x + r * 3, y - 5, 1, 5, bone); R(x + r * 3, y - 6, 2, 1, bone); } R(x - 1, y, 13, 1, bd); } else { R(x, y, 7 + (q % 3), 1, bone); R(x - 1, y - 1, 2, 3, bone); R(x + 6 + (q % 3), y - 1, 2, 3, bd); } }
+// Bones lying about, n of them, in a box: they lie on the ground, and are walked over.
+function roomBones(E, x0, y0, w, h, n, seed) {
+  const R = E.R, bone = '#e6dcc4', bd = '#b8ad92';
+  E.bare(() => { for (let q = 0; q < n; q++) { const x = x0 + Math.floor(wildHash(q, 1, seed) * w), y = y0 + Math.floor(wildHash(q, 2, seed) * h); if (q % 5 === 4) { R(x, y - 3, 6, 5, bone); R(x + 1, y - 2, 1, 2, '#1c1410'); R(x + 4, y - 2, 1, 2, '#1c1410'); R(x + 1, y + 2, 4, 1, bd); } else if (q % 5 === 3) { for (let r = 0; r < 4; r++) { R(x + r * 3, y - 5, 1, 5, bone); R(x + r * 3, y - 6, 2, 1, bone); } R(x - 1, y, 13, 1, bd); } else { R(x, y, 7 + (q % 3), 1, bone); R(x - 1, y - 1, 2, 3, bone); R(x + 6 + (q % 3), y - 1, 2, 3, bd); } } });
 }
 // The hillside: bare rock, higher to the right, with the holes in it; the ground before them trodden bare, and bones in the grass.
 roomAdd('room_cave_mouth', 'cave', { doors: [[250, 150, 44], [384, 150, 52], [516, 150, 44]], stand: [410, 174] }, (E, Q) => {
@@ -325,11 +325,11 @@ roomAdd('room_cave_mouth', 'cave', { doors: [[250, 150, 44], [384, 150, 52], [51
   for (let q = 0; q < 12; q++) { const x = 150 + Math.floor(wildHash(q, 1, 904) * 420), y0 = top(x) + 8, len = 14 + Math.floor(wildHash(q, 2, 904) * 30); for (let k = 0; k < len; k += 2) R(x + Math.round(Math.sin(k * 0.3 + q) * 2), y0 + k, 1, 2, rockD); }      // cracks running down it
   for (let x = 128; x < 590; x += 9) { const t = top(x); landBlob(R, x + 3, t - 2, 6 + (x % 4), 4, SE === 3 ? '#5a5e46' : SE === 2 ? '#7a7240' : '#4f7a3a'); if (x % 27 === 0) { R(x + 2, t - 14, 2, 12, '#3a2a1c'); landBlob(R, x + 3, t - 16, 7, 6, SE === 3 ? '#4a523e' : '#3f6a34'); } }
   roomTurf(E, 150, 905);
-  landBlob(R, 384, 170, 196, 15, '#8a7a5a'); for (let q = 0; q < 40; q++) R(200 + Math.floor(wildHash(q, 1, 906) * 370), 158 + Math.floor(wildHash(q, 2, 906) * 26), 4, 1, q % 2 ? '#75664a' : '#9a8a68');
+  E.bare(() => { landBlob(R, 384, 170, 196, 15, '#8a7a5a'); for (let q = 0; q < 40; q++) R(200 + Math.floor(wildHash(q, 1, 906) * 370), 158 + Math.floor(wildHash(q, 2, 906) * 26), 4, 1, q % 2 ? '#75664a' : '#9a8a68'); });      // (the ground trodden bare before the holes)
   E.wet(150); landSnow(E, 150, 40);
   Q.ways();
-  roomBones(R, 150, 160, 90, 22, 5, 907); roomBones(R, 300, 176, 240, 10, 5, 908);
-  if (E.night < 0.5) { const hop = Math.sin(T * 0.8) > 0.9 ? 1 : 0; R(176, 157 - hop, 6, 4, '#1c1310'); R(181, 155 - hop, 3, 3, '#1c1310'); R(184, 156 - hop, 2, 1, '#5a5048'); }      // a crow at the bones
+  roomBones(E, 150, 160, 90, 22, 5, 907); roomBones(E, 300, 176, 240, 10, 5, 908);
+  if (E.night < 0.5) { const hop = Math.sin(T * 0.8) > 0.9 ? 1 : 0; E.stands(161, { open: true }); R(176, 157 - hop, 6, 4, '#1c1310'); R(181, 155 - hop, 3, 3, '#1c1310'); R(184, 156 - hop, 2, 1, '#5a5048'); E.stands(); }      // a crow at the bones (it is walked through)
 });
 // A low gallery, where the roof comes down to a man's shoulder.
 roomAdd('room_cave_0', 'cave', { indoor: true, doors: [[168, 150, 36], [330, 150, 34], [492, 150, 36]], stand: [408, 174] }, (E, Q) => {
@@ -342,25 +342,27 @@ roomAdd('room_cave_0', 'cave', { indoor: true, doors: [[168, 150, 36], [330, 150
   E.shaft([[0, 104], [0, 150], [70, 186], [0, 186]]);
 });
 // A chamber where water drips into a black pool.
-roomAdd('room_cave_1', 'cave', { indoor: true, doors: [[120, 150, 56], [300, 150, 46], [488, 150, 56]], stand: [452, 174], fire: [150, 172], find: [86, 162], blocks: [[232, 160, 368, 178]] }, (E, Q) => {
+roomAdd('room_cave_1', 'cave', { indoor: true, doors: [[120, 150, 56], [300, 150, 46], [488, 150, 56]], stand: [452, 174], fire: [150, 172], find: [86, 162] }, (E, Q) => {
   const { R, T } = E, ctx = E.ctx(), roof = x => Math.round(28 + Math.sin(x / 90) * 12 + Math.sin(x / 31) * 6);
   roomCaveBack(E, roof, 921); roomCaveFloor(E, 922);
   for (let y = roof(396) + 2; y < 150; y++) { const w = 8 + Math.round(Math.sin(y / 9) * 3 + Math.abs(y - 96) / 9); R(396 - w, y, w * 2, 1, y % 5 ? '#6f685b' : '#7d7567'); R(396 - w, y, 2, 1, '#8d8576'); R(396 + w - 3, y, 3, 1, '#4c463e'); }      // a pillar of flowstone, pale
   Q.ways();
-  // the pool: black, and ringed where the drop falls into it
-  landBlob(R, 300, 169, 66, 9, '#2a2620'); landBlob(R, 300, 169, 62, 7, '#0c1014'); R(262, 165, 30, 1, 'rgba(120,150,170,.3)'); R(310, 172, 24, 1, 'rgba(120,150,170,.2)');
+  // the pool: black, and ringed where the drop falls into it (nobody walks into it)
+  E.shut(238, 161, 362, 178);
+  E.bare(() => { landBlob(R, 300, 169, 66, 9, '#2a2620'); landBlob(R, 300, 169, 62, 7, '#0c1014'); R(262, 165, 30, 1, 'rgba(120,150,170,.3)'); R(310, 172, 24, 1, 'rgba(120,150,170,.2)'); });
   const u = (T % 2.4) / 2.4;
   if (u < 0.45) R(300, Math.round(roof(300) + 14 + (u / 0.45) * (153 - roof(300))), 1, 3, '#b8d0e0');
   else { const k = (u - 0.45) / 0.55, rw = Math.round(4 + k * 26); ctx.globalAlpha = 0.6 * (1 - k); R(300 - rw, 168, rw * 2, 1, '#9ab8c8'); R(300 - (rw >> 1), 170, rw, 1, '#9ab8c8'); ctx.globalAlpha = 1; }
   R(299, roof(300) + 8, 3, 8, '#62594d'); R(300, roof(300) + 15, 1, 2, '#b8d0e0');
 });
 // A ledge of rock above a drop, with a cold wind coming up it.
-roomAdd('room_cave_2', 'cave', { indoor: true, doors: [[110, 150, 54], [250, 150, 48], [392, 150, 54]], stand: [300, 168], fire: [150, 172], find: [60, 160], blocks: [[462, 153, 590, 190], [420, 166, 590, 190], [384, 178, 590, 190]] }, (E, Q) => {
+roomAdd('room_cave_2', 'cave', { indoor: true, doors: [[110, 150, 54], [250, 150, 48], [392, 150, 54]], stand: [300, 168], fire: [150, 172], find: [60, 160] }, (E, Q) => {
   const { R, T } = E, ctx = E.ctx(), roof = x => Math.round(34 + Math.sin(x / 80) * 10 + Math.sin(x / 27) * 5 + clamp((x - 430) / 160, 0, 1) * 30);
   roomCaveBack(E, roof, 931); roomCaveFloor(E, 932);
   Q.ways();
   // the drop: the ledge breaks off, and there is nothing under it but dark and what blows up out of it
-  for (let y = 150; y < 190; y++) { const x0 = Math.round(590 - 126 - (y - 150) * 2.2); R(x0, y, 590 - x0, 1, '#070605'); R(x0 - 3, y, 4, 1, y % 3 ? '#6d6253' : '#3f382f'); }
+  for (let y = 150; y < 190; y += 3) E.shut(Math.round(590 - 126 - (y + 2 - 150) * 2.2) + 3, y, 590, y + 3);      // (and nobody walks off it: the ground is shut from the lip of the ledge out)
+  E.bare(() => { for (let y = 150; y < 190; y++) { const x0 = Math.round(590 - 126 - (y - 150) * 2.2); R(x0, y, 590 - x0, 1, '#070605'); R(x0 - 3, y, 4, 1, y % 3 ? '#6d6253' : '#3f382f'); } });
   for (let q = 0; q < 7; q++) R(470 + q * 17, 150 + ((q * 5) % 4), 9, 3, '#3f382f');
   Q.people.push([189, () => { for (let q = 0; q < 9; q++) { const k = ((T * 0.16 + q * 0.11) % 1), mx = 470 + Math.round(wildHash(q, 1, 933) * 110 + Math.sin(T * 0.7 + q) * 8), my = 190 - Math.round(k * 70); ctx.globalAlpha = 0.16 * Math.sin(k * Math.PI); landBlob(R, mx, my, 16, 5, '#aab4b8'); } ctx.globalAlpha = 1; }]);      // the cold of it, rising
   for (let q = 0; q < 12; q++) { const k = ((T * 0.5 + q * 0.083) % 1); R(456 + Math.round(wildHash(q, 2, 934) * 120 - k * 60), 186 - Math.round(k * 120), 1, 1, 'rgba(200,205,200,.5)'); }
@@ -373,9 +375,9 @@ roomAdd('room_cave_heart', 'cave', { indoor: true, stand: [372, 172], doors: [[1
   roomCaveFloor(E, 942);
   Q.ways();
   E.shaft([[396, roof(410)], [424, roof(410)], [470, 186], [350, 186]]);
-  roomBones(R, 30, 151, 200, 8, 9, 943); roomBones(R, 470, 152, 100, 10, 6, 944); roomBones(R, 120, 170, 160, 14, 6, 945);
-  landBlob(R, 412, 160, 78, 9, '#4a4030'); for (let q = 0; q < 40; q++) { const bx = 340 + Math.floor(wildHash(q, 1, 946) * 144), by = 152 + Math.floor(wildHash(q, 2, 946) * 14); R(bx, by, 5, 1, q % 3 ? '#7a6a40' : '#5a4a2c'); }      // the bed of bracken and hair they lie on
-  { const cx = 222, cy = 160; R(cx - 16, cy - 6, 30, 8, '#5a2a20'); R(cx - 16, cy - 6, 30, 1, '#7a3a2c'); for (let r = 0; r < 6; r++) { R(cx - 12 + r * 4, cy - 14, 1, 9, '#e6dcc4'); R(cx - 12 + r * 4, cy - 15, 3, 1, '#e6dcc4'); } R(cx + 14, cy - 4, 9, 2, '#e6dcc4'); R(cx - 26, cy - 3, 11, 5, '#6a5a3a'); }      // something large, half eaten
+  roomBones(E, 30, 151, 200, 8, 9, 943); roomBones(E, 470, 152, 100, 10, 6, 944); roomBones(E, 120, 170, 160, 14, 6, 945);
+  E.bare(() => { landBlob(R, 412, 160, 78, 9, '#4a4030'); for (let q = 0; q < 40; q++) { const bx = 340 + Math.floor(wildHash(q, 1, 946) * 144), by = 152 + Math.floor(wildHash(q, 2, 946) * 14); R(bx, by, 5, 1, q % 3 ? '#7a6a40' : '#5a4a2c'); } });      // the bed of bracken and hair they lie on
+  { const cx = 222, cy = 160; E.stands(cy + 2); R(cx - 16, cy - 6, 30, 8, '#5a2a20'); R(cx - 16, cy - 6, 30, 1, '#7a3a2c'); for (let r = 0; r < 6; r++) { R(cx - 12 + r * 4, cy - 14, 1, 9, '#e6dcc4'); R(cx - 12 + r * 4, cy - 15, 3, 1, '#e6dcc4'); } R(cx + 14, cy - 4, 9, 2, '#e6dcc4'); R(cx - 26, cy - 3, 11, 5, '#6a5a3a'); E.stands(); }      // something large, half eaten
 });
 
 // ---------- an outlaw camp: the edge of the wood, three places in it, and the leader's fire ----------
@@ -395,8 +397,10 @@ function roomWood(E, y, seed, deep) {
 function roomClearing(E, seed) {
   const { R } = E, SE = E.season;
   roomTurf(E, 148, seed);
-  landBlob(R, 300, 171, 250, 15, '#84704e'); for (let q = 0; q < 50; q++) R(60 + Math.floor(wildHash(q, 1, seed + 1) * 470), 159 + Math.floor(wildHash(q, 2, seed + 1) * 26), 4, 1, q % 2 ? '#6e5c40' : '#96825e');
-  for (let i = 0; i < 12; i++) { const fx = i < 6 ? 4 + i * 9 : 530 + (i - 6) * 10, fy = 154 + (i * 17) % 30; for (let q = -2; q <= 2; q++) R(fx + q * 2, fy - 5 + Math.abs(q) * 2, 2, 5 - Math.abs(q), SE >= 2 ? '#8a6a3a' : '#4a7a3a'); }
+  E.bare(() => {                                   // (trodden earth, and bracken that is walked through)
+    landBlob(R, 300, 171, 250, 15, '#84704e'); for (let q = 0; q < 50; q++) R(60 + Math.floor(wildHash(q, 1, seed + 1) * 470), 159 + Math.floor(wildHash(q, 2, seed + 1) * 26), 4, 1, q % 2 ? '#6e5c40' : '#96825e');
+    for (let i = 0; i < 12; i++) { const fx = i < 6 ? 4 + i * 9 : 530 + (i - 6) * 10, fy = 154 + (i * 17) % 30; for (let q = -2; q <= 2; q++) R(fx + q * 2, fy - 5 + Math.abs(q) * 2, 2, 5 - Math.abs(q), SE >= 2 ? '#8a6a3a' : '#4a7a3a'); }
+  });
   E.wet(148); landSnow(E, 148, 42);
 }
 // The edge of the wood: the track going in under the trees, a trunk felled across it, and a watcher's perch.
@@ -409,13 +413,13 @@ roomAdd('room_camp_mouth', 'camp', { doors: [[236, 148, 60], [376, 148, 60], [51
   R(206, 120, 1, 30, '#5a4028'); R(207, 121, 7, 4, '#8a2a20'); R(207, 125, 5, 3, '#7a2418');      // their mark, on a pole
 });
 // A hollow of trampled bracken between the outer fires.
-roomAdd('room_camp_0', 'camp', { doors: [[150, 148, 60], [316, 148, 60], [486, 148, 60]], stand: [404, 174], fire: [250, 172], blocks: [[56, 160, 76, 166], [532, 162, 552, 168]] }, (E, Q) => {
+roomAdd('room_camp_0', 'camp', { doors: [[150, 148, 60], [316, 148, 60], [486, 148, 60]], stand: [404, 174], fire: [250, 172] }, (E, Q) => {
   const { R } = E, SE = E.season;
   roomWood(E, 148, 961, true); roomClearing(E, 962);
   Q.ways();
-  for (let i = 0; i < 26; i++) { const fx = 30 + Math.floor(wildHash(i, 1, 963) * 530), fy = 153 + Math.floor(wildHash(i, 2, 963) * 8); for (let q = -2; q <= 2; q++) R(fx + q * 2, fy - 3 + Math.abs(q), 2, 4 - Math.abs(q), SE >= 2 ? '#7a5a30' : '#3f6a34'); }      // bracken, trodden flat in the middle and standing round the edge
+  E.bare(() => { for (let i = 0; i < 26; i++) { const fx = 30 + Math.floor(wildHash(i, 1, 963) * 530), fy = 153 + Math.floor(wildHash(i, 2, 963) * 8); for (let q = -2; q <= 2; q++) R(fx + q * 2, fy - 3 + Math.abs(q), 2, 4 - Math.abs(q), SE >= 2 ? '#7a5a30' : '#3f6a34'); } });      // bracken, trodden flat in the middle and standing round the edge
   Q.people.push([164, () => landCampfire(E, 66, 164)], [166, () => landCampfire(E, 542, 166)]);
-  Q.people.push([158, () => { R(206, 128, 1, 30, '#6a4a2a'); R(205, 124, 3, 5, '#a8a8a2'); R(196, 156, 24, 3, '#6a5a3a'); R(196, 156, 24, 1, '#8a7a52'); }]);      // a spear stuck in the ground, and a bedroll
+  Q.people.push([158, () => { R(206, 128, 1, 30, '#6a4a2a'); R(205, 124, 3, 5, '#a8a8a2'); R(196, 156, 24, 3, '#6a5a3a'); R(196, 156, 24, 1, '#8a7a52'); }, { open: true }]);      // a spear stuck in the ground, and a bedroll (stepped over)
 });
 // A row of lean-tos beside a midden.
 roomAdd('room_camp_1', 'camp', { doors: [[60, 148, 56], [372, 148, 56], [540, 148, 56]], slots: [[], [1], [1, 2], [0, 1, 2]], stand: [404, 176], fire: [300, 174], find: [226, 160] }, (E, Q) => {
@@ -442,7 +446,7 @@ roomAdd('room_camp_2', 'camp', { doors: [[62, 148, 58], [300, 148, 58], [536, 14
   R(266, 136, 10, 14, '#6a4c30'); R(266, 139, 10, 1, '#2a2420'); R(266, 145, 10, 1, '#2a2420'); R(266, 136, 10, 1, '#8a6a42'); R(280, 141, 12, 9, '#7a6a48');      // a cask, and a sack
 });
 // The leader's fire: his tent, his strongbox, and what he has taken from better men, on poles.
-roomAdd('room_camp_heart', 'camp', { stand: [392, 174], fire: [250, 172], blocks: [[236, 162, 300, 172]] }, (E, Q) => {
+roomAdd('room_camp_heart', 'camp', { stand: [392, 174], fire: [250, 172] }, (E, Q) => {
   const { R, T } = E;
   roomWood(E, 148, 991, false); roomClearing(E, 992);
   for (let q = 0; q < 12; q++) { const sx = 20 + q * 12; R(sx, 112 + (q % 3) * 2, 6, 38, '#6a4c30'); R(sx, 112 + (q % 3) * 2, 1, 38, '#8a6a42'); R(sx + 1, 109 + (q % 3) * 2, 3, 3, '#6a4c30'); }      // a length of stockade
@@ -450,10 +454,10 @@ roomAdd('room_camp_heart', 'camp', { stand: [392, 174], fire: [250, 172], blocks
   for (let k = 0; k < 62; k++) { const w = Math.round(k * 0.9); R(474 - w, 88 + k, w * 2, 1, k % 7 ? '#8a7450' : '#6a583c'); } R(473, 78, 2, 12, '#4a3422'); R(475, 79, 9 + Math.round(Math.sin(T * 2.4) * 2), 5, '#8a2a20'); for (let k = 30; k < 62; k++) R(474 - Math.round(k * 0.22), 88 + k, Math.round(k * 0.44), 1, '#17110d');      // the tent, of hides
   R(530, 138, 20, 12, '#5a3e24'); R(530, 138, 20, 2, '#8a6a42'); R(530, 143, 20, 1, '#2a2420'); R(538, 142, 4, 4, '#b98a34');      // the strongbox
   for (const [px, hc] of [[176, '#a8a8a2'], [204, '#b98a34'], [334, '#a8a8a2']]) { R(px, 104, 2, 46, '#5a4028'); R(px - 4, 98, 10, 7, hc); R(px - 4, 98, 10, 1, shade(hc, 1.25)); R(px - 2, 105, 6, 2, shade(hc, 0.7)); }      // helmets, on poles
-  Q.people.push([170, () => { for (let q = 0; q < 9; q++) { const an = q / 9 * Math.PI * 2; R(Math.round(268 + Math.cos(an) * 14), Math.round(168 + Math.sin(an) * 3), 4, 3, '#6a655c'); } R(256, 166, 24, 3, '#3a2a1c'); R(260, 163, 16, 3, '#5a3a22'); E.flame(262, 165, 8); E.flame(270, 166, 10); E.flame(276, 165, 7); E.fire(268, 156, E.night > 0.4 ? 40 : 18); }]);
+  Q.people.push([170, () => { for (let q = 0; q < 9; q++) { const an = q / 9 * Math.PI * 2; R(Math.round(268 + Math.cos(an) * 14), Math.round(168 + Math.sin(an) * 3), 4, 3, '#6a655c'); } R(256, 166, 24, 3, '#3a2a1c'); R(260, 163, 16, 3, '#5a3a22'); E.flame(262, 165, 8); E.flame(270, 166, 10); E.flame(276, 165, 7); E.fire(268, 156, E.night > 0.4 ? 40 : 18); }, { deep: 6 }]);      // (his fire: a big one, and gone round)
 });
 // The hall of Crixos One-Eye: posts and smoke, the long hearth, and the high seat he has made himself.
-roomAdd('room_hold', 'camp', { indoor: true, stand: [404, 174], fire: [150, 174], blocks: [[232, 164, 352, 174]] }, (E, Q) => {
+roomAdd('room_hold', 'camp', { indoor: true, stand: [404, 174], fire: [150, 174] }, (E, Q) => {
   const { R, T } = E, wood = '#5a4028', woodL = '#7a5a38', woodD = '#3a2a1c';
   R(0, 0, 590, 152, '#2a1e16');
   for (let x = 0; x < 590; x += 12) { R(x, 30, 12, 122, x % 24 ? '#4f3824' : '#463220'); R(x, 30, 1, 122, woodD); }      // the wall: split logs, set upright
@@ -470,7 +474,7 @@ roomAdd('room_hold', 'camp', { indoor: true, stand: [404, 174], fire: [150, 174]
   R(60, 138, 150, 4, wood); R(60, 138, 150, 1, woodL); for (const bx of [66, 132, 200]) R(bx, 142, 4, 8, woodD);      // a bench
   E.lamp(166, 62); R(166, 30, 1, 30, '#2a2420'); E.lamp(360, 62); R(360, 30, 1, 30, '#2a2420');
   Q.people.push([172, () => { R(232, 164, 120, 9, '#2a2420'); R(234, 165, 116, 6, '#3a2a1c'); for (let q = 0; q < 12; q++) R(238 + q * 9, 166 + (q % 2) * 2, 6, 2, q % 3 ? '#5a3a22' : '#8a3a1c'); for (let q = 0; q < 5; q++) E.flame(250 + q * 21, 168, 6 + ((q * 3) % 4)); E.fire(292, 156, 44);
-    for (let q = 0; q < 6; q++) { const u = ((T * 0.2 + q * 0.17) % 1); E.ctx().globalAlpha = 0.22 * (1 - u); landBlob(R, 292 + Math.round(Math.sin(u * 4 + q) * 14), 150 - Math.round(u * 120), 10 + Math.round(u * 10), 4, '#9a968e'); } E.ctx().globalAlpha = 1; }]);      // the long hearth, and its smoke going up into the roof
+    for (let q = 0; q < 6; q++) { const u = ((T * 0.2 + q * 0.17) % 1); E.ctx().globalAlpha = 0.22 * (1 - u); landBlob(R, 292 + Math.round(Math.sin(u * 4 + q) * 14), 150 - Math.round(u * 120), 10 + Math.round(u * 10), 4, '#9a968e'); } E.ctx().globalAlpha = 1; }, { deep: 8 }]);      // the long hearth, and its smoke going up into the roof
 });
 
 // ---------- a ruin: its front, three places inside it, and its last room ----------
@@ -520,11 +524,11 @@ roomAdd('room_ruin_mouth', 'ruin', { doors: [[208, 144, 50], [348, 144, 54], [49
   R(176, 48, 110, 8, '#c9c2ae'); R(176, 48, 110, 1, '#e8e2d2'); R(176, 55, 110, 1, '#8d866f');      // what is left of the lintel
   roomIvy(E, 300, 56, 60, 26); roomIvy(E, 438, top(440), 46, 40); roomIvy(E, 142, top(150), 30, 16);
   roomTurf(E, 152, 1013);
-  landBlob(R, 350, 172, 150, 12, '#9a8a68'); E.wet(152); landSnow(E, 152, 38);
+  E.bare(() => landBlob(R, 350, 172, 150, 12, '#9a8a68')); E.wet(152); landSnow(E, 152, 38);
   Q.people.push([166, () => { roomBlock(R, 96, 166, 30, 10); R(100, 153, 22, 4, '#b5ad98'); }], [186, () => { roomBlock(R, 486, 186, 42, 9); for (let q = 0; q < 5; q++) R(490 + q * 8, 178, 3, 8, '#8d866f'); }]);      // a block of the cornice; and a drum of a column, on its side
 });
 // A hall with its roof fallen in, and a tree growing through the floor.
-roomAdd('room_ruin_0', 'ruin', { doors: [[112, 150, 54], [418, 150, 54], [530, 150, 50]], stand: [420, 176], fire: [180, 174], find: [226, 162], blocks: [[282, 153, 322, 164]] }, (E, Q) => {
+roomAdd('room_ruin_0', 'ruin', { doors: [[112, 150, 54], [418, 150, 54], [530, 150, 50]], stand: [420, 176], fire: [180, 174], find: [226, 162] }, (E, Q) => {
   const { R, T } = E, SE = E.season, gust = E.wx.gust || 0;
   const top = x => 40 + Math.round(Math.abs(Math.sin(x / 47 + 1)) * 30 + (wildHash(Math.floor(x / 20), 1, 1021) < 0.35 ? 16 : 0));
   for (let x = 0; x < 590; x += 20) roomMasonry(E, x, top(x), x + 20, 150, 1022 + x);
@@ -533,7 +537,7 @@ roomAdd('room_ruin_0', 'ruin', { doors: [[112, 150, 54], [418, 150, 54], [530, 1
   roomIvy(E, 20, top(30), 50, 50); roomIvy(E, 470, top(480), 36, 30);
   E.paving(150, '#b8ac8e', 'rgba(60,44,20,.12)');
   for (let q = 0; q < 26; q++) { const x = 20 + Math.floor(wildHash(q, 1, 1023) * 550), y = 156 + Math.floor(wildHash(q, 2, 1023) * 30); R(x, y, 9, 3, q % 3 ? '#b5522e' : '#963f22'); R(x, y, 9, 1, '#c9684a'); }      // tiles of the roof, where they came down
-  for (let k = 0; k < 9; k++) R(250 + k * 3, 152 + k, 110 - k * 6, 1, k % 2 ? '#8a7a5a' : '#75664a');      // the floor heaved up round its roots
+  E.bare(() => { for (let k = 0; k < 9; k++) R(250 + k * 3, 152 + k, 110 - k * 6, 1, k % 2 ? '#8a7a5a' : '#75664a'); });      // the floor heaved up round its roots (it is walked over)
   Q.people.push([163, () => { const sw = Math.round(Math.sin(T * 0.9) * gust * 3);
     R(292, 40, 20, 123, '#4a3626'); R(292, 40, 4, 123, '#644a34'); R(308, 40, 4, 123, '#33251a'); for (let k = 0; k < 12; k++) { R(292 - k * 2, 151 + k, 6, 2, '#4a3626'); R(306 + k * 2, 151 + k, 6, 2, '#33251a'); }
     for (const [bx, by, bl] of [[-1, 78, 40], [1, 64, 48], [-1, 52, 26]]) for (let k = 0; k < bl; k++) R(302 + bx * (8 + k), by - (k >> 1), 3, 3, '#4a3626');
@@ -574,7 +578,7 @@ roomAdd('room_ruin_2', 'ruin', { indoor: true, doors: [[96, 150, 48], [320, 150,
   E.lamp(246, 60); R(244, 62, 5, 3, '#8a6a3a'); E.lamp(470, 60); R(468, 62, 5, 3, '#8a6a3a');
 });
 // The last room: a niche with what is left of a god in it, and the floor taken up before it.
-roomAdd('room_ruin_heart', 'ruin', { indoor: true, stand: [392, 174], blocks: [[196, 160, 286, 176]] }, (E, Q) => {
+roomAdd('room_ruin_heart', 'ruin', { indoor: true, stand: [392, 174] }, (E, Q) => {
   const { R } = E, V = Q.V, st = '#9a9282';
   R(0, 0, 590, 152, '#1c1814'); roomMasonry(E, 0, 18, 590, 150, 1051, st);
   for (let k = 0; k < 50; k++) { const w = Math.round(56 * Math.sqrt(1 - Math.pow(k / 50, 2))); R(300 - w - 5, 70 - k, w * 2 + 10, 1, k % 8 < 4 ? '#b5ad98' : '#8d866f'); R(300 - w, 70 - k, w * 2, 1, '#3a342c'); }
@@ -582,13 +586,15 @@ roomAdd('room_ruin_heart', 'ruin', { indoor: true, stand: [392, 174], blocks: [[
   R(280, 126, 40, 24, '#b5ad98'); R(280, 126, 40, 2, '#d6cfbc'); R(276, 122, 48, 4, '#c9c2ae'); R(288, 84, 24, 38, '#d6cfbc'); R(288, 84, 4, 38, '#e8e2d2'); R(308, 84, 4, 38, '#b5ad98'); R(282, 88, 6, 20, '#d6cfbc'); R(312, 88, 8, 6, '#d6cfbc'); R(292, 80, 16, 4, '#8d866f');      // a god, without his head or one of his arms
   Q.ways();
   E.floor(150, '#8a8272', '#6a6458', 'flags');
-  Q.people.push([174, () => { R(196, 160, 90, 14, '#17120e'); R(194, 158, 94, 3, '#6a6458'); for (let q = 0; q < 4; q++) R(204 + q * 20, 163 + (q % 2) * 4, 12, 2, '#3a342c'); R(286, 150, 3, 26, '#6a4a2a'); R(160, 164, 34, 6, '#8a8272'); R(160, 164, 34, 1, '#a39c8a'); R(150, 172, 38, 6, '#7a7466'); landBlob(R, 120, 178, 26, 7, '#6b5a44'); R(104, 172, 30, 1, '#85725a'); }]);      // the floor taken up, the slabs stacked, the earth thrown out in a heap, and a ladder down
+  E.shut(196, 160, 286, 175);                     // (the pit: nobody walks into it)
+  Q.people.push([174, () => E.bare(() => { R(196, 160, 90, 14, '#17120e'); R(194, 158, 94, 3, '#6a6458'); for (let q = 0; q < 4; q++) R(204 + q * 20, 163 + (q % 2) * 4, 12, 2, '#3a342c'); R(286, 150, 3, 26, '#6a4a2a'); landBlob(R, 120, 178, 26, 7, '#6b5a44'); R(104, 172, 30, 1, '#85725a'); })],
+    [170, () => { R(160, 164, 34, 6, '#8a8272'); R(160, 164, 34, 1, '#a39c8a'); }], [178, () => R(150, 172, 38, 6, '#7a7466')]);      // the floor taken up, the slabs stacked, the earth thrown out in a heap, and a ladder down
   if (V.tier >= 3) { for (const lx of [150, 452]) { R(lx - 1, 120, 2, 30, '#5a5a5a'); R(lx - 5, 148, 10, 2, '#5a5a5a'); R(lx - 4, 116, 8, 4, '#8a6a3a'); E.lamp(lx, 114, 150); } }      // (robbers work by lamplight)
-  else roomBones(R, 380, 152, 180, 8, 8, 1052);
+  else roomBones(E, 380, 152, 180, 8, 8, 1052);
   for (let q = 0; q < 14; q++) R(20 + Math.floor(wildHash(q, 1, 1053) * 540), 24 + Math.floor(wildHash(q, 2, 1053) * 20), 6, 1, 'rgba(220,220,210,.12)');
 });
 // The chamber of the hill-king: great slabs leaning in to a roof, the dead man on his bier with his gold on him, and his goods about him.
-roomAdd('room_barrow', 'ruin', { indoor: true, stand: [404, 174], blocks: [[236, 153, 364, 160]] }, (E, Q) => {
+roomAdd('room_barrow', 'ruin', { indoor: true, stand: [404, 174] }, (E, Q) => {
   const { R } = E, c = '#6a6258', cl = '#857b6e', cd = '#4a443c';
   R(0, 0, 590, 152, '#120f0c');
   for (let i = 0; i < 9; i++) { const x = i * 68 - 10, lean = (i - 4) * 3, w = 62; for (let y = 34; y < 152; y++) { const dx = Math.round(lean * (152 - y) / 118); R(x + dx, y, w, 1, i % 2 ? c : shade(c, 0.9)); R(x + dx, y, 2, 1, cl); R(x + dx + w - 3, y, 3, 1, cd); } }      // the uprights, leaning in

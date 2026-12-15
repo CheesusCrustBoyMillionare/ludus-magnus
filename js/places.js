@@ -5,21 +5,19 @@
 // and its 590 by 190 grid, under the yard's sky and weather, and shows the state of the game as well as the place.
 
 let placeLayer = null, placeMask = null, placeDepth = null;
-// What stands on the back of the ground of a place, by its key. The front of the ground has what stands on it written
-// down by hand (PLACE_BLOCKS below; walk.blocks in lands.js). Behind that, as far back as the ground goes, a place
-// says for itself what is there, by painting it: every block of colour it lays on that strip that is not the ground
-// itself (drawPlace), and everybody who stands there, is kept here as the dots of the picture a man's feet may not be
-// on (m: a row of 590 for each line of the picture from y0 down; a thing is given the room of half a man each side).
-// So he can go as far back as the ground does, round whatever is on it, and is never stood behind a thing that is
-// painted before he is.
-const placeStands = {};
-const placeStood = (key, x, y) => { const s = placeStands[key]; if (!s) return false; x = Math.round(x); y = Math.floor(y); return y >= s.y0 && y < 190 && x >= 0 && x < 590 && s.m[(y - s.y0) * 590 + x] === 1; };
-// That strip, for a place: from where its ground begins to where what was written down by hand takes over.
-function placeStrip(tab) {
-  if (typeof GUEST !== 'undefined' && GUEST[tab]) { if (typeof ui === 'undefined' || typeof G === 'undefined' || !G) return null; const a = guestTop(tab), b = guestFront(tab, GUEST[tab]()); return b > a ? [a, b] : null; }
-  const L = typeof LAND_SCENES !== 'undefined' ? Object.values(LAND_SCENES).find(l => l.key === tab) : null, W = L && L.walk;
-  return W && W.front > W.top ? [W.top, W.front] : null;
-}
+// What stands on the ground of a place (of the town, a landmark of the province, a room) says so as it is painted, and
+// nothing else is written down of it for whoever walks there. The foot a thing is painted with (E.stands, E.at, or its
+// place in a list painted in order of depth, E.byDepth) is where nobody may walk:
+// the ground under it, as wide as what of it comes down to that foot, and a little way back from it (deep: further,
+// for a thing that goes back along the ground as a cart does, or that stands against the wall; open: true, for what is
+// walked through, a cat or a tuft of grass). Whoever stands still in the place is the same, and ground that is shut
+// though nothing stands up from it, water or a bed of herbs, is said with E.shut. So what the painter is told of a
+// thing is what the walker is told, and a thing with a foot can be neither walked through nor stood in. Each is kept
+// as the box nobody's feet may be in, [x0, y0, x1, y1], from one picture to the next (drawPlace), with how far up the
+// picture the thing stands after it (a fifth: none, for ground that is only shut).
+const placeSolid = {};
+// The ground of a place of the province or of a room, by the key of its picture (its walk: put here by lands.js and rooms.js).
+const placeWalks = {};
 const placeLit = {};      // each place's lamps, hearths and shafts of daylight, as it last said they were (drawPlace)
 const RAR_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b545', '#f0705e'];
 const PLACE_TIPS = {
@@ -72,10 +70,10 @@ function drawPlace(cv, T, tab) {
   yardHits = [];                                // nothing here is clickable as the yard's fighters and buildings are
   sceneBodies = [];                             // (everybody drawn in it, for what is written over it to be cut round: signsBegin, in yard.js)
   let ctx = main;
-  // (stand: while the place paints itself, what it lays on the back of its ground is written down: see placeStands)
-  let stand = null, standA = 0, standB = 0;
-  const mark = (x0, y0, x1, y1) => { x0 = Math.max(0, x0 - 5); x1 = Math.min(590, x1 + 5); for (let y = Math.max(standA, y0); y < Math.min(190, y1); y++) stand.fill(1, (y - standA) * 590 + x0, (y - standA) * 590 + x1); };
-  const bare = f => { const s = stand; stand = null; try { return f(); } finally { stand = s; } };      // painted without being written down: the ground itself, and the school that has come to the place
+  // painted without being written down: the ground itself, what lies flat on it (a rug, a blanket), and the school that has
+  // come to the place. None of it is in anybody's way. (quiet: how deep in such painting the painter is.)
+  let quiet = 0;
+  const bare = f => { quiet++; try { return f(); } finally { quiet--; } };
   // What stands on the ground of a place is painted before whoever walks about in it: left at that, a man who has gone
   // round behind a spear stuck in the ground would be painted over the spear. So a place says how far down the picture a
   // thing stands as it paints it (E.stands(y): whatever is painted from here on has its foot at y, until E.stands() says
@@ -119,11 +117,18 @@ function drawPlace(cv, T, tab) {
     const own = Object.prototype.hasOwnProperty.call(layerCtx, 'fillRect'); clipTo = layerCtx.fillRect; layerCtx.fillRect = clipFill; clipOn = true; clipY = clipKey = y; bodyNow = body ? bodyAt(y) : 0;
     try { return f(); } finally { clipOn = false; bodyNow = 0; if (own) layerCtx.fillRect = clipTo; else delete layerCtx.fillRect; }
   };
-  const at = (y, f) => behind(y, () => { const was = footNow; footNow = y > 0 ? Math.min(255, Math.round(y)) : 0; try { return f(); } finally { footNow = was; } });      // a thing that stands at y, painted now: behind whatever is nearer, and written down
+  // (thing: the one that is being painted, with its foot and how much of the picture's width has come down to it so
+  // far; solid: the boxes of those that are done: placeSolid, above.)
+  const solid = []; let thing = null;
+  const low = placeWalks[tab] ? placeWalks[tab].foot : GUEST_FOOT, before = y => y + 2 >= low - 1 ? low + 1 : y + 2;      // (how far toward you its box comes: what stands at the very front of the ground leaves no line before it to be sent to)
+  const thingEnd = () => { const t = thing; thing = null; if (t && !t.open && t.x1 > t.x0) solid.push([t.x0, t.y - t.deep, t.x1, before(t.y), t.top]); };      // (and how far up the picture it stands: whoever is behind it is hidden as high as that)
+  const thingBegin = (y, o) => { thingEnd(); if (y > 0) thing = { y, deep: (o && o.deep) || 3, open: !!(o && o.open), list: !!(o && o.list), x0: 590, x1: 0, top: y }; };
+  const at = (y, f, o) => behind(y, () => { const was = footNow, t = thing; footNow = y > 0 ? Math.min(255, Math.round(y)) : 0; thing = null; thingBegin(footNow, o); try { return f(); } finally { thingEnd(); thing = t; footNow = was; } });      // a thing that stands at y, painted now: behind whatever is nearer, and written down
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h);
-    if (footNow && typeof c === 'string' && (c[0] === '#' || c[3] === '(') && ctx.globalAlpha > 0.9) stood(Math.round(x), Math.round(y), w, h);      // (a solid colour, as below)
-    if (stand && h > 3 && w < 500 && y < standB && y + h > standA && typeof c === 'string' && (c[0] === '#' || c[3] === '(')) mark(      // (a solid colour, '#...' or 'rgb(...)': a shadow or a light laid over the ground is not a thing standing on it)
-Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, standB)); };
+    if ((footNow || thing) && typeof c === 'string' && (c[0] === '#' || c[3] === '(') && ctx.globalAlpha > 0.9) { if (footNow) stood(Math.round(x), Math.round(y), w, h);      // (a solid colour, '#...' or 'rgb(...)': a shadow or a light laid over the ground is not a thing standing on it)
+      if (thing && !quiet && footNow >= 0) { if (Math.round(y) < thing.top) thing.top = Math.round(y);
+        if (Math.round(y) + h >= thing.y - 3 && Math.round(y) <= thing.y + 3) { if (Math.round(x) < thing.x0) thing.x0 = Math.round(x); if (Math.round(x) + w > thing.x1) thing.x1 = Math.round(x) + w; } } }      // (and it comes down to the foot of the thing: the thing is as wide as this on the ground)
+  };
   const sky = yardSky(T), wx = yardWeather(T), late = [], lamps = [], fires = [], shafts = [], glows = [], eaves = [];
   sceneCold = !scene.indoor && sceneSeason() === 3;      // (winter, and out of doors: whoever is in the picture breathes a cloud: see sceneBreath, in yard.js)
   const snowK = scene.indoor ? 0 : Math.min(1, (wx.white || 0) * 1.5);      // snow lying out of doors: on the ground (see paving, below), on the hills, and on the top of whatever stands there (placeSnowCaps)
@@ -201,7 +206,7 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
     if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined && Math.abs(host.x - x) < 46 && Math.abs(host.x - x) > 3 && Math.abs(host.y - y) < 30) { d = host.x > x ? 1 : -1; if (o.face) { o = Object.assign({}, o); delete o.face; } }
     if (sunL) o = Object.assign({ light: sunL }, o);
     if (scene.indoor) o = Object.assign({}, o, { cast: castOf(x, y) });
-    if (stand && y > standA && y - 40 < standB) mark(x - 5, y - 40, x + 5, y + 1);      // (somebody stood on the back of the ground, or reaching up into it: the whole of him, down to his feet)
+    if ((!thing || thing.list) && !quiet && !o.moving) solid.push([x - 4, y - 3, x + 4, before(y), y - 38]);      // (he stands still, and is not part of a thing that answers for the ground he is on, nor of the school: nobody walks through him)
     folk.push([x, y, d, o]); behind(y, () => yardPerson(ctx, x, y, d, o), true); seen(x, y, d, o); };
   const SE = sceneSeason();
   // The wet on the ground of a place out of doors, from y down: the ground dark with it, its sheen, and the puddles
@@ -223,12 +228,17 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
     ctx: () => ctx,
     bare,
     // what is painted from here on stands with its foot at y, and whoever is further up the picture is behind it; E.stands() ends it (see depth, above)
-    stands: y => { footNow = y > 0 ? Math.min(255, Math.round(y)) : 0; },
+    // (the ground at that foot is nobody's to walk on: o is { deep, open }, see placeSolid)
+    stands: (y, o) => { footNow = y > 0 ? Math.min(255, Math.round(y)) : 0; thingBegin(footNow, o); },
     // what is painted from here on is what shows through such a thing (the ground between the spokes of a wheel): whoever is behind the thing shows there too
     through: () => { footNow = -1; },
+    // ground that nobody walks on though nothing stands up from it: water, a bed of herbs, the top of a platform
+    shut: (x0, y0, x1, y1) => { solid.push([x0, y0, x1, y1]); },
     // whoever and whatever is in the list, each as [how far down the picture it stands, what paints it]: the furthest first, and none of it over a thing that stands nearer
     at,
-    byDepth: list => { footNow = 0; list.sort((a, b) => a[0] - b[0]).forEach(p => behind(p[0], p[1])); },
+    // (each of them stands where the list says: what of it comes down to that foot is the ground nobody walks on, as with a thing painted by E.stands; and whoever of them is a man standing still is in the way by himself)
+    // (a third, { deep: n } or { open: true }, says of one of them what E.stands would be told)
+    byDepth: list => { footNow = 0; list.sort((a, b) => a[0] - b[0]).forEach(p => { thingBegin(Math.round(p[0]), Object.assign({}, p[2], { list: true })); try { behind(p[0], p[1]); } finally { thingEnd(); } }); },
     // a person on the street, feet at x, y; d is 1 facing right, -1 left
     P: (x, y, d, o) => person(Math.round(x), Math.round(y), d, Object.assign({ tunic: '#8a4a3a' }, o)),
     // someone walking the length of the picture and coming round again
@@ -304,13 +314,10 @@ Math.round(x), Math.round(y), Math.round(x) + w, Math.min(Math.round(y) + h, sta
       for (const [cx, ch] of [[18, 34], [44, 26], [556, 30], [578, 38], [300, 22]]) E.cypress(cx, 122, ch);
     }
   }
-  { const strip = placeStrip(tab), was = placeStands[tab], due = !!strip && (!was || Math.abs(T - was.t) > 0.4 || was.y0 !== strip[0] || was.y1 !== strip[1]);      // (written down afresh every so often: not everything in a place stands still)
-    if (due) { stand = new Uint8Array(590 * (190 - strip[0])); standA = strip[0]; standB = strip[1]; }
-    scene.draw(E); footNow = 0;
-    if (due) placeStands[tab] = { t: T, y0: strip[0], y1: strip[1], m: stand };
-    stand = null; }
+  scene.draw(E); footNow = 0; thingEnd();
   walkers.sort((a, b) => a[1] - b[1]);
   for (const [wx0, wy0, wd, wo] of walkers) person(wx0, wy0, wd, wo);      // (behind whoever stands nearer than he passes)
+  placeSolid[tab] = solid;            // (before the master of the house is asked where he is: he comes in round what stands there)
   if (snowK > 0.03) { const caps = placeSnowCaps(placeLayer, [tab, cv.width, G.day, typeof tier === 'function' ? tier() : 0].join(), T); if (caps) { ctx.globalAlpha = snowK; ctx.drawImage(caps, 0, 0, 590, caps.height); ctx.globalAlpha = 1; } }
   // and the master of the house, if he has come in. He is drawn where he stands in the depth of the picture: over
   // whoever is further off, behind whoever is nearer; and so are the cat, and the dog, the children and the pigeons
@@ -471,30 +478,21 @@ const GUEST = {
   chronicle: () => ({ door: 20, y: 162, wait: 300, point: null }),
 };
 // How far up the picture he may walk: to the foot of the wall, where the ground of the place begins (guestTop), round
-// whatever stands on it. From guestFront down that is what is written down below (PLACE_BLOCKS); behind it, what the
-// place has painted there (placeStands, above).
+// whatever stands on it (guestRects, below).
 // Every place is left by the foot of its picture, and not by the door he came in at: he walks straight down from where
 // he stands, and on until the whole of him is off it (GUEST_OFF: where his feet are by then).
 const GUEST_OFF = 234;
-const guestTop = tab => ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) + 2, guestFront = (tab, o) => Math.min(o.y, guestTop(tab) + 20), GUEST_FOOT = 188;
+const guestTop = tab => ((PLACE_SCENES[tab] && PLACE_SCENES[tab].floor) || 124) + 2, GUEST_FOOT = 188;
 // A click on the picture of the place he is in, where nothing in it was clicked: he walks to that spot (Gs.goal), and
 // stays there until he is sent somewhere else in it, something is chosen in the list for him to point at, or he leaves.
 // Called back while on his way to the door, he does not go. True if there was anybody there to send.
-// What stands on the ground of a place where he might otherwise walk: each as the box it fills in the picture, [x0, y0,
-// x1, y1], with its foot at y1. He is painted after the furniture, so he must never stand with his feet inside one of
-// these (he would be drawn over a thing he is behind): he keeps in front of it or clear of it, and goes round it.
-const PLACE_BLOCKS = {
-  ludus: () => yardSolid.slice(),                                                                               // whatever stands in the yard just now: the well, the posts, the rack of arms, the brazier, the dog and the rest (yard.js)
-  market: () => [[404, 132, 434, 150], [4, 158, 44, 181], [440, 134, 454, 152], [489, 160, 517, 178], [68, 164, 100, 182]],                                                    // the clerk's table; the cart
-  contracts: () => [[424, 132, 502, 152], [202, 162, 220, 172], [134, 138, 182, 170], [12, 138, 62, 166], [570, 148, 582, 168]]     // the clerk's station, the crier's block, the fountain, the rail and its mule, the milestone
-    .concat((G.jobs || []).length ? [[520, 156, 515 + Math.min(4, G.jobs.length) * 14, 168]] : []),          // and the packs of men who are away
-  arena: () => [[166, 124, 230, 152], [120, 120, 168, 134], [498, 130, 576, 158], [230, 122, 242, 134], [348, 122, 360, 134]],                            // the champion's plinth, the bookmakers' stall, the rail of crowns
-  facilities: () => { const gl = G.fac.stores || 0; return [[250, 150, 340, 168]].concat(gl >= 1 ? [[544, 124, 584, 152]] : [], gl >= 2 ? [[542, 158, 590, 178]] : [], gl >= 3 ? [[518, 169, 536, 179]] : []); },      // the pool; the granary, its garden, the pig
-  rivals: () => [[208, 146, 254, 162], [300, 146, 346, 162], [392, 146, 438, 162], [488, 146, 518, 162], [150, 169, 180, 186]],      // the tables, and the dicers' board
-  chronicle: () => typeof titleYours === 'function' && titleYours() ? [[538, 138, 554, 164]] : [],            // the champion's plinth
-};
-const guestRects = tab => Object.assign(PLACE_BLOCKS[tab] ? PLACE_BLOCKS[tab]() : [], { key: tab });      // (key: so that what the place has painted on the back of its ground is asked after too)
-const guestIn = (rects, x, y) => x < 12 || x > 578 || rects.some(r => x > r[0] - 6 && x < r[2] + 6 && y >= r[1] && y < r[3]) || placeStood(rects.key, x, y);
+// What stands on the ground of a place where he might otherwise walk: each as the box of ground nobody's feet may be
+// in, [x0, y0, x1, y1]. None of it is written down here: it is what the place said of itself the last time it was
+// painted, a thing by the foot it was painted with (placeSolid, above), and the yard of the school likewise (yardSolid,
+// yard.js: the well, the posts, the rack of arms, the brazier, the dog and the rest). So he is never stood with his
+// feet in a thing, where he would be drawn over what he is behind: he keeps before it or clear of it, and goes round it.
+const guestRects = tab => (tab === 'ludus' ? yardSolid : placeSolid[tab] || []).slice();
+const guestIn = (rects, x, y) => x < 12 || x > 578 || rects.some(r => x > r[0] - 6 && x < r[2] + 6 && y >= r[1] && y < r[3]);
 // The nearest spot to x, y that he can stand on.
 function guestFree(tab, o, x, y) {
   const top = guestTop(tab, o), rects = guestRects(tab);
@@ -504,28 +502,48 @@ function guestFree(tab, o, x, y) {
   for (let yy = top; yy <= GUEST_FOOT; yy += 2) for (let xx = 12; xx <= 578; xx += 2) { if (guestIn(rects, xx, yy)) continue; const d = Math.hypot(xx - x, (yy - y) * 1.4); if (d < bd) { bd = d; best = { x: xx, y: yy }; } }
   return best || { x, y };
 }
-// The way from where he is to where he is going, as the points to walk through: straight if nothing is between, and
-// otherwise round whatever is, by the shortest way over a grid laid on the floor.
-function guestRoute(tab, o, x0, y0, x1, y1) {
-  const rects = guestRects(tab), end = guestFree(tab, o, x1, y1);
-  const clear = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2); for (let i = 1; i < n; i++) if (guestIn(rects, ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; };
-  if (Math.hypot(end.x - x0, end.y - y0) <= 1) return [];
-  if (clear(x0, y0, end.x, end.y)) return [end];
-  const C = 4, top = guestTop(tab, o), w = Math.ceil(590 / C), h = Math.floor((GUEST_FOOT - top) / C) + 1, at = (cx, cy) => ({ x: cx * C + C / 2, y: top + cy * C });
-  const cell = (x, y) => clamp(Math.round((y - top) / C), 0, h - 1) * w + clamp(Math.floor(x / C), 0, w - 1), shut = c => { const p = at(c % w, Math.floor(c / w)); return guestIn(rects, p.x, p.y); };
-  const a = cell(x0, y0), b = cell(end.x, end.y), from = new Int32Array(w * h).fill(-1), q = [a];
-  from[a] = a;
-  for (let i = 0; i < q.length && from[b] < 0; i++) { const c = q[i], cx = c % w, cy = (c - cx) / w;
+// The way over the ground of a place from one spot to another, as the points to walk through: straight if nothing is
+// between, and otherwise round whatever is, by the shortest way over a grid laid on the ground (shut(x, y): nobody may
+// stand there; g: where the grid lies, from x0 to x1 and from top to foot, a square every C dots). Only the corners are
+// kept. What comes back says whether the spot can be come at (there): where it cannot, the way goes as near to it as it can.
+// This is the one way-finder: the master's in a place of the town (guestRoute, below) and the column's at a place of
+// the province and in a room (landRoute, lands.js).
+function floorRoute(shut, g, x0, y0, x1, y1) {
+  const end = { x: x1, y: y1 };
+  const clear = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2); for (let i = 1; i < n; i++) if (shut(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; };
+  if (clear(x0, y0, x1, y1)) return Object.assign([end], { there: true });
+  const C = g.C, w = Math.floor((g.x1 - g.x0) / C) + 1, h = Math.floor((g.foot - g.top) / C) + 1, at = (cx, cy) => ({ x: g.x0 + cx * C, y: g.top + cy * C });
+  const cell = (x, y) => clamp(Math.round((y - g.top) / C), 0, h - 1) * w + clamp(Math.round((x - g.x0) / C), 0, w - 1), mid = c => at(c % w, Math.floor(c / w)), off = c => { const p = mid(c); return shut(p.x, p.y); };
+  // The grid is coarser than a thing may be thin, so the way begins only at a square he can walk straight to the middle of
+  // from where he stands, and ends only at one from the middle of which he can walk straight to where he is going:
+  // neither his first step nor his last is through a thing that lies between two squares.
+  const by = (x, y) => { const c = cell(x, y), cx = c % w, cy = (c - cx) / w, near = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = cx + dx, ny = cy + dy, n = ny * w + nx; if (nx < 0 || ny < 0 || nx >= w || ny >= h || off(n)) continue; const p = at(nx, ny); if (clear(x, y, p.x, p.y)) near.push(n); }
+    return near; };
+  const from = new Int32Array(w * h).fill(-1), q = by(x0, y0), last = new Set(by(x1, y1));
+  if (!q.length) { let bd = 1e9, c0 = -1; for (let c = 0; c < w * h; c++) { if (off(c)) continue; const p = mid(c), d = Math.hypot(p.x - x0, (p.y - y0) * 1.4); if (d < bd) { bd = d; c0 = c; } } if (c0 < 0) return [end]; q.push(c0); }      // (shut in where he stands, by somebody who has come to stand by him: he steps out to the nearest open square, and goes on from there)
+  for (const c of q) from[c] = c;
+  let b = -1;
+  for (let i = 0; i < q.length && b < 0; i++) { const c = q[i], cx = c % w, cy = (c - cx) / w;
+    if (last.has(c)) { b = c; break; }
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = cx + dx, ny = cy + dy, n = ny * w + nx;
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h || from[n] >= 0 || (n !== b && shut(n))) continue;
-      if (dx && dy && (shut(cy * w + nx) || shut(ny * w + cx))) continue;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || from[n] >= 0 || off(n)) continue;
+      if (dx && dy && (off(cy * w + nx) || off(ny * w + cx))) continue;      // (never across the corner of anything)
+      { const p = at(cx, cy), np = at(nx, ny); if (!clear(p.x, p.y, np.x, np.y)) continue; }      // (nor is any step of it through a thing that lies between the two squares)
       from[n] = c; q.push(n); } }
-  if (from[b] < 0) return [end];
-  const pts = [end]; for (let c = from[b]; c !== a; c = from[c]) pts.push(at(c % w, Math.floor(c / w)));
+  // Nowhere he can come at it from: he goes as near to it as he can get, and stops there.
+  const there = b >= 0, pts = there ? [end] : []; if (!there) { let bd = 1e9; for (const c of q) { const p = mid(c), d = Math.hypot(p.x - x1, (p.y - y1) * 1.4); if (d < bd) { bd = d; b = c; } } }
+  for (let c = b; ; c = from[c]) { pts.push(mid(c)); if (from[c] === c) break; }
   pts.reverse();
   const out = []; let px = x0, py = y0;                                 // only the corners are kept: from each point, the furthest one that can be seen
   for (let i = 0; i < pts.length;) { let j = i; for (let k = pts.length - 1; k > i; k--) if (clear(px, py, pts[k].x, pts[k].y)) { j = k; break; } out.push(pts[j]); px = pts[j].x; py = pts[j].y; i = j + 1; }
-  return out;
+  return Object.assign(out, { there });
+}
+// The master's way about a place of the town, from where he is to the nearest spot he can stand on to where he was sent.
+function guestRoute(tab, o, x0, y0, x1, y1) {
+  const rects = guestRects(tab), end = guestFree(tab, o, x1, y1);
+  if (Math.hypot(end.x - x0, end.y - y0) <= 1) return [];
+  return floorRoute((x, y) => guestIn(rects, x, y), { x0: 2, x1: 590, top: guestTop(tab, o), foot: GUEST_FOOT, C: 4 }, x0, y0, end.x, end.y);
 }
 // How far a way is, from where he stands.
 const routeLength = (Gs, way) => way.reduce((s, p, i) => s + Math.hypot(p.x - (i ? way[i - 1].x : Gs.x), p.y - (i ? way[i - 1].y : Gs.y)), 0);
@@ -619,19 +637,20 @@ const PLACE_SCENES = {
       if (day) { R(x, 91, 62, 27, `rgba(40,24,8,${(0.22 * day).toFixed(3)})`); R(x - 2, 118, 68, 14, `rgba(40,24,8,${(0.12 * day).toFixed(3)})`); E.shade(x - 4, 132, 72); }      // the awning's shade on the goods under it, and the stall's on the ground
     };
     // the potter's: jars along the counter, small ware on a shelf behind, jugs hung from the pole, and his big jars stood on the ground at the end of it
-    stall(22, '#b93a2e', x => { R(x + 2, 105, 60, 2, '#6b4f2c'); for (let i = 0; i < 7; i++) { const c = i % 3 ? '#b8703c' : '#d09a5a'; R(x + 4 + i * 8, 100, 5, 5, c); R(x + 5 + i * 8, 99, 3, 1, shade(c, 0.75)); R(x + 4 + i * 8, 100, 1, 4, 'rgba(255,255,255,.2)'); }
+    E.stands(132, { deep: 7 }); stall(22, '#b93a2e', x => { R(x + 2, 105, 60, 2, '#6b4f2c'); for (let i = 0; i < 7; i++) { const c = i % 3 ? '#b8703c' : '#d09a5a'; R(x + 4 + i * 8, 100, 5, 5, c); R(x + 5 + i * 8, 99, 3, 1, shade(c, 0.75)); R(x + 4 + i * 8, 100, 1, 4, 'rgba(255,255,255,.2)'); }
       for (let i = 0; i < 3; i++) { R(x + 12 + i * 20, 91, 1, 3, '#6b573c'); R(x + 10 + i * 20, 94, 5, 5, '#9a5a30'); R(x + 15 + i * 20, 95, 1, 3, '#7a4424'); }
-      for (let i = 0; i < 5; i++) E.amphora(x + 8 + i * 12, 118, i % 2 ? '#b8703c' : '#c98a4a'); });
+      for (let i = 0; i < 5; i++) E.amphora(x + 8 + i * 12, 118, i % 2 ? '#b8703c' : '#c98a4a'); }); E.stands();
     E.at(140, () => { for (const [x, h, c] of [[4, 18, '#b8703c'], [16, 14, '#c98a4a']]) { R(x - 1, 139, 12, 2, 'rgba(0,0,0,.2)'); R(x, 140 - h, 10, h, c); R(x + 1, 138 - h, 8, 2, c); R(x + 2, 136 - h, 6, 2, shade(c, 0.8)); R(x + 1, 141 - h, 1, h - 3, 'rgba(255,255,255,.2)'); R(x + 8, 140 - h, 2, h, shade(c, 0.8)); } });
     // the draper's: lengths of cloth hung from a rail under the awning, stirring when there is a wind, and folded bolts on the counter
-    stall(452, '#2f6db8', x => { const dye = ['#c23b2e', '#e3b04a', '#3f7a5a', '#7a2a8a', '#e8dcc0', '#2f6db8']; R(x + 2, 92, 60, 1, '#6b573c');
+    E.stands(132, { deep: 7 }); stall(452, '#2f6db8', x => { const dye = ['#c23b2e', '#e3b04a', '#3f7a5a', '#7a2a8a', '#e8dcc0', '#2f6db8']; R(x + 2, 92, 60, 1, '#6b573c');
       for (let i = 0; i < 6; i++) sceneCloth(E.ctx(), x + 4 + i * 10, 93, 7, 12 + (i % 3) * 3, dye[i], sceneSwing(T, x + i * 10, E.wx.gust || 0, 0.2), 93);
-      for (let i = 0; i < 6; i++) { R(x + 4 + i * 10, 113, 8, 5, dye[(i + 2) % 6]); R(x + 4 + i * 10, 113, 8, 1, '#f1ead8'); R(x + 4 + i * 10, 115, 8, 1, shade(dye[(i + 2) % 6], 0.75)); } });
+      for (let i = 0; i < 6; i++) { R(x + 4 + i * 10, 113, 8, 5, dye[(i + 2) % 6]); R(x + 4 + i * 10, 113, 8, 1, '#f1ead8'); R(x + 4 + i * 10, 115, 8, 1, shade(dye[(i + 2) % 6], 0.75)); } }); E.stands();
     E.P(52, 150, 1, { tunic: '#b93a2e', hair: '#2a1c14', apron: '#e8dcc0' }); E.P(486, 150, -1, { tunic: '#2f6db8', hair: '#6a4a2a' });
     // the block: a platform of dressed stone with steps up the end of it, and a striped awning on four posts over it;
     // on it whoever the dealer has brought, each as he is (his own face and build, and whatever he was sold with: the
     // painter of the sand draws him), with his price chalked on a board hung from the awning over him. The one being read stands a step
     // forward in the light, and his board is gold. The dealer is up there with them, calling the sale.
+    E.shut(178, 126, 396, 147);      // (the block and its steps: nobody but the men for sale and the dealer goes up on it)
     R(190, 145, 214, 3, 'rgba(0,0,0,.25)'); R(196, 124, 200, 21, '#a18b64'); R(194, 122, 204, 4, '#dccba2'); R(194, 126, 204, 2, '#7d6a48');
     for (let y = 134; y < 145; y += 6) R(196, y, 200, 1, '#86724e'); for (let i = 0; i < 12; i++) R(204 + i * 17 + (i % 2) * 8, 128 + (i % 2) * 6, 1, 6, '#86724e');
     for (let q = 0; q < 3; q++) { R(178 + q * 6, 127 + q * 6, 18 - q * 6, 6, '#a18b64'); R(178 + q * 6, 127 + q * 6, 18 - q * 6, 1, '#dccba2'); R(178 + q * 6, 132 + q * 6, 18 - q * 6, 1, '#7d6a48'); }      // the steps
@@ -661,7 +680,7 @@ const PLACE_SCENES = {
     for (let i = 0; i < 4; i++) E.walker(i, 168 + (i % 2) * 10, i % 2 ? -14 : 17, townsman(i + 2));
     // a third stall, of fruit; a clerk at his table taking the money; and buyers come to look at the block
     E.at(132, () => stall(110, '#c9a21e', x => { for (let i = 0; i < 7; i++) { R(x + 3 + i * 9, 113, 7, 5, '#8a6a3a'); R(x + 4 + i * 9, 111, 5, 3, ['#c23b2e', '#e3b04a', '#6f9a3a'][i % 3]); R(x + 5 + i * 9, 110, 2, 1, ['#e06a5a', '#f2d06a', '#8ab04a'][i % 3]); }
-      for (let i = 0; i < 4; i++) { R(x + 8 + i * 15, 91, 1, 9, '#c9b48a'); for (let q = 0; q < 3; q++) R(x + 7 + i * 15 + (q % 2), 94 + q * 3, 3, 2, i % 2 ? '#e8dcc0' : '#b05a8a'); } }));      // (strings of garlic and onions hung from its pole)
+      for (let i = 0; i < 4; i++) { R(x + 8 + i * 15, 91, 1, 9, '#c9b48a'); for (let q = 0; q < 3; q++) R(x + 7 + i * 15 + (q % 2), 94 + q * 3, 3, 2, i % 2 ? '#e8dcc0' : '#b05a8a'); } }), { deep: 7 });      // (strings of garlic and onions hung from its pole)
     E.at(143, () => { for (const [x, y, c, c2] of [[176, 141, '#c23b2e', '#e06a5a'], [164, 143, '#6f9a3a', '#8ab04a']]) { E.crate(x, y, 11, 6); for (let i = 0; i < 4; i++) { R(x + 1 + i * 3 - (i % 2), y - 8 - (i % 2), 3, 2, c); R(x + 2 + i * 3 - (i % 2), y - 9 - (i % 2), 1, 1, c2); } } });      // and its baskets set out on the ground before it      // (behind the dealer, who was painted before it and stands in front of the end of it)
     E.P(140, 150, -1, { tunic: '#c9a21e', hair: '#6a4a2a' });
     E.stands(150); R(404, 132, 30, 4, '#6b4f2c'); R(407, 136, 3, 14, '#5e4426'); R(428, 136, 3, 14, '#5e4426'); R(410, 128, 10, 4, '#f1ead8'); for (let i = 0; i < 4; i++) R(422 + (i % 2) * 3, 130 - Math.floor(i / 2) * 2, 2, 2, '#e8b545'); E.stands();
@@ -681,7 +700,7 @@ const PLACE_SCENES = {
       for (let i = 0; i < 4; i++) { const p = (T * 0.25 + i / 4) % 1; E.ctx().globalAlpha = 0.5 * (1 - p) * Math.min(1, p * 5); R(80 + Math.sin(p * 5 + i) * 3 + p * 6 * (E.wx.gust || 0), 162 - p * 26, 5 + Math.round(p * 4), 3, '#d8d4cc'); } E.ctx().globalAlpha = 1; });
     E.P(108, 181, -1, { tunic: '#8a6a4a', hair: '#2a1c14', skin: '#c9966c', apron: '#e8dcc0', item: 'ladle' });
     E.at(178, () => { R(489, 177, 28, 2, 'rgba(0,0,0,.22)'); R(491, 164, 24, 14, '#b0a284'); R(491, 164, 24, 1, '#8f8268'); for (let q = 0; q < 2; q++) R(491, 169 + q * 5, 24, 1, '#978a6e'); for (let i = 0; i < 4; i++) R(495 + i * 6 + (i % 2) * 2, 165, 1, 4, '#978a6e'); R(489, 161, 28, 3, '#d4c8a8'); R(489, 161, 28, 1, '#e8dcc0'); R(493, 162, 20, 1, '#2a3a4a');
-      R(491, 142, 2, 20, '#6b4f2c'); R(513, 142, 2, 20, '#6b4f2c'); R(489, 140, 28, 3, '#5e4426'); R(489, 140, 28, 1, '#8a6a3a'); R(502, 143, 1, 11, '#c9b48a'); R(499, 154, 7, 6, '#7a5a34'); R(499, 154, 7, 1, '#94703f'); R(499, 157, 7, 1, '#3a2a1c'); });
+      R(491, 142, 2, 20, '#6b4f2c'); R(513, 142, 2, 20, '#6b4f2c'); R(489, 140, 28, 3, '#5e4426'); R(489, 140, 28, 1, '#8a6a3a'); R(502, 143, 1, 11, '#c9b48a'); R(499, 154, 7, 6, '#7a5a34'); R(499, 154, 7, 1, '#94703f'); R(499, 157, 7, 1, '#3a2a1c'); }, { deep: 9 });      // (the ring of it goes back along the ground: nobody stands in the well)
     // and trade at the stalls: a woman choosing fruit, a man with a jar he has bought, one counting his coin at the cloth
     E.P(126, 153, 1, { tunic: '#7a9a8a', hair: '#2a1c14', skin: '#e3b48f', item: 'basket' }); E.P(78, 153, -1, { tunic: '#8a6a9a', hair: '#6a4a2a', skin: '#c9966c', item: 'jar' }); E.P(470, 153, 1, { tunic: '#a8834a', hair: '#2a1c14', skin: '#d9a57c', item: 'bag' });
     E.stands(126); R(200, 119, 194, 1, '#c9b48a'); for (let x = 200; x < 396; x += 32) { R(x, 113, 2, 11, '#5e4426'); R(x, 113, 2, 1, '#8a6a3a'); } E.stands();      // a rope along the front of the block
@@ -691,7 +710,7 @@ const PLACE_SCENES = {
     { const kept = (G.market || []).filter(m => m.held || m.kept).length, inside = Math.min(4, kept + Math.max(0, (G.market || []).length - 6));
       R(530, 86, 60, 48, '#241810'); for (let i = 0; i < 12; i++) R(532 + (i * 7) % 54, 128 + (i % 3), 4, 1, '#d8c070');
       for (let i = 0; i < inside; i++) E.P(554 + i * 10, 132 - (i % 2) * 2, i % 2 ? 1 : -1, { hood: false, tunic: '#b8a888', skin: TOWN_SKINS[i % 4], hair: '#2a1c14' });
-      E.stands(134); for (let x = 549; x < 590; x += 5) { R(x, 88, 2, 44, '#6b4f2c'); R(x, 88, 1, 44, '#8a6a3a'); }
+      E.stands(134, { deep: 9 }); for (let x = 549; x < 590; x += 5) { R(x, 88, 2, 44, '#6b4f2c'); R(x, 88, 1, 44, '#8a6a3a'); }
       R(530, 88, 3, 46, '#4a3520'); R(546, 88, 3, 46, '#4a3520'); for (let x = 535; x < 546; x += 4) R(x, 92, 1, 40, '#7a5a34'); R(533, 92, 13, 2, '#5e4426'); R(533, 110, 13, 2, '#5e4426'); R(533, 130, 13, 2, '#5e4426'); R(543, 108, 3, 5, '#c9a21e'); R(544, 106, 1, 2, '#8d9094');      // the gate
       R(528, 86, 62, 3, '#5e4426'); R(549, 108, 41, 2, '#5e4426'); R(528, 132, 62, 3, '#5e4426'); R(528, 132, 62, 1, '#8a6a3a'); E.tiles(524, 78, 66, 8); R(524, 86, 66, 1, 'rgba(0,0,0,.25)'); E.stands();
       E.P(520, 142, -1, { tunic: '#7a2a2a', hair: '#2a1c14', skin: '#c9966c', item: 'staff' }); E.at(142, () => { R(516, 105, 7, 3, '#8d9094'); R(517, 104, 5, 1, '#c1c7cc'); R(519, 102, 2, 2, '#a8261c'); });      // (in a cap of iron)
@@ -713,8 +732,8 @@ const PLACE_SCENES = {
     if (G.staff.scout) { E.P(170, 172, 1, { tunic: '#3f7a5a', hair: '#6a4a2a', item: 'scroll' }); E.sign(170, 186, `YOUR SCOUT ${E.pips(G.staff.scout.skill, 3)}`); }
     { const free = capacity() - G.roster.length; E.sign(60, 48, free > 0 ? `YOUR CELLS: ${free} FREE` : 'YOUR CELLS ARE FULL', free > 0); }
     // a cart come in from the country, and the dealer's dog under it
-    R(8, 166, 34, 9, '#7a5a34'); R(8, 166, 34, 2, '#94703f'); R(4, 170, 6, 2, '#5e4426'); for (const wx of [14, 34]) { R(wx - 4, 173, 8, 8, '#3a2a1c'); R(wx - 2, 175, 4, 4, '#8a6a3a'); R(wx - 1, 176, 2, 2, '#3a2a1c'); }
-    for (let q = 0; q < 3; q++) E.sack(16 + q * 9, 166, q % 2 ? '#c9b48a' : '#b8a070');
+    E.stands(181, { deep: 8 }); R(8, 166, 34, 9, '#7a5a34'); R(8, 166, 34, 2, '#94703f'); R(4, 170, 6, 2, '#5e4426'); for (const wx of [14, 34]) { R(wx - 4, 173, 8, 8, '#3a2a1c'); R(wx - 2, 175, 4, 4, '#8a6a3a'); R(wx - 1, 176, 2, 2, '#3a2a1c'); }
+    for (let q = 0; q < 3; q++) E.sack(16 + q * 9, 166, q % 2 ? '#c9b48a' : '#b8a070'); E.stands();
     { const wag = Math.sin(T * 6) > 0 ? 1 : 0; E.stands(185); R(46, 178, 9, 4, '#8a6a4a'); R(54, 176, 4, 4, '#8a6a4a'); R(54, 175, 1, 1, '#5e4426'); R(47, 182, 1, 3, '#5e4426'); R(53, 182, 1, 3, '#5e4426'); R(44, 177 - wag, 2, 1, '#8a6a4a'); E.stands(); }
     E.lamp(104, 110); E.lamp(446, 104);
   } },
@@ -754,7 +773,7 @@ const PLACE_SCENES = {
     R(138, 22, 30, 26, '#241a14'); R(140, 24, 26, 22, E.night > 0.6 ? '#1a2234' : '#9fc4dc'); R(140, 24, 26, 3, E.night > 0.6 ? '#141a28' : '#c4dcea'); for (let x = 146; x < 166; x += 7) R(x, 24, 1, 22, '#3a2a1c'); R(136, 48, 34, 2, '#55402a');
     // the anvil, and the smith at it
     const sw = (T * 1.5) % 1;
-    R(200, 126, 26, 5, '#5a5e64'); R(196, 124, 34, 3, '#7d8288'); R(206, 131, 14, 10, '#44484d'); R(202, 141, 22, 3, '#2e3135');
+    E.stands(144);    R(200, 126, 26, 5, '#5a5e64'); R(196, 124, 34, 3, '#7d8288'); R(206, 131, 14, 10, '#44484d'); R(202, 141, 22, 3, '#2e3135'); E.stands();
     R(208, 121, 12, 3, sw > 0.5 ? '#ffb060' : '#ff8a3a');
     R(196, 124, 2, 3, `rgba(255,170,90,${(0.5 * flick).toFixed(2)})`); R(200, 127, 1, 4, `rgba(255,150,70,${(0.4 * flick).toFixed(2)})`); R(206, 132, 1, 9, `rgba(255,140,60,${(0.3 * flick).toFixed(2)})`);      // the fire on the side of the anvil that faces it
     { const c2 = E.ctx(); c2.globalCompositeOperation = 'lighter'; const hot = sw > 0.5 && sw < 0.7 ? 0.09 : 0.035; for (let q = 0; q < 4; q++) R(206 - q * 3, 120 - q * 2, 16 + q * 6, 5 + q * 3, `rgba(255,140,50,${hot.toFixed(2)})`); c2.globalCompositeOperation = 'source-over'; }      // and the heat of the piece on it, brighter under the hammer
@@ -781,22 +800,22 @@ const PLACE_SCENES = {
     R(132, 110, 22, 16, '#3a3430'); R(132, 110 + pump, 22, 16 - pump, '#6b4526'); R(132, 110 + pump, 22, 2, '#8a6230'); for (let y = 114 + pump; y < 125; y += 3) R(132, y, 22, 1, '#55381e'); R(152, 104 + pump, 2, 7, '#6b4f2c'); R(150, 103 + pump, 6, 2, '#8a6a3a');
     E.P(150, 150, -1, { tunic: '#7a6a4a', hair: '#6a4a2a', skin: '#d9a57c' });
     for (let i = 0; i < 14; i++) R(8 + (i * 7) % 20, 136 - (i % 4), 4, 3, i % 3 ? '#1c1614' : '#2e2a28'); R(6, 138, 26, 3, '#1c1614');
-    R(340, 128, 60, 4, '#6b4f2c'); R(344, 132, 4, 12, '#5e4426'); R(392, 132, 4, 12, '#5e4426'); R(352, 120, 10, 8, '#b98a34'); R(352, 120, 10, 2, '#dcae48'); R(354, 124, 6, 2, '#1c1310'); R(370, 124, 16, 2, '#c1c7cc'); R(368, 123, 3, 4, '#6b4526');
+    E.stands(144);    R(340, 128, 60, 4, '#6b4f2c'); R(344, 132, 4, 12, '#5e4426'); R(392, 132, 4, 12, '#5e4426'); R(352, 120, 10, 8, '#b98a34'); R(352, 120, 10, 2, '#dcae48'); R(354, 124, 6, 2, '#1c1310'); R(370, 124, 16, 2, '#c1c7cc'); R(368, 123, 3, 4, '#6b4526'); E.stands();
     const spare = Math.min(8, G.armoury.length);
-    R(488, 126, 60, 18, '#7a5a34'); R(488, 126, 60, 2, '#94703f'); for (let x = 494; x < 548; x += 8) R(x, 128, 1, 16, '#5e4426');
+    E.stands(144);    R(488, 126, 60, 18, '#7a5a34'); R(488, 126, 60, 2, '#94703f'); for (let x = 494; x < 548; x += 8) R(x, 128, 1, 16, '#5e4426'); E.stands();
     for (let i = 0; i < spare; i++) { R(494 + i * 6, 116 - (i % 2) * 3, 2, 10, i % 3 ? '#c1c7cc' : '#b98a34'); R(493 + i * 6, 125 - (i % 2) * 3, 4, 1, '#6b4526'); }
     if (spare) E.sign(518, 140, `YOUR RACKS: ${G.armoury.length}`);      // (its name on the front of it, under the pieces and not over them)
     { const c = E.ctx(); c.save(); c.beginPath(); c.rect(0, 140, 590, 50); c.clip(); c.translate(124, 140); c.scale(1, 0.22); sceneGlow(c, 0, 0, 200, '255,150,60', 0.3 * flick); c.restore(); }      // firelight across the floor, moving as the fire moves: brightest at the foot of the hearth, and dying away along the boards and toward the front of them
     // beams, posts and what hangs from them
-    R(0, 0, 590, 6, '#241a14'); R(0, 6, 590, 1, '#3a2a1c'); E.at(140, () => { for (const x of [182, 288]) { R(x, 6, 5, 134, '#3a2a1c'); R(x, 6, 1, 134, '#55402a'); R(x - 4, 6, 13, 4, '#3a2a1c'); } });      // (the posts behind whoever is at work in front of them)
+    R(0, 0, 590, 6, '#241a14'); R(0, 6, 590, 1, '#3a2a1c'); for (const x of [182, 288]) E.at(140, () => { R(x, 6, 5, 134, '#3a2a1c'); R(x, 6, 1, 134, '#55402a'); R(x - 4, 6, 13, 4, '#3a2a1c'); });      // (the posts behind whoever is at work in front of them)
     for (let i = 0; i < 3; i++) { const hx = 204 + i * 26, hy = 62 + (i % 2) * 6; R(hx, hy, 2, 9, '#7d8288'); R(hx + 8, hy, 2, 9, '#7d8288'); R(hx, hy, 10, 2, '#8d9094'); R(hx + 4, hy - 4, 2, 4, '#6b4f2c'); }      // horseshoes
     R(236, 6, 1, 26, '#55504a'); R(232, 32, 9, 5, '#b98a34'); R(233, 31, 7, 1, '#dcae48'); E.lamp(236, 33);
     E.sign(76, 22, `THE FORGE ${E.pips(lv, 4)}`, lv >= 4);
     // the grindstone, turning: where fittings are put on
     { const a = T * 5, gx = 440, gy = 138;
-      R(gx - 12, gy + 6, 24, 3, '#5e4426'); R(gx - 10, gy - 4, 3, 12, '#6b4f2c'); R(gx + 7, gy - 4, 3, 12, '#6b4f2c');
+      E.stands(147); R(gx - 12, gy + 6, 24, 3, '#5e4426'); R(gx - 10, gy - 4, 3, 12, '#6b4f2c'); R(gx + 7, gy - 4, 3, 12, '#6b4f2c');
       R(gx - 7, gy - 10, 14, 14, '#8d9094'); R(gx - 5, gy - 12, 10, 18, '#8d9094'); R(gx - 9, gy - 8, 18, 10, '#8d9094'); R(gx - 5, gy - 8, 10, 10, '#a3a6aa'); R(gx - 1, gy - 4, 2, 2, '#3a2a1c');
-      R(gx + Math.round(Math.cos(a) * 6), gy - 3 + Math.round(Math.sin(a) * 6), 2, 2, '#6f7478');
+      R(gx + Math.round(Math.cos(a) * 6), gy - 3 + Math.round(Math.sin(a) * 6), 2, 2, '#6f7478'); E.stands();
       if (lv >= 1 || G.staff.faber) for (let i = 0; i < 7; i++) { const p = ((T * 2.4 + i / 7) % 1); R(gx + 7 + p * (10 + (i % 3) * 5), gy - 11 - p * (6 + (i % 4) * 3) + p * p * 14, 1, 1, p < 0.5 ? '#ffe9a0' : '#ff9a4a'); } }      // sparks thrown off it, falling as they go
     // your own armourer, at the bench, if you keep one
     if (G.staff.faber) {
@@ -810,7 +829,7 @@ const PLACE_SCENES = {
     if (G.smith.order) { R(268, 106, 16, 3, '#6b4f2c'); R(274, 109, 4, 15, '#5e4426'); R(266, 96, 20, 10, '#a8261c'); R(266, 96, 20, 2, '#d0463a'); R(268, 106, 3, 3, '#a8261c'); R(281, 106, 3, 4, '#a8261c'); E.sign(258, 91, 'YOUR COMMISSION', true); }      // (its name over it, and clear of the board)
     // ingots stacked by the wall, and a barrel of quenching oil
     for (let i = 0; i < 3 + lv * 2; i++) R(300 + (i % 4) * 9 + (Math.floor(i / 4) % 2) * 4, 136 - Math.floor(i / 4) * 4, 8, 3, i % 3 ? '#8d9094' : '#b98a34');
-    E.barrel(468, 144); E.barrel(480, 146);
+    E.stands(146); E.barrel(468, 144); E.barrel(480, 146); E.stands();
     E.lamp(280, 76);
     // on the floor nearer you, by the fire: the coal heap with its shovel, and the long trough the big pieces are quenched in
     E.at(180, () => { for (let dy = 0; dy < 12; dy++) { const w = 6 + dy * 2; R(40 - w, 167 + dy, w * 2, 1, dy % 3 ? '#1c1614' : '#241d1a'); } for (let i = 0; i < 16; i++) R(20 + (i * 11) % 40, 169 + (i * 5) % 9, 3, 2, i % 4 === 0 ? '#5a534e' : i % 2 ? '#3a3532' : '#4a4440'); for (let dy = 0; dy < 12; dy += 2) R(40 + 5 + dy * 2, 167 + dy, 2, 1, 'rgba(255,150,70,.35)');      // (lumps that catch the light, and the fire along the side of it that faces the hearth)
@@ -1065,8 +1084,8 @@ const PLACE_SCENES = {
       R(294, 44, 2, 12, '#8a6230'); R(288, 38, 14, 6, '#e8b545'); R(284, 40, 4, 3, '#e8b545'); R(302, 40, 4, 3, '#e8b545'); R(293, 35, 4, 3, '#e8b545'); E.sign(295, Math.max(23, top - 32), 'THE EMPEROR SUMMONS YOU', true); }
     // the champion, in stone on his plinth; gilded if he is yours
     { const holder = typeof titleHolder === 'function' ? titleHolder() : null, yours = holder && G.title.house === null;
-      R(166, 150, 64, 2, 'rgba(0,0,0,.2)'); R(168, 138, 60, 12, '#b8ab94'); R(166, 136, 64, 3, '#d8cdb6'); R(166, 149, 64, 2, '#a39a84'); R(188, 126, 20, 10, '#b8ab94'); R(186, 124, 24, 3, '#d8cdb6');
-      if (holder) { const c = yours ? '#e8b545' : '#d8d2c0'; E.P(198, 124, 1, { tunic: c, skin: c, hair: yours ? '#b6832c' : '#c9c2ae', item: 'sword' }); E.wreath(198, 90, yours ? '#fff0b0' : '#5d7f3f'); }
+      E.stands(151, { deep: 25 });      R(166, 150, 64, 2, 'rgba(0,0,0,.2)'); R(168, 138, 60, 12, '#b8ab94'); R(166, 136, 64, 3, '#d8cdb6'); R(166, 149, 64, 2, '#a39a84'); R(188, 126, 20, 10, '#b8ab94'); R(186, 124, 24, 3, '#d8cdb6'); E.stands();      // (it stands against the wall: there is no going behind it)
+      if (holder) { const c = yours ? '#e8b545' : '#d8d2c0'; E.at(151, () => E.P(198, 124, 1, { tunic: c, skin: c, hair: yours ? '#b6832c' : '#c9c2ae', item: 'sword' })); E.wreath(198, 90, yours ? '#fff0b0' : '#5d7f3f'); }
       else { R(194, 122, 8, 2, '#a39a84'); R(193, 123, 2, 1, '#8f866f'); }      // (nobody on it yet: only the sockets his feet will stand in)
       E.sign(198, 148, holder ? holder.name.toUpperCase() : t >= 1 ? 'THE TITLE IS EMPTY' : 'NO CHAMPION', !!yours); }
     // the bookmakers' stall, against the wall: the board with the odds chalked on it, under an awning on two posts, and the
@@ -1076,13 +1095,14 @@ const PLACE_SCENES = {
     if (shut) { R(120, 85, 48, 3, '#c9c2ae'); R(120, 87, 48, 1, '#a39a84'); }      // (the awning rolled up while there is no book)
     else { for (let i = 0; i < 8; i++) { R(120 + i * 6, 85, 6, 6, i % 2 ? '#f1ead8' : '#3f7a4a'); R(121 + i * 6, 91, 4, 1, i % 2 ? '#d8cfb8' : '#2f5a38'); } R(120, 85, 48, 1, 'rgba(255,255,255,.25)'); R(124, 92, 42, 2, 'rgba(0,0,0,.25)'); E.P(156, 128, -1, { tunic: '#4a6a8a', hair: '#2a1c14', item: 'scroll' }); }
     E.at(133, () => { R(120, 131, 48, 2, 'rgba(0,0,0,.2)'); R(122, 122, 44, 10, '#7a5a34'); R(121, 121, 46, 2, '#94703f'); for (let i = 1; i < 6; i++) R(122 + i * 7, 123, 1, 9, '#5e4426');
-      if (!shut) { R(126, 119, 2, 2, '#e8b545'); R(129, 118, 2, 3, '#e8b545'); R(132, 120, 2, 1, '#e8b545'); R(129, 118, 2, 1, '#fff0b0'); R(137, 115, 9, 6, '#4a3520'); R(137, 115, 9, 1, '#8d9094'); R(137, 120, 9, 1, '#8d9094'); R(139, 115, 1, 6, '#3a3a40'); R(143, 115, 1, 6, '#3a3a40'); R(141, 117, 1, 2, '#e8b545'); } });
+      if (!shut) { R(126, 119, 2, 2, '#e8b545'); R(129, 118, 2, 3, '#e8b545'); R(132, 120, 2, 1, '#e8b545'); R(129, 118, 2, 1, '#fff0b0'); R(137, 115, 9, 6, '#4a3520'); R(137, 115, 9, 1, '#8d9094'); R(137, 120, 9, 1, '#8d9094'); R(139, 115, 1, 6, '#3a3a40'); R(143, 115, 1, 6, '#3a3a40'); R(141, 117, 1, 2, '#e8b545'); } }, { deep: 8 });      // (the booth is shut behind its counter, to the wall)
     R(124, 92, 1, 3, '#3a342e'); if (!shut) { E.lamp(124, 97, 124); if (E.night > 0.5) E.glow(144, 108, 16); }
     E.sign(144, 82, shut ? 'NO BOOK TILL IT OPENS' : (G.streak || 0) >= 2 ? `WAGERS - ${G.streak} WON RUNNING` : 'WAGERS', !shut && (G.streak || 0) >= 2);
     // the festival crowns the house has won, hung on a rail by the wall
     { const n = typeof trophies === 'function' ? trophies() : 0;
-      R(500, 132, 2, 26, '#5e4426'); R(572, 132, 2, 26, '#5e4426'); R(498, 130, 78, 3, '#6b4f2c');
+      E.stands(158); R(500, 132, 2, 26, '#5e4426'); R(572, 132, 2, 26, '#5e4426'); R(498, 130, 78, 3, '#6b4f2c');
       for (let i = 0; i < Math.min(8, n); i++) E.wreath(508 + i * 9, 146 + (i % 2) * 2, i % 2 ? '#5d7f3f' : '#6f8f48');
+      E.stands();
       E.sign(537, 135, n ? `FESTIVAL CROWNS: ${n}` : 'NO CROWNS YET', n > 0); }
     // what the heralds are crying
     if (G.festival && G.festival.day >= G.day && G.festival.day - G.day <= 5) { const left = G.festival.day - G.day, F = FESTIVALS[left === 0 && G.festival.shown ? G.festival.shown : G.festival.type];
@@ -1187,7 +1207,7 @@ const PLACE_SCENES = {
     if (E.night > 0.4) { E.at(125, () => E.flame(112, 115, 2)); E.glow(112, 113, 11); }
     // the clerk's station: a desk under an awning on two posts, with his counting frame, his ink and a pile of tablets on it,
     // a rack of rolls behind him and the strongbox the pay comes out of at the end of it
-    R(424, 150, 80, 2, 'rgba(0,0,0,.16)'); R(426, 106, 2, 46, '#5e4426'); R(498, 106, 2, 46, '#5e4426');
+    R(424, 150, 80, 2, 'rgba(0,0,0,.16)'); E.stands(152); R(426, 106, 2, 46, '#5e4426'); E.stands(152); R(498, 106, 2, 46, '#5e4426'); E.stands();
     for (let i = 0; i < 13; i++) { R(424 + i * 6, 104, 6, 6, i % 2 ? '#f1ead8' : '#4a6a8a'); R(425 + i * 6, 110, 4, 1, i % 2 ? '#d8cfb8' : '#3a5068'); } R(424, 104, 78, 1, 'rgba(255,255,255,.25)');
     E.at(147, () => { R(472, 116, 18, 31, '#4a3520'); for (let q = 0; q < 3; q++) for (let p = 0; p < 3; p++) { R(473 + p * 6, 117 + q * 9, 4, 8, '#2a2018'); if ((p + q * 2) % 3) { R(474 + p * 6, 120 + q * 9, 3, 3, '#e8dcc0'); R(475 + p * 6, 121 + q * 9, 1, 1, '#a02d22'); } } });
     E.P(456, 150, -1, { tunic: '#e8dcc0', hair: '#8a8a8a', item: 'scroll' });
@@ -1201,11 +1221,11 @@ const PLACE_SCENES = {
     if (E.night < 0.5) {
       for (let i = 0; i < Math.min(3, 1 + offers.length); i++) E.P(420 - i * 11, 152 + (i % 2) * 3, 1, Object.assign(townsman(i + 24), { item: i === 1 ? 'sack' : i === 2 ? 'staff' : null }));
       if (offers.length) { E.P(238, 148, 1, Object.assign(townsman(27), { face: 'up', hood: false })); if (offers.length > 2) E.P(304, 146, -1, Object.assign(townsman(28), { face: 'up', hood: false })); }
-      E.P(72, 168, -1, { tunic: '#8a6a4a', hair: '#2a1c14', item: 'sack' }); R(78, 166, 9, 6, '#b89a66'); R(78, 166, 9, 1, '#d0b47e'); R(84, 163, 8, 5, '#a88a58'); R(84, 163, 8, 1, '#c4a670'); R(77, 172, 16, 1, 'rgba(0,0,0,.18)');
+      E.P(72, 168, -1, { tunic: '#8a6a4a', hair: '#2a1c14', item: 'sack' }); E.stands(172); R(78, 166, 9, 6, '#b89a66'); R(78, 166, 9, 1, '#d0b47e'); R(84, 163, 8, 5, '#a88a58'); R(84, 163, 8, 1, '#c4a670'); R(77, 172, 16, 1, 'rgba(0,0,0,.18)'); E.stands();
       E.P(379, 126, 1, { tunic: '#6b4a3a', hair: '#2a1c14', skin: TOWN_SKINS[2], item: 'sword' }); E.P(390, 128, -1, { tunic: '#5a6a4a', hair: '#8a5a2a', skin: TOWN_SKINS[0], item: 'staff' });
       E.at(171, () => { R(203, 164, 16, 7, '#c9c2ae'); R(202, 163, 18, 2, '#d8d2c0'); R(203, 170, 16, 1, '#a39a84'); R(202, 171, 18, 1, 'rgba(0,0,0,.18)'); }); E.P(211, 164, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }
     // men of yours already out on a job: their packs by the road
-    (G.jobs || []).slice(0, 4).forEach((J, i) => { R(520 + i * 14, 160, 9, 8, '#8a6a3a'); R(520 + i * 14, 160, 9, 2, '#a8834a'); R(523 + i * 14, 156, 3, 4, '#c23b2e'); });
+    (G.jobs || []).slice(0, 4).forEach((J, i) => { E.stands(168); R(520 + i * 14, 160, 9, 8, '#8a6a3a'); R(520 + i * 14, 160, 9, 2, '#a8834a'); R(523 + i * 14, 156, 3, 4, '#c23b2e'); E.stands(); });
     for (let i = 0; i < 4; i++) E.walker(i, 164 + (i % 2) * 10, i % 2 ? -12 : 15, townsman(i + 1));
     E.shade(30, 120, 530);
     // each patron's colours hang in the colonnade, bright or faded as his favour stands
@@ -1216,6 +1236,7 @@ const PLACE_SCENES = {
     });
     for (let i = 0; i < 5; i++) { const px = 120 + i * 78, on = Math.min(px, 542 - px) - 166, py = on < 0 ? 28 : 26 - Math.min(9, Math.floor(on / 10)) * 2; R(px, py, 3, 2, i % 2 ? '#8f97a0' : '#c9d1d9'); R(px + 2, py - 1, 1, 1, '#6f7780'); }      // pigeons along the roof, and up the slope of the gable
     // the fountain
+    E.stands(172, { deep: 14 });      // (the basin goes back along the ground as far as its rim)
     R(128, 172, 60, 1, 'rgba(0,0,0,.18)'); R(130, 169, 56, 3, '#a39a84'); R(130, 169, 56, 1, '#c9c2ae');      // (the step round it)
     R(136, 160, 44, 10, '#b8ab94'); R(136, 160, 2, 10, '#cfc4ad'); R(176, 160, 4, 10, '#9c907a'); R(136, 167, 44, 1, 'rgba(0,0,0,.14)'); R(134, 158, 48, 3, '#d8cdb6'); R(134, 158, 48, 1, '#f0ebde'); R(139, 161, 38, 5, '#4f8fb8'); R(139, 161, 38, 1, '#3f7aa0');
     R(138, 168, 5, 1, '#6f8a4a'); R(171, 167, 3, 2, '#6f8a4a'); R(156, 146, 4, 14, '#c9c2ae'); R(156, 146, 1, 14, '#e0dacb'); R(150, 144, 16, 2, '#d8d2c0'); R(150, 144, 16, 1, '#f0ebde'); R(152, 146, 12, 2, '#b8ab94');      // (moss on the basin; and the bowl on its stem)
@@ -1226,13 +1247,14 @@ const PLACE_SCENES = {
       for (let i = 0; i < 6; i++) { const q = (T * 1.4 + i / 6) % 1; R(157 + Math.round((i % 2 ? 1 : -1) * q * 9 + q * fb * 9), 144 - Math.round(Math.sin(q * Math.PI) * 7 * (1 - 0.3 * fb)), 1, 2, '#d6ecf8'); } for (let i = 0; i < 3; i++) R(142 + ((i * 13 + Math.floor(T * 6)) % 30), 163, 4, 1, '#d6ecf8');
       if (E.wx.rain > 0.1) { for (let i = 0; i < 3; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(145 + i * 12 - rp * 3), 162 + (i % 2) * 2, Math.round(2 + rp * 6), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }
     if (E.season !== 3) { for (const fx of [150, 165]) for (let q = 0; q < 3; q++) R(fx, 146 + ((Math.floor(T * 9) + q * 5 + fx) % 14), 1, 2, '#d6ecf8'); if (Math.sin(T * 2.1) > 0.3) R(147, 164, 1, 1, '#e8b545'); if (Math.sin(T * 1.3 + 2) > 0.5) R(169, 163, 1, 1, '#e8b545'); }      // the water falling from the lip of the bowl, and a coin or two that somebody has thrown in
+    E.stands();
     if (E.night < 0.5 && E.wx.rain < 0.3) { E.P(127, 171, 1, Object.assign(townsman(31), { item: 'jar' })); if (E.season !== 3) { R(176, 155, 3, 2, '#8f97a0'); R(175, 154 + (Math.sin(T * 2) > 0 ? 1 : 0), 2, 1, '#6f7780'); } }      // somebody come for water, and a pigeon drinking at the rim
     // a rail at the corner of the square, where the carriers tie up their mules (your own stables are in the yard of the school)
-    R(14, 150, 2, 14, '#5e4426'); R(58, 150, 2, 14, '#5e4426'); R(12, 152, 50, 2, '#7a5a34'); E.mule(30, 166, 1);
+    E.stands(164); R(14, 150, 2, 14, '#5e4426'); R(58, 150, 2, 14, '#5e4426'); R(12, 152, 50, 2, '#7a5a34'); E.stands(); E.mule(30, 166, 1);
     // the name the school has for work, on a board along the head of the awning of the clerk who keeps it
     { const rep = workRep(); E.sign(463, 102, `YOUR NAME FOR WORK: ${workWord(rep).toUpperCase()}`, rep >= 35); }
     if ((G.jobs || []).length) E.sign(546, 150, `${G.jobs.length} OF YOUR OUTINGS AWAY`);
-    R(572, 150, 8, 18, '#c9c2ae'); R(570, 148, 12, 3, '#d8d2c0'); R(574, 154, 4, 1, '#8a8478'); R(574, 158, 4, 1, '#8a8478');      // the milestone on the east road
+    E.stands(168);    R(572, 150, 8, 18, '#c9c2ae'); R(570, 148, 12, 3, '#d8d2c0'); R(574, 154, 4, 1, '#8a8478'); R(574, 158, 4, 1, '#8a8478'); E.stands();      // the milestone on the east road
     // its light after dark: the two lamps of the board, one on a bracket at each end of the walk and one hung under the
     // clerk's awning, each with what it throws on the stone under it; and lamplight through the slats of the shutter
     // over the bench, under the magistrate's door and down the stair
@@ -1253,7 +1275,7 @@ const PLACE_SCENES = {
     for (let i = 0; i < 9; i++) R(196 + i * 11, 44 - (i + 1) * 3, 198 - i * 22, 3, i % 2 ? '#e8e2d2' : '#ddd6c4');      // the pediment
     // the fires: the Magistrate's, the goddess's own on the altar, and the Guild's
     const fire = (x, col, f, name) => {
-      R(x - 8, 126, 16, 20, '#b8ab94'); R(x - 10, 124, 20, 3, '#d8cdb6'); R(x - 7, 118, 14, 6, '#5a4a3e'); R(x - 9, 116, 18, 3, '#7a6a5a');
+      E.stands(146);      R(x - 8, 126, 16, 20, '#b8ab94'); R(x - 10, 124, 20, 3, '#d8cdb6'); R(x - 7, 118, 14, 6, '#5a4a3e'); R(x - 9, 116, 18, 3, '#7a6a5a'); E.stands();
       E.flame(x, 117, 4 + Math.round(f / 6), col);
       E.sign(x, 160, `${name} ${Math.round(f)}`, f >= 60);
     };
@@ -1274,10 +1296,11 @@ const PLACE_SCENES = {
     for (const [x, h] of [[142, 46], [448, 46], [128, 34], [462, 34]]) E.cypress(x, 124, h);
     // your own shrine, to the right of the steps: a stone, an altar, the goddess, a roof over her
     { const sh = G.fac.shrine || 0, x = 446;
-      R(x - 12, 140, 24, 4, '#b8ab94'); R(x - 12, 140, 24, 1, '#d8cdb6');
+      E.stands(144); R(x - 12, 140, 24, 4, '#b8ab94'); R(x - 12, 140, 24, 1, '#d8cdb6');
       if (sh >= 1) { R(x - 7, 126, 14, 14, '#d8d2c0'); R(x - 9, 124, 18, 3, '#e8e2d2'); R(x - 9, 137, 18, 3, '#c9c2ae'); E.flame(x, 124, 3 + sh, '#f0e0a0'); }
-      if (sh >= 2) { R(x + 12, 116, 10, 24, '#c9c2ae'); R(x + 10, 114, 14, 3, '#d8d2c0'); E.P(x + 17, 114, -1, { tunic: '#e8e2d2', skin: '#e8e2d2', hair: '#c9c2ae' }); R(x + 9, 92, 4, 8, '#e8e2d2'); R(x + 22, 92, 4, 8, '#e8e2d2'); }      // Nemesis, winged
+      if (sh >= 2) { R(x + 12, 116, 10, 24, '#c9c2ae'); R(x + 10, 114, 14, 3, '#d8d2c0'); E.at(144, () => E.P(x + 17, 114, -1, { tunic: '#e8e2d2', skin: '#e8e2d2', hair: '#c9c2ae' })); R(x + 9, 92, 4, 8, '#e8e2d2'); R(x + 22, 92, 4, 8, '#e8e2d2'); }      // Nemesis, winged
       if (sh >= 3) { E.column(x - 16, 100, 40); E.column(x + 27, 100, 40); R(x - 20, 92, 58, 5, '#d8d2c0'); for (let q = 0; q < 4; q++) R(x - 16 + q * 7, 92 - (q + 1) * 3, 50 - q * 14, 3, q % 2 ? '#e8e2d2' : '#ddd6c4'); R(x - 20, 95, 58, 2, '#e8b545'); }
+      E.stands();
       E.sign(x + 6, 176, `YOUR SHRINE ${E.pips(sh, 3)}`, sh >= 3); }
     // what is being asked of you, and what has been granted
     if (G.request && !G.request.done) { const k = G.request.patron, hx = k === 'magistrate' ? 124 : k === 'guild' ? 546 : 330, c = k === 'magistrate' ? '#7a2a8a' : k === 'guild' ? '#c9a21e' : '#f1ead8';
@@ -1326,13 +1349,13 @@ const PLACE_SCENES = {
     for (const x of [250, 360, 470]) { R(x, 8, 1, 14, '#3a2a1c'); R(x - 3, 22, 7, 4, '#b98a34'); R(x - 2, 21, 5, 1, '#dcae48'); E.flame(x, 22, 4); }      // lamps hung from the beams
     R(176, 84, 14, 9, '#7a5a34'); R(178, 80, 10, 5, '#6b4526'); R(176, 86, 3, 2, '#f2ecd8'); R(187, 86, 3, 2, '#f2ecd8'); R(181, 83, 1, 1, '#1c1310'); R(185, 83, 1, 1, '#1c1310');      // a boar's head over the bar
     const cy = 176 + Math.round(Math.sin(T * 0.6));                                                                // the tavern cat
-    R(196, cy - 3, 9, 3, '#3a3a3a'); R(204, cy - 5, 4, 4, '#3a3a3a'); R(204, cy - 6, 1, 1, '#3a3a3a'); R(207, cy - 6, 1, 1, '#3a3a3a'); R(193, cy - 4 - (Math.sin(T * 2) > 0 ? 1 : 0), 3, 1, '#3a3a3a'); R(206, cy - 4, 1, 1, '#e8c84a');
-    R(152, 150, 10, 2, '#6b4f2c'); R(155, 152, 2, 12, '#5e4426'); R(174, 150, 10, 2, '#6b4f2c'); R(177, 152, 2, 12, '#5e4426');      // stools at the bar
+    E.stands(cy, { open: true }); R(196, cy - 3, 9, 3, '#3a3a3a'); R(204, cy - 5, 4, 4, '#3a3a3a'); R(204, cy - 6, 1, 1, '#3a3a3a'); R(207, cy - 6, 1, 1, '#3a3a3a'); R(193, cy - 4 - (Math.sin(T * 2) > 0 ? 1 : 0), 3, 1, '#3a3a3a'); R(206, cy - 4, 1, 1, '#e8c84a'); E.stands();
+    E.stands(164); R(152, 150, 10, 2, '#6b4f2c'); R(155, 152, 2, 12, '#5e4426'); E.stands(164); R(174, 150, 10, 2, '#6b4f2c'); R(177, 152, 2, 12, '#5e4426'); E.stands();      // stools at the bar
     E.sign(88, 24, 'THE CROSSED SWORDS');
     R(64, 28, 1, 12, '#c1c7cc'); R(112, 28, 1, 12, '#c1c7cc');
     // crossed swords over the hearth, barrels by the bar, and the girl who carries the wine
     for (let k = 0; k < 12; k++) { R(548 + k * 2, 62 + k * 2, 2, 2, '#c1c7cc'); R(572 - k * 2, 62 + k * 2, 2, 2, '#c1c7cc'); } R(546, 60, 4, 4, '#8a6230'); R(572, 60, 4, 4, '#8a6230');
-    E.barrel(24, 176); E.barrel(38, 178); E.barrel(31, 164);
+    E.stands(178); E.barrel(24, 176); E.barrel(38, 178); E.barrel(31, 164); E.stands();      // (two on the floor and one on top of them: one thing, with the foot of the nearer)
     E.walker(2, 182, 11, { tunic: '#b06a8a', hair: '#3a2a1c', skin: '#d9a57c', apron: '#e8dcc0', item: 'pot', long: true });
     // the talk of the town, pinned up by the door
     { const news = Math.min(6, (G.rivalNews || []).length);
@@ -1355,7 +1378,7 @@ const PLACE_SCENES = {
         R(100, 148 - lift, 4, 4, '#c9c2ae'); R(114, 149, 4, 4, '#c9c2ae'); E.sign(109, 184, 'YOUR MEN, AT LIBERTY', true); } }
     // a game of dice in the corner
     yardHits.push({ x0: 132, y0: 150, x1: 200, y1: 192, tavern: 'dice' });
-    R(150, 172, 30, 3, '#8a6a3a'); R(153, 175, 3, 10, '#5e4426'); R(174, 175, 3, 10, '#5e4426'); { const roll = Math.floor(T * 1.5) % 3; R(160 + roll * 3, 169, 3, 3, '#f1ead8'); R(168 - roll, 169, 3, 3, '#f1ead8'); R(161 + roll * 3, 170, 1, 1, '#1c1310'); }
+    E.stands(185); R(150, 172, 30, 3, '#8a6a3a'); R(153, 175, 3, 10, '#5e4426'); R(174, 175, 3, 10, '#5e4426'); { const roll = Math.floor(T * 1.5) % 3; R(160 + roll * 3, 169, 3, 3, '#f1ead8'); R(168 - roll, 169, 3, 3, '#f1ead8'); R(161 + roll * 3, 170, 1, 1, '#1c1310'); } E.stands();
     E.P(142, 186, 1, townsman(4)); E.P(190, 186, -1, townsman(7));
     E.lamp(176, 70); E.lamp(400, 100);
   } },
@@ -1377,12 +1400,12 @@ const PLACE_SCENES = {
     for (const x of [238, 346]) E.column(x, 73, 47);      // the two columns of the porch: they carry the beam the balcony stands on (below)
     R(233, 66, 125, 3, '#ddd2b6'); R(233, 66, 125, 1, '#f4ecd8'); R(233, 69, 125, 1, 'rgba(0,0,0,.18)');
     E.paving(124, '#d8c9a8', '#c4b490');
-    R(250, 150, 90, 18, '#b8ab94');
+    E.shut(250, 150, 340, 168); R(250, 150, 90, 18, '#b8ab94');
     if (sceneSeason() === 3) { R(254, 153, 82, 12, '#c6d9e6'); R(254, 153, 82, 1, '#eef5f9'); R(262, 157, 22, 1, '#a9c3d6'); R(283, 158, 9, 1, '#a9c3d6'); R(306, 161, 18, 1, '#a9c3d6'); R(296, 155, 12, 1, '#f6fafc'); R(270, 162, 9, 1, '#f6fafc'); }      // in winter it is frozen over, as the town's pond is: grey ice, a crack or two, and where the light lies on it
     else { R(254, 153, 82, 12, '#4f8fb8'); for (let i = 0; i < 4; i++) R(260 + ((i * 23 + Math.floor(T * 6)) % 70), 156 + (i % 2) * 4, 5, 1, '#d6ecf8'); if (E.wx.rain > 0.1) { for (let i = 0; i < 5; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(262 + i * 16 - rp * 4), 155 + (i * 3) % 8, Math.round(2 + rp * 8), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }        // the pool in the court
-    for (const x of [70, 150, 440, 520]) { R(x - 8, 132, 16, 8, '#7a5a34');      // the shrubs in their tubs turn with the year: in flower in spring and summer, rust in autumn, bare twigs in winter
+    for (const x of [70, 150, 440, 520]) { E.stands(140); R(x - 8, 132, 16, 8, '#7a5a34');      // the shrubs in their tubs turn with the year: in flower in spring and summer, rust in autumn, bare twigs in winter
       if (E.season === 3) { R(x - 1, 121, 1, 11, '#6b4f2c'); R(x - 4, 124, 3, 1, '#6b4f2c'); R(x - 5, 122, 1, 2, '#6b4f2c'); R(x, 126, 4, 1, '#6b4f2c'); R(x + 4, 123, 1, 3, '#6b4f2c'); R(x + 1, 122, 2, 1, '#7a5f3a'); R(x - 3, 128, 2, 1, '#7a5f3a'); }
-      else { R(x - 7, 124, 14, 9, seasonHex('#5d7f3f', E.season)); R(x - 4, 120, 8, 5, seasonHex('#6f8f48', E.season)); if (E.season < 2) R(x - 2, 122, 2, 2, '#e8a0a0'); } }
+      else { R(x - 7, 124, 14, 9, seasonHex('#5d7f3f', E.season)); R(x - 4, 120, 8, 5, seasonHex('#6f8f48', E.season)); if (E.season < 2) R(x - 2, 122, 2, 2, '#e8a0a0'); } E.stands(); }
     // the household: whoever you have taken on, each at his work
     let n = 0;
     const post = (role, x, o, word) => { if (!st[role]) return; const k = n++; E.P(x, 150 + (k % 2) * 6, x < 295 ? 1 : -1, o); E.sign(x, k % 2 ? 185 : 174, `${word} ${E.pips(st[role].skill, 3)}`, st[role].skill >= 3); };
@@ -1407,20 +1430,22 @@ const PLACE_SCENES = {
     R(233, 63, 125, 3, '#8a6a3a'); for (let x = 235; x < 357; x += 6) R(x, 60, 1, 3, '#6b4f2c'); R(233, 59, 125, 1, '#a8834a');      // (the balcony: from column to column, on the beam they carry)
     // those looking for a place wait along the wall
     { const seek = (G.hires || []).filter(h => h.role !== 'faber' && h.role !== 'doctore').length;
-      R(108, 122, 60, 3, '#7a5a34'); R(112, 125, 2, 5, '#5e4426'); R(162, 125, 2, 5, '#5e4426');
+      E.stands(127); R(108, 122, 60, 3, '#7a5a34'); R(112, 125, 2, 5, '#5e4426'); R(162, 125, 2, 5, '#5e4426'); E.stands();      // (its foot is said a little behind its legs: whoever waits there stands before it)
       for (let i = 0; i < Math.min(4, seek); i++) E.P(118 + i * 14, 128, 1, townsman(i + 3));
       E.sign(138, 104, seek ? `${seek} SEEKING A PLACE` : 'THE HALL IS EMPTY', seek > 0); }
     // the granary at the corner: sacks, then a store on its staddles, then a garden, then a pig
     { const gl = G.fac.stores || 0, x = 546;
       if (!gl) { E.stands(150); for (let q = 0; q < 2; q++) E.sack(x + 8 + q * 10, 150); E.stands(); }
       else {
+        E.stands(152, { deep: 26 });      // (it stands against the wall: there is no going behind it)
         for (const px of [x + 2, x + 16, x + 30]) { R(px, 146, 3, 6, '#8f8a84'); R(px - 1, 144, 5, 2, '#b5aa94'); }
         R(x - 2, 124, 40, 21, '#c9a66a'); R(x - 2, 124, 40, 2, '#dcc08a'); for (let q = 0; q < 6; q++) R(x + 2 + q * 6, 126, 1, 19, '#a8864e'); R(x + 13, 130, 10, 15, '#5e4426');
         if (gl >= 3) E.tiles(x - 6, 114, 48, 10); else { R(x - 6, 116, 48, 8, '#b89a5a'); R(x - 6, 116, 48, 1, '#d0b46e'); for (let q = 0; q < 48; q += 5) R(x - 6 + q, 116, 1, 8, '#9a7e44'); }
-        for (let q = 0; q < gl; q++) E.sack(x - 8 - q * 8, 152);
+        E.stands(152); for (let q = 0; q < gl; q++) E.sack(x - 8 - q * 8, 152); E.stands();
       }
+      if (gl >= 2) E.shut(542, 158, 590, 178);      // (nobody walks on the beds)
       if (gl >= 2) for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) { R(x - 4 + q * 7, 160 + r * 6, 5, 2, '#6b4f2c'); if (E.season === 3) { if ((q + r) % 2) R(x - 2 + q * 7, 159 + r * 6, 1, 1, '#7a745a'); } else R(x - 3 + q * 7, 158 + r * 6, 3, 2, seasonHex((q + r) % 3 ? '#5d7f3f' : '#8ab04a', E.season)); }      // the kitchen garden
-      if (gl >= 3) { const sn = Math.sin(T * 2) > 0.7 ? 1 : 0; R(x - 28, 170, 12, 6, '#e0a8a0'); R(x - 18 , 171 + sn, 5, 4, '#e0a8a0'); R(x - 14, 173 + sn, 2, 2, '#c98880'); R(x - 27, 176, 2, 3, '#c98880'); R(x - 20, 176, 2, 3, '#c98880'); R(x - 29, 169, 1, 2, '#c98880'); }
+      if (gl >= 3) { const sn = Math.sin(T * 2) > 0.7 ? 1 : 0; E.stands(179); R(x - 28, 170, 12, 6, '#e0a8a0'); R(x - 18 , 171 + sn, 5, 4, '#e0a8a0'); R(x - 14, 173 + sn, 2, 2, '#c98880'); R(x - 27, 176, 2, 3, '#c98880'); R(x - 20, 176, 2, 3, '#c98880'); R(x - 29, 169, 1, 2, '#c98880'); E.stands(); }
       E.sign(x + 14, 110, `GRANARY ${E.pips(gl, 3)}`, gl >= 3); }
     E.sign(470, 28, `THE TABLE: ${RATIONS[G.ration].name.toUpperCase()}`);
     if (G.denarii >= 0) { const net = stipend() - upkeep(); E.sign(392, 108, `${net >= 0 ? '+' : ''}${net} A WEEK`, net >= 0); }
@@ -1452,9 +1477,9 @@ const PLACE_SCENES = {
     const seen = typeof wildExplored === 'function' ? wildExplored() : 0;
     for (let i = 0; i < 60; i++) { const mx = 529 + (i * 7) % 46, my = 93 + (i * 11) % 32; if (i / 60 < seen) R(mx, my, 4, 3, i % 3 ? '#7e9a4b' : '#5d7f3f'); }
     R(540, 108, 3, 3, '#a02d22'); E.sign(552, 84, `THE PROVINCE: ${Math.round(seen * 100)}%`);
-    R(420, 148, 12, 5, '#c98a4a'); R(430, 145, 5, 5, '#c98a4a'); R(430, 144, 1, 1, '#c98a4a'); R(434, 144, 1, 1, '#c98a4a'); R(417, 150 - (Math.sin(T * 1.5) > 0.6 ? 1 : 0), 4, 1, '#c98a4a');      // the keeper's cat, asleep in the warm
+    E.stands(153, { open: true });    R(420, 148, 12, 5, '#c98a4a'); R(430, 145, 5, 5, '#c98a4a'); R(430, 144, 1, 1, '#c98a4a'); R(434, 144, 1, 1, '#c98a4a'); R(417, 150 - (Math.sin(T * 1.5) > 0.6 ? 1 : 0), 4, 1, '#c98a4a'); E.stands();      // the keeper's cat, asleep in the warm
     // a rug under the keeper's table, and a column where the shelves end
-    R(412, 160, 112, 12, '#7a2a2a'); R(412, 160, 112, 1, '#e8b545'); R(412, 171, 112, 1, '#e8b545'); for (let x = 418; x < 520; x += 12) R(x, 165, 6, 2, '#c9a21e');
+    E.bare(() => { R(412, 160, 112, 12, '#7a2a2a'); R(412, 160, 112, 1, '#e8b545'); R(412, 171, 112, 1, '#e8b545'); for (let x = 418; x < 520; x += 12) R(x, 165, 6, 2, '#c9a21e'); });
     R(400, 8, 8, 134, '#b5a894'); R(400, 8, 2, 134, '#d0c4b0'); R(397, 6, 14, 4, '#c9bca8'); R(397, 138, 14, 4, '#9a8e7c');
     // the line of the house: a bust for each generation, on top of the shelves
     { const gen = Math.min(5, G.dynasty ? G.dynasty.gen : 1);
@@ -1465,7 +1490,7 @@ const PLACE_SCENES = {
       for (let i = 0; i < Math.min(10, n); i++) E.wreath(530 + (i % 5) * 11, 64 + Math.floor(i / 5) * 9, i % 2 ? '#5d7f3f' : '#6f8f48');
       if (n) E.sign(552, 58, `FESTIVAL CROWNS: ${n}`, true); }
     // the champion's cup, while a man of yours holds the title; and the laurels your men have taken
-    if (typeof titleYours === 'function' && titleYours()) { R(540, 150, 12, 14, '#8a7a66'); R(538, 148, 16, 3, '#a39a84'); R(542, 138, 8, 7, '#e8b545'); R(542, 138, 8, 2, '#fff0b0'); R(545, 145, 2, 3, '#b6832c'); R(540, 139, 2, 4, '#e8b545'); R(550, 139, 2, 4, '#e8b545'); E.sign(546, 176, `THE TITLE: ${G.title.name.toUpperCase()}`, true); }
+    if (typeof titleYours === 'function' && titleYours()) { E.stands(164); R(540, 150, 12, 14, '#8a7a66'); R(538, 148, 16, 3, '#a39a84'); R(542, 138, 8, 7, '#e8b545'); R(542, 138, 8, 2, '#fff0b0'); R(545, 145, 2, 3, '#b6832c'); R(540, 139, 2, 4, '#e8b545'); R(550, 139, 2, 4, '#e8b545'); E.stands(); E.sign(546, 176, `THE TITLE: ${G.title.name.toUpperCase()}`, true); }
     { const mine = (G.laurels || []).filter(x => !x.hid).length; for (let i = 0; i < Math.min(4, mine); i++) E.wreath(424 + i * 10, 96, '#6f8f48'); if (mine) E.sign(440, 110, `${mine} LAUREL${mine === 1 ? '' : 'S'}`, true); }
     if ((G.bestStreak || 0) >= 3) E.sign(210, 136, `LONGEST RUN OF VICTORIES: ${G.bestStreak}`);
     E.lamp(486, 126); E.lamp(404, 60);

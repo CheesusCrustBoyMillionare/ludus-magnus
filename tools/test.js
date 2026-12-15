@@ -5,7 +5,9 @@
 //   node tools/test.js --only province    only the rule checks with that in their names (a second or two)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { spawnSync } = require('child_process');
-const { RULES, rulesSource } = require('./rules');
+const { rulesSource } = require('./rules');
+const { drawingGame: pageGame } = require('./page');
+const { sceneFaults } = require('./scenes');
 
 const root = path.join(__dirname, '..');
 const argv = process.argv.slice(2), args = new Set(argv);
@@ -1231,41 +1233,9 @@ test('landmarks: every one is good for something, the use can be had and had aga
   assert(ran >= LANDMARKS.length && alts > 25, 'too little was tried: ' + ran + ' uses, ' + alts + ' changed by a story');
 }));
 
-// The game with its drawing code as well as its rules, and a stand-in for the page: a canvas that takes whatever is
-// drawn on it and keeps nothing, except a count of what was drawn and a note of anything drawn at a place that is
-// not a number. (No picture is looked at: what is tested is that every picture can be painted.)
-function drawingGame() {
-  const tally = { calls: 0, bad: [], snowTop: 999, now: 100000 };      // (now: what the clock says, in thousandths of a second; a test may move it)
-  const grad = { addColorStop() {} };
-  // (as on a real canvas, what it can do belongs to all of them and only what it is set to belongs to each: the game
-  // puts a watch of its own on fillRect for a while and takes it off again, and what is underneath must still be there.
-  // What is drawn most is taken by plain methods, since there are millions of calls; anything else by the catch-all.)
-  const rest = new Proxy({}, { get: (t, k) => (typeof k === 'symbol' ? undefined : () => { tally.calls++; }) });
-  const none = () => { tally.calls++; };
-  const can = { fillRect(x, y, w, h) { tally.calls++; if (w >= 150 && this.fillStyle === '#eef3f9' && y < tally.snowTop) tally.snowTop = y; if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h)) && tally.bad.length < 20) tally.bad.push(tally.what + ': fillRect(' + [x, y, w, h].join(', ') + ')'); },
-    getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 }), createLinearGradient: () => grad, createRadialGradient: () => grad, createPattern: () => grad, measureText: () => ({ width: 10 }),
-    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w || 1) * (h || 1) * 4)), width: w || 1, height: h || 1 }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w || 1) * (h || 1) * 4)), width: w || 1, height: h || 1 }) };
-  for (const k of ['clearRect', 'strokeRect', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'scale', 'rotate', 'transform', 'setTransform', 'resetTransform', 'drawImage', 'fillText', 'strokeText', 'putImageData', 'setLineDash', 'quadraticCurveTo', 'bezierCurveTo']) can[k] = none;
-  Object.setPrototypeOf(can, rest);
-  const mk2d = cv => Object.assign(Object.create(can), { canvas: cv, fillStyle: '#000', strokeStyle: '#000', globalAlpha: 1, globalCompositeOperation: 'source-over', lineWidth: 1, font: '', imageSmoothingEnabled: false });
-  const mkEl = tag => { const el = { tagName: String(tag).toUpperCase(), style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, children: [], width: 300, height: 150, hidden: false, innerHTML: '', innerText: '',
-      appendChild(c) { return c; }, removeChild() {}, remove() {}, setAttribute() {}, getAttribute: () => null, addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 590, height: 190 }), focus() {}, click() {}, toDataURL: () => 'data:,' };
-    let c2 = null; el.getContext = () => c2 || (c2 = mk2d(el)); return el; };
-  const mem = {};
-  const ctx = { console, Math, Date, JSON, assert, mem, tally,
-    performance: { now: () => tally.now },
-    localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } },
-    document: { createElement: mkEl, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, body: mkEl('body'), head: mkEl('head'), documentElement: mkEl('html'), activeElement: null, title: '' },
-    requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
-    navigator: { userAgent: 'node' }, location: { href: '', search: '', hash: '' }, Image: function () { return mkEl('img'); },
-    matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, removeEventListener() {}, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1 };
-  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
-  vm.createContext(ctx);
-  for (const f of RULES.concat('show', 'sfx', 'yard', 'places', 'village', 'province', 'lands', 'rooms')) vm.runInContext(read('js/' + f + '.js'), ctx, { filename: f + '.js' });
-  // what the page gives them, which they only call: none of it is under test here
-  vm.runInContext('var ui = {}; var render = () => {}, save = () => {}, showEvent = () => {}, checkEnd = () => {}, ACTIONS = { landleave() {} }; var QUICK = ' + (quick ? 'true' : 'false') + ';' + HELPERS, ctx);
-  return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
-}
+// The game with its drawing code as well as its rules, and a stand-in for the page (tools/page.js): a canvas that takes
+// whatever is drawn on it and keeps nothing. (No picture is looked at: what is tested is that every picture can be painted.)
+function drawingGame() { return pageGame({ quick, helpers: HELPERS, assert }); }
 
 // Nobody at a place is painted by the bare hour. Whoever is there by day and not by night (or the other way) either
 // grows faint as he goes or walks away: the line that puts him in the picture says which (landFaint, landGo).
@@ -1339,6 +1309,18 @@ test('a place is left by the foot of its picture: he walks down out of it, and n
   return n + ' places';
 }));
 
+// What stands in a scene says where its foot is, and that is said once, to the painter (who is behind it) and to the
+// walker (where nobody may stand) alike. tools/scenes.js paints every place of the town, every landmark and every room
+// and lists what has been painted with no foot, or after somebody who stands nearer: there is to be nothing on it.
+test('the scenes: what stands in a place says the same to the painter and to the walker', () => {
+  const { found, notes } = sceneFaults();
+  const tabs = Object.keys(found), n = tabs.reduce((s, tab) => s + found[tab].length, 0);
+  assert(tabs.length >= 60 && ['market', 'rivals', 'land_oak', 'room_cave_0'].every(tab => found[tab]), 'too few scenes were looked at: ' + tabs.length);
+  const all = tabs.flatMap(tab => found[tab].map(f => tab + ': ' + f));
+  assert(!n, n + ' faults: ' + all.slice(0, 3).map(f => f + ' (' + notes[f] + ')').join('; ') + (n > 3 ? '; ...' : '') + '. The whole list: node tools/scenes.js ' + String(all[0]).split(':')[0]);
+  return tabs.length + ' scenes, and nothing to say of any';
+});
+
 // Whoever stands further up a picture than a thing is behind the thing, and behind whoever stands nearer than he
 // does, whichever of them is painted first. A place writes down the foot of what it paints (E.stands), paints in its
 // turn what comes late (E.at), and writes down whoever is painted where he stands; the map of the town does the
@@ -1374,7 +1356,7 @@ test('whoever stands behind a thing or a man is painted behind it, whichever is 
     assert(m.a.length > 0 && m.b.length > 0 && over(m.b, m.a), 'two in a list are painted the further first, and the nearer over him');
     scene.draw = draw; got.length = 0; drawPlace(cv, 31, 'smith'); assert(got.length > 200, 'the smithy is painted as it was: ' + got.length);
     // the mark on the floor where the master of the house has been sent is under a man who stands on it
-    delete placeStands.smith; vil.inside = 'smith'; vil.insideT = (vil.insideT | 0) + 1;
+    vil.inside = 'smith'; vil.insideT = (vil.insideT | 0) + 1;
     scene.draw = E => { m.on = all(() => E.P(304, 163, 1, {})); };
     drawPlace(cv, 32, 'smith'); sceneGuests.smith.goal = { x: 300, y: 160 }; sceneGuests.smith.rk = null; marks.length = 0; drawPlace(cv, 32.05, 'smith');
     const sent = marks.filter(r => hit(r, [296, 158, 9, 4]));
@@ -1590,7 +1572,7 @@ test('the places of the province: every landmark has its picture, and it can be 
   // every landmark on the map has a picture, and nothing has a picture that is not on the map
   // (where on the map each stands is not asked here: with the map's drawing loaded, that lays out the whole country to find out)
   for (const n of LANDMARKS) assert(LAND_SCENES[n], n + ' has no picture');
-  for (const n of names) { assert(LANDMARKS.includes(n), n + ' has a picture but is not a landmark on the map'); const L = LAND_SCENES[n]; assert(PLACE_SCENES[L.key] && PLACE_SCENES[L.key].wild && typeof PLACE_SCENES[L.key].draw === 'function', n + ': nothing paints ' + L.key); assert(L.walk && typeof L.walk.blocks === 'function' && Array.isArray(L.walk.start), n + ' cannot be walked about'); assert(L.walk.key === L.key && (L.walk.front === undefined || (L.walk.top < L.walk.front && L.walk.front < L.walk.foot)), n + ': the back of its ground is not behind the front of it'); }
+  for (const n of names) { assert(LANDMARKS.includes(n), n + ' has a picture but is not a landmark on the map'); const L = LAND_SCENES[n]; assert(PLACE_SCENES[L.key] && PLACE_SCENES[L.key].wild && typeof PLACE_SCENES[L.key].draw === 'function', n + ': nothing paints ' + L.key); assert(L.walk && Array.isArray(L.walk.start) && L.walk.blocks === undefined && L.walk.front === undefined, n + ' cannot be walked about, or still has what stands on its ground written down by hand'); assert(L.walk.key === L.key && L.walk.top < L.walk.foot, n + ': the back of its ground is not behind the front of it'); }
   assert(new Set(names.map(n => LAND_SCENES[n].key)).size === names.length, 'two places share a picture');
   // which story each place is part of, and every way that story can end
   const taleOf = {}, endsOf = {};
@@ -1623,7 +1605,8 @@ test('the places of the province: every landmark has its picture, and it can be 
       // ---- and what is in it can be gone up to
       set(name, { tale, wait, used: false, live: true, u: 0.3 });
       for (let i = 0; i < (QUICK ? 3 : 30); i++) landStep(0.05);
-      const f = L.facts(), B = Wk.blocks(f), spots = L.spots(f), ids = spots.map(s => s.id), me = prov.scene.party.me;
+      drawPlace(cv, 7, L.key);      // (what stands on its ground is what it said as it was last painted)
+      const f = L.facts(), B = landBlocks(Wk), spots = L.spots(f), ids = spots.map(s => s.id), me = prov.scene.party.me;
       assert(!landIn(Wk, B, Wk.start[0], Wk.start[1]), tag + ': the school is set down where it cannot stand');
       assert(new Set(ids).size === ids.length, tag + ': two things answer to one name: ' + ids.join(', '));
       assert(ids.includes('leave'), tag + ': there is no way back to the road');
@@ -3537,42 +3520,85 @@ test('rival houses: at the greatest arena the best man of each trains on past th
   assert(bests.every(g => statSum(g) >= RIVAL_PEAK - 4 && statSum(g) <= RIVAL_PEAK + 1 && STATS.every(k => g.stats[k] <= madeCap(RIVAL_PEAK))) && bests.some(g => STATS.some(k => g.stats[k] > MADE_CAP)), 'there the best of each house reaches its peak, and some of them have a skill past twenty: ' + bests.map(statSum).join());
   assert(RIVAL_PEAK > ENEMY_BUDGET[3] && RIVAL_PEAK < FINAL_BUDGET && G.houses.every(H => H.roster.filter(g => statSum(g) > ENEMY_BUDGET[3] * 1.2).length <= 1), 'above the men of the arena and below those of the Emperor; and only the one in each house');
 }));
-test('a place: he goes round what stands on its floor, never through it, and ends where he was sent', () => {
-  const ctx = { console, Math, Date, assert, performance: { now: () => 0 }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
-  vm.createContext(ctx);
-  vm.runInContext(rulesSource(['places']) + '\nvar ui = {}, YARD = { W: 590, H: 190, GY: 128 };', ctx);
-  return vm.runInContext('(' + function () {
-    newGame(); G.fac.stores = 3; G.jobs = [{}, {}];
-    let seed = 7, ways = 0, bent = 0; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+// A place of the town says for itself what stands on its ground: the foot a thing is painted with is the ground nobody
+// walks on (placeSolid, places.js). So each place is painted, and then he is sent about it from one spot to another.
+test('a place: he goes round what stands on its floor, never through it, and ends where he was sent or as near as he can come', () => drawingGame()(function () {
+  const random = Math.random; let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  Math.random = rnd;
+  try {
+    newGame(); G.fac.stores = 3; G.jobs = [{}, {}]; yardForce = { weather: 'clear', u: 0.4 };
+    const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180;
+    let ways = 0, bent = 0, short = 0, boxes = 0;
     for (const tab of Object.keys(GUEST)) {
-      const o = GUEST[tab](), rects = guestRects(tab), top = guestTop(tab, o);
+      drawPlace(cv, 7, tab); drawPlace(cv, 7.05, tab);
+      const o = GUEST[tab](), rects = guestRects(tab), top = guestTop(tab, o); boxes += rects.length;
+      assert(rects.length >= 2 && rects.every(r => r.length >= 4 && r[0] < r[2] && r[1] < r[3] && r[2] - r[0] <= 400), tab + ': it has said what stands in it: ' + JSON.stringify(rects));
       const inside = (x, y) => rects.some(r => x > r[0] - 4 && x < r[2] + 4 && y >= r[1] + 1 && y < r[3] - 1);      // (a hair inside the box, to allow for his stride)
-      assert(top <= o.y && !guestIn(rects, guestFree(tab, o, o.door, o.y).x, guestFree(tab, o, o.door, o.y).y), tab + ': he can stand where he comes in');
-      // the whole depth of the ground is his: from the foot of the wall, with the back of it left to the place to say what stands there
-      const strip = placeStrip(tab);
-      assert(top === (PLACE_SCENES[tab].floor || 124) + 2 && strip && strip[0] === top && strip[1] === guestFront(tab, o) && strip[1] > top && strip[1] <= o.y && GUEST_FOOT >= 188, tab + ': he is kept off ground he could walk on');
+      const door = guestFree(tab, o, o.door, o.y), wait = guestFree(tab, o, o.wait, o.y);
+      assert(top === (PLACE_SCENES[tab].floor || 124) + 2 && top <= o.y && GUEST_FOOT >= 188 && !guestIn(rects, door.x, door.y) && Math.hypot(door.x - o.door, door.y - o.y) < 30 && Math.hypot(wait.x - o.wait, wait.y - o.y) < 40, tab + ': he can stand where he comes in, and where he waits');
+      let a = door;      // (he comes in at the door, and is sent on from wherever he was sent last)
       for (let n = 0; n < 60; n++) {
-        const a = guestFree(tab, o, 12 + rnd() * 566, top + rnd() * (GUEST_FOOT - top)), aim = { x: rnd() * 590, y: 100 + rnd() * 90 }, end = guestFree(tab, o, aim.x, aim.y);
+        const aim = { x: rnd() * 590, y: 100 + rnd() * 90 }, end = guestFree(tab, o, aim.x, aim.y);
         assert(!guestIn(rects, end.x, end.y) && end.y >= top && end.y <= GUEST_FOOT, tab + ': a click is brought to a spot he can stand on');
-        const way = guestRoute(tab, o, a.x, a.y, aim.x, aim.y); let x = a.x, y = a.y; ways++; if (way.length > 1) bent++;
-        for (const p of way) { const d = Math.hypot(p.x - x, p.y - y), k = Math.max(1, Math.ceil(d)); for (let i = 1; i <= k; i++) assert(!inside(x + (p.x - x) * i / k, y + (p.y - y) * i / k), tab + ': he walked through something on his way from ' + Math.round(a.x) + ',' + Math.round(a.y) + ' to ' + Math.round(end.x) + ',' + Math.round(end.y)); x = p.x; y = p.y; }
-        assert(Math.hypot(x - end.x, y - end.y) <= 1.01, tab + ': and came to where he was sent');
+        const way = guestRoute(tab, o, a.x, a.y, aim.x, aim.y), said = ' on his way from ' + Math.round(a.x) + ',' + Math.round(a.y) + ' to ' + Math.round(end.x) + ',' + Math.round(end.y); let x = a.x, y = a.y; ways++; if (way.length > 1) bent++;
+        for (const p of way) { const d = Math.hypot(p.x - x, p.y - y), k = Math.max(1, Math.ceil(d)); for (let i = 1; i <= k; i++) assert(!inside(x + (p.x - x) * i / k, y + (p.y - y) * i / k), tab + ': he walked through something' + said); x = p.x; y = p.y; }
+        if (Math.hypot(x - end.x, y - end.y) > 1.01) { short++; assert(!guestIn(rects, x, y) && Math.hypot(x - end.x, y - end.y) < 40, tab + ': he stopped far from where he was sent, or in a thing,' + said + ': at ' + Math.round(x) + ',' + Math.round(y)); }      // (a spot shut in by what stands round it: he comes as near as he can)
         assert(Math.abs(routeLength({ x: a.x, y: a.y }, way) - way.reduce((s, p, i) => s + Math.hypot(p.x - (i ? way[i - 1].x : a.x), p.y - (i ? way[i - 1].y : a.y)), 0)) < 1e-6, 'the length of a way is the sum of its legs');
+        a = { x, y };
       }
     }
-    assert(bent >= 10, 'some ways go round something: ' + bent + ' of ' + ways);
-    // what a place has painted standing on the back of its ground is gone round like the rest
-    { const tab = 'patrons', o = GUEST[tab](), top = guestTop(tab), m = new Uint8Array(590 * (190 - top));
-      for (let y = top; y < top + 12; y++) m.fill(1, (y - top) * 590 + 280, (y - top) * 590 + 320);
-      assert(!guestIn(guestRects(tab), 300, top + 4), 'bare ground at the foot of the wall cannot be stood on');
-      placeStands[tab] = { t: 0, y0: top, y1: guestFront(tab, o), m };
-      const rects = guestRects(tab), end = guestFree(tab, o, 300, top + 4), way = guestRoute(tab, o, 250, top + 4, 350, top + 4);
-      assert(guestIn(rects, 300, top + 4) && !guestIn(rects, end.x, end.y) && Math.hypot(end.x - 300, end.y - top - 4) < 30, 'he can stand on what the place painted at the back of its ground');
-      assert(way.length > 1 && way.every(p => !guestIn(rects, p.x, p.y)), 'and walks through it');
-      delete placeStands[tab]; }
-    return bent + ' of ' + ways + ' ways went round something';
-  }.toString() + ')()', ctx);
-});
+    assert(bent >= 40 && short <= ways / 50, 'many ways go round something, and next to none stops short: ' + bent + ' and ' + short + ' of ' + ways);
+    return bent + ' of ' + ways + ' ways went round something, ' + short + ' stopped short, ' + boxes + ' things and people in 8 places';
+  } finally { Math.random = random; }
+}));
+// What a place says of a thing, it says once. Here a place is given things of every sort, and what the walker is told
+// of each is looked at: its foot is the ground nobody walks on, behind it and before it are free, and he goes round.
+test('a place: the foot a thing is painted with is the ground nobody walks on, as wide as the thing is at its foot', () => drawingGame()(function () {
+  newGame(); yardForce = { weather: 'clear', u: 0.4 };
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180;
+  const scene = PLACE_SCENES.smith, draw = scene.draw;
+  try {
+    scene.draw = E => { const R = E.R;
+      E.stands(160); R(100, 130, 40, 30, '#3a3a3a'); E.stands();                                        // a block
+      E.stands(160); R(190, 110, 60, 10, '#3a3a3a'); R(212, 120, 16, 40, '#3a3a3a'); E.stands();        // a thing wider above than at its foot: a table on one leg
+      E.at(176, () => { R(300, 160, 30, 16, '#3a3a3a'); }, { deep: 12 });                                // one painted late, that goes back along the ground
+      E.stands(160, { open: true }); R(360, 154, 10, 6, '#3a3a3a'); E.stands();                         // a cat
+      E.stands(187); R(400, 170, 20, 17, '#3a3a3a'); E.stands();                                        // a thing at the very front of the ground
+      E.shut(440, 150, 470, 166); R(440, 150, 30, 16, '#4f8fb8');                                       // water
+      E.P(500, 160, 1, {}); E.P(530, 160, 1, { moving: true, walk: 1 });                                // a man who stands, and one who is walking by
+      E.stands(170); R(60, 150, 10, 20, '#3a3a3a'); E.stands(176); R(72, 150, 10, 26, '#3a3a3a'); E.stands();      // two things, one named after the other with no end said between
+      R(550, 150, 12, 12, '#3a3a3a'); };                                                                // and one that was given no foot
+    drawPlace(cv, 5, 'smith');
+    const rects = guestRects('smith'), has = b => rects.some(r => r.slice(0, b.length).join() === b.join()), shut = (x, y) => guestIn(rects, x, y), o = GUEST.smith(), top = guestTop('smith');
+    assert(top === 142 && rects.length === 8, 'eight of them are in the way: ' + JSON.stringify(rects));
+    assert(has([100, 157, 140, 162]), 'the block: the ground under its foot, and a little way back: ' + JSON.stringify(rects));
+    assert(shut(120, 160) && shut(96, 158) && !shut(120, 156) && !shut(120, 162) && !shut(92, 160), 'he cannot stand in it, and can stand behind it, before it and beside it');
+    assert(has([212, 157, 228, 162]) && !shut(200, 160) && shut(220, 160), 'the table is as wide on the ground as its leg, not as its top');
+    assert(has([300, 164, 330, 178]) && shut(315, 166) && !shut(315, 163), 'a thing that goes back along the ground shuts it as far back as it says');
+    assert(!rects.some(r => r[0] >= 350 && r[2] <= 380) && !shut(365, 158), 'the cat is walked through');
+    assert(has([400, 184, 420, 189]) && shut(410, 188), 'what stands at the very front leaves no line before it');
+    assert(has([440, 150, 470, 166]) && shut(455, 158), 'the water is shut as it was said to be');
+    assert(has([496, 157, 504, 162]) && shut(500, 160) && !shut(530, 160), 'a man who stands is in the way, and one who is walking by is not');
+    assert(has([60, 167, 70, 172]) && has([72, 173, 82, 178]), 'a thing named after another ends the one before it');
+    assert(has([100, 157, 140, 162, 130]) && has([496, 157, 504, 162, 122]) && rects.find(r => r[0] === 440).length === 4, 'each says how far up the picture it stands, and ground that is only shut says nothing of it: ' + JSON.stringify(rects));
+    assert(!shut(556, 156), 'and a thing with no foot is not in the way: tools/scenes.js is what finds it');
+    // he goes round the block to the back of it, and is behind it there
+    const way = guestRoute('smith', o, 120, 170, 120, 152); let x = 120, y = 170;
+    assert(way.length >= 2 && Math.hypot(way[way.length - 1].x - 120, way[way.length - 1].y - 152) < 1.01, 'he is sent behind the block from before it, and gets there by going round: ' + JSON.stringify(way));
+    for (const p of way) { const k = Math.ceil(Math.hypot(p.x - x, p.y - y)); for (let i = 1; i <= k; i++) assert(!rects.some(r => x + (p.x - x) * i / k > r[0] - 4 && x + (p.x - x) * i / k < r[2] + 4 && y + (p.y - y) * i / k >= r[1] + 1 && y + (p.y - y) * i / k < r[3] - 1), 'and not through it'); x = p.x; y = p.y; }
+    // stood in a thing, as he is when somebody comes to stand where he is, he steps out of it by the shortest way and goes on
+    { const out = guestRoute('smith', o, 120, 159, 120, 180); assert(shut(120, 159) && out.length >= 2 && !shut(out[0].x, out[0].y) && Math.hypot(out[0].x - 120, out[0].y - 159) < 8 && Math.hypot(out[out.length - 1].x - 120, out[out.length - 1].y - 180) < 1.01, 'he does not step out of the block he was stood in and go on: ' + JSON.stringify(out)); }
+    // a spot there is no coming at: he goes as near as he can, and does not walk through what shuts it in
+    scene.draw = E => { const R = E.R; E.shut(280, 150, 320, 153); E.shut(280, 167, 320, 170); E.shut(280, 150, 283, 170); E.shut(317, 150, 320, 170); R(280, 150, 40, 20, '#4f8fb8'); };      // (walls thinner than the grid he finds his way by)
+    drawPlace(cv, 6, 'smith');
+    const pen = guestRects('smith'), in2 = (px, py) => pen.some(r => px > r[0] - 4 && px < r[2] + 4 && py >= r[1] && py < r[3]), near = guestRoute('smith', o, 200, 160, 300, 160); x = 200; y = 160;
+    assert(pen.length === 4 && !guestIn(pen, 300, 160), 'a spot with water all round it is free: ' + JSON.stringify(pen));
+    for (const p of near) { const k = Math.ceil(Math.hypot(p.x - x, p.y - y)); for (let i = 1; i <= k; i++) assert(!in2(x + (p.x - x) * i / k, y + (p.y - y) * i / k), 'he waded to it: ' + JSON.stringify(near)); x = p.x; y = p.y; }
+    assert(near.length >= 1 && Math.hypot(x - 300, y - 160) > 5 && Math.hypot(x - 300, y - 160) < 40, 'and he stops as near to it as he can come: ' + JSON.stringify(near));
+    scene.draw = draw; drawPlace(cv, 7, 'smith'); assert(guestRects('smith').length >= 10, 'the smithy says what stands in it as it did: ' + guestRects('smith').length);
+    return rects.length + ' things in the way, of 11 painted';
+  } finally { scene.draw = draw; }
+}));
 test('the town: what people are saying is true of the country, the town and the school', () => game()(function () {
   newGame(); G.day = 3;
   const all = townRumours(), far = s => Math.hypot(s.x - WILD.TOWN.x, s.y - WILD.TOWN.y);
@@ -3750,14 +3776,14 @@ test('the town: an arena as great as the games, the doctore and the stables at t
     assert(all.includes('if (spare) E.sign(518, 140, `YOUR RACKS: ${G.armoury.length}`);') && all.includes('E.sign(372, 164, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`') && all.includes("E.sign(258, 91, 'YOUR COMMISSION', true); }") && /<header id="topbar"><\/header>\s*<div id="sidefoot">/.test(read('index.html')), 'each sign of the forge stands on the thing it names, and Leave is in the bar, with none of the picture under it');
     assert(all.includes("if (typeof drawSprite === 'function') drawSprite(E.ctx(), { x, y, facing: d, g: m, team: 0,") && all.includes('const x = 238 + i * step, on = typeof ui !== \'undefined\' && m.id === ui.msel, y = 125 + (on ? 3 : 0)') && all.includes('point: i >= 0 ? { x: 238 + i * (men.length > 4 ? 27 : 36), y: 104, frame: [24, 50] } : null') && all.includes('const men = (G.market || []).slice(0, 6), step = men.length > 4 ? 27 : 36;'), 'the men on the block are painted as themselves with their prices over them, the one being read a step forward, and the lanista points at him where he stands');
     assert(all.includes('const knot = [[236, 164, 1], [250, 170, 1], [224, 172, 1], [306, 166, 1], [322, 168, -1]];') && all.includes('const H = G.houses.slice().sort((a, b) => (b.grudge || 0) - (a.grudge || 0))[0]') && all.includes('const day = E.night < 0.5 ? (E.sky.sun ? 1 : 0.5) * (1 - (E.wx.over || 0) * 0.6) : 0, dark = E.night > 0.4;') && all.includes("if (dark) { E.flame(x + 1, 85, 6, '#f08a3a'); E.lamp(x + 1, 82, 124); }"), 'the buyers at the market stand in knots with a rival among them, the awnings throw shade by day, and torches and a brazier are lit when the light goes');
-    assert(all.includes("house(98, 186, 40, '#d6b684', [108, 168], 48);") && all.includes("house(442, 530, 58, '#d2a888', [450, 476, 502], 64, '#4a7a5a');") && all.includes('inside = Math.min(4, kept + Math.max(0, (G.market || []).length - 6));') && all.includes('market: () => [[404, 132, 434, 150], [4, 158, 44, 181], [440, 134, 454, 152], [489, 160, 517, 178], [68, 164, 100, 182]],') && all.includes('sceneSwing(T, x + i * 10, E.wx.gust || 0, 0.2), 93);'), 'the market stands before a row of houses of its own, each stall has its trade, the pen holds whoever the block has no room for, and the well, the brazier and the griddle are walked round');
-    assert(all.includes('const top = t === 0 ? 58 : 124 - rows * 26;') && all.includes('for (const [x0, n] of [[44, 8], [356, 8]]) for (let b = 0; b < n; b++)') && all.includes("const g0 = t === 0 ? 84 : 86, sand = E.night > 0.5 ? '#3a3640' : E.games ? '#e0c48a' : '#b89a66';") && all.includes('arena: () => [[166, 124, 230, 152], [120, 120, 168, 134], [498, 130, 576, 158], [230, 122, 242, 134], [348, 122, 360, 134]],') && !all.includes('E.lamp(258, 110); E.lamp(332, 110);'), 'the stands of the village pits rise over its fence, the arena has a gatehouse with the sand seen through it, and the braziers before it are walked round');
+    assert(all.includes("house(98, 186, 40, '#d6b684', [108, 168], 48);") && all.includes("house(442, 530, 58, '#d2a888', [450, 476, 502], 64, '#4a7a5a');") && all.includes('inside = Math.min(4, kept + Math.max(0, (G.market || []).length - 6));') && all.includes('market: { draw(E) {') && all.includes('E.at(178, () => { R(489, 177, 28, 2,') && all.includes('E.at(152, () => { R(441, 150, 12, 2,') && all.includes('E.at(182, () => { R(69, 181, 32, 2,') && all.includes('sceneSwing(T, x + i * 10, E.wx.gust || 0, 0.2), 93);'), 'the market stands before a row of houses of its own, each stall has its trade, the pen holds whoever the block has no room for, and the well, the brazier and the griddle are walked round');
+    assert(all.includes('const top = t === 0 ? 58 : 124 - rows * 26;') && all.includes('for (const [x0, n] of [[44, 8], [356, 8]]) for (let b = 0; b < n; b++)') && all.includes("const g0 = t === 0 ? 84 : 86, sand = E.night > 0.5 ? '#3a3640' : E.games ? '#e0c48a' : '#b89a66';") && all.includes('arena: { lit: true, draw(E) {') && all.includes('for (const x of [236, 354]) { E.at(134, () => { R(x - 6, 133, 13, 2,') && !all.includes('E.lamp(258, 110); E.lamp(332, 110);'), 'the stands of the village pits rise over its fence, the arena has a gatehouse with the sand seen through it, and the braziers before it are walked round');
     assert(all.includes("const notice = (text, gold) => {") && all.includes("E.sign(198, 148, holder ? holder.name.toUpperCase() : t >= 1 ? 'THE TITLE IS EMPTY' : 'NO CHAMPION', !!yours); }") && all.includes('const nextB = (G.bouts || []).find(b => !b.done && HOUSES.some(h => h.name === b.house || h.id === b.house))') && all.includes("if (t === 0) { R(x0 - 5, 63, w + 10, 12, '#2a1c14');") && all.includes("'NO CROWNS YET', n > 0); }"), 'the arena has its name on its gate, the notice of the games on a board, the champion named on his plinth, the card painted up and the colours of the school and of a rival on the gate');
     assert(all.includes("E.at(184, () => { const mx = 506, my = 184,") && all.includes("for (const [x, y, c] of [[185, 100, '#a8261c'], [215, 98, '#2f6db8'], [515, 100, '#a8261c']])") && all.includes("const boy = (x, h, c, sk) =>") && all.includes("E.walker(5, 160, 9, { tunic: '#c9803a', hair: '#2a1c14', apron: '#f1ead8', item: 'basket' });") && all.includes('const d = (T % 70) / 22 * 337;') && all.includes("E.P(443 - i, 130 + i * 9, 1, townsman(i + 15));"), 'the arena has its people in a week without games (a wager laid, a hawker, boys at the wall, a queue as the games come near, a fighter brought in under guard) and its ground: ruts, old notices, the raked sand, a mule at the rail and its trough');
     assert(all.includes('const sunlit = E.sky.sun && E.night < 0.3 && !(E.wx.over > 0.6);') && all.includes('if (!shut && E.night > 0.5) for (const [x, rr] of [[150, 30], [440, 30], [295, 22]]) E.glow(') && all.includes("if (t === 0) for (let x = 30; x < 560; x += 6) { R(x + dx + 1, 124 + len, 4, 1, col);") && all.includes('E.at(133, () => { R(120, 131, 48, 2,') && all.includes('E.lamp(124, 97, 124);') && all.includes('E.at(119, () => { R(450, 107, 38, 11,') && all.includes('E.lamp(446, 88, 121);') && !all.includes('R(118, 140, 34, 4,'), 'the arena has its light (the sun on the tops of the wall and the wall\'s own shape in its shadow by day, the glow of the fire inside over it by night, a lamp at each booth) and the bookmakers and the token seller each have a booth of their own');
     assert(all.includes("SEAL = { magistrate: '#7a2a8a', guild: '#c9a21e', temple: '#f1ead8' };") && all.includes('E.tiles(184, 55, 174, 6);') && all.includes("provText(E.ctx(), head, 271 - Math.round(provTextW(head) / 2), 64,") && all.includes('for (let i = offers.length; i < 8; i++) { const x = 208 + (i % 4) * 34,') && all.includes('E.sign(463, 102, `YOUR NAME FOR WORK:') && !all.includes('E.sign(271, 64,') && !all.includes('E.sign(271, 136,'), 'the board of the forum stands on posts under a roof with what is posted painted along its head, a tablet says the kind of work, the days, the men and the patron, old scraps hang in the empty places, and the name for work is on a board over the clerk');
     assert(all.includes("provText(E.ctx(), 'THE FORUM', 271 - Math.round(provTextW('THE FORUM') / 2), 35, '#8f866f');") && all.includes('for (let x = 40; x <= 550; x += 44) if (x !== 172 && x !== 348) E.column(x, 57, 60);') && all.includes("door(53, '#7a2a8a'); door(449, '#c9a21e'); door(493, '#d8d2c0');") && all.includes('for (const x0 of [402, 534]) { R(x0, 62, 24, 26,') && !all.includes('R(226 + i * 8, 28 - (i + 1) * 3,'), 'the forum has a porch over its board (two greater columns, its name in the frieze, a gable joined to the roof) and something in every bay of its colonnade: doors under the patrons\' colours, the money-changer, a stair, racks of rolls and a scribe');
-    assert(all.includes('E.at(151, () => { R(434, 133, 50, 3,') && all.includes('for (let i = 0; i < Math.min(3, 1 + offers.length); i++) E.P(420 - i * 11,') && all.includes("E.P(211, 164, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }") && all.includes('contracts: () => [[424, 132, 502, 152], [202, 162, 220, 172],') && !all.includes('R(440, 132, 44, 4,'), 'the clerk of the forum has a station (a desk under an awning, a counting frame, a rack of rolls, a strongbox) and there are people there for work: a line to sign on, readers at the board, a carrier, hired swords on the step, a crier');
+    assert(all.includes('E.at(151, () => { R(434, 133, 50, 3,') && all.includes('for (let i = 0; i < Math.min(3, 1 + offers.length); i++) E.P(420 - i * 11,') && all.includes("E.P(211, 164, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }") && all.includes('contracts: { draw(E) {') && all.includes("E.stands(152); R(426, 106, 2, 46, '#5e4426'); E.stands(152); R(498, 106, 2, 46, '#5e4426'); E.stands();") && !all.includes('R(440, 132, 44, 4,'), 'the clerk of the forum has a station (a desk under an awning, a counting frame, a rack of rolls, a strongbox) and there are people there for work: a line to sign on, readers at the board, a carrier, hired swords on the step, a crier');
     // the forum's steps, statue and fountain, and its light: the shadows of what stands in the square by day, the gold of the evening on the gable, and the lamps, the lit shutter and the lamp at the statue's foot after dark
     assert(all.includes("R(26, 120, 538, 2, '#e8e2d2'); R(22, 122, 546, 2, '#d8cdb6');") && all.includes("R(150, 124, 242, 2, '#cfc6b0');") && all.includes("E.wreath(113, 70, '#e8b545');") && all.includes("R(150, 144, 16, 2, '#d8d2c0');") && all.includes("cast(92, 124, 28, 50); cast(130, 172, 56, 26);") && all.includes("if (sunlit && sceneLow > 0.15) { const g = 'rgba(255,196,110,'") && all.includes("E.lamp(44, 96, 120); E.lamp(528, 96, 120); E.lamp(431, 118, 152);") && all.includes("if (E.night > 0.4) { E.at(125, () => E.flame(112, 115, 2)); E.glow(112, 113, 11); }") && !all.includes("R(96, 96, 20, 28, '#c9c2ae'); R(92, 94, 28, 3, '#d8d2c0');") && !all.includes("R(153, 144, 10, 3, '#d8d2c0');"), 'the forum has no steps under its colonnade, its statue no plinth or its fountain no bowl, or the place has not its light by day and after dark');
     for (const gone of ['yardtoggle', 'noyard', 'fcam', 'fixedCam', 'stilltoggle', 'keystoggle', 'noKeys', 'tipstops', 'tipStops', 'sayblows', 'sayBlows', 'B.spoken', 'ui.still', 'html.still', 'cineStill']) assert(!all.includes(gone), 'a setting that was removed has left something behind: ' + gone); }
@@ -4187,9 +4213,10 @@ test('the province: a save made when a place was one fight opens on the mouth of
 // opening it has.
 test('the province: every room of a place has its picture, three openings and ground to walk, and every place is rooms of its own kind from its mouth to its heart', () => drawingGame()(function () {
   newGame(); landmarkCache = {}; wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
-  const keys = Object.keys(ROOMS);
+  const keys = Object.keys(ROOMS), cv0 = document.createElement('canvas'); cv0.width = 1180; cv0.height = 380; cv0.offsetWidth = 1180;
   assert(keys.length === 17, 'the rooms: ' + keys.join());
-  for (const key of keys) { const D = ROOMS[key], Sc = PLACE_SCENES[key], W = D.walk, bare = roomShown(key), B = W.blocks(bare);
+  for (const key of keys) { const D = ROOMS[key], Sc = PLACE_SCENES[key], W = D.walk, bare = roomShown(key); assert(W.blocks === undefined, key + ': what stands on its ground is still written down by hand');
+    yardForce = { weather: 'clear', u: 0.4 }; drawPlace(cv0, 7, key); const B = landBlocks(W);      // (what stands on its ground is what it said as it was painted)
     assert(Sc && Sc.wild && typeof Sc.draw === 'function', key + ': nothing paints it');
     assert(D.key === key && ROOM_WAY_SIZE[D.set] && ROOM_WAY_PAINT[D.set], key + ': it is of no kind of place');
     assert(!bare.live && !bare.ways.length && !bare.foes.length && !roomSpots(bare).length, key + ': looked at from outside, it is not empty');
@@ -4712,7 +4739,7 @@ test('the main menu: the game opens on it, says nothing of the campaign until th
   // the picture behind it can be walked: a click sends the lanista to the spot, and he is in his yard there wherever the game has him
   { const y = read('js/yard.js'); assert(main.includes('data-act="titlewalk"') && main.includes("yardGuest.goal = sceneSpot('ludus', p.x, p.y);") && y.includes("if (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus')) {") && y.includes("came = menu ? 'menu' : vil.insideT"), 'the lanista cannot be walked about the picture behind the main menu'); }
   // what stands in the yard is painted at the depth of its feet and is walked round: the well, the rack of arms, the posts, the brazier, the dog, the pig, the mule, whoever waits, the timber
-  { const y = read('js/yard.js'), p = read('js/places.js'); assert(y.indexOf('if (gl >= 1) things.push({ y: 170, draw: () => {') > y.indexOf('const things = posts.map(') && y.includes('things.push({ y: 176, draw: () => {') && y.includes("Gs.route = guestRoute('ludus', YARD_GUEST, Gs.x, Gs.y, tx, lv ? GUEST_FOOT : ty);") && p.includes('ludus: () => yardSolid.slice(),') && y.includes('yardSolid = solid;') && ['for (const p of posts) stands(p[0] - 1, p[0] + 1, p[1]);', 'stands(452, 472, 170);', 'stands(px - 4, px + 4, py);', 'stands(dx - 6, dx + 6, dy);', 'solid.push([540, 167, 562, 178]);', 'stands(568, 586, GY + 9);', 'stands(wx0 - 1, wx0 + 1, wy0);', 'stands(132, 140, 151);', 'stands(276, 321, GY + 20);'].every(s => y.includes(s)) && p.includes("if (tab === 'ludus') return guestFree(tab, YARD_GUEST, x, clamp(y, YARD.GY + 6, YARD.H - 6));"), 'something that stands in the yard is walked over'); }
+  { const y = read('js/yard.js'), p = read('js/places.js'); assert(y.indexOf('if (gl >= 1) things.push({ y: 170, draw: () => {') > y.indexOf('const things = posts.map(') && y.includes('things.push({ y: 176, draw: () => {') && y.includes("Gs.route = guestRoute('ludus', YARD_GUEST, Gs.x, Gs.y, tx, lv ? GUEST_FOOT : ty);") && p.includes("const guestRects = tab => (tab === 'ludus' ? yardSolid : placeSolid[tab] || []).slice();") && y.includes('yardSolid = solid;') && ['for (const p of posts) stands(p[0] - 1, p[0] + 1, p[1]);', 'stands(452, 472, 170);', 'stands(px - 4, px + 4, py);', 'stands(dx - 6, dx + 6, dy);', 'solid.push([540, 167, 562, 178]);', 'stands(568, 586, GY + 9);', 'stands(wx0 - 1, wx0 + 1, wy0);', 'stands(132, 140, 151);', 'stands(276, 321, GY + 20);'].every(s => y.includes(s)) && p.includes("if (tab === 'ludus') return guestFree(tab, YARD_GUEST, x, clamp(y, YARD.GY + 6, YARD.H - 6));"), 'something that stands in the yard is walked over'); }
   // and the hens will not be walked up to there: one he comes close to flutters off, and nowhere else are they put off their round
   { const y = read('js/yard.js'); assert(y.includes('if (!menu) { h.x = 0; h.y = 0; h.fly = 0; }') && y.includes('if (h.fly <= 0 && Math.hypot(gx, gy) < 24) {') && y.includes('const HEN_FLY = 0.75, yardHens = '), 'the hens behind the main menu do not fly from the lanista'); }
   // what lies under it waits: the yard is not painted, the pictures a house is shown once are not begun, and nothing under it can be reached

@@ -39,6 +39,15 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
   `E.at(y, fn)` for one painted late; a list of people goes through `E.byDepth`), and whoever stands further up the picture is then
   painted behind it. The map of the town does the same in `villageLayer` (`foot = …`), and the land of the province in
   `provLandSteps` (`house(foot)` … `house()`; a tree or a tower is kept in `overs` instead). A new thing without its foot is walked over.
+- In a place of the town, a landmark or a room that foot is also where nobody may walk: the ground under the thing, as wide
+  as what of it comes down to its foot and three dots back. Nothing else is written for the walker. `E.stands(y, { deep: n })`
+  for a thing that goes further back or stands against the wall, `{ open: true }` for one that is walked through (a cat),
+  `E.shut(x0, y0, x1, y1)` for ground shut with nothing standing on it (water, a bed of herbs); whoever stands still is in the
+  way by himself. One of a list painted by `E.byDepth` says the same in a third place (`[y, fn, { deep: n }]`). What lies flat
+  on the ground is painted in `E.bare`.
+- `node tools/scenes.js` paints every such scene, a landmark in every state of its story, and lists a thing painted with no
+  foot (it is walked over) or after somebody who stands nearer. The tests fail on any, so a thing added to a scene is given its
+  foot until that tool has nothing to say of it.
 - `typeof X !== 'undefined'` guards are there because tests load only some of the scripts. Keep them in the rules scripts.
 - Comments are plain sentences saying what a thing is for. Match that.
 - Saves are in `localStorage` and old saves are upgraded on load (`sim.js`); a change to the shape of `G` needs an upgrade step and a test.
@@ -53,6 +62,7 @@ node tools/test.js --only province  # only the checks with that in their names: 
 node tools/test.js --quick          # all rule checks: about half a minute
 node tools/test.js                  # everything, with the balance campaigns and the exe: about two minutes
 node tools/unused.js                # lists globals, locals, handlers and styles that nothing uses (part of the tests)
+node tools/scenes.js market         # where a thing in that scene is walked through, painted over or shuts the ground behind it (part of the tests)
 node tools/stamp.js                 # writes file fingerprints into index.html: run last, before committing
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1   # rebuild the exe after game files change
 ```

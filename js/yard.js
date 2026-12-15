@@ -19,7 +19,7 @@ let yardSel = null;         // where the fighter whose dossier is open stands in
 // The master, standing with nothing to do, looks over his shoulder every so often: a second or so in every nine.
 const guestGlance = T => ((T * 0.11 + 0.2) % 1) > 0.87;
 // What stands on the sand of the yard just now, and is walked round and not through: [x0, y0, x1, y1] about the feet of
-// each, noted as the picture is painted (stands, in drawYard) and asked after by PLACE_BLOCKS, places.js.
+// each, noted as the picture is painted (stands, in drawYard) and asked after by guestRects, places.js.
 let yardSolid = [];
 const YARD_GUEST = { y: YARD.GY + 6 };      // how far up the yard the lanista may walk (as GUEST has it for each place, places.js)
 const YARD_OFF = 234;      // where the lanista's feet are when the whole of him has walked off the foot of the picture (as GUEST_OFF, in places.js)
