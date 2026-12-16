@@ -5,6 +5,7 @@
 
 // FIG: how large a man is drawn out here, against the size he is drawn in the town (1). See provMan.
 const PROV = { VW: 480, VH: 360, S: 2, SPEED: 88, FIG: 0.75 };
+const WASH_K = 255;      // how freely the water of the map moves under the graphics card, of 255 (as the water of a place does: see provWash)
 const CAMP_MS = 6800, CAMP_PITCH = 2400;      // how long camp is on the screen when it is made, in thousandths of a second, and how much of that at each end is the pitching of it and the striking of it
 // How far up the camp is, 0 to 1 (and -1 when there is none): rising as it is pitched, whole through the night, and
 // falling again as it is struck. The dark follows it, late enough that the work is seen, and the fire is the last thing lit.
@@ -585,7 +586,7 @@ function* provLandSteps(fresh, se) {
       else if (!dp && e > 0.972) { const rw = 3 + Math.floor(b * 3); R(x + 2, y + 4, rw, 3, '#7d7a72'); R(x + 2, y + 4, rw - 1, 1, '#a8a498'); R(x + 1, y + 7, rw + 2, 1, '#e6f3fa'); }      // a rock breaking the surface
       else if (!dp && !sea && e > 0.9) { for (let q = 0; q < 3; q++) R(x + 2 + q * 3, y + 2 + ((q * 5 + tx) % 4), 1, 4, q % 2 ? '#8a9a4a' : '#9aaa5a'); R(x + 5, y + 1 + ((5 + tx) % 4), 1, 2, '#6b4a2a'); }      // reeds standing in the shallows
       else if (!sea && e > 0.82 && e < 0.9 && (reg === 'Blackmere' || !dp)) { R(x + 2 + Math.floor(b * 5), y + 3 + Math.floor(a * 4), 3, 2, '#5f8f4a'); R(x + 3 + Math.floor(b * 5), y + 3 + Math.floor(a * 4), 1, 1, e > 0.86 ? '#f4d0d8' : '#f4f4f0'); }      // lily pads
-      else if (sea && dp && e > 0.965) { R(x + 1, y + 2, 7, 5, 'rgba(20,50,40,.28)'); R(x + 3, y + 1, 4, 7, 'rgba(20,50,40,.22)'); }                                                                             // weed on the sea bed
+      else if (sea && dp && e > 0.965) { for (let q = 0; q < 6; q++) { const wd = [3, 5, 7, 7, 5, 3][q] - Math.floor(h(tx, ty, 640 + q) * 2), ox = Math.floor((8 - wd) / 2 + (h(tx, ty, 646 + q) - 0.5) * 3); R(x + 1 + ox, y + 2 + q, wd, 1, 'rgba(20,50,40,.24)'); if (wd > 3) R(x + 2 + ox + Math.floor(h(tx, ty, 652 + q) * (wd - 3)), y + 2 + q, 2, 1, 'rgba(12,38,34,.2)'); } }      // weed on the sea bed: a ragged patch, row by row, and darker where it is thick
       else if (sea && e < 0.012) { R(x + 2, y + 4, 4, 1, '#e6f3fa'); R(x + 5, y + 3, 2, 1, '#e6f3fa'); R(x + 1, y + 5, 2, 1, '#e6f3fa'); }                                                                       // a breaking wave
       // each reach of open water is of one sort: a swell running, a bed of kelp, skerries, a shoal, or flat calm;
       // a lake has wind lanes, fish, an islet; a river shows which way it runs
@@ -594,7 +595,7 @@ function* provLandSteps(fresh, se) {
         if (wz === 0 && e2 < 0.3) { const sx = x + Math.floor(w1 * 4), sy = y + 1 + Math.floor(w2 * 7), sw = 5 + Math.floor(w1 * 20) % 5; R(sx, sy, sw, 1, 'rgba(232,246,252,.34)'); R(sx + 1, sy + 1, sw - 2, 1, 'rgba(10,40,90,.22)'); }
         else if (wz === 1 && e2 < 0.24) { for (let q = 0; q < 3; q++) { const kx = x + 1 + Math.floor(h(tx, ty, 984 + q) * 7), ky = y + Math.floor(h(tx, ty, 1001 + q) * 5); R(kx, ky, 1, 4 + (q % 2), 'rgba(28,66,38,.5)'); R(kx + 1, ky + 1, 1, 2, 'rgba(28,66,38,.4)'); } if (w1 > 0.6) R(x + 4, y + 2, 1, 1, '#b89a4a'); }
         else if (wz === 2 && e2 < 0.04) { const rw = 3 + Math.floor(w1 * 5), rx0 = x + Math.floor(w2 * (9 - rw)); R(rx0 - 1, y + 6, rw + 2, 2, '#e6f3fa'); R(rx0, y + 4, rw, 3, '#6e6a62'); R(rx0, y + 4, Math.max(1, rw - 2), 1, '#a8a498'); R(rx0 + 1, y + 3, Math.max(1, rw - 3), 1, '#8a867c'); if (w1 > 0.55 && rw > 4) { R(rx0 + 1, y + 3, 3, 1, '#3a342e'); R(rx0 + 3, y + 2, 1, 1, '#3a342e'); } }      // a skerry, and a seal hauled out on it
-        else if (wz === 3 && e2 < 0.42) { const bw = 5 + Math.floor(w1 * 5); R(x + Math.floor(w2 * (10 - bw)), y + 2 + Math.floor(w1 * 20) % 5, bw, 2 + (w2 > 0.5 ? 1 : 0), 'rgba(226,206,140,.26)'); }
+        else if (wz === 3 && e2 < 0.42) { const bw = 5 + Math.floor(w1 * 5), bx = x + Math.floor(w2 * (10 - bw)), by = y + 2 + Math.floor(w1 * 20) % 5; R(bx + 1 + Math.floor(w2 * 2), by - 1, bw - 3, 1, 'rgba(176,216,190,.15)'); R(bx, by, bw, 1, 'rgba(190,218,180,.24)'); R(bx + 1 + Math.floor(w1 * 2), by, bw - 3, 1, 'rgba(236,226,170,.16)'); R(bx + Math.floor(w1 * 3), by + 1, bw - 2, 1, 'rgba(176,216,190,.17)'); if (w2 > 0.5) R(bx + 2, by + 2, bw - 4, 1, 'rgba(176,216,190,.1)'); }      // a shoal: the sand of the bed, pale and green under little water, thinning to its ends
         else if (wz === 4 && e2 < 0.03) { R(x + 3, y + 4, 2, 1, '#f4f4f0'); R(x + 6 + Math.floor(w1 * 2), y + 6, 2, 1, '#f4f4f0'); R(x + 4, y + 5, 1, 1, 'rgba(10,40,90,.3)'); }      // gulls sat on the water
       } else if (!sea && !narrow && sd >= 2) {
         if (wz <= 1 && e2 < 0.26) R(x, y + 1 + Math.floor(w1 * 8), 10, 1, 'rgba(255,255,255,.1)');
@@ -2779,6 +2780,29 @@ function* provLandSteps(fresh, se) {
       if (!(++n & 15)) yield;
     }
   }
+  // Where the land's water lies, dot by dot (fresh.wash), for the graphics card, which moves it (provWash; shadeWash in
+  // shade.js). It is read off the land as painted, off a copy like the corn above: on a tile of water, on a tile beside
+  // one and in the marsh, a dot that is the colour of water (provWet) is water. So a rock, a reed, a lily, a pier and
+  // the planks of a bridge are not, and hold still while the water moves round them; and what is seen in the water,
+  // which is painted in the water's own colours, moves with it. (At each dot of water, how freely it moves: WASH_K.)
+  fresh.wash = null;
+  if (typeof document !== 'undefined') {
+    const W = cv.width, H = cv.height, STRIP = 120, wash = fresh.wash = new Uint8Array(W * H), near = new Uint8Array(TW * TH), whole = cv;
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { const k = L.t[ty * TW + tx];
+      if (k === T_MARSH) near[ty * TW + tx] = 2;      // (2: the marsh, whose pools are greener than open water)
+      else if (k === T_WATER || k === T_BRIDGE) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = clT(ty + dy, TH) * TW + clT(tx + dx, TW); if (!near[j]) near[j] = 1; } }
+    const strip = Object.assign(document.createElement('canvas'), { width: W, height: STRIP }), st = strip.getContext('2d', { willReadFrequently: true });
+    for (let y0 = 0; y0 < H; y0 += STRIP) {
+      const hh = Math.min(STRIP, H - y0);
+      st.clearRect(0, 0, W, STRIP); st.drawImage(whole, 0, y0, W, hh, 0, 0, W, hh);
+      const D = st.getImageData(0, 0, W, hh).data;
+      for (let yy = 0; yy < hh; yy++) { const Y = y0 + yy, row = Math.min(TH - 1, Math.floor(Y / 10)) * TW;
+        for (let tx = 0; tx < TW; tx++) { const nr = near[row + tx]; if (!nr) continue;
+          for (let X = tx * 10, x1 = X + 10; X < x1; X++) { const k = (yy * W + X) * 4, r = D[k], g = D[k + 1], b = D[k + 2];
+            if (provWet(r, g, b, nr === 2)) wash[Y * W + X] = WASH_K; } } }
+      yield;
+    }
+  }
   // Snow. In winter a second sheet is made the size of the land: where snow lies when it has fallen, and how deep. It
   // lies deep on open ground and on tiled roofs, and along the top of every evergreen bough; thin on a trodden road;
   // hardly at all on a trunk, a bare branch or in a doorway, which stay dark and give the white its shape; and not on
@@ -2880,7 +2904,7 @@ function* provLandSteps(fresh, se) {
             if (pool) { const t = Math.min(1, between(fromLand, X, Y) * 2); f = t <= 0 ? 0.74 : 0.74 + 0.12 * t * t * (3 - 2 * t); }      // (thicker toward a lake it lies against, whose shelf is as thick as that at the bank: the two are one ice, with no line across it at the sides of the squares)
             else if (tk0 !== T_BRIDGE) { const open = between(fromOpen, X, Y);
               if (open > 0.8) { const v = between(fromLand, X, Y), edge = (1.7 + 0.4 * (sA[X] * ca + cA[X] * sa) + 0.25 * (sB[X] * cb - cB[X] * sb) + ((hashOf(X >> 1, Y >> 1) & 7) - 3.5) * 0.02) * Math.min(1, (open - 0.8) / 2); f = v < edge ? Math.min(0.86, (edge - v) / 0.3 + 0.4) : 0; } }
-            if (f > 0) { const o = (yy * W + X) * 4, gr = hashOf(X, Y) & 31, sh = gr === 0 ? 2 : gr < 8 ? 1 : 0; I[o] = IR[sh]; I[o + 1] = IG[sh]; I[o + 2] = IB[sh]; I[o + 3] = Math.round(f * 255); iced = true;      // (a darker fleck in it, and here and there a white one where it has cracked)
+            if (f > 0) { const o = (yy * W + X) * 4, gr = hashOf(X, Y) & 31, sh = gr === 0 ? 2 : gr < 8 ? 1 : 0; fresh.wash[Y * W + X] = 0; I[o] = IR[sh]; I[o + 1] = IG[sh]; I[o + 2] = IB[sh]; I[o + 3] = Math.round(f * 255); iced = true;      // (a darker fleck in it, and here and there a white one where it has cracked)
               const a = f * 0.62 * (0.72 + 0.18 * (sA[X] * ca + cA[X] * sa)); O[o] = SR[0]; O[o + 1] = SG[0]; O[o + 2] = SB[0]; O[o + 3] = Math.round(a * 255); }
             continue; }
           let d;
@@ -3345,6 +3369,38 @@ function provNight(ctx, camX, camY, a, T) {
   }
   v.globalAlpha = 1; v.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = a; ctx.drawImage(veil, camX, camY); ctx.globalAlpha = 1;
+}
+
+// The colour of water, as the land is painted: the blues of the sea, of a lake and of the river, the foam on them, and
+// the pools of the marsh; and in the marsh itself (marsh) the green that a pool goes where weed lies on it. Not the grey
+// of a rock, the sand of a bar, a reed, the pad of a lily or a plank.
+function provWet(r, g, b, marsh) {
+  return (b > r + 12 && b >= g - 14) || (marsh && g > r + 15 && b > r + 12);
+}
+// The water in view, for the graphics card, which moves it (shade.js, shadeWash): that piece of the sheet the land keeps
+// of its water (prov.wash: see the end of provLandSteps), a dot of it to a dot of the picture. Not under the fog: what
+// lies there is ink on a chart, and holds still. (prov.washed: it has been handed over for this frame. See provDry.)
+function provWash(ctx, camX, camY) {
+  const sheet = prov.wash; if (!sheet || !shadeBends(ctx)) return;
+  const VW = PROV.VW, VH = PROV.VH, W = WILD.W, Fg = WILD.FOG, out = prov.washNow || (prov.washNow = new Uint8Array(VW * VH));
+  for (let y = 0; y < VH; y++) { const i = (camY + y) * W + camX; out.set(sheet.subarray(i, i + VW), y * VW); }
+  for (let fy = Math.floor(camY / Fg); fy <= Math.floor((camY + VH - 1) / Fg); fy++) for (let fx = Math.floor(camX / Fg); fx <= Math.floor((camX + VW - 1) / Fg); fx++) {
+    if (fogAt(fx, fy)) continue;
+    const x0 = Math.max(0, fx * Fg - camX), x1 = Math.min(VW, (fx + 1) * Fg - camX), y1 = Math.min(VH, (fy + 1) * Fg - camY);
+    for (let y = Math.max(0, fy * Fg - camY); y < y1; y++) out.fill(0, y * VW + x0, y * VW + x1);
+  }
+  shadeWash(ctx, out, VW, VH, camX, camY); prov.washed = true;
+}
+// What is written on the glass is not water, though water may lie under it: the plate of a name, the dial, a line
+// along the foot. Its place in the picture (x, y, w wide and h high, in the painter's own measure as it stands) is
+// taken out of the water handed over for this frame, so that the plate holds as still as the letters on it (which are
+// kept by shadeWord). A plate is one dark colour, and laid half clear over the sea it is near enough the sea's that the
+// card would otherwise take it for more water.
+function provDry(ctx, x, y, w, h) {
+  if (!prov.washed) return;
+  const m = ctx.getTransform(), S = PROV.S, VW = PROV.VW, VH = PROV.VH, out = prov.washNow;
+  const x0 = Math.max(0, Math.floor((m.a * x + m.e) / S)), x1 = Math.min(VW, Math.ceil((m.a * (x + w) + m.e) / S)), y1 = Math.min(VH, Math.ceil((m.d * (y + h) + m.f) / S));
+  if (x1 > x0) for (let yy = Math.max(0, Math.floor((m.d * y + m.f) / S)); yy < y1; yy++) out.fill(0, yy * VW + x0, yy * VW + x1);
 }
 
 // ---------- what the column does to those it passes ----------
@@ -4286,22 +4342,65 @@ function drawLeprechaun(ctx, T, lep, fading, camX, camY) {
   ctx.globalAlpha = 1;
 }
 
-// What passes overhead. The shadows of clouds cross the whole province on the wind, each cloud its own shape, more
-// of them and darker when the sky is heavy. When rain stops there is a rainbow for a while; in heavy rain, lightning.
-function drawSky(ctx, T, camX, camY, sky, wx) {
-  if (sky.night < 0.6) {
-    const N = wx.over > 0.3 ? 11 : 6, alpha = (0.045 + 0.06 * wx.over) * (1 - sky.night);
-    ctx.fillStyle = `rgba(14,20,40,${alpha.toFixed(3)})`;
-    for (let i = 0; i < N; i++) {
-      const cv = q => wildHash(i, q, 1300), sp = 5 + cv(1) * 6, spanX = WILD.W + 700, cx = ((cv(2) * spanX + T * sp) % spanX) - 350, cy = cv(3) * WILD.H + Math.sin(T * 0.02 + i) * 40 + T * sp * 0.12 % 1;
-      const big = 50 + cv(4) * 70;
-      if (cx + big * 2.2 < camX || cx - big * 2.2 > camX + PROV.VW || cy + big * 1.2 < camY || cy - big * 1.2 > camY + PROV.VH) continue;
-      for (let l = 0, n = 3 + Math.floor(cv(5) * 4); l < n; l++) {
-        const ox = (cv(10 + l) - 0.5) * big * 2.2, oy = (cv(20 + l) - 0.5) * big * 0.7, rx = big * (0.45 + cv(30 + l) * 0.5), ry = rx * (0.4 + cv(40 + l) * 0.25);
-        for (let dy = -ry; dy <= ry; dy += 4) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry))) / 4) * 4; if (w > 0) ctx.fillRect(Math.round((cx + ox - w) / 2) * 2, Math.round((cy + oy + dy) / 4) * 4, w * 2, 4); }
-      }
-    }
+// ---------- the shadows of the clouds ----------
+// The clouds themselves are never seen: the map looks down through them. What is seen is where they keep the sun off
+// the ground. One sheet of cloud is made for the whole sky (provCloudField): CLOUD_N squares each way, a square of it to
+// two dots of the land, its right edge running on into its left and its foot into its top, so that it can be laid
+// beside itself with no seam; and at each square, how thick the cloud is there. It lies in great soft masses with
+// thinner sky between, and is ragged at every size down to a few dots: five layers of the same thing, each half as
+// large as the last and half as strong.
+const CLOUD_N = 512, CLOUD_SOFT = 0.07, CLOUD_RUN = [8, 1.3];      // (CLOUD_SOFT: over how much of the cloud's whole range of thickness the edge of a shadow goes from nothing to whole; CLOUD_RUN: how fast the sky goes over, east and south, in dots a second)
+function provCloudField() {
+  if (prov.cloudF) return prov.cloudF;
+  const N = CLOUD_N, v = new Float32Array(N * N);
+  for (let o = 0, cells = 5, amp = 1; o < 5; o++, cells *= 2, amp *= 0.5) {
+    const lat = new Float32Array(cells * cells), step = N / cells;
+    for (let i = 0; i < lat.length; i++) lat[i] = wildHash(i % cells, Math.floor(i / cells), 2600 + o) * amp;
+    for (let y = 0; y < N; y++) { const gy = y / step, y0 = Math.floor(gy), fy = gy - y0, sy = fy * fy * (3 - 2 * fy), r0 = (y0 % cells) * cells, r1 = ((y0 + 1) % cells) * cells;
+      for (let x = 0; x < N; x++) { const gx = x / step, x0 = Math.floor(gx), fx = gx - x0, sx = fx * fx * (3 - 2 * fx), c0 = x0 % cells, c1 = (x0 + 1) % cells;
+        const a = lat[r0 + c0], b = lat[r0 + c1], c = lat[r1 + c0], d = lat[r1 + c1];
+        v[y * N + x] += a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; } }
   }
+  // (over: how thick the cloud must be at a square for only so much of the sky to be thicker, found by counting)
+  let lo = Infinity, hi = -Infinity; for (let i = 0; i < v.length; i++) { if (v[i] < lo) lo = v[i]; if (v[i] > hi) hi = v[i]; }
+  const BINS = 1024, count = new Uint32Array(BINS); for (let i = 0; i < v.length; i++) count[Math.min(BINS - 1, Math.floor((v[i] - lo) / (hi - lo) * BINS))]++;
+  const over = share => { let n = v.length * share, b = BINS - 1; while (b > 0 && n > count[b]) n -= count[b--]; return lo + (b + 1 - (count[b] ? Math.min(1, n / count[b]) : 0)) / BINS * (hi - lo); };
+  return (prov.cloudF = { v, over, span: hi - lo });
+}
+// The shadow that sheet throws when so much of the sky is cloud (cover, 0 to 1): the squares where the cloud is
+// thicker than that leaves room for, whole under the body of a mass and thinning to nothing over the last of its
+// edge, in three strengths, a square here and there a strength up so that the steps do not show as bands (as a stain
+// on the land is laid: see stainOn). It is painted again only when the sky has changed.
+function provCloudSheet(cover) {
+  const key = Math.round(clamp(cover, 0, 1) * 24);
+  if (prov.cloudCv && prov.cloudKey === key) return prov.cloudCv;
+  const N = CLOUD_N, F = provCloudField(), cv = prov.cloudCv || (prov.cloudCv = Object.assign(document.createElement('canvas'), { width: N, height: N })), c = cv.getContext('2d'), im = c.createImageData(N, N), D = im.data;
+  const thr = F.over(key / 24), soft = CLOUD_SOFT * F.span, v = F.v, STEP = [0.125, 0.625, 0.875, 0.375];
+  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
+    const k = (v[i] - thr) / soft; if (k <= 0) continue;
+    const s = Math.min(3, k * 3), whole = Math.floor(s), n = whole + (s - whole > STEP[(x & 1) + (y & 1) * 2] ? 1 : 0); if (!n) continue;
+    const o = i * 4; D[o] = 14; D[o + 1] = 20; D[o + 2] = 40; D[o + 3] = n * 85;
+  }
+  c.putImageData(im, 0, 0); prov.cloudKey = key;
+  return cv;
+}
+// And it is laid over the country, going east and a little south on the wind: more of the sky cloud, and its shadow
+// darker, when the sky is heavy; fainter as the light goes, and none after dark or in the night of a camp.
+function provClouds(ctx, T, camX, camY, sky, wx) {
+  const over = Math.min(1, wx.over || 0), a = (0.15 + 0.05 * over) * (1 - sky.night) * clamp((0.6 - sky.night) / 0.2, 0, 1) * (1 - campNight());
+  if (a < 0.01 || typeof document === 'undefined') return;
+  const sheet = provCloudSheet(0.3 + 0.35 * over), P = CLOUD_N * 2, VW = PROV.VW, VH = PROV.VH;
+  const ox = (((camX - Math.floor(T * CLOUD_RUN[0])) % P) + P) % P, oy = (((camY - Math.floor(T * CLOUD_RUN[1])) % P) + P) % P;
+  ctx.globalAlpha = a;
+  for (let y = 0; y < VH;) { const sy = (oy + y) % P, h = Math.min(P - sy, VH - y);
+    for (let x = 0; x < VW;) { const sx = (ox + x) % P, w = Math.min(P - sx, VW - x); ctx.drawImage(sheet, sx / 2, sy / 2, w / 2, h / 2, camX + x, camY + y, w, h); x += w; }
+    y += h; }
+  ctx.globalAlpha = 1;
+}
+
+// What passes overhead. (The shadows of the clouds are laid before this, under the fog: provClouds.) When rain stops
+// there is a rainbow for a while; in heavy rain, lightning.
+function drawSky(ctx, T, camX, camY, sky, wx) {
   if (prov.coin) drawCoin(ctx, T, prov.coin, camX, camY);
   // The bow. It stands over one piece of country from the moment it shows until it has faded: the school can march
   // toward it, under it and past it. If there is a clearing in a wood near by, that is where it comes down, and
@@ -5444,7 +5543,7 @@ function provSky() { return yardSky((((0.05 + dayPart() * 0.6) - 0.2 + 1) % 1) *
 // The dial: the sun on its arc as the week goes by, how far on the week is in a word, the week, and what is left of its march.
 function provDial(ctx, x, y) {
   const p = dayPart(), camped = performance.now() - (prov.night || -1e9) < CAMP_MS - 300;
-  ctx.fillStyle = 'rgba(24,16,10,.82)'; ctx.fillRect(x, y, 96, 27);
+  ctx.fillStyle = 'rgba(24,16,10,.82)'; ctx.fillRect(x, y, 96, 27); provDry(ctx, x, y, 96, 27);
   ctx.fillStyle = '#e0aa3e'; ctx.fillRect(x, y, 96, 0.5);
   // the sky's arc, with the ground under it
   const cx = x + 20, cy = y + 20, r = 14;
@@ -5504,7 +5603,7 @@ function provCard(ctx, px, py, lines, skulls, u, W, H) {
   const w = Math.max(...rows.map(l => provTextW(l[0])), skulls * 6) + 8, h = rows.length * 8 + (skulls ? 11 : 3);      // (laid out a dot to a unit, and grown u times about its corner)
   const x = Math.round(clamp(px + 10 * u, 2, W - w * u - 2)), y = Math.round(clamp(py - h * u - 6 * u, 2, H - h * u - 2));
   ctx.save(); ctx.translate(x, y); ctx.scale(u, u);
-  ctx.fillStyle = 'rgba(16,10,6,.92)'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(16,10,6,.92)'; ctx.fillRect(0, 0, w, h); provDry(ctx, 0, 0, w, h);
   ctx.fillStyle = '#e0aa3e'; ctx.fillRect(0, 0, w, 1); ctx.fillRect(0, h - 1, w, 1);
   rows.forEach(([t, c], i) => provText(ctx, t, 4, 3 + i * 8, c));
   for (let i = 0; i < skulls; i++) { const sx = 4 + i * 6, sy = rows.length * 8 + 2; ctx.fillStyle = '#e2695c'; ctx.fillRect(sx, sy, 5, 4); ctx.fillRect(sx + 1, sy + 4, 3, 2); ctx.fillStyle = '#2a1a0c'; ctx.fillRect(sx + 1, sy + 1, 1, 1); ctx.fillRect(sx + 3, sy + 1, 1, 1); }
@@ -6221,6 +6320,7 @@ function provRuns(firm, x, y, w, h) {
 function drawProvince(cv, T) {
   provLandAhead();      // (the season may have turned: the land is painted again for it, behind this one)
   (prov.lit || (prov.lit = [])).length = 0;      // the lights of this frame: see provNight
+  prov.washed = false;                           // (and no water handed to the graphics card yet: see provWash)
   if (prov.big) return drawOverview(cv, T);
   const F = G.field, ctx = cv.getContext('2d'), S = PROV.S = cv.width / PROV.VW;      // a whole number, chosen for the screen (see fitScenes in main.js)
   const camX = prov.camX = clamp(Math.round(F.x - PROV.VW / 2), 0, WILD.W - PROV.VW), camY = prov.camY = clamp(Math.round(F.y - PROV.VH / 2), 0, WILD.H - PROV.VH);
@@ -6234,6 +6334,7 @@ function drawProvince(cv, T) {
   const sky = provSky(), wx = yardWeather(sceneClock());
   if (typeof vilDimOf === 'function') vilDim = vilDimOf(sky, wx);
   if (typeof shadeMood === 'function') shadeMood(Math.min(1, provGloom(sky)), wx.over, wx.rain, wx.white, typeof sceneSeason === 'function' ? sceneSeason() : 0, false);      // (the hour and the weather of the country, for the graphics card: shade.js)
+  if (typeof shadeWash === 'function') provWash(ctx, camX, camY);      // (and its water, which the card moves)
   provLit = sky.sun && typeof sprLight === 'function' && typeof mixHex === 'function' ? (() => { const low = clamp((sky.shadow.len - 2) / 12, 0, 1), over = Math.min(1, wx.over || 0), dayK = clamp(1 - sky.night * 3, 0, 1), a = Math.min(0.3, (0.18 + 0.3 * low) * (1 - over * 0.85)) * dayK, c = [1, 3, 5].map(i => parseInt(mixHex(sky.sunCol, '#ffffff', 0.45).slice(i, i + 2), 16)).join(','), top = 0.2 * (1 - low) * (1 - over * 0.7) * dayK; return a < 0.02 && top < 0.02 ? null : sky.sun[0] > 295 ? { la: 0, lc: c, ra: a, rc: c, ta: top, tc: c } : { la: a, lc: c, ra: 0, rc: c, ta: top, tc: c }; })() : null;
   // The wind in the trees. Where it is blowing (provWind) the head of every tree leans a dot downwind, two in a gale,
   // and comes back when the gust has gone by; at the edge of a gust it shivers. It is done with the land as it was
@@ -6418,16 +6519,13 @@ function drawProvince(cv, T) {
     if (!host && !home) continue;
     const n = host ? 4 + (s.tier || 1) : 3, rise = host ? 30 + (s.tier || 1) * 7 : 24, lean = Math.sin(T * 0.13 + s.x) * 5 + 6;
     for (let i = 0; i < n; i++) { const q = (T * 0.2 + i / n + s.x * 0.01) % 1; ctx.globalAlpha = (host ? 0.5 : 0.42) * (1 - q); R(s.x + Math.sin(q * 5 + i) * 3 + q * lean, s.y - 6 - q * rise, 3 + Math.round(q * (host ? 6 : 3)), 2 + Math.round(q * (host ? 4 : 2)), host ? '#a8a49c' : '#dcd8d0'); } ctx.globalAlpha = 1; }
-  // birds over the country, and the shadows of clouds going by
+  // the shadows of the clouds, on the country and all that stands on it: under the birds, and under the chart of what
+  // has not been walked, which is ink on a table and has no weather
+  provClouds(ctx, T, camX, camY, sky, wx);
+  // birds over the country
   for (let i = 0; i < 5; i++) {
     const bx = ((i * 613 + T * (18 + i * 3)) % (WILD.W + 300)) - 150, by = (i * 397) % WILD.H + Math.sin(T * 0.7 + i) * 30;
     if (inView(bx, by, 20)) { const flap = Math.sin(T * 9 + i) > 0 ? 1 : 0; R(bx - 3, by - flap, 3, 1, '#2a2118'); R(bx + 1, by - flap, 3, 1, '#2a2118'); R(bx, by + 1 - flap, 1, 1, '#2a2118'); }
-  }
-  for (let i = 0; i < 7; i++) {
-    const cx = ((i * 431 + T * 7) % (WILD.W + 600)) - 300, cy = (i * 271 + 90) % WILD.H, rx = 70 + (i % 3) * 30, ry = 26 + (i % 4) * 8;
-    if (!inView(cx, cy, rx + 10)) continue;
-    ctx.fillStyle = 'rgba(20,24,40,.075)';
-    for (let yy = -ry; yy <= ry; yy += 3) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), hw * 2, 3); }
   }
 
   // Fog. Over whatever you have not walked lies what the old maps say of it: the chart of the province itself (provChart),
@@ -6477,7 +6575,7 @@ function drawProvince(cv, T) {
 
   // names, and marks that show even through the fog
   // a name on the map, with a red pip for each skull of danger
-  const tag0 = (x, y, text, col, bg, pips) => { const tw = provTextW(text), w = tw + 6 + (pips ? pips * 5 + 2 : 0), x0 = Math.round(x - w / 2); x = x0 + w / 2; R(x0, y - 7, w, 9, bg || 'rgba(24,16,10,.82)'); provText(ctx, text, x0 + 3, y - 5, col || '#f2e6cc'); for (let i = 0; i < (pips || 0); i++) { R(x - w / 2 + tw + 6 + i * 5, y - 5, 4, 4, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 2, 2, 2, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 4, 1, 1, '#2a1a0c'); R(x - w / 2 + tw + 9 + i * 5, y - 4, 1, 1, '#2a1a0c'); } };
+  const tag0 = (x, y, text, col, bg, pips) => { const tw = provTextW(text), w = tw + 6 + (pips ? pips * 5 + 2 : 0), x0 = Math.round(x - w / 2); x = x0 + w / 2; R(x0, y - 7, w, 9, bg || 'rgba(24,16,10,.82)'); provDry(ctx, x0, y - 7, w, 9); provText(ctx, text, x0 + 3, y - 5, col || '#f2e6cc'); for (let i = 0; i < (pips || 0); i++) { R(x - w / 2 + tw + 6 + i * 5, y - 5, 4, 4, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 2, 2, 2, '#e2695c'); R(x - w / 2 + tw + 7 + i * 5, y - 4, 1, 1, '#2a1a0c'); R(x - w / 2 + tw + 9 + i * 5, y - 4, 1, 1, '#2a1a0c'); } };
   const tag = (x, y, ...rest) => { if (LU <= 1) return tag0(x, y, ...rest); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(LU, LU); tag0(0, 0, ...rest); ctx.restore(); };      // the same, grown about the spot it names
   if (inView(tx, ty, 70)) tag(tx - 12, ty - 38, 'HOME', '#2a1a0c', '#f5d584');
   // The places under the walls are always named, as the doors of the town are: the arena with the day of its games,
@@ -6509,7 +6607,7 @@ function drawProvince(cv, T) {
   // on the glass: where you are, and how to move
   ctx.setTransform(S * LU, 0, 0, S * LU, 0, 0);
   const where = wildRegion(F.x, F.y).toUpperCase(), ww = provTextW(where), danger = wildTier(F.x, F.y);
-  ctx.fillStyle = 'rgba(24,16,10,.8)'; ctx.fillRect(4, 4, ww + 14 + danger * 6, 12);
+  ctx.fillStyle = 'rgba(24,16,10,.8)'; ctx.fillRect(4, 4, ww + 14 + danger * 6, 12); provDry(ctx, 4, 4, ww + 14 + danger * 6, 12);
   provText(ctx, where, 9, 8, '#f2e6cc');
   for (let i = 0; i < danger; i++) { ctx.fillStyle = '#e2695c'; ctx.fillRect(ww + 14 + i * 6, 7, 5, 4); ctx.fillRect(ww + 15 + i * 6, 11, 3, 2); ctx.fillStyle = '#2a1a0c'; ctx.fillRect(ww + 15 + i * 6, 8, 1, 1); ctx.fillRect(ww + 17 + i * 6, 8, 1, 1); }
   provDial(ctx, 4, 18);
@@ -6519,7 +6617,7 @@ function drawProvince(cv, T) {
     if (wx > camX + 10 && wx < camX + PROV.VW - 10 && wy > camY + 10 && wy < camY + PROV.VH - 10) return;
     const cx = PROV.VW / 2, cy = PROV.VH / 2, dx = wx - (camX + cx), dy = wy - (camY + cy), k = Math.min((cx - 26) / Math.abs(dx || 0.01), (cy - 22) / Math.abs(dy || 0.01));
     const px = Math.round(cx + dx * k), py = Math.round(cy + dy * k), d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, w = Math.ceil(provTextW(label) * LU) + 6, x0 = Math.round(px - w / 2);
-    ctx.fillStyle = bg; ctx.fillRect(x0, py - Math.round(5 * LU), w, Math.round(9 * LU));
+    ctx.fillStyle = bg; ctx.fillRect(x0, py - Math.round(5 * LU), w, Math.round(9 * LU)); provDry(ctx, x0, py - Math.round(5 * LU), w, Math.round(9 * LU));
     for (let i = 0; i < 5; i++) ctx.fillRect(Math.round(px + ux * (w / 2 + 1 + i) - (4 - i) * Math.abs(uy)), Math.round(py + uy * (6 + i) - (4 - i) * Math.abs(ux)), 1 + Math.round((4 - i) * 2 * Math.abs(uy)), 1 + Math.round((4 - i) * 2 * Math.abs(ux)));
     ctx.save(); ctx.translate(x0 + 3, py - Math.round(5 * LU) + Math.round(2 * LU)); ctx.scale(LU, LU); provText(ctx, label, 0, 0, col); ctx.restore();
   };
@@ -6566,11 +6664,11 @@ function drawProvince(cv, T) {
   // the two lines along the foot, grown about the middle of the foot (but never wider than the map); a line of words
   // on a dark slip, its middle at the middle of the foot and its top at y
   const foot = (w, f) => { const s = Math.min(LU, (PROV.VW - 8) / w); if (s === 1) return f(); ctx.save(); ctx.translate(PROV.VW / 2, PROV.VH); ctx.scale(s, s); ctx.translate(-PROV.VW / 2, -PROV.VH); f(); ctx.restore(); };
-  const slip = (text, y, col, bg) => { const w = provTextW(text) + 12, x0 = Math.round(PROV.VW / 2 - w / 2); foot(w, () => { ctx.fillStyle = bg; ctx.fillRect(x0, y, w, 11); provText(ctx, text, x0 + 6, y + 3, col); }); };
+  const slip = (text, y, col, bg) => { const w = provTextW(text) + 12, x0 = Math.round(PROV.VW / 2 - w / 2); foot(w, () => { ctx.fillStyle = bg; ctx.fillRect(x0, y, w, 11); provDry(ctx, x0, y, w, 11); provText(ctx, text, x0 + 6, y + 3, col); }); };
   if (mw) slip(mw.text, PROV.VH - 31, mw.miss ? '#f08a7c' : '#f5d584', 'rgba(24,16,10,.88)');
   if (pk && prov.mouse) {                    // by the mouse: what the march there would take
     const t = daysWord(pk.days).toUpperCase(), w = provTextW(t) + 8, mx = Math.round(clamp(prov.mouse.u * PROV.VW + 8, 2, PROV.VW - w - 2)), my = Math.round(clamp(prov.mouse.v * PROV.VH + (hv ? 16 : 10), 12, PROV.VH - 36));
-    ctx.fillStyle = 'rgba(24,16,10,.88)'; ctx.fillRect(mx, my, w, 9); provText(ctx, t, mx + 4, my + 2, pk.days < 0 ? '#f08a7c' : pk.days === 0 ? '#9fce86' : '#f5d584');
+    ctx.fillStyle = 'rgba(24,16,10,.88)'; ctx.fillRect(mx, my, w, 9); provDry(ctx, mx, my, w, 9); provText(ctx, t, mx + 4, my + 2, pk.days < 0 ? '#f08a7c' : pk.days === 0 ? '#9fce86' : '#f5d584');
   }
   prov.hot = hv && hv.out ? hv.out.key : null;
   const tip = prov.tied > performance.now() ? tiedWord() : prov.hint > performance.now() ? 'YOU CANNOT WALK THERE' : homeGround(F.x, F.y) && !mw ? 'W A S D OR CLICK TO WALK  -  CLICK A PLACE TO GO IN  -  R TO GO HOME' + (wildFree() ? '  -  M FOR THE WHOLE MAP' : '') : '';
