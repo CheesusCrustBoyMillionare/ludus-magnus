@@ -346,6 +346,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .subtabs { display: flex; gap: 3px; margin: 8px 0 0; border-bottom: 1px solid var(--bronze-d); }
 .subtabs button { padding: 3px 11px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; border-bottom: 0; border-radius: 2px 2px 0 0; box-shadow: inset 0 1px 0 rgba(240, 205, 140, .3); }
 .subtabs button.on { background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: none; }
+.panetabs { margin: 5px 0 0; } .panetabs button small { font: inherit; opacity: .75; } .panetabs + [data-pane] { margin-top: 4px !important; }
 .subtabs .badge { background: var(--red); color: #fff; border-radius: 8px; padding: 0 5px; margin-left: 5px; font: bold 10px Consolas, monospace; }
 .dossier .dbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 4px 0 0; }
 .statrow { margin: 2px 0; }
@@ -682,6 +683,8 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
 .sendhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
 .sendrow { display: flex; align-items: center; gap: 12px; }
 .sendrow button { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cpicks { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin-top: 4px; }
+.cpicks .lbl { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin-right: 6px; }
 .oddsbox { flex: 1; min-width: 0; font-size: 13px; }
 .oddsbox .bar { height: 8px; margin: 3px 0 0; }
 
@@ -940,6 +943,10 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .rtile:hover { background: #2a1f16; }
 /* the chronicle's pages */
 .pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--dim); }
+/* a list cut into pages (pageFit in main.js): the rows of the other pages, and the buttons that turn them */
+.pgoff { display: none !important; }
+.pgbar { margin: 3px 0 0; gap: 10px; }
+.pgbar .mini { padding: 0 9px; }
 .log .entry { padding-top: 2px; padding-bottom: 2px; }
 
 .panel.racks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
@@ -2504,3 +2511,52 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
   #man .mcol, #man .mcol + .mcol { grid-column: 1; grid-row: auto; padding-left: 0; border-left: 0; }
   #man .mfaces span { display: none; }
 }
+/* the offer of a contract is read whole: its figures one line each (the whole of each under the mouse), and the pages of the men to send at the end of their row */
+[data-pane="offer"] .offer .kvs small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-pane="offer"] .panel.offer { padding-top: 9px; padding-bottom: 9px; }
+.cpicks .pgbar { margin: 0 0 0 auto; gap: 6px; }
+[data-pane="offer"] .offer h3 { margin-bottom: 1px; } [data-pane="offer"] .offer .outcomes { padding-top: 3px; padding-bottom: 3px; }
+[data-pane="offer"] .offer .termrow, [data-pane="offer"] .offer .cpicks, [data-pane="offer"] .offer .sendrow { margin-top: 2px; }
+[data-pane="offer"] .offer .sendrow button.primary { padding-top: 3px; padding-bottom: 3px; }
+.sendhead .pgbar { margin: 0; gap: 6px; }
+/* the Gear tab of a dossier at the school is read whole: the doll is smaller, and while a slot is open it folds to a row
+   of its six slots over the pieces that would fit there, which are turned a page at a time */
+#view .dbody .doll { margin: 3px 0; gap: 8px; }
+#view .dbody .dollcol { gap: 2px; }
+#view .dbody .dslot { gap: 6px; padding: 1px 2px; }
+#view .dbody .dslot .dpic { zoom: .5; }
+#view .dbody .dslot .dpic u { font-size: 20px; line-height: 20px; }
+#view .dbody .dtxt { font-size: 12px; line-height: 1.15; }
+#view .dbody .dtxt b { -webkit-line-clamp: 1; }
+#view .dbody .dollfig { width: 104px; height: 121px; }
+#view .dbody .dpick.hint { padding: 2px 6px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view .dbody .dollbox.open .doll { display: flex; justify-content: center; gap: 4px; margin: 2px 0 4px; }
+#view .dbody .dollbox.open .dollcol { flex-direction: row; gap: 4px; }
+#view .dbody .dollbox.open .dslot.l { flex-direction: row; }
+#view .dbody .dollbox.open .dtxt, #view .dbody .dollbox.open .dollfig { display: none; }
+#view .dbody .dollbox.open .dslot { border-color: rgba(92, 64, 32, .6); }
+#view .dbody .dollbox.open .dslot.sel { border-color: var(--gold); }
+#view .dbody .dpick { padding: 4px 8px; }
+#view .dbody .dpickhead { margin-bottom: 3px; }
+.dpicktiles .pgbar { margin: 0 0 0 auto; align-self: center; gap: 6px; }
+/* the Orders tab of a dossier is read whole: the four orders on one row, what the one he is under does under them, and
+   the rest of each choice under the mouse */
+.dossier .tactics.brief { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 3px; }
+.dossier .tactics.brief button { display: block; padding: 3px 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dossier .tactics.brief button b { font-size: 10.5px; letter-spacing: .04em; }
+.tacsays { font-size: 12.5px; color: var(--dim); margin-top: 3px; line-height: 1.3; }
+.tacsays b { color: var(--ink, inherit); font-weight: normal; }
+.dossier .partings b small { font-size: 11px; color: var(--dim); margin-left: 4px; font-weight: normal; }
+#view .dbody .ab .dim { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view .dbody .dollbox.open ~ .dpick .dpicktiles .rtile.big { zoom: .7; }
+#view .dbody .kitline:has(+ .dollbox.open) { display: none; }
+/* the dossier's name stays one line, whatever the length of the name: the record gives way first (it is in the tooltip of the man's list row as well) */
+.dossier .dname { flex-wrap: nowrap; min-width: 0; white-space: nowrap; }
+.dossier .dname h2, .dossier .dname .ep { flex: none; }
+.dossier .dname > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#view .dbody .tacsays { margin-top: 2px; }
+.clist .pgbar { color: #6b4a2a; margin-top: 6px; }
+[data-pane="offer"] .panel.offer { row-gap: 3px; }
+.outcomes u.trt { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.offer .otext { margin: 1px 0; font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+[data-pane="offer"] .oddsbox { min-width: 0; flex: 1; } [data-pane="offer"] .oddsbox > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -175,6 +175,7 @@ function fitArena() {
   st.setProperty('--arena-pick', ph ? Math.ceil(ph + 8) + 'px' : '0px');
 }
 addEventListener('resize', () => { fitScreen(); fitArena(); if (typeof sceneOutPlace === 'function') sceneOutPlace(); });
+addEventListener('resize', () => ['#view', '#man', '#codexList'].forEach(q => pageFit($(q))));      // a list cut into pages is cut again for the room it has now
 fitScreen();
 if (typeof ResizeObserver !== 'undefined') {
   const watch = new ResizeObserver(fitArena);
@@ -740,7 +741,7 @@ function helpModal() {
       <div class="hsec"><h3>On a fighter\'s card</h3><p><span class="chip red">Injured 2d</span> out until healed &nbsp; <span class="chip red">Exhausted</span> must rest &nbsp; <span class="chip gold">Perk to choose</span> a rank gained &nbsp; <span class="chip gold">Away</span> on a contract</p></div>
       <div class="hsec"><h3>On the province map</h3><p>Skulls beside a place: how dangerous it is, one to five. A gold name: a place you have marked, or one that somebody has asked you to go to.</p></div>`,
     keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
-      + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the week'], ['G', 'skip ahead to the next games (or to market week, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
+      + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the week'], ['G', 'skip ahead to the next games (or to market week, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['PageUp, PageDown', 'turn the pages of a long list'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
       + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home'], ['F', 'use the landmark the column stands at'], ['V', 'go up to a landmark that has a picture; Esc comes away again'], ['W A S D', 'at such a landmark, walk about it: the men follow; or click the ground'], ['1 2 3', 'answer whoever is met there']]),
     fkeys: () => keys('In a fight, as your man', [['W A S D', 'move him (the arrow keys too)'], ['Left click', 'a quick blow at the man he faces; held, he gathers a heavy blow, and keeps striking so'], ['Left button held, and the mouse drawn', 'towards his man a thrust (may bleed him), down an overhead blow (may daze), up a rising cut (under a shield; may cut his arm), away a low cut (may hamstring), any way between a blow between the two; the rose where you pressed shows which'], ['Right button held, and the mouse flicked', 'when a blow is held over him: a dome on that side, any way round; flick against his swipe'], ['E', 'shove the man in front of him back'], ['Space', 'step aside, the way he is going'], ['1 to 5', 'choose an ability, when his charge is full and the fight has stopped for it'], ['Q', 'hold the charge instead, and be asked again in a few seconds'], ['Tab, or click a foe', 'face the next foe (Shift: the one before), or that one'], ['F', 'all on him: the whole side set on the man he faces'], ['Right click, Space, left click', 'when an ability comes at him: brace, slip it, strike first']])
       + keys('In any fight', [['P', 'pause (Space too, while you are only watching)'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['1 to 9', 'when your man is down, the man to fight on as'], ['Enter', 'begin the fight, once the plans are made'], ['H or F1', 'this help'], ['Esc', 'the menu'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
@@ -932,6 +933,7 @@ function renderView() {
   if (ui.shown === ui.tab) el.querySelectorAll('[data-pane]').forEach(p => { keep[p.dataset.pane] = p.scrollTop; });
   el.innerHTML = v();
   if (ui.tab === 'chronicle') logFit(el, v);
+  pageFit(el);
   el.querySelectorAll('[data-pane]').forEach(p => { if (keep[p.dataset.pane]) p.scrollTop = keep[p.dataset.pane]; });
   ui.shown = ui.tab;
 }
@@ -954,6 +956,113 @@ const prow = inner => `<div class="lrow" style="cursor:default">${inner}</div>`;
 function keepSel(key, items) {
   if (!items.some(x => x.id === ui[key])) ui[key] = items.length ? items[0].id : null;
   return items.find(x => x.id === ui[key]) || null;
+}
+
+// The tabs over a pane that holds more than one list (the market, the smith): each list has the whole pane, and its pages.
+// tabs: [key, name, how many (0: not said), tooltip].
+function paneTabs(k, tabs) {
+  const on = tabs.some(t => t[0] === ui[k]) ? ui[k] : tabs[0][0];
+  return `<div class="subtabs panetabs">${tabs.map(([v, n, c, t]) => `<button class="${v === on ? 'on' : ''}" data-act="panetab" data-v="${k}" data-w="${v}"${t ? tip(t) : ''}>${n}${c ? ` <small class="num">${c}</small>` : ''}</button>`).join('')}</div>`;
+}
+
+// ---------- lists cut into pages ----------
+// A list that grows with the campaign is never scrolled. It says so (data-pg="its name"), and once the screen is written
+// as many of its rows as its pane has room for are shown, the rest on further pages turned by the buttons under it or by
+// PageUp and PageDown. A pane that holds two such lists cuts the later one first, down to a few rows (data-pg-min),
+// before it cuts the earlier. The rows are the list's children, or what data-pg-items names in it; with data-pg-across the
+// rows of columns that stand side by side are taken a row of each at a time, so that the columns turn their pages
+// together; a heading (data-pg-heads) is shown while a row under it is; and data-pg-inline puts the buttons at the end of
+// the list itself, for a list of chips that flow along a line, and data-pg-at in the line its pane names (its heading). The pages are reckoned from the heights the
+// rows really have. When the chosen row changes, the page that holds it is shown, so that Up and Down turn a page
+// (data-pg-follow, for a list whose chosen rows are marked otherwise).
+const PG_MIN = 3;
+const pgPane = l => l.closest('[data-pane]') || l;
+const pgFits = p => p.scrollHeight <= p.clientHeight;
+function pageFit(root) {
+  if (!root) return;
+  const lists = [...root.querySelectorAll('[data-pg]')];
+  if (root.matches('[data-pg]')) lists.unshift(root);
+  new Set(lists.map(pgPane)).forEach(pagePane);
+}
+function pgItems(l) {
+  const items = l.dataset.pgItems ? [...l.querySelectorAll(l.dataset.pgItems)] : [...l.children].filter(x => !x.classList.contains('pgbar'));
+  if (l.hasAttribute('data-pg-across')) {
+    const at = x => [...x.parentElement.children].indexOf(x), cols = [...new Set(items.map(x => x.parentElement))];
+    items.sort((a, b) => at(a) - at(b) || cols.indexOf(a.parentElement) - cols.indexOf(b.parentElement));
+  }
+  return items;
+}
+// Rows a to b of the list are shown, and the headings that have one of them under them.
+function pgShow(l, items, a, b) {
+  items.forEach((x, i) => x.classList.toggle('pgoff', i < a || i >= b));
+  const hs = l.dataset.pgHeads;
+  if (hs) for (const h of l.querySelectorAll(hs)) {
+    let n = h.nextElementSibling, on = false;
+    for (; n && !n.matches(hs) && !on; n = n.nextElementSibling) on = items.includes(n) && !n.classList.contains('pgoff');
+    h.classList.toggle('pgoff', !on);
+  }
+}
+// The most rows from the start-th that the pane has room for (at least least of them, whether they fit or not); they are left shown.
+function pgMost(p, l, items, start, least) {
+  let lo = Math.min(least, items.length - start), hi = items.length - start;
+  pgShow(l, items, start, start + hi);
+  if (pgFits(p)) return hi;
+  while (lo < hi) { const m = Math.ceil((lo + hi) / 2); pgShow(l, items, start, start + m); if (pgFits(p)) lo = m; else hi = m - 1; }
+  pgShow(l, items, start, start + lo);
+  return lo;
+}
+function pgBar(l, pg, n) {
+  if (l._pgbar) l._pgbar.remove();
+  const k = l.dataset.pg, b = document.createElement('div');
+  b.className = 'pager pgbar'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Pages of ' + (l.dataset.pgName || 'the list'));
+  b.innerHTML = `<button class="mini" data-act="pgturn" data-v="${k}" data-w="-1" ${pg > 0 ? '' : 'disabled'}${tip('The page before. Key: PageUp')} aria-label="The page before">&lsaquo;</button><span>${pg + 1} / ${n}</span><button class="mini" data-act="pgturn" data-v="${k}" data-w="1" ${pg < n - 1 ? '' : 'disabled'}${tip('The next page. Key: PageDown')} aria-label="The next page">&rsaquo;</button>`;
+  const at = l.dataset.pgAt && pgPane(l).querySelector(l.dataset.pgAt);
+  if (at) at.append(b); else if (pgPane(l) === l || l.hasAttribute('data-pg-inline')) l.append(b); else l.after(b);
+  l._pgbar = b;
+}
+function pagePane(p) {
+  if (!p.clientHeight) return;
+  const pg = ui.pg || (ui.pg = {}), was = ui.pgSel || (ui.pgSel = {});
+  const lists = [...p.querySelectorAll('[data-pg]')].concat(p.matches('[data-pg]') ? [p] : []).filter(l => pgPane(l) === p);
+  for (const l of lists) { if (l._pgbar) { l._pgbar.remove(); l._pgbar = null; } l._items = pgItems(l); l._pages = null; pgShow(l, l._items, 0, l._items.length); }
+  if (pgFits(p)) return;
+  // the first page of each, the later lists cut first
+  for (const l of lists.slice().reverse()) {
+    const it = l._items, least = Math.min(it.length, +l.dataset.pgMin || PG_MIN);
+    if (it.length <= least) continue;
+    pgBar(l, 0, 2);
+    const n = pgMost(p, l, it, 0, least);
+    if (n >= it.length) { l._pgbar.remove(); l._pgbar = null; continue; }
+    l._pages = [[0, n]];
+    if (pgFits(p)) break;
+  }
+  // then the pages after it, with the others as they stand
+  for (const l of lists) {
+    if (!l._pages) continue;
+    const it = l._items;
+    const first = l._pages[0][1], tight = (pgShow(l, it, 0, first), !pgFits(p));      // (a pane with no room even for the fewest rows keeps that many to a page)
+    for (let s = first; s < it.length;) { const n = pgMost(p, l, it, s, tight ? first : 1); l._pages.push([s, s + n]); s += n; }
+    const on = it.findIndex(x => x.matches(l.dataset.pgFollow || '.sel, [aria-current="true"]')), id = on < 0 ? null : it[on].dataset.w || it[on].dataset.v || on, k = l.dataset.pg;
+    if (on >= 0 && was[k] !== id) pg[k] = l._pages.findIndex(([a, b]) => on >= a && on < b);
+    was[k] = id;
+    pg[k] = clamp(pg[k] || 0, 0, l._pages.length - 1);
+    pgShow(l, it, ...l._pages[pg[k]]);
+    pgBar(l, pg[k], l._pages.length);
+  }
+}
+// The list a page is turned in by a key: the one the keyboard is in, or else the one with the chosen row, or else the first.
+function pgTurn(d, l) {
+  const top = !$('#modal').hidden ? $('#modalBox') : manOpen() ? $('#man') : $('#view');
+  const paged = top ? [...top.querySelectorAll('[data-pg]')].filter(x => x._pages) : [];
+  l = l || paged.find(x => x.contains(document.activeElement) || (x._pgbar && x._pgbar.contains(document.activeElement))) || paged.find(x => x.querySelector('.sel, [aria-current="true"]')) || paged[0];
+  if (!l || !l._pages) return false;
+  const k = l.dataset.pg, to = clamp((ui.pg[k] || 0) + d, 0, l._pages.length - 1);
+  if (to === ui.pg[k]) return true;
+  const byKey = l._pgbar && l._pgbar.contains(document.activeElement) ? document.activeElement.dataset.w : null;
+  ui.pg[k] = to;
+  pagePane(pgPane(l));
+  if (byKey && l._pgbar) { const b = l._pgbar.querySelector(`[data-w="${byKey}"]`); const to = b && !b.disabled ? b : l._pgbar.querySelector('button:not(:disabled)'); if (to) to.focus(); }
+  return true;
 }
 
 // His style as a small mark: the icon of his highest skill, with what it beats and loses to in the tooltip.
@@ -1085,6 +1194,8 @@ function faceTip(g) {
   return mood + (n ? ` He carries ${n} scar${n === 1 ? '' : 's'} from the arena.` : ' No blade has marked him yet.');
 }
 
+// The dossier of a man for sale, in tabs as a man's of the school is.
+const RTABS = [['stats', 'Stats'], ['traits', 'Past and traits'], ['abil', 'Abilities']];
 const DTABS = [['stats', 'Stats'], ['abil', 'Abilities'], ['gear', 'Gear'], ['story', 'Story'], ['orders', 'Orders']];
 // Everything his fighting style can learn, skill by skill: what he carries, what he knows, what is still locked.
 function abilityBlock(g) {
@@ -1097,7 +1208,7 @@ function abilityBlock(g) {
     return `<div class="ab ${has ? (on ? 'on' : 'known') : 'locked'} ${sig ? 'sigd' : ''}" ${has && choose ? `data-act="abil" data-v="${g.id}" data-w="${a.id}"` : ''}>
       <b>${a.name}</b> ${mast}<small>${has ? (on ? 'carried' : 'known') : `at ${STAT_NAMES[k]} ${a.at}`}</small>${star}<div class="dim"${tip(a.desc)}>${a.desc}</div></div>`;
   }).join('')}</div>`).join('');
-  return `<div${tip('abilities')} style="font-size:13px;margin-bottom:6px">${known.length ? `He knows <b>${known.length}</b> and carries <b>${carried.length}</b>.${choose ? ' Click an ability to add it to his five or take it out.' : ''} ${sigA ? `His signature is <b class="gold">${sigA.name}</b>.` : 'Star one he carries to make it his signature.'} Abilities grow stronger with use.` : 'He has no abilities yet: the first comes when a skill reaches 5. Until then a full charge is spent on one heavy blow.'} <span${tip('How fast his gold bar fills in a fight. Fatigue slows it; rest restores it.')} class="${pace < 85 ? 'bad' : 'dim'}">His charge fills at ${pace}% of full pace${pace < 85 ? ': he is tired' : ''}.</span></div><div class="abcols">${rows}</div>`;
+  return `<div${tip('abilities')} style="font-size:13px;margin-bottom:6px">${known.length ? `He knows <b>${known.length}</b> and carries <b>${carried.length}</b>.${choose ? ' Click an ability to add it to his five or take it out.' : ''} ${sigA ? `His signature is <b class="gold">${sigA.name}</b>.` : 'Star one he carries to make it his signature.'} Abilities grow stronger with use.` : 'He has no abilities yet: the first comes when a skill reaches 5. Until then a full charge is spent on one heavy blow.'} <span${tip('How fast his gold bar fills in a fight. Fatigue slows it; rest restores it.')} class="${pace < 85 ? 'bad' : 'dim'}">His charge fills at ${pace}% of full pace${pace < 85 ? ': he is tired' : ''}.</span></div><div class="abcols" data-pg="abil" data-pg-items=".ab" data-pg-across data-pg-min="3" data-pg-name="his abilities">${rows}</div>`;
 }
 
 // A bout with blunted swords, to learn his keys and his abilities by: against another man of the yard, or (when he is the
@@ -1119,15 +1230,16 @@ function gladDetail(g) {
     gear: () => gearBlock(g),
     story: () => storyBlock(g) + questBlock(g),
     orders: () => `<div class="sendhead"${tip('orders')}><span>How he fights in every bout, until you change it</span></div>
-      <div class="tactics">${Object.entries(TACTICS).map(([k, t]) => `<button class="${g.tactic === k ? 'primary' : ''}" data-act="tactic" data-v="${g.id}" data-w="${k}"><b>${t.name}</b><span>${t.desc}</span></button>`).join('')}</div>
+      <div class="tactics brief">${Object.entries(TACTICS).map(([k, t]) => `<button class="${g.tactic === k ? 'primary' : ''}" data-act="tactic" data-v="${g.id}" data-w="${k}" aria-pressed="${g.tactic === k}"${tip(t.desc)}><b>${t.name}</b></button>`).join('')}</div>
+      ${TACTICS[g.tactic] ? `<div class="tacsays"><b>${TACTICS[g.tactic].name}.</b> ${TACTICS[g.tactic].desc}</div>` : ''}
       <hr class="sep">
       ${g.away ? `<small>He is away from the ludus: ${jobTitle(jobOf(g)).toLowerCase()}, back ${backWhen(jobOf(g))}. He cannot be sold or freed until he returns.</small>` : `
-      ${(foe => `<div class="partings practice"><div><b>Practice on the sand</b><small>You fight as him with your own hands, with blunted swords, ${foe ? 'against another of your men' : 'against a partner of his own worth'}. Both go out rested and whole. Nobody is hurt, and nothing is won, lost or learned but by you.</small>
+      ${(foe => `<div class="partings practice"><div><b${tip(`You fight as him with your own hands, with blunted swords, ${foe ? 'against another of your men' : 'against a partner of his own worth'}. Both go out rested and whole. Nobody is hurt, and nothing is won, lost or learned but by you.`)}>Practice on the sand <small>nobody is hurt</small></b>
           <div class="prac">${foe}<button data-act="practice" data-v="${g.id}"${tip('practice')}>Practise as ${g.name}</button></div></div></div><hr class="sep">`)(practiceFoe(g))}
       <div class="partings">
-        <div><b>Sell him</b><small>He is worth about ${value(g)} denarii; the dealer pays half. His kit comes back to your racks.</small>
+        <div><b${tip(`He is worth about ${value(g)} denarii; the dealer pays half. His kit comes back to your racks.`)}>Sell him <small>worth about ${value(g)}</small></b>
           <button class="${ui.sellArm === g.id ? 'primary' : ''}" data-act="msell" data-v="${g.id}"${tip('sell')}>${ui.sellArm === g.id ? `Sure? Sell ${g.name}` : `Sell for ${sellPrice(g)}`}</button></div>
-        <div><b>Grant the wooden sword</b><small>${g.wins >= 8 ? `He leaves for good. Fame +${40 + g.wins * 5}, and every man left in the yard gains morale.` : `Freedom may be granted after 8 victories. He has ${g.wins}.`}</small>
+        <div><b${tip(g.wins >= 8 ? `He leaves for good. Fame +${40 + g.wins * 5}, and every man left in the yard gains morale.` : `Freedom may be granted after 8 victories. He has ${g.wins}.`)}>Grant the wooden sword <small>${g.wins >= 8 ? `fame +${40 + g.wins * 5}` : `${g.wins} of 8 wins`}</small></b>
           ${g.wins >= 8 ? `<button data-act="free" data-v="${g.id}"${tip('free')}>Free ${g.name}</button>` : bar('prog', g.wins, 8)}</div>
       </div>`}`,
   };
@@ -1220,6 +1332,7 @@ function renderMan() {
   if (+el.dataset.man === g.id) el.querySelectorAll('[data-pane]').forEach(p => { keep[p.dataset.pane] = p.scrollTop; });
   el.hidden = false; el.dataset.man = g.id; el.setAttribute('aria-label', `${g.name}, ${CLASSES[g.cls].name}`);
   el.innerHTML = manPage(g);
+  pageFit(el);
   el.querySelectorAll('[data-pane]').forEach(p => { if (keep[p.dataset.pane]) p.scrollTop = keep[p.dataset.pane]; });
 }
 
@@ -1247,7 +1360,7 @@ function viewLudus() {
     : `<div><h2>Gladiators <small>${G.roster.length} / ${capacity()}</small>${flip}
         <label class="h2opt"${tip('autorest')}><input type="checkbox" data-chg="autorest" ${G.autoRest ? 'checked' : ''}> the exhausted rest on their own</label></h2>
       ${schoolBar()}
-      <div class="pane" data-pane="roster"><div class="panel list">${rosterSorted().map(gladCard).join('')}${capacity() > G.roster.length ? `<div class="lrow emptycell"><span class="dim">${capacity() - G.roster.length} empty cell${capacity() - G.roster.length === 1 ? '' : 's'}. The slave market in the village has men for sale.</span></div>` : ''}</div></div></div>`;
+      <div class="pane" data-pane="roster"><div class="panel list" data-pg="roster" data-pg-name="the men">${rosterSorted().map(gladCard).join('')}${capacity() > G.roster.length ? `<div class="lrow emptycell"><span class="dim">${capacity() - G.roster.length} empty cell${capacity() - G.roster.length === 1 ? '' : 's'}. The slave market in the village has men for sale.</span></div>` : ''}</div></div></div>`;
   return `<div class="fill">
     ${left}
     <div class="mancol">${G.roster.length ? gladDetail(byId(ui.sel)) : ''}</div>
@@ -1304,25 +1417,23 @@ function contractCard(c) {
   const pct1 = x => x < 0.005 ? 'none' : x < 0.01 ? 'under 1%' : asPct(x);
   return `<div class="panel offer">
     <h3>${D.name} <small>${PATRONS[c.patron].name}</small>${c.asked ? ` <span class="chip gold"${tip('asked')} style="vertical-align:2px;margin:0 0 0 6px">Asked of you by name</span>` : ''}</h3>
-    <p style="margin:2px 0">${D.text(c)}</p>
+    <p class="otext"${tip(D.text(c).replace(/<[^>]+>/g, ''))}>${D.text(c)}</p>
     <div class="kvs">
       <div${tip('contract')}><span>Pay</span><b class="num gold">${c.pay}</b><small>${Math.round(c.pay / c.size / c.days)} a man a week</small></div>
       <div><span>Away</span><b class="num">${c.days} week${c.days === 1 ? '' : 's'}</b><small class="${gamesDay ? 'bad' : 'good'}">${gamesDay ? `misses the games on week ${gamesDay}` : 'back before the games'}</small></div>
       <div${tip('danger')}><span>Risk</span><b class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger)}</b><small>wound ${pct1(wound)}${death >= 0.005 ? `, death ${pct1(death)}` : ''} a man</small></div>
-      <div><span>Calls for</span><b class="calls">${stat}</b><small>${suits}</small></div>
+      <div${tip('Suits: ' + suits + '.')}><span>Calls for</span><b class="calls">${stat}</b><small>${suits}</small></div>
     </div>
-    <div class="outcomes">
-      <div><b class="good">If it goes well</b> ${c.pay} denarii, ${PATRONS[c.patron].name.replace(/^The /, 'the ')} favour +${c.favor}${D.fame ? `, fame +${contractFame(D)}` : ''}.${D.trait ? ` A man may come home ${TRAITS[D.trait].name.toLowerCase()}: ${TRAITS[D.trait].desc.replace(/\.$/, '').replace(/^./, ch => ch.toLowerCase())}.` : ''}${D.feud ? ' It will make an enemy among the rival houses.' : ''}</div>
-      <div><b class="bad">If it goes badly</b> No pay, and favour -${lose}.${D.danger >= 0.5 ? ' On work this dangerous a man may not come home.' : ''}</div>
-      <div class="dim">Either way they learn on the road as if they had trained, and come home tired.</div>
+    <div class="outcomes"${tip('Either way they learn on the road as if they had trained, and come home tired.')}>
+      <div><b class="good">If it goes well</b> ${c.pay} denarii, ${PATRONS[c.patron].name.replace(/^The /, 'the ')} favour +${c.favor}${D.fame ? `, fame +${contractFame(D)}` : ''}.${D.trait ? ` A man may come home <u class="trt"${tip(`${TRAITS[D.trait].name}: ${TRAITS[D.trait].desc}`)}>${TRAITS[D.trait].name.toLowerCase()}</u>.` : ''}${D.feud ? ' It will make an enemy among the rival houses.' : ''}</div>
+      <div${D.danger >= 0.5 ? tip('On work this dangerous a man may not come home: the chance of it is under Risk.') : ''}><b class="bad">If it goes badly</b> No pay, and favour -${lose}.${D.danger >= 0.5 ? ' <span class="bad">A man may die.</span>' : ''}</div>
     </div>
     <div class="termrow"><span class="lbl"${tip('The terms of the contract. Choose before you send the men.')}>Terms</span>${termChips}<small>${termLine}</small></div>
-    <div class="sendhead"><span>Send ${c.size === 1 ? 'one man' : c.size + ' men'}, best suited first</span>
-      ${best ? `<button class="mini" data-act="cbest" data-v="${c.id}" ${isBest ? 'disabled' : ''}${tip('Picks the available men who together give the best chance. Key: B')}>${isBest ? 'Best chosen' : `Pick the best &middot; ${asPct(best.p)}`}</button>` : ''}</div>
-    <div>${chips}</div>
+    <div class="cpicks" data-pg="cpick" data-pg-items=".chip" data-pg-inline data-pg-min="1" data-pg-follow=".on" data-pg-name="the men who could go"><span class="lbl"${tip('The men free to go, those best suited to the work first.')}>Send ${c.size === 1 ? 'one man' : c.size + ' men'}</span>${chips}</div>
     <div class="sendrow">
       <button class="primary" data-act="csend" data-v="${c.id}" ${ready && T.cost <= G.denarii ? '' : 'disabled'}>Send ${ready ? namesOf(men) : ''}</button>
-      ${ready ? `<div class="oddsbox"${tip('odds')}><div>Chance of success <b class="num ${p >= 0.5 ? 'good' : 'bad'}">${asPct(p)}</b> <span class="dim">${oddsWord(p).toLowerCase()} &middot; worth about ${Math.round(T.now - T.cost + T.pay * p)} on average</span></div>${oddsBar(p)}</div>`
+      ${best ? `<button class="mini" data-act="cbest" data-v="${c.id}" ${isBest ? 'disabled' : ''}${tip('Picks the available men who together give the best chance. Key: B')}>${isBest ? 'Best chosen' : `Pick the best &middot; ${asPct(best.p)}`}</button>` : ''}
+      ${ready ? `<div class="oddsbox"${tip(`${TIPS.odds}\nChance of success ${asPct(p)}: ${oddsWord(p).toLowerCase()}. Worth about ${Math.round(T.now - T.cost + T.pay * p)} on average.`)}><div>Chance of success <b class="num ${p >= 0.5 ? 'good' : 'bad'}">${asPct(p)}</b> <span class="dim">${oddsWord(p).toLowerCase()} &middot; worth about ${Math.round(T.now - T.cost + T.pay * p)} on average</span></div>${oddsBar(p)}</div>`
         : `<span class="dim">${avail.length < c.size ? `It needs ${c.size}, and only ${avail.length} ${avail.length === 1 ? 'is' : 'are'} free.` : `Choose ${c.size - men.length} more.`}</span>`}
     </div>
     ${runners.length ? `<div class="bad" style="font-size:13px;margin-top:4px"${tip('flight')}>${namesOf(runners)} may not come back.</div>` : ''}
@@ -1606,7 +1717,8 @@ function viewMarket() {
       : prow(`<div class="grow"><span class="t">${r.name} ${styleMark(r)} <small class="inl">${CLASSES[r.cls].name} &middot; power ${rating(r)} &middot; ${r.wins}W ${r.losses}L</small></span></div>
       ${r.away ? '<span class="end dim">away</span>' : `<button class="mini ${armed ? 'primary' : ''}" data-act="msell" data-v="${r.id}"${tip('sell')}>${armed ? 'Sure? Sell' : 'Sell'} &mdash; ${sellPrice(r)}</button>`}`);
   }).join('');
-  const why = g ? buyBlock(g) : '';
+  const rtab = RTABS.some(t => t[0] === ui.rtab) ? ui.rtab : 'stats';
+  const why = g ? buyBlock(g) : '', side = mine && ui.mside === 'sell' ? 'sell' : 'buy';
   const card = g ? `<div class="panel dossier">
       <div class="dhead">
         <canvas class="portrait" width="96" height="112" data-mportrait="${g.id}"></canvas>
@@ -1624,13 +1736,14 @@ function viewMarket() {
           ${ui.mktMsg && ui.mktMsg.id === g.id && ui.mktMsg.day === G.day ? `<div class="dealmsg ${ui.mktMsg.ok ? '' : 'bad'}">${ui.mktMsg.text}</div>` : ''}
         </div>
       </div>
-      <div class="dbody" data-pane="recruit">
-        <div class="today"><span class="lbl">In your school</span><div>${g.bg && BACKGROUNDS[g.bg] && BACKGROUNDS[g.bg].name ? `<b>${BACKGROUNDS[g.bg].name}.</b> ${BACKGROUNDS[g.bg].desc} ` : ''}${fitNotes(g).join(' ')}${g.wins ? ` He has fought ${g.wins + g.losses} times and won ${g.wins}.` : ''}</div></div>
+      <div class="subtabs">${RTABS.map(([k, n]) => `<button class="${rtab === k ? 'on' : ''}" data-act="rtab" data-v="${k}">${n}</button>`).join('')}</div>
+      <div class="dbody" data-pane="recruit-${rtab}">
+        ${rtab === 'traits' ? `${g.bg && BACKGROUNDS[g.bg] && BACKGROUNDS[g.bg].name ? `<div style="font-size:13px;margin-bottom:4px"><b>${BACKGROUNDS[g.bg].name}.</b> ${BACKGROUNDS[g.bg].desc}</div>` : ''}${traitList(g)}<hr class="sep"><div class="dim" style="font-size:13px">${CLASSES[g.cls].desc}</div>`
+          : rtab === 'abil' ? `<div style="font-size:13px">${abilitiesKnown(g).length ? `Knows ${abilitiesKnown(g).map(a => `<b${tip(a.desc)}>${a.name}</b>`).join(', ')}.` : 'Knows no abilities yet: a skill at 5 teaches the first.'}</div>
+            <div class="dim" style="font-size:13px;margin-top:4px">${STATS.map(k => (a => a ? `${STAT_NAMES[k]} ${a.at} teaches <b${tip(a.desc)}>${a.name}</b>` : '')(abilityNext(g, k))).filter(Boolean).join(' &middot; ')}</div>`
+          : `<div class="today"><span class="lbl">In your school</span><div>${fitNotes(g).join(' ')}${g.wins ? ` He has fought ${g.wins + g.losses} times and won ${g.wins}.` : ''}</div></div>
         ${statRows(g, !scout && !g.tried)}
-        ${scout || g.tried ? '' : `<div class="dim" style="font-size:12px;margin-top:2px"${tip('You cannot judge how fast he will learn without a scout, unless you pay to have him tried.')}>The stars are hidden: it takes a scout, or a paid trial, to see how fast he will learn.</div>`}
-        <hr class="sep">${traitList(g)}<hr class="sep">
-        <div class="dim" style="font-size:13px">${CLASSES[g.cls].desc}</div>
-        <div class="dim" style="font-size:13px;margin-top:4px">${abilitiesKnown(g).length ? `Knows ${abilitiesKnown(g).map(a => `<b>${a.name}</b>`).join(', ')}.` : 'Knows no abilities yet: a skill at 5 teaches the first.'}</div>
+        ${scout || g.tried ? '' : `<div class="dim" style="font-size:12px;margin-top:2px"${tip('You cannot judge how fast he will learn without a scout, unless you pay to have him tried.')}>The stars are hidden: it takes a scout, or a paid trial, to see how fast he will learn.</div>`}`}
       </div>
     </div>` : '';
   return `<div class="fill even">
@@ -1641,8 +1754,9 @@ function viewMarket() {
         <span${tip('The dealer brings new men every market week (every fifth week), and takes away whoever was not sold.')}>fresh stock ${dg === 0 ? '<b>this week</b>' : `in <b class="num">${dg}</b> week${dg === 1 ? '' : 's'}`}</span>
         <span class="${dealer() >= 3 ? 'gold' : ''}"${tip(`Your standing with the dealer: ${dealer()}. Each man you buy from him counts 2, and each man you sell him counts 1.\nKnown to him (3): haggling goes your way more often.\nA good customer (8): he brings one more man to every market.\nAn old friend (15): he pays 60% of a man\'s value instead of half, and tells you the other house\'s limit in an auction.${dealerNext(dealer()) ? `\n${dealerNext(dealer())} more to the next.` : ''}`)}>the dealer: <b>${dealerWord(dealer()).toLowerCase()}</b></span>
         <span class="${scout ? 'gold' : ''}"${tip(scout ? 'Your scout shows each man\'s potential and whether the price is fair.' : TIPS.hidden)}>${scout ? 'scout at your side' : 'no scout: talent hidden'}</span></div>
-      <div class="pane" data-pane="market"><div class="panel list ${dense ? 'dense' : ''}">${lotRow}${rows}</div>${lotNote}${orders}
-      ${mine ? `<div class="subhead"><span>Your men</span><small>what the dealer would pay</small></div><div class="panel list tight sellmen ${G.roster.length > 12 ? 'fourup' : many ? 'threeup' : 'twoup'}">${mine}</div>` : ''}</div></div>
+      ${mine ? paneTabs('mside', [['buy', 'For sale', G.market.length + (lot ? 1 : 0)], ['sell', 'Your men', G.roster.length, 'What the dealer would pay for each of your men.']]) : ''}
+      <div class="pane" data-pane="market">${side === 'sell' ? `<div data-pg="sellmen" data-pg-name="your men" class="panel list tight sellmen ${G.roster.length > 12 ? 'fourup' : many ? 'threeup' : 'twoup'}">${mine}</div>`
+        : `<div class="panel list ${dense ? 'dense' : ''}" data-pg="market" data-pg-name="the men for sale">${lotRow}${rows}</div>${lotNote}${orders}`}</div></div>
     <div class="mancol">${card}</div>
   </div>`;
 }
@@ -2362,7 +2476,7 @@ function gearBlock(g) {
       <span class="dpic">${slotPic(it, slot)}${up ? '<u class="up">&#9650;</u>' : ''}${sm ? '<u class="sm">&#9679;</u>' : ''}</span>
       <span class="dtxt"><small>${SLOT_INFO[slot].name}</small><b>${it ? `<span class="rar r${it.r}">${RARITY[it.r]}</span> ${itemName(it)}` : `<span class="dim">${slot === 'weapon' ? 'Practice ' + WEAPON_NAMES[g.cls] : 'Nothing'}</span>`}</b><i>${it ? itemGist(it) : sp.length ? `${sp.length} on the racks` : ''}</i></span></div>`;
   };
-  let pick = `<div class="dpick hint"><span class="dim">Click a slot to change it. <span class="good">&#9650;</span> something better is on your racks &middot; <span class="gold">&#9679;</span> the smith has something better this week.</span></div>`;
+  let pick = `<div class="dpick hint"${tip('Click a slot to change what he wears there.\n\u25b2 something better for it is on your racks.\n\u25cf the smith has something better for it this week.')}><span class="dim">Click a slot to change it &middot; <span class="good">&#9650;</span> better on your racks &middot; <span class="gold">&#9679;</span> better at the smith</span></div>`;
   if (open && SLOT_INFO[open]) {
     const it = g.gear[open], sp = spareOf(open), sm = smithOf(open);
     const tiles = sp.map(({ x, dl }) => `<button ${tileLook(x, 'rtile big' + (dl.d > 0.05 ? ' gain' : ''))} data-act="equip" data-v="${g.id}" data-w="${x.id}" data-cmp="${x.id}:${g.id}">${itemArt(x, 72)}<em class="${dl.d > 0.05 ? 'good' : dl.d < -0.05 ? 'bad' : 'dim'}">${dl.short}</em></button>`).join('');
@@ -2370,12 +2484,12 @@ function gearBlock(g) {
         <span class="grow">${it ? `${itemName(it)} <small class="dim">${itemGist(it)}</small>` : `<span class="dim">${open === 'weapon' ? 'A practice ' + WEAPON_NAMES[g.cls] : 'Nothing worn'}</span>`}</span>
         ${sm ? `<small class="gold"${tip('The blacksmith has something better for this slot this week. He will fit it straight onto him.')}>smith: ${sm} better</small>` : ''}
         ${it ? `<button class="mini" data-act="unequip" data-v="${g.id}" data-w="${open}"${tip('Take it off him; it goes back to the racks.')}>Take off</button>` : ''}</div>
-      <div class="dpicktiles">${tiles || `<span class="dim">Nothing on the racks fits this slot${open === 'weapon' ? ': only a ' + WEAPON_NAMES[g.cls] + ' will do for him' : ''}.</span>`}</div></div>`;
+      <div class="dpicktiles" data-pg="spares" data-pg-min="1" data-pg-inline data-pg-name="the pieces that fit">${tiles || `<span class="dim">Nothing on the racks fits this slot${open === 'weapon' ? ': only a ' + WEAPON_NAMES[g.cls] + ' will do for him' : ''}.</span>`}</div></div>`;
   }
   const gs = gearStats(g), bare = SLOTS.filter(k => !g.gear[k]).length;
-  return `<div class="today"><span class="lbl">Kit</span><div><b class="num">+${gs.dmg.toFixed(1)}</b> damage on every blow &middot; <b class="num">${gs.armor.toFixed(1)}</b> taken off every blow against him${gs.dodge < 0 ? ` &middot; <span class="bad">${(gs.dodge * 100).toFixed(1)}%</span> dodge for the weight` : ''}.${bare ? ` ${bare} of 6 slots ${bare === 1 ? 'is' : 'are'} bare.` : ''}${gs.full ? ` <span class="gold"${tip('All five pieces of armour worn: 8% more protection, or 14% if they are all of one grade.')}>${gs.full === 2 ? 'A matched harness: +14%.' : 'A full harness: +8%.'}</span>` : ''}
+  return `<div class="today kitline"><span class="lbl">Kit</span><div><b class="num">+${gs.dmg.toFixed(1)}</b> damage on every blow &middot; <b class="num">${gs.armor.toFixed(1)}</b> taken off every blow against him${gs.dodge < 0 ? ` &middot; <span class="bad">${(gs.dodge * 100).toFixed(1)}%</span> dodge for the weight` : ''}.${bare ? ` ${bare} of 6 slots ${bare === 1 ? 'is' : 'are'} bare.` : ''}${gs.full ? ` <span class="gold"${tip('All five pieces of armour worn: 8% more protection, or 14% if they are all of one grade.')}>${gs.full === 2 ? 'A matched harness: +14%.' : 'A full harness: +8%.'}</span>` : ''}
       ${better.length ? `<button class="mini primary" data-act="wearbest" data-v="${g.id}" style="margin-left:6px"${tip('Puts on the best spare piece from your racks for every slot where one would be a gain.')}>Wear the best from the racks (${better.length})</button>` : ''}</div></div>
-    <div class="dollbox"><div class="doll">
+    <div class="dollbox ${open && SLOT_INFO[open] ? 'open' : ''}"><div class="doll">
       <div class="dollcol">${['head', 'shoulders', 'chest'].map(s => slotBox(s, 'l')).join('')}</div>
       <canvas class="dollfig" width="192" height="224" data-figure="${g.id}"${tip('As he stands on the sand, in the kit he wears now.')}></canvas>
       <div class="dollcol">${['weapon', 'arms', 'legs'].map(s => slotBox(s, 'r')).join('')}</div>
@@ -2416,6 +2530,7 @@ function viewSmith() {
     const gs = gearStats(g);
     return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, kitSz)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? 'a practice ' + WEAPON_NAMES[g.cls] : 'nothing'}.`)}>${slotPic(null, slot, kitSz)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? 'A full harness, all of one grade: 14% more protection.' : 'A full harness: 8% more protection. All five pieces of one grade would make it 14%.') : ''}>+${gs.dmg.toFixed(0)} dmg &middot; ${gs.armor.toFixed(1)} off${gs.full === 2 ? '+' : ''}</small></div>`;
   }).join('');
+  const side = ui.sside === 'racks' || ui.sside === 'forge' || (ui.sside === 'kit' && kit) ? ui.sside : 'stock';
   const kitHead = `<div class="kitrow head"><span class="nm"></span>${SLOTS.map(slot => `<span${tip(SLOT_INFO[slot].name)}>${ic('slot-' + slot)}</span>`).join('')}<small></small></div>`;
   let card = '';
   if (it) {
@@ -2438,7 +2553,7 @@ function viewSmith() {
           ${it.fit ? `<span class="chip gold"${tip(FITS[it.fit].what)}>${FITS[it.fit].name}</span><button class="mini" data-act="strip" data-v="${it.id}" ${stripBlock(it) ? 'disabled' : ''}${tip(`Removes the fitting, so that another can be added.${stripBlock(it) ? '\n' + stripBlock(it) : ''}`)}>Strip it &mdash; ${stripCost(it)}</button>` : work.map(k => { const fb = fitBlock(it, k); return `<button class="mini" data-act="fit" data-v="${it.id}" data-w="${k}" ${fb ? 'disabled' : ''}${tip(`${FITS[k].what}\nOne fitting per piece; it can be removed again for half the cost.${fb ? '\n' + fb : ''}`)}>${FITS[k].name}</button>`; }).join('') + `<small class="dim num">${fitCost(it)}</small>`}</div>`; })() : ''}
       <div class="buyrow" style="margin:0 0 6px">${wearer ? `<small class="dim">Worn by <b>${wearer.name}</b>. Take it off him in his dossier to sell it or hand it on.</small>` : own ? `<button data-act="smithsell" data-v="${it.id}"${tip('He buys back at half the full price.')}>Sell back &mdash; ${Math.round(itemPrice(it) / 2)}</button><small class="dim">It is on your racks. Give it to a man below, or sell it back.</small>`
             : `<button data-act="smithbuy" data-v="${it.id}" ${short ? 'disabled' : ''}${tip('Buy it for the racks, to give out later. Key: B')}>Buy for the racks &mdash; ${price}</button><small class="${short ? 'bad' : 'dim'}">${short ? `You are ${price - G.denarii} denarii short.` : `Leaves you ${G.denarii - price}. Or buy it straight onto a man below.`}</small>`}</div>
-      ${wearer ? '' : wearers ? `<div class="sendhead"><span>Who could wear it, best gain first</span></div><div class="list wearers ${G.roster.filter(g => fits(it, g)).length > 4 ? 'twoup' : ''}">${wearers}</div>` : `<div class="dim" style="font-size:13px">${it.slot === 'weapon' ? `Only a ${CLASSES[it.cls].name} can use it, and you have none.` : 'You have no one to wear it.'}</div>`}
+      ${wearer ? '' : wearers ? `<div class="sendhead wearhead"><span>Who could wear it, best gain first</span></div><div class="list wearers ${G.roster.filter(g => fits(it, g)).length > 4 ? 'twoup' : ''}" data-pg="wearers" data-pg-at=".wearhead" data-pg-min="2" data-pg-name="the men who could wear it">${wearers}</div>` : `<div class="dim" style="font-size:13px">${it.slot === 'weapon' ? `Only a ${CLASSES[it.cls].name} can use it, and you have none.` : 'You have no one to wear it.'}</div>`}
     </div>`;
   }
   const up = lv < 4 ? SMITH_COST[lv] : 0;
@@ -2461,10 +2576,11 @@ function viewSmith() {
         <span${tip('The smith lays out new pieces every market week (every fifth week); what he has not sold is gone.')}>new stock ${dg === 0 ? '<b>this week</b>' : `in <b class="num">${dg}</b> week${dg === 1 ? '' : 's'}`}</span>
         <span${tip('armoury')}><b class="num">${G.armoury.length}</b> spare on your racks</span>
         <span${tip('rarity')}>grades ${RARITY.map((r, k) => `<span class="rar r${k}">${r}</span>`).join('')}</span></div>
-      <div class="pane" data-pane="smith"><div class="panel list stall ${S.stock.length > 5 ? 'row8' : ''}">${stock}</div>
-      <div class="subhead"${tip('armoury')}><span>Your armoury</span><small>${G.armoury.length} spare ${G.armoury.length === 1 ? 'piece' : 'pieces'} &middot; &#9650; a gain for someone</small></div><div class="panel racks">${racks}</div>
-      ${kit ? `<div class="subhead"><span>What your men wear</span></div><div class="panel kit ${G.roster.length > 4 ? 'two' : ''}" style="--kc:${kitSz}px">${kitHead}${G.roster.length > 4 ? kitHead : ''}${kit}</div>` : ''}</div></div>
-    <div><div class="pane" data-pane="piece">${card}${forge}</div></div>
+      ${paneTabs('sside', [['stock', 'For sale', S.stock.length], ['racks', 'Your armoury', G.armoury.length, TIPS.armoury + ' \u25b2 marks a gain for one of your men.'], ...(kit ? [['kit', 'What your men wear', 0, 'Every man\'s kit, a piece to a slot. Click one to see it.']] : []), ['forge', 'The forge', 0, 'The smith\'s forge and what he makes to order.' + (lv < 4 ? ' It can be improved.' : '')]])}
+      <div class="pane" data-pane="smith">${side === 'forge' ? forge : side === 'racks' ? `<div class="panel racks" data-pg="racks" data-pg-name="your racks">${racks}</div>`
+        : side === 'kit' ? `<div class="panel kit ${G.roster.length > 4 ? 'two' : ''}" style="--kc:${kitSz}px" data-pg="kit" data-pg-items=".kitrow:not(.head)" data-pg-name="what your men wear">${kitHead}${G.roster.length > 4 ? kitHead : ''}${kit}</div>`
+        : `<div class="panel list stall ${S.stock.length > 5 ? 'row8' : ''}" data-pg="stock" data-pg-name="the pieces for sale">${stock}</div>`}</div></div>
+    <div><div class="pane" data-pane="piece">${card || '<div class="listnote">Nothing is for sale, on your racks or worn: there is no piece to look at.</div>'}</div></div>
   </div>`;
 }
 
@@ -3331,6 +3447,8 @@ const ACTIONS = {
   dossier(v) { if (manOpen()) return ACTIONS.manopen(v); ui.sel = +v; villageWalkTo('ludus'); render(); },      // (a friend or a rival clicked in a man's story: on his page, the page turns to that man)
   rowsel(v, w) { ui[v] = /^\d+$/.test(w) ? +w : w; render(); },
   dtab(v) { ui.dtab = v; render(); },
+  rtab(v) { ui.rtab = v; render(); },
+  panetab(v, w) { ui[v] = w; render(); },
   lfilter(v) { ui.lfilter = v; ui.lpage = 0; render(); },
   ltopic(v) { ui.ltopic = v; ui.lpage = 0; render(); },
   lcopy() {
@@ -3355,6 +3473,7 @@ const ACTIONS = {
     render();
   },
   ctab(v) { ui.ctab = v; render(); },
+  pgturn(v, w) { const l = [...document.querySelectorAll(`[data-pg="${v}"]`)].find(x => x._pages); if (l) pgTurn(+w, l); },
   lpage(v) { ui.lpage = Math.max(0, (ui.lpage || 0) + (+v)); render(); },
   storyall(v) { ui.storyAll = ui.storyAll === +v ? null : +v; render(); },
   // A dealing with a house: those that cannot be taken back are asked twice.
@@ -3858,9 +3977,9 @@ const CLICK_SOUND = {
   fplan: '', fplansel: 'tick', fprey: 'tick', fplanall: 'tick',
   cinenext: 'scroll', cineback: 'scroll', toldpage: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', menutitle: 'scroll', titlewalk: 'tick',
-  codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', codexgo: 'tick', codexback: 'tick',
+  codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
-  village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
+  village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',
   equip: 'gear', unequip: 'gear', pickperk: 'chime', free: 'chime', csend: 'gate',
   endday: '', forceend: '', makecamp: '', landuse: '', wildclick: '', landclick: '', landspot: '', landleave: '', landenter: '', landcont: 'tick', bigmap: 'scroll', wildgo: 'tick', manopen: 'tick', manback: 'tick', manturn: 'tick', skipdays: '', fight: '', tfight: '', order: '', pause: 'tick', actall: 'click', rsort: 'tick', help: 'scroll', tactic: 'tick', bbest: 'tick', bfill: 'tick', bclear: 'tick', wagerset: 'tick', lfilter: 'tick', cbest: 'tick', msell: 'warn', fire: 'warn', slotdel: 'warn', slotcopy: 'tick', slotrestore: 'warn', slotload: 'chime', fme: '', fhands: 'click', fmark: '', cutins: 'click', abil: 'tick', mute: '', fightgo: '', tutnext: 'tick', tutback: 'tick', hintok: 'tick', evopt: 'scroll', skip: '', leavearena: 'tick',
@@ -4203,6 +4322,16 @@ document.addEventListener('keydown', e => {
     const i = DTABS.findIndex(t => t[0] === ui.dtab) + (k === 'ArrowRight' ? 1 : -1);
     if (DTABS[i]) { e.preventDefault(); SFX.ui('tick'); ACTIONS.dtab(DTABS[i][0]); }
   }
+  if ((k === 'ArrowLeft' || k === 'ArrowRight') && ui.tab === 'market' && $('#view [data-act=rtab]')) {
+    const i = Math.max(0, RTABS.findIndex(t => t[0] === ui.rtab)) + (k === 'ArrowRight' ? 1 : -1);
+    if (RTABS[i]) { e.preventDefault(); SFX.ui('tick'); ACTIONS.rtab(RTABS[i][0]); }
+  }
+});
+// PageUp and PageDown turn the pages of a list, wherever one is up (pgTurn says which).
+document.addEventListener('keydown', e => {
+  if ((e.key !== 'PageUp' && e.key !== 'PageDown') || e.ctrlKey || e.altKey || e.metaKey || !G) return;
+  if (/^(TEXTAREA|SELECT)$/.test((document.activeElement || document.body).tagName)) return;
+  if (pgTurn(e.key === 'PageDown' ? 1 : -1)) { e.preventDefault(); SFX.ui('scroll'); }
 });
 document.addEventListener('keyup', e => { villageKey(e, false); });
 addEventListener('blur', () => villageStill());             // a key let go while the window was elsewhere would leave him walking
@@ -4377,6 +4506,7 @@ function codexFit() {
   if (page.scrollHeight > page.clientHeight + 1) page.classList.add('two');
 }
 function codexPics() {
+  pageFit($('#codexList'));
   codexFit();
   document.querySelectorAll('#codexPage [data-item]').forEach(paintItem);
   paintHelpMarks();
@@ -4405,7 +4535,7 @@ function codexModal() {
   const C = codexAt();
   return `<div class="codex"><div class="ctop"><h2>Encyclopedia</h2><input type="search" id="codexFind" value="${esc(C.find)}" placeholder="Look for a word" aria-label="Look for a word in every page" autocomplete="off" spellcheck="false"></div>
     <div class="subtabs ctabs" id="codexTabs">${codexTabs()}</div>
-    <div class="cbody"><div class="clist" id="codexList" role="group" aria-label="The pages">${codexList()}</div><div class="cpage" id="codexPage" tabindex="0" role="group" aria-label="The page">${codexPage()}</div></div>
+    <div class="cbody"><div class="clist" id="codexList" role="group" aria-label="The pages" data-pg="codex" data-pg-items=".citem" data-pg-heads="h4" data-pg-name="the list of pages">${codexList()}</div><div class="cpage" id="codexPage" tabindex="0" role="group" aria-label="The page">${codexPage()}</div></div>
     <div class="row"><button class="primary" data-act="close">Close</button><button id="codexBack" data-act="codexback"${C.back.length ? '' : ' disabled'}${tip('Back to the page you came from by a name in it.')}>Back</button><span class="dim" style="font-size:12px;margin-left:auto">${C.all.length} pages &middot; Up and Down go through the list, Left and Right the sections</span></div></div>`;
 }
 // What has changed is written again part by part, so that the box being typed in is left alone, with the keyboard in it.
