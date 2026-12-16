@@ -115,10 +115,19 @@ function drawPlace(cv, T, tab) {
   // freely it moves there; lakeWas: what stood at the dot then). Whatever is painted over it afterwards in a solid colour
   // is not water (dry), nor is a dot where somebody or something has come to stand since: so a rock in the sea, a jetty
   // over the river and a man in front of either need say nothing. What is left when the picture is done is handed to the
-  // graphics card, which has it slide in its bed (shadeWater, in shade.js).
-  const lake = placeLake || (placeLake = [new Uint8Array(590 * 190), new Uint8Array(590 * 190)]), lakeWas = lake[1]; lake[0].fill(0);
+  // graphics card, which has it slide in its bed (shadeWater, in shade.js). And still water mirrors what stands over it:
+  // so the card is handed the feet as well (depth), and a sheet that says of each dot whether it is water yet (pool: 0
+  // where there was never any, 1 and upward where something has been painted over it or has come to stand in it, and
+  // at a dot of water what shadeMirror asks for: 128, with 64 more where it moves freely, and how many rows down it
+  // lies from its far shore, where it has one that is seen in it). A thing painted over the water with no foot said, a
+  // hut on stilts or a stone on two posts, stands in the water where the lowest of it is: each dot of it is told how
+  // many rows under itself that is (and one more), so that the hut is seen in the water under the feet of its stilts
+  // and not under its floor. And what is painted higher up the picture than the water after the water was laid, the
+  // wall of that hut or the top of a tower, is nearer than the far shore and no part of it (127): the sky and the hills
+  // were there before.
+  const lake = placeLake || (placeLake = [new Uint8Array(590 * 190), new Uint8Array(590 * 190), new Uint8Array(590 * 190)]), lakeWas = lake[1], pool = lake[2]; lake[0].fill(0); pool.fill(0);
   let lx0 = 590, ly0 = 190, lx1 = 0, ly1 = 0;      // (the box of the dots that are water)
-  const dry = (x, y, w, h) => { const x0 = Math.max(lx0, x), x1 = Math.min(lx1, Math.round(x + w)), y0 = Math.max(ly0, y), y1 = Math.min(ly1, Math.round(y + h)); if (x1 > x0) for (let yy = y0; yy < y1; yy++) lake[0].fill(0, yy * 590 + x0, yy * 590 + x1); };
+  const dry = (x, y, w, h) => { const x0 = Math.max(lx0, x), x1 = Math.min(lx1, Math.round(x + w)), y1 = Math.min(ly1, Math.round(y + h)); if (x1 > x0) for (let yy = Math.max(0, y); yy < y1; yy++) { if (yy >= ly0) lake[0].fill(0, yy * 590 + x0, yy * 590 + x1); else pool.fill(127, yy * 590 + x0, yy * 590 + x1); } };
   const behind = (y, f, body) => {              // (body: it is somebody that is painted, and he is written down)
     if (clipOn) { clipY = Math.max(y, clipKey); if (!body) return f(); const was = bodyNow; bodyNow = bodyAt(clipY); try { return f(); } finally { bodyNow = was; } }      // (one of several painted in one go: from here on by where this one stands, if that is nearer than their place in the list)
     if (!deep && !body) return f();             // nothing in this picture that anybody could be behind
@@ -244,10 +253,10 @@ function drawPlace(cv, T, tab) {
     through: () => { footNow = -1; },
     // ground that nobody walks on though nothing stands up from it: water, a bed of herbs, the top of a platform
     shut: (x0, y0, x1, y1) => { solid.push([x0, y0, x1, y1]); },
-    // the water that has just been painted there, w wide and h high from x, y: it is written down (lake, above), and the graphics card has what is left of it slide in its bed. o is { round: true } for a pond as wide and as high as that, { k: n } for water that moves less (1 is the sea, or a stream)
+    // the water that has just been painted there, w wide and h high from x, y: it is written down (lake, above), and the graphics card has what is left of it slide in its bed. o is { round: true } for a pond as wide and as high as that, { k: n } for water that moves less (1 is the sea, or a stream), { far: true } for water that goes back to the end of the ground, so that the shore beyond it and what is over that are seen in it (a pond mirrors only what stands in it or behind it)
     water: (x, y, w, h, o) => { const k = Math.max(1, Math.min(255, Math.round(((o && o.k) || 1) * 255))), x0 = Math.max(0, Math.round(x)), x1 = Math.min(590, Math.round(x + w)), y0 = Math.max(0, Math.round(y)), y1 = Math.min(190, Math.round(y + h));
       for (let yy = y0; yy < y1; yy++) { let xa = x0, xb = x1; if (o && o.round) { const t = (yy + 0.5 - (y + h / 2)) / (h / 2), half = t * t < 1 ? Math.sqrt(1 - t * t) * w / 2 : 0; xa = Math.max(x0, Math.round(x + w / 2 - half)); xb = Math.min(x1, Math.round(x + w / 2 + half)); }
-        if (xb > xa) { lake[0].fill(k, yy * 590 + xa, yy * 590 + xb); lakeWas.set(depth.subarray(yy * 590 + xa, yy * 590 + xb), yy * 590 + xa); } }
+        if (xb > xa) { lake[0].fill(k, yy * 590 + xa, yy * 590 + xb); pool.fill(o && o.far ? 2 : 1, yy * 590 + xa, yy * 590 + xb); lakeWas.set(depth.subarray(yy * 590 + xa, yy * 590 + xb), yy * 590 + xa); } }
       if (x1 > x0 && y1 > y0) { if (x0 < lx0) lx0 = x0; if (x1 > lx1) lx1 = x1; if (y0 < ly0) ly0 = y0; if (y1 > ly1) ly1 = y1; } },
     // a fire that is painted by hand and not with E.flame: the air over it swims (shadeHeat, in shade.js). x is its middle and y its foot, and the hot air stands w wide and h high over that; k is how hot, 1 a great fire
     heat: (x, y, w, h, k) => { if (typeof shadeHeat === 'function') shadeHeat(ctx, x, y, w, h, k); },
@@ -449,8 +458,19 @@ function drawPlace(cv, T, tab) {
   if (!scene.indoor) sceneGrade(ctx, sky, wx);
   { const bodies = sceneBodies || []; sceneBodies = null; ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx, bodies); }      // (what is written over the place, behind whoever stands in it)
   sceneVignette(ctx, 590, 190, scene.indoor ? 0.42 : 0.3);
-  if (lx1 > lx0 && typeof shadeWater === 'function') for (let yy = ly0; yy < ly1; yy++) {      // what is still water, a run of dots at a time, for the graphics card
-    for (let xx = lx0, run = lx0, was = 0; xx <= lx1; xx++) { const i = yy * 590 + xx, k = xx < lx1 && depth[i] === lakeWas[i] ? lake[0][i] : 0; if (k !== was) { if (was) shadeWater(ctx, run, yy, xx - run, 1, false, was / 255); run = xx; was = k; } } }
+  if (lx1 > lx0 && typeof shadeWater === 'function') { for (let yy = ly0; yy < ly1; yy++) {      // what is still water, a run of dots at a time, for the graphics card
+    for (let xx = lx0, run = lx0, was = 0; xx <= lx1; xx++) { const i = yy * 590 + xx, k = xx < lx1 && depth[i] === lakeWas[i] ? lake[0][i] : 0; if (xx < lx1 && pool[i]) pool[i] = k ? 128 + (k > 200 ? 64 : 0) + (pool[i] > 1 ? 63 : 0) : pool[i]; if (k !== was) { if (was) shadeWater(ctx, run, yy, xx - run, 1, false, was / 255); run = xx; was = k; } } }
+    for (let xx = lx0; xx < lx1; xx++) for (let yy = ly0, top = -1; yy < ly1; yy++) {      // water that has a far shore: how far down from it each dot lies, counted down the picture from where that water begins (and one more; nothing at 62 rows and over, where no more of it is seen)
+      const i = yy * 590 + xx, v = pool[i];
+      if (v !== 2 && !(v >= 128 && (v & 63))) { top = -1; continue; }
+      if (top < 0) top = yy;
+      pool[i] = v === 2 ? 1 : (v & 192) + (yy - top < 62 ? yy - top + 1 : 0); }
+    const dryAt = i => pool[i] > 0 && pool[i] < 127 && !depth[i];      // (something with no foot said is painted over the water there)
+    for (let yy = ly1 - 2; yy >= ly0; yy--) for (let xx = lx0; xx < lx1; xx++) {      // a row of such a thing at a time, from the bottom: it stands as low as the lowest of what is under any dot of the row
+      if (!dryAt(yy * 590 + xx)) continue;
+      let x2 = xx, v = 1; for (; x2 < lx1 && dryAt(yy * 590 + x2); x2++) { const b = (yy + 1) * 590 + x2; if (pool[b] >= v && dryAt(b) && ((x2 > 0 && dryAt(b - 1)) || (x2 < 589 && dryAt(b + 1)))) v = Math.min(126, pool[b] + 1); }      // (a leg of it, two dots wide at the least: a reed that has grown up against it is no leg)
+      pool.fill(v, yy * 590 + xx, yy * 590 + x2); xx = x2; }
+    shadeMirror(ctx, depth, pool, 590, 190); }      // (and what is seen in it)
   placeLit[tab] = { lamps, fires, shafts };      // (where its lights are, for the shadows of its people the next time it is drawn: castOf)
 }
 

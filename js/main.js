@@ -3718,6 +3718,7 @@ const ACTIONS = {
   smooth() { shadeFlip('smooth'); },
   glow() { shadeFlip('glow'); },
   bend() { shadeFlip('bend'); },
+  mirror() { shadeFlip('mirror'); },
   mood() { shadeFlip('mood'); },
   cutins() { ui.noCut = !ui.noCut; try { localStorage.setItem('ludus-magnus-cutins', ui.noCut ? '0' : '1'); } catch (e) { /* storage unavailable */ } if (fight) { fight.B.cutins = !ui.noCut; fight.ordState = ''; paintOrders(); } },
   abil(v, w) { const g = byId(v); if (g && toggleAbility(g, w)) { save(); render(); } },
@@ -4230,6 +4231,7 @@ function menuModal() {
       ${sw('cutins', 'Cut-ins when an ability is used', !ui.noCut)}
       ${sw('glow', 'Light that glows in the pictures', shadeOn.glow, 'on: a flame lights the air round it', 'off: light stays where it is painted')}
       ${sw('bend', 'Heat and water that move', shadeOn.bend, 'on: the air swims over a fire, water slides', 'off: the picture holds still')}
+      ${sw('mirror', 'Water that mirrors', shadeOn.mirror, 'on: what stands in water or by it is seen in it', 'off: water as it is painted')}
       ${sw('mood', 'The colour of the hour', shadeOn.mood, 'on: colours turn with the hour and the weather', 'off: colours as they are painted')}
       ${sw('smooth', 'Smoothed edges in the pictures', shadeOn.smooth, 'on: slopes are drawn as lines', 'off: every dot is square')}
       ${back}</div><p class="dim mnote">These are kept on this ${DESKTOP ? 'computer' : 'browser'}, for every campaign.</p></div>`;
