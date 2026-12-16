@@ -11,9 +11,11 @@ let yardHits = [];          // click targets: { x0, x1, y0, y1, fighter | tab }
 let yardPrev = 0;           // when the yard was last drawn, to step the people in it
 const yardAgents = {};      // staff and resting fighters who move about: where they are and what they are doing
 let yardBirds = null;
-// The hens, behind the main menu: how far each has been put off its round by the lanista (x, y), how much of a flight
-// from him it has left (fly, in seconds) and which way that goes (vx, vy).
-const HEN_FLY = 0.75, yardHens = [0, 1, 2].map(() => ({ x: 0, y: 0, fly: 0, vx: 0, vy: 0, t: 0 }));
+// The hens of the yard: how far each has been put off its round by the lanista or a kick (x, y), how much of a flight
+// from him it has left (fly, in seconds) and which way that goes (vx, vy); and, kicked, how high it is (z), how fast it
+// goes up (vz) and how far it has turned over (spin). The feathers a kick knocks out of one lie in yardFeathers.
+const HEN_FLY = 0.75, yardHens = [0, 1, 2].map(() => ({ x: 0, y: 0, fly: 0, vx: 0, vy: 0, t: 0, kick: false, z: 0, vz: 0, spin: 0 }));
+const yardFeathers = { list: [], t: 0 };
 let yardForce = null;
 let yardSel = null;         // where the fighter whose dossier is open stands in the yard, this frame
 // The master, standing with nothing to do, looks over his shoulder every so often: a second or so in every nine.
@@ -1247,26 +1249,45 @@ function drawYard(cv, T) {
       for (let i = 0; i < 3; i++) {
         const ph = T * 0.35 + i * 2.1, rk = clamp(roost * 1.5 - i * 0.25, 0, 1); if (rk >= 1) continue;
         const ox = (340 + Math.sin(ph) * 16 + i * 14) * (1 - rk) + rx * rk, oy = Math.round((GY + 9 + i * 4 + Math.round(Math.sin(ph * 1.7) * 2)) * (1 - rk) + ry * rk);      // where its round has it
-        // Behind the main menu, where the lanista is walked about, a hen he comes close to goes off from him in a flutter, a
-        // little way and no higher than his knee; and when he has gone from its ground it walks back to its round.
+        // Wherever the lanista is in his yard, behind the main menu or come in at the gate, a hen he comes close to goes off
+        // from him in a flutter, a little way and no higher than his knee; and when he has gone from its ground it walks back
+        // to its round. One that is clicked is kicked (yardKick): it goes up head over heels, away from the boot, and comes
+        // down running on the same way.
         const h = yardHens[i], dt = clamp(T - h.t, 0, 0.1); h.t = T;
+        const here = menu || (typeof vil !== 'undefined' && vil.inside === 'ludus' && !vil.leaving);
         let back = false;
-        if (!menu) { h.x = 0; h.y = 0; h.fly = 0; }
-        else {
+        if (h.kick) {
+          h.z += h.vz * dt; h.vz -= 300 * dt; h.spin += (h.vx > 0 ? 15 : -15) * dt;
+          const nx = ox + h.x + h.vx * dt; if (nx < 14 || nx > 576) h.vx = -h.vx;      // off the wall of the yard
+          h.x = clamp(nx, 14, 576) - ox; h.y = clamp(oy + h.y + h.vy * dt, GY + 6, YARD.H - 6) - oy;
+          if (h.z <= 0 && h.vz < 0) { h.kick = false; h.z = 0; h.spin = 0; h.fly = HEN_FLY; h.vx = (h.vx > 0 ? 1 : -1) * 84; h.vy *= 0.5; }
+        } else {
           const gx = ox + h.x - yardGuest.x, gy = (oy + h.y - yardGuest.y) * 1.6;
-          if (h.fly <= 0 && Math.hypot(gx, gy) < 24) { const way = Math.atan2(gy, gx || i - 1.5) + rand(-0.6, 0.6); h.fly = HEN_FLY; h.vx = Math.cos(way) * 84; h.vy = Math.sin(way) * 36; }
+          if (here && h.fly <= 0 && Math.hypot(gx, gy) < 24) { const way = Math.atan2(gy, gx || i - 1.5) + rand(-0.6, 0.6); h.fly = HEN_FLY; h.vx = Math.cos(way) * 84; h.vy = Math.sin(way) * 36; }
           if (h.fly > 0) { h.fly -= dt; h.x = clamp(ox + h.x + h.vx * dt, 14, 576) - ox; h.y = clamp(oy + h.y + h.vy * dt, GY + 6, YARD.H - 6) - oy; }
-          else { const far = Math.hypot(h.x, h.y); back = far > 0.5 && Math.hypot(ox - yardGuest.x, (oy - yardGuest.y) * 1.6) > 40; if (back) { const st = Math.min(far, 17 * dt); h.x -= h.x / far * st; h.y -= h.y / far * st; } }
+          else { const far = Math.hypot(h.x, h.y); back = far > 0.5 && (!here || Math.hypot(ox - yardGuest.x, (oy - yardGuest.y) * 1.6) > 40); if (back) { const st = Math.min(far, 17 * dt); h.x -= h.x / far * st; h.y -= h.y / far * st; } }
         }
-        const up = h.fly > 0, hx = ox + h.x, hy = oy + Math.round(h.y), by = hy - (up ? Math.round(Math.sin((1 - h.fly / HEN_FLY) * Math.PI) * 9) : 0);
-        const d = up ? (h.vx > 0 ? 1 : -1) : back ? (h.x > 0 ? -1 : 1) : Math.cos(ph) > 0 ? 1 : -1, peck = !up && !back && Math.sin(T * 3 + i * 1.3) > 0.6 ? 1 : 0, col = i === 1 ? '#8a5a32' : '#f1ead8', dark = i === 1 ? '#6b4526' : '#d8d0bc';
+        const air = h.kick, up = !air && h.fly > 0, hx = Math.round(ox + h.x), hy = oy + Math.round(h.y), by = hy - (air ? Math.round(h.z) : up ? Math.round(Math.sin((1 - h.fly / HEN_FLY) * Math.PI) * 9) : 0);
+        const d = air || up ? (h.vx > 0 ? 1 : -1) : back ? (h.x > 0 ? -1 : 1) : Math.cos(ph) > 0 ? 1 : -1, peck = !up && !air && !back && Math.sin(T * 3 + i * 1.3) > 0.6 ? 1 : 0, col = i === 1 ? '#8a5a32' : '#f1ead8', dark = i === 1 ? '#6b4526' : '#d8d0bc';
+        Object.assign(h, { hx, hy, by, col, box: [hx - 6, by - 10, hx + 6, hy + 2], seen: performance.now() });      // where a click finds it
+        const q = air ? ((Math.round(h.spin / (Math.PI / 2)) % 4) + 4) % 4 : 0, cy = by - 4;      // a quarter turn at a time as it goes over
+        const P = (x, y, w, hh, c) => { const rx = x - hx, ry = y - cy; if (q === 1) R(hx - ry - hh, cy + rx, hh, w, c); else if (q === 2) R(hx - rx - w, cy - ry - hh, w, hh, c); else if (q === 3) R(hx + ry, cy - rx - w, hh, w, c); else R(x, y, w, hh, c); };
         things.push({ y: hy, draw: () => {
           ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(hx - 3, hy - 1, 6, 1);
-          R(hx - 2, by - 4, 5, 3, col); R(hx - 3 * d - (d < 0 ? 0 : 1), by - 5, 2, 2, dark);      // body and tail
-          R(hx + 2 * d, by - 6 + peck * 2, 2, 2, col); R(hx + 2 * d + (d > 0 ? 2 : -1), by - 5 + peck * 2, 1, 1, '#e3b04a'); R(hx + 2 * d, by - 7 + peck * 2, 1, 1, '#c23b2e');
-          if (up) { if (Math.floor(T * 16 + i) % 2) R(hx - 1, by - 7, 3, 3, dark); else R(hx - 1, by - 2, 3, 2, dark); }      // its wings going
-          else { R(hx - 1, hy - 1, 1, 1, '#e3b04a'); R(hx + 1, hy - 1, 1, 1, '#e3b04a'); }
+          P(hx - 2, by - 4, 5, 3, col); P(hx - 3 * d - (d < 0 ? 0 : 1), by - 5, 2, 2, dark);      // body and tail
+          P(hx + 2 * d, by - 6 + peck * 2, 2, 2, col); P(hx + 2 * d + (d > 0 ? 2 : -1), by - 5 + peck * 2, 1, 1, '#e3b04a'); P(hx + 2 * d, by - 7 + peck * 2, 1, 1, '#c23b2e');
+          if (up || air) { if (Math.floor(T * 16 + i) % 2) P(hx - 1, by - 7, 3, 3, dark); else P(hx - 1, by - 2, 3, 2, dark); }      // its wings going
+          if (air) { P(hx - 1, by - 1, 1, 2, '#e3b04a'); P(hx + 1, by - 1, 1, 2, '#e3b04a'); }      // and its legs in the air with it
+          else if (!up) { R(hx - 1, hy - 1, 1, 1, '#e3b04a'); R(hx + 1, hy - 1, 1, 1, '#e3b04a'); }
         } });
+      }
+      // the feathers a kick knocks out of a hen: up, then drifting down and lying a moment before they are gone
+      const fd = clamp(T - yardFeathers.t, 0, 0.1); yardFeathers.t = T;
+      yardFeathers.list = yardFeathers.list.filter(f => (f.age += fd) < 2.6);
+      for (const f of yardFeathers.list) {
+        if (f.z > 0 || f.vz > 0) { f.vz = Math.max(f.vz - 90 * fd, -9); f.z = Math.max(0, f.z + f.vz * fd); f.x += f.vx * fd; f.vx *= 1 - 2 * fd; }
+        const fx = f.x + (f.z > 0 ? Math.sin(f.age * 6 + f.sw) * 1.5 : 0), fy = f.y - f.z, a = clamp((2.6 - f.age) / 0.6, 0, 1);
+        things.push({ y: f.y, draw: () => { ctx.globalAlpha = a; R(fx, fy, f.z > 0 && Math.sin(f.age * 6 + f.sw) > 0 ? 1 : 2, f.z > 0 && Math.sin(f.age * 6 + f.sw) > 0 ? 2 : 1, f.c); ctx.globalAlpha = 1; } });
       }
     }
     {                                           // the yard dog: lies by the barracks door, lifts his head by day, sleeps at night
@@ -1840,3 +1861,14 @@ function startYard() {
 // Where on the picture a click fell, on its own 590 by 190 grid.
 function scenePoint(cv, e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * YARD.W, y: (e.clientY - r.top) / r.height * YARD.H }; }
 function yardPick(cv, e) { const { x, y } = scenePoint(cv, e); return sceneHit(x, y); }
+// A click on a hen in the yard kicks it: up off its feet and away from the boot, head over heels, with a squawk and a few
+// feathers. Says whether there was a hen there, so that the click does nothing else.
+function yardKick(x, y) {
+  const now = performance.now(), h = yardHens.filter(h => h.box && now - h.seen < 1000 && x >= h.box[0] && x <= h.box[2] && y >= h.box[1] && y <= h.box[3]).sort((a, b) => Math.abs(a.hx - x) - Math.abs(b.hx - x))[0];
+  if (!h) return false;
+  const away = h.hx > x ? 1 : h.hx < x ? -1 : Math.random() < 0.5 ? 1 : -1;
+  h.kick = true; h.fly = 0; h.z = h.hy - h.by; h.vz = rand(85, 105); h.vx = away * rand(95, 125); h.vy = rand(-18, 18);
+  for (let n = 0; n < 5; n++) yardFeathers.list.push({ x: h.hx + rand(-2, 2), y: h.hy, z: h.hy - h.by + rand(2, 6), vx: away * rand(0, 25) + rand(-20, 20), vz: rand(15, 40), sw: rand(0, 6), age: 0, c: h.col });
+  if (typeof SFX !== 'undefined') SFX.ui('kick');
+  return true;
+}

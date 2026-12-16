@@ -338,6 +338,7 @@ const SFX = (() => {
     camp() { tone({ f0: 98, dur: 1.0, vol: 0.06, attack: 0.02, wet: 0.5 }); for (let i = 0; i < 9; i++) noise({ dur: 0.03, type: 'highpass', f0: rnd(1800, 4200), vol: rnd(0.03, 0.08), attack: 0.002, delay: 1.9 + i * rnd(0.09, 0.17) }); },     // night comes down, and when the camp is pitched a fire catches
     warn() { tone({ type: 'triangle', f0: 196, f1: 185, dur: 0.12, vol: 0.1, attack: 0.004 }); tone({ type: 'triangle', f0: 196, f1: 185, dur: 0.16, vol: 0.1, attack: 0.004, delay: 0.14 }); },                                                // are you sure?
     hint() { tone({ f0: 523, dur: 0.22, vol: 0.045, attack: 0.01, wet: 0.3 }); tone({ f0: 659, dur: 0.3, vol: 0.04, attack: 0.01, delay: 0.1, wet: 0.3 }); },                                // the steward clears his throat
+    kick() { tone({ f0: 120, f1: 60, dur: 0.08, vol: 0.12, attack: 0.002 }); tone({ type: 'sawtooth', f0: 820, f1: 1250, dur: 0.09, vol: 0.05, attack: 0.004, lp: 2600, vib: 0.06, delay: 0.03 }); tone({ type: 'sawtooth', f0: 1200, f1: 560, dur: 0.24, vol: 0.05, attack: 0.006, lp: 2400, vib: 0.08, delay: 0.11 }); for (let i = 0; i < 4; i++) noise({ dur: 0.04, type: 'bandpass', f0: rnd(900, 1600), vol: 0.05, q: 1.2, attack: 0.003, delay: 0.08 + i * 0.06 }); },      // a boot, a hen squawking, and her wings
     gate() { noise({ dur: 0.3, f0: 300, f1: 120, vol: 0.12, attack: 0.05 }); tone({ f0: 70, f1: 50, dur: 0.18, vol: 0.14, attack: 0.003, delay: 0.26 }); },   // a man leaves by the gate
   };
 
