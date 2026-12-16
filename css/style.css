@@ -913,10 +913,11 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .vitals.four span b { font: 12px Georgia, serif; letter-spacing: 0; color: var(--text); }
 .vitals.four .bar { margin: 1px 0 0; height: 7px; }
 .subtabs { margin-top: 6px; }
-.dossier .dbody { padding-top: 6px; }
-.dossier .dbody .today { margin-bottom: 5px; padding: 3px 9px; }
-.dossier .dbody hr.sep { margin: 4px 0; }
-.dossier .dbody .trait { margin: 1px 0; font-size: 13px; }
+.dossier .dbody { padding-top: 3px; }
+.dossier .dbody .today { margin-bottom: 3px; padding: 2px 9px; }
+.dossier .dbody hr.sep { margin: 3px 0; }
+.dossier .dbody .trait { margin: 0; font-size: 13px; }
+.dossier .dbody .statrow { margin: 0; }
 /* gear, two slots abreast */
 /* abilities, tighter */
 .dossier .abcols, #man .abcols { gap: 6px; }
@@ -1063,7 +1064,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .codex .ctop input:focus { outline: 2px solid #2c1c10; outline-offset: 1px; background: rgba(255, 255, 255, .45); }
 .codex .ctabs { margin: 8px 0 0; border-bottom-color: rgba(110, 72, 26, .55); flex-wrap: wrap; }
 .codex .ctabs button { padding: 3px 8px; letter-spacing: .06em; }      /* (ten of them, on one line where the window is as wide as it gets) */
-.codex .cbody { display: grid; grid-template-columns: 236px minmax(0, 1fr); height: min(calc(var(--vh, 100vh) * .58), 520px); border-bottom: 1px solid rgba(110, 72, 26, .55); }
+.codex .cbody { display: grid; grid-template-columns: 236px minmax(0, 1fr); height: min(calc(var(--vh, 100vh) * .9 - 162px), 560px); border-bottom: 1px solid rgba(110, 72, 26, .55); }
 .codex .clist { overflow-y: auto; padding: 6px 8px 10px 0; border-right: 1px solid rgba(110, 72, 26, .4); }
 .codex .clist h4 { margin: 10px 0 3px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7a1f16; }
 .codex .clist h4:first-child { margin-top: 2px; }
@@ -1075,6 +1076,13 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .codex .citem.on b { font-weight: 600; }
 #modalBox .codex .citem.on small { color: #e6d3a8; }
 .codex .cpage { overflow-y: auto; padding: 10px 6px 12px 20px; font-size: 14px; line-height: 1.45; }
+/* A page too long for its pane (codexFit) runs down two columns, its picture and name at the head of the first, in
+   a slightly smaller hand. */
+.codex .cpage.two { column-count: 2; column-gap: 24px; padding-top: 6px; font-size: 13px; line-height: 1.3; }
+.codex .cpage.two tr, .codex .cpage.two h4 { break-inside: avoid; } .codex .cpage.two h4 { break-after: avoid; margin-top: 8px; }
+#modalBox .codex .cpage.two p { margin: 4px 0; }
+.codex .cpage.two .ctab { font-size: 12.5px; margin: 4px 0; }
+.codex .cpage.two .ctab th, .codex .cpage.two .ctab td { padding: 2px 8px 2px 0; } .codex .cpage.two .ctab th { width: 34%; }
 .codex .cpage:focus-visible { outline-offset: -2px; box-shadow: none; }
 .codex .chd { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 8px; }
 .codex .cwho h3 { margin: 0; font-size: 21px; letter-spacing: .04em; color: #7a1f16; }
@@ -1288,31 +1296,32 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .gresrows.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
 .lastgames .gresrows .lrow:last-child { border-bottom: 1px solid rgba(18, 11, 8, .8); } .lastgames .gresrows:last-child .lrow:last-child { border-bottom: 0; }
 [data-pane="quiet"] > :first-child, [data-pane="road"] > :first-child { margin-top: 0; }
-[data-pane="road"] .strip { margin-bottom: 6px; gap: 3px 4px; font-size: 11.5px; } [data-pane="road"] .strip span { padding: 0 6px; }
-[data-pane="road"] .festcard { padding: 7px 12px 8px; margin-bottom: 6px; } [data-pane="road"] .festmeta { margin-top: 2px; }
+[data-pane="road"] .strip { margin-bottom: 4px; gap: 3px 4px; font-size: 11.5px; } [data-pane="road"] .strip span { padding: 0 6px; }
+[data-pane="road"] .festcard { padding: 6px 12px 7px; margin-bottom: 4px; } [data-pane="road"] .festmeta { margin-top: 2px; }
 .festcard h3 span { cursor: help; }
-[data-pane="road"] .standings { margin-bottom: 0; padding: 8px 12px; }
+[data-pane="road"] .standings { margin-bottom: 0; padding: 6px 12px; }
 [data-pane="road"] .rankrow { padding-top: 1px; padding-bottom: 1px; }
 /* The tavern's screen, read whole: a house takes one line of the standing, a visiting house is a chip, and a house's
    own card says each thing on one line, with its men two abreast when there are more than four. */
 [data-pane="houses"], [data-pane^="house-"] { margin-top: 6px; }
-.panel.tavbar { padding: 4px 9px 5px; gap: 3px; }
 .tavbar .keeper { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
-.tavbar .deals button { padding: 1px 9px; }
+/* the tavern's five dealings stand on one line, so that the standing and the word from the other schools fit under them */
+.tavbar .deals { flex-wrap: nowrap; gap: 4px; } .tavbar .deals .lbl { white-space: nowrap; letter-spacing: .04em; }
+.tavbar .deals button { padding: 2px 5px; font-size: 10.5px; letter-spacing: .03em; white-space: nowrap; }
 .panel.list.standing.oneline .lrow { height: 25px; } .standing.oneline .end { width: 62px; white-space: nowrap; } .standing.oneline .end .trend { display: inline; margin-left: 4px; font-size: 9.5px; }
 .standing.oneline .lrow .grow > small { font-size: 11.5px; } .standing.oneline .lrow .grow .t { flex: none; }
 .schoolbar.phead .tally { row-gap: 0; }
 .subhead button.mini { flex: none; margin-left: auto; align-self: center; padding: 0 8px; font-size: 10.5px; }
 .chip.pick.vis { margin: 0; padding: 2px 8px; } .chip.pick.vis small { text-transform: none; letter-spacing: 0; font-size: 10.5px; opacity: .8; }
 .chip.pick.vis .swatch { margin-right: 5px; }
-[data-pane="houses"] .subhead { margin-top: 6px; }
+[data-pane="houses"] .subhead { margin: 3px 0 2px; }
 [data-pane="houses"] .rnews { display: grid; gap: 1px; font-size: 12.5px; line-height: 1.3; }
 [data-pane="houses"] .rnews > div > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[data-pane^="house-"] .panel.housecard { padding: 8px 12px; margin-bottom: 6px; }
+[data-pane^="house-"] .panel.housecard { padding: 6px 12px; margin-bottom: 6px; }
 [data-pane^="house-"] .housecard .today { padding: 3px 9px; }
 [data-pane^="house-"] .housecard .kvs small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [data-pane^="house-"] .housecard .kvs small .bad { color: #f08a7c; }
-[data-pane^="house-"] .housecard .deals { flex-wrap: nowrap; gap: 4px; } [data-pane^="house-"] .housecard .deals button { padding: 2px 6px; font-size: 10.5px; white-space: nowrap; }
+[data-pane^="house-"] .housecard .deals { gap: 4px; }      /* (a fourth dealing goes to a second line where the column is narrow) */ [data-pane^="house-"] .housecard .deals button { padding: 2px 6px; font-size: 10.5px; white-space: nowrap; }
 [data-pane^="house-"] .housecard .deals > span:not(.lbl) { font-size: 12px; min-width: 0; }
 [data-pane^="house-"] .housecard .dealmsg { font-size: 12px; padding: 3px 8px; }
 .housecard .oncard { font-size: 12.5px; }
@@ -1324,7 +1333,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
    long as the room, and every page of the annals is closed up to fit it. */
 .chead { display: flex; align-items: flex-end; gap: 14px; border-bottom: 1px solid var(--bronze-d); }
 .chead h2 { flex: none; margin: 0; padding: 0 0 3px; border: 0; box-shadow: none; }
-.chead { gap: 8px; } .chead .subtabs { margin: 0 0 0 auto; border: 0; min-width: 0; gap: 2px; } .chead .subtabs button { padding: 3px 6px; letter-spacing: .05em; }
+.chead { gap: 8px; } .chead .subtabs { margin: 0 0 0 auto; border: 0; min-width: 0; gap: 2px; container-type: normal; }      /* (not a container of its own, whose width would be nothing beside a title: .subtabs below) */ .chead .subtabs button { padding: 3px 6px; letter-spacing: .05em; }
 .logtabs.about .pager { margin: 0 0 0 auto; gap: 5px; font-size: 11px; white-space: nowrap; align-self: center; } .logtabs button { white-space: nowrap; }
 .chead .subtabs .copy { margin-left: 4px; font-size: 10px; }
 .chead, .chead .subtabs, .logtabs.about { flex-wrap: wrap; row-gap: 2px; }      /* in a narrower window they fold; they never run into the next column */
@@ -1388,8 +1397,9 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 /* The household, read whole: the day's figures are a line under the heading, the steward's word keeps to two lines,
    and when more than four are looking for work each says his piece in one line (the rest is on the tile's tip). */
 [data-pane="staff"], [data-pane="fac"] { margin-top: 6px; }
-[data-pane="staff"] .stewsays { margin: 0 0 5px; padding: 0 2px; font-size: 12.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-[data-pane="staff"] .htiles { gap: 4px; } [data-pane="staff"] .htile { padding: 4px 9px 5px; }
+[data-pane="staff"] .stewsays { margin: 0 0 4px; padding: 0 2px; font-size: 12.5px; line-height: 1.3; cursor: help; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+[data-pane="staff"] .htiles { gap: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); }      /* the five posts in two rows, and the hall three to a row */
+[data-pane="staff"] .htile .hh b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } [data-pane="staff"] .htile { padding: 4px 9px 5px; }
 [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 1; min-height: 0; }
 [data-pane="staff"] .subhead { margin-top: 6px; }
 /* The province's camp, read whole beside the map: the four orders stand in one row, a lead is one line (all of it on
@@ -1427,8 +1437,18 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
    shorter of each pair standing over a gap, and the window is a little wider. */
 #modal #modalBox.helpbox { max-width: 1080px; }
 #modalBox .help .hpage, #modalBox .help .hpage.keys { display: block; column-count: 2; column-gap: 26px; min-height: 330px; }
-#modalBox .help .hsec { break-inside: avoid; margin: 0 0 8px; }
+#modalBox .help .hsec { margin: 0 0 8px; orphans: 2; widows: 2; }
 #modalBox .help .hsec.wide { column-span: all; }
+/* A long section may run on into the next column (never leaving its heading or a lone line behind), so that one
+   long section does not make its column the height of the page; a table of keys runs on a row at a time, and its keys
+   wrap in a narrow column of their own, so that a long key does not squeeze what it does into a ribbon of single words. */
+#modalBox .help .hsec h3 { break-after: avoid; }
+/* What a man is told before his first fight with the player's hands in it (toldModal): a page at a time, two columns to it. */
+#modalBox .told ul { column-count: 2; column-gap: 26px; margin: 8px 0; }
+#modalBox .told li { break-inside: avoid; margin: 0 0 6px; }
+#modalBox .help table.keys tr { break-inside: avoid; }
+#modalBox .help table.keys td { padding: 1px 6px 1px 0; line-height: 1.3; }
+#modalBox .help table.keys td:first-child { white-space: normal; width: 34%; }
 /* The menu, read whole: its page of settings stands two abreast in a wider sheet (in one column it was within a line
    of the window's height); the way back has a row of its own. */
 #modal #modalBox.menubox:has(.mlist.two) { max-width: 780px; }
@@ -1849,7 +1869,7 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #camp .pcomp.here .ring { border-color: var(--gold); }
 
 /* the tavern's own strip on the rivals page, and its two tables */
-.panel.tavbar { padding: 5px 9px; margin-bottom: 6px; display: grid; gap: 4px; }
+.panel.tavbar { padding: 3px 9px 4px; margin-bottom: 4px; display: grid; gap: 4px; }
 .tavbar .keeper { font: italic 12.5px/1.35 Georgia, serif; color: var(--dim); }
 .bpair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; margin: 8px 0; }
 .bpair .bvs { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #5a4830; }

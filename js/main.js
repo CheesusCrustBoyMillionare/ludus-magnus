@@ -686,7 +686,7 @@ function perkModal(g) {
 }
 
 // The book of the trade: a page to each part of it, opened at the page for wherever you are standing.
-const HELP_TABS = [['basics', 'The week'], ['fighters', 'Fighters'], ['fights', 'The sand'], ['town', 'The town'], ['province', 'The province'], ['legend', 'Marks'], ['keys', 'Keys']];
+const HELP_TABS = [['basics', 'The week'], ['fighters', 'Fighters'], ['fights', 'The sand'], ['hands', 'Your hands'], ['town', 'The town'], ['province', 'The province'], ['legend', 'Marks'], ['keys', 'Keys'], ['fkeys', 'Fight keys']];
 function helpModal() {
   if (!HELP_TABS.some(t => t[0] === ui.helpTab)) ui.helpTab = 'basics';
   const sec = (h, body) => `<div class="hsec"><h3>${h}</h3><p>${body}</p></div>`;
@@ -707,16 +707,16 @@ function helpModal() {
       + sec('Morale, wounds, bonds', 'Low morale makes a man worse at everything. Wounds keep him out for weeks: an infirmary and a medicus shorten that. Men make friends and rivals. A man grieves when a friend dies, and may swear revenge.')
       + sec('Freedom', 'After eight victories you may free a man by granting him the wooden sword. He leaves, the school gains fame, and every man left in the yard gains morale. If you promise a man his freedom, keep the promise.'),
     fights: () => sec('Before the bout', 'Pick your men, place a bet if you like, and start the fight. <b>Might</b> is how dangerous a man is this week, counting gear, wounds and fatigue. The odds are worked out from it.')
-      + sec('Your own man', 'On the sand you fight as <b>one of your men</b>, with your own hands. He is the man you fought as last, if he is in this fight, and otherwise the first of yours; for the first ten seconds, until he has struck or been hurt, a click on another of your men (or on his name under the sand) makes you that man instead. You move him, strike, answer the blows that come at him and step aside; every other man, friend and foe, fights for himself. His skills and his kit still decide how hard, how fast and how surely he hits: your hands choose the moment and the place. If he goes down, you take up another of yours and fight on as him.')
-      + sec('The dome and the step', 'A man who begins a blow at yours has a <b>ring</b> over his head, which fills as the blow comes. As it is about to fall the fight stops, and the way he swept it is drawn: it comes in from above for an overhead blow, from his side for a thrust, from below for a rising cut, from behind for a low cut, and from anywhere between for a blow made between two of them. Your man has about four fifths of a second to answer, more the more Skill he has over the striker and less the less. The right button held and the mouse flicked against the swipe raises a <b>dome</b> on that side of him, any way round: narrow if he answers late, most of half way round if at once, and wider behind a good shield. A blow that comes in through it is turned for certain and the striker thrown off it, twice as long coming back from a narrow dome and three or four times from a wide one. A man turns his blow off the square, a green man a little and a skilled man as far as halfway to the next, so that it may come in from anywhere: a narrow dome must be raised nearly square against it, and a wide one may be a good way off. A blow that comes in past the dome, or is not answered, is left to the dice as any man\'s is. A <b>step aside</b> in that moment takes him clear instead, and throws nobody off; one taken sooner than the last fifth of a second of the blow\'s making is followed. Your own blows are held the same way for a third of a second, and the other man raises his dome by his Skill: quicker men raise wider ones and read the way oftener, a man off his balance raises none, and a swipe hooked at the last gets round a green man\'s. Then it is some seconds before he has another step: about three and a half for a slow man, fewer by a tenth of a second for each point of Agility. He gives ground slower than he comes on, and a blow begun within reach of him follows him, so a fight cannot be walked out of.')
-      + sec('The charge', 'Each fighter\'s gold bar fills over time, and with every blow he lands or takes. Full, it buys one ability. Your own man holds his until you press its number, and uses it on <b>the man he faces</b>: the nearest, unless you have set him on another with Tab or a click. Everyone else chooses for himself.')
-      + sec('Answers', 'An ability aimed at your man is seen coming: everything all but stops for a moment, and he may answer as he fights. <b>Guard</b> braces: half the hurt, and he keeps his feet. <b>Step aside</b> slips it, by his Agility against the other\'s Skill. Each costs 40 charge. Holding a full charge, <b>strike</b> gets his blow in first and breaks it off. Press nothing and he takes it.')
       + sec('How it ends', 'A man is beaten when he goes down or yields. The crowd then judges him: a good show, or yielding, makes mercy far more likely. In a bout <b>to the death</b> nobody can yield or be spared.')
       + sec('Two shouts', '<b>All on him</b> (F) sets every man of yours on the man you face until he is down; the same again lets them choose for themselves. <b>Throw in the cloth</b> makes your worst-hurt man yield at once. Once per bout, and you press it twice to confirm.')
       + sec('The crowd', 'Critical hits, abilities and a close fight excite the crowd. An excited crowd means more fame and more men spared. A dull fight gets cabbage stalks thrown at it.')
       + sec('Watching', '<b>You: fighting</b>, under the sand (and in Settings), takes your hands out of it: every man of yours fights for himself, and the fight can be skipped to its result. Fighting or watching, <b>P</b> pauses; paused, hover over any fighter to see who he is and what condition he is in. <b>L</b> lists everything that has happened. Cut-ins and the moving camera can be turned off.')
       + sec('Practice', 'On a man\'s <b>Orders</b> page you can take him out with blunted swords against another of your own, and fight as him. Nobody is hurt and nothing is won or lost: it is for learning his keys and his abilities.')
       + sec('Festivals', 'Some games weeks are festivals: a beast hunt; a melee of four or five a side; funeral games, to the death for richer purses; a triumph, with armed captives and a cheap market; Saturnalia, with no deaths and generous bookmakers; the Games of Mars, a duel for each fighting style; or the eight-man Laurel Tournament, where you may bet on any man before the first round, tend your own man between rounds, or enter nobody and watch. The arena screen shows the next three. <b>Sponsor</b> a festival in its last five weeks and its bouts earn more fame. Win enough of its bouts and the house keeps its <b>crown</b>, which adds fame to every later bout.'),
+    hands: () => sec('Your own man', 'On the sand you fight as <b>one of your men</b>, with your own hands. He is the man you fought as last, if he is in this fight, and otherwise the first of yours; for the first ten seconds, until he has struck or been hurt, a click on another of your men (or on his name under the sand) makes you that man instead. You move him, strike, answer the blows that come at him and step aside; every other man, friend and foe, fights for himself. His skills and his kit still decide how hard, how fast and how surely he hits: your hands choose the moment and the place. If he goes down, you take up another of yours and fight on as him.')
+      + sec('The dome and the step', 'A man who begins a blow at yours has a <b>ring</b> over his head, which fills as the blow comes. As it is about to fall the fight stops, and the way he swept it is drawn: it comes in from above for an overhead blow, from his side for a thrust, from below for a rising cut, from behind for a low cut, and from anywhere between for a blow made between two of them. Your man has about four fifths of a second to answer, more the more Skill he has over the striker and less the less. The right button held and the mouse flicked against the swipe raises a <b>dome</b> on that side of him, any way round: narrow if he answers late, most of half way round if at once, and wider behind a good shield. A blow that comes in through it is turned for certain and the striker thrown off it, twice as long coming back from a narrow dome and three or four times from a wide one. A man turns his blow off the square, a green man a little and a skilled man as far as halfway to the next, so that it may come in from anywhere: a narrow dome must be raised nearly square against it, and a wide one may be a good way off. A blow that comes in past the dome, or is not answered, is left to the dice as any man\'s is. A <b>step aside</b> in that moment takes him clear instead, and throws nobody off; one taken sooner than the last fifth of a second of the blow\'s making is followed. Your own blows are held the same way for a third of a second, and the other man raises his dome by his Skill: quicker men raise wider ones and read the way oftener, a man off his balance raises none, and a swipe hooked at the last gets round a green man\'s. Then it is some seconds before he has another step: about three and a half for a slow man, fewer by a tenth of a second for each point of Agility. He gives ground slower than he comes on, and a blow begun within reach of him follows him, so a fight cannot be walked out of.')
+      + sec('The charge', 'Each fighter\'s gold bar fills over time, and with every blow he lands or takes. Full, it buys one ability. Your own man holds his until you press its number, and uses it on <b>the man he faces</b>: the nearest, unless you have set him on another with Tab or a click. Everyone else chooses for himself.')
+      + sec('Answers', 'An ability aimed at your man is seen coming: everything all but stops for a moment, and he may answer as he fights. <b>Guard</b> braces: half the hurt, and he keeps his feet. <b>Step aside</b> slips it, by his Agility against the other\'s Skill. Each costs 40 charge. Holding a full charge, <b>strike</b> gets his blow in first and breaks it off. Press nothing and he takes it.'),
     town: () => sec('Inside the walls, and outside', 'The Household, the Ludus, the Market, the Blacksmith and Contracts are in the town. The <b>Arena</b>, the temple (<b>Patrons</b>), the record house (<b>Chronicle</b>) and the tavern (<b>Rivals</b>) stand outside its <b>east gate</b>, on the map of the province: go out at the gate and click one, and you walk to its door and go in. Going to them costs no time.')
       + sec('The slave market', 'Buy men here, or sell your own for half their value. A scout shows a recruit\'s potential before you pay. New men arrive every market week.')
       + sec('The blacksmith', 'Each man wears a weapon and five pieces of armour, graded F (rusted) to S (imperial). A weapon adds damage. Armour takes damage off every blow, but its weight costs a little dodge. Improve the forge for better stock.')
@@ -741,9 +741,9 @@ function helpModal() {
       <div class="hsec"><h3>On the province map</h3><p>Skulls beside a place: how dangerous it is, one to five. A gold name: a place you have marked, or one that somebody has asked you to go to.</p></div>`,
     keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
       + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the week'], ['G', 'skip ahead to the next games (or to market week, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
-      + keys('In a fight, as your man', [['W A S D', 'move him (the arrow keys too)'], ['Left click', 'a quick blow at the man he faces; held, he gathers a heavy blow, and keeps striking so'], ['Left button held, and the mouse drawn', 'towards his man a thrust (may bleed him), down an overhead blow (may daze), up a rising cut (under a shield; may cut his arm), away a low cut (may hamstring), any way between a blow between the two; the rose where you pressed shows which'], ['Right button held, and the mouse flicked', 'when a blow is held over him: a dome on that side, any way round; flick against his swipe'], ['E', 'shove the man in front of him back'], ['Space', 'step aside, the way he is going'], ['1 to 5', 'choose an ability, when his charge is full and the fight has stopped for it'], ['Q', 'hold the charge instead, and be asked again in a few seconds'], ['Tab, or click a foe', 'face the next foe (Shift: the one before), or that one'], ['F', 'all on him: the whole side set on the man he faces'], ['Right click, Space, left click', 'when an ability comes at him: brace, slip it, strike first']])
-      + keys('In any fight', [['P', 'pause (Space too, while you are only watching)'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['1 to 9', 'when your man is down, the man to fight on as'], ['Enter', 'begin the fight, once the plans are made'], ['H or F1', 'this help'], ['Esc', 'the menu'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
       + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home'], ['F', 'use the landmark the column stands at'], ['V', 'go up to a landmark that has a picture; Esc comes away again'], ['W A S D', 'at such a landmark, walk about it: the men follow; or click the ground'], ['1 2 3', 'answer whoever is met there']]),
+    fkeys: () => keys('In a fight, as your man', [['W A S D', 'move him (the arrow keys too)'], ['Left click', 'a quick blow at the man he faces; held, he gathers a heavy blow, and keeps striking so'], ['Left button held, and the mouse drawn', 'towards his man a thrust (may bleed him), down an overhead blow (may daze), up a rising cut (under a shield; may cut his arm), away a low cut (may hamstring), any way between a blow between the two; the rose where you pressed shows which'], ['Right button held, and the mouse flicked', 'when a blow is held over him: a dome on that side, any way round; flick against his swipe'], ['E', 'shove the man in front of him back'], ['Space', 'step aside, the way he is going'], ['1 to 5', 'choose an ability, when his charge is full and the fight has stopped for it'], ['Q', 'hold the charge instead, and be asked again in a few seconds'], ['Tab, or click a foe', 'face the next foe (Shift: the one before), or that one'], ['F', 'all on him: the whole side set on the man he faces'], ['Right click, Space, left click', 'when an ability comes at him: brace, slip it, strike first']])
+      + keys('In any fight', [['P', 'pause (Space too, while you are only watching)'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['1 to 9', 'when your man is down, the man to fight on as'], ['Enter', 'begin the fight, once the plans are made'], ['H or F1', 'this help'], ['Esc', 'the menu'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
   };
   return `<div class="help"><h2>How to run a ludus</h2>
     <div class="subtabs helptabs">${HELP_TABS.map(([k, n]) => `<button class="${ui.helpTab === k ? 'on' : ''}" data-act="helptab" data-v="${k}">${n}</button>`).join('')}</div>
@@ -765,7 +765,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('wide', modalQueue[0].startsWith('<div class="res">'));
   $('#modalBox').classList.toggle('evbox', modalQueue[0].startsWith('<div class="ev">'));
   if (typeof paintEventArt === 'function') paintEventArt();
-  $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">'));
+  $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">') || modalQueue[0].startsWith('<div class="told">'));
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
@@ -931,8 +931,18 @@ function renderView() {
   if (ui.shown !== ui.tab) { ui.sellArm = ui.fireArm = null; ui.school = ui.tab === 'ludus' && !!ui.schoolNext; ui.schoolNext = false; }       // a sale half-agreed is forgotten when you walk away
   if (ui.shown === ui.tab) el.querySelectorAll('[data-pane]').forEach(p => { keep[p.dataset.pane] = p.scrollTop; });
   el.innerHTML = v();
+  if (ui.tab === 'chronicle') logFit(el, v);
   el.querySelectorAll('[data-pane]').forEach(p => { if (keep[p.dataset.pane]) p.scrollTop = keep[p.dataset.pane]; });
   ui.shown = ui.tab;
+}
+
+// The chronicle's pages are cut to the room its pane has in this window: reckoned from the pane's height, and cut again,
+// smaller, while a page still runs over the bottom of it (the letters to a line are only a guess).
+function logFit(el, v) {
+  const pane = () => el.querySelector('[data-pane^="log-"]');
+  let p = pane(); if (!p || !p.clientHeight) return;
+  if (ui.logH !== p.clientHeight) { ui.logH = p.clientHeight; ui.logRoom = p.clientHeight - 6; el.innerHTML = v(); }      // (the window has changed)
+  for (let n = 0; n < 3 && (p = pane()) && p.scrollHeight > p.clientHeight; n++) { ui.logRoom = Math.max(80, ui.logRoom - (p.scrollHeight - p.clientHeight) - 4); el.innerHTML = v(); }
 }
 
 // ---------- lists and what is chosen in them ----------
@@ -1714,6 +1724,8 @@ function viewFacilities() {
   const hallMen = G.hires.filter(h => !AWAY_POSTS.includes(h.role)), askLudus = G.hires.some(h => LUDUS_POSTS.includes(h.role)), askSmith = G.hires.some(h => SMITH_POSTS.includes(h.role));
   const hall = hallMen.map(hireTile).join('') || '<div class="listnote">No one is looking for work.</div>';
   const lack = staffLack();
+  // the steward's word is one line, and the whole of it is under the mouse
+  const stew = lack ? `We have no ${STAFF_ROLES[lack[0]].name.toLowerCase()}, dominus: ${lack[1]}.${LUDUS_POSTS.includes(lack[0]) ? ' He is hired at the Ludus (press The school there).' : SMITH_POSTS.includes(lack[0]) ? ' He is hired at the Blacksmith.' : ''}${G.hireOrder ? ` Word is out for a ${STAFF_ROLES[G.hireOrder].name.toLowerCase()}.` : ''}` : '';
   const fac = Object.keys(FACILITIES).filter(k => !SCHOOL_FACS.includes(k) && !ELSEWHERE_FACS[k]).map(facTile).join('');
   const avg = fed ? Math.round(G.roster.filter(g => !g.away).reduce((n, g) => n + g.morale, 0) / fed) : 0;
   const rations = RATIONS.map((r, i) => {
@@ -1728,8 +1740,8 @@ function viewFacilities() {
         <span class="${net < 0 ? 'bad' : 'good'}"${tip('The Guild stipend minus food and wages, on a week with no games.')}><b class="num">${net > 0 ? '+' : ''}${net}</b> a week</span>
         ${last >= 0 ? `<span class="${last < dg ? 'bad' : ''}"${tip('How long your money lasts at this rate if nothing else comes in. Purses, wagers and contracts are what bring more.')}>purse lasts <b class="num">${last}</b> week${last === 1 ? '' : 's'}</span>` : ''}
         <span${tip('New applicants come to the hiring hall every market week (every fifth week).')}>new applicants ${dm === 0 ? '<b>this week</b>' : `in <b class="num">${dm}</b> week${dm === 1 ? '' : 's'}`}</span></div>
-      <div class="pane" data-pane="staff">${lack ? `<div class="listnote stewsays"><b>Your steward:</b> We have no ${STAFF_ROLES[lack[0]].name.toLowerCase()}, dominus: ${lack[1]}.${LUDUS_POSTS.includes(lack[0]) ? ' He is hired at the Ludus (press The school there).' : SMITH_POSTS.includes(lack[0]) ? ' He is hired at the Blacksmith.' : ''}${G.hireOrder ? ` Word is out for a ${STAFF_ROLES[G.hireOrder].name.toLowerCase()}.` : ''}</div>` : ''}<div class="htiles">${staff}</div>
-      <div class="subhead"><span>Hiring hall</span><small>${hallMen.length} looking for work${askLudus ? ' &middot; a doctore is asking at the Ludus' : ''}${askSmith ? ' &middot; an armourer is asking at the Blacksmith' : ''}</small></div><div class="htiles ${hallMen.length > 4 ? 'brief' : ''}">${hall}</div></div></div>
+      <div class="pane" data-pane="staff">${stew ? `<div class="listnote stewsays"${tip('Your steward: ' + stew)}><b>Your steward:</b> ${stew}</div>` : ''}<div class="htiles">${staff}</div>
+      <div class="subhead"><span>Hiring hall</span><small>${hallMen.length} looking for work${askLudus ? ' &middot; a doctore is asking at the Ludus' : ''}${askSmith ? ' &middot; an armourer is asking at the Blacksmith' : ''}</small></div><div class="htiles ${hallMen.length > 3 ? 'brief' : ''}">${hall}</div></div></div>
     <div><h2>The house <small${tip('The barracks, training ground, infirmary and baths are improved at the Ludus, where the regimen is also set. The stables and the doctore are there too. The shrine is with the Patrons, and the armourer is at the Blacksmith.')}>other buildings are at the places that use them</small></h2><div class="pane" data-pane="fac"><div class="htiles solo">${fac}</div>
       <h2${tip('rations')}>Rations <small>${fed} at table &middot; morale ${avg}</small></h2><div class="rations">${rations}</div>
       ${ledger()}</div></div>
@@ -2544,8 +2556,9 @@ function viewChronicle() {
   const shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
   // the days, newest first, each under its own heading
   // A page holds what the pane can show without scrolling. It is reckoned in pixels: a day's heading, and each entry by
-  // the lines it will fold to (about 76 letters to a line of this column), against the room under the record house's picture.
-  const LOG_ROOM = 308, pages = [[]]; { let used = 0, d0 = null; for (const e of shown.slice().reverse()) { const cost = (e.d !== d0 ? 22 : 0) + 3 + 17.6 * Math.max(1, Math.ceil(String(e.t).replace(/<[^>]+>/g, '').length / 76)); if (used + cost > LOG_ROOM && pages[pages.length - 1].length) { pages.push([]); used = 0; d0 = null; } used += cost + (e.d !== d0 && !used ? -5 : 0); d0 = e.d; pages[pages.length - 1].push(e); } }
+  // the lines it will fold to (about 76 letters to a line of this column), against the room under the record house's picture
+  // (as the pane was last measured: logFit).
+  const LOG_ROOM = ui.logRoom || 308, pages = [[]]; { let used = 0, d0 = null; for (const e of shown.slice().reverse()) { const cost = (e.d !== d0 ? 22 : 0) + 3 + 17.6 * Math.max(1, Math.ceil(String(e.t).replace(/<[^>]+>/g, '').length / 76)); if (used + cost > LOG_ROOM && pages[pages.length - 1].length) { pages.push([]); used = 0; d0 = null; } used += cost + (e.d !== d0 && !used ? -5 : 0); d0 = e.d; pages[pages.length - 1].push(e); } }
   const pg = clamp(ui.lpage || 0, 0, pages.length - 1); ui.lpage = pg;
   const pager = pages.length > 1 ? `<span class="pager"><button class="mini" data-act="lpage" data-v="-1" ${pg === 0 ? 'disabled' : ''}${tip('The page of newer entries.')} aria-label="Newer">&lsaquo;</button><span${tip(`Page ${pg + 1} of ${pages.length}: ${shown.length} of the last ${G.log.length} entries.`)}>${pg + 1} / ${pages.length}</span><button class="mini" data-act="lpage" data-v="1" ${pg >= pages.length - 1 ? 'disabled' : ''}${tip('The page of older entries.')} aria-label="Older">&rsaquo;</button></span>` : '';
   let rows = '', day = null;
@@ -2761,27 +2774,38 @@ function fightTold(held) {
   tut.seen.fight = true; ui.handsTold = true;
   try { localStorage.setItem('ludus-magnus-hands-told', '1'); } catch (e) { /* storage unavailable */ }
   save(); ui.heldFight = held;
-  showModal(`<h2>Before he goes out</h2>
-    <p>On the sand <b>you fight as one of your men</b>, with your own hands; every other man, friend and foe, fights for himself. His training and his kit still decide how hard and how surely he hits. Your hands choose the moment and the place.</p>
-    <ul><li><b>Move</b> him with W A S D. <b>Strike</b> with the left mouse button: a touch of it is a quick blow at the man he faces.</li>
+  ui.toldPage = 0;
+  showModal(toldModal());
+  return true;
+}
+
+// What fightTold says, in three pages that are read whole, two columns to a page; "To the sand" is on every one of them.
+const TOLD_PAGES = () => [
+  ['His own blows', `<li><b>Move</b> him with W A S D. <b>Strike</b> with the left mouse button: a touch of it is a quick blow at the man he faces.</li>
     <li><b>The dome</b>: as a blow at him is about to fall the fight stops, and the way the striker swept it is drawn in red. Hold the right button and flick the mouse against it: <b>up</b> at a blow coming down, <b>down</b> at one coming up, <b>towards him</b> at a thrust, <b>away</b> at a low cut, and aslant at one that comes aslant. A dome opens on that side, wherever you flick it, wider the sooner you answer (the ring round your man is the time you have) and wider behind a shield. A blow that comes in through it is turned for certain, and the striker is thrown off it, longer by a wide dome: time enough to gather a heavy blow. A blow of his own that your man was making is given up for it. Past the dome, or unanswered, the blow is left to his own feet and shield.</li>
     <li><b>A heavy blow</b>: hold the button down and he gathers the blow before he lets it go (a white arc closes over the ring at his feet). Full, it is half as hard again, no shield turns it, and it throws the man back, onto the wall if the wall is near. But it is slower to come and slower to come back from, a blow that lands on him while he gathers it breaks it, and a man who can still answer may turn it on his dome as he may any blow: it is the blow for a man who has just been thrown off. Held down, he goes on striking so.</li>
-    <li><b>Send the blow a way</b>: with the left button down, draw the mouse a little way before the blow goes. A ring opens where you pressed, with the four blows written round it, and the part of it you have drawn into lights up; a flick is enough, and is read as it begins. <b>Towards his man</b> is a thrust: a little lighter, and it may open a vein. <b>Down</b> is an overhead blow: heavier, easier to get out of, and it may daze him. <b>Up</b> is a rising cut: lighter, but it comes up under a shield, and it may cut his sword arm. <b>Away from him</b> is a low cut at the leg: the lightest and hardest to land, and it may hamstring him. Drawn any way between two of them, it is a blow between the two: its weight and its aim lie between theirs, and it may do what either does, each the less often. Not drawn at all, it is his usual blow. A gathered blow may be sent a way too.</li>
-    <li><b>The other men send their blows too</b>, each school its own two, and the more Skill a man has the oftener he means them. A white point in the ring over a man who has begun a blow at yours says which: down for an <b>overhead blow</b> (longer in the making, and it may daze him), up for a <b>rising cut</b> (it gets under a shield, and may cut his arm), towards your man for a <b>thrust</b> (it may open a vein), away from him for a <b>low cut</b> (it may lame him). No point, and it is a plain blow. The point may lie aslant: a man turns his blow off the square, a green man a little and a skilled man as far as halfway to the next, so that it comes in from anywhere round.</li>
+    <li><b>Send the blow a way</b>: with the left button down, draw the mouse a little way before the blow goes. A ring opens where you pressed, with the four blows written round it, and the part of it you have drawn into lights up; a flick is enough, and is read as it begins. <b>Towards his man</b> is a thrust: a little lighter, and it may open a vein. <b>Down</b> is an overhead blow: heavier, easier to get out of, and it may daze him. <b>Up</b> is a rising cut: lighter, but it comes up under a shield, and it may cut his sword arm. <b>Away from him</b> is a low cut at the leg: the lightest and hardest to land, and it may hamstring him. Drawn any way between two of them, it is a blow between the two: its weight and its aim lie between theirs, and it may do what either does, each the less often. Not drawn at all, it is his usual blow. A gathered blow may be sent a way too.</li>`],
+  ['Their blows, and how he meets them', `<li><b>The other men send their blows too</b>, each school its own two, and the more Skill a man has the oftener he means them. A white point in the ring over a man who has begun a blow at yours says which: down for an <b>overhead blow</b> (longer in the making, and it may daze him), up for a <b>rising cut</b> (it gets under a shield, and may cut his arm), towards your man for a <b>thrust</b> (it may open a vein), away from him for a <b>low cut</b> (it may lame him). No point, and it is a plain blow. The point may lie aslant: a man turns his blow off the square, a green man a little and a skilled man as far as halfway to the next, so that it comes in from anywhere round.</li>
     <li><b>Your own blows are answered too</b>: each is held for a third of a second, the line your mouse really drew is shown in gold, and the man raises a dome against it if he is quick enough and reads it. A swipe hooked at the last gets round a green man, and a man who has just been shoved or thrown off raises none.</li>
     <li><b>Shove</b> with E: it hurts nobody, but the man in front of him is thrown back, further by a strong man with a shield, and is off his balance for a moment, easier to hit. Against the wall it stuns him. Then it is a few seconds before he has another shove in him.</li>
     <li><b>Step aside</b> with Space, the way he is going: timed against a blow that is nearly on him, the blow misses outright (stepped from too soon, it comes on after him). In the moment a blow is held over him it always takes him clear, and throws nobody off. Then it is a few seconds before he has another step in him, fewer for an agile man.</li>
-    <li><b>A blow he has begun</b> can still be broken off by a step aside until the stroke itself, and is given up when he raises his dome. And a strike or a step asked for while he is busy is done as soon as he is free.</li>
-    <li><b>The gold bar</b> is his charge. Full, it buys one <b>ability</b>: the fight stops and shows you his abilities to choose from (keys 1 to 5, or Q to hold the charge for later). It is used on the man he faces; Tab, or a click on a foe, changes whom he faces.</li>
+    <li><b>A blow he has begun</b> can still be broken off by a step aside until the stroke itself, and is given up when he raises his dome. And a strike or a step asked for while he is busy is done as soon as he is free.</li>`],
+  ['The charge, and the rest', `<li><b>The gold bar</b> is his charge. Full, it buys one <b>ability</b>: the fight stops and shows you his abilities to choose from (keys 1 to 5, or Q to hold the charge for later). It is used on the man he faces; Tab, or a click on a foe, changes whom he faces.</li>
     <li><b>An ability aimed at him</b> slows everything for a moment, and the same keys answer it: guard braces against it, a step slips it, and a strike, with a full charge held, gets in first.</li>
     <li>The fight begins at once. You fight as the man you fought as last, or the first of yours, and may change to another for the first few seconds by clicking him; if he goes down, you take up another and fight on as him.</li>
     <li><b>All on him</b> (F) sets your whole side on the man you face. <b>Throw in the cloth</b> (C, twice) makes your worst-hurt man yield at once: once a bout, and never to the death.</li>
     <li><b>Styles.</b> Strength beats Agility, Agility beats Skill, Skill beats Strength.</li>
-    <li><b>Or watch.</b> <b>You: fighting</b>, under the sand, takes your hands out of it: every man fights for himself, and the fight can be run faster or skipped. To learn a man's keys where nobody is hurt, there is <b>Practice</b> on his Orders page.</li></ul>
-    <p>The keys are always written under the sand, and <b>P</b> pauses.</p>
-    <div class="row"><button class="primary" data-act="fightgo">To the sand</button></div>`);
-  return true;
+    <li><b>Or watch.</b> <b>You: fighting</b>, under the sand, takes your hands out of it: every man fights for himself, and the fight can be run faster or skipped. To learn a man's keys where nobody is hurt, there is <b>Practice</b> on his Orders page.</li>`]
+];
+function toldModal() {
+  const P = TOLD_PAGES(), n = ui.toldPage = clamp(ui.toldPage || 0, 0, P.length - 1), last = n === P.length - 1;
+  return `<div class="told"><h2>Before he goes out <small>${n + 1} of ${P.length}: ${P[n][0].toLowerCase()}</small></h2>
+    ${n === 0 ? `<p>On the sand <b>you fight as one of your men</b>, with your own hands; every other man, friend and foe, fights for himself. His training and his kit still decide how hard and how surely he hits. Your hands choose the moment and the place.</p>` : ''}
+    <ul>${P[n][1]}</ul>
+    ${last ? `<p>The keys are always written under the sand, and <b>P</b> pauses.</p>` : ''}
+    <div class="row">${last ? '' : `<button class="primary" data-act="toldpage" data-v="1">Next</button>`}${n ? `<button data-act="toldpage" data-v="-1">Back</button>` : ''}<button class="${last ? 'primary' : ''}" data-act="fightgo">To the sand</button></div></div>`;
 }
+
 // A practice bout, from a man's Orders page: the player fights as him, with blunted swords, against another man of the
 // school (foeId, or whoever is nearest him in worth), or against his own likeness where he has the yard to himself. Both
 // go out as copies of themselves, rested and whole, so that nothing done on the sand reaches the men: nobody is hurt,
@@ -3585,6 +3609,7 @@ const ACTIONS = {
     showModal(helpModal());
   },
   helptab(v) { ui.helpTab = v; if (modalQueue.length) { modalQueue[0] = helpModal(); paintModal(); } },
+  toldpage(v) { ui.toldPage = (ui.toldPage || 0) + Number(v); if (modalQueue.length) { modalQueue[0] = toldModal(); paintModal(); } },
   helptut() { closeModal(); if (G.field) { tutorState().hints = true; tutorState().seen = {}; save(); render(); } else ACTIONS.tuton(); },
   slotload(v) { if (!titleFresh()) save(); if (loadSlot(+v)) afterLoad(); else refreshSaves('That campaign could not be opened. It has been left as it was.', true); },
   slotcopy(v) {
@@ -3831,7 +3856,7 @@ const CHANGES = {
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
   fplan: '', fplansel: 'tick', fprey: 'tick', fplanall: 'tick',
-  cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
+  cinenext: 'scroll', cineback: 'scroll', toldpage: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
@@ -4345,7 +4370,14 @@ function codexMan(k) {
   g.hp = maxHp(g);
   return g;
 }
+// A page too long for its pane runs down two columns, so that it is read whole without scrolling.
+function codexFit() {
+  const page = $('#codexPage'); if (!page) return;
+  page.classList.remove('two');
+  if (page.scrollHeight > page.clientHeight + 1) page.classList.add('two');
+}
 function codexPics() {
+  codexFit();
   document.querySelectorAll('#codexPage [data-item]').forEach(paintItem);
   paintHelpMarks();
   document.querySelectorAll('[data-codexfig]').forEach(cv => {      // (a rival house's man is one of each way of fighting in turn, in the colours of his house)
