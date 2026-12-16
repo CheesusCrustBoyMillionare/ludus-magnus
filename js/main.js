@@ -3381,6 +3381,7 @@ function finishFight() {
 const ACTIONS = {
   village(v, w, el, e) { const k = villagePick(el, e); if (k) villageWalkTo(k); },
   yard(v, w, el, e) {                       // click a fighter to open his dossier, a building to go to its screen
+    if (ui.tab === 'ludus' && typeof yardKick === 'function') { const p = scenePoint(el, e); if (yardKick(p.x, p.y)) return; }      // a hen of the school's: he goes over and kicks it, and nothing else
     const h = typeof yardPick === 'function' ? yardPick(el, e) : null;
     // nothing there to click, or only the open ground of the yard: you walk to the spot, if you are in the place
     if (!h || h.low) { const p = typeof scenePoint === 'function' ? scenePoint(el, e) : null; if (p && typeof sceneWalk === 'function' && sceneWalk(ui.tab, p.x, p.y)) { SFX.ui('tick'); return; } if (!h) return; }
@@ -3918,6 +3919,7 @@ const ACTIONS = {
   // the main menu (further down): on with the campaign behind it, a new one, its settings, and in the exe the way out; and the way to it from the menu
   titlewalk(v, w, el, e) {                  // a click on the picture behind the main menu: the lanista walks to the spot, as he does in his yard (sceneWalk, places.js)
     const T = titleScreen, p = T && typeof scenePoint === 'function' ? scenePoint(T.cv, e) : null;
+    if (p && typeof yardKick === 'function' && yardKick(p.x, p.y)) return;      // a hen: he goes over and kicks it
     if (p && typeof sceneSpot === 'function') yardGuest.goal = sceneSpot('ludus', p.x, p.y);
   },
   titlego() { if (!titleOn()) return; modalQueue.length = 0; paintModal(); titleEnd(); resume(); },
