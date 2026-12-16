@@ -1472,7 +1472,89 @@ test('whoever stands behind a thing or a man is painted behind it, whichever is 
 
 // The first time the school walks into the bee garden it is a fair evening there, whatever the hour and the weather
 // were; the beekeeper asks the lanista to watch the sun go down with her; and if he does the Guild thinks better of him.
-test('the bee garden is first seen on a fair evening, and watching the sun go down there with its keeper is worth 4 with the Guild', () => drawingGame()(function () {
+// The forge at work. The smith goes round and round: the piece on the anvil under his hammer while it cools, into the
+// tub at his back, to the fire, and back to the anvil white. What is checked is that each thing is done where the
+// thing it is done to stands: the face of a hammer comes down on the piece or the plate, the boy's hand is on the pole
+// of the bellows, a blade is laid to the stone before it throws sparks, and the hot piece is in one place at a time.
+test('the forge: the smith goes from the anvil to the tub to the fire and back, his hammer comes down on the piece and the armourer\'s on his plate, and nothing in it works by itself', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180;
+  const can = Object.getPrototypeOf(cv.getContext('2d')), fill = can.fillRect, person = yardPerson, sign = sceneSign; let got = [], men = [], signs = [];
+  can.fillRect = function (x, y, w, h) { if (typeof this.fillStyle === 'string' && w > 0 && h > 0) got.push([x, y, w, h, this.fillStyle]); return fill.call(this, x, y, w, h); };
+  yardPerson = function (c, X, Y, d, o) { const a = got.length, r = person.apply(this, arguments); if (!o.cut && !o.lightOnly) men.push({ x: X, y: Y, d, o, top: Math.min(...got.slice(a).map(q => q[1])) }); return r; };      // (top: how far up the picture he is painted)
+  sceneSign = function (c, x, y, text) { signs.push({ x, y, text }); return sign.apply(this, arguments); };
+  const paint = T => { got = []; men = []; signs = []; drawPlace(cv, T, 'smith'); };
+  const has = (x, y, w, h, c) => got.some(r => r[0] === x && r[1] === y && r[2] === w && r[3] === h && r[4] === c);
+  const HOT = ['#fff4c8', '#ffd65a', '#ffa02c', '#e8641e', '#b8321a', '#7a2c1c'], sparks = (x0, x1) => got.filter(r => r[2] === 1 && r[3] === 1 && (r[4] === '#ffe9a0' || r[4] === '#ff9a4a') && r[0] >= x0 && r[0] < x1 && r[1] < 140).length;
+  const face = m => [m.x + m.d * m.o.hit[0], m.y + m.o.hit[1]], head = (m, fx, fy) => has(m.d > 0 ? fx - 1 : fx - 2, fy - 4, 3, 4, '#8d9094'), down = m => m.o.swing >= 0.5 && m.o.swing < 0.72;      // (where the face of his hammer comes down; whether the head of it lies there; whether this is the bottom of a blow)
+  try {
+    yardForce = { weather: 'clear', u: 0.4 }; G.smith.level = 0; G.staff.faber = null; G.smith.order = null; G.hires = [];
+    // one round of the smith, a tenth of a second at a time
+    const parts = []; let blows = 0, was = false, steam = 0;
+    for (let i = 0; i < 206; i++) {
+      paint(2060 + i * 0.1);
+      const who = men.filter(m => m.o.tunic === '#5a4a3a'); assert(who.length === 1, 'there is one smith: ' + who.length);
+      const s = who[0], o = s.o, part = o.item === 'hammer' ? 'forge' : o.moving ? (s.d > 0 ? 'carry' : 'back') : s.x > 160 ? 'quench' : 'heat';
+      if (parts[parts.length - 1] !== part) parts.push(part);
+      const piece = got.filter(r => r[2] === 12 && r[3] === 2 && HOT.includes(r[4]) && r[1] === 126), lying = has(231, 127, 6, 1, '#7a5a2a');
+      assert((piece.length === 1) === (part === 'forge') && lying === (part !== 'forge'), 'the piece is on the anvil while he works it, and his hammer lies there while he is away: ' + part);
+      if (part === 'forge') {
+        const [fx, fy] = face(s);
+        assert(fy === piece[0][1] && fx > piece[0][0] && fx < piece[0][0] + 11, 'his hammer is aimed at the piece: ' + JSON.stringify([fx, fy, piece[0]]));
+        assert(down(s) === head(s, fx, fy), 'the head of it lies on the piece at the bottom of the blow, and only then');
+        assert(o.tongs && has(s.x + 5, fy, o.tongs - 5, 1, '#3a3532') && s.x + o.tongs >= piece[0][0], 'his tongs hold the piece on the anvil');
+        if (down(s) && !was) blows++; was = down(s);
+        assert(!sparks(200, 250) || (o.swing >= 0.5 && o.swing < 0.64), 'sparks fly from the anvil with no blow struck');
+      } else {
+        assert(!sparks(200, 250), 'sparks fly from the anvil while he is away from it');
+        assert(o.hand && o.held && o.held.c === '#3a3532', 'he has the piece in his tongs: ' + part);
+        if (part === 'heat') { const tip = s.x - o.held.to[0]; assert(s.d < 0 && tip > 44 && tip < 108, 'at the fire his tongs are in the mouth of the hearth: ' + tip); }
+        if (part === 'quench') assert(s.d < 0 && has(180, 127, 16, 17, '#6b4f2c') && s.x - o.held.to[0] > 180 && s.x - o.held.to[0] < 196, 'he quenches it in the tub at his back');
+        if (part === 'carry') assert(o.held.tip === '#fff4c8', 'he brings it back white');
+        if (part === 'back') assert(o.held.tip === '#6f7478', 'and carries it to the fire cold');
+      }
+      if (got.some(r => r[4] === '#e8e4dc')) { steam++; assert(part === 'quench' || part === 'back', 'the tub roars with nothing put into it: ' + part); }
+      // the bellows: the boy's hand is on the pole, wherever the pole is
+      const boy = men.find(m => m.o.tunic === '#7a6a4a'), hx = boy && boy.o.hand ? boy.x - boy.o.hand[0] - 2 : -1;
+      assert(boy && boy.d < 0 && has(160, boy.y + boy.o.hand[1], 7, 2, '#6b4f2c') && hx >= 160 && hx < 167, 'the boy has hold of the pole of the bellows');
+      // the boy who fetches goes along the front of the floor, and not across the work at the anvil
+      const lad = men.find(m => m.o.tunic === '#6a5038'); assert(lad && !(Math.abs(lad.x - 222) < 34 && lad.y - 38 < 146), 'the boy who fetches walks across the anvil: ' + JSON.stringify(lad && [lad.x, lad.y]));
+      assert(!men.some(m => m.o.held && m.o.held.c === '#c1c7cc') && !sparks(420, 490), 'the stone of a village smithy throws sparks, with nobody at it');
+    }
+    assert(parts.filter((p, i) => p !== parts[(i + parts.length - 1) % parts.length]).length === 5 && (parts.join() + ',' + parts.join()).includes('forge,quench,back,heat,carry'), 'his round: ' + parts.join());
+    assert(blows === 16 && steam > 5, 'sixteen blows on the piece, and steam when it is quenched: ' + blows + ', ' + steam);
+    // a better forge has a journeyman at the stone, and the house's own armourer is at the end of the bench: with the
+    // board as full as it gets, neither is painted over the pieces on it
+    G.smith.level = 1; G.staff.faber = { skill: 2 }; G.smith.order = { slot: 'head' };
+    while (G.smith.stock.length < 12) G.smith.stock.push(Object.assign({}, G.smith.stock[0], { id: 9000 + G.smith.stock.length }));
+    let taps = 0; was = false;
+    for (let i = 0; i < 50; i++) {
+      paint(2060 + i * 0.1);
+      const a = men.find(m => m.o.hair === '#8a8a8a' && m.o.item === 'hammer'), j = men.find(m => m.o.held && m.o.held.c === '#c1c7cc');
+      assert(a && j, 'the armourer is at his bench and a journeyman at the stone');
+      const [fx, fy] = face(a);
+      assert(has(377, fy, 10, 2, '#b98a34') && fx > 377 && fx < 387, 'the armourer\'s hammer is aimed at the plate on the bench: ' + fx + ', ' + fy);
+      assert(down(a) === head(a, fx, fy), 'and the head of it lies on the plate at the bottom of the blow');
+      if (down(a) && !was) taps++; was = down(a);
+      const tx = j.x + j.d * j.o.held.to[0], ty = j.y + j.o.held.to[1];
+      assert(has(435, ty + 1, 10, 18, '#8d9094') && tx >= 435 && tx < 445 && sparks(430, 490) > 0, 'the journeyman\'s blade lies on the top of the stone, and the stone throws sparks: ' + tx + ', ' + ty);
+      assert(a.top >= 116 && j.top >= 116, 'they are painted over the pieces on the board: ' + a.top + ', ' + j.top);
+      const named = signs.find(q => q.text.indexOf('YOUR ARMOURER') === 0); assert(named && named.y > a.y + 4 && Math.abs(named.x - a.x) < 30, 'the armourer\'s name is on the floor before him: ' + JSON.stringify(named));
+    }
+    assert(taps === 4, 'four blows, and a look at it: ' + taps);
+    assert(has(259, 140, 14, 2, '#4a3520') && !got.some(r => r[4] === '#a8261c' && r[0] < 250), 'the commission is on a stand of its own, on the floor beyond the anvil');
+    { const cloth = got.filter(r => r[4] === '#a8261c'), top = Math.min(...cloth.map(r => r[1])), named = signs.find(q => q.text === 'YOUR COMMISSION');
+      assert(named && named.y < top && named.x > Math.min(...cloth.map(r => r[0])) - 12 && named.x < Math.max(...cloth.map(r => r[0] + r[2])), 'the name of the commission is over its cloth: ' + JSON.stringify([named, top])); }
+    // an armourer looking for a place waits at the door, and not where the master of the house does
+    G.staff.faber = null; G.hires = [{ role: 'faber', skill: 1, name: 'Faustus', wage: 1 }]; paint(2060);
+    const asks = men.find(m => m.o.item === 'bag');
+    assert(asks && asks.x > 552 && Math.abs(asks.x - GUEST.smith().wait) > 20, 'the armourer who seeks a place stands where the master waits: ' + JSON.stringify(asks && asks.x));
+    assert(signs.some(q => q.text === 'AN ARMOURER SEEKS A PLACE' && q.y > asks.y + 4) && !signs.some(q => q.text.indexOf('YOUR ARMOURER') === 0), 'and what he is there for is written on the floor before him');
+    return blows + ' blows on the piece, ' + taps + ' on the plate';
+  } finally { can.fillRect = fill; yardPerson = person; sceneSign = sign; }
+}));
+
+test('the bee garden is first seen on a fair evening, and watching the sun go down there with its keeper is worth 4 with the Guild',() => drawingGame()(function () {
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
   const hour = () => landHour(((sceneClock() / YARD_DAY) + 0.2) % 1), enter = () => { prov.scene = { name: BEEGARDEN.name, t0: 0, told: null, look: '', hover: null }; LAND_SCENES[BEEGARDEN.name].first(prov.scene); return prov.scene; };
   yardForce = null; let sc = enter();
@@ -3827,8 +3909,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
     assert(all.includes("sceneShade(cv, cv.width / YARD.W, true);") && all.includes("if (cv.offsetWidth && typeof sceneShade === 'function') sceneShade(cv, cv.width / VILLAGE.W, true);") && all.split('sceneShade(cv, cv.width / 590, true);').length === 5 && all.includes("if (!prov.big && typeof sceneShade === 'function') sceneShade(cv, cv.width / PROV.VW);") && all.indexOf('sceneShade(ctx.canvas, FINE * K);') > 0 && all.indexOf('sceneShade(ctx.canvas, FINE * K);') < all.indexOf('  // ---- interface layer: bars, floating text ----') && all.includes("if (typeof shadeWord === 'function') shadeWord(ctx,"), 'the graphics card goes over the yard, the town, a place, the opening pictures, the menu, the country (not its chart) and the sand, before anything is written over the fight, and the words are left as written');
     assert(all.includes("if (shadeGL === false || typeof document === 'undefined' || !(unit >= 1) ||") && all.includes('failIfMajorPerformanceCaveat: true') && all.includes('if (shadeGL.soft) for (const k of SHADES) if (!shadeOn.asked[k]) shadeOn[k] = false;') && all.includes('} catch (e) { console.error(e); shadeGL = false; }'), 'a card that cannot do it leaves the pictures as painted, and one that is only a program is put to nothing that was not asked for');
     assert(all.includes('function forgeArt(ctx, it, x, y) {') && all.includes('if (!forgeArt(E.ctx(), it, x - 16, y))') && all.includes('const x = 308 + (i % 6) * 40, y = 40 + Math.floor(i / 6) * 38, c = RAR_COL[it.r];') && all.includes('point: i >= 0 ? { x: 308 + (i % 6) * 40, y: 57 + Math.floor(i / 6) * 38, frame: [36, 38] } : null') && all.includes('E.fire(76, 116, 124);'), 'the forge hangs each piece of the stock as the list draws it, the lanista points at the one being read, and the fire lights the room');
-    assert(all.includes('const blow = Math.max(0, Math.cos(T * 3)),') && all.includes('const pump = Math.round(2.5 - 2.5 * Math.sin(T * 3));') && all.includes("item: out ? 'sack' : undefined, moving: k > 0.02 && k < 0.98, walk: T * 7 }") && all.includes('{ const q = T % 8; if (q < 2) {') && all.includes('if (lv >= 1 || G.staff.faber) for (let i = 0; i < 7; i++)'), 'the forge is at work: the bellows are pumped and the fire answers them, a boy fetches and carries, a hot piece is quenched now and then, and the stone throws sparks');
-    assert(all.includes('if (spare) E.sign(518, 140, `YOUR RACKS: ${G.armoury.length}`);') && all.includes('E.sign(372, 164, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`') && all.includes("E.sign(258, 91, 'YOUR COMMISSION', true); }") && /<header id="topbar"><\/header>\s*<div id="sidefoot">/.test(read('index.html')), 'each sign of the forge stands on the thing it names, and Leave is in the bar, with none of the picture under it');
+    assert(all.includes('if (spare) E.sign(518, 140, `YOUR RACKS: ${G.armoury.length}`);') && /<header id="topbar"><\/header>\s*<div id="sidefoot">/.test(read('index.html')), 'the sign of your racks is on the front of them, and Leave is in the bar, with none of the picture under it');
     assert(all.includes("if (typeof drawSprite === 'function') drawSprite(E.ctx(), { x, y, facing: d, g: m, team: 0,") && all.includes('const x = 238 + i * step, on = typeof ui !== \'undefined\' && m.id === ui.msel, y = 125 + (on ? 3 : 0)') && all.includes('point: i >= 0 ? { x: 238 + i * (men.length > 4 ? 27 : 36), y: 104, frame: [24, 50] } : null') && all.includes('const men = (G.market || []).slice(0, 6), step = men.length > 4 ? 27 : 36;'), 'the men on the block are painted as themselves with their prices over them, the one being read a step forward, and the lanista points at him where he stands');
     assert(all.includes('const knot = [[236, 164, 1], [250, 170, 1], [224, 172, 1], [306, 166, 1], [322, 168, -1]];') && all.includes('const H = G.houses.slice().sort((a, b) => (b.grudge || 0) - (a.grudge || 0))[0]') && all.includes('const day = E.night < 0.5 ? (E.sky.sun ? 1 : 0.5) * (1 - (E.wx.over || 0) * 0.6) : 0, dark = E.night > 0.4;') && all.includes("if (dark) { E.flame(x + 1, 85, 6, '#f08a3a'); E.lamp(x + 1, 82, 124); }"), 'the buyers at the market stand in knots with a rival among them, the awnings throw shade by day, and torches and a brazier are lit when the light goes');
     assert(all.includes("house(98, 186, 40, '#d6b684', [108, 168], 48);") && all.includes("house(442, 530, 58, '#d2a888', [450, 476, 502], 64, '#4a7a5a');") && all.includes('inside = Math.min(4, kept + Math.max(0, (G.market || []).length - 6));') && all.includes('market: { draw(E) {') && all.includes('E.at(178, () => { R(489, 177, 28, 2,') && all.includes('E.at(152, () => { R(441, 150, 12, 2,') && all.includes('E.at(182, () => { R(69, 181, 32, 2,') && all.includes('sceneSwing(T, x + i * 10, E.wx.gust || 0, 0.2), 93);'), 'the market stands before a row of houses of its own, each stall has its trade, the pen holds whoever the block has no room for, and the well, the brazier and the griddle are walked round');

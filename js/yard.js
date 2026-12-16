@@ -99,8 +99,9 @@ function yardPerson(ctx, X, Y, d, o) {
   if (!only && !o.cut) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - 7, Y - 2, 14, 3); { const c = o.cast, ext = c ? c.ext : Math.round(11 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
   const st = o.moving ? (Math.sin(o.walk) > 0 ? 1 : -1) : 0;      // stride
   // the body rises a little in the middle of each stride; standing, it lifts now and then with a breath
-  // (kept, o._ub, so that the light laid on him afterwards is laid on him as he was drawn)
-  const ub = only && o._ub !== undefined ? o._ub : o.moving ? (Math.abs(Math.sin(o.walk)) < 0.4 ? 1 : 0) : (Math.sin(performance.now() / 1000 * 1.4 + X * 0.37) > 0.9 ? 1 : 0), U = (x, y, w, h, c) => P(x, y - ub, w, h, c);
+  // (kept, o._ub, so that the light laid on him afterwards is laid on him as he was drawn; and not while his hands are
+  // on his work, a hammer or whatever o.hand is laid to, which would come off it by a dot)
+  const ub = only && o._ub !== undefined ? o._ub : o.moving ? (Math.abs(Math.sin(o.walk)) < 0.4 ? 1 : 0) : o.item === 'hammer' || o.hand ? 0 : (Math.sin(performance.now() / 1000 * 1.4 + X * 0.37) > 0.9 ? 1 : 0), U = (x, y, w, h, c) => P(x, y - ub, w, h, c);
   o._ub = ub;
   const tc = o.tunic || '#8a4a3a', hsh = (tc.charCodeAt(1) * 7 + tc.charCodeAt(3) * 13 + tc.charCodeAt(5) * 29 + (o.hair || '#3a2a1c').charCodeAt(2) * 5 + (o.skin || '#d9a57c').charCodeAt(4) * 3) % 420, plain = !o.item && !o.apron && !o.staff;
   P(-3 - st, -12, 3, 12 - (st > 0 ? 1 : 0), skinD); P(st, -12, 3, 12 - (st < 0 ? 1 : 0), skin);
@@ -111,11 +112,26 @@ function yardPerson(ctx, X, Y, d, o) {
   U(-1, -28, 3, 1, skinD);
   U(-3, -35, 6, 7, skin); U(-3, -36, 6, 2, o.hair || '#3a2a1c'); U(-3, -34, 1, 3, o.hair || '#3a2a1c'); U(1, -33, 1, 1, '#1c1310');
   U(-3, -31, 2, 3, skinD); U(-1, -32, 1, 2, skinD); U(2, -31, 1, 1, skinD); U(-2, -37, 3, 1, shade(o.hair || '#3a2a1c', 1.5)); U(2, -29, 1, 1, shade(skin, 0.86)); U(1, -18, 2, 1, '#c9a21e'); U(2, -26, 1, 9, tunicD === o.tunic ? o.tunic : shade(o.tunic, 1.12));      // the far side of the face in shade, an ear, light on the hair, a buckle, a fold of the tunic catching the light
-  if (o.item === 'hammer') {          // o.swing 0..1: raised to struck
-    const up = o.swing < 0.5;
-    const hx = up ? 3 : 8, hy = up ? -36 : -21;
+  if (o.item === 'hammer') {
+    // o.swing, 0..1 through one blow: the hammer is up until 0.42, comes down, lies on the work from 0.5 (which is when
+    // whoever paints the sparks paints them) and is lifted again from 0.72. o.hit is where its face comes down, from his
+    // feet and the way he faces: the top of the work is the row under it ([12, -18] where nothing is said, the top of a
+    // post or of a bench). o.tongs: his other hand holds the work there in tongs, their jaws that far out from him.
+    // o.tap: a light blow, the hammer lifted no higher than his head.
+    const s = o.swing, [tx, ty] = o.hit || [12, -18], pose = s >= 0.5 && s < 0.72 ? 2 : s >= 0.42 && s < 0.86 ? 1 : 0;
+    const hx = pose === 2 ? tx - 6 : pose === 1 ? 6 : o.tap ? 4 : 3, hy = pose === 2 ? ty - 3 : pose === 1 ? (o.tap ? -27 : -31) : o.tap ? -30 : -36;
+    if (o.tongs) { U(3, ty - 1, 2, 2, skinD); U(5, ty, o.tongs - 5, 1, '#3a3532'); }
     for (let i = 0; i <= 4; i++) U(Math.round(1 + (hx - 1) * i / 4), Math.round(-26 + (hy + 26) * i / 4), 2, 2, skin);
-    U(hx, hy - 4, 1, 5, wood); U(hx - 2, hy - 6, 5, 3, '#8d9094'); U(hx - 2, hy - 6, 5, 1, '#c1c7cc');
+    if (pose === 2) { U(hx + 2, hy + 1, 3, 1, wood); U(tx - 1, ty - 4, 3, 4, '#8d9094'); U(tx - 1, ty - 4, 3, 1, '#c1c7cc'); U(tx - 1, ty - 1, 3, 1, '#6f7478'); }      // (laid along, its face on the work)
+    else if (pose === 1) { U(hx + 1, hy - 2, 1, 3, wood); U(hx + 2, hy - 4, 1, 3, wood); U(hx + 1, hy - 7, 4, 3, '#8d9094'); U(hx + 1, hy - 7, 4, 1, '#c1c7cc'); }      // (half way, the head leading)
+    else { U(hx, hy - 4, 1, 5, wood); U(hx - 2, hy - 6, 5, 3, '#8d9094'); U(hx - 2, hy - 6, 5, 1, '#c1c7cc'); }
+  } else if (o.hand) {
+    // his arm out to where o.hand says his hand is, from his feet and the way he faces; and o.held, what is in it: a
+    // straight thing from his hand to { to }, of the colour c, with a block of the colour tip at the end of it (a blade
+    // laid to a wheel; tongs, and the piece in their jaws)
+    const [hx, hy] = o.hand;
+    for (let i = 0; i <= 4; i++) U(Math.round(1 + (hx - 1) * i / 4), Math.round(-26 + (hy + 26) * i / 4), 2, 2, skin);
+    if (o.held) { const [tx, ty] = o.held.to, n = Math.max(1, Math.abs(tx - hx - 2), Math.abs(ty - hy)); for (let i = 0; i <= n; i++) U(Math.round(hx + 2 + (tx - hx - 2) * i / n), Math.round(hy + (ty - hy) * i / n), 1, 1, o.held.c); if (o.held.tip) U(tx, ty - 1, 4, 2, o.held.tip); }
   } else {
     U(2 + st, -26, 2, 8, skin); U(2 + st * 2, -19, 3, 2, skinD);
     if (o.item === 'staff') { U(5, -38, 1, 38, wood); U(5, -38, 1, 3, '#a8452e'); }
@@ -1411,7 +1427,7 @@ function drawYard(cv, T) {
   if (G.staff.dispensator) staffer('dispensator', { tunic: '#8a8a8a', hair: '#c9c2b2' }, [
     { x: 352, y: GY + 8, wait: 6, item: 'scroll', face: 1 }, { x: 456, y: GY + 10, wait: 5, item: 'scroll', face: 1 }, { x: 514, y: GY + 11, wait: 4, item: 'scroll', face: 1 }], 11);
   if (G.staff.faber) staffer('faber', { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c' }, [
-    { x: 486, y: GY + 7, wait: 12, item: 'hammer', face: 1, pose: m => ({ swing: m.moving || night ? 0.9 : (T * 0.9 + 0.5) % 1 }) },      // (at night his hammer is down)
+    { x: 486, y: GY + 7, wait: 12, item: 'hammer', face: 1, pose: m => ({ swing: m.moving || night ? 0.6 : (T * 0.9 + 0.5) % 1 }) },      // (at night his hammer is down)
     gl >= 1 ? { x: 466, y: 158, wait: 4, item: 'sword', face: -1 } : { x: 300, y: GY + 12, wait: 3, item: 'sword' }], 13);
   staffer('sweeper', { tunic: '#8a7a5a', hair: '#3a2a1c' }, [      // (he sweeps by day and in the dry, and goes out by the gate when he stops)
     { x: 40, y: GY + 14, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) }, { x: 112, y: GY + 15, wait: 3, item: 'broom', pose: () => ({ sweep: Math.sin(T * 6) > 0 }) },

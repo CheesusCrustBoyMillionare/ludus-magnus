@@ -22,7 +22,7 @@ const placeLit = {};      // each place's lamps, hearths and shafts of daylight,
 const RAR_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b545', '#f0705e'];
 const PLACE_TIPS = {
   market: 'The slave market. The men on the block are for sale this week. The pen holds any man the dealer is keeping for you, and a man on a gold platform is the prize lot, sold by auction.',
-  smith: 'The forge. The pieces hanging on the board are what the smith has for sale, each as the list shows it, with a tag in the colour of its grade. Your armourer works at the bench, and a piece you have commissioned waits under a cloth.',
+  smith: 'The forge. The pieces hanging on the board are what the smith has for sale, each as the list shows it, with a tag in the colour of its grade. The smith heats his piece at the fire, hammers it out on the anvil and quenches it in the tub; a forge that can do fittings keeps a journeyman at the grindstone. Your armourer works at the bench, and a piece you have commissioned waits under a cloth.',
   arena: 'The arena, seen from the street. While it is shut the gates are barred, the flags furled and the bookmakers gone. It grows with your fame: first a log fence round the pits, then arches of timber, then stone, and finally the Emperor\'s purple down its walls. On games weeks the town queues at its gates. The statue is the champion, the wreaths are your festival crowns, and the bookmakers keep their board by the wall.',
   contracts: 'The forum. Each tablet on the board is an offer of work, and a gold one asks for you by name. The carriers tie their mules at the rail on the corner, and the packs by the road belong to your men who are away.',
   patrons: 'The temple. The three fires burn as high as each patron\'s favour. Your own shrine stands to the right of the steps.',
@@ -213,7 +213,7 @@ function drawPlace(cv, T, tab) {
   const hoodsUp = !scene.indoor && (!scene.wild || String(tab).indexOf('land_') === 0) && ((wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25);
   const folk = [], person = (x, y, d, o) => {
     if (hoodsUp && o.hood === undefined && o.tunic && o.skin !== o.tunic) o = Object.assign({}, o, { hood: shade(o.tunic, 0.62) });
-    if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined && Math.abs(host.x - x) < 46 && Math.abs(host.x - x) > 3 && Math.abs(host.y - y) < 30) { d = host.x > x ? 1 : -1; if (o.face) { o = Object.assign({}, o); delete o.face; } }
+    if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined && o.hand === undefined && Math.abs(host.x - x) < 46 && Math.abs(host.x - x) > 3 && Math.abs(host.y - y) < 30) { d = host.x > x ? 1 : -1; if (o.face) { o = Object.assign({}, o); delete o.face; } }
     if (sunL) o = Object.assign({ light: sunL }, o);
     if (scene.indoor) o = Object.assign({}, o, { cast: castOf(x, y) });
     if ((!thing || thing.list) && !quiet && !o.moving) solid.push([x - 4, y - 3, x + 4, before(y), y - 38]);      // (he stands still, and is not part of a thing that answers for the ground he is on, nor of the school: nobody walks through him)
@@ -760,18 +760,23 @@ const PLACE_SCENES = {
   // ---- the forge: fire, anvil, and the smith's real stock on the wall ----
   smith: { indoor: true, floor: 140, draw(E) {
     const { R, T } = E, lv = G.smith.level;
+    // The smith's round, the same every time: he hammers the piece out on the anvil while it cools, sixteen blows; turns
+    // and quenches it in the tub at his back; carries it to the fire and heats it, the boy blowing the coals up for
+    // him; and brings it back white. (part: which of these he is at; k: how far through it, 0..1; t: in seconds)
+    const round = (() => { let t = T % 20.6; for (const [part, len] of [['forge', 10.8], ['quench', 2.6], ['back', 1.8], ['heat', 3.6], ['carry', 1.8]]) { if (t < len) return { part, k: t / len, t }; t -= len; } return { part: 'forge', k: 0, t: 0 }; })();
+    const hard = round.part === 'heat' ? 0.5 + 0.5 * Math.min(1, round.k * 6, (1 - round.k) * 6) : 0.5;      // (how hard the bellows are worked: gently, and with a will while the piece is in the fire)
     E.fire(76, 116, 124); E.shaft([[552, 140], [590, 140], [590, 188], [478, 188]]);
     R(0, 0, 590, 140, '#3a3430'); for (let r = 0; r < 14; r++) { R(0, r * 10 + 9, 590, 1, '#2a2522'); for (let x = (r % 2) * 14; x < 590; x += 28) R(x, r * 10, 1, 9, '#2a2522'); }
     E.floor(140, '#4a3f36', '#3a312a', 'flags'); for (let i = 0; i < 30; i++) R((i * 89) % 588, 146 + (i * 37) % 42, 3, 1, '#2e2722');      // stone flags, black with scale and coal dust
     for (let i = 0; i < 18; i++) R(10 + (i * 53) % 160, 142 + (i * 29) % 30, 10 + (i % 4) * 7, 2 + (i % 2), 'rgba(12,8,6,.15)');      // soot trodden out from the hearth
-    for (let i = 0; i < 16; i++) R(174 + (i * 37) % 100, 146 + (i * 23) % 36, 1 + (i % 3), 1, i % 5 === 0 ? (Math.sin(T * 2 + i) > 0 ? '#ff9a4a' : '#c8622a') : i % 2 ? '#8d9094' : '#6f7478');      // offcuts and scale round the anvil, some of it still hot
+    for (let i = 0; i < 16; i++) R(188 + (i * 37) % 100, 146 + (i * 23) % 36, 1 + (i % 3), 1, i % 5 === 0 ? (Math.sin(T * 2 + i) > 0 ? '#ff9a4a' : '#c8622a') : i % 2 ? '#8d9094' : '#6f7478');      // offcuts and scale round the anvil, some of it still hot
     // the hearth, its hood, and the fire
     R(24, 84, 104, 56, '#6b5a4c'); R(24, 84, 104, 3, '#85735f'); for (let i = 0; i < 5; i++) R(24, 96 + i * 10, 104, 1, '#55473b');
     for (let q = 0; q < 5; q++) R(30 - q * 4, 4 + q * 5, 92 + q * 8, 6, 'rgba(0,0,0,.07)');      // soot up the wall over the hood
     R(40, 30, 72, 54, '#2a2420'); R(40, 30, 3, 54, '#3a332e'); R(34, 76, 84, 8, '#3a322c'); R(34, 76, 84, 1, '#4a423a'); R(44, 100, 64, 30, '#170f0b');
     for (let i = 0; i < 6; i++) { const p = (T * 0.18 + i / 6) % 1; E.ctx().globalAlpha = 0.34 * (1 - p) * Math.min(1, p * 5); R(48 + (i * 13) % 40 + Math.sin(p * 5 + i) * 3, 74 - p * 42, 8 + Math.round(p * 6), 4, '#a89c90'); }      // the smoke, drawn up the hood
     for (let i = 0; i < 3; i++) { const p = (T * 0.05 + i / 3) % 1; E.ctx().globalAlpha = 0.09 * (1 - p) * Math.min(1, p * 6); R(36 + p * 170, 8 + i * 3, 34, 2, '#a89c90'); } E.ctx().globalAlpha = 1;      // and what the hood does not take, along under the beams
-    const blow = Math.max(0, Math.cos(T * 3)), flick = 0.72 + 0.28 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.1 * Math.sin(T * 23);      // (flick: the fire's light on the room, never twice the same)
+    const blow = Math.max(0, -Math.cos(T * 3)) * hard, flick =0.72 + 0.28 * Math.sin(T * 9 + 1) * Math.sin(T * 5.3) + 0.1 * Math.sin(T * 23);      // (flick: the fire's light on the room, never twice the same)
     // the fire: one body of flame over a bed of coals, its edge torn into tongues that lean and climb, red at the edge and
     // white at the heart of it, taller in the middle of the hearth and taller again at each breath of the bellows
     { const c2 = E.ctx(), ft = Math.floor(T * 12) / 12, hot = 0.75 + 0.25 * blow;
@@ -786,21 +791,49 @@ const PLACE_SCENES = {
       R(46, 125, 60, 2, '#ffb040'); R(46, 127, 60, 2, '#d8501c'); R(46, 129, 60, 1, '#7a2414'); R(46, 125, 60, 1, `rgba(255,244,200,${(0.5 + 0.5 * blow).toFixed(2)})`);
       for (let i = 0; i < 20; i++) { const x = 46 + i * 3 + (i * 5) % 2, y = 126 + (i * 3) % 3; R(x, y, 2, 2, '#2a1410'); R(x, y, 2, 1, (i + Math.floor(ft * 4)) % 5 ? '#5a1c12' : '#ff8a3a'); }
       c2.globalCompositeOperation = 'lighter'; for (let q = 0; q < 3; q++) R(50 - q * 2, 112 - q * 3, 52 + q * 4, 16 + q * 3, `rgba(255,130,40,${(0.05 * hot).toFixed(3)})`); c2.globalCompositeOperation = 'source-over'; E.heat(76, 123, 64, 28, 0.6 + 0.4 * blow); }      // and the bloom of it, and the air swimming in the mouth of the hearth
-    R(132, 110, 22, 16, '#6b4526'); R(132, 110, 22, 2, '#8a6230'); R(150, 116, 12, 3, '#3a2a1c');       // bellows
+    // the bellows, on a trestle against the hearth with their pipe into the side of it: a bag of leather between two
+    // boards, hinged at the pipe, and a boy at the pole of the upper one. As it comes down the fire jumps (blow, above)
+    const open = 0.5 + 0.5 * hard * Math.sin(T * 3); let pole = 0;
+    E.stands(141); R(138, 128, 2, 13, '#4a3520'); R(154, 128, 2, 13, '#4a3520'); R(134, 127, 26, 2, '#5e4426'); R(124, 123, 12, 2, '#55504a'); R(124, 123, 12, 1, '#6f7478'); R(134, 124, 26, 3, '#6b4526'); R(134, 124, 26, 1, '#8a6230');
+    for (let c = 0; c < 13; c++) { const x = 134 + c * 2; pole = 122 - Math.round((1 + 9 * open) * (c + 1) / 13); R(x, pole + 2, 2, 122 - pole, c % 2 ? '#2a1f18' : '#3f2f22'); R(x, pole, 2, 2, '#7a5530'); R(x, pole, 2, 1, '#9a7038'); }
+    R(160, pole, 7, 2, '#6b4f2c'); R(160, pole, 7, 1, '#8a6a3a'); E.stands();
+    E.P(171, 143, -1, { tunic: '#7a6a4a', hair: '#6a4a2a', skin: '#d9a57c', hand: [5, pole - 143] });
     for (let i = 0; i < 9; i++) { const p = (T * 0.22 + i / 9) % 1, ex = 52 + (i * 13) % 48 + Math.sin(p * 7 + i) * 4 + p * 14, ey = 116 - p * (40 + (i % 3) * 16); E.ctx().globalAlpha = (1 - p) * 0.9; R(ex, ey, 1, 1, i % 3 ? '#ffb060' : '#ffe9a0'); } E.ctx().globalAlpha = 1;      // embers going up out of it
     // a small barred window over the tools, for the day to come in at
     R(138, 22, 30, 26, '#241a14'); R(140, 24, 26, 22, E.night > 0.6 ? '#1a2234' : '#9fc4dc'); R(140, 24, 26, 3, E.night > 0.6 ? '#141a28' : '#c4dcea'); for (let x = 146; x < 166; x += 7) R(x, 24, 1, 22, '#3a2a1c'); R(136, 48, 34, 2, '#55402a');
-    // the anvil, and the smith at it
-    const sw = (T * 1.5) % 1;
-    E.stands(144);    R(200, 126, 26, 5, '#5a5e64'); R(196, 124, 34, 3, '#7d8288'); R(206, 131, 14, 10, '#44484d'); R(202, 141, 22, 3, '#2e3135'); E.stands();
-    R(208, 121, 12, 3, sw > 0.5 ? '#ffb060' : '#ff8a3a');
-    R(196, 124, 2, 3, `rgba(255,170,90,${(0.5 * flick).toFixed(2)})`); R(200, 127, 1, 4, `rgba(255,150,70,${(0.4 * flick).toFixed(2)})`); R(206, 132, 1, 9, `rgba(255,140,60,${(0.3 * flick).toFixed(2)})`);      // the fire on the side of the anvil that faces it
-    { const c2 = E.ctx(); c2.globalCompositeOperation = 'lighter'; const hot = sw > 0.5 && sw < 0.7 ? 0.09 : 0.035; for (let q = 0; q < 4; q++) R(206 - q * 3, 120 - q * 2, 16 + q * 6, 5 + q * 3, `rgba(255,140,50,${hot.toFixed(2)})`); c2.globalCompositeOperation = 'source-over'; }      // and the heat of the piece on it, brighter under the hammer
-    E.P(190, 152, 1, { tunic: '#5a4a3a', apron: '#3a2a1c', hair: '#2a1c14', skin: '#c9966c', item: 'hammer', swing: sw });
-    if (sw > 0.5 && sw < 0.64) for (let i = 0; i < 6; i++) R(214 + Math.cos(i * 1.1) * (sw - 0.5) * 90, 120 - Math.abs(Math.sin(i * 1.7)) * (sw - 0.5) * 80, 1, 1, '#ffe9a0');
-    R(250, 124, 20, 18, '#6b4f2c'); R(250, 124, 20, 2, '#5aa0d0'); R(250, 132, 20, 1, '#4a3520');         // the quenching tub, steaming
-    for (let i = 0; i < 3; i++) { const p = (T * 0.4 + i / 3) % 1; E.ctx().globalAlpha = 0.4 * (1 - p); R(256 + Math.sin(p * 5 + i) * 3, 122 - p * 22, 4 + Math.round(p * 3), 3, '#d8d4cc'); } E.ctx().globalAlpha = 1;
-    { const q = T % 8; if (q < 2) { for (let i = 0; i < 7; i++) { const p = Math.min(1, q / 2 + i * 0.05); E.ctx().globalAlpha = 0.5 * (1 - p); R(252 + (i * 5) % 14 + Math.sin(p * 6 + i) * 5, 122 - p * (30 + i * 4), 5 + Math.round(p * 5), 4, '#e8e4dc'); } E.ctx().globalAlpha = 1; R(254, 121, 10, 2, '#ff9a4a'); } }      // and every so often a hot piece goes in, and it roars
+    // the slack tub, in reach of the anvil
+    E.stands(144); R(180, 127, 16, 17, '#6b4f2c'); R(179, 126, 18, 2, '#7a5a34'); R(181, 126, 14, 1, '#5aa0d0'); R(180, 134, 16, 1, '#4a3520'); R(180, 140, 16, 1, '#4a3520'); R(180, 128, 1, 16, '#55402a'); E.stands();
+    // the anvil, with a horn to it, and what lies on its face: the piece while he works it, his hammer while he is away
+    const blowAt = (round.t / 0.675 + 0.9) % 1, heat = 1 - round.k, struck = round.part === 'forge' && blowAt >= 0.5 && blowAt < 0.64;      // (blowAt: how far through one blow he is, as the hammer in yardPerson counts it)
+    const glowing = h => h > 0.8 ? '#fff4c8' : h > 0.6 ? '#ffd65a' : h > 0.42 ? '#ffa02c' : h > 0.25 ? '#e8641e' : h > 0.1 ? '#b8321a' : '#7a2c1c';      // (the colour of iron as hot as that)
+    E.stands(144); R(212, 128, 34, 3, '#7d8288'); R(212, 128, 34, 1, '#a3a6aa'); R(246, 128, 3, 2, '#7d8288'); R(249, 128, 2, 1, '#7d8288'); R(216, 131, 26, 3, '#5a5e64'); R(222, 134, 14, 7, '#44484d'); R(218, 141, 22, 3, '#2e3135');
+    R(212, 128, 2, 3, `rgba(255,170,90,${(0.5 * flick).toFixed(2)})`); R(216, 131, 1, 3, `rgba(255,150,70,${(0.4 * flick).toFixed(2)})`); R(222, 134, 1, 7, `rgba(255,140,60,${(0.3 * flick).toFixed(2)})`);      // the fire on the side of the anvil that faces it
+    if (round.part === 'forge') R(214, 126, 12, 2, glowing(heat + (struck ? 0.15 : 0))); else { R(231, 127, 6, 1, '#7a5a2a'); R(237, 125, 3, 3, '#8d9094'); R(237, 125, 3, 1, '#c1c7cc'); }
+    E.stands();
+    // and the smith, wherever his round has him
+    const halo = (x, y, a) => { const c2 = E.ctx(); c2.globalCompositeOperation = 'lighter'; for (let q = 0; q < 4; q++) R(x - 8 - q * 3, y - 3 - q * 2, 16 + q * 6, 5 + q * 3, `rgba(255,140,50,${a.toFixed(3)})`); c2.globalCompositeOperation = 'source-over'; };      // (the light of a hot piece on the air round it)
+    const SMITH = { tunic: '#5a4a3a', apron: '#3a2a1c', hair: '#2a1c14', skin: '#c9966c' }, TONGS = '#3a3532';
+    if (round.part === 'forge') {              // at the anvil: the piece held on it in his tongs, and the hammer coming down on the piece
+      halo(220, 125, 0.02 + 0.06 * heat + (struck ? 0.05 * heat + 0.01 : 0));      // (brighter under the hammer)
+      E.P(206, 146, 1, Object.assign({ item: 'hammer', swing: blowAt, hit: [12, -20], tongs: 8 }, SMITH));
+      if (struck) for (let i = 0; i < 2 + Math.round(5 * heat); i++) R(218 + Math.cos(i * 1.1) * (blowAt - 0.5) * 90, 125 - Math.abs(Math.sin(i * 1.7)) * (blowAt - 0.5) * 80, 1, 1, '#ffe9a0');      // sparks off it at every blow, and fewer as it cools
+    } else if (round.part === 'quench') {      // he has turned to the tub: the piece over it, down into it, and out again grey
+      const dip = round.k > 0.15 && round.k < 0.8;
+      E.P(206, 146, -1, Object.assign({ hand: [5, dip ? -22 : -23], held: { to: dip ? [16, -19] : [15, -23], c: TONGS, tip: dip ? null : round.k < 0.5 ? '#7a2c1c' : '#6f7478' } }, SMITH));
+    } else if (round.part === 'heat') {        // at the fire: the piece in the coals, and drawn out when it is white
+      const out = round.k > 0.9, h = Math.min(1, round.k * 1.25);
+      E.P(118, 146, -1, Object.assign({ hand: [5, out ? -24 : -22], held: { to: out ? [15, -25] : [17, -20], c: TONGS, tip: h < 0.12 ? '#6f7478' : glowing(h) } }, SMITH));
+      if (out) halo(101, 121, 0.07);
+    } else {                                   // on his way between the two, the piece held out before him
+      const go = round.part === 'carry', x = Math.round(go ? 118 + 88 * round.k : 206 - 88 * round.k), y = 146 + Math.round(3 * Math.sin(Math.PI * round.k));
+      E.P(x, y, go ? 1 : -1, Object.assign({ hand: [5, -22], held: { to: [13, -23], c: TONGS, tip: go ? '#fff4c8' : '#6f7478' }, moving: true, walk: T * 8 }, SMITH));
+      if (go) halo(x + 15, y - 23, 0.07);
+    }
+    // steam off the tub: a roar of it as the piece goes in, and wisps for a while after
+    { const since = round.part === 'quench' ? round.t - 0.39 : round.part === 'back' ? 2.21 + round.t : round.part === 'heat' ? 4.01 + round.t : 99, c2 = E.ctx();
+      if (since >= 0 && since < 2.2) { for (let i = 0; i < 7; i++) { const p = Math.min(1, since / 2 + i * 0.05); c2.globalAlpha = 0.5 * (1 - p); R(181 + (i * 5) % 12 + Math.sin(p * 6 + i) * 5, 124 - p * (30 + i * 4), 5 + Math.round(p * 5), 4, '#e8e4dc'); } if (since < 0.5) { c2.globalAlpha = 1 - since * 2; R(183, 126, 9, 1, '#ff9a4a'); } }
+      if (since >= 0.6 && since < 7.6) for (let i = 0; i < 3; i++) { const p = (T * 0.4 + i / 3) % 1; c2.globalAlpha = 0.4 * (1 - p) * (1 - (since - 0.6) / 7); R(185 + Math.sin(p * 5 + i) * 3, 124 - p * 22, 4 + Math.round(p * 3), 3, '#d8d4cc'); }
+      c2.globalAlpha = 1; }
     // the wall: a board of planks, and on it every piece he has to sell, drawn as the list beside the picture draws it
     // (forgeArt), each on its peg with a tag under it in the colour of its grade
     const stock = G.smith.stock.slice(0, 12), bh = stock.length > 6 ? 80 : 42;      // (the board: as tall as the rows he has to hang)
@@ -813,13 +846,12 @@ const PLACE_SCENES = {
     });
     E.sign(416, 30, stock.length ? `${G.smith.stock.length} PIECE${G.smith.stock.length === 1 ? '' : 'S'} FOR SALE` : 'SOLD OUT');
     R(552, 60, 34, 80, '#e8dcc0'); R(552, 60, 34, 80, 'rgba(255,240,200,.25)'); R(550, 58, 38, 3, '#6b4f2c'); R(550, 58, 3, 82, '#6b4f2c');      // the door, and daylight
-    // tools on the wall by the hearth, a boy at the bellows, coal, a bench, and your own spare pieces in a crate by the door
+    // tools on the wall by the hearth, coal, a bench, and your own spare pieces in a crate by the door
     R(136, 58, 34, 2, '#6b4f2c'); for (let i = 0; i < 5; i++) { const tx = 140 + i * 6; R(tx, 60, 1, 14 + (i % 2) * 4, '#7d8288'); R(tx - 1, 60 + 14 + (i % 2) * 4, 3, 3, i % 2 ? '#5a5e64' : '#8d9094'); }
-    const pump = Math.round(2.5 - 2.5 * Math.sin(T * 3));      // the bellows, worked: its top board comes down, and the fire jumps (blow, above)
-    R(132, 110, 22, 16, '#3a3430'); R(132, 110 + pump, 22, 16 - pump, '#6b4526'); R(132, 110 + pump, 22, 2, '#8a6230'); for (let y = 114 + pump; y < 125; y += 3) R(132, y, 22, 1, '#55381e'); R(152, 104 + pump, 2, 7, '#6b4f2c'); R(150, 103 + pump, 6, 2, '#8a6a3a');
-    E.P(150, 150, -1, { tunic: '#7a6a4a', hair: '#6a4a2a', skin: '#d9a57c' });
     for (let i = 0; i < 14; i++) R(8 + (i * 7) % 20, 136 - (i % 4), 4, 3, i % 3 ? '#1c1614' : '#2e2a28'); R(6, 138, 26, 3, '#1c1614');
-    E.stands(144);    R(340, 128, 60, 4, '#6b4f2c'); R(344, 132, 4, 12, '#5e4426'); R(392, 132, 4, 12, '#5e4426'); R(352, 120, 10, 8, '#b98a34'); R(352, 120, 10, 2, '#dcae48'); R(354, 124, 6, 2, '#1c1310'); R(370, 124, 16, 2, '#c1c7cc'); R(368, 123, 3, 4, '#6b4526'); E.stands();
+    // the bench, out from the wall so that whoever works at it stands clear of the board over it: a helmet that is done, a blade laid by, the plate that is being worked at the end of it, and sacks of charcoal under it
+    E.stands(152);    R(340, 136, 50, 4, '#6b4f2c'); R(340, 136, 50, 1, '#8a6a3a'); R(343, 140, 4, 12, '#5e4426'); R(383, 140, 4, 12, '#5e4426'); R(346, 128, 10, 8, '#b98a34'); R(346, 128, 10, 2, '#dcae48'); R(348, 132, 6, 2, '#1c1310'); R(361, 135, 12, 1, '#c1c7cc'); R(359, 134, 3, 2, '#6b4526'); R(377, 134, 10, 2, '#b98a34'); R(377, 134, 10, 1, '#dcae48');
+    R(350, 143, 13, 9, '#c9b48a'); R(350, 143, 13, 1, '#e0cfa6'); R(350, 151, 13, 1, '#a8956a'); R(363, 146, 2, 3, '#a8956a'); R(366, 145, 13, 7, '#bfa97e'); R(366, 145, 13, 1, '#d6c49a'); R(366, 151, 13, 1, '#a8956a'); R(379, 147, 2, 3, '#a8956a'); E.stands();
     const spare = Math.min(8, G.armoury.length);
     E.stands(144);    R(488, 126, 60, 18, '#7a5a34'); R(488, 126, 60, 2, '#94703f'); for (let x = 494; x < 548; x += 8) R(x, 128, 1, 16, '#5e4426'); E.stands();
     for (let i = 0; i < spare; i++) { R(494 + i * 6, 116 - (i % 2) * 3, 2, 10, i % 3 ? '#c1c7cc' : '#b98a34'); R(493 + i * 6, 125 - (i % 2) * 3, 4, 1, '#6b4526'); }
@@ -830,22 +862,26 @@ const PLACE_SCENES = {
     for (let i = 0; i < 3; i++) { const hx = 204 + i * 26, hy = 62 + (i % 2) * 6; R(hx, hy, 2, 9, '#7d8288'); R(hx + 8, hy, 2, 9, '#7d8288'); R(hx, hy, 10, 2, '#8d9094'); R(hx + 4, hy - 4, 2, 4, '#6b4f2c'); }      // horseshoes
     R(236, 6, 1, 26, '#55504a'); R(232, 32, 9, 5, '#b98a34'); R(233, 31, 7, 1, '#dcae48'); E.lamp(236, 33);
     E.sign(76, 22, `THE FORGE ${E.pips(lv, 4)}`, lv >= 4);
-    // the grindstone, turning: where fittings are put on
-    { const a = T * 5, gx = 440, gy = 138;
-      E.stands(147); R(gx - 12, gy + 6, 24, 3, '#5e4426'); R(gx - 10, gy - 4, 3, 12, '#6b4f2c'); R(gx + 7, gy - 4, 3, 12, '#6b4f2c');
+    // the grindstone, where fittings are put on, out from the wall as the bench is: it stands still in a village smithy, and in a better one a journeyman turns it and lays a blade to it
+    { const a = lv >= 1 ? T * 5 : 0.6, gx = 440, gy = 146;
+      E.stands(155); R(gx - 12, gy + 6, 24, 3, '#5e4426'); R(gx - 10, gy - 4, 3, 12, '#6b4f2c'); R(gx + 7, gy - 4, 3, 12, '#6b4f2c');
       R(gx - 7, gy - 10, 14, 14, '#8d9094'); R(gx - 5, gy - 12, 10, 18, '#8d9094'); R(gx - 9, gy - 8, 18, 10, '#8d9094'); R(gx - 5, gy - 8, 10, 10, '#a3a6aa'); R(gx - 1, gy - 4, 2, 2, '#3a2a1c');
       R(gx + Math.round(Math.cos(a) * 6), gy - 3 + Math.round(Math.sin(a) * 6), 2, 2, '#6f7478'); E.stands();
-      if (lv >= 1 || G.staff.faber) for (let i = 0; i < 7; i++) { const p = ((T * 2.4 + i / 7) % 1); R(gx + 7 + p * (10 + (i % 3) * 5), gy - 11 - p * (6 + (i % 4) * 3) + p * p * 14, 1, 1, p < 0.5 ? '#ffe9a0' : '#ff9a4a'); } }      // sparks thrown off it, falling as they go
-    // your own armourer, at the bench, if you keep one
+      if (lv >= 1) { const draw = Math.round(Math.sin(T * 1.7));      // (he draws the blade to and fro across the stone)
+        E.P(420, 156, 1, { tunic: '#5a6a5a', apron: '#3a2a1c', hair: '#6a4a2a', skin: '#d9a57c', hand: [6 + draw, -22], held: { to: [18 + draw, -23], c: '#c1c7cc' } });
+        for (let i = 0; i < 7; i++) { const p = ((T * 2.4 + i / 7) % 1); R(gx - 2 + p * (14 + (i % 3) * 6), gy - 13 - p * (5 + (i % 4) * 3) + p * p * 16, 1, 1, p < 0.5 ? '#ffe9a0' : '#ff9a4a'); } } }      // sparks thrown off it the way it turns, falling as they go
+    // your own armourer, at the end of the bench, if you keep one: he taps the plate out, and stops to look at it
     if (G.staff.faber) {
-      const sw2 = (T * 1.1 + 0.4) % 1;
-      E.P(372, 152, 1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c', item: 'hammer', swing: sw2 });
-      E.sign(372, 164, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`, G.staff.faber.skill >= 3);      // (at his feet)
+      const c = T % 5, sw2 = c < 3.0833 ? (c * 1.2 + 0.9) % 1 : 0.6;      // (four blows, and the hammer left lying on the plate while he looks)
+      E.P(396, 154, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c', item: 'hammer', swing: sw2, hit: [12, -20], tap: true });
+      E.sign(374, 166, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`, G.staff.faber.skill >= 3);      // (on the floor before him)
     } else if ((G.hires || []).some(h => h.role === 'faber')) {
-      E.P(528, 156, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(532, 168, 'AN ARMOURER SEEKS A PLACE', true);
+      E.P(558, 147, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(534, 172, 'AN ARMOURER SEEKS A PLACE', true);      // (just inside the door, clear of your racks and of where the master of the house waits)
     }
-    // a commission, under its cloth until the next games
-    if (G.smith.order) { R(268, 106, 16, 3, '#6b4f2c'); R(274, 109, 4, 15, '#5e4426'); R(266, 96, 20, 10, '#a8261c'); R(266, 96, 20, 2, '#d0463a'); R(268, 106, 3, 3, '#a8261c'); R(281, 106, 3, 4, '#a8261c'); E.sign(258, 91, 'YOUR COMMISSION', true); }      // (its name over it, and clear of the board)
+    // a commission, under its cloth until the next games: on a stand of its own, beyond the anvil
+    if (G.smith.order) { E.stands(142); R(259, 140, 14, 2, '#4a3520'); R(265, 116, 2, 24, '#5e4426'); R(258, 108, 16, 2, '#5e4426');
+      R(256, 102, 20, 20, '#a8261c'); R(261, 96, 10, 6, '#a8261c'); R(262, 95, 8, 1, '#d0463a'); R(261, 96, 1, 6, '#c23b2e'); R(256, 102, 5, 1, '#d0463a'); R(271, 102, 5, 1, '#d0463a'); R(256, 103, 1, 19, '#c23b2e'); R(262, 105, 1, 15, '#8a1c14'); R(269, 104, 1, 17, '#8a1c14'); R(275, 103, 1, 19, '#8a1c14');
+      R(256, 122, 4, 3, '#a8261c'); R(263, 122, 5, 2, '#a8261c'); R(271, 122, 5, 4, '#a8261c'); E.stands(); E.sign(252, 90, 'YOUR COMMISSION', true); }      // (its name over it, and clear of the board)
     // ingots stacked by the wall, and a barrel of quenching oil
     for (let i = 0; i < 3 + lv * 2; i++) R(300 + (i % 4) * 9 + (Math.floor(i / 4) % 2) * 4, 136 - Math.floor(i / 4) * 4, 8, 3, i % 3 ? '#8d9094' : '#b98a34');
     E.stands(146); E.barrel(468, 144); E.barrel(480, 146); E.stands();
@@ -855,8 +891,10 @@ const PLACE_SCENES = {
       R(62, 150, 2, 26, '#6b4f2c'); R(62, 150, 1, 26, '#8a6a3a'); R(59, 174, 8, 6, '#7d8288'); R(59, 174, 8, 1, '#a3a6aa'); R(14, 179, 54, 1, 'rgba(0,0,0,.25)'); });
     E.at(182, () => { R(224, 168, 56, 12, '#5a4a3c'); R(224, 168, 56, 2, '#75624f'); R(224, 178, 56, 2, '#3f342a'); R(227, 170, 50, 3, '#2f6a96'); R(227, 170, 50, 1, '#4a8cba'); R(230 + Math.floor((T * 5) % 36), 171, 6, 1, '#7fb4d8'); R(226, 180, 4, 2, '#3a2a1c'); R(274, 180, 4, 2, '#3a2a1c');
       R(282, 152, 1, 28, '#55504a'); R(285, 154, 1, 26, '#6f7478'); R(281, 150, 3, 3, '#55504a'); R(284, 152, 3, 3, '#6f7478'); R(224, 182, 64, 1, 'rgba(0,0,0,.25)'); });      // (and the tongs, leaning on the end of it)
-    { const ph = (T * 0.06) % 1, out = ph < 0.5, k = out ? ph * 2 : 2 - ph * 2, e = k * k * (3 - 2 * k);      // the boy who fetches: from the ingots to the hearth with a sack, and back with nothing
-      E.P(322 - e * 150, 158, out ? -1 : 1, { tunic: '#6a5038', hair: '#3a2a1c', skin: '#d9a57c', item: out ? 'sack' : undefined, moving: k > 0.02 && k < 0.98, walk: T * 7 }); }
+    // the boy who fetches: a sack of charcoal from under the bench to the heap by the hearth, and back with nothing, with a breath at either end.
+    // He goes down to the front of the floor and along it, before the rack and the trough, and so never walks across the work at the anvil
+    { const ph = (T / 27) % 1, out = ph < 0.5, k = Math.min(1, (out ? ph * 2 : ph * 2 - 1) / 0.85), s = (out ? k : 1 - k) * 284, down = s < 28;      // (s: how far he is from the bench, of 284 dots)
+      E.P(down ? 344 - s * 12 / 28 : 360 - s, down ? 160 + s * 26 / 28 : 186, out ? -1 : 1, { tunic: '#6a5038', hair: '#3a2a1c', skin: '#d9a57c', item: out && k < 1 ? 'sack' : undefined, moving: k < 1, walk: T * 7 }); }
     // and at the far end: spears in a rack, shields leaning on a rail, and a harness on its stand
     E.at(184, () => { R(298, 150, 30, 2, '#5e4426'); R(298, 176, 30, 2, '#5e4426'); R(299, 150, 2, 34, '#4a3520'); R(325, 150, 2, 34, '#4a3520'); for (let i = 0; i < 4; i++) { const x = 304 + i * 6; R(x, 124 - (i % 2) * 4, 1, 58 + (i % 2) * 4, '#8a6a3a'); R(x - 1, 118 - (i % 2) * 4, 3, 6, '#c1c7cc'); R(x, 116 - (i % 2) * 4, 1, 2, '#eef2f5'); } R(298, 184, 30, 1, 'rgba(0,0,0,.25)'); });
     E.at(186, () => { R(414, 168, 44, 2, '#5e4426'); R(416, 168, 2, 18, '#4a3520'); R(454, 168, 2, 18, '#4a3520');
