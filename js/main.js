@@ -775,6 +775,15 @@ function paintModal() {
   paintHelpMarks();
   if (typeof paintResultFaces === 'function') paintResultFaces();
   m.hidden = false;
+  resultFit();
+}
+// A fight's result that is taller than the window (a whole column's worth of men, and much that followed) puts those
+// they fought and what followed side by side.
+function resultFit() {
+  const box = $('#modalBox'), r = box.querySelector(':scope > .res');
+  if (!r) return;
+  r.classList.remove('side');
+  if (box.scrollHeight > box.clientHeight && r.querySelector(':scope > .resfoes') && r.querySelector(':scope > .resthen')) r.classList.add('side');
 }
 function closeModal() { modalQueue.shift(); paintModal(); if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); } }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
 const okBtn = (label) => `<div class="row"><button class="primary" data-act="close">${label || 'Continue'}</button></div>`;

@@ -1426,6 +1426,13 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 /* The sheet after a fight is read whole. When the fight's own lines are opened they take the room of the lists under
    them (the foes, and what followed), which come back when they are shut. */
 .res:has(.reslog[open]) .resfoes, .res:has(.reslog[open]) .resthen { display: none; }
+/* (resultFit) those they fought and the log at the left, what followed at the right, in a wider window */
+#modalBox.wide:has(> .res.side) { max-width: 1000px; }
+.res.side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row dense; column-gap: 22px; align-items: start; }
+.res.side > * { grid-column: 1 / -1; }
+.res.side > .resfoes, .res.side:not(:has(.reslog[open])) > .reslog { grid-column: 1; }
+.res.side > .resthen { grid-column: 2; grid-row: span 2; }
+.res.side .resthen.pair ul { grid-template-columns: minmax(0, 1fr); }
 .res .reslog[open] .lb { max-height: 230px; }
 /* The quests window, read whole: it is as wide as the screen allows, its cards stand two abreast, 'What was said'
    sits with a card's chips until it is opened, and when there is too much for one sheet each group has a tab. */
