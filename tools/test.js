@@ -520,6 +520,49 @@ test('visiting houses: they come to the games, keep a record, lose men, and go h
   G.day = GAMES_EVERY; genBouts(); assert(G.bouts.filter(b => b.visit).length === 1 && boutEnemies(G.bouts.find(b => b.visit)).length >= 1 && !badNumber(G), 'and come to his games');
 }));
 
+// Events are written in the script of what they belong to, and every lot is put into the one table (addEvents).
+test('events: a new lot is put into the table with what all of it is besides, and a name given twice is refused', () => game()(function () {
+  const n = Object.keys(EVENTS).length, feast = EVENTS.feast; let said = '';
+  try { addEvents({ aNewEvent: { title: 'one' }, feast: { title: 'another feast' } }, { auto: true }); } catch (e) { said = e.message; }
+  assert(/two events are called feast/.test(said) && EVENTS.feast === feast, 'an event was given the name of another, and took its place: ' + said);
+  assert(EVENTS.aNewEvent && EVENTS.aNewEvent.auto === true && Object.keys(EVENTS).length === n + 1, 'a new event is not in the table as it was put there');
+  assert(Object.keys(EVENTS).every(id => typeof EVENTS[id].title === 'string' || Object.getOwnPropertyDescriptor(EVENTS[id], 'title').get), 'an event has no title');
+}));
+
+// What the lanista does with his own hand is a rule like any other, and is done the same way by whoever does it: the
+// button on the page, a check, or a campaign played with no page at all.
+test('the lanista\'s own hand: a man bought, sold or freed, a building raised, a post filled and emptied, a gift sent, each done whole or not at all', () => game()(function () {
+  newGame();
+  // bought: only with the price in the purse and a cell free; he is welcomed, his story begun, and the dealer knows you the better
+  const m = G.market[0], price = m.price, men = G.roster.length, d0 = dealer();
+  G.denarii = price - 1; assert(buyBlock(m) && !buyMan(m) && G.market.includes(m) && G.roster.length === men && G.denarii === price - 1, 'a man is bought for less than his price');
+  G.denarii = price + 500;
+  assert(!buyBlock(m) && buyMan(m) && G.roster.includes(m) && !G.market.includes(m) && G.denarii === 500 && m.price === undefined && m.gear && dealer() === d0 + 2 && (m.story || []).some(x => /Bought at market/.test(x.t || x)), 'a man bought is not in the school as he should be');
+  while (G.roster.length < capacity()) G.roster.push(welcome(genGladiator(1)));
+  const m2 = G.market[0]; G.denarii = 99999; assert(buyBlock(m2) && !buyMan(m2) && G.market.includes(m2), 'a man is bought with no cell to put him in');
+  // sold: for what the dealer pays, and he is gone
+  const g = G.roster[0], p = sellPrice(g), d1 = G.denarii, k1 = dealer();
+  assert(sellMan(g) === p && G.denarii === d1 + p && !G.roster.includes(g) && dealer() === k1 + 1, 'a man sold is paid for, and gone');
+  // freed: the fame of it, and every man left the better for it
+  const f = G.roster[0]; f.wins = FREE_WINS - 1; assert(!canFree(f), 'a man is freed a win short'); f.wins = FREE_WINS;
+  G.roster.forEach(x => { x.morale = 50; }); const fame0 = G.fame, gain = freeFame(f);
+  assert(canFree(f) && freeMan(f) === gain && gain === 40 + FREE_WINS * 5 && G.fame === fame0 + gain && !G.roster.includes(f) && G.roster.every(x => x.morale === 70), 'a man freed leaves, and the school is the better for it');
+  // built: a level at a time for its price, to the top and no further; it stands in scaffolding for the week
+  G.denarii = FAC_COST[G.fac.baths] - 1; const b0 = G.fac.baths; assert(!buildUp('baths') && G.fac.baths === b0, 'a building is raised for less than it costs');
+  G.denarii = 99999; assert(buildUp('baths') && G.fac.baths === b0 + 1 && G.denarii === 99999 - FAC_COST[b0] && G.works.baths === G.day, 'a building raised costs its price and stands in scaffolding');
+  while (G.fac.baths < facMax('baths')) assert(buildUp('baths'), 'a building stops short of its top'); assert(!buildUp('baths') && G.fac.baths === facMax('baths'), 'a building is raised past its top');
+  // hired and dismissed
+  const h = G.hires[0]; assert(h, 'nobody is looking for a place');
+  G.denarii = h.fee - 1; assert(!hireStaff(h) && G.hires.includes(h), 'a man is taken on for less than his fee'); G.denarii = h.fee;
+  assert(hireStaff(h) && G.denarii === 0 && !G.hires.includes(h) && G.staff[h.role].name === h.name && G.staff[h.role].since === G.day, 'a man taken on holds his post from this week');
+  assert(dismissStaff(h.role) && !G.staff[h.role] && !dismissStaff(h.role) && G.denarii === 0, 'a man dismissed is gone, and his fee with him');
+  // a gift: dearer each time, and none to a power that could think no better of you
+  const c = giftCost('temple'), f0 = G.patrons.temple; G.denarii = c - 1; assert(!sendGift('temple') && G.patrons.temple === f0, 'a gift is sent for less than it costs');
+  G.denarii = c; assert(sendGift('temple') && G.denarii === 0 && G.patrons.temple === Math.min(100, f0 + 10) && giftCost('temple') > c, 'a gift costs its price, buys favour, and the next is dearer');
+  G.denarii = 99999; G.patrons.temple = 100; assert(!sendGift('temple') && G.denarii === 99999, 'a gift is sent to a power that could think no better of you');
+  assert(!badNumber(G), 'a bad number is left');
+}));
+
 test('patrons: petitions spend favour, requests are asked and settled', () => game()(function () {
   newGame(); G.denarii = 1000; G.day = 2;
   // a stranger is not listened to
@@ -1193,9 +1236,9 @@ test('landmarks: every one is good for something, the use can be had and had aga
     const out = landUseRun(name); ran++;
     assert(typeof out === 'string' && out.length > 10 && !/undefined|NaN/.test(out), label + ' gave: ' + out);
     assert(!badNumber(G), label + ' left a bad number');
-    assert(G.day === day0 + (u.day ? 1 : 0), label + ' and the day');
+    assert(G.day === day0 + (u.week ? 1 : 0), label + ' and the week it takes');
     const f = u.fx;
-    if (!u.day) {                                  // a day spent has its own doings; where none is, the effect can be read off the man
+    if (!u.week) {                                 // a week spent has its own doings; where none is, the effect can be read off the man
       assert(G.denarii === d0 - (u.cost || 0) + (f.coin ? G.denarii - d0 + (u.cost || 0) : 0), label + ' cost');
       if (f.coin) assert(G.denarii - d0 + (u.cost || 0) >= 0, label + ' coin');
       if (f.rest && !f.tire) assert(g.fatigue === Math.max(0, f0 - f.rest), label + ' rest');
@@ -1236,6 +1279,10 @@ test('landmarks: every one is good for something, the use can be had and had aga
 // The game with its drawing code as well as its rules, and a stand-in for the page (tools/page.js): a canvas that takes
 // whatever is drawn on it and keeps nothing. (No picture is looked at: what is tested is that every picture can be painted.)
 function drawingGame() { return pageGame({ quick, helpers: HELPERS, assert }); }
+// The whole game, its interface too, on a page that keeps what is written to it (tools/page.js): a button is pressed
+// as the page would press it (ACTIONS.name(v, w)), and what a screen would say is read (viewMarket()). (The helpers of
+// the other checks are not there: some have the names of things the interface has itself.)
+function wholeGame() { return pageGame({ quick, assert, whole: true }); }
 
 // Nobody at a place is painted by the bare hour. Whoever is there by day and not by night (or the other way) either
 // grows faint as he goes or walks away: the line that puts him in the picture says which (landFaint, landGo).
@@ -2841,7 +2888,8 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
       // past the man's dome, his own feet do not get him out of it; out of a blow that was not held, they may
       { const q = duel(); q.a.x = q.b.x - 8; q.a.acc = 1; q.b.stun = 0; q.b.cd = 9; q.b.dodge = 1; q.b.block = 0; q.a.target = q.b; startMove(q.a, 'strike', 1); q.a.t = 0.001; stepBattle(q.D, 1 / 60);
         q.D.moment.said = null; const hp = q.b.hp; run(q.D, MOMENT_OWN + 0.1); assert(q.b.hp < hp && PAST_DODGE === 0, 'a blow of his that was held, and has come in past the man\'s dome, is not slipped by the dice');
-        q.a.asked = false; q.b.stun = 0; q.b.open = 0; assert(resolveAttack(q.D, q.a, q.b, { nocrit: true }) === 'dodge', 'where one that was not held may be'); }
+        q.a.asked = false; q.b.stun = 0; q.b.open = 0; q.b.hamstrung = false;      // (three times in a hundred the blow that came in has hamstrung him, and a hamstrung man keeps half his feet: this is about the hold and not about that)
+        assert(resolveAttack(q.D, q.a, q.b, { nocrit: true }) === 'dodge', 'where one that was not held may be'); }
       // through the man's dome, his blow is turned and it is he who is thrown off
       { const q = duel(); q.a.x = q.b.x - 8; q.a.acc = 1; q.b.stun = 0; q.b.cd = 9; q.b.dodge = 0; q.b.block = 0; q.a.target = q.b; startMove(q.a, 'strike', 1); q.a.t = 0.001; stepBattle(q.D, 1 / 60);
         const W = q.D.moment; assert(W && !W.mine && W.blows[0].f === q.a, 'his blow, made, is held'); W.said = { way: W.blows[0].from, k: 1, width: DOME_MAX }; const hp = q.b.hp; run(q.D, MOMENT_OWN + 0.1);
@@ -3951,7 +3999,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y);      // (under the walls of the town nobody is hunted)') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
   assert(p.includes('band = roadBand = new Uint8Array(PW * PH)') && p.includes('way = tk0 === T_BRIDGE || (roadBand ? roadBand[Y * W + X] > 0 : tk0 === T_ROAD)') && p.includes('d = way ? 0.34 :') && p.includes('ground(k === T_ROAD ? roadUnder(tx, ty) : k, tx, ty)'), 'snow lies thin where a road runs, and not over the whole of every square a slanting road is reckoned in');
   assert(m.includes("LUDUS_POSTS = ['doctore']") && m.includes("SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eagle']") && !m.includes('Hire one under Household'), 'the doctore and the stables are at the school');
-  assert(m.includes('|| facNeed(v)) return;'), 'and no eagle is bought without a mews to keep it in');
+  game()(function () { newGame(); G.denarii = 9999; G.fac.stables = 0; assert(facNeed('eagle') && !buildUp('eagle') && !G.fac.eagle && G.denarii === 9999, 'an eagle was bought with no mews to keep it in'); G.fac.stables = 1; assert(!facNeed('eagle') && buildUp('eagle') && G.fac.eagle === 1, 'with the stables standing, the eagle is bought'); });
   assert(!/STABLES|stablesModal|drawStables/.test(p + m), 'nothing of the stables is left outside the gate');
   assert(!pl.includes("post('doctore'") && !pl.includes('YOUR STABLES'), 'nor in the house, nor at the forum');
   assert(v.includes('vil.leaving = {') && pl.includes('lv.out = true') && y.includes('lv.out = true'), 'he is seen to the door of the place he is leaving, in its picture');
@@ -3997,7 +4045,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   // the season in the pictures as on the map; scaffolding on whatever was built this week; people who turn to him
   assert(y.includes('const sceneSeason = ()') && y.includes("hillsPaint(made[1], base, deep, seed, se)") && y.includes('function sceneLitter(ctx, T, y, se)') && pl.includes('sceneLitter(ctx, T, y, SE);') && y.includes('sceneLitter(ctx, T, GY, sceneSeason());'), 'the hills and the ground of every picture turn with the season');
   assert(/\[\[0\.5, 0\.7, 0\.87\], \[0\.68, 0\.82, 0\.9\], \[0\.36, 0\.6, 0\.86\], \[0\.38, 0\.66, 0\.88\]\]\[sceneSeason\(\)\]/.test(y), 'and the weather leans with it: spring as it was, a dry summer, a wet autumn');
-  assert(m.includes('(G.works = G.works || {})[v] = G.day;') && m.includes('.smith = G.day;') && y.includes('function worksTick()') && y.includes('if (W[k] < G.day) { D[k] = now; delete W[k]; }') && y.includes('function sceneScaffold(') && y.includes('function sceneDust('), 'what is built this week stands in scaffolding, and comes down in dust when the day is ended');
+  assert(m.includes('.smith = G.day;') && y.includes('function worksTick()') && y.includes('if (W[k] < G.day) { D[k] = now; delete W[k]; }') && y.includes('function sceneScaffold(') && y.includes('function sceneDust('), 'what is built this week stands in scaffolding, and comes down in dust when the day is ended');
   assert(['barracks', 'infirmary', 'baths', 'stores', 'stables'].every(k => y.includes("school: true, fac: '" + k + "' }")) && v.includes("[['stables', 'eagle'], VIL_STABLE.x") && v.includes('(G.works = G.works || {}).arena = G.day;') && v.includes('G.arenaWas = L;') && p.includes('if (o.works) {'), 'on the school\'s buildings in the yard and on the map, and on an arena that has just been raised');
   assert(pl.includes('if (host && y >= 140 && !o.moving && o.swing === undefined && o.sweep === undefined') && y.includes('const guestNear = (x, y) =>') && v.includes('const toHim = (x, y) =>'), 'whoever is standing about turns to him when he comes near: in a place, in the yard, and in the street');
   // the second round of looks: walkers round the furniture, a march and a procession, figures that move, doors, an idle master, snow, a card for a man
@@ -4985,6 +5033,155 @@ test('saves: slots, backup, import, and upgrading old saves', () => game()(funct
   for (const junk of ['hello', '{"a":1}', '[1,2]', 'null', '']) assert(typeof importSave(junk, 4) === 'string' && !slotInfo(4), 'junk file refused: ' + junk);
   deleteSlot(3); assert(!slotInfo(3), 'delete');
   G = null; assert(load() && slot === 1 && G.day === 5, 'restart resumes the slot last played');
+}));
+
+// A rival's man put out of the next games (a bribed physician, a fever in their house) is out of them by a count of the
+// games that an older calendar kept differently: a save from then has that count thrown away, once. A campaign begun
+// since must never be taken for one.
+test('saves: a man kept from the next games is still kept from them when the campaign is opened again', () => game()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame();
+  const c = G.houses[0].roster[0]; c.outUntil = gamesCycle() + 1; save();
+  const kept = () => G.houses[0].roster.find(g => g.id === c.id).outUntil;
+  G = null; assert(loadSlot(1) && kept() === gamesCycle() + 1, 'a campaign begun today forgets who was kept from the games the first time it is opened: ' + kept());
+  assert(loadSlot(1) && kept() === gamesCycle() + 1, 'and the second time');
+  const old = readSlot(1); delete old.cal13; mem[slotKey(1)] = JSON.stringify(old);
+  assert(loadSlot(1) && G.cal13 === 1 && kept() === undefined, 'a save from before the calendar was changed keeps a count that means nothing now');
+}));
+
+// The three ways a fight comes onto the screen (a bout of the games, a practice bout, a fight out in the province)
+// open the arena the same way, and what follows a fight or a week is shown the same way (openArena, showWhatCame).
+test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; ui.handsTold = true;
+  const day = G.day; ACTIONS.endday();
+  assert(G.day === day + 1 && !fight, 'the week is not ended from its button: ' + G.day);
+  closeModal(); G.pendingEvent = null; G.eventQueue = [];
+  const g = G.roster[0], hp = g.hp, purse = G.denarii, fame = G.fame, won = g.wins, lost = g.losses;
+  ACTIONS.practice(String(g.id));
+  assert(fight && fight.practice === g.id && fight.bout === null && fight.wager === 0 && fight.B.blunt && fight.B.hands && !fight.finished && $('#arena').hidden === false, 'a practice bout does not open the arena');
+  assert(fight.B.fighters.length === 2 && fight.B.fighters[0].g !== g && fight.B.fighters[0].g.name === g.name, 'he goes out as a copy of himself');
+  assert($('#arenaHead').innerHTML.includes(g.name) && /blunted swords/.test($('#arenaHead').innerHTML), 'the line over the sand says who meets whom: ' + $('#arenaHead').innerHTML);
+  finishFight();
+  assert(fight.finished && fight.B.over, 'the bout is not fought out');
+  ACTIONS.leavearena();
+  assert(!fight && $('#arena').hidden === true, 'the arena is not left');
+  assert(g.hp === hp && G.denarii === purse && G.fame === fame && g.wins === won && g.losses === lost, 'blunted swords in his own yard, and something came of it');
+  // a fight out in the province opens it too, with every fit man in it
+  G.tally.wins = 1; assert(wildEnter() && G.field, 'the school marches out');
+  G.field.fight = { title: 'Some wolves', foes: [makeBeast('wolf', 20)], backdrop: 'forest' };
+  startWildFight();
+  assert(fight && fight.wild === true && fight.bout === null && fight.B.wild === 'forest' && $('#arena').hidden === false && /Some wolves/.test($('#arenaHead').innerHTML), 'a fight in the province does not open the arena');
+}));
+
+// A place of the town is named in eight tables of five scripts (its ground on the map of the town or of the province, its
+// name, what is said of it, its screen, its picture, who comes to it, what the picture says under the pointer), and a place
+// left out of one is found here.
+test('the town: every place of it, inside the walls or out, has its name, its screen, its picture, somebody who comes to it and what is said of it', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+  const all = PLACES.concat(OUT_PLACES).map(p => p.key);
+  assert(all.length === 9 && new Set(all).size === 9, 'the places of the town: ' + all);
+  for (const k of all) {
+    assert(TAB_NAMES[k] && PLACE_INFO[k], k + ' has no name, or nothing is said of it');
+    if (k !== 'ludus') assert(PLACE_SCENES[k] && typeof PLACE_SCENES[k].draw === 'function' && typeof GUEST[k] === 'function' && PLACE_TIPS[k], k + ' has no picture, nobody who comes to it, or nothing said of its picture');
+    ui.tab = k; render();
+    assert($('#view').innerHTML.length > 200, k + ' has no screen');
+  }
+  const stray = [TAB_NAMES, PLACE_INFO, GUEST, PLACE_TIPS].map(t => Object.keys(t).filter(k => !all.includes(k))).flat();
+  assert(!stray.length, 'named in a table and nowhere in the town: ' + stray);
+}));
+
+// The light on a body is laid along his edge. Where the dots of the picture are whole it is laid a run of dots at a
+// time, and that is to be the same picture as the dots one by one: each dot lit as often, in the same colours, in order.
+test('pictures: the light on a body laid a run at a time lights the same dots, in the same colours, as laid dot by dot', () => game()(function () {
+  let sd = 12345; const rn = n => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd % n; };
+  const sheet = t => { const at = new Map(), ctx = { fillStyle: '', blocks: 0, fillRect(x, y, w, h) { this.blocks++; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) { const k = xx + ',' + yy; at.set(k, (at.get(k) || '') + this.fillStyle + ';'); } } }; if (t) ctx.getTransform = () => t; return { ctx, at }; };
+  const same = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+  assert(sprWhole({ getTransform: () => ({ a: 3, b: 0, c: 0, d: 3, e: 12, f: -6 }) }) && !sprWhole({}), 'whole dots are not known for whole');
+  for (const t of [{ a: 2.5, b: 0, c: 0, d: 2.5, e: 0, f: 0 }, { a: 2, b: 0, c: 0, d: 2, e: 0.5, f: 0 }, { a: 2, b: 0, c: 0, d: 2, e: 0, f: 7.25 }, { a: 0, b: 2, c: -2, d: 0, e: 0, f: 0 }, { a: -2, b: 0, c: 0, d: 2, e: 0, f: 0 }]) assert(!sprWhole({ getTransform: () => t }), 'a dot that is a part of one, or a turned picture, is taken for whole: ' + JSON.stringify(t));
+  let dots = 0, blocks = 0, lit = 0;
+  for (let n = 0; n < 300; n++) {
+    // somebody: a body, a head, two legs with air between them, an arm held off, a spear, and whatever else
+    _spr.n = 0; const X = 200 + rn(40), Y = 100 + rn(30);
+    sprPut(X, Y, 8, 12, '#a00', 1); sprPut(X + 2, Y - 6, 5, 6, '#d9a', 1); sprPut(X, Y + 12, 3, 9, '#642', 1); sprPut(X + 5, Y + 12, 3, 9, '#642', 1); sprPut(X + 10 + rn(3), Y + 1, 2, 9, '#d9a', 1); sprPut(X - 4, Y - 14, 1, 34, '#888', 1);
+    for (let i = rn(6); i > 0; i--) sprPut(X - 8 + rn(24), Y - 10 + rn(30), 1 + rn(6), 1 + rn(6), '#123', rn(5) ? 1 : 0);
+    const L = { la: rn(100) / 100, lc: '255,220,150', ra: rn(100) / 100, rc: '150,180,255', ta: rn(100) / 100, tc: '255,255,255' };
+    if (n % 3 === 0) { const m = new Uint8Array(28 * 50); for (let i = 0; i < m.length; i++) m[i] = rn(4) ? 0 : 1; L.mask = { x: X - 10 + rn(8), y: Y - 20 + rn(8), w: 28, h: 50, m }; }
+    if (n % 7 === 0) L.la = 1;                                    // (at its strongest the colour is a solid one)
+    const one = sheet({ a: 2.5, b: 0, c: 0, d: 2.5, e: 0, f: 0 }), run = sheet({ a: 3, b: 0, c: 0, d: 3, e: 0, f: 0 }), old = sheet(null);
+    sprLight(one.ctx, L); sprLight(run.ctx, L); sprLight(old.ctx, L);
+    assert(same(one.at, run.at), 'figure ' + n + ': a run at a time, the light is not where it is dot by dot (' + one.at.size + ' dots, ' + run.at.size + ')');
+    assert(same(one.at, old.at) && one.ctx.blocks === old.ctx.blocks, 'figure ' + n + ': a canvas that cannot say how it is stretched is not lit dot by dot');
+    dots += one.ctx.blocks; blocks += run.ctx.blocks; lit += one.at.size;
+  }
+  assert(lit > 20000 && blocks * 2 < dots, 'runs are hardly fewer than dots: ' + blocks + ' blocks for ' + dots + ' dots');
+}));
+
+// A sound is asked for by its name, in two hundred places: a click's (SFX.ui), the arena's (SFX.play, and snd in the
+// fight, which hands its names on to it). A name there is no sound for was silence and nothing said so. Every name
+// written out anywhere in the game is asked for here, and the game says of each whether there is such a sound.
+test('sound: every sound asked for by name is one there is', () => {
+  const asked = { ui: new Set(), play: new Set() };
+  // what stands between the brackets of a call, as far as its first comma that is not inside other brackets (from: where the bracket opens)
+  const first = (src, from, skip) => { let d = 0, i = from, cut = from + 1, n = skip || 0; for (; i < src.length; i++) { const ch = src[i]; if (ch === '(' || ch === '[' || ch === '{') d++; else if (ch === ')' || ch === ']' || ch === '}') { if (--d === 0) break; } else if (ch === ',' && d === 1) { if (n-- > 0) cut = i + 1; else break; } } return src.slice(cut, i); };
+  // the names written out in it: not a word it is only compared with
+  const names = text => [...text.replace(/[!=]==? '[^']*'|'[^']*' [!=]==?/g, '').matchAll(/'([A-Za-z_]+)'/g)].map(m => m[1]);
+  for (const f of fs.readdirSync(path.join(root, 'js'))) { const src = read('js/' + f);
+    for (const m of src.matchAll(/SFX\.(ui|play)\(/g)) for (const n of names(first(src, m.index + m[0].length - 1))) asked[m[1]].add(n);
+    for (const m of src.matchAll(/\bsnd\(B, /g)) for (const n of names(first(src, m.index + 3, 1))) asked.play.add(n); }
+  assert(asked.ui.size >= 12 && asked.play.size >= 30, 'too few names were found: are sounds asked for in another way now? ' + asked.ui.size + ', ' + asked.play.size);
+  const none = wholeGame()(function (ui, play) {
+    const said = [], warn = console.warn; console.warn = s => said.push(String(s));
+    try { for (const n of Object.values(CLICK_SOUND).concat(ui)) SFX.ui(n); for (const n of play) SFX.play(n); SFX.ui('a sound there is none of'); } finally { console.warn = warn; }
+    return said.map(s => s.replace('there is no sound called ', ''));
+  }, [...asked.ui], [...asked.play]);
+  assert(none.includes('a sound there is none of'), 'a sound that is not there is asked for, and nothing is said');
+  assert(none.length === 1, 'asked for, and there is no such sound: ' + none.filter(n => n !== 'a sound there is none of').join(', '));
+  return asked.ui.size + ' sounds of the interface and ' + asked.play.size + ' of the arena';
+});
+
+// What is asked of somebody is answered on the screen for the rest of the week: the dealer's word on a haggle, a
+// patron's on a petition, a rival house's on an offer, what a night at the tavern came to. (Three of the four were
+// once written down under one word and looked for under another, and nobody was ever told anything.)
+test('the interface: what the dealer, a patron, a rival house and the tavern answer is said on the screen, until the week is out', () => wholeGame()(function () {
+  newGame(); G.denarii = 5000;
+  const m = G.market[0]; ui.tab = 'market'; ui.msel = m.id;
+  ACTIONS.mhaggle(String(m.id));
+  const shown = (view, m) => view.includes('">' + m.text + '</');      // (the answer in a place of its own: the same words may stand in a button's note besides)
+  assert(ui.mktMsg && ui.mktMsg.text && shown(viewMarket(), ui.mktMsg), 'the dealer answers a haggle, and nothing of it is on the screen');
+  const k = Object.keys(PETITIONS)[0], P = PETITIONS[k][0]; G.patrons[k] = 100; ui.tab = 'patrons';
+  ACTIONS.petition(k, P.id); assert(!ui.petMsg, 'a petition is asked twice before it is made'); ACTIONS.petition(k, P.id);
+  assert(ui.petMsg && viewPatrons().includes('</span>' + ui.petMsg.text + '</span>'), 'a patron answers a petition, and nothing of it is on the screen');
+  const H = G.houses[0]; ui.tab = 'rivals'; ui.hsel = H.id;
+  ACTIONS.hdeal(String(H.id), 'gift');
+  assert(ui.dealMsg && shown(viewRivals(), ui.dealMsg), 'a rival house answers a gift, and nothing of it is on the screen');
+  ACTIONS.tnight(); ACTIONS.tnight();
+  assert(ui.tavMsg && shown(tavernHtml(), ui.tavMsg), 'a night at the tavern comes to something, and nothing of it is on the screen');
+  // the week after, none of it is news
+  G.day++;
+  assert(!shown(viewMarket(), ui.mktMsg) && !viewPatrons().includes('</span>' + ui.petMsg.text + '</span>') && !shown(viewRivals(), ui.dealMsg) && !shown(tavernHtml(), ui.tavMsg), 'what was answered last week is still on the screen');
+}));
+
+// A fight takes the stake laid on it when it begins and gives it back with its result. Nothing may write the campaign
+// down between the two, or a game closed in the middle of the fight opens again with the stake gone and the bout
+// still to be fought: not the steward's word, read or silenced during it, nor the tour begun again from Help.
+test('the interface: nothing is kept in the middle of a fight, whatever is pressed during it', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false;
+  for (let n = 0; n < 60 && !(G.bouts && G.bouts.some(b => !b.done)); n++) { G.pendingEvent = null; G.eventQueue = []; endDay(); }
+  const b = (G.bouts || []).find(x => !x.done && G.roster.filter(g => boutFit(x, g)).length >= x.size);
+  assert(b, 'no bout came that the school could enter');
+  ui.picks[b.id] = G.roster.filter(g => boutFit(b, g)).slice(0, b.size).map(g => g.id); G.denarii = Math.max(G.denarii, 200); ui.wagers[b.id] = 50; ui.watch = true;
+  save();
+  const kept = () => JSON.parse(mem[slotKey(slot)]), purse = G.denarii;
+  startFight(b.id); if (!fight) { assert(kept().denarii === purse, 'what is said before a first fight is said before the stake is laid'); startFight(b.id); }      // (the first time, how a fight is fought is told first)
+  assert(fight && !fight.finished && G.denarii === purse - 50 && kept().denarii === purse, 'the fight begins, the stake is laid, and the campaign as kept has not heard of it');
+  ACTIONS.fhintok('a_word'); assert(tutorState().seen.a_word && kept().denarii === purse, 'the steward\'s word, understood during a fight, wrote the campaign down with the stake gone');
+  ACTIONS.tutoff(); assert(G.tut.on === false && kept().denarii === purse, 'the steward silenced during a fight wrote the campaign down');
+  ACTIONS.helptut(); assert(!G.tut.on && kept().denarii === purse && fight && !fight.finished, 'the tour was begun again from Help in the middle of a fight');
+  assert(viewHelpHasTour(), 'Help offers the tour, and during a fight its button cannot be pressed');
+  function viewHelpHasTour() { ui.helpTab = 'fights'; const h = helpModal(); return /data-act="helptut" disabled/.test(h); }
 }));
 
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {

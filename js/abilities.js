@@ -465,7 +465,7 @@ const ANSWER_COST = 40, BRACE_DMG = 0.5, FIRST_STUN = 0.8, FIRST_LEFT = 50, ANSW
 const ANSWER_TIME = 1.4, ANSWER_SLOW = 0.12, ANSWER_GRACE = 0.12, HAND_CUT = 1.7;
 const ANSWERS = { brace: 'Brace', slip: 'Slip it', first: 'Strike first', take: 'Take it' };
 const answerOf = (f, o) => o.answer && o.answer.from === f ? o.answer : null;
-const slipChance = (f, t, x) => x.nodge ? 0 : clamp(0.45 + t.g.stats.agi * 0.02 - f.g.stats.skl * 0.012, 0.2, 0.85) * (t.hamstrung ? 0.5 : 1);
+const slipChance = (f, t, x) => x.nodge ? 0 : clamp(0.45 + t.g.stats.agi * 0.02 - f.g.stats.skl * 0.012, 0.2, 0.85) * (t.hamstrung ? HAMSTRUNG_DODGE : 1);
 // Roughly what it would do to him if he did nothing.
 function abilityHurt(f, t, x) {
   if (!x.mult) return 0;

@@ -638,27 +638,43 @@ const marchCost = (x0, y0, x1, y1) => Math.hypot(x1 - x0, y1 - y0) / wildPace((x
 // tries the water. What each kind of ground costs to cross, a tile: a road is cheaper than its speed alone would make
 // it, so that the column will go some way round to stay on one.
 const ROUTE_COST = (() => { const c = []; c[T_GRASS] = 1; c[T_MEADOW] = 1; c[T_SAND] = 1.05; c[T_FOREST] = 1.45; c[T_HILL] = 1.45; c[T_MARSH] = 1.85; c[T_ROAD] = 0.6; c[T_BRIDGE] = 0.6; return c; })();
+// The search goes out from where the column stands, nearest ground first, until it comes to the place asked for; and
+// it is kept (routeKept), so that the next place asked for from the same spot is either answered already or found by
+// going on from where the search stopped: the map asks the way to wherever the mouse rests, several times a second,
+// and the list of quests asks it of every row. Going on gives the way a search begun afresh would have given, step
+// for step, since the order ground is come to from one spot does not depend on what is looked for. (The land is made
+// once and stays as it was made; a search over other ground, or at another cost, begins again.)
+const ROUTE_DX = [1, -1, 0, 0, 1, 1, -1, -1], ROUTE_DY = [0, 0, 1, -1, 1, -1, 1, -1];
+let routeKept = null;      // { land, a: the tile it began at, cost, dist, from, done, hc and hn: a heap of what is still to be looked at, its costs and its tiles, n: how many }
 function wildRoute(x0, y0, x1, y1, cost) {
   cost = cost || ROUTE_COST;
   const L = wildLand(), w = WILD.TW, hgt = WILD.TH, a = Math.floor(y0 / 10) * w + Math.floor(x0 / 10), b = Math.floor(y1 / 10) * w + Math.floor(x1 / 10);
   if (L.t[b] >= T_WATER || a === b) return a === b ? [{ x: x1, y: y1 }] : null;
-  const dist = new Float32Array(w * hgt).fill(Infinity), from = new Int32Array(w * hgt).fill(-1), done = new Uint8Array(w * hgt);
-  // a small heap of [cost, tile]
-  const heap = [], push = (c, n) => { let i = heap.length; heap.push([c, n]); while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
-  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-  dist[a] = 0; from[a] = a; push(0, a);
-  while (heap.length) {
-    const [d, c] = pop(); if (done[c]) continue; done[c] = 1; if (c === b) break;
+  if (L.reach[a] && !L.reach[b]) return null;      // no way leads there from the gate, nor from anywhere a way leads to (wildLand)
+  let K = routeKept;
+  if (!K || K.land !== L || K.a !== a || K.cost !== cost) {
+    K = routeKept = { land: L, a, cost, dist: new Float32Array(w * hgt).fill(Infinity), from: new Int32Array(w * hgt).fill(-1), done: new Uint8Array(w * hgt), hc: [0], hn: [a], n: 1 };
+    K.dist[a] = 0; K.from[a] = a;
+  }
+  const { dist, from, done, hc, hn } = K, t = L.t; let n = K.n;
+  while (!done[b] && n) {
+    // the nearest of what is still to be looked at comes off the heap
+    const d = hc[0], c = hn[0]; n--;
+    if (n) { hc[0] = hc[n]; hn[0] = hn[n]; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < n && hc[l] < hc[m]) m = l; if (r < n && hc[r] < hc[m]) m = r; if (m === i) break; const tc = hc[m], tn = hn[m]; hc[m] = hc[i]; hn[m] = hn[i]; hc[i] = tc; hn[i] = tn; i = m; } }
+    if (done[c]) continue;
+    done[c] = 1;
+    // (the place asked for is looked about from like any other before the search stops, or a search gone on with later would never pass through it)
     const cx = c % w, cy = (c - cx) / w;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      const nx = cx + dx, ny = cy + dy, n = ny * w + nx;
-      if (nx < 0 || ny < 0 || nx >= w || ny >= hgt || done[n] || L.t[n] >= T_WATER) continue;
-      if (dx && dy && (L.t[cy * w + nx] >= T_WATER || L.t[ny * w + cx] >= T_WATER)) continue;      // not across the corner of a pond
-      const nd = d + (dx && dy ? 1.414 : 1) * (cost[L.t[n]] || 1);
-      if (nd < dist[n]) { dist[n] = nd; from[n] = c; push(nd, n); }
+    for (let k = 0; k < 8; k++) {
+      const dx = ROUTE_DX[k], dy = ROUTE_DY[k], nx = cx + dx, ny = cy + dy, q = ny * w + nx;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= hgt || done[q] || t[q] >= T_WATER) continue;
+      if (dx && dy && (t[cy * w + nx] >= T_WATER || t[ny * w + cx] >= T_WATER)) continue;      // not across the corner of a pond
+      const nd = d + (dx && dy ? 1.414 : 1) * (cost[t[q]] || 1);
+      if (nd < dist[q]) { dist[q] = nd; from[q] = c; let i = n++; hc[i] = nd; hn[i] = q; while (i > 0) { const p = (i - 1) >> 1; if (hc[p] <= hc[i]) break; const tc = hc[p], tn = hn[p]; hc[p] = hc[i]; hn[p] = hn[i]; hc[i] = tc; hn[i] = tn; i = p; } }
     }
   }
-  if (from[b] < 0) return null;
+  K.n = n;
+  if (!done[b]) return null;
   const pts = [{ x: x1, y: y1 }];
   for (let c = from[b]; c !== a; c = from[c]) pts.push({ x: (c % w) * 10 + 5, y: Math.floor(c / w) * 10 + 5 });
   return pts.reverse();
@@ -691,11 +707,7 @@ function wildDayFor(g) {
   else if (G.field.mode === 'forage') { g.fatigue -= 6; g.hp += mh * 0.05; }
   else if (G.field.mode === 'scout') { g.fatigue -= 14; g.hp += mh * 0.08; }
   else { g.fatigue += 11 - statSum(g) * 0.06; g.hp += mh * 0.04; }
-  const target = Math.min(100, moraleBase(G.ration) - 6);
-  g.morale += clamp(target - g.morale, -3, 3);
-  g.fatigue = clamp(g.fatigue, 0, 100);
-  g.morale = clamp(g.morale, g.traits.includes('atpeace') ? 60 : g.traits.includes('steady') ? 50 : 0, 100);
-  g.hp = clamp(g.hp, 1, mh);
+  weekSettles(g, 6);      // (spirits sit six lower away from the house: sim.js)
 }
 
 // ---------- who is waiting out there ----------
@@ -1099,8 +1111,7 @@ WILD_EVENTS.wFireside = {
     { label: () => 'Leave him alone', run: c => { const g = byId(c.g); if (g && g.quest) g.quest.talked = true; return 'You leave him alone with his thoughts.'; } },
   ],
 };
-for (const id in WILD_EVENTS) Object.assign(WILD_EVENTS[id], { auto: true, wild: true });
-Object.assign(EVENTS, WILD_EVENTS);
+addEvents(WILD_EVENTS, { auto: true, wild: true });
 
 const SITE_EVENT = { shrine: 'wShrine', hermit: 'wHermit', hamlet: 'wHamlet', healer: 'wHealer', merchant: 'wMerchant', cache: 'wCache', herb: 'wHerb',
   deserter: 'wDeserter', battlefield: 'wBattlefield', quarry: 'wJourney', slavers: 'wJourney', vow: 'wJourney', master: 'wJourney', errand_journey: 'wJourney' };
@@ -1676,7 +1687,7 @@ for (const k in ERRANDS) {
   };
 }
 for (const id in ERRAND_EVENTS) Object.assign(ERRAND_EVENTS[id], id === 'errandOffer' || id === 'errandThanks' ? { auto: true } : { auto: true, wild: true });
-Object.assign(EVENTS, ERRAND_EVENTS);
+addEvents(ERRAND_EVENTS);
 
 // ---------- the Magistrate's honey ----------
 // The first games the school fights at, the Magistrate is waiting outside the arena when it comes out (villageLeft, in
@@ -1698,14 +1709,14 @@ function honeyAsk(outside) {
   raiseEvent('magistrateHoney', c);
   return true;
 }
-EVENTS.magistrateHoney = { title: 'Outside the arena', auto: true, can: () => true,
+addEvents({ magistrateHoney: { title: 'Outside the arena', auto: true, can: () => true,
   make: () => { const q = asksNow().find(a => a.tpl === 'honey') || errandNew('honey', { kind: 'magistrate', name: 'The Magistrate' }); if (q && !asksNow().includes(q)) { q.leaves = G.day + 5; asksNow().push(q); } return { a: q ? q.id : 0 }; },
   text: c => { const q = asksNow().find(a => a.id === c.a); if (!q) return 'The Magistrate\'s litter has gone.'; const T = ERRANDS[q.tpl], won = (G.bouts || []).some(b => b.res && b.res.win);
     return `The crowd is still coming out past you when a litter is set down before the arena's door, and <b>the Magistrate</b> gets out of it, with a clerk at his elbow. He watched your men today${won ? ', and says they will do' : ', and is kind enough not to speak of it'}. ${T.ask(q)}<br><br><small style="color:#5a4326">The place is ${lower(q.mark)}, in ${wildRegion(q.x, q.y)}, out along the road from here. Danger: <span class="bad">${skulls(q.tier)}</span>. It must be done within ${q.days} weeks.</small>`; },
   opts: [
     { label: () => 'Tell him he shall have it', ok: c => errands().length < 3 && !!asksNow().find(a => a.id === c.a), run: c => { const q = errandTake(c.a); return q ? `He nods, as a man does who was not expecting any other answer, and gets back into his litter. The place is now marked on your map of the province: <b>${q.mark}</b>. You have ${q.days} weeks to do it.` : 'The matter could not be agreed.'; } },
     { label: () => 'Ask for time to think on it', run: () => 'He raises an eyebrow. "Think, then. You will find me by the fountain in the square, for the next five weeks. After that I shall have found somebody who thinks faster."' },
-  ] };
+  ] } });
 // What is said first when the lanista walks up to the fountain: the next person waiting.
 // i: which of those standing there (as fountainFolk lists them); with none named, whoever is first.
 function fountainTalk(i) {
@@ -1787,8 +1798,7 @@ const ROAD_EVENTS = {
     ],
   },
 };
-for (const id in ROAD_EVENTS) Object.assign(ROAD_EVENTS[id], { auto: true, wild: true });
-Object.assign(EVENTS, ROAD_EVENTS);
+addEvents(ROAD_EVENTS, { auto: true, wild: true });
 // What stops the column on the road: one of eleven things, and never the same one twice running.
 function roadEventId() {
   const all = ['wAmbush', 'wAmbush', 'wTraveller', 'wFind', 'wFireside', 'wFireside'].concat(Object.keys(ROAD_EVENTS)).filter(id => EVENTS[id] && EVENTS[id].can());
@@ -1949,7 +1959,7 @@ const TOWN_EVENTS = {
     ],
   },
 };
-Object.assign(EVENTS, TOWN_EVENTS);
+addEvents(TOWN_EVENTS);
 
 // =====================================================================================================
 // STORIES OF THE PLACES
@@ -2480,7 +2490,7 @@ const TALE_EVENT = {
   })),
 };
 Object.defineProperty(TALE_EVENT, 'title', { enumerable: true, get() { const pe = typeof G !== 'undefined' && G && G.pendingEvent; if (pe && pe.id === 'wTale') taleTitle = pe.c.was || taleCtx(pe.c).S.title; return taleTitle; } });
-EVENTS.wTale = TALE_EVENT;
+addEvents({ wTale: TALE_EVENT });
 SITE_EVENT.tale = 'wTale';
 WILD_WINS.tale = F => {
   if (!TALES[F.tid]) return ['It is done.'];
@@ -2494,7 +2504,7 @@ WILD_LOSSES.tale = F => { if (!TALES[F.tid]) return ''; const t = taleOf(F.tid),
 // WHAT A PLACE IS GOOD FOR
 // Every landmark has a use of its own, to be had by walking up to it: bread at the mill, a soak at the hot
 // spring, a day's drill with the garrison at the fort, the long view from the eagle rock. Each can be had
-// again after a while (cool, in days), some cost a few denarii, and some take the rest of the day (day: how
+// again after a while (cool, in weeks), some cost a few denarii, and some take the rest of the week (week: how
 // the men spend it). How a story ended at a place changes what the place will do for you afterwards:
 // alt['story.ending'] is laid over the use, and off says why there is nothing to be had there any more.
 //   fx: rest (fatigue off), tire (fatigue on), heal (share of health), cheer (spirits), xp (each fit man),
@@ -2539,7 +2549,7 @@ const LAND_USE = {
   'The hot spring': { verb: 'Soak the road out of them', week: 'scout', cool: 3, what: 'The rest of the week in water as hot as a man can bear.', fx: { rest: 30, heal: 0.14, mend: 1 },
     alt: { 'miller.stayed': { what: 'The rest of the week in the hot water. Gnaeus the miller moves over to make room, and explains at length how happy he is.', fx: { rest: 30, heal: 0.14, mend: 1, cheer: 3 } } } },
   'The eagle rock': { verb: 'Climb it for the view', cool: 4, what: 'A hard hour up, and half the province laid out at the top.', fx: { see: 440, tire: 8 } },
-  'The ring of stones': { verb: 'Sleep inside the ring', day: 'camp', cool: 4, what: 'Nothing has ever troubled anybody who slept inside it. The men sleep like the dead.', fx: { cheer: 5 },
+  'The ring of stones': { verb: 'Sleep inside the ring', week: 'camp', cool: 4, what: 'Nothing has ever troubled anybody who slept inside it. The men sleep like the dead.', fx: { cheer: 5 },
     alt: { 'giant.taken': { what: 'The men would as soon not sleep here now. They do, and do not say much.', fx: { cheer: -2 } } } },
   "The giant's table": { verb: 'Leave something on the table', cost: 5, cool: 3, what: 'Bread, for the giant. Everybody does.', fx: { cheer: 4 },
     alt: { 'giant.fed': { cost: 0, verb: 'Eat with Brica', what: 'She bakes for three now: herself, the giant, and whoever is passing.', fx: { cheer: 5, heal: 0.05, rest: 6 } }, 'giant.taken': { off: 'Nobody sets a supper on it any more, and Brica will not speak to you.' } } },
@@ -2599,7 +2609,7 @@ function landUseWords(u, got) {
   if (f.fame) out.push(`fame +${f.fame}`);
   if (f.see) out.push('the country round is made known');
   if (f.bless) out.push('blessed until the next games');
-  if (u.day) out.push('takes the rest of the week');
+  if (u.week) out.push('takes the rest of the week');
   return out.join(', ');
 }
 // Has it. Returns what happened, in words, or null if it could not be had.
@@ -2608,7 +2618,7 @@ function landUseRun(name) {
   const { u, cost } = st, f = u.fx || {}, M = wildMap(), tier = (() => { const p = landmarkAt(name); return p ? clamp(wildTier(p.x, p.y), 1, 5) : 1; })();
   G.denarii -= cost; (M.used || (M.used = {}))[name] = G.day;
   let got;
-  if (u.day) { G.field.march = 0; fieldDay(u.day); if (!G.field) return u.what; M.used[name] = G.day; }      // the day is spent first; what the place gives is had at the end of it
+  if (u.week) { G.field.march = 0; fieldDay(u.week); if (!G.field) return u.what; M.used[name] = G.day; }      // the week is spent first; what the place gives is had at the end of it
   const now = G.roster.filter(g => !g.away);
   if (f.rest) now.forEach(g => { g.fatigue = clamp(g.fatigue - f.rest, 0, 100); });
   if (f.tire) now.forEach(g => { g.fatigue = clamp(g.fatigue + f.tire, 0, 100); });
@@ -2990,7 +3000,7 @@ const PLACE_EVENT = { auto: true, wild: true, can: () => !!placeNow(), make: () 
 const placePending = () => { const pe = typeof G !== 'undefined' && G && G.pendingEvent; return pe && pe.id === 'wPlace' ? pe : null; };
 Object.defineProperty(PLACE_EVENT, 'title', { enumerable: true, get() { const pe = placePending(); return pe ? pe.c.was || placeView(pe.c).title : 'A place in the wild'; } });
 Object.defineProperty(PLACE_EVENT, 'opts', { enumerable: true, get() { const pe = placePending(); return pe ? placeView(pe.c).opts : []; } });
-EVENTS.wPlace = PLACE_EVENT;
+addEvents({ wPlace: PLACE_EVENT });
 for (const k in PLACE_KIND) SITE_EVENT[k] = 'wPlace';
 
 // What the heart of a place gives up when it falls, by the kind of place. Each returns the lines of the report.

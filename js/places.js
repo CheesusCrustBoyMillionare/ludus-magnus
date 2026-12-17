@@ -456,7 +456,7 @@ function drawPlace(cv, T, tab) {
   if (!scene.indoor) { if (!wetDone) wetGround(120); sceneWhite(ctx, 590, 122, 68, wx.white * 0.2); sceneRain(ctx, 590, 190, T, wx.rain, 110, PLACE_RAIN(1)); sceneSnow(ctx, 590, 190, T, wx.snow); sceneStorm(ctx, 590, 190, T, wx); sceneAir(ctx, T, sky, wx, 128, true); sceneWet(ctx, T, sky, wx, 128, lamps, eaves, true, folk); }
   if (town && tab !== 'arena' && E.games) sceneBunting(ctx, T, 40, 550, 44, wx);
   if (!scene.indoor) sceneGrade(ctx, sky, wx);
-  { const bodies = sceneBodies || []; sceneBodies = null; ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx, bodies); }      // (what is written over the place, behind whoever stands in it)
+  { const bodies = sceneBodies || []; sceneBodies = null; if (late.length) { ctx = signsBegin(main); late.forEach(f => f()); ctx = signsEnd(main, ctx, bodies); } }      // (what is written over the place, behind whoever stands in it; a place with nothing written over it, as a landmark or a room, has no sheet to cut and lay)
   sceneVignette(ctx, 590, 190, scene.indoor ? 0.42 : 0.3);
   if (lx1 > lx0 && typeof shadeWater === 'function') { for (let yy = ly0; yy < ly1; yy++) {      // what is still water, a run of dots at a time, for the graphics card
     for (let xx = lx0, run = lx0, was = 0; xx <= lx1; xx++) { const i = yy * 590 + xx, k = xx < lx1 && depth[i] === lakeWas[i] ? lake[0][i] : 0; if (xx < lx1 && pool[i]) pool[i] = k ? 128 + (k > 200 ? 64 : 0) + (pool[i] > 1 ? 63 : 0) : pool[i]; if (k !== was) { if (was) shadeWater(ctx, run, yy, xx - run, 1, false, was / 255); run = xx; was = k; } } }
@@ -665,7 +665,6 @@ const PLACE_SCENES = {
     for (let x = 0; x < 590; x += 6) { const y = 175 + Math.round(Math.sin(x * 0.018) * 2.5); R(x, y, 5, 2, 'rgba(40,24,8,.16)'); R(x, y + 8, 5, 2, 'rgba(40,24,8,.16)'); R(x, y + 2, 5, 1, 'rgba(255,244,214,.1)'); R(x, y + 10, 5, 1, 'rgba(255,244,214,.1)'); }
     for (let i = 0; i < 22; i++) R(500 + (i * 37) % 88, 133 + (i * 11) % 12, 3 + (i % 2), 1, i % 3 ? '#d8c070' : '#c0a858');
     for (let i = 0; i < 7; i++) R(150 + (i * 23) % 44, 136 + (i * 7) % 8, 2, 2, ['#c23b2e', '#6f9a3a', '#e3b04a'][i % 3]);      // and what has rolled off the fruit stall
-    E.paving(120, '#cdae78', '#bf9f6a'); E.shade(0, 120, 590);
     for (const x of [22, 266, 382]) { R(x, 70, 1, 8, '#6b573c'); R(x + 40, 70, 1, 8, '#6b573c'); R(x, 72, 41, 1, '#8a7a5a'); for (let q = 0; q < 5 && (E.wx.rain || 0) < 0.15 && (E.wx.snow || 0) < 0.15 && E.night < 0.6; q++) sceneCloth(E.ctx(), x + 4 + q * 8, 73, 5, 5 + (q % 2), ['#e8dcc0', '#b85a48', '#8fa8c8', '#e8dcc0', '#c9a21e'][q], sceneSwing(T, x + q * 8, E.wx.gust || 0, 0.8), 73); }      // washing, strung between the windows, and blown about when there is a wind; taken in for rain, for snow and for the night
     const stall = (x, c, goods) => {
       R(x, 86, 2, 46, '#6b4f2c'); R(x + 62, 86, 2, 46, '#6b4f2c');

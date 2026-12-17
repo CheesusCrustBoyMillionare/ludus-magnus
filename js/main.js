@@ -7,6 +7,16 @@ const ui = { tab: 'ludus', sel: null, picks: {}, wagers: {}, cpicks: {}, cterms:
 ui.watch = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
 try { { const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1'; } ui.handsTold = localStorage.getItem('ludus-magnus-hands-told') === '1'; ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1; ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0'; shadeRead(); } catch (e) { /* storage unavailable */ }
 const $ = s => document.querySelector(s);
+// What somebody answered to the last thing asked of him this week (kind: mktMsg, the dealer to a haggle or a trial;
+// petMsg, a patron to a petition; dealMsg, a rival house to an offer; tavMsg, the tavern to a night in it): kept for
+// the screen until the week is out. It is written and read through these two, so that the week it was said in is
+// spelt one way. (It was once written as one word and looked for as another, and three of the four were never shown.)
+const weekSaid = (kind, o) => { ui[kind] = Object.assign({ week: G.day }, o); };
+const saidThisWeek = kind => (ui[kind] && ui[kind].week === G.day ? ui[kind] : null);
+// The campaign is kept, unless a fight is under way: what a fight has taken (the stake laid on it) is not written
+// down until it has given its result back, or a game closed in the middle of it would open again with the stake gone
+// and the bout still to fight. Whatever is said or settled during a fight uses this, and is kept when the fight is.
+const keepGame = () => { if (!(fight && !fight.finished)) save(); };
 const pct = (v, m) => Math.round(clamp(v / m, 0, 1) * 100);
 const BAR_NAMES = { hp: 'Health', fat: 'Fatigue', mor: 'Morale', prog: 'Progress' };
 const bar = (cls, v, m) => `<div class="bar ${cls}" role="img" aria-label="${BAR_NAMES[cls] || 'Gauge'} ${pct(v, m)}%"><i style="width:${pct(v, m)}%"></i></div>`;
@@ -437,7 +447,7 @@ const HINTS = [
     text: g => `<b>${g.name}</b> has low morale. Men like this train slowly and yield early, and may desert if sent away on a contract. Better rations, a cook, the baths and victories all help.` },
   { id: 'tier', when: () => tier() >= 1,
     text: () => `The house has made its name: we now fight at the <b>${TIERS[tier()].name}</b>. The purses are richer and the opponents harder. Some bouts are now <b>to the death</b>, marked in red. Think twice before you enter one.` },
-  { id: 'veteran', when: () => G.roster.find(g => g.wins >= 8),
+  { id: 'veteran', when: () => G.roster.find(canFree),
     text: g => `<b>${g.name}</b> has eight victories. You may free him by granting him the wooden sword, on the <b>Orders</b> page of his dossier. He leaves for good, the school gains fame, and every man left in the yard gains morale.` },
 ];
 
@@ -623,8 +633,11 @@ function tutorPlace() {
   el.classList.toggle('under', side === 'under'); el.classList.toggle('lefts', side === 'lefts'); el.classList.toggle('rights', side === 'rights');
 }
 
+// What has just happened is shown: the reports of it, then whatever now wants an answer, and the end of the campaign
+// if it has come. (After a week ends, a fight is left, a campaign is opened: wherever the game has moved on.)
+function showWhatCame() { showReports(); if (G.pendingEvent) showEvent(); checkEnd(); }
 // A day has passed out in the province: show what it brought.
-function fieldDayDone() { render(); showReports(); if (G.pendingEvent) showEvent(); checkEnd(); }
+function fieldDayDone() { render(); showWhatCame(); }
 
 // ---------- help: the keys and the rules of the trade, in one place ----------
 // ---- choosing a perk ----
@@ -749,7 +762,7 @@ function helpModal() {
   return `<div class="help"><h2>How to run a ludus</h2>
     <div class="subtabs helptabs">${HELP_TABS.map(([k, n]) => `<button class="${ui.helpTab === k ? 'on' : ''}" data-act="helptab" data-v="${k}">${n}</button>`).join('')}</div>
     <div class="hpage ${ui.helpTab}">${pages[ui.helpTab]()}</div>
-    <div class="row"><button class="primary" data-act="close">Close</button><button data-act="helptut"${tip('steward')}>Restart the tutorial</button><span class="dim" style="font-size:12px;margin-left:auto">Left and Right turn the pages</span></div></div>`;
+    <div class="row"><button class="primary" data-act="close">Close</button><button data-act="helptut"${fight && !fight.finished ? ' disabled' : ''}${tip('steward')}>Restart the tutorial</button><span class="dim" style="font-size:12px;margin-left:auto">Left and Right turn the pages</span></div></div>`;
 }
 function paintHelpMarks() {
   document.querySelectorAll('[data-hmark]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, 14, 14); try { drawMark(c, cv.dataset.hmark, 2, 2, 2); } catch (e) { /* the fight's code is not loaded */ } });
@@ -1097,7 +1110,7 @@ function statusChips(g) {
   if (g.injury > 0) s += `<span class="chip red"${tip('injured')}>Injured ${g.injury}d</span>`;
   if (g.fatigue > 75) s += `<span class="chip red"${tip('exhausted')}>Exhausted</span>`;
   if (g.foughtDay === G.day) s += `<span class="chip">Fought this week</span>`;
-  if (g.wins >= 8) s += `<span class="chip gold"${tip('veteran')}>Veteran</span>`;
+  if (canFree(g)) s += `<span class="chip gold"${tip('veteran')}>Veteran</span>`;
   return s;
 }
 
@@ -1248,8 +1261,8 @@ function gladDetail(g) {
       <div class="partings">
         <div><b${tip(`He is worth about ${value(g)} denarii; the dealer pays half. His kit comes back to your racks.`)}>Sell him <small>worth about ${value(g)}</small></b>
           <button class="${ui.sellArm === g.id ? 'primary' : ''}" data-act="msell" data-v="${g.id}"${tip('sell')}>${ui.sellArm === g.id ? `Sure? Sell ${g.name}` : `Sell for ${sellPrice(g)}`}</button></div>
-        <div><b${tip(g.wins >= 8 ? `He leaves for good. Fame +${40 + g.wins * 5}, and every man left in the yard gains morale.` : `Freedom may be granted after 8 victories. He has ${g.wins}.`)}>Grant the wooden sword <small>${g.wins >= 8 ? `fame +${40 + g.wins * 5}` : `${g.wins} of 8 wins`}</small></b>
-          ${g.wins >= 8 ? `<button data-act="free" data-v="${g.id}"${tip('free')}>Free ${g.name}</button>` : bar('prog', g.wins, 8)}</div>
+        <div><b${tip(canFree(g) ? `He leaves for good. Fame +${freeFame(g)}, and every man left in the yard gains morale.` : `Freedom may be granted after ${FREE_WINS} victories. He has ${g.wins}.`)}>Grant the wooden sword <small>${canFree(g) ? `fame +${freeFame(g)}` : `${g.wins} of ${FREE_WINS} wins`}</small></b>
+          ${canFree(g) ? `<button data-act="free" data-v="${g.id}"${tip('free')}>Free ${g.name}</button>` : bar('prog', g.wins, FREE_WINS)}</div>
       </div>`}`,
   };
   const mark = { story: g.quest && QUESTS[g.quest.id] ? '!' : '' };
@@ -1314,7 +1327,7 @@ function manPage(g) {
         ${g.away ? `<div class="mnote">He is away from the ludus: ${jobTitle(jobOf(g)).toLowerCase()}, back ${backWhen(jobOf(g))}. He cannot be sold or freed until he returns.</div>` : `<div class="mdo">
           <div class="prac">${foe}<button class="mini" data-act="practice" data-v="${g.id}"${tip('practice')}>Practise as him</button></div>
           <div class="prac"><button class="mini ${ui.sellArm === g.id ? 'primary' : ''}" data-act="msell" data-v="${g.id}"${tip(`${TIPS.sell}\nHe is worth about ${value(g)} denarii. His kit comes back to your racks.`)}>${ui.sellArm === g.id ? `Sure? Sell ${g.name}` : `Sell for ${sellPrice(g)}`}</button>
-            ${g.wins >= 8 ? `<button class="mini" data-act="free" data-v="${g.id}"${tip(`${TIPS.free}\nFame +${40 + g.wins * 5}.`)}>Grant the wooden sword</button>` : `<span class="mfree"${tip(`Freedom may be granted after 8 victories. He has ${g.wins}.\n${TIPS.free}`)}><small>The wooden sword <b class="num">${g.wins}/8</b></small>${bar('prog', g.wins, 8)}</span>`}</div>
+            ${canFree(g) ? `<button class="mini" data-act="free" data-v="${g.id}"${tip(`${TIPS.free}\nFame +${freeFame(g)}.`)}>Grant the wooden sword</button>` : `<span class="mfree"${tip(`Freedom may be granted after ${FREE_WINS} victories. He has ${g.wins}.\n${TIPS.free}`)}><small>The wooden sword <b class="num">${g.wins}/${FREE_WINS}</b></small>${bar('prog', g.wins, FREE_WINS)}</span>`}</div>
         </div>`}
       </section>
       <section class="mcol can" data-pane="man-can" aria-label="What he can do">
@@ -1470,7 +1483,7 @@ function viewContracts() {
      <div class="bestodds"${tip(b ? `The best you could send this week: ${namesOf(b.men)}.` : 'You have too few men free for this.')}>${b ? `${oddsBar(b.p)}<small>at best ${asPct(b.p)}</small>` : '<small class="bad">too few free</small>'}</div>
      <span class="end"><b class="gold num">${x.pay}</b></span>`); }).join('')
     || '<div class="listnote">Nobody in town has work for your men this week. New offers come with each market week.</div>';
-  const away = G.jobs.map(J => { const len = Math.max(1, J.end - J.start); return prow(`<div class="grow"${tip(`${jobTitle(J)}: ${J.kind === 'quest' ? 'a journey of his own' : `${PATRONS[J.patron].name}, ${J.pay} denarii if it goes well`}. Week ${Math.min(len, G.day - J.start)} of ${len}.`)}><span class="t">${jobTitle(J)}</span><small>${J.kind === 'quest' ? 'a journey of his own' : `${PATRONS[J.patron].name} &middot; ${J.pay} denarii if it goes well`} &middot; back ${backWhen(J)}</small></div>
+  const away = G.jobs.map(J => { const len = Math.max(1, J.end - J.start); return prow(`<div class="grow"${tip(`${jobTitle(J)}: ${PATRONS[J.patron].name}, ${J.pay} denarii if it goes well. Week ${Math.min(len, G.day - J.start)} of ${len}.`)}><span class="t">${jobTitle(J)}</span><small>${PATRONS[J.patron].name} &middot; ${J.pay} denarii if it goes well &middot; back ${backWhen(J)}</small></div>
       <div class="bestodds"${tip(`Week ${Math.min(len, G.day - J.start)} of ${len}.`)}>${bar('prog', G.day - J.start, len)}</div>
       <span class="end">${jobMen(J).map(g => `<span class="chip pick" data-act="dossier" data-v="${g.id}">${g.name}</span>`).join('')}</span>`); }).join('')
     || '<div class="listnote">Every man is in the yard.</div>';
@@ -1678,9 +1691,6 @@ function dealOf(m) {
   return r < 1.07 ? ['good', 'Fair price', 'Your scout says the dealer is asking little more than he is worth.'] : r > 1.17 ? ['bad', 'Dear', 'Your scout says the dealer is asking well over what he is worth.'] : null;
 }
 // Why he cannot be bought, or nothing.
-function buyBlock(m) {
-  return G.roster.length >= capacity() ? 'No cell free: build more barracks at the Ludus, or sell a man.' : G.denarii < m.price ? `You are ${m.price - G.denarii} denarii short.` : '';
-}
 // How he would sit among the men you have.
 function fitNotes(m) {
   const mine = G.roster, out = [], st = styleOf(m);
@@ -1742,7 +1752,7 @@ function viewMarket() {
             <button class="mini" data-act="mhold" data-v="${g.id}" ${g.held || g.kept || G.denarii < holdCost(g) ? 'disabled' : ''}${tip(g.held ? 'He is being held for you.' : g.kept ? 'He has been kept back once already.' : `Pay ${holdCost(g)} now, taken off his price, and the dealer keeps him for you through the next market. The deposit is lost if you never buy him.`)}>${g.held ? 'Held' : `Hold &mdash; ${holdCost(g)}`}</button>
             ${scout ? '' : `<button class="mini" data-act="mtry" data-v="${g.id}" ${g.tried || G.denarii < tryCost() ? 'disabled' : ''}${tip(g.tried ? 'He has been tried: his stars are shown below.' : `Pay ${tryCost()} for a trial bout against the dealer's man while your doctore watches. It shows how fast he will learn each skill, which you cannot otherwise see without a scout.`)}>${g.tried ? 'Tried' : `Try him &mdash; ${tryCost()}`}</button>`}
             <small class="${why ? 'bad' : 'dim'}">${why || `Leaves you ${G.denarii - g.price}.`}</small></div>`}
-          ${ui.mktMsg && ui.mktMsg.id === g.id && ui.mktMsg.day === G.day ? `<div class="dealmsg ${ui.mktMsg.ok ? '' : 'bad'}">${ui.mktMsg.text}</div>` : ''}
+          ${(m => (m && m.id === g.id ? `<div class="dealmsg ${m.ok ? '' : 'bad'}">${m.text}</div>` : ''))(saidThisWeek('mktMsg'))}
         </div>
       </div>
       <div class="subtabs">${RTABS.map(([k, n]) => `<button class="${rtab === k ? 'on' : ''}" data-act="rtab" data-v="${k}">${n}</button>`).join('')}</div>
@@ -1777,7 +1787,6 @@ const grade = (n, of) => `<span class="pips" role="img" aria-label="${n} of ${of
 // The buildings of the school itself are improved at the school; the rest belong to the house.
 const SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eagle'];
 // What must stand before a thing can be built: the eagle is kept in a mews at the stables.
-const facNeed = k => k === 'eagle' && (G.fac.stables || 0) < 1 ? 'Build the stables first: a bird needs a mews.' : '';
 function facTile(k) {
   const f = FACILITIES[k], l = G.fac[k] || 0, cost = FAC_COST[l], need = facNeed(k), verb = k === 'eagle' ? (l ? 'Train' : 'Buy') : 'Improve';
   return `<div class="htile"${tip(`${f.desc}\nNow: ${f.effect(l)}.${l < facMax(k) ? `\nNext: ${f.effect(l + 1)}.` : ''}${need ? '\n' + need : ''}`)}><div class="hh"><b>${f.name}</b>${grade(l, facMax(k))}</div>
@@ -1961,7 +1970,7 @@ ${board}`)}>${asked ? 'On the board now: work that asks for you by name' : BY_NA
     </div>`;
   }).join('');
   // what was answered to the last thing asked this week is said across the whole width, where it takes a line and not five
-  const m = ui.petMsg && ui.petMsg.day === G.day && PATRONS[ui.petMsg.k] ? ui.petMsg : null;
+  const pm = saidThisWeek('petMsg'), m = pm && PATRONS[pm.k] ? pm : null;
   const news = [m ? `<span class="seg ${m.ok ? '' : 'no'}"><span class="lbl">${PATRONS[m.k].name}</span>${m.text}</span>` : '', patronRequest(), patronBoons()].filter(Boolean).join(' ');
   return `<div class="fill one"><div><div class="schoolbar phead"><h2>Patrons <small>the three powers of the town</small></h2><div class="tally">
       <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
@@ -2014,7 +2023,7 @@ function tavernTalk() {
 function tavernHtml() {
   const t = G.tavern || {}, nwhy = nightBlock(), armed = ui.dealArm === 'night';
   const mapped = Object.keys(wildMap().seen).length + Object.keys(wildMap().marks).length > 0;      // (whether the map has anything on it at all: which of it he can tell of is only worked out when he is asked)
-  const said = ui.tavMsg && ui.tavMsg.day === G.day ? `<div class="dealmsg ${ui.tavMsg.ok ? 'good' : 'bad'}">${ui.tavMsg.text}</div>` : '';
+  const tm = saidThisWeek('tavMsg'), said = tm ? `<div class="dealmsg ${tm.ok ? 'good' : 'bad'}">${tm.text}</div>` : '';
   return `<div class="panel tavbar"><div class="deals"><span class="lbl">The Crossed Swords</span>
       <button data-act="tbook"${tip(`A bookmaker by the hearth takes bets on the bouts the rival houses fight against each other at the next games. He pays fair odds, less a 10% cut. One bet per games.${t.bet ? `\nYou have ${t.bet.stake} on ${houseDef(t.bet.on).name}.` : ''}`)}>The book${t.bet ? ` &middot; ${t.bet.stake} down` : ''}</button>
       <button data-act="tdice"${tip(`Three dice each. The higher throw wins the stake, and you lose a tie. ${diceLeft()} of ${DICE_THROWS} throws left this week.`)}>Dice &middot; ${diceLeft()}</button>
@@ -2160,7 +2169,7 @@ function viewRivals() {
     const card = today.filter(b => b.houseId === H.id);
     const form = (H.form || []).map(r => `<i class="${r === 'W' ? 'w' : 'l'}">${r}</i>`).join('') || '<span class="dim">no word yet</span>';
     const deal = (kind, label, what) => { const why = dealBlock(H, kind), cost = dealCost(kind), armed = ui.dealArm === H.id + ':' + kind; return `<button class="${armed ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="${kind}" ${why ? 'disabled' : ''}${tip(why ? `${what}\n${why}` : what)}>${armed ? 'Sure?' : label}${cost && !armed ? ` &mdash; ${cost}` : ''}</button>`; };
-    const said = ui.dealMsg && ui.dealMsg.hid === H.id && ui.dealMsg.day === G.day ? `<div class="dealmsg ${ui.dealMsg.ok ? 'good' : 'bad'}">${ui.dealMsg.text}</div>` : '';
+    const dm = saidThisWeek('dealMsg'), said = dm && dm.hid === H.id ? `<div class="dealmsg ${dm.ok ? 'good' : 'bad'}">${dm.text}</div>` : '';
     const deals = `<div class="deals"><span class="lbl"${tip('You may deal with each house once between one games and the next.')}>Dealings</span>
         ${deal('spar', 'Train against them', `A week in their yard for every fit man you have at home: about a week and a half of training in ${STAT_NAMES[sparStat(H)].toLowerCase()}, which is what this house does best, and some fatigue. Only a house you have no real quarrel with (a feud under ${SPAR_FEUD}) will have you.`)}
         ${deal('gift', 'Send a gift', 'Wine and hounds for their lanista: the feud eases by 20.')}
@@ -2185,7 +2194,7 @@ function viewRivals() {
   // a house takes one line of the table, a visiting house is a chip, and the word from the other schools has what lines
   // are left (four, fewer as the visitors' chips take a row or two, or the tavern has something to say).
   const vis = (G.visitors || []).length, news = (G.rivalMoves || []).map(x => ({ d: x.d + 0.5, x })).concat((G.rivalNews || []).map(x => ({ d: x.d, x }))).sort((a, b) => b.d - a.d)
-    .slice(0, Math.max(0, 4 - (vis > 3 ? 3 : vis > 2 ? 2 : vis ? 1 : 0) - (ui.tavMsg && ui.tavMsg.day === G.day ? 2 : 0)));
+    .slice(0, Math.max(0, 4 - (vis > 3 ? 3 : vis > 2 ? 2 : vis ? 1 : 0) - (saidThisWeek('tavMsg') ? 2 : 0)));
   return `<div class="fill even">
     <div><div class="schoolbar phead"><h2${tip('Renown, and the feud with each house.\nKilling a house\'s men, or losing yours to them, deepens the feud. At the mark on the red bar (40) their champion calls you out; answer it and the feud cools, whoever wins.')}>Standing</h2><div class="tally">
         <span class="${mine === 0 ? 'gold' : ''}"><b class="num">${ordinal(mine + 1)}</b> of ${rows.length}</span>
@@ -2350,9 +2359,7 @@ function afterLoad() {
   modalQueue.length = 0; paintModal();
   ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.confirmSlot = null; ui.saveMsg = ''; ui.tab = 'ludus';
   render();
-  showReports();
-  if (G.pendingEvent) showEvent();
-  checkEnd();
+  showWhatCame();
 }
 // A destructive button must be pressed twice; the first press only relabels it.
 function confirmSlot(key) {
@@ -2404,7 +2411,7 @@ function storyBlock(g) {
   const vows = [];
   if (g.wish) vows.push(`<div class="svow bad"${tip('vow')}><small>${g.wish.type === 'avenge' ? 'Sworn to kill' : 'Wants again'}</small><b>${g.wish.name}</b>${g.wish.for ? `<span>for ${g.wish.for}</span>` : ''}</div>`);
   if (g.promise) { const left = Math.max(0, g.promise.at - g.wins); vows.push(`<div class="svow gold"${tip('promise')}><small>Promised his freedom</small><b>${left ? plural(left, 'more victory', 'more victories') : 'it is owed him now'}</b>${bar('prog', Math.max(0, 3 - left), 3)}</div>`); }
-  if (!g.promise && !g.away && g.wins >= 8) vows.push(`<div class="svow gold"${tip('free')}><small>Has earned</small><b>the wooden sword</b><span>on his Orders page</span></div>`);
+  if (!g.promise && !g.away && canFree(g)) vows.push(`<div class="svow gold"${tip('free')}><small>Has earned</small><b>the wooden sword</b><span>on his Orders page</span></div>`);
   // his history, newest first: the last eight unless more are asked for, or fewer when they are long ones, so that the
   // page is read without scrolling. They stand two abreast, at about thirty-six letters to a line, and a row is as tall
   // as the longer of its two: fifteen lines of rows is what the page holds.
@@ -2945,9 +2952,14 @@ function startPractice(id, foeId) {
   const a = whole(g), b = whole(o || g);
   if (!o) { b.id = -1; b.name = 'His partner'; b.face = (g.face !== undefined ? g.face : g.id) + 13; }      // (his own likeness, with another man's face)
   const B = createBattle([a], [b], { hands: true, blunt: true, mercy: [0, 0], tier: 0, names: ['Practice', 'Blunted swords'] });
+  openArena(B, { practice: g.id, foe: o ? o.id : 0 }, `<span style="color:${TEAM_COL[0]}">${g.name}</span> <span class="dim">against</span> <span style="color:#6fa4e6">${o ? o.name : 'his partner'}</span> &middot; <span class="dim">practice, with blunted swords</span>`);
+}
+// The arena is opened on a fight that has been made. (more: what the screen keeps of this fight besides the fight
+// itself, as whose bout it is and what is staked on it; head: the line over the sand that says who meets whom.)
+function openArena(B, more, head) {
   fightBegin(B);
-  fight = { practice: g.id, foe: o ? o.id : 0, bout: null, B, speed: fightSpeed(B), wager: 0, pay: 0, last: 0, raf: 0, keys: {} };
-  $('#arenaHead').innerHTML = `<span style="color:${TEAM_COL[0]}">${g.name}</span> <span class="dim">against</span> <span style="color:#6fa4e6">${o ? o.name : 'his partner'}</span> &middot; <span class="dim">practice, with blunted swords</span>`;
+  fight = Object.assign({ bout: null, B, speed: fightSpeed(B), wager: 0, pay: 0, last: 0, raf: 0, keys: {} }, more);
+  $('#arenaHead').innerHTML = head;
   $('#arena').hidden = false;
   paintSpeed(); paintOrders(); paintHand(); fitArena();
   drawBattle($('#arenaCanvas').getContext('2d'), B);
@@ -2966,13 +2978,7 @@ function startFight(boutId, tourneyBout) {
   const side = b.houseId ? houseDef(b.houseId) : b.visitId ? visitorOf(b.visitId) : null;      // whose colours the other side wears
   const B = createBattle(picks, boutEnemies(b), { hands: !ui.watch, death: b.death, mercy: [mercyBonus(), 0], tier: b.final ? 4 : tier(), names: ['Your ludus', b.hunt ? 'The beasts' : b.house], hunt: !!b.hunt,
     foeCol: side && side.col, foeColD: side && side.colD });
-  fightBegin(B);
-  fight = { bout: b, B, speed: fightSpeed(B), wager, pay: odds.pay, wkind: (ui.wkind || {})[b.id] || 'win', last: 0, raf: 0, keys: {} };
-  $('#arenaHead').innerHTML = `<span style="color:${TEAM_COL[0]}">Your ludus</span> <span class="dim">vs</span> <span style="color:${side ? side.col : '#6fa4e6'}">${b.house}</span>${b.death ? ' &middot; <span class="death">to the death</span>' : ''}`;
-  $('#arena').hidden = false;
-  paintSpeed(); paintOrders(); paintHand(); fitArena();
-  drawBattle($('#arenaCanvas').getContext('2d'), B);
-  fight.raf = requestAnimationFrame(fightLoop);
+  openArena(B, { bout: b, wager, pay: odds.pay, wkind: (ui.wkind || {})[b.id] || 'win' }, `<span style="color:${TEAM_COL[0]}">Your ludus</span> <span class="dim">vs</span> <span style="color:${side ? side.col : '#6fa4e6'}">${b.house}</span>${b.death ? ' &middot; <span class="death">to the death</span>' : ''}`);
 }
 // A fight out in the province: every fit man you have, against whatever was waiting (wilds.js sets it up). A trial
 // (F.trial) is one man's: the one who was named for it (F.solo), with blunted swords, so that nobody dies of it.
@@ -2984,13 +2990,7 @@ function startWildFight() {
   if (fightTold(['wild'])) return;
   for (const e of F.foes) if (!e.name) e.name = e.beast ? 'The great beast' : 'Their leader';      // nobody goes into a fight without a name to be called by
   const B = createBattle(picks, F.foes, { hands: !ui.watch, wild: F.backdrop, hunt: !F.trial, blunt: !!F.trial, mercy: [mercyBonus(), 0], names: ['Your school', F.title] });
-  fightBegin(B);
-  fight = { wild: true, bout: null, B, speed: fightSpeed(B), wager: 0, pay: 0, last: 0, raf: 0, keys: {} };
-  $('#arenaHead').innerHTML = `<span style="color:${TEAM_COL[0]}">Your school</span> <span class="dim">against</span> <span style="color:#6fa4e6">${F.title}</span>`;
-  $('#arena').hidden = false;
-  paintSpeed(); paintOrders(); paintHand(); fitArena();
-  drawBattle($('#arenaCanvas').getContext('2d'), B);
-  fight.raf = requestAnimationFrame(fightLoop);
+  openArena(B, { wild: true }, `<span style="color:${TEAM_COL[0]}">Your school</span> <span class="dim">against</span> <span style="color:#6fa4e6">${F.title}</span>`);
 }
 // The east gate of the village: the way out to the province.
 // Walking up to the fountain when somebody is waiting there: they say what they want.
@@ -3432,9 +3432,7 @@ const ACTIONS = {
     ui.confirmSkip = false;
     endDay(); ui.turnAt = performance.now(); render();      // (the night goes over the pictures: see dayTurn in yard.js)
     SFX.ui(G.ruin ? 'thud' : isGamesDay() ? 'herald' : 'day');
-    showReports();
-    if (G.pendingEvent) showEvent();
-    checkEnd();
+    showWhatCame();
   },
   forceend() { closeModal(); ui.confirmSkip = true; ACTIONS.endday(); },
   evopt(v) {
@@ -3499,7 +3497,7 @@ const ACTIONS = {
   tnight() {
     if (ui.dealArm !== 'night') { ui.dealArm = 'night'; SFX.ui('warn'); render(); return; }
     ui.dealArm = null;
-    const r = tavernNight(); ui.tavMsg = { day: G.day, ok: r.ok && r.kind !== 'brawl', text: r.text };
+    const r = tavernNight(); weekSaid('tavMsg', { ok: r.ok && r.kind !== 'brawl', text: r.text });
     SFX.ui(r.ok ? 'chime' : 'thud'); save(); render();
   },
   hdeal(v, w) {
@@ -3508,7 +3506,7 @@ const ACTIONS = {
     if (kind !== 'gift' && ui.dealArm !== key) { ui.dealArm = key; SFX.ui('warn'); render(); return; }
     ui.dealArm = null;
     const r = houseDeal(H, kind, id ? +id : 0);
-    ui.dealMsg = { hid: v, week: G.day, ok: r.ok, text: r.text };
+    weekSaid('dealMsg', { hid: v, ok: r.ok, text: r.text });
     SFX.ui(r.ok ? (kind === 'buy' ? 'coin' : 'chime') : 'thud');
     save(); render();
   },
@@ -3571,34 +3569,19 @@ const ACTIONS = {
   fplango() { const B = fight && !fight.finished ? fight.B : null; if (!B || !B.planning) return; B.planning = false; SFX.play('horn'); paintOrders(); },
   equip(v, w) { const g = byId(v); if (g && equip(g, w)) { save(); render(); } },
   unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { save(); render(); } },
-  sell(v) {
-    const g = byId(v); if (!g) return;
-    const p = sellPrice(g);
-    G.denarii += p; G.roster = G.roster.filter(x => x !== g); departed(g, 'sold'); dealerMove(1);
-    log(`${g.name} is sold for ${p} denarii.`);
-    save(); render();
-  },
+  // (What each of these does to the school is a rule, and is in sim.js: here are only the sounds and the screen.)
+  sell(v) { const g = byId(v); if (!g) return; sellMan(g); save(); render(); },
   free(v) {
-    const g = byId(v); if (!g || g.wins < 8) return;
-    const gain = 40 + g.wins * 5;
-    G.roster = G.roster.filter(x => x !== g); departed(g, 'freed');
-    G.fame += gain;
-    G.roster.forEach(x => { x.morale = clamp(x.morale + 20, 0, 100); });
+    const g = byId(v); if (!g || !canFree(g)) return;
+    const gain = freeMan(g);
     log(`${g.name} is given the wooden sword and walks free. The city talks of little else. +${gain} fame.`, 'gold');
     save(); render();
     showModal(`<h2>The wooden sword</h2><p><b>${g.name}</b> takes the rudis from your hand and walks out through the gate a free man. Every fighter in the yard watches him go, and trains harder for it.</p><p>Fame <b class="num">+${gain}</b>. Morale rises across the ludus.</p>${okBtn()}`);
   },
-  buy(v) {
-    const g = G.market.find(m => m.id === +v);
-    if (!g || G.denarii < g.price || G.roster.length >= capacity()) return;
-    G.denarii -= g.price; addStory(g, `Bought at market for ${g.price} denarii.`); delete g.price; delete g.tried; delete g.levy; dealerMove(2);
-    G.market = G.market.filter(m => m !== g); G.roster.push(welcome(g));
-    log(`${g.name} the ${CLASSES[g.cls].name} is bought at market.`);
-    ui.sel = g.id; save(); render();
-  },
-  mhaggle(v) { const m = G.market.find(x => x.id === +v), r = haggle(m); if (r) { ui.mktMsg = { id: +v, week: G.day, ok: r.ok, text: r.text }; SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); } },
+  buy(v) { const g = G.market.find(m => m.id === +v); if (!buyMan(g)) return; ui.sel = g.id; save(); render(); },
+  mhaggle(v) { const m = G.market.find(x => x.id === +v), r = haggle(m); if (r) { weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); } },
   mhold(v) { if (holdMan(G.market.find(x => x.id === +v))) { SFX.ui('coin'); save(); render(); } },
-  mtry(v) { const r = tryMan(G.market.find(x => x.id === +v)); if (r) { ui.mktMsg = { id: +v, week: G.day, ok: r.ok, text: r.text }; SFX.ui('thud'); save(); render(); } },
+  mtry(v) { const r = tryMan(G.market.find(x => x.id === +v)); if (r) { weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui('thud'); save(); render(); } },
   morder(v) { if (orderMan(v)) { SFX.ui('coin'); save(); render(); } },
   mbid(v) {                                    // one bid, and it cannot be taken back: asked twice
     if (ui.bidArm !== +v) { ui.bidArm = +v; SFX.ui('warn'); render(); return; }
@@ -3615,14 +3598,7 @@ const ACTIONS = {
     ui.sellArm = null; SFX.ui('coin'); ACTIONS.sell(v);
   },
   school() { ui.school = !ui.school; render(); },
-  build(v) {
-    const l = G.fac[v] || 0;
-    if (l >= facMax(v) || G.denarii < FAC_COST[l] || facNeed(v)) return;
-    G.denarii -= FAC_COST[l]; G.fac[v] = l + 1; if (v === 'stables') SFX.ui('gate'); else if (v === 'eagle') SFX.ui('discover');
-    (G.works = G.works || {})[v] = G.day;      // it stands in scaffolding until the day is ended (worksTick in yard.js)
-    log(`${FACILITIES[v].name} improved to level ${G.fac[v]}.`, 'gold');
-    save(); render();
-  },
+  build(v) { if (!buildUp(v)) return; if (v === 'stables') SFX.ui('gate'); else if (v === 'eagle') SFX.ui('discover'); save(); render(); },
   ration(v) { G.ration = +v; save(); render(); },
   regimen(v) { G.regimen = clamp(+v, 0, REGIMENS.length - 1); log(`The men are now worked on a ${REGIMENS[G.regimen].name.toLowerCase()} regimen.`); save(); render(); },
   pick(v, w) {
@@ -3655,24 +3631,14 @@ const ACTIONS = {
   wkind(v, w) { (ui.wkind = ui.wkind || {})[v] = w; render(); },
   stakes(v) { if (ui.stakeArm !== +v) { ui.stakeArm = +v; render(); return; } ui.stakeArm = null; if (raiseStakes(v)) { SFX.ui('gate'); save(); } render(); },
   fight(v) { startFight(v); },
-  hire(v) {
-    const h = G.hires.find(x => x.id === +v);
-    if (!h || G.denarii < h.fee) return;
-    G.denarii -= h.fee;
-    G.staff[h.role] = { name: h.name, skill: h.skill, wage: h.wage, since: G.day };
-    G.hires = G.hires.filter(x => x !== h);
-    log(`${h.name} is taken on as ${STAFF_ROLES[h.role].name.toLowerCase()}.`);
-    save(); render();
-  },
+  hire(v) { if (hireStaff(G.hires.find(x => x.id === +v))) { save(); render(); } },
   raise(v) { if (raiseStaff(v)) { SFX.ui('coin'); save(); render(); } },
   seek(v) { if (seekStaff(v)) { SFX.ui('coin'); save(); render(); } },
   fire(v) {
-    const s = G.staff[v]; if (!s) return;
+    if (!G.staff[v]) return;
     if (ui.fireArm !== v) { ui.fireArm = v; render(); return; }      // asked twice: his fee does not come back
     ui.fireArm = null;
-    delete G.staff[v];
-    log(`${s.name} the ${STAFF_ROLES[v].name.toLowerCase()} is dismissed.`);
-    save(); render();
+    dismissStaff(v); save(); render();
   },
   // A petition spends favour, so it is asked twice.
   petition(v, w) {
@@ -3680,17 +3646,11 @@ const ACTIONS = {
     if (ui.petArm !== key) { ui.petArm = key; SFX.ui('warn'); render(); return; }
     ui.petArm = null;
     const r = petition(v, w);
-    ui.petMsg = { k: v, week: G.day, ok: r.ok, text: r.text };
+    weekSaid('petMsg', { k: v, ok: r.ok, text: r.text });
     SFX.ui(r.ok ? 'chime' : 'thud'); save(); render();
   },
   tithe() { if (payTithe()) { SFX.ui('coin'); save(); render(); } },
-  gift(v) {
-    const c = giftCost(v);
-    if (G.denarii < c || G.patrons[v] >= 100) return;
-    G.denarii -= c; G.gifts[v]++; favor(v, 10);
-    log(`A gift worth ${c} denarii is sent to ${PATRONS[v].name}.`);
-    save(); render();
-  },
+  gift(v) { if (sendGift(v)) { save(); render(); } },
   perk(v) {
     const g = byId(v); if (!g || g.perkPending <= 0) return;
     perkOffer(g); save(); ui.perkArm = null;
@@ -3719,9 +3679,7 @@ const ACTIONS = {
     ui.turnAt = performance.now();
     render();
     SFX.ui(G.ruin ? 'thud' : isGamesDay() ? 'herald' : 'day');
-    showReports();
-    if (G.pendingEvent) showEvent();
-    checkEnd();
+    showWhatCame();
   },
   tpick(v) { ui.tpick = +v; render(); },
   tenter() { if (enterTourney(ui.tpick)) { ui.tpick = null; render(); } },
@@ -3739,7 +3697,7 @@ const ACTIONS = {
   },
   helptab(v) { ui.helpTab = v; if (modalQueue.length) { modalQueue[0] = helpModal(); paintModal(); } },
   toldpage(v) { ui.toldPage = (ui.toldPage || 0) + Number(v); if (modalQueue.length) { modalQueue[0] = toldModal(); paintModal(); } },
-  helptut() { closeModal(); if (G.field) { tutorState().hints = true; tutorState().seen = {}; save(); render(); } else ACTIONS.tuton(); },
+  helptut() { if (fight && !fight.finished) return; closeModal(); if (G.field) { tutorState().hints = true; tutorState().seen = {}; save(); render(); } else ACTIONS.tuton(); },
   slotload(v) { if (!titleFresh()) save(); if (loadSlot(+v)) afterLoad(); else refreshSaves('That campaign could not be opened. It has been left as it was.', true); },
   slotcopy(v) {
     if (slotInfo(+v) && !confirmSlot('copy' + v)) return;
@@ -3794,9 +3752,9 @@ const ACTIONS = {
   tutstart() { tourBegin(); save(); closeModal(); render(); },
   tuton() { tourBegin(); save(); render(); },
   tutnext() { G.tut.step++; save(); render(); },
-  fhintok(v) { tutorState().seen[v] = true; save(); if (fight) fight.tipSig = null; paintFightTip(); },
+  fhintok(v) { tutorState().seen[v] = true; keepGame(); if (fight) fight.tipSig = null; paintFightTip(); },
   tutback() { let i = G.tut.step - 1; while (i > 0 && TUTORIAL[i].until) i--; G.tut.step = Math.max(0, i); save(); render(); },
-  tutoff() { G.tut.on = false; G.tut.hints = false; save(); renderTutor(); if (fight) { fight.tipSig = null; paintFightTip(); } },
+  tutoff() { G.tut.on = false; G.tut.hints = false; keepGame(); renderTutor(); if (fight) { fight.tipSig = null; paintFightTip(); } },
   hintok(v) { tutorState().seen[v] = true; save(); renderTutor(); },
   fightgo() { closeModal(); const f = ui.heldFight; ui.heldFight = null; if (!f) return; if (f[0] === 'wild') startWildFight(); else if (f[0] === 'practice') startPractice(f[1], f[2]); else startFight(f[0], f[1]); },
   // a practice bout as this man (v), against the man chosen for it on his Orders page
@@ -3883,7 +3841,7 @@ const ACTIONS = {
     finishFight();
   },
   pause() { if (fight && !fight.finished && !fight.B.over) { fight.paused = !fight.paused; handsOff(); paintSpeed(); } },
-  leavearena() { SFX.stop(); SFX.music(G.field ? 'wild' : 'ludus'); $('#arena').hidden = true; fight = null; closeModal(); nextEvent(); render(); showReports(); if (G.pendingEvent) showEvent(); checkEnd(); },
+  leavearena() { SFX.stop(); SFX.music(G.field ? 'wild' : 'ludus'); $('#arena').hidden = true; fight = null; closeModal(); nextEvent(); render(); showWhatCame(); },
   wildclick(v, w, el, e) { provClick(el, e); },
   quests() { if (modalQueue.length) { if (modalQueue[0].startsWith('<div class="quests">')) closeModal(); return; } ui.dropArm = null; SFX.ui('scroll'); showModal(questsModal()); },
   questdrop(v) { if (ui.dropArm !== +v) { ui.dropArm = +v; SFX.ui('warn'); } else { ui.dropArm = null; if (errandDrop(+v)) { SFX.ui('thud'); save(); render(); } } if (modalQueue.length && modalQueue[0].startsWith('<div class="quests">')) { modalQueue[0] = questsModal(); paintModal(); } },
@@ -3905,7 +3863,7 @@ const ACTIONS = {
   landuse() {
     if (!G.field || G.pendingEvent) return;
     const n = landmarkHere(), st = n && landUseState(n); if (!st || st.why) return;
-    const day = !!st.u.day; if (day) { prov.big = false; prov.night = performance.now(); }
+    const day = !!st.u.week; if (day) { prov.big = false; prov.night = performance.now(); }
     const out = landUseRun(n); if (!out) return;
     if (prov.scene) prov.scene.look = '';
     if (G.field) G.field.note = { day: G.day, ok: true, text: `<b>${n}.</b> ${out}` };

@@ -6,6 +6,7 @@ const ctx = { console, Math, RUNS, SKILL, localStorage: { getItem: () => null, s
 vm.createContext(ctx);
 const src = require('./rules').rulesSource(null, root);
 vm.runInContext(src + `
+slot = 0;      // (a campaign played here is kept nowhere: the game writes itself out whole after every action, and nobody would read it)
 const good = SKILL === 'good';
 const WAGERS = [500, 250, 100, 50, 25];
 const R_debt = { n: 0 };

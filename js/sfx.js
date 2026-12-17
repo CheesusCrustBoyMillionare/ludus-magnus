@@ -518,8 +518,12 @@ const SFX = (() => {
     conduct();
   }
 
+  // (A sound asked for by a name there is none of was silence, and nothing said so. It is said, once for each name.)
+  const unknown = {};
   function run(set, name, v, pan, kind) {
-    if (!ctx || muted || !set[name] || voices > 48) return;
+    if (!name) return;
+    if (!set[name]) { if (!unknown[name]) { unknown[name] = true; console.warn('there is no sound called ' + name); } return; }
+    if (!ctx || muted || voices > 48) return;
     const now = ctx.currentTime;
     if (now - (last[name] || -1) < 0.03) return;         // at four times speed, the same sound twice in a frame is only louder
     last[name] = now;

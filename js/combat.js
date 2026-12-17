@@ -106,6 +106,32 @@ function makeFighter(g, team, i, n, fld) {
     backT: 0, flankT: 0, flourish: 0, shieldHits: 0, noHelm: false,
     // only for the man the player fights as: a step aside (how long he is still going, how long a blow still misses him, how long until he has another in him), and the man he has been told to face
     sideT: 0, safeT: 0, sideCd: 0, lock: null,
+    // ---- All that follows is first given a value somewhere else, in the middle of a fight. It is named here as well so
+    // that every man is made with everything he will ever have: this is the one place that says what a fighter is, and
+    // the engine keeps men of one make together (a man given something new in mid-fight was a make of his own, and
+    // every step of the fight was the slower for it). Each is nothing, or no, until it is set.
+    // the blow he is making (startMove, sendBlow): how long it was to be, whose dome has met it and how squarely, whether
+    // the player has been asked for his answer to it, how far it is turned off its way, how far gathered into a heavy one,
+    // which of his blows it is, how long he has waited to send it and which way it is sent, how much longer an overhead
+    // one took; and how far a blow of his turned on a dome threw him off
+    t0: 0, domed: null, domeK: 0, asked: false, bend: 0, heft: 0, swingK: null, aimHeld: 0, aimK: null, slowBy: 0, thrownOff: 0,
+    // his abilities (abilities.js): the blows of one still to come, the man it is meant for, the one he used last, the
+    // line of the fight that named it, where the whole of him goes while it lasts, and what has been made ready against him
+    combo: null, castAt: null, lastCast: null, ablEntry: null, pose: null, answer: null, paidSaid: false,
+    // how his end is shown: when it is to be, that it has been, and that he is being killed now
+    revealAt: 0, revealed: false, killing: false,
+    // what has been said of him once, so that it is not said again
+    coverSaid: false, flankSaid: false, wallSaid: false, shiftSaid: false, shoveSaid: false,
+    // what is counted of him for the telling afterwards
+    aims: null, setUp: 0, paid: 0, answers: 0, broken: 0, shifts: 0, backHits: 0, slams: 0, sides: 0, turned: 0, broke: 0, heavies: 0, swings: 0, shoved: 0, shoves: 0,
+    // the man the player fights as: how long his ability is held back, his shove (how long until the next, of how long),
+    // his step aside (of how long a rest, and which way he went), how long his arm is seen to snap back; and for any
+    // man, which way he is going along a wall and how long since his last footfall was heard
+    holdT: 0, shoveCd: 0, shoveOf: 0, sideOf: 0, sideX: 0, sideY: 0, snapT: 0, wallDir: 0, stepT: 0,
+    // for the picture only: the pose he is carried through from frame to frame (fightPoses); the health his gauge still
+    // shows, and how long it holds there; when the ring at his feet was whole again. (The two left as undefined are
+    // told from a number by that: they are not yet anything.)
+    an: null, hudHp: undefined, hudHold: 0, ringT: undefined,
   };
 }
 
@@ -382,6 +408,12 @@ function wardFx(B, a, d, k) {
 }
 
 // o: {mult, unblockable, pierce, bleed, stun, kb, nocrit, nodge, crit, ham, ability}
+// The figures of a plain blow, which the fight goes by (resolveAttack) and the card reads out to the player (blowRate):
+// what a wounded arm leaves of his blow; what is left of a shield against a man who strikes under it; what of a blow
+// comes through a shield, and what of the armour counts then; how much of his dodging and of his pace a hamstrung man
+// keeps; and how likely a blow is to be a telling one.
+const ARM_WOUND = 0.8, UNDER_SHIELD = 0.67, BLOCK_LETS = 0.25, BLOCK_ARMOR = 0.5, HAMSTRUNG_DODGE = 0.5, HAMSTRUNG_PACE = 0.6;
+const critOdds = (a, d) => Math.max(0.01, a.crit - d.critRes);
 function resolveAttack(B, a, d, o) {
   o = o || {};
   const ab = a.buff || {}, db = d.buff || {};
@@ -403,7 +435,7 @@ function resolveAttack(B, a, d, o) {
   const walled = !d.g.beast && backToWall(B, d, a);
   if (walled) { d.backHits = (d.backHits || 0) + 1; if (!d.wallSaid) { d.wallSaid = true; fxText(B, d, 'no room', '#e8d7a0'); feed(B, `${d.g.beast ? 'The ' + d.c.name.toLowerCase() : d.g.name} has ${d.g.beast ? 'its' : 'his'} back to the wall`, a.team, 'note'); } }
   const past = a === B.me && a.asked && !domed && !o.ability;      // (the player's blow was held for this man's answer, and has come in past his dome)
-  const dodge = (o.nodge || domed || d.snare > 0 || d.stun > 0) ? 0 : (d.dodge + (db.dodge || 0)) * own * (d.hamstrung ? 0.5 : 1) * wary * (flank ? 0.6 : 1) * (walled ? WALL_DODGE : 1) * (past ? PAST_DODGE : 1);
+  const dodge = (o.nodge || domed || d.snare > 0 || d.stun > 0) ? 0 : (d.dodge + (db.dodge || 0)) * own * (d.hamstrung ? HAMSTRUNG_DODGE : 1) * wary * (flank ? 0.6 : 1) * (walled ? WALL_DODGE : 1) * (past ? PAST_DODGE : 1);
   if (Math.random() < dodge) {
     chargeUp(d, 5);
     d.kx = a.facing * 40; d.thrown = null;
@@ -414,7 +446,7 @@ function resolveAttack(B, a, d, o) {
     tryRiposte(B, d);
     return 'dodge';
   }
-  let dmg = a.dmg * (a.armWound ? 0.8 : 1) * (0.8 + Math.random() * 0.4) * (o.mult || 1);
+  let dmg = a.dmg * (a.armWound ? ARM_WOUND : 1) * (0.8 + Math.random() * 0.4) * (o.mult || 1);
   dmg *= styleEdge(a.style, d.style);                 // strength beats agility beats skill beats strength
   dmg *= (1 + (ab.dmg || 0)) * (a.weakT > 0 ? 1 - a.weakAmt : 1) * (1 - (db.dr || 0)) * (1 - (d.resist || 0));
   if (a.riposte) { dmg *= 1.15; a.riposte = false; }
@@ -425,7 +457,7 @@ function resolveAttack(B, a, d, o) {
   if (a.g.traits.includes('finisher') && d.hp < d.maxHp / 3) dmg *= 1.25;
   if (a.g.traits.includes('lionheart') && a.hp < a.maxHp * 0.35) dmg *= 1.2;
   if (d.g.beast && a.g.traits.includes('beastslayer')) dmg *= 1.2;
-  const crit = !o.nocrit && (o.crit || Math.random() < Math.max(0.01, a.crit - d.critRes));
+  const crit = !o.nocrit && (o.crit || Math.random() < critOdds(a, d));
   if (crit) dmg *= a.critMult;
   let blocked = false;
   if (domed) {      // it comes in through the dome: turned for certain, and the striker thrown off it, the longer for a wider dome (turnOff)
@@ -440,8 +472,8 @@ function resolveAttack(B, a, d, o) {
     B.exc += (0.025 + 0.03 * k) * d.show;
     return 'block';
   }
-  if (!o.unblockable && d.snare <= 0 && Math.random() < (d.block + (db.block || 0)) * own * wary * (flank ? 0.3 : 1) * (a.g.traits.includes('undershield') ? 0.67 : 1) * (o.aim && o.aim.under ? o.aim.under : 1)) { blocked = true; dmg *= 0.25; }
-  const armor = o.pierce ? 0 : d.armor * (blocked ? 0.5 : 1);
+  if (!o.unblockable && d.snare <= 0 && Math.random() < (d.block + (db.block || 0)) * own * wary * (flank ? 0.3 : 1) * (a.g.traits.includes('undershield') ? UNDER_SHIELD : 1) * (o.aim && o.aim.under ? o.aim.under : 1)) { blocked = true; dmg *= BLOCK_LETS; }
+  const armor = o.pierce ? 0 : d.armor * (blocked ? BLOCK_ARMOR : 1);
   dmg = Math.max(1, Math.round(dmg - armor));
   d.hp -= dmg;
   a.dmgDealt += dmg; d.dmgTaken += dmg; if (dmg > a.best) a.best = dmg;
@@ -638,9 +670,9 @@ function asStance(f, T) {
 // armour, the edge of style and the telling blow. (Abilities, feints, the wall and a man at his back are left out of it.)
 function blowRate(a, A, d, D) {
   const hit = clamp(a.acc, 0, 1) * (1 - clamp(D.dodge, 0, 0.95));
-  const raw = A.dmg * (a.armWound ? 0.8 : 1) * styleEdge(a.style, d.style) * (1 - (d.resist || 0));
-  const pc = clamp(Math.max(0.01, a.crit - d.critRes), 0, 1), pb = clamp(D.block * (a.g.traits.includes('undershield') ? 0.67 : 1), 0, 1);
-  const land = (m, blk) => Math.max(1, raw * m * (blk ? 0.25 : 1) - d.armor * (blk ? 0.5 : 1));
+  const raw = A.dmg * (a.armWound ? ARM_WOUND : 1) * styleEdge(a.style, d.style) * (1 - (d.resist || 0));
+  const pc = clamp(critOdds(a, d), 0, 1), pb = clamp(D.block * (a.g.traits.includes('undershield') ? UNDER_SHIELD : 1), 0, 1);
+  const land = (m, blk) => Math.max(1, raw * m * (blk ? BLOCK_LETS : 1) - d.armor * (blk ? BLOCK_ARMOR : 1));
   const avg = (1 - pc) * ((1 - pb) * land(1, false) + pb * land(1, true)) + pc * ((1 - pb) * land(a.critMult, false) + pb * land(a.critMult, true));
   return hit * avg / Math.max(0.2, A.atkTime);
 }
@@ -669,7 +701,7 @@ function planAdvice(B, f) {
 }
 
 function walkBy(f, ux, uy, mult, dt) {
-  const sp = f.speed * mult * (f.snare > 0 ? 0.3 : 1) * (f.hamstrung ? 0.6 : 1);
+  const sp = f.speed * mult * (f.snare > 0 ? 0.3 : 1) * (f.hamstrung ? HAMSTRUNG_PACE : 1);
   f.x += ux * sp * dt; f.y += uy * sp * dt * 0.8;
   f.walk += dt * 8; f.moving = true;
 }
@@ -895,7 +927,14 @@ function stepMoment(B, dt) {
   B.moment = null; B.momentWas = M;
   return false;
 }
-// The blow he was in the middle of making is given up for his answer.
+// A feint: a false start that costs little, and leaves a man who believes it open to the true blow. The better the
+// other man's skill, the likelier he is to read it for what it is.
+function feintAt(B, f, t) {
+  f.feinted = true; f.cd = f.atkTime * 0.3; f.atkAnim = 0.6; f.feintT = f.feint0 = f.cd;
+  if (Math.random() < clamp(0.25 + t.g.stats.skl * 0.022, 0, 0.8)) fxText(B, t, 'reads it', '#cfc6b4');
+  else { t.open = FEINT_OPEN + f.atkTime * GATHER; fxText(B, f, 'feint', '#e8d7a0'); }
+}
+// The blow he was in the middle of making is given up: for his answer, or for a step aside.
 function giveUp(B, f) { if (f.state !== 'windup') return; f.state = 'ready'; f.move = null; f.cd = 0; f.heft = 0; f.swingN = ((f.swingN | 0) + 1) & 1; f.broke = (f.broke || 0) + 1; B.inp.hitT = 0; f.snapT = 0.1; }
 // His answer: the right button held and the mouse flicked that way (in degrees, as ways are counted: main.js).
 function handWard(B, way) {
@@ -1097,7 +1136,7 @@ function handAct(B, f, dt) {
   if (f.combo) { comboStep(B, f, dt); return; }
   if (f.sideT > 0) {                          // in the middle of a step aside: he goes, and nothing else
     f.sideT -= dt;
-    const sp = f.speed * STEP_PACE * (f.hamstrung ? 0.6 : 1);
+    const sp = f.speed * STEP_PACE * (f.hamstrung ? HAMSTRUNG_PACE : 1);
     f.x += f.sideX * sp * dt; f.y += f.sideY * sp * dt * 0.8; f.walk += dt * 14; f.moving = true;
     return;
   }
@@ -1115,7 +1154,7 @@ function handAct(B, f, dt) {
       else { const ml = Math.hypot(I.mx, I.my); if (ml > 0.01) walkBy(f, I.mx / ml, I.my / ml, WIND_FEET * Math.min(1, ml), dt); }      // (he may still shift his feet under it)
       return;
     }
-    f.state = 'ready'; f.move = null; f.cd = 0; f.heft = 0; f.swingN = ((f.swingN | 0) + 1) & 1; f.broke = (f.broke || 0) + 1; I.hitT = 0; f.snapT = 0.1;      // (and the blow he did not strike is the one he strikes next)
+    giveUp(B, f);      // (and the blow he did not strike is the one he strikes next)
   }
   // an ability: when the word is given, and his charge is full. Until then he holds it.
   if (I.castT > 0 && f.charge >= 100) {
@@ -1140,9 +1179,7 @@ function handAct(B, f, dt) {
   if (f.cd <= 0 && (I.strike || I.hitT > 0)) {
     if (t && dist <= f.reach * 1.2 && !f.feinted && t.open <= 0 && Math.random() < f.feintP) {
       // (his feints are his own, as any man's are: a false start, and the true blow after it while the key is still down)
-      f.feinted = true; f.cd = f.atkTime * 0.3; f.atkAnim = 0.6; f.feintT = f.feint0 = f.cd; I.hitT = Math.max(I.hitT, f.cd + 0.1);
-      if (Math.random() < clamp(0.25 + t.g.stats.skl * 0.022, 0, 0.8)) fxText(B, t, 'reads it', '#cfc6b4');
-      else { t.open = FEINT_OPEN + f.atkTime * GATHER; fxText(B, f, 'feint', '#e8d7a0'); }
+      feintAt(B, f, t); I.hitT = Math.max(I.hitT, f.cd + 0.1);
     } else {
       f.feinted = false; I.hitT = 0; f.swings = (f.swings || 0) + 1;
       startMove(f, 'strike', f.atkTime * HERO_WIND, gathered(f, dt) * HERO_WIND / WIND_UP);
@@ -1300,10 +1337,7 @@ function fighterAct(B, f, dt) {
   } else if (f.cd <= 0) {
     f.flankT = 0;
     if (!f.feinted && t.open <= 0 && Math.random() < f.feintP) {
-      // a feint: a false start that costs little, and leaves a man who believes it open to the true blow
-      f.feinted = true; f.cd = f.atkTime * 0.3; f.atkAnim = 0.6; f.feintT = f.feint0 = f.cd;
-      if (Math.random() < clamp(0.25 + t.g.stats.skl * 0.022, 0, 0.8)) fxText(B, t, 'reads it', '#cfc6b4');
-      else { t.open = FEINT_OPEN + f.atkTime * GATHER; fxText(B, f, 'feint', '#e8d7a0'); }
+      feintAt(B, f, t);
     } else {
       f.feinted = false;
       startMove(f, 'strike', f.atkTime * WIND_UP, t === B.me ? 0 : gathered(f, dt));
@@ -1513,14 +1547,17 @@ function flush(hex, k) {
   const m = q * 0.17, n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   return _flush[key] = 'rgb(' + Math.round(r + (255 - r) * m) + ',' + Math.round(g + (70 - g) * m) + ',' + Math.round(b + (50 - b) * m) + ')';
 }
-const _shades = {};
+// A colour made darker (f under 1) or paler (over 1). Every painter in the game asks this, hundreds of times a frame,
+// and nearly always for something it has asked before: what was answered is kept, by the colour and then by how much,
+// so that asking again builds nothing.
+const _shades = new Map();
 function shade(hex, f) {
-  const k = hex + '|' + f;
-  if (_shades[k]) return _shades[k];
+  let kept = _shades.get(hex); if (kept === undefined) _shades.set(hex, kept = new Map());
+  let c = kept.get(f); if (c !== undefined) return c;
   const n = parseInt(hex.slice(1), 16);
   let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   if (f <= 1) { r *= f; g *= f; b *= f; } else { const t = f - 1; r += (255 - r) * t; g += (255 - g) * t; b += (255 - b) * t; }
-  return (_shades[k] = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')');
+  c = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; kept.set(f, c); return c;
 }
 
 // Where the whole of a man goes when he uses an ability. castAbility (abilities.js) sets f.pose = { k, t, dur, fx, fy }:
@@ -1716,9 +1753,18 @@ function sprShadow(ctx, sh, gy, M) {
 // L: la, lc: how strong the light on his left is, 0 to 1, and its colour as r,g,b; ra, rc: on his right; ta, tc:
 // from above. Whoever draws him works it out (in a fight, drawBattle); with no L he is drawn as he always was.
 // (M: where he is, if whoever asks has found it already: sprGrid.)
+// Whether every dot of the picture is a whole number of the canvas's own dots and lies on them, as in a place, the yard
+// and the map of the town. A run of dots laid one at a time is then the same picture as the run laid as one block; where
+// a dot is a part of one (a fight seen closer, a man going small into a doorway) the edge of each block is smoothed, and
+// the two are not the same.
+function sprWhole(ctx) {
+  if (typeof ctx.getTransform !== 'function') return false;
+  const t = ctx.getTransform();
+  return t.b === 0 && t.c === 0 && t.a > 0 && t.d > 0 && t.a % 1 === 0 && t.d % 1 === 0 && t.e % 1 === 0 && t.f % 1 === 0;
+}
 function sprLight(ctx, L, M) {
   M = M || sprGrid(); if (!M) return;
-  const g = _lg, x0 = M.x0, y0 = M.y0, w = M.w, h = M.h;
+  const g = _lg, x0 = M.x0, y0 = M.y0, w = M.w, h = M.h, whole = sprWhole(ctx);
   // dx: which way the light comes from, across (-1 from the left, 1 from the right) or 0 from above; deep: how far in from the edge (0, or 1 for the pixel behind it)
   // (L.mask, where whoever draws him has kept what has since been painted over him: x, y, w, h, and m, which is 1
   // wherever he is hidden. No light is laid there. A place in the town keeps one for each of its people: places.js.)
@@ -1726,14 +1772,19 @@ function sprLight(ctx, L, M) {
   const edge = (col, a, dx, deep) => {
     if (!(a > 0.03)) return;
     ctx.fillStyle = `rgba(${col},${Math.min(1, a).toFixed(3)})`;
-    for (let y = 0; y < h; y++) for (let x = 0, r = y * w; x < w; x++) {
-      if (!g[r + x]) continue;
-      if (K) { const mx = x0 + x - K.x, my = y0 + y - K.y; if (mx >= 0 && mx < K.w && my >= 0 && my < K.h && K.m[my * K.w + mx]) continue; }
-      let out;
-      if (dx) { const e = x + dx * (deep + 1), m = x + dx; out = (e < 0 || e >= w || !g[r + e]) && (!deep || (m >= 0 && m < w && g[r + m])); }
-      else out = (y - deep - 1 < 0 || !g[r - (deep + 1) * w + x]) && (!deep || g[r - w + x]);
-      if (out) ctx.fillRect(x0 + x, y0 + y, 1, 1);
-    }
+    // whether the dot at x, y of the grid is on that edge of him, with nothing painted over it since
+    const lit = (x, y) => {
+      const r = y * w; if (!g[r + x]) return false;
+      if (K) { const mx = x0 + x - K.x, my = y0 + y - K.y; if (mx >= 0 && mx < K.w && my >= 0 && my < K.h && K.m[my * K.w + mx]) return false; }
+      if (dx) { const e = x + dx * (deep + 1), m = x + dx; return (e < 0 || e >= w || !g[r + e]) && (!deep || (m >= 0 && m < w && !!g[r + m])); }
+      return (y - deep - 1 < 0 || !g[r - (deep + 1) * w + x]) && (!deep || !!g[r - w + x]);
+    };
+    // The lit dots, one at a time; or where the dots are whole, each run of them as one block (down the side of him under a
+    // light from the side, along the top of him under one from above): the same dots in the same colour, in about a quarter
+    // of the blocks, and the light on its people was a fifth of all the blocks of a place of the town.
+    if (!whole) { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lit(x, y)) ctx.fillRect(x0 + x, y0 + y, 1, 1); }
+    else if (dx) for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { if (!lit(x, y)) continue; let e = y + 1; while (e < h && lit(x, e)) e++; ctx.fillRect(x0 + x, y0 + y, 1, e - y); y = e; }
+    else for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!lit(x, y)) continue; let e = x + 1; while (e < w && lit(e, y)) e++; ctx.fillRect(x0 + x, y0 + y, e - x, 1); x = e; }
   };
   const la = L.la || 0, ra = L.ra || 0, DARK = '14,8,22';
   edge(L.lc, la, -1, 0); if (la > 0.3) edge(L.lc, la * 0.4, -1, 1);

@@ -681,6 +681,7 @@ function newGame(dynasty, carried) {
     patrons: { magistrate: 20 + (has('magistrate') ? 20 : 0), guild: 10 + (has('guild') ? 20 : 0), temple: 10 + (has('temple') ? 20 : 0) },
     gifts: { magistrate: 0, guild: 0, temple: 0 },
     dynasty: D, tally: { wins: 0, losses: 0 }, ruin: null, field: null, visitors: [], shuts: [],
+    cal13: 1,      // (its games are counted by the year as it is now: only a save from before that has its count thrown away, in migrate)
   };
   G.arenaBuilt = tier();
   const budget = 2 * lv('blood');
@@ -807,6 +808,78 @@ const dealerWord = n => DEALER_RANKS.find(x => n >= x[0])[1];
 const dealerNext = n => { const up = DEALER_RANKS.slice().reverse().find(x => x[0] > n); return up ? up[0] - n : 0; };
 function dealerMove(d) { G.dealer = Math.max(0, dealer() + d); }
 const sellPrice = g => Math.round(value(g) * (dealer() >= 15 ? 0.6 : 0.5));
+
+// ---- what the lanista does with his own hand ----
+// Each of these is the whole of a rule: it says whether the thing may be done, does it, and writes it in the log. The
+// interface adds only its sounds and its screen (ACTIONS in main.js), so whoever plays the game without a page does
+// what the player does and no less.
+// A man of the school is sold to the dealer, who knows you the better for it. Returns what he paid.
+function sellMan(g) {
+  const p = sellPrice(g);
+  G.denarii += p; G.roster = G.roster.filter(x => x !== g); departed(g, 'sold'); dealerMove(1);
+  log(`${g.name} is sold for ${p} denarii.`);
+  return p;
+}
+// Why a man on the block cannot be bought as things stand ('' if he can).
+function buyBlock(m) {
+  return G.roster.length >= capacity() ? 'No cell free: build more barracks at the Ludus, or sell a man.' : G.denarii < m.price ? `You are ${m.price - G.denarii} denarii short.` : '';
+}
+// A man on the block is bought and comes into the school. Says whether he was.
+function buyMan(g) {
+  if (!g || buyBlock(g)) return false;
+  G.denarii -= g.price; addStory(g, `Bought at market for ${g.price} denarii.`); delete g.price; delete g.tried; delete g.levy; dealerMove(2);
+  G.market = G.market.filter(m => m !== g); G.roster.push(welcome(g));
+  log(`${g.name} the ${CLASSES[g.cls].name} is bought at market.`);
+  return true;
+}
+// The wooden sword. A man who has won this many times may be given it for the asking; one who was promised it has it
+// when the promise falls due, whatever he has won. He leaves for good, the city hears of it, and every man left in
+// the yard is the better for having seen it. Returns the fame of it (whoever gives it says so in the log).
+const FREE_WINS = 8;
+const canFree = g => g.wins >= FREE_WINS;
+const freeFame = g => 40 + g.wins * 5;
+function freeMan(g) {
+  const gain = freeFame(g);
+  G.roster = G.roster.filter(x => x !== g); departed(g, 'freed');
+  G.fame += gain;
+  G.roster.forEach(x => { x.morale = clamp(x.morale + 20, 0, 100); });
+  return gain;
+}
+// What a building must have standing before it can be begun ('' if nothing).
+const facNeed = k => k === 'eagle' && (G.fac.stables || 0) < 1 ? 'Build the stables first: a bird needs a mews.' : '';
+// A building of the school is raised a level. Says whether it was.
+function buildUp(k) {
+  const l = G.fac[k] || 0;
+  if (l >= facMax(k) || G.denarii < FAC_COST[l] || facNeed(k)) return false;
+  G.denarii -= FAC_COST[l]; G.fac[k] = l + 1;
+  (G.works = G.works || {})[k] = G.day;      // it stands in scaffolding until the week is ended (worksTick in yard.js)
+  log(`${FACILITIES[k].name} improved to level ${G.fac[k]}.`, 'gold');
+  return true;
+}
+// One of those looking for a place (G.hires) is taken on, in the place of whoever held the post. Says whether he was.
+function hireStaff(h) {
+  if (!h || G.denarii < h.fee) return false;
+  G.denarii -= h.fee;
+  G.staff[h.role] = { name: h.name, skill: h.skill, wage: h.wage, since: G.day };
+  G.hires = G.hires.filter(x => x !== h);
+  log(`${h.name} is taken on as ${STAFF_ROLES[h.role].name.toLowerCase()}.`);
+  return true;
+}
+// Whoever holds a post is sent away: the fee paid for him does not come back. Says whether there was anybody.
+function dismissStaff(role) {
+  const s = G.staff[role]; if (!s) return false;
+  delete G.staff[role];
+  log(`${s.name} the ${STAFF_ROLES[role].name.toLowerCase()} is dismissed.`);
+  return true;
+}
+// A gift is sent to one of the powers of the town, each dearer than the last. Says whether it was.
+function sendGift(k) {
+  const c = giftCost(k);
+  if (G.denarii < c || G.patrons[k] >= 100) return false;
+  G.denarii -= c; G.gifts[k]++; favor(k, 10);
+  log(`A gift worth ${c} denarii is sent to ${PATRONS[k].name}.`);
+  return true;
+}
 // A man on the block can be tried before he is bought: a wooden sword, the dealer's own bruiser, and your doctore
 // watching. It shows how quickly he will learn each skill, which a house with no scout cannot otherwise see.
 const tryCost = () => 5 + tier() * 5;
@@ -1925,19 +1998,23 @@ const boutTitle = b => b.final ? "The Emperor's Games" : b.visit ? 'Visitors &mi
 
 // The men who give the best chance in this bout, of those fit to fight this week and not spoken for: every team is tried.
 // Where two teams stand within a hair of each other, the lighter one goes, and the better men are kept for elsewhere.
-function bestTeamOf(b, taken) {
+// (book: what each man weighs, kept for as long as the search lasts: the same few men are weighed in hundreds of teams.
+// A search of several bouts hands the one book to each: cardPlan.)
+function bestTeamOf(b, taken, book) {
   const avail = G.roster.filter(g => boutFit(b, g) && !(taken && taken.includes(g.id))), foes = boutEnemies(b);
   if (avail.length < b.size) return null;
+  book = book || new Map();
+  for (const g of avail.concat(foes)) if (!book.has(g)) book.set(g, oddsWeight(g));
   const all = [];
   const go = (from, team) => {
-    if (team.length === b.size) { all.push({ men: team.slice(), p: winOdds(team, foes).p }); return; }
+    if (team.length === b.size) { all.push({ men: team.slice(), p: winOdds(team, foes, book).p }); return; }
     for (let k = from; k < avail.length; k++) { team.push(avail[k]); go(k + 1, team); team.pop(); }
   };
   go(0, []);
   let best = all[0];
   for (const t of all) if (t.p > best.p) best = t;
   if (taken) {
-    const wt = t => t.men.reduce((n, g) => n + power(g), 0);
+    const wt = t => t.men.reduce((n, g) => n + book.get(g).pw, 0);
     const top = best.p;
     for (const t of all) if (t.p >= top - 0.02 && wt(t) < wt(best)) best = t;
   }
@@ -1947,13 +2024,13 @@ function bestTeamOf(b, taken) {
 // and a bout the school would most likely lose is left for the master to judge.
 const CARD_FLOOR = 0.3;
 function cardPlan() {
-  const left = (G.bouts || []).filter(b => !b.done);
-  const foeMight = b => boutEnemies(b).reduce((n, e) => n + power(e), 0);
+  const left = (G.bouts || []).filter(b => !b.done), book = new Map();
+  const might = new Map(left.map(b => [b, boutEnemies(b).reduce((n, e) => n + power(e), 0)])), foeMight = b => might.get(b);
   const first = (x, y) => (y.defence ? 1 : 0) - (x.defence ? 1 : 0) || ((y.novice || y.style ? 1 : 0) - (x.novice || x.style ? 1 : 0));
   const tryOrder = by => {
     const taken = [], plan = {}, skipped = []; let worth = 0;
     for (const b of left.slice().sort((x, y) => first(x, y) || by(x, y))) {
-      const t = bestTeamOf(b, taken);
+      const t = bestTeamOf(b, taken, book);
       if (!t || (t.p < CARD_FLOOR && !b.defence)) { skipped.push(b.id); continue; }
       plan[b.id] = t.men.map(g => g.id); t.men.forEach(g => taken.push(g.id));
       worth += t.p * (b.purse + b.fame * 5) - (1 - t.p) * (b.death || b.hunt ? b.purse : 0);
@@ -2135,13 +2212,17 @@ function genBouts() {
 }
 
 const ODDS_POWER = { duel: 5, team: 10, final: 10.5 };
-function winOdds(mine, foes) {
-  let a = mine.reduce((s, g) => s + power(g), 0);
-  const b = foes.reduce((s, g) => s + power(g), 0);
+// What the bookmakers weigh a man by: his power, and the style he fights in.
+const oddsWeight = g => ({ pw: power(g), st: styleOf(g) });
+// (book: the weights of these men, if whoever asks has them already: bestTeamOf)
+function winOdds(mine, foes, book) {
+  const weigh = book ? g => book.get(g) : oddsWeight, wm = mine.map(weigh), wf = foes.map(weigh);
+  let a = wm.reduce((s, w) => s + w.pw, 0);
+  const b = wf.reduce((s, w) => s + w.pw, 0);
   if (!a) return { p: 0, pay: 0 };
   // the bookmakers know which style beats which: each of your men is weighed against the men he will face
   let edge = 0, n = 0;
-  for (const g of mine) for (const f of foes) { edge += Math.log(styleEdge(styleOf(g), styleOf(f)) / styleEdge(styleOf(f), styleOf(g))); n++; }
+  for (const g of wm) for (const f of wf) { edge += Math.log(styleEdge(g.st, f.st) / styleEdge(f.st, g.st)); n++; }
   if (n) a *= Math.exp(edge / n * 0.5);
   // How surely the stronger side wins depends on how many are fighting. In a duel a weaker man often gets his blow in; with
   // two or three a side the first man down leaves the rest outnumbered, and a small edge is nearly the whole of it. The
@@ -2198,6 +2279,17 @@ function doctorePick(g) {
   if (open.length === 3 && g.pot[sorted[0]] - g.pot[sorted[2]] < 0.15) return 'spar';      // no skill comes easier than another: work them all
   return sorted[0];
 }
+// How a man's week leaves him, wherever he spent it (in the school: endDay; out in the country: wildDayFor in wilds.js):
+// his spirits come three points nearer to what the house's table and its comforts keep them at (less: so much the
+// lower away from them), never below half for a steady man nor below sixty for one at peace, and his weariness and
+// his wounds are kept within what a man can be.
+function weekSettles(g, less) {
+  const target = Math.min(100, moraleBase(G.ration) - less);
+  g.morale += clamp(target - g.morale, -3, 3);
+  g.fatigue = clamp(g.fatigue, 0, 100);
+  g.morale = clamp(g.morale, g.traits.includes('atpeace') ? 60 : g.traits.includes('steady') ? 50 : 0, 100);
+  g.hp = clamp(g.hp, 1, maxHp(g));
+}
 // Men left to the doctore are given their day's work. Without a doctore nobody is.
 function doctoreRound() {
   for (const g of G.roster) {
@@ -2251,11 +2343,7 @@ function endDay() {
         log(`${g.name}, worked past exhaustion, tears a muscle. Out for ${g.injury} week${g.injury === 1 ? "" : "s"}.`, 'bad');
       }
     }
-    const target = Math.min(100, moraleBase(G.ration));
-    g.morale += clamp(target - g.morale, -3, 3);
-    g.fatigue = clamp(g.fatigue, 0, 100);
-    g.morale = clamp(g.morale, g.traits.includes('atpeace') ? 60 : g.traits.includes('steady') ? 50 : 0, 100);
-    g.hp = clamp(g.hp, 1, maxHp(g));
+    weekSettles(g, 0);
   }
 
   if (!G.field) {                             // men who cross swords every day come to like or to hate each other
@@ -2989,9 +3077,7 @@ const EVENTS = {
     opts: [
       { label: () => 'Free him (you lose him; fame, morale +20)', run: c => {
         const g = byId(c.g); if (!g) return 'He is gone.';
-        const gain = 40 + g.wins * 5;
-        G.roster = G.roster.filter(x => x !== g); departed(g, 'freed');
-        G.fame += gain; G.roster.forEach(x => { x.morale = clamp(x.morale + 20, 0, 100); });
+        const gain = freeMan(g);
         log(`${g.name} is given the wooden sword, as promised. +${gain} fame.`, 'gold');
         return `You give ${g.name} the wooden sword that marks a freed gladiator, and he leaves a free man. Everyone saw you keep your word: fame +${gain}, and morale +20 for every man who remains.`;
       } },
@@ -3539,6 +3625,16 @@ const EVENTS = {
     ],
   },
 };
+// The events of the school are written above. Those of a contract, of the roads, of the province and of the town are
+// written in the scripts of the things they belong to, and each lot is put into the one table through this (flags: what
+// every one of the lot is besides, as auto: never drawn by chance). A name given twice would quietly put one event in
+// the place of another, so it is refused as the game is loaded.
+function addEvents(more, flags) {
+  for (const id in more) {
+    if (EVENTS[id]) throw new Error('two events are called ' + id);
+    EVENTS[id] = flags ? Object.assign(more[id], flags) : more[id];
+  }
+}
 
 function rollEvent() {
   if (G.pendingEvent) return;       // something from the road already wants an answer this week

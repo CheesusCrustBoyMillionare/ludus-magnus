@@ -398,7 +398,7 @@ function roadBonds(men, win, lines) {
 // The work is over, one way or another. Settles every man who went and writes the report.
 function finishJob(J) {
   G.jobs = G.jobs.filter(x => x !== J);
-  const D = jobDef(J), all = jobMen(J), quest = false;
+  const D = jobDef(J), all = jobMen(J);
   all.forEach(g => { g.away = null; });
   if (!all.length) return;
   const title = jobTitle(J), names = namesOf(all), lines = [];
@@ -419,7 +419,7 @@ function finishJob(J) {
     if (!J.abandon && D.danger > 0 && chance(D.danger * (win ? 0.28 : 0.6))) {
       if (!win && D.danger >= 0.5 && chance(clamp(D.danger * 0.25 - mercyBonus(), 0.02, 0.3))) {
         lines.push(`<span class="bad"><b>${g.name}</b> did not live to come home.</span>`);
-        diesAway(g, quest ? 'far from the ludus' : 'on contract');
+        diesAway(g, 'on contract');
         continue;
       }
       fieldWound(g, rint(2, 5), D.scar);
@@ -439,7 +439,7 @@ function finishJob(J) {
 
   if (J.abandon) {
     lines.unshift(`${names} ${all.length > 1 ? 'were' : 'was'} called home before the work was done.`);
-    if (!quest) { favor(J.patron, -3); workMove(-4); lines.push(`${PATRONS[J.patron].name} is not pleased. Favour -3.`); }
+    favor(J.patron, -3); workMove(-4); lines.push(`${PATRONS[J.patron].name} is not pleased. Favour -3.`);
   } else {
     lines.unshift((win ? D.win : D.fail)(names, J));
     if (win) {
@@ -554,7 +554,6 @@ const FIELD_EVENTS = {
   },
   bribe: {
     title: 'Your fighter is offered a bribe',
-    can: J => J.kind === 'contract',
     make: J => fieldCtx(J, { pay: 30 + tier() * 30 }),
     text: c => `<b>${gn(c.g)}</b> sends you a message from his job. A stranger has offered him ${c.pay} denarii to look the other way tomorrow night, while something happens that he is supposed to prevent. He asks what you want him to do.`,
     opts: [
@@ -569,7 +568,6 @@ const FIELD_EVENTS = {
   },
   insult: {
     title: 'Your fighter is being treated badly',
-    can: J => J.kind === 'contract',
     make: J => fieldCtx(J),
     text: c => `You hear that <b>${gn(c.g)}</b>'s employer is treating him like a kitchen slave. He has kept quiet so far, but he wants to answer back.`,
     opts: [
@@ -627,7 +625,7 @@ const FIELD_EVENTS = {
   },
   homesick: {
     title: 'A fighter may be planning to run',
-    can: J => J.kind === 'contract' && jobMen(J).some(g => !g.traits.includes('atpeace')),
+    can: J => jobMen(J).some(g => !g.traits.includes('atpeace')),
     make: J => ({ job: J.id, g: lowest(J).id, cost: 30 + tier() * 30 }),
     text: c => { const g = byId(c.g), J = jobById(c.job); return `<b>${gn(c.g)}</b>, away on a job, has been asking the way to ${g && J && J.land === g.origin ? 'his home village, which is less than two days from where he is' : 'the coast, and what a ship\'s passage costs'}. He may be thinking of running away. Or it may mean nothing.`; },
     opts: [
@@ -642,7 +640,6 @@ const FIELD_EVENTS = {
   },
   windfall: {
     title: 'Your fighter saved a child',
-    can: J => J.kind === 'contract',
     make: J => fieldCtx(J, { pay: 25 + tier() * 25 }),
     text: c => `<b>${gn(c.g)}</b> has saved his employer's child from being trampled by a horse. The family wants to reward your school, and asks what you would like.`,
     opts: [
@@ -657,7 +654,6 @@ const FIELD_EVENTS = {
   },
   crowd: {
     title: 'A crowd wants your fighter to perform',
-    can: J => J.kind === 'contract',
     make: J => fieldCtx(J),
     text: c => `A crowd has recognised <b>${gn(c.g)}</b> at his job, and is calling for him to show off his arena skills. His employer has not given permission.`,
     opts: [
@@ -672,7 +668,7 @@ const FIELD_EVENTS = {
   // ---- more from the road. These are not tied to one kind of work: `fits` says which kinds they can come up on. ----
   shortpay: {
     title: 'The employer wants to pay partly in wine', fits: () => true,
-    can: J => J.kind === 'contract' && J.pay > 0,
+    can: J => J.pay > 0,
     make: J => fieldCtx(J),
     text: c => `<b>${gn(c.g)}</b>'s employer says he is short of money this month, and wants to pay part of the agreed fee in wine instead of coin. ${gn(c.g)} asks what you want him to answer.`,
     opts: [
@@ -710,7 +706,6 @@ const FIELD_EVENTS = {
   },
   sidebout: {
     title: 'An offer of a private fight', fits: D => D.danger > 0 || !!D.glory,
-    can: J => J.kind === 'contract',
     make: J => fieldCtx(J, { pay: 40 + tier() * 35 }),
     text: c => `A rich man has seen <b>${gn(c.g)}</b> at his job, and wants him to fight a private bout tonight against his cook's son, who is said to be very big. The winner gets ${c.pay} denarii.`,
     opts: [
@@ -723,7 +718,6 @@ const FIELD_EVENTS = {
   },
   admirer: {
     title: 'Someone in the household admires your fighter', fits: D => !D.travel,
-    can: J => J.kind === 'contract',
     make: J => fieldCtx(J, { gift: 25 + tier() * 25 }),
     text: c => `Someone in his employer's household has been leaving small gifts for <b>${gn(c.g)}</b>, and now a love letter. He does not know who it is.`,
     opts: [
@@ -788,7 +782,7 @@ const FIELD_EVENTS = {
   },
   staylonger: {
     title: 'The employer wants to keep your men longer', fits: D => !D.travel,
-    can: J => J.kind === 'contract' && J.pay > 0,
+    can: J => J.pay > 0,
     make: J => fieldCtx(J, { more: round5(Math.max(15, (jobById(J.id) || J).pay * 0.35)) }),
     text: c => `The employer is pleased with <b>${jn(jobById(c.job))}</b>, and asks to keep ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'them' : 'him'} two weeks beyond what was agreed, for ${c.more} denarii more.`,
     opts: [
@@ -811,11 +805,11 @@ const FIELD_EVENTS = {
     ],
   },
 };
-// raised only for an outing; asked without one, they answer for the first that is under way
+// raised only for an outing; asked without one, they answer for the first that is under way (can: what the outing must be for it to come up, if it matters)
 for (const id in FIELD_EVENTS) {
   const E = FIELD_EVENTS[id], can = E.can, make = E.make;
   Object.assign(E, { auto: true, field: true,
-    can: J => { J = J || G.jobs[0]; return !!J && jobMen(J).length > 0 && can(J); },
+    can: J => { J = J || G.jobs[0]; return !!J && jobMen(J).length > 0 && (!can || can(J)); },
     make: J => make(J || G.jobs[0]) });
 }
 
@@ -904,7 +898,8 @@ function makeBrother(g) {
   return b;
 }
 
-Object.assign(EVENTS, FIELD_EVENTS, {
+addEvents(FIELD_EVENTS);
+addEvents({
   quest: {
     title: 'A fighter asks a favour',
     auto: true,                      // offered on its own roll, so that it comes round often enough

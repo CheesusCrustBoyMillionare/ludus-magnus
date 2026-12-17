@@ -454,6 +454,26 @@ function landMule(R, T, x, y, d, c) {
   if (down) { R(x + d * 7 - nx, y - 12, 4, 7, b); R(x + d * 9 - hx, y - 7 + ch, 6, 4, b); R(x + d * 9, y - 9 + ch, 1, 2, k); R(x + d * 11, y - 9 + ch, 1, 2, k); R(x + d * 13 - (d < 0 ? 1 : 0), y - 4 + ch, 2, 2, '#e8dcc0'); if (ch) R(x + d * 15 - (d < 0 ? 1 : 0), y - 2, 1, 2, '#6f8f48'); }
   else { const mw = (Math.sin(T * 6) > 0) ? 1 : 0; R(x + d * 7 - nx, y - 18, 4, 7, b); R(x + d * 9 - hx, y - 20, 6, 4, b); R(x + d * 9, y - 23, 1, 3, k); R(x + d * 12, y - 23, 1, 3, k); R(x + d * 13 - (d < 0 ? 1 : 0), y - 18 + mw, 2, 2, '#e8dcc0'); }
 }
+// ---- What every landmark's scene says the same way, said once. ----
+// Whether the school is standing at this place just now (scn: what is kept of its visit), where the lanista is in the
+// picture (me), and whether he is within r of a point of it (nearTo: a dot down the picture counts for one and a half across).
+function landHere(name) {
+  const s = landOn(), scn = s && s.name === name ? s : null, me = scn && scn.party ? scn.party.me : null;
+  return { scn, me, nearTo: (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r };
+}
+// How the story of a place stands (t; end: how it ended, and '' until it has), and what is at the place now (sites).
+function landStory(name, id) { const t = (wildMap().tales || {})[id] || { step: 0 }; return { t, end: t.done ? t.end || '' : '', sites: landSites(name) }; }
+// Who is waiting at a place to be met: whoever its story is told by (tale), and whoever a quest has put there (errand).
+const landFolk = sites => ({ tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null });
+// Whether what the place is good for has been had this week.
+const landUsed = name => (wildMap().used || {})[name] === G.day;
+// The way out of every place: the edge of its picture.
+const landWayOut = () => ({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+// Three armed men who are there to be fought (a quest's), each where the scene has him stand.
+const LAND_BAND = [['#4a4a4a', 2, '#1e1612', 'sword'], ['#5a3a2a', 0, '#3a2a1c', 'staff'], ['#6a5a3a', 1, '#2a1c14', 'sword']];
+function landBand(E, at) { at.forEach(([x, y], i) => { const [tunic, skin, hair, item] = LAND_BAND[i]; E.P(x, y, -1, { tunic, skin: TOWN_SKINS[skin], hair, item }); }); }
+// When all of a scene is painted: its things that can be gone up to are marked, and the one under the pointer named.
+function landShown(E, name, f) { const spots = LAND_SCENES[name].spots(f); landMarks(E, spots); landHover(E, spots); }
 // A gold mark over whoever has something to say to the school, or something for it to do, as over those who wait at
 // the fountain in the square (spots that say where: mark: [x, y], a little above the head).
 function landMarks(E, spots) {
@@ -482,9 +502,9 @@ function landHover(E, spots) {
 const OAK = { name: 'The great oak', x: 300, foot: 160 };
 function oakFacts() {
   const B = (wildMap().tales || {}), t = B.oak || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(OAK.name);
-  const used = (wildMap().used || {})[OAK.name] === G.day;
+  const used = landUsed(OAK.name);
   return { t, end, siege: !t.done, away: !t.done && t.step > 0, felled: end === 'felled', stands: end === 'stands', used,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+    ...landFolk(sites) };
 }
 LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
   // the ground under it: from the foot of the trunk down to the edge of the picture, and what stands on it
@@ -501,7 +521,7 @@ LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
     else if (!f.siege || f.away) out.push({ id: 'swing', name: 'The swing', box: [414, 62, 448, 138], look: f.siege ? 'Two ropes and a board. No child has been let near it since the saw came.' : 'Two ropes and a board worn hollow. The ropes are new; the board is not.' });
     out.push({ id: 'trunk', name: 'The trunk', box: [274, 62, 328, 136], look: f.stands ? 'There is a new ribbon round it, and the mark of a chain in the bark under the ribbon.' : f.felled ? 'Names are cut in the bark as high as a boy can climb. Nobody has cut one this year.' : f.siege ? 'A chain goes twice round it, and is shut with a ploughman\'s padlock. Six men could not reach round it without one.' : 'Six men with their arms out cannot reach round it. Names are cut in the bark as high as a boy can climb, and the oldest have grown shut.' });
     out.push({ id: 'town', name: 'The town', box: [14, 100, 100, 124], look: 'The walls, and the smoke of the bakers. The oak was a tree when that was a ford and three huts.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });      // (resting in the shade is asked for beside the picture, not in it: the ground is for walking on)
+    out.push(landWayOut());      // (resting in the shade is asked for beside the picture, not in it: the ground is for walking on)
     return out;
   } };
 PLACE_SCENES.land_oak = { wild: true, draw(E) {
@@ -510,7 +530,7 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   // frame to the next (kept with prov.scene, and gone with it): how its story stood a moment ago, so that the moment the
   // oak is saved can be seen to happen (rel); the squirrel, when it has been frightened up the tree; the starlings, when
   // they have been put up.
-  const scn = (() => { const s = landOn(); return s && s.name === OAK.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null;
+  const { scn, me } = landHere(OAK.name);
   const nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
   let rel = null;
   if (scn) { const now = f.siege ? 'siege' : f.stands ? 'stands' : f.felled ? 'felled' : '';
@@ -683,7 +703,7 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
     at: [[186, 174], [164, 182], [142, 176], [198, 186], [120, 184], [174, 168], [150, 166], [96, 182]],
     rest: f.used ? [[196, 180, 1], [234, 186, -1], [268, 178, 1], [330, 182, -1], [362, 176, 1], [170, 186, 1], [300, 187, -1], [140, 178, 1]] : null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[OAK.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, OAK.name, f);
 } };
 
 // A trunk standing from its foot up to top (which may be out of the picture), w across, spreading at the root.
@@ -707,9 +727,9 @@ function landTufts(R, b, i, n, c, cl, sun, sway) {
 // =====================================================================================================
 const GROVE = { name: 'The sacred grove' };
 function groveFacts() {
-  const t = (wildMap().tales || {}).oak || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(GROVE.name);
-  return { t, end, felled: end === 'felled', stands: end === 'stands', used: (wildMap().used || {})[GROVE.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(GROVE.name, 'oak');
+  return { t, end, felled: end === 'felled', stands: end === 'stands', used: landUsed(GROVE.name),
+    ...landFolk(sites) };
 }
 // Where the priestess is, and what she is about (asked by the picture, and by whatever must know where she stands: what
 // can be clicked, and what is in the lanista's way). She keeps to her ground between the stone and the lamp, sweeping or
@@ -754,13 +774,13 @@ LAND_SCENES[GROVE.name] = { key: 'land_grove', facts: groveFacts,
     out.push({ id: 'cloths', name: 'The cloths', box: [214, 58, 244, 124], look: 'Strips of cloth, one for every prayer. The oldest have gone the colour of the bark.' });
     out.push({ id: 'lamps', name: 'The lamps', box: [356, 136, 374, 172], look: 'Two of them, one each side of the stone. They are lit at dusk whether anybody is here to see or not.' });
     out.push({ id: 'deer', name: 'The far side of the clearing', box: [140, 112, 206, 136], look: 'A doe comes to the edge of the trees there, most days. Nothing is hunted inside the ring, and she knows it as well as the priestess does.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_grove = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = groveFacts(), SE = E.season, sun = sceneSun, bare = SE === 3, day = (1 - sky.night) * (1 - (wx.over || 0) * 0.6);
   // who is where, for whatever takes notice; and what the place remembers while it is looked at (the offering just made)
-  const scn = (() => { const s = landOn(); return s && s.name === GROVE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(GROVE.name);
   if (scn) { if (scn.usedWas === false && f.used) { scn.blessT = T; scn.blessStart = scn.blessEnd = undefined; } scn.usedWas = !!f.used;
     // (she does not begin until the men are in their line, or have been long enough about it; and they keep it until she has done)
     if (scn.blessT !== undefined && scn.blessStart === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.blessT > 9) { scn.blessStart = T; scn.blessEnd = T + (f.stands ? ((338 - groveLineEnd()) * 2 + 30) / 24 + 1.2 : 4.5); } } }
@@ -850,7 +870,7 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   people.push(...landParty(E, { from: 0, graze: true, pose: (x, y, d, look) => E.P(x, y, d, look), mule: [92, 178], lanista: [226, 180],
     at: [[200, 176], [178, 184], [156, 177], [134, 185], [212, 188], [116, 181], [168, 170], [100, 188]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[GROVE.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, GROVE.name, f);
 } };
 
 // =====================================================================================================
@@ -863,9 +883,9 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
 // =====================================================================================================
 const MILL = { name: 'The mill' };
 function millFacts() {
-  const t = (wildMap().tales || {}).miller || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(MILL.name), back = !t.done && t.step >= 2 && (t.end === 'dragged' || t.end === 'home');
-  return { t, end, open: !t.done, stayed: end === 'stayed', home: end === 'dragged' || end === 'home', back, used: (wildMap().used || {})[MILL.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(MILL.name, 'miller'), back = !t.done && t.step >= 2 && (t.end === 'dragged' || t.end === 'home');
+  return { t, end, open: !t.done, stayed: end === 'stayed', home: end === 'dragged' || end === 'home', back, used: landUsed(MILL.name),
+    ...landFolk(sites) };
 }
 const MILL_SEATS = [176, 150, 124, 98, 202, 72, 46, 222];      // where along the wall each man sits to his bread
 const MILL_PILE = [[354, 166, 1], [366, 171, 1], [380, 166, -1], [392, 171, -1], [348, 174, 1], [400, 166, -1], [362, 178, 1], [386, 178, -1]];      // (where each man stands to take up a sack)
@@ -920,14 +940,14 @@ LAND_SCENES[MILL.name] = { key: 'land_mill', facts: millFacts,
     out.push({ id: 'wheel', name: 'The wheel', box: [204, 100, 268, 164], look: 'Sixteen paddles, and no two of an age. It has stopped for frost and for nothing else in a hundred years.' });
     out.push({ id: 'race', name: 'The race', box: [70, 150, 204, 172], look: 'Walled in stone as far as the wheel. Everybody who buys bread here eats it sitting on that wall, and the ducks know it.' });
     out.push({ id: 'cat', name: 'The mill cat', box: [356, 126, 380, 146], look: 'Fat, and the colour of flour. It is paid in mice, and has been overpaid for years.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_mill = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = millFacts(), SE = E.season, sun = sceneSun, bare = SE === 3, night = sky.night;
   const gust = wx.gust || 0, sway = i => Math.round(Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 1.6 + i * 1.9) * (0.7 + gust * 2.2)), frozen = bare && E.snow > 0.5;
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: bread just bought, the sacks just asked for, the story just ended
-  const scn = (() => { const s = landOn(); return s && s.name === MILL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(MILL.name);
   if (scn) { if (scn.usedWas === false && f.used) scn.breadT = T; if (scn.kindWas === false && f.t.kind) scn.kindT = T; if (scn.openWas === true && !f.open) scn.endT = T; }
   if (scn) { scn.usedWas = !!f.used; scn.kindWas = !!f.t.kind; scn.openWas = !!f.open; }
   const folk = millFolk(f, T), carryU = scn && scn.kindT !== undefined ? T - scn.kindT : 99, carrying = carryU < 9.5, gone = scn && scn.kindT !== undefined && carryU > 4.5, seated = !!scn && !!scn.party && f.used && !carrying && Object.values(scn.party.men).some(m => m.pose);
@@ -1021,7 +1041,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
     at: [[190, 180], [168, 187], [146, 181], [124, 188], [100, 182], [78, 188], [204, 189], [56, 183]],
     rest: f.used ? seat : null, sit: true, held: carrying ? null : (x, y) => { R(x + 5, y - 12, 5, 3, '#c08a44'); R(x + 5, y - 12, 5, 1, '#e0b060'); } }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[MILL.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, MILL.name, f);
 } };
 
 // =====================================================================================================
@@ -1036,8 +1056,8 @@ const SPRING_BANK = [[190, 181, 1], [206, 186, 1], [222, 181, 1], [174, 186, 1],
 const SPRING = { name: 'The hot spring' }, SPRING_BATHE = [[330, 158], [356, 154], [264, 159], [376, 160], [322, 149], [258, 148], [346, 163], [278, 163]];      // (where in the basin each man soaks)
 function springFacts() {
   const t = (wildMap().tales || {}).miller || { step: 0 }, end = t.end || '', sites = landSites(SPRING.name), gone = end === 'dragged' || end === 'home';
-  return { t, miller: !gone, known: t.step > 0, stayed: !!t.done && end === 'stayed', used: (wildMap().used || {})[SPRING.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { t, miller: !gone, known: t.step > 0, stayed: !!t.done && end === 'stayed', used: landUsed(SPRING.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
   // the near lip of the basin, and the turf this side of it: nobody walks into the water, they go in to soak
@@ -1056,7 +1076,7 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
     out.push({ id: 'altar', name: 'The little altar', box: [140, 150, 164, 172], look: 'To whoever has the spring in her keeping. Somebody leaves a cup of milk on it, and nobody has seen who.' });
     out.push({ id: 'crust', name: 'The upper basin', box: [436, 106, 530, 138], look: 'It comes up there, too hot to touch, and builds its own bowl out of what it carries. White where it is new, and the colour of rust where it has run a long time.' });
     if (st) out.push({ id: 'pool', name: 'The basin', box: [320, 144, 384, 164], look: 'As hot as a man can bear at this end, and hotter at the other. The crust underfoot is as smooth as the inside of a bowl.' });      // (the soak itself is asked for beside the picture)
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_spring = { wild: true, draw(E) {
@@ -1065,7 +1085,7 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   const dusk = (c, k) => mixHex(c, '#16283c', k * night), crust = dusk('#f2efe6', 0.3), crustD = dusk('#d8d4c8', 0.3), hot = dusk('#7fd0c8', 0.5), hotD = dusk('#5fb8b0', 0.5), hotL = dusk('#a8e4dc', 0.5);      // (pale water in a white bowl: the dark of the hour, which is laid over the whole place, left it as good as shining, so it is darkened here as the night comes on)
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: how the miller's story
   // went, the moment it was settled here (endT, endKind: dragged, home or stayed; pearl: the woman in the water was spoken to)
-  const scn = (() => { const s = landOn(); return s && s.name === SPRING.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(SPRING.name);
   if (scn && scn.stepWas === 1 && f.t.step === 2 && scn.endT === undefined) { scn.endT = T; scn.endKind = f.t.end || 'stayed'; scn.pearl = !!(scn.told && /pearl/.test(scn.told.html)); }
   if (scn) scn.stepWas = f.t.step;
   // a soak asked for while the place is looked at (soakT): they go to the bank, and when they are all there (stripT) the tunics come off over their heads, on to a heap, and they go in
@@ -1152,7 +1172,7 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
     for (let q = 0; q < n; q++) { const s2 = src[q % src.length], u = (T * (0.07 + (q % 4) * 0.012) + q * 0.173) % 1, x = s2[0] + (wildHash(q, 5, 2407) * 2 - 1) * s2[2] + Math.sin(u * 5 + q) * 5 + gust * u * 50, y = s2[1] - u * (44 + (q % 5) * 8), w = 5 + Math.round(u * 12);
       ctx.globalAlpha = 0.34 * Math.sin(Math.min(1, u * 1.15) * Math.PI); landBlob(R, Math.round(x), Math.round(y), w, Math.max(2, Math.round(w * 0.45)), '#ffffff'); }
     ctx.globalAlpha = 1; }
-  { const spots = LAND_SCENES[SPRING.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, SPRING.name, f);
 } };
 
 // =====================================================================================================
@@ -1165,9 +1185,9 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
 // =====================================================================================================
 const BEACON = { name: 'The beacon' }, BEACON_SEATS = [[268, 179, 1], [256, 187, 1], [280, 189, 1], [314, 181, -1], [326, 188, -1], [302, 190, -1], [244, 179, 1], [330, 178, -1]];      // (where round the keeper's fire each man sits)
 function beaconFacts() {
-  const t = (wildMap().tales || {}).beacon || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(BEACON.name);
-  return { t, end, open: !t.done, lit: end === 'lit', dark: end === 'dark', oil: end === 'lit' || (!t.done && t.step >= 2), used: (wildMap().used || {})[BEACON.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(BEACON.name, 'beacon');
+  return { t, end, open: !t.done, lit: end === 'lit', dark: end === 'dark', oil: end === 'lit' || (!t.done && t.step >= 2), used: landUsed(BEACON.name),
+    ...landFolk(sites) };
 }
 // Where the keeper is, and what he is about (asked by the picture, and by whatever must know where he stands). With the
 // beacon cold he keeps by his own small fire and goes, every so often, to look out to sea with a hand over his eyes.
@@ -1207,14 +1227,14 @@ LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
     out.push({ id: 'rocks', name: 'The rocks', box: [462, 98, 566, 120], look: f.dark ? 'Black, and under the water at high tide. Nothing warns anybody off them now.' : 'Black, and under the water at high tide. They are what the beacon is for.' });
     if (!f.dark) out.push({ id: 'dog', name: "The keeper's dog", box: [240, 146, 266, 162], look: 'Old, sandy, and deaf in one ear. It has met every stranger on this coast for twelve years, and not yet met one it did not like.' });
     if (st) out.push({ id: 'ash', name: st.u.off ? 'The cold hearth' : "The keeper's fire", box: [278, 160, 304, 180], look: st.u.off || 'Driftwood, in a ring of stones out of the wind. It is the only fire here he may sit at.' });      // (sitting down at it is asked for beside the picture)
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = beaconFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
   const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', stone = '#b5ad9c', stoneD = '#8f8a80', stoneL = '#d2cab8', wood = '#8a6a3a', woodD = '#5e4426';
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: the school just sat down at the fire, the beacon just to be lit
-  const scn = (() => { const s = landOn(); return s && s.name === BEACON.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(BEACON.name);
   if (scn) { if (scn.usedWas === false && f.used) scn.fireT = T; if (scn.litWas === false && f.lit) scn.litT = T; }
   if (scn) { scn.usedWas = !!f.used; scn.litWas = !!f.lit; }
   const keeper = beaconKeeper(f, T), lightK = keeper ? (keeper.light === undefined ? 1 : keeper.light) : 0, litNow = f.lit && lightK > 0;
@@ -1302,7 +1322,7 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   people.push(...landParty(E, { from: 0, mule: [60, 180], lanista: [214, 184],
     at: [[190, 180], [168, 187], [146, 181], [124, 188], [102, 182], [204, 190], [80, 188], [226, 176]], rest: f.used ? seat : null, sit: true }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[BEACON.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, BEACON.name, f);
 } };
 
 // =====================================================================================================
@@ -1320,9 +1340,9 @@ const WRECK_JARS = [[330, 164, 1], [346, 168, 1], [362, 164, -1], [378, 168, -1]
 const WRECK_MULE = [[84, 178, -1], [96, 184, -1], [72, 186, 1], [108, 178, -1], [60, 172, 1], [118, 186, -1], [88, 190, -1], [50, 184, 1]];          // (and where he puts it on the mule)
 const WRECK_PICK = [[300, 163, 1], [334, 165, 1], [368, 163, -1], [402, 165, -1], [436, 163, -1], [272, 167, 1], [456, 166, -1], [350, 172, 1]];      // (and where each turns over what the sea left)
 function wreckFacts() {
-  const t = (wildMap().tales || {}).beacon || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WRECK.name), dark = end === 'dark', late = dark && G.day >= t.done + 3;
+  const { t, end, sites } = landStory(WRECK.name, 'beacon'), dark = end === 'dark', late = dark && G.day >= t.done + 3;
   return { t, end, dark, lit: end === 'lit', late, crew: (!t.done && (t.step <= 1 || !!t.bought)) || (dark && !late), jars: (!t.done && t.step <= 1) || (dark && !late),
-    used: (wildMap().used || {})[WRECK.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+    used: landUsed(WRECK.name), ...landFolk(sites) };
 }
 LAND_SCENES[WRECK.name] = { key: 'land_wreck', facts: wreckFacts,
   // the dry sand before her: the wreckers' fire and their boat, and whoever stands on it, are gone round
@@ -1342,14 +1362,14 @@ LAND_SCENES[WRECK.name] = { key: 'land_wreck', facts: wreckFacts,
     out.push({ id: 'hull', name: 'The wreck', box: [252, 96, 480, 132], look: 'A grain ship, driven in by a winter gale. Her ribs have gone grey, and every plank a man could reach has long since gone for firewood.' });
     if (f.late) out.push({ id: 'second', name: 'The second hulk', box: [484, 104, 584, 140], look: 'She came in on a night with no light on the point. Her grain is still in her, and nobody has had the heart to take it.' });
     out.push({ id: 'point', name: 'The beacon, on the point', box: [52, 80, 92, 122], look: f.lit ? 'A white tower on the far headland, and a thread of smoke over it. It is burning.' : f.dark ? 'A white tower on the far headland. Nothing over it but gulls.' : 'A white tower on the far headland, and no smoke over it. From here the wreckers can see the moment it is lit.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_wreck = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = wreckFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
   const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', seaL = '#6f9cb8', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58', grey = '#8a8474';
   // who is where; and what the place remembers while it is looked at: the wreckers just gone (ranT), the oil just to be loaded (jarsT), the wreck just to be picked over (pickT)
-  const scn = (() => { const s = landOn(); return s && s.name === WRECK.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(WRECK.name);
   const open = (() => { const m = typeof document !== 'undefined' && document.getElementById('modal'); return !m || m.hidden; })();      // (nothing is begun while a notice is over the picture)
   if (scn) {
     if (scn.crewWas === true && !f.crew && !f.t.bought) scn.ranDue = true;
@@ -1428,7 +1448,7 @@ PLACE_SCENES.land_wreck = { wild: true, draw(E) {
     pose: (x, y, d, look) => { if (carrying) { E.P(x, y, d, Object.assign({ item: 'jar' }, look)); return; } const bend = Math.sin(T * 2.2 + x) > 0.2; E.P(x, y, d, Object.assign({ item: 'bag' }, look)); if (bend) { R(x + d * 5 - (d < 0 ? 1 : 0), y - 16, 2, 6, look.skin); R(x + d * 6 - (d < 0 ? 2 : 0), y - 10, 3, 2, '#9a8a6a'); } },      // a jar on his shoulder; or turning something over, to see what it is
     at: [[176, 180], [154, 187], [132, 181], [110, 188], [88, 182], [186, 190], [66, 188], [208, 176]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[WRECK.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, WRECK.name, f);
 } };
 
 // Two men of the school at sword-play: one of a pair, standing to his mark, going in and coming back (used wherever the
@@ -1453,9 +1473,9 @@ const ARENA_PAIRS = [[318, 172, 1], [354, 172, -1], [396, 182, 1], [432, 182, -1
 const ARENA_WATCH = [[318, 172, 1], [354, 172, -1], [176, 180, 1], [160, 172, 1], [190, 188, 1], [144, 182, 1], [206, 170, 1], [128, 174, 1]];        // (two to fight, and the rest to watch)
 const arenaFoot = x => 122 + Math.round(((x - 295) / 295) ** 2 * 30);      // where the wall meets the sand, at x
 function arenaFacts() {
-  const t = (wildMap().tales || {}).sweeper || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(OLD_ARENA.name);
-  return { t, end, open: !t.done, held: end === 'held', quiet: end === 'quiet', used: (wildMap().used || {})[OLD_ARENA.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(OLD_ARENA.name, 'sweeper');
+  return { t, end, open: !t.done, held: end === 'held', quiet: end === 'quiet', used: landUsed(OLD_ARENA.name),
+    ...landFolk(sites) };
 }
 // Where Hirpus is, and what he is about: sweeping the length of the sand and back; waiting before the box when the palm
 // is come; up in the box, with the palm, while the last fight is fought (showT) or the school trains under his eye (trainT).
@@ -1485,13 +1505,13 @@ LAND_SCENES[OLD_ARENA.name] = { key: 'land_arena_old', facts: arenaFacts,
     out.push({ id: 'box', name: "The editor's box", box: [262, 70, 328, 114], look: f.held ? 'Where the giver of the games sat. A palm of gilded bronze stands on the rail now, forty years late.' : 'Where the giver of the games sat. The awning poles are still in their sockets; the awning went for somebody\'s sails.' });
     out.push({ id: 'tiers', name: 'The seats', box: [360, 60, 500, 116], look: f.quiet ? 'Seats for four thousand. Nobody is going to sit in them again.' : 'Seats for four thousand, and a fig tree in the third row. Goats get in.' });
     if (!(f.errand && f.errand.kind !== 'errand_fight')) out.push({ id: 'gate', name: 'The east gate', box: [504, east - 36, 536, east], look: 'Where the fighters came in. The cells under it still have their pegs, and one or two of them still have a name over them.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = arenaFacts(), SE = E.season, sun = sceneSun, night = sky.night;
   const stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#b5aa94', stoneDD = '#8f8876', sandC = '#cbbd8c', sandD = '#b3a474', sandL = '#ddd0a2', green = ['#6f9a48', '#7a9446', '#8a8444', '#7a785a'][SE];
-  const scn = (() => { const s = landOn(); return s && s.name === OLD_ARENA.name ? s : null; })();
+  const { scn } = landHere(OLD_ARENA.name);
   // what the place remembers while it is looked at: the last fight just called for (showT; showAll: with every man), a day's training just begun (trainT)
   if (scn) { if (scn.openWas === true && f.held && scn.showT === undefined) { scn.showT = T; scn.showAll = !!(scn.told && /whole day of games/.test(scn.told.html)); } if (scn.usedWas === false && f.used) scn.trainT = T; }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
@@ -1538,7 +1558,7 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
     pose: (x, y, d, look) => { const i = (showU < 14 && !showAll ? ARENA_WATCH : ARENA_PAIRS).findIndex(p => p[0] === x && p[1] === y), fights = showU < 14 && !showAll ? i >= 0 && i < 2 : true; if (sparring && fights) landSpar(E, x, y, d, look, i < 0 ? 0 : i % 2); else E.P(x, y, d, Object.assign(fights ? { item: 'sword' } : {}, look)); },
     at: [[92, 178], [76, 185], [60, 179], [100, 188], [48, 186], [84, 172], [68, 170], [36, 180]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[OLD_ARENA.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, OLD_ARENA.name, f);
 } };
 
 // =====================================================================================================
@@ -1553,8 +1573,8 @@ const ARCH_DIG = [[286, 176, 1], [316, 176, -1], [270, 184, 1], [332, 184, -1], 
 const ARCH_READ = [[246, 166, -1], [262, 170, -1], [338, 166, 1], [354, 170, 1], [230, 170, 1], [370, 170, -1], [278, 172, -1], [322, 172, 1]];      // (and where each reads what is cut in it)
 function archFacts() {
   const t = (wildMap().tales || {}).sweeper || { step: 0 }, sites = landSites(ARCH.name);
-  return { t, dug: t.step > 1 || (!!t.done && t.step >= 1), asked: !!t.asked, used: (wildMap().used || {})[ARCH.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { t, dug: t.step > 1 || (!!t.done && t.step >= 1), asked: !!t.asked, used: landUsed(ARCH.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[ARCH.name] = { key: 'land_arch', facts: archFacts,
   // the road and the grass before it: the two piers, the lamps, the traveller and an open hole are gone round
@@ -1573,13 +1593,13 @@ LAND_SCENES[ARCH.name] = { key: 'land_arch', facts: archFacts,
     out.push({ id: 'traveller', name: 'The traveller', box: [388, 138, 412, 176], look: 'He has his boots off and his back against the pier. He has walked from the coast, he says, and the town can wait another hour.' });
     if (f.dug) out.push({ id: 'earth', name: 'The turned earth', box: [286, 162, 314, 176], look: 'Three paving stones put back crooked, and fresh earth between them. Nobody passing would think twice about it.' });
     out.push({ id: 'town', name: 'The town', box: [278, 100, 322, 124], look: 'The east gate, through the arch, as whoever built it meant it to be seen.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_arch = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = archFacts(), SE = E.season, sun = sceneSun, night = sky.night;
   const stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#b5aa94', stoneDD = '#8f8876', grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), road = '#b8ab8a', roadD = '#9c8f70';
-  const scn = (() => { const s = landOn(); return s && s.name === ARCH.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(ARCH.name);
   const pe = G.pendingEvent, staged = !!pe && !!scn && landShows(pe);
   if (scn) { if (staged) scn.hole = true; if (scn.usedWas === false && f.used) { scn.readT = T; scn.readEnd = undefined; }
     if (scn.readT !== undefined && scn.readEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.readT > 9) scn.readEnd = T + 7; } }
@@ -1628,7 +1648,7 @@ PLACE_SCENES.land_arch = { wild: true, draw(E) {
   people.push([174, () => { const x = 400, y = 174; landSitter(R, x, y, -1, { tunic: '#8a4a3a', skin: '#c9966c', hair: '#3a2a1c', turn: !!me && me.x > x + 8 && nearTo(x, y, 120) }); R(x + 8, 136, 1, 38, '#6b4f2c'); R(x - 14, 172, 5, 2, '#6b4526'); R(x - 14, 169, 3, 3, '#6b4526'); if (nearTo(x, y, 60)) { const wv = Math.sin(T * 4) > 0 ? 1 : 0; R(x - 7, 152 - wv, 2, 5, '#c9966c'); } }]);      // the traveller: his boots off, his staff against the pier, and a hand up to whoever passes
   if (found) people.push([173, () => { R(338, 164, 10, 7, '#6b4526'); R(338, 164, 10, 1, '#8a6a3a'); R(341, 162, 4, 2, '#6b4526'); R(350, 158, 2, 13, '#c9a21e'); for (let q = 0; q < 4; q++) { R(347 - q, 156 - q * 2, 3, 2, '#e8c040'); R(352 + q, 156 - q * 2, 3, 2, '#e8c040'); } R(344, 170, 3, 2, '#e8e2d8'); R(348, 171, 2, 1, '#e8e2d8'); }]);      // an old leather bag, a palm of gilded bronze, and silver
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(486, 178, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(510, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(534, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // men standing across the road, who are not travellers
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[486, 178], [510, 184], [534, 176]])]);      // men standing across the road, who are not travellers
     else people.push([180, () => { E.bare(() => landBlob(R, 210, 178, 9, 2, '#8a6a48')); R(207, 158, 1, 20, '#7a5a2a'); R(205, 156, 5, 2, '#7a5a2a'); R(205, 174, 5, 5, '#8d9094'); }]);      // somewhere else to dig, and a spade left in it
   }
   people.push(...landParty(E, { from: 0, graze: true, mule: [56, 174], lanista: [150, 182],
@@ -1637,7 +1657,7 @@ PLACE_SCENES.land_arch = { wild: true, draw(E) {
       E.P(x, y, d, look); if (!digging && ARCH_READ.findIndex(p => p[0] === x && p[1] === y) % 3 === 0) { const tr = Math.round(Math.sin(T * 1.5 + x) * 3); R(x + d * 5 - (d < 0 ? 1 : 0), y - 30 + tr, 2, 6, look.skin); } },      // (one of them follows a name with his finger)
     at: [[128, 180], [110, 187], [92, 181], [74, 188], [138, 189], [56, 184], [118, 173], [40, 188]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[ARCH.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, ARCH.name, f);
 } };
 
 // =====================================================================================================
@@ -1653,9 +1673,9 @@ const GALLOWS = { name: 'The gallows' };
 const GALLOWS_READ = [[254, 172, -1], [266, 178, -1], [198, 172, 1], [186, 178, 1], [276, 171, -1], [174, 171, 1], [242, 182, -1], [210, 183, 1]];      // (where each man stands to read the notices)
 const GALLOWS_BACK = [[96, 180, 1], [80, 186, 1], [64, 180, 1], [108, 188, 1], [48, 186, 1], [88, 174, 1], [72, 172, 1], [36, 182, 1]];              // (and how near they will come to it, once a man they might have saved has hanged on it)
 function gallowsFacts() {
-  const t = (wildMap().tales || {}).gallows || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(GALLOWS.name);
-  return { t, end, open: !t.done, cut: end === 'cut', freed: end === 'freed', hanged: end === 'hanged', back: !t.done && t.step >= 2, used: (wildMap().used || {})[GALLOWS.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(GALLOWS.name, 'gallows');
+  return { t, end, open: !t.done, cut: end === 'cut', freed: end === 'freed', hanged: end === 'hanged', back: !t.done && t.step >= 2, used: landUsed(GALLOWS.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[GALLOWS.name] = { key: 'land_gallows', facts: gallowsFacts,
   // the road, and the grass at the foot of the mound
@@ -1672,13 +1692,13 @@ LAND_SCENES[GALLOWS.name] = { key: 'land_gallows', facts: gallowsFacts,
     out.push({ id: 'board', name: 'The notices', box: [210, 124, 250, 152], look: 'Who is wanted, for what, and what is paid. Half of them are older than the nails that hold them.' });
     if (f.hanged) out.push({ id: 'grave', name: 'The grave', box: [418, 148, 448, 174], look: 'New earth, and a stone his wife and brothers had saved for. It has his name on it and his trade, and nothing about how he died.' });
     out.push({ id: 'fort', name: 'The fort, on the skyline', box: [498, 96, 552, 122], look: f.open ? 'A morning\'s walk off. He can see it from the barrel, and whoever robbed the pay chest can see him.' : 'A palisade and a red flag, a morning\'s walk off.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_gallows = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = gallowsFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), road = '#b8a47a', roadD = '#9c8a62', wood = '#5a4326', woodL = '#7a5a34', woodD = '#3f2e1a', rope = '#c9b890';
-  const scn = (() => { const s = landOn(); return s && s.name === GALLOWS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(GALLOWS.name);
   // what the place remembers while it is looked at: the rope just cut (cutT), the clerk just let go (freeT; joined: he came away with the school), the notices just read (readT)
   if (scn) { if (scn.openWas === true && f.cut) scn.cutT = T; if (scn.openWas === true && f.freed) { scn.freeT = T; scn.joined = !!(scn.told && /joins your school/.test(scn.told.html)); if (scn.joined && G.roster.length) scn.recruit = G.roster[G.roster.length - 1].id; }
     if (scn.usedWas === false && f.used) { scn.readT = T; scn.readEnd = undefined; }
@@ -1730,14 +1750,14 @@ PLACE_SCENES.land_gallows = { wild: true, draw(E) {
     [[430, 164, { tunic: '#7a6a8a', skin: '#d6a47a', hair: '#3a2a1c', item: 'bag' }], [448, 168, { tunic: '#6a5a3a', skin: '#c9966c', hair: '#2a1c14' }], [460, 163, { tunic: '#5a6a4a', skin: '#c9966c', hair: '#3a2a1c' }]].forEach(([x0, y, look], i) => { const x = Math.round(x0 - k2 * (44 - i * 4)); people.push([y, () => E.P(x, y, -1, Object.assign({ staff: 1, moving: k2 > 0 && k2 < 1, walk: T * 9 + i }, look))]); }); }      // his wife and his two brothers, with what they had saved for the stone
   if (f.hanged) people.push([170, () => { landBlob(R, 433, 170, 14, 3, '#8a6a48'); landBlob(R, 431, 168, 9, 2, '#a8845c'); R(428, 152, 9, 16, '#c9c2ae'); R(428, 152, 2, 16, '#e8e2d2'); R(427, 151, 11, 2, '#b5aa94'); R(430, 156, 5, 1, '#8f8876'); R(430, 159, 4, 1, '#8f8876'); R(441, 166, 2, 2, '#f4f0e0'); R(444, 167, 2, 2, '#f2e08a'); }]);      // the grave
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(486, 178, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(510, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(534, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[486, 178], [510, 184], [534, 176]])]);
     else people.push([178, () => { E.P(501, 178, -1, townsman(2)); R(512, 172, 16, 5, '#e8e2d2'); R(512, 172, 16, 1, '#f8f4ea'); R(526, 171, 3, 3, '#e8e2d2'); }]);                    // somebody waiting, with a thing to be buried, or carried, or asked about
   }
   people.push(...landParty(E, { from: 0, graze: true, mule: [56, 174], lanista: [150, 180],
     pose: (x, y, d, look) => { E.P(x, y, d, look); if (!f.hanged && GALLOWS_READ.findIndex(p => p[0] === x && p[1] === y) % 3 === 0) { const tr = Math.round(Math.sin(T * 1.5 + x) * 2); R(x + d * 5 - (d < 0 ? 1 : 0), y - 30 + tr, 2, 6, look.skin); } },
     at: [[128, 180], [110, 187], [92, 181], [74, 188], [138, 189], [56, 184], [118, 173], [40, 188]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[GALLOWS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, GALLOWS.name, f);
 } };
 
 // =====================================================================================================
@@ -1753,9 +1773,9 @@ PLACE_SCENES.land_gallows = { wild: true, draw(E) {
 const FORT = { name: 'The fort' };
 const FORT_RANK = [[214, 184, 1], [240, 184, 1], [266, 184, 1], [292, 184, 1], [318, 184, 1], [344, 184, 1], [188, 184, 1], [370, 184, 1]];      // (where each man of the school stands to drill)
 function fortFacts() {
-  const t = (wildMap().tales || {}).gallows || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(FORT.name);
-  return { t, end, locked: !!t.proof || end === 'freed', contract: end === 'hanged', used: (wildMap().used || {})[FORT.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(FORT.name, 'gallows');
+  return { t, end, locked: !!t.proof || end === 'freed', contract: end === 'hanged', used: landUsed(FORT.name),
+    ...landFolk(sites) };
 }
 // Where Sulca is (or whoever has his store now), and the centurion: asked by the picture, and by whatever must know.
 function fortFolk(f, T) {
@@ -1785,13 +1805,13 @@ LAND_SCENES[FORT.name] = { key: 'land_fort', facts: fortFacts,
     out.push({ id: 'standard', name: 'The standard', box: [176, 84, 198, 166], look: 'The cohort\'s standard, and under it the pay chest, with two locks and a sentry who is supposed to be looking at it.' });
     out.push({ id: 'squad', name: 'The squad at drill', box: [204, 126, 300, 166], look: 'Four men, forward and back, shields locked. They have done it every day of their service, and will do it tomorrow.' });
     out.push({ id: 'horses', name: 'The horse lines', box: [536, 132, 588, 164], look: 'The officers\' horses, and one mule that thinks it is one.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_fort = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = fortFacts(), night = sky.night, gust = wx.gust || 0;
   const earth = '#b8a47a', earthD = '#a08c62', earthL = '#cbb88e', wood = '#7a5a34', woodD = '#5a4326', woodL = '#94703f', red = '#a8261c';
-  const scn = (() => { const s = landOn(); return s && s.name === FORT.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(FORT.name);
   // what the place remembers while it is looked at: Sulca just found out (marched off, marchT; or only found out, loose), a day's drill just begun (drillT)
   if (scn) { if (scn.lockedWas === false && f.locked) { if (scn.told && /locked up/.test(scn.told.html)) scn.marchT = T; else scn.loose = true; }
     if (scn.usedWas === false && f.used && !f.contract) { scn.drillT = T; scn.drillEnd = undefined; }
@@ -1841,7 +1861,7 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
     pose: (x, y, d, look) => { if (drilling) landSpar(E, x, y, d, look, 0); else E.P(x, y, d, look); },
     at: [[118, 180], [100, 187], [82, 181], [64, 188], [128, 189], [46, 184], [108, 173], [30, 188]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[FORT.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, FORT.name, f);
 } };
 
 // =====================================================================================================
@@ -1856,9 +1876,9 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
 const FERRY = { name: 'The ferry' };
 const ferryShore = y => 300 - Math.round((y - 122) * 0.2), ferryFar = y => 540 + Math.round((y - 122) * 0.25);      // the water's edge on this bank and on that, at y
 function ferryFacts() {
-  const t = (wildMap().tales || {}).ferry || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(FERRY.name);
-  return { t, end, open: !t.done, silent: end === 'silent', noon: end === 'noon', kept: end === 'kept', used: (wildMap().used || {})[FERRY.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(FERRY.name, 'ferry');
+  return { t, end, open: !t.done, silent: end === 'silent', noon: end === 'noon', kept: end === 'kept', used: landUsed(FERRY.name),
+    ...landFolk(sites) };
 }
 // Is the boat running just now? And where is the ferryman: at the head of the jetty when it is, at his door when it is not.
 const ferryRuns = (f, T) => yardSky(T).night < (f.open ? 0.1 : 0.85);      // (by day only, until the bell is settled; after, at any hour but the dead of night)
@@ -1875,13 +1895,13 @@ LAND_SCENES[FERRY.name] = { key: 'land_ferry', facts: ferryFacts,
     out.push({ id: 'boat', name: 'The boat', box: [340, 148, 520, 178], look: 'Flat, wide, and tarred every spring. It goes over on the rope, hand over hand, with the river trying to take it the whole way.' });
     out.push({ id: 'house', name: "The ferryman's house", box: [60, 94, 164, 150], look: 'Plaster and tile, and nets on the wall. He has children in there, and half a day\'s fares to feed them on.' });
     out.push({ id: 'far', name: 'The far bank', box: [538, 110, 590, 160], look: 'The road goes on from there to the marsh country. A heron fishes at the landing, and moves over for the boat without looking at it.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_ferry = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = ferryFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const grass = ['#7fa24a', '#8c9a46', '#8d8644', '#7d7c58'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.16), water = '#4a7a94', waterL = '#9cc4d8', waterD = '#3a6680', wood = '#7a5a34', woodD = '#5a4326', woodL = '#94703f';
-  const scn = (() => { const s = landOn(); return s && s.name === FERRY.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(FERRY.name);
   if (scn && scn.usedWas === false && f.used) scn.newsT = T;
   if (scn) scn.usedWas = !!f.used;
   const runs = ferryRuns(f, T), cm = ferryMan(f, T), newsU = scn && scn.newsT !== undefined ? T - scn.newsT : 99, bellU = scn && scn.bellT !== undefined ? T - scn.bellT : 99, waiting = f.open && !runs;
@@ -1927,13 +1947,13 @@ PLACE_SCENES.land_ferry = { wild: true, draw(E) {
   if (waiting) [[312, 174, 1, 3], [322, 170, 1, 7]].forEach(([x, y, d, i]) => people.push([y, () => E.P(x, y, d, Object.assign({ item: 'sack' }, townsman(i)))]));      // people who wanted to cross, and will not, with the light going
   else if (runs && !(k === 0)) people.push([172, () => E.P(316, 172, 1, townsman(4))]);                                                                                  // somebody waiting for it to come back
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(190, 180, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(210, 186, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(228, 178, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[190, 180], [210, 186], [228, 178]])]);
     else people.push([176, () => E.P(221, 176, -1, townsman(2))]);
   }
   people.push(...landParty(E, { from: 0, graze: true, mule: [44, 176], lanista: [120, 182],
     at: [[98, 180], [80, 187], [62, 181], [108, 189], [44, 186], [88, 173], [70, 172], [30, 182]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[FERRY.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, FERRY.name, f);
 } };
 
 // =====================================================================================================
@@ -1948,9 +1968,9 @@ PLACE_SCENES.land_ferry = { wild: true, draw(E) {
 const DROWNED = { name: 'The drowned temple' };
 const DROWNED_STAND = [[232, 174, 1], [216, 180, 1], [248, 181, 1], [292, 174, -1], [308, 180, -1], [276, 182, -1], [200, 174, 1], [324, 174, -1]];      // (where each man stands to hear it)
 function drownedFacts() {
-  const t = (wildMap().tales || {}).ferry || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(DROWNED.name);
-  return { t, end, open: !t.done, silent: end === 'silent', noon: end === 'noon', kept: end === 'kept', used: (wildMap().used || {})[DROWNED.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(DROWNED.name, 'ferry');
+  return { t, end, open: !t.done, silent: end === 'silent', noon: end === 'noon', kept: end === 'kept', used: landUsed(DROWNED.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[DROWNED.name] = { key: 'land_drowned', facts: drownedFacts,
   // the bank: mud, and planks laid on it
@@ -1965,13 +1985,13 @@ LAND_SCENES[DROWNED.name] = { key: 'land_drowned', facts: drownedFacts,
     out.push({ id: 'bell', name: f.silent ? 'Where the bell hung' : 'The bell', box: [250, 84, 280, 106], look: f.silent ? 'An iron yoke, and a rope. The bronze went to a founder in the town, by weight.' : 'Green bronze, hung from the last of the architrave. It is not a big bell. Over water it does not need to be.' });
     out.push({ id: 'columns', name: 'The columns', box: [330, 96, 404, 150], look: 'Two standing, two broken, and the rest somewhere under the water. The marsh took it in one winter, and has not given any of it back.' });
     out.push({ id: 'water', name: 'The black water', box: [60, 132, 200, 160], look: 'Still, and deeper than it looks. Lights are seen over it after dark, and nobody from the huts will say what they are.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_drowned = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = drownedFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const frozen = SE === 3, water = frozen ? '#7e949c' : '#2e4842', waterL = frozen ? '#8ea4ac' : '#3d5a52', waterH = frozen ? '#c8d8de' : '#587a78', stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#a8a290', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#5f8a3a';
-  const scn = (() => { const s = landOn(); return s && s.name === DROWNED.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(DROWNED.name);
   // what the place remembers while it is looked at: the bell just cut down (cutT), or just promised to another hour (ringT), a coin just thrown (coinT), an office or the names just begun (hearT)
   if (scn) { if (scn.openWas === true && f.silent) scn.cutT = T; if (scn.openWas === true && (f.noon || f.kept)) { scn.ringT = T; if (f.kept) { scn.hearT = T; scn.hearEnd = undefined; } }
     if (scn.usedWas === false && f.used) { if (f.noon || f.kept) { scn.hearT = T; scn.hearEnd = undefined; } else if (!f.silent) scn.coinT = T; }
@@ -2022,7 +2042,7 @@ PLACE_SCENES.land_drowned = { wild: true, draw(E) {
     pose: (x, y, d, look) => { E.P(x, y, d, look); R(x - 3, y - 35, 6, 1, shade(look.skin, 0.8)); },      // (stood to hear it, their heads down)
     at: [[98, 180], [80, 187], [62, 181], [108, 189], [44, 188], [88, 174], [70, 172], [30, 184]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[DROWNED.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, DROWNED.name, f);
 } };
 
 // =====================================================================================================
@@ -2036,9 +2056,9 @@ PLACE_SCENES.land_drowned = { wild: true, draw(E) {
 const VILLA = { name: 'A villa in its garden' };
 const VILLA_SEATS = [[70, 168, 1], [90, 168, 1], [110, 168, 1], [128, 168, -1], [66, 185, 1], [86, 186, 1], [106, 185, 1], [126, 186, -1]];      // (where at the trestle each man sits)
 function villaFacts() {
-  const t = (wildMap().tales || {}).cook || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(VILLA.name);
-  return { t, end, open: !t.done, sent: !t.done && t.step >= 1, free: end === 'free', taken: end === 'taken', jar: end === 'jar', used: (wildMap().used || {})[VILLA.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(VILLA.name, 'cook');
+  return { t, end, open: !t.done, sent: !t.done && t.step >= 1, free: end === 'free', taken: end === 'taken', jar: end === 'jar', used: landUsed(VILLA.name),
+    ...landFolk(sites) };
 }
 // The woman of a place, as the men are painted but for her gown and her hair.
 function landLady(E, x, y, d, o) {
@@ -2059,13 +2079,13 @@ LAND_SCENES[VILLA.name] = { key: 'land_villa', facts: villaFacts,
     out.push({ id: 'house', name: 'The house', box: [238, 84, 314, 126], look: 'A porch of two columns, and green shutters. A senator comes for the summer. The lady does not have gladiators indoors.' });
     out.push({ id: 'roses', name: 'The roses', box: [488, 140, 580, 162], look: 'Red, white and a pink she had brought from Paestum. The gardener is not allowed to prune them himself.' });
     out.push({ id: 'basin', name: 'The basin', box: [396, 136, 440, 162], look: 'Marble, with a jet of water no higher than a hand. There are fish in it, each of which has a name.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_villa = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = villaFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), wall = '#eadfc6', wallL = '#f8f0dc', wallD = '#c8bc9e', tile = '#b5522e', tileD = '#8a3a1e', tileL = '#d06a3e', gravel = '#d6ccb0', gravelD = '#b8ae90', marble = '#e8e4da';
-  const scn = (() => { const s = landOn(); return s && s.name === VILLA.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(VILLA.name);
   // what the place remembers while it is looked at: a dinner just sent for (dineT)
   if (scn && scn.usedWas === false && f.used) scn.dineT = T;
   if (scn) scn.usedWas = !!f.used;
@@ -2141,7 +2161,7 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
     at: [[152, 180], [134, 187], [116, 181], [98, 188], [80, 182], [62, 188], [44, 182], [26, 188]], rest: f.used ? VILLA_SEATS : null, sit: true,
     held: (x, y, d) => { if (dineU > 3.2) { R(x + d * 4 - (d < 0 ? 3 : 0), y - 15, 4, 2, '#c9a763'); R(x + d * 4 - (d < 0 ? 3 : 0), y - 16, 4, 1, '#e8d27a'); } } }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[VILLA.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, VILLA.name, f);
 } };
 
 // =====================================================================================================
@@ -2155,9 +2175,9 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
 const SALTPANS = { name: 'The salt pans' };
 const SALT_SEATS = [[452, 178, 1], [468, 186, 1], [436, 187, 1], [500, 179, -1], [516, 187, -1], [484, 189, -1], [420, 179, 1], [530, 179, -1]];      // (where by the store each man sits to his meat)
 function saltFacts() {
-  const t = (wildMap().tales || {}).cook || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(SALTPANS.name);
-  return { t, end, open: !t.done, free: end === 'free', taken: end === 'taken', jar: end === 'jar', syrus: end !== 'taken', used: (wildMap().used || {})[SALTPANS.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(SALTPANS.name, 'cook');
+  return { t, end, open: !t.done, free: end === 'free', taken: end === 'taken', jar: end === 'jar', syrus: end !== 'taken', used: landUsed(SALTPANS.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[SALTPANS.name] = { key: 'land_saltpans', facts: saltFacts,
   // the track along the landward side of them
@@ -2172,13 +2192,13 @@ LAND_SCENES[SALTPANS.name] = { key: 'land_saltpans', facts: saltFacts,
     out.push({ id: 'pans', name: 'The pans', box: [150, 126, 470, 139], look: 'The sea is let into the first and walked down to the last, and each is whiter. It is raked while it is wet and heaped while it is dry.' });
     out.push({ id: 'wheel', name: 'The wheel', box: [92, 110, 134, 150], look: 'It lifts the sea a man\'s height, a bucket at a time, all day. The boy who treads it is paid in salt.' });
     out.push({ id: 'store', name: 'The store', box: [484, 104, 560, 160], look: 'Sacks of it, and salt fish and salt meat hung in the roof. Half the province eats in winter out of this shed.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = saltFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0, day = (1 - night) * (1 - (wx.over || 0) * 0.6);
   const sand = '#d8c690', sandD = '#b8a26a', sandL = '#ecdcae', bank = '#a08a52', bankL = '#cdb87e', wood = '#6b4f2c', woodL = '#8a6a3a', woodD = '#4a3620', sea = '#3f7fa0', seaL = '#6fa8c8', white = '#ffffff';
-  const scn = (() => { const s = landOn(); return s && s.name === SALTPANS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(SALTPANS.name);
   // what the place remembers while it is looked at: Syrus just fetched away (goT), meat just bought (meatT)
   if (scn) { if (scn.openWas === true && f.taken) scn.goT = T; if (scn.usedWas === false && f.used) scn.meatT = T; }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
@@ -2248,7 +2268,7 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
     at: [[88, 180], [70, 187], [52, 181], [34, 188], [98, 189], [16, 184], [78, 173], [60, 172]], rest: f.used ? SALT_SEATS : null, sit: true,
     held: (x, y, d) => { if (meatU > 1.5) { R(x + d * 4 - (d < 0 ? 2 : 0), y - 17, 3, 4, '#8a4a3a'); R(x + d * 4 - (d < 0 ? 2 : 0), y - 17, 3, 1, '#a85a48'); } } }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[SALTPANS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, SALTPANS.name, f);
 } };
 
 // =====================================================================================================
@@ -2261,9 +2281,9 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
 const DOLMEN = { name: "The giant's table" };
 const DOLMEN_SEATS = [[372, 176, -1], [388, 184, -1], [356, 186, -1], [404, 176, -1], [420, 184, -1], [340, 178, -1], [436, 177, -1], [452, 185, -1]];      // (where each man sits to Brica's bread)
 function dolmenFacts() {
-  const t = (wildMap().tales || {}).giant || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(DOLMEN.name);
-  return { t, end, open: !t.done, sent: !t.done && t.step >= 1, fed: end === 'fed', oath: end === 'oath', taken: end === 'taken', brica: end !== 'taken', used: (wildMap().used || {})[DOLMEN.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(DOLMEN.name, 'giant');
+  return { t, end, open: !t.done, sent: !t.done && t.step >= 1, fed: end === 'fed', oath: end === 'oath', taken: end === 'taken', brica: end !== 'taken', used: landUsed(DOLMEN.name),
+    ...landFolk(sites) };
 }
 // A very big man: Buccio the Ox, standing to his supper or sat down against a stone.
 function landGiant(R, x, y, d, o) {
@@ -2291,13 +2311,13 @@ LAND_SCENES[DOLMEN.name] = { key: 'land_dolmen', facts: dolmenFacts,
     out.push({ id: 'chamber', name: 'The dark under it', box: [278, 126, 336, 164], look: 'A grave, once. Whoever was laid in it has been gone a long time, and the shepherds\' dogs will not go in.' });
     out.push({ id: 'kerb', name: 'The kerb of the cairn', box: [150, 158, 214, 168], look: 'There was a hill of stones over all of this. Most of it is in the field walls for a mile round.' });
     if (f.sent) out.push({ id: 'prints', name: 'The prints', box: [380, 162, 470, 172], at: [400, 176], look: 'Bare feet, half as long again as yours, and deep. They go east, to the ring of stones, and they have worn a path.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = dolmenFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const turf = ['#8a9a4e', '#929648', '#94864a', '#80805e'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), heath = SE === 3 ? '#6a5a5a' : SE === 0 ? '#7a6a7a' : '#a070b0', stone = '#9a9484', stoneL = '#bdb8a8', stoneD = '#6d6858', stoneDD = '#57524a';
-  const scn = (() => { const s = landOn(); return s && s.name === DOLMEN.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(DOLMEN.name);
   // what the place remembers while it is looked at: bread just left on it (leftT)
   if (scn && scn.usedWas === false && f.used) scn.leftT = T;
   if (scn) scn.usedWas = !!f.used;
@@ -2356,7 +2376,7 @@ PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
     at: [[108, 180], [90, 187], [72, 181], [54, 188], [118, 189], [36, 184], [98, 173], [80, 172]], rest: f.used && f.fed ? DOLMEN_SEATS : null, sit: true,
     held: (x, y, d) => { R(x + d * 4 - (d < 0 ? 3 : 0), y - 16, 4, 3, '#c9a05a'); R(x + d * 4 - (d < 0 ? 3 : 0), y - 16, 4, 1, '#e0c080'); } }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[DOLMEN.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, DOLMEN.name, f);
 } };
 
 // =====================================================================================================
@@ -2370,9 +2390,9 @@ PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
 const STONE_RING = { name: 'The ring of stones' };
 const RING_BEDS = [[214, 172, 1], [236, 182, 1], [192, 183, 1], [356, 172, -1], [334, 182, -1], [378, 183, -1], [170, 173, 1], [258, 172, 1]];      // (where round the fire each man sleeps)
 function ringFacts() {
-  const t = (wildMap().tales || {}).giant || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(STONE_RING.name);
-  return { t, end, open: !t.done, fed: end === 'fed', oath: end === 'oath', taken: end === 'taken', buccio: (!t.done && t.step >= 1) || end === 'fed', used: (wildMap().used || {})[STONE_RING.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(STONE_RING.name, 'giant');
+  return { t, end, open: !t.done, fed: end === 'fed', oath: end === 'oath', taken: end === 'taken', buccio: (!t.done && t.step >= 1) || end === 'fed', used: landUsed(STONE_RING.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[STONE_RING.name] = { key: 'land_ring', facts: ringFacts,
   // the ground inside it, trodden
@@ -2386,13 +2406,13 @@ LAND_SCENES[STONE_RING.name] = { key: 'land_ring', facts: ringFacts,
     out.push({ id: 'tall', name: 'The tall stones', box: [404, 62, 470, 124], look: f.oath ? 'There is a bed of bracken behind the tallest, and twelve years of a man\'s shape worn in the turf.' : f.taken ? 'A bed of bracken behind the tallest, already blowing away.' : 'Two of them, with the last lintel still across. A man could sit against the foot of one and not be seen from the road.' });
     out.push({ id: 'altar', name: 'The altar stone', box: [276, 148, 328, 164], look: 'Flat, and worn in the middle. There are flowers on it this morning, and nobody will say who brings them.' });
     out.push({ id: 'oldman', name: 'The old man', box: [90, 110, 250, 126], at: [170, 168], look: 'He walks the round of it, sunwise, every day he can stand, touching each stone. He has never been heard to say why.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_ring = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = ringFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), stone = '#a8a290', stoneL = '#d0cab6', stoneD = '#8a8474', stoneDD = '#6d6858';
-  const scn = (() => { const s = landOn(); return s && s.name === STONE_RING.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(STONE_RING.name);
   const dark = night > 0.45;
   // ---- the downs, and a barrow on the skyline ----
   E.bare(() => { R(0, 122, 590, 68, turf); landBlob(R, 96, 123, 34, 5, turfD); R(64, 119, 60, 1, turfL);
@@ -2439,7 +2459,7 @@ PLACE_SCENES.land_ring = { wild: true, draw(E) {
   E.byDepth(people);
   // ---- the near half of the ring, in front of everything ----
   for (const [nx, nw, nh] of [[20, 16, 20], [150, 18, 12], [470, 18, 14], [556, 16, 22]]) E.at(190, () => { R(nx, 190 - nh, nw, nh, stoneD); R(nx, 190 - nh, nw, 2, stone); R(nx, 190 - nh, 2, nh, sun > 0 ? stone : stoneDD); R(nx + nw - 2, 190 - nh, 2, nh, sun > 0 ? stoneDD : stone); R(nx + 4, 190 - nh + 5, 2, 4, stoneDD); });      // (their feet are below the foot of the picture: nobody is nearer)
-  { const spots = LAND_SCENES[STONE_RING.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, STONE_RING.name, f);
 } };
 
 // =====================================================================================================
@@ -2451,9 +2471,9 @@ PLACE_SCENES.land_ring = { wild: true, draw(E) {
 // =====================================================================================================
 const WATCHTOWER = { name: 'The watchtower' };
 function watchFacts() {
-  const t = (wildMap().tales || {}).watch || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WATCHTOWER.name);
-  return { t, end, open: !t.done, sent: !t.done && t.step >= 1, back: end === 'back', gone: end === 'gone', oath: end === 'oath', two: end === 'back', used: (wildMap().used || {})[WATCHTOWER.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(WATCHTOWER.name, 'watch');
+  return { t, end, open: !t.done, sent: !t.done && t.step >= 1, back: end === 'back', gone: end === 'gone', oath: end === 'oath', two: end === 'back', used: landUsed(WATCHTOWER.name),
+    ...landFolk(sites) };
 }
 // A soldier of the province: as the men are painted, with his helmet, and his shield if he is carrying it.
 function landSoldier(E, x, y, d, o) {
@@ -2474,13 +2494,13 @@ LAND_SCENES[WATCHTOWER.name] = { key: 'land_watch', facts: watchFacts,
     out.push({ id: 'tower', name: 'The tower', box: [284, 52, 330, 96], look: 'Squared stone, and a door a ladder\'s height off the ground, so that the ladder can be pulled up. It has been, more than once.' });
     out.push({ id: 'basket', name: 'The fire basket', box: [330, 22, 346, 46], look: 'Lit at dusk and fed till dawn. From the fort they count on seeing it, and send a rider if they do not.' });
     out.push({ id: 'horse', name: 'The lean-to', box: [352, 128, 406, 164], look: 'One horse between two men, for whichever of them has to ride for the fort. It has not been out in a month, and is fat.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_watch = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = watchFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const grass = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.14), stone = '#a8a298', stoneL = '#c9c3b8', stoneD = '#85817a', stoneDD = '#5a564e', wood = '#5a4326', woodL = '#7a5a34';
-  const scn = (() => { const s = landOn(); return s && s.name === WATCHTOWER.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(WATCHTOWER.name);
   // what the place remembers while it is looked at: what they have seen just asked for (askT)
   if (scn && scn.usedWas === false && f.used) scn.askT = T;
   if (scn) scn.usedWas = !!f.used;
@@ -2548,7 +2568,7 @@ PLACE_SCENES.land_watch = { wild: true, draw(E) {
   people.push(...landParty(E, { from: 0, mule: [44, 181], lanista: [130, 181],
     at: [[108, 180], [90, 187], [72, 181], [54, 188], [118, 189], [36, 184], [98, 173], [80, 172]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[WATCHTOWER.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, WATCHTOWER.name, f);
 } };
 
 // =====================================================================================================
@@ -2564,9 +2584,9 @@ const BURNT_DIG = [[236, 176, -1], [258, 178, -1], [284, 176, -1], [306, 178, -1
 const BURNT_SEARCH = [[92, 172, 1], [150, 180, -1], [356, 172, 1], [404, 180, -1], [448, 172, 1], [496, 182, -1], [60, 184, 1], [540, 174, -1]];       // (where each man turns the ash over)
 const BURNT_STAND = [[232, 180, 1], [248, 186, 1], [216, 187, 1], [306, 180, -1], [322, 186, -1], [290, 188, -1], [200, 180, 1], [338, 180, -1]];       // (and where each stands, at the grave)
 function burntFacts() {
-  const t = (wildMap().tales || {}).watch || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(BURNT.name);
-  return { t, end, open: !t.done, rufio: !t.done && t.step >= 1, back: end === 'back', gone: end === 'gone', oath: end === 'oath', graves: !!end, stoned: end === 'back' || end === 'oath', used: (wildMap().used || {})[BURNT.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(BURNT.name, 'watch');
+  return { t, end, open: !t.done, rufio: !t.done && t.step >= 1, back: end === 'back', gone: end === 'gone', oath: end === 'oath', graves: !!end, stoned: end === 'back' || end === 'oath', used: landUsed(BURNT.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[BURNT.name] = { key: 'land_burnt', facts: burntFacts,
   // what was the street
@@ -2583,13 +2603,13 @@ LAND_SCENES[BURNT.name] = { key: 'land_burnt', facts: burntFacts,
     out.push({ id: 'hearth', name: 'The hearth', box: [352, 92, 376, 164], look: 'The only thing here that fire was meant for, and the only thing it left standing. Somebody always buried something under it.' });
     out.push({ id: 'well', name: 'The well', box: [448, 128, 484, 166], look: 'The frame is burnt, and the water is good. Whoever did this did not stay long enough to foul it.' });
     out.push({ id: 'ash', name: 'The ash', box: [60, 150, 180, 166], look: 'It lies where it fell. Fireweed has come up through it, and the foxes have been at what the fire left.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_burnt = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = burntFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const ash = '#8a8478', ashL = '#b5aea4', ashD = '#5a544c', char = '#1c1612', charL = '#3a322a', wallC = '#4a443a', wallL = '#6a645c';
-  const scn = (() => { const s = landOn(); return s && s.name === BURNT.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(BURNT.name);
   // what the place remembers while it is looked at: the school set to dig with him (digT), Rufio just gone his way (goT; joined: with the school), the ash just searched or the grave stood at (seekT)
   if (scn) { if (scn.openWas === true && f.back) scn.digT = T; if (scn.openWas === true && (f.gone || f.oath)) { scn.goT = T; scn.joined = f.oath; scn.recruit = f.oath && G.roster.length ? G.roster[G.roster.length - 1].id : undefined; }
     if (scn.usedWas === false && f.used) { scn.seekT = T; scn.seekEnd = undefined; }
@@ -2644,14 +2664,14 @@ PLACE_SCENES.land_burnt = { wild: true, draw(E) {
   else if ((f.gone || f.oath) && goU < FIN + 8 && !scn.joined) people.push([176, () => { const u = (goU - FIN) / 8, gx = Math.round(214 + u * 400); E.P(gx, 176, 1, Object.assign({ moving: true, walk: T * 8 }, ru)); R(gx - 6, 150, 1, 22, '#7a5a2a'); }]);      // off by the north road, his spade on his shoulder
   else if (f.back && digU < 20) people.push([170, () => { E.P(244, 172, 1, ru); R(241, 135, 6, 1, shade(ru.skin, 0.8)); }]);                                                                                 // (and stood at the stone, after, his head down)
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(530, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(552, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(572, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // those who camp in what is left of it
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[530, 176], [552, 184], [572, 176]])]);      // those who camp in what is left of it
     else people.push([178, () => { E.P(552, 178, -1, townsman(5)); R(560, 172, 12, 5, '#e8e2d2'); R(560, 172, 12, 1, '#f8f4ea'); }]);                                                                         // somebody waiting, with a thing to be buried or a person to be found
   }
   people.push(...landParty(E, { from: 0, mule: [40, 181], lanista: [110, 181],
     pose: (x, y, d, look) => { E.P(x, y, d, look); if (digging) spade(x, y, d, x); else if (f.stoned) R(x - 3, y - 35, 6, 1, shade(look.skin, 0.8)); else { const pk = Math.sin(T * 3 + x) > 0; R(x + d * 6 - (d < 0 ? 1 : 0), y - 22 + (pk ? 3 : 0), 1, 20, '#7a5a2a'); if (pk) R(x + d * 8, y - 3, 2, 2, ashL); } },      // (digging; or stood at the grave; or turning the ash over with a stick)
     at: [[88, 180], [70, 187], [52, 181], [34, 188], [98, 189], [16, 184], [78, 173], [60, 172]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[BURNT.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, BURNT.name, f);
 } };
 
 // =====================================================================================================
@@ -2665,9 +2685,9 @@ PLACE_SCENES.land_burnt = { wild: true, draw(E) {
 const FISHERS = { name: "The fishers' huts" };
 const FISHERS_SEATS = [[336, 176, 1], [348, 186, 1], [322, 186, 1], [390, 176, -1], [378, 187, -1], [404, 186, -1], [310, 177, 1], [416, 177, -1]];      // (where round the fire each man sits to his fish)
 function fishersFacts() {
-  const t = (wildMap().tales || {}).whale || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(FISHERS.name);
-  return { t, end, open: !t.done, out: end === 'back' || end === 'cast', carted: end === 'carted', used: (wildMap().used || {})[FISHERS.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(FISHERS.name, 'whale');
+  return { t, end, open: !t.done, out: end === 'back' || end === 'cast', carted: end === 'carted', used: landUsed(FISHERS.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[FISHERS.name] = { key: 'land_fishers', facts: fishersFacts,
   // the shingle below the huts
@@ -2681,13 +2701,13 @@ LAND_SCENES[FISHERS.name] = { key: 'land_fishers', facts: fishersFacts,
     out.push({ id: 'boats', name: 'The boats', box: [430, 138, 540, 164], look: f.out ? 'One drawn up for its seams to be pitched. The rest are out, and will be till the light goes.' : f.carted ? 'Half of them keel up on the shingle, for good. The young men have gone to the salt pans for work.' : 'Every one drawn up, in perfect fishing weather. Nobody has so much as wetted a keel since the jawbone went.' });
     out.push({ id: 'nets', name: 'The nets', box: [284, 124, 342, 160], look: f.out ? 'Wet, and full of weed, and being picked over by two children and a cat.' : 'Dry as a bone. A net is not meant to be dry.' });
     out.push({ id: 'huts', name: 'The huts', box: [60, 104, 236, 150], look: 'Driftwood, thatch, and a ship\'s timber over each door. They have blown down more than once, and are put up again the same.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_fishers = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = fishersFacts(), sun = sceneSun, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
   const sand = '#d8c9a0', sandD = '#bca87a', sandL = '#eadcb4', sea = '#3d6d92', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58', thatch = '#b89a50', thatchD = '#94783a';
-  const scn = (() => { const s = landOn(); return s && s.name === FISHERS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(FISHERS.name);
   const fishing = f.out && night < 0.55 && !(wx.rain > 0.5), up = f.out ? (fishing ? 1 : 4) : f.carted ? 3 : 4;      // (how many are on the beach just now)
   // ---- the sea ----
   R(0, 114, 590, 26, sea); R(0, 114, 590, 1, '#8ab8d0'); E.water(0, 115, 590, 23, { far: true }); for (let y = 117; y < 138; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
@@ -2735,14 +2755,14 @@ PLACE_SCENES.land_fishers = { wild: true, draw(E) {
   people.push([178, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(364 + Math.cos(an) * 9), Math.round(177 + Math.sin(an) * 3), 3, 2, '#8a8474'); } R(358, 176, 13, 2, '#3a2a1c'); R(360, 174, 8, 2, '#5a3a22');
     const hot = f.used || f.out || night > 0.4; if (hot) { E.flame(364, 176, f.used ? 7 : 4); E.fire(364, 171, night > 0.4 ? 22 : 10); } if (f.used) { R(355, 168, 19, 1, '#3a3f48'); R(355, 168, 1, 8, '#3a3f48'); R(373, 168, 1, 8, '#3a3f48'); for (let q = 0; q < 3; q++) { R(358 + q * 5, 166, 4, 2, '#c8d4dc'); R(358 + q * 5, 166, 4, 1, '#e8f0f4'); R(361 + q * 5, 165, 2, 1, '#8a9aa4'); } } }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(530, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(552, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(572, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[530, 176], [552, 184], [572, 176]])]);
     else people.push([178, () => { E.P(556, 178, -1, townsman(3)); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [40, 181], lanista: [110, 181],
     at: [[88, 180], [70, 187], [52, 181], [34, 188], [98, 189], [16, 184], [78, 173], [60, 172]], rest: f.used ? FISHERS_SEATS : null, sit: true,
     held: (x, y, d) => { R(x + d * 4 - (d < 0 ? 1 : 0), y - 20, 1, 8, timL); R(x + d * 3 - (d < 0 ? 2 : 0), y - 22, 4, 2, '#c8d4dc'); R(x + d * 3 - (d < 0 ? 2 : 0), y - 22, 4, 1, '#e8f0f4'); } }));      // (a fish on a stick)
   E.byDepth(people);
-  { const spots = LAND_SCENES[FISHERS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, FISHERS.name, f);
 } };
 
 // =====================================================================================================
@@ -2759,9 +2779,9 @@ const WHALE_CART = [[410, 172, -1], [430, 176, -1], [450, 172, -1], [470, 176, -
 const WHALE_LOAD = [[290, 172, 1], [326, 176, -1], [360, 172, 1], [396, 176, -1], [308, 184, 1], [344, 186, -1], [378, 184, 1], [270, 180, 1]];      // (where each man works a rib out of the sand)
 const WHALE_TOUCH = [[286, 170, 1], [310, 170, 1], [334, 170, -1], [358, 170, -1], [298, 178, 1], [346, 178, -1], [274, 176, 1], [370, 176, -1]];     // (and where each breaks off his sliver)
 function whaleFacts() {
-  const t = (wildMap().tales || {}).whale || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WHALE.name);
-  return { t, end, open: !t.done, back: end === 'back', cast: end === 'cast', carted: end === 'carted', used: (wildMap().used || {})[WHALE.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(WHALE.name, 'whale');
+  return { t, end, open: !t.done, back: end === 'back', cast: end === 'cast', carted: end === 'carted', used: landUsed(WHALE.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[WHALE.name] = { key: 'land_whale', facts: whaleFacts,
   // the hard sand below the bones
@@ -2780,13 +2800,13 @@ LAND_SCENES[WHALE.name] = { key: 'land_whale', facts: whaleFacts,
     if (!f.carted) out.push({ id: 'ribs', name: 'The ribs', box: [262, 96, 420, 126], look: f.back ? 'There is a fish laid between two of them, the first of this morning\'s catch.' : f.cast ? 'There is plaster on some of them still, where the mould was taken. The rain is seeing to it.' : 'Like the frame of a ship that was never planked. Every fisherman on the coast carries a sliver of one.' });
     if (!f.carted) out.push({ id: 'skull', name: 'The skull', box: [150, 118, 250, 150], look: f.open ? 'It lies crooked without its jaw, like a man with his mouth knocked shut.' : 'As big as a hut. Children are dared to crawl in at the eye, and most of them do, once.' });
     if (f.carted) out.push({ id: 'hollow', name: 'The hollow', box: [170, 150, 470, 166], at: [300, 174], look: 'The shape of it in the sand, and the tracks of three carts. The tide will have both by winter.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_whale = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = whaleFacts(), sun = sceneSun, night = sky.night, gust = wx.gust || 0, rough = Math.min(1, gust + (wx.rain || 0) * 0.6);
   const sand = '#dccfa6', sandD = '#c0ae80', sandL = '#eee2bc', sea = '#3d6d92', bone = '#e8e2d0', boneL = '#f8f4e8', boneD = '#b8b09a', boneDD = '#8f8876', tim = '#6e5a40', timD = '#4a3a28', timL = '#8f7a58';
-  const scn = (() => { const s = landOn(); return s && s.name === WHALE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(WHALE.name);
   // what the place remembers while it is looked at: the jawbone just to go back (liftT), the rest just to be loaded (loadT), the plaster just agreed (castT), a sliver just taken (takeT)
   if (scn) { if (scn.openWas === true && f.back) scn.liftT = T; if (scn.openWas === true && f.carted) scn.loadT = T; if (scn.openWas === true && f.cast) scn.castT = scn.liftT = T;      // (the copy agreed, the jawbone goes back as it would have: carried)
     if (scn.usedWas === false && f.used) { scn.takeT = T; scn.takeEnd = undefined; }
@@ -2851,7 +2871,7 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
     if (lifting) { const wv = Math.round(Math.sin(T * 9) * 2); R(px + d * 5 - (d < 0 ? 1 : 0), 126 + wv, 2, 12, po.skin); R(px + d * 4 - (d < 0 ? 4 : 0), 121 + wv, 7, 6, '#f8f4ea'); R(px + d * 5 - (d < 0 ? 2 : 0), 123 + wv, 4, 1, '#a8261c'); }      // (the letter, and its seal)
     else { R(px + d * 6 - (d < 0 ? 1 : 0), 132, 1, 36, '#c9a05a'); for (let q = 0; q < 6; q++) R(px + d * 6 - (d < 0 ? 1 : 0), 134 + q * 6, 1, 1, '#3a2a1c'); R(px - d * 6 - (d > 0 ? 3 : 0), 146, 4, 5, '#e8dcc0'); } }, { open: true }]);      // (his rod, marked in feet; and his tablet: what he carries is in nobody's way, and he is himself when he stands still)
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(540, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(560, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(578, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[540, 176], [560, 184], [578, 176]])]);
     else people.push([178, () => { E.P(560, 178, -1, townsman(1)); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [36, 181], lanista: [100, 181],
@@ -2860,7 +2880,7 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
       else { const rc = Math.sin(T * 2 + x) > 0.3; E.P(x, y, d, look); R(x + d * 5 - (d < 0 ? 1 : 0), y - 30 - (rc ? 4 : 0), 2, 7, look.skin); if (!rc) R(x + d * 6 - (d < 0 ? 1 : 0), y - 26, 1, 3, boneL); } },      // (a hand up to a rib; and a sliver of it, looked at)
     at: [[78, 180], [60, 187], [42, 181], [24, 188], [88, 189], [10, 184], [68, 173], [50, 172]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[WHALE.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, WHALE.name, f);
 } };
 
 // =====================================================================================================
@@ -2874,9 +2894,9 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
 const FOLD = { name: "The shepherds' fold" };
 const FOLD_SEATS = [[136, 177, 1], [148, 186, 1], [122, 186, 1], [190, 177, -1], [178, 187, -1], [204, 186, -1], [110, 178, 1], [216, 178, -1]];      // (where round the pot each man sits)
 function foldFacts() {
-  const t = (wildMap().tales || {}).whitewolf || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(FOLD.name);
-  return { t, end, open: !t.done, dog: end === 'dog', left: end === 'left', killed: end === 'killed', used: (wildMap().used || {})[FOLD.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(FOLD.name, 'whitewolf');
+  return { t, end, open: !t.done, dog: end === 'dog', left: end === 'left', killed: end === 'killed', used: landUsed(FOLD.name),
+    ...landFolk(sites) };
 }
 // A big white sheepdog: lying, or on his feet; his head up or down; a lame back leg.
 function landDog(R, x, y, d, o) {
@@ -2903,13 +2923,13 @@ LAND_SCENES[FOLD.name] = { key: 'land_fold', facts: foldFacts,
     if (f.dog) out.push({ id: 'dog', name: 'The old white dog', box: [436, 144, 468, 168], at: [430, 176], look: 'He counts you in at the gate, every one, and then lies down again. He goes up to the stone at dusk, and is back before the moon.' });
     out.push({ id: 'flock', name: 'The flock', box: [330, 136, 430, 156], look: f.open ? 'They are quiet. They have been quiet every morning for a month, which is not like sheep.' : 'A hundred and forty, by the boy\'s count, and a hundred and thirty-eight by anybody else\'s.' });
     out.push({ id: 'bothy', name: 'The bothy', box: [36, 114, 110, 160], look: 'Stone to the eaves and turf above. One room, one bed, and a crook over the door that nobody has taken down since the spring.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_fold = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = foldFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const turf = ['#86a650', '#8e9e4a', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), stone = '#a09a8c', stoneL = '#c4beae', stoneD = '#7a7468', wood = '#6b4f2c', woodL = '#8a6a3a';
-  const scn = (() => { const s = landOn(); return s && s.name === FOLD.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(FOLD.name);
   const openGate = f.left && night > 0.3, potOn = f.used;
   // ---- the hill ----
   R(0, 122, 590, 68, turf);
@@ -2966,7 +2986,7 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
     at: [[76, 180], [58, 187], [40, 181], [22, 188], [86, 189], [10, 184], [66, 173], [48, 172]], rest: f.used ? FOLD_SEATS : null, sit: true,
     held: (x, y, d) => { R(x + d * 4 - (d < 0 ? 3 : 0), y - 15, 4, 2, '#b8703c'); R(x + d * 4 - (d < 0 ? 3 : 0), y - 16, 4, 1, '#d08a50'); } }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[FOLD.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, FOLD.name, f);
 } };
 
 // =====================================================================================================
@@ -2980,9 +3000,9 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
 // =====================================================================================================
 const WOLFSTONE = { name: 'The wolf stone' };
 function wolfFacts() {
-  const t = (wildMap().tales || {}).whitewolf || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WOLFSTONE.name);
-  return { t, end, open: !t.done, dog: end === 'dog', left: end === 'left', killed: end === 'killed', used: (wildMap().used || {})[WOLFSTONE.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(WOLFSTONE.name, 'whitewolf');
+  return { t, end, open: !t.done, dog: end === 'dog', left: end === 'left', killed: end === 'killed', used: landUsed(WOLFSTONE.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[WOLFSTONE.name] = { key: 'land_wolf', facts: wolfFacts,
   // the trodden grass at the foot of it
@@ -2997,13 +3017,13 @@ LAND_SCENES[WOLFSTONE.name] = { key: 'land_wolf', facts: wolfFacts,
     out.push({ id: 'stone', name: 'The wolf stone', box: [252, 50, 320, 118], at: [236, 178], look: 'Carved by no one living. The eyes are two hollows a fist deep, and whoever cut the teeth cut them to be counted. For Mars, whose beast the wolf is. It is avoided after dark.' });
     out.push({ id: 'marks', name: 'The marks on its flank', box: [322, 100, 392, 150], at: [350, 176], look: 'Rows of strokes, cut one at a time by a great many hands. Nobody knows what was being counted. The last few are not old.' });
     out.push({ id: 'hollow', name: 'The hollow between its feet', box: [266, 140, 298, 166], at: [282, 176], look: 'Dry, and deep enough for a man\'s arm. Things are left in it, and things are taken out of it, and it is not always the same people.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_wolf = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = wolfFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const grass = ['#7a9a4c', '#829448', '#8a824a', '#767a5a'][SE], grassD = shade(grass, 0.8), grassL = shade(grass, 1.14), st = '#8a8a86', stL = '#a8a8a2', stD = '#66665f', stDD = '#4a4a46', dark = '#2a241e', boneC = '#efe8d8', moss = ['#6f8a5a', '#8aa06a', '#5a7248'], wood = '#8a6a3a';
-  const scn = (() => { const s = landOn(); return s && s.name === WOLFSTONE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(WOLFSTONE.name);
   // what the place remembers while it is looked at: the dog just to come away (awayT), bread just left him (breadT), meat just left at the stone (meatT)
   if (scn) { if (scn.openWas === true && f.dog) scn.awayT = T; if (scn.openWas === true && f.left) scn.breadT = T; if (scn.usedWas === false && f.used) scn.meatT = T; }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
@@ -3084,7 +3104,7 @@ PLACE_SCENES.land_wolf = { wild: true, draw(E) {
   people.push(...landParty(E, { from: 0, mule: [36, 181], lanista: [100, 181],
     at: [[78, 180], [60, 187], [42, 181], [24, 188], [88, 189], [10, 184], [68, 173], [50, 172]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[WOLFSTONE.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, WOLFSTONE.name, f);
 } };
 
 // =====================================================================================================
@@ -3098,9 +3118,9 @@ PLACE_SCENES.land_wolf = { wild: true, draw(E) {
 const KILN = { name: 'The lime kiln' };
 const KILN_SEATS = [[262, 178, 1], [274, 187, 1], [248, 187, 1], [336, 178, -1], [324, 187, -1], [350, 187, -1], [236, 178, 1], [362, 178, -1]];      // (where before the draw-hole each man sits to dry)
 function kilnFacts() {
-  const t = (wildMap().tales || {}).kiln || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(KILN.name);
-  return { t, end, open: !t.done, out: end === 'out', round: end === 'round', broken: end === 'broken', fed: !!end && end !== 'out', help: !t.done && !!t.help && t.step >= 1, used: (wildMap().used || {})[KILN.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(KILN.name, 'kiln');
+  return { t, end, open: !t.done, out: end === 'out', round: end === 'round', broken: end === 'broken', fed: !!end && end !== 'out', help: !t.done && !!t.help && t.step >= 1, used: landUsed(KILN.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[KILN.name] = { key: 'land_kiln', facts: kilnFacts,
   // the white ground before the draw-hole
@@ -3115,13 +3135,13 @@ LAND_SCENES[KILN.name] = { key: 'land_kiln', facts: kilnFacts,
     if (f.open) out.push({ id: 'fence', name: 'What is left of his fence', box: [420, 140, 500, 166], look: 'Posts, and the holes where the rails were. The goat has noticed.' });
     out.push({ id: 'stone', name: 'The stone waiting to be burned', box: [150, 140, 214, 166], look: f.fed ? 'A cartload from the quarry, and another behind it. It goes in at the top white, and comes out at the bottom whiter.' : f.out ? 'A little loose stone, come too late.' : 'Two days of it, he says, and he has counted it more than once.' });
     out.push({ id: 'lime', name: 'The lime', box: [376, 146, 420, 166], look: 'Quicklime. It is kept dry, and nobody here rubs his eyes.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_kiln = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = kilnFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const turf = ['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], turfL = '#c3ba8c', K1 = '#b8ab94', K2 = '#a39a84', K3 = '#8f8676', KL = '#d8cdb6', KD = '#6d6658', lime = '#f0ece0', white = '#ffffff', dust = '#ddd5bd', wood = '#6b4f2c', woodL = '#8a6a3a';
-  const scn = (() => { const s = landOn(); return s && s.name === KILN.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(KILN.name);
   const fire = f.out ? 0 : f.open ? 0.4 : 1, fl = Math.sin(T * 9) > 0 ? 1 : 0, lit = night > 0.4;
   // ---- the Quarry Hills ----
   R(0, 122, 590, 68, turf);
@@ -3184,14 +3204,14 @@ PLACE_SCENES.land_kiln = { wild: true, draw(E) {
       E.P(hx, y, d, Object.assign({ moving: mv, walk: T * 8 + i * 2 }, look));
       if (up || (!down && u < 0.5)) { const lift = u < 0.04 ? Math.round((1 - u / 0.04) * 6) : !up ? -Math.round((u - 0.46) / 0.04 * 4) : 0; R(hx + 5, 146 + lift, 12, 8, '#d8d4c6'); R(hx + 5, 146 + lift, 12, 1, lime); } }); }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(536, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(556, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(576, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[536, 176], [556, 184], [576, 176]])]);
     else people.push([178, () => { E.P(556, 178, -1, townsman(2)); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [36, 181], lanista: [96, 181],
     at: [[76, 180], [58, 187], [40, 181], [22, 188], [86, 189], [10, 184], [66, 173], [48, 172]], rest: f.used ? KILN_SEATS : null, sit: true,
     held: (x, y, d) => { if (Math.sin(T * 1.2 + x) > 0.4) { R(x + d * 4 - (d < 0 ? 1 : 0), y - 18, 2, 5, '#c9966c'); R(x + d * 6 - (d < 0 ? 1 : 0), y - 18, 2, 5, '#c9966c'); } } }));      // (their hands out to it)
   E.byDepth(people);
-  { const spots = LAND_SCENES[KILN.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, KILN.name, f);
 } };
 
 // =====================================================================================================
@@ -3206,9 +3226,9 @@ PLACE_SCENES.land_kiln = { wild: true, draw(E) {
 const QUARRY = { name: 'The great quarry' };
 const QUARRY_LIFT = [[226, 176, 1], [256, 182, 1], [288, 176, 1], [318, 182, 1], [348, 176, 1], [240, 188, 1], [304, 188, 1], [200, 180, 1]];      // (where on the floor each man takes up a block)
 function quarryFacts() {
-  const t = (wildMap().tales || {}).kiln || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(QUARRY.name);
-  return { t, end, open: !t.done, idle: !t.done, round: end === 'round', broken: end === 'broken', out: end === 'out', used: (wildMap().used || {})[QUARRY.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(QUARRY.name, 'kiln');
+  return { t, end, open: !t.done, idle: !t.done, round: end === 'round', broken: end === 'broken', out: end === 'out', used: landUsed(QUARRY.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[QUARRY.name] = { key: 'land_quarry', facts: quarryFacts,
   // the floor of it
@@ -3224,13 +3244,13 @@ LAND_SCENES[QUARRY.name] = { key: 'land_quarry', facts: quarryFacts,
     out.push({ id: 'face', name: f.broken ? 'What was the face' : 'The face in the rock', box: [448, 96, 492, 160], at: [436, 178], look: f.broken ? 'It split along the mouth. The lower half lies on the floor in three pieces, and nobody has been told to move them.' : f.round ? 'They have cut a door\'s width clear on either side of it. Somebody has left flowers, and a priest has been to look.' : 'Closed eyes, a mouth, a beard, as tall as a door. Nobody carved it. The longer you look, the less it is a trick of the stone.' });
     out.push({ id: 'crane', name: 'The crane', box: [272, 30, 372, 64], look: f.idle ? 'Standing, with a block hung on it eight days. The rope has begun to stretch.' : 'Two men in a wheel, walking nowhere, and a block the weight of an ox going up as if it were being thought about.' });
     out.push({ id: 'water', name: 'The water', box: [150, 150, 204, 166], at: [176, 176], look: 'In the lowest corner, the colour it only is in a quarry. The old workings go down under it, and are not safe.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_quarry = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = quarryFacts(), SE = E.season, night = sky.night;
   const W0 = '#f1ead6', W1 = '#e2d9c0', W2 = '#cfc5a8', W3 = '#b9ae90', W4 = '#9c9278', W5 = '#7f775f', W6 = '#6f6a5c', TURF = [['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], '#c3ba8c', '#7c7550'], v = (q, k) => wildHash(q, 16, 3800 + k), wood = '#6b4f2c', woodL = '#8a6a3a', woodD = '#4a3620';
-  const scn = (() => { const s = landOn(); return s && s.name === QUARRY.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(QUARRY.name);
   // what the place remembers while it is looked at: the face just split (breakT), stone just to be lifted (liftT)
   if (scn) { if (scn.openWas === true && f.broken) scn.breakT = T; if (scn.openWas === true && f.t.done && f.t.end !== 'broken' && scn.told && /carry loose stone/.test(scn.told.html)) { scn.liftT = T; scn.liftEnd = undefined; }
     if (scn.usedWas === false && f.used) { scn.liftT = T; scn.liftEnd = undefined; }
@@ -3314,14 +3334,14 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
     E.P(bx, 170, d, { tunic: '#b8884a', skin: '#c9966c', hair: '#3a2a1c', moving: pace, walk: T * 8 }); R(bx - 4, 158, 8, 2, '#5a3a22');
     if (f.idle) { const wv = Math.round(Math.sin(T * 6) * 2); R(bx + d * 5 - (d < 0 ? 9 : 0), 142 + wv, 9, 2, '#c9966c'); } else { R(bx + d * 5 - (d < 0 ? 4 : 0), 146, 5, 7, '#e8dcc0'); R(bx + d * 5 - (d < 0 ? 4 : 0), 146, 5, 1, '#f8f0dc'); } }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 176], [562, 184], [580, 176]])]);
     else people.push([178, () => { E.P(560, 178, -1, townsman(0)); R(552, 156, 5, 7, '#e8dcc0'); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [30, 181], lanista: [80, 181],
     pose: (x, y, d, look) => { const hv = Math.sin(T * 2.4 + x) > 0; E.P(x, y, d, look); R(x + d * 4 - (d < 0 ? 12 : 0), y - 26 - (hv ? 5 : 0), 12, 9, W0); R(x + d * 4 - (d < 0 ? 12 : 0), y - 26 - (hv ? 5 : 0), 12, 1, '#ffffff'); R(x + d * 4 - (d < 0 ? 12 : 0) + 10, y - 25 - (hv ? 5 : 0), 2, 8, W3); },      // (a block up off the floor, and held)
     at: [[60, 180], [44, 187], [28, 181], [12, 188], [70, 189], [4, 184], [52, 173], [36, 172]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[QUARRY.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, QUARRY.name, f);
 } };
 
 // =====================================================================================================
@@ -3335,9 +3355,9 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
 const WINEPRESS = { name: 'The wine press' };
 const PRESS_SEATS = [[410, 177, 1], [424, 186, 1], [396, 186, 1], [476, 177, -1], [462, 186, -1], [490, 186, -1], [384, 178, 1], [502, 178, -1]];      // (where by the barrels each man sits to his cup)
 function pressFacts() {
-  const t = (wildMap().tales || {}).vintner || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WINEPRESS.name);
-  return { t, end, open: !t.done, supper: end === 'supper', quits: end === 'quits', used: (wildMap().used || {})[WINEPRESS.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(WINEPRESS.name, 'vintner');
+  return { t, end, open: !t.done, supper: end === 'supper', quits: end === 'quits', used: landUsed(WINEPRESS.name),
+    ...landFolk(sites) };
 }
 // Bees about a place: n of them, in a cloud w by h round (x, y).
 function landBees(R, T, x, y, w, h, n) {
@@ -3355,13 +3375,13 @@ LAND_SCENES[WINEPRESS.name] = { key: 'land_press', facts: pressFacts,
     out.push({ id: 'press', name: 'The press', box: [236, 76, 366, 126], look: 'Two posts, a beam, and a screw of oak as thick as a man\'s leg. The whole valley treads its grapes here, and it has never been still at harvest.' });
     out.push({ id: 'vat', name: f.open ? 'The bees in the vat' : 'The vat', box: [246, 136, 356, 166], at: [300, 176], look: f.open ? 'They come over the hill in a line you could draw with a rule. They drink, and are too heavy to fly, and drown. The must tastes of thyme.' : f.supper ? 'The bees still come. Nobody fishes them out now, and nobody speaks of forty denarii.' : 'The wine here tastes of honey. The wine-maker will not admit why.' });
     out.push({ id: 'vines', name: 'The vines', box: [60, 122, 220, 146], look: 'In rows, on their posts, as far as the wall. What is not picked by the Ides goes to the starlings.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_press = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = pressFacts(), SE = E.season, night = sky.night;
   const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], stone = '#b8ab94', stoneL = '#d8cdb6', stoneD = '#8f8676', must = '#7a2a4a', mustL = '#9a3a5a', wood = '#6b4f2c', woodL = '#94703f', woodD = '#5a4326', leaf = SE === 3 ? '#7a6a4a' : SE === 2 ? '#8a8a3a' : '#557a36';
-  const scn = (() => { const s = landOn(); return s && s.name === WINEPRESS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(WINEPRESS.name);
   const work = night < 0.5 && SE !== 3, home = !(f.supper && night > 0.3), bees = night < 0.55 && SE !== 3 && !(wx.rain > 0.3);
   // ---- the vines it serves, behind: row on row ----
   R(0, 122, 590, 68, grass);
@@ -3405,7 +3425,7 @@ PLACE_SCENES.land_press = { wild: true, draw(E) {
   // the boy, at the vat with a sieve
   if (f.open && work) people.push([167, () => { const dip = (Math.sin(T * 2.5) > 0) ? 4 : 0, go = landGo(E, night, 0.49, 232), bx = Math.round(232 - 268 * go.k); E.P(bx, 167, go.k && go.out ? -1 : 1, { tunic: '#c9b890', skin: '#c9966c', hair: '#2a1c14', moving: !!go.k, walk: T * 6 }); if (!go.k) { R(238, 136 + dip, 12, 1, woodL); R(248, 134 + dip, 6, 4, '#c9a763'); if (!dip) R(250, 133, 1, 1, '#e8c040'); } }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 176], [562, 184], [580, 176]])]);
     else people.push([178, () => { E.P(560, 178, -1, townsman(7)); }]);
   }
   if (f.used) people.push([176, () => { R(444, 170, 12, 6, '#b8703c'); R(444, 170, 12, 1, '#d08a54'); R(446, 168, 8, 2, must); }]);      // (a crock of it set down for the school: it stands on the pressing floor, where it was painted under it before and never seen)
@@ -3413,7 +3433,7 @@ PLACE_SCENES.land_press = { wild: true, draw(E) {
     at: [[76, 180], [58, 187], [40, 181], [22, 188], [86, 189], [10, 184], [66, 173], [48, 172]], rest: f.used ? PRESS_SEATS : null, sit: true,
     held: (x, y, d) => { const up = (Math.sin(T * 0.9 + x) > 0.6) ? 4 : 0; R(x + d * 4 - (d < 0 ? 2 : 0), y - 16 - up, 3, 4, '#b8703c'); R(x + d * 4 - (d < 0 ? 2 : 0), y - 16 - up, 3, 1, must); } }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[WINEPRESS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, WINEPRESS.name, f);
 } };
 
 // =====================================================================================================
@@ -3426,9 +3446,9 @@ PLACE_SCENES.land_press = { wild: true, draw(E) {
 const BEEGARDEN = { name: 'The bee garden' };
 const BEE_SEATS = [[176, 178, 1], [190, 186, 1], [162, 187, 1], [214, 178, 1], [228, 186, 1], [148, 179, 1], [204, 188, 1], [134, 187, 1]];      // (where by the hut each man sits to have his cuts seen to)
 function beeFacts() {
-  const t = (wildMap().tales || {}).vintner || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(BEEGARDEN.name);
-  return { t, end, open: !t.done, supper: end === 'supper', quits: end === 'quits', used: (wildMap().used || {})[BEEGARDEN.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(BEEGARDEN.name, 'vintner');
+  return { t, end, open: !t.done, supper: end === 'supper', quits: end === 'quits', used: landUsed(BEEGARDEN.name),
+    ...landFolk(sites) };
 }
 // The first time the school walks into the bee garden it is a fair evening, with the sun going down the sky over the
 // hill (BEE_HOUR, on the sky's clock; dusk is at 0.66), whatever the hour and the weather were on the road. And the
@@ -3456,13 +3476,13 @@ LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
     out.push({ id: 'skeps', name: 'The skeps', box: [252, 126, 420, 152], at: [336, 178], look: 'Five, of straw, each bound in its rings and each with a door the size of a thumbnail. Put your ear near one, if you like. The men of the school would as soon you did it than they.' });
     out.push({ id: 'lavender', name: 'The lavender', box: [240, 160, 430, 170], at: [336, 180], look: 'A row of it before the bench, and thyme behind. The honey tastes of both, and so does a certain wine.' });
     out.push({ id: 'hut', name: 'The keeper\'s hut', box: [70, 104, 136, 160], look: f.supper ? 'There is a table set out before it in the evenings, with two cups.' : 'One room, and the wax press, and jars to the rafters.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_bees = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = beeFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const grass = ['#8ab050', '#92a84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), straw = '#d9b060', strawL = '#e6c478', strawD = '#b89040', wood = '#7a5a34', woodL = '#a8834a', woodD = '#5e4426', FL = ['#b9a0e0', '#f2e6a0', '#e8a0c0', '#f4f4f0', '#9a7ad0'];
-  const scn = (() => { const s = landOn(); return s && s.name === BEEGARDEN.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(BEEGARDEN.name);
   const bloom = SE !== 3, bees = night < 0.55 && bloom && !(wx.rain > 0.3), evening = f.supper && night > 0.3 && night < 0.9;
   // ---- the meadow, gone to flowers ----
   R(0, 122, 590, 68, grass);
@@ -3518,7 +3538,7 @@ PLACE_SCENES.land_bees = { wild: true, draw(E) {
     held: (x, y, d) => { R(x + d * 4 - (d < 0 ? 2 : 0), y - 15, 3, 4, '#b8703c'); R(x + d * 4 - (d < 0 ? 2 : 0), y - 15, 3, 1, '#e8c040'); } }));
   if (scn && scn.party && bees) for (const m of Object.values(scn.party.men)) if (!m.pose) people.push([m.y + 0.3, () => stung(Math.round(m.x), Math.round(m.y), { skin: '#c9966c' })]);
   E.byDepth(people);
-  { const spots = LAND_SCENES[BEEGARDEN.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, BEEGARDEN.name, f);
 } };
 
 // =====================================================================================================
@@ -3533,9 +3553,9 @@ PLACE_SCENES.land_bees = { wild: true, draw(E) {
 const STILTS = { name: 'The huts on stilts' };
 const STILTS_SEATS = [[330, 178, -1], [346, 186, -1], [314, 187, -1], [362, 178, -1], [378, 186, -1], [298, 180, -1], [394, 179, -1], [410, 187, -1]];      // (where on the bank each man sits to his eel)
 function stiltsFacts() {
-  const t = (wildMap().tales || {}).bog || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(STILTS.name);
-  return { t, end, open: !t.done, buried: end === 'buried', torc: end === 'torc', kept: end === 'kept', used: (wildMap().used || {})[STILTS.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(STILTS.name, 'bog');
+  return { t, end, open: !t.done, buried: end === 'buried', torc: end === 'torc', kept: end === 'kept', used: landUsed(STILTS.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[STILTS.name] = { key: 'land_stilts', facts: stiltsFacts,
   // the bank: mud, and reeds laid on it
@@ -3549,13 +3569,13 @@ LAND_SCENES[STILTS.name] = { key: 'land_stilts', facts: stiltsFacts,
     out.push({ id: 'huts', name: 'The huts', box: [196, 70, 440, 120], look: f.torc ? 'The ladders are up, and the doors are shut. You can feel them looking.' : f.kept ? 'The children here are not afraid of the marsh. Their mothers are, and watch from the doors.' : 'Reed, withy and black oak piles. Everything they own is a ladder\'s height above the water, and they pull the ladder up at night.' });
     out.push({ id: 'child', name: f.kept ? 'The children' : 'The child on the walk', box: [262, 108, 290, 132], at: [276, 178], look: f.torc ? 'Uisca was told that he woke up and went home. She is looking at you now, and she does not believe it.' : f.buried ? 'Uisca. She asks again whether he is warm now, and you tell her again.' : f.kept ? 'Fishing off the walk, with their feet in the air over black water. Uisca is the smallest, and tells the others what to do.' : 'Seven years old, perhaps, with her legs over the edge. She looks you over, and has not decided.' });
     out.push({ id: 'trap', name: 'The eel trap', box: [452, 140, 480, 166], look: 'A long basket of withies with a mouth that lets in and does not let out. They smoke what it catches over peat.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_stilts = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = stiltsFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const frozen = SE === 3, water = frozen ? '#7e949c' : '#2e4842', waterL = frozen ? '#8ea4ac' : '#3d5a52', waterH = frozen ? '#c8d8de' : '#587a78', leg = '#4a4038', legD = '#3a322a', plat = '#6b5a44', platL = '#8a7a5a', wall = '#8a7a5a', wallL = '#a39270', roof = '#6a5a3a', roofL = '#8a7a52', roofD = '#544628', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#6a7a3a', reedL = SE >= 2 ? '#a8965a' : '#8a9a4a';
-  const scn = (() => { const s = landOn(); return s && s.name === STILTS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(STILTS.name);
   // what the place remembers while it is looked at: eel just traded for (eelT)
   if (scn && scn.usedWas === false && f.used) scn.eelT = T;
   if (scn) scn.usedWas = !!f.used;
@@ -3610,14 +3630,14 @@ PLACE_SCENES.land_stilts = { wild: true, draw(E) {
     canoe(228, 160 + bob); landLady(E, 259, 162 + bob, d, { tunic: '#6a6a5a', hair: '#3a2a1c', skin: '#b8865c', shawl: '#4a5a4a' }); R(244, 120 + bob, 1, 46, wallL);
     if (f.used && eelU > 1) for (let q = 0; q < 3; q++) { R(266 + q * 3, 140 + bob, 2, 12 + (q % 2) * 2, '#5a5a4a'); R(266 + q * 3, 140 + bob, 1, 12, '#8a8a6a'); } }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 177, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 185, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 177, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 177], [562, 185], [580, 177]])]);
     else people.push([179, () => { E.P(560, 179, -1, townsman(5)); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [40, 182], lanista: [100, 182],
     at: [[80, 181], [62, 187], [44, 181], [26, 188], [90, 189], [12, 184], [70, 174], [52, 173]], rest: f.used ? STILTS_SEATS : null, sit: true,
     held: (x, y, d) => { if (eelU > 2) { R(x + d * 4 - (d < 0 ? 1 : 0), y - 20, 2, 9, '#5a5a4a'); R(x + d * 4 - (d < 0 ? 1 : 0), y - 20, 1, 9, '#8a8a6a'); } } }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[STILTS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, STILTS.name, f);
 } };
 
 // =====================================================================================================
@@ -3634,9 +3654,9 @@ const BOG_CUT = [[92, 176, 1], [124, 182, 1], [156, 176, 1], [188, 182, 1], [108
 const BOG_ROOTS = [[314, 176, 1], [402, 176, -1], [330, 185, 1], [388, 185, -1], [300, 184, 1], [416, 184, -1], [350, 189, 1], [370, 189, -1]];      // (and where each sets to, about the man under the roots)
 const BOG_STAND = [[452, 180, 1], [468, 186, 1], [436, 187, 1], [526, 180, -1], [542, 186, -1], [510, 188, -1], [420, 180, 1], [558, 180, -1]];     // (and where each stands, at the grave)
 function bogFacts() {
-  const t = (wildMap().tales || {}).bog || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(BOGOAK.name);
-  return { t, end, open: !t.done, buried: end === 'buried', torc: end === 'torc', kept: end === 'kept', here: !t.done || end === 'kept', used: (wildMap().used || {})[BOGOAK.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(BOGOAK.name, 'bog');
+  return { t, end, open: !t.done, buried: end === 'buried', torc: end === 'torc', kept: end === 'kept', here: !t.done || end === 'kept', used: landUsed(BOGOAK.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[BOGOAK.name] = { key: 'land_bogoak', facts: bogFacts,
   // the firm ground this side of it
@@ -3655,13 +3675,13 @@ LAND_SCENES[BOGOAK.name] = { key: 'land_bogoak', facts: bogFacts,
     if (f.buried) out.push({ id: 'grave', name: 'The grave', box: [468, 150, 520, 168], at: [494, 178], look: 'A mound on the dry rise, and a wooden horse on it, with one leg mended. He has the ring on his arm still, and the blanket over him.' });
     out.push({ id: 'oak', name: 'The oak', box: [262, 24, 352, 110], look: 'Dead longer than anybody can say, and black right through. It does not rot. Rags are tied on it for the sick, and nobody admits to tying them.' });
     out.push({ id: 'skull', name: 'The skull in the roots', box: [276, 150, 298, 166], at: [280, 178], look: 'Set there, not fallen there: it looks out over the water. A dog\'s, or a wolf\'s. After dark there are lights in it.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = bogFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const water = '#2e4842', waterL = '#3d5a52', oak = '#3a322a', oakL = '#57493c', oakD = '#241e18', mossC = '#7a8a6a', mossD = '#5f6f52', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', peat = '#3a2e22', peatL = '#4a3e2c', green = ['#5a7a3a', '#4a6a34', '#7a8a4a'];
-  const scn = (() => { const s = landOn(); return s && s.name === BOGOAK.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(BOGOAK.name);
   // what the place remembers while it is looked at: a grave just to be dug for him (digT), the ring just to be cut from him or the peat just to be put back over him (endT), peat just cut or the grave just stood at (cutT)
   if (scn) { if (scn.openWas === true && f.buried) scn.digT = T; if (scn.openWas === true && (f.torc || f.kept)) scn.endT = T; if (scn.usedWas === false && f.used) { scn.cutT = T; scn.cutEnd = undefined; }
     if (scn.cutT !== undefined && scn.cutEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.cutT > 9) scn.cutEnd = T + 7; } }
@@ -3732,7 +3752,7 @@ PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
     pose: (x, y, d, look) => { E.P(x, y, d, look); if (digging || ending || (cutting && !f.buried)) spade(x, y, d, x); else R(x - 3, y - 35, 6, 1, shade(look.skin, 0.8)); },      // (digging, or cutting; or stood at the grave, their heads down)
     at: [[80, 181], [62, 187], [44, 181], [26, 188], [90, 189], [12, 184], [70, 174], [52, 173]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[BOGOAK.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, BOGOAK.name, f);
 } };
 
 // =====================================================================================================
@@ -3747,9 +3767,9 @@ const AQUEDUCT = { name: 'The broken aqueduct' };
 const AQUA_FILL = [[352, 176, 1], [336, 184, 1], [404, 176, -1], [418, 184, -1], [368, 188, 1], [392, 188, -1], [322, 178, 1], [432, 178, -1]];      // (where at the pool each man fills his skin)
 const AQUA_FIRE = [[252, 178, 1], [264, 187, 1], [238, 187, 1], [312, 178, -1], [300, 187, -1], [326, 187, -1], [226, 179, 1], [338, 179, -1]];      // (and where each sits at the masons' fire)
 function aquaFacts() {
-  const t = (wildMap().tales || {}).surveyor || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(AQUEDUCT.name);
-  return { t, end, open: !t.done, found: end === 'found', guessed: end === 'guessed', shared: end === 'shared', pegged: end === 'found' || end === 'guessed', used: (wildMap().used || {})[AQUEDUCT.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(AQUEDUCT.name, 'surveyor');
+  return { t, end, open: !t.done, found: end === 'found', guessed: end === 'guessed', shared: end === 'shared', pegged: end === 'found' || end === 'guessed', used: landUsed(AQUEDUCT.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[AQUEDUCT.name] = { key: 'land_aqueduct', facts: aquaFacts,
   // the grass under it
@@ -3763,13 +3783,13 @@ LAND_SCENES[AQUEDUCT.name] = { key: 'land_aqueduct', facts: aquaFacts,
     out.push({ id: 'channel', name: 'The channel', box: [150, 12, 346, 34], look: 'Water still runs in what is left of it: mountain water, forty miles from the mountains. Only eleven arches are down, he says.' });
     out.push({ id: 'leak', name: 'The leak', box: [344, 36, 366, 150], at: [378, 176], look: 'It comes out of the broken end and falls the height of the piers, and has dug itself a pool. Half the country waters its goats here.' });
     out.push({ id: 'fallen', name: 'Where the rest of it lies', box: [440, 142, 510, 166], look: f.pegged ? 'The masons have numbered every block in red, to go back where it came from.' : 'Squared stone, in the grass, as it came down. Some of it has gone into barns.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = aquaFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), S1 = '#c9c2ae', SL = '#e4dfcd', SD = '#a39a84', S2 = '#d8d2c0', S3 = '#b5ad9c', SDD = '#8f8676', ivy = SE === 3 ? '#5a6a44' : '#5f8f3a', wat = '#6fa8c8', watL = '#9ccbe8', wood = '#6b4f2c', woodL = '#94703f';
-  const scn = (() => { const s = landOn(); return s && s.name === AQUEDUCT.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(AQUEDUCT.name);
   const day = night < 0.5, lit = night > 0.4;
   // ---- the fields ----
   R(0, 122, 590, 68, grass);
@@ -3825,14 +3845,14 @@ PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
     people.push([167.5, () => landFaint(E, landBy(night, 0.5), () => { const hit = Math.sin(T * 4.4 + 2) > 0.4; E.P(456, 167, 1, { tunic: '#8a5a3a', skin: TOWN_SKINS[2], hair: '#6a4a2a' }); R(462, hit ? 150 : 144, 4, 3, '#8f8a84'); R(463, hit ? 153 : 147, 1, 8, wood); if (hit) { R(468, 150, 2, 1, '#ffffff'); R(472, 152, 2, 1, SL); } })]); }
   if (f.found) people.push([182, () => { for (let q = 0; q < 8; q++) { const an = q / 8 * Math.PI * 2; R(Math.round(282 + Math.cos(an) * 9), Math.round(180 + Math.sin(an) * 3), 3, 2, SDD); } R(276, 179, 13, 2, '#3a2a1c'); for (const tx of [273, 291]) R(tx, 160, 1, 20, wood); R(273, 160, 19, 1, wood); R(282, 161, 1, 8, '#3a3f48'); R(277, 168, 11, 8, '#3a3f48'); R(276, 167, 13, 1, '#5a5f68'); E.flame(282, 180, 5); E.fire(282, 175, lit ? 22 : 10); }, { deep: 5 }]);      // (the ring of stones, as far back as it goes)
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 176, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 184, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 176, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 176], [562, 184], [580, 176]])]);
     else people.push([178, () => { E.P(560, 178, -1, townsman(6)); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [28, 181], lanista: [80, 181],
     at: [[60, 180], [44, 187], [28, 181], [12, 188], [70, 189], [4, 184], [52, 173], [36, 172]], rest: f.used ? (f.found ? AQUA_FIRE : AQUA_FILL) : null, sit: true,
     held: (x, y, d) => { if (f.found) { R(x + d * 4 - (d < 0 ? 3 : 0), y - 15, 4, 2, '#b8703c'); return; } R(x + d * 4 - (d < 0 ? 5 : 0), y - 14, 6, 8, '#8a6a4a'); R(x + d * 4 - (d < 0 ? 5 : 0), y - 14, 6, 1, '#a8834a'); R(x + d * 6 - (d < 0 ? 1 : 0), y - 16, 2, 2, '#5a4326'); } }));      // (a skin, held under to fill)
   E.byDepth(people);
-  { const spots = LAND_SCENES[AQUEDUCT.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, AQUEDUCT.name, f);
 } };
 
 // =====================================================================================================
@@ -3846,9 +3866,9 @@ PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
 const WATERFALL = { name: 'The great waterfall' };
 const FALL_STAND = [[286, 170, 1], [300, 174, 1], [316, 170, -1], [330, 174, -1], [272, 174, 1], [344, 172, -1], [308, 178, 1], [258, 172, 1]];      // (where under it each man stands)
 function fallFacts() {
-  const t = (wildMap().tales || {}).surveyor || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(WATERFALL.name);
-  return { t, end, open: !t.done, found: end === 'found', guessed: end === 'guessed', shared: end === 'shared', smug: !t.done || end === 'shared' || end === 'guessed', used: (wildMap().used || {})[WATERFALL.name] === G.day,
-    tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  const { t, end, sites } = landStory(WATERFALL.name, 'surveyor');
+  return { t, end, open: !t.done, found: end === 'found', guessed: end === 'guessed', shared: end === 'shared', smug: !t.done || end === 'shared' || end === 'guessed', used: landUsed(WATERFALL.name),
+    ...landFolk(sites) };
 }
 LAND_SCENES[WATERFALL.name] = { key: 'land_fall', facts: fallFacts,
   // the wet rock and shingle at the edge of the pool
@@ -3863,13 +3883,13 @@ LAND_SCENES[WATERFALL.name] = { key: 'land_fall', facts: fallFacts,
     if (f.smug) out.push({ id: 'man', name: 'A man on a rock', box: [404, 132, 430, 166], at: [392, 176], look: 'He has a line in the water with no hook on it, and a cudgel beside him. He says good day, and watches where you look.' });
     out.push({ id: 'fall', name: 'The fall', box: [286, 0, 328, 100], look: 'Out of a cleft under the snow, and down in two leaps. Cold enough to stop the breath. It takes a week off a man.' });
     out.push({ id: 'pool', name: 'The pool', box: [330, 150, 400, 168], at: [366, 176], look: 'Green where it is deep, and white where it is beaten. The trout in it are the size of a forearm, and know it.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_fall = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = fallFacts(), night = sky.night, gust = wx.gust || 0;
   const LIT = '#a2aab4', MID = '#7d8692', DARK = '#646c78', DEEP = '#4a515c', BLK = '#2f343c', W1 = '#9ccbe8', W2 = '#d8ecf6', W3 = '#7fb6d8', jg = (i, k) => wildHash(i, 41, 4200 + k);
-  const scn = (() => { const s = landOn(); return s && s.name === WATERFALL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null;
+  const { scn, me } = landHere(WATERFALL.name);
   // what the place remembers while it is looked at: the fall just to be stood under (underT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.underT = T; scn.underEnd = undefined; } if (scn.underT !== undefined && scn.underEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.underT > 9) scn.underEnd = T + 8; } }
   if (scn) scn.usedWas = !!f.used;
@@ -3928,7 +3948,7 @@ PLACE_SCENES.land_fall = { wild: true, draw(E) {
       for (let q = 0; q < 4; q++) { const u = (T * 2 + q / 4 + x) % 1; R(x - 5 + q * 3, Math.round(y - 44 + u * 40), 1, 6, '#ffffff'); } R(x - 7, y - 1, 14, 2, '#e6f3fa'); },
     at: [[60, 180], [44, 187], [28, 181], [12, 188], [70, 189], [4, 184], [52, 173], [36, 172]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[WATERFALL.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, WATERFALL.name, f);
 } };
 
 // =====================================================================================================
@@ -3942,7 +3962,7 @@ const WHITETEMPLE = { name: 'The white temple' };
 const WHITE_ROW = [[232, 176, 1], [250, 184, 1], [214, 184, 1], [358, 176, -1], [340, 184, -1], [376, 184, -1], [196, 177, 1], [394, 177, -1]];      // (where before the altar each man stands to be blessed)
 function whiteFacts() {
   const sites = landSites(WHITETEMPLE.name);
-  return { used: (wildMap().used || {})[WHITETEMPLE.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { used: landUsed(WHITETEMPLE.name), ...landFolk(sites) };
 }
 LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
   // the paving before the steps
@@ -3956,13 +3976,13 @@ LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
     out.push({ id: 'doors', name: 'The bronze doors', box: [278, 86, 312, 136], look: 'Shut, except at the festival. They are green where nobody touches them, and gold at the height of a hand.' });
     out.push({ id: 'gable', name: 'The figures in the gable', box: [232, 30, 358, 56], look: 'A god between two victories, and a fallen man at either end, where the roof comes down. He has been falling for two hundred years.' });
     out.push({ id: 'figures', name: 'The figures by the steps', box: [118, 96, 146, 152], look: 'A magistrate, to the left, who paid for the steps. To the right, the gladiator who paid for the magistrate.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = whiteFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const turf = ['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], turfL = '#c3ba8c', W0 = '#ffffff', W1 = '#f8f6ee', W2 = '#f0ece0', W3 = '#e8e4d8', W4 = '#e0dccf', W5 = '#cfc9b8', W6 = '#c4bfae', gold = '#e8b545', tile = '#b5522e';
-  const scn = (() => { const s = landOn(); return s && s.name === WHITETEMPLE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(WHITETEMPLE.name);
   // what the place remembers while it is looked at: a blessing just paid for (blessT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.blessT = T; scn.blessEnd = undefined; } if (scn.blessT !== undefined && scn.blessEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.blessT > 9) scn.blessEnd = T + 9; } }
   if (scn) scn.usedWas = !!f.used;
@@ -4011,14 +4031,14 @@ PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
   people.push([blessing ? 169 : 153, () => { if (blessing) { const up = rite ? Math.round(Math.sin(T * 1.5) * 2) : 0; E.P(330, 169, -1, pr); R(326, 131, 9, 2, '#5a8a46'); if (rite) { R(322, 122 + up, 2, 14, pr.skin); R(336, 122 - up, 2, 14, pr.skin); R(318, 116 + up, 8, 8, '#5a8a46'); R(318, 116 + up, 8, 2, '#7aa85a'); } return; }
     const u = (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, near = nearTo(330, 176, 70), px = near ? 330 : Math.round(196 + tri * 250); E.P(px, 152, near ? (me.x > px ? 1 : -1) : u < 0.5 ? 1 : -1, Object.assign({ moving: !near, walk: T * 5 }, pr)); R(px - 4, 114, 9, 2, '#5a8a46'); }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 177, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 185, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 177, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 177], [562, 185], [580, 177]])]);
     else people.push([179, () => { E.P(550, 179, -1, Object.assign({ item: 'staff' }, townsman(1))); E.P(566, 178, -1, townsman(5)); }]);      // pilgrims, or somebody with an offering to be carried in
   }
   people.push(...landParty(E, { from: 0, mule: [28, 182], lanista: [80, 182],
     pose: (x, y, d, look) => { E.P(x, y, d, look); R(x - 3, y - 35, 6, 1, shade(look.skin, 0.8)); if (rite) { R(x - 4, y - 38, 9, 2, '#5a8a46'); R(x - 4, y - 38, 2, 1, '#7aa85a'); } },      // (their heads down; and, when it is done, laurel on each)
     at: [[60, 181], [44, 187], [28, 181], [12, 188], [70, 189], [4, 184], [52, 174], [36, 173]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[WHITETEMPLE.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, WHITETEMPLE.name, f);
 } };
 
 // =====================================================================================================
@@ -4032,7 +4052,7 @@ const NEEDLE = { name: 'The needle' };
 const NEEDLE_CUT = [[322, 170, -1], [323, 170, -1], [360, 176, -1], [380, 182, -1], [400, 176, -1], [348, 186, -1], [420, 182, -1], [368, 172, -1]];      // (one man stood against it, one on his shoulders, and the rest to watch)
 function needleFacts() {
   const sites = landSites(NEEDLE.name), u = (wildMap().used || {})[NEEDLE.name];
-  return { used: u === G.day, marked: u !== undefined, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { used: u === G.day, marked: u !== undefined, ...landFolk(sites) };
 }
 LAND_SCENES[NEEDLE.name] = { key: 'land_needle', facts: needleFacts,
   // the turf before its steps
@@ -4045,13 +4065,13 @@ LAND_SCENES[NEEDLE.name] = { key: 'land_needle', facts: needleFacts,
     out.push({ id: 'tip', name: 'The tip of it', box: [290, 10, 310, 40], look: 'Gold, or gilt. Nobody has been up to see, and nobody has been up to steal it, which is the stranger of the two.' });
     out.push({ id: 'foot', name: 'What is left at its foot', box: [258, 152, 342, 168], at: [300, 178], look: 'A lamp, a jar, flowers, and a coin from everybody who passes. Travellers leave one. The old man will tell you who takes them, if you ask, and it is not him.' });
     out.push({ id: 'oldman', name: 'An old man', box: [400, 128, 470, 168], at: [400, 178], look: 'He has come to ask it something. He has been coming for three days, he says, and has not got so far as asking.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_needle = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = needleFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), heath = SE === 3 ? '#6a5a5a' : SE === 0 ? '#7a6a7a' : '#a070b0', S1 = '#a8a290', SL = '#cfc9b6', SD = '#6d6858', S2 = '#b8b2a0', S3 = '#8f8876', gold = '#e8b545';
-  const scn = (() => { const s = landOn(); return s && s.name === NEEDLE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(NEEDLE.name);
   // what the place remembers while it is looked at: the school's mark just to be cut (cutT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.cutT = T; scn.cutEnd = undefined; } if (scn.cutT !== undefined && scn.cutEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.cutT > 9) scn.cutEnd = T + 8; } }
   if (scn) scn.usedWas = !!f.used;
@@ -4102,7 +4122,7 @@ PLACE_SCENES.land_needle = { wild: true, draw(E) {
       E.P(x, y, d, look); if (x === 322) { R(x - 6, y - 34, 2, 10, look.skin); R(x + 4, y - 34, 2, 10, look.skin); } else if (Math.sin(T * 0.8 + x) > 0.5) R(x + d * 4 - (d < 0 ? 1 : 0), y - 30, 2, 6, look.skin); },      // (the one who holds him up; and the rest, pointing)
     at: [[80, 181], [62, 187], [44, 181], [26, 188], [90, 189], [12, 184], [70, 174], [52, 173]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[NEEDLE.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, NEEDLE.name, f);
 } };
 
 // =====================================================================================================
@@ -4119,7 +4139,7 @@ const COL_PAIRS = [[172, 178, 1], [190, 178, -1], [258, 185, 1], [276, 185, -1],
 function columnsFacts() {
   const sites = landSites(COLUMNS.name);
   const t = (wildMap().tales || {}).column || { step: 0 };
-  return { used: (wildMap().used || {})[COLUMNS.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null, t, stands: !t.done || t.end === 'stands' };
+  return { used: landUsed(COLUMNS.name), ...landFolk(sites), t, stands: !t.done || t.end === 'stands' };
 }
 const COL_MAN = [306, 149];      // where Statius stands: on the top of the front shaft
 LAND_SCENES[COLUMNS.name] = { key: 'land_columns', facts: columnsFacts,
@@ -4136,13 +4156,13 @@ LAND_SCENES[COLUMNS.name] = { key: 'land_columns', facts: columnsFacts,
     out.push({ id: 'stood', name: 'The one they stood up', box: [428, 24, 466, 130], look: 'To see how it would look. Fluted to the top, and the block for the capital left rough, as it came from the bed.' });
     out.push({ id: 'shafts', name: 'The ones that lie', box: [150, 126, 420, 148], at: [300, 178], look: 'On their rollers, where they stopped the day the word came. Every joint is cut to a hair, for a temple that was never paid for.' });
     out.push({ id: 'bed', name: 'The bed of the rock', box: [56, 98, 240, 124], look: 'One more, marked out and half freed, still lying in the hill it was to come from.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_columns = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = columnsFacts(), SE = E.season, night = sky.night;
   const turf = ['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], turfL = '#c3ba8c', M0 = '#ffffff', M1 = '#f8f6ee', M2 = '#e8e4d8', M3 = '#d8d4c6', M4 = '#c4bfae', M5 = '#b8b2a0', Q1 = '#e2d9c0', Q2 = '#cfc5a8', Q3 = '#b9ae90', Q4 = '#9c9278', wood = '#6b4f2c', woodL = '#94703f';
-  const scn = (() => { const s = landOn(); return s && s.name === COLUMNS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(COLUMNS.name);
   // what the place remembers while it is looked at: wrestling just begun (wrestT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.wrestT = T; scn.wrestEnd = undefined; } if (scn.wrestT !== undefined && scn.wrestEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.wrestT > 9) scn.wrestEnd = T + 10; } }
   if (scn) scn.usedWas = !!f.used;
@@ -4196,7 +4216,7 @@ PLACE_SCENES.land_columns = { wild: true, draw(E) {
       const lean = Math.round(s * 2) * d; E.P(x + d * 3 + lean, y, d, look); R(x + d * 8 + lean - (d < 0 ? 5 : 0), y - 28, 6, 2, look.skin); R(x + d * 8 + lean - (d < 0 ? 5 : 0), y - 23, 6, 2, look.skin); },
     at: [[60, 181], [44, 187], [28, 181], [12, 188], [70, 189], [4, 184], [52, 176], [36, 175]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[COLUMNS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, COLUMNS.name, f);
 } };
 
 // =====================================================================================================
@@ -4211,7 +4231,7 @@ const COLOSSUS = { name: 'The fallen colossus' };
 const COLOSSUS_DRILL = [[224, 178, 1], [246, 178, -1], [300, 185, 1], [322, 185, -1], [372, 178, 1], [394, 178, -1], [262, 188, 1], [284, 188, -1]];      // (who drills against whom, and where)
 function colossusFacts() {
   const sites = landSites(COLOSSUS.name);
-  return { used: (wildMap().used || {})[COLOSSUS.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { used: landUsed(COLOSSUS.name), ...landFolk(sites) };
 }
 LAND_SCENES[COLOSSUS.name] = { key: 'land_colossus', facts: colossusFacts,
   // the grass before it
@@ -4225,13 +4245,13 @@ LAND_SCENES[COLOSSUS.name] = { key: 'land_colossus', facts: colossusFacts,
     out.push({ id: 'robe', name: 'The folds of the robe', box: [244, 108, 350, 166], at: [296, 178], look: 'Cut to look like wool, and the lichen has made it look like wool that wants washing.' });
     out.push({ id: 'feet', name: 'Its feet, still on the plinth', box: [452, 54, 560, 110], look: 'Sandalled, to the ankle, and above that nothing. Whatever was written on the plinth has been cut away with care.' });
     out.push({ id: 'shin', name: 'A length of the shin', box: [404, 140, 450, 168], at: [426, 178], look: 'Hollow, and green inside: the legs were bronze, under the stone. Nobody has thought to look further in than an arm goes.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = colossusFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const grass = ['#86b050', '#8ea84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), S1 = '#c9c3ae', SL = '#e4dfcd', S2 = '#d8d2c0', S3 = '#b5af9b', S4 = '#a8a290', S5 = '#8f8a78', SD = '#6d6858', LI = ['#9aa85a', '#c9b860', '#7a8a4a'], gr = '#6f9a48';
-  const scn = (() => { const s = landOn(); return s && s.name === COLOSSUS.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(COLOSSUS.name);
   // what the place remembers while it is looked at: a day's drill just begun (drillT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.drillT = T; scn.drillEnd = undefined; } if (scn.drillT !== undefined && scn.drillEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.drillT > 9) scn.drillEnd = T + 12; } }
   if (scn) scn.usedWas = !!f.used;
@@ -4285,14 +4305,14 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   if (day && !drilling) [[250, 178, 1], [424, 184, -1], [540, 176, -1]].forEach(([sx, sy, d], i) => people.push([sy, () => landFaint(E, landBy(night, 0.5), () => { if (nearTo(sx, sy, 24)) landSheep(R, sx + d * 14, sy, d, 0, i, true); else landSheep(R, sx, sy, d, T, i + 30, false); }), { open: true }]));      // (they start out of his way, and are walked among)
   else if (day) people.push([150, () => landFaint(E, landBy(night, 0.5), () => { landSheep(R, 566, 150, -1, T, 31, false); landSheep(R, 548, 146, 1, T, 32, false); })]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([169, () => { E.P(486, 168, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(512, 169, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(538, 168, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([169, () => landBand(E, [[486, 168], [512, 169], [538, 168]])]);
     else people.push([169, () => { E.P(532, 169, -1, townsman(4)); }]);
   }
   people.push(...landParty(E, { from: 0, mule: [10, 182], lanista: [40, 182],
     pose: (x, y, d, look) => landSpar(E, x, y, d, look, x * 0.37),      // (at their drill, in pairs)
     at: [[26, 181], [14, 187], [4, 181], [34, 188], [20, 175], [8, 174], [44, 189], [2, 188]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[COLOSSUS.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, COLOSSUS.name, f);
 } };
 
 // =====================================================================================================
@@ -4307,7 +4327,7 @@ const BARROW = { name: 'The barrow of kings' };
 const BARROW_STAND = [[278, 172, 1], [232, 178, 1], [250, 186, 1], [214, 186, 1], [352, 178, -1], [370, 186, -1], [334, 186, -1], [388, 179, -1]];      // (one man at the door with the jar, and the rest stood back either side)
 function barrowFacts() {
   const sites = landSites(BARROW.name);
-  return { used: (wildMap().used || {})[BARROW.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { used: landUsed(BARROW.name), ...landFolk(sites) };
 }
 LAND_SCENES[BARROW.name] = { key: 'land_barrow', facts: barrowFacts,
   // the forecourt, worn pale
@@ -4321,13 +4341,13 @@ LAND_SCENES[BARROW.name] = { key: 'land_barrow', facts: barrowFacts,
     out.push({ id: 'warden', name: 'The warden', box: [150, 130, 200, 170], at: [176, 180], look: 'His people have kept it since before Rome, he says, and will after. He lets you look. He does not let you in.' });
     out.push({ id: 'jars', name: 'What is left at the door', box: [252, 152, 276, 168], at: [262, 176], look: 'Jars, with the wine long dried in them. They were here before Rome. It does no harm to be civil.' });
     out.push({ id: 'way', name: 'The stones along the way in', box: [90, 136, 150, 168], at: [120, 180], look: 'Four of them, two and two, each the height of a man. A horse is cut on each, and each horse is running in at the door.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_barrow = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = barrowFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), G1 = ['#6c9246', '#74903f', '#8a8440', '#70745a'][SE], G2 = ['#648a40', '#6c883a', '#827c3a', '#686c52'][SE], GL = ['#86ac58', '#8eaa52', '#a49c52', '#868a6c'][SE], GD = ['#4f7434', '#557230', '#686230', '#525642'][SE], S1 = '#a8a290', SL = '#cfc9b6', SD = '#6d6858', S2 = '#b8b2a0', S3 = '#8f8876';
-  const scn = (() => { const s = landOn(); return s && s.name === BARROW.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(BARROW.name);
   // what the place remembers while it is looked at: wine just to be poured (pourT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.pourT = T; scn.pourEnd = undefined; } if (scn.pourT !== undefined && scn.pourEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.pourT > 9) scn.pourEnd = T + 8; } }
   if (scn) scn.usedWas = !!f.used;
@@ -4384,7 +4404,7 @@ PLACE_SCENES.land_barrow = { wild: true, draw(E) {
     pose: (x, y, d, look) => { E.P(x, y, d, look); if (x === 278) { const tip = atIt; R(x + 5, y - 28, 8, 9, '#b8703c'); R(x + 5, y - 28, 8, 1, '#d08a54'); if (tip) { R(x + 12, y - 22, 2, 2, '#b8703c'); for (let q = 0; q < 4; q++) { const u = (T * 2 + q / 4) % 1; R(x + 14 + q, Math.round(y - 20 + u * 18), 1, 4, '#7a2a3a'); } } return; } R(x - 3, y - 35, 6, 1, shade(look.skin, 0.8)); },      // (the jar tipped at the threshold; and the rest with their heads down)
     at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 175], [44, 174], [12, 176]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[BARROW.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, BARROW.name, f);
 } };
 
 // =====================================================================================================
@@ -4398,7 +4418,7 @@ const BATTLEFIELD = { name: 'An old battlefield' };
 const BATTLE_GLEAN = [[150, 176, 1], [206, 184, -1], [262, 176, 1], [318, 184, -1], [374, 176, 1], [430, 184, -1], [178, 188, 1], [346, 188, -1]];      // (where each man turns the furrows)
 function battleFacts() {
   const sites = landSites(BATTLEFIELD.name);
-  return { used: (wildMap().used || {})[BATTLEFIELD.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { used: landUsed(BATTLEFIELD.name), ...landFolk(sites) };
 }
 LAND_SCENES[BATTLEFIELD.name] = { key: 'land_battle', facts: battleFacts,
   // the furrows along the near side of it
@@ -4412,13 +4432,13 @@ LAND_SCENES[BATTLEFIELD.name] = { key: 'land_battle', facts: battleFacts,
     out.push({ id: 'spears', name: 'The spears', box: [150, 110, 440, 150], at: [300, 178], look: 'Standing where they were stuck, grey as old fence. The heads have rusted to the shape of leaves.' });
     out.push({ id: 'wheel', name: 'A chariot wheel', box: [470, 130, 520, 168], at: [494, 178], look: 'Sunk to the axle. Nobody on either side had brought chariots since their grandfathers\' day. Somebody had.' });
     out.push({ id: 'furrows', name: 'The furrows', box: [120, 170, 460, 178], at: [290, 182], look: 'The plough still turns up iron: buckles, arrowheads, a ring with the finger in it. The ploughman keeps a jar of it by his door.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_battle = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = battleFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const grass = ['#86b050', '#8ea84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), wood = '#6b4f2c', grey = '#8a8474', iron = '#c1c7cc', rust = '#8f6a4a', bone = '#e8e2d2', S1 = '#a8a290', SL = '#cfc9b6', S2 = '#b8b2a0', pop = ['#c23b2e', '#d8382a'];
-  const scn = (() => { const s = landOn(); return s && s.name === BATTLEFIELD.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(BATTLEFIELD.name);
   // what the place remembers while it is looked at: a day's gleaning just begun (gleanT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.gleanT = T; scn.gleanEnd = undefined; } if (scn.gleanT !== undefined && scn.gleanEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.gleanT > 9) scn.gleanEnd = T + 12; } }
   if (scn) scn.usedWas = !!f.used;
@@ -4466,7 +4486,7 @@ PLACE_SCENES.land_battle = { wild: true, draw(E) {
   // after dark, somebody who is not there by day
   if (lit) people.push([160, () => { const u = (T * 0.05) % 2, k = u < 1 ? u : 2 - u, gx = Math.round(140 + k * 320), gy = 162 + Math.round(Math.sin(T * 0.7) * 2); ctx.globalAlpha = (0.22 + 0.14 * Math.sin(T * 1.7)) * landAfter(night, 0.45); R(gx - 2, gy - 36, 6, 6, '#dfeaff'); R(gx - 4, gy - 30, 10, 16, '#cfe0ff'); R(gx - 3, gy - 14, 8, 8, '#b8ccf0'); R(gx - 2, gy - 6, 5, 6, '#a8bce0'); R(gx + 6, gy - 44, 1, 40, '#cfe0ff'); ctx.globalAlpha = 1; }]);
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(530, 177, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(552, 185, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(574, 177, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[530, 177], [552, 185], [574, 177]])]);
     else people.push([179, () => { E.P(556, 179, -1, townsman(2)); R(564, 173, 12, 5, '#e8e2d2'); R(564, 173, 12, 1, '#f8f4ea'); }]);      // somebody with a thing to be buried here
   }
   people.push(...landParty(E, { from: 0, mule: [22, 182], lanista: [70, 182],
@@ -4475,7 +4495,7 @@ PLACE_SCENES.land_battle = { wild: true, draw(E) {
       else { R(x + d * 6 - (d < 0 ? 1 : 0), y - 22 + (pk ? 3 : 0), 1, 20, wood); if (pk) R(x + d * 8, y - 3, 2, 2, '#94784e'); } },
     at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 175], [44, 174], [12, 176]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[BATTLEFIELD.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, BATTLEFIELD.name, f);
 } };
 
 // =====================================================================================================
@@ -4490,7 +4510,7 @@ const EAGLEROCK = { name: 'The eagle rock' };
 const EAGLE_WATCH = [[330, 172, -1], [366, 178, -1], [386, 186, -1], [406, 178, -1], [352, 187, -1], [426, 186, -1], [372, 173, -1], [444, 179, -1]];      // (the one who goes up it, and the rest, who watch)
 function eagleFacts() {
   const sites = landSites(EAGLEROCK.name);
-  return { used: (wildMap().used || {})[EAGLEROCK.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { used: landUsed(EAGLEROCK.name), ...landFolk(sites) };
 }
 LAND_SCENES[EAGLEROCK.name] = { key: 'land_eagle', facts: eagleFacts,
   // the scree at its foot
@@ -4503,13 +4523,13 @@ LAND_SCENES[EAGLEROCK.name] = { key: 'land_eagle', facts: eagleFacts,
     out.push({ id: 'rock', name: 'The rock', box: [276, 60, 326, 150], at: [300, 178], look: 'Ledge above ledge, and the cracks between them just wide enough for fingers. A hard hour up, and half the province at the top.' });
     out.push({ id: 'goat', name: 'A goat', box: [356, 78, 384, 100], look: 'Where no goat should be able to stand. It looks down at you as if the difficulty were yours.' });
     out.push({ id: 'bones', name: 'What the eagles dropped', box: [236, 154, 280, 170], at: [258, 178], look: 'Hares, mostly, and a lamb or two. And one thing with a collar, which the shepherds do not talk about.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_eagle = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = eagleFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const LIT = '#a2aab4', DARK = '#646c78', MID = '#8a929c', LED = '#c8ced6', CRK = '#4a515c', turf = ['#8a9a5e', '#8e9658', '#8e8a56', '#80826a'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), jg = (i, k) => wildHash(i, 5, 4800 + k);
-  const scn = (() => { const s = landOn(); return s && s.name === EAGLEROCK.name ? s : null; })();
+  const { scn } = landHere(EAGLEROCK.name);
   // what the place remembers while it is looked at: the climb just begun (climbT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.climbT = T; scn.climbEnd = undefined; } if (scn.climbT !== undefined && scn.climbEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.climbT > 9) scn.climbEnd = T + 13; } }
   if (scn) scn.usedWas = !!f.used;
@@ -4570,7 +4590,7 @@ PLACE_SCENES.land_eagle = { wild: true, draw(E) {
       E.P(x, y, d, look); if (cu >= 0) R(x + d * 3 - (d < 0 ? 1 : 0), y - 38, 2, 8, look.skin); },      // (the rest, pointing)
     at: [[60, 181], [44, 187], [28, 181], [12, 188], [70, 189], [4, 184], [52, 175], [36, 174]], rest: null }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[EAGLEROCK.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, EAGLEROCK.name, f);
 } };
 
 // =====================================================================================================
@@ -4584,7 +4604,7 @@ const CAUSEWAY = { name: 'The causeway' };
 const CAUSEWAY_LINES = [[188, 173, 1], [236, 174, 1], [284, 173, 1], [332, 174, 1], [380, 173, 1], [428, 174, 1], [140, 174, 1], [476, 173, 1]];      // (where along the bank each man sits to his line)
 function causewayFacts() {
   const sites = landSites(CAUSEWAY.name);
-  return { used: (wildMap().used || {})[CAUSEWAY.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { used: landUsed(CAUSEWAY.name), ...landFolk(sites) };
 }
 LAND_SCENES[CAUSEWAY.name] = { key: 'land_causeway', facts: causewayFacts,
   // the bank
@@ -4597,7 +4617,7 @@ LAND_SCENES[CAUSEWAY.name] = { key: 'land_causeway', facts: causewayFacts,
     out.push({ id: 'lamp', name: 'The lamp at the far end', box: [520, 92, 546, 132], look: 'Lit at dusk by whoever crosses last. It is a rule older than the stones, and it has not once been broken.' });
     out.push({ id: 'punt', name: 'The punt', box: [226, 152, 300, 166], at: [262, 178], look: 'Tied under the fourth stone, and nobody will say whose. The pole is worn smooth at two heights, by two different hands.' });
     out.push({ id: 'rag', name: 'The rag on the pole', box: [56, 96, 86, 126], at: [72, 180], look: 'Red, so that the end of it can be found in a mist. It is renewed every year, and nobody is ever seen doing it.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_causeway = { wild: true, draw(E) {
@@ -4642,7 +4662,7 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
   // somebody crossing: stone to stone, a hand on the rope
   if (night < 0.85) people.push([150, () => { const u = (T * 0.02) % 2, k = u < 1 ? u : 2 - u, go = landGo(E, night, 0.85, k * (N - 1)), ex = go.home < (N - 1) / 2 ? -6 : N + 4, fq = go.x0 + (ex - go.x0) * go.k, q0 = Math.floor(fq), fr = fq - q0, on = q => clamp(q, 0, N - 1), px = Math.round(sx(fq) + 8), py = Math.round(sy(on(q0)) + (sy(on(q0 + 1)) - sy(on(q0))) * fr - (fq > 0 && fq < N - 1 ? Math.sin(fr * Math.PI) * 3 : 0)), d = go.k ? ((ex > go.x0) === go.out ? 1 : -1) : u < 1 ? 1 : -1; E.P(px, py, d, { tunic: '#7a6a4a', skin: '#b8865c', hair: '#3a2a1c', moving: true, walk: T * 6 }); R(px - 6, py - 28, 5, 10, '#8a7a5a'); R(px - 6, py - 28, 5, 1, '#a89a70'); if (lit) { R(px + d * 6 - (d < 0 ? 2 : 0), py - 24, 3, 4, '#f5c04a'); E.fire(px + d * 7, py - 22, 12); } }]);      // (a pack on his back; and, after dark, a light)
   if (f.errand && !landWaiting(E, people, f.errand)) {
-    if (f.errand.kind === 'errand_fight') people.push([182, () => { E.P(544, 178, -1, { tunic: '#4a4a4a', skin: TOWN_SKINS[2], hair: '#1e1612', item: 'sword' }); E.P(562, 186, -1, { tunic: '#5a3a2a', skin: TOWN_SKINS[0], hair: '#3a2a1c', item: 'staff' }); E.P(580, 178, -1, { tunic: '#6a5a3a', skin: TOWN_SKINS[1], hair: '#2a1c14', item: 'sword' }); }]);      // men who take a toll that nobody set
+    if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 178], [562, 186], [580, 178]])]);      // men who take a toll that nobody set
     else people.push([180, () => { E.P(560, 180, -1, townsman(0)); }]);
   }
   // the school; and, sat to their lines, a float out on the black water for each
@@ -4650,7 +4670,7 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
     at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 177], [44, 176], [12, 178]], rest: f.used ? CAUSEWAY_LINES : null, sit: true,
     held: (x, y) => { const bite = Math.sin(T * 0.7 + x * 0.05) > 0.9, fy = 163 + (bite ? 2 : Math.round(Math.sin(T * 1.5 + x) * 0.6)); R(x + 4, y - 30, 1, 16, '#8a6a3a'); for (let k = 0; k <= 10; k++) R(Math.round(x + 4 + k * 1.6), Math.round(y - 30 + (fy - (y - 30)) * (k / 10) * (k / 10)), 1, 1, 'rgba(232,226,210,.6)'); R(x + 19, fy, 3, 2, bite ? '#e8e2d2' : '#c23b2e'); if (bite) { R(x + 14, fy + 2, 12, 1, '#c8d4cc'); } } }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[CAUSEWAY.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, CAUSEWAY.name, f);
 } };
 
 // =====================================================================================================
@@ -4664,7 +4684,7 @@ const CHARCOAL = { name: 'The charcoal burners' };
 const CHARCOAL_SEATS = [[358, 178, 1], [370, 187, 1], [344, 187, 1], [424, 178, -1], [412, 187, -1], [438, 187, -1], [332, 178, 1], [450, 178, -1]];      // (where at their fire each man sits)
 function charcoalFacts() {
   const sites = landSites(CHARCOAL.name);
-  return { used: (wildMap().used || {})[CHARCOAL.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { used: landUsed(CHARCOAL.name), ...landFolk(sites) };
 }
 LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
   // the black ground before the clamp
@@ -4679,13 +4699,13 @@ LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
     out.push({ id: 'wood', name: 'The cordwood', box: [70, 128, 162, 166], at: [116, 178], look: 'Oak and beech, cut to a length and stacked to dry a year. Next year\'s clamps, and the year after\'s.' });
     out.push({ id: 'sacks', name: 'The sacks', box: [488, 140, 536, 168], at: [512, 180], look: 'What they make: light as bread, black as the men, and worth more by weight than the wood it came from. The smiths in the town send for it.' });
     out.push({ id: 'dog', name: 'A black dog', box: [396, 154, 430, 170], at: [414, 180], look: 'It was not black when it was whelped, they tell you. Nothing here was.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = charcoalFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const grass = ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], C1 = '#3a342c', C2 = '#4a443a', C3 = '#2a2620', C4 = '#241f1a', turfC = SE === 3 ? '#5a5a44' : '#5a6a3a', wood = '#7a5a34', woodL = '#94703f', woodD = '#5e4426', cut = '#c9a763', ember = '#e2702a';
-  const scn = (() => { const s = landOn(); return s && s.name === CHARCOAL.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(CHARCOAL.name);
   const lit = night > 0.4, fl = Math.sin(T * 9) > 0 ? 1 : 0;
   // ---- Greywood, and the clearing felled in it ----
   for (let i = 0; i < 40; i++) { const tx = i * 15 + (i * 7) % 9, h = 36 + (i * 13) % 26, c1 = SE === 3 ? '#3a4a3a' : '#2f5a36', c2 = SE === 3 ? '#445444' : '#356a3c'; if (tx > 150 && tx < 440 && i % 2) continue; R(tx + 3, 112, 2, 14, '#3a2a1c'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 9), sw = Math.round(Math.sin(T * 1.1 + i) * gust * 2 * (1 - q / h)); R(tx + 4 - w + sw, 126 - h + q, w * 2, 3, q % 2 ? c1 : c2); } }
@@ -4734,7 +4754,7 @@ PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
     at: [[52, 181], [36, 187], [20, 181], [6, 188], [60, 189], [28, 175], [44, 174], [12, 176]], rest: f.used ? CHARCOAL_SEATS : null, sit: true,
     held: (x, y, d) => { if (Math.sin(T * 1.2 + x) > 0.4) { R(x + d * 4 - (d < 0 ? 1 : 0), y - 18, 2, 5, '#c9966c'); R(x + d * 6 - (d < 0 ? 1 : 0), y - 18, 2, 5, '#c9966c'); } } }));
   E.byDepth(people);
-  { const spots = LAND_SCENES[CHARCOAL.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, CHARCOAL.name, f);
 } };
 
 // =====================================================================================================
@@ -4748,7 +4768,7 @@ const LODGE = { name: "The hunters' lodge" };
 const LODGE_SEATS = [[436, 178, 1], [448, 187, 1], [422, 187, 1], [502, 178, -1], [490, 187, -1], [516, 187, -1], [410, 179, 1], [528, 179, -1]];      // (where at the fire in the yard each man sits)
 function lodgeFacts() {
   const sites = landSites(LODGE.name);
-  return { used: (wildMap().used || {})[LODGE.name] === G.day, tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null };
+  return { used: landUsed(LODGE.name), ...landFolk(sites) };
 }
 LAND_SCENES[LODGE.name] = { key: 'land_lodge', facts: lodgeFacts,
   // the yard, trodden
@@ -4762,13 +4782,13 @@ LAND_SCENES[LODGE.name] = { key: 'land_lodge', facts: lodgeFacts,
     out.push({ id: 'game', name: 'The game, hung up', box: [416, 84, 480, 140], at: [448, 178], look: 'A roe, two hares and a brace of something with long tails, hung a week and out of the reach of the dog. They will not sell the liver.' });
     out.push({ id: 'hide', name: 'A hide on a frame', box: [100, 104, 160, 162], at: [130, 178], look: 'A red deer\'s, scraped and laced out to dry. It will be a jerkin by the winter.' });
     out.push({ id: 'dog', name: 'A dog, asleep', box: [318, 156, 350, 170], at: [334, 180], look: 'It hunts in its sleep. Its legs go, and its tail, and now and then it catches whatever it is.' });
-    out.push({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+    out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_lodge = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = lodgeFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const grass = ['#6f8f48', '#778a44', '#7e7a44', '#6e7254'][SE], L1 = '#7a5a34', L2 = '#5e4426', LL = '#94703f', LE = '#b8904f', RF = '#5a4a3a', RFL = '#7a6a52', RFD = '#4a3c2e', pole = '#6b4f2c', bone = '#e8e2d2';
-  const scn = (() => { const s = landOn(); return s && s.name === LODGE.name ? s : null; })(), me = scn && scn.party ? scn.party.me : null, nearTo = (x, y, r) => !!me && Math.hypot(me.x - x, (me.y - y) * 1.5) < r;
+  const { scn, me, nearTo } = landHere(LODGE.name);
   // what the place remembers while it is looked at: game just bought (gameT)
   if (scn && scn.usedWas === false && f.used) scn.gameT = T;
   if (scn) scn.usedWas = !!f.used;
@@ -4831,7 +4851,7 @@ PLACE_SCENES.land_lodge = { wild: true, draw(E) {
     at: [[44, 181], [28, 187], [12, 181], [4, 188], [52, 189], [20, 175], [36, 174], [8, 176]], rest: f.used ? LODGE_SEATS : null, sit: true,
     held: (x, y, d) => { if (gameU > 6) { R(x + d * 4 - (d < 0 ? 1 : 0), y - 20, 1, 8, '#8d9094'); R(x + d * 3 - (d < 0 ? 2 : 0), y - 23, 4, 4, '#8a4a3a'); R(x + d * 3 - (d < 0 ? 2 : 0), y - 23, 4, 1, '#a85a48'); } } }));      // (a piece of it on the point of a knife)
   E.byDepth(people);
-  { const spots = LAND_SCENES[LODGE.name].spots(f); landMarks(E, spots); landHover(E, spots); }
+  landShown(E, LODGE.name, f);
 } };
 
 // =====================================================================================================

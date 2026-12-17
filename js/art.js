@@ -552,8 +552,25 @@ function drawItemArt(ctx, slot, r, cls, o) {
 
 // Paints a <canvas data-item="slot:rarity:style:fitting:master:relic:number">: a dark plate framed in the grade's colour,
 // 36 units square with the picture in the middle 32. Canvases are sized in whole multiples of 36.
+// The picture of a piece on its canvas (which says what the piece is: data-item, written by itemArt). It is painted
+// once for each size it is shown at, on a sheet of its own, and set down from that every time the screen is laid out
+// again: the glow behind a good piece alone is a thousand dots, and one rack at the smith's holds thirty pieces.
+const itemSheets = new Map();
 function paintItem(cv) {
-  const [slot, r0, cls, fit, mw, relic, seed] = cv.dataset.item.split(':'), r = +r0, ctx = cv.getContext('2d'), U = ITEM_N + 4, s = cv.width / U;
+  const key = cv.dataset.item + '@' + cv.width;
+  let sheet = itemSheets.get(key);
+  if (!sheet) {
+    if (itemSheets.size > 300) itemSheets.clear();      // (pieces long sold)
+    sheet = document.createElement('canvas'); sheet.width = sheet.height = cv.width;
+    paintItemOn(sheet, cv.dataset.item);
+    itemSheets.set(key, sheet);
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sheet, 0, 0);
+}
+// (said: what data-item says of the piece)
+function paintItemOn(cv, said) {
+  const [slot, r0, cls, fit, mw, relic, seed] = said.split(':'), r = +r0, ctx = cv.getContext('2d'), U = ITEM_N + 4, s = cv.width / U;
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   ctx.setTransform(s, 0, 0, s, 0, 0); ctx.imageSmoothingEnabled = false;
   const fc = relic ? '#d8a657' : RARITY_COL[r], e = U - 1;
