@@ -1462,7 +1462,8 @@ function landSpar(E, x, y, d, look, ph) {
 // =====================================================================================================
 // THE OLD OLD_ARENA
 // In the Long Meadows: a ring of broken seats round a floor of sand, where there have been no games for forty years.
-// It is seen from inside, from the west gate. Old Hirpus sweeps the sand every morning as if there were games
+// It is seen from the sand, straight on to its north side: the seats, the editor's box in the middle of them, and a gate
+// either side. Old Hirpus sweeps the sand every morning as if there were games
 // next week, and the story of the last games begins and ends with him. When the palm is brought he has the seventh
 // fight fought out on his sand, and judges it from the editor's box: that is seen, with two men of the school or with
 // all of them. Afterwards the gilded palm stands in the box and he calls the faults from it when the school trains
@@ -1471,7 +1472,16 @@ function landSpar(E, x, y, d, look, ph) {
 const OLD_ARENA = { name: 'The old arena' };
 const ARENA_PAIRS = [[318, 172, 1], [354, 172, -1], [396, 182, 1], [432, 182, -1], [196, 180, 1], [232, 180, -1], [452, 166, 1], [488, 166, -1]];      // (where the men stand to it, two and two)
 const ARENA_WATCH = [[318, 172, 1], [354, 172, -1], [176, 180, 1], [160, 172, 1], [190, 188, 1], [144, 182, 1], [206, 170, 1], [128, 174, 1]];        // (two to fight, and the rest to watch)
-const arenaFoot = x => 122 + Math.round(((x - 295) / 295) ** 2 * 30);      // where the wall meets the sand, at x
+// The far side of the ring, as it is seen straight on from the sand. ARENA_FOOT is where the wall round the sand stands on it, and
+// ARENA_ROWS where each row of seats begins, going up from the top of that wall: thinner the higher and further off; over the last
+// is the gallery, up to ARENA_RIM. ARENA_BOX is the floor of the editor's box. ARENA_TOP is how high the ring still stands at each
+// two dots across: whole behind the box and over the gates, and down by steps where it has fallen (ARENA_BREAKS: from, to, how
+// far down, and whether it steps down from its left and from its right).
+const ARENA_FOOT = 140, ARENA_ROWS = [126, 118, 111, 104, 98, 88, 82, 77, 72, 68], ARENA_RIM = 46, ARENA_BOX = 104;
+const ARENA_BREAKS = [[196, 250, 98, 1, 1], [100, 130, 68, 1, 1], [340, 384, 104, 1, 0], [384, 474, 111, 0, 1], [548, 600, 88, 1, 0]];
+const ARENA_TOP = (() => { const lv = [ARENA_RIM, ...ARENA_ROWS.slice().reverse()], out = [];
+  for (let x = 0; x < 590; x += 2) { let t = ARENA_RIM; for (const [a, b, y, sl, sr] of ARENA_BREAKS) if (x >= a && x < b) { const e = Math.min(sl ? x - a : 99, sr ? b - 2 - x : 99); t = Math.max(t, Math.min(y, lv[Math.min(lv.length - 1, 1 + Math.floor(e / 2))])); } out.push(t); }
+  return out; })();
 function arenaFacts() {
   const { t, end, sites } = landStory(OLD_ARENA.name, 'sweeper');
   return { t, end, open: !t.done, held: end === 'held', quiet: end === 'quiet', used: landUsed(OLD_ARENA.name),
@@ -1482,7 +1492,7 @@ function arenaFacts() {
 function arenaHirpus(f, T) {
   if (f.quiet) return null;
   const sc = landOn(), scn = sc && sc.name === OLD_ARENA.name ? sc : null, me = scn && scn.party ? scn.party.me : null, live = !!scn;
-  const box = { x: 295, y: 92, d: -1, box: true, moving: false, walk: 0 };
+  const box = { x: 295, y: ARENA_BOX, d: -1, box: true, moving: false, walk: 0 };
   if (live && scn.showT !== undefined && T - scn.showT < 15) return Object.assign(box, { palm: true, raise: T - scn.showT > 11.5 });
   if (live && f.held && scn.trainT !== undefined && T - scn.trainT < 14) return Object.assign(box, { call: true });
   if (f.tale && f.t.step >= 2) return { x: 300, y: 164, d: me && me.x > 300 ? 1 : -1, moving: false, walk: 0, wait: true };
@@ -1491,65 +1501,144 @@ function arenaHirpus(f, T) {
 }
 LAND_SCENES[OLD_ARENA.name] = { key: 'land_arena_old', facts: arenaFacts,
   // the sand: all of it this side of the wall, but for the two posts and whoever is standing on it
-  walk: { top: 136, foot: 188, start: [112, 180],
+  walk: { top: 144, foot: 188, start: [112, 180],
     // (the last fight, or a day's training: to their marks, two and two, until it is done)
     rest(f) { const sc = landOn(); if (!sc) return null; const now = sceneClock();
       if (sc.showT !== undefined && now - sc.showT < 14) return sc.showAll ? ARENA_PAIRS : ARENA_WATCH;
       return sc.trainT !== undefined && now - sc.trainT < 13 ? ARENA_PAIRS : null; } },
   spots(f) {
-    const out = [], h = arenaHirpus(f, sceneClock()), hx = h ? Math.round(h.x) : 0, hy = h ? Math.round(h.y) : 0, hb = h ? [hx - 13, hy - 42, hx + 13, hy + 2] : null, east = arenaFoot(520);
+    const out = [], h = arenaHirpus(f, sceneClock()), hx = h ? Math.round(h.x) : 0, hy = h ? Math.round(h.y) : 0, hb = h ? [hx - 13, hy - 42, hx + 13, hy + 2] : null, east = ARENA_FOOT;
     if (f.tale && h) out.push({ id: 'tale', name: f.t.step ? 'Speak to Hirpus' : 'Speak to the old man', box: hb, at: [hx - 22, Math.min(186, Math.max(160, hy + 6))], mark: [hx, hy - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [474, 132, 548, 186] : [504, east - 36, 536, east], at: f.errand.kind === 'errand_fight' ? [460, 180] : [520, 160], mark: f.errand.kind === 'errand_fight' ? [494, 128] : [520, east - 42], go: () => landMeet(f.errand) });
     if (h && !f.tale) out.push({ id: 'hirpus', name: f.t.step || f.t.done ? 'Old Hirpus' : 'The old man with the broom', box: hb, look: f.held ? 'He has the palm set up in the box, where he can see it from anywhere on the sand. He sweeps round your men when they train, and tells them what they did wrong.' : f.t.step > 0 ? 'He sweeps, and looks at the west gate each time he turns. He has told you twice where to dig.' : 'He sweeps to the east gate and back, as he has every morning for forty years, and does not look up.' });
-    if (f.quiet) out.push({ id: 'broom', name: 'The broom', box: [236, 104, 250, 124], look: 'His broom, against the wall where he left it. The sand has not waited for him.' });
-    out.push({ id: 'box', name: "The editor's box", box: [262, 70, 328, 114], look: f.held ? 'Where the giver of the games sat. A palm of gilded bronze stands on the rail now, forty years late.' : 'Where the giver of the games sat. The awning poles are still in their sockets; the awning went for somebody\'s sails.' });
-    out.push({ id: 'tiers', name: 'The seats', box: [360, 60, 500, 116], look: f.quiet ? 'Seats for four thousand. Nobody is going to sit in them again.' : 'Seats for four thousand, and a fig tree in the third row. Goats get in.' });
+    if (f.quiet) out.push({ id: 'broom', name: 'The broom', box: [236, 118, 250, 140], look: 'His broom, against the wall where he left it. The sand has not waited for him.' });
+    out.push({ id: 'box', name: "The editor's box", box: [258, 56, 332, 138], look: f.held ? 'Where the giver of the games sat. A palm of gilded bronze stands on the rail now, forty years late.' : 'Where the giver of the games sat. The awning poles are still in their sockets; the awning went for somebody\'s sails.' });
+    out.push({ id: 'tiers', name: 'The seats', box: [344, 66, 500, 124], look: f.quiet ? 'Seats for four thousand. Nobody is going to sit in them again.' : 'Seats for four thousand, and a fig tree in the third row. Goats get in.' });
     if (!(f.errand && f.errand.kind !== 'errand_fight')) out.push({ id: 'gate', name: 'The east gate', box: [504, east - 36, 536, east], look: 'Where the fighters came in. The cells under it still have their pegs, and one or two of them still have a name over them.' });
     out.push(landWayOut());
     return out;
   } };
 PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = arenaFacts(), SE = E.season, sun = sceneSun, night = sky.night;
-  const stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#b5aa94', stoneDD = '#8f8876', sandC = '#cbbd8c', sandD = '#b3a474', sandL = '#ddd0a2', green = ['#6f9a48', '#7a9446', '#8a8444', '#7a785a'][SE];
+  const stone = '#d8d2c0', stoneL = '#f0e8d6', stoneD = '#b5aa94', stoneDD = '#8f8876', riserC = '#b9b09a', dark = '#2a2420', sandC = '#cbbd8c', sandD = '#b3a474', sandL = '#ddd0a2', green = ['#6f9a48', '#7a9446', '#8a8444', '#7a785a'][SE];
+  const FOOT = ARENA_FOOT, POD = ARENA_ROWS[0], GAL = ARENA_ROWS[9], RIM = ARENA_RIM;
   const { scn } = landHere(OLD_ARENA.name);
   // what the place remembers while it is looked at: the last fight just called for (showT; showAll: with every man), a day's training just begun (trainT)
   if (scn) { if (scn.openWas === true && f.held && scn.showT === undefined) { scn.showT = T; scn.showAll = !!(scn.told && /whole day of games/.test(scn.told.html)); } if (scn.usedWas === false && f.used) scn.trainT = T; }
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
   const showU = scn && scn.showT !== undefined ? T - scn.showT : 99, trainU = scn && scn.trainT !== undefined ? T - scn.trainT : 99, sparring = (showU > 3.2 && showU < 12) || (trainU > 3.2 && trainU < 12), showAll = !!(scn && scn.showAll);
-  const top0 = x => 72 - Math.round(((x - 295) / 295) ** 2 * 44), notch = x => { const s = Math.floor((x + 11) / 22), h = wildHash(s, 3, 2701); return h < 0.3 ? 10 + Math.round(wildHash(s, 4, 2702) * 26) : Math.round(h * 3); };
-  // ---- the ring of seats, and what is left of it: seen from the sand, the far side lowest ----
-  // (toward either end of the picture it comes down onto the ground he walks: there it stands at its foot, and goes back to the top of that ground. The far side of it, with the box, is behind all of the ground and says nothing)
-  let ring = 0;
-  for (let x = 0; x < 590; x += 2) { const base = arenaFoot(x), t0 = top0(x), top = Math.min(base - 12, t0 + notch(x)), sh = sun > 0 ? x > 400 : x < 190, on = base > 134 ? base : 0;
-    if (on !== ring) E.stands(ring = on, { deep: Math.max(3, on - 136) });
-    R(x, top, 2, base - top, sh ? stoneD : stone); R(x, top, 2, 1, stoneL);
-    for (let k = 1; k < 7; k++) { const yk = base - Math.round((base - t0) * k / 7); if (yk > top + 1) { R(x, yk, 2, 1, sh ? stoneDD : stoneD); if (wildHash(x >> 3, k, 2703) > 0.8) R(x, yk + 1, 2, 2, sh ? stoneDD : '#c9c2ae'); } }
-    if (notch(x) < 4 && (x % 18) < 8 && top + 12 < base - 20) R(x, t0 + 5 + ((x % 18) === 0 || (x % 18) === 6 ? 2 : 0), 2, 9, '#4a4438');                                           // the arcade along the top, where the top still stands
-    R(x, base - 9, 2, 9, sh ? '#a39a84' : '#c4bca6'); R(x, base - 9, 2, 1, stoneL); if (x % 26 === 0) R(x, base - 8, 1, 8, stoneDD);                                                // the wall round the sand
-    if (wildHash(x >> 2, 5, 2704) > 0.86 && SE !== 3) { R(x, top - 2, 2, 3, green); if (wildHash(x, 6, 2705) > 0.5) R(x, top + 1, 1, 4 + Math.round(wildHash(x, 7, 2706) * 9), shade(green, 0.8)); } }      // what grows on it, and hangs down it
-  E.stands();
-  { const fx = 420, fy = arenaFoot(420) - 36; R(fx, fy + 4, 2, 10, '#5a4a36'); landBlob(R, fx + 1, fy, 9, 6, SE === 3 ? '#6a6a56' : SE === 2 ? '#9a8a3a' : '#4f7a3a'); landBlob(R, fx - 2, fy - 2, 5, 3, SE === 3 ? '#7a7a66' : '#6a9a48'); }      // the fig tree, in the third row
-  for (const gc of [72, 520]) { const base = arenaFoot(gc); E.stands(base); for (let x = gc - 14; x < gc + 14; x += 2) { const k = (x + 1 - gc) / 14, top = base - 34 + Math.round((1 - Math.sqrt(Math.max(0, 1 - k * k))) * 12); R(x, top, 2, base - top, '#2a2420'); } R(gc - 16, base - 36, 2, 36, stoneL); R(gc + 14, base - 36, 2, 36, stoneDD); R(gc - 16, base - 37, 32, 2, stoneD); } E.stands();      // the two gates
-  { const by = 92; R(262, by, 66, 21, '#e4decc'); R(262, by, 66, 2, stoneL); R(262, by + 19, 66, 2, stoneDD); for (let q = 0; q < 66; q += 11) R(262 + q, by + 3, 1, 16, stoneD); R(266, by - 22, 58, 22, 'rgba(40,32,20,.45)');      // the editor's box
-    for (const [px, ph] of [[264, 20], [322, 12]]) { R(px, by - ph, 4, ph, stone); R(px, by - ph, 1, ph, stoneL); R(px - 1, by - ph, 6, 2, stoneD); } R(262, by - 6, 66, 2, '#b5aa94'); R(280, by - 34, 1, 12, '#6a5a44'); R(308, by - 30, 1, 8, '#6a5a44');                                // (its broken columns, its rail, and the awning poles)
+  // ---- the far side of the ring: the wall round the sand, the rows of seats going up and back from it, and the gallery over them ----
+  // (all of it stands on the sand along one line, and nobody walks behind it)
+  E.stands(FOOT, { deep: 3 });
+  const STAIRS = [22, 150, 232, 362, 452, 568], DOORS = [116, 176, 482], BEASTS = [120, 176, 232, 350, 408, 462];
+  for (let x = 0; x < 590; x += 2) { const top = ARENA_TOP[x >> 1], whole = top === RIM, u = x % 20, seg = Math.floor(x / 22);
+    // the gallery: an arcade with the sky through it where it is whole, a stump of wall where it is not
+    if (whole) { const open = u >= 6 && u < 16, at = RIM + 6 + (u === 6 || u === 14 ? 2 : 0);
+      if (open) { R(x, RIM, 2, at - RIM, stone); R(x, at - 1, 2, 1, stoneD); R(x, GAL - 5, 2, 5, stone); if (u === 6) R(x, at, 1, GAL - 5 - at, stoneDD); }
+      else { R(x, RIM, 2, GAL - RIM, stone); if (u === 0) R(x, RIM + 3, 1, GAL - RIM - 3, stoneL); if (u === 2) R(x + 1, RIM + 3, 1, GAL - RIM - 3, stoneD); }
+      R(x, RIM, 2, 1, stoneL); R(x, RIM + 2, 2, 1, stoneD); R(x, GAL - 5, 2, 1, stoneL); R(x, GAL - 1, 2, 1, stoneD);
+      if (!open && wildHash(x, 13, 2715) > 0.7) R(x, RIM + 3, 1, 4 + Math.round(wildHash(x, 14, 2715) * 12), 'rgba(70,60,40,.17)');      // where the rain has run down it
+      if (x % 40 === 0) { const mh = wildHash(x, 15, 2717) < 0.35 ? 5 : 11; R(x, RIM - mh, 1, mh, '#6a5a44'); R(x - 1, RIM - 1, 3, 1, stoneD); } }      // the masts the awning was hung from, some of them whole
+    else if (top < GAL) { R(x, top, 2, GAL - top, stone); R(x, GAL - 1, 2, 1, stoneD); }
+    // the rows of seats: each a tread in the light over its riser; the fourth has the walk round the seats for its tread, and the fifth the wall behind that walk for its riser
+    const stair = STAIRS.some(s => x >= s && x < s + 4);
+    for (let i = 0; i < 9; i++) { const y1 = ARENA_ROWS[i], y0 = ARENA_ROWS[i + 1], a = Math.max(y0, top); if (a >= y1) continue;
+      const h = y1 - y0, tr = i === 3 ? 4 : i === 4 ? 2 : Math.max(1, Math.round(h * 0.38)), gone = i !== 3 && i !== 4 && wildHash(x >> 2, i, 2719) > 0.93;
+      R(x, a, 2, y1 - a, i === 4 ? '#a89f88' : riserC); if (y0 + tr > a) R(x, a, 2, y0 + tr - a, gone ? '#b0a790' : i === 3 ? '#f7f1e2' : stoneL); R(x, y1 - 1, 2, 1, stoneD);
+      if (i !== 4 && ((x >> 1) + i * 3) % 8 === 0 && a <= y0 + tr) R(x, y0 + tr, 1, h - tr - 1, '#a49b85');      // (the joints of its blocks)
+      if (i !== 3 && i !== 4 && !stair) { const m = wildHash(x >> 3, i, 2721); if (m > 0.86) R(x, Math.max(a, y0 + tr), 2, y1 - 1 - Math.max(a, y0 + tr), m > 0.94 ? 'rgba(196,160,70,.22)' : 'rgba(104,128,70,.24)'); }      // (moss on a riser, and lichen)
+      if (stair && i !== 4) { R(x, a, 2, y1 - a, '#ddd6c2'); for (let y = y1 - 1; y >= a; y -= 3) R(x, y, 2, 1, stoneD); }
+      if (i !== 4 && (STAIRS.includes(x + 2) || STAIRS.includes(x - 4))) R(x + (STAIRS.includes(x + 2) ? 1 : 0), a, 1, y1 - a, '#a39a84');      // (the kerb either side of a stair)      // (a stair up through the seats: steps half the height of a row)
+      else if (y0 >= top && SE !== 3 && wildHash(x >> 1, i, 2716) > 0.985) { R(x, y0 + tr - 3, 1, 3, green); R(x + 1, y0 + tr - 2, 1, 2, shade(green, 0.85)); } }      // (and grass in the joints of it, here and there)
+    { const d = DOORS.find(s => x >= s && x < s + 8); if (d !== undefined && top <= ARENA_ROWS[5]) { const e2 = x === d || x === d + 6 ? 1 : 0; R(x, ARENA_ROWS[5] + 1, 2, 1, stoneL); R(x, ARENA_ROWS[5] + 2 + e2, 2, ARENA_ROWS[4] - ARENA_ROWS[5] - 2 - e2, '#2e2822'); } }      // (a way out under the seats, in the wall behind the walk)
+    if (top < GAL) R(x, GAL, 2, 2, 'rgba(40,30,10,.2)');      // (the shade of the gallery on the row under it)
+    { const nl = x > 0 ? ARENA_TOP[(x >> 1) - 1] : top, nr = x < 588 ? ARENA_TOP[(x >> 1) + 1] : top; if (nr > top) R(x + 1, top, 1, nr - top, sun > 0 ? stoneDD : stoneL); if (nl > top) R(x, top, 1, nl - top, sun > 0 ? stoneL : stoneDD); }      // (the end of a row, where the next is down: in the light on one side and out of it on the other)
+    if (!whole) { const hp = Math.round(wildHash(x >> 1, 4, 2722) * 3 * wildHash(x >> 3, 5, 2722) * 1.6); R(x, top, 2, 2, '#a3987f'); if (hp > 0) { R(x, top - hp, 2, hp, '#b3a88f'); R(x, top - hp, 2, 1, '#cfc6ae'); }      // where it is broken: the rubble of its core, and blocks of it come down onto the seats
+      for (let q = 0; q < 2; q++) { const bx = seg * 22 + Math.round(wildHash(seg, 10 + q, 2712) * 7) * 2, fy = ARENA_ROWS[Math.floor(wildHash(seg, 12 + q, 2713) * 3)]; if (x >= bx && x < bx + 6 && fy - 6 > top) { R(x, fy - 4, 2, 4, '#d0c9b5'); R(x, fy - 4, 2, 1, '#fbf6ea'); if (x === bx + 4) R(x + 1, fy - 3, 1, 3, stoneDD); R(x, fy, 2, 1, 'rgba(40,30,10,.3)'); } } }
+    // the wall round the sand: its coping, what is left of its red paint, and the low doors the beasts came out by, each with its grate
+    R(x, POD, 2, FOOT - POD, '#c4bca6'); R(x, POD, 2, 1, stoneL); R(x, POD + 1, 2, 1, '#aaa18a'); R(x, FOOT - 2, 2, 2, '#b3aa94'); if (x % 26 === 0) R(x, POD + 2, 1, FOOT - POD - 2, stoneDD);
+    if (wildHash(x >> 3, 11, 2714) > 0.4) R(x, POD + 4, 2, 6, 'rgba(150,62,44,.2)');
+    if (BEASTS.some(b => x >= b && x < b + 8)) { R(x, FOOT - 10, 2, 1, stoneL); R(x, FOOT - 9, 2, 9, dark); R(x, FOOT - 9, 1, 9, '#6a5440'); }
+    if (top < ARENA_ROWS[5]) R(x, top, 2, ARENA_ROWS[5] - top, 'rgba(206,220,236,.1)');      // (the upper seats and the gallery are a little paler, being further back)
+    if (wildHash(x, 17, 2723) > 0.88) R(x, POD + 2, 1, 4 + Math.round(wildHash(x, 18, 2723) * 7), 'rgba(70,60,40,.16)');      // (and the wall round the sand is streaked where the rain comes off the seats)
+    if (wildHash(x >> 2, 5, 2704) > 0.86 && SE !== 3) { R(x, top - 2, 2, 3, green); if (wildHash(x, 6, 2705) > 0.5) R(x, top + 1, 1, 4 + Math.round(wildHash(x, 7, 2706) * 9), shade(green, 0.8)); }      // what grows on it, and hangs down it
+    if (SE !== 3 && wildHash(x, 16, 2720) > 0.9) { R(x, FOOT - 3, 1, 4, green); R(x + 1, FOOT - 2, 1, 2, shade(green, 0.85)); } }      // weeds, where the wall meets the sand
+  // two piers of the outer wall, left standing where the seats before them are down: each with the spring of the arch it carried
+  for (const [px, pt, d] of [[388, 56, 1], [452, 74, -1]]) { const pf = ARENA_TOP[px >> 1];
+    R(px, pt, 8, pf - pt, stone); R(px, pt, 2, pf - pt, stoneL); R(px + 6, pt, 2, pf - pt, stoneD); for (let y = pt + 5; y < pf; y += 6) R(px, y, 8, 1, stoneD);
+    R(px, pt - 2, 4, 2, '#a3987f'); R(px + 4, pt - 1, 4, 1, '#a3987f'); R(px - 1, pt + 10, 10, 2, stoneL); R(px - 1, pt + 12, 10, 1, stoneD);
+    R(d > 0 ? px + 8 : px - 4, pt + 4, 4, 3, stone); R(d > 0 ? px + 12 : px - 7, pt + 6, 3, 3, stone); R(d > 0 ? px + 8 : px - 4, pt + 7, 4, 1, stoneDD); R(d > 0 ? px + 12 : px - 7, pt + 9, 3, 1, stoneDD);
+    R(px - 2, pf - 2, 12, 2, '#b3a88f'); if (SE !== 3) { R(px + 2, pt - 4, 2, 3, green); R(px + 6, pt + 1, 1, 6, shade(green, 0.8)); } }
+  // cracks down through the seats, where the ground under them has gone
+  for (const [cx0, c0, c1, k] of [[162, 68, 126, 1], [506, 72, 126, 2]]) { let cx = cx0; for (let y = c0; y < c1; y++) { const h = wildHash(y, k, 2726); if (h > 0.7) cx++; else if (h < 0.25) cx--; R(cx, y, 1, 1, stoneDD); if (h > 0.9) R(cx + 1, y, 2, 1, stoneDD); } }
+  if (SE !== 3) { for (let q = 0; q < 9; q++) { const ih = 8 + Math.round(wildHash(q, 1, 2727) * 18), iy = RIM + 1 + Math.round(wildHash(q, 2, 2727) * 3); R(484 + q * 2, iy, 2, ih, shade(green, 0.72)); if (q % 2) R(484 + q * 2, iy + 2 + (q % 3) * 3, 1, 2, shade(green, 1.15)); }      // ivy, down the gallery by the east gate
+    landBlob(R, 224, ARENA_ROWS[4] - 4, 8, 4, shade(green, 0.75)); landBlob(R, 222, ARENA_ROWS[4] - 6, 6, 3, green); R(219, ARENA_ROWS[4] - 8, 3, 1, shade(green, 1.2)); }      // and a bush in the gap west of the box
+  { const fx = 420, fy = ARENA_ROWS[2], lf = SE === 3 ? '#6a6a56' : SE === 2 ? '#9a8a3a' : '#4f7a3a', lfL = SE === 3 ? '#7a7a66' : shade(lf, 1.25), lfD = shade(lf, 0.78);      // the fig tree, in the third row, where the seats are down
+    R(fx - 10, fy, 24, 1, 'rgba(40,30,10,.22)'); R(fx, fy - 16, 3, 16, '#5a4a36'); R(fx + 2, fy - 16, 1, 16, '#463a2a'); R(fx - 6, fy - 12, 6, 1, '#5a4a36'); R(fx - 7, fy - 15, 1, 3, '#5a4a36'); R(fx + 3, fy - 10, 6, 1, '#463a2a'); R(fx + 8, fy - 14, 1, 4, '#463a2a');
+    landBlob(R, fx + 3, fy - 19, 15, 7, lfD); landBlob(R, fx + 1, fy - 22, 14, 7, lf); landBlob(R, fx - 9, fy - 17, 6, 4, lf); landBlob(R, fx + 11, fy - 17, 6, 4, lfD); landBlob(R, fx - 3, fy - 25, 8, 4, lfL); R(fx + 6, fy - 24, 4, 1, lfL); R(fx - 11, fy - 18, 3, 1, lfL);
+    if (SE === 1 || SE === 2) for (const [qx, qy] of [[-6, -18], [4, -20], [9, -16], [-1, -15]]) R(fx + qx, fy + qy, 2, 2, '#6a3a5a'); }      // (and its figs, when it has them)
+  // the two gates: a porch of dressed stone each, the stones of its arch and its keystone, and the passage dark behind
+  for (const gc of [72, 520]) { const arch = x => FOOT - 34 + Math.round((1 - Math.sqrt(Math.max(0, 1 - ((x - gc) / 14) ** 2))) * 12);
+    R(gc - 18, FOOT - 42, 36, 42, '#ddd6c2'); R(gc - 18, FOOT - 42, 36, 2, stoneL); R(gc - 18, FOOT - 40, 36, 1, stoneD); R(gc - 18, FOOT - 42, 1, 42, stoneL); R(gc + 17, FOOT - 42, 1, 42, stoneDD); R(sun > 0 ? gc + 18 : gc - 22, FOOT - 40, 4, 40, 'rgba(40,30,10,.16)');
+    for (let x = gc - 14; x < gc + 14; x += 2) { const top = arch(x + 1);
+      R(x, top - 3, 2, 3, stoneL); if (((x - gc + 14) >> 1) % 3 === 2) R(x + 1, top - 3, 1, 3, stoneD);
+      R(x, top, 2, FOOT - top, dark); if (sun > 0 ? x >= gc + 10 : x < gc - 10) R(x, top + 1, 2, FOOT - top - 1, '#463c30'); }      // (the side of the passage that the light reaches)
+    R(gc - 2, FOOT - 39, 4, 6, stoneL); R(gc - 3, FOOT - 39, 1, 6, stoneD); R(gc + 2, FOOT - 39, 1, 6, stoneD); R(gc - 10, FOOT - 3, 22, 3, '#3d352b');
+    if (gc > 295) { for (let bx = gc - 10; bx <= gc + 10; bx += 4) { R(bx, arch(bx), 1, FOOT - 18 - arch(bx), '#6a5440'); R(bx, FOOT - 18, 1, 2, '#4a3a2c'); } R(gc - 12, FOOT - 21, 24, 1, '#6a5440'); R(gc - 11, FOOT - 27, 22, 1, '#5a4634'); } }      // the grate of the east gate, rusted where it was left hanging
+  { const by = ARENA_BOX, wall = '#8d8472', wallD = '#7a7262';      // the editor's box, out from the seats to the sand: its back wall, in its own shade, and the door he comes up by
+    R(sun > 0 ? 328 : 256, by + 2, 6, FOOT - by - 2, 'rgba(40,30,10,.18)');
+    R(264, by - 30, 62, 30, wall); R(264, by - 32, 22, 2, wall); R(300, by - 33, 16, 3, wall); for (let q = 0; q < 4; q++) { R(264, by - 23 + q * 7, 62, 1, wallD); for (let p = 0; p < 6; p++) R(270 + p * 11 + (q % 2) * 5, by - 22 + q * 7, 1, 6, wallD); }
+    R(304, by - 19, 10, 19, '#2e2822'); R(306, by - 21, 6, 2, '#2e2822'); R(303, by - 19, 1, 19, '#a49a86');
+    // (two columns that still carry a piece of what they carried, the stump of a third, the rail, and the awning poles)
+    for (const [px, ph] of [[264, 32], [284, 32], [322, 14]]) { R(px, by - ph, 4, ph, stone); R(px, by - ph, 1, ph, stoneL); R(px + 3, by - ph, 1, ph, stoneD); R(px - 1, by - ph, 6, 2, ph > 20 ? stoneL : stoneD); R(px - 1, by - 2, 6, 2, stoneD); }
+    R(262, by - 37, 30, 5, stone); R(262, by - 37, 30, 1, stoneL); R(262, by - 33, 30, 1, stoneDD); R(290, by - 36, 3, 2, stoneD); R(261, by - 38, 30, 1, stoneD);
+    R(274, by - 49, 1, 11, '#6a5a44'); R(318, by - 42, 1, 9, '#6a5a44');
+    R(262, by - 6, 66, 2, '#b5aa94'); for (let q = 3; q < 66; q += 6) R(262 + q, by - 4, 1, 4, '#a39a84');
+    // (its front, to the sand: a tablet with the name of whoever gave the last games, and a wreath cut either side of it)
+    R(260, by, 70, FOOT - by, '#e9e3d1'); R(260, by, 70, 2, stoneL); R(260, by + 2, 70, 1, stoneD); R(260, FOOT - 5, 70, 1, stoneD); R(260, FOOT - 4, 70, 4, '#cfc7b2'); R(260, FOOT - 1, 70, 1, stoneDD); R(258, by - 1, 74, 2, stoneL); R(258, by + 1, 74, 1, stoneD); for (let q = 0; q < 17; q++) R(262 + q * 4, by + 3, 2, 1, stoneD); R(256, FOOT - 2, 78, 2, stone); R(256, FOOT - 2, 78, 1, stoneL);      // (its cornice, with the teeth under it, and the step it stands on)
+    R(260, by + 3, 4, FOOT - by - 8, stoneL); R(264, by + 3, 1, FOOT - by - 8, stoneD); R(326, by + 3, 4, FOOT - by - 8, stone); R(325, by + 3, 1, FOOT - by - 8, stoneD);
+    R(267, by + 6, 14, 22, 'rgba(150,62,44,.2)'); R(309, by + 6, 14, 22, 'rgba(150,62,44,.2)');
+    R(283, by + 9, 24, 15, '#d2cab6'); R(283, by + 9, 24, 1, stoneDD); R(283, by + 9, 1, 15, stoneDD); R(306, by + 9, 1, 15, stoneL); R(283, by + 23, 24, 1, stoneL); for (let q = 0; q < 4; q++) R(286 + (q === 3 ? 3 : 0), by + 12 + q * 3, q === 3 ? 12 : 18, 1, '#9a917c');
+    for (const cx of [274, 316]) { R(cx - 2, by + 12, 4, 1, '#a39a84'); R(cx - 2, by + 19, 4, 1, '#a39a84'); R(cx - 3, by + 13, 1, 6, '#a39a84'); R(cx + 2, by + 13, 1, 6, '#a39a84'); }
     if (f.held && !(showU < 15)) { R(294, by - 20, 2, 14, '#c9a21e'); for (let q = 0; q < 5; q++) { R(291 - q, by - 22 - q * 2, 3, 2, '#e8c040'); R(296 + q, by - 22 - q * 2, 3, 2, '#e8c040'); } R(293, by - 30, 4, 4, '#fff0b0'); } }      // the palm, where he can see it
-  if (f.quiet) { R(242, 106, 1, 18, '#7a5a2a'); R(240, 120, 6, 4, '#c9a763'); R(240, 123, 6, 1, '#a88a4a'); }                                                                             // his broom, left
+  for (const [sx, whole] of [[248, 1], [342, 0]]) { const sy = POD, bronze = '#6a9180', brL = '#93b8a6', brD = '#47685a';      // a statue of bronze gone green either side of the box, on the wall round the sand: one has kept its head
+    R(sx - 3, sy - 5, 7, 5, stone); R(sx - 3, sy - 5, 7, 1, stoneL); R(sx + 3, sy - 4, 1, 4, stoneD); R(sx - 4, sy - 1, 9, 1, stoneD);
+    R(sx - 2, sy - 16, 5, 11, bronze); R(sx - 2, sy - 16, 1, 11, brL); R(sx + 2, sy - 15, 1, 10, brD); R(sx - 3, sy - 14, 1, 5, bronze); R(sx + 3, sy - 14, 1, 4, brD); R(sx, sy - 10, 1, 5, brD);
+    if (whole) { R(sx - 1, sy - 19, 3, 3, bronze); R(sx + 1, sy - 18, 1, 2, brD); } else R(sx - 1, sy - 17, 2, 1, brD); }
+  if (night < 0.5 && wx.rain < 0.3) landFaint(E, landBy(night, 0.5), () => { [[268, ARENA_BOX - 38, 1], [274, ARENA_BOX - 38, -1], [287, ARENA_BOX - 38, 1], [323, ARENA_BOX - 14, -1], [391, 54, 1], [456, 72, -1]].forEach(([px, py, d], i) => { const peck = Math.sin(T * 1.3 + i * 2.1) > 0.6 && Math.sin(T * 9 + i) > 0 ? 1 : 0; R(px - 1, py - 2, 3, 2, '#7d8088'); R(px - d * 2, py - 1, 1, 1, '#6a6d75'); R(px + d, py - 3 + peck, 1, 1, '#5d6068'); R(px, py - 2, 1, 1, '#9a9da6'); }); });      // pigeons, on what is left of the box and on the two piers
+  if (f.quiet) { R(242, FOOT - 20, 1, 18, '#7a5a2a'); R(240, FOOT - 5, 6, 4, '#c9a763'); R(240, FOOT - 2, 6, 1, '#a88a4a'); }                                                              // his broom, left
   // a goat that has got in among the seats; and swallows, that never left
-  if (night < 0.6 && SE !== 3) landFaint(E, landBy(night, 0.6), () => { { const up = Math.sin(T * 0.3) > 0.1, gx = 180, gy = arenaFoot(180) - 24, c = '#d8d2c0', F = (px, py, w, h, col) => R(gx + px, gy + py, w, h, col); F(-5, -8, 10, 5, c); F(-4, -3, 1, 3, '#a8a290'); F(-2, -3, 1, 3, '#a8a290'); F(2, -3, 1, 3, '#a8a290'); F(4, -3, 1, 3, '#a8a290'); if (up) { F(4, -12, 2, 5, c); F(4, -14, 4, 3, c); F(4, -16, 1, 2, '#5a4a3a'); F(7, -12, 1, 2, '#e8e2d2'); } else { F(4, -7, 2, 5, c); F(5, -3, 4, 3, c); } } });
-  if (night < 0.5 && wx.rain < 0.3) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 4; q++) { const an = T * (0.5 + q * 0.07) + q * 1.7, sx = 295 + Math.cos(an) * (170 - q * 30), sy = 44 + Math.sin(an * 2) * 16 + q * 6, wg = Math.sin(T * 16 + q) > 0 ? 1 : 0; R(sx, sy, 2, 1, '#2a2a33'); R(sx - 2, sy - wg, 2, 1, '#3a3a44'); R(sx + 2, sy - wg, 2, 1, '#3a3a44'); } });
+  if (night < 0.6 && SE !== 3) landFaint(E, landBy(night, 0.6), () => { { const up = Math.sin(T * 0.3) > 0.1, gx = 164, gy = ARENA_ROWS[2], c = '#b08a5c', F = (px, py, w, h, col) => R(gx + px, gy + py, w, h, col); F(-6, 0, 13, 1, 'rgba(40,30,10,.25)'); F(-5, -8, 10, 5, c); F(-5, -4, 10, 1, '#8a6a44'); F(-4, -3, 1, 3, '#6e5438'); F(-2, -3, 1, 3, '#6e5438'); F(2, -3, 1, 3, '#6e5438'); F(4, -3, 1, 3, '#6e5438'); if (up) { F(4, -12, 2, 5, c); F(4, -14, 4, 3, c); F(4, -16, 1, 2, '#5a4a3a'); F(7, -12, 1, 2, '#e8e2d2'); } else { F(4, -7, 2, 5, c); F(5, -3, 4, 3, c); } } });
+  E.stands();
+  if (night < 0.5 && wx.rain < 0.3) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 4; q++) { const an = T * (0.5 + q * 0.07) + q * 1.7, sx = 295 + Math.cos(an) * (170 - q * 30), sy = 26 + Math.sin(an * 2) * 10 + q * 4, wg = Math.sin(T * 16 + q) > 0 ? 1 : 0; R(sx, sy, 2, 1, '#2a2a33'); R(sx - 2, sy - wg, 2, 1, '#3a3a44'); R(sx + 2, sy - wg, 2, 1, '#3a3a44'); } });
   // ---- the sand ----
-  E.bare(() => { for (let y = 122; y < 190; y++) { const k = Math.min(1, (y - 122) / 30), w = Math.round(295 * Math.sqrt(k)) + (y >= 152 ? 300 : 0); R(295 - w, y, w * 2, 1, y % 7 === 0 ? sandD : sandC); } });
-  for (let i = 0; i < 170; i++) { const gx = (i * 97 + 13) % 588, gy = 126 + (i * 53) % 62; if (gy > arenaFoot(gx) + 1) R(gx, gy, 3 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
-  { const n = f.quiet ? 150 : f.held ? 14 : 34; for (let i = 0; i < n; i++) { const u = wildHash(i, 8, 2707), v = wildHash(i, 9, 2708), gx = Math.round(u * 584), gy = Math.round(128 + v * 60); if (gy < arenaFoot(gx) + 2 || (!f.quiet && gx > 190 && gx < 410 && gy > 156 && gy < 182)) continue; R(gx, gy - 3, 1, 4, green); R(gx + 1, gy - 2, 1, 3, shade(green, 1.2)); R(gx - 1, gy - 1, 1, 2, shade(green, 0.85)); if (f.quiet && i % 4 === 0) landBlob(R, gx, gy, 5, 1, 'rgba(96,130,60,.45)'); } }      // grass in it: a little at the edges while it is swept, and everywhere when it is not
+  E.bare(() => { R(0, FOOT, 590, 190 - FOOT, sandC);
+    for (let y = FOOT; y < FOOT + 14; y++) R(0, y, 590, 1, 'rgba(255,246,214,' + ((FOOT + 14 - y) * 0.016).toFixed(3) + ')');      // (paler where it is far, and darker at the foot of the picture)
+    for (let y = 180; y < 190; y++) R(0, y, 590, 1, 'rgba(120,96,52,' + ((y - 179) * 0.012).toFixed(3) + ')');
+    for (let i = 0; i < 260; i++) { const gx = (i * 97 + 13) % 588, gy = FOOT + 3 + (i * 53) % 46; R(gx, gy, 2 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
+    for (const y0 of [147, 155, 165]) for (let x = 4; x < 586; x += 7) if (wildHash(x, y0, 2718) > 0.4) R(x, y0, 5, 1, 'rgba(255,248,220,.17)');      // (the lines the rake left)
+    for (const px of [151, 441]) { landBlob(R, px, 166, 13, 3, 'rgba(120,96,52,.16)'); R(sun > 0 ? px + 3 : px - 16, 165, 13, 1, 'rgba(60,44,16,.2)'); }      // (the ground worn round the two posts, and the shade of each)
+    R(404, 149, 36, 5, '#7a6646'); R(405, 150, 34, 3, '#a08a60'); for (let q = 1; q < 6; q++) R(405 + q * 6, 150, 1, 3, '#86704c'); R(405, 150, 34, 1, '#b39c70'); R(421, 151, 3, 1, '#4a4038'); R(404, 152, 9, 2, sandC); R(402, 153, 14, 1, sandL); R(432, 149, 8, 1, sandC);      // (the trap the beasts were sent up by, its planks gone grey)
+    for (let i = 0; i < 9; i++) landBlob(R, 30 + Math.round(wildHash(i, 1, 2724) * 530), FOOT + 8 + Math.round(wildHash(i, 2, 2724) * 36), 14 + Math.round(wildHash(i, 3, 2724) * 16), 2, i % 3 ? 'rgba(120,96,52,.1)' : 'rgba(255,246,214,.12)');      // (harder ground and softer, in patches)
+    for (let i = 0; i < 26; i++) { const px = Math.round(wildHash(i, 4, 2725) * 584), py = FOOT + 4 + Math.round(wildHash(i, 5, 2725) * 44); R(px, py, 2, 1, '#a89c80'); R(px, py - 1, 1, 1, '#e4dcc4'); }      // (and pebbles the broom has missed)
+    R(0, FOOT, 590, 1, 'rgba(70,52,24,.32)'); R(0, FOOT + 1, 590, 2, 'rgba(70,52,24,.12)'); R(sun > 0 ? 266 : 254, FOOT, 70, 4, 'rgba(70,52,24,.16)');      // (the wall's own shade at its foot, and the shade of the box)
+    for (const [dx, dw] of [[30, 40], [134, 30], [208, 22], [372, 44], [466, 26], [548, 34]]) { R(dx, FOOT + 1, dw, 1, sandL); R(dx + 4, FOOT + 2, dw - 10, 1, sandL); } });      // (and sand drifted up against it)
+  { const n = f.quiet ? 150 : f.held ? 14 : 34; for (let i = 0; i < n; i++) { const u = wildHash(i, 8, 2707), v = wildHash(i, 9, 2708), gx = Math.round(u * 584), gy = Math.round(FOOT + 4 + v * 44); if (!f.quiet && gx > 190 && gx < 410 && gy > 156 && gy < 182) continue; R(gx, gy - 3, 1, 4, green); R(gx + 1, gy - 2, 1, 3, shade(green, 1.2)); R(gx - 1, gy - 1, 1, 2, shade(green, 0.85)); if (f.quiet && i % 4 === 0) landBlob(R, gx, gy, 5, 1, 'rgba(96,130,60,.45)'); } }      // grass in it: a little at the edges while it is swept, and everywhere when it is not
   if (!f.quiet) for (let i = 0; i < 30; i++) { const lx = 200 + (i * 37) % 200, ly = 158 + (i * 11) % 24; R(lx, ly, 14, 1, 'rgba(255,248,220,.22)'); R(lx + 2, ly + 1, 10, 1, 'rgba(120,100,60,.14)'); }      // the marks of the broom
+  // stones of the ring, lying on the sand where they came down: the drum of a column and two blocks by the east end, and a block by the west
+  E.stands(158); R(556, 157, 30, 2, 'rgba(0,0,0,.18)'); R(558, 149, 14, 9, stone); R(558, 149, 14, 2, stoneL); R(558, 156, 14, 2, stoneD); for (let q = 0; q < 4; q++) R(561 + q * 3, 151, 1, 5, stoneD); R(570, 150, 2, 7, '#e9e3d1'); R(571, 152, 1, 3, stoneD);
+  R(575, 152, 9, 6, '#cfc8b4'); R(575, 152, 9, 1, stoneL); R(583, 153, 1, 5, stoneDD); if (SE !== 3) { R(573, 155, 1, 3, green); R(556, 155, 1, 3, green); } E.stands();
+  E.stands(154); R(10, 153, 14, 2, 'rgba(0,0,0,.18)'); R(12, 148, 10, 6, '#cfc8b4'); R(12, 148, 10, 1, stoneL); R(21, 149, 1, 5, stoneDD); R(14, 151, 3, 1, stoneD); E.stands();
   for (const px of [151, 441]) { E.stands(166); R(px - 5, 165, 11, 2, 'rgba(0,0,0,.2)'); R(px - 3, 150, 6, 16, '#c9c2ae'); R(px - 3, 150, 2, 16, '#e8e2d2'); R(px + 2, 150, 1, 16, stoneDD); R(px - 4, 149, 8, 2, stoneD); R(px - 1, 155, 2, 2, '#6e757c'); } E.stands();      // the two posts men were tied to
   for (let i = 0; i < 40; i++) { const k = i / 40, px = -6 + k * 124, py = 182 - Math.sin(k * Math.PI) * 2; R(px, py, 6, 2, 'rgba(160,140,96,.4)'); }
-  if (SE !== 3 && night < 0.5 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { [[330, 124], [470, 138]].forEach(([lx, ly], i) => { const d = i % 2 ? 1 : -1; R(lx - 3, ly - 1, 6, 1, '#6a7a4a'); R(lx + d * 3, ly - 1, 2, 1, '#7a8a5a'); R(lx - d * 6, ly - 1, 3, 1, '#5a6a3e'); }); });      // lizards, on the warm stone
-  E.wet(152);
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; for (let y = 124; y < 190; y += 2) { const k = Math.min(1, (y - 122) / 30), w = Math.round(295 * Math.sqrt(k)) + (y >= 152 ? 300 : 0); R(295 - w, y, w * 2, 2, '#eef3f9'); } ctx.globalAlpha = 1; }
+  if (SE !== 3 && night < 0.5 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { [[198, POD], [474, POD]].forEach(([lx, ly], i) => { const d = i % 2 ? 1 : -1; R(lx - 3, ly - 1, 6, 1, '#6a7a4a'); R(lx + d * 3, ly - 1, 2, 1, '#7a8a5a'); R(lx - d * 6, ly - 1, 3, 1, '#5a6a3e'); }); });      // lizards, on the warm stone
+  if ((wx.gust || 0) > 0.15 && !(wx.rain > 0.3) && E.snow < 0.03) { const g = wx.gust, a = 0.12 + g * 0.3; for (let q = 0; q < 7; q++) { const wxp = ((T * (50 + q * 9) + q * 97) % 660) - 30, wy = FOOT + 6 + ((q * 23) % 42) + Math.round(Math.sin(T * 2 + q) * 2); R(wxp, wy, 12, 1, 'rgba(255,246,216,' + a.toFixed(2) + ')'); R(wxp + 6, wy - 1, 8, 1, 'rgba(255,246,216,' + (a * 0.6).toFixed(2) + ')'); } }      // sand, going over the floor before the wind
+  E.wet(FOOT + 2);
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, FOOT + 1, 590, 190 - FOOT - 1, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
   const people = [], hp = arenaHirpus(f, T), hL = { tunic: '#b8b0a0', skin: '#c9966c', hair: '#e8e2d2' };
-  if (hp) { const x = Math.round(hp.x), y = Math.round(hp.y); people.push([hp.box ? 100 : y, () => {
+  if (hp) { const x = Math.round(hp.x), y = Math.round(hp.y); people.push([hp.box ? ARENA_FOOT + 1 : y, () => {      // (up in the box he is painted after the ring, which he would else be behind)
+   
     (hp.box ? E.P0 : E.P)(x, y, hp.d, Object.assign({ staff: 1, moving: hp.moving, walk: hp.walk }, hp.broom ? { item: 'broom', sweep: hp.sweep } : {}, hL));
     if (hp.palm) { const up = hp.raise ? 10 : 0; R(x - 6, y - 30 - up, 2, 12, '#c9a21e'); for (let q = 0; q < 4; q++) { R(x - 8 - q, y - 32 - up - q * 2, 3, 2, '#e8c040'); R(x - 4 + q, y - 32 - up - q * 2, 3, 2, '#e8c040'); } R(x - 5, y - 20 - (hp.raise ? 8 : 0), 2, 8, hL.skin); }      // the palm, in both hands; and up, when it is judged
     if (hp.call && sparring) { const wv = Math.sin(T * 5) > 0 ? 1 : 0; R(x - 6, y - 30 - wv * 2, 2, 7, hL.skin); R(x - 8, y - 32 - wv * 2, 3, 2, hL.skin); } }]); }      // calling a fault
