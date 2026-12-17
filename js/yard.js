@@ -203,9 +203,12 @@ const YARD_HUES = [
   { at: 0.995, bands: ['#4c5290', '#aa7a9c', '#f0aa8a'], tint: '#dcb4c2', cloud: '#cc9caa' },                // rose
   { at: 1.035, bands: ['#a9a6c8', '#efc2a6', '#f9dfb8'], tint: '#ffdcc6', cloud: '#fbe2d0' },                // dawn again
 ];
+// One colour gone a part of the way (t, 0 to 1) to another, as '#rrggbb'. Either may be one that shade has given.
+// (a colour that cannot be read made a colour the canvas would not take, and the dot kept whatever was laid before
+// it: now the nearer of the two is given back as it is)
 function mixHex(a, b, t) {
-  const p = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], x = p(a), y = p(b);
-  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  const x = colourOf(a), y = colourOf(b); if (!x || !y) return t < 0.5 ? a : b;
+  return '#' + [0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * t).toString(16).padStart(2, '0')).join('');
 }
 // ---------- one light for every scene ----------
 // The yard keeps the hour and the weather (yardSky, yardWeather). The town, the province and the arena ask it,

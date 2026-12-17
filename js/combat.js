@@ -1550,14 +1550,25 @@ function flush(hex, k) {
 // A colour made darker (f under 1) or paler (over 1). Every painter in the game asks this, hundreds of times a frame,
 // and nearly always for something it has asked before: what was answered is kept, by the colour and then by how much,
 // so that asking again builds nothing.
+// What it gives is 'rgb(r,g,b)', and a colour so written is read as well as '#rrggbb', so that a colour once made
+// darker can be made darker again (read as hex it was black); one that lets the ground through, 'rgba(r,g,b,a)',
+// lets as much through afterwards. A colour written any other way is given back as it was.
 const _shades = new Map();
 function shade(hex, f) {
   let kept = _shades.get(hex); if (kept === undefined) _shades.set(hex, kept = new Map());
   let c = kept.get(f); if (c !== undefined) return c;
-  const n = parseInt(hex.slice(1), 16);
-  let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const p = colourOf(hex); if (!p) { kept.set(f, hex); return hex; }
+  let r = p[0], g = p[1], b = p[2];
   if (f <= 1) { r *= f; g *= f; b *= f; } else { const t = f - 1; r += (255 - r) * t; g += (255 - g) * t; b += (255 - b) * t; }
-  c = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; kept.set(f, c); return c;
+  c = (p[3] < 1 ? 'rgba(' : 'rgb(') + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + (p[3] < 1 ? ',' + p[3] + ')' : ')'); kept.set(f, c); return c;
+}
+// What a colour is made of: red, green and blue (0 to 255) and how much of the ground it hides (0 to 1), read from
+// '#rrggbb', '#rgb', 'rgb(r,g,b)' or 'rgba(r,g,b,a)'. Nothing for a colour written any other way (a name, a gradient).
+function colourOf(c) {
+  if (typeof c !== 'string') return null;
+  if (c[0] === '#') { const n = parseInt(c.slice(1), 16); return n !== n ? null : c.length === 7 ? [n >> 16, (n >> 8) & 255, n & 255, 1] : c.length === 4 ? [(n >> 8) * 17, ((n >> 4) & 15) * 17, (n & 15) * 17, 1] : null; }
+  const m = /^rgba?\(([^)]+)\)$/.exec(c), p = m ? m[1].split(',').map(Number) : [];
+  return (p.length === 3 || p.length === 4) && p.every(v => v >= 0) ? [p[0], p[1], p[2], p.length === 4 ? p[3] : 1] : null;
 }
 
 // Where the whole of a man goes when he uses an ability. castAbility (abilities.js) sets f.pose = { k, t, dur, fx, fy }:

@@ -188,6 +188,282 @@ function landLimb(R, x0, y0, x1, y1, w0, w1, c, cd, cl) {
   const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
   for (let i = 0; i <= n; i++) { const k = i / n, w = Math.max(1, Math.round(w0 + (w1 - w0) * k)), x = Math.round(x0 + (x1 - x0) * k - w / 2), y = Math.round(y0 + (y1 - y0) * k - w / 2); R(x, y, w, w, c); if (w > 3) { R(x, y + w - 2, w, 2, cd); R(x, y, w, 1, cl); } }
 }
+// The shadow a thing throws on open ground, from its foot (x to x + w along y, the thing h high): away from the sun and
+// toward you, short at noon and long when the sun is low, faint under cloud and gone after dark. It lies on the
+// ground and is no part of the thing: so it is painted before the thing, and before whatever stands nearer.
+function landCast(E, x, y, w, h, k) {
+  const { sky, wx } = E, a = (0.13 + sky.shadow.len * 0.008) * (1 - Math.min(1, wx.over || 0) * 0.75) * (k || 1) * landBy(sky.night, 0.5);
+  if (!sky.sun || a < 0.02) return;
+  const c = E.ctx(), len = Math.round((2 + sky.shadow.len) * (0.4 + h / 60)), dx = sceneSun * Math.round(len * (0.5 + sceneLow * 1.4)), dy = Math.max(2, Math.round(len * 0.34));
+  c.fillStyle = `rgba(30,26,12,${a.toFixed(3)})`; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w + dx, y + dy); c.lineTo(x + dx, y + dy); c.closePath(); c.fill();
+}
+// And the shadow of a tree, whose head is rx across and stands h over its foot at x, y: a round of shade lying where
+// the head's shadow falls, and the line of the trunk's to it.
+function landCastTree(E, x, y, rx, h, k) {
+  const { sky, wx } = E, a = (0.13 + sky.shadow.len * 0.008) * (1 - Math.min(1, wx.over || 0) * 0.75) * (k || 1) * landBy(sky.night, 0.5);
+  if (!sky.sun || a < 0.02) { E.R(x - (rx >> 1), y - 1, rx, 2, 'rgba(0,0,0,.14)'); return; }
+  const c = E.ctx(), len = Math.round((2 + sky.shadow.len) * (0.4 + h / 60)), dx = sceneSun * Math.round(len * (0.5 + sceneLow * 1.4)), dy = Math.max(2, Math.round(len * 0.34)), ry = Math.max(2, Math.round(rx * 0.26));
+  c.fillStyle = `rgba(30,26,12,${a.toFixed(3)})`; c.beginPath(); c.moveTo(x - 1, y); c.lineTo(x + 2, y); c.lineTo(x + 2 + dx, y + dy); c.lineTo(x - 1 + dx, y + dy); c.closePath(); c.fill();
+  for (let q = -ry; q <= ry; q++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (q * q) / (ry * ry)))); if (hw > 0) c.fillRect(x + dx - hw, y + dy + q, hw * 2, 1); }
+}
+// The ground of a place nearest to you, from y down: a little deeper toward the foot of the picture.
+function landNear(E, y) {
+  const c = E.ctx(), near = Math.max(y, 152);
+  E.bare(() => { const n = c.createLinearGradient(0, near, 0, 190); n.addColorStop(0, 'rgba(34,26,8,0)'); n.addColorStop(1, 'rgba(34,26,8,.13)'); c.fillStyle = n; c.fillRect(0, near, 590, 190 - near); });
+}
+// The air over open ground that begins at y: its far edge gone pale with the distance, and on a day of sun and cloud
+// the shadows of the clouds going over it with the wind. o: far (how many dots down the pale goes), clouds (false
+// for ground that is under trees or between walls), to (where the place lays its own near ground over this: the
+// shadows keep above it; with none said the ground goes to the foot of the picture, and is deeper there: landNear).
+function landAir(E, y, o) {
+  o = o || {};
+  const { sky, wx, T } = E, c = E.ctx(), day = 1 - sky.night, over = Math.min(1, wx.over || 0), far = o.far === undefined ? 14 : o.far, y1 = o.to || 190;
+  if (!o.to) landNear(E, y);
+  E.bare(() => {
+    if (far > 0) { const g = c.createLinearGradient(0, y, 0, y + far); g.addColorStop(0, `rgba(228,236,226,${(0.08 + 0.26 * day).toFixed(3)})`); g.addColorStop(1, 'rgba(228,236,226,0)'); c.fillStyle = g; c.fillRect(0, y, 590, far); }
+    if (o.clouds === false || day < 0.55 || over > 0.55 || (wx.rain || 0) > 0.2 || E.snow > 0.3) return;
+    const run = sceneRun('cloud', T, 2.2 + (wx.gust || 0) * 9), a = 0.085 * (day - 0.55) / 0.45 * (1 - over / 0.55), h = y1 - y;
+    for (let i = 0; i < 3; i++) { const rx = 62 + i * 21, ry = Math.max(3, Math.min(Math.round(rx * 0.15), (h >> 1) - 2)), cx = ((run + i * 263) % (590 + rx * 2)) - rx, cy = y + ry + 3 + Math.round((h - ry * 2 - 6) * (0.18 + i * 0.3));
+      for (const [s, al] of [[1, 0.5], [0.72, 0.5]]) { c.fillStyle = `rgba(26,34,30,${(a * al).toFixed(3)})`; const qy = Math.max(1, Math.round(ry * s)); for (let q = -qy; q <= qy; q++) { const hw = Math.round(rx * s * Math.sqrt(Math.max(0, 1 - (q * q) / (qy * qy)))); if (hw > 0 && cy + q >= y) c.fillRect(Math.round(cx - hw), cy + q, hw * 2, 1); } } }
+  });
+}
+// What of a place never moves and is a great deal to paint, its mountain or its cliff, is painted once and kept on a
+// canvas of its own (as the hills are: sceneKeep, in yard.js), and laid down from there: key says which picture it
+// is, and whatever it changes with (the season, the side the sun is on, how its story stands). It is for what stands
+// behind the ground: what is kept says nothing of where its foot is, and nobody is ever behind it. Where the
+// picture is not being painted plainly (a tool that only counts what is painted) it is painted as it stands.
+const landKeeps = new Map();
+function landKept(E, key, y0, h, paint) {
+  const c = E.ctx(), S = scenePx(c);
+  if (!S) return paint(E.R);
+  const id = key + '|' + S;
+  let cv = landKeeps.get(id);
+  if (!cv) { const made = sceneKeep(590, h, S, y0), kc = made[1]; paint((x, y, w, hh, col) => { kc.fillStyle = col; kc.fillRect(Math.round(x), Math.round(y), w, hh); }); cv = made[0]; if (landKeeps.size >= 4) landKeeps.delete(landKeeps.keys().next().value); landKeeps.set(id, cv); }
+  sceneLay(c, cv, 0, y0, S);
+}
+// A rib of rock, or a whole peak: from its top at x, y0 down to y1, w0 across at the top and w1 at the foot. The
+// light is on the side the sun is and the rest stands in its own shade, the two meeting along an edge that wanders
+// as it comes down; cracks run with the fall of it and ledges lie across it. pal is its colours, the brightest
+// first: [edge of light, lit, between, shade, deep]. o: lean (dots sideways for each dot down), ridge (how far past
+// the middle the lit side goes), pow (1 a straight side, more than 1 a foot that spreads), cracks and ledges (how
+// many of them: 1 as they come), rough (how far its sides stand out and in: 1 as they come), snow (down to which
+// row it lies, and further in its gullies: snowRun).
+function landRib(R, x, y0, y1, w0, w1, pal, seed, sun, o) {
+  o = o || {};
+  const HI = pal[0], LIT = pal[1], MID = pal[2], DARK = pal[3], DEEP = pal[4], n = Math.max(1, y1 - y0), lean = o.lean || 0, ridge = o.ridge === undefined ? 0.12 : o.ridge, pw = o.pow || 1, H = (a, b) => wildHash(a, b, seed);
+  const rough = o.rough === undefined ? 1 : o.rough, edge = (y, s) => { const a = H(y >> 3, s), b = H((y >> 3) + 1, s), t = (y & 7) / 8; return a + (b - a) * (t < 0.7 ? t * 0.3 : 0.21 + (t - 0.7) * 2.63) - 0.5 + (H(y >> 4, s + 40) > 0.62 ? 0.3 : 0); };      // (how far a side stands out or in at this row: in shoulders eight rows high, each going out slowly and cut back under)
+  const cracks = [], nc = Math.round((o.cracks === undefined ? 1 : o.cracks) * (2 + (w0 + w1) / 30));
+  for (let i = 0; i < nc; i++) { const ya = y0 + Math.round(H(i, 1) * n * 0.82); cracks.push([H(i, 3) < 0.5 ? 0 : 1, 0.07 + H(i, 4) * 0.86, ya, Math.min(y1, ya + Math.round((0.06 + H(i, 2) * H(i, 14) * 0.6) * n)), H(i, 5)]); }
+  const ledges = [], nl = Math.round((o.ledges === undefined ? 1 : o.ledges) * n * (w0 + w1) / 5200);
+  for (let i = 0; i < nl; i++) ledges.push([y0 + 4 + Math.round(H(i, 6) * (n - 8)), H(i, 7) < 0.5 ? 0 : 1, H(i, 8), 4 + Math.round(H(i, 11) * 10)]);
+  const snow = o.snow === undefined ? -999 : o.snow, run = o.snowRun || 16, segs = Math.max(5, Math.min(30, Math.round(w1 / 7)));
+  const tongue = j => snow + Math.round((0.55 * H(j >> 2, 12) + 0.3 * H(j >> 1, 15) + 0.15 * H(j, 16) - 0.4) * run);
+  let zig = 0;
+  for (let y = y0; y < y1; y++) {
+    const k = (y - y0) / n, w = w0 + (w1 - w0) * Math.pow(k, pw), amp = rough * Math.min(9, 1 + w * 0.07), cx = Math.round(x + lean * (y - y0));
+    const xl = Math.round(cx - w / 2 - edge(y, 17) * amp * 2 + (H(y, 9) - 0.5) * 1.6), xr = Math.max(xl + 2, Math.round(cx + w / 2 + edge(y, 18) * amp * 2 + (H(y, 19) - 0.5) * 1.6)), hw = (xr - xl) / 2;
+    if (y % 3 === 0) zig = Math.max(-4, Math.min(4, zig + Math.round((H(y, 10) - 0.5) * 2.8)));
+    const rx = Math.max(xl + 1, Math.min(xr - 1, Math.round((xl + xr) / 2 + sun * ridge * hw) + (hw > 5 ? zig : 0)));
+    const la = sun > 0 ? xl : rx, lb = sun > 0 ? rx : xr, sa = sun > 0 ? rx : xl, sb = sun > 0 ? xr : rx;
+    R(la, y, lb - la, 1, LIT); R(sa, y, sb - sa, 1, DARK);
+    if (lb - la > 3) R(sun > 0 ? rx - 2 : rx, y, 2, 1, HI); if (sb - sa > 4) R(sun > 0 ? sb - 2 : sa, y, 2, 1, DEEP);
+    for (const c of cracks) if (y >= c[2] && y < c[3]) { const fa = c[0] ? sa : la, fw = c[0] ? sb - sa : lb - la; if (fw < 7) continue; R(fa + 1 + Math.round(c[1] * (fw - 4)) + (H(y >> 2, c[2]) > 0.68 ? 1 : 0), y, c[4] > 0.62 ? 2 : 1, 1, c[0] ? (c[4] > 0.3 ? DEEP : MID) : (c[4] > 0.3 ? MID : HI)); }
+    for (const l of ledges) if (y === l[0] || y === l[0] + 1) { const fa = l[1] ? sa : la, fw = l[1] ? sb - sa : lb - la, len = Math.min(l[3], fw - 6); if (len < 3) continue; const lx = fa + 2 + Math.round(l[2] * (fw - len - 4)); if (y === l[0]) R(lx, y, len, 1, l[1] ? MID : HI); else R(lx + 1, y, len, 1, l[1] ? DEEP : MID); }
+    if (y < snow + run) for (let j = 0; j < segs; j++) { const ty = tongue(j); if (y >= ty) continue; const fwL = lb - la, fwS = sb - sa, low = y > ty - 3;
+      if (fwL > 1) R(la + Math.floor(j * fwL / segs), y, Math.max(1, Math.ceil(fwL / segs)), 1, low ? '#dfe6ee' : '#f6f8fb'); if (fwS > 1) R(sa + Math.floor(j * fwS / segs), y, Math.max(1, Math.ceil(fwS / segs)), 1, low ? '#a9b6c8' : '#c6d0de'); }
+  }
+}
+// The rock of the fells, the brightest of it first (for landRib and landRock): warm where the sun is on it, cold in its own shade.
+const LAND_ROCK = ['#dcd6c8', '#b9b4a8', '#909196', '#666e7c', '#474e5c'];
+// Shingle, or scree: the ground from y down for h rows, in stones of every size, each lit on top and dark under it;
+// and deeper toward the foot of the picture.
+function landShingle(E, y, h, base, cols) {
+  const R = E.R;
+  R(0, y, 590, h, base);
+  for (let i = 0; i < Math.round(h * 9.6); i++) { const px = (i * 97 + 13) % 588, py = y + 2 + Math.round(wildHash(i, 8, 281) * (h - 4)), pw = 2 + (i % 4), tall = i % 5 === 0 ? 1 : 0;
+    R(px, py, pw, 1 + tall, cols[i % cols.length]); if (i % 3 === 0) R(px, py + 1 + tall, pw, 1, 'rgba(20,24,30,.3)');
+    if (i % 7 === 0 && py > y + h * 0.3) { R(px - 1, py - 1, pw + 3, 3, cols[0]); R(px - 1, py - 1, pw + 2, 1, cols[1]); R(px, py + 2, pw + 2, 1, 'rgba(20,24,30,.35)'); } }
+  landNear(E, y);
+}
+// Mist lying on wet ground, from y down for h rows: thick at either end of the day and in autumn, thin at noon and
+// in a wind, and going over slowly.
+function landMist(E, y, h) {
+  const { R, T, sky, wx } = E, c = E.ctx(), a = (0.05 + 0.09 * Math.max(landAfter(sky.night, 0.15), sceneLow > 0.6 ? (sceneLow - 0.6) * 2.5 : 0) + (E.season === 2 ? 0.03 : 0)) * (1 - 0.6 * Math.min(1, (wx.gust || 0) * 2));
+  for (let q = 0; q < 9; q++) { const mx = Math.round(((q * 97 + T * (2 + (q % 3))) % 760) - 80), my = y + (q * 13) % h, mr = 44 + (q % 3) * 22; c.globalAlpha = a; landBlob(R, mx, my, mr, 4, '#cfdad2'); landBlob(R, mx + 8, my - 1, Math.round(mr * 0.6), 2, '#e4ece6'); }
+  c.globalAlpha = 1;
+}
+// Still water lying from y0 down to y1, once its own colour is laid: the sky on the far of it, pale, and the dark
+// of the near.
+function landMere(E, y0, y1, frozen) {
+  const c = E.ctx(), g = c.createLinearGradient(0, y0, 0, y0 + 24), n = c.createLinearGradient(0, y1 - 20, 0, y1);
+  g.addColorStop(0, frozen ? 'rgba(236,244,248,.4)' : `rgba(188,214,206,${(0.3 * (1 - E.sky.night * 0.7)).toFixed(3)})`); g.addColorStop(1, 'rgba(188,214,206,0)'); c.fillStyle = g; c.fillRect(0, y0, 590, 24);
+  n.addColorStop(0, 'rgba(8,18,14,0)'); n.addColorStop(1, 'rgba(8,18,14,.3)'); c.fillStyle = n; c.fillRect(0, y1 - 20, 590, 20);
+}
+// The wood across a marsh, at the foot of the hills: a far line of alders gone pale in their own mist, and a nearer
+// one dark over it, standing in clumps, with the light along its tops.
+function landCarr(E, seed) {
+  const R = E.R, SE = E.season, far = SE === 3 ? '#6e7672' : SE === 2 ? '#6f7a56' : '#557a5e', near = SE === 3 ? '#4a4e44' : SE === 2 ? '#4f5a36' : '#34503a', top = shade(near, 1.3);
+  for (let x = 0; x < 590; x += 5) { const y = 108 - Math.round(wildHash(x, 3, seed) * 4 + wildHash(x >> 5, 6, seed) * 6); R(x, y, 5, 122 - y, far); }
+  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, seed), y = 114 - Math.round(h * 4 + wildHash(x >> 4, 5, seed) * 6); R(x, y, 3, 124 - y, near); if (h > 0.6) R(x, y, 3, 1, top); }
+}
+// Greywood standing behind a place: a far rank of firs gone blue with the distance, the dark under the trees, and a
+// nearer rank over it, each tree in tiers with the light down one side. It is kept as a picture while the air is
+// still, and painted tree by tree, each going over, in a wind. o: h (how tall the near rank is), key (the place's
+// own name for its wood), skip(tx, i) (true where a tree of the near rank is felled, or the place paints its own).
+function landGreywood(E, o) {
+  const { T, wx } = E, SE = E.season, sun = sceneSun, gust = wx.gust || 0, h0 = o.h || 36, snowy = E.snow > 0.3, far = SE === 3 ? '#66746e' : '#44685a', pal = SE === 3 ? ['#2c3a30', '#3a4a3a', '#4c5c4c'] : ['#22462c', '#2f5a36', '#43804a'];
+  const paint = (R, wind) => {
+    for (let i = 0; i < 50; i++) { const tx = i * 12 + (i * 5) % 7, h = Math.round(h0 * 0.7) + (i * 11) % 14; for (let q = 0; q < h; q += 2) { const w = Math.max(1, Math.round((q / h) * 6)); R(tx - w, 122 - h + q, w * 2, 2, far); } }
+    R(0, 114, 590, 12, pal[0]);
+    for (let i = 0; i < 40; i++) { const tx = i * 15 + (i * 7) % 9, h = h0 + (i * 13) % 26; if (o.skip && o.skip(tx, i)) continue; landPine(R, tx + 4, 127, h, pal, sun, wind ? Math.sin(T * 1.1 + i) * gust * 2 : 0, snowy); }
+  };
+  if (gust < 0.03) landKept(E, 'greywood|' + o.key + '|' + h0 + '|' + SE + '|' + sun + '|' + snowy, 44, 84, R => paint(R, false)); else paint(E.R, true);
+}
+// The ground of a clearing in Greywood, from 124 down: its grass, ragged where the wood begins and dark there with
+// the shade of the trees, the lie of it lighter and darker, needles and cones fallen along the wood's edge, grass
+// standing in it, and bracken at either side of what the place has in its middle (o.clear: [x0, x1], between which
+// none grows).
+function landGlade(E, grass, o) {
+  const { R, T, wx } = E, c = E.ctx(), SE = E.season, gust = wx.gust || 0, grassD = shade(grass, 0.8), grassL = shade(grass, 1.14), fern = SE === 3 ? '#8a6a3a' : SE === 2 ? '#a07a34' : '#4a7a3a', fernL = shade(fern, 1.25);
+  E.bare(() => {
+    R(0, 124, 590, 66, grass); landFringe(E, 124, grassD, 4, true);
+    const g = c.createLinearGradient(0, 124, 0, 144); g.addColorStop(0, 'rgba(8,26,12,.36)'); g.addColorStop(1, 'rgba(8,26,12,0)'); c.fillStyle = g; c.fillRect(0, 124, 590, 20);      // the shade of the wood, lying along its edge
+    for (let i = 0; i < 10; i++) landBlob(R, 30 + (i * 149) % 540, 142 + (i * 23) % 40, 36 + (i % 3) * 16, 4, i % 2 ? 'rgba(255,250,200,.06)' : 'rgba(20,40,10,.07)');
+    for (let i = 0; i < 40; i++) R((i * 113 + 9) % 586, 125 + (i * 7) % 8, 2 + (i % 3), 1, i % 3 ? '#6a5236' : '#8a6e48');
+    for (let i = 0; i < 70; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + Math.round(wildHash(i, 9, 52) * 51), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+    for (let i = 0; i < 14; i++) { const fx = (i * 151 + 40) % 570, fy = 138 + (i * 17) % 22; if (fx > o.clear[0] && fx < o.clear[1]) continue; R(fx - 1, fy - 5, 2, 5, fern); for (const d of [-1, 1]) [[2, -4], [4, -6], [6, -6], [8, -4], [10, -2]].forEach(([ox, oy], q) => { R(fx + d * ox - (d < 0 ? 2 : 0), fy + oy, 2, q < 3 ? 3 : 2, (d < 0) === (sceneSun > 0) && q > 0 ? fernL : fern); }); }      // bracken, each frond arching over
+  });
+}
+// The lie of a meadow, laid over its grass from y0 down to y1: lighter where it rises and darker in the damp of it,
+// and what flowers in it by the season (o.flowers: false for none; o.seed: which meadow it is).
+function landLea(E, y0, y1, o) {
+  const R = E.R, SE = E.season, h = y1 - y0, n = Math.round(h / 4), seed = o.seed;
+  E.bare(() => {
+    for (let i = 0; i < n; i++) landBlob(R, 40 + Math.round(wildHash(i, 1, seed) * 510), y0 + 5 + Math.round(wildHash(i, 2, seed) * (h - 9)), 34 + (i % 3) * 18, 3 + (i % 2), i % 2 ? 'rgba(255,250,200,.07)' : 'rgba(30,40,10,.07)');
+    if (o.flowers !== false && SE < 2) for (let i = 0; i < n * 6; i++) { if (wildHash(i >> 2, 5, seed) < 0.5) continue; const fx = Math.round((wildHash(i >> 2, 3, seed) * 540) + wildHash(i, 6, seed) * 44), fy = y0 + 4 + Math.round(wildHash(i >> 2, 4, seed) * (h - 12) + wildHash(i, 7, seed) * 7); R(fx, fy, 1, 1, SE === 0 ? (i % 3 ? '#f4f0e0' : '#f2e08a') : (i % 4 === 0 ? '#c8342a' : i % 4 === 1 ? '#f2e08a' : '#e8e2f0')); }
+  });
+}
+// The sun's road on water that lies from y down for h rows: a path of light under the sun, or under the moon, broken
+// into glints that come and go, and wider toward you. Like the crests of the waves it is painted once the water is
+// said (E.water), and so holds its place on the moving water.
+function landGlitter(E, y, h) {
+  const { R, T, sky, wx } = E, c = E.ctx(), src = sky.sun || sky.moon, over = Math.min(1, wx.over || 0);
+  if (!src || over > 0.6) return;
+  const k = (sky.sun ? 0.85 : 0.5) * (1 - over / 0.6), col = sky.sun ? '#fff4c8' : '#dfe8f4';
+  for (let r = 0; r < h; r++) for (let j = 0, n = 1 + (r >> 2); j < n; j++) { const ph = Math.sin(T * (2 + (r % 5) * 0.4) + r * 1.7 + j * 2.3); if (ph < 0.1) continue; const half = 3 + Math.round(r * 0.5); c.globalAlpha = k * ph * (0.5 + 0.5 * r / h); R(Math.round(src[0] - half + wildHash(r, j, 77) * half * 2) - 2, y + r, 3 + (r % 3), 1, col); }
+  c.globalAlpha = 1;
+}
+// A pine with its foot at x, y, h high: its boughs in tiers, each darker underneath and lit along the side the sun
+// is, and its top furthest over in a wind (sway: how far, in dots). pal: [under, bough, lit]; with snow lying, a
+// little of it on each tier.
+function landPine(R, x, y, h, pal, sun, sway, snow) {
+  const tr = Math.max(2, Math.round(h * 0.12)), n = Math.max(3, Math.round(h / 6)), step = (h - tr) / n;
+  R(x, y - tr - 1, 2, tr + 1, '#3a2416'); R(sun > 0 ? x : x + 1, y - tr - 1, 1, tr + 1, '#5a3c26');
+  for (let t = 0; t < n; t++) { const top = Math.round(y - h + t * step), th = Math.ceil(step) + 2, wt = 2 + ((t + 1) / n) * h * 0.2 + ((t * 7 + x) % 3) - 1, off = Math.round((sway || 0) * (1 - t / n));
+    for (let r = 0; r < th; r++) { const half = Math.max(1, Math.round(1 + ((r + 1) / th) * wt)), yy = top + r, xa = x + 1 - half + off; if (yy >= y - 1) break;
+      R(xa, yy, half * 2, 1, r >= th - 2 ? pal[0] : pal[1]); if (r < th - 1 && half > 1) R(sun > 0 ? xa : xa + half * 2 - 2, yy, half > 3 ? 2 : 1, 1, pal[2]);
+      if (snow && r === 0 && t > 0) R(xa + 1, yy, Math.max(1, half * 2 - 2), 1, '#eef3f9'); } }
+  R(x + Math.round(sway || 0), y - h - 1, 1, 2, pal[1]);
+}
+// A tree in leaf with its foot at x, y, h high: its trunk, and a head of leaves in rounds with the light on the
+// side the sun is and on top; in winter its bare boughs. pal: [shade, leaf, light]; sway: how far the head goes over.
+// o: trunk (how much of its height is trunk), wide and round (how wide and how deep its head is), bare, bark.
+function landTree(R, x, y, h, pal, sun, sway, o) {
+  o = o || {};
+  const tw = Math.max(2, Math.round(h / 14)), th = Math.round(h * (o.trunk || 0.42)), rx = Math.round(h * (o.wide || 0.36)), ry = Math.round((h - th) * (o.round || 0.62)), cy = y - th - Math.round(ry * 0.6), bark = o.bark || '#4a3524', sw = Math.round(sway || 0);
+  for (let q = 0; q <= th + ry; q++) { const w = q < 4 ? tw + 2 - (q >> 1) : tw, off = Math.round(sw * (q / (th + ry)) * 0.6); R(x - (w >> 1) + off, y - q, w, 1, bark); R((sun > 0 ? x - (w >> 1) : x + w - (w >> 1) - 1) + off, y - q, 1, 1, shade(bark, 1.3)); }
+  if (o.bare) { for (const [bx, by, l] of [[-1, 0.55, 0.9], [1, 0.62, 0.8], [-1, 0.8, 0.6], [1, 0.9, 0.55], [0, 1, 0.5]]) landLimb(R, x + sw, y - Math.round((th + ry) * by * 0.8), x + sw + Math.round(bx * rx * l), y - Math.round((th + ry) * by * 0.8) - Math.round(ry * l * 0.9), Math.max(1, tw - 1), 1, bark, shade(bark, 0.8), shade(bark, 1.3)); return; }
+  const lobes = [[-0.55, 0.3, 0.56], [0.55, 0.28, 0.56], [-0.28, -0.25, 0.62], [0.3, -0.3, 0.6], [0, 0.1, 0.7], [0, -0.55, 0.5], [-0.75, 0, 0.36], [0.78, -0.02, 0.36]];
+  for (const [lx, ly, lr] of lobes) landBlob(R, x + sw + Math.round(lx * rx), cy + Math.round(ly * ry) + 2, Math.round(lr * rx), Math.max(2, Math.round(lr * ry * 0.9)), pal[0]);
+  for (const [lx, ly, lr] of lobes) landBlob(R, x + sw + Math.round(lx * rx), cy + Math.round(ly * ry), Math.round(lr * rx * 0.94), Math.max(2, Math.round(lr * ry * 0.8)), pal[1]);
+  for (const [lx, ly, lr] of lobes) landBlob(R, x + sw + Math.round(lx * rx) - sun * Math.max(1, Math.round(rx * 0.1)), cy + Math.round(ly * ry) - Math.max(1, Math.round(ry * 0.16)), Math.round(lr * rx * 0.58), Math.max(1, Math.round(lr * ry * 0.36)), pal[2]);
+}
+// A boulder, or a low outcrop, standing at its foot (cx, foot), w across and h high: lit on top and down the side
+// the sun is, dark under its far shoulder, with a crack in it. pal: [edge of light, lit, between, shade, deep].
+function landRock(R, cx, foot, w, h, pal, seed, sun) {
+  const hw0 = w / 2;
+  for (let q = 0; q < h; q++) { const k = 1 - q / h, y = foot - h + q, half = Math.max(1, Math.round(hw0 * Math.pow(1 - Math.pow(k, 2.6), 0.5) + (wildHash(q, 3, seed) - 0.5) * 1.6)), xa = cx - half, lit = Math.max(1, Math.round(half * (0.9 - k * 0.3)));
+    R(xa, y, half * 2, 1, q < 2 ? pal[1] : pal[2]); R(sun > 0 ? xa : xa + half * 2 - lit, y, lit, 1, q < 1 ? pal[0] : pal[1]); R(sun > 0 ? xa + half * 2 - Math.max(1, half >> 1) : xa, y, Math.max(1, half >> 1), 1, q > h * 0.45 ? pal[4] : pal[3]); }
+  if (h > 5 && w > 8) { const kx = cx + Math.round((wildHash(seed, 1, 77) - 0.5) * hw0 * 0.6); for (let q = 2; q < h - 1; q++) R(kx + ((q >> 1) % 2), foot - h + q, 1, 1, pal[4]); }
+  R(cx - Math.round(hw0) + 1, foot - 1, Math.round(w) - 2, 1, pal[4]);
+}
+// A bush at its foot (cx, foot), w across and h high: three rounds of leaf with the light on them, and what flowers
+// on it (bloom: its colour, or nothing).
+function landBush(R, cx, foot, w, h, pal, sun, bloom, seed) {
+  const r = Math.max(2, Math.round(w / 3));
+  for (const [ox, oy, k] of [[-0.3, 0, 1], [0.3, 0.06, 0.92], [0, -0.3, 0.86]]) { const bx = cx + Math.round(ox * w), by = foot - Math.round(h * 0.45) + Math.round(oy * h), rr = Math.max(2, Math.round(r * k)), ry = Math.max(2, Math.round(h * 0.45 * k)); landBlob(R, bx, by + 1, rr, ry, pal[0]); landBlob(R, bx, by, rr - 1, Math.max(1, ry - 1), pal[1]); landBlob(R, bx - sun, by - Math.max(1, ry >> 1), Math.max(1, Math.round(rr * 0.55)), Math.max(1, Math.round(ry * 0.3)), pal[2]); }
+  if (bloom) for (let i = 0; i < Math.round(w * 0.7); i++) R(cx - Math.round(w * 0.55) + Math.round(wildHash(i, 1, seed || 5) * w * 1.1), foot - 2 - Math.round(wildHash(i, 2, seed || 5) * h * 0.8), 1, 1, bloom);
+}
+// A wall of dry stone seen from far off, along a line of points: three dots high, light along its top.
+function landWall(R, pts, c) {
+  for (let i = 1; i < pts.length; i++) { const [xa, ya] = pts[i - 1], [xb, yb] = pts[i]; for (let x = xa; x < xb; x += 2) { const y = Math.round(ya + (yb - ya) * (x - xa) / Math.max(1, xb - xa)); if (wildHash(x >> 1, 7, xa + ya) > 0.93) continue; R(x, y - 2, 2, 3, c); R(x, y - 2, 2, 1, shade(c, 1.22)); R(x, y + 1, 2, 1, 'rgba(0,0,0,.16)'); } }
+}
+// The open downs, from where the ground begins (122) down to the foot of the picture: turf in folds, one behind
+// another, each light along its crest and dark in the hollow before it; heather in drifts in the hollows, in flower
+// from midsummer; stones lying out; and sheep a long way off. All of it lies low and is walked over. o: seed (which
+// downs), to (where the place's own near ground begins: the folds and the heather stop short of it), heath (false
+// for none), clear (x0, x1: nothing grows between them below row y: the place's own ground), sheep (false for none),
+// walls (field walls a long way off, each a line of points).
+function landDowns(E, turf, o) {
+  o = o || {};
+  const R = E.R, SE = E.season, y0 = 122, y1 = o.to || 164, seed = o.seed || 1, turfD = shade(turf, 0.84), turfL = shade(turf, 1.13), H = (a, b) => wildHash(a, b, 5100 + seed);
+  const heath = o.heath === false ? null : mixHex(['#8f7aa0', '#a678b0', '#94705c', '#746e6a'][SE], turf, 0.3), clear = o.clear || [0, 0, 999];
+  E.bare(() => {
+    R(0, y0, 590, 190 - y0, turf);
+    const folds = Math.max(2, Math.round((y1 - y0) / 11));
+    for (let b = 0; b < folds; b++) { const by = y0 + 1 + b * ((y1 - y0 - 4) / folds), th = 6 - Math.min(3, b);
+      for (let x = 0; x < 590; x += 4) { const yy = Math.round(by + Math.sin(x * (0.011 + b * 0.004) + seed + b * 1.9) * (5 - b * 0.8) + Math.sin(x * 0.047 + b + seed) * 1.6); landRise(E, x, yy, th, b % 2 ? turf : turfL, shade(turf, 1.24 - b * 0.03)); if ((x >> 2) % 3 !== 1) R(x, yy + th, 4, 1, turfD); } }
+    if (o.sheep !== false) for (let i = 0; i < 7; i++) { const sx = 30 + Math.round(H(i, 1) * 530), sy = y0 + 3 + Math.round(H(i, 2) * 9); if (sx > clear[0] - 40 && sx < clear[1] + 40) continue; R(sx, sy, 3, 2, '#f1ecdf'); R(H(i, 3) > 0.5 ? sx + 3 : sx - 1, sy, 1, 1, '#3a3430'); R(sx, sy + 2, 3, 1, 'rgba(0,0,0,.16)'); }
+    if (heath) { const hD = shade(heath, 0.8), hL = shade(heath, 1.2), bloom = SE === 1 || SE === 2;
+      for (let g = 0; g < 9; g++) { const gx = Math.round(H(g, 4) * 590), gy = y0 + 9 + Math.round(H(g, 5) * (y1 - y0 - 16)), n = 3 + Math.round(H(g, 6) * 4);
+        for (let i = 0; i < n; i++) { const hx = gx + Math.round((H(g * 9 + i, 7) - 0.5) * 70), hy = gy + Math.round((H(g * 9 + i, 8) - 0.5) * 12), r = 5 + Math.round(H(g * 9 + i, 9) * 7); if (hy < y0 + 5 || hy > y1 - 3 || (hx + r > clear[0] && hx - r < clear[1] && hy > clear[2])) continue;
+          landBlob(R, hx, hy, r, 2, hD); landBlob(R, hx - 1, hy - 1, r - 1, 1, heath); R(hx - r + 2, hy - 3, r, 1, heath); if (bloom) for (let q = 0; q < r; q += 2) R(hx - r + 3 + q * 2 - (q % 3), hy - 3 + (q % 2), 1, 1, hL); R(hx - r + 1, hy + 2, r * 2 - 2, 1, 'rgba(20,30,10,.16)'); } } }
+    for (const w of o.walls || []) landWall(R, w, '#9a9484');
+    for (let i = 0; i < 16; i++) { const rx = Math.round(H(i, 10) * 584), ry = y0 + 6 + Math.round(H(i, 11) * (y1 - y0 - 12)), rw = 3 + (i % 3) * 2; if (rx + rw > clear[0] && rx < clear[1] && ry > clear[2]) continue; R(rx, ry, rw, 2, '#a39d8c'); R(rx, ry - 1, rw - 1, 1, '#cfc9b6'); R(rx + 1, ry + 2, rw, 1, 'rgba(0,0,0,.18)'); }
+  });
+}
+// Turf near to, from y down to the foot of the picture: the blades of it standing up over what is behind, light and
+// dark in it, what flowers in it by the season (flowers: false for none), and deeper toward the foot of the picture.
+function landTurf(E, y, turf, o) {
+  o = o || {};
+  const R = E.R, SE = E.season, turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), h = 190 - y;
+  E.bare(() => {
+    R(0, y, 590, h, turf);
+    landFringe(E, y, turfD, 4);
+    for (let i = 0; i < h * 5; i++) R((i * 97 + 13) % 588, y + 3 + Math.round(wildHash(i, 8, 431) * (h - 5)), 3, 1, i % 3 ? turfD : turfL);
+    for (let i = 0; i < h * 2; i++) { const gx = (i * 151 + 40) % 586, gy = y + 4 + Math.round(wildHash(i, 9, 432) * (h - 6)); R(gx, gy - 2, 1, 3, turfD); R(gx + 1, gy - 3, 1, 3, turfL); }
+    if (o.flowers !== false && SE < 2) for (let i = 0; i < h * 2; i++) { const fx = (i * 131 + 40) % 586, fy = y + 4 + Math.round(wildHash(i, 7, 433) * (h - 6)), c = SE === 0 ? (i % 3 ? '#f4f0e0' : '#f2e08a') : (i % 4 === 0 ? '#c8342a' : i % 4 === 1 ? '#f2e08a' : '#e8e2f0'); R(fx, fy, i % 5 === 0 ? 2 : 1, 1, c); }
+  });
+  landNear(E, y);
+}
+// A great stone, set up on end or laid across: its top left corner at x, y, w across and h high, its sides rough and
+// never quite straight; lit along the top and down the side the sun is, dark down the other and underneath; pitted,
+// with lichen on it and moss low down. pal: [light, stone, dark, deep]. o: lean (how far its head stands to one side
+// of its foot), taper (how much narrower its head is than its foot, each side), flat (it lies across: the light is
+// on its top and its ends are its sides).
+function landStone(R, x, y, w, h, pal, seed, sun, o) {
+  o = o || {};
+  const lean = o.lean || 0, taper = o.taper || 0, H = (a, b) => wildHash(a, b, 5200 + seed);
+  for (let q = 0; q < h; q++) { const k = h > 1 ? q / (h - 1) : 1, ox = Math.round(lean * (1 - k)), cut = q < 2 ? 2 - q : q > h - 2 && o.flat ? 1 : 0, inL = Math.max(0, Math.round(taper * (1 - k) + (H(q >> 1, 1) - 0.5) * 1.8)) + cut, inR = Math.max(0, Math.round(taper * (1 - k) + (H(q >> 1, 2) - 0.5) * 1.8)) + cut, xa = x + ox + inL, ww = w - inL - inR; if (ww < 1) continue;
+    const e = Math.max(1, Math.round(ww * (o.flat ? 0.06 : 0.18))), e2 = Math.max(1, Math.round(ww * (o.flat ? 0.08 : 0.26)));
+    R(xa, y + q, ww, 1, o.flat ? (q < Math.max(2, h * 0.22) ? pal[0] : q >= h - Math.max(2, Math.round(h * 0.28)) ? pal[2] : pal[1]) : pal[1]);
+    R(sun > 0 ? xa : xa + ww - e, y + q, e, 1, pal[0]); R(sun > 0 ? xa + ww - e2 : xa, y + q, e2, 1, o.flat && q < 2 ? pal[1] : pal[2]);
+    if (!o.flat && q < 2) R(xa + 1, y + q, Math.max(1, ww - 2), 1, pal[0]); }
+  const n = Math.round(w * h / 70);
+  for (let i = 0; i < n; i++) { const px = x + 2 + Math.round(H(i, 3) * Math.max(1, w - 5)), py = y + 3 + Math.round(H(i, 4) * Math.max(1, h - 6)), kind = i % 5; if (kind < 2) { R(px, py, 1, 2 + (i % 3), pal[2]); if (i % 2) R(px + 1, py + 1, 1, 2, pal[2]); } else if (kind === 2) R(px, py, 2, 1, pal[3]); else R(px, py, 2 + (i % 2), 1 + (i % 2), kind === 3 ? '#c9a23a' : '#b9c0a0'); }
+  if (!o.flat && h > 14) for (let i = 0; i < Math.round(w * 0.6); i++) R((sun > 0 ? x + w - 1 - (i % Math.max(1, Math.round(w * 0.5))) : x + (i % Math.max(1, Math.round(w * 0.5)))), y + h - 1 - Math.round(H(i, 5) * 5), 1, 1 + (i % 2), i % 2 ? '#6f8a44' : '#8aa04a');
+}
+// A thorn tree of the open downs, bent by the wind that is always on it: its foot at x, y, h high, its head lean dots
+// over to one side. White with may in spring, in leaf all summer, red with haws in autumn, and bare in winter.
+function landThorn(E, x, y, h, lean) {
+  const R = E.R, SE = E.season, sw = lean + Math.round(Math.sin(E.T * 1.3 + x) * (E.wx.gust || 0) * 2), pal = SE === 2 ? ['#5a5a2a', '#7a7434', '#9a8e42'] : SE === 0 ? ['#4a6a34', '#64883e', '#86a650'] : ['#3c5a2e', '#527a38', '#6f9646'];
+  const th = Math.round(h * 0.5), rx = Math.round(h * 0.5), ry = Math.round((h - th) * 0.5), cy = y - th - Math.round(ry * 0.6);
+  landCastTree(E, x, y, Math.round(h * 0.4), h);
+  E.stands(y);
+  landTree(R, x, y, h, pal, sceneSun, sw, { trunk: 0.5, wide: 0.5, round: 0.5, bare: SE === 3, bark: '#4a3a2c' });
+  if (SE === 0 || SE === 2) for (let i = 0; i < Math.round(h * 0.5); i++) { const a = wildHash(i, 1, x) * Math.PI * 2, r = Math.sqrt(wildHash(i, 2, x)); R(x + sw + Math.round(Math.cos(a) * rx * r * 0.9), cy + Math.round(Math.sin(a) * ry * r * 0.8), 1, 1, SE === 0 ? '#f6f2ea' : '#b8342a'); }
+  E.stands();
+}
 // Somebody sitting on the ground, feet at x, y, facing d.
 function landSitter(R, x, y, d, o) {
   const skin = o.skin || '#d9a57c', hair = o.hair || '#3a2a1c', F = (px, py, w, h, c) => R(d > 0 ? x + px : x - px - w, y + py, w, h, c);
@@ -438,11 +714,38 @@ function landRainRings(E, n, seed, x0, y0, w, h, ok) {
   }
   c.globalAlpha = was;
 }
+// A colour of the ground as it is under the snow that lies: for what of the ground stands up over the row its snow
+// is laid from, the crest of a rise or the grass along the edge of the near ground.
+// (c is '#rrggbb' or the 'rgb(r,g,b)' that shade gives, and what is answered is kept: a rise asks it for every slice)
+const landWhites = new Map();
+const landWhite = (E, c) => {
+  if (!(E.snow > 0.03)) return c;
+  const k = Math.round(72 * E.snow) / 100, id = c + '|' + k; let out = landWhites.get(id);
+  if (out === undefined) { const p = colourOf(c);
+    out = p && p[3] === 1 ? 'rgb(' + [238, 243, 249].map((w, i) => Math.round(p[i] + (w - p[i]) * k)).join(',') + ')' : c; if (landWhites.size > 300) landWhites.clear(); landWhites.set(id, out); }
+  return out;
+};
+// One slice of a rise that stands up over the row the ground begins at (122): 4 wide, from y down for h rows, with
+// the light along its crest. What of it is over that row is white with the snow that lies, as landSnow makes the
+// ground under it.
+function landRise(E, x, y, h, c, crest) {
+  const R = E.R, up = Math.min(h, 122 - y);
+  if (up > 0 && E.snow > 0.03) { R(x, y, 4, up, landWhite(E, c)); if (h > up) R(x, 122, 4, h - up, c); R(x, y, 4, 1, landWhite(E, crest)); }
+  else { R(x, y, 4, h, c); R(x, y, 4, 1, crest); }
+}
+// The edge of the near ground, along the row y it begins at: what grows or lies along it stands up a little over
+// what is behind, here more and there less and here and there not at all (the same tooth all the way along is a
+// seam, not an edge), and is white with the rest when snow lies. c is its colour, step how far apart (4 grass, 5
+// stones, which are wider), tall for sedge and mud.
+function landFringe(E, y, c, step, tall) {
+  const R = E.R, col = landWhite(E, c), s = step || 4;
+  for (let x = 0; x < 590; x += s) { const k = wildHash(x, 3, 431 + y); if (k < 0.2) continue; R(x + (k > 0.6 ? 1 : 0), y - 1 - Math.round(k * (tall ? 3 : 2)), s > 4 ? 2 + Math.round(k * 2) : 1 + Math.round(k * 1.4), 1 + Math.round(k * (tall ? 3 : 2)), col); }
+}
 function landSnow(E, y, h) {
   if (!(E.snow > 0.03)) return;
   const c = E.ctx(), was = c.globalAlpha;
   c.globalAlpha = was * 0.72 * E.snow; E.R(0, y, 590, h, '#eef3f9');
-  c.globalAlpha = was * E.snow; for (let i = 0; i < Math.round(h * 1.1); i++) E.R((i * 97 + 13) % 580, y + 3 + (i * 53) % Math.max(2, h - 5), 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)');
+  c.globalAlpha = was * E.snow; for (let i = 0; i < Math.round(h * 1.1); i++) E.R((i * 97 + 13) % 580, y + 3 + Math.round(wildHash(i, 8, 719) * Math.max(1, h - 6)), 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)');
   c.globalAlpha = was;
 }
 // A mule left to itself where there is grass: head down and pulling at it most of the time, up now and then to look
@@ -555,16 +858,17 @@ PLACE_SCENES.land_oak = { wild: true, draw(E) {
   E.bare(() => { for (let y = 121; y < 190; y++) { const k = Math.max(0, y - 122) / 68, cxr = 56 - k * 68, w = 8 + k * 21; R(cxr - w / 2, y, w, 1, y % 5 === 0 ? '#b09a6c' : '#bca87a'); } });
   for (let i = 0; i < 60; i++) { const k = i / 60, px = 24 + k * 226, py = 172 - Math.sin(k * Math.PI) * 3 + k * 1; R(px, py, 5, 2, 'rgba(188,168,122,.75)'); if (i % 4 === 0) R(px + 1, py + 2, 3, 1, 'rgba(120,100,60,.3)'); }
   // grass: tufts, and what the season puts in it
-  for (let i = 0; i < 240; i++) { const gx = (i * 97 + 13) % 588, gy = 136 + (i * 53) % 53, tall = i % 7 === 0; R(gx, gy - (tall ? 2 : 1), 1, tall ? 3 : 2, i % 3 ? grassD : grassL); if (tall) R(gx + 1, gy - 1, 1, 2, grassL); }
-  if (SE === 0) for (let i = 0; i < 70; i++) R((i * 131 + 40) % 586, 138 + (i * 37) % 50, 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a');
+  for (let i = 0; i < 240; i++) { const gx = (i * 97 + 13) % 588, gy = 136 + Math.round(wildHash(i, 8, 53) * 52), tall = i % 7 === 0; R(gx, gy - (tall ? 2 : 1), 1, tall ? 3 : 2, i % 3 ? grassD : grassL); if (tall) R(gx + 1, gy - 1, 1, 2, grassL); }
+  if (SE === 0) for (let i = 0; i < 70; i++) R((i * 131 + 40) % 586, 138 + Math.round(wildHash(i, 7, 50) * 49), 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a');
   if (SE === 1) for (let i = 0; i < 40; i++) { const gx = (i * 151 + 22) % 586, gy = 138 + (i * 41) % 50; R(gx, gy, 2, 1, '#c8342a'); R(gx, gy + 1, 1, 2, '#5a7a3a'); }
+  landAir(E, 122);
   // ---- the shade of it, on the ground: all of it, or what is left ----
   const shW = f.felled ? 118 : 172, shX = X + (f.felled ? -34 : 6) + sun * Math.round(4 + sky.shadow.len * 1.6), bare = SE === 3;
   { const a = (bare ? 0.08 : 0.2) * (0.35 + 0.65 * day) + 0.04; landBlob(R, shX, 172, shW, 15, `rgba(22,40,18,${a.toFixed(3)})`); landBlob(R, shX - sun * 8, 171, Math.round(shW * 0.8), 11, `rgba(22,40,18,${(a * 0.6).toFixed(3)})`);
     if (!bare && day > 0.4 && sky.sun) for (let i = 0; i < 26; i++) { const u = wildHash(i, 7, 2102), v = wildHash(i, 9, 2103), on = Math.sin(T * 0.9 + i * 2.3) > -0.3; if (on) R(shX - shW * 0.8 + u * shW * 1.6 + sway(i), 162 + v * 20, 2 + (i % 3), 1, 'rgba(255,246,190,.2)'); } }      // light coming down through the leaves, and moving when they do
   if (SE === 2) for (let i = 0; i < 90; i++) { const u = wildHash(i, 3, 2104), v = wildHash(i, 4, 2105); R(X - 150 + u * 300, 158 + v * 28, 2, 1, ['#c08a30', '#a8642a', '#d8a83a'][i % 3]); }      // its leaves, down
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 80; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
-  else if (SE === 3) for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.28)');      // frost
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 80; i++) R((i * 97 + 13) % 580, 126 + Math.round(wildHash(i, 8, 62) * 61), 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  else if (SE === 3) for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 126 + Math.round(wildHash(i, 8, 62) * 61), 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.28)');      // frost
   E.wet(122);      // (the wet, and the puddles: on the ground, and so behind the tree and whoever is under it)
 
   // ---- the oak ----
@@ -798,13 +1102,14 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   R(0, 122, 590, 68, floor); R(0, 122, 590, 3, 'rgba(10,20,10,.35)'); R(0, 125, 590, 6, 'rgba(10,20,10,.16)');
   for (let x = 0; x < 590; x += 5) { const h = wildHash(x, 3, 2203); if (h > 0.45) { const fy = 123 + Math.round(h * 4), c = SE >= 2 ? '#7a7040' : '#4f7a3a'; R(x, fy - 4, 1, 5, c); R(x - 2, fy - 2, 2, 1, c); R(x + 1, fy - 3, 2, 1, shade(c, 1.2)); R(x - 3, fy - 1, 1, 1, c); R(x + 3, fy - 2, 1, 1, c); } }      // ferns, along the edge of the trees
   for (let i = 0; i < 9; i++) { const u = wildHash(i, 4, 2204), v = wildHash(i, 5, 2205); landBlob(R, 20 + u * 550, 136 + v * 48, 14 + (i % 3) * 8, 3, 'rgba(60,96,44,.35)'); }                                                                    // moss
-  for (let i = 0; i < 260; i++) { const gx = (i * 97 + 13) % 588, gy = 130 + (i * 53) % 59; R(gx, gy, i % 4 ? 2 : 1, 1, i % 5 === 0 ? ['#8a6a3a', '#8a6a3a', '#c08a30', '#6a5a3a'][SE] : i % 2 ? floorD : floorL); }      // last year's leaves, and this year's in autumn
+  for (let i = 0; i < 260; i++) { const gx = (i * 97 + 13) % 588, gy = 130 + Math.round(wildHash(i, 8, 59) * 58); R(gx, gy, i % 4 ? 2 : 1, 1, i % 5 === 0 ? ['#8a6a3a', '#8a6a3a', '#c08a30', '#6a5a3a'][SE] : i % 2 ? floorD : floorL); }      // last year's leaves, and this year's in autumn
   for (let i = 0; i < 50; i++) { const k = i / 50, px = -6 + k * 262, py = 181 - k * 10 - Math.sin(k * Math.PI) * 4; R(px, py, 6, 2, 'rgba(150,126,86,.6)'); if (i % 4 === 0) R(px + 1, py + 2, 4, 1, 'rgba(70,56,30,.3)'); }      // the path in, trodden by everybody who ever wanted anything
   if (!bare && day > 0.3) landBlob(R, 300, 162, 128, 17, `rgba(255,246,190,${(0.1 * day).toFixed(3)})`);                                                                                                                                 // the light in the clearing
-  R(0, 122, 96, 68, 'rgba(10,22,10,.14)'); R(494, 122, 96, 68, 'rgba(10,22,10,.14)');
+  for (const [gx0, gx1] of [[0, 170], [590, 420]]) { const g = ctx.createLinearGradient(gx0, 0, gx1, 0); g.addColorStop(0, 'rgba(10,22,10,.3)'); g.addColorStop(1, 'rgba(10,22,10,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(gx0, gx1), 122, 170, 68); }      // the shade of the wood on either hand, thinning toward the clearing
+  landNear(E, 122);
   if (SE === 2) for (let i = 0; i < 12; i++) { const mx = (i * 131 + 44) % 560, my = 140 + (i * 37) % 44; R(mx, my - 2, 3, 2, i % 3 ? '#c8342a' : '#e8dcc0'); R(mx + 1, my, 1, 2, '#e8e2d2'); }      // toadstools
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 70; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
-  else if (bare) for (let i = 0; i < 50; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.26)');
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 70; i++) R((i * 97 + 13) % 580, 126 + Math.round(wildHash(i, 8, 62) * 61), 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  else if (bare) for (let i = 0; i < 50; i++) R((i * 97 + 13) % 580, 126 + Math.round(wildHash(i, 8, 62) * 61), 5 + (i % 4) * 3, 1, 'rgba(240,246,252,.26)');
   E.wet(122);
   // ---- a doe, at the far edge of the clearing: she is off into the trees when anybody moves on her side of it, and is some time coming back ----
   if (sky.night < 0.6) landFaint(E, landBy(sky.night, 0.6), () => { { const D = scn ? (scn.deer || (scn.deer = { gone: -99 })) : { gone: -99 };
@@ -840,7 +1145,7 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
   R(424, 150, 56, 4, 'rgba(10,20,8,.28)'); E.stands(152, { deep: 4 }); landTrunk(R, 452, 152, 30, 0, bark, sun);      // (it stands at the back of the ground: there is no going round it)
   landBlob(R, 452, 118, 8, 22, '#2a1e14'); landBlob(R, 453, 120, 6, 19, '#120c08'); R(443, 98, 18, 1, shade(bark, 1.3)); R(448, 132, 9, 6, '#8a7a5a'); R(448, 132, 9, 1, '#a8976e'); R(451, 131, 3, 1, '#c23b2e');      // the hollow, and what is kept in it
   cloth(452, 86, 30, '#e8e2d2', 4); cloth(452, 74, 30, '#c23b2e', 7); E.stands();
-  for (const [tx, foot, w] of [[44, 178, 38], [552, 180, 40]]) { R(tx - w, foot, w * 2, 4, 'rgba(10,20,8,.3)'); E.stands(foot); landTrunk(R, tx, foot, w, 0, shade(bark, 0.9), sun); E.bare(() => { for (const [rx, rw] of [[-w * 0.9, 12], [w * 0.5, 14]]) { R(tx + rx, foot - 1, rw, 4, shade(bark, 0.9)); R(tx + rx, foot - 1, rw, 1, shade(bark, 1.15)); } }); for (let i = 0; i < 8; i++) R(tx - w * 0.6 + (i * 11) % (w * 1.2), foot - 5 + (i * 5) % 6, 3, 1, bare ? '#6a7052' : '#5f8a3a'); }      // (each stands at its foot, and its roots lie along the ground)
+  for (const [tx, foot, w] of [[44, 178, 38], [552, 180, 40]]) { R(tx - w, foot, w * 2, 4, 'rgba(10,20,8,.3)'); E.stands(foot); landTrunk(R, tx, foot, w, 0, mixHex(bark, '#000000', 0.1), sun); E.bare(() => { for (const [rx, rw] of [[-w * 0.9, 12], [w * 0.5, 14]]) { R(tx + rx, foot - 1, rw, 4, shade(bark, 0.9)); R(tx + rx, foot - 1, rw, 1, shade(bark, 1.15)); } }); for (let i = 0; i < 8; i++) R(tx - w * 0.6 + (i * 11) % (w * 1.2), foot - 5 + (i * 5) % 6, 3, 1, bare ? '#6a7052' : '#5f8a3a'); }      // (each stands at its foot, and its roots lie along the ground)
   E.stands(178); cloth(44, 112, 38, '#c9a21e', 2); E.stands(180); cloth(552, 104, 40, '#8a7a5a', 5); E.stands(178); if (f.used) cloth(44, 98, 38, '#e0564a', 9); E.stands();      // (and a new one this week, for the school's)
   if (sky.night > 0.5) landFaint(E, landAfter(sky.night, 0.5), () => { { const bl = Math.sin(T * 0.7) > 0.95; landBlob(R, 452, 114, 5, 6, '#3a3028'); if (!bl) { R(449, 111, 2, 2, '#f5d060'); R(454, 111, 2, 2, '#f5d060'); R(450, 112, 1, 1, '#1c1310'); R(455, 112, 1, 1, '#1c1310'); } R(452, 115, 1, 2, '#8a7a5a'); } });      // an owl, in the hollow, when it is dark
   // ---- the roof of it: leaves, open to the sky only over the stone ----
@@ -856,7 +1161,11 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
     for (let i = 0; i < 70; i++) { const tx = [44, 118, 229, 372, 452, 480, 552][i % 7], h = wildHash(i, 7, 2208), by = 6 + h * 60, sx = (i % 2 ? 1 : -1) * (14 + wildHash(i, 8, 2209) * 46); landLimb(R, tx, by + 14, tx + sx, by - 6, 3, 1, barkFar, barkFar, barkFar); landLimb(R, tx + sx, by - 6, tx + sx * 1.5, by - 22, 1, 1, bark, bark, bark); if (E.snow > 0.03 && i % 2) { ctx.globalAlpha = E.snow; R(Math.min(tx, tx + sx), by + 1, Math.abs(sx) * 0.6, 1, '#fbfcfe'); ctx.globalAlpha = 1; } }
   }
   // the day coming down through the gap, on the stone
-  if (!bare && sky.sun && day > 0.45 && wx.rain < 0.2) for (const [x0, x1, bx] of [[262, 300, 250], [306, 336, 318]]) { ctx.fillStyle = `rgba(255,244,200,${(0.075 * day).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x1, 0); ctx.lineTo(bx + (x1 - x0) + 26 - sun * 30, 170); ctx.lineTo(bx - sun * 30, 170); ctx.closePath(); ctx.fill(); }
+  if (!bare && sky.sun && day > 0.45 && wx.rain < 0.2) { const lit = [[262, 300, 250], [306, 336, 318]];      // (each shaft is laid four times, narrower each time, so that it is soft at its edges; it thins as it comes down and is gone where it meets the ground; and the dust turns in it)
+    for (const [x0, x1, bx] of lit) for (let q = 0; q < 4; q++) { const w = x1 - x0, in0 = q * w * 0.11, fx = bx - sun * 30, g = ctx.createLinearGradient(0, 0, 0, 174); g.addColorStop(0, `rgba(255,244,200,${(0.036 * day).toFixed(3)})`); g.addColorStop(0.72, `rgba(255,244,200,${(0.024 * day).toFixed(3)})`); g.addColorStop(1, 'rgba(255,244,200,0)'); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x0 + in0, 0); ctx.lineTo(x1 - in0, 0); ctx.lineTo(fx + w + 26 - in0 * 1.7, 174); ctx.lineTo(fx + in0 * 1.7, 174); ctx.closePath(); ctx.fill(); }
+    for (let i = 0; i < 26; i++) { const [x0, x1, bx] = lit[i % 2], w = x1 - x0, v = (wildHash(i, 3, 2231) + T * (0.006 + (i % 4) * 0.002)) % 1, y = 22 + v * 138, k = y / 174, u = 0.12 + 0.76 * ((wildHash(i, 4, 2232) + Math.sin(T * 0.21 + i * 1.7) * 0.06 + 1) % 1), xa = x0 + (bx - sun * 30 - x0) * k, wa = w + 26 * k, a = (0.2 + 0.2 * Math.sin(T * 1.1 + i * 2.3)) * day * Math.sin(v * Math.PI);
+      if (a > 0.03) R(Math.round(xa + wa * u), Math.round(y), 1, 1, `rgba(255,250,224,${a.toFixed(3)})`); } }
 
   // ---- whoever is here ----
   const people = [];
@@ -957,8 +1266,8 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
   R(0, 122, 590, 68, grass);
   for (let i = 0, x = 0; x < 590; i++) { const w = 54 + (i * 41) % 50; R(x, 122, w, 7, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#b9c45a', '#c9b45a', '#8a6a48', '#75705a']][i % 2][SE]); R(x, 122, 1, 7, 'rgba(40,30,10,.18)'); x += w; }
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 2301); R(x, 119 - Math.round(h * 2), 3, 3 + Math.round(h * 2), bare ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#4a6a36'); }
-  for (let i = 0; i < 230; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + (i * 53) % 57, tall = i % 7 === 0; R(gx, gy - (tall ? 2 : 1), 1, tall ? 3 : 2, i % 3 ? grassD : grassL); }
-  if (SE === 0) for (let i = 0; i < 50; i++) R((i * 131 + 40) % 240, 172 + (i * 37) % 18, 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a');
+  for (let i = 0; i < 230; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + Math.round(wildHash(i, 8, 57) * 56), tall = i % 7 === 0; R(gx, gy - (tall ? 2 : 1), 1, tall ? 3 : 2, i % 3 ? grassD : grassL); }
+  if (SE === 0) for (let i = 0; i < 50; i++) R((i * 131 + 40) % 240, 172 + Math.round(wildHash(i, 7, 18) * 17), 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a');
   // willows, where the water comes down
   for (const [wx2, wy, r] of [[150, 100, 22], [186, 106, 16], [96, 108, 14]]) { R(wx2 - 1, wy, 3, 122 - wy, '#4a3a26'); if (!bare) { const c = ['#7a9a4a', '#6c8c42', '#a89a40', ''][SE]; landBlob(R, wx2 + sway(wx2), wy - 2, r, Math.round(r * 0.6), c); landBlob(R, wx2 - sun * 4 + sway(wx2), wy - 6, Math.round(r * 0.6), Math.round(r * 0.3), shade(c, 1.15)); for (let q = -r + 2; q < r; q += 3) R(wx2 + q + sway(q), wy, 1, 8 + ((q * 7) & 7), shade(c, 0.86)); } else for (let q = -10; q <= 10; q += 4) landLimb(R, wx2, wy + 4, wx2 + q * 1.6, wy - 12 + Math.abs(q), 1, 1, '#4a3a26', 0, 0); }
   // ---- the water: along the wall of the race to the wheel, under it, and away behind the house ----
@@ -976,9 +1285,10 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
     dy = millWall(dx) - 6 + (q % 2) * 3, bob = Math.sin(T * 2 + q) > 0.6 ? 1 : 0; R(dx, dy + bob, 6, 3, q ? '#8a6a4a' : '#e8e2d2'); R(dx + 5, dy - 2 + bob, 3, 3, q ? '#3f6a3a' : '#e8e2d2'); R(dx + 8, dy - 1 + bob, 1, 1, '#e8b545'); R(dx - 3, dy + 2, 3, 1, waterL); } });
   // ---- the yard, trodden bare, and the road in ----
   E.bare(() => { for (let y = 152; y < 190; y++) { const k = (y - 152) / 38; R(244 - k * 26, y, 346 + k * 26, 1, y % 6 ? '#b8a47a' : '#ad996e'); } });
-  for (let i = 0; i < 70; i++) R(232 + (i * 97) % 350, 154 + (i * 53) % 34, 3 + (i % 3), 1, i % 3 ? 'rgba(120,100,60,.3)' : 'rgba(255,244,205,.2)');
+  for (let i = 0; i < 70; i++) R(232 + (i * 97) % 350, 154 + Math.round(wildHash(i, 8, 34) * 33), 3 + (i % 3), 1, i % 3 ? 'rgba(120,100,60,.3)' : 'rgba(255,244,205,.2)');
   for (let i = 0; i < 46; i++) { const k = i / 46, px = -6 + k * 232, py = 186 - Math.sin(k * Math.PI) * 3; R(px, py, 6, 2, 'rgba(184,164,122,.75)'); }
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.78 * E.snow; R(0, 122, 590, 22, '#eef3f9'); R(0, 172, 590, 18, '#eef3f9'); R(244, 152, 346, 20, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 174 + (i * 53) % 14, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.78 * E.snow; R(0, 122, 590, 22, '#eef3f9'); R(0, 172, 590, 18, '#eef3f9'); R(244, 152, 346, 20, '#eef3f9'); for (let x = 0; x < 244; x += 2) R(x, 144, 2, Math.max(0, millWall(x) - 156), '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 60; i++) R((i * 97 + 13) % 580, 174 + Math.round(wildHash(i, 8, 14) * 13), 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  landAir(E, 122);
   E.wet(122);
   // ---- the house ----
   const wall = '#d9c9a0', wallD = '#b8a67c', roof = '#8a5a32';
@@ -1081,7 +1391,7 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
   } };
 PLACE_SCENES.land_spring = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = springFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#8a9a5a', '#93945a', '#8f8652', '#84836a'][SE], turfD = shade(turf, 0.8), turfL = shade(turf, 1.15), rock = '#a2aab4', rockD = '#646c78', rockM = '#8a929c', rockL = '#c4cad2';
+  const turf = ['#8a9a5a', '#93945a', '#8f8652', '#84836a'][SE], turfD = shade(turf, 0.8), turfL = shade(turf, 1.15), rockD = '#646c78', rockM = '#8a929c', rockL = '#c4cad2';
   const dusk = (c, k) => mixHex(c, '#16283c', k * night), crust = dusk('#f2efe6', 0.3), crustD = dusk('#d8d4c8', 0.3), hot = dusk('#7fd0c8', 0.5), hotD = dusk('#5fb8b0', 0.5), hotL = dusk('#a8e4dc', 0.5);      // (pale water in a white bowl: the dark of the hour, which is laid over the whole place, left it as good as shining, so it is darkened here as the night comes on)
   // who is where, for whatever takes notice; and what the place remembers while it is looked at: how the miller's story
   // went, the moment it was settled here (endT, endKind: dragged, home or stayed; pearl: the woman in the water was spoken to)
@@ -1095,9 +1405,10 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   const stripU = scn && scn.soakT !== undefined ? (scn.stripT === undefined ? -1 : T - scn.stripT) : 99, heap = f.used && stripU > 0.9;
   const bareMan = (x, y, d, look, mv, walk) => { E.P(x, y, d, { staff: 1, tunic: look.skin, skin: look.skin, hair: look.hair, moving: !!mv, walk: walk || 0 }); R(x - 4, y - 17, 8, 6, '#e8e2d2'); R(x - 4, y - 17, 8, 1, '#f8f4ea'); R(x - 4, y - 12, 8, 1, '#c9c2ae'); };      // (a man in nothing but the cloth round his middle)
   const endU = scn && scn.endT !== undefined ? T - scn.endT : 99, endKind = scn ? scn.endKind : '', leaving = endKind === 'dragged' || endKind === 'home', outAt = endKind === 'dragged' ? 3 : 1.2, inWater = (x, y) => ((x - 300) / 102) ** 2 + ((y - 153) / 11.5) ** 2 < 1;
-  // ---- the fells: rock standing up out of the turf on either hand ----
-  const crag = (x0, x1, top, seed) => { for (let x = x0; x < x1; x += 2) { const k = (x - x0) / (x1 - x0), arch = Math.sin(k * Math.PI), h = Math.round(122 - (122 - top) * Math.pow(arch, 0.8) * (0.86 + 0.14 * Math.sin(x * 0.045 + seed * 2.1)) + Math.sin(x * 0.11 + seed) * 4 + Math.sin(x * 0.31 + seed * 3) * 2 + (wildHash(x >> 2, seed, 2401) - 0.5) * 3); if (h >= 122) continue; R(x, h, 2, 122 - h, rock); R(x, h, 2, 2, rockL); const far = sun > 0 ? k : 1 - k, sh = far > 0.5 + 0.12 * Math.sin(x * 0.07 + seed); if (sh) R(x, h + 2, 2, 120 - h, far > 0.74 ? rockD : (x >> 1) % 2 || far > 0.64 ? '#7a828e' : rockM); for (let y = h + 6 + ((x * 7) % 9); y < 122; y += 11) R(x, y, 2, 1, sh ? '#565e6a' : rockM); if (E.snow > 0.03) { ctx.globalAlpha = E.snow; R(x, h, 2, 2, '#fbfcfe'); ctx.globalAlpha = 1; } } };
-  crag(-30, 150, 58, 1); crag(96, 210, 96, 2); crag(430, 640, 40, 3); crag(380, 470, 100, 4);
+  // ---- the fells: rock standing up out of the turf on either hand (it does not move, and is kept as a picture) ----
+  landKept(E, 'spring|' + sun + '|' + (E.snow > 0.3), 30, 94, R => { const o = y => ({ cracks: 0.8, ledges: 0.8, snow: E.snow > 0.3 ? y + 5 : undefined, snowRun: 10 });
+    landRib(R, 20, 70, 122, 30, 120, LAND_ROCK, 2411, sun, o(70)); landRib(R, 72, 58, 122, 22, 150, LAND_ROCK, 2412, sun, o(58)); landRib(R, 124, 84, 122, 14, 84, LAND_ROCK, 2413, sun, o(84)); landRib(R, 168, 100, 122, 12, 70, LAND_ROCK, 2414, sun, o(100));
+    landRib(R, 428, 100, 122, 14, 84, LAND_ROCK, 2415, sun, o(100)); landRib(R, 486, 62, 122, 18, 110, LAND_ROCK, 2416, sun, o(62)); landRib(R, 548, 40, 122, 30, 170, LAND_ROCK, 2417, sun, o(40)); });
   R(58, 96, 56, 3, rockL); R(58, 99, 56, 2, rockD);                                                                                           // a ledge, on the left hand
   R(516, 80, 46, 3, rockL); R(516, 83, 46, 2, rockD); R(560, 62, 22, 2, rockL); R(560, 64, 22, 2, rockD);                                                           // and two on the right, where the goats are
   if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { { const hopC = (T * 0.045) % 1, hop = hopC > 0.5 && hopC < 0.56 ? (hopC - 0.5) / 0.06 : hopC >= 0.56 && hopC < 0.9 ? 1 : hopC >= 0.9 && hopC < 0.96 ? 1 - (hopC - 0.9) / 0.06 : 0, watch = !!me && me.x > 330;
@@ -1109,10 +1420,12 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
   for (const [bx, by, r] of [[30, 92, 8], [128, 84, 6], [500, 70, 9], [556, 62, 7], [452, 104, 6], [180, 108, 5]]) { const c = SE === 3 ? '#4a5a48' : '#3f5a3a'; landBlob(R, bx, by, r, Math.round(r * 0.7), c); landBlob(R, bx - sun * 2, by - 2, Math.round(r * 0.5), Math.max(1, Math.round(r * 0.3)), shade(c, 1.25)); R(bx, by + Math.round(r * 0.6), 1, 3, '#3a2a1c'); }      // juniper, where it can get a root in
   // ---- the ground: thin turf, and stone through it ----
   R(0, 122, 590, 68, turf); R(0, 122, 590, 2, 'rgba(30,30,30,.25)');
-  for (let i = 0; i < 200; i++) { const gx = (i * 97 + 13) % 588, gy = 126 + (i * 53) % 63; R(gx, gy, 1, 2, i % 3 ? turfD : turfL); }
+  for (let i = 0; i < 200; i++) { const gx = (i * 97 + 13) % 588, gy = 126 + Math.round(wildHash(i, 8, 63) * 62); R(gx, gy, 1, 2, i % 3 ? turfD : turfL); }
   for (let i = 0; i < 26; i++) { const u = wildHash(i, 1, 2403), v = wildHash(i, 2, 2404), bx = Math.round(u * 580), by = Math.round(128 + v * 58), w = 5 + (i % 4) * 3; R(bx, by - 3, w, 4, rockM); R(bx, by - 3, w, 1, rockL); R(sun > 0 ? bx + w - 2 : bx, by - 2, 2, 3, rockD); R(bx - 1, by + 1, w + 2, 1, 'rgba(0,0,0,.16)'); }
   for (let i = 0; i < 44; i++) { const k = i / 44, px = -6 + k * 190, py = 188 - k * 6 - Math.sin(k * Math.PI) * 3; R(px, py, 6, 2, 'rgba(170,160,130,.6)'); }                                    // the way up to it, worn by people with bad backs
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 70; i++) R((i * 97 + 13) % 580, 126 + (i * 53) % 62, 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
+  landLea(E, 128, 190, { seed: 13, flowers: false });
+  landAir(E, 122, { far: 10 });
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = E.snow; for (let i = 0; i < 70; i++) R((i * 97 + 13) % 580, 126 + Math.round(wildHash(i, 8, 62) * 61), 6 + (i % 4) * 4, 1, i % 3 ? 'rgba(176,196,222,.5)' : 'rgba(255,255,255,.9)'); ctx.globalAlpha = 1; }
   E.wet(122);
   // ---- what the water has built (no snow lies on it): the shelf it comes up on, the steps it runs down, and the basin ----
   E.bare(() => { const lobes = [[304, 158, 138, 19]]; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + wildHash(i, 6, 2408), r = 12 + Math.round(wildHash(i, 7, 2409) * 20); lobes.push([Math.round(304 + Math.cos(a) * 128), Math.round(158 + Math.sin(a) * 17), r, Math.max(3, Math.round(r * 0.22))]); }      // (its edge is not a line: it has run over here and there, and set)
@@ -1240,7 +1553,7 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   const keeper = beaconKeeper(f, T), lightK = keeper ? (keeper.light === undefined ? 1 : keeper.light) : 0, litNow = f.lit && lightK > 0;
   // ---- the sea, out to where it meets the sky; and the rocks in it ----
   for (let y = 96; y < 124; y++) { const k = (y - 96) / 28; R(0, y, 590, 1, mixHex(seaL, sea, Math.min(1, k * 1.5))); }
-  R(0, 96, 590, 1, '#a8c4d4'); E.water(0, 97, 590, 27, { far: true });
+  R(0, 96, 590, 1, '#a8c4d4'); E.water(0, 97, 590, 27, { far: true }); landGlitter(E, 97, 27);
   for (let i = 0; i < 70 + Math.round(rough * 60); i++) { const y = 98 + (i * 7) % 24, k = (y - 96) / 28, sp = 3 + k * 9, x = (((i * 83 + (T * sp * (i % 2 ? 1 : 0.6))) % 610) + 610) % 610 - 10, on = Math.sin(T * 1.3 + i * 2.1) > -0.2; if (on) R(x, y, 3 + Math.round(k * 7), 1, i % 5 === 0 || rough > 0.5 ? '#e6f0f6' : '#8fb6cc'); }
   if (!f.dark) { const u = (T * 0.004) % 1, sx = Math.round(40 + u * 380), sy = 98; R(sx - 7, sy, 15, 2, '#5a4326'); R(sx - 5, sy + 2, 11, 1, '#3a2a1c'); R(sx, sy - 9, 1, 9, '#5a4326'); R(sx - 5, sy - 8, 10, 6, '#e8e2d2'); R(sx - 5, sy - 8, 10, 1, '#f8f4ea'); R(sx + 3, sy - 7, 2, 5, '#c9c2ae'); R(sx - 9, sy + 2, 4, 1, '#e6f0f6'); }      // a ship standing along the coast: they pass, while there is a light to pass by
   for (const [rx, ry, w, h] of [[474, 112, 22, 8], [506, 108, 30, 10], [544, 114, 18, 6], [492, 118, 14, 4]]) { landBlob(R, rx + (w >> 1), ry + h - 1, w >> 1, h - 1, '#2e3036'); R(rx + 3, ry + 1, w - 8, 1, '#565a62'); const sw = Math.sin(T * 1.6 + rx) * (1 + rough); R(rx - 3 + sw, ry + h, w + 6, 1, '#f4f8fa'); R(rx + 2 - sw, ry + h + 1, w - 2, 1, '#cfe0ea'); if (Math.sin(T * 1.1 + rx) > 0.75 - rough * 0.5) { R(rx + 2, ry - 2, 3, 2, '#ffffff'); R(rx + w - 6, ry - 1, 2, 2, '#ffffff'); } }      // the rocks, and the sea breaking on them
@@ -1248,7 +1561,7 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
   // ---- the shore ----
   R(0, 122, 590, 68, sand);
   { const sw = Math.round(Math.sin(T * 0.8) * 2); R(0, 121 + (sw > 0 ? 1 : 0), 590, 2, '#f4f8fa'); R(0, 123 + (sw > 0 ? 1 : 0), 590, 1, '#cfe0ea'); R(0, 124, 590, 5, '#b8a47c'); for (let x = 0; x < 590; x += 9) R(x + ((x * 7) % 5), 122 + ((x * 3) % 3) + (sw > 0 ? 1 : 0), 5, 1, '#ffffff'); }
-  for (let i = 0; i < 150; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + (i * 53) % 57; R(gx, gy, 3 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
+  for (let i = 0; i < 150; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + Math.round(wildHash(i, 8, 57) * 56); R(gx, gy, 3 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
   for (let i = 0; i < 46; i++) { const u = wildHash(i, 1, 2501), v = wildHash(i, 2, 2502), gx = Math.round(u * 584), gy = Math.round(134 + v * 54), c = SE >= 2 ? '#9a9458' : '#7f9a52', lean = Math.round(Math.sin(T * 1.4 + i) * (0.6 + gust * 2)); R(gx, gy - 5, 1, 6, c); R(gx + 2 + lean, gy - 7, 1, 8, shade(c, 1.15)); R(gx - 2 + lean, gy - 4, 1, 5, shade(c, 0.85)); R(gx + 4 + lean, gy - 3, 1, 4, c); }      // marram, bent the way the wind has it
   for (let i = 0; i < 14; i++) { const gx = (i * 151 + 22) % 580, gy = 128 + (i * 41) % 12; R(gx, gy, 2, 1, i % 2 ? '#f4f0e4' : '#e0b8a0'); }                                                                  // shells, along the tide line
   if (night < 0.7) landFaint(E, landBy(night, 0.7), () => { for (let q = 0; q < 3; q++) { const c = (T * 0.05 + q * 0.37) % 1, k = c < 0.2 ? c / 0.2 : c < 0.5 ? 1 : c < 0.7 ? 1 - (c - 0.5) / 0.2 : 0, x = Math.round([150, 322, 446][q] + k * 22 * (q % 2 ? -1 : 1)), y = 131 + q, leg = Math.sin(T * 18 + q) > 0 ? 1 : 0, run = (c < 0.2 || (c >= 0.5 && c < 0.7)) ? leg : 0; R(x - 2, y - 2, 5, 2, '#b8563a'); R(x - 3 - run, y - 1, 1, 1, '#8a3a26'); R(x + 3 + run, y - 1, 1, 1, '#8a3a26'); R(x - 3, y - 3, 1, 1, '#b8563a'); R(x + 3, y - 3, 1, 1, '#b8563a'); } });      // crabs, going sideways about their business where the sand is wet
@@ -1383,7 +1696,7 @@ PLACE_SCENES.land_wreck = { wild: true, draw(E) {
   const jarsHere = f.jars || (jarsU < 4.5), loaded = scn && scn.jarsT !== undefined && jarsU >= 10, picking = scn && scn.pickT !== undefined && (scn.pickEnd === undefined || T < scn.pickEnd);
   // ---- the sea, the far point with the beacon on it, and (if no light was shown there) what came of it ----
   for (let y = 96; y < 124; y++) { const k = (y - 96) / 28; R(0, y, 590, 1, mixHex(seaL, sea, Math.min(1, k * 1.5))); }
-  R(0, 96, 590, 1, '#a8c4d4'); E.water(0, 97, 590, 27, { far: true });
+  R(0, 96, 590, 1, '#a8c4d4'); E.water(0, 97, 590, 27, { far: true }); landGlitter(E, 97, 27);
   for (let y = 0; y < 12; y++) R(20 - y, 108 + y, 96 + y * 3, 1, y < 2 ? '#8a9a6a' : '#9a9070'); R(14, 119, 126, 2, '#f4f8fa');                                      // the point
   R(69, 84, 4, 24, '#e8e2d2'); R(72, 84, 1, 24, '#c9c2ae'); R(69, 91, 4, 2, '#a8452e'); R(69, 100, 4, 2, '#a8452e'); R(68, 82, 6, 2, '#8a6a3a'); R(62, 104, 9, 5, '#c9bfa8'); R(61, 102, 11, 2, '#8a7a4a');
   if (f.lit) { R(70, 79, 2, 3, '#f5c04a'); R(70, 78, 1, 1, '#fff0b0'); E.lamp(71, 80); for (let q = 0; q < 4; q++) { const u = (T * 0.1 + q * 0.25) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(71 + Math.round(u * 10 * (0.5 + gust * 2)), 77 - Math.round(u * 12), 2 + Math.round(u * 2), 1, '#b8b0a8'); } ctx.globalAlpha = 1; }
@@ -1393,7 +1706,7 @@ PLACE_SCENES.land_wreck = { wild: true, draw(E) {
   // ---- the strand ----
   R(0, 122, 590, 68, sand);
   { const sw = Math.round(Math.sin(T * 0.8) * 2); R(0, 121 + (sw > 0 ? 1 : 0), 590, 2, '#f4f8fa'); R(0, 123 + (sw > 0 ? 1 : 0), 590, 1, '#cfe0ea'); R(0, 124, 590, 8, '#b8a47c'); R(0, 132, 590, 3, '#c8b68c'); for (let x = 0; x < 590; x += 9) R(x + ((x * 7) % 5), 122 + ((x * 3) % 3) + (sw > 0 ? 1 : 0), 5, 1, '#ffffff'); }
-  for (let i = 0; i < 150; i++) { const gx = (i * 97 + 13) % 588, gy = 136 + (i * 53) % 53; R(gx, gy, 3 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
+  for (let i = 0; i < 150; i++) { const gx = (i * 97 + 13) % 588, gy = 136 + Math.round(wildHash(i, 8, 53) * 52); R(gx, gy, 3 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
   for (let i = 0; i < 26; i++) { const u = wildHash(i, 1, 2601), v = wildHash(i, 2, 2602), gx = Math.round(u * 584), gy = Math.round(166 + v * 22), c = SE >= 2 ? '#9a9458' : '#7f9a52', lean = Math.round(Math.sin(T * 1.4 + i) * (0.6 + gust * 2)); R(gx, gy - 5, 1, 6, c); R(gx + 2 + lean, gy - 7, 1, 8, shade(c, 1.15)); R(gx - 2 + lean, gy - 4, 1, 5, shade(c, 0.85)); }
   for (let i = 0; i < 40; i++) { const u = wildHash(i, 3, 2603); R(Math.round(u * 580), 128 + (i * 5) % 8, 4 + (i % 4) * 3, 1, i % 3 ? '#4a5a34' : '#6a5a34'); }                    // weed, along the tide line
   for (const [dx, dy, w] of [[150, 144, 26], [208, 152, 18], [486, 150, 22], [120, 158, 14]]) { R(dx, dy, w, 2, '#9a8a6a'); R(dx, dy, w, 1, '#b8a888'); R(dx + 2, dy - 2, 3, 2, '#9a8a6a'); }      // timber the sea has had off her
@@ -1530,6 +1843,9 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   // ---- the far side of the ring: the wall round the sand, the rows of seats going up and back from it, and the gallery over them ----
   // (all of it stands on the sand along one line, and nobody walks behind it)
   E.stands(FOOT, { deep: 3 });
+  // (none of it moves and it is twelve thousand blocks, so it is painted once and kept: by the side the sun is on, and the season, which its weeds go by)
+  R(0, FOOT - 2, 590, 2, '#b3aa94');      // (the foot of its wall is painted here as well: a kept picture says nothing of where it stands, and by this the ring is still a thing on the sand from side to side)
+  landKept(E, 'arena|' + sun + '|' + SE, 28, FOOT - 28, R => {
   const STAIRS = [22, 150, 232, 362, 452, 568], DOORS = [116, 176, 482], BEASTS = [120, 176, 232, 350, 408, 462];
   for (let x = 0; x < 590; x += 2) { const top = ARENA_TOP[x >> 1], whole = top === RIM, u = x % 20, seg = Math.floor(x / 22);
     // the gallery: an arcade with the sky through it where it is whole, a stump of wall where it is not
@@ -1599,12 +1915,13 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
     R(260, by + 3, 4, FOOT - by - 8, stoneL); R(264, by + 3, 1, FOOT - by - 8, stoneD); R(326, by + 3, 4, FOOT - by - 8, stone); R(325, by + 3, 1, FOOT - by - 8, stoneD);
     R(267, by + 6, 14, 22, 'rgba(150,62,44,.2)'); R(309, by + 6, 14, 22, 'rgba(150,62,44,.2)');
     R(283, by + 9, 24, 15, '#d2cab6'); R(283, by + 9, 24, 1, stoneDD); R(283, by + 9, 1, 15, stoneDD); R(306, by + 9, 1, 15, stoneL); R(283, by + 23, 24, 1, stoneL); for (let q = 0; q < 4; q++) R(286 + (q === 3 ? 3 : 0), by + 12 + q * 3, q === 3 ? 12 : 18, 1, '#9a917c');
-    for (const cx of [274, 316]) { R(cx - 2, by + 12, 4, 1, '#a39a84'); R(cx - 2, by + 19, 4, 1, '#a39a84'); R(cx - 3, by + 13, 1, 6, '#a39a84'); R(cx + 2, by + 13, 1, 6, '#a39a84'); }
-    if (f.held && !(showU < 15)) { R(294, by - 20, 2, 14, '#c9a21e'); for (let q = 0; q < 5; q++) { R(291 - q, by - 22 - q * 2, 3, 2, '#e8c040'); R(296 + q, by - 22 - q * 2, 3, 2, '#e8c040'); } R(293, by - 30, 4, 4, '#fff0b0'); } }      // the palm, where he can see it
+    for (const cx of [274, 316]) { R(cx - 2, by + 12, 4, 1, '#a39a84'); R(cx - 2, by + 19, 4, 1, '#a39a84'); R(cx - 3, by + 13, 1, 6, '#a39a84'); R(cx + 2, by + 13, 1, 6, '#a39a84'); } }
   for (const [sx, whole] of [[248, 1], [342, 0]]) { const sy = POD, bronze = '#6a9180', brL = '#93b8a6', brD = '#47685a';      // a statue of bronze gone green either side of the box, on the wall round the sand: one has kept its head
     R(sx - 3, sy - 5, 7, 5, stone); R(sx - 3, sy - 5, 7, 1, stoneL); R(sx + 3, sy - 4, 1, 4, stoneD); R(sx - 4, sy - 1, 9, 1, stoneD);
     R(sx - 2, sy - 16, 5, 11, bronze); R(sx - 2, sy - 16, 1, 11, brL); R(sx + 2, sy - 15, 1, 10, brD); R(sx - 3, sy - 14, 1, 5, bronze); R(sx + 3, sy - 14, 1, 4, brD); R(sx, sy - 10, 1, 5, brD);
     if (whole) { R(sx - 1, sy - 19, 3, 3, bronze); R(sx + 1, sy - 18, 1, 2, brD); } else R(sx - 1, sy - 17, 2, 1, brD); }
+  });
+  if (f.held && !(showU < 15)) { const by = ARENA_BOX; R(294, by - 20, 2, 14, '#c9a21e'); for (let q = 0; q < 5; q++) { R(291 - q, by - 22 - q * 2, 3, 2, '#e8c040'); R(296 + q, by - 22 - q * 2, 3, 2, '#e8c040'); } R(293, by - 30, 4, 4, '#fff0b0'); }      // the palm, where he can see it
   if (night < 0.5 && wx.rain < 0.3) landFaint(E, landBy(night, 0.5), () => { [[268, ARENA_BOX - 38, 1], [274, ARENA_BOX - 38, -1], [287, ARENA_BOX - 38, 1], [323, ARENA_BOX - 14, -1], [391, 54, 1], [456, 72, -1]].forEach(([px, py, d], i) => { const peck = Math.sin(T * 1.3 + i * 2.1) > 0.6 && Math.sin(T * 9 + i) > 0 ? 1 : 0; R(px - 1, py - 2, 3, 2, '#7d8088'); R(px - d * 2, py - 1, 1, 1, '#6a6d75'); R(px + d, py - 3 + peck, 1, 1, '#5d6068'); R(px, py - 2, 1, 1, '#9a9da6'); }); });      // pigeons, on what is left of the box and on the two piers
   if (f.quiet) { R(242, FOOT - 20, 1, 18, '#7a5a2a'); R(240, FOOT - 5, 6, 4, '#c9a763'); R(240, FOOT - 2, 6, 1, '#a88a4a'); }                                                              // his broom, left
   // a goat that has got in among the seats; and swallows, that never left
@@ -1615,7 +1932,7 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
   E.bare(() => { R(0, FOOT, 590, 190 - FOOT, sandC);
     for (let y = FOOT; y < FOOT + 14; y++) R(0, y, 590, 1, 'rgba(255,246,214,' + ((FOOT + 14 - y) * 0.016).toFixed(3) + ')');      // (paler where it is far, and darker at the foot of the picture)
     for (let y = 180; y < 190; y++) R(0, y, 590, 1, 'rgba(120,96,52,' + ((y - 179) * 0.012).toFixed(3) + ')');
-    for (let i = 0; i < 260; i++) { const gx = (i * 97 + 13) % 588, gy = FOOT + 3 + (i * 53) % 46; R(gx, gy, 2 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
+    for (let i = 0; i < 260; i++) { const gx = (i * 97 + 13) % 588, gy = FOOT + 3 + Math.round(wildHash(i, 8, 46) * 45); R(gx, gy, 2 + (i % 3) * 2, 1, i % 3 ? sandD : sandL); }
     for (const y0 of [147, 155, 165]) for (let x = 4; x < 586; x += 7) if (wildHash(x, y0, 2718) > 0.4) R(x, y0, 5, 1, 'rgba(255,248,220,.17)');      // (the lines the rake left)
     for (const px of [151, 441]) { landBlob(R, px, 166, 13, 3, 'rgba(120,96,52,.16)'); R(sun > 0 ? px + 3 : px - 16, 165, 13, 1, 'rgba(60,44,16,.2)'); }      // (the ground worn round the two posts, and the shade of each)
     R(404, 149, 36, 5, '#7a6646'); R(405, 150, 34, 3, '#a08a60'); for (let q = 1; q < 6; q++) R(405 + q * 6, 150, 1, 3, '#86704c'); R(405, 150, 34, 1, '#b39c70'); R(421, 151, 3, 1, '#4a4038'); R(404, 152, 9, 2, sandC); R(402, 153, 14, 1, sandL); R(432, 149, 8, 1, sandC);      // (the trap the beasts were sent up by, its planks gone grey)
@@ -1699,18 +2016,22 @@ PLACE_SCENES.land_arch = { wild: true, draw(E) {
   for (let i = 0, x = 0; x < 590; i++) { const w = 46 + (i * 37) % 50; R(x, 122, w, 9, [['#9cae52', '#b9a94e', '#a08a4a', '#8a8062'], ['#6f9440', '#d2b95a', '#7a6a44', '#75705a'], ['#8a6a48', '#8a9a46', '#8a6a48', '#6e6654']][i % 3][SE]); R(x, 122, 1, 9, 'rgba(40,30,10,.18)'); x += w; }
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 2801); R(x, 119 - Math.round(h * 3), 3, 4 + Math.round(h * 3), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#4a6a36'); }
   R(262, 108, 76, 13, '#d8c9a8'); R(262, 108, 76, 1, '#efe4c8'); for (let q = 0; q < 76; q += 5) R(262 + q, 106, 3, 2, '#d8c9a8'); R(295, 111, 10, 10, '#3a2a1c'); R(292, 104, 16, 5, '#cbbd9c'); for (const [rx, rw] of [[268, 12], [314, 14]]) { R(rx, 102, rw, 4, '#b5522e'); R(rx, 102, rw, 1, '#d87650'); }
-  for (const [px, py, r] of [[118, 92, 20], [494, 86, 24], [548, 98, 16]]) { R(px - 1, py, 3, 122 - py, '#4a3a26'); landBlob(R, px, py - 2, r, Math.round(r * 0.34), SE === 3 ? '#3f5a3a' : '#35543a'); landBlob(R, px - sun * 4, py - 4, Math.round(r * 0.6), Math.round(r * 0.18), '#527a56'); }      // umbrella pines
+  for (const [px, py, r] of [[118, 92, 20], [494, 86, 24], [548, 98, 16]]) { const dk = '#2a4630', md = SE === 3 ? '#3f5a3a' : '#35543a', lt = '#527a56';      // umbrella pines: the bare trunk, its forks, and the flat head in rounds
+    R(px - 1, py, 3, 122 - py, '#4a3a26'); R(sun > 0 ? px - 1 : px + 1, py, 1, 122 - py, '#6a543a'); landLimb(R, px, py + 10, px - Math.round(r * 0.5), py + 1, 2, 1, '#4a3a26', 0, 0); landLimb(R, px, py + 8, px + Math.round(r * 0.55), py, 2, 1, '#4a3a26', 0, 0);
+    landBlob(R, px, py, r, Math.round(r * 0.3), dk); for (const [ox, k] of [[-0.5, 0.6], [0.45, 0.66], [0, 0.72]]) { landBlob(R, px + Math.round(ox * r), py - 3, Math.round(r * k), Math.round(r * 0.3), md); landBlob(R, px + Math.round(ox * r) - sun * 3, py - 6, Math.round(r * k * 0.6), Math.max(2, Math.round(r * 0.13)), lt); } }
+  landLea(E, 132, 190, { seed: 51, flowers: false });
   E.bare(() => { for (let y = 122; y < 190; y++) { const k = (y - 122) / 68, w = 3 + k * 52; R(300 - w, y, w * 2, 1, y % 6 === 0 ? roadD : road); if (y % 6 === 0) for (let q = -w; q < w; q += 10 + k * 14) R(300 + q + (y % 12 ? 3 : 0), y + 1, 1, 5, 'rgba(60,50,30,.18)'); }      // the road, paved, and worn in two ruts
     for (let y = 126; y < 190; y++) { const k = (y - 122) / 68, w = 3 + k * 52; R(300 - w * 0.5, y, 2, 1, 'rgba(60,50,30,.16)'); R(300 + w * 0.5, y, 2, 1, 'rgba(60,50,30,.16)'); } });
-  for (let i = 0; i < 220; i++) { const gx = (i * 97 + 13) % 588, gy = 134 + (i * 53) % 55, k = (gy - 122) / 68; if (Math.abs(gx - 300) < 6 + k * 54) continue; R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
-  if (SE === 0) for (let i = 0; i < 50; i++) { const gx = (i * 131 + 40) % 586, gy = 138 + (i * 37) % 50; if (Math.abs(gx - 300) > 70) R(gx, gy, 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a'); }
+  for (let i = 0; i < 220; i++) { const gx = (i * 97 + 13) % 588, gy = 134 + Math.round(wildHash(i, 8, 55) * 54), k = (gy - 122) / 68; if (Math.abs(gx - 300) < 6 + k * 54) continue; R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
+  if (SE === 0) for (let i = 0; i < 50; i++) { const gx = (i * 131 + 40) % 586, gy = 138 + Math.round(wildHash(i, 7, 50) * 49); if (Math.abs(gx - 300) > 70) R(gx, gy, 1, 1, i % 3 ? '#f4f0e0' : '#f2e08a'); }
+  landAir(E, 122);
   E.wet(122);
   if (E.snow > 0.03) { ctx.globalAlpha = 0.75 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = 1; }
   E.stands(178); R(138, 170, 30, 8, stoneD); R(138, 170, 30, 2, stoneL); landBlob(R, 168, 174, 3, 4, stone); R(140, 178, 28, 1, 'rgba(0,0,0,.2)');                                          // a drum of a column, that never went up
   E.stands(176); R(430, 164, 7, 12, stone); R(430, 164, 2, 12, stoneL); R(429, 163, 9, 2, stoneD); R(432, 168, 3, 1, stoneDD); R(432, 171, 3, 1, stoneDD); E.stands();                                 // a milestone
   // ---- the arch ----
   // (each pier stands at its foot and goes back to the top of the ground: the way between them, under the arch, is open, and whoever goes through it is behind what is over him)
-  E.shade(233, 160, 42); E.shade(325, 160, 42);
+  E.shade(233, 160, 42); E.shade(325, 160, 42); landCast(E, 236, 160, 36, 124); landCast(E, 328, 160, 36, 124);
   for (const px of [236, 328]) { E.stands(160, { deep: 14 }); R(px, 86, 36, 74, stone); R(px, 86, 2, 74, stoneL); R(sun > 0 ? px + 30 : px + 2, 86, 6, 74, stoneD); for (let y = 95; y < 160; y += 9) R(px, y, 36, 1, 'rgba(60,50,30,.16)'); R(px - 3, 152, 42, 8, stoneD); R(px - 3, 152, 42, 1, stoneL); R(px - 3, 159, 42, 1, stoneDD); R(px - 2, 84, 40, 3, stoneL); R(px - 2, 87, 40, 1, stoneDD);
     for (let i = 0; i < 16; i++) { const nx = px + 4 + (i * 7) % 26, ny = 106 + (i * 11) % 42; R(nx, ny, 3 + (i % 4), 1, '#8a8270'); if (i % 3 === 0) R(nx + 1, ny + 2, 3, 1, '#8a8270'); } }      // the names
   for (let y = 58; y < 86; y++) { const w = Math.round(Math.sqrt(Math.max(0, 28 * 28 - (86 - y) * (86 - y)))); R(236, y, 64 - w, 1, stone); R(300 + w, y, 64 - w, 1, stone); R(300 - w - 2, y, 2, 1, stoneDD); R(300 + w, y, 2, 1, stoneL); R(236, y, 2, 1, stoneL); R(sun > 0 ? 358 : 238, y, 6, 1, stoneD); }
@@ -1800,21 +2121,31 @@ PLACE_SCENES.land_gallows = { wild: true, draw(E) {
   R(0, 122, 590, 68, grass);
   for (let i = 0, x = 0; x < 590; i++) { const w = 50 + (i * 41) % 46; R(x, 122, w, 8, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#b9c45a', '#c9b45a', '#8a6a48', '#75705a'], ['#8a6a48', '#8a9a46', '#8a6a48', '#6e6654']][i % 3][SE]); R(x, 122, 1, 8, 'rgba(40,30,10,.18)'); x += w; }
   for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 2901); R(x, 119 - Math.round(h * 3), 3, 4 + Math.round(h * 3), SE === 3 ? '#5a5a48' : SE === 2 ? '#6a6a34' : '#4a6a36'); }
-  landBlob(R, 524, 121, 40, 6, shade(grass, 0.9)); for (let q = 0; q < 48; q += 2) R(500 + q, 108 + (q % 4 ? 1 : 0), 2, 10, q % 4 ? '#7a5a34' : '#6b4f2c'); R(518, 100, 9, 9, '#6b4f2c'); R(518, 100, 9, 1, '#8a6a3a'); R(522, 90, 1, 10, wood);
+  landLea(E, 130, 166, { seed: 29 });
+  for (const [px, ph] of [[28, 16], [36, 20], [44, 15], [150, 18], [158, 14], [262, 17], [414, 19], [422, 15], [458, 17]]) { const c = SE === 3 ? '#5e5c4c' : SE === 2 ? '#9a8a34' : '#3f6a3a'; for (let q = 0; q < ph; q++) { const w = q < 3 ? 1 : q > ph - 4 ? 2 : 3; R(px - (w >> 1), 120 - ph + q, w, 1, c); if (w > 1) R(sun > 0 ? px - (w >> 1) : px + w - (w >> 1) - 1, 120 - ph + q, 1, 1, shade(c, 1.25)); } R(px, 119, 1, 3, '#3a2a1c'); }      // poplars along the hedge
+  landBlob(R, 524, 121, 40, 6, landWhite(E, shade(grass, 0.9))); for (let q = 0; q < 48; q += 2) R(500 + q, 108 + (q % 4 ? 1 : 0), 2, 10, q % 4 ? '#7a5a34' : '#6b4f2c'); R(518, 100, 9, 9, '#6b4f2c'); R(518, 100, 9, 1, '#8a6a3a'); R(522, 90, 1, 10, wood);
   { const fl = Math.round(Math.sin(T * 3) * 1); R(523, 90 + fl, 5, 3, '#a8261c'); R(528, 91 - fl, 2, 2, '#8a2018'); for (let q = 0; q < 3; q++) { const u = (T * 0.1 + q * 0.33) % 1; ctx.globalAlpha = 0.4 * (1 - u); R(538 + Math.round(u * 8 * (1 + gust * 2)), 106 - Math.round(u * 12), 2, 2, '#e8e2d8'); } ctx.globalAlpha = 1; }
-  for (let i = 0; i < 230; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + (i * 53) % 34; R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
+  for (let i = 0; i < 230; i++) { const gx = (i * 97 + 13) % 588, gy = 132 + Math.round(wildHash(i, 8, 34) * 33); R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
   if (SE === 1) for (let i = 0; i < 30; i++) R((i * 151 + 22) % 586, 136 + (i * 41) % 28, 2, 1, '#c8342a');
   for (const [bx, by, r] of [[522, 152, 20], [558, 148, 18], [584, 156, 14], [498, 158, 10]]) { const c = SE === 3 ? '#5a5e48' : SE === 2 ? '#7a7036' : '#3f6a36'; E.stands(by + Math.round(r * 0.6), { deep: Math.round(r * 0.4) }); landBlob(R, bx, by, r, Math.round(r * 0.6), c); landBlob(R, bx - sun * 3, by - 3, Math.round(r * 0.6), Math.round(r * 0.3), shade(c, 1.2)); R(bx - r, by + Math.round(r * 0.5), r * 2, 2, 'rgba(0,0,0,.18)'); } E.stands();      // the bushes, down the road (each stands where it comes down to the grass, and goes a little way back: whoever is behind one is hidden by it)
   // the road, going by
-  E.bare(() => { R(0, 166, 590, 24, road); R(0, 166, 590, 1, roadD); for (let x = 0; x < 590; x += 4) R(x, 165 - ((x * 7) % 3), 2, 2, grassD); for (let i = 0; i < 90; i++) R((i * 97) % 588, 169 + (i * 53) % 20, 3 + (i % 3) * 2, 1, i % 3 ? roadD : '#cdbb92'); R(0, 174, 590, 1, 'rgba(60,44,20,.14)'); R(0, 183, 590, 1, 'rgba(60,44,20,.14)'); });
+  E.bare(() => { R(0, 166, 590, 24, road); R(0, 166, 590, 1, roadD); landFringe(E, 166, grassD, 4, true); for (let i = 0; i < 90; i++) R((i * 97) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3 + (i % 3) * 2, 1, i % 3 ? roadD : '#cdbb92');
+    for (const ry of [174, 183]) for (let x = 0; x < 590; x += 6) { const w = Math.round(Math.sin(x * 0.03 + ry) * 1.2); R(x, ry + w, 6, 2, 'rgba(60,44,20,.16)'); R(x, ry + w + 2, 6, 1, 'rgba(255,240,200,.12)'); }      // the ruts of the carts
+    for (let i = 0; i < 22; i++) { const sx = (i * 131 + 30) % 584, sy = 168 + (i * 37) % 20; R(sx, sy, 3, 2, '#a89a7a'); R(sx, sy, 3, 1, '#d8cba8'); R(sx + 1, sy + 2, 3, 1, 'rgba(40,30,10,.2)'); }
+    for (let x = 0; x < 590; x += 7) { const h = wildHash(x, 5, 2902); if (h > 0.5) { R(x, 187 - Math.round(h * 3), 1, 3, grassD); R(x + 2, 186 - Math.round(h * 2), 1, 4, grassL); } } });      // and the grass of the near verge
+  landNear(E, 166);
+  landAir(E, 122, { to: 166 });
   E.wet(122);
   if (E.snow > 0.03) { ctx.globalAlpha = 0.75 * E.snow; R(0, 122, 590, 44, '#eef3f9'); ctx.globalAlpha = 0.4 * E.snow; R(0, 166, 590, 24, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- the mound, and what stands on it ----
-  E.bare(() => { landBlob(R, 340, 162, 92, 9, grassD); landBlob(R, 340, 160, 88, 8, shade(grass, 0.94)); landBlob(R, 332 - sun * 10, 158, 60, 4, grassL); });      // (it is ground: he walks up onto it)
+  landThorn(E, 30, 150, 46, 7);      // a thorn by the road
+  E.at(167, () => { R(172, 166, 12, 2, 'rgba(0,0,0,.2)'); R(174, 154, 8, 13, '#b5ad98'); R(174, 154, 8, 1, '#e0d8c2'); R(sun > 0 ? 180 : 174, 155, 2, 12, '#8f8876'); R(175, 153, 6, 1, '#b5ad98'); R(176, 158, 4, 1, '#7a7464'); R(176, 161, 3, 1, '#7a7464'); });      // the milestone
+  E.bare(() => { landBlob(R, 340, 162, 92, 9, grassD); landBlob(R, 340, 160, 88, 8, shade(grass, 0.94)); landBlob(R, 332 - sun * 10, 158, 60, 4, grassL); if (E.snow > 0.03) { ctx.globalAlpha = 0.8 * E.snow; landBlob(R, 340, 162, 93, 10, '#eef3f9'); ctx.globalAlpha = E.snow; landBlob(R, 340, 169, 82, 2, 'rgba(150,170,200,.28)'); landBlob(R, 332 - sun * 10, 157, 56, 3, 'rgba(255,255,255,.5)'); ctx.globalAlpha = 1; } landCast(E, 297, 160, 8, 112); landCast(E, 214, 158, 34, 30, 0.8); });      // (it is ground: he walks up onto it)
   E.stands(158); R(216, 128, 2, 30, wood); R(244, 128, 2, 30, wood); R(212, 126, 38, 18, woodL); R(212, 126, 38, 1, '#94703f'); R(212, 143, 38, 1, woodD);                                // the board of notices
   for (const [tx, ty, tw, th] of [[215, 129, 8, 6], [225, 128, 7, 8], [234, 130, 6, 5], [242, 129, 6, 7], [217, 137, 7, 5], [228, 138, 9, 4]]) { R(tx, ty, tw, th, '#e8dcc0'); R(tx + 1, ty + 1, tw - 3, 1, '#8a7a5a'); if (th > 4) R(tx + 1, ty + 3, tw - 2, 1, '#8a7a5a'); }
   { const fl = Math.round(Math.sin(T * 2.4) * 1 + gust * 2); R(238, 136, 6, 7 + fl, '#f2ecd8'); R(239, 138, 4, 1, '#8a7a5a'); } E.stands();
-  E.stands(160); R(294, 158, 14, 3, 'rgba(0,0,0,.25)'); R(298, 50, 6, 110, wood); R(298, 50, 2, 110, woodL); R(303, 50, 1, 110, woodD); R(298, 48, 88, 6, wood); R(298, 48, 88, 1, woodL); R(298, 53, 88, 1, woodD); landLimb(R, 302, 82, 332, 54, 4, 4, wood, woodD, woodL);      // the post, the beam, the brace
+  E.stands(160); R(292, 158, 18, 3, 'rgba(0,0,0,.25)'); R(297, 50, 8, 110, wood); R(sun > 0 ? 297 : 303, 50, 2, 110, woodL); R(sun > 0 ? 304 : 297, 50, 1, 110, woodD); for (let q = 0; q < 18; q++) R(299 + (q * 5) % 4, 56 + q * 6, 1, 4, q % 2 ? woodD : woodL); R(296, 46, 92, 7, wood); R(296, 46, 92, 1, woodL); R(296, 52, 92, 1, woodD); R(386, 47, 2, 5, woodD); for (let q = 0; q < 11; q++) R(302 + q * 8, 48 + (q % 2) * 2, 5, 1, q % 3 ? woodD : woodL); landLimb(R, 303, 84, 334, 54, 4, 4, wood, woodD, woodL);      // the post, the beam, the brace
+  R(294, 152, 14, 8, '#8f8876'); R(294, 152, 14, 1, '#c9c2ae'); R(sun > 0 ? 304 : 294, 153, 4, 7, '#6d6858'); R(296, 96, 10, 2, '#22262c'); R(296, 130, 10, 2, '#22262c');      // (stones wedged at its foot, and iron round it)
   for (const hx of [316, 352, 380]) R(hx, 49, 2, 2, '#22262c'); E.stands();                                                                                                          // (its nails)
   // crows on the beam: off when anybody comes under it
   if (night < 0.5 && wx.rain < 0.5) landFaint(E, landBy(night, 0.5), () => { { const V = scn ? (scn.crows || (scn.crows = { up: false, t: -99, last: -99 })) : { up: false, t: -99, last: -99 }, by = nearTo(344, 174, 60) || cutU < 6 || freeU < 6;
@@ -1917,8 +2248,10 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
   if (f.errand && f.errand.kind === 'errand_fight') { R(264, 84, 52, 38, woodD); for (let q = 0; q < 52; q += 6) R(264 + q, 84, 1, 38, '#3f2e1a'); R(264, 100, 52, 3, '#22262c'); for (const [ax, ay] of [[276, 90], [300, 96], [288, 110]]) { R(ax, ay, 6, 1, '#c9b48a'); R(ax + 6, ay - 1, 2, 3, '#8d9094'); } }      // (shut and barred, with arrows standing in it)
   else { const far = c => mixHex(c, '#141c34', 0.62 * sky.night); R(264, 84, 52, 38, far(['#8fa98a', '#8fa680', '#a39a72', '#8a9088'][E.season])); R(264, 104, 52, 18, far(['#9cae62', '#a0a85a', '#a89858', '#8a8c68'][E.season])); for (let y = 104; y < 122; y++) { const w = 2 + (y - 104) * 0.9; R(290 - w, y, w * 2, 1, far('#b8a47a')); } if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; R(264, 84, 52, 38, mixHex('#eef3f9', '#141c34', 0.45 * sky.night)); ctx.globalAlpha = 1; } R(264, 84, 6, 38, woodD); R(310, 84, 6, 38, woodD); R(264, 84, 52, 2, woodD); }      // open, and the road beyond (the country there turns with the year, lies white when the yard does, and is dark after dark: it is pale ground in a dark wall, and the night that dims the yard left it glowing)
   // ---- the parade ground ----
-  R(0, 122, 590, 68, earth); for (let i = 0; i < 200; i++) R((i * 97 + 13) % 588, 126 + (i * 53) % 62, 3 + (i % 3) * 2, 1, i % 3 ? earthD : earthL); for (let y = 132; y < 190; y += 12) R(0, y, 590, 1, 'rgba(60,44,20,.06)');
+  R(0, 122, 590, 68, earth); for (let i = 0; i < 200; i++) R((i * 97 + 13) % 588, 126 + Math.round(wildHash(i, 8, 62) * 61), 3 + (i % 3) * 2, 1, i % 3 ? earthD : earthL); for (let y = 132; y < 190; y += 12) R(0, y, 590, 1, 'rgba(60,44,20,.06)');
   for (let i = 0; i < 40; i++) { const k = i / 40, px = -6 + k * 150, py = 184 - Math.sin(k * Math.PI) * 2; R(px, py, 6, 2, 'rgba(120,100,60,.3)'); }
+  { const g = ctx.createLinearGradient(0, 122, 0, 136); g.addColorStop(0, 'rgba(30,20,8,.26)'); g.addColorStop(1, 'rgba(30,20,8,0)'); ctx.fillStyle = g; ctx.fillRect(0, 122, 590, 14); }      // the shade of the palisade, lying along its foot
+  landAir(E, 122, { far: 0 });
   E.wet(122);
   if (E.snow > 0.03) { ctx.globalAlpha = 0.6 * E.snow; R(0, 122, 590, 68, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- the headquarters hut, the lock-up at its end, the standard and the pay chest ----
@@ -2004,11 +2337,12 @@ PLACE_SCENES.land_ferry = { wild: true, draw(E) {
     for (let i = 0; i < 60; i++) { const u = (T * 0.1 + i * 0.137) % 1, y = Math.round(124 + u * 64), x0 = ferryShore(y), x1 = ferryFar(y), x = x0 + 6 + ((i * 53) % Math.max(10, x1 - x0 - 14)); R(x, y, 4 + (i % 3) * 3, 1, i % 4 ? waterL : '#dcecf4'); } });      // the river coming down, and showing it
   landRainRings(E, 30, 5330, 0, 126, 590, 62, (x, y) => x > ferryShore(y) + 5 && x < ferryFar(y) - 5);
   { const u = (T * 0.07) % 1; if (u < 0.3) { ctx.globalAlpha = 0.6 * (1 - u / 0.3); const rx = 420 + Math.floor(T * 0.07) % 5 * 22, ry = 140 + Math.floor(T * 0.07) % 3 * 9; R(rx - u * 20, ry, 4 + u * 40, 1, '#ffffff'); ctx.globalAlpha = 1; } }      // a fish, rising
-  for (let i = 0; i < 180; i++) { const gx = (i * 97 + 13) % 300, gy = 130 + (i * 53) % 59; if (gx < ferryShore(gy) - 3) R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
+  for (let i = 0; i < 180; i++) { const gx = (i * 97 + 13) % 300, gy = 130 + Math.round(wildHash(i, 8, 59) * 58); if (gx < ferryShore(gy) - 3) R(gx, gy - 1, 1, 2 + (i % 7 === 0 ? 1 : 0), i % 3 ? grassD : grassL); }
   for (let y = 126; y < 190; y += 3) { const x0 = ferryShore(y), sw = Math.round(Math.sin(T * 1.3 + y) * (0.6 + gust * 2)); E.stands(y + 1, { open: true }); R(x0 - 2 + sw, y - 5, 1, 6, SE >= 2 ? '#8a7a4a' : '#5f8a3a'); if (y % 6 === 0) { R(x0 + 1 + sw, y - 7, 1, 8, SE >= 2 ? '#9a8a5a' : '#6f9a44'); R(x0 + 1 + sw, y - 9, 1, 2, '#5a4326'); } E.stands(); }      // reeds along this bank (he walks through them, to the water and onto the jetty)
   for (let i = 0; i < 44; i++) { const kk = i / 44, px = -6 + kk * 290, py = 176 - Math.sin(kk * Math.PI) * 2; R(px, py, 7, 3, 'rgba(184,164,122,.8)'); }                                                // the road down to the water
+  landAir(E, 122);
   E.wetOn(124, 0, 284);
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; for (let y = 124; y < 190; y += 2) R(0, y, ferryShore(y) - 4, 2, '#eef3f9'); ctx.globalAlpha = 1; }
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.7 * E.snow; for (let y = 124; y < 190; y += 2) { R(0, y, ferryShore(y) - 4, 2, '#eef3f9'); R(ferryFar(y) + 4, y, Math.max(0, 586 - ferryFar(y)), 2, '#eef3f9'); } ctx.globalAlpha = 1; }      // (on both banks)
   // the far bank: its landing, its post, a willow, and a heron
   for (let y = 124; y < 190; y += 3) { const x1 = ferryFar(y); R(x1 + 1, y - 5, 1, 6, '#5f8a3a'); } R(540, 160, 20, 3, woodL); R(540, 163, 2, 6, woodD); R(556, 163, 2, 6, woodD); R(546, 128, 3, 36, woodD);
   R(572, 104, 3, 40, '#4a3a26'); if (SE !== 3) { landBlob(R, 573, 102, 16, 10, SE === 2 ? '#b09a3c' : '#6c8c42'); for (let q = -14; q < 16; q += 3) R(573 + q, 106, 1, 9 + ((q * 7) & 7), SE === 2 ? '#98822e' : '#5a7a3a'); }
@@ -2090,11 +2424,12 @@ PLACE_SCENES.land_drowned = { wild: true, draw(E) {
   const dusk = night > 0.1 && night < 0.75, high = !!sky.sun && Math.abs(sky.sun[0] - 295) < 60, bell = !f.silent && cutU >= 99, hour = f.noon ? high : dusk;
   const ringing = bell && (hour || hearing || (scn && scn.ringT !== undefined && T - scn.ringT < 5)), pulls = ringing || (f.silent && dusk), sw = ringing ? Math.round(Math.sin(T * 5) * 3) : 0;
   // ---- the marsh: black water to the trees, and mist on it ----
-  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 3101); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
-  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL); if (!frozen) E.water(0, 123, 590, 45, { k: 0.6, far: true });
-  for (let i = 0; i < 40; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 40; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
+  landCarr(E, 3101);
+  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL); landMere(E, 122, 168, frozen); if (!frozen) E.water(0, 123, 590, 45, { k: 0.6, far: true });
+  for (let i = 0; i < 40; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + Math.round(wildHash(i, 8, 40) * 39); ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
   for (const [tx, ty, th] of [[84, 150, 44], [522, 146, 52], [450, 130, 26]]) { R(tx, ty - th, 3, th, '#3a3228'); landLimb(R, tx + 1, ty - th + 10, tx - 10, ty - th - 4, 2, 1, '#3a3228', 0, 0); landLimb(R, tx + 1, ty - th + 18, tx + 12, ty - th + 4, 2, 1, '#3a3228', 0, 0); R(tx - 1, ty, 5, 10, 'rgba(20,30,26,.5)'); }      // dead trees, standing in it
   for (let y = 0; y < 3; y++) { const ma = 0.16 + (0.05 * Math.sin(T * 0.3 + y)); ctx.globalAlpha = ma * (1 - 0.7 * gust); R(0, 116 + y * 5, 590, 6, '#c8d4cc'); if (gust > 0.05) { const run = sceneRun('gust', T, gust) * 34; ctx.globalAlpha = ma * 0.6 * gust; for (let k = 0; k < 5; k++) R(Math.round((k * 131 + y * 47 + run * (1 + y * 0.2)) % 680) - 80, 116 + y * 5 + (k % 2), 50 + (k % 3) * 18, 4, '#c8d4cc'); } } ctx.globalAlpha = 1;                                                    // mist
+  landMist(E, 130, 28);
   // ---- the temple ----
   const col = (x, h, cap) => { const top = 150 - h; R(x - 6, top, 12, h, stone); R(x - 6, top, 2, h, stoneL); R(x + 3, top, 3, h, stoneD); for (const fx of [-3, 0]) R(x + fx, top + 2, 1, h - 2, 'rgba(120,110,90,.3)'); if (cap) { R(x - 8, top - 3, 16, 3, '#c9c2ae'); R(x - 8, top - 3, 16, 1, stoneL); } else { R(x - 6, top, 5, 2, stoneD); R(x + 1, top - 2, 4, 3, stone); } R(x - 7, 149, 14, 2, waterH);
     for (let q = 0; q < Math.min(26, h * 0.5); q++) { const wv = frozen ? 0 : Math.round(Math.sin(T * 1.2 + q * 0.8) * 1.5); R(x - 5 + wv, 152 + q, 10, 1, `rgba(200,196,180,${(0.22 * (1 - q / 26)).toFixed(3)})`); } };      // (and what the water shows of it)
@@ -2115,9 +2450,10 @@ PLACE_SCENES.land_drowned = { wild: true, draw(E) {
   if (night > 0.5) landFaint(E, landAfter(night, 0.5), () => { for (let q = 0; q < 4; q++) { const lx = 140 + q * 110 + Math.sin(T * 0.4 + q * 2) * 30, ly = 138 + Math.cos(T * 0.3 + q) * 10; if (Math.sin(T * 1.7 + q * 2.4) > -0.3) { R(lx, ly, 3, 3, '#d8fff0'); R(lx - 1, ly + 1, 5, 1, '#b8f0d8'); R(lx + 1, ly - 1, 1, 5, '#b8f0d8'); R(lx, ly + 8, 3, 1, 'rgba(184,240,216,.4)'); } } });      // the lights
   if (coinU < 2.6) { if (coinU < 0.8) { const u = coinU / 0.8, sx = me ? me.x : 260, cx = sx + (300 - sx) * u, cy = 150 - Math.sin(u * Math.PI) * 26 + u * 8; R(Math.round(cx), Math.round(cy), 2, 2, '#e8c040'); } else { const u = (coinU - 0.8) / 1.8; ctx.globalAlpha = 0.8 * (1 - u); R(300 - 4 - u * 16, 158, 8 + u * 32, 1, '#e8f0ec'); R(300 - 2 - u * 8, 160, 4 + u * 16, 1, '#c8d4cc'); ctx.globalAlpha = 1; } }      // a coin, for whatever god it was
   // ---- the bank ----
-  R(0, 164, 590, 26, mud); for (let x = 0; x < 590; x += 4) R(x, 163 - ((x * 7) % 3), 3, 3, mudD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 168 + (i * 53) % 21, 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
+  R(0, 164, 590, 26, mud); landFringe(E, 164, mudD, 4, true); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 168 + Math.round(wildHash(i, 8, 21) * 20), 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
   E.bare(() => { for (let q = 0; q < 11; q++) { const px = 70 + q * 44, py = 176 + (q % 2) * 3; R(px, py, 34, 4, '#7a6a4a'); R(px, py, 34, 1, '#94845c'); R(px + 16, py, 1, 4, '#5a4e36'); R(px - 1, py + 4, 36, 1, 'rgba(0,0,0,.25)'); } });      // planks, laid by whoever still comes
   for (const sx of [248, 262, 276]) { R(sx, 159, 8, 3, stoneD); R(sx, 159, 8, 1, stone); }                                                                                                                        // (and stones out to the step)
+  landNear(E, 164);
   E.wetOn(164);
   if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -2184,6 +2520,7 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
   for (let i = 0, x = 0; x < 590; i++) { const w = 46 + (i * 37) % 50; R(x, 122, w, 7, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#8fb04e', '#c9b45a', '#8a6a48', '#75705a'], ['#a8b85a', '#b8a04a', '#94804a', '#6e6654']][i % 3][SE]); R(x, 122, 1, 7, 'rgba(40,30,10,.18)'); x += w; }
   const cyp = (x, foot, h) => { for (let q = 0; q < h; q++) { const w = Math.max(1, Math.round(5 * Math.sin((q / h) * Math.PI * 0.9 + 0.25))), sw = Math.round(Math.sin(T * 1.1 + x + q * 0.1) * gust * 2 * (1 - q / h)); R(x - w + sw, foot - q, w * 2, 1, '#2f5a36'); R(x - w + sw, foot - q, 1, 1, sun > 0 ? '#4a7a48' : '#22442a'); R(x + w - 1 + sw, foot - q, 1, 1, sun > 0 ? '#22442a' : '#4a7a48'); } R(x - 1, foot, 2, 4, '#4a3320'); };
   for (const [cx, ch] of [[40, 54], [150, 70], [410, 74], [486, 62], [574, 68]]) cyp(cx, 150, ch);
+  landAir(E, 122, { to: 163 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the garden wall, and the garden ----
@@ -2218,8 +2555,9 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
   if (f.jar) { R(143, 136, 5, 6, '#b8703c'); R(144, 134, 3, 2, '#b8703c'); R(143, 136, 1, 6, '#8a5028'); }                                                        // (one jar of it, on the sill)
   for (let q = 0; q < 3; q++) R(98 + q * 4, 150 - q, 3, 8 + q, '#7a5a34'); R(98, 147, 12, 1, '#5a4326'); for (let q = 0; q < 6; q++) R(146 + q * 2, 126 - (q % 2), 1, 5, ['#c23b2e', '#e8d27a', '#c9b890'][q % 3]); E.stands();      // firewood; onions and peppers on a string
   // ---- the gravel ----
-  R(0, 163, 590, 27, gravel); for (let x = 0; x < 590; x += 5) R(x, 162 - ((x * 7) % 2), 4, 2, gravelD); for (let i = 0; i < 150; i++) R((i * 97 + 13) % 588, 166 + (i * 53) % 23, 2, 1, i % 3 ? gravelD : '#eee6ce');
+  R(0, 163, 590, 27, gravel); landFringe(E, 163, gravelD, 5); for (let i = 0; i < 150; i++) R((i * 97 + 13) % 588, 166 + Math.round(wildHash(i, 8, 23) * 22), 2, 1, i % 3 ? gravelD : '#eee6ce');
   for (let q = 0; q < 30; q++) R((q * 61 + 7) % 590, 162, 3, 2, grassD);
+  landNear(E, 163);
   E.wetOn(163);
   if (E.snow > 0.03) { landSnow(E, 163, 27); ctx.globalAlpha = 0.72 * E.snow; R(154, 86, 252, 4, '#eef3f9'); R(92, 104, 70, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -2293,8 +2631,9 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
   if (scn) { scn.openWas = !!f.open; scn.usedWas = !!f.used; }
   const goU = scn && scn.goT !== undefined ? T - scn.goT : 99, meatU = scn && scn.meatT !== undefined ? T - scn.meatT : 99, work = night < 0.5 && SE !== 3 && !(wx.rain > 0.2);
   // ---- the sea, and the flat shore ----
-  R(0, 116, 590, 10, sea); R(0, 116, 590, 1, '#8ab8d0'); E.water(0, 117, 590, 8, { far: true }); for (let i = 0; i < 26; i++) { const u = (T * 0.05 + i * 0.21) % 1; ctx.globalAlpha = 0.6 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 118 + (i * 5) % 7, 8 + (i % 3) * 4, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
-  R(0, 125, 590, 2, white); R(0, 126, 590, 64, sand); for (let i = 0; i < 90; i++) R((i * 89 + 7) % 588, 128 + (i * 37) % 36, 3 + (i % 3), 1, i % 2 ? sandD : sandL);
+  R(0, 116, 590, 10, sea); R(0, 116, 590, 1, '#8ab8d0'); E.water(0, 117, 590, 8, { far: true }); landGlitter(E, 117, 8); for (let i = 0; i < 26; i++) { const u = (T * 0.05 + i * 0.21) % 1; ctx.globalAlpha = 0.6 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 118 + (i * 5) % 7, 8 + (i % 3) * 4, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
+  R(0, 125, 590, 2, white); R(0, 126, 590, 64, sand); for (let i = 0; i < 90; i++) R((i * 89 + 7) % 588, 128 + Math.round(wildHash(i, 7, 36) * 35), 3 + (i % 3), 1, i % 2 ? sandD : sandL);
+  landLea(E, 130, 163, { seed: 81, flowers: false });
   landSnow(E, 127, 63);
   for (let i = 0; i < 16; i++) { const gx = (i * 151 + 30) % 580, gy = 128 + (i * 13) % 6; if (gx < 140 || gx > 480) { R(gx, gy - 4, 1, 5, '#8a9a5a'); R(gx + 2, gy - 6 + (Math.round(Math.sin(T * 1.4 + i) * gust * 2)), 1, 7, '#a0aa66'); } }      // sea-grass
   // the channel that lets the sea in, and the wheel that lifts it
@@ -2324,13 +2663,14 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
   for (const [sx, sy] of [[538, 160], [548, 160], [543, 153], [494, 160]]) { R(sx, sy - 8, 9, 8, '#d8c9a0'); R(sx, sy - 8, 9, 1, '#efe2bc'); R(sx, sy - 1, 9, 1, '#b8a67a'); R(sx + 3, sy - 10, 3, 2, '#c8b88a'); }
   E.stands();
   // ---- the track, and the vats beside it ----
-  E.bare(() => { R(0, 163, 590, 27, '#c8b47e'); for (let x = 0; x < 590; x += 5) R(x, 162 - ((x * 7) % 2), 4, 2, sandD); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 166 + (i * 53) % 23, 3, 1, i % 3 ? '#b09a62' : sandL); for (const ry of [174, 184]) R(0, ry, 590, 1, 'rgba(90,70,40,.16)'); });
+  E.bare(() => { R(0, 163, 590, 27, '#c8b47e'); landFringe(E, 163, sandD, 5); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 166 + Math.round(wildHash(i, 8, 23) * 22), 3, 1, i % 3 ? '#b09a62' : sandL); for (const ry of [174, 184]) R(0, ry, 590, 1, 'rgba(90,70,40,.16)'); });
   for (let v = 0; v < 5; v++) { const vx = 272 + v * 22, vy = 170, full = f.syrus; E.stands(vy); landBlob(R, vx, vy - 10, 9, 11, '#b8703c'); R(vx - 8, vy - 14, 3, 9, '#d08a50'); R(vx + 5, vy - 14, 3, 9, '#8a5028'); R(vx - 7, vy - 22, 14, 2, '#8a5028'); R(vx - 6, vy - 21, 12, 1, full ? '#5a3a22' : '#1c1310'); R(vx - 6, vy - 1, 12, 2, '#8a5028');
     if (full && v % 2 === 0) { R(vx - 8, vy - 24, 16, 2, woodL); R(vx - 8, vy - 24, 16, 1, '#a88a4a'); R(vx - 1, vy - 26, 3, 2, wood); }                                                           // (a lid on some)
     if (!full) { E.stands(); E.bare(() => { R(vx + 10, vy - 3, 12, 2, woodL); R(vx + 10, vy - 3, 12, 1, '#a88a4a'); }); }                                                                       // (and, when he is gone, the lids on the ground)
     if (full) for (let q = 0; q < 2; q++) { const a = T * (5 + q) + v * 2 + q * 3; R(Math.round(vx + Math.cos(a) * 7), Math.round(vy - 27 + Math.sin(a * 1.3) * 4), 1, 1, '#1c1310'); } }      // flies
   E.stands();
   if (f.syrus && day > 0.3) for (let q = 0; q < 3; q++) { const u = (T * 0.2 + q * 0.33) % 1; ctx.globalAlpha = 0.14 * (1 - u); R(290 + q * 30 + Math.sin(u * 6 + q) * 3, 146 - u * 16, 2, 5, '#c8c060'); } ctx.globalAlpha = 1;      // (and the smell of it)
+  landNear(E, 163);
   E.wetOn(163);
   if (E.snow > 0.03) { landSnow(E, 163, 27); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // gulls, on the banks; up when somebody walks at them
@@ -2405,32 +2745,35 @@ LAND_SCENES[DOLMEN.name] = { key: 'land_dolmen', facts: dolmenFacts,
   } };
 PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = dolmenFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#8a9a4e', '#929648', '#94864a', '#80805e'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), heath = SE === 3 ? '#6a5a5a' : SE === 0 ? '#7a6a7a' : '#a070b0', stone = '#9a9484', stoneL = '#bdb8a8', stoneD = '#6d6858', stoneDD = '#57524a';
+  const turf = ['#8a9a4e', '#929648', '#94864a', '#80805e'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), stone = '#9a9484', stoneL = '#bdb8a8', stoneD = '#6d6858', stoneDD = '#57524a', P = [stoneL, stone, stoneD, stoneDD], P5 = [stoneL, stone, mixHex(stone, stoneD, 0.5), stoneD, stoneDD];
   const { scn, me, nearTo } = landHere(DOLMEN.name);
   // what the place remembers while it is looked at: bread just left on it (leftT)
   if (scn && scn.usedWas === false && f.used) scn.leftT = T;
   if (scn) scn.usedWas = !!f.used;
   const leftU = scn && scn.leftT !== undefined ? T - scn.leftT : 99, dark = night > 0.45, supper = f.brica && (f.open || f.oath || (f.fed && !dark));
   // ---- the downs ----
-  E.bare(() => { R(0, 122, 590, 68, turf);
-  for (let b = 0; b < 3; b++) { const by = 124 + b * 9; for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.02 + b * 2) * 3 + Math.sin(x * 0.07 + b) * 1.5); R(x, by + h, 4, 1, b % 2 ? turfD : turfL); } }
-  for (let i = 0; i < 60; i++) { const hx = (i * 131 + 17) % 584, hy = 130 + (i * 47) % 32, w = 8 + (i % 4) * 4; if (hx > 236 && hx < 370 && hy > 150) continue; landBlob(R, hx, hy, w, 2, shade(heath, i % 2 ? 0.85 : 1)); R(hx - w + 2, hy - 2, w, 1, shade(heath, 1.2)); } });      // heather
-  for (let i = 0; i < 30; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + (i * 29) % 28, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); E.stands(gy + 1, { open: true }); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); } E.stands();      // (grass: he walks through it, and is behind the tuft he has passed)
+  landDowns(E, turf, { seed: 3, to: 164, clear: [160, 452, 128], walls: [[[0, 134], [110, 130], [150, 133]], [[110, 130], [136, 123]], [[462, 135], [520, 131], [590, 134]], [[520, 131], [540, 123]]] });
+  // what is left of the cairn that was over it all: a rise in the turf, and the last of its stones
+  E.bare(() => { landBlob(R, 306, 150, 144, 20, shade(turf, 0.9)); landBlob(R, 306 - sun * 6, 147, 130, 15, turf); landBlob(R, 306 - sun * 14, 143, 96, 8, shade(turf, 1.07));
+    for (let i = 0; i < 34; i++) { const a = wildHash(i, 1, 3520) * Math.PI * 2, r = Math.sqrt(wildHash(i, 2, 3520)), sx = Math.round(306 + Math.cos(a) * 132 * r), sy = Math.round(148 + Math.sin(a) * 15 * r); R(sx, sy, 3 + (i % 3), 2, i % 2 ? stone : stoneD); R(sx, sy - 1, 2 + (i % 3), 1, stoneL); } });
+  for (let i = 0; i < 30; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); E.stands(gy + 1, { open: true }); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); } E.stands();      // (grass: he walks through it, and is behind the tuft he has passed)
+  landAir(E, 122, { to: 164 });
   E.wet(122);
   landSnow(E, 122, 68);
+  landThorn(E, 86, 147, 42, 8);      // a thorn, bent the way the wind goes
   // the second chamber, behind, its capstone still on
-  E.stands(148); R(398, 132, 6, 16, stoneD); R(398, 132, 1, 16, stone); R(426, 134, 6, 14, stoneDD); R(392, 124, 46, 9, stone); R(392, 124, 46, 1, stoneL); R(392, 132, 46, 1, stoneD); R(432, 125, 6, 8, stoneD); R(404, 134, 22, 14, 'rgba(0,0,0,.35)'); E.stands();
+  landCast(E, 394, 148, 42, 24); E.stands(148); R(404, 133, 22, 15, 'rgba(0,0,0,.4)'); landStone(R, 397, 132, 8, 16, P, 31, sun); landStone(R, 425, 133, 8, 15, P, 32, sun); landStone(R, 390, 123, 50, 10, P, 33, sun, { flat: true }); E.stands();
   // the kerb of the cairn (low stones, and stepped over)
-  for (let q = 0; q < 16; q++) { const an = q / 16 * Math.PI * 2, kx = Math.round(306 + Math.cos(an) * 150), ky = Math.round(160 + Math.sin(an) * 9); if (Math.sin(an) > 0.5) continue; E.stands(ky + 2, { open: true }); R(kx - 4, ky - 3, 9, 5, q % 2 ? stone : stoneD); R(kx - 4, ky - 3, 9, 1, stoneL); R(kx - 4, ky + 2, 10, 1, 'rgba(0,0,0,.2)'); } E.stands();
+  for (let q = 0; q < 16; q++) { const an = q / 16 * Math.PI * 2, kx = Math.round(306 + Math.cos(an) * 150), ky = Math.round(160 + Math.sin(an) * 9); if (Math.sin(an) > 0.5) continue; E.stands(ky + 2, { open: true }); landRock(R, kx, ky + 2, 10 + (q % 3), 5 + (q % 2), P5, q + 40, sun); R(kx - 4, ky + 2, 10, 1, 'rgba(0,0,0,.2)'); } E.stands();
   // ---- the table: three uprights, and the roof on them ----
-  R(262, 164, 96, 3, 'rgba(0,0,0,.22)');
+  landCast(E, 264, 164, 92, 58); R(262, 164, 96, 3, 'rgba(0,0,0,.22)');
   E.stands(164, { deep: 16 });      // (it stands on all the ground under it, as far back as the ground goes: nobody is inside it)
   R(284, 124, 50, 40, 'rgba(10,8,6,.82)');                                                                                                                    // the dark of the chamber
   if (dark) landFaint(E, landAfter(night, 0.45), () => { const ga = ctx.globalAlpha; { ctx.globalAlpha = ga * (0.10 + 0.05 * Math.sin(T * 1.3)); R(292, 136, 34, 24, '#96b4ff'); ctx.globalAlpha = ga; } });                              // (and something in it, after dark)
-  const upr = (x, w, top, lean) => { for (let q = 0; q < 164 - top; q++) { const ox = Math.round(lean * (1 - q / (164 - top)) * 4); R(x + ox, top + q, w, 1, stone); R(x + ox, top + q, 2, 1, sun > 0 ? stoneL : stoneD); R(x + ox + w - 2, top + q, 2, 1, sun > 0 ? stoneD : stoneL); } R(x + 3, top + 12, 2, 6, stoneD); R(x + w - 5, top + 24, 2, 4, stoneD); };
-  upr(270, 16, 122, 1); upr(332, 15, 122, -1); R(300, 126, 12, 38, stoneDD); R(300, 126, 2, 38, stoneD);
-  R(258, 108, 100, 15, stone); R(258, 108, 100, 2, stoneL); R(258, 121, 100, 2, stoneD); R(sun > 0 ? 350 : 258, 108, 8, 15, stoneD); R(262, 106, 90, 2, stone); R(262, 106, 90, 1, stoneL); R(268, 123, 80, 1, stoneDD);
-  for (let q = 0; q < 14; q++) { const lx = 262 + Math.round(wildHash(q, 1, 3501) * 88), ly = 110 + Math.round(wildHash(q, 2, 3502) * 9); R(lx, ly, 2 + (q % 3), 1 + (q % 2), ['#c9a23a', '#8aa04a', '#d8d2c0', '#e0b050'][q % 4]); }      // lichen, gold and grey
+  R(300, 126, 12, 38, stoneDD); R(300, 126, 2, 38, stoneD);
+  landStone(R, 268, 121, 18, 43, P, 34, sun, { lean: 3 }); landStone(R, 331, 121, 17, 43, P, 35, sun, { lean: -3 });
+  for (let q = 0; q < 4; q++) R(270 + q * 7, 123 + q, 78 - q * 14, 1, stoneDD);      // (the belly of the roof, in its own shade)
+  landStone(R, 254, 106, 108, 17, P, 36, sun, { flat: true });
   for (const cx of [276, 300, 338]) R(cx, 114, 2, 2, stoneD);                                                                                                  // cups cut in it
   // what is on it
   const top = 106;
@@ -2443,11 +2786,11 @@ PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
   // a kestrel, standing on the wind
   if (night < 0.4 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.4), () => { { const kx = 460 + (Math.round(Math.sin(T * 0.3) * 20)), ky = 58 + (Math.round(Math.sin(T * 0.7) * 3)), fl = (Math.sin(T * 16) > 0) ? 1 : 0; R(kx, ky, 4, 2, '#8a5a34'); R(kx - 4, ky - fl, 4, 1, '#8a5a34'); R(kx + 4, ky - fl, 4, 1, '#8a5a34'); R(kx + 1, ky + 2, 2, 2, '#6a4326'); } });
   // ---- the worn turf ----
-  E.bare(() => { R(0, 164, 590, 26, turf); for (let x = 0; x < 590; x += 4) R(x, 163 - ((x * 7) % 2), 3, 2, turfD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 167 + (i * 53) % 22, 3, 1, i % 3 ? turfD : turfL);
-  landBlob(R, 300, 176, 110, 8, '#a89868'); for (let i = 0; i < 40; i++) R(200 + (i * 53) % 200, 170 + (i * 31) % 13, 3, 1, i % 2 ? '#94845a' : '#b8a878');
+  landTurf(E, 164, turf);
+  E.bare(() => { landCast(E, 264, 164, 92, 58); landBlob(R, 300, 176, 118, 9, mixHex(turf, '#a89868', 0.45)); landBlob(R, 300, 176, 96, 6, '#a89868'); for (let i = 0; i < 40; i++) R(200 + (i * 53) % 200, 170 + (i * 31) % 13, 3, 1, i % 2 ? '#94845a' : '#b8a878');
   if (f.sent || f.fed) for (let q = 0; q < 9; q++) { const px = 372 + q * 25, py = 169 + (q % 2) * 5; R(px, py, 7, 3, 'rgba(60,70,30,.45)'); R(px + 7, py, 2, 1, 'rgba(60,70,30,.45)'); R(px + 7, py + 2, 2, 1, 'rgba(60,70,30,.45)'); } });      // the prints of very big feet, going east
   E.wetOn(164);
-  if (E.snow > 0.03) { landSnow(E, 164, 26); ctx.globalAlpha = 0.72 * E.snow; R(258, 106, 100, 3, '#eef3f9'); ctx.globalAlpha = 1; }
+  if (E.snow > 0.03) { landSnow(E, 164, 26); ctx.globalAlpha = 0.72 * E.snow; R(256, 106, 104, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
   const people = [], br = { tunic: '#6a5a6a', hair: '#d8d4cc', skin: '#c9a080', shawl: '#4a4a5a' };
   // old Brica: setting it out, a hand up to the table; or sat by with her basket; and her stick
@@ -2500,37 +2843,39 @@ LAND_SCENES[STONE_RING.name] = { key: 'land_ring', facts: ringFacts,
   } };
 PLACE_SCENES.land_ring = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = ringFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), stone = '#a8a290', stoneL = '#d0cab6', stoneD = '#8a8474', stoneDD = '#6d6858';
+  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), stone = '#a8a290', stoneL = '#d0cab6', stoneD = '#8a8474', stoneDD = '#6d6858', P = [stoneL, stone, stoneD, stoneDD];
   const { scn, me, nearTo } = landHere(STONE_RING.name);
   const dark = night > 0.45;
   // ---- the downs, and a barrow on the skyline ----
-  E.bare(() => { R(0, 122, 590, 68, turf); landBlob(R, 96, 123, 34, 5, turfD); R(64, 119, 60, 1, turfL);
-  for (let b = 0; b < 3; b++) { const by = 126 + b * 8; for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.018 + b * 2.4) * 3); R(x, by + h, 4, 1, b % 2 ? turfD : turfL); } } });
-  for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + (i * 29) % 26, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); E.stands(gy + 1, { open: true }); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); } E.stands();      // (grass: he walks through it, and is behind the tuft he has passed)
+  landDowns(E, turf, { seed: 5, to: 163, clear: [40, 560, 152] });
+  E.bare(() => { landBlob(R, 96, 122, 36, 6, landWhite(E, turfD)); landBlob(R, 96 - sun * 3, 121, 30, 4, landWhite(E, turf)); R(70, 116, 50, 1, landWhite(E, turfL));
+    for (let x = 60; x < 392; x += 5) R(x, Math.round(153 - Math.sin((x - 60) / 330 * Math.PI) * 12), 4, 1, 'rgba(196,180,128,.5)'); });      // (and the round the old man walks, worn pale)
+  for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + Math.round(wildHash(i, 9, 26) * 25), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); E.stands(gy + 1, { open: true }); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); } E.stands();      // (grass: he walks through it, and is behind the tuft he has passed)
+  landAir(E, 122, { to: 163 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the far half of the ring ----
   // (each stone stands at its foot: whoever goes round the back of it is behind it)
-  const st = (x, foot, w, h, lean) => { R(x - 2, foot, w + 6, 2, 'rgba(0,0,0,.2)'); E.stands(foot); for (let q = 0; q < h; q++) { const k = q / h, ox = Math.round(lean * k * 5), ww = w - (k > 0.85 ? 2 : 0); R(x + ox, foot - q, ww, 1, stone); R(x + ox, foot - q, 2, 1, sun > 0 ? stoneL : stoneD); R(x + ox + ww - 2, foot - q, 2, 1, sun > 0 ? stoneD : stoneL); } R(x + 2, foot - Math.round(h * 0.6), 2, 5, stoneD); R(x + w - 5, foot - Math.round(h * 0.3), 2, 4, stoneD); if ((x + h) % 3 === 0) R(x + Math.round(lean * 5), foot - h, w - 2, 2, SE === 3 ? '#7a8060' : '#8aa04a'); };
-  const far = [[52, 150, 12, 30, 0], [100, 144, 11, 34, 1], [152, 140, 13, 40, 0], [208, 138, 12, 36, -1], [262, 137, 11, 30, 0], [330, 137, 12, 38, 0], [378, 139, 12, 32, 1], [486, 146, 12, 36, 0], [534, 152, 12, 28, -1]];
+  const st = (x, foot, w, h, lean) => { landCast(E, x, foot, w, h); R(x - 2, foot, w + 6, 2, 'rgba(0,0,0,.2)'); E.stands(foot); landStone(R, x, foot - h, w, h, P, x, sun, { lean: lean * 5, taper: 1 }); if ((x + h) % 3 === 0) R(x + lean * 5 + 2, foot - h, w - 4, 2, SE === 3 ? '#7a8060' : '#8aa04a'); R(x - 1, foot - 2, 2, 2, turfD); R(x + w - 1, foot - 3, 2, 3, turfL); };
+  const far = [[50, 150, 15, 32, 0], [98, 144, 14, 36, 1], [150, 140, 16, 44, 0], [206, 138, 14, 38, -1], [260, 137, 14, 30, 0], [328, 137, 15, 40, 0], [376, 139, 14, 34, 1], [484, 146, 15, 38, 0], [532, 152, 15, 30, -1]];
   for (const s of far) st(...s);
   E.stands();
   // the two tallest, and the lintel on them
-  st(412, 164, 15, 94, 0); st(450, 162, 15, 90, 0); R(406, 62, 66, 10, stone); R(406, 62, 66, 2, stoneL); R(406, 70, 66, 2, stoneD); R(sun > 0 ? 464 : 406, 62, 8, 10, stoneD); R(420, 60, 10, 2, '#c9a23a'); R(446, 60, 6, 2, '#8aa04a'); E.stands();
+  st(410, 164, 18, 93, 0); st(449, 162, 18, 91, 0); landStone(R, 403, 60, 71, 12, P, 3, sun, { flat: true }); R(420, 59, 10, 2, '#c9a23a'); R(446, 59, 6, 2, '#8aa04a'); E.stands();
   if (f.oath || f.taken) E.bare(() => { landBlob(R, 398, 162, 12, 3, '#8a7a3a'); R(388, 160, 20, 1, '#a8964a'); });                                                 // (a bed of bracken, left)
-  E.stands(155); R(236, 150, 14, 5, stoneD); R(236, 150, 14, 1, stone); landBlob(R, 250, 153, 3, 2, stone); E.stands();                                               // one long fallen
+  E.stands(155); landStone(R, 232, 149, 22, 6, P, 8, sun, { flat: true }); E.stands();                                               // one long fallen
   // the altar stone, and what was left on it this morning
   E.stands(164, { deep: 6 });      // (as far back as the top of it goes)
-  R(280, 156, 46, 8, stoneD); R(278, 152, 50, 5, stone); R(278, 152, 50, 1, stoneL); R(278, 156, 50, 1, stoneDD); R(282, 164, 44, 2, 'rgba(0,0,0,.2)');
+  landStone(R, 281, 156, 44, 8, [stone, stoneD, stoneDD, stoneDD], 9, sun, { flat: true }); landStone(R, 277, 151, 52, 6, P, 10, sun, { flat: true }); R(282, 164, 44, 2, 'rgba(0,0,0,.2)');
   if (SE !== 3) { R(294, 150, 2, 2, '#c23b2e'); R(298, 150, 2, 2, '#f2e6a0'); R(302, 149, 2, 2, '#e8a0c0'); R(296, 151, 8, 1, '#6f9a48'); } else R(296, 150, 6, 2, '#6a8a4a');
   E.stands();
   // after dark: a light in it that is not a fire
   if (dark) landFaint(E, landAfter(night, 0.45), () => { const ga = ctx.globalAlpha; { ctx.globalAlpha = ga * (0.07 + 0.03 * Math.sin(T * 0.8)); landBlob(R, 302, 160, 150, 22, '#aabeff'); ctx.globalAlpha = ga; for (let q = 0; q < 6; q++) if (Math.sin(T * 0.8 + q * 1.7) > 0.5) R(120 + q * 70 + Math.round(Math.sin(T * 0.3 + q) * 10), 130 + (q * 13) % 24, 1, 1, '#d8e0ff'); } });
   // ---- the ground inside ----
-  E.bare(() => { R(0, 163, 590, 27, turf); for (let x = 0; x < 590; x += 4) R(x, 162 - ((x * 7) % 2), 3, 2, turfD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 166 + (i * 53) % 23, 3, 1, i % 3 ? turfD : turfL);
-  landBlob(R, 300, 176, 200, 9, shade(turf, 0.93)); for (let i = 0; i < 24; i++) { const mx = 70 + (i * 61) % 450, my = 168 + (i * 37) % 18; R(mx, my, 2, 2, '#f4f4f0'); R(mx, my + 2, 1, 1, '#c9c3ae'); } });      // pale caps in the grass, in a ring of their own
+  landTurf(E, 163, turf);
+  E.bare(() => { landCast(E, 410, 164, 18, 93); landCast(E, 449, 162, 18, 91); landCast(E, 280, 164, 46, 12); landBlob(R, 300, 176, 200, 9, shade(turf, 0.93)); for (let i = 0; i < 24; i++) { const mx = 70 + (i * 61) % 450, my = 168 + (i * 37) % 18; R(mx, my, 2, 2, '#f4f4f0'); R(mx, my + 2, 1, 1, '#c9c3ae'); } });      // pale caps in the grass, in a ring of their own
   E.wetOn(163);
-  if (E.snow > 0.03) { landSnow(E, 163, 27); ctx.globalAlpha = 0.72 * E.snow; R(406, 62, 66, 2, '#eef3f9'); ctx.globalAlpha = 1; }
+  if (E.snow > 0.03) { landSnow(E, 163, 27); ctx.globalAlpha = 0.72 * E.snow; R(405, 60, 67, 2, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
   const people = [];
   // the old man, walking the round: along behind the far stones, a hand out to each
@@ -2547,7 +2892,7 @@ PLACE_SCENES.land_ring = { wild: true, draw(E) {
     at: [[98, 179], [80, 185], [62, 179], [44, 185], [108, 186], [26, 182], [88, 172], [70, 171]], rest: f.used ? RING_BEDS : null }));
   E.byDepth(people);
   // ---- the near half of the ring, in front of everything ----
-  for (const [nx, nw, nh] of [[20, 16, 20], [150, 18, 12], [470, 18, 14], [556, 16, 22]]) E.at(190, () => { R(nx, 190 - nh, nw, nh, stoneD); R(nx, 190 - nh, nw, 2, stone); R(nx, 190 - nh, 2, nh, sun > 0 ? stone : stoneDD); R(nx + nw - 2, 190 - nh, 2, nh, sun > 0 ? stoneDD : stone); R(nx + 4, 190 - nh + 5, 2, 4, stoneDD); });      // (their feet are below the foot of the picture: nobody is nearer)
+  for (const [nx, nw, nh] of [[20, 16, 20], [150, 18, 12], [470, 18, 14], [556, 16, 22]]) E.at(190, () => landStone(R, nx, 190 - nh, nw, nh + 2, [stone, stoneD, stoneDD, '#4a463c'], nx, sun, { taper: 1 }));      // (their feet are below the foot of the picture: nobody is nearer)
   landShown(E, STONE_RING.name, f);
 } };
 
@@ -2596,10 +2941,12 @@ PLACE_SCENES.land_watch = { wild: true, draw(E) {
   const askU = scn && scn.askT !== undefined ? T - scn.askT : 99, lit = night > 0.35, below = nearTo(306, 176, 120);
   // ---- the rise, and the road going north over it ----
   E.bare(() => { R(0, 122, 590, 68, grass);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.011 + 1) * 4 + Math.sin(x * 0.04) * 1.5); R(x, 122 + h - 5, 4, 8, grassL); R(x, 122 + h - 5, 4, 1, shade(grass, 1.25)); }
+  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.011 + 1) * 4 + Math.sin(x * 0.04) * 1.5); landRise(E, x, 122 + h - 5, 8, grassL, shade(grass, 1.25)); }
   for (let q = 0; q < 26; q++) { const k = q / 26, rx = Math.round(470 + Math.sin(k * 3) * 30 - k * 60), ry = 124 + Math.round(k * 40); R(rx, ry, 4 + Math.round(k * 12), 2, '#c8b88a'); } });
-  for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 132 + (i * 29) % 28, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); E.stands(gy + 1, { open: true }); R(gx, gy - 4, 1, 5, grassD); R(gx + 2 + sw, gy - 6, 1, 7, grassL); }      // (grass: he walks through it, and is behind the tuft he has passed)
-  for (const [bx, by] of [[80, 140], [190, 134], [520, 138], [440, 150]]) { E.stands(by + 4); landBlob(R, bx, by, 9, 4, SE === 3 ? '#5a6044' : '#4a7a3a'); R(bx - 6, by - 4, 8, 1, SE === 3 ? '#6a7052' : '#6a9a4a'); } E.stands();
+  for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 132 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); E.stands(gy + 1, { open: true }); R(gx, gy - 4, 1, 5, grassD); R(gx + 2 + sw, gy - 6, 1, 7, grassL); }      // (grass: he walks through it, and is behind the tuft he has passed)
+  landLea(E, 128, 164, { seed: 11 });
+  { const bp = SE === 3 ? ['#4a5038', '#5a6044', '#6a7052'] : SE === 2 ? ['#5a5a2a', '#7a7036', '#948a44'] : ['#35602f', '#4a7a3a', '#6a9a4a']; for (const [bx, by] of [[80, 140], [190, 134], [520, 138], [440, 150]]) { E.stands(by + 4); R(bx - 9, by + 3, 18, 2, 'rgba(0,0,0,.16)'); landBush(R, bx, by + 4, 18, 10, bp, sun, SE === 0 ? '#f2e08a' : 0, bx); } E.stands(); }      // gorse, in flower in the spring
+  landAir(E, 122, { to: 164 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the ring of wall at its foot ----
@@ -2612,10 +2959,13 @@ PLACE_SCENES.land_watch = { wild: true, draw(E) {
   E.stands(164); R(410, 156, 10, 8, '#8a6a3a'); R(410, 156, 10, 1, '#a88a4a'); R(412, 152, 6, 4, '#d8c070'); E.stands();                                         // a crib of hay
   // ---- the tower ----
   const X0 = 284, X1 = 330, TOP = 48, W = X1 - X0;
-  R(X0 - 2, 162, W + 10, 3, 'rgba(0,0,0,.22)');
+  R(X0 - 2, 162, W + 10, 3, 'rgba(0,0,0,.22)'); landCast(E, X0, 162, W, 114); landCast(E, 354, 164, 50, 34, 0.7);
   E.stands(162, { deep: 14 });      // (it stands on all the ground behind its foot)
   R(X0, TOP, W, 114, stone); R(X0, TOP, 3, 114, sun > 0 ? stoneL : stoneD); R(X1 - 4, TOP, 4, 114, sun > 0 ? stoneD : stoneL); R(sun > 0 ? X1 - 12 : X0, TOP, 12, 114, 'rgba(40,36,30,.12)');
   for (let c = 0; c < 14; c++) { const cy = TOP + 6 + c * 8; R(X0, cy, W, 1, 'rgba(60,56,48,.28)'); for (let q = 0; q < 4; q++) R(X0 + 6 + q * 11 + (c % 2) * 5, cy - 7, 1, 7, 'rgba(60,56,48,.22)'); }
+  for (let q = 0; q < 46; q++) { const c = q % 14, k = 1 + Math.floor(wildHash(q, 1, 2811) * 3); R(X0 + 7 + (k - 1) * 11 + (c % 2) * 5, TOP + c * 8, 10, 6, wildHash(q, 2, 2812) > 0.5 ? 'rgba(255,250,235,.11)' : 'rgba(40,36,30,.1)'); }      // no two stones of it one colour
+  for (let q = 0; q < 7; q++) R(X0 + 4 + q * 6 + (q % 2), TOP + 2, 1, 10 + (q * 5) % 14, 'rgba(50,46,40,.16)');      // where the rain has run down from the top
+  for (let q = 0; q < 5; q++) R(X0 + 3 + (q * 17) % (W - 8), TOP + 20 + (q * 23) % 80, 3, 2, 'rgba(196,186,96,.3)');      // lichen
   R(X0 - 2, 156, W + 4, 6, stoneD); R(X0 - 2, 156, W + 4, 1, stone);                                                                                             // its footing
   R(X0 - 2, TOP - 2, W + 4, 3, stoneD); R(X0 - 2, TOP - 3, W + 4, 1, stoneL);                                                                                     // the string course under the battlements
   for (const sy of [66, 136]) { R(X0 + 8, sy, 2, 8, '#2a241e'); R(X1 - 11, sy + 6, 2, 8, '#2a241e'); }                                                             // slits
@@ -2630,8 +2980,9 @@ PLACE_SCENES.land_watch = { wild: true, draw(E) {
   // a rack of javelins by the wall
   E.stands(162); R(246, 140, 2, 22, wood); R(268, 140, 2, 22, wood); R(244, 146, 28, 2, woodL); for (let q = 0; q < 4; q++) { R(250 + q * 5, 126, 1, 36, woodL); R(250 + q * 5, 123, 1, 4, '#c1c7cc'); } E.stands();
   // ---- the trodden ground ----
-  E.bare(() => { R(0, 164, 590, 26, grass); for (let x = 0; x < 590; x += 4) R(x, 163 - ((x * 7) % 2), 3, 2, grassD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 167 + (i * 53) % 22, 3, 1, i % 3 ? grassD : grassL);
+  E.bare(() => { R(0, 164, 590, 26, grass); landFringe(E, 164, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 167 + Math.round(wildHash(i, 8, 22) * 21), 3, 1, i % 3 ? grassD : grassL);
   landBlob(R, 306, 174, 90, 7, '#a89868'); for (let i = 0; i < 30; i++) R(226 + (i * 53) % 160, 169 + (i * 31) % 11, 3, 1, i % 2 ? '#94845a' : '#b8a878'); });
+  landNear(E, 164);
   E.wetOn(164);
   if (E.snow > 0.03) { landSnow(E, 164, 26); ctx.globalAlpha = 0.72 * E.snow; R(X0 - 2, TOP - 12, W + 4, 2, '#eef3f9'); R(352, 130, 54, 2, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -2696,7 +3047,7 @@ LAND_SCENES[BURNT.name] = { key: 'land_burnt', facts: burntFacts,
     return out;
   } };
 PLACE_SCENES.land_burnt = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = burntFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = burntFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const ash = '#8a8478', ashL = '#b5aea4', ashD = '#5a544c', char = '#1c1612', charL = '#3a322a', wallC = '#4a443a', wallL = '#6a645c';
   const { scn, me, nearTo } = landHere(BURNT.name);
   // what the place remembers while it is looked at: the school set to dig with him (digT), Rufio just gone his way (goT; joined: with the school), the ash just searched or the grave stood at (seekT)
@@ -2709,11 +3060,16 @@ PLACE_SCENES.land_burnt = { wild: true, draw(E) {
   const done = f.graves && !digging && !finishing;      // (the graves are filled once the digging is over)
   // (and the man who has sworn walks from the grave to his place in the file: he is kept out of it until he has finished, and then begins from where he dug)
   if (scn && scn.recruit !== undefined && scn.party) { if (finishing) delete scn.party.men[scn.recruit]; else { scn.party.men[scn.recruit] = { x: 214, y: 170, d: -1, walk: 0, moving: false, pose: '' }; scn.recruit = undefined; } }
-  // ---- the wood behind: some of it burnt with the houses ----
-  for (let i = 0; i < 34; i++) { const tx = i * 18 + (i * 7) % 9, burnt = tx > 150 && tx < 470 && i % 3 !== 0, h = 30 + (i * 13) % 22; if (burnt) { R(tx + 3, 124 - h + 8, 2, h - 6, char); landLimb(R, tx + 4, 124 - h + 16, tx - 4, 124 - h + 6, 1, 1, char, 0, 0); landLimb(R, tx + 4, 124 - h + 22, tx + 11, 124 - h + 12, 1, 1, char, 0, 0); } else { R(tx + 3, 112, 2, 14, '#3a2a1c'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 8); R(tx + 4 - w, 124 - h + q, w * 2, 3, SE === 3 ? '#3a4a3a' : q % 2 ? '#2f5a36' : '#356a3c'); } } }
+  // ---- the wood behind: some of it burnt with the houses (none of it moves, and it is kept as a picture) ----
+  landKept(E, 'burnt|' + SE + '|' + sun + '|' + (E.snow > 0.3), 60, 68, R => { const pal = SE === 3 ? ['#2c3a30', '#3a4a3a', '#4c5c4c'] : ['#22462c', '#2f5a36', '#43804a'];
+    for (let i = 0; i < 50; i++) { const tx = i * 12 + (i * 5) % 7, h = 22 + (i * 11) % 14; for (let q = 0; q < h; q += 2) { const w = Math.max(1, Math.round((q / h) * 6)); R(tx - w, 122 - h + q, w * 2, 2, SE === 3 ? '#66746e' : '#4e6a60'); } }      // (the wood beyond, that the fire did not reach)
+    for (let i = 0; i < 34; i++) { const tx = i * 18 + (i * 7) % 9, burnt = tx > 150 && tx < 470 && i % 3 !== 0, h = 30 + (i * 13) % 22;
+      if (burnt) { R(tx + 3, 124 - h + 8, 2, h - 6, char); R(sun > 0 ? tx + 3 : tx + 4, 124 - h + 8, 1, h - 6, charL); landLimb(R, tx + 4, 124 - h + 16, tx - 4, 124 - h + 6, 1, 1, char, 0, 0); landLimb(R, tx + 4, 124 - h + 22, tx + 11, 124 - h + 12, 1, 1, char, 0, 0); if (i % 2) landLimb(R, tx + 4, 124 - h + 30, tx - 5, 124 - h + 24, 1, 1, char, 0, 0); }
+      else landPine(R, tx + 4, 125, h, pal, sun, 0, E.snow > 0.3); } });
   E.bare(() => { R(0, 122, 590, 68, ash);
-  for (let i = 0; i < 160; i++) { const ax = (i * 89 + 7) % 588, ay = 124 + (i * 37) % 40; R(ax, ay, 3 + (i % 4), 1, [ashL, ashD, '#77716a'][i % 3]); }
+  for (let i = 0; i < 160; i++) { const ax = (i * 89 + 7) % 588, ay = 124 + Math.round(wildHash(i, 7, 40) * 39); R(ax, ay, 3 + (i % 4), 1, [ashL, ashD, '#77716a'][i % 3]); }
   for (let i = 0; i < 9; i++) landBlob(R, (i * 137 + 40) % 560, 130 + (i * 23) % 30, 14 + (i % 3) * 6, 3, 'rgba(40,34,28,.22)'); });
+  landAir(E, 122, { far: 10, to: 164 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the shells of the houses ----
@@ -2725,7 +3081,7 @@ PLACE_SCENES.land_burnt = { wild: true, draw(E) {
   E.stands(164, { deep: 14 }); shell(500, 78, 18, 8); beam(506, 148, 570, 160); beam(524, 160, 560, 140);
   E.stands(164, { deep: 14 }); shell(196, 126, 8, 14);                                                                                                            // (the house he is digging in)
   // the hearth, and its chimney, still standing
-  E.stands(164); R(354, 96, 20, 68, wallL); R(354, 96, 3, 68, ash); R(370, 96, 4, 68, wallC); R(351, 93, 26, 4, wallC); R(351, 93, 26, 1, ash); R(350, 146, 28, 18, wallC); R(356, 150, 16, 14, char); for (let q = 0; q < 8; q++) R(354, 102 + q * 8, 20, 1, 'rgba(20,16,12,.3)'); R(358, 100, 8, 30, 'rgba(20,16,12,.25)'); E.stands();
+  landCast(E, 354, 164, 20, 68); E.stands(164); R(354, 96, 20, 68, wallL); R(354, 96, 3, 68, ash); R(370, 96, 4, 68, wallC); R(351, 93, 26, 4, wallC); R(351, 93, 26, 1, ash); R(350, 146, 28, 18, wallC); R(356, 150, 16, 14, char); for (let q = 0; q < 8; q++) R(354, 102 + q * 8, 20, 1, 'rgba(20,16,12,.3)'); R(358, 100, 8, 30, 'rgba(20,16,12,.25)'); E.stands();
   if (night > 0.4) landFaint(E, landAfter(night, 0.4), () => { for (let q = 0; q < 5; q++) if (Math.sin(T * 3 + q * 2.2) > 0.2) R(120 + q * 96, 156 + (q % 2) * 3, 1, 1, '#e2702a'); });                 // (embers, after dark, that ought to have been out for years)
   for (let q = 0; q < 3; q++) { const u = (T * 0.07 + q * 0.33) % 1; ctx.globalAlpha = 0.22 * (1 - u); R(100 + q * 190 + Math.sin(u * 5 + q) * 5 + u * gust * 40, 150 - u * 46, 3, 3, '#b8b4ac'); } ctx.globalAlpha = 1;
   // the well
@@ -2735,8 +3091,9 @@ PLACE_SCENES.land_burnt = { wild: true, draw(E) {
   // crows on the timbers, up when a man comes near
   if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { [[118, 134], [400, 142], [548, 138]].forEach(([cx, cy], i) => { if (nearTo(cx, 176, 46)) { { const u = (T * 0.5 + i * 0.3) % 1; R(cx + u * 50, cy - 10 - u * 40, 4, 1, char); R(cx + 1 + u * 50, cy - 11 - u * 40 + (Math.sin(T * 14) > 0 ? 1 : -1), 2, 1, char); } return; } const dn = (Math.sin(T * 1.2 + i * 2) > 0.7) ? 2 : 0; R(cx, cy - 5, 6, 4, char); R(cx + 5, cy - 7 + dn, 3, 3, char); R(cx + 8, cy - 6 + dn, 2, 1, '#5a5048'); R(cx - 2, cy - 4, 3, 1, char); }); });
   // ---- the street ----
-  E.bare(() => { R(0, 164, 590, 26, '#7a746a'); for (let x = 0; x < 590; x += 4) R(x, 163 - ((x * 7) % 2), 3, 2, ashD); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 167 + (i * 53) % 22, 3, 1, i % 3 ? ashD : ashL);
+  E.bare(() => { R(0, 164, 590, 26, '#7a746a'); landFringe(E, 164, ashD, 4); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 167 + Math.round(wildHash(i, 8, 22) * 21), 3, 1, i % 3 ? ashD : ashL);
   for (let i = 0; i < 10; i++) { const bx = (i * 173 + 50) % 560, by = 172 + (i * 29) % 14; R(bx, by, 7 + (i % 3) * 3, 2, char); R(bx, by, 3, 1, charL); } });
+  landNear(E, 164);
   E.wetOn(164);
   if (E.snow > 0.03) { ctx.globalAlpha = 0.55 * E.snow; R(0, 164, 590, 26, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- the dead, and the graves ----
@@ -2799,19 +3156,22 @@ PLACE_SCENES.land_fishers = { wild: true, draw(E) {
   const { scn, me, nearTo } = landHere(FISHERS.name);
   const fishing = f.out && night < 0.55 && !(wx.rain > 0.5), up = f.out ? (fishing ? 1 : 4) : f.carted ? 3 : 4;      // (how many are on the beach just now)
   // ---- the sea ----
-  R(0, 114, 590, 26, sea); R(0, 114, 590, 1, '#8ab8d0'); E.water(0, 115, 590, 23, { far: true }); for (let y = 117; y < 138; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
+  R(0, 114, 590, 26, sea); R(0, 114, 590, 1, '#8ab8d0'); E.water(0, 115, 590, 23, { far: true }); landGlitter(E, 115, 23); for (let y = 117; y < 138; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
   for (let i = 0; i < 34; i++) { const u = (T * (0.05 + rough * 0.05) + i * 0.19) % 1; ctx.globalAlpha = 0.7 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 117 + (i * 5) % 20, 8 + (i % 3) * 5, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
   // the boats that are out: small sails, a long way off
   if (fishing) for (let b = 0; b < (f.carted ? 1 : 3); b++) { const bx = Math.round(330 + b * 84 + (Math.sin(T * 0.05 + b * 2) * 26)), by = 121 + b * 3, bob = Math.round(Math.sin(T * 1.3 + sceneRun('gust', T, gust) * 1.2 + b * 2) * (1 + rough * 1.5)), belly = Math.round(gust * 2); R(bx - 6, by + bob, 13, 2, timD); R(bx, by - 10 + bob, 1, 10, timD); R(bx + 1, by - 9 + bob, 6, 7, '#e8e2d2'); R(bx + 1, by - 9 + bob, 6, 1, '#f8f4ea'); if (belly) { R(bx + 7, by - 8 + bob, belly, 5, '#e8e2d2'); R(bx + 6 + belly, by - 7 + bob, 1, 3, '#d2cab4'); } R(bx - 3, by - 2 + bob, 2, 2, '#8a3a2e'); R(bx - 7, by + 2 + bob, 15, 1, 'rgba(207,230,240,.5)'); }
   // the surf, and the shingle
   { const s = Math.sin(T * 0.7 + sceneRun('gust', T, gust) * 0.9) * (2 + rough * 3), sh = 3 + Math.round(rough * 2); R(0, 138 + Math.round(s), 590, sh, '#e8f0ec'); R(0, 138 + sh + Math.round(s), 590, 1, 'rgba(232,240,236,.5)'); }
-  E.bare(() => { R(0, 142, 590, 48, sand); for (let i = 0; i < 220; i++) { const px = (i * 89 + 7) % 588, py = 144 + (i * 37) % 44; R(px, py, 2 + (i % 3), 1 + (i % 5 === 0 ? 1 : 0), [sandD, sandL, '#a89878', '#8a8474'][i % 4]); }
+  E.bare(() => { R(0, 142, 590, 48, sand); for (let i = 0; i < 220; i++) { const px = (i * 89 + 7) % 588, py = 144 + Math.round(wildHash(i, 7, 44) * 43); R(px, py, 2 + (i % 3), 1 + (i % 5 === 0 ? 1 : 0), [sandD, sandL, '#a89878', '#8a8474'][i % 4]); }
   for (let i = 0; i < 12; i++) { const wxx = (i * 157 + 20) % 570; R(wxx, 144 + (i % 3), 10 + (i % 4) * 4, 1, '#4a5a3a'); } });                                                // the tide line: weed
+  E.bare(() => { for (let i = 0; i < 34; i++) { const gx = (i % 3 ? 352 : 2) + Math.round(wildHash(i, 1, 3001) * (i % 3 ? 234 : 52)), gy = 147 + Math.round(wildHash(i, 2, 3002) * 5), sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, gy - 5, 1, 6, '#8a9a5a'); R(gx + 2 + sw, gy - 7, 1, 8, '#a0aa66'); } });      // marram, along the back of the beach
+  landLea(E, 150, 190, { seed: 71, flowers: false });
+  landNear(E, 143);
   E.wet(143);
   landSnow(E, 143, 47);
   // ---- the huts ----
   // (each stands at its foot, on the back of the ground: nobody walks into the wall of it)
-  const hut = (x, w, h, lean) => { R(x - 2, 152, w + 6, 2, 'rgba(0,0,0,.2)'); E.stands(152); R(x, 152 - h, w, h, tim); R(x, 152 - h, 2, h, sun > 0 ? timL : timD); R(x + w - 2, 152 - h, 2, h, sun > 0 ? timD : timL); for (let q = 4; q < w; q += 5) R(x + q, 152 - h, 1, h, timD);
+  const hut = (x, w, h, lean) => { R(x - 2, 152, w + 6, 2, 'rgba(0,0,0,.2)'); landCast(E, x, 152, w, h + 10); E.stands(152); R(x, 152 - h, w, h, tim); R(x, 152 - h, 2, h, sun > 0 ? timL : timD); R(x + w - 2, 152 - h, 2, h, sun > 0 ? timD : timL); for (let q = 4; q < w; q += 5) R(x + q, 152 - h, 1, h, timD);
     for (let q = 0; q < 12; q++) R(x - 5 + q + lean, 152 - h - q, w + 10 - q * 2, 1, q % 2 ? thatch : thatchD); R(x - 5 + lean, 152 - h, w + 10, 2, thatchD);
     const dx = x + Math.round(w / 2) - 5; R(dx, 152 - 20, 10, 20, '#1c1310'); R(dx - 2, 152 - 23, 14, 3, timD); R(dx - 2, 152 - 23, 14, 1, '#8a8474'); if (night > 0.45) { ctx.globalAlpha = 0.6; R(dx + 1, 152 - 18, 8, 18, '#f0c060'); ctx.globalAlpha = 1; E.glow(dx + 5, 143, 14); } };
   hut(64, 46, 26, 0); hut(124, 52, 30, 1); hut(190, 44, 24, -1);
@@ -2906,14 +3266,15 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
   const bones = !f.carted || loading, kept = loading ? 1 - loadU / 12 : 1;                                             // (how much of it is still in the sand)
   const jawHome = (f.back || f.cast) && liftU > 8.4, pollio = f.open || lifting || loading || castU < 13.5, cart = f.open || lifting || loading || castU < 13.5, jawOnCart = cart && !jawHome && !(lifting && liftU > 4);
   // ---- the sea, and the strand ----
-  R(0, 114, 590, 22, sea); R(0, 114, 590, 1, '#8ab8d0'); E.water(0, 115, 590, 19, { far: true }); for (let y = 117; y < 134; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
+  R(0, 114, 590, 22, sea); R(0, 114, 590, 1, '#8ab8d0'); E.water(0, 115, 590, 19, { far: true }); landGlitter(E, 115, 19); for (let y = 117; y < 134; y += 4) R(0, y, 590, 1, 'rgba(111,156,184,.5)');
   for (let i = 0; i < 30; i++) { const u = (T * (0.05 + rough * 0.05) + i * 0.19) % 1; ctx.globalAlpha = 0.7 * Math.sin(u * Math.PI); R((i * 97 + 11) % 580, 117 + (i * 5) % 16, 8 + (i % 3) * 5, 1, '#cfe6f0'); } ctx.globalAlpha = 1;
   { const s = Math.sin(T * 0.7) * 2; R(0, 134 + Math.round(s), 590, 3, '#e8f0ec'); R(0, 137 + Math.round(s), 590, 1, 'rgba(232,240,236,.5)'); }
-  E.bare(() => { R(0, 138, 590, 52, sand); for (let i = 0; i < 180; i++) R((i * 89 + 7) % 588, 140 + (i * 37) % 48, 3 + (i % 3), 1, i % 2 ? sandD : sandL);
+  E.bare(() => { R(0, 138, 590, 52, sand); for (let i = 0; i < 180; i++) R((i * 89 + 7) % 588, 140 + Math.round(wildHash(i, 7, 48) * 47), 3 + (i % 3), 1, i % 2 ? sandD : sandL);
   for (let i = 0; i < 12; i++) { const wxx = (i * 157 + 20) % 570; R(wxx, 140 + (i % 3), 10 + (i % 4) * 4, 1, '#4a5a3a'); } });
   for (let i = 0; i < 9; i++) { const gx = (i * 173 + 12) % 580; if (gx > 130 && gx < 500) continue; const sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); E.stands(152, { open: true }); R(gx, 146, 1, 6, '#8a9a5a'); R(gx + 2 + sw, 143, 1, 9, '#a0aa66'); } E.stands();      // (sea-grass: he walks through it, and is behind the tuft he has passed)
   // the hollow it lies in, or lay in
   landBlob(R, 320, 162, 180, 5, 'rgba(120,104,70,.35)'); if (f.carted && !loading) { landBlob(R, 320, 161, 150, 3, 'rgba(90,76,50,.35)'); for (let q = 0; q < 3; q++) for (const wy of [158 + q * 2, 163 + q * 2]) for (let x = 480; x < 590; x += 6) R(x, wy - q * 3, 4, 1, 'rgba(90,76,50,.4)'); }      // (and the tracks of the carts)
+  landLea(E, 144, 164, { seed: 91, flowers: false });
   E.wet(139);
   landSnow(E, 139, 51);
   // ---- the bones ----
@@ -2939,8 +3300,9 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
   if (bones && night < 0.6 && !lifting && !loading && !taking) landFaint(E, landBy(night, 0.6), () => { [[180, 124], [300, spineY(300)], [404, spineY(404)]].forEach(([gx, gy], i) => { if (nearTo(gx, 176, 50)) return; R(gx, gy - 4, 6, 3, '#f4f4f0'); R(gx - 2, gy - 3, 3, 1, '#b8bcc0'); R(gx + 5, gy - 6, 3, 3, '#f4f4f0'); R(gx + 8, gy - 5 + ((Math.sin(T * 0.8 + i * 2) > 0.8) ? 2 : 0), 2, 1, '#e3b04a'); }); });
   if (night < 0.7) landFaint(E, landBy(night, 0.7), () => { for (let c = 0; c < 2; c++) { const u = (T * 0.05 + c * 0.5) % 1, cx = Math.round(c ? 120 + u * 80 : 540 - u * 60), cy = 164 + c * 2; R(cx, cy, 4, 2, '#c8642a'); R(cx - 1, cy + 2, 1, 1, '#8a4420'); R(cx + 4, cy + 2, 1, 1, '#8a4420'); R(cx - 1 + (Math.sin(T * 9) > 0 ? 0 : 5), cy - 1, 1, 1, '#c8642a'); } });
   // ---- the hard sand ----
-  E.bare(() => { R(0, 164, 590, 26, '#cfc096'); for (let x = 0; x < 590; x += 5) R(x, 163 - ((x * 7) % 2), 4, 2, sandD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 167 + (i * 53) % 22, 3, 1, i % 3 ? sandD : sandL); });
+  E.bare(() => { R(0, 164, 590, 26, '#cfc096'); landFringe(E, 164, sandD, 5); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 167 + Math.round(wildHash(i, 8, 22) * 21), 3, 1, i % 3 ? sandD : sandL); });
   if (f.cast && castU > 9) { E.bare(() => { landBlob(R, 440, 172, 14, 3, '#f4f4f0'); R(430, 170, 12, 1, '#ffffff'); }); E.stands(172); R(456, 166, 8, 6, tim); R(456, 166, 8, 1, '#f4f4f0'); E.stands(); }      // (white mud, and the tub it was mixed in)
+  landNear(E, 164);
   E.wetOn(164);
   if (E.snow > 0.03) { landSnow(E, 150, 40); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -3022,15 +3384,18 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
   const openGate = f.left && night > 0.3, potOn = f.used;
   // ---- the hill ----
   R(0, 122, 590, 68, turf);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.012 + 2) * 5 + Math.sin(x * 0.05) * 1.5); R(x, 122 + h - 6, 4, 9, turfL); R(x, 122 + h - 6, 4, 1, shade(turf, 1.25)); }
-  for (let i = 0; i < 44; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + (i * 29) % 28, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, turfD); R(gx + 2 + sw, gy - 5, 1, 6, turfL); }
+  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.012 + 2) * 5 + Math.sin(x * 0.05) * 1.5); landRise(E, x, 122 + h - 6, 9, turfL, shade(turf, 1.25)); }
+  for (let i = 0; i < 44; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, turfD); R(gx + 2 + sw, gy - 5, 1, 6, turfL); }
   for (const [rx, ry] of [[150, 138], [510, 142], [560, 134], [20, 140]]) { landBlob(R, rx, ry, 7, 3, stoneD); R(rx - 5, ry - 3, 8, 1, stoneL); }
   // sheep out on it, a long way up
   for (let q = 0; q < 5; q++) { const sx = 190 + q * 74 + (q * 37) % 30, sy = 126 + (q * 7) % 8; R(sx, sy, 5, 3, '#ece6d6'); R(sx + (q % 2 ? 5 : -2), sy + 1, 2, 2, '#3a3228'); }
+  E.bare(() => { landWall(R, [[0, 136], [70, 131], [150, 133], [236, 129]], stoneD); landWall(R, [[150, 133], [168, 146]], stoneD); landWall(R, [[486, 130], [540, 133], [590, 128]], stoneD); });      // the walls of the old fields, going over the hill
+  landLea(E, 128, 165, { seed: 21 });
+  landAir(E, 122, { to: 165 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the bothy ----
-  R(36, 160, 80, 2, 'rgba(0,0,0,.2)'); E.stands(160, { deep: 12 }); R(40, 128, 70, 32, stone); R(40, 128, 3, 32, sun > 0 ? stoneL : stoneD); R(106, 128, 4, 32, sun > 0 ? stoneD : stoneL);
+  R(36, 160, 80, 2, 'rgba(0,0,0,.2)'); landCast(E, 40, 160, 70, 40); E.stands(160, { deep: 12 }); R(40, 128, 70, 32, stone); R(40, 128, 3, 32, sun > 0 ? stoneL : stoneD); R(106, 128, 4, 32, sun > 0 ? stoneD : stoneL);
   for (let r = 0; r < 5; r++) { R(40, 134 + r * 6, 70, 1, 'rgba(60,56,48,.3)'); for (let q = 0; q < 6; q++) R(46 + q * 12 + (r % 2) * 6, 128 + r * 6, 1, 6, 'rgba(60,56,48,.25)'); }
   for (let q = 0; q < 12; q++) R(34 + q * 2, 128 - q, 82 - q * 4, 1, q % 2 ? (SE === 3 ? '#6a7052' : '#6f9a48') : (SE === 3 ? '#5a6044' : '#5a8a3a')); R(34, 128, 82, 2, '#5a4a3a');
   R(66, 138, 14, 22, '#2a1c14'); R(64, 136, 18, 2, wood); if (night > 0.45) { ctx.globalAlpha = 0.6; R(68, 140, 10, 20, '#f0c060'); ctx.globalAlpha = 1; E.glow(73, 150, 14); } R(86, 130, 1, 14, woodL); R(86, 129, 4, 1, woodL); R(89, 130, 1, 2, woodL);      // its door, and old Mato's crook over it
@@ -3044,13 +3409,15 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
   for (let q = 0; q < inFold; q++) { const sx = FX0 + 22 + (q * 53) % (FX1 - FX0 - 60), sy = 152 + (q * 7) % 9; landSheep(R, sx, sy, q % 2 ? 1 : -1, T, q, false); }
   const wallAt = x => 156 + Math.round(Math.sin((x - FX0) / (FX1 - FX0) * Math.PI) * 4);
   for (let x = FX0; x < FX1; x += 7) { if (x > 440 && x < 466) continue; const wy = wallAt(x), jag = (x * 5) % 3; R(x, wy - jag, 7, 10 + jag, (x * 7) % 3 ? stone : stoneD); R(x, wy - jag, 7, 1, stoneL); R(x + 6, wy - jag + 1, 1, 9 + jag, 'rgba(40,36,30,.3)'); R(x, wy + 5, 7, 1, 'rgba(40,36,30,.2)'); } R(FX0 - 2, 166, FX1 - FX0 + 4, 2, 'rgba(0,0,0,.2)');
+  E.bare(() => landCast(E, FX0, 166, FX1 - FX0, 11, 0.8));
   // the gate: a hurdle, shut; or stood open for him at night, with a bowl by it
   { const gy = wallAt(452); if (openGate) { R(466, gy - 2, 3, 12, woodL); for (let q = 0; q < 3; q++) R(468, gy + q * 4, 14, 1, wood); R(480, gy - 2, 1, 12, wood); R(446, 164, 7, 3, '#b8703c'); R(446, 164, 7, 1, '#d08a50'); }
     else { R(440, gy - 2, 2, 12, wood); R(464, gy - 2, 2, 12, wood); for (let q = 0; q < 3; q++) R(440, gy + q * 4, 26, 1, woodL); for (let q = 0; q < 4; q++) R(444 + q * 6, gy, 1, 10, wood); if (f.left) { R(446, 164, 7, 3, '#b8703c'); R(446, 164, 7, 1, '#d08a50'); } } }
   E.stands();
   // ---- the cropped turf ----
-  R(0, 165, 590, 25, turf); for (let x = 0; x < 590; x += 4) R(x, 164 - ((x * 7) % 2), 3, 2, turfD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 168 + (i * 53) % 21, 3, 1, i % 3 ? turfD : turfL);
+  R(0, 165, 590, 25, turf); landFringe(E, 165, turfD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 168 + Math.round(wildHash(i, 8, 21) * 20), 3, 1, i % 3 ? turfD : turfL);
   for (let i = 0; i < 14; i++) R((i * 131 + 40) % 580, 170 + (i * 23) % 16, 2, 1, '#3a3228');                                                                     // (what sheep leave)
+  landNear(E, 165);
   E.wetOn(165);
   if (E.snow > 0.03) { landSnow(E, 165, 25); ctx.globalAlpha = 0.72 * E.snow; R(34, 118, 82, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -3119,18 +3486,16 @@ PLACE_SCENES.land_wolf = { wild: true, draw(E) {
   const awayU = scn && scn.awayT !== undefined ? T - scn.awayT : 99, meatU = scn && scn.meatT !== undefined ? T - scn.meatT : 99, dusk = night > 0.25, lit = night > 0.45;
   const onGrave = f.open || f.left || (f.dog && dusk && awayU >= 99), meat = f.used && !(f.left && meatU > 7);
   const GX = 446;      // (the middle of the grave)
-  // ---- Greywood behind it ----
-  for (let i = 0; i < 40; i++) { const tx = i * 15 + (i * 7) % 9, h = 34 + (i * 13) % 26, c1 = SE === 3 ? '#3a4a3a' : '#2f5a36', c2 = SE === 3 ? '#445444' : '#356a3c'; R(tx + 3, 112, 2, 14, '#3a2a1c'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 9), sw = Math.round(Math.sin(T * 1.1 + i) * gust * 2 * (1 - q / h)); R(tx + 4 - w + sw, 126 - h + q, w * 2, 3, q % 2 ? c1 : c2); } }
-  R(0, 124, 590, 66, grass);
-  for (let x = 0; x < 590; x += 4) R(x, 123 - ((x * 7) % 3), 4, 3, grassD);
-  for (let i = 0; i < 50; i++) { const gx = (i * 197 + 5) % 586, gy = 132 + (i * 29) % 30, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
-  for (let i = 0; i < 9; i++) { const fx = (i * 151 + 40) % 570, fy = 140 + (i * 17) % 18; if (fx > 220 && fx < 500) continue; for (let q = -2; q <= 2; q++) R(fx + q * 2, fy - 5 + Math.abs(q) * 2, 2, 5 - Math.abs(q), SE === 3 ? '#8a6a3a' : '#4a7a3a'); }      // bracken
-  R(206, 160, 240, 8, 'rgba(110,110,90,.35)');                                                                                                                   // the ground worn pale about it
+  // ---- Greywood behind it, and the glade ----
+  landGreywood(E, { h: 34, key: 'wolf' });
+  landGlade(E, grass, { clear: [220, 500] });
+  landBlob(R, 326, 164, 126, 7, 'rgba(110,110,90,.35)');                                                                                                                   // the ground worn pale about it
+  landAir(E, 124, { far: 0 });
   E.wet(124);
   landSnow(E, 124, 66);
   // ---- the stone: drawn as it is on the map, a hand to the span ----
   const K = 5, X0 = 246, Y0 = 114, M = (mx, my, mw, mh, c) => R(X0 + mx * K, Y0 + my * K, mw * K, mh * K, c);
-  R(X0 - 2 * K, 162, 34 * K, 4, 'rgba(0,0,0,.22)');
+  R(X0 - 2 * K, 162, 34 * K, 4, 'rgba(0,0,0,.22)'); landCast(E, X0 + 3 * K, 164, 26 * K, 74);
   // the far half of the ring of small stones set round it
   for (let an = Math.PI; an < Math.PI * 2; an += 0.28) { const sx = Math.round(X0 + 13 * K + Math.cos(an) * 122), sy = Math.round(160 + Math.sin(an) * 9); E.stands(sy + 5, { open: true }); R(sx, sy, 7, 5, st); R(sx, sy, 7, 1, stL); R(sx + 5, sy + 1, 2, 4, stD); }      // (each small enough to be stepped over)
   // the body of the beast behind its head: back, haunch and tail
@@ -3170,7 +3535,7 @@ PLACE_SCENES.land_wolf = { wild: true, draw(E) {
   if (SE === 1 || SE === 0) for (let q = 0; q < 5; q++) { R(GX - 16 + q * 8, 159 - (q % 2), 1, 3, '#5a8a46'); R(GX - 17 + q * 8, 157 - (q % 2), 3, 2, q % 2 ? '#f4f0e0' : '#e8c040'); }
   E.stands();
   // ---- the trodden grass at the foot ----
-  R(0, 166, 590, 24, grass); for (let x = 0; x < 590; x += 4) R(x, 165 - ((x * 7) % 2), 3, 2, grassD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3, 1, i % 3 ? grassD : grassL);
+  R(0, 166, 590, 24, grass); landFringe(E, 166, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3, 1, i % 3 ? grassD : grassL);
   E.bare(() => landBlob(R, 320, 177, 150, 7, shade(grass, 0.92)));
   // the near half of the ring of small stones
   E.bare(() => { for (let an = 0.1; an < Math.PI; an += 0.28) { const sx = Math.round(X0 + 13 * K + Math.cos(an) * 122), sy = Math.round(162 + Math.sin(an) * 9); R(sx, sy, 7, 5, st); R(sx, sy, 7, 1, stL); R(sx + 5, sy + 1, 2, 4, stD); R(sx, sy + 5, 8, 1, 'rgba(0,0,0,.2)'); } });      // (set low in the trodden grass, and stepped over: the dog's head lies over the one at the corner of the grave)
@@ -3228,16 +3593,18 @@ LAND_SCENES[KILN.name] = { key: 'land_kiln', facts: kilnFacts,
     return out;
   } };
 PLACE_SCENES.land_kiln = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = kilnFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = kilnFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const turf = ['#a9a070', '#b0a468', '#a8965e', '#989070'][SE], turfL = '#c3ba8c', K1 = '#b8ab94', K2 = '#a39a84', K3 = '#8f8676', KL = '#d8cdb6', KD = '#6d6658', lime = '#f0ece0', white = '#ffffff', dust = '#ddd5bd', wood = '#6b4f2c', woodL = '#8a6a3a';
   const { scn, me, nearTo } = landHere(KILN.name);
   const fire = f.out ? 0 : f.open ? 0.4 : 1, fl = Math.sin(T * 9) > 0 ? 1 : 0, lit = night > 0.4;
   // ---- the Quarry Hills ----
   R(0, 122, 590, 68, turf);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.013 + 0.5) * 7 + Math.sin(x * 0.05) * 2); R(x, 122 + h - 8, 4, 11, turfL); R(x, 122 + h - 8, 4, 1, shade(turfL, 1.1)); }
+  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.013 + 0.5) * 7 + Math.sin(x * 0.05) * 2); landRise(E, x, 122 + h - 8, 11, turfL, shade(turfL, 1.1)); }
   for (let q = 0; q < 14; q++) { const bx = (q * 167 + 30) % 570, by = 126 + (q * 19) % 26; if (bx > 130 && bx < 430) continue; R(bx, by, 6, 3, q % 2 ? '#d2cbb6' : '#b3ac98'); R(bx, by, 4, 1, '#e8e4d8'); }      // rock breaking through the turf
   for (const [bx, by] of [[60, 132], [520, 128], [470, 136], [110, 138]]) { landBlob(R, bx, by, 7, 4, '#627a3e'); R(bx - 4, by - 4, 6, 1, '#86a05a'); }
   landBlob(R, 300, 164, 190, 7, 'rgba(240,236,224,.45)');                                                                                                       // lime dust on everything
+  landLea(E, 130, 166, { seed: 61, flowers: false });
+  landAir(E, 122, { to: 166 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the ramp it is charged from, and a plank from the top of it to the throat ----
@@ -3247,9 +3614,9 @@ PLACE_SCENES.land_kiln = { wild: true, draw(E) {
   // ---- the kiln ----
   const X0 = 258, X1 = 342;
   E.stands(166, { deep: 14 });
-  R(X0 - 4, 164, X1 - X0 + 12, 3, 'rgba(0,0,0,.22)');
-  R(X0, 98, X1 - X0, 68, K1); R(X0, 98, 5, 68, KL); R(X1 - 10, 98, 10, 68, 'rgba(40,30,20,.16)'); R(X0, 98, X1 - X0, 2, KL);                                          // the drum of it
-  R(X0 + 10, 78, X1 - X0 - 20, 20, K2); R(X0 + 10, 78, 4, 20, K1); R(X1 - 18, 78, 8, 20, 'rgba(40,30,20,.14)');                                                       // its shoulder
+  R(X0 - 4, 164, X1 - X0 + 12, 3, 'rgba(0,0,0,.22)'); landCast(E, X0, 166, X1 - X0, 100);
+  R(X0, 98, X1 - X0, 68, K1); R(sun > 0 ? X0 : X1 - 5, 98, 5, 68, KL); R(sun > 0 ? X1 - 10 : X0, 98, 10, 68, 'rgba(40,30,20,.16)'); R(X0, 98, X1 - X0, 2, KL);                                          // the drum of it
+  R(X0 + 10, 78, X1 - X0 - 20, 20, K2); R(sun > 0 ? X0 + 10 : X1 - 14, 78, 4, 20, K1); R(sun > 0 ? X1 - 18 : X0 + 10, 78, 8, 20, 'rgba(40,30,20,.14)');                                                       // its shoulder
   R(X0 + 20, 62, X1 - X0 - 40, 16, K3); R(X0 + 20, 62, 3, 16, K2); R(X0 + 18, 60, X1 - X0 - 36, 3, KD); R(X0 + 24, 62, X1 - X0 - 48, 3, '#2a1c14');                      // the throat, and the black of it
   for (let c = 0; c < 8; c++) { const cy = 104 + c * 8; R(X0, cy, X1 - X0, 1, K2); for (let q = 0; q < 5; q++) R(X0 + 8 + q * 16 + (c % 2) * 8, cy - 7, 1, 7, K2); } for (let c = 0; c < 2; c++) R(X0 + 10, 84 + c * 7, X1 - X0 - 20, 1, K3);      // its courses
   R(X0 - 1, 126, X1 - X0 + 2, 4, '#5a5a5a'); R(X0 - 1, 126, X1 - X0 + 2, 1, '#7a7a7a'); for (let q = 0; q < 6; q++) R(X0 + 6 + q * 14, 127, 2, 2, '#3a3a3a');           // the iron band round its belly
@@ -3274,8 +3641,9 @@ PLACE_SCENES.land_kiln = { wild: true, draw(E) {
   // a goat
   if (night < 0.6) landFaint(E, landBy(night, 0.6), () => { E.at(f.open ? 166 : 160, () => { const gx = f.open ? 474 : 520, gy = f.open ? 166 : 160, dn = (Math.sin(T * 0.8) > 0) ? 1 : 0; R(gx - 6, gy - 9, 12, 6, '#d8d0bc'); R(gx - 5, gy - 3, 2, 3, '#8a8474'); R(gx + 3, gy - 3, 2, 3, '#8a8474'); R(gx + 5, gy - 12 + dn * 5, 4, 4, '#d8d0bc'); R(gx + 6, gy - 14 + dn * 5, 1, 2, '#5a5048'); R(gx + 8, gy - 9 + dn * 5, 1, 2, '#d8d0bc'); R(gx - 7, gy - 10, 2, 2, '#d8d0bc'); }); });
   // ---- the white ground ----
-  R(0, 166, 590, 24, dust); for (let x = 0; x < 590; x += 5) R(x, 165 - ((x * 7) % 2), 4, 2, '#cfc7ae'); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3, 1, i % 3 ? '#cfc7ae' : lime);
+  R(0, 166, 590, 24, dust); landFringe(E, 166, '#cfc7ae', 5); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3, 1, i % 3 ? '#cfc7ae' : lime);
   for (const ry of [176, 184]) R(0, ry, 250, 1, 'rgba(120,110,80,.2)');                                                                                           // the ruts of the stone carts
+  landNear(E, 166);
   E.wetOn(166);
   if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -3348,7 +3716,8 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
   const breakU = scn && scn.breakT !== undefined ? T - scn.breakT : 99, working = !f.idle && night < 0.5 && !(wx.rain > 0.5);
   // ---- the hill it was cut from, standing behind and to either side ----
   R(0, 122, 590, 68, TURF[0]);
-  for (let i = 0; i < 110; i++) { const fr = (i + 1) / 110, hw = Math.round(270 * Math.pow(fr, 0.42) + (v(i, 3) - 0.5) * 6), cx = 300 + Math.round((v(i >> 2, 4) - 0.5) * 4), lw = Math.round(hw * 0.75); R(cx - hw, 26 + i, hw + lw, 1, i < 4 ? TURF[1] : TURF[0]); R(cx + lw, 26 + i, hw - lw, 1, TURF[2]); if (i % 3 === 1) R(cx - hw + Math.floor(v(i, 5) * hw * 1.5), 26 + i, 6 + Math.floor(v(i, 6) * 12), 1, v(i, 7) > 0.5 ? TURF[1] : TURF[2]); }
+  const HILL = TURF.map(c => landWhite(E, c));      // (the hill under the snow that lies: down to the row the ground's own snow is laid from)
+  for (let i = 0; i < 110; i++) { const fr = (i + 1) / 110, hw = Math.round(270 * Math.pow(fr, 0.42) + (v(i, 3) - 0.5) * 6), cx = 300 + Math.round((v(i >> 2, 4) - 0.5) * 4), lw = Math.round(hw * 0.75), C = 26 + i < 122 ? HILL : TURF; R(cx - hw, 26 + i, hw + lw, 1, i < 4 ? C[1] : C[0]); R(cx + lw, 26 + i, hw - lw, 1, C[2]); if (i % 3 === 1) R(cx - hw + Math.floor(v(i, 5) * hw * 1.5), 26 + i, 6 + Math.floor(v(i, 6) * 12), 1, v(i, 7) > 0.5 ? C[1] : C[2]); }
   for (let q = 0; q < 12; q++) { const bx = 40 + Math.floor(v(q, 40) * 510), by = 60 + Math.floor(v(q, 41) * 60); if (bx > 100 && bx < 500) continue; R(bx, by, 8, 4, q % 2 ? '#d2cbb6' : '#b3ac98'); R(bx, by, 6, 1, '#e8e4d8'); }
   E.wet(122);
   landSnow(E, 122, 68);
@@ -3401,8 +3770,9 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
     const cx = 352, cy = 40, a0 = working ? T * 1.6 : 0.4; landBlob(R, cx, cy, 13, 13, woodD); landBlob(R, cx, cy, 10, 10, '#2a1c14'); for (let q = 0; q < 6; q++) { const a = a0 + q * Math.PI / 3; landLimb(R, cx, cy, Math.round(cx + Math.cos(a) * 12), Math.round(cy + Math.sin(a) * 12), 1, 1, woodL, 0, 0); } R(336, 52, 34, 2, woodD);
     if (working) { const st = (Math.sin(T * 6) > 0) ? 1 : 0; R(349, 42 + st, 5, 8, '#7a6a4a'); R(350, 38 + st, 4, 4, '#d9a57c'); R(350, 37 + st, 4, 1, '#2a1c14'); } }
   // ---- the front of the floor ----
-  R(0, 166, 590, 24, '#ddd5bd'); for (let x = 0; x < 590; x += 5) R(x, 165 - ((x * 7) % 2), 4, 2, '#cfc7ae'); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3, 1, i % 3 ? '#cfc7ae' : W0);
+  R(0, 166, 590, 24, '#ddd5bd'); landFringe(E, 166, '#cfc7ae', 5); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3, 1, i % 3 ? '#cfc7ae' : W0);
   for (const ry of [175, 183]) R(0, ry, 330, 1, W3);
+  landNear(E, 166);
   E.wetOn(166);
   if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; R(108, 44, 380, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -3474,10 +3844,13 @@ PLACE_SCENES.land_press = { wild: true, draw(E) {
   const work = night < 0.5 && SE !== 3, home = !(f.supper && night > 0.3), bees = night < 0.55 && SE !== 3 && !(wx.rain > 0.3);
   // ---- the vines it serves, behind: row on row ----
   R(0, 122, 590, 68, grass);
-  for (let r = 0; r < 4; r++) { const ry = 126 + r * 8, k = 1 + r * 0.25; R(0, ry + 5, 590, 1, 'rgba(60,50,20,.22)'); for (let x = -6 + r * 5; x < 590; x += Math.round(15 * k)) { if (r > 1 && x > 226 && x < 372) continue; R(x, ry - 4, 1, 9, wood); R(x - 4, ry - 6, 9, 5, leaf); R(x - 4, ry - 6, 9, 1, shade(leaf, 1.25)); if (SE === 1 || SE === 2) { R(x - 2, ry - 2, 2, 3, '#6a3a7a'); R(x + 2, ry - 3, 2, 3, '#5a2a6a'); } } }
+  const snowy = E.snow > 0.03, vines = () => { for (let r = 0; r < 4; r++) { const ry = 126 + r * 8, k = 1 + r * 0.25; R(0, ry + 5, 590, 1, 'rgba(60,50,20,.22)'); for (let x = -6 + r * 5; x < 590; x += Math.round(15 * k)) { if (r > 1 && x > 226 && x < 372) continue; R(x, ry - 4, 1, 9, wood); R(x - 4, ry - 6, 9, 5, leaf); R(x - 4, ry - 6, 9, 1, snowy ? '#eef3f9' : shade(leaf, 1.25)); if (SE === 1 || SE === 2) { R(x - 2, ry - 2, 2, 3, '#6a3a7a'); R(x + 2, ry - 3, 2, 3, '#5a2a6a'); } } } };
+  if (!snowy) vines();      // (when snow lies they are painted after it, standing out of it, each with snow along its top: or the snow would lie over them as over the ground)
   landBlob(R, 300, 166, 130, 5, 'rgba(120,60,90,.2)');                                                                                                        // the ground stained with it
+  landAir(E, 122, { to: 166 });
   E.wet(122);
   landSnow(E, 122, 68);
+  if (snowy) vines();
   // ---- baskets of grapes waiting ----
   for (const [bx, full] of [[176, 1], [200, 1], [222, 0]]) { E.stands(165); R(bx, 152, 18, 13, '#a8834a'); R(bx, 152, 18, 2, '#c9a763'); for (let q = 0; q < 4; q++) R(bx + 2 + q * 4, 154, 1, 11, '#8a6a34'); R(bx, 158, 18, 1, '#8a6a34'); if (full && work) { landBlob(R, bx + 9, 150, 8, 3, '#5a2a4a'); for (let q = 0; q < 5; q++) R(bx + 3 + q * 3, 148 + (q % 2), 2, 2, '#7a3a6a'); } R(bx - 1, 165, 21, 1, 'rgba(0,0,0,.2)'); }
   // ---- the vat, and the press over it ----
@@ -3501,8 +3874,9 @@ PLACE_SCENES.land_press = { wild: true, draw(E) {
   // ---- the bees ----
   if (bees) landFaint(E, landBy(night, 0.55), () => { { landBees(R, T, 300, 130, 56, 12, f.open ? 34 : 14); landBees(R, T, 366, 152, 12, 8, f.open ? 8 : 3); if (f.open) for (let q = 0; q < 9; q++) R(VX + 10 + q * 10 + (q % 2) * 3, 139, 1, 1, '#e8c040'); } });
   // ---- the pressing floor ----
-  R(0, 166, 590, 24, '#b8a47a'); for (let x = 0; x < 590; x += 5) R(x, 165 - ((x * 7) % 2), 4, 2, '#9c8a62'); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3, 1, i % 3 ? '#9c8a62' : '#cdb98e');
+  R(0, 166, 590, 24, '#b8a47a'); landFringe(E, 166, '#9c8a62', 5); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3, 1, i % 3 ? '#9c8a62' : '#cdb98e');
   for (let i = 0; i < 16; i++) R(230 + (i * 37) % 150, 168 + (i * 13) % 14, 4 + (i % 3) * 2, 1, i % 2 ? must : '#5a2a4a');                                             // (and what has been spilt on it)
+  landNear(E, 166);
   E.wetOn(166);
   if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; R(228, 70, 146, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -3569,21 +3943,27 @@ LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
     return out;
   } };
 PLACE_SCENES.land_bees = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = beeFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = beeFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const grass = ['#8ab050', '#92a84a', '#96924a', '#80845c'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), straw = '#d9b060', strawL = '#e6c478', strawD = '#b89040', wood = '#7a5a34', woodL = '#a8834a', woodD = '#5e4426', FL = ['#b9a0e0', '#f2e6a0', '#e8a0c0', '#f4f4f0', '#9a7ad0'];
   const { scn, me, nearTo } = landHere(BEEGARDEN.name);
   const bloom = SE !== 3, bees = night < 0.55 && bloom && !(wx.rain > 0.3), evening = f.supper && night > 0.3 && night < 0.9;
   // ---- the meadow, gone to flowers ----
   R(0, 122, 590, 68, grass);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.015) * 3); R(x, 122 + h - 3, 4, 5, grassL); }
-  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + (i * 29) % 34, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.015) * 3); landRise(E, x, 122 + h - 3, 5, grassL, grassL); }
+  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + Math.round(wildHash(i, 9, 34) * 33), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
   if (bloom) for (let i = 0; i < 230; i++) { const fx = Math.round(wildHash(i, 1, 3901) * 586), fy = 126 + Math.round(wildHash(i, 2, 3902) * 40), sw = Math.round(Math.sin(T * 1.4 + i) * gust * 2); R(fx + sw, fy, 2, 2, FL[i % 5]); if (i % 3 === 0) R(fx + sw, fy + 2, 1, 2, '#5a8a46'); }
+  landLea(E, 130, 168, { seed: 41, flowers: false });
+  landAir(E, 122, { to: 168 });
   E.wet(122);
   landSnow(E, 122, 68);
+  // apple trees beyond the fence: in blossom, in leaf, in fruit, and bare
+  { const ap = SE === 2 ? ['#5a5a2a', '#7a7a36', '#9a9648'] : ['#35602f', '#4a8040', '#6aa058'], sw = Math.sin(T * 0.8) * (0.4 + gust * 2.5);
+    for (const [ax, ay, ah] of [[452, 128, 40], [520, 127, 46], [572, 129, 38]]) { landTree(R, ax, ay, ah, ap, sun, sw, { trunk: 0.36, wide: 0.44, round: 0.62, bare: SE === 3, bark: '#5a4630' });
+      if (SE === 0 || SE === 2) for (let i = 0; i < 16; i++) R(ax - Math.round(ah * 0.4) + Math.round(wildHash(i, ax, 3903) * ah * 0.8), ay - ah + 4 + Math.round(wildHash(i, ax, 3904) * ah * 0.46), SE === 0 ? 2 : 1, SE === 0 ? 1 : 2, SE === 0 ? (i % 3 ? '#f8eef0' : '#f0c0cc') : '#c8342a'); } }
   // a wattle fence against the wind
   for (let x = 150; x < 590; x += 8) R(x, 126, 2, 14, '#8a6a3a'); for (let r = 0; r < 4; r++) for (let x = 150; x < 590; x += 16) { R(x + (r % 2) * 8, 128 + r * 3, 9, 1, r % 2 ? '#94703f' : woodL); }
   // ---- the keeper's hut ----
-  R(68, 160, 72, 2, 'rgba(0,0,0,.2)'); E.stands(160, { deep: 8 }); R(72, 122, 62, 38, '#cdbd94'); R(72, 122, 5, 38, '#e0d2ac'); R(126, 122, 8, 38, 'rgba(60,40,20,.14)');
+  R(68, 160, 72, 2, 'rgba(0,0,0,.2)'); landCast(E, 72, 160, 62, 46); E.stands(160, { deep: 8 }); R(72, 122, 62, 38, '#cdbd94'); R(sun > 0 ? 72 : 129, 122, 5, 38, '#e0d2ac'); R(sun > 0 ? 126 : 72, 122, 8, 38, 'rgba(60,40,20,.14)');
   for (let q = 0; q < 16; q++) R(64 + q, 122 - q, 78 - q * 2, 1, q % 2 ? '#9a7a42' : '#b8964e'); R(64, 122, 78, 2, '#7a5a2a');
   R(94, 136, 14, 24, '#3a2416'); R(92, 134, 18, 2, wood); if (night > 0.45) { ctx.globalAlpha = 0.6; R(96, 138, 10, 22, '#f0c060'); ctx.globalAlpha = 1; E.glow(101, 149, 14); E.glow(120, 138, 9); } R(116, 134, 9, 8, night > 0.45 ? '#f0c060' : '#3a3228');
   for (let q = 0; q < 4; q++) { R(76 + q * 4, 150 - (q % 2) * 2, 4, 10 + (q % 2) * 2, '#b8703c'); R(76 + q * 4, 150 - (q % 2) * 2, 4, 1, '#d08a54'); } E.stands();                     // jars along the wall
@@ -3591,6 +3971,7 @@ PLACE_SCENES.land_bees = { wild: true, draw(E) {
   if (evening) { E.stands(167, { deep: 6 }); R(150, 156, 34, 3, wood); R(150, 156, 34, 1, woodL); R(153, 159, 2, 8, woodD); R(179, 159, 2, 8, woodD); R(156, 152, 5, 4, '#b8703c'); R(164, 153, 3, 3, '#c9a05a'); R(170, 153, 3, 3, '#c9a05a'); R(176, 150, 4, 6, '#b8703c'); E.fire(167, 150, 10); R(166, 150, 2, 4, '#f0c060'); E.stands(); }
   // ---- the bench, and the five skeps on it ----
   const BX = 250, BW = 172;
+  landCast(E, BX, 166, BW, 30, 0.8);
   E.stands(166, { deep: 14 });      // (the bench is as far back as the ground goes: there is no going behind the skeps, nor under them)
   R(BX - 2, 165, BW + 6, 2, 'rgba(0,0,0,.2)'); R(BX, 152, BW, 4, wood); R(BX, 152, BW, 1, woodL); for (const px of [6, 82, 160]) { R(BX + px, 156, 5, 10, woodD); R(BX + px, 156, 1, 10, wood); }
   for (let q = 0; q < 5; q++) { const hx = BX + 6 + q * 34, w = 26; for (let r = 0; r < 6; r++) { const rw = w - (r > 3 ? (r - 3) * 6 : 0), ry = 148 - r * 4; R(hx + (w - rw) / 2, ry, rw, 4, r % 2 ? straw : '#cfa652'); R(hx + (w - rw) / 2, ry, 2, 4, strawL); R(hx + (w - rw) / 2 + rw - 3, ry, 3, 4, strawD); R(hx + (w - rw) / 2, ry + 3, rw, 1, strawD); } R(hx + 10, 122, 6, 3, straw); R(hx + 12, 120, 2, 2, strawD); R(hx + 11, 146, 4, 4, '#2a1c14'); R(hx + 9, 150, 8, 1, strawL); }
@@ -3603,8 +3984,9 @@ PLACE_SCENES.land_bees = { wild: true, draw(E) {
   E.stands(167); R(228, 158, 8, 9, '#b8703c'); R(228, 158, 8, 1, '#d08a54'); R(230, 156, 4, 2, '#8a5028'); E.stands();
   if (bees) landFaint(E, landBy(night, 0.55), () => { for (let q = 0; q < 3; q++) { const bx = 60 + q * 220 + Math.sin(T * 0.5 + q * 2) * 40, by = 136 + Math.sin(T * 0.9 + q) * 10, fl = Math.sin(T * 12 + q) > 0; R(bx, by, 1, 2, '#3a2a1c'); R(bx - (fl ? 2 : 1), by, fl ? 2 : 1, 2, q % 2 ? '#f4f4f0' : '#e8a040'); R(bx + 1, by, fl ? 2 : 1, 2, q % 2 ? '#f4f4f0' : '#e8a040'); } });
   // ---- the mown path ----
-  R(0, 168, 590, 22, shade(grass, 0.92)); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 2), 3, 2, grassD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? grassD : grassL);
+  R(0, 168, 590, 22, shade(grass, 0.92)); landFringe(E, 168, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? grassD : grassL);
   if (bloom) for (let i = 0; i < 26; i++) { const fx = (i * 139 + 20) % 580; R(fx, 184 + (i % 3) * 2, 2, 2, FL[i % 5]); }
+  landNear(E, 168);
   E.wetOn(168);
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; R(64, 108, 78, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -3670,10 +4052,11 @@ PLACE_SCENES.land_stilts = { wild: true, draw(E) {
   if (scn) scn.usedWas = !!f.used;
   const eelU = scn && scn.eelT !== undefined ? T - scn.eelT : 99, lit = night > 0.45, shut = f.torc, boat = !!f.tale || f.buried || (f.used && !shut), day = night < 0.6;
   // ---- the marsh ----
-  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 4001); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
-  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL); if (!frozen) E.water(0, 123, 590, 45, { k: 0.6, far: true });
-  for (let i = 0; i < 40; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 40; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
+  landCarr(E, 4001);
+  R(0, 122, 590, 46, water); for (let y = 124; y < 168; y += 5) R(0, y, 590, 1, waterL); landMere(E, 122, 168, frozen); if (!frozen) E.water(0, 123, 590, 45, { k: 0.6, far: true });
+  for (let i = 0; i < 40; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + Math.round(wildHash(i, 8, 40) * 39); ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5310, 4, 126, 582, 40);
   for (let y = 0; y < 2; y++) { ctx.globalAlpha = 0.14; R(0, 118 + y * 5, 590, 5, '#c8d4cc'); } ctx.globalAlpha = 1;
+  landMist(E, 130, 28);
   // ---- the three huts, as they stand on the map: legs, a floor, walls of reed, and the roof ----
   const HUTS = [[196, 134], [290, 122], [378, 138]], HW = 64;
   // (the huts again in the water under them)
@@ -3701,8 +4084,9 @@ PLACE_SCENES.land_stilts = { wild: true, draw(E) {
   const canoe = (x, y) => { R(x - 2, y + 4, 62, 1, 'rgba(20,30,26,.5)'); R(x, y, 58, 5, '#5a4a34'); R(x, y, 58, 1, '#7a6a52'); R(x - 4, y - 1, 6, 4, '#5a4a34'); R(x + 56, y - 1, 6, 4, '#5a4a34'); R(x + 4, y + 1, 50, 2, '#3a2e20'); };
   if (!boat) { if (!shut) { canoe(206, 158); R(240, 132, 1, 28, wallL); } else { canoe(300, 110); } }      // (or, the ladders up, hauled up onto the walk with them)
   // ---- the bank ----
-  R(0, 166, 590, 24, mud); for (let x = 0; x < 590; x += 4) R(x, 165 - ((x * 7) % 3), 3, 3, mudD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 170 + (i * 53) % 19, 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
+  R(0, 166, 590, 24, mud); landFringe(E, 166, mudD, 4, true); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 170 + Math.round(wildHash(i, 8, 19) * 18), 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
   for (let q = 0; q < 12; q++) { const px = 60 + q * 40; R(px, 176 + (q % 2) * 3, 30, 2, '#8a7a4a'); R(px, 176 + (q % 2) * 3, 30, 1, '#a8965a'); }                                              // reeds laid over the soft ground
+  landNear(E, 166);
   E.wetOn(166);
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; for (const [hx, py] of HUTS) R(hx - 2, py - 58, HW - 28, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -3769,7 +4153,7 @@ LAND_SCENES[BOGOAK.name] = { key: 'land_bogoak', facts: bogFacts,
   } };
 PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = bogFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const water = '#2e4842', waterL = '#3d5a52', oak = '#3a322a', oakL = '#57493c', oakD = '#241e18', mossC = '#7a8a6a', mossD = '#5f6f52', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', peat = '#3a2e22', peatL = '#4a3e2c', green = ['#5a7a3a', '#4a6a34', '#7a8a4a'];
+  const water = '#2e4842', waterL = '#3d5a52', oak = '#3a322a', oakL = '#57493c', oakD = '#241e18', mossC = '#7a8a6a', mossD = '#5f6f52', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', peat = '#3a2e22', peatL = '#4a3e2c', green = ['#5a7a3a', '#4a6a34', '#7a8a4a'], sedge = ['#7a8a4a', '#8a8a48', '#9a8a4a', '#7a7658'][SE], sedgeL = shade(sedge, 1.2), reed = ['#6f8a4a', '#7a8a4a', '#a8964e', '#8a8262'][SE];
   const { scn, me, nearTo } = landHere(BOGOAK.name);
   // what the place remembers while it is looked at: a grave just to be dug for him (digT), the ring just to be cut from him or the peat just to be put back over him (endT), peat just cut or the grave just stood at (cutT)
   if (scn) { if (scn.openWas === true && f.buried) scn.digT = T; if (scn.openWas === true && (f.torc || f.kept)) scn.endT = T; if (scn.usedWas === false && f.used) { scn.cutT = T; scn.cutEnd = undefined; }
@@ -3779,12 +4163,15 @@ PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
   const endU = scn && scn.endT !== undefined ? T - scn.endT : 99, ending = endU < 7.5, asWas = endU <= 4.6;      // (the men set to it with their spades, and it is as it was until they have)
   const lies = f.here || (f.buried && digU < 6) || (f.torc && asWas), grave = f.buried && !(digging && digU < 9), dusk = night > 0.25, lit = night > 0.45;
   // ---- the marsh ----
-  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 4101); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
-  R(0, 122, 590, 46, mud); for (let i = 0; i < 90; i++) R((i * 89 + 7) % 588, 124 + (i * 37) % 42, 3 + (i % 3), 1, i % 2 ? mudD : mudL);
+  landCarr(E, 4101);
+  for (const [tx, th] of [[58, 22], [176, 16], [420, 20], [548, 26], [486, 14]]) { const c = SE === 3 ? '#7a8480' : '#66786a'; R(tx, 124 - th, 2, th, c); landLimb(R, tx, 124 - Math.round(th * 0.7), tx - 6, 124 - th - 2, 1, 1, c, c, c); landLimb(R, tx + 1, 124 - Math.round(th * 0.55), tx + 7, 124 - th + 2, 1, 1, c, c, c); landLimb(R, tx, 124 - Math.round(th * 0.85), tx + 3, 124 - th - 5, 1, 1, c, c, c); }      // dead trees standing far out in it, grey with the distance
+  E.bare(() => { R(0, 122, 590, 46, mud); for (let i = 0; i < 90; i++) R((i * 89 + 7) % 588, 124 + Math.round(wildHash(i, 7, 42) * 41), 3 + (i % 3), 1, i % 2 ? mudD : mudL);
+    for (let i = 0; i < 44; i++) { const tx = (i * 137 + 20) % 584, ty = 127 + (i * 31) % 38, tw = 4 + (i % 3) * 2; R(tx, ty, tw, 2, mudD); R(tx, ty - 1, tw - 1, 1, sedge); R(tx + 1, ty - 2, 1, 1, sedgeL); R(tx + tw - 2, ty - 3, 1, 2, sedge); } });      // tussocks of sedge
   landSnow(E, 122, 46);
-  for (const [px, py, pw, ph] of [[300, 158, 170, 9], [110, 140, 60, 5], [500, 136, 50, 4], [190, 150, 40, 3]]) { landBlob(R, px, py, pw, ph, water); R(px - pw + 10, py - 1, pw, 1, waterL); }      // black water standing round its foot
+  for (const [px, py, pw, ph] of [[300, 158, 170, 9], [110, 140, 60, 5], [500, 136, 50, 4], [190, 150, 40, 3]]) { landBlob(R, px, py + 1, pw + 3, ph + 1, mudD); landBlob(R, px, py, pw, ph, water); R(px - pw + 10, py - 1, pw, 1, waterL); R(px - Math.round(pw * 0.4), py + 1, Math.round(pw * 0.5), 1, 'rgba(160,190,180,.25)'); E.water(px - pw, py - ph, pw * 2, ph * 2 + 1, { round: true, k: 0.3 }); }      // black water standing round its foot, and still enough to see the oak in
   for (let i = 0; i < 46; i++) { const gx = 140 + Math.round(wildHash(i, 1, 4102) * 320), gy = 151 + Math.round(wildHash(i, 2, 4103) * 14); R(gx, gy, 3 + (i % 3) * 2, 1, green[i % 3]); }                 // and the green on it
   for (let y = 0; y < 2; y++) { ctx.globalAlpha = 0.14; R(0, 118 + y * 5, 590, 5, '#c8d4cc'); } ctx.globalAlpha = 1;
+  for (let i = 0; i < 38; i++) { const rx = (i * 173 + 44) % 586, ry = 130 + (i * 29) % 26, rh = 6 + (i % 4) * 2, sw = Math.round(Math.sin(T * 1.3 + i) * (0.4 + gust * 2.5)); if (rx > 250 && rx < 370) continue; R(rx, ry - rh, 1, rh, reed); R(rx + sw, ry - rh - 2, 1, 3, '#5a4630'); if (i % 2) { R(rx + 2, ry - rh + 2, 1, rh - 2, shade(reed, 0.85)); R(rx + 2 + sw, ry - rh, 1, 2, '#5a4630'); } }      // reeds standing in the wet, and their heads
   // the dry rise, to the east of it
   landBlob(R, 494, 166, 82, 10, mudL); R(430, 158, 120, 1, shade(mudL, 1.12)); for (let i = 0; i < 16; i++) { const gx = 424 + (i * 37) % 140, sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, 156 - (i % 3), 1, 5, '#6a7a3a'); R(gx + 2 + sw, 153 - (i % 3), 1, 8, '#8a9a4a'); }
   if (E.snow > 0.03) { ctx.globalAlpha = 0.72 * E.snow; landBlob(R, 494, 166, 82, 10, '#eef3f9'); ctx.globalAlpha = 1; }
@@ -3822,8 +4209,13 @@ PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
   if (grave) { landBlob(R, 494, 163, 22, 6, '#4a3e2c'); R(476, 158, 34, 1, '#5e5038'); R(490, 150, 9, 4, '#c9a763'); R(497, 146, 3, 5, '#c9a763'); R(499, 145, 3, 3, '#c9a763'); R(490, 154, 2, 4, '#8a6a34'); R(496, 154, 2, 4, '#8a6a34'); R(488, 149, 2, 3, '#8a6a34'); }
   // peat cut and stacked, and a fire of it
   if (cutDone) { for (let q = 0; q < 9; q++) { const bx = 130 + (q % 4) * 9 + (q > 3 ? 4 : 0), by = 166 - Math.floor(q / 4) * 5; R(bx, by - 5, 8, 5, q % 2 ? peat : peatL); R(bx, by - 5, 8, 1, '#5e5038'); } R(178, 162, 26, 4, '#1a1410'); }
+  // the mist that lies on it: thick at either end of the day, and going over slowly; and after dark the lights that are not lamps
+  landMist(E, 128, 34);
+  if (night > 0.5) landFaint(E, landAfter(night, 0.5), () => { for (let q = 0; q < 4; q++) { const lx = 90 + q * 130 + Math.round(Math.sin(T * 0.23 + q * 2.1) * 30), ly = 142 + (q % 2) * 8 + Math.round(Math.sin(T * 0.6 + q) * 3); if (Math.sin(T * 0.4 + q * 1.7) > -0.2) { R(lx, ly, 2, 2, '#d8f0b0'); E.glow(lx + 1, ly + 1, 9); } } });
   // ---- the firm ground ----
-  R(0, 168, 590, 22, mud); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 3), 3, 3, mudD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
+  R(0, 168, 590, 22, mud); landFringe(E, 168, mudD, 4, true); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
+  E.bare(() => { for (let i = 0; i < 20; i++) { const tx = (i * 211 + 60) % 580, ty = 172 + (i * 7) % 14; R(tx, ty, 6, 2, mudD); R(tx, ty - 1, 5, 1, sedge); R(tx + 1, ty - 3, 1, 2, sedgeL); R(tx + 4, ty - 2, 1, 1, sedge); } });
+  landNear(E, 168);
   for (let q = 0; q < 8; q++) { const px = 240 + q * 30; R(px, 177 + (q % 2) * 3, 24, 2, '#8a7a4a'); R(px, 177 + (q % 2) * 3, 24, 1, '#a8965a'); }                                              // the reeds she gave you, laid over the soft of it
   E.wetOn(168);
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
@@ -3841,6 +4233,8 @@ PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
     pose: (x, y, d, look) => { E.P(x, y, d, look); if (digging || ending || (cutting && !f.buried)) spade(x, y, d, x); else R(x - 3, y - 35, 6, 1, shade(look.skin, 0.8)); },      // (digging, or cutting; or stood at the grave, their heads down)
     at: [[80, 181], [62, 187], [44, 181], [26, 188], [90, 189], [12, 184], [70, 174], [52, 173]], rest: null }));
   E.byDepth(people);
+  // bulrushes this side of everything, at either end of the firm ground
+  E.at(190, () => { for (let i = 0; i < 14; i++) { const bx = i % 2 === 0 ? 2 + (i * 7) % 40 : 550 + (i * 5) % 38, bh = 16 + (i * 5) % 14, sw = Math.round(Math.sin(T * 1.2 + i) * (0.5 + gust * 3)); for (let q = 0; q < bh; q++) R(bx + Math.round(sw * q / bh), 190 - q, 1, 1, i % 3 ? '#4f6a3a' : '#3f5a32'); if (i % 3 !== 2) { R(bx + sw - 1, 190 - bh - 5, 3, 6, '#4a3424'); R(bx + sw, 190 - bh - 7, 1, 2, '#6a7a4a'); } else R(bx + sw + 1, 190 - bh, 2, 1, '#6f8a4a'); } });
   landShown(E, BOGOAK.name, f);
 } };
 
@@ -3876,22 +4270,24 @@ LAND_SCENES[AQUEDUCT.name] = { key: 'land_aqueduct', facts: aquaFacts,
     return out;
   } };
 PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = aquaFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = aquaFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const grass = ['#7fa84a', '#8aa048', '#8f8a46', '#7d7e5a'][SE], grassD = shade(grass, 0.82), grassL = shade(grass, 1.15), S1 = '#c9c2ae', SL = '#e4dfcd', SD = '#a39a84', S2 = '#d8d2c0', S3 = '#b5ad9c', SDD = '#8f8676', ivy = SE === 3 ? '#5a6a44' : '#5f8f3a', wat = '#6fa8c8', watL = '#9ccbe8', wood = '#6b4f2c', woodL = '#94703f';
   const { scn, me, nearTo } = landHere(AQUEDUCT.name);
   const day = night < 0.5, lit = night > 0.4;
   // ---- the fields ----
   R(0, 122, 590, 68, grass);
   for (let i = 0, x = 0; x < 590; i++) { const w = 50 + (i * 41) % 46; R(x, 122, w, 8, [['#9cae52', '#d2b95a', '#a08a4a', '#8a8062'], ['#8fb04e', '#c9b45a', '#8a6a48', '#75705a'], ['#a8b85a', '#b8a04a', '#94804a', '#6e6654']][i % 3][SE]); R(x, 122, 1, 8, 'rgba(40,30,10,.18)'); x += w; }
-  for (let i = 0; i < 44; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + (i * 29) % 28, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+  for (let i = 0; i < 44; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
   // (more of it, a long way off, going on to the hills)
   for (let q = 0; q < 5; q++) { const ax = 12 + q * 22; R(ax, 112, 3, 12, S3); R(ax, 110, 25, 3, S3); R(ax + 4, 113, 16, 2, 'rgba(60,50,30,.2)'); }
+  landLea(E, 132, 166, { seed: 31 });
+  landAir(E, 122, { to: 166 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the aqueduct, as it stands on the map: three piers, two arches, the channel; a stub; and what fell ----
   const KX = 7, KY = 5, X0 = 150, Y0 = 114, PW = 28, FOOT = 164;
-  R(X0 - 8, FOOT, 320, 3, 'rgba(0,0,0,.2)');
-  const pier = (px, top) => { const x = X0 + px * KX, y = Y0 + top * KY; E.stands(FOOT); R(x, y, PW, FOOT - y, S1); R(x, y, 5, FOOT - y, SL); R(x + PW - 6, y, 6, FOOT - y, SD); for (let q = y + 10; q < FOOT - 4; q += 10) { R(x, q, PW, 1, S3); R(x + 8 + ((q / 10) % 2) * 8, q - 9, 1, 9, 'rgba(120,110,90,.3)'); } R(x - 3, FOOT - 5, PW + 6, 5, S3); R(x - 3, FOOT - 5, PW + 6, 1, SL); E.stands(); return [x, y]; };
+  R(X0 - 8, FOOT, 320, 3, 'rgba(0,0,0,.2)'); for (const px of [0, 12, 24]) landCast(E, X0 + px * KX, FOOT, PW, 130); landCast(E, X0 + 36 * KX, FOOT, PW, 30);
+  const pier = (px, top) => { const x = X0 + px * KX, y = Y0 + top * KY; E.stands(FOOT); R(x, y, PW, FOOT - y, S1); R(sun > 0 ? x : x + PW - 5, y, 5, FOOT - y, SL); R(sun > 0 ? x + PW - 6 : x, y, 6, FOOT - y, SD); for (let q = y + 10; q < FOOT - 4; q += 10) { R(x, q, PW, 1, S3); R(x + 8 + ((q / 10) % 2) * 8, q - 9, 1, 9, 'rgba(120,110,90,.3)'); } R(x - 3, FOOT - 5, PW + 6, 5, S3); R(x - 3, FOOT - 5, PW + 6, 1, SL); E.stands(); return [x, y]; };
   pier(0, -16); pier(12, -16); pier(24, -16);
   for (const px of [0, 12, 24]) { const x = X0 + px * KX; R(x - 3, 62, PW + 6, 4, SL); R(x - 3, 66, PW + 6, 1, SD); }                                            // the impost of each
   // the arches, in shade underneath
@@ -3918,8 +4314,9 @@ PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
   // and, if the number was a true one, their scaffold on the stub
   if (f.found) { const sx = X0 + 36 * KX; E.stands(FOOT); for (const px of [-10, PW + 6]) R(sx + px, 96, 3, 68, wood); for (const py of [108, 132]) { R(sx - 12, py, PW + 24, 3, woodL); R(sx - 12, py + 3, PW + 24, 1, wood); } landLimb(R, sx - 8, 164, sx + PW + 6, 110, 2, 2, wood, 0, 0); R(sx - 14, 132, 1, 32, wood); for (let q = 0; q < 7; q++) R(sx - 16, 136 + q * 4, 5, 1, woodL); R(sx + 4, 104, 20, 6, S2); R(sx + 4, 104, 20, 1, SL); E.stands(); }
   // ---- the grass under it ----
-  R(0, 166, 590, 24, grass); for (let x = 0; x < 590; x += 4) R(x, 165 - ((x * 7) % 2), 3, 2, grassD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3, 1, i % 3 ? grassD : grassL);
+  R(0, 166, 590, 24, grass); landFringe(E, 166, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 169 + Math.round(wildHash(i, 8, 20) * 19), 3, 1, i % 3 ? grassD : grassL);
   E.bare(() => landBlob(R, 300, 178, 180, 6, shade(grass, 0.93)));
+  landNear(E, 166);
   E.wetOn(166);
   if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; R(X0 - 2, Y0 - 21 * KY - 2, 28 * KX + 2, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -3977,53 +4374,68 @@ LAND_SCENES[WATERFALL.name] = { key: 'land_fall', facts: fallFacts,
   } };
 PLACE_SCENES.land_fall = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = fallFacts(), night = sky.night, gust = wx.gust || 0;
-  const LIT = '#a2aab4', MID = '#7d8692', DARK = '#646c78', DEEP = '#4a515c', BLK = '#2f343c', W1 = '#9ccbe8', W2 = '#d8ecf6', W3 = '#7fb6d8', jg = (i, k) => wildHash(i, 41, 4200 + k);
+  const BLK = '#2f343c', W1 = '#9ccbe8', W2 = '#d8ecf6', W3 = '#7fb6d8', jg = (i, k) => wildHash(i, 41, 4200 + k);
   const { scn, me } = landHere(WATERFALL.name);
   // what the place remembers while it is looked at: the fall just to be stood under (underT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.underT = T; scn.underEnd = undefined; } if (scn.underT !== undefined && scn.underEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.underT > 9) scn.underEnd = T + 8; } }
   if (scn) scn.usedWas = !!f.used;
-  const lit = night > 0.4, day = (1 - night) * (1 - (wx.over || 0) * 0.7);
-  // ---- the mountain: its face, from the foot of it ----
-  const CX = 306;
-  for (let i = 0; i < 166; i++) { const fr = (i + 1) / 166, half = Math.max(1, Math.round(300 * Math.pow(0.34 + fr * 0.66, 1.3) + (jg(i, 1) - 0.5) * (4 + fr * 10))), px = Math.round(CX + 10 * (1 - fr)), yy = i, snL = i < 20 + Math.round((jg(i, 2) - 0.5) * 8), snR = i < 12 + Math.round((jg(i, 3) - 0.5) * 6);
-    R(px - half, yy, half, 1, snL ? '#f4f6fa' : LIT); R(px, yy, half + 1, 1, snR ? '#c9d2de' : DARK);
-    for (let q = 0; q < 9; q++) { if (!snL && jg(i * 7 + q, 8) > 0.45) R(px - half + Math.floor(jg(i * 5 + q, 9) * Math.max(1, half - 8)), yy, 4 + Math.floor(jg(i + q, 10) * 14), 1, MID); if (!snR && jg(i * 3 + q, 11) > 0.5) R(px + 1 + Math.floor(jg(i * 9 + q, 12) * Math.max(1, half - 8)), yy, 4 + Math.floor(jg(i + q, 13) * 14), 1, DEEP); }      // the beds of the rock, broken
-    if (!snL && jg(i, 4) > 0.55) R(px - Math.round(half * (0.2 + jg(i, 5) * 0.7)), yy, 6, 1, '#b8c0c8'); if (!snR && jg(i, 6) > 0.55) R(px + Math.round(half * (0.2 + jg(i, 7) * 0.7)), yy, 6, 1, DEEP); }
-  for (const [sx, sy, sw] of [[230, 30, 22], [212, 44, 14], [250, 22, 12], [372, 28, 14], [392, 42, 10], [180, 60, 12]]) R(sx, sy, sw, 2, sx > 306 ? '#c9d2de' : '#f4f6fa');      // snow lying in the high gullies
-  for (let q = 0; q < 40; q++) R(196 + Math.floor(q / 8), 16 + q, 2, 1, '#b4d6ea');                                                                                             // a thread of meltwater on the lit face
-  // its knees, either side of the fall; and pines on them
-  const knee = (cx, mw, mh, lean, k) => { for (let i = 0; i < mh; i++) { const fr = (i + 1) / mh, half = Math.max(1, Math.round((mw / 2) * Math.pow(fr, 0.9) + (jg(i, k) - 0.5) * 6)), px = Math.round(cx + lean * mw * (1 - fr)), yy = 166 - mh + i; R(px - half, yy, half, 1, LIT); R(px, yy, half + 1, 1, DARK); if (jg(i, k + 1) > 0.5) R(px - half + Math.floor(jg(i, k + 2) * half), yy, 8, 1, MID); if (jg(i, k + 3) > 0.5) R(px + Math.floor(jg(i, k + 4) * half), yy, 8, 1, DEEP); } };
-  knee(470, 220, 96, -0.15, 40); knee(120, 200, 80, 0.15, 50);
-  const pine = (x, y, h) => { R(x, y - 3, 2, 5, '#3a2416'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 8), sw = Math.round(Math.sin(T * 1.1 + x) * gust * 2 * (1 - q / h)); R(x + 1 - w + sw, y - h + q - 2, w * 2, 3, q % 2 ? '#2d5236' : '#21402a'); R(x + 1 - w + sw, y - h + q - 2, 2, 3, '#3a6442'); } };
-  for (const [px, py, ph] of [[40, 150, 34], [76, 140, 30], [112, 128, 28], [150, 138, 32], [186, 150, 26], [430, 146, 30], [466, 128, 30], [502, 120, 28], [540, 136, 34], [574, 150, 30], [20, 160, 26], [214, 160, 22], [404, 158, 22]]) pine(px, py, ph);
-  // ---- the cleft the water has cut: dark rock either side of it, all the way down ----
-  for (let q = 0; q < 166; q++) { const wd = 48 + (q > 82 ? 14 : 0) + (q % 12 === 0 ? 4 : 0) + Math.round((jg(q, 20) - 0.5) * 4); R(CX - (wd >> 1), q, wd, 1, q % 4 === 1 ? DARK : DEEP); }
+  const lit = night > 0.4, day = (1 - night) * (1 - (wx.over || 0) * 0.7), SE = E.season, sun = sceneSun;
+  const ROCK = LAND_ROCK, KNEE = ['#cbc6b2', '#a7a294', '#7d8082', '#575e6a', '#3b414c'], HAZE = '#c4ced8', FAR = ROCK.map(c => mixHex(c, HAZE, 0.62)), MIDR = ROCK.map(c => mixHex(c, HAZE, 0.34));
+  const moss = ['#6f8f4a', '#8a8a44', '#8a7a40', '#6a705a'][SE], mossL = shade(moss, 1.2), CX = 306;
+  // ---- the fells a long way off; the mountain itself, its shoulders and the two walls of the face the water comes down between; and its knees, either side of the fall ----
+  landKept(E, 'fall|' + SE + '|' + sun, 0, 168, R => {
+    landRib(R, 62, 34, 150, 2, 240, FAR, 4301, sun, { pow: 1.12, snow: 52, snowRun: 22, cracks: 0.6, ledges: 0, ridge: 0.2 });
+    landRib(R, 548, 44, 150, 2, 220, FAR, 4302, sun, { pow: 1.12, snow: 60, snowRun: 20, cracks: 0.6, ledges: 0, ridge: 0.16 });
+    landRib(R, 150, 22, 168, 3, 280, MIDR, 4303, sun, { lean: -0.2, pow: 1.1, snow: 40, snowRun: 26, ledges: 0.5 });
+    landRib(R, 462, 30, 168, 3, 280, MIDR, 4304, sun, { lean: 0.2, pow: 1.1, snow: 46, snowRun: 24, ledges: 0.5 });
+    landRib(R, 204, 46, 168, 6, 120, MIDR.map((c, i) => mixHex(c, ROCK[i], 0.5)), 4313, sun, { lean: -0.3, pow: 1.1, ridge: 0.2 }); landRib(R, 412, 54, 168, 6, 120, MIDR.map((c, i) => mixHex(c, ROCK[i], 0.5)), 4314, sun, { lean: 0.3, pow: 1.1, ridge: 0.2 });
+    landRib(R, 236, -36, 168, 96, 236, ROCK, 4305, sun, { lean: -0.16, pow: 1.4, snow: 24, snowRun: 30, ridge: 0.1 });
+    landRib(R, 376, -36, 168, 96, 236, ROCK, 4306, sun, { lean: 0.16, pow: 1.4, snow: 20, snowRun: 26, ridge: 0.1 });
+    for (let q = 0; q < 44; q++) R(204 + Math.floor(q / 7), 22 + q, 2, 1, '#b4d6ea');                                             // a thread of meltwater down the lit wall
+    landRib(R, 52, 112, 168, 22, 150, KNEE, 4309, sun, { pow: 1.1, rough: 1.6 }); landRib(R, 104, 90, 168, 34, 200, KNEE, 4307, sun, { lean: -0.06, pow: 1.3, ridge: 0.2, cracks: 1.3, rough: 1.6 }); landRib(R, 168, 124, 168, 20, 110, KNEE, 4310, sun, { pow: 1.1, rough: 1.4 });
+    landRib(R, 548, 100, 168, 24, 150, KNEE, 4311, sun, { pow: 1.1, rough: 1.6 }); landRib(R, 496, 76, 168, 38, 210, KNEE, 4308, sun, { lean: 0.06, pow: 1.3, ridge: 0.04, cracks: 1.3, rough: 1.6 }); landRib(R, 424, 118, 168, 20, 120, KNEE, 4312, sun, { pow: 1.1, rough: 1.4 });
+    // (turf on the heads of the knees and along their ledges, and scree lying in the gullies at their feet)
+    for (const [gx, gy, gw] of [[86, 89, 36], [476, 75, 40], [40, 111, 24], [157, 123, 22], [535, 99, 26], [413, 117, 22]]) { R(gx, gy, gw, 2, moss); R(gx + 2, gy - 1, gw - 5, 1, mossL); for (let q = 0; q < gw; q += 3) R(gx + q, gy + 2, 1, 1 + ((q * 7) % 3), moss); }
+    for (const [sx, sw] of [[18, 40], [168, 30], [398, 28], [546, 40]]) for (let q = 0; q < 14; q++) { const w = Math.round(sw * (q + 1) / 14); R(sx + (sw >> 1) - (w >> 1), 152 + q, w, 1, q % 3 ? '#8b8d90' : '#a9a69c'); }
+  });
+  const PN = [['#17301f', '#24452c', '#3a6442'], ['#1d3a26', '#2d5236', '#44704a'], ['#2f4f44', '#46685a', '#6a8a78']], sway = (x, h) => Math.sin(T * 1.1 + x) * gust * h * 0.09;
+  for (const [px, py, ph, k] of [[50, 112, 22, 1], [168, 124, 18, 1], [548, 100, 24, 1], [424, 118, 20, 1], [94, 90, 30, 1], [112, 91, 22, 1], [102, 91, 16, 1], [488, 76, 30, 1], [506, 77, 24, 1], [497, 77, 16, 1], [20, 152, 34, 0], [186, 154, 30, 0], [214, 161, 24, 0], [404, 159, 24, 0], [440, 152, 32, 0], [574, 152, 36, 0], [4, 158, 24, 0], [556, 160, 22, 0]]) landPine(R, px, py, ph, PN[k], sun, sway(px, ph), E.snow > 0.3);
+  // ---- the cleft the water has cut: dark rock, wet, with moss where the spray keeps it; all the way down ----
+  for (let q = 0; q < 166; q++) { const wd = 48 + (q > 82 ? 14 : 0) + (q % 12 === 0 ? 4 : 0) + Math.round((jg(q, 20) - 0.5) * 4), xa = CX - (wd >> 1); R(xa, q, wd, 1, '#3c424e'); R(sun > 0 ? xa + wd - 7 : xa, q, 7, 1, q % 5 === 2 ? '#6a727e' : '#565e6a'); R(sun > 0 ? xa : xa + wd - 4, q, 4, 1, '#2c3038');
+    if (q % 12 === 0) { R(xa + 2, q, wd - 4, 1, '#7d8692'); R(xa + 2, q + 1, wd - 4, 1, '#262a32'); }
+    if (q > 40 && jg(q, 21) > 0.55) R(xa + 1 + Math.floor(jg(q, 22) * 9), q, 2 + Math.floor(jg(q, 23) * 3), 1, q % 2 ? moss : shade(moss, 0.78)); if (q > 40 && jg(q, 24) > 0.55) R(xa + wd - 12 + Math.floor(jg(q, 25) * 9), q, 2 + Math.floor(jg(q, 26) * 3), 1, q % 2 ? moss : shade(moss, 0.78)); }
   // the cave behind the lower leap; and, when it is in use, the fire in it
-  R(CX - 34, 108, 68, 54, BLK); R(CX - 30, 112, 60, 50, '#1c2026');
+  for (let q = 0; q < 58; q++) { const t = 1 - q / 58, half = Math.round(44 * Math.sqrt(1 - Math.pow(t, 2.6)) + (jg(q, 27) - 0.5) * 3), y = 104 + q; R(CX - 4 - half, y, half * 2, 1, BLK); if (half > 6) R(CX - half, y, half * 2 - 8, 1, '#1c2026'); R(CX - 5 - half, y, 2, 1, sun > 0 ? '#3a3f48' : '#6a727e'); }
   if (f.smug) { const k = 0.5 + 0.3 * Math.sin(T * 7) * Math.sin(T * 3.3); ctx.globalAlpha = (lit ? 0.5 : 0.22) * k; landBlob(R, CX, 146, 24, 14, '#e8762a'); landBlob(R, CX, 150, 12, 7, '#f5c04a'); ctx.globalAlpha = 1; }
   if (f.found) { R(CX - 8, 132, 16, 1, '#b8c0c8'); R(CX - 3, 136, 2, 5, '#b8c0c8'); R(CX + 2, 136, 4, 1, '#b8c0c8'); R(CX + 2, 136, 1, 5, '#b8c0c8'); R(CX + 2, 140, 4, 1, '#b8c0c8'); }      // (the mark, on the back wall: a line, and a number)
-  // the upper leap, narrow, out of the cleft's mouth
-  const leap = (x0, w, y0, y1, ph) => { R(x0, y0, w, y1 - y0, W1); R(x0 + Math.round(w * 0.2), y0, Math.round(w * 0.35), y1 - y0, W2); R(x0 + w - Math.max(2, Math.round(w * 0.16)), y0, Math.max(2, Math.round(w * 0.16)), y1 - y0, W3);
-    for (let q = 0; q < Math.round(w * 0.8); q++) { const u = (T * 1.3 + q / (w * 0.8) + ph) % 1; R(x0 + 1 + (q * 7) % (w - 2), Math.round(y0 + u * (y1 - y0 - 6)), 2, 7, q % 2 ? '#ffffff' : W2); } };
-  leap(CX - 9, 18, 0, 90, 0);
-  // the shelf
-  R(CX - 42, 88, 40, 8, '#b8c0c8'); R(CX - 42, 96, 46, 4, DEEP); R(CX + 14, 90, 22, 8, DARK); R(CX - 18, 84, 36, 8, '#e6f3fa'); R(CX - 12, 80, 22, 4, '#ffffff'); for (let q = 0; q < 6; q++) { const u = (T * 0.8 + q / 6) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(CX - 16 + q * 6 + Math.sin(q) * 3, 84 - u * 10, 4, 3, '#ffffff'); } ctx.globalAlpha = 1;
+  // the upper leap, narrow, out of the cleft's mouth: the water in strands, white where it is beaten and falling all the time
+  const leap = (x0, w, y0, y1, ph) => {
+    for (let y = y0; y < y1; y++) { const k = (y - y0) / (y1 - y0), e = Math.round((jg(y >> 1, 30 + (w & 7)) - 0.5) * 2 + k * 1.5), xa = x0 - e, ww = w + e * 2; R(xa, y, ww, 1, W1); R(xa + Math.round(ww * 0.22), y, Math.round(ww * 0.34), 1, W2); R(xa + ww - Math.max(2, Math.round(ww * 0.16)), y, Math.max(2, Math.round(ww * 0.16)), 1, W3); R(xa, y, 1, 1, W3); }
+    for (let q = 0; q < Math.round(w * 0.5); q++) { const sx = x0 + 1 + (q * 7) % (w - 2); R(sx, y0, 1, y1 - y0, q % 3 ? 'rgba(255,255,255,.3)' : 'rgba(84,140,180,.3)'); }
+    for (let q = 0; q < Math.round(w * 0.9); q++) { const u = (T * 1.3 + q / (w * 0.9) + ph + jg(q, 31) * 0.3) % 1; R(x0 + 1 + (q * 7) % (w - 2), Math.round(y0 + u * u * (y1 - y0 - 8)), q % 4 ? 2 : 1, 5 + Math.round(u * 5), q % 2 ? '#ffffff' : W2); } };
+  leap(CX - 8, 16, 0, 88, 0);
+  // the shelf, and the water white on it
+  R(CX - 33, 89, 66, 6, '#666e7c'); R(CX - 33, 89, 66, 1, '#909196'); R(CX - 31, 95, 62, 3, '#2c3038'); R(sun > 0 ? CX + 18 : CX - 33, 90, 15, 5, '#7d8692'); R(CX - 32, 88, 9, 1, moss); R(CX + 22, 88, 10, 1, moss);
+  landBlob(R, CX, 88, 19, 5, '#e6f3fa'); landBlob(R, CX - 1, 85, 12, 3, '#ffffff'); for (let q = 0; q < 7; q++) { const u = (T * 0.8 + q / 7) % 1; ctx.globalAlpha = 0.6 * (1 - u); landBlob(R, Math.round(CX - 18 + q * 6 + Math.sin(q) * 3), Math.round(84 - u * 12), 3, 2, '#ffffff'); } ctx.globalAlpha = 1;
   // then the lower leap, broader, with the dark of the cave showing through it at the edges
-  leap(CX - 22, 44, 92, 160, 0.4); ctx.globalAlpha = 0.22; R(CX - 22, 110, 44, 50, '#1c2026'); ctx.globalAlpha = 1; if (f.smug) { ctx.globalAlpha = 0.14 + 0.06 * Math.sin(T * 5); R(CX - 14, 132, 28, 26, '#f5c04a'); ctx.globalAlpha = 1; }
+  leap(CX - 21, 42, 92, 160, 0.4); ctx.globalAlpha = 0.2; R(CX - 21, 110, 42, 50, '#1c2026'); ctx.globalAlpha = 1; if (f.smug) { ctx.globalAlpha = 0.14 + 0.06 * Math.sin(T * 5); R(CX - 14, 132, 28, 26, '#f5c04a'); ctx.globalAlpha = 1; }
   // ---- the pool it has dug at the foot, the rocks round it, and where it runs away ----
-  landBlob(R, CX + 6, 162, 110, 7, '#3f8a8a'); landBlob(R, CX + 6, 162, 96, 5, '#5aa6a6'); E.water(CX - 104, 155, 220, 14, { round: true }); landBlob(R, CX, 160, 44, 4, '#e6f3fa'); R(CX + 80, 162, 220, 5, '#5aa6a6'); E.water(CX + 80, 162, 220, 5); R(CX + 80, 162, 220, 1, '#9fd8d0'); R(CX + 80, 166, 220, 1, '#3f8a8a');
+  landBlob(R, CX + 6, 162, 112, 7, '#2f7474'); landBlob(R, CX + 6, 162, 104, 6, '#3f8a8a'); landBlob(R, CX + 6, 162, 88, 5, '#5aa6a6'); landBlob(R, CX + 4, 161, 60, 3, '#74bcb6'); E.water(CX - 106, 155, 224, 14, { round: true });
+  R(CX + 80, 162, 220, 5, '#5aa6a6'); E.water(CX + 80, 162, 220, 5); R(CX + 80, 162, 220, 1, '#9fd8d0'); R(CX + 80, 166, 220, 1, '#3f8a8a');
+  landBlob(R, CX, 160, 46, 4, '#cfe8f0'); landBlob(R, CX, 159, 34, 3, '#f4fbfd');
   for (let q = 0; q < 3; q++) { const u = (T * 0.6 + q * 0.33) % 1; ctx.globalAlpha = 0.6 * (1 - u); R(Math.round(CX - 30 - u * 50), 160 + q, Math.round(60 + u * 100), 1, '#e6f3fa'); } ctx.globalAlpha = 1; for (let q = 0; q < 8; q++) { const u = (T * 0.3 + q * 0.125) % 1; R(Math.round(CX + 90 + u * 200), 163 + (q % 3), 8, 1, '#dff4f0'); }
-  for (const [rx, ry, rw] of [[216, 164, 16], [236, 158, 10], [394, 158, 12], [418, 164, 16], [200, 158, 8], [444, 160, 9]]) { E.stands(Math.min(166, ry + Math.round(rw * 0.55) + 1)); landBlob(R, rx, ry, rw, Math.round(rw * 0.55), MID); R(rx - rw + 3, ry - Math.round(rw * 0.55), rw, 2, LIT); R(rx + 2, ry + 1, rw - 3, Math.round(rw * 0.4), DARK); E.stands(); }      // (the shingle is laid over the foot of the big ones: they stand where it begins, and whoever is on it is before them)
+  for (const [rx, ry, rw] of [[216, 164, 16], [236, 158, 10], [394, 158, 12], [418, 164, 16], [200, 158, 8], [444, 160, 9]]) { const rh = Math.round(rw * 0.55); E.stands(Math.min(166, ry + rh + 1)); landRock(R, rx, ry + rh + 1, rw * 2, rh * 2 + 1, KNEE, rx, sun); if (rw > 9) { R(rx - (sun > 0 ? rw - 4 : 2), ry - rh, rw - 3, 1, moss); R(rx - (sun > 0 ? rw - 6 : 0), ry - rh - 1, 4, 1, mossL); } E.stands(); }      // (the shingle is laid over the foot of the big ones: they stand where it begins, and whoever is on it is before them)
   // the spray, standing off it; and, when the sun is on it, a bow in the spray
-  for (let q = 0; q < 9; q++) { const u = (T * 0.25 + q / 9) % 1; ctx.globalAlpha = 0.34 * (1 - u); R(Math.round(CX - 50 + q * 12 + Math.sin(u * 5 + q) * 8), Math.round(156 - u * 40), 10 + Math.round(u * 10), 6, '#ffffff'); } ctx.globalAlpha = 1;
+  for (let q = 0; q < 13; q++) { const u = (T * 0.22 + q / 13) % 1, r = 8 + Math.round(u * 10), mx = Math.round(CX - 60 + q * 10 + Math.sin(u * 5 + q) * 8), my = Math.round(157 - u * 46); ctx.globalAlpha = 0.09 * (1 - u); landBlob(R, mx, my, r, Math.round(r * 0.6), '#ffffff'); landBlob(R, mx, my, Math.round(r * 0.6), Math.round(r * 0.34), '#ffffff'); } ctx.globalAlpha = 1;
   if (day > 0.6 && sky.sun) { const cols = ['#e86a6a', '#e8b45a', '#e8e06a', '#7ac87a', '#6aa8e8', '#9a7ad8']; for (let c = 0; c < 6; c++) for (let a = 0.2; a < 2.94; a += 0.025) { ctx.globalAlpha = 0.13 * Math.sin((a - 0.2) / 2.74 * Math.PI); R(Math.round(CX + Math.cos(a) * (96 - c * 2)), Math.round(164 - Math.sin(a) * (58 - c * 2)), 3, 2, cols[c]); } ctx.globalAlpha = 1; }
   // an eagle, a long way up
   if (night < 0.4 && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.4), () => { { const ex = 110 + (Math.round(Math.sin(T * 0.12) * 60)), ey = 30 + (Math.round(Math.cos(T * 0.24) * 8)), tl = (Math.sin(T * 0.24) > 0) ? 1 : 0; R(ex, ey, 4, 2, '#3a2a1c'); R(ex - 6, ey - tl, 6, 1, '#3a2a1c'); R(ex + 4, ey + tl - 1, 6, 1, '#3a2a1c'); R(ex + 3, ey, 2, 1, '#e8e2d2'); } });
-  // ---- the wet rock and shingle at the edge ----
-  R(0, 166, 590, 24, '#6a7078'); for (let x = 0; x < 590; x += 5) R(x, 165 - ((x * 7) % 2), 4, 2, DARK); for (let i = 0; i < 150; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3 + (i % 3), 1 + (i % 4 === 0 ? 1 : 0), [MID, LIT, DARK][i % 3]);
-  for (let i = 0; i < 12; i++) { const gx = (i * 173 + 12) % 580; if (gx > 180 && gx < 440) continue; const sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, 164, 1, 5, '#5a7a4a'); R(gx + 2 + sw, 161, 1, 8, '#7a9a5a'); }
+  // ---- the wet rock and shingle at the edge: stones of every size, dark where the water has been, and what grows between them ----
+  E.bare(() => { landShingle(E, 166, 24, '#70757c', ['#8b9096', '#a9a69c', '#5b626e', '#9a9488']); landFringe(E, 166, '#565e6a', 5);
+    for (let i = 0; i < 26; i++) R(204 + (i * 67) % 220, 167 + (i * 5) % 6, 8 + (i % 4) * 3, 1, i % 2 ? 'rgba(210,232,238,.3)' : 'rgba(30,40,50,.25)'); });      // (wet, and shining, where the pool laps it)
+  for (let i = 0; i < 16; i++) { const gx = (i * 173 + 12) % 580; if (gx > 180 && gx < 440) continue; const sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, 164, 1, 5, shade(moss, 0.8)); R(gx + 2 + sw, 161, 1, 8, mossL); R(gx + 4, 163, 1, 6, moss); }
   E.wetOn(166);
-  if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
+  if (E.snow > 0.03) landSnow(E, 166, 24);
   // ---- whoever is here ----
   const people = [];
   // the man on the rock, who is not fishing: he turns to watch whoever goes near the fall
@@ -4078,8 +4490,9 @@ PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
   const blessing = !!scn && scn.blessT !== undefined && (scn.blessEnd === undefined || T < scn.blessEnd), rite = blessing && scn.blessEnd !== undefined, lit = night > 0.4, fl = Math.sin(T * 9) > 0 ? 1 : 0;
   // ---- the hills ----
   R(0, 122, 590, 68, turf);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.013 + 0.5) * 7 + Math.sin(x * 0.05) * 2); R(x, 122 + h - 8, 4, 11, turfL); R(x, 122 + h - 8, 4, 1, shade(turfL, 1.1)); }
+  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.013 + 0.5) * 7 + Math.sin(x * 0.05) * 2); landRise(E, x, 122 + h - 8, 11, turfL, shade(turfL, 1.1)); }
   for (let q = 0; q < 10; q++) { const bx = (q * 167 + 30) % 570, by = 128 + (q * 19) % 22; if (bx > 100 && bx < 490) continue; R(bx, by, 6, 3, q % 2 ? '#d2cbb6' : '#b3ac98'); R(bx, by, 4, 1, '#e8e4d8'); }
+  landAir(E, 122, { to: 166 });
   E.wet(122);
   landSnow(E, 122, 68);
   // cypresses either side
@@ -4107,8 +4520,9 @@ PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
   // a figure on a plinth to either side of the steps
   for (const sx of [-4, 37]) { const px = X0 + sx * KX; E.stands(164); R(px - 2, 136, 4 * KX + 4, 28, W4); R(px - 2, 136, 4 * KX + 4, 2, W0); R(px + 4 * KX - 4, 138, 6, 26, W6); R(px + 8, 98, 16, 38, W2); R(px + 8, 98, 3, 38, W0); R(px + 20, 100, 4, 36, W6); R(px + 10, 86, 12, 12, W1); R(px + 10, 86, 12, 2, W0); R(px + (sx < 0 ? 24 : 2), 106, 6, 4, W2); if (sx > 0) { R(px + 2, 96, 2, 24, W4); } else R(px + 26, 104, 6, 10, W4); } E.stands();      // (each at the foot of the steps: the priest on the porch is behind them)
   // ---- the paving, and lamps along the way up ----
-  R(0, 166, 590, 24, '#e0d8c2'); for (let x = 0; x < 590; x += 5) R(x, 165 - ((x * 7) % 2), 4, 2, '#cfc7ae'); for (let x = 0; x < 590; x += 30) R(x + ((x / 30) % 2) * 15, 166, 1, 24, 'rgba(120,110,80,.22)'); for (const py of [174, 182]) R(0, py, 590, 1, 'rgba(120,110,80,.2)');
+  R(0, 166, 590, 24, '#e0d8c2'); landFringe(E, 166, '#cfc7ae', 5); for (let x = 0; x < 590; x += 30) R(x + ((x / 30) % 2) * 15, 166, 1, 24, 'rgba(120,110,80,.22)'); for (const py of [174, 182]) R(0, py, 590, 1, 'rgba(120,110,80,.2)');
   for (const lx of [170, 222, 368, 420]) { R(lx - 3, 164, 8, 2, 'rgba(0,0,0,.2)'); E.stands(164); R(lx, 138, 3, 26, W2); R(lx, 138, 1, 26, W0); R(lx - 2, 162, 7, 2, '#d8d4c6'); R(lx - 1, 132, 5, 6, gold); R(lx, 130, 3, 2, gold); if (lit) { E.flame(lx + 1, 132, 4); E.fire(lx + 1, 128, 14); } E.stands(); }
+  landNear(E, 166);
   E.wetOn(166);
   if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -4159,29 +4573,28 @@ LAND_SCENES[NEEDLE.name] = { key: 'land_needle', facts: needleFacts,
   } };
 PLACE_SCENES.land_needle = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = needleFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
-  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), heath = SE === 3 ? '#6a5a5a' : SE === 0 ? '#7a6a7a' : '#a070b0', S1 = '#a8a290', SL = '#cfc9b6', SD = '#6d6858', S2 = '#b8b2a0', S3 = '#8f8876', gold = '#e8b545';
+  const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), S1 = '#a8a290', SL = '#cfc9b6', SD = '#6d6858', S2 = '#b8b2a0', S3 = '#8f8876', gold = '#e8b545';
   const { scn, me, nearTo } = landHere(NEEDLE.name);
   // what the place remembers while it is looked at: the school's mark just to be cut (cutT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.cutT = T; scn.cutEnd = undefined; } if (scn.cutT !== undefined && scn.cutEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.cutT > 9) scn.cutEnd = T + 8; } }
   if (scn) scn.usedWas = !!f.used;
   const cutting = !!scn && scn.cutT !== undefined && (scn.cutEnd === undefined || T < scn.cutEnd), atIt = cutting && scn.cutEnd !== undefined, cutK = atIt ? clamp(1 - (scn.cutEnd - T) / 8, 0, 1) : cutting ? 0 : 1, lit = night > 0.4, fl = Math.sin(T * 9) > 0 ? 1 : 0;
   // ---- the downs ----
-  R(0, 122, 590, 68, turf);
-  for (let b = 0; b < 3; b++) { const by = 126 + b * 8; for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.018 + b * 2.4) * 3); R(x, by + h, 4, 1, b % 2 ? turfD : turfL); } }
-  landBlob(R, 470, 124, 40, 6, turfD); R(434, 119, 70, 1, turfL);                                                                                                // a barrow on the skyline
-  E.bare(() => { for (let i = 0; i < 50; i++) { const hx = (i * 131 + 17) % 584, hy = 132 + (i * 47) % 30, w = 8 + (i % 4) * 4; if (hx > 230 && hx < 370 && hy > 146) continue; landBlob(R, hx, hy, w, 2, shade(heath, i % 2 ? 0.85 : 1)); R(hx - w + 2, hy - 2, w, 1, shade(heath, 1.2)); } });      // (heather: it is walked through)
-  for (let i = 0; i < 30; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + (i * 29) % 28, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); }
-  // its long shadow
-  if (sky.sun) for (let i = 0; i < 60; i++) R(300 + sun * (12 + i * 4) - (sun < 0 ? 8 : 0), 164 + Math.round(i * 0.3), 8, 1, 'rgba(0,0,0,.10)');
+  landDowns(E, turf, { seed: 7, to: 166, clear: [230, 370, 146] });
+  E.bare(() => { landBlob(R, 440, 122, 42, 7, landWhite(E, turfD)); landBlob(R, 440 - sun * 3, 121, 36, 5, landWhite(E, turf)); R(412, 115, 56, 1, landWhite(E, turfL)); });                                  // a barrow on the skyline
+  for (let i = 0; i < 30; i++) { const gx = (i * 197 + 5) % 586, gy = 136 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 4, 1, 5, turfD); R(gx + 2 + sw, gy - 6, 1, 7, turfL); }
+  landAir(E, 122, { to: 166 });
   E.wet(122);
   landSnow(E, 122, 68);
+  landThorn(E, 522, 149, 38, -7);      // a thorn, bent the way the wind goes
   // ---- the steps it stands on, and the stone ----
   const CX = 300, TOP = 26;
   R(256, 166, 92, 3, 'rgba(0,0,0,.2)');
   E.stands(166, { deep: 16 });                     // (the steps go back as far as the ground does: nobody is behind it)
-  R(260, 158, 80, 9, S3); R(260, 158, 80, 2, '#b5af9b'); R(332, 160, 8, 7, SD); R(272, 150, 56, 8, S1); R(272, 150, 56, 2, SL); R(322, 152, 6, 6, SD);
-  for (let q = 0; q < 150 - TOP; q++) { const k = q / (150 - TOP), w = Math.round(12 + k * 12), x = CX - Math.round(w / 2); R(x, TOP + q, w, 1, S1); R(x, TOP + q, 2, 1, SL); R(x + 2, TOP + q, Math.round(w * 0.3), 1, S2); R(x + w - Math.max(2, Math.round(w * 0.25)), TOP + q, Math.max(2, Math.round(w * 0.25)), 1, SD); }
-  R(CX - 5, TOP - 6, 10, 6, S1); R(CX - 3, TOP - 10, 6, 4, '#c9a23a'); R(CX - 1, TOP - 14, 2, 4, gold); R(CX - 3, TOP - 10, 2, 4, '#f8d880');                           // gold at its tip
+  R(258, 158, 84, 9, S3); R(258, 158, 84, 2, '#c4beaa'); R(sun > 0 ? 332 : 258, 160, 10, 7, SD); for (const jx of [280, 300, 322]) R(jx, 160, 1, 7, SD); R(270, 150, 60, 8, S1); R(270, 150, 60, 2, SL); R(sun > 0 ? 322 : 270, 152, 8, 6, SD); R(299, 152, 1, 6, S3); for (let q = 0; q < 9; q++) R(259 + (q * 37) % 80, 165 - (q % 3), 1, 2 + (q % 2), q % 2 ? '#6f8a44' : '#8aa04a');
+  // (seen a little from one side: the face the sun is on, and the one beside it in its own shade, with the edge between them)
+  for (let q = 0; q < 150 - TOP; q++) { const k = q / (150 - TOP), w = Math.round(13 + k * 13), x = CX - Math.round(w / 2), e = Math.round(w * 0.58); R(sun > 0 ? x : x + w - e, TOP + q, e, 1, S2); R(sun > 0 ? x + e : x, TOP + q, w - e, 1, S3); R(sun > 0 ? x + e - 1 : x + w - e, TOP + q, 1, 1, SL); R(sun > 0 ? x : x + w - 1, TOP + q, 1, 1, SL); R(sun > 0 ? x + w - 1 : x, TOP + q, 1, 1, SD); }
+  for (let q = 0; q < 13; q++) { const w = 1 + q, x = CX - Math.round(w / 2), e = Math.round(w * 0.58); R(sun > 0 ? x : x + w - e, TOP - 13 + q, e, 1, q < 8 ? gold : S2); R(sun > 0 ? x + e : x, TOP - 13 + q, w - e, 1, q < 8 ? '#b8862a' : S3); } R(CX - (sun > 0 ? 1 : 0), TOP - 12, 1, 3, '#fff2c0');      // gold at its tip
   // what is cut on it: thick to the height a man can reach, and above that nothing; unless the school has been
   for (let q = 0; q < 46; q++) { const hy = 70 + Math.round(wildHash(q, 1, 4301) * 76), hx = CX - 7 + Math.round(wildHash(q, 2, 4302) * 12), kind = q % 5; if (kind === 0) { R(hx, hy, 4, 1, SD); R(hx + 1, hy + 1, 1, 3, SD); } else if (kind === 1) { R(hx, hy, 1, 4, SD); R(hx + 2, hy, 1, 4, SD); } else if (kind === 2) { R(hx, hy, 3, 3, SD); R(hx + 1, hy + 1, 1, 1, S1); } else R(hx, hy, 2 + (q % 3), 1, '#857f70'); }
   for (let q = 0; q < 5; q++) R(CX - 4 + (q % 2) * 3, 46 + q * 5, 3, 1, 'rgba(109,104,88,.35)');
@@ -4194,8 +4607,9 @@ PLACE_SCENES.land_needle = { wild: true, draw(E) {
   R(264, 148, 9, 10, '#b8703c'); R(264, 148, 9, 1, '#d08a54'); R(266, 146, 5, 2, '#8a5028'); R(326, 155, 5, 3, '#c23b2e'); R(312, 156, 3, 2, '#f2e6a0'); R(318, 155, 2, 2, '#e8a0c0'); for (const cx of [282, 288, 306, 336]) R(cx, 157 + (cx % 2) * 6, 2, 1, gold);
   E.stands();
   // ---- the turf before it ----
-  R(0, 166, 590, 24, turf); for (let x = 0; x < 590; x += 4) R(x, 165 - ((x * 7) % 2), 3, 2, turfD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 169 + (i * 53) % 20, 3, 1, i % 3 ? turfD : turfL);
-  E.bare(() => { landBlob(R, 300, 176, 90, 7, '#a89868'); for (let i = 0; i < 30; i++) R(220 + (i * 53) % 160, 171 + (i * 31) % 11, 3, 1, i % 2 ? '#94845a' : '#b8a878'); });      // (where the turf is worn by those who come)
+  landTurf(E, 166, turf);
+  E.bare(() => { landCast(E, 288, 166, 24, 130); for (let i = 0; i < 52; i++) { const k = i / 52, px = Math.round(k * 236), py = Math.round(185 - k * 9 - Math.sin(k * Math.PI) * 3); R(px, py, 7, 3, 'rgba(168,152,104,.6)'); if (i % 3 === 0) R(px + 1, py + 3, 4, 1, 'rgba(90,80,50,.25)'); }      // (the way to it, worn by those who come)
+    landBlob(R, 300, 176, 96, 8, mixHex(turf, '#a89868', 0.45)); landBlob(R, 300, 176, 78, 5, '#a89868'); for (let i = 0; i < 30; i++) R(220 + (i * 53) % 160, 171 + (i * 31) % 11, 3, 1, i % 2 ? '#94845a' : '#b8a878'); });      // (where the turf is worn by those who come)
   E.wetOn(166);
   if (E.snow > 0.03) { landSnow(E, 166, 24); ctx.globalAlpha = 0.72 * E.snow; R(260, 156, 80, 2, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -4258,8 +4672,10 @@ PLACE_SCENES.land_columns = { wild: true, draw(E) {
   const day = night < 0.5;
   // ---- the hills, and the bed of rock with one still lying in it uncut ----
   R(0, 122, 590, 68, turf);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.013 + 0.5) * 7 + Math.sin(x * 0.05) * 2); R(x, 122 + h - 8, 4, 11, turfL); R(x, 122 + h - 8, 4, 1, shade(turfL, 1.1)); }
+  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.013 + 0.5) * 7 + Math.sin(x * 0.05) * 2); landRise(E, x, 122 + h - 8, 11, turfL, shade(turfL, 1.1)); }
   for (let q = 0; q < 10; q++) { const bx = (q * 167 + 30) % 570, by = 128 + (q * 19) % 22; if (bx > 40 && bx < 480) continue; R(bx, by, 6, 3, q % 2 ? '#d2cbb6' : '#b3ac98'); R(bx, by, 4, 1, '#e8e4d8'); }
+  landLea(E, 132, 170, { seed: 53, flowers: false });
+  landAir(E, 122, { to: 170 });
   E.wet(122);
   landSnow(E, 122, 68);
   R(52, 96, 196, 34, Q2); R(52, 96, 196, 2, '#f1ead6'); R(52, 128, 196, 2, Q4); R(220, 98, 28, 30, Q3); for (let q = 0; q < 7; q++) R(64 + q * 28, 98, 1, 30, Q3); for (let q = 0; q < 12; q++) R(58 + (q * 37) % 180, 102 + (q * 11) % 22, 8, 1, q % 2 ? '#f1ead6' : Q3);
@@ -4271,7 +4687,7 @@ PLACE_SCENES.land_columns = { wild: true, draw(E) {
   const roller = (x, y) => { R(x, y, 14, 4, wood); R(x, y, 14, 1, woodL); R(x + 12, y + 1, 2, 3, '#4a3620'); };
   shaft(270, 122, 150, 16); shaft(150, 134, 190, 18); for (const rx of [180, 250, 310]) roller(rx, 152);
   // ---- the one they stood up: its flutes, and the block left rough for the capital ----
-  R(424, 164, 46, 3, 'rgba(0,0,0,.2)');
+  R(424, 164, 46, 3, 'rgba(0,0,0,.2)'); landCast(E, 432, 164, 30, 150);
   E.stands(164, { deep: 6 });                      // (its base, back to where the ground begins)
   R(428, 156, 38, 8, M3); R(428, 156, 38, 2, M1); R(460, 158, 6, 6, M5);
   for (let q = 0; q < 118; q++) { const w = 26 + (q < 8 ? 2 : 0), x = 447 - Math.round(w / 2); R(x, 38 + q, w, 1, M2); R(x, 38 + q, 3, 1, M1); R(x + w - 6, 38 + q, 6, 1, M5); } for (const fx of [439, 444, 449, 454]) R(fx, 42, 1, 112, M4); for (const fx of [441, 446, 451]) R(fx, 42, 1, 112, M1);
@@ -4283,7 +4699,8 @@ PLACE_SCENES.land_columns = { wild: true, draw(E) {
   R(488, 165, 46, 2, 'rgba(0,0,0,.2)'); E.stands(165, { deep: 7 }); R(490, 146, 42, 19, M2); R(490, 146, 42, 2, M0); R(524, 148, 8, 17, M5); R(498, 140, 8, 6, '#8f8a84'); R(498, 140, 8, 1, '#b8b4ac'); R(505, 142, 14, 2, wood); E.stands();
   E.bare(() => { for (let q = 0; q < 34; q++) { const cx = 150 + Math.round(wildHash(q, 1, 4401) * 400), cy = 166 + Math.round(wildHash(q, 2, 4402) * 5); R(cx, cy, 2 + (q % 3), 1 + (q % 2), q % 2 ? M1 : M4); } });
   // ---- the white ground ----
-  R(0, 170, 590, 20, '#ddd5bd'); for (let x = 0; x < 590; x += 5) R(x, 169 - ((x * 7) % 2), 4, 2, '#cfc7ae'); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 172 + (i * 53) % 17, 3, 1, i % 3 ? '#cfc7ae' : M1);
+  R(0, 170, 590, 20, '#ddd5bd'); landFringe(E, 170, '#cfc7ae', 5); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 172 + Math.round(wildHash(i, 8, 17) * 16), 3, 1, i % 3 ? '#cfc7ae' : M1);
+  landNear(E, 170);
   E.wetOn(170);
   if (E.snow > 0.03) { landSnow(E, 170, 20); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -4348,8 +4765,9 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   // ---- the meadows ----
   R(0, 122, 590, 68, grass);
   for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.015) * 3); R(x, 122 + h - 3, 4, 5, grassL); }
-  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + (i * 29) % 34, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + Math.round(wildHash(i, 9, 34) * 33), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
   if (SE !== 3) for (let i = 0; i < 90; i++) { const fx = Math.round(wildHash(i, 1, 4501) * 586), fy = 128 + Math.round(wildHash(i, 2, 4502) * 36); R(fx, fy, 2, 2, ['#f2e6a0', '#f4f4f0', '#e8a0c0'][i % 3]); }
+  landAir(E, 122, { to: 168 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the plinth it stood on, and its feet, still on it ----
@@ -4384,8 +4802,9 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
   // butterflies
   if ((day && SE !== 3) && !(wx.rain > 0.3)) landFaint(E, landBy(night, 0.5), () => { for (let q = 0; q < 2; q++) { const an = T * 1.6 + q * 3, bx = 300 + Math.cos(an * 0.5) * 60, by = 100 + Math.sin(an * 0.7) * 16, fl = Math.sin(T * 12 + q) > 0; R(bx, by, 1, 2, '#3a2a1c'); R(bx - (fl ? 2 : 1), by, fl ? 2 : 1, 2, q ? '#f4f4f0' : '#e8c040'); R(bx + 1, by, fl ? 2 : 1, 2, q ? '#f4f4f0' : '#e8c040'); } });
   // ---- the grass before it ----
-  R(0, 168, 590, 22, grass); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 2), 3, 2, grassD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? grassD : grassL);
+  R(0, 168, 590, 22, grass); landFringe(E, 168, grassD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? grassD : grassL);
   if (drilling || f.used) E.bare(() => landBlob(R, 310, 180, 110, 6, shade(grass, 0.88)));      // (the grass trodden by the drill)
+  landNear(E, 168);
   E.wetOn(168);
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; R(HX + 16, HY - 4, HW - 32, 4, '#eef3f9'); R(446, 102, 134, 3, '#eef3f9'); ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -4434,7 +4853,7 @@ LAND_SCENES[BARROW.name] = { key: 'land_barrow', facts: barrowFacts,
     return out;
   } };
 PLACE_SCENES.land_barrow = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = barrowFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
+  const { R, T, sky, wx } = E, ctx = E.ctx(), f = barrowFacts(), SE = E.season, sun = sceneSun, night = sky.night, gust = wx.gust || 0;
   const turf = ['#86a04c', '#8e9a48', '#92884a', '#7e805c'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), G1 = ['#6c9246', '#74903f', '#8a8440', '#70745a'][SE], G2 = ['#648a40', '#6c883a', '#827c3a', '#686c52'][SE], GL = ['#86ac58', '#8eaa52', '#a49c52', '#868a6c'][SE], GD = ['#4f7434', '#557230', '#686230', '#525642'][SE], S1 = '#a8a290', SL = '#cfc9b6', SD = '#6d6858', S2 = '#b8b2a0', S3 = '#8f8876';
   const { scn, me, nearTo } = landHere(BARROW.name);
   // what the place remembers while it is looked at: wine just to be poured (pourT)
@@ -4444,7 +4863,8 @@ PLACE_SCENES.land_barrow = { wild: true, draw(E) {
   // ---- the downs ----
   R(0, 122, 590, 68, turf);
   for (let b = 0; b < 3; b++) { const by = 126 + b * 8; for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.018 + b * 2.4) * 3); R(x, by + h, 4, 1, b % 2 ? turfD : turfL); } }
-  for (const [bx, bw] of [[60, 30], [540, 26]]) { landBlob(R, bx, 124, bw, 5, turfD); R(bx - bw + 8, 120, bw * 1.4, 1, turfL); }                                    // lesser barrows, on the skyline
+  for (const [bx, bw] of [[60, 30], [540, 26]]) { landBlob(R, bx, 124, bw, 5, landWhite(E, turfD)); R(bx - bw + 8, 120, bw * 1.4, 1, landWhite(E, turfL)); }                                    // lesser barrows, on the skyline
+  landAir(E, 122, { to: 168 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the whole hill of it ----
@@ -4452,10 +4872,13 @@ PLACE_SCENES.land_barrow = { wild: true, draw(E) {
   E.stands(FOOT, { deep: 8 });      // (the hill fills the back of the ground from its foot: nobody stands in it, nor in at its door)
   R(CX - RX - 8, FOOT, RX * 2 + 16, 3, 'rgba(0,0,0,.18)');
   for (let dy = -RY; dy <= 0; dy++) { const w = Math.round(RX * Math.sqrt(1 - (dy * dy) / (RY * RY))), jl = Math.round(wildHash(dy + 200, 1, 4601) * 4), jr = Math.round(wildHash(dy + 200, 2, 4602) * 4), y = FOOT + dy;
-    R(CX - w - jl, y, w * 2 + jl + jr, 1, dy % 4 === 0 ? G2 : G1); if (dy < -20) R(CX - w + 6, y, Math.round(w * 0.8), 1, GL); R(CX + w - Math.max(1, Math.round(w * 0.3)), y, Math.max(1, Math.round(w * 0.3)) + jr, 1, GD); if (dy % 9 === 0) R(CX - w + 10, y, Math.max(1, w * 2 - 30), 1, SE > 1 ? 'rgba(60,50,20,.16)' : 'rgba(40,70,20,.16)'); }      // in its bands
+    const k = -dy / RY, lw = Math.round(w * (0.3 + 0.34 * k) + (wildHash(dy + 300, 5, 4605) - 0.5) * 8), dw = Math.max(1, Math.round(w * (0.3 - 0.1 * k) + (wildHash(dy + 300, 6, 4606) - 0.5) * 8)), mw = Math.max(1, Math.round(w * 0.16 + (wildHash(dy + 300, 7, 4607) - 0.5) * 8));
+    R(CX - w - jl, y, w * 2 + jl + jr, 1, G1); if (dy < -12) R(sun > 0 ? CX - w + 5 : CX + w - 5 - lw, y, lw, 1, GL);      // the light on the side the sun is, wider toward the crown: its edge ragged, as grass is
+    R(sun > 0 ? CX + w - dw - mw : CX - w - jl + dw, y, mw, 1, G2); R(sun > 0 ? CX + w - dw : CX - w - jl, y, dw + (sun > 0 ? jr : jl), 1, GD); }      // and the shade down its far shoulder, going into it by a tone between
+  for (let q = 0; q < 170; q++) { const a = wildHash(q, 5, 4608) * Math.PI, rr = Math.sqrt(wildHash(q, 6, 4609)), fx = Math.round(CX + Math.cos(a) * RX * rr * 0.95), fy = Math.round(FOOT - Math.sin(a) * RY * rr * 0.95); R(fx, fy, 2 + (q % 3), 1, q % 2 ? 'rgba(30,50,16,.2)' : 'rgba(240,250,190,.16)'); }      // the grass of it, lighter and darker
   for (let q = 0; q < 110; q++) { const a = wildHash(q, 3, 4603) * Math.PI, rr = Math.sqrt(wildHash(q, 4, 4604)), fx = Math.round(CX + Math.cos(a) * RX * rr * 0.94), fy = Math.round(FOOT - Math.sin(a) * RY * rr * 0.94); if (Math.abs(fx - CX) < 40 && fy > 108) continue; R(fx, fy, 2, 2, SE > 1 ? GL : q % 3 ? '#f4f4f0' : '#f2e6a0'); if (SE < 2 && q % 3 === 0) R(fx, fy, 1, 1, '#e8c040'); }      // daisies on it (while there are any: after them only the paler tufts)
   for (let q = 0; q < 26; q++) { const gx = CX - RX + 20 + q * 17, sw = Math.round(Math.sin(T * 1.4 + q) * (0.5 + gust * 2)), top = FOOT - Math.round(RY * Math.sqrt(Math.max(0, 1 - Math.pow((gx - CX) / RX, 2)))); R(gx + sw, top - 4, 1, 5, GL); }
-  if (E.snow > 0.03) { ctx.globalAlpha = 0.72 * E.snow; for (let dy = -RY; dy <= 0; dy++) { const w = Math.round(RX * Math.sqrt(1 - (dy * dy) / (RY * RY))); R(CX - w, FOOT + dy, w * 2, 1, '#eef3f9'); R(CX + w - Math.max(1, Math.round(w * 0.3)), FOOT + dy, Math.max(1, Math.round(w * 0.3)), 1, 'rgba(150,170,200,.35)'); } ctx.globalAlpha = 1; }      // (the whole hill of it white, and blue down its far shoulder)
+  if (E.snow > 0.03) { ctx.globalAlpha = 0.72 * E.snow; for (let dy = -RY; dy <= 0; dy++) { const w = Math.round(RX * Math.sqrt(1 - (dy * dy) / (RY * RY))); R(CX - w, FOOT + dy, w * 2, 1, '#eef3f9'); R(sun > 0 ? CX + w - Math.max(1, Math.round(w * 0.3)) : CX - w, FOOT + dy, Math.max(1, Math.round(w * 0.3)), 1, 'rgba(150,170,200,.35)'); } ctx.globalAlpha = 1; }      // (the whole hill of it white, and blue down its far shoulder)
   // one stone set up on the crown of it
   R(292, 28, 16, 22, S1); R(292, 28, 3, 22, SL); R(303, 30, 5, 20, SD); R(294, 24, 12, 4, S1); R(296, 22, 8, 2, SE === 3 ? '#7a8060' : '#8aa04a'); R(290, 50, 22, 2, 'rgba(0,0,0,.2)');
   // the kerb of stones round its foot
@@ -4473,9 +4896,10 @@ PLACE_SCENES.land_barrow = { wild: true, draw(E) {
   E.bare(() => { for (const [sx, sy, sw] of [[282, 164, 36], [276, 168, 48]]) { R(sx, sy, sw, 3, S2); R(sx, sy, sw, 1, '#d8d2c0'); for (let q = 12; q < sw; q += 12) R(sx + q, sy, 1, 3, S3); } });
   E.stands(164); for (const jx of [254, 264, 336]) { R(jx, 155, 8, 10, '#b8703c'); R(jx, 155, 2, 10, '#d08a54'); R(jx + 2, 152, 4, 3, '#8a5028'); } R(344, 160, 9, 5, '#b8703c'); R(352, 161, 3, 3, '#8a5028'); E.stands();
   // ---- the forecourt, and the four stones along the way in ----
-  R(0, 168, 590, 22, turf); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 2), 3, 2, turfD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? turfD : turfL);
+  R(0, 168, 590, 22, turf); landFringe(E, 168, turfD, 4); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? turfD : turfL);
   landBlob(R, 290, 178, 200, 7, 'rgba(196,188,166,.5)');
   if (scn && scn.pourT !== undefined && (atIt || !pouring)) { landBlob(R, 300, 169, 12, 2, '#5a1a2a'); R(292, 168, 12, 1, '#7a2a3a'); }                                // (wine, on the threshold)
+  landNear(E, 168);
   E.wetOn(168);
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; for (let dy = -RY; dy <= -RY + 40; dy++) { const w = Math.round(RX * Math.sqrt(1 - (dy * dy) / (RY * RY))); R(CX - w, FOOT + dy, w * 2, 1, '#eef3f9'); } ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -4535,7 +4959,8 @@ PLACE_SCENES.land_battle = { wild: true, draw(E) {
   // ---- the meadows ----
   R(0, 122, 590, 68, grass);
   for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.015) * 3); R(x, 122 + h - 3, 4, 5, grassL); }
-  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + (i * 29) % 34, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+  for (let i = 0; i < 60; i++) { const gx = (i * 197 + 5) % 586, gy = 130 + Math.round(wildHash(i, 9, 34) * 33), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, grassD); R(gx + 2 + sw, gy - 5, 1, 6, grassL); }
+  landAir(E, 122, { to: 168 });
   E.wet(122);
   landSnow(E, 122, 68);
   // ---- the mound they were all put under, the cairn on it, and a marker ----
@@ -4567,7 +4992,8 @@ PLACE_SCENES.land_battle = { wild: true, draw(E) {
   // crows: at it, till a man comes near
   if (day) [[236, 150], [330, 146], [418, 154], [180, 142]].forEach(([cx, cy], i) => { if (gleaning || nearTo(cx, 178, 54)) { { const u = (T * 0.4 + i * 0.25) % 1; R(cx + u * 60, cy - 20 - u * 50, 5, 1, '#1c1310'); R(cx + 2 + u * 60, cy - 21 - u * 50 + (Math.sin(T * 14 + i) > 0 ? 1 : -1), 2, 1, '#1c1310'); } return; } const peck = (Math.sin(T * 3 + i * 2) > 0.4) ? 2 : 0; R(cx, cy - 5, 7, 4, '#1c1310'); R(cx + 6, cy - 7 + peck, 3, 3, '#1c1310'); R(cx + 9, cy - 6 + peck, 2, 1, '#5a5048'); R(cx - 2, cy - 4, 3, 1, '#1c1310'); });
   // ---- the furrows ----
-  R(0, 168, 590, 22, '#7a6240'); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 2), 3, 2, grassD); for (let r = 0; r < 5; r++) { R(0, 171 + r * 4, 590, 2, r % 2 ? '#6a5436' : '#8a7048'); R(0, 171 + r * 4, 590, 1, '#94784e'); } for (let i = 0; i < 40; i++) R((i * 97 + 13) % 588, 172 + (i * 53) % 16, 2, 1, i % 4 === 0 ? iron : '#5a4630');
+  R(0, 168, 590, 22, '#7a6240'); landFringe(E, 168, grassD, 4); for (let r = 0; r < 5; r++) { R(0, 171 + r * 4, 590, 2, r % 2 ? '#6a5436' : '#8a7048'); R(0, 171 + r * 4, 590, 1, '#94784e'); } for (let i = 0; i < 40; i++) R((i * 97 + 13) % 588, 172 + Math.round(wildHash(i, 8, 16) * 15), 2, 1, i % 4 === 0 ? iron : '#5a4630');
+  landNear(E, 168);
   E.wetOn(168);
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -4616,40 +5042,56 @@ LAND_SCENES[EAGLEROCK.name] = { key: 'land_eagle', facts: eagleFacts,
     return out;
   } };
 PLACE_SCENES.land_eagle = { wild: true, draw(E) {
-  const { R, T, sky, wx } = E, ctx = E.ctx(), f = eagleFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
-  const LIT = '#a2aab4', DARK = '#646c78', MID = '#8a929c', LED = '#c8ced6', CRK = '#4a515c', turf = ['#8a9a5e', '#8e9658', '#8e8a56', '#80826a'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14), jg = (i, k) => wildHash(i, 5, 4800 + k);
+  const { R, T, sky, wx } = E, f = eagleFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
+  const turf = ['#8a9a5e', '#8e9658', '#8e8a56', '#80826a'][SE], turfD = shade(turf, 0.82), turfL = shade(turf, 1.14);
   const { scn } = landHere(EAGLEROCK.name);
   // what the place remembers while it is looked at: the climb just begun (climbT)
   if (scn) { if (scn.usedWas === false && f.used) { scn.climbT = T; scn.climbEnd = undefined; } if (scn.climbT !== undefined && scn.climbEnd === undefined) { const ms = Object.values((scn.party || {}).men || {}); if ((ms.length && ms.every(m => m.pose)) || T - scn.climbT > 9) scn.climbEnd = T + 13; } }
   if (scn) scn.usedWas = !!f.used;
   const climbing = !!scn && scn.climbT !== undefined && (scn.climbEnd === undefined || T < scn.climbEnd), cu = climbing && scn.climbEnd !== undefined ? 13 - (scn.climbEnd - T) : -1;
   const upK = cu < 0 ? 0 : cu < 5 ? cu / 5 : cu < 9 ? 1 : Math.max(0, 1 - (cu - 9) / 4), atTop = cu >= 5 && cu < 9, day = night < 0.5;
-  // ---- the fells ----
-  R(0, 122, 590, 68, turf);
-  for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * 0.012 + 2) * 6 + Math.sin(x * 0.05) * 2); R(x, 122 + h - 7, 4, 10, turfL); R(x, 122 + h - 7, 4, 1, shade(turf, 1.25)); }
-  for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + (i * 29) % 28, sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, turfD); R(gx + 2 + sw, gy - 5, 1, 6, turfL); }
+  // ---- the fells: peaks a long way off, the high ground between, and spurs of rock either side ----
+  const sun = sceneSun, HAZE = '#c4ced8', FAR = LAND_ROCK.map(c => mixHex(c, HAZE, 0.66)), MIDR = LAND_ROCK.map(c => mixHex(c, HAZE, 0.3)), heath = ['#8c7a9a', '#a07aa8', '#8a6a5a', '#7a7468'][SE];
+  landKept(E, 'eagle-far|' + SE + '|' + sun, 0, 124, R => {
+    landRib(R, 96, 52, 124, 2, 230, FAR, 4821, sun, { pow: 1.1, snow: 66, snowRun: 18, cracks: 0.6, ledges: 0, ridge: 0.2 });
+    landRib(R, 486, 60, 124, 2, 210, FAR, 4822, sun, { pow: 1.1, snow: 72, snowRun: 16, cracks: 0.6, ledges: 0, ridge: 0.16 });
+    landRib(R, 212, 74, 124, 2, 150, FAR, 4823, sun, { pow: 1.1, snow: 82, snowRun: 12, cracks: 0.5, ledges: 0 });
+    landRib(R, 574, 80, 124, 2, 130, FAR, 4824, sun, { pow: 1.1, snow: 88, snowRun: 10, cracks: 0.5, ledges: 0 });
+  });
+  E.bare(() => { R(0, 122, 590, 68, turf);
+    for (let b = 0; b < 4; b++) for (let x = 0; x < 590; x += 4) { const h = Math.round(Math.sin(x * (0.012 + b * 0.004) + 2 + b * 1.7) * (6 - b) + Math.sin(x * 0.05 + b) * 2), by = 122 + b * 11; R(x, by + h - 5, 4, 9 - b, b % 2 ? turf : turfL); R(x, by + h - 5, 4, 1, shade(turf, 1.25 - b * 0.04)); if (b && (x >> 2) % 3 === 0) R(x, by + h + 4 - b, 4, 2, turfD); }      // (the swell of it, fold behind fold)
+    for (let i = 0; i < 26; i++) { const hx = (i * 211 + 30) % 580, hy = 128 + (i * 37) % 34; if (hx > 150 && hx < 470 && hy > 140) continue; landBlob(R, hx, hy, 7 + (i % 4) * 3, 2, i % 3 ? heath : shade(heath, 0.84)); R(hx - 4, hy - 2, 6, 1, shade(heath, 1.16)); }      // heather, in the hollows
+    for (let i = 0; i < 18; i++) { const rx = (i * 173 + 60) % 584, ry = 130 + (i * 41) % 32; if (rx > 150 && rx < 470) continue; R(rx, ry, 4 + (i % 3) * 2, 2, LAND_ROCK[2]); R(rx, ry - 1, 3 + (i % 3) * 2, 1, LAND_ROCK[0]); R(rx + 1, ry + 2, 4 + (i % 3) * 2, 1, 'rgba(0,0,0,.18)'); } });      // and stones lying out on it
+  landKept(E, 'eagle-spur|' + SE + '|' + sun, 80, 60, R => {
+    landRib(R, 34, 98, 138, 10, 130, MIDR, 4825, sun, { pow: 1.2, rough: 1.5, ridge: 0.2 }); landRib(R, 562, 92, 138, 10, 120, MIDR, 4826, sun, { pow: 1.2, rough: 1.5, ridge: 0.1 });
+    for (const [gx, gy, gw] of [[28, 97, 14], [556, 91, 14]]) { R(gx, gy, gw, 2, turfD); R(gx + 2, gy - 1, gw - 5, 1, turf); } });
+  for (let i = 0; i < 40; i++) { const gx = (i * 197 + 5) % 586, gy = 134 + Math.round(wildHash(i, 9, 28) * 27), sw = Math.round(Math.sin(T * 1.6 + i) * (0.5 + gust * 2)); R(gx, gy - 3, 1, 4, turfD); R(gx + 2 + sw, gy - 5, 1, 6, turfL); }
+  landAir(E, 122, { far: 12, to: 168 });
   E.wet(122);
   landSnow(E, 122, 68);
-  // a mass of rock: lit to the west, dark to the east, in broken beds
-  const mass = (cx, top, foot, w0, k, seed, lean) => { for (let q = 0; q <= foot - top; q++) { const w = Math.max(2, Math.round(w0 + q * k + (jg(q, seed) - 0.5) * 5)), px = cx + Math.round((lean || 0) * (foot - top - q)), y = top + q; R(px - w, y, w, 1, q % 6 === 5 ? MID : LIT); R(px, y, w + 1, 1, DARK); if (jg(q, seed + 1) > 0.5) R(px - w + Math.floor(jg(q, seed + 2) * w), y, 5, 1, MID); if (jg(q, seed + 3) > 0.5) R(px + 1 + Math.floor(jg(q, seed + 4) * w), y, 5, 1, CRK); } };
-  // the whole outcrop the pinnacle stands on, and the lesser crag beside it
-  R(140, 164, 340, 3, 'rgba(0,0,0,.2)');
+  // ---- the whole outcrop the pinnacle stands on, the lesser crag beside it, and the pinnacle: lit on the side the sun is, dark on the other, in ledges ----
+  const PX = 300, PT = 30, PF = 150, PN = ['#1d3a26', '#2d5236', '#44704a'];
+  landCast(E, 150, 166, 320, 46);
+  landKept(E, 'eagle|' + SE + '|' + sun, 0, 168, R => {
+    landRib(R, 212, 118, 167, 16, 150, LAND_ROCK, 4801, sun, { lean: 0.06, pow: 1.15, rough: 1.5 }); landRib(R, 410, 108, 167, 14, 150, LAND_ROCK, 4802, sun, { lean: -0.06, pow: 1.15, rough: 1.5 });
+    landRib(R, 372, 62, 152, 7, 66, LAND_ROCK, 4803, sun, { lean: 0.04, rough: 1.2, cracks: 1.4 });
+    landRib(R, 300, 96, 167, 56, 240, LAND_ROCK, 4804, sun, { pow: 1.2, rough: 1.5, cracks: 1.3 });
+    landRib(R, PX, PT, PF + 2, 18, 78, LAND_ROCK, 4805, sun, { rough: 0.8, cracks: 1.6, ledges: 3, ridge: 0.06 });
+    for (let q = 0; q < 6; q++) R(PX - 3 + (q % 2) * 5, PT + 30 + q * 18, 1, 12, LAND_ROCK[4]);
+    R(358, 96, 26, 2, LAND_ROCK[0]); R(360, 98, 24, 2, LAND_ROCK[4]);      // (the ledge the goat is on)
+    // turf on the ledges, and a little snow
+    for (const [gx, gy, gw] of [[238, 131, 16], [330, 98, 14], [190, 139, 14], [424, 127, 16], [403, 107, 14], [204, 117, 14], [352, 132, 12]]) { R(gx, gy, gw, 2, '#7c9462'); R(gx + 2, gy - 2, gw - 4, 2, '#96ae78'); for (let q = 1; q < gw; q += 3) R(gx + q, gy + 2, 1, 1 + (q % 2), '#7c9462'); }
+    for (const [sx, sy, sw] of [[291, 46, 8], [369, 62, 6], [208, 118, 8], [296, 96, 12]]) { R(sx, sy, sw, 2, '#f4f6fa'); R(sx + 1, sy + 2, sw - 3, 1, '#c6d0de'); }
+    // the white below the nest
+    R(PX - 4, PT, 2, 30, '#e8e2d2'); R(PX - 7, PT + 22, 2, 14, '#e8e2d2'); R(PX + 3, PT + 4, 2, 16, '#d8d2c2');
+  });
   E.stands(166);      // (the rock comes down to the back of the ground: nobody stands in the foot of it)
-  mass(210, 118, 166, 10, 1.3, 70, 0.1); mass(410, 108, 166, 8, 1.2, 73, -0.08); mass(300, 96, 166, 26, 1.6, 76, 0);
-  mass(370, 62, 150, 3, 0.36, 60, 0.04);
-  // the pinnacle
-  const PX = 300, PT = 30, PF = 150;
-  mass(PX, PT, PF, 9, 0.24, 10, 0);
-  for (let q = 14; q < PF - PT; q += 16) { const w = Math.round(9 + q * 0.24); R(PX - w - 2, PT + q, Math.max(2, w - 4), 2, LED); R(PX + 2, PT + q + 2, Math.max(2, w - 2), 2, CRK); R(PX - w - 2, PT + q + 2, Math.max(2, w - 4), 1, MID); }      // ledges in the light, and the cracks between them
-  for (let q = 0; q < 6; q++) R(PX - 3 + (q % 2) * 5, PT + 30 + q * 18, 1, 12, CRK);
-  // turf on the ledges, a little snow, and pines holding on
-  for (const [gx, gy, gw] of [[254, 110, 14], [330, 98, 16], [388, 86, 10], [224, 130, 12], [352, 132, 14], [292, 62, 8]]) { R(gx, gy, gw, 2, '#7c9462'); R(gx + 2, gy - 2, gw - 4, 2, '#96ae78'); }
-  for (const [sx, sy, sw] of [[284, 46, 10], [368, 64, 8], [202, 120, 10], [300, 96, 14]]) R(sx, sy, sw, 2, '#f4f6fa');
-  const pine = (x, y, h) => { R(x, y - 3, 2, 5, '#4a3320'); for (let q = 0; q < h; q += 3) { const w = Math.round(1 + (q / h) * 6), sw = Math.round(Math.sin(T * 1.2 + x) * gust * 2 * (1 - q / h)); R(x + 1 - w + sw, y - h + q - 2, w * 2, 3, q % 2 ? '#2d5236' : '#21402a'); R(x + 1 - w + sw, y - h + q - 2, 2, 3, '#3a6442'); } };
-  pine(248, 110, 20); pine(342, 98, 18); pine(430, 126, 22); pine(196, 138, 18);
-  // the white below the nest; the sticks of it; and whoever is sitting
-  R(PX - 4, PT, 2, 30, '#e8e2d2'); R(PX - 7, PT + 22, 2, 14, '#e8e2d2'); R(PX + 3, PT + 4, 2, 16, '#d8d2c2');
-  R(PX - 16, PT - 6, 34, 7, '#5e4426'); R(PX - 13, PT - 9, 28, 4, '#6b4f2c'); for (let q = 0; q < 9; q++) { R(PX - 18 + q * 4, PT - 8 + (q % 3), 6, 1, q % 2 ? '#8a6a3a' : '#4a3620'); } R(PX - 20, PT - 7, 5, 2, '#8a6a3a'); R(PX + 16, PT - 8, 5, 2, '#8a6a3a');
+  for (let x = 144; x < 476; x += 4) { const h = 2 + Math.round(wildHash(x, 3, 4806) * 3); R(x, 167 - h, 4, h, x % 12 ? LAND_ROCK[3] : LAND_ROCK[2]); R(x, 167 - h, 4, 1, LAND_ROCK[1]); }      // (the last of it, broken small)
+  E.stands();
+  const sway = (x, h) => Math.sin(T * 1.2 + x) * gust * h * 0.09;
+  for (const [px, py, ph] of [[246, 131, 22], [338, 98, 18], [432, 127, 24], [196, 139, 20], [410, 107, 14]]) landPine(R, px, py, ph, PN, sun, sway(px, ph), E.snow > 0.3);
+  // the sticks of the nest
+  R(PX - 16, PT - 6, 34, 7, '#5e4426'); R(PX - 13, PT - 9, 28, 4, '#6b4f2c'); for (let q = 0; q < 9; q++) { R(PX - 18 + q * 4, PT - 8 + (q % 3), 6, 1, q % 2 ? '#8a6a3a' : '#4a3620'); } R(PX - 20, PT - 7, 5, 2, '#8a6a3a'); R(PX + 16, PT - 8, 5, 2, '#8a6a3a'); R(PX - 14, PT, 30, 1, '#3a2a18');
   E.stands();
   const flown = atTop || (cu > 2 && cu < 11);
   if (!flown && night < 0.9) landFaint(E, landBy(night, 0.9), () => { { const tn = (Math.sin(T * 0.7) > 0.6) ? 1 : 0; R(PX - 4, PT - 18, 9, 10, '#4a3a2a'); R(PX - 4, PT - 18, 2, 10, '#6a5438'); R(PX - 2 + tn * 2, PT - 24, 6, 6, '#e8e2d2'); R(PX + 4 + tn * 2, PT - 22, 3, 2, '#e3b04a'); R(PX + tn * 2, PT - 22, 1, 1, '#1c1310'); R(PX - 7, PT - 12, 4, 5, '#3a2e22'); } });
@@ -4658,13 +5100,14 @@ PLACE_SCENES.land_eagle = { wild: true, draw(E) {
   // a goat, where no goat should be able to stand
   if (day) { const gz = (Math.sin(T * 0.6) > 0) ? 2 : 0, gx = 366, gy = 96; R(gx, gy - 9, 12, 6, '#e8e2d2'); R(gx, gy - 9, 12, 1, '#ffffff'); R(gx + 1, gy - 3, 2, 4, '#3a2a1c'); R(gx + 9, gy - 3, 2, 4, '#3a2a1c'); R(gx + 11, gy - 13 + gz, 5, 5, '#e8e2d2'); R(gx + 12, gy - 15 + gz, 1, 2, '#8a8474'); R(gx + 15, gy - 15 + gz, 1, 2, '#8a8474'); R(gx + 14, gy - 9 + gz, 1, 3, '#e8e2d2'); R(gx - 2, gy - 10, 2, 2, '#e8e2d2'); }
   // ---- scree at the foot, and what the eagles dropped ----
-  R(0, 168, 590, 22, '#7a8088'); for (let x = 0; x < 590; x += 5) R(x, 167 - ((x * 7) % 2), 4, 2, DARK); for (let i = 0; i < 170; i++) R((i * 97 + 13) % 588, 170 + (i * 53) % 19, 3 + (i % 3), 1 + (i % 4 === 0 ? 1 : 0), [MID, LIT, DARK, LED][i % 4]);
-  for (const [rx, ry, rw] of [[160, 166, 12], [226, 168, 8], [440, 166, 14], [486, 168, 9], [120, 168, 7]]) { E.stands(ry + Math.round(rw * 0.5) - 1); landBlob(R, rx, ry, rw, Math.round(rw * 0.5), MID); R(rx - rw + 3, ry - Math.round(rw * 0.5), rw, 2, LIT); }      // (each of the bigger stones stands on the last row of it)
+  E.bare(() => { landShingle(E, 168, 22, '#7c8087', ['#8b9096', '#a9a69c', '#5b626e', '#9a9488']); landFringe(E, 168, LAND_ROCK[3], 5); });
+  landCast(E, 262, 168, 76, 120, 0.8);
+  for (const [rx, ry, rw] of [[160, 166, 12], [226, 168, 8], [440, 166, 14], [486, 168, 9], [120, 168, 7]]) { const rh = Math.round(rw * 0.5); E.stands(ry + rh - 1); landRock(R, rx, ry + rh - 1, rw * 2, rh * 2, LAND_ROCK, rx, sun); }      // (each of the bigger stones stands on the last row of it)
   E.stands();
   E.bare(() => { for (const [bx, by, bw] of [[240, 166, 10], [262, 168, 8], [252, 162, 6]]) { R(bx, by, bw, 2, '#efe8d8'); R(bx - 1, by - 1, 3, 4, '#efe8d8'); R(bx + bw - 2, by - 1, 3, 4, '#efe8d8'); } landBlob(R, 272, 164, 4, 3, '#efe8d8'); R(270, 163, 2, 2, '#2a1c14'); R(266, 166, 5, 1, '#8a3a2e'); });      // (they lie among the stones, and are stepped over)
   E.stands(170, { open: true }); for (let i = 0; i < 10; i++) { const gx = (i * 173 + 12) % 580, sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); R(gx, 166, 1, 5, '#6a7a4a'); R(gx + 2 + sw, 163, 1, 8, '#8a9a5a'); } E.stands();      // (tufts of grass: walked through)
   E.wetOn(168);
-  if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
+  if (E.snow > 0.03) landSnow(E, 168, 22);
   // ---- whoever is here ----
   const people = [];
   if (f.errand && !landWaiting(E, people, f.errand)) {
@@ -4712,21 +5155,32 @@ LAND_SCENES[CAUSEWAY.name] = { key: 'land_causeway', facts: causewayFacts,
 PLACE_SCENES.land_causeway = { wild: true, draw(E) {
   const { R, T, sky, wx } = E, ctx = E.ctx(), f = causewayFacts(), SE = E.season, night = sky.night, gust = wx.gust || 0;
   const frozen = SE === 3, water = frozen ? '#7e949c' : '#2e4842', waterL = frozen ? '#8ea4ac' : '#3d5a52', waterH = frozen ? '#c8d8de' : '#587a78', ST1 = '#9a8866', ST2 = '#a89878', STL = '#c4b490', pile = '#4a4038', rope = '#8a7a5a', mud = '#5a6444', mudD = '#48523a', mudL = '#6c7650', reed = SE >= 2 ? '#8a7a4a' : '#6a7a3a', reedL = SE >= 2 ? '#a8965a' : '#8a9a4a';
-  const lit = night > 0.35, fl = Math.sin(T * 9) > 0 ? 1 : 0;
+  const lit = night > 0.35, fl = Math.sin(T * 9) > 0 ? 1 : 0, sun = sceneSun, moss = SE === 3 ? '#6a7052' : '#6a8a4a', mossL = shade(moss, 1.22);
   // ---- the marsh ----
-  for (let x = 0; x < 590; x += 3) { const h = wildHash(x, 2, 4901); R(x, 112 - Math.round(h * 6), 3, 12 + Math.round(h * 6), SE === 3 ? '#4a4e44' : '#34503a'); }
-  R(0, 122, 590, 48, water); for (let y = 124; y < 170; y += 5) R(0, y, 590, 1, waterL); if (!frozen) E.water(0, 123, 590, 47, { k: 0.6, far: true });
-  for (let i = 0; i < 44; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + (i * 53) % 42; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5320, 4, 126, 582, 42);
-  for (const [tx, ty, th] of [[40, 134, 30], [566, 132, 34]]) { R(tx, ty - th, 3, th, '#3a3228'); landLimb(R, tx + 1, ty - th + 8, tx - 9, ty - th - 4, 2, 1, '#3a3228', 0, 0); landLimb(R, tx + 1, ty - th + 14, tx + 10, ty - th + 2, 2, 1, '#3a3228', 0, 0); }
+  landCarr(E, 4901);
+  for (const [tx, th] of [[206, 15], [318, 11], [404, 17]]) { const c = SE === 3 ? '#7a8480' : '#66786a'; R(tx, 125 - th, 2, th, c); landLimb(R, tx, 125 - Math.round(th * 0.7), tx - 5, 123 - th, 1, 1, c, c, c); landLimb(R, tx + 1, 125 - Math.round(th * 0.55), tx + 6, 127 - th, 1, 1, c, c, c); }      // dead trees standing far out in it
+  R(0, 122, 590, 48, water); for (let y = 124; y < 170; y += 5) R(0, y, 590, 1, waterL);
+  landMere(E, 122, 170, frozen);
+  if (!frozen) E.water(0, 123, 590, 47, { k: 0.6, far: true });
+  for (let i = 0; i < 44; i++) { const u = frozen ? 0.5 : (T * 0.03 + i * 0.17) % 1, x = (i * 97 + 13) % 580, y = 126 + Math.round(wildHash(i, 8, 42) * 41); ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); R(x, y, 6 + (i % 3) * 4, 1, waterH); } ctx.globalAlpha = 1; if (!frozen) landRainRings(E, 26, 5320, 4, 126, 582, 42);
   for (let y = 0; y < 3; y++) { const ma = 0.16 + (0.05 * Math.sin(T * 0.3 + y)); ctx.globalAlpha = ma * (1 - 0.7 * gust); R(0, 116 + y * 5, 590, 6, '#c8d4cc'); if (gust > 0.05) { const run = sceneRun('gust', T, gust) * 34; ctx.globalAlpha = ma * 0.6 * gust; for (let k = 0; k < 5; k++) R(Math.round((k * 131 + y * 47 + run * (1 + y * 0.2)) % 680) - 80, 116 + y * 5 + (k % 2), 50 + (k % 3) * 18, 4, '#c8d4cc'); } } ctx.globalAlpha = 1;
+  landMist(E, 130, 30);
   // the banks it runs between
-  { const bk = ['#6a8a52', '#6f8a4c', '#857f4a', '#6c7058'][SE], bkL = ['#84a468', '#8aa462', '#a09a5e', '#868a70'][SE]; landBlob(R, 44, 150, 50, 8, bk); R(0, 143, 80, 2, bkL); landBlob(R, 556, 148, 44, 8, bk); R(520, 141, 70, 2, bkL);
+  { const bk = ['#6a8a52', '#6f8a4c', '#857f4a', '#6c7058'][SE], bkL = ['#84a468', '#8aa462', '#a09a5e', '#868a70'][SE]; const bkD = shade(bk, 0.72);
+    for (const [bx, by, bw] of [[44, 150, 50], [556, 148, 44]]) { landBlob(R, bx, by + 2, bw + 2, 8, bkD); landBlob(R, bx, by, bw, 8, bk); landBlob(R, bx - sun * 6, by - 3, Math.round(bw * 0.7), 3, bkL); for (let i = 0; i < 12; i++) { const gx = bx - bw + 8 + (i * 37) % (bw * 2 - 16); R(gx, by - 9 + (i % 3), 1, 3, bkL); R(gx + 2, by - 8 + (i % 3), 1, 2, bkD); } }
     if (E.snow > 0.03) { ctx.globalAlpha = 0.72 * E.snow; landBlob(R, 44, 150, 50, 8, '#eef3f9'); landBlob(R, 556, 148, 44, 8, '#eef3f9'); ctx.globalAlpha = 1; } }      // (their turf turns with the year, and snow lies on them)
+  // an alder on either bank, leaning out over the water
+  { const al = SE === 3 ? ['#3a3228', '#3a3228', '#3a3228'] : SE === 2 ? ['#6a5a2a', '#8a7a34', '#b09a44'] : ['#2f5234', '#41703e', '#5c9250'], sw = Math.sin(T * 0.9) * (0.6 + gust * 3);
+    landTree(R, 22, 147, 62, al, sun, sw + 2, { trunk: 0.44, wide: 0.34, round: 0.7, bare: SE === 3, bark: '#3a3228' }); landTree(R, 570, 145, 70, al, sun, sw - 3, { trunk: 0.46, wide: 0.32, round: 0.7, bare: SE === 3, bark: '#3a3228' }); }
   // ---- the causeway, as it is on the map: stones on piles, none level with the next ----
   const N = 23, sx = q => 92 + q * 19, sy = q => 142 + Math.round(Math.sin(q * 0.9) * 4);
   for (let q = 0; q < N; q++) { const x = sx(q), y = sy(q); for (let r = 0; r < 10; r++) { const wv = frozen ? 0 : Math.round(Math.sin(T * 1.2 + r * 0.8 + q) * 1.5); R(x + 2 + wv, 158 + r, 12, 1, `rgba(154,136,102,${(0.2 * (1 - r / 10)).toFixed(3)})`); } }      // (and again in the water)
-  for (let q = 0; q < N; q++) { const x = sx(q), y = sy(q); R(x + 2, y + 7, 2, 160 - y - 7, pile); R(x + 11, y + 7, 2, 160 - y - 7, '#3a322a'); R(x + 1, 158, 5, 1, waterH); R(x + 10, 158, 5, 1, waterH);
-    R(x, y, 16, 8, q % 3 ? ST1 : ST2); R(x, y, 16, 2, STL); R(x + 13, y + 2, 3, 6, '#7a6a4a'); R(x, y + 7, 16, 1, '#6a5a3a'); if (q % 4 === 1) R(x + 3, y + 3, 6, 1, 'rgba(60,50,30,.3)'); if (q % 5 === 2) R(x + 2, y - 1, 5, 2, SE === 3 ? '#6a7052' : '#6a8a4a'); }
+  for (let q = 0; q < N; q++) { const x = sx(q), y = sy(q), hgt = 7 + (q * 7) % 3;
+    R(x + 2, y + hgt - 1, 2, 161 - y - hgt, pile); R(x + 11, y + hgt - 1, 2, 161 - y - hgt, '#3a322a'); R(x + 3, y + hgt + 3 + (q % 3), 9, 1, '#3a322a'); R(x + 1, 158, 5, 1, waterH); R(x + 10, 158, 5, 1, waterH);      // its piles, and the tie between them
+    R(x, y, 16, hgt, q % 3 ? ST1 : ST2); R(x, y, 16, 2, STL); R(sun > 0 ? x : x + 8, y, 8, 1, '#d8caa6'); R(sun > 0 ? x + 13 : x, y + 2, 3, hgt - 2, '#7a6a4a'); R(x, y + hgt - 1, 16, 1, '#6a5a3a');
+    if (q % 4 === 1) R(x + 3, y + 3, 6, 1, 'rgba(60,50,30,.3)'); if (q % 4 === 3) { R(x + 9, y + 2, 1, 3, 'rgba(60,50,30,.35)'); R(x + 8, y + 5, 1, 2, 'rgba(60,50,30,.35)'); }
+    if (q % 5 === 2 || q % 7 === 4) { R(x + 2 + (q % 3) * 3, y - 1, 5, 2, moss); R(x + 3 + (q % 3) * 3, y - 2, 2, 1, mossL); }
+    if (q % 3 === 0) R(x + (q % 2 ? 1 : 12), y + hgt - 3, 3, 2, 'rgba(70,90,50,.5)'); }      // (moss on some, and green where the wet stands on it)
   // posts, and the rope from one to the next
   for (let q = 0; q < N; q += 2) { const x = sx(q) + 7, y = sy(q); R(x, y - 18, 2, 18, pile); R(x, y - 19, 2, 1, '#7a6a52'); if (q + 2 < N) { const x2 = sx(q + 2) + 7, y2 = sy(q + 2); for (let k = 0; k <= 12; k++) { const u = k / 12; R(Math.round(x + (x2 - x) * u), Math.round(y - 16 + (y2 - y) * u + Math.sin(u * Math.PI) * 4), 3, 1, rope); } } }
   // a rag on a pole at this end, and the lamp on its pole at the far
@@ -4738,12 +5192,15 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
   { const hb = Math.round(Math.sin(T * 0.9 + 2) * 1); R(162, 160 + hb, 12, 2, '#8a7a52'); R(165, 157 + hb, 6, 3, '#a89a70'); }
   // reeds; lily leaves; and a heron, which does not move for anybody on the bank
   for (let i = 0; i < 70; i++) { const u = wildHash(i, 4, 4902), x = Math.round(u * 588), y = i % 3 ? 170 + (i % 3) : 150 + (i * 7) % 16, lean = Math.round(Math.sin(T * 1.2 + i) * (0.6 + gust * 2)); if (i % 3 !== 0 || x < 86 || x > 520) { R(x, y - 7, 1, 8, reed); R(x + 2 + lean, y - 10, 1, 11, reedL); if (i % 4 === 0) R(x + 2 + lean, y - 12, 1, 3, '#5a4326'); } }
+  for (const [cx, cy, n] of [[124, 168, 9], [352, 169, 11], [452, 168, 8], [508, 166, 7], [206, 169, 6]]) for (let i = 0; i < n; i++) { const x = cx + Math.round((wildHash(i, cx, 4903) - 0.5) * 26), hgt = 9 + Math.round(wildHash(i, cx, 4904) * 9), lean = Math.round(Math.sin(T * 1.2 + i + cx) * (0.6 + gust * 2.4)); for (let q = 0; q < hgt; q += 3) R(x + Math.round(lean * q / hgt), cy - q - 2, 1, 3, i % 2 ? reed : reedL); if (i % 3 === 0) R(x + lean - 1, cy - hgt - 4, 3, 5, '#5a4326'); else R(x + lean, cy - hgt - 1, 1, 2, reedL); }      // and where they stand thick, with their heads
   if (!frozen) [[330, 164], [396, 160], [118, 164], [470, 166]].forEach(([px, py]) => { landBlob(R, px, py, 6, 2, '#4a7a4a'); R(px - 1, py - 1, 3, 1, '#6a9a5a'); });
   if (night < 0.7) landFaint(E, landBy(night, 0.7), () => { { const dip = (Math.sin(T * 0.5) > 0.85) ? 4 : 0, ex = 486, ey = 162; R(ex, ey - 11, 1, 11, '#8a929c'); R(ex + 3, ey - 11, 1, 11, '#8a929c'); R(ex - 3, ey - 17, 10, 6, '#a2aab4'); R(ex - 3, ey - 17, 10, 1, '#c8ced6'); R(ex + 5, ey - 24 + dip, 2, 8, '#a2aab4'); R(ex + 6, ey - 26 + dip, 4, 3, '#c8ced6'); R(ex + 10, ey - 25 + dip, 5, 1, '#e3b04a'); R(ex + 6, ey - 27 + dip, 3, 1, '#1c1310'); R(ex - 4, ey, 12, 1, waterH); } });
   // lights over the water, after dark
   if (night > 0.6) landFaint(E, landAfter(night, 0.6), () => { for (let q = 0; q < 3; q++) { const lx = 160 + q * 130 + Math.sin(T * 0.4 + q * 2) * 30, ly = 128 + Math.cos(T * 0.3 + q) * 6; if (Math.sin(T * 1.7 + q * 2.4) > -0.3) { R(lx, ly, 3, 3, '#d8fff0'); R(lx - 1, ly + 1, 5, 1, '#b8f0d8'); } } });
   // ---- the bank ----
-  R(0, 168, 590, 22, mud); for (let x = 0; x < 590; x += 4) R(x, 167 - ((x * 7) % 3), 3, 3, mudD); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 172 + (i * 53) % 17, 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
+  R(0, 168, 590, 22, mud); landFringe(E, 168, mudD, 4, true); for (let i = 0; i < 120; i++) R((i * 97 + 13) % 588, 172 + Math.round(wildHash(i, 8, 17) * 16), 3 + (i % 3) * 2, 1, i % 3 ? mudD : mudL);
+  E.bare(() => { for (let i = 0; i < 20; i++) { const tx = (i * 211 + 60) % 580, ty = 173 + (i * 7) % 14; R(tx, ty, 6, 2, mudD); R(tx, ty - 1, 5, 1, reed); R(tx + 1, ty - 3, 1, 2, reedL); R(tx + 4, ty - 2, 1, 1, reed); } });
+  landNear(E, 168);
   E.wetOn(168);
   if (E.snow > 0.03) { landSnow(E, 170, 20); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -4797,9 +5254,10 @@ PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
   const { scn, me, nearTo } = landHere(CHARCOAL.name);
   const lit = night > 0.4, fl = Math.sin(T * 9) > 0 ? 1 : 0;
   // ---- Greywood, and the clearing felled in it ----
-  for (let i = 0; i < 40; i++) { const tx = i * 15 + (i * 7) % 9, h = 36 + (i * 13) % 26, c1 = SE === 3 ? '#3a4a3a' : '#2f5a36', c2 = SE === 3 ? '#445444' : '#356a3c'; if (tx > 150 && tx < 440 && i % 2) continue; R(tx + 3, 112, 2, 14, '#3a2a1c'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 9), sw = Math.round(Math.sin(T * 1.1 + i) * gust * 2 * (1 - q / h)); R(tx + 4 - w + sw, 126 - h + q, w * 2, 3, q % 2 ? c1 : c2); } }
-  R(0, 124, 590, 66, grass); for (let x = 0; x < 590; x += 4) R(x, 123 - ((x * 7) % 3), 4, 3, shade(grass, 0.8));
+  landGreywood(E, { h: 36, key: 'charcoal', skip: (tx, i) => tx > 150 && tx < 440 && i % 2 === 1 });
+  landGlade(E, grass, { clear: [0, 590] });
   for (const [sx, sy] of [[60, 134], [130, 128], [352, 130], [440, 134], [520, 128], [300, 126], [200, 132]]) { R(sx, sy, 10, 6, woodD); R(sx, sy, 10, 2, cut); R(sx + 3, sy + 1, 4, 1, woodL); R(sx - 1, sy + 6, 12, 1, 'rgba(0,0,0,.2)'); }      // stumps
+  landAir(E, 124, { far: 0 });
   E.wet(124);
   landSnow(E, 124, 66);
   landBlob(R, 290, 160, 250, 12, 'rgba(30,26,22,.42)'); landBlob(R, 260, 164, 150, 6, 'rgba(20,18,14,.4)');                                                       // black ground
@@ -4808,7 +5266,7 @@ PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
   E.stands(164); R(168, 154, 16, 10, woodD); R(168, 154, 16, 2, cut); R(176, 134, 2, 20, '#6b4f2c'); R(172, 132, 8, 5, '#8f8a84'); R(172, 132, 8, 1, '#c1c7cc'); E.stands();
   // ---- the clamp: a hill of it under turf, the vents with the fire showing, and the smoke from its crown ----
   const CX = 258, RXc = 66, RYc = 66;
-  R(CX - RXc - 6, 164, RXc * 2 + 14, 3, 'rgba(0,0,0,.25)');
+  R(CX - RXc - 6, 164, RXc * 2 + 14, 3, 'rgba(0,0,0,.25)'); landCast(E, CX - RXc + 8, 164, RXc * 2 - 16, 60);
   E.stands(164, { deep: 12 });      // (it fills the back of the ground from its foot: nobody stands in it)
   for (let dy = -RYc; dy <= 0; dy++) { const w = Math.round(RXc * Math.pow(1 - (dy * dy) / (RYc * RYc), 0.42)), y = 164 + dy; R(CX - w, y, w * 2, 1, dy % 5 === 0 ? C3 : C1); R(CX - w, y, Math.max(2, Math.round(w * 0.22)), 1, C2); R(CX + w - Math.max(2, Math.round(w * 0.3)), y, Math.max(2, Math.round(w * 0.3)), 1, C4); }
   for (let q = 0; q < 60; q++) { const a = wildHash(q, 1, 5001) * Math.PI, rr = Math.sqrt(wildHash(q, 2, 5002)), tx = Math.round(CX + Math.cos(a) * RXc * rr * 0.9), ty = Math.round(164 - Math.sin(a) * RYc * rr * 0.92); R(tx, ty, 5 + (q % 3) * 3, 2, [C2, C3, turfC][q % 3]); }      // the turf it is clamped under
@@ -4824,7 +5282,7 @@ PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
   R(444, 164, 62, 2, 'rgba(0,0,0,.2)'); E.stands(164, { deep: 12 }); R(448, 132, 54, 32, '#7a6a4a'); R(448, 132, 4, 32, '#94845c'); R(494, 132, 8, 32, 'rgba(30,20,10,.2)'); for (let q = 0; q < 14; q++) R(442 + q, 132 - q, 66 - q * 2, 1, q % 2 ? '#5e4c3a' : '#6e5c48'); R(442, 132, 66, 2, '#4a3c2e'); R(466, 142, 14, 22, '#2a1c14'); R(464, 140, 18, 2, woodD); if (lit) { ctx.globalAlpha = 0.5; R(468, 144, 10, 20, '#f0c060'); ctx.globalAlpha = 1; }      // (the hut goes back as far as the ground does; the sacks beside it by less)
   E.stands(164, { deep: 5 }); for (const [sx, sy] of [[490, 164], [506, 164], [522, 164], [498, 152], [514, 153]]) { R(sx, sy - 12, 14, 12, C3); R(sx, sy - 12, 14, 2, C2); R(sx + 10, sy - 10, 4, 10, C4); R(sx + 4, sy - 15, 5, 3, '#6a5a3a'); } E.stands(164); R(540, 132, 2, 32, '#6b4f2c'); R(534, 130, 14, 3, '#8f8a84'); E.stands();      // (and a rake)
   // ---- the black ground before it ----
-  R(0, 168, 590, 22, '#4a4438'); for (let x = 0; x < 590; x += 5) R(x, 167 - ((x * 7) % 2), 4, 2, '#3a342c'); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? '#3a342c' : i % 2 ? '#5a5448' : C3);
+  R(0, 168, 590, 22, '#4a4438'); landFringe(E, 168, '#3a342c', 5); for (let i = 0; i < 140; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? '#3a342c' : i % 2 ? '#5a5448' : C3);
   E.wetOn(168);
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; ctx.globalAlpha = 1; }
   // ---- whoever is here ----
@@ -4882,11 +5340,11 @@ PLACE_SCENES.land_lodge = { wild: true, draw(E) {
   if (scn && scn.usedWas === false && f.used) scn.gameT = T;
   if (scn) scn.usedWas = !!f.used;
   const gameU = scn && scn.gameT !== undefined ? T - scn.gameT : 99, lit = night > 0.4;
-  // ---- Greywood ----
-  for (let i = 0; i < 40; i++) { const tx = i * 15 + (i * 7) % 9, h = 40 + (i * 13) % 30, c1 = SE === 3 ? '#3a4a3a' : '#2f5a36', c2 = SE === 3 ? '#445444' : '#356a3c'; R(tx + 3, 112, 2, 14, '#3a2a1c'); for (let q = 0; q < h; q += 3) { const w = Math.round(2 + (q / h) * 9), sw = Math.round(Math.sin(T * 1.1 + i) * gust * 2 * (1 - q / h)); R(tx + 4 - w + sw, 126 - h + q, w * 2, 3, q % 2 ? c1 : c2); } }
-  R(0, 124, 590, 66, grass); for (let x = 0; x < 590; x += 4) R(x, 123 - ((x * 7) % 3), 4, 3, shade(grass, 0.8));
-  for (let i = 0; i < 9; i++) { const fx = (i * 151 + 40) % 570, fy = 138 + (i * 17) % 18; if (fx > 90 && fx < 500) continue; for (let q = -2; q <= 2; q++) R(fx + q * 2, fy - 5 + Math.abs(q) * 2, 2, 5 - Math.abs(q), SE === 3 ? '#8a6a3a' : '#4a7a3a'); }
+  // ---- Greywood, and the glade the lodge stands in ----
+  landGreywood(E, { h: 40, key: 'lodge' });
+  landGlade(E, grass, { clear: [90, 500] });
   landBlob(R, 300, 164, 240, 6, 'rgba(150,126,82,.42)');
+  landAir(E, 124, { far: 0 });
   E.wet(124);
   landSnow(E, 124, 66);
   // ---- a hide stretched on a frame ----
@@ -4894,7 +5352,7 @@ PLACE_SCENES.land_lodge = { wild: true, draw(E) {
   { R(114, 116, 34, 34, '#b8905a'); R(114, 116, 34, 2, '#d0a870'); R(110, 112, 8, 8, '#b8905a'); R(144, 112, 8, 8, '#b8905a'); R(110, 146, 8, 8, '#b8905a'); R(144, 146, 8, 8, '#b8905a'); R(122, 124, 18, 18, '#a07848'); for (const [hx, hy] of [[106, 110], [152, 110], [106, 152], [152, 152], [130, 108], [130, 154]]) R(hx, hy, 4, 1, '#e8dcc0'); } E.stands();
   // ---- the lodge ----
   const X0 = 196, X1 = 392, WT = 98;
-  R(X0 - 6, 164, X1 - X0 + 14, 3, 'rgba(0,0,0,.22)');
+  R(X0 - 6, 164, X1 - X0 + 14, 3, 'rgba(0,0,0,.22)'); landCast(E, X0, 164, X1 - X0, 74); landCast(E, 102, 164, 57, 56, 0.7); landCast(E, 418, 164, 62, 76, 0.5);
   E.stands(164, { deep: 12 });      // (the house goes back as far as the ground does: nobody stands in it)
   for (let r = 0; r < 11; r++) { const y = WT + r * 6; R(X0, y, X1 - X0, 6, r % 2 ? L1 : '#6e5030'); R(X0, y, X1 - X0, 1, LL); R(X0, y + 5, X1 - X0, 1, L2); for (let q = 0; q < 8; q++) R(X0 + 14 + q * 24 + (r % 2) * 9, y + 2, 8, 1, 'rgba(60,40,20,.25)'); }
   R(X1 - 16, WT, 16, 66, 'rgba(30,20,10,.18)');
@@ -4917,7 +5375,7 @@ PLACE_SCENES.land_lodge = { wild: true, draw(E) {
   for (const [hx, c] of [[450, '#b8a890'], [460, '#a89878']]) { R(hx - sg, 89, 1, 5, '#c9b890'); R(hx - 2 - sg, 94, 6, 16, c); R(hx - 2 - sg, 94, 2, 16, shade(c, 1.15)); R(hx - 3 - sg, 108, 3, 8, c); R(hx + 2 - sg, 108, 3, 9, c); }      // two hares
   R(468 + sg, 89, 1, 4, '#c9b890'); R(466 + sg, 93, 5, 9, '#5a6a4a'); R(467 + sg, 102, 2, 12, '#8a5a3a'); R(469 + sg, 102, 2, 10, '#6a4a2a'); E.stands();                                // and something with a long tail
   // ---- the yard ----
-  R(0, 168, 590, 22, '#8a7a56'); for (let x = 0; x < 590; x += 5) R(x, 167 - ((x * 7) % 2), 4, 2, shade(grass, 0.8)); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 171 + (i * 53) % 18, 3, 1, i % 3 ? '#786a48' : '#9c8c66');
+  R(0, 168, 590, 22, '#8a7a56'); landFringe(E, 168, shade(grass, 0.8), 5); for (let i = 0; i < 130; i++) R((i * 97 + 13) % 588, 171 + Math.round(wildHash(i, 8, 18) * 17), 3, 1, i % 3 ? '#786a48' : '#9c8c66');
   E.stands(170, { open: true }); for (let i = 0; i < 12; i++) { const gx = (i * 173 + 12) % 580, sw = Math.round(Math.sin(T * 1.4 + i) * (0.5 + gust * 2)); if (gx > 180 && gx < 540) continue; R(gx, 166, 1, 5, '#5a7a3a'); R(gx + 2 + sw, 163, 1, 8, '#7a9a4a'); } E.stands();      // (tufts of grass: walked through)
   E.wetOn(168);
   if (E.snow > 0.03) { landSnow(E, 168, 22); ctx.globalAlpha = 0.72 * E.snow; for (let q = 0; q < 10; q++) R((X0 + X1) / 2 - 84 + q * 3, WT - 34 + q, 168 - q * 6 + 40, 1, '#eef3f9'); ctx.globalAlpha = 1; }

@@ -5092,6 +5092,19 @@ test('the town: every place of it, inside the walls or out, has its name, its sc
   assert(!stray.length, 'named in a table and nowhere in the town: ' + stray);
 }));
 
+// A colour that shade has given is a colour like any other. It was read as hex and nothing else, so that a colour made
+// darker twice came out black (every tree of the town in summer, a hood in the rain, the bushes at the near edge of a
+// fight in the country), and one mixed afterwards was a colour the canvas would not take.
+test('pictures: a colour made darker can be made darker again, or mixed, and is not black by it', () => drawingGame()(function () {
+  const once = shade('#86a04c', 0.9), twice = shade(once, 0.9), pale = shade(shade('#86a04c', 1.14), 1.1);
+  assert(once === 'rgb(120,144,68)' && shade('#86a04c', 1.14) === 'rgb(150,173,101)', 'a colour written as hex is made darker and paler as it always was: ' + once + ', ' + shade('#86a04c', 1.14));
+  assert(twice === 'rgb(108,129,61)' && pale === 'rgb(160,181,116)', 'made darker twice it is darker by both, and paler twice paler by both: ' + twice + ', ' + pale);
+  assert(shade('rgba(20,14,8,.3)', 0.7) === 'rgba(14,9,5,0.3)', 'a colour that lets the ground through lets as much through when it is darker: ' + shade('rgba(20,14,8,.3)', 0.7));
+  assert(shade('#fff', 0.5) === 'rgb(127,127,127)' && shade('red', 0.5) === 'red', 'a short hex is read, and a colour that cannot be read is given back as it was: ' + shade('#fff', 0.5) + ', ' + shade('red', 0.5));
+  assert(mixHex(shade('#804020', 1), '#000000', 0.5) === '#402010' && mixHex('#804020', '#000000', 0.5) === '#402010' && mixHex('red', '#000000', 0.2) === 'red', 'a shaded colour is mixed as the hex it came from: ' + mixHex(shade('#804020', 1), '#000000', 0.5));
+  assert(String(colourOf('rgb(1, 2, 3)')) === '1,2,3,1' && colourOf('rgb(1,2)') === null && colourOf(undefined) === null, 'a colour is read with or without spaces, and what is no colour is none');
+}));
+
 // The light on a body is laid along his edge. Where the dots of the picture are whole it is laid a run of dots at a
 // time, and that is to be the same picture as the dots one by one: each dot lit as often, in the same colours, in order.
 test('pictures: the light on a body laid a run at a time lights the same dots, in the same colours, as laid dot by dot', () => game()(function () {
