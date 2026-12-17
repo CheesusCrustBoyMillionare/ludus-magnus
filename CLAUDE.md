@@ -57,6 +57,11 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
   and is seen in the water upside down, as is whoever stands behind it (by the foot he said). `{ far: true }` for water that goes back
   to the end of the ground (a sea, a marsh, a river seen across), so that the far shore and the hills are seen in it too.
   Elsewhere the same is said with `shadeHeat`, `shadeWater` and `shadeRing` (a blow's ring: the `push` of `vfx` in combat.js).
+  The map of the province hands over a sheet of its water instead (`shadeWash`): the land keeps it (`prov.wash`), read off the land
+  once it is painted, a dot being water if it is the colour of water (`provWet`) on or beside a tile of water. So a thing painted on
+  the land's water in any other colour holds still by itself, and one painted in water's colours moves with it. A dark plate
+  written on the glass over the map (a name, the dial, a line at the foot) says `provDry(ctx, x, y, w, h)` as it is filled, or it
+  swims with the sea under it.
 - `typeof X !== 'undefined'` guards are there because tests load only some of the scripts. Keep them in the rules scripts.
 - Comments are plain sentences saying what a thing is for. Match that.
 - Saves are in `localStorage` and old saves are upgraded on load (`sim.js`); a change to the shape of `G` needs an upgrade step and a test.

@@ -1645,6 +1645,106 @@ test('the province: every cottage, mill, kiln, lodge and standing stone says whe
   return hs.length + ' of them, ' + dw.length + ' dwellings';
 }));
 
+// The water of the map is moved by the graphics card, as the water of a place is (shade.js). A place says where its
+// water is a piece at a time; the map keeps a sheet of all of it, read off the land once that is painted, and hands
+// the card the piece in view, with nothing under the fog. (Nothing painted on the stand-in page is kept, so the sheet
+// read off it is empty: what is looked at here is how a colour is read, and the handing over of a sheet filled in by
+// hand. That the sea then moves and the shore, a rock and the ice of winter do not was looked at in a browser.)
+// A frame of the map is painted here besides, in every weather from dawn to dusk, and the chart of the whole province.
+test('the province: the map keeps a sheet of its water, and hands the graphics card what of it is in view and has been seen', () => (paintedLand || drawingGame())(function () {
+  if (!prov.land) { newGame(); wildMap(); provLand(); }
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  for (const c of ['#5a9cc6', '#3f7dab', '#35709c', '#8fc3e0', '#e6f3fa', '#3d5a52', '#7a9a98', '#6a8a82']) assert(provWet(...rgb(c), false), 'the colour of water: ' + c);
+  for (const c of ['#7d7a72', '#a8a498', '#d2c08a', '#8a9a4a', '#5f8f4a', '#6b4f2c', '#f4f4f0', '#4c7f38', '#3a342e']) assert(!provWet(...rgb(c), false) && !provWet(...rgb(c), true), 'a rock, sand, a reed, a lily, a plank and a gull are not the colour of water: ' + c);
+  assert(provWet(60, 100, 78, true) && !provWet(60, 100, 78, false), 'the green of a weedy pool is water in the marsh and nowhere else');
+  const W = WILD.W, H = WILD.H, VW = PROV.VW, VH = PROV.VH, Fg = WILD.FOG;
+  assert(prov.wash && prov.wash.length === W * H, 'the land keeps a sheet of its water, a dot to a dot');
+  for (let i = 0; i < W * H; i++) prov.wash[i] = 1 + ((i % W) * 3 + Math.floor(i / W) * 5) % 251;      // (every dot of it water, and each knowing where it is)
+  G.tally.wins = 1; assert(wildEnter() && G.field, 'the school marches out');
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d'); cv.width = VW * 2; cv.height = VH * 2;
+  // a piece of the view is put back under the fog; the corner the dial is written in has been seen, and so has the square the column stands in
+  const camX = clamp(Math.round(G.field.x - VW / 2), 0, W - VW), camY = clamp(Math.round(G.field.y - VH / 2), 0, H - VH), M = wildMap();
+  const fog = (fx, fy, seen) => { const i = fy * WILD.FW + fx; if (seen) M.fog[i >> 3] |= 1 << (i & 7); else M.fog[i >> 3] &= ~(1 << (i & 7)); };
+  for (let fy = 0; fy < 4; fy++) for (let fx = 0; fx < 8; fx++) fog(Math.floor(camX / Fg) + fx, Math.floor(camY / Fg) + fy, true);
+  for (let fy = 0; fy < 3; fy++) for (let fx = 0; fx < 3; fx++) fog(Math.floor(camX / Fg) + 10 + fx, Math.floor(camY / Fg) + 2 + fy, false);
+  for (let fy = -1; fy <= 1; fy++) for (let fx = -1; fx <= 1; fx++) fog(Math.floor(G.field.x / Fg) + fx, Math.floor(G.field.y / Fg) + fy, true);
+  for (let fx = -1; fx <= 0; fx++) fog(Math.floor((camX + VW - 1) / Fg) + fx, Math.floor((camY + VH - 1) / Fg), true);      // (and the last corner of the view)
+  provWash(cx, camX, camY);
+  let a = shadeAir.wash;
+  assert(a && prov.washed && a.cv === cv && a.w === VW && a.h === VH && a.wet.length === VW * VH && a.ox === camX && a.oy === camY, 'the piece in view is handed over, a dot to a dot, with where on the land it begins: ' + (a && [a.w, a.h, a.ox, a.oy]));
+  let seen = 0, hid = 0;
+  for (let y = 0; y < VH; y++) for (let x = 0; x < VW; x++) { const X = camX + x, Y = camY + y, v = a.wet[y * VW + x];
+    if (fogAt(Math.floor(X / Fg), Math.floor(Y / Fg))) { seen++; if (v !== prov.wash[Y * W + X]) throw new Error('the water at ' + X + ',' + Y + ' is not as the sheet has it: ' + v + ' for ' + prov.wash[Y * W + X]); }
+    else { hid++; if (v) throw new Error('water moves under the fog at ' + X + ',' + Y); } }
+  assert(seen >= 20 * Fg * Fg && hid >= 9 * Fg * Fg, 'some of the view has been seen and some has not: ' + [seen, hid]);
+  // what is written on the glass is not water: the place of a plate is taken out of what was handed over, to its edges and no further
+  // (on the stand-in page a painter's measure is always a dot of the picture)
+  const wet = (x, y) => a.wet[y * VW + x], X = Math.round(G.field.x) - camX, Y = Math.round(G.field.y) - camY;
+  provDry(cx, X - 4, Y - 2, 12, 6);
+  for (const [x, y, dry] of [[X - 4, Y - 2, 1], [X + 7, Y + 3, 1], [X, Y, 1], [X - 5, Y, 0], [X + 8, Y, 0], [X, Y - 3, 0], [X, Y + 4, 0]]) assert(!wet(x, y) === !!dry, 'a plate by the column ' + (dry ? 'still moves' : 'has dried the water beside it') + ' at ' + [x - X, y - Y]);
+  provDry(cx, -30, -30, 20, 20); provDry(cx, VW + 5, 10, 20, 20); provDry(cx, VW - 3, VH - 2, 50, 50); assert(!wet(VW - 1, VH - 1) && wet(0, 0) && wet(VW - 4, VH - 1), 'a plate that is half out of the picture, or all of it');
+  // a frame of the map hands its water over likewise, and the dial is written on the glass: its plate is dry, and the water beside it is not
+  yardForce = { weather: 'clear' }; G.field.march = 0.5 * marchDay(); shadeAir.wash = null; prov.washed = false; drawProvince(cv, 1000.3); a = shadeAir.wash;
+  assert(a && prov.washed && a.cv === cv && a.ox === camX && a.oy === camY && prov.camX === camX && prov.camY === camY, 'a frame of the map hands over its water');
+  for (let y = 18; y < 45; y++) for (let x = 4; x < 100; x++) if (wet(x, y)) throw new Error('the dial is written on moving water at ' + x + ',' + y);
+  assert(wet(104, 30) === prov.wash[(camY + 30) * W + camX + 104] && wet(50, 50) === prov.wash[(camY + 50) * W + camX + 50], 'and the water beside the dial is as the sheet has it');
+  // with the bending switched off nothing is handed over; the chart of the whole province is ink on a table, and has no water; and with no card nothing is kept
+  shadeAir.wash = null; shadeFlip('bend'); drawProvince(cv, 1000.3); assert(!shadeAir.wash, 'with the bending switched off the water is not handed over'); shadeFlip('bend');
+  prov.big = true; try { drawProvince(cv, 1000.3); } finally { prov.big = false; } assert(!shadeAir.wash, 'nor is it for the chart of the whole province');
+  // the map in every weather, from the first of the day's march to the last: every frame can be painted, and each says its water
+  for (const w of ['clear', 'wind', 'rain']) for (const m of [0.02, 0.5, 0.93, 0.999]) { yardForce = { weather: w }; G.field.march = m * marchDay(); shadeAir.wash = null; drawProvince(cv, 1000.3 + m); assert(shadeAir.wash && shadeAir.wash.cv === cv, 'the map in ' + w + ', ' + m + ' of the way through the day'); }
+  assert(!tally.bad.length, 'drawn at a place that is no place: ' + tally.bad.join('; '));
+  sceneShade(cv, 2);
+  assert(shadeGL === false && !shadeAir.wash, 'no card: nothing is done, and nothing kept');
+  drawProvince(cv, 1000.3); assert(!shadeAir.wash, 'and nothing more is written down for it');
+  yardForce = null;
+}));
+
+// The shadows of the clouds on the map. The sky is one sheet of cloud that runs on into itself at its edges, so that it
+// can be laid beside itself with no seam as it goes over; a shadow is cut out of it by how much of the sky is to be
+// cloud; and it is laid over the whole of the view, each dot of the land under the square of the sky that is over it
+// just then, fainter as the light goes and not at all after dark.
+test('the province: the shadows of the clouds are cut from one sky that has no seam, cover as much as they are asked to, go over on the wind and are gone after dark', () => (paintedLand || drawingGame())(function () {
+  const N = CLOUD_N, F = provCloudField(), v = F.v;      // (no land is wanted for it, and no game: the sky is the same over every province)
+  assert(v.length === N * N && F.span > 0 && provCloudField() === F, 'one sky, made once');
+  // from its last column to its first, and from its last row to its first, the cloud changes no more than between two neighbours anywhere, and that is little
+  let step = 0, seam = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N - 1; x++) step = Math.max(step, Math.abs(v[y * N + x + 1] - v[y * N + x]), Math.abs(v[(x + 1) * N + y] - v[x * N + y]));
+  for (let i = 0; i < N; i++) seam = Math.max(seam, Math.abs(v[i * N] - v[i * N + N - 1]), Math.abs(v[i] - v[(N - 1) * N + i]));
+  assert(seam < step * 1.5 && step < F.span / 8, 'the sky meets itself at its edges: ' + [seam, step, F.span]);
+  for (const share of [0.3, 0.5, 0.65]) { const t = F.over(share); let n = 0; for (let i = 0; i < v.length; i++) if (v[i] > t) n++; assert(Math.abs(n / v.length - share) < 0.01, 'the cloud that ' + share + ' of the sky is thicker than: ' + n / v.length); }
+  // the shadow: under so much of the sky, in three strengths and one colour, whole under the body of a cloud and thinner over the last of its edge
+  provCloudSheet(0.3); const sc = prov.cloudCv.getContext('2d'); let put = null; sc.putImageData = im => { put = im; };
+  const cut = cover => { put = null; prov.cloudKey = -1; provCloudSheet(cover); const D = put.data, n = [0, 0, 0, 0];
+    for (let i = 0; i < D.length; i += 4) { const k = D[i + 3]; if (k % 85) throw new Error('a shadow of a strength that is none of the three: ' + k); if (k && (D[i] !== 14 || D[i + 1] !== 20 || D[i + 2] !== 40)) throw new Error('a shadow of another colour'); n[k / 85]++; }
+    return n.map(q => q / (N * N)); };
+  for (const cover of [0.25, 0.5, 0.75]) { const n = cut(cover), dark = n[1] + n[2] + n[3];
+    assert(dark <= cover + 0.01 && dark > cover - 0.08 && n[3] > n[1] + n[2] && n[1] > 0.01 && n[2] > 0.01, 'the shadow under ' + cover + ' of the sky: ' + n.map(q => q.toFixed(3))); }
+  put = null; assert(provCloudSheet(0.75) === prov.cloudCv && put === null, 'and it is not cut again while the sky is the same');
+  // laid over the country: the whole of the view once, two dots of the land to a square of the sky, and the sky gone on east and south with the time
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d'), laid = []; cx.drawImage = (...p) => { laid.push([cx.globalAlpha, ...p]); };
+  const lay = (T, camX, camY, sky, wx) => { laid.length = 0; provClouds(cx, T, camX, camY, sky, wx); return laid.slice(); };
+  const P = N * 2, VW = PROV.VW, VH = PROV.VH, day = { night: 0 }, fair = { over: 0 }, wrap = q => ((q % P) + P) % P;
+  for (const [T, camX, camY] of [[0, 0, 0], [0, 900, 800], [1000.3, 551, 835], [77.7, 1920, 1440], [3599, 100, 1440]]) {
+    const ps = lay(T, camX, camY, day, fair); let area = 0;
+    for (const [k, src, sx, sy, sw, sh, dx, dy, dw, dh] of ps) {
+      assert(src === prov.cloudCv && Math.abs(k - 0.15) < 1e-9, 'the shadow of a fair day: ' + k);
+      assert(dw === sw * 2 && dh === sh * 2 && sx >= 0 && sy >= 0 && sx + sw <= N && sy + sh <= N, 'a piece of the sky, two dots of the land to a square of it: ' + [sx, sy, sw, sh, dw, dh]);
+      assert(dx >= camX && dy >= camY && dx + dw <= camX + VW && dy + dh <= camY + VH, 'laid outside the view: ' + [dx, dy, dw, dh]);
+      assert(wrap(dx - Math.floor(T * CLOUD_RUN[0])) === sx * 2 && wrap(dy - Math.floor(T * CLOUD_RUN[1])) === sy * 2, 'a dot of the land under the wrong square of the sky: ' + [T, dx, dy, sx, sy]);
+      area += dw * dh;
+    }
+    assert(area === VW * VH, 'the whole of the view is under the sky, once: ' + [T, camX, camY, ps.length, area]);
+  }
+  assert(lay(0, 900, 800, day, fair).length === 4, 'where the sky ends in the view it begins again');
+  const strength = (sky, wx) => { const ps = lay(0, 0, 0, sky, wx); return ps.length ? ps[0][0] : 0; };
+  const noon = strength(day, fair), few = prov.cloudKey, heavy = strength(day, { over: 1 }), many = prov.cloudKey, dusk = strength({ night: 0.5 }, fair);
+  assert(heavy > noon && many > few, 'under a heavy sky there is more cloud, and its shadow is darker: ' + [noon, heavy, few, many]);
+  assert(dusk > 0 && dusk < noon / 2 && strength({ night: 0.62 }, fair) === 0 && strength({ night: 1 }, fair) === 0, 'fainter as the light goes, and none after dark: ' + dusk);
+  { const was = prov.night; prov.night = performance.now() - CAMP_MS / 2; const camp = campNight(), k = strength(day, fair); prov.night = was; assert(camp === 1 && k === 0, 'nor in the night of a camp: ' + [camp, k]); }
+  assert(cx.globalAlpha === 1, 'and the brush is left as it was found');
+}));
+
 // And whoever is behind one is painted with it left out of him: on a slip, as he would be on the map, with the outline
 // of the house rubbed out of him there, and the slip laid on the map in his turn. The column and the bands, which are
 // gone round with a dark line so as never to be lost, are rubbed out by less than half. Whoever is south of the foot,
