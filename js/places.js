@@ -333,7 +333,7 @@ function drawPlace(cv, T, tab) {
     amphora: (x, y, c) => { R(x - 3, y, 8, 1, 'rgba(0,0,0,.2)'); R(x - 2, y - 9, 5, 8, c || '#b8703c'); R(x - 1, y - 8, 1, 6, 'rgba(255,255,255,.2)'); R(x - 1, y - 12, 3, 3, c || '#b8703c'); R(x - 3, y - 11, 1, 3, '#8a5028'); R(x + 3, y - 11, 1, 3, '#8a5028'); R(x - 1, y - 1, 3, 2, '#8a5028'); },
   };
   if (!scene.indoor) {                          // the country beyond the town: two ranges of hills, cypresses, a roof or two
-    sceneHills(ctx, 100, sky, 28, String(tab).indexOf('land_') === 0 ? 2 + [...tab].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 251, 7) : 2 + tab.length, T);      // (a landmark has a skyline of its own: no two of them are looked at with the same hills behind)
+    sceneHills(ctx, 100, sky, 28, /^(land|room)_/.test(String(tab)) ? 2 + [...tab].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 251, 7) : 2 + tab.length, T);      // (a landmark has a skyline of its own, and so has a room that is out of doors: no two of them are looked at with the same hills behind)
     if (snowK > 0.03) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(240,245,251,' + (0.5 * snowK).toFixed(3) + ')'; ctx.fillRect(0, 0, 590, 124); ctx.globalCompositeOperation = 'source-over'; }      // snow on the hills: laid on what has been painted here so far, which is the hills and nothing else
     if (!scene.wild) {                          // (a place out in the country, lands.js, has no town behind it: it paints its own distance)
       sceneTown(ctx, 122, tab.length, T);

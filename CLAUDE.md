@@ -21,7 +21,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/yard.js`, `js/places.js`, `js/village.js` | The school picture, the town's places, the walkable town |
 | `js/province.js` | The province map screen (draws what `wilds.js` rules) |
 | `js/lands.js` | Landmark scenes (`LAND_SCENES`), painted like the town's places |
-| `js/rooms.js` | The inside of a place (lair, camp, ruin): the chart of its nodes and the picture of each room (`ROOMS`), staged like a landmark scene |
+| `js/rooms.js` | The inside of a place (lair, camp, ruin, tomb): the chart of its nodes and the picture of each room (`ROOMS`), staged like a landmark scene |
 | `js/intro.js`, `js/art.js` | The opening pictures; icons and item art |
 | `js/codex.js` | The encyclopedia's pages, written out of the tables of the rules (`codexEntries`); its window is `codexModal` in `main.js` |
 | `js/main.js` | The interface: the main menu the game opens on, screens, modals, the arena overlay, `ACTIONS` |
@@ -50,9 +50,9 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
   `E.shut(x0, y0, x1, y1)` for ground shut with nothing standing on it (water, a bed of herbs); whoever stands still is in the
   way by himself. One of a list painted by `E.byDepth` says the same in a third place (`[y, fn, { deep: n }]`). What lies flat
   on the ground is painted in `E.bare`.
-- `node tools/scenes.js` paints every such scene, a landmark in every state of its story, and lists a thing painted with no
-  foot (it is walked over) or after somebody who stands nearer. The tests fail on any, so a thing added to a scene is given its
-  foot until that tool has nothing to say of it.
+- `node tools/scenes.js` paints every such scene, a landmark in every state of its story and a room with every look of its
+  ways out, and lists a thing painted with no foot (it is walked over) or after somebody who stands nearer. The tests fail on
+  any, so a thing added to a scene is given its foot until that tool has nothing to say of it.
 - A picture is painted on a 2D canvas and then handed to the graphics card (`sceneShade(cv, unit, smooth)`, as the last thing its
   frame does; in a fight, before the interface is written over it). What the card needs to know is said while the picture is painted:
   its hour and weather (`shadeMood`), and in a place, a landmark or a room its fires and its water. A flame painted with `E.flame`

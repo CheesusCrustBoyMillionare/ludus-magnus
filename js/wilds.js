@@ -3549,7 +3549,7 @@ const PLACE_MADE = {
       { k: 'heart', heart: 'The hall. A long fire, a high seat with a bare staff nailed over it, and <b>Crixos One-Eye</b> getting up from the seat with the helmet on his head. The last of his men close round him.',
         foes: () => { const boss = makeEnemy(CHIEF_BUDGET, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss); return [boss].concat(wildMen(4, 5, 4)); } },
     ] },
-  barrow: { like: 'ruin', look: [0, 0, 0, 0, 1, 2, 1, 2, 0],
+  barrow: { like: 'ruin', look: [0, 0, 1, 2, 3, 4, 5, 6, 0],
     to: [[1, 2], [3], [3, 4], [5], [6], [7], [7], [8], []],
     way: [['the path between the stones', 'the hollow behind the mound'], ['the door of the mound'], ['the way round to the door', 'the robbers\' shaft'], ['the passage into the hill'], ['the crawl at the bottom'], ['the inner door'], ['the gap into the hall'], ['the last door'], []],
     row: [0, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0, 0],

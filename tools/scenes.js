@@ -19,7 +19,8 @@
 //             behind its foot, and ground said to be shut with E.shut is answered for.)
 //   late      a thing painted over somebody who stands nearer than it does (E.stands after him: it wants E.at)
 // A landmark is looked at in every state of its story, with each kind of visitor waiting and with the school at rest
-// there; a room empty, barred with a find in it, and with the column resting. What is not looked at: the yard, which
+// there; a room empty, barred with a find in it, with the column resting, and with its ways out painted, every look
+// of them (a room of the tomb with the ways its own node has, its people in it, and its pens open). What is not looked at: the yard, which
 // notes what stands in it as it paints it; any hour, season or weather but one; what the painter of every place adds
 // when the place has painted itself (its cat, its pigeons); and whether the people who walk about a place of the
 // town walk through its things.
@@ -179,13 +180,23 @@ function sceneAudit(want) {
       if (id) delete M.tales[id]; delete M.used[name]; }
     prov.scene = null; waits = [];
     // A room is looked at as it is seen from outside, with nobody in it; with everything that can bar the way stood in
-    // it, and a find; and with the column resting at its fire.
-    const view0 = roomView; let view = null;
+    // it, and a find; with the column resting at its fire; and, if ways lead on out of it, with every look of opening
+    // its kind of place has, three at a time (from another look on in each room, so that a look is seen in more than
+    // one of the three openings). In the tomb of the hill-king every node is a room of its own, whose openings are
+    // painted for the ways that node has: each is looked at with those, with the boy at the pens and the old man in
+    // the hall, and with the pens open.
+    const view0 = roomView, nth = {}; let view = null;
     roomView = () => view;
     try {
-      for (const key of Object.keys(ROOMS)) { const W = ROOMS[key].walk, bare = roomShown(key);
-        for (const [V, state] of [[null, ''], [Object.assign({}, bare, { node: 'find', foes: ['chief', 'man', 'wolf', 'boar', 'man', 'bear', 'lion', 'man'] }), 'barred, and a find'], [Object.assign({}, bare, { live: true, node: 'rest' }), 'the column resting']]) { let B = null;
-          view = V; merge(key, faults(key, (x, y) => landIn(W, B || (B = landBlocks(W)), x, y), W.top, W.foot), state); } }
+      for (const key of Object.keys(ROOMS)) { const W = ROOMS[key].walk, bare = roomShown(key), set = ROOMS[key].set, tomb = set === 'tomb' ? { kind: 'barrow' } : null;
+        for (const [V, state] of [[null, ''], [Object.assign({}, bare, { node: 'find', foes: ['chief', 'man', 'wolf', 'boar', 'man', 'bear', 'lion', 'man'] }, tomb, tomb && { met: false }), 'barred, and a find'], [Object.assign({}, bare, { live: true, node: 'rest' }, tomb), 'the column resting']]) { let B = null;
+          view = V; merge(key, faults(key, (x, y) => landIn(W, B || (B = landBlocks(W)), x, y), W.top, W.foot), state); }
+        if (!/_(mouth|\d+)$/.test(key)) continue;      // (the last room of a place is not gone on from)
+        const ways = list => list.map((look, q) => ({ i: q + 1, slot: q, to: q + 1, name: look, look })).filter(w => w.look), sets = [];
+        if (tomb) { const made = PLACE_MADE.barrow, names = made.way[key === 'room_tomb_mouth' ? 0 : made.look.indexOf(+key.slice(10), 1)], slots = (ROOMS[key].slots || ROOM_SLOTS)[names.length], three = ['', '', '']; names.forEach((name, j) => { three[slots[j]] = roomWayLook(set, name); }); sets.push(three); }
+        else { const looks = Object.keys(ROOM_WAY_SIZE[set]), from = nth[set] = (nth[set] || 0) + 1; for (let g = 0; g < looks.length; g += 3) sets.push([0, 1, 2].map(q => looks[(g + q + from) % looks.length])); }
+        for (const three of sets) { let B = null;
+          view = Object.assign({}, bare, { ways: ways(three) }, tomb, tomb && { lions: false }); merge(key, faults(key, (x, y) => landIn(W, B || (B = landBlocks(W)), x, y), W.top, W.foot), 'its ways out: ' + three.filter(Boolean).join(', ')); } }
     } finally { roomView = view0; }
     return JSON.stringify(all);
   } finally { Math.random = random; }

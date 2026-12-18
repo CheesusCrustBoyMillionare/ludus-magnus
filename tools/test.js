@@ -122,11 +122,15 @@ test('no two scripts declare the same global name', () => {
     return out;
   };
   assert(names('let a = null, b = [1, 2], c = f(x, y), d;').join() === 'a,b,c,d' && names('const f = (p, q) => p + q, g = "x, y = 1";').join() === 'f,g' && names('function h(a, b) { let c = 1, d = 2; }').join() === 'h', 'the names a line declares are read');
-  const seen = {};
+  // (and none declares one twice itself: of two functions of one name the later is the one that is called, whoever
+  // calls it, and the first does nothing. landNear was so for a day: what deepens the near ground of a landmark was
+  // given the name of what tells the walker where he ends, and painted nothing.)
+  const seen = {}, own = {};
   for (const f of fs.readdirSync(path.join(root, 'js'))) {
     for (const line of read('js/' + f).split('\n')) for (const name of names(line)) {
       assert(!seen[name] || seen[name] === f, `"${name}" is declared in both ${seen[name]} and ${f}; the page would fail to load`);
-      seen[name] = f;
+      assert(!own[f + ' ' + name], `"${name}" is declared twice in ${f}: the later of the two is the one that is called, and the first does nothing`);
+      seen[name] = f; own[f + ' ' + name] = true;
     }
   }
 });
@@ -4518,7 +4522,7 @@ test('the province: a save made when a place was one fight opens on the mouth of
 test('the province: every room of a place has its picture, three openings and ground to walk, and every place is rooms of its own kind from its mouth to its heart', () => drawingGame()(function () {
   newGame(); landmarkCache = {}; wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
   const keys = Object.keys(ROOMS), cv0 = document.createElement('canvas'); cv0.width = 1180; cv0.height = 380; cv0.offsetWidth = 1180;
-  assert(keys.length === 17, 'the rooms: ' + keys.join());
+  assert(keys.length === 25, 'the rooms: ' + keys.join());
   for (const key of keys) { const D = ROOMS[key], Sc = PLACE_SCENES[key], W = D.walk, bare = roomShown(key); assert(W.blocks === undefined, key + ': what stands on its ground is still written down by hand');
     yardForce = { weather: 'clear', u: 0.4 }; drawPlace(cv0, 7, key); const B = landBlocks(W);      // (what stands on its ground is what it said as it was painted)
     assert(Sc && Sc.wild && typeof Sc.draw === 'function', key + ': nothing paints it');
@@ -4536,7 +4540,7 @@ test('the province: every room of a place has its picture, three openings and gr
   for (const seed of QUICK ? [1, 2] : [1, 2, 3, 4, 5, 6]) for (const hunted of ['beast', 'outlaws']) {
     newGame(); landmarkCache = {}; wildMap().seed = seed * 7919; G.tally.wins = 1; G.day = 6; postBounty(); G.bounty.kind = hunted;
     for (const s of wildSites().filter(placeIs)) { const kind = PLACE_KIND[s.kind], set = roomSetOf(kind), S = placeShape(s), heart = kind === 'hold' ? 'room_hold' : kind === 'barrow' ? 'room_barrow' : 'room_' + set + '_heart';
-      assert(set === (kind === 'hunt' ? (hunted === 'beast' ? 'cave' : 'camp') : { lair: 'cave', camp: 'camp', ruin: 'ruin', hold: 'camp', barrow: 'ruin' }[kind]), s.name + ': its pictures are of the wrong kind of place: ' + set);
+      assert(set === (kind === 'hunt' ? (hunted === 'beast' ? 'cave' : 'camp') : { lair: 'cave', camp: 'camp', ruin: 'ruin', hold: 'camp', barrow: 'tomb' }[kind]), s.name + ': its pictures are of the wrong kind of place: ' + set);
       for (let i = 0; i < S.n; i++) { const key = roomKey(kind, S, i), D = ROOMS[key], n = S.to[i].length;
         assert(D && D.set === set, s.name + ': node ' + i + ' has no room of its kind: ' + key);
         assert(key === (i === 0 ? 'room_' + set + '_mouth' : i === S.heart ? heart : 'room_' + set + '_' + S.look[i]), s.name + ': node ' + i + ' is the wrong room: ' + key);
@@ -4547,6 +4551,33 @@ test('the province: every room of a place has its picture, three openings and gr
   }
   assert(places > 40 && kinds.size === 6, 'too few places were looked at: ' + places + ' of ' + [...kinds].join());
   for (const set in ROOM_WAY_SIZE) for (const look in ROOM_WAY_SIZE[set]) assert(used.has(set + ':' + look), 'an opening is painted that no place has: ' + set + ' ' + look);
+}));
+
+// The tomb of the hill-king is a room of its own at every node, each with its openings painted for the ways that node
+// has; and what has been done to the lions is seen behind the mound, without anybody being dealt by the looking.
+test('the province: every node of the tomb is a room of its own with its ways on where that room has painted them, and its lions are in their pens until they are killed there or let out', () => drawingGame()(function () {
+  newGame(); landmarkCache = {}; wildMap().story = 4; G.tally.wins = 1; G.denarii = 5000; G.fac.barracks = 3; while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40)));
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const s = wildSites().find(x => x.kind === 'barrow'), cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; assert(s, 'there is no tomb');
+  const S = placeShape(s), keys = Array.from({ length: S.n }, (_, i) => roomKey('barrow', S, i)), book = () => JSON.stringify((wildMap().places || {})[s.id] || null);
+  assert(keys.join() === 'room_tomb_mouth,room_tomb_0,room_tomb_1,room_tomb_2,room_tomb_3,room_tomb_4,room_tomb_5,room_tomb_6,room_barrow', 'the rooms of the tomb: ' + keys.join());
+  assert(keys.every(k => ROOMS[k] && ROOMS[k].set === 'tomb') && Object.keys(ROOMS).filter(k => ROOMS[k].set === 'tomb').length === S.n, 'a room of the tomb is of another kind of place, or one of them is never gone into');
+  const was = book(); assert(roomLions(s) === true && book() === was, 'the lions are not in their pens before anybody has looked, or looking dealt those at the door');
+  const open = () => { prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null, look: '', hover: null }; };
+  const P = standAt(s, 2); open(); let V = roomView();
+  assert(V && V.key === 'room_tomb_1' && V.lions === true && !V.met && !V.ways.length, 'behind the mound, before anything is decided: ' + JSON.stringify(V && [V.key, V.lions, V.met]));
+  yardForce = { weather: 'clear', u: 0.4 }; const n0 = tally.calls; drawPlace(cv, 7, V.key); const with1 = tally.calls - n0;
+  assert(placeFoes(s, 3).some(f => f.beast), 'nothing is kept on a chain at the door of the mound');
+  barrowNoLions({ s }); P.met = true; V = roomView();
+  assert(V.key === 'room_tomb_1' && V.lions === false && !placeFoes(s, 3).some(f => f.beast), 'the lions are in their pens yet when they have been killed there');
+  const n1 = tally.calls; drawPlace(cv, 7, V.key); assert(with1 > 400 && tally.calls - n1 > 400 && tally.calls - n1 !== with1, 'the pens are painted the same with the lions in them and without');
+  // the ways on from each node, each in the opening of its room that is painted for it
+  ['stones:0,hollow:2', 'portal:2', 'round:0,shaft:2', 'passage:1', 'crawl:2', 'inner:2', 'gap:2', 'last:1'].forEach((want, i) => {
+    const Q = i ? standAt(s, i) : (G.pendingEvent = null, G.eventQueue = [], placeOpen(s), placeRaise(placeNow()), placeNow()); Q.met = true; open();
+    const W = roomView(), got = W && W.ways.map(w => w.look + ':' + w.slot).join(); assert(W && W.key === keys[i] && got === want, 'the ways on from node ' + i + ' of the tomb: ' + got);
+    for (const w of W.ways) { const [x, y, mh] = ROOMS[W.key].doors[w.slot], [bw, bh] = roomWaySize('tomb', w.look, mh); assert(bh === ROOM_WAY_SIZE.tomb[w.look][1] && x - bw / 2 > 4 && x + bw / 2 < 586 && y - bh > 20, 'node ' + i + ' of the tomb: there is no room for ' + w.look); }
+  });
+  yardForce = null;
 }));
 
 // Every room can be painted as the column finds it: with its ways on and without, with whoever bars the way in it,
