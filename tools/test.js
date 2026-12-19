@@ -265,6 +265,9 @@ test('interface wiring: every button, field and tooltip has a handler', () => {
   for (const k of tipKeys) assert(new RegExp('\\n  ' + k + ':').test(tips), 'no tooltip text for "' + k + '"');
   for (const k of ['str', 'agi', 'skl', 'rating', 'style', 'charge', 'abilities'].concat(['weapon', 'head', 'chest', 'legs', 'arms', 'shoulders'])) assert(new RegExp('\\n  ' + k + ':').test(tips), 'no tooltip text for "' + k + '"');
   for (const s of ['data.js', 'sim.js', 'combat.js', 'show.js', 'sfx.js', 'yard.js', 'art.js', 'main.js']) assert(html.includes('js/' + s), 'index.html does not load ' + s);
+  // every recording the sound asks for is there, and the exe carries them and says what they are
+  for (const f of used(/'(audio\/[\w.-]+)'/g, read('js/sfx.js'))) assert(fs.existsSync(path.join(root, f)), 'there is no recording at ' + f);
+  assert(read('desktop/build.ps1').includes("'fonts', 'audio'") && read('desktop/Program.cs').includes('"audio/mpeg"'), 'the exe does not carry the recordings');
   // the menu: Esc opens it, in a fight too (which has no button for it: the sand has the room), and the exe closes when the page asks to
   assert(main.includes('  menu() {') && main.includes("e.key !== 'Escape'") && !html.includes('data-act="menu"') && read('desktop/Program.cs').includes('WindowCloseRequested'), 'the menu is wired to Esc and to the window');
   for (const act of ['menupage', 'menuset', 'menusave', 'menusaves', 'menuhelp', 'menuexit', 'fullscreen']) assert(main.includes('  ' + act + '('), 'the menu has no ' + act);
