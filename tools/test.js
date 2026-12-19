@@ -2286,7 +2286,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   // and each must be on his shape or within a place of it. The light at the point of a blow that has landed is no part of him.)
   const GW = 300, GH = 240, grid = new Uint8Array(GW * GH), cell = v => Math.floor(v * 3 + 1e-6);
   const poses = [[{}, 'at rest'], [{ engaged: 1 }, 'standing to a man'], [{ engaged: 1, hurt: 3, armWound: true, hamstrung: true, shieldDmg: 2 }, 'hurt'], [{ engaged: 1, noHelm: true }, 'bareheaded'], [{ windup: true, windP: 0.9, engaged: 1 }, 'gathering a blow'], [{ atkU: 0.1, engaged: 1 }, 'his blow landed'], [{ atkU: 0.5, swing: 1, engaged: 1 }, 'after a blow'],
-    [{ hit: 1, hitW: 1, engaged: 1 }, 'struck'], [{ guarding: true, guard: 1, engaged: 1 }, 'behind his guard'], [{ cheer: 0.2 }, 'cheering'], [{ yielded: true }, 'on his knee'], [{ falling: true, fallP: 0.2 }, 'going down'], [{ falling: true, fallP: 0.6 }, 'going down'], [{ down: true }, 'lying'], [{ down: true, settle: 0.6 }, 'only now down']];
+    [{ hit: 1, hitW: 1, engaged: 1 }, 'struck'], [{ guarding: true, guard: 1, engaged: 1 }, 'behind his guard'], [{ cheer: 0.2 }, 'cheering'], [{ yielded: true }, 'on his knee'], [{ falling: true, fallP: 0.2 }, 'going down'], [{ falling: true, fallP: 0.6 }, 'going down'], [{ down: true }, 'lying'], [{ down: true, settle: 0.6 }, 'struck where he lies'], [{ down: true, pitch: 0.9 }, 'coming down onto his front'], [{ down: true, pitch: 0.5 }, 'coming down onto his front'], [{ down: true, pitch: 0.2 }, 'thrown up off the sand']];
   for (let k = 0; k < 8; k++) poses.push([{ moving: true, engaged: k & 1, ph: k * Math.PI / 4, amp: 1.8 + k * 0.3 }, 'walking']);
   let blocks = 0, most = 0;
   for (const cls of SCHOOLS) for (const kit of [null, full(1), full(4), { head: 6, chest: 3, legs: 0, arms: 5, shoulders: 2, weapon: 4 }]) {
@@ -4969,7 +4969,7 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
       P({ guarding: true, guard: 0.12 }, 'behind his dome'); P({ guarding: true, guard: 0.25, moving: true, ph: 1, amp: 2, beta: 0.6 }, 'a blow turned on it'); P({ guard: 0.2 }, 'a blow caught');
       P({ dazed: true }, 'dazed'); P({ snare: 1, engaged: 1 }, 'in a net'); P({ cheer: 2.3 }, 'his arm up to the stands'); P({ yielded: true }, 'asking for his life');
       for (let f = 0; f <= 20; f++) P({ falling: true, down: true, fallP: f / 20 }, 'going down');
-      P({ falling: true, down: true }, 'sat on the sand'); P({ down: true }, 'down'); P({ down: true, settle: 0.7 }, 'down, and not yet still');
+      P({ falling: true, down: true }, 'sat on the sand'); P({ down: true }, 'down'); P({ down: true, settle: 0.7 }, 'down, and not yet still'); for (let f = 0; f <= 10; f++) P({ down: true, pitch: f / 10 }, 'coming down onto his front');
       for (const hurt of [1, 2, 3]) P({ hurt, hamstrung: true, armWound: true, shieldDmg: hurt - 1, noHelm: hurt === 2, engaged: 1 }, 'hurt');
       P({ solid: '#070202', windup: true, windP: 0.9 }, 'as a shadow of himself'); P({ plain: true, atkU: 0.05 }, 'as where he was a moment ago');
     }
