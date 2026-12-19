@@ -317,15 +317,15 @@ function abilityStrike(B, f, foes, x) {
   const hit = [];
   for (const o of foes) {
     if (out(o)) continue;
-    const an = answerOf(f, o);                 // he saw it coming, and spent charge on an answer
+    const an = answerOf(f, o);                 // he saw it coming, and had an answer to it
     if (an && an.kind === 'slip' && an.ok) {
       if (!an.said) { an.said = true; fxText(B, o, 'slips it', '#cfe0ff', 'strong'); snd(B, 'dodge', 1, o); B.exc += 0.03 * o.show; if (f.ablEntry) f.ablEntry.str = f.ablEntry.base + ': ' + o.g.name + ' slips it'; }
       abilityHit(B, f, o, x, 'dodge'); continue;
     }
     if (an && an.kind === 'slip' && !an.said) { an.said = true; fxText(B, o, 'too slow', '#cfc6b4'); }
-    const br = !!an && an.kind === 'brace';
+    const turn = !!an && an.kind === 'turn', br = turn || (!!an && an.kind === 'brace');
     const e = vsEdge(x, o);                    // read before the blow lands: an ability never pays for what it has itself just done
-    if (f.ablEntry && (e.k || br)) f.ablEntry.tail = (e.k ? ', ' + VS_NAMES[e.k] : '') + (br ? ', braced' : '');      // the telling says what he was made to pay for
+    if (f.ablEntry && (e.k || br)) f.ablEntry.tail = (e.k ? ', ' + VS_NAMES[e.k] : '') + (turn ? ', turned' : br ? ', braced' : '');      // the telling says what he was made to pay for
     const res = resolveAttack(B, f, o, { mult: x.mult * (x.exec && o.hp < o.maxHp * 0.4 ? x.exec : 1) * e.m * (br ? BRACE_DMG : 1), unblockable: x.unblockable, pierce: x.pierce, bleed: x.bleed, stun: br ? 0 : x.stun, kb: br ? 12 : x.kb, nodge: x.nodge, crit: x.crit, ham: x.ham, ability: true });
     abilityHit(B, f, o, x, res);
     const landed = res !== 'miss' && res !== 'dodge';
@@ -360,9 +360,9 @@ function comboStep(B, f, dt) {
 function castAbility(B, f, ab) {
   for (const o of B.fighters) if (o.answer && o.answer.from === f) o.answer = null;      // whatever was made ready against his last one is spent
   const t = f.castAt && !out(f.castAt) ? f.castAt : f.target && !out(f.target) ? f.target : null;
+  // the player's own man: the moment is held, and he raises his dome against it with his own hand (handWard in combat.js), or does not
+  if (t && t.team !== f.team && askCast(B, f, ab, t, abilityFx(f.g, ab))) { f.castAt = t; f.state = 'ready'; f.move = null; return; }
   if (t && t.team !== f.team && answersTo(B, f, t, ab)) {
-    // the player's own man: the moment is drawn out, and he answers it with his own hands (handDown in combat.js), or does not
-    if (t === B.me) { B.answer = { f, ab, t, left: ANSWER_TIME, dur: ANSWER_TIME, said: null }; f.castAt = t; f.state = 'ready'; f.move = null; snd(B, 'ready', 1, t); return; }
     if (!answerNow(B, f, ab, t, aiAnswer(B, f, t, ab))) return;
   }
   castGo(B, f, ab);
@@ -416,7 +416,7 @@ function castNow(B, f, ab) {
   if (!(x.mult || x.net || x.weak)) return;
   // a net with no blow behind it is thrown: it flies, and may miss
   if (x.net && !x.mult) {
-    const an = answerOf(f, t), hit = !(an && an.kind === 'slip' && an.ok) && Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - t.g.stats.agi * 0.012, 0.25, 0.9);
+    const an = answerOf(f, t), hit = !slipped(an) && Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - t.g.stats.agi * 0.012, 0.25, 0.9);
     B.projs.push({ from: f, to: t, x: f.x, y: f.y, t: 0, dur: 0.35, hit, snare: x.net, weak: x.weak, ab });
     snd(B, 'net', 1, f); f.atkAnim = 1; pose('throw', 0.42);
     return;
@@ -440,7 +440,7 @@ function castNow(B, f, ab) {
   const was = foeStates(t);
   if (x.aoe) { vfx(B, { k: 'ring', under: true, x: t.x, y: t.y, r: x.aoe, r0: 5, col: '#f2e2b8', dur: 0.4, fill: true, w: 3 }); if ((x.mult || 0) >= 0.5) vfx(B, { k: 'cracks', under: true, x: t.x, y: t.y, r: x.aoe, dur: 0.9 }); }
   if (x.net) for (const o of foes) {              // a net swung or hauled, with a blow to follow
-    const an = answerOf(f, o), got = !(an && an.kind === 'slip' && an.ok) && (!x.aoe || Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - o.g.stats.agi * 0.012, 0.25, 0.9));
+    const an = answerOf(f, o), got = !slipped(an) && (!x.aoe || Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - o.g.stats.agi * 0.012, 0.25, 0.9));
     if (got) { o.snare = Math.max(o.snare, netHold(o, x.net)); fxText(B, o, 'netted', '#d8c79a'); snd(B, 'net', 1, o); if (o.state === 'windup') { o.state = 'ready'; o.move = null; } }
     else fxText(B, o, 'net misses', '#cfc6b4');
   }
@@ -455,18 +455,18 @@ function castNow(B, f, ab) {
 }
 
 // ---------- answering an ability ----------
-// An ability aimed at a man is seen coming, and he may spend charge on an answer to it. He may brace: he takes half
+// An ability aimed at the man the player fights as is held for his dome, as a blow is (askCast in combat.js). A dome
+// that meets it turns it: he takes half the hurt of it and keeps his feet (no stun, no throw, no reeling), and a net
+// goes by him. It costs him nothing but the doing.
+// A man fighting for himself sees an ability coming too, and may spend charge on an answer to it. He may brace: he takes half
 // the hurt of it and keeps his feet (no stun, no throw, no reeling). He may slip it: by his Agility against the
 // other's Skill he is missed altogether, net and all, or is not. And a man holding a full charge may spend all of it
 // to strike first: the ability is broken off, and the man who began it is hit, stunned and left with half his charge.
 // A beast answers nothing, nor does a man stunned or in a net.
 const ANSWER_COST = 40, BRACE_DMG = 0.5, FIRST_STUN = 0.8, FIRST_LEFT = 50, ANSWER_HEAVY = 0.25;
-// The player's own man answers with the player's hands, and has this long to do it in, of the player's own time:
-// the fight holds for him, and what is in the air all but stops (ANSWER_SLOW). A key that was already on its way
-// down when the moment began is not an answer (ANSWER_GRACE). No answer given, he takes it.
-const ANSWER_TIME = 1.4, ANSWER_SLOW = 0.12, ANSWER_GRACE = 0.12, HAND_CUT = 1.7;
-const ANSWERS = { brace: 'Brace', slip: 'Slip it', first: 'Strike first', take: 'Take it' };
+const HAND_CUT = 1.7;
 const answerOf = (f, o) => o.answer && o.answer.from === f ? o.answer : null;
+const slipped = an => !!an && (an.kind === 'turn' || (an.kind === 'slip' && an.ok));
 const slipChance = (f, t, x) => x.nodge ? 0 : clamp(0.45 + t.g.stats.agi * 0.02 - f.g.stats.skl * 0.012, 0.2, 0.85) * (t.hamstrung ? HAMSTRUNG_DODGE : 1);
 // Roughly what it would do to him if he did nothing.
 function abilityHurt(f, t, x) {
@@ -513,13 +513,18 @@ function answerNow(B, f, ab, t, kind) {
   if (kind === 'brace') { fxText(B, t, 'braces', '#8fc0ff'); t.guard = Math.max(t.guard, 0.5); vfx(B, { k: 'shield', f: t, col: '#8fc0ff', dur: 0.8 }); snd(B, 'brace', 1, t); }
   return true;
 }
-// The answer of the man the moment was drawn out for (or, with none given, what he would do for himself).
-function answerAbility(B, kind) {
-  const w = B.answer; if (!w) return false;
-  B.answer = null;
-  if (out(w.f)) return true;
-  if (out(w.t) || answerNow(B, w.f, w.ab, w.t, kind || aiAnswer(B, w.f, w.t, w.ab))) (kind && B.hands ? castNow : castGo)(B, w.f, w.ab);      // (he has seen it coming already: no band)
-  return true;
+// The moment an ability was held for is over (stepMoment in combat.js). Met on his dome, it is turned. If the
+// player's hands went out of the fight while it was held, the man answers for himself.
+function castAnswered(B, M, held, met) {
+  const { f, ab } = M.cast, t = M.d;
+  if (out(f)) return;
+  if (out(t)) return castGo(B, f, ab);
+  if (!held) { if (answerNow(B, f, ab, t, aiAnswer(B, f, t, ab))) castGo(B, f, ab); return; }
+  if (met) {
+    t.answer = { kind: 'turn', from: f }; t.turned = (t.turned || 0) + 1; t.answers = (t.answers || 0) + 1; t.guard = Math.max(t.guard, 0.5); t.facing = f.x >= t.x ? 1 : -1;
+    fxText(B, t, 'turned', '#ffd24a', 'strong'); vfx(B, { k: 'shield', f: t, col: '#8fc0ff', dur: 0.8 }); snd(B, 'brace', 1, t);
+  }
+  castNow(B, f, ab);      // (he has seen it coming already: no band)
 }
 
 // What a man chooses for himself when nobody is choosing for him.

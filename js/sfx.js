@@ -292,12 +292,12 @@ const SFX = (() => {
     moment(v, pan) { tone({ f0: 540, f1: 130, dur: 0.34, vol: 0.2, attack: 0.012, pan, wet: 0.45 }); noise({ dur: 0.36, f0: 2200, f1: 240, vol: 0.13, attack: 0.03, pan, wet: 0.45 }); },
     // His dome put up against it: it rings up as it opens, louder and longer the wider it is, and lower behind a shield.
     dome(v, pan, kind) { tone({ type: 'triangle', f0: kind ? 300 : 430, f1: kind ? 640 : 930, dur: 0.1 + 0.07 * v, vol: 0.2 * Math.min(1.3, v), attack: 0.004, pan, wet: 0.35 }); noise({ dur: 0.07, type: 'highpass', f0: 3000, vol: 0.08, attack: 0.005, pan, wet: 0.2 }); },
-    // A blow sent a way (AIMS, in combat.js), as he makes it: a thrust is short and thin, an overhead blow comes down, a rising cut goes up, a low cut hisses along the sand.
+    // A blow sent a way (AIMS, in combat.js), as he makes it: a thrust is short and thin, an overhead blow comes down (a slash and a backhand with it), a rising cut goes up (and an upward thrust), a low cut hisses along the sand (and a cut to the body).
     blow(v, pan, kind) {
       const p = rnd(0.94, 1.08);
       if (kind === 'thrust') noise({ dur: 0.07, type: 'bandpass', f0: 2600 * p, f1: 3800 * p, vol: 0.3, q: 2.2, attack: 0.004, pan, wet: 0.08 });
-      else if (kind === 'over') noise({ dur: 0.2, type: 'bandpass', f0: 1900 * p, f1: 380 * p, vol: 0.4, q: 1.3, attack: 0.02, pan, wet: 0.15 });
-      else if (kind === 'rise') noise({ dur: 0.16, type: 'bandpass', f0: 480 * p, f1: 2300 * p, vol: 0.34, q: 1.5, attack: 0.02, pan, wet: 0.12 });
+      else if (kind === 'over' || kind === 'slash' || kind === 'back') noise({ dur: 0.2, type: 'bandpass', f0: 1900 * p, f1: 380 * p, vol: 0.4, q: 1.3, attack: 0.02, pan, wet: 0.15 });
+      else if (kind === 'rise' || kind === 'up') noise({ dur: 0.16, type: 'bandpass', f0: 480 * p, f1: 2300 * p, vol: 0.34, q: 1.5, attack: 0.02, pan, wet: 0.12 });
       else noise({ dur: 0.18, type: 'highpass', f0: 3200 * p, vol: 0.16, attack: 0.03, pan, wet: 0.1 });
     },
     miss(v, pan) { const p = rnd(0.8, 1.25); noise({ dur: 0.14, type: 'bandpass', f0: 420 * p, f1: 1900 * p, vol: 0.5, q: 1.5, attack: 0.03, pan, wet: 0.15 }); },
