@@ -699,12 +699,12 @@ const AIM_HOLD = 0.45;
 // a man fighting for himself who is stunned, netted, off his balance or still thrown off a dome answers nothing, so
 // that a blow at him is not held at all: that is the opening a dome makes. (The player's own man, with a hand to
 // answer for him, is stopped only by a stun or a net.) A fight with nobody's hands in it has no moments.
-// (tools/hands.js, four hundred fights each against a man of the same worth: the careful player, who answers a third
+// (tools/hands.js, a thousand fights each against a man of the same worth: the careful player, who answers a third
 // of a second in, misses one blow in seven, puts one dome in ten a quarter round from the blow and the rest within
-// thirty degrees of it, turns 78 in a hundred of the blows held over him and wins 97 fights, and 76 against a man
-// worth a third more; one who answers six tenths of a second in turns 61 and wins 83 and 46; one who never errs wins
-// 98 and 92. A man of the same worth turns 34 in a hundred of the careful player's plain blows, and 24 of blows
-// hooked round. With the least of domes 50 degrees round, as it was while a dome went up on one of four sides only,
+// thirty degrees of it, turns 72 in a hundred of the blows and abilities held over him and wins 94 fights, and 79
+// against a man worth a third more; one who answers six tenths of a second in turns 50 and wins 77 and 48; one who
+// never errs wins every one. A man of the same worth turns 35 in a hundred of the careful player's plain blows, and
+// 24 of blows hooked round. With the least of domes 50 degrees round, as it was while a dome went up on one of four sides only,
 // the careful player won 83 against the man worth a third more, where he had won 74: a sliver that turned whatever
 // it was raised roughly against cost nothing to raise late.)
 const MOMENT_TIME = 0.8, MOMENT_SKL = 0.05, MOMENT_MIN = 0.4, MOMENT_MAX = 1.4, MOMENT_EASE = 0.15, MOMENT_BEAT = 0.2, MOMENT_OWN = 0.33, MOMENT_JOIN = 0.12, MOMENT_FADE = 0.4;
@@ -794,10 +794,15 @@ function askMoment(B, f, t, dist) {
 }
 // An ability is coming at the player's man, and is held for his answer as a blow is (abilities.js asks, and hears
 // how it was answered: castAnswered). It comes in from any way round, which the swipe shows him. He has no answer
-// to make stunned or in a net, and none to a thing that neither strikes him nor nets him.
+// to make stunned or in a net, and none to a thing that neither strikes him nor nets him. It comes quicker than a
+// blow: he has CAST_QUICK of the time he would have for one.
+// (tools/hands.js, a thousand even fights and five hundred against a man worth a third more: with the whole of a
+// blow's time for it the careful player won 97 and 88 in a hundred, where he had won 95 and 75 while an answer was
+// paid for in charge; with half of it he wins 94 and 79.)
+const CAST_QUICK = 0.5;
 function askCast(B, f, ab, t, x) {
   if (!B.hands || t !== B.me || B.over || B.moment || out(t) || out(f) || t.stun > 0 || t.snare > 0 || !(x.mult || x.net)) return false;
-  const from = Math.random() * 360, dur = momentTime(f, t);
+  const from = Math.random() * 360, dur = momentTime(f, t) * CAST_QUICK;
   B.moment = { mine: true, d: t, cast: { f, ab, x }, blows: [{ f, from, pts: swipeLine(from) }], dur, left: dur, said: null, shut: 0, age: 0 };
   giveUp(B, t); snd(B, 'ready', 1, t);
   return true;
@@ -840,18 +845,20 @@ function handWard(B, way) {
 // dmg and acc are what his damage and his aim are multiplied by; bleed, daze, arm, ham, bare and wind the chance of each on a blow
 // that lands unblocked (good armour on that part of him may still turn a wound aside, as it does one from a telling blow).
 // (tools/hands.js, four hundred fights each against a man of the same worth, a careful player sending every blow of
-// his the one way: thrusts win 98 in a hundred, slashes 95, overhead blows 98, backhands 97, low cuts 96, cuts to the
-// body 97, rising cuts 98 and upward thrusts 94, where his usual blows win 97. None of them is the way to win.)
+// his the one way, and five hundred against a man worth a third more: thrusts win 95 in a hundred and 83, slashes 95
+// and 78, overhead blows 94 and 80, backhands 94 and 78, low cuts 92 and 72, cuts to the body 95 and 79, rising cuts
+// 95 and 81 and upward thrusts 93 and 80, where his usual blows win 94 and 79. None of them is the way to win; the
+// low cut least of all, which is for the once it takes to lame a man and not for the whole of a fight.)
 // word is what is said over him as he makes it, and may what is written under it on the rose (drawRose).
 const AIMS = {
   thrust: { name: 'thrust', word: 'thrust', may: 'bleeds', dmg: 0.9, acc: 1, bleed: 0.35 },
-  slash: { name: 'slash', word: 'slash', may: 'drives back', dmg: 1, acc: 0.9, drive: 1.8 },
+  slash: { name: 'slash', word: 'slash', may: 'drives back', dmg: 1, acc: 0.95, drive: 1.8 },
   over: { name: 'overhead blow', word: 'overhead', may: 'dazes', dmg: 1.15, acc: 0.85, daze: 0.3 },
-  back: { name: 'backhand', word: 'backhand', may: 'exposes', dmg: 0.95, acc: 0.85, bare: 0.35 },
-  low: { name: 'low cut', word: 'low cut', may: 'lames', dmg: 0.7, acc: 0.85, ham: 0.35 },
-  body: { name: 'cut to the body', word: 'body cut', may: 'weakens', dmg: 0.8, acc: 0.9, wind: 0.35 },
-  rise: { name: 'rising cut', word: 'rising cut', may: 'cuts the arm', dmg: 0.85, acc: 1, under: 0.5, arm: 0.3 },
-  up: { name: 'upward thrust', word: 'upthrust', may: 'pierces', dmg: 0.8, acc: 0.95, pierce: 0.6 },
+  back: { name: 'backhand', word: 'backhand', may: 'exposes', dmg: 1, acc: 0.85, bare: 0.4 },
+  low: { name: 'low cut', word: 'low cut', may: 'lames', dmg: 0.8, acc: 0.85, ham: 0.35 },
+  body: { name: 'cut to the body', word: 'body cut', may: 'weakens', dmg: 0.85, acc: 0.9, wind: 0.4 },
+  rise: { name: 'rising cut', word: 'rising cut', may: 'cuts the arm', dmg: 0.8, acc: 1, under: 0.5, arm: 0.25 },
+  up: { name: 'upward thrust', word: 'upthrust', may: 'pierces', dmg: 0.9, acc: 0.95, pierce: 0.6 },
 };
 const EXPOSE = 2.5, WIND = { t: 4, amt: 0.25 };
 // What a blow of that turn is (AIM_TURN). Made square, it is wholly one of the eight. Between two of them it is part
