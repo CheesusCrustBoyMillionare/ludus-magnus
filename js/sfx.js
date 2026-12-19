@@ -93,7 +93,48 @@ const SFX = (() => {
       const sway = ctx.createOscillator(), swayD = ctx.createGain(), swayG = ctx.createGain();
       sway.frequency.value = 0.11; swayD.gain.value = 0.25; swayG.gain.value = 1; sway.connect(swayD); swayD.connect(swayG.gain); sway.start();
       dl.connect(dg); dg.connect(swayG); swayG.connect(musicBus);
+      if (!make) fetchRecorded();
     } catch (e) { ctx = null; }
+  }
+
+  // Recorded sound (the files in audio/). Where there is a recording of a thing it is played, and what is synthesized for
+  // that thing is held down under it; where there is none, or it has not come yet, or the page cannot fetch it, the
+  // synthesized sound is all there is. A piece of music goes by the name the band has for it.
+  const RECORDED = { roar: 'audio/crowd-roar.mp3', arena: 'audio/arena.mp3' }, rec = {};
+  const ROAR_LEVEL = 6, SONG_LEVEL = 0.8;
+  let song = null;                                       // the recorded piece that is playing: { mode, src, g }
+  function fetchRecorded() {
+    if (typeof fetch !== 'function' || !ctx.decodeAudioData) return;
+    const at = ctx;
+    for (const k in RECORDED) if (!rec[k]) fetch(RECORDED[k]).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => at.decodeAudioData(b)).then(buf => { rec[k] = buf; }).catch(() => {});
+  }
+  // The crowd's recorded roar, for the great moments: as loud and as long as the moment is great, and not begun again
+  // while they are still at the last one.
+  function shout(v) {
+    const now = ctx.currentTime;
+    if (now - (last.shout || -9) < 2.5) return;
+    last.shout = now;
+    const src = ctx.createBufferSource(), g = ctx.createGain(), long = 3 + v * 4;
+    src.buffer = rec.roar; g.gain.value = 0;
+    g.gain.setTargetAtTime(ROAR_LEVEL * v, now, 0.08); g.gain.setTargetAtTime(0, now + long, 0.9);
+    src.connect(g); out(g, 0, 0.25);
+    src.start(now, 1.5); track(src, now + long + 4);
+  }
+  // The recorded piece for what the band is at, if there is one: begun, held back while the fight waits on the player,
+  // and let go when the piece changes. Says whether one plays, and then the band writes no notes.
+  function tune(now) {
+    const buf = M.mode ? rec[M.mode] : null;
+    if (song && (song.mode !== M.mode || !buf)) { song.g.gain.setTargetAtTime(0, now, 0.3); song.src.stop(now + 1.5); song = null; }
+    if (buf && !song) {
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buf; src.loop = true; g.gain.value = 0;
+      src.connect(g); g.connect(musicBus); src.start(now);
+      song = { mode: M.mode, src, g };
+    }
+    if (!song) return false;
+    song.g.gain.setTargetAtTime(SONG_LEVEL * (M.hold ? 0.55 : 1), now, 0.5);
+    drone.g.gain.setTargetAtTime(0, now, 0.4);
+    return true;
   }
 
   // Where a sound goes: placed left to right, with some of it sent into the arena's echo.
@@ -147,7 +188,7 @@ const SFX = (() => {
     tone({ type: 'square', f0: freq / 2, dur, vol: vol * 0.35, delay, attack: 0.05, hold: 0.7, lp: 700, wet });
   }
   const drum = (vol, delay, pan) => { tone({ f0: 120, f1: 42, dur: 0.32, vol, delay, attack: 0.003, pan, wet: 0.4 }); noise({ dur: 0.07, f0: 900, f1: 200, vol: vol * 0.5, delay, pan, wet: 0.3 }); };
-  const cheer = v => { boost = Math.max(boost, v); };
+  const cheer = v => { boost = Math.max(boost, rec.roar ? v * 0.5 : v); if (rec.roar && v >= 0.28) shout(v); };
 
   // ---- the arena. Each takes (strength, left-to-right position, kind) ----
   const arena = {
@@ -508,7 +549,7 @@ const SFX = (() => {
     if (!ctx || !musicOn || muted || document.hidden) return;
     const now = ctx.currentTime;
     if (M.want !== M.mode) setPiece(M.want, now);
-    if (!M.mode) return;
+    if (tune(now) || !M.mode) return;
     if (M.next < now) M.next = now + 0.05;                // the page was asleep: pick up from here, do not rush to catch up
     while (M.next < now + 0.5) { playStep(M.mode, M.step++, M.next); M.next += M.beat * (M.mode === 'arena' && M.climax && M.phase === 'fight' ? 0.9 : 1); }      // the last of a fight is taken quicker
   }
