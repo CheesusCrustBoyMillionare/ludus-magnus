@@ -802,7 +802,7 @@ function landHere(name) {
 // How the story of a place stands (t; end: how it ended, and '' until it has), and what is at the place now (sites).
 function landStory(name, id) { const t = (wildMap().tales || {})[id] || { step: 0 }; return { t, end: t.done ? t.end || '' : '', sites: landSites(name) }; }
 // Who is waiting at a place to be met: whoever its story is told by (tale), and whoever a quest has put there (errand).
-const landFolk = sites => ({ tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand) || null });
+const landFolk = sites => ({ tale: sites.find(s => s.kind === 'tale') || null, errand: sites.find(s => s.errand || s.journey) || null });      // (and where one of the school's own men's journeys ends: it was on the map, and nobody stood in the picture to be gone up to)
 // Whether what the place is good for has been had this week.
 const landUsed = name => (wildMap().used || {})[name] === G.day;
 // The way out of every place: the edge of its picture.

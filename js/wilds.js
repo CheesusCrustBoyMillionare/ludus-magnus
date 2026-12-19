@@ -483,6 +483,15 @@ const BOUNTY_NAMES = {
 };
 const bountyLive = () => !!G.bounty && G.bounty.until >= G.day;
 const bountySite = () => ({ id: 'bounty', kind: 'bounty', x: G.bounty.x, y: G.bounty.y, tier: G.bounty.tier, name: G.bounty.name, fixed: true });
+// Whether a spot is too near a landmark for a place of its own to be set down there: within sixty paces of where the
+// school halts at one, or (where the map has been painted) on its picture or the picture of a dwelling. A bounty pitched
+// there was gone up to and the landmark was gone into instead.
+const BOUNTY_CLEAR = 60;
+function landmarkCrowds(x, y) {
+  const S = landmarkSpots();
+  for (const n in S) if (Math.hypot(S[n].x - x, S[n].y - y) < BOUNTY_CLEAR) return true;
+  return typeof prov !== 'undefined' && (prov.marks || []).some(m => x > m.x - 24 && x < m.x + m.r * 2 + 24 && y > m.y - m.r * 1.6 - 24 && y < m.y + 34);
+}
 // A new bounty, somewhere a little beyond what the school has faced. Posted on games weeks; one stands at a time.
 function postBounty(force) {
   if (bountyLive() && !force) return null;
@@ -496,6 +505,7 @@ function postBounty(force) {
     const tx = 3 + Math.floor(Math.random() * (WILD.TW - 6)), ty = 3 + Math.floor(Math.random() * (WILD.TH - 6)), x = tx * 10 + 5, y = ty * 10 + 5;
     if (!L.reach[ty * WILD.TW + tx] || (tries < 3000 && wildTier(x, y) !== want)) continue;
     if (Math.hypot(x - WILD.TOWN.x, y - WILD.TOWN.y) < 220 || sites.some(q => Math.hypot(q.x - x, q.y - y) < 40)) continue;
+    if (landmarkCrowds(x, y)) continue;      // nor at the foot of a landmark, where a click on it would send the column up to the landmark
     if (tries < 3500 && wildRoadAcross(tx, ty)) continue;      // not astride a road: the camp would be pitched on the paving
     spot = { x, y };
   }
