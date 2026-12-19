@@ -1,0 +1,31 @@
+name: Idea
+description: Something the game could add, change or do better.
+title: "Idea: "
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is the idea?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it make the game better?
+      description: What felt missing, slow, confusing or too easy when you thought of it.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      description: Pick the nearest. The matching label is added by hand afterwards.
+      options:
+        - How the game plays (rules, new things to do)
+        - Balance (money, fights, pacing, difficulty)
+        - Art
+        - Sound
+        - Something else
+    validations:
+      required: false
