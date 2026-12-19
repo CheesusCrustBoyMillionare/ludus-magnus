@@ -785,7 +785,7 @@ function paintModal() {
   $('#modalBox').innerHTML = modalQueue[0];
   $('#modalBox').classList.toggle('wide', modalQueue[0].startsWith('<div class="res">'));
   $('#modalBox').classList.toggle('evbox', modalQueue[0].startsWith('<div class="ev">'));
-  $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">') || modalQueue[0].startsWith('<div class="told">'));
+  $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">'));
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
@@ -2983,36 +2983,33 @@ function fightTold(held) {
   tut.seen.fight = true; ui.handsTold = true;
   try { localStorage.setItem('ludus-magnus-hands-told', '1'); } catch (e) { /* storage unavailable */ }
   save(); ui.heldFight = held;
-  ui.toldPage = 0;
   showModal(toldModal());
   return true;
 }
 
-// What fightTold says, in three pages that are read whole, two columns to a page; "To the sand" is on every one of them.
-const TOLD_PAGES = () => [
-  ['His own blows', `<li><b>Move</b> him with W A S D. <b>Strike</b> with the left mouse button: a touch of it is a quick blow at the man he faces.</li>
-    <li><b>The dome</b>: as a blow at him is about to fall the fight stops, and the way the striker swept it is drawn in red. Hold the right button and flick the mouse against it: <b>up</b> at a blow coming down, <b>down</b> at one coming up, <b>towards him</b> at a thrust, <b>away</b> at a low cut, and aslant at one that comes aslant. A dome opens on that side, wherever you flick it, wider the sooner you answer (the ring round your man is the time you have) and wider behind a shield. A blow that comes in through it is turned for certain, and the striker is thrown off it, longer by a wide dome: time enough to gather a heavy blow. A blow of his own that your man was making is given up for it. Past the dome, or unanswered, the blow is left to his own feet and shield.</li>
-    <li><b>A heavy blow</b>: hold the button down and he gathers the blow before he lets it go (a white arc closes over the ring at his feet). Full, it is half as hard again, no shield turns it, and it throws the man back, onto the wall if the wall is near. But it is slower to come and slower to come back from, a blow that lands on him while he gathers it breaks it, and a man who can still answer may turn it on his dome as he may any blow: it is the blow for a man who has just been thrown off. Held down, he goes on striking so.</li>
-    <li><b>Send the blow a way</b>: with the left button down, draw the mouse a little way before the blow goes. A ring opens where you pressed, with the four blows written round it, and the part of it you have drawn into lights up; a flick is enough, and is read as it begins. <b>Towards his man</b> is a thrust: a little lighter, and it may open a vein. <b>Down</b> is an overhead blow: heavier, easier to get out of, and it may daze him. <b>Up</b> is a rising cut: lighter, but it comes up under a shield, and it may cut his sword arm. <b>Away from him</b> is a low cut at the leg: the lightest and hardest to land, and it may hamstring him. Drawn any way between two of them, it is a blow between the two: its weight and its aim lie between theirs, and it may do what either does, each the less often. Not drawn at all, it is his usual blow. A gathered blow may be sent a way too.</li>`],
-  ['Their blows, and how he meets them', `<li><b>The other men send their blows too</b>, each school its own two, and the more Skill a man has the oftener he means them. A white point in the ring over a man who has begun a blow at yours says which: down for an <b>overhead blow</b> (longer in the making, and it may daze him), up for a <b>rising cut</b> (it gets under a shield, and may cut his arm), towards your man for a <b>thrust</b> (it may open a vein), away from him for a <b>low cut</b> (it may lame him). No point, and it is a plain blow. The point may lie aslant: a man turns his blow off the square, a green man a little and a skilled man as far as halfway to the next, so that it comes in from anywhere round.</li>
-    <li><b>Your own blows are answered too</b>: each is held for a third of a second, the line your mouse really drew is shown in gold, and the man raises a dome against it if he is quick enough and reads it. A swipe hooked at the last gets round a green man, and a man who has just been shoved or thrown off raises none.</li>
-    <li><b>Shove</b> with E: it hurts nobody, but the man in front of him is thrown back, further by a strong man with a shield, and is off his balance for a moment, easier to hit. Against the wall it stuns him. Then it is a few seconds before he has another shove in him.</li>
-    <li><b>Step aside</b> with Space, the way he is going: timed against a blow that is nearly on him, the blow misses outright (stepped from too soon, it comes on after him). In the moment a blow is held over him it always takes him clear, and throws nobody off. Then it is a few seconds before he has another step in him, fewer for an agile man.</li>
-    <li><b>A blow he has begun</b> can still be broken off by a step aside until the stroke itself, and is given up when he raises his dome. And a strike or a step asked for while he is busy is done as soon as he is free.</li>`],
-  ['The charge, and the rest', `<li><b>The gold bar</b> is his charge. Full, it buys one <b>ability</b>: the fight stops and shows you his abilities to choose from (keys 1 to 5, or Q to hold the charge for later). It is used on the man he faces; Tab, or a click on a foe, changes whom he faces.</li>
-    <li><b>An ability aimed at him</b> slows everything for a moment, and the same keys answer it: guard braces against it, a step slips it, and a strike, with a full charge held, gets in first.</li>
-    <li>The fight begins at once. You fight as the man you fought as last, or the first of yours, and may change to another for the first few seconds by clicking him; if he goes down, you take up another and fight on as him.</li>
-    <li><b>All on him</b> (F) sets your whole side on the man you face. <b>Throw in the cloth</b> (C, twice) makes your worst-hurt man yield at once: once a bout, and never to the death.</li>
-    <li><b>Styles.</b> Strength beats Agility, Agility beats Skill, Skill beats Strength.</li>
-    <li><b>Or watch.</b> <b>You: fighting</b>, under the sand, takes your hands out of it: every man fights for himself, and the fight can be run faster or skipped. To learn a man's keys where nobody is hurt, there is <b>Practice</b> on his Orders page.</li>`]
+// What fightTold says: the controls and nothing more, a line to each, on one page. (It ran to three pages that also
+// said what each blow does, how the other men answer and what beats what; nobody read them before a first fight.)
+const TOLD_KEYS = [
+  ['W A S D', 'Move'],
+  ['Left mouse', 'Strike the man he faces'],
+  ['Hold left mouse', 'Gather a heavy blow, and let go to strike'],
+  ['Drag left mouse', 'Send the blow a way: towards his man, down, up or away'],
+  ['Right mouse + flick', 'Turn a blow, flicking against the red line it is drawn in'],
+  ['Space', 'Step aside'],
+  ['E', 'Shove'],
+  ['1 to 5', 'Use an ability, once the gold bar is full'],
+  ['Q', 'Keep the full bar for later'],
+  ['Tab, or click a foe', 'Change whom he faces'],
+  ['F', 'Set your whole side on the man he faces'],
+  ['C, twice', 'Throw in the cloth: your worst-hurt man yields'],
+  ['P', 'Pause'],
 ];
 function toldModal() {
-  const P = TOLD_PAGES(), n = ui.toldPage = clamp(ui.toldPage || 0, 0, P.length - 1), last = n === P.length - 1;
-  return `<div class="told"><h2>Before he goes out <small>${n + 1} of ${P.length}: ${P[n][0].toLowerCase()}</small></h2>
-    ${n === 0 ? `<p>On the sand <b>you fight as one of your men</b>, with your own hands; every other man, friend and foe, fights for himself. His training and his kit still decide how hard and how surely he hits. Your hands choose the moment and the place.</p>` : ''}
-    <ul>${P[n][1]}</ul>
-    ${last ? `<p>The keys are always written under the sand, and <b>P</b> pauses.</p>` : ''}
-    <div class="row">${last ? '' : `<button class="primary" data-act="toldpage" data-v="1">Next</button>`}${n ? `<button data-act="toldpage" data-v="-1">Back</button>` : ''}<button class="${last ? 'primary' : ''}" data-act="fightgo">To the sand</button></div></div>`;
+  return `<div class="told"><h2>Before he goes out</h2>
+    <p>On the sand <b>you fight as one of your men</b>, with your own hands. Every other man fights for himself.</p>
+    <dl>${TOLD_KEYS.map(([k, what]) => `<dt>${k}</dt><dd>${what}</dd>`).join('')}</dl>
+    <p>The keys are always written under the sand. To watch instead of fighting, press <b>You: fighting</b> there.</p>
+    <div class="row"><button class="primary" data-act="fightgo">To the sand</button></div></div>`;
 }
 
 // A practice bout, from a man's Orders page: the player fights as him, with blunted swords, against another man of the
@@ -3779,7 +3776,6 @@ const ACTIONS = {
     showModal(helpModal());
   },
   helptab(v) { ui.helpTab = v; if (modalQueue.length) { modalQueue[0] = helpModal(); paintModal(); } },
-  toldpage(v) { ui.toldPage = (ui.toldPage || 0) + Number(v); if (modalQueue.length) { modalQueue[0] = toldModal(); paintModal(); } },
   helptut() { if (fight && !fight.finished) return; closeModal(); if (G.field) { tutorState().hints = true; tutorState().seen = {}; save(); render(); } else ACTIONS.tuton(); },
   slotload(v) { if (!titleFresh()) save(); if (loadSlot(+v)) afterLoad(); else refreshSaves('That campaign could not be opened. It has been left as it was.', true); },
   slotcopy(v) {
@@ -4031,7 +4027,7 @@ const CHANGES = {
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
   fplan: '', fplansel: 'tick', fprey: 'tick', fplanall: 'tick',
-  cinenext: 'scroll', cineback: 'scroll', toldpage: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
+  cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
