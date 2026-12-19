@@ -26,6 +26,8 @@ const out = f => f.down || f.yielded;
 // Queues a sound for the page to play: its name, its strength, where across the sand it happens (-1 left to 1 right), and its kind.
 function snd(B, n, v, at, kind) { if (B.snd.length < 40) B.snd.push([n, v || 1, at ? (at.x - (ARENA.x0 + ARENA.x1) / 2) / (ARENA.x1 - ARENA.x0) * 1.5 : 0, kind || '']); }
 
+// The least time between two blows, however quick his weapon and his hands: a man with two blades and the most Agility comes near it.
+const QUICKEST_BLOW = 0.3;
 function makeFighter(g, team, i, n, fld) {
   fld = fld || ARENA;
   const c = CLASSES[g.cls] || BEASTS[g.cls], s = g.stats;
@@ -67,7 +69,7 @@ function makeFighter(g, team, i, n, fld) {
   if (has('twinfury')) { atk *= 0.92; crit += 0.05; }
   dmg *= 0.94 + g.morale / 1000;
   if (g.whet) dmg *= 1.1;                      // ground and reset between the rounds of a tournament
-  const atkTime = Math.max(0.35, atk); dodge = Math.max(0, dodge);
+  const atkTime = Math.max(QUICKEST_BLOW, atk); dodge = Math.max(0, dodge);
   return {
     g, c, team,
     // a line down the field; in a crowd they stand three deep, so that nine a side have room
@@ -1162,7 +1164,7 @@ function fighterAct(B, f, dt) {
     const w = wallSide(B, f), dir = f.wallDir || (f.wallDir = f.y < (B.field.y0 + B.field.y1) / 2 ? 1 : -1);
     if ((dir > 0 && f.y > B.field.y1 - 3) || (dir < 0 && f.y < B.field.y0 + 3)) f.wallDir = -dir;
     walkBy(f, -w * 0.35, f.wallDir, WALL_OUT, dt);
-  } else if (f.c.net && dist < f.reach * 0.7 && t.snare <= 0) walkBy(f, -ux, -uy, 0.45, dt);
+  } else if (f.c.keep && dist < f.reach * f.c.keep && !(f.c.net && t.snare > 0)) walkBy(f, -ux, -uy, 0.45, dt);      // a long weapon keeps a man at the end of it (a net man lets him come once he is in it)
   else if (f.g.traits.includes('nervous') && f.hp < f.maxHp * 0.3 && !f.g.beast) { if (dist < f.reach * 0.95) walkBy(f, -ux, -uy, 0.4, dt); }      // he keeps out of it
   else walkBy(f, -uy * f.circle, ux * f.circle, 0.3, dt);
   if (f.wallDir && !wallSide(B, f)) f.wallDir = 0;

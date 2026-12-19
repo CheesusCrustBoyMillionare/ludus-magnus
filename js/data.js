@@ -8,6 +8,12 @@ const STATS = ['str', 'agi', 'skl'];
 const STAT_CAP = 30, MADE_CAP = 20;
 const STAT_NAMES = { str: 'Strength', agi: 'Agility', skl: 'Skill' };
 
+// The five ways of fighting, each with a weapon of its own pace. Two blades strike the quickest and the shortest and lightest
+// blows, the spear the slowest, the furthest and the heaviest; the sica, the gladius and the trident lie between, in that order
+// (atkTime is the seconds between his blows, reach how far off he hits, dmg the weight of a blow before his Strength).
+// keep: how near, as a share of his reach, a man fighting for himself lets another come before he steps back (combat.js).
+// (tools/duels.js, 150 fights each way of every pairing: each style wins 46 to 55 in a hundred at both budgets. A spear
+// that reached 30 won as many duels, but made the campaign two points easier, its fights with beasts above all; at 26 it is as hard as it was.)
 const CLASSES = {
   murmillo: {
     name: 'Murmillo', desc: 'Short sword and a great shield. A wall that hits back.',
@@ -15,23 +21,23 @@ const CLASSES = {
     shield: 'big', weapon: 'gladius', helm: 'crest', bias: { str: 3, agi: 1, skl: 2 },
   },
   thraex: {
-    name: 'Thraex', desc: 'Curved blade and a small shield. Finds the gaps in armour.',
-    reach: 14, dmg: 9.2, speed: 1.05, atkTime: 0.98, block: 0.15, dodge: 0.10, crit: 0.10, armor: 1,
+    name: 'Thraex', desc: 'Curved blade and a small shield. Quick, and finds the gaps in armour.',
+    reach: 14, dmg: 8.1, speed: 1.05, atkTime: 0.85, block: 0.15, dodge: 0.10, crit: 0.10, armor: 1,
     shield: 'small', weapon: 'sica', helm: 'griffin', bias: { str: 3, agi: 2, skl: 3 },
   },
   retiarius: {
     name: 'Retiarius', desc: 'Trident and net. Quick and fragile; snares a foe, then strikes from range.',
-    reach: 24, dmg: 9.7, speed: 1.2, atkTime: 1.03, block: 0, dodge: 0.23, armor: 0,
-    shield: null, weapon: 'trident', helm: null, net: true, bias: { str: 2, agi: 3, skl: 3 },
+    reach: 22, dmg: 11, speed: 1.2, atkTime: 1.1, block: 0, dodge: 0.23, armor: 0,
+    shield: null, weapon: 'trident', helm: null, net: true, keep: 0.7, bias: { str: 2, agi: 3, skl: 3 },
   },
   hoplomachus: {
-    name: 'Hoplomachus', desc: 'Spear and round shield. Strikes first and keeps his distance.',
-    reach: 22, dmg: 10, speed: 1.0, atkTime: 1.12, block: 0.18, dodge: 0.08, armor: 1,
-    shield: 'small', weapon: 'spear', helm: 'plume', bias: { str: 2, agi: 2, skl: 3 },
+    name: 'Hoplomachus', desc: 'Long spear and round shield. Slow, heavy blows from further off than any other man, and he keeps his distance.',
+    reach: 26, dmg: 13, speed: 1.0, atkTime: 1.5, block: 0.18, dodge: 0.08, armor: 1,
+    shield: 'small', weapon: 'spear', helm: 'plume', keep: 0.6, bias: { str: 2, agi: 2, skl: 3 },
   },
   dimachaerus: {
-    name: 'Dimachaerus', desc: 'Two blades and no shield. Kills quickly or dies quickly.',
-    reach: 13, dmg: 8.3, speed: 1.1, atkTime: 0.61, block: 0, dodge: 0.21, armor: 0,
+    name: 'Dimachaerus', desc: 'Two short blades and no shield. The quickest blows on the sand, but he must come close, and armour takes much of each.',
+    reach: 13, dmg: 5.6, speed: 1.1, atkTime: 0.4, block: 0, dodge: 0.21, armor: 0,
     shield: null, weapon: 'twin', helm: 'band', bias: { str: 3, agi: 3, skl: 1 },
   },
 };
