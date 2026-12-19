@@ -3998,6 +3998,25 @@ test('contracts: word from the road is uncommon, never two days running, and not
   G.pendingEvent = null; G.day++; J.eventDay = G.day; jobsTick(); assert(!G.pendingEvent, 'and none the next morning');
 }));
 
+test('journeys: one that ends at a landmark has somebody waiting in the landmark\'s picture, and going up to him ends the journey', () => drawingGame()(function () {
+  let seen = 0; const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380;
+  for (const q in QUESTS) for (const mark of QUESTS[q].marks || []) {
+    newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+    const g = G.roster[0], p = landmarkAt(mark); assert(p, mark + ' has no place');
+    g.quest = { id: q, mark, x: p.x, y: p.y, tier: 2 };
+    const site = wildSites().find(s => s.journey === g.id), L = LAND_SCENES[mark];
+    assert(site && siteLive(site) && landSiteScene(site) === mark, q + ': the journey is not on the map at ' + mark);
+    const spot = L.spots(L.facts()).find(s => s.id === 'errand');
+    assert(spot && spot.mark && typeof spot.go === 'function', q + ' at ' + mark + ': nobody waits in the picture');
+    prov.scene = { name: mark, t0: performance.now() - 5000, told: null, look: '', hover: null };
+    try { drawPlace(cv, 7, L.key); } catch (e) { throw new Error(q + ' at ' + mark + ' cannot be painted: ' + e.message); } finally { prov.scene = null; }
+    spot.go();
+    assert(G.pendingEvent && G.pendingEvent.id === 'wJourney' && G.pendingEvent.c.g === g.id, q + ' at ' + mark + ': going up to him does not end the journey');
+    G.pendingEvent = null; seen++;
+  }
+  assert(seen >= 12, 'too few journeys end at a landmark: ' + seen);
+}));
+
 test('journeys: asked for, promised, and ended at a place in the province', () => game()(function () {
   newGame();
   for (const q in QUESTS) assert(EVENTS[QUESTS[q].finale] && EVENTS[QUESTS[q].finale].opts.length >= 2 && QUESTS[q].where.length > 10 && QUESTS[q].fire(G.roster[0]).length > 60
@@ -6285,6 +6304,18 @@ test('the province: the rainbow stands still, and the one at the end of it runs 
   lep = mk(); ctx.setField(-900, -900); ctx.lepStep(lep, 0.05, true);
   assert(lep.state === 'run', 'the bow fades: he goes whether anyone is near or not');
 });
+
+test('the province: a bounty is never posted at the foot of a landmark', () => game()(function () {
+  for (let seed = 1; seed <= 6; seed++) {
+    newGame(); landmarkCache = null; landmarkGuess = null; wildSiteCache = null; wildMap().seed = seed * 7919; G.tally.wins = 1; G.day = 6;
+    const S = landmarkSpots();
+    for (let n = 0; n < 40; n++) {
+      const b = postBounty(true); assert(b, 'a bounty is posted');
+      for (const name in S) assert(Math.hypot(S[name].x - b.x, S[name].y - b.y) >= BOUNTY_CLEAR, `a bounty was posted ${Math.round(Math.hypot(S[name].x - b.x, S[name].y - b.y))} paces from ${name}`);
+      assert(!wildSites().some(q => q.id !== 'bounty' && Math.hypot(q.x - b.x, q.y - b.y) < 40), 'a bounty was posted on another place');
+    }
+  }
+}));
 
 test('the province: bounties, scouting and regions made safe', () => game()(function () {
   newGame(); G.tally.wins = 1; G.day = 6; while (G.roster.length < 4) G.roster.push(makeGladiator(30));
