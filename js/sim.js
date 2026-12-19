@@ -245,7 +245,7 @@ function makeGladiator(budget, o) {
     prog: { str: 0, agi: 0, skl: 0 },
     pot: { str: rand(0.7, 1.4), agi: rand(0.7, 1.4), skl: rand(0.7, 1.4) },
     traits, hp: 0, fatigue: 0, morale: 60, injury: 0,
-    activity: 'rest', tactic: 'balanced', weapon: o.weapon || 0, armor: o.armor || 0, gear: null,
+    activity: 'rest', weapon: o.weapon || 0, armor: o.armor || 0, gear: null,
     wins: 0, losses: 0, kills: 0, fame: 0, foughtDay: -1,
     story: [], wish: null, lostTo: null, promise: null, scars: [],
     xp: 0, rank: 0, perkPending: 0, perkOffer: null, abil: [],
@@ -545,6 +545,7 @@ function migrate() {
   G.visitors = G.visitors || [];
   const fixG = g => {
     fixSkills(g);
+    if (g) { delete g.tactic; delete g.plan; }      // a save from when a man had a standing order and a plan for the fight
     if (g && g.xp === undefined) { g.xp = g.wins * 5 + g.losses * 2 + g.kills; g.rank = 0; g.perkPending = 0; g.perkOffer = null; checkRank(g); }
   };
   G.roster.forEach(fixG); G.market.forEach(fixG);
@@ -1028,9 +1029,6 @@ function makeEnemy(budget, t, o) {
   g.traits.push(...perks.slice(0, ENEMY_PERKS[t]));
   g.rank = clamp(t, 0, RANKS.length - 1);
   g.morale = 60 + t * 6;
-  g.tactic = pick(['balanced', 'balanced', 'aggressive', 'defensive']);
-  // and about half of them a plan, the better houses' men oftener
-  if (chance(0.35 + t * 0.1)) { const p = {}; if (chance(0.5)) p.hurt = pick(['guard', 'all']); if (chance(0.3)) p.open = pick(['rush', 'wait']); if (chance(0.3)) p.ahead = 'finish'; if (chance(0.3)) p.prey = 'hurt'; g.plan = p; }
   g.hp = maxHp(g);
   return g;
 }
@@ -1235,7 +1233,7 @@ function makeRival(H, budget, t) {
   const g = makeEnemy(budget * handicap, t, def.trait === 'quick' ? { cls: pick(['retiarius', 'dimachaerus', 'thraex']) } : null);
   if (def.trait === 'savage' && !g.traits.includes('brute')) g.traits.push('brute');
   if (def.trait === 'fanatics') { if (!g.traits.includes('lionheart')) g.traits.push('lionheart'); g.morale = 90; }
-  if (def.trait === 'butchers') g.tactic = 'aggressive';
+  if (def.trait === 'butchers' && !g.traits.includes('bloodthirsty')) g.traits.push('bloodthirsty');
   if (def.trait === 'wealthy') g.weapon = Math.min(3, g.weapon + 1);
   g.house = H.id; g.vs = { w: 0, l: 0 }; g.slew = [];
   g.wins = rint(0, 2 + t * 2); g.losses = rint(0, 1 + t);
@@ -1767,7 +1765,7 @@ function makeBeast(kind, budget) {
   while (pts > 0 && guard++ < 2000) { const k = pick(bag); if (stats[k] < top) { stats[k]++; pts--; } }
   const g = {
     id: ++G.nextId, name: b.name, origin: 'the wilds', cls: kind, beast: true, stats, traits: [],
-    hp: 0, fatigue: 0, morale: 60, injury: 0, tactic: 'balanced', weapon: 0, armor: 0,
+    hp: 0, fatigue: 0, morale: 60, injury: 0, weapon: 0, armor: 0,
     wins: 0, losses: 0, kills: 0, fame: 0, look: { skin: '#000000', hair: '#000000' },
   };
   g.hp = maxHp(g);
@@ -2455,7 +2453,7 @@ const VISIT = { HOUSES: 6, MEN: 8, NAME: 28, MAN: 20, CODE: 24000 };
 const VISIT_COLS = [['#2f9a94', '#1b5c58'], ['#c8742e', '#7a441a'], ['#c2578f', '#763456'], ['#8f9a3a', '#565d22'], ['#5f86c9', '#36507c'], ['#a08a6a', '#62543f']];
 const SCAR_KINDS = ['cut', 'deep', 'claw', 'arm'];
 // The lists a code's numbers are read against. A code says 'trait 18', not 'shieldmate', so these lists are part of the
-// format and are FROZEN: a new trait, class, origin, tactic, fitting or relic goes on the END of its list, and nothing is
+// format and are FROZEN: a new trait, class, origin, fitting or relic goes on the END of its list, and nothing is
 // ever taken out or moved, or every code already made would be read wrong. (The tests hold a code from the first day, to prove it.)
 const CODE_LISTS = {
   trait: ['brute', 'quick', 'ironhide', 'showy', 'keen', 'disciplined', 'tireless', 'bloodthirsty', 'lionheart', 'lazy', 'frail', 'nervous', 'guarded', 'ironlungs', 'thickskin', 'killer', 'steady',
@@ -2463,7 +2461,6 @@ const CODE_LISTS = {
     'heirblood', 'embittered', 'beastslayer', 'travelled', 'watchful', 'pitfighter', 'drillmaster', 'blessed', 'atpeace', 'bloodoath', 'twoshares', 'provider', 'oldschool', 'gravewise', 'reaver', 'eaglesworn', 'rooted'],
   cls: ['murmillo', 'thraex', 'retiarius', 'hoplomachus', 'dimachaerus'],
   origin: ['Gaul', 'Thrace', 'Numidia', 'Germania', 'Hispania', 'Greece', 'Britannia', 'Syria'],
-  tactic: ['balanced', 'aggressive', 'defensive', 'showman'],
   fit: ['weighted', 'balanced', 'studded', 'padded', 'quick', 'braced', 'lined', 'lightened'],
   relic: ['crest', 'cuirass', 'pelt', 'greaves', 'vambrace', 'kingsblade', 'tidemask', 'wolfmantle', 'colossus', 'cutlass', 'oldhelm', 'eaglecrest', 'bracers', 'bogiron', 'girdle', 'gladius', 'vinestaff'],
   scar: SCAR_KINDS,
@@ -2548,7 +2545,8 @@ function houseCode() {
     STATS.forEach(k => W.put(whole(g.stats[k], 0, 31), 5));
     const traits = g.traits.filter(t => L.trait.includes(t)).slice(0, 15);
     W.put(traits.length, 4); traits.forEach(t => W.put(L.trait.indexOf(t), 7));
-    W.put(at(L.tactic, g.tactic), 3); W.put(whole(g.rank, 0, 7), 3); W.num(g.wins); W.num(g.losses); W.num(g.kills); W.put((g.face !== undefined ? g.face : g.id) % 97, 7);
+    W.put(0, 3); W.put(whole(g.rank, 0, 7), 3);      // (the first three were his standing order, while men had one: a code keeps the room for it)
+    W.num(g.wins); W.num(g.losses); W.num(g.kills); W.put((g.face !== undefined ? g.face : g.id) % 97, 7);
     // his colouring: a bit to say it is his people's own, or else the colour itself
     if (!hex(look.skin) || (org && org.skin === look.skin)) W.put(1, 1); else { W.put(0, 1); W.put(parseInt(look.skin.slice(1), 16), 24); }
     if (hair >= 0 && hair < 8 || !hex(look.hair)) { W.put(1, 1); W.put(Math.max(0, hair), 3); } else { W.put(0, 1); W.put(parseInt(look.hair.slice(1), 16), 24); }
@@ -2580,7 +2578,7 @@ function unpackHouse(by) {
   const colour = () => '#' + ('00000' + R.get(24).toString(16)).slice(-6), ability = () => { const a = R.get(6); return STATS[a >> 4] + (a & 15); };
   const d = { v: 2, u: many(4, () => CODE_UID[R.get(6)] || '?').join(''), h: R.text(7), d: R.num(), f: R.num() };
   d.m = many(4, () => {
-    const o = { n: R.text(7), o: L.origin[R.get(4)], c: L.cls[R.get(4)], s: STATS.map(() => R.get(5)), t: many(4, () => L.trait[R.get(7)]), ta: L.tactic[R.get(3)], r: R.get(3), w: R.num(), l: R.num(), k: R.num(), f: R.get(7) };
+    const o = { n: R.text(7), o: L.origin[R.get(4)], c: L.cls[R.get(4)], s: STATS.map(() => R.get(5)), t: many(4, () => L.trait[R.get(7)]), r: (R.get(3), R.get(3)), w: R.num(), l: R.num(), k: R.num(), f: R.get(7) };
     const org = ORIGINS.find(x => x.name === o.o) || ORIGINS[0];
     o.sk = R.get(1) ? org.skin : colour();
     o.h = R.get(1) ? org.hair[R.get(3)] : colour();
@@ -2622,7 +2620,7 @@ function readMan(o) {
   const g = {
     id: ++G.nextId, name, origin: origin.name, cls, stats, prog: { str: 0, agi: 0, skl: 0 }, pot: { str: 1, agi: 1, skl: 1 },
     traits: (Array.isArray(o.t) ? o.t : []).filter((t, i, all) => own(TRAITS, t) && all.indexOf(t) === i).slice(0, 12),
-    hp: 0, fatigue: 0, morale: 70, injury: 0, activity: 'rest', tactic: own(TACTICS, o.ta) ? o.ta : 'balanced', weapon: 0, armor: 0, gear,
+    hp: 0, fatigue: 0, morale: 70, injury: 0, activity: 'rest', weapon: 0, armor: 0, gear,
     wins: whole(o.w, 0, 9999), losses: whole(o.l, 0, 9999), kills: whole(o.k, 0, 9999), fame: 0, foughtDay: -1,
     story: [], wish: null, lostTo: null, promise: null,
     scars: (Array.isArray(o.sc) ? o.sc : []).filter(s => Array.isArray(s) && SCAR_KINDS.includes(s[0])).slice(0, 7).map(s => ({ k: s[0], p: whole(s[1], 0, 5) })),

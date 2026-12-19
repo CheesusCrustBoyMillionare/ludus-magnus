@@ -291,7 +291,7 @@ test('province and school: a man has a page of his own, over the whole screen', 
   { const dos = main.slice(main.indexOf('function gladDetail(g) {'), main.indexOf('// ---------- a man\'s page ----------'));
     assert(dos.includes('data-act="manopen"') && main.includes("if (k === 'f' && ui.tab === 'ludus') return press($('#view .dossier [data-act=manopen]'));") && page.includes('workButtons(g)') && main.includes('workButtons(g, true)') && main.includes(': rosterSorted();'), 'the page cannot be opened from a dossier at the school, or has not the week\'s work on it there'); }
   // all of him on the one screen, and nothing of it behind a tab
-  for (const part of ['statRows(g)', 'traitList(g)', 'abilityBlock(g)', 'gearBlock(g)', 'storyBlock(g)', 'questBlock(g)', 'todayNote(g)', 'statusChips(g)', 'data-act="tactic"', 'data-act="practice"', 'data-act="msell"', 'data-act="free"', 'data-act="perk"']) assert(page.includes(part), 'his page leaves out: ' + part);
+  for (const part of ['statRows(g)', 'traitList(g)', 'abilityBlock(g)', 'gearBlock(g)', 'storyBlock(g)', 'questBlock(g)', 'todayNote(g)', 'statusChips(g)', 'data-act="practice"', 'data-act="msell"', 'data-act="free"', 'data-act="perk"']) assert(page.includes(part), 'his page leaves out: ' + part);
   assert(!page.includes('data-act="dtab"') && !page.includes('gladDetail('), 'his page is not the dossier with its tabs');
   // the ways about it: back, the men beside him, and the keys for both
   assert(page.includes('data-act="manback"') && page.includes('data-act="manturn"') && main.includes('  manback() {') && main.includes('  manturn(v) {') && main.includes("if (k === 'Escape') press($('#man [data-act=manback]'));") && main.includes("if (manOpen() && $('#arena').hidden) return;"), 'the page has a way back, a way to the next man, and Esc shuts it before it opens the menu');
@@ -443,7 +443,7 @@ test('visiting houses: a house goes into a code and comes out of it the same, an
   newGame();
   for (let i = 0; i < 9; i++) { const g = welcome(makeGladiator(26 + i * 3)); G.roster.push(g); }
   const a = G.roster.slice().sort((x, y) => statSum(y) - statSum(x))[0];
-  a.name = 'Aëtius-Æsc O\'Neil'; a.tactic = 'showman'; a.rank = 3; a.wins = 31; a.losses = 4; a.kills = 9; a.face = 55;
+  a.name = 'Aëtius-Æsc O\'Neil'; a.rank = 3; a.wins = 31; a.losses = 4; a.kills = 9; a.face = 55;
   a.gear.weapon = Object.assign(makeItem('weapon', 4, a.cls), { mw: true, fit: 'weighted' });
   a.gear.chest = Object.assign(makeItem('chest', 6), { relic: 'cuirass' }); a.gear.legs = makeItem('legs', 0);
   addScar(a, 'deep'); addScar(a, 'arm');
@@ -455,7 +455,7 @@ test('visiting houses: a house goes into a code and comes out of it the same, an
   const r = readHouseCode(code);
   assert(r.ok && r.house.men.length === VISIT.MEN && r.house.day === 37 && r.house.fame === 920 && r.house.name === 'Ludus bTestb', 'the eight best men, the day, the fame, and a name with nothing in it but letters: ' + (r.house && r.house.name));
   const b = r.house.men.find(m => m.name === a.name);
-  assert(b && b.id !== a.id && b.cls === a.cls && STATS.every(k => b.stats[k] === a.stats[k]) && b.traits.join() === a.traits.join() && b.tactic === 'showman' && b.rank === 3 && b.wins === 31 && b.losses === 4 && b.kills === 9, 'a man comes through as he was');
+  assert(b && b.id !== a.id && b.cls === a.cls && STATS.every(k => b.stats[k] === a.stats[k]) && b.traits.join() === a.traits.join() && b.rank === 3 && b.wins === 31 && b.losses === 4 && b.kills === 9, 'a man comes through as he was');
   assert(JSON.stringify(gearStats(b)) === JSON.stringify(gearStats(a)) && b.gear.weapon.mw && b.gear.weapon.fit === 'weighted' && b.gear.chest.relic === 'cuirass' && b.gear.legs.r === 0 && !b.gear.head, 'with his kit');
   assert(faceSeed(b) === faceSeed(a) && b.look.skin === a.look.skin && b.scars.length === 2 && b.scars[0].k === 'deep' && b.sig === (a.sig || null) && masteryRank(b, a.sig) === masteryRank(a, a.sig) && maxHp(b) === b.hp, 'his face, his scars, what he is known for, and whole');
   assert(abilitiesOf(b).map(x => x.id).join() === abilitiesOf(a).map(x => x.id).join(), 'and the abilities he carries');
@@ -476,7 +476,7 @@ test('visiting houses: a house goes into a code and comes out of it the same, an
   const all = JSON.stringify(e.house);
   assert(!/[<>&"`=()]/.test(e.house.name + e.house.men.map(m => m.name).join('')) && !/[<>]|url\(|__proto__/.test(all), 'no name carries markup, and nothing unasked for is kept');
   const m = e.house.men[0];
-  assert(m.name === 'scriptalert1script' && m.stats.str === STAT_CAP && m.stats.agi === 1 && m.stats.skl === 1 && m.traits.join() === 'brute' && m.tactic === 'balanced' && m.rank === RANKS.length - 1 && m.wins === 9999 && m.losses === 0 && m.kills === 0, 'his numbers are held to what the game allows: ' + JSON.stringify([m.name, m.stats, m.traits, m.tactic]));
+  assert(m.name === 'scriptalert1script' && m.stats.str === STAT_CAP && m.stats.agi === 1 && m.stats.skl === 1 && m.traits.join() === 'brute' && m.rank === RANKS.length - 1 && m.wins === 9999 && m.losses === 0 && m.kills === 0, 'his numbers are held to what the game allows: ' + JSON.stringify([m.name, m.stats, m.traits]));
   assert(m.origin === ORIGINS[0].name && /^#[0-9a-f]{6}$/.test(m.look.skin) && /^#[0-9a-f]{6}$/.test(m.look.hair) && m.face <= 96 && m.sig === null && Object.keys(m.mast).every(k => abilityById(k)) && m.scars.length === 1 && m.scars[0].p === 5, 'and his looks to what it can draw');
   assert(m.gear.weapon.r === RARITY.length - 1 && !m.gear.weapon.relic && !m.gear.weapon.fit && m.gear.weapon.cls === m.cls && m.gear.head.r === 3 && !m.gear.head.fit && !m.gear.head.relic && m.gear.chest.r === 0 && m.gear.legs.r === 0 && !m.gear.arms, 'a relic or a fitting on the wrong piece is left off');
   assert(!badNumber(e.house) && Number.isFinite(power(m)) && Object.prototype.brute === undefined, 'nothing in it is not a number, and nothing leaked');
@@ -485,9 +485,9 @@ test('visiting houses: a house goes into a code and comes out of it the same, an
 test('visiting houses: a code is short, says when it is damaged, and one made this week is read for good', () => game()(function () {
   newGame();
   // the lists a code's numbers point into hold everything the game has, in room enough
-  const L = CODE_LISTS, room = { trait: 7, cls: 4, origin: 4, tactic: 3, fit: 4, relic: 6, scar: 2 };
+  const L = CODE_LISTS, room = { trait: 7, cls: 4, origin: 4, fit: 4, relic: 6, scar: 2 };
   const has = (list, keys, what) => keys.forEach(k => assert(list.includes(k), what + ' "' + k + '" is not on its list in CODE_LISTS: add it to the END'));
-  has(L.trait, Object.keys(TRAITS), 'trait'); has(L.cls, Object.keys(CLASSES), 'class'); has(L.origin, ORIGINS.map(o => o.name), 'origin'); has(L.tactic, Object.keys(TACTICS), 'tactic'); has(L.fit, Object.keys(FITS), 'fitting'); has(L.relic, Object.keys(RELICS), 'relic');
+  has(L.trait, Object.keys(TRAITS), 'trait'); has(L.cls, Object.keys(CLASSES), 'class'); has(L.origin, ORIGINS.map(o => o.name), 'origin'); has(L.fit, Object.keys(FITS), 'fitting'); has(L.relic, Object.keys(RELICS), 'relic');
   for (const k in room) assert(L[k].length <= 1 << room[k] && new Set(L[k]).size === L[k].length, 'the list of ' + k + 's fits its ' + room[k] + ' bits, with nothing twice');
   assert(RARITY.length <= 8 && RANKS.length <= 8 && SLOTS.length === 6 && ORIGINS.every(o => o.hair.length <= 8) && STATS.length <= 4 && Object.keys(ABILITIES).every(c => STATS.every(k => ABILITIES[c][k].length <= 16)), 'and so do grades, ranks, hair and abilities');
   // a code made on the day the format was fixed. If this fails, a list was reordered or the format changed: codes players hold would be read wrong.
@@ -495,10 +495,10 @@ test('visiting houses: a code is short, says when it is damaged, and one made th
   const r = readHouseCode(golden);
   assert(r.ok && r.house.uid === 'golden01' && r.house.name === 'Ludus Aureus Novus' && r.house.day === 412 && r.house.fame === 860 && r.house.men.length === 3, 'the first code is still read');
   const [a, b, c] = r.house.men, kit = g => SLOTS.map(k => g.gear[k] ? [g.gear[k].r, g.gear[k].mw ? 1 : 0, g.gear[k].fit || 0, g.gear[k].relic || 0].join('/') : '-').join(' ');
-  assert(a.name === 'Brennus' && a.origin === 'Gaul' && a.cls === 'murmillo' && [a.stats.str, a.stats.agi, a.stats.skl].join() === '20,14,17' && a.traits.join() === 'brute,shieldmate,laureate,eaglesworn' && a.tactic === 'defensive' && a.rank === 4 && a.wins === 57 && a.losses === 6 && a.kills === 14 && a.face === 55, 'its first man is who he was');
+  assert(a.name === 'Brennus' && a.origin === 'Gaul' && a.cls === 'murmillo' && [a.stats.str, a.stats.agi, a.stats.skl].join() === '20,14,17' && a.traits.join() === 'brute,shieldmate,laureate,eaglesworn' && a.tactic === undefined && a.rank === 4 && a.wins === 57 && a.losses === 6 && a.kills === 14 && a.face === 55, 'its first man is who he was');
   assert(kit(a) === '5/1/weighted/0 5/0/0/crest 6/0/0/cuirass 0/0/0/0 - 3/0/lightened/0' && a.gear.weapon.cls === 'murmillo', 'in the kit he had: ' + kit(a));
   assert(a.abil.join() === 'murmillo.str2,murmillo.skl1,murmillo.agi0' && a.sig === 'murmillo.str2' && JSON.stringify(a.mast) === '{"murmillo.str2":21,"murmillo.skl1":8,"murmillo.agi0":3}' && JSON.stringify(a.scars) === '[{"k":"deep","p":3},{"k":"arm","p":0},{"k":"claw","p":5}]' && a.look.skin === '#e3b48f' && a.look.hair === '#7a4a1e', 'with his abilities, his scars and his colouring');
-  assert(b.name === 'Zo\u00eb \u00c6sc' && b.origin === 'Syria' && b.cls === 'dimachaerus' && b.look.skin === '#123abc' && b.look.hair === '#fedcba' && b.tactic === 'showman' && b.wins === 0 && b.face === 0 && kit(b) === '- - - - - -' && !b.traits.length && !b.abil.length && b.sig === null, 'a man with letters of his own, colours of his own and nothing else');
+  assert(b.name === 'Zo\u00eb \u00c6sc' && b.origin === 'Syria' && b.cls === 'dimachaerus' && b.look.skin === '#123abc' && b.look.hair === '#fedcba' && b.wins === 0 && b.face === 0 && kit(b) === '- - - - - -' && !b.traits.length && !b.abil.length && b.sig === null, 'a man with letters of his own, colours of his own and nothing else');
   assert(c.name === "Titus O'Hara-Vell" && c.origin === 'Britannia' && c.cls === 'retiarius' && c.traits.join() === 'reaver' && c.wins === 300 && c.losses === 17 && c.face === 96 && c.look.hair === '#7a3a1e' && kit(c) === '2/0/0/0 - - - - -', 'and the third');
   // and a code of the first kind, which was the house as JSON
   const first = readHouseCode('LM1.' + packText(JSON.stringify({ v: 1, u: 'legacy01', h: 'Old House', d: 9, f: 3, m: [{ n: 'Cadoc', o: 'Britannia', c: 'thraex', s: [9, 8, 7], t: ['quick'], ta: 'defensive', r: 1, w: 3, l: 1, k: 0, f: 12, sk: '#ecc6a6', h: '#a8452a', g: [2, null, [3, 1, 'studded', 0], null, null, null], a: ['str0'], sg: 'str0', m: { str0: 4 }, sc: [['cut', 2]] }] })) + '.');
@@ -523,12 +523,12 @@ test('visiting houses: a code is short, says when it is damaged, and one made th
     for (const m of x.house.men) assert(!/[<>&"`]/.test(m.name + x.house.name) && own(CLASSES, m.cls) && STATS.every(k => m.stats[k] >= 1 && m.stats[k] <= STAT_CAP) && m.traits.every(t => own(TRAITS, t)) && Number.isFinite(power(m)) && abilitiesOf(m).length >= 1, 'and every man in it is one the game could have made');
   }
   assert(read >= 40, 'some of the nonsense is read, or this proves nothing: ' + read);
-  // everything the game has comes through: every trait, class, origin, tactic, fitting, relic, grade and ability
+  // everything the game has comes through: every trait, class, origin, fitting, relic, grade and ability
   G.roster = []; G.label = 'All Of It';
   const classes = Object.keys(CLASSES), traits = Object.keys(TRAITS), fitsW = Object.keys(FITS).filter(k => FITS[k].weapon), fitsA = Object.keys(FITS).filter(k => !FITS[k].weapon), relics = Object.keys(RELICS);
   for (let i = 0; i < VISIT.MEN; i++) {
     const g = welcome(makeGladiator(60 - i, { cls: classes[i % classes.length] }));
-    g.origin = ORIGINS[i % ORIGINS.length].name; g.look = { skin: ORIGINS[i % ORIGINS.length].skin, hair: ORIGINS[i % ORIGINS.length].hair.slice(-1)[0] }; g.tactic = Object.keys(TACTICS)[i % 4]; g.rank = i % RANKS.length;
+    g.origin = ORIGINS[i % ORIGINS.length].name; g.look = { skin: ORIGINS[i % ORIGINS.length].skin, hair: ORIGINS[i % ORIGINS.length].hair.slice(-1)[0] }; g.rank = i % RANKS.length;
     g.traits = traits.filter((t, k) => k % VISIT.MEN === i); g.wins = [0, 1, 15, 16, 255, 256, 4095, 9999][i]; g.losses = i * 37; g.kills = i;
     SLOTS.forEach((sl, k) => { const it = makeItem(sl, (i + k) % RARITY.length, g.cls), f = sl === 'weapon' ? fitsW : fitsA; if ((i + k) % 2) it.fit = f[(i + k) % f.length]; if ((i + k) % 3 === 0) it.mw = true; g.gear[sl] = it; });
     relics.filter((x, k) => k % VISIT.MEN === i).forEach(x => { const sl = RELICS[x].slot; g.gear[sl] = Object.assign(makeItem(sl, RELICS[x].r, g.cls), { relic: x }); });
@@ -538,7 +538,7 @@ test('visiting houses: a code is short, says when it is damaged, and one made th
   }
   const big = houseCode(), back = readHouseCode(big);
   assert(back.ok && back.house.men.length === VISIT.MEN && big.length < 800, 'a house with everything on it is still a short code: ' + big.length);
-  const flat = g => JSON.stringify([g.name, g.origin, g.cls, g.stats, g.traits, g.tactic, g.rank, g.wins, g.losses, g.kills, faceSeed(g), g.look, kit(g), abilitiesOf(g).map(x => x.id), g.sig, STATS.map(k => (ABILITIES[g.cls][k] || []).map(x => masteryRank(g, x.id))), g.scars, gearStats(g), maxHp(g)]);
+  const flat = g => JSON.stringify([g.name, g.origin, g.cls, g.stats, g.traits, g.rank, g.wins, g.losses, g.kills, faceSeed(g), g.look, kit(g), abilitiesOf(g).map(x => x.id), g.sig, STATS.map(k => (ABILITIES[g.cls][k] || []).map(x => masteryRank(g, x.id))), g.scars, gearStats(g), maxHp(g)]);
   const sent = codeMen();
   back.house.men.forEach((m, i) => assert(flat(m) === flat(sent[i]), 'man ' + i + ' came through as he went in:\n' + flat(sent[i]) + '\n' + flat(m)));
   assert(new Set([].concat(...back.house.men.map(m => m.traits))).size === traits.length && new Set([].concat(...back.house.men.map(m => SLOTS.map(k => m.gear[k].relic).filter(Boolean)))).size >= Math.min(relics.length, 6), 'every trait was carried, and relics');
@@ -760,7 +760,8 @@ test('household: new buildings, new posts and the regimen each do what they say'
   { G.staff = {}; assert(staffLack()[0] === 'doctore' && STAFF_NEED.length === Object.keys(STAFF_ROLES).length && STAFF_NEED.every(([k, why]) => STAFF_ROLES[k] && why.length > 20), 'first a doctore');
     G.staff.doctore = { name: 'd', skill: 1, wage: 3 }; assert(staffLack()[0] === 'medicus', 'then a medicus');
     for (const k in STAFF_ROLES) G.staff[k] = { name: 'x', skill: 1, wage: 3 }; assert(staffLack() === null, 'and nothing, when every post is filled'); G.staff = {}; }
-  delete G.fac.shrine; delete G.regimen; migrate(); assert(G.fac.shrine === 0 && G.regimen === 1, 'an older save is brought up to date');
+  delete G.fac.shrine; delete G.regimen; G.roster[0].tactic = 'showman'; G.roster[0].plan = { hurt: 'guard' }; migrate(); assert(G.fac.shrine === 0 && G.regimen === 1, 'an older save is brought up to date');
+  assert(!('tactic' in G.roster[0]) && !('plan' in G.roster[0]), 'a man from a save in which he had a standing order and a plan has neither');
   endDay(); assert(G.purseLog && G.purseLog.length === 1 && !badNumber(G), 'the purse is written down each day');
 }));
 
@@ -2444,7 +2445,7 @@ test('a place is left by the foot of its picture: he walks down out of it, and n
 // of a lot at auction was walked through, and so was the purple laid down from the gate of the greatest arena.
 test('the scenes: what stands in a place says the same to the painter and to the walker', () => {
   const { found, notes, looks } = sceneFaults({ weeks: quick ? 40 : 1e9 });
-  assert(looks >= (quick ? 40 : 300), 'the town was looked at in too few weeks of a campaign: ' + looks);
+  assert(looks >= (quick ? 40 : 250), 'the town was looked at in too few weeks of a campaign: ' + looks);      // (the one campaign played here came to 339 looks while men had standing orders, and comes to 294 without them)
   const tabs = Object.keys(found), n = tabs.reduce((s, tab) => s + found[tab].length, 0);
   assert(tabs.length >= 60 && ['market', 'rivals', 'land_oak', 'room_cave_0'].every(tab => found[tab]), 'too few scenes were looked at: ' + tabs.length);
   const all = tabs.flatMap(tab => found[tab].map(f => tab + ': ' + f));
@@ -4131,7 +4132,7 @@ test('journeys: asked for, promised, and ended at a place in the province', () =
   answerEvent(1); assert(G.pendingEvent.id === 'vigil' && !G.eventQueue.length, 'and is raised when the first is answered');
 }));
 
-test('the sand: the man the player fights as goes where he is sent, strikes, answers a blow held over him, steps aside, and is followed by the next', () => game()(function () {
+test('the sand: the man the player fights as goes where he is sent, strikes, answers a blow held over him, and is followed by the next', () => game()(function () {
   newGame();
   const mk = (cls, stats) => { const g = makeGladiator(30, { cls }); g.stats = stats || { str: 12, agi: 12, skl: 12 }; g.traits = []; g.hp = maxHp(g); g.morale = 60; g.fatigue = 0; return g; };
   const setup = hands => createBattle([mk('murmillo'), mk('thraex'), mk('hoplomachus')], [mk('murmillo'), mk('thraex'), mk('hoplomachus')], { noIntro: true, hands: hands !== false, mercy: [0, 0] });
@@ -4147,7 +4148,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
   // nobody's hands in it: there is no such man, and none of his rules are in it
   let B = setup(false);
   assert(!B.hands && B.me === null, 'a fight nobody has his hands in has no such man');
-  run(B, 4); assert(B.me === null && !B.take && !B.answer && !B.moment && B.fighters.every(q => !q.turned && !q.sides && q.stam === undefined), 'and no blow in it is held for an answer, and nobody steps aside by hand');
+  run(B, 4); assert(B.me === null && !B.take && !B.answer && !B.moment && B.fighters.every(q => !q.turned), 'and no blow in it is held for an answer');
   setHands(B, true); stepBattle(B, 1 / 60);
   assert(B.hands && B.take && !B.me, 'hands put into a fight that had none: with more than one of his up, he is asked which');
 
@@ -4169,33 +4170,18 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
     handUp(D, 'strike'); run(D, 1, hold); const n = a.swings; run(D, 2, hold); assert(a.swings === n, 'and let go, he stops');
     handDown(D, 'strike'); handUp(D, 'strike'); run(D, 1.5, hold); assert(a.swings === n + 1, 'a touch of the key is one blow'); }
 
-  // a heavy blow: the button held past the making of his blow, he gathers it, and full it goes past a shield and throws his man
-  { const begin = () => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.acc = 1; d.a.feintP = 0; d.b.block = 1; d.b.dodge = 0; handDown(d.D, 'strike'); run(d.D, d.a.atkTime * HERO_WIND + 0.1, d.hold); return d; };
-    let { D, a, b, hold } = begin();
-    assert(a.state === 'windup' && a.heft > 0 && a.heft < 1 && !b.dmgTaken, 'held past its making, his blow is not let go: he gathers it');
-    const x0 = b.x; run(D, a.atkTime * HEAVY_TIME, hold);
-    assert(a.heavies === 1 && b.dmgTaken > 0 && !b.shieldHits, 'gathered full it goes, and no shield turns it'); assert(a.cd > a.atkTime * (1 - HERO_WIND), 'he is longer coming back from it');
-    handUp(D); run(D, 0.5, hold); assert(b.x - x0 > HEAVY_KB / 12, 'and it throws his man back (' + (b.x - x0).toFixed(1) + ')');
-    ({ D, a, b, hold } = begin()); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold();
-    assert(a.state === 'ready' && !a.heavies && b.shieldHits === 1, 'let go before it is full, it goes at once as a plain blow that a shield may meet');
-    ({ D, a, b, hold } = begin()); handDown(D, 'step'); stepBattle(D, 1 / 60); hold();
-    assert(a.state === 'ready' && !a.heft && a.broke === 1 && !b.dmgTaken && a.sideT > 0, 'a step aside asked for while he gathers, the blow is broken off');
-    ({ D, a, b, hold } = begin()); a.block = 0; resolveAttack(D, b, a, { nodge: true });
-    assert(a.state === 'ready' && !a.heft && a.cd > 0, 'and a blow that lands on him while he gathers knocks it out of him');
-    ({ D, a, b, hold } = begin()); a.heft = 0; a.t = 0.01; a.asked = true; stepBattle(D, 1 / 60); hold();
-    assert(a.state === 'ready' && b.shieldHits === 1 && !a.heavies, 'a blow that has been held for its answer is not gathered after it: it goes at once'); }
-
-  // a shove: it hurts nobody, throws the man in front of him back, further for a stronger man, and onto the wall where the wall is near
-  { let { D, a, b, hold } = duel(); a.x = b.x - 14; const x0 = b.x;
-    handDown(D, 'shove'); stepBattle(D, 1 / 60); hold();
-    assert(a.shoved === 1 && b.kx > 0 && b.thrown === a && b.open > 0 && !b.dmgTaken && a.shoveCd === SHOVE_REST, 'he shoves the man in front of him: thrown back, off his balance, and unhurt');
-    const kx = b.kx; run(D, 1, hold); assert(b.x - x0 > 5, 'the man goes back (' + (b.x - x0).toFixed(1) + ')');
-    a.x = b.x - 14; handDown(D, 'shove'); run(D, 0.4, hold); assert(a.shoves === 1, 'he has not another in him at once');
-    run(D, SHOVE_REST, hold); a.x = b.x - 14; handDown(D, 'shove'); stepBattle(D, 1 / 60); assert(a.shoves === 2, 'but he has when it has come back');
-    ({ D, a, b, hold } = duel('murmillo', { str: 20, agi: 12, skl: 12 })); a.x = b.x - 14; handDown(D, 'shove'); stepBattle(D, 1 / 60); assert(b.kx > kx, 'a stronger man shoves further');
-    ({ D, a, b, hold } = duel()); handDown(D, 'shove'); stepBattle(D, 1 / 60); assert(a.shoves === 1 && !a.shoved && !b.kx && a.shoveCd === SHOVE_REST / 2, 'out of reach of his man, he shoves at the air');
-    ({ D, a, b, hold } = duel()); b.x = D.field.x1 - 3; a.x = b.x - 14; handDown(D, 'shove'); run(D, 1, hold); assert(b.slams === 1 && b.reel > 0, 'shoved with the wall behind him, a man is thrown against it');
-    ({ D, a, b, hold } = duel()); a.x = b.x - 14; a.snare = 3; handDown(D, 'shove'); run(D, 0.2, hold); assert(!a.shoves, 'and a man in a net shoves nobody'); }
+  // the button held past the making of his blow and the mouse on its way, he holds it for the way it is to go, a while and no longer, and it is no harder for that
+  { const begin = moving => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.acc = 1; d.b.block = 1; d.b.dodge = 0; handDown(d.D, 'strike'); handAim(d.D, null, moving); run(d.D, d.a.atkTime * HERO_WIND + 0.1, d.hold); return d; };
+    let { D, a, b, hold } = begin(false);
+    assert(a.state === 'ready' && b.shieldHits === 1, 'held with the mouse still, his blow goes as soon as it is made'); handUp(D);
+    ({ D, a, b, hold } = begin(true));
+    assert(a.state === 'windup' && a.aimHeld > 0 && !b.dmgTaken && !b.shieldHits, 'held past its making with the mouse on its way, his blow is not let go: it waits to be told which way');
+    run(D, a.atkTime * AIM_HOLD, hold);
+    assert(b.shieldHits === 1 && a.state === 'ready' && a.swings === 1, 'held as long as it may be, it goes as a plain blow that a shield may meet'); handUp(D);
+    ({ D, a, b, hold } = begin(true)); handUp(D, 'strike'); run(D, 2 / 60, hold);
+    assert(a.state === 'ready' && b.shieldHits === 1 && Math.abs(a.cd - a.atkTime * (1 - HERO_WIND)) < 0.05, 'let go, it goes at once, and he is no longer coming back from it');
+    ({ D, a, b, hold } = begin(true)); a.aimHeld = 0; a.t = 0.01; a.asked = true; stepBattle(D, 1 / 60); hold();
+    assert(a.state === 'ready' && b.shieldHits === 1, 'a blow that has been held for its answer is not held after it: it goes at once'); }
 
   // a blow sent a way: the way the mouse was drawn says which blow, and each has its own weight, its own aim and its own wound
   { const { D, a, b } = duel(); a.x = b.x - 8; a.facing = 1;
@@ -4259,12 +4245,12 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
       b.aimK = null; assert(aimOf(D, b) === null, 'and a blow he does not mean is none of them, whichever way it comes in'); b.bend = 0; b.g.stats.skl = 12; b.swingK = null; }
     b.g.beast = true; assert(meansIt(b) === null, 'a beast means nothing by it'); b.g.beast = false; b.g.cls = 'murmillo';
     // an overhead blow is longer in the making and as much the shorter coming back
-    b.stun = 0; a.dodge = 0; a.safeT = 0; b.x = a.x + 8; b.target = a;
+    b.stun = 0; a.dodge = 0; b.x = a.x + 8; b.target = a;
     startMove(b, 'strike', b.atkTime * WIND_UP); sendBlow(b, 'thrust'); const t1 = b.t0; performMove(D, b, a, -8, 0, 8); const c1 = b.cd;
     startMove(b, 'strike', b.atkTime * WIND_UP); sendBlow(b, 'over'); const t2 = b.t0; performMove(D, b, a, -8, 0, 8); const c2 = b.cd;
     assert(Math.abs(t2 / t1 - OVER_SLOW) < 1e-9 && Math.abs((t2 + c2) - (t1 + c1)) < 1e-9 && b.aims.over === 1 && b.aims.thrust === 1, 'an overhead blow is ' + (t2 / t1).toFixed(2) + ' times as long in the making, and he strikes no less often for it'); }
   // the mouse still on its way when the blow is made: the blow waits for it, a moment and no longer
-  { const begin = moving => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.acc = 1; d.a.feintP = 0; handDown(d.D, 'strike'); handUp(d.D, 'strike'); handAim(d.D, null, moving); stepBattle(d.D, 1 / 60); d.hold(); return d; };
+  { const begin = moving => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.acc = 1; handDown(d.D, 'strike'); handUp(d.D, 'strike'); handAim(d.D, null, moving); stepBattle(d.D, 1 / 60); d.hold(); return d; };
     let d = begin(false), n = 0; while (d.a.state === 'windup' && n < 200) { stepBattle(d.D, 1 / 60); d.hold(); n++; } const plain = n;
     d = begin(true); n = 0; while (d.a.state === 'windup' && n < 200) { handAim(d.D, null, true); stepBattle(d.D, 1 / 60); d.hold(); n++; }
     assert(n > plain && Math.abs((n - plain) / 60 - AIM_WAIT) < 0.04 && !d.a.aims, 'it waits ' + ((n - plain) / 60).toFixed(2) + ' seconds for a mouse that never says, and then goes as his usual blow');
@@ -4272,30 +4258,17 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
     assert(n <= plain + 3 && d.a.aims && d.a.aims.rise === 1, 'and goes the moment the way is said, as the blow that was said');
     handAim(d.D, 90, true); assert(!d.D.inp.aimMove, 'a way once said, there is nothing to wait for'); }
 
-  // a blow he is still gathering he may break off with a step aside; once the stroke has begun he may not
-  { const begin = () => { const d = duel(); d.a.x = d.b.x - d.a.reach * 0.9; d.a.cd = 0; d.a.feintP = 0; handDown(d.D, 'strike'); handUp(d.D, 'strike'); stepBattle(d.D, 1 / 60); d.hold(); return d; };
-    let { D, a, hold } = begin(); assert(a.state === 'windup' && a.t > a.t0 * BREAK_OFF, 'he has begun a blow');
-    handDown(D, 'step'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'ready' && a.sideT > 0 && a.broke === 1, 'a step aside asked for, the blow is broken off and he steps');
-    run(D, 1.5, hold); assert(a.swings === 1, 'and it is not struck after all');
-    ({ D, a, hold } = begin()); a.t = a.t0 * BREAK_OFF * 0.9; handDown(D, 'step'); stepBattle(D, 1 / 60); hold(); assert(a.state === 'windup' && !a.broke, 'once the stroke itself has begun it is gone through with');
-    handUp(D); run(D, 0.3, hold); assert(a.state === 'ready' && !a.broke, 'to the end'); }
   // his own blow is quicker in the making than another man's and as much longer coming back, and his feet are his own under it
-  { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; a.cd = 0; a.feintP = 0; a.acc = 1;
+  { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; a.cd = 0; a.acc = 1;
     handDown(D, 'strike'); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold();
     assert(a.state === 'windup' && Math.abs(a.t0 - a.atkTime * HERO_WIND) < 1e-9 && HERO_WIND < WIND_UP, 'his blow is ' + HERO_WIND + ' of his time in the making, where another man\'s is ' + WIND_UP);
     const y0 = a.y; handMove(D, 0, 1); stepBattle(D, 1 / 60); hold(); const went = a.y - y0; handMove(D, 0, 0);
     assert(a.state === 'windup' && went > 0, 'and he may shift his feet while he makes it');
     let n = 0; while (a.state === 'windup' && n++ < 300) { hold(); stepBattle(D, 1 / 60); }
     assert(Math.abs(a.cd - a.atkTime * (1 - HERO_WIND)) < 0.03, 'then he is the rest of his time coming back (' + (a.cd / a.atkTime).toFixed(2) + ')'); }
-  // what he is asked for while he cannot do it waits for him, a while
-  { const { D, a, b, hold } = duel(); a.x = b.x - a.reach * 0.9; a.acc = 1; a.cd = 0; a.feintP = 0;
-    handDown(D, 'strike'); handUp(D, 'strike'); stepBattle(D, 1 / 60); hold(); a.t = Math.min(a.t, 0.2);      // (a blow, and he is asked for another while it is in the making)
-    handDown(D, 'strike'); handUp(D, 'strike'); run(D, 3, hold); assert(a.swings === 2, 'a blow asked for in the middle of another is struck when his arm is back (' + a.swings + ')');
-    a.cd = 0; a.stun = PRESS_KEEP + 0.5; handDown(D, 'strike'); handUp(D, 'strike'); run(D, 3, hold); assert(a.swings === 2, 'but not one asked for longer ago than ' + PRESS_KEEP + ' seconds');
-    a.cd = 0; a.sideCd = 0; a.stun = 0.4; handDown(D, 'step'); run(D, 0.3, hold); assert(!a.sides && !(a.sideT > 0), 'stunned, he does not step'); run(D, 0.25, hold); assert(a.sideCd > 0, 'and steps as soon as he can'); }
 
   // a blow made at him is held over him for his answer (the moment): nothing moves, for longer the more Skill he has over the striker
-  { const come = (kind, o) => { o = o || {}; const d = duel(); d.a.x = d.b.x - 8; d.a.dodge = 0; d.a.block = o.block || 0; d.b.stun = 0; d.b.cd = 0; d.b.feintP = 0; d.b.acc = 1; d.b.crit = 0; d.b.target = d.a;
+  { const come = (kind, o) => { o = o || {}; const d = duel(); d.a.x = d.b.x - 8; d.a.dodge = 0; d.a.block = o.block || 0; d.b.stun = 0; d.b.cd = 0; d.b.acc = 1; d.b.crit = 0; d.b.target = d.a;
       startMove(d.b, 'strike', 1); sendBlow(d.b, kind); d.b.bend = o.bend || 0; d.b.t = 0.001; d.D.snd.length = 0; stepBattle(d.D, 1 / 60); d.M = d.D.moment; return d; };
     const falls = d => { const hp = d.a.hp; run(d.D, 0.45); return { hurt: d.a.hp < hp, turned: d.a.turned || 0 }; };
     let d = come('thrust'), M = d.M;
@@ -4335,22 +4308,18 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
       assert(Math.abs(most.off - TURN_OPEN) < 1e-9 && most.b.open === TURN_REEL && shield.off > most.off && most.b.beatT > 0 && most.b.kx * most.b.facing < 0 && !plain.b.beatT, 'and on the widest ' + most.off.toFixed(2) + ' times, off his balance and seen thrown back: longer still behind a shield');
       const st = (str, block) => ({ g: { stats: { str } }, block });
       assert(turnOff(st(12, 0), st(18, 0), 1) > turnOff(st(12, 0), st(12, 0), 1) && turnOff(st(1, 0), st(30, 0.9), 1) === TURN_MOST && turnOff(st(30, 0), st(1, 0), 1) === TURN_OFF && turnOff(st(1, 0), st(30, 0.9), 0) === TURN_OFF, 'more for a stronger man, within its bounds, and never less than the least'); }
-    // his other answer is a step aside, if he has one in him: it takes him clear, and throws nobody off
-    d = come('thrust'); handDown(d.D, 'step'); assert(d.M.said && d.M.said.step, 'a step aside asked for while the blow is held is his answer to it');
-    { const hp = d.a.hp; run(d.D, 0.5); assert(!d.D.moment && d.a.hp === hp && d.a.sides === 1 && !d.a.turned && !(d.b.open > 0) && !(d.b.beatT > 0) && d.a.sideCd > 0, 'he steps clear of it, and the striker is not thrown off'); }
-    d = come('thrust'); d.a.sideCd = 2; handDown(d.D, 'step'); assert(!d.M.said, 'a step he has not got is no answer');
     // a blow of his own that was in the making is given up for his answer
-    d = come('thrust'); startMove(d.a, 'strike', 0.5); handWard(d.D, 0); assert(d.a.state === 'ready' && d.a.broke === 1 && d.a.cd === 0, 'his own blow, in the making, is given up for the dome');
+    d = come('thrust'); startMove(d.a, 'strike', 0.5); handWard(d.D, 0); assert(d.a.state === 'ready' && d.a.cd === 0, 'his own blow, in the making, is given up for the dome');
     // who is asked: not a man who can do nothing about it, nor for a beast's blow, an ability, or the same blow twice
     { const ask = set => { const q = duel(); q.a.x = q.b.x - 8; q.b.stun = 0; q.b.target = q.a; startMove(q.b, 'strike', 1); if (set) set(q); return askMoment(q.D, q.b, q.a, 8); };
       assert(ask() === true, 'a blow at him is one to be answered');
-      assert(!ask(q => { q.a.stun = 1; }) && !ask(q => { q.a.snare = 2; }) && !ask(q => { q.a.safeT = 0.3; }) && !ask(q => { q.b.dodged = q.a; }), 'but not while he is stunned or netted, or has already stepped out of it');
+      assert(!ask(q => { q.a.stun = 1; }) && !ask(q => { q.a.snare = 2; }), 'but not while he is stunned or netted');
       assert(!ask(q => { q.b.g.beast = true; }) && !ask(q => { q.b.move = 'cast'; }) && !ask(q => { q.b.asked = true; }), 'nor a beast\'s, nor an ability, nor the same blow twice');
       assert(!ask(q => { setHands(q.D, false); }), 'and with nobody\'s hands in the fight, no blow is held'); }
     // two blows that fall together are held in the one moment, and the one dome must do for both
     { const two = block => { const T = createBattle([mk('murmillo')], [mk('murmillo'), mk('thraex')], { noIntro: true, hands: true, mercy: [0, 0] }), a = T.me, [b, c] = T.fighters.filter(q => q.team === 1);
         a.y = b.y = c.y = (T.field.y0 + T.field.y1) / 2; a.x = 100; b.x = 108; c.x = 92; a.hp = a.maxHp = 9999; a.dodge = 0; a.block = block;
-        for (const q of [b, c]) { q.hp = q.maxHp = 9999; q.stun = 0; q.cd = 0; q.feintP = 0; q.acc = 1; q.target = a; startMove(q, 'strike', 1); sendBlow(q, 'thrust'); }
+        for (const q of [b, c]) { q.hp = q.maxHp = 9999; q.stun = 0; q.cd = 0; q.acc = 1; q.target = a; startMove(q, 'strike', 1); sendBlow(q, 'thrust'); }
         b.t = 0.001; c.t = MOMENT_JOIN - 0.02; stepBattle(T, 1 / 60); return { T, a, b, c, M: T.moment }; };
       let q = two(0); assert(q.M && q.M.blows.length === 2 && q.M.blows[0].from === 0 && q.M.blows[1].f === q.c && q.M.blows[1].from === 180 && q.c.asked, 'two blows that fall together are held in the one moment');
       { const hp = q.a.hp; handWard(q.T, 0); run(q.T, 0.45); assert(q.a.turned === 1 && q.a.hp < hp && q.b.beatT > 0 && !(q.c.beatT > 0), 'a dome on the one side turns the blow that comes in there, and the other lands'); }
@@ -4359,7 +4328,6 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
     { const own = set => { const q = duel(); q.a.x = q.b.x - 8; q.b.stun = 0; q.b.cd = 9; q.a.target = q.b; startMove(q.a, 'strike', 1); if (set) set(q); return askMoment(q.D, q.a, q.b, 8) ? q.D.moment : null; };
       const M = own(); assert(M && !M.mine && M.d.team === 1 && M.dur === MOMENT_OWN, 'his own blow at a man is held ' + MOMENT_OWN + ' seconds');
       assert(!own(q => { q.b.stun = 1; }) && !own(q => { q.b.open = 1; }) && !own(q => { q.b.snare = 1; }) && !own(q => { q.b.beatT = 1; }) && !own(q => { q.b.g.beast = true; }), 'but not one at a man who can answer nothing, nor one at a beast');
-      { const H = own(q => { q.a.heft = 1; }); assert(H && !H.mine && H.dur === MOMENT_OWN, 'and a blow gathered to the full is held for his answer like any other'); }
       const man = skl => ({ g: { stats: { str: 12, agi: 12, skl } }, block: 0, open: 0, stun: 0, snare: 0, beatT: 0 }), N = 3000;
       const tally = (his, mine, s, way) => { let up = 0, right = 0; for (let i = 0; i < N; i++) { const w = foeDome(man(mine), man(his), s); if (w) { up++; if (roundFrom(w.way, way) <= ANS_OFF + 1e-9) right++; else assert(roundFrom(w.way, way) >= 90 - ANS_OFF - 1e-9, 'read wrongly, his dome is a quarter round from the blow'); assert(w.k > 0 && w.k <= 1 && w.width === domeWidth(man(his), w.k) && w.way >= 0 && w.way < 360, 'his dome is as wide as he was quick'); } } return { up: up / N, right: right / Math.max(1, up) }; };
       const st = { from: 127, from0: 127 }, lo = tally(6, 12, st, 127), ev = tally(12, 12, st, 127), hi = tally(24, 12, st, 127);      // (a blow from between two ways: it is read as well as one made square)
@@ -4385,48 +4353,10 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
       // through the man's dome, his blow is turned and it is he who is thrown off
       { const q = duel(); q.a.x = q.b.x - 8; q.a.acc = 1; q.b.stun = 0; q.b.cd = 9; q.b.dodge = 0; q.b.block = 0; q.a.target = q.b; startMove(q.a, 'strike', 1); q.a.t = 0.001; stepBattle(q.D, 1 / 60);
         const W = q.D.moment; assert(W && !W.mine && W.blows[0].f === q.a, 'his blow, made, is held'); W.said = { way: W.blows[0].from, k: 1, width: DOME_MAX }; const hp = q.b.hp; run(q.D, MOMENT_OWN + 0.1);
-        assert(!q.D.moment && q.b.hp === hp && q.b.turned === 1 && q.a.beatT > 0 && q.a.cd > q.a.atkTime * (1 - HERO_WIND) * TURN_OFF, 'a blow of his that comes in through the man\'s dome is turned, and it is he who is thrown off'); }
-      // a blow gathered to the full is held and answered too: the man's dome turns it, where his shield does not
-      { const full = dome => { const q = duel(); q.a.x = q.b.x - 8; q.a.acc = 1; q.b.stun = 0; q.b.cd = 9; q.b.dodge = 0; q.b.block = 1; q.a.target = q.b; handDown(q.D, 'strike'); startMove(q.a, 'strike', 1); q.a.t = 0; q.a.heft = 0.999; stepBattle(q.D, 1 / 60);
-          const W = q.D.moment; assert(W && !W.mine && W.blows[0].f === q.a && q.a.heft === 1, 'gathered to the full, his blow is held for the man\'s answer'); W.said = dome ? { way: W.blows[0].from, k: 1, width: DOME_MAX } : null; q.hp = q.b.hp; run(q.D, MOMENT_OWN + 0.1); return q; };
-        let q = full(true); assert(q.b.hp === q.hp && q.b.turned === 1 && !q.b.shieldHits && q.a.heavies === 1 && q.a.beatT > 0 && q.a.cd > q.a.atkTime * (1 - HERO_WIND + HEAVY_REST) * TURN_OFF, 'through his dome it is turned like any blow, and he is the longer thrown off for the longer he is coming back from it');
-        q = full(false); assert(q.b.hp < q.hp && !q.b.shieldHits && !q.b.turned && q.a.heavies === 1, 'and past his dome no shield turns it'); } } }
-
-  // a step aside: one press, the way he is going; while it lasts a plain blow misses him outright, and then he must wait for the next
-  { const { D, a, b, hold } = duel(); b.acc = 1; b.x = a.x + 8; a.dodge = 0; a.block = 0;
-    handMove(D, 0, 1); handDown(D, 'step'); const y0 = a.y; hold(); stepBattle(D, 1 / 60);
-    assert(a.sideT > 0 && a.safeT > 0 && a.sideCd === stepRest(a) && a.sideY === 1 && a.sideX === 0, 'he steps the way he is going');
-    const hp = a.hp; assert(resolveAttack(D, b, a) === 'dodge' && a.hp === hp && a.sides === 1, 'a plain blow that comes while he is stepping misses him outright');
-    assert(resolveAttack(D, b, a, { ability: true, nodge: true, nocrit: true }) !== 'dodge' && a.hp < hp, 'an ability is not stepped out of for nothing'); a.stun = 0; a.kx = 0;
-    handMove(D, 0, 0); run(D, STEP_SAFE + 0.05, hold); assert(a.y > y0 + 3 && a.safeT === 0 && a.sideT <= 0, 'it carries him a few paces');
-    const hp2 = a.hp; resolveAttack(D, b, a, { nocrit: true }); assert(a.hp < hp2, 'and when it is over he can be hit again'); a.stun = 0; a.kx = 0;
-    handDown(D, 'step'); run(D, 0.4, hold); assert(a.sideT <= 0 && a.sideCd > 0, 'he has not another in him at once');
-    run(D, stepRest(a), hold); handDown(D, 'step'); hold(); stepBattle(D, 1 / 60); assert(a.sideT > 0, 'but he has when he has got his breath');
-    // standing still, it is back from his man; in a net there is none
-    const two = duel(); two.a.x = two.b.x - 20; handDown(two.D, 'step'); two.hold(); stepBattle(two.D, 1 / 60); assert(two.a.sideT > 0 && two.a.sideX < -0.9, 'standing still, he steps back from his man');
-    const three = duel(); three.a.snare = 5; handDown(three.D, 'step'); three.hold(); stepBattle(three.D, 1 / 60); assert(!(three.a.sideT > 0), 'and a man in a net steps nowhere');
-    // a quick man has the next one sooner, nobody sooner than the least of it, and a cut leg is slow to find it
-    const slow = duel('murmillo', { str: 20, agi: 4, skl: 12 }).a, quick = duel('murmillo', { str: 8, agi: 24, skl: 4 }).a, quickest = duel('murmillo', { str: 2, agi: 99, skl: 2 }).a;
-    assert(stepRest(quick) < stepRest(slow) && stepRest(slow) <= STEP_REST && stepRest(quickest) === STEP_LEAST, 'a quick man has his next step sooner: ' + stepRest(slow).toFixed(1) + 's for a slow man, ' + stepRest(quick).toFixed(1) + 's for a quick one');
-    const whole = stepRest(quick); quick.hamstrung = true; assert(stepRest(quick) > whole, 'and a hamstrung man later'); }
-  // and a blow that was nearly on him when he stepped misses him too, though it land after his step is over; one stepped from too soon does not
-  { const { D, a, b } = duel(); a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0; b.acc = 1; a.dodge = 0; a.block = 0;
-    let n = 0; while (!tolds(D).length && n++ < 240) { b.charge = 0; stepBattle(D, 1 / 60); }
-    assert(tolds(D)[0] === b && b.dodged === null, 'a blow is begun at him'); b.aimK = null;      // (a plain blow: one he meant might be one that goes wide oftener, and a blow gone wide is not one stepped clear of)
-    b.t0 = STEP_SAFE + 0.6; b.t = STEP_AHEAD - 0.01;      // (near enough to landing)
-    handMove(D, 0, 1); handDown(D, 'step'); stepBattle(D, 1 / 60); handMove(D, 0, 0);
-    assert(a.sideT > 0 && b.dodged === a, 'he steps while it is being made ready');
-    b.t = STEP_SAFE + 0.3;      // (and it is longer in coming than his step keeps him clear)
-    const hp = a.hp, sides = a.sides | 0; n = 0; while (b.state === 'windup' && n++ < 240) { b.charge = 0; stepBattle(D, 1 / 60); }
-    assert(b.state !== 'windup' && a.safeT === 0 && a.hp === hp && a.sides === sides + 1 && b.dodged === null, 'and it misses him, though his step is long over');
-    a.kx = 0; a.stun = 0; resolveAttack(D, b, a, { nocrit: true }); assert(a.hp < hp, 'the next one, which he did not step out of, lands'); }
-  { const { D, a, b } = duel(); a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0;
-    let n = 0; while (!tolds(D).length && n++ < 240) { b.charge = 0; stepBattle(D, 1 / 60); }
-    b.t0 = STEP_AHEAD + 1; b.t = STEP_AHEAD + 0.3; handMove(D, 0, 1); handDown(D, 'step'); stepBattle(D, 1 / 60); handMove(D, 0, 0);
-    assert(a.sideT > 0 && b.dodged === null, 'stepped from while it is still ' + (STEP_AHEAD + 0.3).toFixed(1) + ' seconds off, a blow is not stepped clear of'); }
+        assert(!q.D.moment && q.b.hp === hp && q.b.turned === 1 && q.a.beatT > 0 && q.a.cd > q.a.atkTime * (1 - HERO_WIND) * TURN_OFF, 'a blow of his that comes in through the man\'s dome is turned, and it is he who is thrown off'); } } }
 
   // a blow on its way to him is told: the ring over the striker has its place on the picture
-  { const { D, a, b } = duel(); a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0; b.feintP = 0;
+  { const { D, a, b } = duel(); a.x = b.x - b.reach * 0.9; b.stun = 0; b.cd = 0;
     let n = 0; while (!tolds(D).length && n++ < 240) stepBattle(D, 1 / 60);
     assert(tolds(D)[0] === b, 'a blow begun at him is told');
     { const p = toldAt(D, b); D.view = { z: 2, ox: -100, oy: -50 }; const q = toldAt(D, b); delete D.view;      // (the steward points at the first of them: f_ring, main.js)
@@ -4489,18 +4419,6 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
     assert(strike.fx.aoe || rest.every((o, i) => o.hp === restHp[i]), 'and on nobody else');
     handDown(B, 'cast', 0); run(B, 1, holdAll); assert(f.casts === 1, 'with his charge spent, the word does nothing'); }
 
-  // the whole side set on one man
-  B = setup(); f = B.me; stepBattle(B, 1 / 60);
-  { const mark = liveFoes(B, f)[2];
-    assert(markFoe(B, mark) && B.marked === mark, 'the side is set on a man');
-    B.fighters.forEach(q => { q.charge = 0; q.retarget = 0; });
-    for (let i = 0; i < 20; i++) stepBattle(B, 1 / 30);
-    assert(B.fighters.filter(q => q.team === 0 && !out(q) && q !== f).every(q => q.target === mark), 'and every one of his who fights for himself goes for him');
-    assert(markFoe(B, mark) && B.marked === null, 'the same again takes it off');
-    markFoe(B, mark); mark.hp = 0; mark.down = true; for (let i = 0; i < 3; i++) stepBattle(B, 1 / 30);
-    assert(B.marked === null, 'a marked man who falls is marked no longer');
-    assert(!markFoe(B, B.fighters.find(q => q.team === 0)), 'his own men cannot be marked'); }
-
   // his man goes down: with more than one of his still up the fight waits to be told whom he fights on as; with one, it is that man
   B = setup(); f = B.me; B.fighters.forEach(q => { if (q.team === 1) q.stun = 99; }); run(B, 0.5);
   { f.hp = 0; f.down = true; const t0 = B.time; stepBattle(B, 1 / 60);
@@ -4527,7 +4445,7 @@ test('the sand: the man the player fights as goes where he is sent, strikes, ans
   f.charge = 100; run(B, 0.5); assert(f.casts === 1, 'and that man fights for himself: a full charge is used unasked');
   assert(setHands(B, true) && B.me === null, 'his hands put back'); stepBattle(B, 1 / 60);
   assert(B.me === f && !B.take, 'he is the man he was, and is not asked');
-  return 'a blow is held ' + MOMENT_TIME + ' seconds for his answer; a step aside is back in ' + STEP_LEAST + ' to ' + STEP_REST + ' seconds';
+  return 'a blow is held ' + MOMENT_TIME + ' seconds for his answer';
 }));
 
 // A man is drawn from his joints, in whatever pose what he is doing asks for (sprPose, spriteRects). Nothing here
@@ -4539,7 +4457,7 @@ test('the sand: a blow is gathered and then struck, and the rest of the fight ke
   // two men in the middle of the sand (or a man and a beast), too tough to be put down, b within reach of a; a stands where he is (tick, each moment, keeps him so)
   const pair = (hands, beast) => {
     const D = createBattle([mk()], [beast ? makeBeast(beast, 30) : mk()], { noIntro: true, hands: !!hands, mercy: [0, 0], hunt: !!beast }), [a, b] = D.fighters;
-    a.y = b.y = (D.field.y0 + D.field.y1) / 2; a.x = 70; b.x = 70 + b.reach * 0.9; a.hp = a.maxHp = b.hp = b.maxHp = 9999; a.feintP = b.feintP = 0;
+    a.y = b.y = (D.field.y0 + D.field.y1) / 2; a.x = 70; b.x = 70 + b.reach * 0.9; a.hp = a.maxHp = b.hp = b.maxHp = 9999;
     return { D, a, b, tick: () => { a.stun = 99; a.charge = b.charge = 0; stepBattle(D, 1 / 60); } };
   };
   // b begins a blow at a, having been ready for so long (cd: at nothing he is only just ready, and below it he has been waiting)
@@ -4573,12 +4491,6 @@ test('the sand: a blow is gathered and then struck, and the rest of the fight ke
   // a riposte comes RIPOSTE seconds after the blow it answers, less his gathering
   { const d = pair(), b = d.b; b.g.stats.skl = 30; b.stun = 0; b.cd = 5; let n = 0; while (!b.riposte && n++ < 400) tryRiposte(d.D, b);
     assert(b.riposte && near(b.cd, RIPOSTE - b.atkTime * GATHER), 'a riposte is ' + RIPOSTE + 's in coming, less his gathering'); }
-
-  // a man who believes a feint is open until the true blow has had time to come
-  { const d = pair(), b = d.b; b.feintP = 1; b.stun = 0; let n = 0;
-    while (!(d.a.open > 0) && n++ < 200) { b.cd = 0; b.feinted = false; d.a.open = 0; d.tick(); }
-    assert(near(d.a.open, FEINT_OPEN + b.atkTime * GATHER), 'a feint believed leaves him open ' + FEINT_OPEN + 's and the feinter\'s gathering besides');
-    assert(b.atkTime * (0.3 + WIND_UP) < d.a.open, 'which is longer than the true blow is in coming'); }
 
   // a blow follows its man a little way: STEP_IN paces for each second of the striker's time, and he steps in with it
   { const gone = (k, beast) => { const d = pair(false, beast), b = begins(d, 0), hp = d.a.hp, bx = b.x; b.acc = 1; d.a.dodge = 0; d.a.block = 0;
@@ -5008,9 +4920,9 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
       for (const swing of [0, 1]) {
         for (let w = 0; w <= 10; w++) P({ windup: true, windP: w / 10, swing, engaged: 1 }, 'gathering a blow');
         P({ windup: true, swing }, 'gathering a blow, as the yard has him');
-        for (let u = 0; u <= 10; u++) { P({ atkU: u / 10, swing, engaged: 1, moving: u > 5, ph: u, amp: 2.5, beta: 0.55 }, 'after a blow'); P({ atkAnim: u / 10, swing }, 'after a blow, as the yard has him'); P({ feint: u / 10, swing, engaged: 1 }, 'a false start'); P({ gath: u / 10, swing, engaged: 1, moving: u > 5, ph: u, amp: 2.5, beta: 0.55 }, 'gathered before he begins'); }
+        for (let u = 0; u <= 10; u++) { P({ atkU: u / 10, swing, engaged: 1, moving: u > 5, ph: u, amp: 2.5, beta: 0.55 }, 'after a blow'); P({ atkAnim: u / 10, swing }, 'after a blow, as the yard has him'); P({ gath: u / 10, swing, engaged: 1, moving: u > 5, ph: u, amp: 2.5, beta: 0.55 }, 'gathered before he begins'); }
       }
-      for (const k of ['thrust', 'leap', 'spin', 'flurry', 'brace', 'surge', 'throw', 'hop', 'step']) for (let u = 0; u <= 10; u++) P({ engaged: 1, abil: { k, u: u / 10, dur: 0.61, n: 2 + (u % 3), dir: u % 3 - 1 } }, 'in an ability (' + k + ')');
+      for (const k of ['thrust', 'leap', 'spin', 'flurry', 'brace', 'surge', 'throw', 'hop']) for (let u = 0; u <= 10; u++) P({ engaged: 1, abil: { k, u: u / 10, dur: 0.61, n: 2 + (u % 3), dir: u % 3 - 1 } }, 'in an ability (' + k + ')');
       for (const hitD of [1, -1]) for (const hitW of [0, 0.5, 1]) for (let h = 1; h <= 5; h++) P({ engaged: 1, hit: h / 5, hitD, hitW, flash: h === 5 ? 0.12 : 0 }, 'struck');
       for (let s = -5; s <= 5; s++) { P({ slip: s / 5 }, 'slipping a blow'); P({ slip: s / 5, duck: true }, 'ducking one'); P({ recoil: s / 5 }, 'thrown back'); }
       P({ guarding: true, guard: 0.12 }, 'behind his dome'); P({ guarding: true, guard: 0.25, moving: true, ph: 1, amp: 2, beta: 0.6 }, 'a blow turned on it'); P({ guard: 0.2 }, 'a blow caught');
@@ -5036,8 +4948,8 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
     tally.what = 'a fight';
     for (let t = 0; t < 120 && !B.over; t += 1 / 30) {
       if (hands && B.take) fightAs(B, myMen(B)[0]);
-      if (hands && B.me) { const n = Math.floor(t * 2) % 9; handUp(B); handMove(B, n === 3 ? -1 : 1, n === 5 ? 1 : 0); if (n < 4) handDown(B, 'strike'); else if (n === 6) handDown(B, 'step');
-        const M = B.moment; if (M) { seen.moment = 1; if (M.mine && !M.said && M.left < M.dur * 0.6) handWard(B, frames * 37 % 360); if (M.said && !M.said.step && M.mine) seen.dome = 1; } }      // (and he answers the blows held over him, one way and another)
+      if (hands && B.me) { const n = Math.floor(t * 2) % 9; handUp(B); handMove(B, n === 3 ? -1 : 1, n === 5 ? 1 : 0); if (n < 4) handDown(B, 'strike');
+        const M = B.moment; if (M) { seen.moment = 1; if (M.mine && !M.said && M.left < M.dur * 0.6) handWard(B, frames * 37 % 360); if (M.said && M.mine) seen.dome = 1; } }      // (and he answers the blows held over him, one way and another)
       stepBattle(B, 1 / 30); tally.now += 1000 / 30; drawBattle(ctx, B); frames++;
       for (const f of B.fighters) {
         if (f.g.beast) continue;
@@ -5049,7 +4961,7 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
     }
   }
   assert(!tally.bad.length, 'something in a fight was drawn at a place that is not a number: ' + tally.bad.slice(0, 3).join('; '));
-  for (const k of ['blow', 'struck', 'walk', 'moment', 'dome', 'step']) assert(seen[k], 'the fights that were painted had no ' + k + ' in them');
+  for (const k of ['blow', 'struck', 'walk', 'moment', 'dome']) assert(seen[k], 'the fights that were painted had no ' + k + ' in them');
   return poses + ' poses drawn, and ' + frames + ' moments of two fights';
 }));
 
@@ -5060,7 +4972,7 @@ test('the writing over a fight: a word over a man is of one of five kinds by wha
   // (read off the rules as they are written: which words are said as great ones, and which in the size between)
   const src = read('js/combat.js') + read('js/abilities.js'), great = (src.match(/fxText\(B, [^;]{0,140}, true\)/g) || []).join(' ');
   assert((great.match(/fxText/g) || []).length === 5 && /MISSIO/.test(great) && /IUGULA/.test(great) && (great.match(/'yields'/g) || []).length === 2 && /will not yield/.test(great), 'something other than a yielding or a verdict is said as a great word');
-  assert((src.match(/fxText\(B, [^;]{0,140}, 'strong'\)/g) || []).length === 7, 'what tells in a fight (a heavy blow, a blade turned, a wound struck into) is not said in the size between');
+  assert((src.match(/fxText\(B, [^;]{0,140}, 'strong'\)/g) || []).length === 6, 'what tells in a fight (a blade turned, a wound struck into) is not said in the size between');
   return drawingGame()(function () {
   const random = Math.random;
   const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d');
@@ -5079,7 +4991,7 @@ test('the writing over a fight: a word over a man is of one of five kinds by wha
     // ---- the kinds of word
     { const B = still([[40, 80], [170, 80], [60, 100], [190, 100]]), f = B.fighters[0];
       const said = (str, how) => { fxText(B, f, str, '#fff', how); return B.texts.pop(); };
-      assert(said('12').kind === 'fig' && said('!31').crit === true && said('block 4').kind === 'fig' && said('miss').kind === 'quiet' && said('bleeding').kind === 'word' && said('heavy blow', 'strong').kind === 'strong' && said('yields', true).kind === 'big', 'a word is not of the kind its saying makes it');
+      assert(said('12').kind === 'fig' && said('!31').crit === true && said('block 4').kind === 'fig' && said('miss').kind === 'quiet' && said('bleeding').kind === 'word' && said('thrown off', 'strong').kind === 'strong' && said('yields', true).kind === 'big', 'a word is not of the kind its saying makes it');
       assert(WORD_SIZE.big > WORD_SIZE.strong && WORD_SIZE.strong > WORD_SIZE.word && WORD_SIZE.word > WORD_SIZE.quiet, 'the kinds are not of four sizes, the great words the greatest');
     }
     // ---- the telling: under the plate of its side, as many lines as there is room for, the newest lowest
@@ -5299,95 +5211,10 @@ test('perks: new perks, a craft for each style, another three, and unlearning', 
   assert(!badNumber(G), 'perks left a bad number');
 }));
 
-test('the plan: he changes his way of fighting when the fight changes, and goes for whom he was told', () => game()(function () {
-  newGame();
-  // the plan is made on the sand: while it is being made nothing moves, and what is chosen then is what he fights by
-  { const g = makeGladiator(40), B = createBattle([g], [makeGladiator(40)], { noIntro: true }), f = B.fighters[0], x0 = f.x;
-    B.planning = true; for (let i = 0; i < 60; i++) stepBattle(B, 1 / 30);
-    assert(B.time === 0 && f.x === x0 && !B.over && !f.planned, 'the fight waits for the plan');
-    g.plan = Object.assign(planOf(g), { open: 'rush' }); f.plan = planOf(g); f.planned = planSet(g).length > 0; B.planning = false;
-    for (let i = 0; i < 20; i++) stepBattle(B, 1 / 30);
-    assert(B.time > 0 && f.planned && f.tactic === 'aggressive', 'and he opens as he was told to on the sand'); }
-  // what a plan is
-  for (const k in PLAN) { const o = Object.keys(PLAN[k].opts); assert(o.length >= 2 && o.every(x => PLAN[k].opts[x][0] && PLAN[k].opts[x][1].length > 12) && o.slice(1).every(x => k === 'prey' || TACTICS[PLAN_STANCE[x]]), k + ' is a real choice'); }
-  const g = makeGladiator(40, { cls: 'murmillo' }); g.traits = []; g.tactic = 'balanced';
-  assert(JSON.stringify(planOf(g)) === '{"open":"usual","hurt":"usual","ahead":"usual","prey":"near"}' && !planSet(g).length, 'a man with no plan has no orders');
-  g.plan = { hurt: 'nonsense', open: 'rush' }; assert(planOf(g).hurt === 'usual' && planOf(g).open === 'rush' && planSet(g).join() === 'open', 'and nonsense in a plan is no order');
-  assert(planOf(makeBeast('lion', 20)).open === 'usual', 'a beast has none');
-  // without a plan, nothing has changed: he is what his standing order makes him, and stays so
-  g.plan = null;
-  for (const T of Object.keys(TACTICS)) {
-    g.tactic = T; const B = createBattle([g], [makeGladiator(40)], { noIntro: true }), f = B.fighters[0], s = f.stances[T];
-    assert(!f.planned && f.tactic === T && f.base === T && f.dmg === s.dmg && f.atkTime === s.atkTime && f.dodge === s.dodge && f.block === s.block && f.show === s.show, T + ' is as it was');
-    f.hp = 1; for (let i = 0; i < 30; i++) stepBattle(B, 1 / 30);
-    assert(f.tactic === T && !f.shifts, 'and he keeps to it');
-  }
-  { g.tactic = 'balanced'; const f = createBattle([g], [makeGladiator(40)], { noIntro: true }).fighters[0], a = f.stances.aggressive, d = f.stances.defensive, b = f.stances.balanced;
-    assert(a.dmg > b.dmg && a.atkTime < b.atkTime && a.block < b.block && d.dmg < b.dmg && d.block > b.block && d.dodge > b.dodge && f.stances.showman.show > b.show, 'the ways of fighting differ as they say'); }
-  // the opening, being hurt, and having his man failing: each takes him over, the gravest first, and he comes back
-  g.tactic = 'balanced'; g.plan = { open: 'wait', hurt: 'all', ahead: 'show' };
-  const B = createBattle([g], [makeGladiator(40)], { noIntro: true }), f = B.fighters[0], o = B.fighters[1];
-  const hold = () => { f.hp = Math.max(f.hp, f.maxHp * 0.9); o.hp = Math.max(o.hp, o.maxHp * 0.9); f.dmg = Math.min(f.dmg, 0.01); o.dmg = Math.min(o.dmg, 0.01); f.charge = o.charge = 0; };
-  const run = (secs, fn) => { for (let i = 0; i < secs * 30; i++) { fn(); stepBattle(B, 1 / 30); } };
-  assert(f.planned && planWant(B, f) === 'defensive', 'he means to take his man\'s measure');
-  run(2, hold); assert(f.tactic === 'defensive' && f.block > f.stances.balanced.block && f.shifts === 1 && B.feed.some(e => /as he was told/.test(e.str)), 'and does, and it is told once');
-  run(PLAN_OPEN, hold); assert(f.tactic === 'balanced' && B.time > PLAN_OPEN, 'after the start he settles to his standing order');
-  assert(Math.abs(f.block - f.stances.balanced.block) < 1e-9 && Math.abs(f.dodge - f.stances.balanced.dodge) < 1e-9, 'with the guard he began with');
-  run(3, () => { hold(); f.target = o; o.hp = o.maxHp * 0.3; }); assert(f.tactic === 'showman' && f.show > 1.4, 'his man failing, he plays to the crowd');
-  run(3, () => { hold(); o.hp = o.maxHp * 0.3; f.hp = f.maxHp * 0.3; }); assert(f.tactic === 'aggressive', 'badly hurt himself, it is all or nothing, whatever the other man\'s state');
-  run(3, hold); assert(f.tactic === 'balanced' && f.shifts === 5 && f.shiftSaid === true, 'mended, he settles again: ' + f.tactic + ', ' + f.shifts + ' changes, out ' + out(f) + '/' + out(o) + ', over ' + B.over + ', hp ' + (f.hp / f.maxHp).toFixed(2) + '/' + (o.hp / o.maxHp).toFixed(2) + ', t ' + B.time.toFixed(1));
-  { const n0 = f.shifts; run(4, () => { hold(); f.hp = f.maxHp * (Math.floor(B.time * 10) % 2 ? 0.3 : 0.9); }); assert(f.shifts - n0 <= 3, 'he does not change his mind ten times a second: ' + (f.shifts - n0)); }
-  // what the fight has done to his figures is kept across a change
-  { const before = f.dmg, was = f.tactic, other = was === 'defensive' ? 'aggressive' : 'defensive'; setStance(B, f, other); setStance(B, f, was); assert(Math.abs(f.dmg - before) < 1e-9, 'there and back leaves him as he was'); }
-  // whom he goes for
-  const lean = (prey, set) => {
-    const me = makeGladiator(40); me.traits = []; me.plan = { prey };
-    const T = createBattle([me, makeGladiator(40)], [makeGladiator(40), makeGladiator(40), makeGladiator(40)], { noIntro: true }), m = T.fighters[0], foes = T.fighters.filter(q => q.team === 1);
-    foes.forEach((q, i) => { q.x = m.x + 30 + i * 8; q.y = m.y; q.target = null; }); set(T, foes);
-    m.target = null; m.retarget = 0; fighterAct(T, m, 1 / 30);
-    return foes.indexOf(m.target);
-  };
-  assert(lean('near', () => {}) === 0, 'with no order, the nearest');
-  assert(lean('hurt', (T, foes) => { foes[2].hp = foes[2].maxHp * 0.45; }) === 2, 'told to, the worst hurt, though he is furthest');
-  // a man of theirs named for him on the sand: he goes to that man though others are nearer, and chooses for himself again once that man is down
-  { const me = makeGladiator(40); me.traits = [];
-    const T = createBattle([me, makeGladiator(40)], [makeGladiator(40), makeGladiator(40), makeGladiator(40)], { noIntro: true }), m = T.fighters[0], foes = T.fighters.filter(q => q.team === 1);
-    foes.forEach((q, i) => { q.x = m.x + 30 + i * 8; q.y = m.y; q.target = null; });
-    assert(!m.prey && !m.planned && planFoe(T, m) === foes[0], 'left to himself he will meet the nearest');
-    assert(setPrey(T, m, foes[2]) && m.prey === foes[2] && planFoe(T, m) === foes[2], 'he is given a man');
-    m.target = null; m.retarget = 0; fighterAct(T, m, 1 / 30); assert(m.target === foes[2], 'and goes for him, though he is the furthest');
-    foes[2].down = true; m.retarget = 0; fighterAct(T, m, 1 / 30); assert(m.target === foes[0] && !m.prey, 'that man down, he chooses for himself again');
-    setPrey(T, m, foes[1]); setPrey(T, m, foes[1]); assert(!m.prey, 'named twice, it is unsaid');
-    assert(!setPrey(T, m, T.fighters[1]) && !m.prey, 'and he is not set on a man of his own side'); }
-  // what each line of the plan would come to against the man he meets: the figures shown before the fight are the figures he then has
-  { const a = makeGladiator(40, { cls: 'murmillo' }), b = makeGladiator(40); a.traits = []; a.tactic = 'balanced';
-    const T = createBattle([a], [b], { noIntro: true }), f = T.fighters[0], o = T.fighters[1];
-    const u = planOdds(f, o, 'balanced'), r = planOdds(f, o, 'aggressive'), w = planOdds(f, o, 'defensive'), s = planOdds(f, o, 'showman');
-    assert(u.same && Math.abs(u.dGive) < 1e-9 && Math.abs(u.dTake) < 1e-9 && u.give > 0 && u.take > 0, 'his standing order is the measure');
-    assert(r.dGive > 0.15 && r.dTake > 0 && w.dGive < -0.1 && w.dTake < 0 && s.dShow > 0.4 && s.dGive < 0, 'going in hard gives more and takes more, guarding less of both, and the crowd is slower work: ' + JSON.stringify([r, w, s]));
-    const adv = planAdvice(T, f); assert(PLAN.open.opts[adv.open] && PLAN.hurt.opts[adv.hurt] && PLAN.ahead.opts[adv.ahead] && !badNumber([u, r, w, s]), 'and something sound is suggested for each line');
-    T.death = true; assert(planAdvice(T, f).ahead !== 'show', 'no one is told to play to the crowd with his life on it');
-    setStance(T, f, 'aggressive'); const now = planOdds(f, o, 'aggressive');
-    assert(Math.abs(now.give - r.give) < 1e-6 && Math.abs(now.take - r.take) < 1e-6, 'what was promised of a way of fighting is what he has when he goes over to it');
-    // and the figure is a fair one: a thousand plain blows come to about what it says
-    { let sum = 0; const N = 4000, hp = o.hp, ox = o.x, oy = o.y; for (let i = 0; i < N; i++) { o.hp = 1e6; o.x = ox; o.y = oy; o.thrown = null; o.reel = 0; o.hamstrung = false;      // (a telling blow may hamstring him, and a hamstrung man dodges half as well: he is put right each time)
-      o.open = 0; o.target = f; f.riposte = false; o.backHits = 0; const h0 = o.hp; resolveAttack(T, f, o, {}); sum += h0 - o.hp; o.down = o.yielded = false; o.stun = 0; o.snare = 0; o.kx = 0; }
-      o.hp = hp; const per = sum / N, say = now.give * asStance(f, 'aggressive').atkTime;
-      assert(Math.abs(per / say - 1) < 0.12, 'a plain blow comes to ' + per.toFixed(2) + ' on the average, and was reckoned at ' + say.toFixed(2)); } }
-  // the men of other houses come with plans, and a fight between planned men ends
-  let withPlan = 0; for (let i = 0; i < 200; i++) if (planSet(makeEnemy(ENEMY_BUDGET[2], 2)).length) withPlan++;
-  assert(withPlan > 40 && withPlan < 180, withPlan + ' of 200 rivals have a plan');
-  for (let i = 0; i < 20; i++) {
-    const a = makeGladiator(40), b = makeGladiator(40); a.plan = { open: pick(['rush', 'wait']), hurt: pick(['guard', 'all']), ahead: pick(['finish', 'show']) }; b.plan = { hurt: 'guard', prey: 'hurt' };
-    const F = createBattle([a, makeGladiator(40)], [b, makeGladiator(40)], { noIntro: true }); let k = 0; while (!F.over && k++ < 30000) stepBattle(F, 1 / 30);
-    assert(F.over && !badNumber(F.fighters.map(q => [q.hp, q.dmg, q.atkTime, q.dodge, q.block, q.show, q.feintP])), 'a planned fight reaches a verdict with sound numbers');
-  }
-}));
-
 test('the wall: a man thrown onto it is broken against it, a man with his back to it has no room, and men keep off it', () => game()(function () {
   newGame();
   const pair = (opts) => {
-    const a = makeGladiator(40, { cls: 'murmillo' }), d = makeGladiator(40, { cls: 'thraex' }); a.traits = []; d.traits = []; a.tactic = d.tactic = 'balanced';
+    const a = makeGladiator(40, { cls: 'murmillo' }), d = makeGladiator(40, { cls: 'thraex' }); a.traits = []; d.traits = [];
     const B = createBattle([a], [d], Object.assign({ noIntro: true }, opts)), f = B.fighters[0], o = B.fighters[1];
     Object.assign(o, { hp: 9999, maxHp: 9999, dodge: 0, block: 0, stunRes: 0 }); Object.assign(f, { hp: 9999, maxHp: 9999, acc: 1 });
     o.y = f.y = (B.field.y0 + B.field.y1) / 2; f.target = o; o.target = f;
@@ -5429,14 +5256,13 @@ test('the wall: a man thrown onto it is broken against it, a man with his back t
     resolveAttack(B, f, o, { mult: 1, nocrit: true }); const slow = o.kx, came = f.kx;
     assert(came > 0 && slow > 35, 'he comes on after his blow');
     o.g.stats.agi = 30; o.kx = f.kx = 0; resolveAttack(B, f, o, { mult: 1, nocrit: true }); assert(o.kx < slow && f.kx < came, 'a quick man gives less ground');
-    o.kx = f.kx = 0; resolveAttack(B, f, o, { mult: 1, kb: 70, nocrit: true, ability: true }); const plain = o.kx;
-    f.tactic = 'aggressive'; o.kx = 0; resolveAttack(B, f, o, { mult: 1, kb: 70, nocrit: true, ability: true }); assert(Math.abs(o.kx - plain * WALL_DRIVE) < 1e-6 && f.kx === 0, 'an aggressive man throws further, and an ability does not carry him after it'); }
+    o.kx = f.kx = 0; resolveAttack(B, f, o, { mult: 1, kb: 70, nocrit: true, ability: true }); assert(o.kx > 0 && f.kx === 0, 'and an ability does not carry him after it'); }
   // pinned, he works his way off the wall
-  { const { B, f, o, F } = pair(); o.x = F.x1 - 2; f.x = o.x - 13; o.cd = 99; f.cd = 99; f.stun = 99; o.hp = 9999; o.backT = 0;
+  { const { B, f, o, F } = pair(); o.x = F.x1 - 2; f.x = o.x - 13; o.cd = 99; f.cd = 99; f.stun = 99; o.hp = 9999;
     for (let i = 0; i < 90; i++) { o.cd = 99; o.charge = 0; fighterAct(B, o, 1 / 30); }
     assert(F.x1 - o.x > 4, 'he has come away from it: ' + (F.x1 - o.x).toFixed(1) + ' off'); }
   // the man choosing an ability is told, and left to himself he knows
-  { const me = makeGladiator(45, { cls: 'murmillo' }); me.stats = { str: 12, agi: 6, skl: 6 }; me.traits = []; me.tactic = 'balanced';
+  { const me = makeGladiator(45, { cls: 'murmillo' }); me.stats = { str: 12, agi: 6, skl: 6 }; me.traits = [];
     const B = createBattle([me], [makeGladiator(45, { cls: 'thraex' })], { noIntro: true }), f = B.fighters[0], o = B.fighters[1], F = B.field, bash = ABILITIES.murmillo.str[0];
     f.target = o; o.x = F.x1 - 4; f.x = o.x - 12;
     assert(abilityRead(B, f, bash).notes.some(n => /against the wall/.test(n[0])), 'the bash is seen to put him on the wall');
@@ -5460,7 +5286,7 @@ test('answers: an ability is seen coming, and a man may brace against it, slip i
   assert(bull.fx.mult && bull.fx.stun && bull.fx.kb >= 60 && vein && cast, 'the abilities this is tried with are what they were');
   // f is about to use something on o, in the middle of the sand
   const pair = (opts, cls) => {
-    const a = makeGladiator(40, { cls: cls || 'murmillo' }), d = makeGladiator(40, { cls: 'thraex' }); a.traits = []; d.traits = []; a.tactic = d.tactic = 'balanced';
+    const a = makeGladiator(40, { cls: cls || 'murmillo' }), d = makeGladiator(40, { cls: 'thraex' }); a.traits = []; d.traits = [];
     a.stats = { str: 12, agi: 8, skl: 8 }; d.stats = { str: 8, agi: 10, skl: 8 };
     const B = createBattle(opts && opts.mine ? [d] : [a], opts && opts.mine ? [a] : [d], Object.assign({ noIntro: true }, opts)), f = B.fighters.find(q => q.g === a), o = B.fighters.find(q => q.g === d);
     Object.assign(o, { hp: 9999, maxHp: 9999, dodge: 0, block: 0, stunRes: 0, charge: 50 }); Object.assign(f, { hp: 9999, maxHp: 9999, acc: 1, charge: 100 });
@@ -7581,7 +7407,7 @@ test('the encyclopedia: everything the game names has a page, every name in a pa
     const want = [].concat(STATS.map(s => 'skill.' + s), Object.keys(CLASSES).map(k => 'style.' + k), Object.keys(TRAITS).map(k => 'trait.' + k), RARITY.map((r, i) => 'grade.' + i), SLOTS.map(k => 'slot.' + k),
       Object.keys(FITS).map(k => 'fit.' + k), Object.keys(FACILITIES).map(k => 'fac.' + k), Object.keys(STAFF_ROLES).map(k => 'staff.' + k), REGIMENS.map((r, i) => 'regimen.' + i), RATIONS.map((r, i) => 'ration.' + i),
       TIERS.map((t, i) => 'tier.' + i), Object.keys(FESTIVALS).map(k => 'fest.' + k), Object.keys(BEASTS).map(k => 'beast.' + k), Object.keys(WAGER_KINDS).map(k => 'wager.' + k), Object.keys(PATRONS).map(k => 'patron.' + k),
-      HOUSES.map(h => 'house.' + h.id), Object.keys(CONTRACTS).map(k => 'job.' + k), Object.keys(BACKGROUNDS).filter(k => BACKGROUNDS[k].name).map(k => 'bg.' + k), Object.keys(TACTICS).map(k => 'order.' + k),
+      HOUSES.map(h => 'house.' + h.id), Object.keys(CONTRACTS).map(k => 'job.' + k), Object.keys(BACKGROUNDS).filter(k => BACKGROUNDS[k].name).map(k => 'bg.' + k),
       Object.keys(LEGACY_TREE).map(k => 'legacy.' + k), Object.keys(BOONS).map(k => 'boon.' + k), Object.keys(VS_NAMES).map(k => 'state.' + k), ['abil.blow', 'site.lair', 'site.camp', 'site.ruin']);
     for (const k in ABILITIES) for (const s of STATS) for (const a of ABILITIES[k][s]) want.push('abil.' + a.id);
     const none = want.filter(id => !has(id));

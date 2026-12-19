@@ -601,11 +601,3 @@ function abilityRead(B, f, a) {
 // ---------- the shout from the sand ----------
 // The foes still standing, left to right, for stepping through them (faceNext, in combat.js).
 const liveFoes = (B, f) => B.fighters.filter(o => o.team !== f.team && !out(o)).sort((a, b) => a.x - b.x || a.y - b.y);
-// Set the whole side on one man: every one of yours leans hard towards him until he is down. The same again takes it off.
-function markFoe(B, o) {
-  if (!o || out(o) || o.team === 0) { B.marked = null; return false; }
-  B.marked = B.marked === o ? null : o;
-  if (B.marked) { feed(B, `Your men are set on ${o.g.beast ? 'the ' + o.c.name.toLowerCase() : o.g.name}`, 0, 'note'); for (const m of B.fighters) if (m.team === 0 && !out(m)) m.retarget = 0; }
-  else feed(B, 'Your men choose for themselves again', 0, 'note');
-  return true;
-}

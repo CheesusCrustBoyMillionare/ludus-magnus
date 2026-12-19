@@ -5,10 +5,9 @@
 //
 // The players:
 //   none     nobody: every man for himself (the figure the others are measured against)
-//   sloppy   walks at his man and holds the strike key down, so that every blow of his is gathered into a heavy one;
-//            uses whichever ability is first to hand; never answers a blow held over him, never steps aside, never
-//            answers an ability
-//   tapper   sloppy, but he touches the key and lets it go: plain blows, none of them gathered
+//   sloppy   walks at his man and holds the strike key down;
+//            uses whichever ability is first to hand; never answers a blow held over him, never answers an ability
+//   tapper   sloppy, but he touches the key and lets it go
 //   clean    what a careful player does, with a player's limits: a blow held over his man (the moment) he answers
 //            with a dome a third of a second in, give or take a tenth; one in seven he does not answer at all, and one
 //            in ten of his answers is a quarter round from the blow, and the rest are off the line of it by as much
@@ -16,10 +15,6 @@
 //            the heavy ones (his blows are plain ones: he touches the key)
 //   quick    clean, answering in a sixth of a second and never wrongly: the best a hand can be
 //   slow     clean, answering six tenths of a second in
-//   step     clean, but his answer is a step aside, when he has one in him, and nothing when he has not
-//   heavy    clean, holding the key down: every blow gathered        shover   clean, and he shoves whenever he can
-//   opener   clean, but at a man who is thrown off, off his balance or stunned he holds the key down: plain blows at a
-//            man who can answer him, and one gathered to the full in the opening
 //   counter  clean, but he strikes only at a man who is thrown off, off his balance or stunned: he waits for the blow,
 //            turns it, and hits in the opening
 //   hook     clean, with every blow of his drawn round: begun downwards and brought in from the side
@@ -29,15 +24,15 @@
 //   runner   strikes until he is ahead, then keeps away for the rest of it
 //
 // The house rule these figures are held to: clean clearly over none but not by so much that a far better man is
-// beaten; no one way of striking (heavy, opener, shover, counter, the sent blows) much over clean; and neither of the
+// beaten; no one way of striking (counter, the sent blows) much over clean; and neither of the
 // last two a way to win. A player who answers nothing (sloppy, tapper) is well under none, whichever way he strikes:
 // a man fighting for himself has no blow of his turned on a dome, and this one has.
 const vm = require('vm');
-const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,quick,slow,step,heavy,opener,shover,counter,hook,thrust,over,rise,low,slant,poker,runner').split(',');
+const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,quick,slow,counter,hook,thrust,over,rise,low,slant,poker,runner').split(',');
 const ctx = { console, Math, N, BUDGET, WHO, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
 let src = require('./rules').rulesSource();
-// To try other figures without touching the game: a fifth argument, NAME=value pairs with commas between (HERO_PASSIVE=0.8,STEP_REST=2.4).
+// To try other figures without touching the game: a fifth argument, NAME=value pairs with commas between (HERO_PASSIVE=0.8,MOMENT_TIME=0.7).
 for (const kv of (process.argv[5] || '').split(',').filter(Boolean)) {
   const [k, v] = kv.split('='), re = new RegExp('\\b' + k + ' = [-\\d.]+');
   if (!re.test(src)) { console.error('no such figure: ' + k); process.exit(1); }
@@ -51,7 +46,7 @@ vm.runInContext(src + '\n(' + (function () {
   // One scripted player.
   function player(kind) {
     const P = { kind, ahead: false, ansT: -1, mom: null };
-    const careful = ['clean', 'quick', 'slow', 'step', 'heavy', 'opener', 'shover', 'counter', 'hook', 'slant'].includes(kind) || !!AIMS[kind], sends = !!AIMS[kind] || kind === 'hook' || kind === 'slant', taps = kind === 'tapper' || (careful && kind !== 'heavy' && kind !== 'opener');
+    const careful = ['clean', 'quick', 'slow', 'counter', 'hook', 'slant'].includes(kind) || !!AIMS[kind], sends = !!AIMS[kind] || kind === 'hook' || kind === 'slant', taps = kind === 'tapper' || careful;
     P.tick = B => {
       const f = B.me, I = B.inp;
       if (!f) return;
@@ -71,8 +66,7 @@ vm.runInContext(src + '\n(' + (function () {
         if (P.mom !== M) { P.mom = M; if (M.mine) TALLY.asked++; else { TALLY.mine++; if (domeMeets(M.said, M.blows[0].from)) TALLY.met++; }
           P.react = kind === 'quick' ? 0.17 : kind === 'slow' ? 0.6 : REACT + (Math.random() - 0.5) * 0.2; P.lapse = kind !== 'quick' && Math.random() < LAPSE; P.wrong = kind !== 'quick' && Math.random() < WRONG; }
         if (M.mine && careful && !M.said && !P.lapse && (P.react -= DT) <= 0) {
-          if (kind === 'step') { handMove(B, -uy, ux); handDown(B, 'step'); P.lapse = true; }
-          else { handWard(B, M.blows[0].from + (P.wrong ? 90 : 0) + (kind === 'quick' ? 0 : (Math.random() + Math.random() - 1) * OFF)); if (domeMeets(M.said, M.blows[0].from)) TALLY.turned++; }
+          { handWard(B, M.blows[0].from + (P.wrong ? 90 : 0) + (kind === 'quick' ? 0 : (Math.random() + Math.random() - 1) * OFF)); if (domeMeets(M.said, M.blows[0].from)) TALLY.turned++; }
         }
         return;
       }
@@ -94,15 +88,13 @@ vm.runInContext(src + '\n(' + (function () {
         if (dist > f.reach * 0.9) { mx = ux; my = uy; }
         strike = dist <= f.reach * 1.3 && (kind !== 'counter' || (!!t && cannot(t)));
         if (f.charge >= 100) handDown(B, 'cast', f.abl.indexOf(aiPickAbility(B, f)));
-        if (kind === 'shover' && t && dist <= SHOVE_REACH && !(f.shoveCd > 0) && f.state !== 'windup') handDown(B, 'shove');
       }
       handMove(B, mx, my);
       if (sends) B.inp.aimDone = false;      // (he sends every blow, and never lets the button up for it)
       if (AIMS[kind]) handAim(B, kind === 'rise' ? 90 : kind === 'over' ? 270 : (kind === 'thrust') === (f.facing > 0) ? 0 : 180);
       if (kind === 'slant') handAim(B, f.facing > 0 ? 315 : 225);
       if (kind === 'hook') handAim(B, f.facing > 0 ? 0 : 180, false, HOOK.map(p => [p[0] * f.facing, p[1]]));
-      if (taps) { if (strike && sends) { B.inp.hitT = KEY_HOLD; B.inp.hitB = PRESS_KEEP; } else if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } }
-      else if (kind === 'opener') { const hold = strike && !!t && cannot(t); if (hold) { if (!I.strike) handDown(B, 'strike'); } else { if (I.strike) handUp(B, 'strike'); if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } } }
+      if (taps) { if (strike && sends) B.inp.hitT = KEY_HOLD; else if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } }
       else if (strike && !I.strike) handDown(B, 'strike'); else if (!strike && I.strike) handUp(B, 'strike');
     };
     return P;

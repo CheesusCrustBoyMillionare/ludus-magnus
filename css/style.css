@@ -779,10 +779,6 @@ h2 .h2opt:hover { color: var(--text); }
 
 /* the dossier's other pages: kit, orders and his story */
 .abhead small { margin-left: auto; font: 10px Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--dim); }
-.tactics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 5px; }
-.tactics button { display: grid; gap: 2px; text-align: left; padding: 6px 10px; }
-.tactics button b { font-size: 12px; letter-spacing: .06em; }
-.tactics button span { font: 12px Georgia, serif; letter-spacing: 0; text-transform: none; opacity: .85; white-space: normal; }
 .plan { display: grid; gap: 4px; margin-top: 5px; }
 .partings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .partings > div { display: grid; gap: 4px; align-content: start; }
@@ -944,7 +940,6 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .dossier .abcols .ab .dim, #man .abcols .ab .dim { font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .dossier .abcols .ab small, #man .abcols .ab small { display: inline; float: right; }
 /* orders, tighter */
-.dossier .tactics button { padding-top: 3px; padding-bottom: 3px; }
 /* lists two abreast */
 .panel.list.twoup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
 .panel.list.twoup .lrow:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
@@ -1705,30 +1700,8 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .trait .unlearn:hover, .trait .unlearn.primary { opacity: 1; }
 
 /* ---- choosing an ability: who it is for ---- */
-#arenaPick.planning { max-height: calc(100% - var(--arena-bar, 86px) - 60px); overflow: auto; }
-#arenaPick .pmid .rate { display: block; } #arenaPick .pmid .rate b { display: inline; font: bold 12px Georgia, serif; letter-spacing: 0; color: #2c1c10; }
-#arenaPick .pmen { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 5px; }
-#arenaPick .pmen .pman { display: flex; align-items: center; gap: 7px; flex: 1 1 150px; max-width: 250px; padding: 3px 20px 3px 5px; }
-#arenaPick .pmen .pman canvas { width: 22px; height: 26px; flex: none; image-rendering: pixelated; border: 1px solid #1c120a; }
-#arenaPick .pmen .pman b { font-size: 12px; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#arenaPick .pmen .pman small { margin: 0; white-space: nowrap; }
-#arenaPick .pmen .pman.on { background: linear-gradient(180deg, #ac3327, #6c1c15); box-shadow: 0 0 0 2px #e0aa3e; }
-#arenaPick .prow { display: grid; grid-template-columns: 9em repeat(3, minmax(0, 1fr)); gap: 4px; align-items: stretch; margin-top: 3px; }
-#arenaPick .prow > span { align-self: center; font: 10px/1.15 Georgia, serif; color: #54401f; }
-#arenaPick .prow > span b { display: block; font: 700 12px var(--display); letter-spacing: .08em; text-transform: uppercase; color: #7a1f16; }
-#arenaPick .prow > button { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; padding: 3px 8px 4px; }
-#arenaPick .prow > button b { font-size: 13px; padding: 0; }
-#arenaPick .prow > button.sug { box-shadow: 0 0 0 2px #e0aa3e, inset 0 1px 0 rgba(240, 205, 140, .3); }
-#arenaPick .prow > button .rib { order: 3; margin-left: auto; font: 700 9px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #24170f; background: #e0aa3e; padding: 0 5px; text-shadow: none; }
 #arenaPick .tags i.good { color: #b6e39a; } #arenaPick .tags i.bad { color: #f6ab9c; }
-#arenaPick .prow.foes { grid-template-columns: 9em minmax(0, 1fr); margin-top: 5px; }
-#arenaPick.planning { padding-top: 7px; } #arenaPick.planning .pfoot { margin-top: 5px; } #arenaPick.planning .pfoot > span { flex: 1; }
-#arenaPick .prow.foes .seg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: 11px Georgia, serif; color: #54401f; }
-#arenaPick .prow.foes .tchip { text-shadow: none; text-transform: none; letter-spacing: 0; box-shadow: none; border-radius: 0; }
-#arenaPick .prow.foes .tchip b { display: inline; font: 700 12px Georgia, serif; letter-spacing: 0; padding: 0; }
 #arenaPick .tchip em.good { color: #3a7226; } #arenaPick .tchip em.bad { color: #a3261b; }
-#arenaPick.planning .pfoot { position: sticky; bottom: -8px; background: #d8c8a4; padding: 5px 0 4px; margin-top: 5px; }
-#arenaPick.planning .phead { margin-bottom: 4px; }
 #arenaPick .pfoot button.primary { display: inline-block; padding: 4px 14px; font-size: 13px; }
 #arenaPick .ptargets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 7px; }
 #arenaPick .ptargets .lbl { font: 700 10px var(--display); letter-spacing: .12em; text-transform: uppercase; color: #5a4830; margin-right: 2px; }
@@ -1738,7 +1711,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 #arenaPick .tchip em { font-style: normal; font-size: 9px; }
 #arenaPick .tchip:hover { border-color: #7a1f16; }
 #arenaPick .tchip.on { background: #f5d584; border-color: #7a1f16; box-shadow: 0 0 0 1px #7a1f16; }
-#arenaPick .tchip.marked { outline: 2px solid #c23b2e; outline-offset: 1px; }
 #arenaPick .ptargets button.mini { margin-left: auto; }
 #arenaPick .pfoot { gap: 6px; }
 
@@ -2139,7 +2111,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 /* the steward's word sits above whatever is under the sand */
 /* While the plans are made that strip has nothing to do. It keeps its room, so that the sand does not jump when the
    fight begins, and the plan lies over it: that much more of the sand is left to be seen above the plan. */
-#arenaHand.idle { visibility: hidden; }
 /* The bar under the sand is one row: the few buttons that are left at its two ends, and between them the man he
    fights as. Nothing is written over the sand: the sand has the room of it. */
 #arenaHead { display: none; }
@@ -2154,7 +2125,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #arenaBar #skipBtn { margin-left: 0; }
 #arenaBar #arenaHand { flex: 1 1 auto; min-width: 0; border: 0; background: none; box-shadow: none; padding: 0; }
 @media (max-width: 1100px) { #arenaBar { flex-wrap: wrap; justify-content: center; } #arenaBar #arenaHand { order: -1; flex-basis: 100%; } }
-#arenaPick.planning { bottom: calc(var(--arena-bar, 86px) + 18px - var(--arena-hand, 0px)); max-height: calc(100% - var(--arena-bar, 86px) + var(--arena-hand, 0px) - 60px); }
 #arenaTip { bottom: calc(var(--arena-bar, 86px) + 46px); }
 /* the abilities to choose from when his charge is full: a card each */
 #arenaPick .abrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
@@ -2187,7 +2157,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 /* the fight waiting to hear whom he fights as, and the row of the plan that says it before the first blow */
 #arenaPick .ptake { margin: 0 0 7px; text-align: center; font: 12px Georgia, serif; color: #54401f; }
 #arenaPick .ptake b { display: block; font: 700 15px var(--display); letter-spacing: .14em; text-transform: uppercase; color: #7a1f16; }
-#arenaPick .prow.foes.me { margin: 0 0 3px; padding-bottom: 5px; border-bottom: 1px solid rgba(90, 60, 20, .35); }
 
 /* =====================================================================================
    Accessibility (WCAG 2.1 AA). This block comes last so that it wins.
@@ -2230,7 +2199,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .ab.locked { opacity: 1; border-style: dashed; filter: saturate(.35); }
 .ab.locked b { color: var(--dim); }
 .htile.vacant { opacity: 1; }
-.logtabs .num, .rations .ration span, .tactics button span, #camp .nowlist b small { opacity: 1; }
+.logtabs .num, .rations .ration span, #camp .nowlist b small { opacity: 1; }
 .slot.empty .sn { background: #4a3214; }
 .ab .sig { color: rgba(240, 220, 170, .62); }
 .facbtn .pips { color: #f5d584; }
@@ -2588,9 +2557,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #man .mwork { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 2px; }
 #man .mwork > span { font: 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 #man .mnote { margin-top: 8px; font-size: 12.5px; line-height: 1.35; color: var(--dim); }
-#man .tactics { gap: 4px; margin-top: 0; }
-#man .tactics button { display: block; padding: 3px 4px; text-align: center; white-space: nowrap; }
-#man .tactics button b { font-size: 10.5px; letter-spacing: .04em; }
 #man .mdo { display: grid; gap: 6px; margin-top: 8px; }
 #man .prac { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
 #man .prac label { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
@@ -2653,11 +2619,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .dpicktiles .pgbar { margin: 0 0 0 auto; align-self: center; gap: 6px; }
 /* the Orders tab of a dossier is read whole: the four orders on one row, what the one he is under does under them, and
    the rest of each choice under the mouse */
-.dossier .tactics.brief { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 3px; }
-.dossier .tactics.brief button { display: block; padding: 3px 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dossier .tactics.brief button b { font-size: 10.5px; letter-spacing: .04em; }
-.tacsays { font-size: 12.5px; color: var(--dim); margin-top: 3px; line-height: 1.3; }
-.tacsays b { color: var(--ink, inherit); font-weight: normal; }
 .dossier .partings b small { font-size: 11px; color: var(--dim); margin-left: 4px; font-weight: normal; }
 #view .dbody .ab .dim { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #view .dbody .dollbox.open ~ .dpick .dpicktiles .rtile.big { zoom: .7; }
@@ -2666,7 +2627,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .dossier .dname { flex-wrap: nowrap; min-width: 0; white-space: nowrap; }
 .dossier .dname h2, .dossier .dname .ep { flex: none; }
 .dossier .dname > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-#view .dbody .tacsays { margin-top: 2px; }
 .clist .pgbar { color: #6b4a2a; margin-top: 6px; }
 [data-pane="offer"] .panel.offer { row-gap: 3px; }
 .outcomes u.trt { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }

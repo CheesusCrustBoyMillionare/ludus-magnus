@@ -1,7 +1,7 @@
 'use strict';
 // The fight: its rules, in real time, and its pixel-art rendering. Every man fights for himself, by his skills, his
 // kit and the dice; except one, where the player is fighting with his own hands (B.hands), and that one is his to
-// move, to strike with, to guard and to step aside (B.me: see "the man the player fights as", below).
+// move, to strike with and to guard (B.me: see "the man the player fights as", below).
 // Coordinates are in a 320x180 space; the canvas is drawn at 3x.
 
 const ARENA = { x0: 12, x1: 201, y0: 54, y1: 112 };
@@ -28,12 +28,11 @@ function snd(B, n, v, at, kind) { if (B.snd.length < 40) B.snd.push([n, v || 1, 
 
 function makeFighter(g, team, i, n, fld) {
   fld = fld || ARENA;
-  const c = CLASSES[g.cls] || BEASTS[g.cls], s = g.stats, T = g.tactic || 'balanced';
+  const c = CLASSES[g.cls] || BEASTS[g.cls], s = g.stats;
   const has = t => g.traits.includes(t);
   const mh = maxHp(g);
   const gs = gearStats(g);
   // What he is under each way of fighting: worked out for all of them, since his plan may take him from one to another (planStep).
-  const calc = T => {
   // three skills: Strength is the weight of a blow, Agility its speed and his feet, Skill his aim and his guard
   let dmg = c.dmg + s.str * 0.38 + gs.dmg;
   let atk = c.atkTime * (1.15 - s.agi * 0.012);
@@ -41,9 +40,6 @@ function makeFighter(g, team, i, n, fld) {
   let block = c.shield ? c.block + s.skl * 0.0095 + gs.block : 0;
   let acc = 0.80 + s.skl * 0.0085, crit = (c.crit || 0.05) + s.skl * 0.006;
   let show = 1;
-  if (T === 'aggressive') { dmg *= 1.1; atk *= 0.9; dodge *= 0.7; block *= 0.7; }
-  if (T === 'defensive') { dmg *= 0.9; atk *= 1.1; dodge *= 1.3; block *= 1.3; }
-  if (T === 'showman') { atk *= 1.08; show = 1.5; }
   if (has('brute')) { dmg *= 1.12; dodge -= 0.04; }
   if (has('quick')) atk *= 0.9;
   if (has('keen')) crit += 0.06;
@@ -71,14 +67,9 @@ function makeFighter(g, team, i, n, fld) {
   if (has('twinfury')) { atk *= 0.92; crit += 0.05; }
   dmg *= 0.94 + g.morale / 1000;
   if (g.whet) dmg *= 1.1;                      // ground and reset between the rounds of a tournament
-  return { dmg, atkTime: Math.max(0.35, atk), dodge: Math.max(0, dodge), block, acc, crit, show, reach, moveK, resist, stunK, armorK,
-    feintP: g.beast ? 0 : clamp(0.05 + s.skl * 0.009, 0, 0.3) * (T === 'showman' ? 1.3 : 1) };
-  };
-  const stances = {}; for (const k in TACTICS) stances[k] = calc(k);
-  if (!stances[T]) stances[T] = calc(T);
-  const { dmg, atkTime, dodge, block, acc, crit, show, reach, moveK, resist, stunK, armorK, feintP } = stances[T];
+  const atkTime = Math.max(0.35, atk); dodge = Math.max(0, dodge);
   return {
-    g, c, team, tactic: T, base: T, stances, plan: planOf(g), planned: !g.beast && planSet(g).length > 0, stanceT: -9,
+    g, c, team,
     // a line down the field; in a crowd they stand three deep, so that nine a side have room
     x: team === 0 ? 14 : 199, markX: (team === 0 ? 60 : 153) + (n > 5 ? (i % 3) * 11 : n > 3 && i % 2 ? 9 : 0) * (team ? 1 : -1),
     y: (fld.y0 + fld.y1) / 2 + (i - (n - 1) / 2) * Math.min(26, (fld.y1 - fld.y0 - 2) / Math.max(1, n - 1)),
@@ -92,43 +83,41 @@ function makeFighter(g, team, i, n, fld) {
     style: styleOf(g), buff: null, weakT: 0, weakAmt: 0,
     tall: g.beast ? BEAST_ART[g.cls].lh + BEAST_ART[g.cls].bh + 9 : 45,
     cd: 0.4 + Math.random() * 0.6, state: 'ready', t: 0, move: null,
-    target: null, prey: null, retarget: 0, circle: chance(0.5) ? 1 : -1,
+    target: null, retarget: 0, circle: chance(0.5) ? 1 : -1,
     facing: team === 0 ? 1 : -1, snare: 0, stun: 0, reel: 0, kx: 0, thrown: null, slamT: 0, flash: 0, atkAnim: 0, slash: 0,
     hitT: 0, slipT: 0, slipD: 0, beatT: 0, beat0: 1, beaten: false,      // (and: his blow met on the player's guard, and how long he is seen thrown off it)
                     // for the picture only: how long he is still seen staggering from a blow, or slipping one, and which way he went from it
-    // and: how long since his last blow landed and how long he is coming back from it, which of his two blows is next, a false start and how long it is, which way a blow took him and how heavy it was, how long his fall is
-    atkAge: 9, atkRec: 0.4, swingN: (g.id | 0) & 1, feintT: 0, feint0: 1, hitD: 1, hitW: 1, fall0: 0,
-    dodged: null,                                // the man who has stepped out of the blow he is in the middle of (handAct)
+    // and: how long since his last blow landed and how long he is coming back from it, which of his two blows is next, which way a blow took him and how heavy it was, how long his fall is
+    atkAge: 9, atkRec: 0.4, swingN: (g.id | 0) & 1, hitD: 1, hitW: 1, fall0: 0,
     walk: Math.random() * 10, moving: false,
     bleed: 0, bleedT: 0, bleedBy: null, drip: 0, hamstrung: false, armWound: false,
     fallT: 0, guard: 0, hate: null, down: false, yielded: false, fate: null, dmgDealt: 0, dmgTaken: 0, best: 0, used: {}, downedBy: null,
-    // reading the other man: feints, ripostes, and what the fight has done to his kit
-    feintP, feinted: false, open: 0, riposte: false,
-    backT: 0, flankT: 0, flourish: 0, shieldHits: 0, noHelm: false,
-    // only for the man the player fights as: a step aside (how long he is still going, how long a blow still misses him, how long until he has another in him), and the man he has been told to face
-    sideT: 0, safeT: 0, sideCd: 0, lock: null,
+    // reading the other man: how long he is open, a riposte owed, and what the fight has done to his kit
+    open: 0, riposte: false,
+    flankT: 0, flourish: 0, shieldHits: 0, noHelm: false,
+    // only for the man the player fights as: the man he has been told to face
+    lock: null,
     // ---- All that follows is first given a value somewhere else, in the middle of a fight. It is named here as well so
     // that every man is made with everything he will ever have: this is the one place that says what a fighter is, and
     // the engine keeps men of one make together (a man given something new in mid-fight was a make of his own, and
     // every step of the fight was the slower for it). Each is nothing, or no, until it is set.
     // the blow he is making (startMove, sendBlow): how long it was to be, whose dome has met it and how squarely, whether
-    // the player has been asked for his answer to it, how far it is turned off its way, how far gathered into a heavy one,
+    // the player has been asked for his answer to it, how far it is turned off its way,
     // which of his blows it is, how long he has waited to send it and which way it is sent, how much longer an overhead
     // one took; and how far a blow of his turned on a dome threw him off
-    t0: 0, domed: null, domeK: 0, asked: false, bend: 0, heft: 0, swingK: null, aimHeld: 0, aimK: null, slowBy: 0, thrownOff: 0,
+    t0: 0, domed: null, domeK: 0, asked: false, bend: 0, swingK: null, aimHeld: 0, aimK: null, slowBy: 0, thrownOff: 0,
     // his abilities (abilities.js): the blows of one still to come, the man it is meant for, the one he used last, the
     // line of the fight that named it, where the whole of him goes while it lasts, and what has been made ready against him
     combo: null, castAt: null, lastCast: null, ablEntry: null, pose: null, answer: null, paidSaid: false,
     // how his end is shown: when it is to be, that it has been, and that he is being killed now
     revealAt: 0, revealed: false, killing: false,
     // what has been said of him once, so that it is not said again
-    coverSaid: false, flankSaid: false, wallSaid: false, shiftSaid: false, shoveSaid: false,
+    coverSaid: false, flankSaid: false, wallSaid: false,
     // what is counted of him for the telling afterwards
-    aims: null, setUp: 0, paid: 0, answers: 0, broken: 0, shifts: 0, backHits: 0, slams: 0, sides: 0, turned: 0, broke: 0, heavies: 0, swings: 0, shoved: 0, shoves: 0,
-    // the man the player fights as: how long his ability is held back, his shove (how long until the next, of how long),
-    // his step aside (of how long a rest, and which way he went), how long his arm is seen to snap back; and for any
-    // man, which way he is going along a wall and how long since his last footfall was heard
-    holdT: 0, shoveCd: 0, shoveOf: 0, sideOf: 0, sideX: 0, sideY: 0, snapT: 0, wallDir: 0, stepT: 0,
+    aims: null, setUp: 0, paid: 0, answers: 0, broken: 0, backHits: 0, slams: 0, turned: 0, swings: 0,
+    // the man the player fights as: how long his ability is held back, and how long his arm is seen to snap back; and
+    // for any man, which way he is going along a wall and how long since his last footfall was heard
+    holdT: 0, snapT: 0, wallDir: 0, stepT: 0,
     // for the picture only: the pose he is carried through from frame to frame (fightPoses); the health his gauge still
     // shows, and how long it holds there; when the ring at his feet was whole again. (The two left as undefined are
     // told from a number by that: they are not yet anything.)
@@ -151,7 +140,7 @@ function createBattle(teamA, teamB, opts) {
     // hands: the player is fighting as one of his own men, with his own hands; me: which man; inp: what his hands are
     // doing just now (handDown, handUp, handMove); take: that man is out of it, and the fight waits to be told who is next
     // moment: a blow is made and about to fall, and the fight is held for the answer to it (askMoment)
-    hands: !!opts.hands, me: null, take: null, moment: null, inp: { mx: 0, my: 0, strike: false, hitT: 0, sideT: 0, shoveT: 0, cast: -1, castT: 0, aim: null, aimMove: false, aimDone: false, path: null, rose: null },
+    hands: !!opts.hands, me: null, take: null, moment: null, inp: { mx: 0, my: 0, strike: false, hitT: 0, cast: -1, castT: 0, aim: null, aimMove: false, aimDone: false, path: null, rose: null },
     wild: opts.wild || null,                                     // a fight outside the walls: what stands behind it
     field: opts.wild ? { x0: 12, x1: 201, y0: 42, y1: 113, wild: true } : ARENA,
   };
@@ -200,11 +189,11 @@ function wordSide(B, f) {
 }
 // Every word that rises over a man on the sand comes through here. They are of five kinds, and each kind has the
 // place it would have if nothing else were written: what a blow took is thrown out beside the man it landed on,
-// away from whoever struck him; what has befallen him (a wound, a net), what tells in a fight (a heavy blow, a blade
-// turned: how is 'strong') and the great words (a yielding, a verdict: how is true) go up over his head; and the
-// small change of a fight (a miss, a feint) is said quietly beside the figures. Where each of them is in fact seen,
+// away from whoever struck him; what has befallen him (a wound, a net), what tells in a fight (a blade turned, a wound
+// struck into: how is 'strong') and the great words (a yielding, a verdict: how is true) go up over his head; and the
+// small change of a fight (a miss, a riposte) is said quietly beside the figures. Where each of them is in fact seen,
 // clear of the others, is settled as the fight is drawn (hudWords).
-const FX_QUIET = { miss: 1, dodge: 1, feint: 1, 'reads it': 1, riposte: 1, 'net misses': 1, 'armour holds': 1, thrust: 1, overhead: 1, 'rising cut': 1, 'low cut': 1 };
+const FX_QUIET = { miss: 1, dodge: 1, riposte: 1, 'net misses': 1, 'armour holds': 1, thrust: 1, overhead: 1, 'rising cut': 1, 'low cut': 1 };
 function fxText(B, f, str, col, how) {
   str = String(str);
   const fig = /^!?\d+$/.test(str), blk = /^block \d+$/.test(str), crit = fig && str[0] === '!';
@@ -373,8 +362,6 @@ function tryYield(B, d, a) {
   if (B.death || B.hunt || d.g.beast || d.g.traits.includes('lionheart')) return;
   let p = 0.3 + (60 - d.g.morale) / 200;
   if (d.g.traits.includes('nervous')) p += 0.2;
-  if (d.tactic === 'aggressive') p -= 0.15;
-  if (d.plan && d.plan.hurt === 'guard' && d.tactic === 'defensive') p += 0.2;      // told to guard when hurt, he knows when it is over
   if (Math.random() >= clamp(p, 0.05, 0.8)) return;
   d.yielded = true; d.downedBy = a; d.state = 'ready'; d.snare = 0; B.lastDown = null;
   B.exc += 0.08; snd(B, 'yield');
@@ -405,7 +392,7 @@ function giveOrder(B, kind) {
 // A skilled man who has just turned a blow aside may answer it at once.
 function tryRiposte(B, d) {
   if (d.g.beast || out(d) || d.state !== 'ready' || d.stun > 0.2) return;
-  if (Math.random() >= clamp(d.g.stats.skl * 0.015, 0, 0.35) * (d.tactic === 'defensive' ? 1.4 : 1)) return;
+  if (Math.random() >= clamp(d.g.stats.skl * 0.015, 0, 0.35)) return;
   d.cd = Math.min(d.cd, RIPOSTE - d.atkTime * GATHER); d.riposte = true;
   fxText(B, d, 'riposte', '#e8d7a0');
 }
@@ -429,21 +416,14 @@ const critOdds = (a, d) => Math.max(0.01, a.crit - d.critRes);
 function resolveAttack(B, a, d, o) {
   o = o || {};
   const ab = a.buff || {}, db = d.buff || {};
-  // what the defender is dealing with: a feint that fooled him, a man at his back, his lanista's orders
+  // what the defender is dealing with: an opening made in his guard, a man at his back
   const flank = !d.g.beast && !a.g.beast && d.target && d.target !== a && !out(d.target) && Math.sign(a.x - d.x) === -d.facing;
   const wary = d.open > 0 ? 0.55 : 1;
   if (!o.ability) d.open = 0;
   const domed = !o.ability && !o.unblockable && a.domed === d;      // (a blow that comes in through the dome raised against it is met there: it neither goes wide nor is slipped, by the dice. The moment.)
   if (!o.nodge && !domed && Math.random() > a.acc * (o.aim ? o.aim.acc : 1)) { fxText(B, d, 'miss', '#cfc6b4'); snd(B, 'miss', 1, a); return 'miss'; }
-  // the man the player fights as: what his own feet and shield do for him unasked, and whether he has just stepped out of the way
+  // the man the player fights as: what his own feet and shield do for him unasked
   const mine = d === B.me, own = mine ? HERO_PASSIVE : 1;
-  if (mine && (d.safeT > 0 || a.dodged === d) && !o.ability && !o.nodge) {      // (dodged: he stepped while this very blow was being made ready, or as it was about to fall)
-    chargeUp(d, 5); d.sides = (d.sides || 0) + 1;
-    fxText(B, d, 'steps clear', '#cfe0ff'); snd(B, 'dodge', 1, d);
-    B.exc += 0.02 * d.show;
-    tryRiposte(B, d);
-    return 'dodge';
-  }
   const walled = !d.g.beast && backToWall(B, d, a);
   if (walled) { d.backHits = (d.backHits || 0) + 1; if (!d.wallSaid) { d.wallSaid = true; fxText(B, d, 'no room', '#e8d7a0'); feed(B, `${d.g.beast ? 'The ' + d.c.name.toLowerCase() : d.g.name} has ${d.g.beast ? 'its' : 'his'} back to the wall`, a.team, 'note'); } }
   const past = a === B.me && a.asked && !domed && !o.ability;      // (the player's blow was held for this man's answer, and has come in past his dome)
@@ -501,14 +481,13 @@ function resolveAttack(B, a, d, o) {
   // blows fill the charge: more for landing one than for taking one, and nothing from an ability's own strokes
   if (!o.ability) chargeUp(a, blocked ? 4 : 9);
   chargeUp(d, blocked ? 6 : 5);
-  d.kx = a.facing * (o.kb || (blocked ? 15 : 35)) * (crit ? 1.5 : 1) * (a.tactic === 'aggressive' && !a.g.beast ? WALL_DRIVE : 1); d.thrown = a;
+  d.kx = a.facing * (o.kb || (blocked ? 15 : 35)) * (crit ? 1.5 : 1); d.thrown = a;
   // a strong man drives his man: with a plain blow that lands he comes on after it, and the two of them go down the sand together
   // (a man quick on his feet gives less ground: half his Agility is taken from the Strength that drives him)
   if (!o.kb && !blocked && !a.g.beast && !d.g.beast) { const drive = a.facing * 35 * Math.max(0, a.g.stats.str - d.g.stats.agi * WALL_FEET) * WALL_STR; d.kx += drive; a.kx += drive; a.thrown = null; }
   if (!d.g.beast && d.g.traits.includes('rooted')) d.kx *= 0.5;      // (the one man who is not moved: see TRAITS.rooted)
   d.stun = Math.max(o.stun || 0, blocked ? 0.05 : 0.15) * (1 - d.stunRes);
   if (d.state === 'windup' && (o.stun || (crit && d.t <= armTime(d)))) { d.state = 'ready'; d.move = null; d.cd = BROKEN - d.atkTime * GATHER; }      // (his blow is broken: by a stun whenever it comes, by a crit once his arm is on its way)
-  if (d.heft > 0 && !blocked) { d.heft = 0; d.state = 'ready'; d.move = null; d.cd = BROKEN; fxText(B, d, 'broken', '#cfc6b4'); }      // (the blow the player's man was gathering is knocked out of him)
   B.exc += (dmg / 220 + (crit ? 0.06 : 0) + (o.ability ? 0.02 : 0)) * a.show;
   B.shake = Math.max(B.shake, crit ? 2 : 0.8);
   const heavy = clamp(dmg / d.maxHp / 0.2, 0, 1);            // how much of him it took, a fifth of his health counting as all of it
@@ -582,13 +561,12 @@ function resolveAttack(B, a, d, o) {
 //   It does not put him down: that is left to a blow, so that he keeps his chance to yield.
 //   A man with his back to it has no room: he dodges WALL_DODGE as well, and any throw at all puts him on it.
 //   So men keep off it when they can: one who would step back steps round instead, and one who is pinned works his way out.
-//   And a man fighting aggressively drives his man: his blows throw WALL_DRIVE as far.
 // How long a man is seen to stagger from a blow that landed, and to slip one that did not; and how long he is going
 // down (FALL_TIME: his knees go, he pitches over, and for the last FALL_LIE of it he is on the sand and settling).
 // None of them changes anything in the fight: they are only for the picture (sprPose), and they hold through the
 // hold of a hard blow.
 const HIT_TIME = 0.46, SLIP_TIME = 0.36, FALL_TIME = 0.76, FALL_LIE = 0.26;
-const WALL_NEAR = 9, WALL_SLAM = 12, WALL_HURT = 0.1, WALL_DODGE = 0.6, WALL_DRIVE = 1.15, WALL_STR = 0.04, WALL_OUT = 1.1, WALL_FEET = 0.5, KX_DRAG = Math.log(500);
+const WALL_NEAR = 9, WALL_SLAM = 12, WALL_HURT = 0.1, WALL_DODGE = 0.6, WALL_STR = 0.04, WALL_OUT = 1.1, WALL_FEET = 0.5, KX_DRAG = Math.log(500);
 // Which wall he is close to: -1 the left, 1 the right, 0 neither.
 function wallSide(B, f) { const F = B.field; return F.wild ? 0 : f.x - F.x0 < WALL_NEAR ? -1 : F.x1 - f.x < WALL_NEAR ? 1 : 0; }
 // His back is to the wall, as far as this foe goes: the wall is close behind him and the foe is on the open side.
@@ -597,7 +575,7 @@ function backToWall(B, d, a) { const w = wallSide(B, d); return w !== 0 && !!a &
 function wallThrow(B, a, d, kb) {
   const F = B.field; if (F.wild || !kb) return false;
   const dir = d.x >= a.x ? 1 : -1, gap = dir > 0 ? F.x1 - d.x : d.x - F.x0;
-  return kb * (a.tactic === 'aggressive' ? WALL_DRIVE : 1) - KX_DRAG * gap >= WALL_SLAM;
+  return kb - KX_DRAG * gap >= WALL_SLAM;
 }
 function wallSlam(B, f) {
   const v = Math.abs(f.kx), by = f.thrown && !out(f.thrown) ? f.thrown : null, side = f.kx > 0 ? 1 : -1;
@@ -616,102 +594,6 @@ function wallSlam(B, f) {
   if (by && f.hp < f.maxHp * 0.22) tryYield(B, f, by);      // and a man with nothing left may give it up there
 }
 
-// ---------- the plan ----------
-// He goes over to another way of fighting. What changes is what the two ways differ by, so that anything the fight has
-// since done to his figures (a friend beside him, a rival) is kept.
-const STANCE_SAY = { aggressive: 'presses', defensive: 'guards', showman: 'plays to the crowd', balanced: 'settles' };
-function setStance(B, f, T) {
-  const a = f.stances[f.tactic], b = f.stances[T];
-  if (!a || !b || f.tactic === T) return false;
-  f.dmg *= b.dmg / a.dmg; f.atkTime *= b.atkTime / a.atkTime; f.show *= b.show / a.show;
-  f.dodge = Math.max(0, f.dodge + b.dodge - a.dodge); f.block = Math.max(0, f.block + b.block - a.block); f.feintP = b.feintP;
-  f.tactic = T; f.stanceT = B.time; f.shifts = (f.shifts || 0) + 1;
-  fxText(B, f, STANCE_SAY[T] || T, '#e8d7a0');
-  if (f.team === 0 && !f.shiftSaid) { f.shiftSaid = true; feed(B, `${f.g.name} ${T === 'defensive' ? 'goes over to his guard' : T === 'aggressive' ? 'goes at his man' : T === 'showman' ? 'plays to the stands' : 'settles to his work'}, as he was told`, 0, 'note'); }
-  return true;
-}
-// What his plan asks of him just now. He does not change his mind twice in a second and a half.
-function planWant(B, f) {
-  const P = f.plan, t = f.target;
-  let want = f.base;
-  if (P.open !== 'usual' && B.time < PLAN_OPEN) want = PLAN_STANCE[P.open];
-  if (P.ahead !== 'usual' && t && !out(t) && t.hp < t.maxHp * PLAN_FAILING && f.hp > f.maxHp * PLAN_SOUND) want = PLAN_STANCE[P.ahead];
-  if (P.hurt !== 'usual' && f.hp < f.maxHp * PLAN_HURT) want = PLAN_STANCE[P.hurt];
-  return want;
-}
-function planStep(B, f) {
-  const want = planWant(B, f);
-  if (want !== f.tactic && B.time - f.stanceT >= 1.5) setStance(B, f, want);
-}
-// How much nearer a foe counts for a man told whom to go for. (There is no order to go for the most dangerous man, or for
-// whoever is on a friend: tried, the first had all three of a side on one man and won two fights in three, and the second lost.
-// Setting the whole side on a man is the lanista's to do from the rail: markFoe.)
-function planLean(B, f, o) {
-  if (f.prey) { if (out(f.prey)) f.prey = null; else return o === f.prey ? PLAN_PREY : 0; }      // his man, named on the sand: until that man is down
-  const p = f.plan.prey;
-  if (p === 'hurt') return (1 - o.hp / o.maxHp) * 70;
-  return 0;
-}
-// One man of the player's is given one man of theirs, before the fight (main.js): he counts so much the nearer that it
-// is him he goes to, though a friend being cut down or a man he hates may still draw him off. Named twice, it is unsaid.
-const PLAN_PREY = 60;
-function setPrey(B, f, o) {
-  if (!f || f.g.beast || out(f)) return false;
-  if (!o || out(o) || o.team === f.team) { f.prey = null; return false; }
-  f.prey = f.prey === o ? null : o; f.retarget = 0;
-  return true;
-}
-// The man he will go to as things stand: the one he was given, or else whoever his own choosing would light on first.
-function planFoe(B, f) {
-  if (f.prey && !out(f.prey)) return f.prey;
-  let best = null, bd = 1e9;
-  for (const o of B.fighters) {
-    if (o.team === f.team || out(o)) continue;
-    const dd = Math.hypot(o.x - f.x, (o.y - f.y) * 1.3) - (f.plan && f.plan.prey === 'hurt' ? (1 - o.hp / o.maxHp) * 70 : 0);
-    if (dd < bd) { bd = dd; best = o; }
-  }
-  return best;
-}
-// His figures as they would be under another way of fighting, by the same rule setStance changes them.
-function asStance(f, T) {
-  const a = f.stances[f.tactic], b = f.stances[T] || a;
-  return { dmg: f.dmg * b.dmg / a.dmg, atkTime: f.atkTime * b.atkTime / a.atkTime, show: f.show * b.show / a.show,
-    dodge: Math.max(0, f.dodge + b.dodge - a.dodge), block: Math.max(0, f.block + b.block - a.block) };
-}
-// What plain blows come to in a second, one man on another, on the average: aim, the other's feet and shield, his
-// armour, the edge of style and the telling blow. (Abilities, feints, the wall and a man at his back are left out of it.)
-function blowRate(a, A, d, D) {
-  const hit = clamp(a.acc, 0, 1) * (1 - clamp(D.dodge, 0, 0.95));
-  const raw = A.dmg * (a.armWound ? ARM_WOUND : 1) * styleEdge(a.style, d.style) * (1 - (d.resist || 0));
-  const pc = clamp(critOdds(a, d), 0, 1), pb = clamp(D.block * (a.g.traits.includes('undershield') ? UNDER_SHIELD : 1), 0, 1);
-  const land = (m, blk) => Math.max(1, raw * m * (blk ? BLOCK_LETS : 1) - d.armor * (blk ? BLOCK_ARMOR : 1));
-  const avg = (1 - pc) * ((1 - pb) * land(1, false) + pb * land(1, true)) + pc * ((1 - pb) * land(a.critMult, false) + pb * land(a.critMult, true));
-  return hit * avg / Math.max(0.2, A.atkTime);
-}
-// Fighting way T against the man o: what he gives and takes in a second, and how both stand to his standing order.
-function planOdds(f, o, T) {
-  const me = asStance(f, T), base = asStance(f, f.base), him = asStance(o, o.tactic);
-  const give = blowRate(f, me, o, him), take = blowRate(o, him, f, me), give0 = blowRate(f, base, o, him), take0 = blowRate(o, him, f, base);
-  return { give, take, dGive: give / give0 - 1, dTake: take / take0 - 1, dShow: me.show / base.show - 1, trade: give / Math.max(0.01, take), same: T === f.base };
-}
-// What the figures say for each line of his plan, against the man he will meet. At the start, whichever way gives most
-// for what it takes. Badly hurt, where a beaten man may be spared, his guard, since a man who lasts may live; where none
-// is spared, whichever way trades best. His man failing, the crowd if he is far the stronger and no one's life hangs on
-// it, and otherwise an end to it if that trades better.
-function planAdvice(B, f) {
-  const o = planFoe(B, f), adv = { open: 'usual', hurt: 'usual', ahead: 'usual' };
-  if (!o) return adv;
-  const od = k => planOdds(f, o, PLAN_STANCE[k] || f.base), t0 = planOdds(f, o, f.base).trade, better = k => od(k).trade > t0 * 1.04;
-  const top = ks => ks.reduce((b, k) => od(k).trade > od(b).trade ? k : b);
-  { const k = top(['rush', 'wait']); if (better(k)) adv.open = k; }
-  if (B.death || B.hunt || o.g.beast) { const k = top(['guard', 'all']); if (better(k)) adv.hurt = k; }
-  else if (f.base !== 'defensive') adv.hurt = 'guard';
-  const margin = (f.hp / o.hp) * t0;
-  if (!B.death && !B.hunt && margin > 1.5 && f.base !== 'showman') adv.ahead = 'show';
-  else if (better('finish')) adv.ahead = 'finish';
-  return adv;
-}
-
 function walkBy(f, ux, uy, mult, dt) {
   const sp = f.speed * mult * (f.snare > 0 ? 0.3 : 1) * (f.hamstrung ? HAMSTRUNG_PACE : 1);
   f.x += ux * sp * dt; f.y += uy * sp * dt * 0.8;
@@ -728,9 +610,8 @@ function walkBy(f, ux, uy, mult, dt) {
 //   Struck while he is still gathering, he goes on gathering (gatherOn): only his arm, once it is on its way
 //   (armTime), is held up by a blow. And a crit breaks his blow only then, though a stun breaks it whenever it
 //   comes. Broken, he is BROKEN seconds getting ready again, less his gathering.
-//   After an ability he is ABIL_RECOVER of his time coming back, where it was six tenths; a riposte is RIPOSTE
-//   seconds in coming, less his gathering; and a man who believes a feint is open for FEINT_OPEN seconds and the
-//   feinter's gathering besides, which is as much longer as the true blow is in coming.
+//   After an ability he is ABIL_RECOVER of his time coming back, where it was six tenths; and a riposte is RIPOSTE
+//   seconds in coming, less his gathering.
 //   And he stands still for the gathering too, where he used to be free to follow his man: so his blow follows a man
 //   who has gone, or been knocked, just past the end of it. STEP_IN paces for each second of his time, and he steps
 //   in with it (performMove). A beast's blow follows nobody: given this, the bear won some five fights in a hundred
@@ -744,9 +625,9 @@ function walkBy(f, ux, uy, mult, dt) {
 // and no oftener: the making and the gathering are half what they were, 0.45 and 0.15, and what was taken from them is
 // given to his coming back. What is seen of his coming back, atkRec, is a quarter of his time.)
 const WIND_UP = 0.225, RECOVER = 0.775, GATHER = 0.075;
-const ABIL_RECOVER = 0.45, FEINT_OPEN = 0.9, BROKEN = 0.3, RIPOSTE = 0.1, STEP_IN = 1;
-// (head: how much of the making is done already. swingN: which of his two blows this is, sprPose. dodged: nobody has stepped out of it yet.)
-function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.dodged = null; f.domed = null; f.domeK = 0; f.asked = false; f.bend = 0; f.heft = 0; f.swingK = null; f.aimHeld = 0; f.aimK = null; f.slowBy = 0; }
+const ABIL_RECOVER = 0.45, BROKEN = 0.3, RIPOSTE = 0.1, STEP_IN = 1;
+// (head: how much of the making is done already. swingN: which of his two blows this is, sprPose.)
+function startMove(f, move, t, head) { f.state = 'windup'; f.move = move; f.t = t - (head || 0); f.t0 = t; f.swingN = ((f.swingN | 0) + 1) & 1; f.domed = null; f.domeK = 0; f.asked = false; f.bend = 0; f.swingK = null; f.aimHeld = 0; f.aimK = null; f.slowBy = 0; }
 // How much of his gathering he has done before he begins: as long as he has stood ready, less the moment it took to see that he was.
 function gathered(f, dt) { return clamp(-f.cd - dt, 0, f.atkTime * GATHER); }
 // How long before his blow lands his arm goes: the making of it, less the gathering.
@@ -755,69 +636,42 @@ function gatherOn(f, dt) { if (f.state === 'windup' && f.t > armTime(f)) f.t = M
 
 // ---------- the man the player fights as ----------
 // Where the player is fighting with his own hands (B.hands), one man of his is his to move: B.me. He goes where he
-// is sent, strikes when he is told to, at the man he has been set to face, answers the blows that are made at
-// him, and steps out of the way of one. Everything else is as it is for any man, and is still decided
-// the way it always was: his aim, the weight of his arm, the other man's feet and shield, the dice. The hands choose
-// the moment and the place, and that is all they choose. What they are worth:
+// is sent, strikes when he is told to and the way he is sent to, at the man he has been set to face, and answers the
+// blows that are made at him. Everything else is as it is for any man, and is still decided the way it always was:
+// his aim, the weight of his arm, the other man's feet and shield, the dice. The hands choose the moment, the place
+// and the way of a blow, and that is all they choose. What they are worth:
 //   Left alone he is a little worse off than a man fighting for himself: his own feet and shield do only HERO_PASSIVE
 //   of what they would, since he is waiting to be told.
 //   A blow made at him is held for his answer, and a blow of his own for the other man's: the moment, below.
-//   A step aside takes him clear: for STEP_SAFE seconds a plain blow at him misses outright, and so does one that
-//   was already being made ready when he stepped, however long it is in coming (a blow is long enough in the making
-//   now that a step taken when it is first seen would otherwise be over before it arrived). Then it is STEP_REST
-//   seconds before he has another in him, less for a quick man (STEP_AGI a point of Agility) and never less than
-//   STEP_LEAST; half as long again on a cut leg; and there is none at all in a net. (An ability is not stepped out
-//   of for nothing. That is an answer, and it is paid for: abilities.js.)
 //   He gives ground slower than he comes on (BACK_FEET of his pace, going straight back from the man he faces), so he cannot walk out
 //   of a fight; nor out of a blow, since one begun within reach of him comes on after him (HERO_CHASE).
 // A fight with nobody's hands in it (one being worked out, or only watched) has no such man: B.me is null, and every
 // one of these rules is out of it.
-// (These figures are held to what tools/hands.js measures, a scripted player against men of the same worth, four
-// hundred fights: left to walk in and strike, with no answer to anything, 38 fights won in a hundred touching the
-// button and 32 holding it down, where a man fighting for himself wins 49; played carefully, with a dome put up a
-// third of a second into most of the blows held over him, 95, and against a man worth a third more 74 where a man
-// fighting for himself wins 14; answering with the step aside alone, as a man at the keys must, 60 and 18. Keeping to
-// the end of his reach and backing off between blows wins 33, and running away none to speak of. Every blow at him is
-// the whole of WIND_UP in the making, where another man's is gathered for as long as the striker has stood ready
-// (gathered).)
+// (He had a step aside, a shove and a blow gathered heavy by holding the button down, and a press made too soon was
+// kept for him: all taken out, so that his hands do two things, send a blow a way and answer one. tools/hands.js
+// measures a scripted player against men of the same worth.)
 const HERO_PASSIVE = 0.9;
-const STEP_TIME = 0.24, STEP_SAFE = 0.36, STEP_PACE = 2.6, STEP_REST = 3.6, STEP_AGI = 0.1, STEP_LEAST = 1, BACK_FEET = 0.7, HERO_CHASE = 10;
+const BACK_FEET = 0.7, HERO_CHASE = 10;
 // A blow coming at him is told: a ring over the head of the man who has begun it, filling as his arm comes round.
 // Made, and about to fall, it is held there for his answer: the moment, below.
 const statOf = (f, k) => (f.g.stats && f.g.stats[k]) || 0;
 // The blows now on their way to the player's man.
 const tolds = B => B.me ? B.fighters.filter(o => o.team !== B.me.team && !out(o) && o.state === 'windup' && o.move === 'strike' && o.target === B.me) : [];
 // Where the ring over a man who has begun a blow at him is on the picture (1280 by 720), and how big: it is drawn
-// there, and the steward points at it the first time there is one (f_ring, main.js). It stands higher over a marked man, clear of his mark.
-const TOLD_R = 5.2, toldUp = (B, o) => o === B.marked ? 22 : 14;
-function toldAt(B, o) { const V = B.view || { z: 1, ox: 0, oy: 0 }; return { x: o.x * WORLD * V.z + V.ox, y: (o.y * WORLD - o.tall * FINE - toldUp(B, o) * SCALE) * V.z + V.oy, r: TOLD_R * SCALE * V.z }; }
+// there, and the steward points at it the first time there is one (f_ring, main.js).
+const TOLD_R = 5.2, TOLD_UP = 14;
+function toldAt(B, o) { const V = B.view || { z: 1, ox: 0, oy: 0 }; return { x: o.x * WORLD * V.z + V.ox, y: (o.y * WORLD - o.tall * FINE - TOLD_UP * SCALE) * V.z + V.oy, r: TOLD_R * SCALE * V.z }; }
 const KEY_HOLD = 0.25, CAST_HOLD = 0.5;      // a key pressed a moment too soon still counts, for this long
-// And one pressed while he could do nothing about it (in the middle of a blow or a step, stunned, his arm not yet back)
-// is kept until he can, for as long as PRESS_KEEP: the KEY_HOLD of it is counted only from when he is free.
-// A blow he has begun he may still break off with a step aside, until the stroke itself: while more
-// than BREAK_OFF of its making is left. His own blow begins with a short step in (LUNGE), so that the press is seen at once.
-const PRESS_KEEP = 1.2, BREAK_OFF = 0.28, LUNGE = 16;
+// His own blow begins with a short step in (LUNGE), so that the press is seen at once.
+const LUNGE = 16;
 // His own blow is quicker in the making than another man's and longer in the coming back, so that it lands sooner
 // after it is asked for and he strikes no oftener: HERO_WIND of his time, where another's is WIND_UP, and the rest of
 // it coming back. And while he makes it his feet are still his own, at WIND_FEET of his pace.
 const HERO_WIND = 0.15, WIND_FEET = 0.4;
-// A heavy blow. The strike button still held down when his blow is made, he does not let it go: he gathers it
-// (f.heft, from nothing to 1), for as long as HEAVY_TIME of his time, and it goes when the button is let go or the
-// gathering is full. It is as much harder as it was gathered, up to HEAVY_DMG, and he is as much longer coming back from it,
-// up to HEAVY_REST of his time: so that blow for blow, gathering gives less in a second than striking. What it buys is
-// in the full one: no shield turns it, and it throws the man HEAVY_KB, which near the wall is onto the wall.
-// While he gathers he may still break it off for a step, and it is given up for his dome; and a blow that lands on
-// him breaks it for him. A blow gathered to the full is held for the other man's answer like any other (the moment,
-// below), and his dome turns it though his shield does not; and thrown off it he is the longer coming back, as he is
-// from the blow. So it is the blow for a man who cannot answer: one just thrown off a dome, shoved, stunned or netted.
-// (tools/hands.js, four hundred fights each: the careful player wins 96 in a hundred gathering every blow, 96
-// gathering only those at a man who cannot answer, and 95 gathering none; against a man worth a third more, 81, 80
-// and 74. The man who only walks in and answers nothing wins 32 holding the button down and 38 touching it, where a
-// man fighting for himself wins 49. While no dome turned a full one, gathering every blow won 97 and 89, and no way
-// of paying for it in time or in weight mended that without sinking the man who answers nothing to 18 or 28: what
-// it was worth was all in the man's having no answer to it. A full one is his time and seven tenths again from one
-// to the next.)
-const HEAVY_TIME = 0.45, HEAVY_DMG = 1.5, HEAVY_REST = 0.25, HEAVY_KB = 70;
+// The strike button still held down when his blow is made, and the mouse on its way to say which blow, he holds the
+// blow for as long as AIM_HOLD of his time, so that there is time to draw the way it is to go: it goes when the way is
+// said, or at the end of that. It is no harder for having been held, and a button held with the mouse still loses nothing.
+const AIM_HOLD = 0.45;
 // The moment. A blow made at the man the player fights as is held as it is about to fall (B.moment): the fight
 // stops, the picture closes on the two of them, and the way the striker swept his blow is drawn across them
 // (drawMoment): it comes in from above for an overhead blow, from the striker's side for a thrust, from below for a
@@ -834,8 +688,7 @@ const HEAVY_TIME = 0.45, HEAVY_DMG = 1.5, HEAVY_REST = 0.25, HEAVY_KB = 70;
 // for as much of TURN_REEL seconds. The man's own arm is ready at once; but a blow of his own that was in the making
 // is given up for it. So a dome raised with the last of his time must be raised nearly square against the blow, and
 // one raised at once may be a good way off it; and only the widest, behind a shield, reaches a quarter round. A blow
-// that comes in past the dome, or is not answered, is left to the dice as any man's is. Space is his other answer: a
-// step, if he has one in him, takes him clear of the blow, and throws nobody off.
+// that comes in past the dome, or is not answered, is left to the dice as any man's is.
 // Two blows that fall together (the second within MOMENT_JOIN seconds of the first) are held in the one moment, and
 // the one dome must do for both.
 // His own blow at a man is held the same way, for MOMENT_OWN seconds: the way his mouse was really drawn is shown
@@ -861,7 +714,7 @@ const turnOff = (a, d, k) => TURN_OFF + (clamp(TURN_OPEN + (statOf(d, 'str') - s
 // Ways are in degrees round a man as the picture shows him: 0 on his right, 90 above him, 180 on his left, 270 below.
 // How far round it is from one to another; and whether a dome is in the way of a blow that comes in from there.
 const roundFrom = (a, b) => { const x = Math.abs(a - b) % 360; return x > 180 ? 360 - x : x; };
-const domeMeets = (dome, from) => !!dome && !dome.step && roundFrom(dome.way, from) <= dome.width / 2;
+const domeMeets = (dome, from) => !!dome && roundFrom(dome.way, from) <= dome.width / 2;
 // A way said by a hand: any number of degrees, brought round into the circle. Anything else is no way at all.
 const wayOf = w => typeof w === 'number' && isFinite(w) ? ((w % 360) + 360) % 360 : null;
 // A blow may be made any way round. Its turn is how far round it is from a thrust, in degrees: 0 a thrust, which
@@ -921,7 +774,7 @@ function askMoment(B, f, t, dist) {
   if (f.asked || !B.hands || !B.me || B.over || f.move !== 'strike' || f.g.beast || t.g.beast || out(t)) return false;
   const mine = t === B.me;
   if (!mine && (f !== B.me || dist > f.reach * 1.4 || cannot(t))) return false;
-  if (mine && (t.stun > 0 || t.snare > 0 || t.sideT > 0 || t.safeT > 0 || f.dodged === t || t.combo || dist > f.reach * 1.4 + HERO_CHASE)) return false;
+  if (mine && (t.stun > 0 || t.snare > 0 || t.combo || dist > f.reach * 1.4 + HERO_CHASE)) return false;
   f.asked = true;
   const s = swipeOf(B, f, t), M = B.moment = { mine, d: t, blows: [{ f, from: s.from, pts: s.pts }], dur: mine ? momentTime(f, t) : MOMENT_OWN, left: 0, said: mine ? null : foeDome(f, t, s), shut: 0, age: 0 };
   M.left = M.dur;
@@ -930,24 +783,17 @@ function askMoment(B, f, t, dist) {
   return true;
 }
 // The moment goes by, in seconds by the clock on the wall. While it lasts (true) nobody moves. Over, each blow in it
-// is one the dome met or is not (f.domed, and how much of a dome: f.domeK), or one he stepped clear of, and goes on.
+// is one the dome met or is not (f.domed, and how much of a dome: f.domeK), and goes on.
 function stepMoment(B, dt) {
   const M = B.moment; M.age += dt;
   const held = !out(M.d) && M.blows.some(b => !out(b.f)) && B.hands && (M.mine ? B.me === M.d : B.me === M.blows[0].f);
   if (held) { if (M.said && M.mine) { M.shut -= dt; if (M.shut > 0) return true; } else { M.left -= dt; if (M.left > 0) return true; } }
-  for (const b of M.blows) { if (!held) continue; if (M.said && M.said.step) b.f.dodged = M.d; else if (domeMeets(M.said, b.from)) { b.f.domed = M.d; b.f.domeK = M.said.k; b.met = true; } }
+  for (const b of M.blows) if (held && domeMeets(M.said, b.from)) { b.f.domed = M.d; b.f.domeK = M.said.k; b.met = true; }
   B.moment = null; B.momentWas = M;
   return false;
 }
-// A feint: a false start that costs little, and leaves a man who believes it open to the true blow. The better the
-// other man's skill, the likelier he is to read it for what it is.
-function feintAt(B, f, t) {
-  f.feinted = true; f.cd = f.atkTime * 0.3; f.atkAnim = 0.6; f.feintT = f.feint0 = f.cd;
-  if (Math.random() < clamp(0.25 + t.g.stats.skl * 0.022, 0, 0.8)) fxText(B, t, 'reads it', '#cfc6b4');
-  else { t.open = FEINT_OPEN + f.atkTime * GATHER; fxText(B, f, 'feint', '#e8d7a0'); }
-}
-// The blow he was in the middle of making is given up: for his answer, or for a step aside.
-function giveUp(B, f) { if (f.state !== 'windup') return; f.state = 'ready'; f.move = null; f.cd = 0; f.heft = 0; f.swingN = ((f.swingN | 0) + 1) & 1; f.broke = (f.broke || 0) + 1; B.inp.hitT = 0; f.snapT = 0.1; }
+// The blow he was in the middle of making is given up for his answer.
+function giveUp(B, f) { if (f.state !== 'windup') return; f.state = 'ready'; f.move = null; f.cd = 0; f.swingN = ((f.swingN | 0) + 1) & 1; B.inp.hitT = 0; f.snapT = 0.1; }
 // His answer: the right button held and the mouse flicked that way (in degrees, as ways are counted: main.js).
 function handWard(B, way) {
   const M = B.moment, f = B.me; way = wayOf(way);
@@ -1025,18 +871,8 @@ function sendBlow(f, k, atMe) { f.aimK = k || null; if (k === 'low') f.swingK = 
 // player fights as, what the way the mouse was drawn comes to for a man facing as he faces; for another, the blow he
 // was sent to make, turned as he turned it.
 function aimOf(B, f) { if (f !== B.me) return f.aimK ? wayOf(AIM_TURN[f.aimK] + (f.bend || 0)) : null; const w = B.inp.aim; return w == null ? null : f.facing > 0 ? (360 - w) % 360 : (w + 180) % 360; }
-// A shove, with his shield or his shoulder (E, or the strike button from behind his guard). It hurts nobody. The man
-// within SHOVE_REACH of him is thrown back SHOVE_KB, more by SHOVE_STR for each point of Strength he has over him and
-// by SHOVE_SHIELD if he carries a shield, between SHOVE_MIN and SHOVE_MAX (a beast only SHOVE_BEAST of that): onto
-// the wall, if the wall is near. The man is off his balance for SHOVE_OPEN seconds, as after a feint he believed.
-// His own arm is SHOVE_ARM of his time making ready again, and it is SHOVE_REST seconds before he has another shove in him.
-const SHOVE_REACH = 17, SHOVE_KB = 55, SHOVE_STR = 2, SHOVE_SHIELD = 10, SHOVE_MIN = 30, SHOVE_MAX = 90, SHOVE_BEAST = 0.4, SHOVE_OPEN = 0.8, SHOVE_STUN = 0.2, SHOVE_ARM = 0.3, SHOVE_REST = 4, SHOVE_KEEP = 0.5;
-// A step aside takes him clear of a blow that is no more than STEP_AHEAD seconds from landing. Taken sooner than
-// that it is only as good as the STEP_SAFE seconds it lasts and the ground it covers.
-const STEP_AHEAD = 0.2;
 // Whom the player may fight as: a man of his own who is still on his feet.
 const myMen = B => B.fighters.filter(f => f.team === 0 && !f.g.beast && !out(f));
-const stepRest = f => Math.max(STEP_LEAST, STEP_REST - f.g.stats.agi * STEP_AGI) * (f.hamstrung ? 1.5 : 1);
 // He may change his mind about which man he is while the fight is young (SWAP_TIME seconds) and the man he has is
 // untouched: has struck at nobody, and has not been hurt.
 const SWAP_TIME = 10;
@@ -1044,10 +880,10 @@ const maySwap = B => !!(B.hands && B.me && !B.over && !B.take && B.intro <= 0 &&
 // The player's hands go to this man (or, given nobody, to no one).
 function fightAs(B, f) {
   const was = B.me, I = B.inp;
-  if (was && was !== f) { was.sideT = 0; was.safeT = 0; was.lock = null; was.retarget = 0; }
-  I.hitT = I.sideT = I.shoveT = I.castT = 0; I.cast = -1; I.aim = null; I.aimMove = false; I.aimDone = false; I.path = null; I.rose = null;
+  if (was && was !== f) { was.lock = null; was.retarget = 0; }
+  I.hitT = I.castT = 0; I.cast = -1; I.aim = null; I.aimMove = false; I.aimDone = false; I.path = null; I.rose = null;
   if (!f || f.team !== 0 || f.g.beast || out(f)) { B.me = null; return false; }
-  if (was !== f) { f.sideT = 0; f.safeT = 0; f.sideCd = 0; f.lock = null; }
+  if (was !== f) f.lock = null;
   B.me = f; B.meWas = f; B.take = null;
   return true;
 }
@@ -1058,17 +894,13 @@ function setHands(B, on) {
   return B.hands;
 }
 // What his hands are doing, as main.js hears of it: a key or a button going down, coming up, and which way he is sent.
-//   strike, step, shove: as they say (strike is held; a step or a shove is one press)     cast: his ability number n
+//   strike: as it says, and held     cast: his ability number n
 // While an ability is coming at him and the fight is holding for his answer, strike, step and guard (the right
-// button, which is nothing else to him) are his answer to it. While a blow is held over him (the moment), a step is
-// his answer to that, if he has one in him; his other answer is handWard.
+// button, which is nothing else to him) are his answer to it. While a blow is held over him (the moment), his answer is handWard.
 function handDown(B, k, n) {
-  const I = B.inp, w = B.answer, M = B.moment;
+  const I = B.inp, w = B.answer;
   if (w && w.t === B.me) { if (w.left < w.dur - ANSWER_GRACE) { const a = k === 'strike' ? 'first' : k === 'guard' ? 'brace' : k === 'step' ? 'slip' : null; if (a) w.said = a; } }
-  else if (M && M.mine && k === 'step') { const f = B.me; if (!M.said && f.sideCd <= 0 && f.snare <= 0) { M.said = { step: true }; giveUp(B, f); I.sideT = KEY_HOLD; I.sideB = PRESS_KEEP; } }
-  else if (k === 'shove') I.shoveT = SHOVE_KEEP;
-  else if (k === 'strike') { I.hitT = KEY_HOLD; I.hitB = PRESS_KEEP; }
-  else if (k === 'step') { I.sideT = KEY_HOLD; I.sideB = PRESS_KEEP; }
+  else if (k === 'strike') I.hitT = KEY_HOLD;
   else if (k === 'cast') { I.cast = n | 0; I.castT = CAST_HOLD; }
   if (k === 'strike') { I.strike = true; I.aim = null; I.aimMove = false; I.aimDone = false; I.path = null; }      // (a new press: nothing has been drawn yet)
 }
@@ -1121,15 +953,8 @@ function holdCharge(B) {
 // One moment of him. (What every man does unasked has been done already: he bleeds, his charge builds, his plan turns him.)
 function handAct(B, f, dt) {
   const I = B.inp;
-  if (f.sideCd > 0 && f.sideCd <= dt) snd(B, 'stepback', 1, f);      // (his step aside is back, and is heard to be)
-  f.sideCd = Math.max(0, f.sideCd - dt); f.safeT = Math.max(0, f.safeT - dt); f.holdT = Math.max(0, (f.holdT || 0) - dt);
-  f.shoveCd = Math.max(0, (f.shoveCd || 0) - dt); I.shoveT = Math.max(0, I.shoveT - dt);
-  // (what he was asked for while he could not do it waits for him: PRESS_KEEP)
-  { const busy = f.stun > 0 || !!f.combo || f.sideT > 0 || f.state === 'windup';
-    I.hitB = Math.max(0, (I.hitB || 0) - dt); I.sideB = Math.max(0, (I.sideB || 0) - dt); f.snapT = Math.max(0, (f.snapT || 0) - dt);
-    I.hitT = I.hitB > 0 ? (busy || f.cd > 0 ? I.hitT : Math.max(0, I.hitT - dt)) : 0;
-    I.sideT = I.sideB > 0 ? (busy ? I.sideT : Math.max(0, I.sideT - dt)) : 0;
-    I.castT = Math.max(0, I.castT - dt); }
+  f.holdT = Math.max(0, (f.holdT || 0) - dt); f.snapT = Math.max(0, (f.snapT || 0) - dt);
+  I.hitT = Math.max(0, I.hitT - dt); I.castT = Math.max(0, I.castT - dt);
   if (f.lock && out(f.lock)) f.lock = null;
   if (f.lock) f.target = f.lock;
   else if (!f.target || out(f.target) || f.retarget <= 0) {      // nobody named: the nearest, and he does not change his mind for a pace or two
@@ -1144,29 +969,17 @@ function handAct(B, f, dt) {
   const t = f.target;
   let dx = f.facing, dy = 0, dist = 1e9, ux = f.facing, uy = 0;
   if (t) { dx = t.x - f.x; dy = t.y - f.y; dist = Math.hypot(dx, dy) || 0.01; ux = dx / dist; uy = dy / dist; f.facing = dx >= 0 ? 1 : -1; }
-  if (f.stun > 0) { f.stun -= dt; f.combo = null; f.sideT = 0; gatherOn(f, dt); return; }
+  if (f.stun > 0) { f.stun -= dt; f.combo = null; gatherOn(f, dt); return; }
   if (f.combo) { comboStep(B, f, dt); return; }
-  if (f.sideT > 0) {                          // in the middle of a step aside: he goes, and nothing else
-    f.sideT -= dt;
-    const sp = f.speed * STEP_PACE * (f.hamstrung ? HAMSTRUNG_PACE : 1);
-    f.x += f.sideX * sp * dt; f.y += f.sideY * sp * dt * 0.8; f.walk += dt * 14; f.moving = true;
+  if (f.state === 'windup') {                 // a blow begun is gone through with, where he stands
+    f.t -= dt;
+    if (f.move === 'strike') { const k = aimKind(aimOf(B, f)); f.swingK = k ? AIM_SWING[k][f.g.cls] || null : null; }      // (he is seen making the blow he has been sent to make)
+    // (made, and the mouse still on its way to say which blow: it waits for it, longer while the button is down. Not a blow that has had its moment: that one goes at once.)
+    const wait = f.t <= 0 && f.move === 'strike' && !f.asked && I.aim == null && I.aimMove && f.aimHeld < (I.strike ? f.atkTime * AIM_HOLD : AIM_WAIT);
+    if (wait) { f.t = 0; f.aimHeld += dt; }
+    if (f.t <= 0 && !wait) { if (!t) { f.state = 'ready'; f.move = null; } else if (!askMoment(B, f, t, dist)) performMove(B, f, t, dx, dy, dist); }      // (made: and held a moment for the other man's answer, if he has one to give)
+    else { const ml = Math.hypot(I.mx, I.my); if (ml > 0.01) walkBy(f, I.mx / ml, I.my / ml, WIND_FEET * Math.min(1, ml), dt); }      // (he may still shift his feet under it)
     return;
-  }
-  if (f.state === 'windup') {                 // a blow begun is gone through with, where he stands: unless he breaks it off while he is still gathering it
-    if (!(f.move === 'strike' && (f.t > f.t0 * BREAK_OFF || f.heft > 0) && I.sideT > 0 && f.sideCd <= 0 && f.snare <= 0)) {
-      f.t -= dt;
-      if (f.move === 'strike') { const k = aimKind(aimOf(B, f)); f.swingK = k ? AIM_SWING[k][f.g.cls] || null : null; }      // (he is seen making the blow he has been sent to make)
-      // (made, and the button still down: he gathers it into a heavy blow. Not a blow that has had its moment: that one goes at once.)
-      const more = f.t <= 0 && f.move === 'strike' && I.strike && !!t && f.heft < 1 && !f.asked;
-      if (more) { f.t = 0; f.heft = Math.min(1, f.heft + dt / (f.atkTime * HEAVY_TIME)); if (f.heft >= 1) snd(B, 'draw', 1.2, f); }
-      // (made, the button up, and the mouse still on its way to say which blow: it waits a moment for it)
-      const wait = f.t <= 0 && !more && f.move === 'strike' && !I.strike && I.aim == null && I.aimMove && f.aimHeld < AIM_WAIT;
-      if (wait) { f.t = 0; f.aimHeld += dt; }
-      if (f.t <= 0 && !(more && f.heft < 1) && !wait) { if (!t) { f.state = 'ready'; f.move = null; f.heft = 0; } else if (!askMoment(B, f, t, dist)) performMove(B, f, t, dx, dy, dist); }      // (made: and held a moment for the other man's answer, if he has one to give)
-      else { const ml = Math.hypot(I.mx, I.my); if (ml > 0.01) walkBy(f, I.mx / ml, I.my / ml, WIND_FEET * Math.min(1, ml), dt); }      // (he may still shift his feet under it)
-      return;
-    }
-    giveUp(B, f);      // (and the blow he did not strike is the one he strikes next)
   }
   // an ability: when the word is given, and his charge is full. Until then he holds it.
   if (I.castT > 0 && f.charge >= 100) {
@@ -1175,31 +988,13 @@ function handAct(B, f, dt) {
     if (ab) { if (t) f.castAt = t; castAbility(B, f, ab); return; }
   }
   if (B.askAb && f.charge >= 100 && !(f.holdT > 0) && f.abl.length && !B.answer) { B.pick = f; return; }      // his charge is full: the fight stops, and he is asked which
-  // a step aside, the way he is going; or, standing still, back from his man
-  if (I.sideT > 0 && f.sideCd <= 0 && f.snare <= 0) {
-    let sx = I.mx, sy = I.my;
-    if (!sx && !sy) { sx = -ux; sy = -uy; }
-    const sl = Math.hypot(sx, sy) || 1;
-    I.sideT = 0; f.snapT = 0.1;
-    f.sideX = sx / sl; f.sideY = sy / sl; f.sideT = STEP_TIME; f.safeT = STEP_SAFE; f.sideCd = stepRest(f); f.sideOf = f.sideCd;
-    for (const o of tolds(B)) if (o.t <= STEP_AHEAD) o.dodged = f;      // (and a blow that is nearly on him he is out of, though it land after his step is over; one stepped from too soon comes on after him)
-    f.pose = { k: 'step', t: STEP_TIME, dur: STEP_TIME, fx: 0, fy: 0, gx: -f.sideX, gy: -f.sideY * 0.8 };
-    fxDust(B, f.x, f.y, 4); snd(B, 'hop', 1, f);
-    return;
-  }
-  if (I.shoveT > 0 && f.shoveCd <= 0 && f.snare <= 0) { I.shoveT = 0; shove(B, f, t, dist); return; }
   if (f.cd <= 0 && (I.strike || I.hitT > 0)) {
-    if (t && dist <= f.reach * 1.2 && !f.feinted && t.open <= 0 && Math.random() < f.feintP) {
-      // (his feints are his own, as any man's are: a false start, and the true blow after it while the key is still down)
-      feintAt(B, f, t); I.hitT = Math.max(I.hitT, f.cd + 0.1);
-    } else {
-      f.feinted = false; I.hitT = 0; f.swings = (f.swings || 0) + 1;
-      startMove(f, 'strike', f.atkTime * HERO_WIND, gathered(f, dt) * HERO_WIND / WIND_UP);
-      // (seen and heard at once: a short step in behind it, where there is room for one, and the air of it)
-      f.snapT = 0.1; snd(B, 'draw', 1, f); fxDust(B, f.x - f.facing * 2, f.y, 2);
-      if (t && dist > f.reach * 0.7) { f.kx += f.facing * LUNGE; f.thrown = null; }
-      return;
-    }
+    I.hitT = 0; f.swings = (f.swings || 0) + 1;
+    startMove(f, 'strike', f.atkTime * HERO_WIND, gathered(f, dt) * HERO_WIND / WIND_UP);
+    // (seen and heard at once: a short step in behind it, where there is room for one, and the air of it)
+    f.snapT = 0.1; snd(B, 'draw', 1, f); fxDust(B, f.x - f.facing * 2, f.y, 2);
+    if (t && dist > f.reach * 0.7) { f.kx += f.facing * LUNGE; f.thrown = null; }
+    return;
   }
   const ml = Math.hypot(I.mx, I.my);
   if (ml > 0.01) {
@@ -1208,30 +1003,11 @@ function handAct(B, f, dt) {
   }
 }
 
-// He shoves the man he faces (SHOVE_REACH and the figures with it, above). Out of reach of him, he shoves at the air, and is half as long getting over it.
-function shove(B, f, t, dist) {
-  f.shoves = (f.shoves || 0) + 1; f.snapT = 0.1; f.cd = Math.max(f.cd, f.atkTime * SHOVE_ARM);
-  f.kx += f.facing * LUNGE; f.thrown = null; fxDust(B, f.x, f.y, 3);
-  if (!t || out(t) || dist > SHOVE_REACH) { f.shoveCd = f.shoveOf = SHOVE_REST / 2; fxText(B, f, 'shoves at the air', '#cfc6b4'); snd(B, 'miss', 1, f); return false; }
-  f.shoveCd = f.shoveOf = SHOVE_REST;
-  let kb = clamp(SHOVE_KB + (statOf(f, 'str') - statOf(t, 'str')) * SHOVE_STR + (f.c.shield ? SHOVE_SHIELD : 0), SHOVE_MIN, SHOVE_MAX);
-  if (t.g.beast) kb *= SHOVE_BEAST; else if (t.g.traits.includes('rooted')) kb *= 0.5;
-  t.kx = f.facing * kb; t.thrown = f; t.open = Math.max(t.open, SHOVE_OPEN); t.stun = Math.max(t.stun, SHOVE_STUN * (1 - t.stunRes));
-  t.hitT = HIT_TIME * 0.7; t.hitW = 0.35; t.hitD = f.facing === t.facing ? -1 : 1; f.shoved = (f.shoved || 0) + 1;
-  chargeUp(f, 3); B.exc += 0.02 * f.show; B.shake = Math.max(B.shake, 1);
-  fxText(B, t, 'shoved', '#ffe9a0'); snd(B, 'block', 1.1, t, f.c.shield);
-  vfx(B, { k: 'ward', x: t.x - f.facing * 4, y: t.y, dir: f.facing, size: 1.4, col: '#ffe9a0', dur: 0.4 });
-  fxScuff(B, t.x, t.y, f.facing, 7); fxDust(B, t.x - f.facing * 2, t.y, 3);
-  if (!f.shoveSaid) { f.shoveSaid = true; feed(B, `${f.g.name} shoves ${t.g.beast ? 'the ' + t.c.name.toLowerCase() : t.g.name} back`, f.team, 'note'); }
-  return true;
-}
-
 function performMove(B, f, t, dx, dy, dist) {
   f.move = null; f.beaten = false; f.thrownOff = 0;
-  const heft = f === B.me ? f.heft || 0 : 0, full = heft >= 1; f.heft = 0;
   const turn = aimOf(B, f), A = turn != null ? aimMix(turn) : null, aimK = A ? A.k : null;      // (and a blow sent a way: AIMS, and what lies between two of them)
   if (f === B.me) { f.swingK = aimK ? AIM_SWING[aimK][f.g.cls] || null : null; if (!B.inp.strike) { B.inp.aim = null; B.inp.aimMove = false; B.inp.aimDone = true; } }
-  if (A && (f === B.me || t === B.me)) { fxText(B, f, A.word, '#e8d7a0'); snd(B, 'blow', 1, f, aimK); }      // (said and heard as he makes it, whether or not it lands: his own blows, and those made at him)      // (a blow gathered by the player's hand: HEAVY_TIME)
+  if (A && (f === B.me || t === B.me)) { fxText(B, f, A.word, '#e8d7a0'); snd(B, 'blow', 1, f, aimK); }      // (said and heard as he makes it, whether or not it lands: his own blows, and those made at him)
   // (the man the player fights as cannot walk out of a blow that was begun within reach of him: it comes on after him.
   // And any man's blow follows its man a little way, since he has stood still for the whole making of it: STEP_IN.
   // A beast's does not.)
@@ -1240,22 +1016,18 @@ function performMove(B, f, t, dx, dy, dist) {
     f.x = clamp(f.x + dx / dist * go, B.field.x0, B.field.x1); f.y = clamp(f.y + dy / dist * go, B.field.y0, B.field.y1); dist -= go;
     fxDust(B, f.x, f.y, 2);
   }
-  // (and a blow he has stepped right away from is a blow stepped clear of, the same as one that passed him by)
-  if (!out(t) && (dist <= f.reach * 1.4 || (t === B.me && (t.safeT > 0 || f.dodged === t)))) {
+  if (!out(t) && dist <= f.reach * 1.4) {
     const dazes = !!A && !!A.daze && Math.random() < A.daze;
-    // (a blow gathered to the full goes past any shield: but not through the dome the man raised against it, which turns it as it does any blow)
-    const r = resolveAttack(B, f, t, heft > 0 || A ? { mult: (1 + (HEAVY_DMG - 1) * heft) * (A ? A.dmg : 1), kb: full ? HEAVY_KB : 0, unblockable: full && f.domed !== t, aim: A, stun: dazes ? DAZE : 0 } : null);
+    const r = resolveAttack(B, f, t, A ? { mult: A.dmg, aim: A, stun: dazes ? DAZE : 0 } : null);
     if (A) { (f.aims = f.aims || {})[aimK] = (f.aims[aimK] || 0) + 1; if (dazes && r === 'hit') { fxText(B, t, 'dazed', '#ffd24a'); snd(B, 'stun', 1, t); } }
-    if (full) { f.heavies = (f.heavies || 0) + 1; if (r === 'hit' || r === 'down') { fxText(B, f, 'heavy blow', '#ffd24a', 'strong'); vfx(B, { k: 'push', x: t.x, y: t.y, r: 36, s: 1.8, dur: 0.36 }); B.shake = Math.max(B.shake, 2.5); B.hitstop = Math.max(B.hitstop, 0.06); B.exc += 0.03 * f.show; } }
   }
   f.state = 'ready';
-  f.cd = f.atkTime * (f === B.me ? 1 - HERO_WIND + HEAVY_REST * heft : RECOVER) * (f.buff && f.buff.haste ? f.buff.haste : 1);
+  f.cd = f.atkTime * (f === B.me ? 1 - HERO_WIND : RECOVER) * (f.buff && f.buff.haste ? f.buff.haste : 1);
   if (f.slowBy) { f.cd = Math.max(0.05, f.cd - f.slowBy); f.slowBy = 0; }      // (what an overhead blow was longer in the making, it is shorter coming back)      // (the player's own man: quicker in the making, and so longer coming back)
   // Turned on a dome (the moment), his blow is thrown off it: he is that many times as long coming back from it
   // (turnOff), and is seen thrown back for the first of that.
   if (f.beaten) { const off = f.thrownOff || TURN_OFF; f.beaten = false; f.thrownOff = 0; f.cd *= off; f.beatT = f.beat0 = Math.min(f.cd, TURN_BACK + 0.5 * (off - TURN_OFF) / (TURN_MOST - TURN_OFF)); f.kx = -f.facing * (48 + 16 * (off - TURN_OFF) / (TURN_MOST - TURN_OFF)); f.thrown = null; fxText(B, f, 'thrown off', '#ffe9a0'); fxDust(B, f.x, f.y, 3); }
-  if (f.tactic === 'defensive') f.backT = 0.3;
-  f.atkAnim = 1; f.slash = 0.12; f.atkAge = 0; f.atkRec = clamp(f.atkTime * 0.25, 0.15, 0.3); f.dodged = null;      // (atkRec: how long he is seen coming back from it: not the whole of a long recovery, or he would stand in his blow)
+  f.atkAnim = 1; f.slash = 0.12; f.atkAge = 0; f.atkRec = clamp(f.atkTime * 0.25, 0.15, 0.3);      // (atkRec: how long he is seen coming back from it: not the whole of a long recovery, or he would stand in his blow)
   if (!f.g.beast) {
     const sv = (f === B.me && aimK && AIM_VFX[aimK]) || ((f.swingK && SWING[f.swingK]) || swingOf(f.g.cls, f.swingN)).vfx;      // (what is seen of it in the air goes with the blow it was: SWING)
     if (sv.jab) vfx(B, { k: 'jab', x: f.x, y: f.y, dir: f.facing, len: sv.len || f.reach, up: sv.up, slope: sv.slope, x0: sv.x0, dur: 0.14 });
@@ -1266,7 +1038,7 @@ function performMove(B, f, t, dx, dy, dist) {
 function updateFighter(B, f, dt) {
   if (f.pose && ((f.pose.t -= dt) <= 0 || out(f))) f.pose = null;
   f.flash = Math.max(0, f.flash - dt); f.hitT = Math.max(0, f.hitT - dt); f.slipT = Math.max(0, f.slipT - dt); f.beatT = Math.max(0, f.beatT - dt);
-  f.atkAnim = Math.max(0, f.atkAnim - dt * 4); f.atkAge = Math.min(9, f.atkAge + dt); f.feintT = Math.max(0, f.feintT - dt);
+  f.atkAnim = Math.max(0, f.atkAnim - dt * 4); f.atkAge = Math.min(9, f.atkAge + dt);
   f.slash = Math.max(0, f.slash - dt);
   f.guard = Math.max(0, f.guard - dt);
   f.open = Math.max(0, f.open - dt); f.flourish = Math.max(0, f.flourish - dt);
@@ -1291,14 +1063,12 @@ function fighterAct(B, f, dt) {
     if (f.bleedT <= 0) f.bleed = 0;
     if (f.hp <= 0) { knockDown(B, f, f.bleedBy, `${f.g.name} collapses from loss of blood`); return; }
   }
-  if (f.planned) planStep(B, f);
   chargeUp(f, 3.2 * dt);                               // the charge builds by itself, slowly
   if (f.buff && (f.buff.t -= dt) <= 0) f.buff = null;
   f.weakT = Math.max(0, f.weakT - dt);
   f.snare = Math.max(0, f.snare - dt); f.reel = Math.max(0, f.reel - dt);
   f.cd -= dt; f.retarget -= dt;
 
-  if (B.marked && out(B.marked)) B.marked = null;
   if (f === B.me) return handAct(B, f, dt);       // the player's own hands are on this one
   if (!f.target || out(f.target) || f.retarget <= 0) {
     // nearest first, but a man weighs more than distance: the one he hates, the one already hurt or
@@ -1310,12 +1080,10 @@ function fighterAct(B, f, dt) {
       if (!f.g.beast) {
         if (o === f.target) dd -= 6;
         if (o === f.hate) dd -= 30;
-        if (f.team === 0 && o === B.marked) dd -= 45;      // the man the lanista has set the whole side on
-        if (f.planned || f.prey) dd -= planLean(B, f, o);
-        if (o.hp < o.maxHp * 0.35) dd -= f.tactic === 'aggressive' || f.g.traits.includes('bloodthirsty') ? 22 : 9;
+        if (o.hp < o.maxHp * 0.35) dd -= f.g.traits.includes('bloodthirsty') ? 22 : 9;
         if (o.snare > 0 || o.stun > 0.3) dd -= 8;
         const m = o.target;
-        if (m && m !== f && m.team === f.team && !out(m) && m.hp < m.maxHp * 0.4) { dd -= f.tactic === 'defensive' ? 26 : 14; c = m; }
+        if (m && m !== f && m.team === f.team && !out(m) && m.hp < m.maxHp * 0.4) { dd -= 14; c = m; }
       }
       if (dd < bd) { bd = dd; best = o; cover = c; }
     }
@@ -1348,24 +1116,15 @@ function fighterAct(B, f, dt) {
     walkBy(f, ux, uy, 1, dt);
   } else if (f.cd <= 0) {
     f.flankT = 0;
-    if (!f.feinted && t.open <= 0 && Math.random() < f.feintP) {
-      feintAt(B, f, t);
-    } else {
-      f.feinted = false;
-      startMove(f, 'strike', f.atkTime * WIND_UP, t === B.me ? 0 : gathered(f, dt));
-      sendBlow(f, meansIt(f, t === B.me), t === B.me);      // (he has gathered for as long as he has stood ready: but the man the player fights as is given the whole of it to read)
-    }
+    startMove(f, 'strike', f.atkTime * WIND_UP, t === B.me ? 0 : gathered(f, dt));
+    sendBlow(f, meansIt(f, t === B.me), t === B.me);      // (he has gathered for as long as he has stood ready: but the man the player fights as is given the whole of it to read)
   } else if (!f.g.beast && backToWall(B, f, t)) {
     // pinned: he works his way out along the wall, towards whichever end of it has more room, and off it as he goes
     const w = wallSide(B, f), dir = f.wallDir || (f.wallDir = f.y < (B.field.y0 + B.field.y1) / 2 ? 1 : -1);
     if ((dir > 0 && f.y > B.field.y1 - 3) || (dir < 0 && f.y < B.field.y0 + 3)) f.wallDir = -dir;
     walkBy(f, -w * 0.35, f.wallDir, WALL_OUT, dt);
   } else if (f.c.net && dist < f.reach * 0.7 && t.snare <= 0) walkBy(f, -ux, -uy, 0.45, dt);
-  else if (f.tactic === 'aggressive' && !f.g.beast) { if (dist > f.reach * 0.65) walkBy(f, ux, uy, 0.3, dt); }       // he crowds his man
-  else if ((f.backT > 0 || (f.g.traits.includes('nervous') && f.hp < f.maxHp * 0.3)) && !f.g.beast) {              // he steps out after striking
-    f.backT -= dt;
-    if (dist < f.reach * 0.95) walkBy(f, -ux, -uy, 0.4, dt);
-  }
+  else if (f.g.traits.includes('nervous') && f.hp < f.maxHp * 0.3 && !f.g.beast) { if (dist < f.reach * 0.95) walkBy(f, -ux, -uy, 0.4, dt); }      // he keeps out of it
   else walkBy(f, -uy * f.circle, ux * f.circle, 0.3, dt);
   if (f.wallDir && !wallSide(B, f)) f.wallDir = 0;
 }
@@ -1473,7 +1232,6 @@ function stepBattle(B, dt) {
   stepFx(B, held || B.moment ? dt * ANSWER_SLOW : dt);
   if (B.over) { stepOutro(B, dt); return; }
   if (B.intro > 0) { stepIntro(B, dt); return; }
-  if (B.planning) return;                     // the men are on the sand, and the player is giving them their plans (main.js)
   if (B.pick) { if (!B.hands || B.pick !== B.me || out(B.pick) || B.pick.charge < 100) B.pick = null; else return; }      // stopped: his man's charge is full, and he is choosing an ability
   // The player's own man. If he is out of it and others of his are still up, the hands go to the next: at once
   // where there is only one, and otherwise the fight waits to be told which (B.take: main.js asks, and calls fightAs).
@@ -1633,7 +1391,6 @@ function poseOf(f) {
   } else if (p.k === 'surge') P.lift = 1.5 * S(u * PI);                     // up onto his toes
   else if (p.k === 'throw') P.ox += d * 2 * Math.pow(1 - u, 1.8);           // his weight after his arm
   else if (p.k === 'hop') P.lift = S(u * PI) * 9;                           // a skip out of reach
-  else if (p.k === 'step') { P.lift = S(u * PI) * 2.2; P.ghosts = 2; P.gx = p.gx; P.gy = p.gy; P.gs = 6; P.ga = 1 - u * 0.6; }      // a step aside (handAct): low and quick, and this one does move him, so only where he was is drawn behind him
   return P;
 }
 function drawFighter(ctx, f, o) {
@@ -1933,14 +1690,14 @@ const ABIL_AIR = { px: 1, lean: 2, ffx: 2, ffy: 3, bfx: -2.5, bfy: 2.5 }, ABIL_L
 const ABIL_SPIN = { py: 1, lean: 0, ffx: 1, bfx: -1, a1: 0, r1: 4.6, a2: 0, r2: 5, av: 0, b1: 170, b2: 175, bv: 180, sx: -3, sy: 0 };
 const ABIL_SURGE = { lean: -1.2, hy: -1, ht: -0.5, ffx: 1, bfx: -1, a1: -35, r1: 4.6, a2: -70, r2: 4.6, av: -80, b1: -30, b2: -60, bv: -100, sx: 1, sy: -2 };
 const ABIL_THROW = { px: 3.5, py: 1.8, lean: 3.5, hx: 1, ffx: 5, ffy: 0, bfx: -1.5, bfy: 0, a1: 140, a2: 60, av: 10, b1: -10, q1: 4, b2: -5, q2: 4, bv: 0, sx: 4, sy: -1 };
-const ABIL_HOP = { lean: -1.2, ffx: 1, ffy: 2, bfx: -2, bfy: 3 }, ABIL_STEP = { py: 2, ffx: 2.5, bfx: -3, bfy: 1.2 };
+const ABIL_HOP = { lean: -1.2, ffx: 1, ffy: 2, bfx: -2, bfy: 3 };
 
 // The pose a man's flags ask for.
 // o: what spriteRects is given. Of it this reads g, clock, hurt; moving and walk (or, from a fight, ph the turn of his
 // stride, amp its length, beta how much of it each foot is on the ground, back if he is going backward); engaged
 // (standing to a man); guarding (his guard thrust up under his dome: the moment) and guard (a blow just met); windup, windP and swing (which of
 // his two blows); atkU (how far he has come back from a blow, nothing to one) or, from whoever does not keep that,
-// atkAnim (one at the blow, falling to nothing); feint; gath (how much of his next blow he has gathered, standing
+// atkAnim (one at the blow, falling to nothing); gath (how much of his next blow he has gathered, standing
 // ready: nothing to one); abil ({ k, u, dur, n, dir }); recoil; hit, hitD (less than
 // nothing: struck from behind) and hitW (how heavy); slip and duck; dazed; snare; cheer; yielded, falling and fallP.
 function sprPose(o) {
@@ -1999,7 +1756,6 @@ function sprPose(o) {
     const u = o.atkU !== undefined ? o.atkU : 1 - (o.atkAnim || 0);
     if (u < 1) poseMix(p, u < 0.16 ? poseLerp(sw.hit, sw.fol, 1 - (1 - u / 0.16) * (1 - u / 0.16)) : sw.fol, u < 0.22 ? 1 : Math.pow(1 - (u - 0.22) / 0.78, 1.7), o.moving ? clamp(1 - (u - 0.08) / 0.2, 0, 1) : undefined);
     if (o.beat > 0) { const w = o.beat > 0.7 ? poseEase((1 - o.beat) / 0.3 * 0.6 + 0.4) : poseEase(o.beat / 0.7); poseMix(p, BEAT_BODY, w); poseMix(p, long ? BEAT_LONG : BEAT_SHORT, w); if (o.beat > 0.6) p.ffy += (o.beat - 0.6) / 0.4 * 2.2; }      // beaten off a guard: thrown back at once, and a while gathering himself
-    if (o.feint > 0) poseMix(p, poseLerp(sw.ant, sw.hit, 0.3), Math.pow(S(PI * clamp(o.feint, 0, 1)), 0.8) * 0.7);      // a false start: begun, and taken back
     // Ready and waiting, he has gathered already (gathered): his next blow is seen drawn back before it is begun, as far
     // as it will be when he begins it. His feet are his own while he comes on.
     if (o.gath > 0 && !o.guarding && !(gd > 0)) poseMix(p, swingOf(cls, (o.swing | 0) + 1).ant, poseEase(o.gath * GATHER / WIND_UP / 0.5), o.moving ? 0.35 : 1);
@@ -2028,7 +1784,6 @@ function sprPose(o) {
     } else if (k === 'surge') poseMix(p, ABIL_SURGE, S(u * PI));                                // draws himself up
     else if (k === 'throw') poseMix(p, ABIL_THROW, Math.pow(1 - u, 1.8));                       // the whole arm forward and his weight after it; then back onto his heels
     else if (k === 'hop') { poseMix(p, ABIL_HOP, S(u * PI)); if (u > 0.8) p.py += 2 * S((u - 0.8) / 0.2 * PI); }      // a skip out of reach, and he lands on bent knees
-    else if (k === 'step') { const a = Math.pow(S(u * PI), 0.6); poseMix(p, ABIL_STEP, a); p.lean += 2.2 * (ab.dir || 0) * a; }      // a step aside: low and quick
   }
   // ---- what is done to him ----
   const rc = upright ? o.recoil || 0 : 0;      // thrown back he rocks back and braces; carried forward he goes with it
@@ -3335,7 +3090,7 @@ function drawFatal(ctx, B, T) {
 function drawInspect(ctx, B, who, T) {
   const g = who.g, w = 122, col = B.col[who.team], colD = B.colD[who.team], gone = out(who);
   const V = B.view || { z: 1, ox: 0, oy: 0 }, sx = f => f.x * Z * V.z + V.ox / SCALE, sy = f => f.y * Z * V.z + V.oy / SCALE;
-  const fx = sx(who), fy = sy(who), tg = gone ? null : B.planning ? (who.team === 0 && !g.beast ? planFoe(B, who) : null) : who.target && !out(who.target) ? who.target : null;
+  const fx = sx(who), fy = sy(who), tg = gone ? null : who.target && !out(who.target) ? who.target : null;
   ctx.save(); ctx.textBaseline = 'alphabetic';
   // on the sand: a ring under him, and a line to his man
   ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 0.6; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 6);
@@ -3430,7 +3185,7 @@ function drawInspect(ctx, B, who, T) {
   if (tg || gone) {
     rule(); ctx.textAlign = 'left'; ctx.font = 'bold 4px Consolas, monospace';
     ctx.fillStyle = gone ? '#e2897c' : B.col[tg.team] === col ? '#f2e6cc' : (tg.team ? '#bcd6ff' : '#ffd9d2');
-    ctx.fillText(gone ? (who.fate === 'dead' ? 'SLAIN' : who.yielded ? 'HAS YIELDED' : 'IS DOWN') : `FIGHTING ${(tg.g.beast ? 'THE ' + tg.c.name : tg.g.name).toUpperCase()}${TACTICS[who.tactic] && who.tactic !== 'balanced' ? '   ' + TACTICS[who.tactic].name.toUpperCase() : ''}`, cx + 5, y + 5.2);
+    ctx.fillText(gone ? (who.fate === 'dead' ? 'SLAIN' : who.yielded ? 'HAS YIELDED' : 'IS DOWN') : `FIGHTING ${(tg.g.beast ? 'THE ' + tg.c.name : tg.g.name).toUpperCase()}`, cx + 5, y + 5.2);
   }
   ctx.restore(); ctx.textAlign = 'center';
 }
@@ -4013,7 +3768,7 @@ function hudWords(ctx, B, fixed, dt, shx, shy) {
 
 // An ability is coming at the player's own man, and the moment is held for him (B.answer: castAbility, in abilities.js).
 // What is coming and about what it would cost him; the three things he may do about it, each on the key that does
-// it in the ordinary way of the fight (his guard braces, his step aside slips it, his blow strikes first), with its
+// it in the ordinary way of the fight (his guard braces, Space slips it, his blow strikes first), with its
 // price in charge, or why he cannot; and how much of the moment is left. HAND_KEYS: what those keys are called (main.js has the keys themselves).
 const HAND_KEYS = { strike: 'CLICK', guard: 'R-CLICK', step: 'SPACE' }, ANSWER_KEY = { brace: 'guard', slip: 'step', first: 'strike' };
 function drawAnswer(ctx, B, w, T) {
@@ -5468,14 +5223,10 @@ function drawBattle(ctx, B) {
   // move for it: a man with his hands in the fight needs to know where he is.)
   const answering = B.answer && B.answer.t === B.me && !out(B.answer.t) && !out(B.answer.f) ? B.answer : null, finish = B.over && B.finish && B.outro < 0.55;
   let want = finish ? 1.5 : 1, slow = false;
-  const focus = finish ? B.finish : null, kz = B.kill, near = B.intro <= 0 && !B.over && !B.planning ? B.moment || B.momentWas : null;
+  const focus = finish ? B.finish : null, kz = B.kill, near = B.intro <= 0 && !B.over ? B.moment || B.momentWas : null;
   if (kz) { want = 1.7; cam.tx = (kz.by ? (kz.f.x + kz.by.x) / 2 : kz.f.x) * 2; cam.ty = (kz.by ? (kz.f.y + kz.by.y) / 2 : kz.f.y) * 2 - 16; cam.lv = 1; }      // the slain and the slayer, close, the moment before
   else if (focus) { cam.tx = focus.x * 2; cam.ty = focus.y * 2 - 16; cam.lv = 1; }
   else if (near) { const a = near.blows[0].f, d = near.d; want = near.mine ? MOMENT_ZOOM : Math.max(cam.lv, MOMENT_ZOOM_OWN); cam.tx = a.x + d.x; cam.ty = a.y + d.y - 16; }      // a blow held for its answer (the moment): the two men, close
-  else if (B.planning && B.intro <= 0 && !B.over) {      // the plan is being made: the whole sand, stood back, and lifted until the nearest man stands clear of the choices
-    let y1 = 0; for (const f of B.fighters) if (!out(f)) y1 = Math.max(y1, f.y * 2);
-    cam.lv = 1; cam.tx = 214; cam.ty = y1 - ((720 - (B.under || 0)) / 2 - 18) / FINE;
-  }
   else if (B.intro <= 0 && !B.over) {
     const live = B.fighters.filter(f => !out(f));
     if (live.length) {
@@ -5496,7 +5247,7 @@ function drawBattle(ctx, B) {
   // of the picture. The view is lifted by as much of the picture as they cover, so that every man stands clear above
   // them, even one at the near edge of the sand; and it comes down again as they are put away.
   let under = 0;
-  if ((B.take || (B.planning && B.intro <= 0 && !B.over)) && typeof document !== 'undefined') { const pk = document.getElementById('arenaPick'), cr = ctx.canvas.getBoundingClientRect(); if (pk && !pk.hidden && cr.height) under = clamp((cr.bottom - pk.getBoundingClientRect().top) / cr.height, 0, 0.6) * CH; }
+  if (B.take && typeof document !== 'undefined') { const pk = document.getElementById('arenaPick'), cr = ctx.canvas.getBoundingClientRect(); if (pk && !pk.hidden && cr.height) under = clamp((cr.bottom - pk.getBoundingClientRect().top) / cr.height, 0, 0.6) * CH; }
   B.under = (B.under || 0) + (under - (B.under || 0)) * (1 - Math.pow(0.002, cdt)); if (B.under < 0.5 && !under) B.under = 0;
   const uu = B.under;
   const cox = cz === 1 ? 0 : clamp(CW / 2 - cam.x * FINE * cz, CW - 428 * FINE * cz, 0), coy = cz === 1 && !uu ? 0 : clamp((CH - uu) / 2 - cam.y * FINE * cz, CH - 240 * FINE * cz - uu, 0);
@@ -5621,23 +5372,13 @@ function drawBattle(ctx, B) {
   };
   const flat = f => f.down && f.fallT <= 0;
   drawVfx(ctx, B, true);
-  // The man the player is fighting as stands in a ring of gold: dark where he has no step aside in him yet, and
-  // filling round as it comes back. A heavy blow being gathered closes a white
-  // arc outside it; and while he has no shove in him, a short dark arc under him fills as that comes back.
+  // The man the player is fighting as stands in a ring of gold.
   const me = B.me && !out(B.me) && B.intro <= 0 && !B.over ? B.me : null;
   if (me) {
-    const mx = Math.round(me.x * 2), my = Math.round(me.y * 2) + 1, k = me.sideCd > 0 && me.sideOf ? clamp(1 - me.sideCd / me.sideOf, 0, 1) : 1;
-    // (the moment his step is back, the ring flares and a second goes out from it)
-    if (k < 1) me.ringT = undefined; else if (me.ringT === undefined && me.sideOf) me.ringT = T;
-    const fl = me.ringT !== undefined ? clamp((T - me.ringT) / 0.45, 0, 1) : 1;
-    if (fl < 1) { ctx.lineWidth = 2 * (1 - fl) + 0.5; ctx.strokeStyle = `rgba(255,240,170,${(0.9 * (1 - fl)).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(mx, my, 14 + 9 * fl, 5 + 3.2 * fl, 0, 0, 7); ctx.stroke(); }
+    const mx = Math.round(me.x * 2), my = Math.round(me.y * 2) + 1;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,12,6,.5)'; ctx.beginPath(); ctx.ellipse(mx, my, 14, 5, 0, 0, 7); ctx.stroke();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = k < 1 ? 'rgba(255,210,74,.9)' : `rgba(255,210,74,${(0.75 + 0.2 * Math.sin(T * 5)).toFixed(2)})`;
-    ctx.beginPath(); ctx.ellipse(mx, my, 14, 5, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
-    if (me.heft > 0.08) { ctx.lineWidth = me.heft >= 1 ? 2.5 : 1.5; ctx.strokeStyle = me.heft >= 1 ? '#ffffff' : 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(mx, my, 20, 8, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * me.heft); ctx.stroke(); }
-    if (me.shoveCd > 0 && me.shoveOf) { const q = clamp(1 - me.shoveCd / me.shoveOf, 0, 1), a0 = Math.PI * 0.25, a1 = Math.PI * 0.75;
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,12,6,.6)'; ctx.beginPath(); ctx.ellipse(mx, my + 4, 14, 5, 0, a0, a1); ctx.stroke();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,233,160,.9)'; ctx.beginPath(); ctx.ellipse(mx, my + 4, 14, 5, 0, a1 - (a1 - a0) * q, a1); ctx.stroke(); }
+    ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(255,210,74,${(0.75 + 0.2 * Math.sin(T * 5)).toFixed(2)})`;
+    ctx.beginPath(); ctx.ellipse(mx, my, 14, 5, 0, 0, 7); ctx.stroke();
   }
   const sorted = B.fighters.slice().sort((a, b) => (flat(a) === flat(b) ? a.y - b.y : flat(a) ? -1 : 1));
   // What each man is doing, for the pose he is drawn in (sprPose): flags. And the men themselves, each in the pose
@@ -5651,11 +5392,11 @@ function drawBattle(ctx, B) {
       moving: f.moving, walk: f.walk, clock: T + (an ? an.t0 : f.walk), atkAnim: f.atkAnim,
       ph: an ? an.ph : undefined, amp: an ? an.amp : undefined, beta: an ? an.beta : undefined, back: an ? an.back : false,      // (his stride, as fightPoses has counted it)
       windup: f.state === 'windup', windP: wp, swing: f.swingN | 0, swingK: f.swingK,
-      atkU: f.g.beast ? undefined : clamp(f.atkAge / (f.atkRec || 0.4), 0, 1), feint: f.feintT > 0 ? 1 - f.feintT / (f.feint0 || 1) : 0,
+      atkU: f.g.beast ? undefined : clamp(f.atkAge / (f.atkRec || 0.4), 0, 1),
       engaged: fighting && off < f.reach * 2 + 12 ? 1 : 0,      // (standing to a man, and not far off him)
       // (gath: ready and waiting a few paces from his man, he has gathered, and is seen to have: gathered. Not where his
       // blow will be at the man the player fights as, since that one is made from the beginning.)
-      gath: fighting && !f.g.beast && f.state === 'ready' && f.cd <= 0 && !(f.stun > 0) && (f === B.me ? !(f.sideT > 0) : t !== B.me) ? clamp(-f.cd / (f.atkTime * GATHER), 0, 1) * clamp(1 - (off - f.reach * 1.3) / 10, 0, 1) : 0,
+      gath: fighting && !f.g.beast && f.state === 'ready' && f.cd <= 0 && !(f.stun > 0) && (f === B.me || t !== B.me) ? clamp(-f.cd / (f.atkTime * GATHER), 0, 1) * clamp(1 - (off - f.reach * 1.3) / 10, 0, 1) : 0,
       abil: ps ? { k: ps.k, u: clamp(1 - ps.t / ps.dur, 0, 1), dur: ps.dur, n: ps.n, dir: ps.gx ? clamp(-ps.gx * f.facing, -1, 1) : 0 } : null,
       recoil: clamp(-f.kx * f.facing / 40, -1, 1), shadow, light: dark ? null : lightOn(f),      // (thrown back he rocks back; carried forward, after his own blow or by one from behind, he goes with it)
       hit: f.hitT > 0 ? f.hitT / HIT_TIME : 0, hitD: f.hitD, hitW: f.hitW,
@@ -5826,14 +5567,8 @@ function drawBattle(ctx, B) {
       }
     };
     const over = (o, up) => o.y * Z - o.tall * FINE / SCALE - up;      // so far over a man's head (his height is in the pixels he is drawn with)
-    if (B.marked && !out(B.marked)) {
-      const o = B.marked, x = o.x * Z, y = over(o, 13) + Math.sin(performance.now() / 200) * 1.8;
-      bracket(o, '#ff5a4a', 9);
-      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(x - 4.6, y - 0.6); ctx.lineTo(x + 4.6, y - 0.6); ctx.lineTo(x, y + 5.6); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.moveTo(x - 3.5, y); ctx.lineTo(x + 3.5, y); ctx.lineTo(x, y + 4.5); ctx.closePath(); ctx.fill();
-    }
     for (const o of tolds(B)) {                   // a blow on its way to him: a ring over the man who has begun it, filling as his arm comes round
-      const x = o.x * Z, y = over(o, toldUp(B, o)), r = TOLD_R, k = clamp(1 - o.t / (o.t0 || 1), 0, 1), top = -Math.PI / 2;
+      const x = o.x * Z, y = over(o, TOLD_UP), r = TOLD_R, k = clamp(1 - o.t / (o.t0 || 1), 0, 1), top = -Math.PI / 2;
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,90,74,.7)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, top, top + Math.PI * 2 * k); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(255,233,160,.8)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
@@ -5845,7 +5580,7 @@ function drawBattle(ctx, B) {
       }
     }
     { const M = B.moment || B.momentWas; if (M && B.intro <= 0 && !B.over) drawMoment(ctx, B, M); }
-    if (aim && !B.planning) { ctx.globalAlpha = me.lock === aim ? 1 : 0.6; bracket(aim, me.lock === aim ? '#ffd24a' : '#f2e6cc', 8); ctx.globalAlpha = 1; }      // (gold once he has been told to face him; pale while it is only whoever is nearest)
+    if (aim) { ctx.globalAlpha = me.lock === aim ? 1 : 0.6; bracket(aim, me.lock === aim ? '#ffd24a' : '#f2e6cc', 8); ctx.globalAlpha = 1; }      // (gold once he has been told to face him; pale while it is only whoever is nearest)
     if (me) {                                     // and over his own head, a mark of gold, so that he is not lost in a press of men
       const x = me.x * Z, y = over(me, 12) + Math.sin(performance.now() / 240) * 1.2;
       if (B.inp.aim != null && B.hands) {      // (the way his blow has been sent: a gold point over the mark, pointing that way)
@@ -5860,22 +5595,6 @@ function drawBattle(ctx, B) {
       bracket(f, '#ffd24a', 8);
       hudPlate(ctx, x - 4.5, y - 7, 9, 8.5, { line: '#e0aa3e' }); ctx.font = 'bold 6px ' + HUD_NUM; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd24a'; ctx.fillText(String(i + 1), x, y - 0.6);
     });
-    if (B.planning && B.intro <= 0 && !B.over) {      // the plan being made: the man it is being made for, and a line from each man to the one he has been given
-      const sel = B.planSel && !out(B.planSel) ? B.planSel : null, ph = (performance.now() / 60) % 8;
-      const line = (a, d, col, wd, dash) => {
-        const ax = a.x * Z, ay = (a.y - 1) * Z, bx = d.x * Z, by = (d.y - 1) * Z;
-        ctx.setLineDash(dash); ctx.lineDashOffset = -ph; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = wd + 1.4; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-        ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
-      };
-      for (const m of B.fighters) if (m.team === 0 && m !== sel && !out(m) && m.prey && !out(m.prey)) { ctx.globalAlpha = 0.6; line(m, m.prey, B.col[0], 1, [5, 3]); ctx.globalAlpha = 1; }
-      if (sel) {
-        const o = planFoe(B, sel);
-        if (o) { if (sel.prey) line(sel, o, '#ffd24a', 1.3, [5, 3]); else { ctx.globalAlpha = 0.55; line(sel, o, '#f2e6cc', 0.9, [1.5, 3]); ctx.globalAlpha = 1; } bracket(o, sel.prey ? '#ff5a4a' : '#f2e6cc', 8); }
-        bracket(sel, '#ffd24a', 8);
-      }
-      const hv = B.inspect && !out(B.inspect) && B.inspect !== sel && (B.inspect.team !== 0 ? sel : !B.inspect.g.beast) ? B.inspect : null;
-      if (hv && hv !== (sel && planFoe(B, sel))) { ctx.globalAlpha = 0.7; bracket(hv, hv.team === 0 ? '#ffd24a' : '#ff9a8a', 8); ctx.globalAlpha = 1; }
-    }
     if (answering) {      // the man about to use an ability, the man it is meant for, and the line between them
       const a = answering.f, d = answering.t, ax = a.x * Z, ay = a.y * Z - a.tall * FINE / SCALE * 0.55, bx = d.x * Z, by = d.y * Z - d.tall * FINE / SCALE * 0.55, ph = (performance.now() / 60) % 8;
       ctx.setLineDash([5, 3]); ctx.lineDashOffset = -ph; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();

@@ -56,7 +56,7 @@ function codexFx(x) {
 // what differs is shared out over the five. So the page says what the fight will do, whatever the fight is changed to.
 function codexSkillGain(s) {
   try {
-    const man = () => ({ id: 0, name: '', cls: 'murmillo', stats: { str: 8, agi: 8, skl: 8 }, traits: [], hp: 1, fatigue: 0, morale: 60, injury: 0, tactic: 'balanced', weapon: 0, armor: 0, gear: null });
+    const man = () => ({ id: 0, name: '', cls: 'murmillo', stats: { str: 8, agi: 8, skl: 8 }, traits: [], hp: 1, fatigue: 0, morale: 60, injury: 0, weapon: 0, armor: 0, gear: null });
     const a = man(), b = man(); b.stats[s] += 5;
     const A = makeFighter(a, 0, 0, 1), B = makeFighter(b, 0, 0, 1), out = [], d = k => (B[k] - A[k]) / 5, some = v => Math.abs(v) > 1e-6;
     if (some(d('dmg'))) out.push(`${codexNum(d('dmg'))} more damage on every blow`);
@@ -155,10 +155,6 @@ function codexEntries() {
       p(k === 'reel' ? `Stunned or thrown back hard by an ability. It lasts ${REEL_TIME} seconds, longer than the stun itself.` : what) + (hand ? p(hand) : '')
       + (left ? h(k === 'buff' ? 'Abilities that rouse him' : 'Abilities that leave a man so') + left : '') + (paid ? h('Abilities that hit harder on a man so') + paid : ''), k === 'reel' ? null : { mark: k });
   }
-  for (const k in TACTICS) add('trade', 'Orders', 'order.' + k, TACTICS[k].name, 'A standing order', p(TACTICS[k].desc) + p(`A man fights under one standing order, and his ${link('trade.plan', 'plan')} may take him from it for a while.`));
-  add('trade', 'Orders', 'trade.plan', 'A plan for the fight', 'What he changes to, and whom he goes for',
-    p('Each line of a plan is one choice, and the first of each is no order at all. Being badly hurt counts before having his man failing, and that before the opening.')
-    + Object.keys(PLAN).map(k => h(`${PLAN[k].name} <small>${PLAN[k].sub}</small>`) + rows(Object.keys(PLAN[k].opts).map(o => PLAN[k].opts[o]))).join(''));
   add('trade', 'The year', 'trade.calendar', 'The calendar', 'Weeks, markets, games',
     p('Nothing happens until you end the week. Each week every man trains one skill, spars or rests, and you pay for food and wages.')
     + rows([
