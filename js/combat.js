@@ -330,7 +330,7 @@ function spare(B, f) {
 // A man is killed: the blow, the blood, and (where such things are shown) the death itself.
 function slay(B, f) {
   f.fate = 'dead'; f.revealed = true; f.killing = false;
-  fxText(B, f, B.wild ? 'DEAD' : B.hunt ? 'MAULED' : 'IUGULA!', '#ff5a4a', true); snd(B, 'killed', 1, f); f.fall0 = FALL_TIME; f.fallT = f.down ? FALL_LIE : FALL_TIME * 0.6;      // (on his knees, he goes over from there; on the sand already, he only stirs)
+  fxText(B, f, B.wild ? 'DEAD' : B.hunt ? 'MAULED' : 'IUGULA!', '#ff5a4a', true); snd(B, 'killed', 1, f); f.fall0 = f.down ? 0 : FALL_TIME; f.fallT = f.down ? FALL_LIE : FALL_TIME * 0.6;      // (on his knees, he goes over from there; on the sand already, he only stirs: fall0 nothing says he did not fall)
   feed(B, B.wild ? `${f.g.name} does not get up` : B.hunt ? `The handlers are too late for ${f.g.name}` : `Thumbs are turned: ${f.g.name} dies`, f.team);
   f.down = true; f.yielded = false; f.flash = 0.12; B.shake = 3;
   fxBlood(B, f, 14, -f.facing);
@@ -587,7 +587,7 @@ function resolveAttack(B, a, d, o) {
 // down (FALL_TIME: his knees go, he pitches over, and for the last FALL_LIE of it he is on the sand and settling).
 // None of them changes anything in the fight: they are only for the picture (sprPose), and they hold through the
 // hold of a hard blow.
-const HIT_TIME = 0.46, SLIP_TIME = 0.36, FALL_TIME = 0.66, FALL_LIE = 0.16;
+const HIT_TIME = 0.46, SLIP_TIME = 0.36, FALL_TIME = 0.76, FALL_LIE = 0.26;
 const WALL_NEAR = 9, WALL_SLAM = 12, WALL_HURT = 0.1, WALL_DODGE = 0.6, WALL_DRIVE = 1.15, WALL_STR = 0.04, WALL_OUT = 1.1, WALL_FEET = 0.5, KX_DRAG = Math.log(500);
 // Which wall he is close to: -1 the left, 1 the right, 0 neither.
 function wallSide(B, f) { const F = B.field; return F.wild ? 0 : f.x - F.x0 < WALL_NEAR ? -1 : F.x1 - f.x < WALL_NEAR ? 1 : 0; }
@@ -2129,7 +2129,7 @@ function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
 }
 
 function spriteRects(o) {
-  // o: {x,y,facing,g,team,col,colD,clock,flash,down,falling,settle,yielded,snare,shadow,solid,noHelm,hurt,hamstrung,armWound,shieldDmg},
+  // o: {x,y,facing,g,team,col,colD,clock,flash,down,falling,pitch,settle,yielded,snare,shadow,solid,noHelm,hurt,hamstrung,armWound,shieldDmg},
   // and either pose, already worked out, or what he is doing, for sprPose to work one out from (see there).
   // fine: how many places to a pixel he may be set at: one, where a pixel of his is a pixel of the picture; a fight gives more.
   const g = o.g, c = CLASSES[g.cls], cls = g.cls, d = o.facing;
@@ -2217,9 +2217,21 @@ function spriteRects(o) {
   // ---- lying on the sand ----
   // He has pitched forward and lies on his front, his head the way he was going and turned on its cheek, his shield
   // behind him and what he held before him. (o.settle: he has only now come down, and is not yet still: one, falling
-  // to nothing)
+  // to nothing: so he stirs who is struck where he lies)
   if (o.down && !o.falling) {
-    const up = o.settle ? 1.5 * o.settle * o.settle : 0, F = (x, y, w, h, col) => P(x, y - up, w, h, col), Fa = (x, y, w, h, col) => A(x, y - up, w, h, col);
+    // (o.pitch: he is coming down onto it from his knees, one falling to nothing. His knees are on the sand already and
+    // the rest of him comes down about them, his head from as high as it was when he sagged, faster as it comes, and
+    // his hand goes out to the sand before him; he strikes it, is thrown up a little, and lies. Each part of him is cut
+    // into columns, each as far up as he is at that place; his head comes down whole.)
+    const up = o.settle ? 1.5 * o.settle * o.settle : 0, pa = o.pitch ? 1 - clamp(o.pitch, 0, 1) : 1;
+    const rise = pa < 0.66 ? 1 - (pa / 0.66) * (pa / 0.66) : pa < 1 ? 0.09 * Math.sin(Math.PI * (pa - 0.66) / 0.34) : 0, fwd = pa < 0.66 ? 4 * rise : 0;
+    const upAt = x => up + 15 * rise * clamp((x + 9) / 26, 0, 1);
+    const cols = (B, x, y, w, h, col) => {
+      if (!rise) return B(x, y - up, w, h, col);
+      let i0 = 0, u0 = q(upAt(x + 0.5));
+      for (let i = 1; i <= w; i++) { const u = i < w ? q(upAt(x + i + 0.5)) : NaN; if (u !== u0) { B(x + i0 + fwd, y - u0, i - i0, h, col); i0 = i; u0 = u; } }
+    };
+    const F = (x, y, w, h, col) => cols(P, x, y, w, h, col), Fa = (x, y, w, h, col) => cols(A, x, y, w, h, col), hu = q(upAt(15));
     if (c.shield) {
       if (cls === 'murmillo') { P(-18, -11, 11, 4, teamD); A(-17, -10, 9, 2, team); A(-17, -10, 9, 1, teamL); A(-14, -10, 3, 2, bz.m); A(-14, -10, 1, 1, bz.l); }
       else if (cls === 'thraex') { P(-16, -11, 8, 4, teamD); A(-15, -10, 6, 2, team); A(-15, -10, 6, 1, teamL); A(-13, -10, 2, 2, bz.m); }
@@ -2239,8 +2251,9 @@ function spriteRects(o) {
     F(-4, -8, 2, 7, team); Fa(-4, -3, 2, 1, teamD); Fa(-4, -7, 1, 1, gold); Fa(-4, -5, 1, 1, gold);
     if (mSh && cls !== 'retiarius') { F(4, -10, 4, 3, mSh.m); Fa(4, -10, 4, 1, mSh.l); Fa(4, -8, 4, 1, mSh.d); }
     if (o.hurt) { Fa(0, -7, 2, 2, '#a3261b'); if (o.hurt >= 2) Fa(3, -5, 3, 2, '#7a1a12'); }
-    L(6, -3, 13, -1, 2, arm); F(13, -2, 2, 2, skin);
-    head((x, y, w, h, col, on) => { inked = on ? 0 : 1; F(x + 11, y + 28, w, h, col); inked = 1; }, true, 0);
+    if (rise) { L(6 + fwd, -3 - upAt(6), 14 + fwd, -1 - upAt(14) * 0.25, 2, arm); P(14 + fwd, -2 - upAt(14) * 0.25, 2, 2, skin); }      // (his arm out to the sand)
+    else { L(6, -3, 13, -1, 2, arm); F(13, -2, 2, 2, skin); }
+    head((x, y, w, h, col, on) => { inked = on ? 0 : 1; P(x + 11 + fwd, y + 28 - (rise ? hu : up), w, h, col); inked = 1; }, true, 0);
     if (c.weapon === 'spear' || c.weapon === 'trident') { P(-3, 0, 21, 1, wood); P(18, c.weapon === 'trident' ? -1 : 0, 4, c.weapon === 'trident' ? 2 : 1, blade); }      // (a shaft lies its whole length along him)
     else { L(15, -1, 23, -1, 1, blade); P(14, -2, 1, 2, hilt); }
     return;
@@ -5649,7 +5662,7 @@ function drawBattle(ctx, B) {
       slip: f.slipT > 0 ? f.slipT / SLIP_TIME * (f.slipD * f.facing > 0 ? -1 : 1) : 0, duck: f.slipT > 0 && !f.slipD, dazed: f.reel > 0 || f.stun > 0.3,
       guard: f.guard, guarding: domeUp(B, f), beat: f.beatT > 0 ? f.beatT / f.beat0 : 0,
       // (falling: his knees going and himself after them; then, for the last of it, flat and not yet still)
-      flash: f.flash, down: f.down, falling, fallP: falling ? clamp(1 - (f.fallT - FALL_LIE) / ((f.fall0 || FALL_TIME) - FALL_LIE), 0, 1) : undefined, settle: f.down && !falling && f.fallT > 0 ? f.fallT / FALL_LIE : 0,
+      flash: f.flash, down: f.down, falling, fallP: falling ? clamp(1 - (f.fallT - FALL_LIE) / ((f.fall0 || FALL_TIME) - FALL_LIE), 0, 1) : undefined, pitch: f.down && !falling && f.fallT > 0 && f.fall0 ? f.fallT / FALL_LIE : 0, settle: f.down && !falling && f.fallT > 0 && !f.fall0 ? f.fallT / FALL_LIE : 0,
       yielded: f.yielded, snare: f.snare, slash: f.slash,
       // (quick: his pose is itself on its way through something fast, and he is to be in it now and not presently)
       quick: !falling && ((f.state === 'windup' && wp > 0.66) || f.atkAge < 0.12 || f.flash > 0 || f.snapT > 0 || f.beatT > f.beat0 * 0.8 || f.guard > GUARD_JOLT - 0.1 || !!ps || f.slipT > SLIP_TIME * 0.8),
