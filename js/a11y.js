@@ -209,8 +209,7 @@
       if (on && !st.pickWas) {
         const b = pk.querySelector('button:not(:disabled)'), B = typeof fight !== 'undefined' && fight && fight.B ? fight.B : null;
         pk.setAttribute('role', 'group');
-        if (B && B.planning) { pk.setAttribute('aria-label', 'Plan the fight'); say('Before the fight begins, say which man you fight as with your own hands, or that you will watch, and give each man his plan. Choose a man, then his orders; each says what it would change against the man he meets. Press Begin the fight when you are ready.'); }
-        else { pk.setAttribute('aria-label', 'Choose the man you fight as'); say('The fight waits. ' + (B && B.fell ? 'Your man is out of it. Choose the man you fight on as' : 'Choose the man you fight as') + ', or let them fight for themselves.'); }
+        { pk.setAttribute('aria-label', 'Choose the man you fight as'); say('The fight waits. ' + (B && B.fell ? 'Your man is out of it. Choose the man you fight on as' : 'Choose the man you fight as') + ', or let them fight for themselves.'); }
         if (st.tabbing && b && !pk.contains(doc.activeElement)) b.focus({ preventScroll: true });
       }
       st.pickWas = on; }

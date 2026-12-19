@@ -843,7 +843,7 @@ const QUESTS = {
     after: g => `The school camps out of sight of the house. ${g.name} comes back after dark and asks to speak to you about money.`,
     fire: g => `"I do not even know whether it is a boy or a girl. The message did not say. I have been carving a toy horse. But what if she does not like horses?"` },
   betrayer: { name: 'The man who sold him', finale: 'questBetrayer', where: 'a place out in the province', marks: ['A villa in its garden', 'The wine press', 'The mill', 'The lime kiln'], bg: 'ruin',
-    foes: (g, t) => [questBoss(t, "His cousin's captain", { traits: ['watchful'], tactic: 'defensive' })].concat(wildMen(t, Math.max(2, wildCount(t) - 2))),
+    foes: (g, t) => [questBoss(t, "His cousin's captain", { traits: ['watchful'] })].concat(wildMen(t, Math.max(2, wildCount(t) - 2))),
     ask: (g, m) => `<b>${g.name}</b> was not captured in war. His own cousin sold him as a slave to pay a debt, and kept the family farm for himself. The cousin has grown rich since. He now owns a house at ${lower(m)}, with hired guards on the gate. ${g.name} asks you to take him there to confront his cousin.`,
     at: g => `The house has a good wall and a new roof, and the hired guards on the gate are expecting trouble. A face appears at an upstairs window and vanishes. It is the cousin. <b>${g.name}</b> says quietly that he has grown fat.`,
     won: g => `The guards are beaten or have run away. You find the cousin hiding under a bed.`,

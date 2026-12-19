@@ -1235,7 +1235,7 @@ function questBoss(tier, name, o) {
   const g = makeEnemy(WILD_BUDGET[tier - 1] + 5 + ((o && o.boost) || 0), clamp(tier, 0, 4), { cls: o && o.cls });
   g.name = name || pick(QUEST_NAMES.outlaw || ['Their leader']); g.outlaw = true; g.boss = true; g.gear = null;      // a quest taken before leaders had names still has one to fight
   for (const t of ((o && o.traits) || [])) if (TRAITS[t] && !g.traits.includes(t)) g.traits.push(t);
-  g.tactic = (o && o.tactic) || 'aggressive'; g.morale = 90; g.hp = maxHp(g);
+  g.morale = 90; g.hp = maxHp(g);
   return g;
 }
 function questBeast(kind, tier, name, mult) {
@@ -1284,7 +1284,7 @@ const ERRANDS = {
       ] } },
   bandits: { type: 'fight', givers: ['merchant', 'clerk'], marks: ['The old arena', 'A burnt village', 'The gallows', 'The old arch', 'The unfinished columns', 'The broken aqueduct', 'The causeway'], bg: 'camp', fame: 1,
     title: m => `Robbers at ${lower(m)}`, boss: 'outlaw', next: 'paymaster', goal: { kind: 'swift', secs: q => 14 + q.tier * 1.5, loot: true, met: 'You beat them before any could run, so their plunder is still in the camp.', miss: 'Two of them escaped with the best of the plunder.' },
-    foes: q => [questBoss(q.tier, q.boss, { traits: ['brute'], tactic: 'aggressive' })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 2))),
+    foes: q => [questBoss(q.tier, q.boss, { traits: ['brute'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 2))),
     lead: q => `Their leader is <b>${q.boss}</b>, and he is much stronger than the rest. Win quickly, or some of them will run off with the plunder.`,
     ask: q => `"Robbers have taken three of my carts this month, and one of my drivers never came home. They are camped at ${lower(q.mark)}. Drive them out and I will pay ${q.pay} denarii. Keep my name out of it."`,
     at: q => `You have reached ${lower(q.mark)}. The robbers are sitting round a fire, and they grab their weapons when they see you.`,
@@ -1305,7 +1305,7 @@ const ERRANDS = {
     won: q => `The beast is dead. It takes four men to carry its hide, and the hunters will talk about this for years.` },
   champion: { type: 'fight', givers: ['noble'], marks: ['The ring of stones', 'The old arena', 'The needle'], bg: 'ruin', fame: 5, pay: 0.8,
     title: m => `A challenge at ${lower(m)}`, boss: 'champion', goal: { kind: 'clean', fame: 4, met: 'None of your men went down in front of the crowd. That earns you extra fame.', miss: '' },
-    foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['duelist', 'quickhands', 'ironwill'], tactic: 'balanced' })].concat(wildMen(q.tier, 2, 2)),
+    foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['duelist', 'quickhands', 'ironwill'] })].concat(wildMen(q.tier, 2, 2)),
     lead: q => `He is called <b>${q.boss}</b>, and two of his followers fight beside him. A crowd is watching: win without one of your men going down, and you earn extra fame.`,
     ask: q => `"A swordsman has set himself up at ${lower(q.mark)} with his followers. He claims to be the best fighter in the province, and he has insulted my family. Beat him in front of a crowd and I will pay ${q.pay} denarii."`,
     at: q => `You have reached ${lower(q.mark)}. The swordsman and his followers are armed and waiting, and a crowd from the nearby farms has come to watch. He greets you with respect. He is a good fighter.`,
@@ -1364,7 +1364,7 @@ const ERRANDS = {
     after: (q, lines) => { const before = Object.keys(wildMap().seen).length; for (let dy = -260; dy <= 260; dy += 60) for (let dx = -260; dx <= 260; dx += 60) if (Math.hypot(dx, dy) <= 260) wildReveal(q.x + dx, q.y + dy); const n = Object.keys(wildMap().seen).length - before; if (n) lines.push(`<span class="gold">${n} new place${n === 1 ? '' : 's'} on your map.</span>`); } },
   rescue: { type: 'rescue', givers: ['widow', 'shepherd', 'merchant'], marks: ["The fishers' huts", 'A burnt village', 'The ferry', "The shepherds' fold", 'The mill'], marks2: ['An old battlefield', 'The bog oak', 'The gallows', 'The causeway', 'The drowned temple', 'The old arena'], bg: 'camp', favor: ['guild', 4], fame: 3, pay: 1.4,
     title: m => `Taken near ${lower(m)}`, boss: 'slaver', next: 'slavemart', goal: { kind: 'swift', secs: q => 16 + q.tier * 1.5, pay: 1, missPay: 0.7, met: 'You reached the captives before the slavers could harm them. All of them go home alive.', miss: 'The slavers killed two of the captives before you could reach them.' },
-    foes: q => [questBoss(q.tier, q.boss, { cls: CLASSES.retiarius ? 'retiarius' : undefined, traits: ['opener'], tactic: 'defensive' })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 1))),
+    foes: q => [questBoss(q.tier, q.boss, { cls: CLASSES.retiarius ? 'retiarius' : undefined, traits: ['opener'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 1))),
     lead: q => `Their leader is <b>${q.boss}</b>. Win quickly: if the fight drags on, he will start killing the captives.`,
     ask: q => `"My son went to ${lower(q.mark)} nine days ago with a cart. The cart was found, but he was not. Somebody there must have seen who took him. Find him and bring him home. I have ${q.pay} denarii, and I will find more."`,
     at: q => `You have reached ${lower(q.mark)}. At first nobody will talk. Then an old woman tells you what she saw.`,
@@ -1402,7 +1402,7 @@ const ERRANDS = {
     after: (q, lines) => { fieldParty().forEach(g => evMor(g, 4)); lines.push('Your men feel better for having done it: morale +4.'); learn('gravewise', 0.3, lines); } },
   strayed: { type: 'rescue', givers: ['veteran'], marks: ['The fort', 'The watchtower', 'The ferry', 'The charcoal burners'], marks2: ['The old arena', 'The gallows', 'A burnt village', 'The unfinished columns', 'The broken aqueduct'], bg: 'camp', favor: ['magistrate', 3], fame: 2, pay: 1.2,
     title: m => `A boy gone from ${lower(m)}`, boss: 'outlaw', goal: { kind: 'clean', pay: 1.2, met: 'None of your men went down, and the boy was not hurt in the fight. The old soldier pays extra.', miss: '' },
-    foes: q => [questBoss(q.tier, q.boss, { traits: ['killer'], tactic: 'aggressive' })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 2))),
+    foes: q => [questBoss(q.tier, q.boss, { traits: ['killer'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 2))),
     lead: q => `The leader of the band is <b>${q.boss}</b>. He takes in runaway boys like this one, and gets them killed.`,
     ask: q => `"My sister's boy joined the army at sixteen, and deserted from ${lower(q.mark)} within the year. If the Magistrate's men catch him, he will be executed. Find out who he left with and bring him to me, not to them. I will pay ${q.pay} denarii, and I will owe you a favour."`,
     at: q => `You have reached ${lower(q.mark)}. Nobody admits to having seen a deserter, except a girl carrying water.`,
@@ -1418,12 +1418,12 @@ Object.assign(ERRANDS, {
     at: q => `You have reached ${lower(q.mark)}. Something here frightened the wolves away.`, lead: q => `The shepherd's grandfather was right. The creature is <b>${q.boss}</b>, and it has two wolves with it.`,
     won: q => `The creature is dead. It is the biggest any of your men has seen, and nothing will come down from the hills this year.` },
   paymaster: { chain: true, type: 'fight', givers: ['merchant', 'clerk'], marks: ['The old arch', 'A villa in its garden', 'The wine press', 'The mill', 'The lime kiln'], bg: 'camp', fame: 3, pay: 1.4, boss: 'outlaw', favor: ['magistrate', 6], harder: 1,
-    title: m => `The man who paid them, at ${lower(m)}`, foes: q => [questBoss(q.tier, q.boss, { boost: 3, traits: ['duelist', 'ironwill'], tactic: 'defensive' })].concat(wildMen(q.tier, Math.max(2, wildCount(q.tier) - 1), 2)),
+    title: m => `The man who paid them, at ${lower(m)}`, foes: q => [questBoss(q.tier, q.boss, { boost: 3, traits: ['duelist', 'ironwill'] })].concat(wildMen(q.tier, Math.max(2, wildCount(q.tier) - 1), 2)),
     ask: q => `"The robbers' leader was carrying a letter. Somebody at ${lower(q.mark)} was telling them which carts to rob, and taking a third of the plunder. I cannot accuse him to the Magistrate without the man himself. Capture him and I will pay ${q.pay} denarii."`,
     at: q => `You have reached ${lower(q.mark)}. It looks like a respectable house, but there are far too many armed men inside.`, lead: q => `The man you want has hired a captain to guard him: <b>${q.boss}</b>, a former soldier.`,
     won: q => `You capture him alive, along with his account books. The Magistrate will want to read them.` },
   slavemart: { chain: true, type: 'fight', givers: ['widow', 'shepherd', 'merchant'], marks: ['The ferry', 'The salt pans', 'A wreck on the strand', 'The beacon', 'The huts on stilts'], bg: 'camp', fame: 4, pay: 1.2, boss: 'slaver', favor: ['guild', 6], recruit: true, harder: 1,
-    title: m => `Where they are sold, at ${lower(m)}`, foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['brute', 'ironhide'], tactic: 'aggressive' })].concat(wildMen(q.tier, wildCount(q.tier), 2)),
+    title: m => `Where they are sold, at ${lower(m)}`, foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['brute', 'ironhide'] })].concat(wildMen(q.tier, wildCount(q.tier), 2)),
     ask: q => `"My boy says other prisoners were taken before him, and were gone by the time you came. They were sent on to ${lower(q.mark)}, where a ship comes to collect them. He cannot sleep for thinking about them. Free them. I have ${q.pay} denarii left, and it is yours."`,
     at: q => `You have reached ${lower(q.mark)}. There is a pen full of prisoners, and a ship's boat on the shore. The slavers are loading them tonight.`, lead: q => `The slave buyer is here in person: <b>${q.boss}</b>, with his crew.`,
     won: q => `You break open the pen and free thirty people. The slavers' boat is burned on the beach.` },
@@ -1433,7 +1433,7 @@ Object.assign(ERRANDS, {
     at: q => `You have reached ${lower(q.mark)}. The ring says to dig a hand deep on the north side, but forty years have passed and the ground has changed.`,
     won: q => `You dig up a soldier's belt, rotted through. Inside it is twenty years of pay, in silver.` },
   siege: { chain: true, type: 'fight', givers: ['clerk', 'veteran'], marks: ['The fort', 'The watchtower', 'The beacon'], bg: 'camp', fame: 5, pay: 1.1, boss: 'outlaw', relic: 'gladius', favor: ['magistrate', 5], harder: 1,
-    title: m => `The siege of ${lower(m)}`, foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['ironhide', 'finisher'], tactic: 'balanced' })].concat(wildMen(q.tier, wildCount(q.tier), 3)),
+    title: m => `The siege of ${lower(m)}`, foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['ironhide', 'finisher'] })].concat(wildMen(q.tier, wildCount(q.tier), 3)),
     ask: q => `"The pay you carried has caused trouble. Word spread that there was money at ${lower(q.mark)}, and a band of deserters has surrounded it. Eight soldiers are trapped inside. Your school is the nearest help the Magistrate has. Drive the deserters off and I will pay ${q.pay} denarii, and the centurion will be grateful."`,
     at: q => `You have reached ${lower(q.mark)}. The deserters are camped all round it, and they are building a battering ram.`, lead: q => `They are trained soldiers who deserted. Their leader is <b>${q.boss}</b>.`,
     won: q => `The deserters run, and the soldiers open the gate. The centurion gives you his own sword as thanks.` },
@@ -1458,7 +1458,7 @@ RELIC_QUESTS.forEach(([k, mark, how, tale, where, keeper]) => {
   const R = RELICS[k];
   ERRANDS['relic_' + k] = { type: how === 'fetch' ? 'fetch' : 'fight', relic: k, givers: ['veteran', 'scholar'], marks: [mark], bg: how === 'beasts' ? 'forest' : 'ruin', fame: 4, pay: 0.4, thing: lower(R.name), hard: how === 'fetch',
     title: () => R.name, keeper: keeper || null,
-    foes: q => how === 'beasts' ? [questBeast(k === 'wolfmantle' ? 'wolf' : greatKind(Math.max(3, q.tier)), q.tier, keeper, 1.6)].concat(lesser(k === 'wolfmantle' ? 'wolf' : 'boar', q.tier, 1 + Math.floor(q.tier / 2))) : [questBoss(q.tier, keeper, { boost: 3, traits: ['ironhide', 'finisher'], tactic: 'balanced' })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 1), 2)),
+    foes: q => how === 'beasts' ? [questBeast(k === 'wolfmantle' ? 'wolf' : greatKind(Math.max(3, q.tier)), q.tier, keeper, 1.6)].concat(lesser(k === 'wolfmantle' ? 'wolf' : 'boar', q.tier, 1 + Math.floor(q.tier / 2))) : [questBoss(q.tier, keeper, { boost: 3, traits: ['ironhide', 'finisher'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 1), 2)),
     lead: q => keeper ? `It is guarded by <b>${keeper}</b>.` : '',
     ask: q => `"I will tell you this for free, because I am too old to use it myself. <b>${R.name}</b> is at ${lower(mark)}. ${tale} Send your men, and whatever you find there is yours. ${q.pay ? 'All I ask is that you come back and tell me how it went, and I will pay you ' + q.pay + ' denarii for the story' : 'I ask nothing for it'}."`,
     at: q => `You have reached ${lower(mark)}. ${tale}`,
@@ -2010,7 +2010,7 @@ function columnMan(id) {
   if (!t.man) {
     const g = makeGladiator(want, { cls: 'murmillo' });
     g.name = 'Statius'; g.origin = 'Hispania'; g.look = Object.assign({}, COLUMN_LOOK);
-    g.traits = ['rooted']; g.pot = { str: 1.0, agi: 1.4, skl: 0.8 }; g.tactic = 'defensive'; g.morale = 70;      // it is his feet: he will learn to move them faster than anybody, and a sword slowly
+    g.traits = ['rooted']; g.pot = { str: 1.0, agi: 1.4, skl: 0.8 }; g.morale = 70;      // it is his feet: he will learn to move them faster than anybody, and a sword slowly
     t.man = g;
   } else if (statSum(t.man) < want) growStats(t.man, want - statSum(t.man));      // (he has been standing against the quarrymen all the while the school was getting better)
   t.man.hp = maxHp(t.man);
@@ -2020,7 +2020,7 @@ function columnMan(id) {
 // (t.edge: 1 told, 2 drilled in it) meets a man that much slower on his feet; the man who joins is not the slower for it.
 function columnFoe(id) {
   const t = taleOf(id), g = JSON.parse(JSON.stringify(columnMan(id))), k = 0;      // (blunted swords, and no more on his back than his tunic)
-  if (t.edge) { g.stats.agi = Math.max(2, g.stats.agi - 3 * t.edge); g.stats.skl = Math.max(2, g.stats.skl - 2 * t.edge); g.tactic = 'balanced'; }      // (turned, and turned again, he cannot keep his stance)
+  if (t.edge) { g.stats.agi = Math.max(2, g.stats.agi - 3 * t.edge); g.stats.skl = Math.max(2, g.stats.skl - 2 * t.edge); }
   g.weapon = k; g.armor = k; g.gear = null; g.boss = true; g.morale = 90; g.hp = maxHp(g);
   return g;
 }
@@ -2094,9 +2094,9 @@ const TALES = {
           { label: () => 'Refuse', go: 'wait', run: () => 'He nods as if he expected nothing else, and goes back to watching the sea.' },
         ] },
       { mark: 'A wreck on the strand', danger: true, title: 'The wreckers',
-        text: (t, id, c) => `The stolen oil jars are stacked inside the old wreck, under a sail. The wreckers who took them are standing round them, armed with boat-hooks and long knives, and their captain is counting your men. <span class="bad">${skulls(taleTier(id))}</span>${sizeUp(c, () => { const tr = taleTier(id); return [questBoss(tr, 'The wreckers\' captain', { tactic: 'aggressive' })].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))); })}`,
+        text: (t, id, c) => `The stolen oil jars are stacked inside the old wreck, under a sail. The wreckers who took them are standing round them, armed with boat-hooks and long knives, and their captain is counting your men. <span class="bad">${skulls(taleTier(id))}</span>${sizeUp(c, () => { const tr = taleTier(id); return [questBoss(tr, 'The wreckers\' captain')].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))); })}`,
         opts: [
-          { label: () => 'Fight them for the oil', ok: canFightNow, run: (t, id) => { const tr = taleTier(id); return wildFight('The wreckers on the strand', [questBoss(tr, 'The wreckers\' captain', { tactic: 'aggressive' })].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))), 'rock', 'tale', { tier: tr, day: true }); },
+          { label: () => 'Fight them for the oil', ok: canFightNow, run: (t, id) => { const tr = taleTier(id); return wildFight('The wreckers on the strand', [questBoss(tr, 'The wreckers\' captain')].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))), 'rock', 'tale', { tier: tr, day: true }); },
             won: () => 'The wreckers who are left run off down the beach. You load the oil jars onto your mule.' },
           { label: (t, id) => `Buy the oil back (${25 * taleTier(id)} denarii)`, ok: (t, id) => G.denarii >= 25 * taleTier(id), run: (t, id) => { G.denarii -= 25 * taleTier(id); t.bought = true; return 'The captain sells you the keeper\'s own oil at twice its price, and laughs about it. He is happy to let it go: he expects to steal it again some other night.'; } },
           { label: () => 'Take a bribe to leave them alone (coin, Guild favour -6)', go: 'end', run: (t, id) => { t.end = 'dark'; const n = taleCoin(id, 40); favor('guild', -6); return `The wreckers pay you <b class="gold num">${n}</b> denarii to go away. Three nights later a grain ship hits the rocks in the dark and is lost. The Guild owned part of her, and it is asking who was on the beach that week. Guild favour -6.`; } },
@@ -2199,7 +2199,7 @@ const TALES = {
         opts: [
           { label: () => 'Tell him Brica sent you, and leave him in peace (fame, morale)', go: 'end', run: t => { t.end = 'fed'; taleCheer(8); G.fame += 2; return 'You tell him that the old woman only wants to know how much to bake. He roars with laughter. "Tell her twice the bread, and no onion." You leave him where he is. Your men tell the story for a month: fame +2, morale +8.'; } },
           { label: () => 'Offer him a place in your school', ok: () => G.roster.length < capacity(), go: 'end', run: (t, id) => { t.end = 'oath'; const g = taleRecruit('Buccio the Ox', taleBudget(30 + taleTier(id) * 4, 6), 'murmillo', 'Hid for twelve years at the ring of stones, after the old arena. Came back to the sand of his own will.'); if (!g.traits.includes('ironhide')) g.traits.push('ironhide'); g.hp = maxHp(g); return `He looks at his hands. "I am forty years old," he says, "and for a year I have lived on an old woman's bread, because I could not think what else to do." <b>${g.name}</b> joins your school and walks back with you.`; } },
-          { label: () => 'Capture him for the reward on runaways (a hard fight)', ok: canFightNow, go: 'end', run: (t, id) => { const tr = taleTier(id); return wildFight('Buccio the Ox', [questBoss(tr, 'Buccio the Ox', { cls: 'murmillo', boost: 6, traits: ['ironhide'], tactic: 'balanced' })], 'rock', 'tale', { tier: tr, day: true }); },
+          { label: () => 'Capture him for the reward on runaways (a hard fight)', ok: canFightNow, go: 'end', run: (t, id) => { const tr = taleTier(id); return wildFight('Buccio the Ox', [questBoss(tr, 'Buccio the Ox', { cls: 'murmillo', boost: 6, traits: ['ironhide'] })], 'rock', 'tale', { tier: tr, day: true }); },
             won: (t, id, F) => { t.end = 'taken'; const n = taleCoin(id, 55); favor('magistrate', 3); taleCheer(-5); return `${F && F.slain ? 'He fights hard, and he will not be taken alive. He dies against the tallest stone, where he had sat for twelve years. The Magistrate pays' : 'He fights hard, but you take him. The Magistrate pays'} <b class="gold num">${n}</b> denarii for the runaway${F && F.slain ? ', dead or not' : ''}. Your men are ashamed of it: morale -5. Magistrate favour +3.`; } },
         ] },
     ] },
@@ -2415,9 +2415,9 @@ const TALES = {
           { label: () => 'Refuse', go: 'wait', run: () => 'He has gone back to his numbers before you have turned away.' },
         ] },
       { mark: 'The great waterfall', danger: true, title: 'Behind the waterfall',
-        text: (t, id, c) => `Behind the waterfall there is a dry cave, as Strabo said. But it is in use. There is a fire in it, and bales and jars of untaxed goods, and the smugglers who own them. They carry goods up the river by night, and have hidden them here for years. The mark you need is cut into the back wall, behind their stores. <span class="bad">${skulls(taleTier(id))}</span>${sizeUp(c, () => { const tr = taleTier(id); return [questBoss(tr, 'The smugglers\' captain', { tactic: 'balanced' })].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))); })}`,
+        text: (t, id, c) => `Behind the waterfall there is a dry cave, as Strabo said. But it is in use. There is a fire in it, and bales and jars of untaxed goods, and the smugglers who own them. They carry goods up the river by night, and have hidden them here for years. The mark you need is cut into the back wall, behind their stores. <span class="bad">${skulls(taleTier(id))}</span>${sizeUp(c, () => { const tr = taleTier(id); return [questBoss(tr, 'The smugglers\' captain')].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))); })}`,
         opts: [
-          { label: () => 'Fight the smugglers (coin, Guild and Magistrate favour)', ok: canFightNow, go: 'end', run: (t, id) => { const tr = taleTier(id); return wildFight('Smugglers behind the fall', [questBoss(tr, 'The smugglers\' captain', { tactic: 'balanced' })].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))), 'rock', 'tale', { tier: tr, day: true }); },
+          { label: () => 'Fight the smugglers (coin, Guild and Magistrate favour)', ok: canFightNow, go: 'end', run: (t, id) => { const tr = taleTier(id); return wildFight('Smugglers behind the fall', [questBoss(tr, 'The smugglers\' captain')].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))), 'rock', 'tale', { tier: tr, day: true }); },
             won: (t, id) => { t.end = 'found'; const n = taleCoin(id, 40); favor('guild', t.paid ? 8 : 6); favor('magistrate', 3); return `With the smugglers beaten, you find the mark on the back wall: a line, a number, and the initials of the man who cut it. The goods the smugglers leave behind are worth <b class="gold num">${n}</b> denarii. Strabo has his number, and the aqueduct can be repaired. Guild favour +${t.paid ? 8 : 6}, Magistrate favour +3.`; } },
           { label: () => 'Pay the smugglers to let you read it (40 denarii; Guild favour)', ok: () => G.denarii >= 40, go: 'end', run: t => { G.denarii -= 40; t.end = 'found'; favor('guild', t.paid ? 7 : 5); G.fame += 1; return `The smugglers think it very funny that anyone would pay to read a number off a rock, but they take the money and even hold the torch for you. Strabo has his number, and the aqueduct can be repaired. Guild favour +${t.paid ? 7 : 5}, fame +1.`; } },
           { label: () => 'Go back and give him a guess (may fail)', go: 'end', run: (t, id) => {

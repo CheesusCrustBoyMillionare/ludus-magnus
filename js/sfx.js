@@ -292,7 +292,6 @@ const SFX = (() => {
     moment(v, pan) { tone({ f0: 540, f1: 130, dur: 0.34, vol: 0.2, attack: 0.012, pan, wet: 0.45 }); noise({ dur: 0.36, f0: 2200, f1: 240, vol: 0.13, attack: 0.03, pan, wet: 0.45 }); },
     // His dome put up against it: it rings up as it opens, louder and longer the wider it is, and lower behind a shield.
     dome(v, pan, kind) { tone({ type: 'triangle', f0: kind ? 300 : 430, f1: kind ? 640 : 930, dur: 0.1 + 0.07 * v, vol: 0.2 * Math.min(1.3, v), attack: 0.004, pan, wet: 0.35 }); noise({ dur: 0.07, type: 'highpass', f0: 3000, vol: 0.08, attack: 0.005, pan, wet: 0.2 }); },
-    stepback(v, pan) { tone({ type: 'triangle', f0: 620, f1: 880, dur: 0.07, vol: 0.1, attack: 0.005, pan, wet: 0.15 }); },      // his step aside is back
     // A blow sent a way (AIMS, in combat.js), as he makes it: a thrust is short and thin, an overhead blow comes down, a rising cut goes up, a low cut hisses along the sand.
     blow(v, pan, kind) {
       const p = rnd(0.94, 1.08);
