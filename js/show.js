@@ -17,12 +17,15 @@ function showInit(B) {
     const r = (i * 0.754877) % 1, red = clamp(0.8 - p.x / 428 * 0.6, 0.2, 0.8);
     p.side = r < 0.12 ? -1 : (r - 0.12) / 0.88 < red ? 0 : 1;
     p.fan = p.side >= 0 && i % 5 === 0 ? p.side : -1;
+    p.cloth = p.fan >= 0 ? B.col[p.fan] : null;
   });
   S.joy = [0, 0]; S.logN = 0; S.shouts = []; S.hot = 0; S.wave = null; S.wasIntro = B.intro > 0; S.said = {};
   S.lamps = B.crowd.filter((p, i) => i % (B.crowdWx && (B.crowdWx.rain || B.crowdWx.snow) ? 30 : 15) === 6);      // those who have brought a lamp for the dark: fewer where the weather would put it out
   S.flags = [0, 1].flatMap(side => B.crowd.filter(p => p.side === side && p.y >= 31 && p.y <= 49 && (side ? p.x > 250 : p.x < 178)).filter((p, i) => i % 23 === 7).slice(0, 3).map(p => ({ p, side })));
   // and there are men working the stairs with trays: wine, sausage, cushions
-  S.sellers = B.crowd.length > 60 ? ARENA_AISLES.map((a, i) => ({ x: a + 3, y: 30 + i * 9, dir: i % 2 ? 1 : -1, wait: i * 1.3, col: ['#c9a763', '#8a6a4a', '#b8452e', '#6f8fb5'][i] })).filter((_, i) => i !== 1 || B.crowd.length > 200) : [];
+  // the men with trays, one to a stair (man: the figure each is painted as, one of the crowd on his feet)
+  S.sellers = B.crowd.length > 60 ? ARENA_AISLES.map((a, i) => ({ x: a + 3, y: 30 + i * 9, dir: i % 2 ? 1 : -1, wait: i * 1.3,
+    man: { x: a + 3, y: 0, garb: 'tunic', col0: ['#c9a763', '#8a6a4a', '#b8452e', '#6f8fb5'][i], trim0: '#6b4f2c', skin0: ORIGINS[(i * 3 + 1) % ORIGINS.length].skin, hair0: ['#2a1c14', '#5a3a22', '#15100d', '#8a5a2a'][i], bald: i === 1, beard: i === 2, turn: 0 } })).filter((_, i) => i !== 1 || B.crowd.length > 200) : [];
   for (let i = 0; i < 26; i++) S.motes.push({ x: rand(0, 428), y: rand(92, 236), sp: rand(5, 14), ph: rand(0, 6.28) });
   return S;
 }
@@ -50,9 +53,8 @@ function showDress(B) {
   for (const p of B.crowd) {
     p.hat = false;
     if (Math.random() >= cloaked) continue;
-    const c0 = pick(SHOW_CLOAKS), far = 1 - (64 - p.y) / 42 * 0.3, c = shade(c0, far);      // (dimmer in the rows further up, as their tunics are: see createBattle)
-    p.col = c; p.colD = shade(c0, far * 0.7); p.cloak = true;
-    if (Math.random() < hooded) { p.veil = true; p.long = false; }
+    p.col0 = pick(SHOW_CLOAKS); p.garb = 'cloak'; p.long = false; p.veil = Math.random() < hooded;      // (the hood of it up)
+    crowdTones(B, p);
   }
 }
 
@@ -128,19 +130,17 @@ function snowTread(B, S, f, i) {
 // (A pool: x, y its middle, w how wide at its widest, s what shapes its edge; and rx, ry, what it measures now.)
 function wetPools(B, S) {
   const pools = [], seed = B.wild ? B.wseed || 1 : 1 + Math.floor(Math.random() * 900);
-  // Out in the province a pool lies only on open ground: the picture is looked at, as it is for snow (renderWildSnow),
-  // and a place is passed over if a stone, a log or a fallen drum is in it.
-  let D = null, g = null;
-  if (B.wild && B._bg && B._ground) { try { D = B._bg.getContext('2d').getImageData(0, 0, 428, 240).data; g = [1, 3, 5].map(i => parseInt(B._ground.slice(i, i + 2), 16)); } catch (e) { D = null; } }
+  // Out in the province a pool lies only on open ground (wildOpen, in combat.js, which knows the ground as it was
+  // painted): a place is passed over if a stone, a log or a fallen drum is in it.
   const open = (x, y, rx, ry) => {
-    if (!D) return true;
+    if (!B.wild) return true;
     let n = 0, ok = 0;
-    for (let yy = y - ry - 1; yy <= y + ry + 1; yy++) for (let xx = x - rx - 2; xx <= x + rx + 2; xx += 2) { const i = (yy * 428 + xx) * 4; n++; if (Math.abs(D[i] - g[0]) + Math.abs(D[i + 1] - g[1]) + Math.abs(D[i + 2] - g[2]) < 72) ok++; }
+    for (let yy = y - ry - 1; yy <= y + ry + 1; yy++) for (let xx = x - rx - 2; xx <= x + rx + 2; xx += 2) { n++; if (wildOpen(B, xx, yy)) ok++; }
     return ok >= n * 0.9;
   };
   for (let q = 0; q < 60 && pools.length < (B.wild ? 8 : 9); q++) {
     const w = 18 + Math.round(wildHash(q, 3, seed) * 30), rx = w >> 1, ry = 2 + Math.round(w / 14), x = Math.round(26 + rx + wildHash(q, 1, seed) * (376 - w)), y = Math.round(106 + wildHash(q, 2, seed) * 112);
-    if (B.wild === 'camp' && Math.abs(x - 214) < rx + 16 && y < 112) continue;      // (the fire)
+    if (B.wild === 'camp' && Math.abs(x - WILD_CAMP.fire[0]) < rx + 16 && y < WILD_CAMP.fire[1] + 22) continue;      // (the fire)
     if (pools.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 10 && Math.abs(p.y - y) < 12) || !open(x, y, rx, ry)) continue;
     pools.push({ x, y, w, s: wildHash(q, 4, seed) * 6.28, rx: 0, ry: 0 });
   }
@@ -252,7 +252,7 @@ function showStep(B, T) {
   // They follow the fight as partisans. Each new thing that is told of it (B.log) lifts one side and sinks the other:
   // a man's own people are up for his blows and sit with their heads in their hands when he goes down.
   const cry = (word, side, n) => {
-    const from = B.crowd.filter(p => (side < 0 || p.side === side) && p.y >= 40);      // from the lower rows, clear of the panels and the telling at the top
+    const from = B.crowd.filter(p => (side < 0 || p.side === side) && p.x > 134 && p.x < 294);      // from between the two plates at the top of the picture, where nothing is written
     for (let i = 0; i < (n || 1) && from.length; i++) { const p = pick(from); S.shouts.push({ x: p.x + 2, y: p.y - 12, word, t: -i * 0.18, dur: 1.3, side: p.side }); }
     if (S.shouts.length > 7) S.shouts.splice(0, S.shouts.length - 7);
   };
@@ -355,91 +355,165 @@ function showStep(B, T) {
 // it is dull drinks, yawns and props his chin on his hand. For the verdict he stands, looks round the stands, and turns
 // his thumb or raises the cloth; and he throws the victor his reward. In any arena but the meanest he does not sit alone:
 // a slave fans him and a guard stands by, and in the great arena there are more of both, a lady beside him and the eagle.
+// He and those about him are of a man's size, as the men on the sand are, and are drawn as those are: each of them dot
+// for dot (SHOW_FIG: rows of letters, each a tone of the colours it is laid with, or a dot for nothing: showFig), and
+// laid with the dark line round the whole of him (showLay). He wears his toga as it was worn, over the left shoulder
+// and across him, his right arm free: it is the arm he judges with. Whoever of them stands still is painted once and
+// kept (showBoxFolk).
+const SHOW_FIG = {
+  // his head from the side, looking to the right (turned over, to the left), and from the front
+  side: ['.hhHHHh.', 'vwWwWwWw', 'ghssbbb.', 'ghdssks.', 'ghdsssss', 'dssssss.', 'dssssmm.', '.dddddd.'],
+  front: ['.hHHHh.', 'wWwWwWw', 'hsssssh', 'sbbsbbd', 'skssskd', 'sssdssd', 'ssmmmsd', '.sssdd.'],
+  // his body from his shoulders down: his tunic with its stripe, and the toga across it from his left shoulder
+  toga: ['....nndddTT....', '..nnnpnnnTTtu..', '.nnnnpnnTTtUtu.', 'nnnnnpnTTtUttuu', 'nnnnnpTTtUtttuu', 'nnnnnTTtUttttuu', 'nnnnTTtUtttttuu', 'nnnTTtUttttttuu', 'nnTTtUtttUUttuu', 'nTTtttUUUtttuuu', 'TTttUUUttttttuu', 'TtttttttttUUuuu', 'tttttUUUUUtttuu', 'ttUUUttttttttuu'],
+  // a guard: his crest, his helmet with its cheek-pieces, his cuirass, the cloak on his shoulders, his kilt and his greaves
+  guard: ['...rr...', '..rRRr..', '.GGgGGG.', '.GgGGGB.', '.GGGGGB.', '.GksskB.', '.GssssB.', '..sssd..', '.rCCCCr.', 'rCcCCCDr', 'rCcCCCDr', 'sCCcCCDs', 'sCCCCDDd', 'sbbybbbd', '.tTtTtT.', '.tttttt.', '.tTtTtT.', '.tttttt.', '.ss..sd.', '.ss..sd.', '.ss..sd.', '.GG..GB.', '.Gg..GB.', '.GG..GB.'],
+  // the slave with the fan, looking to the left: and the fan, of an ostrich's feathers or a peacock's
+  slave: ['..hhhh.', '.hhhhhh', '.sssshh', '.kssdhh', 'ssssdh.', '.sssd..', '..dd...', '.TTTTt.', 'TTTTTTt', 'sTTTTts', 'sTTTTtd', 'sTTTTtd', '.TTTTt.', '.bbbbb.', '.TTTTt.', '.TTTTt.', '.TTTTt.', '.TTTtt.'],
+  fan: ['...eFe...', '..fFfFf..', '.eFfFfFe.', 'fFfFfFfFf', 'eFfFyFfFe', '.ffFyFff.'],
+  // the lady, looking to the left (turned over, away): her hair dressed high over a band of gold, her dress, and her mantle over her left shoulder and across her lap
+  lady: ['..hhhh..', '.hhHhhh.', '.hyyyyh.', '.sssshhh', '.ksssdhh', 'ssssddh.', '.smssd..', '..ssd...'],
+  stola: ['...aadddqq.', '.aaaAaaqqqQ', 'aaaAaaqqqqQ', 'saaAaqqqqqQ', 'saaaqqqqqqQ', 'saaqqqqqqQQ', '.sqqqqqqqQ.', '.qqqqqqqqQ.', '.qqqqqqqqQ.', '.qqqqqqqQQ.'],
+  // the eagle on its staff, its wings up, and the plate under it
+  eagle: ['.y.....y.', '.yy.Y.yy.', '.yyyYyyy.', '..yYYYy..', '...yYy...', '.ooooooo.', '....P....', '..rrrrr..', '..rryrr..', '..rrrrr..'],
+};
+const SHOW_SKIN = { s: '#d9a57c', d: '#b08258', k: '#1c1310', m: '#a36c4c' };
+// A drawing laid at x, y: each run of one letter along a row is a block of that tone (pal), gathered into Q (five
+// numbers to a block: where it is, how wide and how high, and its colour). flip: turned over, left for right.
+function showFig(Q, rows, x, y, pal, flip) {
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r], n = row.length;
+    for (let i = 0; i < n;) {
+      const ch = row[flip ? n - 1 - i : i]; let j = i + 1;
+      while (j < n && row[flip ? n - 1 - j : j] === ch) j++;
+      if (ch !== '.') Q.push(x + i, y + r, j - i, 1, pal[ch]);
+      i = j;
+    }
+  }
+}
+// What was gathered is laid on the picture: the dark line round the whole of it, as round a man on the sand
+// (drawSprite), and then its colours. plain: with no line.
+function showLay(ctx, Q, plain) {
+  if (!plain) { ctx.fillStyle = SPRITE_INK; for (let i = 0; i < Q.length; i += 5) { ctx.fillRect(Q[i] - 1, Q[i + 1], Q[i + 2] + 2, Q[i + 3]); ctx.fillRect(Q[i], Q[i + 1] - 1, Q[i + 2], Q[i + 3] + 2); } }
+  for (let i = 0; i < Q.length; i += 5) { ctx.fillStyle = Q[i + 4]; ctx.fillRect(Q[i], Q[i + 1], Q[i + 2], Q[i + 3]); }
+  Q.length = 0;
+}
+// Those who attend him and do not move, and his chair: a sheet as wide as the Emperor's box (from x 170, y 26),
+// painted once. The guard stands to his right hand with spear and shield, and at Rome another to his left; the
+// slave who fans him stands at his left shoulder (the fan, which moves, is showEditor's); the eagle is set up at the
+// far right of the Emperor's box, and the lady's chair is beside his (she turns her head, and is showEditor's too).
+function showBoxFolk(B) {
+  const th = B.theme, grand = !!th.box, humble = !!th.planks, cv = Object.assign(document.createElement('canvas'), { width: 88, height: 40 }), c = cv.getContext('2d');
+  const Q = [], put = (x, y, w, h, col) => Q.push(x - 170, y - 26, w, h, col), GOLD = '#e8b545';
+  if (!humble) {
+    const guard = (gx, flip) => {
+      const pal = Object.assign({ r: '#a8322a', R: '#d0483a', G: '#c9a94a', g: '#f0dc8a', B: '#8a6f2c', C: '#c9a94a', c: '#ecd684', D: '#94782e', b: '#5a3a22', y: GOLD, t: '#8a2a22', T: '#b8452e' }, SHOW_SKIN);
+      const sx = flip ? gx + 9 : gx - 2;
+      put(sx, 34, 1, 29, '#6b4f2c'); put(sx, 31, 1, 4, '#d8dde2'); put(sx - 1, 32, 3, 2, '#d8dde2'); showLay(c, Q);                           // his spear
+      showFig(Q, SHOW_FIG.guard, gx - 170, 38 - 26, pal, flip); showLay(c, Q);
+      const hx = flip ? gx - 3 : gx + 5;                                                                                                    // his shield, on the arm away from the spear
+      put(hx + 1, 47, 4, 14, '#a8322a'); put(hx, 49, 6, 10, '#a8322a'); put(hx + 1, 47, 4, 1, GOLD); put(hx + 1, 60, 4, 1, '#b8862e'); put(hx, 49, 1, 10, GOLD); put(hx + 5, 49, 1, 10, '#b8862e');
+      put(hx + 2, 52, 2, 4, GOLD); put(hx + 2, 52, 1, 1, '#fff0b0'); put(hx + 1, 50, 1, 1, '#d0483a'); put(hx + 4, 57, 1, 1, '#7e241c'); showLay(c, Q);
+    };
+    guard(grand ? 186 : 194, false);
+    if (grand) guard(240, true);
+    // the slave
+    const sx = grand ? 232 : 229;
+    showFig(Q, SHOW_FIG.slave, sx - 170, 43 - 26, Object.assign({ h: '#1c1310', T: '#cfc8b6', t: '#a8a08e', b: '#6b4f2c' }, SHOW_SKIN, { s: '#a8744a', d: '#845634' }), false); showLay(c, Q);
+    if (grand) {
+      showFig(Q, SHOW_FIG.eagle, 247 - 170, 30 - 26, { y: GOLD, Y: '#fff0b0', o: '#b8862e', P: '#6b4f2c', r: '#8a2a20' }, false); put(251, 40, 1, 23, '#6b4f2c'); showLay(c, Q);
+      // the lady's chair, and her body in it
+      put(222, 45, 13, 21, '#4a3323'); put(222, 45, 13, 1, GOLD); put(222, 45, 1, 21, '#33241c'); put(234, 45, 1, 21, '#33241c'); showLay(c, Q, true);
+      showFig(Q, SHOW_FIG.stola, 223 - 170, 55 - 26, Object.assign({ a: '#e8c878', A: '#f6e2a8', q: '#c8607a', Q: '#9a4660' }, SHOW_SKIN), false); showLay(c, Q);
+    }
+  }
+  // his chair, and the cushion on it
+  const wood = humble ? '#5a4630' : '#4a3323', woodD = '#33241c';
+  put(204, 43, 21, 23, wood); put(204, 43, 21, 2, humble ? '#7a6244' : GOLD); put(204, 43, 2, 23, woodD); put(223, 43, 2, 23, woodD); put(206, 45, 17, 1, 'rgba(0,0,0,.25)');
+  if (!humble) { put(204, 41, 2, 2, GOLD); put(223, 41, 2, 2, GOLD); put(204, 41, 1, 1, '#fff0b0'); put(223, 41, 1, 1, '#fff0b0'); put(207, 47, 15, 14, grand ? '#5e2c70' : '#7a2a22'); put(207, 47, 15, 1, grand ? '#7a3a8e' : '#a8452e'); for (let y = 49; y < 60; y += 4) for (let x = 209 + (y % 8 ? 2 : 0); x < 221; x += 4) put(x, y, 1, 1, GOLD); }
+  showLay(c, Q, true);
+  return cv;
+}
 function showEditor(ctx, B, T) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   const S = B.show, E = S.ed || (S.ed = { clap: 0, rise: 0, sip: 0, nextSip: T + 6, tossed: false, drop: -1, t: T });
   const dt = clamp(T - E.t, 0, 0.1); E.t = T;
   E.clap = Math.max(0, E.clap - dt); E.rise = Math.max(0, E.rise - dt); E.sip = Math.max(0, E.sip - dt);
-  const th = B.theme, grand = !!th.box, humble = !!th.planks, v = showVerdict(B);
-  const toga = humble ? '#d8cfb4' : '#f2ecd8', togaD = humble ? '#b3aa90' : '#cfc8b2', stripe = grand ? '#7a3a8e' : humble ? '#8a6a4a' : '#a8452e', skin = '#d9a57c', skinD = '#b08258';
+  const th = B.theme, grand = !!th.box, humble = !!th.planks, v = showVerdict(B), GOLD = '#e8b545';
   const starting = B.intro > 0, fighting = !B.over && !starting;
   const bored = fighting && S.bored > 4 && !E.rise, keen = fighting && B.exc > 0.5;
   if (fighting && !bored && !keen && T > E.nextSip) { E.sip = 1.5; E.nextSip = T + rand(8, 15); }
   const up = starting || B.over || E.rise > 0;
-  const oy = up ? 0 : bored ? 6 : 5;
   // where he is looking: at the fighting; round the stands while a life is being asked for
   const live = B.fighters.filter(f => !out(f)), ax = live.length ? live.reduce((n, f) => n + f.x * 2, 0) / live.length : 214;
   let look = ax < 186 ? -1 : ax > 242 ? 1 : 0;
   if (v && v.begun && !v.done) look = Math.sin(T * 3.2) > 0 ? 1 : -1;
-  const blink = Math.sin(T * 0.9 + 1) > 0.985 || (bored && Math.sin(T * 0.5) > 0.6);
-
-  // ---- those who attend him, behind ----
+  const blink = Math.sin(T * 0.9 + 1) > 0.985 || (bored && Math.sin(T * 0.5) > 0.6), yawn = bored && Math.sin(T * 0.7) > 0.88;
+  // ---- those who attend him, and his chair ----
+  if (!S.box || S.boxOf !== th) { S.box = showBoxFolk(B); S.boxOf = th; }
+  ctx.drawImage(S.box, 170, 26);
+  const Q = S.fig || (S.fig = []), put = (x, y, w, h, c) => Q.push(x, y, w, h, c);
   if (!humble) {
-    const sway = Math.round(Math.sin(T * 1.6) * 2);
-    R(200, 41, 1, 12, '#6b4f2c');                                                            // the fan's pole
-    R(196 + sway, 36, 9, 6, '#e8dcc0'); R(197 + sway, 35, 7, 1, '#e8dcc0'); R(196 + sway, 36, 9, 1, '#f8f2e0'); R(198 + sway, 38, 1, 2, '#3a8a8e'); R(202 + sway, 38, 1, 2, '#3a8a8e'); R(200 + sway, 37, 1, 2, '#c9a23a');
-    R(195, 50, 6, 13, '#c9c2b2'); R(195, 50, 1, 13, '#a39c8c'); R(196, 45, 4, 5, '#a8744a'); R(196, 44, 4, 2, '#1c1310'); R(199, 51, 2, 3, '#a8744a');      // the slave who holds it
-    const guard = (gx, flip) => {
-      R(gx + (flip ? -2 : 6), 38, 1, 25, '#6b4f2c'); R(gx + (flip ? -2 : 6), 36, 1, 3, '#d8dde2');                    // spear
-      R(gx, 49, 5, 14, '#8a3a2e'); R(gx, 49, 5, 6, '#c9a94a'); R(gx, 49, 1, 6, '#9a7f34'); R(gx, 55, 5, 1, '#6b4f2c');   // tunic, cuirass, belt
-      R(gx + 1, 44, 3, 5, skin); R(gx, 42, 5, 3, '#c9a94a'); R(gx + 1, 40, 3, 2, '#b8452e'); R(gx + (flip ? 4 : 0), 45, 1, 3, '#c9a94a');      // head, helmet, crest, cheek-piece
-      R(gx + (flip ? 3 : -2), 51, 4, 9, '#a8452e'); R(gx + (flip ? 4 : -1), 54, 2, 2, '#e8b545');                      // shield, and its boss
-    };
-    guard(grand ? 239 : 229, false);
-    if (grand) {
-      guard(189, true);
-      R(183, 36, 1, 27, '#6b4f2c'); R(180, 32, 7, 2, '#e8b545'); R(182, 30, 3, 2, '#e8b545'); R(179, 33, 2, 1, '#e8b545'); R(186, 33, 2, 1, '#e8b545'); R(181, 37, 5, 3, '#8a2a20');      // the eagle on its staff
-      // the lady beside him, who watches when he does and looks away when a man is killed
+    // the fan, which he keeps going over his master's head
+    const sway = Math.round(Math.sin(T * 1.6) * 2), fx = grand ? 222 : 219;
+    put(fx + 9, 41, 1, 16, '#6b4f2c');
+    showFig(Q, SHOW_FIG.fan, fx + sway, 34, grand ? { f: '#2f7a5e', F: '#4fa884', e: '#3a5ac0', y: GOLD } : { f: '#d8ccb0', F: '#f8f2e0', e: '#f8f2e0', y: '#b8452e' }, false); showLay(ctx, Q);
+    if (grand) {      // the lady beside him, who watches when he does and looks away when a man is killed
       const away = v && v.done && v.f.fate === 'dead';
-      R(225, 43, 9, 23, '#4a3323'); R(225, 43, 9, 1, '#e8b545');
-      R(226, 51, 7, 15, '#7a3a8e'); R(226, 51, 1, 15, '#5a2a6a'); R(227, 50, 5, 1, '#e8b545');
-      R(227, 45, 4, 5, skin); R(226, 43, 6, 3, '#3a2414'); R(away ? 231 : 226, 45, 1, 10, '#3a2414'); R(away ? 232 : 225, 48, 1, 6, '#3a2414'); R(away ? 228 : 229, 47, 1, 1, '#1c1310');
+      showFig(Q, SHOW_FIG.lady, 224, 46, Object.assign({ h: '#3a2414', H: '#5a3a22', y: GOLD }, SHOW_SKIN, { s: '#e3b48f', d: '#b88a66' }), away); showLay(ctx, Q);
     }
   }
-  // his chair, and the cushion on it
-  R(205, 42, 18, 24, humble ? '#5a4630' : '#4a3323'); R(205, 42, 18, 2, humble ? '#7a6244' : '#e8b545'); R(205, 42, 2, 24, '#33241c'); R(221, 42, 2, 24, '#33241c');
-  if (!humble) { R(205, 40, 2, 2, '#e8b545'); R(221, 40, 2, 2, '#e8b545'); R(207, 60, 14, 2, grand ? '#7a3a8e' : '#a8452e'); }
-  // body and head
-  R(208, 47 + oy, 12, 19 - oy, toga); R(208, 47 + oy, 2, 19 - oy, togaD); R(212, 47 + oy, 3, 19 - oy, stripe);
-  for (let y = 50 + oy; y < 64; y += 4) R(215, y, 4, 1, togaD);                               // the folds of it
-  R(213, 45 + oy, 3, 2, skinD);
-  R(211, 39 + oy, 6, 7, skin); R(look > 0 ? 211 : 216, 39 + oy, 1, 7, skinD); R(211, 38 + oy, 6, 2, '#b9b2a2'); R(look > 0 ? 211 : 216, 40 + oy, 1, 2, '#b9b2a2');
-  if (blink) R(212, 42 + oy, 4, 1, skinD);
-  else if (look === 0) { R(212, 42 + oy, 1, 1, '#1c1310'); R(215, 42 + oy, 1, 1, '#1c1310'); }
-  else { R(look > 0 ? 215 : 212, 42 + oy, 1, 1, '#1c1310'); R(look > 0 ? 217 : 210, 43 + oy, 1, 1, skin); }                // in profile: one eye, and his nose
-  if (bored && Math.sin(T * 0.7) > 0.88) R(213, 44 + oy, 2, 2, '#5a2a1c'); else R(look > 0 ? 214 : 213, 44 + oy, 2, 1, skinD);     // a yawn, or his mouth
-  R(210, 39 + oy, 8, 1, grand ? '#e8b545' : '#5a9a3a'); if (grand) { R(210, 38 + oy, 1, 1, '#e8b545'); R(217, 38 + oy, 1, 1, '#e8b545'); }      // wreath
+  // ---- himself ----
+  const hy = up ? 39 : bored ? 45 : 44, by = hy + 8;
+  const pal = Object.assign({ h: humble ? '#7a6248' : grand ? '#4a3323' : '#bdb6a6', H: humble ? '#94795a' : grand ? '#62452e' : '#d8d2c4', g: humble ? '#5a4632' : grand ? '#33241a' : '#928b7c', b: humble ? '#96704e' : grand ? '#8f6a4c' : '#9c8a72',
+    w: grand ? GOLD : '#5a9a3a', W: grand ? '#fff0b0' : '#8fc35a', v: grand ? '#b8862e' : '#3f7a2a',
+    T: humble ? '#ddd4ba' : '#f6f1e2', t: humble ? '#cabfa2' : '#e6dec8', u: humble ? '#aea48a' : '#cbc3ac', U: humble ? '#8f866e' : '#a8a08a', n: humble ? '#d2c8ac' : '#eee9da', p: grand ? '#7a3a8e' : humble ? '#8a6a4a' : '#a8452e' }, SHOW_SKIN);
+  if (humble) { pal.s = '#c9956a'; pal.d = '#a2744c'; }
+  const skin = pal.s, skinD = pal.d, white = pal.n;
+  showFig(Q, SHOW_FIG.toga, 207, by, pal, false);
+  // his head: turned to where he looks
+  if (blink) pal.k = skinD;
+  if (yawn) pal.m = '#5a2a1c';
+  if (look) showFig(Q, SHOW_FIG.side, look > 0 ? 211 : 210, hy, pal, look < 0); else showFig(Q, SHOW_FIG.front, 211, hy, pal, false);
   // ---- his arms: what he is doing ----
-  const armOut = (thumb) => {            // thumb: -1 turned down, 0 wavering, 1 hidden in the fist
-    R(220, 48, 7, 2, toga); R(220, 49, 7, 1, togaD); R(227, 47, 3, 3, skin); R(227, 49, 3, 1, skinD);
-    if (thumb < 0) { R(228, 50, 1, 3, skin); R(228, 53, 1, 1, '#c23b2e'); }
-    else if (thumb === 0) R(Math.sin(T * 11) > 0 ? 227 : 229, Math.sin(T * 7) > 0 ? 46 : 50, 1, 1, skin);
+  const rest = () => { put(207, by + 4, 2, 4, skin); put(208, by + 4, 1, 4, skinD); put(208, by + 8, 2, 1, skin); };      // his right arm at his side
+  const hand = () => { put(219, by + 7, 2, 2, skin); put(220, by + 8, 1, 1, skinD); };                                    // his left hand, out of the folds
+  const armOut = (thumb) => {            // his right arm held out: thumb -1 turned down, 0 wavering, 1 hidden in the fist
+    put(203, by + 1, 5, 3, white); put(203, by + 3, 5, 1, pal.u); put(199, by + 1, 4, 2, skin); put(199, by + 2, 4, 1, skinD); put(196, by, 3, 3, skin); put(196, by + 2, 3, 1, skinD);
+    if (thumb < 0) put(197, by + 3, 1, 2, skin);
+    else if (thumb === 0) put(Math.sin(T * 11) > 0 ? 195 : 197, Math.sin(T * 7) > 0 ? by - 1 : by + 3, 1, 1, skin);
   };
-  const armUp = (cloth) => {
-    R(220, 41, 2, 8, toga); R(221, 41, 1, 8, togaD); R(220, 39, 2, 2, skin);
-    if (cloth) { const w = Math.round(Math.sin(T * 9) * 1.5); R(219 + w, 33, 5, 4, '#ffffff'); R(220 + w * 2, 36, 4, 3, '#ffffff'); R(219 + w, 33, 1, 4, '#d8d8d8'); }
+  const armUp = (cloth) => {             // his right arm up, and the cloth in it
+    put(205, by - 1, 3, 3, white); put(204, by - 6, 2, 6, skin); put(205, by - 6, 1, 6, skinD); put(204, by - 8, 2, 2, skin);
+    if (cloth) { const w = Math.round(Math.sin(T * 9) * 1.5); put(202 + w, by - 13, 5, 4, '#ffffff'); put(203 + w * 2, by - 10, 4, 3, '#ffffff'); put(202 + w, by - 13, 1, 4, '#d8d8d8'); }
   };
-  const leftRest = () => { R(206, 48 + oy, 2, 8, toga); R(206, 55 + oy, 2, 2, skin); };
-  const clapping = () => { const c = Math.sin(T * 12) > 0 ? 1 : 0; R(220, 48 + oy, 2, 5, toga); R(217 + c, 52 + oy, 4, 2, skin); R(206, 48 + oy, 2, 5, toga); R(209, 52 + oy, 3 + c, 2, skin); };
   if (starting) {
-    leftRest();
+    hand();
     if (B.intro > 0.5) armUp(true); else { armOut(1); if (E.drop < 0) E.drop = 0; }          // he lets the cloth fall, and they begin
-  } else if (v && v.done) { leftRest(); if (v.f.fate === 'spared') armUp(true); else armOut(-1); }
-  else if (v && v.begun) { leftRest(); armOut(0); }
-  else if (B.over || E.clap > 0) clapping();                                                // he applauds
+  } else if (v && v.done) { hand(); if (v.f.fate === 'spared') armUp(true); else armOut(-1); }
+  else if (v && v.begun) { hand(); armOut(0); }
+  else if (B.over || E.clap > 0) { const c = Math.sin(T * 12) > 0 ? 1 : 0; put(207, by + 3, 3, 3, white); put(210 + c, by + 4, 3, 2, skin); put(215 - c, by + 4, 3, 2, skinD); put(218, by + 3, 2, 3, pal.t); }      // he applauds
   else if (E.sip > 0) {                                                                     // a cup of wine
-    leftRest(); const k = Math.sin(clamp(1 - E.sip / 1.5, 0, 1) * Math.PI) > 0.5;
-    if (k) { R(219, 45 + oy, 2, 5, toga); R(216, 43 + oy, 3, 2, '#e8b545'); R(216, 43 + oy, 3, 1, '#fff0b0'); }
-    else { R(220, 48 + oy, 2, 6, toga); R(221, 52 + oy, 3, 2, '#e8b545'); R(221, 51 + oy, 3, 1, '#7a1f2a'); }
-  } else if (bored) { R(220, 48 + oy, 2, 8, toga); R(220, 55 + oy, 2, 2, skin); R(206, 46 + oy, 2, 8, toga); R(208, 45 + oy, 3, 2, skin); }       // chin on his hand
-  else if (keen) { R(206, 50 + oy, 2, 7, toga); R(206, 57 + oy, 3, 2, skin); R(220, 50 + oy, 2, 7, toga); R(219, 57 + oy, 3, 2, skin); R(219, 47 + oy, 3, 2, togaD); }      // both hands on the rail
-  else { leftRest(); R(220, 48 + oy, 2, 8, toga); R(220, 55 + oy, 2, 2, skin); }
-  // the rail of his box, in front of him
-  R(190, 62, 48, 1, grand ? '#f8dc88' : '#94703f'); R(190, 63, 48, 3, grand ? '#e8b545' : '#5e4426');
-  for (let x = 193; x < 238; x += 7) R(x, 63, 1, 3, grand ? '#a87a26' : '#3a2a1c');
+    hand();
+    if (Math.sin(clamp(1 - E.sip / 1.5, 0, 1) * Math.PI) > 0.5) { put(207, by + 2, 2, 4, white); put(208, by - 1, 2, 4, skin); put(209, by - 4, 4, 2, GOLD); put(209, by - 4, 4, 1, '#fff0b0'); put(210, by - 2, 2, 1, '#b8862e'); }
+    else { put(207, by + 4, 2, 3, skin); put(208, by + 6, 3, 2, skin); put(210, by + 4, 4, 2, GOLD); put(210, by + 4, 4, 1, '#7a1f2a'); put(211, by + 6, 2, 1, '#b8862e'); }
+  } else if (bored) { hand(); put(207, by + 4, 2, 4, skin); put(208, by, 2, 5, skin); put(209, by, 1, 5, skinD); put(209, by - 2, 3, 2, skin); }      // his chin on his hand
+  else if (keen) { put(206, by + 4, 2, 4, skin); put(205, by + 7, 3, 2, skin); put(219, by + 5, 3, 3, pal.t); put(220, by + 7, 3, 2, skin); put(220, by + 8, 3, 1, skinD); }      // both hands on the rail
+  else { rest(); hand(); }
+  showLay(ctx, Q);
+  // the rail of his box, in front of him: of wood at the pits and in a provincial arena; elsewhere of the arena's
+  // stone, with a cloth hung over it, red or the Emperor's purple, fringed with gold and a wreath worked on it
+  if (humble || th.rough) { R(190, 62, 48, 1, '#94703f'); R(190, 63, 48, 3, '#5e4426'); for (let x = 193; x < 238; x += 7) R(x, 63, 1, 3, '#3a2a1c'); }
+  else {
+    const rx = grand ? 175 : 192, rw = grand ? 78 : 44, cl = grand ? '#7a3a8e' : '#a8452e';
+    R(rx, 62, rw, 1, th.wallTop); R(rx, 63, rw, 3, cl); R(rx, 63, rw, 1, shade(cl, 0.75));
+    for (let x = rx + 3; x < rx + rw; x += 6) R(x, 64, 1, 2, shade(cl, 0.8));
+    for (let x = rx; x < rx + rw; x += 2) R(x, 65, 1, 1, GOLD);
+    R(212, 63, 4, 2, GOLD); R(213, 64, 2, 1, cl);
+  }
   // the cloth, falling to the sand
   if (E.drop >= 0 && E.drop < 1.1) {
-    E.drop += dt; const q = clamp(E.drop / 1.0, 0, 1), cx = 224 + Math.round(Math.sin(q * 9) * 4 * (1 - q)), cy = Math.round(46 + q * q * 54);
+    E.drop += dt; const q = clamp(E.drop / 1.0, 0, 1), cx = 198 + Math.round(Math.sin(q * 9) * 4 * (1 - q)), cy = Math.round(46 + q * q * 54);
     R(cx, cy, 5, 3, '#ffffff'); R(cx + (Math.sin(q * 14) > 0 ? 1 : -1), cy + 3, 4, 2, '#f0f0f0'); R(cx, cy, 1, 3, '#d8d8d8');
     if (E.drop >= 1.1) S.litter.push({ x: cx, y: cy + 3, col: '#ffffff' }, { x: cx + 2, y: cy + 4, col: '#e8e8e8' });
   }
@@ -447,13 +521,13 @@ function showEditor(ctx, B, T) {
   if (B.over && !E.tossed && B.outro > (B.cardAt === undefined ? 1.5 : B.cardAt) - 0.2) {
     E.tossed = true;
     const win = B.fighters.filter(f => f.team === B.winner && !out(f) && !f.g.beast);
-    if (win.length && !B.hunt) { const f = win[0]; for (let n = 0; n < 6; n++) showThrow(B, f.x * 2 + rand(-10, 10), f.y * 2 + rand(-4, 5), n < 2 ? ['#5a9a3a', '#8fc35a'] : ['#e8b545', '#fff0b0'], { x: 222, y: 56, stand: 0 }); }
+    if (win.length && !B.hunt) { const f = win[0]; for (let n = 0; n < 6; n++) showThrow(B, f.x * 2 + rand(-10, 10), f.y * 2 + rand(-4, 5), n < 2 ? ['#5a9a3a', '#8fc35a'] : [GOLD, '#fff0b0'], { x: 204, y: 56, stand: 0 }); }
   }
   // the verdict, written large above his head for the back rows
   if (v && v.done) {
     const spared = v.f.fate === 'spared', a = clamp((v.f.revealAt + 0.75 - B.outro) * 4, 0, 1), x = 207, y = 20;
     ctx.globalAlpha = a;
-    R(x - 2, y - 2, 17, 17, Math.sin(T * 16) > 0 ? '#e8b545' : '#fff0b0'); R(x - 1, y - 1, 15, 15, '#1c1310'); R(x, y, 13, 13, spared ? '#efe8d6' : '#7e1b14');
+    R(x - 2, y - 2, 17, 17, Math.sin(T * 16) > 0 ? GOLD : '#fff0b0'); R(x - 1, y - 1, 15, 15, '#1c1310'); R(x, y, 13, 13, spared ? '#efe8d6' : '#7e1b14');
     if (spared) { R(x + 4, y + 4, 5, 5, '#d9a57c'); R(x + 4, y + 5, 5, 1, '#b08258'); R(x + 4, y + 7, 5, 1, '#b08258'); R(x + 3, y + 6, 1, 2, '#d9a57c'); R(x + 5, y + 9, 3, 2, '#f2ecd8'); }   // the closed fist
     else { R(x + 3, y + 3, 6, 4, '#d9a57c'); R(x + 3, y + 4, 6, 1, '#b08258'); R(x + 7, y + 7, 2, 4, '#d9a57c'); R(x + 7, y + 10, 2, 1, '#f2ecd8'); }                                             // the turned thumb
     ctx.globalAlpha = 1;
@@ -472,22 +546,10 @@ function showWind(B, x, y, T) {
   const g = B.air ? B.air.gust || 0 : 0, w = typeof provWind === 'function' ? provWind(x, y, T, g) : 0.5 + 0.5 * Math.sin(T * 0.45 - x * 0.016);
   return Math.min(1, g * 0.5 + w * (0.4 + 0.6 * g));
 }
-// Whether a place in the picture is open ground. In an arena all of the sand is; out in the province the picture
-// is looked at, once (as it is for the pools: wetPools), and a stone, a log or a tree's foot is not.
+// Whether a place in the picture is open ground. In an arena all of the sand is; out in the province a stone, a
+// log or a tree's foot is not (wildOpen, in combat.js, which knows the ground as it was painted).
 function showOpen(B, x, y) {
-  if (!B.wild) return true;
-  const S = B.show;
-  if (S.open === undefined) {
-    S.open = null;
-    if (B._bg && B._ground) try {
-      const D = B._bg.getContext('2d').getImageData(0, 0, 428, 240).data, g = [1, 3, 5].map(i => parseInt(B._ground.slice(i, i + 2), 16)), M = new Uint8Array(107 * 240);
-      for (let yy = 0; yy < 240; yy++) for (let q = 0; q < 107; q++) { const i = (yy * 428 + q * 4) * 4; M[yy * 107 + q] = Math.abs(D[i] - g[0]) + Math.abs(D[i + 1] - g[1]) + Math.abs(D[i + 2] - g[2]) < 72 ? 1 : 0; }
-      S.open = M;
-    } catch (e) { S.open = null; }
-  }
-  if (!S.open) return true;
-  x = Math.round(x); y = Math.round(y);
-  return x >= 0 && x < 428 && y >= 0 && y < 240 && S.open[y * 107 + (x >> 2)] === 1;
+  return !B.wild || wildOpen(B, Math.round(x), Math.round(y)) > 0;
 }
 // What a wind takes off the ground: sand in an arena, the dust of whatever ground a fight in the country is fought
 // on, and where snow lies the snow (fightDust says which). Low streaks of it running before each gust, where the
@@ -583,6 +645,18 @@ function showBanner(ctx, x, c, cD, T, blow) {
   }
 }
 
+// One tongue of the hem of the awning, which hangs under the stripe that begins at x: v is what the wind is doing to
+// it, from -1 (lifted, the tip of it gone up out of sight) through nothing (hanging as it was cut) to 1 (bellied
+// out, and hanging lower). Its edge is darker than the cloth, and a tassel of gold hangs from the point of it.
+function showTongue(R, x, c, v) {
+  const d = shade(c, 0.7), l = shade(c, 1.1);
+  if (v < -0.3) { R(x + 2, 8, 20, 1, d); if (v > -0.7) R(x + 6, 9, 12, 1, d); return; }
+  const low = v > 0.7 ? 2 : v > 0.3 ? 1 : 0;
+  R(x + 2, 8, 20, 2, c); R(x + 8, 8, 8, 2, l); R(x + 2, 8, 1, 2, d); R(x + 21, 8, 1, 2, d);
+  if (low) { R(x + 4, 10, 16, 1, c); R(x + 7, 11, 10, low, c); R(x + 7, 10 + low, 10, 1, d); R(x + 4, 10, 3, 1, d); R(x + 17, 10, 3, 1, d); R(x + 11, 11 + low, 2, 1, '#e8b545'); }
+  else { R(x + 2, 9, 4, 1, d); R(x + 18, 9, 4, 1, d); R(x + 6, 10, 12, 1, d); R(x + 11, 11, 2, 1, '#e8b545'); }
+}
+
 // Behind the fighters: the crowd, the editor, cloth in the wind, what lies on the sand, the shimmer of heat.
 // What moves in the country behind a fight outside the walls: birds over the hills, things on the air, and at a camp
 // the fire, its smoke, and the outlaws' banner.
@@ -608,16 +682,17 @@ function showWild(ctx, B, T) {
   }
   ctx.globalAlpha = 1;
   if (k === 'camp') {
-    const fl = Math.sin(T * 13) > 0 ? 1 : 0, k2 = 0.8 + Math.sin(T * 9) * 0.2;
+    // (where the fire burns and where the banner flies is the picture's to say: WILD_CAMP, in combat.js)
+    const fl = Math.sin(T * 13) > 0 ? 1 : 0, k2 = 0.8 + Math.sin(T * 9) * 0.2, [fx, fy] = WILD_CAMP.fire, [bx, by] = WILD_CAMP.banner;
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 6; i++) { const r = 34 - i * 5; ctx.fillStyle = `rgba(255,150,60,${(0.04 * k2).toFixed(3)})`; ctx.fillRect(214 - r, 94 - Math.round(r * 0.5), r * 2, r); }
+    for (let i = 0; i < 6; i++) { const r = 34 - i * 5; ctx.fillStyle = `rgba(255,150,60,${(0.04 * k2).toFixed(3)})`; ctx.fillRect(fx - r, fy + 4 - Math.round(r * 0.5), r * 2, r); }
     ctx.globalCompositeOperation = 'source-over';
     // (the fire leans from a gust, its smoke goes flat before one, and their banner hangs when there is none)
-    const bl = showWind(B, 214, 84, T), ln = bl > 0.7 ? 2 : bl > 0.35 ? 1 : 0, bb = showWind(B, 158, 34, T), droop = 1 - Math.min(1, bb * 4);
-    R(209, 85 - fl, 10, 9 + fl, '#e2702a'); R(211 + ln, 83 - fl * 2, 6, 4, '#f08a3a'); R(211, 87 - fl * 2, 6, 5, '#f08a3a'); R(212, 86 - fl, 4, 6, '#f5c04a'); R(213, 88, 2, 4, '#fff0b0');
-    for (let i = 0; i < 4; i++) { const q = (T * 0.3 + i / 4) % 1; ctx.globalAlpha = 0.45 * (1 - q); R(212 + Math.sin(q * 5 + i) * 4 + q * (8 + 46 * bl), 80 - q * (46 - 16 * bl), 4 + Math.round(q * 5), 3 + Math.round(q * 3), '#cfcac0'); }
+    const bl = showWind(B, fx, fy - 6, T), ln = bl > 0.7 ? 2 : bl > 0.35 ? 1 : 0, bb = showWind(B, bx + 8, by + 3, T), droop = 1 - Math.min(1, bb * 4);
+    R(fx - 5, fy - 5 - fl, 10, 9 + fl, '#e2702a'); R(fx - 3 + ln, fy - 7 - fl * 2, 6, 4, '#f08a3a'); R(fx - 3, fy - 3 - fl * 2, 6, 5, '#f08a3a'); R(fx - 2, fy - 4 - fl, 4, 6, '#f5c04a'); R(fx - 1, fy - 2, 2, 4, '#fff0b0');
+    for (let i = 0; i < 4; i++) { const q = (T * 0.3 + i / 4) % 1; ctx.globalAlpha = 0.45 * (1 - q); R(fx - 2 + Math.sin(q * 5 + i) * 4 + q * (8 + 46 * bl), fy - 10 - q * (46 - 16 * bl), 4 + Math.round(q * 5), 3 + Math.round(q * 3), '#cfcac0'); }
     ctx.globalAlpha = 1;
-    for (let i = 0; i < 12; i++) { const dy = Math.round((Math.sin(T * 6 - i * 0.8) * (0.4 + bb * 1.5) + Math.sin(T * 11 - i * 1.3) * bb * 0.6) * (i / 11) + droop * i * i / 26); R(152 + i, 31 + dy, 1, i > 8 ? 6 : 8, i % 5 < 3 ? '#8a2a20' : '#6a1f18'); }      // their banner
+    for (let i = 0; i < 12; i++) { const dy = Math.round((Math.sin(T * 6 - i * 0.8) * (0.4 + bb * 1.5) + Math.sin(T * 11 - i * 1.3) * bb * 0.6) * (i / 11) + droop * i * i / 26); R(bx + 2 + i, by + dy, 1, i > 8 ? 6 : 8, i % 5 < 3 ? '#8a2a20' : '#6a1f18'); }      // their banner
   }
 }
 
@@ -629,32 +704,25 @@ function showBack(ctx, B, T) {
   const cheer = 0.15 + clamp(B.exc, 0, 1) * 0.85 + (B.over ? 0.5 : 0);
   const bored = S.bored > 7;
   let vi = 0; if (v) vi = B.fighters.indexOf(v.f);
-  for (const p of B.crowd) {
+  // Most of them sit as the picture of the stands has them. Whoever does not is taken out of it, the stone of his
+  // place laid back over him (B._bare), and laid on as he is now from the sheet of what he is at (crowdPose, which
+  // paints the whole crowd at it once): all of the one before any of the other, since an arm that one of them has
+  // up is over his neighbour's place, and would be taken out with him.
+  const moved = S.moved || (S.moved = []), poses = S.poses || (S.poses = {}), bare = B._bare; moved.length = 0;
+  for (let i = 0; i < B.crowd.length; i++) {
+    const p = B.crowd[i]; let pose = '';
     if (v && v.begun && (v.done || v.k > p.h * 0.35)) {
       // each of them votes: a waved cloth to spare him, a turned thumb for the sword
       const lean = v.f.fate === 'spared' ? 0.5 + 0.5 * v.k : 0.5 - 0.5 * v.k;
       const mercy = v.done ? v.f.fate === 'spared' : ((p.h * 7.3 + vi * 0.37) % 1) < lean;
-      drawSpectator(ctx, Object.assign({}, p, { arms: false }), 2);
-      if (mercy) { const w = Math.sin(T * 10 + p.ph) > 0 ? 0 : 1; R(p.x + 4, p.y - 12, 1, 4, p.skin); R(p.x + 3 + w, p.y - 14, 2, 2, '#ffffff'); }
-      else { R(p.x + 4, p.y - 9, 3, 1, p.skin); R(p.x + 6, p.y - 8, 1, 2, p.skin); }
-      continue;
-    }
-    const wave = Math.sin(T * p.sp + p.ph) > 1 - cheer * 1.4;
-    if (p.slump > 0 && !p.stand) {           // his man is in trouble: he sits with his head in his hands
-      drawSpectator(ctx, Object.assign({}, p, { arms: false }), 0);
-      R(p.x - 1, p.y - 9 + (p.small ? 2 : 0), 1, 3, p.skin); R(p.x + 3, p.y - 9 + (p.small ? 2 : 0), 1, 3, p.skin);
-      continue;
-    }
-    if (p.stand > 0) {                       // on his feet, both arms going: all together when the whole place is roaring
-      drawSpectator(ctx, Object.assign({}, p, { arms: false }), 3);
-      const a = Math.sin(T * 12 + (B.exc > 0.75 ? 0 : p.ph)) > 0 ? 1 : 0;
-      R(p.x - 1, p.y - 13 - a, 1, 4, p.skin); R(p.x + 4, p.y - 14 + a, 1, 4, p.skin);
-      if (p.fan >= 0) R(p.x + 4 + a, p.y - 16 + a, 2, 2, B.col[p.fan]);
-    } else if (wave && !bored) {
-      drawSpectator(ctx, p, 2);
-      if (p.fan >= 0 && S.joy[p.fan] > 0.3) { const a = Math.sin(T * 9 + p.ph) > 0 ? 1 : 0; R(p.x + 4, p.y - 11, 1, 3, p.skin); R(p.x + 4 + a, p.y - 13, 2, 2, B.col[p.fan]); }      // his side is doing well: out comes the cloth
-    }
+      pose = !mercy ? 'no' : Math.sin(T * 10 + p.ph) > 0 ? 'yes1' : 'yes0';
+    } else if (p.slump > 0 && !p.stand) pose = 'slump';      // his man is in trouble: he sits with his head in his hands
+    else if (p.stand > 0) pose = Math.sin(T * 12 + (B.exc > 0.75 ? 0 : p.ph)) > 0 ? 'cheer1' : 'cheer0';      // on his feet, both arms going: all together when the whole place is roaring
+    else if (!bored && Math.sin(T * p.sp + p.ph) > 1 - cheer * 1.4) pose = !(p.cloth && S.joy[p.fan] > 0.3) ? 'bob' : Math.sin(T * 9 + p.ph) > 0 ? 'wave1' : 'wave0';      // half out of his seat; and if his side is doing well, out comes the cloth
+    if (pose) { p.pose = pose; p.cell = i; moved.push(p); }
   }
+  if (bare) for (const p of moved) ctx.drawImage(bare, p.x - 1, p.y - 9, 5, 9, p.x - 1, p.y - 9, 5, 9);
+  if (bare) for (const p of moved) ctx.drawImage(poses[p.pose] || (poses[p.pose] = crowdPose(B, p.pose)), (p.cell % CROWD_CELL) * 11, Math.floor(p.cell / CROWD_CELL) * 15, 11, 15, p.x - 3, p.y - 15, 11, 15);
   // the flags of each side: high and flying while their man is on top, down and hanging when he is not
   for (const fl of (S.flags || [])) {
     const p = fl.p, joy = S.joy[fl.side], up = joy > 0.2, c = B.col[fl.side], cD = B.colD[fl.side];
@@ -665,21 +733,27 @@ function showBack(ctx, B, T) {
     else { R(p.x + 5, top, 2, 7, c); R(p.x + 5, top, 1, 7, cD); }
   }
   // the men with trays, on the stairs
+  // (each is one of the crowd on his feet, in the light of where he has got to: he looks to the seats he has stopped
+  // at, and holds a loaf up to them)
   for (const v of (S.sellers || [])) {
-    const y = Math.round(v.y), bob = v.wait > 0 ? 0 : (Math.sin(T * 10 + v.x) > 0 ? 1 : 0);
-    R(v.x, y - 9 - bob, 3, 3, '#c98f62'); R(v.x, y - 10 - bob, 3, 1, '#2a1c14');
-    R(v.x - 1, y - 6 - bob, 5, 5, v.col); R(v.x - 1, y - 6 - bob, 1, 5, 'rgba(0,0,0,.25)'); R(v.x, y - 1, 1, 1, '#3a2a1c'); R(v.x + 2, y - 1 - bob, 1, 1, '#3a2a1c');
-    R(v.x - 2, y - 5 - bob, 7, 1, '#6b4f2c'); R(v.x - 1, y - 6 - bob, 1, 1, '#e8dcc0'); R(v.x + 1, y - 6 - bob, 1, 1, '#b8452e'); R(v.x + 3, y - 6 - bob, 1, 1, '#e8dcc0');      // the tray, and what is on it
+    const m = v.man, sold = v.wait > 0, bob = sold ? 0 : (Math.sin(T * 10 + v.x) > 0 ? 1 : 0), y = Math.round(v.y) - bob, cry = sold && Math.sin(T * 2.2 + v.x) > 0.2;
+    if (m.y !== y) { m.y = y; crowdTones(B, m); }
+    m.turn = sold ? (Math.sin(T * 0.9 + v.x) > 0 ? 1 : -1) : 0;
+    drawSpectator(ctx, m, 3, cry ? 'cloth' : '', 0, cry ? '#e0c48a' : null);
+    R(v.x, y - 8, 1, 1, m.trimD); R(v.x + 2, y - 8, 1, 1, m.trimD);                                                                   // the strap round his neck
+    R(v.x - 2, y - 6, 7, 1, m.trim); R(v.x + 4, y - 6, 1, 1, m.trimD); R(v.x - 2, y - 7, 2, 1, '#e0c48a'); R(v.x + 1, y - 7, 1, 1, '#b8452e'); if (!cry) R(v.x + 3, y - 7, 2, 1, '#e8dcc0');      // the tray, and what is on it
   }
+  // what stands before the crowd, the awning and the box (kept by renderBackdrop), with the snow that lies on them (renderArenaSnow)
+  if (B._fore) { ctx.drawImage(B._fore, 0, 0); if (B._snowF && B.lying > 0.03) { ctx.globalAlpha = B.lying; ctx.drawImage(B._snowF, 0, 0); ctx.globalAlpha = 1; } }
   // what they shout: a word going up from the stands, in the colour of the side it comes from
   if (S.shouts && S.shouts.length) {
     ctx.font = 'bold 5px Consolas, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     for (const c of S.shouts) {
       if (c.t < 0) continue;
-      const k = c.t / c.dur, x = clamp(c.x, 20, 408), y = c.y - k * 7;
-      { const V = B.view || { z: 1, ox: 0, oy: 0 }, sx = x * FINE * V.z + V.ox, sy = y * FINE * V.z + V.oy; if (sy < 150 && (sx < 450 || sx > 830)) continue; }      // (it would lie under one of the plates at the top of the picture)
+      const k = c.t / c.dur, x = clamp(c.x, 20, 408), y = c.y - k * 7, w = ctx.measureText(c.word).width;
+      // (not where it would lie under a plate of the interface or a line of the telling: B._hud, which drawBattle keeps, has where those are on the glass)
+      { const V = B.view || { z: 1, ox: 0, oy: 0 }, gx = v => (v * FINE * V.z + V.ox) / SCALE, gy = v => (v * FINE * V.z + V.oy) / SCALE, b = [gx(x - w / 2 - 2), gy(y - 5), gx(x + w / 2 + 2), gy(y + 3)]; if ((B._hud || []).some(p => b[0] < p[2] && p[0] < b[2] && b[1] < p[3] && p[1] < b[3])) continue; }
       ctx.globalAlpha = Math.min(1, k * 8) * Math.min(1, (1 - k) * 3);
-      const w = ctx.measureText(c.word).width;
       ctx.fillStyle = 'rgba(12,8,5,.78)'; ctx.fillRect(x - w / 2 - 2, y - 5, w + 4, 7); ctx.fillRect(x - 1, y + 2, 2, 1);
       ctx.fillStyle = c.side >= 0 ? shade(B.col[c.side], 1.5) : '#fff0c8'; ctx.fillText(c.word, x, y);
     }
@@ -689,21 +763,23 @@ function showBack(ctx, B, T) {
   if (!B.wild) {                      // the editor, the banners and the pennants belong to an arena
   showEditor(ctx, B, T);
   // (each of them by the wind where it hangs: so a gust is seen to cross the arena, one banner after the next)
-  showBanner(ctx, 48, B.col[0], B.colD[0], T, showWind(B, 48, 76, T)); showBanner(ctx, 368, B.col[1], B.colD[1], T + 2, showWind(B, 368, 76, T));
-  if (th.banners) for (const x of [108, 150, 266, 308]) showBanner(ctx, x, '#d9a441', '#a87a26', T + x, showWind(B, x, 76, T));
-  // The awning of the great arena: its edge hangs in a row of tongues, one to each stripe (renderBackdrop paints
-  // them), and where a gust is on it they lift and belly by turns, the ripple of it running along the cloth. Still,
-  // it hangs as it is painted; and with snow lying on it, it does not stir.
-  if (th.awning && (B.lying || 0) < 0.3) for (let x = -4; x < 428; x += 24) {
-    const blow = showWind(B, x + 12, 6, T), v = Math.sin(T * 6 - x * 0.09) * blow; if (blow < 0.25 || Math.abs(v) < 0.3) continue;
-    const c = ((x + 4) / 24) % 2 ? '#e8d7b0' : '#b8452e';
-    if (v > 0) { R(x + 4, 10, 16, 1, c); R(x + 7, 11, 10, 1, c); if (v > 0.7) R(x + 9, 12, 6, 1, c); }      // bellied: the tongue fuller, and hanging lower
-    else { R(x + 6, 10, 12, 1, th.stands); R(x + 6, 10, 12, 1, 'rgba(0,0,0,.3)'); R(x + 2, 9, 4, 1, th.stands); R(x + 18, 9, 4, 1, th.stands); if (v < -0.7) { R(x + 2, 8, 2, 1, th.stands); R(x + 20, 8, 2, 1, th.stands); } }      // lifted: the tip of it gone up out of sight
+  // (a banner hangs in the middle of a bay of the wall, twenty-four dots on from its pier: each side's own in the
+  // outermost bay of its end, and in a greater arena one of gold in every bay between them but the gate's)
+  { const bay = i => ARENA_PIERS[i] + 24;
+    showBanner(ctx, bay(0), B.col[0], B.colD[0], T, showWind(B, bay(0), 76, T)); showBanner(ctx, bay(6), B.col[1], B.colD[1], T + 2, showWind(B, bay(6), 76, T));
+    if (th.banners) for (const i of [1, 2, 4, 5]) showBanner(ctx, bay(i), '#d9a441', '#a87a26', T + bay(i), showWind(B, bay(i), 76, T)); }
+  // The awning of a great arena: its hem hangs in a row of tongues, one to each stripe (arenaAwning paints the
+  // stripes), and where a gust is on it they lift and belly by turns, the ripple of it running along the cloth.
+  // Still, they hang as they were cut; and with snow lying on it, it does not stir.
+  if (th.awning) for (let x = -4, n = 0; x < 428; x += 24, n++) {
+    const blow = (B.lying || 0) < 0.3 ? showWind(B, x + 12, 6, T) : 0;
+    showTongue(R, x, th.cloth[n % 2], blow < 0.25 ? 0 : Math.sin(T * 6 - x * 0.09) * blow);
   }
-  if (!th.awning && th.crowd >= 0.7) for (const x of [44, 132, 292, 380]) {          // pennants along the rim: out and snapping in a gust, and hanging down the pole when the air is still
-    R(x, 3, 1, 19, '#3a2a1c');
+  if (!th.awning && th.crowd >= 0.7) for (const x of [45, 129, 297, 381]) {          // pennants along the rim, on a pier of the gallery or standing over the back wall: out and snapping in a gust, and hanging down the pole when the air is still
+    const top = th.rough ? 0 : 3;
+    R(x, top, 1, 22 - top, '#3a2a1c');
     const bl = showWind(B, x, 6, T), droop = 1 - Math.min(1, bl * 4);
-    for (let i = 0; i < 9; i++) { const dy = Math.round((Math.sin(T * 6 - i * 0.9 + x) * (0.4 + bl * 1.4) + Math.sin(T * 11 - i * 1.4 + x) * bl * 0.6) * (i / 8) + droop * i * i / 14); R(x + 1 + i, 4 + dy, 1, i > 5 ? 3 : 4, i % 4 < 2 ? '#d9a441' : '#b8452e'); }
+    for (let i = 0; i < 9; i++) { const dy = Math.round((Math.sin(T * 6 - i * 0.9 + x) * (0.4 + bl * 1.4) + Math.sin(T * 11 - i * 1.4 + x) * bl * 0.6) * (i / 8) + droop * i * i / 14); R(x + 1 + i, top + 1 + dy, 1, i > 5 ? 3 : 4, i % 4 < 2 ? '#d9a441' : '#b8452e'); }
   }
   }
   // blood: bright where it has just fallen, then darkening and spreading as the sand drinks it
@@ -759,10 +835,11 @@ function showBack(ctx, B, T) {
     if (age < 1.2) { ctx.fillStyle = '#e8584a'; ctx.fillRect(x + (sz > 1 ? 1 : 0), y, 1, 1); }      // the wet of it
   }
   for (const l of S.litter) { R(l.x, l.y, 2, 1, l.col); R(l.x, l.y + 1, 2, 1, 'rgba(0,0,0,.18)'); }
-  for (const p of B.props) {              // helmets torn off: they spin away, land, and lie there
+  for (const p of B.props) {              // helmets torn off: they spin away, land, and lie there, each the helmet it was on his head (helmRects), with a dark line round it and the hollow of it where his face was
     const q = Math.min(1, (T - p.t) / 0.5), x = Math.round((p.x0 + (p.x - p.x0) * q) * 2), y = Math.round((p.y0 * 2 - 70) + (p.y * 2 - (p.y0 * 2 - 70)) * q - Math.sin(q * Math.PI) * 14);
-    if (q >= 1) R(x - 4, y - 1, 9, 2, 'rgba(0,0,0,.2)');
-    R(x - 3, y - 6, 7, 6, p.col); R(x - 3, y - 6, 7, 1, shade(p.col, 1.4)); R(x - 3, y - 6, 1, 6, shade(p.col, 0.68)); R(x + 1, y - 3, 2, 2, '#1c1310'); if (p.crest) R(x - 2, y - 8, 4, 2, p.crest);
+    const col = B.col[p.team], lay = line => helmRects((hx, hy, w, h, c, on) => { if (!line) R(x + hx, y + hy + 29, w, h, c); else if (!on) { R(x + hx - 1, y + hy + 29, w + 2, h, '#3b2a1b'); R(x + hx, y + hy + 28, w, h + 2, '#3b2a1b'); } }, p.mat, p.cls, col, B.colD[p.team], shade(col, 1.3), ITEM_MAT.indexOf(p.mat) >= 4, 0);
+    if (q >= 1) R(x - 6, y - 1, 13, 2, 'rgba(0,0,0,.2)');
+    lay(true); R(x + 1, y - 5, 3, 4, '#1c1310'); lay(false);
   }
   // heat: by day the foot of the wall and the far sand swim a little. Not after dark, nor under cloud, nor in winter,
   // nor while snow lies (the rows are bare sand, and would show through it).

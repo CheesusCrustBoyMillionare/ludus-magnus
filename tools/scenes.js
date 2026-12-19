@@ -53,8 +53,13 @@ function sceneAudit(want) {
         if (typeof st === 'string' && (st[0] === '#' || st[3] === '(') && this.globalAlpha > 0.9) rec.push({ x: Math.floor(x), y: Math.floor(y), w: Math.ceil(w), h: Math.ceil(h), foot, mode, open, deep, thing, who: who > 0, party: party > 0, bare: bare > 0, seq: seq++, src: locate ? here() : '' }); }
       return fill0.call(this, x, y, w, h);
     };
-    const person0 = yardPerson, party0 = landParty;
-    yardPerson = function (c, x, y) { if (rec && c && c.canvas === placeLayer && !party) folk.push({ x, y, seq }); who++; try { return person0.apply(this, arguments); } finally { who--; } };
+    const person0 = yardPerson, animal0 = yardAnimal, party0 = landParty;
+    yardPerson = function (c, x, y) { if (rec && c && c.canvas === placeLayer && !party) folk.push({ x, y, seq, w: 6, h: 38, deep: 0 }); who++; try { return person0.apply(this, arguments); } finally { who--; } };
+    // (An animal is somebody too: as wide as its body is long, as near as the foot of what it is up on, if it says
+    // one, and in the way as far back as it says.)
+    yardAnimal = function (c, kind, x, y, d, o) {
+      if (rec && live && c && c.canvas === placeLayer && !party && !(o && (o.lightOnly || o.cut))) { const K = BEAST_ART[kind] || ANIMALS[kind]; folk.push({ x, y: (o && o.foot) || y, seq, w: (K.bw >> 1) + 8, h: (K.lh || 0) + (K.bh || 8) + 12, deep: (o && o.deep) || 0 }); }
+      who++; try { return animal0.apply(this, arguments); } finally { who--; } };
     landParty = function () { return party0.apply(this, arguments).map(it => { const own = it.slice(); own[1] = () => { party++; try { return it[1](); } finally { party--; } }; return own; }); };
     const within = (y, m, f, o) => { const was = [foot, mode, open, deep, baseFoot, baseMode, baseOpen, baseDeep]; foot = baseFoot = y > 0 ? Math.round(y) : 0; mode = baseMode = m; open = baseOpen = !!(o && o.open); deep = baseDeep = (o && o.deep) || 0; thing++; try { return f(); } finally { [foot, mode, open, deep, baseFoot, baseMode, baseOpen, baseDeep] = was; } };
     const paint = tab => {
@@ -62,11 +67,10 @@ function sceneAudit(want) {
       locate = !!(want && want.some(w => tab.toLowerCase().includes(w)));
       rec = []; folk = []; said = []; foot = baseFoot = 0; mode = baseMode = 'none'; open = baseOpen = false; deep = baseDeep = 0; seq = 0;
       scene.draw = function (E) {
-        const stands = E.stands, through = E.through, at = E.at, byDepth = E.byDepth, bareOf = E.bare, mule = E.mule, shutOf = E.shut;
+        const stands = E.stands, through = E.through, at = E.at, byDepth = E.byDepth, bareOf = E.bare, shutOf = E.shut;
         E.stands = (y, o) => { if (y > 0) { foot = Math.round(y); mode = 'stands'; open = !!(o && o.open); deep = (o && o.deep) || 0; thing++; } else { foot = baseFoot; mode = baseMode; open = baseOpen; deep = baseDeep; } return stands(y, o); };
         E.through = () => { foot = -1; mode = 'through'; return through(); };
         E.at = (y, f, o) => at(y, () => within(y, 'at', f, o), o);
-        E.mule = function (x, y) { const a = arguments; return within(y, 'at', () => mule.apply(E, a)); };
         E.byDepth = list => { foot = baseFoot = 0; mode = baseMode = 'none'; return byDepth(list.map(p => [p[0], () => within(p[0], 'list', p[1], p[2]), p[2]])); };
         E.bare = f => { bare++; try { return bareOf(f); } finally { bare--; } };
         E.shut = (x0, y0, x1, y1) => { said.push([x0, y0, x1, y1]); return shutOf(x0, y0, x1, y1); };
@@ -105,11 +109,11 @@ function sceneAudit(want) {
         for (let x = Math.max(X0, x0); x < Math.min(X1 + 1, x1); x++) { const rows = [f - 1, f - 2].filter(y => y >= top && y <= low); if (!rows.length) continue; n++; if (rows.every(y => free(x, y))) open++; }
         if (open >= 4 && open * 4 >= n) out.push({ kind: 'through', at: `foot ${f}, x ${x0} to ${x1}`, note: `${open} of the ${n} dots of its foot can be stood on; it is ${f - Math.min(...rs.map(r => r.y))} high` });
         if (rs[0].mode === 'stands') { const first = Math.min(...rs.map(r => r.seq));
-          const front = folk.filter(p => p.seq < first && p.y > f + 1 && rs.some(r => r.x < p.x + 6 && p.x - 6 < r.x + r.w && r.y < p.y && p.y - 38 < r.y + r.h));
+          const front = folk.filter(p => p.seq < first && p.y > f + 1 && rs.some(r => r.x < p.x + p.w && p.x - p.w < r.x + r.w && r.y < p.y && p.y - p.h < r.y + r.h));
           if (front.length) out.push({ kind: 'late', at: `foot ${f}, x ${x0} to ${x1}`, note: 'painted over whoever stands at ' + front.map(p => p.x + ',' + p.y).join(' and ') }); }
       }
       // (whoever stands still in the place shuts the ground at his feet: who is there changes with the game, so it is taken as accounted for)
-      for (const p of folk) for (let y = Math.max(top, p.y - 8); y <= Math.min(low, p.y + 2); y++) near.fill(1, y * 590 + Math.max(0, p.x - 11), y * 590 + Math.min(590, p.x + 12));
+      for (const p of folk) for (let y = Math.max(top, p.y - Math.max(8, p.deep + 2)); y <= Math.min(low, p.y + 2); y++) near.fill(1, y * 590 + Math.max(0, p.x - p.w - 5), y * 590 + Math.min(590, p.x + p.w + 6));
       // (and the school's mule, which stands where the place puts it and is gone round like anything of the place's own)
       const ours = {}; for (const r of rec) if (r.party && !r.bare && r.foot > 0) (ours[r.thing] = ours[r.thing] || []).push(r);
       for (const id in ours) { const rs = ours[id]; by(Math.min(...rs.map(r => r.x)), Math.max(...rs.map(r => r.x + r.w)), rs[0].foot, rs[0].deep); }

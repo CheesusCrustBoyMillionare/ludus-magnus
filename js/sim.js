@@ -1477,12 +1477,21 @@ function gearStats(g) {
   return s;
 }
 function gearPower(g) { const s = gearStats(g); return 1 + 0.07 * (s.dmg / 2) + 0.07 * (s.armor / 1.5); }
-// How the kit shows on the sprite: 0 to 3 for torso, blade and helmet; flags for the smaller pieces.
+// How the kit shows on a man: 0 to 3 for torso, blade and helmet; flags for the smaller pieces. (What each piece is
+// made of, for its colours, is asked of slotMat.)
 function gearLook(g) {
-  if (g.beast) return { armor: 0, weapon: 0, head: 0, legs: false, arms: false, shoulders: false, legsT: 0, armsT: 0, shouldersT: 0 };
-  if (!g.gear) return { armor: g.armor, weapon: g.weapon, head: g.armor, legs: false, arms: g.armor >= 1, shoulders: false, legsT: 0, armsT: g.armor >= 1 ? 1 : 0, shouldersT: 0 };
+  if (g.beast) return { armor: 0, weapon: 0, head: 0, legs: false, arms: false, shoulders: false };
+  if (!g.gear) return { armor: g.armor, weapon: g.weapon, head: g.armor, legs: false, arms: g.armor >= 1, shoulders: false };
   const t = it => (it ? (it.r <= 1 ? 1 : it.r <= 3 ? 2 : 3) : 0), x = g.gear;
-  return { armor: t(x.chest), weapon: t(x.weapon), head: t(x.head), legs: !!x.legs, arms: !!x.arms, shoulders: !!x.shoulders, legsT: t(x.legs), armsT: t(x.arms), shouldersT: t(x.shoulders) };      // the T's are each piece's own grade, for its colour
+  return { armor: t(x.chest), weapon: t(x.weapon), head: t(x.head), legs: !!x.legs, arms: !!x.arms, shoulders: !!x.shoulders };
+}
+// The material of whatever fills a slot (ITEM_MAT): the item itself (a piece out of the old stories in the metal of its
+// picture, RELIC_MAT), or the old numbered tiers rivals still use. Nothing where the slot is empty. His portrait and the man
+// on the sand both ask this, and so are of the same stuff.
+function slotMat(g, slot, look) {
+  if (g.gear) { const it = g.gear[slot]; return it ? ITEM_MAT[it.relic && RELIC_MAT[it.relic] !== undefined ? RELIC_MAT[it.relic] : it.r] : null; }
+  const t = slot === 'weapon' ? look.weapon : slot === 'head' ? look.head : slot === 'chest' ? look.armor : slot === 'arms' ? (look.arms ? 1 : 0) : 0;
+  return t ? ITEM_MAT[[0, 2, 3, 4][t]] : null;
 }
 
 function equip(g, itemId) {

@@ -63,9 +63,6 @@ function yardWeather(T) {
   return { kind: k, rain: k === 'rain' ? amt : 0, snow: 0, white: prev === 'rain' && sceneSeason() === 3 ? wet : 0, gust: k === 'wind' ? amt : 0, over: amt * ({ cloud: 0.75, rain: 1, wind: 0.3 }[k] || 0), wet: sceneSeason() === 3 ? 0 : wet };
 }
 
-// o.light: the light on him, as it is on a fighter (sprLight, in combat.js): an edge of sun, of moon or of fire down
-// the side it comes from. He is set down as a list of what he is made of while he is drawn, so that it can be found
-// where he ends. o.lightOnly: nothing of him but that light, for whoever lays it on after the rest of the picture.
 // Whatever is written over a picture (the name of a building on its plaque, what a thing costs, who is waiting) is
 // behind whoever stands in it, and never across his face. It is set down when the picture is done, so that the hour
 // does not darken it; so it is painted on a sheet of its own (signsBegin: the sheet to paint on), everybody who was
@@ -83,97 +80,472 @@ function signsBegin(main) {
 function signsEnd(main, c, bodies) {
   if (c === main) return main;
   c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out';
-  for (const [x, y, d, o] of bodies) yardPerson(c, x, y, d, Object.assign({}, o, { light: null, cut: true }));
+  for (const [x, y, d, o, kind] of bodies) { const own = Object.assign({}, o, { light: null, cut: true }); if (kind) yardAnimal(c, kind, x, y, d, own); else yardPerson(c, x, y, d, own); }      // (kind: it is an animal)
   c.globalCompositeOperation = 'source-over';
   const m = main.getTransform(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(signSheet, 0, 0); main.setTransform(m);
   return main;
 }
+// Whoever is no fighter, wherever a picture shows him whole: a man of the household, the people of the town and of
+// the country, the master himself. He is painted by the hand that paints the men on the sand (spriteRects, in
+// combat.js): set down as a list of what he is made of, his shape with the dark line round it and what is laid on
+// that shape (a fold, a strap, his eye) with none, and then laid on the picture, the line first. X, Y is where he
+// stands and d the way he faces. What o says of him:
+//   tunic, skin, hair: his colours. long: a woman, her hair down her back (up: put up in a knot; hem: the colour of
+//   the band at the foot of her gown). apron, hood, boots: a colour each.
+//   item: what he has with him ('staff', 'sword', 'ladle', 'scroll', 'broom', 'bucket', 'pot', 'basket', 'bag',
+//   'sack', 'jar', 'hammer'; 'lanista': nothing, but he is somebody, as he is with staff: none of what is read off
+//   a man's colours is read off his).
+//   stripe, cloak: a colour each, and laurel: the master's stripe down his tunic, a cloak down his back, his wreath.
+//   bare: he has nothing on but the cloth round his middle, of this colour. stone: he is a statue, of this colour.
+//   bald: his head is, whatever his colours say.
+//   seed: he is one of the school's own, and this is the number of his face (faceSeed): his hair and his beard are
+//   those of his portrait, as they are on the sand. face 'up': he is looking up at something.
+//   moving, walk: he is walking, and how far through his stride he is. sit, hand, held, kick: see below.
+//   on: what else he has on him or does, which the scene that asks for him paints: it is called with the two brushes
+//   (the first for what is of his shape, the second for what is laid on it), which count from his feet and the way
+//   he faces, so that it is of him, in his line and his light, and goes with him as he breathes; and with a third
+//   thing, which paints an arm of his from the shoulder out to where it is told his hand is. What the second brush
+//   lays on keeps within his shape: only what the picture is seen through (a veil, the string of a bow) hangs off him.
+//   light: the light on him, as it is on a fighter (sprLight, in combat.js): an edge of sun, of moon or of fire down
+//   the side it comes from, found from the list he was set down as. lightOnly: nothing of him but that light, for
+//   whoever lays it on after the rest of the picture. cut: he is taken out of what is under him (signsEnd).
+// Who he is besides is read off his colours (hsh), so that he is the same every time he is painted. Of those with
+// nothing in their hands one in four is a woman, in a gown to her ankles, and a man may have a beard, a bald head, a
+// border on his hem or a cloak; how anybody's hair is cut is read off them too.
+function personKind(o) {
+  const stone = o.stone || null, skin = stone || o.skin || '#d9a57c', hair = o.hair || '#3a2a1c', tc = stone || o.tunic || (o.bare ? skin : '#8a4a3a');
+  const hsh = (tc.charCodeAt(1) * 7 + tc.charCodeAt(3) * 13 + tc.charCodeAt(5) * 29 + hair.charCodeAt(2) * 5 + skin.charCodeAt(4) * 3) % 420;
+  const plain = o.seed === undefined && !o.item && !o.apron && !o.staff && !o.sit, woman = !!o.long || (plain && hsh % 4 === 0);
+  return { stone, skin, hair, tc, hsh, plain, woman };
+}
+// His head, set down where the head of one who stands is, with the brushes it is given (U for what is of his shape, V
+// for what is laid on it): whoever sits or lies hands it brushes that put it where his own head is. On it his hair as
+// it is cut, a woman's put up or worn long, a beard, a hood, a wreath.
+function personHead(U, V, o, k) {
+  const { skin, hair, hsh, plain, woman } = k, skinD = shade(skin, 0.76), hairD = shade(hair, 0.72), hairL = shade(hair, 1.22), gold = '#c9a21e';
+  const own = o.seed !== undefined, sd = own ? o.seed : 0, up = o.face === 'up' ? 1 : 0;
+  const bald = !!o.bald || (plain && !woman && hsh % 7 === 2), beard = own ? sd % 5 < 2 : plain && !woman && hsh % 5 === 1, crop = hsh % 3;
+  const shut = !k.stone && Math.sin(performance.now() / 1000 * 1.3 + hsh + sd) > 0.99;                                // (he blinks)
+  U(-1, -28, 3, 1, skinD);                                                                                            // his neck
+  U(-2, -36, 5, 1, skin); U(-3, -35, 6, 5, skin); U(-2, -30, 5, 1, skin); U(-1, -29, 4, 1, skin); U(3, -32 - up, 1, 1, skin);      // the crown of his head, his face, his jaw, his chin and his nose
+  if (up) U(3, -30, 1, 1, skin);                                                                                      // (looking up, his chin is out)
+  V(-3, -31, 2, 1, skinD); V(-2, -30, 2, 1, skinD); V(-1, -29, 1, 1, skinD); V(-1, -33, 1, 2, skinD); V(2, -30, 1, 1, skinD); V(2, -29, 1, 1, shade(skin, 0.86));      // the far side of his jaw in shade, his ear, the corner of his mouth
+  V(1, -33 - up, 1, 1, shut ? skinD : '#1c1310');                                                                     // his eye
+  if (own && sd % 7 === 0) { V(0, -32, 1, 1, shade(skin, 0.62)); V(1, -31, 1, 1, shade(skin, 0.62)); }                // an old scar, down his cheek
+  if (beard) { V(0, -30, 2, 1, hair); U(0, -29, 3, 1, hair); V(2, -31, 1, 1, hair); }
+  if (o.hood) {      // his hood up, in rain and in snow: over his hair, round the back of his head to his cheek, and its cape on his shoulders
+    const h = o.hood, hD = shade(h, 0.8);
+    U(-3, -37, 6, 1, h); U(-4, -36, 8, 1, h); U(-4, -35, 3, 6, h); U(-4, -29, 2, 1, h); V(-4, -35, 1, 7, hD); V(-2, -34, 1, 4, hD); V(-2, -37, 3, 1, shade(h, 1.2)); U(-4, -28, 8, 2, h); V(-4, -27, 8, 1, hD);
+  }
+  else if (woman) {
+    U(-2, -37, 4, 1, hair); U(-3, -36, 6, 1, hair); U(-4, -35, 5, 1, hair); V(1, -35, 1, 1, hair); V(-1, -37, 2, 1, hairL);      // parted over her brow
+    if (o.up || (!o.long && hsh % 8 === 4)) { U(-5, -35, 2, 3, hair); U(-4, -34, 2, 2, hair); V(-5, -33, 2, 1, hairD); V(-3, -36, 1, 1, gold); }      // put up in a knot behind, with a pin in it (o.up: so she wears it)
+    else { U(-4, -34, 2, 4, hair); U(-5, -31, 2, 8, hair); V(-4, -30, 1, 7, hairD); U(-5, -23, 1, 1, hair); }        // or worn long, down behind her shoulders
+  }
+  else if (own && sd % 3 === 1) { const stub = mixHex(skin, hair, 0.42); V(-2, -36, 4, 1, stub); V(-3, -35, 4, 1, stub); V(-3, -34, 1, 2, stub); }      // one of the school's, shaved close: the shadow of what would grow there
+  else if (bald) { U(-3, -34, 1, 3, hair); V(-2, -34, 1, 1, hair); V(0, -36, 2, 1, shade(skin, 1.12)); }             // a bald head, with what hair he has round the back of it
+  else if (own || crop === 0) {                                                                                       // cropped
+    U(-2, -37, 4, 1, hair); U(-3, -36, 6, 1, hair); U(-3, -35, 5, 1, hair); U(-3, -34, 1, 3, hair); V(-2, -34, 1, 1, hair); V(-1, -37, 2, 1, hairL);
+    if (own && sd % 7 === 3) { U(-2, -38, 2, 1, hair); U(1, -38, 1, 1, hair); }                                       // (one of the school's: in curls,
+    if (own && sd % 3 === 2) { const fall = Math.floor(sd / 9) % 3;                                                   // or worn long: it hangs down, or is pushed back behind his ears, or is drawn up into a knot)
+      if (fall === 0) { U(-4, -35, 2, 6, hair); V(-4, -35, 1, 6, hairD); } else if (fall === 1) { U(-4, -36, 1, 3, hair); U(-5, -34, 2, 5, hair); V(-5, -34, 1, 5, hairD); } else { U(-5, -37, 2, 2, hair); V(-5, -36, 1, 1, hairD); } }
+  }
+  else if (crop === 1) { U(-3, -37, 5, 1, hair); U(-4, -36, 7, 1, hair); U(-4, -35, 5, 1, hair); U(-4, -34, 2, 3, hair); V(-2, -37, 2, 1, hairL); V(-4, -33, 1, 2, hairD); }      // thick, and over his collar
+  else { U(-2, -37, 3, 1, hair); U(-3, -36, 5, 1, hair); U(-3, -35, 3, 1, hair); U(-3, -34, 1, 2, hair); V(-2, -37, 2, 1, hairL); }      // thin over his brow
+  if (o.laurel) { V(-3, -36, 6, 1, '#6f8f48'); U(2, -37, 1, 1, '#6f8f48'); V(0, -37, 1, 1, '#8fb060'); V(-3, -36, 1, 1, '#e8b545'); }      // the master's laurel, tied behind with gold (over his hood too, that he may be known in the rain)
+}
+// What a soldier has on, for whoever asks the painter for him (its on). k says of it: steel, the colour of his
+// helmet; knob, the colour of the knob on it, or across, that of a crest from ear to ear, which a centurion wears;
+// shield, the colour of the shield on his arm, or slung, of one at his back.
+// (shieldOn: the shield on his arm by itself, for whoever is no soldier and has one; c is its colour.)
+function shieldOn(P, A, c) { P(3, -27, 4, 15, c); A(3, -27, 1, 15, shade(c, 0.62)); A(4, -27, 3, 1, shade(c, 1.25)); A(4, -13, 3, 1, shade(c, 0.75)); A(4, -21, 2, 3, '#e8b545'); A(4, -21, 2, 1, '#f6dc8a'); }
+function soldierKit(k) {
+  const steel = k.steel || '#8d9094', light = shade(steel, 1.45), dark = shade(steel, 0.78);
+  return (P, A) => {
+    P(-2, -38, 4, 1, steel); P(-3, -37, 6, 3, steel); P(-4, -35, 1, 4, steel); A(-2, -38, 3, 1, light); A(-3, -37, 1, 1, light); A(-3, -35, 6, 1, dark); A(-4, -34, 1, 3, dark);      // the bowl of it, its rim, and the guard down the back of his neck
+    if (k.knob) { P(-1, -40, 2, 2, k.knob); A(-1, -40, 2, 1, shade(k.knob, 1.3)); }
+    if (k.across) { P(-3, -41, 6, 1, k.across); P(-5, -40, 10, 2, k.across); A(-3, -41, 6, 1, shade(k.across, 1.3)); A(-5, -39, 10, 1, shade(k.across, 0.78)); }
+    if (k.shield) shieldOn(P, A, k.shield);
+    if (k.slung) { P(-7, -23, 4, 13, k.slung); A(-7, -23, 4, 1, '#c9a21e'); A(-7, -22, 1, 12, shade(k.slung, 0.78)); }
+  };
+}
+// A straw hat, for whoever asks the painter for somebody in one (its on).
+function strawHat(P, A) { P(-3, -39, 7, 2, '#d8c070'); P(-5, -37, 11, 1, '#d8c070'); A(-3, -39, 6, 1, '#e8d48a'); A(-3, -38, 7, 1, '#b89a50'); A(-5, -37, 3, 1, '#b89a50'); }
+// What has been set down of somebody (in _spr, as a fighter is: sprPut) is laid on the picture with the brush it is
+// given: the dark line first, which is his shape in ink a dot wider and a dot taller, and then himself. A man of
+// stone is all of his stone: whatever he would have of another colour is as light or as dark of it.
+function personLay(R, stone) {
+  const S = _spr, n = S.n, sx = S.x, sy = S.y, sw = S.w, sh = S.h, sc = S.c, si = S.ink;
+  for (let i = 0; i < n; i++) if (si[i]) { R(sx[i] - 1, sy[i], sw[i] + 2, sh[i], SPRITE_INK); R(sx[i], sy[i] - 1, sw[i], sh[i] + 2, SPRITE_INK); }
+  if (!stone) { for (let i = 0; i < n; i++) R(sx[i], sy[i], sw[i], sh[i], sc[i]); return; }
+  const lum = c => { const p = colourOf(c); return p ? p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11 : 128; }, l0 = lum(stone) || 1;
+  for (let i = 0; i < n; i++) R(sx[i], sy[i], sw[i], sh[i], shade(stone, Math.round(Math.max(0.6, Math.min(1.3, lum(sc[i]) / l0)) * 50) / 50));
+}
 function yardPerson(ctx, X, Y, d, o) {
   if (sceneBodies && !o.lightOnly && !o.cut) sceneBodies.push([X, Y, d, o]);
-  const rec = !!o.light && typeof sprPut === 'function' && typeof sprLight === 'function', only = rec && !!o.lightOnly;
-  if (rec) _spr.n = 0;
-  const P = (x, y, w, h, c) => { const px = d > 0 ? X + x : X - x - w; if (rec) sprPut(px, Y + y, w, h, c, 1); if (only) return; ctx.fillStyle = c; ctx.fillRect(px, Y + y, w, h); };
-  const skin = o.skin || '#d9a57c', skinD = shade(skin, 0.76), tunicD = shade(o.tunic, 0.72), wood = '#7a5a2a';
+  const only = !!o.light && !!o.lightOnly;
+  _spr.n = 0;
+  // P: a part of his shape, which has the dark line round it. A: what is laid on his shape, which has none.
+  const P = (x, y, w, h, c) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, c, 1), A = (x, y, w, h, c) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, c, 0);
+  const k = personKind(o), { stone, skin, tc, hsh, plain, woman } = k, skinD = shade(skin, 0.76), tunicD = shade(tc, 0.72), tunicL = shade(tc, 1.12), leather = '#6b4526', wood = '#7a5a2a', gold = '#c9a21e';
   // His shadow: what is dark under his feet, and the rest of it thrown along the ground. Out of doors by the sun,
   // or the moon: away from it, longer the lower it stands, and hardly any under cloud (sceneSun, sceneLow, sceneDim:
   // the scene that is drawing sets them). Where there is no sky, whoever draws him says (o.cast: which way, dir; how
   // far, ext, of which the first eleven are under him; how dark, a): a place of the town does, under a roof.
   if (!only && !o.cut) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - 7, Y - 2, 14, 3); { const c = o.cast, ext = c ? c.ext : Math.round(11 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
-  const st = o.moving ? (Math.sin(o.walk) > 0 ? 1 : -1) : 0;      // stride
-  // the body rises a little in the middle of each stride; standing, it lifts now and then with a breath
-  // (kept, o._ub, so that the light laid on him afterwards is laid on him as he was drawn; and not while his hands are
-  // on his work, a hammer or whatever o.hand is laid to, which would come off it by a dot)
-  const ub = only && o._ub !== undefined ? o._ub : o.moving ? (Math.abs(Math.sin(o.walk)) < 0.4 ? 1 : 0) : o.item === 'hammer' || o.hand ? 0 : (Math.sin(performance.now() / 1000 * 1.4 + X * 0.37) > 0.9 ? 1 : 0), U = (x, y, w, h, c) => P(x, y - ub, w, h, c);
-  o._ub = ub;
-  const tc = o.tunic || '#8a4a3a', hsh = (tc.charCodeAt(1) * 7 + tc.charCodeAt(3) * 13 + tc.charCodeAt(5) * 29 + (o.hair || '#3a2a1c').charCodeAt(2) * 5 + (o.skin || '#d9a57c').charCodeAt(4) * 3) % 420, plain = !o.item && !o.apron && !o.staff;
-  if (o.kick !== undefined) {      // a kick, o.kick going from 0 to 1 through it: the near leg drawn back, swung out at the height of a hen, and set down again
-    const k = o.kick, [fx, fy] = k < 0.35 ? [-4, -4] : k < 0.75 ? [9, -6] : [4, -2];
-    P(-3, -12, 3, 12, skinD); P(-3, -2, 4, 2, '#6b4526'); P(-3, -5, 3, 1, '#6b4526');
-    for (let i = 0; i <= 4; i++) P(Math.round(fx * i / 4), Math.round(-12 + (fy - 1 + 12) * i / 4), 3, 3, skin);
-    P(fx + (fx > 0 ? 1 : 0), fy, 4, 2, '#6b4526');
+  const sw = o.moving && !o.sit ? Math.sin(o.walk) : 0, st = sw > 0.38 ? 1 : sw < -0.38 ? -1 : 0;      // his stride: the near leg forward, the legs passing, the near leg back
+  // The body rises a little in the middle of each stride; standing, it lifts now and then with a breath (kept, o._ub,
+  // so that the light laid on him afterwards is laid on him as he was drawn; and not while his hands are on his work,
+  // a hammer or whatever o.hand is laid to, which would come off it by a dot). Sitting, all of him above the stool
+  // is six dots lower. U, V: P and A for what is above his belt, which is as high as that.
+  const ub = o.sit || stone ? 0 : only && o._ub !== undefined ? o._ub : o.moving ? (Math.abs(sw) < 0.4 ? 1 : 0) : o.item === 'hammer' || o.hand ? 0 : (Math.sin(performance.now() / 1000 * 1.4 + X * 0.37) > 0.9 ? 1 : 0);
+  if (!o.sit) o._ub = ub;
+  const lift = o.sit ? 6 : -ub, U = (x, y, w, h, c) => P(x, y + lift, w, h, c), V = (x, y, w, h, c) => A(x, y + lift, w, h, c);
+  // An arm from his shoulder out to his hand at hx, hy: the sleeve of his tunic with the shade it throws on him,
+  // his bare forearm and his hand.
+  const arm = (hx, hy) => {
+    const n = Math.max(Math.abs(hx - 2), Math.abs(hy + 26), 1), cuff = Math.min(n - 1, Math.max(3, Math.round(n * 0.34))), hangs = hy > -20 && hx <= 2 && !o.bare; let cx = 2, cy = -26;
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(2 + (hx - 2) * i / n), y = Math.round(-26 + (hy + 26) * i / n);
+      if (hangs && i <= cuff) V(x - 1, y, 1, 2, tunicD);
+      U(x, y, 2, 2, i <= cuff ? tc : skin); if (i === cuff) { cx = x; cy = y; }
+    }
+    if (hy > -24 && !o.bare) V(cx, cy + 1, 2, 1, tunicD);
+    V(hx, hy + 1, 2, 1, skinD);
+  };
+  // o.sit: he is sitting on a stool, seen from the side, and X, Y is the foot of the stool under him. o.hand is where
+  // his hand is, from there and the way he faces (on a table before him, where nothing is said), and o.cup the colour
+  // of what is in it (false: nothing).
+  if (o.sit) {
+    const [hx, hy] = o.hand || [11, -19];
+    P(-5, -10, 10, 2, '#6b4f2c'); A(-5, -10, 10, 1, '#8a6a3a'); P(-4, -8, 2, 8, '#4a3520'); P(2, -8, 2, 8, '#4a3520');                               // the stool
+    P(5, -9, 3, 9, skinD); P(7, -10, 3, 10, skin); P(7, -2, 5, 2, leather); P(5, -1, 3, 1, leather); A(7, -5, 3, 1, leather); A(10, -2, 2, 1, skin);      // his shins, and his sandals laced up the ankle
+    U(-3, -27, 6, 1, tc); U(-4, -26, 8, 10, tc); V(-4, -26, 2, 10, tunicD); V(0, -27, 2, 1, skin); V(-4, -19, 5, 1, leather);                       // his tunic, belted,
+    P(1, -16, 8, 6, tc); A(1, -11, 8, 1, tunicD); A(4, -15, 1, 4, tunicD); P(9, -15, 1, 5, skin);                                                    // and down over his lap to the knee
+    if (o.apron) { V(-1, -26, 5, 9, o.apron); V(-1, -26, 1, 9, shade(o.apron, 0.8)); }
+    personHead(U, V, o, k);
+    arm(hx, hy - lift);
+    if (o.cup !== false) { P(hx + 1, hy - 2, 4, 4, o.cup || '#c9c2ae'); A(hx + 1, hy - 2, 4, 1, shade(o.cup || '#c9c2ae', 1.2)); }                   // and the cup in his hand
   } else {
-    P(-3 - st, -12, 3, 12 - (st > 0 ? 1 : 0), skinD); P(st, -12, 3, 12 - (st < 0 ? 1 : 0), skin);
-    P(-3 - st, -2 - (st > 0 ? 1 : 0), 4, 2, '#6b4526'); P(st, -2 - (st < 0 ? 1 : 0), 5, 2, '#6b4526'); P(-3 - st, -5, 3, 1, '#6b4526'); P(st, -5, 3, 1, '#6b4526');      // sandals, laced up the ankle
+    const gown = woman && o.kick === undefined && !o.bare;
+    // A leg, its thigh at x and its shin at fx, the foot up dots off the ground; near: the nearer of his two.
+    const leg = (x, fx, up, near) => {
+      const c = near ? skin : skinD;
+      if (!gown) { P(x, -11, 3, 5, c); P(fx, -6, 3, 4 - up, c); A(fx, -4 - up, 3, 1, leather); }
+      if (o.boots) { P(fx, -4 - up, 3, 2, o.boots); P(fx, -2 - up, near ? 5 : 4, 2, o.boots); A(fx, -1 - up, near ? 5 : 4, 1, shade(o.boots, 0.75)); return; }      // (boots: a colour, where he is not in sandals)
+      P(fx, -2 - up, near ? 5 : 4, 2, leather); A(fx + (near ? 3 : 2), -2 - up, 2, 1, c);                              // his sandal, and his toes out of it
+    };
+    if (o.kick !== undefined) {      // a kick, o.kick going from 0 to 1 through it: the near leg drawn back, swung out at the height of a hen, and set down again
+      const k = o.kick, [fx, fy] = k < 0.35 ? [-4, -4] : k < 0.75 ? [9, -6] : [4, -2];
+      leg(-3, -3, 0, false);
+      for (let i = 0; i <= 4; i++) P(Math.round(fx * i / 4), Math.round(-12 + (fy - 1 + 12) * i / 4), 3, 3, skin);
+      P(fx + (fx > 0 ? 1 : 0), fy, 4, 2, leather);
+    } else if (st) { leg(st > 0 ? -3 : 0, st > 0 ? -5 : 2, 0, false); leg(st > 0 ? 0 : -3, st > 0 ? 2 : -5, 0, true); }      // walking: one leg forward and one back, the near one and the far one by turns,
+    else if (o.moving) { const fwd = Math.cos(o.walk) > 0; leg(-2, -2, fwd ? 0 : 1, false); leg(-1, -1, fwd ? 1 : 0, true); }      // and between the two they pass, the foot that is coming through off the ground
+    else { leg(-3, -3, 0, false); leg(0, 0, 0, true); }                                                                // standing
+    if (o.moving && st && !o.hand && o.item !== 'hammer') U(st > 0 ? 3 : -5, -21, 2, 5, skinD);                       // his far arm, swung the other way from the near one
+    if (o.bare) {      // nothing on him but the cloth round his middle, knotted before him
+      U(-3, -27, 6, 1, skin); U(-4, -26, 8, 10, skin); V(-4, -26, 2, 10, skinD); V(0, -22, 3, 1, shade(skin, 0.88)); V(2, -19, 1, 1, skinD);
+      P(-4, -17, 8, 6, o.bare); P(4, -17, 1, 3, o.bare); A(-4, -17, 8, 1, shade(o.bare, 1.5)); A(-4, -12, 8, 1, shade(o.bare, 0.82)); A(-4, -16, 2, 4, shade(o.bare, 0.9));
+    } else {
+      U(-3, -27, 6, 1, tc); U(-4, -26, 8, 16, tc); U(4, -13, 1, 3, tc);                                               // his tunic: the shoulders, the body of it, and the hem standing out before him
+      V(-4, -26, 2, 16, tunicD); V(-1, -16, 1, 5, tunicD); V(1, -15, 1, 4, tunicL); V(0, -27, 2, 1, skin);            // the back of it in shade, its folds, and the opening at his neck
+      if (gown) { P(-4, -12, 9, 10, tc); A(-4, -12, 2, 10, tunicD); A(-1, -11, 1, 8, tunicD); A(2, -10, 1, 6, tunicL); A(-4, -3, 9, 1, o.hem || shade(tc, 1.25)); V(-4, -19, 8, 1, shade(tc, 0.6)); }      // a woman's gown, to her ankles, with a cord under the breast
+      else { V(-4, -11, 9, 1, tunicD); V(-4, -18, 8, 1, leather); V(1, -18, 2, 1, gold); }                           // or his belt and its buckle
+      if (plain && hsh % 3 === 0) { if (gown) A(-4, -4, 9, 1, shade(tc, 1.45)); else V(-4, -12, 9, 1, shade(tc, 1.3)); }      // a border on the hem
+      if (o.stripe) V(0, -27, 2, 16, o.stripe);                                                                       // the stripe down the front of it, which the master wears
+      if (o.apron) { V(-1, -25, 5, 14, o.apron); V(-1, -25, 1, 14, shade(o.apron, 0.8)); V(1, -27, 1, 2, o.apron); V(-4, -19, 3, 1, shade(o.apron, 0.8)); if (gown) { A(-1, -12, 5, 6, o.apron); A(-1, -12, 1, 6, shade(o.apron, 0.8)); } }
+    }
+    const cl = o.cloak || (plain && hsh % 6 === 3 ? shade(tc, 0.58) : null);
+    if (cl) { U(-5, -27, 3, 14, cl); U(-5, -27, 9, 2, cl); V(-5, -25, 1, 12, shade(cl, 0.8)); V(2, -26, 1, 1, gold); }      // a cloak down his back, pinned at the shoulder
+    personHead(U, V, o, k);
+    if (o.item === 'hammer') {
+      // o.swing, 0..1 through one blow: the hammer is up until 0.42, comes down, lies on the work from 0.5 (which is when
+      // whoever paints the sparks paints them) and is lifted again from 0.72. o.hit is where its face comes down, from his
+      // feet and the way he faces: the top of the work is the row under it ([12, -18] where nothing is said, the top of a
+      // post or of a bench). o.tongs: his other hand holds the work there in tongs, their jaws that far out from him.
+      // o.tap: a light blow, the hammer lifted no higher than his head.
+      const s = o.swing, [tx, ty] = o.hit || [12, -18], pose = s >= 0.5 && s < 0.72 ? 2 : s >= 0.42 && s < 0.86 ? 1 : 0;
+      const hx = pose === 2 ? tx - 6 : pose === 1 ? 6 : o.tap ? 4 : 3, hy = pose === 2 ? ty - 3 : pose === 1 ? (o.tap ? -27 : -31) : o.tap ? -30 : -36;
+      if (o.tongs) { U(3, ty - 1, 2, 2, skinD); U(5, ty, o.tongs - 5, 1, '#3a3532'); }
+      arm(hx, hy);
+      if (pose === 2) { U(hx + 2, hy + 1, 3, 1, wood); U(tx - 1, ty - 4, 3, 4, '#8d9094'); V(tx - 1, ty - 4, 3, 1, '#c1c7cc'); V(tx - 1, ty - 1, 3, 1, '#6f7478'); }      // (laid along, its face on the work)
+      else if (pose === 1) { U(hx + 1, hy - 2, 1, 3, wood); U(hx + 2, hy - 4, 1, 3, wood); U(hx + 1, hy - 7, 4, 3, '#8d9094'); V(hx + 1, hy - 7, 4, 1, '#c1c7cc'); }      // (half way, the head leading)
+      else { U(hx, hy - 4, 1, 5, wood); U(hx - 2, hy - 6, 5, 3, '#8d9094'); V(hx - 2, hy - 6, 5, 1, '#c1c7cc'); }
+    } else if (o.hand) {
+      // his arm out to where o.hand says his hand is, from his feet and the way he faces; and o.held, what is in it: a
+      // straight thing from his hand to { to }, of the colour c, with a block of the colour tip at the end of it (a blade
+      // laid to a wheel; tongs, and the piece in their jaws)
+      const [hx, hy] = o.hand;
+      arm(hx, hy);
+      if (o.held) { const [tx, ty] = o.held.to, n = Math.max(1, Math.abs(tx - hx - 2), Math.abs(ty - hy)); for (let i = 0; i <= n; i++) U(Math.round(hx + 2 + (tx - hx - 2) * i / n), Math.round(hy + (ty - hy) * i / n), 1, 1, o.held.c); if (o.held.tip) U(tx, ty - 1, 4, 2, o.held.tip); }
+    } else if (o.item === 'jar') {      // a jar on his head, and his arm up to steady it
+      U(-2, -44, 5, 7, '#b8703c'); U(-1, -46, 3, 2, '#b8703c'); V(-2, -44, 1, 7, '#8a5028'); V(1, -43, 1, 5, '#d08a54');
+      arm(3, -38);
+    } else {
+      // What he has in his hand, and where his hand is to hold it; with nothing in it his arm hangs, and swings against his stride.
+      const it = o.item, grip = { staff: [3, -23], sword: [3, -22], ladle: [3, -21], scroll: [3, -21], broom: [3, -22], bucket: [2, -20], pot: [3, -20], basket: [2, -20] }[it];
+      arm(grip ? grip[0] : 2 - st, grip ? grip[1] : -17);
+      if (it === 'staff') { U(5, -38, 1, 38, wood); V(5, -38, 1, 3, '#a8452e'); }
+      if (it === 'ladle') { U(4, -20, 7, 1, wood); U(10, -20, 2, 2, '#8d9094'); }
+      if (it === 'bag') { U(-6, -24, 3, 8, '#f2ecd8'); V(-6, -24, 3, 1, '#c9c0aa'); for (let q = 0; q < 5; q++) V(1 - q, -26 + q, 1, 1, '#8a7a5a'); }      // (on his back, by a strap over his shoulder)
+      if (it === 'scroll') { U(4, -21, 4, 2, '#f2ecd8'); V(7, -21, 1, 2, '#c9c0aa'); }
+      if (it === 'bucket') { U(3, -18, 1, 4, '#3a2a1c'); U(1, -14, 6, 5, '#7a5a2a'); V(1, -14, 6, 1, '#5aa0d0'); V(1, -11, 6, 1, '#5e4426'); }
+      if (it === 'pot') { U(3, -22, 7, 5, '#2e2a28'); U(2, -23, 9, 1, '#4a4440'); U(4, -24, 5, 1, '#e8e0d0'); }
+      if (it === 'sword') { U(5, -36, 1, 15, '#c1c7cc'); U(4, -22, 3, 1, '#8a6230'); }
+      if (it === 'broom') { const b = o.sweep ? 2 : 0; U(5 + (b >> 1), -24, 1, 22, wood); U(3 + b, -3, 6, 3, '#c9a763'); V(3 + b, -1, 6, 1, '#a88a4a'); }
+      if (it === 'basket') { U(3, -19, 7, 5, '#b8904a'); V(3, -19, 7, 1, '#d8b06a'); V(3, -17, 7, 1, '#8a6a30'); U(4, -21, 5, 2, ['#c23b2e', '#6f9a3a', '#e8d27a'][hsh % 3]); }
+      if (it === 'sack') { U(-7, -30, 6, 9, '#c9b48a'); V(-7, -30, 6, 1, '#e0cfa6'); V(-7, -22, 6, 1, '#a8956a'); U(-2, -28, 3, 2, skin); }
+    }
   }
-  if (!only && o.moving && Math.abs(Math.sin(o.walk)) > 0.86) { ctx.fillStyle = sceneFoot === 2 ? 'rgba(250,252,255,.75)' : sceneFoot === 1 ? 'rgba(196,214,232,.5)' : 'rgba(214,190,140,.5)'; ctx.fillRect(d > 0 ? X - 9 : X + 7, Y - 2, 2, 1); ctx.fillRect(d > 0 ? X - 11 : X + 10, Y - 3, 1, 1); }      // the dust a foot kicks up
-  U(-4, -27, 8, 17, o.tunic); U(-4, -27, 2, 17, tunicD); U(-4, -18, 8, 1, '#6b4526');
-  if (o.apron) { U(-1, -26, 5, 15, o.apron); U(-1, -26, 1, 15, shade(o.apron, 0.8)); }
-  U(-1, -28, 3, 1, skinD);
-  U(-3, -35, 6, 7, skin); U(-3, -36, 6, 2, o.hair || '#3a2a1c'); U(-3, -34, 1, 3, o.hair || '#3a2a1c'); U(1, -33, 1, 1, '#1c1310');
-  U(-3, -31, 2, 3, skinD); U(-1, -32, 1, 2, skinD); U(2, -31, 1, 1, skinD); U(-2, -37, 3, 1, shade(o.hair || '#3a2a1c', 1.5)); U(2, -29, 1, 1, shade(skin, 0.86)); U(1, -18, 2, 1, '#c9a21e'); U(2, -26, 1, 9, tunicD === o.tunic ? o.tunic : shade(o.tunic, 1.12));      // the far side of the face in shade, an ear, light on the hair, a buckle, a fold of the tunic catching the light
-  if (o.item === 'hammer') {
-    // o.swing, 0..1 through one blow: the hammer is up until 0.42, comes down, lies on the work from 0.5 (which is when
-    // whoever paints the sparks paints them) and is lifted again from 0.72. o.hit is where its face comes down, from his
-    // feet and the way he faces: the top of the work is the row under it ([12, -18] where nothing is said, the top of a
-    // post or of a bench). o.tongs: his other hand holds the work there in tongs, their jaws that far out from him.
-    // o.tap: a light blow, the hammer lifted no higher than his head.
-    const s = o.swing, [tx, ty] = o.hit || [12, -18], pose = s >= 0.5 && s < 0.72 ? 2 : s >= 0.42 && s < 0.86 ? 1 : 0;
-    const hx = pose === 2 ? tx - 6 : pose === 1 ? 6 : o.tap ? 4 : 3, hy = pose === 2 ? ty - 3 : pose === 1 ? (o.tap ? -27 : -31) : o.tap ? -30 : -36;
-    if (o.tongs) { U(3, ty - 1, 2, 2, skinD); U(5, ty, o.tongs - 5, 1, '#3a3532'); }
-    for (let i = 0; i <= 4; i++) U(Math.round(1 + (hx - 1) * i / 4), Math.round(-26 + (hy + 26) * i / 4), 2, 2, skin);
-    if (pose === 2) { U(hx + 2, hy + 1, 3, 1, wood); U(tx - 1, ty - 4, 3, 4, '#8d9094'); U(tx - 1, ty - 4, 3, 1, '#c1c7cc'); U(tx - 1, ty - 1, 3, 1, '#6f7478'); }      // (laid along, its face on the work)
-    else if (pose === 1) { U(hx + 1, hy - 2, 1, 3, wood); U(hx + 2, hy - 4, 1, 3, wood); U(hx + 1, hy - 7, 4, 3, '#8d9094'); U(hx + 1, hy - 7, 4, 1, '#c1c7cc'); }      // (half way, the head leading)
-    else { U(hx, hy - 4, 1, 5, wood); U(hx - 2, hy - 6, 5, 3, '#8d9094'); U(hx - 2, hy - 6, 5, 1, '#c1c7cc'); }
-  } else if (o.hand) {
-    // his arm out to where o.hand says his hand is, from his feet and the way he faces; and o.held, what is in it: a
-    // straight thing from his hand to { to }, of the colour c, with a block of the colour tip at the end of it (a blade
-    // laid to a wheel; tongs, and the piece in their jaws)
-    const [hx, hy] = o.hand;
-    for (let i = 0; i <= 4; i++) U(Math.round(1 + (hx - 1) * i / 4), Math.round(-26 + (hy + 26) * i / 4), 2, 2, skin);
-    if (o.held) { const [tx, ty] = o.held.to, n = Math.max(1, Math.abs(tx - hx - 2), Math.abs(ty - hy)); for (let i = 0; i <= n; i++) U(Math.round(hx + 2 + (tx - hx - 2) * i / n), Math.round(hy + (ty - hy) * i / n), 1, 1, o.held.c); if (o.held.tip) U(tx, ty - 1, 4, 2, o.held.tip); }
+  // The dust a foot kicks up as he walks.
+  if (!only && !o.cut && o.moving && !o.sit && Math.abs(sw) > 0.86) { ctx.fillStyle = sceneFoot === 2 ? 'rgba(250,252,255,.75)' : sceneFoot === 1 ? 'rgba(196,214,232,.5)' : 'rgba(214,190,140,.5)'; ctx.fillRect(d > 0 ? X - 9 : X + 7, Y - 2, 2, 1); ctx.fillRect(d > 0 ? X - 11 : X + 10, Y - 3, 1, 1); }
+  if (o.on) o.on((x, y, w, h, c) => (y <= -11 ? U : P)(x, y, w, h, c), (x, y, w, h, c) => (y <= -11 ? V : A)(x, y, w, h, c), arm);      // what the scene says he has on besides: whatever of it begins at his hem or over it goes with his body as that rises
+  // He is laid on the picture. (o.cut: all of him and his line are taken out of what is under him.)
+  if (!only) personLay(o.cut ? (x, y, w, h) => { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); } : (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }, stone);
+  if (o.light) sprLight(ctx, o.light);
+  if (sceneCold && !only && !o.sit && !stone) sceneBreath(ctx, X + d * 4, Y - 30 - ub, d, hsh, !!o.moving);      // in winter, out of doors, he breathes a cloud
+}
+
+// ---------- the animals of the scenes ----------
+// Whatever goes on four legs and is seen whole in a picture (the yard, a place of the town, a landmark, a room, an
+// opening picture) is painted by yardAnimal, in the hand of the beasts on the sand: a dot at a time on their sheet
+// and with their brushes (bsPut … bsMap and bsLeg, in combat.js), and handed on a row at a time (beastRows), so that
+// it has the dark line of the people it stands among and their light. It is drawn to a man's measure, as they are:
+// he stands 38 high, and a mule's back comes to his chest and its ears as high as his head, a sheep's back and a
+// great dog's to his thigh, and a cat sits no higher than his shin. The four that fight (a wolf, a boar, a bear, a
+// lion) are the figures of the sand themselves, on their feet (beastStands).
+// How each of the others is built is in ANIMALS, on the measures BEAST_ART and BEAST_FORM are written in (bw, bh,
+// lh; top, bot, hip, sho, rest, hind, fore, hock, back, paw, tall, stride, lift, legs), and besides those: apart, how
+// far before their places the two far feet stand; neck, where its neck comes out of it (how far behind its chest, how
+// far below its back) and how thick it is there; mane, how thick the hair along its neck; up, its head as it carries
+// it, dot for dot (rows, as BEAST_HEAD has them), with at, where the corner of that lies from the end of its chest
+// and the top of its back, join, where in it the neck comes and how thick, and eye; down, the same for its head let
+// down to the grass (at: from its chest, and from the ground); ears and tail, which paint those; round, the lights on
+// its haunch and its shoulder; wool and shag, the coat of a sheep and what hangs under a goat; lies and low, how it
+// lies on its belly with its head up, and asleep, the whole of it lying asleep, dot for dot; loads, what can be put
+// on it; col, its colour where none is said, and coats, the three coats that colour makes (its own, a pale one and a
+// third: a mane and a tail, the ears of a dog, the face and legs of a sheep). A cat is its two pictures, sit and curl.
+const ANIMALS = (() => {
+  const HOOF = BT.hoof, hoofed = [[4, 3, 3, 2, HOOF], [2, 1, 2, 1, HOOF]], pawed = [[4, 3, 4, 3, 3], [2, 1, 2, 1, 2]];
+  const longFace = {
+    up: { at: [1, -6], join: [2.5, 2, 6.5], eye: [4, 2], rows: [
+      '..455......', '.45554.....', '.445y54....', '34444554...', '334444454..', '.33444445..', '..3344445..', '...334cde..', '....3cddde.', '.....cddn..', '......ckk..'] },
+  };
+  longFace.down = { at: [6, 0], join: [1.5, 1.5, 6.5], eye: [4, 2], rows: [
+    '.3455...', '345554..', '3445y54.', '34444554', '.3444454', '.3344445', '..344445', '..334445', '...34cde', '...3cdde', '....cddn', '.....kk.'] };
+  // what is put on a mule or a horse (P for what is of its shape, A for what is laid on it; top: the row of its back)
+  const loads = {
+    pack: (P, A, top) => { P(-9, top - 6, 17, 8, '#c9b48a'); A(-9, top - 6, 17, 1, '#e0cfa6'); A(-9, top + 1, 17, 1, '#a8956a'); A(-4, top - 6, 1, 11, '#5e4426'); A(3, top - 6, 1, 11, '#5e4426'); P(-6, top - 9, 11, 3, '#8a6a3a'); A(-6, top - 9, 11, 1, '#a8834a'); },      // a pack roped on, and a roll on top of it
+    panniers: (P, A, top) => { P(-5, top - 1, 9, 2, '#6b4f2c'); A(-6, top + 2, 10, 8, '#8a6a3a'); A(-6, top + 2, 10, 1, '#a8834a'); for (let q = 0; q < 5; q++) A(-6 + q * 2, top + 4, 1, 5, '#7a5a2e'); A(-6, top + 9, 10, 1, '#5e4426'); },      // a basket at its side, hung from a tree over its back
+    cloth: (P, A, top, o) => { const c = o.cloth || '#a8452e'; P(-6, top - 1, 11, 2, shade(c, 0.8)); A(-7, top + 1, 13, 5, c); A(-7, top + 1, 13, 1, shade(c, 1.18)); A(-7, top + 6, 13, 1, '#e8b545'); },      // a saddle cloth, with a border
+    harness: (P, A, top) => { A(8, top + 1, 2, 9, '#4a3420'); A(9, top + 2, 1, 7, '#8a6a3a'); A(-13, top + 6, 21, 1, '#4a3420'); },      // a collar, and the traces back to a cart
+  };
+  const mule = Object.assign({ col: '#8a6a4a', bw: 28, bh: 12, lh: 14, loads,
+    top: [[0, 4.4], [1, 2.4], [2, 1.2], [4, 0.2], [6, 0], [9, 0.6], [14, 1.4], [19, 1], [22, 0], [24, -0.8], [26, -0.6], [27, 0.4]],
+    bot: [[0, 8], [1, 9.2], [3, 10], [6, 10.4], [10, 11.4], [15, 12], [21, 12], [24, 11], [26, 9.4], [27, 8]],
+    hip: [5, 4], sho: [23, 6], rest: [-0.5, 0.5], apart: [4, -3], hind: [8, 3, 2], fore: [4, 2], hock: 6.5, back: 2, paw: 3, tall: 1, stride: 3, lift: 2, legs: hoofed,
+    round: [[5.5, 5, 4, 3], [22, 6, 3.5, 3]], neck: [-3, 5, 11], mane: 1,
+    coats: c => [c, mixHex(c, '#e8dcc0', 0.55), shade(c, 0.5)],
+    // (its ears: down at the grass they stand up off its poll, clear of its neck, or it is no mule)
+    ears: (ax, ay, flick, down) => { if (down) { bsLimb(ax + 4.5, ay + 1, 2, ax + 6.5 + flick, ay - 5, 1.2, 2, 0); bsLimb(ax + 3, ay + 1, 2.4, ax + 3.5 - flick, ay - 7, 1.4, 4, 3, -1); } else { bsLimb(ax + 4.5, ay + 1, 2, ax + 4 + flick, ay - 5, 1.2, 2, 0); bsLimb(ax + 2.5, ay + 1, 2.4, ax + 1.5 - flick, ay - 6, 1.4, 4, 3, -1); } },
+    tail: (x0, ry, wag) => { bsLimb(x0, ry + 1, 2.2, x0 - 2.5, ry + 9, 1.6, 3, 2, -1); bsLimb(x0 - 2.5, ry + 9, 1.8, x0 - 3 - wag, ry + 15, 2.6, 19, 18, -1); },
+  }, longFace);
+  const horse = Object.assign({}, mule, { col: '#6a4a2e', bw: 30, lh: 16, mane: 3,
+    top: [[0, 4.4], [1, 2.4], [2, 1.2], [4, 0.2], [6, 0], [10, 0.6], [16, 1], [21, 0.6], [24, 0], [26, -0.4], [28, -0.2], [29, 0.4]],
+    bot: [[0, 8], [1, 9.2], [3, 9.8], [6, 10], [11, 11], [17, 11.8], [23, 12], [26, 11], [28, 9.4], [29, 8]],
+    hip: [5, 4], sho: [25, 6], hind: [8, 2.8, 2], fore: [3.8, 2], hock: 7.5, back: 2.2, round: [[5.5, 5, 4, 3], [24, 6, 3.5, 3]], neck: [-3, 4, 11],
+    up: Object.assign({}, longFace.up, { at: [2, -9] }),
+    coats: c => [c, mixHex(c, '#e8dcc0', 0.3), shade(c, 0.42)],
+    ears: (ax, ay, flick, down) => { if (down) { bsLimb(ax + 4.5, ay + 1, 1.6, ax + 5 + flick, ay - 2, 1, 2, 0); bsLimb(ax + 3, ay + 1, 2, ax + 3 - flick, ay - 2, 1, 4, 3, -1); } else { bsLimb(ax + 4, ay + 1, 1.6, ax + 4 + flick, ay - 2, 1, 2, 0); bsLimb(ax + 2.5, ay + 1, 2, ax + 2 - flick, ay - 3, 1, 4, 3, -1); } },
+    tail: (x0, ry, wag) => { bsLimb(x0 + 0.5, ry + 0.5, 3, x0 - 3, ry + 7, 4, 19, 18, -1); bsLimb(x0 - 3, ry + 7, 4, x0 - 3.5 - wag, ry + 18, 2.6, 19, 18, -1); },
+  });
+  const hound = { col: '#a8865a', bw: 19, bh: 7, lh: 8, lies: 8,
+    top: [[0, 2.4], [1, 1], [3, 0.2], [8, 0.4], [13, 0], [18, -0.6]], bot: [[0, 5], [3, 5.6], [7, 5.4], [11, 6.4], [15, 7], [17, 7], [18, 5]],
+    hip: [3.5, 2], sho: [15.5, 4], rest: [-1.5, 0.5], apart: [3, -2], hind: [5, 2.2, 1.8], fore: [2.8, 2], hock: 3.5, back: 0.8, paw: 3, tall: 1, stride: 3, lift: 2, legs: pawed,
+    low: [[0, -4], [2, -7], [5, -8], [10, -7], [14, -7.4], [18, -8]], neck: [-3, 3, 7],
+    up: { at: [-1, -5], join: [2.5, 4, 6], eye: [4, 2], rows: ['..3455...', '.345554..', '.BC4y45..', '.BC444ddn', '.BB34cdkk', '..B.2cc..'] },
+    asleep: ['....3455................', '..34455555543...........', '.3445555555444433.......', '.34455444444444434555...', '3444544444444443BC45554.', '3444444444444433BC4k444n', '34433344444443ccB344dddk', '.2222223333322ccccc22cc.'],
+    coats: c => [c, mixHex(c, '#f4ece0', 0.45), shade(c, 0.62)],
+    tail: (x0, ry, wag, o) => { if (o.wag || o.moving) { bsLimb(x0 + 1, ry + 1, 2.4, x0 - 3, ry - 2 - wag, 2, 4, 3); bsLimb(x0 - 3, ry - 2 - wag, 2, x0 - 4, ry - 5 - wag, 1.4, 4, 3, -1); } else { bsLimb(x0 + 1, ry + 1, 2.4, x0 - 1.5, ry + 5, 2, 4, 3, -1); bsLimb(x0 - 1.5, ry + 5, 2, x0 - 2.5 - wag, ry + 9, 1.4, 4, 3, -1); } },
+  };
+  const dog = { col: '#8a6a4a', bw: 13, bh: 5, lh: 5, lies: 5,
+    top: [[0, 2], [1, 0.8], [3, 0.2], [8, 0.2], [12, -0.4]], bot: [[0, 4], [3, 4.4], [7, 4.4], [10, 5], [12, 4]],
+    hip: [2.5, 1.5], sho: [10.5, 3], rest: [-1, 0.5], apart: [2, -2], hind: [3.6, 1.8, 1.4], fore: [2, 1.4], hock: 2.4, back: 0.6, paw: 2, tall: 1, stride: 2, lift: 1, legs: pawed,
+    low: [[0, -3], [2, -5], [4, -5.4], [8, -5], [12, -5.4]], neck: [-2, 2, 5],
+    up: { at: [-1, -4], join: [1.5, 3.5, 4], eye: [3, 1], rows: ['.3455..', '3B4y45.', '3BC4ddn', '.B34ckk', '...2c..'] },
+    asleep: ['...3455.........', '.34455554433....', '.344555444434553', '3444444444BC4554', '344334444cBC4k4n', '.2222333ccc22ddk'],
+    coats: c => [c, mixHex(c, '#f4ece0', 0.45), shade(c, 0.62)],
+    tail: (x0, ry, wag, o) => { if (o.wag || o.moving) { bsLimb(x0 + 1, ry + 1, 1.6, x0 - 2, ry - 1 - wag, 1.4, 4, 3); bsPut(x0 - 3, ry - 3 - wag, 4); } else { bsLimb(x0 + 1, ry + 1, 1.6, x0 - 1, ry + 4, 1.4, 4, 3, -1); bsPut(x0 - 2 - wag, ry + 5, 3); } },
+  };
+  const fox = Object.assign({}, dog, { col: '#c8642a', legs: [[19, 18, 19, 18, 18], [18, 17, 18, 17, 17]], lies: 0,
+    up: { at: [-1, -4], join: [2, 3.5, 4], eye: [4, 2], rows: ['.5.5....', '.4545...', '3444y54.', '.34cdddn', '..3cckk.', '...cc...'] },
+    coats: c => [c, '#f4f0e8', '#5a3018'],
+    tail: (x0, ry, wag) => { bsLimb(x0 + 1, ry + 1.5, 3, x0 - 5, ry + 3 + wag, 4.4, 4, 3); bsLimb(x0 - 5, ry + 3 + wag, 4.4, x0 - 8, ry + 4 + wag, 2.4, 12, 11); },
+  });
+  const sheep = { col: '#ece6d6', bw: 17, bh: 9, lh: 5, wool: true, eye: '#d8ccb0',
+    top: [[0, 3], [1, 1.4], [3, 0.4], [6, 0], [13, 0], [16, 1]], bot: [[0, 7], [2, 8.6], [5, 9], [12, 9], [15, 8.4], [16, 7]],
+    hip: [3, 6], sho: [13, 6], rest: [0, 0], apart: [2, -2], hind: [2.6, 1.6, 1.4], fore: [2, 1.4], hock: 2, back: 0.4, paw: 2, tall: 1, stride: 1.5, lift: 1,
+    legs: [[19, 18, 19, 18, HOOF], [18, 17, 18, 17, HOOF]], neck: [-2, 2, 6],
+    up: { at: [0, -3], join: [1.5, 3, 4], eye: [3, 2], rows: ['.565..', 'BCDDC.', '.CDyDC', '.CDDDD', '..CDDn', '...CC.'] },
+    down: { at: [2, 0], join: [1.5, 1, 4], eye: [3, 2], rows: ['.56...', 'BCDD..', '.CDyD.', '.CDDDC', '..CDDD', '..CDDn', '...CC.'] },
+    coats: c => [c, '#faf6ea', '#3a3228'],
+    tail: (x0, ry) => { bsPut(x0 - 1, ry + 1, 3); bsPut(x0 - 1, ry + 2, 3); bsPut(x0 - 1, ry + 3, 2); },
+  };
+  const goat = { col: '#d8d2c0', bw: 14, bh: 6, lh: 7, shag: true,
+    top: [[0, 2], [1, 0.8], [3, 0], [9, 0.4], [13, -0.4]], bot: [[0, 5], [3, 6], [9, 6], [12, 5.4], [13, 4]],
+    hip: [2.5, 3], sho: [11, 4], rest: [-0.5, 0.3], apart: [2, -2], hind: [3, 1.6, 1.4], fore: [2, 1.4], hock: 3, back: 0.6, paw: 2, tall: 1, stride: 2, lift: 1,
+    legs: [[3, 2, 3, 2, HOOF], [2, 1, 2, 1, HOOF]], neck: [-2, 2, 5],
+    up: { at: [0, -5], join: [1.5, 4, 4], eye: [3, 2], rows: ['..45...', 'B3455..', '.34y54.', '.344d5n', '..33dkk', '...2c..', '...b...'] },
+    coats: c => [c, mixHex(c, '#ffffff', 0.5), shade(c, 0.55)],
+    ears: (ax, ay) => { bsLimb(ax + 3.5, ay, 1.4, ax + 1, ay - 3, 1, BT.bone, 0); bsPut(ax, ay - 3, BT.bone); },      // (its horns, going back)
+    tail: (x0, ry) => { bsPut(x0 - 1, ry, 4); bsPut(x0 - 1, ry - 1, 5); },
+  };
+  const pig = { col: '#e3a6a0', bw: 17, bh: 8, lh: 4, nose: '#c98880',
+    top: [[0, 3], [1, 1.4], [3, 0.4], [7, 0], [13, 0.4], [16, 1.4]], bot: [[0, 6], [2, 7.6], [5, 8], [12, 8], [15, 7.4], [16, 6]],
+    hip: [3, 5], sho: [13, 5], rest: [0, 0], apart: [2, -2], hind: [3.4, 2, 1.6], fore: [2.4, 1.6], hock: 1.5, back: 0.4, paw: 2, tall: 1, stride: 1.5, lift: 1,
+    legs: [[3, 2, 3, 2, HOOF], [2, 1, 2, 1, HOOF]], neck: [-3, 4, 7],
+    up: { at: [-2, 1], join: [2, 3.5, 6], eye: [3, 2], rows: ['.BC.....', '4BC54...', '44By554.', '3444445n', '.344444n', '..33kkk.'] },
+    coats: c => [c, mixHex(c, '#ffffff', 0.4), shade(c, 0.82)],
+    tail: (x0, ry, wag) => { bsPut(x0 - 1, ry + 1, 3); bsPut(x0 - 2, ry, 3); bsPut(x0 - 2 + wag, ry - 1, 4); },
+  };
+  const cat = { col: '#8a7a6a', bw: 7, eye: '#1c1310',
+    sit: ['...4.4.', '...4555', '...4y5n', '..34444', '.34444.', '.34444.', '334444.', '3344d4.', '2334dd.'],
+    curl: ['......4.4', '..3455444', '.34555k44', '3444444d.', '.2CCCCC2.'],
+    coats: c => [c, mixHex(c, '#ffffff', 0.4), shade(c, 0.62)] };
+  return { mule, horse, hound, dog, fox, sheep, goat, pig, cat };
+})();
+// The colours of an animal of that kind and that colour, by tone, as a beast's are (beastPal, in combat.js).
+// (coatDark: what a coat goes over to as it deepens: a pale one to the grey of white in shade.)
+const _animalPal = {}, _beastCoat = {};
+function coatDark(q) { const p = colourOf(q); return p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11 > 150 ? '#3a3c52' : mixHex(shade(q, 0.3), '#1a1020', 0.5); }
+// And those of one of the four that fight, in a coat that is not its kind's (a white wolf, a black one): its own
+// colours, with its three coats laid again from that one.
+function beastCoated(kind, c) {
+  const key = kind + c; if (_beastCoat[key]) return _beastCoat[key];
+  const P = beastPal(kind).slice();
+  [c, mixHex(c, '#ffffff', 0.4), shade(c, 0.6)].forEach((q, n) => coatTones(P, n, q, coatDark(q)));
+  return _beastCoat[key] = P;
+}
+function animalPal(kind, c) {
+  const K = ANIMALS[kind], col = c || K.col, key = kind + col;
+  if (_animalPal[key]) return _animalPal[key];
+  const P = new Array(64).fill('#000000');
+  K.coats(col).forEach((q, n) => coatTones(P, n, q, coatDark(q)));
+  P[BT.ink] = '#1c1310'; P[BT.eye] = K.eye || '#1c1310'; P[BT.white] = '#ffffff'; P[BT.bone] = '#d8ccb0'; P[BT.nose] = K.nose || '#1c1310'; P[BT.hoof] = '#2a1e16';
+  return _animalPal[key] = P;
+}
+// The tone of a dot of its body: light along its back and in shade under its belly, as a beast's is; and the curls
+// of a sheep.
+function animalCoat(K, i, k, r, n) {
+  let l = k === 0 || k < n * 0.22 ? 5 : r < n * 0.14 ? 2 : r < n * 0.38 ? 3 : 4;
+  if (K.wool && k > 0 && r > 0 && (i * 3 + k * 5) % 7 === 0) l = Math.max(2, l - 1);
+  return l;
+}
+// One of them on its feet: standing, walking (o.moving, and o.walk, which goes round once in a stride as a man's
+// does), or with its head down to the grass (o.graze). Says the row its back is on.
+function animalStands(K, o) {
+  const bw = K.bw, T = o.T || 0, seed = o.seed | 0, x0 = -(bw >> 1);
+  const step = o.moving ? ((Math.floor((o.walk || 0) * 1.2732) % 8) + 8) % 8 / 8 : -1;      // where it is in its stride, in eighths; less than nothing while it stands
+  const top = -(K.lh + K.bh) - (step >= 0 && step * 2 % 1 >= 0.5 ? 1 : 0);
+  // its legs: the far pair behind its body, the near pair over it; walking, its feet go in diagonal pairs
+  const foot = (hind, near) => {
+    const rest = K.rest[hind ? 0 : 1];
+    if (step < 0) return [rest + (near ? 0 : K.apart[hind ? 0 : 1]), 0];
+    const u = (step + (hind === near ? 0.5 : 0)) % 1;
+    return u < 0.5 ? [rest + K.stride * (1 - 4 * u), 0] : [rest + K.stride * (4 * u - 3), Math.round(K.lift * Math.sin((u - 0.5) * 2 * Math.PI))];
+  };
+  const leg = (hind, near) => { const at = hind ? K.hip : K.sho, off = foot(hind, near), jx = x0 + at[0]; bsLeg(K, hind, near, jx, top + at[1] + (near ? 0 : 2), jx + off[0], -1 - off[1], off[1] > 0, Math.round(at[0])); };
+  leg(true, false); leg(false, false);
+  K.tail(x0, top + Math.round(bsLine(K.top, 0)), Math.sin(T * (o.wag ? 11 : 3) + seed) > (o.wag ? 0 : 0.6) ? 1 : 0, o);
+  // its body: every column of it between the line of its back and the line under it
+  for (let i = 0; i < bw; i++) {
+    const ty = top + Math.round(bsLine(K.top, i)) + (K.wool && i % 4 === 2 ? 1 : 0), by = top + Math.round(bsLine(K.bot, i)) - 1 - (K.wool && i % 4 === 0 ? 1 : 0), n = by - ty + 1;
+    _bsTop[i] = ty; _bsBot[i] = by;
+    for (let y = ty; y <= by; y++) bsPut(x0 + i, y, animalCoat(K, i, y - ty, by - y, n));
+    if (K.shag && i > 1 && i < bw - 2 && i % 2) bsPut(x0 + i, by + 1, 2);      // what hangs under it
+  }
+  leg(true, true); leg(false, true);
+  for (const g of K.round || []) bsGlow(x0 + g[0], top + g[1], g[2], g[3]);
+  // its neck and its head: up, and nodding now and then; or down to the grass, and pulling at it
+  const down = !!o.graze && !!K.down, H = down ? K.down : K.up, pull = down && Math.sin(T * 7 + seed) > 0 ? 1 : 0, nod = !down && step < 0 && Math.sin(T * 1.7 + seed * 1.3) > 0.7 ? 1 : 0;
+  const ax = x0 + bw - 1 + H.at[0], ay = down ? -H.rows.length - 1 + H.at[1] + pull - (o.over || 0) : Math.min(top + H.at[1] + nod + (o.low || 0), -H.rows.length - 1);
+  const nx = x0 + bw - 1 + K.neck[0], ny = top + K.neck[1] + (down ? 1 : 0), jx = ax + H.join[0], jy = ay + H.join[1], w0 = K.neck[2], w1 = H.join[2];
+  // (the hair along its neck: on the back of it wherever that is clear of its body, found before the neck is there)
+  const crest = [];
+  if (K.mane) { const dx = jx - nx, dy = jy - ny;
+    if (Math.abs(dy) >= Math.abs(dx)) for (let y = Math.round(Math.min(ny, jy)), e = Math.round(Math.max(ny, jy)); y <= e; y++) { const k = dy ? clamp((y - ny) / dy, 0, 1) : 0, w = Math.max(1, Math.round(w0 + (w1 - w0) * k)), x = Math.round(nx + dx * k - w / 2); if (!bsAt(x, y) && !bsAt(x - 1, y)) crest.push([x, y, 1, 0]); }
+    else for (let x = Math.round(Math.min(nx, jx)), e = Math.round(Math.max(nx, jx)); x <= e; x++) { const k = clamp((x - nx) / dx, 0, 1), w = Math.max(1, Math.round(w0 + (w1 - w0) * k)), y = Math.round(ny + dy * k - w / 2); if (!bsAt(x, y) && !bsAt(x, y - 1)) crest.push([x, y, 0, 1]); } }
+  bsLimb(nx, ny, w0, jx, jy, w1, 4, 3, 1);
+  for (const [x, y, ex, ey] of crest) for (let q = 0; q < K.mane; q++) bsPut(x + (q - 1) * ex, y + (q - 1) * ey, q ? 18 : 19);
+  if (K.ears) K.ears(ax, ay, Math.sin(T * 0.9 + seed * 2.1) > 0.93 ? 1 : 0, down);
+  bsMap(H.rows, ax, ay);
+  if (Math.sin(T * 1.1 + seed) > 0.975) bsPut(ax + H.eye[0], ay + H.eye[1], K.wool ? 19 : 3);      // (it blinks)
+  return top;
+}
+// A dog on its belly, its forelegs out before it: its head up (o.up), or down on them and its eye shut.
+function animalLies(K, o) {
+  const bw = K.bw, x0 = -(bw >> 1), T = o.T || 0, seed = o.seed | 0, L = K.legs[0], H = K.up, big = bw > 15;
+  { const wag = o.wag && Math.sin(T * 11 + seed) > 0 ? 1 : 0; bsLimb(x0 + 1, -2 - wag, big ? 2 : 1.4, x0 - (big ? 5 : 3), -1.5 - wag * 2, big ? 1.6 : 1.2, 3, 2); }      // its tail, on the ground behind it
+  if (!o.up && K.asleep) { bsMap(K.asleep, -(K.asleep[0].length >> 1), -K.asleep.length); return; }      // (asleep it is drawn whole: its haunch up, its head down on its forefeet, its eye shut)
+  for (let i = 0; i < bw; i++) { const ty = Math.round(bsLine(K.low, i)); for (let y = ty; y <= -1; y++) bsPut(x0 + i, y, animalCoat(K, i, y - ty, -1 - y, -ty)); }
+  bsBall(x0 + (big ? 4 : 2.5), big ? -4 : -2.6, big ? 3.6 : 2.4, big ? 3.4 : 2.2, 0); bsRun(x0 + (big ? 5 : 3), -1, big ? 4 : 3, L[4]);      // its haunch, and the hind foot that comes out from under it
+  bsLimb(x0 + bw - 3, -2.4, big ? 2.4 : 1.6, x0 + bw + (big ? 4 : 2), -1.6, big ? 2 : 1.4, L[2], L[3]); bsRun(x0 + bw + (big ? 3 : 1), -1, 2, L[4]);
+  // (asleep, its head is let down between its feet: lower than its back, and what of it is under the ground is not there)
+  const ax = x0 + bw - 1 + H.at[0] + (o.up ? 0 : 1), ay = o.up ? -(K.lies + H.rows.length - 2) : -H.rows.length + 2;
+  if (o.up) bsLimb(x0 + bw - 4, -K.lies + 2, K.neck[2], ax + H.join[0], ay + H.join[1], H.join[2], 4, 3, 1);
+  bsMap(H.rows, ax, ay, 0, -1);
+  if (!o.up || Math.sin(T * 1.1 + seed) > 0.975) bsPut(ax + H.eye[0], ay + H.eye[1], 3);
+}
+// A cat: sitting, its tail going now and then; or curled up asleep (o.lie).
+function animalCat(K, o) {
+  const T = o.T || 0, seed = o.seed | 0;
+  if (o.lie) { bsMap(K.curl, -5, -K.curl.length); return; }
+  const tw = Math.sin(T * 2.3 + seed) > 0.7 ? 1 : 0;
+  bsPut(-4, -1, 3); bsPut(-5, -1 - tw, 3); bsPut(-6, -2 - tw, 4);
+  bsMap(K.sit, -3, -K.sit.length);
+  if (Math.sin(T * 0.7 + seed) > 0.96) bsPut(1, -7, 3);
+}
+// One of them, where it stands: its feet at X, Y and the middle of its body over them, facing d. o: T, the hour of
+// the picture, by which whatever it does of itself is timed; c, its colour; seed, which of its kind it is (one nods
+// when another does not); moving and walk; graze, and over, how high off the ground what it eats or drinks from is (a
+// trough); low, how far its head is let down; lie, for a dog on its belly or a cat curled up, and up for the head of
+// a dog that lies; wag; for a mule or a horse load ('pack', 'panniers', 'cloth' with o.cloth its colour, 'harness')
+// and rider (who: as a person is said); for one of the four that fight up (a bear, risen on its hind legs) and big
+// (the great one of its kind, with the marks of it); eyes, the colour a cat's eyes give back at night; on, what the
+// scene puts on it besides (P and A, as for a person, and the row of its back). light, lightOnly, cut and cast are
+// as a person's.
+function yardAnimal(ctx, kind, X, Y, d, o) {
+  o = o || {};
+  if (sceneBodies && !o.lightOnly && !o.cut) sceneBodies.push([X, Y, d, o, kind]);
+  const only = !!o.light && !!o.lightOnly, wild = BEAST_ART[kind] || null, K = wild ? null : ANIMALS[kind], half = (wild || K).bw >> 1;
+  // Its shadow, as a person's is: what is dark under it, and the rest thrown along the ground.
+  if (!only && !o.cut) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - half - 1, Y - 2, half * 2 + 3, 3); { const c = o.cast, ext = c ? (c.ext ? c.ext + half - 6 : 0) : Math.round(half + 5 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
+  _spr.n = 0; _bst.fill(0);
+  let top = 0;
+  if (wild) {
+    const b = { g: { cls: kind, id: o.seed | 0, boss: !!o.big }, clock: o.T || 0, moving: !!o.moving, walk: (o.walk || 0) * 0.6366, windup: !!o.up, windP: 1, atkAnim: 0, low: o.low || 0 };
+    beastStands(b, kind, wild);
+    beastRows(X, Y, d, o.c ? beastCoated(kind, o.c) : beastPal(kind), false, 0);
   } else {
-    U(2 + st, -26, 2, 8, skin); U(2 + st * 2, -19, 3, 2, skinD);
-    if (o.item === 'staff') { U(5, -38, 1, 38, wood); U(5, -38, 1, 3, '#a8452e'); }
-    if (o.item === 'ladle') { U(4, -20, 7, 1, wood); U(10, -20, 2, 2, '#8d9094'); }
-    if (o.item === 'bag') { U(-6, -24, 3, 8, '#f2ecd8'); U(-6, -24, 3, 1, '#c9c0aa'); }
-    if (o.item === 'scroll') { U(4, -21, 4, 2, '#f2ecd8'); }
-    if (o.item === 'bucket') { U(3, -18, 1, 4, '#3a2a1c'); U(1, -14, 6, 5, '#7a5a2a'); U(1, -14, 6, 1, '#5aa0d0'); U(1, -11, 6, 1, '#5e4426'); }
-    if (o.item === 'pot') { U(3, -22, 7, 5, '#2e2a28'); U(2, -23, 9, 1, '#4a4440'); U(4, -24, 5, 1, '#e8e0d0'); }
-    if (o.item === 'sword') { U(5, -36, 1, 15, '#c1c7cc'); U(4, -22, 3, 1, '#8a6230'); }
-    if (o.item === 'broom') { const b = o.sweep ? 2 : 0; U(5 + (b >> 1), -24, 1, 22, wood); U(3 + b, -3, 6, 3, '#c9a763'); U(3 + b, -1, 6, 1, '#a88a4a'); }
-    if (o.item === 'basket') { U(3, -19, 7, 5, '#b8904a'); U(3, -19, 7, 1, '#d8b06a'); U(3, -17, 7, 1, '#8a6a30'); U(4, -21, 5, 2, ['#c23b2e', '#6f9a3a', '#e8d27a'][hsh % 3]); }
-    if (o.item === 'jar') { U(-2, -44, 5, 7, '#b8703c'); U(-1, -46, 3, 2, '#b8703c'); U(-2, -44, 1, 7, '#8a5028'); U(2, -34, 2, 3, skin); U(3, -38, 1, 5, skin); }
-    if (o.item === 'sack') { U(-7, -30, 6, 9, '#c9b48a'); U(-7, -30, 6, 1, '#e0cfa6'); U(-7, -22, 6, 1, '#a8956a'); U(-2, -28, 3, 2, skin); }
+    if (K.sit) animalCat(K, o); else if (o.lie && K.lies) animalLies(K, o); else top = animalStands(K, o);
+    beastRows(X, Y, d, animalPal(kind, o.c), false, 0);
   }
-  if (plain) {                                   // townsfolk differ: a long gown, a beard, a bald head, a border on the hem, a cloak
-    const hair = o.hair || '#3a2a1c';
-    if (hsh % 4 === 0) { U(-4, -10, 8, 7, o.tunic); U(-4, -10, 2, 7, tunicD); U(-4, -4, 8, 1, shade(o.tunic, 1.25)); U(-3, -37, 6, 1, hair); }
-    else if (o.long) { }      // (no beard on her, and no bald head)
-    else if (hsh % 5 === 1) { U(0, -30, 3, 2, hair); U(2, -31, 1, 1, hair); }
-    else if (hsh % 7 === 2) { U(-2, -36, 5, 2, skin); U(-3, -35, 1, 1, hair); }
-    if (hsh % 3 === 0) U(-4, -12, 8, 1, shade(o.tunic, 1.3));
-    if (hsh % 6 === 3) { U(-5, -27, 3, 13, shade(o.tunic, 0.58)); U(-5, -27, 9, 2, shade(o.tunic, 0.58)); }
+  const P = (x, y, w, h, c) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, c, 1), A = (x, y, w, h, c) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, c, 0);
+  if (K && K.loads) {
+    if (o.load) K.loads[o.load](P, A, top, o);
+    if (o.rider) {                               // whoever rides it: sat on its back, a leg down its side and a hand on the rein
+      const r = o.rider, k = personKind(r), tc = k.tc, tcD = shade(tc, 0.72), skin = k.skin, skinD = shade(skin, 0.76);
+      P(-4, top - 13, 8, 13, tc); A(-4, top - 13, 2, 13, tcD); A(-4, top - 5, 8, 1, '#6b4526');
+      P(-1, top - 1, 7, 4, tc); A(-1, top + 2, 7, 1, tcD); P(4, top + 2, 3, 8, skin); A(4, top + 2, 1, 8, skinD); P(4, top + 9, 5, 2, '#6b4526');
+      personHead((x, y, w, h, c) => P(x, y + top + 14, w, h, c), (x, y, w, h, c) => A(x, y + top + 14, w, h, c), r, k);
+      A(-1, top - 12, 1, 4, tcD); P(0, top - 12, 2, 5, tc); P(1, top - 7, 4, 2, skin); A(1, top - 6, 4, 1, skinD);
+    }
   }
-  if (!o.hood && (o.long || (plain && hsh % 4 === 0))) {      // a woman's hair, worn long: over the back of her head and down behind her shoulders
-    const hair = o.hair || '#3a2a1c';
-    U(-4, -36, 2, 6, hair); U(-5, -31, 2, 11, hair); U(-4, -30, 1, 9, shade(hair, 0.78)); U(-5, -21, 1, 1, shade(hair, 0.78));
-  }
-  if (o.hood) {                                  // o.hood, a colour: his hood up, in rain and in snow. Over his hair and down the back of his head, and its cape on his shoulders
-    const h = o.hood;
-    U(-4, -37, 7, 2, h); U(3, -36, 1, 2, h); U(-4, -35, 2, 7, h); U(-4, -35, 1, 7, shade(h, 0.8)); U(-3, -37, 4, 1, shade(h, 1.3)); U(-4, -28, 7, 2, h); U(-4, -27, 7, 1, shade(h, 0.8));
-  }
-  if (rec) sprLight(ctx, o.light);
-  if (sceneCold && !only) sceneBreath(ctx, X + d * 4, Y - 30 - ub, d, hsh, !!o.moving);      // in winter, out of doors, he breathes a cloud
+  if (o.eyes && K && K.sit && !o.lie) A(1, -7, 1, 1, o.eyes);
+  if (o.on) o.on(P, A, top);
+  if (!only) personLay(o.cut ? (x, y, w, h) => { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); } : (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); });
+  if (o.light) sprLight(ctx, o.light);
 }
 
 // The yard turns through a day every four minutes: a long day, a short dusk, night, and dawn.
@@ -203,13 +575,6 @@ const YARD_HUES = [
   { at: 0.995, bands: ['#4c5290', '#aa7a9c', '#f0aa8a'], tint: '#dcb4c2', cloud: '#cc9caa' },                // rose
   { at: 1.035, bands: ['#a9a6c8', '#efc2a6', '#f9dfb8'], tint: '#ffdcc6', cloud: '#fbe2d0' },                // dawn again
 ];
-// One colour gone a part of the way (t, 0 to 1) to another, as '#rrggbb'. Either may be one that shade has given.
-// (a colour that cannot be read made a colour the canvas would not take, and the dot kept whatever was laid before
-// it: now the nearer of the two is given back as it is)
-function mixHex(a, b, t) {
-  const x = colourOf(a), y = colourOf(b); if (!x || !y) return t < 0.5 ? a : b;
-  return '#' + [0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * t).toString(16).padStart(2, '0')).join('');
-}
 // ---------- one light for every scene ----------
 // The yard keeps the hour and the weather (yardSky, yardWeather). The town, the province and the arena ask it,
 // so that dusk falls and rain comes on everywhere at once. T here is always the clock of the page, in seconds.
@@ -768,12 +1133,19 @@ function yardSky(T) {
   };
 }
 
-// The granary's cat, sitting with its feet at y: it turns its head now and then, and its tail twitches.
-function yardCat(R, x, y, T) {
-  const look = Math.sin(T * 0.4 + x) > 0.6 ? -1 : 0, tw = Math.sin(T * 2.3) > 0.7 ? 1 : 0, c = '#8a7a6a', d = '#5e5248';
-  R(x, y - 4, 5, 4, c); R(x, y - 4, 1, 4, d); R(x + 2, y - 3, 1, 3, d); R(x + 3 + look, y - 7, 3, 3, c); R(x + 3 + look, y - 8, 1, 1, d); R(x + 5 + look, y - 8, 1, 1, d); R(x + 4 + look, y - 6, 1, 1, '#2a1c14');
-  R(x - 2, y - 1 - tw, 2, 1, d); R(x - 3, y - 2 - tw, 1, 1, d);
+// Cloud takes the colour out of the sky and the light off whatever is under it: the sky of an hour (as yardSky gave
+// it, and it is changed as it is handed in) under the weather of that hour. The yard has it so, and the small
+// pictures of the bar at the side (art.js).
+function skyDull(sky, wx) {
+  if (!(wx.over > 0)) return sky;
+  const grey = mixHex('#8d98a3', '#1a2030', sky.night);
+  sky.bands = sky.bands.map(c => mixHex(c, grey, wx.over * 0.8));
+  sky.cloud = mixHex(sky.cloud, mixHex('#7f8894', '#2a3248', sky.night), wx.over * 0.7);
+  sky.tint = mixHex(sky.tint, mixHex('#aab2c0', '#59669c', sky.night), wx.over * 0.75);
+  sky.shadow = { len: sky.shadow.len, a: 0.2 * (1 - wx.over * 0.6) };
+  return sky;
 }
+
 function drawYard(cv, T) {
   YARD.S = cv.width / 590;                    // whatever whole number of canvas pixels to the unit the screen calls for (see fitScenes in main.js)
   const main = cv.getContext('2d'), GY = YARD.GY, F = G.fac, t = tier();
@@ -796,7 +1168,7 @@ function drawYard(cv, T) {
   // (They are set down together, when the rest is done, so that two that would lie one over the other can be moved
   // apart first: see signsApart.)
   const signs = [], sign = (x, y, text) => { if (bare) return; if (!signs.length) late.push(() => { signsApart(signs); for (const q of signs) sceneSign(ctx, q.x, q.y, q.text, false); }); signs.push({ x, y, text }); };
-  const sky = yardSky(T), lights = [], fires = [], perches = [];
+  const sky = yardSky(T), lights = [], fires = [], perches = [], cats = [];      // (cats: where the granary's cat sits, which is painted with the things of the yard, once the buildings are up)
   const wx = yardWeather(T);
   if (typeof shadeMood === 'function') shadeMood(sky.night, wx.over, wx.rain, wx.white, sceneSeason(), false);      // (the hour and the weather of the picture, for the graphics card: shade.js)
   sceneCold = sceneSeason() === 3;      // (winter: everybody in the yard breathes a cloud: see sceneBreath)
@@ -812,13 +1184,7 @@ function drawYard(cv, T) {
     if (solid > 1) for (let xx = x + 2; xx < x + w - 2; xx += 5) if (wildHash(xx, y, 1621) > 0.5) R(xx, y + solid - 1, 2, 1, '#d6dfeb');      // a little shade in it, so that it is not one flat white
     ctx.globalAlpha = was;
   };
-  if (wx.over > 0) {                            // cloud takes the colour out of the sky and the light off the yard
-    const grey = mixHex('#8d98a3', '#1a2030', sky.night);
-    sky.bands = sky.bands.map(c => mixHex(c, grey, wx.over * 0.8));
-    sky.cloud = mixHex(sky.cloud, mixHex('#7f8894', '#2a3248', sky.night), wx.over * 0.7);
-    sky.tint = mixHex(sky.tint, mixHex('#aab2c0', '#59669c', sky.night), wx.over * 0.75);
-    sky.shadow = { len: sky.shadow.len, a: 0.2 * (1 - wx.over * 0.6) };
-  }
+  skyDull(sky, wx);                             // cloud takes the colour out of the sky and the light off the yard
   const OUT = '#2a1c14', SHADOW = 'rgba(0,0,0,.3)';
   const pips = (n, max) => '●'.repeat(n) + '○'.repeat(max - n);
   const smoke = (x, y, n, col) => {            // puffs drifting up and to the right
@@ -1055,7 +1421,7 @@ function drawYard(cv, T) {
       R(sx, GY - 3, 24, 3, '#6b4f2c'); R(sx, GY - 3, 24, 1, '#8a6a3a');
       for (let i = 0; i < 3; i++) { const yy = GY - 10 + (i % 2); R(sx + 2 + i * 7, yy, 6, 7, '#c9a763'); R(sx + 2 + i * 7, yy, 6, 1, '#e0c488'); R(sx + 4 + i * 7, yy - 1, 2, 1, '#8a6a34'); R(sx + 2 + i * 7, yy + 5, 6, 2, '#a8853f'); }
       R(sx + 5, GY - 16, 6, 6, '#c9a763'); R(sx + 5, GY - 16, 6, 1, '#e0c488');
-      if (sky.night < 0.4 && wx.rain < 0.2 && wx.snow < 0.2) yardCat(R, sx + 13, GY - 9, T);      // and the cat that keeps the mice out of them, by day and in the dry
+      if (sky.night < 0.4 && wx.rain < 0.2 && wx.snow < 0.2) cats.push([sx + 16, GY - 9]);      // and the cat that keeps the mice out of them, by day and in the dry
     } else {
       y = walls(x, w, h, lv >= 3 ? '#e2d6b8' : '#b89468'); roof(x, y, w, lv >= 2 ? 'tile' : 'thatch');
       R(x + 2, y + 2, w - 4, 3, '#c9a21e');                                           // the stores' yellow band
@@ -1069,7 +1435,7 @@ function drawYard(cv, T) {
       R(x + w - 15, GY - 30, 6, 7, '#c9a763'); R(x + w - 15, GY - 30, 6, 1, '#e0c488'); R(x + w - 13, GY - 31, 2, 1, '#8a6a34'); R(x + w - 15, GY - 25, 6, 2, '#a8853f');
       { const sx = x + (lv >= 2 ? 15 : 6); R(sx + 3, GY - 28, 1, 4, '#5a4334'); R(sx, GY - 24, 9, 1, '#8d9094'); R(sx, GY - 23, 2, 2, '#6a6e72'); R(sx + 8, GY - 23, 1, 3, '#6a6e72'); R(sx + 6, GY - 20, 5, 1, '#b08d3a'); R(sx + 7, GY - 19, 3, 1, '#8a6a2a'); }
       for (let q = 0; q < 4; q += 2) R(x + w - 23 + q, GY - 17, 1, 3, '#e8e2d2'); R(x + w - 24, GY - 16, 5, 1, 'rgba(232,226,210,.6)');
-      if (sky.night < 0.4 && wx.rain < 0.2 && wx.snow < 0.2) yardCat(R, x + w - 4, GY, T);
+      if (sky.night < 0.4 && wx.rain < 0.2 && wx.snow < 0.2) cats.push([x + w - 1, GY]);
       perches.push([x + 16, y - (lv >= 2 ? 12 : 9)]);
     }
     sign(x + (lv ? w / 2 : 30), y - (lv ? (lv >= 2 ? 19 : 16) : 12), 'GRANARY ' + pips(lv, 3));
@@ -1249,11 +1615,9 @@ function drawYard(cv, T) {
       for (let r = 0; r < n; r++) for (let q = 0; q < 7; q++) { const lx = gx + 1 + q * 3 + (r % 2), ly = GY + r * 3; if (se === 3) { if ((q + r) % 2) R(lx, ly + 1, 1, 1, '#7a745a'); continue; } R(lx, ly, 2, 2, seasonHex((q + r) % 3 ? '#5f8f3f' : '#7fae4f', se)); if (se > 0 && (q + r * 2) % 5 === 0) R(lx, ly - 1, 1, 1, r === 1 ? '#c23b2e' : '#e8d24a'); }
       for (let q = 0; q < 5; q++) R(gx - 1 + q * 6, GY - 5, 1, 5, '#7a5a2a'); R(gx - 1, GY - 4, 26, 1, '#94703f'); R(gx - 1, GY - 2, 26, 1, '#7a5a2a');
     } });
-    if ((F.stores | 0) >= 3) { const asleep = sky.night >= 0.5, ph = asleep ? 0 : T * 0.22, px = 392 + Math.sin(ph) * 9, py = GY + 15, d = Math.cos(ph) > 0 ? 1 : -1, root = !asleep && Math.sin(T * 2.4) > 0.5 ? 1 : 0;      // (at night it stands where it is, asleep)
-      stands(px - 4, px + 4, py);
-      things.push({ y: py, draw: () => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(px - 5, py - 1, 11, 2);
-        R(px - 4, py - 6, 9, 5, '#e3a6a0'); R(px - 4, py - 6, 9, 1, '#f0bcb4'); R(px + (d > 0 ? 4 : -7), py - 6 + root, 4, 4, '#e3a6a0'); R(px + (d > 0 ? 7 : -8), py - 4 + root, 2, 2, '#c98880'); R(px + (d > 0 ? 4 : -5), py - 8 + root, 2, 2, '#c98880');
-        R(px - 3, py - 1, 1, 2, '#c98880'); R(px + 2, py - 1, 1, 2, '#c98880'); R(px + (d > 0 ? -5 : 5), py - 5, 1, 1, '#c98880'); } }); }
+    if ((F.stores | 0) >= 3) { const asleep = sky.night >= 0.5, ph = asleep ? 0 : T * 0.22, px = Math.round(392 + Math.sin(ph) * 9), py = GY + 15, d = Math.cos(ph) > 0 ? 1 : -1;      // (at night it stands where it is, asleep)
+      stands(px - 8, px + 8, py);
+      things.push({ y: py, draw: () => animal('pig', px, py, d, { seed: 2, moving: !asleep && Math.abs(Math.cos(ph)) > 0.3, walk: px * 0.9, low: !asleep && Math.sin(T * 2.4) > 0.5 ? 2 : 0 }) }); }      // (rooting, between one step and the next)
     if (sky.night < 0.5 && wx.rain < 0.3 && !(wx.snow > 0.3)) {       // hens about the granary door, by day and in the dry: not in rain, nor in falling snow
       const roost = clamp((sky.night - 0.3) / 0.2, 0, 1), rx = 326 + [46, 26, 34, 42][F.stores | 0], ry = GY + 2;      // (as the light goes they make for the door, one behind another, and are in by dark)
       for (let i = 0; i < 3; i++) {
@@ -1300,17 +1664,10 @@ function drawYard(cv, T) {
         things.push({ y: f.y, draw: () => { ctx.globalAlpha = a; R(fx, fy, f.z > 0 && Math.sin(f.age * 6 + f.sw) > 0 ? 1 : 2, f.z > 0 && Math.sin(f.age * 6 + f.sw) > 0 ? 2 : 1, f.c); ctx.globalAlpha = 1; } });
       }
     }
-    {                                           // the yard dog: lies by the barracks door, lifts his head by day, sleeps at night
-      const dx = 126, dy = GY + 13, awake = sky.night < 0.5, wag = awake && Math.sin(T * 7) > 0 ? 1 : 0, look = awake && Math.sin(T * 0.4) > 0.3;
-      stands(dx - 6, dx + 6, dy);
-      things.push({ y: dy, draw: () => {
-        ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(dx - 8, dy - 1, 18, 2);
-        R(dx - 6, dy - 5, 12, 4, '#8a6a4a'); R(dx - 6, dy - 2, 12, 1, '#6b4f36'); R(dx - 5, dy - 6, 9, 1, '#9a7a58');
-        R(dx - 9, dy - 4 - wag, 3, 1, '#8a6a4a'); R(dx - 10, dy - 5 - wag, 1, 1, '#8a6a4a');                    // tail
-        R(dx + 5, dy - (look ? 9 : 6), 5, 4, '#8a6a4a'); R(dx + 9, dy - (look ? 7 : 4), 2, 2, '#6b4f36'); R(dx + 5, dy - (look ? 10 : 7), 2, 2, '#6b4f36');      // head, muzzle, ear
-        if (awake) R(dx + 8, dy - (look ? 8 : 5), 1, 1, '#1c1310');
-        R(dx + 4, dy - 2, 4, 1, '#9a7a58'); R(dx - 4, dy - 2, 3, 1, '#9a7a58');                                 // paws
-      } });
+    {                                           // the yard dog: lies before the barracks with his nose to its brazier, clear of where the men rest, of the pot and of the trough; lifts his head by day, sleeps at night
+      const dx = 154, dy = GY + 25, awake = sky.night < 0.5;
+      stands(dx - 14, dx + 14, dy);      // (he lies as long as his body and his legs out before and behind him)
+      things.push({ y: dy, draw: () => animal('hound', dx, dy, -1, { c: '#8a6a4a', seed: 1, lie: true, up: awake && Math.sin(T * 0.4) > 0.3, wag: awake }) });
     }
   }
   {
@@ -1329,12 +1686,8 @@ function drawYard(cv, T) {
     solid.push([540, 167, 562, 178]);
     things.push({ y: 176, draw: () => { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(538, 175, 26, 2); R(540, 166, 22, 10, '#b5aa94'); R(540, 166, 22, 2, '#d6ccb8'); R(543, 168, 16, 3, '#2a3a44'); for (let q = 0; q < 4; q++) R(541 + q * 6, 171, 1, 5, '#9a8e7c'); R(541, 150, 2, 16, '#6b4f2c'); R(559, 150, 2, 16, '#6b4f2c'); R(539, 148, 24, 3, '#7a5a34'); R(550, 151, 1, 10, '#c9b890'); R(548, 160, 5, 5, '#7a5a2a'); R(548, 160, 5, 1, '#5aa0d0'); } });
     // a mule at the rail by the gate, once there are stables to keep one
-    if ((G.fac.stables || 0) >= 1) stands(568, 586, GY + 9);
-    if ((G.fac.stables || 0) >= 1) things.push({ y: GY + 9, draw: () => { const mx = 578, my = GY + 9, b = '#8a6a4a', k = '#5e4a34', tail = Math.sin(T * 3) > 0.6 ? 1 : 0;
-      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(mx - 10, my - 1, 20, 2);
-      R(mx - 8, my - 13, 16, 7, b); R(mx - 8, my - 13, 16, 1, '#a8855e'); for (const lx of [-7, -3, 3, 6]) R(mx + lx, my - 6, 2, 6, k);
-      R(mx - 11, my - 18, 4, 7, b); R(mx - 15, my - 20, 6, 4, b); R(mx - 10, my - 23, 1, 3, k); R(mx - 13, my - 23, 1, 3, k); R(mx - 15, my - 18, 2, 2, '#e8dcc0'); R(mx + 8, my - 12, 1, 5 + tail, k);
-      R(mx - 3, my - 15, 8, 3, '#a8452e'); R(568, my - 14, 1, 14, '#5e4426'); } });
+    if ((G.fac.stables || 0) >= 1) { stands(553, 586, GY + 9);
+      things.push({ y: GY + 9, draw: () => { R(553, GY - 7, 2, 16, '#5e4426'); R(553, GY - 7, 2, 1, '#94703f'); animal('mule', 572, GY + 9, -1, { seed: 3, load: 'cloth' }); } }); }      // (its post, and a red cloth on its back)
     // someone sent by a patron waits inside the gate when you are asked for by name, or asked a favour
     { const asked = (G.contracts || []).find(c => c.asked), req = G.request && !G.request.done ? G.request : null, k = asked ? asked.patron : req ? req.patron : null;
       if (k && sky.night < 0.7) { const c = k === 'temple' ? '#f1ead8' : k === 'guild' ? '#c9a21e' : '#7a2a8a', gk = clamp((sky.night - 0.5) / 0.2, 0, 1), wx0 = Math.round(522 + 16 * gk), wy0 = Math.round(GY + 13 - 11 * gk);      // (he does not wait the night out: at dusk he goes out by the gate, and is back in the morning)
@@ -1356,6 +1709,9 @@ function drawYard(cv, T) {
   // Everyone else in the yard is lit the same: the staff at their work, the master, whoever a patron has sent, the
   // men on the scaffolding (person: yardPerson, with the day's light on him, and kept for the light after dark).
   const people = [], person = (X, Y, d, o) => { const q = Object.assign({ light: manSun }, o); if (((wx.rain || 0) > 0.25 || (wx.snow || 0) > 0.25) && q.hood === undefined && q.tunic) q.hood = shade(q.tunic, 0.62); yardPerson(ctx, X, Y, d, q); people.push({ x: X, y: Y, d, o: q }); };
+  // (and an animal of the yard is lit as they are: animal, which is yardAnimal)
+  const animal = (kind, X, Y, d, o) => { const q = Object.assign({ light: manSun, T }, o); yardAnimal(ctx, kind, X, Y, d, q); people.push({ x: X, y: Y, d, o: q, kind }); };
+  for (const [cx, cy] of cats) things.push({ y: cy, draw: () => animal('cat', cx, cy, 1, { c: '#8a7a6a', seed: 9 }) });
   const manGlow = sp => {
     const n = sky.night, FIRE = '255,168,84', MOON = '150,172,240';
     let la = 0, lc = FIRE, ra = 0, rc = FIRE, ta = 0, tc = FIRE;
@@ -1587,8 +1943,7 @@ function drawYard(cv, T) {
     const X = Math.round(Gs.x), Y = Math.round(Gs.y), d = Gs.d * (!moving && !who && !lv && !Gs.kick && guestGlance(T) ? -1 : 1);      // with nothing to do he looks about him now and then
     const kick = Gs.kick && Gs.kick.t0 !== undefined ? Gs.kick.k || 0 : undefined;
     things.push({ y: Y, draw: () => {
-      person(X, Y, d, { tunic: '#f1ead8', hair: '#4a3320', moving, walk: Gs.walk, item: 'lanista', kick });
-      R(d > 0 ? X : X - 1, Y - 27, 2, 16, '#7a2a8a'); R(X - 3, Y - 37, 6, 1, '#6f8f48'); R(d > 0 ? X + 2 : X - 3, Y - 36, 1, 1, '#6f8f48'); R(d > 0 ? X - 3 : X + 2, Y - 37, 1, 1, '#e8b545');
+      person(X, Y, d, { tunic: '#f1ead8', hair: '#4a3320', moving, walk: Gs.walk, item: 'lanista', stripe: '#7a2a8a', laurel: true, kick });      // (in his purple stripe and his laurel)
       if (!moving && who) { const sx = X + d * 3, sy = Y - 26, ax = who.x - d * 6 - sx, ay = who.y - 30 - sy, n = Math.hypot(ax, ay) || 1; for (let q = 0; q <= 9; q += 2) R(Math.round(sx + ax / n * q) - (d > 0 ? 0 : 1), Math.round(sy + ay / n * q), 2, 2, q > 6 ? '#e3b48f' : '#d9a57c'); }      // a hand out towards him
     } });
   }
@@ -1650,7 +2005,7 @@ function drawYard(cv, T) {
     // and the edge of moon or of fire on everyone in the yard, the men at their training and the rest (manGlow).
     // Whoever stands in front of one of them is in front of the light on him as well: it is kept off where they are.
     const all = men.map(sp => ({ x: sp.x, y: sp.y, glow: L => drawSprite(ctx, Object.assign({}, sp, { light: L, lightOnly: true })) }))
-      .concat(people.map(p => ({ x: p.x, y: p.y, glow: L => yardPerson(ctx, p.x, p.y, p.d, Object.assign({}, p.o, { light: L, lightOnly: true })) })));
+      .concat(people.map(p => ({ x: p.x, y: p.y, glow: L => { const own = Object.assign({}, p.o, { light: L, lightOnly: true }); if (p.kind) yardAnimal(ctx, p.kind, p.x, p.y, p.d, own); else yardPerson(ctx, p.x, p.y, p.d, own); } })));
     ctx.globalCompositeOperation = 'lighter';
     for (const m of all) {
       const L = manGlow(m); if (!L) continue;

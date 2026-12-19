@@ -60,7 +60,9 @@ select { padding: 4px 6px; max-width: 100%; }
 .panel { background: var(--panel); border: 2px solid var(--line); padding: 14px; box-shadow: 0 3px 0 #0006; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 
-.portrait { background: #d9b877; border: 2px solid var(--line); image-rendering: pixelated; display: block; }
+/* (a portrait, a figure and a figure of the encyclopedia have no border, but a line round them outside: so the size
+   written for one is all picture, a whole number of pixels to each of its dots, which dotFit in art.js counts on) */
+.portrait { background: #d9b877; image-rendering: pixelated; display: block; }
 .chip { display: inline-block; font-size: 11px; padding: 0 6px; border: 1px solid var(--line); margin: 0 4px 3px 0; text-transform: uppercase; letter-spacing: .06em; }
 .chip.red { border-color: var(--red); color: #f08a7c; }
 .chip.gold { border-color: var(--gold); color: var(--gold); }
@@ -210,7 +212,7 @@ h3 small { font-family: Georgia, serif; font-weight: normal; letter-spacing: 0; 
   box-shadow: inset 0 0 0 1px var(--bronze-d), inset 0 0 0 2px #1a110c, inset 0 2px 0 2px rgba(232, 194, 122, .07), 0 3px 0 #0009;
 }
 .panel.sel { background-color: #382a20; box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 0 2px #1a110c, 0 0 0 1px var(--gold), 0 0 14px rgba(227, 176, 74, .18), 0 3px 0 #0009; }
-.portrait { border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 2px 0 #0008; }
+.portrait { box-shadow: 0 0 0 1px var(--edge), 0 0 0 2px var(--bronze-d), 0 3px 0 #0008; }
 #yard { border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 5px 0 #0009; }
 
 /* bronze plates for anything you press */
@@ -221,6 +223,10 @@ button:hover:not(:disabled) { background: linear-gradient(180deg, #8a652f, #5a3f
 button.primary { background: linear-gradient(180deg, #ac3327, #6c1c15); border-color: var(--edge); box-shadow: inset 0 1px 0 rgba(255, 175, 145, .5), inset 0 -2px 0 rgba(0, 0, 0, .4), 0 2px 0 #000a; }
 button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #c8402f, #82241a); }
 select { background: #241a14; border: 1px solid var(--edge); box-shadow: inset 0 0 0 1px var(--bronze-d), 0 2px 0 #0008; border-radius: 2px; }
+/* a tick box is the page's own, as its lists and its sliders are: a dark well with a bronze edge, and a gold tick in it once it is set */
+input[type=checkbox] { -webkit-appearance: none; appearance: none; flex: none; width: 15px; height: 15px; margin: 0; cursor: pointer; background: #17100b; border: 1px solid var(--edge); border-radius: 2px; box-shadow: inset 0 0 0 1px var(--bronze), inset 0 2px 3px #000c, 0 1px 0 rgba(232, 194, 122, .14); }
+input[type=checkbox]:hover { box-shadow: inset 0 0 0 1px var(--gold), inset 0 2px 3px #000c, 0 1px 0 rgba(232, 194, 122, .14); }
+input[type=checkbox]:checked { background: #2c1e13 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13'%3E%3Cpath d='M2.9 6.9l2.6 2.6 4.7-6' fill='none' stroke='%23120b08' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M2.9 6.9l2.6 2.6 4.7-6' fill='none' stroke='%23f3cd72' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px 13px no-repeat; }
 .acts button.on, .chip.pick.on, #arenaCtl button.on, .acts button.on:hover:not(:disabled) {
   background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: 0 1px 0 rgba(255, 240, 200, .55); border-color: var(--edge);
   box-shadow: inset 0 1px 0 rgba(255, 250, 220, .8), inset 0 -2px 0 rgba(90, 55, 10, .5), 0 2px 0 #000a; }
@@ -253,7 +259,13 @@ select { background: #241a14; border: 1px solid var(--edge); box-shadow: inset 0
 .itemhead { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
 
 /* parchment: dialogs read like letters and proclamations */
-#modal { background: rgba(8, 5, 3, .78); }
+/* A window comes up out of the dark and settles into its place, once: when one window follows another the dark stays,
+   and what is written in it is simply changed. (It settles by `translate`, which is added to the `transform` that
+   holds it in the middle of the screen and does not take its place.) */
+@keyframes modalin { from { opacity: 0; } }
+@keyframes boxin { from { opacity: 0; translate: 0 7px; } }
+#modal { background: rgba(8, 5, 3, .78); animation: modalin .16s ease-out; }
+#modalBox { animation: boxin .22s cubic-bezier(.2, .7, .3, 1); }
 #modalBox { background: #e7d6ad var(--grain); color: #2c1c10; border: 1px solid var(--edge); padding: 24px 26px;
   box-shadow: 0 0 0 3px var(--bronze), 0 0 0 4px var(--edge), inset 0 0 46px rgba(120, 78, 28, .38), 0 10px 0 #000b; }
 #modalBox h2 { color: #7a1f16; text-shadow: none; border-bottom-color: rgba(110, 72, 26, .55); box-shadow: none; }
@@ -346,7 +358,8 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .subtabs { display: flex; gap: 3px; margin: 8px 0 0; border-bottom: 1px solid var(--bronze-d); }
 .subtabs button { padding: 3px 11px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; border-bottom: 0; border-radius: 2px 2px 0 0; box-shadow: inset 0 1px 0 rgba(240, 205, 140, .3); }
 .subtabs button.on { background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: none; }
-.panetabs { margin: 5px 0 0; } .panetabs button small { font: inherit; opacity: .75; } .panetabs + [data-pane] { margin-top: 4px !important; }
+.panetabs { margin: 5px 0 0; } .panetabs button small { font: inherit; color: inherit; opacity: .8; } .panetabs + [data-pane] { margin-top: 4px !important; }
+.panetabs button.on small { opacity: 1; }      /* (a tab's count is in the ink of its name, a little fainter, and as dark as the name on the lit tab: in the pale of a note it could not be read on the gold) */
 .subtabs .badge { background: var(--red); color: #fff; border-radius: 8px; padding: 0 5px; margin-left: 5px; font: bold 10px Consolas, monospace; }
 .dossier .dbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 4px 0 0; }
 .statrow { margin: 2px 0; }
@@ -458,7 +471,8 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .grow-row { padding-top: 3px; padding-bottom: 3px; }
 .grow-row .chips { flex: none; max-width: 46%; text-align: right; }
 .grow-row .chips .chip { margin: 1px 0 1px 3px; }
-h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--dim); display: flex; align-items: center; gap: 5px; text-shadow: none; }
+h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--dim); display: flex; align-items: center; gap: 6px; text-shadow: none; cursor: pointer; }
+h2 .h2opt:hover { color: var(--text); }
 
 @media (max-width: 1000px) {
   #app { flex-direction: column-reverse; }
@@ -581,8 +595,9 @@ h2 .h2opt { float: right; font: 12px Georgia, serif; letter-spacing: 0; text-tra
 .schoolbar button.mini { flex: none; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; }
 .lrow.lud { align-items: center; min-height: 46px; }
 .lrow.lud small.inl { display: inline; font-size: 11px; color: var(--dim); margin-left: 4px; }
-.lrow.lud .l2 { display: flex; align-items: center; gap: 4px; height: 19px; overflow: hidden; margin-top: 1px; }
-.lrow.lud .l2 .chip { flex: none; margin: 0; }
+/* (what is too long for the line goes out softly at its end, where it was cut through a letter) */
+.lrow.lud .l2 { display: flex; align-items: center; gap: 4px; height: 19px; overflow: hidden; margin-top: 1px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); }
+.lrow.lud .l2 .chip { flex: none; margin: 0; padding: 1px 5px; }
 .lrow.lud .sks { display: inline-flex; align-items: center; gap: 7px; flex: none; margin-right: 6px; font-size: 12px; }
 .lrow.lud .sks .pw { color: var(--gold); min-width: 18px; font-size: 13px; }
 .lrow.lud .sk { display: inline-flex; align-items: center; gap: 2px; color: var(--dim); }
@@ -791,7 +806,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 #yard, #village, #wildCanvas, #arenaCanvas { image-rendering: auto; }
 
 /* the dossier: the whole man as the arena draws him, beside his face */
-.dossier .dhead .figure { margin-left: -6px; }
+.dossier .dhead .figure { margin-left: -4px; }
 
 /* ---- the result of a fight ---- */
 #modalBox.wide { max-width: 680px; }
@@ -1097,7 +1112,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 .codex .cpic { flex: none; display: block; }
 .codex .cpic.cic .ic { width: 44px; height: 44px; }
 .codex .cpic.cmark { width: 42px; height: 42px; image-rendering: pixelated; background: #1c140f; border: 1px solid var(--edge); }
-.codex .cpic.cfig { width: 96px; height: 112px; image-rendering: pixelated; border: 1px solid var(--edge); box-shadow: 0 2px 0 #0008; }
+.codex .cpic.cfig { width: 96px; height: 112px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--edge), 0 3px 0 #0008; }
 .codex .cpic.cfig.wide { width: 144px; }
 .codex .cpage h4 { margin: 12px 0 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #7a1f16; }
 #modalBox .codex .cpage h4 small { letter-spacing: 0; text-transform: none; font-weight: normal; }
@@ -1167,7 +1182,7 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 /* ---- choosing a perk ---- */
 #modalBox.perkwide { max-width: 800px; }
 .perkhead { display: flex; gap: 14px; align-items: center; }
-.perkhead .portrait { width: 72px; height: 84px; flex: none; image-rendering: pixelated; border: 1px solid #3a2414; }
+.perkhead .portrait { width: 72px; height: 84px; flex: none; image-rendering: pixelated; box-shadow: 0 0 0 1px #3a2414, 0 0 0 2px var(--bronze-d), 0 3px 0 #0008; }
 .perkhead h2 { border: 0; box-shadow: none; padding: 0; margin: 0; }
 .perkhead .rise { font: 700 11px var(--display); letter-spacing: .14em; text-transform: uppercase; color: #6f4708; }
 .perkhead .dline { font-size: 13px; color: #3a2814; }
@@ -1380,10 +1395,13 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 #view [data-pane="smith"] .panel.racks { gap: 4px; padding: 6px 8px; }
 #view [data-pane="smith"] .panel.kit { padding: 4px 9px; gap: 1px 16px; }
 #view [data-pane="smith"] .panel.kit.two { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1px; }
-#view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)) minmax(88px, auto); gap: 3px; margin: 0; font-size: 12px; line-height: 1.1; }
+/* (the six pieces of a row give way together where the name, the pieces and the figures are too long for its half of the
+   table, as they are with six men: a piece is then as wide as its column, and its picture is fitted to that) */
+#view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, minmax(0, var(--kc, 36px))) minmax(88px, auto); gap: 3px; margin: 0; font-size: 12px; line-height: 1.1; }
+#view [data-pane="smith"] .panel.kit .kitrow .kc canvas { max-width: 100%; }
 #view [data-pane="smith"] .panel.kit .kitrow .nm, #view [data-pane="smith"] .panel.kit .kitrow small, #view [data-pane="smith"] .panel.kit .kitrow .kc { grid-column: auto; grid-row: auto; }
 #view [data-pane="smith"] .panel.kit .kitrow small { font-size: 10px; white-space: nowrap; }
-#view [data-pane="smith"] .kc .itemart.none { width: var(--kc, 36px); height: var(--kc, 36px); } #view [data-pane="smith"] .kc .itemart.none .ic { width: 60%; height: 60%; }
+#view [data-pane="smith"] .kc .itemart.none { width: var(--kc, 36px); max-width: 100%; height: auto; aspect-ratio: 1; } #view [data-pane="smith"] .kc .itemart.none .ic { width: 60%; height: 60%; }
 #view [data-pane="smith"] .panel.kit .kitrow.head { display: grid; } #view [data-pane="smith"] .panel.kit .kitrow.head .ic { width: 12px; height: 12px; }
 #view [data-pane="piece"] .panel.item { padding: 7px 13px; } #view [data-pane="piece"] .wearers:not(.twoup) .lrow { min-height: 30px; padding-top: 1px; padding-bottom: 1px; } #view [data-pane="piece"] .item .buyrow { margin-bottom: 4px !important; } #view [data-pane="piece"] .itemhead { margin-bottom: 6px; }
 #view [data-pane="piece"] .wearers.twoup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1405,7 +1423,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
    and when more than four are looking for work each says his piece in one line (the rest is on the tile's tip). */
 [data-pane="staff"], [data-pane="fac"] { margin-top: 6px; }
 [data-pane="staff"] .stewsays { margin: 0 0 4px; padding: 0 2px; font-size: 12.5px; line-height: 1.3; cursor: help; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-[data-pane="staff"] .htiles { gap: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); }      /* the five posts in two rows, and the hall three to a row */
+[data-pane="staff"] .htiles { gap: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); }      /* the five posts in two rows (the hall has two to a row: see the faces) */
 [data-pane="staff"] .htile .hh b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } [data-pane="staff"] .htile { padding: 4px 9px 5px; }
 [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 1; min-height: 0; }
 [data-pane="staff"] .subhead { margin-top: 6px; }
@@ -1528,7 +1546,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 .htile small .good { color: #9fce86; } .htile small .bad { color: #f08a7c; }
 .htile button.mini { padding: 1px 8px; font-size: 10.5px; white-space: nowrap; align-self: end; }
 .htile .done { font-size: 10.5px; color: var(--dim); white-space: nowrap; align-self: end; }
-.htile.vacant { opacity: .78; border-style: dashed; } .htile.vacant small { grid-column: 1 / -1; }
+.htile.vacant { opacity: .78; border-style: dashed; }
 .htile.hire { border-left: 3px solid var(--gold); }
 [data-pane="staff"] > h2, [data-pane="fac"] h2 { margin-top: 8px; }
 .ledger.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -1742,9 +1760,49 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .dossier .dhead > div { min-width: 0; }
 .dossier .dealmsg { overflow-wrap: anywhere; }
 
-/* the household: a post's buttons sit one over the other */
-.htile .hbtns { display: flex; flex-direction: column; gap: 3px; align-items: stretch; }
-.htile.vacant .hbtns { grid-column: 2; }
+/* the household: a post's buttons sit side by side */
+.htile .hbtns { display: flex; gap: 3px; }
+
+/* ---- the faces of those who are no fighters ----
+   A rival house's card has its lanista at the head of it, beside what is said first. A patron's has whoever speaks
+   for that power under how they stand towards you, with their favour and the first of what they give beside them:
+   the name over it keeps the whole width of the card, and is no nearer to folding than it was.
+   A post of the household has its holder at the head of its tile, down to his chest, or the wall where he would stand
+   with the tool of the post on it, and what can be done about the post goes under both. One who asks for a post is
+   seen as far down, or his head alone where there are more than two of them. */
+.housecard .faced { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: start; }
+.housecard .faced > div { display: grid; gap: 5px; min-width: 0; }
+.housecard .faced .portrait { width: 72px; height: 84px; margin: 2px 0 0 2px; }
+/* (the four figures beside him have less room than they had under him: the two that say least give some of theirs
+   to the two that say most) */
+@media (min-width: 721px) { .housecard .faced .kvs { grid-template-columns: minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.15fr) minmax(0, 1.25fr); gap: 6px; } }
+.patron .pbody { display: flow-root; min-width: 0; }
+.patron .pbody > .portrait { float: right; width: 48px; height: 56px; margin: 3px 2px 0 10px; }
+.patron .pbody > .gives { margin-top: 5px; }
+.htile.faced { grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: start; }
+.htile.faced > .portrait { grid-row: 1 / span 3; width: 48px; height: 46px; margin: 1px 0; }
+.htile.faced > .hh, .htile.faced > .hsub, .htile.faced > small { grid-column: 2; }
+.htile.vacant.faced > small { grid-row: 2 / span 2; }
+.htile .hsub { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 11.5px; line-height: 1.3; white-space: nowrap; }
+.htile .hsub b { font-weight: normal; color: #e6d8bc; overflow: hidden; text-overflow: ellipsis; }
+.htile .hsub .pips { font-size: 9px; letter-spacing: 2px; color: var(--gold); }
+.htile.faced:not(.vacant):not(.hire) > small { -webkit-line-clamp: 1; min-height: 0; }
+.htile.faced > .hbtns { grid-column: 1 / -1; }
+.htile.hire.faced { grid-template-columns: auto minmax(0, 1fr) auto; }
+.htile.hire.faced > .portrait { grid-row: 1 / span 2; }
+.htile.hire.faced > .hh { grid-column: 2 / -1; }
+.htile.hire.faced > button { grid-column: 3; }
+/* (the hall has two to a row, and with more than two in it each shows his head on one line) */
+[data-pane="staff"] .htiles.hall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.htiles.brief .htile.hire.faced { align-items: center; padding-top: 1px; padding-bottom: 1px; }
+.htiles.brief .htile.hire.faced > .portrait { width: 34px; height: 40px; margin: 0; }
+.htiles.brief .htile.hire.faced > button { align-self: center; }
+.htile small b { color: #e6d8bc; font-weight: normal; }
+/* (the armourer is at his forge, at the head of his line there, and whoever asks for his post beside the word that hires him) */
+.workrow .asker { display: inline-flex; align-items: center; gap: 4px; }
+.workrow .portrait ~ small { flex: 1 1 200px; }
+.workrow .portrait { width: 34px; height: 40px; margin: 3px 3px 5px 5px; }
+.workrow .lbl + .portrait { width: 48px; height: 56px; margin: 3px 6px 5px 3px; }
 
 /* the province panel, reworked: the map and what matters now side by side, four equal orders, and a list that says what each place is */
 #camp .camphead .title { display: flex; justify-content: space-between; align-items: center; }
@@ -1925,7 +1983,7 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .dtxt b { font-weight: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .dtxt b .rar { min-width: 13px; padding: 0 2px; font-size: 10px; vertical-align: 1px; }
 .dtxt i { font-style: normal; font-size: 11px; color: var(--dim); }
-.dollfig { width: 144px; height: 168px; image-rendering: pixelated; border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 3px 0 #0006; }
+.dollfig { width: 144px; height: 168px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--edge), 0 0 0 2px var(--bronze-d), 0 4px 0 #0006; }
 /* in a narrow pane there is no room for a name beside each picture with the man between them: he steps aside (he
    stands at the head of the dossier already) and the six slots sit in two plain columns, picture first */
 .dollbox { container: doll / inline-size; }
@@ -2332,6 +2390,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
    bar: there everything stands as it did.)
    ===================================================================================== */
 #topbar .stat b span { font: inherit; letter-spacing: inherit; text-transform: none; color: inherit; }      /* the purse and the fame are figures like the week, not captions (their spans are there to be counted up: tickNum, in main.js) */
+#topbar .statpic { display: none; }      /* the small picture over a figure: only in a bar with the height for it (below) */
 /* The bar, in any window wide enough to have it at the side. Each of its four figures stands over its caption, and the
    caption has a line of its own however long it is (beside the figure a long one ran off the edge of the bar). End week
    and everything under it keep to the foot of the bar, and the figures share the height that is left over them: written
@@ -2380,9 +2439,24 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
     #topbar .stat b small { font-size: 13px; }
     #topbar .stat .ic { width: 26px; height: 26px; }
     #topbar .stat span, #topbar .stat.games.shut span { font-size: 11px; }
+    #topbar .stat.games.long b { font-size: 19px; gap: 4px; min-height: 26px; }      /* THIS WEEK, or weeks in two figures: written as large as the others it stood out of its box at both sides */
+    #topbar .stat.games.long .ic { width: 22px; height: 22px; }
     #topbar button.primary { margin-top: 4px; padding: 10px 6px; }
     #sidefoot { gap: 5px; padding-top: 6px; }
     #sidefoot button.wide { padding: 6px 0; }
+  }
+  /* (and in a bar as high as that, each figure has over it a small picture of what it counts, in the top of its box
+     and as wide as the box: the country at this hour of this season, the strongbox, the laurels of the house, the
+     arena before the games. The picture has the height the figure and its caption leave, up to what it is painted for,
+     and they stand in the middle of what is left under it. Its canvas is set to whole dots, two pixels to the dot, from
+     the foot of the picture up: sidePaint, in main.js.) */
+  @container side (min-height: 700px) {
+    #topbar .stat { justify-content: flex-start; gap: 0; padding: 0 0 6px; }
+    #topbar .statpic { display: block; flex: 1 1 0; align-self: stretch; min-height: 0; max-height: 96px; position: relative; overflow: hidden; background: #17110e; border-bottom: 1px solid var(--bronze-d); box-shadow: 0 2px 5px rgba(0, 0, 0, .4); }
+    #topbar .statpic canvas { position: absolute; left: 0; bottom: 0; }      /* (its edges hard or smooth as the screen is found: sidePaint) */
+    #topbar .statpic::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .28), inset 0 -7px 9px -6px rgba(0, 0, 0, .5); pointer-events: none; }      /* it is set a little into the box */
+    #topbar .stat > b { margin-top: auto; padding-top: 5px; }
+    #topbar .stat > span { margin-top: 4px; margin-bottom: auto; }
   }
   /* (a man's card: one page of it was fitted to the last pixel of the height the screen had in a window just the size
      the game is drawn for, so the card gives up as much from its own margins, and every page is still read whole) */
@@ -2418,22 +2492,52 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 }
 
 /* ---------- the main menu: the yard, the name of the game over it, and the ways on under it (main.js) ---------- */
-/* It lies over the game and under the windows opened from it (saves, settings), and is enlarged with the rest. */
-#title { position: fixed; left: 0; top: 0; z-index: 25; width: var(--vw, 100vw); height: var(--vh, 100vh); zoom: var(--z, 1); box-sizing: border-box; overflow: auto; background: #070504; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 20px; padding: 12px 0 16px; transition: opacity .45s ease; }
+/* It lies over the game and under the windows opened from it (saves, settings), and is enlarged with the rest. The yard
+   hangs in a frame of bronze with the name of the game in gold over its sky; the ways on are the lines of one tablet
+   under it; and the dark round both is the same picture again, small, blurred and dimmed (#titleAir), so that it has
+   the colours of the hour. */
+#title { position: fixed; left: 0; top: 0; z-index: 25; width: var(--vw, 100vw); height: var(--vh, 100vh); zoom: var(--z, 1); box-sizing: border-box; overflow: auto; background: #070504; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 22px; padding: 14px 0 16px; transition: opacity .45s ease; }
 #title.gone { opacity: 0; pointer-events: none; }
-#title .titlestage { position: relative; cursor: pointer; flex: none; container-type: inline-size; width: min(var(--vw, 100vw), max(360px, calc((var(--vh, 100vh) - 330px) * 59 / 19))); aspect-ratio: 59 / 19; overflow: hidden; background: #000; box-shadow: 0 -3px 0 #2a1c12, 0 3px 0 #2a1c12; }
+#title .titleair { position: fixed; left: 0; top: 0; z-index: -1; width: var(--vw, 100vw); height: var(--vh, 100vh); overflow: hidden; pointer-events: none; transition: opacity 1.6s ease .2s; }
+#title.dark .titleair { opacity: 0; }
+#titleAir { position: absolute; left: -8%; top: -8%; width: 116%; height: 116%; filter: blur(46px) saturate(1.6) brightness(.78); }
+#title .titleair::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 78% 68% at 50% 42%, rgba(7, 5, 4, 0) 0%, rgba(7, 5, 4, .45) 70%, rgba(7, 5, 4, .9) 100%), var(--grain); }
+#title .titlestage { position: relative; cursor: pointer; flex: none; container-type: inline-size; width: min(var(--vw, 100vw) - 30px, max(330px, calc((var(--vh, 100vh) - 322px) * 59 / 19))); aspect-ratio: 59 / 19; overflow: hidden; background: #000; border: 1px solid var(--edge); box-shadow: 0 0 0 2px var(--bronze), 0 0 0 3px var(--edge), 0 0 0 4px rgba(232, 194, 122, .16), 0 22px 60px rgba(0, 0, 0, .7); }
+#title .titlestage::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7, 5, 4, .4), rgba(7, 5, 4, 0) 38%), radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .3) 100%); }      /* (a little dark under the name, and in the corners) */
 #titleCanvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 #title .titleshade { position: absolute; inset: 0; background: #070504; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
 #title.dark .titleshade { opacity: 1; }
-#title .titlename { position: absolute; left: 0; right: 0; top: 9%; text-align: center; font-family: var(--display); font-weight: 700; font-size: clamp(24px, 6.2cqw, 110px); line-height: 1.1; letter-spacing: .14em; text-transform: uppercase; color: #f6e3b0; text-shadow: 0 2px 0 #3a1c0c, 0 0 6px rgba(0, 0, 0, .8), 0 0 30px rgba(0, 0, 0, .75); pointer-events: none; transition: opacity 1.2s ease .3s, transform 1.2s ease .3s; }
+#title .titlename { position: absolute; left: 0; right: 0; top: 4.2%; text-align: center; pointer-events: none; transition: opacity 1.2s ease .3s, transform 1.2s ease .3s; }
 #title.dark .titlename { opacity: 0; transform: translateY(8px); }
-#title .titlemenu { flex: none; display: flex; flex-direction: column; gap: 6px; width: min(480px, calc(var(--vw, 100vw) - 32px)); transition: opacity .6s ease .25s; }
-#title.dark .titlemenu { opacity: 0; }
-#title .tnote { margin: 0 0 4px; padding: 8px 12px; font-size: 13px; line-height: 1.4; color: #f3e6c8; background: rgba(20, 12, 8, .82); border-left: 3px solid var(--red); }
-#title .titem { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; text-align: left; padding: 9px 13px; }
-#title .titem.primary { padding-top: 12px; padding-bottom: 12px; }
-#title .titem b { font-weight: 600; white-space: nowrap; }
-#title .titem small { font-size: 12px; text-align: right; color: #ecdcbb; }
+/* the name: gold from pale at the head of the letters to deep at their foot, with a light that goes over it now and then */
+#title .titlename b { display: inline-block; padding-left: .16em; font-family: var(--display); font-weight: 700; font-size: clamp(24px, 6.3cqw, 112px); line-height: 1.1; letter-spacing: .16em; text-transform: uppercase; color: #f6e3b0;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 44%, rgba(255, 255, 255, .9) 50%, rgba(255, 255, 255, 0) 56%) 150% 0 / 250% 100% no-repeat, linear-gradient(180deg, #fff8e0 10%, #f7dfa0 42%, #dcae55 66%, #a9772a 96%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 .03em 0 #3a1c0c) drop-shadow(0 .05em .04em rgba(0, 0, 0, .85)) drop-shadow(0 0 .4em rgba(0, 0, 0, .6)); animation: titleglint 12s ease-in-out 4s infinite; }
+@keyframes titleglint { 0%, 80% { background-position: 150% 0, 0 0; } 100% { background-position: -50% 0, 0 0; } }
+/* and over it, where the sky is clear, a rule of gold parted about a lozenge */
+#title .titlename i { display: block; position: relative; width: min(46%, 560px); height: 9px; margin: 0 auto .15cqw; background: linear-gradient(90deg, rgba(232, 194, 122, 0), #e8c27a 30%, #e8c27a 46.5%, rgba(232, 194, 122, 0) 46.5%, rgba(232, 194, 122, 0) 53.5%, #e8c27a 53.5%, #e8c27a 70%, rgba(232, 194, 122, 0)) center / 100% 1px no-repeat; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .85)); }
+#title .titlename i::before { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; transform: rotate(45deg); background: #e8c27a; }
+@media (forced-colors: active) { #title .titlename b { background: none; -webkit-text-fill-color: currentColor; } }
+/* the tablet: one plate of dark wood edged with bronze, the way the game is gone on with at its head and the rest in
+   lines under it, each with what it leads to at the right; what is of the window stands small at its foot */
+#title .titlemenu { flex: none; display: flex; flex-direction: column; width: min(520px, calc(var(--vw, 100vw) - 32px)); padding: 5px; background: linear-gradient(180deg, rgba(46, 33, 24, .92), rgba(22, 15, 11, .94)); border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 0 0 2px var(--edge), inset 0 1px 0 rgba(232, 194, 122, .18), 0 18px 46px rgba(0, 0, 0, .6); transition: opacity .6s ease .25s, transform .6s ease .25s; }
+#title.dark .titlemenu { opacity: 0; transform: translateY(10px); }
+#title .tnote { margin: 0 0 5px; padding: 8px 12px; font-size: 13px; line-height: 1.4; color: #f3e6c8; background: rgba(20, 12, 8, .82); border-left: 3px solid var(--red); }
+#title .titem { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; text-align: left; padding: 10px 14px 10px 16px; color: #f1e2c0; background: none; border: 0; border-bottom: 1px solid rgba(92, 64, 32, .6); border-radius: 0; box-shadow: none; transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
+#title .titem:hover:not(:disabled), #title .titem:focus-visible { color: #ffeab8; background: linear-gradient(90deg, rgba(227, 176, 74, .22), rgba(227, 176, 74, .03) 85%); box-shadow: inset 3px 0 0 var(--gold); }
+#title .titem:active:not(:disabled) { transform: none; background: rgba(227, 176, 74, .3); }
+#title .titlemenu > .titem:last-child { border-bottom: 0; }
+#title .titem.primary { margin-bottom: 5px; padding-top: 13px; padding-bottom: 13px; color: #fff1d6; border: 1px solid var(--edge); background: linear-gradient(180deg, #ac3327, #6c1c15); box-shadow: inset 0 1px 0 rgba(255, 175, 145, .5), inset 0 -2px 0 rgba(0, 0, 0, .4), 0 2px 0 #000a; }
+#title .titem.primary:hover:not(:disabled), #title .titem.primary:focus-visible { color: #fff8e6; background: linear-gradient(180deg, #c8402f, #82241a); box-shadow: inset 0 1px 0 rgba(255, 175, 145, .5), inset 0 -2px 0 rgba(0, 0, 0, .4), 0 2px 0 #000a, 0 0 20px rgba(200, 64, 47, .5); }
+#title .titem.primary b { font-size: 17px; }
+#title .titem b { font-weight: 600; white-space: nowrap; letter-spacing: .09em; }
+#title .titem small { font-size: 12px; text-align: right; color: #dccba6; }
+#title .titem.primary small { color: #f6dcc0; }
+#title .tlow { display: flex; }
+#title .tlow .titem { flex: 1; justify-content: center; padding: 7px 10px; border-bottom: 0; color: #cdb98f; }
+#title .tlow .titem + .titem { border-left: 1px solid rgba(92, 64, 32, .6); }
+#title .tlow .titem b { font-size: 12px; font-weight: 500; }
 
 /* ---------- a man's page: one man over the whole screen, at the school or out in the province (manPage in main.js) ---------- */
 /* Who he is stands at the left with the work and the orders he is under, what he can do in the middle, what he wears and
@@ -2535,7 +2639,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #view .dbody .dslot .dpic u { font-size: 20px; line-height: 20px; }
 #view .dbody .dtxt { font-size: 12px; line-height: 1.15; }
 #view .dbody .dtxt b { -webkit-line-clamp: 1; }
-#view .dbody .dollfig { width: 104px; height: 121px; }
+#view .dbody .dollfig { width: 96px; height: 112px; }      /* (two pixels to each of his dots) */
 #view .dbody .dpick.hint { padding: 2px 6px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #view .dbody .dollbox.open .doll { display: flex; justify-content: center; gap: 4px; margin: 2px 0 4px; }
 #view .dbody .dollbox.open .dollcol { flex-direction: row; gap: 4px; }

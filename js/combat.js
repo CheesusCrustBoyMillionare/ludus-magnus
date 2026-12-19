@@ -12,13 +12,14 @@ const FINE = 3;    // canvas pixels per sprite pixel
 const WORLD = 6;   // canvas pixels per world unit (two sprite pixels)
 const Z = WORLD / SCALE;
 
-// one look per arena tier, from a village palisade to the imperial amphitheatre
+// one look per arena tier, from a village palisade to the imperial amphitheatre (planks: a pit, of earth and logs;
+// rough: the stone of the place, roughly laid; marble; cloth: the two colours of its awning; box: the Emperor's)
 const THEMES = [
   { stands: '#2e2a22', step: '#25211b', wall: '#7a5a34', wallTop: '#94703f', wallLine: '#5e4426', sand: '#cfae6f', crowd: 0.35, planks: true },
-  { stands: '#35261f', step: '#2a1d18', wall: '#a88f66', wallTop: '#c4ab7c', wallLine: '#8f7650', sand: '#d9b877', crowd: 0.7 },
+  { stands: '#35261f', step: '#2a1d18', wall: '#a88f66', wallTop: '#c4ab7c', wallLine: '#8f7650', sand: '#d9b877', crowd: 0.7, rough: true },
   { stands: '#35261f', step: '#2a1d18', wall: '#b89b6e', wallTop: '#d8c08e', wallLine: '#a3875c', sand: '#d9b877', crowd: 1, banners: true },
-  { stands: '#3a2c26', step: '#2e221d', wall: '#d6ccb8', wallTop: '#f0e8d6', wallLine: '#b5aa94', sand: '#e0c283', crowd: 1, banners: true, awning: true },
-  { stands: '#3a2c26', step: '#2e221d', wall: '#d6ccb8', wallTop: '#f0e8d6', wallLine: '#b5aa94', sand: '#e0c283', crowd: 1, banners: true, awning: true, box: true },
+  { stands: '#3a2c26', step: '#2e221d', wall: '#d6ccb8', wallTop: '#f0e8d6', wallLine: '#b5aa94', sand: '#e0c283', crowd: 1, banners: true, awning: true, marble: true, cloth: ['#b8452e', '#e8d7b0'] },
+  { stands: '#3a2c26', step: '#2e221d', wall: '#d6ccb8', wallTop: '#f0e8d6', wallLine: '#b5aa94', sand: '#e0c283', crowd: 1, banners: true, awning: true, marble: true, cloth: ['#7a3a8e', '#e8d7b0'], box: true },
 ];
 
 const out = f => f.down || f.yielded;
@@ -158,19 +159,20 @@ function createBattle(teamA, teamB, opts) {
   teamB.forEach((g, i) => B.fighters.push(makeFighter(g, 1, i, teamB.length, B.field)));
   if (!B.intro) B.fighters.forEach(f => { f.x = f.markX; });
   if (B.hands) fightAs(B, myMen(B)[0]);                           // (the first of them, until he is told otherwise: main.js asks)
-  const cols = ['#e8d7b0', '#b8452e', '#d9a441', '#6f8fb5', '#8a6a4a', '#c9c2b2', '#7a4a6a', '#5f7a4a'];
   const hairs = ['#2a1c14', '#15100d', '#5a3a22', '#8a5a2a', '#b5842d', '#c9c2b2'];
   // spectators and sand specks are placed in sprite pixels (428x240)
   for (let y = 22, r = 0; y <= 64; y += 9, r++) {
+    let last = -9;
     for (let x = 2 + (r % 2) * 3; x < 424; x += 6) {
       if (B.wild || Math.random() >= B.theme.crowd) continue;
       if (B.theme.box ? x > 164 && x < 258 && y > 20 : x > 184 && x < 240 && y > 31) continue;      // the editor's box
       if (ARENA_AISLES.some(a => x + 5 > a && x < a + 10)) continue;                                   // nobody sits on the stairs
-      const far = 1 - (64 - y) / 42 * 0.3, col0 = pick(cols), skin0 = pick(ORIGINS).skin, col = shade(col0, far), skin = shade(skin0, far);      // the rows further up are further off, and dimmer
-      const look = Math.random();
-      // (the shaded side of each is worked out from the colour he began as: a shade of a shade comes out black)
-      B.crowd.push({ x: x + rint(-1, 1), y, col, colD: shade(col0, far * 0.7), skin, skinD: shade(skin0, far * 0.78), hair: shade(pick(hairs), far), ph: rand(0, 6.28), sp: rand(3, 9), arms: chance(0.5),
-        hat: look < 0.12, veil: look >= 0.12 && look < 0.26, long: look >= 0.26 && look < 0.45, small: look > 0.93 });
+      const u = Math.random(), skin0 = pick(ORIGINS).skin, v = Math.random();
+      // (each has a place of his own, five pixels by nine, which no neighbour's comes into: showBack takes him out of the
+      // picture by it when he gets up)
+      const p = { x: last = Math.max(x + rint(-1, 1), last + 5), y, row: r, skin0, hair0: pick(hairs), ph: rand(0, 6.28), sp: rand(3, 9), arms: chance(0.5) };
+      crowdSeat(B, p, u, v); crowdTones(B, p);
+      B.crowd.push(p);
     }
   }
   for (let i = 0; i < 420; i++) B.specks.push({ x: rint(0, 426), y: rint(92, 239), w: rint(1, 3), c: chance(0.5) ? 0 : 1 });
@@ -189,27 +191,32 @@ function edgedText(ctx, str, x, y, col, d, edge) {
   for (const [ox, oy] of EDGE8) ctx.fillText(str, x + ox * d, y + oy * d);
   ctx.fillStyle = col; ctx.fillText(str, x, y);
 }
-// Every word that rises over a man on the sand comes through here.
-// Words and figures that rise over the sand. They are of four kinds, and each kind has its own place so that they do not
-// lie on top of one another: what a blow took is thrown out beside the man it landed on, away from whoever struck him;
-// what has befallen him (a wound, a net) and the great words (a yielding, a verdict) go up over his head, each new one
-// above the last; and the small change of a fight (a miss, a feint) is said quietly beside the figures.
+// Which way what is written over a man leans, so as not to lie on what is written over his neighbour: away from the
+// nearest man who stands close to him (-1 for the left, 1 for the right), and neither way if nobody does.
+function wordSide(B, f) {
+  let near = null, least = 30;
+  for (const o of B.fighters) if (o !== f && !out(o)) { const d = Math.abs(o.x - f.x) + Math.abs(o.y - f.y) * 1.5; if (d < least) { least = d; near = o; } }
+  return !near ? 0 : near.x === f.x ? -(f.facing || 1) : near.x > f.x ? -1 : 1;
+}
+// Every word that rises over a man on the sand comes through here. They are of five kinds, and each kind has the
+// place it would have if nothing else were written: what a blow took is thrown out beside the man it landed on,
+// away from whoever struck him; what has befallen him (a wound, a net), what tells in a fight (a heavy blow, a blade
+// turned: how is 'strong') and the great words (a yielding, a verdict: how is true) go up over his head; and the
+// small change of a fight (a miss, a feint) is said quietly beside the figures. Where each of them is in fact seen,
+// clear of the others, is settled as the fight is drawn (hudWords).
 const FX_QUIET = { miss: 1, dodge: 1, feint: 1, 'reads it': 1, riposte: 1, 'net misses': 1, 'armour holds': 1, thrust: 1, overhead: 1, 'rising cut': 1, 'low cut': 1 };
-function fxText(B, f, str, col, big) {
+function fxText(B, f, str, col, how) {
   str = String(str);
   const fig = /^!?\d+$/.test(str), blk = /^block \d+$/.test(str), crit = fig && str[0] === '!';
-  const kind = big ? 'big' : fig || blk ? 'fig' : FX_QUIET[str] ? 'quiet' : 'word';
-  const t = { str: crit ? str.slice(1) : str, col, big: !!big, kind, crit, blk, h: big ? 6.5 : kind === 'word' ? 4 : kind === 'quiet' ? 3.4 : crit ? 6 : 4.6 };
-  t.life = t.life0 = big ? 1.6 : kind === 'word' ? 1.15 : kind === 'quiet' ? 0.7 : crit ? 1.1 : 0.85;
+  const kind = how === 'strong' ? 'strong' : how ? 'big' : fig || blk ? 'fig' : FX_QUIET[str] ? 'quiet' : 'word';
+  const t = { str: crit ? str.slice(1) : str, col, kind, crit, blk };
+  t.life = t.life0 = kind === 'big' ? 1.6 : kind === 'strong' ? 1.3 : kind === 'word' ? 1.15 : kind === 'quiet' ? 0.7 : crit ? 1.1 : 0.85;
   if (kind === 'fig' || kind === 'quiet') {
     const dir = -(f.facing || 1);                 // out behind him, the way the blow was going
-    t.x = f.x + dir * (kind === 'quiet' ? 9 : 7); t.y = f.y - (kind === 'quiet' ? 22 : 17) + rand(-1.5, 1.5);
+    t.x = f.x + dir * (kind === 'quiet' ? 9 : 7); t.y = f.y - (kind === 'quiet' ? 22 : 15) + rand(-1.5, 1.5);
     t.vx = dir * rand(9, 15) * (crit ? 1.25 : 1); t.vy = kind === 'quiet' ? -9 : -rand(20, 27);
-    for (let i = 0; i < 6; i++) if (B.texts.some(o => (o.kind === 'fig' || o.kind === 'quiet') && Math.abs(o.x - t.x) < 9 && Math.abs(o.y - t.y) < (o.h + t.h) / 2)) t.y -= t.h; else break;
-  } else {
-    t.x = f.x; t.y = f.y - 31; t.vx = 0; t.vy = -5.5;
-    for (let i = 0; i < 8; i++) { const hit = B.texts.find(o => (o.kind === 'word' || o.kind === 'big') && Math.abs(o.x - t.x) < 22 && Math.abs(o.y - t.y) < (o.h + t.h) / 2); if (!hit) break; t.y = hit.y - (hit.h + t.h) / 2; }
-  }
+  } else { t.x = f.x; t.y = f.y - (kind === 'big' ? 31 : 28); t.vx = 0; t.vy = -5.5; if (kind !== 'big') t.side = wordSide(B, f); }      // (a word: just over the bar that is over his head)
+  t.f = f; t.from = [f.x, f.y];      // (whom it is said of, and where he stood: a word goes with him as he moves)
   B.texts.push(t);
 }
 // Blood is not all of a size: most of it is fine, some is heavy and falls short, and what a great blow throws goes far.
@@ -230,28 +237,33 @@ function fxScuff(B, x, y, dir, len, wide) {
 }
 // What rises from under a man's feet is what he is standing on. On the sand of an arena, dust, and plenty of it. Where
 // snow lies, snow. Where it is raining or the ground is wet from rain, no dust at all: drops of water, and mud. And out
-// in the province, a little of the ground itself in its own colour (B._ground: renderWild keeps it), hardly any from
-// grass and more from rock or the beaten earth of a camp. (c0, c1: the two colours of what is thrown; mid, lite: of
+// in the province, a little of what he stands on in its own colour, hardly any from turf and more from bare earth
+// (wildOpen says which it is where he stands, and B._soil, which renderWild keeps, the colours of the two). (c0, c1: the two colours of what is thrown; mid, lite: of
 // what hangs, and its lightest; soft: the cloud at a foot, as r,g,b; amt: how much of it there is, 0 to 1; a: how
 // thick the cloud. x, y are in sprite pixels.)
 const DUST_SAND = { c0: '#c9a763', c1: '#ead2a0', mid: '#d6bb84', lite: '#ead2a0', soft: '234,210,160', amt: 1, a: 1 };
 const DUST_SNOW = { c0: '#ffffff', c1: '#d3deec', mid: '#d3deec', lite: '#f4f8fd', soft: '250,252,255', amt: 1, a: 1.6 };
 const DUST_WET = { c0: '#d6e4f2', c1: '#7d6238', mid: '#a9b8c8', lite: '#d6e4f2', soft: '196,210,224', amt: 0.6, a: 0.4 };
-const WILD_DUST = { forest: ['#6f8a45', 0.3], ruin: ['#7f8a55', 0.45], rock: ['#8f8a78', 0.85], camp: ['#8a7650', 0.85] };
 function fightDust(B, x, y) {
   if (fightSnow(B, x, y) > 0.45) return DUST_SNOW;
   if ((B.wet || 0) > 0.3) return DUST_WET;
   if (!B.wild || typeof mixHex !== 'function') return DUST_SAND;
-  const W = WILD_DUST[B.wild] || WILD_DUST.forest, g = B._ground || W[0];
-  if (!B._dust || B._dust.g !== g) { const s = mixHex(g, '#e6dcc0', 0.5); B._dust = { g, c0: mixHex(g, '#e6dcc0', 0.25), c1: mixHex(g, '#e6dcc0', 0.55), mid: mixHex(g, '#e6dcc0', 0.4), lite: mixHex(g, '#e6dcc0', 0.6), soft: [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)).join(','), amt: W[1], a: W[1] }; }
-  return B._dust;
+  const W = WILD_GROUND[B.wild] || WILD_GROUND.forest, earth = (wildOpen(B, Math.round(x), Math.round(y)) || (W.lie[0] > 0.5 ? 2 : 1)) === 2, g = B._soil ? B._soil[earth ? 1 : 0] : (earth ? W.bare : W.turf)[1];
+  const kept = B._dust || (B._dust = {});      // (what rises off each of the two, once it has been asked for)
+  if (!kept[g]) { const s = mixHex(g, '#e6dcc0', 0.5), amt = W.dust[earth ? 1 : 0]; kept[g] = { c0: mixHex(g, '#e6dcc0', 0.25), c1: mixHex(g, '#e6dcc0', 0.55), mid: mixHex(g, '#e6dcc0', 0.4), lite: mixHex(g, '#e6dcc0', 0.6), soft: [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)).join(','), amt, a: amt }; }
+  return kept[g];
 }
+// Whether a dot of the picture of a ground in the province is open ground, and of which kind: 0 where a thing
+// stands or lies on it, 1 for turf, 2 for bare earth (B._lie: renderWild keeps it, of the ground as it has painted
+// it). On a ground that has not been looked at, all of it is open turf.
+function wildOpen(B, x, y) { return x < 0 || x > 427 || y < 0 || y > 239 ? 0 : B._lie ? B._lie[y * 428 + x] : 1; }
 function fxDust(B, x, y, n) {
   const D = fightDust(B, x * 2, y * 2);
   for (let i = 0; i < n; i++) { if (D.amt < 1 && Math.random() > D.amt) continue; B.parts.push({ x: x + rand(-4, 4), y: y + rand(-1, 1), h: 1, vx: rand(-18, 18), vh: rand(8, 28), col: chance(0.5) ? D.c0 : D.c1, spark: true }); }
 }
-// A line of the telling of the fight. The last few are shown over the sand for a while; all of them are kept (B.log),
-// with when they happened and what kind of thing they are, to be read back during the fight or after it.
+// A line of the telling of the fight. The last few are shown for a while, each under the plate of the side it is
+// told of (hudTell); all of them are kept (B.log), with when they happened and what kind of thing they are, to be
+// read back during the fight or after it.
 function feedKind(str) {
   if (/dies|does not get up|too late for/.test(str)) return 'dead';
   if (/spares|still breathing|dragged clear/.test(str)) return 'spared';
@@ -264,7 +276,7 @@ function feedKind(str) {
 function feed(B, str, team, kind) {
   const e = { str, team, life: 6, t: B.time, kind: kind || feedKind(str) };
   B.feed.push(e); if (B.log) B.log.push(e);
-  if (B.feed.length > 5) B.feed.shift();
+  if (B.feed.length > 12) B.feed.shift();
   return e;
 }
 
@@ -466,7 +478,7 @@ function resolveAttack(B, a, d, o) {
     a.thrownOff = turnOff(a, d, k); a.open = Math.max(a.open, TURN_REEL * k); a.beaten = true; d.cd = 0;
     d.turned = (d.turned || 0) + 1; d.guard = GUARD_JOLT; d.kx = a.facing * 8; d.thrown = null;
     vfx(B, { k: 'ward', x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 2, col: '#ffe9a0', dur: 0.5 }); wardFx(B, a, d, 1);
-    fxText(B, d, 'turned', '#ffd24a', true); snd(B, 'block', 1.2 + 0.2 * k, d, d.c.shield); B.hitstop = Math.max(B.hitstop, 0.05);
+    fxText(B, d, 'turned', '#ffd24a', 'strong'); snd(B, 'block', 1.2 + 0.2 * k, d, d.c.shield); B.hitstop = Math.max(B.hitstop, 0.05);
     vfx(B, { k: 'hit', x: d.x - a.facing * 4, y: d.y, dir: -a.facing, size: 1.5, col: '#ffe9a0', col2: '#c9d1d9', dur: 0.26 });
     for (let i = 0; i < 6; i++) B.parts.push({ x: d.x - a.facing * 3, y: d.y, h: 10, vx: rand(-34, 34), vh: rand(10, 44), col: '#ffe9a0', spark: true });
     B.exc += (0.025 + 0.03 * k) * d.show;
@@ -521,11 +533,11 @@ function resolveAttack(B, a, d, o) {
     fxBlood(B, d, crit ? 9 : 4, a.facing);
     snd(B, 'hit', crit ? 1.5 : clamp(0.75 + dmg / d.maxHp * 2.2, 0.75, 1.15), d, a.g.beast ? 'beast' : a.g.cls + (d.armor >= 3 ? ' armor' : ''));      // by what struck, what it struck, and how hard
     // a heavy blow to the head can tear a helmet off; it lies where it lands
-    const hd = crit && !d.noHelm ? gearLook(d.g).head : 0;
-    if (hd && chance(0.4)) {
+    const dl = crit && !d.noHelm ? gearLook(d.g) : null;
+    if (dl && dl.head && chance(0.4)) {
       d.noHelm = true;
-      B.props.push({ x0: d.x, y0: d.y, x: clamp(d.x + a.facing * rand(10, 22), B.field.x0, B.field.x1), y: clamp(d.y + rand(-5, 6), B.field.y0, B.field.y1), t: B.clock,
-        col: hd >= 3 ? '#b4bec8' : hd === 2 ? '#dcae48' : '#b98a34', crest: d.g.cls === 'hoplomachus' ? '#f0ead8' : d.g.cls === 'murmillo' || d.g.cls === 'thraex' ? B.col[d.team] : null });
+      // (what lies there is the helmet he wore: of its stuff, and with what his school wears on it)
+      B.props.push({ x0: d.x, y0: d.y, x: clamp(d.x + a.facing * rand(10, 22), B.field.x0, B.field.x1), y: clamp(d.y + rand(-5, 6), B.field.y0, B.field.y1), t: B.clock, mat: slotMat(d.g, 'head', dl), cls: d.g.cls, team: d.team });
       fxText(B, d, 'helmet torn off', '#ffd24a');
       feed(B, `${a.g.name} knocks the helmet from ${d.g.name}'s head`, a.team);
       B.exc += 0.04 * a.show;
@@ -596,7 +608,7 @@ function wallSlam(B, f) {
   if (f.state === 'windup') { f.state = 'ready'; f.move = null; f.cd = BROKEN - f.atkTime * GATHER; }
   f.combo = null; f.flash = 0.12;
   B.exc += 0.05 * (by ? by.show : 1); B.shake = Math.max(B.shake, 1.5 + v / 40); B.hitstop = Math.max(B.hitstop, 0.05);
-  fxText(B, f, 'into the wall ' + dmg, '#ffd24a', true); B.texts[B.texts.length - 1].x -= side * 18;      // said a little way in from the wall, so that it can all be read
+  fxText(B, f, 'into the wall ' + dmg, '#ffd24a', 'strong');
   snd(B, 'block', 1.3, f, 'big'); snd(B, 'stun', 1, f);
   fxDust(B, f.x, f.y, 6); vfx(B, { k: 'puff', under: true, x: f.x + side * 2, y: f.y, r: 9, n: 6, seed: rand(0, 6), dur: 0.6 });
   vfx(B, { k: 'ring', under: true, x: f.x, y: f.y, r: 10, col: '#ffe27a', dur: 0.3 });
@@ -1234,7 +1246,7 @@ function performMove(B, f, t, dx, dy, dist) {
     // (a blow gathered to the full goes past any shield: but not through the dome the man raised against it, which turns it as it does any blow)
     const r = resolveAttack(B, f, t, heft > 0 || A ? { mult: (1 + (HEAVY_DMG - 1) * heft) * (A ? A.dmg : 1), kb: full ? HEAVY_KB : 0, unblockable: full && f.domed !== t, aim: A, stun: dazes ? DAZE : 0 } : null);
     if (A) { (f.aims = f.aims || {})[aimK] = (f.aims[aimK] || 0) + 1; if (dazes && r === 'hit') { fxText(B, t, 'dazed', '#ffd24a'); snd(B, 'stun', 1, t); } }
-    if (full) { f.heavies = (f.heavies || 0) + 1; if (r === 'hit' || r === 'down') { fxText(B, f, 'heavy blow', '#ffd24a', true); vfx(B, { k: 'push', x: t.x, y: t.y, r: 36, s: 1.8, dur: 0.36 }); B.shake = Math.max(B.shake, 2.5); B.hitstop = Math.max(B.hitstop, 0.06); B.exc += 0.03 * f.show; } }
+    if (full) { f.heavies = (f.heavies || 0) + 1; if (r === 'hit' || r === 'down') { fxText(B, f, 'heavy blow', '#ffd24a', 'strong'); vfx(B, { k: 'push', x: t.x, y: t.y, r: 36, s: 1.8, dur: 0.36 }); B.shake = Math.max(B.shake, 2.5); B.hitstop = Math.max(B.hitstop, 0.06); B.exc += 0.03 * f.show; } }
   }
   f.state = 'ready';
   f.cd = f.atkTime * (f === B.me ? 1 - HERO_WIND + HEAVY_REST * heft : RECOVER) * (f.buff && f.buff.haste ? f.buff.haste : 1);
@@ -1428,7 +1440,7 @@ function stepIntro(B, dt) {
   if (at(0.75)) { B.shake = 2; B.flashT = 0.1; }    // the two halves of the card meet
   if (B.intro <= 0) {
     B.fighters.forEach(f => { f.x = f.markX; f.moving = false; f.flourish = 0; });
-    B.texts.push({ x: 107, y: 64, str: B.wild ? 'AT THEM!' : 'PUGNATE!', col: '#ffd24a', life: 1.3, big: true });
+    B.texts.push({ x: 107, y: 64, str: B.wild ? 'AT THEM!' : 'PUGNATE!', col: '#ffd24a', life: 1.3, life0: 1.3, kind: 'big' });
     B.shake = 2.5; B.flashT = 0.12;
     for (const f of B.fighters) vfx(B, { k: 'ring', under: true, x: f.x, y: f.y, r: 14, r0: 3, col: '#f2e2b8', dur: 0.4, a: 0.7 });
     snd(B, 'start');
@@ -1570,6 +1582,22 @@ function colourOf(c) {
   const m = /^rgba?\(([^)]+)\)$/.exec(c), p = m ? m[1].split(',').map(Number) : [];
   return (p.length === 3 || p.length === 4) && p.every(v => v >= 0) ? [p[0], p[1], p[2], p.length === 4 ? p[3] : 1] : null;
 }
+// One colour gone a part of the way (t, 0 to 1) to another, as '#rrggbb'. Either may be one that shade has given.
+// (a colour that cannot be read made a colour the canvas would not take, and the dot kept whatever was laid before
+// it: now the nearer of the two is given back as it is)
+function mixHex(a, b, t) {
+  const x = colourOf(a), y = colourOf(b); if (!x || !y) return t < 0.5 ? a : b;
+  return '#' + [0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * t).toString(16).padStart(2, '0')).join('');
+}
+// A colour made darker or paler as shade makes it, but written '#rrggbb': for the colours of a figure on the sand,
+// which goes red when it is struck, and only a colour so written does (flush).
+const _hexShades = new Map();
+function hexShade(hex, f) {
+  const key = hex + f; let c = _hexShades.get(key); if (c !== undefined) return c;
+  const p = colourOf(hex);
+  c = p ? '#' + [0, 1, 2].map(i => ((f <= 1 ? p[i] * f : p[i] + (255 - p[i]) * (f - 1)) | 0).toString(16).padStart(2, '0')).join('') : hex;
+  _hexShades.set(key, c); return c;
+}
 
 // Where the whole of a man goes when he uses an ability. castAbility (abilities.js) sets f.pose = { k, t, dur, fx, fy }:
 // k is the kind of movement, t counts down from dur, and fx, fy are where he started from (the rules moved him at
@@ -1635,11 +1663,11 @@ function drawFighter(ctx, f, o) {
 // The figure is worked out once, into a list of rectangles (spriteRects, beastRects), and the list is laid down in
 // ink, a pixel off each way, and then once in its own colours. Working him out five times over was most of the cost
 // of a frame of a fight. Every rectangle is still filled by itself, so where two overlap the ink lies as dark as it
-// always did. (A man's ink is laid in two strokes to a rectangle, one a pixel wider either way and one a pixel
-// taller: outside him that is the same line as four copies of it a pixel off, and he has many more rectangles now
-// that his limbs turn.) What is light and not body (his shadow, the sweep of a blow, a net over him) has no line.
+// always did. (The ink is laid in two strokes to a rectangle, one a pixel wider either way and one a pixel taller:
+// outside the figure that is the same line as four copies of it a pixel off, in half the strokes.) What is light and
+// not body (his shadow, the sweep of a blow, a net over him, a beast's claws) has no line.
 // o.solid draws the whole figure in that one colour, as a shadow of himself; a beast drawn so has no line round it.
-const SPRITE_EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1]], SPRITE_INK = 'rgba(30,18,9,.62)';
+const SPRITE_INK = 'rgba(30,18,9,.62)';
 const _spr = { n: 0, x: [], y: [], w: [], h: [], c: [], ink: [] };
 function sprPut(x, y, w, h, col, ink) { const S = _spr, i = S.n++; S.x[i] = x; S.y[i] = y; S.w[i] = w; S.h[i] = h; S.c[i] = col; S.ink[i] = ink; }
 function drawSprite(ctx, o) {
@@ -1655,8 +1683,7 @@ function drawSprite(ctx, o) {
   if (thrown && M) sprShadow(ctx, sh, Math.round(o.y + (sh.air || 0)), M);      // (sh.air: he is off the ground by so much, and his shadow is not)
   if (!o.plain && !(beast && o.solid)) {
     ctx.fillStyle = SPRITE_INK;
-    if (!beast) { for (let i = 0; i < n; i++) if (I[i]) { ctx.fillRect(X[i] - 1, Y[i], W[i] + 2, H[i]); ctx.fillRect(X[i], Y[i] - 1, W[i], H[i] + 2); } }
-    else for (let e = 0; e < 4; e++) { const dx = SPRITE_EDGE[e][0], dy = SPRITE_EDGE[e][1]; for (let i = 0; i < n; i++) if (I[i]) ctx.fillRect(X[i] + dx, Y[i] + dy, W[i], H[i]); }
+    for (let i = 0; i < n; i++) if (I[i]) { ctx.fillRect(X[i] - 1, Y[i], W[i] + 2, H[i]); ctx.fillRect(X[i], Y[i] - 1, W[i], H[i] + 2); }
   }
   if (o.solid) { ctx.fillStyle = o.solid; for (let i = 0; i < n; i++) if (I[i]) ctx.fillRect(X[i], Y[i], W[i], H[i]); return; }
   let last = null;
@@ -2066,38 +2093,113 @@ function fightPoses(B, flags, adt) {
   }
 }
 
+// The stuff of what a man carries that he has not bought: the greaves and the shoulder plate his school gives him are
+// bronze, and so is the shield on his arm; the blade he is handed for the sand is plain dull iron. (His portrait has
+// the wooden one of the yard on its wall. He is not sent out to be killed with that.)
+const MAT_SCHOOL = ITEM_MAT[2], MAT_PLAIN = { m: '#74777b', d: '#55585c', l: '#8d9094', t: '#5e4222' };
+// A helmet from the side, as his portrait has it from the front: a dome with a band of its trim round the brow, a
+// brim (broad on a murmillo and a thraex), a piece down over the cheek that leaves his face bare, a guard for the
+// neck, and on top what his school wears: the fin and horsehair of the murmillo, the griffin and plume of the
+// thraex, the feathers of the hoplomachus, a plain knob on the others. It is of the stuff the piece is made of
+// (M: ITEM_MAT). Whoever paints one gives the brush, H(x, y, w, h, colour, on): x is forward from the middle of the
+// head and y down, the row of his eyes being -34; on: laid on the helmet, and no part of its shape. grand: an
+// officer's work or better, which has a ridge of its trim over the crown. sway: how far what is on top of it trails.
+function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
+  const wide = cls === 'murmillo' || cls === 'thraex', b0 = wide ? -6 : -5, bw = wide ? 12 : 10;
+  H(-2, -39, 5, 1, M.m); H(-3, -38, 7, 1, M.m); H(-4, -37, 8, 2, M.m);                                        // the dome
+  H(b0, -35, bw, 1, M.m);                                                                                     // the brim
+  H(-4, -34, 5, 3, M.m); H(-2, -31, 3, 1, M.m); H(-1, -30, 2, 1, M.m);                                        // the guard of his neck, and the piece over his cheek
+  H(0, -39, 2, 1, M.l, 1); H(1, -38, 2, 1, M.l, 1); H(-3, -38, 1, 1, M.d, 1); H(-4, -37, 1, 1, M.d, 1);      // the light on the crown of it, and the dark behind
+  H(-4, -36, 8, 1, M.t, 1);                                                                                   // the band round the brow
+  H(1, -35, b0 + bw - 1, 1, M.l, 1); H(b0, -35, 3, 1, M.d, 1);
+  H(-4, -34, 1, 3, M.d, 1); H(0, -34, 1, 3, M.l, 1); H(-1, -30, 2, 1, M.d, 1);                                // (the edges of the cheek piece)
+  if (grand) { H(-2, -39, 5, 1, M.l, 1); H(3, -38, 1, 1, M.l, 1); }                                           // (the ridge over its crown, polished, is seen as the line of its top)
+  if (cls === 'murmillo') {            // a tall fin, and the horsehair along it
+    H(-3, -40, 6, 1, M.d);
+    H(-5, -41, 8, 1, team); H(-5 + sway, -43, 8, 2, team); H(-4 + sway, -44, 6, 1, teamL); H(3, -42, 1, 2, team);
+    for (const x of [-4, -2, 0]) { H(x + sway, -43, 1, 2, teamD, 1); H(x, -41, 1, 1, teamD, 1); }
+    H(2, -42, 1, 2, teamD);
+  } else if (cls === 'thraex') {       // the griffin's neck and head, and a plume behind it
+    H(-5, -41, 4, 2, team); H(-5 + sway, -43, 4, 2, team); H(-6, -42, 1, 5, teamD); H(-4 + sway, -44, 2, 1, teamL);
+    H(0, -42, 2, 3, M.m); H(1, -44, 3, 2, M.m); H(4, -43, 1, 2, M.l); H(2, -43, 1, 1, '#1c1310', 1); H(0, -42, 1, 3, M.d, 1);
+  } else if (cls === 'hoplomachus') {  // two feathers standing apart, the hinder one the taller, each tipped with his colour
+    H(-3, -41, 2, 2, '#d8d0b8'); H(-3 + sway, -44, 2, 3, '#f0ead8'); H(-3 + sway, -45, 2, 1, team);
+    H(0, -41, 2, 2, '#d8d0b8'); H(sway, -43, 2, 2, '#f0ead8'); H(sway, -44, 2, 1, team);
+  } else { H(-1, -40, 2, 1, M.t); H(0, -40, 1, 1, M.l, 1); }      // any other school wears it plain, with a knob
+}
+
 function spriteRects(o) {
   // o: {x,y,facing,g,team,col,colD,clock,flash,down,falling,settle,yielded,snare,shadow,solid,noHelm,hurt,hamstrung,armWound,shieldDmg},
   // and either pose, already worked out, or what he is doing, for sprPose to work one out from (see there).
   // fine: how many places to a pixel he may be set at: one, where a pixel of his is a pixel of the picture; a fight gives more.
   const g = o.g, c = CLASSES[g.cls], cls = g.cls, d = o.facing;
-  const look = gearLook(g), armorT = look.armor, weaponT = look.weapon;
+  const look = gearLook(g);
   const fine = o.fine || 1, q = v => Math.round(v * fine) / fine;
   const X = q(o.x), Y = q(o.y);
   const white = o.flash > HIT_WHITE, hurtK = o.flash > 0 && !white ? o.flash / HIT_WHITE : 0;
-  let inked = 1;      // whether what is being drawn is body, and so has the dark line round it
+  // inked: whether what is being drawn is the shape of him, and so has the dark line round it. What is laid on that
+  // shape (the shade of a muscle, a strap, a rivet, the trim of a piece) is drawn with A and has none: the line of it
+  // would lie under him and never be seen, and is two strokes of three.
+  let inked = 1;
   const P = (x, y, w, h, col) => { if (!(w > 0 && h > 0)) return; x = q(x); sprPut(d > 0 ? X + x : X - x - w, Y + q(y), w, h, white ? '#fff' : hurtK ? flush(col, hurtK) : col, inked); };
+  const A = (x, y, w, h, col) => { const k = inked; inked = 0; P(x, y, w, h, col); inked = k; };
   const L = (x0, y0, x1, y1, w, col) => {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), o2 = w >> 1;
     for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; P(Math.round(x0 + (x1 - x0) * t) - o2, Math.round(y0 + (y1 - y0) * t) - o2, w, w, col); }
   };
 
-  const skin = g.look.skin, skinD = shade(skin, 0.76), skinL = shade(skin, 1.18), hair = g.look.hair;
-  const team = o.col || TEAM_COL[o.team], teamD = o.colD || TEAM_DARK[o.team], teamL = shade(team, 1.3);
-  const metalOf = t => t >= 3 ? '#b4bec8' : t === 2 ? '#dcae48' : '#b98a34';        // bronze, then gilt, then bright steel
-  const metal = metalOf(look.head);
-  const metalD = shade(metal, 0.68), metalL = shade(metal, 1.4);
-  const legM = metalOf(look.legsT || look.head), legML = shade(legM, 1.4);           // greaves, pauldrons and arm guard each in their own grade
-  const shM = metalOf(look.shouldersT), shML = shade(shM, 1.4), shMD = shade(shM, 0.68);
-  const blade = ['#8d9094', '#c1c7cc', '#e4e9ed', '#fbf6dc'][weaponT], bladeD = shade(blade, 0.72);
-  const hilt = weaponT >= 3 ? '#e8b545' : weaponT >= 1 ? '#8a6230' : '#5e4222';
-  const gold = '#e8b545', wood = '#7a5a2a', cloth = '#ddd3ba', clothD = '#b0a488', leather = '#6b4526', ink = '#1c1310';
-  const torso = [skin, '#d6c8a2', skin, '#aeb8c2'][armorT], torsoD = [skinD, '#b0a078', skinD, '#7c8792'][armorT];
-  const helmed = look.head > 0 && !o.noHelm;      // a helmet only where he wears one; its crest is his school's
+  // His colours are all written '#rrggbb', so that every one of them goes red when he is struck (flush).
+  const skin = g.look.skin, skinD = hexShade(skin, 0.76), skinL = hexShade(skin, 1.18), skinX = hexShade(skin, 0.58), hair = g.look.hair, hairD = hexShade(hair, 0.7), hairL = hexShade(hair, 1.14);
+  const team = o.col || TEAM_COL[o.team], teamD = o.colD || TEAM_DARK[o.team], teamL = hexShade(team, 1.3);
+  // What he wears, each piece of the stuff it is made of, as his portrait and its picture at the smith's have it.
+  const helmed = look.head > 0 && !o.noHelm;      // a helmet only where he wears one; what is on top of it is his school's
+  const mHead = helmed ? slotMat(g, 'head', look) : null, mChest = slotMat(g, 'chest', look), mArms = slotMat(g, 'arms', look), mSh = slotMat(g, 'shoulders', look);
+  const mLegs = slotMat(g, 'legs', look) || MAT_SCHOOL, mWep = slotMat(g, 'weapon', look) || MAT_PLAIN, bz = MAT_SCHOOL;
+  const grade = m => ITEM_MAT.indexOf(m), grand = m => grade(m) >= 4;      // (grand: an officer's work or better, which has more on it)
+  const blade = mWep.l, bladeD = mWep.m, hilt = mWep.t;
+  const gold = '#e8b545', wood = '#7a5a2a', cloth = '#ddd3ba', clothD = '#b0a488', leather = '#6b4526', leatherL = '#8f6a3e', sole = '#4a301a', ink = '#1c1310';
   const manica = cls === 'murmillo' || cls === 'thraex' || cls === 'retiarius' || look.arms;
-  const plated = look.armsT >= 2;                 // a good arm guard is scaled metal, not wrapped linen
-  const arm = plated ? shade(metalOf(look.armsT), 0.92) : manica ? '#cfc4a6' : skin, armD = plated ? shade(metalOf(look.armsT), 0.62) : manica ? '#a2977a' : skinD;
+  // (an arm guard he has bought is of its metal, a little paler than a breastplate of the same, to be told from it
+  // where it lies across his chest; the one his school gives him is wrapped linen)
+  const arm = mArms ? mixHex(mArms.m, mArms.l, 0.4) : manica ? '#cfc4a6' : skin, armD = mArms ? mArms.d : manica ? '#a2977a' : skinD;
   const seed = faceSeed(g);
+  // (the greaves of his school: a murmillo has one, on the leg he leads with, and a thraex and a hoplomachus tall ones on both)
+  const gFront = cls === 'murmillo' ? 1 : (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
+  const gBack = (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
+
+  // His head, laid with the brush it is given (H, as helmRects is given one): so it is the same head where he stands
+  // and where he lies. His hair and his beard are his portrait's (drawBust), and under a helmet his face is still
+  // seen, his eye in the shade of its brim. shut: his eye is closed. sway: how far what is on his helmet trails.
+  const head = (H, shut, sway) => {
+    const style = seed % 3, fall = Math.floor(seed / 9) % 3, bearded = seed % 5 < 2;
+    const blind = shut || Math.sin((o.clock || 0) * 1.3 + seed) > 0.975;      // he blinks
+    if (helmed) {
+      H(-3, -34, 7, 5, skin); H(4, -33, 1, 1, skin);
+      H(1, -34, 3, 1, skinD, 1); H(2, -34, 1, 1, blind ? skinX : ink, 1);
+      H(2, -31, 2, 1, skinD, 1); H(-3, -31, 3, 2, skinD, 1); H(1, -30, 3, 1, skinD, 1);      // his mouth, the nape of his neck, and under his jaw
+      if (bearded) H(1, -31, 3, 2, hair, 1);
+      if (style === 2 && fall < 2) { H(-4, -31, 1, 3, hair); H(-5, -30, 1, 2, hair); H(-5, -30, 1, 1, hairL, 1); }      // worn long, a lock of his hair comes out from under it behind
+      helmRects(H, mHead, cls, team, teamD, teamL, grand(mHead), sway);
+      if (grand(mHead) && Math.sin((o.clock || 0) * 0.8 + seed) > 0.93) { H(0, -38, 1, 1, '#ffffff', 1); H(-1, -37, 1, 1, '#ffffff', 1); }      // and the sun on a fine one
+      return;
+    }
+    H(-3, -36, 7, 7, skin); H(4, -33, 1, 1, skin);
+    H(-3, -30, 7, 1, skinD, 1); H(-3, -36, 1, 7, skinD, 1);
+    H(2, -34, 1, 1, blind ? skinD : ink, 1); H(1, -35, 3, 1, hairD, 1); H(2, -31, 2, 1, skinD, 1); H(-1, -34, 1, 2, skinD, 1);      // an eye, a brow, a mouth and an ear
+    if (style === 1) { const stub = mixHex(skin, hair, 0.42); H(-3, -36, 6, 1, stub, 1); H(-3, -35, 1, 2, stub, 1); }      // shaved close: the shadow of what would grow there
+    else {
+      H(-3, -37, 7, 2, hair); H(-3, -35, 2, 3, hair, 1); H(0, -37, 3, 1, hairL, 1); H(-3, -36, 1, 4, hairD, 1);
+      if (g.origin === 'Numidia' || g.origin === 'Greece' || seed % 7 === 3) { H(-2, -38, 2, 1, hair); H(1, -38, 2, 1, hair); }      // (in curls)
+      if (style === 2) {               // worn long: it hangs down, or is pushed back behind his ears, or is drawn up into a knot
+        if (fall === 0) { H(-4, -35, 2, 6, hair); H(-4, -35, 1, 6, hairD, 1); }
+        else if (fall === 1) { H(-4, -36, 1, 3, hair); H(-5, -34, 2, 5, hair); H(-5, -34, 1, 5, hairD, 1); }
+        else { H(-5, -37, 2, 2, hair); H(-5, -36, 1, 1, hairD, 1); }
+      }
+    }
+    if (bearded) { H(1, -31, 3, 2, hair, 1); H(0, -32, 1, 2, hair, 1); }
+    if (seed % 7 === 0) { H(0, -33, 1, 1, skinX, 1); H(1, -32, 1, 1, skinX, 1); }      // an old scar, down his cheek
+    if (cls === 'retiarius') { H(-3, -36, 7, 1, team, 1); H(-4, -36, 1, 3, teamD); }      // the band round his head, and the end of it behind
+  };
 
   // shadow: a pool under the feet, drawn out along the ground when the light is low (to the right; or, where the
   // light comes from the right, sh.dir less than nothing, to the left)
@@ -2113,20 +2215,34 @@ function spriteRects(o) {
   }
 
   // ---- lying on the sand ----
-  // (o.settle: he has only now come down, and is not yet still: one, falling to nothing)
+  // He has pitched forward and lies on his front, his head the way he was going and turned on its cheek, his shield
+  // behind him and what he held before him. (o.settle: he has only now come down, and is not yet still: one, falling
+  // to nothing)
   if (o.down && !o.falling) {
-    const up = o.settle ? 1.5 * o.settle * o.settle : 0, F = (x, y, w, h, col) => P(x, y - up, w, h, col);
-    if (c.shield) { P(-16, -11, 8, 4, teamD); P(-15, -10, 6, 2, team); P(-13, -10, 2, 2, gold); }
-    F(-18, -4, 10, 3, skin); F(-18, -2, 10, 1, skinD); F(-20, -4, 2, 3, leather);
-    F(-9, -6, 6, 5, cloth); F(-9, -2, 6, 1, clothD);
-    F(-3, -8, 11, 7, torso); F(-3, -2, 11, 1, torsoD); F(-4, -8, 2, 7, team);
-    if (armorT === 2) { F(0, -8, 6, 4, metal); F(0, -8, 6, 1, metalL); }
-    if (armorT === 3) { for (let x = -1; x < 8; x += 2) F(x, -8, 1, 6, '#7c8792'); }
-    L(6, -3, 13, -1, 2, arm);
-    if (helmed) { F(8, -9, 7, 7, metal); F(8, -9, 7, 1, metalL); F(13, -6, 2, 3, ink); if (cls === 'murmillo' || cls === 'thraex' || cls === 'hoplomachus') F(6, -10, 3, 3, cls === 'hoplomachus' ? '#f0ead8' : team); }
-    else { F(8, -8, 6, 6, skin); F(8, -8, 6, 2, hair); F(8, -6, 2, 3, hair); F(12, -5, 1, 1, ink); }
+    const up = o.settle ? 1.5 * o.settle * o.settle : 0, F = (x, y, w, h, col) => P(x, y - up, w, h, col), Fa = (x, y, w, h, col) => A(x, y - up, w, h, col);
+    if (c.shield) {
+      if (cls === 'murmillo') { P(-18, -11, 11, 4, teamD); A(-17, -10, 9, 2, team); A(-17, -10, 9, 1, teamL); A(-14, -10, 3, 2, bz.m); A(-14, -10, 1, 1, bz.l); }
+      else if (cls === 'thraex') { P(-16, -11, 8, 4, teamD); A(-15, -10, 6, 2, team); A(-15, -10, 6, 1, teamL); A(-13, -10, 2, 2, bz.m); }
+      else { P(-15, -11, 6, 4, bz.m); P(-16, -10, 8, 2, bz.m); A(-15, -11, 3, 1, bz.l); A(-14, -10, 4, 2, team); A(-13, -10, 2, 1, bz.l); A(-12, -8, 2, 1, bz.d); }
+    }
+    F(-19, -5, 9, 2, skinD);                                                                 // the leg beyond, a little drawn up
+    F(-18, -4, 10, 3, skin); Fa(-18, -2, 10, 1, skinD);
+    if (gFront) F(-19, -5, 5, 1, mLegs.d);
+    if (gBack) { F(-18, -4, 6, 3, mLegs.m); Fa(-18, -4, 6, 1, mLegs.l); Fa(-18, -2, 6, 1, mLegs.d); }
+    F(-21, -4, 3, 3, leather); Fa(-21, -4, 1, 3, sole);                                      // his foot, the sole of it showing
+    F(-9, -6, 6, 5, cloth); Fa(-9, -2, 6, 1, clothD); Fa(-7, -6, 1, 4, clothD);
+    const T = mChest;
+    F(-3, -8, 11, 7, T ? T.m : skin); F(-1, -9, 8, 1, T ? T.m : skin);                       // his back, and the rise of his shoulders
+    Fa(-3, -2, 11, 1, T ? T.d : skinD); Fa(0, -9, 6, 1, T ? T.l : skinL);
+    if (T) { Fa(-2, -8, 1, 6, T.t); if (grade(T) > 1) Fa(2, -6, 4, 1, T.d); else Fa(3, -8, 1, 6, leather); }
+    else { Fa(1, -6, 5, 1, skinD); Fa(4, -8, 1, 6, leather); }                               // (the strap of his baldric across it)
+    F(-4, -8, 2, 7, team); Fa(-4, -3, 2, 1, teamD); Fa(-4, -7, 1, 1, gold); Fa(-4, -5, 1, 1, gold);
+    if (mSh && cls !== 'retiarius') { F(4, -10, 4, 3, mSh.m); Fa(4, -10, 4, 1, mSh.l); Fa(4, -8, 4, 1, mSh.d); }
+    if (o.hurt) { Fa(0, -7, 2, 2, '#a3261b'); if (o.hurt >= 2) Fa(3, -5, 3, 2, '#7a1a12'); }
+    L(6, -3, 13, -1, 2, arm); F(13, -2, 2, 2, skin);
+    head((x, y, w, h, col, on) => { inked = on ? 0 : 1; F(x + 11, y + 28, w, h, col); inked = 1; }, true, 0);
     if (c.weapon === 'spear' || c.weapon === 'trident') { P(-3, 0, 21, 1, wood); P(18, c.weapon === 'trident' ? -1 : 0, 4, c.weapon === 'trident' ? 2 : 1, blade); }      // (a shaft lies its whole length along him)
-    else { L(14, -1, 22, -1, 1, blade); P(13, -2, 1, 2, hilt); }
+    else { L(15, -1, 23, -1, 1, blade); P(14, -2, 1, 2, hilt); }
     return;
   }
 
@@ -2146,21 +2262,32 @@ function spriteRects(o) {
   // A limb, from one joint to the next, w thick: laid in slices across the way it runs longest, each set where the
   // limb is at that slice, so that it turns by degrees and not a whole step at a time. It is a little thicker
   // across the slices the more it slants, to be as thick as it was. edge: a colour for one pixel along it (eo: how
-  // far in from its near side; left out, its far side). c0, c1: it runs on that much further at its beginning and at
-  // its end, measured the way the slices are counted (a blade or a shaft, which has no joint to finish it).
+  // far in from its near side; left out, its far side; less than nothing, the side away from the light, which is
+  // its back where it stands and its under side where it lies). c0, c1: it runs on that much further at its
+  // beginning and at its end, measured the way the slices are counted (a blade or a shaft, which has no joint to
+  // finish it). more: what else is laid on it, and never over its edge: lit, a colour for one pixel along the side
+  // the light is on (lo: so far in from that side); marks, bands across it, each [how far along it, 0 to 1, colour]
+  // (a strap, the plates of an arm guard).
   const lap = fine > 1 ? 1 / fine : 0;
-  const limb = (x0, y0, x1, y1, w, col, edge, eo, c0, c1) => {
+  const limb = (x0, y0, x1, y1, w, col, edge, eo, c0, c1, more) => {
     let dx = x1 - x0, dy = y1 - y0; const len = Math.hypot(dx, dy) || 1, up = Math.abs(dy) >= Math.abs(dx), maj = Math.abs(up ? dy : dx);
     if ((c0 || c1) && maj > 0.01) { x0 -= dx / maj * (c0 || 0); y0 -= dy / maj * (c0 || 0); x1 += dx / maj * (c1 || 0); y1 += dy / maj * (c1 || 0); dx = x1 - x0; dy = y1 - y0; }
-    const a0 = up ? y0 : x0, a1 = up ? y1 : x1, lo = Math.min(a0, a1), hi = Math.max(a0, a1), n = Math.max(1, Math.ceil(hi - lo - 0.01));
-    const wide = q(Math.min(w * 1.3, w * len / Math.max(0.01, maj))), off = (w >> 1) + (wide - w) / 2, es = eo === undefined ? wide - 1 : eo;
-    const at = i => { const s = lo + i, e = Math.min(s + 1, hi), t = a1 !== a0 ? ((s + e) / 2 - a0) / (a1 - a0) : 0; return q((up ? x0 + dx * t : y0 + dy * t) - off); };
+    const a0 = up ? y0 : x0, a1 = up ? y1 : x1, lo0 = Math.min(a0, a1), hi = Math.max(a0, a1), n = Math.max(1, Math.ceil(hi - lo0 - 0.01));
+    const wide = q(Math.min(w * 1.3, w * len / Math.max(0.01, maj))), off = (w >> 1) + (wide - w) / 2;
+    const lit = more && more.lit, lo = (more && more.lo) || 0, marks = more && more.marks;
+    const es = eo === undefined ? wide - 1 : eo < 0 ? (up ? 0 : wide - 1) : eo, ls = up ? wide - 1 - lo : lo;
+    const at = i => { const s = lo0 + i, e = Math.min(s + 1, hi), t = a1 !== a0 ? ((s + e) / 2 - a0) / (a1 - a0) : 0; return q((up ? x0 + dx * t : y0 + dy * t) - off); };
     let j0 = 0, m0 = at(0);
     for (let i = 1; i <= n; i++) {
       const m = i < n ? at(i) : NaN;
       if (m === m0) continue;
-      const s = lo + j0, e = Math.min(lo + i, hi) - s + (i < n ? lap : 0);
-      if (up) { P(m0, s, wide, e, col); if (edge) P(m0 + es, s, 1, e, edge); } else { P(s, m0, e, wide, col); if (edge) P(s, m0 + es, e, 1, edge); }
+      const s = lo0 + j0, e = Math.min(lo0 + i, hi) - s + (i < n ? lap : 0);
+      if (up) { P(m0, s, wide, e, col); if (edge) A(m0 + es, s, 1, e, edge); if (lit) A(m0 + ls, s, 1, e, lit); }
+      else { P(s, m0, e, wide, col); if (edge) A(s, m0 + es, e, 1, edge); if (lit) A(s, m0 + ls, e, 1, lit); }
+      if (marks) for (const mk of marks) {      // (as much of each band as crosses this slice, set where the slice is set and no further than it goes)
+        const at0 = q(a0 + (a1 - a0) * mk[0] - 0.5), s0 = q(s), b0 = Math.max(s0, at0), b1 = Math.min(s0 + e, at0 + 1);
+        if (b1 > b0) { if (up) A(m0, b0, wide, b1 - b0, mk[1]); else A(b0, m0, b1 - b0, wide, mk[1]); }
+      }
       j0 = i; m0 = m;
     }
   };
@@ -2175,25 +2302,22 @@ function spriteRects(o) {
   // ---- legs ----
   // Thigh and shin, each six long, from his hip to wherever his foot is: the knee is found from the two, and bends
   // forward. Where that would put it under the sand he is down on it, and the shin lies out behind.
-  const TH = 6, SN = 6, hipY = -13 + pvy, sole = shade(leather, 0.7);
-  const gFront = cls === 'murmillo' ? 1 : (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
-  const gBack = (cls === 'thraex' || cls === 'hoplomachus') ? 2 : look.legs ? 1 : 0;
+  // (The leg beyond is in shade the whole of it. The near one is dark down its back, and a greave on it, which is
+  // round, is dark down its back and has the light a little in from its front.)
+  const TH = 6, SN = 6, hipY = -13 + pvy, straps = { marks: [[1 / 3, leather], [2 / 3, leather]] }, shine = { lit: mLegs.l, lo: 1 };
   const leg = (hx, ax, ay, back, gr) => {
     const dx = ax - hx, dy = ay - hipY, dd = Math.hypot(dx, dy) || 0.01, far = Math.min(dd, TH + SN - 0.001), hh = Math.sqrt(Math.max(0, TH * TH - far * far / 4));
     let kx = hx + dx / dd * far / 2 + dy / dd * hh, ky = hipY + dy / dd * far / 2 - dx / dd * hh, flat = false;
     if (ky > -2) { ky = -2; kx = hx + Math.sqrt(Math.max(0, TH * TH - (ky - hipY) * (ky - hipY))); ax = kx - SN; ay = -1.5; flat = true; }
-    const sk = back ? skinD : skin, se = back ? null : skinD;
-    joint(kx, ky, 4, sk); limb(hx, hipY, kx, ky, 4, sk, se);
-    if (gr) {      // a greave: the shin in metal, and a tall one over the knee as well
-      const sl = Math.hypot(ax - kx, ay - ky) || 1, e = gr === 2 ? 3 : 1;
-      if (gr === 2) joint(kx, ky, 4, legM);
-      limb(kx - (ax - kx) / sl * e, ky - (ay - ky) / sl * e, ax, ay, 4, legM, legML, 1);
-    } else {
-      limb(kx, ky, ax, ay, 4, sk, se);
-      for (const t of [1 / 3, 2 / 3]) { const cx = kx + (ax - kx) * t, cy = ky + (ay - ky) * t; if (flat) P(cx, cy - 2, 1, 4, leather); else P(cx - 2, cy, 4, 1, leather); }      // the straps of his sandal
-    }
+    const sk = back ? skinD : skin, se = back ? skinX : skinD;
+    joint(kx, ky, 4, sk); limb(hx, hipY, kx, ky, 4, sk, se, -1);
+    if (gr) {      // a greave: the shin in metal, and a tall one over the knee as well, with a boss on it
+      const sl = Math.hypot(ax - kx, ay - ky) || 1, e = gr === 2 ? 3 : 1, G = mLegs;
+      if (gr === 2) { joint(kx, ky, 4, back ? G.d : G.m); if (!back) A(kx - 1, ky - 1, 1, 1, G.l); }
+      limb(kx - (ax - kx) / sl * e, ky - (ay - ky) / sl * e, ax, ay, 4, back ? G.d : G.m, back ? null : G.d, -1, 0, 0, back ? null : shine);
+    } else limb(kx, ky, ax, ay, 4, sk, se, -1, 0, 0, straps);      // (bare, with the straps of his sandal across it)
     if (flat) P(ax - 2, ay - 1.5, 2, 3, leather);
-    else { P(ax - 2, ay - 1, 5, 2, leather); P(ax - 2, ay, 6, 1, sole); }
+    else { P(ax - 2, ay - 1, 5, 2, leather); P(ax - 2, ay, 6, 1, sole); if (!back) A(ax + 1, ay - 1, 2, 1, leatherL); }
     return [kx, ky];
   };
   const up = p.lift || 0;      // (off the ground, his feet come up with the rest of him)
@@ -2204,75 +2328,49 @@ function spriteRects(o) {
   leg(pvx - 2, p.bfx - 2, -1 - p.bfy - up, false, gBack);
 
   // ---- hips and belt ----
-  P(pvx - 5, pvy - 17, 10, 5, cloth); P(pvx - 5, pvy - 13, 10, 1, clothD);
+  P(pvx - 5, pvy - 17, 10, 5, cloth); A(pvx - 5, pvy - 13, 10, 1, clothD); A(pvx - 5, pvy - 17, 1, 4, clothD); A(pvx - 1, pvy - 15, 1, 2, clothD);
   if (pvy < 5) { P(pvx + 1 + p.flap, pvy - 12, 3, 3, cloth); P(pvx + 1 + p.flap, pvy - 9, 3, 1, clothD); }
-  U(-5, -18, 10, 2, team); U(-5, -17, 10, 1, teamD);
-  U(-3, -18, 1, 1, gold); U(0, -18, 1, 1, gold); U(3, -18, 1, 1, gold);
+  U(-5, -18, 10, 2, team);
+  inked = 0; U(-5, -17, 10, 1, teamD); U(-3, -18, 1, 1, gold); U(0, -18, 1, 1, gold); U(3, -18, 1, 1, gold); inked = 1;
 
-  // ---- torso ----
-  U(-5, -28, 10, 10, torso); U(-5, -28, 2, 10, torsoD);
-  if (armorT === 0 || armorT === 2) {
-    U(-2, -24, 6, 1, skinD); U(1, -22, 1, 1, skinD); U(1, -20, 1, 1, skinD); U(3, -27, 1, 3, skinL);
-    for (let i = 0; i <= 8; i++) U(Math.round(-4 + 7 * i / 8), -27 + i, 1, 1, leather);
+  // ---- his trunk: broad at the shoulder and across the chest, and narrower at the waist ----
+  const T = mChest;
+  U(-5, -28, 10, 5, T ? T.m : skin); U(-4, -23, 8, 5, T ? T.m : skin);
+  inked = 0;
+  if (!T) {
+    U(-5, -28, 2, 5, skinD); U(-4, -23, 1, 5, skinD);                                                   // the shade down his back
+    U(-2, -24, 6, 1, skinD); U(1, -22, 1, 1, skinD); U(1, -20, 1, 1, skinD); U(3, -27, 1, 3, skinL);    // his chest and his belly, and the light on them
+    for (let i = 0; i <= 8; i++) U(Math.round(-4 + 7 * i / 8), -27 + i, 1, 1, leather);                 // the strap of his baldric, and its stud
+    U(0, -23, 1, 1, gold);
+  } else {
+    // A cuirass, shaped to him: dark down its back and under the breast, the light on the breast of it, and its
+    // hem in its trim. Scrap is buckled on with straps; an officer's has a boss on the breast.
+    U(-5, -28, 2, 5, T.d); U(-4, -23, 1, 5, T.d); U(-2, -24, 6, 1, T.d);
+    U(-4, -19, 8, 1, T.t);
+    if (grade(T) <= 1) { U(3, -27, 1, 2, T.l); U(-2, -28, 1, 4, leather); U(2, -28, 1, 4, leather); }
+    else { U(3, -27, 1, 3, T.l); U(2, -22, 1, 2, T.l); U(-1, -21, 3, 1, T.d); }
+    if (grand(T)) { U(0, -27, 2, 2, T.t); U(0, -27, 1, 1, T.l); }
   }
-  if (armorT === 1) {
-    for (let y = -26; y <= -20; y += 3) U(-5, y, 10, 1, torsoD);
-    U(-2, -28, 1, 10, torsoD); U(2, -28, 1, 10, torsoD);
+  inked = 1;
+  if (mSh && cls !== 'retiarius') {      // a plate on his shoulder (a retiarius has his tall one, further on)
+    U(-6, -29, 5, 3, mSh.m); if (grand(mSh)) U(-5, -30, 3, 1, mSh.l);
+    inked = 0; U(-6, -29, 5, 1, mSh.l); U(-6, -27, 5, 1, mSh.d); if (grade(mSh) >= 2) U(-4, -28, 1, 1, mSh.t); inked = 1;      // (the light on it, its under edge, and a stud of its trim)
   }
-  if (armorT === 2) {
-    U(-3, -27, 7, 7, metal); U(-3, -27, 7, 1, metalL); U(-3, -21, 7, 1, metalD);
-    U(-3, -27, 1, 7, metalD); U(-1, -25, 3, 3, metalL); U(0, -24, 1, 1, metal);
-  }
-  if (armorT === 3) {
-    for (let y = -28; y <= -20; y += 2) { U(-5, y, 10, 1, '#cfd7df'); U(-5, y + 1, 10, 1, '#7c8792'); }
-    U(-5, -28, 10, 1, gold); U(-5, -19, 10, 1, gold);
-    U(-6, -29, 5, 3, '#cfd7df'); U(-6, -27, 5, 1, '#7c8792');
-  }
-  if (look.shoulders && armorT !== 3) { U(-6, -29, 5, 3, shM); U(-6, -29, 5, 1, shML); U(-6, -27, 5, 1, shMD); if (look.shouldersT >= 3) U(-5, -30, 3, 1, shML); }
   U(-1, -29, 3, 1, skinD);
   // ---- wounds: the worse he is hurt, the more of it shows ----
+  inked = 0;
   if (o.hurt) {
     const bl = '#a3261b', blD = '#7a1a12';
     U(-1, -25, 2, 2, bl); U(0, -23, 1, 2, blD);
     if (o.hurt >= 2) { U(-4, -22, 3, 2, bl); U(-3, -20, 1, 2, blD); U(1, -27, 2, 1, bl); }
     if (o.hurt >= 3) { U(-2, -27, 4, 1, bl); U(2, -21, 2, 3, bl); P(pvx - 1, pvy - 16, 3, 2, blD); if (!kneel) P((pvx + 2 + knee[0]) / 2 - 1, (hipY + knee[1]) / 2 - 1, 2, 3, bl); }
   }
-  if (o.armWound) { U(-5, -27, 2, 3, '#a3261b'); U(-5, -24, 1, 2, '#7a1a12'); }
+  if (o.armWound) { U(-5, -27, 2, 3, '#a3261b'); U(-5, -24, 1, 1, '#7a1a12'); U(-4, -23, 1, 1, '#7a1a12'); }      // (it runs down his side, which is narrower at the waist)
   if (o.hamstrung && !kneel) { P(knee[0] - 2, knee[1] - 2, 3, 2, '#a3261b'); P(knee[0] - 1, knee[1], 1, 3, '#7a1a12'); }
+  inked = 1;
 
   // ---- head ----
-  const sway = p.sway;      // crests and plumes trail behind him, and are thrown forward when his head goes back
-  if (helmed) {
-    Hd(-4, -38, 8, 5, metal); Hd(-3, -38, 5, 1, metalL); Hd(-2, -37, 2, 1, metalL); Hd(-4, -38, 1, 5, metalD);
-    Hd(-3, -33, 7, 4, metal); Hd(1, -33, 3, 3, metalD);
-    Hd(1, -32, 1, 1, ink); Hd(3, -32, 1, 1, ink); Hd(2, -31, 1, 1, ink);
-    Hd(-5, -34, 11, 1, metalL); Hd(-5, -33, 2, 3, metal); Hd(-2, -30, 5, 1, metalD);
-    if (look.head === 3 && Math.sin((o.clock || 0) * 0.8 + seed) > 0.93) { Hd(-2, -37, 1, 1, '#ffffff'); Hd(-3, -36, 1, 1, '#ffffff'); }      // and on a fine helm
-    if (cls === 'murmillo') {            // tall fin crest
-      Hd(-4, -39, 8, 1, metalD);
-      Hd(-5, -40, 8, 1, team); Hd(-5 + sway, -42, 8, 2, team); Hd(-4 + sway, -43, 6, 1, teamL); Hd(3, -41, 1, 2, team);
-      Hd(-4 + sway, -42, 1, 2, teamD); Hd(-2 + sway, -42, 1, 2, teamD); Hd(0 + sway, -42, 1, 2, teamD); Hd(-4, -40, 1, 1, teamD); Hd(-2, -40, 1, 1, teamD); Hd(0, -40, 1, 1, teamD); Hd(2, -41, 1, 2, teamD);
-    } else if (cls === 'thraex') {       // griffin hook with a plume behind it
-      Hd(-5, -40, 4, 2, team); Hd(-5 + sway, -42, 4, 2, team); Hd(-6, -41, 1, 5, teamD); Hd(-4 + sway, -43, 2, 1, teamL);
-      Hd(0, -41, 2, 3, metal); Hd(1, -43, 3, 2, metal); Hd(4, -42, 1, 2, metalL); Hd(2, -42, 1, 1, ink);
-    } else if (cls === 'hoplomachus') {  // feathers; any other school wears the helm plain
-      Hd(-1, -42, 2, 4, '#f0ead8'); Hd(-3, -41, 2, 3, '#f0ead8'); Hd(1, -40, 2, 2, '#d8d0b8');
-      Hd(-1 + sway, -44, 2, 2, '#f0ead8'); Hd(-3 + sway, -43, 2, 2, '#f0ead8'); Hd(1 + sway, -42, 2, 2, '#d8d0b8');
-      Hd(-1 + sway, -45, 2, 1, team); Hd(-3 + sway, -44, 2, 1, team); Hd(1 + sway, -43, 2, 1, team); Hd(-5, -41, 2, 3, '#d8d0b8');
-    }
-  } else {
-    Hd(-3, -36, 7, 7, skin); Hd(-3, -30, 7, 1, skinD); Hd(-3, -36, 1, 7, skinD);
-    Hd(2, -34, 1, 1, Math.sin((o.clock || 0) * 1.3 + seed) > 0.975 ? skinD : ink); Hd(1, -35, 3, 1, shade(hair, 0.8)); Hd(4, -33, 1, 1, skin); Hd(2, -31, 2, 1, skinD); Hd(-1, -34, 1, 2, skinD);      // he blinks; a brow, a nose, a mouth and an ear
-    const style = seed % 3;
-    if (style !== 1) { Hd(-3, -37, 7, 2, hair); Hd(-3, -35, 2, 3, hair); } else Hd(-3, -36, 6, 1, shade(hair, 1.2));
-    if (style === 2) Hd(-4, -35, 2, 6, hair);
-    if (seed % 5 < 2) { Hd(1, -31, 3, 2, hair); Hd(0, -32, 1, 2, hair); }
-    if (seed % 7 === 0) Hd(3, -35, 1, 3, shade(skin, 0.6));          // an old scar
-    if (cls === 'retiarius') { Hd(-3, -36, 7, 1, team); Hd(-4, -36, 1, 3, teamD); }
-    if (cls === 'dimachaerus') {
-      Hd(-3, -38, 7, 3, metal); Hd(-3, -38, 6, 1, metalL); Hd(-4, -36, 2, 4, metal); Hd(-1, -39, 2, 1, metalD);
-    }
-  }
+  head((x, y, w, h, col, on) => { inked = on ? 0 : 1; Hd(x, y, w, h, col); inked = 1; }, false, p.sway);      // (what is on his helmet trails behind him, and is thrown forward when his head goes back)
 
   // ---- his arms, and what is in them ----
   // Each from its shoulder: the upper arm at its turn, the forearm at its own from the elbow, and what the hand holds
@@ -2281,15 +2379,23 @@ function spriteRects(o) {
   const s1x = pvx - 1 + leanAt(-26), s2x = pvx + 2 + leanAt(-26), sy0 = by - 26;
   const e1x = s1x + Math.cos(p.a1 * RAD) * p.r1, e1y = sy0 + Math.sin(p.a1 * RAD) * p.r1, hx = e1x + Math.cos(p.a2 * RAD) * p.r2, hy = e1y + Math.sin(p.a2 * RAD) * p.r2;
   const e2x = s2x + Math.cos(p.b1 * RAD) * p.q1, e2y = sy0 + Math.sin(p.b1 * RAD) * p.q1, gx = e2x + Math.cos(p.b2 * RAD) * p.q2, gy = e2y + Math.sin(p.b2 * RAD) * p.q2;
-  const hand = (x, y) => { P(x - 1, y - 1, 3, 3, skin); P(x - 1, y + 1, 3, 1, skinD); };
-  const sword = (x, y, turn, len, hook) => {      // a blade from a hand: bright along one edge and dark along the other, and a point of light at its tip
+  const hand = (x, y) => { P(x - 1, y - 1, 3, 3, skin); A(x - 1, y + 1, 3, 1, skinD); };
+  // An arm from its shoulder to its hand, in what it wears: dark along one edge, so that it is seen where it lies
+  // across his own body, and with the hoops of its guard across it if it has one.
+  const hoops = mArms ? { marks: [[0.3, mArms.m], [0.7, mArms.m]] } : manica ? { marks: [[0.5, armD]] } : null;      // (the plates of a guard, one over the next; the turns of the linen)
+  const armOf = (sx, sy, ex, ey, wx, wy) => {
+    joint(sx, sy, 3, arm); joint(ex, ey, 3, arm); limb(sx, sy, ex, ey, 3, arm, armD, undefined, 0, 0, hoops); limb(ex, ey, wx, wy, 3, arm, armD, undefined, 0, 0, hoops);
+    if (mArms) { A(ex - 1, ey - 1, 2, 2, mArms.l); A(sx - 1, sy - 1, 2, 1, mArms.l); }      // (the light on the elbow of it, and on the shoulder)
+    else if (manica) A(ex - 1, ey - 1, 3, 1, armD);
+  };
+  const sword = (x, y, turn, len, hook) => {      // a blade from a hand: bright along one edge and dark along the other, a point of light at its tip, and its guard and pommel in the colour of its trim
     const vx = Math.cos(turn * RAD), vy = Math.sin(turn * RAD);
     let tx = x + vx * len, ty = y + vy * len;
     limb(x + vx, y + vy, tx, ty, 2, blade, bladeD, undefined, 1, 1);
     if (hook) { const rx = vx * 0.64 - vy * 0.77, ry = vx * 0.77 + vy * 0.64; limb(tx, ty, tx + rx * 4, ty + ry * 4, 2, blade, null, undefined, 1, 1); tx += rx * 4; ty += ry * 4; }      // (the sica hooks forward)
     P(tx - 0.5, ty - 1, 1, 1, '#ffffff');
-    if (weaponT === 3) { const k = ((o.clock || 0) * 0.55 + seed * 0.13) % 1; if (k < 0.22) P(x + vx * (1 + (len - 1) * k / 0.22) - 0.5, y + vy * (1 + (len - 1) * k / 0.22) - 0.5, 1, 1, '#ffffff'); }      // a glint runs up a fine blade
-    P(x - vy - 1, y + vx - 1, 2, 2, hilt); P(x + vy - 1, y - vx - 1, 2, 2, hilt);
+    if (grand(mWep)) { const k = ((o.clock || 0) * 0.55 + seed * 0.13) % 1; if (k < 0.22) A(x + vx * (1 + (len - 1) * k / 0.22) - 0.5, y + vy * (1 + (len - 1) * k / 0.22) - 0.5, 1, 1, '#ffffff'); }      // a glint runs up a fine blade
+    P(x - vy - 1, y + vx - 1, 2, 2, hilt); P(x + vy - 1, y - vx - 1, 2, 2, hilt); P(x - vx * 2 - 0.5, y - vy * 2 - 0.5, 1, 1, hilt);
     return [tx, ty];
   };
   if (bare) {
@@ -2302,14 +2408,14 @@ function spriteRects(o) {
       if (long) { limb(wx - vx * 9, wy - vy * 9, wx + vx * 12, wy + vy * 12, 1, wood); limb(wx + vx * 12, wy + vy * 12, wx + vx * 16, wy + vy * 16, c.weapon === 'trident' ? 2 : 1, blade); }
       else { limb(wx + vx * 0.5, wy + vy * 0.5, wx + vx * 9.5, wy + vy * 9.5, 1, blade); P(wx - 1, wy - 1, 1, 2, hilt); }
       if (c.shield) {
-        const tall = cls === 'murmillo' ? 19 : cls === 'thraex' ? 10 : 8, w = q(6 + 2 * dk), h = q(tall + (3 - tall) * dk);
+        const tall = cls === 'murmillo' ? 19 : cls === 'thraex' ? 10 : 8, w = q(6 + 2 * dk), h = q(tall + (3 - tall) * dk), face = cls === 'hoplomachus' ? bz.m : team, rim = cls === 'hoplomachus' ? bz.d : teamD;
         const cx = pvx + 7 + (-14 - pvx - 7) * dk, cy0 = by - 29 + tall / 2, cy = cy0 + (-1.5 - cy0) * dk * dk - 5 * Math.sin(Math.PI * dk);
-        P(cx - w / 2, cy - h / 2, w, h, teamD); P(cx - w / 2 + 1, cy - h / 2 + 1, w - 2, h - 2, team);
+        P(cx - w / 2, cy - h / 2, w, h, rim); A(cx - w / 2 + 1, cy - h / 2 + 1, w - 2, h - 2, face);
       }
     } else {
       if (long) { P(1, -1, 21, 1, wood); P(22, c.weapon === 'trident' ? -2 : -1, 4, c.weapon === 'trident' ? 2 : 1, blade); }
       else { P(7, -1, 9, 1, blade); P(6, -2, 1, 2, hilt); }
-      if (c.shield) { P(-18, -3, 8, 3, teamD); P(-17, -2, 6, 1, team); }
+      if (c.shield) { const face = cls === 'hoplomachus' ? bz.m : team, rim = cls === 'hoplomachus' ? bz.d : teamD; P(-18, -3, 8, 3, rim); A(-17, -2, 6, 1, face); }
     }
     limb(s1x, sy0, e1x, e1y, 3, arm); limb(e1x, e1y, hx, hy, 3, arm); joint(s1x, sy0, 3, arm); joint(e1x, e1y, 3, arm); P(hx - 1, hy - 1, 2, 2, skin);
     limb(s2x, sy0, e2x, e2y, 3, arm); joint(s2x, sy0, 3, arm);
@@ -2322,24 +2428,37 @@ function spriteRects(o) {
     // The shield hangs on his other arm, the far one, out in front of him: it goes with his trunk and a little with his
     // lean, and is put out, lifted, dropped and tipped by his pose. The arm behind it is seen where the shield leaves
     // it bare. His sword arm is the near one, and is drawn after it: a blow passes in front of his own shield.
+    // (Its face is his side's colour, lit down the edge it leads with, and its rim and its boss are bronze: the tall
+    // curved one of the murmillo with its corners rounded, the small one of the thraex, and the round bronze one
+    // of the hoplomachus with his colour at the middle of it.)
     const sbx = pvx + leanAt(-22) * 0.7 + p.sx, sby = by + p.sy, tipAt = y => p.st * (-21 - y) / 9;
     const Sd = (x, y, w, h, col) => rows(x, y, w, h, col, sbx, sby, tipAt);
     reachTo(s2x, sy0, sbx + 6.5, sby - 21.5, 4.2, skinD);
     if (cls === 'murmillo') {
-      Sd(4, -29, 6, 19, teamD); Sd(5, -28, 4, 17, team); Sd(5, -28, 1, 17, teamL);
-      Sd(4, -29, 6, 1, metal); Sd(4, -11, 6, 1, metal);
-      Sd(6, -21, 2, 3, gold); Sd(5, -25, 4, 1, gold); Sd(5, -15, 4, 1, gold);
+      Sd(5, -29, 4, 19, bz.m); Sd(4, -28, 6, 17, teamD);
+      inked = 0;
+      Sd(5, -28, 4, 17, team); Sd(8, -28, 1, 17, teamL); Sd(5, -11, 4, 1, bz.d); Sd(5, -29, 2, 1, bz.l);
+      Sd(6, -21, 2, 3, bz.m); Sd(6, -21, 1, 1, bz.l); Sd(7, -19, 1, 1, bz.d); Sd(5, -25, 4, 1, gold); Sd(5, -15, 4, 1, gold);
+      inked = 1;
     } else if (cls === 'thraex') {
-      Sd(4, -27, 6, 10, teamD); Sd(5, -26, 4, 8, team); Sd(5, -26, 1, 8, teamL);
-      Sd(6, -23, 2, 2, gold); Sd(4, -27, 6, 1, metal);
+      Sd(4, -27, 6, 10, teamD);
+      inked = 0;
+      Sd(5, -26, 4, 8, team); Sd(8, -26, 1, 8, teamL); Sd(4, -27, 6, 1, bz.m); Sd(4, -27, 2, 1, bz.l); Sd(4, -18, 6, 1, bz.d);
+      Sd(6, -23, 2, 2, bz.m); Sd(6, -23, 1, 1, bz.l);
+      inked = 1;
     } else {
-      Sd(5, -26, 4, 8, metal); Sd(4, -25, 6, 6, metal); Sd(5, -26, 2, 1, metalL); Sd(4, -25, 1, 3, metalL);
-      Sd(5, -24, 4, 4, team); Sd(6, -23, 2, 2, metalL); Sd(9, -22, 1, 3, metalD);
+      Sd(5, -26, 4, 8, bz.m); Sd(4, -25, 6, 6, bz.m);
+      inked = 0;
+      Sd(5, -26, 2, 1, bz.l); Sd(4, -25, 1, 3, bz.l); Sd(9, -22, 1, 3, bz.d); Sd(7, -19, 2, 1, bz.d);
+      Sd(5, -24, 4, 4, team); Sd(6, -23, 2, 2, bz.l); Sd(7, -22, 1, 1, bz.m);
+      inked = 1;
     }
     if (o.shieldDmg) {          // cracks, then a corner gone
-      const top = cls === 'murmillo' ? -29 : -27;
+      const top = cls === 'murmillo' ? -29 : -27, cut = cls === 'hoplomachus' ? top + 1 : top;      // (cut: where its corner is, which on all but the thraex's is rounded)
+      inked = 0;
       Sd(6, top + 3, 1, 4, ink); Sd(7, top + 6, 1, 3, ink); Sd(5, top + 8, 2, 1, ink);
-      if (o.shieldDmg >= 2) { Sd(7, top, 3, 3, '#3a2a1c'); Sd(6, top + 2, 2, 2, '#3a2a1c'); Sd(8, top + 5, 1, 3, ink); Sd(4, top + 5, 2, 1, ink); }
+      if (o.shieldDmg >= 2) { Sd(7, cut, cls === 'thraex' ? 3 : 2, 1, '#3a2a1c'); Sd(7, cut + 1, 3, 2, '#3a2a1c'); Sd(6, top + 2, 2, 2, '#3a2a1c'); Sd(8, top + 5, 1, 3, ink); Sd(4, top + 5, 2, 1, ink); }
+      inked = 1;
     }
   }
   // ---- weapon arm ----
@@ -2348,42 +2467,41 @@ function spriteRects(o) {
     const vx = Math.cos(p.av * RAD), vy = Math.sin(p.av * RAD), bk = 9 - p.wl, fw = 12 + p.wl, bx = hx + vx * fw, bY = hy + vy * fw;
     limb(hx - vx * bk, hy - vy * bk, bx, bY, 1, wood, null, undefined, 0, 1);
     tip = [bx + vx * 4, bY + vy * 4];
-    if (c.weapon === 'spear') {
-      limb(bx, bY, tip[0], tip[1], 1, blade, null, undefined, 0, 1);
-      P(bx + vx * 1.5 - vy, bY + vy * 1.5 + vx, 1, 1, blade); P(bx + vx * 1.5 + vy, bY + vy * 1.5 - vx, 1, 1, bladeD);
+    if (c.weapon === 'spear') {      // a head like a leaf: broad where it leaves the shaft, and drawn out to its point
+      limb(bx, bY, bx + vx * 2.5, bY + vy * 2.5, 2, blade, bladeD, undefined, 0, 0);
+      limb(bx + vx * 2.5, bY + vy * 2.5, tip[0], tip[1], 1, blade, null, undefined, 0, 1);
     } else {
       limb(bx - vy * 2, bY + vx * 2, bx + vy * 2, bY - vx * 2, 1, bladeD, null, undefined, 0, 1);
       for (const k of [-2, 0, 2]) limb(bx - vy * k, bY + vx * k, bx - vy * k + vx * 4, bY + vx * k + vy * 4, 1, blade, null, undefined, 0, 1);
     }
   } else tip = sword(hx, hy, p.av, c.weapon === 'gladius' ? 9 : c.weapon === 'sica' ? 5 : 7, c.weapon === 'sica');
-  joint(s1x, sy0, 3, arm); joint(e1x, e1y, 3, arm); limb(s1x, sy0, e1x, e1y, 3, arm, armD); limb(e1x, e1y, hx, hy, 3, arm, armD);      // (dark along one edge, so that it is seen where it lies across his own body)
-  if (manica) P(e1x - 1, e1y - 1, 3, 1, armD);
+  armOf(s1x, sy0, e1x, e1y, hx, hy);
   hand(hx, hy);
-  if (landed && !left) {          // a tick of light at the point, where the blow stopped (the way it came is drawn over him: drawVfx, 'swing')
-    inked = 0;
-    P(tip[0] + 1, tip[1] - 3, 1, 7, 'rgba(255,255,255,.8)');
-    inked = 1;
-  }
+  if (landed && !left) A(tip[0] + 1, tip[1] - 3, 1, 7, 'rgba(255,255,255,.8)');      // a tick of light at the point, where the blow stopped (the way it came is drawn over him: drawVfx, 'swing')
 
   // ---- his other hand, where it holds no shield: a net, or a second blade ----
   if (cls === 'retiarius') {
-    U(-8, -34, 5, 1, metalL); U(-8, -33, 4, 8, metal); U(-8, -33, 1, 8, metalL); U(-5, -33, 1, 8, metalD);   // shoulder guard
+    // the tall plate that stands up from his shoulder, of what he has bought for it or of his school's bronze
+    const S = mSh || bz;
+    U(-8, -34, 5, 1, S.l); U(-8, -33, 4, 8, S.m);
+    inked = 0; U(-8, -33, 1, 8, S.l); U(-5, -33, 1, 8, S.d); if (mSh && grade(mSh) >= 2) U(-7, -30, 2, 1, S.t); inked = 1;
     limb(s2x, sy0, e2x, e2y, 3, arm); limb(e2x, e2y, gx, gy, 3, arm); joint(s2x, sy0, 3, arm); joint(e2x, e2y, 3, arm); P(gx - 1, gy - 1, 3, 3, skin);
-    // the net, gathered, hanging from his hand; what is lowest of it swings a little behind the rest
+    // the net, gathered, hanging from his hand; what is lowest of it swings a little behind the rest, with its leads
     const f1 = p.flap * 0.4, f2 = p.flap * 0.8;
     P(gx - 1, gy + 1, 5, 6, '#cfc3a0'); P(gx - f1, gy + 7, 3, 4, '#cfc3a0'); P(gx + 1 - f2, gy + 11, 1, 3, '#b3a785');
-    for (let i = 0; i < 5; i++) P(gx + (i & 1) - (i > 2 ? f1 : 0), gy + 2 + i * 2, 1, 1, '#8f8363');
-    P(gx + 2, gy + 2, 1, 1, '#8f8363'); P(gx + 2, gy + 6, 1, 1, '#8f8363');
+    for (let i = 0; i < 5; i++) A(gx + (i & 1) - (i > 2 ? f1 : 0), gy + 2 + i * 2, 1, 1, '#8f8363');
+    A(gx + 2, gy + 2, 1, 1, '#8f8363'); A(gx + 2, gy + 6, 1, 1, '#8f8363'); A(gx + 3, gy + 6, 1, 1, '#5d5443'); A(gx - f1, gy + 10, 1, 1, '#5d5443');
   } else if (!c.shield) {
     const t2 = sword(gx, gy, p.bv, 7, false);
     limb(s2x, sy0, e2x, e2y, 3, arm); limb(e2x, e2y, gx, gy, 3, arm); joint(s2x, sy0, 3, arm); joint(e2x, e2y, 3, arm); P(gx - 1, gy - 1, 3, 3, skin);
-    if (landed && left) { inked = 0; P(t2[0] + 1, t2[1] - 3, 1, 7, 'rgba(255,255,255,.8)'); inked = 1; }
+    if (landed && left) A(t2[0] + 1, t2[1] - 3, 1, 7, 'rgba(255,255,255,.8)');
   }
   // (a man in the net: the net is laid over him once he is drawn, by drawSprite, which knows his shape: sprNet)
 }
 
 // ---------- beasts ----------
-// bw/bh body, lh/lw legs, hw/hh head, hy head height relative to the back, tail style
+// bw/bh body, lh legs, hw/hh head, hy head height relative to the back. (How each is built on these measures, its
+// legs, its tail and its head, is with its painter: BEAST_FORM, BEAST_HEAD.)
 // The beasts are drawn to a man's measure. He stands 38 high to the crown of his head, which makes a pixel a little under
 // two inches; and by that a great bear's back comes to his chest, its shoulders stand nearly as high as his own, and
 // from nose to rump it is longer than he is tall; a lion's back is at his waist and its mane at his chest, a boar's
@@ -2393,10 +2511,10 @@ function spriteRects(o) {
 // it did when the beast was small and no nearer, the rest of it is behind, and the spot it stands on is near the middle
 // of its length.
 const BEAST_ART = {
-  boar: { col: '#5e4636', bw: 27, bh: 13, lh: 6, lw: 4, hw: 10, hh: 10, hy: 4, tail: 0, back: 7 },
-  wolf: { col: '#8b8e94', bw: 23, bh: 8, lh: 9, lw: 3, hw: 8, hh: 7, hy: -3, tail: 1, back: 5 },
-  lion: { col: '#c9974a', bw: 30, bh: 11, lh: 11, lw: 4, hw: 10, hh: 10, hy: -4, tail: 2, mane: '#8a5a22', back: 8 },
-  bear: { col: '#6b4a2e', bw: 36, bh: 16, lh: 10, lw: 6, hw: 12, hh: 11, hy: 3, tail: 0, back: 10 },
+  boar: { col: '#5e4636', bw: 27, bh: 13, lh: 6, hw: 10, hh: 10, hy: 4, back: 7 },
+  wolf: { col: '#8b8e94', bw: 23, bh: 8, lh: 9, hw: 8, hh: 7, hy: -3, back: 5 },
+  lion: { col: '#c9974a', bw: 30, bh: 11, lh: 11, hw: 10, hh: 10, hy: -4, mane: '#8a5a22', back: 8 },
+  bear: { col: '#6b4a2e', bw: 36, bh: 16, lh: 10, hw: 12, hh: 11, hy: 3, back: 10 },
 };
 // How far the front of a beast's head is before the spot it stands on, and how far its rump is behind it.
 function beastFore(a) { return (a.bw >> 1) - (a.back || 0) + a.hw; }
@@ -2416,18 +2534,149 @@ function beastBox(g) {
   return _beastBox[g.cls] = { aft, rear, fore, tall };
 }
 
-// A beast, with the same dark line round it as a fighter has. Each kind has its own head, ears, tail and markings;
-// what they share is a rounded body on BEAST_ART's measures, legs that step in diagonal pairs, a mouth that opens
-// to strike, and wounds that show.
+// ---------- the beasts on the sand ----------
+// A beast, with the same dark line round it as a fighter has. It is painted a dot at a time on a small sheet of its
+// own (_bst), in the tones of its coats, and the sheet is then handed to the figure's list a row at a time
+// (beastRows): so the line round it, the light on it, the shadow it throws and a net over it find its shape as they
+// find a man's. On the sheet x runs the way the beast faces, from the middle of its body, and y down from the ground
+// under it. A dot holds a tone: a coat (0 its own, 1 the pale of its underside, 2 a third: a wolf's dark back, a
+// lion's mane, a boar's bristles) times 8 and how light, from 1 where no light reaches to 6 where it lies; or one of
+// the colours that are no coat (BT). With BT_BARE added it is painted and is no part of the body: claws, which have
+// no line round them.
+const BEAST_W = 112, BEAST_H = 72, BEAST_OX = 56, BEAST_GY = 60, BT_BARE = 64;
+const BT = { ink: 25, eye: 26, white: 27, bone: 28, maw: 29, tongue: 30, blood: 31, gore: 32, ear: 33, nose: 34, hoof: 35, scar: 36 };
+const _bst = new Uint8Array(BEAST_W * BEAST_H), _bsn = new Uint16Array(64), _bsTop = new Int16Array(64), _bsBot = new Int16Array(64);
+function bsPut(x, y, t) { const c = x + BEAST_OX, r = y + BEAST_GY; if (c >= 0 && c < BEAST_W && r >= 0 && r < BEAST_H) _bst[r * BEAST_W + c] = t; }
+function bsAt(x, y) { const c = x + BEAST_OX, r = y + BEAST_GY; return c >= 0 && c < BEAST_W && r >= 0 && r < BEAST_H ? _bst[r * BEAST_W + c] : 0; }
+function bsRun(x, y, w, t) { for (let i = 0; i < w; i++) bsPut(x + i, y, t); }
+// A dot of a coat, made lighter by so many tones or darker (what is no coat stays as it is).
+function bsTone(x, y, by) { const t = bsAt(x, y); if (t > 0 && t < 24) bsPut(x, y, (t & ~7) | clamp((t & 7) + by, 1, 6)); }
+// How high a line through the points given is at x (each point: how far along, how high).
+function bsLine(pts, x) { let i = 1; while (i < pts.length - 1 && pts[i][0] < x) i++; const p = pts[i - 1], q = pts[i]; return p[1] + (q[1] - p[1]) * clamp((x - p[0]) / ((q[0] - p[0]) || 1), 0, 1); }
+// A limb from one joint to the next, w0 dots thick at the first and w1 at the second, in tone t. te: the tone of one
+// edge of it, which makes it round: of a limb that hangs, the edge behind it (side under 0) or before it; of one
+// that lies out, the under side. yMin: nothing of it above that row (where it goes up into the body it hangs from).
+function bsLimb(x0, y0, w0, x1, y1, w1, t, te, side, yMin) {
+  const dx = x1 - x0, dy = y1 - y0, lo = yMin === undefined ? -1e9 : yMin;
+  if (Math.abs(dy) >= Math.abs(dx)) {
+    for (let y = Math.max(lo, Math.round(Math.min(y0, y1))), e = Math.round(Math.max(y0, y1)); y <= e; y++) {
+      const k = dy ? clamp((y - y0) / dy, 0, 1) : 0, w = Math.max(1, Math.round(w0 + (w1 - w0) * k)), x = Math.round(x0 + dx * k - w / 2);
+      bsRun(x, y, w, t); if (te && w > 1) bsPut(side > 0 ? x + w - 1 : x, y, te);
+    }
+  } else {
+    for (let x = Math.round(Math.min(x0, x1)), e = Math.round(Math.max(x0, x1)); x <= e; x++) {
+      const k = clamp((x - x0) / dx, 0, 1), w = Math.max(1, Math.round(w0 + (w1 - w0) * k)), y = Math.round(y0 + dy * k - w / 2);
+      for (let i = 0; i < w; i++) if (y + i >= lo) bsPut(x, y + i, te && w > 1 && i === w - 1 ? te : t);
+    }
+  }
+}
+// The edge of a limb where it lies against the body, down to row yMax: a tone darker there, and nothing else of it.
+function bsCrease(x0, y0, w0, x1, y1, w1, side, yMax) {
+  const dx = x1 - x0, dy = y1 - y0; if (!dy) return;
+  for (let y = Math.round(Math.min(y0, y1)), e = Math.min(yMax, Math.round(Math.max(y0, y1))); y <= e; y++) { const k = clamp((y - y0) / dy, 0, 1), w = Math.max(1, Math.round(w0 + (w1 - w0) * k)), x = Math.round(x0 + dx * k - w / 2); bsTone(side > 0 ? x + w - 1 : x, y, -1); }
+}
+// A light that lies on a round of its body: the dots of its own coat there that are in the middle tone, a tone lighter.
+function bsGlow(cx, cy, rx, ry) { for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry; if (u * u + v * v <= 1 && bsAt(x, y) === 4) bsPut(x, y, 5); } }
+// A round mass of one coat, lit from above: light over the top of it, shade under it.
+function bsBall(cx, cy, rx, ry, c) {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry; if (u * u + v * v > 1) continue;
+    bsPut(x, y, c * 8 + (v < -0.62 ? 5 : v < 0.2 ? 4 : v < 0.68 ? 3 : 2));
+  }
+}
+// A round of one tone; and what lights a mass of hair that hangs (every dot of that coat from column xa to xb): the
+// top of it in the light, darker the further down, and every other lock of it a tone apart from the one beside it.
+function bsFlat(cx, cy, rx, ry, t) { for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry; if (u * u + v * v <= 1) bsPut(x, y, t); } }
+function bsHang(xa, xb, c) {
+  for (let x = xa; x <= xb; x++) {
+    let y0 = 1e9, y1 = -1e9;
+    for (let y = -BEAST_GY; y < BEAST_H - BEAST_GY; y++) if (bsAt(x, y) >> 3 === c && bsAt(x, y) < 24) { if (y < y0) y0 = y; y1 = y; }
+    for (let y = y0; y <= y1; y++) { if (bsAt(x, y) >> 3 !== c || bsAt(x, y) >= 24) continue; const k = (y - y0) / Math.max(1, y1 - y0); bsPut(x, y, c * 8 + clamp((y - y0 < 2 ? 5 : k < 0.45 ? 4 : k < 0.85 ? 3 : 2) - ((x & 1) && k > 0.3 ? 1 : 0), 1, 6)); }
+  }
+}
+// A piece of it drawn out dot for dot (its head): rows of letters, each a tone or a dot for nothing, laid with its
+// corner at x, y. 1 to 6 are its own coat, a to f the pale one, A to F the third; k its dark line, y an eye, w a
+// tooth, i a tusk, m the inside of its mouth, t its tongue, r the inside of an ear, n its nose.
+const BEAST_KEY = (() => {
+  const K = new Uint8Array(128);
+  for (let i = 0; i < 6; i++) { K[49 + i] = i + 1; K[97 + i] = 9 + i; K[65 + i] = 17 + i; }
+  for (const c in { k: 0, y: 0, w: 0, i: 0, m: 0, t: 0, r: 0, n: 0 }) K[c.charCodeAt(0)] = BT[{ k: 'ink', y: 'eye', w: 'white', i: 'bone', m: 'maw', t: 'tongue', r: 'ear', n: 'nose' }[c]];
+  return K;
+})();
+// (lean: each column of it that much lower than the one behind it, as its head is when it lies; yMax: nothing of it
+// below that row; from: nothing of it above that row of its own; skip: one dot of it that is left out.)
+function bsMap(rows, x, y, lean, yMax, from, skip) { for (let r = from || 0; r < rows.length; r++) for (let c = 0, s = rows[r]; c < s.length; c++) { const t = BEAST_KEY[s.charCodeAt(c)], py = y + r + Math.round((lean || 0) * c); if (t && (yMax === undefined || py <= yMax) && !(skip && skip[0] === c && skip[1] === r)) bsPut(x + c, py, t); } }
+// The colours of a kind of beast, by tone: each coat in six, going over to a dark of its own as it deepens, and the
+// colours that are no coat. All of them written as hex, so that a beast that is struck flushes all over (flush).
+// (rgbHex: a colour written as hex from its three parts. coatTones: one coat, its colour and the dark it goes over
+// to, laid into such a table as coat n. The animals of the scenes have their colours the same way: animalPal, in yard.js.)
+const _beastPal = {};
+function rgbHex(v) { return '#' + ((1 << 24) | (clamp(Math.round(v[0]), 0, 255) << 16) | (clamp(Math.round(v[1]), 0, 255) << 8) | clamp(Math.round(v[2]), 0, 255)).toString(16).slice(1); }
+function coatTones(P, n, c, dark) { const p = colourOf(c), q = colourOf(dark); [0.42, 0.6, 0.8, 1, 1.2, 1.42].forEach((f, i) => { P[n * 8 + i + 1] = rgbHex([0, 1, 2].map(j => f <= 1 ? p[j] * f + (q[j] - p[j] * f) * (1 - f) * 0.5 : p[j] + (255 - p[j]) * (f - 1) * 0.8)); }); }
+function beastPal(kind) {
+  if (_beastPal[kind]) return _beastPal[kind];
+  const a = BEAST_ART[kind], P = new Array(64).fill('#000000');
+  const C = {
+    wolf: [[a.col, '#1a1c30'], ['#cdd0d6', '#3a3c50'], ['#5a5d66', '#12131f']],
+    lion: [[a.col, '#4a1c08'], ['#e3c486', '#6a3c14'], [a.mane, '#160a04']],
+    bear: [[a.col, '#0e0806'], ['#a8845c', '#3a2414'], ['#4c321e', '#0a0604']],
+    boar: [[a.col, '#0c0806'], ['#8a6a58', '#3a1c18'], ['#2e231c', '#060404']],
+  }[kind];
+  C.forEach((c, n) => coatTones(P, n, c[0], c[1]));
+  P[BT.ink] = '#1c1310'; P[BT.eye] = { boar: '#c23b2e', wolf: '#e8c84a', lion: '#e8a83a', bear: '#1c1310' }[kind]; P[BT.white] = '#ffffff'; P[BT.bone] = '#f2ecd8';
+  P[BT.maw] = '#7a1a12'; P[BT.tongue] = '#c4574c'; P[BT.blood] = '#a3261b'; P[BT.gore] = '#7a1a12';
+  P[BT.ear] = { wolf: '#6a4a52', boar: '#8a6a5a', lion: '#8a5a3a', bear: '#3a2618' }[kind]; P[BT.nose] = { wolf: '#1c1310', lion: '#5a3a2a', bear: '#1c1310', boar: '#9a7a6a' }[kind]; P[BT.hoof] = '#2a1e16';
+  { const pale = colourOf(C[1][0]); P[BT.scar] = rgbHex([200, 122, 112].map((v, j) => pale[j] + (v - pale[j]) * 0.55)); }
+  return _beastPal[kind] = P;
+}
+// How each kind is built, on BEAST_ART's measures. top, bot: the line of its back and the line under it, from its
+// rump to its chest (how far along, and how far below the top of its back). hip, sho: where its hind legs and its
+// forelegs hang (how far along, how far down its side), and rest: how far before that place each foot stands.
+// hind: how thick its hind leg is at the thigh, at the hock and at the foot; fore: its foreleg at the elbow and at
+// the foot. hock: how high its hock is, and back: how far that stands behind its foot. paw, tall: how long its foot
+// is and how high. stride, lift: how far a foot goes either way as it runs, and how high. crouch: how far it sinks to
+// spring; reach: how high its forefeet come as it springs, and spring: how far its chest comes up. rear: a bear
+// does not sink to spring but rears, its chest that far above its rump and its forefeet off the ground. legs: the tones of
+// a near leg and of a far one (its upper part and that part's edge, its lower part and its edge, its foot). low: the
+// line of its back as it lies on its side, above the sand.
+const BEAST_FORM = {
+  wolf: { top: [[0, 3], [1, 1.6], [3, 0.4], [6, 0], [15, 0], [18, -1], [22, -1]], bot: [[0, 7], [4, 6], [10, 6], [14, 8], [16, 9], [21, 9.6], [22, 8]],
+    hip: [4, 2], sho: [18.5, 5], rest: [-1.5, 0.5], hind: [6, 2.6, 2], fore: [3.2, 2.4], hock: 4, back: 0.8, paw: 3, tall: 1, stride: 3, lift: 2, crouch: 2, legs: [[4, 3, 11, 10, 12], [2, 1, 2, 1, 3]], reach: 4, spring: 2, lies: 5, low: [[0, -3], [2, -5], [5, -6], [9, -5.4], [13, -6], [18, -7], [22, -5]] },
+  lion: { top: [[0, 4], [1, 2], [3, 0.6], [6, 0], [13, 1], [20, 0], [24, -1], [29, -1]], bot: [[0, 9], [4, 8], [9, 8], [14, 9], [19, 11], [26, 11], [29, 8]],
+    hip: [5, 3], sho: [23.5, 5], rest: [-1.5, 0.5], hind: [9, 3.8, 3], fore: [5, 3.6], hock: 4.5, back: 1.8, paw: 5, tall: 2, stride: 3, lift: 2, crouch: 3, legs: [[4, 3, 4, 3, 5], [2, 1, 2, 1, 3]], reach: 5, spring: 3, lies: 6, low: [[0, -4], [2, -7], [6, -8], [11, -7], [17, -8], [24, -9.5], [29, -7]] },
+  bear: { top: [[0, 6], [1, 4], [3, 2], [6, 1], [12, 0.4], [18, 0], [22, -2], [26, -4], [30, -4], [33, -2], [35, 0]], bot: [[0, 13], [3, 15], [8, 16], [20, 17], [28, 16], [33, 14], [35, 11]],
+    hip: [6, 5], sho: [27.5, 6], rest: [-1, 0.5], hind: [11, 6.6, 6], fore: [8, 6], hock: 3.5, back: 0.6, paw: 8, tall: 2, stride: 2.5, lift: 1, crouch: 2, legs: [[4, 3, 3, 2, 19], [19, 18, 18, 17, 18]], reach: 3, spring: 2, rear: 12, lies: 5, low: [[0, -5], [2, -9], [6, -12], [14, -12], [22, -13], [29, -13], [35, -9]] },
+  boar: { top: [[0, 5], [1, 3], [4, 2], [10, 1], [16, 0], [20, -1], [24, -1], [26, 0]], bot: [[0, 10], [3, 12], [8, 13], [20, 13], [24, 12], [26, 10]],
+    hip: [4, 5], sho: [21, 7], rest: [-1, 0.5], hind: [7, 2.6, 2], fore: [4, 2.2], hock: 2.5, back: 0.7, paw: 3, tall: 1, stride: 2, lift: 1, crouch: 1, legs: [[4, 3, 20, 19, 35], [19, 18, 18, 17, 35]], reach: 0, spring: 0, lies: 4, low: [[0, -4], [2, -7], [6, -9], [14, -10], [21, -10], [26, -8]] },
+};
+// Its head from the side, dot for dot (bsMap), with its mouth shut; and what goes in place of its last rows when
+// its mouth is open (from that row). at: where the corner of the picture lies from the corner of its head on
+// BEAST_ART's measures. eye: where its eye is in the picture, and torn: the dot of its ear that a torn one has lost.
+// deep: how far below the place of its head the lowest of it comes (its jaw, its neck, a lion's mane), which is how
+// near the sand its head can sink.
+// For when it lies: ears, the row above which its ears are not drawn as they stand but laid back; rows, how many
+// rows of it are above the sand; lean, how much lower each column of it is than the one behind; lick, where its
+// tongue comes out.
+const BEAST_HEAD = {
+  wolf: { at: [-1, -4], eye: [6, 6], from: 9, deep: 10, ears: 4, rows: 8, lean: 0.25, lick: [11, 10], torn: [2, 1], shut: [
+    '..4..........', '.34.2........', '.3r423.......', '.3r4423......', '.45555.......', '3444444......', '34444ky45....',
+    '3344ee444445n', '233eeee4333kk', '223eedkkkkkk.', '.22dddddddd..', '..2ccc.......'],
+    open: ['223eedwmwmwk.', '.22ddmmmmtt..', '..2cdwdwdd...', '...ccddd.....'] },
+  lion: { at: [1, 0], eye: [6, 2], from: 6, deep: 15, ears: 0, rows: 9, lean: 0.25, lick: [10, 7], torn: [3, 0], shut: [
+    '..r45......', '.4445554...', '.4444ky45..', '.344444455.', '.334444eeen', '..3344eeeek', '..334edkkkk', '...33dddddd', '....2ccccc.'],
+    open: ['..334ewmwmw', '...33mmmttm', '...3dwdwdd.', '....cdddd..'] },
+  bear: { at: [0, -2], eye: [5, 5], from: 8, deep: 12, ears: 0, rows: 10, lean: 0.2, lick: [13, 9], torn: [3, 0], shut: [
+    '..45............', '.4r54...........', '.4455554........', '344444554.......', '3444444454......', '34444k44445dd...',
+    '3344444444deeen.', '23344444ddddekk.', '223344cdddkkkk..', '.2233ccdddddd...', '..2233ccccc.....', '...22233........'],
+    open: ['223344cdwmwmwk..', '.2233ccmmmttm...', '..2233cdwdwdd...', '...2223cccc.....'] },
+  boar: { at: [-1, -2], eye: [3, 4], from: 10, deep: 11, ears: 0, rows: 10, lean: 0.15, lick: [11, 10], torn: [2, 1], shut: [
+    '.25...........', '.2r5..........', '42r55.........', '34445.........', '344y445.......', '33444445......', '2344444445....',
+    '23344444445i..', '.233444444i4n.', '.22333333ii3n.', '..2222333333..', '....2222......'],
+    open: ['..22223mmmm3..', '....22223333..', '......2222....'] },
+};
 function beastRects(o) {
-  const kind = o.g.cls, bear = kind === 'bear', a = BEAST_ART[kind], d = o.facing, X = Math.round(o.x) - d * (a.back || 0), Y = Math.round(o.y), T = o.clock || 0;
+  const kind = o.g.cls, a = BEAST_ART[kind], d = o.facing, X = Math.round(o.x) - d * (a.back || 0), Y = Math.round(o.y), hb = a.bw >> 1;
   const white = o.flash > HIT_WHITE, hurtK = o.flash > 0 && !white ? o.flash / HIT_WHITE : 0;
-  let inked = 1;      // body has the dark line round it; shadow, claws, the flash of a blow and a net do not
-  const P = (x, y, w, h, col) => sprPut(d > 0 ? X + x : X - x - w, Y + y, w, h, white ? '#fff' : hurtK ? flush(col, hurtK) : col, inked);
-  const col = a.col, colD = shade(col, 0.7), colDD = shade(col, 0.52), colL = shade(col, 1.22), ink = '#1c1310', hb = Math.floor(a.bw / 2);
-  const belly = { boar: shade(col, 0.85), wolf: '#c9ccd2', lion: '#e3c486', bear: shade(col, 0.82) }[kind];
-  const eye = { boar: '#c23b2e', wolf: '#e8c84a', lion: '#e8a83a', bear: '#1c1310' }[kind];
-  const seed = faceSeed(o.g);
   // its shadow: a pool under it; or, out in the province, where the sun is somewhere (o.shadow.cast), thrown from it as a man's is
   // (or, where it throws one of its own shape, sprShadow, only what is dark under it)
   // (hs: a beast with a back has so long a head that the dark goes on under that as well, whichever way it faces)
@@ -2437,162 +2686,230 @@ function beastRects(o) {
     else if (own) { sprPut(sx0 - 1, Y - 2, sl + 4, 3, `rgba(0,0,0,${(o.shadow.a * 0.7).toFixed(3)})`, 0); sprPut(sx0 + 1, Y - 1, sl + 2, 2, `rgba(0,0,0,${(o.shadow.a * 0.8).toFixed(3)})`, 0); }
     else if (!sh) { sprPut(sx0 - 2, Y - 2, sl + 8, 3, 'rgba(0,0,0,.2)', 0); sprPut(sx0 + 1, Y - 1, sl + 2, 2, 'rgba(0,0,0,.18)', 0); }
     else { const sc = `rgba(0,0,0,${(sh.a * 0.9).toFixed(3)})`, lf = sh.dir < 0 ? sh.len : 0; sprPut(sx0 - 2 - lf, Y - 2, sl + 4 + sh.len, 3, sc, 0); sprPut(sx0 + 1, Y - 1, sl + 2, 2, `rgba(0,0,0,${(sh.a * 0.8).toFixed(3)})`, 0); if (sh.len > 3) sprPut(sh.dir < 0 ? sx0 - 4 - sh.len : X + hb + 2 + sh.len + (d > 0 ? hs : 0), Y - 2, 2, 2, sc, 0); } }
-
-  if (o.down && !o.falling) {                    // on its side, legs out, done
-    if (bear) {                                  // (so much of it lies in a mound, round over the back, its head on the sand before it)
-      const w = a.bw, h = a.bh - 2;
-      P(-hb + 7, -h, w - 15, 1, colL); P(-hb + 4, -h + 1, w - 8, 1, col); P(-hb + 2, -h + 2, w - 4, 1, col); P(-hb + 1, -h + 3, w - 2, 1, col); P(-hb, -h + 4, w, h - 7, col);
-      P(-hb, -3, w, 2, colD); P(-hb + 1, -1, w - 2, 1, colDD);
-      P(-hb + 2, -h + 5, 8, h - 9, shade(col, 0.9)); P(hb - 11, -h + 3, 9, h - 7, shade(col, 1.08));
-      for (let k = 5; k < w - 5; k += 4) P(-hb + k, -h + 5 + (k & 4 ? 1 : 0), 1, 2, colD);
-      P(-hb + 8, -h - 4, a.lw, 5, colD); P(-hb + 8, -h - 5, a.lw + 1, 1, colDD); P(hb - a.lw - 9, -h - 3, a.lw, 5, colD); P(hb - a.lw - 9, -h - 4, a.lw + 1, 1, colDD);      // its legs, stiff
-      P(hb - 2, -a.hh + 1, a.hw, 1, colL); P(hb - 2, -a.hh + 2, a.hw + 1, a.hh - 2, col); P(hb - 2, -2, a.hw + 1, 2, colD); P(hb - 1, -a.hh - 1, 3, 2, colD);      // its head, and an ear
-      P(hb + a.hw - 2, -6, 6, 5, '#a8845c'); P(hb + a.hw - 2, -6, 6, 1, '#c09a6e'); P(hb + a.hw - 2, -1, 6, 1, '#8a6a48'); P(hb + a.hw + 2, -6, 2, 2, ink);
-      P(hb + a.hw - 5, -a.hh + 4, 2, 1, ink); P(hb + a.hw + 3, -1, 2, 1, '#b3261c');      // the eye, shut, and the tongue
-      return;
+  _bst.fill(0);
+  if (o.down && !o.falling) beastLies(o, kind, a); else beastStands(o, kind, a);
+  beastRows(X, Y, d, beastPal(kind), white, hurtK);
+}
+// The sheet, handed to the figure's list a row at a time. Each stretch of its body goes down once in the tone most
+// of it is in, and has the dark line round it; what of it is in another tone goes down over that. What is no part
+// of its body goes down by itself.
+function beastRows(X, Y, d, pal, white, hurtK) {
+  const W = BEAST_W, g = _bst, N = _bsn;
+  for (let r = 0; r < BEAST_H; r++) {
+    const row = r * W, y = Y + r - BEAST_GY;
+    const lay = (c, e, t, ink) => { const x = c - BEAST_OX, w = e - c, col = pal[t & 63]; sprPut(d > 0 ? X + x : X - x - w, y, w, 1, white ? '#fff' : hurtK ? flush(col, hurtK) : col, ink); };
+    for (let c = 0; c < W; c++) {
+      const t = g[row + c]; if (!t) continue;
+      let e = c + 1;
+      if (t >= BT_BARE) { while (e < W && g[row + e] === t) e++; lay(c, e, t, 0); c = e - 1; continue; }
+      while (e < W && g[row + e] && g[row + e] < BT_BARE) e++;
+      let most = t, n = 0;
+      for (let i = c; i < e; i++) { const u = g[row + i], k = ++N[u]; if (k > n) { n = k; most = u; } }
+      for (let i = c; i < e; i++) N[g[row + i]] = 0;
+      lay(c, e, most, 1);
+      for (let i = c; i < e; i++) { const u = g[row + i]; if (u === most) continue; let j = i + 1; while (j < e && g[row + j] === u) j++; lay(i, j, u, 0); i = j - 1; }
+      c = e - 1;
     }
-    P(-hb + 1, -a.bh + 1, a.bw - 2, 1, colL); P(-hb, -a.bh + 2, a.bw, a.bh - 3, col); P(-hb + 1, -1, a.bw - 2, 1, colDD); P(-hb, -3, a.bw, 2, colD);
-    P(-hb + 3, -a.bh - 3, a.lw, 5, colD); P(-hb + 3, -a.bh - 4, a.lw + 1, 1, colDD); P(hb - a.lw - 4, -a.bh - 3, a.lw, 5, colD); P(hb - a.lw - 4, -a.bh - 4, a.lw + 1, 1, colDD);
-    if (a.mane) { P(hb - 6, -a.hh - 2, a.hw + 4, a.hh + 2, a.mane); P(hb - 5, -a.hh - 3, a.hw + 1, 1, shade(a.mane, 1.2)); }
-    P(hb - 1, -a.hh + 1, a.hw, a.hh - 1, col); P(hb - 1, -2, a.hw, 2, colD); P(hb + a.hw - 2, -4, 3, 3, belly);
-    P(hb + a.hw - 3, -a.hh + 3, 2, 1, ink);                         // the eye, shut
-    P(hb + a.hw, -1, 2, 1, '#b3261c');                              // the tongue
-    if (kind === 'wolf') P(-hb - 5, -3, 6, 2, col);
-    if (kind === 'lion') { P(-hb - 6, -2, 7, 1, col); P(-hb - 8, -3, 3, 2, a.mane); }
-    return;
   }
-
-  // It gathers itself and springs: back on its haunches, then its whole length forward with its forefeet off the
-  // ground, and settling back onto them. Struck, it flinches back.
-  const strike = !o.windup && o.atkAnim > 0.45;
-  const lunge = (o.windup ? -3 : strike ? 5 : Math.round(o.atkAnim * 5)) - (o.hit > 0.65 ? 2 : o.hit > 0.25 ? 1 : 0);
-  const frame = o.moving ? Math.floor(o.walk) % 4 : -1;
-  const bob = o.moving ? frame % 2 : (Math.sin(T * (o.hurt >= 2 ? 4.6 : 2.2)) > 0.6 ? 1 : 0);
-  const sw = o.moving ? [2, 0, -2, 0][frame] : 0;
-  const crouch = o.windup ? 1 : 0;                                  // it gathers itself before it springs
-  const x0 = -hb + lunge, top = -(a.lh + a.bh) - (o.moving ? bob : 0) + crouch, bw = a.bw, bh = a.bh, lh = a.lh - crouch, lw = a.lw;
-
-  // ---- legs: far pair behind in shade, near pair in front; diagonal pairs swing together, the stepping foot lifted ----
-  const leg = (x, swing, c, cD, claws, raise) => {      // (raise: lifted so far off the ground, as its forefeet are when it springs)
-    const up = Math.ceil(lh / 2), lo = lh - up, lift = (o.moving && swing > 0 ? 1 : 0) + (raise || 0);
-    P(x, -lh, lw + 1, up, c);                                       // thigh or shoulder
-    P(x + Math.sign(swing), -lo - lift, lw, lo, c); P(x + Math.sign(swing), -lo - lift, 1, lo, cD);
-    const px = x + Math.sign(swing) + (swing ? swing > 0 ? 1 : -1 : 0), flat = bear ? 1 : 0;      // (flat: a bear's foot is broad and long, and it walks on the whole of it)
-    if (flat) P(px, -2 - lift, lw + 1, 1, cD);
-    P(px, -1 - lift, lw + 1 + flat, 1, cD);                         // the paw or hoof
-    if (claws) { inked = 0; P(x + Math.sign(swing) + lw + (swing > 0 ? 1 : 0) + flat, -1 - lift, 1 + flat, 1, '#f2ecd8'); inked = 1; }
-  };
-  const claws = bear || kind === 'lion', hind = bear ? 2 : 0;      // (hind: a bear's rump is round, and its hind legs are under it and not at the end of it)
-  const tuck = bear || kind === 'boar' ? 0 : kind === 'wolf' ? 2 : 3;      // (how far a lion's belly or a wolf's is drawn up behind its chest: its thighs reach up to it)
-  if (tuck) P(x0 + 1, -lh - tuck, lw + 1, tuck, colD);
-  leg(x0 + 1 + hind, -sw, colD, colDD, false); leg(x0 + bw - lw - 5 + (strike ? 1 : 0), sw, colD, colDD, false, strike ? 2 : 0);
-  // ---- tail ----
-  const wag = Math.sin(T * (o.moving ? 9 : 3) + seed) > 0 ? 1 : 0;
-  if (kind === 'wolf') { P(x0 - 3, top + 1, 4, 3, col); P(x0 - 7, top + 2 + wag, 5, 4, col); P(x0 - 8, top + 5 + wag, 3, 2, belly); P(x0 - 7, top + 2 + wag, 5, 1, colD); }
-  if (kind === 'lion') { P(x0 - 4, top + 2, 5, 1, col); P(x0 - 6, top + 1 - wag, 2, 2, col); P(x0 - 7, top - 2 - wag, 1, 4, col); P(x0 - 9, top - 4 - wag, 3, 3, a.mane); }
-  if (kind === 'boar') { P(x0 - 1, top + 2, 1, 2, colD); P(x0 - 2, top + 1 + wag, 1, 2, colD); }
-  if (bear) P(x0 - 1, top + 3, 2, 2, colD);
-  // ---- body: rounded at the corners, lit along the back, in shade under the belly ----
-  if (bear) {
-    // (A bear is too big to be a box with its corners off. Its rump is round and its belly hangs; its shoulders stand in
-    // a hump above its back, the highest of it; and its coat is shag all over, with a fringe of it under the belly. It
-    // is lit from above, so it is light along the top, dark below, and darker where the shoulder and the haunch stand out.)
-    const cM = shade(col, 1.1), cS = shade(col, 0.86);
-    P(x0 + 4, top, bw - 4, 1, cM); P(x0 + 2, top + 1, bw - 2, 1, cM); P(x0 + 1, top + 2, bw - 1, 1, cM); P(x0, top + 3, bw, bh - 8, col);
-    P(x0, top + bh - 5, bw, 2, cS); P(x0 + 1, top + bh - 3, bw - 1, 1, colD); P(x0 + 2, top + bh - 2, bw - 3, 1, colD); P(x0 + 4, top + bh - 1, bw - 7, 1, colDD);
-    P(x0 + bw - 19, top - 1, 18, 1, cM); P(x0 + bw - 15, top - 2, 13, 1, cM); P(x0 + bw - 12, top - 3, 9, 1, cM); P(x0 + bw - 10, top - 4, 5, 1, colL);      // the hump
-    P(x0 + 4, top, bw - 23, 1, colL); P(x0 + bw - 19, top - 1, 4, 1, colL); P(x0 + bw - 15, top - 2, 3, 1, colL); P(x0 + bw - 12, top - 3, 2, 1, colL);      // the light along the top of it, behind the hump
-    P(x0 + bw - 5, top - 3, 2, 1, colL); P(x0 + bw - 3, top - 2, 1, 1, colL); P(x0 + bw - 2, top - 1, 1, 1, colL);                                           // and before it
-    P(x0 + bw - 14, top + 2, 1, bh - 8, cS); P(x0 + bw - 13, top + bh - 6, 1, 1, cS); P(x0 + 9, top + 5, 1, bh - 10, cS); P(x0 + 8, top + bh - 5, 1, 1, colD);      // behind the shoulder, and before the haunch
-    for (let k = 4; k < bw - 4; k += 4) if (k !== 8) P(x0 + k, top + 4 + (k & 4 ? 1 : 0), 1, 2, colD);      // shag, in two ragged rows
-    for (let k = 6; k < bw - 6; k += 4) P(x0 + k, top + bh - 8 + (k & 4 ? 0 : 1), 1, 2, colD);
-    P(x0 + 11, top + bh - 2, bw - 23, 1, belly); P(x0 + 12, top + bh, 3, 1, colDD); P(x0 + 17, top + bh, 2, 1, colDD); P(x0 + 21, top + bh, 3, 1, colDD);      // and what hangs under it
+}
+// The tone of a dot of its body: light along its back, in shade under its belly, and with the markings of its kind.
+// i: how far along it from its rump; k, r: how far below the line of its back and how far above the line under it;
+// n: how deep it is there.
+function beastCoat(kind, i, k, r, n, bw) {
+  let c = 0, l = k === 0 || k < n * 0.22 ? 5 : r < n * 0.14 ? 2 : r < n * 0.38 ? 3 : 4;
+  if (kind === 'wolf') {                         // its dark back, ragged along its lower edge, and the pale under its chest
+    const cape = (i > 13 ? 2 : 1) + ((i * 7 + 3) % 4 === 0 ? 1 : 0);
+    if (i >= 3 && k <= cape) { c = 2; l = k === 0 ? 5 : 4; } else if (r === 0 && i >= 12) { c = 1; l = 3; }
+  } else if (kind === 'lion') { if (r <= 1 && i >= 6 && i < bw - 5) { c = 1; l = r === 0 ? 2 : 4; } }      // the pale under its belly
+  else if (kind === 'bear') { if (k > 1 && r > 0 && (i + 2 * Math.floor(k / 3)) % 4 === 0 && k % 3 !== 2) l = Math.max(2, l - 1); }      // its shag: short locks, row under row
+  else if (k > 1 && r > 0 && (k & 1) && (i + (k >> 1) * 3) % 5 < 2) l = Math.max(2, l - 1);      // a boar's bristles, lying back along it
+  return c * 8 + l;
+}
+// The ridge of bristles along a boar's back: over the dot at i along it, where its back is at row ty.
+function beastCrest(x0, i, ty, bw) { if (i < 4) return; const h = (i >= bw - 12 ? 2 : 1) + (i % 3 === 0 ? 1 : 0); for (let k = 1; k <= h; k++) bsPut(x0 + i, ty - k, 16 + (k === h ? 2 : 3)); }
+// What its own number has given a beast, as its portrait has it (beastBust, in art.js): a torn ear (beastTorn: the
+// dot of its head that is left out), an old scar across its eye, and a muzzle gone grey. The great one of its kind
+// has them all. (ax, ay: where the corner of its head is; lean: as bsMap has it.)
+function beastTorn(g, H) { return g.boss || faceSeed(g) % 4 < 2 ? H.torn : null; }
+function beastMarks(g, H, ax, ay, lean) {
+  const seed = faceSeed(g), at = (c, r) => [ax + c, ay + r + Math.round(lean * c)];
+  if (g.boss || seed % 5 === 0) for (let r = 0; r <= H.shut.length; r++) for (let c = 0; c < H.shut[0].length; c++) { const q = at(c, r); if (bsAt(q[0], q[1]) >> 3 === 1) bsTone(q[0], q[1], 1); }
+  if (g.boss || seed % 3 === 0) for (const k of [-1, 1]) { const q = at(H.eye[0] + k, H.eye[1] + k); if (bsAt(q[0], q[1])) bsPut(q[0], q[1], BT.scar); }
+}
+// A leg, from the joint it hangs from (jx, jy) to its foot (px, and gy the row its foot is on), as F builds it: a
+// hind leg by way of its hock, a foreleg by way of its wrist, which bends when the foot is off the ground (up); and
+// its foot. A near leg is painted after the body. It comes out of the flank where the shade under the belly begins,
+// in the tone the flank has there (ia: where along the body it hangs, whose top and bottom there are in _bsTop and
+// _bsBot); above that only its edge is seen on the body, a tone darker: bsCrease. Says where its foot begins.
+function bsLeg(F, hind, near, jx, jy, px, gy, up, ia) {
+  const L = F.legs[near ? 0 : 1], w2 = hind ? F.hind[2] : F.fore[1];      // (L: the tones of its upper part and that part's edge, of its lower part and its edge, and of its foot)
+  const yMin = near ? _bsBot[ia] - Math.ceil((_bsBot[ia] - _bsTop[ia] + 1) * 0.38) + 1 : undefined;
+  if (hind) {
+    const hk = clamp(F.hock, 1, Math.max(1, (gy - jy) * 0.55)), kx = px - F.back + (jx - px) * 0.25, ky = gy - hk;
+    bsLimb(jx, jy, F.hind[0], kx, ky, F.hind[1], L[0], L[1], 1, yMin); bsLimb(kx, ky, F.hind[1], px, gy, w2, L[2], L[3], -1);
+    if (near) bsCrease(jx, jy, F.hind[0], kx, ky, F.hind[1], 1, yMin - 1);
   } else {
-    // (At a man's measure a lion or a wolf is not a box either: its chest is deep and its belly is drawn up behind it
-    // (tuck), so the body is the depth of the loin all along and the chest hangs below that in front. A boar is deep
-    // all the way, and highest at the shoulder, where the ridge of bristles stands.)
-    const cut = Math.round(bw * 0.45), lb = bh - tuck;
-    P(x0 + 2, top, bw - 4, 1, colL); P(x0 + 1, top + 1, bw - 2, 1, col); P(x0, top + 2, bw, lb - 4, col);
-    P(x0, top + lb - 2, bw, 1, colD); P(x0 + 1, top + lb - 1, bw - 2, 1, colDD);
-    if (tuck) { P(x0 + cut - 3, top + lb - 2, 3, 2, col); P(x0 + cut - 3, top + lb, 3, 1, colDD); }
-    P(x0 + cut, top + lb - 2, bw - cut, tuck + 1, col); P(x0 + cut, top + bh - 2, bw - cut, 1, colD); P(x0 + cut + 1, top + bh - 1, bw - cut - 2, 1, colDD);
-    P(x0 + cut + 2, top + bh - 2, bw - cut - 7, 1, belly);
-    P(x0, top + 2, 1, 1, colD);                                       // the haunch
-    P(x0 + 1, top + 3, 6, lb - 6, shade(col, 0.9)); P(x0 + bw - 9, top + 2, 8, bh - 5, shade(col, 1.08));      // hip and shoulder
-    if (kind === 'boar') { P(x0 + bw - 14, top - 1, 13, 1, col); P(x0 + bw - 11, top - 2, 8, 1, colL); }      // the shoulder
+    const bend = up ? 1 : 0, mid = (F.fore[0] + F.fore[1]) / 2, wx = (jx + px) / 2 + bend, wy = Math.min((jy + gy) / 2 + 1, gy - 1);      // (its wrist is never lower than its foot, however far the shoulder has sunk)
+    bsLimb(jx, jy, F.fore[0], wx, wy, mid, L[0], L[1], -1, yMin); bsLimb(wx, wy, mid, px - bend * 0.5, gy, w2, L[2], L[3], -1);
+    if (near) bsCrease(jx, jy, F.fore[0], wx, wy, mid, -1, yMin - 1);
   }
-  if (kind === 'boar') { for (let k = 1; k < bw - 1; k += 2) { const up = k >= bw - 11 && k < bw - 3 ? 2 : k >= bw - 14 ? 1 : 0; P(x0 + k, top - 1 - up - (k % 4 === 1 ? 1 : 0), 1, 1 + (k % 4 === 1 ? 1 : 0), ink); } P(x0 + 4, top + 4, bw - 12, 1, colL); }      // a ridge of bristles
-  if (kind === 'wolf') { P(x0 + 2, top, bw - 5, 2, colD); P(x0 + bw - 7, top + 2, 4, 1, colD); }          // a dark saddle
-  if (kind === 'lion') P(x0 + 2, top + 1, bw - 10, 1, colL);
-  // ---- wounds ----
-  if (o.hurt) { const bl = '#a3261b', blD = '#7a1a12'; P(x0 + 6, top + 2, 3, 2, bl); P(x0 + 7, top + 4, 1, 2, blD); if (o.hurt >= 2) { P(x0 + bw - 9, top + 3, 2, 3, bl); P(x0 + 3, top + 4, 2, 1, bl); } if (o.hurt >= 3) { P(x0 + 9, top + 1, 4, 1, bl); P(x0 + bw - 5, top + bh - 3, 2, 3, blD); } }
-  // near legs go over the body (and the near forefoot, when it springs, is up and reaching: a lion's or a bear's with the claws out)
-  if (tuck) { P(x0 + 2, -lh - tuck - 1, lw + 3, tuck + 1, col); P(x0 + 2, -lh - tuck - 1, 1, tuck + 1, shade(col, 0.9)); }
-  leg(x0 + 3 + hind, sw, col, colD, claws); leg(x0 + bw - lw - 2 + (strike ? (claws ? 3 : 1) : 0), strike ? 1 : -sw, col, colD, claws, strike ? (claws ? 3 : 2) : 0);
-
-  // ---- head ----
+  const fx = Math.round(px - w2 / 2);
+  bsRun(fx, gy, F.paw, L[4]); if (F.tall > 1) bsRun(fx, gy - 1, F.paw - 1, L[4]);
+  return fx;
+}
+// A beast on its feet: standing, running, gathering itself to spring, springing, struck, and going down.
+function beastStands(o, kind, a) {
+  const F = BEAST_FORM[kind], H = BEAST_HEAD[kind], wolf = kind === 'wolf', lion = kind === 'lion', bear = kind === 'bear', boar = kind === 'boar';
+  const bw = a.bw, lh = a.lh, T = o.clock || 0, seed = faceSeed(o.g);
+  // It gathers itself and springs: back on its haunches, then its whole length forward with its forefeet off the
+  // ground, and settling back onto them. Struck, it flinches back; and when it is done for its legs go under it.
+  const gather = o.windup ? clamp((o.windP === undefined ? 1 : o.windP) / 0.3, 0.4, 1) : 0;
+  const strike = !o.windup && o.atkAnim > 0.45, after = !o.windup && !strike ? clamp((o.atkAnim || 0) / 0.45, 0, 1) : 0;
+  const fall = o.falling ? clamp(o.fallP === undefined ? 0.5 : o.fallP, 0, 1) : 0, sat = Math.round(gather * 3);
+  const lunge = (strike ? 5 : Math.round(after * 5)) - sat - (o.hit > 0.65 ? 2 : o.hit > 0.25 ? 1 : 0);
+  const step = o.moving ? ((Math.floor(o.walk * 2) % 8) + 8) % 8 / 8 : -1;      // where it is in its stride, in eighths; less than nothing while it stands
+  const breath = step < 0 && Math.sin(T * (o.hurt >= 2 ? 4.6 : 2.2)) > 0.6 ? 1 : 0;
+  const rear = F.rear ? Math.round(gather * F.rear) : 0;
+  const crouch = Math.round((rear ? 0 : gather * F.crouch) + fall * (lh - 2)), tilt = strike ? F.spring : rear ? rear : lion && gather ? -1 : 0;
+  const x0 = -(bw >> 1) + lunge, top = -(lh + a.bh) + crouch - (step >= 0 && step * 2 % 1 >= 0.5 ? 1 : 0);
+  const rise = i => Math.round(tilt * (i / (bw - 1) - 0.35));      // (how far its body is tipped up at that place along it: its chest comes up as it springs)
+  const roar = o.cheer > 0 && Math.sin(o.cheer * 5) > -0.2, open = o.atkAnim > 0.3 || (!!o.windup && !boar) || roar;      // (roar: it has won, and says so)
+  const blink = (!open && Math.sin(T * 1.1 + seed) > 0.975) || o.hit > 0.25;
+  // ---- legs: each from where it hangs to its foot; the far pair behind the body in shade, the near pair over it ----
+  // (where a foot is: how far before the place it rests, and how far off the ground. Running, the feet go in
+  // diagonal pairs; gathered, they stay where they were while the body sits back over them, and a bear's forefeet
+  // come up with its chest; springing, its hind feet are left behind it and its forefeet are up and reaching.)
+  const foot = (hind, near) => {
+    const rest = F.rest[hind ? 0 : 1] + (hind ? (near ? 0 : 3) : (near ? 0 : -2));
+    if (strike) return hind ? [rest - (near ? 4 : 2), 0] : F.reach ? [rest + (near ? 6 : 4), near ? F.reach : F.reach - 2] : [rest + 2, 0];
+    if (rear && !hind) return [rest + sat + (near ? 3 : 1), Math.max(0, rise(Math.round(F.sho[0])) - (near ? 0 : 1))];
+    if (step < 0) return [rest + sat, 0];
+    const u = (step + (hind === near ? 0.5 : 0)) % 1;
+    return u < 0.5 ? [F.rest[hind ? 0 : 1] + F.stride * (1 - 4 * u), 0] : [F.rest[hind ? 0 : 1] + F.stride * (4 * u - 3), Math.round(F.lift * Math.sin((u - 0.5) * 2 * Math.PI))];
+  };
+  const leg = (hind, near) => {
+    const at = hind ? F.hip : F.sho, off = foot(hind, near), jx = x0 + at[0], jy = top + (near ? at[1] : at[1] + 2) - rise(at[0]), px = jx + off[0], gy = -1 - off[1];
+    // its leg, and its foot: a paw or a hoof, and the claws of a lion or a bear
+    const fx = bsLeg(F, hind, near, jx, jy, px, gy, off[1] > 0, Math.round(at[0]));
+    if (near && !boar) { bsTone(fx, gy, -1); if (lion) bsTone(fx + F.paw - 2, gy, -1); }
+    if (near && (bear || (lion && strike && !hind))) for (let k = 0; k < 2; k++) bsPut(fx + F.paw + k, gy, BT.bone | BT_BARE);
+  };
+  leg(true, false); leg(false, false);
+  // ---- tail ----
+  const wag = Math.sin(T * (o.moving ? 9 : 3) + seed) > 0 ? 1 : 0, ry = top + Math.round(bsLine(F.top, 0)) - rise(0), out = step >= 0 || strike || crouch > 0;
+  if (wolf) {
+    if (out) { bsLimb(x0 + 1, ry + 1.5, 3, x0 - 5, ry + 2.5 + wag, 4, 4, 2); bsLimb(x0 - 5, ry + 2.5 + wag, 4, x0 - 9, ry + 3.5 + wag, 2, 4, 2); bsPut(x0 - 9, ry + 3 + wag, 18); bsPut(x0 - 10, ry + 3 + wag, 18); }
+    else { bsLimb(x0 + 1, ry + 1, 3, x0 - 2.5 - wag, ry + 6, 5, 4, 2, -1); bsLimb(x0 - 2.5 - wag, ry + 6, 5, x0 - 3.5 - wag, ry + 11.5, 1.6, 4, 2, -1); bsPut(x0 - 4 - wag, ry + 11, 18); bsPut(x0 - 4 - wag, ry + 12, 18); }
+  } else if (lion) {
+    if (out) { bsLimb(x0 + 1, ry + 1, 2, x0 - 5, ry, 1.6, 4, 0); bsLimb(x0 - 5, ry, 1.6, x0 - 8, ry - 4 - wag, 1.4, 4, 0, -1); bsBall(x0 - 8.5, ry - 5.5 - wag, 1.6, 1.6, 2); }
+    else { bsLimb(x0 + 1, ry + 1, 2, x0 - 4, ry + 5, 1.6, 4, 0, -1); bsLimb(x0 - 4, ry + 5, 1.6, x0 - 6, ry + 10, 1.4, 4, 0, -1); bsLimb(x0 - 6, ry + 10, 1.4, x0 - 9 - wag, ry + 11 - wag, 1.4, 4, 0); bsBall(x0 - 10 - wag, ry + 11 - wag, 1.6, 1.6, 2); }
+  } else if (boar) { bsLimb(x0, ry + 2, 1.2, x0 - 3, ry + (out ? 0 : 3) + wag, 1.2, 3, 0); bsPut(x0 - 4, ry + (out ? 0 : 3) + wag, 18); }
+  else { bsRun(x0 - 1, ry + 2, 2, 3); bsRun(x0 - 1, ry + 3, 2, 2); }
+  // ---- body: every column of it between the line of its back and the line under it, lit along the back and in
+  // shade under the belly, with the markings of its kind ----
+  for (let i = 0; i < bw; i++) {
+    const up = rise(i), ty = top + Math.round(bsLine(F.top, i)) - up, by = top + Math.round(bsLine(F.bot, i)) - up - 1, n = by - ty + 1;
+    _bsTop[i] = ty; _bsBot[i] = by;
+    for (let y = ty; y <= by; y++) bsPut(x0 + i, y, beastCoat(kind, i, y - ty, by - y, n, bw));
+    if (bear && i > 6 && i < bw - 6 && i % 4 === 1) bsPut(x0 + i, by + 1, 2);      // what hangs under it
+    if (boar) beastCrest(x0, i, ty, bw);
+  }
+  // ---- wounds: on its flank and along its back, where neither a haunch nor a mane is over them ----
+  if (o.hurt) {
+    const W = (i, k, w, h, t) => { for (let q = 0; q < w; q++) for (let p = 0; p < h; p++) bsPut(x0 + i + q, _bsTop[i] + k + p, t); }, m = Math.round(bw * 0.42);
+    W(m, 2, 3, 2, BT.blood); W(m + 1, 4, 1, 2, BT.gore);
+    if (o.hurt >= 2) { W(m + 5, 1, 2, 3, BT.blood); W(2, 1, 2, 2, BT.blood); }
+    if (o.hurt >= 3) { W(m - 4, 1, 4, 1, BT.blood); W(m + 4, 4, 2, 2, BT.gore); }
+  }
+  leg(true, true); leg(false, true);
+  if (lion) { bsGlow(x0 + 5.5, top + 4.5 - rise(5), 3.5, 2.4); bsGlow(x0 + 22, top + 4 - rise(22), 3, 2.6); }
+  // ---- neck and head ----
   // (a boar puts its head down to charge and throws it up as it strikes; the others go for him with the head up)
-  const toss = kind === 'boar' ? (o.windup ? 2 : strike ? -2 : 0) : strike ? -1 : 0;
-  const hx = x0 + bw - 2, hy = top + a.hy + (o.moving ? 0 : bob) + crouch + toss, hw = a.hw, hh = a.hh;
-  const open = o.atkAnim > 0.3 || o.windup;
-  if (kind === 'lion') {                         // the mane first: a ruff all round the face
-    const m = a.mane, mL = shade(m, 1.25), mD = shade(m, 0.75);
-    P(hx - 5, hy - 2, hw + 4, hh + 5, m); P(hx - 4, hy - 4, hw + 1, 2, m); P(hx - 6, hy, 2, hh + 1, mD); P(hx - 4, hy + hh + 3, hw, 1, mD);
-    P(hx - 3, hy - 4, hw - 2, 1, mL); P(hx - 4, hy - 2, 1, 3, mL); for (let k = 0; k < 6; k++) P(hx - 4 + k * 2, hy + 2 + (k % 2) * 3, 1, 4, mD);
+  // (o.low: so far its head is let down besides, out in the country: a wolf with its nose to the ground, a bear drinking)
+  const toss = (boar ? (o.windup ? 2 : strike ? -2 : 0) : strike ? -1 : lion && gather ? 1 : 0) - (roar ? (wolf ? 2 : 1) : 0), hang = (o.hurt >= 2 ? 1 : 0) + (o.dazed ? 1 : 0) + Math.round(fall * 3) + (o.low || 0);
+  // (its head comes no lower than the sand, however far it has sunk)
+  const hx = x0 + bw - 2, hy = Math.min(top + a.hy + breath + toss + hang - rise(bw - 1), -H.deep), ax = hx + H.at[0], ay = hy + H.at[1], fy = top - rise(bw - 1);
+  if (wolf) { bsLimb(x0 + bw - 5, fy + 4, 9, hx + 3, hy + 4.5, 8, 4, 11); bsLimb(x0 + bw - 5, fy + 0.5, 2, hx + 2, hy + 1, 2, 21, 0); for (let k = 0; k < 3; k++) bsPut(hx + k, hy + 8 + (k & 1), 11); }
+  else if (lion) {                               // the mane: one mass from the top of its head down its neck to its chest, the face before it
+    bsFlat(hx - 0.5, hy + 4.5, 6.5, 7.5, 20); bsFlat(hx + 2, hy + 10, 5, 4.5, 20); bsFlat(hx - 4, hy + 5, 4, 5, 20);
+    bsHang(hx - 9, hx + 8, 2);
   }
-  if (kind === 'wolf') P(hx - 2, hy + 1, 4, hh, shade(col, 0.92));          // the ruff of the neck
-  if (bear) {                                   // a long head carried low, under the hump: the brow falls away to the muzzle, and the neck is as thick as the head
-    P(hx + 1, hy, hw - 4, 1, colL); P(hx, hy + 1, hw - 1, 1, col); P(hx + hw - 3, hy + 1, 2, 1, colL); P(hx, hy + 2, hw, hh - 2, col); P(hx, hy + hh - 2, hw, 2, colD);
-    P(hx, hy + 2, 1, hh - 4, shade(col, 0.86));
-  } else { P(hx + 1, hy, hw - 1, 1, colL); P(hx, hy + 1, hw, hh - 1, col); P(hx, hy + hh - 2, hw, 2, colD); }
-  // ears
-  if (kind === 'wolf') { P(hx + 1, hy - 3, 3, 3, col); P(hx + 1, hy - 5, 2, 2, col); P(hx + 1, hy - 6, 1, 1, colD); P(hx + 2, hy - 3, 1, 3, '#6a4a52'); P(hx + 5, hy - 3, 2, 3, colD); P(hx + 5, hy - 4, 1, 1, colD); }
-  else if (kind === 'boar') { P(hx + 1, hy - 3, 3, 4, colD); P(hx + 2, hy - 2, 1, 2, '#8a6a5a'); }
-  else if (bear) { P(hx + 1, hy - 2, 3, 2, colD); P(hx + 2, hy - 3, 1, 1, colD); P(hx + 2, hy - 1, 1, 1, colDD); P(hx + 5, hy - 2, 2, 2, colD); }      // round, and small for the head
-  else { P(hx + 2, hy - 2, 3, 2, col); P(hx + 3, hy - 1, 1, 1, '#8a5a3a'); }
-  // muzzle
-  const mz = hy + hh - 4;
-  if (kind === 'wolf') { P(hx + hw - 1, mz, 5, 3, col); P(hx + hw - 1, mz + 2, 5, 1, belly); P(hx + hw - 1, mz, 5, 1, colL); P(hx + hw + 3, mz, 1, 1, ink); P(hx + 1, hy + hh - 2, hw - 2, 1, belly); }
-  else if (kind === 'boar') { P(hx + hw - 1, mz - 2, 4, 6, col); P(hx + hw - 1, mz - 2, 4, 1, colL); P(hx + hw + 2, mz - 2, 1, 6, '#8a6a5a'); P(hx + hw + 2, mz - 1, 1, 1, ink); P(hx + hw + 2, mz + 2, 1, 1, ink); }
-  else if (kind === 'lion') { P(hx + hw - 3, mz - 2, 5, 5, belly); P(hx + hw - 3, mz - 2, 5, 1, colL); P(hx + hw, mz - 2, 2, 2, '#5a3a2a'); P(hx + hw - 4, mz + 3, 5, 1, '#f4ead4'); }
-  else { P(hx + hw - 2, mz - 1, 6, 4, '#a8845c'); P(hx + hw - 2, mz - 1, 6, 1, '#c09a6e'); P(hx + hw - 2, mz + 2, 6, 1, '#8a6a48'); P(hx + hw + 2, mz - 1, 2, 2, ink); }
-  // the eye: it narrows when it strikes, and now and then it blinks (a bear's is small, and set low in its face)
-  const blink = !open && Math.sin(T * 1.1 + seed) > 0.975, wolf = kind === 'wolf', ex = hx + hw - (wolf ? 3 : bear ? 4 : 5), ey = hy + (wolf ? 2 : 3);
-  if (!blink) { P(ex, ey, open || !(wolf || bear) ? 2 : 1, 1, eye); if (!bear) P(ex - 1, ey - 1, wolf ? 3 : 4, 1, colD); } else P(ex - 1, ey, 3, 1, colD);
-  if (kind === 'boar') { P(hx + hw - 1, hy + hh - 2, 2, 2, '#f2ecd8'); P(hx + hw + 1, hy + hh - 4, 1, 3, '#f2ecd8'); P(hx + hw + 2, hy + hh - 6, 1, 2, '#ffffff'); }       // tusks, curving up
-  // the mouth: open to bite, with the teeth showing
-  if (open) {
-    const jx = hx + hw - (bear ? 2 : 1), jw = kind === 'wolf' ? 5 : bear ? 6 : 4;
-    P(jx, hy + hh - 1, jw, 2, '#7a1a12'); P(jx, hy + hh + 1, jw - 1, 1, colD);
-    P(jx + 1, hy + hh - 1, 1, 1, '#ffffff'); P(jx + 3, hy + hh - 1, 1, 1, '#ffffff'); P(jx + 2, hy + hh, 1, 1, '#ffffff');
-    if (kind === 'lion' || bear) P(jx + jw - 1, hy + hh - 1, 1, 2, '#ffffff');
+  else if (bear) bsLimb(x0 + bw - 6, fy + 5.5, 13, hx + 3, hy + 6, 11, 4, 2);
+  else bsLimb(x0 + bw - 5, fy + 6, 11, hx + 2, hy + 5.5, 10, 4, 2);
+  bsMap(open ? H.shut.slice(0, H.from) : H.shut, ax, ay, 0, undefined, 0, beastTorn(o.g, H)); if (open) bsMap(H.open, ax, ay + H.from);
+  beastMarks(o.g, H, ax, ay, 0);
+  if (blink) { bsPut(ax + H.eye[0], ay + H.eye[1], bear ? 3 : 2); if (!bear) bsPut(ax + H.eye[0] - 1, ay + H.eye[1], 2); }
+}
+// A beast that is down: on its side on the sand, its back to the far side and its legs out toward whoever looks,
+// its head let down before it with its nose on the ground, its eye shut and its tongue out.
+function beastLies(o, kind, a) {
+  const F = BEAST_FORM[kind], H = BEAST_HEAD[kind], wolf = kind === 'wolf', lion = kind === 'lion', bear = kind === 'bear', boar = kind === 'boar', bw = a.bw, x0 = -(bw >> 1), L = F.legs[0];
+  // its tail, out on the sand behind it
+  if (wolf) { bsLimb(x0 + 1, -3, 3, x0 - 5, -2, 4, 4, 2); bsLimb(x0 - 5, -2, 4, x0 - 9, -1.5, 2, 4, 2); bsPut(x0 - 10, -2, 18); }
+  else if (lion) { bsLimb(x0 + 1, -3, 2, x0 - 6, -1.5, 1.5, 4, 0); bsLimb(x0 - 6, -1.5, 1.5, x0 - 10, -1, 1.5, 4, 0); bsFlat(x0 - 11.5, -1.5, 1.6, 1.4, 20); }
+  else if (boar) { bsLimb(x0, -4, 1.2, x0 - 3, -2, 1.2, 3, 0); bsPut(x0 - 4, -2, 18); }
+  // its body, a mound from the line of its back down to the sand
+  for (let i = 0; i < bw; i++) {
+    const ty = Math.round(bsLine(F.low, i));
+    for (let y = ty; y <= -1; y++) bsPut(x0 + i, y, beastCoat(kind, i, y - ty, -1 - y, -ty, bw));
+    if (boar) beastCrest(x0, i, ty, bw);
   }
-  // (what it struck with, seen in the air in front of it, is drawn over the fight: 'maul', in drawVfx; and a net over it by drawSprite: sprNet)
+  // its head: the back of it as high as the neck it comes from, and leaning down to its nose
+  const lean = H.lean, hx = x0 + bw - 2, ax = hx + H.at[0] + 1, ay = Math.round(bsLine(F.low, bw - 1)) - 1 - (H.shut.length - H.rows);
+  if (lion) { bsFlat(hx, ay + 5, 6.5, 6, 20); bsFlat(hx - 4, ay + 5, 4, 4.5, 20); bsHang(hx - 9, hx + 8, 2); }
+  else if (bear) bsLimb(x0 + bw - 6, -6, 11, hx + 3, ay + 8, 10, 4, 2);
+  else bsLimb(x0 + bw - 5, -4, wolf ? 6 : 8, hx + 2, ay + (wolf ? 8 : 7), wolf ? 6 : 8, 4, wolf ? 11 : 2);
+  bsMap(H.shut, ax, ay, lean, 2, H.ears, beastTorn(o.g, H)); beastMarks(o.g, H, ax, ay, lean);
+  if (H.ears) { bsPut(ax + 1, ay + H.ears, 3); bsPut(ax, ay + H.ears + 1, 3); bsPut(ax - 1, ay + H.ears + 1, 2); }      // (its ears, laid back)
+  const ey = ay + H.eye[1] + Math.round(lean * H.eye[0]);
+  bsPut(ax + H.eye[0], ey, BT.ink); if (!bear) bsPut(ax + H.eye[0] - 1, ey, BT.ink);
+  bsPut(ax + H.lick[0], ay + H.lick[1] + Math.round(lean * H.lick[0]), BT.tongue); bsPut(ax + H.lick[0] + 1, ay + H.lick[1] + Math.round(lean * H.lick[0]) + 1, BT.tongue);
+  // its legs, out before it on the sand: the pair it lies on, and over them the pair that is uppermost
+  for (const up of [0, 1]) for (const hind of [1, 0]) {
+    const at = hind ? F.hip : F.sho, w = hind ? F.hind : F.fore, w2 = w[w.length - 1], t = up ? L[0] : L[1], te = up ? L[1] : Math.max(1, L[1] - 1), lt = up ? L[2] : L[3];
+    const rx = x0 + at[0] + (hind ? 1 : -2) + up * 2.5, ry = -3 - up, far = F.lies, ex = rx + far, ey2 = 2 - up;
+    if (hind) { bsLimb(rx, ry, w[0] * 0.55, rx + far * 0.55, ey2 - 2, w[1], t, te, -1); bsLimb(rx + far * 0.55, ey2 - 2, w[1], ex, ey2, w2, lt, te, -1); }
+    else bsLimb(rx, ry, w[0], ex, ey2, w2, t, te, -1);
+    bsRun(Math.round(ex - w2 / 2), ey2, F.paw, boar ? BT.hoof : L[4]); if (F.tall > 1) bsRun(Math.round(ex - w2 / 2), ey2 - 1, F.paw - 1, L[4]);
+  }
 }
 
-// The arena sprite on a portrait canvas. Beasts still use this; fighters get a close-up (art.js).
-function drawSpritePortrait(canvas, g, team, col, colD) {
-  const ctx = canvas.getContext('2d');
-  const full = canvas.width >= 100;
-  const low = !full && g.beast;                 // a beast stands low: in a small frame it is shown whole, not cropped as a man is to his head
-  // (Whole, and in the middle: it is set by its own length, tail and all, and one whose body is too long for the frame
-  // at the usual size is drawn smaller. Before, every beast stood too far to the right in a small frame, and its head
-  // was cut off by the edge. If even then it is a little too long, as a bear is, or a lion with its tail, it is the
-  // end of its tail or its rump that is cut short and not its head.)
-  const box = g.beast ? beastBox(g) : null, body = box ? box.aft + box.fore : 0, len = box ? box.rear + box.fore : 0;
-  const s = box ? Math.max(1, Math.min(full ? 3 : Math.round(canvas.width / 30), Math.round(canvas.width / (body + 6)))) : full ? 3 : Math.max(2, Math.round(canvas.width / 18));
-  const w = canvas.width / s, h = canvas.height / s;
-  ctx.setTransform(s, 0, 0, s, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#54433a'; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#483930';
-  for (let y = 4, r = 0; y < h; y += 6, r++) { ctx.fillRect(0, y, w, 1); for (let x = r % 2 ? 4 : 10; x < w; x += 12) ctx.fillRect(x, y - 5, 1, 5); }
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, w, 2);
-  if (full) { ctx.fillStyle = '#c9a763'; ctx.fillRect(0, h - 5, w, 5); ctx.fillStyle = '#a88a52'; ctx.fillRect(0, h - 5, w, 1); }
-  drawSprite(ctx, {
-    x: box ? Math.round(Math.min((w - len) / 2, w - 1 - len)) + box.rear : Math.round(w / 2) - (full ? 4 : 2), y: low ? Math.round(h * 0.74) : full ? Math.round(h) - 3 : Math.round(h) + 20, facing: 1, g, team: team || 0, col, colD,
-    moving: false, walk: 0, clock: 0, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0,
-  });
+// A man's likeness for the close-ups of a fight (the card before it, the cut-in of an ability, the reckoning after it,
+// the small frames of the plates and of the card beside a man): the bust the rest of the game knows him by (drawBust,
+// in art.js), where it was the small figure of the sand drawn many times its size, a block to the dot. He is painted
+// alone, without the wall of his portrait, in his side's colours and bare-headed once his helmet has been struck from
+// his head, on a sheet of 48 dots by 56 that is kept for him; with it go the same shape in white, for the instant of
+// a blow, and in black, for the shade he casts on the ground of a card. A beast's is its own head, painted the same
+// way. Nothing where there are no portraits (the rules run without art.js, and without a page) or for a man who has
+// no face of his own: those are shown as the figure of the sand, as all were. (close: another man stands close at
+// his right, as in a band on the card before a fight. Of two weapons he then has the one at his left, the other would
+// be across that man's face. snarl: a beast with its mouth open and its teeth showing, as it is when it strikes.)
+const CLOSE_UPS = new WeakMap();
+function closeUp(B, f, close, snarl) {
+  const g = f.g, wild = !!g.beast;
+  if (!wild && !g.look || typeof drawBust === 'undefined' || typeof document === 'undefined') return null;
+  const key = (f.noHelm ? 'bare ' : '') + (close && !wild ? 'close ' : '') + (snarl && wild ? 'snarl ' : '') + B.col[f.team];
+  let kept = CLOSE_UPS.get(f);
+  if (!kept) CLOSE_UPS.set(f, kept = {});
+  if (!kept[key]) {
+    const sheet = () => Object.assign(document.createElement('canvas'), { width: 48, height: 56 });
+    const b = kept[key] = { cv: sheet(), lit: sheet(), dark: sheet() };
+    drawBust(b.cv.getContext('2d'), g, B.col[f.team], B.colD[f.team], null, { alone: true, bare: !!f.noHelm, left: !!close, snarl: !!snarl });
+    for (const [c, ink] of [[b.lit, '#ffffff'], [b.dark, '#000000']]) { const x = c.getContext('2d'); x.drawImage(b.cv, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = ink; x.fillRect(0, 0, 48, 56); }
+  }
+  return kept[key];
+}
+// The size a dot of a likeness really gets on the interface's picture where d of its units is asked for: a whole
+// number of the canvas's pixels, so that every dot of the face comes out as wide as the next.
+function bustDot(ctx, d) { const u = ctx.canvas.width / 320; return Math.max(1, Math.round(d * u)) / u; }
+// Lays a likeness on the interface's picture, its top left dot at x, y (moved to a pixel of the canvas), d of the
+// interface's units to the dot. o.win: the part of it that is laid, in its dots (as faceWindow gives it), where that
+// is not all of it; o.as: 'lit' or 'dark', the shape of him in white or in black in place of him; o.a: how much of it shows.
+function layBust(ctx, bust, x, y, d, o) {
+  const u = ctx.canvas.width / 320, s = bustDot(ctx, d), w = o && o.win || { x: 0, y: 0, w: 48, h: 56 }, a = ctx.globalAlpha;
+  if (o && o.a !== undefined) ctx.globalAlpha = a * o.a;
+  ctx.drawImage(bust[o && o.as || 'cv'], w.x, w.y, w.w, w.h, Math.round(x * u) / u, Math.round(y * u) / u, w.w * s, w.h * s);
+  ctx.globalAlpha = a;
 }
 
 // A small picture from the interface's icon maps (art.js), drawn on the fight's own canvas.
@@ -2652,10 +2969,24 @@ function drawIntro(ctx, B, T) {
       const y = top + 3 + (i * 29) % (bot - top - 6), x = ((i * 67 + T * dir * 90) % 240 + 240) % 240 + (t ? 150 : -40);
       ctx.fillStyle = `rgba(255,255,255,${(0.06 + (i % 3) * 0.04).toFixed(2)})`; ctx.fillRect(x + off, y, 30 + (i % 4) * 12, 1);
     }
-    // its men, large: one alone stands tall, a band stands in a rank (and a side of beasts by the beasts' own lengths: introRank)
-    const first = fs.slice(0, 4), n = first.length, rank = introRank(first), show = rank ? rank.show : first;
+    // its men, large. Men are shown by their likenesses (closeUp): one alone from the breast up, as tall as the card;
+    // a band shoulder behind shoulder with every head clear of the next, the first of them nearest the middle, and
+    // whoever is further left before whoever is further right, since the weapon each holds is at his left. Beasts
+    // are shown the same way, by their heads, and bare their teeth as the two halves meet. Where there are no likenesses (a fight painted without the portraits)
+    // a side is the figures of the sand as every side once was: one alone stands tall, a band stands in a rank (and
+    // a side of beasts by the beasts' own lengths: introRank).
+    const first = fs.slice(0, 4), n = first.length, busts = first.map((f, i) => closeUp(B, f, t ? i < n - 1 : i > 0, clash >= 0 && clash < 0.6)), faces = n > 0 && busts.every(Boolean);
+    const rank = faces ? null : introRank(first), show = rank ? rank.show : first;
+    // (a beast's head is half as wide again as a man's: three with a beast among them stand as four do, smaller, so that each face is seen past the one before it)
+    const small = n > 3 || n === 3 && first.some(f => f.g.beast);
+    if (faces) for (let j = 0; j < n; j++) {
+      const i = t ? n - 1 - j : j, k = n - 1 - i, d = n === 1 ? 1.25 : small ? 0.75 : 1, step = [0, 0, 30, 20, 16][n];
+      const x = (t ? 318 - 48 * d - k * step : 2 + k * step) + off, y = n === 1 ? top + 1 : bot - 56 * d;
+      layBust(ctx, busts[i], x + 1.5, y + 1, d, { as: 'dark', a: 0.3 });
+      layBust(ctx, busts[i], x, y, d, clash >= 0 && clash < 0.08 ? { as: 'lit' } : null);
+    }
     const zoom = rank ? rank.z : n === 1 ? 2.3 : n === 2 ? 1.8 : 1.45, x0 = (t ? 320 - (n === 1 ? 34 : 26) : (n === 1 ? 34 : 26)) + off, gap = n === 1 ? 0 : Math.min(18, 36 / (n - 1));
-    show.forEach((f, i) => {
+    if (!faces) show.forEach((f, i) => {
       const k = n - 1 - i, x = rank ? (t ? 318 : 2) + off + dir * (rank.out + rank.at[i]) * zoom : x0 + dir * k * gap, bob = Math.round(Math.sin(T * 3 + i * 1.7) * 0.6);
       ctx.save(); ctx.translate(Math.round(x), bot + (f.g.beast ? (n === 1 ? 2 : 0) : n === 1 ? 34 : 14) + (f.g.beast ? 0 : bob) + (k % 2 ? -3 : 0)); ctx.scale(zoom, zoom);
       drawSprite(ctx, { x: 0, y: 0, facing: dir, g: f.g, team: f.team, col, colD, moving: false, walk: 0, clock: T + i, atkAnim: 0, flash: clash >= 0 && clash < 0.08 ? 1 : 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: f.noHelm, cheer: n === 1 && clash > 0.5 && clash < 1.5 && !f.g.beast ? T : 0 });
@@ -2794,14 +3125,17 @@ function drawOutro(ctx, B, T) {
     const cw = 232, ch = 50, cx = 160 - cw / 2, cy = 112 + (1 - ca) * 74, col = B.col[wt], colD = B.colD[wt], k = cl((o - B.cardAt - 0.3) / 0.7);
     ctx.fillStyle = 'rgba(12,7,4,.93)'; ctx.fillRect(cx, cy, cw, ch);
     ctx.fillStyle = '#e0aa3e'; ctx.fillRect(cx, cy - 1, cw, 1); ctx.fillRect(cx, cy + ch, cw, 1);
-    // him, large, in his side's colour
+    // him, large, on his side's colour: his likeness from the breast up
     ctx.save(); ctx.beginPath(); ctx.rect(cx, cy, 54, ch); ctx.clip();
     ctx.fillStyle = colD; ctx.fillRect(cx, cy, 54, ch);
     const g3 = ctx.createLinearGradient(0, cy, 0, cy + ch); g3.addColorStop(0, 'rgba(255,255,255,.18)'); g3.addColorStop(0.5, col); g3.addColorStop(1, 'rgba(0,0,0,.4)'); ctx.globalAlpha = 0.85; ctx.fillStyle = g3; ctx.fillRect(cx, cy, 54, ch); ctx.globalAlpha = 1;
-    // (a beast too long for the frame at a beast's usual size, a bear, is drawn as large as the frame will hold and in the middle of it)
-    const hbox = h.g.beast ? beastBox(h.g) : null, hz = hbox ? Math.min(1.3, 50 / (hbox.aft + hbox.fore)) : 1.9;
-    ctx.translate(cx + 27 + (hz < 1.3 ? (wt ? -1 : 1) * (hbox.aft - hbox.fore) / 2 * hz : 0), cy + ch + (h.g.beast ? -3 : 16)); ctx.scale(hz, hz);
-    drawSprite(ctx, { x: 0, y: 0, facing: wt ? -1 : 1, g: h.g, team: h.team, col, colD, moving: false, walk: 0, clock: T, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: h.noHelm, cheer: !h.g.beast && !out(h) ? T : 0 });
+    // (where there are no likenesses he is the figure of the sand: a beast too long for the frame at a beast's usual size, a bear, is drawn as large as the frame will hold and in the middle of it)
+    const hb = closeUp(B, h), hbox = h.g.beast ? beastBox(h.g) : null, hz = hbox ? Math.min(1.3, 50 / (hbox.aft + hbox.fore)) : 1.9;
+    if (hb) { layBust(ctx, hb, cx + 4.5, cy + 1, 1, { as: 'dark', a: 0.3 }); layBust(ctx, hb, cx + 3, cy, 1); }
+    else {
+      ctx.translate(cx + 27 + (hz < 1.3 ? (wt ? -1 : 1) * (hbox.aft - hbox.fore) / 2 * hz : 0), cy + ch + (h.g.beast ? -3 : 16)); ctx.scale(hz, hz);
+      drawSprite(ctx, { x: 0, y: 0, facing: wt ? -1 : 1, g: h.g, team: h.team, col, colD, moving: false, walk: 0, clock: T, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: h.noHelm, cheer: !h.g.beast && !out(h) ? T : 0 });
+    }
     ctx.restore();
     ctx.fillStyle = '#e0aa3e'; ctx.fillRect(cx + 54, cy, 0.7, ch);
     const tx = cx + 62; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -3022,10 +3356,13 @@ function drawInspect(ctx, B, who, T) {
   // his likeness, in a small frame
   ctx.save(); ctx.beginPath(); ctx.rect(cx + 4, cy + 3, 18, 21); ctx.clip();
   ctx.fillStyle = colD; ctx.fillRect(cx + 4, cy + 3, 18, 21); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(cx + 4, cy + 3, 18, 8);
-  // (a beast too long for the frame, a bear, is shown from its head back as far as there is room: its head and its shoulders, as a man is)
-  const ibox = g.beast ? beastBox(g) : null, ilong = !!ibox && (ibox.aft + ibox.fore) * 0.55 > 18;
-  ctx.translate(cx + 13 + (ilong ? (who.team ? -1 : 1) * (8 - ibox.fore * 0.55) : 0), cy + (g.beast ? 22 : 37)); ctx.scale(g.beast ? 0.55 : 0.85, g.beast ? 0.55 : 0.85);
-  drawSprite(ctx, { x: 0, y: 0, facing: who.team ? -1 : 1, g, team: who.team, col, colD, moving: false, walk: 0, clock: T, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: who.noHelm });
+  // (where there are no likenesses: a beast too long for the frame, a bear, is shown from its head back as far as there is room: its head and its shoulders, as a man is)
+  const ib = closeUp(B, who), ibox = g.beast ? beastBox(g) : null, ilong = !!ibox && (ibox.aft + ibox.fore) * 0.55 > 18;
+  if (ib) layBust(ctx, ib, cx + 4, cy + 3, 0.75, { win: faceWindow(24, 28, g) });      // (his face and his hair, as a list shows him)
+  else {
+    ctx.translate(cx + 13 + (ilong ? (who.team ? -1 : 1) * (8 - ibox.fore * 0.55) : 0), cy + (g.beast ? 22 : 37)); ctx.scale(g.beast ? 0.55 : 0.85, g.beast ? 0.55 : 0.85);
+    drawSprite(ctx, { x: 0, y: 0, facing: who.team ? -1 : 1, g, team: who.team, col, colD, moving: false, walk: 0, clock: T, atkAnim: 0, flash: 0, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: who.noHelm });
+  }
   ctx.restore();
   ctx.strokeStyle = '#e0aa3e'; ctx.lineWidth = 0.5; ctx.strokeRect(cx + 4, cy + 3, 18, 21);
   // name, what he is, health and charge
@@ -3071,8 +3408,8 @@ function drawInspect(ctx, B, who, T) {
     rule(); ctx.font = '3.5px Consolas, monospace'; ctx.fillStyle = '#a8947a'; ctx.textAlign = 'left'; ctx.fillText('ABILITIES', cx + 5, y + 5); y += 7;
     who.abl.forEach((ab, i) => {
       const n = who.used[ab.name] || 0, sy = y + i * 6;
-      if (ab.skill) drawIcon(ctx, ab.skill, cx + 5, sy - 0.4, 0.45);
-      ctx.textAlign = 'left'; ctx.font = 'bold 4px Consolas, monospace'; ctx.fillStyle = who.lastCast === ab.id ? '#ffd24a' : '#f2e6cc'; ctx.fillText(ab.name.toUpperCase(), cx + 11, sy + 3.2);
+      if (ab.skill) drawIcon(ctx, ab.skill, cx + 5, sy - 0.4, 0.45);      // (a beast's move is of no skill and has no mark before it: its name begins at the edge)
+      ctx.textAlign = 'left'; ctx.font = 'bold 4px Consolas, monospace'; ctx.fillStyle = who.lastCast === ab.id ? '#ffd24a' : '#f2e6cc'; ctx.fillText(ab.name.toUpperCase(), cx + (ab.skill ? 11 : 5), sy + 3.2);
       if (n) { ctx.textAlign = 'right'; ctx.fillStyle = '#c9b9a0'; ctx.fillText(`USED ${n}`, cx + w - 4, sy + 3.2); }
     });
     y += arows * 6;
@@ -3121,11 +3458,17 @@ function drawCutIn(ctx, B, T) {
     ctx.fillStyle = B.colD[tg.team]; ctx.fillRect(px0, py0, pw, ph);
     const g2 = ctx.createLinearGradient(0, py0, 0, py0 + ph); g2.addColorStop(0, 'rgba(255,255,255,.14)'); g2.addColorStop(1, 'rgba(0,0,0,.4)'); ctx.fillStyle = g2; ctx.fillRect(px0, py0, pw, ph);
     ctx.beginPath(); ctx.rect(px0, py0, pw, ph); ctx.clip();
-    // (a beast longer than the panel is moved along until its head is clear of the panel's edge)
-    const tfore = tg.g.beast ? Math.max(0, Math.round(beastBox(tg.g).fore * 1.45 - (pw / 2 - 3))) : 0;
-    ctx.save(); ctx.translate(Math.round(px0 + pw / 2 + dir * (jolt * 5 + tfore)), py0 + ph + 8); ctx.scale(1.45, 1.45);
-    drawSprite(ctx, fig(tg.g, tg.team, -dir, { flash: hit >= 0 && hit < 0.12 ? 1 : 0, recoil: jolt, noHelm: tg.noHelm }));
-    ctx.restore();
+    // (where there are no likenesses: a beast longer than the panel is moved along until its head is clear of the panel's edge)
+    const tfore = tg.g.beast ? Math.max(0, Math.round(beastBox(tg.g).fore * 1.45 - (pw / 2 - 3))) : 0, tb = closeUp(B, tg);
+    if (tb) {                                   // (the head and shoulders of his likeness, knocked back as it lands and white for the instant of it)
+      const bx = px0 + pw / 2 - 24 + dir * jolt * 5, win = { x: 0, y: 6, w: 48, h: 40 };
+      layBust(ctx, tb, bx + 1.5, py0 + 1, 1, { win, as: 'dark', a: 0.3 });
+      layBust(ctx, tb, bx, py0, 1, { win, as: hit >= 0 && hit < 0.12 ? 'lit' : 'cv' });
+    } else {
+      ctx.save(); ctx.translate(Math.round(px0 + pw / 2 + dir * (jolt * 5 + tfore)), py0 + ph + 8); ctx.scale(1.45, 1.45);
+      drawSprite(ctx, fig(tg.g, tg.team, -dir, { flash: hit >= 0 && hit < 0.12 ? 1 : 0, recoil: jolt, noHelm: tg.noHelm }));
+      ctx.restore();
+    }
     if (jolt > 0) {                             // and the blow arriving on him
       ctx.fillStyle = `rgba(255,240,210,${(jolt * 0.55).toFixed(3)})`; ctx.fillRect(px0, py0, pw, ph);
       ctx.strokeStyle = `rgba(255,255,255,${jolt.toFixed(3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px0 + pw / 2 - dir * 22, py0 + 4); ctx.lineTo(px0 + pw / 2 + dir * 14, py0 + ph - 4); ctx.stroke();
@@ -3168,7 +3511,10 @@ function drawCutIn(ctx, B, T) {
     ctx.globalAlpha = (1 - life) * 0.8 * live; ctx.fillStyle = i % 4 ? acc : '#fff6dc'; ctx.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
   }
   ctx.globalAlpha = 1;
-  // his likeness, close up: the same figure the sand shows, drawing back and then letting fly
+  // his likeness, close up: his portrait, as tall as the band from the breast up. It goes back as he gathers himself
+  // and comes forward with the blow, a little larger for the instant of it, with its shape in white behind it; a
+  // beast opens its mouth as it springs. Where there are no likenesses it is the figure the sand shows, drawing
+  // back and then letting fly.
   {
     const wind = hit < 0 ? cl((t - 0.5) / Math.max(0.2, ts - 0.5)) : 0, lunge = hit < 0 ? -wind * 5 : 12 * Math.max(0.45, 1 - hit * 1.4);
     const zoom = 2.5 + (hit >= 0 ? 0.3 * Math.max(0, 1 - hit / 0.5) : wind * 0.08), fx = Math.round(px + dir * lunge), breath = hit < 0 ? Math.sin(T * 5) * 0.4 : 0;
@@ -3177,12 +3523,20 @@ function drawCutIn(ctx, B, T) {
     // than he does, and standing there showed the top of its back and nothing else. The band cuts its legs off four pixels
     // below the belly and no higher: all of it but its feet is seen, and its head stays in the band when it is lowered to spring.)
     const fbox = f.g.beast ? beastBox(f.g) : null, drop = fbox ? Math.round(Math.max(0, BEAST_ART[f.g.cls].lh - 4) * 2.5) : 44;
-    ctx.save(); ctx.translate(fx, bot + drop + Math.round(breath)); ctx.scale(zoom, zoom);
-    if (hit >= 0 && hit < 0.6) for (let q = 2; q >= 1; q--) { ctx.globalAlpha = 0.3 * (1 - hit / 0.6) / q; drawSprite(ctx, fig(f.g, f.team, dir, Object.assign({ x: -dir * 6 * q, flash: 1, noHelm: f.noHelm }, pose))); }
-    ctx.globalAlpha = 1; drawSprite(ctx, fig(f.g, f.team, dir, Object.assign({ flash: hit >= 0 && hit < 0.07 ? 1 : 0, noHelm: f.noHelm }, pose)));
-    ctx.restore();
-    if (hit >= 0 && hit < 0.32) {               // the stroke itself, across the whole band: it leaves from the front of him, which on a beast is its nose
-      const k = hit / 0.32, x0 = px + dir * ((fbox ? fbox.fore * 2.5 : 18) + k * 60);
+    const cb = closeUp(B, f, false, hit >= -0.3);
+    if (cb) {
+      const d = bustDot(ctx, 1.5 * (1 + (hit >= 0 ? 0.12 * Math.max(0, 1 - hit / 0.5) : 0))), bx = px + dir * lunge - 24 * d, by = top + 1 - (d - 1.5) * 22;
+      if (hit >= 0 && hit < 0.6) for (let q = 2; q >= 1; q--) layBust(ctx, cb, bx - dir * 9 * q, by, d, { as: 'lit', a: 0.3 * (1 - hit / 0.6) / q });
+      layBust(ctx, cb, bx + 2, by + 1.5, d, { as: 'dark', a: 0.3 });
+      layBust(ctx, cb, bx, by, d, hit >= 0 && hit < 0.07 ? { as: 'lit' } : null);
+    } else {
+      ctx.save(); ctx.translate(fx, bot + drop + Math.round(breath)); ctx.scale(zoom, zoom);
+      if (hit >= 0 && hit < 0.6) for (let q = 2; q >= 1; q--) { ctx.globalAlpha = 0.3 * (1 - hit / 0.6) / q; drawSprite(ctx, fig(f.g, f.team, dir, Object.assign({ x: -dir * 6 * q, flash: 1, noHelm: f.noHelm }, pose))); }
+      ctx.globalAlpha = 1; drawSprite(ctx, fig(f.g, f.team, dir, Object.assign({ flash: hit >= 0 && hit < 0.07 ? 1 : 0, noHelm: f.noHelm }, pose)));
+      ctx.restore();
+    }
+    if (hit >= 0 && hit < 0.32) {               // the stroke itself, across the whole band: it leaves from the front of him, which on a beast is its nose and on a portrait its shoulder
+      const k = hit / 0.32, x0 = px + dir * ((cb ? 30 : fbox ? fbox.fore * 2.5 : 18) + k * 60);
       ctx.globalAlpha = 1 - k;
       for (const [w, cc, dx] of [[9, acc, -dir * 5], [5, '#ffffff', 0]]) { ctx.strokeStyle = cc; ctx.lineWidth = w * (1 - k * 0.6); ctx.beginPath(); ctx.moveTo(x0 + dx + dir * 26, top - 4); ctx.quadraticCurveTo(x0 + dx + dir * 46, cy, x0 + dx - dir * 6, bot + 4); ctx.stroke(); }
       ctx.globalAlpha = 1;
@@ -3309,9 +3663,13 @@ function hudFace(ctx, B, f, x, y, w, h, T, lit) {
   ctx.fillStyle = lit || HUD_BRONZE; ctx.fillRect(x - 0.25, y - 0.25, w + 0.5, h + 0.5);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.fillStyle = B.colD[f.team]; ctx.fillRect(x, y, w, h); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, y, w, h * 0.4);
-  const k = g.beast ? 0.3 : 0.6, box = g.beast ? beastBox(g) : null, great = !!box && (box.aft + box.fore) * k > w + 1;      // (great: a bear, too long for the frame. It is shown from its head back as far as there is room)
-  ctx.translate(x + w / 2 + (great ? (f.team ? -1 : 1) * (w / 2 - 0.5 - box.fore * k) : g.beast ? 0 : (f.team ? 0.6 : -0.6)), y + (g.beast ? h + 1 : h * 2.42)); ctx.scale(k, k);
-  drawSprite(ctx, { x: 0, y: 0, facing: f.team ? -1 : 1, g, team: f.team, col: B.col[f.team], colD: B.colD[f.team], moving: false, walk: 0, clock: 0, atkAnim: 0, flash: gone ? 0 : f.flash, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: f.noHelm });
+  const b = closeUp(B, f);
+  if (b) layBust(ctx, b, x, y, 0.25, { win: faceWindow(Math.round(w * 4), Math.round(h * 4), f.g), as: !gone && f.flash > HIT_WHITE ? 'lit' : 'cv' });      // (his face alone, a quarter of a unit to the dot, white as he is hit)
+  else {
+    const k = g.beast ? 0.3 : 0.6, box = g.beast ? beastBox(g) : null, great = !!box && (box.aft + box.fore) * k > w + 1;      // (great: a bear, too long for the frame. It is shown from its head back as far as there is room)
+    ctx.translate(x + w / 2 + (great ? (f.team ? -1 : 1) * (w / 2 - 0.5 - box.fore * k) : g.beast ? 0 : (f.team ? 0.6 : -0.6)), y + (g.beast ? h + 1 : h * 2.42)); ctx.scale(k, k);
+    drawSprite(ctx, { x: 0, y: 0, facing: f.team ? -1 : 1, g, team: f.team, col: B.col[f.team], colD: B.colD[f.team], moving: false, walk: 0, clock: 0, atkAnim: 0, flash: gone ? 0 : f.flash, down: false, snare: 0, slash: 0, shadow: { len: 0, a: 0 }, noHelm: f.noHelm });
+  }
   ctx.restore();
   if (gone) { ctx.fillStyle = 'rgba(14,9,6,.62)'; ctx.fillRect(x, y, w, h); }
 }
@@ -3398,11 +3756,11 @@ function drawRose(ctx, B) {
   ctx.restore();
 }
 function drawHud(ctx, B) {
-  const many = B.fighters.length > 10, rh = many ? 6 : 8.5, T = B.clock, HEAD = 6.5, W = 74;      // (kept small: whatever they cover is that much of the fight not seen)
+  const many = B.fighters.length > 10, rh = many ? 6 : 8.5, T = B.clock, HEAD = 6.5, W = 74, plates = [];      // (kept small: whatever they cover is that much of the fight not seen)
   ctx.textBaseline = 'alphabetic';
   for (const t of [0, 1]) {
     const fs = B.fighters.filter(f => f.team === t), x = t ? 318 - W : 2, y0 = 2, H = HEAD + fs.length * rh, col = B.col[t], colD = B.colD[t];
-    hudPlate(ctx, x, y0, W, H);
+    hudPlate(ctx, x, y0, W, H); plates.push([x, y0, x + W, y0 + H]);
     // the head of it: the side's colour, its name, and how many of it still stand
     const hg = ctx.createLinearGradient(x, 0, x + W, 0);
     hg.addColorStop(t ? 1 : 0, shade(col, 1.12)); hg.addColorStop(t ? 0 : 1, colD);
@@ -3454,6 +3812,190 @@ function drawHud(ctx, B) {
     });
   }
   ctx.textAlign = 'left';
+  return plates;
+}
+
+// The telling of the fight, a line at a time, on the glass. What is told of a side stands under that side's plate,
+// the newest lowest and brightest, each with a mark for what kind of thing it is, and as many of them as there is
+// room for over the sand: three under a plate of three men, fewer under a longer one. The middle of the stands is
+// left clear, where the editor sits. A line moves up as those over it go, and is faint while a man stands under
+// it. (plates: where the two plates are, from drawHud. What comes back: where the lines are, as [x0, y0, x1, y1]
+// and how bright, for the words over the sand to keep off them, or to lie on one that has gone faint.)
+const FEED_COL = { ability: '#ffd24a', wound: '#f2c8a0', hit: '#fff0c8', down: '#ff9a8a', dead: '#ff6a5a', yield: '#c9b9a0', spared: '#ffffff', note: '#f2e6cc' };
+const TELL_PITCH = 7.5, TELL_FOOT = 61;      // from the top of one line to the top of the next; and how far down the picture they may come
+function hudTell(ctx, B, plates, dt) {
+  const boxes = [], V = B.view || { z: 1, ox: 0, oy: 0 };
+  // (each man who stands and the bar over his head, on the glass: what a line is not to hide)
+  const heads = B.fighters.filter(f => !out(f)).map(f => { const x = f.x * Z * V.z + V.ox / SCALE, y = (f.y * Z - f.tall * FINE / SCALE) * V.z + V.oy / SCALE; return [x - 9 * V.z, y - 6 * V.z, x + 9 * V.z, f.y * Z * V.z + V.oy / SCALE]; });
+  ctx.textBaseline = 'alphabetic';
+  // One line of side t with its top at y; the last said of its side is the brightest. It says where it is.
+  const line = (l, t, y, last) => {
+    const age = 6 - l.life, mark = HUD_MARKS['l_' + l.kind], pad = mark ? 5 : 0, max = 112 - pad;
+    let size = 5, str = l.str; ctx.font = `bold ${size}px ${HUD_NUM}`;
+    while (size > 4 && ctx.measureText(str).width > max) { size -= 0.5; ctx.font = `bold ${size}px ${HUD_NUM}`; }
+    while (str.length > 8 && ctx.measureText(str).width > max) str = str.slice(0, -2).trimEnd() + '…';
+    const w = ctx.measureText(str).width + pad, x0 = t ? plates[t][2] - w - 8 : plates[t][0], fy = y + 5, box = [x0, y, x0 + w + 8, y + 7];
+    const under = heads.some(h => h[0] < box[2] && box[0] < h[2] && h[1] < box[3] && box[1] < h[3]);
+    l.dim = clamp((l.dim === undefined ? 1 : l.dim) + (under ? -5 : 5) * dt, 0.4, 1); box.push(l.dim);      // (with how bright it is: what is written of a man may lie on a line gone faint)
+    ctx.globalAlpha = Math.min(1, l.life) * clamp(age / 0.18, 0, 1) * (last ? 1 : 0.82) * l.dim;
+    ctx.fillStyle = last ? 'rgba(20,13,9,.92)' : 'rgba(20,13,9,.72)'; ctx.fillRect(x0, fy - 5, w + 8, 7);
+    ctx.fillStyle = last ? 'rgba(232,194,122,.55)' : 'rgba(168,121,58,.35)'; ctx.fillRect(x0, fy - 5, w + 8, 0.25); ctx.fillRect(x0, fy + 1.75, w + 8, 0.25);
+    ctx.fillStyle = B.col[l.team]; ctx.fillRect(x0, fy - 5, 1.5, 7); ctx.fillRect(x0 + w + 6.5, fy - 5, 1.5, 7);
+    if (age < 0.5) { ctx.fillStyle = `rgba(255,255,255,${(0.35 * (1 - age / 0.5)).toFixed(3)})`; ctx.fillRect(x0 + 2, fy - 5, w + 6, 7); }      // it has just been said
+    if (mark) drawMark(ctx, 'l_' + l.kind, x0 + 4, fy - 3.2, 0.5);
+    ctx.textAlign = 'left'; ctx.fillStyle = FEED_COL[l.kind] || '#f2e6cc'; ctx.fillText(str, x0 + 4 + pad, fy - (5 - size) * 0.4);
+    return box;
+  };
+  for (const t of [0, 1]) {
+    const top = plates[t][3] + 1.5, room = clamp(Math.floor((TELL_FOOT - top) / TELL_PITCH), 1, 3), shown = B.feed.filter(l => l.team === t && l.life > 0).slice(-room);
+    let floor = top;      // (no line is nearer to the one over it than its place: a new one comes in under the last, wherever that is, and goes up with it)
+    shown.forEach((l, i) => {
+      const slot = top + i * TELL_PITCH;
+      l.sy = Math.max(floor, l.sy === undefined ? slot : l.sy + clamp(slot - l.sy, -45 * dt, 45 * dt)); floor = l.sy + TELL_PITCH;
+      boxes.push(line(l, t, l.sy, i === shown.length - 1));
+    });
+  }
+  ctx.globalAlpha = 1;
+  return boxes;
+}
+
+// The writing over the sand, laid out on the glass as the fight is drawn: the plate of a move over the man who makes
+// it, the words that rise over a man and the figures thrown out beside him. Each has the place the rules gave it
+// (fxText; a plate is over its man's bar, with a point at its foot toward him), goes with its man as he moves, and is
+// of one size, however close the picture has come. A plate and a word lean away from the man's neighbour (wordSide),
+// so that what is written of two men who fight stands to either side of them. What is written of a man the picture
+// has left (it has gone close to others) is not seen.
+// They are taken in order: the great words (a yielding, a verdict), then the plates, then the rest as they were
+// raised. Each keeps clear of those before it, of whatever of the interface is in the way (fixed: its plates and the
+// lines of the telling, as [x0, y0, x1, y1], a line with how bright it is) and of the edge of the picture. One that
+// finds its place taken as it is raised goes to the best that is free: along over its man or straight up for choice,
+// not onto the man it is written of nor onto the bar over him, and no further from him than its kind may go
+// (WORD_REACH), which for a word is as far as the row over his plate. A word or a figure keeps off the bars of the
+// other men too; a plate or a great word, which is long and must be by its man, lies on one of those rather than go
+// far (WORD_BAR). Where there is no such place, a word or a figure takes the place of words that have been seen long
+// enough to be read (WORD_SEEN), and they go out. Where a man stands under the telling, its lines have gone faint for
+// him, and what is written of him may lie on them. Only what must be seen (a plate, a figure, a great word), and a
+// word whose place the interface has, is put further off than its kind goes (WORD_WIDE; a plate or a great word
+// as far as it must, WORD_FAR). A word or a figure that has no place even so waits for one, and is left unsaid if
+// that is too long. One that something comes to lie on afterwards moves off it, and is seen to go; a word or a
+// figure that cannot goes out.
+// What is thrown is given the place it will come to rest in (a quiet word, the middle of its way) and flies to that
+// from where the blow fell, but not across a plate, a great word or the interface. A quiet word says little, and far
+// from the man it is said of it would say nothing: one with no room near him is left unsaid.
+// What was laid out is kept (B._words: each with its box) for whoever asks what is written where.
+const WORD_SIZE = { big: 8, strong: 6.25, word: 5, quiet: 4.25 }, WORD_FOOT = 167;      // (the foot of the picture has the interface's own plates)
+const WORD_REACH = { banner: [42, 30, 3], big: [30, 21, 9], strong: [15, 12, 3], word: [15, 12, 3], fig: [15, 14, 6], quiet: [12, 12, 6] };      // how far from its own place each may be put: to either side, up, down
+const WORD_WIDE = [60, 42, 30], WORD_FAR = [132, 60, 60], WORD_SEEN = 0.5, WORD_SOFT = { word: 1, strong: 1, quiet: 1 };      // (WORD_SOFT: the kinds another may take the place of)
+const WORD_BAR = 9, WORD_EDGE = 12;      // what it costs a plate to lie on the bar over another man (a row and a half); and how far out of the picture a thing's own place may be
+function hudWords(ctx, B, fixed, dt, shx, shy) {
+  const V = B.view || { z: 1, ox: 0, oy: 0 }, cz = V.z, ox = V.ox / SCALE, oy = V.oy / SCALE, L = [], great = [];
+  const headOf = f => (f.y * Z - Math.round(f.tall * FINE / SCALE)) * cz + oy;      // the top of a man's head, on the glass
+  // (where a man is on the glass, from his feet to the top of his head: nothing written of him is put on him)
+  const bodyOf = f => { const x = f.x * Z * cz + ox, hw = (f.g.beast ? 11 : 6) * cz; return [x - hw, headOf(f), x + hw, f.y * Z * cz + oy]; };
+  for (const v of B.vfx) {
+    if (v.k !== 'banner' || !v.f) continue;
+    const k = v.t / v.dur, mx = v.f.x * Z * cz + ox;
+    if (v.w === undefined) { ctx.font = 'bold 5px ' + HUD_FONT; v.w = Math.ceil(ctx.measureText(v.text).width) + 10; v.side = wordSide(B, v.f); }
+    const play = Math.max(0, v.w / 2 - 7);
+    L.push({ o: v, kind: 'banner', str: v.text, x: mx + v.side * play, y: headOf(v.f) - 5 * cz - 5.5 - k * 2, w: v.w, h: 9, a: Math.min(1, (1 - k) * 4) * Math.min(1, k * 12 + 0.3), fx: 0, fy: 0, age: v.t, mx, lo: -play - v.side * play, hi: play - v.side * play, f: v.f, body: bodyOf(v.f) });
+  }
+  for (const t of B.texts) {
+    const kind = t.kind || 'word', thrown = kind === 'fig' || kind === 'quiet', size = kind === 'fig' ? (t.crit ? 8.5 : t.blk ? 4.75 : 6.5) : WORD_SIZE[kind] || 5;
+    const font = (kind === 'quiet' ? 'italic ' : '') + 'bold ', face = 'px ' + (kind === 'fig' && !t.crit && !t.blk ? HUD_NUM : HUD_FONT), str = kind === 'word' || t.blk ? t.str.toUpperCase() : t.str;
+    if (t.none) continue;
+    if (t.w === undefined) { ctx.font = font + size + face; t.w = ctx.measureText(str).width + 1; }
+    // (where a thrown one will come to rest: its way dies out of it, and a figure climbs until its own weight has it)
+    if (thrown && !t.end) t.end = [t.x + (t.vx || 0) * 0.36, kind === 'fig' ? t.y - (t.vy < 0 ? t.vy * t.vy / 92 : 0) + 0.7 : t.y + ((t.vy || 0) * t.life + 4 * t.life * t.life) / 2];
+    const at = thrown ? t.end : t.f ? [t.x + t.f.x - t.from[0], t.y + t.f.y - t.from[1]] : [t.x, t.y], age = (t.life0 || 1.3) - t.life, play = thrown ? 0 : Math.max(0, t.w / 2 - 7), lean = (t.side || 0) * play;
+    (kind === 'big' ? great : L).push({ o: t, kind, str, font, face, size, x: at[0] * Z * cz + ox + lean, y: at[1] * Z * cz + oy, w: t.w, h: size * 0.86, a: Math.min(1, t.life * (kind === 'quiet' ? 3 : 4)) * (kind === 'quiet' ? 0.8 : 1), fx: thrown ? (t.x - at[0]) * Z * cz : 0, fy: thrown ? (t.y - at[1]) * Z * cz : 0, age, lo: -play - lean, hi: play - lean, f: t.f, body: t.f && !out(t.f) ? bodyOf(t.f) : null });
+  }
+  L.unshift(...great);      // (a great word is what the fight has come to: it has its place before anything)
+  const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const box = (l, dx, dy) => { const hw = l.w / 2 + 0.5, hh = l.h / 2 + 0.5, x = clamp(l.x + dx, 1.5 + hw, 318.5 - hw), y = clamp(l.y + dy, 1.5 + hh, WORD_FOOT - hh); return [x - hw, y - hh, x + hw, y + hh]; };
+  const placed = fixed.map(b => ({ b, faint: b[4] < 1 })), bars = B.fighters.filter(f => !out(f)).map(f => { const x = f.x * Z * cz + ox, y = headOf(f); return { f, b: [x - 7.5 * cz, y - 4.5 * cz, x + 9.5 * cz, y + 1.5 * cz] }; });
+  // Whether a word that has been laid out may be put out by a newer one: it has been seen long enough, or says little.
+  const gives = p => p.l && WORD_SOFT[p.l.kind] && (p.l.kind === 'quiet' || p.l.age >= WORD_SEEN);
+  // Whether b is free of what has been laid out (but for what gives way, if that is asked) and, if a place is being
+  // chosen for l, of the man it is written of and of the bars over the men. (A plate or a great word, which is long and
+  // must be near its man, keeps off his own bar only: pick has what the others cost it.)
+  const heavy = l => l.kind === 'banner' || l.kind === 'big';
+  const free = (b, l, over, faint) => !placed.some(p => hit(b, p.b) && !(over && gives(p)) && !(faint && p.faint)) && !(l && ((l.body && hit(b, l.body)) || bars.some(p => (p.f === l.f || !heavy(l)) && hit(b, p.b))));
+  // The best place for it no further than R from where it would be, it being now at px, py from there. To go along
+  // over its man (from l.lo to l.hi: some of it is over him still) costs little; up costs more, and much more above
+  // a line's height or two, where it would be among what is written of others; to go off him to the side more again;
+  // and down, beside him, most. For a plate or a great word to lie on the bar over another man costs as much as a row
+  // and a half (WORD_BAR): it does that rather than go far from its own. Of two as good, the one nearer to where it is.
+  const pick = (l, px, py, R, over, step, faint) => {
+    let best = null, least = 1e9; step = step || 1;
+    for (let dy = -R[1]; dy <= R[2]; dy += 1.5 * step) for (let dx = Math.min(-R[0], Math.floor(l.lo / 3) * 3); dx <= Math.max(R[0], l.hi); dx += 3 * step) {
+      const off = dx < l.lo ? l.lo - dx : dx > l.hi ? dx - l.hi : 0;
+      let c = off * 1.35 + (Math.abs(dx) - off) * 0.3 + (dy > 0 ? 4 + dy * 1.2 : dy < -12 ? 12 + (-dy - 12) * 2.5 : -dy) + (Math.abs(dx - px) * 0.6 + Math.abs(dy - py)) * 0.6;
+      if (c >= least) continue;
+      const b = box(l, dx, dy); if (heavy(l)) for (const p of bars) if (p.f !== l.f && hit(b, p.b)) c += WORD_BAR;
+      if (c < least && free(b, l, over, faint)) { best = [dx, dy]; least = c; }
+    }
+    return best;
+  };
+  // A place for it: a free one near; or that of words which give way, and they go out; or one near that lies on
+  // lines of the telling gone faint (a man stands under them: it is he that is written of); or one further off,
+  // free or on such lines: and these last two a word is given only where it is the interface that has its place
+  // (it waits for anything else to go). For a plate or a great word whose man stands in a corner under the
+  // interface, the nearest there is (WORD_FAR).
+  const find = (l, px, py) => {
+    const R = WORD_REACH[l.kind], hid = l.kind !== 'quiet' && (!WORD_SOFT[l.kind] || fixed.some(p => hit(box(l, 0, 0), p))); let at = pick(l, px, py, R, false);
+    l.o.faint = l.o.wide = false;
+    if (!at && l.kind !== 'quiet' && l.kind !== 'banner' && (at = pick(l, px, py, R, true))) { const b = box(l, at[0], at[1]); for (let i = placed.length - 1; i >= 0; i--) { const p = placed[i]; if (p.l && hit(b, p.b)) { p.l.o.none = true; placed.splice(i, 1); } } }      // (none: it is not to be seen again)
+    if (!at && hid && (at = pick(l, px, py, R, false, 1, true))) l.o.faint = true;      // (faint: it lies on a line that has gone faint, until that is bright again)
+    if (!at && hid && (at = pick(l, px, py, WORD_WIDE, false, 1, true) || (heavy(l) ? pick(l, px, py, WORD_FAR, false, 2, true) : null))) l.o.wide = l.o.faint = true;      // (wide: it has been put further off than its kind goes)
+    return at;
+  };
+  for (const l of L) {
+    const o = l.o, soft = WORD_SOFT[l.kind];
+    if (l.x < -WORD_EDGE || l.x > 320 + WORD_EDGE || l.y < -WORD_EDGE || l.y > WORD_FOOT + WORD_EDGE) continue;      // the picture has gone close to others and left its man out: it is not seen (nor brought in to the edge)
+    if (!o.off) {      // newly raised: it comes where it is to be, or waits for room (a quiet word does not wait, nor a word or a figure so long that it could not be read)
+      o.off = find(l, 0, 0);
+      if (!o.off && (l.kind === 'quiet' || ((soft || l.kind === 'fig') && o.life < 0.45))) o.none = true;
+      if (o.off) o.at = o.off.slice();
+      // (what is thrown flies to its place from where the blow fell, unless that way lies across a plate, a great word
+      // or the interface: then it flies the last half of it, or comes up where it will rest)
+      if (o.off && (l.fx || l.fy)) {
+        const b = box(l, o.off[0], o.off[1]), across = s => placed.some(p => (!p.l || p.l.kind === 'banner' || p.l.kind === 'big') && hit([b[0] + l.fx * s, b[1] + l.fy * s, b[2] + l.fx * s, b[3] + l.fy * s], p.b));
+        o.fly = !across(1) && !across(0.5) ? 1 : !across(0.5) && !across(0.25) ? 0.5 : 0;
+      }
+    }
+    else if (!free(box(l, o.off[0], o.off[1]), null, false, o.faint)) {      // something has come to lie on it: it moves off, or goes out
+      const at = find(l, o.off[0], o.off[1]);
+      if (at) o.off = at; else if (soft || l.kind === 'fig') o.none = true;      // (a figure too, rather than lie under what has come: only where men fight in a corner under the interface is there no room at all)
+    }
+    if (!o.off || o.none) continue;
+    for (const i of [0, 1]) o.at[i] += clamp(o.off[i] - o.at[i], -110 * dt, 110 * dt);
+    l.box = box(l, o.off[0], o.off[1]); placed.push({ b: l.box, l });
+    const b = box(l, o.at[0], o.at[1]), fly = o.fly === undefined ? 1 : o.fly; l.x = (b[0] + b[2]) / 2 + l.fx * fly + shx; l.y = (b[1] + b[3]) / 2 + l.fy * fly + shy;
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  // What had its place first is laid on last: a verdict over the plates, and a plate over a word that is still moving off it.
+  const laid = l => l.kind === 'big' ? 2 : l.kind === 'banner' ? 1 : 0;
+  for (const l of L.slice().sort((a, b) => laid(a) - laid(b))) {
+    if (!l.box || l.o.none) continue;
+    ctx.globalAlpha = l.a;
+    if (l.kind === 'banner') {      // a plate in his side's colour, with a point at its foot toward the man
+      const w = l.w - 2, x = l.x, y = l.y + 1.5, col = B.col[l.o.f.team], px = clamp(l.mx + shx, x - w / 2 + 3, x + w / 2 - 3);
+      ctx.font = 'bold 5px ' + HUD_FONT;
+      ctx.fillStyle = '#1a110c'; ctx.fillRect(x - w / 2 - 1, y - 6, w + 2, 9);
+      ctx.beginPath(); ctx.moveTo(px - 3.2, y + 3); ctx.lineTo(px + 3.2, y + 3); ctx.lineTo(px, y + 5.6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = col; ctx.fillRect(x - w / 2, y - 5, w, 7);
+      ctx.fillStyle = '#ffd24a'; ctx.fillRect(x - w / 2, y - 5, w, 1); ctx.fillRect(x - w / 2, y + 1, w, 1);
+      ctx.beginPath(); ctx.moveTo(px - 2, y + 2.6); ctx.lineTo(px + 2, y + 2.6); ctx.lineTo(px, y + 4.4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff6d8'; ctx.fillText(l.str, x, y);
+      continue;
+    }
+    const t = l.o, pop = l.kind === 'quiet' ? 1 : 1 + (l.kind === 'fig' ? 0.55 : 0.22) * Math.max(0, 1 - l.age / 0.11), size = l.size * pop, y = l.y + size * 0.35;      // it lands large and settles to its size: a figure most, a word (which is long) a little
+    ctx.font = l.font + size.toFixed(2) + l.face;
+    if (t.crit) { const w = ctx.measureText(l.str).width; ctx.fillStyle = 'rgba(255,210,74,' + (0.35 * Math.max(0, 1 - l.age / 0.3)).toFixed(3) + ')'; ctx.fillRect(l.x - w / 2 - 3, y - size * 0.82, w + 6, size); }      // a telling blow: a flare behind the figure
+    edgedText(ctx, l.str, l.x, y, t.col, l.kind === 'big' ? 0.7 : l.kind === 'strong' ? 0.6 : l.kind === 'quiet' ? 0.35 : 0.5, '#000');
+  }
+  ctx.globalAlpha = 1;
+  B._words = L.filter(l => l.box && !l.o.none);
 }
 
 // An ability is coming at the player's own man, and the moment is held for him (B.answer: castAbility, in abilities.js).
@@ -3481,17 +4023,144 @@ function drawAnswer(ctx, B, w, T) {
   ctx.textAlign = 'center'; ctx.font = 'bold 5px ' + HUD_NUM;
 }
 
-// One of the crowd, seated (up 0) or risen (up 2 or 3): shoulders, a head with a lit and a shaded side, and whatever
-// he or she wears on it. Some are children; they are shorter.
-function drawSpectator(ctx, p, up) {
-  const x = p.x, y = p.y - up, sm = p.small ? 2 : 0, R = (ax, ay, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(ax, ay, w, h); };
-  R(x - 1, y - 5 + sm, 5, 3 - (sm ? 1 : 0), p.col); R(x - 1, y - 5 + sm, 1, 3 - (sm ? 1 : 0), p.colD);          // shoulders
-  R(x, y - 2, 4, 2 + up, p.colD); R(x + 1, y - 2, 1, 2 + up, p.col);                                          // lap, or legs when standing
-  R(x, y - 8 + sm, 3, 3, p.skin); R(x + 2, y - 8 + sm, 1, 3, p.skinD || p.skin);                              // the face
-  if (p.veil) { R(x - 1, y - 9 + sm, 5, 2, p.col); R(x - 1, y - 7 + sm, 1, 2, p.col); }                       // a mantle drawn over the head
-  else if (p.hat) { R(x - 1, y - 9 + sm, 5, 1, '#c9a763'); R(x, y - 10 + sm, 3, 1, '#b08a48'); }              // a straw hat against the sun
-  else { R(x, y - 9 + sm, 3, 1, p.hair); if (p.long) { R(x - 1, y - 8 + sm, 1, 4, p.hair); R(x + 3, y - 8 + sm, 1, 3, p.hair); } }
-  if (up && p.arms) { R(x - 2, y - 10, 1, 5, p.skin); R(x + 4, y - 10, 1, 5, p.skin); }
+// ---- the crowd ----
+// Who comes to the games, and where he sits. A village comes to its pit as it is: in undyed wool, with a dyed tunic
+// here and there, the women among the men. In an arena of stone the seats go by rank, as the law had it: the council
+// of the place in their white togas along the wall, the townsfolk behind them, and at the top the poor in their dark
+// cloaks, and the women. At Rome it is the senators at the wall, the purple border on their togas, and the knights
+// behind them. (CROWD_SEATS: for each arena, and each row of it from the top one to the one at the wall, how many in
+// a hundred wear a toga, undyed wool, a dyed tunic and a dark cloak, and how many are women. CROWD_CLOTH: the colours
+// of each, and of a woman's mantle.)
+const CROWD_SEATS = [
+  [[0, 55, 20, 5, 20], [0, 55, 20, 5, 20], [0, 55, 20, 5, 20], [0, 55, 20, 5, 20], [0, 55, 20, 5, 20]],
+  [[0, 40, 25, 10, 25], [0, 40, 25, 10, 25], [0, 38, 32, 5, 25], [10, 30, 35, 0, 25], [45, 20, 20, 0, 15]],
+  [[0, 20, 15, 25, 40], [0, 35, 35, 10, 20], [5, 30, 50, 0, 15], [30, 20, 40, 0, 10], [85, 5, 10, 0, 0]],
+  [[0, 15, 15, 25, 45], [0, 30, 40, 10, 20], [10, 25, 55, 0, 10], [60, 10, 30, 0, 0], [95, 0, 5, 0, 0]],
+  [[0, 15, 15, 25, 45], [0, 25, 50, 10, 15], [25, 20, 50, 0, 5], [85, 5, 10, 0, 0], [100, 0, 0, 0, 0]],
+];
+const CROWD_CLOTH = {
+  toga: ['#efe7d2', '#e5dbc1', '#f3eddc'],
+  wool: ['#d6c9a8', '#c2b08a', '#a8946c', '#8f7350', '#7a5e40', '#b8a47a'],
+  dyed: ['#b8452e', '#cf8f34', '#6f8fb5', '#5f7a4a', '#96607e', '#c2674a', '#4f8088', '#d9b24a'],
+  dark: ['#6e5c4a', '#5f5a66', '#786648', '#525866', '#6a4c42'],
+  palla: ['#c98a8a', '#d9b56a', '#7fa89a', '#8f7fb0', '#9fb6cf', '#e0d2b4', '#b86a5a'],
+};
+// One of them is given his rank, his clothes and his looks (u and v: two numbers of chance, which settle all of it;
+// p.row: his row). garb: what he wears, a tunic that leaves his arms and shins bare, a toga, a woman's long dress
+// with her mantle over it, or a cloak. He looks the way the fighting is, most of them: those to the left of the
+// middle to the right, and those to the right of it to the left (turn).
+function crowdSeat(B, p, u, v) {
+  const fr = n => n - Math.floor(n), th = B.theme, mix = CROWD_SEATS[THEMES.indexOf(th)][p.row], of = (list, n) => list[Math.floor(fr(n) * list.length)];
+  let k = u * 100, rank = 0; while (rank < 4 && k >= mix[rank]) k -= mix[rank++];
+  const q = k / mix[rank], d = (213 - p.x) / 214, t = fr(v * 23.3);
+  p.woman = rank === 4; p.small = v > 0.93;
+  p.garb = p.small ? 'tunic' : rank === 0 ? 'toga' : rank === 3 ? 'cloak' : rank === 4 ? 'stola' : 'tunic';
+  p.col0 = of(rank === 4 ? (q < 0.55 ? CROWD_CLOTH.dyed : CROWD_CLOTH.wool) : CROWD_CLOTH[['toga', 'wool', 'dyed', 'dark'][rank]], q * 7.77);
+  p.trim0 = p.woman ? of(CROWD_CLOTH.palla, q * 3.31 + v) : '#7a3a8e';
+  p.stripe = rank === 0 && !p.small && (th.box ? p.row === 4 : fr(q * 5.3) < 0.2);                                    // the purple border of a senator's toga, or a magistrate's
+  p.hat = !th.awning && rank !== 0 && v < (th.planks ? 0.2 : 0.11);                                      // a straw hat against the sun, where there is no awning
+  p.veil = p.woman && !p.small && !p.hat && fr(v * 5.7) < 0.42;                                          // her mantle drawn over her head
+  p.long = p.woman && !p.veil;
+  p.bald = !p.woman && !p.small && (p.hair0 === '#c9c2b2' ? fr(v * 9.1) < 0.6 : fr(v * 9.1) < 0.07);
+  p.beard = !p.woman && !p.small && fr(v * 13.9) < 0.3;
+  p.turn = t < Math.min(0.85, Math.abs(d) * 1.5) ? Math.sign(d) : t > 0.94 ? (d > 0 ? -1 : 1) : 0;
+}
+// The light at a seat (k: how much of it; tint and t: its colour, and how far whatever it falls on goes toward it).
+// It is dimmer in the rows further up, which are further off. Under an awning it is the colour of the cloth the sun
+// comes through, strip by strip, and slants as the sun does: so the stands lie in bands of it, which lean. (band:
+// which strip's light it is at a place, 0 the arena's colour and 1 the pale one.)
+const crowdBand = (x, y) => (((Math.floor((x + 4 - (y - 8) * 0.4) / 24)) % 2) + 2) % 2;
+function crowdLight(th, x, y) {
+  const k = 1 - (64 - y) / 42 * 0.24;
+  if (!th.awning) return { k, tint: null, t: 0 };
+  return crowdBand(x, y) ? { k: k * 1.05, tint: th.cloth[1], t: 0.07 } : { k: k * 0.92, tint: th.cloth[0], t: 0.17 };
+}
+// The colours he is painted in, by what he wears and the light at his seat. (They are worked out from the colours
+// he began as: a shade of a shade comes out black.)
+function crowdTones(B, p) {
+  const L = crowdLight(B.theme, p.x + 1, p.y - 4), t = (c, f) => { const s = hexShade(c, f <= 1 ? L.k * f : L.k), w = f > 1 ? hexShade(s, f) : s; return L.tint ? mixHex(w, L.tint, L.t) : w; };
+  p.col = t(p.col0, 1); p.colL = t(p.col0, 1.16); p.colD = t(p.col0, 0.72); p.dk = t(p.col0, 0.4);
+  p.trim = t(p.trim0, 1); p.trimD = t(p.trim0, 0.72);
+  p.skin = t(p.skin0, 1); p.skinD = t(p.skin0, 0.76); p.eye = t(p.skin0, 0.52);
+  p.hair = t(p.hair0, 1); p.hairL = t(p.hair0, 1.2);
+}
+// One of the crowd, in the place that is his: five pixels wide and nine high over his seat, which nothing of him
+// comes out of while he sits. Seated (up 0), he is a head with its hair and his eyes (turned toward the middle of the
+// sand if he sits far from it: turn), his shoulders, two rows of his body, his knees and the shade under them: in a
+// tunic his forearms are bare, a toga hangs on him in one fold from his left shoulder (with the purple along it if
+// he has the right to that: stripe), a woman's mantle goes from that shoulder across her down to her knees, and over
+// her head if she is veiled, and a cloak covers its man (its hood up: veil). The light is from the left: his left
+// side is the paler and his right the darker. A child is a head and half a body. Risen (up 2, half out of his seat,
+// or 3, on his feet) he is the same down to his middle and stands on his legs under it. act: what his arms are at:
+// 'arms' both up, 'cheer' both going by turns (a: which of the two is up), 'cloth' the right one up with a cloth in it
+// (cloth: its colour; a: which way it has swung), 'thumb' the right held out and the thumb turned down, 'slump' his
+// head in his hands. (The men with trays on the stairs are painted by it too: showBack.)
+function drawSpectator(ctx, p, up, act, a, cloth) {
+  const R = (ax, ay, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(ax, ay, w, h); };
+  const x = p.x, kid = p.small, g = p.garb, sy = p.y - (kid ? 3 : 6) - up, hy = sy - 3 + (act === 'slump' ? 1 : 0), n = up ? (kid ? 2 : 5) + up : kid ? 1 : 4;
+  const C = p.col, CD = p.colD, DK = p.dk, S = p.skin, SD = p.skinD, P = p.trim, PD = p.trimD, H = p.hair, F = p.stripe ? P : CD;
+  const aL = act === 'arms' ? 1 : act === 'cheer' ? (a ? 1 : 2) : act === 'slump' ? 4 : 0, aR = act === 'arms' || act === 'cloth' ? 1 : act === 'cheer' ? (a ? 2 : 1) : act === 'thumb' ? 3 : act === 'slump' ? 4 : 0;
+  const sideL = !aL || aL === 4, sideR = !aR || aR === 4;      // (the upper part of that arm is at his side)
+  const wide = (y, c, d) => { R(x - 1, y, 5, 1, c); R(x + 3, y, 1, 1, d); }, slim = (y, c, d) => { R(x, y, 3, 1, c); R(x + 2, y, 1, 1, d); };
+  // his shoulders, and what is under them down to his seat, or to his feet
+  wide(sy, C, CD); R(x - 1, sy, 1, 1, p.colL);
+  if (g === 'stola') { R(x + 2, sy, 2, 1, P); R(x + 3, sy, 1, 1, PD); }      // her mantle, over her left shoulder and across her to her knees
+  for (let i = 1; i <= n; i++) {
+    const y = sy + i;
+    // (which part of him the row is: his sleeves, his forearms, his knees and the shade under them where he sits; his belt, what hangs from it and his legs where he stands)
+    const k = kid ? (up ? (i === 1 ? 'fore' : i === 2 ? 'skirt' : 'leg') : 'knee') : i === 1 ? 'sleeve' : i === 2 ? 'fore' : up ? (i === 3 ? 'belt' : i <= 5 ? 'skirt' : 'leg') : i === 3 ? 'knee' : 'shin';
+    if (k === 'shin') { slim(y, CD, CD); R(x + 1, y, 1, 1, DK); continue; }
+    if (k === 'leg' && (g === 'tunic' || g === 'cloak')) { R(x, y, 1, 1, S); R(x + 1, y, 1, 1, DK); R(x + 2, y, 1, 1, SD); continue; }
+    if (g === 'toga') {
+      if (k === 'skirt' || k === 'leg') slim(y, C, CD); else wide(y, C, CD);
+      if (i <= 3) R(x + 3 - i, y, 1, 1, F);                                                             // the fold of it, from his shoulder down across him
+    } else if (g === 'cloak') { wide(y, C, CD); R(x + 1, y, 1, 1, CD); }
+    else if (g === 'stola') {
+      if (k === 'leg' || (k === 'skirt' && i > 4)) slim(y, C, CD);
+      else { const e = Math.max(-1, 2 - i); if (e >= 0) R(x - 1, y, e + 1, 1, C); R(x + e, y, 4 - e, 1, P); R(x + 3, y, 1, 1, PD); if (k === 'fore' && sideL) R(x - 1, y, 1, 1, S); }
+    } else if (kid) { slim(y, C, CD); if (k === 'fore') { if (sideL) R(x - 1, y, 1, 1, S); if (sideR) R(x + 3, y, 1, 1, SD); } }
+    else if (k === 'sleeve') wide(y, C, CD);
+    else if (k === 'knee') { wide(y, C, CD); R(x + 1, y, 1, 1, CD); }                                  // his knees apart
+    else {
+      slim(y, k === 'belt' ? CD : C, CD);
+      if (k !== 'skirt') { if (sideL) R(x - 1, y, 1, 1, S); if (sideR) R(x + 3, y, 1, 1, SD); }       // his bare arms at his sides
+    }
+  }
+  // his head
+  const t = p.turn, back = t > 0 ? x : x + 2;
+  if (g === 'cloak' && p.veil) { R(x, hy, 3, 3, C); R(x + 2, hy + 1, 1, 2, CD); R(x + 1, hy + 1, 1, 2, SD); }      // the hood of it up
+  else {
+    R(x, hy + 1, 3, 2, S); R(x + 2, hy + 1, 1, 2, SD);
+    if (t <= 0) R(x, hy + 1, 1, 1, p.eye); if (t >= 0) R(x + 2, hy + 1, 1, 1, p.eye);      // his eyes: the one he shows, if he has turned his head
+    if (p.hat) { R(x - 1, hy, 5, 1, '#b3924e'); R(x, hy, 3, 1, '#d8ba74'); R(x, hy + 1, 3, 1, SD); }      // a straw hat, and his eyes in the shade of it
+    else if (p.veil) { R(x, hy, 3, 1, P); R(t > 0 ? x : x + 2, hy + 1, 1, 3, t > 0 ? P : PD); }         // her mantle over her head, and down onto her shoulder
+    else {
+      if (p.bald) { R(x, hy, 3, 1, S); R(back, hy + 1, 1, 1, H); } else { R(x, hy, 3, 1, H); R(x, hy, 1, 1, p.hairL); if (t) R(back, hy + 1, 1, 1, H); }
+      if (p.long) R(t ? back : x + 2, hy + 1, 1, 3, H);                                                  // her hair, down onto her shoulder
+    }
+    if (p.beard) R(t > 0 ? x + 1 : x, hy + 2, t ? 2 : 3, 1, H);
+    if (act !== 'slump') R(x + 1, sy, 1, 1, SD);                                                         // his neck
+  }
+  // his arms, where they are not at his sides: one that is up goes out a little from his shoulder to his fist
+  if (aL === 1) { R(x - 2, sy - 2, 1, 2, S); R(x - 3, sy - 4, 1, 2, S); } else if (aL === 2) R(x - 2, sy - 2, 1, 2, S); else if (aL === 4) R(x - 1, hy, 1, 2, S);
+  if (aR === 1) { R(x + 4, sy - 2, 1, 2, S); R(x + 5, sy - 4, 1, 2, S); } else if (aR === 2) R(x + 4, sy - 2, 1, 2, S); else if (aR === 3) { R(x + 4, sy, 3, 1, S); R(x + 6, sy + 1, 1, 2, S); } else if (aR === 4) R(x + 3, hy, 1, 2, SD);
+  if (cloth) R(x + 4 + (a ? 1 : 0), sy - 6, 2, 2, cloth);
+}
+// The ways the crowd moves, by name: how far each is out of his seat in it, what his arms are at, which way his cloth
+// has swung, and whose cloth it is (1 the white one that asks for a life, 2 the colour of his own side, 0 none). Where
+// no act is named he does as he is given to: his arms up if he is one for that, else his cloth out, if he has one.
+const CROWD_POSE = { yes0: [2, 'cloth', 0, 1], yes1: [2, 'cloth', 1, 1], no: [2, 'thumb', 0, 0], slump: [0, 'slump', 0, 0], cheer0: [3, 'cheer', 0, 2], cheer1: [3, 'cheer', 1, 2], bob: [2, '', 0, 0], wave0: [2, '', 0, 2], wave1: [2, '', 1, 2] };
+// The whole crowd in one of those ways, painted once: each of them in a cell of a sheet, eleven pixels by fifteen,
+// which is as far as one of them reaches on his feet with an arm out and a cloth over it (CROWD_CELL: how many cells
+// to a row of the sheet; his cell is the place he has among the crowd). showBack lays him on from there while he is at it.
+const CROWD_CELL = 38;
+function crowdPose(B, key) {
+  const [up, act, a, cl] = CROWD_POSE[key], cv = Object.assign(document.createElement('canvas'), { width: CROWD_CELL * 11, height: Math.ceil(B.crowd.length / CROWD_CELL) * 15 }), c = cv.getContext('2d');
+  B.crowd.forEach((p, i) => {
+    c.setTransform(1, 0, 0, 1, (i % CROWD_CELL) * 11 - (p.x - 3), Math.floor(i / CROWD_CELL) * 15 - (p.y - 15));
+    drawSpectator(c, p, up, act || (p.arms ? 'arms' : cl && p.cloth ? 'cloth' : ''), a, cl === 1 ? '#ffffff' : cl === 2 ? p.cloth : null);
+  });
+  return cv;
 }
 
 const ARENA_TORCHES = [24, 132, 294, 402];      // x of each wall torch, in sprite pixels
@@ -3519,34 +4188,445 @@ function torchGlow() {
 }
 const ARENA_AISLES = [70, 142, 278, 350];       // x of each flight of stairs up through the stands
 
-// Everything that does not move is painted once per fight onto its own canvas (428x240 sprite pixels).
-// A fight outside the walls has no stands and no wall: trees, rock, a palisade or old stones, and open ground.
+// Everything that does not move is painted once per fight onto its own canvas (428x240 sprite pixels): renderWild,
+// below, out in the province, and renderBackdrop in an arena.
+// A fight outside the walls has no stands and no wall. It is fought on one of four grounds (B.wild): a clearing in a
+// wood, the foot of a crag with a lair in it, an outlaws' camp, or old stones in the grass (WILD_GROUND). Each is
+// painted with the brushes of the landmarks and of the rooms of a place (lands.js, rooms.js), at the size of the
+// men who fight on it: a man is thirty-eight dots high, so a great tree goes out of the top of the picture and a
+// palisade is half as high again as he is. The men are painted over the picture and none of them can go behind a
+// thing in it. So whatever stands higher than a man's shin has its foot at the far edge of the ground (WILD_FAR),
+// as far up the picture as anybody can stand, and what is out on the ground itself lies low.
+const WILD_FAR = 86;
+// The four grounds: turf and bare earth, each by the season (spring, summer, autumn, winter); how the two lie
+// (lie: how much of the ground is bare everywhere, how much more where the fighting is, and how much less toward the
+// sides and the near edge); how much of each a man's feet raise (dust), and what stands and lies there (paint).
+const WILD_GROUND = {
+  forest: { turf: ['#6f8a45', '#788a44', '#857a46', '#77805c'], bare: ['#8a7850', '#8c7a52', '#86704a', '#857a62'], lie: [0, 0.62, 0], dust: [0.3, 0.85], shafts: true, paint: P => wildWood(P) },
+  rock: { turf: ['#7a8456', '#808452', '#84794e', '#7a7c62'], bare: ['#8f8a78', '#908a76', '#8f8674', '#8c8a80'], lie: [0.86, 0.3, 0.75], dust: [0.3, 0.85], paint: P => wildCrag(P) },
+  camp: { turf: ['#7f8a4a', '#868a48', '#887c48', '#7c805c'], bare: ['#8a7650', '#8e7a50', '#8a704c', '#857a62'], lie: [0.9, 0.3, 0.8], dust: [0.3, 0.85], paint: P => wildCamp(P) },
+  ruin: { turf: ['#7f8a55', '#888a52', '#8a7e50', '#7c8262'], bare: ['#9a9070', '#9c9272', '#96886a', '#928c78'], lie: [0.04, 0.34, 0], dust: [0.45, 0.85], paint: P => wildRuin(P) } };
+
+// A figure between a half under nothing and a half over it for any place, which goes from place to place smoothly:
+// one at each corner of a grid, wide by deep, and between them by how near each is. (s: which such figure.)
+function wildSwell(x, y, wide, deep, s) {
+  const gx = x / wide, gy = y / deep, x0 = Math.floor(gx), y0 = Math.floor(gy), sm = t => t * t * (3 - 2 * t), fx = sm(gx - x0), fy = sm(gy - y0);
+  const a = wildHash(x0, y0, s), b = wildHash(x0 + 1, y0, s), c = wildHash(x0, y0 + 1, s), d = wildHash(x0 + 1, y0 + 1, s);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy - 0.5;
+}
+// The ground itself, from the far edge of it to the foot of the picture: turf, and earth where it is bare (bareAt:
+// how bare at a place, 0 for none of it and 1 for all). Neither is of one colour: each lies in long swells of
+// lighter and darker, paler far off and deeper toward the near edge; where one tone gives way to the next the two
+// are broken into each other grain by grain, as the sand of an arena is (renderBackdrop), and where turf gives way
+// to earth it does so in patches, never along a line. (kind: which of the two each dot of it is, 1 turf and 2 earth,
+// is written there.)
+function wildFloor(R, turf, bare, bareAt, seed, kind) {
+  const F = [0.86, 0.91, 0.955, 1, 1.045, 1.09, 1.14], TURF = F.map(f => shade(turf, f)), BARE = F.map(f => shade(bare, f)), sm = t => t * t * (3 - 2 * t), swell = wildSwell;
+  for (let y = 78; y < 240; y++) {
+    const far = 1 - (y - 78) / 162;
+    let run = '', x0 = 0;
+    for (let x = (y & 1) - 1; x < 428; x += 2) {      // (two dots to a grain, and each row half a grain along from the last)
+      const v = 3 + (far - 0.5) * 1.6 + swell(x + y * 1.3, y, 64, 17, seed + 11) * 3.2 + swell(x - y * 0.9, y, 27, 7, seed + 14) * 1.3;
+      const lo = Math.floor(v), k = clamp(lo + (wildHash(x, y, seed + 12) < sm(v - lo) ? 1 : 0), 0, 6);
+      const b = bareAt(x, y) + swell(x * 1.1 + y, y, 38, 9, seed + 15) * 0.5 + swell(x, y, 9, 3, seed + 16) * 0.7 + (wildHash(x, y, seed + 13) - 0.5) * 0.3, c = (b > 0.5 ? BARE : TURF)[k];
+      if (x >= 0) kind[y * 428 + x] = b > 0.5 ? 2 : 1; if (x < 427) kind[y * 428 + x + 1] = b > 0.5 ? 2 : 1;
+      if (c !== run) { if (run) R(x0, y, x - x0, 1, run); run = c; x0 = x; }
+    }
+    if (run) R(x0, y, 428 - x0, 1, run);
+  }
+}
+// A plant of bracken with its foot at x, y and h high: its fronds arch out to either side and hang at their tips,
+// the light on those that face the sun.
+function wildFrond(R, x, y, h, c, cl, lit) {
+  for (const d of [-1, 1]) for (let q = 1; q <= h + 3; q++) {
+    const u = q / (h + 3), py = y - Math.round(Math.sin(u * 2.5) * h), px = x + d * q;
+    R(px, py, 1, u < 0.75 ? 3 : 2, (d < 0) === (lit > 0) ? cl : c);
+    if (q % 2 === 0 && u < 0.8) R(px, py - 1, 1, 1, cl);
+  }
+  R(x, y - Math.round(h * 0.6), 1, Math.round(h * 0.6), c);
+}
+// A column of drums with its foot at x, y and so tall, as wide as a man: fluted, round to the light (bright on the
+// side the sun is, in its own shade on the other), standing on its base, and with its head unless it is broken
+// off, which leaves its top ragged.
+const WILD_MARBLE = ['#f2ecdc', '#ddd6c2', '#c9c2ae', '#b0a892', '#958d77', '#a8a08a'];
+function wildColumn(R, x, y, h, lit, broken, seed) {
+  const pal = WILD_MARBLE, tone = [1, 0, 0, 1, 1, 2, 1, 2, 2, 3, 2, 3, 3, 4, 4, 5, 4];
+  for (let k = 0; k < 17; k++) { const jag = broken ? Math.floor(wildHash(k >> 1, 1, seed) * 6) : 0, cx = x - 8 + (lit > 0 ? k : 16 - k); R(cx, y - h - jag, 1, h + jag - 4, pal[tone[k]]); if (broken) R(cx, y - h - jag, 1, 1, pal[0]); }
+  for (let j = 22; j < h - 6; j += 22) { R(x - 8, y - j, 17, 1, 'rgba(60,50,36,.4)'); R(x - 8, y - j + 1, 17, 1, 'rgba(255,250,235,.22)'); }      // where one drum sits on the next
+  R(x - 11, y - 4, 23, 4, pal[2]); R(x - 11, y - 4, 23, 1, pal[0]); R(x - 10, y - 7, 21, 3, pal[1]); R(x - 10, y - 5, 21, 1, pal[3]);      // its foot
+  R(lit > 0 ? x + 6 : x - 11, y - 3, 6, 3, pal[4]); R(lit > 0 ? x + 6 : x - 10, y - 7, 5, 3, pal[3]);
+  if (broken) return;
+  R(x - 8, y - h, 17, 1, pal[4]); R(x - 9, y - h - 2, 19, 2, pal[1]); R(x - 10, y - h - 5, 21, 3, pal[1]); R(x - 10, y - h - 5, 21, 1, pal[0]); R(x - 11, y - h - 9, 23, 4, pal[2]); R(x - 11, y - h - 9, 23, 1, pal[0]);      // and its head
+  R(lit > 0 ? x + 6 : x - 9, y - h - 2, 4, 2, pal[3]); R(lit > 0 ? x + 6 : x - 10, y - h - 4, 5, 2, pal[3]); R(lit > 0 ? x + 6 : x - 11, y - h - 8, 6, 3, pal[4]);
+}
+// A drum of a fallen column lying on its side with its foot at x, y: lit along the top of its round and dark under
+// it, its flutes lying along it, and the end of it that is turned this way (end: -1 the left, 1 the right) a flat round.
+function wildDrum(R, x, y, w, h, lit, end) {
+  const pal = WILD_MARBLE;
+  R(x - 1, y, w + 3, 1, 'rgba(0,0,0,.26)');
+  for (let q = 0; q < h; q++) { const u = q / (h - 1), c = pal[u < 0.12 ? 0 : u < 0.4 ? 1 : u < 0.62 ? 2 : u < 0.85 ? 3 : 4]; R(x + (q === 0 || q === h - 1 ? 1 : 0), y - h + q, w - (q === 0 || q === h - 1 ? 2 : 0), 1, q % 2 && u > 0.15 && u < 0.9 ? shade(c, 0.93) : c); }
+  const ex = end > 0 ? x + w - 3 : x, to = lit * end < 0;      // (the end that is turned to the light)
+  R(ex, y - h + 1, 3, h - 2, pal[to ? 1 : 3]); R(ex + (end > 0 ? 2 : 0), y - h + 2, 1, h - 4, pal[to ? 0 : 4]); R(ex + 1, y - (h >> 1) - 1, 1, 2, pal[4]);
+}
+
+// A clearing in a wood. Behind it a far rank of firs gone pale, with the dark under them, and a nearer rank in
+// tiers; there is a way through them, where the hills and the day are seen. Before the firs stand the trees of the
+// place: the young ones whole, the great ones with their heads out of the top of the picture and meeting over it,
+// each in leaf, in blossom, turned or bare by the season. Along the edge of the clearing is what grows under trees,
+// with a trunk that came down long ago and the stump of one that was felled; and on the ground what the trees let fall.
+function wildWood(P) {
+  const { R, H, se, lit, seed } = P, bark = '#3e2c1e', barkD = shade(bark, 0.72), barkL = shade(bark, 1.35), gap = 214 + Math.round((H(1, 1) - 0.5) * 110), away = x => Math.abs(x - gap);
+  const trees = [];      // (each: x, its foot, how tall, which it is, and how much of it is trunk, how wide its head and how round)
+  for (let i = 0; i < 6; i++) { const x = 26 + i * 75 + Math.round((H(i, 2) - 0.5) * 34); if (away(x) > 46) trees.push([x, WILD_FAR - 2 + Math.round(H(i, 3) * 4), 124 + Math.round(H(i, 4) * 34), i, 0.4 + H(i, 18) * 0.06, 0.34 + H(i, 19) * 0.07, 0.58 + H(i, 20) * 0.1]); }
+  const great = trees.slice();
+  for (let i = 0; i < 7; i++) { const x = 12 + i * 62 + Math.round(H(i, 5) * 40); if (away(x) > 26 && !great.some(g => Math.abs(g[0] - x) < 22)) trees.push([x, WILD_FAR - 4 + Math.round(H(i, 6) * 3), 54 + Math.round(H(i, 7) * 30), i + 6, 0.44 + H(i + 6, 18) * 0.08, 0.25 + H(i + 6, 19) * 0.06, 0.72 + H(i + 6, 20) * 0.12]); }
+  // on the ground: what the trees have let fall, thickest under them, and the shade that each great trunk throws
+  P.floor();
+  const fallen = se === 2 ? ['#c9822e', '#a8562a', '#d9a23a'] : ['#8a6a3a', '#a8762e', '#6a5a2a'];
+  for (let n = 0; n < (se === 2 ? 520 : 170); n++) R(Math.floor(H(n, 8) * 426), 88 + Math.floor(Math.pow(H(n, 9), 1.7) * 150), 2, 1, fallen[n % 3]);
+  if (P.cast > 0) for (const [x, y, hh] of great) { const tw = Math.round(hh / 14) + 2, len = Math.round(14 + P.low * 46); for (let q = 0; q < len; q++) R(x - (tw >> 1) + Math.round(lit * q * (0.45 + P.low * 1.3)), y + q, tw + (q >> 3), 1, `rgba(16,26,8,${(0.15 * P.cast * (1 - q / len * 0.6)).toFixed(3)})`); }
+  for (let q = 0; q < 18; q++) for (let x = (q & 1) - 1; x < 428; x += 2) if (away(x) > 30 && H(x >> 1, 40 + q) > q / 18) R(x, WILD_FAR - 1 + q, 2, 1, `rgba(14,24,8,${(0.3 * (1 - q / 18)).toFixed(3)})`);      // and the shade under the edge of the wood, thinning out into the light
+  P.floorDone();
+  // the way through the wood, with the grass in the sun beyond it; the far rank, lower there; and the dark under the trees either side
+  const meadow = P.snow ? '#e6ecf3' : mixHex(P.turf, P.haze, 0.4);
+  R(gap - 34, 73, 68, 13, meadow); R(gap - 34, 73, 68, 1, mixHex(meadow, '#ffffff', 0.25));
+  for (let x = gap - 34; x < gap + 34; x += 2) { const hh = 1 + Math.round((wildSwell(x, 0, 9, 1, seed + 44) + 0.5) * 3); R(x, 73 - hh, 2, hh, mixHex(P.under[1], P.haze, 0.5)); if (hh > 2) R(x, 73 - hh, 2, 1, mixHex(P.under[2], P.haze, 0.5)); }      // (the brush along the far side of that grass)
+  for (let i = 0; i < 46; i++) { const x = i * 10 - 6 + Math.floor(H(i, 10) * 7), d = away(x); if (d < 30) continue; landPine(R, x, 76, Math.round((28 + H(i, 11) * 24) * (d < 60 ? 0.6 + d / 150 : 1)), P.pinesFar, lit, 0, P.snow); }
+  for (let x = 0; x < 428; x += 2) { if (away(x) < 26 + (H(x >> 2, 12) - 0.5) * 10) continue; const t = 60 - Math.floor(H(x >> 2, 13) * 4); R(x, t, 2, WILD_FAR - 1 - t, P.pines[0]); }
+  const pineR = P.leafR(P.pines);
+  for (let i = 0; i < 34; i++) { const x = i * 13 - 4 + Math.floor(H(i, 14) * 9), d = away(x); if (d < 30) continue; landPine(pineR, x, WILD_FAR - 3 + Math.floor(H(i, 15) * 4), Math.round(50 + H(i, 16) * 36 - (d < 62 ? (62 - d) * 0.5 : 0)), P.pines, lit, 0, P.snow); }
+  // the trees of the place, the further before the nearer
+  const green = typeof roomLeaves === 'function' ? roomLeaves({ season: 1 }) : P.leaves;
+  for (const [x, y, hh, i, trunk, wide, round] of trees.sort((a, b) => a[1] - b[1])) {
+    if (!P.leaves) { roomBareTree(R, x, y, hh, bark, lit, seed + i, P.snow); continue; }
+    const big = hh > 100, pal = se === 2 && H(i, 17) > 0.8 ? green[i % 3] : P.leaves[(i + seed) % 3], tw = Math.max(2, Math.round(hh / 14)), th = Math.round(hh * trunk), rx = Math.round(hh * wide), ry = Math.round((hh - th) * round), cy = y - th - Math.round(ry * 0.6);
+    const leafR = P.leafR(pal);
+    if (big) for (let q = 0; q < 5; q++) { const lx = x + Math.round((H(i * 7 + q, 41) - 0.5) * rx * 1.7), ly = cy + Math.round(ry * (0.5 + H(i * 7 + q, 42) * 0.3)), lr = Math.round(rx * (0.2 + H(i * 7 + q, 43) * 0.14)); landBlob(leafR, lx, ly, lr, Math.round(lr * 0.6), pal[0]); }      // (the boughs of a great tree that hang lowest, in the shade of the rest)
+    landTree(leafR, x, y, hh, pal, lit, 0, { trunk, wide, round, bark: big ? bark : '#4a3524' });
+    if (big) {      // (a great trunk is round, and furrowed, and has its roots out)
+      R(lit > 0 ? x - (tw >> 1) + tw - 2 : x - (tw >> 1), y - th + 6, 2, th - 6, barkD);
+      for (let q = 0; q < 9; q++) R(x - (tw >> 1) + 2 + (q * 7) % Math.max(1, tw - 4), y - 8 - (q * 13) % Math.max(1, th - 22), 1, 4 + (q % 3) * 2, barkD);
+      R(x - (tw >> 1) - 3, y - 1, 3, 2, bark); R(x - (tw >> 1) + tw, y - 1, 3, 2, barkD); R(x - (tw >> 1) - 5, y, 3, 1, barkD);
+    }
+    if (se === 0 && H(i, 21) > 0.5) P.leaf(() => { for (let q = 0; q < Math.round(hh * 0.45); q++) { const a = H(i * 31 + q, 22) * Math.PI * 2, r = Math.sqrt(H(i * 31 + q, 23)) * 0.82; R(x + Math.round(Math.cos(a) * rx * r), cy + Math.round(Math.sin(a) * ry * r), 1, 1, q % 2 ? '#f8e0e8' : '#ffffff'); } });      // in blossom
+  }
+  // what grows along the edge of the clearing
+  const fc = se === 3 ? '#7a6a4a' : se === 2 ? '#a8702e' : '#3f7030', fl = shade(fc, 1.25), frondR = P.leafR([fc, fl]);
+  for (let i = 0; i < 16; i++) P.bush(P.under, Math.floor(H(i, 24) * 428), WILD_FAR + 1 + Math.floor(H(i, 25) * 6), 12 + Math.floor(H(i, 26) * 10), 6 + Math.floor(H(i, 27) * 5), se === 0 && i % 3 === 0 ? '#f4f0e0' : null, seed + i);
+  for (let i = 0; i < 12; i++) wildFrond(frondR, Math.floor(H(i, 28) * 420) + 4, WILD_FAR + 3 + Math.floor(H(i, 29) * 8), se === 3 ? 4 : 6 + Math.floor(H(i, 30) * 5), fc, fl, lit);
+  // a trunk that came down long ago, mossed over, and the stump of one that was felled
+  { const lx = 56 + Math.floor(H(2, 31) * 250), ly = 104 + Math.floor(H(2, 32) * 6), moss = se === 3 ? '#5a6a3a' : '#4f7a3a', end = lit > 0 ? lx : lx + 43;
+    R(lx - 1, ly + 8, 48, 1, 'rgba(0,0,0,.24)'); R(lx, ly, 46, 8, bark); R(lx, ly, 46, 2, barkL); R(lx, ly + 6, 46, 2, barkD);
+    for (let q = 0; q < 7; q++) R(lx + 4 + q * 6 + Math.floor(H(q, 33) * 3), ly + 2 + (q % 3), 3 + (q % 2) * 2, 1, barkD);      // the furrows of its bark
+    for (let q = 0; q < 5; q++) { const mx = lx + 3 + Math.floor(H(q, 34) * 36); R(mx, ly - 1, 5 + (q % 3), 2, moss); R(mx + 1, ly - 2, 3, 1, shade(moss, 1.25)); }
+    R(lx + 14, ly - 4, 2, 4, bark); R(lx + 30, ly - 3, 2, 3, bark); R(lx + 31, ly - 5, 1, 2, barkL);      // where its boughs broke off
+    R(end, ly, 3, 8, '#b89868'); R(end, ly + 1, 3, 6, '#c9a878'); R(end + 1, ly + 3, 1, 2, '#8a6a42'); P.cap(lx + 2, ly - 1, 42, 1); }      // the end of it that is turned to the light
+  { const sx = 40 + Math.floor(H(3, 35) * 340), sy = WILD_FAR + 4;
+    R(sx - 1, sy, 13, 1, 'rgba(0,0,0,.24)'); R(sx, sy - 7, 11, 7, bark); R(lit > 0 ? sx : sx + 10, sy - 7, 1, 7, barkL); R(lit > 0 ? sx + 9 : sx, sy - 7, 2, 7, barkD); R(sx - 2, sy - 2, 3, 2, bark); R(sx + 10, sy - 2, 3, 2, barkD);
+    R(sx, sy - 9, 11, 3, '#b89868'); R(sx + 1, sy - 10, 9, 1, '#c9a878'); R(sx + 3, sy - 8, 5, 1, '#8a6a42'); R(sx + 5, sy - 9, 1, 1, '#8a6a42'); P.cap(sx + 1, sy - 11, 9, 1); }
+  for (let n = 0; n < 9; n++) { const x = Math.floor(H(n, 36) * 420), y = 100 + Math.floor(H(n, 37) * 120); R(x, y - 2, 1, 2, '#e8dcc0'); R(x - 1, y - 3, 3, 1, n % 2 ? '#b8452e' : '#c9a763'); }      // mushrooms
+}
+
+// The foot of a crag, with a lair in it. The rock stands up out of the top of the picture in ribs, each lit down the
+// side the sun is and in its own shade down the other, with the higher rock behind them in shade; turf has taken
+// the heads and the ledges of those that end within sight, and a fir has found a footing. The lair is a hole in the
+// foot of the rock, with the thickness of the rock about its mouth and what it has eaten before its door. What has
+// come down off the rock lies along its foot, an old tree stands dead before it, and thorn grows where it can.
+function wildCrag(P) {
+  const { R, H, se, lit, seed } = P, C = ROOM_CRAG, mx = 214 + Math.round((H(1, 1) - 0.5) * 60), mw = 60 + Math.round(H(2, 37) * 12), mh = 50 + Math.round(H(2, 38) * 8);
+  const turf = mixHex(shade(P.turf, 0.92), '#6a7a5a', 0.2), turfD = mixHex(shade(P.turf, 0.7), '#4a5a44', 0.2), turfL = shade(P.turf, 1.12);
+  // on the ground: the way worn into the lair, and what has come down off the rock, thickest under it
+  P.floor((x, y) => (Math.abs(x - mx) < 18 + (y - WILD_FAR) * 0.5 ? 0.3 : 0));
+  const pale = mixHex(P.bare, '#d8cfb4', 0.3), dark = shade(P.bare, 0.74);
+  for (let q = 0; q < 56; q++) { const w = 24 + q * 1.5, x = mx - w / 2 + Math.sin(q * 0.13 + seed) * 6; for (let n = 0; n < 2; n++) if (H(q, 2 + n) > 0.35) R(x + H(q, 4 + n) * w, WILD_FAR + q, 2 + Math.floor(H(q, 8 + n) * 3), 1, n ? pale : dark); }
+  for (let n = 0; n < 320; n++) { const x = Math.floor(H(n, 13) * 426), y = 88 + Math.floor(Math.pow(H(n, 14), 1.6) * 150); R(x, y, 2, 1, n % 3 ? C[3] : C[1]); if (n % 5 === 0) R(x, y + 1, 3, 1, 'rgba(0,0,0,.16)'); }
+  for (let x = -1; x < 428; x += 2) { if (Math.abs(x - mx) < mw / 2 - 4) continue; const len = 4 + Math.round(H(x >> 3, 57) * 7 + H(x >> 1, 58) * 4); for (let q = 0; q < len; q++) if (H(x, 59 + q) > q / len * 0.8) R(x, WILD_FAR + q, 2, 1, C[q < 2 ? 4 : 1 + Math.floor(H(x + q, 60) * 3)]); }      // the fine stuff that lies along its foot
+  P.floorDone();
+  // the rock: what stands furthest back, in its own shade; then its ribs, the outer before the inner; then what stands out at its foot
+  const sky = x => Math.round(15 + Math.sin(x * 0.021 + seed) * 9 + Math.sin(x * 0.05 + 2) * 4 - Math.max(0, Math.abs(x - 214) - 132) * 0.5);
+  for (let x = 0; x < 428; x += 2) { const t = sky(x); R(x, t, 2, WILD_FAR + 1 - t, C[3]); R(x, t, 2, 2, C[2]); if (H(x >> 1, 19) > 0.8) R(x, t + 6 + Math.floor(H(x >> 1, 18) * 30), 1, 8 + Math.floor(H(x >> 1, 17) * 10), C[4]); }
+  const ribs = []; for (let i = 0; i < 6; i++) { const x = 18 + i * 78 + Math.round((H(i, 20) - 0.5) * 30); ribs.push([x, sky(x) + 3 + Math.round(H(i, 21) * 12), 26 + Math.round(H(i, 22) * 18), 100 + Math.round(H(i, 23) * 44), i]); }
+  for (const i of [0, 5, 1, 4, 2, 3]) { const [x, y0, w0, w1] = ribs[i]; landRib(R, x, y0, WILD_FAR + 1, w0, w1, C, seed * 7 + i, lit, { pow: 1.2 + H(i, 24) * 0.12, lean: (H(i, 25) - 0.5) * 0.08, ridge: 0.1 + H(i, 26) * 0.12, snow: P.snow ? y0 + 4 : undefined, snowRun: 12 }); }
+  for (let i = 0; i < 5; i++) { const x = 40 + i * 86 + Math.round((H(i, 27) - 0.5) * 40); if (Math.abs(x - mx) < mw / 2 + 24) continue; landRib(R, x, 52 + Math.round(H(i, 28) * 14), WILD_FAR + 1, 12, 46 + Math.round(H(i, 29) * 24), C, seed * 7 + 10 + i, lit, { pow: 1.1, rough: 1.5, ledges: 0, snow: P.snow ? 60 : undefined, snowRun: 8 }); }
+  // turf on the heads of the ribs and on its ledges, a bush or two, and a fir that has found a footing
+  const pineR = P.leafR(P.pines);
+  for (const [x, y0, w0, , i] of ribs) { if (y0 < 4) continue; const cw = Math.round(w0 * 0.5) + 2;
+    landBlob(R, x, y0 + 1, cw, 3, turfD); landBlob(R, x - lit, y0 - 1, cw - 2, 2, turf); R(x - cw + 3, y0 - 3, cw * 2 - 8, 1, turfL); P.cap(x - cw + 3, y0 - 4, cw * 2 - 7, 2);
+    for (let q = -cw + 2; q < cw - 2; q += 3) if (H(q + 100, 30 + i) > 0.45) R(x + q, y0 + 3, 1, 2 + (q & 1), turfD);
+    if (H(i, 31) > 0.5) landPine(pineR, x + Math.round((H(i, 32) - 0.5) * cw), y0, 18 + Math.round(H(i, 33) * 16), P.pines, lit, 0, P.snow); else if (se !== 3) P.bush(P.under, x + 3, y0, 14, 8, null, seed + i); }
+  for (let i = 0; i < 7; i++) { const lx = 20 + Math.floor(H(i, 34) * 388), ly = 30 + Math.floor(H(i, 35) * 40), lw = 7 + Math.floor(H(i, 36) * 6); if (Math.abs(lx - mx) < mw / 2 + 16 && ly > 24) continue;
+    R(lx - lw, ly, lw * 2, 2, turf); R(lx - lw + 1, ly - 1, lw * 2 - 3, 1, turfL); R(lx - lw + 1, ly + 2, lw * 2 - 2, 1, C[4]); P.cap(lx - lw + 1, ly - 2, lw * 2 - 3, 1); for (let q = 0; q < 6 + (lx % 5); q++) R(lx - 2 + (q % 3), ly + 3 + q, 1, 1, 'rgba(40,36,30,.3)'); }
+  // the lair
+  roomMouth(R, mx, WILD_FAR + 1, mw, mh, roomArch, ROOM_CRAG_HOLE, lit, seed, [shade(P.bare, 0.62), shade(P.bare, 0.42), shade(P.bare, 0.24)]);
+  // what has come down off the rock, along its foot; and the old tree
+  const fell = (sx, sy, w, hh, q) => { R(sx - (w >> 1), sy, w + 2, 1, 'rgba(0,0,0,.24)'); landRock(R, sx, sy, w, hh, C, seed + q, lit); if (w > 9) P.cap(sx - w * 0.3, sy - hh, w * 0.6, 1); };
+  for (let q = 0; q < 44; q++) { const sx = Math.floor(H(q, 40) * 428); if (Math.abs(sx - mx) < mw / 2 + 6) continue; fell(sx, WILD_FAR + 1 + Math.floor(H(q, 41) * 6), 6 + Math.floor(H(q, 42) * 11), 3 + Math.floor(H(q, 43) * 5), q); }
+  for (let q = 0; q < 5; q++) { const sx = q === 1 ? mx + (H(1, 44) < 0.5 ? -1 : 1) * (mw / 2 + 26) : q % 2 ? 428 - H(q, 45) * 110 : H(q, 45) * 110; fell(Math.round(sx), WILD_FAR + 3 + (q % 3), 20 + Math.floor(H(q, 46) * 14), 10 + Math.floor(H(q, 47) * 6), 50 + q); }
+  roomBareTree(R, H(3, 48) < 0.5 ? 44 + Math.floor(H(3, 49) * 60) : 324 + Math.floor(H(3, 49) * 60), WILD_FAR + 2, 92 + Math.floor(H(3, 50) * 16), '#5a4a3c', lit, seed + 3, P.snow);
+  // what it has left at its door
+  const bone = '#e6dcc4', boneD = '#b8ad92';
+  for (let q = 0; q < 8; q++) { const bx = mx - 40 + Math.floor(H(q, 51) * 80), by = WILD_FAR + 4 + Math.floor(H(q, 52) * 14), kind = q === 2 ? 2 : q % 3;
+    R(bx, by + 1, 5, 1, 'rgba(0,0,0,.16)');
+    if (kind === 0) { R(bx, by, 5, 1, bone); R(bx - 1, by - 1, 1, 2, boneD); R(bx + 5, by, 1, 2, boneD); }                                                             // a long bone
+    else if (kind === 1) { for (let r = 0; r < 3; r++) R(bx + r * 2, by - 2, 1, 3, r % 2 ? boneD : bone); R(bx - 1, by - 3, 6, 1, boneD); }                             // ribs
+    else if (kind === 2) { R(bx, by - 3, 5, 3, bone); R(bx + 1, by - 4, 3, 1, bone); R(bx + 1, by - 2, 1, 1, '#1c1310'); R(bx + 3, by - 2, 1, 1, '#1c1310'); R(bx + 1, by, 3, 1, boneD); }      // a skull
+    else { R(bx, by, 3, 1, boneD); R(bx + 2, by - 1, 1, 1, bone); } }                                                                                                  // a splinter of one
+  const scrub = se === 3 ? ['#4a4436', '#5e5846', '#746c58'] : se === 2 ? ['#5a5226', '#7a6c30', '#9a8a3e'] : ['#3e5230', '#56703c', '#74904c'];
+  for (let i = 0; i < 9; i++) { const x = Math.floor(H(i, 53) * 428); if (Math.abs(x - mx) < mw / 2 + 12) continue; P.bush(scrub, x, WILD_FAR + 2 + Math.floor(H(i, 54) * 8), 10 + Math.floor(H(i, 55) * 8), 5 + Math.floor(H(i, 56) * 4), null, seed + i); }
+}
+
+// A tent of hides on a ridge pole, its front corner at x, y: the end of it with its door, and the long side of it
+// going away to the right (dir 1) or the left (-1). Whichever of the two faces the sun is in the light. Its poles
+// stand out above the ridge, its seams go down the side, and a rope goes out from either end to a peg.
+function wildTent(P, x, y, dir, seed) {
+  const { R, lit } = P, hide = '#b0946a', A = [shade(hide, 1.16), hide, shade(hide, 0.84), shade(hide, 0.68)], hh = 42, half = 17, len = 40, toSun = dir * lit < 0, front = toSun ? A[0] : A[2], side = toSun ? A[2] : A[1];
+  const X = (dx, w) => (dir > 0 ? x + dx : x - dx - w);      // (laid out as it stands with its side to the right, and turned about for the other)
+  for (let q = 0; q < 3; q++) R(X(-half - 2, half * 2 + len + 6), y + q, half * 2 + len + 6, 1, `rgba(20,14,8,${(0.2 - q * 0.06).toFixed(3)})`);
+  for (let r = 0; r <= hh; r++) { const t = r / hh, w = Math.round(half * t), yy = y - hh + r;
+    R(X(w, len), yy, len, 1, r < 2 ? A[0] : t > 0.82 ? shade(side, 0.9) : side);                    // its long side
+    for (let s = 9; s < len; s += 10) R(X(w + s, 1), yy, 1, 1, shade(side, 0.8));                   // the seams of it
+    R(X(-w, w * 2), yy, w * 2, 1, front);                                                           // the end of it
+    if (t > 0.3) { const d = Math.round((t - 0.3) * 9); R(X(-d, d * 2), yy, d * 2, 1, '#1a130e'); R(X(d, 1), yy, 1, 1, A[3]); if (t > 0.5) R(X(-d - 2, 2), yy, 2, 1, A[0]); }      // its door, and the flap of it turned back
+    R(X(w, 1), yy, 1, 1, A[3]); }
+  for (const [px, py, pw, ph] of [[14 + Math.floor(wildHash(1, 1, seed) * 14), 18, 7, 6], [26 + Math.floor(wildHash(2, 1, seed) * 10), 30, 6, 5]]) { R(X(Math.round(half * (1 - py / hh)) + px, pw), y - py, pw, ph, shade(side, 0.9)); R(X(Math.round(half * (1 - py / hh)) + px, pw), y - py, pw, 1, shade(side, 1.1)); }      // where it has been patched
+  R(X(-1, 2), y - hh - 4, 2, 5, '#4a3524'); R(X(len - 1, 2), y - hh - 3, 2, 4, '#4a3524'); R(X(-2, 1), y - hh - 5, 1, 2, '#6a4e36'); R(X(1, 1), y - hh - 5, 1, 2, '#6a4e36');      // its poles
+  for (let q = 0; q < 22; q += 2) { R(X(-half - 1 - q * 0.8, 1), y - 19 + q, 1, 1, '#d8c8a0'); R(X(half + len + q * 0.8, 1), y - 19 + q, 1, 1, '#d8c8a0'); }      // its ropes
+  R(X(-half - 19, 2), y + 2, 2, 2, '#4a3524'); R(X(half + len + 17, 2), y + 2, 2, 2, '#4a3524');
+  P.cap(X(0, len), y - hh - 1, len, 1); for (let r = 1; r < 6; r++) P.cap(X(Math.round(half * r / hh) + 3 + r * 2, len - 6 - r * 5), y - hh + r, len - 6 - r * 5, 1);      // (snow along its ridge, and a little way down the side)
+}
+// The small things of a camp, each with its foot at x, y. A crate of boards; a barrel with its hoops; a sack.
+function wildCrate(R, x, y, w, h, lit) {
+  const c = '#8a6a3c'; R(x - 1, y, w + 3, 1, 'rgba(0,0,0,.26)'); R(x, y - h, w, h, c); R(x, y - h, w, 2, shade(c, 1.28)); R(lit > 0 ? x + w - 2 : x, y - h + 2, 2, h - 2, shade(c, 0.7)); R(lit > 0 ? x : x + w - 1, y - h + 2, 1, h - 2, shade(c, 1.14));
+  for (let q = 4; q < h - 1; q += 4) R(x + 1, y - h + q, w - 2, 1, shade(c, 0.8)); R(x + (w >> 1) - 1, y - h + 2, 2, h - 2, shade(c, 0.86));
+}
+function wildBarrel(R, x, y, lit) {
+  const c = '#7a5630'; R(x - 1, y, 13, 1, 'rgba(0,0,0,.26)');
+  for (let q = 0; q < 14; q++) { const b = q < 2 || q > 11 ? 1 : 0; R(x + b, y - 14 + q, 10 - b * 2, 1, c); R(lit > 0 ? x + b : x + 8 - b, y - 14 + q, 2, 1, shade(c, 1.24)); R(lit > 0 ? x + 7 - b : x + b + 1, y - 14 + q, 2, 1, shade(c, 0.72)); }
+  R(x, y - 11, 10, 1, '#3c3a38'); R(x, y - 4, 10, 1, '#3c3a38'); R(x + 1, y - 14, 8, 1, shade(c, 1.34));
+}
+const wildSack = (R, x, y, lit) => { R(x - 1, y, 11, 1, 'rgba(0,0,0,.22)'); landBlob(R, x + 4, y - 4, 5, 4, '#a89468'); landBlob(R, x + 4 - lit, y - 5, 3, 2, '#c4b080'); R(x + 3, y - 9, 3, 2, '#8a7850'); R(x + 4, y - 10, 1, 1, '#6a5a3c'); };
+
+// Where things are in a camp, that move and so are not in its picture (showWild paints them every frame): its fire,
+// and the cloth of its banner, by the top of the pole it flies from.
+const WILD_CAMP = { fire: [214, 90], banner: [178, 10] };
+// An outlaws' camp, seen from within it. Firs stand behind its palisade, which is of pointed logs half as high
+// again as a man, lashed along two rails, with its gate standing open on the road into the wood, the heads of
+// their dead over it, and a platform to watch from by the wall. Before the wall are their tents, their fire in its
+// ring of stones with the pot over it, the pole of their banner, their spears in a rack, their wood cut and stacked,
+// and what they have taken, under a roof of hides. The earth is trodden bare, with the ruts of carts in from the gate.
+function wildCamp(P) {
+  const { R, H, se, lit, seed } = P, [fx, fy] = WILD_CAMP.fire, px = WILD_CAMP.banner[0], g0 = 280, g1 = 326, foot = WILD_FAR;
+  const wood = ['#5e4228', '#6a4a2c', '#74522f', '#7e5a34'], dark = '#2a1c10', topAt = i => 31 + Math.floor(H(i, 1) * 7);
+  // on the ground: the ruts of carts in from the gate, the ash about the fire, straw at the doors of the tents, and the shade of the wall
+  P.floor((x, y) => (Math.abs(x - (g0 + g1) / 2 + (y - foot) * 0.55) < 26 ? 0.5 : 0));
+  for (const off of [-9, 9]) for (let q = 0; q < 70; q++) { const x = (g0 + g1) / 2 + off - q * 0.55 - Math.sin(q * 0.05) * 14, y = foot + 1 + q; if (H(q, 2 + off) > 0.2) R(x, y, 3, 1, shade(P.bare, 0.78)); if (H(q, 3 + off) > 0.6) R(x + 3, y, 2, 1, shade(P.bare, 1.12)); }
+  landBlob(R, fx, fy + 6, 26, 7, 'rgba(60,54,48,.34)'); landBlob(R, fx, fy + 5, 17, 4, 'rgba(40,36,32,.4)');
+  for (let q = 0; q < 46; q++) R(fx - 24 + Math.floor(H(q, 4) * 48), fy + 1 + Math.floor(H(q, 5) * 11), 1, 1, q % 3 ? '#2a2622' : '#c9c4ba');
+  for (let q = 0; q < 60; q++) R((q % 2 ? 44 : 380) - 22 + Math.floor(H(q, 6) * 44), foot + 2 + Math.floor(H(q, 7) * 9), 2, 1, q % 3 ? '#c9a94e' : '#a8883a');
+  if (P.cast > 0) { const len = Math.round(5 + P.low * 20); for (let x = -8; x < 436; x += 2) { if (x >= g0 && x < g1) continue; const l = len + (Math.floor(x / 6) % 2 ? 0 : 2) + Math.round(H(x >> 2, 8) * 2); for (let q = 0; q < l; q++) R(x + Math.round(lit * q * (0.4 + P.low)), foot + q, 2, 1, `rgba(24,18,10,${(0.2 * P.cast * (1 - q / l * 0.5)).toFixed(3)})`); } }
+  P.floorDone();
+  // the wood behind, and the road going into it from the gate
+  for (let i = 0; i < 40; i++) landPine(P.leafR(P.pinesFar), i * 11 - 4 + Math.floor(H(i, 9) * 8), 74, Math.round(30 + H(i, 10) * 26), P.pinesFar, lit, 0, P.snow);
+  const pineR = P.leafR(P.pines);
+  for (let i = 0; i < 26; i++) { const x = i * 17 - 6 + Math.floor(H(i, 11) * 12); if (x > g0 - 6 && x < g1 + 6) continue; landPine(pineR, x, foot - 2, Math.round(62 + H(i, 12) * 34), P.pines, lit, 0, P.snow); }
+  R(g0, 62, g1 - g0, foot - 62, P.pines[0]);
+  for (let q = 0; q < 26; q++) { const w = 5 + q * 1.2, cx = (g0 + g1) / 2 + Math.sin(q * 0.2) * 3; R(cx - w / 2, 62 + q, w, 1, mixHex(P.snow ? '#e6ecf3' : shade(P.bare, 0.8 + q * 0.007), P.pines[0], q < 8 ? 0.5 : 0)); }
+  landPine(pineR, g0 + 6, 76, 40, P.pines, lit, 0, P.snow); landPine(pineR, g1 - 9, 78, 46, P.pines, lit, 0, P.snow);
+  // the palisade
+  for (let x = -3, i = 0; x < 432; i++) { const w = 5 + (H(i, 13) > 0.62 ? 1 : 0), top = topAt(i), c = wood[Math.floor(H(i, 14) * 4)];
+    if (x + w > g0 - 7 && x < g1 + 7) { x += w; continue; }
+    for (let q = 0; q < 4; q++) { const tw = Math.max(1, Math.round(w * (q + 1) / 5)); R(x + ((w - tw) >> 1), top + q, tw, 1, q ? c : shade(c, 1.3)); }
+    P.cap(x + ((w - 3) >> 1), top, 3, 1);
+    R(x, top + 4, w, foot + 1 - top - 4, c); R(lit > 0 ? x : x + w - 2, top + 4, 1, foot - top - 4, shade(c, 1.24)); R(lit > 0 ? x + w - 2 : x, top + 4, 1, foot - top - 4, shade(c, 0.74)); R(x + w - 1, top + 2, 1, foot - top - 1, dark);
+    if (H(i, 15) > 0.7) R(x + 1 + (i % 2), top + 12 + Math.floor(H(i, 16) * 30), 2, 2, shade(c, 0.7));      // a knot
+    for (const ry of [46, 71]) { R(x, ry, w - 1, 3, '#967c4a'); R(x, ry, w - 1, 1, '#b49a5e'); R(x, ry + 3, w - 1, 1, 'rgba(20,12,6,.4)'); if (i % 7 === 3) { R(x + 1, ry - 1, 1, 5, '#b49a5e'); R(x + 3, ry - 1, 1, 5, '#7a6238'); } }      // the rails it is lashed along
+    x += w; }
+  for (let x = -3; x < 432; x += 3) { if (x > g0 - 8 && x < g1 + 6) continue; R(x, foot - 1 + (H(x, 17) > 0.5 ? 0 : 1), 3, 2, shade(P.bare, 0.72)); }      // the earth banked against its foot
+  // the gate: its posts, the beam across them with the heads over it, and its bar stood against the wall
+  for (const gx of [g0 - 8, g1]) { R(gx, 24, 8, foot + 1 - 24, wood[1]); R(lit > 0 ? gx : gx + 7, 24, 1, foot - 24, shade(wood[1], 1.3)); R(lit > 0 ? gx + 6 : gx, 24, 2, foot - 24, shade(wood[1], 0.68)); R(gx - 1, foot - 2, 10, 3, shade(wood[0], 0.8)); }
+  R(g0 - 13, 22, g1 - g0 + 26, 6, wood[2]); R(g0 - 13, 22, g1 - g0 + 26, 1, shade(wood[2], 1.3)); R(g0 - 13, 27, g1 - g0 + 26, 1, dark); R(g0 - 6, 28, 4, 3, '#a48a52'); R(g1 + 2, 28, 4, 3, '#a48a52'); P.cap(g0 - 13, 21, g1 - g0 + 26, 1);
+  for (const [sx, tilt] of [[g0 + 10, 0], [g1 - 16, 1]]) { R(sx + 2, 12, 1, 10, '#4a3524'); R(sx, 7 + tilt, 6, 6, '#e6dcc4'); R(sx + 1, 6 + tilt, 4, 1, '#e6dcc4'); R(sx + 1, 9 + tilt, 1, 2, '#1c1310'); R(sx + 4, 9 + tilt, 1, 2, '#1c1310'); R(sx + 2, 12 + tilt, 2, 1, '#b8ad92'); }      // the heads over it
+  for (let q = 0; q < 50; q++) { R(g1 + 9 + Math.round(q * 0.16), foot + 1 - q, 3, 1, wood[3]); R(g1 + 9 + Math.round(q * 0.16), foot + 1 - q, 1, 1, shade(wood[3], 1.3)); }      // the bar of it, stood against the wall
+  // the platform they watch from, on its legs, with its ladder and its roof of thatch
+  { const x0 = 110, x1 = 148, leg = '#4a3320', top = 34;
+    for (let q = 0; q <= 38; q++) { R(x0 + 4 + q, top + 10 + q, 2, 1, leg); R(x1 - 2 - q, top + 10 + q, 2, 1, leg); }      // braced
+    for (const lx of [x0, x1]) { R(lx - 1, 10, 6, foot + 1 - 10, dark); R(lx, 10, 4, foot + 1 - 10, leg); R(lit > 0 ? lx : lx + 3, 10, 1, foot - 10, shade(leg, 1.5)); }
+    R(x0 - 7, top - 1, x1 - x0 + 18, 6, dark); R(x0 - 6, top, x1 - x0 + 16, 4, wood[2]); R(x0 - 6, top, x1 - x0 + 16, 1, shade(wood[2], 1.3));
+    R(x0 - 4, top - 11, x1 - x0 + 12, 2, wood[3]); R(x0 - 4, top - 11, x1 - x0 + 12, 1, shade(wood[3], 1.3)); for (let q = x0 - 3; q < x1 + 7; q += 5) R(q, top - 9, 1, 9, leg); P.cap(x0 - 4, top - 12, x1 - x0 + 12, 1);
+    for (let q = 0; q < 9; q++) { const w = x1 - x0 + 24 - q * 3, c = q % 2 ? '#b89a4e' : '#a4863c'; R((x0 + x1) / 2 + 2 - w / 2, 10 - q, w, 1, c); if (q === 0) R((x0 + x1) / 2 + 2 - w / 2, 11, w, 1, '#5a4620'); if (q % 2 === 0) P.cap((x0 + x1) / 2 + 4 - w / 2, 10 - q, w - 4, 1); }
+    for (let q = 0; q < 13; q++) R(x0 - 9 + q * 5 + Math.floor(H(q, 18) * 3), 12, 1, 2 + (q % 2), '#a4863c');
+    R(x0 + 6, top + 4, 2, foot - top - 3, '#8a6a42'); R(x0 + 15, top + 4, 2, foot - top - 3, '#8a6a42'); for (let q = top + 8; q < foot; q += 6) R(x0 + 7, q, 9, 1, '#a07c4e'); }
+  // the pole of their banner (its cloth is painted as it flies: showWild)
+  R(px, 8, 2, foot + 1 - 8, '#4a3524'); R(lit > 0 ? px : px + 1, 8, 1, foot - 8, '#6a4e36'); R(px - 1, 7, 4, 1, '#c9a94e'); R(px - 2, foot - 1, 6, 2, shade(P.bare, 0.7));
+  // their tents, and what they have taken under its roof of hides
+  wildTent(P, 30, foot + 4, 1, seed + 1);
+  { const x0 = 350, x1 = 424, hide = '#9a8058';
+    R(x0 + 4, 58, x1 - x0 - 8, foot - 58, 'rgba(12,8,4,.4)');
+    wildCrate(R, x0 + 10, foot + 1, 16, 13, lit); wildCrate(R, x0 + 14, foot - 12, 12, 9, lit); wildBarrel(R, x0 + 30, foot + 2, lit); wildBarrel(R, x0 + 43, foot + 1, lit); wildSack(R, x0 + 56, foot + 2, lit); wildSack(R, x0 + 62, foot + 4, lit);
+    for (let q = 0; q < 13; q++) { const xa = x0 + 6 - q * 0.7, w = x1 - x0 - 12 + q * 1.4; R(xa, 46 + q, w, 1, q < 2 ? shade(hide, 1.2) : q > 10 ? shade(hide, 0.7) : q % 4 === 3 ? shade(hide, 0.9) : hide); }
+    for (let q = 0; q < 6; q++) R(x0 + 2 + q * 13 + Math.floor(H(q, 19) * 4), 59, 3, 2 + (q % 2), shade(hide, 0.7));      // the edge of the hides hanging
+    P.cap(x0 + 6, 45, x1 - x0 - 12, 2);
+    for (const lx of [x0 - 2, x1]) { R(lx, 56, 2, foot + 3 - 56, '#4a3524'); R(lit > 0 ? lx : lx + 1, 56, 1, foot + 3 - 56, '#6a4e36'); } }
+  // their spears in a rack, and two shields against it
+  { const x0 = 238; R(x0, foot - 24, 2, 26, wood[1]); R(x0 + 28, foot - 24, 2, 26, wood[1]); R(x0 - 2, foot - 23, 34, 2, wood[2]); R(x0 - 2, foot - 23, 34, 1, shade(wood[2], 1.3)); P.cap(x0 - 2, foot - 24, 34, 1);
+    for (let q = 0; q < 5; q++) { const sx = x0 + 4 + q * 5; for (let r = 0; r < 46; r++) { const px = sx + Math.round((r - 22) * 0.07 * (q - 2)); R(px, foot + 2 - r, 1, 1, r > 40 ? '#d4d8dc' : '#a8885a'); if (r > 38 && r < 44) R(px - 1, foot + 2 - r, 3, 1, '#b4b8bc'); } }
+    for (const [sx, c] of [[x0 - 5, '#7a2a20'], [x0 + 19, '#3a5a72']]) { landBlob(R, sx + 6, foot - 5, 7, 7, shade(c, 0.6)); landBlob(R, sx + 6 - lit, foot - 6, 6, 6, c); landBlob(R, sx + 6 - lit * 2, foot - 8, 3, 2, shade(c, 1.3)); R(sx + 5, foot - 7, 2, 2, '#c9a94e'); } }
+  // their wood, cut and stacked, with the block it is split on
+  { const x0 = 127, bx = 158;      // (the wood is under the platform, out of the wet)
+    for (let r = 0; r < 4; r++) for (let q = 0; q < 4 - (r >> 1); q++) { const lx = x0 + q * 5 + (r % 2) * 2, ly = foot + 1 - r * 4; R(lx, ly - 4, 4, 4, '#6a4a2c'); R(lx + 1, ly - 3, 2, 2, (q + r) % 3 ? '#c9a878' : '#b89868'); R(lx, ly - 4, 4, 1, '#8a6a42'); }
+    R(x0 - 2, foot + 1, 24, 1, 'rgba(0,0,0,.26)'); R(bx, foot - 4, 10, 7, '#5e4228'); R(bx, foot - 5, 10, 2, '#c9a878'); R(bx + 4, foot - 12, 1, 8, '#7a5c3a'); R(bx + 2, foot - 13, 5, 3, '#9aa0a6'); R(bx - 1, foot + 3, 12, 1, 'rgba(0,0,0,.26)'); P.cap(bx, foot - 6, 10, 1); }
+  // the fire's ring of stones, what burns in it, and the pot hung over it from three poles (the flame is painted as it burns)
+  for (let q = 0; q < 3; q++) R(fx - 9 + q * 6, fy + 3 + (q % 2), 7, 2, q % 2 ? '#2a1c10' : '#4a3020');
+  for (let q = 0; q < 12; q++) { const a = q / 12 * Math.PI * 2, sx = fx - 2 + Math.round(Math.cos(a) * 14), sy = fy + 5 + Math.round(Math.sin(a) * 4); R(sx, sy - 2, 4, 3, q % 3 ? '#6e6a62' : '#827c72'); R(sx, sy - 2, 3, 1, '#9a9488'); R(sx, sy + 1, 4, 1, 'rgba(0,0,0,.3)'); }
+  for (let q = 0; q <= 34; q++) { R(fx - 15 + Math.round(q * 0.44), fy + 6 - q, 1, 1, '#3a2a1c'); R(fx + 15 - Math.round(q * 0.44), fy + 6 - q, 1, 1, '#3a2a1c'); }
+  R(fx, fy - 30, 1, 14, '#2a2622'); R(fx - 4, fy - 16, 9, 6, '#2e2c2a'); R(fx - 5, fy - 16, 11, 1, '#4a4844'); R(fx - 3, fy - 10, 7, 1, '#1c1a18'); R(lit > 0 ? fx - 4 : fx + 4, fy - 15, 1, 4, '#5a5854');
+  // a great tree outside the wall at the end of it, its head over it
+  if (!P.leaves) roomBareTree(R, 440, foot - 4, 146, '#3e2c1e', lit, seed + 1, P.snow); else landTree(P.leafR(P.leaves[1]), 440, foot - 4, 146, P.leaves[1], lit, 0, { trunk: 0.5, wide: 0.36, round: 0.6, bark: '#3e2c1e' });
+  for (let i = 0; i < 6; i++) { const x = [4, 96, 168, 262, 340, 426][i] + Math.floor(H(i, 20) * 6); P.bush(P.under, x, foot + 3 + Math.floor(H(i, 21) * 3), 11 + Math.floor(H(i, 22) * 6), 5 + Math.floor(H(i, 23) * 3), null, seed + i); }
+}
+
+// Old stones in the grass: what is left of a hall of the Romans. A wall of dressed stone stands at either hand,
+// broken down by whole blocks, with weeds along its top and ivy down it; between them the columns of its porch
+// stand on their step, some whole and some broken off, and two of them still carry a length of what they held up.
+// Cypresses and stone pines have grown up behind. Its paving lies in the grass, lifted and parted by it, with the
+// drums of a column that fell, the head of one, and blocks from the wall.
+function wildRuin(P) {
+  const { R, H, se, lit, seed } = P, foot = WILD_FAR, stone = '#b5ad98', M = WILD_MARBLE;
+  const cols = []; for (let i = 0; i < 5; i++) cols.push([128 + i * 43, 0]);      // (each: where, and how tall it still is)
+  const pair = 1 + Math.floor(H(1, 1) * 3);      // the two that still carry something are this one and the next
+  cols.forEach((c, i) => { c[1] = i === pair || i === pair + 1 ? 60 : H(i, 2) < 0.3 ? 60 : 14 + Math.floor(H(i, 3) * 32); });
+  const step = [108, 320];      // the step they stand on, from where to where
+  // on the ground: its paving, in rows of slabs that break joint, with grass in the joints and some of them gone; and the shade of the columns
+  const slabs = [];
+  for (let r = 0; r < 5; r++) for (let q = 0, x = 92 + Math.floor(H(r, 4) * 22) - r * 5; x < 336 + r * 5; q++) { const w = 26 + Math.floor(H(r * 17 + q, 5) * 20), y = foot + 4 + r * 11; if (H(r * 17 + q, 6) > 0.16 + r * 0.13 && x + w < 346 + r * 5) slabs.push([x, y, w, 10, H(r * 17 + q, 7)]); x += w + 1; }
+  P.floor((x, y) => (y < foot + 60 && x > 84 && x < 346 ? -0.3 : 0));
+  for (const [x, y, w, hh, v] of slabs) { const c = shade(mixHex(stone, P.turf, 0.36), 0.9 + v * 0.14); R(x, y, w, hh, c); R(x, y, w, 1, shade(c, 1.14)); R(lit > 0 ? x : x + w - 1, y + 1, 1, hh - 1, shade(c, 1.07)); R(x, y + hh - 1, w, 1, shade(c, 0.8)); R(lit > 0 ? x + w - 1 : x, y, 1, hh, shade(c, 0.84));
+    if (v > 0.6) { let cx = x + 4 + Math.floor(v * (w - 8)); for (let q = 1; q < hh - 1; q++) { R(cx, y + q, 1, 1, shade(c, 0.72)); if (wildHash(cx, q, seed) > 0.55) cx += wildHash(q, cx, seed) > 0.5 ? 1 : -1; } }      // one that has cracked across
+    if (v < 0.3) R(x + 2 + Math.floor(v * 3 * (w - 8)), y + 2 + Math.floor(v * 20) % 5, 4, 2, shade(c, 0.9));
+    for (let q = 0; q < 5; q++) { const e = wildHash(q, y, seed + x), gx = x + Math.floor(wildHash(q, y + 1, seed + x) * (w - 2)); if (e < 0.5) R(gx, y + hh - 1 - (q % 2), 2 + (q % 2), 1 + (q % 2), shade(P.turf, 0.94)); else R(e < 0.75 ? x : x + w - 2, y + 1 + Math.floor(e * 31) % (hh - 2), 2, 2, P.turf); }      // the grass coming in over its edges
+    if (v > 0.8) R(x + 3 + Math.floor(v * 7), y + 3, 5, 3, mixHex(c, '#5f7a3c', 0.4)); }      // and moss on one
+  if (P.cast > 0) for (const [cx, hh] of cols) { const len = Math.round((8 + P.low * 40) * (0.4 + hh / 100)); for (let q = 0; q < len; q++) R(cx - 9 + Math.round(lit * q * (0.45 + P.low * 1.3)), foot + 3 + q, 18, 1, `rgba(20,24,12,${(0.17 * P.cast * (1 - q / len * 0.6)).toFixed(3)})`); }
+  P.floorDone();
+  // what has grown up behind: cypresses, dark and narrow, and stone pines
+  const scrub = P.under.map(c => mixHex(c, P.haze, 0.5));
+  for (let i = 0; i < 40; i++) landBush(R, i * 11 + Math.floor(H(i, 28) * 8), 80 + Math.floor(H(i, 29) * 2), 12 + Math.floor(H(i, 30) * 8), 4 + Math.floor(H(i, 31) * 4), scrub, lit, null, seed + i);      // the scrub along the far edge of its ground
+  const cyp = se === 3 ? ['#1e3024', '#2a4030', '#3a5440'] : ['#16301e', '#20422a', '#31603a'], cypR = P.leafR(cyp);
+  for (let i = 0; i < 8; i++) { const x = [18, 44, 96, 186, 232, 352, 384, 412][i] + Math.floor(H(i, 8) * 10), hh = 54 + Math.floor(H(i, 9) * 30), y = foot - 4 + Math.floor(H(i, 10) * 3);
+    R(x - 1, y - 6, 2, 7, '#3a2a1c');
+    for (let q = 0; q < hh; q++) { const u = q / hh, w = Math.max(1, Math.round((3.4 + (hh > 70 ? 1 : 0)) * Math.sin(Math.pow(u, 0.62) * Math.PI) + (wildHash(i, q >> 1, seed) - 0.5) * 1.4)), yy = y - 5 - hh + q; cypR(x - w, yy, w * 2, 1, cyp[1]); cypR(lit > 0 ? x - w : x + w - Math.max(1, w >> 1), yy, Math.max(1, w >> 1), 1, cyp[2]); cypR(lit > 0 ? x + w - Math.max(1, w >> 1) : x - w, yy, Math.max(1, w >> 1), 1, cyp[0]); if (P.snow && q % 6 === 2 && w > 1) R(lit > 0 ? x - w : x + w - 2, yy, 2, 1, '#eef3f9'); } }
+  if (typeof roomStonePine === 'function') { roomStonePine(P.leafR(['#1c3520', '#28492c', '#40703c', '#356034', '#5a8c48']), 70 + Math.floor(H(1, 11) * 20), foot - 2, 88, lit, 0); roomStonePine(P.leafR(['#1c3520', '#28492c', '#40703c', '#356034', '#5a8c48']), 318 + Math.floor(H(2, 11) * 24), foot - 3, 74, lit, 0); }
+  // the walls, at either hand
+  if (typeof roomWall === 'function') {
+    const tops = [x => 30 + Math.round(Math.max(0, x - 40) * 0.36) + (x > 78 ? 9 : 0), x => 68 - Math.round(Math.max(0, x - 350) * 0.4)];
+    [[-4, 106, tops[0], [[34, 48, 54, 66]]], [338, 432, tops[1], []]].forEach(([x0, x1, top, holes], n) => {
+      const W = roomWall(x0, x1, foot + 1, top, 7300000 + seed * 4 + n, { ch: 9, holes });
+      roomMasonry(R, W, { pal: stone, sun: lit, green: 24, gone: 5 });
+      for (const [a, b, y] of W.tops) P.cap(a, y - 1, b - a, 1);
+      for (const [a, , b, d] of holes) { R(a - 3, d, b - a + 6, 3, shade(stone, 1.1)); R(a - 3, d + 3, b - a + 6, 1, shade(stone, 0.6)); R(lit > 0 ? b - 3 : a, 48, 3, d - 48, shade(stone, 0.62)); R(a, 48, b - a, 2, shade(stone, 0.5)); P.cap(a - 3, d - 1, b - a + 6, 1); }      // the sill of its window, and the thickness of the wall in it
+      const crest = x => { let y = foot + 1; for (const [a, b, by] of W.blocks) if (x >= a && x < b && by < y) y = by; return y; };      // (the top of the wall at x, where it hangs from)
+      P.leaf(() => { roomWallGreen(R, W, se, null); roomIvy(R, n ? 366 + Math.floor(H(n, 12) * 20) : 60 + Math.floor(H(n, 12) * 20), crest, 16 + Math.floor(H(n, 13) * 10), 18, se, lit, null); });
+    });
+  }
+  // the step, the columns on it, and what two of them still carry
+  R(step[0], foot - 6, step[1] - step[0], 3, M[1]); R(step[0], foot - 6, step[1] - step[0], 1, M[0]); R(step[0], foot - 3, step[1] - step[0], 5, M[3]); R(step[0], foot + 2, step[1] - step[0], 1, 'rgba(0,0,0,.3)');
+  for (let x = step[0] + 14 + Math.floor(H(3, 14) * 10); x < step[1] - 4; x += 26 + Math.floor(H(x, 15) * 14)) R(x, foot - 5, 1, 7, M[4]);
+  for (const sd of [0, 1]) { const ex = sd ? step[1] : step[0] - 3; R(ex, foot - 4 + sd, 3, 5 - sd, M[4]); }
+  P.cap(step[0], foot - 7, step[1] - step[0], 1);
+  cols.forEach(([cx, hh], i) => { wildColumn(R, cx, foot - 5, hh, lit, hh < 60, seed + i); if (hh < 60) P.cap(cx - 7, foot - 8 - hh, 15, 1); else if (i !== pair && i !== pair + 1) P.cap(cx - 11, foot - 15 - hh, 23, 1); });
+  { const xa = cols[pair][0] - 13, xb = cols[pair + 1][0] + 13, y = foot - 5 - 60 - 9;      // (its architrave, its frieze, and the cornice over them, which goes out of the picture)
+    R(xa, y - 8, xb - xa, 8, M[2]); R(xa, y - 8, xb - xa, 1, M[0]); R(xa, y - 5, xb - xa, 1, M[3]); R(xa, y - 2, xb - xa, 1, M[3]); R(xa, y - 1, xb - xa, 1, M[4]);
+    R(xa, y - 15, xb - xa, 7, M[1]); for (let x = xa + 3; x < xb - 5; x += 9) { R(x, y - 14, 5, 6, M[2]); R(x + 1, y - 14, 1, 6, M[4]); R(x + 3, y - 14, 1, 6, M[4]); }
+    R(xa - 2, y - 19, xb - xa + 4, 4, M[1]); R(xa - 2, y - 19, xb - xa + 4, 1, M[0]); R(xa - 2, y - 16, xb - xa + 4, 1, M[4]);
+    for (let q = 0; q < 19; q += 3) { const w = 2 + Math.floor(H(q, 17) * 4); R(H(4, 16) < 0.5 ? xa - 2 : xb + 2 - w, y - 19 + q, w, 3, M[3]); }      // the end of it that broke off, ragged
+    R(lit > 0 ? xb - 3 : xa, y - 15, 3, 15, M[4]); }
+  // what has fallen: drums of a column sunk in the turf, the head of one, and blocks from the wall
+  const down = H(5, 18) < 0.5 ? 60 : 300;
+  for (const [dx, dy, dw, dh, end] of [[-14, 9, 19, 10, -1], [10, 13, 17, 10, 1], [32, 8, 15, 9, 1]]) { wildDrum(R, down + dx, foot + dy, dw, dh, lit, end); P.cap(down + dx + 2, foot + dy - dh - 1, dw - 4, 1); }
+  { const cx = down === 60 ? 356 : 44, cy = foot + 11; R(cx - 1, cy, 18, 1, 'rgba(0,0,0,.26)'); R(cx, cy - 4, 16, 4, M[1]); R(cx, cy - 4, 16, 1, M[0]); R(cx + 2, cy - 8, 12, 4, M[2]); R(cx + 2, cy - 8, 12, 1, M[1]); R(lit > 0 ? cx + 12 : cx, cy - 4, 4, 4, M[4]); R(cx + 1, cy - 3, 2, 2, M[4]); R(cx + 13, cy - 3, 2, 2, M[3]); P.cap(cx + 2, cy - 9, 12, 1); }
+  for (let q = 0; q < 5; q++) { const bx = (q % 2 ? 344 : 14) + Math.floor(H(q, 19) * 70), by = foot + 4 + Math.floor(H(q, 20) * 9), bw = 9 + Math.floor(H(q, 21) * 8), bh = 5 + Math.floor(H(q, 22) * 3);
+    R(bx - 1, by, bw + 3, 1, 'rgba(0,0,0,.26)'); R(bx, by - bh, bw, bh, stone); R(bx, by - bh, bw, 2, shade(stone, 1.2)); R(lit > 0 ? bx + bw - 2 : bx, by - bh + 2, 2, bh - 2, shade(stone, 0.72)); R(bx + 2, by - 1, bw - 4, 1, shade(stone, 0.84)); if (se !== 3) R(bx + 2, by - 1, 3, 1, '#5f7a3c'); P.cap(bx, by - bh - 1, bw, 1); }
+  // what grows among the stones
+  for (let i = 0; i < 10; i++) { const x = Math.floor(H(i, 23) * 428); if (x > step[0] - 8 && x < step[1] + 8) continue; P.bush(P.under, x, foot + 2 + Math.floor(H(i, 24) * 6), 11 + Math.floor(H(i, 25) * 8), 5 + Math.floor(H(i, 26) * 4), se === 0 && i % 2 ? '#f0d860' : se === 1 && i % 3 === 0 ? '#d83a2a' : null, seed + i); }
+  if (se !== 3) for (let q = 0; q < 26; q++) { const x = step[0] + Math.floor(H(q, 27) * (step[1] - step[0])); R(x, foot + 1 - (q % 3), 1, 2 + (q % 3), q % 2 ? shade(P.turf, 0.8) : shade(P.turf, 1.1)); }      // grass at the foot of the step
+}
+
+// All of such a ground that is nearer than the hills, on a sheet of its own: the ground itself with what stands and
+// lies on it (WILD_GROUND says who paints it), then grass, flowers and stones wherever the ground is still open,
+// and darker growth along the near edge to frame the fight. It is painted from what renderWild has kept of the day
+// (B._seen: the season, and the colour of what is far off; B._sun), so that it can be painted a second time just as
+// it was but with snow lying on whatever stands there (snow: renderWildSnow asks for that, and takes whatever is
+// other than it was for snow). What comes back: the sheet (near), the same with nothing on it but what is leaf
+// (veg), where the ground is open and of which kind, before the grass was put on it (clear) and after (lie), and
+// where its tufts of grass are.
+function wildNear(B, snow) {
+  const k = B.wild, seed = B.wseed, W = WILD_GROUND[k] || WILD_GROUND.forest, { se, haze } = B._seen, sun = B._sun, turf = W.turf[se], bare = W.bare[se];
+  const near = Object.assign(document.createElement('canvas'), { width: 428, height: 240 }), ctx = near.getContext('2d', { willReadFrequently: true });
+  // (veg, leafy: whatever is leaf, the heads of the trees, the bushes, the cypresses, is painted a second time on a
+  // sheet of its own while leafy is set, so that it can be found again and moved in the wind: see the end of renderWild.)
+  const veg = Object.assign(document.createElement('canvas'), { width: 428, height: 240 }), vg = veg.getContext('2d', { willReadFrequently: true });
+  let leafy = false, was = null;
+  const R = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); if (leafy) { vg.fillStyle = col; vg.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); } };
+  // (lit: the side the light is on, 1 the left and -1 the right, as the men's shadows have it; kind: of each dot of the
+  // ground, whether it is turf, 1, or bare earth, 2; was: the ground as it was before anything was stood on it)
+  const lit = sun && sun[0] > 214 ? -1 : 1, kind = new Uint8Array(428 * 240), H = (a, b) => wildHash(a, b, seed), tufts = [];
+  const look = () => { try { return ctx.getImageData(0, 0, 428, 240).data; } catch (e) { return null; } };
+  // What of the ground can still be seen: a dot of it that is as it was painted, with nothing standing or lying on it.
+  const open = () => { const now = was && look(), lie = new Uint8Array(428 * 240); for (let i = 0; i < lie.length; i++) { const a = i * 4; lie[i] = !now || (now[a] === was[a] && now[a + 1] === was[a + 1] && now[a + 2] === was[a + 2]) ? kind[i] : 0; } return lie; };
+  // What the painter of a ground is given (P). The brush, a figure between 0 and 1 for any two numbers on this
+  // ground (H), the season, the side the light is on; the colours of its turf and its earth, of what is far off
+  // (haze), of the firs near and far, of the leaves of its trees this season (three sets, or none in winter) and of
+  // what grows under them; whether the sun throws a shadow, and how low it stands. floor paints the ground (more:
+  // how much barer it is at a place than its kind of ground is), and floorDone says that all that lies flat is on
+  // it: whatever is painted afterwards stands on the ground or lies on it, and is in the way of the snow and the
+  // rain. leafR is a brush that knows the colours it is given for leaf, and leaf paints what it is given as leaf:
+  // the wind moves leaf, and nothing else. snow: whether this is the ground with snow lying, when a fir and a bare
+  // tree are asked for with snow on them; cap lays it along the top of a thing, w across from x, y and so many rows
+  // deep; bush is a bush with its cap.
+  const pines = se === 3 ? ['#2c3a30', '#3a4a3a', '#4c5c4c'] : ['#22462c', '#2f5a36', '#43804a'];
+  const P = { R, H, se, lit, seed, turf, bare, haze, pines, pinesFar: pines.map(c => mixHex(c, haze, 0.42)), leaves: typeof roomLeaves === 'function' ? roomLeaves({ season: se }) : null,
+    under: [['#32602a', '#4a8236', '#6ea44a'], ['#2a4e26', '#3f6a30', '#5a8a3e'], ['#5a4a22', '#8a7436', '#b09a48'], ['#4a4032', '#665a44', '#847860']][se], cast: sun ? 1 : 0, low: sun ? sun[3] : 0, snow: !!snow,
+    floor: more => { const [all, mid, edge] = W.lie; wildFloor(R, turf, bare, (x, y) => { const dx = (x - 214) / 170, dy = (y - 162) / 62, out = Math.max(Math.abs(x - 214) / 214, (y - 150) / 90); return all + mid * clamp(1.15 - dx * dx - dy * dy, 0, 1) - edge * clamp((out - 0.62) / 0.38, 0, 1) + (more ? more(x, y) : 0); }, seed, kind); },
+    floorDone: () => { was = look(); },
+    leafR: pal => { const set = new Set(pal); return (x, y, w, hh, c) => { leafy = set.has(c); R(x, y, w, hh, c); leafy = false; }; },
+    leaf: fn => { leafy = true; fn(); leafy = false; },
+    cap: (x, y, w, deep) => { if (!snow || w < 1) return; x = Math.round(x); y = Math.round(y); w = Math.round(w); deep = deep || 1; R(x, y, w, deep, '#f6f8fb'); for (let q = 0; q < w; q++) if (wildHash(x + q, y, 1683) < 0.45) R(x + q, y + deep, 1, 1, '#d3dcea'); },
+    bush: (pal, cx, foot, w, hh, bloom, sd) => { landBush(P.leafR(pal), cx, foot, w, hh, pal, lit, bloom, sd); P.cap(cx - w * 0.2, foot - Math.round(hh * 1.1), w * 0.4, 1); } };
+  if (typeof landPine === 'function' && typeof roomMouth === 'function') W.paint(P); else { P.floor(); P.floorDone(); }      // (with the brushes of the landmarks and the rooms: a page without them has the bare ground)
+  // ---- grass, flowers and stones about the place, wherever the ground is open; and darker growth along the near edge to frame the fight ----
+  const first = snow && B._clear ? B._clear : open(), at = (x, y) => first[y * 428 + x], tc = se === 3 ? '#8c8862' : se === 2 ? '#8a8440' : mixHex(turf, '#3f7a2c', 0.55);
+  const tuft = (x, y, c) => { tufts.push([x, y]); R(x, y - 3, 1, 3, c); R(x + 1, y - 2, 1, 2, shade(c, 1.2)); R(x + 2, y - 4, 1, 4, c); R(x - 1, y - 1, 1, 1, c); };
+  for (let n = 0, put = 0; n < 460 && put < 110; n++) { const x = 2 + Math.floor(H(n, 101) * 422), y = 92 + Math.floor(H(n, 102) * 144), on = at(x, y); if (!on || !at(x + 2, y) || (on === 2 && H(n, 103) > 0.16)) continue; tuft(x, y, n % 4 ? tc : shade(tc, 1.2)); put++; }      // (few of them on bare earth)
+  if (se < 2) { const fl = se ? ['#d83a2a', '#f0d860', '#d83a2a'] : ['#f4f0e0', '#f0d860', '#d8a0d8']; for (let n = 0; n < (se ? 36 : 90); n++) { const x = Math.floor(H(n, 104) * 426), y = 90 + Math.floor(H(n, 105) * 146); if (at(x, y) !== 1) continue; R(x, y, 1, 1, fl[n % 3]); if (n % 2) R(x + 1, y, 1, 1, fl[n % 3]); R(x, y + 1, 1, 1, tc); } }
+  const grey = ['#c4beb0', '#a8a294', '#8c8678', '#706a5e', '#565046'].map(c => mixHex(c, bare, 0.3));      // (a stone here and there, low in the ground)
+  if (k !== 'rock') for (let n = 0; n < 8; n++) { const x = 8 + Math.floor(H(n, 106) * 410), y = 104 + Math.floor(H(n, 107) * 126), w = 4 + Math.floor(H(n, 108) * 5); if (!at(x - 3, y) || !at(x + 3, y) || !at(x, y - 3)) continue; R(x - 1, y, w + 2, 1, 'rgba(0,0,0,.18)'); R(x, y - 2, w, 2, grey[2]); R(x + 1, y - 3, w - 2, 1, grey[1]); R(lit > 0 ? x : x + w - 2, y - 2, 2, 1, grey[0]); R(lit > 0 ? x + w - 1 : x, y - 2, 1, 2, grey[4]); P.cap(x + 1, y - 4, w - 2, 1); }
+  const dk = se === 3 ? ['#2c241a', '#3a3024', '#4a3e2e'] : [shade(tc, 0.42), shade(tc, 0.56), shade(tc, 0.72)], frameR = P.leafR(dk);
+  if (typeof landBush === 'function') for (let n = 0; n < 26; n++) landBush(frameR, n * 17 + Math.floor(H(n, 110) * 10), 244 + Math.floor(H(n, 111) * 3), 18, 11, dk, lit, null, seed + n);
+  const lie = open();
+  for (let n = 0; n < 4; n++) R(0, 224 + n * 4, 428, 4, `rgba(15,20,8,${(0.06 + n * 0.05).toFixed(3)})`);      // (the dark laid along the near edge of the picture: on the sheet of what is leaf as on the picture)
+  vg.globalCompositeOperation = 'source-atop'; for (let n = 0; n < 4; n++) { vg.fillStyle = 'rgba(15,20,8,' + (0.06 + n * 0.05).toFixed(3) + ')'; vg.fillRect(0, 224 + n * 4, 428, 4); } vg.globalCompositeOperation = 'source-over';
+  return { near, veg, clear: first, lie, tufts };
+}
 function renderWild(B) {
   const cv = document.createElement('canvas'); cv.width = 428; cv.height = 240;
   const main = cv.getContext('2d'), k = B.wild, seed = B.wseed || (B.wseed = 1 + Math.floor(Math.random() * 900));      // no two fights on quite the same ground
-  B._slabs = [];
   let ctx = main;      // (what is being painted on: the picture, then a sheet for all that stands nearer than the hills, then the sky under cloud)
-  // (vg, leafy: whatever is leaf, the heads of the trees, the bushes, the cypresses, is painted a second time on a
-  // sheet of its own while leafy is set, so that it can be found again and moved in the wind: see the end of this.)
-  let vg = null, leafy = false;
-  const R = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); if (leafy && vg) { vg.fillStyle = col; vg.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); } };
+  const R = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   const h = i => Math.abs(Math.sin((i + seed) * 127.1 + 311.7) * 43758.5453) % 1;
-  const blob = (cx, cy, rx, ry, col) => { ctx.fillStyle = col; if (leafy && vg) vg.fillStyle = col; for (let yy = -ry; yy <= ry; yy++) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), hw * 2, 1); if (leafy && vg) vg.fillRect(Math.round(cx - hw), Math.round(cy + yy), hw * 2, 1); } };
+  const blob = (cx, cy, rx, ry, col) => { ctx.fillStyle = col; for (let yy = -ry; yy <= ry; yy++) { const hw = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry))); ctx.fillRect(Math.round(cx - hw), Math.round(cy + yy), hw * 2, 1); } };
   // The ground a fight is fought on keeps the year, as the province round it does (se: 0 spring, 1 summer, 2 autumn,
   // 3 winter): the grass fresher or drier or gone to straw, the trees lighter in spring and some of them in blossom,
-  // turned in autumn, and bare in winter but for the firs in the wood behind.
+  // turned in autumn, and bare in winter but for the firs.
   const se = typeof sceneSeason === 'function' ? sceneSeason() : 0;
-  const ground = ({ forest: ['#6f8a45', '#788a44', '#857a46', '#77805c'], rock: ['#8f8a78', '#908a76', '#8f8674', '#8c8a80'], camp: ['#8a7650', '#8e7a50', '#8a704c', '#857a62'], ruin: ['#7f8a55', '#888a52', '#8a7e50', '#7c8262'] }[k] || ['#6f8a45', '#788a44', '#857a46', '#77805c'])[se];
-  const gD = shade(ground, 0.84), gL = shade(ground, 1.14);
-  B._ground = ground;      // (kept: what a man's feet raise from it is of its colour. fightDust asks.)
+  const W = WILD_GROUND[k] || WILD_GROUND.forest, turf = W.turf[se], bare = W.bare[se];
+  B._soil = [turf, bare]; B._ground = W.lie[0] > 0.5 ? bare : turf;      // (kept: what a man's feet raise is of the colour of what he stands on, fightDust; and the wet of rain is of the colour there is most of, showWet)
 
   // ---- sky: paler toward the horizon, the sun, a few clouds ----
   // The sun is where the hour has it, by the same sky the fight takes its light from (see drawBattle): coming up
   // over the hills on the left in the morning, high at noon, and going down behind them on the right, redder the
   // lower it is and with the sky lit about it. (sun: where, its colour, and how low, 0 at noon to 1 on the hills.)
   const hour = typeof yardSky !== 'function' || typeof mixHex !== 'function' ? null : typeof provSky === 'function' && typeof G !== 'undefined' && G && G.field ? provSky() : typeof sceneClock === 'function' ? yardSky(sceneClock()) : null;
-  const crest = x => 36 + Math.round(Math.sin(x * 0.019 + seed) * 8 + Math.sin(x * 0.047 + 2) * 4);      // how high the further hills stand, at x (see them, below)
-  const sunX = hour && hour.sun ? Math.round(128 + (hour.sun[0] - 40) / 510 * 172) : 0;      // (it keeps to the middle of the sky, between the two lists of names that lie over the corners of the picture; and at the first and the last of the day it stands a little more than half clear of the hills, wherever along them that is)
+  const crest = x => 36 + Math.round(Math.sin(x * 0.019 + seed) * 8 + Math.sin(x * 0.047 + 2) * 4);      // how high the further hills stand, at x (see below)
+  const sunX = hour && hour.sun ? Math.round(128 + (hour.sun[0] - 40) / 510 * 172) : 0;      // (it keeps to the middle of the sky, between the two lists of names in the corners)
   const sun = !hour ? [330 - (seed % 200), 18, '#fdf4d0', 0] : hour.sun ? [sunX, Math.round(10 + (hour.sun[1] - 12) / 45 * (crest(sunX) - 12)), mixHex(hour.sunCol, '#ffffff', 0.3), clamp((hour.sun[1] - 12) / 58, 0, 1)] : null;
   B._sun = sun;      // (kept: the men's shadows are thrown from it. See drawBattle.)
   // And the sky itself is the colour the hour makes it: the blue of the day, with whatever the yard's sky has more or
@@ -3575,124 +4655,23 @@ function renderWild(B) {
   B._cloudCol = !hour ? ['#eef5f8', '#f8fbfc', '#dfeaf0'] : [hour.cloud, mixHex(hour.cloud, '#ffffff', 0.6), mixHex(mixHex(hour.cloud, hour.bands[0], 0.16), hour.sunCol, sun ? sun[3] * 0.4 : 0)];
   // ---- two ranges of far hills, bluer and fainter the further off ----
   // They keep the year too: fresh in spring, bracken and turned woods in autumn, dead grass under a cold haze in
-  // winter. (Each range, and what catches the eye along its crest. renderWildSnow knows the hills by these colours.)
+  // winter. (Each range, and what catches the eye along its crest.)
   const HILL = [['#93b0a6', '#a8c0b6', '#72975c', '#5f864e'], ['#8fa9a6', '#a3bab6', '#6c8b68', '#5c7a58'], ['#a3a498', '#b6b6a8', '#94805a', '#7c6238'], ['#99a5ae', '#aeb8bf', '#7d8472', '#676c5e']][se];
-  B._hills = HILL.map(c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
+  const rise = x => 52 + Math.round(Math.sin(x * 0.031 + 1 + seed) * 6 + Math.sin(x * 0.085) * 3);      // how high the nearer hills stand, at x
+  B._crest = new Uint8Array(428);      // (kept: the row the hills begin at in each column of the picture, with the sky over it. renderWildSnow asks.)
+  for (let x = 0; x < 428; x += 2) B._crest[x] = B._crest[x + 1] = Math.min(crest(x), rise(x) - (h(x + 300) > 0.7 ? 2 : 0));
   const hills = ([far, farL, near, nearD]) => {
     for (let x = 0; x < 428; x += 2) { const t = crest(x); R(x, t, 2, 46, far); if (h(x) > 0.82) R(x, t, 2, 1, farL); }
-    for (let x = 0; x < 428; x += 2) { const t = 52 + Math.round(Math.sin(x * 0.031 + 1 + seed) * 6 + Math.sin(x * 0.085) * 3); R(x, t, 2, 30, near); if (h(x + 300) > 0.7) R(x, t - 2, 2, 2, nearD); }
+    for (let x = 0; x < 428; x += 2) { const t = rise(x); R(x, t, 2, Math.max(30, 84 - t), near); if (h(x + 300) > 0.7) R(x, t - 2, 2, 2, nearD); }      // (down to the ground, wherever nothing stands in front of them)
   };
   hills(HILL);
-  // Everything nearer than the hills is painted on a sheet of its own, and laid over them when it is done: so that
-  // it can be laid over a second sky as well, the one there is under cloud (see the end of this).
-  const fg = Object.assign(document.createElement('canvas'), { width: 428, height: 240 }); ctx = fg.getContext('2d');
-  let shafts = null;      // (the sun coming down through a wood, if this is one)
-  const veg = Object.assign(document.createElement('canvas'), { width: 428, height: 240 }); vg = veg.getContext('2d', { willReadFrequently: true });
-  B._tufts = [];
-  // ---- the ground: broad lights and darks, then grain, then a place worn smooth in the middle ----
-  R(0, 78, 428, 162, ground);
-  for (let n = 0; n < 16; n++) blob(h(n + 10) * 428, 96 + h(n + 20) * 136, 26 + h(n + 30) * 34, 4 + h(n + 31) * 7, n % 2 ? 'rgba(255,250,210,.06)' : 'rgba(30,40,10,.07)');
-  blob(214, 164, 150, 46, 'rgba(240,225,180,.07)'); blob(214, 164, 96, 28, 'rgba(240,225,180,.06)');
-  for (let n = 0; n < 620; n++) R(h(n) * 426, 84 + h(n + 900) * 154, 1 + Math.round(h(n + 5) * 2), 1, n % 2 ? gD : gL);
-  const tuft = (x, y, c) => { B._tufts.push([Math.round(x), Math.round(y)]); R(x, y - 3, 1, 3, c); R(x + 1, y - 2, 1, 2, shade(c, 1.2)); R(x + 2, y - 4, 1, 4, c); R(x - 1, y - 1, 1, 1, c); };
-  const stone = (x, y, w, c) => { R(x, y - 3, w, 3, c); R(x + 1, y - 4, w - 2, 1, c); R(x + 1, y - 4, w - 3, 1, shade(c, 1.25)); R(x, y - 1, w, 1, shade(c, 0.7)); R(x - 1, y, w + 3, 1, 'rgba(0,0,0,.2)'); };
-  const MASSES = [[0, -30, 15, 0], [-9, -22, 11, 1], [9, -24, 12, 2], [-2, -34, 9, 3]];      // where a tree's leaf is, about its trunk: four masses of it
-  const tree = (x, y, sc, dark) => {
-    const tk = dark ? '#3a2a1c' : '#4a3320', tv = h(Math.round(x) + 1300), fir = dark && tv > 0.45;      // (fir: one of the wood behind that keeps its dark all the year)
-    let pal = dark ? ['#27432a', '#2c4c2f', '#223b26', '#33562f'] : ['#2f5226', '#35602b', '#2a4a22', '#4a7a36'], tips = ['#5a8c40', '#56883e'];
-    if (se === 0 && !dark) { pal = ['#3a6a2a', '#427a30', '#346028', '#5a9040']; tips = ['#74a850', '#6ea24c']; }
-    if (se === 2 && !fir) {      // turned: rust, gold, red, or one that holds its green
-      const q = Math.floor(tv * 3.99);
-      pal = dark ? [['#5a4222', '#6a4c26', '#4e3a1e', '#7a5a2a'], ['#6a5a26', '#7a6a2c', '#5a4c20', '#8a7a32'], ['#5a3a20', '#6a4424', '#4e321c', '#7a5028'], ['#27432a', '#2c4c2f', '#223b26', '#33562f']][q] : [['#a8622a', '#b8702e', '#8f5226', '#d08a3a'], ['#b08a2e', '#c09a36', '#96762a', '#dcae4a'], ['#8f4a26', '#a05a2c', '#7a4022', '#bf6e34'], ['#4a6a2a', '#547a30', '#405c26', '#7a9a3a']][q];
-      tips = [shade(pal[3], 1.18), shade(pal[3], 1.1)];
-    }
-    R(x - 2 * sc, y - 16 * sc, 4 * sc, 16 * sc, tk); R(x - 2 * sc, y - 16 * sc, sc, 16 * sc, shade(tk, 0.7)); R(x + sc, y - 12 * sc, sc, 3 * sc, shade(tk, 1.3));
-    if (se === 3 && !fir) {      // bare: a bough out from the head of the trunk to where each mass of leaf was, and the twigs off the end of it
-      const bt = dark ? '#33261a' : tk;
-      for (const [ox, oy, r] of MASSES) {
-        const x0 = x, y0 = y - 16 * sc, x1 = x + ox * sc, y1 = y + (oy + r * 0.4) * sc, n = Math.max(4, Math.round(Math.hypot(x1 - x0, y1 - y0)));
-        for (let q = 0; q <= n; q++) R(x0 + (x1 - x0) * q / n, y0 + (y1 - y0) * q / n, q < n * 0.5 && sc >= 1 ? 2 : 1, 1, bt);
-        for (let t = 0; t < 4; t++) { const a = (t - 1.5) * 0.62 + (ox < 0 ? -0.35 : ox > 0 ? 0.35 : 0), len = Math.round(r * 0.75 * sc); for (let q = 1; q <= len; q++) R(x1 + Math.sin(a) * q, y1 - Math.cos(a) * q, 1, 1, q > len * 0.6 ? shade(bt, 1.25) : bt); }
-      }
-      return;
-    }
-    leafy = true;
-    for (const [ox, oy, r, ci] of MASSES) blob(x + ox * sc, y + oy * sc, r * sc, r * sc, pal[ci]);
-    if (!dark) { blob(x - 5 * sc, y - 37 * sc, 5 * sc, 3 * sc, tips[0]); blob(x + 6 * sc, y - 31 * sc, 4 * sc, 2 * sc, tips[1]); }
-    if (se === 0 && !dark && tv > 0.55) for (let q = 0; q < 9; q++) R(x + (h(q * 3 + Math.round(x)) - 0.5) * 26 * sc, y - (20 + h(q * 5 + Math.round(x) + 9) * 20) * sc, 1, 1, q % 2 ? '#f8e0e8' : '#ffffff');      // in blossom
-    leafy = false;
-  };
-  // (frame: one of the dark growth along the near edge, which stays dark whatever the season)
-  const bush = (x, y, c, frame) => {
-    if (se === 2) c = frame ? '#4c4222' : h(Math.round(x) + 77) > 0.5 ? '#8a7436' : '#6f7a34';
-    if (se === 3) { const tw = frame ? '#33291c' : '#5a4e3a'; blob(x, y - 2, 6, 3, frame ? '#3a3024' : '#665a44'); for (let q = 0; q < 6; q++) R(x - 6 + q * 2.4, y - 5 - (q % 3), 1, 4 + (q % 2), tw); return; }      // in winter a bush is its twigs
-    leafy = true; blob(x, y - 3, 7, 4, c); blob(x - 4, y - 1, 5, 3, shade(c, 0.86)); blob(x + 2, y - 5, 4, 2, shade(c, 1.2)); leafy = false;
-  };
-
-  if (k === 'forest') {
-    for (let n = 0; n < 22; n++) tree(n * 20 + h(n + 200) * 12, 76 + h(n + 210) * 4, 0.7, true);                      // the wood behind, dark and close
-    for (let n = 0; n < 15; n++) tree(8 + n * 30 + h(n) * 12, 82 + h(n + 3) * 8, 1, false);
-    if (se !== 3) shafts = () => { for (let n = 0; n < 5; n++) { const x = 30 + n * 90 + h(n + 77) * 40, k = clamp((x + 6 - sun[0]) / 150, -0.8, 0.8); ctx.fillStyle = 'rgba(255,248,200,.07)'; for (let q = 0; q < 70; q++) ctx.fillRect(Math.round(x + q * k), 14 + q, 12, 1); } };      // light coming down through the leaves, away from the sun on either side of it (laid on last, and only under a fair sky: see the end of this)
-    for (let n = 0; n < 24; n++) bush(h(n + 60) * 428, 86 + h(n + 70) * 7, n % 3 ? '#3f6a30' : '#4a7a36');
-    const lx = 60 + h(1) * 260; R(lx, 100, 44, 6, '#5a4026'); R(lx, 100, 44, 2, '#74552f'); R(lx - 2, 100, 3, 6, '#8a6a3a'); R(lx - 1, 102, 1, 2, '#5a4026'); R(lx + 12, 97, 2, 4, '#5a4026'); for (let q = 0; q < 4; q++) R(lx + 6 + q * 9, 104, 4, 2, '#4f7a3a');      // a fallen trunk, mossed over
-    for (let n = 0; n < (se === 2 ? 420 : 160); n++) R(h(n + 400) * 426, 92 + h(n + 410) * 146, 2, 1, (se === 2 ? ['#c9822e', '#a8562a', '#d9a23a'] : ['#8a6a3a', '#a8762e', '#6a5a2a'])[n % 3]);          // last year's leaves; and in autumn this year's, coming down
-    for (let n = 0; n < 9; n++) { const x = h(n + 500) * 420, y = 100 + h(n + 510) * 120; R(x, y - 2, 1, 2, '#e8dcc0'); R(x - 1, y - 3, 3, 1, n % 2 ? '#b8452e' : '#c9a763'); }      // mushrooms
-  } else if (k === 'rock') {
-    for (let x = 0; x < 428; x += 3) {           // the cliff: banded, ledged, cracked
-      const t = 20 + Math.round(Math.sin(x * 0.03 + seed) * 9 + h(x) * 6);
-      R(x, t, 3, 82 - t, '#77705f'); R(x, t, 3, 2, '#a39c88'); R(x, t + 2, 3, 1, '#8a8371');
-      for (let b = t + 9; b < 82; b += 9 + Math.round(h(x + b) * 2)) R(x, b + Math.round(Math.sin(x * 0.05) * 2), 3, 1, '#655f50');
-      if (h(x + 7) > 0.72) R(x, t + 6 + h(x) * 30, 1, 12, '#55503f');
-    }
-    for (let n = 0; n < 6; n++) { const x = h(n + 80) * 400, y = 40 + h(n + 81) * 30; R(x, y, 22 + h(n) * 16, 2, '#8f8875'); R(x, y + 2, 22 + h(n) * 16, 2, '#5d5749'); }      // ledges
-    R(172, 48, 84, 38, '#16110d'); R(178, 42, 72, 8, '#16110d'); R(188, 38, 52, 5, '#16110d'); R(200, 35, 28, 4, '#16110d'); R(196, 60, 36, 26, '#0c0907');      // the mouth of the lair
-    R(168, 84, 92, 3, '#5d5749'); for (let n = 0; n < 7; n++) { const x = 178 + n * 11; R(x, 87 + (n % 2), 5, 1, '#efe8d8'); R(x + 1, 86 + (n % 2), 1, 3, '#d8d0bc'); }      // what it has left at its door
-    R(206, 90, 6, 4, '#efe8d8'); R(207, 91, 1, 1, '#1c1310'); R(210, 91, 1, 1, '#1c1310');
-    const dx = 40 + h(2) * 60; R(dx, 40, 3, 46, '#4a3a2a'); R(dx - 9, 48, 10, 2, '#4a3a2a'); R(dx + 2, 44, 12, 2, '#4a3a2a'); R(dx - 12, 44, 2, 5, '#4a3a2a'); R(dx + 13, 38, 2, 7, '#4a3a2a');      // a dead tree
-    for (let n = 0; n < 16; n++) stone(10 + h(n + 20) * 400, 86 + h(n) * 16, 8 + Math.round(h(n + 9) * 10), n % 2 ? '#77705f' : '#8a8371');
-    for (let n = 0; n < 260; n++) R(h(n + 600) * 426, 90 + h(n + 610) * 148, 2, 1, n % 3 ? '#77705f' : '#a39c88');      // scree
-    for (let n = 0; n < 10; n++) bush(h(n + 700) * 428, 96 + h(n + 710) * 12, '#6a7a4a');
-  } else if (k === 'camp') {
-    for (let n = 0; n < 6; n++) tree(20 + n * 80 + h(n) * 20, 70, 0.8, true);
-    for (let x = 0; x < 428; x += 6) {           // the palisade: sharpened stakes, lashed with rope
-      const t = 50 + Math.round(h(x) * 6);
-      R(x, t, 5, 86 - t, '#6b4f2c'); R(x, t, 1, 86 - t, '#4a3620'); R(x + 3, t, 1, 86 - t, '#7d5e36'); R(x + 1, t - 3, 3, 3, '#6b4f2c'); R(x + 2, t - 5, 1, 2, '#7d5e36');
-    }
-    R(0, 62, 428, 2, '#a8905c'); R(0, 74, 428, 2, '#8f7a4c');
-    R(186, 54, 56, 32, '#231811'); R(184, 52, 3, 34, '#5a4026'); R(241, 52, 3, 34, '#5a4026'); R(182, 50, 64, 3, '#7d5e36');      // the gate, standing open
-    R(30, 22, 4, 64, '#5a4026'); R(62, 22, 4, 64, '#5a4026'); R(26, 40, 44, 3, '#7d5e36'); R(28, 24, 40, 16, '#4a3620'); R(26, 18, 44, 5, '#8a6a3a'); R(30, 12, 36, 6, '#a8452e'); R(34, 8, 28, 4, '#b8553a');      // a watch tower
-    const tent = (tx, c1, c2) => { for (let q = 0; q < 28; q++) R(tx - q, 58 + q, q * 2, 1, Math.floor(q / 3) % 2 ? c1 : c2); R(tx - 5, 72, 10, 14, '#231811'); R(tx - 1, 54, 2, 5, '#5a4026'); };
-    tent(110, '#b8a880', '#a09068'); tent(330, '#a8785a', '#8f6248');
-    R(268, 76, 12, 10, '#7a5a34'); R(268, 76, 12, 2, '#94703f'); R(282, 80, 9, 6, '#6b4f2c'); R(282, 80, 9, 1, '#8a6a3a');        // crates
-    for (let q = 0; q < 3; q++) { R(376 + q * 5, 62, 1, 24, '#5a4026'); R(375 + q * 5, 60, 3, 3, '#c1c7cc'); } R(372, 74, 20, 2, '#5a4026');      // spears racked
-    R(150, 30, 2, 56, '#3a2a1c');                // the pole their banner flies from (the cloth is drawn live)
-    R(204, 94, 20, 3, '#3a2a1c'); R(208, 92, 12, 2, '#2a1d12'); for (let q = 0; q < 6; q++) R(202 + q * 4, 96, 3, 2, '#77705f');      // the fire's ring of stones
-    for (let n = 0; n < 240; n++) R(h(n + 800) * 426, 90 + h(n + 810) * 148, 3, 1, n % 2 ? '#7a6644' : '#9a865e');
-    for (let q = 0; q < 2; q++) { ctx.fillStyle = 'rgba(60,40,20,.12)'; for (let x = 0; x < 428; x += 2) ctx.fillRect(x, 150 + q * 12 + Math.round(Math.sin(x * 0.02) * 5), 2, 2); }      // cart ruts
-  } else {
-    for (let n = 0; n < 9; n++) { const x = 16 + n * 50 + h(n) * 14; R(x - 1, 34, 3, 46, '#3a2a1c'); leafy = true; for (let q = 0; q < 44; q++) R(x - Math.round(5 * Math.sin(q / 44 * Math.PI) + 1), 34 + q - 12, Math.round(10 * Math.sin(q / 44 * Math.PI)) + 3, 1, q % 3 ? '#2f4a2e' : '#3a5a36'); leafy = false; }      // cypresses behind
-    const column = (x, hh, broken) => {
-      R(x, 86 - hh, 12, hh, '#c9c3ae'); R(x, 86 - hh, 3, hh, '#a8a290'); R(x + 9, 86 - hh, 2, hh, '#e4dfcd'); for (let q = 2; q < 10; q += 2) R(x + q, 86 - hh + 3, 1, hh - 6, '#b5af9b');
-      R(x - 2, 83, 16, 3, '#b5af9b'); R(x - 3, 85, 18, 2, '#a8a290');
-      if (!broken) { R(x - 2, 86 - hh, 16, 3, '#dcd6c2'); R(x - 3, 86 - hh - 2, 18, 2, '#e4dfcd'); } else { R(x, 86 - hh, 4, 2, '#7f8a55'); R(x + 5, 86 - hh - 2, 4, 3, '#c9c3ae'); }
-      for (let q = 0; q < hh; q += 3) if (h(x + q) > 0.6) R(x + (q % 2 ? 0 : 9), 86 - q, 3, 2, '#4f7a3a');          // ivy has found it
-    };
-    [[52, 44, true], [112, 30, true], [176, 54, false], [252, 54, false], [314, 24, true], [370, 40, true]].forEach(([x, hh, br]) => column(x, hh, br));
-    R(170, 22, 100, 8, '#c9c3ae'); R(170, 22, 100, 2, '#e4dfcd'); R(170, 28, 100, 2, '#a8a290'); for (let q = 0; q < 9; q++) R(176 + q * 11, 24, 6, 3, '#b5af9b');      // what is left of the lintel
-    for (const [x, y, w] of [[286, 92, 40], [70, 100, 26], [334, 108, 22]]) { R(x, y - 8, w, 8, '#c9c3ae'); R(x, y - 8, w, 2, '#e4dfcd'); R(x, y - 1, w, 1, '#a8a290'); for (let q = 4; q < w; q += 8) R(x + q, y - 7, 1, 6, '#b5af9b'); R(x - 1, y, w + 3, 1, 'rgba(0,0,0,.2)'); }      // drums of fallen columns
-    for (let gy = 96; gy < 236; gy += 20) for (let gx = (gy / 20 % 2) * 22 - 10; gx < 428; gx += 44) {           // the old paving, with grass coming through
-      if (h(gx * 7 + gy) > 0.42) { B._slabs.push([Math.round(gx + 2), gy + 2]);      // (kept: snow lies on a slab as it does on the ground beside it. renderWildSnow asks.)
-        R(gx + 2, gy + 2, 40, 16, 'rgba(210,204,186,.20)'); R(gx + 2, gy + 2, 40, 1, 'rgba(240,236,220,.25)'); R(gx + 2, gy + 17, 40, 1, 'rgba(60,60,40,.2)'); }
-    }
-    for (let n = 0; n < 10; n++) bush(h(n + 60) * 428, 88 + h(n + 70) * 6, '#57863a');
-  }
-  // ---- grass and stones about the place, and darker growth along the near edge to frame the fight ----
-  const tc = se === 3 ? '#8c8862' : se === 2 ? '#8a8440' : k === 'rock' ? '#7a8456' : k === 'camp' ? '#7f8a4a' : '#4f7a34';      // (grass: gone to straw by autumn, and paler still in winter)
-  for (let n = 0; n < (k === 'camp' ? 40 : 90); n++) tuft(h(n + 1000) * 424, 94 + h(n + 1010) * 142, n % 4 ? tc : shade(tc, 1.2));
-  for (let n = 0; n < (k === 'rock' ? 0 : 9); n++) stone(h(n + 1100) * 410, 104 + h(n + 1110) * 126, 5 + Math.round(h(n + 1120) * 5), '#8a8371');
-  for (let n = 0; n < 26; n++) { const x = n * 17 + h(n + 1200) * 10; bush(x, 240 + h(n + 1210) * 3, shade(tc, 0.6), true); }
-  for (let n = 0; n < 5; n++) R(0, 78 + n * 4, 428, 4, `rgba(20,30,10,${(0.3 * (1 - n / 5)).toFixed(3)})`);
-  for (let n = 0; n < 4; n++) R(0, 224 + n * 4, 428, 4, `rgba(15,20,8,${(0.06 + n * 0.05).toFixed(3)})`);
+  // Everything nearer than the hills is painted on a sheet of its own (wildNear), and laid over them when it is
+  // done: so that it can be laid over a second sky as well, the one there is under cloud (see the end of this).
+  B._seen = { se, haze: hour ? mixHex(hour.bands[2], '#9fb4b0', 0.5) : '#9fb4b0' };      // (kept: wildNear paints by it, now and again when snow lies)
+  const N0 = wildNear(B, false), fg = N0.near;
+  B._tufts = N0.tufts; B._clear = N0.clear; B._lie = N0.lie;      // (kept: the grass, for the wind; and where the ground is open, and whether turf or earth. wildOpen asks.)
+  let shafts = null;      // (the sun coming down through a wood, if this is one and it is in leaf)
+  if (W.shafts && se !== 3) shafts = () => { for (let n = 0; n < 5; n++) { const x = 30 + n * 90 + h(n + 77) * 40, k = clamp((x + 6 - sun[0]) / 150, -0.8, 0.8); ctx.fillStyle = 'rgba(255,248,200,.07)'; for (let q = 0; q < 70; q++) ctx.fillRect(Math.round(x + q * k), 14 + q, 12, 1); } };      // light coming down through the leaves, away from the sun on either side of it (laid on last, and only under a fair sky: see the end of this)
   // ---- what the wind moves (showSway, in show.js, moves it) ----
   // All that is leaf was painted on its own sheet as well. Of that, what can still be seen in the finished picture
   // (nothing standing in front of it) is kept twice more: as it is a dot downwind of where it stands, and two dots;
@@ -3702,11 +4681,7 @@ function renderWild(B) {
   // light (B._leaves: where, and the colour of each a little lightened).
   B._sway = null; B._leaves = [];
   try {
-    vg.globalCompositeOperation = 'source-atop';      // (the dark laid along the far edge of the ground and the near edge of the picture, just above: on the sheet as on the picture)
-    for (let n = 0; n < 5; n++) { vg.fillStyle = 'rgba(20,30,10,' + (0.3 * (1 - n / 5)).toFixed(3) + ')'; vg.fillRect(0, 78 + n * 4, 428, 4); }
-    for (let n = 0; n < 4; n++) { vg.fillStyle = 'rgba(15,20,8,' + (0.06 + n * 0.05).toFixed(3) + ')'; vg.fillRect(0, 224 + n * 4, 428, 4); }
-    vg.globalCompositeOperation = 'source-over';
-    const F = ctx.getImageData(0, 0, 428, 240).data, V = vg.getImageData(0, 0, 428, 240).data, N = 428 * 240, vis = new Uint8Array(N), free = new Uint8Array(N);
+    const F = fg.getContext('2d').getImageData(0, 0, 428, 240).data, V = N0.veg.getContext('2d').getImageData(0, 0, 428, 240).data, N = 428 * 240, vis = new Uint8Array(N), free = new Uint8Array(N);
     let any = 0;
     for (let i = 0; i < N; i++) { const a = i * 4, leaf = V[a + 3] > 250 && F[a + 3] > 250 && Math.abs(F[a] - V[a]) + Math.abs(F[a + 1] - V[a + 1]) + Math.abs(F[a + 2] - V[a + 2]) < 8; vis[i] = leaf ? 1 : 0; free[i] = leaf || F[a + 3] < 10 ? 1 : 0; any += vis[i]; }
     if (any > 40) {
@@ -3745,107 +4720,344 @@ function renderWild(B) {
   return cv;
 }
 
+const ARENA_PIERS = [22, 76, 130, 184, 238, 292, 346, 400];      // x of each pier of the wall round the sand, six dots wide: a torch stands on the first and third of either side, the gate is between the middle two, and a banner hangs in the middle of each bay
+
+// A wall of the arena's own stone, laid block by block from x0 to x1 and from y0 down to y1: each block a little
+// lighter or darker than its neighbours, the joints between them in the wall's shade. A provincial mason lays blocks of
+// every length in courses of every height; a city's are all of a size, and each has the light along its top.
+function arenaStone(R, th, x0, y0, x1, y1, seed) {
+  const hts = th.rough ? [5, 4, 5, 3] : [4];
+  for (let y = y0, r = 0; y < y1; r++) {
+    const h = Math.min(hts[r % hts.length], y1 - y);
+    for (let x = x0 - (th.rough ? Math.floor(wildHash(r, 0, seed) * 10) : (r % 2) * 10), n = 0; x < x1; n++) {
+      const w = th.rough ? 8 + Math.floor(wildHash(n, r, seed) * 13) : 20, a = Math.max(x, x0), b = Math.min(x + w, x1);
+      if (b > a) {
+        const c = shade(th.wall, (th.marble ? 0.97 : 0.93) + wildHash(n, r, seed + 1) * (th.marble ? 0.06 : 0.14));
+        R(a, y, b - a, h, c); if (!th.rough) R(a, y, b - a, 1, shade(c, 1.07));
+        if (x + w <= x1) R(x + w - 1, y, 1, h, th.wallLine);
+      }
+      x += w;
+    }
+    R(x0, y + h - 1, x1 - x0, 1, th.wallLine);
+    y += h;
+  }
+}
+
+// What stands against the sky over the seats, where there is no awning. (P paints it: once into the picture, and once
+// onto a strip with nothing behind it, which is laid back over the sky of the hour with every frame: drawBattle. lie
+// says where snow would lie on it.) Over the pits it is the country: hills gone pale with distance, nearer ones with
+// their trees and a farm, and a rail on posts along the top of the bank. Over a provincial arena, the cypresses and
+// a roof or two of the town, behind a back wall of the stone of the place. Over a city's, a gallery of round arches
+// under a cornice, and in the arches those who have no seat.
+function arenaRim(P, th, lie) {
+  const hv = (x, y) => wildHash(x, y, 1702);
+  if (th.planks) {
+    const far = x => 3 + Math.round(Math.sin(x * 0.017 + 0.6) * 1.2 + Math.sin(x * 0.051) * 0.8), near = x => 6 + Math.round(Math.sin(x * 0.03) * 1.6 + Math.sin(x * 0.08 + 1) * 1.1);
+    for (let x = 0; x < 428; x++) {
+      const f = far(x), n = near(x);
+      P(x, f, 1, 10 - f, '#a3b8a6'); P(x, n, 1, 10 - n, hv(x, 2) < 0.3 ? '#789460' : '#6f8a5a'); P(x, n, 1, 1, '#86a06a');
+      lie(x, f, 1, 10 - f, 'rgba(244,248,252,.8)');
+    }
+    for (let i = 0; i < 12; i++) {
+      const x = 8 + Math.round(hv(i, 5) * 410), t = near(x);
+      if (i % 3) { P(x - 1, t - 2, 4, 3, '#4f6e42'); P(x, t - 3, 2, 1, '#4f6e42'); P(x - 1, t - 2, 2, 1, '#6a8a52'); lie(x - 1, t - 3, 4, 2, 'rgba(244,248,252,.8)'); }      // a round tree
+      else { P(x, t - 4, 2, 5, '#3f5a3a'); P(x, t - 4, 1, 4, '#527048'); }      // a poplar
+    }
+    { const t = near(300); P(300, t - 2, 8, 3, '#d8c8a4'); P(299, t - 3, 10, 1, '#b5583a'); P(301, t - 4, 6, 1, '#a04a30'); P(305, t - 1, 1, 2, '#6b5030'); lie(299, t - 5, 10, 2); }      // a farm
+    for (let x = 6; x < 428; x += 22) { P(x, 3, 2, 7, '#5e4426'); P(x, 3, 1, 7, '#7a5a34'); lie(x, 3, 2, 7, null); lie(x, 2, 2, 1); }
+    P(0, 4, 428, 1, '#8a6a3e'); P(0, 5, 428, 1, '#4a3520'); P(0, 8, 428, 1, '#6b5030');
+    lie(0, 4, 428, 2, null); lie(0, 8, 428, 1, null); for (let x = 0; x < 428; x += 2) if (hv(x, 6) < 0.7) lie(x, 3, 2, 1);
+  } else if (th.rough) {
+    for (let i = 0; i < 14; i++) {      // cypresses, in twos and threes
+      const x = 6 + Math.round(hv(i, 7) * 412), h = 4 + Math.floor(hv(i, 8) * 3);
+      P(x, 6 - h, 3, h, '#3f5a3a'); P(x + 1, 5 - h, 1, 1, '#3f5a3a'); P(x, 7 - h, 1, h - 2, '#557448'); lie(x + 1, 5 - h, 1, 1); lie(x, 6 - h, 1, 1, '#e3eaf3');
+    }
+    for (const [x, w] of [[96, 16], [322, 20]]) { P(x, 3, w, 3, '#d9c9a6'); P(x - 1, 2, w + 2, 1, '#c26a48'); P(x, 1, w, 1, '#a8523a'); P(x + 3, 4, 2, 2, '#5a4634'); lie(x, 0, w, 2); }      // a house
+    P(250, 2, 1, 4, '#5a4634'); P(246, 0, 9, 2, '#4f6e42'); P(247, 2, 7, 1, '#3f5a3a'); P(246, 0, 4, 1, '#6a8a52');      // a stone pine
+    P(0, 5, 428, 1, shade(th.wallTop, 1.08)); P(0, 6, 428, 4, shade(th.wall, 0.92));      // the back wall, and its coping
+    for (let x = 5; x < 428; x += 17) { P(x, 6, 1, 2, th.wallLine); P(x + 8, 8, 1, 2, th.wallLine); }
+    for (let x = 0; x < 428; x += 3) if (hv(x, 9) < 0.5) P(x, 7, 3, 1, th.wallLine);
+    lie(0, 4, 428, 2);
+  } else {
+    for (let x = 2; x < 428; x += 14) {
+      if (hv(x, 11) < 0.62) {      // somebody standing in the arch
+        // (as one of the crowd is, down to his chest, and in the shade of the arch)
+        const px = x + 5 + Math.floor(hv(x, 13) * 4), c = hexShade(['#8a6a4a', '#b8452e', '#6f8fb5', '#c9c2b2', '#7a4a6a', '#5f7a4a'][Math.floor(hv(x, 12) * 6)], 0.7), sk = hv(x, 14) < 0.5 ? '#b08258' : '#8a5f3c';
+        P(px, 5, 3, 1, hv(x, 15) < 0.7 ? '#2a1c14' : '#5a3a22'); P(px, 6, 3, 2, sk); P(px + 2, 6, 1, 2, hexShade(sk, 0.76)); P(px, 6, 1, 1, hexShade(sk, 0.52)); P(px + 2, 6, 1, 1, hexShade(sk, 0.52));
+        P(px - 1, 8, 5, 2, c); P(px + 3, 8, 1, 2, hexShade(c, 0.72)); P(px - 1, 8, 1, 1, hexShade(c, 1.16)); P(px + 1, 8, 1, 1, hexShade(sk, 0.76));
+      }
+      P(x, 3, 3, 7, th.wallTop); P(x, 3, 1, 7, shade(th.wallTop, 1.12)); P(x + 2, 3, 1, 7, th.wallLine);      // a pier
+      P(x + 3, 3, 2, 1, th.wall); P(x + 3, 4, 1, 1, th.wall); P(x - 2, 3, 2, 1, th.wall); P(x - 1, 4, 1, 1, th.wall);      // and where the arches spring from it
+    }
+    P(0, 0, 428, 1, shade(th.wallTop, 1.12)); P(0, 1, 428, 1, th.wallTop); P(0, 2, 428, 1, th.wallLine);
+    for (let x = 1; x < 428; x += 4) P(x, 2, 2, 1, th.wall);
+    lie(0, -1, 428, 2);
+  }
+}
+
+// The awning over the seats of a great arena: strips of cloth, by turns of the arena's colour and pale, each sagging
+// between its ropes, so that it is lightest along its middle and darkest at its seams; and the shade it throws on
+// the top rows. (Its hem hangs in tongues, which the wind moves: showBack paints them, by showTongue.)
+function arenaAwning(F, th, lie) {
+  for (let x = 0; x < 428; x++) lie(x, 0, 1, 2 + Math.floor(wildHash(x, 0, 1660) * 2.2));
+  for (let x = -4, n = 0; x < 428; x += 24, n++) {
+    const c = th.cloth[n % 2];
+    for (let i = 0; i < 24; i++) F(x + i, 0, 1, 8, shade(c, 0.78 + 0.3 * Math.sin((i + 0.5) / 24 * Math.PI)));
+    F(x + 6, 2, 12, 1, shade(c, 1.12)); F(x + 4, 5, 15, 1, shade(c, 0.9));      // a fold across it, and the light on another
+    F(x, 0, 1, 8, shade(c, 0.5));                                             // the rope it is laced to
+  }
+  F(0, 0, 428, 1, 'rgba(30,14,6,.3)');
+  F(0, 11, 428, 3, 'rgba(0,0,0,.3)');
+}
+
+// The box the games are given from, which stands before the crowd (F paints it onto the sheet that is laid over
+// them: see renderBackdrop; lie says where snow would lie on it). At the pits it is a stand knocked together of
+// planks under an old striped sail. In a provincial arena, two piers of the wall's stone with a roof of tiles on a
+// beam. In a city's, columns and a pediment, hung inside with red. At Rome it is the Emperor's: twice as wide, hung
+// with purple, with his eagle in the gable. (Who sits in it, and the rail before him, are painted as they move:
+// showEditor.)
+function arenaBox(F, th, lie) {
+  const hv = (x, y) => wildHash(x, y, 1703), GOLD = '#e8b545', GOLDL = '#fff0b0', GOLDD = '#a87a26';
+  if (th.planks) {
+    F(192, 36, 44, 30, '#2a1d16'); for (let x = 197; x < 236; x += 6) F(x, 36, 1, 30, '#33241a');      // its back, of planks
+    for (const x of [189, 236]) { F(x, 31, 3, 35, '#5e4426'); F(x, 31, 1, 35, '#7a5a34'); F(x + 2, 31, 1, 35, '#4a3520'); }
+    F(186, 29, 56, 2, '#8a6a4a'); F(186, 29, 56, 1, '#a8855e');      // the pole the sail is slung from
+    for (let x = 188, n = 0; x < 240; x += 8, n++) {                  // the sail: it sags between its lashings, and its hem is in tatters
+      const c = shade(n % 2 ? '#d8c8a0' : '#a8452e', 0.94), sag = n === 0 || n === 6 ? 0 : 1 + (n === 3 ? 1 : 0);
+      F(x, 31, 8, 3 + sag, c); F(x, 31, 8, 1, shade(c, 0.72)); F(x + 7, 32, 1, 2 + sag, shade(c, 0.8)); F(x + 1, 34 + sag, 6, 1, c); if (hv(n, 1) < 0.6) F(x + 2, 35 + sag, 4, 1, c);
+    }
+    F(205, 33, 3, 3, '#8a7a5a'); F(205, 33, 3, 1, '#6b5f46');      // a patch on it
+    lie(186, 28, 56, 2);
+    return;
+  }
+  const big = !!th.box, x0 = big ? 170 : 187, x1 = big ? 258 : 241, top = big ? 22 : 30, mid = 214, W = th.wall, WT = th.wallTop, WL = th.wallLine;
+  const hang = big ? '#4a2258' : '#5a1f1a', hangD = big ? '#371a44' : '#461612', hangL = big ? '#5e2c70' : '#6e2a22', val = big ? '#7a3a8e' : '#8a2a22', sw = big ? 13 : 11;
+  // what hangs behind him: cloth in deep folds, darker up under the roof, and along the top of it a valance cut in scallops
+  F(x0 + 5, top + 4, x1 - x0 - 10, 62 - top, hang);
+  for (let x = x0 + 9; x < x1 - 7; x += 8) { F(x, top + 4, 2, 62 - top, hangD); F(x + 2, top + 4, 1, 62 - top, hangL); }
+  F(x0 + 5, top + 4, x1 - x0 - 10, 4, 'rgba(0,0,0,.3)'); F(x0 + 5, top + 8, x1 - x0 - 10, 3, 'rgba(0,0,0,.14)');
+  if (!th.rough) for (let x = x0 + 5; x < x1 - 5; x += sw) {
+    F(x, top + 5, sw, 2, val); F(x + 1, top + 7, sw - 2, 1, val); F(x + 3, top + 8, sw - 6, 1, val);
+    F(x, top + 5, sw, 1, GOLD); F(x + Math.floor(sw / 2), top + 9, 1, 2, GOLD); F(x, top + 6, 1, 2, hangD);
+  }
+  if (th.rough) {
+    // two piers of the wall's stone, a beam across them, and a roof of tiles
+    for (const cx of [x0, x1 - 5]) { arenaStone(F, th, cx, top + 2, cx + 5, 66, 1705 + cx); F(cx, top + 2, 1, 64 - top, WT); F(cx + 4, top + 2, 1, 64 - top, shade(WL, 0.85)); }
+    F(x0 - 1, top, x1 - x0 + 2, 2, '#6b4a2a'); F(x0 - 1, top, x1 - x0 + 2, 1, '#8a6a42'); F(x0, top + 2, x1 - x0, 1, 'rgba(0,0,0,.3)');
+    for (let r = 0; r < 5; r++) for (let x = x0 - 3 + (r % 2); x < x1 + 3; x += 3) { F(x, top - 5 + r, 2, 1, r === 0 ? '#d08a60' : hv(x, r) < 0.5 ? '#b5583a' : '#a04a30'); F(x + 2, top - 5 + r, 1, 1, r === 0 ? '#b5583a' : '#7a3422'); }
+    lie(x0 - 3, top - 6, x1 - x0 + 6, 2);
+    return;
+  }
+  // its columns
+  for (const cx of [x0, x1 - 5]) {
+    F(cx, top + 6, 5, 58 - top, shade(W, 1.06)); F(cx, top + 6, 1, 58 - top, WT); F(cx + 2, top + 6, 1, 58 - top, shade(W, 0.96)); F(cx + 4, top + 6, 1, 58 - top, WL);
+    F(cx - 1, top + 4, 7, 1, th.marble ? GOLDL : WT); F(cx - 1, top + 5, 7, 1, th.marble ? GOLD : W); F(cx - 1, 64, 7, 1, WT); F(cx - 1, 65, 7, 1, WL);
+  }
+  // the beam they carry: a cornice, a frieze with its ornament, and a line of gold under it
+  F(x0 - 3, top - 1, x1 - x0 + 6, 1, shade(WT, 1.08)); F(x0 - 2, top, x1 - x0 + 4, 1, WL);
+  F(x0, top + 1, x1 - x0, 2, big ? '#7a3a8e' : W); F(x0, top + 3, x1 - x0, 1, GOLD);
+  for (let x = x0 + 2; x < x1 - 2; x += 4) { F(x, top + 1, 2, 1, big || th.marble ? GOLD : WT); F(x + 1, top + 2, 2, 1, big || th.marble ? GOLDD : WL); }
+  // and the gable over it, with the light along its rake
+  const ht = big ? 9 : 6, half = (x1 - x0) / 2 + 3;
+  for (let r = 0; r < ht; r++) {
+    const hw = Math.round(4 + r * (half - 4) / (ht - 1)), hw0 = r ? Math.round(4 + (r - 1) * (half - 4) / (ht - 1)) : 0, y = top - 1 - ht + r;
+    F(mid - hw, y, hw * 2, 1, shade(W, 0.84)); F(mid - hw, y, hw - hw0 + 1, 1, shade(WT, 1.08)); F(mid + hw0 - 1, y, hw - hw0 + 1, 1, WT);
+    if (r) F(mid - hw0 + 1, y, hw0 * 2 - 2, 1, shade(W, r === 1 ? 0.7 : 0.84));
+    lie(mid - hw, y - 1, hw - hw0 + 1, 2); lie(mid + hw0 - 1, y - 1, hw - hw0 + 1, 2);
+  }
+  if (big) {      // the eagle, its wings spread
+    F(212, 15, 4, 4, GOLD); F(213, 13, 2, 2, GOLD); F(213, 13, 2, 1, GOLDL); F(212, 13, 1, 1, GOLDD); F(213, 19, 2, 1, GOLDD); F(211, 19, 1, 1, GOLDD); F(216, 19, 1, 1, GOLDD);
+    for (const [x, y, w] of [[205, 14, 2], [205, 15, 4], [207, 16, 5], [209, 17, 3]]) { F(x, y, w, 1, GOLD); F(428 - x - w, y, w, 1, GOLD); }      // (each wing, its tip the higher)
+    F(205, 14, 2, 1, GOLDL); F(221, 14, 2, 1, GOLDL); F(207, 17, 2, 1, GOLDD); F(219, 17, 2, 1, GOLDD); F(213, 16, 2, 2, GOLDL);
+    for (const x of [mid - half - 1, mid + half - 1]) F(x, 18, 2, 3, GOLD);      // and a point of gold at either end of the gable
+  } else { F(212, 25, 4, 1, GOLD); F(211, 26, 1, 2, GOLD); F(216, 26, 1, 2, GOLD); F(212, 28, 4, 1, GOLDD); if (th.marble) for (const x of [mid - half - 1, mid + half - 1, mid - 1]) F(x, x === mid - 1 ? 21 : 26, 2, 2, GOLD); }      // or a wreath
+}
+
+// The wall round the sand, with the gate under the box (lie says where snow would lie on it). At the pits a fence of
+// split logs set on end, each cut to a point, bound together with withies. Elsewhere stone: the rough blocks of a
+// provincial arena, green at the foot, with plain piers and a gate of planks; a city's dressed stone, with a coping
+// cut in teeth, a plinth, piers with a cap and a foot, garlands swung between them and a grating in the gateway; and
+// the marble of a great arena, with panels of red and green stone let into it and doors of bronze.
+function arenaWall(R, th, lie) {
+  const hv = (x, y) => wildHash(x, y, 1704), W = th.wall, WT = th.wallTop, WL = th.wallLine, GOLD = '#e8b545';
+  if (th.planks) {
+    R(0, 61, 428, 5, '#4f4428'); R(0, 66, 428, 20, shade(WL, 0.6));      // (the foot of the bank behind it, in its shade)
+    for (let x = -2, n = 0; x < 428; x += 5, n++) {
+      const t = 62 + Math.floor(hv(n, 1) * 3), c = shade(W, 0.9 + hv(n, 2) * 0.2);
+      R(x + 1, t + 2, 4, 84 - t, c); R(x + 1, t + 2, 1, 84 - t, shade(WT, 0.95 + hv(n, 3) * 0.15)); R(x + 4, t + 2, 1, 84 - t, shade(W, 0.78));
+      R(x + 1, t + 1, 3, 1, c); R(x + 1, t + 1, 1, 1, WT); R(x + 2, t, 1, 1, '#c9a763');      // its point, with the sun on the tip of it
+      if (hv(n, 4) < 0.35) R(x + 2, 70 + Math.floor(hv(n, 5) * 12), 1, 2, WL);                // a knot in it, or a split
+      lie(x + 1, t - 1, 3, 2);
+    }
+    for (const y of [72, 80]) { R(0, y, 428, 1, 'rgba(40,24,10,.45)'); for (let x = 0; x < 428; x += 5) R(x, y - (x % 2), 2, 1, '#b89a66'); }      // the withies
+    for (let x = 0; x < 428; x += 2) if (hv(x, 6) < 0.3) R(x, 84 + (hv(x, 7) < 0.5 ? 1 : 0), 1, 2, hv(x, 8) < 0.5 ? '#6f8f42' : '#93ab58');           // grass at the foot of it
+    // the gate: two leaves of the same logs, a bar across them, between two posts that stand taller than the fence
+    R(192, 67, 44, 19, '#1c130f');
+    for (let x = 193, n = 0; x < 235; x += 4, n++) { const c = shade(W, 0.82 + hv(n, 9) * 0.16); R(x, 68, 3, 18, c); R(x, 68, 1, 18, shade(WT, 0.9)); }
+    R(213, 67, 2, 19, '#1c130f');
+    for (const y of [71, 81]) { R(193, y, 42, 2, shade(WT, 0.92)); R(193, y + 1, 42, 1, WL); }
+    for (let i = 0; i < 9; i++) { R(194 + i * 2, 80 - i, 2, 1, shade(WT, 0.92)); R(232 - i * 2, 80 - i, 2, 1, shade(WT, 0.92)); }      // a brace on each leaf
+    R(211, 75, 6, 2, '#c9b48a'); R(211, 77, 6, 1, '#8a7a5a');      // the rope that holds them shut
+    for (const x of [188, 236]) { R(x, 60, 4, 26, shade(W, 1.05)); R(x, 60, 1, 26, WT); R(x + 3, 60, 1, 26, WL); R(x + 1, 59, 2, 1, WT); R(x + 1, 58, 1, 1, '#c9a763'); lie(x, 58, 4, 2); }
+    R(0, 85, 428, 1, 'rgba(40,24,10,.35)');
+    return;
+  }
+  arenaStone(R, th, 0, 69, 428, th.rough ? 86 : 81, 1711);
+  for (let i = 0; i < (th.rough ? 30 : th.marble ? 8 : 16); i++) { const x = Math.floor(hv(i, 1) * 428), h = 3 + Math.floor(hv(i, 2) * 9); R(x, 69, 1 + (hv(i, 3) < 0.3 ? 1 : 0), h, 'rgba(80,56,30,.13)'); }      // where the rain has run down it
+  if (th.rough) { for (let x = 0; x < 428; x++) { const m = hv(x, 4); if (m < 0.36) R(x, 85 - Math.floor(m * 12), 1, 1 + Math.floor(m * 12), 'rgba(84,112,60,.34)'); } R(0, 84, 428, 2, 'rgba(40,24,10,.3)'); }      // green at the foot, where the damp stands
+  else { R(0, 81, 428, 1, WT); R(0, 82, 428, 3, shade(W, 0.95)); for (let x = 9; x < 428; x += 26) R(x, 82, 1, 3, WL); R(0, 85, 428, 1, shade(WL, 0.72)); }      // a plinth
+  // its coping, and the shade under it
+  R(0, 66, 428, 1, shade(WT, 1.12)); R(0, 67, 428, 2, WT); R(0, 69, 428, 1, 'rgba(40,24,10,.2)');
+  if (th.rough) { for (let x = 0; x < 428; x += 2) if (hv(x, 10) < 0.12) R(x, 66, 2, 1, WT); for (let x = 7; x < 428; x += 19) R(x, 67, 1, 2, WL); }
+  else for (let x = 1; x < 428; x += 3) R(x, 68, 1, 1, WL);
+  // the piers
+  for (const x of ARENA_PIERS) {
+    const h = th.rough ? 17 : 12;
+    R(x, 69, 6, h, shade(W, 1.1)); R(x, 69, 1, h, shade(WT, 1.06)); R(x + 5, 69, 1, h, WL); R(x + 6, 70, 1, h - 1, 'rgba(40,24,10,.16)');
+    if (th.rough) for (let y = 72; y < 86; y += 4) R(x + 1, y, 4, 1, WL);
+    else {
+      R(x - 1, 69, 8, 1, shade(WT, 1.08)); R(x - 1, 70, 8, 1, W); R(x - 1, 79, 8, 1, WT); R(x - 1, 80, 8, 1, WL);
+      if (th.marble) { R(x + 2, 71, 1, 8, shade(W, 0.94)); R(x + 3, 71, 1, 8, shade(WT, 1.06)); if (th.box) R(x - 1, 69, 8, 1, GOLD); }
+    }
+  }
+  // what is in each bay, between two piers: panels of coloured stone, a ring to tie a beast to, and a garland
+  for (const x of [-26, 28, 82, 136, 244, 298, 352, 406]) {
+    if (th.marble) for (const px of [x + 3, x + 32]) {
+      if (px < 1 || px > 414) continue;
+      const c = (x + 26) / 54 % 2 ? '#7a3440' : '#4a6a55';
+      R(px, 72, 13, 7, WL); R(px, 72, 13, 1, shade(WL, 0.8)); R(px + 1, 73, 11, 5, c); R(px + 1, 73, 11, 1, shade(c, 0.72));
+      for (let i = 0; i < 4; i++) R(px + 2 + Math.floor(hv(px, i) * 9), 74 + Math.floor(hv(px, i + 5) * 3), 2, 1, shade(c, 1.22));      // the veins in it
+      if (th.box) { R(px + 5, 74, 3, 3, GOLD); R(px + 6, 75, 1, 1, '#a87a26'); R(px + 5, 74, 1, 1, '#fff0b0'); }                          // and at Rome a boss of gold on each
+    }
+    if (th.rough && x > 0 && x < 400) { const rx = x + 8 + Math.floor(hv(x, 12) * 26); R(rx, 75, 3, 1, '#3a2c22'); R(rx, 76, 1, 2, '#3a2c22'); R(rx + 2, 76, 1, 2, '#3a2c22'); R(rx, 78, 3, 1, '#2a2018'); R(rx + 1, 74, 1, 1, '#5a4a3c'); }
+    if (th.banners && !th.marble) for (let i = 0; i < 48; i++) {
+      const gx = x + i; if (gx < 0 || gx > 427) continue;
+      const dy = Math.round(Math.sin(i / 47 * Math.PI) * 4), k = hv(gx, 13);
+      R(gx, 71 + dy, 1, 2, k < 0.5 ? '#4f7a3a' : '#3f6a30'); if (k > 0.6) R(gx, 71 + dy, 1, 1, '#7aa84e');
+      if (i % 8 === 4) R(gx, 71 + dy, 2, 2, i % 16 === 4 ? '#c23b2e' : '#e8d7b0');
+    }
+  }
+  if (th.banners && !th.marble) for (const x of [76, 184, 238, 346]) { R(x + 1, 70, 4, 2, '#b8452e'); R(x + 2, 70, 2, 2, GOLD); R(x + 1, 72, 1, 2, '#8a2a20'); R(x + 4, 72, 1, 2, '#8a2a20'); }      // a knot of ribbon where two of them meet
+  // a parapet along the top of it, before the first row: pierced stone in a city, and in a great arena little columns of marble
+  if (!th.rough) {
+    R(0, 61, 428, 5, '#1a1210'); R(0, 61, 428, 1, shade(WT, 1.1)); R(0, 62, 428, 1, WL); R(0, 65, 428, 1, W);
+    if (th.marble) for (let x = 0; x < 428; x += 3) { R(x, 63, 1, 2, WT); if (x % 24 === 0) R(x - 1, 62, 3, 4, shade(WT, 1.06)); }
+    else for (let x = 0; x < 428; x += 6) { R(x, 63, 3, 2, W); R(x, 63, 1, 2, WT); }
+    lie(0, 60, 428, 2);
+  } else lie(0, 65, 428, 2);
+  // the gate
+  if (th.rough) {
+    // of planks, with bands of iron across them, under three long stones
+    R(190, 69, 48, 17, shade(WL, 0.62)); R(189, 69, 50, 3, shade(W, 1.12)); R(189, 69, 50, 1, WT); R(189, 71, 50, 1, WL); R(205, 69, 1, 2, WL); R(222, 69, 1, 2, WL);
+    R(192, 72, 44, 14, '#6b4a2a'); for (let x = 192; x < 236; x += 4) { R(x, 72, 1, 14, '#523820'); R(x + 1, 72, 1, 14, '#7d5a36'); }
+    R(192, 72, 44, 1, 'rgba(0,0,0,.4)'); R(213, 72, 2, 14, '#20140c');
+    for (const y of [75, 82]) { R(192, y, 44, 2, '#2e2620'); R(192, y, 44, 1, '#4a4038'); for (let x = 194; x < 236; x += 4) R(x, y, 1, 1, '#8a8078'); }
+    for (const x of [209, 217]) { R(x, 78, 2, 1, '#8a8078'); R(x, 79, 2, 2, '#4a4038'); }
+  } else if (th.marble) {
+    // two leaves of bronze, each of four panels with a boss in it, and a ring in a lion's mouth on either
+    const bz = th.box ? '#b8862e' : '#7a4e22', bzL = th.box ? '#f2d27a' : '#c08a3a', bzD = th.box ? '#7a5416' : '#4a3014';      // (gilded, at Rome)
+    R(189, 69, 50, 2, WT); R(189, 69, 50, 1, shade(WT, 1.1)); R(190, 71, 48, 1, GOLD); R(190, 72, 2, 14, WT); R(236, 72, 2, 14, WL);
+    R(192, 72, 44, 14, bz); R(192, 72, 44, 1, 'rgba(0,0,0,.35)');
+    for (const lx of [193, 215]) for (const [px, py] of [[0, 73], [10, 73], [0, 80], [10, 80]]) {
+      R(lx + px, py, 9, 6, bzD); R(lx + px, py, 9, 1, bzL); R(lx + px, py, 1, 6, bzL); R(lx + px + 1, py + 1, 7, 4, shade(bz, 0.86)); R(lx + px + 4, py + 2, 2, 2, bzL); R(lx + px + 5, py + 3, 1, 1, bzD);
+    }
+    R(213, 72, 2, 14, '#20140c'); for (const x of [210, 216]) { R(x, 78, 2, 2, '#fff0b0'); R(x, 80, 2, 1, bzD); }
+  } else {
+    // an archway with a grating of iron let down in it
+    R(189, 69, 50, 2, WT); R(189, 69, 50, 1, shade(WT, 1.1)); for (let x = 189; x < 239; x += 6) R(x, 69, 1, 2, WL); R(211, 68, 6, 4, shade(WT, 1.1)); R(211, 71, 6, 1, WL); R(216, 68, 1, 3, WL);
+    R(192, 71, 44, 15, '#1c130f'); R(192, 71, 2, 1, W); R(192, 72, 1, 1, W); R(234, 71, 2, 1, W); R(235, 72, 1, 1, W); R(190, 71, 2, 15, shade(W, 0.9)); R(236, 71, 2, 15, shade(W, 0.7));
+    R(196, 84, 36, 2, '#2a1c14');
+    for (let x = 195; x < 234; x += 6) { R(x, 72, 2, 14, '#4a3a2e'); R(x, 72, 1, 14, '#6a5646'); }
+    for (const y of [75, 80]) { R(192, y, 44, 1, '#5a4a3c'); R(192, y + 1, 44, 1, '#2a2018'); for (let x = 195; x < 234; x += 6) R(x, y, 1, 1, '#a89a88'); }
+  }
+  // torch brackets on four of the piers; the flames are drawn live
+  for (const x of ARENA_TORCHES) { R(x, 71, 2, 8, '#2e2218'); R(x, 71, 1, 8, '#4a3a2c'); R(x - 1, 78, 4, 1, '#2e2218'); R(x - 2, 69, 6, 2, '#5a4334'); R(x - 2, 69, 6, 1, '#7a6250'); }
+}
+
+// The arena a fight is fought in, as it stands with nobody moving in it: five of them, one to each tier, from a pit
+// dug in a village field to the amphitheatre at Rome. From the top of the picture: the sky and what stands against it
+// (arenaRim), or the awning; five rows of seats, with four flights of stairs down through them and the crowd in its
+// seats; the box (arenaBox); the wall round the sand and its gate (arenaWall); and the sand.
+// It leaves three things beside the picture. B._rim is what stands against the sky, on a strip with nothing behind
+// it. B._fore is what stands before the crowd, the awning and the box: it is not in the picture at all, but laid on
+// with every frame once the crowd has been painted, so that a man who gets to his feet in the row behind the box is
+// behind its roof and not over it (showBack). And B._ledges is every place the painters said snow would lie, in the
+// order they said it: [x, y, w, h, before the crowd or not, the colour of it or null where nothing lies after all]
+// (renderArenaSnow).
 function renderBackdrop(B) {
   if (B.wild) return renderWild(B);
   const th = B.theme, cv = document.createElement('canvas');
   cv.width = 428; cv.height = 240;
   const ctx = cv.getContext('2d');
   const R = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+  const fore = Object.assign(document.createElement('canvas'), { width: 428, height: 68 }), fc = fore.getContext('2d');
+  const F = (x, y, w, h, col) => { fc.fillStyle = col; fc.fillRect(x, y, w, h); };
+  const led = B._ledges = [], lie = (x, y, w, h, c) => led.push([x, y, w, h, 0, c === undefined ? '#f7fafd' : c]), lieF = (x, y, w, h, c) => led.push([x, y, w, h, 1, c === undefined ? '#f7fafd' : c]);
+  const hv = (x, y) => wildHash(x, y, 1701);
+  B._fore = fore;
   // stands and the seated crowd
   R(0, 0, 428, 66, th.stands);
   const dusk0 = B.light === 'dusk', stone = !th.planks;
   if (!th.awning) {                             // the top of the stands, and the sky over it
     for (let y = 0; y < 10; y += 2) R(0, y, 428, 2, dusk0 ? shade('#e59a66', 0.86 + y / 60) : shade('#a9c8dc', 0.9 + y / 80));
-    const rim = P => {
-      if (stone) {                              // an arcade round the rim: columns and a lintel against the light
-        P(0, 0, 428, 2, th.wallTop); P(0, 2, 428, 1, th.wallLine);
-        for (let x = 2; x < 428; x += 14) { P(x, 3, 3, 8, th.wallTop); P(x + 2, 3, 1, 8, th.wallLine); }
-      } else {                                  // a village pit: far hills, a rail, and posts
-        for (let x = 0; x < 428; x += 2) { const t = 4 + Math.round(Math.sin(x * 0.03) * 2 + Math.sin(x * 0.08 + 1) * 1.5); P(x, t, 2, 10 - t, '#6f8a5a'); }
-        for (let x = 6; x < 428; x += 22) { P(x, 3, 2, 9, '#5e4426'); P(x, 3, 1, 9, '#7a5a34'); }
-        P(0, 6, 428, 1, '#7a5a34');
-      }
-    };
-    rim(R);
+    arenaRim(R, th, lie);
     // (What stands against the sky is kept on a strip of its own as well, with nothing behind it: by day the sky
     // there is painted afresh every frame, as the hour and the weather have it, and this is laid back over it; and
     // at a bout to the death the red of the evening is painted out under cloud, and this laid back the same way.
     // See drawBattle.)
-    { const strip = Object.assign(document.createElement('canvas'), { width: 428, height: 10 }), sc = strip.getContext('2d'); rim((x, y, w, h, col) => { sc.fillStyle = col; sc.fillRect(x, y, w, h); }); B._rim = strip; }
-    R(0, 10, 428, 3, stone ? th.wallTop : '#7a5a34'); R(0, 13, 428, 2, stone ? th.wallLine : '#4a3520'); R(0, 15, 428, 3, 'rgba(0,0,0,.28)');
+    { const strip = Object.assign(document.createElement('canvas'), { width: 428, height: 10 }), sc = strip.getContext('2d'); arenaRim((x, y, w, h, col) => { sc.fillStyle = col; sc.fillRect(x, y, w, h); }, th, () => {}); B._rim = strip; }
+    if (stone) { R(0, 10, 428, 3, th.wallTop); R(0, 10, 428, 1, shade(th.wallTop, 1.1)); for (let x = 11; x < 428; x += 23) R(x, 11, 1, 2, th.wallLine); R(0, 13, 428, 2, th.wallLine); if (!th.rough) lie(0, 9, 428, 2); }
+    else { R(0, 10, 428, 3, '#7f9a4b'); for (let x = 0; x < 428; x += 2) if (hv(x, 1) < 0.4) R(x, 10 + (hv(x, 2) < 0.5 ? 1 : 0), 2, 1, hv(x, 3) < 0.5 ? '#93ab58' : '#6a8440'); R(0, 13, 428, 2, '#4f4428'); lie(0, 9, 428, 2); }      // the top of the bank, in grass
+    R(0, 15, 428, 3, 'rgba(0,0,0,.28)');
   }
   // the rows: each seat lit along its top edge, in shade down its face
-  for (let y = 23; y <= 65; y += 9) {
+  for (let y = 23, r = 0; y <= 65; y += 9, r++) {
     if (th.planks) {      // the pits: no seats, only the earth thrown up out of the hole, cut into steps, turf along each and a plank here and there to sit on
       const e = shade('#77653f', 0.86 + (y - 23) / 42 * 0.24);
-      R(0, y - 8, 428, 8, e); R(0, y, 428, 1, '#7f9a4b'); R(0, y + 1, 428, 1, shade(e, 0.7));
+      R(0, y - 8, 428, 8, e);
+      for (let x = 0; x < 428; x += 2) { const k = hv(x, y); if (k < 0.16) R(x, y - 7 + Math.floor(k * 40), 2 + (k < 0.05 ? 1 : 0), 1, shade(e, k < 0.08 ? 0.84 : 1.14)); }      // clods, and the light on them
+      for (let i = 0; i < 9; i++) { const x = Math.floor(hv(i, y + 1) * 424); R(x, y - 4 - (i % 3), 2, 1, '#a39a86'); R(x, y - 3 - (i % 3), 2, 1, shade(e, 0.7)); }      // a stone in it
+      R(0, y, 428, 1, '#7f9a4b'); R(0, y + 1, 428, 1, shade(e, 0.7));
       for (let x = (y * 7) % 13; x < 428; x += 13) R(x, y - 1, 2 + (x % 3), 1, (x + y) % 2 ? '#6f8f42' : '#93ab58');
-      for (let x = (y * 11) % 17; x < 428; x += 17) R(x, y - 5 + (x % 3), 2, 1, shade(e, x % 2 ? 0.85 : 1.15));
-      for (let x = 12 + (y % 18) * 2; x < 428; x += 46) { R(x, y - 3, 24, 2, '#a8834a'); R(x, y - 3, 24, 1, '#c9a763'); R(x, y - 1, 24, 1, 'rgba(0,0,0,.25)'); R(x + 2, y - 1, 1, 1, '#5e4426'); R(x + 21, y - 1, 1, 1, '#5e4426'); }
+      for (let x = 0; x < 428; x += 3) if (hv(x, y + 2) < 0.3) R(x, y, 2, 1, hv(x, y + 3) < 0.5 ? '#93ab58' : '#6a8440');      // the turf, of more greens than one
+      for (let x = 12 + (y % 18) * 2; x < 428; x += 46) { R(x, y - 3, 24, 2, '#a8834a'); R(x, y - 3, 24, 1, '#c9a763'); R(x, y - 1, 24, 1, 'rgba(0,0,0,.25)'); R(x + 2, y - 1, 1, 1, '#5e4426'); R(x + 21, y - 1, 1, 1, '#5e4426'); R(x + 9 + (x % 7), y - 3, 1, 2, '#8a6a3e'); }
       continue;
     }
-    R(0, y - 8, 428, 8, shade(th.stands, 0.92 + (y - 23) / 42 * 0.16));
+    const face = shade(th.stands, 0.92 + r * 0.04);
+    R(0, y - 8, 428, 8, face);
+    for (let x = (r % 2) * 7 - 14, n = 0; x < 428; x += 14, n++) {      // its blocks: one here and there a little paler or darker than the rest, and the joints between them
+      const k = hv(n, r + 20); if (k < 0.24) R(x + 1, y - 7, 13, 7, shade(face, k < 0.12 ? 0.88 : 1.14));
+      R(x, y - 7, 1, 7, th.step);
+    }
     R(0, y, 428, 1, shade(th.stands, 1.55)); R(0, y + 1, 428, 1, shade(th.step, 0.8));
-    if (stone) for (let x = (y % 2) * 7; x < 428; x += 14) R(x, y - 7, 1, 7, th.step);       // the joints between the blocks
-    else for (let x = 0; x < 428; x += 9) R(x, y - 7, 1, 7, shade(th.stands, 0.8));          // or planks
+    for (let x = 0; x < 428; x += 2) if (hv(x, y) < 0.07) R(x, y, 2, 1, shade(th.stands, 1.2));      // the edge of the seat, chipped here and there
   }
   // the stairs up through the crowd, each from its own doorway
   for (const a of ARENA_AISLES) {
-    if (th.planks) { R(a, 15, 9, 51, '#8f7c52'); R(a, 15, 1, 51, '#75643e'); R(a + 8, 15, 1, 51, '#75643e'); for (let y = 18; y < 66; y += 4) R(a + 1, y, 7, 1, '#7c6a44'); continue; }      // a path trodden down the bank, and no doorway at the foot of it
-    R(a, 15, 9, 51, shade(th.stands, 1.5)); R(a, 15, 1, 51, shade(th.stands, 1.15)); R(a + 8, 15, 1, 51, shade(th.stands, 1.15));
-    for (let y = 17; y < 58; y += 3) R(a + 1, y, 7, 1, shade(th.stands, 1.15));
-    R(a + 1, 57, 7, 9, '#120c0a'); R(a, 56, 9, 1, stone ? th.wallTop : '#7a5a34'); R(a + 2, 55, 5, 1, stone ? th.wallTop : '#7a5a34');
+    if (th.planks) {      // a path trodden down the bank, and no doorway at the foot of it: a log laid across it at every step
+      R(a, 15, 9, 51, '#8f7c52'); R(a, 15, 1, 51, '#75643e'); R(a + 8, 15, 1, 51, '#75643e');
+      for (let y = 18; y < 66; y += 5) { R(a + 1, y, 7, 1, '#a8834a'); R(a + 1, y + 1, 7, 1, '#5e4a2c'); R(a + 1, y, 1, 1, '#c9a763'); R(a + 2 + (y % 4), y + 3, 2, 1, '#9a8758'); }
+      continue;
+    }
+    for (let y = 15; y < 57; y++) { const k = (y - 15) % 3; R(a + 1, y, 7, 1, shade(th.stands, k === 0 ? 1.62 : k === 1 ? 1.4 : 1.12)); }      // each step: its tread in the light, its riser, and the shade under its nose
+    R(a, 15, 1, 42, shade(th.stands, 1.25)); R(a + 8, 15, 1, 42, shade(th.stands, 0.8));
+    // the doorway: an arch of the wall's stone, and the dark of the passage behind it
+    R(a, 55, 9, 11, th.wallTop); R(a + 8, 56, 1, 10, th.wallLine); R(a, 55, 1, 1, th.stands); R(a + 8, 55, 1, 1, th.stands); R(a + 4, 55, 1, 1, shade(th.wallTop, 1.12));
+    R(a + 1, 57, 7, 9, '#120c0a'); R(a + 1, 57, 1, 1, th.wallTop); R(a + 7, 57, 1, 1, th.wallLine); R(a + 1, 58, 1, 8, '#33241c'); R(a + 2, 64, 6, 2, '#241812');
   }
-  for (const p of B.crowd) drawSpectator(ctx, p, 0);
+  // under an awning, the light that comes through it: a band of the arena's colour and a pale one by turns (crowdLight)
   if (th.awning) {
-    for (let x = -4; x < 428; x += 24) { const c = ((x + 4) / 24) % 2 ? '#e8d7b0' : '#b8452e'; R(x, 0, 24, 8, c); R(x + 2, 8, 20, 2, c); R(x + 6, 10, 12, 1, c); }
-    R(0, 11, 428, 3, 'rgba(0,0,0,.3)');
+    const wash = (c, k, a) => { const q = colourOf(c); return 'rgba(' + Math.round(q[0] * k) + ',' + Math.round(q[1] * k) + ',' + Math.round(q[2] * k) + ',' + a + ')'; }, dim = wash(th.cloth[0], 0.5, 0.24), pale = wash(th.cloth[1], 1, 0.06);
+    for (let y = 14; y < 66; y++) for (let n = -1; n < 19; n++) { const x = n * 24 - 4 + (y - 8) * 0.4; R(Math.round(x), y, 24, 1, crowdBand(x + 12, y) ? pale : dim); }
   }
-  if (th.box) { // the imperial box
-    R(170, 22, 88, 4, '#7a3a8e'); R(170, 26, 88, 1, '#e8b545');
-    R(174, 27, 80, 39, '#e8b545'); R(177, 29, 74, 37, '#5a2a6a');
-    for (let x = 184; x < 250; x += 9) R(x, 29, 2, 37, '#43204f');
-    R(174, 27, 5, 39, '#f0e8d6'); R(249, 27, 5, 39, '#f0e8d6'); R(174, 27, 2, 39, '#c9c0aa'); R(249, 27, 2, 39, '#c9c0aa');
-  } else if (th.planks) {      // a plank stand with a cloth roof
-    R(192, 38, 44, 28, '#2a1d16'); R(190, 34, 2, 32, '#5e4426'); R(236, 34, 2, 32, '#5e4426');
-    R(188, 32, 52, 3, '#8a6a4a'); R(188, 32, 52, 1, '#a8855e');
-    for (let x = 190; x < 238; x += 8) { R(x, 35, 8, 3, (x / 8) % 2 ? '#a8452e' : '#e8d7b0'); R(x + 2, 38, 4, 1, (x / 8) % 2 ? '#a8452e' : '#e8d7b0'); }
-  } else {                     // a stone box hung with red
-    R(190, 34, 48, 32, '#5a1f1a'); for (let x = 196; x < 236; x += 8) R(x, 36, 2, 30, '#461612');
-    R(187, 30, 54, 4, th.wallTop); R(187, 34, 54, 1, '#e8b545');
-    R(188, 35, 4, 31, th.wallTop); R(236, 35, 4, 31, th.wallTop); R(188, 35, 1, 31, th.wallLine); R(236, 35, 1, 31, th.wallLine);
-  }
-  // wall
-  R(0, 66, 428, 3, th.wallTop); R(0, 69, 428, 17, th.wall);
-  if (th.planks) {
-    for (let x = 4; x < 428; x += 10) {
-      R(x, 66, 1, 20, th.wallLine); R(x + 3, 63, 5, 3, th.wall); R(x + 4, 61, 3, 2, th.wallTop);
-      R(x + 5, 72, 1, 1, th.wallLine); R(x + 5, 82, 1, 1, th.wallLine);
-    }
-    R(0, 76, 428, 2, th.wallLine); R(0, 78, 428, 1, shade(th.wall, 1.15));
-  } else {
-    R(0, 69, 428, 1, shade(th.wall, 1.15));
-    for (let r = 0; r < 3; r++) {
-      const y = 69 + r * 5;
-      R(0, y + 5, 428, 1, th.wallLine);
-      for (let x = 4 + (r % 2) * 10; x < 428; x += 20) R(x, y + 1, 1, 4, th.wallLine);
-    }
-    for (let x = 14; x < 428; x += 50) {                   // pilasters
-      if (x > 180 && x < 244) continue;
-      R(x, 67, 5, 18, shade(th.wall, 1.12)); R(x, 67, 1, 18, th.wallTop); R(x + 4, 67, 1, 18, th.wallLine); R(x - 1, 67, 7, 2, th.wallTop); R(x - 1, 83, 7, 2, th.wallLine);
-    }
-    if (th.banners) for (let x = 19; x < 400; x += 50) {    // garlands swung between them
-      if (x > 150 && x < 250) continue;
-      for (let i = 2; i < 46; i += 2) { const dy = Math.round(Math.sin(i / 48 * Math.PI) * 4); R(x + i, 71 + dy, 2, 2, i % 4 ? '#4f7a3a' : '#6f9a4a'); if (i % 12 === 6) R(x + i, 71 + dy, 2, 1, '#c23b2e'); }
-    }
-  }
-  R(0, 84, 428, 2, shade(th.wallLine, 0.75));
-  // gate
-  R(190, 67, 48, 19, shade(th.wall, 1.15)); R(193, 69, 42, 17, '#1c130f');
-  for (let x = 196; x < 234; x += 6) R(x, 69, 2, 17, '#4a3323');
-  R(193, 74, 42, 2, '#4a3323'); R(193, 80, 42, 2, '#4a3323');
-  // banners: each side's colours, and gold ones in the grander arenas
-  // (the banners hang here; they move, so show.js draws them live)
+  // (the stands with nobody in them are kept: whoever leaves his seat is taken out of the picture by them, showBack)
+  { const bare = B._bare = Object.assign(document.createElement('canvas'), { width: 428, height: 66 }); bare.getContext('2d').drawImage(cv, 0, 0); }
+  for (const p of B.crowd) drawSpectator(ctx, p, 0);
+  // what stands before the crowd: the awning, and the box
+  if (th.awning) arenaAwning(F, th, lieF);
+  arenaBox(F, th, lieF);
+  // the wall, and the gate in it
+  arenaWall(R, th, lie);
   // sand
   // It is not all of one colour. It is paler far off, toward the wall, and deeper at the near edge; it lies in long
   // swells of lighter and darker, wider than they are deep as everything on the ground is when seen from the rail;
@@ -3895,8 +5107,6 @@ function renderBackdrop(B) {
   // and as dark as the hour and the cloud make it: see drawBattle.)
   // (The wall's shade is laid on as the fight is drawn, by the hour and the cloud: drawBattle. Painted in here only where there is no sky to go by.)
   if (typeof yardSky !== 'function') { const bands = dusk0 ? 9 : 5; for (let i = 0; i < bands; i++) R(0, 86 + i * 4, 428, 4, `rgba(50,28,8,${(0.34 * (1 - i / bands)).toFixed(3)})`); }
-  // torch brackets along the wall; the flames are drawn live
-  for (const x of ARENA_TORCHES) { R(x, 70, 2, 9, '#3a2a1c'); R(x - 2, 69, 6, 2, '#5a4334'); }
   return cv;
 }
 
@@ -3915,34 +5125,30 @@ function fightSnow(B, x, y) {
 }
 
 // Snow lying in the arena (a sheet of its own, laid over the backdrop by how much of it there is: see drawBattle). On
-// the seats and the steps of the bank, where nobody is sitting; along the rim, the awning, the roof of the box and
-// the top of the wall; and over the sand, drifted against the wall, blue in the wall's shade. (It is the men who tread
-// it thin, where they fight: see the snow in show.js.) It is laid under the banners, the blood and the men, which are drawn after it.
+// the seats and the steps of the bank, where nobody is sitting; on whatever its painters said has a top for snow to
+// lie on (B._ledges, from renderBackdrop: the rim, the wall, and on a second sheet, B._snowF, the awning and the roof
+// of the box, which stand before the crowd and are laid on after it: showBack); and over the sand, drifted against
+// the wall, blue in the wall's shade. (It is the men who tread it thin, where they fight: see the snow in show.js.)
+// It is laid under the banners, the blood and the men, which are drawn after it.
 function renderArenaSnow(B) {
   const th = B.theme, cv = document.createElement('canvas'); cv.width = 428; cv.height = 240;
-  const ctx = cv.getContext('2d'), stone = !th.planks, hv = (x, y) => wildHash(x, y, 1660);
+  const ctx = cv.getContext('2d'), hv = (x, y) => wildHash(x, y, 1660);
+  const fore = B._snowF = Object.assign(document.createElement('canvas'), { width: 428, height: 68 }), fc = fore.getContext('2d');
   const S = (x, y, w, h, c) => { ctx.fillStyle = c || '#f7fafd'; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   // the rows of seats, and the stairs between them; then whoever sits there is taken out of it
   for (let y = 23; y <= 65; y += 9) {
     if (th.planks) S(0, y - 8, 428, 8, 'rgba(244,248,252,.45)');
     for (let x = 0; x < 428; x += 2) { if (hv(x, y) < 0.86) S(x, y, 2, 1); if (hv(x, y + 1) < 0.3) S(x, y - 1, 2, 1, '#e3eaf3'); }
   }
-  for (const a of ARENA_AISLES) { ctx.clearRect(a, 15, 9, 51); for (let y = 18; y < 58; y += th.planks ? 4 : 3) if (hv(a, y) < 0.6) S(a + 1 + (hv(y, a) < 0.5 ? 0 : 3), y, 4, 1, '#eef2f7'); }
-  ctx.globalCompositeOperation = 'destination-out'; for (const p of B.crowd) drawSpectator(ctx, p, 0); ctx.globalCompositeOperation = 'source-over';
-  // the rim: the lintel of the arcade, or the far hills and the rail of a pit; or the awning
-  if (!th.awning) {
-    if (stone) S(0, 0, 428, 1);
-    else { for (let x = 0; x < 428; x += 2) { const t = 4 + Math.round(Math.sin(x * 0.03) * 2 + Math.sin(x * 0.08 + 1) * 1.5); S(x, t, 2, 10 - t, 'rgba(244,248,252,.8)'); }
-      for (let x = 6; x < 428; x += 22) { ctx.clearRect(x, 3, 2, 9); S(x, 2, 2, 1); } ctx.clearRect(0, 6, 428, 1); for (let x = 0; x < 428; x += 2) if (hv(x, 5) < 0.7) S(x, 5, 2, 1); }
-    S(0, 9, 428, 2); for (let x = 0; x < 428; x++) if (hv(x, 11) < 0.4) S(x, 11, 1, 1, '#e3eaf3');
-  } else for (let x = 0; x < 428; x++) { S(x, 0, 1, 2 + Math.floor(hv(x, 0) * 2.2)); }
-  // the roof of the box
-  if (th.box) { S(170, 21, 88, 2); for (let x = 170; x < 258; x++) if (hv(x, 23) < 0.5) S(x, 23, 1, 1, '#e3eaf3'); }
-  else if (th.planks) S(188, 31, 52, 2);
-  else { S(187, 29, 54, 2); for (let x = 187; x < 241; x++) if (hv(x, 31) < 0.5) S(x, 31, 1, 1, '#e3eaf3'); }
-  // the top of the wall round the sand: on every point of a palisade, or along the coping
-  if (th.planks) for (let x = 4; x < 428; x += 10) { S(x + 4, 60, 3, 1); S(x + 3, 62, 1, 1, '#eef2f7'); S(x + 7, 62, 1, 1, '#eef2f7'); S(x + 8, 65, 5, 1, '#eef2f7'); }
-  else { S(0, 65, 428, 2); for (let x = 0; x < 428; x++) { const d = Math.floor(hv(x, 67) * 2.3); if (d) S(x, 67, 1, d, '#e3eaf3'); } }
+  for (const a of ARENA_AISLES) { ctx.clearRect(a, 15, 9, 51); for (let y = 18; y < 56; y += th.planks ? 5 : 3) if (hv(a, y) < 0.6) S(a + 1 + (hv(y, a) < 0.5 ? 0 : 3), y, 4, 1, '#eef2f7'); }
+  for (const p of B.crowd) ctx.clearRect(p.x - 1, p.y - 9, 5, 9);
+  // whatever else has a top for it to lie on: a white line along it, its under edge uneven
+  for (const [x, y, w, h, before, c] of B._ledges || []) {
+    const g = before ? fc : ctx;
+    if (c === null) { g.clearRect(x, y, w, h); continue; }
+    g.fillStyle = c; g.fillRect(x, y, w, h);
+    if (w > 8 && h === 2) { g.fillStyle = '#e3eaf3'; for (let i = x; i < x + w; i++) if (hv(i, y) < 0.42) g.fillRect(i, y + 2, 1, 1); }
+  }
   // the sand
   for (let y = 86; y < 240; y++) {
     const sh = Math.max(0, Math.min(1, (y - 86) / 20)), c = 'rgb(' + Math.round(204 + 41 * sh) + ',' + Math.round(215 + 33 * sh) + ',' + Math.round(232 + 20 * sh) + ')';      // (blue in the shade of the wall, which lies across the near sand)
@@ -3954,44 +5160,45 @@ function renderArenaSnow(B) {
   return cv;
 }
 
-// And snow lying where a fight is fought out in the province. That ground is painted by one painter for every kind
-// of country (renderWild), which knows nothing of snow, so the picture itself is looked at, once: the far hills go
-// white; whatever stands there (a tree, the cliff, a palisade, old stones, a rock on the ground) takes snow along
-// its top, wherever it has the sky, the hills or the open ground over it; and the ground is covered, blue under
-// whatever throws its shade across it. (It is the men who tread it thin, where they fight: see the snow in show.js.)
+// And snow lying where a fight is fought out in the province. The picture of that ground (renderWild) is looked at,
+// once: the far hills go white; whatever stands there has the snow its painter gives it (the ground is painted a
+// second time with snow lying on its firs, its boughs, its roofs and its ledges: wildNear) and takes more along its
+// top, wherever it has the sky, the hills or the open ground over it; and the ground is covered, thin in places so
+// that the grass or the earth shows through, blue under whatever throws its shade across it, and bare about a fire.
+// (It is the men who tread it thin, where they fight: see the snow in show.js.)
 function renderWildSnow(B) {
   const W = 428, H = 240, GY = 78, bg = B._bg, look = Object.assign(document.createElement('canvas'), { width: W, height: H }), lc = look.getContext('2d', { willReadFrequently: true });
   lc.drawImage(bg, 0, 0); const D = lc.getImageData(0, 0, W, H).data;
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), O = img.data;
-  // the colour of the open ground: whatever colour there is most of across the foot of the picture
-  const tally = new Map(); let base = [0, 0, 0], most = 0;
-  for (let y = 200; y < H; y += 2) for (let x = 0; x < W; x += 3) { const i = (y * W + x) * 4, key = (D[i] >> 2) << 12 | (D[i + 1] >> 2) << 6 | (D[i + 2] >> 2), n = (tally.get(key) || 0) + 1; tally.set(key, n); if (n > most) { most = n; base = [D[i], D[i + 1], D[i + 2]]; } }
-  const HILLS = B._hills || [[143, 169, 166], [163, 186, 182], [108, 139, 104], [92, 122, 88]];      // (the hills' colours this season: renderWild keeps them)
-  const far = (i, c) => Math.abs(D[i] - c[0]) + Math.abs(D[i + 1] - c[1]) + Math.abs(D[i + 2] - c[2]);
-  // (The ground is painted darker toward the hills, in five bands of four rows from where it begins: see the end of
-  // renderWild. So it is known there by its colour under that shade, baseAt, or the snow would stop short of the
-  // hills and leave a bare strip across the picture. deepAt: how much of that shade there is, 1 to 0.)
-  const deepAt = y => y >= GY && y < GY + 20 ? 1 - Math.floor((y - GY) / 4) / 5 : 0;
-  const bases = []; for (let y = 0; y < H; y++) { const a = 0.3 * deepAt(y); bases.push(a ? [base[0] * (1 - a) + 20 * a, base[1] * (1 - a) + 30 * a, base[2] * (1 - a) + 10 * a] : base); }
-  const baseAt = y => bases[Math.max(0, Math.min(H - 1, y))];
-  // (Old paving is ground too, though it is paler than the ground: all of a slab but the light along its upper edge.)
-  const slab = new Uint8Array(W * H); for (const [sx, sy] of B._slabs || []) for (let y = sy; y < sy + 16 && y < H; y++) for (let x = Math.max(0, sx); x < sx + 40 && x < W; x++) slab[y * W + x] = 1;
-  const hill = i => HILLS.some(c => far(i, c) < 8), ground = (i, y) => far(i, baseAt(y)) < (slab[i >> 2] ? 125 : 62);
-  // (The sky, a cloud, or the sun: wherever nothing nearer than the hills was painted. The sun is any colour from
-  // white to red by the hour, and lights the sky about it, so it is not to be known by its colour.)
-  let N = null; if (B._near) { lc.clearRect(0, 0, W, H); lc.drawImage(B._near, 0, 0); N = lc.getImageData(0, 0, W, H).data; }
-  const sky = i => { if (N) return N[i + 3] < 128; const r = D[i], g = D[i + 1], b = D[i + 2]; return (b >= g && b > r + 6 && r + g + b > 400) || (r > 220 && g > 230 && b > 235) || (r > 240 && g > 228 && b > 190 && b < 232); };
-  const open = (i, y) => y < GY + 6 ? sky(i) || hill(i) || (y >= GY && ground(i, y)) : ground(i, y);
-  const put = (i, r, g, b, a) => { if (O[i + 3] >= a) return; O[i] = r; O[i + 1] = g; O[i + 2] = b; O[i + 3] = a; };
-  for (let y = 1; y < H - 1; y++) for (let x = 0; x < W; x++) {
+  // (The open ground, where snow lies, is what renderWild found open when it had painted it: wildOpen. Its turf
+  // and its earth are each of seven tones, and where it is of the darker of them, or a shadow lies across it, the
+  // snow is in shade: so the swells of the ground are seen under snow, and the shade of a tree on it. soil: the
+  // middle tone of the two.)
+  const soil = (B._soil || ['#788a44', '#8c7a52']).map(c => colourOf(c));
+  const ground = (i, y) => wildOpen(B, (i >> 2) % W, y) > 0;
+  // (Nothing nearer than the hills was painted wherever the sheet of what is nearer is clear, B._near: there the sky
+  // is, with its clouds and its sun, or the hills, which begin in each column at the row renderWild has kept,
+  // B._crest. Neither is to be known by its colour: the sky is of every colour by the hour, the hills' among them.)
+  lc.clearRect(0, 0, W, H); lc.drawImage(B._near, 0, 0); const N = lc.getImageData(0, 0, W, H).data, crest = B._crest;
+  const far = i => N[i + 3] < 128, hill = (i, y) => far(i) && y >= crest[(i >> 2) % W];
+  // (And the ground painted again as it is with snow lying on what stands there, wildNear: wherever that is other
+  // than the ground as it was painted, there is snow, on the boughs of a fir, along a wall, on the ridge of a tent.)
+  let S = null; if (B._seen && typeof landPine === 'function') try { lc.clearRect(0, 0, W, H); lc.drawImage(wildNear(B, true).near, 0, 0); S = lc.getImageData(0, 0, W, H).data; } catch (e) { S = null; }
+  const open = (i, y) => y < GY + 6 ? far(i) || (y >= GY && ground(i, y)) : ground(i, y);
+  const put = (i, r, g, b, a) => { if (O[i + 3] >= a) return; O[i] = r; O[i + 1] = g; O[i + 2] = b; O[i + 3] = a; }, fire = B.wild === 'camp' ? WILD_CAMP.fire : null;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = (y * W + x) * 4, v = wildHash(x, y, 1680);
-    if (y < GY + 6 && hill(i)) { put(i, 244, 248, 252, 140); continue; }
-    if (y < GY ? sky(i) : false) continue;
+    if (fire && Math.pow((x - fire[0]) / 21, 2) + Math.pow((y - fire[1] - 5) / 7, 2) < 0.8 + v * 0.4) continue;      // (none of it about a fire, nor on the stones round it)
+    if (S && S[i + 3] > 200 && (S[i] !== N[i] || S[i + 1] !== N[i + 1] || S[i + 2] !== N[i + 2])) { put(i, S[i], S[i + 1], S[i + 2], 242); continue; }
+    if (y < 1 || y > H - 2) continue;      // (the rest asks what is over a dot and what is under it)
+    if (y < GY + 6 && hill(i, y)) { put(i, 244, 248, 252, 140); continue; }
+    if (y < GY && far(i)) continue;      // (the sky)
     if (y >= GY && ground(i, y)) {
-      const lie = y < GY + 3 ? 1 : snowLie(x, y);
-      if (wildHash(x >> 1, y, 1681) < lie) {
-        const b = baseAt(y), dark = far(i, b) > 30 && D[i] + D[i + 1] + D[i + 2] < b[0] + b[1] + b[2], k = deepAt(y);
-        if (dark || wildHash(x >> 2, y >> 1, 1682) > 0.9) put(i, 214, 224, 238, 232); else put(i, Math.round(245 - 31 * k), Math.round(248 - 24 * k), Math.round(252 - 14 * k), 232);      // (and the snow keeps that shade: bluer toward the hills)
+      // (it lies thin in places, and the ground shows through it there: in more of them where the fighting is, snowLie)
+      const thin = wildSwell(x, y, 22, 6, 1681 + (B.wseed || 0)) + 0.5 - (y < GY + 3 ? 1 : 0.78 + (snowLie(x, y) - 0.9) * 2);
+      if (!(thin > 0) || wildHash(x >> 1, y, 1681) > thin * 6) {
+        const b = soil[wildOpen(B, x, y) === 2 ? 1 : 0], dark = D[i] + D[i + 1] + D[i + 2] < (b[0] + b[1] + b[2]) * 0.93;
+        if (dark || wildHash(x >> 2, y >> 1, 1682) > 0.9) put(i, 214, 224, 238, 232); else put(i, 245, 248, 252, 232);
       }
       continue;
     }
@@ -4396,7 +5603,7 @@ function drawBattle(ctx, B) {
       if (a * 0.5 > ta) { ta = a * 0.5; tc = FIRE; }
     };
     if (lit > 0 && !B.wild) for (const tx of ARENA_TORCHES) fire(tx + 1, 70, 190, lit);
-    if (B.wild === 'camp') fire(214, 90, 120, 0.5);
+    if (B.wild === 'camp') fire(WILD_CAMP.fire[0], WILD_CAMP.fire[1], 120, 0.5);
     return la < 0.04 && ra < 0.04 && ta < 0.04 ? null : { la, lc, ra, rc, ta, tc };
   };
   const flat = f => f.down && f.fallT <= 0;
@@ -4549,7 +5756,7 @@ function drawBattle(ctx, B) {
   // held up beside a face, and the little it lights; it goes up with him when he is on his feet.
   if (lit > 0 && !B.wild && B.show && B.show.lamps) {
     for (const p of B.show.lamps) {
-      const lx = p.x + 5, ly = p.y - 9 - (p.stand > 0 ? 3 : 0), k = (0.8 + Math.sin(T * 8 + p.ph * 3) * 0.2) * lit * (dusk ? 0.7 : 1);
+      const lx = p.x + 4, ly = p.y - 8 - (p.stand > 0 ? 3 : 0), k = (0.8 + Math.sin(T * 8 + p.ph * 3) * 0.2) * lit * (dusk ? 0.7 : 1);
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 3; i++) { const r = 7 - i * 2; ctx.fillStyle = `rgba(255,160,70,${(0.1 * k).toFixed(3)})`; ctx.fillRect(lx - r, ly - r + 1, r * 2 + 1, r * 2 - 1); }
       ctx.globalCompositeOperation = 'source-over';
@@ -4592,29 +5799,7 @@ function drawBattle(ctx, B) {
     hudMarks(f).slice(0, 5).forEach((k, i) => drawMark(ctx, k, x + 16.5 + i * 4, y - 0.5, 0.5));
     // no name over his head: the corner panels carry the names, with a face to each, and over the sand they only lay across one another
   }
-  for (const v of B.vfx) {
-    if (v.k !== 'banner' || !v.f) continue;
-    const k = v.t / v.dur, bx = v.f.x * Z, by = v.f.y * Z - Math.round(v.f.tall * FINE / SCALE) - 13 - k * 4;
-    ctx.font = 'bold 5px Cinzel, Georgia, serif';
-    const w = Math.ceil(ctx.measureText(v.text).width) + 8;
-    ctx.globalAlpha = Math.min(1, (1 - k) * 4) * Math.min(1, k * 12 + 0.3);
-    ctx.fillStyle = '#1a110c'; ctx.fillRect(bx - w / 2 - 1, by - 6, w + 2, 9);
-    ctx.fillStyle = B.col[v.f.team]; ctx.fillRect(bx - w / 2, by - 5, w, 7);
-    ctx.fillStyle = '#ffd24a'; ctx.fillRect(bx - w / 2, by - 5, w, 1); ctx.fillRect(bx - w / 2, by + 1, w, 1);
-    ctx.fillStyle = '#fff6d8'; ctx.fillText(v.text, bx, by);
-  }
-  ctx.globalAlpha = 1;
-  for (const t of B.texts) {
-    const age = (t.life0 || 1.3) - t.life, kind = t.kind || (t.big ? 'big' : 'word');
-    const pop = kind === 'quiet' ? 1 : 1 + 0.55 * Math.max(0, 1 - age / 0.11);          // it lands large and settles to its size
-    const size = (kind === 'big' ? 8 : kind === 'word' ? 5 : kind === 'quiet' ? 4.25 : t.crit ? 9.5 : t.blk ? 5 : 7) * pop;
-    ctx.font = (kind === 'quiet' ? 'italic ' : '') + 'bold ' + size.toFixed(2) + 'px ' + (kind === 'fig' && !t.crit && !t.blk ? 'Consolas, monospace' : 'Cinzel, Georgia, serif');
-    ctx.globalAlpha = Math.min(1, t.life * (kind === 'quiet' ? 3 : 4)) * (kind === 'quiet' ? 0.8 : 1);
-    const str = kind === 'word' || t.blk ? t.str.toUpperCase() : t.str, x = t.x * Z, y = t.y * Z + size * 0.35;
-    if (t.crit) { const w = ctx.measureText(str).width; ctx.fillStyle = 'rgba(255,210,74,' + (0.35 * Math.max(0, 1 - age / 0.3)).toFixed(3) + ')'; ctx.fillRect(x - w / 2 - 3, y - size * 0.82, w + 6, size); }      // a telling blow: a flare behind the figure
-    edgedText(ctx, str, x, y, t.col, kind === 'big' ? 0.7 : kind === 'quiet' ? 0.35 : 0.5, '#000');
-  }
-  ctx.globalAlpha = 1;
+  // (the plate of a move and the words over the sand are written on the glass, after the plates of the interface: hudWords)
   {
     const aim = me && me.target && !out(me.target) ? me.target : null, pulse = 1 + Math.sin(performance.now() / 150) * 0.1;      // the man the player's own man is facing: whom he will strike
     const bracket = (o, col, r0) => {
@@ -4688,31 +5873,11 @@ function drawBattle(ctx, B) {
   }
   ctx.setTransform(SCALE * K, 0, 0, SCALE * K, 0, 0);
 
-  drawHud(ctx, B);
-
-  // running commentary, top centre: the last few lines, the newest lowest and brightest, each with a mark for what
-  // kind of thing it is, and never wider than the gap between the two corner panels
-  ctx.textBaseline = 'alphabetic';
-  let fy = 8;
-  const FEED_COL = { ability: '#ffd24a', wound: '#f2c8a0', hit: '#fff0c8', down: '#ff9a8a', dead: '#ff6a5a', yield: '#c9b9a0', spared: '#ffffff', note: '#f2e6cc' };
-  const shown = B.feed.slice(-4).filter(l => l.life > 0);
-  shown.forEach((l, i) => {
-    const age = 6 - l.life, inK = clamp(age / 0.18, 0, 1), mark = HUD_MARKS['l_' + l.kind], pad = mark ? 5 : 0, max = 116 - pad;
-    let size = 5, str = l.str; ctx.font = `bold ${size}px Consolas, monospace`;
-    while (size > 4 && ctx.measureText(str).width > max) { size -= 0.5; ctx.font = `bold ${size}px Consolas, monospace`; }
-    while (str.length > 8 && ctx.measureText(str).width > max) str = str.slice(0, -2).trimEnd() + '…';
-    const w = ctx.measureText(str).width + pad, x0 = 160 - w / 2 - 4, last = i === shown.length - 1;
-    ctx.globalAlpha = Math.min(1, l.life) * inK * (last ? 1 : 0.82);
-    ctx.fillStyle = last ? 'rgba(20,13,9,.92)' : 'rgba(20,13,9,.72)'; ctx.fillRect(x0, fy - 5, w + 8, 7);
-    ctx.fillStyle = last ? 'rgba(232,194,122,.55)' : 'rgba(168,121,58,.35)'; ctx.fillRect(x0, fy - 5, w + 8, 0.25); ctx.fillRect(x0, fy + 1.75, w + 8, 0.25);
-    ctx.fillStyle = B.col[l.team]; ctx.fillRect(x0, fy - 5, 1.5, 7); ctx.fillRect(x0 + w + 6.5, fy - 5, 1.5, 7);
-    if (age < 0.5) { ctx.fillStyle = `rgba(255,255,255,${(0.35 * (1 - age / 0.5)).toFixed(3)})`; ctx.fillRect(x0 + 2, fy - 5, w + 6, 7); }      // it has just been said
-    if (mark) drawMark(ctx, 'l_' + l.kind, x0 + 4, fy - 3.2, 0.5);
-    ctx.textAlign = 'left'; ctx.fillStyle = FEED_COL[l.kind] || '#f2e6cc'; ctx.fillText(str, x0 + 4 + pad, fy - (5 - size) * 0.4);
-    fy += 8;
-  });
+  // On the glass: the two plates with the telling of the fight under each, and then the plates of the moves and the
+  // words over the sand, which keep off them. (B._hud: where the plates and the lines are, for the crowd's cries.)
+  B._hud = drawHud(ctx, B); B._hud.push(...hudTell(ctx, B, B._hud, cdt));
+  hudWords(ctx, B, B._hud, cdt, shx / SCALE, shy / SCALE);
   ctx.textAlign = 'center'; ctx.font = 'bold 5px Consolas, monospace';
-  ctx.globalAlpha = 1;
 
   // entrance: who is fighting whom, what each is, and whose style has the edge
   if (B.intro > 0) drawIntro(ctx, B, T);

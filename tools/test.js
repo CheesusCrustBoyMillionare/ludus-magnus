@@ -71,6 +71,11 @@ function wonWild() {                  // the fight the column is in is counted a
   const F = G.field.fight, men = F.solo ? [byId(F.solo)] : fieldParty();
   return applyWildResult({ time: 20, winner: 0, fighters: men.map(g => ({ team: 0, g, fate: null, hp: g.hp })).concat(F.foes.map(e => ({ team: 1, g: e, fate: 'dead' }))) });
 }
+function taleEnds() {                 // which story each landmark is part of, by the landmark's name, and every way each story can end: what its choices write down, and what is remembered of it afterwards
+  const taleOf = {}, endsOf = {};
+  for (const id in TALES) { const t = TALES[id], ends = new Set(); for (const st of t.steps) { if (st.mark && !taleOf[st.mark]) taleOf[st.mark] = id; for (const o of st.opts || []) for (const fn of [o.run, o.won, o.lost]) if (fn) for (const m of fn.toString().matchAll(/t\\.end = (?:[^;']*\\? )?'(\\w+)'(?: : '(\\w+)')?/g)) { ends.add(m[1]); if (m[2]) ends.add(m[2]); } } for (const k in (t.lore || {})) ends.add(k); endsOf[id] = [...ends]; }
+  return { taleOf, endsOf };
+}
 function standAt(s, i) {              // sets the column down inside a place, before whatever waits at node i
   placeOpen(s); const P = placeNow(), N = placeDeal(s)[i]; P.at = i; P.path = [0, i]; P.met = N.k !== 'fight' && N.k !== 'heart' && !PLACE_SITS[N.id]; G.pendingEvent = null; G.eventQueue = []; placeRaise(P);      // (where nothing waits, it is met as it is stepped into)
   return P;
@@ -87,6 +92,50 @@ function throughPlace(pick) {         // plays the place the column is in to its
     if (G.field && G.field.fight) { last = wonWild(); nextEvent(); }
   }
   return last;
+}
+function everyScene(cv, paint) {       // paints every scene there is, handing paint what each is and what paints it: the yard and the places of the town, the opening pictures, every landmark in every state of its story and with whatever a quest sets waiting there, every room of a place. Leaves another game behind it
+  const sites = landSites;
+  try {
+    // the school's own yard and the places of the town, on a fair morning and on a wet evening, when hoods are up
+    for (const u of [0.4, 0.85]) { yardForce = { weather: u < 0.5 ? 'clear' : 'rain', u }; paint('the yard', () => drawYard(cv, 100)); for (const tab of Object.keys(PLACE_SCENES)) if (!/^(land_|room_|cine_)/.test(tab)) paint(tab, () => drawPlace(cv, 100, tab)); }
+    // (and the yard with everything built that can be: what each building has about it, the cat of the granary and the pig of the stores)
+    { const built = JSON.stringify(G.fac); for (const k of Object.keys(G.fac)) G.fac[k] = 3; yardForce = { weather: 'clear', u: 0.4 }; try { paint('the yard, with everything built', () => drawYard(cv, 100)); } finally { G.fac = JSON.parse(built); } }
+    // the opening pictures, each early and late
+    for (const name of Object.keys(CINES)) { const list = typeof CINES[name].list === 'function' ? CINES[name].list() : CINES[name].list;
+      list.forEach((sc, i) => { for (const u of [3, 12]) { cine = { list, i, cv, t0: performance.now() / 1000 - u }; try { paint('the opening ' + name + ', picture ' + (i + 1), () => cinePaint(7 + u)); } finally { cine = null; yardForce = null; } } }); }
+    // every landmark in every state of its story, with the school walking about it and taking its ease there, and with whoever may be waiting
+    { const { taleOf, endsOf } = taleEnds(), W = wildMap(), waits = [null, 'tale', 'errand_fight', 'errand_give']; W.tales = W.tales || {}; W.used = W.used || {}; let turn = 0;
+      G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+      for (const name of Object.keys(LAND_SCENES)) { const key = LAND_SCENES[name].key, id = taleOf[name], states = [null];
+        if (id) { states.push({ step: 0 }, { step: 1 }, { step: 1, help: true, asked: true, paid: true, proof: true, seen: true, child: true, tasted: true, bought: true }, { step: 2 }); for (const e of endsOf[id]) states.push({ step: 2, done: G.day, end: e }); }
+        for (const tale of states) { const told = tale ? JSON.stringify(tale) : 'before its story'; for (const used of [false, true]) { const wait = waits[turn++ % 4];
+          if (id) { if (tale) W.tales[id] = JSON.parse(JSON.stringify(tale)); else delete W.tales[id]; }
+          if (used) W.used[name] = G.day; else delete W.used[name];
+          landSites = () => (wait === 'tale' ? [{ kind: 'tale', name: 'Somebody', x: 0, y: 0 }] : wait ? [{ kind: wait, errand: true, name: 'Somebody waiting', x: 0, y: 0 }] : []);
+          yardForce = { weather: 'clear', u: turn % 5 ? 0.4 : 0.9 }; prov.scene = { name, t0: performance.now() - 5000, told: null, look: '', hover: null };
+          paint(key + ', ' + told + (used ? ', the school at its ease' : '') + (wait ? ', with ' + wait : ''), () => drawPlace(cv, 100, key)); }
+          // (and each state once after dark with nobody waiting: what is lit there, and whatever comes out when nobody is about)
+          if (id && tale) W.tales[id] = JSON.parse(told); delete W.used[name]; landSites = () => [];
+          yardForce = { weather: 'clear', u: 0.85 }; prov.scene = { name, t0: performance.now() - 5000, told: null, look: '', hover: null };
+          paint(key + ', ' + told + ', after dark', () => drawPlace(cv, 100, key)); }
+        if (id) delete W.tales[id]; delete W.used[name]; }
+      // and whatever a quest sets waiting at a landmark: every quest there is, where it is fought for and where it is brought or found, small and great, each at a landmark in its turn
+      { const names = Object.keys(LAND_SCENES); let at = 0; G.errands = G.errands || [];
+        for (const tpl of Object.keys(ERRANDS)) for (const type of ['fight', 'give']) for (let tier = 1; tier <= 4; tier++) { const name = names[at++ % names.length], key = LAND_SCENES[name].key;
+          G.errands.push({ id: -7, tpl, tier }); landSites = () => [{ kind: 'errand_' + type, errand: -7, name: 'Somebody waiting', x: 0, y: 0 }];
+          yardForce = { weather: 'clear', u: 0.4 }; prov.scene = { name, t0: performance.now() - 5000, told: null, look: '', hover: null };
+          try { paint(key + ', with the quest ' + tpl + ' (' + type + ', of tier ' + tier + ')', () => drawPlace(cv, 100, key)); } finally { G.errands.pop(); } } }
+      prov.scene = null; landSites = sites; }
+    // and the rooms of the places, with whoever bars the way in each
+    for (const kind of ['lair', 'camp', 'ruin', 'chief', 'barrow']) {
+      newGame(); landmarkCache = {}; wildMap(); G.tally.wins = 1; G.fac.barracks = 3; while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40)));
+      G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+      if (kind === 'chief') wildMap().story = 3; if (kind === 'barrow') wildMap().story = 4;
+      const s = wildSites().find(x => x.kind === kind); assert(s, 'there is no ' + kind); const n = placeShape(s).n;
+      for (let i = 0; i < n; i++) { if (i) standAt(s, i); else { G.pendingEvent = null; G.eventQueue = []; placeOpen(s); placeRaise(placeNow()); }
+        yardForce = { weather: 'clear', u: 0.4 }; prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null, look: '', hover: null }; const V = roomView();
+        assert(V && ROOMS[V.key], 'a ' + kind + ': node ' + i + ' has no room'); paint(V.key + ', node ' + i + ' of a ' + kind, () => drawPlace(cv, 100, V.key)); } }
+  } finally { landSites = sites; yardForce = null; prov.scene = null; cine = null; }
 }
 `;
 
@@ -189,7 +238,8 @@ test('interface wiring: every button, field and tooltip has a handler', () => {
     assert(main.includes('  questdrop(v) {') && pv.includes('data-act="questdrop"') && main.includes('Open the quests window'), 'a quest cannot be given up from the window, or the window cannot be opened from the town'); }
   assert(main.includes('>Journey promised</span>${journeyGo(g)}') && main.includes('function journeyGo(g, label) {') && main.includes("if (!G.field || !g.quest"), 'a promised journey has no way to set out for it from where it is named');
   // a canvas is never painted onto itself: the browser copies the whole of it first, and that was the stutter at the start and end of a fight
-  for (const f of ['combat.js', 'show.js', 'yard.js', 'village.js', 'province.js']) assert(!read('js/' + f).includes('drawImage(cv,') && !read('js/' + f).includes('drawImage(ctx.canvas'), f + ' draws a canvas onto itself');
+  // (the picture of an arena is laid on another sheet once, before anybody is seated in it: the stands with nobody in them)
+  for (const f of ['combat.js', 'show.js', 'yard.js', 'village.js', 'province.js']) { const src = read('js/' + f).replace("bare.getContext('2d').drawImage(cv, 0, 0)", ''); assert(!src.includes('drawImage(cv,') && !src.includes('drawImage(ctx.canvas'), f + ' draws a canvas onto itself'); }
   return acts.length + ' actions, ' + tipKeys.length + ' tooltips';
 });
 
@@ -1340,6 +1390,967 @@ test('when every man with the school dies in a fight in the province, the house 
   return 'why ' + G.ruin.why + ', legacy ' + G.ruin.earned;
 }));
 
+// A man's portrait (drawBust in art.js) is painted from the number of his face, his people, his way of fighting, his
+// mood, his record and his kit. Every kind of man is painted here and what was painted is looked at: all of it lies in
+// his frame of forty-eight dots by fifty-six, and nothing is left on the brush for whatever is painted next.
+test('a man\'s portrait: any man there can be is painted, of every people and way of fighting, in every mood, bare or in kit of every grade or of the old numbered tiers, scarred and crowned; nothing of him is painted outside his frame or with no size, the brush is left as it was found, and of the ninety-seven faces no two are alike', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const ctx = document.createElement('canvas').getContext('2d');
+  let said = [], out = '';
+  ctx.fillRect = function (x, y, w, h) { said.push(x, y, w, h, this.fillStyle, this.globalAlpha); if (!out && !(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 48 && y + h <= 56)) out = [x, y, w, h, this.fillStyle].join(' '); };
+  const paint = (g, what) => {
+    said = []; out = ''; drawBust(ctx, g, TEAM_COL[0]);
+    assert(!out, what + ': painted outside the frame, or with no size: ' + out);
+    assert(ctx.globalAlpha === 1, what + ': whatever is painted next would be seen through');
+    assert(said.length > 6 * 300, what + ': hardly anything of him was painted (' + said.length / 6 + ' blocks)');
+  };
+  const classes = Object.keys(CLASSES), slots = ['weapon', 'head', 'chest', 'arms', 'shoulders'], moods = {}, faces = new Set();
+  for (let f = 0; f < 97; f++) {
+    // the same man ninety-seven times over, but for his face
+    const plain = makeGladiator(30, { cls: 'murmillo' });
+    Object.assign(plain, { face: f, origin: ORIGINS[1].name, look: { skin: ORIGINS[1].skin, hair: ORIGINS[1].hair[0] }, gear: emptyGear(), traits: [], rank: 0 }); plain.stats.str = 10;
+    paint(plain, 'face ' + f); faces.add(said.join(' '));
+    for (let k = 0; k < 12; k++) {
+      const o = ORIGINS[(f + k) % ORIGINS.length], g = makeGladiator(30, { cls: classes[(f + k * 2) % classes.length] }), m = k % 6;
+      Object.assign(g, { face: f, origin: o.name, look: { skin: o.skin, hair: o.hair[(f + k) % o.hair.length] }, rank: (f + k) % 5, wins: m === 5 ? 20 : f % 4, losses: k % 3 });
+      Object.assign(g, { morale: m === 4 ? 10 : m === 5 ? 90 : 55, fatigue: m === 3 ? 90 : 0, injury: m === 1 ? 2 : 0, traits: m === 2 ? ['embittered'] : m === 5 ? ['laureate'] : [] });
+      g.stats.str = [3, 9, 16][(f + k) % 3];
+      if (k < 6) { g.gear = emptyGear(); slots.forEach((s, i) => { if ((f >> i) & 1) g.gear[s] = makeItem(s, (f + k + i) % 7, g.cls); }); }
+      else { g.gear = null; g.weapon = f % 4; g.armor = (f + k) % 4; }      // the numbered tiers, as a rival's man still has them
+      if (k % 2) g.scars = [{ k: 'deep', p: f }, { k: 'cut', p: f + k }, { k: 'claw', p: f }, { k: 'arm', p: k }]; else delete g.scars;
+      moods[moodOf(g)] = 1;
+      paint(g, 'face ' + f + ', ' + o.name + ', ' + g.cls + ', ' + moodOf(g));
+    }
+  }
+  assert(Object.keys(moods).length === 6, 'not every mood was tried: ' + Object.keys(moods));
+  assert(faces.size === 97, 'two men have the one face: only ' + faces.size + ' of 97 are their own');
+}));
+
+// A face is fitted to the place it has on the page before it is painted (dotFit, drawPortrait in art.js): the
+// canvas is given a whole number of its own pixels to the dot for the screen it is on, and a place too small for the
+// whole bust shows his head at a whole number of the page's pixels to the dot, where the bust was once squeezed in
+// whole and lost rows and columns of its dots. Here a canvas is given a place and a screen, and what it was made
+// into and what was painted on it are looked at.
+test('a face in its place: a canvas with a place on the page has a whole number of its own pixels to the dot on any screen, its edges hard from a pixel and a half to the dot and smooth under that; a place with room for the whole bust at a pixel and a half to the dot has all of it and a smaller one his head, with his eyes and his mouth in it at every size the styles give; the marks of his standing lie on the edge of what is seen; a canvas with no place is left as it was written; a beast\'s head is fitted as a man\'s is, and a place too small for all of it is let down to its muzzle with its eyes still in it; a piece of kit is fitted the same way; and the styles give a portrait and a figure a size that is all picture', () => {
+  const css = read('css/style.css'), rule = sel => { const at = css.indexOf('\n' + sel + ' {'); assert(at >= 0, 'the styles have no rule ' + sel); return css.slice(at, css.indexOf('}', at)); };
+  // a whole bust and a figure are 48 dots by 56 (a beast of the encyclopedia 72 by 56): the size written for one is so many pixels to the dot, with no border taken out of it
+  for (const [sel, dw, dh] of [['.dossier .dhead .portrait', 48, 56], ['.perkhead .portrait', 48, 56], ['#man .mhero .portrait', 48, 56], ['.housecard .faced .portrait', 48, 56], ['.dollfig', 48, 56], ['#view .dbody .dollfig', 48, 56], ['.codex .cpic.cfig', 48, 56], ['.codex .cpic.cfig.wide', 72, 0]]) {
+    const r = rule(sel), w = +(/width: (\d+)px/.exec(r) || [])[1], h = +(/height: (\d+)px/.exec(r) || [])[1];
+    assert(w / dw >= 1.5 && Number.isInteger(w / dw * 2) && (!dh || h / dh === w / dw), sel + ' is ' + w + ' by ' + h + ': not a whole number of pixels, or of half pixels, to each of ' + dw + ' dots by ' + dh);
+    assert(!/border(-width)?:/.test(r), sel + ' has a border, which is taken out of the size written for the picture');
+  }
+  assert(!/border(-width)?:/.test(rule('.portrait')) && css.split('\n.portrait {').length === 3, 'a portrait has a border, which is taken out of the size written for the picture (or its two rules are no longer two)');
+  // those who are no fighters, where there is less room: a dot of the picture to a pixel of the page, the bust whole
+  // (a patron's card, the post at the forge), down to the chest (a tile of the household) or the head (many who ask),
+  // each a place that a face is fitted to below
+  for (const [sel, w, h] of [['.patron .pbody > .portrait', 48, 56], ['.workrow .lbl + .portrait', 48, 56], ['.htile.faced > .portrait', 48, 46], ['.htiles.brief .htile.hire.faced > .portrait', 34, 40], ['.workrow .portrait', 34, 40]]) {
+    const r = rule(sel);
+    assert(+(/width: (\d+)px/.exec(r) || [])[1] === w && +(/height: (\d+)px/.exec(r) || [])[1] === h && !/border(-width)?:/.test(r), sel + ' is not a place of ' + w + ' by ' + h + ' with no border taken out of it');
+  }
+  return pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+    newGame();
+    // (the rule itself)
+    for (const [px, S, soft] of [[1, 1, false], [1.24, 2, true], [1.41, 2, true], [1.49, 2, true], [1.5, 1, false], [1.87, 1, false], [2, 2, false], [2.115, 2, false], [2.82, 2, false], [3, 3, false], [3.74, 3, false], [5.64, 5, false], [0.8, 1, true]]) {
+      const d = dotPxHard(px);
+      assert(d[0] === S && d[1] === soft, 'where the screen shows ' + px + ' of its pixels to a dot, a face has ' + d[0] + ' of its own to it' + (d[1] ? ', shrunk smoothly' : ', its edges hard') + ': ' + S + (soft ? ', shrunk smoothly' : ', its edges hard') + ' were looked for');
+    }
+    for (let i = 100; i <= 800; i++) { const px = i / 100 + 0.005, d = dotPxHard(px), whole = Math.abs(px - Math.round(px)) < 0.04;
+      assert(Number.isInteger(d[0]) && d[0] >= 1 && (whole ? d[0] === Math.round(px) && !d[1] : px < 1.5 ? d[0] === 2 && d[1] : d[0] === Math.floor(px) && !d[1]), 'where the screen shows ' + px + ' of its pixels to a dot, a face has ' + d[0] + ' of its own to it' + (d[1] ? ', shrunk smoothly' : '')); }
+    // a canvas in a place of w by h of the page's pixels, on a screen with d of its pixels to one of the page's, the page enlarged z times
+    let said = [], T = null;
+    const canvasAt = (w, h) => { const cv = document.createElement('canvas'); cv.width = 48; cv.height = 56; if (w) { cv.clientWidth = w; cv.clientHeight = h; }
+      const c = cv.getContext('2d'); c.fillRect = function (x, y, ww, hh) { said.push([x, y, ww, hh, this.fillStyle]); }; c.setTransform = function (a, b, cc, dd, e, f) { T = [a, dd, e, f]; }; return cv; };
+    const man = makeGladiator(30, { cls: 'murmillo' }); Object.assign(man, { gear: emptyGear(), traits: [], rank: 2, wins: 3, losses: 1 });
+    const silver = '#c9d1d9';      // (the corners of a Veteranus's frame)
+    for (const [d, z] of [[1, 1], [1, 1.24], [1, 1.41], [1.25, 1.125], [1.5, 1], [1, 1.87], [2, 1], [2, 1.41]]) {
+      devicePixelRatio = d; ui = { z };
+      for (const [w, h] of [[192, 224], [96, 112], [72, 84], [48, 56], [48, 46], [46, 54], [36, 42], [34, 40], [32, 38], [30, 35], [28, 33], [26, 30], [24, 28], [23, 27], [20, 24], [18, 21]]) {
+        const cv = canvasAt(w, h), what = 'a place of ' + w + ' by ' + h + ', a screen of ' + d + ' to the pixel, the page enlarged ' + z + ' times';
+        said = []; T = null; drawPortrait(cv, man, 0);
+        const all = w >= 70, W = all ? 48 : w >= 48 ? 48 : w, H = all ? 56 : h >= 56 ? 56 : h, px = w / W * z * d, want = dotPxHard(px), S = want[0];
+        assert(cv.width === W * S && cv.height === H * S, what + ': the canvas is ' + cv.width + ' by ' + cv.height + ', and ' + W + ' dots by ' + H + ' at ' + S + ' pixels to the dot were looked for');
+        assert(cv.style.imageRendering === (want[1] ? 'auto' : 'pixelated'), what + ': its edges are ' + cv.style.imageRendering + ' where the screen shows ' + px.toFixed(2) + ' pixels to the dot');
+        assert(want[1] ? S >= px : Math.abs(S - px) < 1 || (S === 8 && px > 8), what + ': ' + S + ' pixels to the dot where the screen shows ' + px.toFixed(2));      // (never more than eight of its own: beyond that it is enlarged)
+        const win = W < 48 || H < 56 ? faceWindow(W, H) : { x: 0, y: 0, w: 48, h: 56 };
+        assert(win.x >= 0 && win.y >= 0 && win.x + win.w <= 48 && win.y + win.h <= 56 && win.w === W && win.h === H, what + ': what is seen of the bust is not a part of it: ' + JSON.stringify(win));
+        assert(win.x <= 16 && win.x + win.w >= 32 && win.y <= 20 && win.y + win.h >= 34, what + ': his eyes or his mouth are not in what is seen: ' + JSON.stringify(win));
+        assert(T && T[0] === S && T[1] === S && T[2] === -win.x * S && T[3] === -win.y * S, what + ': the bust is not set so that this part of it fills the canvas: ' + JSON.stringify(T));
+        const frame = said.slice(-12).filter(r => r[4] === silver);      // (they are painted last, and the lights on them after them)
+        assert(frame.length === 8 && frame.every(r => r[0] >= win.x && r[1] >= win.y && r[0] + r[2] <= win.x + win.w && r[1] + r[3] <= win.y + win.h) &&
+          [[win.x, win.y], [win.x + win.w - 1, win.y], [win.x, win.y + win.h - 1], [win.x + win.w - 1, win.y + win.h - 1]].every(([x, y]) => frame.some(r => x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3])),
+          what + ': the corners of his standing are not on the corners of what is seen: ' + JSON.stringify(frame));
+        assert(said.length > 300, what + ': hardly anything of him was painted');
+      }
+    }
+    // the weapon on the wall is painted where all of it shows, and left out where a sliver of it would
+    devicePixelRatio = 1; ui = { z: 1 };
+    const count = (w, h) => { const cv = canvasAt(w, h); said = []; drawPortrait(cv, man, 0); return said.length; };
+    assert(count(96, 112) === count(46, 54) && count(96, 112) === count(48, 46) && count(34, 40) < count(96, 112) && count(34, 40) === count(18, 21), 'the weapon on the wall is not painted with a bust all but whole or cut off at the chest, or is painted beside a head: ' + [count(96, 112), count(46, 54), count(48, 46), count(34, 40), count(18, 21)]);
+    // no place on the page (a test, a picture painted to be kept): the canvas stays as it was written
+    const bare = canvasAt(0, 0); bare.width = 96; bare.height = 112; said = []; T = null; drawPortrait(bare, man, 0);
+    assert(bare.width === 96 && bare.height === 112 && bare.style.imageRendering === undefined && T[0] === 2 && T[2] === 0 && T[3] === 0 && said.slice(-12).some(r => r[4] === silver && r[0] === 47 && r[1] === 0), 'a canvas with no place on the page is not painted as it was written: ' + [bare.width, bare.height, bare.style.imageRendering, T]);
+    // a beast's head is fitted as a man's is. Its eyes are where his are and its mouth is lower: a place too small for
+    // all of it has both where it has the room, and its eyes with as much of its muzzle as there is room for where it has not
+    for (const kind of Object.keys(BEASTS)) {
+      const beast = makeBeast(kind, 30), chin = BEAST_CHIN[kind];
+      assert(chin > 30 && chin < 56, 'nothing says where the mouth of a ' + kind + ' ends');
+      for (const [w, h] of [[96, 112], [48, 56], [36, 42], [34, 40], [26, 30], [26, 27], [24, 28], [22, 26], [20, 24], [20, 23], [18, 21]]) {
+        const cv = canvasAt(w, h), what = 'a ' + kind + ' in a place of ' + w + ' by ' + h;
+        said = []; T = null; drawPortrait(cv, beast, 1);
+        const W = w >= 48 ? 48 : w, H = h >= 56 ? 56 : h, win = W < 48 || H < 56 ? faceWindow(W, H, beast) : { x: 0, y: 0, w: 48, h: 56 }, S = w >= 96 ? 2 : 1;
+        assert(cv.width === W * S && cv.height === H * S && cv.style.imageRendering === 'pixelated', what + ': its canvas is ' + cv.width + ' by ' + cv.height + ', its edges ' + cv.style.imageRendering);
+        assert(win.x >= 0 && win.y >= 0 && win.x + win.w <= 48 && win.y + win.h <= 56 && win.w === W && win.h === H, what + ': what is seen of it is not a part of its picture: ' + JSON.stringify(win));
+        assert(win.x <= 15 && win.x + win.w >= 33 && win.y <= BEAST_BROW, what + ': its eyes are not in what is seen: ' + JSON.stringify(win));
+        assert(H > chin - BEAST_BROW ? win.y + win.h > chin : win.y === BEAST_BROW, what + ': its mouth is not in what is seen, or no more of its muzzle than might be: ' + JSON.stringify(win));
+        assert(win.y >= faceWindow(W, H).y, what + ': it is shown from higher up than a man is');
+        assert(T && T[0] === S && T[1] === S && T[2] === -win.x * S && T[3] === -win.y * S, what + ': its picture is not set so that this part of it fills the canvas: ' + JSON.stringify(T));
+        assert(said.length > 150, what + ': hardly anything of it was painted');
+      }
+    }
+    assert(JSON.stringify([[26, 30], [20, 23], [34, 40]].map(([w, h]) => faceWindow(w, h, man))) === JSON.stringify([[26, 30], [20, 23], [34, 40]].map(([w, h]) => faceWindow(w, h))), 'a man who is named is shown from another place than a man');
+    // a piece of kit is fitted the same way: its 36 dots, at whatever size it is written
+    const piece = makeItem('weapon', 4, 'murmillo');
+    assert(/ style="width:36px[;"]/.test(itemArt(piece, 36)) && / style="width:72px[;"]/.test(itemArt(piece, 72)), 'a piece does not say how wide it is on the page, and its canvas is given other pixels than that: ' + itemArt(piece, 36));
+    for (const [size, d, z, own, look] of [[36, 1, 1, 36, 'pixelated'], [36, 1, 1.41, 72, 'auto'], [36, 1.5, 1, 36, 'pixelated'], [72, 1, 1, 72, 'pixelated'], [72, 1, 1.41, 72, 'pixelated'], [72, 1.5, 1, 108, 'pixelated'], [108, 1, 1, 108, 'pixelated'], [108, 2, 1, 216, 'pixelated']]) {
+      devicePixelRatio = d; ui = { z };
+      const cv = canvasAt(size, size); cv.width = cv.height = size; cv.dataset.item = 'weapon:4:murmillo::::7'; paintItem(cv);
+      assert(cv.width === own && cv.height === own && cv.style.imageRendering === look, 'a piece of ' + size + ' pixels, a screen of ' + d + ' to the pixel, the page enlarged ' + z + ' times: its canvas is ' + cv.width + ' by ' + cv.height + ' (' + cv.style.imageRendering + '), and ' + own + ' (' + look + ') was looked for');
+    }
+    const loose = canvasAt(0, 0); loose.width = loose.height = 72; loose.dataset.item = 'weapon:4:murmillo::::7'; paintItem(loose);
+    assert(loose.width === 72 && loose.height === 72 && loose.style.imageRendering === undefined, 'a piece on a canvas with no place on the page is not painted as it was written');
+    devicePixelRatio = 1; ui = { z: 1 };
+    return 'faces fitted on 8 screens, 16 places each';
+  });
+});
+test('a window paints its faces once it is on the page, and a list the rows it turns a page to: an event\'s and a result\'s are fitted to the place they have there, which they have not while the window is put away, nor a row while another page is shown', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+  let seen = [];
+  const ev = paintEventArt, rf = paintResultFaces;
+  paintEventArt = function () { seen.push('event ' + $('#modal').hidden); return ev.apply(this, arguments); };
+  paintResultFaces = function () { seen.push('result ' + $('#modal').hidden); return rf.apply(this, arguments); };
+  $('#modal').hidden = true; modalQueue.length = 0;
+  showModal('<div class="ev"><p>told</p></div>');
+  paintEventArt = ev; paintResultFaces = rf;
+  assert(seen.join() === 'event false,result false', 'the faces of a window are painted while it is still put away, or not at all: ' + seen.join());
+  modalQueue.length = 0; paintModal();
+  // a list of two pages, in a pane with no room on the page (so that nothing is cut again here): the page is turned, and what is in its pane is painted
+  const pane = { clientHeight: 0 }, list = { _pages: [[0, 3], [3, 6]], _pgbar: null, dataset: { pg: 'roster' }, closest: () => pane }, pp = paintPortraits, roots = [];
+  ui.pg = { roster: 0 };
+  paintPortraits = function (root) { roots.push(root); };
+  const turned = pgTurn(1, list), again = pgTurn(1, list);
+  paintPortraits = pp;
+  assert(turned && again && ui.pg.roster === 1 && roots.length === 1 && roots[0] === pane, 'a page turned in a list does not have the faces and pieces of its pane painted again, once: ' + roots.length + ' times, page ' + ui.pg.roster);
+}));
+test('a figure in its place: a man as he stands on the sand keeps the dots he was written with, 48 by 56 and a beast of the encyclopedia 72 by 56, on a canvas with a whole number of its own pixels to the dot for the screen; painted again he is the same', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+  const g = G.roster[0], keepZ = ui.z;
+  for (const [d, z] of [[1, 1], [1, 1.41], [1.5, 1], [2, 1]]) {
+    devicePixelRatio = d; ui.z = z;
+    for (const [ww, w, h, dots] of [[192, 72, 84, 48], [192, 96, 112, 48], [192, 144, 168, 48], [288, 144, 112, 72]]) {
+      const cv = document.createElement('canvas'); cv.width = ww; cv.height = 224; cv.clientWidth = w; cv.clientHeight = h;
+      const man = dots === 72 ? makeBeast('boar', 30) : g, what = 'a figure of ' + dots + ' dots in a place of ' + w + ' by ' + h + ', a screen of ' + d + ' to the pixel, the page enlarged ' + z + ' times';
+      paintFigure(cv, man);
+      const S = cv.width / dots, px = w / dots * z * d, want = dotPxHard(px);
+      assert(cv.dots && cv.dots[0] === dots && cv.dots[1] === 56 && S === want[0] && cv.height === 56 * S && cv.style.imageRendering === (want[1] ? 'auto' : 'pixelated'), what + ': the canvas is ' + cv.width + ' by ' + cv.height + ' (' + cv.style.imageRendering + '), and ' + want[0] + ' pixels to the dot were looked for');
+      const was = [cv.width, cv.height].join(); paintFigure(cv, man);
+      assert([cv.width, cv.height].join() === was && cv.dots[0] === dots, what + ': painted again, it is another size');
+    }
+  }
+  devicePixelRatio = 1; ui.z = keepZ;
+}));
+
+// Those who are no fighters (the lanistae of the other schools, the three powers of the town, whoever holds a post of
+// the household and whoever asks for one) have faces by the hand that paints the fighters: FOLK, FOLK_POST, folkFace
+// and folkMan in art.js, which hand drawBust a stand-in for a man. Here each is painted and looked at dot for dot, and
+// then the pages and the events that show them are asked whose face they show (folkSaid, eventPeople in main.js).
+test('the faces of those who are no fighters: every other school, every power of the town and every post of the household has one, on the 48 dots by 56 of a fighter\'s portrait before his wall, with the eyes on his row; the eight that are designed are eight people, and a feud or a favour is on the face and nowhere else; a man of the household has the face of his name and his post, the same when he asks for it, holds it and is raised in it, with his grade on the corners of his frame; a name that says something of a man says it of him; a post that nobody holds is its wall with the tool of the post on it; and in the place a tile gives him a man is seen down to his chest with his tool still on the wall', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const ctx = document.createElement('canvas').getContext('2d');
+  let said = [], out = '';
+  ctx.fillRect = function (x, y, w, h) { said.push([x, y, w, h, this.fillStyle]); if (!out && !([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 48 && y + h <= 56)) out = [x, y, w, h, this.fillStyle].join(' '); };
+  // (a picture as it comes out: for each dot, what the last block over it left there, and whatever was laid thinly over that)
+  const dots = () => { const P = new Array(48 * 56).fill(''); for (const [x, y, w, h, c] of said) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) P[j * 48 + i] = /^rgba/.test(c) ? P[j * 48 + i] + ' ' + c : c; return P; };
+  const paint = (man, what, col, colD) => {
+    said = []; out = ''; drawBust(ctx, man, col || TEAM_COL[1], colD || shade(col || TEAM_COL[1], 0.7));
+    assert(!out, what + ': painted outside the frame, in parts of a dot or with no size: ' + out);
+    assert(ctx.globalAlpha === 1, what + ': whatever is painted next would be seen through');
+    return dots();
+  };
+  const other = (A, B) => A.map((c, j) => c !== B[j] ? j : -1).filter(j => j >= 0), row = j => Math.floor(j / 48), col = j => j % 48;
+  // (the wall with nobody before it, and how many blocks it is)
+  said = []; bustWall((x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }, 0, 0, 48, 56);
+  const WALL = dots(), wallSaid = said.map(b => b.join(' ')).join('|'), wallN = said.length;
+  const seated = () => said.length > wallN + 300 && said.slice(0, wallN).map(b => b.join(' ')).join('|') === wallSaid;
+  // (an eye: two dots of the one colour in four of its white, on the row a fighter's are on, and the two eyes alike)
+  const eyed = P => { const at = x => P[24 * 48 + x].split(' ')[0]; return at(18) === at(19) && at(28) === at(29) && at(18) === at(28) && at(17) !== at(18) && at(20) !== at(18) && at(27) !== at(28) && at(30) !== at(28); };
+  const houses = HOUSES.map(h => h.id), powers = Object.keys(PATRONS), posts = Object.keys(STAFF_ROLES);
+  assert(Object.keys(FOLK).sort().join() === houses.concat(powers).sort().join(), 'the faces that are designed are not those of the other schools and of the powers of the town, each once: ' + Object.keys(FOLK));
+  assert(Object.keys(FOLK_POST).sort().join() === posts.slice().sort().join(), 'the posts that dress a man are not the posts of the household, each once: ' + Object.keys(FOLK_POST));
+  assert(Object.keys(FOLK_NAMED).every(n => STAFF_NAMES.includes(n)), 'a name says something of a man, and nobody of the household can have it: ' + Object.keys(FOLK_NAMED).filter(n => !STAFF_NAMES.includes(n)));
+  // the eight that are designed
+  const eight = {}; let least = 1e9, mooded = [];
+  for (const k of Object.keys(FOLK)) {
+    const d = houseDef(k), name = d ? d.lanista : PATRONS[k].name, P = eight[k] = paint(folkMan(FOLK[k], name), name, d && d.col, d && d.colD);
+    assert(seated() && !P.includes(''), name + ' does not sit before the wall a fighter sits before, or hardly anything was painted (' + said.length + ' blocks), or the wall does not fill the rest of the picture');
+    assert(eyed(P), name + ': the eyes are not on the row a fighter\'s are on, two dots of the one colour in the white of each: ' + [17, 18, 19, 20, 27, 28, 29, 30].map(x => P[24 * 48 + x]).join(' | '));
+    assert(P.join() === paint(folkMan(FOLK[k], name), name, d && d.col, d && d.colD).join(), name + ' is another picture the second time');
+    // what a feud does to a lanista's face, and a favour to a power's
+    const mood = d ? 'angry' : 'proud', M = other(P, paint(folkMan(FOLK[k], name, 0, mood), name + ', ' + mood, d && d.col, d && d.colD)), rows = M.map(row);
+    assert(M.length >= 4 && Math.min(...rows) >= 18 && Math.max(...rows) <= 36 && M.every(j => col(j) >= 13 && col(j) <= 34), name + ', ' + mood + ': ' + M.length + ' dots are other than they were, from row ' + Math.min(...rows) + ' to row ' + Math.max(...rows) + ', where the face alone was to change');
+    mooded.push(M.length);
+  }
+  for (const a of Object.keys(eight)) for (const b of Object.keys(eight)) if (a < b) least = Math.min(least, other(eight[a], eight[b]).length);
+  assert(least >= 300, 'two of the eight designed faces are all but one picture: they differ in ' + least + ' dots');
+  // the household: sixteen names in seven posts
+  const pic = {}; let greys = 0;
+  for (const role of posts) {
+    pic[role] = {};
+    for (const name of STAFF_NAMES) {
+      const f = folkFace(name, role), what = name + ' the ' + role, P = pic[role][name] = paint(folkMan(f, name, 0), what);
+      assert(JSON.stringify(f) === JSON.stringify(folkFace(name, role)) && !f.own && !f.from, what + ' has another face the second time he is asked for, or carries what made it');
+      assert(seated() && !P.includes('') && eyed(P), what + ' does not sit before a fighter\'s wall with his eyes on a fighter\'s row (' + said.length + ' blocks): ' + [17, 18, 19, 20, 27, 28, 29, 30].map(x => P[24 * 48 + x]).join(' | '));
+      // raised in his post he is the same man, with his grade on the corners of his frame and nowhere else
+      const raised = [1, 2, 3, 4].map(gr => paint(folkMan(f, name, gr), what + ', grade ' + gr));
+      raised.forEach((Q, i) => { const M = other(P, Q); assert(M.length >= 20 && M.every(j => (col(j) < 12 || col(j) >= 36) && (row(j) < 10 || row(j) >= 46)), what + ' raised to grade ' + (i + 1) + ' has nothing on his frame, or is another picture away from its corners: ' + M.length + ' dots'); });
+      assert(new Set(raised.map(Q => Q.join())).size === 4, what + ': two grades have the one frame');
+      const hc = colourOf(f.hair);
+      if (f.age > 1) { greys++; assert(Math.max(...hc.slice(0, 3)) - Math.min(...hc.slice(0, 3)) < 60, what + ' is old, and his hair has not gone grey: ' + f.hair); }
+    }
+    const many = new Set(STAFF_NAMES.map(n => pic[role][n].join())).size;
+    assert(many === STAFF_NAMES.length, 'the ' + STAFF_NAMES.length + ' who might hold the post of ' + role + ' have ' + many + ' faces between them');
+    // what a name says of a man
+    const rufus = folkFace('Rufus', role), niger = folkFace('Niger', role), macer = folkFace('Macer', role), priscus = folkFace('Priscus', role);
+    assert(rufus.freckled && rufus.skin === FOLK_NAMED.Rufus.skin && (rufus.age > 1) !== (rufus.hair === FOLK_NAMED.Rufus.hair), 'Rufus the ' + role + ' is not a red-haired man, or one whose red hair has gone grey: ' + rufus.hair);
+    assert(niger.skin === FOLK_NAMED.Niger.skin && macer.jaw === 2 && macer.str <= 6 && priscus.age === 2, 'Niger the ' + role + ' is not dark, or Macer not thin, or Priscus not old');
+  }
+  for (const name of STAFF_NAMES) assert(new Set(posts.map(role => pic[role][name].join())).size === posts.length, name + ' is the one picture in two posts');
+  assert(greys >= 7, 'hardly an old man in the household: ' + greys);
+  // a post that nobody holds: its wall, with the tool of the post in the middle of it and nobody before it
+  const empty = {}, tools = [];
+  for (const role of posts) {
+    const V = empty[role] = paint(folkMan(folkVacant(role)), 'the post of ' + role + ' with nobody in it'), M = other(V, WALL), xs = M.map(col);
+    assert(M.length >= 30 && M.length < 420 && Math.min(...xs) >= 14 && Math.max(...xs) <= 33, 'the post of ' + role + ' with nobody in it is not its wall with the tool of the post in the middle: ' + M.length + ' dots are other than the wall, from column ' + Math.min(...xs) + ' to column ' + Math.max(...xs));
+    tools.push(M.length);
+  }
+  assert(new Set(posts.map(r => empty[r].join())).size === posts.length, 'two posts that nobody holds have the one tool on their walls');
+  // in the place a tile of the household gives him: from the top of his wall to his chest, a dot of the picture to a
+  // pixel of the page, with his tool still on the wall; and his head alone where there are many of them
+  let T = null, n = 0;
+  const count = (w, h, man) => { const cv = document.createElement('canvas'); cv.width = 48; cv.height = 56; cv.clientWidth = w; cv.clientHeight = h;
+    const c = cv.getContext('2d'); c.fillRect = function () { n++; }; c.setTransform = function (a, b, cc, dd, e, f) { T = [a, dd, e, f].join(); }; n = 0; T = null; drawPortrait(cv, man, 1); return [n, cv.width, cv.height, T]; };
+  devicePixelRatio = 1; ui = { z: 1 };
+  for (const role of posts) {
+    const man = folkMan(folkFace('Felix', role), 'Felix', 2), whole = count(96, 112, man), tile = count(48, 46, man), head = count(34, 40, man), win = faceWindow(34, 40, man);
+    assert(whole.slice(1).join(' ') === '96 112 2,2,0,0' && tile.slice(1).join(' ') === '48 46 1,1,0,0' && tile[0] === whole[0], 'Felix the ' + role + ' in the place a tile gives him is not his bust from the top of its wall, cut off at the chest, with all that is painted of the whole: ' + tile + ' against ' + whole);
+    assert(head[1] === 34 && head[2] === 40 && head[3] === [1, 1, -win.x, -win.y].join() && head[0] < whole[0] && head[0] > 250, 'Felix the ' + role + ' among many is not his head, without the tool that would be a sliver beside it: ' + head + ' against ' + whole);
+    const bare = folkMan(folkVacant(role)), wide = count(96, 112, bare), cut = count(48, 46, bare);
+    assert(cut.slice(1).join(' ') === '48 46 1,1,0,0' && cut[0] === wide[0] && cut[0] < wallN + 80, 'the post of ' + role + ' with nobody in it is not its wall and its tool in the place a tile gives it: ' + cut + ' against ' + wide);
+  }
+  return STAFF_NAMES.length * posts.length + ' of the household and 8 designed, which differ in ' + least + ' dots at the least; a mood moves ' + Math.min(...mooded) + ' to ' + Math.max(...mooded) + ' dots, a tool is ' + Math.min(...tools) + ' to ' + Math.max(...tools);
+}));
+
+test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; G.denarii = 5000;
+  const once = (html, said) => html.split('data-folk="' + said + '"').length === 2, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // the other schools and the three powers
+  for (const d of HOUSES) {
+    const H = houseOf(d.id); H.grudge = 39; const calm = folkSaid('house:' + d.id); H.grudge = 40; const stern = folkSaid('house:' + d.id); H.grudge = 0;
+    assert(calm && calm[0].name === d.lanista && calm[1] === d.col && calm[2] === d.colD && calm[0].folk.mood === FOLK[d.id].mood && same(Object.assign({}, calm[0].folk, { mood: 'angry' }), stern[0].folk), 'the lanista of ' + d.name + ' is not shown as himself in the colours of his house, or does not scowl once the feud is open and at nothing less');
+    ui.tab = 'rivals'; ui.hsel = d.id;
+    assert(once(viewRivals(), 'house:' + d.id), 'the card of ' + d.name + ' has not its lanista on it, once');
+  }
+  ui.tab = 'patrons';
+  for (const k of Object.keys(PATRONS)) {
+    G.patrons[k] = 59; const cool = folkSaid('patron:' + k); G.patrons[k] = 60; const warm = folkSaid('patron:' + k);
+    assert(cool && cool.length === 1 && cool[0].name === PATRONS[k].name && cool[0].folk.mood === FOLK[k].mood && warm[0].folk.mood === 'proud', 'whoever speaks for ' + PATRONS[k].name + ' is not shown, or is not pleased once that power trusts you and at nothing less');
+    assert(once(viewPatrons(), 'patron:' + k), 'the card of ' + PATRONS[k].name + ' has not whoever speaks for it, once');
+  }
+  // the household: a post that nobody holds is its wall, and whoever asks for it has the face he keeps in it
+  G.staff = {}; G.hires = [];
+  const posts = Object.keys(STAFF_ROLES), page = { [SMITH_POSTS[0]]: armourerRow, [LUDUS_POSTS[0]]: schoolPanel };
+  assert(AWAY_POSTS.length === 2 && AWAY_POSTS.every(k => page[k]), 'a post is kept somewhere this test does not know of: ' + AWAY_POSTS);
+  posts.forEach((k, i) => {
+    const where = page[k] || viewFacilities, none = folkSaid('post:' + k);
+    assert(none && none.length === 1 && none[0].folk.empty && none[0].folk.wall === FOLK_POST[k].wall && !none[0].rank, 'the post of ' + k + ' with nobody in it is not shown as its wall with the tool of the post');
+    assert(once(where(), 'post:' + k) && posts.every(o => o === k || page[o] === page[k] || !once(where(), 'post:' + o)), 'the post of ' + k + ' has no place for a face where it is kept, or another post has one there');
+    // one comes and asks for it
+    const h = { id: ++G.nextId, role: k, skill: 1 + i % 2, name: STAFF_NAMES[i * 5 % STAFF_NAMES.length], fee: 40, wage: 3 }; G.hires = [h];
+    const asks = folkSaid('hire:' + h.id);
+    assert(asks && asks.length === 1 && asks[0].name === h.name && asks[0].rank === h.skill && same(asks[0].folk, folkFace(h.name, k)) && once(where(), 'hire:' + h.id), h.name + ', who asks for the post of ' + k + ', is not shown by the face of his name and that post, with his grade, where the post is kept');
+    assert(folkSaid('post:' + k)[0].folk.empty, 'the post of ' + k + ' is shown as held while a man only asks for it');
+    // he is taken on, and raised
+    ACTIONS.hire(String(h.id));
+    const holds = folkSaid('post:' + k);
+    assert(G.staff[k] && G.staff[k].name === h.name && folkSaid('hire:' + h.id) === null && !where().includes('data-folk="hire:'), h.name + ' was not taken on, or is still shown asking');
+    assert(holds[0].name === h.name && holds[0].rank === h.skill && same(holds[0].folk, asks[0].folk) && once(where(), 'post:' + k), h.name + ' has another face as ' + k + ' than he asked for the post with');
+    G.staff[k].skill++;
+    assert(folkSaid('post:' + k)[0].rank === h.skill + 1 && same(folkSaid('post:' + k)[0].folk, asks[0].folk), h.name + ' raised in his post is another man, or has not his new grade on his frame');
+  });
+  for (const said of ['house:nobody', 'house:magistrate', 'patron:nobody', 'patron:corvinus', 'post:nobody', 'hire:0', 'nobody:corvinus', 'nobody']) assert(folkSaid(said) === null, 'a face is found for "' + said + '", which names nobody');
+  // a page paints each where it says he is
+  const dp = drawPortrait, painted = [], asker = { id: ++G.nextId, role: posts[0], skill: 2, name: 'Celer', fee: 40, wage: 5 };
+  G.hires = [asker]; delete G.staff[posts[1]]; houseOf('vespa').grudge = 55;
+  const says = ['house:vespa', 'patron:temple', 'post:' + posts[0], 'post:' + posts[1], 'hire:' + asker.id], cvs = says.concat('house:nobody').map(said => ({ dataset: { folk: said } }));
+  drawPortrait = function (cv, g, team, col, colD) { painted.push([cv.dataset.folk, g, team, col, colD]); };
+  try { paintPortraits({ querySelectorAll: sel => sel === '[data-folk]' ? cvs : [] }); } finally { drawPortrait = dp; }
+  assert(painted.length === says.length && painted.every(([said, g, team, col, colD], i) => { const who = folkSaid(said); return said === says[i] && same(g, who[0]) && team === 1 && col === who[1] && colD === who[2]; }), 'a page does not paint those who are no fighters where it says they are, each as he is this week and as one of another house: ' + painted.map(p => p[0]));
+  assert(painted[0][1].folk.mood === 'angry' && painted[0][3] === houseDef('vespa').col && painted[3][1].folk.empty && !painted[2][1].folk.empty, 'a page paints a lanista without his scowl or his colours, or a post without its holder or with one it has not');
+  // an event in which one of them speaks has him first among its people, with how he stands towards you
+  while (G.roster.length < 3) G.roster.push(makeGladiator(30));
+  G.roster.forEach(g => { g.wins = Math.max(g.wins, 2); g.injury = 0; g.away = null; });
+  G.houses.forEach(H => { H.grudge = 0; }); houseOf('ferox').grudge = 50; G.denarii = 5000;
+  let house = 0; const powers = new Set();
+  for (const id of Object.keys(EVENT_SPEAKS)) {
+    const ev = EVENTS[id];
+    assert(ev && ev.can(), id + ', in which somebody is to speak, is no event, or cannot happen at a school with money, men who have won and a feud');
+    const c = ev.make(), html = eventPeople(c, id), first = evFaces[0], k = EVENT_SPEAKS[id] === 'house' ? c.h : EVENT_SPEAKS[id].split(':')[1], d = houseDef(k), name = d ? d.lanista : PATRONS[k] && PATRONS[k].name;
+    assert(name && first && first.speaks && first.speaks[0].name === name && same(first.speaks, folkSaid((d ? 'house:' : 'patron:') + k)), id + ': whoever speaks in it is not the first of its people, as he is this week: ' + (first && first.speaks ? first.speaks[0].name : 'nobody') + ' where ' + name + ' was looked for');
+    assert(first.note === (d ? d.name + ' &middot; ' + feudWord(houseOf(k).grudge).toLowerCase() : STANDING.find(([m]) => G.patrons[k] >= m)[1] + ' &middot; favour ' + Math.round(G.patrons[k])), id + ': under his name it is not said how he stands towards you: ' + first.note);
+    assert(html.indexOf('data-evface="0"') > 0 && html.indexOf('<b>' + name + '</b>') > html.indexOf('data-evface="0"') && (evFaces.length < 2 || html.indexOf('<b>' + name + '</b>') < html.indexOf('data-evface="1"')) && evFaces.slice(1).every(g => !g.speaks && g.name), id + ': his face and his name are not the first on the page, before the men of the school it names');
+    if (c.g !== undefined) assert(evFaces[1] === byId(c.g), id + ': the man it is about is not shown beside whoever speaks');
+    if (d) { house++; if (k === 'ferox') assert(first.speaks[0].folk.mood === 'angry' && first.note.endsWith('open feud'), id + ': the lanista of a house in an open feud does not scowl, or it is not said'); } else powers.add(k);
+    // the window paints him as one of another house, in its colours
+    const cv = { dataset: { evface: '0' }, style: {} }, qa = document.querySelectorAll, seen = [];
+    document.querySelectorAll = sel => sel === '[data-evface]' ? [cv] : [];
+    drawPortrait = function (c2, g, team, col, colD) { seen.push([c2, g, team, col, colD]); };
+    try { paintEventArt(); } finally { drawPortrait = dp; document.querySelectorAll = qa; }
+    assert(seen.length === 1 && seen[0][0] === cv && seen[0][1] === first.speaks[0] && seen[0][2] === 1 && seen[0][3] === (d ? d.col : undefined), id + ': the window does not paint whoever speaks, as one of another house');
+    // told in its window, as the game tells it
+    modalQueue.length = 0; $('#modal').hidden = true; G.pendingEvent = { id, c }; showEvent();
+    const told = $('#modalBox').innerHTML;
+    assert(told.startsWith('<div class="ev">') && told.includes('<b>' + name + '</b><small>' + first.note + '</small>') && evFaces[0] && evFaces[0].speaks && evFaces[0].speaks[0].name === name, id + ': told in its window, whoever speaks in it is not there with how he stands towards you');
+    modalQueue.length = 0; $('#modal').hidden = true; G.pendingEvent = null;
+    // (an event told with nothing but what it is about, as a landmark and a room tell theirs, has nobody speaking)
+    eventPeople(c); assert(evFaces.every(g => !g.speaks), id + ': somebody speaks in an event that was not named');
+  }
+  assert(house >= 5 && powers.size === Object.keys(PATRONS).length, 'not every power of the town speaks in an event of its own, or hardly a lanista: ' + house + ' and ' + [...powers]);
+  eventPeople({ g: G.roster[0].id }, 'nothing of the kind'); assert(evFaces.length === 1 && evFaces[0] === G.roster[0], 'an event in which nobody from outside speaks has other people than the man it names');
+}));
+
+// The close-ups of a fight (the card before it, the cut-in of an ability, the reckoning, the frames of the plates and
+// of the card beside a man) show a man by his portrait cut out of its wall (closeUp, layBust in combat.js; the last
+// word of drawBust in art.js), where they showed the small figure of the sand many times its size. Here the portrait
+// is painted the ways a fight asks for it and compared block for block with the one a list shows, and it is laid on
+// canvases of every size the arena is given.
+// The beasts have heads of their own where men have portraits.
+test('the faces of the beasts: every kind has its head on the 48 dots by 56 of a man\'s portrait, in whole dots, before the wall a man sits before and without it, its eyes on the rows a man\'s are on; with its teeth showing it is another picture below its eyes and the same above them; no two of a kind are alike, and the great one of its kind has a scar, a torn ear and a grey muzzle', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const ctx = document.createElement('canvas').getContext('2d');
+  let said = [];
+  ctx.fillRect = function (x, y, w, h) { said.push([x, y, w, h, this.fillStyle]); };
+  // (a picture as it comes out: for each dot, what the last block over it left there, and whatever was laid thinly over that)
+  const paint = (g, how) => {
+    said = []; drawBust(ctx, g, TEAM_COL[1], shade(TEAM_COL[1], 0.7), null, how);
+    const P = new Array(48 * 56).fill('');
+    for (const [x, y, w, h, c] of said) {
+      assert([x, y, w, h].every(Number.isInteger) && w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= 48 && y + h <= 56, 'a block of a ' + g.cls + ' is not whole dots of its picture: ' + [x, y, w, h]);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) P[j * 48 + i] = /^rgba/.test(c) ? P[j * 48 + i] + ' ' + c : c;
+    }
+    return P;
+  };
+  const words = () => said.map(b => b.join(' '));
+  const WALL = ['#55443b', '#4b3b33', '#4d3d34'], EYE = { wolf: '#e8c84a', lion: '#e8a83a', bear: '#120c08', boar: '#c23b2e' }, MAW = '#4e120e';
+  const sitter = makeGladiator(40, { cls: 'murmillo' }); sitter.gear = emptyGear();
+  said = []; drawBust(ctx, sitter, TEAM_COL[1], shade(TEAM_COL[1], 0.7)); const manSaid = words();
+  const count = (P, x0, y0, x1, y1, Q) => { let n = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Q ? P[y * 48 + x] !== Q[y * 48 + x] : P[y * 48 + x]) n++; return n; };
+  let seen = 0;
+  for (const kind of Object.keys(BEASTS)) {
+    const g = makeBeast(kind, 30), a = 'a ' + kind;
+    assert(EYE[kind], a + ' is a beast this test does not know the eyes of');
+    // (one with none of the marks its number might give it)
+    for (g.id = 1; faceSeed(g) % 5 === 0 || faceSeed(g) % 4 < 2 || faceSeed(g) % 3 === 0; g.id++);
+    const plain = g.id, whole = paint(g), wholeSaid = words(), alone = paint(g, { alone: true }), aloneSaid = words(), open = paint(g, { alone: true, snarl: true });
+    // before the wall a man sits before, and alone without it
+    let wall = 0; while (wall < wholeSaid.length && wholeSaid[wall] === manSaid[wall]) wall++;
+    assert(wall >= 8 && wholeSaid[0].startsWith('0 0 48 56 ') && WALL.some(c => wholeSaid[0].includes(c)), a + ': its portrait does not begin with the wall a man\'s begins with (' + wall + ' blocks the same)');
+    assert(aloneSaid.length > 150 && wholeSaid.slice(wall).join('|') === aloneSaid.join('|') && !aloneSaid.some(b => WALL.some(c => b.includes(c))), a + ': alone, it is not its portrait without the wall (' + aloneSaid.length + ' blocks of ' + wholeSaid.length + ', ' + wall + ' of them wall)');
+    assert(!alone[0] && !alone[47] && count(alone, 0, 0, 47, 55) > 800 && count(alone, 0, 0, 47, 55) < 2500 && count(whole, 0, 0, 47, 55) === 48 * 56, a + ': its head is ' + count(alone, 0, 0, 47, 55) + ' dots of the picture, or reaches into the corners of it, or the wall does not fill the rest');
+    assert(alone.join() === paint(g, { alone: true }).join(), a + ' is another picture the second time it is painted');
+    // its eyes are on the rows a man's are on, one either side of the middle
+    const eyes = alone.map((c, i) => c === EYE[kind] ? i : -1).filter(i => i >= 0);
+    assert(eyes.length >= 2 && eyes.every(i => Math.floor(i / 48) >= 19 && Math.floor(i / 48) <= 22 && i % 48 >= 14 && i % 48 <= 33) && eyes.some(i => i % 48 < 22) && eyes.some(i => i % 48 > 25), a + ': its eyes are not where a man\'s are: ' + eyes.map(i => [i % 48, Math.floor(i / 48)]).join(' '));
+    assert(faceWindow(20, 23, g).y <= 19 && faceWindow(20, 23, g).y + 23 > 22, a + ': the smallest picture of it has not its eyes');
+    // with its teeth showing: another picture below its eyes, the same above them
+    const rows = alone.map((c, i) => c !== open[i] ? Math.floor(i / 48) : -1).filter(y => y >= 0);
+    assert(rows.length > 10 && Math.min(...rows) > 22 && Math.max(...rows) <= BEAST_CHIN[kind] + 8 && open.includes(MAW) && !alone.includes(MAW), a + ' that shows its teeth: ' + rows.length + ' dots are other than with its mouth shut, from row ' + Math.min(...rows) + ' to row ' + Math.max(...rows));
+    // no two of a kind are alike
+    const many = new Set(); for (g.id = 1; g.id <= 30; g.id++) many.add(paint(g, { alone: true }).join());
+    assert(many.size >= 25, a + ': thirty of them have ' + many.size + ' faces between them');
+    // the great one of its kind: the scar over its eye, a bite out of its left ear, its muzzle gone grey
+    g.id = plain; g.boss = true; const great = paint(g, { alone: true }), scar = [0, 1, 2, 3, 4].map(i => great[(12 + i) * 48 + 28 + i]);
+    assert(new Set(scar).size === 1 && scar[0] && !alone.includes(scar[0]), 'the great ' + kind + ' has no scar over its eye: ' + scar);
+    assert(count(great, 0, 0, 23, 19) < count(alone, 0, 0, 23, 19) && count(great, 24, 0, 47, 19) === count(alone, 24, 0, 47, 19), 'the great ' + kind + ' has no bite out of its left ear, or one out of its right: ' + [count(great, 0, 0, 23, 19), count(alone, 0, 0, 23, 19)]);
+    assert(count(great, 17, 24, 31, 38, alone) > 10, 'the great ' + kind + ' has not a muzzle gone grey: ' + count(great, 17, 24, 31, 38, alone) + ' dots of it are other than a young one\'s');
+    seen++;
+  }
+  return seen + ' kinds of beast';
+}));
+
+test('a likeness for a fight: a man\'s is his portrait without its wall, the shade of his weapon and the marks of his standing, bare-headed as the same man who owns no helmet, and with one weapon of two where another man stands close; it is kept for him, and another is painted when his helmet goes; a beast\'s is its head, with another that shows its teeth; a man with no face of his own has none; laid on the picture, every dot of it is the same whole number of the canvas\'s pixels, at a pixel of the canvas', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const ctx = document.createElement('canvas').getContext('2d');
+  let said = [];
+  ctx.fillRect = function (x, y, w, h) { said.push([x, y, w, h, this.fillStyle, this.globalAlpha].join(' ')); };
+  const paint = (g, how) => { said = []; drawBust(ctx, g, TEAM_COL[0], shade(TEAM_COL[0], 0.7), null, how); return said; };
+  const within = (few, many) => { let j = 0; for (const b of many) if (j < few.length && few[j] === b) j++; return j === few.length; };
+  const WALL = ['#55443b', '#4b3b33', '#4d3d34'];
+  for (const cls of Object.keys(CLASSES)) for (const rank of [0, 2, 4]) {
+    const g = makeGladiator(40, { cls }); g.rank = rank; g.gear = emptyGear(); g.gear.head = makeItem('head', 3, cls); g.gear.weapon = makeItem('weapon', 2, cls);
+    const what = 'a ' + cls + ' of rank ' + rank, whole = paint(g), alone = paint(g, { alone: true });
+    assert(WALL.some(c => whole[0].includes(c)) && whole[0].startsWith('0 0 48 56 '), what + ': his portrait begins with its wall (' + whole[0] + ')');
+    assert(alone.length > 300 && alone.length < whole.length && within(alone, whole), what + ': alone, he is not his portrait with blocks left out (' + alone.length + ' blocks of ' + whole.length + ')');
+    assert(!alone.some(b => WALL.some(c => b.includes(c))), what + ': alone, there is still wall behind him');
+    assert(ctx.globalAlpha === 1, what + ': whatever is painted next would be seen through');
+    // (the marks of his standing lie along the frame: its corners, in bronze, silver or gold)
+    const corner = b => /^0 0 \d+ 1 #/.test(b) || /^0 0 1 \d+ #/.test(b);
+    if (rank) assert(whole.slice(-40).some(corner) && !alone.slice(-40).some(corner), what + ': alone, he still has the corners of his frame');
+    // his helmet struck off: he is the man he would be if he owned none
+    const bare = paint(g, { alone: true, bare: true }), head = g.gear.head; g.gear.head = null;
+    const none = paint(g, { alone: true }); g.gear.head = head;
+    assert(bare.join('|') === none.join('|') && bare.join('|') !== alone.join('|'), what + ': bare-headed, he is not painted as the same man without a helmet');
+    // one weapon of two
+    const left = paint(g, { alone: true, left: true });
+    if (cls === 'dimachaerus') assert(left.length < alone.length && within(left, alone), what + ': with another man close at his right he still holds both his weapons');
+    else assert(left.join('|') === alone.join('|'), what + ': a man of one weapon is another man with somebody close at his right');
+  }
+  // kept for him in the fight
+  const man = cls => { const g = makeGladiator(40, { cls }); g.gear = emptyGear(); g.gear.head = makeItem('head', 3, cls); return g; };
+  const faceless = man('thraex'); delete faceless.look;
+  const B = createBattle([man('murmillo')], [man('dimachaerus'), makeBeast('wolf', 30)], { noIntro: true, mercy: [0, 0] });
+  // (how each is asked for of the painter of portraits: in his side's colours, alone, and bare or with one weapon only where that is so)
+  const busts = drawBust, asks = [];
+  drawBust = function (c, g, col, colD, win, how) { asks.push([g.beast ? g.cls : 'man', col, colD, win, how.alone, how.bare, how.left, how.snarl].join(' ')); return busts.apply(this, arguments); };
+  const f = B.fighters[0], b = closeUp(B, f), asked = (bare, left) => ['man', B.col[0], B.colD[0], null, true, bare, left, false].join(' ');
+  assert(b && [b.cv, b.lit, b.dark].every(c => c.width === 48 && c.height === 56) && new Set([b.cv, b.lit, b.dark]).size === 3, 'a man has a likeness of 48 dots by 56, and its shape in white and in black');
+  assert(closeUp(B, f) === b, 'it is painted once and kept');
+  const close = closeUp(B, f, true); assert(close && close !== b && closeUp(B, f, true) === close && closeUp(B, f) === b, 'the one for a band is another, and both are kept');
+  f.noHelm = true; const bare = closeUp(B, f); assert(bare && bare !== b && closeUp(B, f) === bare, 'his helmet struck off, another is painted and kept');
+  f.noHelm = false; assert(closeUp(B, f) === b, 'and the first is still his');
+  assert(asks.join('; ') === [asked(false, false), asked(false, true), asked(true, false)].join('; '), 'he is painted three times, as himself, as one of a band and bare-headed: ' + asks.join('; '));
+  assert(closeUp(B, f, false, true) === b, 'a man who is to show his teeth is another likeness');
+  // a beast's is its head, alone as a man is: one with its mouth shut and one with its teeth showing, each painted once and kept. Standing close to another changes nothing of it.
+  const wolf = B.fighters.find(q => q.g.beast), w = closeUp(B, wolf), ws = closeUp(B, wolf, false, true);
+  assert(w && [w.cv, w.lit, w.dark].every(c => c.width === 48 && c.height === 56) && new Set([w.cv, w.lit, w.dark]).size === 3 && closeUp(B, wolf) === w && closeUp(B, wolf, true) === w, 'a beast has no likeness, or it is not kept, or it is another where the beast stands close to the next');
+  assert(ws && ws !== w && closeUp(B, wolf, false, true) === ws && closeUp(B, wolf, true, true) === ws && closeUp(B, wolf) === w, 'a beast that shows its teeth is not another likeness, or that one is not kept');
+  assert(asks.slice(3).join('; ') === [['wolf', B.col[1], B.colD[1], null, true, false, false, false].join(' '), ['wolf', B.col[1], B.colD[1], null, true, false, false, true].join(' ')].join('; '), 'a beast is painted twice, with its mouth shut and with its teeth showing: ' + asks.slice(3).join('; '));
+  drawBust = busts;
+  assert(closeUp(B, { g: faceless, team: 0, noHelm: false }) === null, 'a man with no face of his own has a portrait');
+  assert(closeUp(B, B.fighters.find(q => q.team === 1 && !q.g.beast)) !== b, 'two men have the one likeness');
+  // laid on the picture
+  const round = v => Math.abs(v - Math.round(v)) < 1e-6;
+  let sizes = 0;
+  for (let K = 1; K <= 6; K++) {
+    const cv = document.createElement('canvas'); cv.width = 1280 * K; cv.height = 720 * K;
+    const c = cv.getContext('2d'), u = cv.width / 320; let got = null;
+    c.drawImage = function (img, sx, sy, sw, sh, dx, dy, dw, dh) { got = { img, sx, sy, sw, sh, dx, dy, dw, dh, a: this.globalAlpha }; };
+    for (const d of [0.25, 0.75, 1, 1.25, 1.5, 1.5 * 1.12, 1.07]) for (const [x, y] of [[2, 51], [33.372, 52.6], [258.123, 53.999]]) for (const win of [null, faceWindow(26, 27), { x: 0, y: 6, w: 48, h: 40 }]) {
+      const what = 'a canvas ' + cv.width + ' wide, ' + d + ' of a unit to the dot at ' + x + ', ' + y;
+      c.globalAlpha = 0.8; got = null; layBust(c, b, x, y, d, win ? { win, as: 'lit', a: 0.5 } : null);
+      assert(got, what + ': nothing is laid');
+      const p = got.dw * u / got.sw;
+      assert(round(got.dx * u) && round(got.dy * u), what + ': it is laid between two pixels of the canvas, at ' + [got.dx * u, got.dy * u]);
+      assert(round(p) && p >= 1 && Math.abs(got.dh * u / got.sh - p) < 1e-6, what + ': ' + p + ' pixels to the dot across and ' + got.dh * u / got.sh + ' down');
+      assert(Math.abs(got.dx - x) <= 0.5 / u + 1e-9 && Math.abs(got.dy - y) <= 0.5 / u + 1e-9 && Math.abs(p - d * u) <= 0.5 + 1e-9, what + ': it is not where it was asked for, or not the size');
+      assert(got.img === (win ? b.lit : b.cv) && got.sx === (win ? win.x : 0) && got.sy === (win ? win.y : 0) && got.sw === (win ? win.w : 48) && got.sh === (win ? win.h : 56), what + ': not the part of him that was asked for');
+      assert(Math.abs(got.a - (win ? 0.4 : 0.8)) < 1e-9 && c.globalAlpha === 0.8, what + ': it shows ' + got.a + ' of itself, and leaves the brush at ' + c.globalAlpha);
+      assert(Math.abs(bustDot(c, d) * u - p) < 1e-6, what + ': the size it is said to get is not the size it gets');
+      sizes++;
+    }
+  }
+  return sizes + ' ways of laying one on canvases of six sizes';
+}));
+
+// The same in whole fights: each close-up is painted and what was laid on the picture is looked at.
+test('the close-ups of a fight: the card before it, the plates, the card beside a man, the cut-in of an ability and the reckoning show men by their portraits and beasts by their heads, every dot of them whole pixels of the canvas, and nobody by the figure of the sand; a beast shows its teeth as the halves of the card meet and as it lets its blow go; a band stands with its heads clear of one another and of the words, whoever is further left in front, and only the man at the right of it with both his weapons; a helmet struck off is off in his likeness', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const man = cls => { const g = makeGladiator(60, { cls }); g.gear = emptyGear(); g.gear.head = makeItem('head', 3, cls); return g; };
+  const keep = { drawIntro, drawOutro, drawCutIn, drawInspect, hudFace, drawSprite, closeUp };
+  let where = '', sprites = {}, laid = [], asked = [];
+  drawSprite = function () { if (where) sprites[where] = (sprites[where] || 0) + 1; return keep.drawSprite.apply(this, arguments); };
+  closeUp = function (B, f, close, snarl) { if (where === 'drawIntro') asked.push([f, !!close, !!snarl]); return keep.closeUp.apply(this, arguments); };
+  for (const k of ['drawIntro', 'drawOutro', 'drawCutIn', 'drawInspect', 'hudFace']) globalThis[k] = function () { const was = where; where = k; try { return keep[k].apply(this, arguments); } finally { where = was; } };
+  const canvasOf = K => {
+    const cv = document.createElement('canvas'); cv.width = 1280 * K; cv.height = 720 * K; const c = cv.getContext('2d');
+    c.drawImage = function (img, sx, sy, sw, sh, dx, dy, dw, dh) { if (where && img && img.width === 48 && img.height === 56) laid.push({ where, img, sx, sy, sw, sh, dx, dy, dw, dh, a: this.globalAlpha }); };
+    return c;
+  };
+  const round = v => Math.abs(v - Math.round(v)) < 1e-6;
+  // (painted, and every likeness that was laid is whole pixels of the canvas)
+  const paint = (c, B, what) => {
+    where = ''; sprites = {}; laid = []; asked = []; drawBattle(c, B);
+    const u = c.canvas.width / 320;
+    for (const l of laid) { const p = l.dw * u / l.sw; assert(round(l.dx * u) && round(l.dy * u) && round(p) && p >= 1 && Math.abs(l.dh * u / l.sh - p) < 1e-6, what + ' (' + l.where + '): a likeness is laid at ' + [l.dx * u, l.dy * u] + ' of the canvas, ' + p + ' pixels to the dot'); }
+  };
+  const at = k => laid.filter(l => l.where === k), solid = k => at(k).filter(l => l.a === 1);
+  let seen = 0;
+  for (const K of [1, 2, 3]) {
+    const c = canvasOf(K), B = createBattle([man('murmillo')], [man('dimachaerus')], { mercy: [0, 0], names: ['Your ludus', 'Another house'] }), a = B.fighters[0], b = B.fighters[1], on = 'a canvas ' + c.canvas.width + ' wide, ';
+    B.cutins = true;
+    // the card before it
+    B.intro = B.introDur - 1.75; paint(c, B, on + 'the card before a fight');
+    assert(!sprites.drawIntro && at('drawIntro').length === 4 && solid('drawIntro').length === 2, on + 'the card before a fight: ' + (sprites.drawIntro || 0) + ' figures of the sand and ' + solid('drawIntro').length + ' portraits for two men');
+    assert(at('drawIntro').every(l => l.sx === 0 && l.sy === 0 && l.sw === 48 && l.sh === 56 && l.dx >= 0 && l.dx + l.dw <= 320 && l.dy >= 50 && l.dw > 56), on + 'the card before a fight: one man alone is not all of his likeness, large, on the band');
+    assert(!sprites.hudFace && at('hudFace').length === 2 && at('hudFace').every(l => l.sw === 26 && l.sh === 27 && l.dw === 6.5), on + 'the plates: a man is not shown by his face');
+    B.intro = B.introDur - 0.78; paint(c, B, on + 'the clash');
+    assert(at('drawIntro').filter(l => l.img === keep.closeUp(B, a).lit).length === 1 && at('drawIntro').filter(l => l.img === keep.closeUp(B, b).lit).length === 1, on + 'the clash: the two of them are not white for the instant of it');
+    // the fight itself: the card beside a man
+    B.intro = 0; B.inspect = a; paint(c, B, on + 'the card beside a man');
+    assert(!sprites.drawInspect && at('drawInspect').length === 1 && at('drawInspect')[0].sw === 24 && at('drawInspect')[0].sh === 28 && at('drawInspect')[0].img === keep.closeUp(B, a).cv, on + 'the card beside a man: it has not his face');
+    // his helmet struck off
+    const helmed = at('hudFace').find(l => l.dx < 160).img; a.noHelm = true; paint(c, B, on + 'a helmet struck off');
+    assert(at('hudFace').find(l => l.dx < 160).img !== helmed && at('drawInspect')[0].img !== helmed, on + 'a helmet struck off: he has it on still in his likeness');
+    B.inspect = null;
+    // the cut-in of an ability: as he gathers himself, and as he lets go
+    const ab = Object.assign({ skill: 'str' }, ABILITIES.murmillo.str[0]); a.target = b;
+    B.cut = { f: a, ab, t: 1.3, dur: 4.7, ts: 2.565 }; paint(c, B, on + 'a cut-in');
+    const big = solid('drawCutIn').filter(l => l.sh === 56), hit = solid('drawCutIn').filter(l => l.sh === 40);
+    assert(!sprites.drawCutIn && big.length === 1 && big[0].img === keep.closeUp(B, a).cv && big[0].dw >= 70 && hit.length === 1 && hit[0].img === keep.closeUp(B, b).cv, on + 'a cut-in: not the man large and the one it is meant for beside him (' + (sprites.drawCutIn || 0) + ' figures of the sand, ' + solid('drawCutIn').length + ' portraits)');
+    B.cut.t = B.cut.ts + 0.03; paint(c, B, on + 'the blow of a cut-in');
+    assert(!sprites.drawCutIn && solid('drawCutIn').some(l => l.img === keep.closeUp(B, a).lit && l.sh === 56) && solid('drawCutIn').some(l => l.img === keep.closeUp(B, b).lit) && at('drawCutIn').filter(l => l.img === keep.closeUp(B, a).lit && l.a < 1).length === 2, on + 'the blow of a cut-in: the two are not white for the instant of it, or his shape does not trail behind him');
+    assert(solid('drawCutIn').find(l => l.sh === 56).dw > big[0].dw, on + 'the blow of a cut-in: he is no larger for the instant of it');
+    B.cut = null; a.noHelm = false;
+    // the reckoning
+    for (let i = 0; i < 30 * 400 && !(B.over && B.cardAt !== undefined && B.outro > B.cardAt + 0.6); i++) stepBattle(B, 1 / 30);
+    assert(B.over && B.cardAt !== undefined, 'the fight was not fought out');
+    paint(c, B, on + 'the reckoning');
+    assert(B.hero && !sprites.drawOutro && solid('drawOutro').length === 1 && solid('drawOutro')[0].img === keep.closeUp(B, B.hero).cv && at('drawOutro').length === 2, on + 'the reckoning: the man of the day is not shown by his portrait');
+    seen++;
+  }
+  // a beast is shown by its head wherever a man is shown by his portrait
+  { const c = canvasOf(2);
+    const B = createBattle([man('murmillo')], [makeBeast('wolf', 30), makeBeast('boar', 30)], { mercy: [0, 0], hunt: true }), a = B.fighters[0], wolf = B.fighters[1], boar = B.fighters[2];
+    B.cutins = true;
+    B.intro = B.introDur - 1.75; paint(c, B, 'a hunt');
+    const beasts = solid('drawIntro').filter(l => l.dx >= 160);
+    assert(!sprites.drawIntro && solid('drawIntro').length === 3 && beasts.length === 2 && beasts.every(l => l.sw === 48 && l.sh === 56 && l.dw === 48 && l.dx + l.dw <= 320 && l.dy + l.dh === 112), 'a hunt: on the card ' + (sprites.drawIntro || 0) + ' figures of the sand and ' + solid('drawIntro').length + ' likenesses, the two beasts not whole on the foot of it');
+    assert(beasts.some(l => l.img === keep.closeUp(B, wolf).cv) && beasts.some(l => l.img === keep.closeUp(B, boar).cv) && Math.abs(beasts[0].dx - beasts[1].dx) >= 30, 'a hunt: the two beasts on the card are not the wolf and the boar with their mouths shut, each clear of the other');
+    assert(!sprites.hudFace && at('hudFace').length === 3 && at('hudFace').filter(l => l.dx >= 160).map(l => l.sy).sort().join() === [faceWindow(26, 27, wolf.g).y, faceWindow(26, 27, boar.g).y].sort().join() && faceWindow(26, 27, boar.g).y > faceWindow(26, 27).y, 'a hunt: on the plates ' + (sprites.hudFace || 0) + ' figures of the sand and ' + at('hudFace').length + ' faces, or a beast\'s is not let down to its muzzle');
+    // (as the two halves of the card meet, the beasts show their teeth, and the man is as he was)
+    B.intro = B.introDur - 0.78; paint(c, B, 'the clash of a hunt');
+    assert(asked.length === 3 && asked.every(q => q[2]) && at('drawIntro').some(l => l.img === keep.closeUp(B, wolf, false, true).lit) && at('drawIntro').some(l => l.img === keep.closeUp(B, boar, false, true).lit) && at('drawIntro').some(l => l.img === keep.closeUp(B, a).lit), 'the clash of a hunt: the beasts do not show their teeth, white for the instant of it');
+    B.intro = B.introDur - 1.75; paint(c, B, 'after the clash of a hunt');
+    assert(asked.length === 3 && !asked.some(q => q[2]), 'after the clash of a hunt: the beasts still show their teeth');
+    // (the card beside a beast)
+    B.intro = 0; B.inspect = boar; paint(c, B, 'the card beside a beast');
+    assert(!sprites.drawInspect && at('drawInspect').length === 1 && at('drawInspect')[0].img === keep.closeUp(B, boar).cv && at('drawInspect')[0].sy === faceWindow(24, 28, boar.g).y, 'the card beside a beast: it has not its face');
+    B.inspect = null;
+    // (a beast's own move: its head as it gathers itself, its teeth as it lets go)
+    wolf.target = a; B.cut = { f: wolf, ab: BEAST_MOVES.wolf, t: 1.0, dur: 2.72, ts: 1.674 }; paint(c, B, 'the cut-in of a beast');
+    const big = solid('drawCutIn').filter(l => l.sh === 56);
+    assert(!sprites.drawCutIn && big.length === 1 && big[0].img === keep.closeUp(B, wolf).cv && big[0].dw >= 70 && big[0].dx >= 160 && solid('drawCutIn').some(l => l.img === keep.closeUp(B, a).cv), 'the cut-in of a beast: not its head large with its mouth shut, and the man it is meant for beside it');
+    B.cut.t = B.cut.ts + 0.03; paint(c, B, 'the blow of a beast');
+    assert(!sprites.drawCutIn && solid('drawCutIn').some(l => l.img === keep.closeUp(B, wolf, false, true).lit && l.sh === 56) && at('drawCutIn').filter(l => l.img === keep.closeUp(B, wolf, false, true).lit && l.a < 1).length === 2, 'the blow of a beast: it does not show its teeth, white for the instant of it with its shape behind it');
+    B.cut.t = B.cut.ts + 0.4; paint(c, B, 'after the blow of a beast');
+    assert(solid('drawCutIn').some(l => l.img === keep.closeUp(B, wolf, false, true).cv && l.sh === 56), 'after the blow of a beast: its teeth are no longer seen while the blow still is');
+    B.cut = null;
+    // (the reckoning of a hunt the beasts won)
+    a.hp = 1;
+    for (let i = 0; i < 30 * 400 && !(B.over && B.cardAt !== undefined && B.outro > B.cardAt + 0.6); i++) { if (!B.over) a.hp = Math.min(a.hp, 1); stepBattle(B, 1 / 30); }
+    assert(B.over && B.winner === 1 && B.cardAt !== undefined, 'the beasts did not win the hunt');
+    paint(c, B, 'the reckoning of a hunt');
+    assert(B.hero && B.hero.g.beast && !sprites.drawOutro && solid('drawOutro').length === 1 && solid('drawOutro')[0].img === keep.closeUp(B, B.hero).cv, 'the reckoning of a hunt: the best of the beasts is not shown by its head');
+    // (a man and a beast on one side stand shoulder behind shoulder as two men do; three with a beast among them stand smaller, a beast's head being the wider)
+    const B3 = createBattle([man('murmillo'), makeBeast('wolf', 30)], [man('thraex')], { mercy: [0, 0] });
+    B3.intro = B3.introDur - 1.75; paint(c, B3, 'a man with his beast');
+    assert(!sprites.drawIntro && solid('drawIntro').length === 3 && solid('drawIntro').filter(l => l.dx < 160).every(l => l.dw === 48), 'a man and a beast on one side: ' + (sprites.drawIntro || 0) + ' figures of the sand and ' + solid('drawIntro').length + ' likenesses');
+    const B4 = createBattle([man('murmillo'), man('thraex'), man('retiarius')], [makeBeast('bear', 30), makeBeast('lion', 30), makeBeast('boar', 30)], { mercy: [0, 0], hunt: true });
+    B4.intro = B4.introDur - 1.75; paint(c, B4, 'three beasts');
+    const men3 = solid('drawIntro').filter(l => l.dx < 160), pack = solid('drawIntro').filter(l => l.dx >= 160);
+    assert(!sprites.drawIntro && men3.length === 3 && pack.length === 3 && men3.every(l => l.dw === 48) && pack.every(l => l.dw === 36 && l.dx + l.dw <= 320 && l.dy + l.dh === 112), 'three beasts: ' + (sprites.drawIntro || 0) + ' figures of the sand; the men are ' + men3.map(l => l.dw) + ' wide and the beasts ' + pack.map(l => l.dw)); }
+  // a band
+  for (const n of [2, 3, 4, 6]) {
+    const c = canvasOf(2), classes = Object.keys(CLASSES), side = from => Array.from({ length: n }, (x, i) => man(i % 2 ? 'dimachaerus' : classes[(from + i) % classes.length]));
+    const B = createBattle(side(0), side(2), { mercy: [0, 0], names: ['Your ludus', 'Another house'] }), what = n + ' a side';
+    B.intro = B.introDur - 1.75; paint(c, B, what);
+    const shown = Math.min(n, 4), card = solid('drawIntro'), halves = [card.filter(l => l.dx < 160), card.filter(l => l.dx >= 160)];
+    assert(!sprites.drawIntro && card.length === shown * 2 && at('drawIntro').length === shown * 4, what + ': ' + card.length + ' portraits on the card, and ' + (sprites.drawIntro || 0) + ' figures of the sand');
+    halves.forEach((h, t) => {
+      assert(h.length === shown, what + ': ' + h.length + ' portraits on side ' + t);
+      for (let i = 0; i < h.length; i++) {
+        assert(h[i].sw === 48 && h[i].sh === 56 && h[i].dw === h[0].dw && h[i].dy + h[i].dh === 112, what + ': a man of a band is not all of his likeness, standing on the foot of the card');
+        // (a head is twenty dots across: where the next man stands that far along, every face is seen)
+        if (i) assert(h[i - 1].dx - h[i].dx >= 20 * h[i].dw / 48 - 1e-6, what + ', side ' + t + ': one head is over another, ' + (h[i - 1].dx - h[i].dx) + ' apart');
+      }
+      assert(t ? Math.min(...h.map(l => l.dx)) >= 224 : Math.max(...h.map(l => l.dx + l.dw)) <= 96, what + ', side ' + t + ': the band is over the words of the card');
+      const mine = asked.filter(q => q[0].team === t), first = B.fighters.filter(q => q.team === t).slice(0, 4);
+      assert(mine.length === shown && mine.every((q, i) => q[0] === first[i] && q[1] === (t ? i < shown - 1 : i > 0)), what + ', side ' + t + ': who has both his weapons is ' + mine.map(q => !q[1]));
+      // (the first of them is nearest the middle of the card)
+      const mid = h.find(l => l.img === keep.closeUp(B, first[0], t ? shown > 1 : false).cv);
+      assert(mid && h.every(l => t ? l.dx >= mid.dx : l.dx <= mid.dx), what + ', side ' + t + ': the first of the band is not the one nearest the middle');
+    });
+    seen++;
+  }
+  return seen + ' fights, each close-up of them looked at';
+}));
+
+// The beasts on the sand (beastRects in combat.js) are painted a dot at a time on a sheet of their own, in the tones
+// of their coats, and handed to the figure's list in rows, where they were a dozen boxes on four pillars. Here every
+// kind is painted in every pose a fight asks of it, without a page, and looked at as the fight looks at it: whole
+// dots, nothing cut off by the edge of its sheet, a body with the line round it and claws with none, the measures
+// the bar over it, its breath and a net go by, a stride that goes through its phases and comes round, a spring, a
+// bear that rears, a fall and a body that lies, the same beast turned about, white and then flushed when it is
+// struck, and the marks its own number gives its portrait. The line round a figure is laid in two strokes to a
+// rectangle where a beast's was four copies of it: that is shown to be the same line, dot for dot.
+test('the beasts on the sand: every kind in every pose is whole dots within its sheet, a body with a line round it and claws with none, standing on the ground and under its bar; its muzzle is where its breath and a net look for it; it strides, sinks to spring, springs, goes down and lies, a bear rears, and turned about it is its own mirror; struck it is white and then flushed all over; its number gives it the marks its portrait has; and the line is laid in two strokes as it was in four', () => game()(function () {
+  newGame();
+  const kinds = ['wolf', 'lion', 'bear', 'boar'], spot = k => k.split(',').map(Number);
+  // what is painted of a beast: the dots of its body (which have the line round them), what is painted with none, and the colour each dot is left in
+  const look = (g, o) => {
+    _spr.n = 0; beastRects(Object.assign({ x: 0, y: 0, facing: 1, g, clock: 0.3, walk: 0, atkAnim: 0, flash: 0, moving: false }, o || {}));
+    const body = new Map(), shown = new Map(), cols = new Set(); let x0 = 1e9, x1 = -1e9, top = 1e9, low = -1e9, dark = 0;
+    for (let i = 0; i < _spr.n; i++) {
+      const x = _spr.x[i], y = _spr.y[i], w = _spr.w[i], h = _spr.h[i], c = _spr.c[i];
+      if (/^rgba\(0,0,0,/.test(c)) { assert(!_spr.ink[i], 'what is dark under it has a line round it'); dark++; continue; }
+      assert(Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(w) && w >= 1 && h === 1, 'a piece of it is not a row of whole dots: ' + [x, y, w, h]);
+      assert(/^#[0-9a-f]{6}$/.test(c) || c === '#fff' || /^rgb\(\d+,\d+,\d+\)$/.test(c), 'a colour of it is none the canvas knows: ' + c);
+      cols.add(c);
+      for (let q = 0; q < w; q++) { const k = (x + q) + ',' + y; if (_spr.ink[i]) { assert(!body.has(k), 'a dot of its body is laid down twice with the line: ' + k); body.set(k, c); } shown.set(k, c); }
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x + w); top = Math.min(top, y); low = Math.max(low, y);
+    }
+    // what is handed on is the sheet, dot for dot: every dot of it in the colour of its tone, with the line if it is body
+    if (!o || (o.facing !== -1 && !o.flash)) {
+      const pal = beastPal(g.cls), X = -(BEAST_ART[g.cls].back || 0); let n = 0;
+      for (let r = 0; r < BEAST_H; r++) for (let c = 0; c < BEAST_W; c++) {
+        const t = _bst[r * BEAST_W + c]; if (!t) continue; n++;
+        const k = (X + c - BEAST_OX) + ',' + (r - BEAST_GY);
+        assert(shown.get(k) === pal[t & 63] && body.has(k) === (t < BT_BARE), 'the dot at ' + k + ' is not handed on as it is on the sheet: ' + shown.get(k) + ' for ' + pal[t & 63] + (body.has(k) ? ', with the line' : ', without it'));
+      }
+      assert(n === shown.size, 'more is handed on than is on the sheet: ' + shown.size + ' dots for ' + n);
+    }
+    return { body, shown, cols, dark, x0, x1, top, low, claws: [...shown.keys()].filter(k => !body.has(k)), key: [...shown].map(e => e.join()).sort().join(';') };
+  };
+  const poses = [['standing', {}]];
+  for (let i = 0; i < 8; i++) poses.push(['striding ' + i, { moving: true, walk: i * 0.5 + 0.1 }]);
+  for (const p of [0.02, 0.15, 0.5, 1]) poses.push(['gathering ' + p, { windup: true, windP: p }]);
+  poses.push(['springing', { atkAnim: 1 }], ['landing', { atkAnim: 0.3 }], ['struck', { hit: 0.9 }], ['dazed', { dazed: true }], ['roaring', { cheer: 0.3 }]);
+  for (const h of [1, 2, 3]) poses.push(['hurt ' + h, { hurt: h }]);
+  for (const p of [0, 0.3, 0.6, 0.97, 1]) poses.push(['going down ' + p, { falling: true, fallP: p }]);
+  poses.push(['lying', { down: true }]);
+  let seen = 0;
+  for (const kind of kinds) {
+    const a = BEAST_ART[kind], g = makeBeast(kind, 60), tall = a.lh + a.bh + 9, back = a.back || 0, L = {};
+    g.face = 5;                                                   // (a number that gives it no marks: faceSeed)
+    for (const [name, o] of poses) {
+      const P = L[name] = look(g, o), what = 'a ' + kind + ' ' + name; seen++;
+      assert(P.body.size > 200 && P.dark >= 2, what + ' has hardly a body, or nothing dark under it: ' + P.body.size + ' dots');
+      assert(P.x0 > -back - BEAST_OX && P.x1 < -back - BEAST_OX + BEAST_W && P.top > -BEAST_GY && P.low < BEAST_H - BEAST_GY - 1, what + ' reaches the edge of its sheet, and what went over it is lost: ' + [P.x0, P.x1, P.top, P.low]);
+      assert([...P.cols].every(c => /^#[0-9a-f]{6}$/.test(c)), what + ': a colour of it is not written as hex, and would not flush: ' + [...P.cols].filter(c => !/^#[0-9a-f]{6}$/.test(c)));
+      if (name !== 'lying') assert(P.low === -1 && -P.top <= tall + 1, what + ' does not stand on the ground, or is higher than the bar over it: it is ' + -P.top + ' high for ' + tall + ' and its lowest row is ' + P.low);
+    }
+    // the measures others go by
+    const S = L.standing, box = beastBox(g), half = (a.bw >> 1) + a.hw + 3, bx = beastFore(a) + 1, by = -(a.lh + a.bh) + a.hy + a.hh - 2;
+    assert(box.fore >= S.x1 - 1 && box.fore <= S.x1 + 1 && box.rear >= -S.x0 - 1 && box.tall >= -S.top - 1 && box.tall <= tall, kind + ': the frame it is set in (beastBox) is not taken from its picture: ' + JSON.stringify(box) + ' for ' + [S.x0, S.x1, S.top]);
+    assert(S.x1 >= beastFore(a) && S.x1 <= beastFore(a) + 3 && S.x1 <= half, kind + ': its muzzle ends at ' + S.x1 + ', and its blow is looked for at ' + beastFore(a) + ' and a net reaches ' + half);
+    assert([...S.body.keys()].some(k => { const [x, y] = spot(k); return Math.abs(x - bx) <= 4 && Math.abs(y - by) <= 4; }), kind + ': its breath (' + bx + ', ' + by + ') does not come from its muzzle');
+    // it strides, in a stride that comes round
+    const strides = []; for (let i = 0; i < 8; i++) strides.push(L['striding ' + i].key);
+    assert(new Set(strides).size >= 6 && !strides.includes(S.key), kind + ': its stride is ' + new Set(strides).size + ' pictures of 8, or one of them is how it stands');
+    assert(look(g, { moving: true, walk: 4.1 }).key === strides[0] && look(g, { moving: true, walk: 4.6 }).key === strides[1], kind + ': its stride does not come round to where it began');
+    // it gathers itself and springs: a bear rears, its forefeet off the ground, and the others sink
+    const G1 = L['gathering 1'], K = L.springing, fore = P => [...P.body.keys()].some(k => { const [x, y] = spot(k); return y === -1 && x > 4 - back; });
+    assert(K.x1 >= S.x1 + 4 && K.key !== G1.key && L.landing.key !== K.key, kind + ' does not go forward as it springs: ' + K.x1 + ' from ' + S.x1);
+    assert(fore(S), kind + ': as it stands, its forefeet are not where they are looked for');
+    if (kind === 'bear') assert(-G1.top >= -S.top + 4 && !fore(G1) && -L['gathering 0.02'].top < -G1.top, 'a bear does not rear before it strikes, or rears with its forefeet on the ground: ' + -G1.top + ' high from ' + -S.top);
+    else assert(-G1.top < -S.top && fore(G1), 'a ' + kind + ' does not sink as it gathers itself: ' + -G1.top + ' high from ' + -S.top);
+    assert(L.struck.x1 < S.x1 && L.struck.x0 < S.x0, kind + ' does not flinch back when it is struck');
+    const pal = beastPal(kind), red = P => [...P.shown.values()].filter(c => c === pal[BT.blood] || c === pal[BT.gore]).length, wounds = [S, L['hurt 1'], L['hurt 2'], L['hurt 3']].map(red);
+    assert(L.roaring.key !== S.key && wounds[0] === 0 && wounds.every((n, i) => !i || n > wounds[i - 1]), kind + ': roaring it is as it stands, or its wounds do not grow as it is hurt: ' + wounds);
+    // it goes down and lies
+    const falls = [0, 0.3, 0.6, 0.97, 1].map(p => -L['going down ' + p].top), D = L.lying;
+    assert(falls.every((h, i) => !i || h <= falls[i - 1]) && falls[4] <= falls[0] - 4, kind + ' does not sink as it goes down: ' + falls);
+    const out = [...D.shown.keys()].filter(k => { const [x, y] = spot(k); return y >= 0 && x < (a.bw >> 1) - back - 5; }).length;      // (what of it lies nearer than its body, behind its head: its legs)
+    assert(-D.top <= a.bh && -D.top < falls[4] && out >= 12, kind + ' does not lie low once it is down, its legs out toward whoever looks: ' + -D.top + ' high, ' + out + ' dots of leg before it');
+    // claws have no line: a bear has them always, a lion when it springs, and they are off its body
+    const bone = pal[BT.bone], claws = P => P.claws.filter(k => P.shown.get(k) === bone).length;
+    assert(S.claws.length === claws(S) && claws(S) === (kind === 'bear' ? 4 : 0), kind + ': as it stands ' + S.claws.length + ' dots of it have no line, ' + claws(S) + ' of them claws');
+    if (kind === 'lion') assert(claws(K) === 2, 'a lion that springs shows ' + claws(K) + ' dots of claw');
+    // turned about it is its own mirror, about the spot it stands on
+    for (const name of ['standing', 'striding 3', 'gathering 1', 'springing', 'hurt 3', 'lying']) {
+      const R = L[name], M = look(g, Object.assign({ facing: -1 }, poses.find(p => p[0] === name)[1]));
+      const turned = [...R.shown].map(([k, c]) => { const [x, y] = spot(k); return (-1 - x) + ',' + y + ',' + c; }).sort().join(';');
+      assert(turned === M.key, 'a ' + kind + ' ' + name + ' that faces left is not the one that faces right, turned about');
+    }
+    // struck: white all over, then flushed all over
+    const W = look(g, { flash: HIT_WHITE * 2 }), F = look(g, { flash: HIT_WHITE * 0.5 });
+    assert(W.cols.size === 1 && W.cols.has('#fff') && W.shown.size === S.shown.size, 'a ' + kind + ' that is struck is not white all over');
+    assert(F.shown.size === S.shown.size && [...F.shown].every(([k, c]) => c !== S.shown.get(k) && c === flush(S.shown.get(k), 0.5)), 'a ' + kind + ' is not flushed all over after the blow');
+    // its marks, by its number as its portrait has them (beastBust): a torn ear, a scar, a muzzle gone grey
+    const scar = pal[BT.scar], marked = (n, boss) => { const b = makeBeast(kind, 60); b.face = n; if (boss) b.boss = true; return b; };
+    const seedOf = n => faceSeed(marked(n)), find = fn => { for (let n = 1; n < 400; n++) if (fn(seedOf(n))) return n; return 0; };
+    const plain = find(s => s % 3 && s % 4 >= 2 && s % 5), scarred = find(s => s % 3 === 0 && s % 4 >= 2 && s % 5), torn = find(s => s % 3 && s % 4 < 2 && s % 5), grey = find(s => s % 3 && s % 4 >= 2 && s % 5 === 0);
+    assert(plain && scarred && torn && grey, kind + ': no number was found for each mark');
+    // (They are looked for before the spot it stands on, where its head is, and with its eye shut as when it is struck:
+    // its number also says when it blinks and which way its tail hangs.)
+    const shut = { hit: 0.9 }, P0 = look(marked(plain), shut), P1 = look(marked(scarred), shut), P2 = look(marked(torn), shut), P3 = look(marked(grey), shut), PB = look(marked(plain, true), shut);
+    const diff = (A, B) => [...new Set([...A.shown.keys(), ...B.shown.keys()])].filter(k => spot(k)[0] > 0 && A.shown.get(k) !== B.shown.get(k));
+    assert(!P0.cols.has(scar) && P1.cols.has(scar) && diff(P0, P1).length === 2, kind + ': a scar is ' + diff(P0, P1).length + ' dots of it');
+    assert(diff(P0, P2).length === 1 && !P2.cols.has(scar), kind + ': a torn ear is ' + diff(P0, P2).length + ' dots of it');
+    if (kind !== 'boar') assert(diff(P0, P3).length >= 4 && !P3.cols.has(scar), kind + ': a muzzle gone grey is ' + diff(P0, P3).length + ' dots of it');
+    assert(PB.cols.has(scar) && diff(P0, PB).length === 3 + diff(P0, P3).length, kind + ': the great one of its kind has not every mark and no other: ' + diff(P0, PB).length + ' dots of it for ' + (3 + diff(P0, P3).length));
+    assert(look(marked(scarred), { down: true }).cols.has(scar) && !look(marked(plain), { down: true }).cols.has(scar), kind + ': it loses its scar when it lies, or gains one');
+  }
+  // The line round a figure: drawSprite lays it in two strokes to each rectangle of the body. Outside the body that
+  // is to cover every dot as often as four copies of the body a dot off each way, for a beast and for a man.
+  const strokes = o => { const at = new Map(), ctx = { fillStyle: '', fillRect(x, y, w, h) { if (this.fillStyle !== SPRITE_INK) return; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) { const k = xx + ',' + yy; at.set(k, (at.get(k) || 0) + 1); } } }; drawSprite(ctx, o); return at; };
+  const figs = kinds.map(k => ({ g: makeBeast(k, 60) })).concat([{ g: makeGladiator(60, { cls: 'murmillo' }), team: 0, col: '#a33', colD: '#722' }]);
+  for (const f of figs) for (const pose of [{}, { atkAnim: 1 }, { moving: true, walk: 1.6 }, { down: true }]) {
+    const o = Object.assign({ x: 60, y: 80, facing: 1, clock: 0.3, walk: 0, atkAnim: 0, flash: 0, moving: false, snare: 0, slash: 0 }, f, pose), laid = strokes(o);
+    const inside = new Set(), four = new Map();
+    for (let i = 0; i < _spr.n; i++) if (_spr.ink[i]) for (let yy = _spr.y[i]; yy < _spr.y[i] + _spr.h[i]; yy++) for (let xx = _spr.x[i]; xx < _spr.x[i] + _spr.w[i]; xx++) inside.add(xx + ',' + yy);
+    for (let i = 0; i < _spr.n; i++) if (_spr.ink[i]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let yy = _spr.y[i]; yy < _spr.y[i] + _spr.h[i]; yy++) for (let xx = _spr.x[i]; xx < _spr.x[i] + _spr.w[i]; xx++) { const k = (xx + dx) + ',' + (yy + dy); four.set(k, (four.get(k) || 0) + 1); }
+    const out = M => [...M].filter(([k]) => !inside.has(k)).map(e => e.join()).sort().join(';');
+    assert(inside.size > 150 && out(laid).length > 200 && out(laid) === out(four), 'the line round ' + (f.g.beast ? 'a ' + f.g.cls : 'a man') + ' (' + JSON.stringify(pose) + ') is not the line four copies of him a dot off would make');
+    assert(!strokes(Object.assign({}, o, { solid: '#123' })).size === !!f.g.beast, 'a beast drawn as a shadow of itself has a line round it, or a man so drawn has none');
+  }
+  return seen + ' pictures of four beasts';
+}));
+
+// The men on the sand (spriteRects in combat.js). Every school wore the one pot of a helmet with a grille shut over
+// the face, a breastplate was a box with stripes across it, and what a man wore was painted in one of three colours
+// that were not his item's: an iron helmet was gilt on the sand, and a gilded one steel. Now each piece is of the
+// stuff its item is made of, as his portrait and the smith's pictures have it (slotMat), each school has the helmet
+// of its portrait seen from the side with his face showing under it (helmRects), and what is laid on his shape has
+// no line of its own. Here men of every school are painted without a page, in kit with a different grade in every
+// slot, and looked at a dot at a time: each piece in its place and nowhere else, a school's own greaves and shield
+// where he has bought none, his face under his helmet and his own hair when it is struck off, nothing laid on him
+// that sticks out of him, nothing higher than his bar, the same man turned about, lying, struck, and the helmet
+// that lies on the sand after a heavy blow.
+test('the men on the sand: each piece of his kit is painted of the stuff its item is made of, in its place and nowhere else, and a man with none has his skin, the linen and the bronze of his school and a plain blade; every school has a helmet of its own with his face seen under it, and his own hair when it is struck off; what is laid on his shape has no line and does not stick out of it; he stands under his bar, turned about he is his own mirror, lying he is the same man, struck he is white and then flushed all over; and a helmet struck off lies there as the helmet he wore', () => drawingGame()(function () {
+  newGame();
+  const SCHOOLS = ['murmillo', 'thraex', 'hoplomachus', 'retiarius', 'dimachaerus'], SKIN = '#c9966c', HAIR = '#3a2616', EYE = '#1c1310', LINEN = '#cfc4a6';
+  const faceOf = s => { for (let k = 1; k < 400; k++) if (k * 7919 % 97 === s) return k; };
+  // a man of a school with the face of a number (12: cropped, no beard, no scar), and in each slot named a piece of that grade
+  const man = (cls, kit, seed) => {
+    const g = makeGladiator(30, { cls }); g.face = faceOf(seed === undefined ? 12 : seed); g.origin = 'Gaul'; g.look.skin = SKIN; g.look.hair = HAIR; g.gear = {};
+    for (const s of SLOTS) g.gear[s] = kit && kit[s] !== undefined ? { id: 1, slot: s, r: kit[s], cls: s === 'weapon' ? cls : null } : null;
+    return g;
+  };
+  const full = r => { const k = {}; for (const s of SLOTS) k[s] = r; return k; };
+  // what is painted of him: every block, and dot by dot (a dot is his if its middle is in a block) the colour it is left in and whether it is of his shape
+  // (blocks: only the blocks are wanted, and the dots are not counted out)
+  const look = (g, o, blocks) => {
+    const oo = Object.assign({ x: 0, y: 0, facing: 1, g, team: 0, clock: 0.3, walk: 0, atkAnim: 0, flash: 0, moving: false, shadow: { len: 0, a: 0.2 } }, o || {}), fine = oo.fine || 1;
+    _spr.n = 0; spriteRects(oo);
+    const dots = new Map(), shape = new Set(), R = []; let top = 1e9, x0 = 1e9, x1 = -1e9, lined = 0;
+    for (let i = 0; i < _spr.n; i++) {
+      const x = _spr.x[i], y = _spr.y[i], w = _spr.w[i], h = _spr.h[i], c = _spr.c[i], ink = _spr.ink[i];
+      if (/^rgba\(0,0,0,/.test(c)) { assert(!ink, 'what is dark under him has a line round it'); continue; }
+      // (a fault is put into words only when it is found: there are half a million blocks to look at)
+      if (!(w > 0 && h > 0 && Number.isFinite(x + y + w + h))) assert(false, 'a block of him has no size: ' + [x, y, w, h]);
+      const ex = oo.facing < 0 ? x + w : x;      // (the side of it that is set: turned about, the other one)
+      if (!(Math.abs(ex * fine - Math.round(ex * fine)) < 1e-6 && Math.abs(y * fine - Math.round(y * fine)) < 1e-6)) assert(false, 'a block of him is set between the places he may be set at: ' + [x, y, w, h]);
+      R.push([x, y, w, h, c, ink]); if (ink) lined++; top = Math.min(top, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x + w);
+      if (!blocks) for (let yy = Math.floor(y); yy < y + h; yy++) for (let xx = Math.floor(x); xx < x + w; xx++) if (xx + 0.5 >= x && xx + 0.5 < x + w && yy + 0.5 >= y && yy + 0.5 < y + h) { const k = xx + ',' + yy; dots.set(k, c); if (ink) shape.add(k); }
+    }
+    const p = blocks || (oo.down && !oo.falling) ? null : sprPose(oo), dy = p ? Math.round(p.py - (p.lift || 0) + p.bob) : 0;      // (dy: how far his trunk is down as he breathes; his head with it)
+    // how many of his dots are of a colour, between two rows (and two columns)
+    const n = (c, ya, yb, xa, xb) => { let k = 0; for (const [at, v] of dots) { if (v !== c) continue; const q = at.split(','), x = +q[0], y = +q[1]; if (y >= ya && y <= yb && (xa === undefined || (x >= xa && x <= xb))) k++; } return k; };
+    return { dots, shape, R, top, x0, x1, lined, dy, n };
+  };
+  let seen = 0;
+
+  // ---- each piece is of its item's stuff, in its place and nowhere else ----
+  // (seven kits, each with another grade in every slot, so that a dot's colour says which piece it is of. Bronze and
+  // gilt are left out of "nowhere else": bronze is his school's too, and the gilt is the gold of his belt.)
+  const own = r => r !== 2 && r !== 5;
+  for (const cls of SCHOOLS) for (let rot = 0; rot < 7; rot++) {
+    const kit = {}; SLOTS.forEach((s, i) => { kit[s] = (rot + i) % 7; });
+    const g = man(cls, kit), L = look(g), dy = L.dy, who = cls + ' (' + SLOTS.map(s => s + ' ' + RARITY[kit[s]]).join(', ') + ')'; seen++;
+    const M = s => ITEM_MAT[kit[s]], all = c => L.n(c, -99, 99);
+    const head = L.n(M('head').m, -46 + dy, -30 + dy), chest = L.n(M('chest').m, -28 + dy, -19 + dy, -5, 4), legs = L.n(M('legs').m, -13, -1);
+    const armC = mixHex(M('arms').m, M('arms').l, 0.4), arms = L.n(armC, -30 + dy, -6), sh = L.n(M('shoulders').m, -35 + dy, -26 + dy, -9, -1), blade = all(M('weapon').l);
+    assert(head >= 22, who + ': his helmet is not of its item\'s stuff (' + head + ' dots of it)');
+    assert(chest >= 8, who + ': his breastplate is not of its item\'s stuff (' + chest + ' dots of it)');
+    assert(legs >= 10, who + ': the greave on his near leg is not of its item\'s stuff (' + legs + ' dots of it)');
+    assert(arms >= 6, who + ': his arm guard is not of its item\'s stuff (' + arms + ' dots of it)');
+    assert(sh >= (cls === 'retiarius' ? 12 : 4), who + ': the plate on his shoulder is not of its item\'s stuff (' + sh + ' dots of it)');
+    assert(blade >= 3, who + ': his blade is not of its item\'s stuff (' + blade + ' dots of it)');
+    if (own(kit.head)) assert(all(M('head').m) === head, who + ': the stuff of his helmet is on him elsewhere');
+    if (own(kit.chest)) assert(all(M('chest').m) === chest, who + ': the stuff of his breastplate is on him elsewhere');
+    if (own(kit.legs)) assert(all(M('legs').m) === legs, who + ': the stuff of his greaves is on him elsewhere');
+    if (own(kit.shoulders)) assert(all(M('shoulders').m) === sh, who + ': the stuff of his shoulder plate is on him elsewhere');
+    assert(all(armC) === arms, who + ': the stuff of his arm guard is on him elsewhere');
+    const none = (rot + 6) % 7;      // the grade he has nothing of
+    if (own(none)) assert(all(ITEM_MAT[none].m) === 0, who + ': he is painted in a stuff he has nothing of');
+    assert(all(LINEN) === 0, who + ': an arm in a guard he bought is wrapped in linen as well');
+  }
+
+  // ---- a piece out of the old stories is on him in the metal of its picture, whatever its grade ----
+  const OLD = [['head', 'crest'], ['chest', 'cuirass'], ['shoulders', 'pelt'], ['legs', 'greaves'], ['arms', 'vambrace']];
+  assert(Object.keys(RELIC_MAT).sort().join() === OLD.map(o => o[1]).sort().join() && OLD.every(([s, k]) => RELICS[k].slot === s && RELIC_MAT[k] !== RELICS[k].r), 'the pieces with a metal of their own are other than the five this looks at, each of a metal that is not its grade\'s');
+  for (const cls of SCHOOLS) {
+    const kit = { weapon: 0 }; for (const [s, k] of OLD) kit[s] = RELICS[k].r;
+    const g = man(cls, kit), was = look(g), purple = ITEM_MAT[6].m;
+    for (const [s, k] of OLD) { g.gear[s].relic = k; assert(slotMat(g, s, gearLook(g)) === ITEM_MAT[RELIC_MAT[k]], 'the ' + k + ' is not said to be of the metal of its picture'); }
+    const L = look(g), dy = L.dy, steel = ITEM_MAT[4].m, bronze = ITEM_MAT[2].m, ring = mixHex(ITEM_MAT[3].m, ITEM_MAT[3].l, 0.4); seen++;
+    assert(was.n(purple, -99, 99) >= 14 && L.n(purple, -99, 99) === 0, cls + ' in the legate\'s cuirass and the hill-king\'s arm-ring is painted in the purple of their grade (' + L.n(purple, -99, 99) + ' dots, and ' + was.n(purple, -99, 99) + ' in plain pieces of it)');
+    assert(L.n(steel, -46 + dy, -30 + dy) >= 22 && L.n(steel, -28 + dy, -19 + dy, -5, 4) >= 8, cls + ': the centurion\'s crest and the legate\'s cuirass are not steel on him');
+    assert(L.n(bronze, -13, -1) >= 10 && L.n(bronze, -35 + dy, -26 + dy, -9, -1) >= (cls === 'retiarius' ? 12 : 4), cls + ': the runner\'s greaves and the pelt of the fell lion are not bronze on him');
+    assert(L.n(ring, -30 + dy, -6) >= 6, cls + ': the hill-king\'s arm-ring is not iron on him');
+    g.gear.head.relic = 'oldhelm'; g.gear.head.r = RELICS.oldhelm.r;      // (a piece with a story and no metal of its own)
+    assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && look(g).n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
+  }
+
+  // ---- a man with nothing of his own: his skin, and what his school gives him ----
+  for (const cls of SCHOOLS) {
+    const L = look(man(cls)), dy = L.dy, all = c => L.n(c, -99, 99); seen++;
+    for (const r of [0, 1, 3, 4, 6]) assert(all(ITEM_MAT[r].m) === 0, cls + ', who owns nothing, wears ' + MATERIAL[r].toLowerCase());
+    assert(L.n(SKIN, -28 + dy, -19 + dy, -5, 4) >= 16, cls + ', who owns no breastplate, has not his own chest');
+    assert(all(MAT_PLAIN.l) >= 3 && ITEM_MAT.every(M => M !== MAT_PLAIN && M.l !== MAT_PLAIN.l && M.m !== MAT_PLAIN.l), cls + ', who owns no weapon, has not the plain blade of the sand, or it is a blade that can be bought');
+    const linen = all(LINEN), wraps = cls === 'murmillo' || cls === 'thraex' || cls === 'retiarius';
+    assert(wraps ? linen >= 8 : linen === 0, cls + (wraps ? ' has no linen on his sword arm' : ' has linen on an arm his school leaves bare') + ' (' + linen + ' dots)');
+    // (the greaves of his school: a murmillo one, on the leg he leads with, which is the far one and in shade; a thraex and a hoplomachus tall ones on both)
+    const near = L.n(MAT_SCHOOL.m, -13, -1), far = L.n(MAT_SCHOOL.d, -13, -1), tall = cls === 'thraex' || cls === 'hoplomachus';
+    assert(tall ? near >= 12 && far >= 20 : cls === 'murmillo' ? near === 0 && far >= 16 : near === 0 && far === 0, cls + ' has not the greaves of his school: ' + near + ' dots of bronze on his near leg and ' + far + ' on the far one');
+    if (cls === 'retiarius') assert(L.n(MAT_SCHOOL.m, -35 + dy, -26 + dy, -9, -4) >= 16, 'a retiarius who has bought no shoulder plate has not his school\'s');
+    // (and no metal on his head: his skin, his hair, his eye, and a retiarius the band of his side)
+    const bare = new Set([SKIN, hexShade(SKIN, 0.76), hexShade(SKIN, 0.58), HAIR, hexShade(HAIR, 0.7), hexShade(HAIR, 1.14), EYE, TEAM_COL[0], TEAM_DARK[0]]);
+    for (const [at, c] of L.dots) { const q = at.split(','), x = +q[0], y = +q[1]; if (y <= -31 + dy && x >= -3 && x <= 4) assert(bare.has(c), cls + ', who owns no helmet, has something on his head at ' + at + ': ' + c); }
+    assert(L.n(HAIR, -40 + dy, -30 + dy) >= 6, cls + ', bareheaded, has no hair');
+  }
+  // a man of a rival house has no items, only how well he is armed and armoured: he is in the stuff his portrait gives him for that
+  for (const t of [1, 2, 3]) {
+    const g = man('murmillo'); delete g.gear; g.armor = t; g.weapon = t;
+    const L = look(g), dy = L.dy, M = ITEM_MAT[[0, 2, 3, 4][t]]; seen++;
+    assert(slotMat(g, 'head', gearLook(g)) === M && slotMat(g, 'chest', gearLook(g)) === M && slotMat(g, 'weapon', gearLook(g)) === M && slotMat(g, 'arms', gearLook(g)) === ITEM_MAT[2] && slotMat(g, 'legs', gearLook(g)) === null, 'a man with no items is not given the stuff of his grade');
+    assert(L.n(M.m, -46 + dy, -30 + dy) >= 22 && L.n(M.m, -28 + dy, -19 + dy, -5, 4) >= 8 && L.n(M.l, -99, 99) >= 3, 'a man with no items, armed and armoured ' + t + ', is not painted in ' + MATERIAL[[0, 2, 3, 4][t]].toLowerCase());
+  }
+
+  // ---- every school has a helmet of its own, and his face is seen under it ----
+  const tops = {};
+  for (const cls of SCHOOLS) for (const r of [1, 3, 4, 6]) {
+    const g = man(cls, { head: r }), L = look(g), dy = L.dy, M = ITEM_MAT[r], team = TEAM_COL[0]; seen++;
+    // (what stands over the brim of it, dot for dot, by which one school's is told from another's)
+    const over = []; for (const [at, c] of L.dots) { const y = +at.split(',')[1]; if (y <= -36 + dy) over.push(at + c); }
+    if (r === 3) tops[cls] = over.sort().join(';');
+    const crest = L.n(team, -46 + dy, -40 + dy), feather = L.n('#f0ead8', -46 + dy, -40 + dy), metalUp = L.n(M.m, -46 + dy, -41 + dy) + L.n(M.l, -46 + dy, -41 + dy), brim = L.n(M.m, -35 + dy, -35 + dy) + L.n(M.l, -35 + dy, -35 + dy) + L.n(M.d, -35 + dy, -35 + dy);
+    if (cls === 'murmillo') assert(crest >= 12 && !feather && !metalUp, 'a murmillo has not his fin and horsehair (' + crest + ' dots of his side over his helmet)');
+    else if (cls === 'thraex') assert(crest >= 8 && metalUp >= 6 && !feather, 'a thraex has not his plume and his griffin (' + crest + ' dots of his side, ' + metalUp + ' of the helmet\'s own)');
+    else if (cls === 'hoplomachus') assert(feather >= 6 && crest >= 3 && crest <= 6 && !metalUp, 'a hoplomachus has not his feathers, tipped with his side\'s colour (' + feather + ' dots of feather, ' + crest + ' of his side)');
+    else assert(!crest && !feather && L.n(M.t, -40 + dy, -40 + dy) + L.n(M.l, -40 + dy, -40 + dy) === 2 && L.top === -40 + dy, 'a ' + cls + ' wears his helmet other than plain, with a knob on it');
+    assert(brim === (cls === 'murmillo' || cls === 'thraex' ? 12 : 10), 'the brim of a ' + cls + '\'s helmet is ' + brim + ' dots');
+    assert(L.n(M.t, -36 + dy, -36 + dy) === 8, 'a ' + cls + '\'s helmet has not the band of its trim round the brow');
+    // his face under it: his eye in the shade of the brim, and his nose, his cheek and his jaw bare
+    assert(L.dots.get('2,' + (-34 + dy)) === EYE && L.dots.get('4,' + (-33 + dy)) === SKIN && L.n(SKIN, -33 + dy, -31 + dy, 1, 4) >= 6, 'the face of a ' + cls + ' is not seen under his helmet');
+    assert(L.n(M.m, -34 + dy, -30 + dy, 1, 9) === 0 && L.n(M.d, -34 + dy, -30 + dy, 1, 9) === 0, 'the helmet of a ' + cls + ' is shut over his face');
+    // struck off, nothing of it is left on him, and he has his own hair
+    const B = look(g, { noHelm: true });
+    assert(B.n(M.m, -46 + dy, -29 + dy) === 0 && B.n(HAIR, -40 + dy, -30 + dy) >= 6 && B.n(team, -46 + dy, -38 + dy) === 0, 'a ' + cls + ' whose helmet is struck off still wears some of it, or has no hair');
+    assert((r >= 4) === (L.n(M.l, -39 + dy, -39 + dy) === 5), 'a ' + cls + '\'s helmet of ' + MATERIAL[r].toLowerCase() + (r >= 4 ? ' has no polished ridge' : ' has the ridge of a fine one'));
+  }
+  assert(new Set(['murmillo', 'thraex', 'hoplomachus', 'retiarius'].map(c => tops[c])).size === 4 && tops.retiarius === tops.dimachaerus, 'two schools wear the same helmet that should not, or the two plain ones differ');
+  // worn long, a lock of his hair comes out from under it behind (face 2: long and hanging; face 20: drawn up in a knot, and none)
+  assert(look(man('murmillo', { head: 3 }, 2)).n(HAIR, -32, -27, -6, -4) >= 3 && look(man('murmillo', { head: 3 }, 20)).n(HAIR, -46, -27, -6, -4) === 0 && look(man('murmillo', { head: 3 })).n(HAIR, -46, -27) === 0, 'long hair is not seen under a helmet, or short hair is, or hair drawn up in a knot');
+
+  // ---- what is laid on him has no line, and does not stick out of his shape; he is under his bar ----
+  // (his shape is the blocks with the line. A block without it is looked at a place at a time, three places to a dot,
+  // and each must be on his shape or within a place of it. The light at the point of a blow that has landed is no part of him.)
+  const GW = 300, GH = 240, grid = new Uint8Array(GW * GH), cell = v => Math.floor(v * 3 + 1e-6);
+  const poses = [[{}, 'at rest'], [{ engaged: 1 }, 'standing to a man'], [{ engaged: 1, hurt: 3, armWound: true, hamstrung: true, shieldDmg: 2 }, 'hurt'], [{ engaged: 1, noHelm: true }, 'bareheaded'], [{ windup: true, windP: 0.9, engaged: 1 }, 'gathering a blow'], [{ atkU: 0.1, engaged: 1 }, 'his blow landed'], [{ atkU: 0.5, swing: 1, engaged: 1 }, 'after a blow'],
+    [{ hit: 1, hitW: 1, engaged: 1 }, 'struck'], [{ guarding: true, guard: 1, engaged: 1 }, 'behind his guard'], [{ cheer: 0.2 }, 'cheering'], [{ yielded: true }, 'on his knee'], [{ falling: true, fallP: 0.2 }, 'going down'], [{ falling: true, fallP: 0.6 }, 'going down'], [{ down: true }, 'lying'], [{ down: true, settle: 0.6 }, 'only now down']];
+  for (let k = 0; k < 8; k++) poses.push([{ moving: true, engaged: k & 1, ph: k * Math.PI / 4, amp: 1.8 + k * 0.3 }, 'walking']);
+  let blocks = 0, most = 0;
+  for (const cls of SCHOOLS) for (const kit of [null, full(1), full(4), { head: 6, chest: 3, legs: 0, arms: 5, shoulders: 2, weapon: 4 }]) {
+    const g = man(cls, kit, kit && kit.head === 6 ? 2 : 12);
+    for (const fine of [1, 3]) for (const facing of [1, -1]) for (const [pose, what] of poses) {
+      const L = look(g, Object.assign({ fine, facing }, pose), true), who = cls + ', ' + what + (kit ? '' : ', with nothing of his own') + (facing < 0 ? ', turned about' : '') + ', set at ' + fine + ' to a dot'; seen++;
+      grid.fill(0);
+      assert(L.x0 > -49 && L.x1 < 49 && L.top > -64, who + ': he is painted off the sheet he is looked at on, from ' + L.x0 + ' to ' + L.x1 + ' and up to ' + L.top);
+      for (const [x, y, w, h, c, ink] of L.R) if (ink) for (let yy = cell(y + 65) - 1; yy <= cell(y + h + 65 - 1e-4) + 1; yy++) for (let xx = cell(x + 50) - 1; xx <= cell(x + w + 50 - 1e-4) + 1; xx++) grid[yy * GW + xx] = 1;
+      for (const [x, y, w, h, c, ink] of L.R) {
+        if (ink || c === 'rgba(255,255,255,.8)') continue;
+        for (let yy = cell(y + 65); yy <= cell(y + h + 65 - 1e-4); yy++) for (let xx = cell(x + 50); xx <= cell(x + w + 50 - 1e-4); xx++) if (!grid[yy * GW + xx]) assert(false, who + ': something laid on him with no line sticks out of his shape at ' + [x, y, w, h] + ', in ' + c);
+      }
+      assert(L.lined >= 15 && L.lined <= 0.6 * L.R.length, who + ': ' + L.lined + ' of his ' + L.R.length + ' blocks have the line (it is for his shape alone)');
+      blocks += L.R.length; most = Math.max(most, L.R.length);
+      assert(L.R.length <= 300, who + ': he is ' + L.R.length + ' blocks');
+    }
+  }
+  // (the bar over a man is set by how tall he is said to be: nothing of him is higher as he stands, breathes and looks about)
+  const tall = createBattle([man('murmillo')], [man('thraex')], {}).fighters[0].tall;
+  for (const cls of SCHOOLS) {
+    const g = man(cls, full(5));
+    for (const fine of [1, 3]) for (let k = 0; k < 40; k++) for (const pose of [{}, { engaged: 1 }]) {
+      g.face = faceOf(k); const L = look(g, Object.assign({ fine, clock: k * 0.173 }, pose), true); seen++;
+      assert(L.top >= -tall - 1e-6, 'a ' + cls + ' stands ' + (-L.top) + ' high, and his bar is set for ' + tall);
+    }
+  }
+  assert(look(man('hoplomachus', full(5)), { clock: 0.3 }).top <= -tall + 2, 'the feathers of a hoplomachus do not come near his bar (the measure is not looked at)');
+
+  // ---- turned about he is his own mirror; lying he is the same man; struck he is white, and then flushed all over ----
+  for (const cls of SCHOOLS) {
+    const g = man(cls, { head: 4, chest: 3, legs: 1, arms: 0, shoulders: 6, weapon: 5 }), kit = g.gear;
+    for (const pose of [{}, { engaged: 1, atkU: 0.3 }, { down: true }]) {
+      const A = look(g, pose), Z = look(g, Object.assign({ facing: -1 }, pose)); seen += 2;
+      assert(A.dots.size === Z.dots.size && A.dots.size > 200, cls + ' turned about is ' + Z.dots.size + ' dots for ' + A.dots.size);
+      for (const [at, c] of A.dots) { const q = at.split(','); if (Z.dots.get((-q[0] - 1) + ',' + q[1]) !== c) assert(false, cls + ' turned about is not his own mirror at ' + at); }
+    }
+    const D = look(g, { down: true }), all = c => D.n(c, -99, 99);
+    assert(D.top >= -19 && D.x1 - D.x0 >= 34, cls + ' lying is ' + (-D.top) + ' high and ' + (D.x1 - D.x0) + ' long');
+    assert(all(ITEM_MAT[4].m) >= 16 && all(ITEM_MAT[3].m) >= 30 && all(ITEM_MAT[1].m) >= 5 && all(ITEM_MAT[5].l) >= 3 && (cls === 'retiarius' || all(ITEM_MAT[6].m) >= 3), cls + ' lying is not in the kit he stood in');
+    assert(look(g, { down: true, noHelm: true }).n(ITEM_MAT[4].m, -99, 99) === 0 && look(g, { down: true, noHelm: true }).n(HAIR, -99, 99) >= 6, cls + ' lying bareheaded has his helmet on, or no hair');
+    assert(D.dots.get('13,-6') !== EYE && D.dots.has('13,-6'), cls + ' lies with his eye open');      // (his head is laid 11 on and 28 down: his eye is at 2, -34 as he stands)
+    for (const pose of [{ engaged: 1 }, { down: true }, { yielded: true }]) {
+      const W = look(g, Object.assign({ flash: 0.2 }, pose)), F = look(g, Object.assign({ flash: 0.05 }, pose)), N = look(g, pose); seen += 2;
+      assert(W.R.every(b => b[4] === '#fff' || b[4] === 'rgba(255,255,255,.8)'), cls + ' struck is not white all over');
+      assert(F.R.length === N.R.length && F.R.every((b, i) => /^rgb\(\d+,\d+,\d+\)$/.test(b[4]) || N.R[i][4][0] !== '#'), cls + ' is not flushed all over when the white is gone: ' + F.R.filter(b => !/^rgb\(/.test(b[4])).map(b => b[4]).slice(0, 4));
+    }
+  }
+
+  // ---- a helmet struck off lies on the sand as the helmet he wore ----
+  // (helmRects paints it for whoever gives it a brush: on his head, and on the sand in show.js. Given a brush that
+  // writes dots down, it paints the dots he wears; and a heavy blow that takes it off leaves word of what it was.)
+  for (const cls of SCHOOLS) for (const r of [0, 3, 5]) {
+    const g = man(cls, { head: r }), L = look(g, { clock: 0.3 }), dy = L.dy, M = ITEM_MAT[r], p = sprPose({ g, clock: 0.3, facing: 1, team: 0 }), laid = new Map(), body = new Set(); seen++;
+    helmRects((x, y, w, h, c, on) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (Math.round(x) + i) + ',' + (y + j); laid.set(k, c); if (!on) body.add(k); } }, M, cls, TEAM_COL[0], TEAM_DARK[0], hexShade(TEAM_COL[0], 1.3), r >= 4, p.sway);
+    // (dot for dot, but for the back of a retiarius' helmet, which the tall plate of his shoulder stands before)
+    assert(laid.size >= 40 && [...laid.keys()].every(k => +k.split(',')[1] <= -30 && +k.split(',')[1] >= -45), 'a ' + cls + '\'s helmet by itself is ' + laid.size + ' dots, or is not between the crown of his head and his chin');
+    for (const [at] of L.dots) { const q = at.split(','); if (+q[1] <= -35 + dy && !laid.has(q[0] + ',' + (+q[1] - dy))) assert(false, 'a ' + cls + ' has something on his helmet that the helmet painted by itself has not, at ' + at); }
+    for (const [at, c] of laid) { const q = at.split(','), k = q[0] + ',' + (+q[1] + dy); if (cls === 'retiarius' && +q[0] <= -4) continue; assert(L.dots.get(k) === c && L.shape.has(k) === body.has(at), 'the helmet of a ' + cls + ' on his head is not the helmet painted by itself, at ' + at + ': ' + L.dots.get(k) + ' for ' + c); }
+  }
+  const dice = Math.random;
+  try {
+    for (const cls of SCHOOLS) {
+      const a = man('murmillo', full(3)), d = man(cls, { head: 4, chest: 2 }), B = createBattle([a], [d], { death: false }), fa = B.fighters[0], fd = B.fighters[1];
+      fd.hp = fd.maxHp = 9999; Math.random = () => 0.1;
+      resolveAttack(B, fa, fd, { crit: true, nodge: true, unblockable: true });
+      Math.random = dice;
+      assert(fd.noHelm === true && B.props.length === 1, 'a heavy blow to the head of a ' + cls + ', with the dice for it, leaves his helmet on');
+      const pr = B.props[0];
+      assert(pr.mat === ITEM_MAT[4] && pr.cls === cls && pr.team === 1 && pr.col === undefined && Number.isFinite(pr.x) && Number.isFinite(pr.y) && pr.t === B.clock, 'what lies on the sand after it is not said to be his helmet: ' + JSON.stringify(pr));
+    }
+  } finally { Math.random = dice; }
+  return seen + ' pictures of five schools; a man is ' + Math.round(blocks / (SCHOOLS.length * 4 * 4 * poses.length)) + ' blocks, and ' + most + ' at the most';
+}));
+
+// A man's row in the list of the school has room for a word after his three skills, and his state was written there
+// whole and cut through a letter. The row says it in a word; and the one tick box of the page is the page's own.
+test('a man\'s row says his state in a word, which says the rest when it is pointed at, and his own page says it whole; the line ends softly where it is too long, and a tick box is drawn by the page', () => {
+  const css = read('css/style.css');
+  assert(/\ninput\[type=checkbox\] \{[^}]*appearance: none;[^}]*\}/.test(css) && /\ninput\[type=checkbox\]:checked \{[^}]*url\("data:image\/svg\+xml/.test(css), 'a tick box is the browser\'s own, or has no tick of the page\'s');
+  assert(/\n\.lrow\.lud \.l2 \{[^}]*overflow: hidden;[^}]*mask-image: linear-gradient\(90deg, #000 calc\(100% - \d+px\), transparent\);[^}]*\}/.test(css), 'the line of a row is cut hard where it is too long');
+  return wholeGame()(function () {
+    for (const k in mem) delete mem[k];
+    slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+    const g = G.roster[0]; g.foughtDay = G.day; g.fatigue = 90; g.injury = 3; g.perkPending = 1;
+    const row = statusChips(g, true), page = statusChips(g), words = [['Fought', 'Fought this week'], ['Spent', 'Exhausted'], ['Hurt 3d', 'Injured 3d'], ['Perk', 'Perk to choose']];
+    for (const [short, long] of words) {
+      assert(row.includes('>' + short + '</span>') && !row.includes('>' + long + '</span>'), 'his row says "' + long + '" otherwise than as "' + short + '": ' + row);
+      assert(page.includes('>' + long + '</span>') && !page.includes('>' + short + '</span>'), 'his page does not say "' + long + '": ' + page);
+    }
+    const plates = s => s.match(/<span class="chip[^>]*>/g) || [];
+    assert(plates(row).length === words.length && plates(page).length === words.length, 'he has ' + plates(row).length + ' plates in his row and ' + plates(page).length + ' on his page, for ' + words.length + ' things to be known of him');
+    assert(plates(row).concat(plates(page)).every(p => / data-tip="[^"]{24,}"/.test(p)), 'a plate says nothing when it is pointed at: ' + plates(row).concat(plates(page)).filter(p => !/ data-tip="[^"]{24,}"/.test(p)));
+    assert(gladCard(g).includes(row) && !gladCard(g).includes('Fought this week'), 'the row of the list is not written with the short plates');
+    // (a man with nothing to be said of him has none)
+    const h = G.roster[1]; h.foughtDay = -1; h.fatigue = 0; h.injury = 0; h.perkPending = 0;
+    assert(statusChips(h, true) === statusChips(h) && plates(statusChips(h)).length <= 1, 'a rested man has plates in his row that his page has not');
+  });
+});
+
 // A place of the province is left by the foot of its picture: asked for (the button, Esc, or the strip along the bottom
 // of the picture), he walks straight down from wherever he stands until he is off it, and only then is the school on
 // the road again; and a place of the town is left the same way, whichever side its door is on.
@@ -1625,6 +2636,277 @@ test('the forge: the smith goes from the anvil to the tub to the fire and back, 
   } finally { can.fillRect = fill; yardPerson = person; sceneSign = sign; }
 }));
 
+// Whoever is no fighter and is seen whole in a picture: yardPerson and what it is made of (personKind, personHead,
+// personLay, in yard.js), and the one who sits on the ground and the one who lies there (in lands.js). Each is set
+// down as a fighter is (in _spr) before he is laid on the picture, so what he was made of is read back from there.
+test('the people of the town and the country: whoever is no fighter is set down as a fighter is, his shape with the dark line and what is laid on it with none, and nothing laid on him sticks out of him but what the picture is seen through (a veil, the string of a bow), whatever he has on, has in his hands or is doing, in any scene; he stands on his feet where he is said to stand and is his own mirror turned the other way; he is laid on the picture line first, is taken whole out of what is under him for a sign, and is lit only where he is and as he was drawn; who he is besides is read off his colours, and nobody who is somebody is read so; a statue is all of its stone and neither breathes nor blinks, as the living do; one of the school\'s own has the hair, the beard and the scar of his face, and is asked for by its number at a landmark; and whoever sits on the ground or lies there has the head he stands with', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+  newGame();
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180; const ctx = cv.getContext('2d');
+  const can = Object.getPrototypeOf(ctx), fill = can.fillRect, person = yardPerson, sites = landSites, clock = tally.now; let got = [];
+  can.fillRect = function (x, y, w, h) { if (typeof this.fillStyle === 'string' && w > 0 && h > 0) got.push([x, y, w, h, this.fillStyle]); return fill.call(this, x, y, w, h); };
+  try {
+    const X = 100, Y = 100, REST = 0, BREATH = 1621;      // (two moments: between two breaths of whoever stands at X, and in the middle of one)
+    const base = { tunic: '#8a4a3a', skin: '#d9a57c', hair: '#3a2a1c' }, kit = o => Object.assign({}, base, o);
+    const at = (x, y) => (y + 80) * 256 + x + 128;
+    // What was last set down, every block of it counted from where he stands: [x, y, w, h, colour, whether it is of his shape].
+    const down = () => { const S = _spr, L = []; for (let i = 0; i < S.n; i++) L.push([S.x[i] - X, S.y[i] - Y, S.w[i], S.h[i], S.c[i], S.ink[i] ? 1 : 0]); return L; };
+    const set = (o, d, t) => { tally.now = t || REST; got = []; yardPerson(ctx, X, Y, d || 1, o); return down(); };
+    const each = (r, fn) => { for (let y = r[1]; y < r[1] + r[3]; y++) for (let x = r[0]; x < r[0] + r[2]; x++) fn(x, y); };
+    const dots = (L, pick) => { const s = new Set(); for (const r of L) if (pick(r)) each(r, (x, y) => s.add(at(x, y))); return s; };
+    // (the line: the first thing laid on a shape that has a dot outside it, or nothing. Gauze and thread have no line and may hang off him: whatever lets the picture through.)
+    const sheer = c => { const p = colourOf(c); return !!p && p[3] < 1; };
+    const out = L => { const shape = dots(L, r => r[5]); let bad = ''; for (const r of L) if (!r[5] && !bad && !sheer(r[4])) each(r, (x, y) => { if (!shape.has(at(x, y))) bad = r.slice(0, 5).join(' '); }); return bad; };
+    const top = L => Math.min(...L.map(r => r[1])), foot = L => Math.max(...L.map(r => r[1] + r[3]));
+    const has = (L, x, y, w, h, c, ink) => L.some(r => r[0] === x && r[1] === y && r[2] === w && r[3] === h && (c === undefined || r[4] === c) && (ink === undefined || r[5] === ink));
+    const same = (a, b) => a.length === b.length && a.every((r, i) => r.every((v, j) => v === b[i][j]));
+    const say = o => JSON.stringify(o, (k, v) => (typeof v === 'function' ? 'what a scene has on him' : v));
+    // (as he is to stand on the picture: his line, a dot wider and a dot taller than each part of his shape, and over it himself)
+    const whole = L => { const m = new Map(); for (const r of L) if (r[5]) for (const q of [[r[0] - 1, r[1], r[2] + 2, r[3]], [r[0], r[1] - 1, r[2], r[3] + 2]]) each(q, (x, y) => m.set(at(x, y), SPRITE_INK)); for (const r of L) each(r, (x, y) => m.set(at(x, y), r[4])); return m; };
+    const light = { la: 0.5, lc: '255,240,200', ra: 0, rc: '0,0,0', ta: 0.3, tc: '255,250,230' };
+
+    // ---- everything that can be said of one of them ----
+    const ITEMS = ['staff', 'sword', 'ladle', 'scroll', 'broom', 'bucket', 'pot', 'basket', 'bag', 'sack', 'jar', 'hammer', 'lanista'];
+    const lots = [{}, { long: true }, { long: true, up: true, hem: '#7a2a8a' }, { apron: '#c9c2b2' }, { long: true, apron: '#e8e2d2' }, { hood: '#6a5a4a' }, { hood: '#6a5a4a', laurel: true, stripe: '#7a2a8a', item: 'lanista' }, { boots: '#a8452e' }, { stripe: '#7a2a8a', laurel: true, item: 'lanista' }, { cloak: '#6a5238' }, { bare: '#e8e2d2' },
+      { stone: '#d8d2c0' }, { stone: '#e8e2d2', long: true }, { stone: '#d8d2c0', item: 'sword' }, { stone: '#d8d2c0', hand: [6, -24] }, { bald: true }, { face: 'up' }, { face: 'up', long: true }, { staff: 1 }, { item: 'broom', sweep: true },
+      { moving: true, walk: 0 }, { moving: true, walk: 1.2 }, { moving: true, walk: -1.2 }, { moving: true, walk: 3.3 }, { moving: true, walk: 1.2, long: true }, { moving: true, walk: 1.2, boots: '#a8452e' }, { moving: true, walk: 3.3, item: 'sack' }, { kick: 0.2 }, { kick: 0.5 }, { kick: 0.9 },
+      { hand: [9, -20] }, { hand: [5, -40] }, { hand: [8, -18], held: { to: [16, -14], c: '#8d9094', tip: '#e8b545' } }, { sit: true }, { sit: true, cup: false }, { sit: true, apron: '#c9c2b2', hand: [9, -22] }, { sit: true, long: true }, { sit: true, hood: '#6a5a4a' },
+      { on: soldierKit({ shield: '#a8261c' }) }, { on: soldierKit({ steel: '#c1c7cc', across: '#a8261c' }) }, { on: soldierKit({ knob: '#c23b2e', slung: '#7a2a20' }) }, { on: strawHat }, { long: true, up: true, on: strawHat }, { on: (P, A, arm) => arm(4, -40) }, { moving: true, walk: 3.3, on: (P, A) => { P(6, -42, 1, 42, '#94703f'); A(-4, -11, 9, 1, '#3a6aba'); } }]
+      .concat(ITEMS.map(item => ({ item })), [0, 0.3, 0.45, 0.6, 0.8].map(swing => ({ item: 'hammer', swing })), [0, 0.45, 0.6].map(swing => ({ item: 'hammer', swing, tongs: 15, tap: true, hit: [10, -14] })), [0, 1, 2, 3, 5, 7, 9, 18, 27, 44, 96].map(seed => ({ seed })));
+    for (const lot of lots) { const who = say(lot), L = set(kit(lot), 1), laid = got.slice(), M = set(kit(lot), -1);
+      assert(L.length > 8, 'nothing much of him is painted: ' + who);
+      assert(!out(L), 'something laid on him sticks out of his shape (' + out(L) + '): ' + who);
+      assert(foot(L) === 0, 'he does not stand where he is said to stand, his lowest dot being ' + (foot(L) - 1) + ' from there: ' + who);
+      assert(same(M, L.map(r => [-r[0] - r[2], r[1], r[2], r[3], r[4], r[5]])), 'turned the other way he is not his own mirror: ' + who);
+      // laid on the picture: what is under him first (his shadow, the dust of a foot), then his line, then himself, and nothing of him anywhere else
+      const want = whole(L), i0 = laid.findIndex(f => f[4] === SPRITE_INK), seen = new Map(); let stray = 0;
+      assert(i0 >= 0 && laid.slice(0, i0).every(f => f[4].indexOf('rgba(') === 0), 'something of him is laid before his line: ' + who);
+      for (const f of laid.slice(i0)) each(f, (x, y) => { const k = at(x - X, y - Y); if (!want.has(k)) stray++; seen.set(k, f[4]); });
+      assert(!stray && seen.size === want.size, 'he is laid on the picture otherwise than he was set down: ' + who);
+      if (!lot.stone) { let off = 0; for (const [k, c] of want) if (seen.get(k) !== c) off++; assert(!off, off + ' dots of him are not the colour he was set down in, or have no line where his shape ends: ' + who); }
+      // taken out of what is under him, for a sign: all of him and his line, and nothing else
+      set(Object.assign(kit(lot), { cut: true }), 1); const gone = new Set(); for (const f of got) each(f, (x, y) => gone.add(at(x - X, y - Y)));
+      assert(got.length && got.every(f => f[4] === '#000') && gone.size === want.size && [...want.keys()].every(k => gone.has(k)), 'cut out for a sign he is not taken out whole, with his line: ' + who);
+      // the light on him: only on his shape; and laid on afterwards by itself, the same light, though he has breathed out since
+      const o1 = Object.assign(kit(lot), { light }), L1 = set(o1, 1, BREATH), shape = dots(L1, r => r[5]), lit = got.slice(got.findIndex(f => f[4] === SPRITE_INK) + 2 * L1.filter(r => r[5]).length + L1.length); let dark = 0;
+      for (const f of lit) each(f, (x, y) => { if (!shape.has(at(x - X, y - Y))) dark++; });
+      assert(lit.length > 2 && !dark && lit.every(f => /^rgba\((255,240,200|255,250,230|14,8,22),/.test(f[4])), 'the light on him is not on his shape: ' + who);
+      tally.now = REST; got = []; yardPerson(ctx, X, Y, 1, Object.assign(o1, { lightOnly: true }));
+      assert(same(got, lit), 'the light laid on him afterwards is not the light he had as he was drawn: ' + who);
+    }
+    assert(top(set(kit({}))) === -37 && top(set(kit({}), 1, BREATH)) === -38 && top(set(kit({ sit: true }))) === -31 && top(set(kit({ sit: true }), 1, BREATH)) === -31, 'one who stands is not as tall as he was, or does not breathe; or one who sits does not sit as low, or his head goes up and down');
+    assert(top(set(kit({ item: 'jar' }))) === -46 && has(set(kit({ item: 'staff' })), 5, -38, 1, 38) && has(set(kit({ on: soldierKit({ shield: '#a8261c' }) })), 3, -27, 4, 15, '#a8261c', 1), 'a jar is not on his head, a staff not in his hand or a shield not on his arm');
+    // what a scene has on him: whatever of it begins at his hem or over it rises with his body as he breathes and what is under that stays on the ground; and the arm the scene is handed is his own, out to where it is told
+    { const mark = (P, A) => { P(-9, -20, 2, 2, '#123456'); A(-9, -20, 1, 1, '#654321'); P(-9, -5, 2, 2, '#123457'); }, L = set(kit({ on: mark }), 1, BREATH), up = set(kit({ on: (P, A, arm) => arm(4, -40) }));
+      assert(has(L, -9, -21, 2, 2, '#123456', 1) && has(L, -9, -21, 1, 1, '#654321', 0) && has(L, -9, -5, 2, 2, '#123457', 1), 'what a scene has on him over his hem does not rise with him as he breathes, or what is under it does');
+      const reach = (M, hx, hy) => { const n = Math.max(Math.abs(hx - 2), Math.abs(hy + 26), 1); for (let i = 0; i <= n; i++) if (!has(M, Math.round(2 + (hx - 2) * i / n), Math.round(-26 + (hy + 26) * i / n), 2, 2)) return false; return true; };      // (an arm: straight from his shoulder to his hand)
+      assert(reach(up, 4, -40) && has(up, 4, -40, 2, 2, base.skin, 1) && has(up, 2, -26, 2, 2, base.tunic, 1), 'the arm a scene is handed is not his own, from his shoulder out to where it is told');
+      assert(reach(set(kit({ hand: [9, -20] })), 9, -20) && reach(set(kit({})), 2, -17) && !reach(set(kit({})), 9, -20), 'his arm does not go from his shoulder to where his hand is said to be, or does not hang when nothing is said'); }
+    // a hammer comes down with its face on the work where that is said to be, and the tongs in his other hand reach as far as they are said to
+    { const L = set(kit({ item: 'hammer', swing: 0.6, hit: [10, -14], tongs: 15, tap: true })), up = set(kit({ item: 'hammer', swing: 0.1, hit: [10, -14] }));
+      assert(has(L, 9, -18, 3, 4, '#8d9094', 1) && has(L, 5, -14, 10, 1, '#3a3532', 1) && !has(up, 9, -18, 3, 4) && top(up) < -40, 'a hammer does not come down on the work where that is said to be, is not lifted over his head between blows, or the tongs do not reach'); }
+
+    // ---- who he is besides ----
+    const HAIRS = ['#2a1c14', '#6a4a2a', '#8a8478', '#c9a05a']; let women = 0, beards = 0, balds = 0, cloaks = 0, folk = 0;
+    for (const tunic of TOWN_TUNICS) for (const skin of TOWN_SKINS) for (const hair of HAIRS) { const o = { tunic, skin, hair }, k = personKind(o), h = k.hsh, who = tunic + ' ' + skin + ' ' + hair; folk++;
+      assert(h === (tunic.charCodeAt(1) * 7 + tunic.charCodeAt(3) * 13 + tunic.charCodeAt(5) * 29 + hair.charCodeAt(2) * 5 + skin.charCodeAt(4) * 3) % 420 && k.plain, 'who somebody is, is not read off his colours as it was: ' + who);
+      const L = set(Object.assign({}, o)), woman = h % 4 === 0, gown = has(L, -4, -12, 9, 10, tunic, 1), beard = has(L, 0, -29, 3, 1, hair, 1), bald = !L.some(r => r[4] === hair && r[1] <= -35), cloak = has(L, -5, -27, 3, 14, shade(tunic, 0.58), 1);
+      assert(gown === woman && k.woman === woman && beard === (!woman && h % 5 === 1) && bald === (!woman && h % 7 === 2) && cloak === (h % 6 === 3), 'somebody is not who his colours say (a woman in her gown ' + gown + ', a beard ' + beard + ', a bald head ' + bald + ', a cloak ' + cloak + '): ' + who);
+      women += gown; beards += beard; balds += bald; cloaks += cloak;
+      for (const more of [{ item: 'staff' }, { apron: '#c9c2b2' }, { staff: 1 }, { seed: 4 }, { sit: true }]) { const K = personKind(Object.assign({}, o, more)), L2 = set(Object.assign({}, o, more));
+        assert(!K.plain && !K.woman && !has(L2, -4, -12, 9, 10, tunic, 1) && !has(L2, -5, -27, 3, 14), 'somebody who is somebody (' + say(more) + ') is read off his colours all the same: ' + who); }
+      assert(personKind(Object.assign({ long: true, item: 'basket' }, o)).woman && has(set(Object.assign({ long: true, item: 'basket' }, o)), -4, -12, 9, 10, tunic, 1), 'a woman with a basket has no gown: ' + who); }
+    assert(women > 20 && beards > 10 && balds > 5 && cloaks > 10, 'too few of them are anybody: of ' + folk + ', ' + women + ' women, ' + beards + ' beards, ' + balds + ' bald heads and ' + cloaks + ' cloaks');
+    { const k = personKind({}); assert(k.skin === '#d9a57c' && k.hair === '#3a2a1c' && k.tc === '#8a4a3a' && personKind({ bare: '#e8e2d2', skin: '#b8865c' }).tc === '#b8865c' && personKind({ stone: '#d8d2c0', tunic: '#8a4a3a' }).tc === '#d8d2c0', 'one of whom nothing is said has not the colours he had, or a bare man or a statue is read off a tunic'); }
+
+    // ---- a statue, and the living ----
+    { const stone = '#d8d2c0', o = () => ({ stone, hair: '#c9c2ae', item: 'sword' }), shades = new Set(); for (let k = 30; k <= 65; k++) shades.add(shade(stone, k / 50));
+      const L0 = set(o(), 1, REST); let moved = 0, breaths = 0, blinks = 0, times = 0;
+      for (let t = 0; t < 6000; t += 20) if (!same(set(o(), 1, t), L0)) moved++;
+      assert(!moved, 'a statue breathes or blinks: it is other than it was at ' + moved + ' moments');
+      set(o(), 1, REST); const mine = got.slice(got.findIndex(f => f[4] === SPRITE_INK)), tones = new Set(mine.map(f => f[4]));
+      assert(mine.every(f => f[4] === SPRITE_INK || shades.has(f[4])) && tones.size > 4, 'a statue is not all of its stone, or is all of one tone of it: ' + [...tones].join(' '));
+      for (let t = 0; t < 6000; t += 20) { const L = set(kit({}), 1, t); times++; if (top(L) === -38) breaths++; if (!L.some(r => r[4] === '#1c1310')) blinks++; }
+      assert(breaths > 2 && breaths < times / 2 && blinks > 2 && blinks < times / 5, 'one who is alive does not breathe (' + breaths + ' of ' + times + ' moments) or does not blink (' + blinks + ')'); }
+
+    // ---- one of the school's own ----
+    { const skin = '#c9966c', hair = '#2a1c14', stub = mixHex(skin, hair, 0.42), scar = shade(skin, 0.62), ways = new Set();
+      for (let seed = 0; seed < 97; seed++) { const L = set({ tunic: '#8a3a2e', skin, hair, seed }), shaved = seed % 3 === 1, long = seed % 3 === 2, fall = Math.floor(seed / 9) % 3, who = 'the man whose face is ' + seed;
+        assert(has(L, 0, -29, 3, 1, hair, 1) === (seed % 5 < 2), who + ' has a beard and should have none, or has none');
+        assert(!L.some(r => r[4] === hair && r[1] <= -34) === shaved && L.some(r => r[4] === stub) === shaved, who + ' is shaved close and should not be, or is not');
+        assert(has(L, 0, -32, 1, 1, scar, 0) === (seed % 7 === 0) && has(L, -2, -38, 2, 1, hair, 1) === (!shaved && seed % 7 === 3), who + ' has a scar or curls that are not his, or wants his own');
+        assert((has(L, -4, -35, 2, 6, hair, 1) ? 0 : has(L, -5, -34, 2, 5, hair, 1) ? 1 : has(L, -5, -37, 2, 2, hair, 1) ? 2 : -1) === (long ? fall : -1), who + ' does not wear his hair long as his face has it');
+        assert(!has(L, -4, -12, 9, 10) && !has(L, -5, -27, 3, 14) && !out(L), who + ' is in a gown or a cloak');
+        ways.add((seed % 5 < 2) + ' ' + seed % 3 + ' ' + (long ? fall : 0) + ' ' + (seed % 7 === 0) + ' ' + (seed % 7 === 3)); }
+      assert(ways.size > 20, 'the men of the school are too much alike: ' + ways.size + ' ways of them');
+      // at a landmark they are asked for by the numbers of their faces
+      const mill = Object.keys(LAND_SCENES).find(n => LAND_SCENES[n].key === 'land_mill'), seeds = [], men = G.roster.filter(g => !g.away);
+      yardPerson = function (c, x, y, d, o) { if (o.tunic === '#8a3a2e' && !o.cut && !o.lightOnly) seeds.push(o.seed); return person.apply(this, arguments); };
+      landSites = () => []; wildMap(); yardForce = { weather: 'clear', u: 0.4 }; tally.now = clock; prov.scene = { name: mill, t0: performance.now() - 5000, told: null, look: '', hover: null };
+      for (let i = 0; i < 6; i++) landStep(0.05); drawPlace(cv, 100, 'land_mill'); yardPerson = person; prov.scene = null;
+      assert(men.length > 0 && seeds.length > 0 && seeds.length <= men.length && seeds.slice().sort((a, b) => a - b).join() === men.slice(0, seeds.length).map(faceSeed).sort((a, b) => a - b).join(), 'the men of the school at a landmark are not asked for by the numbers of their faces: ' + seeds.join() + ' for ' + men.map(faceSeed).join()); }
+
+    // ---- whoever sits on the ground, and whoever lies there ----
+    { const head = o => { const H = []; personHead((x, y, w, h, c) => H.push([x, y, w, h, c, 1]), (x, y, w, h, c) => H.push([x, y, w, h, c, 0]), o, personKind(o)); return H; }, R = () => {}; tally.now = REST;
+      for (const o of [kit({}), kit({ long: true }), kit({ seed: 0 }), kit({ seed: 44 }), kit({ seed: 27 }), kit({ staff: 1, hair: '#8a8478' }), { tunic: '#4a6a8a', skin: '#b8865c', hair: '#6a4a2a' }]) for (const d of [1, -1]) { const H = head(o), who = say(o) + (d < 0 ? ', turned' : ''), flip = r => (d > 0 ? r : [-r[0] - r[2], r[1], r[2], r[3], r[4], r[5]]);
+        landSitter(R, X, Y, d, o); const S = down();
+        assert(H.length > 8 && H.every(r => has(S, ...flip([r[0] - 1, r[1] + 9, r[2], r[3], r[4], r[5]]))), 'one who sits on the ground has not the head he stands with: ' + who);
+        assert(!out(S) && foot(S) === 0, 'one who sits on the ground has something sticking out of him (' + out(S) + '), or is not on the ground: ' + who);
+        landSitter(R, X, Y, d, Object.assign({ turn: true }, o)); const T = down();
+        assert(H.every(r => has(T, ...flip([-r[0] - r[2] - 1, r[1] + 9, r[2], r[3], r[4], r[5]]))) && !out(T), 'one who sits looking behind him has not his own head turned: ' + who);
+        landLier(R, X, Y, d, o); const Z = down();
+        assert(H.every(r => has(Z, ...flip([r[1] + 19, -5 - r[0] - r[2], r[3], r[2], r[4], r[5]]))), 'one who lies on the ground has not the head he stands with, laid on its back: ' + who);
+        assert(!out(Z) && foot(Z) === 0 && top(Z) >= -12, 'one who lies on the ground has something sticking out of him (' + out(Z) + '), is not on the ground or does not lie flat: ' + who); } }
+
+    // ---- and in every scene there is, nobody has anything on him that sticks out of him ----
+    let seen = 0, dressed = 0, paints = 0, here = ''; const bad = new Set(), kinds = new Set();
+    yardPerson = function (c, x, y, d, o) { const r = person.apply(this, arguments); if (!o.lightOnly) { seen++; if (o.on) dressed++; const S = _spr, L = []; for (let i = 0; i < S.n; i++) L.push([S.x[i], S.y[i], S.w[i], S.h[i], S.c[i], S.ink[i] ? 1 : 0]); const b = out(L); if (b) bad.add(here + ', at ' + x + ',' + y + ': ' + b); } return r; };
+    const paint = (what, fn) => { here = what; paints++; kinds.add(what.split(',')[0]); try { fn(); } catch (e) { throw new Error(what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); } };
+    tally.now = clock;
+    landSites = sites; everyScene(cv, paint);      // (every scene there is: the helpers of the tests paint them)
+    assert(!bad.size, 'in a scene somebody has something on him that sticks out of his shape: ' + [...bad].slice(0, 12).join('; ') + (bad.size > 12 ? '; and ' + (bad.size - 12) + ' more' : ''));
+    assert(kinds.size > 70 && paints > 500 && seen > 1800 && dressed > 300, 'too few were looked at: ' + seen + ' people in ' + paints + ' pictures of ' + kinds.size + ' scenes, ' + dressed + ' of them with something of the scene\'s on');
+    return lots.length + ' ways of one of them, ' + folk + ' read off their colours, 97 faces of the school, and ' + seen + ' people in ' + paints + ' pictures of ' + kinds.size + ' scenes, ' + dressed + ' with something of the scene\'s on';
+  } finally { can.fillRect = fill; yardPerson = person; landSites = sites; tally.now = clock; yardForce = null; prov.scene = null; cine = null; }
+}));
+
+test('the animals of the scenes: whatever goes on four legs and is seen whole in a picture is painted on the sheet of the beasts on the sand and handed on a row at a time, by one painter that a scene asks through its own brush; each kind, however it stands, walks, feeds or lies, whatever is put on it and whoever rides it, is whole within its sheet, has its shape in the dark line and nothing laid on it sticking out of it (the claws of the four that fight have no line), stands on the ground where it is said to stand and is its own mirror turned the other way; it is laid on the picture line first, is taken whole out of what is under it for a sign, and is lit only where it is and as it was drawn; it is drawn to a man\'s measure, and the four that fight are the figures they are on the sand; it strides in a stride that comes round, puts its muzzle to the grass or to a trough, lets its head down, and a dog lies with its head up or asleep with its eye shut; a pack is on a mule\'s back and whoever rides a horse has his own head on his shoulders; a coat that is asked for is the coat it has, and one of the four that fight keeps its eye and its teeth in another; and in every scene there is, every kind is met somewhere and none has anything on it that sticks out of it', () => {
+  // (nothing else paints one, and no scene goes past its brush to the painter: E.animal gives an animal its depth, its light and the ground under it)
+  const [pl, ld, rm, it, vl] = ['js/places.js', 'js/lands.js', 'js/rooms.js', 'js/intro.js', 'js/village.js'].map(read), all = read('js/yard.js') + pl + ld + rm + it + vl, calls = s => s.split('yardAnimal(').length - 1;
+  assert(!/function (landMule|landDog|landSheep|landBeast|yardCat)\b/.test(all) && !all.includes('E.mule('), 'an animal of the scenes has a painter of its own again');
+  assert(calls(ld) === 0 && calls(rm) === 0 && calls(it) === 0 && calls(pl) === 2 && pl.includes('animal: (kind, x, y, d, o) => {') && pl.includes('behind(z, () => yardAnimal(ctx, kind, x, y, d, o), true); seen(x, y, d, o, kind, z); },'), 'a scene asks the painter for an animal past the brush of the scenes (E.animal), which gives it its depth, its light and its ground');
+  return pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+    newGame();
+    const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180; const ctx = cv.getContext('2d');
+    const can = Object.getPrototypeOf(ctx), fill = can.fillRect, animal = yardAnimal, clock = tally.now; let got = [];
+    can.fillRect = function (x, y, w, h) { if (typeof this.fillStyle === 'string' && w > 0 && h > 0) got.push([x, y, w, h, this.fillStyle]); return fill.call(this, x, y, w, h); };
+    try {
+      const X = 300, Y = 100, TAME = Object.keys(ANIMALS), FOUR = Object.keys(BEAST_ART), KINDS = TAME.concat(FOUR), form = kind => BEAST_ART[kind] || ANIMALS[kind];
+      const at = (x, y) => (y + 200) * 1024 + x + 200;
+      // What was last set down, every block of it counted from x0, y0: [x, y, w, h, colour, whether it is of its shape]. And the dots of its sheet that are no part of its body (claws), counted from the same place.
+      const down = (x0, y0) => { const S = _spr, L = []; for (let i = 0; i < S.n; i++) L.push([S.x[i] - x0, S.y[i] - y0, S.w[i], S.h[i], S.c[i], S.ink[i] ? 1 : 0]); return L; };
+      const claws = (d, x0, y0) => { const s = new Set(); for (let r = 0; r < BEAST_H; r++) for (let c = 0; c < BEAST_W; c++) if (_bst[r * BEAST_W + c] >= BT_BARE) s.add(at(x0 + (d < 0 ? BEAST_OX - c - 1 : c - BEAST_OX), y0 + r - BEAST_GY)); return s; };
+      // (how near the edge of its sheet it comes: what went over the edge would be lost)
+      const room = () => { let m = 99; for (let r = 0; r < BEAST_H; r++) for (let c = 0; c < BEAST_W; c++) if (_bst[r * BEAST_W + c]) m = Math.min(m, c, BEAST_W - 1 - c, r); return m; };
+      const each = (r, fn) => { for (let y = r[1]; y < r[1] + r[3]; y++) for (let x = r[0]; x < r[0] + r[2]; x++) fn(x, y); };
+      const dots = (L, pick) => { const s = new Set(); for (const r of L) if (pick(r)) each(r, (x, y) => s.add(at(x, y))); return s; };
+      // (the line: the first thing laid on its shape that has a dot outside it and is no claw, or nothing)
+      const out = (L, free) => { const shape = dots(L, r => r[5]); let bad = ''; for (const r of L) if (!r[5] && !bad) each(r, (x, y) => { if (!shape.has(at(x, y)) && !free.has(at(x, y))) bad = r.slice(0, 5).join(' '); }); return bad; };
+      const top = L => Math.min(...L.map(r => r[1])), foot = L => Math.max(...L.map(r => r[1] + r[3]));
+      const has = (L, x, y, w, h, c, ink) => L.some(r => r[0] === x && r[1] === y && r[2] === w && r[3] === h && (c === undefined || r[4] === c) && (ink === undefined || r[5] === ink));
+      const same = (a, b) => a.length === b.length && a.every((r, i) => r.every((v, j) => v === b[i][j]));
+      const key = L => L.map(r => r.join()).join(';');
+      const say = (kind, o) => 'a ' + kind + ' ' + JSON.stringify(o, (k, v) => (typeof v === 'function' ? 'what a scene puts on it' : v));
+      // (as it is to stand on the picture: its line, a dot wider and a dot taller than each part of its shape, and over it itself)
+      const whole = L => { const m = new Map(); for (const r of L) if (r[5]) for (const q of [[r[0] - 1, r[1], r[2] + 2, r[3]], [r[0], r[1] - 1, r[2], r[3] + 2]]) each(q, (x, y) => m.set(at(x, y), SPRITE_INK)); for (const r of L) each(r, (x, y) => m.set(at(x, y), r[4])); return m; };
+      const light = { la: 0.5, lc: '255,240,200', ra: 0, rc: '0,0,0', ta: 0.3, tc: '255,250,230' };
+      // (T 0 and nothing said of which it is: a moment at which it neither nods, blinks, flicks an ear nor moves its tail)
+      const set = (kind, o, d) => { got = []; yardAnimal(ctx, kind, X, Y, d || 1, Object.assign({ T: 0 }, o)); return down(X, Y); };
+      tally.now = 0;
+
+      // ---- every kind, in every way it can be asked for ----
+      const rider = { staff: 1, tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14' };
+      const ways = kind => { const K = ANIMALS[kind], L = [{}, { seed: 3 }, { T: 7.3, seed: 2 }, { low: 6 }, { c: '#3a322c' }, { c: '#f0ece0', seed: 7 }];
+        if (!K) { L.push({ big: true }, { big: true, c: '#2a2622', seed: 7 }); if (kind === 'bear') L.push({ up: true }); }
+        if (!K || !K.sit) for (let i = 0; i < 8; i++) L.push({ moving: true, walk: i * Math.PI / 4 + 0.1, wag: i % 2 === 1 });
+        if (K && K.sit) L.push({ lie: true }, { eyes: '#c8f060' });
+        if (K && !K.sit) L.push({ graze: true }, { graze: true, over: 5 }, { wag: true });
+        if (K && K.lies) L.push({ lie: true }, { lie: true, up: true }, { lie: true, up: true, wag: true, T: 3.1 });
+        if (K && K.loads) { for (const load of Object.keys(K.loads)) L.push({ load }); L.push({ load: 'cloth', cloth: '#7a3a8e' }, { rider }, { rider, load: 'cloth', moving: true, walk: 2.5 }, { load: 'pack', graze: true }, { on: (P, A, back) => { P(-2, back - 4, 5, 4, '#123456'); A(-1, back + 1, 3, 2, '#654321'); } }); }
+        return L; };
+      let looked = 0;
+      for (const kind of KINDS) for (const o of ways(kind)) { const who = say(kind, o), L = set(kind, o, 1), laid = got.slice(), free = claws(1, 0, 0), gap = room(), M = set(kind, o, -1); looked++;
+        assert(dots(L, r => r[5]).size >= (kind === 'cat' ? 25 : 60) && L.every(r => Number.isInteger(r[0]) && Number.isInteger(r[1]) && r[2] >= 1 && r[3] >= 1), 'there is hardly anything of it, or a piece of it is not whole dots: ' + who);
+        assert(L.every(r => r[4] && r[4] !== '#000000'), 'a dot of it is in a tone that has no colour: ' + who);
+        assert(gap >= 1, 'it reaches the edge of its sheet, and what went over it is lost: ' + who);
+        assert(!out(L, free), 'something laid on it sticks out of its shape (' + out(L, free) + '): ' + who);
+        assert(!ANIMALS[kind] || !free.size, 'one of the scenes\' own has dots that are no part of its body, as only the claws of those that fight are: ' + who);
+        assert(foot(L) === 0, 'it does not stand where it is said to stand, its lowest dot being ' + (foot(L) - 1) + ' from there: ' + who);
+        assert(same(M, L.map(r => [-r[0] - r[2], r[1], r[2], r[3], r[4], r[5]])), 'turned the other way it is not its own mirror: ' + who);
+        // laid on the picture: what is dark under it first, then its line, then itself, and nothing of it anywhere else
+        const want = whole(L), i0 = laid.findIndex(f => f[4] === SPRITE_INK), seen = new Map(); let stray = 0, off = 0;
+        assert(i0 >= 1 && laid.slice(0, i0).every(f => f[4].indexOf('rgba(0,0,0,') === 0), 'nothing dark is under it, or something of it is laid before its line: ' + who);
+        for (const f of laid.slice(i0)) each(f, (x, y) => { const k = at(x - X, y - Y); if (!want.has(k)) stray++; seen.set(k, f[4]); });
+        for (const [k, c] of want) if (seen.get(k) !== c) off++;
+        assert(!stray && seen.size === want.size && !off, 'it is laid on the picture otherwise than it was set down (' + stray + ' dots that are not of it, ' + off + ' of another colour or with no line where its shape ends): ' + who);
+        // taken out of what is under it, for a sign: all of it and its line, and nothing else
+        set(kind, Object.assign({}, o, { cut: true }), 1); const gone = new Set(); for (const f of got) each(f, (x, y) => gone.add(at(x - X, y - Y)));
+        assert(got.length && got.every(f => f[4] === '#000') && gone.size === want.size && [...want.keys()].every(k => gone.has(k)), 'cut out for a sign it is not taken out whole, with its line: ' + who);
+        // the light on it: only on its shape; and laid on afterwards by itself, the same light
+        const o1 = Object.assign({ T: 0 }, o, { light }); got = []; yardAnimal(ctx, kind, X, Y, 1, o1);
+        const L1 = down(X, Y), shape = dots(L1, r => r[5]), lit = got.slice(got.findIndex(f => f[4] === SPRITE_INK) + 2 * L1.filter(r => r[5]).length + L1.length); let dark = 0;
+        for (const f of lit) each(f, (x, y) => { if (!shape.has(at(x - X, y - Y))) dark++; });
+        assert(same(L1, L) && lit.length > 0 && !dark && lit.every(f => /^rgba\((255,240,200|255,250,230|14,8,22),/.test(f[4])), 'the light on it is not on its shape, or it is another animal for being lit: ' + who);
+        got = []; yardAnimal(ctx, kind, X, Y, 1, Object.assign(o1, { lightOnly: true }));
+        assert(same(got, lit), 'the light laid on it afterwards is not the light it had as it was drawn: ' + who);
+      }
+      // a sign that is painted over one takes it out of itself, as it does a man: whoever keeps the bodies of a picture is told of it, with its kind
+      { sceneBodies = []; yardAnimal(ctx, 'mule', X, Y, -1, { T: 0, load: 'pack' }); yardAnimal(ctx, 'mule', X, Y, 1, { T: 0, cut: true }); yardAnimal(ctx, 'mule', X, Y, 1, { T: 0, light, lightOnly: true }); const told = sceneBodies; sceneBodies = null;
+        assert(told.length === 1 && told[0][0] === X && told[0][1] === Y && told[0][2] === -1 && told[0][3].load === 'pack' && told[0][4] === 'mule', 'the picture is not told of an animal that stands in it, or is told of it again as it is cut out or lit');
+        const want = whole(set('mule', { load: 'pack' }, -1)), c2 = document.createElement('canvas').getContext('2d'), gone = new Set(); got = []; signsEnd(ctx, c2, told);
+        for (const f of got) each(f, (x, y) => gone.add(at(x - X, y - Y)));
+        assert(got.length && got.every(f => f[4] === '#000') && gone.size === want.size && [...want.keys()].every(k => gone.has(k)), 'a sign painted over an animal does not take the animal out of itself, load and all'); }
+
+      // ---- to a man's measure ----
+      yardPerson(ctx, X, Y, 1, { tunic: '#8a4a3a', skin: '#d9a57c', hair: '#3a2a1c' }); const man = -top(down(X, Y));
+      const tall = (kind, o) => -top(set(kind, o || {})), back = kind => form(kind).lh + form(kind).bh;
+      assert(man === 37, 'a man is not as tall as he was: ' + man);
+      assert(back('mule') > man * 0.6 && back('mule') < man * 0.78 && Math.abs(tall('mule') - man) <= 3, 'a mule\'s back does not come to a man\'s chest, or its ears are not as high as his head: its back ' + back('mule') + ', its ears ' + tall('mule') + ', the man ' + man);
+      assert(back('horse') > back('mule') && form('horse').bw > form('mule').bw && tall('horse') > tall('mule') && tall('horse') <= man + 8, 'a horse is no bigger than a mule, or is a giant beside a man: ' + tall('horse'));
+      for (const kind of ['sheep', 'hound']) assert(back(kind) > man * 0.3 && back(kind) < man * 0.45, 'the back of a ' + kind + ' does not come to a man\'s thigh: ' + back(kind));
+      for (const kind of ['dog', 'fox', 'goat', 'pig']) assert(back(kind) < back('hound') && back(kind) > man * 0.2, 'a ' + kind + ' is as big as a great dog, or no bigger than a cat: ' + back(kind));
+      assert(tall('cat') <= man * 0.27 && tall('cat') < tall('dog') && tall('dog') < tall('hound') && tall('hound') < tall('mule'), 'a cat sits higher than a man\'s shin, or the dogs are out of their order: ' + [tall('cat'), tall('dog'), tall('hound'), tall('mule')]);
+      // and the four that fight are the figures they are on the sand, dot for dot
+      for (const kind of FOUR) { const a = BEAST_ART[kind], mine = set(kind, { seed: 5 });
+        _spr.n = 0; beastRects({ x: X + (a.back || 0), y: Y, facing: 1, g: { cls: kind, id: 5, boss: false }, clock: 0, walk: 0, atkAnim: 0, flash: 0, moving: false });
+        assert(same(down(X, Y).filter(r => !/^rgba\(/.test(r[4])), mine), 'a ' + kind + ' in a scene is not the ' + kind + ' of the sand'); }
+
+      // ---- what it does ----
+      const eyed = () => _bst.includes(BT.eye);
+      for (const kind of KINDS) { if (kind === 'cat') continue;
+        const S = key(set(kind, {})), strides = []; for (let i = 0; i < 8; i++) strides.push(key(set(kind, { moving: true, walk: i * Math.PI / 4 + 0.1 })));
+        assert(new Set(strides).size >= 6 && !strides.includes(S), 'the stride of a ' + kind + ' is ' + new Set(strides).size + ' pictures of 8, or one of them is how it stands');
+        assert(key(set(kind, { moving: true, walk: 0.1 + 2 * Math.PI })) === strides[0] && key(set(kind, { moving: true, walk: 0.1 + 2.25 * Math.PI })) === strides[1], 'the stride of a ' + kind + ' does not come round to where it began');
+        assert(tall(kind, { low: 6 }) <= tall(kind) && key(set(kind, { low: 6 })) !== S, 'a ' + kind + ' does not let its head down'); }
+      for (const kind of TAME) { const K = ANIMALS[kind], half = K.bw >> 1, muzzle = L => Math.max(...L.filter(r => r[0] + r[2] > half + 2).map(r => r[1] + r[3]));      // (muzzle: the lowest of it that is before its chest)
+        if (K.down) { const up = set(kind, {}), fed = set(kind, { graze: true }), trough = set(kind, { graze: true, over: 5 });
+          assert(muzzle(up) < -6 && muzzle(fed) >= -1 && muzzle(trough) === muzzle(fed) - 5 && top(fed) > top(up), 'a ' + kind + ' does not put its muzzle to the grass, or to a trough that high: ' + [muzzle(up), muzzle(fed), muzzle(trough)]); }
+        if (K.lies) { const lying = set(kind, { lie: true, up: true }), open = eyed(), asleep = set(kind, { lie: true }), shut = !eyed();
+          assert(-top(lying) < tall(kind) && -top(asleep) < -top(lying) && open && shut && key(set(kind, { lie: true, up: true, wag: true, T: 0.1 })) !== key(set(kind, { lie: true, up: true, T: 0.1 })), 'a ' + kind + ' does not lie lower than it stands, or lower still asleep with its eye shut, or cannot wag its tail lying'); }
+        if (K.sit) { const sat = set(kind, {}), night = set(kind, { eyes: '#c8f060' }), curled = set(kind, { lie: true });
+          assert(-top(curled) < -top(sat) && has(night, 1, -7, 1, 1, '#c8f060', 0) && !sat.some(r => r[4] === '#c8f060') && !set(kind, { lie: true, eyes: '#c8f060' }).some(r => r[4] === '#c8f060'), 'a cat curled up is as high as one that sits, or its eyes do not shine when they are asked to (or shine through its lids)'); }
+        if (K.loads) { const b = -back(kind), packed = set(kind, { load: 'pack' }), cloth = set(kind, { load: 'cloth', cloth: '#7a3a8e' }), ridden = set(kind, { rider });
+          assert(has(packed, -9, b - 6, 17, 8, '#c9b48a', 1) && has(packed, -6, b - 9, 11, 3, '#8a6a3a', 1) && has(cloth, -7, b + 1, 13, 5, '#7a3a8e', 0) && has(set(kind, { load: 'cloth' }), -7, b + 1, 13, 5, '#a8452e', 0), 'a pack is not on the back of a ' + kind + ', or its cloth is not of the colour that is asked for');
+          assert(has(set(kind, { load: 'panniers' }), -6, b + 2, 10, 8, '#8a6a3a', 0) && has(set(kind, { load: 'harness' }), 8, b + 1, 2, 9, '#4a3420', 0), 'a ' + kind + ' has no basket at its side, or no collar');
+          const H = []; personHead((x, y, w, h, c) => H.push([x, y, w, h, c, 1]), (x, y, w, h, c) => H.push([x, y, w, h, c, 0]), rider, personKind(rider));
+          assert(H.length > 8 && H.every(r => has(ridden, r[0], r[1] + b + 14, r[2], r[3], r[4], r[5])) && has(ridden, -4, b - 13, 8, 13, rider.tunic, 1) && -top(ridden) >= back(kind) + 20, 'whoever rides a ' + kind + ' does not sit on its back with his own head on his shoulders');
+          // (two moments of its stride, at the second of which its back is a dot higher: where its back is, over the middle of it, and where its pack)
+          const w1 = { moving: true, walk: 0.1 + Math.PI / 4 }, w2 = { moving: true, walk: 0.1 + Math.PI / 2 }, backAt = L => top(L.filter(r => r[5] && r[3] === 1 && r[0] <= 0 && r[0] + r[2] > 0)), packAt = L => L.find(r => r[4] === '#c9b48a' && r[2] === 17)[1];
+          assert(backAt(set(kind, w1)) - backAt(set(kind, w2)) === 1 && packAt(set(kind, Object.assign({ load: 'pack' }, w1))) - packAt(set(kind, Object.assign({ load: 'pack' }, w2))) === 1, 'the back of a ' + kind + ' does not rise and fall as it walks, or its pack does not go with it'); } }
+      // a coat that is asked for; and one of the four that fight in a coat that is not its kind's
+      { const lum = L => { let s = 0, n = 0; for (const r of L) if (r[5]) { const p = colourOf(r[4]); s += (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) * r[2] * r[3]; n += r[2] * r[3]; } return s / n; };
+        for (const kind of KINDS) { const own = lum(set(kind, {})), pale = lum(set(kind, { c: '#f0ece0' })), dark = lum(set(kind, { c: '#2a2622' }));
+          assert(pale > 150 && dark < 90 && pale >= own - 3 && dark <= own + 3, 'a ' + kind + ' is not pale in a pale coat or dark in a dark one (and its own between the two): ' + [Math.round(dark), Math.round(own), Math.round(pale)]);
+          if (ANIMALS[kind]) assert(key(set(kind, { c: ANIMALS[kind].col })) === key(set(kind, {})), 'a ' + kind + ' of which no colour is said is not in the colour of its kind'); }
+        for (const kind of FOUR) { const was = beastPal(kind).join(), P = beastCoated(kind, '#e8e4dc'), Q = beastPal(kind);
+          assert(Q.join() === was && P !== Q && [BT.ink, BT.eye, BT.white, BT.bone, BT.maw, BT.tongue, BT.nose].every(t => P[t] === Q[t]) && P[4] !== Q[4] && beastCoated(kind, '#e8e4dc') === P, 'a ' + kind + ' in another coat has other eyes and teeth, or its kind has lost its own coat by it');
+          assert(key(set(kind, { big: true, seed: 5 })) !== key(set(kind, { seed: 5 })), 'the great ' + kind + ' is not to be told from another'); }
+        assert(tall('bear', { up: true }) >= tall('bear') + 5, 'a bear does not rise on its hind legs: it is ' + tall('bear', { up: true }) + ' high for ' + tall('bear')); }
+
+      // ---- and in every scene there is ----
+      let seen = 0, paints = 0, here = ''; const bad = new Set(), scenes = new Set(), met = {}, home = {};
+      yardAnimal = function (c, kind, x, y, d, o) { const r = animal.apply(this, arguments); if (!(o && (o.lightOnly || o.cut))) { seen++; met[kind] = (met[kind] || 0) + 1; (home[kind] = home[kind] || new Set()).add(here.split(',')[0]);
+        const b = !Number.isInteger(x) || !Number.isInteger(y) ? 'it does not stand on whole dots' : room() < 1 ? 'it reaches the edge of its sheet' : out(down(0, 0), claws(d, x, y)); if (b) bad.add(here + ', a ' + kind + ' at ' + x + ',' + y + ': ' + b); } return r; };
+      const paint = (what, fn) => { here = what; paints++; scenes.add(what.split(',')[0]); try { fn(); } catch (e) { throw new Error(what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); } };
+      tally.now = clock; everyScene(cv, paint);
+      assert(!bad.size, 'in a scene an animal has something on it that sticks out of its shape: ' + [...bad].slice(0, 12).join('; ') + (bad.size > 12 ? '; and ' + (bad.size - 12) + ' more' : ''));
+      assert(KINDS.every(k => met[k]), 'a kind of animal there is stands in no scene: ' + KINDS.filter(k => !met[k]).join(', '));
+      assert(scenes.size > 70 && paints > 500 && seen > 900, 'too few were looked at: ' + seen + ' animals in ' + paints + ' pictures of ' + scenes.size + ' scenes');
+      return looked + ' ways of ' + KINDS.length + ' kinds, and ' + seen + ' animals in ' + paints + ' pictures of ' + scenes.size + ' scenes (' + KINDS.map(k => met[k] + ' ' + k + (home[k].size > 1 ? ' in ' + home[k].size : '')).join(', ') + ')';
+    } finally { can.fillRect = fill; yardAnimal = animal; sceneBodies = null; tally.now = clock; yardForce = null; prov.scene = null; cine = null; }
+  });
+});
+
+
 test('the bee garden is first seen on a fair evening, and watching the sun go down there with its keeper is worth 4 with the Guild',() => drawingGame()(function () {
   newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
   const hour = () => landHour(((sceneClock() / YARD_DAY) + 0.2) % 1), enter = () => { prov.scene = { name: BEEGARDEN.name, t0: 0, told: null, look: '', hover: null }; LAND_SCENES[BEEGARDEN.name].first(prov.scene); return prov.scene; };
@@ -1866,8 +3148,8 @@ test('the places of the province: every landmark has its picture, and it can be 
   for (const n of names) { assert(LANDMARKS.includes(n), n + ' has a picture but is not a landmark on the map'); const L = LAND_SCENES[n]; assert(PLACE_SCENES[L.key] && PLACE_SCENES[L.key].wild && typeof PLACE_SCENES[L.key].draw === 'function', n + ': nothing paints ' + L.key); assert(L.walk && Array.isArray(L.walk.start) && L.walk.blocks === undefined && L.walk.front === undefined, n + ' cannot be walked about, or still has what stands on its ground written down by hand'); assert(L.walk.key === L.key && L.walk.top < L.walk.foot, n + ': the back of its ground is not behind the front of it'); }
   assert(new Set(names.map(n => LAND_SCENES[n].key)).size === names.length, 'two places share a picture');
   // which story each place is part of, and every way that story can end
-  const taleOf = {}, endsOf = {};
-  for (const id in TALES) { const t = TALES[id], ends = new Set(); for (const st of t.steps) { if (st.mark && !taleOf[st.mark]) taleOf[st.mark] = id; for (const o of st.opts || []) for (const fn of [o.run, o.won, o.lost]) if (fn) for (const m of fn.toString().matchAll(/t\.end = (?:[^;']*\? )?'(\w+)'(?: : '(\w+)')?/g)) { ends.add(m[1]); if (m[2]) ends.add(m[2]); } } for (const k in (t.lore || {})) ends.add(k); endsOf[id] = [...ends]; assert(endsOf[id].length >= 2, 'the story ' + id + ' has fewer than two endings to show'); }
+  const { taleOf, endsOf } = taleEnds();
+  for (const id in TALES) assert(endsOf[id].length >= 2, 'the story ' + id + ' has fewer than two endings to show');
   assert(Object.keys(taleOf).filter(m => LAND_SCENES[m]).length >= 30, 'too few places know their story');
   // whoever is waiting at a place, put there for the purpose
   const realSites = landSites; let fake = null; landSites = n => (fake ? fake(n) : realSites(n));
@@ -3102,6 +4384,398 @@ test('the sand: a blow is gathered and then struck, and the rest of the fight ke
     assert(bear.lost === 0 && bear.came === 0, 'the blow of a beast follows nobody'); }
 }));
 
+// The arena of a fight (renderBackdrop in combat.js) is painted once for the fight, and three things are kept beside
+// it: what stands against the sky, what stands before the crowd, and where snow would lie. Each of the five arenas is
+// painted here by day and at dusk, and what was painted is looked at: all of it lies on the sheet it was painted on,
+// the box and the awning are on the sheet that is laid over the crowd and not in the picture under it, snow is laid
+// wherever the painters said it would lie, and a frame lays the sheets on in their order.
+test('the arena of a fight: each of the five is a picture of its own, by day and at dusk, with nothing painted off its sheet or with no size; the box, and the awning where there is one, are on the sheet that is laid over the crowd with every frame, between the backdrop and the editor; what stands against an open sky is kept on its strip; snow lies on every ledge the painters named, on the sheet of the thing it lies on, and over the sand; and the torches stand on piers of the wall, the gate between two of them and a banner in the middle of a bay', () => drawingGame()(function () {
+  newGame();
+  { let d = 1; while (seasonNo(d) !== 3) d++; G.day = d; }      // (in winter, when what falls is snow)
+  // every sheet made here keeps what is painted on it
+  const mk = document.createElement;
+  document.createElement = tag => { const el = mk(tag); if (tag === 'canvas') { const c = el.getContext('2d'); el.said = []; c.fillRect = function (x, y, w, h) { el.said.push([x, y, w, h, this.fillStyle]); }; c.clearRect = function (x, y, w, h) { el.said.push([x, y, w, h, null]); }; } return el; };
+  // and of a frame is kept where each banner was hung, and how many sheets had been laid on it when the last of the
+  // crowd was painted as he moves, and when the editor was
+  const hang = showBanner, hung = []; showBanner = function (ctx, x) { hung.push(x); return hang.apply(this, arguments); };
+  const seat = drawSpectator, give = showEditor; let main = null, laid = [], crowdAt = -1, editorAt = -1;
+  drawSpectator = function (c) { if (c === main) crowdAt = laid.length; return seat.apply(this, arguments); };
+  showEditor = function () { editorAt = laid.length; return give.apply(this, arguments); };
+  const man = cls => makeGladiator(30, { cls }), own = new Set(), same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  // (whether everything said to a sheet lies on it: begun at numbers, of some size, and on the sheet or, as the far
+  // end of a plank that runs off the picture is, within a plank's length of it)
+  const onSheet = (cv, what) => { for (const q of cv.said) { const [x, y, w, h] = q; assert([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0 && x < cv.width + 24 && x + w > -24 && y < cv.height + 24 && y + h > -24, what + ': painted off its sheet, or with no size: ' + q.join(' ')); } };
+  try {
+    for (let tier = 0; tier <= 4; tier++) for (const light of ['day', 'dusk']) {
+      const B = createBattle([man('murmillo')], [man('thraex')], { tier, light, mercy: [0, 0], names: ['Your ludus', 'Another house'] }), th = B.theme, what = ['the pits', 'the provincial arena', 'the city\'s amphitheatre', 'the great arena', 'the Emperor\'s arena'][tier] + (light === 'dusk' ? ', at dusk' : '');
+      const bg = renderBackdrop(B), fore = B._fore, led = B._ledges;
+      assert(bg.width === 428 && bg.height === 240 && bg.said.length > 3000, what + ': the picture is not painted (' + bg.said.length + ' blocks)');
+      onSheet(bg, what);
+      // what stands before the crowd
+      assert(fore && fore.width === 428 && fore.height === 68 && fore !== bg, what + ': nothing is kept to lay over the crowd');
+      onSheet(fore, what + ', before the crowd');
+      assert(fore.said.every(q => q[1] >= 0 && q[1] + q[3] <= 68), what + ': a part of what stands before the crowd is below the foot of its sheet, and is lost');
+      const box = th.box ? [170, 258] : [187, 241];
+      assert(fore.said.filter(q => q[0] >= box[0] - 8 && q[0] + q[2] <= box[1] + 8 && q[1] >= 14).length > 40, what + ': the box is not on that sheet');
+      assert(!!th.awning === fore.said.some(q => q[1] < 8 && q[0] < 20) && !!th.awning === fore.said.some(q => q[1] < 8 && q[0] > 400), what + ': an awning is over the whole of the stands where there is one, and nowhere else');
+      if (th.awning) assert(th.cloth && th.cloth.length === 2 && th.cloth[0] !== th.cloth[1] && th.cloth.every(c => fore.said.some(q => q[4] === shade(c, 1.12))), what + ': the awning is not of its two colours');
+      // what stands against the sky, where the sky is open
+      assert(th.awning ? !B._rim : B._rim && B._rim.width === 428 && B._rim.height === 10 && B._rim.said.length > 30 && B._rim.said.every(q => q[1] < 10), what + ': what stands against the sky is not kept on a strip of its own');
+      if (!th.awning) onSheet(B._rim, what + ', against the sky');
+      if (light === 'day') own.add(JSON.stringify([bg.said.filter(q => q[1] < 86), fore.said]));
+      // snow: on every ledge that was named, on the sheet of the thing it lies on, in the order it was named
+      assert(led.length >= 10 && led.every(q => q.length === 6 && q.slice(0, 4).every(Number.isFinite) && q[2] > 0 && q[3] > 0 && (q[4] === 0 || q[4] === 1) && (q[5] === null || typeof q[5] === 'string')), what + ': a place for snow is not said as the snow reads it');
+      assert(led.every(q => (q[4] ? q[1] + q[3] <= 68 : q[1] + q[3] <= 240) && q[0] < 428 && q[0] + q[2] > 0), what + ': snow is to lie off the sheet');
+      assert(led.some(q => q[4] === 1) && led.some(q => q[4] === 0 && q[1] >= 60), what + ': snow lies on the box and on the wall');
+      const snow = renderArenaSnow(B), snowF = B._snowF;
+      assert(snow.width === 428 && snow.height === 240 && snowF && snowF.width === 428 && snowF.height === 68, what + ': the snow has not its two sheets');
+      onSheet(snow, what + ', the snow'); onSheet(snowF, what + ', the snow before the crowd');
+      for (const before of [0, 1]) {
+        const want = led.filter(q => q[4] === before).map(q => [q[0], q[1], q[2], q[3], q[5]]), said = (before ? snowF : snow).said;
+        let i = 0; for (const q of said) if (i < want.length && same(q, want[i])) i++;
+        assert(i === want.length, what + ': snow is not laid where it was said to lie (' + (before ? 'before' : 'behind') + ' the crowd: ' + i + ' of ' + want.length + ', the next ' + (want[i] || []).join(' ') + ')');
+      }
+      assert(snow.said.filter(q => q[1] >= 86).length > 5000 && !snowF.said.some(q => q[1] + q[3] > 68), what + ': the snow does not lie over the sand');
+      // and a frame: the backdrop, and over the crowd the sheet of what stands before it; with snow lying, the snow of each after it
+      for (const white of [false, true]) {
+        yardForce = white ? { weather: 'rain', u: 0.4 } : { weather: 'clear', u: 0.4 };
+        const cv = mk('canvas'); cv.width = 1280; cv.height = 720; const ctx = main = cv.getContext('2d'); laid = []; crowdAt = editorAt = -1;
+        ctx.drawImage = function (img) { laid.push(img); };
+        const F = createBattle([man('murmillo')], [man('thraex')], { tier, light, mercy: [0, 0], names: ['Your ludus', 'Another house'] });
+        hung.length = 0; stepBattle(F, 1 / 30); F.exc = 1; drawBattle(ctx, F);      // (the whole place roaring, so that some of the crowd are on the move)
+        const at = img => laid.indexOf(img);
+        assert(hung.length === (th.banners ? 6 : 2) && new Set(hung).size === hung.length && hung.every(x => ARENA_PIERS.includes(x - 24) && x - 24 !== 184), what + ': a banner does not hang in the middle of a bay of the wall, or hangs in the gate (' + hung + ')');
+        assert(F._bg && at(F._bg) >= 0 && F._fore && at(F._fore) > at(F._bg) && laid.filter(i => i === F._fore).length === 1, what + ': what stands before the crowd is not laid over the backdrop, once');
+        // (whoever of the crowd moves is laid on from the sheet of what he is at, and a man with a tray is painted as he stands: there are none
+        // of those where rain has kept all but sixty at home, as it may in the pits)
+        const sheets = new Set(Object.values((F.show || {}).poses || {})), moved = laid.reduce((m, img, i) => (sheets.has(img) ? i : m), -1), trays = ((F.show || {}).sellers || []).length;
+        assert(moved >= 0 && moved < at(F._fore) && (trays ? crowdAt >= 0 : crowdAt < 0) && crowdAt <= at(F._fore), what + ': the box is laid on before the last of the crowd is painted, who is then over its roof (the last who moves ' + moved + ' and the last with a tray ' + crowdAt + ' for ' + at(F._fore) + ', with ' + F.crowd.length + ' in the seats and ' + trays + ' with trays)');
+        assert(editorAt > at(F._fore) && (!white || editorAt > at(F._snowF)), what + ': the editor is painted before his box is, and is behind it');
+        assert(white ? F.lying > 0.9 && at(F._snow) > at(F._bg) && at(F._snow) < at(F._fore) && at(F._snowF) === at(F._fore) + 1 : !F._snow && at(F._snowF) < 0, what + (white ? ': snow lying, it is not laid on the picture and then on what stands before the crowd' : ': snow is laid on with none lying'));
+        assert(ctx.globalAlpha === 1, what + ': whatever is painted next would be seen through');
+      }
+    }
+    assert(own.size === 5, 'two arenas are the one picture: only ' + own.size + ' of 5 are their own');
+  } finally { document.createElement = mk; showBanner = hang; drawSpectator = seat; showEditor = give; yardForce = null; }
+  // the wall round the sand: its piers, and what is hung by them
+  assert(ARENA_TORCHES.every(x => ARENA_PIERS.includes(x - 2)), 'a torch stands where there is no pier');
+  assert(ARENA_PIERS.includes(184) && ARENA_PIERS.includes(238) && !ARENA_PIERS.some(x => x > 184 && x < 238), 'a pier stands in the gate');
+}));
+
+// The people who watch a fight: the crowd in the seats (createBattle seats it and drawSpectator paints one of it), the
+// men with trays on the stairs, and the editor in his box with those about him (showEditor). Every arena is filled
+// here several times over and everybody in it looked at: where he sits and as what, each way he can be painted, and
+// what a frame does with those who are not sitting still; and the editor is put through everything he does.
+test('the people who watch a fight: every one of the crowd has a place of his own in the seats, off the stairs and out of the box, which no other comes into and which he does not come out of as he sits, nor out of his cell however he moves; the best seats are the nearest the sand, with no toga in the pits and the senators\' row at the wall at Rome; every tone of him is a colour, in one of the two lights of an awning where there is one; the stands with nobody in them are kept before anybody is seated, and whoever moves is taken out of his seat by them and laid on from the sheet of what he is at, all of the one before any of the other and all of it before the box; snow lies in nobody\'s place; a cloak for the weather is a cloak; a man with a tray is on every stair he should be; and the editor is drawn with the dark line round him whatever he is doing, in every arena, with nothing of no size or colour or off his box, looks where the fighting is, has nobody about him in the pits, a guard, a slave and a fan in an arena, and two guards, the eagle and a lady at Rome, who looks away when a man is killed', () => drawingGame()(function () {
+  newGame();
+  // every sheet made here keeps what is painted on it, where on the sheet it comes to lie (a sheet of the crowd moves
+  // its brush to the cell of each of them in turn: cells is how many times, and the sixth of a block which of them)
+  const mk = document.createElement;
+  document.createElement = tag => {
+    const el = mk(tag);
+    if (tag === 'canvas') { const c = el.getContext('2d'); let ox = 0, oy = 0; el.said = []; el.cells = 0; c.setTransform = function (a, b, s, d, e, f) { ox = e; oy = f; el.cells++; }; c.fillRect = function (x, y, w, h) { el.said.push([x + ox, y + oy, w, h, this.fillStyle, el.cells]); }; c.clearRect = function (x, y, w, h) { el.said.push([x + ox, y + oy, w, h, null, el.cells]); }; }
+    return el;
+  };
+  // (a brush that keeps what it is given to paint, and what is laid on with it)
+  const brush = () => { const said = [], laid = []; return { said, laid, fillStyle: '', globalAlpha: 1, globalCompositeOperation: 'source-over', fillRect(x, y, w, h) { said.push([x, y, w, h, this.fillStyle]); }, drawImage(...a) { laid.push(a); } }; };
+  const seat = drawSpectator; let onPicture = null, seen = [], first = null;
+  drawSpectator = function (c, p, up) { if (first) { first(); first = null; } if (c === onPicture) seen.push([p, up]); return seat.apply(this, arguments); };
+  const man = cls => makeGladiator(30, { cls }), fight = tier => createBattle([man('murmillo')], [man('thraex')], { tier, mercy: [0, 0], names: ['Your ludus', 'Another house'] });
+  const NAMES = ['the pits', 'the provincial arena', 'the city\'s amphitheatre', 'the great arena', 'the Emperor\'s arena'], hex = /^#[0-9a-f]{6}$/;
+  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const within = (said, x0, y0, x1, y1) => said.every(q => q[0] >= x0 && q[1] >= y0 && q[0] + q[2] <= x1 && q[1] + q[3] <= y1);
+  // (a block of one of the crowd: on the dots, of some size, and of a colour written out)
+  const sound = (said, what) => { for (const q of said) assert(q.slice(0, 4).every(Number.isInteger) && q[2] > 0 && q[3] > 0 && hex.test(q[4]), what + ': a block off the dots, of no size or of no colour: ' + q.join(' ')); };
+  // (a block of the editor's box: the same, in whatever way its colour is written)
+  const sure = (said, what) => { for (const q of said) assert(q.slice(0, 4).every(Number.isFinite) && q[2] > 0 && q[3] > 0 && typeof q[4] === 'string' && q[4] && !/undefined|NaN/.test(q[4]), what + ': a block of no size or of no colour: ' + q.join(' ')); };
+  try {
+    const togas = NAMES.map(() => [[0, 0], [0, 0]]);      // of each arena: the togas among the heads of its top row, and of its row at the wall
+    for (let tier = 0; tier <= 4; tier++) for (let round = 0; round < 4; round++) {
+      const B = fight(tier), th = B.theme, what = NAMES[tier];
+      assert(B.crowd.length > (tier ? 120 : 50), what + ': the seats are empty (' + B.crowd.length + ')');
+      // ---- a place for each, and who sits in it ----
+      const rows = [[], [], [], [], []];
+      for (const p of B.crowd) {
+        assert(Number.isInteger(p.x) && rows[p.row] && p.y === 22 + p.row * 9, what + ': one of the crowd sits on no row of the seats');
+        rows[p.row].push(p.x);
+        assert(!ARENA_AISLES.some(a => p.x + 3 > a && p.x - 1 < a + 8), what + ': one of the crowd sits on the stairs (' + p.x + ')');
+        assert(th.box ? !(p.x > 165 && p.x < 257) : !(p.x > 185 && p.x < 239 && p.y > 31), what + ': one of the crowd sits in the box (' + p.x + ', ' + p.y + ')');
+        assert(['toga', 'tunic', 'cloak', 'stola'].includes(p.garb) && (p.garb === 'stola') === (p.woman && !p.small) && (!p.stripe || p.garb === 'toga'), what + ': one of the crowd is dressed as nobody is (' + p.garb + ')');
+        if (!tier) assert(p.garb !== 'toga', 'the pits: a toga at the village pit');
+        if (tier === 4 && p.row === 4) assert(p.small || (p.garb === 'toga' && p.stripe), 'the Emperor\'s arena: the row at the wall is not the senators\' (' + p.garb + ')');
+        if (p.row === 0 || p.row === 4) { const n = togas[tier][p.row ? 1 : 0]; n[1]++; if (p.garb === 'toga') n[0]++; }
+        // every tone of him, in the light of where he sits
+        for (const k of ['col', 'colL', 'colD', 'dk', 'trim', 'trimD', 'skin', 'skinD', 'eye', 'hair', 'hairL']) assert(hex.test(p[k]), what + ': one of the crowd has no ' + k + ' (' + p[k] + ')');
+        const L = crowdLight(th, p.x + 1, p.y - 4);
+        assert(th.awning ? th.cloth.includes(L.tint) && L.t > 0 : !L.tint, what + ': the light on one of the crowd is not the awning\'s where there is one, or is coloured where there is none');
+        // as he sits: within his place
+        const c0 = brush(); drawSpectator(c0, p, 0);
+        assert(c0.said.length >= 8, what + ': one of the crowd is not painted in his seat'); sound(c0.said, what + ', one of the crowd in his seat');
+        assert(within(c0.said, p.x - 1, p.y - 9, p.x + 4, p.y), what + ': one of the crowd comes out of his place as he sits (' + p.garb + (p.small ? ', a child' : '') + ')');
+        const top = Math.min(...c0.said.map(q => q[1]));
+        // and every way he moves: within his cell, and higher than he sat if he has got up
+        for (const key in CROWD_POSE) {
+          const [up, act, a, cl] = CROWD_POSE[key], c = brush();
+          drawSpectator(c, p, up, act || (p.arms ? 'arms' : cl ? 'cloth' : ''), a, cl === 1 ? '#ffffff' : cl === 2 ? B.col[0] : null);
+          sound(c.said, what + ', one of the crowd (' + key + ')');
+          assert(within(c.said, p.x - 3, p.y - 15, p.x + 8, p.y), what + ': one of the crowd comes out of his cell (' + key + ', ' + p.garb + ')');
+          assert(up ? Math.min(...c.said.map(q => q[1])) < top : within(c.said, p.x - 1, p.y - 9, p.x + 4, p.y), what + ': one of the crowd ' + (up ? 'has not got up' : 'comes out of his place with his head in his hands') + ' (' + key + ')');
+          assert(JSON.stringify(c.said) !== JSON.stringify(c0.said), what + ': one of the crowd is as he sits (' + key + ')');
+        }
+      }
+      rows.forEach(r => { r.sort((a, b) => a - b); assert(r.length > 4 && r.every((x, i) => !i || x - r[i - 1] >= 5), what + ': two of the crowd have the one place, or a row of the seats is empty'); });
+      if (th.awning) assert(new Set(B.crowd.map(p => crowdLight(th, p.x + 1, p.y - 4).tint)).size === 2, what + ': the whole crowd sits in the one light of the awning');
+      else assert(crowdLight(th, 100, 18).k < crowdLight(th, 100, 54).k && crowdLight(th, 100, 54).k <= 1, what + ': the top rows are not the dimmer');
+      // ---- the stands with nobody in them, kept before anybody is seated ----
+      let kept = null; first = () => { kept = !!B._bare; };
+      const bg = renderBackdrop(B), bare = B._bare;
+      assert(kept === true && bare && bare.width === 428 && bare.height === 66 && bare !== bg, what + ': the stands with nobody in them are not kept, or are kept with the crowd in them');
+      if (th.awning) {      // the light that comes through it lies on the stone too, in bands of its two colours
+        const lit = [[th.cloth[0], 0.5, 0.24], [th.cloth[1], 1, 0.06]].map(([c, k, a]) => { const q = colourOf(c); return 'rgba(' + Math.round(q[0] * k) + ',' + Math.round(q[1] * k) + ',' + Math.round(q[2] * k) + ',' + a + ')'; });
+        const wash = bg.said.filter(q => q[2] === 24 && q[3] === 1 && q[1] >= 14 && q[1] < 66 && lit.includes(q[4]));
+        assert(wash.length > 800 && lit.every(c => wash.some(q => q[4] === c)), what + ': the light of the awning does not lie on the stone of the seats in its two colours (' + wash.length + ')');
+      }
+      if (tier === 2) {      // those who stand in the arches of the rim: a head on its shoulders
+        const folk = B._rim.said.filter(q => q[1] === 8 && q[2] === 5 && q[3] === 2);
+        assert(folk.length > 8 && folk.every(q => B._rim.said.some(h => h[0] === q[0] + 1 && h[1] === 6 && h[2] === 3 && h[3] === 2) && B._rim.said.some(h => h[0] === q[0] + 1 && h[1] === 5 && h[2] === 3 && h[3] === 1)), what + ': nobody stands in the arches of the rim, or somebody has no head');
+      }
+      // ---- snow lies in nobody's place ----
+      const snow = renderArenaSnow(B);
+      assert(B.crowd.every(p => snow.said.some(q => q[4] === null && q[0] === p.x - 1 && q[1] === p.y - 9 && q[2] === 5 && q[3] === 9)), what + ': snow lies in the place of one of the crowd');
+      // ---- a frame ----
+      const cv = mk('canvas'); cv.width = 1280; cv.height = 720; const ctx = onPicture = cv.getContext('2d'), laid = []; ctx.drawImage = function (...a) { laid.push(a); };
+      const S = showInit(B); let T = 10;
+      const frame = () => { T += 0.05; laid.length = 0; seen = []; showBack(ctx, B, T); };
+      const lays = how => {
+        const moved = S.moved, out = laid.filter(a => a[0] === bare), sheets = Object.values(S.poses), on = laid.filter(a => sheets.includes(a[0])), fore = laid.findIndex(a => a[0] === B._fore);
+        assert(out.length === moved.length && moved.every((p, i) => same(out[i].slice(1), [p.x - 1, p.y - 9, 5, 9, p.x - 1, p.y - 9, 5, 9])), what + ', ' + how + ': whoever moves is not taken out of his seat, by his own place and once');
+        assert(on.length === moved.length && moved.every((p, i) => B.crowd[p.cell] === p && on[i][0] === S.poses[p.pose] && same(on[i].slice(1), [(p.cell % CROWD_CELL) * 11, Math.floor(p.cell / CROWD_CELL) * 15, 11, 15, p.x - 3, p.y - 15, 11, 15])), what + ', ' + how + ': whoever moves is not laid on from his cell of the sheet of what he is at');
+        assert(!moved.length || (laid.lastIndexOf(out[out.length - 1]) < laid.indexOf(on[0]) && laid.lastIndexOf(on[on.length - 1]) < fore), what + ', ' + how + ': somebody is taken out of his seat after another is painted, or is painted over the box');
+        assert(fore >= 0 && !seen.some(([p]) => B.crowd.includes(p)), what + ', ' + how + ': one of the crowd is painted afresh with the frame');
+      };
+      B.intro = 0; B.exc = 1; for (let i = 0; i < 30; i++) frame();
+      assert(S.moved.length > 10 && S.moved.length < B.crowd.length, what + ': with the place roaring nobody is out of his seat, or nobody is in it (' + S.moved.length + ' of ' + B.crowd.length + ')'); lays('roaring');
+      const sheet = key => {
+        const sh = S.poses[key];
+        const each = B.crowd.map(() => 0); for (const q of sh.said) each[q[5] - 1]++;
+        assert(CROWD_POSE[key] && sh.width === CROWD_CELL * 11 && sh.height === Math.ceil(B.crowd.length / CROWD_CELL) * 15 && sh.cells === B.crowd.length && each.every(n => n >= 6), what + ': the sheet of the crowd ' + key + ' has not a cell for each of them, or one of them is not painted in his');
+        assert(sh.said.every(q => { const i = q[5] - 1, x0 = (i % CROWD_CELL) * 11, y0 = Math.floor(i / CROWD_CELL) * 15; return q[0] >= x0 && q[1] >= y0 && q[0] + q[2] <= x0 + 11 && q[1] + q[3] <= y0 + 15; }), what + ': on the sheet of the crowd ' + key + ' one of them is painted out of his cell, and into another\'s');
+      };
+      Object.keys(S.poses).forEach(sheet);
+      // the men with trays: one to a stair, each one of the crowd on his feet, painted on the picture itself
+      assert(S.sellers.length >= 3 && S.sellers.every(v => ARENA_AISLES.includes(v.x - 3) && v.man && v.man.x === v.x && v.man.garb === 'tunic' && hex.test(v.man.col) && seen.some(([p, up]) => p === v.man && up === 3)) && new Set(S.sellers.map(v => v.x)).size === S.sellers.length, what + ': a man with a tray is not on a stair of his own, or is not painted');
+      // on their feet, their heads in their hands, and voting
+      for (const p of B.crowd) p.stand = 0.4; frame(); assert(S.moved.length === B.crowd.length && S.moved.every(p => p.pose === 'cheer0' || p.pose === 'cheer1'), what + ': brought to their feet, they are not all on them'); lays('on their feet');
+      for (const p of B.crowd) { p.stand = 0; p.slump = 0.4; } frame(); assert(S.moved.every(p => p.pose === 'slump') && S.moved.length > B.crowd.length * 0.9, what + ': their man in trouble, they have not their heads in their hands'); lays('heads in hands');
+      for (const p of B.crowd) p.slump = 0;
+      B.over = true; B.winner = 0; const f = B.fighters[1]; f.revealAt = 2; B.outro = 2.3; B.cardAt = 99;
+      for (const [fate, want] of [['spared', ['yes0', 'yes1']], ['dead', ['no']]]) { f.fate = fate; frame(); assert(S.moved.length === B.crowd.length && S.moved.every(p => want.includes(p.pose)), what + ': a man ' + fate + ', the crowd does not show it'); lays('a man ' + fate); }
+      assert(Object.keys(S.poses).length >= 5, what + ': the crowd has been at five things, and has not a sheet for each (' + Object.keys(S.poses) + ')'); Object.keys(S.poses).forEach(sheet);
+      onPicture = null;
+    }
+    for (let tier = 1; tier <= 4; tier++) assert(togas[tier][0][0] < togas[tier][0][1] * 0.05 && togas[tier][1][0] > togas[tier][1][1] * 0.3, NAMES[tier] + ': the togas are not at the wall (' + togas[tier].join(' | ') + ')');
+    // ---- a cloak for the weather ----
+    yardForce = { weather: 'rain', u: 0.4 };
+    {
+      const B = fight(2), n = B.crowd.length; showDress(B);
+      const cloaks = B.crowd.filter(p => p.garb === 'cloak' && SHOW_CLOAKS.includes(p.col0));
+      assert(B.crowdWx && B.crowdWx.rain && B.crowd.length < n && cloaks.length > B.crowd.length * 0.3 && cloaks.some(p => p.veil) && cloaks.some(p => !p.veil), 'in the rain fewer come, and many of those in a cloak, some with its hood up (' + cloaks.length + ' of ' + B.crowd.length + ' of ' + n + ')');
+      assert(cloaks.every(p => !p.long && hex.test(p.col) && p.col !== p.col0 && p.col === hexShade(p.col0, crowdLight(B.theme, p.x + 1, p.y - 4).k)) && B.crowd.every(p => !p.hat), 'a cloak is not in the light of its seat, or a straw hat is worn in the rain');
+      for (const p of cloaks) { const c = brush(); drawSpectator(c, p, 0); sound(c.said, 'one of the crowd in his cloak'); assert(within(c.said, p.x - 1, p.y - 9, p.x + 4, p.y) && c.said.filter(q => q[4] === p.skin || q[4] === p.skinD).length <= (p.veil ? 1 : 4), 'a cloak does not cover its man, or he comes out of his place in it'); }
+    }
+    yardForce = null;
+    // ---- the editor ----
+    assert(Object.keys(SHOW_FIG).length >= 9 && Object.values(SHOW_FIG).every(rows => rows.length >= 6 && rows.every(r => r.length === rows[0].length)), 'a drawing of the editor\'s box has rows of more than one length');
+    const HOW = ['start', 'quiet', 'left', 'right', 'keen', 'clap', 'sip', 'bored', 'ask', 'death', 'spared'];
+    const stage = (tier, how) => {
+      const B = fight(tier), c = brush(), S = showInit(B); let T = 10;
+      const frame = () => { T += 0.05; c.said.length = 0; c.laid.length = 0; showEditor(c, B, T); };
+      B.intro = 0; B.exc = 0.2; B.fighters.forEach(f => { f.x = 107; }); frame();
+      if (how === 'start') B.intro = 1;
+      else if (how === 'left' || how === 'right') B.fighters.forEach(f => { f.x = how === 'left' ? 40 : 170; });
+      else if (how === 'keen') B.exc = 0.6;
+      else if (how === 'clap') S.ed.clap = 1;
+      else if (how === 'sip') S.ed.nextSip = 0;
+      else if (how === 'bored') S.bored = 9;
+      else if (how !== 'quiet') { B.over = true; B.winner = 0; const f = B.fighters[1]; f.revealAt = 2; f.fate = how === 'spared' ? 'spared' : 'dead'; B.outro = how === 'ask' ? 1.55 : 2.3; B.cardAt = 99; }
+      frame();
+      return { S, said: c.said.slice(), laid: c.laid.slice() };
+    };
+    // (the dots of a head, where it is painted: of his own seated, and of the lady's; and the same turned over)
+    const dots = (r, x0, x1, y0, y1, turn) => r.said.filter(q => q[4] !== SPRITE_INK && q[1] >= y0 && q[1] < y1 && q[0] >= x0 && q[0] + q[2] <= x1).map(q => [turn == null ? q[0] : turn - q[0] - q[2], q[1], q[2], q[3], q[4]].join()).sort().join(';');
+    for (let tier = 0; tier <= 4; tier++) {
+      const what = NAMES[tier] + ', the editor', R = {}, skin = tier ? '#d9a57c' : '#c9956a';
+      for (const how of HOW) {
+        const r = R[how] = stage(tier, how), box = r.S.box;
+        assert(r.said.length > 60 && r.said.some(q => q[4] === SPRITE_INK), what + ' (' + how + '): he is not painted, or has no dark line round him'); sure(r.said, what + ' (' + how + ')');
+        assert(within(r.said, 170, 14, 260, 68), what + ' (' + how + '): something of him is painted out of his box');
+        assert(r.laid.length === 1 && r.laid[0][0] === box && r.laid[0][1] === 170 && r.laid[0][2] === 26 && box.width === 88 && box.height === 40, what + ' (' + how + '): those about him are not laid on, once, where the box is');
+        sure(box.said, what + ', those about him'); assert(within(box.said, 0, 0, 88, 40), what + ': one of those about him is painted off the sheet they are kept on');
+      }
+      assert(new Set(HOW.map(how => JSON.stringify(R[how].said))).size === HOW.length, what + ': two of the things he does are the one picture');
+      // who is about him: a guard to a spear, the slave by his tunic, the lady by her mantle and the eagle by its plate
+      const box = R.quiet.S.box.said, has = c => box.some(q => q[4] === c), spears = box.filter(q => q[2] === 1 && q[3] === 29).length, fan = R.quiet.said.some(q => q[4] === (tier === 4 ? '#4fa884' : '#f8f2e0'));
+      assert(spears === (tier === 4 ? 2 : tier ? 1 : 0) && has('#cfc8b6') === tier > 0 && fan === tier > 0 && has('#c8607a') === (tier === 4) && has('#8a2a20') === (tier === 4), what + ': not those who should be are about him (' + spears + ' guards)');
+      if (!tier) assert(within(box, 33, 15, 56, 40), 'the pits: something stands in the editor\'s booth beside his chair');
+      // where he looks
+      assert(dots(R.left, 209, 220, 44, 52) === dots(R.right, 209, 220, 44, 52, 429) && dots(R.left, 209, 220, 44, 52) !== dots(R.right, 209, 220, 44, 52) && dots(R.quiet, 209, 220, 44, 52) !== dots(R.left, 209, 220, 44, 52) && dots(R.quiet, 209, 220, 44, 52) !== dots(R.right, 209, 220, 44, 52) && dots(R.quiet, 209, 220, 44, 52).length > 40, what + ': he does not look where the fighting is');
+      const eyes = r => r.said.filter(q => q[4] === '#1c1310' && q[2] === 1 && q[3] === 1 && q[1] >= 44 && q[1] < 52 && q[0] >= 209 && q[0] < 220).map(q => q[0] + ',' + q[1]).sort().join(' ');
+      assert(eyes(R.right) === '216,47' && eyes(R.left) === '212,47' && eyes(R.quiet) === '212,48 216,48', what + ': his eye is not on the side he looks to, or he has not two as he looks out of the box (' + [eyes(R.left), eyes(R.quiet), eyes(R.right)].join(' | ') + ')');
+      // what his arms are at: the cloth up to start it and for mercy, his arm out as he judges, and the thumb turned for the sword
+      const cloth = r => r.said.some(q => q[4] === '#ffffff' && q[1] < 40 && q[0] < 211), arm = r => r.said.some(q => q[4] === skin && q[0] <= 199);
+      assert(cloth(R.start) && cloth(R.spared) && !cloth(R.quiet) && !cloth(R.death) && arm(R.ask) && arm(R.death) && !arm(R.quiet) && !arm(R.spared) && R.death.said.some(q => same(q.slice(0, 4), [197, 50, 1, 2]) && q[4] === skin) && !R.ask.said.some(q => same(q.slice(0, 4), [197, 50, 1, 2])), what + ': his arm does not say what he is at');
+      assert(['death', 'spared'].every(how => R[how].said.some(q => same(q.slice(0, 4), [205, 18, 17, 17]))) && !R.ask.said.some(q => q[1] < 30 && q[2] === 17), what + ': the verdict is not written over his head once it is given, or is written before');
+      if (tier === 4) assert(dots(R.quiet, 223, 233, 46, 54).length > 40 && dots(R.death, 223, 233, 46, 54) === dots(R.quiet, 223, 233, 46, 54, 456) && dots(R.death, 223, 233, 46, 54) !== dots(R.quiet, 223, 233, 46, 54) && dots(R.spared, 223, 233, 46, 54) === dots(R.quiet, 223, 233, 46, 54), 'the Emperor\'s arena: the lady does not look away when a man is killed, or looks away when he is spared');
+    }
+  } finally { document.createElement = mk; drawSpectator = seat; yardForce = null; }
+}));
+
+// The grounds of a fight out in the province (renderWild, wildNear and renderWildSnow, in combat.js): the wood, the
+// crag, the camp and the old stones. Each is painted here on sheets that keep their dots, as a canvas does, in every
+// season and on several grounds of its kind, and looked at as the game looks at it: where it is open and of which
+// kind, what stands on it, and what snow does to it. And the rules are read for the ground each fight is begun on.
+test('the grounds of a fight in the province: every ground the rules begin a fight on is one of the four there are, and each of the four is fought on somewhere; each is painted whole in every season, with no dot of the picture left out and in nothing that is no colour; nobody can stand further up it than its far edge; the ground is open where the men fight, more of it of the kind that ground is said to be, and what a man\'s feet raise is of what he stands on; whatever stands there has its foot at the far edge, and what lies further out is under half a man high; the wind has leaf to move, and the trees of the wood are bare in winter but for its firs; the camp\'s fire is in its ring of stones and its banner on its pole; and snow lies on nearly all of the open ground and thin in places, on whatever stands there, nowhere in the open sky and not about the fire, the ground painted with snow on it being the ground as it was with nothing in it gone dark', () => {
+  // (read off the rules as they are written: the ground every fight out there is begun on, which is the third thing wildFight is given)
+  const wilds = read('js/wilds.js'), named = [], unread = [];
+  for (const m of wilds.matchAll(/\bwildFight\(/g)) {
+    if (wilds.slice(Math.max(0, m.index - 9), m.index) === 'function ') continue;      // (where it is declared)
+    const given = ['']; let depth = 0, quote = null;
+    for (let i = m.index + m[0].length; i < wilds.length; i++) {
+      const ch = wilds[i];
+      if (quote) { if (ch === '\\') { given[given.length - 1] += ch + wilds[++i]; continue; } if (ch === quote) quote = null; }
+      else if (ch === '\'' || ch === '"' || ch === '`') quote = ch;
+      else if ('([{'.includes(ch)) depth++;
+      else if (')]}'.includes(ch)) { if (!depth) break; depth--; }
+      else if (ch === ',' && !depth) { given.push(''); continue; }
+      given[given.length - 1] += ch;
+    }
+    const third = (given[2] || '').trim(), words = [...third.matchAll(/'(\w+)'/g)].map(w => w[1]);
+    if (words.length) named.push(...words); else if (third !== 'placeGround(s)') unread.push(third || 'nothing');
+  }
+  for (const m of wilds.matchAll(/\bbg: '(\w+)'/g)) named.push(m[1]);      // (a quest and an errand say theirs so)
+  assert(named.length > 12, 'the grounds the fights of the province are begun on could not be read out of wilds.js');
+  return drawingGame()(function (named, unread) {
+    newGame();
+    // Every sheet made here keeps its dots, as a canvas does: a block is laid over what is there by how much of it
+    // lets through (or, laid atop, only where there is something already), one sheet is laid on another, and the dots
+    // are read back and written. (tone: a colour as it is written, as its red, green and blue and how solid it is;
+    // none: what was given for a colour and is none.)
+    const mk = document.createElement, tones = new Map(), none = [];
+    const tone = c => { let t = tones.get(c); if (t) return t; let m;
+      if (typeof c === 'string' && (m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c))) t = [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16), 1];
+      else if (typeof c === 'string' && (m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(c))) t = [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]];
+      else { if (none.length < 8) none.push(String(c)); t = [0, 0, 0, 0]; }
+      tones.set(c, t); return t; };
+    document.createElement = tag => {
+      const el = mk(tag); if (tag !== 'canvas') return el;
+      const c = el.getContext('2d'); let px = null, pw = 0, ph = 0;
+      const buf = () => { if (!px || pw !== el.width || ph !== el.height) { pw = el.width; ph = el.height; px = new Uint8ClampedArray(pw * ph * 4); } return px; };
+      const dot = (D, i, r, g, b, a, atop) => { if (a <= 0) return; const da = D[i + 3] / 255;
+        if (atop) { if (!da) return; D[i] = r * a + D[i] * (1 - a); D[i + 1] = g * a + D[i + 1] * (1 - a); D[i + 2] = b * a + D[i + 2] * (1 - a); return; }
+        if (a >= 1) { D[i] = r; D[i + 1] = g; D[i + 2] = b; D[i + 3] = 255; return; }
+        const oa = a + da * (1 - a); D[i] = (r * a + D[i] * da * (1 - a)) / oa; D[i + 1] = (g * a + D[i + 1] * da * (1 - a)) / oa; D[i + 2] = (b * a + D[i + 2] * da * (1 - a)) / oa; D[i + 3] = oa * 255; };
+      el.dots = buf;
+      c.fillRect = function (x, y, w, h) { const D = buf(), [r, g, b, a0] = tone(this.fillStyle), a = a0 * this.globalAlpha, atop = this.globalCompositeOperation === 'source-atop';
+        const x0 = Math.max(0, Math.round(x)), y0 = Math.max(0, Math.round(y)), x1 = Math.min(pw, Math.round(x + w)), y1 = Math.min(ph, Math.round(y + h));
+        for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) dot(D, (yy * pw + xx) * 4, r, g, b, a, atop); };
+      c.clearRect = function (x, y, w, h) { const D = buf(); for (let yy = Math.max(0, y); yy < Math.min(ph, y + h); yy++) D.fill(0, (yy * pw + Math.max(0, x)) * 4, (yy * pw + Math.min(pw, x + w)) * 4); };
+      c.drawImage = function (src, dx, dy) { if (!src || !src.dots || arguments.length > 3) return;      // (one sheet on another, dot for dot: nothing here is laid on at another size)
+        const D = buf(), S = src.dots(), sw = src.width, sh = src.height, ga = this.globalAlpha, atop = this.globalCompositeOperation === 'source-atop';
+        for (let yy = 0; yy < sh; yy++) { const ty = yy + dy; if (ty < 0 || ty >= ph) continue; for (let xx = 0; xx < sw; xx++) { const tx = xx + dx; if (tx < 0 || tx >= pw) continue; const s = (yy * sw + xx) * 4; if (S[s + 3]) dot(D, (ty * pw + tx) * 4, S[s], S[s + 1], S[s + 2], S[s + 3] / 255 * ga, atop); } } };
+      c.getImageData = (x, y, w, h) => { const D = buf(), data = new Uint8ClampedArray(w * h * 4); for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const sx = x + xx, sy = y + yy; if (sx < 0 || sy < 0 || sx >= pw || sy >= ph) continue; const s = (sy * pw + sx) * 4, t = (yy * w + xx) * 4; data[t] = D[s]; data[t + 1] = D[s + 1]; data[t + 2] = D[s + 2]; data[t + 3] = D[s + 3]; } return { data, width: w, height: h }; };
+      c.createImageData = (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h });
+      c.putImageData = (img, x, y) => { const D = buf(); for (let yy = 0; yy < img.height; yy++) for (let xx = 0; xx < img.width; xx++) { const tx = x + xx, ty = y + yy; if (tx < 0 || ty < 0 || tx >= pw || ty >= ph) continue; const s = (yy * img.width + xx) * 4, t = (ty * pw + tx) * 4; D[t] = img.data[s]; D[t + 1] = img.data[s + 1]; D[t + 2] = img.data[s + 2]; D[t + 3] = img.data[s + 3]; } };
+      return el;
+    };
+    const man = cls => makeGladiator(30, { cls }), grounds = Object.keys(WILD_GROUND), day0 = G.day, bounty0 = G.bounty, FAR = WILD_FAR, MAN = 38, at = (x, y) => y * 428 + x;
+    let painted = 0, snowed = 0;
+    try {
+      // ---- the grounds the rules name ----
+      assert(!unread.length, 'a fight is begun on a ground this test cannot read: ' + unread.join(' | '));
+      const used = new Set(named);
+      for (const g of named) assert(WILD_GROUND[g], 'a fight is begun on "' + g + '", which is none of the grounds there are (' + grounds.join(', ') + ')');
+      for (const kind of Object.keys(PLACE_KIND)) for (const tier of [1, 3, 5]) for (const b of [null, { kind: 'beast' }, { kind: 'man' }]) { G.bounty = b; const g = placeGround({ kind, tier }); assert(WILD_GROUND[g], 'a place of the kind "' + kind + '" has its fights on "' + g + '", which is none of the grounds there are'); used.add(g); }
+      G.bounty = bounty0;
+      for (const g of grounds) {
+        const W = WILD_GROUND[g];
+        assert(used.has(g), 'no fight is ever begun on the ground "' + g + '"');
+        assert([W.turf, W.bare].every(l => l.length === 4 && new Set(l).size === 4 && l.every(c => /^#[0-9a-f]{6}$/.test(c))) && W.lie.length === 3 && W.dust.length === 2 && typeof W.paint === 'function', 'the ground "' + g + '" has not its turf and its earth for each of the four seasons, how they lie, what rises off them and its painter');
+      }
+      // the floor of a ground: where it is said to be turf it is in the tones of the turf, and earth in those of the earth
+      { const W = WILD_GROUND.forest, tones = { 1: new Set(), 2: new Set() };
+        for (const k of [1, 2]) { const kind = new Uint8Array(428 * 240); wildFloor((x, y, w, h, c) => tones[k].add(c), W.turf[1], W.bare[1], () => (k === 2 ? 9 : -9), 7, kind); assert(kind.subarray(78 * 428).every(v => v === k) && !kind.subarray(0, 78 * 428).some(v => v), 'the floor of a ground is not said to be all ' + (k === 2 ? 'earth' : 'turf') + ' where it can be nothing else, or is said to be ground above where it begins'); }
+        assert(tones[1].has(shade(W.turf[1], 1)) && tones[2].has(shade(W.bare[1], 1)) && tones[1].size > 4 && tones[2].size > 4 && [...tones[1]].every(c => !tones[2].has(c)), 'the floor of a ground is not painted in the tones of its turf where it is said to be turf and of its earth where it is said to be earth'); }
+      // ---- each of them, painted ----
+      const ground = (kind, se, seed, u) => { G.day = SEASON * se + 3; yardForce = { weather: 'clear', u }; const B = createBattle([man('murmillo')], [man('thraex')], { wild: kind, mercy: [0, 0] }); B.wseed = seed; B._bg = renderBackdrop(B); painted++; return B; };
+      for (const kind of grounds) {
+        const W = WILD_GROUND[kind], mostly = W.lie[0] > 0.5 ? 2 : 1, leaf = [];
+        // (three grounds of the kind in each season, at three hours: one of them a ground whose far hills end well above it, where the camp and the old stones let them be seen)
+        for (const se of [0, 1, 2, 3]) for (const [seed, u] of [[7, 0.4], [75, 0.3], [611 + se * 71, 0.62]]) {
+          const what = 'the ' + kind + ' in season ' + se + ' (ground ' + seed + ')', B = ground(kind, se, seed, u), D = B._bg.dots(), N = B._near.dots(), lie = B._lie, clear = B._clear;
+          assert(sceneSeason() === se && B.wild === kind && B.wseed === seed, what + ': it is not the ground that was asked for');
+          assert(!none.length, what + ': painted in what is no colour: ' + none.join(', '));
+          // the picture is whole, and of the season
+          let holes = 0; for (let i = 3; i < D.length; i += 4) if (D[i] < 255) holes++;
+          assert(!holes, what + ': ' + holes + ' dots of the picture are not painted');
+          assert(B._soil[0] === W.turf[se] && B._soil[1] === W.bare[se] && B._ground === B._soil[mostly - 1], what + ': its turf and its earth are not those of the season, or what there is most of is not the one it is said to be');
+          // nobody stands further up it than its far edge, where the things that stand on it have their feet
+          assert(B.field.wild && B.field.y0 * 2 >= FAR - 2 && B.field.y1 * 2 <= 228, what + ': the men can stand further up the picture than the far edge of the ground, or off the foot of it');
+          // it is open where the men fight, and more of it is of the kind that ground is said to be
+          let open = 0, turf = 0, earth = 0, all = 0, T = null, E = null, X = null; const half = [0, 0], halves = [0, 0];      // (the further half of it and the nearer, each by itself)
+          for (let y = FAR + 10; y <= 224; y++) for (let x = 40; x < 388; x++) { const v = lie[at(x, y)], n = y < 160 ? 0 : 1; all++; halves[n]++; if (v) { open++; half[n]++; } if (v === 1) { turf++; T = T || [x, y]; } else if (v === 2) { earth++; E = E || [x, y]; } else X = X || [x, y]; }
+          assert(open > all * 0.93 && half[0] > halves[0] * 0.92 && half[1] > halves[1] * 0.92, what + ': only ' + Math.round(open / all * 100) + ' in a hundred of the ground the men fight on is open (' + Math.round(half[0] / halves[0] * 100) + ' of the further half of it, ' + Math.round(half[1] / halves[1] * 100) + ' of the nearer)');
+          assert(T && E && X && (earth > turf) === (mostly === 2), what + ': more of it is ' + (earth > turf ? 'earth' : 'turf') + ', which is not what it is said to be mostly');
+          // what a man's feet raise is of what he stands on, and where a thing lies under him, of what there is most of
+          const dT = fightDust(B, T[0], T[1]), dE = fightDust(B, E[0], E[1]);
+          assert(dT.amt === W.dust[0] && dE.amt === W.dust[1] && dT.mid !== dE.mid && fightDust(B, X[0], X[1]) === (mostly === 2 ? dE : dT), what + ': what rises off its turf and off its earth is not what the ground says of each');
+          // what stands on it, a column of the picture at a time: what begins at the far edge of the ground or above it
+          // is the far things, which end within a few dots of that edge (one of them may have another lying before
+          // it); whatever begins lower lies out on the ground, and is under half a man high
+          let tall = 0, reach = 0, where = '';
+          for (let x = 0; x < 428; x++) { let run = 0; for (let y = 0; y <= 223; y++) { if (y < 223 && !clear[at(x, y)]) { run++; continue; } if (run && y - run <= FAR) reach = Math.max(reach, y - 1); else if (run > tall) { tall = run; where = x + ', ' + (y - 1); } run = 0; } }
+          assert(reach >= FAR - 8 && reach <= FAR + 14, what + ': what stands at the far edge of the ground comes down to row ' + reach + ', and the far edge is at ' + FAR);
+          assert(tall < MAN / 2, what + ': a thing ' + tall + ' dots high has its foot out on the ground, at ' + where + ', where a man is ' + MAN + ' and is painted over it');
+          // nothing on it is white as snow is, when no snow was asked for
+          let unasked = 0; for (let i = 0; i < N.length; i += 4) if (N[i + 3] === 255 && N[i] >= 225 && N[i + 1] >= N[i] && N[i + 2] >= N[i + 1] && N[i + 2] > N[i] + 2) unasked++;
+          assert(!unasked, what + ': ' + unasked + ' dots of it are white as snow, and no snow lies');
+          // the wind has leaf to move (the sheets of it, a dot and two dots downwind), and the leaf is counted for the season
+          assert(B._sway && B._sway.length === 2 && B._leaves.length > 0 && B._tufts.length > 40, what + ': the wind has no leaf or no grass to move');
+          if (seed === 7) { const V = wildNear(B, false).veg.dots(); let n = 0; for (let i = 3; i < V.length; i += 4) if (V[i] > 250) n++; leaf[se] = n; }
+          // the camp: its fire is in a ring of stones, and its banner on a pole that stands clear of the palisade
+          if (kind === 'camp') { const [fx, fy] = WILD_CAMP.fire, [bx, by] = WILD_CAMP.banner; let l = 0, r = 0, pole = 0;
+            for (let y = fy - 2; y <= fy + 11; y++) for (let x = fx - 18; x <= fx + 18; x++) if (!clear[at(x, y)]) { if (x < fx - 6) l++; else if (x > fx + 6) r++; }
+            for (let y = by + 2; y <= 30; y++) if (N[at(bx, y) * 4 + 3] === 255) pole++;
+            assert(l > 30 && r > 30, what + ': there are no stones round the place where the fire burns');
+            assert(pole === 29 - by, what + ': there is no pole under the place where the banner flies'); }
+          // snow lying
+          if (se === 3) { snowed++;
+            const S = renderWildSnow(B).dots(), N2 = wildNear(B, true).near.dots(), L = B._land.dots(), fx = WILD_CAMP.fire[0], fy = WILD_CAMP.fire[1]; let white = 0, all2 = 0, sky = 0, hill = 0, things = 0, fire = 0, moved = 0, dark = 0, left = 0, rim = 0;
+            for (let y = FAR + 4; y < 224; y++) for (let x = 0; x < 428; x++) if (lie[at(x, y)]) { all2++; if (S[at(x, y) * 4 + 3] > 200) white++; }
+            // (where nothing nearer was painted, with snow on it or without, there are the hills, wherever the sheet of the land without its sky has them, and over them the sky)
+            for (let y = 0; y < 78; y++) for (let x = 0; x < 428; x++) { const i = at(x, y) * 4; if (N[i + 3] || N2[i + 3]) continue; if (!L[i + 3]) { if (S[i + 3]) sky++; } else if (!S[i + 3]) hill++; }
+            // (what grows along the near edge has open ground over it, and so snow along its top)
+            for (let y = 222; y < 239; y++) for (let x = 0; x < 428; x++) if (!lie[at(x, y)] && S[at(x, y) * 4 + 3] > 200) rim++;
+            for (let y = 0; y < FAR - 2; y++) for (let x = 0; x < 428; x++) { const i = at(x, y) * 4; if (N[i + 3] === 255 && S[i + 3] > 200) things++; }
+            if (kind === 'camp') { const [fx, fy] = WILD_CAMP.fire; for (let y = fy - 2; y < fy + 12; y++) for (let x = fx - 20; x <= fx + 20; x++) if (Math.pow((x - fx) / 18, 2) + Math.pow((y - fy - 5) / 6, 2) < 0.75 && S[at(x, y) * 4 + 3]) fire++; }
+            // (the ground painted a second time, with snow on what stands there: wherever it is other than it was it is snow, lighter than what it lies on or pale as snow in shade is)
+            // (and whatever is other than it was is on the sheet of the snow, but about the fire)
+            for (let i = 0; i < N.length; i += 4) { if (N2[i] === N[i] && N2[i + 1] === N[i + 1] && N2[i + 2] === N[i + 2] && N2[i + 3] === N[i + 3]) continue; moved++; const now = N2[i] + N2[i + 1] + N2[i + 2], x = (i >> 2) % 428, y = (i >> 2) / 428 | 0; if (N[i + 3] === 255 && now < N[i] + N[i + 1] + N[i + 2] && now < 600) dark++;
+              if (N2[i + 3] > 200 && S[i + 3] <= 200 && !(kind === 'camp' && Math.abs(x - fx) <= 24 && y >= fy - 4 && y <= fy + 14)) left++; }
+            assert(white > all2 * 0.93 && white < all2 * 0.995, what + ': snow lies on ' + (white / all2 * 100).toFixed(1) + ' in a hundred of the open ground, which should be nearly all of it and thin in places');
+            assert(!sky && !hill, what + ': ' + sky + ' dots of snow lie in the open sky, and ' + hill + ' dots of the far hills have none');
+            assert(things > 400 && rim > 300, what + ': snow lies on only ' + things + ' dots of what stands there, and on ' + rim + ' of what grows along the near edge');
+            assert(!fire, what + ': ' + fire + ' dots of snow lie about the fire');
+            assert(moved > 300 && !dark, what + ': painted with snow on it, ' + dark + ' dots of the ground have gone dark, and ' + moved + ' are other than they were');
+            assert(!left, what + ': ' + left + ' dots of the snow that was painted on what stands there are not on the sheet of the snow'); }
+        }
+        assert(leaf.every(n => n > 1000), 'the ' + kind + ': there is next to nothing on it that is leaf (' + leaf.join(', ') + ' dots by the season)');
+        if (kind === 'forest') assert(leaf[3] < leaf[1] * 0.85 && leaf[3] > 5000, 'the wood: its trees are not bare in winter, or its firs are (' + leaf[1] + ' dots of leaf in summer, ' + leaf[3] + ' in winter)');
+      }
+    } finally { document.createElement = mk; yardForce = null; G.day = day0; G.bounty = bounty0; }
+    return painted + ' grounds painted, ' + snowed + ' of them under snow';
+  }, [...new Set(named)], unread);
+});
+
 test('the sand: a man can be drawn whatever he is doing, and a fight painted from its first moment to its last', () => drawingGame()(function () {
   newGame();
   const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d');
@@ -3172,6 +4846,208 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
   for (const k of ['blow', 'struck', 'walk', 'moment', 'dome', 'step']) assert(seen[k], 'the fights that were painted had no ' + k + ' in them');
   return poses + ' poses drawn, and ' + frames + ' moments of two fights';
 }));
+
+// The writing over a fight (hudTell and hudWords, in combat.js): the telling of it under the plate of each side, and
+// the plates, words and figures over the men, laid out on the glass as the fight is drawn. Fights are set up and
+// drawn here with a brush that measures a word by its letters, and what was laid out is read back (B._hud, B._words).
+test('the writing over a fight: a word over a man is of one of five kinds by what it says and how it is said, and only a yielding and a verdict are great; the telling of the fight stands under the plate of the side it is told of, the newest lowest, as many lines as there is room for under that plate and none of them across the middle of the stands or on another, and a line is faint while a man stands under it; a plate and a word lean away from the man\'s neighbour and go with the man as he moves; nothing written over the sand lies on anything else written there, on the interface or outside the picture, nor is it put on the man it is written of, and a man has one plate; a word is no further from its man than the row over his plate unless the interface has its place; a newer word takes the place of one that has been read, and waits for one that has not; a quiet word with no room near its man is left unsaid; a great word has its place before a plate and is laid on over it, as a plate is over a word; what is thrown does not fly to its place across a plate; a plate lies on the bar over another man rather than go far from its own, and a word on no bar; where a man stands under the telling its lines go faint and what is written of him is by him still, on them but on no plate, and off them when they are bright again; what is written of a man the picture has left is not seen; and the crowd cries out from between the two plates', () => {
+  // (read off the rules as they are written: which words are said as great ones, and which in the size between)
+  const src = read('js/combat.js') + read('js/abilities.js'), great = (src.match(/fxText\(B, [^;]{0,140}, true\)/g) || []).join(' ');
+  assert((great.match(/fxText/g) || []).length === 5 && /MISSIO/.test(great) && /IUGULA/.test(great) && (great.match(/'yields'/g) || []).length === 2 && /will not yield/.test(great), 'something other than a yielding or a verdict is said as a great word');
+  assert((src.match(/fxText\(B, [^;]{0,140}, 'strong'\)/g) || []).length === 7, 'what tells in a fight (a heavy blow, a blade turned, a wound struck into) is not said in the size between');
+  return drawingGame()(function () {
+  const random = Math.random;
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d');
+  ctx.measureText = function (s) { const m = /([\d.]+)px/.exec(this.font || ''); return { width: String(s).length * (m ? +m[1] : 5) * 0.62 }; };      // (a word is as wide as its letters make it)
+  const CLS = ['murmillo', 'thraex', 'retiarius', 'hoplomachus', 'dimachaerus'], men = (n, k) => Array.from({ length: n }, (_, i) => makeGladiator(30, { cls: CLS[(i + k) % 5] }));
+  const draw = B => { tally.now += 1000 / 30; drawBattle(ctx, B); };
+  const lies = (a, b, by) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > by && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > by;
+  const mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  const of = (B, o) => (B._words || []).find(l => l.o === o);
+  // Four men, two to a side, set where they are wanted and standing still (nothing is stepped): far enough apart that the picture stays where it is.
+  const still = at => { const B = createBattle(men(2, 0), men(2, 2), { noIntro: true, mercy: [0, 0], tier: 2 }); B.fighters.forEach((f, i) => { f.x = at[i][0]; f.y = at[i][1]; }); B.texts.length = 0; B.vfx.length = 0; return B; };
+  const glassX = f => f.x * Z;
+  try {
+    let seed = 11; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;      // (the dice are set before the school is: whoever is in it has a name, and a man made afterwards is given another)
+    newGame(); yardForce = { weather: 'clear', u: 0.4 };
+    // ---- the kinds of word
+    { const B = still([[40, 80], [170, 80], [60, 100], [190, 100]]), f = B.fighters[0];
+      const said = (str, how) => { fxText(B, f, str, '#fff', how); return B.texts.pop(); };
+      assert(said('12').kind === 'fig' && said('!31').crit === true && said('block 4').kind === 'fig' && said('miss').kind === 'quiet' && said('bleeding').kind === 'word' && said('heavy blow', 'strong').kind === 'strong' && said('yields', true).kind === 'big', 'a word is not of the kind its saying makes it');
+      assert(WORD_SIZE.big > WORD_SIZE.strong && WORD_SIZE.strong > WORD_SIZE.word && WORD_SIZE.word > WORD_SIZE.quiet, 'the kinds are not of four sizes, the great words the greatest');
+    }
+    // ---- the telling: under the plate of its side, as many lines as there is room for, the newest lowest
+    for (const [n, room] of [[1, 3], [3, 3], [4, 2], [5, 1], [6, 2]]) {
+      const B = createBattle(men(n, 0), men(n, 2), { noIntro: true, mercy: [0, 0], tier: 2 }), what = n + ' a side';
+      B.fighters.forEach((f, i) => { f.x = 30 + i * 160 / (2 * n - 1); f.y = 100; }); B.feed.length = 0;      // (spread out, so that the picture stays where it is)
+      const told = [[], []];
+      for (let i = 0; i < 5; i++) for (const t of [0, 1]) if (t === 0 || i < 2) told[t].push(feed(B, i === 3 ? 'Kleitos: Measured thrust: 24 to Iamlik the Younger, who is bleeding from it and will not stand' : 'line ' + i, t, 'note'));
+      for (let i = 0; i < 14; i++) draw(B);
+      const hud = B._hud, L = hud.slice(2), side = [L.filter(b => b[0] === hud[0][0]), L.filter(b => b[2] === hud[1][2])];
+      assert(hud.length >= 2 && hud[0][0] < 10 && hud[1][2] > 310 && side[0].length + side[1].length === L.length, what + ': a line of the telling is under neither plate');
+      assert(side[0].length === room && side[1].length === Math.min(room, 2), what + ': ' + side[0].length + ' and ' + side[1].length + ' lines are told under the plates, where there is room for ' + room);
+      for (const t of [0, 1]) {
+        assert(side[t].every(b => b[1] >= hud[t][3] && b[3] <= 62 && (t ? b[0] >= 196 : b[2] <= 124) && b[2] - b[0] <= 120.5), what + ': a line of the telling is over its plate, across the middle of the stands or down on the sand');
+        assert(side[t].every((b, i) => side[t].every((c, j) => j <= i || !lies(b, c, 0.01))), what + ': two lines of the telling lie on one another');
+        const last = told[t].slice(-side[t].length);
+        assert(last.every((l, i) => Math.abs(l.sy - side[t][i][1]) < 0.01) && last.every((l, i) => !i || l.sy > last[i - 1].sy), what + ': the lines told are not the newest of their side, the newest lowest');
+      }
+      if (n !== 3) continue;
+      // a man comes to stand under a line: it goes faint, and comes back when he has gone
+      const f = B.fighters[0], l = told[0][told[0].length - 1]; f.x = 14; f.y = (l.sy + 3 + f.tall * FINE / SCALE) / Z;
+      for (let i = 0; i < 12; i++) draw(B);
+      assert(B.view.z === 1 && !B.view.ox && !B.view.oy, 'the picture has come closer, and the man is not where he is reckoned to be');
+      assert(l.dim < 0.5 && told[1].slice(-1)[0].dim === 1, 'a line of the telling is as bright as ever with a man standing under it (' + l.dim + ')');
+      f.x = 100; f.y = 100; for (let i = 0; i < 12; i++) draw(B);
+      assert(l.dim === 1, 'and stays faint when he has gone');
+    }
+    // ---- which way it leans, and that it goes with its man
+    { const B = still([[60, 84], [150, 100], [72, 84], [200, 100]]), a = B.fighters[0], b = B.fighters[2], lone = B.fighters[3];
+      assert(wordSide(B, a) === -1 && wordSide(B, b) === 1 && wordSide(B, lone) === 0, 'what is written of a man does not lean away from his neighbour, or leans with nobody near');
+      fxText(B, a, 'bleeding', '#f00'); fxText(B, b, 'weakened', '#f00'); fxText(B, lone, 'hamstrung', '#f00'); const [ta, tb, tl] = B.texts;
+      vfx(B, { k: 'banner', f: a, text: 'BLADE STORM', dur: 1.25 }); vfx(B, { k: 'banner', f: b, text: 'NET SWEEP', dur: 1.25 }); const [pa, pb] = B.vfx;
+      draw(B);
+      assert(B.view.z === 1 && !B.view.ox && !B.view.oy, 'the picture has come closer, and the places would not be where they are reckoned');
+      const W = B._words; assert(W.length === 5, W.length + ' of the five things written are laid out (' + W.map(l => l.str + ' ' + l.box.map(Math.round)).join('; ') + '; the men at ' + [a, b, lone].map(f => Math.round(glassX(f)) + ' ' + Math.round(f.y * Z)).join(', ') + ')');
+      for (const [o, f, way] of [[ta, a, -1], [tb, b, 1], [pa, a, -1], [pb, b, 1]]) { const bx = of(B, o).box, x = glassX(f); assert((mid(bx)[0] - x) * way > 3 && bx[0] < x && bx[2] > x, (o.text || o.str) + ': it does not lean away from the other man with its end over its own (' + bx.map(Math.round) + ' for a man at ' + Math.round(x) + ')'); }
+      assert(Math.abs(mid(of(B, tl).box)[0] - glassX(lone)) < 0.6, 'a word over a man who stands alone is not over the middle of him');
+      assert(W.every((p, i) => W.every((q, j) => j <= i || !lies(p.box, q.box, 0.01))), 'what is written of two men who fight lies on itself');
+      // (each plate is over its own man's bar, and the word over the plate)
+      for (const [p, t, f] of [[pa, ta, a], [pb, tb, b]]) { const top = (f.y * Z - Math.round(f.tall * FINE / SCALE)), pb2 = of(B, p).box, tb2 = of(B, t).box; assert(pb2[3] <= top - 4 && pb2[3] > top - 12 && tb2[3] <= pb2[1] + 0.01 && tb2[1] > pb2[1] - 12, 'a plate is not over the bar of its man, or his word not over the plate'); }
+      const was = [ta, tl, pa].map(o => mid(of(B, o).box)); a.x -= 20; a.y -= 8; lone.x -= 14; draw(B);
+      const now = [ta, tl, pa].map(o => mid(of(B, o).box));
+      assert(Math.abs(now[0][0] - was[0][0] + 30) < 0.01 && Math.abs(now[0][1] - was[0][1] + 12) < 0.01 && Math.abs(now[1][0] - was[1][0] + 21) < 0.01 && Math.abs(now[2][0] - was[2][0] + 30) < 0.01 && Math.abs(now[2][1] - was[2][1] + 12) < 0.01, 'a word or a plate does not go with its man as he moves');
+    }
+    // ---- what is written of a man the picture has left (it has gone close to others) is not seen, nor brought in to the edge
+    { const B = still([[60, 84], [150, 100], [72, 84], [200, 100]]), a = B.fighters[0];
+      fxText(B, a, 'bleeding', '#f00'); fxText(B, a, '12', '#fff'); vfx(B, { k: 'banner', f: a, text: 'BLADE STORM', dur: 1.25 }); draw(B);
+      assert(B._words.length === 3, 'of the three things written of a man, ' + B._words.length + ' are shown');
+      B.view = { z: 1.7, ox: -1600, oy: 0 }; hudWords(ctx, B, [], 1 / 30, 0, 0);
+      assert(B._words.length === 0, 'what is written of a man the picture has left is put at its edge (' + B._words.map(l => l.str + ' ' + l.box.map(Math.round)) + ')');
+      B.view = { z: 1, ox: 0, oy: 0 }; hudWords(ctx, B, [], 1 / 30, 0, 0);
+      assert(B._words.length === 3, 'and is not seen again when he is back in it');
+    }
+    // ---- what is thrown does not fly to its place across a plate
+    { const B = still([[60, 84], [200, 100], [66, 99], [150, 60]]), a = B.fighters[0], b = B.fighters[2], lone = B.fighters[1];
+      a.facing = -1; lone.facing = 1;
+      vfx(B, { k: 'banner', f: b, text: 'BLADE STORM', dur: 1.25 }); fxText(B, a, '12', '#fff'); fxText(B, lone, '12', '#fff'); draw(B);
+      assert(B.view.z === 1 && !B.view.ox && !B.view.oy, 'the picture has come closer, and the places would not be where they are reckoned');
+      const [ta, tl] = B.texts, p = of(B, B.vfx[0]), la = of(B, ta), ll = of(B, tl), drawn = l => [l.x - l.w / 2, l.y - l.h / 2, l.x + l.w / 2, l.y + l.h / 2];
+      assert(p && la && ll && lies([ta.x * Z - 4, ta.y * Z - 3, ta.x * Z + 4, ta.y * Z + 3], p.box, 0.5), 'the blow does not fall under the plate of the other man, and nothing is tried');
+      assert(ta.fly < 1 && !lies(drawn(la), p.box, 0.01) && !lies(la.box, p.box, 0.01), 'a figure flies to its place across a plate');
+      assert(tl.fly === 1 && Math.hypot(ll.x - mid(ll.box)[0], ll.y - mid(ll.box)[1]) > 3, 'a figure with nothing in its way is not thrown from where the blow fell');
+    }
+    // ---- a plate lies on the bar over another man rather than go far from its own, and a word lies on no bar
+    { const B = still([[100, 100], [196, 100], [100, 94], [100, 88]]), a = B.fighters[0], c = B.fighters[2], d = B.fighters[3];
+      const bar = f => { const x = f.x * Z, y = f.y * Z - Math.round(f.tall * FINE / SCALE); return [x - 7.5, y - 4.5, x + 9.5, y + 1.5]; };
+      vfx(B, { k: 'banner', f: a, text: 'BLADE STORM', dur: 1.25 }); draw(B);
+      assert(B.view.z === 1 && !B.view.ox && !B.view.oy, 'the picture has come closer, and the places would not be where they are reckoned');
+      const p = B.vfx[0], pb = of(B, p).box;
+      assert(p.off[0] === 0 && p.off[1] === 0 && lies(pb, bar(c), 0.5) && !lies(pb, bar(d), 0.01) && !lies(pb, bar(a), 0.01), 'a plate goes up past the bars of two men (' + p.off + ') rather than lie on the one that is over its own man\'s head');
+      d.x = 190; d.y = 60; B.vfx.length = 0; fxText(B, a, 'bleeding', '#f00'); draw(B);
+      const t = B.texts[0], tb = of(B, t);
+      assert(tb && t.off[1] < 0 && [a, c, d].every(f => !lies(tb.box, bar(f), 0.01)), 'a word lies on the bar over a man');
+    }
+    // ---- a newer word takes the place of one that has been read, and waits for one that has not; a great word comes first
+    { const B = still([[60, 84], [170, 84], [150, 110], [200, 110]]), f = B.fighters[0];
+      fxText(B, f, 'bleeding', '#f00'); fxText(B, f, 'weakened', '#f00'); fxText(B, f, 'hamstrung', '#f00'); draw(B);
+      const [t1, t2, t4] = B.texts, b1 = of(B, t1), b2 = of(B, t2), b4 = of(B, t4);
+      assert(b1 && b2 && b4 && t1.off[0] === 0 && t1.off[1] === 0 && t2.off[1] < 0 && t4.off[1] < t2.off[1] && t4.off[1] >= -WORD_REACH.word[1] && !lies(b1.box, b2.box, 0.01) && !lies(b2.box, b4.box, 0.01), 'three words over one man are not in the row over his head and the two rows over that');
+      fxText(B, f, 'netted', '#fff'); const t3 = B.texts[3]; draw(B);
+      assert(!of(B, t3) && !t3.off && !t3.none && !t1.none && !t2.none && !t4.none, 'one word more over him does not wait for one of the three to have been read');
+      t1.life -= WORD_SEEN + 0.05; draw(B);
+      assert(of(B, t3) && t1.none && !t2.none && !t4.none && !of(B, t1) && !lies(of(B, t3).box, b2.box, 0.01), 'and does not take the place of the one that has been, which goes out');
+      // (a quiet word finds no room beside him among figures, which give way to nothing: it is left unsaid)
+      for (let i = 0; i < 40; i++) fxText(B, f, String(10 + i), '#fff'); draw(B);
+      fxText(B, f, 'miss', '#ccc'); const q = B.texts[B.texts.length - 1]; draw(B);
+      assert(q.kind === 'quiet' && q.none && !of(B, q), 'a quiet word with no room near its man is said somewhere all the same');
+      const figs = B._words.filter(l => l.kind === 'fig'); assert(figs.length === 40, 'a figure with no room near its man is not shown (' + figs.length + ' of 40)');
+    }
+    { const B = still([[60, 84], [170, 84], [150, 110], [200, 110]]), f = B.fighters[0];
+      vfx(B, { k: 'banner', f, text: 'BLADE STORM', dur: 1.25 }); draw(B);
+      const p = B.vfx[0]; assert(p.off[0] === 0 && p.off[1] === 0, 'a plate with nothing in its way is not where it would be');
+      fxText(B, f, 'yields', '#fff', true); const t = B.texts[0]; draw(B);
+      assert(t.off[0] === 0 && t.off[1] === 0 && (p.off[0] || p.off[1]) && !lies(of(B, t).box, of(B, p).box, 0.01) && B._words[0].o === t, 'a great word has not its place before a plate');
+      // (and it is laid on after the plate, as a plate is after a word: what is still moving off a greater thing goes under it)
+      fxText(B, B.fighters[1], 'bleeding', '#fff'); const told = [], fill = ctx.fillText; ctx.fillText = function (s) { told.push(String(s)); return fill.apply(this, arguments); };      // (a word over another man, who has room for it)
+      try { draw(B); } finally { ctx.fillText = fill; }
+      const first = s => told.indexOf(s), last = s => told.lastIndexOf(s), great = of(B, t).str;
+      assert(first('BLEEDING') >= 0 && last('BLEEDING') < first('BLADE STORM') && last('BLADE STORM') < first(great), 'a great word is not laid on over a plate, and a plate over a word (' + told.filter(s => s === 'BLEEDING' || s === 'BLADE STORM' || s === great).join(' ') + ')');
+    }
+    // ---- a man who stands under the telling: its lines go faint, and what is written of him is by him still, on them
+    // if need be but never on a plate; when he is down they are bright again, and it has moved off them
+    { const B = still([[18, 54], [196, 84], [100, 110], [60, 100]]), f = B.fighters[0];      // (the other three stand wide apart, so that the picture stays where it is when he is down)
+      for (let i = 0; i < 3; i++) feed(B, 'Kleitos: Measured thrust: 24 to Iamlik, bleeding ' + i, 0, 'note');
+      for (let i = 0; i < 14; i++) draw(B);
+      vfx(B, { k: 'banner', f, text: 'MEASURED THRUST', dur: 1.25 }); fxText(B, f, 'bleeding', '#f00'); fxText(B, f, '14', '#fff'); draw(B);
+      const W = B._words, lines = B._hud.slice(2); assert(W.length === 3, 'under the lines of the telling, ' + W.length + ' of the three things written of a man are shown');
+      const under = [f.x * Z - 9, f.y * Z - f.tall * FINE / SCALE - 6, f.x * Z + 9, f.y * Z];      // (he and the bar over his head)
+      assert(lines.length === 3 && lines.some(h => h[4] < 0.5) && lines.every(h => (h[4] < 0.5) === lies(h, under, 0) && (h[4] === 1) === !lies(h, under, 0)), 'the lines a man stands under are as bright as ever, or one he does not stand under is faint (' + lines.map(h => h[4]) + ')');
+      assert(W.every(l => B._hud.slice(0, 2).every(h => !lies(l.box, h, 0.01)) && l.box[0] >= 1 && l.box[2] <= 319 && l.box[1] >= 1 && l.box[3] <= WORD_FOOT) && W.every((p, i) => W.every((q, j) => j <= i || !lies(p.box, q.box, 0.01))), 'what is written of a man under the telling lies on a plate or on itself, or is off the picture');
+      assert(W.every(l => !l.o.wide) && W.some(l => l.o.faint && lines.some(h => lies(l.box, h, 0.5))), 'what is written of a man under the telling is put far from him rather than on the lines that have gone faint for him (' + W.map(l => l.str + ' ' + l.o.off.map(Math.round)).join(', ') + ')');
+      f.down = true; for (let i = 0; i < 12; i++) draw(B);
+      const after = B._hud.slice(2); assert(B.view.z === 1 && !B.view.ox && !B.view.oy, 'the picture has come closer, and the places would not be where they are reckoned');
+      assert(after.every(h => h[4] === 1) && B._words.length === 3 && B._words.every(l => B._hud.every(h => !lies(l.box, h, 0.01))), 'the lines are bright again with nobody under them, and something written lies on them still (' + after.map(h => h[4]) + '; ' + B._words.map(l => l.kind + ' ' + l.str + ' ' + l.box.map(Math.round) + ' off ' + l.o.off.map(Math.round)).join(', ') + '; lines ' + after.map(h => h.slice(0, 4).map(Math.round)).join(' | ') + ')');
+    }
+    // ---- in the far corner of a ground in the province a man stands under the plate itself: nothing written of him is put on that
+    { const B = createBattle(men(2, 0), [makeBeast('wolf', 24), makeBeast('boar', 24)], { noIntro: true, wild: 'forest', hunt: true }), f = B.fighters[0];
+      [[12, 42], [120, 100], [196, 100], [150, 60]].forEach((p, i) => { B.fighters[i].x = p[0]; B.fighters[i].y = p[1]; }); B.texts.length = 0; B.vfx.length = 0; B.feed.length = 0; f.facing = -1;
+      for (let i = 0; i < 3; i++) feed(B, 'Kleitos: Measured thrust: 24 to the wolf, bleeding ' + i, 0, 'note');
+      for (let i = 0; i < 14; i++) draw(B);
+      assert(B.view.z === 1 && !B.view.ox && !B.view.oy, 'the picture has come closer, and the places would not be where they are reckoned');
+      vfx(B, { k: 'banner', f, text: 'MEASURED THRUST', dur: 1.25 }); fxText(B, f, '14', '#fff'); fxText(B, f, '!31', '#fff'); fxText(B, f, 'bleeding', '#f00'); draw(B);
+      const W = B._words, head = f.y * Z - Math.round(f.tall * FINE / SCALE);
+      assert(head < 34 && W.length >= 3 && W.filter(l => l.kind === 'fig').length === 2 && W.some(l => l.kind === 'banner'), 'of what is written of a man in the far corner, ' + W.map(l => l.str).join(', ') + ' is shown');
+      assert(B._hud.length === 5 && B._hud.slice(2).every(h => h[4] < 0.5), 'a line of the telling is bright with a man standing under it to his knees (' + B._hud.slice(2).map(h => h[4]) + ')');
+      assert(W.every(l => B._hud.slice(0, 2).every(h => !lies(l.box, h, 0.01))) && W.every((p, i) => W.every((q, j) => j <= i || !lies(p.box, q.box, 0.01))), 'what is written of a man in the far corner lies on the plate of his side, or on itself');
+      assert(W.filter(l => l.kind === 'fig').every(l => Math.abs(l.o.off[0]) <= WORD_WIDE[0] && l.o.off[1] <= WORD_WIDE[2] && mid(l.box)[1] < 75), 'a figure of a man in the far corner is thrown far from him');
+    }
+    // ---- one plate to a man
+    { const me = makeGladiator(45, { cls: 'dimachaerus' }), F = createBattle([me], [makeGladiator(58, { cls: 'murmillo' })], { noIntro: true });
+      for (let i = 0; i < 60; i++) stepBattle(F, 1 / 30);
+      const f = F.fighters[0], foe = F.fighters[1]; foe.hp = foe.maxHp; f.stun = 0; foe.stun = 4; F.vfx.length = 0; F.hitstop = 0;
+      castAbility(F, f, abilityById('dimachaerus.agi1')); f.combo = null; f.charge = 99; castAbility(F, f, abilityById('dimachaerus.agi1'));
+      assert(F.vfx.filter(v => v.k === 'banner' && v.f === f).length === 1, 'a man who makes a second move while the plate of his first is up has two plates over him');
+    }
+    // ---- whole fights, every moment of them
+    const sum = { frames: 0, labels: 0, lying: 0, onHud: 0, off: 0, far: 0, two: 0, lines: 0, cut: 0, cries: 0, onMan: 0 }, texts = new Set(), shown = new Set(), late = new Set(), laid = new Set();
+    for (const [what, mk] of [['three a side', () => createBattle(men(3, 0), men(3, 2), { noIntro: true, mercy: [0, 0], tier: 2 })], ['four a side at Rome', () => createBattle(men(4, 1), men(4, 3), { noIntro: true, mercy: [0, 0], tier: 4 })],
+      ['six a side in the pit', () => createBattle(men(6, 0), men(6, 1), { noIntro: true, mercy: [0, 0], tier: 0 })], ['a hunt in the wood', () => createBattle(men(3, 2), [makeBeast('wolf', 24), makeBeast('wolf', 24), makeBeast('bear', 26), makeBeast('boar', 24)], { noIntro: true, wild: 'forest', hunt: true })]]) {
+      const B = mk(); tally.what = what;
+      for (let t = 0; t < 14 && !B.over; t += 1 / 30) {
+        stepBattle(B, 1 / 30); draw(B); sum.frames++;
+        const W = B._words, hud = B._hud;
+        for (const tx of B.texts) { texts.add(tx); if (tx.off && !shown.has(tx)) { shown.add(tx); if ((tx.life0 || 1.3) - tx.life > 0.1) late.add(tx); } if (tx.none && tx.off) sum.cut++; }
+        sum.labels += W.length;
+        for (let i = 0; i < W.length; i++) {
+          const l = W[i], o = l.o;
+          for (let j = i + 1; j < W.length; j++) if (lies(l.box, W[j].box, 0.6)) { sum.lying++; if (sum.lying === 1) sum.first = what + ' at ' + B.time.toFixed(2) + ': ' + l.str + ' ' + l.box.map(Math.round) + ' and ' + W[j].str + ' ' + W[j].box.map(Math.round); }
+          if (hud.some(h => !(h[4] < 1) && lies(l.box, h, 0.6))) { sum.onHud++; sum.firstHud = sum.firstHud || what + ' at ' + B.time.toFixed(2) + ': ' + l.str; }      // (but for a line gone faint, which a man stands under)
+          if (l.box[0] < 1 || l.box[2] > 319 || l.box[1] < 1 || l.box[3] > WORD_FOOT + 0.01) sum.off++;
+          if (!laid.has(o)) { laid.add(o); if (l.body && lies(l.box, l.body, 0.6)) { sum.onMan++; sum.firstOn = sum.firstOn || what + ' at ' + B.time.toFixed(2) + ': ' + l.kind + ' ' + l.str + ' ' + l.box.map(Math.round) + ' on ' + l.body.map(Math.round); } }      // (as it is first laid out: he may walk under it afterwards)
+          if (WORD_SOFT[l.kind]) { const R = WORD_REACH[l.kind], dx = o.off[0], dy = o.off[1];
+            if ((dx < Math.min(-R[0], l.lo) - 3.01 || dx > Math.max(R[0], l.hi) + 0.01 || dy < -R[1] - 0.01 || dy > R[2] + 0.01) && !o.wide) sum.far++; }
+        }
+        const seen = new Set(); for (const v of B.vfx) if (v.k === 'banner') { if (seen.has(v.f)) sum.two++; seen.add(v.f); }
+        const L = hud.slice(2); sum.lines = Math.max(sum.lines, L.length);
+        assert(L.length <= 6 && L.every(b => (b[0] === hud[0][0] && b[2] <= 124) || (b[2] === hud[1][2] && b[0] >= 196)) && L.every((b, i) => L.every((c, j) => j <= i || !lies(b, c, 0.01))), what + ': the telling of it is not under the two plates a line at a time');
+        if (B.show) for (const c of B.show.shouts) { sum.cries++; assert(c.x > 136 && c.x < 296, what + ': a cry comes from the crowd at ' + Math.round(c.x) + ', which is under a plate'); }
+      }
+    }
+    assert(sum.frames > 600 && sum.labels > sum.frames * 3 && texts.size > 200, 'the fights said too little to go by (' + sum.labels + ' things written in ' + sum.frames + ' moments, ' + texts.size + ' words and figures)');
+    assert(!sum.lying, sum.lying + ' times something written over the sand lay on something else written there (' + sum.first + ')');
+    assert(!sum.onHud && !sum.off, sum.onHud + ' times something written over the sand lay on the interface (' + sum.firstHud + '), ' + sum.off + ' times outside the picture');
+    assert(!sum.far, sum.far + ' times a word was further from its man than its kind may go, with the interface nowhere near');
+    assert(!sum.two, 'a man had two plates over him');
+    assert(!sum.onMan, sum.onMan + ' times something written of a man was put on him (' + sum.firstOn + ')');
+    assert(sum.lines >= 4 && sum.cut > 0 && late.size > 0 && sum.cries > 0, 'the fights did not come to try the telling (' + sum.lines + ' lines at the most), a word put out (' + sum.cut + '), a word that waited (' + late.size + ') or a cry (' + sum.cries + ')');
+    const soft = [...texts].filter(t => WORD_SOFT[t.kind]), figs = [...texts].filter(t => t.kind === 'fig' || t.kind === 'big'), unsaid = soft.filter(t => !shown.has(t));
+    assert(figs.every(t => shown.has(t)), 'a figure or a great word was never shown');
+    assert(unsaid.length < soft.length * 0.2, unsaid.length + ' of ' + soft.length + ' words were never shown: too many of them find no room');
+    return sum.frames + ' moments of four fights, ' + texts.size + ' words and figures, ' + unsaid.length + ' of them left unsaid';
+  } finally { Math.random = random; yardForce = null; }
+});
+});
 
 test('perks: new perks, a craft for each style, another three, and unlearning', () => game()(function () {
   newGame(); G.denarii = 5000; const g = G.roster[0]; g.traits = []; g.rank = 0;
@@ -4013,7 +5889,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   // inside a place, a click on its picture where nothing is walks him to the spot; and the list still calls him back to point
   assert(pl.includes('function sceneWalk(tab, x, y)') && pl.includes('Gs.goal = goal;') && pl.includes('goal ? goal.x : pt ?') && y.includes('goal ? goal.x : who ?') && m.includes('sceneWalk(ui.tab, p.x, p.y)') && m.includes('if (!h || h.low) {'), 'a click on the picture of the place he is in walks him to it');
   assert(pl.includes('if (Gs.sel !== null) Gs.goal = null;') && y.includes('if (Gs.sel !== null) Gs.goal = null;') && pl.includes('vil.inside !== tab'), 'until something is chosen for him to go to, and only while he is in the place');
-  assert(pl.includes('behind(Math.round(y), () => yardPerson(') && pl.includes('if (!scene.indoor) behind(150, cat, true);') && pl.includes('behind(guest.y, () => guest.draw(), true);') && !pl.includes('E.again') && !pl.includes('catFirst') && !pl.includes('if (guestFront) guest.draw();'), 'and he is behind whoever stands nearer than he does, the cat among them: each is written down where he stands as he is painted, and nobody is painted twice');
+  assert(pl.includes('behind(Math.round(y), () => yardPerson(') && pl.includes("if (town) { const at = scene.cat || [") && pl.includes("behind(z, () => yardAnimal(ctx, kind, x, y, d, o), true); seen(x, y, d, o, kind, z); },") && pl.includes('behind(guest.y, () => guest.draw(), true);') && !pl.includes('E.again') && !pl.includes('catFirst') && !pl.includes('if (guestFront) guest.draw();'), 'and he is behind whoever stands nearer than he does, the cat among them: each is written down where he stands as he is painted, and nobody is painted twice');
   // the pictures say what in them can be clicked; a place come into opens like a door; a place left stands in half light
   assert(y.includes('function sceneOver(cv, T, tab)') && y.includes('sceneOver(cv, T, tab);') && y.includes("cur = 'pointer';") && y.includes('function sceneWord(h)') && y.includes('watchScene(cv);'), 'what can be clicked in a picture is ringed and named, and the pointer says so');
   assert(y.includes('const gone = hasVil && !first && !inside;') && y.includes('if (!first && F.tab !== tab) F.wipe = 0;') && pl.includes('function sceneSpot(tab, x, y)'), 'the doors open on a place come into, and one he has left is dimmed');
@@ -4028,12 +5904,12 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   assert(y.includes("if (sky.night > 0.25) { const la = Math.min(1, (sky.night - 0.25) * 2), lit = [];") && y.includes("m.save(); m.translate(lx, ly); m.scale(1, flat); m.fillStyle = g; m.fillRect(-r, -r, r * 2, r * 2); m.restore(); }") && y.includes("for (const [px, py] of posts) worn(px, py + 1, 17, 4,") && y.includes("R(24, 170, 76, 15, '#e6d2a0');") && y.includes("stands(168, 190, 167);") && y.includes("if (gl >= 1) { stands(418, 440, 149);") && y.includes("for (const [sx, sy] of [[147, 185], [453, 186]]) things.push(") && !y.includes("scenePool(ctx, lx + 3, GY + 5, 22,"), 'the yard of the school is darkened flat at night, or its training ground is bare sand');
   // and the life of its barracks (washing over the doors, a bench, the cook's pot, shutters closed late), and its wall: mended, the sun on it, with a tree, the watch platform and the guard showing over it
   assert(y.includes("const win = (x, y, shut) => {") && y.includes("(sky.night > 0.8 || wx.rain > 0.5) && i % 2 === 1);") && y.includes("sceneCloth(ctx, cx, ly + 1, 6, 5 + (q * 3) % 4,") && y.includes("stands(106, 118, 162);") && y.includes("for (const x of [120, 408]) { ctx.clearRect(x + 2, 68, 5, 5);") && y.includes("R(384, 31, 28, 3, '#9a7a42');") && y.includes("item: 'staff', cut: true });") && y.includes("if (fy > GY - 40) lit.push("), 'the barracks of the school have no life about them, or its wall nothing behind it');
-  assert(y.includes("for (const [hx, hc] of [[x + 4, '#5f8a3f'], [x + 9, '#8a6a9a'],") && y.includes("fires.push([fx + 2, GY - 3, 8]);") && y.includes("const rx = x + w / 2 + 9, rw = w / 2 - 13;") && y.includes("function yardCat(R, x, y, T) {") && y.includes("yardCat(R, x + w - 4, GY, T);") && y.includes("R(x + 5, GY - 12, sw - 5, 4, '#a8452e');") && y.includes("const sl = F.stables | 0, gv = F.stores | 0, bl = F.baths;"), 'the buildings of the school do not show at their fronts what each is for');
+  assert(y.includes("for (const [hx, hc] of [[x + 4, '#5f8a3f'], [x + 9, '#8a6a9a'],") && y.includes("fires.push([fx + 2, GY - 3, 8]);") && y.includes("const rx = x + w / 2 + 9, rw = w / 2 - 13;") && y.includes("cats.push([x + w - 1, GY]);") && y.includes("for (const [cx, cy] of cats) things.push(") && y.includes("R(x + 5, GY - 12, sw - 5, 4, '#a8452e');") && y.includes("const sl = F.stables | 0, gv = F.stores | 0, bl = F.baths;"), 'the buildings of the school do not show at their fronts what each is for');
   assert(y.includes("const thrown = (x, y, w, h) => {") && y.includes("thrown(px - 2, py, 4, 34);") && y.includes("thrown(452, 170, 20, 30);") && y.includes("if (dusty && !sp.down && !sp.falling) {") && y.includes("if (dustUp >= 2 && sky.night < 0.5) {") && y.includes("const mud = `rgba(74,46,20,") && y.includes("if (wx.rain > 0.05 || wx.wet > 0.6) { const fast =") && y.includes("if (snowK > 0.3) {      // and the snow is trodden where the men go") && y.includes("sceneLow > 0.25 && wx.over < 0.6) { const a = (sceneLow - 0.25) * 0.36;"), 'the yard of the school has no shadows of what stands in it, no dust under the men, or no mud and dripping eaves in the wet');
   assert(y.includes("staffer('carrier', {") && y.includes("staffer('groom', {") && y.includes("staffer('stoker', {") && y.includes("const gamesNow = typeof isGamesDay === 'function' && isGamesDay() && !!G.bouts && sky.night < 0.4;") && y.includes("const nm = typeof houseName === 'function' ? houseName() : '', nl =") && y.includes("if (t >= 2) { column(x + 8, GY - 47, 47); column(x + 49, GY - 47, 47); }") && y.includes("things.push({ y: GY + 8, draw: () => sceneChild(ctx, 533, GY + 8, 1, 0, '#c9684a') });") && y.includes("const tens = G.tally.wins > 20 ?") && !y.includes("WON - "), 'the school has no water carrier, groom or stoker, or its gate no porch, porter, painted record or onlookers on a week of games');
   { const p = read('js/places.js'); assert(p.includes("glows = [], eaves = [];") && p.includes("eave: (x, w, y) => { eaves.push([x, w, y]); },") && p.includes("sceneWet(ctx, T, sky, wx, 128, lamps, eaves, true, folk);") && p.includes("E.eave(448, 42, 81); E.eave(76, 44, 93); if (!shut) E.eave(120, 48, 91);") && p.includes("cast(166, 151, 64, 26); cast(190, 151, 16, 60); cast(120, 133, 48, 44);") && p.includes("if (sunlit && sceneLow > 0.3) { const a = (sceneLow - 0.3) * 0.5, gold =") && p.includes("if (E.wx.wet > 0.1) { const a = E.wx.wet, pc = mixHex('#8a7a62', E.sky.bands[2], 0.6), mud =") && p.includes("if (E.snow > 0.3) { const tr = 'rgba(132,146,178,.16)';"), 'before the arena nothing throws a shadow, its gate is not gold toward evening, or its street has no mud, no water in its ruts and no rain off its awnings'); }
   { const p = read('js/places.js'); assert(p.includes("if (E.games) { const c = E.ctx(), g = E.wx.gust || 0;") && p.includes("const rp = ((T + 3) % 11) / 1.5; if (rp < 1) {") && p.includes("R(259, 144, 14, 4, '#3a342e');") && p.includes("const hunts = (G.bouts || []).filter(b => b.hunt), wait = hunts.find(b => !b.done), soon = !hunts.length && G.festival && G.festival.type === 'hunt'") && p.includes("if (!wait && hunts.length) { R(68, 152, 9, 20, 'rgba(18,12,8,.25)');") && p.includes("FOR THE HUNT` : 'THE BEASTS ARE LOOSED');"), 'a day of games cannot be told from the street before the arena, or no cart stands there when beasts are on the card'); }
-  { const p = read('js/places.js'); assert(p.includes("const wonHere = !shut && (G.bouts || []).some(b => b.done && b.res && b.res.win), deadHere =") && p.includes("if (wonHere) { E.wreath(255, 91, '#6f8f48');") && p.includes("R(525, 99, 12, 25, '#2a1c14');") && p.includes("if (deadHere && E.night < 0.6) { const cyc = ((T + 11) % 52) / 30;") && p.includes("E.at(150, () => { bird(172, 135, 3); bird(222, 135, 4); }); }") && p.includes("const dx = 148, dy = 139, up = E.games && ((T + 3) % 11) < 2.4,") && p.includes("const hx = 344, hy = 129, play = ((T + 7) % 13) < 4;"), 'the arena has no door for its dead or garland for a win, or no pigeons, dog or horn about its gate'); }
+  { const p = read('js/places.js'); assert(p.includes("const wonHere = !shut && (G.bouts || []).some(b => b.done && b.res && b.res.win), deadHere =") && p.includes("if (wonHere) { E.wreath(255, 91, '#6f8f48');") && p.includes("R(525, 99, 12, 25, '#2a1c14');") && p.includes("if (deadHere && E.night < 0.6) { const cyc = ((T + 11) % 52) / 30;") && p.includes("E.at(150, () => { bird(172, 135, 3); bird(222, 135, 4); }); }") && p.includes("if (!shut) E.animal('dog', 148, 139, 1, { c: '#6b5a48', seed: 6, lie: true, up: E.games && ((T + 3) % 11) < 2.4,") && p.includes("const hx = 344, hy = 129, play = ((T + 7) % 13) < 4;"), 'the arena has no door for its dead or garland for a win, or no pigeons, dog or horn about its gate'); }
   { const p = read('js/places.js'); assert(p.includes("  arena: { lit: true, draw(E) {") && p.includes("if (scene.lit && !scene.indoor && la > 0) { m.setTransform(S, 0, 0, S, 0, 0);") && p.includes("hole(lx, Math.max(lf, ly) + 7, 44 * fl, 0.85 * la, 0.42); }") && p.includes("for (const [gx, gy, gr] of glows) hole(gx, gy, gr * 1.4, 0.7 * la, 1);") && p.includes("(scene.lit ? 0.22 : 0.4) * la"), 'the street before the arena is darkened flat at night, with no light let through the dark at its lamps'); }
   { const p = read('js/places.js'); assert(p.includes("c.translate(124, 140); c.scale(1, 0.22); sceneGlow(c, 0, 0, 200, '255,150,60', 0.3 * flick); c.restore(); }") && !p.includes("R(14 + i * 14, 141 + i, 264 - i * 38, 13 - i,"), 'the firelight on the floor of the forge stops at an edge and does not die away'); }
   { const p = read('js/intro.js'); assert(p.includes("aisle = x => Math.abs(x - 153) < 10 || Math.abs(x - 439) < 10;") && p.includes("for (const x0 of [262, 314]) { for (let x = x0; x < x0 + 14; x += 7) { const h = 52 + ((x * 3) % 4);") && p.includes("R(283, 81, 7, 2, horn);") && p.includes("if (full) for (let i = 0; i < 5; i++) for (let q = 1; q < 16; q++) {") && p.includes("for (const x of [250, 340]) E.at(131, () => {"), 'the inside of the pit, in the first sight of the arena, is not the place that is seen from the street: no pointed logs, gate towers and ox skull, no box over the way in, no pennants on a games week'); }
@@ -4065,7 +5941,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   { const cb = read('js/combat.js'), sh = read('js/show.js');
     assert(cb.includes("const pk = document.getElementById('arenaPick')") && cb.includes('CH - 240 * FINE * cz - uu, 0);') && cb.includes('(CH - uu) / 2 - cam.y * FINE * cz'), 'while a choice is waited on, the man it is for stands clear above it');
     assert(cb.includes("if (th.planks) {      // the pits: no seats") && cb.includes('a path trodden down the bank'), 'the pits are fought in a pit');
-    assert(sh.includes('if (sy < 150 && (sx < 450 || sx > 830)) continue;'), 'and nothing is shouted from under the names of the two sides');
+    assert(sh.includes('if ((B._hud || []).some(p => b[0] < p[2] && p[0] < b[2] && b[1] < p[3] && p[1] < b[3])) continue;') && cb.includes('B._hud = drawHud(ctx, B); B._hud.push(...hudTell(ctx, B, B._hud, cdt));'), 'and nothing is shouted from under the names of the two sides, or from under what is told of them');
     assert(p.includes('function provSeason(ctx, x0, y0, w, h, step, wx)') && p.split('provSeason(ctx, ').length - 1 === 3 && p.includes('sceneSnow(ctx, PROV.VW, PROV.VH, T, wx.snow, 140)'), 'the season and the snow lie over the province, near and far');
     assert(p.includes('const LU = clamp(10 / (6 * ((cv.clientWidth || PROV.VW * 2) / PROV.VW)), 1, 2);') && p.includes('const tag = (x, y, ...rest) =>') && p.includes('lines, sk, LU, PROV.VW, PROV.VH'), 'and the words on it are written large enough for the size it is shown at');
     assert(css.includes('@media (min-width: 1150px) {\n  #arenaBar .grp button { font-size: 12.5px;'), 'the controls of a fight are of a size to be read'); }
@@ -4087,11 +5963,11 @@ test('the town: an arena as great as the games, the doctore and the stables at t
     assert(all.includes("house(98, 186, 40, '#d6b684', [108, 168], 48);") && all.includes("house(442, 530, 58, '#d2a888', [450, 476, 502], 64, '#4a7a5a');") && all.includes('inside = Math.min(4, kept + Math.max(0, (G.market || []).length - 6));') && all.includes('market: { draw(E) {') && all.includes('E.at(178, () => { R(489, 177, 28, 2,') && all.includes('E.at(152, () => { R(441, 150, 12, 2,') && all.includes('E.at(182, () => { R(69, 181, 32, 2,') && all.includes('sceneSwing(T, x + i * 10, E.wx.gust || 0, 0.2), 93);'), 'the market stands before a row of houses of its own, each stall has its trade, the pen holds whoever the block has no room for, and the well, the brazier and the griddle are walked round');
     assert(all.includes('const top = t === 0 ? 58 : 124 - rows * 26;') && all.includes('for (const [x0, n] of [[44, 8], [356, 8]]) for (let b = 0; b < n; b++)') && all.includes("const g0 = t === 0 ? 84 : 86, sand = E.night > 0.5 ? '#3a3640' : E.games ? '#e0c48a' : '#b89a66';") && all.includes('arena: { lit: true, draw(E) {') && all.includes('for (const x of [236, 354]) { E.at(134, () => { R(x - 6, 133, 13, 2,') && !all.includes('E.lamp(258, 110); E.lamp(332, 110);'), 'the stands of the village pits rise over its fence, the arena has a gatehouse with the sand seen through it, and the braziers before it are walked round');
     assert(all.includes("const notice = (text, gold) => {") && all.includes("E.sign(198, 148, holder ? holder.name.toUpperCase() : t >= 1 ? 'THE TITLE IS EMPTY' : 'NO CHAMPION', !!yours); }") && all.includes('const nextB = (G.bouts || []).find(b => !b.done && HOUSES.some(h => h.name === b.house || h.id === b.house))') && all.includes("if (t === 0) { R(x0 - 5, 63, w + 10, 12, '#2a1c14');") && all.includes("'NO CROWNS YET', n > 0); }"), 'the arena has its name on its gate, the notice of the games on a board, the champion named on his plinth, the card painted up and the colours of the school and of a rival on the gate');
-    assert(all.includes("E.at(184, () => { const mx = 506, my = 184,") && all.includes("for (const [x, y, c] of [[185, 100, '#a8261c'], [215, 98, '#2f6db8'], [515, 100, '#a8261c']])") && all.includes("const boy = (x, h, c, sk) =>") && all.includes("E.walker(5, 160, 9, { tunic: '#c9803a', hair: '#2a1c14', apron: '#f1ead8', item: 'basket' });") && all.includes('const d = (T % 70) / 22 * 337;') && all.includes("E.P(443 - i, 130 + i * 9, 1, townsman(i + 15));"), 'the arena has its people in a week without games (a wager laid, a hawker, boys at the wall, a queue as the games come near, a fighter brought in under guard) and its ground: ruts, old notices, the raked sand, a mule at the rail and its trough');
+    assert(all.includes("E.animal('mule', 516, 184, 1, { c: '#6b5a48', seed: 2, load: 'panniers', graze: Math.sin(T * 0.23) > -0.3, over: 5 }); });") && all.includes("for (const [x, y, c] of [[185, 100, '#a8261c'], [215, 98, '#2f6db8'], [515, 100, '#a8261c']])") && all.includes("const boy = (x, h, c, sk) =>") && all.includes("E.walker(5, 160, 9, { tunic: '#c9803a', hair: '#2a1c14', apron: '#f1ead8', item: 'basket' });") && all.includes('const d = (T % 70) / 22 * 337;') && all.includes("E.P(443 - i, 130 + i * 9, 1, townsman(i + 15));"), 'the arena has its people in a week without games (a wager laid, a hawker, boys at the wall, a queue as the games come near, a fighter brought in under guard) and its ground: ruts, old notices, the raked sand, a mule at the rail and its trough');
     assert(all.includes('const sunlit = E.sky.sun && E.night < 0.3 && !(E.wx.over > 0.6);') && all.includes('if (!shut && E.night > 0.5) for (const [x, rr] of [[150, 30], [440, 30], [295, 22]]) E.glow(') && all.includes("if (t === 0) for (let x = 30; x < 560; x += 6) { R(x + dx + 1, 124 + len, 4, 1, col);") && all.includes('E.at(133, () => { R(120, 131, 48, 2,') && all.includes('E.lamp(124, 97, 124);') && all.includes('E.at(119, () => { R(450, 107, 38, 11,') && all.includes('E.lamp(446, 88, 121);') && !all.includes('R(118, 140, 34, 4,'), 'the arena has its light (the sun on the tops of the wall and the wall\'s own shape in its shadow by day, the glow of the fire inside over it by night, a lamp at each booth) and the bookmakers and the token seller each have a booth of their own');
     assert(all.includes("SEAL = { magistrate: '#7a2a8a', guild: '#c9a21e', temple: '#f1ead8' };") && all.includes('E.tiles(184, 55, 174, 6);') && all.includes("provText(E.ctx(), head, 271 - Math.round(provTextW(head) / 2), 64,") && all.includes('for (let i = offers.length; i < 8; i++) { const x = 208 + (i % 4) * 34,') && all.includes('E.sign(463, 102, `YOUR NAME FOR WORK:') && !all.includes('E.sign(271, 64,') && !all.includes('E.sign(271, 136,'), 'the board of the forum stands on posts under a roof with what is posted painted along its head, a tablet says the kind of work, the days, the men and the patron, old scraps hang in the empty places, and the name for work is on a board over the clerk');
     assert(all.includes("provText(E.ctx(), 'THE FORUM', 271 - Math.round(provTextW('THE FORUM') / 2), 35, '#8f866f');") && all.includes('for (let x = 40; x <= 550; x += 44) if (x !== 172 && x !== 348) E.column(x, 57, 60);') && all.includes("door(53, '#7a2a8a'); door(449, '#c9a21e'); door(493, '#d8d2c0');") && all.includes('for (const x0 of [402, 534]) { R(x0, 62, 24, 26,') && !all.includes('R(226 + i * 8, 28 - (i + 1) * 3,'), 'the forum has a porch over its board (two greater columns, its name in the frieze, a gable joined to the roof) and something in every bay of its colonnade: doors under the patrons\' colours, the money-changer, a stair, racks of rolls and a scribe');
-    assert(all.includes('E.at(151, () => { R(434, 133, 50, 3,') && all.includes('for (let i = 0; i < Math.min(3, 1 + offers.length); i++) E.P(420 - i * 11,') && all.includes("E.P(211, 164, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }") && all.includes('contracts: { draw(E) {') && all.includes("E.stands(152); R(426, 106, 2, 46, '#5e4426'); E.stands(152); R(498, 106, 2, 46, '#5e4426'); E.stands();") && !all.includes('R(440, 132, 44, 4,'), 'the clerk of the forum has a station (a desk under an awning, a counting frame, a rack of rolls, a strongbox) and there are people there for work: a line to sign on, readers at the board, a carrier, hired swords on the step, a crier');
+    assert(all.includes('E.at(151, () => { R(434, 133, 50, 3,') && all.includes('for (let i = 0; i < Math.min(3, 1 + offers.length); i++) E.P(420 - i * 11,') && all.includes("E.P(211, 164, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }") && all.includes('contracts: { cat: [104, 150, 1], draw(E) {') && all.includes("E.stands(152); R(426, 106, 2, 46, '#5e4426'); E.stands(152); R(498, 106, 2, 46, '#5e4426'); E.stands();") && !all.includes('R(440, 132, 44, 4,'), 'the clerk of the forum has a station (a desk under an awning, a counting frame, a rack of rolls, a strongbox) and there are people there for work: a line to sign on, readers at the board, a carrier, hired swords on the step, a crier');
     // the forum's steps, statue and fountain, and its light: the shadows of what stands in the square by day, the gold of the evening on the gable, and the lamps, the lit shutter and the lamp at the statue's foot after dark
     assert(all.includes("R(26, 120, 538, 2, '#e8e2d2'); R(22, 122, 546, 2, '#d8cdb6');") && all.includes("R(150, 124, 242, 2, '#cfc6b0');") && all.includes("E.wreath(113, 70, '#e8b545');") && all.includes("R(150, 144, 16, 2, '#d8d2c0');") && all.includes("cast(92, 124, 28, 50); cast(130, 172, 56, 26);") && all.includes("if (sunlit && sceneLow > 0.15) { const g = 'rgba(255,196,110,'") && all.includes("E.lamp(44, 96, 120); E.lamp(528, 96, 120); E.lamp(431, 118, 152);") && all.includes("if (E.night > 0.4) { E.at(125, () => E.flame(112, 115, 2)); E.glow(112, 113, 11); }") && !all.includes("R(96, 96, 20, 28, '#c9c2ae'); R(92, 94, 28, 3, '#d8d2c0');") && !all.includes("R(153, 144, 10, 3, '#d8d2c0');"), 'the forum has no steps under its colonnade, its statue no plinth or its fountain no bowl, or the place has not its light by day and after dark');
     for (const gone of ['yardtoggle', 'noyard', 'fcam', 'fixedCam', 'stilltoggle', 'keystoggle', 'noKeys', 'tipstops', 'tipStops', 'sayblows', 'sayBlows', 'B.spoken', 'ui.still', 'html.still', 'cineStill']) assert(!all.includes(gone), 'a setting that was removed has left something behind: ' + gone); }
@@ -5080,6 +6956,102 @@ test('saves: a man kept from the next games is still kept from them when the cam
   assert(loadSlot(1) && G.cal13 === 1 && kept() === undefined, 'a save from before the calendar was changed keeps a count that means nothing now');
 }));
 
+// Each of the four figures of the bar at the side has a small picture over it (sidePic, in art.js; what the campaign
+// has it show and the painting of it are sideState and sidePaint, in main.js). Nobody wipes the canvas of one between
+// two frames, so a picture has to cover its whole frame every time it is painted, whatever it shows and whatever
+// height the bar gives it: a dot left out keeps whatever the last frame had there.
+test('the pictures of the bar: each of its four figures has a canvas over it, put away where the bar is too low for one, with a whole number of its own pixels to the dot on any screen; what each shows is read off the campaign (the season and the sky, the purse and the fame as their figures stand while they run, the arena of the house, the weeks to the games and whether it is shut, and with the Emperor\'s summons his eagle in gold laurels and his arena); every one of them, in every state and at every height, covers its whole frame in whole dots with nothing of no size; the seasons, the five arenas and the states of one are pictures of their own, the gold grows with the purse and is gone in debt, the laurels come into leaf a leaf at a time, and the seats are full only in the week of the games', () => {
+  const css = read('css/style.css');
+  assert(css.includes('#topbar .statpic { display: none; }') && /@container side \(min-height: 700px\) \{\s*#topbar \.stat \{[^}]*\}\s*#topbar \.statpic \{ display: block;/.test(css), 'the styles do not put the pictures away where the bar is low and bring them out where it is high');
+  return wholeGame()(function () {
+    for (const k in mem) delete mem[k];
+    slot = 1; newGame(); G.tut.on = false; G.tut.hints = false;
+    render();
+    const bar = $('#topbar').innerHTML, at = k => bar.indexOf('<div class="statpic"><canvas data-side="' + k + '" aria-hidden="true"></canvas></div><b');
+    assert(at('day') > 0 && at('day') < at('purse') && at('purse') < at('fame') && at('fame') < at('games'), 'the bar has not a picture over each of its four figures, in their order');
+    // what the campaign has them show
+    const T0 = 40;
+    G.day = 30; G.denarii = 480; G.fame = TIERS[1].fame + 10; G.shuts = []; G.won = false; TICK.den = TICK.fame = null;
+    let s = sideState(T0);
+    assert(s.day.season === seasonNo(30) && s.day.air.sky.bands.length === 3 && s.day.air.wx && s.games.air === s.day.air && s.purse.air === s.day.air, 'the season and the sky are not the campaign\'s');
+    assert(s.purse.purse === 480 && s.fame.tier === 1 && Math.abs(s.fame.part - 10 / (TIERS[2].fame - TIERS[1].fame)) < 1e-9, 'the purse and the fame are not the campaign\'s: ' + JSON.stringify([s.purse.purse, s.fame]));
+    assert(s.games.tier === 1 && s.games.dg === daysToGames() && s.games.shut === false, 'the arena and the weeks to the games are not the campaign\'s');
+    G.shuts = [[G.day, G.day + 30]]; s = sideState(T0);
+    assert(s.games.shut === true && s.games.dg === daysToGames() && s.games.dg > 13, 'an arena shut for the building is not shown shut'); G.shuts = [];
+    render(); G.denarii = 5480; render();
+    const mid = sideState(T0).purse.purse; tally.now += 2000;
+    assert(mid >= 480 && mid < 5480 && sideState(T0).purse.purse === 5480, 'the strongbox does not fill as its figure runs: ' + mid);
+    TICK.den = TICK.fame = null; G.fame = FINAL_FAME; s = sideState(T0);
+    assert(s.fame.tier === 4 && s.fame.part === 1 && s.games.tier === 4, 'with the Emperor\'s summons the laurels are not his, or the arena is not');
+    G.won = true; assert(sideState(T0).games.tier === tier() && sideState(T0).fame.tier === 4, 'the final won, the arena is not the house\'s own again'); G.won = false; G.fame = 0;
+    assert(sideLit('#808080', '#ffffff') === '#808080' && sideLit('#ffffff', '#804020') === '#804020' && sideLit('rgb(128,128,128)', '#808080') === '#404040', 'a colour is not what the light of the hour leaves of it');
+    // a canvas has a whole number of its own pixels to the dot, never fewer than the screen shows of one, and is shrunk
+    // smoothly wherever that is more than the screen shows: at 1080p the page is enlarged by 1.41, at 1440p by 1.88
+    for (const [px, S, soft] of [[2, 2, false], [2.82, 3, true], [3.76, 4, true], [2.5, 3, true], [3, 3, false], [4, 4, false], [4.23, 5, true], [5.64, 6, true], [1.6, 2, true], [2.03, 2, false]]) {
+      const d = dotPx(px);
+      assert(d[0] === S && d[1] === soft, 'where the screen shows ' + px + ' of its pixels to a dot, a canvas of the bar has ' + d[0] + ' to it' + (d[1] ? ', shrunk smoothly' : ', its edges hard') + ': ' + S + (soft ? ', shrunk smoothly' : ', its edges hard') + ' were looked for');
+    }
+    for (let i = 100; i <= 800; i++) { const px = i / 100, d = dotPx(px); assert(Number.isInteger(d[0]) && d[0] >= px - 0.0401 && d[0] < px + 1 && d[1] === (d[0] - px >= 0.04), 'where the screen shows ' + px + ' of its pixels to a dot, a canvas of the bar has ' + d[0] + ' to it'); }
+    // every one of them, in every state
+    const ctx = document.createElement('canvas').getContext('2d');
+    let W = 66, H = 37, grid = null, bad = '', said = [];
+    ctx.fillRect = function (x, y, w, h) {
+      const c = this.fillStyle;
+      if (!bad && !(Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(w) && Number.isInteger(h) && w > 0 && h > 0 && /^(#[0-9a-f]{6}|rgb\(\d+,\d+,\d+\)|rgba\(\d+,\d+,\d+,[\d.]+\))$/.test(c))) bad = [x, y, w, h, c].join(' ');
+      said.push(x, y, w, h, c);
+      if (c.slice(0, 5) !== 'rgba(') for (let yy = Math.max(0, y); yy < Math.min(H, y + h); yy++) for (let xx = Math.max(0, x); xx < Math.min(W, x + w); xx++) grid[yy * W + xx] = 1;
+    };
+    const paint = (kind, st, T, w, h, what) => {
+      W = w; H = h; grid = new Uint8Array(W * H); bad = ''; said = [];
+      sidePic(ctx, kind, W, H, T, st);
+      assert(!bad, what + ': a block of no size, or not of whole dots, or of no colour: ' + bad);
+      let holes = 0, first = ''; for (let i = 0; i < grid.length; i++) if (!grid[i]) { holes++; if (!first) first = (i % W) + ',' + Math.floor(i / W); }
+      assert(!holes, what + ': ' + holes + ' dots of its frame keep what the last frame had there, the first at ' + first);
+      assert(ctx.globalAlpha === 1, what + ': the brush is not left as it was found');
+      return said;
+    };
+    const airAt = (u, weather, day) => { G.day = day; yardForce = { u, weather }; const wx = yardWeather(T0), a = { sky: skyDull(yardSky(T0), wx), wx }; yardForce = null; return a; };
+    const DAYS = [3, 16, 29, 42], HS = [24, 27, 30, 37, 48], TS = [0.37, 12.3, 777.7], PURSES = [-500, -1, 0, 1, 15, 80, 300, 900, 2350, 6000, 15000, 60000, 1000000];
+    assert(DAYS.map(d => seasonNo(d)).join() === '0,1,2,3', 'the four days tried are not of the four seasons');
+    let n = 0, snowed = 0, night = 0;
+    for (const day of DAYS) for (const u of [0.05, 0.3, 0.66, 0.72, 0.93]) for (const weather of ['clear', 'cloud', 'rain', 'wind']) {
+      const air = airAt(u, weather, day), se = seasonNo(day), what = ['spring', 'summer', 'autumn', 'winter'][se] + ', hour ' + u + ', ' + weather;
+      if (air.wx.snow > 0) snowed++; if (air.sky.night > 0.6) night++;
+      for (const h of [HS[n % 5], HS[(n + 2) % 5]]) {
+        const T = TS[n % 3], w = 65 + (n % 2), end = ', ' + what + ', ' + w + ' by ' + h;
+        paint('day', { season: se, air }, T, w, h, 'the country' + end);
+        paint('purse', { purse: PURSES[n % PURSES.length], air }, T, w, h, 'the strongbox with ' + PURSES[n % PURSES.length] + end);
+        paint('fame', { tier: n % 5, part: [0, 0.01, 0.3, 0.5, 0.77, 0.99, 1][n % 7] }, T, w, h, 'the laurels' + end);
+        for (let t = 0; t < 5; t++) { const dg = [0, 1, 2, 3, 5, 13][(n + t) % 6], shut = (n + t) % 4 === 3; paint('games', { tier: t, dg, shut, air }, T, w, h, 'arena ' + t + ', ' + dg + ' weeks to the games' + (shut ? ', shut' : '') + end); }
+        n++;
+      }
+    }
+    assert(snowed > 0 && night > 0, 'no snow fell on any of them, or none was painted by night: ' + snowed + ', ' + night);
+    const noon = airAt(0.3, 'clear', 3), snow = airAt(0.3, 'rain', 42); noon.sky.tint = '#ffffff';      // (so that a colour is painted as it is written)
+    for (const h of HS) for (let se = 0; se < 4; se++) for (const air of [noon, snow]) paint('day', { season: se, air }, 9.1, 66, h, 'the country in season ' + se + (air === snow ? ' under snow, ' : ', ') + h + ' high');
+    for (const h of HS) for (let t = 0; t < 5; t++) for (const dg of [0, 1, 2, 3, 4, 13, 38]) for (const shut of [false, true]) paint('games', { tier: t, dg, shut, air: noon }, 5.5, 66, h, 'arena ' + t + ', ' + dg + ' weeks to the games' + (shut ? ', shut' : '') + ', ' + h + ' high');
+    for (const h of HS) for (const p of PURSES) paint('purse', { purse: p, air: noon }, 1.75, 65, h, 'the strongbox with ' + p + ', ' + h + ' high');
+    for (const h of HS) for (let t = 0; t < 5; t++) for (let k = 0; k <= 22; k++) paint('fame', { tier: t, part: k / 22 }, 3.1, 65, h, 'the laurels of arena ' + t + ', ' + k + ' leaves, ' + h + ' high');
+    // and they are pictures of what they show
+    const sig = (kind, st) => paint(kind, st, 12.3, 66, 37, kind).join(' '), count = (a, cs) => { let k = 0; for (let i = 4; i < a.length; i += 5) if (cs.includes(a[i])) k++; return k; };
+    assert(new Set([0, 1, 2, 3].map(se => sig('day', { season: se, air: noon }))).size === 4, 'two seasons are the one picture');
+    assert(sig('day', { season: 1, air: noon }) !== sig('day', { season: 1, air: airAt(0.93, 'clear', 16) }), 'the night is painted as the day');
+    const GOLD = ['#e0aa3e', '#f8dc88', '#a87a26', '#c4902e'], gold = p => { const a = paint('purse', { purse: p, air: noon }, 12.3, 66, 37, 'the strongbox'); let g = 0; for (let i = 0; i < a.length; i += 5) if (GOLD.includes(a[i + 4])) g += a[i + 2] * a[i + 3]; return g; };
+    const gs = [0, 15, 80, 300, 900, 2350, 6000, 15000, 60000].map(gold);
+    assert(gold(-300) === 0 && gs[0] === 0, 'there is gold in the strongbox of a house with none');
+    assert(gs.every((g, i) => !i || g > gs[i - 1]), 'the gold does not grow with the purse: ' + gs);
+    for (let k = 0; k <= 22; k++) { const leaves = count(paint('fame', { tier: 1, part: k / 22 }, 12.3, 66, 37, 'the laurels'), ['#3f7334']); assert(leaves === k, 'with ' + k + ' of 22 parts of the way won there are ' + leaves + ' leaves on the wreath'); }
+    { const a = paint('fame', { tier: 4, part: 1 }, 12.3, 66, 37, 'the laurels'); assert(count(a, ['#3f7334']) === 0 && count(a, ['#c4902e']) === 22, 'the Emperor\'s laurels are not of gold'); }
+    assert(new Set([0, 1, 2, 3, 4].map(t => sig('fame', { tier: t, part: 0.5 }))).size === 5, 'two arenas have the one mark in their laurels');
+    assert(new Set([0, 1, 2, 3, 4].map(t => sig('games', { tier: t, dg: 9, shut: false, air: noon }))).size === 5, 'two arenas are the one picture');
+    assert(new Set([[9, false], [3, false], [2, false], [1, false], [0, false], [9, true]].map(([dg, shut]) => sig('games', { tier: 2, dg, shut, air: noon }))).size === 6, 'the arena looks the same whether the games are far or near or on, or it is shut');
+    const FOLK = ['#b8452e', '#3f6e8a', '#e8dcc0', '#7a5a8a', '#5a8a48', '#d9a441', '#c9966c', '#8a5a3a'];
+    const full = count(paint('games', { tier: 2, dg: 0, shut: false, air: noon }, 12.3, 66, 37, 'the arena'), FOLK), empty = count(paint('games', { tier: 2, dg: 9, shut: false, air: noon }, 12.3, 66, 37, 'the arena'), FOLK);
+    assert(full > 60 && empty === 0, 'the seats of the city\'s arena: ' + full + ' of the town on them in the week of the games, ' + empty + ' with the games far off');
+    return n * 8 + ' pictures in every light, ' + snowed + ' of the lights with snow';
+  });
+});
+
 // The three ways a fight comes onto the screen (a bout of the games, a practice bout, a fight out in the province)
 // open the arena the same way, and what follows a fight or a week is shown the same way (openArena, showWhatCame).
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
@@ -5236,7 +7208,7 @@ test('the main menu: the game opens on it, says nothing of the campaign until th
   // the picture behind it can be walked: a click sends the lanista to the spot, and he is in his yard there wherever the game has him
   { const y = read('js/yard.js'); assert(main.includes('data-act="titlewalk"') && main.includes("yardGuest.goal = sceneSpot('ludus', p.x, p.y);") && y.includes("if (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus')) {") && y.includes("came = menu ? 'menu' : vil.insideT"), 'the lanista cannot be walked about the picture behind the main menu'); }
   // what stands in the yard is painted at the depth of its feet and is walked round: the well, the rack of arms, the posts, the brazier, the dog, the pig, the mule, whoever waits, the timber
-  { const y = read('js/yard.js'), p = read('js/places.js'); assert(y.indexOf('if (gl >= 1) things.push({ y: 170, draw: () => {') > y.indexOf('const things = posts.map(') && y.includes('things.push({ y: 176, draw: () => {') && y.includes("Gs.route = guestRoute('ludus', YARD_GUEST, Gs.x, Gs.y, tx, lv ? GUEST_FOOT : ty);") && p.includes("const guestRects = tab => (tab === 'ludus' ? yardSolid : placeSolid[tab] || []).slice();") && y.includes('yardSolid = solid;') && ['for (const p of posts) stands(p[0] - 1, p[0] + 1, p[1]);', 'stands(452, 472, 170);', 'stands(px - 4, px + 4, py);', 'stands(dx - 6, dx + 6, dy);', 'solid.push([540, 167, 562, 178]);', 'stands(568, 586, GY + 9);', 'stands(wx0 - 1, wx0 + 1, wy0);', 'stands(132, 140, 151);', 'stands(276, 321, GY + 20);'].every(s => y.includes(s)) && p.includes("if (tab === 'ludus') return guestFree(tab, YARD_GUEST, x, clamp(y, YARD.GY + 6, YARD.H - 6));"), 'something that stands in the yard is walked over'); }
+  { const y = read('js/yard.js'), p = read('js/places.js'); assert(y.indexOf('if (gl >= 1) things.push({ y: 170, draw: () => {') > y.indexOf('const things = posts.map(') && y.includes('things.push({ y: 176, draw: () => {') && y.includes("Gs.route = guestRoute('ludus', YARD_GUEST, Gs.x, Gs.y, tx, lv ? GUEST_FOOT : ty);") && p.includes("const guestRects = tab => (tab === 'ludus' ? yardSolid : placeSolid[tab] || []).slice();") && y.includes('yardSolid = solid;') && ['for (const p of posts) stands(p[0] - 1, p[0] + 1, p[1]);', 'stands(452, 472, 170);', 'stands(px - 8, px + 8, py);', 'stands(dx - 14, dx + 14, dy);', 'solid.push([540, 167, 562, 178]);', 'stands(553, 586, GY + 9);', 'stands(wx0 - 1, wx0 + 1, wy0);', 'stands(132, 140, 151);', 'stands(276, 321, GY + 20);'].every(s => y.includes(s)) && p.includes("if (tab === 'ludus') return guestFree(tab, YARD_GUEST, x, clamp(y, YARD.GY + 6, YARD.H - 6));"), 'something that stands in the yard is walked over'); }
   // and the hens will not be walked up to, there or in his yard: one he comes close to flutters off; and one clicked he walks up to and kicks, and the click does nothing else
   { const y = read('js/yard.js'); assert(y.includes("const here = menu || (typeof vil !== 'undefined' && vil.inside === 'ludus' && !vil.leaving);") && y.includes('if (here && h.fly <= 0 && Math.hypot(gx, gy) < 24 && !(yardGuest.kick && yardGuest.kick.hen === i)) {') && y.includes('yardGuest.goal = to; yardGuest.kick = {') && y.includes('if (!K.hit && k >= 0.4) { K.hit = true; henKick(h, Gs.d); }') && y.includes('const HEN_FLY = 0.75, yardHens = '), 'the hens of the yard do not fly from the lanista');
     assert(main.includes('if (p && typeof yardKick === \'function\' && yardKick(p.x, p.y)) return;') && main.includes('if (yardKick(p.x, p.y)) return; }') && y.includes("SFX.ui('kick')") && read('js/sfx.js').includes('kick() {'), 'a click on a hen does not kick it'); }

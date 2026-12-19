@@ -136,18 +136,10 @@ function cineFirst() {
 // You: the pale tunic and the purple stripe the lanista wears in every picture of the town, and on the road a cloak over it.
 function cineYou(E, x, y, d, o) {
   x = Math.round(x); y = Math.round(y); o = o || {};
-  E.P(x, y, d, Object.assign({ tunic: '#f1ead8', hair: '#4a3320', item: 'lanista' }, o));
-  E.R(d > 0 ? x : x - 1, y - 27, 2, 16, '#7a2a8a');
-  if (o.cloak) { const c = '#6a5238'; E.R(d > 0 ? x - 5 : x + 2, y - 28, 3, 15, c); E.R(x - 4, y - 28, 8, 2, c); E.R(d > 0 ? x - 5 : x + 4, y - 14, 1, 2, shade(c, 0.75)); }
+  E.P(x, y, d, Object.assign({ tunic: '#f1ead8', hair: '#4a3320', item: 'lanista', stripe: '#7a2a8a' }, o, { cloak: o.cloak ? '#6a5238' : null }));
 }
-// The mule, loaded: the pack roped on, and its head going as it walks.
-function cineMule(E, x, y, d, step) {
-  const R = E.R, nod = step ? (Math.sin(step) > 0 ? 1 : 0) : 0;
-  x = Math.round(x); y = Math.round(y) - nod;
-  E.mule(x, y, d, '#7c624a');
-  R(x - 7, y - 19, 14, 6, '#c9b48a'); R(x - 7, y - 19, 14, 1, '#e0cfa6'); R(x - 7, y - 14, 14, 1, '#a8956a'); R(x - 2, y - 20, 1, 9, '#5e4426'); R(x + 3, y - 20, 1, 9, '#5e4426');
-  R(x - 5, y - 22, 9, 3, '#8a6a3a'); R(x - 5, y - 22, 9, 1, '#a8834a');
-}
+// The mule, loaded: the pack roped on it; and it walks while the men do (step: how far they are in their stride).
+function cineMule(E, x, y, d, step) { E.animal('mule', x, y, d, { c: '#7c624a', load: 'pack', moving: !!step, walk: step * 0.55 }); }
 // Open ground from the foot of the hills down: dry grass, lighter where the light lies along it.
 function cineGround(E, c) {
   const R = E.R;
@@ -268,7 +260,7 @@ function cineLetter(E, rome) {
   R(338, 152, 14, 2, '#94703f'); R(339, 154, 2, 9, '#5e4426'); R(349, 154, 2, 9, '#5e4426'); R(337, 163, 16, 1, 'rgba(0,0,0,.25)');
   // the messenger, the dust of the road still on him, and you with the letter open in your hands
   const sway = Math.sin(T * 0.7) > 0.92 ? 1 : 0;
-  if (rome) { E.P(236 + sway, 166, 1, { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', item: 'bag' }); R(232, 139, 8, 2, '#e8b545'); R(232, 155, 8, 1, '#e8b545'); }      // (purple, and gold at the neck and the hem)
+  if (rome) { E.P(236 + sway, 166, 1, { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', item: 'bag', on: (P, A) => { A(-3, -26, 7, 1, '#e8b545'); A(-4, -11, 9, 1, '#e8b545'); } }); }      // (purple, and gold at the neck and the hem)
   else E.P(236 + sway, 166, 1, { tunic: '#7d6a4c', skin: '#c9966c', hair: '#3a2a1c', item: 'bag' });
   cineYou(E, 322, 166, -1, { item: 'scroll' });
   // the table between you: the purse he brought, some of it counted out, a tablet and a lamp not lit
@@ -302,7 +294,7 @@ function cineRoad(E, back) {
   for (let i = 0; i < 2; i++) { const x = Math.round(at(i * 660 + 380, 1320, 1)); R(x - 2, 148, 10, 2, 'rgba(0,0,0,.2)'); R(x, 135, 6, 14, '#d8d0bc'); R(x, 135, 6, 1, '#f2ecdc'); R(x + 4, 135, 2, 14, '#b8b09a'); R(x + 1, 134, 4, 1, '#d8d0bc'); R(x + 1, 139, 3, 1, '#8a826c'); R(x + 1, 141, 4, 1, '#8a826c'); R(x + 2, 143, 2, 1, '#8a826c'); }
   if (back) {      // you at the head of them, each man with his kit on his back, and the mule last
     const n = clamp(cineMarchers(), 1, 7), TU = ['#8a2a20', '#2f5a8a', '#7a7a3a', '#6a4a7a', '#3f7a5a', '#a8763a', '#5a8a9a'], x0 = 250 - n * 9;
-    cineMule(E, x0 + 34 + n * 24 + 22, 169, -1, walk);
+    cineMule(E, x0 + 34 + n * 24 + 32, 169, -1, walk);
     for (let i = n - 1; i >= 0; i--) E.P(x0 + 34 + i * 24, 166 + (i % 2) * 4, -1, { tunic: TU[i % 7], skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 3 ? '#2a1c14' : '#6a4a2a', item: 'sack', moving: true, walk: walk + i * 1.3 });
     ctx.globalAlpha = 0.5; for (let q = 0; q < 5; q++) { const p = (T * 1.6 + q / 5) % 1; R(x0 + 50 + q * (n * 5) + p * 12, 169 - p * 5, 2 + Math.round(p * 2), 1, '#d6be8c'); } ctx.globalAlpha = 1;
     cineYou(E, x0, 167, -1, { moving: true, walk, item: 'staff', cloak: true });
@@ -404,21 +396,20 @@ function cineGateWhole(E, sealed) {
     R(gx + gw / 2 - 3, 116, 6, 6, '#a02d22'); R(gx + gw / 2 - 2, 117, 2, 2, '#d0564a'); R(gx + gw / 2 - 1, 122, 1, 4, '#7a3a8e'); R(gx + gw / 2 + 1, 122, 1, 3, '#7a3a8e');
     R(gx - 36, 84, 18, 22, '#f2ecd8'); R(gx - 36, 84, 18, 1, '#fffaf0'); R(gx - 36, 105, 18, 1, '#c9c0aa'); for (let q = 0; q < 5; q++) R(gx - 34, 89 + q * 3, 14 - (q % 2) * 4, 1, '#6a5c48'); R(gx - 28, 85, 2, 2, '#3a3a40');
     if (sealed === 'debt') {
-      const sol = (x, y, d, o) => { E.P(x, y, d, Object.assign({ tunic: '#8a2a20', skin: '#c9966c', hair: '#2a1c14', item: 'staff' }, o)); R(x - 3, y - 37, 6, 4, '#8d9094'); R(x - 3, y - 37, 6, 1, '#c1c7cc'); R(x - 1, y - 39, 2, 2, '#c23b2e'); R(d > 0 ? x - 7 : x + 3, y - 23, 4, 13, '#7a2a20'); R(d > 0 ? x - 7 : x + 3, y - 23, 4, 1, '#c9a21e'); };
+      const sol = (x, y, d, o) => E.P(x, y, d, Object.assign({ tunic: '#8a2a20', skin: '#c9966c', hair: '#2a1c14', item: 'staff', on: soldierKit({ knob: '#c23b2e', slung: '#7a2a20' }) }, o));
       sol(gx - 12, 138, -1); sol(gx + gw + 12, 138, 1);
       // your men, roped one to the next, led off up the street; and the magistrate, who has something for you to hear
       const go = Math.min(260, u * 7), moving = go < 260;
       for (let i = 0; i < 3; i++) { const x = Math.round(384 + i * 24 + go), y = 160 + (i % 2) * 4; if (x > 610) continue; E.P(x, y, 1, { tunic: ['#8a7a5a', '#7a6a52', '#94846a'][i], skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a', item: 'lanista', moving, walk: T * 6 + i * 1.3 }); if (i) for (let q = 0; q < 6; q++) R(x - 21 + q * 3, y - 21 + (q % 3 === 1 ? 1 : 0), 2, 1, '#5e4426'); }
       if (384 + 78 + go < 610) sol(Math.round(384 + 78 + go), 163, 1, { moving, walk: T * 6 });
-      E.P(226, 150, -1, { tunic: '#f1ead8', skin: '#e3b48f', hair: '#8a8478', item: 'scroll' }); R(222, 138, 8, 1, '#7a3a8e');
+      E.P(226, 150, -1, { tunic: '#f1ead8', skin: '#e3b48f', hair: '#8a8478', item: 'scroll', on: (P, A) => A(-4, -12, 9, 1, '#7a3a8e') });
       cineYou(E, 176, 168, 1, { cloak: true });
     } else cineYou(E, gx + gw / 2 - 30, 152, 1, { cloak: true });      // nobody but you, and the wind
     return;
   }
   // he rides up, gets down, and knocks; the horse stands where he left it
   const k = clamp(u / 4, 0, 1), e = k * k * (3 - 2 * k), hx = -30 + e * 262, arrived = k >= 1, mounted = !arrived;
-  { const c = '#3a2c24', x = Math.round(hx), y = 160 - (mounted && Math.sin(T * 9) > 0 ? 1 : 0); E.mule(x, y, 1, c); R(x - 8, y - 15, 16, 2, '#7a3a8e'); R(x - 8, y - 15, 16, 1, '#e8b545'); R(x - 9, y - 13, 2, 9, c); R(x + 8, y - 22, 3, 2, c);      // a horse, its cloth in his colours, a long tail
-    if (mounted) { R(x - 3, y - 27, 7, 12, '#7a3a8e'); R(x - 3, y - 27, 2, 12, '#5a2a6a'); R(x - 2, y - 34, 5, 7, '#c9966c'); R(x - 2, y - 35, 5, 2, '#2a1c14'); R(x + 2, y - 31, 1, 1, '#1c1310'); R(x - 3, y - 16, 7, 1, '#e8b545'); R(x + 1, y - 15, 3, 7, '#c9966c'); } }
+  E.animal('horse', hx, 160, 1, { c: '#3a2c24', seed: 3, load: 'cloth', cloth: '#7a3a8e', moving: mounted, walk: T * 8, rider: mounted ? { staff: 1, tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14' } : null });      // a horse, its cloth in his colours; and he is on it until he is at the door
   if (arrived) {
     const rx = gx + gw / 2 - 14, knock = (((u * 1.1) % 2.4) < 0.9) && Math.sin(u * 16) > 0 ? 1 : 0;
     E.P(rx, 140, 1, { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', item: 'bag' });
@@ -450,9 +441,9 @@ PLACE_SCENES.cine_postern = { wild: true, draw(E) {
   E.barrel(206, gy + 5); E.barrel(220, gy + 8); E.crate(150, gy + 6, 18, 12);
   // the cart that waits, and the mule in its shafts, under the cypresses
   E.cypress(470, gy + 4, 46); E.cypress(498, gy + 8, 38); E.cypress(60, gy + 4, 40);
-  { const x = 410, y = 160; R(x - 2, y, 52, 2, 'rgba(0,0,0,.25)'); R(x, y - 16, 44, 8, '#6e5230'); R(x, y - 16, 44, 1, '#8a6a3a'); R(x, y - 9, 44, 1, '#4a3620'); R(x, y - 22, 2, 7, '#4a3620'); R(x + 42, y - 22, 2, 7, '#4a3620'); R(x + 44, y - 13, 16, 2, '#4a3620');
+  { const x = 410, y = 160; R(x - 2, y, 52, 2, 'rgba(0,0,0,.25)'); R(x, y - 16, 44, 8, '#6e5230'); R(x, y - 16, 44, 1, '#8a6a3a'); R(x, y - 9, 44, 1, '#4a3620'); R(x, y - 22, 2, 7, '#4a3620'); R(x + 42, y - 22, 2, 7, '#4a3620'); for (let q = 0; q < 4; q++) R(x + 44 + q * 2, y - 15 - q * 2, 3, 2, '#4a3620');      // (and its shafts, up to the collar)
     for (const wx3 of [x + 10, x + 34]) { for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; R(wx3 + Math.round(Math.cos(an) * 7), y - 7 + Math.round(Math.sin(an) * 7), 2, 2, '#4a3620'); } R(wx3, y - 7, 2, 2, '#5e4426'); }
-    E.mule(x + 70, y, 1, '#6a5440'); }
+    E.animal('mule', x + 66, y, 1, { c: '#6a5440', seed: 6, load: 'harness' }); }
   // whoever holds the lantern for him; and the man himself, his bundle on his back, not looking round
   cineYou(E, dx - 18, 150, 1, { cloak: true }); E.lamp(dx - 10, 132); R(dx - 11, 132, 3, 4, '#8a6a30');
   const k = clamp((u - 1.2) / 7, 0, 1), mx = dx + 14 + k * 142, my = 144 + k * 14;

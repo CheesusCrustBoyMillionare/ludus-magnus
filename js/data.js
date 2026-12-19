@@ -117,6 +117,19 @@ const TRAITS = {
 // Every piece has a rarity from F (worst) to S. Weapons fit one fighting style; armour fits anyone.
 const RARITY = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
 const MATERIAL = ['Rusted', 'Worn', 'Bronze', 'Iron', 'Steel', 'Gilded', 'Imperial'];
+// What each of those looks like, wherever a piece is painted (its picture at the smith's, a man's portrait, the man on
+// the sand): its main colour, its dark, its light, and the colour of its trim.
+const ITEM_MAT = [
+  { m: '#8a5a3c', d: '#5e3a26', l: '#b07a54', t: '#5e3a26' },   // F rusted
+  { m: '#9a9486', d: '#6e685c', l: '#bdb7a8', t: '#6b4526' },   // E worn
+  { m: '#c8913c', d: '#8a6226', l: '#e8b860', t: '#7e241c' },   // D bronze
+  { m: '#8f979f', d: '#5f666d', l: '#b9c2cb', t: '#7e241c' },   // C iron
+  { m: '#c1cad3', d: '#8691a0', l: '#eef3f7', t: '#2f6db8' },   // B steel
+  { m: '#e8b545', d: '#a87a26', l: '#fbe08a', t: '#c23b2e' },   // A gilded
+  { m: '#dcd0f2', d: '#8a5fc0', l: '#ffffff', t: '#e8b545' },   // S imperial
+];
+// The five pieces out of the old stories (RELICS in wilds.js) that are each of a metal of their own, whatever their grade.
+const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3 };
 const SLOTS = ['weapon', 'head', 'chest', 'legs', 'arms', 'shoulders'];
 const ARMOR_SLOTS = ['head', 'chest', 'legs', 'arms', 'shoulders'];
 // price: share of the rarity's base price. share: how much of a full set's protection this piece carries.

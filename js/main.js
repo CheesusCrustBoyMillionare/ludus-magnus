@@ -63,6 +63,7 @@ const TIPS = {
   free: 'A veteran given his freedom leaves for good. The school gains fame, and every man left in the yard gains morale.',
   injured: 'He cannot train or fight until he has healed. A medicus and a better infirmary shorten the wait.',
   exhausted: 'Fatigue above three quarters. Rest him.',
+  fought: 'He has fought this week, and enters no other bout until next week.',
   perk: 'He has earned a new rank. Open his dossier to choose a perk.',
   veteran: 'Eight victories or more. You may free him by granting him the wooden sword.',
   bout: 'Favoured, Even and Underdog say how strong the opposition is for this arena. Favoured means weaker opponents and a smaller purse; Underdog means stronger opponents and a bigger one. Compare the might numbers with your own fighters.',
@@ -115,9 +116,9 @@ let tipTarget = null;
 function fillTip(box, el) {
   const card = el.dataset.cmp ? cmpCard(...el.dataset.cmp.split(':')) : '';
   box.classList.toggle('rich', !!card);
-  if (card) { box.innerHTML = card; box.querySelectorAll('[data-item]').forEach(paintItem); }
-  else box.textContent = el.dataset.tip || '';
+  if (card) box.innerHTML = card; else box.textContent = el.dataset.tip || '';
   box.hidden = !card && !el.dataset.tip;
+  if (card) box.querySelectorAll('[data-item]').forEach(paintItem);      // (once the card is on the page: a piece is fitted to the place it has there)
 }
 // An explanation is set down once, beside where the mouse came onto the thing it explains, and stays there: so the
 // mouse can be moved onto it, to read it under a magnifier or to keep it up. Over something big (the picture of the
@@ -186,6 +187,12 @@ function fitArena() {
 }
 addEventListener('resize', () => { fitScreen(); fitArena(); if (typeof sceneOutPlace === 'function') sceneOutPlace(); });
 addEventListener('resize', () => ['#view', '#man', '#codexList'].forEach(q => pageFit($(q))));      // a list cut into pages is cut again for the room it has now
+// The faces, the figures and the pieces of kit are fitted to the screen as they are painted (dotFit in art.js): in a
+// window made bigger or smaller, or moved to another screen, they are painted again once it has come to rest. (One
+// painted while it was put away has no place to be fitted to: the rows of a list are painted again as a page is
+// turned to them, pgTurn.)
+let smallAgain = 0;
+addEventListener('resize', () => { clearTimeout(smallAgain); smallAgain = setTimeout(() => { if (G) { paintPortraits(); paintEventArt(); paintResultFaces(); } if ($('#codexPage')) codexPics(); }, 120); });
 fitScreen();
 if (typeof ResizeObserver !== 'undefined') {
   const watch = new ResizeObserver(fitArena);
@@ -778,7 +785,6 @@ function paintModal() {
   $('#modalBox').innerHTML = modalQueue[0];
   $('#modalBox').classList.toggle('wide', modalQueue[0].startsWith('<div class="res">'));
   $('#modalBox').classList.toggle('evbox', modalQueue[0].startsWith('<div class="ev">'));
-  if (typeof paintEventArt === 'function') paintEventArt();
   $('#modalBox').classList.toggle('helpbox', modalQueue[0].startsWith('<div class="help">') || modalQueue[0].startsWith('<div class="told">'));
   $('#modalBox').classList.toggle('perkwide', modalQueue[0].startsWith('<div class="perkbox">'));
   $('#modalBox').classList.toggle('savebox', modalQueue[0].startsWith('<div class="saves">'));
@@ -786,9 +792,11 @@ function paintModal() {
   $('#modalBox').classList.toggle('codexbox', modalQueue[0].startsWith('<div class="codex">'));
   $('#modalBox').classList.toggle('questbox', modalQueue[0].startsWith('<div class="quests">'));
   paintHelpMarks();
-  if (typeof paintResultFaces === 'function') paintResultFaces();
   m.hidden = false;
   resultFit();
+  // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
+  if (typeof paintEventArt === 'function') paintEventArt();
+  if (typeof paintResultFaces === 'function') paintResultFaces();
 }
 // A fight's result that is taller than the window (a whole column's worth of men, and much that followed) puts those
 // they fought and what followed side by side.
@@ -810,6 +818,8 @@ function render() {
   if (G) SFX.mood({ tense: G.denarii < 0, festive: isGamesDay() });       // the yard's tune darkens in debt, and gains a drum on games weeks
   if (G && typeof arenaHold === 'function') arenaHold();      // fame has reached a greater arena: it is shut from next week (sim.js)
   renderTop(); renderTabs(); renderView(); renderMan(); paintPortraits();
+  try { sidePaint(); } catch (e) { console.error(e); }      // the pictures of the bar, now and from now on (and whatever befalls one of them, the screen is written)
+  if (!SIDE.raf) SIDE.raf = requestAnimationFrame(sideFrame);
   // a browser may briefly pair a cached page with newer scripts; never let a missing yard stop the game
   if (typeof startYard === 'function') startYard();
   if (typeof startVillage === 'function') startVillage();
@@ -845,6 +855,45 @@ function tickFloat(k, d) {
   el.textContent = (d > 0 ? '+' : '\u2212') + Math.abs(d); el.style.left = Math.round(r.right + 4) + 'px'; el.style.top = Math.round(r.top + (document.querySelectorAll('.tkf').length % 3) * 9) + 'px';
   document.body.appendChild(el); setTimeout(() => el.remove(), 1500);
 }
+// Over each of the four figures of the bar there is a small picture of what it counts (sidePic, in art.js), where the
+// bar has the height for one: the styles put it away where it has not. What each is to show is read off the campaign
+// here: the season and the sky; the purse and the fame, as the figures under them stand while they run; the arena the
+// house fights in, how long it is to the games and whether it is shut for the building. With the Emperor's summons
+// (the fame of the final) the laurels are gold round his eagle, and until the final is won the arena is his.
+const sidePicAt = k => `<div class="statpic"><canvas data-side="${k}" aria-hidden="true"></canvas></div>`;
+function sideState(T) {
+  const now = performance.now(), t = tier(), from = TIERS[t].fame, next = TIERS[t + 1] ? TIERS[t + 1].fame : FINAL_FAME, sent = G.fame >= FINAL_FAME;
+  const wx = yardWeather(T), air = { sky: skyDull(yardSky(T), wx), wx }, fame = TICK.fame ? tickAt(TICK.fame, now) : G.fame;
+  return { day: { season: seasonNo(G.day), air }, purse: { purse: TICK.den ? tickAt(TICK.den, now) : G.denarii, air },
+    fame: { tier: sent ? 4 : t, part: sent ? 1 : (fame - from) / (next - from) }, games: { tier: sent && !G.won ? 4 : t, dg: daysToGames(), shut: arenaShut(), air } };
+}
+// They are painted when the bar is written, and then some ten times a second for as long as they are on the page and
+// can be seen: not in a bar too low to have them, nor under a fight, the map of the province, the main menu or a
+// story told in pictures. Each is two pixels of the page to the dot, as many dots as cover the room it has, set from
+// the foot of the picture up, on a canvas with a whole number of its own pixels to the dot for this screen (dotPx in
+// art.js). On a machine that has been asked for less movement they hold still, and only their light goes on with the
+// hour, once a second.
+const SIDE = { raf: 0, last: 0, still: null };
+function sidePaint() {
+  if (SIDE.still === null) SIDE.still = typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const T = sceneClock(); let s = null;
+  for (const cv of document.querySelectorAll('#topbar canvas[data-side]')) {
+    const w = cv.parentNode.clientWidth, h = cv.parentNode.clientHeight; if (w < 40 || h < 40) continue;      // (put away, or no room for it)
+    const W = Math.ceil(w / 2), H = Math.ceil(h / 2), [S, soft] = dotPx(2 * (ui.z || 1) * (window.devicePixelRatio || 1)), look = soft ? 'auto' : 'pixelated';
+    if (cv.width !== W * S || cv.height !== H * S || !cv.style.width) { cv.width = W * S; cv.height = H * S; cv.style.width = W * 2 + 'px'; cv.style.height = H * 2 + 'px'; }
+    if (cv.style.imageRendering !== look) cv.style.imageRendering = look;
+    const ctx = cv.getContext('2d'); ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
+    s = s || sideState(T); sidePic(ctx, cv.dataset.side, W, H, SIDE.still ? 0.5 : T, s[cv.dataset.side]);
+  }
+}
+function sideFrame(ts) {
+  SIDE.raf = 0;
+  if (!G || !document.querySelector('#topbar canvas[data-side]')) return;
+  const arena = document.getElementById('arena'), wilds = document.getElementById('wilds');
+  const under = (arena && !arena.hidden) || (wilds && !wilds.hidden) || (typeof titleOn === 'function' && titleOn()) || (typeof cineOn === 'function' && cineOn());
+  if (!under && ts - SIDE.last > (SIDE.still ? 1000 : 95)) { SIDE.last = ts; try { sidePaint(); } catch (e) { console.error(e); return; } }
+  SIDE.raf = requestAnimationFrame(sideFrame);
+}
 function renderTop() {
   const t = tier();
   const next = TIERS[t + 1] ? TIERS[t + 1].fame : FINAL_FAME;
@@ -852,10 +901,10 @@ function renderTop() {
   const dg = daysToGames(), net = stipend() - upkeep(), shut = arenaShut(), far = dg > (daysToMarket() || MARKET_EVERY);      // far: the next games are past the next market week, so the days are run to that
   $('#topbar').innerHTML = `
     <h1 class="title">LUDUS MAGNUS${G.dynasty.gen > 1 ? ` <small${tip('dynasty')}>${ordinal(G.dynasty.gen)} generation</small>` : ''}</h1>
-    <div class="stat"${tip('day')}><b>${ic('day')}${G.day}</b><span>Week<span class="season"> &middot; ${SEASONS[seasonNo(G.day)]}</span></span></div>
-    <div class="stat"${tip('denarii')}><b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}<span id="tkDen">${shown.den}</span><span class="sr"> denarii</span></b><span>${net >= 0 ? '+' : ''}${net} a week</span></div>
-    <div class="stat"${tip('fame')}><b>${ic('fame')}<span id="tkFame">${shown.fame}</span><small>/${next}</small><span class="sr"> fame</span></b><span>${TIERS[t].name}</span></div>
-    <div class="stat games${shut ? ' shut' : ''}"${tip('games')}><b>${ic('games')}${dg === 0 ? 'THIS WEEK' : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${shut ? 'Arena shut &middot; next games' : 'Next games'}</span></div>
+    <div class="stat"${tip('day')}>${sidePicAt('day')}<b>${ic('day')}${G.day}</b><span>Week<span class="season"> &middot; ${SEASONS[seasonNo(G.day)]}</span></span></div>
+    <div class="stat"${tip('denarii')}>${sidePicAt('purse')}<b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}<span id="tkDen">${shown.den}</span><span class="sr"> denarii</span></b><span>${net >= 0 ? '+' : ''}${net} a week</span></div>
+    <div class="stat"${tip('fame')}>${sidePicAt('fame')}<b>${ic('fame')}<span id="tkFame">${shown.fame}</span><small>/${next}</small><span class="sr"> fame</span></b><span>${TIERS[t].name}</span></div>
+    <div class="stat games${shut ? ' shut' : ''}${dg === 0 || dg > 9 ? ' long' : ''}"${tip('games')}>${sidePicAt('games')}<b>${ic('games')}${dg === 0 ? 'THIS WEEK' : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${shut ? 'Arena shut &middot; next games' : 'Next games'}</span></div>
     <button class="primary" data-act="endday"${tip('endday')}>End week<span class="key">E</span></button>
     <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || MARKET_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? 'To market week' : 'To the games'}<span class="key">G</span></button>`;
 
@@ -1083,6 +1132,7 @@ function pgTurn(d, l) {
   const byKey = l._pgbar && l._pgbar.contains(document.activeElement) ? document.activeElement.dataset.w : null;
   ui.pg[k] = to;
   pagePane(pgPane(l));
+  paintPortraits(pgPane(l));      // (the rows turned to were put away when the screen was painted, and a face or a piece is fitted to the place it has: dotFit in art.js)
   if (byKey && l._pgbar) { const b = l._pgbar.querySelector(`[data-w="${byKey}"]`); const to = b && !b.disabled ? b : l._pgbar.querySelector('button:not(:disabled)'); if (to) to.focus(); }
   return true;
 }
@@ -1101,15 +1151,17 @@ function edgeMark(g, foe) {
 }
 const ratingLine = (g, hide) => `<span${tip('rating')}>Power <b class="num">${rating(g)}</b> &middot; Potential <b class="num">${hide ? '?' : potential(g)}</b></span>`;
 
-function statusChips(g) {
+// What is to be known of a man at a glance, as small plates. (short: for his row in the list, which has room for
+// a word after his three skills: each plate is the one word there, and says the rest when it is pointed at.)
+function statusChips(g, short) {
   let s = '';
   if (g.away) s += `<span class="chip gold"${tip('away')}>Away ${daysLeft(jobOf(g))}d</span>`;
-  if (g.quest && QUESTS[g.quest.id]) s += `<span class="chip gold"${tip('quest')}>Journey promised</span>${journeyGo(g)}`;
+  if (g.quest && QUESTS[g.quest.id]) s += short ? `<span class="chip gold"${tip('quest')}>Journey</span>${journeyGo(g)}` : `<span class="chip gold"${tip('quest')}>Journey promised</span>${journeyGo(g)}`;
   if (g.wish) s += `<span class="chip red"${tip('vow')}>Vow</span>`;
-  if (g.perkPending > 0) s += `<span class="chip gold"${tip('perk')}>Perk to choose</span>`;
-  if (g.injury > 0) s += `<span class="chip red"${tip('injured')}>Injured ${g.injury}d</span>`;
-  if (g.fatigue > 75) s += `<span class="chip red"${tip('exhausted')}>Exhausted</span>`;
-  if (g.foughtDay === G.day) s += `<span class="chip">Fought this week</span>`;
+  if (g.perkPending > 0) s += `<span class="chip gold"${tip('perk')}>${short ? 'Perk' : 'Perk to choose'}</span>`;
+  if (g.injury > 0) s += `<span class="chip red"${tip('injured')}>${short ? 'Hurt' : 'Injured'} ${g.injury}d</span>`;
+  if (g.fatigue > 75) s += `<span class="chip red"${tip('exhausted')}>${short ? 'Spent' : 'Exhausted'}</span>`;
+  if (g.foughtDay === G.day) s += `<span class="chip"${tip('fought')}>${short ? 'Fought' : 'Fought this week'}</span>`;
   if (canFree(g)) s += `<span class="chip gold"${tip('veteran')}>Veteran</span>`;
   return s;
 }
@@ -1133,7 +1185,7 @@ function gladCard(g) {
   return `<div class="lrow grow-row lud ${ui.sel === g.id ? 'sel' : ''} ${J ? 'away' : ''}" data-act="sel" data-v="${g.id}">
     <canvas width="48" height="56" style="width:34px;height:40px" data-portrait="${g.id}"></canvas>
     <div class="grow"><span class="t">${g.name} ${styleMark(g)} <small class="inl">${RANKS[g.rank].name} &middot; ${CLASSES[g.cls].name} &middot; ${g.wins}W ${g.losses}L</small></span>
-      <div class="l2"><span class="sks"${tip('rating')}><b class="num pw"><span class="sr">power </span>${rating(g)}</b>${skills}</span>${statusChips(g)}</div></div>
+      <div class="l2"><span class="sks"${tip('rating')}><b class="num pw"><span class="sr">power </span>${rating(g)}</b>${skills}</span>${statusChips(g, true)}</div></div>
     <div class="gauges"><div${tip(`Health ${Math.round(g.hp)} of ${maxHp(g)}.\n${TIPS.health}`)}>${bar('hp', g.hp, maxHp(g))}</div><div${tip(`Fatigue ${Math.round(g.fatigue)} of 100.\n${TIPS.fatigue}`)}>${bar('fat', g.fatigue, 100)}</div><div${tip(`Morale ${Math.round(g.morale)} of 100.\n${TIPS.morale}`)}>${bar('mor', g.morale, 100)}</div></div>
     ${work}
   </div>`;
@@ -1796,20 +1848,21 @@ function facTile(k) {
 // A post in the household: who holds it, with what he may be raised to, or the empty post and how to fill it.
 function staffTile(k) {
   const r = STAFF_ROLES[k], st = G.staff[k], armed = ui.fireArm === k, offers = G.hires.filter(h => h.role === k).length;
+  const face = `<canvas class="portrait" width="48" height="46" data-folk="post:${k}"></canvas>`;      // whoever holds it, or the wall where he would stand
   return st
-    ? `<div class="htile"${tip(r.desc(st.skill))}><div class="hh"><b>${r.name}</b>${grade(st.skill, staffMax(k))}<span class="end num dim">${st.wage ? st.wage + ' a week' : 'no wage'}</span></div>
-        <small>${st.name}, ${STAFF_GRADES[st.skill].toLowerCase()}, ${servedDays(st)} week${servedDays(st) === 1 ? '' : 's'} in the post. ${r.desc(st.skill)}</small>
+    ? `<div class="htile faced"${tip(`${r.desc(st.skill)}\n${st.name}, ${STAFF_GRADES[st.skill].toLowerCase()}, has held the post for ${servedDays(st)} week${servedDays(st) === 1 ? '' : 's'}.`)}>${face}<div class="hh"><b>${r.name}</b></div><div class="hsub"><b>${st.name}</b>${grade(st.skill, staffMax(k))}</div>
+        <small class="num">${st.wage ? st.wage + ' a week' : 'no wage'}</small>
         <div class="hbtns">${st.skill < staffMax(k) ? `<button class="mini ${raiseBlock(k) ? '' : 'primary'}" data-act="raise" data-v="${k}" ${raiseBlock(k) ? 'disabled' : ''}${tip(`Raise him to ${STAFF_GRADES[st.skill + 1].toLowerCase()}: ${r.desc(st.skill + 1)}\nIt costs less than hiring a new man of that grade${st.wage ? `, and his wage goes to ${1 + 2 * (st.skill + 1)} a week` : ''}. A man must have served ${raiseDays(st)} weeks first.${raiseBlock(k) ? '\n' + raiseBlock(k) : ''}`)}>Raise &mdash; ${raiseCost(st)}</button>` : ''}<button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button></div></div>`
-    : `<div class="htile vacant"${tip(`A journeyman would give: ${r.desc(1)}`)}><div class="hh"><b>${r.name}</b><span class="end ${offers ? 'gold' : 'dim'}">${offers ? (LUDUS_POSTS.includes(k) ? 'one is asking, below' : 'one in the hall') : 'post vacant'}</span></div>
-        <small>${r.desc(1)}</small>
+    : `<div class="htile vacant faced"${tip(`A journeyman would give: ${r.desc(1)}`)}>${face}<div class="hh"><b>${r.name}</b></div>
+        <small>${offers ? `<span class="gold">${LUDUS_POSTS.includes(k) ? 'One is at the gate.' : 'One in the hall.'}</span> ` : ''}${r.desc(1)}</small>
         ${offers ? '' : `<div class="hbtns"><button class="mini" data-act="seek" data-v="${k}" ${seekBlock(k) ? 'disabled' : ''}${tip(`Pay to send for one: a ${r.name.toLowerCase()} will be ${LUDUS_POSTS.includes(k) ? 'at the gate of the school' : 'in the hall'} on the next market week, and he will be as good as this town can offer. The money is spent whether or not you hire him. You can only send for one man at a time.${seekBlock(k) ? '\n' + seekBlock(k) : ''}`)}>${G.hireOrder === k ? 'Sent for' : `Send for one &mdash; ${seekCost()}`}</button></div>`}</div>`;
 }
 // A man looking for a place: what he would give, against whoever holds the post now.
 function hireTile(h) {
   const cur = G.staff[h.role], better = cur && h.skill > cur.skill, worse = cur && h.skill < cur.skill, dw = cur ? h.wage - cur.wage : h.wage;
   const note = cur ? `${better ? 'Better' : worse ? 'Worse' : 'No better'} than ${cur.name}, your ${STAFF_GRADES[cur.skill].toLowerCase()}; wages ${dw > 0 ? 'rise by ' + dw : dw < 0 ? 'fall by ' + -dw : 'stay the same'}.` : 'Fills an empty post.';
-  return `<div class="htile hire"${tip(`${STAFF_ROLES[h.role].desc(h.skill)}\n${note}`)}><div class="hh"><b>${STAFF_ROLES[h.role].name}</b>${grade(h.skill)}<span class="end num dim">${h.wage} a week</span></div>
-    <small>${h.name}${h.sought ? ', who came because you sent for him' : ''}. <span class="${cur ? (better ? 'good' : worse ? 'bad' : '') : 'good'}">${note}</span></small>
+  return `<div class="htile hire faced"${tip(`${STAFF_ROLES[h.role].desc(h.skill)}\n${note}`)}><canvas class="portrait" width="48" height="46" data-folk="hire:${h.id}"></canvas><div class="hh"><b>${STAFF_ROLES[h.role].name}</b>${grade(h.skill)}<span class="end num dim">${h.wage} a week</span></div>
+    <small><b>${h.name}</b>${h.sought ? ', who came because you sent for him' : ''}. <span class="${cur ? (better ? 'good' : worse ? 'bad' : '') : 'good'}">${note}</span></small>
     <button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}>${cur ? 'Replace' : 'Hire'} &mdash; ${h.fee}</button></div>`;
 }
 // Buildings that stand somewhere else in town, the post that goes with the forge, and the one kept at the school.
@@ -1823,9 +1876,9 @@ function armourerRow() {
   const k = 'faber', r = STAFF_ROLES[k], st = G.staff[k], armed = ui.fireArm === k;
   const offers = G.hires.filter(h => h.role === k).map(h => {
     const better = st && h.skill > st.skill, worse = st && h.skill < st.skill;
-    return `<button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}${tip(`${h.name}, ${STAFF_GRADES[h.skill].toLowerCase()}: ${r.desc(h.skill)}\n${h.fee} denarii now and ${h.wage} a week.${st ? `\n${better ? 'Better' : worse ? 'Worse' : 'No better'} than ${st.name}.` : ''}`)}>${st ? 'Replace with' : 'Hire'} ${h.name} ${grade(h.skill)} &mdash; ${h.fee}</button>`;
+    return `<span class="asker"><canvas class="portrait" width="34" height="40" data-folk="hire:${h.id}"></canvas><button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}${tip(`${h.name}, ${STAFF_GRADES[h.skill].toLowerCase()}: ${r.desc(h.skill)}\n${h.fee} denarii now and ${h.wage} a week.${st ? `\n${better ? 'Better' : worse ? 'Worse' : 'No better'} than ${st.name}.` : ''}`)}>${st ? 'Replace with' : 'Hire'} ${h.name} ${grade(h.skill)} &mdash; ${h.fee}</button></span>`;
   }).join('');
-  return `<div class="workrow" style="margin-top:4px"><span class="lbl"${tip(`A man of your own at the forge. ${r.desc(1)} A better one does more.`)}>Armourer</span>
+  return `<div class="workrow" style="margin-top:4px"><span class="lbl"${tip(`A man of your own at the forge. ${r.desc(1)} A better one does more.`)}>Armourer</span><canvas class="portrait" width="48" height="56" data-folk="post:${k}"></canvas>
     ${st ? `<span${tip(r.desc(st.skill))}><b>${st.name}</b> ${grade(st.skill)} <small class="dim num">${st.wage ? st.wage + ' a week' : 'no wage'}</small></span><button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button>` : ''}
     ${offers || (st ? '' : '<small class="dim">post vacant, and nobody is applying for it: new applicants come every market week</small>')}</div>`;
 }
@@ -1873,7 +1926,7 @@ function viewFacilities() {
         ${last >= 0 ? `<span class="${last < dg ? 'bad' : ''}"${tip('How long your money lasts at this rate if nothing else comes in. Purses, wagers and contracts are what bring more.')}>purse lasts <b class="num">${last}</b> week${last === 1 ? '' : 's'}</span>` : ''}
         <span${tip('New applicants come to the hiring hall every market week (every fifth week).')}>new applicants ${dm === 0 ? '<b>this week</b>' : `in <b class="num">${dm}</b> week${dm === 1 ? '' : 's'}`}</span></div>
       <div class="pane" data-pane="staff">${stew ? `<div class="listnote stewsays"${tip('Your steward: ' + stew)}><b>Your steward:</b> ${stew}</div>` : ''}<div class="htiles">${staff}</div>
-      <div class="subhead"><span>Hiring hall</span><small>${hallMen.length} looking for work${askLudus ? ' &middot; a doctore is asking at the Ludus' : ''}${askSmith ? ' &middot; an armourer is asking at the Blacksmith' : ''}</small></div><div class="htiles ${hallMen.length > 3 ? 'brief' : ''}">${hall}</div></div></div>
+      <div class="subhead"><span>Hiring hall</span><small>${hallMen.length} looking for work${askLudus ? ' &middot; a doctore is asking at the Ludus' : ''}${askSmith ? ' &middot; an armourer is asking at the Blacksmith' : ''}</small></div><div class="htiles hall ${hallMen.length > 2 ? 'brief' : ''}">${hall}</div></div></div>
     <div><h2>The house <small${tip('The barracks, training ground, infirmary and baths are improved at the Ludus, where the regimen is also set. The stables and the doctore are there too. The shrine is with the Patrons, and the armourer is at the Blacksmith.')}>other buildings are at the places that use them</small></h2><div class="pane" data-pane="fac"><div class="htiles solo">${fac}</div>
       <h2${tip('rations')}>Rations <small>${fed} at table &middot; morale ${avg}</small></h2><div class="rations">${rations}</div>
       ${ledger()}</div></div>
@@ -1962,8 +2015,9 @@ ${board}`)}>${asked ? 'On the board now: work that asks for you by name' : BY_NA
     const ways = PATRON_WAYS[k].map(([c, t]) => `${c === 'good' ? 'Pleased by' : 'Angered by'}: ${t}`).join('\n');
     return `<div class="panel patron">
       <h3><span${tip(p.desc)}>${p.name}</span> <small class="${f >= 60 ? 'gold' : f < 15 ? 'dim' : ''}">${stand}</small></h3>
+      <div class="pbody"><canvas class="portrait" width="48" height="56" data-folk="patron:${k}"></canvas>
       <div class="favour"${tip('favour')}><span>Favour</span><div class="bar prog"><i style="width:${pct(f, 100)}%"></i>${PATRON_MARKS[k].map(m => `<u class="${f >= m ? 'got' : ''}" style="left:${m}%"></u>`).join('')}</div><b class="num">${Math.round(f)}</b><small>${next ? `${Math.ceil(next - f)} to the next mark` : 'every mark reached'}</small></div>
-      <ul class="gives">${gives}<li class="${(G.honoured || {})[k] ? 'on' : 'off'}"${tip('The first time a patron reaches 60 favour, they send a gift. It happens once for each patron.')}>${(G.honoured || {})[k] ? `Given on week ${G.honoured[k]}: ${HONOURS[k]}` : `At 60, once: ${HONOURS[k]}`}</li></ul>
+      <ul class="gives">${gives}<li class="${(G.honoured || {})[k] ? 'on' : 'off'}"${tip('The first time a patron reaches 60 favour, they send a gift. It happens once for each patron.')}>${(G.honoured || {})[k] ? `Given on week ${G.honoured[k]}: ${HONOURS[k]}` : `At 60, once: ${HONOURS[k]}`}</li></ul></div>
       <div class="asks"><div class="askhead"><span class="lbl"${tip('Spend favour to get something now. One request to each patron between one games and the next.')}>Ask of ${him(k)}</span><span class="moves"${tip(ways)}>what moves ${him(k)}?</span></div>${asks}</div>
       <div class="buyrow"><button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}${tip('Favour +10. Each gift to the same patron costs more than the last.')}>Send a gift &mdash; ${cost}</button>
         <small class="${why ? 'bad' : 'dim'}">${why || `+10 favour: ${giftGain(k, f)}`}</small></div>
@@ -2178,13 +2232,14 @@ function viewRivals() {
     // what came of this week's dealing with them is said where their way of fighting is told, for the day
     const head = said || `<div class="today"><span class="lbl">Their way</span><div>${typeof way === 'function' ? way() : way}</div></div>`;
     detail = `<div class="panel housecard" style="border-left:6px solid ${d.col}">
+        <div class="faced"><canvas class="portrait" width="96" height="112" data-folk="house:${H.id}"></canvas><div>
         ${head}
         <div class="kvs">
           <div><span>Renown</span><b class="num">${H.prestige}</b><small${H.prestige > G.fame ? tip('Beating a house that stands above you earns extra fame.') : ''}>${H.prestige > G.fame ? `${H.prestige - G.fame} above you` : `${G.fame - H.prestige} below you`}</small></div>
           <div><span>Against you</span><b class="num">${H.won}&ndash;${H.lost}</b><small class="form"${tip('Their last five results against anyone, oldest first: W won, L lost.')}>${form}</small></div>
           <div><span>Feud</span><b class="num ${H.grudge >= 40 ? 'bad' : ''}">${Math.round(H.grudge)}</b><small${tip(`${H.grudge >= 40 ? 'Their champion will call you out at the games.' : `${Math.ceil(40 - H.grudge)} short of the mark at which their champion calls you out.`}\n${TIPS.feud}`)}>${feudWord(H.grudge)}${H.grudge >= 40 ? ': a challenge' : `, ${Math.ceil(40 - H.grudge)} short`}</small></div>
           <div><span>Styles</span><b class="sks">${styles || '&ndash;'}</b><small${lead && lead[1] ? tip(mineBeat(lead[0]) ? `${mineBeat(lead[0])} of your men fight in the style that beats their ${STAT_NAMES[lead[0]].toLowerCase()} men, of whom they have most.` : `None of your men fights in the style that beats ${STAT_NAMES[lead[0]].toLowerCase()}, which most of theirs use: train ${STAT_NAMES[STYLE_LOSES[lead[0]]].toLowerCase()}.`) : ''}>${lead && lead[1] ? (mineBeat(lead[0]) ? `${mineBeat(lead[0])} of yours beat ${STAT_NAMES[lead[0]].toLowerCase()}` : `<span class="bad">none of yours beats ${STAT_NAMES[lead[0]].toLowerCase()}</span>`) : ''}</small></div>
-        </div>
+        </div></div></div>
         ${deals}
         ${card.length ? `<div class="gold oncard">On this week's card: ${card.map(b => `${b.grudge ? 'a grudge match' : b.called ? 'your challenge' : b.size === 1 ? 'a duel' : b.size + ' a side'}${b.death ? ', to the death' : ''}`).join('; ')}.</div>` : ''}
       </div>
@@ -2767,7 +2822,8 @@ function viewChronicle() {
 // school, whose colours he then wears: the encyclopedia shows a man of each, and the beasts, which stand further
 // back from their heads than a man does and are given a wider picture.)
 function paintFigure(cv, g, house) {
-  const ctx = cv.getContext('2d'), k = 4, w = cv.width / k, h = cv.height / k;
+  if (!cv.dots) cv.dots = [cv.width / 4, cv.height / 4];      // (it is written into the page four pixels to the dot, and then fitted to the place it has there: dotFit in art.js)
+  const [w, h] = cv.dots, k = dotPlace(cv) ? dotFit(cv, w, h) : cv.width / w, ctx = cv.getContext('2d');
   ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#54433a'; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = '#483930';
@@ -2779,16 +2835,32 @@ function paintFigure(cv, g, house) {
     hurt: g.hp < maxHp(g) * 0.3 ? 3 : g.hp < maxHp(g) * 0.55 ? 2 : g.hp < maxHp(g) * 0.8 ? 1 : 0 });
 }
 
-function paintPortraits() {
-  document.querySelectorAll('[data-item]').forEach(paintItem);
-  document.querySelectorAll('[data-portrait]').forEach(cv => { const g = byId(cv.dataset.portrait); if (g) drawPortrait(cv, g, 0); });
-  document.querySelectorAll('[data-figure]').forEach(cv => { const g = byId(cv.dataset.figure); if (g) paintFigure(cv, g); });
-  document.querySelectorAll('[data-rportrait]').forEach(cv => {
+// (root: only those in it, for the rows of a list that a page has just been turned to)
+function paintPortraits(root) {
+  const R = root || document;
+  R.querySelectorAll('[data-item]').forEach(paintItem);
+  R.querySelectorAll('[data-portrait]').forEach(cv => { const g = byId(cv.dataset.portrait); if (g) drawPortrait(cv, g, 0); });
+  R.querySelectorAll('[data-figure]').forEach(cv => { const g = byId(cv.dataset.figure); if (g) paintFigure(cv, g); });
+  R.querySelectorAll('[data-rportrait]').forEach(cv => {
     const [hid, gid] = cv.dataset.rportrait.split(':');
     const V = visitorOf(hid), g = (V ? V.men : houseOf(hid).roster).find(x => x.id === +gid), d = V || houseDef(hid);
     if (g) drawPortrait(cv, g, 1, d.col, d.colD);
   });
-  document.querySelectorAll('[data-mportrait]').forEach(cv => { const g = G.market.find(m => m.id === +cv.dataset.mportrait) || (G.auction && G.auction.g.id === +cv.dataset.mportrait ? G.auction.g : null); if (g) drawPortrait(cv, g, 0); });
+  R.querySelectorAll('[data-mportrait]').forEach(cv => { const g = G.market.find(m => m.id === +cv.dataset.mportrait) || (G.auction && G.auction.g.id === +cv.dataset.mportrait ? G.auction.g : null); if (g) drawPortrait(cv, g, 0); });
+  R.querySelectorAll('[data-folk]').forEach(cv => { const who = folkSaid(cv.dataset.folk); if (who) drawPortrait(cv, who[0], 1, who[1], who[2]); });
+}
+// Whose face a canvas asks for, of those who are no fighters ("house:" and the name of a house, "patron:" and which,
+// "post:" and the post, "hire:" and the number of one who asks for a post), as the campaign has him this week → the
+// stand-in for him that the portrait painter takes, and the two colours of his house. The lanista of a house in an
+// open feud with yours scowls; a patron who trusts you is pleased; and a post that nobody holds is its wall, with the
+// tool of the post on it.
+function folkSaid(said) {
+  const [kind, key] = said.split(':');
+  if (kind === 'house') { const d = houseDef(key), H = houseOf(key); return d && FOLK[key] ? [folkMan(FOLK[key], d.lanista, 0, H && H.grudge >= 40 ? 'angry' : ''), d.col, d.colD] : null; }
+  if (kind === 'patron') return PATRONS[key] && FOLK[key] ? [folkMan(FOLK[key], PATRONS[key].name, 0, G.patrons[key] >= 60 ? 'proud' : '')] : null;
+  if (kind === 'post') { const st = G.staff[key]; return FOLK_POST[key] ? [st ? folkMan(folkFace(st.name, key), st.name, st.skill) : folkMan(folkVacant(key))] : null; }
+  if (kind === 'hire') { const h = G.hires.find(x => x.id === +key); return h ? [folkMan(folkFace(h.name, h.role), h.name, h.skill)] : null; }
+  return null;
 }
 
 // ---------- events and end states ----------
@@ -2811,18 +2883,23 @@ function eventScene(id) {
   return 'ludus';
 }
 let evFaces = [];
-// Whoever it concerns, with his face: the men named in it, or the stranger at the gate.
-function eventPeople(c) {
+// Who speaks to you in an event from outside the school: the lanista of the house it names, or one of the three powers.
+const EVENT_SPEAKS = { poach: 'house', truce: 'house', slander: 'house', sparring: 'house', boast: 'house', dinner: 'patron:magistrate', vigil: 'patron:temple', sponsor: 'patron:guild' };
+// Whoever it concerns, with his face: whoever speaks in it (as folkSaid has him, with how he stands towards you),
+// the men named in it, or the stranger at the gate.
+function eventPeople(c, id) {
   evFaces = [];
+  const said = EVENT_SPEAKS[id] === 'house' ? (c && c.h && houseDef(c.h) ? 'house:' + c.h : '') : EVENT_SPEAKS[id] || '', who = said && folkSaid(said);
+  if (who) { const k = said.split(':')[1], f = G.patrons[k]; evFaces.push({ speaks: who, note: f === undefined ? `${houseDef(k).name} &middot; ${feudWord(houseOf(k).grudge).toLowerCase()}` : `${STANDING.find(([m]) => f >= m)[1]} &middot; favour ${Math.round(f)}` }); }
   for (const k of ['g', 'a', 'b']) { const v = c && c[k], g = typeof v === 'number' ? byId(v) : v && v.stats && v.name ? v : null; if (g && !evFaces.includes(g)) evFaces.push(g); }
   if (c && c.h && c.r) { const H = houseOf(c.h), g = H && H.roster.find(x => x.id === c.r); if (g) evFaces.push(g); }
   if (!evFaces.length) return '';
-  return `<div class="evwho">${evFaces.map((g, i) => `<div><canvas width="96" height="112" data-evface="${i}"></canvas><div><b>${g.name}</b><small>${CLASSES[g.cls] ? CLASSES[g.cls].name : ''} &middot; power ${rating(g)}${G.roster.includes(g) ? ` &middot; ${g.wins}W ${g.losses}L` : ' &middot; a stranger'}</small>
+  return `<div class="evwho">${evFaces.map((g, i) => g.speaks ? `<div><canvas width="96" height="112" data-evface="${i}"></canvas><div><b>${g.speaks[0].name}</b><small>${g.note}</small></div></div>` : `<div><canvas width="96" height="112" data-evface="${i}"></canvas><div><b>${g.name}</b><small>${CLASSES[g.cls] ? CLASSES[g.cls].name : ''} &middot; power ${rating(g)}${G.roster.includes(g) ? ` &middot; ${g.wins}W ${g.losses}L` : ' &middot; a stranger'}</small>
       ${G.roster.includes(g) ? `<div class="evbars"><span${tip('health')}>${bar('hp', g.hp, maxHp(g))}</span><span${tip('fatigue')}>${bar('fat', g.fatigue, 100)}</span><span${tip('morale')}>${bar('mor', g.morale, 100)}</span></div>` : ''}</div></div>`).join('')}</div>`;
 }
 const eventArt = id => { const sc = eventScene(id), y = $('#yard'); return sc ? `<canvas class="evart" data-evart="${sc}" width="${y && y.width > 100 ? y.width : 1180}" height="${y && y.width > 100 ? y.height : 380}"></canvas>` : ''; };
 function paintEventArt() {
-  document.querySelectorAll('[data-evface]').forEach(cv => { const g = evFaces[+cv.dataset.evface]; if (g) try { drawPortrait(cv, g, 0); } catch (e) { cv.style.display = 'none'; } });
+  document.querySelectorAll('[data-evface]').forEach(cv => { const g = evFaces[+cv.dataset.evface]; if (g) try { if (g.speaks) drawPortrait(cv, g.speaks[0], 1, g.speaks[1], g.speaks[2]); else drawPortrait(cv, g, 0); } catch (e) { cv.style.display = 'none'; } });
   document.querySelectorAll('[data-evart]').forEach(cv => {
     try { const T = performance.now() / 1000; if (cv.dataset.evart === 'ludus') drawYard(cv, T); else drawPlace(cv, T, cv.dataset.evart); sceneShade(cv, cv.width / 590, true); } catch (e) { cv.style.display = 'none'; }
   });
@@ -2869,7 +2946,7 @@ function showEvent() {
   const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : '<small>not possible now</small>'}</button>`; }).join('');
   const tt = tutorState(), first = (tt.on || tt.hints) && !tt.seen.event;
   if (first) { tt.seen.event = true; save(); }
-  showModal(`<div class="ev">${eventArt(pe.id)}<h2>${E.title}</h2>${eventPeople(pe.c)}<p class="evtext">${E.text(pe.c)}</p>${first ? '<p class="evnote"><b>Your steward:</b> events like this come up every few weeks, dominus. Every answer has a cost. After you choose, I will show you what changed. A greyed-out answer is one you cannot afford, or do not qualify for, this week.</p>' : ''}
+  showModal(`<div class="ev">${eventArt(pe.id)}<h2>${E.title}</h2>${eventPeople(pe.c, pe.id)}<p class="evtext">${E.text(pe.c)}</p>${first ? '<p class="evnote"><b>Your steward:</b> events like this come up every few weeks, dominus. Every answer has a cost. After you choose, I will show you what changed. A greyed-out answer is one you cannot afford, or do not qualify for, this week.</p>' : ''}
     <div class="evopts">${btns}</div>
     <div class="evfoot"><span>Your purse: <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> denarii</span><span>Keys 1&ndash;${E.opts.length} answer</span></div></div>`);
   SFX.ui('scroll');
@@ -4558,8 +4635,9 @@ document.addEventListener('keydown', e => {
 // ---------- the main menu ----------
 // The first thing on the screen when the game is opened, and where "Main menu" in the menu leads. The campaign last
 // played is already loaded under it: its picture is the yard of that school as it stands, at its own hour, with the name
-// of the game over it, and under the picture are the ways on. Saves and Settings are the game's own windows, opened over
-// it. Nothing of the game is said or asked (a report, an event, a fight still to be fought) until the player goes on.
+// of the game over it, and under the picture are the ways on, the lines of one tablet. The dark round both is the same
+// picture again, soft and dim. Saves and Settings are the game's own windows, opened over it. Nothing of the game is
+// said or asked (a report, an event, a fight still to be fought) until the player goes on.
 
 let titleScreen = null;      // the main menu, while it is up: its element, its canvas, whether the house behind it has yet been begun, and when it was last saved
 const titleOn = () => !!titleScreen;
@@ -4572,13 +4650,13 @@ function titleMenu() {
   for (let n = SLOT_COUNT; n >= 1; n--) { if (slotInfo(n)) kept++; else free = n; }
   // (a campaign that would not open is still kept: the menu says so, and what may be done about it)
   const shut = loadFailed && slotInfo(loadFailed) ? `<p class="tnote" role="status">The campaign in slot ${loadFailed} could not be opened. It has been left as it was, and nothing of it is lost. Loading the page again may be all it needs; <b>Saves</b> can write it to a file.</p>` : '';
+  const low = (canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : '') + (DESKTOP ? item('titleexit', 'Exit the game', '') : '');      // (what is of the window and not of the game stands small, in one line at the foot)
   return `${shut}${fresh ? '' : item('titlego', 'Continue', `${G.label ? esc(G.label) + ' &middot; ' : ''}week ${G.day} &middot; ${TIERS[tier()].name} &middot; saved ${ago(titleScreen.at || G.savedAt)}`, true)}
     ${item('titlenew', 'New game', fresh && slot ? 'a school, two men and a leaking roof' : free ? 'a new house, in slot ' + free : 'every slot is in use', fresh)}
     ${item('saves', 'Saves', fresh ? (kept ? 'load one, or bring one in from a file' : 'bring a campaign in from a file') : kept > 1 ? kept + ' campaigns kept' : 'copy, export, or bring one in from a file')}
     ${item('titleset', 'Settings', 'sound, music, how fights are shown')}
     ${item('codex', 'Encyclopedia', 'styles, abilities, traits and gear')}
-    ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}
-    ${DESKTOP ? item('titleexit', 'Exit the game', '') : ''}`;
+    ${low ? `<div class="tlow">${low}</div>` : ''}`;
 }
 // The buttons are written again when what they say has changed; the keyboard stays on the one it was on, and when the menu comes up it is on the first.
 function titleWrite(first) {
@@ -4597,7 +4675,8 @@ function titleFrame(ts) {
   const cv = T.cv, w = cv.getBoundingClientRect().width * (window.devicePixelRatio || 1);
   if (w > 8) { const k = Math.max(2, Math.min(6, Math.ceil(w / 590 - 0.04))); if (cv.width !== 590 * k) { cv.width = 590 * k; cv.height = 190 * k; } }
   T.last = ts;
-  try { drawYard(cv, ts / 1000); sceneShade(cv, cv.width / 590, true); }      // (and the graphics card goes over it, as over the yard in the game: shade.js)
+  try { drawYard(cv, ts / 1000); sceneShade(cv, cv.width / 590, true);      // (and the graphics card goes over it, as over the yard in the game: shade.js)
+    if (T.air && ts - T.aired > 500) { T.aired = ts; const a = T.air.getContext('2d'); a.imageSmoothingQuality = 'high'; a.drawImage(cv, 0, 0, T.air.width, T.air.height); } }      // twice a second the same picture small, for the dark round it to have the colours of the hour (#titleAir, which the stylesheet blurs)
   catch (e) { console.error(e); cancelAnimationFrame(T.raf); }      // a picture that cannot be painted leaves the menu standing over the dark
 }
 // at: when the campaign behind it was last saved, where that is not what the campaign itself says (loading a campaign saves it again).
@@ -4607,15 +4686,16 @@ function titleShow(fresh, at) {
   const el = document.createElement('div');
   el.id = 'title'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Ludus Magnus: the main menu');
   el.className = 'dark';
-  el.innerHTML = `<div class="titlestage" data-act="titlewalk" role="img" aria-label="The yard of your school, as it stands. A click on it sends the lanista walking there.">
+  el.innerHTML = `<div class="titleair" aria-hidden="true"><canvas id="titleAir" width="118" height="38"></canvas></div>
+    <div class="titlestage" data-act="titlewalk" role="img" aria-label="The yard of your school, as it stands. A click on it sends the lanista walking there.">
       <canvas id="titleCanvas" width="1180" height="380" aria-hidden="true"></canvas>
-      <div class="titlename" aria-hidden="true">Ludus Magnus</div>
+      <div class="titlename" aria-hidden="true"><i></i><b>Ludus Magnus</b></div>
       <div class="titleshade"></div>
     </div>
     <div class="titlemenu"></div>`;
   document.body.appendChild(el);
   hideTip();
-  titleScreen = { el, cv: el.querySelector('#titleCanvas'), fresh: !!fresh, at: at || 0, last: 0, raf: 0 };
+  titleScreen = { el, cv: el.querySelector('#titleCanvas'), air: el.querySelector('#titleAir'), aired: 0, fresh: !!fresh, at: at || 0, last: 0, raf: 0 };
   titleWrite(true);
   titleScreen.raf = requestAnimationFrame(titleFrame);
   requestAnimationFrame(() => requestAnimationFrame(() => { if (titleScreen) titleScreen.el.classList.remove('dark'); }));      // it comes up out of the dark

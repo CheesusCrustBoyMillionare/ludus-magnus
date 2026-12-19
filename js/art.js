@@ -23,16 +23,6 @@ const ICONS = {
   games: ['k.........k', 'sk.......ks', '.sk.....ks.', '..sk...ks..', '...sk.ks...', '....sks....', '...ksksk...', '.nnk.s.knn.', '.nnk...knn.', 'nk.......kn', 'k.........k'],
 };
 
-// Materials by rarity: main, dark, light, and a trim colour.
-const ITEM_MAT = [
-  { m: '#8a5a3c', d: '#5e3a26', l: '#b07a54', t: '#5e3a26' },   // F rusted
-  { m: '#9a9486', d: '#6e685c', l: '#bdb7a8', t: '#6b4526' },   // E worn
-  { m: '#c8913c', d: '#8a6226', l: '#e8b860', t: '#7e241c' },   // D bronze
-  { m: '#8f979f', d: '#5f666d', l: '#b9c2cb', t: '#7e241c' },   // C iron
-  { m: '#c1cad3', d: '#8691a0', l: '#eef3f7', t: '#2f6db8' },   // B steel
-  { m: '#e8b545', d: '#a87a26', l: '#fbe08a', t: '#c23b2e' },   // A gilded
-  { m: '#dcd0f2', d: '#8a5fc0', l: '#ffffff', t: '#e8b545' },   // S imperial
-];
 const RARITY_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b545', '#f0705e'];
 
 // ---------- pictures of equipment ----------
@@ -52,8 +42,6 @@ const RARITY_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b
 // worst · v a rivet from iron upward · o O a stud and its shadow.
 const ITEM_BAND = [0, 0, 1, 1, 2, 2, 3];
 const ITEM_N = 32;
-// The five pieces out of the old stories, each in a metal of its own.
-const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3 };
 
 // Colour helpers that keep to #rrggbb, so that their results can be mixed again.
 const tone = (hex, f) => (f <= 1 ? mixHex(hex, '#000000', 1 - f) : mixHex(hex, '#ffffff', f - 1));
@@ -555,8 +543,11 @@ function drawItemArt(ctx, slot, r, cls, o) {
 // The picture of a piece on its canvas (which says what the piece is: data-item, written by itemArt). It is painted
 // once for each size it is shown at, on a sheet of its own, and set down from that every time the screen is laid out
 // again: the glow behind a good piece alone is a thousand dots, and one rack at the smith's holds thirty pieces.
+// The canvas is fitted to the place it has on the page first, as a face is (dotFit): a piece shown a pixel to the dot
+// had a frame one pixel thick on one side and two on the other wherever the page was enlarged by a fraction.
 const itemSheets = new Map();
 function paintItem(cv) {
+  if (dotPlace(cv)) dotFit(cv, ITEM_N + 4, ITEM_N + 4);
   const key = cv.dataset.item + '@' + cv.width;
   let sheet = itemSheets.get(key);
   if (!sheet) {
@@ -593,9 +584,12 @@ function paintItemOn(cv, said) {
   if (r === 6 && !relic) { R(4, 4, 1, 1, '#ffffff'); R(31, 7, 1, 1, '#ffffff'); R(30, 31, 1, 1, '#fbe08a'); R(5, 29, 1, 1, '#fbe08a'); }      // an imperial piece glints
   if (mw === '1') { R(28, 4, 5, 1, '#fff6d8'); R(30, 2, 1, 5, '#fff6d8'); R(1, 31, 4, 4, '#17110f'); R(2, 31, 1, 4, '#fbe08a'); R(1, 32, 4, 1, '#fbe08a'); R(4, 34, 1, 1, '#fbe08a'); }      // a glint, and the maker's mark in the corner
 }
-// size: 36, 72 or 108 (one, two or three screen pixels to each of the picture's).
+// size: how wide it is on the page, all 36 dots of it: 36, 72 or 108 is one, two or three of the page's pixels to
+// the dot, and a full rack at the smith's has less. It is written as the width of the canvas on the page as well,
+// since the canvas is given other pixels of its own where the screen has more or fewer (paintItem); its height
+// follows its width, so that a piece can give way with a column that is too narrow for it.
 // A relic or an imperial piece is never quite still: its frame breathes light, each in its own time.
-function itemArt(it, size) { const lit = it.relic || it.r === 6; return `<canvas class="itemart${lit ? (it.relic ? ' shim relic' : ' shim') : ''}"${lit ? ` style="animation-delay:-${((it.id || 0) * 617) % 3600}ms"` : ''} width="${size}" height="${size}" data-item="${it.slot}:${it.r}:${it.cls || ''}:${it.fit || ''}:${it.mw ? 1 : ''}:${it.relic || ''}:${it.id || 0}"></canvas>`; }
+function itemArt(it, size) { const lit = it.relic || it.r === 6; return `<canvas class="itemart${lit ? (it.relic ? ' shim relic' : ' shim') : ''}" style="width:${size}px${lit ? `;animation-delay:-${((it.id || 0) * 617) % 3600}ms` : ''}" width="${size}" height="${size}" data-item="${it.slot}:${it.r}:${it.cls || ''}:${it.fit || ''}:${it.mw ? 1 : ''}:${it.relic || ''}:${it.id || 0}"></canvas>`; }
 const ic = name => `<i class="ic ic-${name}"></i>`;
 
 // Turns the icon maps, and a neutral picture of each gear slot, into CSS classes.
@@ -620,10 +614,43 @@ const ic = name => `<i class="ic ic-${name}"></i>`;
   document.head.appendChild(st);
 })();
 
+// ---------- small pictures in whole dots ----------
+// A face, a figure, a piece of kit: a small picture of the interface is painted in dots, and a dot is to come out the
+// same size wherever it falls on the screen. A picture stretched or squeezed by an uneven amount with hard edges has
+// dots of two sizes, and one squeezed small loses whole rows and columns of them: a face in a list was 48 dots across
+// in 34 pixels. So such a canvas is fitted to the place it has on the page before it is painted (dotFit): it has a
+// size in the styles, or one written into it, and it is painted once it is on the page.
+
+// How many pixels of its own a canvas has to the dot, where the screen shows px of its pixels to one (the page is
+// enlarged for a big window, and a machine may have more pixels than the page counts), and whether the browser is
+// then to shrink it smoothly: the smallest whole number that is at least what the screen shows, as a scene has it
+// (fitScene in main.js), so that every dot comes out the same size on any screen. Where that is what the screen shows
+// already, nothing is shrunk and the edges stay hard.
+function dotPx(px) { const S = clamp(Math.ceil(px - 0.04), 1, 8); return [S, S - px >= 0.04]; }
+// The same for a picture of flat colours with nothing fine in it: a face, a figure, a piece. It keeps its hard edges where
+// the screen has a pixel and a half to the dot or more: it is then enlarged from fewer pixels of its own, a dot comes
+// out a pixel wider than its neighbour at most, and that is seen less than soft edges are. Under a pixel and a half a
+// dot would be one pixel or two as it fell, a face with one eye twice the other, and it is shrunk smoothly as above.
+function dotPxHard(px) { const [S, soft] = dotPx(px); return soft && px >= 1.5 ? [Math.floor(px + 0.04), false] : [S, soft]; }
+// The place a canvas has on the page, in the page's pixels across and down (what is inside its border). Nothing where
+// the page has not laid it out, and in a test with no page: it is then painted as it was written.
+function dotPlace(cv) { const w = cv.clientWidth, h = cv.clientHeight; return w > 0 && h > 0 ? [w, h] : null; }
+// A canvas that is to show W dots across and H down in its place is given its pixels for this screen. → how many
+// of them go to the dot. (How much the page is enlarged where the canvas is, the browser says of the canvas itself
+// where it can: a slot of the dossier shows its piece at half size.)
+function dotFit(cv, W, H) {
+  const zoom = cv.currentCSSZoom > 0 ? cv.currentCSSZoom : typeof ui !== 'undefined' && ui.z || 1, dense = typeof devicePixelRatio === 'number' && devicePixelRatio || 1;
+  const [S, soft] = dotPxHard(cv.clientWidth / W * zoom * dense), look = soft ? 'auto' : 'pixelated';
+  if (cv.width !== W * S || cv.height !== H * S) { cv.width = W * S; cv.height = H * S; }
+  if (cv.style.imageRendering !== look) cv.style.imageRendering = look;
+  return S;
+}
+
 // ---------- close-up portraits ----------
-// A bust drawn on a 48x56 grid and scaled up to whatever canvas it is given. The face is built from
-// the fighter himself: features from his id, expression from his morale, fatigue and injuries, scars
-// from the wounds he has taken, and each piece of kit he wears drawn in its own material.
+// A bust drawn on a 48x56 grid, a whole number of pixels to the dot whatever canvas it is given. Where the canvas
+// has not the room for all of it, it shows the part about his head, and never the whole of it made small (drawPortrait).
+// The face is built from the fighter himself: features from his id, expression from his morale, fatigue and injuries,
+// scars from the wounds he has taken, and each piece of kit he wears drawn in its own material.
 
 // What his face is doing this week. The worst thing wins.
 function moodOf(g) {
@@ -642,36 +669,234 @@ function scarsOf(g) {
   for (let i = 0; i < n; i++) out.push({ k: (g.id + i) % 4 === 0 ? 'deep' : 'cut', p: (g.id * 3 + i * 5) % 6 });
   return out;
 }
-// The material of whatever fills a slot: the item itself, or the old numbered tiers rivals still use.
-function slotMat(g, slot, look) {
-  if (g.gear) return g.gear[slot] ? ITEM_MAT[g.gear[slot].r] : null;
-  const t = slot === 'weapon' ? look.weapon : slot === 'head' ? look.head : slot === 'chest' ? look.armor : slot === 'arms' ? (look.arms ? 1 : 0) : 0;
-  return t ? ITEM_MAT[[0, 2, 3, 4][t]] : null;
+
+// The wall behind a portrait: old plaster with the courses of the stone showing through, the light of a window on it
+// at the sitter's shoulder, his own shade on it at the other, and the corners dark. (wx, wy, ww, wh: the part of the
+// picture that will be seen, round which the dark of the frame is laid.)
+function bustWall(R, wx, wy, ww, wh) {
+  const X1 = wx + ww;
+  R(0, 0, 48, 56, '#55443b');
+  for (let y = 6, r = 0; y < 56; y += 8, r++) { R(0, y, 48, 1, '#4b3b33'); for (let x = r % 2 ? 6 : 15; x < 48; x += 18) R(x, Math.max(0, y - 7), 1, Math.min(7, y), '#4d3d34'); }
+  for (const [x, y, w, h] of [[7, 2, 30, 42], [10, 4, 24, 36], [13, 6, 18, 30]]) R(x, y, w, h, 'rgba(255,214,150,.045)');
+  R(34, 13, 4, 25, 'rgba(0,0,0,.16)'); R(38, 17, 2, 18, 'rgba(0,0,0,.08)');
+  const e = ww >= 40 ? 2 : 1;      // (the dark along the top of the picture and down its sides: thinner round a small one)
+  R(wx, wy, ww, e, 'rgba(0,0,0,.3)'); R(wx, wy + e, ww, e, 'rgba(0,0,0,.13)'); R(wx, wy, e, wh, 'rgba(0,0,0,.24)'); R(X1 - e, wy, e, wh, 'rgba(0,0,0,.24)'); R(wx + e, wy, e, wh, 'rgba(0,0,0,.1)'); R(X1 - 2 * e, wy, e, wh, 'rgba(0,0,0,.1)');
+  R(0, 44, 48, 12, 'rgba(0,0,0,.14)');
 }
 
-function drawBust(ctx, g, col, colD) {
+// ---------- the faces of the beasts ----------
+// A beast's portrait: its head from the front, on the 48 dots by 56 of a man's and with its eyes where his are, so
+// that whatever shows a man's head shows a beast's (faceWindow), before the same wall and lit as he is, from the
+// left and above. It is built of round shapes laid over one another on a sheet, each lit as a round thing is, in
+// the tones of one of the beast's coats: the one it wears on the sand (BEAST_ART), the pale of its underside, and a
+// third (a lion's mane, a boar's bristles, the inside of an ear). The coat is then roughened as fur is, and its
+// eyes, its nose and its mouth are painted over it dot by dot. No two beasts are quite alike: by its own number
+// one has a torn ear, one an old scar, one a muzzle gone grey, and the great one of its kind has them all.
+// (how.alone: without the wall, as a man's. how.snarl: its mouth open and its teeth showing, as when it strikes.)
+function beastBust(ctx, g, win, how) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const M2 = (x, y, w, h, c) => { R(x, y, w, h, c); R(48 - x - w, y, w, h, c); };            // both sides of its face
+  const kind = g.cls, art = BEAST_ART[kind], seed = faceSeed(g), snarl = !!how && !!how.snarl, ink = '#1c1310';
+  // a coat in six tones, from where the light lies on it to where none reaches, going over to its own dark as it deepens
+  const tones = (c, dark, fs) => [null].concat((fs || [1.5, 1.24, 1, 0.8, 0.62, 0.46]).map((f, i) => mixHex(shade(c, f), dark, i * 0.06)));
+  const soft = [1.55, 1.28, 1, 0.86, 0.72, 0.58];
+  const PAL = {
+    wolf: [null, tones(art.col, '#1a1c30'), tones('#d3d6dc', '#3a3c50', soft), tones('#8a6468', '#2a1418')],
+    lion: [null, tones(art.col, '#4a1c08'), tones('#e3c486', '#6a3c14', soft), tones(art.mane, '#160a04')],
+    bear: [null, tones(art.col, '#0e0806'), tones('#a8845c', '#3a2414', soft), tones('#3a2618', '#0a0604')],
+    boar: [null, tones(art.col, '#0c0806'), tones('#a07868', '#3a1c18', soft), tones('#4a3a30', '#060404')],
+  }[kind];
+  // The sheet: which coat a dot is of and which of its tones, or nothing.
+  const S = new Uint8Array(48 * 56);
+  const put = (x, y, c, t) => { if (x >= 0 && x < 48 && y >= 0 && y < 56) S[y * 48 + x] = c * 8 + clamp(t, 1, 6); };
+  const tone = (i, d) => { const s = S[i]; S[i] = (s & ~7) | clamp((s & 7) + d, 1, 6); };
+  // ball: a round shape of one coat about cx, cy, rx to either side and ry up and down, lit as a ball is: from tone lo
+  // where the light falls on it, up and to the left of its middle, to hi round its far edge. (o.teeth, o.jag: its edge
+  // stands out in so many tufts, each that far, and o.ph turns them; a second, slower wave goes over them, so that no
+  // two tufts are the same length.)
+  const wave = q => 1 - 4 * Math.abs(q - Math.round(q));
+  const ball = (cx, cy, rx, ry, c, lo, hi, o) => {
+    const teeth = o && o.teeth || 0, jag = o && o.jag || 0, ph = o && o.ph || 0, out = 1 + jag * 1.5;
+    for (let y = Math.max(0, Math.floor(cy - ry * out)); y <= Math.min(55, Math.ceil(cy + ry * out)); y++) for (let x = Math.max(0, Math.floor(cx - rx * out)); x <= Math.min(47, Math.ceil(cx + rx * out)); x++) {
+      const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, d2 = u * u + v * v, q = teeth ? Math.atan2(v, u) / (2 * Math.PI) : 0;
+      if (Math.sqrt(d2) > (teeth ? 1 + jag * wave(q * teeth + ph) + jag * 0.5 * wave(q * Math.round(teeth * 0.37) + ph * 3 + seed / 97) : 1)) continue;
+      put(x, y, c, lo + Math.round(clamp((0.95 + u * 0.5 + v * 0.55 - Math.sqrt(Math.max(0, 1 - d2)) * 0.67) / 1.45, 0, 1) * (hi - lo)));
+    }
+  };
+  // tri: three corners, lighter at its left than at its right (an ear)
+  const tri = (p, c, lo, hi) => {
+    const [x0, y0, x1, y1, x2, y2] = p, a = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0), xa = Math.min(x0, x1, x2), xb = Math.max(x0, x1, x2);
+    for (let y = Math.floor(Math.min(y0, y1, y2)); y <= Math.ceil(Math.max(y0, y1, y2)); y++) for (let x = Math.floor(xa); x <= Math.ceil(xb); x++) {
+      const px = x + 0.5, py = y + 0.5, w0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) / a, w1 = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) / a;
+      if (w0 < 0 || w1 < 0 || w0 + w1 > 1) continue;
+      put(x, y, c, lo + Math.round(clamp((px - xa) / (xb - xa), 0, 1) * (hi - lo)));
+    }
+  };
+  // taper: a shape about the middle of the picture that is hw0 to either side at row y0 and hw1 at row y1, lighter at
+  // its left than at its right. (o.jag, o.per: its sides hang in tufts, each that far out and so many rows long.)
+  const taper = (y0, y1, hw0, hw1, c, lo, hi, o) => { for (let y = y0; y <= y1; y++) { const q = o ? (y - y0) / o.per : 0, hw = hw0 + (hw1 - hw0) * (y - y0) / (y1 - y0) + (o ? o.jag * (q - Math.floor(q)) : 0); for (let x = Math.ceil(23.5 - hw); x <= Math.floor(23.5 + hw); x++) put(x, y, c, lo + Math.round(clamp(0.5 + (x + 0.5 - 24) / hw * 0.5, 0, 1) * (hi - lo))); } };
+  // tint: whatever is there already within a round (of one coat, where one is named), so many tones darker or lighter
+  const tint = (cx, cy, rx, ry, d, only) => { for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(55, Math.ceil(cy + ry)); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(47, Math.ceil(cx + rx)); x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, s = S[y * 48 + x]; if (s && u * u + v * v <= 1 && (!only || s >> 3 === only)) tone(y * 48 + x, d); } };
+  // rough: fur. Here and there a dot of a coat is a tone darker, and the dot under it with it; where, goes by the
+  // beast's own number.
+  const chance = (x, y) => { let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ Math.imul(seed + 1, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) % 100; };
+  const rough = (c, p) => { for (let y = 54; y >= 0; y--) for (let x = 0; x < 48; x++) { const i = y * 48 + x; if (S[i] >> 3 === c && chance(x, y) < p) { tone(i, 1); if (S[i + 48] >> 3 === c) tone(i + 48, 1); } } };
+  const fur = () => { for (let y = 0; y < 56; y++) for (let x = 0, x0 = 0, run = 0; x <= 48; x++) { const s = x < 48 ? S[y * 48 + x] : 0; if (s !== run) { if (run) R(x0, y, x - x0, 1, PAL[run >> 3][run & 7]); run = s; x0 = x; } } };
+  // an eye either side: three dots by two of its colour, the black of it down the middle and a light in it, at x, y on the left
+  const eyes = (x, y, iris, light) => { M2(x, y, 3, 2, iris); M2(x + 1, y, 1, 2, '#0c0808'); R(x, y, 1, 1, light); R(45 - x, y, 1, 1, light); };
+  const white = '#fbf6e6', tooth = '#e6dcc0', maw = '#4e120e', tongue = '#b4463c', old = !!g.boss;
+  const C1 = PAL[1], C2 = PAL[2];
+
+  if (kind === 'wolf') {
+    taper(31, 55, 11, 20, 1, 3, 6, { jag: 2.6, per: 5 });                                          // the ruff of its neck, hanging in tufts
+    taper(35, 55, 4, 8.5, 2, 2, 4, { jag: 1.4, per: 4 });                                          // and the pale of its chest
+    tri([12.5, 1.5, 7.5, 15.5, 19.5, 13.5], 1, 2, 5); tri([35.5, 1.5, 28.5, 13.5, 40.5, 15.5], 1, 3, 6);      // its ears, pricked
+    tri([13, 6, 10.5, 14.5, 17, 13.5], 3, 2, 4); tri([35, 6, 31, 13.5, 37.5, 14.5], 3, 3, 5);
+    ball(24, 19.5, 12.5, 11.5, 1, 2, 6);                                                           // its skull
+    tint(24, 11, 9, 5.5, 1, 1);                                                                    // (darker over the crown)
+    tri([11.5, 15.5, 4.5, 30, 18.5, 34.5], 1, 2, 4); tri([36.5, 15.5, 29.5, 34.5, 43.5, 30], 1, 4, 6);      // its cheeks, which flare out and down into points
+    tri([9.5, 23.5, 5.5, 30.5, 18.5, 34.5], 2, 2, 4); tri([38.5, 23.5, 29.5, 34.5, 42.5, 30.5], 2, 3, 5);   // pale along their lower edge
+    tri([8.5, 30, 7, 36, 16, 34.5], 2, 3, 5); tri([39.5, 30, 32, 34.5, 41, 36], 2, 4, 5);                    // with a second tuft under the first
+    ball(24, 29.5, 6.5, 8, 2, 1, 5);                                                               // its muzzle, pale down both sides
+    taper(14, 29, 4, 1.6, 1, 3, 4);                                                                // and grey along the top of it, from between its eyes
+    ball(24, snarl ? 41 : 38.3, 3.8, 2.3, 2, 2, 4);                                                // its chin
+  } else if (kind === 'lion') {
+    ball(24, 27, 21.5, 27, 3, 1, 5, { teeth: 19, jag: 0.12, ph: 0.4 });                            // its mane: all round its head
+    ball(24, 48, 20, 14, 3, 2, 6, { teeth: 11, jag: 0.14 });                                       // and down over its chest
+    tint(24, 26, 14.5, 17, 1, 3);                                                                  // (darker close about its face)
+    ball(12.5, 9.5, 3.6, 3.6, 1, 2, 5); ball(35.5, 9.5, 3.6, 3.6, 1, 3, 6);                        // its ears, round, out of the mane
+    ball(12.9, 10.1, 1.8, 2, 3, 4, 6); ball(35.1, 10.1, 1.8, 2, 3, 5, 6);
+    ball(24, 22.5, 10.5, 12.5, 1, 1, 5);                                                           // its face
+    ball(19.5, 31, 5.2, 4.6, 2, 1, 4); ball(28.5, 31, 5.2, 4.6, 2, 2, 5);                          // the pads its whiskers stand in
+    ball(24, snarl ? 41.5 : 36.5, 4.6, 3, 2, 1, 4);                                                // its chin
+    for (let y = 15; y <= 26; y++) { tone(y * 48 + 21, -1); tone(y * 48 + 26, 1); }                // the broad bridge of its nose: light down one edge of it, dark down the other
+    for (let x = 15; x <= 19; x++) { put(x, 23, 2, 3); put(47 - x, 23, 2, 4); }                    // (pale under its eyes)
+  } else if (kind === 'bear') {
+    ball(24, 56, 31, 32, 1, 3, 6, { teeth: 29, jag: 0.03 });                                       // its shoulders, which fill the picture, humped behind its head
+    ball(11.5, 10.5, 4.2, 4.2, 1, 2, 5); ball(36.5, 10.5, 4.2, 4.2, 1, 3, 6);                      // its ears, small and round
+    ball(11.9, 11.1, 2.1, 2.3, 3, 3, 5); ball(36.1, 11.1, 2.1, 2.3, 3, 4, 6);
+    ball(24, 22, 14.2, 13.8, 1, 2, 6, { teeth: 29, jag: 0.03 });                                   // its head, broad
+    tint(18.5, 19.5, 3, 2.6, 1, 1); tint(29.5, 19.5, 3, 2.6, 1, 1);                                // (its eyes are set in the dark of it)
+    ball(24, 29, 6.8, 7.6, 2, 1, 5);                                                               // its muzzle, paler and long
+  } else {
+    ball(24, 54, 27, 25, 1, 3, 6, { teeth: 29, jag: 0.07 });                                       // its shoulders and the ridge of its back, all bristles
+    ball(24, 9, 8, 7.5, 3, 2, 6, { teeth: 9, jag: 0.26, ph: 0.25 });                               // the crest between its ears
+    tri([7.5, 4.5, 10.5, 18, 19, 12], 1, 2, 5); tri([40.5, 4.5, 29, 12, 37.5, 18], 1, 3, 6);      // its ears, pointed and standing out
+    tri([9.5, 8, 11.5, 16, 16, 12.5], 3, 3, 5); tri([38.5, 8, 32, 12.5, 36.5, 16], 3, 4, 6);
+    ball(12.5, 30, 5.5, 7, 1, 3, 6, { teeth: 7, jag: 0.16 }); ball(35.5, 30, 5.5, 7, 1, 4, 6, { teeth: 7, jag: 0.16, ph: 0.4 });      // the bristles of its jowls
+    ball(24, 16.5, 13, 7, 1, 2, 6);                                                                // its brow
+    taper(16, 22, 13, 13.5, 1, 2, 6); taper(22, 39, 13.5, 8, 1, 2, 6);                             // its long face, narrowing to the snout
+    tint(24, 24, 3.2, 11, -1, 1);                                                                  // (lighter down the ridge of it)
+    tint(15.5, 21, 3, 2.6, 1, 1); tint(31.5, 21, 3, 2.6, 1, 1);                                    // (its eyes in their hollows)
+    for (const y of [26, 29, 32]) for (let x = 19; x <= 28; x++) tone(y * 48 + x, 1);              // (and the folds across its snout)
+    ball(24, snarl ? 45 : 43, 5.5, 2.5, 1, 4, 6);                                                  // its lower jaw
+    ball(24, 37.5, 7, 4.8, 2, 1, 5);                                                               // the disc of its snout
+  }
+  if (old || seed % 5 === 0) tint(24, 31, 7, 7, -1, 2);                                            // a muzzle gone grey
+  rough(1, kind === 'boar' ? 7 : 4); if (kind === 'lion' || kind === 'boar') rough(3, 9);
+  // a torn ear: a bite out of the edge of it, the left ear or the right
+  if (old || seed % 4 < 2) { const [nx, ny] = { wolf: [9, 9], boar: [8, 9], lion: [9, 8], bear: [6, 8] }[kind], right = !old && seed % 4 === 1; for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [2, 0]]) { const x = right ? 47 - nx - dx : nx + dx; S[(ny + dy) * 48 + x] = 0; } }
+
+  if (!(how && how.alone)) bustWall(R, win ? win.x : 0, win ? win.y : 0, win ? win.w : 48, win ? win.h : 56);
+  fur();
+
+  if (kind === 'wolf') {
+    M2(16, 18, 3, 1, C2[2]);                                                                       // the pale spots over its eyes
+    eyes(16, 21, '#e8c84a', '#fff6c0');
+    M2(14, 19, 2, 1, C1[5]); M2(15, 20, 4, 1, ink); M2(15, 21, 1, 1, ink); M2(19, 21, 1, 2, ink); M2(16, 23, 3, 1, C1[6]); M2(20, 23, 1, 1, C1[5]);      // its lids: high at the outer end, low at the inner
+    R(22, 30, 4, 1, '#16110f'); R(21, 31, 6, 2, '#16110f'); R(22, 33, 4, 1, '#16110f'); R(22, 31, 2, 1, '#4c4648'); R(21, 32, 1, 1, '#000000'); R(26, 32, 1, 1, '#000000');      // its nose
+    M2(19, 32, 1, 1, C2[5]); M2(20, 30, 1, 1, C2[5]); M2(18, 30, 1, 1, C2[5]);                     // where its whiskers stand
+    R(23, 34, 2, 1, C1[6]);
+    if (!snarl) R(19, 35, 10, 1, C1[6]);                                                           // its mouth, shut
+    else {
+      R(19, 34, 10, 1, ink); R(19, 35, 10, 4, maw); R(20, 39, 8, 1, maw);                          // its lips drawn back off its teeth
+      M2(20, 35, 1, 3, white); R(22, 35, 4, 1, tooth); M2(21, 38, 1, 2, white); R(22, 39, 4, 1, tooth); R(22, 37, 4, 2, tongue); R(22, 37, 4, 1, shade(tongue, 0.8));
+      M2(21, 26, 2, 1, C1[5]); M2(20, 28, 2, 1, C2[5]);                                            // and its nose wrinkled
+    }
+  } else if (kind === 'lion') {
+    eyes(16, 20, '#e8a83a', '#fff0b0');
+    M2(15, 19, 5, 1, ink); M2(15, 20, 1, 1, ink); M2(19, 20, 1, 2, ink); M2(20, 22, 1, 1, C1[6]); M2(16, 22, 3, 1, C1[5]);      // its lids, and the dark that runs from the inner corner
+    M2(15, 17, 4, 1, C1[4]); M2(16, 16, 3, 1, C1[4]);                                              // its brow, heavy
+    R(20, 27, 8, 2, '#8a4a3a'); R(21, 29, 6, 1, '#8a4a3a'); R(22, 30, 4, 1, '#7a3e30'); R(21, 27, 3, 1, '#a8625a'); R(20, 28, 1, 1, '#3a1c16'); R(27, 28, 1, 1, '#3a1c16');      // its nose, broad and flat
+    R(23, 31, 2, 2, C1[6]);
+    M2(17, 30, 1, 1, C2[5]); M2(19, 31, 1, 1, C2[5]); M2(17, 32, 1, 1, C2[5]);                     // where its whiskers stand
+    M2(9, 30, 5, 1, 'rgba(255,244,214,.5)'); M2(8, 33, 6, 1, 'rgba(255,244,214,.4)');              // and the whiskers, pale across the mane
+    if (!snarl) { R(19, 33, 10, 1, C1[6]); R(22, 35, 4, 1, C2[5]); }
+    else {
+      R(19, 32, 10, 1, ink); R(19, 33, 10, 6, maw); R(20, 39, 8, 1, maw);                          // it roars
+      M2(20, 33, 1, 4, white); R(22, 33, 4, 1, tooth); M2(21, 37, 1, 3, white); R(22, 39, 4, 1, tooth); R(22, 36, 4, 3, tongue); R(22, 36, 4, 1, shade(tongue, 0.8));
+      M2(21, 24, 2, 1, C1[5]); M2(20, 26, 1, 1, C1[5]);
+    }
+  } else if (kind === 'bear') {
+    M2(18, 19, 2, 2, '#120c08'); R(18, 19, 1, 1, '#7a6a5a'); R(28, 19, 1, 1, '#7a6a5a');           // its eyes, small, with a light in each
+    M2(17, 18, 3, 1, C1[6]); M2(16, 17, 2, 1, C1[5]); R(23, 15, 2, 4, C1[5]);                      // under a heavy brow, with a furrow between
+    R(22, 24, 4, 1, '#16110f'); R(21, 25, 6, 2, '#16110f'); R(22, 27, 4, 1, '#16110f'); R(22, 25, 2, 1, '#4c4648'); R(21, 26, 1, 1, '#000000'); R(26, 26, 1, 1, '#000000');      // its nose
+    R(23, 28, 2, 3, C2[6]);
+    if (!snarl) { R(19, 31, 10, 1, C2[6]); R(22, 33, 4, 1, C2[5]); }
+    else {
+      R(19, 30, 10, 1, ink); R(19, 31, 10, 4, maw); R(20, 35, 8, 1, maw);
+      M2(20, 31, 1, 3, white); R(22, 31, 4, 1, tooth); M2(21, 34, 1, 2, white); R(22, 35, 4, 1, tooth); R(22, 33, 4, 2, tongue); R(22, 33, 4, 1, shade(tongue, 0.8));
+    }
+  } else {
+    M2(15, 20, 2, 2, ink); M2(16, 20, 1, 1, '#c23b2e'); R(15, 20, 1, 1, '#e8a090');                // its eyes, small and red
+    M2(21, 37, 2, 2, '#2a1612');                                                                   // its nostrils
+    R(19, 42, 10, snarl ? 3 : 1, snarl ? maw : C1[6]); if (snarl) { R(21, 44, 6, 1, tooth); R(22, 43, 4, 1, tongue); }
+    // its tusks, curving up and out from the corners of its mouth
+    for (const [x, y, w, h] of [[16, 39, 2, 2], [15, 37, 2, 2], [14, 34, 2, 3], [13, 31, 2, 3]]) { M2(x, y, w, h, '#f2ecd8'); R(x + w - 1, y, 1, h, '#cfc4a2'); R(48 - x - w, y, 1, h, '#cfc4a2'); }
+    M2(13, 30, 1, 1, white);
+  }
+  // an old scar over its eye
+  if (old || seed % 3 === 0) for (let i = 0; i < 5; i++) { R(28 + i, 12 + i, 1, 1, mixHex(C2[2], '#c87a70', 0.55)); if (i % 2) R(29 + i, 12 + i, 1, 1, C1[6]); }
+}
+
+// (win: the part of the picture that will be seen, where it is not all of it: x, y, w, h in its dots. The dark of the
+// frame and the marks of his standing are then laid round that part, and the weapon on the wall beside him is left
+// out where only a sliver of it would show.)
+// (A beast is handed to the painter of the beasts: beastBust.)
+// (how: for a close-up in a fight, which lays him on a ground of its own. alone: the man and what he holds, without
+// the wall behind him, the shade of his weapon on it and the marks of his standing round the frame. bare: his head
+// as it is under the helmet he owns, which has been struck from it. left: of two weapons, the one at his left alone,
+// where another man stands close at his right and the second would be across that man's face.)
+function drawBust(ctx, g, col, colD, win, how) {
+  if (g.beast) return beastBust(ctx, g, win, how);
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const wx = win ? win.x : 0, wy = win ? win.y : 0, ww = win ? win.w : 48, wh = win ? win.h : 56, X1 = wx + ww, Y1 = wy + wh;
   const M2 = (x, y, w, h, c) => { R(x, y, w, h, c); R(48 - x - w, y, w, h, c); };            // both sides of the face
-  const seed = faceSeed(g), mood = moodOf(g), look = gearLook(g);
-  const skin = g.look.skin, skinD = shade(skin, 0.8), skinDD = shade(skin, 0.62), skinL = shade(skin, 1.16);
-  const hair = g.look.hair, hairD = shade(hair, 0.7), hairL = shade(hair, 1.25), ink = '#1c1310';
+  // (F: one who is no fighter says of himself what a fighter's number, his people and his kit say of him: folkMan.)
+  const F = g.folk || null, say = (k, v) => F && F[k] !== undefined ? F[k] : v;
+  const seed = faceSeed(g), mood = say('mood', moodOf(g)), look = gearLook(g);
+  // His skin in six tones, from where the light lies on it to where none reaches: the shade goes a little red as it
+  // deepens, as flesh does. The light is from the left and above, in every portrait.
+  const skin = g.look.skin, tone = (f, w) => mixHex(shade(skin, f), '#7a2e20', w);
+  const SK = [null, tone(1.2, 0), tone(1.09, 0), skin, tone(0.88, 0.07), tone(0.74, 0.12), tone(0.58, 0.18)], skinD = SK[4], skinDD = SK[5];
+  // (fair hair goes brown in the shade, not green, as a yellow simply darkened does)
+  const hair = g.look.hair, hc = colourOf(hair), fair = !!hc && hc[0] + hc[1] + hc[2] > 285, ink = '#1c1310';
+  const grey = !!F && fair && Math.max(hc[0], hc[1], hc[2]) - Math.min(hc[0], hc[1], hc[2]) < 34;      // (and hair gone grey or white, which only they have, goes grey)
+  const hairD = grey ? mixHex(shade(hair, 0.7), '#3c3a46', 0.22) : fair ? mixHex(hair, '#6a3410', 0.5) : mixHex(shade(hair, 0.66), '#0c0806', 0.15), hairL = mixHex(shade(hair, 1.22), '#ecd8ae', 0.22);
   const team = col || TEAM_COL[0], teamD = colD || shade(team, 0.7), teamL = shade(team, 1.3);
-  const wood = '#7a5a2a', woodD = '#5e4222', leather = '#6b4526', leatherD = '#4a2f1a';
-  const hurt = mood === 'hurt';
-  const mHead = hurt ? null : slotMat(g, 'head', look), mChest = slotMat(g, 'chest', look);
+  const wood = '#7a5a2a', woodD = '#5e4222', leather = '#6b4526', leatherD = '#4a2f1a', leatherL = '#8f6a3e';
+  const hurt = mood === 'hurt', alone = !!how && !!how.alone;
+  const mHead = hurt || how && how.bare ? null : slotMat(g, 'head', look), mChest = slotMat(g, 'chest', look);
   const mArms = slotMat(g, 'arms', look), mSh = slotMat(g, 'shoulders', look), mWep = slotMat(g, 'weapon', look);
   const build = g.stats.str >= 14 ? 2 : g.stats.str >= 8 ? 1 : 0;
-  const jaw = seed % 3;                                   // 0 square, 1 even, 2 narrow
+  const jaw = say('jaw', Math.floor(seed / 3) % 3);       // 0 square, 1 even, 2 narrow (not counted as his hair is, or one jaw would go with one head of hair)
+  const style = say('style', seed % 3);                   // his hair: 0 cropped, 1 shaved close, 2 worn long (as the arena draws him)
+  const fall = say('fall', Math.floor(seed / 9) % 3);              // and worn long, it hangs down either side of his face (0), is pushed back behind his ears (1), or is drawn up into a knot (2)
+  const bearded = F ? F.beard > 0 && F.beard < 4 : seed % 5 < 2, origin = g.origin, veteran = F ? F.age > 0 : (g.wins || 0) + (g.losses || 0) >= 10 || (g.rank || 0) >= 3;
 
-  // wall behind him, darker toward the edges
-  R(0, 0, 48, 56, '#54433a');
-  for (let y = 5, r = 0; y < 56; y += 7, r++) { R(0, y, 48, 1, '#483930'); for (let x = r % 2 ? 5 : 13; x < 48; x += 16) R(x, y - 6, 1, 6, '#483930'); }
-  R(0, 0, 48, 3, 'rgba(0,0,0,.28)'); R(0, 0, 3, 56, 'rgba(0,0,0,.2)'); R(45, 0, 3, 56, 'rgba(0,0,0,.2)'); R(16, 6, 16, 34, 'rgba(255,220,160,.06)');
+  // Flesh is laid on a sheet of its own first, a tone to a dot, so that the light can be worked over the whole shape
+  // of it, and the sheet is then painted in runs. (lay: flesh, here. lit: a tone, wherever there is flesh already.)
+  const S = new Uint8Array(48 * 56);
+  const lay = (x, y, w, h, t) => { for (let j = Math.max(0, y); j < Math.min(56, y + h); j++) for (let i = Math.max(0, x); i < Math.min(48, x + w); i++) S[j * 48 + i] = t; };
+  const lit = (x, y, w, h, t) => { for (let j = Math.max(0, y); j < Math.min(56, y + h); j++) for (let i = Math.max(0, x); i < Math.min(48, x + w); i++) if (S[j * 48 + i]) S[j * 48 + i] = t; };
+  const flesh = () => { for (let y = 0; y < 56; y++) for (let x = 0, x0 = 0, run = 0; x <= 48; x++) { const t = x < 48 ? S[y * 48 + x] : 0; if (t !== run) { if (run) R(x0, y, x - x0, 1, SK[run]); run = t; x0 = x; } } S.fill(0); };
 
-  // his weapon, held upright behind the shoulder
-  const weapon = (x, flip) => {
+  if (!alone) bustWall(R, wx, wy, ww, wh);
+
+  // his weapon, held upright behind the shoulder, and its shade on the wall beside it
+  const weapon = (x, flip, dark) => {
     const W = mWep || { m: '#a07a44', d: woodD, l: '#c49a5c', t: woodD };       // no item: a wooden practice piece
-    const F = (dx, y, w, h, c) => R(flip ? x + 3 - dx - w + 1 : x + dx, y, w, h, c);
+    const F = (dx, y, w, h, c) => R(flip ? x + 3 - dx - w + 1 : x + dx, y, w, h, dark ? 'rgba(0,0,0,.2)' : c);
     if (g.cls === 'retiarius') {
       F(1, 16, 2, 30, wood); F(2, 16, 1, 30, woodD); F(-2, 14, 8, 2, W.d);
       F(-2, 5, 1, 9, W.m); F(1, 3, 2, 11, W.m); F(5, 5, 1, 9, W.m); F(1, 3, 1, 8, W.l); F(-2, 4, 1, 1, W.l); F(5, 4, 1, 1, W.l);
@@ -687,138 +912,212 @@ function drawBust(ctx, g, col, colD) {
       F(-2, 38, 8, 2, W.t); F(0, 40, 4, 6, leather);
     }
   };
-  weapon(3, false);
-  if (g.cls === 'dimachaerus') weapon(41, true);
+  if (F && F.empty) {                           // a post that nobody holds: the wall where he would stand, with the tool of the post hung in the middle of it
+    if (F.wall === 'rudis') { if (!alone) weapon(22, false, true); weapon(21, false); } else { if (!alone) folkWall(R, F, 22, true, team); folkWall(R, F, 21, false, team); }
+    return;
+  }
+  if (F && F.wall !== 'rudis') { if (!win || wx <= 1) { if (!alone) folkWall(R, F, 4, true, team); folkWall(R, F, 3, false, team); } }      // (whoever is no fighter has the tool of his trade there, or the banner of his house; the doctore the wooden sword he teaches with)
+  else if (!win || wx <= 1) {
+    if (!alone) weapon(4, false, true);
+    weapon(3, false);
+    if (g.cls === 'dimachaerus' && !(how && how.left)) { if (!alone) weapon(42, true, true); weapon(41, true); }
+  }
+  if (F) folkBack(R, F, hair, hairD, team);
 
-  // long hair falls behind the neck
-  const style = seed % 3;
-  if (style === 2 && !mHead) { M2(11, 16, 4, 24, hairD); M2(12, 14, 3, 4, hair); M2(12, 30, 2, 8, hair); }
+  // long hair falls behind the neck, the lock on the side of the light the brighter
+  if (style === 2 && !mHead && fall < 2) {
+    for (let y = 13; y < 42; y++) {
+      const x0 = fall ? (y < 16 ? 14 : y < 29 ? 13 : y < 38 ? 12 : 13) : y < 16 ? 13 : y < 21 ? 12 : y < 34 ? 11 : y < 39 ? 12 : 13, x1 = fall ? 24 : 17;
+      R(x0, y, x1 - x0, 1, hair); R(x0 + 2, y, x1 - x0 - 2, 1, hairD); R(48 - x1, y, x1 - x0, 1, hairD);
+      if (y > 16 && y < 37 && y !== 24 && y !== 31) R(x0 + 1, y, 1, 1, hairL);
+      if (y > 20 && y % 4 === 1) R(35, y, 1, 1, hair);
+    }
+  }
 
-  // neck and shoulders
-  R(19, 33, 10, 10, skin); R(26, 33, 3, 10, skinD); R(19, 36, 10, 2, skinDD); R(19, 38, 8, 1, skinD);
-  const sh = [7, 11, 15, 18, 19 + build];
-  for (let y = 39; y < 56; y++) { const w = sh[Math.min(y - 39, 4)]; R(24 - w, y, w * 2, 1, skin); R(24 + w - 4, y, 4, 1, skinD); }
-  R(24 - 15, 41, 6, 1, skinL); R(24 - 18, 43, 5, 1, skinL);
-  M2(14, 44, 8, 1, skinD); R(23, 45, 2, 11, skinD); M2(11, 51, 11, 1, skinD); M2(12, 52, 9, 1, skinDD);
-  if (build === 2) M2(9, 46, 1, 6, skinD);
+  // ---- neck and shoulders ----
+  // The neck comes down thick into the slope of the shoulders, which round out into the arms: broader the stronger he is.
+  const slim = F && F.woman ? 2 : 0;                      // (a woman is narrower in the neck and across the shoulders)
+  const nk = (build === 2 ? 6 : 5) - (slim ? 1 : 0);
+  const shw = y => y < 37 ? nk : y < 44 ? [6, 7, 9, 12, 15, 17, 18][y - 37] + (y >= 41 ? build : y === 40 ? Math.min(1, build) : 0) - (y > 38 ? slim : slim >> 1) : 19 + build - slim;
+  for (let y = 33; y < 56; y++) {
+    const w = shw(y); lay(24 - w, y, w * 2, 1, 3);
+    if (y < 37) lit(24 + w - 3, y, 3, 1, 4); else { lit(24 + w - 6, y, 6, 1, 4); lit(24 + w - 2, y, 2, 1, 5); lit(24 - w, y, 1, 1, 4); }
+  }
+  lit(18, 33, 12, 3, 5); lit(18, 36, 12, 1, 4); lit(25, 36, 5, 2, 5);                              // the shade of his jaw on his neck
+  lit(20, 37, 1, 1, 2); lit(21, 38, 1, 2, 2); lit(22, 40, 1, 2, 2); lit(27, 38, 1, 1, 5); lit(26, 39, 1, 2, 5); lit(23, 39, 2, 3, 4); lit(23, 42, 2, 1, 5);      // the cords of it, down to the hollow of the throat
+  for (let y = 38; y < 44; y++) lit(24 - shw(y) + 1, y, y < 41 ? 2 : 3, 1, 2);                     // the light along the top of the near shoulder
+  lit(24 - shw(44) + 1, 44, 3, 2, 2); lit(24 - shw(44) + 1, 44, 2, 1, 1);
+  for (let i = 0; i < 9; i++) { const y = 43 - Math.round(i * 0.22); lit(21 - i, y, 1, 1, 2); lit(21 - i, y + 1, 1, 1, 4); lit(26 + i, y, 1, 1, 3); lit(26 + i, y + 1, 1, 1, 5); }      // the collar bones
+  lit(13, 46, 6, 2, 2); lit(14, 48, 4, 1, 2); lit(27, 46, 4, 2, 3);                                // the swell of the breast
+  lit(23, 45, 1, 10, 4); lit(24, 45, 1, 10, 5);                                                    // the breastbone
+  for (let i = 0; i < 12; i++) { const y = 53 - Math.round(i * i * 0.025); lit(22 - i, y, 1, 1, i < 3 ? 5 : 4); lit(25 + i, y, 1, 1, i < 4 ? 6 : 5); if (i > 1 && i < 10) lit(25 + i, y + 1, 1, 1, 5); }      // and the line of shade under each
+  lit(9, 47, 1, 9, 4); lit(8, 48, 1, 8, 2); lit(37, 47, 1, 9, 5); lit(38, 47, 1, 9, 4);            // where the arms lie against him
+  if (build === 2) { lit(6, 47, 1, 6, 2); lit(40, 48, 2, 6, 5); }
+  flesh();
 
   // scars on the body show only where no armour covers them
   const scars = scarsOf(g);
-  const scarC = shade(skin, 0.58), scarL = shade(skin, 1.22);
+  const scarC = SK[6], scarL = SK[1];
   if (!mChest) scars.forEach(s => {
     if (s.k === 'claw') for (let i = 0; i < 3; i++) for (let j = 0; j < 6; j++) R((s.p % 2 ? 28 : 10) + i * 3 + (j >> 1), 45 + j, 1, 1, scarC);
-    if (s.k === 'arm') for (let j = 0; j < 6; j++) { R((s.p % 2 ? 37 : 8) + (j >> 1), 44 + j, 1, 1, scarC); R((s.p % 2 ? 38 : 9) + (j >> 1), 44 + j, 1, 1, scarL); }
+    if (s.k === 'arm') for (let j = 0; j < 6; j++) { R((s.p % 2 ? 39 : 6) + (j >> 1), 46 + j, 1, 1, scarC); R((s.p % 2 ? 40 : 7) + (j >> 1), 46 + j, 1, 1, scarL); }
   });
 
   // chest: a cuirass in the metal of the piece, or bare skin under a sword belt
   if (mChest) {
-    const C = mChest;
-    for (let y = 43; y < 56; y++) { const w = Math.min(sh[4] - 3, 12 + (y - 43)); R(24 - w, y, w * 2, 1, C.m); R(24 + w - 3, y, 3, 1, C.d); R(24 - w, y, 1, 1, C.d); }
-    R(18, 43, 12, 1, C.t); R(19, 44, 10, 1, C.d); R(21, 45, 6, 1, C.d);
-    M2(13, 48, 8, 1, C.l); M2(12, 52, 10, 1, C.d); R(23, 46, 2, 10, C.d); M2(15, 45, 2, 3, C.t); M2(15, 45, 1, 1, C.l);
-    if (g.gear && g.gear.chest && g.gear.chest.r >= 4) { R(21, 49, 6, 4, C.t); R(22, 50, 4, 2, C.l); R(23, 50, 2, 2, C.t); }
-  } else {
-    for (let i = 0; i < 16; i++) { R(11 + i * 2, 43 + i, 3, 2, leather); R(11 + i * 2, 44 + i, 3, 1, leatherD); }
-    R(23, 48, 3, 3, '#c8913c'); R(24, 49, 1, 1, '#e8b860');
+    const C = mChest, cw = y => Math.min(16 + build, 10 + (y - 42) * 2);
+    for (let y = 43; y < 56; y++) { const w = cw(y); R(24 - w, y, w * 2, 1, C.m); R(24 + w - 5, y, 5, 1, C.d); R(24 - w, y, 1, 1, C.d); R(24 - w + 1, y, 1, 1, C.l); }
+    R(20, 43, 8, 1, skinD); R(21, 44, 6, 1, skinDD); R(22, 45, 4, 1, skinDD);                       // the neck of it, cut low
+    R(19, 43, 1, 2, C.t); R(28, 43, 1, 2, C.t); R(20, 45, 2, 1, C.t); R(26, 45, 2, 1, C.t); R(22, 46, 4, 1, C.t);
+    R(14, 47, 7, 1, C.l); R(13, 48, 5, 1, C.l); R(27, 47, 5, 1, C.m);                              // beaten to the shape of a man's breast
+    for (let i = 0; i < 10; i++) { const y = 53 - Math.round(i * i * 0.03); R(22 - i, y, 1, 1, C.d); R(25 + i, y, 1, 1, shade(C.d, 0.8)); }
+    R(23, 47, 2, 9, C.d); R(23, 47, 1, 9, shade(C.d, 1.15));
+    M2(14, 43, 3, 2, leather); M2(14, 43, 3, 1, leatherL); M2(15, 45, 1, 1, C.t);                   // the straps over the shoulders
+    if (g.gear && g.gear.chest && g.gear.chest.r >= 4) { R(21, 48, 6, 5, C.t); R(22, 49, 4, 3, C.l); R(23, 50, 2, 1, C.t); R(22, 47, 4, 1, C.t); R(22, 53, 4, 1, C.t); }      // a boss on a fine one
+  } else if (F && !F.strap) folkDress(R, F, shw, team);      // (one who is no fighter is dressed; the doctore has the strap over his tunic still)
+  else {
+    if (F) folkDress(R, F, shw, team);
+    for (let i = 0; i < 14; i++) {                            // the strap of it, down across him to the foot of the picture, with its studs and its shade on his skin
+      const x = 10 + i * 2, y = 42 + i;
+      [leatherL, leather, leatherD, 'rgba(60,20,10,.28)'].forEach((c, k) => { if (y + k < 56) R(x, y + k, 3, 1, c); });
+      if (i % 3 === 1 && i !== 7 && y < 55) R(x + 1, y + 1, 1, 1, '#c8913c');
+    }
+    R(23, 48, 4, 4, '#8a6226'); R(23, 48, 3, 3, '#c8913c'); R(23, 48, 2, 1, '#e8b860'); R(23, 49, 1, 1, '#fbe08a');
   }
   // arm guard: padded, strapped sleeve on the sword arm
   if (mArms) {
-    const A = mArms, x0 = 24 - sh[4];
-    for (let y = 47; y < 56; y++) { R(x0, y, 6, 1, (y - 47) % 3 === 2 ? A.d : A.m); R(x0, y, 1, 1, A.l); }
-    R(x0, 46, 6, 1, A.t);
+    const A = mArms, x0 = 24 - shw(50);
+    for (let y = 46; y < 56; y++) { const top = (y - 46) % 3 === 0; R(x0, y, 10 - x0, 1, top ? A.l : (y - 46) % 3 === 2 ? A.d : A.m); R(x0, y, 1, 1, top ? A.l : A.m); R(9, y, 1, 1, A.d); }
+    R(x0, 45, 10 - x0, 1, A.t);
   }
   // shoulder guards: layered plates over each shoulder
   if (mSh) {
-    const S = mSh;
-    M2(24 - sh[4] - 1, 41, 11, 2, S.m); M2(24 - sh[4] - 2, 43, 12, 2, S.m); M2(24 - sh[4] - 2, 45, 11, 2, S.m);
-    M2(24 - sh[4] - 1, 42, 11, 1, S.d); M2(24 - sh[4] - 2, 44, 12, 1, S.d); M2(24 - sh[4] - 2, 46, 11, 1, S.d);
-    R(24 - sh[4], 41, 6, 1, S.l); M2(24 - sh[4] + 8, 40, 2, 2, S.t);
+    const Sg = mSh, x0 = 24 - shw(44) - 1;
+    for (let k = 0; k < 3; k++) {
+      const y = 40 + k * 2 + (k ? 1 : 0), x = x0 + (k === 0 ? 3 : k === 1 ? 1 : 0), w = k === 0 ? 9 : k === 1 ? 11 : 11;
+      R(x, y, w, 2, Sg.m); R(x, y, w - 3, 1, Sg.l); R(x, y + 2, w, 1, Sg.d); R(48 - x - w, y, w, 2, Sg.d); R(48 - x - w, y, w, 1, Sg.m); R(48 - x - w, y + 2, w, 1, shade(Sg.d, 0.75));
+    }
+    M2(x0 + 10, 40, 2, 2, Sg.t); R(x0 + 10, 40, 1, 1, Sg.l);
   }
   // neck cloth in his house's colour
-  R(18, 40, 12, 2, team); R(18, 41, 12, 1, teamD); R(20, 42, 8, 1, teamD); R(18, 40, 5, 1, teamL);
+  if (!F) { R(17, 40, 14, 1, team); R(18, 41, 12, 1, team); R(20, 42, 8, 1, teamD); R(17, 40, 6, 1, teamL); R(26, 40, 5, 1, teamD); R(24, 41, 6, 1, teamD); R(19, 41, 2, 1, teamL); }
 
-  // head
+  // ---- head ----
   const hw = y => y < 11 ? 0 : y === 11 ? 5 : y === 12 ? 7 : y === 13 ? 8 : y <= 28 ? 9
     : [[9, 9, 8, 8, 7, 6, 5], [9, 8, 8, 7, 6, 5, 4], [8, 8, 7, 6, 5, 4, 3]][jaw][y - 29];
-  M2(13, 22, 3, 6, skinD); M2(14, 23, 1, 4, skinDD); R(13, 22, 2, 1, skin);                       // ears
-  for (let y = 11; y <= 35; y++) { const w = hw(y); R(24 - w, y, w * 2, 1, skin); R(24 + w - 3, y, 3, 1, skinD); R(24 - w, y, 1, 1, skinD); }
-  R(17, 15, 4, 2, skinL); R(16, 26, 3, 2, skinL);                                                 // light on brow and cheek
-  M2(16, 28, 2, 1, skinD);                                                                        // cheekbones
+  lay(13, 23, 1, 4, 3); lay(14, 22, 1, 6, 4); lit(14, 24, 1, 2, 5); lay(34, 23, 1, 4, 5); lay(33, 22, 1, 6, 5); lit(33, 24, 1, 2, 6);      // ears
+  for (let y = 11; y <= 35; y++) {
+    const w = hw(y); lay(24 - w, y, w * 2, 1, 3); lit(24 + w - 3, y, 2, 1, 4); lit(24 + w - 1, y, 1, 1, 5);
+    if (y > 19) lit(24 - w, y, 1, 1, 4);
+    if (y > 28) { lit(24 + w - 4, y, 2, 1, 4); lit(24 + w - 2, y, 2, 1, 5); }                       // the jaw turns under, away from the light
+  }
+  lit(17, 15, 5, 3, 2); lit(18, 15, 2, 1, 1); lit(19, 12, 3, 2, 2);                                 // light on the brow, and on the crown where it is bare
+  lit(16, 22, 6, 1, 4); lit(26, 22, 4, 1, 4); lit(30, 22, 2, 1, 5); lit(21, 23, 1, 2, 4); lit(26, 23, 1, 2, 4);      // the sockets of the eyes, under the ridge of the brow
+  lit(17, 25, 4, 1, 4); lit(27, 25, 3, 1, 4);
+  lit(16, 26, 3, 2, 2); lit(17, 26, 1, 1, 1); lit(28, 26, 2, 1, 2);                                 // light on the cheekbones
+  if (jaw === 2) { lit(16, 29, 1, 1, 4); lit(17, 30, 1, 2, 4); lit(18, 32, 1, 1, 4); lit(30, 29, 1, 2, 5); lit(29, 31, 1, 2, 5); }      // a lean face is hollow under them
+  else if (jaw === 1) { lit(17, 30, 1, 1, 4); lit(18, 31, 1, 1, 4); }
+  else { lit(16, 30, 2, 2, 2); }                                                                    // and a square one has the muscle of the jaw standing out
+  // nose
+  const nose = say('nose', seed % 4);
+  lit(23, 22, 1, 6, 2); lit(23, 24, 1, 3, 1); lit(25, 24, 1, 5, 4); lit(22, 28, 4, 1, 3); lit(23, 28, 1, 1, 2); lit(25, 28, 1, 1, 4);
+  lit(22, 29, 1, 1, 6); lit(23, 29, 2, 1, 4); lit(25, 29, 1, 1, 6); lit(24, 30, 1, 1, 4);
+  if (nose === 0) { lit(21, 28, 1, 1, 3); lit(26, 28, 1, 1, 4); lit(21, 29, 1, 1, 5); lit(26, 29, 1, 1, 5); }      // broad
+  if (nose === 1) { lit(23, 24, 1, 2, 3); lit(24, 24, 1, 2, 1); lit(25, 24, 1, 2, 5); }                           // broken once
+  if (nose === 3) { lit(22, 28, 1, 1, 4); lit(24, 27, 1, 1, 2); }                                                 // thin and high
+  lit(21, 34, 6, 1, 4); if (jaw < 2) lit(22, 35, 3, 1, 2); else lit(23, 35, 1, 1, 2);                             // the shade under the lip, and the light on the chin
+  flesh();
+  R(13, 23, 2, 4, 'rgba(190,60,40,.16)'); R(33, 23, 2, 4, 'rgba(150,40,30,.14)'); R(16, 27, 3, 2, 'rgba(200,70,50,.1)'); R(29, 27, 3, 2, 'rgba(200,70,50,.1)'); R(22, 27, 4, 2, 'rgba(200,70,50,.08)');      // the blood under the skin: ears, cheeks, the end of the nose
 
-  // nose and mouth
-  const nose = seed % 4;
-  R(23, 22, 2, 7, skin); R(25, 24, 1, 5, skinD); R(23, 22, 1, 6, skinL); R(22, 28, 4, 1, skin); R(22, 29, 4, 1, skinD);
-  R(22, 29, 1, 1, skinDD); R(25, 29, 1, 1, skinDD);
-  if (nose === 0) { R(21, 28, 1, 1, skin); R(26, 28, 1, 1, skinD); }                              // broad
-  if (nose === 1) R(24, 24, 1, 2, skinD);                                                         // broken once
-  const lip = shade(skin, 0.55);
-  R(21, 34, 6, 1, skinD);
-  if (mood === 'proud') { R(20, 32, 8, 1, lip); R(19, 31, 1, 1, lip); R(28, 31, 1, 1, lip); R(22, 33, 4, 1, skinL); }
-  else if (mood === 'low') { R(20, 32, 8, 1, lip); R(19, 33, 1, 1, lip); R(28, 33, 1, 1, lip); }
+  // mouth
+  const lip = mixHex(shade(skin, 0.56), '#7a1e1a', 0.3), lipL = mixHex(skin, '#b8483a', 0.3);
+  if (mood === 'proud') { R(20, 32, 8, 1, lip); R(19, 31, 1, 1, lip); R(28, 31, 1, 1, lip); R(22, 33, 4, 1, lipL); }
+  else if (mood === 'low') { R(20, 32, 8, 1, lip); R(19, 33, 1, 1, lip); R(28, 33, 1, 1, lip); R(22, 33, 4, 1, lipL); }
   else if (mood === 'angry') { R(20, 32, 8, 1, lip); R(20, 33, 1, 1, lip); R(27, 33, 1, 1, lip); R(21, 31, 6, 1, skinD); }
   else if (hurt) { R(20, 31, 8, 3, lip); R(21, 32, 6, 1, '#efe6d2'); R(23, 32, 1, 1, lip); R(25, 32, 1, 1, lip); }
   else if (mood === 'weary') { R(21, 32, 6, 1, lip); R(22, 33, 4, 1, shade(skin, 0.45)); }
-  else R(20, 32, 8, 1, lip);
+  else if (say('mouth', (seed >> 1) % 2)) { R(21, 32, 6, 1, lip); R(22, 33, 4, 1, lipL); }           // a small mouth, or a wide one
+  else { R(20, 32, 8, 1, lip); R(22, 33, 4, 1, lipL); }
 
   // eyes and brows
-  const iris = ['#3a2412', '#241408', '#3f6a8a', '#4a6a3a', '#5a3a1a'][seed % 5];
-  const lid = shade(skin, 0.42), white = '#efe6d2', brow = shade(hair, 0.62);
-  const eye = (x, shut, px) => {
+  // (the colour of his eyes, with the dark of them in it: two dots of the one colour, so that both eyes are still alike where a portrait is shown small and a column of it is left out)
+  const iris = mixHex(['#3a2412', '#241408', '#3f6a8a', '#4a6a3a', '#5a3a1a', '#8fa0a8'][say('eyes', Math.floor(seed / 5) % 5)], ink, 0.25);      // (the last and palest of them no fighter has)
+  const lid = mixHex(shade(skin, 0.4), ink, 0.3), white = mixHex('#f2ead8', skin, 0.22), whiteD = mixHex('#f2ead8', skin, 0.42), brow = mixHex(fair ? hairD : shade(hair, 0.6), ink, 0.25);
+  const eye = (x, shut, px, far) => {
+    const wh = far ? whiteD : white;
     if (shut) { R(x, 24, 4, 1, lid); return; }
-    R(x, 23, 4, 1, lid); R(x, 24, 4, 1, white); R(x + px, 24, 2, 1, iris); R(x + px, 24, 1, 1, ink); R(x + px + 1, 24, 1, 1, shade(iris, 1.7));      // and the light in it
-    if (mood === 'weary') { R(x, 24, 4, 1, lid); R(x + 1, 25, 2, 1, white); R(x + px, 25, 1, 1, iris); R(x, 27, 4, 1, skinDD); }
-    else R(x, 25, 4, 1, skinD);
-    if (mood === 'proud') { R(x, 22, 4, 1, lid); R(x, 23, 4, 1, white); R(x + px, 23, 2, 2, iris); R(x + px, 23, 1, 1, ink); }
+    R(x, 23, 4, 1, lid); R(x, 24, 4, 1, wh); R(x + px, 24, 2, 1, iris);
+    if (mood === 'weary') { R(x, 24, 4, 1, lid); R(x + 1, 25, 2, 1, wh); R(x + px, 25, 1, 1, iris); R(x, 27, 4, 1, skinDD); }
+    R(far ? x + 4 : x - 1, 24, 1, 1, far ? skinDD : skinD);                                         // the outer corner of the lid
   };
-  eye(17, false, 1); eye(27, hurt, 1);
+  eye(17, false, 1); eye(27, hurt, 1, true);
   if (hurt) { R(26, 22, 6, 5, 'rgba(110,40,90,.35)'); R(27, 26, 4, 1, 'rgba(60,20,60,.45)'); }
   if (mood === 'angry') { R(16, 20, 3, 1, brow); R(18, 21, 4, 1, brow); R(21, 22, 1, 1, brow); R(29, 20, 3, 1, brow); R(26, 21, 4, 1, brow); R(26, 22, 1, 1, brow); R(23, 21, 2, 1, skinD); }
   else if (mood === 'low' || hurt) { R(16, 22, 2, 1, brow); R(17, 21, 3, 1, brow); R(20, 20, 2, 1, brow); R(30, 22, 2, 1, brow); R(28, 21, 3, 1, brow); R(26, 20, 2, 1, brow); }
   else if (mood === 'proud') { M2(16, 20, 6, 1, brow); M2(16, 21, 1, 1, brow); }
+  else if (say('brow', (seed >> 2) % 3) === 0) { M2(16, 21, 6, 1, brow); M2(18, 20, 4, 1, brow); }  // a heavy brow
+  else if (say('brow', (seed >> 2) % 3) === 1) M2(16, 20, 6, 1, brow);                               // one set high
   else M2(16, 21, 6, 1, brow);
 
-  // beard, by the same rule the arena sprite uses
-  if (seed % 5 < 2) {
-    for (let y = 29; y <= 35; y++) { const w = hw(y); R(24 - w, y, w * 2, 1, y % 2 ? hair : hairD); }
-    R(19, 30, 10, 1, hair); R(20, 31, 8, 3, skinD);
-    R(20, 32, 8, 1, hurt ? '#efe6d2' : lip); R(22, 34, 4, 1, hair); R(24 - hw(27), 26, 2, 3, hair); R(22 + hw(27), 26, 2, 3, hairD);
-    R(19, 30, 3, 1, hairL);
-  } else if (seed % 5 === 2) {
-    for (let y = 29; y <= 35; y++) {                          // a day's stubble, kept clear of the mouth
-      const w = hw(y), c = 'rgba(40,28,20,.17)';
-      if (y >= 31 && y <= 33) { R(24 - w, y, w - 5, 1, c); R(29, y, w - 5, 1, c); } else R(24 - w, y, w * 2, 1, c);
+  // beard, by the same rule the arena sprite uses: worn full, or kept short along the jaw, or on the lip and the chin only
+  const cut = F ? F.beard - 1 : (seed >> 3) % 3;
+  if (bearded && !cut) {
+    for (let y = 28; y <= 35; y++) {                          // it comes in along the cheek to the mouth, and is full from there down
+      const w = hw(y), n = y === 28 ? 3 : y === 29 ? 5 : w;
+      R(24 - w, y, n, 1, hair); R(24 + w - n, y, n, 1, y < 30 ? hairD : hair); if (y > 29) R(24 + w - 5, y, 5, 1, hairD);
+      R(24 - w + 1, y, 1, 1, hairL);
     }
+    R(25 - hw(35), 36, hw(35) * 2 - 2, 1, hairD);
+    for (const [x, y] of [[19, 31], [20, 33], [22, 35], [25, 34], [18, 34], [23, 34]]) R(x, y, 1, 1, hairD);      // the lie of it
+    for (const [x, y] of [[18, 32], [21, 34], [19, 30], [20, 30], [22, 31], [17, 30]]) R(x, y, 1, 1, hairL);
+    R(20, 32, 8, 1, hairD); R(21, 32, 6, 1, hurt ? '#efe6d2' : lip); R(21, 33, 6, 1, skinD); R(22, 33, 4, 1, hurt ? lip : lipL);      // his mouth in it
+    R(24 - hw(27), 25, 1, 3, hair); R(23 + hw(27), 25, 1, 3, hairD);                                // and it goes up before the ears
+  } else if (bearded) {
+    if (cut === 1) for (let y = 25; y <= 33; y++) { const w = hw(y), n = y < 29 ? 1 : 2; R(24 - w, y, n, 1, hair); R(24 + w - n, y, n, 1, hairD); }      // a strap of it along the jaw, from the ears down
+    const c4 = cut === 1 ? hw(34) : Math.min(4, hw(34)), c5 = cut === 1 ? hw(35) : Math.min(3, hw(35));
+    R(24 - c4, 34, c4 * 2, 1, hair); R(25, 34, c4 - 1, 1, hairD); R(24 - c5, 35, c5 * 2, 1, hair); R(24, 35, c5, 1, hairD); R(25 - c5, 36, c5 * 2 - 2, 1, hairD); R(25 - c4, 34, 1, 1, hairL);      // the chin
+    R(20, 30, 8, 1, hair); R(25, 30, 3, 1, hairD); R(21, 30, 2, 1, hairL); R(23, 30, 2, 1, skinD);      // the lip, parted under the nose
+    R(19, 31, 3, 1, hair); R(26, 31, 3, 1, hairD); R(19, 32, 1, 2, hair); R(28, 32, 1, 2, hairD); R(20, 33, 1, 1, hair); R(27, 33, 1, 1, hairD);      // and round the mouth to the chin
+  } else if (F ? F.beard === 4 : seed % 5 === 2) {
+    // a day's stubble: a shade over the jaw and the lip, kept clear of the mouth, and a darker dot where it falls
+    for (let y = 29; y <= 35; y++) {
+      const w = hw(y), open = y >= 31 && y <= 33;
+      ctx.globalAlpha = 0.13; if (open) { R(24 - w, y, w - 4, 1, hairD); R(28, y, w - 4, 1, hairD); } else R(24 - w, y, w * 2, 1, hairD);
+      ctx.globalAlpha = 0.24; for (let x = 24 - w; x < 24 + w; x++) if (!(open && x > 19 && x < 28) && wildHash(x, y, seed) > 0.6) R(x, y, 1, 1, hairD);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // ---- where he comes from, and how long he has been at this ----
-  const origin = g.origin, bearded = seed % 5 < 2, veteran = (g.wins || 0) + (g.losses || 0) >= 10 || (g.rank || 0) >= 3;
   if (veteran) {                                 // the years: lines across the brow, and at the corners of the eyes
     R(19, 17, 10, 1, skinD); R(21, 19, 6, 1, skinD); R(15, 25, 1, 1, skinDD); R(32, 25, 1, 1, skinDD); R(16, 26, 1, 1, skinDD); R(31, 26, 1, 1, skinDD);
     M2(17, 26, 4, 1, skinD);
   }
-  if (seed % 11 === 0) R(seed % 2 ? 29 : 18, 30, 1, 1, shade(skin, 0.5));                         // a mole
-  if (seed % 13 < 2 && origin !== 'Numidia') for (let i = 0; i < 6; i++) R(17 + (i * 5) % 14, 26 + (i * 3) % 4, 1, 1, shade(skin, 0.82));      // freckles
+  if (F ? F.nick : seed % 7 === 0) { R(29, 18, 1, 2, scarC); R(29, 20, 1, 2, scarL); R(30, 22, 1, 1, scarC); }      // an old scar through one brow, which the arena shows on him too
+  if (F ? F.mole : seed % 11 === 0) R(seed % 2 ? 29 : 18, 30, 1, 1, shade(skin, 0.5));            // a mole
+  if (F ? F.freckled : seed % 13 < 2 && origin !== 'Numidia') for (let i = 0; i < 6; i++) R(17 + (i * 5) % 14, 26 + (i * 3) % 4, 1, 1, shade(skin, 0.82));      // freckles
   if (origin === 'Thrace') {                     // tattooed, as his people are: a mark on the brow and a line of dots down the cheek
     const tat = '#3f5a7a';
     R(23, 16, 2, 1, tat); R(24, 15, 1, 3, tat); R(17, 27, 1, 1, tat); R(18, 29, 1, 1, tat); R(17, 31, 1, 1, tat); R(30, 27, 1, 1, tat); R(29, 29, 1, 1, tat);
   } else if (origin === 'Gaul') {                // a long moustache, and a torc of twisted gold
-    if (!bearded) { R(20, 31, 8, 1, hair); R(19, 32, 2, 3, hair); R(27, 32, 2, 3, hairD); R(21, 31, 3, 1, hairL); }
-    R(19, 39, 10, 1, '#e8b545'); R(18, 38, 1, 1, '#e8b545'); R(29, 38, 1, 1, '#b6832c'); R(21, 39, 1, 1, '#fff0b0'); R(22, 40, 1, 1, '#b6832c'); R(25, 40, 1, 1, '#b6832c');
+    if (!bearded) { R(20, 31, 8, 1, hair); R(19, 32, 2, 3, hair); R(27, 32, 2, 3, hairD); R(21, 31, 3, 1, hairL); R(19, 35, 1, 1, hairD); R(28, 35, 1, 1, hairD); }
+    R(19, 39, 10, 1, '#e8b545'); R(18, 38, 1, 1, '#e8b545'); R(29, 38, 1, 1, '#b6832c'); R(21, 39, 1, 1, '#fff0b0'); R(22, 40, 1, 1, '#b6832c'); R(25, 40, 1, 1, '#b6832c'); R(26, 39, 3, 1, '#b6832c');
   } else if (origin === 'Germania') {            // his beard in a plait, or his hair in one down the side of his face
-    if (bearded) { R(23, 36, 2, 5, hair); R(23, 37, 2, 1, hairD); R(23, 39, 2, 1, hairD); R(23, 41, 2, 1, '#8a2a20'); }
-    else { R(14, 20, 2, 15, hair); R(14, 23, 2, 1, hairD); R(14, 27, 2, 1, hairD); R(14, 31, 2, 1, hairD); R(14, 35, 2, 1, '#8a2a20'); }
+    if (bearded) { R(23, 37, 2, 5, hair); R(23, 38, 2, 1, hairD); R(23, 40, 2, 1, hairD); R(23, 42, 2, 1, '#8a2a20'); }
+    else { R(14, 20, 2, 15, hair); R(14, 20, 1, 15, hairL); R(14, 23, 2, 1, hairD); R(14, 27, 2, 1, hairD); R(14, 31, 2, 1, hairD); R(14, 35, 2, 1, '#8a2a20'); }
   } else if (origin === 'Numidia') {             // a ring of gold in his ear
     R(13, 27, 1, 2, '#e8b545'); R(14, 28, 1, 1, '#fff0b0'); R(34, 27, 1, 2, '#b6832c');
   } else if (origin === 'Hispania') {            // long at the sides, and a bronze charm at his throat
-    M2(15, 21, 1, 7, hair); R(22, 42, 4, 1, leather); R(23, 43, 2, 2, '#c8913c'); R(23, 43, 1, 1, '#e8b860');
+    if (style !== 1) { R(15, 21, 1, 7, hair); R(32, 21, 1, 7, hairD); } R(22, 42, 4, 1, leather); R(23, 43, 2, 2, '#c8913c'); R(23, 43, 1, 1, '#e8b860');
   } else if (origin === 'Greece' && !bearded) {  // clean-shaven, with a cleft in his chin
     R(24, 34, 1, 2, skinD);
   } else if (origin === 'Britannia') {           // painted with woad: three strokes across each cheek
     const woad = '#4a6a9a';
-    for (let i = 0; i < 3; i++) { R(16, 26 + i * 2, 3 - (i & 1), 1, woad); R(29 + (i & 1), 26 + i * 2, 3 - (i & 1), 1, woad); }
+    for (let i = 0; i < 3; i++) { R(16, 26 + i * 2, 3 - (i & 1), 1, woad); R(29 + (i & 1), 26 + i * 2, 3 - (i & 1), 1, shade(woad, 0.82)); }
     R(22, 13, 4, 1, woad);
   } else if (origin === 'Syria') {               // eyes lined with kohl, and a ring in one ear
-    R(17, 25, 4, 1, '#241812'); R(27, 25, 4, 1, '#241812'); R(16, 24, 1, 1, '#241812'); R(31, 24, 1, 1, '#241812'); R(34, 27, 1, 2, '#c9d1d9');
+    const kohl = mixHex(skin, '#241812', 0.6), ky = mood === 'weary' ? 26 : 25;      // (a weary eye sits lower)
+    R(17, ky, 3, 1, kohl); if (!hurt) R(28, ky, 3, 1, kohl); R(16, ky - 1, 1, 1, '#241812'); R(31, ky - 1, 1, 1, '#241812'); R(34, 27, 1, 2, '#c9d1d9');
   }
 
   // scars on the face
@@ -834,67 +1133,771 @@ function drawBust(ctx, g, col, colD) {
 
   // hair, or the helmet over it
   if (mHead) {
-    const H = mHead, wide = g.cls === 'murmillo' || g.cls === 'thraex';
-    const dome = [6, 8, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10];
-    dome.forEach((w, i) => { R(24 - w, 8 + i, w * 2, 1, H.m); R(24 + w - 3, 8 + i, 3, 1, H.d); });
-    R(17, 10, 2, 7, H.l); R(16, 12, 1, 4, H.l);
-    R(wide ? 10 : 13, 19, wide ? 28 : 22, 2, H.m); R(wide ? 10 : 13, 20, wide ? 28 : 22, 1, H.d); R(wide ? 10 : 13, 19, 8, 1, H.l);
-    R(22, 18, 4, 1, H.t); R(23, 19, 2, 3, H.m); R(24, 19, 1, 3, H.d);                                // nose guard
-    for (let y = 21; y <= 32; y++) { const w = y < 28 ? 4 : y < 31 ? 3 : 2; R(13, y, w, 1, H.m); R(13, y, 1, 1, H.l); R(35 - w, y, w, 1, H.d); }
-    M2(14, 22, 1, 1, H.t);
-    if (g.gear && g.gear.head && g.gear.head.r >= 4) { R(15, 16, 18, 1, H.t); R(23, 12, 2, 3, H.t); }
-    if (g.cls === 'murmillo') { R(22, 1, 4, 8, team); R(22, 1, 1, 8, teamL); R(25, 1, 1, 8, teamD); R(21, 3, 1, 5, teamD); R(26, 3, 1, 5, teamD); R(21, 7, 6, 2, H.d); }
-    else if (g.cls === 'thraex') { R(22, 4, 3, 5, H.m); R(23, 2, 4, 3, H.m); R(26, 3, 2, 2, H.l); R(25, 3, 1, 1, ink); R(17, 3, 5, 5, team); R(16, 5, 2, 5, teamD); R(18, 2, 3, 2, teamL); }
-    else if (g.cls === 'hoplomachus') { R(23, 2, 2, 7, '#f0ead8'); R(20, 3, 2, 6, '#f0ead8'); R(26, 4, 2, 5, '#d8d0b8'); R(23, 1, 2, 2, team); R(20, 2, 2, 2, team); R(26, 3, 2, 2, team); }
+    const H = mHead, wide = g.cls === 'murmillo' || g.cls === 'thraex', Hx = shade(H.d, 0.72);
+    R(15, 20, 18, 2, 'rgba(0,0,0,.3)'); R(16, 22, 16, 1, 'rgba(0,0,0,.14)');                        // the shade of its brim on his eyes
+    const dome = [5, 7, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10];
+    dome.forEach((w, i) => { const y = 8 + i; R(24 - w, y, w * 2, 1, H.m); R(24 + w - 5, y, 5, 1, H.d); R(24 + w - 2, y, 2, 1, Hx); R(24 - w, y, 1, 1, H.d); });
+    R(17, 10, 3, 1, H.l); R(16, 11, 2, 5, H.l); R(18, 11, 1, 3, H.l); R(15, 13, 1, 4, H.l); R(21, 9, 2, 1, H.l);      // the light on the crown of it
+    R(14, 17, 20, 1, H.d); R(14, 18, 20, 1, H.t); R(14, 18, 7, 1, shade(H.t, 1.3)); for (let x = 16; x < 33; x += 4) R(x, 18, 1, 1, H.l);      // the band round the brow, and its rivets
+    const bx = wide ? 10 : 13, bw = wide ? 28 : 22;
+    R(bx, 19, bw, 2, H.m); R(bx, 20, bw, 1, H.d); R(bx, 19, 9, 1, H.l); R(bx + bw - 6, 19, 6, 1, H.d); R(bx + bw - 6, 20, 6, 1, Hx);      // the brim
+    R(22, 18, 4, 1, H.t); R(23, 19, 2, 4, H.m); R(23, 19, 1, 4, H.l); R(24, 19, 1, 4, H.d);          // nose guard
+    for (let y = 21; y <= 33; y++) { const w = y < 27 ? 4 : y < 30 ? 3 : y < 33 ? 2 : 1; R(13, y, w, 1, H.m); R(13, y, 1, 1, H.l); R(13 + w - 1, y, 1, 1, H.d); R(35 - w, y, w, 1, H.d); R(35 - w, y, 1, 1, H.m); R(34, y, 1, 1, Hx); }      // the cheek pieces
+    M2(14, 22, 1, 1, H.t); R(14, 22, 1, 1, shade(H.t, 1.3));
+    if (g.gear && g.gear.head && g.gear.head.r >= 4) { R(15, 15, 18, 1, H.t); R(15, 15, 6, 1, shade(H.t, 1.3)); R(23, 11, 2, 4, H.t); R(23, 11, 1, 4, shade(H.t, 1.3)); }
+    if (g.cls === 'murmillo') { R(22, 1, 4, 8, team); R(22, 1, 1, 8, teamL); R(25, 1, 1, 8, teamD); R(21, 3, 1, 5, teamD); R(26, 3, 1, 5, teamD); R(23, 0, 2, 1, teamL); R(21, 7, 6, 2, H.d); R(21, 7, 2, 1, H.m); }
+    else if (g.cls === 'thraex') { R(22, 4, 3, 5, H.m); R(23, 2, 4, 3, H.m); R(26, 3, 2, 2, H.l); R(22, 4, 1, 5, H.l); R(25, 3, 1, 1, ink); R(17, 3, 5, 5, team); R(16, 5, 2, 5, teamD); R(18, 2, 3, 2, teamL); }
+    else if (g.cls === 'hoplomachus') { R(23, 2, 2, 7, '#f0ead8'); R(20, 3, 2, 6, '#f0ead8'); R(26, 4, 2, 5, '#d8d0b8'); R(24, 3, 1, 6, '#d8d0b8'); R(23, 1, 2, 2, team); R(20, 2, 2, 2, team); R(26, 3, 2, 2, teamD); }
     else { R(23, 6, 2, 2, H.t); R(23, 6, 1, 1, H.l); }
   } else {
-    if (style === 1) {                                         // shaved close
-      R(19, 10, 10, 1, hairD); R(17, 11, 14, 1, 'rgba(30,20,14,.5)'); for (let x = 16; x < 32; x += 2) { R(x, 12, 1, 1, 'rgba(30,20,14,.4)'); R(x + 1, 13, 1, 1, 'rgba(30,20,14,.25)'); }
+    const curly = style !== 1 && (F ? !!F.curly : origin === 'Numidia' || origin === 'Greece' || seed % 7 === 3), back = style !== 1 && (F ? !!F.back : veteran && seed % 4 === 0);
+    if (F && F.bald) {                                         // bare on the crown, with what is left of it standing out over his ears
+      R(13, 17, 3, 5, hair); R(13, 17, 1, 4, hairL); R(15, 16, 1, 1, hair); R(14, 22, 1, 1, hairD); R(32, 17, 3, 5, hairD); R(32, 16, 1, 1, hairD); R(34, 18, 1, 3, mixHex(hairD, '#0c0806', 0.3));
+    } else if (style === 1) {                                  // shaved close: the shape of his skull, and the shadow of what would grow there
+      ctx.globalAlpha = 0.42;
+      R(19, 11, 10, 1, hair); R(17, 12, 14, 1, hair); R(15, 13, 18, 2, hair); for (let x = 15; x < 33; x += 2) R(x + (x > 23 ? 1 : 0), 15, 1, 1, hair);
+      R(15, 15, 2, 1, hair); R(31, 15, 2, 1, hair); R(15, 16, 1, 5, hair); R(32, 16, 1, 5, hair);
+      ctx.globalAlpha = 0.3; R(26, 11, 3, 1, ink); R(27, 12, 4, 1, ink); R(28, 13, 5, 2, ink);
+      ctx.globalAlpha = 1;
     } else {
-      R(19, 8, 10, 1, hairD); R(17, 9, 14, 1, hair); R(16, 10, 16, 1, hair);
-      for (let y = 11; y <= 14; y++) { const w = hw(y) + 1; R(24 - w, y, w * 2, 1, hair); R(24 + w - 3, y, 3, 1, hairD); }
-      R(15, 15, 5, 1, hair); R(22, 15, 3, 1, hair); R(28, 15, 5, 1, hairD); M2(14, 15, 2, 6, hair); R(32, 15, 2, 6, hairD);
-      R(18, 10, 5, 1, hairL); R(17, 12, 3, 1, hairL); R(24, 11, 1, 3, hairD); R(21, 13, 1, 2, hairD);
-      if (style === 2) { M2(13, 14, 2, 20, hair); R(34, 14, 1, 20, hairD); }
+      // The hair of his head: a cap of it rounded over the skull, the light on it from the left, and the line it
+      // makes on his brow one of four (level, parted to one side, down to a point in the middle, or in tufts).
+      const line = back ? 4 : style === 2 && fall ? 2 : say('line', (seed >> 1) % 4);         // (hair that is pushed or drawn back leaves the point of it on the brow)
+      R(20, 8, 8, 1, hairD); R(18, 9, 12, 1, hair); R(16, 10, 16, 1, hair); R(15, 11, 18, 1, hair); R(14, 12, 20, 3, hair);
+      R(27, 9, 3, 1, hairD); R(27, 10, 5, 1, hairD); R(28, 11, 5, 4, hairD); R(31, 12, 3, 3, mixHex(hairD, '#0c0806', 0.3));
+      M2(14, 15, 2, 5, hair); R(32, 15, 2, 5, hairD); R(14, 20, 1, 1, hair); R(33, 20, 1, 1, hairD);                    // down before the ears
+      if (line === 0) { R(16, 15, 16, 1, hair); R(26, 15, 6, 1, hairD); for (const x of [19, 24, 28]) R(x, 15, 1, 1, SK[4]); for (const x of [17, 22, 30]) R(x, 16, 1, 1, x > 26 ? hairD : hair); }      // (combed forward in locks)
+      else if (line === 1) { R(16, 15, 9, 1, hair); R(16, 16, 5, 1, hair); R(29, 15, 3, 1, hairD); }
+      else if (line === 2) { R(16, 15, 3, 1, hair); R(21, 15, 6, 1, hair); R(23, 16, 2, 1, hair); R(25, 15, 2, 1, hairD); R(29, 15, 3, 1, hairD); }
+      else if (line === 3) { R(16, 15, 4, 1, hair); R(22, 15, 3, 1, hair); R(28, 15, 4, 1, hairD); }
+      else { R(18, 12, 12, 3, SK[3]); R(18, 12, 6, 2, SK[2]); R(19, 11, 10, 1, SK[3]); R(26, 12, 4, 3, SK[4]); R(19, 12, 3, 1, SK[1]); }      // gone back from the brow, with the years
+      R(18, 10, 5, 1, hairL); R(16, 12, 3, 1, hairL); R(17, 11, 2, 1, hairL); R(21, 9, 3, 1, hairL); R(15, 14, 2, 1, hairL);
+      if (line !== 4) { R(21, 12, 3, 1, hairL); R(24, 11, 1, 3, hairD); R(21, 13, 1, 2, hairD); R(19, 13, 1, 1, hairD); }
+      if (style === 2 && !fall) { R(14, 14, 2, 17, hair); R(14, 16, 1, 13, hairL); R(32, 14, 2, 17, hairD); if (line !== 4) { R(23, 9, 2, 5, hairD); R(22, 10, 1, 3, hairL); } }      // long: it hangs down past the face either side, parted in the middle
+      if (style === 2 && fall === 2) { R(22, 4, 5, 4, hair); R(21, 5, 1, 2, hair); R(22, 4, 2, 2, hairL); R(25, 5, 2, 3, hairD); R(22, 7, 5, 1, leather); R(15, 21, 1, 8, hair); R(32, 21, 1, 8, hairD); }      // or it is drawn up into a knot on his crown, and what is too short for the knot hangs before his ears
+      if (curly) {                                             // tight curls
+        for (let y = 8; y <= 14; y++) for (let x = y < 9 ? 20 : y < 10 ? 18 : y < 11 ? 16 : 14; x < 48 - (y < 9 ? 21 : y < 10 ? 19 : y < 11 ? 17 : 15); x++) {      // one here and one there, never in rows
+          if ((x + y * 2) % 4 || wildHash(x, y, seed + 40) > 0.82 || (line === 4 && y > 10 && x > 17 && x < 30)) continue;
+          R(x, y, 1, 1, x > 26 ? hair : hairL); R(x + 1, y + 1, 1, 1, x > 26 ? mixHex(hairD, '#0c0806', 0.3) : hairD);
+        }
+        R(13, 13, 1, 2, hair); R(34, 13, 1, 2, hairD); R(19, 7, 2, 1, hair); R(23, 7, 3, 1, hair); R(28, 8, 2, 1, hairD); R(16, 9, 1, 1, hair);
+      }
+      if (F && F.woman) {                                      // a woman's: parted in the middle, and drawn down over her ears and back, or up tight into the knot of it
+        R(23, 9, 2, 6, hairD); R(22, 10, 1, 4, hairL);
+        if (style === 2 && fall === 2) { R(14, 15, 2, 8, hair); R(14, 16, 1, 5, hairL); R(32, 15, 2, 8, hairD); R(33, 16, 1, 6, mixHex(hairD, '#0c0806', 0.3)); }
+        else { R(13, 15, 3, 13, hair); R(13, 16, 1, 10, hairL); R(15, 19, 1, 9, hairD); R(32, 15, 3, 13, hairD); R(34, 17, 1, 10, mixHex(hairD, '#0c0806', 0.3)); }
+        R(16, 15, 3, 1, hair); R(16, 16, 2, 1, hair); R(29, 15, 3, 1, hairD); R(30, 16, 2, 1, hairD);
+      }
     }
-    if (style !== 1 && (origin === 'Numidia' || origin === 'Greece' || seed % 7 === 3)) {       // tight curls
-      for (let y = 9; y <= 14; y += 2) for (let x = 17 + (y % 4 ? 1 : 0); x < 32; x += 3) { R(x, y, 1, 1, hairL); R(x + 1, y + 1, 1, 1, hairD); }
-    }
-    if (veteran && style !== 1) {                // grey coming in at the temples, and on some the hair going back from the brow
-      M2(15, 15, 2, 5, '#b4b0a6'); M2(16, 13, 2, 2, '#c8c4ba');
-      if (seed % 4 === 0) { R(20, 10, 8, 2, skin); R(21, 9, 6, 1, skin); R(20, 11, 2, 1, skinL); }
-    }
-    if (origin === 'Greece' && style !== 1) { R(16, 12, 16, 1, '#f1ead8'); R(16, 13, 16, 1, 'rgba(0,0,0,.15)'); }      // a white fillet round the hair
-    if (g.cls === 'retiarius') { R(15, 14, 18, 2, team); R(15, 15, 18, 1, teamD); R(13, 15, 2, 5, teamD); }      // headband
+    if (veteran && style !== 1) for (const [x, y] of [[14, 15], [15, 17], [14, 18], [15, 14], [16, 12], [14, 20]]) { R(x, y, 1, 1, '#c4c0b6'); R(47 - x, y + (x & 1), 1, 1, '#8f8b82'); }      // grey coming in at the temples, a hair at a time
+    if ((F ? F.fillet : origin === 'Greece') && style !== 1) { R(14, 12, 20, 1, '#f1ead8'); R(27, 12, 7, 1, '#cfc8b4'); R(14, 13, 20, 1, 'rgba(0,0,0,.18)'); }      // a white fillet round the hair
+    if (g.cls === 'retiarius') { R(14, 14, 20, 2, team); R(14, 15, 20, 1, teamD); R(14, 14, 7, 1, teamL); R(27, 14, 7, 1, teamD); R(12, 15, 2, 5, teamD); R(12, 15, 1, 4, team); }      // headband
     if (g.traits.includes('laureate')) {                       // the tournament's laurel
       const leaf = '#5a9a3a', leafL = '#8fc35a';
-      for (let i = 0; i < 5; i++) { M2(14 + i * 2, 13 - (i >> 1), 2, 2, i % 2 ? leaf : leafL); }
+      for (let i = 0; i < 5; i++) { R(14 + i * 2, 13 - (i >> 1), 2, 2, i % 2 ? leaf : leafL); R(32 - i * 2, 13 - (i >> 1), 2, 2, i % 2 ? '#467a2c' : leaf); }
       R(23, 10, 2, 1, '#e8b545');
     }
     if (hurt) {                                                // bandaged, and no helmet until he heals
-      for (let x = 14; x < 34; x++) R(x, 13 + ((x - 14) >> 3), 1, 3, x % 4 === 0 ? '#cfc6b0' : '#efe8d6');
+      for (let x = 14; x < 34; x++) { R(x, 13 + ((x - 14) >> 3), 1, 3, x % 4 === 0 ? '#cfc6b0' : x > 27 ? '#d9d0bc' : '#efe8d6'); R(x, 15 + ((x - 14) >> 3), 1, 1, '#b8ae98'); }
       R(27, 15, 3, 2, '#a3261b'); R(28, 16, 1, 1, '#7a1a12'); R(33, 15, 2, 4, '#cfc6b0');
     }
   }
+  if (F) folkHead(R, F, { skin, skinD, skinDD, lid }, team);
   if (mood === 'weary') { R(15, 18, 1, 2, '#c8e8f8'); R(32, 26, 1, 2, '#c8e8f8'); R(15, 20, 1, 1, '#8fc0e0'); }
   // ---- his standing, on the frame: bronze corners for a Gregarius, silver for a Veteranus, gold above that, and a champion's laurel ----
-  const rk = g.rank || 0;
+  const rk = alone ? 0 : g.rank || 0;
   if (rk > 0) {
-    const rc = ['', '#b98a34', '#c9d1d9', '#e8b545', '#e8b545'][Math.min(4, rk)], rl = shade(rc, 1.3), n = rk >= 3 ? 9 : 7;
-    for (const [x, y, w, h] of [[0, 0, n, 1], [0, 0, 1, n], [48 - n, 0, n, 1], [47, 0, 1, n], [0, 55, n, 1], [0, 56 - n, 1, n], [48 - n, 55, n, 1], [47, 56 - n, 1, n]]) R(x, y, w, h, rc);
-    R(0, 0, 3, 1, rl); R(0, 0, 1, 3, rl); R(45, 0, 3, 1, rl); R(0, 55, 3, 1, rl);
-    if (rk >= 3) { R(1, 1, 2, 2, rc); R(45, 1, 2, 2, rc); R(1, 53, 2, 2, rc); R(45, 53, 2, 2, rc); }
-    if (rk >= 4) for (let i = 0; i < 4; i++) { R(3 + i * 2, 52 - i, 2, 2, i % 2 ? '#5a9a3a' : '#8fc35a'); R(43 - i * 2, 52 - i, 2, 2, i % 2 ? '#5a9a3a' : '#8fc35a'); }
+    // (round the part that is seen; the corners are shorter on a small picture, and the smallest have neither studs nor laurel)
+    const rc = ['', '#b98a34', '#c9d1d9', '#e8b545', '#e8b545'][Math.min(4, rk)], rl = shade(rc, 1.3), n = win ? Math.max(3, Math.round(ww / 6)) + (rk >= 3 ? 1 : 0) : rk >= 3 ? 9 : 7, big = ww >= 30;
+    for (const [x, y, w, h] of [[wx, wy, n, 1], [wx, wy, 1, n], [X1 - n, wy, n, 1], [X1 - 1, wy, 1, n], [wx, Y1 - 1, n, 1], [wx, Y1 - n, 1, n], [X1 - n, Y1 - 1, n, 1], [X1 - 1, Y1 - n, 1, n]]) R(x, y, w, h, rc);
+    R(wx, wy, 3, 1, rl); R(wx, wy, 1, 3, rl); R(X1 - 3, wy, 3, 1, rl); R(wx, Y1 - 1, 3, 1, rl);
+    if (rk >= 3 && big) { R(wx + 1, wy + 1, 2, 2, rc); R(X1 - 3, wy + 1, 2, 2, rc); R(wx + 1, Y1 - 3, 2, 2, rc); R(X1 - 3, Y1 - 3, 2, 2, rc); }
+    if (rk >= 4 && big) for (let i = 0; i < 4; i++) { R(wx + 3 + i * 2, Y1 - 4 - i, 2, 2, i % 2 ? '#5a9a3a' : '#8fc35a'); R(X1 - 5 - i * 2, Y1 - 4 - i, 2, 2, i % 2 ? '#5a9a3a' : '#8fc35a'); }
   }
 }
 
-// Paints a fighter onto any portrait canvas. Beasts keep their arena drawing.
+// The part of the bust that a picture of W dots by H shows, where that is not all of it: about his head, which is in
+// the middle of the picture from side to side and has his eyes on its row 23. So a picture some 34 dots by 40 is his
+// head and neck with his neck cloth, one of 24 by 28 his face with his hair, and the smallest of all his face alone,
+// set a dot lower so that it still has the whole of his mouth. (g: whose face it is. A beast's eyes are where a man's
+// are, but its muzzle goes lower than his chin, the boar's to its snout and its tusks: its window is let down until
+// the last row of its mouth is in it, BEAST_CHIN, though never past the row over its eyes, BEAST_BROW.)
+const BEAST_CHIN = { wolf: 36, lion: 35, bear: 33, boar: 42 }, BEAST_BROW = 19;
+function faceWindow(W, H, g) {
+  const low = g && g.beast && BEAST_CHIN[g.cls] || 0;
+  return { x: clamp(Math.round((48 - W) / 2), 0, Math.max(0, 48 - W)), y: clamp(Math.max(Math.round((H <= 24 ? 23.5 : 22.5) - H / 2), low ? Math.min(BEAST_BROW, low + 1 - H) : 0), 0, Math.max(0, 56 - H)), w: W, h: H };
+}
+
+// Paints a fighter onto any portrait canvas: a man's bust, or a beast's head. (Nothing, of a man with no look of his own.)
+// The canvas is fitted to its place on the page first, and what it shows goes by the room it has there. A place that
+// gives the whole bust a pixel and a half of the page to the dot or more (72 by 84, 96 by 112, 192 by 224) has all of
+// it. A smaller one has as much of it about his head as it has room for at a whole number of the page's pixels to
+// the dot: in a list his head, a pixel to the dot, where the bust was once squeezed whole into 34 pixels and lost
+// every third column of its dots.
 function drawPortrait(canvas, g, team, col, colD) {
-  if (g.beast || !g.look) return drawSpritePortrait(canvas, g, team, col, colD);
-  const ctx = canvas.getContext('2d'), s = Math.max(1, Math.floor(Math.min(canvas.width / 48, canvas.height / 56)));
+  if (!g.beast && !g.look) return;
+  const at = dotPlace(canvas), all = !at || at[0] >= 70, n = all ? 0 : Math.max(1, Math.ceil(at[0] / 48 - 0.05));
+  const W = all ? 48 : Math.round(at[0] / n), H = all ? 56 : Math.round(at[1] / n);
+  const s = at ? dotFit(canvas, W, H) : Math.max(1, Math.floor(Math.min(canvas.width / 48, canvas.height / 56))), ctx = canvas.getContext('2d');
+  const win = W < 48 || H < 56 ? faceWindow(W, H, g) : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#3a2d26'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(s, 0, 0, s, Math.floor((canvas.width - 48 * s) / 2), Math.floor((canvas.height - 56 * s) / 2));
+  if (win) ctx.setTransform(s, 0, 0, s, -win.x * s, -win.y * s);
+  else ctx.setTransform(s, 0, 0, s, Math.floor((canvas.width - 48 * s) / 2), Math.floor((canvas.height - 56 * s) / 2));
   ctx.imageSmoothingEnabled = false;
-  drawBust(ctx, g, col || TEAM_COL[team || 0], colD);
+  if (win) drawBust(ctx, g, col || TEAM_COL[team || 0], colD, win); else drawBust(ctx, g, col || TEAM_COL[team || 0], colD);
+}
+
+// ---------- those who are not fighters ----------
+// The lanista of another school, the three powers of the town and whoever holds a post of the household, or asks for
+// one, are painted by the hand that paints the fighters (drawBust), on the same 48 dots by 56 and in the same light.
+// Each is a stand-in for a man (folkMan), whose folk says of him what a fighter's number, his people and his kit say
+// of a fighter: his face, by design (FOLK) or out of his name (folkFace); what he wears; what he has on his head; and
+// what stands on the wall behind his shoulder where a fighter's weapon stands, which is the tool of his trade or the
+// banner of his house.
+//   skin, hair, str     his colours, and how broad he is
+//   woman, age          (age: 0 young, 1 with the years on his face, 2 old)
+//   jaw, nose, brow, mouth, eyes, style, fall, line, beard, curly, back, bald, fillet, nick, mole, freckled
+//                       his face and his hair, as drawBust counts them (beard: 0 none, 1 full, 2 along the jaw,
+//                       3 on the lip and the chin, 4 a day's growth)
+//   mood                what his face is doing, where it is not what a man's week makes of it
+//   dress, cloth, under, edge, pin, stripe, strap, fur, chain, shawl
+//                       what he wears ('house' for a colour is the colour of his house, 'dusk' that colour gone dark)
+//   head, headCol       what he has on his head
+//   wall, sign          what stands behind his shoulder, and the device on a banner
+//   kohl, rings, pins, ash, soot, flush, jowl, stylus   small things about his face
+
+// A colour he wears, where it goes by the colour of his house (team).
+const folkCol = (c, team) => c === 'house' ? team : c === 'dusk' ? mixHex(team, '#140c1c', 0.52) : c;
+// A cloth in four tones, from where the light lies on it to the dark of its deepest fold.
+const clothOf = c => ({ m: c, l: mixHex(shade(c, 1.2), '#fff0cc', 0.14), d: mixHex(shade(c, 0.76), '#24121c', 0.12), x: mixHex(shade(c, 0.56), '#160a12', 0.2) });
+
+// The five who keep the other schools, each by the name of his house, and the three powers of the town.
+const FOLK = {
+  // Decimus Corvinus, who came up off the sand himself and has the face to show for it
+  corvinus: { skin: '#c9966c', hair: '#1e1612', str: 13, age: 1, jaw: 0, nose: 1, brow: 0, mouth: 0, eyes: 1, style: 0, line: 0, beard: 4, scars: [{ k: 'cut', p: 0 }], nick: true,
+    dress: 'cloak', cloth: 'house', under: '#2c2826', pin: '#c8913c', wall: 'banner', sign: 'raven' },
+  // Vibia Vespa, in the black and yellow of her house
+  vespa: { woman: true, skin: '#d6a47a', hair: '#1a1410', str: 4, age: 0, jaw: 2, nose: 3, brow: 1, mouth: 1, eyes: 0, style: 2, fall: 2, beard: 0, mood: 'proud', kohl: true, rings: true, pins: true,
+    dress: 'stola', cloth: '#262020', shawl: 'house', pin: '#e8b545', wall: 'banner', sign: 'bands' },
+  // Titus Ferox, twenty years on the northern frontier, in the skin of something he killed there
+  ferox: { skin: '#e3b48f', hair: '#a8452a', str: 16, age: 1, jaw: 0, nose: 0, brow: 0, mouth: 0, eyes: 2, style: 2, fall: 1, beard: 1,
+    dress: 'cloak', cloth: 'house', under: '#5a4632', pin: '#b98a34', fur: true, wall: 'banner', sign: 'claws' },
+  // Charun, the priest of the god below, with the ash of the pyres about his eyes
+  dis: { skin: '#cdbba8', hair: '#2a1c14', str: 5, age: 2, jaw: 2, nose: 3, brow: 2, mouth: 1, eyes: 5, style: 1, beard: 0, ash: true,
+    dress: 'robe', cloth: 'dusk', head: 'hood', headCol: 'dusk', wall: 'banner', sign: 'skull' },
+  // Senator Marcus Aquila, who has never had to raise his voice
+  aquila: { skin: '#e3b48f', hair: '#d9d5ca', str: 6, age: 2, jaw: 2, nose: 3, brow: 1, mouth: 1, eyes: 2, style: 0, back: true, beard: 0, mood: 'proud',
+    dress: 'drape', cloth: '#ece6d6', under: '#e2dccb', stripe: 3, wall: 'banner', sign: 'eagle' },
+  // the Magistrate, in the bordered toga of his office, with the rods and the axe behind him
+  magistrate: { skin: '#d9a57c', hair: '#8f8b82', str: 12, age: 2, jaw: 0, nose: 0, brow: 0, mouth: 0, eyes: 0, style: 1, bald: true, beard: 0, jowl: true,
+    dress: 'drape', cloth: '#ece6d6', under: '#e2dccb', edge: '#7a2a5a', stripe: 1, wall: 'fasces' },
+  // the master of the Grain Guild, who was a slave once and is nobody's now
+  guild: { skin: '#c9966c', hair: '#2a1c14', str: 15, age: 1, jaw: 1, nose: 0, brow: 2, mouth: 0, eyes: 4, style: 0, line: 0, curly: true, beard: 2, flush: true,
+    dress: 'tunic', cloth: '#7d2b3c', chain: true, wall: 'sheaf' },
+  // the priestess of Nemesis, veiled, with the wheel of the goddess
+  temple: { woman: true, skin: '#ecc6a6', hair: '#3a2a1c', str: 4, age: 1, jaw: 2, nose: 3, brow: 1, mouth: 1, eyes: 3, style: 0, line: 5, beard: 0,
+    dress: 'stola', cloth: '#2c3458', pin: '#c9d1d9', head: 'veil', headCol: '#efe9da', wall: 'wheel' },
+};
+// The posts of the household: what the holder of each wears and carries, whoever he is, and what the post makes of
+// his face (own: f is his face as his name gave it, n(k) the next number out of his name, 0 to k - 1).
+const FOLK_POST = {
+  doctore: { dress: 'tunic', cloth: '#7d6a52', strap: true, wall: 'rudis',      // an old fighter, in the strap of one still
+    own: (f, n) => { f.age = n(3) ? 1 : 2; f.style = n(2); f.beard = n(2) ? 4 : 0; f.str = 12 + n(5); f.scars = [{ k: n(3) ? 'cut' : 'deep', p: n(6) }]; f.nick = !n(3); } },
+  medicus: { dress: 'drape', cloth: '#b6c4bc', under: '#e9e2cf', wall: 'snake', from: ['Greece', 'Syria', 'Thrace'],      // out of the east, in a Greek's cloak, with the staff and the snake of his god
+    own: (f, n) => { f.age = n(3) ? 1 : 2; f.beard = 1 + n(2); f.style = 0; f.curly = true; f.fillet = true; f.str = 5 + n(5); } },
+  cook: { dress: 'apron', cloth: '#d9cfb4', under: '#a0623a', head: 'cloth', headCol: '#e4dcc6', wall: 'ladle', flush: true,      // red from his fires
+    own: (f, n) => { f.jaw = n(2); f.str = 13 + n(5); f.beard = n(3) ? 0 : 4; if (f.style === 2) f.style = 0; } },
+  scout: { dress: 'cloak', cloth: '#5f6a44', under: '#8a7a5a', pin: '#b98a34', head: 'hat', headCol: '#b79a62', wall: 'staff',      // a man of the roads, in a traveller's hat
+    own: (f, n) => { f.beard = n(2) ? 4 : n(2) ? 3 : 0; f.str = 7 + n(6); } },
+  unctor: { dress: 'towel', cloth: '#ece6d6', wall: 'strigil',      // bare to the waist, with his towel round his neck
+    own: (f, n) => { f.style = n(3) ? 1 : 0; f.beard = 0; f.str = 9 + n(7); } },
+  dispensator: { dress: 'tunic', cloth: '#b9b2a0', edge: '#5a4a6a', wall: 'tablets', stylus: true,      // thin, with his pen behind his ear
+    own: (f, n) => { f.jaw = 1 + n(2); f.str = 3 + n(5); if (f.style === 2) f.style = 0; f.beard = n(4) ? 0 : 3; } },
+  faber: { dress: 'apron', cloth: '#6b4526', head: 'cap', headCol: '#8a7a62', wall: 'hammer', soot: true,      // in a smith's cap and his leather, black from the forge
+    own: (f, n) => { f.beard = 1 + n(2); f.str = 14 + n(5); f.jaw = n(2); } },
+};
+// What a name says of the man who has it, where it says anything: Rufus is red-haired, Niger dark, Macer thin.
+const FOLK_NAMED = {
+  Rufus: { skin: '#ecc6a6', hair: '#a8452a', freckled: true }, Niger: { skin: '#8a5a3a', hair: '#15100d' }, Syrus: { skin: '#b98660', hair: '#18120e' },
+  Glaucus: { eyes: 2 }, Macer: { jaw: 2, lean: true }, Priscus: { old: true },
+};
+// One of the household: his face out of his name and his post, so that the man who asks for a post is the man who
+// holds it after, whatever he has been raised to since.
+function folkFace(name, role) {
+  let h = 2166136261;
+  for (const c of role + ':' + name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const n = k => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; return (h >>> 9) % k; };
+  const P = FOLK_POST[role] || {}, N = FOLK_NAMED[name] || {}, from = P.from ? ORIGINS.filter(o => P.from.includes(o.name)) : ORIGINS;
+  const O = from[n(from.length)], grown = O.hair[n(O.hair.length)], f = Object.assign({ skin: O.skin, hair: grown, str: 5 + n(11), age: [0, 0, 1, 1, 2][n(5)], jaw: n(3), nose: n(4), brow: n(3), mouth: n(2), eyes: n(5),
+    style: n(3), fall: n(3), line: n(4), beard: [0, 0, 1, 2, 3, 4][n(6)], curly: !n(4), back: !n(3), nick: !n(9), mole: !n(8), freckled: !n(9), n: n(97) }, P);
+  if (P.own) P.own(f, n);
+  Object.assign(f, N);
+  if (N.old) f.age = 2;
+  if (N.lean) f.str = Math.min(f.str, 6);
+  if (f.age > 1) f.hair = mixHex(f.hair, '#cfcbc0', 0.72);      // an old man's hair has gone grey
+  if (!f.age) f.back = false;
+  for (const k of ['own', 'from', 'old', 'lean']) delete f[k];
+  return f;
+}
+// A post that nobody holds: its wall and its tool, with nobody before them.
+const folkVacant = role => Object.assign({ empty: true, skin: '#c9966c', hair: '#2a1c14', str: 8 }, FOLK_POST[role]);
+// The stand-in for a man that the portrait painter is handed: a face as above, with his name and, of the household,
+// the grade he holds, which is shown on his frame as a fighter's standing is. (mood: what his face is to do, if the
+// caller knows: a patron who is pleased, a lanista in a feud.)
+function folkMan(f, name, grade, mood) {
+  return { name: name || '', folk: mood ? Object.assign({}, f, { mood }) : f, look: { skin: f.skin, hair: f.hair }, stats: { str: f.str }, face: f.n || 0, id: 0,
+    traits: [], gear: {}, origin: '', cls: '', wins: 0, losses: 0, rank: grade || 0, injury: 0, fatigue: 0, morale: 50, scars: f.scars || [] };
+}
+
+// What stands on the wall behind his shoulder (x: where, as a fighter's weapon has it; dark: its shade on the wall,
+// for which only the shape of it is laid, each dot once).
+function folkWall(R, F, x, dark, team) {
+  const B = (dx, y, w, h, c) => R(x + dx, y, w, h, dark ? 'rgba(0,0,0,.2)' : c), D = (dx, y, w, h, c) => { if (!dark) R(x + dx, y, w, h, c); };
+  const wood = '#7a5a2a', woodD = '#5e4222', woodL = '#a07a44', gold = '#e8b545', goldL = '#fff0b0', goldD = '#b6832c', iron = '#9aa3ad', ironD = '#5e6670', ironL = '#d0d6dc', red = '#a3261b';
+  const what = F.wall;
+  if (what === 'banner') {                       // the banner of his house, hung from a bar on its pole, with the sign of the house on it
+    const K = clothOf(team), sign = F.sign, ink = '#17120f', bone = '#e6dcc4';
+    B(1, 2, 2, 2, gold); B(1, 4, 2, 2, wood); B(-2, 6, 8, 1, woodD); B(-2, 7, 8, 13, K.m); for (let i = 0; i < 4; i++) B(-2 + i * 2, 20, 1, 2, gold); B(1, 22, 2, 24, wood);
+    D(1, 2, 1, 1, goldL); D(2, 4, 1, 2, woodD); D(-2, 6, 3, 1, woodL); D(2, 22, 1, 24, woodD);
+    D(-2, 7, 8, 1, K.d); D(4, 8, 2, 12, K.d); D(-2, 8, 1, 12, K.l); D(1, 10, 1, 10, K.l); D(-1, 19, 7, 1, K.d);
+    if (sign === 'raven') { D(0, 12, 4, 3, ink); D(3, 11, 2, 2, ink); D(5, 12, 1, 1, gold); D(-1, 14, 2, 2, ink); D(1, 15, 1, 2, ink); D(3, 15, 1, 2, ink); }
+    else if (sign === 'bands') { D(-2, 10, 8, 2, ink); D(-2, 14, 8, 2, ink); D(-2, 18, 8, 1, ink); }
+    else if (sign === 'claws') for (let i = 0; i < 3; i++) { D(-1 + i * 2, 10 + i, 1, 3, bone); D(i * 2, 13 + i, 1, 3, bone); }
+    else if (sign === 'skull') { D(0, 10, 4, 4, bone); D(1, 14, 2, 2, bone); D(0, 12, 1, 1, ink); D(3, 12, 1, 1, ink); D(1, 15, 1, 1, ink); D(-1, 11, 1, 2, bone); D(4, 11, 1, 2, bone); }
+    else if (sign === 'eagle') { D(-1, 10, 2, 1, gold); D(4, 10, 2, 1, gold); D(0, 11, 5, 1, gold); D(1, 12, 3, 1, gold); D(2, 9, 1, 6, gold); D(3, 9, 1, 1, goldL); D(1, 15, 3, 1, gold); D(0, 16, 1, 1, goldD); D(4, 16, 1, 1, goldD); }
+  } else if (what === 'fasces') {                // the rods and the axe of a man who may have another beaten, or killed
+    B(1, 5, 3, 3, wood); B(0, 8, 5, 38, wood); B(5, 9, 2, 9, iron); B(7, 10, 2, 7, iron); B(9, 11, 1, 5, iron);
+    D(0, 8, 1, 38, woodL); D(2, 5, 1, 41, woodD); D(4, 8, 1, 38, woodD); D(1, 5, 1, 3, woodL);
+    for (const y of [12, 22, 32, 42]) { D(0, y, 5, 2, red); D(0, y, 1, 2, '#d04a3a'); D(4, y, 1, 2, '#7a1a12'); }
+    D(5, 9, 1, 9, ironD); D(6, 9, 2, 1, ironL); D(8, 10, 1, 1, ironL); D(9, 11, 1, 5, ironL); D(8, 12, 1, 3, ironL); D(6, 17, 1, 1, ironD); D(7, 16, 2, 1, ironD);
+  } else if (what === 'sheaf') {                 // a sheaf of the corn his guild buys and sells
+    B(2, 1, 1, 2, goldL); B(1, 3, 3, 17, gold); B(-2, 6, 1, 2, goldL); B(-2, 8, 2, 9, gold); B(-1, 17, 2, 3, gold); B(6, 6, 1, 2, goldD); B(5, 8, 2, 9, goldD); B(4, 17, 2, 3, goldD); B(0, 20, 5, 4, gold); B(0, 24, 5, 22, '#c9a24a');
+    for (let y = 3; y < 20; y++) { D(y % 2 ? 1 : 3, y, 1, 1, goldD); D(y % 2 ? 3 : 1, y, 1, 1, goldL); D(2, y, 1, 1, y % 2 ? gold : goldD); }      // the grains of each ear, lying over one another
+    for (let y = 8; y < 17; y++) { D(y % 2 ? -2 : -1, y, 1, 1, goldD); D(y % 2 ? -1 : -2, y, 1, 1, goldL); D(y % 2 ? 5 : 6, y, 1, 1, '#8a5a1a'); }
+    D(0, 22, 5, 2, red); D(0, 22, 1, 2, '#d04a3a'); D(4, 22, 1, 2, '#7a1a12'); D(1, 24, 1, 22, '#a8842e'); D(3, 24, 1, 22, '#8a6a22'); D(4, 24, 1, 22, '#7a5a1e'); D(0, 20, 1, 2, goldL); D(4, 20, 1, 2, goldD);
+  } else if (what === 'wheel') {                 // the wheel of Nemesis, which turns, on its staff
+    B(0, 3, 4, 1, gold); B(-1, 4, 1, 1, gold); B(4, 4, 1, 1, gold); B(-2, 5, 1, 5, gold); B(5, 5, 1, 5, goldD); B(-1, 10, 1, 1, goldD); B(4, 10, 1, 1, goldD); B(0, 11, 4, 1, goldD);
+    B(1, 4, 2, 7, '#8a6226'); B(-1, 7, 2, 1, '#8a6226'); B(3, 7, 2, 1, '#8a6226'); B(1, 12, 2, 34, '#4a3320');
+    D(0, 3, 2, 1, goldL); D(-2, 5, 1, 2, goldL); D(1, 6, 2, 3, gold); D(1, 7, 1, 1, goldL); D(2, 12, 1, 34, '#33231a');
+  } else if (what === 'snake') {                 // the staff of the god of healing, with his snake about it
+    const sn = '#6a8a3a', snL = '#9aba5a', snD = '#3f5a26';
+    B(0, 4, 4, 2, wood); B(1, 6, 2, 40, wood);
+    for (let i = 0; i < 7; i++) B(i % 2 ? 3 : -1, 10 + i * 3, 2, 2, i % 2 ? snD : sn);
+    B(3, 7, 3, 2, sn); B(6, 8, 1, 1, red);
+    D(2, 6, 1, 40, woodD); D(0, 4, 2, 1, woodL); for (let i = 0; i < 6; i++) D(1, 12 + i * 3, 2, 1, i % 2 ? sn : snD);
+    for (let i = 0; i < 7; i += 2) D(-1, 10 + i * 3, 1, 1, snL); D(3, 7, 2, 1, snL); D(4, 7, 1, 1, '#17120f');
+  } else if (what === 'ladle') {                 // his ladle, the bowl of it up
+    const br = '#b98a34', brL = '#e8b860', brD = '#7a5a1e';
+    B(0, 5, 4, 8, br); B(-1, 6, 1, 6, br); B(4, 6, 1, 6, br); B(1, 13, 2, 33, br);
+    D(0, 7, 4, 4, brD); D(1, 7, 3, 1, '#4a3512'); D(-1, 6, 1, 4, brL); D(0, 5, 2, 1, brL); D(4, 7, 1, 5, brD); D(2, 13, 1, 33, brD); D(1, 13, 1, 12, brL);
+  } else if (what === 'staff') {                 // the staff he walks the roads with
+    B(1, 3, 4, 2, wood); B(4, 5, 2, 3, wood); B(1, 5, 2, 41, wood);
+    D(1, 3, 3, 1, woodL); D(5, 5, 1, 3, woodD); D(2, 5, 1, 41, woodD); D(1, 20, 2, 3, '#4a2f1a'); D(1, 20, 1, 3, '#6b4526');
+  } else if (what === 'strigil') {               // what he works with, hung on its ring: the flask of oil, and the scraper
+    const br = '#b98a34', brL = '#e8b860', brD = '#7a5a1e';
+    B(1, 4, 2, 1, br); B(0, 5, 1, 2, br); B(3, 5, 1, 2, brD); B(1, 7, 2, 1, brD); B(0, 8, 1, 6, '#6b4526'); B(3, 8, 1, 4, '#4a2f1a');
+    B(-1, 14, 3, 1, '#8a5a3a'); B(-2, 15, 5, 3, '#8a5a3a'); B(-1, 18, 3, 1, '#8a5a3a');
+    B(3, 12, 2, 12, br); B(4, 24, 2, 5, br); B(5, 29, 2, 4, br); B(4, 33, 2, 3, br); B(2, 35, 2, 2, br);
+    D(-2, 15, 1, 2, '#b8845a'); D(-1, 14, 1, 1, '#b8845a'); D(2, 16, 1, 2, '#5e3a22'); D(0, 13, 1, 1, '#17120f');
+    D(3, 12, 1, 12, brL); D(4, 24, 1, 5, brL); D(6, 29, 1, 4, brD); D(5, 33, 1, 3, brD); D(2, 36, 2, 1, brD);
+  } else if (what === 'tablets') {               // his tablets on their nail, the wax of them written on, and a pen beside them
+    B(2, 5, 1, 1, ironD); B(1, 6, 1, 2, '#6b4526'); B(0, 8, 1, 2, '#6b4526'); B(3, 6, 1, 2, '#6b4526'); B(4, 8, 1, 2, '#6b4526'); B(-2, 10, 8, 11, wood); B(6, 12, 1, 9, '#e6dcc4');
+    D(-1, 11, 6, 9, '#3a2a1c'); D(-2, 15, 8, 1, woodD); D(-2, 10, 8, 1, woodL); D(-2, 10, 1, 11, woodL); D(5, 11, 1, 10, woodD);
+    D(0, 12, 4, 1, '#c8b07a'); D(0, 13, 3, 1, '#a8905e'); D(0, 17, 4, 1, '#c8b07a'); D(0, 18, 2, 1, '#a8905e'); D(6, 20, 1, 1, ironD);
+  } else if (what === 'hammer') {                // the hammer of his forge
+    B(-2, 5, 8, 7, iron); B(1, 12, 2, 34, wood);
+    D(-2, 5, 8, 1, ironL); D(-2, 5, 1, 6, ironL); D(4, 6, 2, 6, ironD); D(-2, 11, 8, 1, ironD); D(1, 7, 2, 3, '#7c858f'); D(2, 12, 1, 34, woodD); D(1, 12, 2, 1, woodD);
+  }
+}
+
+// What of the thing on his head is behind his head and his neck, and a woman's hair where it is gathered at her
+// nape: laid before the neck, which is in front of it.
+function folkBack(R, F, hair, hairD, team) {
+  if (F.head === 'hood' || F.head === 'veil') {
+    const K = clothOf(folkCol(F.headCol, team)), far = F.head === 'veil' ? 1 : 0;
+    for (let y = 4; y < 41; y++) { const w = folkHoodW(y) + (y > 9 ? far : 0); R(24 - w, y, w * 2, 1, K.x); }
+  } else if (F.woman && !(F.style === 2 && F.fall === 2)) { R(12, 25, 6, 9, hair); R(12, 26, 1, 6, hairD); R(30, 25, 6, 9, hairD); R(13, 34, 4, 1, hairD); R(31, 34, 4, 1, hairD); }
+}
+// How far a hood stands out either side of the middle of his head, on each row from its point down.
+const folkHoodW = y => y < 5 ? 3 : y < 6 ? 6 : y < 7 ? 8 : y < 8 ? 10 : y < 12 ? 11 : y < 37 ? 12 : 13;
+
+// What he wears, over the shoulders as they are painted. (shw: how far his shoulders go either side of his middle
+// on a row; team: the colour of his house.)
+function folkDress(R, F, shw, team) {
+  const col = c => folkCol(c, team), kind = F.dress, gold = '#e8b545', goldL = '#fff0b0', goldD = '#b6832c';
+  const C = clothOf(col(F.cloth)), U = F.under ? clothOf(col(F.under)) : C;
+  // one row of a cloth lying on him, from x0 as far as x1: lit as he is, from the left (grow: how far it stands out from him)
+  const row = (y, x0, x1, K, grow) => {
+    const w = shw(y) + (grow || 0), a = 24 - w, b = 24 + w, S = (p, q, c) => { p = Math.max(p, x0, a); q = Math.min(q, x1, b); if (q > p) R(p, y, q - p, 1, c); };
+    S(a, b, K.m); S(a + 1, a + 3, K.l); S(a, a + 1, K.d); S(b - 6, b, K.d); S(b - 2, b, K.x);
+  };
+  // a garment from the row y0 down, with a neck cut in it: open(y) is how far either side of his middle his skin shows on a row
+  const body = (K, y0, open, grow) => { for (let y = y0; y < 56; y++) { const o = Math.max(0, open(y)); if (o) { row(y, 0, 24 - o, K, grow); row(y, 24 + o, 48, K, grow); R(24 - o - 1, y, 1, 1, K.d); R(24 + o, y, 1, 1, K.x); } else row(y, 0, 48, K, grow); } };
+  // the folds of it: lines of shade falling from the shoulders, each with the light beside it on the side of the light
+  const folds = (K, y0) => {
+    for (let i = 0; y0 + i < 56; i++) { const y = y0 + i; R(13 + (i >> 2), y, 1, 1, K.d); R(12 + (i >> 2), y, 1, 1, K.l); R(34 - (i >> 2), y, 1, 1, K.x); if (i > 1) { R(18 + (i >> 3), y, 1, 1, K.d); R(29 - (i >> 3), y, 1, 1, K.x); } }
+  };
+  // a great cloth over his left shoulder and down across him (from the right of the picture), its edge in a colour of
+  // its own if it has one, and its folds fanning down from where it is gathered on the shoulder
+  const drape = (K, edge, x0, slope) => {
+    const xd = y => Math.round(x0 - (y - 38) * slope), ray = (y, to) => Math.round(35 - (35 - to) * (y - 37) / 18);
+    R(30, 37, 4, 1, K.l); R(33, 37, 2, 1, K.m);                                                    // (it lies thick on the shoulder)
+    for (let y = 38; y < 56; y++) {
+      const x = xd(y), w = shw(y) + 1, a = 24 - w, b = 24 + w;
+      row(y, Math.max(x, a), 48, K, 1);
+      if (x >= a) { R(x - 1, y, 1, 1, U.x); if (edge) { R(x, y, 3, 1, edge); R(x, y, 1, 1, mixHex(edge, '#ffffff', 0.25)); R(x + 3, y, 1, 1, K.l); } else { R(x, y, 2, 1, K.l); R(x + 2, y, 1, 1, K.d); } }
+      if (y > 40) for (const [to, c, lit] of [[17, K.d, 1], [26, K.d, 0], [33, K.x, 0]]) { const fx = ray(y, to); if (fx > x + 4 && fx < b - 1 && (to < 30 || y > 43)) { R(fx, y, 1, 1, c); if (lit) R(fx - 1, y, 1, 1, K.l); } }
+    }
+  };
+  const tunicNeck = y => y < 39 ? 99 : y < 44 ? [8, 6, 5, 4, 2][y - 39] : 0, highNeck = y => y < 38 ? 99 : y < 42 ? [7, 6, 5, 3][y - 38] : 0;
+
+  if (kind === 'tunic') {
+    body(C, 39, tunicNeck); R(22, 44, 4, 1, C.d); folds(C, 44);
+    if (F.edge) { const e = col(F.edge); for (let y = 39; y < 44; y++) { const o = tunicNeck(y); R(24 - o - 2, y, 2, 1, e); R(24 + o, y, 2, 1, shade(e, 0.75)); } R(21, 44, 6, 1, e); R(24, 44, 3, 1, shade(e, 0.75)); }      // a band of colour at the neck of it
+  } else if (kind === 'drape') {
+    body(U, 39, tunicNeck); R(22, 44, 4, 1, U.d);
+    if (F.stripe) { const p = '#7a2a5a'; for (let y = 41; y < 56; y++) { R(17 - (y > 47 ? 1 : 0), y, F.stripe, 1, p); R(17 - (y > 47 ? 1 : 0), y, 1, 1, mixHex(p, '#ffffff', 0.22)); } }      // the purple down his tunic: broad, of a senator
+    for (let i = 0; i < 10; i++) R(12 + (i >> 2), 45 + i, 1, 1, U.d);
+    drape(C, F.edge ? col(F.edge) : null, 31, 1.35);
+  } else if (kind === 'cloak' || kind === 'robe') {
+    const robe = kind === 'robe', neck = robe ? y => y < 37 ? 99 : y < 40 ? [5, 4, 2][y - 37] : 0 : highNeck;
+    body(C, robe ? 37 : 38, neck, 1);
+    if (robe) {                                                // the cowl of it, lying in a roll about his neck
+      for (let y = 39; y < 43; y++) { const w = y === 39 ? 9 : y === 42 ? 9 : 11; R(24 - w, y, w * 2, 1, y === 39 ? C.l : y === 42 ? C.x : C.m); R(24 + w - 6, y, 6, 1, y === 42 ? C.x : C.d); R(24 - w, y, 1, 1, C.d); }
+      R(21, 37, 6, 2, C.x); R(20, 39, 8, 1, C.d);
+      folds(C, 44); R(23, 44, 1, 12, C.d); R(24, 44, 1, 12, C.x);
+    } else {
+      R(21, 41, 6, 1, U.m); R(24, 41, 3, 1, U.d); R(22, 40, 4, 1, U.l);                              // his tunic, at his throat
+      for (let i = 0; i < 13; i++) { R(17 + i * 2, 44 + (i >> 1), 2, 1, i > 6 ? C.x : C.d); if (i < 9) R(16 + i, 46 + i, 1, 1, C.d); if (i < 10) R(12 - (i >> 2), 45 + i, 1, 1, C.d); if (i < 10) R(15 + (i >> 3), 46 + i, 1, 1, C.l); }      // the folds of it, falling from the pin
+      const p = F.pin || gold; R(13, 42, 4, 2, p); R(14, 41, 2, 4, p); R(14, 42, 1, 1, mixHex(p, '#ffffff', 0.55)); R(15, 43, 1, 1, shade(p, 0.6)); R(16, 44, 1, 1, 'rgba(0,0,0,.3)');      // pinned at the shoulder
+    }
+    if (F.fur) {                                               // and a skin over his shoulders, the hair of it outward
+      const fur = clothOf('#6a4a2a');
+      for (let y = 38; y < 48; y++) {
+        const w = shw(y) + 2, o = y < 42 ? [7, 6, 5, 3][y - 38] : y < 44 ? 2 : 0;
+        for (let x = 24 - w; x < 24 + w; x++) {                // (each lock of it its own length, and lit along the top of the shoulder)
+          if (Math.abs(x - 23.5) < o || y > 44 + Math.floor(wildHash(x, 1, 7) * 3.2)) continue;
+          const t = wildHash(x, y >> 1, 3) * 0.55 + wildHash(x, 0, 5) * 0.45 + (y < 41 ? 0.16 : y > 44 ? -0.14 : 0);
+          R(x, y, 1, 1, x > 24 + w - 7 ? (t > 0.55 ? fur.d : fur.x) : t > 0.66 ? fur.l : t > 0.36 ? fur.m : fur.d);
+        }
+      }
+      R(21, 42, 6, 1, '#3a2616'); R(22, 43, 4, 1, '#e6dcc4'); R(22, 43, 1, 1, '#3a2616'); R(25, 43, 1, 1, '#3a2616');      // tied at his throat, with a tooth of it
+    }
+  } else if (kind === 'stola') {
+    const neck = y => y < 40 ? 99 : y < 47 ? [9, 8, 7, 6, 5, 3, 1][y - 40] : 0;
+    body(C, 40, neck); folds(C, 46); R(23, 47, 2, 1, C.d);
+    const p = F.pin || gold; for (const x of [24 - shw(42) + 2, 24 + shw(42) - 4]) { R(x, 41, 2, 2, p); R(x, 41, 1, 1, mixHex(p, '#ffffff', 0.5)); }      // pinned on either shoulder
+    if (F.shawl) drape(clothOf(col(F.shawl)), null, 30, 1.2);
+    if (F.head === 'veil') {                                   // and her veil comes down over her shoulders either side
+      const V = clothOf(col(F.headCol));
+      for (let y = 37; y < 56; y++) {
+        const w = shw(y) + 1, a = Math.min(11, 24 - w), b = 48 - a, n = y < 44 ? 14 : 15;
+        R(a, y, n - a, 1, V.m); R(a, y, 1, 1, V.l); R(n - 1, y, 1, 1, V.d); if (y > 42) R(a + 3 + ((y - 43) >> 3), y, 1, 1, V.d);
+        R(48 - n, y, b - 48 + n, 1, V.d); R(48 - n, y, 1, 1, V.x); R(b - 2, y, 2, 1, V.x);
+      }
+    }
+  } else if (kind === 'apron') {
+    if (F.under) { body(U, 39, tunicNeck); R(22, 44, 4, 1, U.d); folds(U, 44); }
+    for (let y = 45; y < 56; y++) { R(14, y, 20, 1, y === 45 ? C.l : C.m); R(28, y, 6, 1, C.d); R(14, y, 1, 1, C.d); if (y > 45) R(15, y, 2, 1, C.l); R(33, y, 1, 1, C.x); }      // the bib of it
+    for (let i = 0; i < 7; i++) { const y = 44 - i, d = Math.round(i * 0.6); R(15 + d, y, 2, 1, C.m); R(15 + d, y, 1, 1, C.l); R(31 - d, y, 2, 1, C.d); R(32 - d, y, 1, 1, C.x); }      // and its straps, up over his shoulders
+    R(15, 45, 1, 1, '#c8913c'); R(32, 45, 1, 1, '#8a6226'); R(20, 49, 1, 5, C.d); R(27, 48, 1, 6, C.x); R(17, 52, 3, 1, C.d);
+  } else if (kind === 'towel') {
+    for (let y = 38; y < 56; y++) {                            // over the back of his neck, with an end of it down either side of his chest
+      const in0 = y < 39 ? 2 : y < 40 ? 1 : 0;
+      R(15 + in0, y, 5 - in0, 1, C.m); R(15 + in0, y, 1, 1, C.l); R(19, y, 1, 1, C.d); R(28, y, 5 - in0, 1, C.d); R(28, y, 1, 1, C.m); R(32 - in0, y, 1, 1, C.x);
+    }
+    for (const y of [50, 52]) { R(15, y, 5, 1, '#a3261b'); R(28, y, 5, 1, '#7a1a12'); }
+    R(20, 40, 1, 16, 'rgba(60,20,10,.22)'); R(33, 40, 1, 16, 'rgba(60,20,10,.22)');
+  }
+  if (F.chain) {                                 // a chain of gold, for all to see
+    for (let i = 0; i < 8; i++) { R(16 + i, 42 + i, 1, 1, i % 2 ? gold : goldL); R(31 - i, 42 + i, 1, 1, i % 2 ? goldD : gold); }
+    R(23, 50, 2, 3, gold); R(23, 50, 1, 1, goldL); R(24, 52, 1, 1, goldD); R(23, 51, 1, 1, '#a3261b');
+  }
+}
+
+// What he has on his head, over his hair, and the small things about his face. (c: his colours, as his portrait has
+// them; team: the colour of his house.)
+function folkHead(R, F, c, team) {
+  const gold = '#e8b545', goldL = '#fff0b0', goldD = '#b6832c';
+  // ---- his face ----
+  if (F.age > 1) {                               // old: the folds from his nose to the corners of his mouth, the hollows under his eyes, a neck gone to cords
+    R(20, 29, 1, 2, c.skinD); R(19, 31, 1, 1, c.skinD); R(27, 29, 1, 2, c.skinDD); R(28, 31, 1, 1, c.skinDD); R(17, 27, 3, 1, c.skinD); R(28, 27, 3, 1, c.skinDD); R(22, 36, 1, 3, c.skinD); R(26, 36, 1, 3, c.skinDD);
+  }
+  if (F.jowl) { R(16, 31, 1, 3, c.skinD); R(17, 34, 2, 1, c.skinD); R(31, 31, 1, 3, c.skinDD); R(29, 34, 2, 1, c.skinDD); R(20, 36, 8, 1, c.skinD); }      // heavy about the jaw, and under the chin
+  if (F.flush) { R(16, 27, 4, 3, 'rgba(205,60,40,.2)'); R(28, 27, 4, 3, 'rgba(205,60,40,.2)'); R(22, 27, 4, 3, 'rgba(205,60,40,.16)'); }
+  if (F.woman) {                                 // her lashes, and her mouth
+    const rose = mixHex(c.skin, '#b03a3a', 0.5);
+    R(16, 23, 1, 1, c.lid); R(31, 23, 1, 1, c.lid); R(22, 31, 4, 1, rose); R(22, 33, 4, 1, mixHex(c.skin, '#c85a52', 0.45));
+  }
+  if (F.kohl) { const k = mixHex(c.skin, '#241812', 0.6); R(17, 25, 3, 1, k); R(28, 25, 3, 1, k); R(16, 24, 1, 1, '#241812'); R(31, 24, 1, 1, '#241812'); }
+  if (F.ash) { R(15, 21, 18, 5, 'rgba(34,30,44,.4)'); R(16, 26, 16, 1, 'rgba(34,30,44,.2)'); R(24, 13, 1, 7, 'rgba(34,30,44,.5)'); R(24, 34, 1, 2, 'rgba(34,30,44,.4)'); }      // ash across his eyes, and a line of it down his brow
+  if (F.soot) { R(17, 28, 2, 1, 'rgba(20,16,12,.38)'); R(28, 19, 3, 1, 'rgba(20,16,12,.3)'); R(20, 17, 2, 1, 'rgba(20,16,12,.3)'); R(29, 30, 1, 2, 'rgba(20,16,12,.3)'); }
+  // ---- what is on his head ----
+  const what = F.head, K = what ? clothOf(folkCol(F.headCol, team)) : null;
+  if (what === 'hood' || what === 'veil') {
+    const veil = what === 'veil', top = veil ? 10 : 13;
+    for (let y = 4; y < top; y++) { const w = folkHoodW(y) + (veil && y > 9 ? 1 : 0); R(24 - w, y, w * 2, 1, K.m); if (w > 4) R(24 - w + 1, y, 3, 1, K.l); R(24 + w - Math.min(5, w), y, Math.min(5, w), 1, K.d); R(24 + w - 2, y, 2, 1, K.x); R(24 - w, y, 1, 1, K.d); }
+    // its edge about his face, in an arch, and down either side of it
+    for (let y = top; y < 37; y++) {
+      const w = folkHoodW(y) + (veil ? 1 : 0), in0 = y === top ? (veil ? 7 : 6) : y === top + 1 ? (veil ? 10 : 8) : veil ? 11 : 9;
+      R(24 - w, y, w - in0, 1, K.m); R(24 - w, y, 1, 1, K.l); R(24 - in0 - 1, y, 1, 1, K.x); R(24 + in0, y, w - in0, 1, K.d); R(24 + in0, y, 1, 1, K.x); R(24 + w - 1, y, 1, 1, K.x);
+    }
+    if (veil) { for (let x = 14; x < 34; x++) R(x, 11, 1, 1, x % 3 === 0 ? '#efe6d2' : x > 26 ? '#7a1a12' : '#a3261b'); R(14, 12, 20, 1, 'rgba(0,0,0,.16)'); }      // the band of red wool and white across her hair
+    else { R(18, 13, 12, 1, 'rgba(0,0,0,.34)'); R(16, 14, 16, 2, 'rgba(0,0,0,.26)'); R(15, 16, 18, 3, 'rgba(0,0,0,.12)'); }                                       // and the shade of it on his face
+  } else if (what === 'hat') {                   // a traveller's hat of felt, broad in the brim
+    for (let y = 6; y < 12; y++) { const w = y < 7 ? 5 : y < 8 ? 7 : y < 9 ? 8 : 9; R(24 - w, y, w * 2, 1, K.m); R(24 - w + 1, y, 3, 1, K.l); R(24 + w - 4, y, 4, 1, K.d); R(24 + w - 1, y, 1, 1, K.x); }
+    R(15, 11, 18, 1, '#4a2f1a'); R(15, 11, 6, 1, '#6b4526');
+    R(8, 12, 32, 1, K.m); R(8, 12, 13, 1, K.l); R(31, 12, 9, 1, K.d); R(9, 13, 30, 1, K.d); R(30, 13, 9, 1, K.x); R(7, 12, 1, 1, K.d);
+    R(15, 14, 18, 2, 'rgba(0,0,0,.3)'); R(15, 16, 18, 1, 'rgba(0,0,0,.14)');
+  } else if (what === 'cap') {                   // a smith's cap of felt
+    for (let y = 4; y < 13; y++) { const w = y < 5 ? 2 : y < 6 ? 4 : y < 7 ? 6 : y < 8 ? 7 : y < 9 ? 8 : 9; R(24 - w, y, w * 2, 1, K.m); R(24 - w + 1, y, Math.min(3, w), 1, K.l); R(24 + w - Math.min(4, w), y, Math.min(4, w), 1, K.d); R(24 + w - 1, y, 1, 1, K.x); }
+    R(14, 13, 20, 1, K.d); R(14, 13, 7, 1, K.m); R(28, 13, 6, 1, K.x); R(15, 14, 18, 1, 'rgba(0,0,0,.2)');
+  } else if (what === 'cloth') {                 // a cloth tied over his hair, the knot of it at one side
+    for (let y = 8; y < 14; y++) { const w = y < 9 ? 4 : y < 10 ? 6 : y < 11 ? 8 : y < 12 ? 9 : 10; R(24 - w, y, w * 2, 1, K.m); R(24 - w + 1, y, 3, 1, K.l); R(24 + w - 4, y, 4, 1, K.d); R(24 + w - 1, y, 1, 1, K.x); }
+    R(14, 14, 20, 1, K.d); R(14, 14, 8, 1, K.m); R(34, 12, 2, 3, K.d); R(35, 15, 2, 3, K.x); R(34, 15, 1, 2, K.d); R(15, 15, 18, 1, 'rgba(0,0,0,.16)');
+  }
+  // ---- and what is put in it, or hung from it ----
+  if (F.pins) { R(22, 7, 5, 1, gold); R(22, 7, 2, 1, goldL); R(19, 2, 1, 1, goldL); R(20, 3, 1, 1, gold); R(21, 4, 1, 1, gold); R(28, 2, 1, 1, gold); R(27, 3, 1, 1, gold); R(26, 4, 1, 1, goldD); }      // pins of gold through the knot of her hair
+  if (F.rings) { R(13, 28, 1, 3, gold); R(13, 31, 1, 1, goldL); R(34, 28, 1, 3, goldD); R(34, 31, 1, 1, gold); }
+  if (F.stylus) { R(13, 15, 1, 8, '#e6dcc4'); R(13, 20, 1, 3, '#cfc4a2'); R(13, 14, 1, 1, '#5e6670'); R(12, 15, 1, 2, '#e6dcc4'); }      // his pen, behind his ear
+}
+
+// ---------- the four pictures of the bar at the side ----------
+// Over each of the four figures of the bar at the side (the week, the purse, the fame of the house, the games to
+// come) there is a small picture of what the figure counts, wherever the bar has the height for one (the styles say
+// when). They are painted as the pictures of the places are, in dots, W across and H down and two screen pixels to
+// the dot, and the foot of each is its ground: a taller one has only more sky over it, or more wall. Each is told
+// what it is to show (s), so that any state of it can be asked for; what the campaign has it show is read off the
+// campaign by sidePaint (main.js).
+
+// A colour as the light of the hour leaves it: each of its three parts by the same part of the tint (the pictures
+// of the places lay their tint over themselves to multiply, which comes to the same).
+const sideTints = new Map();
+function sideLit(c, tint) {
+  if (tint === '#ffffff') return c;
+  const key = c + tint; let v = sideTints.get(key);
+  if (!v) {
+    const a = colourOf(c), b = colourOf(tint);
+    v = a && b ? '#' + [0, 1, 2].map(i => Math.round(a[i] * b[i] / 255).toString(16).padStart(2, '0')).join('') : c;
+    if (sideTints.size > 4000) sideTints.clear();
+    sideTints.set(key, v);
+  }
+  return v;
+}
+
+// The sky of a small picture, from its top down to the row gy: the colours of the hour, the stars, the sun or the
+// moon on its way across (unless it is to be bare of them), and the clouds going over. (air: the sky and the
+// weather, as sidePaint gives them.)
+function sideHeaven(R, W, gy, T, air, bare) {
+  const sky = air.sky, wx = air.wx, n = sky.bands.length, night = sky.night, over = Math.min(1, wx.over || 0);
+  for (let y = 0; y < gy; y += 2) { const p = y / Math.max(1, gy - 1) * (n - 1), i = Math.min(n - 2, Math.floor(p)); R(0, y, W, 2, mixHex(sky.bands[i], sky.bands[i + 1], p - i)); }
+  const sk = clamp((night - 0.42) / 0.5, 0, 1), starry = sk * sk * (3 - 2 * sk) * (1 - over * 0.85);
+  if (starry > 0.05) for (let i = 0; i < 16; i++) {
+    const x = (i * 23 + 5) % W, y = (i * 11 + 2) % Math.max(4, gy - 5), tw = 0.5 + 0.5 * Math.sin(T * (1.1 + (i % 5) * 0.35) + i * 2.1);
+    R(x, y, 1, 1, `rgba(244,246,255,${(starry * (i % 4 ? 0.3 + 0.5 * tw : 0.6 + 0.4 * tw)).toFixed(2)})`);
+  }
+  const at = p => [Math.round(5 + (p[0] - 40) / 510 * (W - 10)), Math.round(3 + (p[1] - 12) / (SKY_SET - 12) * (gy - 1))];
+  if (sky.sun && over < 0.75 && !bare) {
+    const [sx, sy] = at(sky.sun), low = clamp((sky.shadow.len - 2) / 12, 0, 1), rim = sky.sunCol, hot = mixHex(rim, '#fffdf0', 0.75 * (1 - low * 0.7));
+    if (low > 0.25) { const a = (low - 0.25) * 0.5 * (1 - over) * (0.25 + 0.75 * sky.up); R(sx - 16, gy - 3, 32, 3, `rgba(255,190,120,${(a * 0.5).toFixed(3)})`); R(sx - 9, gy - 6, 18, 6, `rgba(255,200,130,${(a * 0.45).toFixed(3)})`); }      // the land's edge lit where it is going down or coming up
+    for (const [w, h] of [[11, 5], [9, 9], [5, 11]]) R(sx - (w >> 1), sy - (h >> 1), w, h, `rgba(255,236,170,${(0.09 * (1 - over)).toFixed(3)})`);      // its glare
+    R(sx - 1, sy - 3, 3, 7, rim); R(sx - 3, sy - 1, 7, 3, rim); R(sx - 2, sy - 2, 5, 5, rim);
+    R(sx - 1, sy - 2, 3, 5, hot); R(sx - 2, sy - 1, 5, 3, hot);
+  }
+  if (sky.moon && over < 0.9 && !bare) {
+    const [mx, my] = at(sky.moon), c = mixHex('#e8ecf4', sky.bands[0], over * 0.6);
+    R(mx - 1, my - 3, 3, 7, c); R(mx - 3, my - 1, 7, 3, c); R(mx - 2, my - 2, 5, 5, c);
+    R(mx - 1, my - 1, 2, 1, '#c3cad8'); R(mx + 1, my + 1, 1, 1, '#c3cad8'); R(mx - 2, my + 1, 1, 1, '#c3cad8');
+  }
+  const nC = 2 + Math.round(over * 3), drift = T * 0.5 + (typeof sceneRun === 'function' ? sceneRun('side', T, wx.gust || 0) * 2.5 : 0);
+  const body = sky.cloud, top = mixHex(body, '#ffffff', 0.5 * (1 - night)), under = mixHex(body, '#5c6472', 0.22 + over * 0.3);
+  for (let i = 0; i < nC; i++) {
+    const w = 8 + Math.floor(wildHash(i, 1, 77) * 7), y = 1 + Math.floor(wildHash(i, 2, 77) * Math.max(1, gy - 13));
+    const x = Math.round((wildHash(i, 3, 77) * (W + 26) + drift * (0.5 + wildHash(i, 4, 77))) % (W + 26)) - 16;
+    R(x + 2, y, w - 5, 1, top); R(x, y + 1, w, 1, body); R(x + 1, y + 2, w - 3, 1, under);
+  }
+}
+// What falls out of it, over the whole of a picture: rain, slanting, or snow, drifting down.
+function sideFall(R, W, H, T, wx) {
+  for (let i = 0, n = Math.round((wx.rain || 0) * 16); i < n; i++) R((Math.round(wildHash(i, 1, 91) * W - T * 9) % W + W) % W, Math.round(wildHash(i, 2, 91) * H + T * 46) % H, 1, 2, 'rgba(206,222,240,.6)');
+  for (let i = 0, n = Math.round((wx.snow || 0) * 14); i < n; i++) R(Math.round(wildHash(i, 3, 91) * W + Math.sin(T * 0.8 + i) * 2 + W) % W, Math.round(wildHash(i, 4, 91) * H + T * 5 * (0.6 + wildHash(i, 5, 91))) % H, 1, 1, '#ffffff');
+}
+
+// The week: the country round the school at this hour of this season. Hills, a farm among its cypresses on the
+// nearer one, a path up to it, and a tree in the near field that is in blossom in spring, in full leaf and fruit in
+// summer, red and letting go of its leaves in autumn and bare in winter, with snow on everything when snow lies.
+// (s: season, 0 to 3 from spring; air, the sky and the weather.)
+function sideSky(R, W, H, T, s) {
+  const air = s.air, sky = air.sky, wx = air.wx, se = s.season, gy = H - 9, night = sky.night, gust = wx.gust || 0;
+  const white = Math.min(1, (wx.white || 0) * 1.5), SNOW = '#eef3f8';
+  const L = (c, lies) => sideLit(lies && white > 0.04 ? mixHex(c, SNOW, white * lies) : c, sky.tint);
+  sideHeaven(R, W, gy + 1, T, air);
+  // the far hills and the nearer one
+  const h1 = x => 4 + Math.round(2.2 * Math.sin(x * 0.11 + 0.6) + 1.3 * Math.sin(x * 0.27 + 2)), h2 = x => Math.max(0, 2 + Math.round(2 * Math.sin(x * 0.07 + 3.4) + 0.8 * Math.sin(x * 0.23 + 1)));
+  const far = L(['#8fb3a4', '#9fb59a', '#b0a58c', '#a3aeb0'][se], 0.8), farD = L(['#7da293', '#8ea389', '#9e937b', '#929d9f'][se], 0.8);
+  const near = L(['#7da858', '#97a350', '#a48c4c', '#8d9074'][se], 1), nearD = L(['#6a9549', '#838f42', '#8f783f', '#7a7d63'][se], 0.9);
+  for (let x = 0; x < W; x++) { const h = h1(x); R(x, gy - h, 1, h + 1, far); if (h1(x + 1) < h) R(x, gy - h, 1, 2, farD); }
+  for (let x = 0; x < W; x++) { const h = h2(x); R(x, gy - h, 1, h + 1, near); if (h2(x + 1) < h || wildHash(x, 7, 31) < 0.14) R(x, gy - h + 1, 1, 1, nearD); }
+  // the farm, and its cypresses
+  { const by = gy - h2(47) + 1, lamp = night > 0.4;
+    for (const cx of [40, 55]) { const cb = gy - h2(cx) + 1; R(cx, cb - 7, 2, 7, L('#2f5a3a', 0.25)); R(cx, cb - 6, 1, 5, L('#40754a', 0.25)); R(cx, cb - 8, 1, 1, L('#2f5a3a', 1)); }
+    R(44, by - 4, 9, 4, L('#eadfc6')); R(51, by - 4, 2, 4, L('#cdbfa2'));
+    R(43, by - 6, 11, 2, L('#b8523a', 0.9)); R(43, by - 6, 11, 1, L('#d2704e', 1));
+    R(47, by - 2, 1, 2, L('#4a3324')); R(45, by - 3, 1, 1, lamp ? '#ffd27a' : L('#5a4634')); R(49, by - 3, 1, 1, lamp ? '#ffc86a' : L('#5a4634'));
+    if (se >= 2) for (let q = 0; q < 3; q++) { const k = (T * 0.35 + q / 3) % 1; R(52 + Math.round(k * 2 + gust * k * 4), by - 7 - Math.round(k * 5), 1, 1, `rgba(226,226,230,${(0.6 * (1 - k)).toFixed(2)})`); }      // the hearth is lit when the year turns cold
+  }
+  // the near field, the path across it, and what the season has put in it
+  const g0 = ['#86b257', '#b3a655', '#a58f50', '#9c9b78'][se];
+  for (let r = 0; r < 9; r++) R(0, gy + r, W, 1, L(shade(g0, 1.04 - r * 0.028), 1));
+  for (let x = 0; x < W; x++) for (let r = 1; r < 9; r++) { const k = wildHash(x, r, 33); if (k < 0.1) R(x, gy + r, 1, 1, L(shade(g0, k < 0.05 ? 0.88 : 1.12), 1)); }
+  for (let r = 0; r < 9; r++) R(Math.round(47 - r * 1.7 - (r > 4 ? (r - 4) * 0.8 : 0)), gy + r, 2 + (r > 3 ? 1 : 0) + (r > 6 ? 1 : 0), 1, L('#d8c69a', 0.85));
+  if (se === 0) for (let i = 0; i < 9; i++) R(Math.floor(wildHash(i, 1, 35) * W), gy + 2 + Math.floor(wildHash(i, 2, 35) * 7), 1, 1, L(['#f4e04a', '#f29a9a', '#ffffff'][i % 3], 0.6));
+  if (se === 1) { const sway = Math.round(Math.sin(T * 1.6) * gust);      // a strip of wheat, and poppies along it
+    R(44, gy + 4, 21, 5, L('#d2b146')); for (let x = 44; x < W; x++) { R(x + sway, gy + 3 + (x % 2), 1, 1, L('#eed670')); if (x % 3 === 0) R(x, gy + 6, 1, 3, L('#b3923a')); }
+    for (let i = 0; i < 4; i++) R(40 + i * 7 - (i % 2) * 3, gy + 5 + (i % 3), 1, 1, L('#d8452e')); }
+  if (se === 2) for (let i = 0; i < 11; i++) R(4 + Math.floor(wildHash(i, 1, 37) * 26), gy + 2 + Math.floor(wildHash(i, 2, 37) * 7), 1, 1, L(['#c9782c', '#9c4c24', '#e0a03a'][i % 3], 0.9));
+  if (white > 0.3) for (let i = 0; i < 6; i++) R(Math.floor(wildHash(i, 1, 39) * (W - 5)), gy + 2 + Math.floor(wildHash(i, 2, 39) * 7), 4, 1, L('#d5dfec'));      // the blue in the hollows of the snow
+  // the tree
+  { const tx = 14, cx = tx + 1, top = gy - 15, lean = i => Math.round((1 - i / 8) * gust * 1.6 * Math.sin(T * 2.4 + i * 0.3));
+    R(tx + 2, gy + 3, 8, 1, 'rgba(20,16,10,.2)');
+    R(tx, gy - 6, 2, 10, L('#5a3d24')); R(tx, gy - 6, 1, 10, L('#7a5634')); R(tx - 1, gy + 3, 4, 1, L('#4a3220'));
+    if (se === 3) {      // bare: a fork of boughs, and snow along the top of each when it lies
+      const B = [[cx - 1, gy - 10, 1, 4], [cx - 3, gy - 12, 1, 3], [cx - 2, gy - 10, 1, 1], [cx - 5, gy - 13, 2, 1], [cx + 1, gy - 9, 1, 3], [cx + 2, gy - 12, 1, 4], [cx + 3, gy - 13, 1, 1], [cx + 4, gy - 14, 2, 1], [cx, gy - 14, 1, 5], [cx - 1, gy - 16, 1, 2], [cx + 4, gy - 10, 2, 1], [cx - 4, gy - 9, 2, 1]];
+      for (const [x, y, w, h] of B) R(x, y, w, h, L('#5a3d24'));
+      if (white > 0.3) for (const [x, y, w] of B) R(x, y - 1, w, 1, L(SNOW));
+    } else {
+      const C = [['#6faa4a', '#8fc866', '#55893c'], ['#3f7a34', '#5a9a44', '#2c5a2a'], ['#c9782c', '#e9aa3c', '#9c4c24']][se], hw = [2, 4, 5, 6, 6, 6, 5, 4, 2];
+      hw.forEach((w, i) => { const x = cx - w + lean(i), y = top + i; R(x, y, w * 2 + 1, 1, L(C[0])); if (i < 5) R(x + 1, y, Math.max(1, w - 1), 1, L(C[1])); else R(cx + 1 + lean(i), y, w, 1, L(C[2])); });
+      for (let i = 0; i < 12; i++) { const r = 1 + Math.floor(wildHash(i, 1, 41) * 7), x = cx - hw[r] + 1 + Math.floor(wildHash(i, 2, 41) * (hw[r] * 2 - 1)) + lean(r);
+        if (se === 0) R(x, top + r, 1, 1, L(i % 3 ? '#fbd3dc' : '#ffffff'));
+        else if (se === 1 && i < 4) R(x, top + r, 1, 1, L('#d8452e'));
+        else if (se === 2 && i < 5) R(x, top + r, 1, 1, L('#f4cf5a')); }
+      if (se === 2) for (let i = 0; i < 5; i++) { const k = (T * 0.16 + i * 0.21) % 1; R(Math.round(cx - 6 + wildHash(i, 3, 41) * 13 + Math.sin(T * 1.3 + i * 2) * 2 + gust * k * 8), Math.round(top + 6 + k * 12), 1, 1, L(i % 2 ? '#e9aa3c' : '#c9782c')); }      // and a leaf or two on its way down
+      if (white > 0.3) R(cx - 3, top - 1, 7, 1, L(SNOW));
+    }
+  }
+  sideFall(R, W, H, T, wx);
+}
+
+// The purse: the strongbox of the house on its table, by lamplight. What is in it is seen as it grows: coin laid by
+// coin in stacks beside the box (n of them, for the purse p), gold heaped over the rim once the box is filling, a
+// bag of it and then a cup beside. With the house in debt the box stands open and empty, a web in its lid, and the
+// tally of what is owed lies where the coin was.
+function sidePurse(R, W, H, T, s) {
+  const p = s.purse, ty = H - 6, debt = p < 0;
+  const n = debt ? 0 : clamp(Math.round(7 * Math.log10(1 + p / 12)), 0, 38), full = debt ? 0 : clamp(Math.log10(1 + p / 300) / 2.2, 0, 1);
+  const fl = Math.sin(T * 9) * 0.5 + Math.sin(T * 23) * 0.5, lit = debt ? 0.5 : 1;
+  // the wall, in courses, a window high in it with the sky of the hour beyond its bars, and the light of the lamp on it
+  R(0, 0, W, H, '#2b2019');
+  for (let y = (H - 6) % 6, r = 0; y < ty; y += 6, r++) { R(0, y, W, 1, '#231913'); for (let x = (r % 2) * 7 + 3; x < W; x += 14) R(x, y - 5, 1, 5, '#251b15'); }
+  const lx = 42, ly = Math.max(7, ty - 20);      // (the lamp, which hangs from the roof on its chain: its light is round on the wall)
+  { const wx0 = W - 13, wy = 2 + ((ly - 7) >> 1), c = s.air ? s.air.sky.bands[1] : '#a9cfdc'; R(wx0 - 1, wy, 9, 8, '#17100c'); R(wx0, wy + 1, 7, 6, c); R(wx0 + 2, wy + 1, 1, 6, '#17100c'); R(wx0 + 4, wy + 1, 1, 6, '#17100c'); R(wx0 - 1, wy + 8, 9, 1, '#3a2d24'); }
+  for (const [r, a] of [[17, 0.035], [13, 0.045], [9, 0.06], [5, 0.08]]) for (let dy = -r; dy <= r; dy++) { const hw = Math.round(Math.sqrt(r * r - dy * dy) * 1.25); if (ly + dy >= 0 && ly + dy < ty) R(lx - hw, ly + dy, hw * 2 + 1, 1, `rgba(255,186,104,${(a * lit).toFixed(3)})`); }
+  // the table
+  R(0, ty, W, 1, '#a07a48'); R(0, ty + 1, W, 1, '#7a5634'); R(0, ty + 2, W, 4, '#3e2a1c'); for (let x = 9; x < W; x += 17) R(x, ty + 2, 1, 4, '#33221a'); R(0, ty + 2, W, 1, '#2e2018');
+  // the box: its lid thrown back, its body bound with iron
+  const bx = 4, bw = 24, bt = ty - 11, IR = '#4a4a52', IRL = '#74747e', WD = '#6e4c2c', WDL = '#8a6238', WDD = '#523820';
+  R(bx, bt - 8, bw, 7, WDD); R(bx, bt - 8, bw, 1, WD); R(bx + 1, bt - 6, bw - 2, 4, '#3a2618'); for (const x of [bx + 3, bx + bw - 5]) { R(x, bt - 8, 2, 7, IR); R(x, bt - 8, 1, 7, IRL); }
+  R(bx + 1, bt - 1, bw - 2, 1, '#17100c');
+  if (debt) { for (let i = 0; i < 5; i++) R(bx + bw - 3 - i, bt - 7 + i, 1, 1, 'rgba(210,210,214,.5)'); R(bx + bw - 6, bt - 6, 1, 3, 'rgba(210,210,214,.35)'); R(bx + bw - 5, bt - 4, 3, 1, 'rgba(210,210,214,.35)'); }      // a web in the corner of the lid
+  const G0 = '#e0aa3e', GL = '#f8dc88', GD = '#a87a26', GS = '#c4902e';
+  if (full > 0.3) {      // the heap over the rim
+    const mh = 1 + Math.round((full - 0.3) / 0.7 * 5);
+    for (let r = 0; r < mh; r++) { const w = bw - 4 - r * 3, x = bx + 2 + Math.round(r * 1.5); if (w < 2) break; R(x, bt - 1 - r, w, 1, r % 2 ? GS : G0); R(x + 1 + (r * 5) % Math.max(1, w - 3), bt - 1 - r, 2, 1, GL); if (w > 6) R(x + w - 3 - (r * 3) % 4, bt - 1 - r, 1, 1, GD); }
+  }
+  R(bx, bt, bw, 11, WD); R(bx, bt, bw, 1, WDL); for (let y = bt + 3; y < ty; y += 4) R(bx, y, bw, 1, WDD); R(bx + bw - 1, bt, 1, 11, WDD);
+  for (const x of [bx + 3, bx + bw - 5]) { R(x, bt, 2, 11, IR); R(x, bt, 1, 11, IRL); R(x, bt + 5, 2, 1, '#2e2e34'); }
+  R(bx, ty - 1, bw, 1, IR); R(bx + 10, bt + 3, 4, 5, IR); R(bx + 10, bt + 3, 4, 1, IRL); R(bx + 11, bt + 5, 2, 2, '#17100c'); R(bx - 1, ty - 1, 2, 1, IR); R(bx + bw - 1, ty - 1, 2, 1, IR);
+  // the stacks: each coin goes on whichever of them is furthest from as high as it is to be
+  const SX = [31, 36, 41, 46, 51, 56], MAXH = [7, 9, 6, 8, 5, 3], hs = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < n; i++) { let b = 0; for (let k = 1; k < 6; k++) if (hs[k] / MAXH[k] < hs[b] / MAXH[b]) b = k; hs[b]++; }
+  hs.forEach((h, k) => { const x = SX[k];
+    for (let q = 0; q < h; q++) { R(x, ty - 1 - q, 4, 1, q % 2 ? GS : G0); R(x + 3, ty - 1 - q, 1, 1, GD); }
+    if (h) { R(x, ty - h, 4, 1, GL); R(x + 3, ty - h, 1, 1, G0); } });
+  if (n > 2) { R(27, ty - 1, 3, 1, G0); R(28, ty - 1, 1, 1, GL); }
+  if (n > 9) { R(60, ty - 1, 3, 1, G0); R(61, ty - 1, 1, 1, GL); }
+  if (p >= 1500) { const x = 59, y = ty - (n > 9 ? 2 : 1); R(x - 1, y - 4, 6, 5, '#8a5c3a'); R(x - 1, y - 4, 2, 5, '#a8744c'); R(x, y - 6, 4, 2, '#8a5c3a'); R(x, y - 5, 4, 1, '#3a2618'); R(x + 1, y - 7, 2, 1, G0); }      // a bag, its neck tied, a coin showing
+  if (p >= 12000) { const x = 21, y = bt - 1 - Math.round((full - 0.3) / 0.7 * 5); R(x, y - 5, 5, 3, G0); R(x, y - 5, 5, 1, GL); R(x + 1, y - 2, 3, 1, GS); R(x + 2, y - 1, 1, 1, GD); R(x - 1, y - 5, 1, 2, GS); R(x + 5, y - 5, 1, 2, GS); R(9, y - 1, 2, 2, '#c23b2e'); R(9, y - 1, 1, 1, '#ef7a66'); }      // a cup on the heap, and a red stone
+  if (debt) { R(34, ty - 2, 12, 2, '#5a3a22'); R(34, ty - 2, 12, 1, '#7a5634'); R(35, ty - 2, 10, 1, '#2a1c14'); for (let i = 0; i < 4; i++) R(36 + i * 2, ty - 2, 1, 1, '#c23b2e'); R(48, ty - 1, 5, 1, '#8a8a90'); R(52, ty - 2, 1, 1, '#8a8a90'); }      // the tablet of what is owed, and the stylus by it
+  // the lamp, and a glint going from stack to stack
+  for (let y = 0; y < ly - 1; y += 2) R(lx, y, 1, 1, '#6a5a3a');
+  R(lx - 3, ly + 1, 7, 1, '#c49a3e'); R(lx - 2, ly + 2, 5, 1, '#8a6a2a'); R(lx - 1, ly + 3, 3, 1, '#6a4a1a'); R(lx - 4, ly, 2, 1, '#8a6a2a'); R(lx + 3, ly, 1, 1, '#8a6a2a');
+  { const up = fl > 0.2 && !debt ? 1 : 0; R(lx + 2, ly - 1 - up, 1, 2 + up, debt ? '#d9903a' : '#ffd27a'); R(lx + 2, ly, 1, 1, '#fff2c0'); if (!debt && fl > -0.3) R(lx + 2, ly - 2 - up, 1, 1, '#f0903a'); }
+  if (n > 0) { const gi = Math.floor(T / 1.7), ph = (T / 1.7) % 1, live = hs.map((h, k) => (h ? k : -1)).filter(k => k >= 0), k = live[Math.floor(wildHash(gi, 3, 55) * live.length)];
+    if (ph < 0.2) { const x = SX[k] + 1, y = ty - hs[k]; R(x, y, 1, 1, '#ffffff'); if (ph > 0.05 && ph < 0.15) { R(x - 1, y, 3, 1, '#fff6d8'); R(x, y - 1, 1, 3, '#fff6d8'); } } }
+  if (debt) R(0, 0, W, H, 'rgba(10,8,20,.28)');
+}
+
+// The fame of the house: its laurels. A wreath hangs on a red cloth, and it comes into leaf as the fame goes from what
+// opened this arena to what opens the next (part, 0 to 1): leaf after leaf from the knot of the ribbon up both sides,
+// and what is still to be won only the shadow of a leaf. In the middle of it is the mark of the arena the house fights
+// in (tier): the wooden swords of the pits, a shield, a helmet, a gilded one, and at Rome the eagle.
+function sideLaurel(R, W, H, T, s) {
+  const part = clamp(s.part, 0, 1), tierNo = s.tier, cx = W >> 1, ry = Math.min(12, (H >> 1) - 5), rx = 13, cy = Math.round(H / 2) - 1;
+  const CL = '#4c1b1d', CLD = '#3e1517', CLL = '#5a2224', GO = '#a87a26', GOL = '#d9a441';
+  R(0, 0, W, H, CL);
+  for (const x of [8, 21, 44, 57]) { R(x, 0, 1, H, CLD); R(x + 1, 0, 2, H, CLL); R(x + 3, 0, 1, H, CLD); }
+  for (let y = 3; y < H - 3; y += 2) for (let x = (y % 4) * 2; x < W; x += 8) R(x, y, 1, 1, 'rgba(0,0,0,.1)');      // the weave of it
+  R(0, 0, W, 2, GO); R(0, 0, W, 1, GOL); for (let x = 1; x < W; x += 4) R(x, 1, 2, 1, '#6a4a1a');
+  R(0, H - 2, W, 2, GO); R(0, H - 2, W, 1, GOL); for (let x = 2; x < W; x += 3) R(x, H - 1, 1, 1, '#6a4a1a');
+  // the wreath
+  const N = 11, won = Math.round(part * N * 2), gold = tierNo >= 4 && part >= 1, at = (side, th) => [cx + side * rx * Math.sin(th), cy + ry * Math.cos(th)];
+  for (const side of [-1, 1]) for (let q = 0; q <= 44; q++) { const th = (0.06 + q / 44 * 0.86) * Math.PI, [x, y] = at(side, th); R(Math.round(x), Math.round(y), 1, 1, q / 44 * N * 2 < won + (side > 0 ? 0 : 1) ? '#7a6a32' : '#33181a'); }
+  const sheen = (T * 0.22) % 1.6;
+  for (let k = 0; k < N; k++) for (const side of [-1, 1]) {
+    const j = k * 2 + (side > 0 ? 1 : 0), th = (0.1 + (k + 0.5) / N * 0.82) * Math.PI, out = k % 2 ? -1.2 : 1.2;
+    const tx = side * rx * Math.cos(th), ty = -ry * Math.sin(th), tl = Math.hypot(tx, ty) || 1, ux = tx / tl, uy = ty / tl;
+    const [px, py] = at(side, th), bx = Math.round(px + side * Math.sin(th) * out), by = Math.round(py + Math.cos(th) * out), ex = Math.round(px + side * Math.sin(th) * out + ux * 2), ey = Math.round(py + Math.cos(th) * out + uy * 2);
+    if (j >= won) { R(bx, by, 2, 2, '#3a1a1c'); R(ex, ey, 2, 1, '#3a1a1c'); continue; }
+    const lit = Math.abs(k / N - sheen) < 0.09, newest = j === won - 1 && part < 1, pulse = newest ? 0.5 + 0.5 * Math.sin(T * 3) : 0;
+    const base = gold ? '#c4902e' : '#3f7334', mid = gold ? '#e0aa3e' : '#5f9a44', tip = gold ? '#f8dc88' : lit ? '#c8e88a' : '#9ccc62';
+    R(bx, by, 2, 2, base); R(ex, ey, 2, 2, mid); R(ex + (ux > 0.3 ? 1 : 0), ey + (uy > 0.3 ? 1 : 0), 1, 1, newest ? mixHex(tip, '#fff6c8', pulse) : tip);
+  }
+  { const y = cy + ry; R(cx - 1, y, 3, 2, '#c23b2e'); R(cx - 1, y, 3, 1, '#ef7a66'); R(cx - 4, y + 1, 3, 1, '#c23b2e'); R(cx - 5, y + 2, 2, 2, '#a02c24'); R(cx + 2, y + 1, 3, 1, '#c23b2e'); R(cx + 4, y + 2, 2, 2, '#a02c24'); }
+  // the mark of the arena
+  const ST = '#c1c7cc', STD = '#8d9094', WD = '#a8834a', WDD = '#6e4c2c';
+  if (tierNo <= 0) { for (let i = 0; i < 9; i++) { R(cx - 4 + i, cy - 4 + i, 2, 1, i < 2 ? WDD : WD); R(cx + 3 - i, cy - 4 + i, 2, 1, i < 2 ? WDD : '#c9a763'); } R(cx - 4, cy - 2, 3, 1, WDD); R(cx + 2, cy - 2, 3, 1, WDD); }
+  else if (tierNo === 1) { for (const [dy, w] of [[-5, 5], [-4, 7], [-3, 9], [-2, 9], [-1, 11], [0, 11], [1, 11], [2, 9], [3, 9], [4, 7], [5, 5]]) R(cx - (w >> 1), cy + dy, w, 1, Math.abs(dy) > 3 ? '#8a3a2e' : '#a8452e'); for (const [dy, w] of [[-5, 5], [5, 5]]) R(cx - (w >> 1), cy + dy, w, 1, '#c49a3e'); R(cx - 5, cy - 1, 1, 3, '#c49a3e'); R(cx + 5, cy - 1, 1, 3, '#c49a3e'); R(cx - 1, cy - 1, 3, 3, ST); R(cx - 1, cy - 1, 2, 1, '#ffffff'); R(cx, cy - 4, 1, 3, '#d9a441'); R(cx, cy + 2, 1, 3, '#d9a441'); }
+  else if (tierNo < 4) { const g = tierNo === 3, M = g ? '#e0aa3e' : ST, MD = g ? '#a87a26' : STD, ML = g ? '#f8dc88' : '#eef1f4';
+    R(cx - 2, cy - 5, 5, 1, M); R(cx - 3, cy - 4, 7, 3, M); R(cx - 3, cy - 4, 2, 2, ML); R(cx - 5, cy - 1, 11, 1, MD); R(cx - 5, cy - 1, 4, 1, M);
+    R(cx - 3, cy, 7, 4, MD); R(cx - 2, cy + 1, 2, 1, '#17100c'); R(cx + 1, cy + 1, 2, 1, '#17100c'); R(cx, cy, 1, 4, M); R(cx - 3, cy + 4, 2, 1, MD); R(cx + 2, cy + 4, 2, 1, MD);
+    R(cx - 1, cy - 7 - (g ? 1 : 0), 3, 2 + (g ? 1 : 0), '#c23b2e'); R(cx - 3, cy - 6, 2, 1, '#c23b2e'); R(cx + 2, cy - 6, 2, 1, '#a02c24'); R(cx - 1, cy - 7 - (g ? 1 : 0), 1, 1, '#ef7a66'); }
+  else { const G0 = '#e0aa3e', GL = '#f8dc88', GD = '#a87a26';
+    R(cx - 1, cy - 2, 3, 5, G0); R(cx, cy - 4, 2, 2, G0); R(cx, cy - 4, 1, 1, GL); R(cx + 2, cy - 3, 1, 1, GD); R(cx - 1, cy + 3, 1, 1, GD); R(cx + 1, cy + 3, 1, 1, GD);
+    for (const [dx, dy, w] of [[2, -3, 3], [2, -2, 5], [2, -1, 6], [2, 0, 4], [2, 1, 2]]) { R(cx + dx, cy + dy, w, 1, dy < -1 ? GL : G0); R(cx - dx - w + 1, cy + dy, w, 1, dy < -1 ? GL : G0); }
+    R(cx - 6, cy + 5, 13, 1, GD); R(cx - 4, cy + 4, 9, 1, G0); }
+}
+
+// The games to come: the arena at this hour, seen from before its gate and a little from above, so that it is round:
+// its near wall, and over the rim of that the far side of it from within. It is the arena the house fights in (tier),
+// as the fights have it: the fence of logs round the pits with the bank the village stands on, the rough stone of a
+// provincial arena, a city's two storeys of arches, marble under its awning, and (4) the Emperor's, under purple with
+// his eagle over the gate. With the games far off it stands shut and empty, a dog asleep by the gate; three weeks out
+// the banners are hung and a man is painting the day on the wall; in the week of the games (dg 0) the gate is open,
+// the flags are out, the seats are full and the town is still going in. And shut for the building (shut), half of it
+// has only its lower storey, behind scaffolding. (s: dg, weeks to the games; shut; tier; air.)
+function sideGames(R, W, H, T, s) {
+  const air = s.air, sky = air.sky, wx = air.wx, night = sky.night, dg = s.dg, shut = !!s.shut, t = clamp(s.tier, 0, 4), th = THEMES[t];
+  const L = c => sideLit(c, sky.tint), on = !shut && dg === 0, soon = !shut && dg <= 3, cx = W >> 1, gust = wx.gust || 0, DK = '#2a1c14';
+  // (the ring: a to either side of the gate, its rim an oval b deep; its wall wh high, and less in a low picture, which
+  // keeps the sky over it; of that the lower storey h1 and the upper h2)
+  const a = [24, 27, 29, 30, 30][t], b = 4, gy = H - 9, wh = clamp(H - 18, 6, [6, 10, 13, 14, 14][t]), ecy = gy - wh;
+  const h1 = t === 0 ? wh : t === 1 ? Math.max(6, wh - 2) : clamp(Math.round(wh * 0.6), 6, 8), h2 = wh - h1;
+  const k = x => Math.sqrt(Math.max(0, 1 - Math.pow((x - cx) / a, 2)));
+  const less = x => (shut && x > cx + 4 + Math.sin(x) * 1.5 ? h2 : 0);      // (building: so far along, only the lower storey stands)
+  const back = x => Math.round(ecy - b * k(x)) + less(x), front = x => Math.round(ecy + b * k(x)) + less(x), foot = x => Math.round(ecy + b * k(x)) + wh;
+  const drum = x => 1.04 - 0.3 * Math.pow((x - cx) / a, 2);      // (lightest before the gate, darker as the wall goes round)
+  const gfy = foot(cx);
+  sideHeaven(R, W, gy + 1, T, air, true);
+  // the hills behind, and the ground it stands on, with the way worn to its gate
+  for (let x = 0; x < W; x++) { const h = 5 + Math.round(2.2 * Math.sin(x * 0.12 + 2.2) + 1.2 * Math.sin(x * 0.31)); R(x, gy - h, 1, h + 1, L('#8fa88a')); if (wildHash(x, 3, 67) < 0.2) R(x, gy - h + 1, 1, 1, L('#7d9679')); }
+  const sand = t === 0 ? '#b9a06a' : '#cfb47c';
+  for (let r = 0; r < 9; r++) R(0, gy + r, W, 1, L(shade(sand, 0.93 + r * 0.018)));
+  for (let x = 0; x < W; x++) for (let r = 1; r < 9; r++) { const q = wildHash(x, r, 61); if (q < 0.08) R(x, gy + r, 1 + (q < 0.02 ? 1 : 0), 1, L(shade(sand, q < 0.04 ? 0.86 : 1.1))); }
+  for (let r = 0; r < 5; r++) R(cx - 5 - r, gfy + r, 11 + r * 2, 1, L(shade(sand, 1.07)));
+  if (t === 0) {      // the pits are out among the fields: grass, and a tree either side
+    for (let x = 0; x < W; x += 3) if (wildHash(x, 2, 63) < 0.5) R(x, gy + (x % 2), 2, 1, L('#7f9a4b'));
+    for (const [x, h] of [[1, 9], [4, 6], [W - 6, 7], [W - 3, 10]]) { R(x + 1, gy - 2, 1, 3, L('#5a3d24')); R(x, gy - h, 3, h - 2, L('#3f6e3a')); R(x, gy - h, 1, h - 3, L('#5a8a48')); R(x + 1, gy - h - 1, 1, 1, L('#3f6e3a')); }
+  }
+  // the far side of it, from within: the seats and who is on them, or the cloth of the awning with the open middle of it
+  const FOLK = ['#b8452e', '#3f6e8a', '#e8dcc0', '#7a5a8a', '#5a8a48', '#d9a441', '#c9966c', '#8a5a3a'];
+  for (let x = cx - a; x <= cx + a; x++) {
+    const y0 = back(x), n = front(x) - y0, far = 0.84 + 0.16 * Math.round(k(x) * 4) / 4;      // (and it too is darker as it goes round)
+    for (let r = 0; r < n; r++) {
+      const y = y0 + r, f = r / n, q = wildHash(x, r, 71), up = on && Math.sin(T * 5 + x * 1.7 + r * 2.3) > 0.75; let c, seat = false;
+      if (t === 0) { c = f < 0.4 ? (r === 0 && (x >> 1) % 2 ? null : shade('#7a5a34', 0.78 + wildHash(x >> 1, 1, 73) * 0.3)) : f < 0.7 ? '#7d7446' : th.sand; seat = f >= 0.25 && f < 0.7; }
+      else if (th.cloth && !shut) { const hole = Math.pow((x - cx) / (a * 0.55), 2) + Math.pow((y - ecy) / 2, 2) < 1; c = hole ? th.stands : shade(th.cloth[((x - cx + 64) >> 2) % 2], r < 2 ? 0.88 : 1.02); seat = hole; }
+      else { c = r === 0 ? th.wallTop : shade(r % 2 ? th.wallTop : th.wall, 0.9 - f * 0.14); seat = r > 0; }
+      if (on && seat && q < 0.72) c = up ? '#f2e2c4' : FOLK[Math.floor(q * 97) % 8];
+      if (c) R(x, y, 1, 1, L(far < 1 ? shade(c, far) : c));
+    }
+    if (on && night > 0.45 && n > 0) R(x, y0, 1, n, 'rgba(255,190,110,.16)');      // by night it is lit from within
+  }
+  if (t === 0) { const y = back(cx) - 3; R(cx - 7, y, 15, 2, L('#e8d7b0')); for (let x = cx - 7; x < cx + 8; x += 6) R(x, y, 3, 2, L('#b8452e')); R(cx - 8, y, 1, 4, L('#5e4426')); R(cx + 8, y, 1, 4, L('#5e4426')); }      // the sail over the editor's stand
+  if (th.cloth && !shut) for (const d of [-26, -19, -11, -4, 4, 11, 19, 26]) { const x = cx + d; R(x, back(x) - 2, 1, 2, L('#3a2a1c')); R(x, front(x) - 1, 1, 1, L('#3a2a1c')); }      // the masts of the awning
+  // the near wall
+  for (let x = cx - a; x <= cx + a; x++) {
+    const top = front(x), ft = foot(x), d = drum(x);
+    if (t === 0) {
+      const lg = x >> 1, c = shade('#8a6a3e', (0.86 + wildHash(lg, 1, 65) * 0.3) * d), tall = wildHash(lg, 2, 65) < 0.7 ? 1 : 0;
+      R(x, top - tall, 1, ft - top + tall, L(x % 2 ? shade(c, 0.78) : c)); if (!(x % 2)) R(x, top - tall, 1, 1, L('#c9a763'));
+      R(x, top + 2, 1, 1, L('#5e4426')); R(x, ft - 2, 1, 1, L('#6e5230'));
+    } else {
+      R(x, top, 1, ft - top, L(shade(th.wall, d)));
+      if (less(x)) R(x, top - (wildHash(x, 4, 69) < 0.35 ? 1 : 0), 1, 1, L(shade(th.wall, d * 0.88)));      // (its top is as the masons left it last night)
+      else { R(x, top, 1, 1, L(shade(th.wallTop, d))); if (h2 > 2) R(x, top + 1, 1, 1, L(shade(th.wallLine, d))); R(x, ft - h1, 1, 1, L(shade(th.wallTop, d))); }
+      R(x, ft - 1, 1, 1, L(shade(th.wallLine, d)));
+      const q = wildHash(x, 5, 69); if (q < 0.3) R(x, ft - 2 - Math.floor(q / 0.3 * (h1 - 3)), 1, 1, L(shade(th.wallLine, d)));
+    }
+    R(x, ft, 1, 1, 'rgba(0,0,0,.16)');
+  }
+  if (t > 0) for (const [dd, w] of [[10, 5], [18, 3], [24, 3], [27, 1]]) for (const side of [-1, 1]) {      // the arches of each storey, closer as the wall goes round
+    if (dd > a - 2) continue;
+    const ax = cx + side * dd, x = ax - (w >> 1), ft = foot(ax), top = front(ax), ah = Math.max(1, h1 - 4);
+    R(x, ft - ah, w, ah, DK); R(w > 1 ? x + 1 : x, ft - ah - 1, Math.max(1, w - 2), 1, DK);
+    if (w > 1) R(side < 0 ? x : x + w - 1, ft - ah, 1, ah, L(shade(th.wall, 0.62)));
+    if (less(ax)) continue;
+    if (h2 >= 4) { const u = w > 3 ? 3 : 1; R(ax - (u >> 1), top + 2, u, h2 - 3, DK); if (u > 1 && th.marble && h2 > 4) R(ax, top + 3, 1, h2 - 4, L('#b9b4a6')); }      // (a statue in each, where it is marble)
+    else if (h2 > 1) R(ax, top + 1, 1, 1, DK);
+  }
+  // the gate: shut, or open on the light of the sand
+  const gw = t === 0 ? 7 : 9, gx = cx - (gw >> 1), gh = t === 0 ? wh - 1 : h1 - 1, gyt = gfy - gh;
+  if (t > 0) { R(gx - 1, gyt - 1, gw + 2, gh + 1, L(shade(th.wallTop, 1.05))); R(gx + 1, gyt - 2, gw - 2, 1, L(th.wallTop)); R(gx - 1, gyt - 1, 1, gh + 1, L(th.wallLine)); }
+  else { R(gx - 2, gyt - 2, 2, gh + 2, L('#5e4426')); R(gx + gw, gyt - 2, 2, gh + 2, L('#5e4426')); R(gx - 2, gyt - 3, gw + 4, 1, L('#6e5230')); }
+  if (on) { R(gx, gyt, gw, gh, '#3a2618'); R(gx + 1, gyt + 2, gw - 2, gh - 2, '#7a5a34'); R(gx + 2, gyt + gh - Math.max(1, gh - 4), gw - 4, Math.max(1, gh - 4), '#c9a35a'); R(gx, gyt, gw, 1, '#1c120c'); }
+  else { R(gx, gyt, gw, gh, L('#6e4c2c')); for (let x = gx + 1; x < gx + gw; x += 2) R(x, gyt, 1, gh, L('#523820')); R(gx, gyt + 1, gw, 1, L('#3a3a40')); R(gx, gyt + gh - 2, gw, 1, L('#3a3a40')); R(cx, gyt, 1, gh, L('#2a1c14')); }
+  if (t === 4 && !shut) { const y = front(cx) + 2, G0 = '#e0aa3e', GL = '#f8dc88'; R(cx - 1, y, 3, 3, G0); R(cx, y - 1, 1, 1, GL); R(cx - 5, y, 4, 1, GL); R(cx + 2, y, 4, 1, GL); R(cx - 3, y + 1, 2, 1, G0); R(cx + 2, y + 1, 2, 1, G0); R(cx - 1, y + 3, 1, 1, '#a87a26'); R(cx + 1, y + 3, 1, 1, '#a87a26'); }      // the eagle over it
+  // shut for the building: the scaffold round the half that is going up, the crane on the wall, and the masons
+  if (shut) {
+    const PO = '#8a6a3e', POD = '#5e4426';
+    for (let x = cx + 6; x < cx + a; x++) for (const up of [4, 8]) if (up <= h1 + 1) R(x, foot(x) - up, 1, 1, L(POD));
+    for (let x = cx + 7; x < cx + a; x += 6) R(x, front(x) - 2, 1, foot(x) - front(x) + 2, L(PO));
+    for (let i = 0; i < 4; i++) R(cx + 9 + i, foot(cx + 10) - 1 - i, 1, 1, L(PO));
+    const px = cx + 20, py = front(px), sw = Math.round(Math.sin(T * 0.9) * 1.5), hm = Math.sin(T * 7) > 0 ? 1 : 0;
+    R(px, py - 7, 1, 7, L(POD)); for (let i = 0; i < 9; i++) R(px - i, py - 7 + (i >> 2), 1, 1, L(PO)); R(px - 8 + sw, py - 5, 1, 4, 'rgba(40,28,18,.8)'); R(px - 9 + sw, py - 1, 3, 2, L(th.wallTop));
+    { const x = cx + 14, y = foot(x) - 8; R(x, y - 5, 2, 2, L('#d9a57c')); R(x, y - 3, 2, 3, L('#7a5a8a')); R(x + 2, y - 4 + hm, 2, 1, L('#d9a57c')); R(x + 4, y - 5 + hm * 2, 1, 2, L('#3a3a40')); }
+    { const x = cx + 25, y = front(x); R(x, y - 5, 2, 2, L('#c9966c')); R(x, y - 3, 2, 3, L('#8a5a3a')); }
+    for (let i = 0; i < 4; i++) { R(5 + i * 4, gy + 5 + (i % 2), 3, 2, L(shade(th.wall, 0.95 + (i % 2) * 0.1))); R(5 + i * 4, gy + 5 + (i % 2), 3, 1, L(th.wallTop)); }      // dressed blocks waiting on the ground
+  }
+  // the banners, three weeks out and after; and the flags over the far side, in the week itself
+  const post = soon && !on ? (t === 0 ? 11 : 14) : 0;      // (where the notice of the games is: no banner hangs there)
+  if (soon) for (const d of t === 0 ? [-18, -11, 11, 18] : [-21, -14, 14, 21]) {
+    if (d === post) continue;
+    const x = cx + d - 1, y = t === 0 ? front(x + 1) + 1 : foot(x + 1) - h1 + 1, f = Math.round(Math.sin(T * 2 + x) * gust);
+    R(x, y, 3, 1, L('#6a4a1a')); R(x + f, y + 1, 3, 3, L('#b8452e')); R(x + 1 + f, y + 2, 1, 1, L('#e8b545')); R(x + f, y + 4, 1, 1, L('#b8452e')); R(x + 2 + f, y + 4, 1, 1, L('#b8452e'));
+  }
+  if (on) for (const d of [-22, -9, 9, 22]) {
+    const x = cx + Math.round(d * a / 30), by = back(x), pole = clamp(by - 1, 3, 5), y = by - pole; R(x, y, 1, pole, L('#3a2a1c'));
+    for (let i = 0; i < 5; i++) { const dy = Math.round(Math.sin(T * 6 - i * 0.9 + x) * (0.5 + gust) * (i / 4)); R(x + 1 + i, y + dy, 1, 2, L(i % 2 ? '#d9a441' : '#b8452e')); }
+  }
+  // who is about
+  const man = (x, y, skin, tunic, step) => { R(x, y - 5, 2, 2, L(skin)); R(x, y - 3, 2, 2, L(tunic)); R(x, y - 1, 1, 1, L(step ? tunic : '#3a2a1c')); R(x + 1, y - 1, 1, 1, L(step ? '#3a2a1c' : tunic)); };
+  const SK = ['#d9a57c', '#c9966c', '#8a5a3a', '#e3b48f'];
+  if (on) {
+    for (let i = 0; i < 9; i++) { const q = (T * 0.07 + i * 0.123) % 1, from = i % 2 ? W + 2 : -3, x = Math.round(from + (cx - 1 - from) * q), y = gfy + 1 + Math.round((1 - q) * (1 + (i % 3) * 1.4)); if (q < 0.94) man(x, y, SK[i % 4], FOLK[i % 6], Math.floor(T * 5 + i) % 2); }
+    man(gx - 3, gfy + 1, SK[0], '#8a2a22', 0); R(gx - 4, gfy - 6, 1, 7, L('#c1c7cc')); man(gx + gw + 1, gfy + 1, SK[1], '#8a2a22', 0); R(gx + gw + 3, gfy - 6, 1, 7, L('#c1c7cc'));
+  } else if (soon) {
+    // the notice of the games: painted on the wall from a ladder, or on a board by the gate of the pits; a mark more each week
+    const nx = cx + post - 2, fy = foot(cx + post), ny = t === 0 ? fy - 6 : fy - h1 + 1, arm = Math.sin(T * 2.5) > 0 ? 1 : 0, py = Math.min(fy + 1, ny + 7);
+    if (t === 0) R(nx + 2, ny + 2, 1, fy - ny - 1, L('#5e4426'));
+    else { R(nx, ny + 2, 1, fy - ny - 1, L('#8a6a3e')); R(nx + 4, ny + 2, 1, fy - ny - 1, L('#8a6a3e')); for (let y = ny + 3; y < fy + 1; y += 2) R(nx, y, 5, 1, L('#a8834a')); }
+    R(nx, ny, 5, 2, L('#efe6d2')); for (let i = 0; i < 4 - dg; i++) R(nx + i + (i > 1 ? 1 : 0), ny + (i % 2), 1, 1, L('#b8322a'));
+    man(nx + (t === 0 ? 4 : 1), t === 0 ? fy + 1 : py, SK[0], '#e8dcc0', 0); R(nx + (t === 0 ? 3 : 3), (t === 0 ? fy + 1 : py) - 5 - arm, 1, 2, L('#d9a57c'));
+    man(nx + 9, gfy + 2, SK[2], FOLK[1], 0); if (dg <= 1) { man(nx + 13, gfy + 3, SK[3], FOLK[4], 0); man(cx - 20, gfy + 2, SK[1], FOLK[3], 0); man(cx - 16, gfy + 3, SK[0], FOLK[5], 0); }
+  } else if (!shut) {
+    const br = Math.sin(T * 1.2) > 0 ? 1 : 0;      // nobody: a dog asleep by the gate, and a pigeon or two
+    R(gx - 9, gfy + 2 - br, 5, 2 + br, L('#8a6a4a')); R(gx - 5, gfy + 2, 2, 2, L('#7a5a3e')); R(gx - 10, gfy + 3, 1, 1, L('#7a5a3e'));
+    for (const [x, ph] of [[cx + 12, 0], [cx + 17, 2]]) { const hop = Math.sin(T * 0.9 + ph) > 0.92 ? 1 : 0; R(x, gfy + 3 - hop, 2, 1, L('#9aa0a8')); R(x + (Math.sin(T * 0.5 + ph) > 0 ? 2 : -1), gfy + 2 - hop, 1, 1, L('#7a8088')); }
+  }
+  // the torches by the gate, after dark
+  if (night > 0.45 && !shut) for (const x of [gx - 3, gx + gw + 2]) { const fl = Math.sin(T * 11 + x) > 0 ? 1 : 0; R(x - 4, gfy - 10, 9, 9, 'rgba(255,170,90,.1)'); R(x - 2, gfy - 9, 5, 6, 'rgba(255,180,100,.14)'); R(x, gfy - 6, 1, 3, '#3a2a1c'); R(x, gfy - 8 - fl, 1, 2 + fl, '#ffb347'); R(x, gfy - 7, 1, 1, '#fff2c0'); }
+  sideFall(R, W, H, T, wx);
+}
+
+// One of the four, painted on ctx as it is set (to a dot of the picture).
+const SIDE_PICS = { day: sideSky, purse: sidePurse, fame: sideLaurel, games: sideGames };
+function sidePic(ctx, kind, W, H, T, s) {
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  SIDE_PICS[kind](R, W, H, T, s);
 }

@@ -291,7 +291,7 @@ function roomCampWay(E, look, x, y, w, h) {
   if (look === 'charcoal') { const mx = x + hw + 20; landBlob(R, mx, y - 6, 15, 9, '#141210'); landBlob(R, mx - sun * 2, y - 8, 11, 5, '#2a2622'); R(mx - 15, y - 1, 30, 3, '#141210'); for (let q = 0; q < 6; q++) R(mx - 10 + q * 4, y - 12 + (q % 3) * 3, 2, 1, q % 2 ? '#c8582a' : '#5a5650');
     for (let q = 0; q < 5; q++) { const u = ((T * 0.25 + q * 0.2) % 1); c.globalAlpha = 0.35 * (1 - u); landBlob(R, mx + Math.round(Math.sin(u * 5 + q) * 4), y - 16 - Math.round(u * 34), 3 + Math.round(u * 4), 2, '#9a968e'); } c.globalAlpha = 1;
     E.bare(() => { for (let k = 0; k < 12; k++) R(x - 7 - k, y + k, 14 + k * 2, 1, 'rgba(16,14,12,.34)'); }); }      // a heap of it burning under its turf, and the way black with its dust
-  if (look === 'horse') { const rx = x + hw + 7; R(rx, y - 15, 2, 16, postD); R(rx + 32, y - 15, 2, 16, postD); R(rx - 2, y - 15, 38, 2, post); R(rx - 2, y - 15, 38, 1, postL); R(rx + 9, y - 13, 1, 5, '#c8b890'); landMule(R, T, rx + 18, y + 2, -1, '#6a4e34'); E.bare(() => { for (let q = 0; q < 3; q++) R(rx + 4 + q * 10, y + 4 + (q % 2) * 2, 4, 2, '#4a3a22'); }); }      // the rail they are tied at, and one of them at it
+  if (look === 'horse') { const rx = x + hw + 7; R(rx, y - 15, 2, 16, postD); R(rx + 32, y - 15, 2, 16, postD); R(rx - 2, y - 15, 38, 2, post); R(rx - 2, y - 15, 38, 1, postL); R(rx + 9, y - 13, 1, 5, '#c8b890'); E.animal('horse', rx + 20, y + 3, -1, { c: '#6a4e34', seed: 2, graze: landGrazes(T, 2) }); E.bare(() => { for (let q = 0; q < 3; q++) R(rx + 4 + q * 10, y + 4 + (q % 2) * 2, 4, 2, '#4a3a22'); }); }      // the rail they are tied at, and one of them at it
 }
 // A doorway through dressed stone with its foot at x, y: the dark, the thickness of the wall seen on the side that
 // faces the light, the floor going in over a sill, and round it jambs under a lintel or, where it is round, the
@@ -386,9 +386,8 @@ function roomThings(E, V, D, people) {
   const { R, T } = E, [fx, fy] = D.stand;
   V.foes.slice(0, 8).forEach((what, i) => { const x = fx + ROOM_FOE_AT[i][0], y = fy + ROOM_FOE_AT[i][1], lead = i === 0 && V.node === 'heart', bob = Math.sin(T * 2.2 + i * 1.9) > 0.6 ? 1 : 0;
     people.push([y, () => {
-      if (what === 'wolf') landDog(R, x, y, -1, { c: i % 2 ? '#6a6a66' : '#8a8a84', down: !lead && bob > 0, bob: 0 });
-      else if (what === 'boar' || what === 'bear' || what === 'lion') landBeast(R, what, x, y, -1, { big: lead, bob: -bob, tail: Math.sin(T * 2 + i) > 0 });
-      else { const set = V.set, look = what === 'chief' ? { tunic: set === 'tomb' ? '#3a5a7a' : '#7a2a20', item: 'sword', hair: '#1c1310' } : ROOM_MEN[set][i % ROOM_MEN[set].length]; E.P(x, y, -1, Object.assign({ skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#5a3a22' }, look)); if (what === 'chief') { R(x - 3, y - 30, 6, 2, '#c9a21e'); R(x + 2, y - 20, 2, 9, '#5a2018'); } }
+      if (what === 'wolf' || what === 'boar' || what === 'bear' || what === 'lion') E.animal(what, x, y, -1, { seed: i + 1, big: lead, low: what === 'wolf' && !lead && bob > 0 ? 6 : 0 });
+      else { const set = V.set, look = what === 'chief' ? { tunic: set === 'tomb' ? '#3a5a7a' : '#7a2a20', item: 'sword', hair: '#1c1310' } : ROOM_MEN[set][i % ROOM_MEN[set].length]; E.P(x, y, -1, Object.assign({ skin: TOWN_SKINS[i % 4], hair: i % 2 ? '#2a1c14' : '#5a3a22', on: what === 'chief' && ((P, A) => { P(-3, -28, 6, 2, '#c9a21e'); A(-3, -27, 6, 1, '#a07f14'); P(-5, -20, 2, 9, '#5a2018'); }) }, look)); }
     }]); });
   if (V.live && V.node === 'rest') people.push([D.fire[1], () => landCampfire(E, D.fire[0], D.fire[1])]);
   if (V.node === 'find') { const [x, y] = D.find; people.push([y, () => { R(x - 9, y - 2, 20, 2, 'rgba(0,0,0,.25)'); R(x - 8, y - 9, 16, 8, '#6a4a2a'); R(x - 8, y - 9, 16, 1, '#8a6a42'); R(x - 8, y - 5, 16, 1, '#3a2a1c'); R(x - 9, y - 16, 16, 7, '#5a3e24'); R(x - 9, y - 16, 16, 1, '#8a6a42'); R(x - 7, y - 10, 12, 2, '#1c1410'); R(x - 1, y - 6, 2, 3, '#b0a890'); R(x + 10, y - 3, 5, 2, '#b98a34'); R(x + 13, y - 1, 3, 1, '#c8b890'); }]); }      // (its lid thrown back, and what was not worth carrying left beside it)
@@ -1360,7 +1359,7 @@ roomAdd('room_tomb_1', 'tomb', { doors: [[96, 147, 34], [300, 147, 34], [504, 14
     for (let q = 0; q < 30; q++) R(156 + Math.floor(wildHash(q, 3, 1114) * 280), 150 + Math.floor(wildHash(q, 4, 1114) * 6), 3, 1, '#a89a5a');
     if (!lions) for (const bx of bays) { R(bx + 24, 152, 30, 7, '#7a6244'); for (let k = 0; k < 7; k += 2) R(bx + 24, 152 + k, 30, 1, '#a48a62'); for (let k = 0; k < 30; k += 5) R(bx + 24 + k, 152, 1, 7, wood); }      // the hurdles, thrown down
   });
-  if (lions) bays.forEach((bx, i) => { const u = T * 0.33 + i * 2.1, px = bx + 38 + (i === 1 ? 0 : Math.round(Math.sin(u) * 20)); landBeast(R, 'lion', px, 148, i === 1 ? -1 : Math.cos(u) > 0 ? 1 : -1, { bob: 0, tail: Math.sin(T * 2 + i) > 0.3 }); });      // one to a pen, walking it
+  if (lions) bays.forEach((bx, i) => { const u = T * 0.33 + i * 2.1, px = bx + 38 + (i === 1 ? 0 : Math.round(Math.sin(u) * 10)); E.animal('lion', px, 148, i === 1 ? -1 : Math.cos(u) > 0 ? 1 : -1, { seed: i + 1, moving: i !== 1, walk: px * 0.5 }); });      // one to a pen, walking it (ten dots either way: a lion and its tail are fifty of a pen's seventy-six, and the piers are not before it)
   for (const bx of bays) {                         // the bars of them: the middle of each lifts out
     for (let j = 0; j < 13; j++) { if (!lions && j > 3 && j < 9) continue; const x = bx + 1 + j * 6; R(x, 113 + (j % 3), 2, 35 - (j % 3), wood); R(x, 113 + (j % 3), 1, 35 - (j % 3), woodL); }
     R(bx, 119, 76, 2, woodD); if (lions) R(bx, 139, 76, 2, woodD); else { R(bx, 139, 25, 2, woodD); R(bx + 55, 139, 21, 2, woodD); }

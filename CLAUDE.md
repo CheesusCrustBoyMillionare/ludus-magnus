@@ -22,7 +22,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/province.js` | The province map screen (draws what `wilds.js` rules) |
 | `js/lands.js` | Landmark scenes (`LAND_SCENES`), painted like the town's places |
 | `js/rooms.js` | The inside of a place (lair, camp, ruin, tomb): the chart of its nodes and the picture of each room (`ROOMS`), staged like a landmark scene |
-| `js/intro.js`, `js/art.js` | The opening pictures; icons and item art |
+| `js/intro.js`, `js/art.js` | The opening pictures; icons, item art, portraits, the small pictures over the four figures of the side bar (`sidePic`), and the fitting of a small picture to its place on the page (`dotFit`) |
 | `js/codex.js` | The encyclopedia's pages, written out of the tables of the rules (`codexEntries`); its window is `codexModal` in `main.js` |
 | `js/main.js` | The interface: the main menu the game opens on, screens, modals, the arena overlay, `ACTIONS` |
 | `js/a11y.js` | Keyboard and screen-reader support |
@@ -40,6 +40,106 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
   screen. So a test or a tool can do what the player does. The campaign is written down with `keepGame()`, never in the middle of a fight.
 - An event is put into the table with `addEvents(lot, flags)` (`sim.js`), which refuses a name given twice.
 - Screens are rebuilt as HTML strings by `render()`; pictures are canvases painted every frame by their own loops.
+- A small picture of the interface (a face, a man as he stands on the sand, a piece of kit) is fitted to the place it has
+  on the page as it is painted (`dotFit` in `art.js`): its canvas is given a whole number of its own pixels to the dot for
+  the screen it is on, with hard edges from a pixel and a half to the dot and shrunk smoothly under that. So such a canvas
+  has a size in the styles or written into it, a line outside (`box-shadow`) and no border where that size is to be all
+  picture, and is painted once it is on the page: a window paints its faces after it is shown (`paintModal`). A place too
+  small for the whole bust shows the head (`faceWindow`), a whole number of the page's pixels to the dot.
+- Where a fight shows a man close (the card before it, a cut-in, the reckoning, the plates, the card beside him) it shows the
+  same portrait, cut out of its wall: `closeUp(B, f)` in `combat.js` keeps it for him with its shape in white and in black
+  (`drawBust` with its last word, in `art.js`), and `layBust` lays it on the picture a whole number of the canvas's pixels to
+  the dot. A beast has a head of its own in the place of a man's bust (`beastBust`, the same 48 dots by 56 with its eyes on
+  the rows his are on, and a second with its teeth showing), so whatever shows a man's portrait shows a beast's; a small
+  window on it is let down to its muzzle (`faceWindow` with whose face it is). A man with no face of his own has no likeness
+  and is the figure of the sand; so is every fight without a page.
+- Whoever is no fighter (the lanista of another school, one of the three powers of the town, a man of the household or
+  one who asks for a post in it) has a face by the hand that paints the fighters: a stand-in for a man (`folkMan` in
+  `art.js`) whose `folk` says of him what a fighter's number, his people and his kit say of a fighter. The eight who are
+  designed are in `FOLK` by the name of their house or power; a man of the household has the face of his name and his post
+  (`folkFace`, dressed by `FOLK_POST`, with what a name says of a man in `FOLK_NAMED`), and a post that nobody holds is its
+  wall with the tool of the post on it (`folkVacant`). A page asks for one with a canvas that says whose
+  (`data-folk="house:…"`, `patron:`, `post:`, `hire:`; `folkSaid` in `main.js`), and an event in which one of them speaks
+  names him in `EVENT_SPEAKS`. A new house, power or post is given its face there: the test of those who are no fighters
+  fails without it.
+- A man on the sand (`spriteRects` in `combat.js`) is the man of his portrait. Each piece of his kit is painted of the stuff
+  of the item that fills its slot (`slotMat` in `sim.js`, which reads `ITEM_MAT` in `data.js`, as his portrait and the smith's
+  pictures do); what he has not bought is his school's (`MAT_SCHOOL`) or plain (`MAT_PLAIN`). Only his shape has the dark line:
+  what is laid on it (a light, a seam, a strap) goes through the brush with no line (`A`; a band across a limb through the
+  `marks` of `limb`, which keep it within the limb), and the test of the men on the sand fails on any that sticks out of him.
+  His colours are written as hex (`hexShade`, `mixHex`), so that a man who is struck flushes all over. His helmet is
+  `helmRects`, which paints it again where it lies once it is struck off (what lies there keeps its stuff, school and side).
+- A beast on the sand is painted a dot at a time on a sheet of its own, in the tones of its coats (`beastRects` in `combat.js`
+  with the brushes over it, `bsPut` … `bsMap`), and handed on a row at a time, its body with the dark line and its claws
+  without. How it is built is in `BEAST_FORM` and its head, shut and open, is rows of letters in `BEAST_HEAD`; what a fight
+  asks about it (how tall for its bar, where its muzzle is for its breath and a net) is read off `BEAST_ART`, so a beast made
+  longer or taller says so there, and the test of the beasts on the sand holds the two together. Its marks are its
+  portrait's, by the same number (`faceSeed`: `beastMarks`, `beastTorn`).
+- Those who watch a fight are painted in the dots of its picture, as the men on the sand are. Each of the crowd has a place
+  of his own in the seats, five dots by nine, which he does not come out of as he sits (`drawSpectator` in `combat.js`); who
+  he is by his row is `CROWD_SEATS` (`crowdSeat`), and his tones are in the light of his seat (`crowdTones`; `crowdLight` has
+  the two lights of an awning). The stands with nobody in them are kept (`B._bare`), and whoever is not sitting still is taken
+  out of his seat by them and laid on from the sheet of what he is at (`crowdPose`: the whole crowd painted once in each way of
+  `CROWD_POSE`, every one in a cell of eleven dots by fifteen): a new way for the crowd to move is a line there, and keeps within
+  the cell. The editor and those about him are drawn dot for dot in `SHOW_FIG` (`show.js`: rows of letters laid with their
+  colours by `showFig`, and the dark line round them by `showLay`); whoever of them does not move is kept (`showBoxFolk`). The
+  test of the people who watch a fight holds all of it.
+- A fight out in the province is fought on one of four grounds (`WILD_GROUND` in `combat.js`: the wood, the crag, the camp,
+  the old stones), which the rules name as they begin it (the third thing `wildFight` is given in `wilds.js`; `placeGround`
+  for a place). A ground says its turf and its earth for the four seasons, how the two lie, what dust rises off each, and who
+  paints it. Its painter is handed the brushes of the day (`P`, made in `wildNear`) and paints with those of the landmarks and
+  the rooms, at the size of the men: the scripts they are in come later, so a painter runs only on a page. Whatever stands
+  higher than a man's shin has its foot at the far edge of the ground (`WILD_FAR`), as far up the picture as anybody can stand,
+  and what is out on the ground lies low. What lies flat (paving, ruts, shade) is painted before `P.floorDone()`; whatever is
+  painted after it is a thing, on which no grass grows, no snow lies thin and off which no dust rises (`wildOpen`). Leaf goes
+  through `P.leafR` or `P.leaf`, and the wind moves that and nothing else. Snow is the same painting done a second time with
+  snow asked for (`wildNear(B, true)`; `renderWildSnow` takes whatever is other than it was): a thing takes it by `P.cap`
+  along its top, or by the brush of the scenes it is painted with. What moves in a camp is not in its picture and says where
+  it is in `WILD_CAMP`. The hills behind are known from the sky by the row they begin at (`B._crest`), not by their colour.
+  The test of the grounds of a fight in the province holds all of it.
+- What is written over a fight is laid out on the glass as the fight is drawn (`combat.js`), and nothing written there lies
+  on anything else that is. The telling of the fight (`feed`: a line, and the side it is told of) stands under that side's
+  plate (`hudTell`: as many lines as there is room for, the newest lowest, never across the middle of the stands, and faint
+  while a man stands under them). A word over a man is raised with `fxText(B, f, str, col, how)` and is of one of five kinds
+  by what it says and its `how` (a figure; a quiet word, of `FX_QUIET`; a word; `'strong'` for what tells in a fight; `true`
+  for a yielding or a verdict). The plate of a move is a `banner` in `vfx`, one to a man. `hudWords` gives each its place:
+  the great words first, then the plates, then the rest, each clear of those before it, of the interface (`B._hud`: the two
+  plates and the lines) and of the picture's edge, no further from its man than its kind goes (`WORD_REACH`), leaning away
+  from his neighbour (`wordSide`) and going with him; they are laid on in the other order, a great word over a plate and a
+  plate over a word that is still moving off it. A word with no room waits or is left unsaid, a newer one takes the
+  place of one that has been read (`WORD_SEEN`), and what is written of a man under the telling may lie on its lines, which
+  have gone faint for him. What was laid out is kept (`B._words`). So a new thing written over the sand comes through one
+  of the two (`fxText`, a `banner`) and is never written straight onto the canvas; the crowd's cries (`show.js`) keep off
+  `B._hud`. The test of the writing over a fight holds all of it.
+- Whoever is no fighter and is seen whole in a picture (the yard, a place of the town, a landmark, a room, an opening picture) is
+  painted by `yardPerson` in `yard.js`, in the hand that paints the men on the sand: he is set down as they are (`_spr`) and laid on
+  the picture line first (`personLay`). Only his shape has the dark line, which is the first brush (`P`; `U` for what is over his
+  belt and rises as he breathes and strides); what is laid on his shape is the second (`A`, `V`) and keeps within him. Only what the
+  picture is seen through (a veil, the string of a bow) may hang off him. Who he is besides is read off his colours while nothing else
+  is said of him (`personKind`: one in four is a woman in her gown, and there are beards, bald heads, cloaks), so one the scene knows
+  for a man says `staff: 1` and a woman `long: true`; one of the school's own says the number of his face (`seed: faceSeed(g)`) and
+  has its hair, beard and scar; a statue says its `stone`. His head is `personHead`, which whoever sits on the ground or lies there
+  has too (`landSitter`, `landLier` in `lands.js`). What a scene has on him or has him do is of him, and is said as he is asked for
+  (`on: (P, A, arm) => …`: the two brushes, and an arm of his own out to where it is told; `soldierKit`, `shieldOn` and `strawHat`
+  are such). It is never painted over him afterwards: that has no line, stays where it was as he breathes, and is neither cut out
+  for a sign nor lit with him. The test of the people of the town and the country paints every scene there is (`everyScene`, in the
+  helpers of the tests: a landmark in every state of its story, and with whoever each quest sets waiting at one) and fails on
+  anything laid on anybody that sticks out of him.
+- Whatever goes on four legs and is seen whole in such a picture (a mule, a horse, a dog, a sheep, a goat, the pig, a cat, a fox,
+  and the four that fight) is painted by `yardAnimal` in `yard.js`, in the hand of the beasts on the sand: a dot at a time on their
+  sheet with their brushes, handed on a row at a time, and laid on the picture line first as a person is. So it has the people's
+  line, their light and their shadow, and is cut out for a sign as they are. It is drawn to a man's measure (he stands 38 dots, and
+  a mule's back comes to his chest). How each of the scenes' own is built is in `ANIMALS`, on the measures of `BEAST_FORM`, its
+  head as rows of letters; the four that fight are the figures of the sand themselves, in another coat where one is asked for
+  (`beastCoated`). What it does is said as it is asked for (`moving` and `walk`, `graze` and `over`, `low`, `lie` and `up`, `wag`),
+  and so is what is on it (`load`, `rider`, `on: (P, A, back) => …`): nothing is painted over it afterwards. A scene asks through
+  its brush, `E.animal(kind, x, y, d, o)`, which gives it its depth, its light and the ground under it: one that stands still is
+  in the way as a person is (`open: true` for one that is walked through, `deep` for one that goes further back), one painted
+  while a thing is painted is of that thing, and one up on a thing painted before it says that thing's `foot`. A place of the town
+  with something standing where its cat would sit says where it sits instead (`cat: [x, y, d]`). The yard asks through its own
+  `animal`. The scene check takes an animal for somebody. The test of the animals of the scenes paints every scene there is
+  (`everyScene`) and fails on a kind that stands in none, on one painted past the brush, and on anything laid on one that sticks
+  out of it.
 - In the picture of a place, a thing that can be walked behind says where its foot is as it is painted (`E.stands(y)` … `E.stands()`;
   `E.at(y, fn)` for one painted late; a list of people goes through `E.byDepth`), and whoever stands further up the picture is then
   painted behind it. The map of the town does the same in `villageLayer` (`foot = …`), and the land of the province in

@@ -319,7 +319,7 @@ function abilityStrike(B, f, foes, x) {
     if (out(o)) continue;
     const an = answerOf(f, o);                 // he saw it coming, and spent charge on an answer
     if (an && an.kind === 'slip' && an.ok) {
-      if (!an.said) { an.said = true; fxText(B, o, 'slips it', '#cfe0ff', true); snd(B, 'dodge', 1, o); B.exc += 0.03 * o.show; if (f.ablEntry) f.ablEntry.str = f.ablEntry.base + ': ' + o.g.name + ' slips it'; }
+      if (!an.said) { an.said = true; fxText(B, o, 'slips it', '#cfe0ff', 'strong'); snd(B, 'dodge', 1, o); B.exc += 0.03 * o.show; if (f.ablEntry) f.ablEntry.str = f.ablEntry.base + ': ' + o.g.name + ' slips it'; }
       abilityHit(B, f, o, x, 'dodge'); continue;
     }
     if (an && an.kind === 'slip' && !an.said) { an.said = true; fxText(B, o, 'too slow', '#cfc6b4'); }
@@ -331,7 +331,7 @@ function abilityStrike(B, f, foes, x) {
     const landed = res !== 'miss' && res !== 'dodge';
     if (e.k && landed) {                         // he was set up, and has paid for it
       f.paid = (f.paid || 0) + 1; B.exc += 0.04 * f.show;
-      if (!f.paidSaid) { f.paidSaid = true; fxText(B, o, VS_SAY[e.k], '#ffd24a', true); vfx(B, { k: 'burst', x: o.x, y: o.y, col: '#ffd24a', size: 1.3, dur: 0.4 }); }
+      if (!f.paidSaid) { f.paidSaid = true; fxText(B, o, VS_SAY[e.k], '#ffd24a', 'strong'); vfx(B, { k: 'burst', x: o.x, y: o.y, col: '#ffd24a', size: 1.3, dur: 0.4 }); }
     }
     if (landed && !br && !out(o) && leavesIn(x).reel) o.reel = Math.max(o.reel || 0, REEL_TIME * (1 - (o.stunRes || 0)));
     if (!out(o) && landed) hit.push(o);
@@ -383,10 +383,12 @@ function castNow(B, f, ab) {
   if (!t) for (const o of B.fighters) if (o.team !== f.team && !out(o) && (!t || Math.hypot(o.x - f.x, o.y - f.y) < Math.hypot(t.x - f.x, t.y - f.y))) t = o;
   f.charge = signatureOf(f.g) === ab ? SIG_CHARGE : 0; f.casts = (f.casts || 0) + 1; f.lastCast = ab.id; f.combo = null;
   { const up = practise(f.g, ab.id);          // it is his a little more each time; now and then it shows
-    if (up && f.team === 0) { fxText(B, f, MAST_NAMES[up].toUpperCase() + '!', '#ffd24a', true); if (typeof log === 'function' && typeof G !== 'undefined' && G && G.roster && G.roster.includes(f.g)) log(`${f.g.name} has ${ab.name} ${MAST_NAMES[up].toLowerCase()}: it is ${Math.round(MAST_STEP * up * 100)}% the stronger for it.`, 'good'); } }
+    if (up && f.team === 0) { fxText(B, f, MAST_NAMES[up].toUpperCase() + '!', '#ffd24a', 'strong'); if (typeof log === 'function' && typeof G !== 'undefined' && G && G.roster && G.roster.includes(f.g)) log(`${f.g.name} has ${ab.name} ${MAST_NAMES[up].toLowerCase()}: it is ${Math.round(MAST_STEP * up * 100)}% the stronger for it.`, 'good'); } }
   if (f.used) f.used[ab.name] = (f.used[ab.name] || 0) + 1;
-  // he calls on it: a ring of light at his feet, its name on a ribbon over his head, and the fight holds its breath
+  // he calls on it: a ring of light at his feet, its name on a ribbon over his head (which takes the place of the
+  // last one, if that is still there), and the fight holds its breath
   vfx(B, { k: 'ring', under: true, x: f.x, y: f.y, r: 15, col: '#ffd24a', dur: 0.45, fill: true });
+  B.vfx = B.vfx.filter(v => v.k !== 'banner' || v.f !== f);
   vfx(B, { k: 'banner', f, text: ab.name.toUpperCase(), dur: 1.25 });
   B.hitstop = Math.max(B.hitstop, 0.07);
   snd(B, f.g.beast ? 'special' : x.heal ? 'heal' : x.buff && !x.mult ? (x.buff.block || x.buff.dr > 0 ? 'brace' : 'surge') : x.aoe ? 'sweep' : (x.n || 1) > 1 ? 'flurry' : x.back ? 'hop' : x.net && !x.mult ? 'special' : x.lunge || (x.mult || 0) >= 1.7 ? 'leap' : 'thrust', 1, f, f.g.beast ? 'beast' : '');
@@ -500,7 +502,7 @@ function answerNow(B, f, ab, t, kind) {
   if (!a) return true;
   t.charge -= a.cost; t.answers = (t.answers || 0) + 1; t.facing = f.x >= t.x ? 1 : -1;
   if (kind === 'first') {
-    fxText(B, t, 'strikes first', '#ffd24a', true); vfx(B, { k: 'burst', x: f.x, y: f.y, col: '#ffd24a', size: 1.2, dur: 0.4 });
+    fxText(B, t, 'strikes first', '#ffd24a', 'strong'); vfx(B, { k: 'burst', x: f.x, y: f.y, col: '#ffd24a', size: 1.2, dur: 0.4 });
     feed(B, `${t.g.name} strikes first: ${f.g.beast ? 'the ' + f.c.name.toLowerCase() : f.g.name} never gets to ${ab.name}`, t.team, 'ability');
     f.castAt = null; f.state = 'ready'; f.move = null; f.broken = (f.broken || 0) + 1;
     resolveAttack(B, t, f, { mult: 1, nodge: true, unblockable: true, stun: FIRST_STUN, kb: 30 }); f.charge = Math.min(f.charge, FIRST_LEFT);

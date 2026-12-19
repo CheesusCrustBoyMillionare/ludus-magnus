@@ -215,7 +215,8 @@ function paintAll(which, only) {
     fightOf('in winter', () => createBattle(men(2, 2), men(2, 4), { tier: 1, mercy: [0, 0] }), { day: SEASON * 3 + 3, force: { weather: 'rain', u: 0.3 } });
     fightOf('with his own hands', () => createBattle(men(2, 0), men(2, 3), { tier: 1, hands: true, mercy: [0, 0] }), {});
     fightOf('a hunt', () => createBattle(men(3, 1), Object.keys(BEASTS).map(k => makeBeast(k, 30)), { tier: 3, hunt: true, mercy: [0, 0], names: ['Your ludus', 'The beasts'] }), {});
-    for (const wild of Object.keys(WILD_DUST)) fightOf('in the country, ' + wild, () => createBattle(men(3, 0), wild === 'forest' ? ['wolf', 'boar', 'bear'].map(k => makeBeast(k, 30)) : men(3, 2), { wild, hunt: wild === 'forest', mercy: [0, 0], names: ['Your school', 'Whoever was there'] }), { secs: 30, force: { weather: wild === 'rock' ? 'wind' : 'clear', u: wild === 'camp' ? 0.85 : 0.4 } });
+    // (on each of the grounds of the province: the wood with beasts in it, the crag in a wind, the camp after dark by its fire, and the old stones in winter with snow lying)
+    for (const wild of Object.keys(WILD_GROUND)) fightOf('in the country, ' + wild, () => createBattle(men(3, 0), wild === 'forest' ? ['wolf', 'boar', 'bear'].map(k => makeBeast(k, 30)) : men(3, 2), { wild, hunt: wild === 'forest', mercy: [0, 0], names: ['Your school', 'Whoever was there'] }), { secs: 30, day: wild === 'ruin' ? SEASON * 3 + 3 : 0, force: { weather: wild === 'rock' ? 'wind' : wild === 'ruin' ? 'rain' : 'clear', u: wild === 'camp' ? 0.85 : 0.4 } });
   }
 
   // ---- the pictures of gear, of men and of beasts, and the small signs
@@ -233,6 +234,16 @@ function paintAll(which, only) {
       for (const k of Object.keys(BEASTS)) shot('face of a ' + k, () => drawPortrait(canvas(96, 112), makeBeast(k, 30), 1));
     }
     if (typeof ICONS !== 'undefined' && typeof drawIcon === 'function') shot('the small signs', () => { const c = canvas(64, 64).getContext('2d'); for (const k of Object.keys(ICONS)) drawIcon(c, k, 0, 0, 2); });
+    // those who are no fighters: the five lanistae and the three powers of the town, as they are and with the face a
+    // feud or a favour gives them; every name in every post of the household, in the four grades by turns; and each
+    // post with nobody in it
+    if (typeof FOLK !== 'undefined' && typeof drawPortrait === 'function') {
+      for (const k of Object.keys(FOLK)) { const d = houseDef(k); for (const mood of ['', d ? 'angry' : 'proud']) shot(`folk ${k}${mood ? ', ' + mood : ''}`, () => drawPortrait(canvas(96, 112), folkMan(FOLK[k], k, 0, mood), 1, d && d.col, d && d.colD)); }
+      for (const role of Object.keys(FOLK_POST)) {
+        STAFF_NAMES.forEach((name, i) => shot(`folk ${role}, ${name}`, () => drawPortrait(canvas(96, 112), folkMan(folkFace(name, role), name, 1 + i % 4), 1)));
+        shot(`folk ${role}, nobody`, () => drawPortrait(canvas(96, 112), folkMan(folkVacant(role)), 1));
+      }
+    }
   });
 
   // ---- the land of the province, in summer and under snow: what is painted of it and what the painting leaves (where
