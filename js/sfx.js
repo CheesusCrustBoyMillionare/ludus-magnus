@@ -93,7 +93,67 @@ const SFX = (() => {
       const sway = ctx.createOscillator(), swayD = ctx.createGain(), swayG = ctx.createGain();
       sway.frequency.value = 0.11; swayD.gain.value = 0.25; swayG.gain.value = 1; sway.connect(swayD); swayD.connect(swayG.gain); sway.start();
       dl.connect(dg); dg.connect(swayG); swayG.connect(musicBus);
+      if (!make) fetchRecorded();
     } catch (e) { ctx = null; }
+  }
+
+  // Recorded sound (the files in audio/). Where there is a recording of a thing it is played, and what is synthesized for
+  // that thing is held down under it; where there is none, or it has not come yet, or the page cannot fetch it, the
+  // synthesized sound is all there is. A piece of music goes by the name the band has for it, and a sound of the arena or
+  // of the house by its own (see run()).
+  const RECORDED = {
+    roar: 'audio/roar.mp3', arena: 'audio/arena.mp3', ludus: 'audio/ludus.mp3', wild: 'audio/wild.mp3',
+    hit: 'audio/hit.mp3', block: 'audio/block.mp3', miss: 'audio/miss.mp3', fatal: 'audio/fatal.mp3', down: 'audio/down.mp3',
+    killed: 'audio/killed.mp3', yield: 'audio/yield.mp3', net: 'audio/net.mp3', stun: 'audio/stun.mp3', clash: 'audio/clash.mp3',
+    horn: 'audio/horn.mp3', victory: 'audio/victory.mp3', defeat: 'audio/defeat.mp3',
+    march: 'audio/march.mp3', coin: 'audio/coin.mp3', door: 'audio/door.mp3', gate: 'audio/gate.mp3', gear: 'audio/gear.mp3', scroll: 'audio/scroll.mp3',
+  }, rec = {};
+  const ROAR_LEVEL = 6, REC_LEVEL = 0.5, UNDER = 0.35;
+  const SONG_LEVEL = { arena: 0.8, ludus: 0.4, wild: 0.65 };      // the three were recorded at different strengths, and the house is the quietest
+  let under = 1;                                         // how much of a synthesized voice is let through: less while a recording of its sound plays
+  // The recording of a sound, as hard as the sound is asked for and never quite at the same pitch twice. Says how far
+  // what is synthesized for it is to be held down.
+  function played(name, v, pan) {
+    const src = ctx.createBufferSource(), g = ctx.createGain(), now = ctx.currentTime;
+    src.buffer = rec[name]; src.playbackRate.value = rnd(0.95, 1.06);
+    g.gain.value = REC_LEVEL * Math.max(0.5, Math.min(1.4, 0.6 + 0.4 * v));
+    src.connect(g); out(g, pan, 0.2);
+    src.start(now); track(src, now + rec[name].duration / 0.95 + 0.05);
+    return UNDER;
+  }
+  let song = null;                                       // the recorded piece that is playing: { mode, src, g }
+  function fetchRecorded() {
+    if (typeof fetch !== 'function' || !ctx.decodeAudioData) return;
+    const at = ctx;
+    for (const k in RECORDED) if (!rec[k]) fetch(RECORDED[k]).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => at.decodeAudioData(b)).then(buf => { rec[k] = buf; }).catch(() => {});
+  }
+  // The crowd's recorded roar, for the great moments: as loud and as long as the moment is great, and not begun again
+  // while they are still at the last one.
+  function shout(v) {
+    const now = ctx.currentTime;
+    if (now - (last.shout || -9) < 2.5) return;
+    last.shout = now;
+    const src = ctx.createBufferSource(), g = ctx.createGain(), long = 3 + v * 4;
+    src.buffer = rec.roar; g.gain.value = 0;
+    g.gain.setTargetAtTime(ROAR_LEVEL * v, now, 0.08); g.gain.setTargetAtTime(0, now + long, 0.9);
+    src.connect(g); out(g, 0, 0.25);
+    src.start(now, 1.5); track(src, now + long + 4);
+  }
+  // The recorded piece for what the band is at, if there is one: begun, held back while the fight waits on the player,
+  // and let go when the piece changes. Says whether one plays, and then the band writes no notes.
+  function tune(now) {
+    const buf = M.mode ? rec[M.mode] : null;
+    if (song && (song.mode !== M.mode || !buf)) { song.g.gain.setTargetAtTime(0, now, 0.3); song.src.stop(now + 1.5); song = null; }
+    if (buf && !song) {
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buf; src.loop = true; g.gain.value = 0;
+      src.connect(g); g.connect(musicBus); src.start(now);
+      song = { mode: M.mode, src, g };
+    }
+    if (!song) return false;
+    song.g.gain.setTargetAtTime(SONG_LEVEL[song.mode] * (M.hold ? 0.55 : 1), now, 0.5);
+    drone.g.gain.setTargetAtTime(0, now, 0.4);
+    return true;
   }
 
   // Where a sound goes: placed left to right, with some of it sent into the arena's echo.
@@ -112,7 +172,7 @@ const SFX = (() => {
     const f = ctx.createBiquadFilter(); f.type = o.type || 'lowpass'; f.Q.value = o.q || 0.7;
     f.frequency.setValueAtTime(o.f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1 || o.f0), t + dur);
     const g = ctx.createGain(); g.gain.value = 0.0001;        // silent until its moment: a gain left at 1 lets the first sample through as a click
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol, t + (o.attack || 0.004));
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol * under, t + (o.attack || 0.004));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); out(g, o.pan, o.wet);
     src.start(t, Math.random()); track(src, t + dur + 0.03);
@@ -124,8 +184,9 @@ const SFX = (() => {
     osc.frequency.setValueAtTime(o.f0, t); osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1 || o.f0), t + dur);
     if (o.vib) { const l = ctx.createOscillator(), d = ctx.createGain(); l.frequency.value = 5.5; d.gain.value = o.f0 * o.vib; l.connect(d); d.connect(osc.frequency); l.start(t); l.stop(t + dur + 0.03); }
     const g = ctx.createGain(); g.gain.value = 0.0001;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol, t + (o.attack || 0.012));
-    if (o.hold) g.gain.setValueAtTime(o.vol, t + dur * o.hold);
+    g.gain.setValueAtTime(0.0001, t); const vol = o.vol * under;
+    g.gain.exponentialRampToValueAtTime(vol, t + (o.attack || 0.012));
+    if (o.hold) g.gain.setValueAtTime(vol, t + dur * o.hold);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let node = osc;
     if (o.lp) {
@@ -147,7 +208,7 @@ const SFX = (() => {
     tone({ type: 'square', f0: freq / 2, dur, vol: vol * 0.35, delay, attack: 0.05, hold: 0.7, lp: 700, wet });
   }
   const drum = (vol, delay, pan) => { tone({ f0: 120, f1: 42, dur: 0.32, vol, delay, attack: 0.003, pan, wet: 0.4 }); noise({ dur: 0.07, f0: 900, f1: 200, vol: vol * 0.5, delay, pan, wet: 0.3 }); };
-  const cheer = v => { boost = Math.max(boost, v); };
+  const cheer = v => { boost = Math.max(boost, rec.roar ? v * 0.5 : v); if (rec.roar && v >= 0.28) shout(v); };
 
   // ---- the arena. Each takes (strength, left-to-right position, kind) ----
   const arena = {
@@ -508,7 +569,7 @@ const SFX = (() => {
     if (!ctx || !musicOn || muted || document.hidden) return;
     const now = ctx.currentTime;
     if (M.want !== M.mode) setPiece(M.want, now);
-    if (!M.mode) return;
+    if (tune(now) || !M.mode) return;
     if (M.next < now) M.next = now + 0.05;                // the page was asleep: pick up from here, do not rush to catch up
     while (M.next < now + 0.5) { playStep(M.mode, M.step++, M.next); M.next += M.beat * (M.mode === 'arena' && M.climax && M.phase === 'fight' ? 0.9 : 1); }      // the last of a fight is taken quicker
   }
@@ -527,7 +588,8 @@ const SFX = (() => {
     const now = ctx.currentTime;
     if (now - (last[name] || -1) < 0.03) return;         // at four times speed, the same sound twice in a frame is only louder
     last[name] = now;
-    try { set[name](v || 1, pan || 0, kind); } catch (e) { console.warn('sound failed: ' + name, e); }
+    try { if (rec[name]) under = played(name, v || 1, pan || 0); set[name](v || 1, pan || 0, kind); } catch (e) { console.warn('sound failed: ' + name, e); }
+    under = 1;
   }
 
   return {

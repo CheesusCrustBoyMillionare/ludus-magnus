@@ -91,6 +91,7 @@ class MainForm : Form
         if (ext == ".json") return "application/json";
         if (ext == ".png") return "image/png";
         if (ext == ".woff2") return "font/woff2";
+        if (ext == ".mp3") return "audio/mpeg";
         return "application/octet-stream";
     }
 
