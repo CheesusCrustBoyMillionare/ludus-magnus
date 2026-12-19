@@ -39,6 +39,11 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
 - What a click does to the game is a rule in `sim.js`, which does the thing whole or not at all and says which (`buyMan`, `sellMan`,
   `freeMan`, `buildUp`, `hireStaff`, `dismissStaff`, `sendGift`); its handler in `ACTIONS` asks the rule and keeps the sound and the
   screen. So a test or a tool can do what the player does. The campaign is written down with `keepGame()`, never in the middle of a fight.
+- Whatever is given a new look by being raised, improved or unlocked shows it in one way: its handler in `ACTIONS` asks the rule
+  through `upgradeShow(find, change)` (`main.js`), which lays a square with a white line over the thing's picture and for two
+  seconds shows the picture as it was and as it is by turns. `find` says where the picture is (its canvas, and its box in a larger
+  picture: `yardLook` for a building of the school, `pieceLook` for the piece the smith has in hand); a new kind of thing is given
+  such a finder and nothing else.
 - An event is put into the table with `addEvents(lot, flags)` (`sim.js`), which refuses a name given twice.
 - Screens are rebuilt as HTML strings by `render()`; pictures are canvases painted every frame by their own loops.
 - A small picture of the interface (a face, a man as he stands on the sand, a piece of kit) is fitted to the place it has

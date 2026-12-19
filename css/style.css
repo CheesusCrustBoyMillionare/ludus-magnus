@@ -2672,3 +2672,7 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .outcomes u.trt { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
 .offer .otext { margin: 1px 0; font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 [data-pane="offer"] .oddsbox { min-width: 0; flex: 1; } [data-pane="offer"] .oddsbox > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* What has just been raised, improved or unlocked (upgradeShow): a square with a white line laid over its picture, and in it the picture as it was, shown and hidden by turns. */
+.upshow { position: fixed; z-index: 60; box-sizing: border-box; pointer-events: none; outline: 2px solid #fff; box-shadow: 0 0 0 3px rgba(0,0,0,.5); background: transparent; }
+.upshow canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
