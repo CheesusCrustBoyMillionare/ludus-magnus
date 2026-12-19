@@ -265,6 +265,9 @@ test('interface wiring: every button, field and tooltip has a handler', () => {
   for (const k of tipKeys) assert(new RegExp('\\n  ' + k + ':').test(tips), 'no tooltip text for "' + k + '"');
   for (const k of ['str', 'agi', 'skl', 'rating', 'style', 'charge', 'abilities'].concat(['weapon', 'head', 'chest', 'legs', 'arms', 'shoulders'])) assert(new RegExp('\\n  ' + k + ':').test(tips), 'no tooltip text for "' + k + '"');
   for (const s of ['data.js', 'sim.js', 'combat.js', 'show.js', 'sfx.js', 'yard.js', 'art.js', 'main.js']) assert(html.includes('js/' + s), 'index.html does not load ' + s);
+  // every recording the sound asks for is there, and the exe carries them and says what they are
+  for (const f of used(/'(audio\/[\w.-]+)'/g, read('js/sfx.js'))) assert(fs.existsSync(path.join(root, f)), 'there is no recording at ' + f);
+  assert(read('desktop/build.ps1').includes("'fonts', 'audio'") && read('desktop/Program.cs').includes('"audio/mpeg"'), 'the exe does not carry the recordings');
   // the menu: Esc opens it, in a fight too (which has no button for it: the sand has the room), and the exe closes when the page asks to
   assert(main.includes('  menu() {') && main.includes("e.key !== 'Escape'") && !html.includes('data-act="menu"') && read('desktop/Program.cs').includes('WindowCloseRequested'), 'the menu is wired to Esc and to the window');
   for (const act of ['menupage', 'menuset', 'menusave', 'menusaves', 'menuhelp', 'menuexit', 'fullscreen']) assert(main.includes('  ' + act + '('), 'the menu has no ' + act);
@@ -7423,7 +7426,7 @@ test('the interface: nothing is kept in the middle of a fight, whatever is press
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {
   const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
   assert(boot.includes('titleShow(') && boot.includes('unbegunHouse()') && !boot.includes('showReports(') && !boot.includes('intro('), 'the game does not open on the main menu');
-  for (const act of ['titlego', 'titlenew', 'titleset', 'titleexit', 'menutitle', 'titlewalk']) assert(main.includes('\n  ' + act + '('), 'the main menu has no ' + act);
+  for (const act of ['titlego', 'titlenew', 'titleset', 'titleexit', 'titlereport', 'menutitle', 'titlewalk']) assert(main.includes('\n  ' + act + '('), 'the main menu has no ' + act);
   assert(main.includes("item('menutitle', 'Main menu'") && main.includes('data-act="titlego"'), 'the menu does not lead to the main menu, or the main menu does not lead on');
   // the picture behind it can be walked: a click sends the lanista to the spot, and he is in his yard there wherever the game has him
   { const y = read('js/yard.js'); assert(main.includes('data-act="titlewalk"') && main.includes("yardGuest.goal = sceneSpot('ludus', p.x, p.y);") && y.includes("if (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus')) {") && y.includes("came = menu ? 'menu' : vil.insideT"), 'the lanista cannot be walked about the picture behind the main menu'); }
