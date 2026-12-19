@@ -85,8 +85,8 @@ const CODEX_STATES = [
   ['net', 'Netted', 'Cannot dodge or block.', x => !!x.net, ''],
   ['stun', 'Stunned', 'Cannot act.', x => !!x.stun, 'An overhead blow from the man you fight as may daze his man.'],
   ['reel', 'Reeling', '', x => leavesIn(x).reel, ''],
-  ['weak', 'Weakened', 'Hits softer for a time.', x => !!x.weak, ''],
-  ['open', 'Exposed', 'Every blow on him lands harder.', x => !!x.expose, ''],
+  ['weak', 'Weakened', 'Hits softer for a time.', x => !!x.weak, 'A cut to the body from the man you fight as may do it too.'],
+  ['open', 'Exposed', 'Every blow on him lands harder.', x => !!x.expose, 'A backhand from the man you fight as may do it too.'],
   ['buff', 'Roused', 'Guarding, hasty or in a fury: an ability of his own has made him better for a few seconds.', x => !!x.buff, ''],
 ];
 

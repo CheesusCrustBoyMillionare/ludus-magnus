@@ -18,8 +18,8 @@
 //   counter  clean, but he strikes only at a man who is thrown off, off his balance or stunned: he waits for the blow,
 //            turns it, and hits in the opening
 //   hook     clean, with every blow of his drawn round: begun downwards and brought in from the side
-//   thrust, over, rise, low     clean, with every blow of his sent that one way (AIMS, in combat.js)
-//   slant    clean, with every blow of his sent between two ways: down and towards his man, half a thrust and half an overhead blow
+//   thrust, slash, over, back, low, body, rise, up     clean, with every blow of his sent that one way (AIMS, in combat.js)
+//   slant    clean, with every blow of his sent between two ways: down and towards his man, which is a slash
 //   poker    keeps to the very end of his reach, strikes from there, and backs away between blows
 //   runner   strikes until he is ahead, then keeps away for the rest of it
 //
@@ -28,7 +28,7 @@
 // last two a way to win. A player who answers nothing (sloppy, tapper) is well under none, whichever way he strikes:
 // a man fighting for himself has no blow of his turned on a dome, and this one has.
 const vm = require('vm');
-const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,quick,slow,counter,hook,thrust,over,rise,low,slant,poker,runner').split(',');
+const N = +process.argv[2] || 40, BUDGET = +process.argv[3] || 40, WHO = (process.argv[4] || 'none,sloppy,tapper,clean,quick,slow,counter,hook,thrust,slash,over,back,low,body,rise,up,slant,poker,runner').split(',');
 const ctx = { console, Math, N, BUDGET, WHO, localStorage: { getItem: () => null, setItem() {} } };
 vm.createContext(ctx);
 let src = require('./rules').rulesSource();
@@ -45,22 +45,13 @@ vm.runInContext(src + '\n(' + (function () {
   const HOOK = [[0, 0], [0, 0.01], [0, 0.02], [0.004, 0.03], [0.012, 0.036], [0.025, 0.037], [0.04, 0.037], [0.055, 0.037]];
   // One scripted player.
   function player(kind) {
-    const P = { kind, ahead: false, ansT: -1, mom: null };
+    const P = { kind, ahead: false, mom: null };
     const careful = ['clean', 'quick', 'slow', 'counter', 'hook', 'slant'].includes(kind) || !!AIMS[kind], sends = !!AIMS[kind] || kind === 'hook' || kind === 'slant', taps = kind === 'tapper' || careful;
     P.tick = B => {
       const f = B.me, I = B.inp;
       if (!f) return;
-      // an ability coming at him: a careful player answers it as a man would for himself, after a moment to see it
-      if (B.answer && B.answer.t === f) {
-        if (!careful) return;
-        if (P.ansT < 0) P.ansT = 0.4;
-        P.ansT -= DT;
-        if (P.ansT <= 0 && !B.answer.said) { const a = aiAnswer(B, B.answer.f, f, B.answer.ab); P.ansT = -1; if (a !== 'take') handDown(B, a === 'first' ? 'strike' : a === 'brace' ? 'guard' : 'step'); else B.answer.left = 0; handUp(B); }
-        return;
-      }
-      P.ansT = -1;
       const t = f.target, dist = t ? Math.hypot(t.x - f.x, t.y - f.y) : 1e9, ux = t ? (t.x - f.x) / dist : 0, uy = t ? (t.y - f.y) / dist : 0;
-      // a blow held over him: a careful player answers it, when he has seen which way it comes
+      // a blow or an ability held over him: a careful player answers it, when he has seen which way it comes
       if (B.moment) {
         const M = B.moment;
         if (P.mom !== M) { P.mom = M; if (M.mine) TALLY.asked++; else { TALLY.mine++; if (domeMeets(M.said, M.blows[0].from)) TALLY.met++; }
@@ -91,7 +82,7 @@ vm.runInContext(src + '\n(' + (function () {
       }
       handMove(B, mx, my);
       if (sends) B.inp.aimDone = false;      // (he sends every blow, and never lets the button up for it)
-      if (AIMS[kind]) handAim(B, kind === 'rise' ? 90 : kind === 'over' ? 270 : (kind === 'thrust') === (f.facing > 0) ? 0 : 180);
+      if (AIMS[kind]) handAim(B, f.facing > 0 ? (360 - AIM_TURN[kind]) % 360 : (AIM_TURN[kind] + 180) % 360);      // (the way the mouse is drawn for that blow, with his man on that side of him: aimOf)
       if (kind === 'slant') handAim(B, f.facing > 0 ? 315 : 225);
       if (kind === 'hook') handAim(B, f.facing > 0 ? 0 : 180, false, HOOK.map(p => [p[0] * f.facing, p[1]]));
       if (taps) { if (strike && sends) B.inp.hitT = KEY_HOLD; else if (strike) { handDown(B, 'strike'); handUp(B, 'strike'); } }
