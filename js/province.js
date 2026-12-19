@@ -5367,7 +5367,7 @@ function provClick(cv, e) {
   const F = G.field, on = provOn(x, y), site = on && !on.out && !on.home && !on.landmark ? on : null;
   let tx = x, ty = y, dest = null, land = null;
   if (on && on.home) { tx = WILD.TOWN.x + 12; ty = WILD.TOWN.y; dest = 'Home'; }
-  else if (site) { tx = site.x; ty = site.y; dest = site.name; land = typeof landSiteScene === 'function' ? landSiteScene(site) : null; }
+  else if (site) { tx = site.x; ty = site.y; dest = site.name; land = typeof landSiteScene === 'function' && !placeIs(site) ? landSiteScene(site) : null; }      // (a lair, a camp or a bounty's ground beside a landmark is gone into itself, and not the landmark: as provStep has it)
   else if (on && on.landmark && !on.dw) {
     const sp = landmarkSpots()[on.name];
     if (sp && Math.hypot(sp.x - on.x, sp.y - on.y - 20) < 110) { tx = sp.x; ty = sp.y; dest = on.name; land = typeof LAND_SCENES !== 'undefined' && LAND_SCENES[on.name] ? on.name : null; }

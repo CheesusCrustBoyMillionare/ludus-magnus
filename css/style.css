@@ -1475,9 +1475,10 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
    long section does not make its column the height of the page; a table of keys runs on a row at a time, and its keys
    wrap in a narrow column of their own, so that a long key does not squeeze what it does into a ribbon of single words. */
 #modalBox .help .hsec h3 { break-after: avoid; }
-/* What a man is told before his first fight with the player's hands in it (toldModal): a page at a time, two columns to it. */
-#modalBox .told ul { column-count: 2; column-gap: 26px; margin: 8px 0; }
-#modalBox .told li { break-inside: avoid; margin: 0 0 6px; }
+/* What a man is told before his first fight with the player's hands in it (toldModal): the controls, a key and what it does to a line. */
+#modalBox .told dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; margin: 10px 0; }
+#modalBox .told dt { font-weight: bold; white-space: nowrap; }
+#modalBox .told dd { margin: 0; }
 #modalBox .help table.keys tr { break-inside: avoid; }
 #modalBox .help table.keys td { padding: 1px 6px 1px 0; line-height: 1.3; }
 #modalBox .help table.keys td:first-child { white-space: normal; width: 34%; }
