@@ -104,7 +104,9 @@ const SFX = (() => {
   const RECORDED = {
     roar: 'audio/roar.mp3', arena: 'audio/arena.mp3', ludus: 'audio/ludus.mp3', wild: 'audio/wild.mp3',
     hit: 'audio/hit.mp3', block: 'audio/block.mp3', miss: 'audio/miss.mp3', fatal: 'audio/fatal.mp3', down: 'audio/down.mp3',
-    killed: 'audio/killed.mp3', yield: 'audio/yield.mp3', march: 'audio/march.mp3',
+    killed: 'audio/killed.mp3', yield: 'audio/yield.mp3', net: 'audio/net.mp3', stun: 'audio/stun.mp3', clash: 'audio/clash.mp3',
+    horn: 'audio/horn.mp3', victory: 'audio/victory.mp3', defeat: 'audio/defeat.mp3',
+    march: 'audio/march.mp3', coin: 'audio/coin.mp3', door: 'audio/door.mp3', gate: 'audio/gate.mp3', gear: 'audio/gear.mp3', scroll: 'audio/scroll.mp3',
   }, rec = {};
   const ROAR_LEVEL = 6, REC_LEVEL = 0.5, UNDER = 0.35;
   const SONG_LEVEL = { arena: 0.8, ludus: 0.4, wild: 0.65 };      // the three were recorded at different strengths, and the house is the quietest
