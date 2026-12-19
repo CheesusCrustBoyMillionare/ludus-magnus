@@ -1643,6 +1643,13 @@ test('the faces of those who are no fighters: every other school, every power of
   }
   for (const a of Object.keys(eight)) for (const b of Object.keys(eight)) if (a < b) least = Math.min(least, other(eight[a], eight[b]).length);
   assert(least >= 300, 'two of the eight designed faces are all but one picture: they differ in ' + least + ' dots');
+  // those of the main story, by the same hand, in the colours of the house they serve, each somebody other than the eight
+  assert(Object.keys(FOLK_SAGA).sort().join() === Object.keys(SAGA_PEOPLE).sort().join(), 'the faces of the main story are not those who speak in it, each once: ' + Object.keys(FOLK_SAGA));
+  for (const k of Object.keys(FOLK_SAGA)) {
+    const P0 = SAGA_PEOPLE[k], d = houseDef(P0.house), P = paint(folkMan(FOLK_SAGA[k], P0.name), P0.name, d.col, d.colD);
+    assert(seated() && !P.includes('') && eyed(P), P0.name + ' does not sit before a fighter\'s wall with his eyes on a fighter\'s row (' + said.length + ' blocks)');
+    for (const b of Object.keys(eight)) assert(other(P, eight[b]).length >= 300, P0.name + ' is all but the face of ' + b);
+  }
   // the household: sixteen names in seven posts
   const pic = {}; let greys = 0;
   for (const role of posts) {
@@ -1768,6 +1775,10 @@ test('the interface: those who are no fighters are seen by their faces: the card
   G.roster.forEach(g => { g.wins = Math.max(g.wins, 2); g.injury = 0; g.away = null; });
   G.houses.forEach(H => { H.grudge = 0; }); houseOf('ferox').grudge = 50; G.denarii = 5000;
   let house = 0; const powers = new Set();
+  // in the main story the steward of House Aquila speaks first, in its colours, and the Guild master as the power he is
+  { const html = eventPeople({}, 'sagaScroll'), first = evFaces[0];
+    assert(first && first.speaks && first.speaks[0].name === 'Phileros' && first.speaks[1] === houseDef('aquila').col && first.note === SAGA_PEOPLE.phileros.note && html.indexOf('<b>Phileros</b>') > 0, 'the steward is not the first of the people of his chapter, in the colours of his house');
+    eventPeople({}, 'sagaPyre'); assert(evFaces[0] && same(evFaces[0].speaks, folkSaid('patron:guild')), 'the Guild master does not speak as his power in the main story'); }
   for (const id of Object.keys(EVENT_SPEAKS)) {
     const ev = EVENTS[id];
     assert(ev && ev.can(), id + ', in which somebody is to speak, is no event, or cannot happen at a school with money, men who have won and a feud');
@@ -3897,7 +3908,7 @@ test('fighter stories: bonds, grief, vows and promises', () => game()(function (
   const fame = G.fame, n = G.roster.length;
   EVENTS.promiseDue.opts[0].run(G.pendingEvent.c);
   assert(G.roster.length === n - 1 && G.fame > fame && !G.roster.includes(c), 'keeping your word frees him and earns fame');
-  assert(Object.keys(EVENTS).every(id => !EVENTS[id].auto || id === 'promiseDue' || id === 'quest' || id === 'errandOffer' || id === 'errandThanks' || id === 'magistrateHoney' || EVENTS[id].field || EVENTS[id].wild || id === 'eagleHome' || Object.values(QUESTS).some(Q => Q.finale === id)) && !badNumber(G), 'only promises and matters from the road are raised outside the weekly roll');
+  assert(Object.keys(EVENTS).every(id => !EVENTS[id].auto || id === 'promiseDue' || id === 'quest' || id === 'errandOffer' || id === 'errandThanks' || id === 'magistrateHoney' || EVENTS[id].field || EVENTS[id].wild || EVENTS[id].saga || id === 'eagleHome' || Object.values(QUESTS).some(Q => Q.finale === id)) && !badNumber(G), 'only promises, the chapters of the main story and matters from the road are raised outside the weekly roll');
 }));
 
 test('contracts: terms, a name for good work, and asking around', () => game()(function () {
@@ -6979,6 +6990,55 @@ test('quests: a quest from an older save, with no leader named, still gives ever
   for (const k of Object.keys(ERRANDS)) { const T = ERRANDS[k]; if (!T.foes) continue;
     for (const tier of [1, 3, 5]) { const foes = T.foes({ id: 1, tpl: k, tier, mark: 'The gallows', mark2: 'The mill', pay: 0, fame: 0, giver: { name: 'X', kind: 'shepherd' } });
       assert(foes.length && foes.every(f => typeof f.name === 'string' && f.name.length), k + ': a foe with no name at danger ' + tier); } }
+}));
+
+// The main story (saga.js). Act I: the note, the strongbox and the pyre, told one at a time in the weeks after the first
+// games, each answer kept with the family; and a save from before the story begins it at its first chapter.
+test('the main story, Act I: three chapters, each in its week and none before the first games; every answer is kept and written in the record house; an heir keeps the story; and an old save begins it', () => game()(function () {
+  // a week passes; anything the story is not waiting on is put aside unanswered
+  const week = () => { endDay(); if (G.pendingEvent && !EVENTS[G.pendingEvent.id].saga) { G.pendingEvent = null; G.eventQueue = []; } return G.pendingEvent ? G.pendingEvent.id : null; };
+  const until = (id, n) => { for (let i = 0; i < n; i++) { const got = week(); if (got) { assert(got === id, 'the story came to ' + got + ' where ' + id + ' was looked for'); return i; } } assert(false, id + ' was not told in ' + n + ' weeks'); };
+  const play = (answers, guild) => {
+    newGame(); G.denarii = 50000;
+    for (let i = 0; i < GAMES_EVERY + 2; i++) assert(!week(), 'a chapter was told before the school had fought its first games');
+    G.tally.wins = 1;
+    until('sagaScroll', 2);
+    assert(/6,000/.test(EVENTS.sagaScroll.text(G.pendingEvent.c)) && /summoned to Rome/.test(EVENTS.sagaScroll.text(G.pendingEvent.c)), 'the note does not say what it is for, or when it falls due');
+    const aq = houseOf('aquila').grudge, out1 = answerEvent(answers[0]), S = G.dynasty.saga;
+    assert(S.ch === 1 && S.note.sum === SAGA_NOTE && S.note.state === 'owed' && S.told.length === 1 && out1.length > 20, 'the first chapter was not kept');
+    assert(houseOf('aquila').grudge === Math.min(100, aq + (answers[0] === 2 ? 10 : 0)), 'showing the steward the gate is a feud with his house, and nothing else is');
+    const at = G.day, waited = until('sagaStrongbox', 6);
+    assert(G.day >= at + 3 && waited >= 2, 'the strongbox was found too soon after the note: week ' + G.day + ', the note on week ' + at);
+    const best = sagaBest(), d0 = G.denarii, out2 = answerEvent(answers[1]);
+    assert(S.ch === 2 && S.told.length === 2 && out2.length > 20, 'the second chapter was not kept');
+    assert(S.sword === ['yard', 'man', 'sold'][answers[1]] && (answers[1] !== 1 || S.swordMan === best.id) && G.denarii === d0 + (answers[1] === 2 ? 40 : 0), 'the wooden sword is not where it was put');
+    // the Guild master waits for his favour, or for half a year
+    G.patrons.guild = guild;
+    const at2 = G.day, n = until('sagaPyre', 40), d1 = G.denarii, g0 = G.patrons.guild;
+    assert(G.day >= at2 + (guild >= 20 ? 4 : 26), 'the Guild master spoke before his time: week ' + G.day);
+    assert(/BRENNUS/.test(EVENTS.sagaPyre.text({})) === (S.sword === 'sold'), 'the Guild master does not bring back the sword that was sold, or brings back one that was not');
+    const out3 = answerEvent(answers[2]);
+    assert(S.ch === 3 && S.told.length === 3 && out3.length > 20 && S.said.sagaPyre, 'the third chapter was not kept');
+    assert(S.sword === ['yard', 'man', 'yard'][answers[1]], 'the sword the Guild master bought back is not in the yard');
+    assert(G.patrons.guild === clamp(g0 + [-5, 5, 0][answers[2]], 0, 100) && G.denarii === d1 - (answers[2] === 2 ? 60 : 0), 'the third answer did not cost or bring what it says');
+    assert(S.clues.includes(['feast', '', 'charun'][answers[2]]) || answers[2] === 1, 'a clue was not kept');
+    for (let i = 0; i < 30; i++) assert(!week(), 'a chapter of the acts not yet written was told');
+    const J = sagaJournal();
+    assert(J.lines.length === 3 && J.lines.every((x, i) => x.t === S.told[i].t && x.d > 0) && J.next && !badNumber(G), 'the record house does not show the story as it was told');
+    return S;
+  };
+  play([0, 0, 0], 30); play([1, 1, 1], 0); const S = play([2, 2, 2], 25);
+  // nothing is told while the school is out in the country, while something else waits, or once the Emperor's Games are won
+  newGame(); G.tally.wins = 1; G.pendingEvent = { id: 'feast', c: {} }; assert(!sagaTick() && G.pendingEvent.id === 'feast', 'a chapter pushed in front of a matter already waiting');
+  G.pendingEvent = null; G.won = true; assert(!sagaTick(), 'a chapter told after the Games were won'); G.won = false;
+  assert(sagaTick() && G.pendingEvent.id === 'sagaScroll', 'the first chapter is not told once the school has fought');
+  // an heir keeps what the family learned
+  newGame(); G.dynasty.saga = JSON.parse(JSON.stringify(S)); beginRuin('debt'); startHeir();
+  assert(G.dynasty.gen === 2 && G.dynasty.saga.ch === 3 && G.dynasty.saga.told.length === 3 && G.dynasty.saga.sword === 'yard', 'the heir does not know the story as the family left it');
+  // a save from before the story
+  newGame(); delete G.dynasty.saga; G.tally.wins = 3; save(); G = null;
+  assert(load() && G.dynasty.saga && G.dynasty.saga.ch === 0 && G.dynasty.saga.note.state === 'owed' && !G.dynasty.saga.told.length, 'an old save does not begin the story at its first chapter');
+  assert(sagaTick() && G.pendingEvent.id === 'sagaScroll', 'an old save is not told its first chapter');
 }));
 
 test('saves: slots, backup, import, and upgrading old saves', () => game()(function () {

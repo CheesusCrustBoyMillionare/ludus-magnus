@@ -559,6 +559,7 @@ function migrate() {
   if (!G.bonds) G.bonds = [];
   if (!G.armoury) G.armoury = [];
   if (!G.dynasty) G.dynasty = newDynasty();
+  if (!G.dynasty.saga && typeof newSaga === 'function') G.dynasty.saga = newSaga();      // a save from before the main story: it begins at its first chapter
   if (!G.tally) G.tally = { wins: G.roster.reduce((n, g) => n + g.wins, 0), losses: 0 };
   if (G.over === 'debt' || G.over === 'empty') { const why = G.over; G.over = false; if (!G.ruin) beginRuin(why); }       // an old save that ended in debt, or with its cells empty, now passes to an heir
   // saves from before the blacksmith: turn each fighter's old weapon and armour level into real pieces
@@ -667,7 +668,7 @@ function upkeep() { return foodCost() + wages() - thrift(); }
 
 // ---------- the dynasty: ruin, heirs and what the family keeps ----------
 
-function newDynasty() { return { gen: 1, points: 0, tree: {}, boons: [], history: [] }; }
+function newDynasty() { return { gen: 1, points: 0, tree: {}, boons: [], history: [], saga: typeof newSaga === 'function' ? newSaga() : null }; }      // (saga: the main story, saga.js)
 const boon = b => !!(G && G.dynasty && G.dynasty.boons.includes(b));
 const legacyLevel = k => (G && G.dynasty && G.dynasty.tree[k]) || 0;
 function graceDays() { return GRACE_DAYS + 2 * legacyLevel('credit'); }
@@ -2430,6 +2431,7 @@ function endDay() {
 
   if (houseEmpty()) beginRuin('empty');
   if (!G.over && !G.ruin) jobsTick();
+  if (typeof sagaTick === 'function') sagaTick();      // the next chapter of the main story, if its week has come (saga.js)
   if (!G.over && !G.ruin && !isGamesDay() && !G.field && chance(0.13)) rollEvent();      // something happens at the school about one week in eight
   if (!G.over && !G.ruin) checkDeeds();
   doctoreRound();

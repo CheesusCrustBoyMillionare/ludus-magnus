@@ -2728,6 +2728,16 @@ function provincePanel() {
     ${lead ? `<div class="quietnote"><b>The eagle of the Seventeenth.</b> ${lead}</div>` : ''}`;
 }
 
+// The main story as the house has written it down: a line for each chapter told, the uncle's note, and what is waited for.
+function sagaPanel() {
+  const J = typeof sagaJournal === 'function' && sagaJournal();
+  if (!J) return '';
+  const owed = J.note.state === 'owed';
+  return `<div class="subhead"><span>What the uncle owed</span><small>${owed ? `owed to Senator Aquila: <b class="num">${J.note.sum.toLocaleString('en')}</b> denarii, when Rome sends for the school` : J.note.state === 'paid' ? 'the note is paid' : 'the note is void'}</small></div>
+    ${J.lines.map(x => `<div class="quietnote"><b>Week ${x.d}.</b> ${x.t}</div>`).join('')}
+    <div class="quietnote dim">${J.next}</div>`;
+}
+
 const LOG_FILTERS = [['all', 'Everything'], ['gold', 'Great weeks'], ['good', 'Good news'], ['bad', 'Bad news']];
 const LOG_ABOUT = [['all', 'Any matter'], ['sand', 'The sand'], ['road', 'The road'], ['house', 'The house'], ['men', 'The men']];
 function viewChronicle() {
@@ -2797,7 +2807,7 @@ function viewChronicle() {
   } else if (ct === 'dynasty') {
     right = dyn;
   } else {
-    right = `${standing}${years}${provincePanel()}
+    right = `${standing}${years}${sagaPanel()}${provincePanel()}
       <div class="row annacts"><button class="mini" data-act="tuton"${tip('steward')}>Summon the steward (tutorial)</button><button class="mini" data-act="askreset">Abandon this ludus and start anew</button></div>`;
   }
   // Each column's heading shares a line with its tabs, and the pager stands with the second row of them: the room under
@@ -2843,7 +2853,7 @@ function paintPortraits(root) {
   R.querySelectorAll('[data-folk]').forEach(cv => { const who = folkSaid(cv.dataset.folk); if (who) drawPortrait(cv, who[0], 1, who[1], who[2]); });
 }
 // Whose face a canvas asks for, of those who are no fighters ("house:" and the name of a house, "patron:" and which,
-// "post:" and the post, "hire:" and the number of one who asks for a post), as the campaign has him this week → the
+// "post:" and the post, "hire:" and the number of one who asks for a post, "saga:" and one of the main story), as the campaign has him this week → the
 // stand-in for him that the portrait painter takes, and the two colours of his house. The lanista of a house in an
 // open feud with yours scowls; a patron who trusts you is pleased; and a post that nobody holds is its wall, with the
 // tool of the post on it.
@@ -2853,6 +2863,7 @@ function folkSaid(said) {
   if (kind === 'patron') return PATRONS[key] && FOLK[key] ? [folkMan(FOLK[key], PATRONS[key].name, 0, G.patrons[key] >= 60 ? 'proud' : '')] : null;
   if (kind === 'post') { const st = G.staff[key]; return FOLK_POST[key] ? [st ? folkMan(folkFace(st.name, key), st.name, st.skill) : folkMan(folkVacant(key))] : null; }
   if (kind === 'hire') { const h = G.hires.find(x => x.id === +key); return h ? [folkMan(folkFace(h.name, h.role), h.name, h.skill)] : null; }
+  if (kind === 'saga') { const P = typeof SAGA_PEOPLE !== 'undefined' && SAGA_PEOPLE[key], d = P && houseDef(P.house); return P && FOLK_SAGA[key] ? [folkMan(FOLK_SAGA[key], P.name), d && d.col, d && d.colD] : null; }
   return null;
 }
 
@@ -2863,8 +2874,8 @@ function folkSaid(said) {
 const EVENT_SCENE = {
   market: ['volunteer', 'merchant', 'fugitive', 'cargo', 'coins', 'hound', 'thief'],
   smith: ['smithCart', 'dig'],
-  facilities: ['healer', 'masseur', 'fever', 'meat', 'rats', 'tax'],
-  patrons: ['feast', 'dinner', 'vigil', 'omen', 'rites', 'sponsor', 'fix', 'foundersDay', 'noble', 'widow'],
+  facilities: ['healer', 'masseur', 'fever', 'meat', 'rats', 'tax', 'sagaStrongbox'],
+  patrons: ['feast', 'dinner', 'vigil', 'omen', 'rites', 'sponsor', 'fix', 'foundersDay', 'noble', 'widow', 'sagaPyre'],
   arena: ['gift', 'graffiti', 'poet', 'sculptor', 'admirers', 'tout'],
   rivals: ['poach', 'poison', 'truce', 'sparring', 'boast', 'spy', 'slander', 'editorsEar', 'defector'],
 };
@@ -2882,8 +2893,9 @@ const EVENT_SPEAKS = { poach: 'house', truce: 'house', slander: 'house', sparrin
 // the men named in it, or the stranger at the gate.
 function eventPeople(c, id) {
   evFaces = [];
-  const said = EVENT_SPEAKS[id] === 'house' ? (c && c.h && houseDef(c.h) ? 'house:' + c.h : '') : EVENT_SPEAKS[id] || '', who = said && folkSaid(said);
-  if (who) { const k = said.split(':')[1], f = G.patrons[k]; evFaces.push({ speaks: who, note: f === undefined ? `${houseDef(k).name} &middot; ${feudWord(houseOf(k).grudge).toLowerCase()}` : `${STANDING.find(([m]) => f >= m)[1]} &middot; favour ${Math.round(f)}` }); }
+  const sp = EVENT_SPEAKS[id] || (EVENTS[id] && EVENTS[id].speaks) || '';      // (an event of the main story says who speaks in it as it is written: saga.js)
+  const said = sp === 'house' ? (c && c.h && houseDef(c.h) ? 'house:' + c.h : '') : sp, who = said && folkSaid(said);
+  if (who) { const [kind, k] = said.split(':'), f = G.patrons[k]; evFaces.push({ speaks: who, note: kind === 'saga' ? SAGA_PEOPLE[k].note : f === undefined ? `${houseDef(k).name} &middot; ${feudWord(houseOf(k).grudge).toLowerCase()}` : `${STANDING.find(([m]) => f >= m)[1]} &middot; favour ${Math.round(f)}` }); }
   for (const k of ['g', 'a', 'b']) { const v = c && c[k], g = typeof v === 'number' ? byId(v) : v && v.stats && v.name ? v : null; if (g && !evFaces.includes(g)) evFaces.push(g); }
   if (c && c.h && c.r) { const H = houseOf(c.h), g = H && H.roster.find(x => x.id === c.r); if (g) evFaces.push(g); }
   if (!evFaces.length) return '';
