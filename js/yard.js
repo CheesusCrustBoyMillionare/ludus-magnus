@@ -1962,11 +1962,12 @@ function drawYard(cv, T) {
     } });
   }
   // building work: whatever was improved this week stands in scaffolding, with men on it; when the day is ended it comes down in dust
+  // (the scaffolding goes up once the new work has been shown: upgradeShow in main.js, which goes between the building as it was and as it is)
   { worksTick();
     const boxes = yardHits.filter(h => h.fac), of = h => h.fac === 'stables' ? ['stables', 'eagle'] : [h.fac];
     for (const h of boxes) {
       const x = Math.round(h.x0), y = Math.round(h.y0), w = Math.round(h.x1 - h.x0), hh = GY - y;
-      if (worksOn(of(h))) things.push({ y: GY + 0.6, draw: () => sceneScaffold(ctx, T, x, y, w, hh, { big: 2, person: (px, py, d, o) => person(px, py, d, o) }) });
+      if (worksOn(of(h)) && !(typeof ui !== 'undefined' && ui.upshow)) things.push({ y: GY + 0.6, draw: () => sceneScaffold(ctx, T, x, y, w, hh, { big: 2, person: (px, py, d, o) => person(px, py, d, o) }) });
       const dp = dustOn(of(h)); if (dp >= 0) things.push({ y: GY + 0.7, draw: () => sceneDust(ctx, dp, x, y, w, hh) });
     }
     if (worksOn(['ground'])) stands(276, 321, GY + 20);

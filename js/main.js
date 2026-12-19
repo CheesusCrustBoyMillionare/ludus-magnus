@@ -2968,6 +2968,53 @@ function checkEnd() {
   }
 }
 
+// ---------- what has just been raised, improved or unlocked ----------
+// Whatever is given a new look by being raised, improved or unlocked says so in one way, wherever its picture is: a square
+// with a white line is drawn round the picture and for two seconds the picture goes back and forth between what it was
+// and what it is. find() says where the picture is: its canvas, and (for a thing that is part of a larger picture) its
+// box in that canvas as parts of the whole, [x0, y0, x1, y1]. It is asked before the change, when the picture as it was
+// is kept, and again at every frame after it, since the page is written anew by the change. change() is the rule that
+// does the thing and says whether it was done (sim.js). The square is laid over the page and is no part of any picture,
+// so nothing that paints one need know of it; where less movement is asked for, the square is shown and nothing blinks.
+const UPSHOW = { beat: 320, beats: 6, wait: 600 };
+function upgradeShow(find, change) {
+  let was = null;
+  try { const a = find(); if (a && a.cv && a.cv.width && a.cv.offsetWidth) { was = document.createElement('canvas'); was.width = a.cv.width; was.height = a.cv.height; was.getContext('2d').drawImage(a.cv, 0, 0); } } catch (e) { was = null; }
+  const done = change();
+  if (!done || !was) return done;
+  upgradeEnd();
+  ui.upshow = { find, was, asked: performance.now(), t0: 0, el: null, old: null, still: typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches };
+  requestAnimationFrame(upgradeStep);
+  return done;
+}
+function upgradeEnd() { const u = ui.upshow; if (u && u.el) u.el.remove(); ui.upshow = null; }
+function upgradeStep() {
+  const u = ui.upshow; if (!u) return;
+  const now = performance.now(); let a = null;
+  try { a = u.find(); } catch (e) { a = null; }
+  const there = a && a.cv && a.cv.offsetWidth > 0 && (a.box || !a.part);
+  if (!there) { if (u.t0 || now - u.asked > UPSHOW.wait) upgradeEnd(); else requestAnimationFrame(upgradeStep); return; }      // (its picture is not yet on the page again; or it has been taken off it)
+  const b = a.box || [0, 0, 1, 1], r = a.cv.getBoundingClientRect();
+  if (!u.el) {
+    const sx = Math.round(b[0] * u.was.width), sy = Math.round(b[1] * u.was.height), sw = Math.max(1, Math.round((b[2] - b[0]) * u.was.width)), sh = Math.max(1, Math.round((b[3] - b[1]) * u.was.height));
+    const old = document.createElement('canvas'); old.width = sw; old.height = sh; old.getContext('2d').drawImage(u.was, sx, sy, sw, sh, 0, 0, sw, sh);
+    u.el = document.createElement('div'); u.el.className = 'upshow'; u.el.setAttribute('aria-hidden', 'true'); u.el.appendChild(old); document.body.appendChild(u.el); u.old = old;
+    u.t0 = now;
+  }
+  const beat = Math.floor((now - u.t0) / UPSHOW.beat);
+  if (beat >= UPSHOW.beats) { upgradeEnd(); return; }
+  Object.assign(u.el.style, { left: r.left + b[0] * r.width + 'px', top: r.top + b[1] * r.height + 'px', width: (b[2] - b[0]) * r.width + 'px', height: (b[3] - b[1]) * r.height + 'px' });
+  u.old.style.visibility = !u.still && beat % 2 === 0 ? 'visible' : 'hidden';      // what it was, then what it is, three times over; and it is left as it is
+  requestAnimationFrame(upgradeStep);
+}
+// Where the picture of a building of the school is, in the picture of the yard; and of the piece the smith has in hand.
+function yardLook(k) {
+  const cv = document.getElementById('yard'), h = typeof yardHits !== 'undefined' && yardHits.find(q => q.fac === (k === 'eagle' ? 'stables' : k));
+  if (!cv) return null;
+  return { cv, part: true, box: h ? [clamp((h.x0 - 5) / YARD.W, 0, 1), clamp((h.y0 - 5) / YARD.H, 0, 1), clamp((h.x1 + 5) / YARD.W, 0, 1), clamp((YARD.GY + 3) / YARD.H, 0, 1)] : null };
+}
+const pieceLook = () => { const cv = document.querySelector('.panel.item .itemhead canvas.itemart'); return cv ? { cv } : null; };
+
 // ---------- arena overlay ----------
 
 let fight = null;
@@ -3615,7 +3662,7 @@ const ACTIONS = {
   smithgive(v, w) { const g = byId(w); if (g && buyItem(v)) { equip(g, v); save(); render(); } },      // bought and straight onto a man
   smithsell(v) { if (sellItem(v)) { save(); render(); } },
   smithup() { if (upgradeSmith()) { (G.works = G.works || {}).smith = G.day; save(); render(); } },
-  reforge(v) { if (reforge(v)) { SFX.ui('gear'); save(); render(); } },
+  reforge(v) { if (upgradeShow(pieceLook, () => reforge(v))) { SFX.ui('gear'); save(); render(); } },
   fit(v, w) { if (fitItem(v, w)) { SFX.ui('gear'); save(); render(); } },
   strip(v) { if (stripFit(v)) { SFX.ui('gear'); save(); render(); } },
   smithorder(v, w) { if (orderItem(v, w)) { SFX.ui('coin'); save(); render(); } },
@@ -3678,7 +3725,7 @@ const ACTIONS = {
     ui.sellArm = null; SFX.ui('coin'); ACTIONS.sell(v);
   },
   school() { ui.school = !ui.school; render(); },
-  build(v) { if (!buildUp(v)) return; playtestSaw('building raised', { building: v, level: G.fac[v] }); if (v === 'stables') SFX.ui('gate'); else if (v === 'eagle') SFX.ui('discover'); save(); render(); },
+  build(v) { if (!upgradeShow(() => yardLook(v), () => buildUp(v))) return; playtestSaw('building raised', { building: v, level: G.fac[v] }); if (v === 'stables') SFX.ui('gate'); else if (v === 'eagle') SFX.ui('discover'); save(); render(); },
   ration(v) { G.ration = +v; save(); render(); },
   regimen(v) { G.regimen = clamp(+v, 0, REGIMENS.length - 1); log(`The men are now worked on a ${REGIMENS[G.regimen].name.toLowerCase()} regimen.`); save(); render(); },
   pick(v, w) {

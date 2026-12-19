@@ -1690,6 +1690,31 @@ test('the faces of those who are no fighters: every other school, every power of
   return STAFF_NAMES.length * posts.length + ' of the household and 8 designed, which differ in ' + least + ' dots at the least; a mood moves ' + Math.min(...mooded) + ' to ' + Math.max(...mooded) + ' dots, a tool is ' + Math.min(...tools) + ' to ' + Math.max(...tools);
 }));
 
+test('the interface: what is raised or improved is shown in one way: a square over its picture, in which the picture as it was comes and goes six beats long and is then left as it is; nothing is shown of what was not done or has no picture, and the thing is done all the same', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; G.denarii = 0; ui.tab = 'ludus'; render();
+  const real = performance.now; let now = 1000; performance.now = () => now;
+  try {
+    const cv = document.createElement('canvas'); cv.width = 40; cv.height = 20; cv.offsetWidth = 40; cv.getBoundingClientRect = () => ({ left: 100, top: 50, width: 80, height: 40 });
+    let asked = 0; const find = () => { asked++; return { cv, part: true, box: [0.25, 0, 0.75, 1] }; };
+    assert(upgradeShow(find, () => false) === false && !ui.upshow && asked === 1, 'something is shown of a thing that was not done');
+    assert(upgradeShow(() => null, () => true) === true && !ui.upshow, 'a thing with no picture is not done, or is shown');
+    assert(upgradeShow(find, () => true) === true && ui.upshow && !ui.upshow.el, 'a thing that was done is not shown');
+    const u = ui.upshow; u.still = false; upgradeStep();
+    assert(u.el && u.el.className === 'upshow' && u.el.style.left === '120px' && u.el.style.top === '50px' && u.el.style.width === '40px' && u.el.style.height === '40px', 'the square is not over the picture of the thing');
+    assert(u.old.width === 20 && u.old.height === 20, 'the picture as it was is not the part of it that the thing has');
+    const seen = [];
+    for (let b = 0; b < UPSHOW.beats; b++) { now = 1000 + b * UPSHOW.beat + 5; upgradeStep(); seen.push(u.old.style.visibility); }
+    assert(seen.join(' ') === 'visible hidden visible hidden visible hidden', 'it does not go between what it was and what it is: ' + seen.join(' '));
+    now = 1000 + UPSHOW.beats * UPSHOW.beat + 5; upgradeStep();
+    assert(!ui.upshow, 'the square is still there when it has been shown');
+    // the school's buildings and the smith's piece say where their pictures are; a thing that cannot be paid for is not raised
+    G.denarii = 0; ACTIONS.build('baths'); assert(G.fac.baths === 0 && !ui.upshow, 'a building that cannot be paid for is raised or shown');
+    G.denarii = 50000; ACTIONS.build('baths'); assert(G.fac.baths === 1, 'a building that is paid for is not raised');
+    upgradeEnd(); assert(!ui.upshow, 'the square cannot be taken away');
+  } finally { performance.now = real; upgradeEnd(); }
+}));
+
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
