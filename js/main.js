@@ -2962,7 +2962,7 @@ function checkEnd() {
       <div class="row"><button class="primary" data-act="reset">Begin again</button></div>`);
   }
   if (G.won && !G.wonShown) {
-    G.wonShown = true; save();
+    G.wonShown = true; save(); playtestSaw('games won');
     showModal(`<h2>Ave, lanista</h2><p>Your fighters stand alone on the sand of the Great Arena. The Emperor rises. Fifty thousand voices shout the name of your house.</p>
       <p>You have won the Emperor's Games on week ${G.day}. The ludus is yours to run for as long as you like.</p>${okBtn('Glory')}`);
   }
@@ -3402,13 +3402,15 @@ function finishFight() {
   if (!f || f.finished) return;
   f.finished = true;
   cancelAnimationFrame(f.raf);
+  const hands = !!f.B.hands;
   setHands(f.B, false); f.B.planning = false; f.B.cutins = false;             // nobody's hands are in it, and nothing is announced, while the rest is played out unseen
   $('#arenaPick').hidden = true; $('#arenaLog').hidden = true; $('#arenaHand').hidden = true; if ($('#arenaTip')) { $('#arenaTip').hidden = true; fightTipPlace($('#arenaTip'), null); }
   let guard = 0;
   while ((!f.B.over || f.B.outro <= f.B.outroEnd) && guard++ < 20000) stepBattle(f.B, 1 / 30);
   f.B.snd.length = 0; SFX.quiet();
   drawBattle($('#arenaCanvas').getContext('2d'), f.B);
-  const B = f.B, mine = B.fighters.filter(x => x.team === 0), foes = B.fighters.filter(x => x.team === 1);
+  const B = f.B, mine = B.fighters.filter(x => x.team === 0), foes = B.fighters.filter(x => x.team === 1), stood = !G.ruin;
+  const fought = (kind, won, more) => playtestSaw('fight ended', Object.assign({ kind, won, how: f.skipped ? 'skipped' : hands ? 'fought' : 'watched', men: mine.length, dead: mine.filter(x => x.fate === 'dead').length, types: mine.map(x => x.g.cls || 'beast').join(' ') }, more));
   const standing = [`${mine.filter(x => !out(x)).length} of ${mine.length}`, mine.some(x => x.fate === 'dead') ? `${mine.filter(x => x.fate === 'dead').length} dead` : 'none lost', mine.some(x => x.fate === 'dead') ? 'bad' : ''];
   // What followed is read on the sheet without scrolling, so lines of one kind are told as one: everyone the crowd
   // spared, everyone slain, and every deed entered in the annals. The first of each kind keeps its place in the order.
@@ -3420,7 +3422,7 @@ function finishFight() {
   const then = raw => { const lines = told(raw || []); return lines.length ? `<div class="resthen${lines.length > 4 ? ' pair' : ''}"><div class="lbl">What followed</div><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''; };
   if (f.practice) {                           // blunted swords in his own yard: it comes to nothing, and the sheet says so
     const me = B.meWas, won = B.winner === 0;
-    SFX.play(won ? 'victory' : 'defeat'); SFX.music(null);
+    SFX.play(won ? 'victory' : 'defeat'); SFX.music(null); fought('practice', won);
     showModal(`<div class="res">${resultHead(B, won, won ? 'He has the better of it' : 'He is put down', [
         ['Stepped clear of', me ? me.sides || 0 : 0, (me && me.sides) === 1 ? 'blow' : 'blows'],
         ['Turned on his dome', me ? me.turned || 0 : 0, (me && me.turned) === 1 ? 'blow' : 'blows'],
@@ -3440,7 +3442,7 @@ function finishFight() {
       w = { win: B.winner === 0, lines: ['<span class="dim">Something went wrong working out the result of this fight, and its rewards were not counted. The game carries on.</span>'] };
       try { save(); } catch (e2) { /* nothing more to be done */ }
     }
-    SFX.play(w.win ? 'victory' : 'defeat'); SFX.music(null);
+    SFX.play(w.win ? 'victory' : 'defeat'); SFX.music(null); fought('province', w.win); if (stood && G.ruin) playtestSaw('school fell', { why: G.ruin.why });
     showModal(`<div class="res">${resultHead(B, w.win, w.win ? 'The field is yours' : 'Driven off', [
         ['Yours standing', standing[0], standing[1], standing[2]],
         ['Foes felled', `${foes.filter(out).length} of ${foes.length}`, `${foes.filter(x => x.fate === 'dead').length} dead`]])}
@@ -3449,6 +3451,7 @@ function finishFight() {
     return;
   }
   const r = applyBoutResult(f.bout, B, f.wager, f.pay, f.wkind);
+  fought(f.bout.death ? 'to the death' : f.bout.hunt ? 'hunt' : 'bout', r.win, { purse: r.purse, wager: r.wager, paid: r.wagerGain || 0 });
   SFX.play(r.win ? 'victory' : 'defeat'); SFX.music(null);          // the fanfare has the floor
   const mood = r.avgExc > 0.55 ? ['Roaring', 'on its feet'] : r.avgExc > 0.3 ? ['Pleased', 'a good showing'] : ['Restless', 'it wanted more'];
   const tiles = [['Purse', r.purse ? `+${r.purse}` : '0', r.purse ? 'denarii' : 'you leave with nothing', r.purse ? 'gold' : '']];
@@ -3507,7 +3510,9 @@ const ACTIONS = {
       return;
     }
     ui.confirmSkip = false;
-    endDay(); ui.turnAt = performance.now(); render();      // (the night goes over the pictures: see dayTurn in yard.js)
+    const stood = !G.ruin;
+    endDay(); playtestSaw('week ended'); if (stood && G.ruin) playtestSaw('school fell', { why: G.ruin.why });
+    ui.turnAt = performance.now(); render();      // (the night goes over the pictures: see dayTurn in yard.js)
     SFX.ui(G.ruin ? 'thud' : isGamesDay() ? 'herald' : 'day');
     showWhatCame();
   },
@@ -3647,15 +3652,16 @@ const ACTIONS = {
   equip(v, w) { const g = byId(v); if (g && equip(g, w)) { save(); render(); } },
   unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { save(); render(); } },
   // (What each of these does to the school is a rule, and is in sim.js: here are only the sounds and the screen.)
-  sell(v) { const g = byId(v); if (!g) return; sellMan(g); save(); render(); },
+  sell(v) { const g = byId(v); if (!g) return; playtestSaw('man sold', { type: g.cls, price: sellMan(g), wins: g.wins }); save(); render(); },
   free(v) {
     const g = byId(v); if (!g || !canFree(g)) return;
     const gain = freeMan(g);
+    playtestSaw('man freed', { type: g.cls, wins: g.wins });
     log(`${g.name} is given the wooden sword and walks free. The city talks of little else. +${gain} fame.`, 'gold');
     save(); render();
     showModal(`<h2>The wooden sword</h2><p><b>${g.name}</b> takes the rudis from your hand and walks out through the gate a free man. Every fighter in the yard watches him go, and trains harder for it.</p><p>Fame <b class="num">+${gain}</b>. Morale rises across the ludus.</p>${okBtn()}`);
   },
-  buy(v) { const g = G.market.find(m => m.id === +v); if (!buyMan(g)) return; ui.sel = g.id; save(); render(); },
+  buy(v) { const g = G.market.find(m => m.id === +v), price = g && g.price; if (!buyMan(g)) return; playtestSaw('man bought', { type: g.cls, people: g.origin, price, power: Math.round(power(g)) }); ui.sel = g.id; save(); render(); },
   mhaggle(v) { const m = G.market.find(x => x.id === +v), r = haggle(m); if (r) { weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); } },
   mhold(v) { if (holdMan(G.market.find(x => x.id === +v))) { SFX.ui('coin'); save(); render(); } },
   mtry(v) { const r = tryMan(G.market.find(x => x.id === +v)); if (r) { weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui('thud'); save(); render(); } },
@@ -3675,7 +3681,7 @@ const ACTIONS = {
     ui.sellArm = null; SFX.ui('coin'); ACTIONS.sell(v);
   },
   school() { ui.school = !ui.school; render(); },
-  build(v) { if (!buildUp(v)) return; if (v === 'stables') SFX.ui('gate'); else if (v === 'eagle') SFX.ui('discover'); save(); render(); },
+  build(v) { if (!buildUp(v)) return; playtestSaw('building raised', { building: v, level: G.fac[v] }); if (v === 'stables') SFX.ui('gate'); else if (v === 'eagle') SFX.ui('discover'); save(); render(); },
   ration(v) { G.ration = +v; save(); render(); },
   regimen(v) { G.regimen = clamp(+v, 0, REGIMENS.length - 1); log(`The men are now worked on a ${REGIMENS[G.regimen].name.toLowerCase()} regimen.`); save(); render(); },
   pick(v, w) {
@@ -3708,7 +3714,7 @@ const ACTIONS = {
   wkind(v, w) { (ui.wkind = ui.wkind || {})[v] = w; render(); },
   stakes(v) { if (ui.stakeArm !== +v) { ui.stakeArm = +v; render(); return; } ui.stakeArm = null; if (raiseStakes(v)) { SFX.ui('gate'); save(); } render(); },
   fight(v) { startFight(v); },
-  hire(v) { if (hireStaff(G.hires.find(x => x.id === +v))) { save(); render(); } },
+  hire(v) { const h = G.hires.find(x => x.id === +v); if (hireStaff(h)) { playtestSaw('staff hired', { post: h.role, fee: h.fee }); save(); render(); } },
   raise(v) { if (raiseStaff(v)) { SFX.ui('coin'); save(); render(); } },
   seek(v) { if (seekStaff(v)) { SFX.ui('coin'); save(); render(); } },
   fire(v) {
@@ -3780,7 +3786,7 @@ const ACTIONS = {
     if (slotInfo(+v) && !confirmSlot('copy' + v)) return;
     refreshSaves(copyToSlot(+v) ? `Current game copied to slot ${v}.` : 'There is no room left to store another save.', false);
   },
-  slotnew(v) { if (!titleFresh()) save(); slot = +v; newGame(); afterLoad(); intro(); },
+  slotnew(v) { if (!titleFresh()) save(); slot = +v; newGame(); playtestSaw('campaign begun'); afterLoad(); intro(); },
   slotdel(v) {
     if (!confirmSlot('del' + v)) return;
     deleteSlot(+v);
@@ -3826,12 +3832,12 @@ const ACTIONS = {
     };
     inp.click();
   },
-  tutstart() { tourBegin(); save(); closeModal(); render(); },
-  tuton() { tourBegin(); save(); render(); },
+  tutstart() { tourBegin(); playtestSaw('tour begun'); save(); closeModal(); render(); },
+  tuton() { tourBegin(); playtestSaw('tour begun'); save(); render(); },
   tutnext() { G.tut.step++; save(); render(); },
   fhintok(v) { tutorState().seen[v] = true; keepGame(); if (fight) fight.tipSig = null; paintFightTip(); },
   tutback() { let i = G.tut.step - 1; while (i > 0 && TUTORIAL[i].until) i--; G.tut.step = Math.max(0, i); save(); render(); },
-  tutoff() { G.tut.on = false; G.tut.hints = false; keepGame(); renderTutor(); if (fight) { fight.tipSig = null; paintFightTip(); } },
+  tutoff() { playtestSaw('tour left', { step: G.tut.on ? G.tut.step : -1 }); G.tut.on = false; G.tut.hints = false; keepGame(); renderTutor(); if (fight) { fight.tipSig = null; paintFightTip(); } },
   hintok(v) { tutorState().seen[v] = true; save(); renderTutor(); },
   fightgo() { closeModal(); const f = ui.heldFight; ui.heldFight = null; if (!f) return; if (f[0] === 'wild') startWildFight(); else if (f[0] === 'practice') startPractice(f[1], f[2]); else startFight(f[0], f[1]); },
   // a practice bout as this man (v), against the man chosen for it on his Orders page
@@ -3844,6 +3850,7 @@ const ACTIONS = {
     // how it fell, and who was got out: kept with the family, for the pictures of it (intro.js)
     if (G.ruin) { const got = G.ruin.fighter ? byId(G.ruin.fighter) : null; G.dynasty.fell = { why: G.ruin.why, man: got ? got.name : null }; (G.dynasty.cines = G.dynasty.cines || {}).fall = 1; }
     if (!startHeir()) return;
+    playtestSaw('heir begun');
     modalQueue.length = 0; paintModal();
     ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.tab = 'ludus';
     save(); render();
@@ -3909,12 +3916,14 @@ const ACTIONS = {
   bend() { shadeFlip('bend'); },
   mirror() { shadeFlip('mirror'); },
   mood() { shadeFlip('mood'); },
+  playtest() { playtestFlip(); },
   cutins() { ui.noCut = !ui.noCut; try { localStorage.setItem('ludus-magnus-cutins', ui.noCut ? '0' : '1'); } catch (e) { /* storage unavailable */ } if (fight) { fight.B.cutins = !ui.noCut; fight.ordState = ''; paintOrders(); } },
   abil(v, w) { const g = byId(v); if (g && toggleAbility(g, w)) { save(); render(); } },
   absig(v, w) { const g = byId(v); if (g && setSignature(g, w)) { SFX.ui('tick'); save(); render(); } },
   skip() {
     if (!fight || fight.finished) return;
     if (!fight.B.over && fight.armed !== 'skip') { fight.armed = 'skip'; fight.armT = performance.now(); paintOrders(); return; }
+    fight.skipped = !fight.B.over;
     finishFight();
   },
   pause() { if (fight && !fight.finished && !fight.B.over) { fight.paused = !fight.paused; handsOff(); paintSpeed(); } },
@@ -3969,7 +3978,7 @@ const ACTIONS = {
   titlego() { if (!titleOn()) return; modalQueue.length = 0; paintModal(); titleEnd(); resume(); },
   titlenew() {
     if (!titleOn()) return;
-    if (titleScreen.fresh && slot) { titleEnd(); save(); intro(); return; }      // the house behind the menu is the new one: it is kept from now (in the empty slot it stands in)
+    if (titleScreen.fresh && slot) { titleEnd(); save(); playtestSaw('campaign begun'); intro(); return; }      // the house behind the menu is the new one: it is kept from now (in the empty slot it stands in)
     let free = 0;
     for (let n = SLOT_COUNT; n >= 1; n--) if (!slotInfo(n)) free = n;
     if (free) { ACTIONS.slotnew(free); return; }
@@ -3977,6 +3986,7 @@ const ACTIONS = {
   },
   titleset() { ui.menuPage = 'settings'; ui.menuMsg = ''; ui.exitArm = false; showModal(menuModal()); },
   titleexit() { window.close(); },      // (the exe: everything was saved before the menu came up)
+  titlereport() { window.open(REPORT_URL, '_blank', 'noopener'); },      // (the page where a player writes down a bug or an idea, opened beside the game)
   menutitle() { if (fight && !fight.finished) return; save(); closeModal(); titleShow(); },
   // the encyclopedia (further down): opened from the menu and from the main menu, its sections, its pages, and the names in a page that lead to another
   codex() {
@@ -4022,7 +4032,7 @@ const CHANGES = {
 const CLICK_SOUND = {
   fplan: '', fplansel: 'tick', fprey: 'tick', fplanall: 'tick',
   cinenext: 'scroll', cineback: 'scroll', toldpage: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
-  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', menutitle: 'scroll', titlewalk: 'tick',
+  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
@@ -4393,6 +4403,7 @@ document.addEventListener('keydown', e => {
 // Settings, saving, the figures of the house, help, the encyclopedia, the whole screen (in a browser), the way to the main menu, and in the exe the way out.
 
 const DESKTOP = location.hostname === 'ludus.game';          // inside the exe, which answers for that name
+const REPORT_URL = 'https://github.com/CheesusCrustBoyMillionare/ludus-magnus/issues/new/choose';      // where a player reports a bug or offers an idea
 const canFull = () => !DESKTOP && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
 const isFull = () => !!document.fullscreenElement;
 // In a browser's full screen Escape belongs to the browser: it leaves full screen, and never reaches the game.
@@ -4434,6 +4445,7 @@ function menuModal() {
       ${sw('mirror', 'Water that mirrors', shadeOn.mirror, 'on: what stands in water or by it is seen in it', 'off: water as it is painted')}
       ${sw('mood', 'The colour of the hour', shadeOn.mood, 'on: colours turn with the hour and the weather', 'off: colours as they are painted')}
       ${sw('smooth', 'Smoothed edges in the pictures', shadeOn.smooth, 'on: slopes are drawn as lines', 'off: every dot is square')}
+      ${PLAYTEST.key ? sw('playtest', 'Playtest counts', !playtest.off, 'on: what is done in the game is counted, with no name to it', 'off: nothing is sent') : ''}
       ${back}</div><p class="dim mnote">These are kept on this ${DESKTOP ? 'computer' : 'browser'}, for every campaign.</p></div>`;
   }
   if (page === 'shown') {      // the runs of pictures (intro.js): the opening always, the others once they have been shown
@@ -4656,6 +4668,7 @@ function titleMenu() {
     ${item('saves', 'Saves', fresh ? (kept ? 'load one, or bring one in from a file' : 'bring a campaign in from a file') : kept > 1 ? kept + ' campaigns kept' : 'copy, export, or bring one in from a file')}
     ${item('titleset', 'Settings', 'sound, music, how fights are shown')}
     ${item('codex', 'Encyclopedia', 'styles, abilities, traits and gear')}
+    ${item('titlereport', 'Report a bug or idea', 'opens the list on GitHub')}
     ${low ? `<div class="tlow">${low}</div>` : ''}`;
 }
 // The buttons are written again when what they say has changed; the keyboard stays on the one it was on, and when the menu comes up it is on the first.

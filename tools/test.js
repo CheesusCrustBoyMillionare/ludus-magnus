@@ -265,6 +265,9 @@ test('interface wiring: every button, field and tooltip has a handler', () => {
   for (const k of tipKeys) assert(new RegExp('\\n  ' + k + ':').test(tips), 'no tooltip text for "' + k + '"');
   for (const k of ['str', 'agi', 'skl', 'rating', 'style', 'charge', 'abilities'].concat(['weapon', 'head', 'chest', 'legs', 'arms', 'shoulders'])) assert(new RegExp('\\n  ' + k + ':').test(tips), 'no tooltip text for "' + k + '"');
   for (const s of ['data.js', 'sim.js', 'combat.js', 'show.js', 'sfx.js', 'yard.js', 'art.js', 'main.js']) assert(html.includes('js/' + s), 'index.html does not load ' + s);
+  // every recording the sound asks for is there, and the exe carries them and says what they are
+  for (const f of used(/'(audio\/[\w.-]+)'/g, read('js/sfx.js'))) assert(fs.existsSync(path.join(root, f)), 'there is no recording at ' + f);
+  assert(read('desktop/build.ps1').includes("'fonts', 'audio'") && read('desktop/Program.cs').includes('"audio/mpeg"'), 'the exe does not carry the recordings');
   // the menu: Esc opens it, in a fight too (which has no button for it: the sand has the room), and the exe closes when the page asks to
   assert(main.includes('  menu() {') && main.includes("e.key !== 'Escape'") && !html.includes('data-act="menu"') && read('desktop/Program.cs').includes('WindowCloseRequested'), 'the menu is wired to Esc and to the window');
   for (const act of ['menupage', 'menuset', 'menusave', 'menusaves', 'menuhelp', 'menuexit', 'fullscreen']) assert(main.includes('  ' + act + '('), 'the menu has no ' + act);
@@ -1689,7 +1692,7 @@ test('the faces of those who are no fighters: every other school, every power of
 
 test('the interface: those who are no fighters are seen by their faces: the card of a rival house has its lanista in the colours of his house, who scowls once the feud is open, and a patron\'s card whoever speaks for that power, pleased once they trust you; a post of the household has its holder or its bare wall, and whoever asks for a post the face he keeps when he is taken on and raised; a page paints each where it says he is, and nobody where it names nobody; and an event in which a lanista or one of the three powers speaks has him first among its people, with how he stands towards you', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
-  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; G.denarii = 5000;
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
   const once = (html, said) => html.split('data-folk="' + said + '"').length === 2, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // the other schools and the three powers
   for (const d of HOUSES) {
@@ -2286,7 +2289,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   // and each must be on his shape or within a place of it. The light at the point of a blow that has landed is no part of him.)
   const GW = 300, GH = 240, grid = new Uint8Array(GW * GH), cell = v => Math.floor(v * 3 + 1e-6);
   const poses = [[{}, 'at rest'], [{ engaged: 1 }, 'standing to a man'], [{ engaged: 1, hurt: 3, armWound: true, hamstrung: true, shieldDmg: 2 }, 'hurt'], [{ engaged: 1, noHelm: true }, 'bareheaded'], [{ windup: true, windP: 0.9, engaged: 1 }, 'gathering a blow'], [{ atkU: 0.1, engaged: 1 }, 'his blow landed'], [{ atkU: 0.5, swing: 1, engaged: 1 }, 'after a blow'],
-    [{ hit: 1, hitW: 1, engaged: 1 }, 'struck'], [{ guarding: true, guard: 1, engaged: 1 }, 'behind his guard'], [{ cheer: 0.2 }, 'cheering'], [{ yielded: true }, 'on his knee'], [{ falling: true, fallP: 0.2 }, 'going down'], [{ falling: true, fallP: 0.6 }, 'going down'], [{ down: true }, 'lying'], [{ down: true, settle: 0.6 }, 'only now down']];
+    [{ hit: 1, hitW: 1, engaged: 1 }, 'struck'], [{ guarding: true, guard: 1, engaged: 1 }, 'behind his guard'], [{ cheer: 0.2 }, 'cheering'], [{ yielded: true }, 'on his knee'], [{ falling: true, fallP: 0.2 }, 'going down'], [{ falling: true, fallP: 0.6 }, 'going down'], [{ down: true }, 'lying'], [{ down: true, settle: 0.6 }, 'struck where he lies'], [{ down: true, pitch: 0.9 }, 'coming down onto his front'], [{ down: true, pitch: 0.5 }, 'coming down onto his front'], [{ down: true, pitch: 0.2 }, 'thrown up off the sand']];
   for (let k = 0; k < 8; k++) poses.push([{ moving: true, engaged: k & 1, ph: k * Math.PI / 4, amp: 1.8 + k * 0.3 }, 'walking']);
   let blocks = 0, most = 0;
   for (const cls of SCHOOLS) for (const kit of [null, full(1), full(4), { head: 6, chest: 3, legs: 0, arms: 5, shoulders: 2, weapon: 4 }]) {
@@ -4988,7 +4991,7 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
       P({ guarding: true, guard: 0.12 }, 'behind his dome'); P({ guarding: true, guard: 0.25, moving: true, ph: 1, amp: 2, beta: 0.6 }, 'a blow turned on it'); P({ guard: 0.2 }, 'a blow caught');
       P({ dazed: true }, 'dazed'); P({ snare: 1, engaged: 1 }, 'in a net'); P({ cheer: 2.3 }, 'his arm up to the stands'); P({ yielded: true }, 'asking for his life');
       for (let f = 0; f <= 20; f++) P({ falling: true, down: true, fallP: f / 20 }, 'going down');
-      P({ falling: true, down: true }, 'sat on the sand'); P({ down: true }, 'down'); P({ down: true, settle: 0.7 }, 'down, and not yet still');
+      P({ falling: true, down: true }, 'sat on the sand'); P({ down: true }, 'down'); P({ down: true, settle: 0.7 }, 'down, and not yet still'); for (let f = 0; f <= 10; f++) P({ down: true, pitch: f / 10 }, 'coming down onto his front');
       for (const hurt of [1, 2, 3]) P({ hurt, hamstrung: true, armWound: true, shieldDmg: hurt - 1, noHelm: hurt === 2, engaged: 1 }, 'hurt');
       P({ solid: '#070202', windup: true, windP: 0.9 }, 'as a shadow of himself'); P({ plain: true, atkU: 0.05 }, 'as where he was a moment ago');
     }
@@ -6127,10 +6130,10 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   const s = read('js/sfx.js'), foot = m.slice(m.indexOf("$('#sidefoot').innerHTML"), m.indexOf('function volSlider'));
   assert(foot.length > 100 && foot.includes("volSlider('sound')") && foot.includes("volSlider('music')"), 'the sliders are not in the side bar');
   assert(m.includes('type="range" min="0" max="100"') && m.includes("addEventListener('input'") && s.includes('setVolume(v)') && s.includes('setMusicVolume(v)') && s.includes('get volume()') && s.includes('get musicVolume()'), 'a slider sets how loud, as it is moved');
-  // Settings: the sound, the music, the whole screen, who fights, the cut-ins and what the graphics card does to the pictures, and nothing else. The picture of the yard is always
+  // Settings: the sound, the music, the whole screen, who fights, the cut-ins, what the graphics card does to the pictures and whether what is done is counted, and nothing else. The picture of the yard is always
   // shown, the view of a fight follows the fighting, the keys are on, and the pictures are never held still.
   { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + ['a11y', 'combat', 'shade', 'village', 'yard', 'places', 'province', 'lands', 'rooms', 'intro'].map(f => read('js/' + f + '.js')).join('') + read('css/style.css');
-    assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'fullscreen,fhands,cutins,glow,bend,mirror,mood,smooth' && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
+    assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'fullscreen,fhands,cutins,glow,bend,mirror,mood,smooth,playtest' && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
     assert(all.includes("const shadeOn = { smooth: false, glow: true, bend: true, mood: true, mirror: true, asked: {} };") && all.includes(' shadeRead(); }') && ['smooth', 'glow', 'bend', 'mood', 'mirror'].every(k => all.includes('  ' + k + "() { shadeFlip('" + k + "'); },")) && all.includes("if (!shadeOn.asked.bend && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) shadeOn.bend = false;"), 'the glow, the bending, the mood and the mirror are on until they are switched off, the smoothing off until it is asked for, each is kept, and whoever has asked for less movement has no bending');
     assert(all.includes("sceneShade(cv, cv.width / YARD.W, true);") && all.includes("if (cv.offsetWidth && typeof sceneShade === 'function') sceneShade(cv, cv.width / VILLAGE.W, true);") && all.split('sceneShade(cv, cv.width / 590, true);').length === 5 && all.includes("if (!prov.big && typeof sceneShade === 'function') sceneShade(cv, cv.width / PROV.VW);") && all.indexOf('sceneShade(ctx.canvas, FINE * K);') > 0 && all.indexOf('sceneShade(ctx.canvas, FINE * K);') < all.indexOf('  // ---- interface layer: bars, floating text ----') && all.includes("if (typeof shadeWord === 'function') shadeWord(ctx,"), 'the graphics card goes over the yard, the town, a place, the opening pictures, the menu, the country (not its chart) and the sand, before anything is written over the fight, and the words are left as written');
     assert(all.includes("if (shadeGL === false || typeof document === 'undefined' || !(unit >= 1) ||") && all.includes('failIfMajorPerformanceCaveat: true') && all.includes('if (shadeGL.soft) for (const k of SHADES) if (!shadeOn.asked[k]) shadeOn[k] = false;') && all.includes('} catch (e) { console.error(e); shadeGL = false; }'), 'a card that cannot do it leaves the pictures as painted, and one that is only a program is put to nothing that was not asked for');
@@ -7244,6 +7247,32 @@ test('the pictures of the bar: each of its four figures has a canvas over it, pu
 
 // The three ways a fight comes onto the screen (a bout of the games, a practice bout, a fight out in the province)
 // open the arena the same way, and what follows a fight or a week is shown the same way (openArena, showWhatCame).
+test('what players do is counted: nothing is sent without a key, from a developer\'s own machine or with the switch off; a man bought and a week ended are sent together with how the school stood, under a number that names nobody', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; G.denarii = 50000; G.fac.barracks = 3; genMarket();
+  const sent = [], keepFetch = fetch, keepKey = PLAYTEST.key, keepAt = location.hostname;
+  fetch = (url, o) => { sent.push({ url, o, body: JSON.parse(o.body) }); return Promise.resolve({ ok: true }); };
+  const buyOne = () => { const m = G.market.find(x => !buyBlock(x)); assert(m, 'a man to buy'); ACTIONS.buy(m.id); return m; };
+  try {
+    playtest.wait.length = 0; playtest.off = false;
+    PLAYTEST.key = ''; location.hostname = 'play.example'; buyOne(); playtestSend(); assert(!sent.length && !playtest.wait.length, 'with no key nothing is kept or sent');
+    PLAYTEST.key = 'phc_test'; location.hostname = 'localhost'; buyOne(); playtestSend(); assert(!sent.length && !playtest.wait.length, 'nor from the machine the game is made on');
+    location.hostname = 'play.example'; playtestRead();
+    const m = buyOne(), type = m.cls; ui.confirmSkip = true; ACTIONS.endday(); modalQueue.length = 0;
+    assert(!sent.length && playtest.wait.length >= 2, 'what is done waits to be sent together');
+    playtestSend();
+    assert(sent.length === 1 && !playtest.wait.length && sent[0].url === PLAYTEST.host + '/batch/' && sent[0].o.method === 'POST' && sent[0].o.keepalive, 'sent once, all of it');
+    const b = sent[0].body, bought = b.batch.find(e => e.event === 'man bought'), week = b.batch.find(e => e.event === 'week ended');
+    assert(b.api_key === 'phc_test' && bought && week, 'the key, the man and the week');
+    assert(bought.properties.type === type && bought.properties.price > 0 && bought.properties.week === 1 && week.properties.week === 2 && week.properties.men === G.roster.length, 'what was bought, for how much, and how the school stood');
+    for (const e of b.batch) assert(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(e.properties.distinct_id) && e.properties.distinct_id === mem['ludus-magnus-player'] && e.properties.$process_person_profile === false && e.properties.$session_id && !isNaN(Date.parse(e.timestamp)), 'a made-up number, no profile, and the time: ' + JSON.stringify(e));
+    assert(!JSON.stringify(b).includes(m.name) && !JSON.stringify(b).includes(G.dynasty.name || '\u0000'), 'no name goes with it');
+    assert(menuModal.toString().includes("sw('playtest'"), 'the switch is in Settings');
+    ACTIONS.playtest(); assert(playtest.off && mem['ludus-magnus-playtest'] === '0', 'the switch turned is kept');
+    buyOne(); playtestSend(); assert(sent.length === 1, 'and switched off nothing more is sent');
+    ACTIONS.playtest(); assert(!playtest.off && playtestOn(), 'switched on again');
+  } finally { fetch = keepFetch; PLAYTEST.key = keepKey; location.hostname = keepAt; playtest.wait.length = 0; clearTimeout(playtest.timer); playtest.timer = 0; }
+}));
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; ui.handsTold = true;
@@ -7393,7 +7422,7 @@ test('the interface: nothing is kept in the middle of a fight, whatever is press
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {
   const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
   assert(boot.includes('titleShow(') && boot.includes('unbegunHouse()') && !boot.includes('showReports(') && !boot.includes('intro('), 'the game does not open on the main menu');
-  for (const act of ['titlego', 'titlenew', 'titleset', 'titleexit', 'menutitle', 'titlewalk']) assert(main.includes('\n  ' + act + '('), 'the main menu has no ' + act);
+  for (const act of ['titlego', 'titlenew', 'titleset', 'titleexit', 'titlereport', 'menutitle', 'titlewalk']) assert(main.includes('\n  ' + act + '('), 'the main menu has no ' + act);
   assert(main.includes("item('menutitle', 'Main menu'") && main.includes('data-act="titlego"'), 'the menu does not lead to the main menu, or the main menu does not lead on');
   // the picture behind it can be walked: a click sends the lanista to the spot, and he is in his yard there wherever the game has him
   { const y = read('js/yard.js'); assert(main.includes('data-act="titlewalk"') && main.includes("yardGuest.goal = sceneSpot('ludus', p.x, p.y);") && y.includes("if (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus')) {") && y.includes("came = menu ? 'menu' : vil.insideT"), 'the lanista cannot be walked about the picture behind the main menu'); }
@@ -7423,7 +7452,7 @@ test('the main menu: the game opens on it, says nothing of the campaign until th
 test('saves: a campaign that cannot be opened is left exactly as it is kept, with its backup, and nothing is founded or saved over it', () => {
   const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
   assert(/const kept = load\(\);\s+if \(!kept\) unbegunHouse\(\);\s+try \{ render\(\); \} catch \(e\) \{ console\.error\(e\); \}[^\n]*\n\s+titleShow\(/.test(boot) && !main.includes('function unbegunHouse'), 'start-up founds the house behind the menu some way of its own, or shows no menu when the game cannot be drawn');
-  assert(main.includes('loadFailed && slotInfo(loadFailed)') && main.includes('if (titleScreen.fresh && slot) { titleEnd(); save(); intro(); return; }'), 'the main menu does not say that a campaign could not be opened, or begins a house where there is no room for one');
+  assert(main.includes('loadFailed && slotInfo(loadFailed)') && main.includes("if (titleScreen.fresh && slot) { titleEnd(); save(); playtestSaw('campaign begun'); intro(); return; }"), 'the main menu does not say that a campaign could not be opened, or begins a house where there is no room for one');
   game()(function () {
     const hush = console.error, upgrade = migrate, keys = () => Object.keys(mem).sort().join();
     const broken = () => { migrate = () => { throw new Error('a script of the game did not arrive'); }; console.error = () => {}; }, mended = () => { migrate = upgrade; console.error = hush; };
