@@ -99,9 +99,26 @@ const SFX = (() => {
 
   // Recorded sound (the files in audio/). Where there is a recording of a thing it is played, and what is synthesized for
   // that thing is held down under it; where there is none, or it has not come yet, or the page cannot fetch it, the
-  // synthesized sound is all there is. A piece of music goes by the name the band has for it.
-  const RECORDED = { roar: 'audio/crowd-roar.mp3', arena: 'audio/arena.mp3' }, rec = {};
-  const ROAR_LEVEL = 6, SONG_LEVEL = 0.8;
+  // synthesized sound is all there is. A piece of music goes by the name the band has for it, and a sound of the arena or
+  // of the house by its own (see run()).
+  const RECORDED = {
+    roar: 'audio/roar.mp3', arena: 'audio/arena.mp3', ludus: 'audio/ludus.mp3', wild: 'audio/wild.mp3',
+    hit: 'audio/hit.mp3', block: 'audio/block.mp3', miss: 'audio/miss.mp3', fatal: 'audio/fatal.mp3', down: 'audio/down.mp3',
+    killed: 'audio/killed.mp3', yield: 'audio/yield.mp3', march: 'audio/march.mp3',
+  }, rec = {};
+  const ROAR_LEVEL = 6, REC_LEVEL = 0.5, UNDER = 0.35;
+  const SONG_LEVEL = { arena: 0.8, ludus: 0.4, wild: 0.65 };      // the three were recorded at different strengths, and the house is the quietest
+  let under = 1;                                         // how much of a synthesized voice is let through: less while a recording of its sound plays
+  // The recording of a sound, as hard as the sound is asked for and never quite at the same pitch twice. Says how far
+  // what is synthesized for it is to be held down.
+  function played(name, v, pan) {
+    const src = ctx.createBufferSource(), g = ctx.createGain(), now = ctx.currentTime;
+    src.buffer = rec[name]; src.playbackRate.value = rnd(0.95, 1.06);
+    g.gain.value = REC_LEVEL * Math.max(0.5, Math.min(1.4, 0.6 + 0.4 * v));
+    src.connect(g); out(g, pan, 0.2);
+    src.start(now); track(src, now + rec[name].duration / 0.95 + 0.05);
+    return UNDER;
+  }
   let song = null;                                       // the recorded piece that is playing: { mode, src, g }
   function fetchRecorded() {
     if (typeof fetch !== 'function' || !ctx.decodeAudioData) return;
@@ -132,7 +149,7 @@ const SFX = (() => {
       song = { mode: M.mode, src, g };
     }
     if (!song) return false;
-    song.g.gain.setTargetAtTime(SONG_LEVEL * (M.hold ? 0.55 : 1), now, 0.5);
+    song.g.gain.setTargetAtTime(SONG_LEVEL[song.mode] * (M.hold ? 0.55 : 1), now, 0.5);
     drone.g.gain.setTargetAtTime(0, now, 0.4);
     return true;
   }
@@ -153,7 +170,7 @@ const SFX = (() => {
     const f = ctx.createBiquadFilter(); f.type = o.type || 'lowpass'; f.Q.value = o.q || 0.7;
     f.frequency.setValueAtTime(o.f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1 || o.f0), t + dur);
     const g = ctx.createGain(); g.gain.value = 0.0001;        // silent until its moment: a gain left at 1 lets the first sample through as a click
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol, t + (o.attack || 0.004));
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol * under, t + (o.attack || 0.004));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); out(g, o.pan, o.wet);
     src.start(t, Math.random()); track(src, t + dur + 0.03);
@@ -165,8 +182,9 @@ const SFX = (() => {
     osc.frequency.setValueAtTime(o.f0, t); osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1 || o.f0), t + dur);
     if (o.vib) { const l = ctx.createOscillator(), d = ctx.createGain(); l.frequency.value = 5.5; d.gain.value = o.f0 * o.vib; l.connect(d); d.connect(osc.frequency); l.start(t); l.stop(t + dur + 0.03); }
     const g = ctx.createGain(); g.gain.value = 0.0001;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol, t + (o.attack || 0.012));
-    if (o.hold) g.gain.setValueAtTime(o.vol, t + dur * o.hold);
+    g.gain.setValueAtTime(0.0001, t); const vol = o.vol * under;
+    g.gain.exponentialRampToValueAtTime(vol, t + (o.attack || 0.012));
+    if (o.hold) g.gain.setValueAtTime(vol, t + dur * o.hold);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let node = osc;
     if (o.lp) {
@@ -568,7 +586,8 @@ const SFX = (() => {
     const now = ctx.currentTime;
     if (now - (last[name] || -1) < 0.03) return;         // at four times speed, the same sound twice in a frame is only louder
     last[name] = now;
-    try { set[name](v || 1, pan || 0, kind); } catch (e) { console.warn('sound failed: ' + name, e); }
+    try { if (rec[name]) under = played(name, v || 1, pan || 0); set[name](v || 1, pan || 0, kind); } catch (e) { console.warn('sound failed: ' + name, e); }
+    under = 1;
   }
 
   return {
