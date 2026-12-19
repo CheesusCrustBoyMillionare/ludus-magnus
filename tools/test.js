@@ -5358,8 +5358,8 @@ test('answers: an ability is seen coming: a man fighting for himself may brace a
     const end = B => { let k = 0; while (B.moment && k++ < 90) stepBattle(B, 1 / 30); B.hitstop = 0; return k; };
     const { B, f, o, M } = held();
     assert(o.team === 0 && f.team === 1 && B.me === o, 'the man it is aimed at is the one he fights as');
-    assert(M && M.mine && M.d === o && M.cast.f === f && M.cast.ab === bull && !f.casts && M.blows.length === 1 && M.dur === momentTime(f, o) && wayOf(M.blows[0].from) !== null, 'the fight holds, and the ability has not come yet: it comes in from some way round, and he has as long for it as for a blow');
-    const t0 = B.time; for (let i = 0; i < 6; i++) stepBattle(B, 1 / 30);
+    assert(M && M.mine && M.d === o && M.cast.f === f && M.cast.ab === bull && !f.casts && M.blows.length === 1 && M.dur === momentTime(f, o) * CAST_QUICK && CAST_QUICK < 1 && wayOf(M.blows[0].from) !== null, 'the fight holds, and the ability has not come yet: it comes in from some way round, and he has less time for it than for a blow');
+    const t0 = B.time; for (let i = 0; i < 3; i++) stepBattle(B, 1 / 30);
     assert(B.time === t0 && B.moment === M && M.left < M.dur && M.left > 0, 'it waits, but the time he has is running');
     assert(handWard(B, M.blows[0].from) && M.said, 'his dome goes up against it'); end(B);
     assert(!B.moment && f.casts === 1 && o.answers === 1 && o.turned === 1 && o.answer && o.answer.kind === 'turn' && !f.domed && !f.beaten, 'met on his dome it is turned, and the ability comes: the man who used it is not thrown off as from a blow');
@@ -5373,7 +5373,7 @@ test('answers: an ability is seen coming: a man fighting for himself may brace a
     assert(Math.abs(met / wide - BRACE_DMG) < 0.07, 'turned, it does ' + (met / wide).toFixed(2) + ' of what it would');
     // no dome raised, he takes it when his time has run out
     const two = held(), k2 = end(two.B);
-    assert(!two.B.moment && two.f.casts === 1 && !two.o.answers && two.o.reel > 0 && k2 > 8, 'no dome raised, he takes it when the time has run out');
+    assert(!two.B.moment && two.f.casts === 1 && !two.o.answers && two.o.reel > 0 && k2 > 4, 'no dome raised, he takes it when the time has run out');
     // a net turned goes by him
     const net = held('retiarius', cast); assert(net.M && net.M.cast.ab === cast, 'a net thrown at him is held for his dome too');
     handWard(net.B, net.M.blows[0].from); end(net.B); for (let i = 0; i < 30 && !net.B.moment; i++) stepBattle(net.B, 1 / 30);
