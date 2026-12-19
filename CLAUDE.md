@@ -14,7 +14,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/sim.js` | Game state `G`, saving, days, economy, bouts, events |
 | `js/jobs.js` | Contracts and journeys away from the school |
 | `js/wilds.js` | The province: rules only (land, sites, quests, stories) |
-| `js/saga.js` | The main story, what the uncle owed: its chapters (`SAGA`), raised one at a time by `sagaTick`, and what the family has learned (`G.dynasty.saga`) |
+| `js/saga.js` | The main story, what the uncle owed: its chapters (`SAGA`), raised one at a time by `sagaTick`, and what the family has learned (`G.dynasty.saga`); a chapter met out in the province is a story of a place (`TALES`, with `saga:` the chapter it stands open at) |
 | `js/combat.js` | The fight: rules and its pixel rendering |
 | `js/abilities.js` | Styles and abilities |
 | `js/show.js`, `js/sfx.js` | Arena crowd and effects; synthesized sound |

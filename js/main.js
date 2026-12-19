@@ -2875,9 +2875,9 @@ const EVENT_SCENE = {
   market: ['volunteer', 'merchant', 'fugitive', 'cargo', 'coins', 'hound', 'thief'],
   smith: ['smithCart', 'dig'],
   facilities: ['healer', 'masseur', 'fever', 'meat', 'rats', 'tax', 'sagaStrongbox'],
-  patrons: ['feast', 'dinner', 'vigil', 'omen', 'rites', 'sponsor', 'fix', 'foundersDay', 'noble', 'widow', 'sagaPyre'],
+  patrons: ['feast', 'dinner', 'vigil', 'omen', 'rites', 'sponsor', 'fix', 'foundersDay', 'noble', 'widow', 'sagaPyre', 'sagaFeast'],
   arena: ['gift', 'graffiti', 'poet', 'sculptor', 'admirers', 'tout'],
-  rivals: ['poach', 'poison', 'truce', 'sparring', 'boast', 'spy', 'slander', 'editorsEar', 'defector'],
+  rivals: ['poach', 'poison', 'truce', 'sparring', 'boast', 'spy', 'slander', 'editorsEar', 'defector', 'sagaDis'],
 };
 function eventScene(id) {
   const E = EVENTS[id];

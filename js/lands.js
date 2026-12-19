@@ -4138,6 +4138,10 @@ PLACE_SCENES.land_stilts = { wild: true, draw(E) {
   if (boat) people.push([168, () => { const bob = Math.round(Math.sin(T * 1.1) * 1), near = nearTo(259, 176, 90), d = near && me.x < 259 ? -1 : 1;
     canoe(228, 160 + bob); landLady(E, 259, 162 + bob, d, { tunic: '#6a6a5a', hair: '#3a2a1c', skin: '#b8865c', shawl: '#4a5a4a' }); R(244, 120 + bob, 1, 46, wallL);
     if (f.used && eelU > 1) for (let q = 0; q < 3; q++) { R(266 + q * 3, 140 + bob, 2, 12 + (q % 2) * 2, '#5a5a4a'); R(266 + q * 3, 140 + bob, 1, 12, '#8a8a6a'); } }]);
+  // the old man on the bottom step with his broom, one eye white; or, once he has gone to the school, a boy of the temple
+  { const w = whiteSweeper(f, T, me), old = !f.home;
+    people.push([w.y, () => E.P(w.x, w.y, w.d, { item: 'broom', staff: 1, sweep: w.sweep, moving: w.moving, walk: T * 3, tunic: '#8d897c', skin: old ? '#b98a64' : '#d0a07a', hair: old ? '#dedad0' : '#3a2a1c', face: old && !w.moving ? 'down' : undefined,
+      on: old ? (P, A) => A(1, w.moving ? -33 : -32, 1, 1, '#e6e4da') : null })]); }      // (his white eye, where his eye is as his head is bowed or up)
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 177], [562, 185], [580, 177]])]);
     else people.push([179, () => { E.P(560, 179, -1, townsman(5)); }]);
@@ -4497,8 +4501,16 @@ PLACE_SCENES.land_fall = { wild: true, draw(E) {
 const WHITETEMPLE = { name: 'The white temple' };
 const WHITE_ROW = [[232, 176, 1], [250, 184, 1], [214, 184, 1], [358, 176, -1], [340, 184, -1], [376, 184, -1], [196, 177, 1], [394, 177, -1]];      // (where before the altar each man stands to be blessed)
 function whiteFacts() {
-  const sites = landSites(WHITETEMPLE.name);
-  return { used: landUsed(WHITETEMPLE.name), ...landFolk(sites) };
+  const { end, sites } = landStory(WHITETEMPLE.name, 'brennus'), S = G.dynasty && G.dynasty.saga;
+  return { used: landUsed(WHITETEMPLE.name), home: end === 'home' || (!!S && S.brennus === 'home'), known: !!end || (!!S && S.ch >= 5), ...landFolk(sites) };      // (how his story ended, or how it stands for the family when an heir has another province: home, Brennus has gone home to the school; known, he has been found)
+}
+// The old man who sweeps the steps (Brennus, of the main story: saga.js), or the servant who sweeps them once he has
+// gone home with the school. He sweeps the bottom step from one lamp to the next and back, slowly; and when the school
+// comes near he stops and turns to its tread, as a blind man does.
+function whiteSweeper(f, T, me) {
+  const c = (T * 0.04) % 1, x = c < 0.4 ? 384 : c < 0.5 ? 384 + (c - 0.4) / 0.1 * 44 : c < 0.9 ? 428 : 428 - (c - 0.9) / 0.1 * 44, moving = (c >= 0.4 && c < 0.5) || c >= 0.9;
+  const near = !f.home && !!me && Math.hypot(me.x - x, (me.y - 172) * 1.5) < 90;
+  return { x: Math.round(x), y: 162, d: near ? (me.x > x ? 1 : -1) : moving ? (c < 0.5 ? 1 : -1) : -1, moving: moving && !near, sweep: !moving && !near && Math.sin(T * 2.4) > 0 };
 }
 LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
   // the paving before the steps
@@ -4507,6 +4519,9 @@ LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [540, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [528, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [558, 130], go: () => landMeet(f.errand) });
+    { const w = whiteSweeper(f, sceneClock(), landHere(WHITETEMPLE.name).me), box = [w.x - 10, 124, w.x + 10, 164];
+      if (f.tale) out.push({ id: 'tale', name: 'Speak to the old man', box, at: [w.x, 172], mark: [w.x, 118], go: () => landMeet(f.tale) });
+      else out.push({ id: 'sweeper', name: f.home ? 'The servant on the steps' : f.known ? 'Brennus' : 'The old man on the steps', box, look: f.home ? 'A boy of the temple, sweeping where Brennus swept. The priest asks after Brennus every time the school comes.' : f.known ? 'Brennus still sweeps the steps. He knows the tread of your men now, and stops sweeping when they come.' : 'An old man in the grey of the temple\'s servants, one eye white, feeling for each step with his foot. He does not speak, and the priests do not ask him to.' }); }
     out.push({ id: 'priest', name: 'The priest', box: [318, 122, 342, 152], at: [356, 176], look: 'White wool, and a wreath. He has the price of a blessing by heart, and what it buys: until the next games, the crowd slower to turn down its thumb.' });
     out.push({ id: 'altar', name: 'The altar', box: [276, 146, 314, 168], at: [262, 176], look: 'The fire on it has not been out in a lifetime. Laurel goes on it, and it is the smoke of the laurel that is the blessing.' });
     out.push({ id: 'doors', name: 'The bronze doors', box: [278, 86, 312, 136], look: 'Shut, except at the festival. They are green where nobody touches them, and gold at the height of a hand.' });
@@ -4569,6 +4584,10 @@ PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
   people.push([blessing ? 169 : 153, () => { const wreath = (P, A) => { P(-4, -38, 9, 2, '#5a8a46'); A(-4, -38, 9, 1, '#7aa85e'); A(-2, -37, 1, 1, '#3f6a30'); A(2, -37, 1, 1, '#3f6a30'); };
     if (blessing) { const up = rite ? Math.round(Math.sin(T * 1.5) * 2) : 0; E.P(330, 169, -1, Object.assign(rite ? { hand: [4, -36 - up], far: [-6, -36 + up], on: (P, A) => { wreath(P, A); P(5, -45 - up, 1, 9, '#3f6a30'); [[3, -46], [6, -45], [3, -43], [6, -42], [3, -40], [6, -39]].forEach(([lx, ly]) => { P(lx, ly - up, 2, 2, '#5a8a46'); A(lx, ly - up, 2, 1, '#7aa85a'); }); } } : { on: wreath }, pr)); return; }      // (at the rite his arms are up, and the branch of laurel is in his hand: its stem, and its leaves by turns either side)
     const u = (T * 0.02) % 1, tri = u < 0.5 ? u * 2 : 2 - u * 2, near = nearTo(330, 176, 70), px = near ? 330 : Math.round(196 + tri * 250); E.P(px, 152, near ? (me.x > px ? 1 : -1) : u < 0.5 ? 1 : -1, Object.assign({ moving: !near, walk: T * 5, on: wreath }, pr)); }]);
+  // the old man on the bottom step with his broom, one eye white; or, once he has gone to the school, a boy of the temple
+  { const w = whiteSweeper(f, T, me), old = !f.home;
+    people.push([w.y, () => E.P(w.x, w.y, w.d, { item: 'broom', staff: 1, sweep: w.sweep, moving: w.moving, walk: T * 3, tunic: '#8d897c', skin: old ? '#b98a64' : '#d0a07a', hair: old ? '#dedad0' : '#3a2a1c', face: old && !w.moving ? 'down' : undefined,
+      on: old ? (P, A) => A(1, w.moving ? -33 : -32, 1, 1, '#e6e4da') : null })]); }      // (his white eye, where his eye is as his head is bowed or up)
   if (f.errand && !landWaiting(E, people, f.errand)) {
     if (f.errand.kind === 'errand_fight') people.push([182, () => landBand(E, [[544, 177], [562, 185], [580, 177]])]);
     else people.push([179, () => { E.P(550, 179, -1, Object.assign({ item: 'staff' }, townsman(1))); E.P(566, 178, -1, townsman(5)); }]);      // pilgrims, or somebody with an offering to be carried in

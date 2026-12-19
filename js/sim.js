@@ -2277,6 +2277,7 @@ function trainRate(g) {
   if (g.traits.includes('lazy')) m *= 0.8;
   if (g.traits.includes('embittered')) m *= 0.7;
   if (g.traits.includes('eaglesworn')) m *= 1.05;
+  if (g.cls === 'murmillo' && G.dynasty && G.dynasty.saga && G.dynasty.saga.brennus === 'home') m *= 1.1;      // Brennus, who fought with the big shield, watches from the yard (saga.js)
   m *= 1 + 0.05 * (masters - (g.traits.includes('drillmaster') ? 1 : 0));
   if (bondsOf(g).some(b => b.type === 'rival')) m *= 1.1;      // nothing drives a man like someone to outdo
   return m * regimen().rate * (1 - g.fatigue / 160) * (0.75 + g.morale / 250);

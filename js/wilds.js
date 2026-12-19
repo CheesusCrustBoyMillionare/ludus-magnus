@@ -2455,6 +2455,7 @@ function taleSites() {
   for (const id in TALES) {
     const t = B[id] || { step: 0 };
     if (t.done || (t.wait && t.wait > G.day)) continue;
+    if (TALES[id].saga && !(G.dynasty.saga && G.dynasty.saga.ch === TALES[id].saga)) continue;      // (a story of the main story stands open only at its chapter: saga.js)
     const S = TALES[id].steps[t.step], p = S && landmarkAt(S.mark);
     if (!p) continue;
     out.push({ id: 't_' + id, kind: 'tale', x: p.x, y: p.y, tier: clamp(wildTier(p.x, p.y), 1, 5), name: t.step ? S.mark : S.who, fixed: true, tale: id, waiting: !t.step, danger: S.danger ? taleTier(id) : 0 });
