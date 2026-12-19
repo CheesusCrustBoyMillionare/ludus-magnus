@@ -6,7 +6,7 @@
 // switch for it in Settings, and nothing is sent at all while PLAYTEST has no key, from a developer's own machine, or
 // where there is no page.
 const PLAYTEST = {
-  key: '',                                // the project's key (phc_…), which is public: it can only write events
+  key: 'phc_ygCi9wB9VMaNTSvYJJnTErR8gL3gijf4KV7vVH7bjQn3',                                // the project's key (phc_…), which is public: it can only write events
   host: 'https://us.i.posthog.com',       // https://eu.i.posthog.com for a project kept in the EU
 };
 const playtest = { off: false, who: '', visit: '', since: Date.now(), wait: [], timer: 0 };
