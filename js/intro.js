@@ -400,7 +400,8 @@ function cineGateWhole(E, sealed) {
       sol(gx - 12, 138, -1); sol(gx + gw + 12, 138, 1);
       // your men, roped one to the next, led off up the street; and the magistrate, who has something for you to hear
       const go = Math.min(260, u * 7), moving = go < 260;
-      for (let i = 0; i < 3; i++) { const x = Math.round(384 + i * 24 + go), y = 160 + (i % 2) * 4; if (x > 610) continue; E.P(x, y, 1, { tunic: ['#8a7a5a', '#7a6a52', '#94846a'][i], skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a', item: 'lanista', moving, walk: T * 6 + i * 1.3 }); if (i) for (let q = 0; q < 6; q++) R(x - 21 + q * 3, y - 21 + (q % 3 === 1 ? 1 : 0), 2, 1, '#5e4426'); }
+      for (let i = 1; i < 3; i++) { const x = Math.round(384 + i * 24 + go), y = 160 + (i % 2) * 4; if (x <= 610) for (let q = 0; q < 6; q++) R(x - 21 + q * 3, y - 21 + (q % 3 === 1 ? 1 : 0), 2, 1, '#5e4426'); }      // (the rope, which goes behind each of them)
+      for (let i = 0; i < 3; i++) { const x = Math.round(384 + i * 24 + go), y = 160 + (i % 2) * 4; if (x > 610) continue; E.P(x, y, 1, { tunic: ['#8a7a5a', '#7a6a52', '#94846a'][i], skin: TOWN_SKINS[(i * 3 + 1) % 4], hair: i % 2 ? '#2a1c14' : '#6a4a2a', item: 'lanista', moving, walk: T * 6 + i * 1.3 }); }
       if (384 + 78 + go < 610) sol(Math.round(384 + 78 + go), 163, 1, { moving, walk: T * 6 });
       E.P(226, 150, -1, { tunic: '#f1ead8', skin: '#e3b48f', hair: '#8a8478', item: 'scroll', on: (P, A) => A(-4, -12, 9, 1, '#7a3a8e') });
       cineYou(E, 176, 168, 1, { cloak: true });
@@ -412,8 +413,7 @@ function cineGateWhole(E, sealed) {
   E.animal('horse', hx, 160, 1, { c: '#3a2c24', seed: 3, load: 'cloth', cloth: '#7a3a8e', moving: mounted, walk: T * 8, rider: mounted ? { staff: 1, tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14' } : null });      // a horse, its cloth in his colours; and he is on it until he is at the door
   if (arrived) {
     const rx = gx + gw / 2 - 14, knock = (((u * 1.1) % 2.4) < 0.9) && Math.sin(u * 16) > 0 ? 1 : 0;
-    E.P(rx, 140, 1, { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', item: 'bag' });
-    R(rx - 4, 114, 8, 1, '#e8b545'); R(rx - 4, 129, 8, 1, '#e8b545'); R(rx + 5, 112 - knock, 3 + knock * 2, 2, '#c9966c');      // gold at his neck and his hem, and his fist on the wood
+    E.P(rx, 140, 1, { tunic: '#7a3a8e', skin: '#c9966c', hair: '#2a1c14', item: 'bag', hand: [6 + knock * 2, -28], on: (P, A) => { A(-4, -26, 8, 1, '#e8b545'); A(-4, -11, 8, 1, '#e8b545'); } });      // gold at his neck and his hem, and his fist on the wood
   }
 }
 PLACE_SCENES.cine_gate_shut = { wild: true, draw(E) { cineGateWhole(E, null); } };
@@ -525,11 +525,8 @@ function cinePit(E, full) {
   { const rp = ((T + 3) % 11) / 1.5; if (rp < 1) { const up = Math.sin(rp * Math.PI); for (let i = 0; i < 22; i++) { const x = 30 + (i * 131) % 530 + Math.round((rp - 0.5) * ((i % 5) - 2) * 6), y = 34 + (i % 4) * 11 - Math.round(up * (6 + (i * 7) % 10)); R(x, y, 2, 1 + (i % 2), ['#c23b2e', '#f1ead8', '#e3b04a', '#8a9a5a', '#e8a0a0'][i % 5]); } } }
   // two men at it, going round each other; and the man with the staff who says when it is over
   const a = u * 0.5, cx = 295 + Math.sin(a * 0.7) * 26, gap = 20 + Math.sin(a * 2.3) * 5, lunge = (Math.sin(u * 2.1) > 0.86) ? 4 : 0;
-  const man = (x, d, tunic, skin, crest) => {
-    x = Math.round(x);
-    E.P(x, 164, d, { tunic, skin, hair: '#2a1c14', item: 'sword', moving: true, walk: T * 7 + (d > 0 ? 0 : 2) });
-    R(x - 3, 127, 6, 4, '#8d9094'); R(x - 3, 127, 6, 1, '#c1c7cc'); R(d > 0 ? x + 1 : x - 3, 130, 2, 2, '#3a3a40'); R(x - 1, 125, 2, 2, crest);      // a helmet, and its crest
-    R(d > 0 ? x - 7 : x + 3, 141, 4, 13, shade(tunic, 0.8)); R(d > 0 ? x - 7 : x + 3, 141, 4, 1, '#c9a21e'); R(d > 0 ? x - 6 : x + 4, 146, 2, 3, '#c9a21e');      // and a shield on the other arm
+  const man = (x, d, tunic, skin, crest) => { const kit = soldierKit({ knob: crest, slung: shade(tunic, 0.8) });      // a helmet with its crest, its visor down; and a shield on the other arm, with its boss
+    E.P(Math.round(x), 164, d, { tunic, skin, hair: '#2a1c14', item: 'sword', moving: true, walk: T * 7 + (d > 0 ? 0 : 2), on: (P, A) => { kit(P, A); A(1, -34, 2, 2, '#3a3a40'); A(-6, -18, 2, 3, '#c9a21e'); } });
   };
   man(cx - gap + lunge, 1, '#8a2a20', '#c9966c', '#c23b2e'); man(cx + gap, -1, '#2f5a8a', '#d9a57c', '#e8e2d2');
   ctx.globalAlpha = 0.5; for (let q = 0; q < 4; q++) { const p = (T * 1.4 + q / 4) % 1; R(cx - 10 + q * 6 + p * 5, 164 - p * 7, 2 + Math.round(p * 2), 1, '#ecd9a8'); } ctx.globalAlpha = 1;

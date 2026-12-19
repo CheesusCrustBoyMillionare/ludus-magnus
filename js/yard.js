@@ -99,8 +99,13 @@ function signsEnd(main, c, bodies) {
 //   bare: he has nothing on but the cloth round his middle, of this colour. stone: he is a statue, of this colour.
 //   bald: his head is, whatever his colours say.
 //   seed: he is one of the school's own, and this is the number of his face (faceSeed): his hair and his beard are
-//   those of his portrait, as they are on the sand. face 'up': he is looking up at something.
+//   those of his portrait, as they are on the sand. face 'up': he is looking up at something; 'down': his head is
+//   bowed, his eyes on the ground. shut: his eyes are shut. turn: he looks back over his shoulder, and his hands
+//   stay at what they were at.
 //   moving, walk: he is walking, and how far through his stride he is. sit, hand, held, kick: see below.
+//   far: where the hand of his other arm is, the one that is on the far side of him ([x, y], as hand is): it is in
+//   his shade and behind his body. aloft: he is up on something that is no ground (a man's shoulders, a rock face),
+//   and throws no shadow where his feet are.
 //   on: what else he has on him or does, which the scene that asks for him paints: it is called with the two brushes
 //   (the first for what is of his shape, the second for what is laid on it), which count from his feet and the way
 //   he faces, so that it is of him, in his line and his light, and goes with him as he breathes; and with a third
@@ -123,14 +128,15 @@ function personKind(o) {
 // it is cut, a woman's put up or worn long, a beard, a hood, a wreath.
 function personHead(U, V, o, k) {
   const { skin, hair, hsh, plain, woman } = k, skinD = shade(skin, 0.76), hairD = shade(hair, 0.72), hairL = shade(hair, 1.22), gold = '#c9a21e';
-  const own = o.seed !== undefined, sd = own ? o.seed : 0, up = o.face === 'up' ? 1 : 0;
+  const own = o.seed !== undefined, sd = own ? o.seed : 0, up = o.face === 'up' ? 1 : 0, dn = o.face === 'down' ? 1 : 0;
   const bald = !!o.bald || (plain && !woman && hsh % 7 === 2), beard = own ? sd % 5 < 2 : plain && !woman && hsh % 5 === 1, crop = hsh % 3;
-  const shut = !k.stone && Math.sin(performance.now() / 1000 * 1.3 + hsh + sd) > 0.99;                                // (he blinks)
+  const shut = !!o.shut || (!k.stone && Math.sin(performance.now() / 1000 * 1.3 + hsh + sd) > 0.99);                  // (he blinks)
   U(-1, -28, 3, 1, skinD);                                                                                            // his neck
-  U(-2, -36, 5, 1, skin); U(-3, -35, 6, 5, skin); U(-2, -30, 5, 1, skin); U(-1, -29, 4, 1, skin); U(3, -32 - up, 1, 1, skin);      // the crown of his head, his face, his jaw, his chin and his nose
-  if (up) U(3, -30, 1, 1, skin);                                                                                      // (looking up, his chin is out)
-  V(-3, -31, 2, 1, skinD); V(-2, -30, 2, 1, skinD); V(-1, -29, 1, 1, skinD); V(-1, -33, 1, 2, skinD); V(2, -30, 1, 1, skinD); V(2, -29, 1, 1, shade(skin, 0.86));      // the far side of his jaw in shade, his ear, the corner of his mouth
-  V(1, -33 - up, 1, 1, shut ? skinD : '#1c1310');                                                                     // his eye
+  U(-2, -36, 5, 1, skin); U(-3, -35, 6, 5, skin); U(-2, -30, 5, 1, skin); U(-1, -29, 4 - dn, 1, skin); U(3, -32 - up + dn, 1, 1, skin);      // the crown of his head, his face, his jaw, his chin and his nose
+  if (up) U(3, -30, 1, 1, skin);                                                                                      // (looking up, his chin is out; with his head bowed it is drawn in, and his nose is down)
+  V(-3, -31, 2, 1, skinD); V(-2, -30, 2, 1, skinD); V(-1, -29, 1, 1, skinD); V(-1, -33, 1, 2, skinD); V(2, -30, 1, 1, skinD); V(2 - dn, -29, 1, 1, shade(skin, 0.86));      // the far side of his jaw in shade, his ear, the corner of his mouth (on his chin, which is drawn in when his head is bowed)
+  V(1, -33 - up + dn, 1, 1, shut ? skinD : dn ? shade(skin, 0.5) : '#1c1310');                                        // his eye
+  if (dn) V(0, -34, 3, 1, skinD);                                                                                     // (his head bowed: his lids are down, and his brow is in its own shade)
   if (own && sd % 7 === 0) { V(0, -32, 1, 1, shade(skin, 0.62)); V(1, -31, 1, 1, shade(skin, 0.62)); }                // an old scar, down his cheek
   if (beard) { V(0, -30, 2, 1, hair); U(0, -29, 3, 1, hair); V(2, -31, 1, 1, hair); }
   if (o.hood) {      // his hood up, in rain and in snow: over his hair, round the back of his head to his cheek, and its cape on his shoulders
@@ -152,7 +158,7 @@ function personHead(U, V, o, k) {
   }
   else if (crop === 1) { U(-3, -37, 5, 1, hair); U(-4, -36, 7, 1, hair); U(-4, -35, 5, 1, hair); U(-4, -34, 2, 3, hair); V(-2, -37, 2, 1, hairL); V(-4, -33, 1, 2, hairD); }      // thick, and over his collar
   else { U(-2, -37, 3, 1, hair); U(-3, -36, 5, 1, hair); U(-3, -35, 3, 1, hair); U(-3, -34, 1, 2, hair); V(-2, -37, 2, 1, hairL); }      // thin over his brow
-  if (o.laurel) { V(-3, -36, 6, 1, '#6f8f48'); U(2, -37, 1, 1, '#6f8f48'); V(0, -37, 1, 1, '#8fb060'); V(-3, -36, 1, 1, '#e8b545'); }      // the master's laurel, tied behind with gold (over his hood too, that he may be known in the rain)
+  if (o.laurel) { U(-3, -36, 6, 1, '#6f8f48'); U(2, -37, 1, 1, '#6f8f48'); U(0, -37, 1, 1, '#8fb060'); V(-3, -36, 1, 1, '#e8b545'); }      // the master's laurel, tied behind with gold (over his hood too, that he may be known in the rain): of his shape, since a shaved head or a bald one has nothing under it there
 }
 // What a soldier has on, for whoever asks the painter for him (its on). k says of it: steel, the colour of his
 // helmet; knob, the colour of the knob on it, or across, that of a crest from ear to ear, which a centurion wears;
@@ -192,15 +198,16 @@ function yardPerson(ctx, X, Y, d, o) {
   // or the moon: away from it, longer the lower it stands, and hardly any under cloud (sceneSun, sceneLow, sceneDim:
   // the scene that is drawing sets them). Where there is no sky, whoever draws him says (o.cast: which way, dir; how
   // far, ext, of which the first eleven are under him; how dark, a): a place of the town does, under a roof.
-  if (!only && !o.cut) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - 7, Y - 2, 14, 3); { const c = o.cast, ext = c ? c.ext : Math.round(11 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
+  if (!only && !o.cut && !o.aloft) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(X - 7, Y - 2, 14, 3); { const c = o.cast, ext = c ? c.ext : Math.round(11 + (3 + sceneLow * 16) * sceneDim), dir = c ? c.dir : sceneSun; if (ext > 0) { ctx.fillStyle = c ? 'rgba(0,0,0,' + c.a + ')' : 'rgba(0,0,0,' + (0.11 * (0.5 + 0.5 * sceneDim)).toFixed(3) + ')'; ctx.fillRect(dir > 0 ? X - 4 : X + 4 - ext, Y - 1, ext, 2); } } }
   const sw = o.moving && !o.sit ? Math.sin(o.walk) : 0, st = sw > 0.38 ? 1 : sw < -0.38 ? -1 : 0;      // his stride: the near leg forward, the legs passing, the near leg back
   // The body rises a little in the middle of each stride; standing, it lifts now and then with a breath (kept, o._ub,
   // so that the light laid on him afterwards is laid on him as he was drawn; and not while his hands are on his work,
   // a hammer or whatever o.hand is laid to, which would come off it by a dot). Sitting, all of him above the stool
   // is six dots lower. U, V: P and A for what is above his belt, which is as high as that.
-  const ub = o.sit || stone ? 0 : only && o._ub !== undefined ? o._ub : o.moving ? (Math.abs(sw) < 0.4 ? 1 : 0) : o.item === 'hammer' || o.hand ? 0 : (Math.sin(performance.now() / 1000 * 1.4 + X * 0.37) > 0.9 ? 1 : 0);
+  const ub = o.sit || stone ? 0 : only && o._ub !== undefined ? o._ub : o.moving ? (Math.abs(sw) < 0.4 ? 1 : 0) : o.item === 'hammer' || o.hand || o.far ? 0 : (Math.sin(performance.now() / 1000 * 1.4 + X * 0.37) > 0.9 ? 1 : 0);
   if (!o.sit) o._ub = ub;
   const lift = o.sit ? 6 : -ub, U = (x, y, w, h, c) => P(x, y + lift, w, h, c), V = (x, y, w, h, c) => A(x, y + lift, w, h, c);
+  const HU = o.turn ? (x, y, w, h, c) => U(-x - w, y, w, h, c) : U, HV = o.turn ? (x, y, w, h, c) => V(-x - w, y, w, h, c) : V;      // (the brushes of his head: turned the other way, if he looks back)
   // An arm from his shoulder out to his hand at hx, hy: the sleeve of his tunic with the shade it throws on him,
   // his bare forearm and his hand.
   const arm = (hx, hy) => {
@@ -213,6 +220,9 @@ function yardPerson(ctx, X, Y, d, o) {
     if (hy > -24 && !o.bare) V(cx, cy + 1, 2, 1, tunicD);
     V(hx, hy + 1, 2, 1, skinD);
   };
+  // His other arm, out to where its hand is said to be (o.far): from his far shoulder, all of it in his shade. It is
+  // set down before his body, which is in front of it.
+  const armFar = (hx, hy) => { const n = Math.max(Math.abs(hx - 1), Math.abs(hy + 26), 1), cuff = Math.min(n - 1, Math.max(3, Math.round(n * 0.34))); for (let i = 0; i <= n; i++) U(Math.round(1 + (hx - 1) * i / n), Math.round(-26 + (hy + 26) * i / n), 2, 2, i <= cuff ? tunicD : skinD); };
   // o.sit: he is sitting on a stool, seen from the side, and X, Y is the foot of the stool under him. o.hand is where
   // his hand is, from there and the way he faces (on a table before him, where nothing is said), and o.cup the colour
   // of what is in it (false: nothing).
@@ -223,7 +233,7 @@ function yardPerson(ctx, X, Y, d, o) {
     U(-3, -27, 6, 1, tc); U(-4, -26, 8, 10, tc); V(-4, -26, 2, 10, tunicD); V(0, -27, 2, 1, skin); V(-4, -19, 5, 1, leather);                       // his tunic, belted,
     P(1, -16, 8, 6, tc); A(1, -11, 8, 1, tunicD); A(4, -15, 1, 4, tunicD); P(9, -15, 1, 5, skin);                                                    // and down over his lap to the knee
     if (o.apron) { V(-1, -26, 5, 9, o.apron); V(-1, -26, 1, 9, shade(o.apron, 0.8)); }
-    personHead(U, V, o, k);
+    personHead(HU, HV, o, k);
     arm(hx, hy - lift);
     if (o.cup !== false) { P(hx + 1, hy - 2, 4, 4, o.cup || '#c9c2ae'); A(hx + 1, hy - 2, 4, 1, shade(o.cup || '#c9c2ae', 1.2)); }                   // and the cup in his hand
   } else {
@@ -243,7 +253,8 @@ function yardPerson(ctx, X, Y, d, o) {
     } else if (st) { leg(st > 0 ? -3 : 0, st > 0 ? -5 : 2, 0, false); leg(st > 0 ? 0 : -3, st > 0 ? 2 : -5, 0, true); }      // walking: one leg forward and one back, the near one and the far one by turns,
     else if (o.moving) { const fwd = Math.cos(o.walk) > 0; leg(-2, -2, fwd ? 0 : 1, false); leg(-1, -1, fwd ? 1 : 0, true); }      // and between the two they pass, the foot that is coming through off the ground
     else { leg(-3, -3, 0, false); leg(0, 0, 0, true); }                                                                // standing
-    if (o.moving && st && !o.hand && o.item !== 'hammer') U(st > 0 ? 3 : -5, -21, 2, 5, skinD);                       // his far arm, swung the other way from the near one
+    if (o.far) armFar(o.far[0], o.far[1]);                                                                             // his far arm: where the scene has it,
+    else if (o.moving && st && !o.hand && o.item !== 'hammer') U(st > 0 ? 3 : -5, -21, 2, 5, skinD);                  // or swung the other way from the near one
     if (o.bare) {      // nothing on him but the cloth round his middle, knotted before him
       U(-3, -27, 6, 1, skin); U(-4, -26, 8, 10, skin); V(-4, -26, 2, 10, skinD); V(0, -22, 3, 1, shade(skin, 0.88)); V(2, -19, 1, 1, skinD);
       P(-4, -17, 8, 6, o.bare); P(4, -17, 1, 3, o.bare); A(-4, -17, 8, 1, shade(o.bare, 1.5)); A(-4, -12, 8, 1, shade(o.bare, 0.82)); A(-4, -16, 2, 4, shade(o.bare, 0.9));
@@ -258,7 +269,9 @@ function yardPerson(ctx, X, Y, d, o) {
     }
     const cl = o.cloak || (plain && hsh % 6 === 3 ? shade(tc, 0.58) : null);
     if (cl) { U(-5, -27, 3, 14, cl); U(-5, -27, 9, 2, cl); V(-5, -25, 1, 12, shade(cl, 0.8)); V(2, -26, 1, 1, gold); }      // a cloak down his back, pinned at the shoulder
-    personHead(U, V, o, k);
+    personHead(HU, HV, o, k);
+    const bag = () => { U(-6, -24, 3, 8, '#f2ecd8'); V(-6, -24, 3, 1, '#c9c0aa'); for (let q = 0; q < 5; q++) V(1 - q, -26 + q, 1, 1, '#8a7a5a'); };      // (a bag on his back, by a strap over his shoulder: it stays there whatever his hand is at)
+    const sack = () => { U(-7, -30, 6, 9, '#c9b48a'); V(-7, -30, 6, 1, '#e0cfa6'); V(-7, -22, 6, 1, '#a8956a'); U(-2, -28, 3, 2, skin); };      // (and so does a sack over his shoulder, which his other hand has hold of)
     if (o.item === 'hammer') {
       // o.swing, 0..1 through one blow: the hammer is up until 0.42, comes down, lies on the work from 0.5 (which is when
       // whoever paints the sparks paints them) and is lifted again from 0.72. o.hit is where its face comes down, from his
@@ -279,6 +292,7 @@ function yardPerson(ctx, X, Y, d, o) {
       const [hx, hy] = o.hand;
       arm(hx, hy);
       if (o.held) { const [tx, ty] = o.held.to, n = Math.max(1, Math.abs(tx - hx - 2), Math.abs(ty - hy)); for (let i = 0; i <= n; i++) U(Math.round(hx + 2 + (tx - hx - 2) * i / n), Math.round(hy + (ty - hy) * i / n), 1, 1, o.held.c); if (o.held.tip) U(tx, ty - 1, 4, 2, o.held.tip); }
+      if (o.item === 'bag') bag(); if (o.item === 'sack') sack();
     } else if (o.item === 'jar') {      // a jar on his head, and his arm up to steady it
       U(-2, -44, 5, 7, '#b8703c'); U(-1, -46, 3, 2, '#b8703c'); V(-2, -44, 1, 7, '#8a5028'); V(1, -43, 1, 5, '#d08a54');
       arm(3, -38);
@@ -288,18 +302,18 @@ function yardPerson(ctx, X, Y, d, o) {
       arm(grip ? grip[0] : 2 - st, grip ? grip[1] : -17);
       if (it === 'staff') { U(5, -38, 1, 38, wood); V(5, -38, 1, 3, '#a8452e'); }
       if (it === 'ladle') { U(4, -20, 7, 1, wood); U(10, -20, 2, 2, '#8d9094'); }
-      if (it === 'bag') { U(-6, -24, 3, 8, '#f2ecd8'); V(-6, -24, 3, 1, '#c9c0aa'); for (let q = 0; q < 5; q++) V(1 - q, -26 + q, 1, 1, '#8a7a5a'); }      // (on his back, by a strap over his shoulder)
+      if (it === 'bag') bag();
       if (it === 'scroll') { U(4, -21, 4, 2, '#f2ecd8'); V(7, -21, 1, 2, '#c9c0aa'); }
       if (it === 'bucket') { U(3, -18, 1, 4, '#3a2a1c'); U(1, -14, 6, 5, '#7a5a2a'); V(1, -14, 6, 1, '#5aa0d0'); V(1, -11, 6, 1, '#5e4426'); }
       if (it === 'pot') { U(3, -22, 7, 5, '#2e2a28'); U(2, -23, 9, 1, '#4a4440'); U(4, -24, 5, 1, '#e8e0d0'); }
       if (it === 'sword') { U(5, -36, 1, 15, '#c1c7cc'); U(4, -22, 3, 1, '#8a6230'); }
       if (it === 'broom') { const b = o.sweep ? 2 : 0; U(5 + (b >> 1), -24, 1, 22, wood); U(3 + b, -3, 6, 3, '#c9a763'); V(3 + b, -1, 6, 1, '#a88a4a'); }
       if (it === 'basket') { U(3, -19, 7, 5, '#b8904a'); V(3, -19, 7, 1, '#d8b06a'); V(3, -17, 7, 1, '#8a6a30'); U(4, -21, 5, 2, ['#c23b2e', '#6f9a3a', '#e8d27a'][hsh % 3]); }
-      if (it === 'sack') { U(-7, -30, 6, 9, '#c9b48a'); V(-7, -30, 6, 1, '#e0cfa6'); V(-7, -22, 6, 1, '#a8956a'); U(-2, -28, 3, 2, skin); }
+      if (it === 'sack') sack();
     }
   }
   // The dust a foot kicks up as he walks.
-  if (!only && !o.cut && o.moving && !o.sit && Math.abs(sw) > 0.86) { ctx.fillStyle = sceneFoot === 2 ? 'rgba(250,252,255,.75)' : sceneFoot === 1 ? 'rgba(196,214,232,.5)' : 'rgba(214,190,140,.5)'; ctx.fillRect(d > 0 ? X - 9 : X + 7, Y - 2, 2, 1); ctx.fillRect(d > 0 ? X - 11 : X + 10, Y - 3, 1, 1); }
+  if (!only && !o.cut && !o.aloft && o.moving && !o.sit && Math.abs(sw) > 0.86) { ctx.fillStyle = sceneFoot === 2 ? 'rgba(250,252,255,.75)' : sceneFoot === 1 ? 'rgba(196,214,232,.5)' : 'rgba(214,190,140,.5)'; ctx.fillRect(d > 0 ? X - 9 : X + 7, Y - 2, 2, 1); ctx.fillRect(d > 0 ? X - 11 : X + 10, Y - 3, 1, 1); }
   if (o.on) o.on((x, y, w, h, c) => (y <= -11 ? U : P)(x, y, w, h, c), (x, y, w, h, c) => (y <= -11 ? V : A)(x, y, w, h, c), arm);      // what the scene says he has on besides: whatever of it begins at his hem or over it goes with his body as that rises
   // He is laid on the picture. (o.cut: all of him and his line are taken out of what is under him.)
   if (!only) personLay(o.cut ? (x, y, w, h) => { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); } : (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }, stone);

@@ -2,12 +2,13 @@
 // place (of the town, a landmark, a room) says where its foot is as it is painted (E.stands, E.at, or its place in a
 // list painted in order of depth), and that one saying is both where whoever is behind it is painted behind it and the
 // ground nobody walks on (placeSolid in places.js). So what goes wrong is a thing painted with no foot, which is walked
-// over, or one painted after somebody who stands nearer than it; and, should the painter and the walker ever be told
+// over, or something painted on somebody who stands nearer than it; and, should the painter and the walker ever be told
 // apart again, a foot that can be stood on, or ground that is shut with nothing standing at it. This paints every
 // place of the town, every landmark and every room without a page, and lists what it finds. Run from the project folder:
 //   node tools/scenes.js             every scene, and how many faults of each kind it has
 //   node tools/scenes.js market      the faults of the scenes with that in their names, one to a line, each with the
 //                                    lines of the scripts that paint it
+//   node tools/scenes.js --campaign  the places of the town in every week of a campaign, where it is else the first forty
 // The tests run the same check and fail on any fault: a thing added to a scene is given its foot (or painted in
 // E.bare, if it lies flat) until this has nothing to say of it.
 // The kinds of fault, each with where in the picture it is (the picture is 590 dots by 190):
@@ -17,17 +18,25 @@
 //   shut      ground he may not stand on, six dots wide or more, with the foot of nothing near it: he cannot go round
 //             the back of something. (A thing that says how far back it goes, deep, answers for the ground that far
 //             behind its foot, and ground said to be shut with E.shut is answered for.)
-//   late      a thing painted over somebody who stands nearer than it does (E.stands after him: it wants E.at)
+//   on        something painted on somebody who stands nearer than it says it does. The brush of a place keeps what it
+//             paints after him off him (unless it says a foot as near as his, or he says he is behind what comes next),
+//             so this is something painted past the brush. What hangs in the air before him says so (E.air); what he
+//             wears or holds is said of him (on, held).
 // A landmark is looked at in every state of its story, with each kind of visitor waiting and with the school at rest
 // there; a room empty, barred with a find in it, with the column resting, and with its ways out painted, every look
-// of them (a room of the tomb with the ways its own node has, its people in it, and its pens open). What is not looked at: the yard, which
-// notes what stands in it as it paints it; any hour, season or weather but one; what the painter of every place adds
+// of them (a room of the tomb with the ways its own node has, its people in it, and its pens open). A place of the town
+// is looked at in an ordinary week, and then in the weeks of a campaign the auto-player plays (tools/autoplay.js): who
+// stands in one and what is set up in it goes by the week, a queue on a day of games, the lot of an auction, and a
+// week nobody painted is a week nobody looked at. What is not looked at: the yard, which
+// notes what stands in it as it paints it; any hour, season or weather but one, outside those weeks; what the painter of every place adds
 // when the place has painted itself (its cat, its pigeons); and whether the people who walk about a place of the
 // town walk through its things.
+const fs = require('fs'), path = require('path');
 const { drawingGame } = require('./page');
 
 // This is run inside the game (tools/page.js), and so can use nothing that is declared out here.
-function sceneAudit(want) {
+function sceneAudit(asked) {
+  const want = asked.want;
   const random = Math.random; let seed = 20261214;
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;      // (the same game and the same pictures every time)
   try {
@@ -48,36 +57,54 @@ function sceneAudit(want) {
       return a ? a.file + '.js ' + a.line + (top && (top.line !== a.line || top.file !== a.file) ? ' < ' + top.line : '') : '';
     };
     let rec = null, folk = null, said = null, live = false, foot = 0, mode = 'none', open = false, deep = 0, baseFoot = 0, baseMode = 'none', baseOpen = false, baseDeep = 0, thing = 0, who = 0, party = 0, bare = 0, seq = 0;
+    // Whoever is painted is written down dot for dot (own: which of them each dot is), unless he says he is behind
+    // what the place goes on to paint. A solid block painted afterwards on a dot of his is written against him unless
+    // it says a foot as near as he stands (placeDepth has his), or is in the air: said to be (E.air), a flame
+    // (E.flame), or what the wind carries along the ground (sceneLitter).
+    const own = new Uint16Array(590 * 190); let bodies = null, cur = 0, air = 0, thru = 0, when = 7;
+    const body = (c, x, y, o) => (rec && live && c && c.canvas === placeLayer && !(o && o.behind) ? bodies.push({ x: Math.round(x), y: Math.round(y), n: 0, src: '' }) : 0);
+    const laid = (x, y, w, h) => {
+      const x0 = Math.max(0, Math.floor(x)), x1 = Math.min(590, Math.ceil(x + w)), y0 = Math.max(0, Math.floor(y)), y1 = Math.min(190, Math.ceil(y + h));
+      if (who > 0) { for (let yy = y0; yy < y1; yy++) own.fill(cur, yy * 590 + x0, yy * 590 + x1); return; }
+      if (air > 0) return;
+      const f = foot > 0 ? foot : mode === 'through' ? thru : 0; let n = 0, b = 0;
+      for (let yy = y0; yy < y1; yy++) for (let xx = x0, r = yy * 590; xx < x1; xx++) { const o = own[r + xx]; if (!o) continue; own[r + xx] = 0; if (f < placeDepth[r + xx]) { n++; b = o; } }
+      if (n) { const B = bodies[b - 1]; B.n += n; if (locate && !B.src) B.src = here(); }
+    };
     can.fillRect = function (x, y, w, h) {
       if (rec && live && this.canvas === placeLayer && w > 0 && h > 0) { const st = this.fillStyle;
-        if (typeof st === 'string' && (st[0] === '#' || st[3] === '(') && this.globalAlpha > 0.9) rec.push({ x: Math.floor(x), y: Math.floor(y), w: Math.ceil(w), h: Math.ceil(h), foot, mode, open, deep, thing, who: who > 0, party: party > 0, bare: bare > 0, seq: seq++, src: locate ? here() : '' }); }
+        if (typeof st === 'string' && (st[0] === '#' || st[3] === '(') && this.globalAlpha > 0.9) { laid(x, y, w, h); rec.push({ x: Math.floor(x), y: Math.floor(y), w: Math.ceil(w), h: Math.ceil(h), foot, mode, open, deep, thing, who: who > 0, party: party > 0, bare: bare > 0, seq: seq++, src: locate ? here() : '' }); } }
       return fill0.call(this, x, y, w, h);
     };
-    const person0 = yardPerson, animal0 = yardAnimal, party0 = landParty;
-    yardPerson = function (c, x, y) { if (rec && c && c.canvas === placeLayer && !party) folk.push({ x, y, seq, w: 6, h: 38, deep: 0 }); who++; try { return person0.apply(this, arguments); } finally { who--; } };
+    const person0 = yardPerson, animal0 = yardAnimal, party0 = landParty, litter0 = sceneLitter, sites0 = landSites;
+    sceneLitter = function () { air++; try { return litter0.apply(this, arguments); } finally { air--; } };
+    yardPerson = function (c, x, y, d, o) { if (rec && c && c.canvas === placeLayer && !party) folk.push({ x, y, w: 6, h: 38, deep: 0 }); if (!who) cur = body(c, x, y, o); who++; try { return person0.apply(this, arguments); } finally { who--; } };
     // (An animal is somebody too: as wide as its body is long, as near as the foot of what it is up on, if it says
     // one, and in the way as far back as it says.)
     yardAnimal = function (c, kind, x, y, d, o) {
-      if (rec && live && c && c.canvas === placeLayer && !party && !(o && (o.lightOnly || o.cut))) { const K = BEAST_ART[kind] || ANIMALS[kind]; folk.push({ x, y: (o && o.foot) || y, seq, w: (K.bw >> 1) + 8, h: (K.lh || 0) + (K.bh || 8) + 12, deep: (o && o.deep) || 0 }); }
+      if (rec && live && c && c.canvas === placeLayer && !party && !(o && (o.lightOnly || o.cut))) { const K = BEAST_ART[kind] || ANIMALS[kind]; folk.push({ x, y: (o && o.foot) || y, w: (K.bw >> 1) + 8, h: (K.lh || 0) + (K.bh || 8) + 12, deep: (o && o.deep) || 0 }); }
+      if (!who) cur = o && (o.lightOnly || o.cut) ? 0 : body(c, x, y, o);
       who++; try { return animal0.apply(this, arguments); } finally { who--; } };
     landParty = function () { return party0.apply(this, arguments).map(it => { const own = it.slice(); own[1] = () => { party++; try { return it[1](); } finally { party--; } }; return own; }); };
     const within = (y, m, f, o) => { const was = [foot, mode, open, deep, baseFoot, baseMode, baseOpen, baseDeep]; foot = baseFoot = y > 0 ? Math.round(y) : 0; mode = baseMode = m; open = baseOpen = !!(o && o.open); deep = baseDeep = (o && o.deep) || 0; thing++; try { return f(); } finally { [foot, mode, open, deep, baseFoot, baseMode, baseOpen, baseDeep] = was; } };
     const paint = tab => {
       const scene = PLACE_SCENES[tab], draw = scene.draw;
       locate = !!(want && want.some(w => tab.toLowerCase().includes(w)));
-      rec = []; folk = []; said = []; foot = baseFoot = 0; mode = baseMode = 'none'; open = baseOpen = false; deep = baseDeep = 0; seq = 0;
+      rec = []; folk = []; said = []; bodies = []; own.fill(0); cur = 0; air = 0; thru = 0; foot = baseFoot = 0; mode = baseMode = 'none'; open = baseOpen = false; deep = baseDeep = 0; seq = 0;
       scene.draw = function (E) {
-        const stands = E.stands, through = E.through, at = E.at, byDepth = E.byDepth, bareOf = E.bare, shutOf = E.shut;
+        const stands = E.stands, through = E.through, at = E.at, byDepth = E.byDepth, bareOf = E.bare, shutOf = E.shut, airOf = E.air, flameOf = E.flame;
         E.stands = (y, o) => { if (y > 0) { foot = Math.round(y); mode = 'stands'; open = !!(o && o.open); deep = (o && o.deep) || 0; thing++; } else { foot = baseFoot; mode = baseMode; open = baseOpen; deep = baseDeep; } return stands(y, o); };
-        E.through = () => { foot = -1; mode = 'through'; return through(); };
+        E.through = () => { if (foot > 0) thru = foot; foot = -1; mode = 'through'; return through(); };
         E.at = (y, f, o) => at(y, () => within(y, 'at', f, o), o);
         E.byDepth = list => { foot = baseFoot = 0; mode = baseMode = 'none'; return byDepth(list.map(p => [p[0], () => within(p[0], 'list', p[1], p[2]), p[2]])); };
         E.bare = f => { bare++; try { return bareOf(f); } finally { bare--; } };
+        E.air = f => { air++; bare++; try { return airOf(f); } finally { air--; bare--; } };      // (and what hangs in the air stands on nobody's ground)
+        E.flame = function () { air++; try { return flameOf.apply(this, arguments); } finally { air--; } };
         E.shut = (x0, y0, x1, y1) => { said.push([x0, y0, x1, y1]); return shutOf(x0, y0, x1, y1); };
         live = true; try { return draw.call(this, E); } finally { live = false; }      // (what the painter of every place adds when the place is done, its cat and its pigeons, is not the place's to answer for)
       };
-      try { drawPlace(cv, 7, tab); } finally { scene.draw = draw; }
-      const got = { rec, folk, said }; rec = folk = said = null; return got;
+      try { drawPlace(cv, when, tab); } finally { scene.draw = draw; }
+      const got = { rec, folk, said, bodies }; rec = folk = said = bodies = null; return got;
     };
     const touch = (a, b) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
     // Blocks that touch one another, as one thing: each with the box it fills.
@@ -88,9 +115,14 @@ function sceneAudit(want) {
       return Object.values(by).map(g => ({ rs: g, x0: Math.min(...g.map(r => r.x)), x1: Math.max(...g.map(r => r.x + r.w)), y0: Math.min(...g.map(r => r.y)), y1: Math.max(...g.map(r => r.y + r.h)) }));
     };
 
-    // One scene: blocked says whether a man may not stand at x, y; his ground is from top down to low.
-    function faults(tab, blocked, top, low) {
-      const { rec, folk, said } = paint(tab), out = [], X0 = 14, X1 = 576;
+    // One scene: blocked says whether a man may not stand at x, y; his ground is from top down to low. (again: the
+    // pictures of each place that have been looked at already, by the things in them. A place that paints nothing it
+    // had not before is looked at only for whoever is painted over.)
+    function faults(tab, blocked, top, low, again) {
+      const { rec, folk, said, bodies } = paint(tab), out = [], X0 = 14, X1 = 576;
+      for (const B of bodies) if (B.n) out.push({ kind: 'on', at: 'whoever is at ' + B.x + ',' + B.y, note: B.n + ' dots of him are painted over by what neither says a foot as near as his nor is in the air' + (B.src ? '; painted at ' + B.src : '') });
+      if (again) { let sig = 0; for (const r of rec) if (!r.who && !r.party && r.h >= 3 && r.w >= 2) sig = (Math.imul(sig, 31) + r.x * 7 + r.y * 131 + r.w * 1009 + r.h * 10007 + r.foot * 100003) | 0;
+        const had = again[tab] || (again[tab] = new Set()); if (had.has(sig)) return out; had.add(sig); }
       const shut = new Uint8Array(590 * 190), near = new Uint8Array(590 * 190);
       for (let y = top; y <= low; y++) for (let x = X0; x <= X1; x++) if (blocked(x, y)) shut[y * 590 + x] = 1;
       const free = (x, y) => x >= X0 && x <= X1 && y >= top && y <= low && !shut[y * 590 + x];
@@ -108,9 +140,6 @@ function sceneAudit(want) {
         let n = 0, open = 0;
         for (let x = Math.max(X0, x0); x < Math.min(X1 + 1, x1); x++) { const rows = [f - 1, f - 2].filter(y => y >= top && y <= low); if (!rows.length) continue; n++; if (rows.every(y => free(x, y))) open++; }
         if (open >= 4 && open * 4 >= n) out.push({ kind: 'through', at: `foot ${f}, x ${x0} to ${x1}`, note: `${open} of the ${n} dots of its foot can be stood on; it is ${f - Math.min(...rs.map(r => r.y))} high` });
-        if (rs[0].mode === 'stands') { const first = Math.min(...rs.map(r => r.seq));
-          const front = folk.filter(p => p.seq < first && p.y > f + 1 && rs.some(r => r.x < p.x + p.w && p.x - p.w < r.x + r.w && r.y < p.y && p.y - p.h < r.y + r.h));
-          if (front.length) out.push({ kind: 'late', at: `foot ${f}, x ${x0} to ${x1}`, note: 'painted over whoever stands at ' + front.map(p => p.x + ',' + p.y).join(' and ') }); }
       }
       // (whoever stands still in the place shuts the ground at his feet: who is there changes with the game, so it is taken as accounted for)
       for (const p of folk) for (let y = Math.max(top, p.y - Math.max(8, p.deep + 2)); y <= Math.min(low, p.y + 2); y++) near.fill(1, y * 590 + Math.max(0, p.x - p.w - 5), y * 590 + Math.min(590, p.x + p.w + 6));
@@ -202,26 +231,45 @@ function sceneAudit(want) {
         for (const three of sets) { let B = null;
           view = Object.assign({}, bare, { ways: ways(three) }, tomb, tomb && { lions: false }); merge(key, faults(key, (x, y) => landIn(W, B || (B = landBlocks(W)), x, y), W.top, W.foot), 'its ways out: ' + three.filter(Boolean).join(', ')); } }
     } finally { roomView = view0; }
-    return JSON.stringify(all);
+    // The places of the town once more, in the weeks of a campaign: every place before the business of each week, and
+    // after the fights on a day of games, at an hour, in a weather and at a moment that go round.
+    let looks = 0;
+    if (asked.weeks > 0) {
+      landSites = sites0;
+      const HOURS = [0.4, 0.92, 0.75, 0.3, 0.6], SKIES = ['clear', 'rain', 'clear', 'snow', 'clear', 'storm', 'fog'], had = {}, spend0 = botSpend, end0 = endDay, DONE = {}; let weeks = 0;
+      const look = what => { const was = yardForce, u = HOURS[looks % 5], weather = SKIES[looks % 7]; when = 7 + (looks % 12) * 3.7; looks++; yardForce = { weather, u };
+        const state = 'day ' + G.day + ' of a campaign' + what + ', the hour ' + u + ', ' + weather + (isGamesDay() ? ', games' : '') + (G.festival ? ', the festival ' + G.festival.type + ' on day ' + G.festival.day : '') + (G.auction && !G.auction.done ? ', an auction' : '');
+        try { for (const tab of Object.keys(GUEST)) { const g = GUEST[tab](); let rects = null; merge(tab, faults(tab, (x, y) => guestIn(rects || (rects = guestRects(tab)), x, y), guestTop(tab, g), GUEST_FOOT, had), state); } }
+        finally { yardForce = was; when = 7; } };
+      botSpend = function () { if (weeks++ >= asked.weeks) throw DONE; look(''); return spend0.apply(this, arguments); };
+      endDay = function () { if (isGamesDay()) look(', after its games'); return end0.apply(this, arguments); };
+      try { playRun(); } catch (e) { if (e !== DONE) throw e; } finally { botSpend = spend0; endDay = end0; }
+    }
+    return JSON.stringify({ all, looks });
   } finally { Math.random = random; }
 }
 
 // The scenes asked for by name, when this is run by hand: they are also told which lines of the scripts paint what is found in them.
 const named = () => (require.main === module ? process.argv.slice(2).filter(a => a[0] !== '-').map(a => a.toLowerCase()) : []);
-// The faults of every scene: { scene: ['kind where', ...] }, and what there is to say of each ({ 'scene: kind where': note }).
-function sceneFaults() {
-  const all = JSON.parse(drawingGame({ quick: true })(sceneAudit, named())), found = {}, notes = {};
+// The faults of every scene: { scene: ['kind where', ...] }, and what there is to say of each ({ 'scene: kind where': note });
+// and how many times the town was looked at in the campaign (weeks: for how many of its weeks, forty if nothing is said).
+// The auto-player is handed in as it is written in its own tool, between the first line of it and its report.
+function sceneFaults(o) {
+  const bot = fs.readFileSync(path.join(__dirname, 'autoplay.js'), 'utf8'), a = bot.indexOf('\nslot = 0;'), b = bot.indexOf('\nconst runs = []');
+  if (a < 0 || b < a) throw new Error('the auto-player is not written as it was: tools/autoplay.js');
+  const weeks = o && o.weeks !== undefined ? o.weeks : 40;
+  const { all, looks } = JSON.parse(drawingGame({ quick: true, helpers: 'const SKILL = "good", RUNS = 1;' + bot.slice(a, b) })(sceneAudit, { want: named(), weeks })), found = {}, notes = {};
   for (const tab of Object.keys(all).sort()) {
     found[tab] = [...new Set(all[tab].map(f => f.kind + ' ' + f.at))].sort();
     for (const f of all[tab]) notes[tab + ': ' + f.kind + ' ' + f.at] = f.note;
   }
-  return { found, notes };
+  return { found, notes, looks };
 }
 module.exports = { sceneFaults };
 
 if (require.main === module) {
-  const want = named(), { found, notes } = sceneFaults();
-  const KINDS = ['through', 'over', 'shut', 'late'], pad = (s, n) => String(s).padEnd(n);
+  const want = named(), { found, notes } = sceneFaults({ weeks: process.argv.includes('--campaign') ? 1e9 : 40 });
+  const KINDS = ['through', 'over', 'shut', 'on'], pad = (s, n) => String(s).padEnd(n);
   const tabs = Object.keys(found).filter(tab => !want.length || want.some(w => tab.toLowerCase().includes(w)));
   if (want.length) for (const tab of tabs) {
     console.log(tab + (found[tab].length ? '' : ': nothing'));

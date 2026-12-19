@@ -100,6 +100,11 @@ function everyScene(cv, paint) {       // paints every scene there is, handing p
     for (const u of [0.4, 0.85]) { yardForce = { weather: u < 0.5 ? 'clear' : 'rain', u }; paint('the yard', () => drawYard(cv, 100)); for (const tab of Object.keys(PLACE_SCENES)) if (!/^(land_|room_|cine_)/.test(tab)) paint(tab, () => drawPlace(cv, 100, tab)); }
     // (and the yard with everything built that can be: what each building has about it, the cat of the granary and the pig of the stores)
     { const built = JSON.stringify(G.fac); for (const k of Object.keys(G.fac)) G.fac[k] = 3; yardForce = { weather: 'clear', u: 0.4 }; try { paint('the yard, with everything built', () => drawYard(cv, 100)); } finally { G.fac = JSON.parse(built); } }
+    // (and the town as it is in a week of games, at each size of arena and with each festival on, and with a lot up for auction at the market: who stands in a place and what is set up in it goes by the week)
+    { const keep = { fame: G.fame, day: G.day, festival: G.festival, auction: G.auction, streak: G.streak }, fests = Object.keys(FESTIVALS); yardForce = { weather: 'clear', u: 0.4 };
+      try { G.day += daysToGames(); G.streak = 3; G.auction = { g: makeGladiator(26), h: G.houses[0].id, worth: 500, cap: 600, done: false, won: false };
+        TIERS.forEach((t, k) => { G.fame = t.fame; G.festival = { day: G.day, type: fests[k % fests.length] }; for (const tab of Object.keys(PLACE_SCENES)) if (!/^(land_|room_|cine_)/.test(tab)) paint(tab + ', in a week of games at an arena of size ' + k, () => drawPlace(cv, 100, tab)); }); }
+      finally { Object.assign(G, keep); } }
     // the opening pictures, each early and late
     for (const name of Object.keys(CINES)) { const list = typeof CINES[name].list === 'function' ? CINES[name].list() : CINES[name].list;
       list.forEach((sc, i) => { for (const u of [3, 12]) { cine = { list, i, cv, t0: performance.now() / 1000 - u }; try { paint('the opening ' + name + ', picture ' + (i + 1), () => cinePaint(7 + u)); } finally { cine = null; yardForce = null; } } }); }
@@ -107,7 +112,7 @@ function everyScene(cv, paint) {       // paints every scene there is, handing p
     { const { taleOf, endsOf } = taleEnds(), W = wildMap(), waits = [null, 'tale', 'errand_fight', 'errand_give']; W.tales = W.tales || {}; W.used = W.used || {}; let turn = 0;
       G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
       for (const name of Object.keys(LAND_SCENES)) { const key = LAND_SCENES[name].key, id = taleOf[name], states = [null];
-        if (id) { states.push({ step: 0 }, { step: 1 }, { step: 1, help: true, asked: true, paid: true, proof: true, seen: true, child: true, tasted: true, bought: true }, { step: 2 }); for (const e of endsOf[id]) states.push({ step: 2, done: G.day, end: e }); }
+        if (id) { states.push({ step: 0 }, { step: 1 }, { step: 1, help: true, asked: true, paid: true, proof: true, seen: true, child: true, tasted: true, bought: true, kind: true, tries: 1 }, { step: 2 }); for (const e of endsOf[id]) states.push({ step: 2, done: G.day, end: e }); }
         for (const tale of states) { const told = tale ? JSON.stringify(tale) : 'before its story'; for (const used of [false, true]) { const wait = waits[turn++ % 4];
           if (id) { if (tale) W.tales[id] = JSON.parse(JSON.stringify(tale)); else delete W.tales[id]; }
           if (used) W.used[name] = G.day; else delete W.used[name];
@@ -136,6 +141,37 @@ function everyScene(cv, paint) {       // paints every scene there is, handing p
         yardForce = { weather: 'clear', u: 0.4 }; prov.scene = { name: ROOM_SCENE, t0: performance.now() - 5000, told: null, look: '', hover: null }; const V = roomView();
         assert(V && ROOMS[V.key], 'a ' + kind + ': node ' + i + ' has no room'); paint(V.key + ', node ' + i + ' of a ' + kind, () => drawPlace(cv, 100, V.key)); } }
   } finally { landSites = sites; yardForce = null; prov.scene = null; cine = null; }
+}
+function schoolAbout(cv, paint, only) {      // paints the school at every landmark (or at the one whose key is given) as it is while it is there: coming in off the road; then, from each state of the place's story, put to the use of the place, with a matter of the place before it and then told, and with the story begun, helped on and brought to each of its ends (told of or not), a few moments after each. The clock of the page is moved by hand, so that the walking and the picture read the same one. Leaves another game behind it
+  const sites = landSites, clock = tally.now, copy = o => JSON.parse(JSON.stringify(o));
+  // (what a scene listens for in what was last told beside it, every word of it; and whatever a story may have written down on the way)
+  const TOLD = { title: '', html: 'a pearl, a whole day of games, he joins your school, locked up, carry loose stone', diff: '' }, MORE = { help: true, asked: true, paid: true, proof: true, seen: true, child: true, tasted: true, bought: true, kind: true, tries: 1 };
+  newGame(); landmarkCache = {}; const W = wildMap(), { taleOf, endsOf } = taleEnds(); W.tales = W.tales || {}; W.used = W.used || {}; G.tally.wins = 1; G.fac.barracks = 3; G.pendingEvent = null; G.eventQueue = [];
+  while (G.roster.length < 9) G.roster.push(welcome(makeGladiator(40))); G.roster.forEach((g, i) => { g.away = false; g.injury = i === 2 ? 3 : 0; });      // (as many as a place has seats for, and one of them hurt, who sits where the others lie)
+  G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  try {
+    landSites = () => []; yardForce = { weather: 'clear', u: 0.4 }; tally.now = 5000000;
+    for (const name of Object.keys(LAND_SCENES)) { const key = LAND_SCENES[name].key, id = taleOf[name], open = [null], ends = [], turns = []; if (only && key !== only) continue;
+      if (id) { open.push({ step: 1 }, Object.assign({ step: 1 }, MORE)); for (const e of endsOf[id]) ends.push({ step: 2, done: G.day, end: e }); }
+      const set = (tale, used) => { if (id) { if (tale) W.tales[id] = copy(tale); else delete W.tales[id]; } if (used) W.used[name] = G.day; else delete W.used[name]; };
+      const scene = party => { G.pendingEvent = null; prov.scene = { name, t0: tally.now - 5000, told: null, look: '', hover: null }; if (party) prov.scene.party = copy(party); };
+      const step = secs => { for (let i = Math.round(secs * 20); i > 0; i--) { landStep(0.05); tally.now += 50; } }, shot = what => paint(key + ', the school ' + what, () => drawPlace(cv, tally.now / 1000, key));
+      // it comes in off the road, the men strung out behind the lanista, and stands
+      set(null, false); scene(null); shot('at the edge of the picture');
+      for (let i = 0; i < 40 && !(i > 1 && prov.scene.party && !prov.scene.party.goal); i++) { step(0.5); if (i === 2) shot('coming in'); }
+      step(2); shot('come in'); const party = prov.scene.party ? copy(prov.scene.party) : null;
+      // what is done there, each from the school standing as it came in: [the state of the story before, and after; put to the use of the place; a matter of the place before it; told of it; what it is]
+      for (const s of open.concat(ends)) turns.push([s, s, true, false, false, 'put to the use of the place']);
+      for (const s of QUICK ? open.slice(0, 1) : open) turns.push([s, s, false, true, false, 'with a matter of the place before it']);
+      if (id) { turns.push([null, open[1], false, false, false, 'as the story of the place begins'], [open[1], open[2], false, false, false, 'as its story is helped on']);
+        for (const e of ends) for (const told of QUICK ? [false] : [false, true]) turns.push([open[1], e, false, false, told, 'as its story ends']); }
+      const said = s => (s ? JSON.stringify(s) : 'before its story');
+      for (const [from, to, used, matter, told, what] of turns) { const tag = what + (from === to ? ' (' + said(from) + ')' : ' (from ' + said(from) + ' to ' + said(to) + ')') + (told ? ', and it is told of beside the picture' : '');
+        tally.now += 60000; set(from, false); scene(party); shot(tag + ', before');      // (what the place was is kept by its painting, and what is done there begins with the next one)
+        set(to, used); if (matter) G.pendingEvent = { id: 'wTale', c: { land: name } }; if (told) prov.scene.told = TOLD; step(0.05); shot(tag + ', at once');
+        let on = 0; for (const s of QUICK ? [5, 11] : [3, 7, 12]) { step(s - on); on = s; if (matter && s > 5) { G.pendingEvent = null; prov.scene.told = TOLD; } shot(tag + ', ' + s + ' seconds on'); } }
+      set(null, false); }
+  } finally { landSites = sites; tally.now = clock; yardForce = null; prov.scene = null; G.pendingEvent = null; }
 }
 `;
 
@@ -2373,15 +2409,56 @@ test('a place is left by the foot of its picture: he walks down out of it, and n
 
 // What stands in a scene says where its foot is, and that is said once, to the painter (who is behind it) and to the
 // walker (where nobody may stand) alike. tools/scenes.js paints every place of the town, every landmark and every room
-// and lists what has been painted with no foot, or after somebody who stands nearer: there is to be nothing on it.
+// and lists what has been painted with no foot, or on somebody who stands nearer: there is to be nothing on it. The
+// places of the town it paints in the weeks of a campaign as well, the first forty here and every week in the full
+// run. Who stands in a place and what is set up in it goes by the week, and what no check had painted no check had
+// looked at: the arena on a day of games had its steps and its board painted across the people before them, the stand
+// of a lot at auction was walked through, and so was the purple laid down from the gate of the greatest arena.
 test('the scenes: what stands in a place says the same to the painter and to the walker', () => {
-  const { found, notes } = sceneFaults();
+  const { found, notes, looks } = sceneFaults({ weeks: quick ? 40 : 1e9 });
+  assert(looks >= (quick ? 40 : 300), 'the town was looked at in too few weeks of a campaign: ' + looks);
   const tabs = Object.keys(found), n = tabs.reduce((s, tab) => s + found[tab].length, 0);
   assert(tabs.length >= 60 && ['market', 'rivals', 'land_oak', 'room_cave_0'].every(tab => found[tab]), 'too few scenes were looked at: ' + tabs.length);
   const all = tabs.flatMap(tab => found[tab].map(f => tab + ': ' + f));
   assert(!n, n + ' faults: ' + all.slice(0, 3).map(f => f + ' (' + notes[f] + ')').join('; ') + (n > 3 ? '; ...' : '') + '. The whole list: node tools/scenes.js ' + String(all[0]).split(':')[0]);
-  return tabs.length + ' scenes, and nothing to say of any';
+  return tabs.length + ' scenes, the town at ' + looks + ' moments of a campaign, and nothing to say of any';
 });
+
+// Whoever stands in the picture of a place is before whatever the place paints after him, unless that says a foot as
+// near as his or nearer: the brush of a place keeps what it paints off him and off the dark line round him, so that
+// which of the two a scene happens to paint first does not decide which is in front (drawPlace, in places.js). One who
+// is behind what the place goes on to paint says so, and what hangs in the air before him is said to. The mill is
+// painted with a man more in it and a block of a colour nothing else has, in each of those ways, and where the block
+// was laid is read off what the canvas was told.
+test('a place: whoever stands in it is before what it paints after him, whichever of the two was painted first, unless that stands as near as he does, he says he is behind it or it hangs in the air', () => drawingGame()(function () {
+  newGame(); wildMap(); G.field = { x: WILD.TOWN.x + 26, y: WILD.TOWN.y, armed: false, walked: 0, next: 900, at: null, door: null, far: false, fight: null, days: 0, packs: [] };
+  const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180;
+  const can = Object.getPrototypeOf(cv.getContext('2d')), fill = can.fillRect, INK = '#ff00ff', sites = landSites; let got = null;
+  const mill = Object.keys(LAND_SCENES).find(n => LAND_SCENES[n].key === 'land_mill'), sc = PLACE_SCENES.land_mill, inner = sc.draw, man = { tunic: '#8a4a3a', skin: '#d9a57c', hair: '#3a2a1c', staff: 1 };
+  can.fillRect = function (x, y, w, h) { if (got && this.fillStyle === INK) for (let yy = Math.floor(y); yy < Math.ceil(y + h); yy++) for (let xx = Math.floor(x); xx < Math.ceil(x + w); xx++) got.add(yy * 1024 + xx); return fill.call(this, x, y, w, h); };
+  // (how many dots of the block were laid; and whether a dot of his chest was among them, and one of the line round him)
+  const tried = fault => { got = new Set(); sc.draw = function (E) { inner.apply(this, arguments); E.stands(); fault(E); }; try { drawPlace(cv, 100, 'land_mill'); } finally { sc.draw = inner; }
+    const said = got.size + (got.has(161 * 1024 + 302) ? ', on his chest' : '') + (got.has(158 * 1024 + 304) ? ', on his line' : ''); got = null; return said; };
+  const he = E => E.P(300, 180, 1, man), block = E => E.R(296, 150, 10, 34, INK), WHOLE = '340, on his chest, on his line', off = said => parseInt(said, 10) > 20 && parseInt(said, 10) < 300 && !/on his/.test(said);
+  try {
+    landSites = () => []; yardForce = { weather: 'clear', u: 0.4 }; prov.scene = { name: mill, t0: performance.now() - 5000, told: null, look: '', hover: null };
+    assert(tried(block) === WHOLE, 'a block painted where nobody stands is not painted whole: ' + tried(block));
+    const plain = tried(E => { he(E); block(E); });
+    assert(off(plain), 'what says no foot is painted on one who was there before it, or on his line: ' + plain);
+    assert(tried(E => { he(E); E.bare(() => block(E)); }) === plain, 'what lies flat is painted on one who was there before it');
+    assert(tried(E => { block(E); he(E); }) === WHOLE, 'what was painted before him is not painted whole');
+    const back = tried(E => { he(E); E.stands(170); block(E); E.stands(); });
+    assert(back === plain, 'a thing that says a foot further off than his is painted on him: ' + back);
+    assert(tried(E => { he(E); E.stands(170); E.through(); block(E); E.stands(); }) === plain, 'and so is one that is seen through');
+    assert(!/chest/.test(tried(E => { he(E); E.at(170, () => block(E)); })), 'and so is one painted where it stands (E.at)');
+    assert(tried(E => { he(E); E.stands(184); block(E); E.stands(); }) === WHOLE && tried(E => { he(E); E.at(184, () => block(E)); }) === WHOLE, 'a thing that stands nearer than he does is kept off him');
+    assert(tried(E => { he(E); E.stands(180); block(E); E.stands(); }) === WHOLE, 'of a man and a thing on one line the later is not the one on top');
+    assert(tried(E => { E.P(300, 180, 1, Object.assign({ behind: true }, man)); block(E); }) === WHOLE, 'one who says he is behind what comes next is not painted over by it');
+    assert(tried(E => { he(E); E.air(() => block(E)); }) === WHOLE, 'what is said to hang in the air before him is kept off him');
+    assert(tried(E => { E.animal('dog', 300, 180, 1, {}); E.R(290, 168, 20, 12, INK); }) !== '240' && tried(E => { E.animal('dog', 300, 180, 1, { behind: true }); E.R(290, 168, 20, 12, INK); }) === '240', 'an animal is not before what is painted after it as a man is, or one that says it is behind is');
+    return 'a block painted after him: ' + plain + ' of its 340 dots where it says no foot or one further off, all of them where it stands nearer, he is behind it or it is in the air';
+  } finally { can.fillRect = fill; landSites = sites; prov.scene = null; yardForce = null; }
+}));
 
 // Whoever stands further up a picture than a thing is behind the thing, and behind whoever stands nearer than he
 // does, whichever of them is painted first. A place writes down the foot of what it paints (E.stands), paints in its
@@ -2639,10 +2716,10 @@ test('the forge: the smith goes from the anvil to the tub to the fire and back, 
 // Whoever is no fighter and is seen whole in a picture: yardPerson and what it is made of (personKind, personHead,
 // personLay, in yard.js), and the one who sits on the ground and the one who lies there (in lands.js). Each is set
 // down as a fighter is (in _spr) before he is laid on the picture, so what he was made of is read back from there.
-test('the people of the town and the country: whoever is no fighter is set down as a fighter is, his shape with the dark line and what is laid on it with none, and nothing laid on him sticks out of him but what the picture is seen through (a veil, the string of a bow), whatever he has on, has in his hands or is doing, in any scene; he stands on his feet where he is said to stand and is his own mirror turned the other way; he is laid on the picture line first, is taken whole out of what is under him for a sign, and is lit only where he is and as he was drawn; who he is besides is read off his colours, and nobody who is somebody is read so; a statue is all of its stone and neither breathes nor blinks, as the living do; one of the school\'s own has the hair, the beard and the scar of his face, and is asked for by its number at a landmark; and whoever sits on the ground or lies there has the head he stands with', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
+test('the people of the town and the country: whoever is no fighter is set down as a fighter is, his shape with the dark line and what is laid on it with none, and nothing laid on him sticks out of him but what the picture is seen through (a veil, the string of a bow), whatever he has on, has in his hands or is doing, in any scene; he stands on his feet where he is said to stand and is his own mirror turned the other way; he is laid on the picture line first, is taken whole out of what is under him for a sign, and is lit only where he is and as he was drawn; who he is besides is read off his colours, and nobody who is somebody is read so; a statue is all of its stone and neither breathes nor blinks, as the living do; one of the school\'s own has the hair, the beard and the scar of his face, and is asked for by its number at a landmark; whoever sits on the ground, lies there or is in water to the shoulders has the head he stands with; and nothing small and solid is painted by hand on anybody or on his line while his turn of a place\'s painting lasts, in any scene as it stands or with the school walked into every landmark and put to each business there is there', () => pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
   newGame();
   const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180; const ctx = cv.getContext('2d');
-  const can = Object.getPrototypeOf(ctx), fill = can.fillRect, person = yardPerson, sites = landSites, clock = tally.now; let got = [];
+  const can = Object.getPrototypeOf(ctx), fill = can.fillRect, person = yardPerson, sitter = landSitter, lier = landLier, bather = landBather, animal = yardAnimal, draws = [], sites = landSites, clock = tally.now; let got = [];
   can.fillRect = function (x, y, w, h) { if (typeof this.fillStyle === 'string' && w > 0 && h > 0) got.push([x, y, w, h, this.fillStyle]); return fill.call(this, x, y, w, h); };
   try {
     const X = 100, Y = 100, REST = 0, BREATH = 1621;      // (two moments: between two breaths of whoever stands at X, and in the middle of one)
@@ -2670,7 +2747,9 @@ test('the people of the town and the country: whoever is no fighter is set down 
       { stone: '#d8d2c0' }, { stone: '#e8e2d2', long: true }, { stone: '#d8d2c0', item: 'sword' }, { stone: '#d8d2c0', hand: [6, -24] }, { bald: true }, { face: 'up' }, { face: 'up', long: true }, { staff: 1 }, { item: 'broom', sweep: true },
       { moving: true, walk: 0 }, { moving: true, walk: 1.2 }, { moving: true, walk: -1.2 }, { moving: true, walk: 3.3 }, { moving: true, walk: 1.2, long: true }, { moving: true, walk: 1.2, boots: '#a8452e' }, { moving: true, walk: 3.3, item: 'sack' }, { kick: 0.2 }, { kick: 0.5 }, { kick: 0.9 },
       { hand: [9, -20] }, { hand: [5, -40] }, { hand: [8, -18], held: { to: [16, -14], c: '#8d9094', tip: '#e8b545' } }, { sit: true }, { sit: true, cup: false }, { sit: true, apron: '#c9c2b2', hand: [9, -22] }, { sit: true, long: true }, { sit: true, hood: '#6a5a4a' },
-      { on: soldierKit({ shield: '#a8261c' }) }, { on: soldierKit({ steel: '#c1c7cc', across: '#a8261c' }) }, { on: soldierKit({ knob: '#c23b2e', slung: '#7a2a20' }) }, { on: strawHat }, { long: true, up: true, on: strawHat }, { on: (P, A, arm) => arm(4, -40) }, { moving: true, walk: 3.3, on: (P, A) => { P(6, -42, 1, 42, '#94703f'); A(-4, -11, 9, 1, '#3a6aba'); } }]
+      { on: soldierKit({ shield: '#a8261c' }) }, { on: soldierKit({ steel: '#c1c7cc', across: '#a8261c' }) }, { on: soldierKit({ knob: '#c23b2e', slung: '#7a2a20' }) }, { on: strawHat }, { long: true, up: true, on: strawHat }, { on: (P, A, arm) => arm(4, -40) }, { moving: true, walk: 3.3, on: (P, A) => { P(6, -42, 1, 42, '#94703f'); A(-4, -11, 9, 1, '#3a6aba'); } },
+      { face: 'down' }, { face: 'down', long: true }, { face: 'down', seed: 0 }, { face: 'down', hand: [7, -19], item: 'sack', on: P => P(8, -21, 3, 2, '#9a8a6a') }, { shut: true }, { face: 'down', shut: true }, { turn: true }, { turn: true, long: true }, { turn: true, seed: 44 }, { turn: true, hood: '#6a5a4a' }, { turn: true, face: 'up' },
+      { far: [-6, -36] }, { hand: [4, -36], far: [-6, -36] }, { hand: [12, -28], far: [4, -24] }, { aloft: true }, { aloft: true, hand: [4, -39] }, { item: 'bag', hand: [6, -28] }, { item: 'sack', hand: [7, -19] }]
       .concat(ITEMS.map(item => ({ item })), [0, 0.3, 0.45, 0.6, 0.8].map(swing => ({ item: 'hammer', swing })), [0, 0.45, 0.6].map(swing => ({ item: 'hammer', swing, tongs: 15, tap: true, hit: [10, -14] })), [0, 1, 2, 3, 5, 7, 9, 18, 27, 44, 96].map(seed => ({ seed })));
     for (const lot of lots) { const who = say(lot), L = set(kit(lot), 1), laid = got.slice(), M = set(kit(lot), -1);
       assert(L.length > 8, 'nothing much of him is painted: ' + who);
@@ -2704,6 +2783,18 @@ test('the people of the town and the country: whoever is no fighter is set down 
     // a hammer comes down with its face on the work where that is said to be, and the tongs in his other hand reach as far as they are said to
     { const L = set(kit({ item: 'hammer', swing: 0.6, hit: [10, -14], tongs: 15, tap: true })), up = set(kit({ item: 'hammer', swing: 0.1, hit: [10, -14] }));
       assert(has(L, 9, -18, 3, 4, '#8d9094', 1) && has(L, 5, -14, 10, 1, '#3a3532', 1) && !has(up, 9, -18, 3, 4) && top(up) < -40, 'a hammer does not come down on the work where that is said to be, is not lifted over his head between blows, or the tongs do not reach'); }
+    // what a scene has him do besides: his head bowed and his eyes on the ground, or shut; looking back over his shoulder; his other arm, which is behind him; up on something that is no ground; and a bag or a sack that stays on his back whatever his hand is at
+    { const sk = base.skin, skD = shade(sk, 0.76), o0 = kit({ staff: 1 }), L0 = set(o0), H = []; personHead((x, y, w, h, c) => H.push([x, y, w, h, c, 1]), (x, y, w, h, c) => H.push([x, y, w, h, c, 0]), o0, personKind(o0));
+      const isHead = r => H.some(h => h.every((v, j) => v === r[j])), bowed = set(kit({ staff: 1, face: 'down' })), shut = set(kit({ staff: 1, shut: true })), back = set(kit({ staff: 1, turn: true }));
+      assert(has(L0, -1, -29, 4, 1, sk, 1) && has(L0, 3, -32, 1, 1, sk, 1) && has(L0, 1, -33, 1, 1, '#1c1310', 0) && H.length > 8 && H.every(r => has(L0, ...r)), 'one who stands and looks before him has not the head he had');
+      assert(has(bowed, -1, -29, 3, 1, sk, 1) && !has(bowed, -1, -29, 4, 1) && has(bowed, 3, -31, 1, 1, sk, 1) && !has(bowed, 3, -32, 1, 1) && has(bowed, 1, -32, 1, 1, shade(sk, 0.5), 0) && has(bowed, 0, -34, 3, 1, skD, 0) && !bowed.some(r => r[4] === '#1c1310') && !out(bowed), 'one whose head is bowed has not his chin drawn in, his nose down and his lids down over his eyes');
+      assert(has(shut, 1, -33, 1, 1, skD, 0) && !shut.some(r => r[4] === '#1c1310') && shut.length === L0.length, 'one whose eyes are shut has an eye open');
+      assert(back.length === L0.length && H.every(r => has(back, -r[0] - r[2], r[1], r[2], r[3], r[4], r[5])) && L0.filter(r => !isHead(r)).every(r => has(back, ...r)) && !out(back), 'one who looks back over his shoulder has not his own head turned about on the body he had');
+      const far = set(kit({ staff: 1, far: [-6, -36] })), iArm = far.findIndex(r => r[0] === -6 && r[1] === -36 && r[2] === 2 && r[3] === 2 && r[4] === skD && r[5] === 1), iBody = far.findIndex(r => r[0] === -4 && r[1] === -26 && r[2] === 8 && r[3] === 16);
+      assert(iArm >= 0 && iBody > iArm && has(far, 1, -26, 2, 2, shade(base.tunic, 0.72), 1) && L0.every(r => has(far, ...r)), 'his other arm is not out to where its hand is said to be, in his shade and behind his body, or he is not otherwise the man he was');
+      set(o0); const under = got.filter(f => f[4].indexOf('rgba(0,0,0') === 0).length; const up = set(kit({ staff: 1, aloft: true }));
+      assert(under > 0 && !got.some(f => f[4].indexOf('rgba(0,0,0') === 0) && same(up, L0), 'one who is up on something that is no ground has a shadow on the ground under him, or is not the man he was');
+      assert(has(set(kit({ item: 'sack', hand: [7, -19] })), -7, -30, 6, 9, '#c9b48a', 1) && has(set(kit({ item: 'bag', hand: [6, -28] })), -6, -24, 3, 8, '#f2ecd8', 1) && has(set(kit({ item: 'sack', hand: [7, -19] })), 7, -19, 2, 2, sk, 1), 'a bag or a sack does not stay on his back when his hand is at something else'); }
 
     // ---- who he is besides ----
     const HAIRS = ['#2a1c14', '#6a4a2a', '#8a8478', '#c9a05a']; let women = 0, beards = 0, balds = 0, cloaks = 0, folk = 0;
@@ -2755,25 +2846,93 @@ test('the people of the town and the country: whoever is no fighter is set down 
         assert(H.every(r => has(T, ...flip([-r[0] - r[2] - 1, r[1] + 9, r[2], r[3], r[4], r[5]]))) && !out(T), 'one who sits looking behind him has not his own head turned: ' + who);
         landLier(R, X, Y, d, o); const Z = down();
         assert(H.every(r => has(Z, ...flip([r[1] + 19, -5 - r[0] - r[2], r[3], r[2], r[4], r[5]]))), 'one who lies on the ground has not the head he stands with, laid on its back: ' + who);
-        assert(!out(Z) && foot(Z) === 0 && top(Z) >= -12, 'one who lies on the ground has something sticking out of him (' + out(Z) + '), is not on the ground or does not lie flat: ' + who); } }
+        assert(!out(Z) && foot(Z) === 0 && top(Z) >= -12, 'one who lies on the ground has something sticking out of him (' + out(Z) + '), is not on the ground or does not lie flat: ' + who);
+        // what a scene has one of them do as he sits, lies or bathes: his arm out to where his hand is said to be, and whatever else it says of him, which is of him
+        for (const [hx, hy] of [[4, -11], [10, -14], [3, -30]]) { landSitter(R, X, Y, d, Object.assign({ hand: [hx, hy], on: (P, A) => { P(hx + 2, hy - 8, 1, 12, '#8a6a3a'); A(-5, -10, 2, 5, '#7c848c'); } }, o)); const Q = down();
+          assert(!out(Q) && foot(Q) === 0 && has(Q, ...flip([hx, hy, 2, 2, o.skin, 1])) && !has(Q, ...flip([2, -8, 5, 2, o.skin, 1])) && has(Q, ...flip([hx + 2, hy - 8, 1, 12, '#8a6a3a', 1])) && has(Q, ...flip([-5, -10, 2, 5, '#7c848c', 0])), 'one who sits has not his arm out to where his hand is said to be, has a hand on his knee besides, or has not what the scene says of him: ' + who + ', his hand at ' + hx + ',' + hy); }
+        landLier(R, X, Y, d, Object.assign({ on: (P, A) => { P(-3, -14, 2, 5, '#8a6a3a'); A(-7, -5, 5, 1, '#c9a21e'); } }, o)); const Zo = down();
+        assert(!out(Zo) && has(Zo, ...flip([-3, -14, 2, 5, '#8a6a3a', 1])) && has(Zo, ...flip([-7, -5, 5, 1, '#c9a21e', 0])), 'one who lies has not what the scene says of him, or it sticks out of him: ' + who);
+        { const laid = [], put = (x, y, w, h, c) => laid.push([x, y, w, h, c]); landBather(put, X, Y, d, Object.assign({ wet: '#5ac8c8', on: (P, A) => { P(4, -9, 2, 9, o.skin); A(4, -9, 2, 1, '#ffffff'); } }, o)); const Bt = down(), end = laid[laid.length - 1];
+          assert(H.every(r => { const h = Math.min(r[3], -27 - r[1]); return h <= 0 || has(Bt, ...flip([r[0], r[1] + 27, r[2], h, r[4], r[5]])); }) && has(Bt, ...flip([-4, -1, 8, 1, o.skin, 1])) && has(Bt, ...flip([4, -9, 2, 9, o.skin, 1])) && !out(Bt) && foot(Bt) === 0, 'one who is in water to his neck has not the head he stands with over his shoulders, as much of it as is out of the water, has not what the scene says of him, or something of him sticks out of him: ' + who);
+          assert(end.join() === [X - 7, Y, 14, 1, '#5ac8c8'].join() && laid.filter(f => f[4] === '#5ac8c8').length === 1 && laid.findIndex(f => f[4] === SPRITE_INK) >= 0 && laid.slice(0, -1).every(f => f[1] + f[3] <= Y + 1), 'the water does not close on one who is in it, along the foot of him and over his line: ' + who);
+          laid.length = 0; landBather(put, X, Y, d, o); assert(laid.length > 8 && !laid.some(f => f[4] === '#5ac8c8'), 'one who bathes is given water that nobody said: ' + who); }
+      } }
 
     // ---- and in every scene there is, nobody has anything on him that sticks out of him ----
-    let seen = 0, dressed = 0, paints = 0, here = ''; const bad = new Set(), kinds = new Set();
-    yardPerson = function (c, x, y, d, o) { const r = person.apply(this, arguments); if (!o.lightOnly) { seen++; if (o.on) dressed++; const S = _spr, L = []; for (let i = 0; i < S.n; i++) L.push([S.x[i], S.y[i], S.w[i], S.h[i], S.c[i], S.ink[i] ? 1 : 0]); const b = out(L); if (b) bad.add(here + ', at ' + x + ',' + y + ': ' + b); } return r; };
+    let seen = 0, dressed = 0, paints = 0, here = '', who = 0, live = false, span = 0, spans = 0, turn = null, about = false, busy = 0; const bad = new Set(), over = new Set(), kinds = new Set(), school = { stands: 0, sits: 0, lies: 0, bathes: 0 };
+    // Whoever is set down in a picture, a man or an animal. What is laid on a man is looked at; and while a place is
+    // painting he has his turn (turn): the dots of his shape, his box and eight dots about it, and the stretch of its
+    // painting he came in (span: what a place paints
+    // between two things it says of its depth, which is one thing of it, or one of a list painted in order of depth).
+    const setDown = (man, x, y, o) => { const S = _spr, L = [], own = new Set(); let x0 = 9999, x1 = -9999, y0 = 9999, y1 = -9999;
+      for (let i = 0; i < S.n; i++) { L.push([S.x[i], S.y[i], S.w[i], S.h[i], S.c[i], S.ink[i] ? 1 : 0]); if (S.ink[i] && live && !o.cut) { x0 = Math.min(x0, S.x[i]); x1 = Math.max(x1, S.x[i] + S.w[i]); y0 = Math.min(y0, S.y[i]); y1 = Math.max(y1, S.y[i] + S.h[i]); for (let yy = S.y[i] - 1; yy <= S.y[i] + S.h[i]; yy++) for (let xx = S.x[i] - 1; xx <= S.x[i] + S.w[i]; xx++) if ((yy >= S.y[i] && yy < S.y[i] + S.h[i]) || (xx >= S.x[i] && xx < S.x[i] + S.w[i])) own.add(yy * 1024 + xx); } }
+      if (man) { seen++; if (o.on) dressed++; if (about && o.seed !== undefined) { school[man]++; if (o.on || o.hand || o.far || o.item) busy++; } const b = out(L); if (b) bad.add(here + ', at ' + x + ',' + y + ': ' + b); }
+      turn = live && !o.cut && own.size ? { x, y, own, x0: x0 - 8, x1: x1 + 8, y0: y0 - 8, y1: y1 + 8, span } : null; };
+    const manBy = (painter, how) => function (c, x, y, d, o) { who++; try { return painter.apply(this, arguments); } finally { who--; if (!o || !o.lightOnly) setDown(how, x, y, o || {}); } };      // (how: whether he stands, sits, lies or bathes)
+    const beastBy = painter => function (c, kind, x, y, d, o) { who++; try { return painter.apply(this, arguments); } finally { who--; if (!o || !o.lightOnly) setDown(false, x, y, o || {}); } };
+    yardPerson = manBy(person, 'stands'); landSitter = manBy(sitter, 'sits'); landLier = manBy(lier, 'lies'); landBather = manBy(bather, 'bathes'); yardAnimal = beastBy(animal);
+    // What a place paints right after somebody, block after block within eight dots of him and in the stretch he came
+    // in, is what it has on him or about him; his turn is over with the first block that goes further, or is the next
+    // thing of the place. Whatever of that is of a solid colour and on a dot of his shape was painted over him by hand:
+    // it has no line, is not lit with him and stays where it was as he breathes.
+    can.fillRect = function (x, y, w, h) {
+      if (turn && live && w > 0 && h > 0 && this.canvas === placeLayer) { const p = turn, a0 = Math.floor(x), a1 = Math.ceil(x + w), b0 = Math.floor(y), b1 = Math.ceil(y + h);
+        if (p.span !== span || a0 < p.x0 || a1 > p.x1 || b0 < p.y0 || b1 > p.y1) turn = null;
+        else if (!who && this.globalAlpha > 0.9 && typeof this.fillStyle === 'string' && (this.fillStyle[0] === '#' || this.fillStyle.slice(0, 4) === 'rgb(')) {
+          let hit = false; for (let yy = b0; yy < b1 && !hit; yy++) for (let xx = a0; xx < a1; xx++) if (p.own.has(yy * 1024 + xx)) { hit = true; break; }
+          if (hit) over.add(here.split(',')[0] + ': ' + (a1 - a0) + ' by ' + (b1 - b0) + ' of ' + this.fillStyle + ' at ' + (a0 - p.x) + ',' + (b0 - p.y) + ' from the feet of whoever is at ' + p.x + ',' + p.y); } }
+      return fill.call(this, x, y, w, h); };
+    // (the painting of a place, watched: whatever it says of its depth begins another stretch of it)
+    const watched = draw => function (E) { const stands = E.stands, at = E.at, byDepth = E.byDepth, flame = E.flame, air = E.air, part = f => () => { const was = span; span = ++spans; try { return f(); } finally { span = was; } };
+        E.flame = function () { who++; try { return flame.apply(this, arguments); } finally { who--; } };      // (a flame is the scenes' own fire, and may burn on the head of the torch he holds)
+        E.air = f => { who++; try { return air(f); } finally { who--; } };      // (and what is said to hang in the air before him, a spark, the mark over a spot, is not on him)
+        E.stands = (y, o) => { span = ++spans; return stands(y, o); };
+        E.at = (y, f, o) => at(y, part(f), o);
+        E.byDepth = list => byDepth(list.map(p => [p[0], part(p[1]), p[2]]));
+        live = true; turn = null; span = ++spans; try { return draw.apply(this, arguments); } finally { live = false; } };
+    for (const tab of Object.keys(PLACE_SCENES)) { const sc = PLACE_SCENES[tab], draw = sc.draw; draws.push([sc, draw]); sc.draw = watched(draw); }
     const paint = (what, fn) => { here = what; paints++; kinds.add(what.split(',')[0]); try { fn(); } catch (e) { throw new Error(what + ': ' + e.message + ' ' + String(e.stack).split('\n')[1]); } };
     tally.now = clock;
     landSites = sites; everyScene(cv, paint);      // (every scene there is: the helpers of the tests paint them)
+    // and the school at every landmark, come in and at whatever the place has it do there: what a man of it is doing is said of him as he is asked for, as it is of anybody
+    const stood = paints; about = true; tally.now = clock; schoolAbout(cv, paint); about = false;
     assert(!bad.size, 'in a scene somebody has something on him that sticks out of his shape: ' + [...bad].slice(0, 12).join('; ') + (bad.size > 12 ? '; and ' + (bad.size - 12) + ' more' : ''));
-    assert(kinds.size > 70 && paints > 500 && seen > 1800 && dressed > 300, 'too few were looked at: ' + seen + ' people in ' + paints + ' pictures of ' + kinds.size + ' scenes, ' + dressed + ' of them with something of the scene\'s on');
-    return lots.length + ' ways of one of them, ' + folk + ' read off their colours, 97 faces of the school, and ' + seen + ' people in ' + paints + ' pictures of ' + kinds.size + ' scenes, ' + dressed + ' with something of the scene\'s on';
-  } finally { can.fillRect = fill; yardPerson = person; landSites = sites; tally.now = clock; yardForce = null; prov.scene = null; cine = null; }
+    assert(!over.size, 'in a place something is painted over somebody by hand, which is to be said of him as he is asked for (' + over.size + '): ' + [...over].slice(0, 40).join('; '));
+    assert(kinds.size > 70 && stood > 500 && seen > 1800 && dressed > 300, 'too few were looked at: ' + seen + ' people in ' + paints + ' pictures of ' + kinds.size + ' scenes, ' + dressed + ' of them with something of the scene\'s on');
+    assert(paints - stood > 1200 && school.stands > 8000 && school.sits > 600 && school.lies > 100 && school.bathes > 30 && busy > 1000, 'too few of the school were looked at at their business at the landmarks: in ' + (paints - stood) + ' pictures ' + JSON.stringify(school) + ', ' + busy + ' of them with something in hand or on them');
+    const told = lots.length + ' ways of one of them, ' + folk + ' read off their colours, 97 faces of the school, ' + seen + ' people in ' + paints + ' pictures of ' + kinds.size + ' scenes, ' + dressed + ' with something of the scene\'s on, and the school at its business at the landmarks in ' + (paints - stood) + ' of those pictures (' + school.stands + ' of its men on their feet, ' + school.sits + ' sitting, ' + school.lies + ' lying, ' + school.bathes + ' in the water, ' + busy + ' with something in hand or on them)';
+    // ---- and each of these is noticed where it is done: a place is painted with somebody more in it, and with something done to him ----
+    { const mill = Object.keys(LAND_SCENES).find(n => LAND_SCENES[n].key === 'land_mill'), sc = PLACE_SCENES.land_mill, inner = draws.find(q => q[0] === sc)[1], man = { tunic: '#8a4a3a', skin: '#d9a57c', hair: '#3a2a1c', staff: 1 };
+      const tried = (what, fault) => { bad.clear(); over.clear(); sc.draw = watched(function (E) { inner.apply(this, arguments); fault(E); }); try { paint('land_mill, ' + what, () => drawPlace(cv, 100, 'land_mill')); } finally { sc.draw = watched(inner); } return bad.size + ' sticking out, ' + over.size + ' painted over'; };
+      landSites = () => []; yardForce = { weather: 'clear', u: 0.4 }; tally.now = clock; prov.scene = { name: mill, t0: performance.now() - 5000, told: null, look: '', hover: null };
+      const NONE = '0 sticking out, 0 painted over', OVER = '0 sticking out, 1 painted over', OUT = '1 sticking out, 0 painted over';
+      assert(tried('with one more standing in it', E => E.P(300, 180, 1, man)) === NONE, 'somebody who only stands in a place is found fault with');
+      // (the brush of a place keeps what it paints after somebody off him, places.js: what gets onto him by hand is painted past it)
+      const past = (E, x, y, w, h) => { const c = E.ctx(); c.fillStyle = '#ff00ff'; c.fillRect(x, y, w, h); };
+      assert(tried('with a thing painted on him by hand', E => { E.P(300, 180, 1, man); past(E, 301, 160, 3, 3); }) === OVER, 'a thing painted on somebody by hand is not noticed');
+      assert(tried('with a thing painted against him by hand', E => { E.P(300, 180, 1, man); past(E, 304, 158, 1, 1); }) === OVER, 'a thing painted on the line round somebody by hand is not noticed');
+      assert(tried('with the same through the brush of the place', E => { E.P(300, 180, 1, man); E.R(301, 160, 3, 3, '#ff00ff'); E.R(304, 158, 1, 1, '#ff00ff'); }) === NONE, 'the brush of a place paints on somebody who was there before it');
+      assert(tried('with a spark before him', E => { E.P(300, 180, 1, man); E.air(() => E.R(301, 160, 3, 3, '#ff00ff')); }) === NONE, 'what is said to hang in the air before somebody is taken for a thing painted over him');
+      assert(tried('with gauze over him', E => { E.P(300, 180, 1, man); E.R(301, 160, 3, 3, 'rgba(255,0,255,.5)'); }) === NONE, 'what the picture is seen through is taken for a thing painted over him');
+      assert(tried('with a flame on him', E => { E.P(300, 180, 1, man); E.flame(301, 160, 4); }) === NONE, 'a flame of the scenes is taken for a thing painted over him');
+      assert(tried('with a thing of the place before him', E => { E.P(300, 180, 1, man); E.at(184, () => E.R(296, 150, 10, 34, '#806040')); }) === NONE, 'a thing of the place that stands before somebody is taken for a thing painted over him');
+      assert(tried('with the same said of him', E => E.P(300, 180, 1, Object.assign({ on: (P, A) => A(1, -20, 3, 3, '#ff00ff') }, man))) === NONE, 'a thing said of somebody as he is asked for is found fault with');
+      assert(tried('with a thing said of him that sticks out of him', E => E.P(300, 180, 1, Object.assign({ on: (P, A) => A(6, -20, 3, 3, '#ff00ff') }, man))) === OUT, 'a thing laid on somebody that sticks out of him is not noticed');
+      assert(tried('with a thing painted on one who sits', E => { landSitter(E.R, 300, 180, 1, man); E.R(298, 170, 2, 2, '#ff00ff'); }) === OVER && tried('with a thing painted on one who lies', E => { landLier(E.R, 300, 180, 1, man); E.R(296, 174, 2, 2, '#ff00ff'); }) === OVER && tried('with a thing painted on one who bathes', E => { landBather(E.R, 300, 180, 1, man); E.R(298, 171, 2, 2, '#ff00ff'); }) === OVER, 'a thing painted by hand on one who sits, lies or bathes is not noticed');
+      // and at their business the school's men are looked at as anybody is: a thing painted over each bather by hand, and over each who sits to his meal
+      for (const [key, hook, what] of [['land_spring', 'bathes', 'bathing'], ['land_fishers', 'sits', 'sitting at their meal']]) { const hooked = hook === 'bathes' ? landBather : landSitter, marked = function (R, x, y) { const r = hooked.apply(this, arguments); R(x - 1, y - 4, 2, 2, '#ff00ff'); return r; };
+        bad.clear(); over.clear(); if (hook === 'bathes') landBather = marked; else landSitter = marked; try { schoolAbout(cv, paint, key); } finally { if (hook === 'bathes') landBather = hooked; else landSitter = hooked; }
+        assert(over.size > 0 && !bad.size, 'a thing painted by hand over the men of the school ' + what + ' at a landmark is not noticed (' + over.size + ' painted over, ' + bad.size + ' sticking out)'); }
+      bad.clear(); over.clear(); prov.scene = null; }
+    return told;
+  } finally { can.fillRect = fill; yardPerson = person; landSitter = sitter; landLier = lier; landBather = bather; yardAnimal = animal; for (const [sc, draw] of draws) sc.draw = draw; landSites = sites; tally.now = clock; yardForce = null; prov.scene = null; cine = null; }
 }));
 
 test('the animals of the scenes: whatever goes on four legs and is seen whole in a picture is painted on the sheet of the beasts on the sand and handed on a row at a time, by one painter that a scene asks through its own brush; each kind, however it stands, walks, feeds or lies, whatever is put on it and whoever rides it, is whole within its sheet, has its shape in the dark line and nothing laid on it sticking out of it (the claws of the four that fight have no line), stands on the ground where it is said to stand and is its own mirror turned the other way; it is laid on the picture line first, is taken whole out of what is under it for a sign, and is lit only where it is and as it was drawn; it is drawn to a man\'s measure, and the four that fight are the figures they are on the sand; it strides in a stride that comes round, puts its muzzle to the grass or to a trough, lets its head down, and a dog lies with its head up or asleep with its eye shut; a pack is on a mule\'s back and whoever rides a horse has his own head on his shoulders; a coat that is asked for is the coat it has, and one of the four that fight keeps its eye and its teeth in another; and in every scene there is, every kind is met somewhere and none has anything on it that sticks out of it', () => {
   // (nothing else paints one, and no scene goes past its brush to the painter: E.animal gives an animal its depth, its light and the ground under it)
   const [pl, ld, rm, it, vl] = ['js/places.js', 'js/lands.js', 'js/rooms.js', 'js/intro.js', 'js/village.js'].map(read), all = read('js/yard.js') + pl + ld + rm + it + vl, calls = s => s.split('yardAnimal(').length - 1;
   assert(!/function (landMule|landDog|landSheep|landBeast|yardCat)\b/.test(all) && !all.includes('E.mule('), 'an animal of the scenes has a painter of its own again');
-  assert(calls(ld) === 0 && calls(rm) === 0 && calls(it) === 0 && calls(pl) === 2 && pl.includes('animal: (kind, x, y, d, o) => {') && pl.includes('behind(z, () => yardAnimal(ctx, kind, x, y, d, o), true); seen(x, y, d, o, kind, z); },'), 'a scene asks the painter for an animal past the brush of the scenes (E.animal), which gives it its depth, its light and its ground');
+  assert(calls(ld) === 0 && calls(rm) === 0 && calls(it) === 0 && calls(pl) === 2 && pl.includes('animal: (kind, x, y, d, o) => {') && pl.includes('behind(z, () => yardAnimal(ctx, kind, x, y, d, o), true); shy = false; seen(x, y, d, o, kind, z); },'), 'a scene asks the painter for an animal past the brush of the scenes (E.animal), which gives it its depth, its light and its ground');
   return pageGame({ quick, helpers: HELPERS, assert, more: ['intro', 'art'] })(function () {
     newGame();
     const cv = document.createElement('canvas'); cv.width = 1180; cv.height = 380; cv.offsetWidth = 1180; const ctx = cv.getContext('2d');
@@ -5889,7 +6048,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   // inside a place, a click on its picture where nothing is walks him to the spot; and the list still calls him back to point
   assert(pl.includes('function sceneWalk(tab, x, y)') && pl.includes('Gs.goal = goal;') && pl.includes('goal ? goal.x : pt ?') && y.includes('goal ? goal.x : who ?') && m.includes('sceneWalk(ui.tab, p.x, p.y)') && m.includes('if (!h || h.low) {'), 'a click on the picture of the place he is in walks him to it');
   assert(pl.includes('if (Gs.sel !== null) Gs.goal = null;') && y.includes('if (Gs.sel !== null) Gs.goal = null;') && pl.includes('vil.inside !== tab'), 'until something is chosen for him to go to, and only while he is in the place');
-  assert(pl.includes('behind(Math.round(y), () => yardPerson(') && pl.includes("if (town) { const at = scene.cat || [") && pl.includes("behind(z, () => yardAnimal(ctx, kind, x, y, d, o), true); seen(x, y, d, o, kind, z); },") && pl.includes('behind(guest.y, () => guest.draw(), true);') && !pl.includes('E.again') && !pl.includes('catFirst') && !pl.includes('if (guestFront) guest.draw();'), 'and he is behind whoever stands nearer than he does, the cat among them: each is written down where he stands as he is painted, and nobody is painted twice');
+  assert(pl.includes('behind(Math.round(y), () => yardPerson(') && pl.includes("if (town) { const at = scene.cat || [") && pl.includes("behind(z, () => yardAnimal(ctx, kind, x, y, d, o), true); shy = false; seen(x, y, d, o, kind, z); },") && pl.includes('behind(guest.y, () => guest.draw(), true);') && !pl.includes('E.again') && !pl.includes('catFirst') && !pl.includes('if (guestFront) guest.draw();'), 'and he is behind whoever stands nearer than he does, the cat among them: each is written down where he stands as he is painted, and nobody is painted twice');
   // the pictures say what in them can be clicked; a place come into opens like a door; a place left stands in half light
   assert(y.includes('function sceneOver(cv, T, tab)') && y.includes('sceneOver(cv, T, tab);') && y.includes("cur = 'pointer';") && y.includes('function sceneWord(h)') && y.includes('watchScene(cv);'), 'what can be clicked in a picture is ringed and named, and the pointer says so');
   assert(y.includes('const gone = hasVil && !first && !inside;') && y.includes('if (!first && F.tab !== tab) F.wipe = 0;') && pl.includes('function sceneSpot(tab, x, y)'), 'the doors open on a place come into, and one he has left is dimmed');

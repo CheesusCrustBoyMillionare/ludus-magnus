@@ -116,6 +116,13 @@ function paintAll(which, only) {
       for (const tab of Object.keys(GUEST)) for (const [i, T] of [[0, 7], [1, 31.07]]) plan.push([`place ${tab} | ${tag} | T ${T}`, at(i, () => drawPlace(cv, T, tab)), tab]);
       if (typeof drawVillage === 'function') for (const [i, T] of [[0, 7], [1, 31.07]]) plan.push([`town map | ${tag} | T ${T}`, at(i, () => drawVillage(map, T))]);
     }
+    // (and, at the school that has been played, each place of the town in a week of games, with a festival on and a lot up
+    // for auction, by day and by night: who stands in a place and what is set up in it goes by the week)
+    if (world === 'grown') for (const [u, hour] of [HOURS[0], HOURS[2]]) for (const tab of Object.keys(GUEST)) plan.push(['place ' + tab + ' | grown, a week of games, ' + hour + ' | T 7', () => {
+      const keep = { day: G.day, festival: G.festival, auction: G.auction, streak: G.streak };
+      G.day = day0; G.day += daysToGames(); G.festival = { day: G.day, type: Object.keys(FESTIVALS)[0] }; G.streak = 3; G.auction = { g: G.roster[0] || G.market[0], h: G.houses[0].id, worth: 500, cap: 600, done: false, won: false };
+      yardForce = { weather: 'clear', u }; tally.now = 100000;
+      try { drawPlace(cv, 7, tab); } finally { Object.assign(G, keep); } }, tab]);
     if (!plan.some(p => want(p[0]))) return;      // (two hundred days take a while to play)
     dice('the town, ' + world); newGame(); wildMap();
     if (world === 'grown') grow();

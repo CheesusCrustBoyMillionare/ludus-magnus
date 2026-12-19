@@ -1359,7 +1359,7 @@ roomAdd('room_tomb_1', 'tomb', { doors: [[96, 147, 34], [300, 147, 34], [504, 14
     for (let q = 0; q < 30; q++) R(156 + Math.floor(wildHash(q, 3, 1114) * 280), 150 + Math.floor(wildHash(q, 4, 1114) * 6), 3, 1, '#a89a5a');
     if (!lions) for (const bx of bays) { R(bx + 24, 152, 30, 7, '#7a6244'); for (let k = 0; k < 7; k += 2) R(bx + 24, 152 + k, 30, 1, '#a48a62'); for (let k = 0; k < 30; k += 5) R(bx + 24 + k, 152, 1, 7, wood); }      // the hurdles, thrown down
   });
-  if (lions) bays.forEach((bx, i) => { const u = T * 0.33 + i * 2.1, px = bx + 38 + (i === 1 ? 0 : Math.round(Math.sin(u) * 10)); E.animal('lion', px, 148, i === 1 ? -1 : Math.cos(u) > 0 ? 1 : -1, { seed: i + 1, moving: i !== 1, walk: px * 0.5 }); });      // one to a pen, walking it (ten dots either way: a lion and its tail are fifty of a pen's seventy-six, and the piers are not before it)
+  if (lions) bays.forEach((bx, i) => { const u = T * 0.33 + i * 2.1, px = bx + 38 + (i === 1 ? 0 : Math.round(Math.sin(u) * 10)); E.animal('lion', px, 148, i === 1 ? -1 : Math.cos(u) > 0 ? 1 : -1, { seed: i + 1, moving: i !== 1, walk: px * 0.5, behind: true }); });      // one to a pen, walking it (ten dots either way: a lion and its tail are fifty of a pen's seventy-six, and the piers are not before it)
   for (const bx of bays) {                         // the bars of them: the middle of each lifts out
     for (let j = 0; j < 13; j++) { if (!lions && j > 3 && j < 9) continue; const x = bx + 1 + j * 6; R(x, 113 + (j % 3), 2, 35 - (j % 3), wood); R(x, 113 + (j % 3), 1, 35 - (j % 3), woodL); }
     R(bx, 119, 76, 2, woodD); if (lions) R(bx, 139, 76, 2, woodD); else { R(bx, 139, 25, 2, woodD); R(bx + 55, 139, 21, 2, woodD); }

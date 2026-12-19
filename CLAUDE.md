@@ -118,13 +118,20 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
   picture is seen through (a veil, the string of a bow) may hang off him. Who he is besides is read off his colours while nothing else
   is said of him (`personKind`: one in four is a woman in her gown, and there are beards, bald heads, cloaks), so one the scene knows
   for a man says `staff: 1` and a woman `long: true`; one of the school's own says the number of his face (`seed: faceSeed(g)`) and
-  has its hair, beard and scar; a statue says its `stone`. His head is `personHead`, which whoever sits on the ground or lies there
-  has too (`landSitter`, `landLier` in `lands.js`). What a scene has on him or has him do is of him, and is said as he is asked for
-  (`on: (P, A, arm) => …`: the two brushes, and an arm of his own out to where it is told; `soldierKit`, `shieldOn` and `strawHat`
-  are such). It is never painted over him afterwards: that has no line, stays where it was as he breathes, and is neither cut out
-  for a sign nor lit with him. The test of the people of the town and the country paints every scene there is (`everyScene`, in the
-  helpers of the tests: a landmark in every state of its story, and with whoever each quest sets waiting at one) and fails on
-  anything laid on anybody that sticks out of him.
+  has its hair, beard and scar; a statue says its `stone`. His head is `personHead`, which whoever sits on the ground, lies there
+  or is in water to his shoulders has too (`landSitter`, `landLier`, `landBather` in `lands.js`). What a scene has on him or has
+  him do is of him, and is said as he is asked for: where his hands are (`hand`, and `far` for the arm behind him), how he holds
+  his head (`face: 'up'` or `'down'`, `shut`, `turn`), a rod or a line in his hand (`held`), and anything else through
+  `on: (P, A, arm) => …` (the two brushes, and an arm of his own out to where it is told; `soldierKit`, `shieldOn` and `strawHat`
+  are such). It is never painted over him afterwards: the brush of a place keeps that off him, and painted past the brush it has
+  no line, stays where it was as he breathes, and is neither cut out for a sign nor lit with him. So a landmark tells its party what the school's men do there as each is asked for (`landParty`:
+  `pose` for one at his work, `holds` for what one who sits has in his hand, `afoot` for one on his feet; `landSpade`, `landStick`,
+  `landTablet`, `landBare` and `landSpar` are such), and what flies off anybody (a chip, a clod) is the place's and keeps a dot
+  clear of him, or is his and is said in a colour the picture is seen through (water running off him). The test of the people of
+  the town and the country paints every scene there is (`everyScene`, in the helpers of the tests: a landmark in every state of its
+  story, and with whoever each quest sets waiting at one), walks the school into every landmark and puts it to each business there
+  is there (`schoolAbout`), and fails on anything laid on anybody that sticks out of him, and on a small solid thing painted by hand
+  on anybody or on his line while his turn of a place's painting lasts (a flame of `E.flame` is not looked at).
 - Whatever goes on four legs and is seen whole in such a picture (a mule, a horse, a dog, a sheep, a goat, the pig, a cat, a fox,
   and the four that fight) is painted by `yardAnimal` in `yard.js`, in the hand of the beasts on the sand: a dot at a time on their
   sheet with their brushes, handed on a row at a time, and laid on the picture line first as a person is. So it has the people's
@@ -150,9 +157,20 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
   `E.shut(x0, y0, x1, y1)` for ground shut with nothing standing on it (water, a bed of herbs); whoever stands still is in the
   way by himself. One of a list painted by `E.byDepth` says the same in a third place (`[y, fn, { deep: n }]`). What lies flat
   on the ground is painted in `E.bare`.
-- `node tools/scenes.js` paints every such scene, a landmark in every state of its story and a room with every look of its
-  ways out, and lists a thing painted with no foot (it is walked over) or after somebody who stands nearer. The tests fail on
-  any, so a thing added to a scene is given its foot until that tool has nothing to say of it.
+- Whoever stands in such a picture is before whatever the place paints after him, unless that says a foot as near as his or
+  nearer: the brush of a place (`R`, and all that paints through it) keeps what it paints off the dots of whoever was painted
+  before it, his dark line too. So which of a man and a thing a scene happens to paint first does not decide which is in front,
+  and what says no foot (the ground, a wall and what hangs on it, anything in `E.bare`) is behind everybody. One who stands
+  behind what the place goes on to paint says so as he is asked for (`behind: true`: a keeper behind his counter, a sentry
+  behind a palisade, a lion behind its bars); what hangs in the air before whoever is there is painted in `E.air(() => …)` (a
+  spark, bees, the mark over a spot). Of two things the later is still over the earlier, and what a helper paints straight onto
+  the canvas is kept off nobody: the scene check lists that.
+- `node tools/scenes.js` paints every such scene, a landmark in every state of its story, a room with every look of its ways
+  out, and the places of the town in the first forty weeks of a campaign the auto-player plays (`--campaign`: in every week of
+  it, as the full run of the tests does): who stands in a place of the town and what is set up in it goes by the week, a queue
+  on a day of games, the lot of an auction, and a week nobody painted is a week nobody looked at. It lists a thing painted with
+  no foot (it is walked over) or something painted on somebody who stands nearer. The tests fail on any, so a thing added to a
+  scene is given its foot until that tool has nothing to say of it.
 - A picture is painted on a 2D canvas and then handed to the graphics card (`sceneShade(cv, unit, smooth)`, as the last thing its
   frame does; in a fight, before the interface is written over it). What the card needs to know is said while the picture is painted:
   its hour and weather (`shadeMood`), and in a place, a landmark or a room its fires and its water. A flame painted with `E.flame`
@@ -185,7 +203,7 @@ node tools/test.js --only province  # only the checks with that in their names: 
 node tools/test.js --quick          # all rule checks: about half a minute
 node tools/test.js                  # everything, with the balance campaigns and the exe: about two minutes
 node tools/unused.js                # lists globals, locals, handlers and styles that nothing uses (part of the tests)
-node tools/scenes.js market         # where a thing in that scene is walked through, painted over or shuts the ground behind it (part of the tests)
+node tools/scenes.js market         # where a thing in that scene is walked through, painted over, shuts the ground behind it or is painted on somebody (part of the tests)
 node tools/pictures.js market       # whether those pictures are painted as at the last commit, order for order (all 5,000 without a word: 20 seconds)
 node tools/stamp.js                 # writes file fingerprints into index.html: run last, before committing
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1   # rebuild the exe after game files change

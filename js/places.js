@@ -4,7 +4,7 @@
 // the tavern with the houses' shields hung in order of their renown, and so on. Each is drawn on the yard's canvas
 // and its 590 by 190 grid, under the yard's sky and weather, and shows the state of the game as well as the place.
 
-let placeLayer = null, placeMask = null, placeDepth = null, placeLake = null;
+let placeLayer = null, placeMask = null, placeDepth = null, placeLake = null, placeFlesh = null;
 // What stands on the ground of a place (of the town, a landmark of the province, a room) says so as it is painted, and
 // nothing else is written down of it for whoever walks there. The foot a thing is painted with (E.stands, E.at, or its
 // place in a list painted in order of depth, E.byDepth) is where nobody may walk:
@@ -86,31 +86,60 @@ function drawPlace(cv, T, tab) {
   // Whoever is painted is written down in the same way, with the place where he stands, as he is painted (behind, with
   // body): so of two people the nearer is over the further whichever of them is painted first, and the master of the
   // house, who is painted after everybody, is behind whoever stands nearer than he does.
+  // What the place paints after somebody goes by the same sheet, and not by which of the two it happened to paint
+  // first: who stands in a place changes with the week, and nobody has looked at every week of it. So the dots of
+  // whoever has been painted are kept, with the dark line round him and how near he stands (flesh), and what the place paints afterwards is kept off them (spare) unless
+  // it stands as near as he does or nearer: a thing that says its foot by that foot, and what says none, the ground
+  // or a wall, always, since whoever is in the place stands before those. What hangs in the air before him all the
+  // same, a spark, steam, the mark over a spot, says so (E.air). And one who stands behind what the place goes on
+  // to paint, a keeper behind his counter, says that of himself (behind: true): he is not kept, and the counter is
+  // painted over him. Of two things the later is over the earlier.
   // (placeDepth is kept from one picture to the next only so as not to be made afresh; deep: the lowest foot written
   // down in this picture, and dx0 to dy1 the box of the dots that have one.)
   const depth = placeDepth || (placeDepth = new Uint8Array(590 * 190)); depth.fill(0);
+  const flesh = placeFlesh || (placeFlesh = new Uint8Array(590 * 190)); flesh.fill(0);      // (how near he stands whose dot it is, his own or of the line round him, while nothing has been painted over it since; fx0 to fy1: the box of such dots)
   let footNow = 0, deep = 0, dx0 = 590, dy0 = 190, dx1 = 0, dy1 = 0, clipOn = false, clipY = 0, clipKey = 0, clipTo = null, bodyNow = 0;
+  let thru = 0, air = 0, drawing = false, shy = false, fx0 = 590, fy0 = 190, fx1 = 0, fy1 = 0;      // (thru: the foot of the thing that is seen through, E.through; air: how deep in E.air the painter is; drawing: the place is painting itself; shy: whoever is being painted says he is behind what comes next)
   const stood = (x, y, w, h) => {
     const x0 = Math.max(0, x), x1 = Math.min(590, Math.round(x + w)), y0 = Math.max(0, y), y1 = Math.min(190, Math.round(y + h)); if (x1 <= x0 || y1 <= y0) return;
-    const v = footNow > 0 ? footNow : 0;
-    for (let yy = y0; yy < y1; yy++) { const r = yy * 590; if (clipOn) { for (let xx = x0; xx < x1; xx++) if (depth[r + xx] <= clipY) depth[r + xx] = v; } else depth.fill(v, r + x0, r + x1); }      // (what is itself behind something is written down only where it shows)
+    const v = footNow > 0 ? footNow : 0, lim = v || thru, kept = !clipOn && drawing && !air && fx1 > fx0 && deep > lim;      // (kept: somebody nearer may be under it, and he is left as he is written)
+    for (let yy = y0; yy < y1; yy++) { const r = yy * 590;
+      if (clipOn) { for (let xx = x0; xx < x1; xx++) if (depth[r + xx] <= clipY) { depth[r + xx] = v; flesh[r + xx] = 0; } }      // (what is itself behind something is written down only where it shows)
+      else if (kept) { for (let xx = x0; xx < x1; xx++) if (!(flesh[r + xx] > lim)) { depth[r + xx] = v; flesh[r + xx] = 0; } }
+      else { depth.fill(v, r + x0, r + x1); if (fx1 > fx0) flesh.fill(0, r + x0, r + x1); } }
     if (x0 < dx0) dx0 = x0; if (x1 > dx1) dx1 = x1; if (y0 < dy0) dy0 = y0; if (y1 > dy1) dy1 = y1; if (footNow > deep) deep = footNow; };
   const wrote = (x0, y0, x1, y1) => { if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > 590) x1 = 590; if (y1 > 190) y1 = 190; if (x1 <= x0 || y1 <= y0) return;      // (so much of somebody has been painted: it is his)
-    for (let yy = y0; yy < y1; yy++) depth.fill(bodyNow, yy * 590 + x0, yy * 590 + x1);
-    if (x0 < dx0) dx0 = x0; if (x1 > dx1) dx1 = x1; if (y0 < dy0) dy0 = y0; if (y1 > dy1) dy1 = y1; if (bodyNow > deep) deep = bodyNow; };
+    for (let yy = y0; yy < y1; yy++) { depth.fill(bodyNow, yy * 590 + x0, yy * 590 + x1); flesh.fill(shy ? 0 : bodyNow, yy * 590 + x0, yy * 590 + x1); }
+    if (x0 < dx0) dx0 = x0; if (x1 > dx1) dx1 = x1; if (y0 < dy0) dy0 = y0; if (y1 > dy1) dy1 = y1; if (bodyNow > deep) deep = bodyNow;
+    if (!shy) { if (x0 < fx0) fx0 = x0; if (x1 > fx1) fx1 = x1; if (y0 < fy0) fy0 = y0; if (y1 > fy1) fy1 = y1; } };
+  const lined = (x0, y0, x1, y1) => { if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > 590) x1 = 590; if (y1 > 190) y1 = 190; if (x1 <= x0 || y1 <= y0) return;      // (so much of the dark line round him: his too, though what is behind it shows through it and may yet be painted behind it)
+    for (let yy = y0; yy < y1; yy++) flesh.fill(shy ? 0 : bodyNow, yy * 590 + x0, yy * 590 + x1);
+    if (!shy) { if (x0 < fx0) fx0 = x0; if (x1 > fx1) fx1 = x1; if (y0 < fy0) fy0 = y0; if (y1 > fy1) fy1 = y1; } };
   const clipFill = function (x, y, w, h) {      // (the layer's fillRect while somebody is painted who may be behind something: only what of each block shows; and what shows of a body, in a solid colour, is written down)
     const X0 = Math.max(dx0, Math.floor(x)), X1 = Math.min(dx1, Math.ceil(x + w)), Y0 = Math.max(dy0, Math.floor(y)), Y1 = Math.min(dy1, Math.ceil(y + h));
-    const st = bodyNow > 0 && w > 0 && h > 0 && this.globalAlpha > 0.9 ? this.fillStyle : null, body = typeof st === 'string' && (st[0] === '#' || st[3] === '(');      // (the colour is asked for once: a canvas is slow to say what it was told)
+    const st = bodyNow > 0 && w > 0 && h > 0 && this.globalAlpha > 0.9 ? this.fillStyle : null, body = typeof st === 'string' && (st[0] === '#' || st[3] === '('), note = body ? wrote : st === SPRITE_INK ? lined : null;      // (the colour is asked for once: a canvas is slow to say what it was told)
     let hid = false;
     for (let yy = Y0; yy < Y1 && !hid; yy++) for (let xx = X0, r = yy * 590; xx < X1; xx++) if (depth[r + xx] > clipY) { hid = true; break; }
-    if (!hid || !(w > 0) || !(h > 0)) { clipTo.call(this, x, y, w, h); if (body) wrote(Math.floor(x), Math.floor(y), Math.ceil(x + w), Math.ceil(y + h)); return; }
-    if (Y0 > y) { clipTo.call(this, x, y, w, Y0 - y); if (body) wrote(Math.floor(x), Math.floor(y), Math.ceil(x + w), Y0); }
+    if (!hid || !(w > 0) || !(h > 0)) { clipTo.call(this, x, y, w, h); if (note) note(Math.floor(x), Math.floor(y), Math.ceil(x + w), Math.ceil(y + h)); return; }
+    if (Y0 > y) { clipTo.call(this, x, y, w, Y0 - y); if (note) note(Math.floor(x), Math.floor(y), Math.ceil(x + w), Y0); }
     for (let yy = Y0; yy < Y1; yy++) { const top = Math.max(y, yy), hh = Math.min(y + h, yy + 1) - top, r = yy * 590, xa = Math.floor(x), xb = Math.ceil(x + w); let run = -1;
       for (let xx = xa; xx <= xb; xx++) { const open = xx < xb && !(xx >= dx0 && xx < dx1 && depth[r + xx] > clipY);
-        if (open) { if (run < 0) run = xx; } else if (run >= 0) { const l = Math.max(x, run); clipTo.call(this, l, top, Math.min(x + w, xx) - l, hh); if (body) wrote(run, yy, xx, yy + 1); run = -1; } } }
-    if (Y1 < y + h) { clipTo.call(this, x, Y1, w, y + h - Y1); if (body) wrote(Math.floor(x), Y1, Math.ceil(x + w), Math.ceil(y + h)); }
+        if (open) { if (run < 0) run = xx; } else if (run >= 0) { const l = Math.max(x, run); clipTo.call(this, l, top, Math.min(x + w, xx) - l, hh); if (note) note(run, yy, xx, yy + 1); run = -1; } } }
+    if (Y1 < y + h) { clipTo.call(this, x, Y1, w, y + h - Y1); if (note) note(Math.floor(x), Y1, Math.ceil(x + w), Math.ceil(y + h)); }
   };
   const bodyAt = y => Math.max(1, Math.min(255, Math.floor(y)));
+  // A block the place paints when somebody has been painted: all of it but what would lie on one who stands nearer
+  // than f, the foot it says (0: none, and then on nobody).
+  const spare = (x, y, w, h, f) => {
+    const xb = Math.ceil(x + w), X0 = Math.max(fx0, x), X1 = Math.min(fx1, xb), Y0 = Math.max(fy0, y), Y1 = Math.min(fy1, Math.ceil(y + h)); let hid = false;
+    for (let yy = Y0; yy < Y1 && !hid; yy++) for (let xx = X0, r = yy * 590; xx < X1; xx++) if (flesh[r + xx] > f) { hid = true; break; }
+    if (!hid) return ctx.fillRect(x, y, w, h);
+    if (Y0 > y) ctx.fillRect(x, y, w, Y0 - y);
+    for (let yy = Y0; yy < Y1; yy++) { const top = Math.max(y, yy), hh = Math.min(y + h, yy + 1) - top, r = yy * 590; let run = -1;
+      for (let xx = x; xx <= xb; xx++) { const open = xx < xb && !(xx >= fx0 && xx < fx1 && flesh[r + xx] > f);
+        if (open) { if (run < 0) run = xx; } else if (run >= 0) { ctx.fillRect(run, top, Math.min(x + w, xx) - run, hh); run = -1; } } }
+    if (Y1 < y + h) ctx.fillRect(x, Y1, w, y + h - Y1);
+  };
   // Water. A place says where it has just painted some (E.water), and that is written down a dot to a dot (lake: how
   // freely it moves there; lakeWas: what stood at the dot then). Whatever is painted over it afterwards in a solid colour
   // is not water (dry), nor is a dot where somebody or something has come to stand since: so a rock in the sea, a jetty
@@ -141,11 +170,15 @@ function drawPlace(cv, T, tab) {
   const thingEnd = () => { const t = thing; thing = null; if (t && !t.open && t.x1 > t.x0) solid.push([t.x0, t.y - t.deep, t.x1, before(t.y), t.top]); };      // (and how far up the picture it stands: whoever is behind it is hidden as high as that)
   const thingBegin = (y, o) => { thingEnd(); if (y > 0) thing = { y, deep: (o && o.deep) || 3, open: !!(o && o.open), list: !!(o && o.list), x0: 590, x1: 0, top: y }; };
   const at = (y, f, o) => behind(y, () => { const was = footNow, t = thing; footNow = y > 0 ? Math.min(255, Math.round(y)) : 0; thing = null; thingBegin(footNow, o); try { return f(); } finally { thingEnd(); thing = t; footNow = was; } });      // a thing that stands at y, painted now: behind whatever is nearer, and written down
-  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h);
-    if (lx1 > lx0 && typeof c === 'string' && (c[0] === '#' || c[3] === '(') && ctx.globalAlpha > 0.9) dry(Math.round(x), Math.round(y), w, h);      // (painted over water: it is water no longer)
-    if ((footNow || thing) && typeof c === 'string' && (c[0] === '#' || c[3] === '(') && ctx.globalAlpha > 0.9) { if (footNow) stood(Math.round(x), Math.round(y), w, h);      // (a solid colour, '#...' or 'rgb(...)': a shadow or a light laid over the ground is not a thing standing on it)
-      if (thing && !quiet && footNow >= 0) { if (Math.round(y) < thing.top) thing.top = Math.round(y);
-        if (Math.round(y) + h >= thing.y - 3 && Math.round(y) <= thing.y + 3) { if (Math.round(x) < thing.x0) thing.x0 = Math.round(x); if (Math.round(x) + w > thing.x1) thing.x1 = Math.round(x) + w; } } }      // (and it comes down to the foot of the thing: the thing is as wide as this on the ground)
+  const R = (x, y, w, h, c) => { const X = Math.round(x), Y = Math.round(y), hard = typeof c === 'string' && (c[0] === '#' || c[3] === '(') && ctx.globalAlpha > 0.9; ctx.fillStyle = c;      // (hard: a solid colour, '#...' or 'rgb(...)': a shadow or a light laid over the ground is not a thing standing on it)
+    // (while the place paints itself, and somebody has been painted: a thing with a foot is kept off whoever stands nearer, the shadow that goes with it too; and what has no foot, off everybody)
+    if (!drawing || clipOn || air || fx1 <= fx0 || !(w > 0) || !(h > 0)) ctx.fillRect(X, Y, w, h);
+    else if (footNow) { const f = footNow > 0 ? footNow : thru; if (deep > f) spare(X, Y, w, h, f); else ctx.fillRect(X, Y, w, h); }
+    else if (hard) spare(X, Y, w, h, 0); else ctx.fillRect(X, Y, w, h);
+    if (lx1 > lx0 && hard) dry(X, Y, w, h);      // (painted over water: it is water no longer)
+    if ((footNow || thing) && hard) { if (footNow) stood(X, Y, w, h);
+      if (thing && !quiet && footNow >= 0) { if (Y < thing.top) thing.top = Y;
+        if (Y + h >= thing.y - 3 && Y <= thing.y + 3) { if (X < thing.x0) thing.x0 = X; if (X + w > thing.x1) thing.x1 = X + w; } } }      // (and it comes down to the foot of the thing: the thing is as wide as this on the ground)
   };
   const sky = yardSky(T), wx = yardWeather(T), late = [], lamps = [], fires = [], shafts = [], glows = [], eaves = [];
   sceneCold = !scene.indoor && sceneSeason() === 3;      // (winter, and out of doors: whoever is in the picture breathes a cloud: see sceneBreath, in yard.js)
@@ -227,7 +260,7 @@ function drawPlace(cv, T, tab) {
     if (sunL) o = Object.assign({ light: sunL }, o);
     if (scene.indoor) o = Object.assign({}, o, { cast: castOf(x, y) });
     if ((!thing || thing.list) && !quiet && !o.moving) solid.push([x - 4, y - 3, x + 4, before(y), y - 38]);      // (he stands still, and is not part of a thing that answers for the ground he is on, nor of the school: nobody walks through him)
-    folk.push([x, y, d, o]); behind(y, () => yardPerson(ctx, x, y, d, o), true); seen(x, y, d, o); };
+    folk.push([x, y, d, o]); shy = !!o.behind; behind(y, () => yardPerson(ctx, x, y, d, o), true); shy = false; seen(x, y, d, o); };
   const SE = sceneSeason();
   // The wet on the ground of a place out of doors, from y down: the ground dark with it, its sheen, and the puddles
   // (sceneWetGround, yard.js). It is painted with the ground, as soon as that is down and before anything stands on
@@ -244,14 +277,16 @@ function drawPlace(cv, T, tab) {
   const walkY = (x, y) => { let out = y; for (const r of inWay) { if (y < r[1] || y >= r[3]) continue; const dx = x < r[0] - 6 ? r[0] - 6 - x : x > r[2] + 6 ? x - r[2] - 6 : 0; if (dx < 26) { const k = 1 - dx / 26, e = k * k * (3 - 2 * k); out = Math.max(out, Math.round(y + (Math.min(186, r[3] + 1) - y) * e)); } } return out; };
   const E = {
     T, R, sky, wx, night: sky.night, games: isGamesDay(), snow: snowK, season: SE, key: tab,
-    P0: (x, y, d, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (scene.indoor) o = Object.assign({}, o, { cast: castOf(Math.round(x), Math.round(y)) }); behind(Math.round(y), () => yardPerson(ctx, Math.round(x), Math.round(y), d, o), true); seen(Math.round(x), Math.round(y), d, o); },      // one who is not among the people of the place: the master himself
+    P0: (x, y, d, o) => { if (sunL) o = Object.assign({ light: sunL }, o); if (scene.indoor) o = Object.assign({}, o, { cast: castOf(Math.round(x), Math.round(y)) }); shy = !!o.behind; behind(Math.round(y), () => yardPerson(ctx, Math.round(x), Math.round(y), d, o), true); shy = false; seen(Math.round(x), Math.round(y), d, o); },      // one who is not among the people of the place: the master himself
     ctx: () => ctx,
     bare,
+    // what hangs in the air before whoever is in the place, and is painted on him too: a spark, bees, the mark over a spot. It stands on nobody's ground
+    air: f => { air++; quiet++; try { return f(); } finally { air--; quiet--; } },
     // what is painted from here on stands with its foot at y, and whoever is further up the picture is behind it; E.stands() ends it (see depth, above)
     // (the ground at that foot is nobody's to walk on: o is { deep, open }, see placeSolid)
     stands: (y, o) => { footNow = y > 0 ? Math.min(255, Math.round(y)) : 0; thingBegin(footNow, o); },
     // what is painted from here on is what shows through such a thing (the ground between the spokes of a wheel): whoever is behind the thing shows there too
-    through: () => { footNow = -1; },
+    through: () => { if (footNow > 0) thru = footNow; footNow = -1; },
     // ground that nobody walks on though nothing stands up from it: water, a bed of herbs, the top of a platform
     shut: (x0, y0, x1, y1) => { solid.push([x0, y0, x1, y1]); },
     // the water that has just been painted there, w wide and h high from x, y: it is written down (lake, above), and the graphics card has what is left of it slide in its bed. o is { round: true } for a pond as wide and as high as that, { k: n } for water that moves less (1 is the sea, or a stream), { far: true } for water that goes back to the end of the ground, so that the shore beyond it and what is over that are seen in it (a pond mirrors only what stands in it or behind it)
@@ -266,19 +301,19 @@ function drawPlace(cv, T, tab) {
     // (each of them stands where the list says: what of it comes down to that foot is the ground nobody walks on, as with a thing painted by E.stands; and whoever of them is a man standing still is in the way by himself)
     // (a third, { deep: n } or { open: true }, says of one of them what E.stands would be told)
     byDepth: list => { footNow = 0; list.sort((a, b) => a[0] - b[0]).forEach(p => { thingBegin(Math.round(p[0]), Object.assign({}, p[2], { list: true })); try { behind(p[0], p[1]); } finally { thingEnd(); } }); },
-    // a person on the street, feet at x, y; d is 1 facing right, -1 left
+    // a person on the street, feet at x, y; d is 1 facing right, -1 left (o.behind: he stands behind what the place goes on to paint, and that is painted over him)
     P: (x, y, d, o) => person(Math.round(x), Math.round(y), d, Object.assign({ tunic: '#8a4a3a' }, o)),
     // An animal, its feet at x, y and the middle of its body over them; d is 1 facing right (yardAnimal, in yard.js:
     // kind and o are its). It is written down as it is painted and is lit as the people of the place are; and one
     // that stands still is in the way as they are, as long as its body (and its legs out before and behind it, if
     // it lies) and three dots back (o.deep: further), unless it says it is walked through (o.open: a cat, a dog at
-    // somebody's heel). One that is painted while a thing is (between E.stands(y) and E.stands(): the sheep in a
+    // somebody's heel; o.behind: it is behind what the place goes on to paint, a lion behind its bars). One that is painted while a thing is (between E.stands(y) and E.stands(): the sheep in a
     // fold, a cat on a heap of sacks) is of that thing, as near as its foot and no more in the way than it is; one
     // that is up on a thing painted before it says the foot of that (o.foot: a goat on a ledge).
     animal: (kind, x, y, d, o) => { x = Math.round(x); y = Math.round(y); o = Object.assign({ T }, o); if (sunL) o.light = sunL; if (scene.indoor) o.cast = castOf(x, y);
       const of = thing && !thing.list && footNow > y, z = o.foot || (of ? footNow : y);
       if (!o.open && !o.moving && !o.foot && (!thing || thing.list) && !quiet) { const K = BEAST_ART[kind] || ANIMALS[kind], half = (K.bw >> 1) + (o.lie ? 5 : 0); solid.push([x - half, y - (o.deep || 3), x + half, before(y), y - (K.lh || 0) - (K.bh || 8)]); }
-      behind(z, () => yardAnimal(ctx, kind, x, y, d, o), true); seen(x, y, d, o, kind, z); },
+      shy = !!o.behind; behind(z, () => yardAnimal(ctx, kind, x, y, d, o), true); shy = false; seen(x, y, d, o, kind, z); },
     // someone walking the length of the picture and coming round again
     walker: (i, y, speed, o) => { const ph = (((i * 137 + T * speed) % 660) + 660) % 660, dark = yardSky(T - (speed > 0 ? ph : 660 - ph) / (Math.abs(speed) || 1)).night > 0.6; if (dark && i > 0) return; const x = ph - 35, lap = Math.floor((i * 137 + T * speed) / 660), k = Math.abs(i * 5 + lap * 3) % 8, carry = (o && o.item) || dark ? {} : k === 1 ? { item: 'basket' } : k === 3 ? { item: 'jar' } : k === 5 ? { item: 'sack' } : {}; walkers.push([Math.round(x), walkY(x, y), speed > 0 ? 1 : -1, Object.assign({ tunic: '#8a4a3a', moving: true, walk: T * 9 + i }, o, carry)]); },      // some of them are carrying something home, and not the same thing each time they come by. After dark all but one have gone in, as on the map of the town, and he carries nothing: it is the hour at which each came into the street that says so, and whoever was on his way when night fell goes on to the end of it
     sign: (x, y, text, gold) => { if (!(typeof cineOn === 'function' && cineOn())) late.push(() => sceneSign(ctx, x, y, text, gold)); },      // (shown in a run of pictures, intro.js, a place has nothing written over it)
@@ -349,7 +384,7 @@ function drawPlace(cv, T, tab) {
       for (const [cx, ch] of [[18, 34], [44, 26], [556, 30], [578, 38], [300, 22]]) E.cypress(cx, 122, ch);
     }
   }
-  scene.draw(E); footNow = 0; thingEnd();
+  drawing = true; scene.draw(E); drawing = false; footNow = 0; thingEnd();
   walkers.sort((a, b) => a[1] - b[1]);
   for (const [wx0, wy0, wd, wo] of walkers) person(wx0, wy0, wd, wo);      // (behind whoever stands nearer than he passes)
   placeSolid[tab] = solid;            // (before the master of the house is asked where he is: he comes in round what stands there)
@@ -759,7 +794,7 @@ const PLACE_SCENES = {
     // a prize lot stands apart, on a dais hung with gold, with the rival who wants him looking on
     if (G.auction && !G.auction.done && !G.auction.won) {
       const lot = G.auction.g, hc = houseDef(G.auction.h).col;
-      R(398, 122, 22, 8, '#e8b545'); R(398, 122, 22, 2, '#fff0b0'); for (let q = 0; q < 4; q++) R(400 + q * 6, 130, 3, 3, '#b6832c');
+      E.stands(133); R(398, 122, 22, 8, '#e8b545'); R(398, 122, 22, 2, '#fff0b0'); for (let q = 0; q < 4; q++) R(400 + q * 6, 130, 3, 3, '#b6832c'); E.stands();      // (the stand the lot is shown on: it is gone round, and whoever stands before it is before it)
       E.P(409, 122, -1, { hood: false, tunic: '#e8dcc0', skin: lot.look ? lot.look.skin : '#c9966c', hair: lot.look ? lot.look.hair : '#2a1c14' });
       E.P(446, 168, -1, { tunic: hc, hair: '#2a1c14', item: 'bag' });
       E.sign(409, 76, 'THE PRIZE LOT: ONE BID', true);
@@ -837,7 +872,7 @@ const PLACE_SCENES = {
     if (round.part === 'forge') {              // at the anvil: the piece held on it in his tongs, and the hammer coming down on the piece
       halo(220, 125, 0.02 + 0.06 * heat + (struck ? 0.05 * heat + 0.01 : 0));      // (brighter under the hammer)
       E.P(206, 146, 1, Object.assign({ item: 'hammer', swing: blowAt, hit: [12, -20], tongs: 8 }, SMITH));
-      if (struck) for (let i = 0; i < 2 + Math.round(5 * heat); i++) R(218 + Math.cos(i * 1.1) * (blowAt - 0.5) * 90, 125 - Math.abs(Math.sin(i * 1.7)) * (blowAt - 0.5) * 80, 1, 1, '#ffe9a0');      // sparks off it at every blow, and fewer as it cools
+      if (struck) E.air(() => { for (let i = 0; i < 2 + Math.round(5 * heat); i++) R(218 + Math.cos(i * 1.1) * (blowAt - 0.5) * 90, 125 - Math.abs(Math.sin(i * 1.7)) * (blowAt - 0.5) * 80, 1, 1, '#ffe9a0'); });      // sparks off it at every blow, and fewer as it cools: they fly before him
     } else if (round.part === 'quench') {      // he has turned to the tub: the piece over it, down into it, and out again grey
       const dip = round.k > 0.15 && round.k < 0.8;
       E.P(206, 146, -1, Object.assign({ hand: [5, dip ? -22 : -23], held: { to: dip ? [16, -19] : [15, -23], c: TONGS, tip: dip ? null : round.k < 0.5 ? '#7a2c1c' : '#6f7478' } }, SMITH));
@@ -1020,7 +1055,7 @@ const PLACE_SCENES = {
       R(30, top, 530, 2, '#e8b545'); R(244, 76, 102, 2, '#e8b545'); R(244, 62, 102, 3, '#e8b545'); R(244, 62, 102, 1, '#fff0b0');
       for (const x of [224, 350, 120, 454]) { const w = Math.sin(T * 2.4 + x) > 0 ? 1 : 0, sw = sceneSwing(T, x, E.wx.gust || 0, 0.17), C = (x2, y2, w2, h2, c2) => sceneCloth(E.ctx(), x2, y2, w2, h2, c2, sw, top + 7);      // (long heavy cloth: in a wind its foot swings out from the wall)
         R(x, top + 6, 16, 1, '#5a4326'); C(x + 1, top + 7, 14, 40 + w, '#7a3a8e'); C(x + 1, top + 7, 14, 2, '#9a5aaa'); C(x + 1, top + 7, 2, 40 + w, '#5a2a6a'); C(x + 5, top + 18, 6, 6, '#e8b545'); C(x + 3, top + 20, 10, 2, '#e8b545'); C(x + 1, top + 45 + w, 14, 2, '#e8b545'); }
-      R(288, 124, 14, 30, '#7a3a8e'); R(288, 124, 1, 30, '#e8b545'); R(301, 124, 1, 30, '#e8b545');
+      E.bare(() => { R(288, 124, 14, 30, '#7a3a8e'); R(288, 124, 1, 30, '#e8b545'); R(301, 124, 1, 30, '#e8b545'); });      // (the purple laid down from the gate: it lies flat, and is walked on)
     }
     // the notice of the games: a board on two posts by the gate, with what is written on it painted there
     const notice = (text, gold) => { R(376, 96, 2, 28, '#5e4426'); R(426, 96, 2, 28, '#5e4426'); R(372, 122, 10, 2, 'rgba(0,0,0,.2)'); R(422, 122, 10, 2, 'rgba(0,0,0,.2)'); E.sign(402, 106, text, gold); };
@@ -1041,7 +1076,7 @@ const PLACE_SCENES = {
     R(530, 92, 1, 3, '#3a342e'); if (!shut) E.lamp(530, 95, 124);
     if (E.games) {
       for (let i = 0; i < 13; i++) { const bx = 250 + i * 7, by = (t ? 78 : 86) + Math.round(Math.sin(i / 12 * Math.PI) * 4); R(bx, by, 7, 1, '#3a2a1c'); sceneCloth(E.ctx(), bx + 1, by + 1, 5, 3 + (Math.sin(T * 5 + i) > 0 ? 1 : 0), ['#c23b2e', '#e3b04a', '#2f6db8'][i % 3], sceneSwing(T, bx, E.wx.gust || 0, 0.9), by + 1); }      // (and blown out sideways from its cord when there is a wind)
-      for (let i = 0; i < 12; i++) E.P(330 + i * 17 + (i % 2) * 3, 150 + (i % 3) * 8, -1, townsman(i));          // the queue
+      for (let i = 0; i < 12; i++) E.P(330 + i * 14 + (i % 2) * 3, 150 + (i % 3) * 8, -1, townsman(i));          // the queue (its end short of the rail of the crowns and of the mule's)
       E.P(250, 156, 1, { tunic: '#e3b04a', hair: '#2a1c14', apron: '#f1ead8', item: 'ladle' });                  // someone selling hot sausage to it
       // (and his grill beside him: an iron trough of coals on four legs with the sausages over it, the smoke of it going up
       // and off downwind, and a jar of something to wash them down with at its foot)
@@ -1118,9 +1153,9 @@ const PLACE_SCENES = {
     R(211, 124, 20, 2, 'rgba(0,0,0,.18)'); R(212, 121, 18, 4, '#c9ab74'); R(214, 119, 13, 2, '#c9ab74'); R(217, 117, 7, 2, '#d6ba84'); R(214, 119, 9, 1, '#d6ba84'); R(216, 121, 4, 2, '#7a2a1c'); R(222, 119, 3, 1, '#8a3424'); R(225, 122, 3, 1, '#7a2a1c'); R(219, 123, 2, 1, '#8a3424');
     R(229, 103, 1, 21, '#6b4f2c'); R(227, 102, 5, 1, '#4a3520'); R(227, 103, 1, 2, '#4a3520'); R(229, 103, 1, 2, '#4a3520'); R(231, 103, 1, 2, '#4a3520');
     // boys at the wall where there is a way to see in: a gap between two logs of the pits, the dark of an arch anywhere greater; one of them up on his toes
-    if (!shut && E.night < 0.5) { const bx = t === 0 ? 54 : 48, tip = Math.sin(T * 1.3) > 0.3 ? 1 : 0; if (t === 0) R(bx + 5, 98, 2, 26, '#1c1410');
+    if (!shut && E.night < 0.5) { const bx = t === 0 ? 54 : 48, tip = Math.sin(T * 1.3) > 0.3 ? 1 : 0; 
       const boy = (x, h, c, sk) => { R(x - 1, 124, 6, 1, 'rgba(0,0,0,.2)'); R(x, 124 - h, 4, 3, '#3a2a1c'); R(x - 1, 127 - h, 6, h - 6, c); R(x - 1, 127 - h, 1, h - 6, shade(c, 0.75)); R(x, 121, 1, 3, sk); R(x + 3, 121, 1, 3, sk); R(x - 2, 126 - h, 1, 3, sk); R(x + 5, 126 - h, 1, 3, sk); };
-      boy(bx, 13 + tip, '#8a9a5a', TOWN_SKINS[1]); boy(bx + 9, 11, '#b86a4a', TOWN_SKINS[3]); }
+      E.at(124, () => { if (t === 0) R(bx + 5, 98, 2, 26, '#1c1410'); boy(bx, 13 + tip, '#8a9a5a', TOWN_SKINS[1]); boy(bx + 9, 11, '#b86a4a', TOWN_SKINS[3]); }); }      // (they are at the wall, and whoever stands in the street is before them)
     // a mule at the hitching rail by the street, its panniers on, and the trough it is watered at
     E.at(184, () => {
       R(496, 172, 2, 12, '#5e4426'); R(562, 172, 2, 12, '#5e4426'); R(494, 173, 72, 2, '#6b4f2c'); R(494, 173, 72, 1, '#94703f');
@@ -1135,11 +1170,11 @@ const PLACE_SCENES = {
     // colour of the house they meet, as many a side as fight, a black mark where it is to the death, and a line through
     // a bout that is over. Any other week, the standing of the houses: each its colour, and a stroke for every bout it
     // has won here (pale) or lost (dark), the school's own at the head of them.
-    { R(78, 94, 40, 30, '#4a3520'); R(80, 96, 36, 26, shut ? '#d8cfb8' : '#f1ead8'); R(76, 92, 44, 2, '#6b4f2c'); R(82, 124, 2, 4, '#4a3520'); R(112, 124, 2, 4, '#4a3520');
+    E.at(128, () => { R(78, 94, 40, 30, '#4a3520'); R(80, 96, 36, 26, shut ? '#d8cfb8' : '#f1ead8'); R(76, 92, 44, 2, '#6b4f2c'); R(82, 124, 2, 4, '#4a3520'); R(112, 124, 2, 4, '#4a3520');
       if (!shut) { const live = E.games && (G.bouts || []).length, colOf = b => { const h = HOUSES.find(q => q.name === b.house || q.id === b.house); return h ? h.col : '#6b573c'; };
         if (live) G.bouts.slice(0, 5).forEach((b, i) => { const y = 98 + i * 5, n = Math.min(3, b.size || 1); for (let q = 0; q < n; q++) { R(95 - q * 4, y, 3, 3, '#a8261c'); R(100 + q * 4, y, 3, 3, colOf(b)); } R(98, y + 1, 1, 1, '#6b573c'); if (b.death) R(112, y, 2, 3, '#1c1310'); if (b.done) R(82, y + 1, 32, 1, '#3a2a1c'); });
         else { const rowsOf = [{ col: '#a8261c', w: (G.tally || {}).wins || 0, l: (G.tally || {}).losses || 0 }].concat((G.houses || []).slice(0, 4).map(h => ({ col: houseDef(h.id).col, w: h.won || 0, l: h.lost || 0 })));
-          rowsOf.forEach((h, i) => { const y = 98 + i * 5; R(82, y, 4, 3, h.col); R(82, y, 4, 1, shade(h.col, 1.3)); const w = Math.min(8, h.w), l = Math.min(13 - w, h.l); for (let q = 0; q < w; q++) R(88 + q * 2, y, 1, 3, '#3a2a1c'); for (let q = 0; q < l; q++) R(88 + (w + q) * 2, y + 1, 1, 2, '#b8a888'); }); } } }
+          rowsOf.forEach((h, i) => { const y = 98 + i * 5; R(82, y, 4, 3, h.col); R(82, y, 4, 1, shade(h.col, 1.3)); const w = Math.min(8, h.w), l = Math.min(13 - w, h.l); for (let q = 0; q < w; q++) R(88 + q * 2, y, 1, 3, '#3a2a1c'); for (let q = 0; q < l; q++) R(88 + (w + q) * 2, y + 1, 1, 2, '#b8a888'); }); } } });      // (it stands on its two legs by the wall: whoever reads it stands before it)
     // where the tokens are sold: a booth raised on two steps of stone, with a counter, a striped awning on posts over it and a
     // token painted on its front; the seller stands up in it behind the counter, and it is boarded up while the arena is shut
     R(444, 121, 50, 3, '#a39a84'); R(444, 121, 50, 1, '#b8ab94'); R(447, 118, 44, 3, '#b8ab94'); R(447, 118, 44, 1, '#d0c4a4');
@@ -1160,7 +1195,8 @@ const PLACE_SCENES = {
     // the champion, in stone on his plinth; gilded if he is yours
     { const holder = typeof titleHolder === 'function' ? titleHolder() : null, yours = holder && G.title.house === null;
       E.stands(151, { deep: 25 });      R(166, 150, 64, 2, 'rgba(0,0,0,.2)'); R(168, 138, 60, 12, '#b8ab94'); R(166, 136, 64, 3, '#d8cdb6'); R(166, 149, 64, 2, '#a39a84'); R(188, 126, 20, 10, '#b8ab94'); R(186, 124, 24, 3, '#d8cdb6'); E.stands();      // (it stands against the wall: there is no going behind it)
-      if (holder) { const c = yours ? '#e8b545' : '#d8d2c0'; E.at(151, () => E.P(198, 124, 1, { stone: c, hair: yours ? '#b6832c' : '#c9c2ae', item: 'sword' })); E.wreath(198, 90, yours ? '#fff0b0' : '#5d7f3f'); }
+      if (holder) { const c = yours ? '#e8b545' : '#d8d2c0', w = yours ? '#fff0b0' : '#5d7f3f';      // (the wreath on his head is of him, as whatever is on anybody is)
+        E.at(151, () => E.P(198, 124, 1, { stone: c, hair: yours ? '#b6832c' : '#c9c2ae', item: 'sword', on: P => { P(-3, -38, 6, 1, w); P(-4, -37, 1, 5, w); P(3, -37, 1, 5, w); P(-3, -32, 6, 1, w); P(-1, -31, 2, 2, '#a02d22'); } })); }
       else { R(194, 122, 8, 2, '#a39a84'); R(193, 123, 2, 1, '#8f866f'); }      // (nobody on it yet: only the sockets his feet will stand in)
       E.sign(198, 148, holder ? holder.name.toUpperCase() : t >= 1 ? 'THE TITLE IS EMPTY' : 'NO CHAMPION', !!yours); }
     // the bookmakers' stall, against the wall: the board with the odds chalked on it, under an awning on two posts, and the
@@ -1215,7 +1251,7 @@ const PLACE_SCENES = {
       for (const x0 of [402, 534]) { R(x0, 62, 24, 26, '#4a3520'); for (let q = 0; q < 3; q++) for (let p = 0; p < 4; p++) { R(x0 + 1 + p * 6, 63 + q * 8, 5, 7, '#2a2018'); if ((p + q * 3 + x0) % 4) { R(x0 + 2 + p * 6, 66 + q * 8, 3, 3, '#e8dcc0'); R(x0 + 3 + p * 6, 67 + q * 8, 1, 1, '#a02d22'); } } }
       R(404, 112, 20, 2, '#7a5a34'); R(406, 114, 2, 6, '#5e4426'); R(420, 114, 2, 6, '#5e4426');      // (a bench under the rack)
       E.P(541, 117, 1, { tunic: '#e8dcc0', hair: '#2a1c14', item: 'scroll' }); E.at(119, () => { R(546, 104, 12, 2, '#94703f'); R(547, 106, 10, 13, '#6b4f2c'); R(548, 102, 7, 2, '#f1ead8'); R(556, 100, 1, 4, '#3a2a1c'); });
-      E.P(124, 123, 1, townsman(21)); }      // (and somebody with money to change, waiting on the step)
+      E.P(121, 123, 1, townsman(21)); }      // (and somebody with money to change, waiting on the step)
     for (let x = 40; x <= 550; x += 44) if (x !== 172 && x !== 348) E.column(x, 57, 60);
     E.paving(120, '#d8c9a8', '#c4b490');
     // the steps: the whole colonnade stands on two of them and the porch on three, broader; their treads are worn pale in
@@ -1417,8 +1453,8 @@ const PLACE_SCENES = {
     for (let i = 0; i < 8; i++) { R(248, 108 + i * 2, 94, 1, '#f1ecdf'); R(248, 109 + i * 2, 94, 1, '#c4bca7'); }      // the stair: eight steps, worn pale up the middle
     R(278, 108, 34, 16, 'rgba(255,252,240,.2)'); R(248, 108, 3, 16, 'rgba(40,24,8,.14)'); R(339, 108, 3, 16, 'rgba(40,24,8,.07)');
     if (E.snow > 0.03) { const sn = 'rgba(246,249,253,' + (0.85 * E.snow).toFixed(3) + ')'; for (let i = 0; i < 8; i += 2) { R(248, 108 + i * 2, 30, 1, sn); R(312, 108 + i * 2, 30, 1, sn); } }
-    for (const x of [236, 342]) { R(x, 106, 12, 18, '#dbd3bd'); R(x, 106, 1, 18, '#f0ebde'); R(x + 11, 106, 1, 18, '#b5ad98'); R(x - 1, 104, 14, 2, '#f0ebde'); R(x - 1, 104, 14, 1, '#fbf8ef'); R(x - 1, 122, 14, 2, '#c2b9a2'); R(x + 3, 110, 6, 9, 'rgba(40,24,8,.08)');      // its cheeks, and on each a tripod of bronze that is never let go out
-      R(x + 3, 95, 1, 9, '#7a5628'); R(x + 9, 95, 1, 9, '#7a5628'); R(x + 6, 96, 1, 8, '#8a6230'); R(x + 3, 99, 7, 1, '#6b4a22'); R(x + 2, 92, 9, 3, '#b98a34'); R(x + 2, 92, 9, 1, '#e0b85a'); E.flame(x + 6, 92, 4, '#e2702a'); E.glow(x + 6, 88, 13); }
+    for (const x of [236, 342]) E.at(124, () => { R(x, 106, 12, 18, '#dbd3bd'); R(x, 106, 1, 18, '#f0ebde'); R(x + 11, 106, 1, 18, '#b5ad98'); R(x - 1, 104, 14, 2, '#f0ebde'); R(x - 1, 104, 14, 1, '#fbf8ef'); R(x - 1, 122, 14, 2, '#c2b9a2'); R(x + 3, 110, 6, 9, 'rgba(40,24,8,.08)');      // its cheeks, and on each a tripod of bronze that is never let go out
+      R(x + 3, 95, 1, 9, '#7a5628'); R(x + 9, 95, 1, 9, '#7a5628'); R(x + 6, 96, 1, 8, '#8a6230'); R(x + 3, 99, 7, 1, '#6b4a22'); R(x + 2, 92, 9, 3, '#b98a34'); R(x + 2, 92, 9, 1, '#e0b85a'); E.flame(x + 6, 92, 4, '#e2702a'); E.glow(x + 6, 88, 13); });      // (they stand at the foot of the stair: the priest at the top of it is behind the one he is beside)
     const gifts = Math.min(6, (G.gifts ? G.gifts.magistrate + G.gifts.guild + G.gifts.temple : 0));
     for (let i = 0; i < gifts; i++) E.amphora(330 + i * 9, 108, i % 2 ? '#c98a4a' : '#b8703c');          // what you have brought them so far, set down along the porch
     if (E.night < 0.5) { E.P(266, 120, 1, Object.assign(townsman(3), { face: 'up', hood: false })); E.P(320, 122, -1, Object.assign(townsman(6), { face: 'up', hood: false })); E.P(332, 116, -1, Object.assign(townsman(1), { face: 'up', hood: false })); }      // those who have come to pray, on her stair
@@ -1514,7 +1550,7 @@ const PLACE_SCENES = {
     // the man who keeps the house, behind his counter with a cup and a cloth. The counter is of masonry, as they are in
     // any street: its front plastered and painted (a dog on his chain, the swords of the house in a wreath, a cock by a
     // jar), a slab of grey stone on top, and let into that the jars of the day's wine and of the stew that is kept hot
-    { const wipe = Math.sin(T * 3) > 0 ? 1 : 0; E.P(84, 122, 1, { tunic: '#7a7a3a', apron: '#e8dcc0', hair: '#2a1c14', hand: [7, -20 - wipe], held: { to: [9, -20 - wipe], c: '#d8cdb6', tip: '#d8cdb6' } }); }
+    { const wipe = Math.sin(T * 3) > 0 ? 1 : 0; E.P(84, 122, 1, { tunic: '#7a7a3a', apron: '#e8dcc0', hair: '#2a1c14', hand: [7, -20 - wipe], held: { to: [9, -20 - wipe], c: '#d8cdb6', tip: '#d8cdb6' }, behind: true }); }      // (behind his counter, which is painted next)
     R(14, 108, 152, 34, '#a08660'); R(14, 108, 152, 2, 'rgba(0,0,0,.28)'); R(14, 137, 152, 5, '#57432f'); R(14, 137, 152, 1, '#6e5840'); R(163, 108, 3, 34, '#7c6548');
     R(12, 103, 156, 5, '#8c8c84'); R(12, 103, 156, 1, '#c6c6bc'); R(12, 107, 156, 1, '#62625c'); for (let q = 0; q < 11; q++) R(20 + q * 14, 104 + (q % 2), 6, 1, 'rgba(255,255,255,.16)');
     [20, 68, 116].forEach((x, i) => { const ink = '#221611';
