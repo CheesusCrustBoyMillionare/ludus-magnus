@@ -7388,7 +7388,7 @@ test('the interface: nothing is kept in the middle of a fight, whatever is press
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {
   const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
   assert(boot.includes('titleShow(') && boot.includes('unbegunHouse()') && !boot.includes('showReports(') && !boot.includes('intro('), 'the game does not open on the main menu');
-  for (const act of ['titlego', 'titlenew', 'titleset', 'titleexit', 'menutitle', 'titlewalk']) assert(main.includes('\n  ' + act + '('), 'the main menu has no ' + act);
+  for (const act of ['titlego', 'titlenew', 'titleset', 'titleexit', 'titlereport', 'menutitle', 'titlewalk']) assert(main.includes('\n  ' + act + '('), 'the main menu has no ' + act);
   assert(main.includes("item('menutitle', 'Main menu'") && main.includes('data-act="titlego"'), 'the menu does not lead to the main menu, or the main menu does not lead on');
   // the picture behind it can be walked: a click sends the lanista to the spot, and he is in his yard there wherever the game has him
   { const y = read('js/yard.js'); assert(main.includes('data-act="titlewalk"') && main.includes("yardGuest.goal = sceneSpot('ludus', p.x, p.y);") && y.includes("if (menu || (typeof vil !== 'undefined' && vil.inside === 'ludus')) {") && y.includes("came = menu ? 'menu' : vil.insideT"), 'the lanista cannot be walked about the picture behind the main menu'); }
