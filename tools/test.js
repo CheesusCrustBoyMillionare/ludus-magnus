@@ -448,12 +448,12 @@ test('visiting houses: a house goes into a code and comes out of it the same, an
   a.gear.chest = Object.assign(makeItem('chest', 6), { relic: 'cuirass' }); a.gear.legs = makeItem('legs', 0);
   addScar(a, 'deep'); addScar(a, 'arm');
   const known = abilitiesKnown(a); if (known.length) { a.sig = known[0].id; a.abil = [known[0].id]; a.mast = { [known[0].id]: 9 }; }
-  G.label = 'Ludus <b>Test</b>'; G.day = 37; G.fame = 140;
+  G.label = 'Ludus <b>Test</b>'; G.day = 37; G.fame = 920;
   const code = houseCode(), next0 = JSON.stringify(G.visitors);
   assert(/^LM2\.[A-Za-z0-9_-]+\.$/.test(code) && code.length < 400, 'a code is one short run of plain characters: ' + code.length);
   assert(houseCode() === code && G.dynasty.uid, 'and the same house gives the same code');
   const r = readHouseCode(code);
-  assert(r.ok && r.house.men.length === VISIT.MEN && r.house.day === 37 && r.house.fame === 140 && r.house.name === 'Ludus bTestb', 'the eight best men, the day, the fame, and a name with nothing in it but letters: ' + (r.house && r.house.name));
+  assert(r.ok && r.house.men.length === VISIT.MEN && r.house.day === 37 && r.house.fame === 920 && r.house.name === 'Ludus bTestb', 'the eight best men, the day, the fame, and a name with nothing in it but letters: ' + (r.house && r.house.name));
   const b = r.house.men.find(m => m.name === a.name);
   assert(b && b.id !== a.id && b.cls === a.cls && STATS.every(k => b.stats[k] === a.stats[k]) && b.traits.join() === a.traits.join() && b.tactic === 'showman' && b.rank === 3 && b.wins === 31 && b.losses === 4 && b.kills === 9, 'a man comes through as he was');
   assert(JSON.stringify(gearStats(b)) === JSON.stringify(gearStats(a)) && b.gear.weapon.mw && b.gear.weapon.fit === 'weighted' && b.gear.chest.relic === 'cuirass' && b.gear.legs.r === 0 && !b.gear.head, 'with his kit');
@@ -3593,7 +3593,7 @@ test('a bout pays out and updates records', () => game()(function () {
 }));
 
 test('festivals: hunt, great melee, funeral games', () => game()(function () {
-  newGame(); G.fame = 350; G.day = 30;
+  newGame(); G.fame = 3150; G.day = 30;
   G.festival = { day: 30, type: 'hunt' }; genBouts();
   assert(G.bouts.filter(b => b.hunt).length >= 4 && G.bouts.filter(b => b.hunt).every(b => b.enemies.every(e => e.beast)), 'hunt bouts hold beasts');
   G.festival = { day: 30, type: 'melee' }; genBouts();
@@ -3617,7 +3617,7 @@ test('festivals: triumph, Saturnalia, the Games of Mars, sponsors, crowns and th
     assert(q.every((x, i) => !i || x.type !== q[i - 1].type), 'no festival twice running');
   }
   // a triumph: armed captives, to the death, and a cheap market after
-  G.fame = 350; G.day = 30; G.denarii = 5000; G.festival = { day: 30, type: 'triumph' }; genBouts();
+  G.fame = 3150; G.day = 30; G.denarii = 5000; G.festival = { day: 30, type: 'triumph' }; genBouts();
   const caps = G.bouts.filter(b => b.captive);
   assert(caps.length === 3 && caps.every(b => b.death && b.fest && b.enemies.length === b.size && !b.houseId) && crownNeed() === 2, 'three bouts against captives');
   genMarket(); assert(G.market.length && G.market.every(m => m.spoils || m.kept), 'the spoils go cheap');
@@ -3659,7 +3659,7 @@ test('festivals: triumph, Saturnalia, the Games of Mars, sponsors, crowns and th
 
 test('tournament: the bracket, bets on the laurel, tending between rounds, watching, and the roll of honour', () => game()(function () {
   const won = (mine, foes) => { const B = fight(mine, foes); B.winner = 0; B.fighters.forEach(f => { if (f.team === 0) { f.fate = null; f.hp = f.maxHp * 0.5; } }); return B; };
-  const fresh = () => { newGame(); G.fame = 120; G.day = 30; G.denarii = 2000; G.festival = { day: 30, type: 'tourney' }; genBouts(); return G.tourney; };
+  const fresh = () => { newGame(); G.fame = 710; G.day = 30; G.denarii = 2000; G.festival = { day: 30, type: 'tourney' }; genBouts(); return G.tourney; };
   // the odds: every man priced, and the prices make sense
   let T = fresh(), o = tourneyOdds(T);
   assert(Object.keys(o).length === 7 && !o.you && Object.values(o).every(x => x.pay >= 1.3 && x.pay <= 20 && x.p > 0), 'seven rivals priced before you enter');
@@ -3699,7 +3699,7 @@ test('tournament: the bracket, bets on the laurel, tending between rounds, watch
   assert(!badNumber(G), 'the tournament left a bad number');
 }));
 test('the tournament: the men your man meets in later rounds carry what the earlier rounds cost them', () => game()(function () {
-  const fresh = () => { newGame(); G.fame = 120; G.day = 30; G.denarii = 2000; G.festival = { day: 30, type: 'tourney' }; genBouts(); return G.tourney; };
+  const fresh = () => { newGame(); G.fame = 710; G.day = 30; G.denarii = 2000; G.festival = { day: 30, type: 'tourney' }; genBouts(); return G.tourney; };
   const won = (mine, foes) => { const B = fight(mine, foes); B.winner = 0; B.fighters.forEach(f => { if (f.team === 0) { f.fate = null; f.hp = f.maxHp; } }); return B; };
   let semi = 0, fin = 0, n = 0, low = 1, whole = 0;
   for (let i = 0; i < 40; i++) {
@@ -3725,7 +3725,7 @@ test('the tournament: the men your man meets in later rounds carry what the earl
 test('tournament: enter, fight through, and resolve without the player', () => game()(function () {
   let champs = 0;
   for (let i = 0; i < 15; i++) {
-    newGame(); G.fame = 120; G.day = 30; G.denarii = 500; G.festival = { day: 30, type: 'tourney' }; genBouts();
+    newGame(); G.fame = 710; G.day = 30; G.denarii = 500; G.festival = { day: 30, type: 'tourney' }; genBouts();
     const T = G.tourney, g = G.roster[0], money = G.denarii;
     assert(T && T.state === 'open' && T.field.length === 7 && T.field.every(e => tRival(e)), 'seven living rivals in the field');
     STATS.forEach(s => { g.stats[s] += i; });              // from hopeless to dominant across the loop
@@ -3762,14 +3762,14 @@ test('dynasty: debt, ruin, succession and what the family keeps', () => game()(f
   newGame();
   assert(G.dynasty.gen === 1 && !G.ruin && graceDays() === 3, 'a new dynasty, with three days of grace');
   // three days below zero and the creditors come; the campaign does not end
-  G.fame = 160; G.tally.wins = 9; G.denarii = -500;
+  G.fame = 1130; G.tally.wins = 9; G.denarii = -500;
   const champ = G.roster[0]; champ.wins = 7; champ.rank = 2; champ.traits.push('brute'); champ.gear.weapon = makeItem('weapon', 5, champ.cls);
   const stats0 = Object.assign({}, champ.stats);
   endDay(); assert(G.debtDays === 1 && !G.ruin, 'day one of grace');
   endDay(); assert(G.debtDays === 2 && !G.ruin, 'day two of grace');
   endDay(); assert(G.ruin && G.ruin.why === 'debt' && !G.over, 'on the third day the ludus falls, and the game goes on');
   const R = G.ruin, D = G.dynasty;
-  assert(deedCount() >= 1 && R.earned === Math.floor(160 / 20) + 0 + 9 + 5 + deedCount() && D.points === R.earned && D.history.length === 1 && D.history[0].gen === 1, 'legacy is worked out from how far the house got');
+  assert(deedCount() >= 1 && R.earned === Math.floor(1130 / 100) + 0 + 9 + 5 + deedCount() && D.points === R.earned && D.history.length === 1 && D.history[0].gen === 1, 'legacy is worked out from how far the house got');
   assert(R.offers.length === 3 && new Set(R.offers).size === 3 && R.offers.every(b => BOONS[b]), 'three different boons are offered');
   // climbing out of debt in time avoids all of it
   const snap = JSON.stringify(G);
@@ -3804,13 +3804,13 @@ test('dynasty: debt, ruin, succession and what the family keeps', () => game()(f
   // every ledger entry at every level
   const D3 = newDynasty(); D3.gen = 3; for (const k of Object.keys(LEGACY_TREE)) D3.tree[k] = LEGACY_TREE[k].cost.length;
   newGame(D3);
-  assert(G.denarii === 650 && G.fame === 50 && G.fac.barracks === 1 && G.fac.ground === 1 && G.smith.level === 1 && graceDays() === 7 && tier() === 0, 'a full ledger gives every advantage');
+  assert(G.denarii === 650 && G.fame === 250 && G.fac.barracks === 1 && G.fac.ground === 1 && G.smith.level === 1 && graceDays() === 7 && tier() === 0, 'a full ledger gives every advantage');
   assert(Object.keys(LEGACY_TREE).every(k => legacyCost(k) === null && typeof LEGACY_TREE[k].desc(1) === 'string'), 'and nothing more can be bought');
   // paying the debt off in time
   G = JSON.parse(snap); G.ruin = null; G.dynasty = newDynasty(); G.debtDays = 2; G.denarii = 1000; endDay();
   assert(G.debtDays === 0 && !G.ruin, 'climbing out of debt resets the count');
   // losing every fighter with no money to buy another: the house is shut up, and that too passes to an heir
-  newGame(); G.fame = 60; G.tally.wins = 4; G.roster = []; G.denarii = 0; endDay();
+  newGame(); G.fame = 300; G.tally.wins = 4; G.roster = []; G.denarii = 0; endDay();
   assert(!G.over && G.ruin && G.ruin.why === 'empty' && G.ruin.earned >= 3 + 4 && G.dynasty.points === G.ruin.earned && G.dynasty.history.length === 1 && G.log.some(l => l.t.includes('chained shut')), 'an empty ludus with an empty purse falls, and is not the end');
   ruinFighter(99); assert(G.ruin.fighter === null, 'there is nobody to smuggle out');
   if (G.ruin.offers.length) ruinBoon(G.ruin.offers[0]);
@@ -3961,7 +3961,7 @@ test('contracts: the board, who suits the work, going away and coming home', () 
   // failure, wounds, death and desertion
   let hurt = 0, dead = 0, ran = 0;
   for (let i = 0; i < 300; i++) {
-    newGame(); G.fame = 150; genContracts();
+    newGame(); G.fame = 1025; genContracts();
     const m = G.roster[0], o = G.roster[1], x = G.contracts[0];
     Object.assign(x, { type: 'beasthunt', size: 2, patron: 'magistrate', need: 99, land: 'Gaul', asked: i % 2 === 0 });
     if (i % 3 === 0) m.morale = 5;
@@ -3988,7 +3988,7 @@ test('contracts: a living, not a road to glory; and work can be done well, or ha
   { newGame(); const c = makeContract('caravan', 0); assert(c.favor === 1 + Math.round(c.days / 6) && c.favor <= 3, 'and wins little favour: ' + c.favor); }
   // the fame of it: a third or less of what a show used to be worth, at every standing
   for (const k in CONTRACTS) { const D = CONTRACTS[k]; if (!D.fame) { assert(contractFame(D) === 0, k + ' is not talked of'); continue; }
-    newGame(); const low = contractFame(D); G.fame = 5000; const high = contractFame(D);
+    newGame(); const low = contractFame(D); G.fame = FINAL_FAME; const high = contractFame(D);
     assert(D.fame <= 3 && low === D.fame && high <= D.fame * 3 && high >= low, k + ' is worth ' + low + ' to ' + high + ' fame'); }
   const go = edge => { newGame(); G.fame = 0; const c = makeContract('procession', 0); c.days = 2; G.contracts.push(c); const g = G.roster[0];
     assert(sendContract(c.id, [g.id]), 'sent'); const J = G.jobs[0]; J.eventDay = 0; if (edge != null) J.edge = edge; const pay = J.pay, prog = JSON.stringify(g.prog), money = G.denarii, fav = G.patrons[J.patron];
@@ -7065,7 +7065,7 @@ test('quests: people at the fountain, landmarks, unique pieces, deadlines, and n
     for (let i = 0; i < 60; i++) assert(errandNew('champion').boss !== QUEST_NAMES.champion[0], 'a sworn man was named as an enemy'); }
   assert(goalHint(ERRANDS.wolves).length > 10 && goalHint(ERRANDS.bandits).length > 5 && goalHint(ERRANDS.heirloom) === '', 'the quest log says how it is best done');
   // what follows on is never offered cold
-  newGame(); G.tally.wins = 1; G.fame = 5000;
+  newGame(); G.tally.wins = 1; G.fame = FINAL_FAME;
   for (let i = 0; i < 400; i++) { const q = errandNew(); assert(q && !ERRANDS[q.tpl].chain, 'a follow-up was offered to a stranger: ' + (q && q.tpl)); }
   // a quest can be done well: how the fight went decides the bonus, or the loss
   { newGame(); G.tally.wins = 1; assert(wildEnter(), 'out');
@@ -7093,7 +7093,7 @@ test('quests: people at the fountain, landmarks, unique pieces, deadlines, and n
     q.step = 1; st = wildSites().find(x => x.errand === q.id);
     assert(st.kind === 'errand_fight' && st.x === q.x2 && st.y === q.y2 && st.name.includes(q.mark2.slice(1)), 'then, where they took him'); }
   // the difficulty follows the school's strength, not its name: a weak house is sent near, a strong one far
-  { newGame(); G.tally.wins = 1; G.fame = 5000; let lo = 0, hi = 0; const N = 60;
+  { newGame(); G.tally.wins = 1; G.fame = FINAL_FAME; let lo = 0, hi = 0; const N = 60;
     for (let i = 0; i < N; i++) { const q = errandNew('wolves'); lo += q.tier; }
     G.fame = 0; G.roster = []; for (let i = 0; i < 8; i++) G.roster.push(makeGladiator(60));
     for (let i = 0; i < N; i++) { const q = errandNew('wolves'); hi += q.tier; }
@@ -7172,6 +7172,41 @@ test('saves: a man kept from the next games is still kept from them when the cam
   assert(loadSlot(1) && kept() === gamesCycle() + 1, 'and the second time');
   const old = readSlot(1); delete old.cal13; mem[slotKey(1)] = JSON.stringify(old);
   assert(loadSlot(1) && G.cal13 === 1 && kept() === undefined, 'a save from before the calendar was changed keeps a count that means nothing now');
+}));
+
+// The arenas were once opened by 100, 300 and 700 fame, and the Emperor sent at 1100 (FAME_WAS). A save from then is put
+// on the scale of today as it is opened, once: as far through its arena as it was, so that no arena it has reached is
+// lost to it or built again. And the list of saves shows it so before it is opened.
+test('saves: a campaign from when the arenas were opened by less fame stands at the same arena, as far through it, and is put on the new scale once', () => game()(function () {
+  assert(FAME_WAS.length === TIERS.length + 1 && FAME_WAS.every((f, i) => fameNow(f) === (TIERS[i] ? TIERS[i].fame : FINAL_FAME)), 'what opened an arena then is what opens it now');
+  assert(fameNow(200) === Math.round((TIERS[1].fame + TIERS[2].fame) / 2) && fameNow(FAME_WAS[4] + 40) === FINAL_FAME + 40 && fameNow(-5) === 0 && fameNow(undefined) === 0, 'half way through an arena is half way through it, what is past the summons is as far past it, and no fame is none');
+  { let last = -1; for (let f = 0; f <= 1500; f++) { const n = fameNow(f); assert(n >= last, 'more fame then is never less now: ' + f); last = n; } }
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.fame = 350; G.arenaBuilt = 2; G.annals = [{ d: 5, f: 90, c: 500, w: 1, l: 0 }]; save();
+  G = null; assert(loadSlot(1) && G.fame === 350 && G.annals[0].f === 90, 'a campaign begun today is left as it is');
+  const old = readSlot(1); delete old.fame2; mem[slotKey(1)] = JSON.stringify(old);
+  assert(slotInfo(1).fame === fameNow(350) && slotInfo(1).tier === TIERS[2].name, 'the list of saves shows an old one as it will be: ' + slotInfo(1).fame);
+  assert(loadSlot(1) && G.fame2 === 1 && G.fame === fameNow(350) && tier() === 2 && !arenaHold() && G.annals[0].f === fameNow(90), 'an old one is at the arena it had reached, which is not built again, and its record of its fame goes with it');
+  save(); G = null; assert(loadSlot(1) && G.fame === fameNow(350), 'and it is not done twice');
+}));
+
+// The men of an arena are the better as the school's name grows in it (rivalBudget, in sim.js): what the arena's men are
+// worth when it comes there, what the next arena's are worth by the time its fame opens that one, and never less for
+// more fame. The greatest arena's men, and those of an arena the school is not at, are what they are.
+test('rival houses: the men of an arena are better as the school\'s fame grows there, up to those of the next, and the card of the games is drawn from them', () => game()(function () {
+  newGame();
+  for (let t = 0; t < TIERS.length; t++) {
+    const next = TIERS[t + 1] ? TIERS[t + 1].fame : FINAL_FAME, top = ENEMY_BUDGET[t + 1] || ENEMY_BUDGET[t];
+    G.fame = TIERS[t].fame; assert(tier() === t && rivalBudget(t) === ENEMY_BUDGET[t], 'as it comes to an arena, the men are that arena\'s: ' + t);
+    let last = 0; for (let f = TIERS[t].fame; f < next; f += Math.ceil((next - TIERS[t].fame) / 50)) { G.fame = f; const b = rivalBudget(t); assert(b >= last && b >= ENEMY_BUDGET[t] && b <= top, 'never less for more fame, nor more than the next arena\'s: ' + f); last = b; }
+    G.fame = next - 1; assert(Math.abs(rivalBudget(t) - top) < (top - ENEMY_BUDGET[t]) / 50 + 1e-9, 'and by the end of it they are the next arena\'s: ' + rivalBudget(t));
+    if (t) assert(rivalBudget(t - 1) === ENEMY_BUDGET[t - 1], 'an arena left behind is as it was');
+  }
+  G.fame = FINAL_FAME * 3; assert(rivalBudget(3) === ENEMY_BUDGET[3], 'the men of the greatest arena are what they are, whatever the school\'s fame');
+  // and it is these men the games are made of: late in the village pits the card holds better men than early
+  const card = fame => { let n = 0, sum = 0; for (let i = 0; i < 30; i++) { newGame(); while (G.roster.length < 4) G.roster.push(makeGladiator(25)); G.fame = fame; G.day = GAMES_EVERY; genBouts(); for (const b of G.bouts) if (b.houseId && b.diff === 'even' && !b.novice && !b.title) for (const e of boutEnemies(b)) { n++; sum += statSum(e); } } return sum / n; };
+  const early = card(0), late = card(TIERS[1].fame - 1);
+  assert(late > early + (ENEMY_BUDGET[1] - ENEMY_BUDGET[0]) * 0.5, 'an even match late in the village pits is against better men than early: ' + early.toFixed(1) + ' and ' + late.toFixed(1));
 }));
 
 // Each of the four figures of the bar at the side has a small picture over it (sidePic, in art.js; what the campaign
@@ -7618,6 +7653,14 @@ if (!quick) {
   // 53%, 165 of 312. With twelve weeks between games the work fills more of a school's year than it did, and a school
   // that will not take it is the poorer by more: its limits below are set about the new figure, the careful player's
   // are as they were.)
+  // (And again once a school came to stay some seven days of games at each arena, where it had left the first three
+  // behind in three, two and four and waited out seventeen at the last: five times the fame and more to open each, the
+  // arena's men the better as its name grows there, and smaller purses at the first three for the more days of them. A
+  // campaign is as long as it was, with a third more bouts in it, and it is seldom lost: the careful player wins about
+  // 95%, 228 of 240, in a median of 480 weeks, and comes to the second arena about week 80. The one who takes no
+  // contracts wins about 92%, 221 of 240, some twenty-five weeks later: with twice the days of games before the last
+  // arena, the purses keep a school that takes no work, and the work no longer decides whether it wins. The limits
+  // below are set about those figures, and the second arena is to be reached neither early nor late.)
   // A hundred and twenty campaigns of each are played, all at once, a process to every twenty. The limits are set
   // about three of chance's own steps (standard deviations) either side of what was measured, so that chance alone
   // crosses one of them about once in three hundred runs of the suite. They are wide: they catch a campaign that has
@@ -7641,25 +7684,24 @@ if (!quick) {
 
   test('a careful player usually wins the campaign, and not always', () => {
     assert(!campaignsError, campaignsError);
-    { const w = sum(careful, d => d.results.won); if (w < 87 || w > 112) again(); assert(!campaignsError, campaignsError); }
-    const n = N * lots, lo = lots > 1 ? 182 : 87, hi = lots > 1 ? 217 : 112;
+    { const w = sum(careful, d => d.results.won); if (w < 106 || w > 119) again(); assert(!campaignsError, campaignsError); }
+    const n = N * lots, lo = lots > 1 ? 217 : 106, hi = lots > 1 ? 238 : 119;
     const won = sum(careful, d => d.results.won), day = middle([].concat(...careful.map(d => d.winDays))), second = middle(careful.map(d => d.medianTierDay[0])), rate = sum(careful, d => d.winRate) / careful.length;
     assert(won >= lo, `careful auto-player won only ${won} of ${n} campaigns; expected at least ${lo}`);
     assert(won <= hi, `careful auto-player won ${won} of ${n} campaigns; expected no more than ${hi}: the campaign has grown too easy`);
-    assert(day >= 340 && day <= 600, 'median victory on day ' + day + '; allowed 340-600');
-    assert(second <= 45, 'second arena reached on day ' + second + '; expected by day 45');
+    assert(day >= 400 && day <= 600, 'median victory on day ' + day + '; allowed 400-600');
+    assert(second >= 60 && second <= 110, 'second arena reached on day ' + second + '; expected between day 60 and day 110: some seven days of games in the village pits');
     assert(rate >= 0.5 && rate <= 0.85, 'bout win rate ' + rate.toFixed(2) + '; allowed 0.50-0.85');
     return `${won}/${n} campaigns won, median week ${day}, ${Math.round(rate * 100)}% of bouts` + (lots > 1 ? ' (the first lot fell outside its limits, and a second was played)' : '');
   });
 
-  test('a player who takes no contracts can win, less often', () => {
+  test('a player who takes no contracts can win, and not always', () => {
     assert(!campaignsError, campaignsError);
-    { const w = sum(nowork, d => d.won); if (w < 48 || w > 80 || w >= sum(careful, d => d.results.won)) again(); assert(!campaignsError, campaignsError); }
-    const n = N * lots, lo = lots > 1 ? 104 : 48, hi = lots > 1 ? 150 : 80;
+    { const w = sum(nowork, d => d.won); if (w < 101 || w > 119) again(); assert(!campaignsError, campaignsError); }
+    const n = N * lots, lo = lots > 1 ? 208 : 101, hi = lots > 1 ? 234 : 119;
     const won = sum(nowork, d => d.won), all = sum(careful, d => d.results.won);
     assert(won >= lo, `without contracts only ${won} of ${n} campaigns were won; expected at least ${lo}: a school should not need the work to live`);
-    assert(won <= hi, `without contracts ${won} of ${n} campaigns were won; expected no more than ${hi}: the work should be worth taking`);
-    assert(won < all, `without contracts ${won} of ${n} campaigns were won, and with them ${all}: the work should help`);
+    assert(won <= hi, `without contracts ${won} of ${n} campaigns were won; expected no more than ${hi}: the campaign has grown too easy`);
     return `${won}/${n} campaigns won, against ${all} with contracts`;
   });
 }

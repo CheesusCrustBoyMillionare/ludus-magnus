@@ -275,7 +275,8 @@ function codexEntries() {
   // ---------- the arena ----------
   TIERS.forEach((T, i) => add('arena', 'Arenas', 'tier.' + i, T.name, 'An arena',
     rows([['Reached at', T.fame ? `${T.fame} fame` : 'The start'], ['After it', TIERS[i + 1] ? `${link('tier.' + (i + 1), TIERS[i + 1].name)}, at ${TIERS[i + 1].fame} fame` : `${link('arena.final', 'The Emperor\'s games')}, at ${FINAL_FAME} fame`]])
-    + p(`Win bouts for purses and fame. Fame opens greater arenas, and each time one is reached the arena is shut for ${MONTH} weeks while it is built.`)));
+    + p(`Win bouts for purses and fame. Fame opens greater arenas, and each time one is reached the arena is shut for ${MONTH} weeks while it is built.`)
+    + (TIERS[i + 1] ? p(`The men of the other houses here are the better as the school's name grows: by the time its fame opens the ${TIERS[i + 1].name}, they are as good as the men there.`) : '')));
   add('arena', 'Arenas', 'arena.final', 'The Emperor\'s games', 'What the school is for',
     p(`At ${FINAL_FAME} fame the Emperor sends for the school.`)
     + p(`To be beaten before him is not forgotten: the summons is withdrawn, ${FINAL_LOSS} fame is lost, and it is ${FINAL_WAIT} weeks before Rome will send again.`));

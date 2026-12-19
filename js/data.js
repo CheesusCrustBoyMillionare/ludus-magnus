@@ -183,16 +183,21 @@ const RATIONS = [
   { name: 'Meat & wine',    cost: 8, morale: 85 },
 ];
 
+// A school is some seven days of games at each arena before its fame opens the next (played out by tools/autoplay.js). The
+// fame it takes was once 100, 300, 700 and 1100, and the first three arenas were left behind in three days of games, two
+// and four, with seventeen waited out at the last: a save from then has its fame put on this scale as it is opened
+// (FAME_WAS, and migrate in sim.js). The men of an arena are the better as the school's name grows in it (rivalBudget).
 const TIERS = [
   { name: 'Village Pits',      fame: 0 },
-  { name: 'Provincial Arena',  fame: 100 },
-  { name: 'City Amphitheatre', fame: 300 },
-  { name: 'The Great Arena',   fame: 700 },
+  { name: 'Provincial Arena',  fame: 500 },
+  { name: 'City Amphitheatre', fame: 2600 },
+  { name: 'The Great Arena',   fame: 7000 },
 ];
-const FINAL_FAME = 1100;
+const FINAL_FAME = 15000;
+const FAME_WAS = [0, 100, 300, 700, 1100];      // what opened each arena, and brought the summons, before
 // To be beaten before the Emperor is not forgotten: the summons is withdrawn, and has to be earned again. (Without this
 // the quickest way to win was to go up for it every games week at any odds: see tools/race.js, the plan finalBold.)
-const FINAL_LOSS = 120, FINAL_WAIT = 20;      // fame lost, and days before Rome will send again
+const FINAL_LOSS = 1500, FINAL_WAIT = 20;      // fame lost, and days before Rome will send again
 const GAMES_EVERY = 13, MARKET_EVERY = 5;
 // There are games every thirteenth week, once a season, unless the arena is shut. It is shut for thirty weeks each time
 // the school's fame reaches a greater arena, while that arena is built (see arenaHold, in sim.js). Every fifth week is
@@ -329,7 +334,7 @@ const ROUND_NAMES = ['Quarter-final', 'Semi-final', 'Final'];
 const LEGACY_TREE = {
   purse:  { name: 'The family silver',     cost: [15, 25, 40], desc: l => `Begin with ${50 * l} more denarii.` },
   blood:  { name: 'Good stock',            cost: [15, 30, 45], desc: l => `Your first fighters begin with ${2 * l} more stat points each.` },
-  name:   { name: 'The family name',       cost: [20, 40],     desc: l => `Begin with ${25 * l} fame.` },
+  name:   { name: 'The family name',       cost: [20, 40],     desc: l => `Begin with ${125 * l} fame.` },
   credit: { name: 'A patient creditor',    cost: [15, 30],     desc: l => `${2 * l} more weeks of grace when in debt.` },
   cells:  { name: 'Deeds to the cells',    cost: [30],         desc: () => 'The barracks begin one level higher.' },
   yard:   { name: 'The old training yard', cost: [30],         desc: () => 'The training ground begins one level higher.' },

@@ -39,9 +39,20 @@ function readSlot(n, backup) {
   } catch (e) { return null; }
 }
 
+// What a fame on the scale the arenas once had (FAME_WAS, in data.js) is on the scale they have now: as far through its
+// arena as it was, and as far past the summons.
+function fameNow(f) {
+  const was = FAME_WAS, now = TIERS.map(x => x.fame).concat(FINAL_FAME), last = was.length - 1;
+  f = Math.max(0, +f || 0);
+  if (f >= was[last]) return now[last] + (f - was[last]);
+  let i = 0; while (f >= was[i + 1]) i++;
+  return Math.round(now[i] + (f - was[i]) / (was[i + 1] - was[i]) * (now[i + 1] - now[i]));
+}
+
 function slotInfo(n, backup) {
   const d = readSlot(n, backup);
   if (!d) return null;
+  if (!d.fame2) d.fame = fameNow(d.fame);      // a save not opened since the scale was changed, shown as it will be
   let t = 0;
   TIERS.forEach((x, i) => { if (d.fame >= x.fame) t = i; });
   const sum = g => g && g.stats ? Object.values(g.stats).reduce((a, b) => a + (+b || 0), 0) : 0;
@@ -517,6 +528,7 @@ function fixSkills(g) {
 // bring a save from an earlier version up to date
 function migrate() {
   G.staff = G.staff || {};
+  if (!G.fame2) { G.fame2 = 1; G.fame = fameNow(G.fame); (G.annals || []).forEach(a => { a.f = fameNow(a.f); }); }      // a save from when the arenas were opened by a fifth of the fame or less
   if (!G.shuts) {      // a save from when the arena was shut every other month: those months stand as they were, the one it is in ends tonight, and no arena it has already reached is built again
     G.shuts = []; for (let a = MONTH + 1; a <= G.day; a += MONTH * 2) G.shuts.push([a, Math.min(a + MONTH, G.day + 1)]);
     G.arenaBuilt = tier();
@@ -672,7 +684,7 @@ function welcome(g) {
 function newGame(dynasty, carried) {
   const D = dynasty || newDynasty(), lv = k => D.tree[k] || 0, has = b => D.boons.includes(b);
   G = {
-    v: 1, day: 1, denarii: 500 + 50 * lv('purse'), fame: 25 * lv('name'), nextId: 0, debtDays: 0,
+    v: 1, day: 1, denarii: 500 + 50 * lv('purse'), fame: 125 * lv('name'), nextId: 0, debtDays: 0,
     roster: [], market: [], bouts: null, log: [],
     fac: { barracks: lv('cells'), ground: lv('yard'), infirmary: 0, baths: 0, shrine: 0, stores: 0, stables: 0, eagle: 0 }, regimen: 1,
     ration: 1, pendingEvent: null, won: false, over: false, fallen: [],
@@ -681,6 +693,7 @@ function newGame(dynasty, carried) {
     patrons: { magistrate: 20 + (has('magistrate') ? 20 : 0), guild: 10 + (has('guild') ? 20 : 0), temple: 10 + (has('temple') ? 20 : 0) },
     gifts: { magistrate: 0, guild: 0, temple: 0 },
     dynasty: D, tally: { wins: 0, losses: 0 }, ruin: null, field: null, visitors: [], shuts: [],
+    fame2: 1,      // (its fame is on the scale of the arenas as they are now: FAME_WAS, in data.js)
     cal13: 1,      // (its games are counted by the year as it is now: only a save from before that has its count thrown away, in migrate)
   };
   G.arenaBuilt = tier();
@@ -716,8 +729,9 @@ function newGame(dynasty, carried) {
 }
 function ordinal(n) { return ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n] || n + 'th'; }
 
-// What a fallen house is worth to those who come after it.
-function legacyScore() { return Math.floor(G.fame / 20) + Math.floor(G.day / 10) + G.tally.wins + 5 * tier() + deedCount(); }
+// What a fallen house is worth to those who come after it. (A hundred of its fame to the point: it was twenty, when the
+// arenas were opened by a fifth of the fame.)
+function legacyScore() { return Math.floor(G.fame / 100) + Math.floor(G.day / 10) + G.tally.wins + 5 * tier() + deedCount(); }
 
 function rollBoons(score) {
   const pool = Object.keys(BOONS).filter(b => !G.dynasty.boons.includes(b));
@@ -975,13 +989,24 @@ function auctionBid(amount) {
 }
 
 const ENEMY_BUDGET = [20, 30, 43, 55];
+// What the men of the arena the school fights in are worth today. They are the better as its name grows there: worth what
+// the arena's men are when it comes to it, and what the next arena's are by the time its fame opens that one, so that a
+// school which stays some years at an arena is not left with nobody there to fight. The men of the greatest arena are
+// what they are, and so are those of an arena the school is not at.
+function rivalBudget(t) {
+  const a = ENEMY_BUDGET[t], b = ENEMY_BUDGET[t + 1];
+  if (!b || t !== tier()) return a;
+  return a + (b - a) * clamp((G.fame - TIERS[t].fame) / (TIERS[t + 1].fame - TIERS[t].fame), 0, 1);
+}
 const RIVAL_PEAK = 66;        // what the best man of a rival house trains to at the greatest arena: above its other men, below the Emperor's
 const FINAL_BUDGET = 72;      // the Emperor's champions: more than any man of the arenas (three times MADE_CAP), now that a skill can be trained past twenty
 const ENEMY_PERKS = [0, 1, 1, 2, 3];
 // What a bout is worth at each arena. The games are a season apart (GAMES_EVERY), where they were every fifth week, and
 // a day of them is worth more: thirteen fifths of the fame, and about three and a half times the purse (what it took,
 // played out by tools/autoplay.js, for a careful school to win the campaign about as often as it did).
-const PURSE = [240, 475, 615, 800];
+// (The first three were 240, 475 and 615, when a school was two to four days of games at each of those arenas. It is
+// some seven now, and each day of them pays less, so that the campaign is as hard won as it was.)
+const PURSE = [215, 330, 500, 800];
 // What a contract's pay is reckoned from (jobs.js), and a quest's and a bounty's (wilds.js). It was the purse, until the
 // arena came to be open the year round and the purses of the two greater arenas were cut to answer it: the work pays
 // what it always paid, whatever the games now pay.
@@ -1219,7 +1244,7 @@ function makeRival(H, budget, t) {
 
 function initHouses() {
   G.houses = HOUSES.map(h => ({ id: h.id, prestige: h.start, grudge: 0, won: 0, lost: 0, roster: [] }));
-  for (const H of G.houses) for (let i = 0; i < 3; i++) H.roster.push(makeRival(H, ENEMY_BUDGET[tier()] * rand(0.8, 1.0), tier()));
+  for (const H of G.houses) for (let i = 0; i < 3; i++) H.roster.push(makeRival(H, rivalBudget(tier()) * rand(0.8, 1.0), tier()));
 }
 
 function growStats(g, n, cap) {
@@ -1236,7 +1261,7 @@ function houseMove() {
   if (!chance(0.4) || G.houses.length < 2) return null;
   const t = tier(), H = pick(G.houses), r = Math.random(); let text;
   if (r < 0.3 && H.roster.length < 5) {
-    const g = makeRival(H, ENEMY_BUDGET[t] * rand(1.05, 1.15), t); g.wins += rint(3, 6); g.rank = Math.max(g.rank || 0, clamp(t, 0, RANKS.length - 1)); H.roster.push(g); H.prestige += 6;
+    const g = makeRival(H, rivalBudget(t) * rand(1.05, 1.15), t); g.wins += rint(3, 6); g.rank = Math.max(g.rank || 0, clamp(t, 0, RANKS.length - 1)); H.roster.push(g); H.prestige += 6;
     text = `has bought a new man out of a school in the south: ${g.name}, a ${CLASSES[g.cls].name} with ${g.wins} victories`;
   } else if (r < 0.55) {
     const O = pick(G.houses.filter(x => x !== H)); H.prestige = Math.max(0, H.prestige - 6); O.prestige = Math.max(0, O.prestige - 6);
@@ -1254,7 +1279,7 @@ function houseMove() {
 }
 // Between games the rival schools train, fight each other and replace their dead.
 function houseTick() {
-  const t = tier(), target = ENEMY_BUDGET[t];
+  const t = tier(), target = rivalBudget(t);
   // At the greatest arena the best man of each house does not stop where the rest do: he trains on to RIVAL_PEAK, and
   // may take a skill past twenty, as the best of the player's school will. It is he who holds or contests the
   // championship, and he a feud is settled with.
@@ -1753,7 +1778,7 @@ function addFestival(t, bouts, booked) {
   let type = G.festival.type;
   if ((type === 'melee' || type === 'funeral' || type === 'triumph') && t < 1) type = 'hunt';   // the village pits can only afford animals
   G.festival.shown = type;
-  const B0 = ENEMY_BUDGET[t], fav = 1 + G.patrons.magistrate * 0.003;
+  const B0 = rivalBudget(t), fav = 1 + G.patrons.magistrate * 0.003;
   if (type === 'hunt') {
     const hunts = [['easy', ['boar']], ['even', ['lion']], ['hard', ['bear']]];
     if (t >= 1) hunts.push(['even', ['wolf', 'wolf', 'wolf']]);
@@ -1822,7 +1847,7 @@ function genTourney(t, booked) {
     if ((per[e.hid] || 0) >= 2) continue;
     per[e.hid] = (per[e.hid] || 0) + 1; picks.push(e);
   }
-  while (picks.length < 7) { const H = pick(G.houses), g = makeRival(H, ENEMY_BUDGET[t], t); H.roster.push(g); picks.push({ hid: H.id, g }); }
+  while (picks.length < 7) { const H = pick(G.houses), g = makeRival(H, rivalBudget(t), t); H.roster.push(g); picks.push({ hid: H.id, g }); }
   picks.forEach(e => booked.add(e.g.id));
   G.tourney = {
     day: G.day, t, fee: round5(PURSE[t] * 0.5), state: 'open', round: 0, entrant: null, bout: null, log: [], rounds: [], bet: null,
@@ -2186,7 +2211,7 @@ function genBouts() {
     const diff = diffs[i], D = DIFF[diff];
     const H = order[i % order.length], def = houseDef(H.id);
     const death = t >= 1 && chance(def.trait === 'butchers' ? 0.35 : 0.15);
-    const foes = pickRivals(H, size, ENEMY_BUDGET[t] * D.stat, t, booked);
+    const foes = pickRivals(H, size, rivalBudget(t) * D.stat, t, booked);
     bouts.push({
       id: ++G.nextId, size, diff, death, done: false, houseId: H.id, house: def.name, enemyIds: foes.map(g => g.id),
       purse: Math.round(PURSE[t] * D.purse * Math.pow(size, 0.7) * (death ? 1.3 : 1) * (1 + G.patrons.magistrate * 0.003) / 5) * 5,
@@ -2666,7 +2691,7 @@ function dismissVisitor(id) {
 function visitBout(t, bouts) {
   const X = (G.visitors || []).filter(x => x.men.length).sort((a, b) => (a.last || 0) - (b.last || 0))[0];
   if (!X) return;
-  const want = ENEMY_BUDGET[t], size = Math.min(X.men.length, t === 0 ? 1 : rint(1, t === 1 ? 2 : 3));
+  const want = rivalBudget(t), size = Math.min(X.men.length, t === 0 ? 1 : rint(1, t === 1 ? 2 : 3));
   const men = X.men.map(g => ({ g, d: Math.abs(statSum(g) - want) + rand(0, 5) })).sort((a, b) => a.d - b.d).slice(0, size).map(x => x.g);
   const r = men.reduce((n, g) => n + statSum(g), 0) / size / want;
   const diff = r < 0.92 ? 'easy' : r <= 1.09 ? 'even' : 'hard', D = DIFF[diff], k = clamp(r / D.stat, 0.5, 1.5);

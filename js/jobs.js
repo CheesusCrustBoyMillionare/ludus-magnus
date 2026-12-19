@@ -210,7 +210,7 @@ const JOB_TRAIT = [0.12, 0.08];   // the chance a man comes home having learned 
 const JOB_WELL = 0.1;             // how much over the price is paid for work done better than asked
 const contractFame = D => (D.fame ? Math.round(D.fame * (1 + tier() * 0.25)) : 0);
 const DANGER_WORD = d => d <= 0 ? 'No danger' : d < 0.4 ? 'Some danger' : d < 0.65 ? 'Dangerous' : 'Deadly work';
-const jobNeed = (t, diff) => ENEMY_BUDGET[t] / 4 * diff;
+const jobNeed = (t, diff) => rivalBudget(t) / 4 * diff;
 const jobById = id => (G.jobs || []).find(j => j.id === +id) || null;
 const jobOf = g => g && g.away ? jobById(g.away) : null;
 const home = () => G.roster.filter(g => !g.away);
@@ -613,7 +613,7 @@ const FIELD_EVENTS = {
       { label: () => 'Tell them to keep away (morale -3)', run: c => onJob(c, (J, men) => { men.forEach(x => { x.morale = clamp(x.morale - 3, 0, 100); }); return 'Your men avoid them, as you ordered. It hurts their pride: morale -3.'; }) },
       { label: () => 'Let them fight it out (risky; deepens the feud)', run: c => onJob(c, (J, men, g) => {
         const H = houseOf(c.h);
-        if (chance(clamp(0.35 + statSum(g) / (ENEMY_BUDGET[tier()] * 2.2) * 0.4, 0.3, 0.8))) {
+        if (chance(clamp(0.35 + statSum(g) / (rivalBudget(tier()) * 2.2) * 0.4, 0.3, 0.8))) {
           feud(H, 8); H.prestige = Math.max(0, H.prestige - 5); J.edge += 0.08;
           men.forEach(x => { x.xp++; x.morale = clamp(x.morale + 8, 0, 100); });
           return `Your men win the fight. ${houseDef(c.h).name} loses 5 renown, and your men gain experience and morale +8. The job is more likely to succeed. Feud +8.`;
@@ -710,7 +710,7 @@ const FIELD_EVENTS = {
     text: c => `A rich man has seen <b>${gn(c.g)}</b> at his job, and wants him to fight a private bout tonight against his cook's son, who is said to be very big. The winner gets ${c.pay} denarii.`,
     opts: [
       { label: c => `Let him fight (+${c.pay} denarii if he wins; risk of injury)`, run: c => onJob(c, (J, men, g) => {
-        if (chance(clamp(0.4 + statSum(g) / (ENEMY_BUDGET[tier()] * 2.2) * 0.4, 0.35, 0.85))) { G.denarii += c.pay; g.xp++; evMor(g, 8); return `${g.name} wins: the cook's son was big, but slow. You gain <b>${c.pay}</b> denarii, and he gains experience and morale +8.`; }
+        if (chance(clamp(0.4 + statSum(g) / (rivalBudget(tier()) * 2.2) * 0.4, 0.35, 0.85))) { G.denarii += c.pay; g.xp++; evMor(g, 8); return `${g.name} wins: the cook's son was big, but slow. You gain <b>${c.pay}</b> denarii, and he gains experience and morale +8.`; }
         J.edge -= 0.1; fieldWound(g, rint(2, 3)); return `${g.name} loses: the cook's son was an experienced fighter. He is injured, and the job is less likely to succeed.`;
       }) },
       { label: () => 'Refuse: he is there to work (his morale -3)', run: c => onJob(c, (J, men, g) => { J.edge += 0.05; evMor(g, -3); return `${g.name} turns the fight down. He is a little disappointed: morale -3. His employer approves, and the job is a little more likely to succeed.`; }) },
