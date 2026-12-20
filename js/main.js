@@ -3023,6 +3023,9 @@ function yardLook(k) {
   if (at) return at.tab === ui.tab ? { cv, part: true, box: [at.box[0] / YARD.W, at.box[1] / YARD.H, at.box[2] / YARD.W, at.box[3] / YARD.H] } : null;
   return { cv, part: true, box: h ? [clamp((h.x0 - 5) / YARD.W, 0, 1), clamp((h.y0 - 5) / YARD.H, 0, 1), clamp((h.x1 + 5) / YARD.W, 0, 1), clamp((YARD.GY + 3) / YARD.H, 0, 1)] : null };
 }
+// The face of whoever holds a post of the household (hired or raised), and the figure of a man on the gear tab (what he is given to wear).
+const postLook = k => () => { const cv = [...document.querySelectorAll('canvas[data-folk="post:' + k + '"]')].find(c => c.offsetWidth > 0); return cv ? { cv } : null; };
+const dollLook = g => () => { const cv = document.querySelector('canvas.dollfig[data-figure="' + g.id + '"]'); return cv ? { cv } : null; };
 const pieceLook = () => { const cv = document.querySelector('.panel.item .itemhead canvas.itemart'); return cv ? { cv } : null; };
 
 // ---------- arena overlay ----------
@@ -3618,16 +3621,16 @@ const ACTIONS = {
   cterms(v, w) { ui.cterms[v] = w; render(); },
   caround() { const c = askAround(); if (c) { ui.csel = c.id; SFX.ui('coin'); save(); render(); } },
   smithbuy(v) { if (buyItem(v)) { save(); render(); } },
-  smithgive(v, w) { const g = byId(w); if (g && buyItem(v)) { equip(g, v); save(); render(); } },      // bought and straight onto a man
+  smithgive(v, w) { const g = byId(w); if (g && buyItem(v)) { upgradeShow(dollLook(g), () => equip(g, v)); save(); render(); } },      // bought and straight onto a man
   smithsell(v) { if (sellItem(v)) { save(); render(); } },
   smithup() { if (upgradeShow(() => yardLook('smith'), upgradeSmith)) { (G.works = G.works || {}).smith = G.day; save(); render(); } },
   reforge(v) { if (upgradeShow(pieceLook, () => reforge(v))) { SFX.ui('gear'); save(); render(); } },
-  fit(v, w) { if (fitItem(v, w)) { SFX.ui('gear'); save(); render(); } },
+  fit(v, w) { if (upgradeShow(pieceLook, () => fitItem(v, w))) { SFX.ui('gear'); save(); render(); } },
   strip(v) { if (stripFit(v)) { SFX.ui('gear'); save(); render(); } },
   smithorder(v, w) { if (orderItem(v, w)) { SFX.ui('coin'); save(); render(); } },
   smithclear() { if (!ui.clearArm) { ui.clearArm = true; render(); return; } ui.clearArm = false; const r = sellOutclassed(); if (r.n) { SFX.ui('coin'); log($t('main.ACTIONS.smithclear.n_spare_piece_v_sold_back_to_the', { n: r.n, v: r.n === 1 ? '' : 's', sum: r.sum })); } save(); render(); },
-  wearbest(v) { const g = byId(v); if (!g) return; for (const it of bestSpares(g)) equip(g, it.id); save(); render(); },
-  equip(v, w) { const g = byId(v); if (g && equip(g, w)) { save(); render(); } },
+  wearbest(v) { const g = byId(v); if (!g) return; upgradeShow(dollLook(g), () => { let n = 0; for (const it of bestSpares(g)) if (equip(g, it.id)) n++; return n > 0; }); save(); render(); },
+  equip(v, w) { const g = byId(v); if (g && upgradeShow(dollLook(g), () => equip(g, w))) { save(); render(); } },
   unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { save(); render(); } },
   // (What each of these does to the school is a rule, and is in sim.js: here are only the sounds and the screen.)
   sell(v) { const g = byId(v); if (!g) return; playtestSaw('man sold', { type: g.cls, price: sellMan(g), wins: g.wins }); save(); render(); },
@@ -3692,8 +3695,8 @@ const ACTIONS = {
   wkind(v, w) { (ui.wkind = ui.wkind || {})[v] = w; render(); },
   stakes(v) { if (ui.stakeArm !== +v) { ui.stakeArm = +v; render(); return; } ui.stakeArm = null; if (raiseStakes(v)) { SFX.ui('gate'); save(); } render(); },
   fight(v) { startFight(v); },
-  hire(v) { const h = G.hires.find(x => x.id === +v); if (hireStaff(h)) { playtestSaw('staff hired', { post: h.role, fee: h.fee }); save(); render(); } },
-  raise(v) { if (raiseStaff(v)) { SFX.ui('coin'); save(); render(); } },
+  hire(v) { const h = G.hires.find(x => x.id === +v); if (h && upgradeShow(postLook(h.role), () => hireStaff(h))) { playtestSaw('staff hired', { post: h.role, fee: h.fee }); save(); render(); } },
+  raise(v) { if (upgradeShow(postLook(v), () => raiseStaff(v))) { SFX.ui('coin'); save(); render(); } },
   seek(v) { if (seekStaff(v)) { SFX.ui('coin'); save(); render(); } },
   fire(v) {
     if (!G.staff[v]) return;
