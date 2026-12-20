@@ -8101,16 +8101,27 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
   finishFight();
   assert(JSON.stringify(G.roster) === roster && G.day === day && G.denarii === purse, 'the exhibition changed the campaign');
   ACTIONS.leavearena();
-  short(modalQueue[0]);
-  assert(!fight && modalQueue[0].includes('lessontrain'), 'the steward offers training');
-  closeModal(); G = readSlot(slot); resume();
-  assert(modalQueue[0].includes('lessontrain'), 'a saved lesson resumes at training');
-  ACTIONS.lessontrain(String(g.id), 'agi');
+  const atTraining = () => !fight && !modalQueue.length && G.tut.step === TUT.train && !$('#tutor').hidden &&
+    ui.tab === 'ludus' && !ui.school && ui.sel === g.id && $('#tutor').innerHTML.includes(g.name) &&
+    ui.tutAim.sel.includes(`[data-act="activity"][data-v="${g.id}"]`) && STATS.every(k => ui.tutAim.sel.includes(`[data-w="${k}"]`));
+  assert(atTraining(), 'the prompt points at the chosen fighter’s three training buttons');
+  short($('#tutor').innerHTML);
+  ui.sel = null; ui.school = true; G = readSlot(slot); resume();
+  assert(atTraining(), 'a saved lesson resumes at the same roster row');
+  const button = document.createElement('button');
+  ACTIONS.activity(G.roster[0].id, 'str', button);
+  ACTIONS.activity(g.id, 'rest', button);
+  assert(atTraining(), 'another fighter or resting should not finish training');
+  ACTIONS.activity(String(g.id), 'agi', button);
   assert(byId(g.id).activity === 'agi' && ui.sel === g.id && G.day === day && readSlot(slot).roster[1].activity === 'agi', 'training saved without advancing');
   assert(G.tut.on && G.tut.step === TUT.games && !modalQueue.length && !$('#tutor').hidden, 'training leads directly to the calendar');
   short($('#tutor').innerHTML);
   ACTIONS.activity(G.roster[0].id, 'str', document.createElement('button'));
-  assert($('#topbar').innerHTML.includes('data-act="skipdays"'), 'the calendar shortcut is there even when market comes first');
+  assert(!$('#topbar').innerHTML.includes('data-act="skipdays"') && ui.tutAim.sel === '[data-act=endday]' &&
+    $('#tutor').innerHTML.includes('<b>E</b>'), 'when market comes first, point at End Week without a market shortcut');
+  G.day = GAMES_EVERY - 2; render();
+  assert($('#topbar').innerHTML.includes('data-act="skipdays"') && ui.tutAim.sel === '[data-act=skipdays]' &&
+    $('#tutor').innerHTML.includes('<b>G</b>'), 'point at To the Games only when available');
   G.day = GAMES_EVERY - 1; render();
   assert(!/data-act="skipdays"[^>]*disabled/.test($('#topbar').innerHTML), 'advance the last week');
   ACTIONS.skipdays();
@@ -8126,7 +8137,7 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
   ACTIONS.lessonpick(String(g.id)); ACTIONS.lessonbout(String(g.id), 'fight');
   assert(fight && fight.B.hands && fight.B.blunt && !modalQueue.length, 'manual practice starts with no briefing');
   finishFight(); ACTIONS.leavearena();
-  assert(modalQueue[0].includes('lessontrain'), 'manual practice leads to training');
+  assert(atTraining(), 'manual practice returns from the arena to training, even on games week');
   ACTIONS.tutoff();
   assert(!modalQueue.length && !readSlot(slot).tut.on && !G.tut.on && $('#tutor').hidden, 'dismissal persists');
 }));
