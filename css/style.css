@@ -1843,6 +1843,61 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 .quests .qchip.warn { border-color: #b0701a; color: #8a4e0c; background: rgba(226, 150, 40, .16); }
 .quests .qchip.bad { border-color: #a3261b; color: #a3261b; background: rgba(163, 38, 27, .1); font-weight: 700; }
 .quests .qchip.plain { background: none; border-color: transparent; padding-left: 2px; padding-right: 2px; }
+/* the journal: the quests window with two pages more, the main story and the lore (journalModal in main.js) */
+.quests .qchip.good { border-color: #3a7226; color: #2e5a1e; background: rgba(58, 114, 38, .1); }
+.quests .jhead { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid rgba(110, 72, 26, .55); margin-bottom: 10px; }
+.quests .jhead h2 { flex: 1; margin: 0; padding-bottom: 6px; border-bottom: 0; }
+.quests .jhead h2 small { font: 400 13px var(--body, inherit); letter-spacing: .02em; text-transform: none; color: #5a4830; margin-left: 8px; }
+.quests .jtabs { display: flex; gap: 3px; }
+.quests .jtabs button { padding: 5px 14px 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; border-bottom: 0; border-radius: 3px 3px 0 0; }
+.quests .jtabs button.on { background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: none; }
+.quests .jtabs .num { opacity: .8; font-size: 10px; margin-left: 3px; }
+.quests .qfoot { display: block; margin-top: 8px; }
+.quests .jempty { margin: 18px 4px; }
+.quests .jpage h3 { font: 700 11px var(--display); letter-spacing: .12em; text-transform: uppercase; color: #6b4410; margin: 10px 0 5px; border-bottom: 1px solid rgba(110, 72, 26, .35); padding-bottom: 2px; }
+.quests .jpage h3 small { font-weight: 400; letter-spacing: .04em; text-transform: none; color: #5a4830; margin-left: 6px; }
+.quests .jpage h3:first-child { margin-top: 0; }
+/* the story: the acts down the left, the note and the faces down the right */
+.quests .jpstory { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.quests .jacts { position: relative; max-height: calc(var(--vh, 100vh) * .64); overflow: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 10px; }
+.quests .jact { border: 1px solid rgba(110, 72, 26, .45); border-left: 4px solid #6f4708; background: rgba(255, 248, 226, .35); padding: 8px 12px 10px; }
+.quests .jact.now { border-left-color: #a3261b; box-shadow: inset 0 0 0 1px rgba(163, 38, 27, .25); }
+.quests .jact.shut { border-left-color: rgba(110, 72, 26, .35); background: rgba(255, 248, 226, .15); padding-bottom: 7px; }
+.quests .jact.shut h3 { color: #7d6a4a; }
+.quests .jact h3 { margin: 0 0 6px; border: 0; padding: 0; font-size: 12px; color: #7a1f16; }
+.quests .jwait { font-size: 13px; font-style: italic; color: #6b5a40; }
+.quests .jch { padding: 5px 0 6px; border-top: 1px dotted rgba(110, 72, 26, .35); }
+.quests .jch:first-of-type { border-top: 0; padding-top: 0; }
+.quests .jchh { display: flex; align-items: baseline; gap: 8px; }
+.quests .jchh b { flex: 1; font: 700 14px var(--display); letter-spacing: .03em; color: #2c1c10; }
+.quests .jchh small { flex: none; font-size: 11.5px; color: #6b5a40; }
+.quests .jch p, .quests .jlore p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.42; }
+.quests .jnext { margin-top: 6px; padding: 5px 9px; font-size: 13px; font-style: italic; background: rgba(232, 181, 69, .16); border: 1px solid rgba(138, 90, 16, .45); color: #4a3418; }
+.quests .jnext.end { background: rgba(58, 114, 38, .1); border-color: rgba(58, 114, 38, .45); }
+.quests .jside { display: flex; flex-direction: column; gap: 6px; max-height: calc(var(--vh, 100vh) * .64); overflow: auto; }
+.quests .jside h3 { margin: 0; }
+.quests .jside h3 + .jwho, .quests .jnote + h3 { margin-top: 4px; }
+.quests .jnote { font-size: 13.5px; padding: 4px 0 2px; }
+.quests .jwho { display: flex; gap: 9px; align-items: flex-start; }
+.quests .jwho canvas { flex: none; width: 48px; height: 56px; box-shadow: 0 0 0 1px #2c1c10; }
+.quests .jwho b { display: block; font: 700 13.5px var(--display); letter-spacing: .03em; color: #2c1c10; }
+.quests .jwho small { display: block; font-size: 12px; line-height: 1.35; }
+/* the lore: entries two abreast, each part under its heading */
+.quests .jplore { max-height: calc(var(--vh, 100vh) * .64); overflow: auto; padding-right: 6px; }
+.quests .jlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; align-items: start; }
+.quests .jlore { border: 1px solid rgba(110, 72, 26, .4); border-left: 4px solid #8a7a5c; background: rgba(255, 248, 226, .3); padding: 5px 10px 7px; }
+.quests .jlore.changed { border-left-color: #8a5a10; }
+.quests .jlore.relic, .quests .jlore.eagle { border-left-color: #c9a21e; }
+/* what has been finished with */
+.quests .qpastlist { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+.quests .qpast { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid rgba(110, 72, 26, .3); background: rgba(255, 248, 226, .22); }
+.quests .qpast .qt b { font-size: 13px; }
+.quests .qpast .qt small { font-size: 11.5px; }
+@media (max-width: 860px) {
+  .quests .jpstory { grid-template-columns: minmax(0, 1fr); }
+  .quests .jlist, .quests .qpastlist { grid-template-columns: minmax(0, 1fr); }
+  .quests .jacts, .quests .jside, .quests .jplore { max-height: none; }
+}
 .quests .qchip .skulls { display: inline-flex; vertical-align: middle; }
 .quests .qmore { margin-top: 5px; }
 .quests .qmore summary { font-size: 11.5px; color: #6b4410; cursor: pointer; letter-spacing: .04em; }

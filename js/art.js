@@ -1314,6 +1314,10 @@ const FOLK_SAGA = {
   // Glycon, who was physician to House Aquila: an old Greek gone grey in the marsh, in a cloak the colour of reeds, with the snake of his god
   glycon: { skin: '#d9ae86', hair: '#c9c4b8', str: 3, age: 2, jaw: 0, nose: 2, brow: 2, mouth: 2, eyes: 1, style: 1, line: 3, beard: 4,
     dress: 'drape', cloth: '#7d8a6a', under: '#d8d0b8', wall: 'snake' },
+  // Brennus the Gaul, who was the uncle's champion: big still, gone white, with an old cut over one eye, in undyed wool
+  // and with the wooden sword of a freed man behind him
+  brennus: { skin: '#e0b08a', hair: '#e4e0d6', str: 17, age: 2, jaw: 0, nose: 0, brow: 0, mouth: 0, eyes: 1, style: 2, fall: 1, beard: 4, scars: [{ k: 'cut', p: 0 }],
+    dress: 'tunic', cloth: '#8a7a5c', wall: 'rudis' },
 };
 // The posts of the household: what the holder of each wears and carries, whoever he is, and what the post makes of
 // his face (own: f is his face as his name gave it, n(k) the next number out of his name, 0 to k - 1).

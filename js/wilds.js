@@ -1044,9 +1044,9 @@ const WILD_EVENTS = {
     title: $t('wilds.WILD_EVENTS.eagleHome.what_to_do_with_the_legions'), auto: true, can: () => wildMap().story === 5, make: () => ({}),
     text: () => $t('wilds.WILD_EVENTS.eagleHome.you_have_brought_home_the_lost'),
     opts: [
-      { label: () => $t('wilds.WILD_EVENTS.eagleHome.return_it_to_rome_fame_250_1_500'), run: () => { const M = wildMap(); M.story = 6; M.eagle = 'rome'; G.fame += 250; G.denarii += 1500; favor('magistrate', 100); log($t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth_is'), 'gold'); return `${$t('wilds.WILD_EVENTS.eagleHome.you_hand_the_eagle_to_the')}`; } },
-      { label: () => $t('wilds.WILD_EVENTS.eagleHome.keep_it_over_your_gate_fame_80'), run: () => { const M = wildMap(); M.story = 6; M.eagle = 'kept'; G.fame += 80; favor('magistrate', -25); G.roster.forEach(g => { g.morale = 100; if (!g.traits.includes('eaglesworn')) g.traits.push('eaglesworn'); }); log($t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth_is_2'), 'gold'); return `${$t('wilds.WILD_EVENTS.eagleHome.you_set_the_eagle_over_the_gate')}`; } },
-      { label: () => $t('wilds.WILD_EVENTS.eagleHome.sell_it_to_the_dealer_4_000'), run: () => { const M = wildMap(); M.story = 6; M.eagle = 'sold'; G.denarii += 4000; favor('magistrate', -30); favor('temple', -20); G.roster.forEach(g => { g.morale = clamp(g.morale - 15, 0, 100); }); log($t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth_is_3'), 'gold'); return $t('wilds.WILD_EVENTS.eagleHome.you_sell_the_eagle_to_the_dealer'); } },
+      { label: () => $t('wilds.WILD_EVENTS.eagleHome.return_it_to_rome_fame_250_1_500'), run: () => { const M = wildMap(); M.story = 6; questPast('eagle', $t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth'), '', 'done'); M.eagle = 'rome'; G.fame += 250; G.denarii += 1500; favor('magistrate', 100); log($t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth_is'), 'gold'); return `${$t('wilds.WILD_EVENTS.eagleHome.you_hand_the_eagle_to_the')}`; } },
+      { label: () => $t('wilds.WILD_EVENTS.eagleHome.keep_it_over_your_gate_fame_80'), run: () => { const M = wildMap(); M.story = 6; questPast('eagle', $t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth'), '', 'done'); M.eagle = 'kept'; G.fame += 80; favor('magistrate', -25); G.roster.forEach(g => { g.morale = 100; if (!g.traits.includes('eaglesworn')) g.traits.push('eaglesworn'); }); log($t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth_is_2'), 'gold'); return `${$t('wilds.WILD_EVENTS.eagleHome.you_set_the_eagle_over_the_gate')}`; } },
+      { label: () => $t('wilds.WILD_EVENTS.eagleHome.sell_it_to_the_dealer_4_000'), run: () => { const M = wildMap(); M.story = 6; questPast('eagle', $t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth'), '', 'done'); M.eagle = 'sold'; G.denarii += 4000; favor('magistrate', -30); favor('temple', -20); G.roster.forEach(g => { g.morale = clamp(g.morale - 15, 0, 100); }); log($t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth_is_3'), 'gold'); return $t('wilds.WILD_EVENTS.eagleHome.you_sell_the_eagle_to_the_dealer'); } },
     ],
   },
   // ---- your fighters' own journeys ----
@@ -1534,7 +1534,7 @@ function errandNew(only, giver) {
 function rollAsks(force) {
   const A = asksNow();
   G.asks = A.filter(q => q.leaves >= G.day);
-  for (const q of errands().slice()) if (q.until < G.day) { G.errands = errands().filter(e => e !== q); delete wildMap().marks['e' + q.id]; G.fame = Math.max(0, G.fame - 1); log($t('wilds.rollAsks.name_waited_days_weeks_for_word', { name: q.giver.name, days: q.days, lower: lower(ERRANDS[q.tpl].title(q.mark)) }), 'bad'); }
+  for (const q of errands().slice()) if (q.until < G.day) { G.errands = errands().filter(e => e !== q); delete wildMap().marks['e' + q.id]; G.fame = Math.max(0, G.fame - 1); questPast('town', ERRANDS[q.tpl].title(q.mark), q.giver.name, 'lapsed'); log($t('wilds.rollAsks.name_waited_days_weeks_for_word', { name: q.giver.name, days: q.days, lower: lower(ERRANDS[q.tpl].title(q.mark)) }), 'bad'); }
   for (const q of owed().slice()) if (G.day - q.done > 30) { G.owed = owed().filter(o => o !== q); const n = round5(q.owedPay * 0.8); G.denarii += n; G.fame += q.owedFame; log($t('wilds.rollAsks.name_could_wait_no_longer_and', { name: q.giver.name, n }), 'gold'); }
   if (!force && (!gateOpen() || G.asks.length >= 2 || !chance(0.4))) return null;
   const q = errandNew(typeof force === 'string' ? force : null);
@@ -1577,6 +1577,7 @@ function errandDone(q, lines, res) {
   owed().push(q);
   lines.push(`<span class="gold">${$t('wilds.errandDone.name_will_be_at_the_fountain', { name: q.giver.name, pay })}</span>`);
   G.questsDone = (G.questsDone || 0) + 1;
+  questPast('town', T.title(q.mark), q.giver.name, q.well ? 'well' : 'done', pay);
   log($t('wilds.errandDone.done_lower_name_is_owed_the_news', { lower: lower(T.title(q.mark)), name: q.giver.name }), 'gold');
   if (res && res.dead && q.boss && res.dead.includes(q.boss)) q.bossDead = true;      // (their leader did not live through it: and what could only be settled with him alive is not raised)
   if (T.twist && G.field && !(T.twist.alive && q.bossDead) && chance(0.7)) errandTwist(q);      // and often there is something more to settle before you leave
@@ -1586,10 +1587,21 @@ function errandDone(q, lines, res) {
 function errandTwist(q) { raiseEvent('wAfter_' + q.tpl, { o: q.id }); }
 const goalHint = T => !T.goal ? '' : T.goal.kind === 'clean' ? $t('wilds.goalHint.best_done_without_a_man_of_yours') : $t('wilds.goalHint.best_done_quickly');
 const owed = () => G.owed || (G.owed = []);
+// What the school has finished with, oldest first, for the journal's list of quests done (main.js): what kind of thing
+// it was (town, bounty, journey, tale, eagle), its title, for whom, the week, how it ended ('done', 'well', 'failed',
+// 'dropped' or 'lapsed') and what it paid. The last forty are kept.
+const QUESTS_KEPT = 40;
+const questsPast = () => G.questsPast || (G.questsPast = []);
+function questPast(k, t, who, end, pay) {
+  const P = questsPast();
+  P.push({ k, t, who: who || '', end, d: G.day, pay: pay || 0 });
+  if (P.length > QUESTS_KEPT) P.splice(0, P.length - QUESTS_KEPT);
+}
 // A matter taken on and given up: word is sent that it will not be done. It costs what letting it lapse would.
 function errandDrop(id) {
   const q = errandById(id); if (!q) return false;
   G.errands = errands().filter(e => e !== q); delete wildMap().marks['e' + q.id]; G.fame = Math.max(0, G.fame - 1);
+  questPast('town', ERRANDS[q.tpl].title(q.mark), q.giver.name, 'dropped');
   log($t('wilds.errandDrop.you_send_word_to_name_that_lower', { name: q.giver.name, lower: lower(ERRANDS[q.tpl].title(q.mark)) }), 'bad');
   return true;
 }
@@ -2489,6 +2501,7 @@ function taleMove(id, go) {
   if (go === 'wait') { t.wait = G.day + 6; delete M.marks[sid]; return ''; }
   if (go === 'end' || (typeof go !== 'number' && t.step + 1 >= T.steps.length)) {
     t.done = G.day; delete M.marks[sid]; delete M.seen[sid];
+    questPast('tale', T.name, T.steps[0].who, 'done');
     log($t('wilds.taleMove.name_the_matter_is_closed', { name: T.name }), 'gold');
     return '';
   }
@@ -3050,6 +3063,7 @@ const PLACE_PRIZE = {
     G.denarii += b.pay; G.fame += f; favor('magistrate', 3 + b.tier); M.bounties = (M.bounties || 0) + 1;
     if (b.kind === 'outlaws' && chance(0.35)) { const it = wildGear(b.tier); lines.push($t('wilds.PLACE_PRIZE.hunt.among_their_things_itemname_now', { itemName: itemName(it) })); }
     learn(b.kind === 'beast' ? 'beastslayer' : 'reaver', 0.3, lines);
+    questPast('bounty', b.name, PATRONS.magistrate.name, 'done', b.pay);
     delete M.marks.bounty; G.bounty = null;
     return lines;
   },

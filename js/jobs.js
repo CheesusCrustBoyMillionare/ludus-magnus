@@ -870,7 +870,11 @@ function questSpot(q) {
 const journeySites = () => G.roster.filter(g => questDef(g) && questDef(g).marks && g.quest.x != null)
   .map(g => ({ id: 'j' + g.id, kind: 'errand_journey', x: g.quest.x, y: g.quest.y, tier: questDef(g).foes ? g.quest.tier : 0, name: questDef(g).name, fixed: true, journey: g.id }));
 
-function endQuest(g, how) { if (typeof wildMap === 'function' && G.dynasty) delete wildMap().marks['j' + g.id]; g.quest = null; g.questDone = how; }
+function endQuest(g, how) {
+  if (typeof wildMap === 'function' && G.dynasty) delete wildMap().marks['j' + g.id];
+  if (typeof questPast === 'function' && g.quest && QUESTS[g.quest.id]) questPast('journey', `${g.name}: ${lower(QUESTS[g.quest.id].name)}`, g.name, how === 'failed' ? 'failed' : 'done');
+  g.quest = null; g.questDone = how;
+}
 
 // What every finished journey leaves behind: a man who knows what you did for him.
 function questReward(g, trait, story) {

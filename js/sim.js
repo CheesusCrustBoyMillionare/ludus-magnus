@@ -580,6 +580,12 @@ function migrate() {
   if (!G.armoury) G.armoury = [];
   if (!G.dynasty) G.dynasty = newDynasty();
   if (!G.dynasty.saga && typeof newSaga === 'function') G.dynasty.saga = newSaga();      // a save from before the main story: it begins at its first chapter
+  if (G.dynasty.saga && typeof sagaToldId === 'function') { const S = G.dynasty.saga; S.told.forEach((x, i) => { if (!x.id) x.id = sagaToldId(x, S, i); }); }      // a save from before the journal: each line is given the chapter it was told in
+  if (!G.questsPast) {      // a save from before the journal's list of quests done: the stories of the province already told are on it
+    G.questsPast = [];
+    const B = G.dynasty.map && G.dynasty.map.tales;
+    if (B && typeof TALES !== 'undefined') Object.keys(B).filter(id => TALES[id] && typeof B[id].done === 'number').sort((a, b) => B[a].done - B[b].done).forEach(id => G.questsPast.push({ k: 'tale', t: TALES[id].name, who: TALES[id].steps[0].who || '', end: 'done', d: B[id].done, pay: 0 }));
+  }
   if (!G.tally) G.tally = { wins: G.roster.reduce((n, g) => n + g.wins, 0), losses: 0 };
   if (G.over === 'debt' || G.over === 'empty') { const why = G.over; G.over = false; if (!G.ruin) beginRuin(why); }       // an old save that ended in debt, or with its cells empty, now passes to an heir
   // saves from before the blacksmith: turn each fighter's old weapon and armour level into real pieces
@@ -719,6 +725,7 @@ function newGame(dynasty, carried) {
     fame2: 1,      // (its fame is on the scale of the arenas as they are now: FAME_WAS, in data.js)
     cal13: 1,      // (its games are counted by the year as it is now: only a save from before that has its count thrown away, in migrate)
     modSeen: {},   // the men of the mods who have joined the school, and the events of the mods that come once, that have come (mods.js)
+    questsPast: [],      // the quests finished with, for the journal (questPast, wilds.js)
   };
   G.arenaBuilt = tier();
   const budget = 2 * lv('blood');

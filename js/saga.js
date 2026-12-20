@@ -13,7 +13,8 @@
 //   note   the uncle's note of debt: its sum, and whether it is owed, paid or voided
 //   sword  where Brennus's wooden sword is: 'yard', 'man' (with the id of the man who has it) or 'sold'
 //   clues  what has been found out besides, by name
-//   told   what the record house shows, one line to each answer: { ch, d, t }
+//   told   what the record house and the journal show, one line to each answer: { ch, d, t, id } (id: the chapter it
+//          was told in, sagaTitle)
 //   brennus  'home' once Brennus has come home to the school (murmillones train faster: trainRate, sim.js)
 //   hid      the eel-men were paid to hide Glycon until the school came
 //   glycon   'found' (the school has him) or 'taken' (it left him to Aquila's men)
@@ -35,13 +36,14 @@ function sagaTell(id, ch, answer, line) {
   const S = sagaOf();
   if (id === 'sagaPyre' && S.sword === 'sold') S.sword = 'yard';
   S.ch = ch; S.at = G.day; S.said[id] = answer;
-  S.told.push({ ch, d: G.day, t: line });
+  S.told.push({ ch, d: G.day, t: line, id });
   log($t('saga.sagaTell.what_the_uncle_owed_line', { line }), 'gold');
 }
 // Who speaks in the story and is nobody else's: his name, the house whose colours he wears (or his own, col and colD), and what is said of him
 // under his face. (His face is in FOLK_SAGA, art.js.)
 const SAGA_PEOPLE = {
   phileros: { name: $t('saga.SAGA_PEOPLE.phileros.phileros'), house: 'aquila', note: $t('saga.SAGA_PEOPLE.phileros.steward_to_senator_aquila') },
+  brennus: { name: $t('saga.SAGA_PEOPLE.brennus.brennus_the_gaul'), col: '#8a6a3a', colD: '#58401f', note: $t('saga.SAGA_PEOPLE.brennus.champion_of_your_uncles_school') },      // (nobody's man now either)
   glycon: { name: $t('saga.SAGA_PEOPLE.glycon.glycon'), col: '#7d8a6a', colD: '#4e5a40', note: $t('saga.SAGA_PEOPLE.glycon.physician_once_of_house_aquila') },      // (nobody's man now: the colours are his own)
 };
 const sagaClue = k => { const S = sagaOf(); if (!S.clues.includes(k)) S.clues.push(k); };
@@ -506,7 +508,8 @@ function sagaRode(path) {
   return SAGA_PATHS[path];
 }
 
-// Where the story stands, for the record house: each chapter's line, oldest first, and what is waited for now.
+// Where the story stands, for the record house and the journal: each chapter's line, oldest first (with its title and
+// the act it belongs to), and what is waited for now.
 function sagaJournal() {
   const S = sagaOf();
   if (!S.ch) return null;
@@ -524,5 +527,42 @@ function sagaJournal() {
     : S.ch === 12 ? $t('saga.sagaJournal.next.aquila_will_not_wait_for_the')
     : S.ch === 13 ? $t('saga.sagaJournal.next.the_note_falls_due_when_rome')
     : SAGA_PATHS[S.path] ? SAGA_PATHS[S.path].after : $t('saga.sagaJournal.next.the_note_is_settled');
-  return { lines: S.told.map(x => ({ d: x.d, t: x.t })), next, note: S.note };
+  return { lines: S.told.map(x => ({ d: x.d, t: x.t, ch: x.ch, title: sagaTitle(x), act: sagaAct(x.ch) })), next, note: S.note, act: sagaAct(S.ch), done: !!S.path };
 }
+
+// The four acts, one to each arena, as the journal shows them (main.js): the arena each waits for (tier), the first
+// chapter that is its own, and its name, which is not shown before it has begun.
+const SAGA_ACTS = [
+  { tier: 0, from: 1, name: $t('saga.SAGA_ACTS.name.the_note') },
+  { tier: 1, from: 4, name: $t('saga.SAGA_ACTS.name.the_champion_who_did_not_walk') },
+  { tier: 2, from: 8, name: $t('saga.SAGA_ACTS.name.the_physicians_account') },
+  { tier: 3, from: 13, name: $t('saga.sagaReckon.title.the_reckoning') },
+];
+const sagaAct = ch => SAGA_ACTS.reduce((a, A, i) => ch >= A.from ? i : a, 0);
+// The chapter a line was told in, by its number, for a line written down before the lines said so (migrate, sim.js).
+// The tenth is the causeway if Glycon was left there; the fourteenth is the reckoning, and the rider's after it.
+function sagaToldId(x, S, i) {
+  const ids = [null, 'sagaScroll', 'sagaStrongbox', 'sagaPyre', 'sagaDis', 'sagaTemple', 'sagaFeast', 'sagaBribe', 'sagaMarsh', 'sagaCauseway', S.glycon === 'taken' ? 'sagaCauseway' : 'sagaGlycon', 'sagaVault', 'sagaAccount', 'sagaTable'];
+  if (x.ch < ids.length) return ids[x.ch];
+  return S.said.sagaReckon && S.said.sagaReckon !== 'wait' && !S.told.slice(0, i).some(y => y.ch >= 14) ? 'sagaReckon' : 'sagaRider';
+}
+// The title of a chapter told: its event's, or the story's of the place it was met at.
+function sagaTitle(x) {
+  const id = x.id || '', E = typeof EVENTS !== 'undefined' && EVENTS[id], T = typeof TALES !== 'undefined' && TALES;
+  if (E && E.title) return typeof E.title === 'function' ? E.title({}) : E.title;
+  if (id === 'sagaTemple' && T && T.brennus) return T.brennus.name;
+  if (id === 'sagaCauseway' && T && T.glycon) return T.glycon.name;
+  if (id === 'sagaVault') return SAGA_VAULT;
+  return '';
+}
+// Those the story has brought to the school's door, as the journal shows them, each from the chapter he comes into it:
+// whose face (as a page asks for one: folkSaid, main.js), his name, and what the house knows of him.
+const SAGA_CAST = [
+  { ch: 1, folk: 'saga:phileros', name: () => SAGA_PEOPLE.phileros.name, note: () => $t('saga.SAGA_CAST.note.steward_to_senator_aquila_he') },
+  { ch: 1, folk: 'house:aquila', name: () => houseDef('aquila').lanista, note: () => $t('saga.SAGA_CAST.note.he_holds_your_uncles_note_of', { toLocaleString: sagaOf().note.sum.toLocaleString('en') }) },
+  { ch: 3, folk: 'patron:guild', name: () => $t('saga.SAGA_CAST.name.the_master_of_the_grain_guild'), note: () => $t('saga.SAGA_CAST.note.he_fought_for_your_uncle_once') },
+  { ch: 3, folk: 'saga:brennus', name: () => SAGA_PEOPLE.brennus.name, note: () => $t('saga.SAGA_CAST.note.your_uncles_champion_on_the') },
+  { ch: 4, folk: 'house:dis', name: () => houseDef('dis').lanista, note: () => $t('saga.SAGA_CAST.note.priest_of_the_god_below_of_the') },
+  { ch: 8, folk: 'saga:glycon', name: () => SAGA_PEOPLE.glycon.name, note: () => $t('saga.SAGA_CAST.note.note_a_greek_who_sets_bones', { note: SAGA_PEOPLE.glycon.note }) },
+];
+const sagaCast = () => { const S = sagaOf(); return SAGA_CAST.filter(c => S.ch >= c.ch); };
