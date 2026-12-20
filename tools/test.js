@@ -7273,6 +7273,9 @@ test('saves: slots, backup, import, and upgrading old saves', () => game()(funct
   const file = JSON.stringify(readSlot(3));
   assert(importSave(file, 5) === null && slotInfo(5).day === 8, 'import a good file');
   for (const junk of ['hello', '{"a":1}', '[1,2]', 'null', '']) assert(typeof importSave(junk, 4) === 'string' && !slotInfo(4), 'junk file refused: ' + junk);
+  mem['ludus-magnus-slot-5-backup'] = JSON.stringify(readSlot(1, true));
+  assert(restoreSlot(5) && slotInfo(5).day === 5 && slot === 1 && G.day === 5, 'a slot not being played is put back to its backup');
+  assert(!restoreSlot(4) && !slotInfo(4), 'and one with no backup is left as it is');
   deleteSlot(3); assert(!slotInfo(3), 'delete');
   G = null; assert(load() && slot === 1 && G.day === 5, 'restart resumes the slot last played');
 }));

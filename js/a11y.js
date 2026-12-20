@@ -204,12 +204,14 @@
       if (text && text !== st[key]) say('Your steward: ' + text);
       st[key] = text;
     }
-    // what lies across the foot of a fight while it waits: the plans before the first blow, or the men he may fight on as
+    // what lies across the foot of a fight while it waits: the abilities his man's full charge may be spent on, or the
+    // men he may fight on as
     { const pk = q('#arenaPick'), on = !!pk && !pk.hidden;
       if (on && !st.pickWas) {
         const b = pk.querySelector('button:not(:disabled)'), B = typeof fight !== 'undefined' && fight && fight.B ? fight.B : null;
         pk.setAttribute('role', 'group');
-        { pk.setAttribute('aria-label', 'Choose the man you fight as'); say('The fight waits. ' + (B && B.fell ? 'Your man is out of it. Choose the man you fight on as' : 'Choose the man you fight as') + ', or let them fight for themselves.'); }
+        if (B && B.pick && !B.take) { pk.setAttribute('aria-label', 'Choose an ability'); say('The fight waits. Your man\'s charge is full: choose the ability he uses, or hold the charge.'); }
+        else { pk.setAttribute('aria-label', 'Choose the man you fight as'); say('The fight waits. ' + (B && B.fell ? 'Your man is out of it. Choose the man you fight on as' : 'Choose the man you fight as') + ', or let them fight for themselves.'); }
         if (st.tabbing && b && !pk.contains(doc.activeElement)) b.focus({ preventScroll: true });
       }
       st.pickWas = on; }
