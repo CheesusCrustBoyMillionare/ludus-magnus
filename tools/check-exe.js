@@ -1,12 +1,18 @@
 // Launches dist/LudusMagnus.exe, asks the page inside it whether the game booted (the main menu is up and painted, with the game under it), then closes it.
 // Where the exe has the graphics card, it is also asked whether the hills are seen in the sea at the beacon: the one check of the water's looking-glass
 // that is made on a card, since the tests have none.
-// usage (from the project folder): node tools/check-exe.js
+// With --bundled the exe is asked to run on the WebView2 runtime it ships with (dist/WebView2) even where Windows has one,
+// and the browser it opened must be of the version desktop/build.ps1 put there.
+// usage (from the project folder): node tools/check-exe.js [--bundled]
 const { spawn, execSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 const exe = path.join(__dirname, '..', 'dist', 'LudusMagnus.exe');
+const bundled = process.argv.includes('--bundled');
 const PORT = 9333;
-const child = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }, detached: true, stdio: 'ignore' });
+const want = bundled ? /\$wvVersion = '([\d.]+)'/.exec(fs.readFileSync(path.join(__dirname, '..', 'desktop', 'build.ps1'), 'utf8'))[1] : null;
+if (bundled && !fs.existsSync(path.join(__dirname, '..', 'dist', 'WebView2', 'msedgewebview2.exe'))) { console.log('EXE BROKEN dist\\WebView2 is missing; run desktop\\build.ps1'); process.exit(1); }
+const child = spawn(exe, bundled ? ['--bundled-webview'] : [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }, detached: true, stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   let page = null;
@@ -37,7 +43,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     });
     ws.close();
     const r = JSON.parse(report);
-    ok = !r.error && (r.village || r.yard) && r.portrait && r.title && r.font && (r.mirror === 'seen' || r.mirror === 'not tried');      // (one picture at a time: the place the house is in, or the map of the town)
+    let browser = '';
+    try { browser = (await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json()).Browser || ''; } catch (e) { /* said as missing */ }
+    report += ' on ' + (browser || 'a browser that did not say which');
+    ok = (!want || browser.endsWith('/' + want)) && !r.error && (r.village || r.yard) && r.portrait && r.title && r.font && (r.mirror === 'seen' || r.mirror === 'not tried');      // (one picture at a time: the place the house is in, or the map of the town)
   }
   try { execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: "ignore" }); } catch (e) { /* already gone */ }
   console.log(ok ? 'EXE OK' : 'EXE BROKEN', report);
