@@ -7825,6 +7825,38 @@ test('saves: slots, backup, import, and upgrading old saves', () => game()(funct
   G = null; assert(load() && slot === 1 && G.day === 5, 'restart resumes the slot last played');
 }));
 
+// A campaign that cannot be written (the storage full) is not taken for one that was: the time it was last kept stays
+// that of the last write that went through, and that it went unsaved is known until a write does. A copy over a slot
+// does not leave that slot the backup of the campaign it replaced, and a copy that cannot be written leaves both as they
+// were. A morning copy is offered whenever it holds another game than the slot does, in the same week as in another.
+test('saves: a write that fails is known for one until a write goes through, a copy over a slot does not keep the backup of what it replaced, and a morning copy of the same week can be gone back to', () => game()(function () {
+  for (const k in mem) delete mem[k];
+  const put = localStorage.setItem, full = () => { localStorage.setItem = () => { throw new Error('QuotaExceededError'); }; }, room = () => { localStorage.setItem = put; };
+  try {
+    slot = 1; newGame(); G.denarii = 500;
+    assert(save() === true && !saveFailed, 'a write that went through was not said to have');
+    const at = G.savedAt;
+    full(); G.denarii = 470;
+    assert(save() === false && saveFailed && G.savedAt === at && readSlot(1).denarii === 500, 'a write that failed was taken for one that went through');
+    const since = saveFailed; assert(!save() && saveFailed === since, 'since when the campaign has gone unsaved moved on with another failed write');
+    room(); assert(save() && !saveFailed && readSlot(1).denarii === 470 && G.savedAt >= at, 'a write that went through after one that failed was not known for one');
+
+    // campaign A in slot 4 at week 11, with its morning copy of week 10; campaign B, in slot 5, is copied over it
+    slot = 4; newGame(); G.label = 'A'; G.day = 10; save(); backupSlot(); G.day = 11; save();
+    slot = 5; newGame(); G.label = 'B'; save();
+    full(); assert(!copyToSlot(4) && readSlot(4).label === 'A' && readSlot(4, true).label === 'A' && backupDiffers(4), 'a copy that could not be written changed the slot or its backup');
+    room(); assert(copyToSlot(4) && readSlot(4).label === 'B', 'the copy was not written');
+    assert(!readSlot(4, true) && !backupDiffers(4) && !restoreSlot(4) && readSlot(4).label === 'B', 'the backup of the campaign written over can still be gone back to');
+
+    // a morning copy of the week the campaign is in: not offered while it is the same game, offered once it is not
+    slot = 2; newGame(); G.day = 13; save(); backupSlot(); save();
+    assert(!backupDiffers(2), 'a morning copy that is the game in the slot is offered to go back to');
+    G.denarii -= 100; save();
+    assert(backupDiffers(2) && readSlot(2, true).day === readSlot(2).day, 'a morning copy of the same week is not offered');
+    assert(restoreSlot(2) && readSlot(2).denarii === G.denarii + 100, 'and it is not gone back to');
+  } finally { room(); }
+}));
+
 // A rival's man put out of the next games (a bribed physician, a fever in their house) is out of them by a count of the
 // games that an older calendar kept differently: a save from then has that count thrown away, once. A campaign begun
 // since must never be taken for one.
@@ -8323,6 +8355,35 @@ test('the interface: the saves window shows every slot, opens on the one being p
   assert(h.includes($t('main.savesModal.where.kept_in_the_programs_own_folder')) || h.includes($t('main.savesModal.where.kept_in_this_browser_on_this')), 'the window does not say where the campaigns are kept');
   ACTIONS.slotdel(2); ACTIONS.slotpick(2); assert(ui.confirmSlot === null && slotInfo(2), 'a delete half asked for outlives picking another slot');
   closeModal();
+}));
+
+// A campaign that cannot be saved says so over the screen until it can (unsavedPaint), with since when and the two ways
+// out of it; its export is the game as it stands, not as it was last kept; and the saves window offers a morning copy
+// of the same week as one of this morning.
+test('the interface: a campaign that cannot be saved says so until it can, its export is the game as it stands, and a morning copy of the same week is offered', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  const put = localStorage.setItem, bar = document.getElementById('unsaved'), was = { Blob, URL };
+  let file = '';
+  try {
+    slot = 1; newGame(); G.tut.on = false; G.denarii = 500; save(); titleEnd(); render();
+    assert(bar.hidden, 'the bar says the campaign is not saved while it is');
+    localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+    G.denarii = 470; keepGame();
+    assert(!bar.hidden && bar.innerHTML.includes('data-act="saveretry"') && bar.innerHTML.includes('data-act="slotexport" data-v="1"') && bar.innerHTML.includes(unsavedSince()), 'a campaign that could not be saved does not say so, since when, and the ways out of it');
+    render(); assert(!bar.hidden, 'the screen written again took the bar away');
+    Blob = function (parts) { file = parts.join(''); }; URL = { createObjectURL: () => 'blob:', revokeObjectURL() {} };
+    ACTIONS.slotexport('1');
+    assert(JSON.parse(file).denarii === 470 && readSlot(1).denarii === 500, 'the export was the campaign as it was last kept, not as it stands');
+    assert(bar.innerHTML.includes($t('main.unsavedPaint.html.it_was_exported_to_a_file_at', { clockAt: clockAt(ui.unsavedOut) })), 'the bar does not say the game was exported');
+    ACTIONS.saves(); assert(modalQueue[0].includes(unsavedSince()), 'the saves window does not say the campaign is not saved');
+    ACTIONS.saveretry(); assert(!bar.hidden && saveFailed, 'a try again that failed took the bar away');
+    localStorage.setItem = put; ACTIONS.saveretry();
+    assert(bar.hidden && !saveFailed && readSlot(1).denarii === 470 && !modalQueue[0].includes(unsavedSince()), 'a try again that went through did not keep the game, or still says it is not saved');
+    // the morning copy of the week the campaign is in
+    backupSlot(); G.denarii = 300; save(); refreshSaves();
+    assert(modalQueue[0].includes('data-act="slotrestore" data-v="1"') && modalQueue[0].includes($t('main.savesModal.back_to_this_morning')), 'a morning copy of the same week is not offered');
+    closeModal();
+  } finally { localStorage.setItem = put; Blob = was.Blob; URL = was.URL; }
 }));
 
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {
