@@ -285,7 +285,6 @@ input[type=checkbox]:checked { background: #2c1e13 url("data:image/svg+xml,%3Csv
 #modalBox .panel .chip.gold { color: var(--gold); border-color: var(--gold); }
 
 /* The steward's first lesson, on the same parchment as his welcome. */
-.lessonstart .primary { flex-basis: 100%; }
 .lessonstart button { flex: 1 1 auto; }
 .lessonhead { font: bold 12px var(--display); text-transform: uppercase; letter-spacing: .13em; color: #764213; margin-bottom: 6px; }
 .lessonman, .lessonskill { display: flex; width: 100%; gap: 14px; align-items: center; padding: 10px 14px; margin-top: 10px; text-align: left; }

@@ -4566,11 +4566,10 @@ function showLesson() {
   if (!lesson || fight || G.field || modalQueue.length) return;
   const g = byId(lesson.id);
   const face = m => `<canvas class="portrait" width="96" height="112" data-portrait="${m.id}" aria-hidden="true"></canvas>`;
-  const card = m => `${face(m)}<span><b>${esc(m.name)}</b> &middot; ${CLASSES[m.cls].name}<span class="lessoncopy">${CLASSES[m.cls].desc}</span></span>`;
+  const card = m => `${face(m)}<span><b>${esc(m.name)}</b> &middot; ${CLASSES[m.cls].name}</span>`;
   let body;
   if (!g) {
     body = `<h2>${$t('main.showLesson.choose_your_gladiator')}</h2>
-      <p>${$t('main.showLesson.who_shall_we_send_onto_the_sand')}</p>
       ${G.roster.filter(m => !m.beast && !m.away).map(m => `<button class="lessonman" data-act="lessonpick" data-v="${m.id}">${card(m)}</button>`).join('')}`;
   } else if (!lesson.train) {
     body = `<h2>${$t('main.startPractice.B.blunted_swords')}</h2><div class="lessonman">${card(g)}</div>
@@ -4581,8 +4580,7 @@ function showLesson() {
     const gains = { str: $t('main.showLesson.gains.hit_harder_and_gain_health'), agi: $t('main.showLesson.gains.strike_faster_and_dodge_more'), skl: $t('main.showLesson.gains.land_more_blows_and_critical') };
     body = `<h2>${$t('main.showLesson.train_name', { name: esc(g.name) })}</h2>
       <p>${$t('main.showLesson.choose_a_skill_to_train_each')}</p>
-      ${STATS.map(k => `<button class="lessonskill" data-act="lessontrain" data-v="${g.id}" data-w="${k}">${ic(k)}<span><b>${STAT_NAMES[k]} &middot; ${g.stats[k]}</b><span class="lessoncopy">${gains[k]}</span></span><span class="lessonstars">${'★'.repeat(stars(g.pot[k]))}</span></button>`).join('')}
-      <p>${$t('main.showLesson.give_your_other_man_orders_in')}</p>`;
+      ${STATS.map(k => `<button class="lessonskill" data-act="lessontrain" data-v="${g.id}" data-w="${k}">${ic(k)}<span><b>${STAT_NAMES[k]} &middot; ${g.stats[k]}</b><span class="lessoncopy">${gains[k]}</span></span><span class="lessonstars">${'★'.repeat(stars(g.pot[k]))}</span></button>`).join('')}`;
   }
   showModal(`<div class="lesson"><div class="lessonhead">${$t('main.showLesson.the_training_yard_v_3', { v: !g ? 1 : lesson.train ? 3 : 2 })}</div>${body}
     <div class="row">${g && !lesson.train ? `<button data-act="lessonpick">${$t('main.renderTutor.back')}</button>` : ''}
@@ -4590,8 +4588,8 @@ function showLesson() {
 }
 function introNotice() {
   showModal(`<h2>${$t('main.introNotice.ludus_magnus')}</h2>
-    <p>${$t('main.introNotice.your_uncle_is_dead_and_his', { denarii: G.denarii })}</p>
-    <div class="row lessonstart"><button class="primary" data-act="tutstart">${$t('main.introNotice.start_with_a_practice_bout')}</button><button data-act="helptut">${$t('main.introNotice.tour_the_town')}</button><button data-act="close">${$t('main.introNotice.i_know_the_trade')}</button></div>`);
+    <p>${$t('main.introNotice.basics')}</p>
+    <div class="row lessonstart"><button class="primary" data-act="tutstart">${$t('main.introNotice.start')}</button><button data-act="close">${$t('main.introNotice.skip')}</button></div>`);
 }
 
 // ---------- dev tools (Shift+Y) ----------
