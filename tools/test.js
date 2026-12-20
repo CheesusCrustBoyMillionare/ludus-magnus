@@ -7483,7 +7483,7 @@ test('played from Steam, campaigns are kept in the files Steam Cloud carries and
   // what the page tells is what the exe hears; and Valve's dll stays out of the exe, so a copy handed out elsewhere never speaks to Steam
   const exe = read('desktop/Program.cs'), page = read('js/steam.js');
   for (const verb of ['keep', 'drop', 'deed']) assert(page.includes(`'${verb}\\n'`) && exe.includes(`verb == "${verb}"`), 'the exe does not hear "' + verb + '"');
-  assert(exe.includes('Steam.PageScript()') && exe.includes('window.steamSaid') && exe.includes('WebMessageReceived') && !read('desktop/build.ps1').includes('steam_api'), 'the exe is not wired to Steam as the page expects');
+  assert(exe.includes('Steam.PageScript()') && exe.includes('window.steamSaid') && exe.includes('WebMessageReceived') && !read('desktop/build.ps1').split('\n').some(l => !/^\s*#/.test(l) && l.includes('steam_api')), 'the exe is not wired to Steam as the page expects');
   assert(wholeGame()(function () { return DEEDS.every(D => /^[A-Za-z0-9_]+$/.test(D.id)); }), 'a deed has an id Steam cannot take as the name of an achievement');
   // and with no Steam, nothing of this is there
   assert(wholeGame()(function () { return steamStore === null && saveStore() === localStorage; }), 'in a browser the campaigns are where they were');
