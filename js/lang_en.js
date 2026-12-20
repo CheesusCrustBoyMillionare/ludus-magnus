@@ -6772,7 +6772,6 @@ langAdd('en', {
 'main.renderTop.arena_shut_next_games': 'Arena shut &middot; next games',
 'main.renderTop.next_games': 'Next games',
 'main.renderTop.end_week_e': 'End week<span class="key">E</span>',
-'main.renderTop.to_market_week': 'To market week',
 'main.renderTop.to_the_games': 'To the games',
 'main.renderTop.the_journal_your_quests_the': 'The journal: your quests, the story of what your uncle owed, and what has been learned of the province. Key: J',
 'main.renderTop.journal_j': 'Journal <span class="key">J</span>',
