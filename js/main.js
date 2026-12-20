@@ -4412,22 +4412,27 @@ function menuModal() {
   const item = (act, label, note, o) => `<button class="mitem${o && o.cls ? ' ' + o.cls : ''}" data-act="${act}"${o && o.v ? ` data-v="${o.v}"` : ''}${o && o.off ? ' disabled' : ''}${o && o.pressed !== undefined ? ` data-toggle aria-pressed="${!!o.pressed}"` : ''}><b>${label}</b>${note ? `<small>${note}</small>` : ''}</button>`;
   const back = item('menupage', $t('main.renderTutor.back'), '', { v: 'main' });
   if (page === 'settings') {
-    const sw = (act, label, on, yes, no) => item('menuset', label, on ? yes || $t('main.menuModal.sw.on') : no || $t('main.menuModal.sw.off'), { v: act, cls: on ? $t('main.menuModal.sw.on') : $t('main.menuModal.sw.off'), pressed: !!on });
-    // the sliders and the switches stand two abreast
-    return `<div class="menu"><h2>${$t('main.menuModal.settings')}</h2><div class="mlist two">
+    // a switch says its state on its right, and under its name what that state does; a choice (the language, who fights) says what it is set to
+    const sw = (act, label, on, yes, no) => `<button class="mitem mswitch sw${+!!on}" data-act="menuset" data-v="${act}" data-toggle aria-pressed="${!!on}"><span class="mtop"><b>${label}</b><i class="mpill">${on ? $t('main.menuModal.sw.on') : $t('main.menuModal.sw.off')}</i></span>${yes ? `<small>${on ? yes : no}</small>` : ''}</button>`;
+    const hands = !(fight && !fight.finished ? !fight.B.hands : ui.watch);
+    // in three groups, each two abreast: what is heard, how the game is played, how its pictures are painted
+    return `<div class="menu"><h2>${$t('main.menuModal.settings')}</h2>
+      <h3 class="mhead">${$t('main.volSlider.name.sound')}</h3><div class="mlist two">
       <div class="mitem mvol">${volSlider('sound')}</div>
-      <div class="mitem mvol">${volSlider('music')}</div>
-      ${item('menuset', $t('main.menuModal.language'), LANGS[LANG], { v: 'lang', off: !!(fight && !fight.finished) })}
-      ${canFull() ? sw('fullscreen', $t('main.renderTop.full_screen'), isFull()) : ''}
-      ${sw('fhands', $t('main.helpModal.pages.in_a_fight'), !(fight && !fight.finished ? !fight.B.hands : ui.watch), $t('main.menuModal.you_fight_as_one_of_your_men'), $t('main.menuModal.you_watch_and_they_fight_for'))}
+      <div class="mitem mvol">${volSlider('music')}</div></div>
+      <h3 class="mhead">${$t('main.menuModal.play')}</h3><div class="mlist two">
+      ${item('menuset', $t('main.menuModal.language'), LANGS[LANG], { v: 'lang', cls: 'mchoice', off: !!(fight && !fight.finished) })}
+      ${item('menuset', $t('main.helpModal.pages.in_a_fight'), hands ? $t('main.menuModal.you_fight_as_one_of_your_men') : $t('main.menuModal.you_watch_and_they_fight_for'), { v: 'fhands', cls: 'mchoice', pressed: hands })}
       ${sw('cutins', $t('main.menuModal.cut_ins_when_an_ability_is_used'), !ui.noCut)}
+      ${canFull() ? sw('fullscreen', $t('main.renderTop.full_screen'), isFull()) : ''}
+      ${PLAYTEST.key ? sw('playtest', $t('main.menuModal.playtest_counts'), !playtest.off, $t('main.menuModal.on_what_is_done_in_the_game_is'), $t('main.menuModal.off_nothing_is_sent')) : ''}</div>
+      <h3 class="mhead">${$t('main.menuModal.pictures')}</h3><div class="mlist two">
       ${sw('glow', $t('main.menuModal.light_that_glows_in_the_pictures'), shadeOn.glow, $t('main.menuModal.on_a_flame_lights_the_air_round'), $t('main.menuModal.off_light_stays_where_it_is'))}
       ${sw('bend', $t('main.menuModal.heat_and_water_that_move'), shadeOn.bend, $t('main.menuModal.on_the_air_swims_over_a_fire'), $t('main.menuModal.off_the_picture_holds_still'))}
       ${sw('mirror', $t('main.menuModal.water_that_mirrors'), shadeOn.mirror, $t('main.menuModal.on_what_stands_in_water_or_by_it'), $t('main.menuModal.off_water_as_it_is_painted'))}
       ${sw('mood', $t('main.menuModal.the_colour_of_the_hour'), shadeOn.mood, $t('main.menuModal.on_colours_turn_with_the_hour'), $t('main.menuModal.off_colours_as_they_are_painted'))}
-      ${sw('smooth', $t('main.menuModal.smoothed_edges_in_the_pictures'), shadeOn.smooth, $t('main.menuModal.on_slopes_are_drawn_as_lines'), $t('main.menuModal.off_every_dot_is_square'))}
-      ${PLAYTEST.key ? sw('playtest', $t('main.menuModal.playtest_counts'), !playtest.off, $t('main.menuModal.on_what_is_done_in_the_game_is'), $t('main.menuModal.off_nothing_is_sent')) : ''}
-      ${back}</div><p class="dim mnote">${$t('main.menuModal.these_are_kept_on_this_v_for', { v: DESKTOP ? $t('main.menuModal.computer') : $t('main.menuModal.browser') })}</p></div>`;
+      ${sw('smooth', $t('main.menuModal.smoothed_edges_in_the_pictures'), shadeOn.smooth, $t('main.menuModal.on_slopes_are_drawn_as_lines'), $t('main.menuModal.off_every_dot_is_square'))}</div>
+      <div class="mlist">${back}</div><p class="dim mnote">${$t('main.menuModal.these_are_kept_on_this_v_for', { v: DESKTOP ? $t('main.menuModal.computer') : $t('main.menuModal.browser') })}</p></div>`;
   }
   if (page === 'shown') {      // the runs of pictures (intro.js): the opening always, the others once they have been shown
     const seen = (G.dynasty && G.dynasty.cines) || {};
@@ -4445,12 +4450,13 @@ function menuModal() {
     ${item('close', $t('main.menuModal.back_to_the_game'), escFree() ? 'Esc' : '')}
     ${item('menusave', $t('main.menuModal.save_now'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : ui.menuMsg || $t('main.menuModal.slot_slot_v_kept_at_every_step', { slot, v: info && info.label ? ', ' + esc(info.label) : '' }), { off: inFight })}
     ${item('menusaves', $t('main.renderTop.saves'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.load_copy_or_begin_another'), { off: inFight })}
+    <hr class="mgap">
     ${item('menupage', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'), { v: 'settings' })}
     ${item('menupage', $t('main.menuModal.the_house_in_figures'), $t('main.menuModal.week_day_wins_won', { day: G.day, wins: G.tally.wins }), { v: 'stats' })}
     ${item('menuhelp', $t('main.menuModal.help_and_keys'), 'H')}
     ${item('menucodex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
     ${typeof cinePlay === 'function' ? item('menupage', $t('main.menuModal.what_you_were_shown'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.the_opening_and_the_rest_again'), { v: 'shown', off: inFight }) : ''}
-    ${canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : ''}
+    <hr class="mgap">
     ${item('menutitle', $t('main.menuModal.main_menu'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.your_campaign_is_saved_first'), { off: inFight })}
     ${DESKTOP ? item('menuexit', ui.exitArm ? $t('main.menuModal.press_again_to_leave') : $t('main.menuModal.exit_the_game'), ui.exitArm ? (inFight ? $t('main.menuModal.this_fight_will_be_lost_as_it') : $t('main.menuModal.your_campaign_is_saved_first')) : '', { cls: ui.exitArm ? 'warn' : '' }) : ''}
     </div></div>`;
@@ -4503,6 +4509,16 @@ document.addEventListener('keydown', e => {
   if (G.field && $('#arena').hidden && typeof landIdle === 'function' && landIdle()) return;      // a place is being looked at, and nothing there waits on an answer: Esc goes back to the road
   e.preventDefault(); e.stopPropagation();
   ACTIONS.menu();
+}, true);
+
+// In the menu the arrows go up and down its buttons and sliders, round from the last to the first; left and right are left to a slider.
+document.addEventListener('keydown', e => {
+  if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.ctrlKey || e.altKey || e.metaKey || !menuOpen()) return;
+  const all = [...document.querySelectorAll('#modalBox .menu button:not(:disabled), #modalBox .menu input[type=range]')];
+  if (!all.length) return;
+  e.preventDefault(); e.stopPropagation();
+  const i = all.indexOf(document.activeElement), step = e.key === 'ArrowDown' ? 1 : -1;
+  all[i < 0 ? (step > 0 ? 0 : all.length - 1) : (i + step + all.length) % all.length].focus();
 }, true);
 
 // ---------- the encyclopedia ----------
@@ -4711,14 +4727,13 @@ function titleMenu() {
   for (let n = SLOT_COUNT; n >= 1; n--) { if (slotInfo(n)) kept++; else free = n; }
   // (a campaign that would not open is still kept: the menu says so, and what may be done about it)
   const shut = loadFailed && slotInfo(loadFailed) ? `<p class="tnote" role="status">${$t('main.titleMenu.shut.the_campaign_in_slot_loadfailed', { loadFailed })}</p>` : '';
-  const low = (canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : '') + (DESKTOP ? item('titleexit', $t('main.menuModal.exit_the_game'), '') : '');      // (what is of the window and not of the game stands small, in one line at the foot)
+  const low = item('titlereport', $t('main.titleMenu.report_a_bug_or_idea'), '') + (canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : '') + (DESKTOP ? item('titleexit', $t('main.menuModal.exit_the_game'), '') : '');      // (what is of the window and not of the game, and the way to tell of a bug, stands small, in one line at the foot)
   return `${shut}${fresh ? '' : item('titlego', $t('main.okBtn.continue'), $t('main.titleMenu.v_week_day_name_saved_ago', { v: G.label ? esc(G.label) + ' &middot; ' : '', day: G.day, name: TIERS[tier()].name, ago: ago(titleScreen.at || G.savedAt) }), true)}
     ${item('titlenew', $t('main.savesModal.free.new_game'), fresh && slot ? $t('main.titleMenu.a_school_two_men_and_a_leaking') : free ? $t('main.titleMenu.a_new_house_in_slot_free', { free }) : $t('main.titleMenu.every_slot_is_in_use'), fresh)}
     ${item('saves', $t('main.renderTop.saves'), fresh ? (kept ? $t('main.titleMenu.load_one_or_bring_one_in_from_a') : $t('main.titleMenu.bring_a_campaign_in_from_a_file')) : kept > 1 ? $t('main.titleMenu.kept_campaigns_kept', { kept }) : $t('main.titleMenu.copy_export_or_bring_one_in_from'))}
     ${item('titleset', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'))}
     ${item('codex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
     ${item('mods', $t('main.modsModal.mods'), MODS.some(M => M.on) ? $t('main.titleMenu.length_on_join', { length: MODS.filter(M => M.on).length, join: esc(MODS.filter(M => M.on).map(M => M.name).join(', ')) }) : $t('main.titleMenu.gladiators_events_and_portraits'))}
-    ${item('titlereport', $t('main.titleMenu.report_a_bug_or_idea'), $t('main.titleMenu.opens_the_list_on_github'))}
     ${low ? `<div class="tlow">${low}</div>` : ''}`;
 }
 // The buttons are written again when what they say has changed; the keyboard stays on the one it was on, and when the menu comes up it is on the first.
