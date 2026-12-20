@@ -58,9 +58,9 @@ function slotInfo(n, backup) {
   let t = 0;
   TIERS.forEach((x, i) => { if (d.fame >= x.fame) t = i; });
   const sum = g => g && g.stats ? Object.values(g.stats).reduce((a, b) => a + (+b || 0), 0) : 0;
-  const best = d.roster.slice().sort((a, b) => sum(b) - sum(a))[0];
+  const men = d.roster.slice().sort((a, b) => sum(b) - sum(a));      // the strongest first, whose faces the saves window shows
   return { day: d.day, fame: d.fame, denarii: d.denarii, roster: d.roster.length, savedAt: d.savedAt || 0, won: !!d.won, over: !!d.over, tier: TIERS[t].name, gen: d.dynasty ? d.dynasty.gen : 1,
-    label: typeof d.label === 'string' ? d.label : '', wins: d.tally ? d.tally.wins : 0, losses: d.tally ? d.tally.losses : 0, best: best ? best.name : '', bestPower: sum(best),
+    label: typeof d.label === 'string' ? d.label : '', wins: d.tally ? d.tally.wins : 0, losses: d.tally ? d.tally.losses : 0, men: men.slice(0, 5), powers: men.slice(0, 5).map(sum),
     size: JSON.stringify(d).length };
 }
 

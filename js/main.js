@@ -795,6 +795,7 @@ function paintModal() {
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
+  if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
 }
 // A fight's result that is taller than the window (a whole column's worth of men, and much that followed) puts those
 // they fought and what followed side by side.
@@ -2348,51 +2349,79 @@ function ago(t) {
   if (m < 60 * 24) { const h = Math.round(m / 60); return $t('main.ago.h_hour_v_ago', { h, v: h === 1 ? '' : 's' }); }
   return $t('main.ago.on_tolocaledatestring', { toLocaleDateString: new Date(t).toLocaleDateString([], { dateStyle: 'medium' }) });
 }
+// The saves window: the five slots down the left, each with the face of its best man, and the one chosen whole on the
+// right, with what can be done with it. The slot being played is chosen as it opens, so that it is one click to go on.
 // (Opened from the main menu before any campaign has been begun, no slot is the one being played, and there is no game to copy.)
 function savesModal() {
   const fresh = titleFresh();
   const exact = t => t ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
-  const rows = [], empty = [];
+  const infos = [null];
   let used = 0;
+  for (let n = 1; n <= SLOT_COUNT; n++) { const i = slotInfo(n), b = slotInfo(n, true); infos.push(i); used += (i ? i.size : 0) + (b ? b.size : 0); }
+  const count = infos.filter(Boolean).length;
+  if (!(ui.saveSel >= 1 && ui.saveSel <= SLOT_COUNT)) ui.saveSel = !fresh && infos[slot] ? slot : infos.findIndex(Boolean) > 0 ? infos.findIndex(Boolean) : 1;
+  const sel = ui.saveSel, info = infos[sel], cur = sel === slot && !!info && !fresh;
+  const named = (i, n) => esc(i.label) || (i.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(i.gen)) }) : cap1($t('main.savesModal.slot_slot', { slot: n })));
+  const tiles = [];
   for (let n = 1; n <= SLOT_COUNT; n++) {
-    const info = slotInfo(n), bak = slotInfo(n, true), cur = n === slot && !!info && !fresh;
-    if (!info) { empty.push(n); continue; }
-    used += info.size + (bak ? bak.size : 0);
-    const state = info.won ? `<span class="chip gold">${$t('main.savesModal.state.victor')}</span>` : info.over ? `<span class="chip red">${$t('main.savesModal.state.fallen')}</span>` : '';
-    const back = bak && bak.day !== info.day;
-    rows.push(`<div class="slot ${cur ? 'cur' : ''}">
-      <div class="slothead"><span class="sn">${n}</span>
-        <input type="text" maxlength="28" value="${esc(info.label)}" placeholder="${info.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) }) : $t('main.savesModal.name_this_campaign')}" data-chg="slotname" data-v="${n}" aria-label="${$t('main.savesModal.name_of_the_campaign_in_slot_n', { n })}"${tip($t('main.savesModal.a_name_of_your_own_for_this_save'))}>
-        ${cur ? `<span class="chip gold">${$t('main.savesModal.playing_now')}</span>` : ''}${state}${info.gen > 1 ? `<span class="chip"${tip($t('main.savesModal.an_heirs_campaign_the_family_has'))}>${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) })}</span>` : ''}
-        <span class="when" title="${exact(info.savedAt)}">${$t('main.savesModal.saved_ago', { ago: ago(info.savedAt) })}</span></div>
-      <div class="slotway"${tip(info.won ? $t('main.savesModal.the_great_arena_is_won') : $t('main.savesModal.fame_of_the_final_fame_fame_that', { fame: info.fame, FINAL_FAME }))}><i style="width:${Math.round(clamp(info.fame / FINAL_FAME, 0, 1) * 100)}%"></i>${TIERS.slice(1).map(t => `<u style="left:${Math.round(t.fame / FINAL_FAME * 100)}%"></u>`).join('')}</div>
-      <div class="slotfacts">
+    const i = infos[n], on = n === sel, playing = n === slot && !!i && !fresh;
+    tiles.push(`<button class="savetile ${on ? 'on' : ''} ${i ? '' : 'empty'} ${playing ? 'cur' : ''}" data-act="slotpick" data-v="${n}" aria-pressed="${on}">
+      <span class="sn">${n}</span>${i ? `<canvas class="portrait" width="96" height="112" data-sface="${n}:0"></canvas>` : '<span class="nobody"></span>'}
+      <span class="st">${i ? `${$t('main.savesModal.named_week_day_tier_v', { named: named(i, n), day: i.day, tier: i.tier, v: playing ? `<span class="gold">${$t('main.savesModal.playing_now')}</span>` : i.won ? `<span class="gold">${$t('main.savesModal.state.victor')}</span> &middot; ${ago(i.savedAt)}` : i.over ? `<span class="bad">${$t('main.savesModal.state.fallen')}</span> &middot; ${ago(i.savedAt)}` : ago(i.savedAt) })}` : `${$t('main.savesModal.empty_slot_a_new_ludus_a_copy_or')}`}</span></button>`);
+  }
+  let detail;
+  if (info) {
+    const bak = slotInfo(sel, true), back = bak && bak.day !== info.day;
+    const next = TIERS.find(t => t.fame > info.fame);
+    const ticks = TIERS.slice(1).map(t => `<u style="left:${Math.round(t.fame / FINAL_FAME * 100)}%"${tip(t.name)}></u>`).join('');
+    const men = info.men.map((g, k) => `<div class="saveman"><canvas class="portrait" width="96" height="112" data-sface="${sel}:${k}"></canvas><b>${esc(g.name)}</b><small class="num">${info.powers[k]}</small></div>`).join('');
+    detail = `<div class="savedetail">
+      <div class="savehead"><canvas class="portrait big" width="96" height="112" data-sface="${sel}:0"></canvas>
+        <div class="savetitle"><input class="savename" type="text" maxlength="28" value="${esc(info.label)}" placeholder="${info.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) }) : $t('main.savesModal.name_this_campaign')}" data-chg="slotname" data-v="${sel}" aria-label="${$t('main.savesModal.name_of_the_campaign_in_slot_n', { n: sel })}"${tip($t('main.savesModal.a_name_of_your_own_for_this_save'))}>
+          <div class="chips">${cur ? `<span class="chip gold">${$t('main.savesModal.playing_now')}</span>` : ''}${info.won ? `<span class="chip gold">${$t('main.savesModal.state.victor')}</span>` : info.over ? `<span class="chip red">${$t('main.savesModal.state.fallen')}</span>` : ''}${info.gen > 1 ? `<span class="chip"${tip($t('main.savesModal.an_heirs_campaign_the_family_has'))}>${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) })}</span>` : ''}<span class="when" title="${exact(info.savedAt)}">${$t('main.savesModal.saved_ago', { ago: ago(info.savedAt) })}</span></div>
+          <div class="saveway"${tip(info.won ? $t('main.savesModal.the_great_arena_is_won') : $t('main.savesModal.fame_of_the_final_fame_fame_that', { fame: info.fame, FINAL_FAME }))}><i style="width:${Math.round(clamp(info.fame / FINAL_FAME, 0, 1) * 100)}%"></i>${ticks}</div>
+          <small class="dim">${next ? `${info.tier}, fame ${info.fame}. Next: ${next.name}, ${next.fame - info.fame} more` : $t('main.savesModal.tier_fame_fame_of_the_final_fame', { tier: info.tier, fame: info.fame, FINAL_FAME })}</small></div></div>
+      <div class="kvs savefacts">
         <div>${$t('main.savesModal.week_day', { day: info.day })}</div>
-        <div>${$t('main.savesModal.arena_tier', { tier: info.tier })}</div>
-        <div>${$t('main.savesModal.fame_fame', { fame: info.fame })}</div>
         <div><span>${$t('main.savesModal.purse')}</span><b class="num ${info.denarii < 0 ? 'bad' : ''}">${info.denarii}</b></div>
         <div>${$t('main.savesModal.bouts_wins_losses', { wins: info.wins, losses: info.losses })}</div>
-        <div>${$t('main.savesModal.best_of_roster_v', { roster: info.roster, v: info.best ? `${info.best} <small class="num">${info.bestPower}</small>` : '&ndash;' })}</div>
-      </div>
-      <div class="slotacts">
-        ${cur ? (titleOn() ? `<button class="primary" data-act="titlego">${$t('main.okBtn.continue')}</button>` : `<span class="dim">${$t('main.savesModal.it_saves_itself_after_everything')}</span>`) : `<button class="primary" data-act="slotload" data-v="${n}">${$t('main.savesModal.load')}</button>${fresh ? '' : `<button data-act="slotcopy" data-v="${n}"${tip($t('main.savesModal.replaces_this_save_with_the_game'))}>${ui.confirmSlot === 'copy' + n ? $t('main.savesModal.overwrite_it') : $t('main.savesModal.overwrite_with_current')}</button>`}`}
+        <div>${$t('main.savesModal.men_in_the_school_roster', { roster: info.roster })}</div></div>
+      ${men ? `<div class="savemen"><span class="lbl">${$t('main.savesModal.the_best_of_them')}</span><div>${men}</div></div>` : ''}
+      ${back ? `<div class="saveback"><span>${$t('main.savesModal.morning_copy_week_day_kept_exact', { day: bak.day, exact: exact(bak.savedAt) })}</span><button class="mini" data-act="slotrestore" data-v="${sel}"${tip($t('main.savesModal.a_copy_from_the_morning_of_the', { exact: exact(bak.savedAt) }))}>${ui.confirmSlot === 'restore' + sel ? $t('main.savesModal.go_back_to_week_day', { day: bak.day }) : $t('main.savesModal.back_to_week_day', { day: bak.day })}</button></div>` : ''}
+      <div class="slotacts saveacts">
+        ${cur ? (titleOn() ? `<button class="primary" data-act="titlego">${$t('main.okBtn.continue')}</button>` : `<span class="dim">${$t('main.savesModal.it_saves_itself_after_everything')}</span>`) : `<button class="primary" data-act="slotload" data-v="${sel}">${$t('main.savesModal.load')}</button>${fresh ? '' : `<button class="mini ${ui.confirmSlot === 'copy' + sel ? 'danger' : ''}" data-act="slotcopy" data-v="${sel}"${tip($t('main.savesModal.replaces_this_save_with_the_game'))}>${ui.confirmSlot === 'copy' + sel ? $t('main.savesModal.overwrite_it') : $t('main.savesModal.overwrite_with_current')}</button>`}`}
         <span class="sp"></span>
-        ${back ? `<button class="mini" data-act="slotrestore" data-v="${n}"${tip($t('main.savesModal.a_copy_from_the_morning_of_the', { exact: exact(bak.savedAt) }))}>${ui.confirmSlot === 'restore' + n ? $t('main.savesModal.go_back_to_week_day', { day: bak.day }) : $t('main.savesModal.back_to_week_day', { day: bak.day })}</button>` : ''}
-        <button class="mini" data-act="slotexport" data-v="${n}"${tip($t('main.savesModal.writes_this_save_to_a_file_you'))}>${$t('main.savesModal.export')}</button>
-        <button class="mini ${ui.confirmSlot === 'del' + n ? 'danger' : ''}" data-act="slotdel" data-v="${n}">${ui.confirmSlot === 'del' + n ? $t('main.savesModal.really_delete') : 'Delete'}</button>
-      </div></div>`);
+        <button class="mini" data-act="slotexport" data-v="${sel}"${tip($t('main.savesModal.writes_this_save_to_a_file_you'))}>${$t('main.savesModal.export')}</button>
+        <button class="mini ${ui.confirmSlot === 'del' + sel ? 'danger' : ''}" data-act="slotdel" data-v="${sel}">${ui.confirmSlot === 'del' + sel ? $t('main.savesModal.really_delete') : $t('main.savesModal.delete')}</button>
+      </div></div>`;
+  } else {
+    const way = (act, title, what) => `<button class="saveway2" data-act="${act}" data-v="${sel}"><b>${title}</b><small>${what}</small></button>`;
+    detail = `<div class="savedetail empty"><h3>${$t('main.savesModal.slot_sel_is_empty', { sel })}</h3>
+      <div class="saveways">${way('slotnew', $t('main.savesModal.free.new_game'), $t('main.savesModal.free.begin_a_new_ludus_here_the_game'))}
+        ${fresh ? '' : way('slotcopy', $t('main.savesModal.free.copy_current'), $t('main.savesModal.free.puts_a_copy_of_the_game_you_are'))}
+        ${way('slotimport', $t('main.savesModal.free.import'), $t('main.savesModal.free.reads_a_file_written_by_export'))}</div></div>`;
   }
-  const free = empty.length ? `<div class="slotfree"><div class="lbl">${$t('main.savesModal.free.empty_slots')}</div>${empty.map(n => `<div class="slot empty"><span class="sn">${n}</span>
-      <button class="mini" data-act="slotnew" data-v="${n}"${tip($t('main.savesModal.free.begin_a_new_ludus_here_the_game'))}>${$t('main.savesModal.free.new_game')}</button>
-      ${fresh ? '' : `<button class="mini" data-act="slotcopy" data-v="${n}"${tip($t('main.savesModal.free.puts_a_copy_of_the_game_you_are'))}>${$t('main.savesModal.free.copy_current')}</button>`}
-      <button class="mini" data-act="slotimport" data-v="${n}"${tip($t('main.savesModal.free.reads_a_file_written_by_export'))}>${$t('main.savesModal.free.import')}</button></div>`).join('')}</div>` : '';
-  const now = fresh ? null : slotInfo(slot);
+  const where = typeof steamStore !== 'undefined' && steamStore ? $t('main.savesModal.where.kept_by_steam_cloud_a_file_to_a')
+    : typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? $t('main.savesModal.where.kept_in_this_browser_on_this')
+    : $t('main.savesModal.where.kept_in_the_programs_own_folder');
+  const now = fresh ? null : infos[slot];
   return `<div class="saves"><h2>${$t('main.renderTop.saves')}</h2>
     <p class="savenow">${now ? `${$t('main.savesModal.you_are_playing_v_week_day_tier', { v: esc(now.label) || $t('main.savesModal.slot_slot', { slot }), day: now.day, tier: now.tier, ago: ago(now.savedAt) })}` : $t('main.savesModal.the_game_saves_itself_after')}</p>
-    ${ui.saveMsg ? `<p class="${ui.saveErr ? 'bad' : 'good'}" style="margin:0 0 6px">${ui.saveMsg}</p>` : ''}
-    ${rows.join('')}${free}
-    <p class="dim" style="font-size:11px;margin:6px 0 0">${$t('main.savesModal.length_of_slot_count_slots_used', { length: rows.length, SLOT_COUNT, v: used ? $t('main.savesModal.about_max_kb', { max: Math.max(1, Math.round(used / 1024)) }) : '', v2: typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? $t('main.savesModal.browser_on_this_computer') : $t('main.savesModal.programs_own_folder_on_this') })}</p>
+    ${ui.saveMsg ? `<p class="savemsg ${ui.saveErr ? 'bad' : 'good'}">${ui.saveMsg}</p>` : ''}
+    <div class="savegrid"><div class="savelist">${tiles.join('')}</div>${detail}</div>
+    <p class="savewhere"><span class="${typeof steamStore !== 'undefined' && steamStore ? 'cloud' : ''}">${where}</span> <small>${$t('main.savesModal.count_of_slot_count_slots_in_use', { count, SLOT_COUNT, v: used ? $t('main.savesModal.about_max_kb', { max: Math.max(1, Math.round(used / 1024)) }) : '' })}</small></p>
     <div class="row"><button class="primary" data-act="close">${$t('main.visitModal.done')}</button></div></div>`;
+}
+// The faces of a saves window, each of the man of its save that it asks for ("slot:place", the best first): painted
+// once the window is shown, from the save as it is kept. A save the portrait painter cannot read is left without them.
+function paintSaveFaces() {
+  const kept = {};
+  document.querySelectorAll('#modalBox [data-sface]').forEach(cv => {
+    const [n, k] = cv.dataset.sface.split(':').map(Number);
+    if (!(n in kept)) kept[n] = slotInfo(n);
+    const g = kept[n] && kept[n].men[k];
+    if (g) try { drawPortrait(cv, g, 0); } catch (e) { /* a save from a game older than its portraits */ }
+  });
 }
 function refreshSaves(msg, err) {
   ui.saveMsg = msg || ''; ui.saveErr = !!err;
@@ -3749,7 +3778,8 @@ const ACTIONS = {
   ttend(v) { if (tendChampion(v)) { SFX.ui('gear'); save(); } render(); },
   twatch() { if (!ui.watchArm) { ui.watchArm = true; render(); return; } ui.watchArm = false; if (watchTourney()) { SFX.ui('gate'); save(); } render(); },
   tfight() { if (G.tourney && G.tourney.bout) startFight(null, G.tourney.bout); },
-  saves() { ui.confirmSlot = null; ui.saveMsg = ''; showModal(savesModal()); },
+  saves() { ui.confirmSlot = null; ui.saveMsg = ''; ui.saveSel = 0; showModal(savesModal()); },
+  slotpick(v) { ui.saveSel = +v; ui.confirmSlot = null; refreshSaves(); },
   help(v) {                                  // opened at the page for where you are, unless one is asked for
     if (modalQueue.length) return;
     ui.helpTab = v && HELP_TABS.some(t => t[0] === v) ? v : fight && !fight.finished ? 'fights' : G.field ? 'province' : ['market', 'smith', 'facilities', 'patrons', 'rivals', 'contracts'].includes(ui.tab) ? 'town' : ui.tab === 'arena' ? 'fights' : ui.helpTab || 'basics';
