@@ -7101,7 +7101,7 @@ test('quests: people at the fountain, landmarks, unique pieces, deadlines, and n
   newGame(); G.tally.wins = 1; G.denarii = 500;
   // every landmark has a place the school can reach, and each a place of its own
   const spots = landmarkSpots(), L = wildLand();
-  assert(LANDMARKS.length === 40 && LANDMARKS.every(n => spots[n] && L.reach[Math.floor(spots[n].y / 10) * WILD.TW + Math.floor(spots[n].x / 10)]), 'every landmark can be walked to');
+  assert(LANDMARKS.length === 43 && LANDMARKS.every(n => spots[n] && L.reach[Math.floor(spots[n].y / 10) * WILD.TW + Math.floor(spots[n].x / 10)]), 'every landmark can be walked to');
   // every kind of quest can be offered, names a landmark, has a giver who would give it, pays, and puts a place on the map
   let n = 0;
   for (const k in ERRANDS) {

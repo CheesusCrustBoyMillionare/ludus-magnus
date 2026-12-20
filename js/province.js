@@ -342,6 +342,36 @@ function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, b
     R(x + 18, y - 8, 1, 18, '#5a4326'); R(x + 18, y - 8, 5, 1, '#5a4326'); R(x + 21, y - 7, 2, 3, '#c9a21e'); R(x + 21, y - 4, 2, 1, '#8a6a1e');
     for (let q = 0; q < 9; q++) { R(x + 22 + q * 2, y + 6, 2, 4, q % 2 ? '#7a5a34' : '#8a6a3a'); if (q % 3 === 0) R(x + 22 + q * 2, y + 10, 1, 3, '#3a2a1c'); } R(x + 22, y + 6, 18, 1, '#a8834a');
   });
+  // -- the three added last: each takes its ground after all the rest, so that none of the others moves for it --
+  // the silver mine: the hillside opened, a mouth propped with timber, the spoil heap grey below it, and the windlass over the shaft
+  setDown(49, on(HL, $t('province.provMarks.the_high_fells')), 20, $t('province.provMarks.the_silver_mine'), (x, y) => {
+    sh2(x - 2, y + 10, 44);
+    for (let q = 0; q < 22; q++) { const w = Math.round(6 + q * 1.1); R(x + 14 - w, y - 12 + q, w * 2, 1, q < 2 ? '#a9a070' : q % 4 === 3 ? '#8a8258' : '#9c9466'); R(x + 14 + w - Math.round(w * 0.35), y - 12 + q, Math.round(w * 0.35), 1, '#7c7550'); }      // the hill it is cut into
+    R(x + 8, y - 2, 12, 12, '#1c1612'); R(x + 9, y - 1, 10, 11, '#2a201a'); R(x + 7, y - 4, 14, 2, '#6b4f2c'); R(x + 7, y - 4, 14, 1, '#8a6a3a'); R(x + 7, y - 2, 2, 12, '#6b4f2c'); R(x + 19, y - 2, 2, 12, '#5a4326');      // the mouth, and its timbers
+    R(x + 13, y + 3, 2, 2, '#f5c04a');                                                                                                                   // a lamp inside
+    for (let q = 0; q < 7; q++) R(x + 24 + q, y + 4 - Math.round(q * 0.6), 14 - q, 1, q % 2 ? '#8f8a84' : '#a39e96'); R(x + 24, y + 9, 16, 1, '#6d6858');           // the spoil heap
+    R(x + 34, y - 12, 1, 14, '#5a4326'); R(x + 41, y - 12, 1, 14, '#5a4326'); R(x + 33, y - 13, 10, 2, '#6b4f2c'); R(x + 36, y - 11, 4, 3, '#7a5a34'); R(x + 38, y - 8, 1, 8, '#c9b890');      // the windlass over the shaft
+    R(x - 2, y + 6, 8, 3, '#5e4426'); R(x - 1, y + 4, 6, 2, '#8f8a84'); R(x - 1, y + 9, 2, 1, '#2a1c14'); R(x + 4, y + 9, 2, 1, '#2a1c14');                            // a cart of ore
+  });
+  // the posting station: the inn by the road under its red roof, its yard wall, the stable, and the milestone at the gate
+  setDown(50, (tx, ty) => on(GR, $t('province.provMarks.the_long_meadows'))(tx, ty) && byRoad(tx, ty), 22, $t('province.provMarks.the_posting_station'), (x, y) => {
+    sh2(x - 2, y + 10, 48);
+    R(x, y - 8, 26, 18, '#e2d4b4'); R(x, y - 8, 26, 1, '#f4ead0'); R(x - 2, y - 15, 30, 7, '#b5522e'); R(x - 2, y - 15, 30, 1, '#d06a3e'); for (let q = 0; q < 30; q += 4) R(x - 2 + q, y - 15, 1, 7, '#963f22');      // the inn
+    R(x + 3, y - 5, 4, 3, '#3a2a1c'); R(x + 11, y - 5, 4, 3, '#3a2a1c'); R(x + 19, y - 5, 4, 3, '#3a2a1c'); R(x + 10, y + 2, 6, 8, '#3a2416'); R(x + 9, y + 1, 8, 1, '#c9b890');
+    R(x + 28, y - 1, 16, 11, '#8a6a3a'); R(x + 28, y - 1, 16, 1, '#a8834a'); R(x + 27, y - 5, 18, 4, '#7a6a52'); R(x + 27, y - 5, 18, 1, '#9a8a6a'); R(x + 31, y + 2, 10, 8, '#2a1c14'); R(x + 33, y + 4, 6, 3, '#6b4a2e');      // the stable, a horse in it
+    R(x + 44, y + 7, 6, 1, '#b5aa94'); R(x - 6, y + 7, 6, 1, '#b5aa94');                                                                                  // the yard wall either side
+    R(x + 48, y + 1, 3, 9, '#d8d2c0'); R(x + 48, y + 1, 3, 1, '#f0e8d6'); R(x + 50, y + 2, 1, 8, '#b5aa94');                                                // the milestone
+    R(x + 22, y - 19, 2, 4, '#8f8a84');                                                                                                                  // the chimney of the bath house
+  });
+  // the smugglers' cove: a shoulder of cliff come down to the beach, the cave in the foot of it, a boat drawn up and the casks
+  setDown(51, (tx, ty) => on(SD)(tx, ty) && byWater(tx, ty) && wildRegion(tx * 10, ty * 10) !== $t('province.provMarks.blackmere'), 18, $t('province.provMarks.the_smugglers_cove'), (x, y) => {
+    sh2(x, y + 10, 38);
+    for (let q = 0; q < 26; q++) { const w = Math.round(4 + q * 0.75 + (wildHash(q, 3, 1951) - 0.5) * 2); R(x + 12 - w, y - 16 + q, w * 2, 1, q < 2 ? '#7a8a5a' : '#a89a80'); R(x + 12 + w - Math.round(w * 0.4), y - 16 + q, Math.round(w * 0.4), 1, '#857864'); if (q % 5 === 4) R(x + 12 - w, y - 16 + q, w * 2, 1, '#968a72'); }      // the cliff
+    R(x + 6, y + 1, 11, 9, '#1c1612'); R(x + 7, y, 9, 1, '#1c1612'); R(x + 8, y - 1, 7, 1, '#2a201a');                                                         // the cave in its foot
+    R(x + 24, y + 6, 14, 3, '#6b4f2c'); R(x + 24, y + 6, 14, 1, '#8a6a3a'); R(x + 23, y + 5, 2, 2, '#6b4f2c'); R(x + 37, y + 5, 2, 2, '#6b4f2c'); R(x + 30, y - 3, 1, 9, '#5a4326');      // a boat drawn up, her mast
+    for (const [bx, by] of [[18, 6], [20, 3]]) { R(x + bx, y + by, 4, 4, '#7a5a34'); R(x + bx, y + by + 1, 4, 1, '#3a2a1c'); }                                // casks at the mouth
+    R(x + 2, y + 7, 2, 3, '#b8703c'); R(x + 2, y + 6, 2, 1, '#d08a54');                                                                                  // an amphora
+  });
 }
 // The way up to the great ones: trees, stones or figures set in pairs along the path to the door.
 function provAvenue({ R, tree, house }) {
