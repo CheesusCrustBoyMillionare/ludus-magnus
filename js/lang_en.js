@@ -6764,7 +6764,6 @@ langAdd('en', {
 'main.helpModal.restart_the_tutorial': 'Restart the tutorial',
 'main.helpModal.left_and_right_turn_the_pages': 'Left and Right turn the pages',
 'main.okBtn.continue': 'Continue',
-'main.sidePaint.prefers_reduced_motion_reduce': '(prefers-reduced-motion: reduce)',
 'main.renderTop.ludus_magnus_v': 'LUDUS MAGNUS{v}',
 'main.renderTop.ordinal_generation': '{ordinal} generation',
 'main.renderTop.end_week_e': 'End week<span class="key">E</span>',

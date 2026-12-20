@@ -61,6 +61,7 @@ const KEY_NAMES = new Set(['Enter', 'Escape', 'Tab', 'Space', 'Shift', 'Control'
 // Strings that look like words to the rules below and are names in the code: each with where and why.
 const KEPT = new Set([
   'twoup dense',      // province.js, renderWilds: the classes of the list of the men in the camp
+  '(prefers-reduced-motion: reduce)', // main.js, the sword's jab: a media query
 ]);
 
 // ---- reading the scripts ----

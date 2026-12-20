@@ -907,7 +907,7 @@ function sideState(T) {
 // hour, once a second.
 const SIDE = { raf: 0, last: 0, still: null };
 function sidePaint() {
-  if (SIDE.still === null) SIDE.still = typeof matchMedia === 'function' && !!matchMedia($t('main.sidePaint.prefers_reduced_motion_reduce')).matches;
+  if (SIDE.still === null) SIDE.still = typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const T = sceneClock(); let s = null;
   for (const cv of document.querySelectorAll('#topbar canvas[data-side]')) {
     const w = cv.parentNode.clientWidth, h = cv.parentNode.clientHeight; if (w < 40 || h < 40) continue;      // (put away, or no room for it)
@@ -3191,7 +3191,7 @@ function upgradeShow(find, change) {
   const done = change();
   if (!done || !was) return done;
   upgradeEnd();
-  ui.upshow = { find, was, asked: performance.now(), t0: 0, el: null, old: null, still: typeof matchMedia === 'function' && !!matchMedia($t('main.sidePaint.prefers_reduced_motion_reduce')).matches };
+  ui.upshow = { find, was, asked: performance.now(), t0: 0, el: null, old: null, still: typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches };
   requestAnimationFrame(upgradeStep);
   return done;
 }
@@ -4407,6 +4407,17 @@ document.addEventListener('click', e => {
 // pressed on one of theirs, sets his man to face that one); the right button, held and the mouse flicked, is his
 // answer to a blow that is held over him (wardAim). While an ability is coming at him the same two are his answer to
 // that (handDown, in combat.js).
+// The sword that is the pointer is thrust forward on a click, and strikes sparks off its tip.
+let swordJab = 0;
+document.addEventListener('mousedown', e => {
+  if (e.button !== 0 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const root = document.documentElement, at = ++swordJab;
+  [['jab1', 0], ['jab2', 60], ['jab3', 120]].forEach(([c, t]) => setTimeout(() => { if (at === swordJab) { root.classList.remove('jab1', 'jab2', 'jab3'); root.classList.add(c); } }, t));
+  setTimeout(() => { if (at === swordJab) root.classList.remove('jab1', 'jab2', 'jab3'); }, 200);
+  const sp = document.createElement('div'); sp.className = 'tipspark'; sp.style.left = e.clientX + 'px'; sp.style.top = e.clientY + 'px';
+  for (let k = 0; k < 7; k++) { const a = -Math.PI * 0.75 + (k - 3) * 0.55, r = 10 + (k % 3) * 5, d = document.createElement('i'); d.style.setProperty('--dx', Math.round(Math.cos(a) * r) + 'px'); d.style.setProperty('--dy', Math.round(Math.sin(a) * r) + 'px'); sp.appendChild(d); }
+  document.body.appendChild(sp); setTimeout(() => sp.remove(), 400);
+});
 document.addEventListener('mousedown', e => {
   if (!fight || fight.finished || e.target.id !== 'arenaCanvas' || (e.button !== 0 && e.button !== 2) || !handsLive()) return;
   e.preventDefault();
