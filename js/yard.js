@@ -69,18 +69,24 @@ function yardWeather(T) {
 // drawn in the picture is cut out of that sheet (sceneBodies: each of them, as yardPerson was asked for him), and the
 // sheet is laid on the picture (signsEnd). (The flame of a lamp is set down the same way, when somebody stands in front
 // of the lamp: drawPlace, in places.js.)
-let sceneBodies = null, signSheet = null;
+let sceneBodies = null, signSheet = null, signRects = [];      // (signRects: where each plaque lies and the line it stands on, for whoever stands behind it)
 function signsBegin(main) {
   if (typeof main.getTransform !== 'function' || typeof document === 'undefined') return main;
   const cv = main.canvas; if (!signSheet || signSheet.width !== cv.width || signSheet.height !== cv.height) { signSheet = document.createElement('canvas'); signSheet.width = cv.width; signSheet.height = cv.height; }
   const c = signSheet.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, cv.width, cv.height);
-  c.setTransform(main.getTransform()); c.imageSmoothingEnabled = false;
+  c.setTransform(main.getTransform()); c.imageSmoothingEnabled = false; signRects = [];
   return c;
 }
 function signsEnd(main, c, bodies) {
   if (c === main) return main;
   c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out';
-  for (const [x, y, d, o, kind] of bodies) { const own = Object.assign({}, o, { light: null, cut: true }); if (kind) yardAnimal(c, kind, x, y, d, own); else yardPerson(c, x, y, d, own); }      // (kind: it is an animal)
+  // (whoever stands further up the picture than a plaque is behind it, and is not cut out of it: a man behind the fence does not show through the sign in front of it)
+  for (const [x, y, d, o, kind] of bodies) {
+    const own = Object.assign({}, o, { light: null, cut: true }), behind = signRects.filter(q => y < q.foot);
+    c.save(); if (behind.length) { c.beginPath(); c.rect(-1e4, -1e4, 2e4, 2e4); for (const q of behind) c.rect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); c.clip('evenodd'); }
+    if (kind) yardAnimal(c, kind, x, y, d, own); else yardPerson(c, x, y, d, own);      // (kind: it is an animal)
+    c.restore();
+  }
   c.globalCompositeOperation = 'source-over';
   const m = main.getTransform(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(signSheet, 0, 0); main.setTransform(m);
   return main;
@@ -1067,6 +1073,7 @@ function sceneSparks(ctx, T, x, y, air, dx) {
 // PASS 12. A plaque for a name: a gold frame with a bevel, a stud at each end, and a shadow under it so it stands off the wall.
 function scenePlaque(ctx, x, y, w, gold) {
   const R = (px, py, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px), Math.round(py), ww, hh); }, l = x - w / 2;
+  signRects.push({ x0: Math.round(l) - 1, y0: y - 8, x1: Math.round(l) + w + 4, y1: y + 3, foot: y });
   R(l, y - 6, w + 3, 11, 'rgba(0,0,0,.28)'); R(l - 1, y - 8, w + 2, 11, '#e0aa3e'); R(l - 1, y - 8, w + 2, 1, '#f6d27a'); R(l - 1, y + 2, w + 2, 1, '#a8782a'); R(l, y - 7, w, 9, gold ? '#5a3d1c' : '#241812'); R(l, y - 7, w, 1, gold ? '#6e4c26' : '#33241a');
   R(l + 1, y - 3, 1, 1, '#e0aa3e'); R(l + w - 2, y - 3, 1, 1, '#e0aa3e');
 }
