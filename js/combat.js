@@ -293,10 +293,11 @@ function fatalKind(by) {
   if (by.g.beast) return by.g.cls === 'wolf' ? 'wolf' : by.g.cls === 'boar' ? 'boar' : 'claw';
   return FATALS[by.g.cls] ? by.g.cls : 'murmillo';
 }
-// A man has been killed: everything stops, and the death is shown on its own (drawFatal). Only where the fight is being
-// watched and such things are wanted (B.cutins), only for men, and in a crowd only for your own and for the first.
+// Unattended fights have neither close-ups nor ability banners. The page sets the two independently.
+const showFatalities = B => B.fatalities ?? B.cutins;
+// In a crowd, show only the first death and those of your own men.
 function fatal(B, d, by) {
-  if (!B.cutins || B.fatal || d.g.beast) return;
+  if (!showFatalities(B) || B.fatal || d.g.beast) return;
   if (B.fighters.length > 6 && d.team !== 0 && B.fatalSeen) return;
   B.fatalSeen = true;
   B.fatal = { f: d, by: by && by !== d ? by : null, t: 0, dur: 3.1 };
@@ -334,7 +335,7 @@ function slay(B, f) {
 // on him and on whoever stands over him (B.kill, see the camera in drawBattle), and then it is done and shown.
 const KILL_ZOOM = 0.75;
 function kill(B, f, done) {
-  if (!B.cutins || f.g.beast || B.kill) { if (!done) slay(B, f); else fatal(B, f, f.downedBy); return; }
+  if (!showFatalities(B) || f.g.beast || B.kill) { if (!done) slay(B, f); else fatal(B, f, f.downedBy); return; }
   f.killing = true;
   B.kill = { f, by: f.downedBy && f.downedBy !== f ? f.downedBy : null, t: 0, done: !!done };
 }
@@ -1296,7 +1297,7 @@ function stepBattle(B, dt) {
   if (B.momentWas && (B.momentWas.gone = (B.momentWas.gone || 0) + dt) >= MOMENT_FADE) B.momentWas = null;      // (the moment that is over is seen a little longer, and then is gone)
   if (B.kill) {                               // the picture is closing on a man about to die: nothing moves until it has
     B.kill.t += dt;
-    if (B.kill.t < KILL_ZOOM && B.cutins) { B.clock += dt; return; }
+    if (B.kill.t < KILL_ZOOM && showFatalities(B)) { B.clock += dt; return; }
     const k = B.kill; B.kill = null;
     if (k.done) { k.f.killing = false; fatal(B, k.f, k.by); } else slay(B, k.f);
   }
@@ -1305,7 +1306,7 @@ function stepBattle(B, dt) {
     if (was < 0.55 && B.fatal.t >= 0.55) snd(B, 'fatal', 1, B.fatal.f, B.fatal.kind);
     const beat2 = B.fatal.kind === 'murmillo' ? 0.89 : B.fatal.kind === 'dimachaerus' ? 0.69 : 0;      // the second blow of it, where there is one
     if (beat2 && was < beat2 && B.fatal.t >= beat2) snd(B, 'strike', 0.9, B.fatal.f);
-    if (B.fatal.t < B.fatal.dur && B.cutins) { B.clock += dt; return; }
+    if (B.fatal.t < B.fatal.dur && showFatalities(B)) { B.clock += dt; return; }
     B.fatal = null;
   }
   const dt0 = dt;
