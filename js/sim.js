@@ -2565,8 +2565,10 @@ function nameHouse(s) { G.dynasty.house = cleanName(s, VISIT.NAME); save(); }
 const codeMen = () => G.roster.slice().sort((a, b) => statSum(b) - statSum(a) || a.id - b.id).slice(0, VISIT.MEN);
 // Your house as a code, or nothing if there is nobody to send. What is written, and in how many bits, is the format:
 // unpackHouse reads it back in the same order, and neither may change without the other and a new number after 'LM'.
-function houseCode() {
-  const D = G.dynasty, men = codeMen();
+// (men: the men it carries, where they are not the best of the house: the one a player brings to a match, net.js.)
+function houseCode(men) {
+  const D = G.dynasty;
+  men = men || codeMen();
   if (!men.length) return '';
   if (!D.uid) { D.uid = ''; while (D.uid.length < 8) D.uid += pick(CODE_UID.split('')); save(); }
   const L = CODE_LISTS, W = bitWriter(), at = (list, k) => Math.max(0, list.indexOf(k)), hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);

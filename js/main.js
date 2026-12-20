@@ -2174,6 +2174,83 @@ function refreshVisit(keep) {
   if (keep !== false && el) ui.visitIn = el.value;
   modalQueue[0] = visitModal(); paintModal();
 }
+// A match with a friend (net.js): the window it is set up in. Until the two games are joined it is the codes (ui.net.step:
+// 'start', then 'invite' for the one who invites and 'answer' for the one who answers); after that it is what the
+// session has come to (its stage): the lobby, where each chooses his man and says he is ready, the word after a fight,
+// and the end of it. ui.net.S is the session, kept while the window is shut and the fight is on.
+function netModal() {
+  const N = ui.net || { step: 'start' }, S = N.S, stage = S && (S.open || S.stage === 'gone') ? S.stage : N.step;      // (until the line is open, the codes that open it)
+  const head = `<h2>${$t('main.netModal.head.a_match_with_a_friend')}</h2>`, msg = N.msg ? `<p class="${N.err ? 'bad' : 'good'}" style="margin:4px 0">${N.msg}</p>` : '';
+  const leave = `<div class="row"><button data-act="netleave">${S && S.stage !== 'gone' ? $t('main.netModal.leave.leave_the_match') : $t('main.helpModal.close')}</button></div>`;
+  const codeBox = (code, label) => `<textarea class="code" readonly rows="4" aria-label="${label}">${code}</textarea>`;
+  if (stage === 'start') return `<div class="visits netm">${head}
+    <p class="savenow">${$t('main.netModal.two_lanistas_a_man_each_each')}</p>
+    <p class="dim">${$t('main.netModal.your_game_joins_straight_to_your')}</p>
+    <div class="row"><button class="primary" data-act="netinvite">${$t('main.netModal.invite_a_friend')}</button><button data-act="netanswer">${$t('main.netModal.answer_an_invitation')}</button><button data-act="netleave">${$t('main.helpModal.close')}</button></div></div>`;
+  if (stage === 'invite') return `<div class="visits netm">${head}
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.1_your_invitation')}</span></div>
+      ${N.code ? `${codeBox(N.code, $t('main.netModal.your_invitation'))}<div class="slotacts"><button class="primary" data-act="netcopy">${N.copied ? $t('main.visitModal.copied') : $t('main.netModal.copy_the_invitation')}</button><span class="dim">${$t('main.netModal.send_it_to_your_friend')}</span></div>` : `<p class="dim">${$t('main.netModal.making_the_invitation')}</p>`}</div>
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.2_their_answer')}</span></div>
+      <textarea class="code" id="netIn" rows="4" placeholder="${$t('main.netModal.paste_their_answer_here')}" aria-label="${$t('main.netModal.their_answer')}" spellcheck="false">${esc(N.paste || '')}</textarea>
+      <div class="slotacts"><button class="primary" data-act="netconnect"${N.code ? '' : ' disabled'}>${$t('main.netModal.connect')}</button>${N.waiting ? `<span class="dim">${$t('main.netModal.connecting')}</span>` : ''}</div></div>
+    ${msg}${leave}</div>`;
+  if (stage === 'answer') return `<div class="visits netm">${head}
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.1_their_invitation')}</span></div>
+      <textarea class="code" id="netIn" rows="4" placeholder="${$t('main.netModal.paste_their_invitation_here')}" aria-label="${$t('main.netModal.their_invitation')}" spellcheck="false"${N.code ? ' readonly' : ''}>${esc(N.paste || '')}</textarea>
+      ${N.code ? '' : `<div class="slotacts"><button class="primary" data-act="netmake">${$t('main.netModal.make_my_answer')}</button></div>`}</div>
+    ${N.code ? `<div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.2_your_answer')}</span></div>${codeBox(N.code, $t('main.netModal.your_answer'))}
+      <div class="slotacts"><button class="primary" data-act="netcopy">${N.copied ? $t('main.visitModal.copied') : $t('main.netModal.copy_the_answer')}</button><span class="dim">${$t('main.netModal.send_it_back_the_match_opens')}</span></div></div>` : ''}
+    ${msg}${leave}</div>`;
+  if (stage === 'hello') return `<div class="visits netm">${head}<p class="dim">${$t('main.netModal.joined_waiting_for_their_game_to')}</p>${leave}</div>`;
+  if (stage === 'gone') {
+    const why = { version: $t('main.netModal.why.their_game_is_not_the_same'), left: $t('main.netModal.why.they_have_left_the_match'), closed: $t('main.netModal.why.the_line_to_their_game_has_gone'), step: $t('main.netModal.why.the_two_games_stopped_showing') }[S ? S.why : ''] || $t('main.netModal.why.the_match_is_over');
+    return `<div class="visits netm">${head}<p>${why}</p>${netScore(S)}<div class="row"><button class="primary" data-act="netopen" data-v="new">${$t('main.netModal.start_again')}</button><button data-act="netleave">${$t('main.helpModal.close')}</button></div></div>`;
+  }
+  // the lobby, and the word after a fight
+  const T = S.them, man = g => g ? `${$t('main.netModal.man.name_name2_strength_str_agility', { name: esc(g.name), name2: CLASSES[g.cls].name, str: g.stats.str, agi: g.stats.agi, skl: g.stats.skl })}` : '';
+  const mine = G.roster.filter(g => !g.away && !g.beast);
+  const after = stage === 'after' && S.match ? (() => { const won = !S.match.off && S.match.B.winner === S.side; return `<div class="reshead ${won ? 'won' : 'lost'}"><h2 class="${won ? '' : 'bad'}">${won ? $t('main.netModal.after.you_have_the_better_of_it') : $t('main.netModal.after.you_are_put_down')}</h2></div>`; })() : '';
+  return `<div class="visits netm">${head}${after}
+    <p class="savenow">${$t('main.netModal.housename_against_house', { houseName: esc(houseName()), house: esc(T.house) })}</p>${netScore(S)}
+    ${stage === 'lobby' ? `<div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.your_man')}</span></div>
+      <div class="netmen">${mine.map(g => `<button data-act="netman" data-v="${g.id}" class="${S.me.g === g ? 'primary' : ''}">${esc(g.name)} <small>${CLASSES[g.cls].name}</small></button>`).join('') || `<p class="dim">${$t('main.netModal.nobody_of_yours_is_home_to_go')}</p>`}</div></div>
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.theirs')}</span></div><p style="margin:4px 0">${T.g ? man(T.g) : `<span class="dim">${$t('main.netModal.choosing')}</span>`}${T.ready ? ` <span class="chip gold">${$t('main.netModal.ready')}</span>` : ''}</p></div>
+    <div class="row"><button class="primary" data-act="netready"${S.me.g ? '' : ' disabled'}>${S.me.ready ? $t('main.netModal.not_ready_after_all') : $t('main.netModal.ready_2')}</button><button data-act="netleave">${$t('main.netModal.leave.leave_the_match')}</button></div>
+    <p class="dim">${$t('main.netModal.when_both_of_you_are_ready_the')}</p></div>`
+    : `<div class="row"><button class="primary" data-act="netagain">${$t('main.netModal.another_bout')}</button><button data-act="netleave">${$t('main.netModal.leave.leave_the_match')}</button></div></div>`}`;
+}
+// The bouts each has won since the two games were joined.
+const netScore = S => S && S.won[0] + S.won[1] ? `<p class="dim" style="margin:2px 0">${$t('main.netScore.bouts_won_you_won_they_won2', { won: S.won[0], won2: S.won[1] })}</p>` : '';
+// Draws the window again, where it is showing, keeping whatever has been pasted into it.
+function refreshNet() {
+  if (!modalQueue.length || !modalQueue[0].startsWith('<div class="visits netm">')) return;
+  const el = $('#netIn');
+  if (el && ui.net && !el.readOnly) ui.net.paste = el.value;
+  modalQueue[0] = netModal(); paintModal();
+}
+// The line to the other game is open: the session begins, and whatever it says is shown.
+function netJoin(link, host) {
+  const S = netSession(link, host);
+  ui.net.S = S;
+  S.told = () => {
+    if (S.stage === 'fight' && !(fight && fight.net === S)) { netArenaShut(); while (modalQueue.length) closeModal(); netFight(S); return; }
+    if (S.stage === 'lobby' && fight && fight.net === S && fight.finished) { netArenaShut(); showModal(netModal()); return; }
+    refreshNet();
+  };
+}
+// Out onto the sand, both games at once.
+function netFight(S) {
+  const B = S.match.B, H = B.names;
+  $('#arena').classList.add('net');
+  openArena(B, { net: S }, `<span style="color:${B.col[0]}">${esc(H[0])}</span> <span class="dim">${$t('main.startPractice.against')}</span> <span style="color:${B.col[1]}">${esc(H[1])}</span> <span class="dim">${$t('main.netFight.a_match_with_blunted_swords')}</span>`);
+}
+// The arena of a match that is done with is shut.
+function netArenaShut() {
+  if (!fight || !fight.net || !fight.finished) return;
+  SFX.stop(); SFX.music(G.field ? 'wild' : 'ludus');
+  $('#arena').hidden = true; $('#arena').classList.remove('net'); fight = null;
+  render();
+}
 // A bout that has left the card takes with it the men who were entered for it.
 function prunePicks() { Object.keys(ui.picks).forEach(k => { if (!(G.bouts || []).some(b => b.id === +k)) delete ui.picks[k]; }); }
 // Puts text on the clipboard, by the new way or the old, and says when it is there.
@@ -2248,7 +2325,7 @@ function viewRivals() {
         ${above ? `<span${tip($t('main.viewRivals.renown_comes_from_fame_win_bouts'))}>${$t('main.viewRivals.v_fame_to_pass_name', { v: above.p - G.fame + 1, name: above.name })}</span>` : `<span class="gold">${$t('main.viewRivals.no_one_stands_above_you')}</span>`}
         ${call ? `<span class="bad"${tip($t('main.viewRivals.leave_it_unanswered_and_it_costs'))}><b>${$t('main.viewRivals.house_calls_you_out_this_week', { house: call.house })}</b></span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${$t('main.viewRivals.feudword_with_name', { feudWord: feudWord(hot.grudge).toLowerCase(), name: houseDef(hot.id).name })}</span>` : `<span>${$t('main.viewRivals.no_feud_worth_the_name')}</span>`}</div></div>
       <div class="pane" data-pane="houses">${tavernHtml()}<div class="panel list standing oneline">${table}</div>
-      <div class="subhead">${$t('main.viewRivals.visiting_houses_other_players')}<button class="mini" data-act="visitopen"${tip($t('main.viewRivals.a_friend_who_plays_can_send_you'))}>${$t('main.viewRivals.exchange_codes')}</button></div>
+      <div class="subhead">${$t('main.viewRivals.visiting_houses_other_players')}<button class="mini" data-act="visitopen"${tip($t('main.viewRivals.a_friend_who_plays_can_send_you'))}>${$t('main.viewRivals.exchange_codes')}</button><button class="mini" data-act="netopen"${tip($t('main.viewRivals.fight_a_friend_now_their_game'))}>${$t('main.viewRivals.fight_a_friend_now')}</button></div>
       ${vis ? `<div class="readymen">${visitorRows()}</div>` : ''}
       ${news.length ? `<div class="subhead"><span>${$t('main.viewRivals.word_from_the_other_schools')}</span></div><div class="rnews">${news.map(({ x }) => x.text ? `<div><span class="d">Week ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div>${$t('main.viewRivals.week_d_swatch_name_beat_swatch2', { d: x.d, swatch: swatch(x.w), name: houseDef(x.w).name, swatch2: swatch(x.l), name2: houseDef(x.l).name, by: x.by })}</div>`).join('')}</div>` : ''}</div></div>
     <div><h2>${d ? d.name : X ? X.name : $t('main.helpModal.pages.rival_houses')} <small${d ? tip(d.blurb) : ''}>${H ? $t('main.viewRivals.lanista_length_fighters', { lanista: d.lanista, length: H.roster.length }) : X ? $t('main.viewRivals.length_fighters_from_another', { length: X.men.length }) : ''}</small></h2><div class="pane" data-pane="house-${S ? S.id : ''}">${detail}</div></div>
@@ -3177,9 +3254,9 @@ function villageLeft() {
 // own hands, the man he fights as. That is the man he fought as last, if he is one of these (ui.meId), and otherwise
 // the first of them. Nothing is asked before the first blow.
 function fightBegin(B) {
-  B.cutins = !ui.noCut;                       // abilities are announced with a band across the screen
-  B.askAb = true;                             // (and when his own man's charge is full the fight stops and asks him which ability: combat.js)
-  if (B.hands) { const last = myMen(B).find(f => f.g.id === ui.meId); if (last) fightAs(B, last); }
+  B.cutins = B.duo ? true : !ui.noCut;        // abilities are announced with a band across the screen (in a match, in both games alike: net.js)
+  B.askAb = !B.duo;                           // (and when his own man's charge is full the fight stops and asks him which ability: combat.js. Not in a match, where both games would wait)
+  if (B.hands && !B.duo) { const last = myMen(B).find(f => f.g.id === ui.meId); if (last) fightAs(B, last); }
   SFX.init(); SFX.play('horn'); SFX.music('arena');
 }
 // A fight the player has his hands in is not run faster than it is fought: the speeds above 1 are for watching.
@@ -3286,7 +3363,8 @@ function paintHand() {
     fight.handSig = sig;
     el.querySelector('.hme').innerHTML = !f ? `<span class="gl">${B.over ? $t('main.paintHand.it_is_over') : B.take ? $t('main.paintHand.choose_your_man') : $t('main.paintHand.no_man_of_yours_to_fight_as')}</span>`
       : '';
-    el.querySelector('.hkeys').innerHTML = `${$t('main.paintHand.w_a_s_d_move_click_strike_drag')}`;
+    el.querySelector('.hkeys').innerHTML = B.duo ? `${$t('main.paintHand.w_a_s_d_move_click_strike_drag_2')}`      // (a match: there is no dome, and nothing stops for an ability: net.js)
+      : `${$t('main.paintHand.w_a_s_d_move_click_strike_drag')}`;
   }
   const t = f && f.target && !out(f.target) ? f.target : null;
   const swap = maySwap(B) ? myMen(B).filter(m => m !== f) : [];
@@ -3326,7 +3404,11 @@ function fightLoop(ts) {
   dragAim(f); wardAim(f);
   // which way his hands are sending the man he fights as: the keys held down, taken together
   { const K = f.keys; handMove(f.B, handsLive() ? (K.right ? 1 : 0) - (K.left ? 1 : 0) : 0, handsLive() ? (K.down ? 1 : 0) - (K.up ? 1 : 0) : 0); }
-  if (!f.paused && !f.tipHold) for (let i = 0; i < Math.max(1, f.speed); i++) stepBattle(f.B, f.speed < 1 ? dt * f.speed : dt);      // (tipHold: the steward is telling him a thing he must have before it goes on: paintFightTip)
+  if (f.net) {                                // a match: the fight goes at the pace of both games, and waits for nobody's window (net.js)
+    f.paused = f.tipHold = false; f.speed = 1;
+    if (f.net.match) netFrame(f.net.match, dt);
+    if (!f.net.match || f.net.match.off || netDone(f.net.match)) { finishFight(); return; }
+  } else if (!f.paused && !f.tipHold) for (let i = 0; i < Math.max(1, f.speed); i++) stepBattle(f.B, f.speed < 1 ? dt * f.speed : dt);      // (tipHold: the steward is telling him a thing he must have before it goes on: paintFightTip)
   // Whoever the mouse is resting on (f.under). He gets a card saying what he is, except while the player's hands are
   // in the fight and it is running: then the mouse is for striking with, and a card would lie across the sand.
   { const V = f.B.view || { z: 1, ox: 0, oy: 0 }; f.hover = f.mouse ? { x: (f.mouse.u * 1280 - V.ox) / (WORLD * V.z), y: (f.mouse.v * 720 - V.oy) / (WORLD * V.z) } : null; }
@@ -3354,6 +3436,18 @@ function fightLoop(ts) {
   f.raf = requestAnimationFrame(fightLoop);
 }
 // After a fight: what each man gave, took and used.
+// A match is over (net.js): its word is said in its own window, over the arena, and nothing comes of it here but a
+// line in the record. One called off is over at once, wherever it had got to.
+function netFinish(f) {
+  const S = f.net, M = S.match, B = f.B, won = !!M && !M.off && B.winner === S.side;
+  $('#arenaPick').hidden = true; $('#arenaLog').hidden = true; $('#arenaHand').hidden = true;
+  SFX.quiet();
+  if (M && !M.off) { SFX.play(won ? 'victory' : 'defeat'); log($t('main.netFinish.a_match_with_house_v_v2_v3_with', { house: S.them.house, v: S.me.g ? S.me.g.name : '', v2: won ? $t('main.netFinish.has_the_better_of') : $t('main.netFinish.is_put_down_by'), v3: S.them.g ? S.them.g.name : '' })); }
+  SFX.music(null);
+  netOver(S);
+  while (modalQueue.length) closeModal();
+  showModal(netModal());
+}
 // What is shown when a fight is done: the word of it and how it went, what it paid, each of your men with how he came
 // out of it and what he did, the other side more briefly, and then whatever followed from it.
 function fightReport(B) {
@@ -3405,6 +3499,7 @@ function finishFight() {
   if (!f || f.finished) return;
   f.finished = true;
   cancelAnimationFrame(f.raf);
+  if (f.net) { netFinish(f); return; }
   const hands = !!f.B.hands;
   setHands(f.B, false); f.B.cutins = false;             // nobody's hands are in it, and nothing is announced, while the rest is played out unseen
   $('#arenaPick').hidden = true; $('#arenaLog').hidden = true; $('#arenaHand').hidden = true; if ($('#arenaTip')) { $('#arenaTip').hidden = true; fightTipPlace($('#arenaTip'), null); }
@@ -3548,6 +3643,43 @@ const ACTIONS = {
     const f = ui.lfilter || 'all', topic = ui.ltopic || 'all', shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
     const text = $t('main.ACTIONS.lcopy.ludus_magnus_the_chronicle_of', { day: G.day, logText: logText(shown) });
     copyText(text, () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); });
+  },
+  // A match with a friend: its window, the two codes, the man each brings and the word that he is ready (net.js).
+  netopen(v) { if (!ui.net || v === 'new' || !ui.net.S || ui.net.S.stage === 'gone') ui.net = { step: 'start' }; if (modalQueue.length && modalQueue[0].startsWith('<div class="visits netm">')) refreshNet(); else showModal(netModal()); },
+  netinvite() { (async () => {
+    ui.net = { step: 'invite' }; refreshNet();
+    try { const I = await netInvite(); if (!ui.net || ui.net.step !== 'invite') { I.link.close(); return; } ui.net.inv = I; ui.net.code = I.code; netJoin(I.link, true); }
+    catch (e) { if (ui.net) { ui.net.msg = $t('main.ACTIONS.netinvite.your_game_could_not_make_an'); ui.net.err = true; } }
+    refreshNet();
+  })(); },
+  netconnect() { (async () => {
+    const N = ui.net, el = $('#netIn'); if (!N || !N.inv || !el) return;
+    N.paste = el.value;
+    let ok = false;
+    try { ok = await N.inv.answer(el.value); } catch (e) { ok = false; }
+    N.msg = ok ? '' : $t('main.ACTIONS.netconnect.that_is_not_an_answer_to_this'); N.err = !ok; N.waiting = ok;
+    SFX.ui(ok ? 'tick' : 'thud'); refreshNet();
+  })(); },
+  netanswer() { ui.net = { step: 'answer' }; refreshNet(); },
+  netmake() { (async () => {
+    const N = ui.net, el = $('#netIn'); if (!N || !el) return;
+    N.paste = el.value;
+    let A = null;
+    try { A = await netAnswer(el.value); } catch (e) { A = null; }
+    if (ui.net !== N) { if (A) A.link.close(); return; }
+    if (!A) { N.msg = $t('main.ACTIONS.netmake.that_is_not_an_invitation_paste'); N.err = true; SFX.ui('thud'); refreshNet(); return; }
+    N.msg = ''; N.code = A.code; netJoin(A.link, false);
+    SFX.ui('tick'); refreshNet();
+  })(); },
+  netcopy() { const N = ui.net; if (N && N.code) copyText(N.code, () => { N.copied = true; SFX.ui('scroll'); refreshNet(); }); },
+  netman(v) { const S = ui.net && ui.net.S, g = byId(v); if (S && g && !g.away && !g.beast && netChoose(S, g)) SFX.ui('tick'); },
+  netready() { const S = ui.net && ui.net.S; if (S && netSetReady(S, !S.me.ready)) SFX.ui(S.me.ready ? 'chime' : 'tick'); },
+  netagain() { const S = ui.net && ui.net.S; if (S && netAgain(S, true)) { netArenaShut(); while (modalQueue.length) closeModal(); showModal(netModal()); } },
+  netleave() {
+    const S = ui.net && ui.net.S;
+    if (S && S.stage !== 'gone') netLeave(S); else if (ui.net && ui.net.inv) ui.net.inv.link.close();
+    ui.net = null; netArenaShut();
+    if (modalQueue.length && modalQueue[0].startsWith('<div class="visits netm">')) closeModal();
   },
   // Visiting houses: the dialogue where codes change hands, and sending a house home (asked twice).
   visitopen() { ui.visitMsg = ''; ui.visitIn = ''; ui.visitArm = null; showModal(visitModal()); },
@@ -3844,13 +3976,14 @@ const ACTIONS = {
   reload() { save(); location.reload(); },
   updatelater() { const el = document.getElementById('updatebar'); if (el) el.remove(); },
   mute() { SFX.toggle(); paintSpeed(); renderTop(); SFX.ui('click'); },
-  speed(v) { if (fight && !(fight.B.hands && +v > 1)) { fight.speed = +v; ui.fspeed = +v; try { localStorage.setItem('ludus-magnus-fspeed', v); } catch (e) { /* storage unavailable */ } if (fight.paused) fight.paused = false; paintSpeed(); } },
+  speed(v) { if (fight && !fight.net && !(fight.B.hands && +v > 1)) { fight.speed = +v; ui.fspeed = +v; try { localStorage.setItem('ludus-magnus-fspeed', v); } catch (e) { /* storage unavailable */ } if (fight.paused) fight.paused = false; paintSpeed(); } },
   fstep() {                                   // stop it, or if it is stopped move it on a tenth of a second
+    if (fight && fight.net) return;
     if (!fight || fight.finished || fight.B.over) return;
     if (!fight.paused) fight.paused = true; else for (let i = 0; i < 3; i++) stepBattle(fight.B, 1 / 30);
     paintSpeed();
   },
-  order(v) {
+  order(v) { if (fight && fight.net) return;
     if (!fight || fight.finished || !canOrder(fight.B, v)) return;
     if (fight.armed !== v) { fight.armed = v; fight.armT = performance.now(); SFX.ui('warn'); paintOrders(); return; }
     fight.armed = null; if (giveOrder(fight.B, v)) paintOrders();
@@ -3859,7 +3992,7 @@ const ACTIONS = {
   // The man he fights as: one of his still standing (v, his place among the fighters), or nobody ('watch'). It is said
   // for this fight when the fight asks, or early in it while his man is untouched (maySwap); after that, while his man
   // stands, there is no changing him.
-  fme(v) {
+  fme(v) { if (fight && fight.net) return;
     const B = fight && !fight.finished ? fight.B : null; if (!B || B.over) return;
     if (v === 'watch') { setHands(B, false); handsOff(); }
     else {
@@ -3872,7 +4005,7 @@ const ACTIONS = {
   },
   // His hands into the fight, or out of it: the standing choice, kept for the fights to come. Put back in, he is the
   // man he was if that man still stands, and otherwise the fight asks (stepBattle).
-  fhands() {
+  fhands() { if (fight && fight.net) return;
     const on = fight && !fight.finished ? !fight.B.hands : !!ui.watch;
     ui.watch = !on; try { localStorage.setItem('ludus-magnus-watch', ui.watch ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     if (fight && !fight.finished) { setHands(fight.B, on); handsOff(); fight.speed = fightSpeed(fight.B); fight.ordState = ''; paintOrders(); paintHand(); }
@@ -3888,16 +4021,16 @@ const ACTIONS = {
   mirror() { shadeFlip('mirror'); },
   mood() { shadeFlip('mood'); },
   playtest() { playtestFlip(); },
-  cutins() { ui.noCut = !ui.noCut; try { localStorage.setItem('ludus-magnus-cutins', ui.noCut ? '0' : '1'); } catch (e) { /* storage unavailable */ } if (fight) { fight.B.cutins = !ui.noCut; fight.ordState = ''; paintOrders(); } },
+  cutins() { if (fight && fight.net) return; ui.noCut = !ui.noCut; try { localStorage.setItem('ludus-magnus-cutins', ui.noCut ? '0' : '1'); } catch (e) { /* storage unavailable */ } if (fight) { fight.B.cutins = !ui.noCut; fight.ordState = ''; paintOrders(); } },
   abil(v, w) { const g = byId(v); if (g && toggleAbility(g, w)) { save(); render(); } },
   absig(v, w) { const g = byId(v); if (g && setSignature(g, w)) { SFX.ui('tick'); save(); render(); } },
-  skip() {
+  skip() { if (fight && fight.net) return;
     if (!fight || fight.finished) return;
     if (!fight.B.over && fight.armed !== 'skip') { fight.armed = 'skip'; fight.armT = performance.now(); paintOrders(); return; }
     fight.skipped = !fight.B.over;
     finishFight();
   },
-  pause() { if (fight && !fight.finished && !fight.B.over) { fight.paused = !fight.paused; handsOff(); paintSpeed(); } },
+  pause() { if (fight && fight.net) return; if (fight && !fight.finished && !fight.B.over) { fight.paused = !fight.paused; handsOff(); paintSpeed(); } },
   leavearena() { SFX.stop(); SFX.music(G.field ? 'wild' : 'ludus'); $('#arena').hidden = true; fight = null; closeModal(); nextEvent(); render(); showWhatCame(); },
   wildclick(v, w, el, e) { provClick(el, e); },
   quests() { if (modalQueue.length) { if (modalQueue[0].startsWith('<div class="quests">')) closeModal(); return; } ui.dropArm = null; SFX.ui('scroll'); showModal(questsModal()); },

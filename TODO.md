@@ -36,7 +36,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [ ] Menus
 - [ ] Maybe expand the map
 - [ ] Graphics
-- [ ] Steam SDK and multiplayer integration (begun: saves and achievements in `js/steam.js`; no multiplayer)
+- [ ] Steam SDK and multiplayer integration (begun: saves and achievements in `js/steam.js`; a live match between two players, joined by codes, in `js/net.js`; not yet through Steam)
 - [ ] Mods and modding tool support (begun: data mods in `js/mods.js`, guide in `modding/`)
 - [ ] Improve where wandering enemies stand and the paths they take
 - [ ] Cutscenes

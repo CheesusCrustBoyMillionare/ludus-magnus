@@ -902,6 +902,10 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
 #arenaBar button.armed { background: linear-gradient(180deg, #d8503a, #8e1b14); color: #fff0e0; border-color: #ff9a8a; box-shadow: 0 0 0 2px rgba(255, 120, 100, .4); animation: armed .5s steps(2) infinite; }
 @keyframes armed { 50% { filter: brightness(1.25); } }
 #arenaBar #muteBtn.off { opacity: .6; }
+/* a match with a friend (net.js): neither player may stop, slow, skip or watch it, and nobody throws in the cloth */
+#arena.net #arenaOrders, #arena.net #cutBtn, #arena.net #skipBtn { display: none; }
+.netm .netmen { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 4px; }
+.netm .netmen button small { color: inherit; opacity: .75; font-size: 11px; }
 #arenaBar #keysBtn { cursor: help; }
 #arenaOrders button { min-width: 150px; }
 @media (max-width: 900px) { #arenaBar .grp .gl { display: none; } #arenaBar button[data-key]::after { display: none; } }
