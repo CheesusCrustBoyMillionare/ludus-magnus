@@ -35,7 +35,7 @@ function makeFighter(g, team, i, n, fld) {
   const mh = maxHp(g);
   const gs = gearStats(g);
   // three skills: Strength is the weight of a blow, Agility its speed and his feet, Skill his aim and his guard
-  let dmg = c.dmg + s.str * 0.38 + gs.dmg;
+  let dmg = (c.dmg + s.str * 0.38) * (1 + gs.edge);      // (and his weapon adds its share: WEAPON_EDGE)
   let atk = c.atkTime * (1.15 - s.agi * 0.012);
   let dodge = c.dodge + s.agi * 0.0065 + gs.dodge;
   let block = c.shield ? c.block + s.skl * 0.0075 + gs.block : 0;      // (0.0095 a point once: the shields ran away from the rest above a budget of 60)
@@ -76,7 +76,7 @@ function makeFighter(g, team, i, n, fld) {
     y: (fld.y0 + fld.y1) / 2 + (i - (n - 1) / 2) * Math.min(26, (fld.y1 - fld.y0 - 2) / Math.max(1, n - 1)),
     hp: Math.min(g.hp, mh), maxHp: mh,
     dmg, atkTime, dodge, block, acc, crit, show, critMult: has('killer') ? 2.1 : 1.7,
-    armor: c.armor + gs.armor + (has('thickskin') ? 2 : 0) + armorK, reach,
+    armor: c.armor + (has('thickskin') ? 2 : 0) + armorK, ward: Math.min(WARD_MOST, gs.ward), reach,
     resist, stunRes: Math.min(0.8, gs.stunRes + stunK), critRes: gs.critRes, bleedRes: gs.bleedRes, hamRes: gs.hamRes, armRes: gs.armRes,
     speed: 26 * c.speed * (1 + s.agi * 0.011) * gs.speed * moveK,
     // the charge that fills as he fights: full, it is spent on one of the abilities he carries (abilities.js)
@@ -416,7 +416,8 @@ function wardFx(B, a, d, k) {
 // keeps; and how likely a blow is to be a telling one. What a man raises his shield with (Iron wall, Shield wall)
 // takes it to no more than BLOCK_MOST of the blows at it: raised to nine in ten, a Murmillo trained high was a wall that the twin
 // blades could not get through.
-const BLOCK_MOST = 0.6, ARM_WOUND = 0.8, UNDER_SHIELD = 0.67, BLOCK_LETS = 0.25, BLOCK_ARMOR = 0.5, HAMSTRUNG_DODGE = 0.5, HAMSTRUNG_PACE = 0.6;
+// WARD_MOST: the most of a blow any kit takes off.
+const WARD_MOST = 0.5, BLOCK_MOST = 0.6, ARM_WOUND = 0.8, UNDER_SHIELD = 0.67, BLOCK_LETS = 0.25, BLOCK_ARMOR = 0.5, HAMSTRUNG_DODGE = 0.5, HAMSTRUNG_PACE = 0.6;
 const critOdds = (a, d) => Math.max(0.01, a.crit - d.critRes);
 function resolveAttack(B, a, d, o) {
   o = o || {};
@@ -470,8 +471,8 @@ function resolveAttack(B, a, d, o) {
     return 'block';
   }
   if (!o.unblockable && d.snare <= 0 && Math.random() < Math.min(Math.max(BLOCK_MOST, d.block), d.block + (db.block || 0)) * own * wary * (flank ? 0.3 : 1) * (a.g.traits.includes('undershield') ? UNDER_SHIELD : 1) * (o.aim && o.aim.under ? o.aim.under : 1)) { blocked = true; dmg *= BLOCK_LETS; }
-  const armor = o.pierce ? 0 : d.armor * (blocked ? BLOCK_ARMOR : 1) * (1 - (o.aim && o.aim.pierce || 0));      // (an upward thrust goes in where his armour is not: AIMS)
-  dmg = Math.max(1, Math.round(dmg - armor));
+  const bare = o.pierce ? 0 : (blocked ? BLOCK_ARMOR : 1) * (1 - (o.aim && o.aim.pierce || 0));      // (an upward thrust goes in where his armour is not: AIMS)
+  dmg = Math.max(1, Math.round((dmg - d.armor * bare) * (1 - (d.ward || 0) * bare)));      // his own hide takes its number off, and his kit its share of what is left
   d.hp -= dmg;
   a.dmgDealt += dmg; d.dmgTaken += dmg; if (dmg > a.best) a.best = dmg;
   if (o.ability && a.ablEntry) {                // the line that named his ability now says what it did
@@ -515,7 +516,7 @@ function resolveAttack(B, a, d, o) {
   } else {
     fxText(B, d, (crit ? '!' : '') + dmg, crit ? '#ffd24a' : '#ffffff');
     fxBlood(B, d, crit ? 9 : 4, a.facing);
-    snd(B, 'hit', crit ? 1.5 : clamp(0.75 + dmg / d.maxHp * 2.2, 0.75, 1.15), d, a.g.beast ? 'beast' : a.g.cls + (d.armor >= 3 ? ' armor' : ''));      // by what struck, what it struck, and how hard
+    snd(B, 'hit', crit ? 1.5 : clamp(0.75 + dmg / d.maxHp * 2.2, 0.75, 1.15), d, a.g.beast ? 'beast' : a.g.cls + (d.armor + (d.ward || 0) * 12 >= 3 ? ' armor' : ''));      // by what struck, what it struck, and how hard
     // a heavy blow to the head can tear a helmet off; it lies where it lands
     const dl = crit && !d.noHelm ? gearLook(d.g) : null;
     if (dl && dl.head && chance(0.4)) {
@@ -1966,7 +1967,7 @@ const MAT_SCHOOL = ITEM_MAT[2], MAT_PLAIN = { m: '#74777b', d: '#55585c', l: '#8
 // A helmet from the side, as his portrait has it from the front: a dome with a band of its trim round the brow, a
 // brim (broad on a murmillo and a thraex), a piece down over the cheek that leaves his face bare, a guard for the
 // neck, and on top what his school wears: the fin and horsehair of the murmillo, the griffin and plume of the
-// thraex, the feathers of the hoplomachus, a plain knob on the others. It is of the stuff the piece is made of
+// thraex, the feathers of the hoplomachus (no other school wears one: STYLE_KIT). It is of the stuff the piece is made of
 // (M: ITEM_MAT). Whoever paints one gives the brush, H(x, y, w, h, colour, on): x is forward from the middle of the
 // head and y down, the row of his eyes being -34; on: laid on the helmet, and no part of its shape. grand: an
 // officer's work or better, which has a ridge of its trim over the crown. sway: how far what is on top of it trails.
@@ -1991,7 +1992,7 @@ function helmRects(H, M, cls, team, teamD, teamL, grand, sway) {
   } else if (cls === 'hoplomachus') {  // two feathers standing apart, the hinder one the taller, each tipped with his colour
     H(-3, -41, 2, 2, '#d8d0b8'); H(-3 + sway, -44, 2, 3, '#f0ead8'); H(-3 + sway, -45, 2, 1, team);
     H(0, -41, 2, 2, '#d8d0b8'); H(sway, -43, 2, 2, '#f0ead8'); H(sway, -44, 2, 1, team);
-  } else { H(-1, -40, 2, 1, M.t); H(0, -40, 1, 1, M.l, 1); }      // any other school wears it plain, with a knob
+  }
 }
 
 function spriteRects(o) {
@@ -3231,7 +3232,7 @@ function drawInspect(ctx, B, who, T) {
   if (who.buff) { const b = who.buff, k = b.dr > 0 || b.block ? 'GUARDED' : b.dmg > 0 ? 'FURY' : b.haste ? 'HASTE' : 'ROUSED'; marks.push(['buff', k + tm(b.t)]); }
   const traits = g.beast ? [] : (g.traits || []).map(t => TRAITS[t]).filter(Boolean).slice(0, 4);
   const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
-  const stats = [['DAMAGE', Math.round(who.dmg)], ['EVERY', who.atkTime.toFixed(2) + 'S'], ['ARMOUR', Math.round(who.armor)], ['BLOCK', pct(who.block)], ['DODGE', pct(who.dodge)], ['CRIT', pct(who.crit)]];
+  const stats = [['DAMAGE', Math.round(who.dmg)], ['EVERY', who.atkTime.toFixed(2) + 'S'], ['ARMOUR', who.ward ? pct(who.ward) + (who.armor >= 0.5 ? '+' + Math.round(who.armor) : '') : Math.round(who.armor)], ['BLOCK', pct(who.block)], ['DODGE', pct(who.dodge)], ['CRIT', pct(who.crit)]];
   const mrows = Math.ceil(marks.length / 2), arows = who.abl.length;
   const h = 27 + 15 + (mrows ? mrows * 6 + 3 : 0) + (traits.length ? 8 : 0) + 9 + (arows ? arows * 6 + 7 : 0) + (tg || gone ? 7 : 0) + 2;
   // beside him, and on the side away from the man he is fighting where there is room for it

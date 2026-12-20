@@ -260,4 +260,4 @@ powershell -ExecutionPolicy Bypass -File desktop\build.ps1   # rebuild the exe a
   own, in whole pixels to the unit, with no shadow, no filter and no brush of a place over its fillRect). The stand-in
   page the tests paint on is still told every block, so what the checks read off the blocks is as it was.
 - Other tools: `tools/autoplay.js` and `tools/race.js` play whole campaigns, `tools/duels.js` and `tools/hands.js` measure
-  fights, `tools/a11y-audit.js` checks contrast in the browser, `tools/frames.js` times the busiest scenes in a browser. Each says how to run it at its top.
+  fights, `tools/kit.js` what each grade of armour and weapons does for each style, `tools/a11y-audit.js` checks contrast in the browser, `tools/frames.js` times the busiest scenes in a browser. Each says how to run it at its top.

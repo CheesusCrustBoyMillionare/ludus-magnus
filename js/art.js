@@ -1151,7 +1151,6 @@ function drawBust(ctx, g, col, colD, win, how) {
     if (g.cls === 'murmillo') { R(22, 1, 4, 8, team); R(22, 1, 1, 8, teamL); R(25, 1, 1, 8, teamD); R(21, 3, 1, 5, teamD); R(26, 3, 1, 5, teamD); R(23, 0, 2, 1, teamL); R(21, 7, 6, 2, H.d); R(21, 7, 2, 1, H.m); }
     else if (g.cls === 'thraex') { R(22, 4, 3, 5, H.m); R(23, 2, 4, 3, H.m); R(26, 3, 2, 2, H.l); R(22, 4, 1, 5, H.l); R(25, 3, 1, 1, ink); R(17, 3, 5, 5, team); R(16, 5, 2, 5, teamD); R(18, 2, 3, 2, teamL); }
     else if (g.cls === 'hoplomachus') { R(23, 2, 2, 7, '#f0ead8'); R(20, 3, 2, 6, '#f0ead8'); R(26, 4, 2, 5, '#d8d0b8'); R(24, 3, 1, 6, '#d8d0b8'); R(23, 1, 2, 2, team); R(20, 2, 2, 2, team); R(26, 3, 2, 2, teamD); }
-    else { R(23, 6, 2, 2, H.t); R(23, 6, 1, 1, H.l); }
   } else {
     const curly = style !== 1 && (F ? !!F.curly : origin === 'Numidia' || origin === 'Greece' || seed % 7 === 3), back = style !== 1 && (F ? !!F.back : veteran && seed % 4 === 0);
     if (F && F.bald) {                                         // bare on the crown, with what is left of it standing out over his ears

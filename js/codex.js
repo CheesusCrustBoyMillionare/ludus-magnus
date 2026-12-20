@@ -171,6 +171,7 @@ function codexEntries() {
     add('styles', $t('codex.codexEntries.the_five'), 'style.' + k, c.name, $t('codex.codexEntries.a_way_of_fighting'),
       p(c.desc) + rows([
         [$t('codex.codexEntries.weapon'), `${link('slot.weapon', WEAPON_NAMES[k])}${c.net ? $t('codex.codexEntries.and_a_net') : ''}`],
+        [$t('codex.codexEntries.armour_he_wears'), list(STYLE_KIT[k].map(sl => link('slot.' + sl, SLOT_INFO[sl].piece)))],
         [$t('codex.codexEntries.shield'), c.shield === 'big' ? $t('codex.codexEntries.a_great_shield') : c.shield ? $t('codex.codexEntries.a_small_shield') : $t('codex.codexEntries.none_he_cannot_block')],
         [$t('codex.codexEntries.damage_a_blow'), codexNum(c.dmg)], [$t('codex.codexEntries.seconds_between_blows'), codexNum(c.atkTime)], [$t('codex.codexEntries.reach'), codexNum(c.reach)], [$t('codex.codexEntries.speed_on_the_sand'), '&times;' + codexNum(c.speed)],
         ['Block', pc(c.block)], [$t('codex.codexEntries.dodge'), pc(c.dodge)], [$t('codex.codexEntries.critical_hits'), pc(c.crit || 0.05)], [$t('codex.codexEntries.armour'), $t('codex.codexEntries.codexnum_off_every_blow', { codexNum: codexNum(c.armor) })],
@@ -220,8 +221,8 @@ function codexEntries() {
     const smiths = SMITH_NAMES.map((n, l) => SMITH_ODDS[l][i] ? $t('codex.codexEntries.smiths.n_smith_odds_in_100', { n, SMITH_ODDS: SMITH_ODDS[l][i] }) : '').filter(Boolean);
     add('gear', $t('codex.codexEntries.grades_of_steel'), 'grade.' + i, `${r}: ${MATERIAL[i]}`, $t('codex.codexEntries.a_grade_of_steel'),
       p($t('codex.codexEntries.every_piece_has_a_grade_from', { RARITY: RARITY[0], MATERIAL: MATERIAL[0].toLowerCase(), RARITY2: RARITY[RARITY.length - 1], MATERIAL2: MATERIAL[MATERIAL.length - 1].toLowerCase(), ordinal: ordinal(i + 1), length: RARITY.length })) + rows([
-        [$t('codex.codexEntries.a_weapon_of_it'), $t('codex.codexSkillGain.codexnum_more_damage_on_every', { codexNum: codexNum(WEAPON_DMG[i]) })],
-        [$t('codex.codexEntries.a_full_set_of_armour'), $t('codex.codexEntries.codexnum_off_every_blow_shared', { codexNum: codexNum(ARMOR_TOTAL[i]), length: ARMOR_SLOTS.length })],
+        [$t('codex.codexEntries.a_weapon_of_it'), $t('codex.codexEntries.pc_more_damage_on_every_blow', { pc: pc(WEAPON_EDGE[i]) })],
+        [$t('codex.codexEntries.a_full_set_of_armour'), $t('codex.codexEntries.pc_off_every_blow_shared_among', { pc: pc(ARMOR_WARD[i]) })],
         [$t('codex.codexEntries.price'), $t('codex.codexEntries.about_den_for_a_cuirass_other', { den: den(ITEM_PRICE[i]) })],
         [$t('codex.codexEntries.on_the_racks_of'), smiths.length ? list(smiths) : $t('codex.codexEntries.no_smith_it_is_found_won_or_made')],
       ]), { item: { slot: 'chest', r: i } });
@@ -230,7 +231,8 @@ function codexEntries() {
     const S = SLOT_INFO[k], wpn = k === 'weapon';
     add('gear', $t('codex.codexEntries.pieces'), 'slot.' + k, wpn ? $t('codex.codexEntries.weapon') : `${S.name}: the ${S.piece}`, wpn ? $t('codex.codexEntries.what_he_strikes_with') : $t('codex.codexEntries.a_piece_of_armour'),
       (wpn ? p($t('codex.codexEntries.a_weapon_adds_damage_to_every')) + rows(classes.map(c => [clLink(c), WEAPON_NAMES[c]]))
-        : p($t('codex.codexEntries.armour_takes_damage_off_every')) + rows([[$t('codex.codexEntries.protection'), $t('codex.codexEntries.pc_of_what_a_full_set_of_its', { pc: pc(S.share) })]]))
+        : p($t('codex.codexEntries.armour_takes_damage_off_every')) + rows([[$t('codex.codexEntries.protection'), $t('codex.codexEntries.pc_of_what_a_full_set_of_its', { pc: pc(S.share) })],
+          [$t('codex.codexEntries.worn_by'), list(classes.filter(c => wears(c, k)).map(clLink))]]))
       + rows([[$t('codex.codexEntries.price'), $t('codex.codexEntries.codexnum_times_the_price_of_its', { codexNum: codexNum(S.price), link: link('grade.3', 'grade') })], [$t('codex.codexEntries.fittings'), list(Object.keys(FITS).filter(f => FITS[f].weapon === wpn).map(f => link('fit.' + f, FITS[f].name)))]]),
       { item: { slot: k, r: 3, cls: wpn ? classes[0] : '' } });
   }
@@ -239,7 +241,7 @@ function codexEntries() {
     + rows(SMITH_NAMES.map((n, l) => [n, `${l ? $t('codex.codexEntries.den_to_reach', { den: den(SMITH_COST[l - 1]) }) : ''}Stocks ${list(RARITY.filter((r, i) => SMITH_ODDS[l][i]).map(r => link('grade.' + RARITY.indexOf(r), r)))}.`])));
   add('gear', $t('codex.codexEntries.the_forge'), 'gear.master', 'Master-wrought', $t('codex.codexEntries.better_than_the_smith_meant'),
     p($t('codex.codexEntries.now_and_then_a_piece_that_is'))
-    + rows([[$t('codex.codexEntries.a_weapon'), $t('codex.codexEntries.a_further_codexnum_damage_on', { codexNum: codexNum(MASTER_DMG) })], [$t('codex.codexEntries.armour'), $t('codex.codexEntries.pc_more_protection', { pc: pc(MASTER_ARMOR - 1) })], [$t('codex.codexEntries.price'), $t('codex.codexEntries.a_quarter_more')]]));
+    + rows([[$t('codex.codexEntries.a_weapon'), $t('codex.codexEntries.a_further_codexnum_damage_on', { codexNum: pc(MASTER_EDGE) })], [$t('codex.codexEntries.armour'), $t('codex.codexEntries.pc_more_protection', { pc: pc(MASTER_ARMOR - 1) })], [$t('codex.codexEntries.price'), $t('codex.codexEntries.a_quarter_more')]]));
   for (const f in FITS) add('gear', $t('codex.codexEntries.fittings'), 'fit.' + f, FITS[f].name, FITS[f].weapon ? $t('codex.codexEntries.a_fitting_for_a_weapon') : $t('codex.codexEntries.a_fitting_for_armour'),
     p(FITS[f].what) + rows([[$t('codex.codexEntries.where'), $t('codex.codexEntries.done_at_the_link_once_the_forge', { link: link('gear.smith', 'blacksmith') })], [$t('codex.codexEntries.one_to_a_piece'), $t('codex.codexEntries.a_piece_that_has_been_worked_on')]]));
   {
