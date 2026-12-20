@@ -38,7 +38,7 @@
   }
 
   // ---------- one thing the keyboard can be put back on ----------
-  const HOSTS = '#modalBox, #arenaPick, #arenaLog, #arenaTip, #arenaHand, #arenaBar, #camp, #tutor, #places, #topbar, #sidefoot, #view, #dev, #updatebar';
+  const HOSTS = '#modalBox, #arenaPick, #arenaLog, #arenaTip, #arenaHand, #arenaBar, #camp, #tutor, #places, #topbar, #sidefoot, #view, #dev, #updatebar, #unsaved';
   function keyOf(el) {
     if (!el || el === doc.body || !el.closest) return null;
     const act = el.closest('[data-act]'), host = el.closest(HOSTS);

@@ -24,13 +24,22 @@ let slot = 1;
 // The house falls when the cells are empty and no man on the block can be paid for (it passes to an heir: see beginRuin). A block with nobody on it is
 // not that: the dealer brings more on the next games week, and a full purse will buy them.
 const houseEmpty = () => !G.roster.length && G.market.length > 0 && G.denarii < Math.min(...G.market.map(m => m.price));
+// When the campaign last could not be written (the storage full or refused), or 0 while every write goes through. The
+// interface says so for as long as it lasts (unsavedPaint, in main.js), and the campaign's savedAt stays the time of the
+// last write that went through.
+let saveFailed = 0;
+// Writes the campaign into its slot, and says whether it was written.
 function save() {
-  if (!slot) return;      // (a house that stands in no slot: unbegunHouse)
+  if (!slot) return false;      // (a house that stands in no slot: unbegunHouse)
+  const was = G.savedAt, failed = saveFailed;
   try {
     G.savedAt = Date.now();
     saveStore().setItem(slotKey(slot), JSON.stringify(G));
-    saveStore().setItem(CURRENT_KEY, String(slot));
-  } catch (e) { /* storage unavailable or full */ }
+    saveFailed = 0;
+  } catch (e) { G.savedAt = was; saveFailed = saveFailed || Date.now(); }
+  if (!saveFailed) try { saveStore().setItem(CURRENT_KEY, String(slot)); } catch (e) { /* the campaign is kept: only which was last played is not */ }
+  if (!failed !== !saveFailed && typeof unsavedPaint === 'function') unsavedPaint();
+  return !saveFailed;
 }
 
 function readSlot(n, backup) {
@@ -117,7 +126,13 @@ function nameSlot(n, label) {
   d.label = label;
   try { saveStore().setItem(slotKey(n), JSON.stringify(d)); return true; } catch (e) { return false; }
 }
-function copyToSlot(n) { try { saveStore().setItem(slotKey(n), JSON.stringify(G)); return true; } catch (e) { return false; } }
+// The game being played is copied into another slot, and that slot's backup, of the campaign it held before, goes with
+// what it held. A copy that cannot be written leaves the slot and its backup as they were.
+function copyToSlot(n) {
+  try { saveStore().setItem(slotKey(n), JSON.stringify(G)); } catch (e) { return false; }
+  try { saveStore().removeItem(slotKey(n) + '-backup'); } catch (e) { /* unavailable */ }
+  return true;
+}
 function backupSlot() { if (!slot) return; try { saveStore().setItem(slotKey(slot) + '-backup', JSON.stringify(G)); } catch (e) { /* full */ } }
 function deleteSlot(n) { try { saveStore().removeItem(slotKey(n)); saveStore().removeItem(slotKey(n) + '-backup'); } catch (e) { /* unavailable */ } }
 // A campaign that is not being played is put back to its backup. Says whether it was: not without a backup, nor when
@@ -126,6 +141,14 @@ function restoreSlot(n) {
   const d = readSlot(n, true);
   if (!d) return false;
   try { saveStore().setItem(slotKey(n), JSON.stringify(d)); return true; } catch (e) { return false; }
+}
+// Whether a slot's backup holds a game other than the one in the slot, whenever each was written: going back to it is
+// offered only then, in the same week as much as in another.
+function backupDiffers(n) {
+  const d = readSlot(n), b = readSlot(n, true);
+  if (!d || !b) return false;
+  delete d.savedAt; delete b.savedAt;
+  return JSON.stringify(d) !== JSON.stringify(b);
 }
 
 // Puts a save file's contents into a slot. Returns an error message, or null if it worked.
