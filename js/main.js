@@ -168,19 +168,18 @@ function fitArena() {
   const ah = a.getBoundingClientRect().height;
   if (!ah) return;
   // The sand has the whole window and the controls lie over it (style.css). The man fought as stands clear of the crowd's
-  // meter, which is drawn in the picture; and what is laid over the picture above the controls (the plans, the log)
-  // begins above the highest of them that is showing.
-  const handH = 0, ar = a.getBoundingClientRect(), cv = document.getElementById('arenaCanvas').getBoundingClientRect();
+  // meter, which is drawn in the picture; and what is laid over the picture above the controls (the choice of an ability
+  // or a man, the log) begins above the highest of them that is showing.
+  const ar = a.getBoundingClientRect(), cv = document.getElementById('arenaCanvas').getBoundingClientRect();
   const k = (innerHeight / (ui.z || 1)) / ah, st = document.documentElement.style;
   st.setProperty('--arena-low', Math.ceil((ar.bottom - cv.bottom + cv.height * 0.068) * k) + 'px');
   let top = ar.bottom;
-  for (const el of bar.children) { if (el.hidden || el.classList.contains('idle')) continue; const r = el.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top); }
+  for (const el of bar.children) { if (el.hidden) continue; const r = el.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top); }
   const barH = (ar.bottom - top) * k;
   // What lies over the picture is placed by the same measure: the choice of abilities sits on top of the controls and
   // not across them, and the log of the fight stops short of the choice while there is one to make.
   const pick = document.getElementById('arenaPick'), ph = pick && !pick.hidden ? pick.getBoundingClientRect().height * k : 0;
   st.setProperty('--arena-bar', Math.ceil(barH) + 'px');
-  st.setProperty('--arena-hand', Math.ceil(handH * k) + 'px');      // (the plan before a fight lies over that strip: style.css)
   st.setProperty('--arena-pick', ph ? Math.ceil(ph + 8) + 'px' : '0px');
 }
 addEventListener('resize', () => { fitScreen(); fitArena(); if (typeof sceneOutPlace === 'function') sceneOutPlace(); });
@@ -490,7 +489,7 @@ function paintFightTip() {
   if (h && (t.seen[h.id] || h.gone(B))) { h = null; fight.tipId = null; }
   if (!h) { h = FIGHT_HINTS.find(x => !t.seen[x.id] && x.when(B)) || null; fight.tipId = h ? h.id : null; if (h) SFX.ui('hint'); }
   // Some of what he says cannot be read by a man with a fight on his hands: for those the fight waits (fightLoop)
-  // until he has been answered. Said while it is waiting already (the plans, a man to be chosen), nothing more is held.
+  // until he has been answered. Said while it is waiting already (an ability or a man to be chosen), nothing more is held.
   const hold = !!(h && h.hold && h.hold(B)), top = !!(h && h.top && h.top(B));
   fight.tipHold = hold;
   // What he says of a thing on the sand (at) is a bubble beside that thing, as on his tour; in a narrow window it is the panel.
@@ -789,6 +788,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
   $('#modalBox').classList.toggle('codexbox', modalQueue[0].startsWith('<div class="codex">'));
   $('#modalBox').classList.toggle('questbox', modalQueue[0].startsWith('<div class="quests">'));
+  $('#modalBox').classList.toggle('modsbox', modalQueue[0].startsWith('<div class="mods">'));
   paintHelpMarks();
   m.hidden = false;
   resultFit();
@@ -2883,6 +2883,7 @@ function eventScene(id) {
   const E = EVENTS[id];
   if (E.wild) return '';
   if (E.field) return 'contracts';
+  if (E.mod) return E.scene;      // (an event of a mod says where it happens: mods.js)
   for (const k in EVENT_SCENE) if (EVENT_SCENE[k].includes(id)) return k;
   return 'ludus';
 }
@@ -3789,9 +3790,7 @@ const ACTIONS = {
   slotrestore(v) {
     if (!confirmSlot('restore' + v)) return;
     if (+v === slot) { if (loadSlot(+v, true)) afterLoad(); return; }
-    const d = readSlot(+v, true);
-    if (d) saveStore().setItem(slotKey(+v), JSON.stringify(d));
-    refreshSaves(`Slot ${v} put back to its backup.`);
+    refreshSaves(restoreSlot(+v) ? `Slot ${v} put back to its backup.` : `Slot ${v} could not be put back to its backup.`);
   },
   slotexport(v) {
     if (+v === slot) save();
@@ -3882,7 +3881,7 @@ const ACTIONS = {
     ui.watch = !on; try { localStorage.setItem('ludus-magnus-watch', ui.watch ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     if (fight && !fight.finished) { setHands(fight.B, on); handsOff(); fight.speed = fightSpeed(fight.B); fight.ordState = ''; paintOrders(); paintHand(); }
   },
-  // the fight has stopped for his man's full charge: the ability he names, the foe he turns to, the whole side set on that foe, or the charge held
+  // the fight has stopped for his man's full charge: the ability he names, the foe he turns to, or the charge held
   abpick(v) { if (picking() && pickAbility(fight.B, +v)) { handsOff(); paintOrders(); } },
   abtarget(v) { if (picking() && faceFoe(fight.B, fight.B.fighters[+v])) { SFX.ui('tick'); paintOrders(); } },
   abhold() { if (picking() && holdCharge(fight.B)) { handsOff(); paintOrders(); } },
@@ -3963,6 +3962,21 @@ const ACTIONS = {
   titleset() { ui.menuPage = 'settings'; ui.menuMsg = ''; ui.exitArm = false; showModal(menuModal()); },
   titleexit() { window.close(); },      // (the exe: everything was saved before the menu came up)
   titlereport() { window.open(REPORT_URL, '_blank', 'noopener'); },      // (the page where a player writes down a bug or an idea, opened beside the game)
+  // the Mods window (mods): its switches, a folder added, one taken away, and the page loaded again for them to take effect
+  mods() { if (modalQueue.length) return; ui.modsMsg = ''; showModal(modsModal()); },
+  modadd() { const p = $('#modPick'); if (p) p.click(); },
+  modturn(key) {
+    const off = modsOff(), i = off.indexOf(key);
+    if (i >= 0) off.splice(i, 1); else off.push(key);
+    try { localStorage.setItem(MODS_OFF_KEY, JSON.stringify(off)); } catch (e) { /* storage unavailable: nothing is kept */ }
+    modsPaint('');
+  },
+  modremove(key) {
+    try { localStorage.setItem(MODS_KEY, JSON.stringify(modsKept().filter(k => readMod(Object.assign({}, k, { from: 'added' })).id + ':added' !== key))); } catch (e) { /* storage unavailable */ }
+    ui.modsChanged = true; modsPaint('');
+  },
+  modsreload() { if (G && !titleFresh()) save(); location.reload(); },
+  modshelp() { window.open(MODDING_URL, '_blank', 'noopener'); },      // (the guide for those who make them, modding/README.md, opened beside the game)
   menutitle() { if (fight && !fight.finished) return; save(); closeModal(); titleShow(); },
   // the encyclopedia (further down): opened from the menu and from the main menu, its sections, its pages, and the names in a page that lead to another
   codex() {
@@ -4012,7 +4026,7 @@ const CHANGES = {
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
-  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', menutitle: 'scroll', titlewalk: 'tick',
+  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
@@ -4233,8 +4247,8 @@ document.addEventListener('keydown', e => {
 }, true);
 // The keys of a fight. While the player's hands are in it, the keys of the man he fights as come before every other
 // (HAND_CODES: they are held, so they are heard going down here and coming up below). Then the keys that are his
-// alone: 1 to 5 for his abilities, F to set the whole side on the man he faces. Then the fight's own: Enter and the
-// numbers while plans are made or a man is chosen, C for the cloth, P to pause (and Space, for whoever is only
+// alone: 1 to 5 for his abilities. Then the fight's own: the numbers while an ability or a man is chosen (and Q to
+// hold the charge), C for the cloth, P to pause (and Space, for whoever is only
 // watching), L for the log, the full stop to step it on, the square brackets for its speed.
 const fightKeysOn = () => !!(fight && !fight.finished && $('#modal').hidden && !$('#arena').hidden);
 // A button has the keyboard because he is going about the buttons with it (and not because he clicked one a while ago).
@@ -4374,6 +4388,7 @@ document.addEventListener('keydown', e => {
 
 const DESKTOP = location.hostname === 'ludus.game';          // inside the exe, which answers for that name
 const REPORT_URL = 'https://github.com/CheesusCrustBoyMillionare/ludus-magnus/issues/new/choose';      // where a player reports a bug or offers an idea
+const MODDING_URL = 'https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/main/modding/README.md';      // how to make a mod
 const canFull = () => !DESKTOP && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
 const isFull = () => !!document.fullscreenElement;
 // In a browser's full screen Escape belongs to the browser: it leaves full screen, and never reaches the game.
@@ -4614,6 +4629,72 @@ document.addEventListener('keydown', e => {
   } else if (e.key === 'Enter' && typing) took();      // (and Enter in the box is not "close", as it is for a window over a fight)
 }, true);
 
+// ---------- mods ----------
+// The Mods window, from the main menu: every mod there is (mods.js), what it adds and what is wrong with it, with a
+// switch for each. In a browser, where there is no mods folder, a folder of the player's is read and kept in its storage
+// (modsAdd). What is changed here is so once the page is loaded again, which the window offers to do.
+function modsModal() {
+  const off = modsOff();
+  let changed = !!ui.modsChanged;
+  const n = (k, one) => k ? `${k} ${one}${k === 1 ? '' : 's'}` : '';
+  const rows = modSources().map(src => {
+    const M = readMod(src), key = M.id + ':' + M.from, was = MODS.find(x => x.id === M.id && x.from === M.from), want = !M.bad && !off.includes(key), now = !!was && was.on;
+    if (want !== now && !(was && was.clash)) changed = true;
+    const bad = (was || M).problems, adds = [n(M.men.length, 'gladiator'), n(M.events.length, 'event'), n(M.origins.length, 'origin')].filter(Boolean).join(', ') || 'nothing';
+    return `<div class="slot${want ? '' : ' modoff'}">
+      <div class="slothead"><b class="modname">${esc(M.name)}</b>${M.version ? `<span class="chip">${esc(M.version)}</span>` : ''}${now ? '<span class="chip gold">In play</span>' : ''}
+        <span class="when">${M.from === 'added' ? 'added in this browser' : 'from the mods folder'}</span></div>
+      ${M.about ? `<p class="modabout">${esc(M.about)}</p>` : ''}
+      <p class="modadds">Adds ${adds}${M.author ? ` &middot; by ${esc(M.author)}` : ''}</p>
+      ${bad.length ? `<details class="modbad"><summary>${n(bad.length, 'problem')} with it</summary><ul>${bad.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+      <div class="slotacts">${M.bad ? '' : `<button data-act="modturn" data-v="${esc(key)}" data-toggle aria-pressed="${want}">${want ? 'On' : 'Off'}</button>`}${M.from === 'added' ? `<button data-act="modremove" data-v="${esc(key)}">Remove</button>` : ''}</div>
+    </div>`;
+  });
+  const where = DESKTOP ? 'A mod is a folder in the <b>mods</b> folder beside the game, or in <b>%LOCALAPPDATA%\\LudusMagnus\\mods</b>; you can also add one from anywhere.' : 'Pick a mod\'s folder (or a folder of several) to add it to this browser.';
+  return `<div class="mods"><h2>Mods</h2>
+    <p class="modsnow">Mods add gladiators to the market, peoples for them to come from, events, and portraits of their own. ${where} A mod is only data: it cannot run anything on your computer.</p>
+    ${rows.join('') || '<p class="dim">No mods yet.</p>'}
+    ${ui.modsMsg ? `<p class="modsmsg" role="status">${ui.modsMsg}</p>` : ''}
+    <input type="file" id="modPick" webkitdirectory multiple hidden>
+    <div class="row"><button class="primary" data-act="close">Close</button><button data-act="modadd">Add a mod folder</button>${changed ? '<button data-act="modsreload">Load the game again to apply</button>' : ''}<button data-act="modshelp" style="margin-left:auto">How to make a mod</button></div></div>`;
+}
+const modsOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="mods">');
+function modsPaint(msg) { if (msg !== undefined) ui.modsMsg = msg; if (modsOpen()) { modalQueue[0] = modsModal(); paintModal(); } }
+// A folder the player picked, read as the exe reads its mods folder: each folder in it with a mod.json is a mod, its
+// JSON files as text and its PNG pictures as they are. It is kept in the browser's storage if it can be read and there is room.
+async function modsAdd(list) {
+  const files = Array.from(list || []), path = f => f.webkitRelativePath || f.name;
+  const roots = files.filter(f => /(^|\/)mod\.json$/i.test(path(f))).map(f => path(f).slice(0, -'mod.json'.length));
+  if (!roots.length) { modsPaint('There is no mod.json in that folder, so it is not a mod. A mod is a folder with a mod.json in it: see modding/README.md.'); return; }
+  const read = (f, url) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); if (url) r.readAsDataURL(f); else r.readAsText(f); });
+  const kept = modsKept(), said = [];
+  for (const root of roots) {
+    const src = { dir: root.replace(/\/$/, '').split('/').pop() || 'mod', files: {}, pics: {} };
+    for (const f of files) {
+      const p = path(f);
+      if (!p.startsWith(root) || roots.some(r => r !== root && r.startsWith(root) && p.startsWith(r))) continue;      // (a mod's own files, and not those of a mod inside it)
+      const rel = p.slice(root.length);
+      if (MOD_FILES.includes(rel.toLowerCase())) src.files[rel.toLowerCase()] = await read(f);
+      else if (/\.png$/i.test(rel) && f.size <= MOD_LIMIT.pic) src.pics[rel] = await read(f, true);
+    }
+    const M = readMod(Object.assign({ from: 'added' }, src));
+    if (M.bad) { said.push(`${esc(src.dir)}: ${esc(M.problems[0])}`); continue; }
+    const at = kept.findIndex(k => readMod(k).id === M.id);
+    if (at >= 0) kept[at] = src; else kept.push(src);
+    said.push(`<b>${esc(M.name)}</b> is added${M.problems.length ? `, with ${M.problems.length} problem${M.problems.length === 1 ? '' : 's'}` : ''}.`);
+  }
+  const text = JSON.stringify(kept);
+  if (text.length > MOD_LIMIT.kept) { modsPaint(`That is more than this browser keeps for mods (${Math.round(MOD_LIMIT.kept / 1048576)} MB in all): nothing was added.`); return; }
+  try { localStorage.setItem(MODS_KEY, text); } catch (e) { modsPaint('This browser has no room left to keep that mod: nothing was added.'); return; }
+  ui.modsChanged = true;
+  modsPaint(said.join(' '));
+}
+addEventListener('change', e => {
+  if (!e.target || e.target.id !== 'modPick') return;
+  modsAdd(e.target.files).catch(err => modsPaint('That folder could not be read: ' + esc(String(err && err.message || err))));
+  e.target.value = '';
+});
+
 // ---------- the main menu ----------
 // The first thing on the screen when the game is opened, and where "Main menu" in the menu leads. The campaign last
 // played is already loaded under it: its picture is the yard of that school as it stands, at its own hour, with the name
@@ -4638,6 +4719,7 @@ function titleMenu() {
     ${item('saves', 'Saves', fresh ? (kept ? 'load one, or bring one in from a file' : 'bring a campaign in from a file') : kept > 1 ? kept + ' campaigns kept' : 'copy, export, or bring one in from a file')}
     ${item('titleset', 'Settings', 'sound, music, how fights are shown')}
     ${item('codex', 'Encyclopedia', 'styles, abilities, traits and gear')}
+    ${item('mods', 'Mods', MODS.some(M => M.on) ? `${MODS.filter(M => M.on).length} on: ${esc(MODS.filter(M => M.on).map(M => M.name).join(', '))}` : 'gladiators, events and portraits that players make')}
     ${item('titlereport', 'Report a bug or idea', 'opens the list on GitHub')}
     ${low ? `<div class="tlow">${low}</div>` : ''}`;
 }

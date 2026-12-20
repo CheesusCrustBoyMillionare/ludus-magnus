@@ -570,7 +570,6 @@ h2 .h2opt:hover { color: var(--text); }
 .ab[data-act]:hover { background: #2a1f16; }
 #arenaPick { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 3; width: min(880px, 94%); padding: 10px 12px;
   background: #e7d6ad var(--grain); color: #2c1c10; border: 1px solid var(--edge); box-shadow: 0 0 0 3px var(--gold), 0 0 0 4px var(--edge), 0 8px 0 #000a; }
-#arenaPick .who { font: 700 14px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #7a1f16; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; justify-content: center; }
 #arenaPick button { display: block; text-align: left; padding: 6px 8px 7px; white-space: normal; position: relative; }
 #arenaPick button b { display: block; font-size: 13px; letter-spacing: .04em; padding-right: 16px; }
 #arenaPick button small { display: block; font: 11px/1.25 Georgia, serif; color: #e8d9b8; text-transform: none; letter-spacing: 0; text-shadow: none; margin-top: 2px; }
@@ -579,10 +578,6 @@ h2 .h2opt:hover { color: var(--text); }
 .abcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .abcols .ab small { float: none; display: block; }
 .abcols .ab { padding: 4px 6px; }
-
-/* the arena: who the choice is against, and the report afterwards */
-#arenaPick .who .vs { font: 12px Georgia, serif; letter-spacing: 0; text-transform: none; color: #2c1c10; }
-#arenaPick .who .good { color: #3a7226; } #arenaPick .who .bad { color: #a3261b; }
 #modalBox { max-width: 620px; }
 
 /* the ludus: the school at a glance, fuller roster rows, and a dossier that says what this week will do */
@@ -779,7 +774,6 @@ h2 .h2opt:hover { color: var(--text); }
 
 /* the dossier's other pages: kit, orders and his story */
 .abhead small { margin-left: auto; font: 10px Georgia, serif; letter-spacing: 0; text-transform: none; color: var(--dim); }
-.plan { display: grid; gap: 4px; margin-top: 5px; }
 .partings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .partings > div { display: grid; gap: 4px; align-content: start; }
 .partings small { font-size: 12px; color: var(--dim); line-height: 1.35; }
@@ -1700,9 +1694,7 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 .trait .unlearn:hover, .trait .unlearn.primary { opacity: 1; }
 
 /* ---- choosing an ability: who it is for ---- */
-#arenaPick .tags i.good { color: #b6e39a; } #arenaPick .tags i.bad { color: #f6ab9c; }
 #arenaPick .tchip em.good { color: #3a7226; } #arenaPick .tchip em.bad { color: #a3261b; }
-#arenaPick .pfoot button.primary { display: inline-block; padding: 4px 14px; font-size: 13px; }
 #arenaPick .ptargets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 7px; }
 #arenaPick .ptargets .lbl { font: 700 10px var(--display); letter-spacing: .12em; text-transform: uppercase; color: #5a4830; margin-right: 2px; }
 #arenaPick .tchip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; background: rgba(255, 250, 235, .55); border: 1px solid #a08a62; color: #2a1c14; font: 12px Georgia, serif; cursor: pointer; }
@@ -1711,7 +1703,6 @@ h2 .h2btn { margin-left: 10px; vertical-align: 2px; padding: 1px 9px; font-size:
 #arenaPick .tchip em { font-style: normal; font-size: 9px; }
 #arenaPick .tchip:hover { border-color: #7a1f16; }
 #arenaPick .tchip.on { background: #f5d584; border-color: #7a1f16; box-shadow: 0 0 0 1px #7a1f16; }
-#arenaPick .ptargets button.mini { margin-left: auto; }
 #arenaPick .pfoot { gap: 6px; }
 
 /* the menu (Esc) */
@@ -2108,9 +2099,6 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #arenaHand .hkeys span { white-space: nowrap; }
 #arenaHand kbd { display: inline-block; min-width: 16px; margin-right: 2px; padding: 0 4px; font: bold 10px/15px Consolas, monospace; text-align: center; color: #f2e6cc; background: #3a2a20; border: 1px solid #6b5138; border-bottom-width: 2px; border-radius: 3px; }
 @media (max-width: 900px) { #arenaHand .hkeys { display: none; } }
-/* the steward's word sits above whatever is under the sand */
-/* While the plans are made that strip has nothing to do. It keeps its room, so that the sand does not jump when the
-   fight begins, and the plan lies over it: that much more of the sand is left to be seen above the plan. */
 /* The bar under the sand is one row: the few buttons that are left at its two ends, and between them the man he
    fights as. Nothing is written over the sand: the sand has the room of it. */
 #arenaHead { display: none; }
@@ -2154,9 +2142,14 @@ button.mini.jgo { margin: 0 4px 3px 0; padding: 1px 8px; font-size: 10.5px; vert
 #arena #arenaBar > #arenaHand .hkeys { font-size: 10.5px; gap: 2px 10px; color: #f2e6cc; }
 #arenaTip .row .k { font: bold 10px Consolas, monospace; margin-left: 5px; padding: 0 4px; border: 1px solid currentColor; border-radius: 2px; opacity: .8; }
 #arenaTip .wait { margin: -3px 0 7px; font: italic 11.5px Georgia, serif; color: var(--dim); }
-/* the fight waiting to hear whom he fights as, and the row of the plan that says it before the first blow */
+/* the fight waiting to hear whom he fights as: a row of his men still standing, each a small face and his name */
 #arenaPick .ptake { margin: 0 0 7px; text-align: center; font: 12px Georgia, serif; color: #54401f; }
 #arenaPick .ptake b { display: block; font: 700 15px var(--display); letter-spacing: .14em; text-transform: uppercase; color: #7a1f16; }
+#arenaPick .pmen { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 5px; }
+#arenaPick .pmen .pman { display: flex; align-items: center; gap: 7px; flex: 1 1 150px; max-width: 250px; padding: 3px 20px 3px 5px; }
+#arenaPick .pmen .pman canvas { width: 22px; height: 26px; flex: none; image-rendering: pixelated; box-shadow: 0 0 0 1px #1c120a; }
+#arenaPick .pmen .pman b { font-size: 12px; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#arenaPick .pmen .pman small { margin: 0; white-space: nowrap; }
 
 /* =====================================================================================
    Accessibility (WCAG 2.1 AA). This block comes last so that it wins.
@@ -2636,3 +2629,14 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 /* What has just been raised, improved or unlocked (upgradeShow): a square with a white line laid over its picture, and in it the picture as it was, shown and hidden by turns. */
 .upshow { position: fixed; z-index: 60; box-sizing: border-box; pointer-events: none; outline: 2px solid #fff; box-shadow: 0 0 0 3px rgba(0,0,0,.5); background: transparent; }
 .upshow canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+/* ---- the Mods window (main.js: modsModal) ---- */
+#modalBox.modsbox { max-width: 720px; }
+.mods .modsnow { margin: 0 0 8px; font-size: 13px; color: #54401f; }
+.mods .modname { font: 700 14px var(--display); letter-spacing: .04em; color: #2c1c10; flex: 1; min-width: 0; }
+.mods .modabout { margin: 4px 0; font-size: 13px; }
+.mods .modadds { margin: 2px 0 4px; font-size: 12px; color: #5a4830; }
+.mods .modoff { opacity: .62; }
+.mods .modbad { margin: 2px 0 6px; font-size: 12px; color: #a3261b; }
+.mods .modbad ul { margin: 4px 0 0; padding-left: 18px; }
+.mods .modsmsg { margin: 8px 0 0; font-size: 13px; }

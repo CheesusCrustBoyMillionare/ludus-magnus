@@ -29,6 +29,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/intro.js`, `js/art.js` | The opening pictures; icons, item art, portraits, the small pictures over the four figures of the side bar (`sidePic`), and the fitting of a small picture to its place on the page (`dotFit`) |
 | `js/codex.js` | The encyclopedia's pages, written out of the tables of the rules (`codexEntries`); its window is `codexModal` in `main.js` |
 | `js/steam.js` | The game played from Steam: what the exe says of Steam as the page loads (`steamSaid`), the campaigns kept in the files Steam Cloud carries (`steamStore`, handed out by `saveStore` in `sim.js`), and the deeds told to Steam as achievements (`steamDeeds`). Its other half is class `Steam` in `desktop/Program.cs`, which calls Valve's `steam_api64.dll` when it is beside the exe (in the Steam depot only, never built into the exe) |
+| `js/mods.js` | Mods that players make: data only (JSON and PNG portraits, never scripts), read from what the exe writes into the page (`modsSaid`, class `Mods` in `desktop/Program.cs`) and from what the browser keeps (the Mods window, `modsModal` in `main.js`), checked (`readMod`, which says what is wrong as `problems`) and laid into the rules as the page loads: origins into `ORIGINS`, gladiators into `MOD_MEN` (the market: `modMarket`; the first day: `modStart`), events into `EVENTS`, portraits into `MOD_ART` (`modBust`, which `drawBust` asks). The guide for those who make them and an example mod are in `modding/` |
 | `js/playtest.js` | What players do, counted and sent to PostHog (`playtestSaw`, called from `ACTIONS`); its key and host (`PLAYTEST`), and its switch |
 | `js/main.js` | The interface: the main menu the game opens on, screens, modals, the arena overlay, `ACTIONS` |
 | `js/a11y.js` | Keyboard and screen-reader support |
@@ -211,6 +212,7 @@ The first seven are the rules and run without a page (`tools/rules.js` names the
 
 ```
 node tools/serve.js                 # dev server on :8137 that caches nothing (also the "ludus-magnus" preview config)
+node tools/serve.js --mods modding  # the same, with the mods in that folder as the exe would have them (modding/example-mod)
 node tools/test.js --only province  # only the checks with that in their names: a second or two
 node tools/test.js --quick          # all rule checks: about half a minute
 node tools/test.js                  # everything, with the balance campaigns and the exe: about two minutes

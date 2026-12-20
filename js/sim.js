@@ -120,6 +120,13 @@ function nameSlot(n, label) {
 function copyToSlot(n) { try { saveStore().setItem(slotKey(n), JSON.stringify(G)); return true; } catch (e) { return false; } }
 function backupSlot() { if (!slot) return; try { saveStore().setItem(slotKey(slot) + '-backup', JSON.stringify(G)); } catch (e) { /* full */ } }
 function deleteSlot(n) { try { saveStore().removeItem(slotKey(n)); saveStore().removeItem(slotKey(n) + '-backup'); } catch (e) { /* unavailable */ } }
+// A campaign that is not being played is put back to its backup. Says whether it was: not without a backup, nor when
+// there is no room to keep it.
+function restoreSlot(n) {
+  const d = readSlot(n, true);
+  if (!d) return false;
+  try { saveStore().setItem(slotKey(n), JSON.stringify(d)); return true; } catch (e) { return false; }
+}
 
 // Puts a save file's contents into a slot. Returns an error message, or null if it worked.
 function importSave(text, n) {
@@ -547,6 +554,7 @@ function migrate() {
   if (G.autoRest === undefined) G.autoRest = true;
   if (G.fix === undefined) G.fix = null;
   G.visitors = G.visitors || [];
+  G.modSeen = G.modSeen || {};      // a save from before there were mods
   // A save from when a man had a standing order and a plan for the fight: he has neither, and a man of the butchers', whose
   // order set him on the wounded, is bloodthirsty as theirs are now (makeRival).
   const unorder = g => {
@@ -690,6 +698,7 @@ function welcome(g) {
   if (!g.gear) g.gear = emptyGear();
   if (boon('heirblood') && !g.traits.includes('heirblood')) { g.traits.push('heirblood'); g.hp = maxHp(g); }
   if (G.dynasty.map && G.dynasty.map.eagle === 'kept' && !g.traits.includes('eaglesworn')) g.traits.push('eaglesworn');      // the eagle over the gate
+  if (g.mod && G.modSeen) G.modSeen[g.mod] = G.day;      // a man of a mod comes to the market no more once he has joined (mods.js)
   return g;
 }
 
@@ -709,12 +718,14 @@ function newGame(dynasty, carried) {
     dynasty: D, tally: { wins: 0, losses: 0 }, ruin: null, field: null, visitors: [], shuts: [],
     fame2: 1,      // (its fame is on the scale of the arenas as they are now: FAME_WAS, in data.js)
     cal13: 1,      // (its games are counted by the year as it is now: only a save from before that has its count thrown away, in migrate)
+    modSeen: {},   // the men of the mods who have joined the school, and the events of the mods that come once, that have come (mods.js)
   };
   G.arenaBuilt = tier();
   const budget = 2 * lv('blood');
   G.roster.push(makeGladiator(23 + budget));
   G.roster.push(makeGladiator(21 + budget));   // made after the first so he cannot share the first man's name
   if (has('third')) G.roster.push(makeGladiator(20 + budget));
+  if (typeof modStart === 'function') modStart();      // and the men a mod sends to the school at its beginning (mods.js)
   G.roster.forEach(g => { welcome(g); addStory(g, D.gen > 1 ? 'Bought by the heir to begin again.' : 'Came to you with the ludus.'); });
   const first = G.roster[0];
   if (has('veteran')) { first.xp = RANKS[1].xp; checkRank(first); }
@@ -950,6 +961,7 @@ function genMarket() {
   G.marketOrder = null;
   if (festToday('triumph')) G.market.forEach(m => { m.price = Math.max(5, round5(m.price * 0.8)); m.spoils = true; });      // the general's prisoners flood the block
   G.market = kept.concat(G.market);
+  if (typeof modMarket === 'function') modMarket();      // now and then a man of a mod stands on the block (mods.js)
   // now and then the dealer has one man too good for the block, and sells him to whoever bids highest
   G.auction = null;
   if (G.day > 1 && chance(0.35)) {
