@@ -5,17 +5,17 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 ## Game notes
 
 - [x] Cut the guide before a first fight down to the controls (PR 7).
-- [ ] Say how each of the thirteen things that guide no longer explains is to be taught.
-- [ ] A wave every month: a few groups of enemies attack the school, and the player stops them or loses. This is also what
-      closes the arena for the next month.
+- [ ] Say how what that guide no longer explains is to be taught (fewer things now: the step aside, the heavy blow and
+      the shove were taken out of the fight in PR 10).
 - [x] One animation for whatever is upgraded or unlocked and looks different after: a transparent square with a white
       line round its picture, which blinks between the old look and the new for a couple of seconds (PR 9: the school's
       buildings and a piece the smith reforges).
-- [ ] Put that animation on the rest: the training ground, the shrine, the granary, the forge, and whatever else is unlocked.
-- [ ] Work on a storyline (begun: the main story in `js/saga.js`).
+- [x] That animation on the training ground, the shrine, the granary and the forge (PR 15).
+- [ ] That animation on whatever else is unlocked.
+- [x] Work on a storyline (PR 14: the main story, Acts I to IV and its endings, in `js/saga.js`).
 - [ ] Look at the old battlefield scene for improvements, and give depth to where the debris lies.
 - [x] A bounty is not posted on top of a place that can be gone into (PR 7).
-- [ ] Say in the game what a gathered heavy blow is (it is the blow of a held left mouse button).
+- [x] Say in the game what a gathered heavy blow is (PR 10 took the heavy blow out of the fight).
 - [ ] Model a place after Blackreach in Skyrim, or the caves of Avowed.
 - [x] A gladiator's journey marked on the map led to a landmark with nothing of the journey in it (PR 7).
 - [ ] Find and fix the other bugs with going into locations.
@@ -26,18 +26,21 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 
 - [ ] Tutorial rework
 - [ ] Fatality rework
-- [ ] Balance the weapons: dual blades very fast with a short reach, spears slow with a long reach and high damage
+- [x] Balance the weapons: dual blades very fast with a short reach, spears slow with a long reach and high damage (PR 13;
+      the styles evened out at high budgets in PR 28)
 - [ ] Province UI
 - [ ] Save menu overhaul
 - [ ] The village's various UI: clean up, and move each to the most sensible place
 - [ ] Content
-- [ ] Main quest (begun: `js/saga.js`)
+- [x] Main quest (PR 14)
 - [ ] Combat
 - [ ] Menus
 - [ ] Maybe expand the map
 - [ ] Graphics
-- [ ] Steam SDK and multiplayer integration (begun: saves and achievements in `js/steam.js`; no multiplayer)
-- [ ] Mods and modding tool support (begun: data mods in `js/mods.js`, guide in `modding/`)
+- [x] Steam SDK: achievements and Steam Cloud saves (PR 16), and the WebView2 runtime shipped with the game (PR 27)
+- [ ] Multiplayer
+- [x] Mods: gladiators, origins, events and portraits from mod folders, with a guide in `modding/` (PR 25)
+- [ ] A tool for making mods
 - [ ] Improve where wandering enemies stand and the paths they take
 - [ ] Cutscenes
 - [ ] Combat UI
