@@ -330,10 +330,14 @@ const TUTORIAL = [
   { tab: 'ludus', target: '#yard',
     awayText: $t('main.TUTORIAL.awayText.click_on_the_ludus_to_enter_your'),
     text: $t('main.TUTORIAL.text.this_picture_is_the_place_you') },
-  { town: true, target: '#yardOut .leave',
-    text: `${$t('main.TUTORIAL.text.the_town_is_outside_leave_walks')}` },
   { tab: 'ludus', target: '.lrow .acts', until: () => G.roster.some(g => g.activity !== 'rest'),
     text: `${$t('main.TUTORIAL.text.these_are_your_fighters_each')}` },
+  { tab: 'ludus', target: '#yard', until: () => ui.tab === 'ludus' && ui.school,
+    text: `${$t('main.TUTORIAL.text.now_click_on_the_barracks_in_the')}` },
+  { tab: 'ludus', school: true, target: '[data-pane=school]', until: () => !!G.staff.doctore && G.fac.ground > 0,
+    text: `${$t('main.TUTORIAL.text.here_the_school_is_built_up_hire')}` },
+  { town: true, target: '#yardOut .leave',
+    text: `${$t('main.TUTORIAL.text.the_town_is_outside_leave_walks')}` },
   { tab: 'ludus', target: '.schoolbar',
     text: `${$t('main.TUTORIAL.text.this_strip_sums_up_the_school')}` },
   { tab: 'ludus', target: '.statrow',
@@ -382,7 +386,7 @@ const TUTORIAL = [
   { text: `${$t('main.TUTORIAL.text.that_is_the_trade_press_h_at_any')}` },
 ];
 // Where a tour begun before he walked the town (21 longer steps, read from a panel) is taken up in this one.
-const TUT_WAS = [0, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 22, 23, 24, 26, 28];
+const TUT_WAS = [0, 3, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 28, 30];
 
 // Things he explains the first time they happen. `when` returns whatever the text needs, or nothing.
 const shutNew = () => !Object.keys(tutorState().seen).some(k => /^shut\d/.test(k));      // has he never yet spoken of a shut month?
@@ -550,11 +554,17 @@ function tutorState() {
   const t = G.tut || (G.tut = { step: 0, on: false });
   if (t.hints === undefined) t.hints = !!t.on;
   if (!t.seen) t.seen = {};
-  if (t.v !== 3) { if (t.on) t.step = t.v === 2 ? t.step + (t.step > 2 ? 1 : 0) : TUT_WAS[t.step] || 0; t.v = 3; }      // a tour begun before he walked the town is taken up where it was (and one from his first day of walking: it had no step for the town)
+  if (t.v !== 4) {
+    if (t.on) {
+      const v3 = n => n === 4 ? 3 : n === 3 ? 6 : n > 4 ? n + 2 : n;      // the tour of the town's first step, before he spoke of training, the barracks and the Doctore ahead of the way out
+      t.step = t.v === 3 ? v3(t.step) : t.v === 2 ? v3(t.step + (t.step > 2 ? 1 : 0)) : TUT_WAS[t.step] || 0;
+    }
+    t.v = 4;
+  }      // a tour begun before he walked the town is taken up where it was (and one from his first day of walking: it had no step for the town)
   return t;
 }
 // The tour is begun. The master is stood on the step of his school, out in the street, where the steward can walk up to him.
-function tourBegin() { G.tut = { step: 0, on: true, hints: true, seen: {}, v: 3 }; ui.tab = 'ludus'; ui.dtab = 'stats'; villagePlace('ludus'); vil.inside = null; vil.stew = null; ui.stewNew = true; }
+function tourBegin() { G.tut = { step: 0, on: true, hints: true, seen: {}, v: 4 }; ui.tab = 'ludus'; ui.dtab = 'stats'; villagePlace('ludus'); vil.inside = null; vil.stew = null; ui.stewNew = true; }
 const stewardSays = (head, text, buttons, done) => `<div class="who">${head}</div>${done === undefined ? '' : `<div class="bar prog"><i style="width:${Math.round(done * 100)}%"></i></div>`}<p>${text}</p><div class="row">${buttons}</div>`;
 
 function renderTutor() {
@@ -567,6 +577,10 @@ function renderTutor() {
     while (t.step < TUTORIAL.length && TUTORIAL[t.step].until && TUTORIAL[t.step].until()) t.step++;
     if (t.step >= TUTORIAL.length) { t.on = false; save(); }
   }
+  // The school's buildings are shown for the steps that speak of them, and the men again once he goes on.
+  const inSchool = !!(t && t.on && TUTORIAL[t.step] && TUTORIAL[t.step].school);
+  if (ui.tutSchool && !inSchool && ui.school) { ui.tutSchool = false; ui.school = false; render(); return; }
+  ui.tutSchool = inSchool;
   if (!t || !t.on || G.ruin) stewardHome();      // no tour: he has no business in the street
   if (!t || G.ruin || (!t.on && !t.hints)) { el.hidden = true; tutorPlace(); return; }
   if (t.on) {
