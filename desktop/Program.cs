@@ -1,12 +1,16 @@
 // Ludus Magnus desktop shell.
 // A single exe that carries the game files inside it and serves them from memory
 // to a WebView2 window. Saves live under %LOCALAPPDATA%\LudusMagnus.
+// Played from Steam (steam_api64.dll beside the exe, as it is in the Steam depot), it also speaks to Steam: see class Steam.
 // Written for the C# 5 compiler that ships with Windows (.NET Framework 4.x).
 using System;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -25,6 +29,7 @@ static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         try
         {
+            if (!Steam.Start()) return;      // Steam is starting the game itself: this copy closes
             Unpack();
             Run();
         }
@@ -133,6 +138,15 @@ class MainForm : Form
                 {
                     if (res != null) { body = new MemoryStream(); res.CopyTo(body); body.Position = 0; }
                 }
+                // The page is told what Steam says before any script of its own runs, afresh each time it is loaded.
+                if (body != null && path == "index.html" && Steam.On)
+                {
+                    string html = new StreamReader(body, Encoding.UTF8).ReadToEnd();
+                    int at = html.IndexOf("<script");
+                    if (at < 0) at = html.Length;
+                    html = html.Substring(0, at) + "<script>" + Steam.PageScript() + "</script>\n" + html.Substring(at);
+                    body = new MemoryStream(new UTF8Encoding(false).GetBytes(html));
+                }
                 args.Response = body == null
                     ? env.CreateWebResourceResponse(null, 404, "Not Found", "")
                     : env.CreateWebResourceResponse(body, 200, "OK", "Content-Type: " + Mime(path) + "\r\nCache-Control: no-store");
@@ -144,6 +158,22 @@ class MainForm : Form
             core.Settings.IsZoomControlEnabled = false;
             // "Exit the game" in the menu asks the page to close itself: that closes the window.
             core.WindowCloseRequested += delegate(object s3, object a3) { Close(); };
+            // What the page tells Steam: a campaign kept or thrown away, a deed done.
+            core.WebMessageReceived += delegate(object s4, CoreWebView2WebMessageReceivedEventArgs a4)
+            {
+                string said;
+                try { said = a4.TryGetWebMessageAsString(); } catch (ArgumentException) { return; }
+                Steam.Heard(said);
+            };
+            if (Steam.On)
+            {
+                // Steam answers only when it is asked to: a few times a second.
+                Timer pump = new Timer();
+                pump.Interval = 100;
+                pump.Tick += delegate(object s5, EventArgs a5) { Steam.Pump(); };
+                pump.Start();
+                FormClosed += delegate(object s6, FormClosedEventArgs a6) { pump.Stop(); Steam.Stop(); };
+            }
             web.Source = new Uri("https://ludus.game/index.html");
         }
         catch (Exception ex)
@@ -153,5 +183,133 @@ class MainForm : Form
                 "Ludus Magnus", MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
+    }
+}
+
+// Steam, when the game is played from it. Valve's steam_api64.dll is not inside the exe: it is beside it in the Steam
+// depot, so the exe handed out anywhere else never speaks to Steam. With the dll there but Steam not running, the game
+// not launched from Steam, or not owned, Start finds Steam off and the game is as it is elsewhere.
+// The dll's plain C functions are called directly (steam_api_flat.h in the Steamworks SDK), so nothing else is needed.
+static class Steam
+{
+    // The game's number on Steam (its App ID). While it is 0 the game is never sent back to be started by Steam; on a
+    // developer's machine, steam_appid.txt beside the exe says the number instead (it is never put in the depot).
+    static readonly uint AppId = 0;
+    const string Dll = "steam_api64";
+    const string UserVersion = "SteamUser023", StatsVersion = "STEAMUSERSTATS_INTERFACE_VERSION013";
+
+    internal static bool On;
+    static IntPtr stats = IntPtr.Zero;
+    static string saveDir;      // this Steam account's campaigns, a file to a slot: the folder Steam Cloud keeps
+    static bool fresh;          // the folder was not there: the campaigns the browser kept are brought into it, once
+    static readonly Regex KeyOk = new Regex("^ludus-magnus-[a-z0-9-]+$"), IdOk = new Regex("^[A-Za-z0-9_]+$");
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_RestartAppIfNecessary(uint appId);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern int SteamInternal_SteamAPI_Init(byte[] versions, IntPtr errMsg);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_Init();
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern void SteamAPI_RunCallbacks();
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern void SteamAPI_Shutdown();
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern int SteamAPI_GetHSteamUser();
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr SteamInternal_FindOrCreateUserInterface(int user, byte[] version);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] static extern ulong SteamAPI_ISteamUser_GetSteamID(IntPtr self);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamUserStats_SetAchievement(IntPtr self, byte[] name);
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamUserStats_StoreStats(IntPtr self);
+
+    // A word as the dll reads it: UTF-8, ended with a zero.
+    static byte[] Z(string s) { return Encoding.UTF8.GetBytes(s + "\0"); }
+
+    // Called first thing. False when Steam is to start the game itself, and this copy is to close.
+    internal static bool Start()
+    {
+        if (!File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Dll + ".dll"))) return true;
+        try
+        {
+            if (AppId != 0 && SteamAPI_RestartAppIfNecessary(AppId)) return false;
+            bool up;
+            // (the versions of what is asked for, each ended with a zero and the list with another)
+            try { up = SteamInternal_SteamAPI_Init(Z(UserVersion + "\0" + StatsVersion + "\0"), IntPtr.Zero) == 0; }
+            catch (EntryPointNotFoundException) { up = SteamAPI_Init(); }      // (a dll older than SDK 1.59)
+            if (!up) return true;
+            int user = SteamAPI_GetHSteamUser();
+            IntPtr who = SteamInternal_FindOrCreateUserInterface(user, Z(UserVersion));
+            stats = SteamInternal_FindOrCreateUserInterface(user, Z(StatsVersion));
+            if (who == IntPtr.Zero) { SteamAPI_Shutdown(); return true; }
+            saveDir = Path.Combine(Path.Combine(Program.BaseDir, "saves"), SteamAPI_ISteamUser_GetSteamID(who).ToString());
+            fresh = !Directory.Exists(saveDir);
+            Directory.CreateDirectory(saveDir);
+            On = true;
+        }
+        catch (DllNotFoundException) { }
+        catch (EntryPointNotFoundException) { }
+        catch (BadImageFormatException) { }
+        return true;
+    }
+
+    internal static void Pump() { if (On) SteamAPI_RunCallbacks(); }
+    internal static void Stop() { if (On) { On = false; SteamAPI_Shutdown(); } }
+
+    // What the page is told before its own scripts: that Steam is on, and this account's campaigns (steam.js reads it).
+    internal static string PageScript()
+    {
+        StringBuilder s = new StringBuilder("window.steamSaid = { on: true, fresh: ");
+        s.Append(fresh ? "true" : "false").Append(", saves: {");
+        fresh = false;      // (brought in once: a page loaded again finds them here)
+        foreach (string f in Directory.GetFiles(saveDir, "*.json"))
+        {
+            string key = Path.GetFileNameWithoutExtension(f);
+            if (!KeyOk.IsMatch(key)) continue;
+            try { s.Append(Js(key)).Append(": ").Append(Js(File.ReadAllText(f, Encoding.UTF8))).Append(", "); }
+            catch (IOException) { }
+        }
+        return s.Append("} };").ToString();
+    }
+
+    // A string as a script writes it, with nothing in it that could end the <script> it stands in.
+    static string Js(string s)
+    {
+        StringBuilder b = new StringBuilder(s.Length + 16).Append('"');
+        foreach (char c in s)
+        {
+            if (c == '"' || c == '\\') b.Append('\\').Append(c);
+            else if (c < ' ' || c == '<' || c == '>' || c == '&' || c == '\u2028' || c == '\u2029') b.Append("\\u").Append(((int)c).ToString("x4"));
+            else b.Append(c);
+        }
+        return b.Append('"').ToString();
+    }
+
+    // A line from the page: what to do, then what to do it with (steam.js).
+    //   keep <key> <text>   a campaign (or which one was last played) is kept: its file is written
+    //   drop <key>          its file is thrown away
+    //   deed <ids>          deeds done, each the Steam achievement of its id
+    internal static void Heard(string said)
+    {
+        if (!On || said == null) return;
+        int a = said.IndexOf('\n');
+        if (a < 0) return;
+        string verb = said.Substring(0, a), rest = said.Substring(a + 1);
+        try
+        {
+            if (verb == "deed")
+            {
+                if (stats == IntPtr.Zero) return;
+                foreach (string id in rest.Split(' ')) if (IdOk.IsMatch(id)) SteamAPI_ISteamUserStats_SetAchievement(stats, Z(id));
+                SteamAPI_ISteamUserStats_StoreStats(stats);
+            }
+            else if (verb == "keep")
+            {
+                int b = rest.IndexOf('\n');
+                if (b < 0 || !KeyOk.IsMatch(rest.Substring(0, b))) return;
+                string file = Path.Combine(saveDir, rest.Substring(0, b) + ".json"), next = file + ".new";
+                // (written whole beside it first, so that a game cut off halfway leaves the file as it was)
+                File.WriteAllText(next, rest.Substring(b + 1), new UTF8Encoding(false));
+                if (File.Exists(file)) File.Replace(next, file, null); else File.Move(next, file);
+            }
+            else if (verb == "drop")
+            {
+                if (KeyOk.IsMatch(rest)) File.Delete(Path.Combine(saveDir, rest + ".json"));
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }

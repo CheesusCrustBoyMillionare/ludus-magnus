@@ -3785,7 +3785,7 @@ const ACTIONS = {
     if (!confirmSlot('restore' + v)) return;
     if (+v === slot) { if (loadSlot(+v, true)) afterLoad(); return; }
     const d = readSlot(+v, true);
-    if (d) localStorage.setItem(slotKey(+v), JSON.stringify(d));
+    if (d) saveStore().setItem(slotKey(+v), JSON.stringify(d));
     refreshSaves(`Slot ${v} put back to its backup.`);
   },
   slotexport(v) {

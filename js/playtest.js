@@ -3,7 +3,7 @@
 // (PostHog). The interface says what was done as it is done (playtestSaw, from ACTIONS in main.js), with the week, the
 // purse and the fame it was done at; what was said waits here a few seconds and is sent together. Nothing that names a
 // player is sent: he is a number made up on his browser, and PostHog is told to keep no profile of him. There is a
-// switch for it in Settings, and nothing is sent at all while PLAYTEST has no key, from a developer's own machine, or
+// switch for it in Settings (off at first for a player on Steam), and nothing is sent at all while PLAYTEST has no key, from a developer's own machine, or
 // where there is no page.
 const PLAYTEST = {
   key: 'phc_ygCi9wB9VMaNTSvYJJnTErR8gL3gijf4KV7vVH7bjQn3',                                // the project's key (phc_…), which is public: it can only write events
@@ -26,7 +26,8 @@ function playtestOn() {
 // What was chosen on this browser before, and who he is on it.
 function playtestRead() {
   try {
-    playtest.off = localStorage.getItem('ludus-magnus-playtest') === '0';
+    const was = localStorage.getItem('ludus-magnus-playtest');
+    playtest.off = was === '0' || (was === null && typeof steamStore !== 'undefined' && !!steamStore);      // (played from Steam, nothing is sent until the switch is turned on)
     playtest.who = localStorage.getItem('ludus-magnus-player') || '';
     if (!playtest.who && playtestOn()) localStorage.setItem('ludus-magnus-player', playtest.who = playtestId());
   } catch (e) { /* storage unavailable */ }
@@ -44,7 +45,7 @@ function playtestSaw(what, said) {
   if (!playtestOn()) return;
   if (!playtest.who) playtestRead();
   const p = { distinct_id: playtest.who, $session_id: playtest.visit, $process_person_profile: false, $lib: 'ludus-magnus',
-    place: location.hostname === 'ludus.game' ? 'exe' : 'web', build: (document.querySelector('meta[name="build"]') || {}).content || '' };
+    place: location.hostname === 'ludus.game' ? (typeof steamStore !== 'undefined' && steamStore ? 'steam' : 'exe') : 'web', build: (document.querySelector('meta[name="build"]') || {}).content || '' };
   if (typeof G !== 'undefined' && G && G.dynasty) Object.assign(p, { week: G.day, heir: G.dynasty.gen, denarii: G.denarii, fame: G.fame, men: G.roster.length, arena: tier() });
   playtest.wait.push({ event: what, properties: Object.assign(p, said), timestamp: new Date().toISOString() });
   if (playtest.wait.length >= 40) playtestSend();

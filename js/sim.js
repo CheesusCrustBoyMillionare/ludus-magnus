@@ -17,6 +17,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SLOT_COUNT = 5;
 const CURRENT_KEY = 'ludus-magnus-current';
 const slotKey = n => 'ludus-magnus-slot-' + n;
+// Where campaigns are kept: the browser's storage, or Steam's while the game is played from Steam (steamStore, in steam.js).
+const saveStore = () => (typeof steamStore !== 'undefined' && steamStore) || localStorage;
 let slot = 1;
 
 // The house falls when the cells are empty and no man on the block can be paid for (it passes to an heir: see beginRuin). A block with nobody on it is
@@ -26,14 +28,14 @@ function save() {
   if (!slot) return;      // (a house that stands in no slot: unbegunHouse)
   try {
     G.savedAt = Date.now();
-    localStorage.setItem(slotKey(slot), JSON.stringify(G));
-    localStorage.setItem(CURRENT_KEY, String(slot));
+    saveStore().setItem(slotKey(slot), JSON.stringify(G));
+    saveStore().setItem(CURRENT_KEY, String(slot));
   } catch (e) { /* storage unavailable or full */ }
 }
 
 function readSlot(n, backup) {
   try {
-    const s = localStorage.getItem(slotKey(n) + (backup ? '-backup' : ''));
+    const s = saveStore().getItem(slotKey(n) + (backup ? '-backup' : ''));
     const d = s ? JSON.parse(s) : null;
     return d && Array.isArray(d.roster) && typeof d.day === 'number' ? d : null;
   } catch (e) { return null; }
@@ -74,6 +76,7 @@ function loadSlot(n, backup) {
   try { G = d; slot = n; migrate(); }
   catch (e) { G = was; slot = wasSlot; loadFailed = n; if (typeof console !== 'undefined') console.error(e); return false; }
   if (loadFailed === n) loadFailed = 0;
+  if (typeof steamDeeds === 'function') steamDeeds(Object.keys(G.deeds || {}));      // (deeds done before the game was on Steam, or on another computer)
   save();
   return true;
 }
@@ -81,10 +84,10 @@ function loadSlot(n, backup) {
 // Called once at start-up. Returns false when there is nothing to load.
 function load() {
   try {
-    const legacy = localStorage.getItem(SAVE_KEY);            // the single save from before slots existed
-    if (legacy && !localStorage.getItem(slotKey(1))) localStorage.setItem(slotKey(1), legacy);
-    if (legacy) localStorage.removeItem(SAVE_KEY);
-    let n = +localStorage.getItem(CURRENT_KEY) || 0;
+    const legacy = saveStore().getItem(SAVE_KEY);            // the single save from before slots existed
+    if (legacy && !saveStore().getItem(slotKey(1))) saveStore().setItem(slotKey(1), legacy);
+    if (legacy) saveStore().removeItem(SAVE_KEY);
+    let n = +saveStore().getItem(CURRENT_KEY) || 0;
     if (!readSlot(n)) { n = 0; for (let i = 1; i <= SLOT_COUNT && !n; i++) if (readSlot(i)) n = i; }
     return n ? loadSlot(n) : false;
   } catch (e) { return false; }
@@ -96,13 +99,13 @@ function load() {
 function unbegunHouse() {
   let cur = null, free = 0;
   try {
-    cur = localStorage.getItem(CURRENT_KEY);
-    for (let n = SLOT_COUNT; n >= 1; n--) if (localStorage.getItem(slotKey(n)) === null && localStorage.getItem(slotKey(n) + '-backup') === null) free = n;
+    cur = saveStore().getItem(CURRENT_KEY);
+    for (let n = SLOT_COUNT; n >= 1; n--) if (saveStore().getItem(slotKey(n)) === null && saveStore().getItem(slotKey(n) + '-backup') === null) free = n;
   } catch (e) { free = 1; }      // (nothing can be kept at all: nothing can be written over either)
   slot = free;
   newGame();
   if (free) deleteSlot(free);
-  try { if (cur === null) localStorage.removeItem(CURRENT_KEY); else localStorage.setItem(CURRENT_KEY, cur); } catch (e) { /* unavailable */ }
+  try { if (cur === null) saveStore().removeItem(CURRENT_KEY); else saveStore().setItem(CURRENT_KEY, cur); } catch (e) { /* unavailable */ }
 }
 
 // A name of your own for a save, so five campaigns can be told apart.
@@ -112,11 +115,11 @@ function nameSlot(n, label) {
   const d = readSlot(n);
   if (!d) return false;
   d.label = label;
-  try { localStorage.setItem(slotKey(n), JSON.stringify(d)); return true; } catch (e) { return false; }
+  try { saveStore().setItem(slotKey(n), JSON.stringify(d)); return true; } catch (e) { return false; }
 }
-function copyToSlot(n) { try { localStorage.setItem(slotKey(n), JSON.stringify(G)); return true; } catch (e) { return false; } }
-function backupSlot() { if (!slot) return; try { localStorage.setItem(slotKey(slot) + '-backup', JSON.stringify(G)); } catch (e) { /* full */ } }
-function deleteSlot(n) { try { localStorage.removeItem(slotKey(n)); localStorage.removeItem(slotKey(n) + '-backup'); } catch (e) { /* unavailable */ } }
+function copyToSlot(n) { try { saveStore().setItem(slotKey(n), JSON.stringify(G)); return true; } catch (e) { return false; } }
+function backupSlot() { if (!slot) return; try { saveStore().setItem(slotKey(slot) + '-backup', JSON.stringify(G)); } catch (e) { /* full */ } }
+function deleteSlot(n) { try { saveStore().removeItem(slotKey(n)); saveStore().removeItem(slotKey(n) + '-backup'); } catch (e) { /* unavailable */ } }
 
 // Puts a save file's contents into a slot. Returns an error message, or null if it worked.
 function importSave(text, n) {
@@ -125,7 +128,7 @@ function importSave(text, n) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.roster) || typeof d.day !== 'number' || typeof d.denarii !== 'number' || !Array.isArray(d.log)) {
     return 'That file is not a Ludus Magnus save.';
   }
-  try { localStorage.setItem(slotKey(n), JSON.stringify(d)); localStorage.removeItem(slotKey(n) + '-backup'); }
+  try { saveStore().setItem(slotKey(n), JSON.stringify(d)); saveStore().removeItem(slotKey(n) + '-backup'); }
   catch (e) { return 'There is no room left to store that save.'; }
   return null;
 }
@@ -199,6 +202,7 @@ function checkDeeds(lines) {
     log(`A deed for the annals: ${D.name}.`, 'gold');
     if (lines) lines.push(`<span class="gold">A deed for the annals: <b>${D.name}</b>.</span>`);
   }
+  if (got.length && typeof steamDeeds === 'function') steamDeeds(got.map(D => D.id));
   return got;
 }
 // The best the house has done at one thing or another. `more`: a bigger figure beats the old one.
