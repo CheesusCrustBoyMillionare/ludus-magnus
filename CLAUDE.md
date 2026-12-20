@@ -14,6 +14,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/sim.js` | Game state `G`, saving, days, economy, bouts, events |
 | `js/jobs.js` | Contracts and journeys away from the school |
 | `js/wilds.js` | The province: rules only (land, sites, quests, stories) |
+| `js/saga.js` | The main story, what the uncle owed: its chapters (`SAGA`), raised one at a time by `sagaTick`, and what the family has learned (`G.dynasty.saga`); a chapter met out in the province is a story of a place (`TALES`, with `saga:` the chapter it stands open at) or a place with a way through it (`sagaSites`, `PLACE_MADE.vault`, its cellar `room_vault` in `rooms.js`) |
 | `js/combat.js` | The fight: rules and its pixel rendering |
 | `js/abilities.js` | Styles and abilities |
 | `js/show.js`, `js/sfx.js` | Arena crowd and effects; synthesized sound |
@@ -28,7 +29,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/main.js` | The interface: the main menu the game opens on, screens, modals, the arena overlay, `ACTIONS` |
 | `js/a11y.js` | Keyboard and screen-reader support |
 
-The first six are the rules and run without a page (`tools/rules.js` names them); the tools and tests play the game through them in Node.
+The first seven are the rules and run without a page (`tools/rules.js` names them); the tools and tests play the game through them in Node.
 
 ## How the code is written
 
@@ -67,7 +68,8 @@ The first six are the rules and run without a page (`tools/rules.js` names them)
   wall with the tool of the post on it (`folkVacant`). A page asks for one with a canvas that says whose
   (`data-folk="house:…"`, `patron:`, `post:`, `hire:`; `folkSaid` in `main.js`), and an event in which one of them speaks
   names him in `EVENT_SPEAKS`. A new house, power or post is given its face there: the test of those who are no fighters
-  fails without it.
+  fails without it. Whoever speaks in the main story and is nobody else's is in `FOLK_SAGA`, named in `SAGA_PEOPLE`
+  (`saga.js`; `saga:` in `folkSaid`), and an event of the story says who speaks in it as it is written (`speaks`).
 - A man on the sand (`spriteRects` in `combat.js`) is the man of his portrait. Each piece of his kit is painted of the stuff
   of the item that fills its slot (`slotMat` in `sim.js`, which reads `ITEM_MAT` in `data.js`, as his portrait and the smith's
   pictures do); what he has not bought is his school's (`MAT_SCHOOL`) or plain (`MAT_PLAIN`). Only his shape has the dark line:

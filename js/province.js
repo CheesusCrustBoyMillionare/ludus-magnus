@@ -5568,7 +5568,7 @@ const SITE_WHAT = {
   shrine: 'A god keeps this place.', hermit: 'A man who lives alone, and knows the country.', hamlet: 'A few families who want no trouble.', healer: 'She mends what the road has done.',
   merchant: 'He buys and sells, far from any market.', quarry: 'Where men are worked to death.', slavers: 'Men who deal in people. A hard fight.', vow: 'A promise made is kept here.',
   master: 'An old fighter keeps bees here.', deserter: 'He served under the eagle.', battlefield: 'Where the Seventeenth died.', chief: 'The outlaw king\'s own hold. The hardest fight in the province.',
-  barrow: 'A king lies here, and does not lie easy.', cache: 'Something is buried here.', herb: 'It grows nowhere else.', errand_journey: 'One of your own men asked to be brought here.', tale: 'Somebody here has a trouble of their own.',
+  barrow: 'A king lies here, and does not lie easy.', vault: 'Where Glycon buried his account, and where Aquila\'s men are digging for it.', cache: 'Something is buried here.', herb: 'It grows nowhere else.', errand_journey: 'One of your own men asked to be brought here.', tale: 'Somebody here has a trouble of their own.',
 };
 const SITE_QUIET = ['shrine', 'hermit', 'hamlet', 'healer', 'merchant', 'cache', 'herb', 'deserter', 'quarry', 'vow', 'master'];
 // Skulls of danger: nought for a place where nobody will fight you.
@@ -5685,7 +5685,7 @@ function hoverLines(hv) {
 // a ruin that was searched is the same ruin with one more hole in it: those stay as they were, with a mark to say
 // the school has been there.
 const SITE_GONE = ['camp', 'slavers', 'chief', 'bounty', 'lair', 'battlefield', 'barrow'];
-const DONE_WORD = { camp: 'Burnt out', slavers: 'Burnt out', chief: 'Taken', bounty: 'Taken', lair: 'Cleared', battlefield: 'Cleared', barrow: 'Broken open', ruin: 'Searched', cache: 'Dug up', herb: 'Gathered',
+const DONE_WORD = { camp: 'Burnt out', slavers: 'Burnt out', chief: 'Taken', bounty: 'Taken', lair: 'Cleared', battlefield: 'Cleared', barrow: 'Broken open', vault: 'Broken open', ruin: 'Searched', cache: 'Dug up', herb: 'Gathered',
   hamlet: 'Visited', healer: 'Visited', merchant: 'Visited', hermit: 'Visited', deserter: 'Heard out', shrine: 'Honoured', vow: 'Vow paid', quarry: 'Settled', master: 'Settled' };
 const doneWord = s => DONE_WORD[s.kind] || 'Dealt with';
 // A colour with the life burnt out of it: mostly ash, a little of what it was, darker.
@@ -5705,15 +5705,15 @@ function provIcon(ctx, s, T, done) {
   if (!gone) { const kk = s.kind, gc = kk === 'camp' || kk === 'slavers' || kk === 'chief' || kk === 'bounty' ? '120,96,60' : kk === 'lair' ? '70,58,34' : kk === 'ruin' || kk === 'battlefield' || kk === 'shrine' || kk === 'vow' ? '200,192,170' : kk === 'quarry' ? '232,226,208' : '150,126,82';
     const bare = prov.landSe === 3 ? 1 - 0.75 * Math.min(1, (prov.white || 0) * 1.5) : 1;      // (under snow the ground about it is white with the rest: only a little of it shows, where it is walked on)
     const rg0 = wildRegion(s.x, s.y), gc2 = rg0 === 'The Salt Shore' ? '226,208,156' : rg0 === 'The High Fells' ? '226,230,238' : rg0 === 'Blackmere' ? '52,76,66' : rg0 === 'The Quarry Hills' && gc === '150,126,82' ? '206,196,168' : gc;
-    if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
-    if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale') for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
+    if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -6; dy <= 6; dy++) { const w = Math.round(20 * Math.sqrt(1 - (dy * dy) / 43)); R(-w, 3 + dy, w * 2, 1, `rgba(${gc2},${(0.16 * bare).toFixed(3)})`); }
+    if (!['cache', 'herb'].includes(kk) && !kk.startsWith('errand') && kk !== 'tale' && kk !== 'vault') for (let dy = -5; dy <= 5; dy++) { const w = Math.round(17 * Math.sqrt(1 - (dy * dy) / 30)) + (((sd0 >> (dy + 5)) & 1) ? 1 : -1); R(-w, 3 + dy, w * 2, 1, `rgba(${gc},${(0.3 * bare).toFixed(3)})`); }      // the ground about it: trodden, fouled, paved or white with dust
     for (let i = 0; i < 5; i++) R(-6 + i * 2, 4 + i, 15, 1, 'rgba(0,0,0,.09)'); }      // and its shadow, lying away to the south-east
   R(-7, 3, 15, 2, 'rgba(0,0,0,.22)');
   const k = s.kind, tr = s.tier || 1;
   // a number from the place's own name, so that two of a kind are still not two of a picture
   const sd = [...String(s.id || s.kind)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7), v = n => ((sd * (n * 2 + 3) * 7919) % 1000) / 1000;
   const pick = (n, list) => list[Math.floor(v(n) * list.length) % list.length];
-  if (k === 'tale') {
+  if (k === 'tale' || k === 'vault') {      // (a story, and the cellar the main story leads to: a flag at the landmark it stands at)
     const wv = provFlap(s.x, s.y, T);
     if (s.waiting) { const up = Math.sin(T * 3) > 0.2 ? 1 : 0, bob = Math.sin(T * 2) > 0 ? 1 : 0;
       R(-2, 3, 5, 1, 'rgba(0,0,0,.25)'); R(-1, -3, 3, 5, '#8a6a9a'); R(-1, -6, 3, 3, '#d9a57c'); R(-1, -7, 3, 1, '#5a4326'); R(-1, 2, 1, 2, '#3a2a1c'); R(1, 2, 1, 2, '#3a2a1c');
@@ -6675,7 +6675,7 @@ function drawProvince(cv, T) {
     for (let i = 0; i < 5; i++) ctx.fillRect(Math.round(px + ux * (w / 2 + 1 + i) - (4 - i) * Math.abs(uy)), Math.round(py + uy * (6 + i) - (4 - i) * Math.abs(ux)), 1 + Math.round((4 - i) * 2 * Math.abs(uy)), 1 + Math.round((4 - i) * 2 * Math.abs(ux)));
     ctx.save(); ctx.translate(x0 + 3, py - Math.round(5 * LU) + Math.round(2 * LU)); ctx.scale(LU, LU); provText(ctx, label, 0, 0, col); ctx.restore();
   };
-  for (const s of sites) if (M.marks[s.id] && !siteDone(s) && siteLive(s)) point(s.x, s.y, s.kind === 'cache' ? 'DIG' : s.kind === 'herb' ? 'HERB' : QUEST_SITE[s.kind] || s.journey ? 'JOURNEY' : s.kind === 'tale' ? 'STORY' : ['deserter', 'battlefield', 'chief', 'barrow'].includes(s.kind) ? 'EAGLE' : 'MARKED', '#2a1a0c', '#f5d584');
+  for (const s of sites) if (M.marks[s.id] && !siteDone(s) && siteLive(s)) point(s.x, s.y, s.kind === 'cache' ? 'DIG' : s.kind === 'herb' ? 'HERB' : QUEST_SITE[s.kind] || s.journey ? 'JOURNEY' : s.kind === 'tale' || s.kind === 'vault' ? 'STORY' : ['deserter', 'battlefield', 'chief', 'barrow'].includes(s.kind) ? 'EAGLE' : 'MARKED', '#2a1a0c', '#f5d584');
   point(tx, ty, 'HOME', '#2a1a0c', '#f1ead8');
   // the eagle, turning over the column: wider and higher the better it is trained, its shadow going over the ground beneath
   { const el = facLvl('eagle'); if (el > 0 && !prov.big) {
@@ -6992,7 +6992,7 @@ function placeRows() {
   const F = G.field, M = wildMap();
   return wildSites().filter(st => siteKnown(st) && !siteDone(st)).map(st => {
     const man = st.journey || QUEST_SITE[st.kind] ? questAt(st) : null, q = st.errand ? errandById(st.errand) : null;
-    const tag = man ? 'Journey' : q ? 'Quest' : st.kind === 'tale' && !st.waiting ? 'Story' : st.kind === 'bounty' ? 'Bounty' : ['deserter', 'battlefield', 'chief', 'barrow'].includes(st.kind) && M.marks[st.id] ? 'Eagle' : M.marks[st.id] ? 'Marked' : '';
+    const tag = man ? 'Journey' : q ? 'Quest' : (st.kind === 'tale' && !st.waiting) || st.kind === 'vault' ? 'Story' : st.kind === 'bounty' ? 'Bounty' : ['deserter', 'battlefield', 'chief', 'barrow'].includes(st.kind) && M.marks[st.id] ? 'Eagle' : M.marks[st.id] ? 'Marked' : '';
     const sub = q ? `<b class="gold num">${q.pay}</b> &middot; <span class="${q.until - G.day <= 3 ? 'bad' : ''}">${Math.max(0, q.until - G.day)}d left</span>` : st.kind === 'bounty' && G.bounty ? `<b class="gold num">${G.bounty.pay}</b> &middot; <span class="${G.bounty.until - G.day <= 3 ? 'bad' : ''}">${G.bounty.until - G.day}d left</span>` : '';
     return { st, tag, sub, d: Math.hypot(st.x - F.x, st.y - F.y), name: man ? `${man.name}: ${lower(st.name)}` : st.name,
       what: man ? `${man.name} asked to be brought here, and you gave your word.` : q ? `For ${q.giver.name}. ${SITE_WHAT[st.kind] || 'Somebody in town asked this of you.'}` : st.kind === 'tale' && !st.waiting ? `${TALES[st.tale].name}: the story leads here.` : SITE_WHAT[st.kind] || '' };

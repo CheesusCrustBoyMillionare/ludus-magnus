@@ -559,6 +559,7 @@ function migrate() {
   if (!G.bonds) G.bonds = [];
   if (!G.armoury) G.armoury = [];
   if (!G.dynasty) G.dynasty = newDynasty();
+  if (!G.dynasty.saga && typeof newSaga === 'function') G.dynasty.saga = newSaga();      // a save from before the main story: it begins at its first chapter
   if (!G.tally) G.tally = { wins: G.roster.reduce((n, g) => n + g.wins, 0), losses: 0 };
   if (G.over === 'debt' || G.over === 'empty') { const why = G.over; G.over = false; if (!G.ruin) beginRuin(why); }       // an old save that ended in debt, or with its cells empty, now passes to an heir
   // saves from before the blacksmith: turn each fighter's old weapon and armour level into real pieces
@@ -667,7 +668,7 @@ function upkeep() { return foodCost() + wages() - thrift(); }
 
 // ---------- the dynasty: ruin, heirs and what the family keeps ----------
 
-function newDynasty() { return { gen: 1, points: 0, tree: {}, boons: [], history: [] }; }
+function newDynasty() { return { gen: 1, points: 0, tree: {}, boons: [], history: [], saga: typeof newSaga === 'function' ? newSaga() : null }; }      // (saga: the main story, saga.js)
 const boon = b => !!(G && G.dynasty && G.dynasty.boons.includes(b));
 const legacyLevel = k => (G && G.dynasty && G.dynasty.tree[k]) || 0;
 function graceDays() { return GRACE_DAYS + 2 * legacyLevel('credit'); }
@@ -775,6 +776,7 @@ function startHeir() {
   D.gen++;
   const g = R.fighter ? byId(R.fighter) : null, guests = G.visitors || [];
   newGame(D, g ? JSON.parse(JSON.stringify(g)) : null);
+  if (typeof sagaHeir === 'function') sagaHeir();      // (whoever the family brought home comes with the new house: saga.js)
   if (guests.length) {                      // the houses that visited the old ludus know the way to the new one
     G.visitors = guests;
     for (const X of guests) { X.last = 0; for (const m of X.men) { m.id = ++G.nextId; SLOTS.forEach(k => { if (m.gear[k]) m.gear[k].id = ++G.nextId; }); } }
@@ -1347,7 +1349,7 @@ function makeItem(slot, r, cls) { return { id: ++G.nextId, slot, r, cls: slot ==
 function itemName(it) { return it.relic ? RELICS[it.relic].name : (it.mw ? 'Master-wrought ' + MATERIAL[it.r].toLowerCase() : MATERIAL[it.r]) + ' ' + (it.slot === 'weapon' ? WEAPON_NAMES[it.cls] : SLOT_INFO[it.slot].piece) + (it.fit && FITS[it.fit] ? ', ' + FITS[it.fit].name.toLowerCase() : ''); }
 function itemPrice(it) { return Math.round(ITEM_PRICE[it.r] * SLOT_INFO[it.slot].price * (it.relic ? 2 : 1) * (it.fit ? 1.3 : 1) * (it.mw ? 1.25 : 1) / 5) * 5; }
 // what the blacksmith charges you; selling back is always half the full price
-function buyPrice(it) { return Math.round(itemPrice(it) * (boon('bargain') ? 0.85 : 1) * (it.pride ? 0.8 : 1) / 5) * 5; }      // and the piece he is proudest of goes for a fifth less, to be seen worn
+function buyPrice(it) { return Math.round(itemPrice(it) * (boon('bargain') ? 0.85 : 1) * (it.pride ? 0.8 : 1) * (G.dynasty && G.dynasty.saga && G.dynasty.saga.steel ? 0.8 : 1) / 5) * 5; }      // (and House Aquila's armourers sell at cost once the note was sold to the Senator: saga.js)      // and the piece he is proudest of goes for a fifth less, to be seen worn
 function fits(it, g) { return it.slot !== 'weapon' || it.cls === g.cls; }
 const pc = v => Math.round(v * 100) + '%';
 
@@ -2188,10 +2190,11 @@ function genBouts() {
   const champ = foe && foe.roster.filter(g => !booked.has(g.id)).sort((a, b) => statSum(b) - statSum(a))[0];
   if (champ) {
     booked.add(champ.id);
+    const high = foe.id === 'aquila' && typeof sagaStakesOnce === 'function' && sagaStakesOnce() ? 2 : 1;      // (the Senator's table was refused: his man calls yours for twice the stakes, saga.js)
     bouts.push({
       id: ++G.nextId, size: 1, diff: 'hard', death: t >= 1, grudge: true, done: false,
       houseId: foe.id, house: houseDef(foe.id).name, enemyIds: [champ.id],
-      purse: Math.round(PURSE[t] * 2 / 5) * 5, fame: FAME[t] * 2,
+      purse: Math.round(PURSE[t] * 2 * high / 5) * 5, fame: FAME[t] * 2 * high,
     });
   }
   // a man with a vow gets his chance: the rival he wants is put on the card
@@ -2276,6 +2279,7 @@ function trainRate(g) {
   if (g.traits.includes('lazy')) m *= 0.8;
   if (g.traits.includes('embittered')) m *= 0.7;
   if (g.traits.includes('eaglesworn')) m *= 1.05;
+  if (g.cls === 'murmillo' && G.dynasty && G.dynasty.saga && G.dynasty.saga.brennus === 'home') m *= 1.1;      // Brennus, who fought with the big shield, watches from the yard (saga.js)
   m *= 1 + 0.05 * (masters - (g.traits.includes('drillmaster') ? 1 : 0));
   if (bondsOf(g).some(b => b.type === 'rival')) m *= 1.1;      // nothing drives a man like someone to outdo
   return m * regimen().rate * (1 - g.fatigue / 160) * (0.75 + g.morale / 250);
@@ -2430,6 +2434,7 @@ function endDay() {
 
   if (houseEmpty()) beginRuin('empty');
   if (!G.over && !G.ruin) jobsTick();
+  if (typeof sagaTick === 'function') sagaTick();      // the next chapter of the main story, if its week has come (saga.js)
   if (!G.over && !G.ruin && !isGamesDay() && !G.field && chance(0.13)) rollEvent();      // something happens at the school about one week in eight
   if (!G.over && !G.ruin) checkDeeds();
   doctoreRound();
