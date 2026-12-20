@@ -1008,7 +1008,7 @@ function sceneBirds(ctx, T, sky, wx, H, seed) {
   if (sky.sun && sky.sun[0] > 380) for (let i = 0; i < 4; i++) { const an = T * 70 / (150 + i * 30) + i * 2 + seed,      /* (round at the pace the skein crosses at: the wider its round, the slower it turns) */ bx = Math.round(295 + Math.cos(an) * (150 + i * 30) + Math.sin(an * 2.3) * 30), by = Math.round(H - 34 + Math.sin(an * 1.7) * 14 + i * 3), f = Math.sin(T * 16 + i) > 0 ? 1 : 0; ctx.fillRect(bx, by, 1, 1); ctx.fillRect(bx - 2, by - f, 2, 1); ctx.fillRect(bx + 1, by - f, 2, 1); }
 }
 // Wet weather. Every light lies on the wet ground in a long broken streak; the ground takes a sheen of the sky;
-// puddles hold the sky and are ringed where drops fall; water runs off the eaves; and in a heavy storm, lightning.
+// puddles hold the sky and are ringed where drops fall; water runs off the eaves (eaveDrops); and in a heavy storm, lightning.
 // lights are [x, y]; eaves are [x, w, y]; own says the scene has no puddles or lightning of its own.
 // What lies on the ground (sceneWetGround: the sheen, and the puddles) is painted with the ground, before anything
 // that stands on it, so that it is behind whoever and whatever is there. What is left for sceneWet is in the air or
@@ -1034,8 +1034,30 @@ function sceneWet(ctx, T, sky, wx, gy, lights, eaves, own, folk) {
   if (night > 0.15) for (const [lx, ly] of lights) {               // each light, drawn out long on the wet
     for (let q = 0; q < 9; q++) { const yy = gy + 3 + q * 3, wob = Math.round(Math.sin(T * 2.2 + q * 1.3 + lx) * 1.5); if (yy > 188) break; if (hid(lx, yy)) continue; ctx.fillStyle = `rgba(255,190,100,${(0.3 * wet * night * (1 - q / 10)).toFixed(3)})`; ctx.fillRect(Math.round(lx - 2 + wob), yy, 4 - (q > 5 ? 1 : 0), 2); }
   }
-  if (wx.rain > 0.05) for (const [ex, ew, ey] of eaves) {          // water coming off the eaves
-    for (let q = 0; q < ew; q += 7) { const p2 = (T * (1.6 + (q % 3) * 0.3) + q * 0.13 + ex) % 1, dy = ey + 2 + p2 * (gy - ey - 2); if (((q + ex) % 3) === 0 || wx.rain > 0.6) { ctx.fillStyle = 'rgba(214,230,246,.7)'; ctx.fillRect(ex + q, Math.round(dy), 1, 2 + (wx.rain > 0.6 ? 1 : 0)); if (p2 > 0.92) { ctx.fillRect(ex + q - 1, gy, 3, 1); } } }
+  ctx.fillStyle = 'rgba(214,230,246,.7)';                           // water coming off the eaves: a drop is longer for the pace it has got up, and splashes as the rain does
+  for (const [ex, ew, ey] of eaves) eaveDrops(T, ex, ew, ey + 2, gy, (x, y, s, far) => { if (s < 0) { const yy = Math.round(y); ctx.fillRect(x, yy, 1, Math.min(far > 0.5 ? 3 : 2, gy - yy)); } else rainSplash(ctx, x, gy, s); });
+}
+// Water off an eave. A drop gathers at a place on the eave and lets go, and then it falls as anything falls (EAVE_G:
+// so many dots a second faster with every second, which is the pull of the earth by the measure of a man). So it is
+// longer coming down from a high roof than from an awning and is going faster when it lands, and the same drop is
+// never quick in one shower and slow in the next. How hard it rains says how many of the places are dripping, and
+// nothing about the pace of a drop: each place has a beat of its own that the weather does not touch, and at each
+// beat it lets a drop go or does not, by the weather of the moment it would let go (so no drop comes or goes in the
+// air while the rain is coming on or going off). When the rain is over a few of them drip on while the roof is wet.
+// (eaveDrops: each drop there is just now off an eave that runs from x for w, falling from top to the ground at gy,
+// told to cb as x, y, s, far. While it falls s is -1, y is its head and far how much of the way down it has come; once
+// it has struck, s goes from 0 to 1 while its splash lasts. It is the same water for the same T.)
+const EAVE_G = 220, EAVE_SPLASH = 0.16;
+function eaveMuch(wx) { return Math.max(wx.rain > 0 ? 0.25 * Math.min(1, wx.rain / 0.15) + 0.75 * wx.rain : 0, 0.3 * (wx.wet - 0.4) / 0.6); }
+function eaveDrops(T, x, w, top, gy, cb) {
+  const h = gy - top; if (!(h > 2)) return;
+  const tf = Math.sqrt(2 * h / EAVE_G), live = tf + EAVE_SPLASH, now = eaveMuch(yardWeather(T)), still = now === eaveMuch(yardWeather(T - live));      // (still: the weather has not changed since the oldest drop in the air let go)
+  if (still && !(now > 0)) return;
+  for (let q = 0; q < w; q += 3) {
+    const P = live + 0.08 + wildHash(x, q, 1539) * 0.5, ph = T / P + wildHash(q, x, 1540), c = Math.floor(ph), u = (ph - c) * P;
+    if (u >= live || !(wildHash(c, x * 31 + q, 1541) < (still ? now : eaveMuch(yardWeather(T - u))))) continue;
+    const px = x + q + (wildHash(x + q, c, 1542) < 0.5 ? 0 : 1);      // (not all in a row)
+    if (u < tf) cb(px, top + 0.5 * EAVE_G * u * u, -1, u / tf); else cb(px, gy, (u - tf) / EAVE_SPLASH, 1);
   }
 }
 // PASS 11. A fire: three tongues that lick up out of step with each other round a pale core, and sparks going up.
@@ -2077,11 +2099,8 @@ function drawYard(cv, T) {
     ctx.globalCompositeOperation = 'source-over';
   }
   for (const [fx, fy] of fires) sceneSparks(ctx, T, fx, fy - 4, wx);
+  // (and water comes off the eaves in the rain, and a while after it: a drop at a time along each roof, and a splash where it lands)
   sceneWet(ctx, T, sky, wx, GY, lights.map(l => [l[0] + 3, l[1] + 3]).concat(fires.map(f => [f[0], f[1]])), casts.map(([bx, bw, bh]) => [bx - 3, bw + 6, GY - bh]), false, men.map(sp => [sp.x, sp.y]).concat(people.map(p => [p.x, p.y])));
-  // Water comes off the eaves in the rain, and a while after it: a drop at a time along each roof, and a splash where it lands
-  if (wx.rain > 0.05 || wx.wet > 0.6) { const fast = wx.rain > 0.05 ? 1.6 + wx.rain : 0.5;
-    for (const [bx, bw, bh] of casts) for (let q = 3; q < bw - 2; q += wx.rain > 0.4 ? 6 : 11) { const p = (T * fast + wildHash(bx, q, 1539) * 7) % 1, dy = Math.round(p * p * (bh - 4));
-      R(bx + q, GY - bh + 2 + dy, 1, 2, 'rgba(214,228,242,.6)'); if (p > 0.88) { R(bx + q - 1, GY, 3, 1, 'rgba(232,240,250,.55)'); R(bx + q - 2, GY - 1, 1, 1, 'rgba(232,240,250,.4)'); R(bx + q + 2, GY - 1, 1, 1, 'rgba(232,240,250,.4)'); } } }
   if (wx.rain > 0) {
     sceneRain(ctx, 590, 190, T, wx.rain, 170, { gy: GY + 4, bottom: YARD.H - 2, part: 1 });
     if (wx.rain > 0.8 && T % 13 < 0.1 && sceneSeason() !== 2) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(0, 0, 590, 190); }
@@ -2253,7 +2272,7 @@ function sceneOver(cv, T, tab) {
     const h = sceneHit(m.x, m.y), walk = inside && (!h || h.low) && typeof sceneSpot === 'function' ? sceneSpot(tab, m.x, m.y) : null;
     if (walk) { ctx.globalAlpha = 0.3 + 0.15 * Math.sin(T * 6); R(walk.x - 4, walk.y - 1, 9, 2, '#f5d584'); R(walk.x - 2, walk.y - 2, 5, 4, '#f5d584'); ctx.globalAlpha = 1; }
     else if (h) {
-      cur = 'pointer';
+      cur = 'var(--cur-hand)';
       const x0 = Math.max(1, h.x0), y0 = Math.max(1, h.y0), x1 = Math.min(YARD.W - 1, h.x1), y1 = Math.min(YARD.H - 1, h.y1), c = '#f5d584';
       ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 6);
       R(x0, y0, x1 - x0, 1, c); R(x0, y1 - 1, x1 - x0, 1, c); R(x0, y0, 1, y1 - y0, c); R(x1 - 1, y0, 1, y1 - y0, c); ctx.globalAlpha = 1;

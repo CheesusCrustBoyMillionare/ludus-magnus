@@ -523,28 +523,71 @@ const townsman = i => ({ tunic: TOWN_TUNICS[i % 9], skin: TOWN_SKINS[i % 4], hai
 // the door is on, goes to whatever is being read in the list beside the picture, and points it out; with nothing of
 // the place's chosen, he waits where a visitor would. Sent somewhere else (vil.leaving, see village.js) he goes back to the door at a good pace, and only then comes out on the map of the town. For each place: where he comes in, the line he walks, where he
 // waits, and (point) what he should be pointing at just now: { x, y } of the thing, and frame: [w, h] to ring it.
-// One piece of the smith's stock as the list beside the picture draws it (drawItemArt, in art.js), its corner at x, y:
-// 32 dots square. It is drawn once, on a sheet of its own at the picture's scale, and set down from that at every frame.
-// (Nothing, and false, where there is no page to make a sheet on.)
+// One piece of the smith's stock as the list beside the picture draws it (drawItemArt, in art.js), but as big as it is on
+// a man: the list's 32 dots taken down to the size the piece has on whoever stands in the picture (forgeSize), with the
+// dark line and the shadow of the list's drawing put round it again at that size. It hangs from its top middle at x, y.
+// It is made once, on a sheet of its own at the picture's scale, and set down from that at every frame. Gives the size
+// it was hung at ([w, h]), or nothing where there is no page to make a sheet on.
 const forgeSheets = new Map();
+function forgeSize(it) {      // (dots across its longer side: a man stands 38)
+  if (it.slot === 'weapon') return ['trident', 'spear'].includes(WEAPON_NAMES[it.cls]) ? 22 : 15;
+  return { head: 10, chest: 13, arms: 12, legs: 12, shoulders: 9 }[it.slot] || 12;
+}
 function forgeArt(ctx, it, x, y) {
-  if (typeof drawItemArt !== 'function' || typeof document === 'undefined' || !ctx.getTransform) return false;
+  if (typeof drawItemArt !== 'function' || typeof document === 'undefined' || !ctx.getTransform) return null;
   const k = Math.round(ctx.getTransform().a) || 1, key = [k, it.slot, it.r, it.cls || '', it.fit || '', it.mw ? 1 : 0, it.relic || '', it.id || 0].join(':');
   let sheet = forgeSheets.get(key);
-  if (!sheet) {
+  if (sheet === undefined) {
     if (forgeSheets.size > 80) forgeSheets.clear();      // (stock long sold)
-    sheet = document.createElement('canvas'); sheet.width = sheet.height = 32 * k;
-    const c = sheet.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingEnabled = false;
-    drawItemArt(c, it.slot, it.r, it.cls, { fit: it.fit || '', mw: !!it.mw, relic: it.relic || '', seed: it.id || 0 });
-    forgeSheets.set(key, sheet);
+    sheet = forgeSmall(it, k); forgeSheets.set(key, sheet);
   }
-  ctx.drawImage(sheet, x, y, 32, 32);
-  return true;
+  if (!sheet) return null;
+  ctx.drawImage(sheet, x - Math.floor(sheet.w / 2) - 1, y - 1, sheet.w + 2, sheet.h + 2);
+  return [sheet.w, sheet.h];
 }
+// The list's drawing taken down: each dot of the small piece is the colour of the dots of the large one it covers (their
+// dark line left out), if the piece covers most of it.
+function forgeSmall(it, k) {
+  const N = ITEM_N, big = document.createElement('canvas'); big.width = big.height = N;
+  const b = big.getContext('2d'); if (!b || !b.getImageData) return null;
+  drawItemArt(b, it.slot, it.r, it.cls, { fit: it.fit || '', mw: !!it.mw, relic: it.relic || '', seed: it.id || 0 });
+  const d = b.getImageData(0, 0, N, N).data, solid = (i, j) => d[(j * N + i) * 4 + 3] > 250;
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (solid(i, j)) { x0 = Math.min(x0, i); y0 = Math.min(y0, j); x1 = Math.max(x1, i); y1 = Math.max(y1, j); }
+  if (x1 < 0) return null;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, f = Math.min(1, forgeSize(it) / Math.max(bw, bh)), w = Math.max(1, Math.round(bw * f)), h = Math.max(1, Math.round(bh * f));
+  const cells = [], S = 4;      // (each small dot is looked at in S by S places on the large drawing)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    let n = 0, m = 0, r = 0, g = 0, bl = 0, ir = 0, ig = 0, ib = 0;
+    for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) {
+      const sx = x0 + Math.floor((i + (u + 0.5) / S) * bw / w), sy = y0 + Math.floor((j + (v + 0.5) / S) * bh / h);
+      if (!solid(sx, sy)) continue;
+      const q = (sy * N + sx) * 4; n++;
+      if (d[q] + d[q + 1] + d[q + 2] < 110) { ir += d[q]; ig += d[q + 1]; ib += d[q + 2]; continue; }      // (the dark line of the large drawing)
+      m++; r += d[q]; g += d[q + 1]; bl += d[q + 2];
+    }
+    cells[j * w + i] = n < S * S * 0.45 ? null : m ? [r / m, g / m, bl / m] : [ir / n, ig / n, ib / n];
+  }
+  const at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h ? null : cells[j * w + i]);
+  const sheet = document.createElement('canvas'); sheet.width = (w + 2) * k; sheet.height = (h + 2) * k; sheet.w = w; sheet.h = h;
+  const c = sheet.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0);
+  const hex = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const rim = [];      // (the line round it as the list draws it: ink under it and on the right, its own colour gone dark on the lit side)
+  for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
+    const own = at(i, j); if (own) { rim.push([i, j, hex(own)]); continue; }
+    const lit = at(i + 1, j) || at(i, j + 1), dark = at(i - 1, j) || at(i, j - 1);
+    if (lit || dark) rim.push([i, j, dark ? '#1c1310' : mixHex(hex(lit), '#1c1310', 0.6)]);
+  }
+  c.fillStyle = 'rgba(0,0,0,.4)'; for (const [i, j] of rim) if (i < w && j < h) c.fillRect(i + 2, j + 2, 1, 1);
+  for (const [i, j, col] of rim) { c.fillStyle = col; c.fillRect(i + 1, j + 1, 1, 1); }
+  return sheet;
+}
+// Where the pieces hang: the first peg, and how far each is from the next.
+const FORGE_PEG = { x: 338, y: 94, step: 20 };
 const sceneGuests = {};
 const GUEST = {
-  smith: () => { const stock = G.smith.stock.slice(0, 12), i = stock.findIndex(it => it.id === ui.isel);
-    return { door: 568, y: 160, wait: 524, point: i >= 0 ? { x: 308 + (i % 6) * 40, y: 57 + Math.floor(i / 6) * 38, frame: [36, 38] } : null }; },
+  smith: () => { const stock = G.smith.stock.slice(0, 8), i = stock.findIndex(it => it.id === ui.isel);
+    return { door: 568, y: 160, wait: 524, point: i >= 0 ? { x: FORGE_PEG.x + i * FORGE_PEG.step, y: 107, frame: [20, 30] } : null }; },
   contracts: () => { const offers = (G.contracts || []).slice(0, 8), i = offers.findIndex(c => c.id === ui.csel);
     return { door: 20, y: 150, wait: 150, point: i >= 0 ? { x: 221 + (i % 4) * 34, y: 87 + Math.floor(i / 4) * 21 } : null }; },
   market: () => { const men = (G.market || []).slice(0, 6), i = men.findIndex(m => m.id === ui.msel);
@@ -891,17 +934,18 @@ const PLACE_SCENES = {
       if (since >= 0 && since < 2.2) { for (let i = 0; i < 7; i++) { const p = Math.min(1, since / 2 + i * 0.05); c2.globalAlpha = 0.5 * (1 - p); R(181 + (i * 5) % 12 + Math.sin(p * 6 + i) * 5, 124 - p * (30 + i * 4), 5 + Math.round(p * 5), 4, '#e8e4dc'); } if (since < 0.5) { c2.globalAlpha = 1 - since * 2; R(183, 126, 9, 1, '#ff9a4a'); } }
       if (since >= 0.6 && since < 7.6) for (let i = 0; i < 3; i++) { const p = (T * 0.4 + i / 3) % 1; c2.globalAlpha = 0.4 * (1 - p) * (1 - (since - 0.6) / 7); R(185 + Math.sin(p * 5 + i) * 3, 124 - p * 22, 4 + Math.round(p * 3), 3, '#d8d4cc'); }
       c2.globalAlpha = 1; }
-    // the wall: a board of planks, and on it every piece he has to sell, drawn as the list beside the picture draws it
-    // (forgeArt), each on its peg with a tag under it in the colour of its grade
-    const stock = G.smith.stock.slice(0, 12), bh = stock.length > 6 ? 80 : 42;      // (the board: as tall as the rows he has to hang)
-    R(286, 32, 260, bh + 4, '#2a1e16'); R(288, 34, 256, bh, '#46362a'); for (let x = 288; x < 544; x += 16) R(x, 34, 1, bh, '#3a2c22'); R(288, 34, 256, 2, '#5a4634'); for (let y = 73; y < 34 + bh; y += 39) R(288, y, 256, 2, '#33261c');
+    // the wall: a board of planks low on it, and on it every piece he has to sell, drawn as the list beside the picture
+    // draws it (forgeArt) and as big as it is on a man, each on its peg at the height of whoever stands before it, with a
+    // tag in the colour of its grade on the rail under it
+    const stock = G.smith.stock.slice(0, 8), P0 = FORGE_PEG;
+    R(326, 86, 160, 44, '#2a1e16'); R(328, 88, 156, 40, '#46362a'); for (let x = 328; x < 484; x += 16) R(x, 88, 1, 40, '#3a2c22'); R(328, 88, 156, 2, '#5a4634'); R(328, 124, 156, 2, '#33261c');
     stock.forEach((it, i) => {
-      const x = 308 + (i % 6) * 40, y = 40 + Math.floor(i / 6) * 38, c = RAR_COL[it.r];
+      const x = P0.x + i * P0.step, y = P0.y, c = RAR_COL[it.r];
       R(x - 1, y - 3, 2, 3, '#8a6a3a');
-      if (!forgeArt(E.ctx(), it, x - 16, y)) { R(x - 8, y + 6, 16, 20, c); R(x - 8, y + 6, 16, 2, shade(c, 1.3)); }      // (where there is no page to draw it on: a block of its colour)
-      R(x - 3, y + 30, 6, 3, c); R(x - 3, y + 30, 6, 1, shade(c, 1.3));
+      if (!forgeArt(E.ctx(), it, x, y)) { R(x - 5, y, 10, 14, c); R(x - 5, y, 10, 2, shade(c, 1.3)); }      // (where there is no page to draw it on: a block of its colour)
+      R(x - 3, y + 26, 6, 3, c); R(x - 3, y + 26, 6, 1, shade(c, 1.3));
     });
-    E.sign(416, 30, stock.length ? $t('places.PLACE_SCENES.smith.length_piece_v_for_sale', { length: G.smith.stock.length, v: G.smith.stock.length === 1 ? '' : 'S' }) : $t('places.PLACE_SCENES.smith.sold_out'));
+    E.sign(406, 82, stock.length ? $t('places.PLACE_SCENES.smith.length_piece_v_for_sale', { length: G.smith.stock.length, v: G.smith.stock.length === 1 ? '' : 'S' }) : $t('places.PLACE_SCENES.smith.sold_out'));
     R(552, 60, 34, 80, '#e8dcc0'); R(552, 60, 34, 80, 'rgba(255,240,200,.25)'); R(550, 58, 38, 3, '#6b4f2c'); R(550, 58, 3, 82, '#6b4f2c');      // the door, and daylight
     // tools on the wall by the hearth, coal, a bench, and your own spare pieces in a crate by the door
     R(136, 58, 34, 2, '#6b4f2c'); for (let i = 0; i < 5; i++) { const tx = 140 + i * 6; R(tx, 60, 1, 14 + (i % 2) * 4, '#7d8288'); R(tx - 1, 60 + 14 + (i % 2) * 4, 3, 3, i % 2 ? '#5a5e64' : '#8d9094'); }
@@ -946,7 +990,7 @@ const PLACE_SCENES = {
     // on the floor nearer you, by the fire: the coal heap with its shovel, and the long trough the big pieces are quenched in
     E.at(180, () => { for (let dy = 0; dy < 12; dy++) { const w = 6 + dy * 2; R(40 - w, 167 + dy, w * 2, 1, dy % 3 ? '#1c1614' : '#241d1a'); } for (let i = 0; i < 16; i++) R(20 + (i * 11) % 40, 169 + (i * 5) % 9, 3, 2, i % 4 === 0 ? '#5a534e' : i % 2 ? '#3a3532' : '#4a4440'); for (let dy = 0; dy < 12; dy += 2) R(40 + 5 + dy * 2, 167 + dy, 2, 1, 'rgba(255,150,70,.35)');      // (lumps that catch the light, and the fire along the side of it that faces the hearth)
       R(62, 150, 2, 26, '#6b4f2c'); R(62, 150, 1, 26, '#8a6a3a'); R(59, 174, 8, 6, '#7d8288'); R(59, 174, 8, 1, '#a3a6aa'); R(14, 179, 54, 1, 'rgba(0,0,0,.25)'); });
-    E.at(182, () => { R(224, 168, 56, 12, '#5a4a3c'); R(224, 168, 56, 2, '#75624f'); R(224, 178, 56, 2, '#3f342a'); R(227, 170, 50, 3, '#2f6a96'); R(227, 170, 50, 1, '#4a8cba'); R(230 + Math.floor((T * 5) % 36), 171, 6, 1, '#7fb4d8'); R(226, 180, 4, 2, '#3a2a1c'); R(274, 180, 4, 2, '#3a2a1c');
+    E.at(182, () => { R(224, 168, 56, 12, '#5a4a3c'); R(224, 168, 56, 2, '#75624f'); R(224, 178, 56, 2, '#3f342a'); R(227, 170, 50, 3, '#2f6a96'); R(227, 170, 50, 1, '#4a8cba'); R(230 + Math.floor((T * 5) % 36), 171, 6, 1, '#7fb4d8'); E.water(227, 170, 50, 3, { k: 0.4 }); R(226, 180, 4, 2, '#3a2a1c'); R(274, 180, 4, 2, '#3a2a1c');
       R(282, 152, 1, 28, '#55504a'); R(285, 154, 1, 26, '#6f7478'); R(281, 150, 3, 3, '#55504a'); R(284, 152, 3, 3, '#6f7478'); R(224, 182, 64, 1, 'rgba(0,0,0,.25)'); });      // (and the tongs, leaning on the end of it)
     // the boy who fetches: a sack of charcoal from under the bench to the heap by the hearth, and back with nothing, with a breath at either end.
     // He goes down to the front of the floor and along it, before the rack and the trough, and so never walks across the work at the anvil

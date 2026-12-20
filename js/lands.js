@@ -178,7 +178,7 @@ function landRender() {
   const cv = document.getElementById('landCanvas');
   if (cv && !cv._wired) {
     cv._wired = true;
-    cv.addEventListener('mousemove', e => { const s2 = landOn(); if (!s2) return; const p = landPoint(cv, e), s = landIdle() ? landAt(p.x, p.y) : null; s2.hover = s ? s.id : null; cv.style.cursor = s ? 'pointer' : 'default'; });
+    cv.addEventListener('mousemove', e => { const s2 = landOn(); if (!s2) return; const p = landPoint(cv, e), s = landIdle() ? landAt(p.x, p.y) : null; s2.hover = s ? s.id : null; cv.style.cursor = s ? 'var(--cur-hand)' : ''; });
     cv.addEventListener('mouseleave', () => { const s2 = landOn(); if (s2) s2.hover = null; });
   }
   if (cv) cv.setAttribute('aria-label', $t('lands.landRender.v_a_picture_of_the_place', { v: roomOn() ? roomTitle() : sc.name }));
