@@ -399,7 +399,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #topbar .stat b small { font-size: 11px; }
 #topbar .stat span { font-size: 9px; letter-spacing: .06em; margin: 0; text-align: right; line-height: 1.15; }
 #topbar button { padding: 5px 6px; width: 100%; }
-#topbar button.primary { padding: 9px 6px; font-size: 15px; font-weight: 700; letter-spacing: .08em; margin-top: 3px; }
+#topbar button.primary { padding: 9px 6px; font-size: 15px; font-weight: 700; letter-spacing: .08em; margin: 0 0 3px; }
 #topbar button .key { margin-left: auto; font: 10px Consolas, monospace; opacity: .5; letter-spacing: 0; text-shadow: none; }
 #topbar button { display: flex; align-items: center; justify-content: center; gap: 6px; }
 #sidefoot { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding-top: 8px; }
