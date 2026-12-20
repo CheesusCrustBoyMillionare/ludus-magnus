@@ -11,7 +11,7 @@ function run(a, b) { const B = createBattle(a, b, {}); let n = 0; while (!B.over
 const res = {};
 // class vs class at equal budget
 const cls = Object.keys(CLASSES);
-for (const budget of [22, 40]) {
+for (const budget of [22, 40, 60, 72]) {      // from the first men of a school to the Emperor's own (FINAL_BUDGET)
   const wins = {}; cls.forEach(c => wins[c] = 0); let T = 0, N = 0;
   for (const a of cls) for (const b of cls) { if (a === b) continue;
     for (let i = 0; i < 150; i++) { const B = run([makeGladiator(budget, {cls:a})], [makeGladiator(budget, {cls:b})]); if (B.winner === 0) wins[a]++; else wins[b]++; T += B.time; N++; } }

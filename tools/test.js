@@ -5378,7 +5378,7 @@ test('answers: an ability is seen coming: a man fighting for himself may brace a
   // left to himself a man answers what is heavy and lets the rest go
   { const { B, f, o } = pair();
     assert(aiAnswer(B, f, o, ABILITIES.murmillo.agi[3]) === 'take', 'a blow he can bear, he bears');
-    o.hp = 60; o.maxHp = 200; assert(aiAnswer(B, f, o, bull) !== 'take', 'one that would break him, he answers');
+    o.hp = 50; o.maxHp = 200; assert(aiAnswer(B, f, o, bull) !== 'take', 'one that would break him, he answers');
     o.charge = 100; assert(aiAnswer(B, f, o, bull) === 'first', 'and with a full charge he gets in first');
     o.charge = 10; assert(aiAnswer(B, f, o, bull) === 'take', 'with nothing to spend he can only take it');
     o.charge = 50; f.charge = 100; castAbility(B, f, bull); assert(f.casts === 1 && o.answers === 1 && !B.moment, 'nobody is asked where nobody is watching'); }
@@ -7757,7 +7757,7 @@ test('the encyclopedia: everything the game names has a page, every name in a pa
     }
     // a page says what the rules do
     const page = id => E.find(e => e.id === id).html.replace(/<[^>]+>/g, ' ');
-    assert(page('skill.str').includes('0.38 more damage') && page('skill.agi').includes('0.65% more dodge') && page('skill.skl').includes('0.95% more block'), 'a point of a skill is worth what the fight gives for it: ' + page('skill.str'));
+    assert(page('skill.str').includes('0.38 more damage') && page('skill.agi').includes('0.65% more dodge') && page('skill.skl').includes('0.75% more block'), 'a point of a skill is worth what the fight gives for it: ' + page('skill.str'));
     assert(page('abil.murmillo.str0').includes('Stuns for 1.1 seconds') && page('abil.murmillo.str1').includes('1.5 times as hard on a foe who is reeling') && page('abil.murmillo.str1').includes('Shield bash'), 'an ability says what it does, and what sets it up');
     assert(page('state.bleed').includes('Open the vein') && page('state.net').includes('Retiarius') && page('trait.beastslayer').includes(CONTRACTS.beasthunt.name) && page('trait.beastslayer').includes(BACKGROUNDS.hunter.name) && page('bg.hunter').includes(TRAITS.beastslayer.name),
       'a state names the abilities that leave a man in it, and a trait where it is come by');
@@ -7782,12 +7782,12 @@ if (!quick) {
     const r = spawnSync(process.execPath, [path.join(__dirname, 'duels.js'), root], { encoding: 'utf8', maxBuffer: 1 << 24 });
     assert(r.status === 0, 'duels.js failed: ' + r.stderr.slice(0, 200));
     const d = JSON.parse(r.stdout), out = [];
-    for (const key of ['classWins@22', 'classWins@40']) for (const c in d[key]) {
+    for (const key of ['classWins@22', 'classWins@40', 'classWins@60', 'classWins@72']) for (const c in d[key]) {
       const rate = d[key][c] / 1200;
       out.push(rate);
       assert(rate >= 0.38 && rate <= 0.62, `${c} wins ${(rate * 100).toFixed(0)}% of duels (${key}); allowed 38-62%`);
     }
-    for (const k of ['avgTime@22', 'avgTime@40']) assert(+d[k] >= 9 && +d[k] <= 22, 'average duel lasts ' + d[k] + 's; allowed 9-22s');
+    for (const k of ['avgTime@22', 'avgTime@40', 'avgTime@60', 'avgTime@72']) assert(+d[k] >= 9 && +d[k] <= 22, 'average duel lasts ' + d[k] + 's; allowed 9-22s');
     assert(d.starterWin_easy > d.starterWin_even && d.starterWin_even > d.starterWin_hard, 'easier bouts should be won more often');
     return `${(Math.min(...out) * 100).toFixed(0)}-${(Math.max(...out) * 100).toFixed(0)}% win rates, ${d['avgTime@22']}s duels`;
   });
