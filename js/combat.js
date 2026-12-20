@@ -277,15 +277,15 @@ function feed(B, str, team, kind) {
 // after it, the Thraex's hooked blade from behind, the Retiarius's net and trident, the Hoplomachus's spear from
 // a length away, the Dimachaerus's two cuts crossing. Beasts have theirs too. `word` is what the crowd cries.
 const FATALS = {
-  murmillo:    { word: 'HOC HABET!',     how: 'IS CUT DOWN BEHIND THE SHIELD OF' },
-  thraex:      { word: 'IUGULA!',        how: 'IS OPENED BY THE HOOKED BLADE OF' },
-  retiarius:   { word: 'PERACTUM EST!',  how: 'IS NETTED AND SPEARED BY' },
-  hoplomachus: { word: 'FERRUM RECIPE!', how: 'IS RUN THROUGH BY' },
-  dimachaerus: { word: 'BIS HABET!',     how: 'IS CUT TWICE BY' },
-  claw:        { word: 'AD BESTIAS!',    how: 'IS TORN DOWN BY' },
-  wolf:        { word: 'AD BESTIAS!',    how: 'IS PULLED DOWN BY' },
-  boar:        { word: 'AD BESTIAS!',    how: 'IS GORED BY' },
-  none:        { word: 'HOC HABET!',     how: '' },
+  murmillo:    { word: $t('combat.FATALS.murmillo.hoc_habet'),     how: $t('combat.FATALS.murmillo.is_cut_down_behind_the_shield_of') },
+  thraex:      { word: 'IUGULA!',        how: $t('combat.FATALS.thraex.is_opened_by_the_hooked_blade_of') },
+  retiarius:   { word: $t('combat.FATALS.retiarius.peractum_est'),  how: $t('combat.FATALS.retiarius.is_netted_and_speared_by') },
+  hoplomachus: { word: $t('combat.FATALS.hoplomachus.ferrum_recipe'), how: $t('combat.FATALS.hoplomachus.is_run_through_by') },
+  dimachaerus: { word: $t('combat.FATALS.dimachaerus.bis_habet'),     how: $t('combat.FATALS.dimachaerus.is_cut_twice_by') },
+  claw:        { word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.claw.is_torn_down_by') },
+  wolf:        { word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.wolf.is_pulled_down_by') },
+  boar:        { word: $t('combat.FATALS.claw.ad_bestias'),    how: $t('combat.FATALS.boar.is_gored_by') },
+  none:        { word: $t('combat.FATALS.murmillo.hoc_habet'),     how: '' },
 };
 function fatalKind(by) {
   if (!by) return 'none';
@@ -315,14 +315,14 @@ function fateOf(B, f) {
 // A man is spared: said at once.
 function spare(B, f) {
   f.fate = 'spared'; f.revealed = true;
-  fxText(B, f, B.blunt ? 'DOWN' : B.wild ? 'LIVES' : B.hunt ? 'DRAGGED CLEAR' : 'MISSIO', '#ffffff', true); snd(B, 'spared', 1, f);
-  feed(B, B.blunt ? `${f.g.name} is on his back` : B.wild ? `${f.g.name} is still breathing` : B.hunt ? `${f.g.name} is dragged clear by the handlers` : `The crowd spares ${f.g.name}`, f.team);
+  fxText(B, f, B.blunt ? 'DOWN' : B.wild ? 'LIVES' : B.hunt ? $t('combat.spare.dragged_clear') : 'MISSIO', '#ffffff', true); snd(B, 'spared', 1, f);
+  feed(B, B.blunt ? $t('combat.spare.name_is_on_his_back', { name: f.g.name }) : B.wild ? $t('combat.spare.name_is_still_breathing', { name: f.g.name }) : B.hunt ? $t('combat.spare.name_is_dragged_clear_by_the', { name: f.g.name }) : $t('combat.spare.the_crowd_spares_name', { name: f.g.name }), f.team);
 }
 // A man is killed: the blow, the blood, and (where such things are shown) the death itself.
 function slay(B, f) {
   f.fate = 'dead'; f.revealed = true; f.killing = false;
   fxText(B, f, B.wild ? 'DEAD' : B.hunt ? 'MAULED' : 'IUGULA!', '#ff5a4a', true); snd(B, 'killed', 1, f); f.fall0 = f.down ? 0 : FALL_TIME; f.fallT = f.down ? FALL_LIE : FALL_TIME * 0.6;      // (on his knees, he goes over from there; on the sand already, he only stirs: fall0 nothing says he did not fall)
-  feed(B, B.wild ? `${f.g.name} does not get up` : B.hunt ? `The handlers are too late for ${f.g.name}` : `Thumbs are turned: ${f.g.name} dies`, f.team);
+  feed(B, B.wild ? $t('combat.slay.name_does_not_get_up', { name: f.g.name }) : B.hunt ? $t('combat.slay.the_handlers_are_too_late_for', { name: f.g.name }) : $t('combat.slay.thumbs_are_turned_name_dies', { name: f.g.name }), f.team);
   f.down = true; f.yielded = false; f.flash = 0.12; B.shake = 3;
   fxBlood(B, f, 14, -f.facing);
   for (let k = 0; k < 5; k++) B.stains.push({ x: f.x + rand(-8, 8), y: f.y + rand(-2, 3), w: rint(1, 3), t: B.clock });
@@ -355,7 +355,7 @@ function knockDown(B, d, a, how) {
   fxScuff(B, d.x, d.y, a ? a.facing : 1, 9, 1);
   for (let i = 0; i < 6; i++) B.stains.push({ x: d.x + rand(-8, 8), y: d.y + rand(-2, 3), w: rint(1, 3), t: B.clock });
   fxPool(B, d.x, d.y + 1, rand(4, 5.5));
-  feed(B, how || `${d.g.name} is struck down${a ? ' by ' + a.g.name : ''}`, d.team);
+  feed(B, how || $t('combat.knockDown.name_is_struck_down_v', { name: d.g.name, v: a ? $t('combat.knockDown.by_name', { name: a.g.name }) : '' }), d.team);
   if (B.death) kill(B, d, true);          // in a bout to the death, down is dead
   else verdictNow(B, d);
 }
@@ -368,7 +368,7 @@ function tryYield(B, d, a) {
   d.yielded = true; d.downedBy = a; d.state = 'ready'; d.snare = 0; B.lastDown = null;
   B.exc += 0.08; snd(B, 'yield');
   fxText(B, d, 'yields', '#ffffff', true);
-  feed(B, `${d.g.name} raises a finger and yields`, d.team);
+  feed(B, $t('combat.tryYield.name_raises_a_finger_and_yields', { name: d.g.name }), d.team);
   verdictNow(B, d);
 }
 
@@ -383,10 +383,10 @@ function giveOrder(B, kind) {
   if (!canOrder(B, kind)) return false;
   const f = B.fighters.filter(x => x.team === 0 && !out(x)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
   B.towel = true;
-  if (f.g.traits.includes('lionheart')) { fxText(B, f, 'will not yield', '#ffd24a', true); feed(B, `${f.g.name} sees the cloth, and fights on`, 0); return true; }
+  if (f.g.traits.includes('lionheart')) { fxText(B, f, $t('combat.giveOrder.will_not_yield'), '#ffd24a', true); feed(B, $t('combat.giveOrder.name_sees_the_cloth_and_fights', { name: f.g.name }), 0); return true; }
   f.yielded = true; f.downedBy = f.target; f.state = 'ready'; f.snare = 0; B.lastDown = null;
   fxText(B, f, 'yields', '#ffffff', true); snd(B, 'yield');
-  feed(B, `You throw in the cloth for ${f.g.name}`, 0);
+  feed(B, $t('combat.giveOrder.you_throw_in_the_cloth_for_name', { name: f.g.name }), 0);
   verdictNow(B, f);
   return true;
 }
@@ -427,7 +427,7 @@ function resolveAttack(B, a, d, o) {
   // the man the player fights as: what his own feet and shield do for him unasked
   const mine = d === B.me, own = mine ? HERO_PASSIVE : 1;
   const walled = !d.g.beast && backToWall(B, d, a);
-  if (walled) { d.backHits = (d.backHits || 0) + 1; if (!d.wallSaid) { d.wallSaid = true; fxText(B, d, 'no room', '#e8d7a0'); feed(B, `${d.g.beast ? 'The ' + d.c.name.toLowerCase() : d.g.name} has ${d.g.beast ? 'its' : 'his'} back to the wall`, a.team, 'note'); } }
+  if (walled) { d.backHits = (d.backHits || 0) + 1; if (!d.wallSaid) { d.wallSaid = true; fxText(B, d, $t('combat.resolveAttack.no_room'), '#e8d7a0'); feed(B, $t('combat.resolveAttack.v_has_v2_back_to_the_wall', { v: d.g.beast ? $t('combat.resolveAttack.the_name', { name: d.c.name.toLowerCase() }) : d.g.name, v2: d.g.beast ? $t('combat.resolveAttack.its') : $t('combat.resolveAttack.his') }), a.team, 'note'); } }
   const past = a === B.me && a.asked && !domed && !o.ability;      // (the player's blow was held for this man's answer, and has come in past his dome)
   const dodge = (o.nodge || domed || d.snare > 0 || d.stun > 0) ? 0 : (d.dodge + (db.dodge || 0)) * own * (d.hamstrung ? HAMSTRUNG_DODGE : 1) * wary * (flank ? 0.6 : 1) * (walled ? WALL_DODGE : 1) * (past ? PAST_DODGE : 1);
   if (Math.random() < dodge) {
@@ -444,7 +444,7 @@ function resolveAttack(B, a, d, o) {
   dmg *= styleEdge(a.style, d.style);                 // strength beats agility beats skill beats strength
   dmg *= (1 + (ab.dmg || 0)) * (a.weakT > 0 ? 1 - a.weakAmt : 1) * (1 - (db.dr || 0)) * (1 - (d.resist || 0));
   if (a.riposte) { dmg *= 1.15; a.riposte = false; }
-  if (flank && !d.flankSaid) { d.flankSaid = true; feed(B, `${a.g.name} takes ${d.g.name} from behind`, a.team); }
+  if (flank && !d.flankSaid) { d.flankSaid = true; feed(B, $t('combat.resolveAttack.name_takes_name2_from_behind', { name: a.g.name, name2: d.g.name }), a.team); }
   if (d.snare > 0) dmg *= 1.1;
   if (a.hate === d) dmg *= 1.15;        // a man facing the rival he has sworn to beat
   if (a.g.traits.includes('bloodthirsty') && d.hp < d.maxHp * 0.5) dmg *= 1.15;
@@ -474,10 +474,10 @@ function resolveAttack(B, a, d, o) {
   if (o.ability && a.ablEntry) {                // the line that named his ability now says what it did
     const e = a.ablEntry; e.dmg = (e.dmg || 0) + dmg; (e.who = e.who || {})[d.g.name] = 1;
     const who = Object.keys(e.who);
-    e.str = `${e.base}: ${e.dmg} to ${who.length > 1 ? who.length + ' foes' : who[0]}${blocked ? ' (blocked)' : ''}${e.tail || ''}`; e.life = Math.max(e.life, 4.5);
+    e.str = `${e.base}: ${e.dmg} to ${who.length > 1 ? $t('combat.resolveAttack.length_foes', { length: who.length }) : who[0]}${blocked ? ' (blocked)' : ''}${e.tail || ''}`; e.life = Math.max(e.life, 4.5);
   } else if (!o.ability) {
-    if (!B.firstBlood && !blocked) { B.firstBlood = true; feed(B, `First blood to ${a.g.name}`, a.team, 'hit'); snd(B, 'firstblood'); }
-    else if (crit && !blocked && dmg >= d.maxHp * 0.12 && d.hp > 0) feed(B, `${a.g.name} lands a critical hit on ${d.g.name}: ${dmg}`, a.team, 'hit');
+    if (!B.firstBlood && !blocked) { B.firstBlood = true; feed(B, $t('combat.resolveAttack.first_blood_to_name', { name: a.g.name }), a.team, 'hit'); snd(B, 'firstblood'); }
+    else if (crit && !blocked && dmg >= d.maxHp * 0.12 && d.hp > 0) feed(B, $t('combat.resolveAttack.name_lands_a_critical_hit_on', { name: a.g.name, name2: d.g.name, dmg }), a.team, 'hit');
   }
   d.flash = 0.12;
   // blows fill the charge: more for landing one than for taking one, and nothing from an ability's own strokes
@@ -506,7 +506,7 @@ function resolveAttack(B, a, d, o) {
     d.shieldHits++;
     if (d.shieldHits === 4 || d.shieldHits === 9) {
       for (let i = 0; i < 9; i++) B.parts.push({ x: d.x - a.facing * 3, y: d.y, h: rand(8, 14), vx: rand(-40, 40), vh: rand(15, 50), col: chance(0.5) ? B.col[d.team] : '#7a5a2a', spark: true });
-      fxText(B, d, d.shieldHits === 4 ? 'shield splinters' : 'shield in pieces', '#e8e2d0');
+      fxText(B, d, d.shieldHits === 4 ? $t('combat.resolveAttack.shield_splinters') : $t('combat.resolveAttack.shield_in_pieces'), '#e8e2d0');
       B.exc += 0.03;
     }
   } else {
@@ -519,8 +519,8 @@ function resolveAttack(B, a, d, o) {
       d.noHelm = true;
       // (what lies there is the helmet he wore: of its stuff, and with what his school wears on it)
       B.props.push({ x0: d.x, y0: d.y, x: clamp(d.x + a.facing * rand(10, 22), B.field.x0, B.field.x1), y: clamp(d.y + rand(-5, 6), B.field.y0, B.field.y1), t: B.clock, mat: slotMat(d.g, 'head', dl), cls: d.g.cls, team: d.team });
-      fxText(B, d, 'helmet torn off', '#ffd24a');
-      feed(B, `${a.g.name} knocks the helmet from ${d.g.name}'s head`, a.team);
+      fxText(B, d, $t('combat.resolveAttack.helmet_torn_off'), '#ffd24a');
+      feed(B, $t('combat.resolveAttack.name_knocks_the_helmet_from', { name: a.g.name, name2: d.g.name }), a.team);
       B.exc += 0.04 * a.show;
     }
     if (crit && a.show > 1.2) { a.flourish = 0.7; B.exc += 0.03; }       // a showman plays to the stands
@@ -529,7 +529,7 @@ function resolveAttack(B, a, d, o) {
   if (d.hp <= 0) { knockDown(B, d, a); return 'down'; }
 
   // wounds
-  if (!blocked && o.ham && !d.hamstrung) { d.hamstrung = true; fxText(B, d, 'hamstrung', '#ffd24a'); feed(B, `${a.g.name} hamstrings ${d.g.name}`, a.team); }
+  if (!blocked && o.ham && !d.hamstrung) { d.hamstrung = true; fxText(B, d, 'hamstrung', '#ffd24a'); feed(B, $t('combat.resolveAttack.name_hamstrings_name2', { name: a.g.name, name2: d.g.name }), a.team); }
   // (a blow sent a way may do what it was sent to do: AIMS)
   if (o.aim && !blocked && o.aim.bare && Math.random() < o.aim.bare) { d.open = Math.max(d.open, EXPOSE); fxText(B, d, 'exposed', '#ff8a5a'); vfx(B, { k: 'mark', f: d, col: '#ff6a3a', dur: 0.7 }); }
   if (o.aim && !blocked && o.aim.wind && !(d.weakT > 0) && Math.random() < o.aim.wind) { d.weakT = WIND.t; d.weakAmt = WIND.amt; fxText(B, d, 'weakened', '#c9b458'); vfx(B, { k: 'drip', f: d, col: '#c9b458', dur: 0.9 }); }
@@ -538,19 +538,19 @@ function resolveAttack(B, a, d, o) {
     const r = o.bleed ? 0 : sent >= 0 ? sent : Math.random();
     // good armour on the right part of the body can turn a wound aside
     const res = r < 0.4 ? d.bleedRes : r < 0.6 ? d.hamRes : r < 0.8 ? d.armRes : 0;
-    if (r < 0.8 && Math.random() < res) fxText(B, d, 'armour holds', '#c9d1d9');
+    if (r < 0.8 && Math.random() < res) fxText(B, d, $t('combat.resolveAttack.armour_holds'), '#c9d1d9');
     else if (r < 0.4) {
       d.bleed += Math.max(1.2, dmg * 0.09) * (o.bleed > 1 ? o.bleed : 1); d.bleedT = 6; d.bleedBy = a;
       fxText(B, d, 'bleeding', '#ff6a5a');
-      if (crit) feed(B, `${a.g.name} opens a vein on ${d.g.name}`, a.team);
+      if (crit) feed(B, $t('combat.resolveAttack.name_opens_a_vein_on_name2', { name: a.g.name, name2: d.g.name }), a.team);
     } else if (r < 0.6 && !d.hamstrung) {
       d.hamstrung = true;
       fxText(B, d, 'hamstrung', '#ffd24a');
-      feed(B, `${a.g.name} hamstrings ${d.g.name}`, a.team);
+      feed(B, $t('combat.resolveAttack.name_hamstrings_name2', { name: a.g.name, name2: d.g.name }), a.team);
     } else if (r < 0.8 && !d.armWound) {
       d.armWound = true;
-      fxText(B, d, 'arm wound', '#ffb04a');
-      feed(B, `${a.g.name} cuts ${d.g.name}'s sword arm`, a.team);
+      fxText(B, d, $t('combat.resolveAttack.arm_wound'), '#ffb04a');
+      feed(B, $t('combat.resolveAttack.name_cuts_name2_s_sword_arm', { name: a.g.name, name2: d.g.name }), a.team);
     }
   }
   if (!blocked && d.hp < d.maxHp * 0.22) tryYield(B, d, a);
@@ -590,11 +590,11 @@ function wallSlam(B, f) {
   if (f.state === 'windup') { f.state = 'ready'; f.move = null; f.cd = BROKEN - f.atkTime * GATHER; }
   f.combo = null; f.flash = 0.12;
   B.exc += 0.05 * (by ? by.show : 1); B.shake = Math.max(B.shake, 1.5 + v / 40); B.hitstop = Math.max(B.hitstop, 0.05);
-  fxText(B, f, 'into the wall ' + dmg, '#ffd24a', 'strong');
+  fxText(B, f, $t('combat.wallSlam.into_the_wall_dmg', { dmg }), '#ffd24a', 'strong');
   snd(B, 'block', 1.3, f, 'big'); snd(B, 'stun', 1, f);
   fxDust(B, f.x, f.y, 6); vfx(B, { k: 'puff', under: true, x: f.x + side * 2, y: f.y, r: 9, n: 6, seed: rand(0, 6), dur: 0.6 });
   vfx(B, { k: 'ring', under: true, x: f.x, y: f.y, r: 10, col: '#ffe27a', dur: 0.3 });
-  feed(B, by ? `${by.g.name} throws ${f.g.name} against the wall` : `${f.g.name} is thrown against the wall`, by ? by.team : 1 - f.team, 'hit');
+  feed(B, by ? $t('combat.wallSlam.name_throws_name2_against_the', { name: by.g.name, name2: f.g.name }) : $t('combat.wallSlam.name_is_thrown_against_the_wall', { name: f.g.name }), by ? by.team : 1 - f.team, 'hit');
   if (by && f.hp < f.maxHp * 0.22) tryYield(B, f, by);      // and a man with nothing left may give it up there
 }
 
@@ -854,13 +854,13 @@ function handWard(B, way) {
 // word is what is said over him as he makes it, and may what is written under it on the rose (drawRose).
 const AIMS = {
   thrust: { name: 'thrust', word: 'thrust', may: 'bleeds', dmg: 0.9, acc: 1, bleed: 0.35 },
-  slash: { name: 'slash', word: 'slash', may: 'drives back', dmg: 1, acc: 0.95, drive: 1.8 },
-  over: { name: 'overhead blow', word: 'overhead', may: 'dazes', dmg: 1.15, acc: 0.85, daze: 0.3 },
+  slash: { name: 'slash', word: 'slash', may: $t('combat.AIMS.slash.drives_back'), dmg: 1, acc: 0.95, drive: 1.8 },
+  over: { name: $t('combat.AIMS.over.overhead_blow'), word: 'overhead', may: 'dazes', dmg: 1.15, acc: 0.85, daze: 0.3 },
   back: { name: 'backhand', word: 'backhand', may: 'exposes', dmg: 1, acc: 0.85, bare: 0.4 },
-  low: { name: 'low cut', word: 'low cut', may: 'lames', dmg: 0.8, acc: 0.85, ham: 0.35 },
-  body: { name: 'cut to the body', word: 'body cut', may: 'weakens', dmg: 0.85, acc: 0.9, wind: 0.4 },
-  rise: { name: 'rising cut', word: 'rising cut', may: 'cuts the arm', dmg: 0.8, acc: 1, under: 0.5, arm: 0.25 },
-  up: { name: 'upward thrust', word: 'upthrust', may: 'pierces', dmg: 0.9, acc: 0.95, pierce: 0.6 },
+  low: { name: $t('combat.AIMS.low.low_cut'), word: $t('combat.AIMS.low.low_cut'), may: 'lames', dmg: 0.8, acc: 0.85, ham: 0.35 },
+  body: { name: $t('combat.AIMS.body.cut_to_the_body'), word: $t('combat.AIMS.body.body_cut'), may: 'weakens', dmg: 0.85, acc: 0.9, wind: 0.4 },
+  rise: { name: $t('combat.AIMS.rise.rising_cut'), word: $t('combat.AIMS.rise.rising_cut'), may: $t('combat.AIMS.rise.cuts_the_arm'), dmg: 0.8, acc: 1, under: 0.5, arm: 0.25 },
+  up: { name: $t('combat.AIMS.up.upward_thrust'), word: 'upthrust', may: 'pierces', dmg: 0.9, acc: 0.95, pierce: 0.6 },
 };
 const EXPOSE = 2.5, WIND = { t: 4, amt: 0.25 };
 // What a blow of that turn is (AIM_TURN). Made square, it is wholly one of the eight. Between two of them it is part
@@ -988,7 +988,7 @@ function holdCharge(B) {
   const f = B.pick;
   if (!f) return false;
   f.holdT = HOLD_TIME; B.pick = null;
-  fxText(B, f, 'holds it', '#ffd24a');
+  fxText(B, f, $t('combat.holdCharge.holds_it'), '#ffd24a');
   return true;
 }
 // One moment of him. (What every man does unasked has been done already: he bleeds, his charge builds, his plan turns him.)
@@ -1067,7 +1067,7 @@ function performMove(B, f, t, dx, dy, dist) {
   if (f.slowBy) { f.cd = Math.max(0.05, f.cd - f.slowBy); f.slowBy = 0; }      // (what an overhead blow was longer in the making, it is shorter coming back)      // (the player's own man: quicker in the making, and so longer coming back)
   // Turned on a dome (the moment), his blow is thrown off it: he is that many times as long coming back from it
   // (turnOff), and is seen thrown back for the first of that.
-  if (f.beaten) { const off = f.thrownOff || TURN_OFF; f.beaten = false; f.thrownOff = 0; f.cd *= off; f.beatT = f.beat0 = Math.min(f.cd, TURN_BACK + 0.5 * (off - TURN_OFF) / (TURN_MOST - TURN_OFF)); f.kx = -f.facing * (48 + 16 * (off - TURN_OFF) / (TURN_MOST - TURN_OFF)); f.thrown = null; fxText(B, f, 'thrown off', '#ffe9a0'); fxDust(B, f.x, f.y, 3); }
+  if (f.beaten) { const off = f.thrownOff || TURN_OFF; f.beaten = false; f.thrownOff = 0; f.cd *= off; f.beatT = f.beat0 = Math.min(f.cd, TURN_BACK + 0.5 * (off - TURN_OFF) / (TURN_MOST - TURN_OFF)); f.kx = -f.facing * (48 + 16 * (off - TURN_OFF) / (TURN_MOST - TURN_OFF)); f.thrown = null; fxText(B, f, $t('combat.performMove.thrown_off'), '#ffe9a0'); fxDust(B, f.x, f.y, 3); }
   f.atkAnim = 1; f.slash = 0.12; f.atkAge = 0; f.atkRec = clamp(f.atkTime * 0.25, 0.15, 0.3);      // (atkRec: how long he is seen coming back from it: not the whole of a long recovery, or he would stand in his blow)
   if (!f.g.beast) {
     const sv = (f === B.me && aimK && AIM_VFX[aimK]) || ((f.swingK && SWING[f.swingK]) || swingOf(f.g.cls, f.swingN)).vfx;      // (what is seen of it in the air goes with the blow it was: SWING)
@@ -1102,7 +1102,7 @@ function fighterAct(B, f, dt) {
     if (f.bleedBy) f.bleedBy.dmgDealt += d;
     if (f.drip <= 0) { f.drip = 0.3; B.parts.push({ x: f.x + rand(-2, 2), y: f.y + rand(-1, 1), h: 9, vx: rand(-4, 4), vh: 0, col: '#b3261c', s: 2, drip: true }); }
     if (f.bleedT <= 0) f.bleed = 0;
-    if (f.hp <= 0) { knockDown(B, f, f.bleedBy, `${f.g.name} collapses from loss of blood`); return; }
+    if (f.hp <= 0) { knockDown(B, f, f.bleedBy, $t('combat.fighterAct.name_collapses_from_loss_of', { name: f.g.name })); return; }
   }
   chargeUp(f, 3.2 * dt);                               // the charge builds by itself, slowly
   if (f.buff && (f.buff.t -= dt) <= 0) f.buff = null;
@@ -1128,7 +1128,7 @@ function fighterAct(B, f, dt) {
       }
       if (dd < bd) { bd = dd; best = o; cover = c; }
     }
-    if (cover && best !== f.target && !f.coverSaid) { f.coverSaid = true; feed(B, `${f.g.name} steps in to cover ${cover.g.name}`, f.team); B.exc += 0.03; }
+    if (cover && best !== f.target && !f.coverSaid) { f.coverSaid = true; feed(B, $t('combat.fighterAct.name_steps_in_to_cover_name2', { name: f.g.name, name2: cover.g.name }), f.team); B.exc += 0.03; }
     if (best !== f.target && f.state === 'windup') { f.state = 'ready'; f.move = null; }
     f.target = best; f.retarget = 1.5;
   }
@@ -1240,7 +1240,7 @@ function stepIntro(B, dt) {
   if (at(0.75)) { B.shake = 2; B.flashT = 0.1; }    // the two halves of the card meet
   if (B.intro <= 0) {
     B.fighters.forEach(f => { f.x = f.markX; f.moving = false; f.flourish = 0; });
-    B.texts.push({ x: 107, y: 64, str: B.wild ? 'AT THEM!' : 'PUGNATE!', col: '#ffd24a', life: 1.3, life0: 1.3, kind: 'big' });
+    B.texts.push({ x: 107, y: 64, str: B.wild ? $t('combat.stepIntro.str.at_them') : 'PUGNATE!', col: '#ffd24a', life: 1.3, life0: 1.3, kind: 'big' });
     B.shake = 2.5; B.flashT = 0.12;
     for (const f of B.fighters) vfx(B, { k: 'ring', under: true, x: f.x, y: f.y, r: 14, r0: 3, col: '#f2e2b8', dur: 0.4, a: 0.7 });
     snd(B, 'start');
@@ -1279,7 +1279,7 @@ function stepBattle(B, dt) {
   if (B.hands && !B.me && !B.take) {
     const men = myMen(B);
     if (B.meWas && !out(B.meWas)) fightAs(B, B.meWas);      // (he took his hands out of it and has put them back: the same man, since there is no changing while he stands)
-    else if (men.length === 1) { fightAs(B, men[0]); if (B.fell) { B.slowmo = 0.5; feed(B, `You fight on as ${men[0].g.name}`, 0, 'note'); vfx(B, { k: 'ring', under: true, x: men[0].x, y: men[0].y, r: 15, col: '#ffd24a', dur: 0.5, fill: true }); } }
+    else if (men.length === 1) { fightAs(B, men[0]); if (B.fell) { B.slowmo = 0.5; feed(B, $t('combat.stepBattle.you_fight_on_as_name', { name: men[0].g.name }), 0, 'note'); vfx(B, { k: 'ring', under: true, x: men[0].x, y: men[0].y, r: 15, col: '#ffd24a', dur: 0.5, fill: true }); } }
     else if (men.length > 1) B.take = { t: 0 };
   }
   if (B.take) { if (!B.hands || myMen(B).length < 1) B.take = null; else { B.take.t += dt0; return; } }
@@ -1310,9 +1310,9 @@ function stepBattle(B, dt) {
         if (p.weak) { p.to.weakT = p.weak.t; p.to.weakAmt = p.weak.amt; vfx(B, { k: 'drip', f: p.to, col: '#c9b458', dur: 0.9 }); }
         vfx(B, { k: 'ring', under: true, x: p.to.x, y: p.to.y, r: 12, col: '#e8dcb4', dur: 0.35 });
         if (p.to.state === 'windup') { p.to.state = 'ready'; p.to.move = null; }
-        feed(B, `${p.from.g.name} nets ${p.to.g.name}`, p.from.team);
+        feed(B, $t('combat.stepBattle.name_nets_name2', { name: p.from.g.name, name2: p.to.g.name }), p.from.team);
         if (p.ab) seesOpening(B, p.from, p.ab, p.to, was);
-      } else if (!out(p.to)) { fxText(B, p.to, 'net misses', '#cfc6b4'); vfx(B, { k: 'netdown', under: true, x: clamp(p.to.x + (p.to.x >= p.from.x ? 7 : -7), B.field.x0, B.field.x1), y: p.to.y + 1.5, dur: 1.9 }); }      // (and lies on the sand beyond him for a while: drawVfx)
+      } else if (!out(p.to)) { fxText(B, p.to, $t('combat.stepBattle.net_misses'), '#cfc6b4'); vfx(B, { k: 'netdown', under: true, x: clamp(p.to.x + (p.to.x >= p.from.x ? 7 : -7), B.field.x0, B.field.x1), y: p.to.y + 1.5, dur: 1.9 }); }      // (and lies on the sand beyond him for a while: drawVfx)
     }
   }
   B.projs = B.projs.filter(p => !p.dead);
@@ -2805,19 +2805,19 @@ function drawIntro(ctx, B, T) {
     // who they are
     const f1 = one(t), tx = mid - dir * 20 + off, ta = cl((ti - 0.55) / 0.3);
     ctx.globalAlpha = ta; ctx.textAlign = t ? 'left' : 'right'; ctx.textBaseline = 'alphabetic';
-    const name = f1 ? (f1.g.beast ? 'A ' + f1.c.name : f1.g.name) : (B.names ? B.names[t] : `${fs.length} fighters`);
+    const name = f1 ? (f1.g.beast ? 'A ' + f1.c.name : f1.g.name) : (B.names ? B.names[t] : $t('combat.drawIntro.name.length_fighters', { length: fs.length }));
     let size = 12; ctx.font = `bold ${size}px Cinzel, Georgia, serif`;
     while (size > 6 && ctx.measureText(name.toUpperCase()).width > (f1 ? 92 : 66)) { size--; ctx.font = `bold ${size}px Cinzel, Georgia, serif`; }
     ctx.fillStyle = 'rgba(20,10,4,.85)'; ctx.fillText(name.toUpperCase(), tx + 1, 70 + 1.2); ctx.fillStyle = '#fff6dc'; ctx.fillText(name.toUpperCase(), tx, 70);
     ctx.font = 'bold 5px Consolas, monospace';
     const lines = [];
-    if (f1 && f1.g.beast) lines.push(['A BEAST', '#f1e6c8']);
+    if (f1 && f1.g.beast) lines.push([$t('combat.drawIntro.a_beast'), '#f1e6c8']);
     else if (f1) {
-      lines.push([`THE ${f1.c.name.toUpperCase()}`, '#f1e6c8']);
-      lines.push([`POWER ${power(t)}   ${f1.style ? STAT_NAMES[f1.style].toUpperCase() : 'NO STYLE'}`, f1.style ? STYLE_COL[f1.style] : '#c9b9a0']);
-      if ((f1.g.wins || 0) + (f1.g.losses || 0) > 0) lines.push([`${f1.g.wins || 0} WON   ${f1.g.losses || 0} LOST`, '#c9b9a0']);
+      lines.push([$t('combat.drawIntro.the_name', { name: f1.c.name.toUpperCase() }), '#f1e6c8']);
+      lines.push([$t('combat.drawIntro.power_power_v', { power: power(t), v: f1.style ? STAT_NAMES[f1.style].toUpperCase() : $t('combat.drawIntro.no_style') }), f1.style ? STYLE_COL[f1.style] : '#c9b9a0']);
+      if ((f1.g.wins || 0) + (f1.g.losses || 0) > 0) lines.push([$t('combat.drawIntro.v_won_v2_lost', { v: f1.g.wins || 0, v2: f1.g.losses || 0 }), '#c9b9a0']);
     } else {
-      lines.push([`${fs.length} FIGHTERS   POWER ${power(t)}`, '#f1e6c8']);
+      lines.push([$t('combat.drawIntro.length_fighters_power_power', { length: fs.length, power: power(t) }), '#f1e6c8']);
       const ns = fs.map(f => f.g.beast ? f.c.name : f.g.name);
       for (let i = 0; i < Math.min(ns.length, 6); i += 2) lines.push([ns.slice(i, i + 2).join(', ').toUpperCase() + (i + 2 >= 6 && ns.length > 6 ? ' ...' : ''), '#c9b9a0']);
     }
@@ -2856,14 +2856,14 @@ function drawIntro(ctx, B, T) {
     const a = one(0), b = one(1); let word = null, wc = '#f1e6c8';
     if (a && b && a.style && b.style && a.style !== b.style) {
       const mine = STYLE_BEATS[a.style] === b.style, theirs = STYLE_BEATS[b.style] === a.style;
-      if (mine || theirs) { const w = mine ? a.style : b.style, l = mine ? b.style : a.style; word = `${STAT_NAMES[w].toUpperCase()} BEATS ${STAT_NAMES[l].toUpperCase()}`; wc = mine ? '#ff9a8a' : '#9cc4ff'; }
+      if (mine || theirs) { const w = mine ? a.style : b.style, l = mine ? b.style : a.style; word = $t('combat.drawIntro.stat_names_beats_stat_names2', { STAT_NAMES: STAT_NAMES[w].toUpperCase(), STAT_NAMES2: STAT_NAMES[l].toUpperCase() }); wc = mine ? '#ff9a8a' : '#9cc4ff'; }
     }
     ctx.font = 'bold 5px Consolas, monospace'; ctx.textAlign = 'center';
     if (word) { const sw = ctx.measureText(word).width; ctx.fillStyle = 'rgba(10,6,3,.8)'; ctx.fillRect(mid - sw / 2 - 5, y, sw + 10, 8); ctx.fillStyle = wc; ctx.fillText(word, mid, y + 5.8); y += 10; }
-    if (B.death) { const str = 'SINE MISSIONE  -  TO THE DEATH', sw = ctx.measureText(str).width; ctx.fillStyle = 'rgba(40,6,4,.9)'; ctx.fillRect(mid - sw / 2 - 5, top - 13, sw + 10, 8); ctx.fillStyle = '#ff6a5a'; ctx.fillText(str, mid, top - 7.2); }
+    if (B.death) { const str = $t('combat.drawIntro.str.sine_missione_to_the_death'), sw = ctx.measureText(str).width; ctx.fillStyle = 'rgba(40,6,4,.9)'; ctx.fillRect(mid - sw / 2 - 5, top - 13, sw + 10, 8); ctx.fillStyle = '#ff6a5a'; ctx.fillText(str, mid, top - 7.2); }
     ctx.globalAlpha = 1;
   }
-  if (ti > 1.6 && !o) { ctx.font = '4px Consolas, monospace'; ctx.textAlign = 'right'; edgedText(ctx, 'CLICK TO SKIP', 316, 176, '#e8dcc0', 0.4); }
+  if (ti > 1.6 && !o) { ctx.font = '4px Consolas, monospace'; ctx.textAlign = 'right'; edgedText(ctx, $t('combat.drawIntro.click_to_skip'), 316, 176, '#e8dcc0', 0.4); }
   ctx.restore();
 }
 
@@ -2874,7 +2874,7 @@ function drawOutro(ctx, B, T) {
   if (o < 0.55) return;
   if (!B.endWord) {                             // how it was settled, fixed the moment it is first told
     const d = B.lastDown && B.lastDown.team !== wt ? B.lastDown : null, gave = B.fighters.filter(f => f.team !== wt && f.yielded);
-    B.endWord = B.decision ? 'ON THE EDITOR\'S DECISION' : !d && gave.length ? (gave.length > 1 ? 'THEY YIELD' : `${gave[0].g.name.toUpperCase()} YIELDS`) : d ? `${(d.g.beast ? 'THE ' + d.c.name : d.g.name).toUpperCase()} ${d.yielded ? 'YIELDS' : d.g.beast ? 'IS SLAIN' : 'IS DOWN'}` : '';
+    B.endWord = B.decision ? $t('combat.drawOutro.on_the_editors_decision') : !d && gave.length ? (gave.length > 1 ? $t('combat.drawOutro.they_yield') : $t('combat.drawOutro.name_yields', { name: gave[0].g.name.toUpperCase() })) : d ? `${(d.g.beast ? $t('combat.drawIntro.the_name', { name: d.c.name }) : d.g.name).toUpperCase()} ${d.yielded ? 'YIELDS' : d.g.beast ? $t('combat.drawOutro.is_slain') : $t('combat.drawOutro.is_down')}` : '';
     const side = B.fighters.filter(f => f.team === wt), up = side.filter(f => !out(f));
     B.hero = (up.length ? up : side).slice().sort((a, b) => b.dmgDealt - a.dmgDealt)[0] || null;
   }
@@ -2948,11 +2948,11 @@ function drawOutro(ctx, B, T) {
     ctx.fillStyle = '#e0aa3e'; ctx.fillRect(cx + 54, cy, 0.7, ch);
     const tx = cx + 62; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.font = 'bold 4.5px Consolas, monospace'; ctx.fillStyle = won ? '#ffd24a' : '#e2695c';
-    ctx.fillText(B.fighters.filter(f => f.team === wt).length > 1 ? (won ? 'HERO OF THE FIGHT' : 'THEIR BEST') : won ? 'THE VICTOR' : 'YOUR CONQUEROR', tx, cy + 8);
+    ctx.fillText(B.fighters.filter(f => f.team === wt).length > 1 ? (won ? $t('combat.drawOutro.hero_of_the_fight') : $t('combat.drawOutro.their_best')) : won ? $t('combat.drawOutro.the_victor') : $t('combat.drawOutro.your_conqueror'), tx, cy + 8);
     ctx.font = 'bold 10px Cinzel, Georgia, serif'; ctx.fillStyle = '#fff6dc';
-    ctx.fillText((h.g.beast ? 'The ' + h.c.name : h.g.name).toUpperCase().slice(0, 22), tx, cy + 19);
+    ctx.fillText((h.g.beast ? $t('combat.resolveAttack.the_name', { name: h.c.name }) : h.g.name).toUpperCase().slice(0, 22), tx, cy + 19);
     // what he did, counted up
-    const stats = [['DAMAGE', Math.round(h.dmgDealt)], ['BEST BLOW', Math.round(h.best)], ['TAKEN', Math.round(h.dmgTaken)], ['ABILITIES', Object.values(h.used || {}).reduce((a, b) => a + b, 0)]];
+    const stats = [['DAMAGE', Math.round(h.dmgDealt)], [$t('combat.drawOutro.stats.best_blow'), Math.round(h.best)], ['TAKEN', Math.round(h.dmgTaken)], ['ABILITIES', Object.values(h.used || {}).reduce((a, b) => a + b, 0)]];
     stats.forEach(([lab, val], i) => {
       const sx = tx + i * 42;
       ctx.font = 'bold 9px Cinzel, Georgia, serif'; ctx.fillStyle = i === 2 ? '#e2a090' : '#ffd24a'; ctx.fillText(Math.round(val * k), sx, cy + 33);
@@ -2961,10 +2961,10 @@ function drawOutro(ctx, B, T) {
     // and the fight as a whole
     const mine = B.fighters.filter(f => f.team === 0), up = mine.filter(f => !out(f)).length, secs = Math.round(B.time);
     const avg = B.time > 0 ? B.excSum / B.time : 0, parts = [`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`];
-    if (mine.length > 1) parts.push(`${up} OF ${mine.length} OF YOURS STANDING`);
-    if (!B.wild && !B.hunt) parts.push(avg > 0.55 ? 'THE CROWD ROARS' : avg > 0.3 ? 'THE CROWD IS PLEASED' : 'THE CROWD WANTED MORE');
+    if (mine.length > 1) parts.push($t('combat.drawOutro.up_of_length_of_yours_standing', { up, length: mine.length }));
+    if (!B.wild && !B.hunt) parts.push(avg > 0.55 ? $t('combat.drawOutro.the_crowd_roars') : avg > 0.3 ? $t('combat.drawOutro.the_crowd_is_pleased') : $t('combat.drawOutro.the_crowd_wanted_more'));
     ctx.font = 'bold 4.5px Consolas, monospace'; ctx.fillStyle = '#f1e6c8'; ctx.fillText(parts.join('   -   '), tx, cy + 46.5);
-    if (o > B.cardAt + 1) { ctx.font = '4px Consolas, monospace'; ctx.textAlign = 'right'; edgedText(ctx, 'CLICK TO GO ON', cx + cw - 3, cy + 6, '#e8dcc0', 0.4); }
+    if (o > B.cardAt + 1) { ctx.font = '4px Consolas, monospace'; ctx.textAlign = 'right'; edgedText(ctx, $t('combat.drawOutro.click_to_go_on'), cx + cw - 3, cy + 6, '#e8dcc0', 0.4); }
   }
   ctx.restore();
 }
@@ -3110,13 +3110,13 @@ function drawFatal(ctx, B, T) {
   // who, and by whose hand
   const sa = cl((t - 1.35) / 0.3);
   if (sa > 0) {
-    const nm = o => (o.g.beast ? 'the ' + o.c.name : o.g.name).toUpperCase();
-    const line = by ? `${nm(f)}  ${FK.how || (by.g.beast ? 'IS TORN DOWN BY' : 'IS SLAIN BY')}  ${nm(by)}` : `${nm(f)} IS DEAD`;
+    const nm = o => (o.g.beast ? $t('combat.drawFatal.nm.the_name', { name: o.c.name }) : o.g.name).toUpperCase();
+    const line = by ? `${nm(f)}  ${FK.how || (by.g.beast ? $t('combat.FATALS.claw.is_torn_down_by') : $t('combat.drawFatal.line.is_slain_by'))}  ${nm(by)}` : $t('combat.drawFatal.line.nm_is_dead', { nm: nm(f) });
     ctx.globalAlpha = a * sa; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.font = 'bold 8px Cinzel, Georgia, serif'; ctx.fillStyle = '#000'; ctx.fillText(line, 160.6, 156.6); ctx.fillStyle = '#ffe9dc'; ctx.fillText(line, 160, 156);
     const w = ctx.measureText(line).width; ctx.fillStyle = '#c2180e'; ctx.fillRect(160 - w / 2 * sa, 158.5, w * sa, 0.8);
     if (!f.g.beast) {                           // and what he was
-      const wins = f.g.wins || 0, epi = `${f.c.name.toUpperCase()}   -   ${wins} ${wins === 1 ? 'VICTORY' : 'VICTORIES'}${f.g.kills ? `   -   ${f.g.kills} KILLED` : ''}`;
+      const wins = f.g.wins || 0, epi = `${f.c.name.toUpperCase()}   -   ${wins} ${wins === 1 ? 'VICTORY' : 'VICTORIES'}${f.g.kills ? $t('combat.drawFatal.epi.kills_killed', { kills: f.g.kills }) : ''}`;
       ctx.font = 'bold 4.5px Consolas, monospace'; edgedText(ctx, epi, 160, 165, f.team === 0 ? '#ffb0a2' : '#dcc4bc', 0.45);
     }
   }
@@ -3144,9 +3144,9 @@ function drawInspect(ctx, B, who, T) {
   // what goes on it
   const marks = [];
   const tm = v => v > 0 && v < 60 ? ` ${v.toFixed(v < 10 ? 1 : 0)}S` : '';
-  if (who.bleed > 0) marks.push(['bleed', 'BLEEDING']); if (who.hamstrung) marks.push(['ham', 'HAMSTRUNG']); if (who.armWound) marks.push(['arm', 'ARM WOUND']);
-  if (who.snare > 0) marks.push(['net', 'NETTED' + tm(who.snare)]); if (who.stun > 0.3) marks.push(['stun', 'STUNNED' + tm(who.stun)]); else if (who.reel > 0) marks.push(['stun', 'REELING' + tm(who.reel)]);
-  if (who.weakT > 0) marks.push(['weak', 'WEAKENED' + tm(who.weakT)]); if (wallSide(B, who) && who.target && backToWall(B, who, who.target)) marks.push(['open', 'BACK TO THE WALL']); if (who.open > 0) marks.push(['open', 'EXPOSED' + tm(who.open)]);
+  if (who.bleed > 0) marks.push(['bleed', 'BLEEDING']); if (who.hamstrung) marks.push(['ham', 'HAMSTRUNG']); if (who.armWound) marks.push(['arm', $t('combat.drawInspect.arm_wound')]);
+  if (who.snare > 0) marks.push(['net', $t('combat.drawInspect.netted_tm', { tm: tm(who.snare) })]); if (who.stun > 0.3) marks.push(['stun', $t('combat.drawInspect.stunned_tm', { tm: tm(who.stun) })]); else if (who.reel > 0) marks.push(['stun', $t('combat.drawInspect.reeling_tm', { tm: tm(who.reel) })]);
+  if (who.weakT > 0) marks.push(['weak', $t('combat.drawInspect.weakened_tm', { tm: tm(who.weakT) })]); if (wallSide(B, who) && who.target && backToWall(B, who, who.target)) marks.push(['open', $t('combat.drawInspect.back_to_the_wall')]); if (who.open > 0) marks.push(['open', $t('combat.drawInspect.exposed_tm', { tm: tm(who.open) })]);
   if (who.buff) { const b = who.buff, k = b.dr > 0 || b.block ? 'GUARDED' : b.dmg > 0 ? 'FURY' : b.haste ? 'HASTE' : 'ROUSED'; marks.push(['buff', k + tm(b.t)]); }
   const traits = g.beast ? [] : (g.traits || []).map(t => TRAITS[t]).filter(Boolean).slice(0, 4);
   const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
@@ -3178,14 +3178,14 @@ function drawInspect(ctx, B, who, T) {
   ctx.textAlign = 'left'; ctx.font = 'bold 6px Cinzel, Georgia, serif'; ctx.fillStyle = who.team ? '#bcd6ff' : '#ffd9d2';
   ctx.fillText((g.beast ? who.c.name : g.name).toUpperCase().slice(0, 18), tx, cy + 8);
   ctx.font = 'bold 4px Consolas, monospace'; ctx.fillStyle = '#c9b9a0';
-  ctx.fillText(g.beast ? 'A BEAST' : `${who.c.name.toUpperCase()}  ${RANKS[g.rank || 0] ? RANKS[g.rank || 0].name.toUpperCase() : ''}  ${g.wins || 0}W ${g.losses || 0}L`, tx, cy + 13);
+  ctx.fillText(g.beast ? $t('combat.drawIntro.a_beast') : `${who.c.name.toUpperCase()}  ${RANKS[g.rank || 0] ? RANKS[g.rank || 0].name.toUpperCase() : ''}  ${g.wins || 0}W ${g.losses || 0}L`, tx, cy + 13);
   if (!g.beast) { if (who.style) drawIcon(ctx, who.style, cx + w - 9, cy + 2.5, 0.6); }
   const hp = clamp(who.hp / who.maxHp, 0, 1);
   ctx.fillStyle = '#3a1512'; ctx.fillRect(tx, cy + 15.5, rw, 3.5); ctx.fillStyle = col; ctx.fillRect(tx, cy + 15.5, rw * hp, 3.5); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(tx, cy + 15.5, rw * hp, 1);
   ctx.fillStyle = '#2a2418'; ctx.fillRect(tx, cy + 20.5, rw, 2.5); ctx.fillStyle = who.charge >= 100 ? '#fff0b0' : '#e0aa3e'; ctx.fillRect(tx, cy + 20.5, rw * clamp(who.charge / 100, 0, 1), 2.5);
   ctx.font = 'bold 3.5px Consolas, monospace'; ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
   ctx.fillText(`${Math.max(0, Math.ceil(who.hp))} / ${who.maxHp}`, tx + rw - 1, cy + 18.5);
-  edgedText(ctx, who.charge >= 100 ? 'CHARGED' : `CHARGE ${Math.round(who.charge)}%`, tx + rw - 1, cy + 22.7, '#fff6dc', 0.35);      // over a bar part gold and part dark: pale, with a dark edge
+  edgedText(ctx, who.charge >= 100 ? 'CHARGED' : $t('combat.drawInspect.charge_charge', { charge: Math.round(who.charge) }), tx + rw - 1, cy + 22.7, '#fff6dc', 0.35);      // over a bar part gold and part dark: pale, with a dark edge
   let y = cy + 27;
   const rule = () => { ctx.fillStyle = 'rgba(224,170,62,.3)'; ctx.fillRect(cx + 4, y, w - 8, 0.4); };
   // what he can do, in figures: three and three
@@ -3208,8 +3208,8 @@ function drawInspect(ctx, B, who, T) {
     y += 8;
   }
   // what he has done in this fight
-  rule(); ctx.textAlign = 'left'; ctx.font = '3.5px Consolas, monospace'; ctx.fillStyle = '#a8947a'; ctx.fillText('THIS FIGHT', cx + 5, y + 6);
-  ctx.font = 'bold 4px Consolas, monospace'; ctx.fillStyle = '#f2e6cc'; ctx.fillText(`${Math.round(who.dmgDealt)} DEALT   ${Math.round(who.dmgTaken)} TAKEN   BEST ${who.best ? Math.round(who.best) : '-'}`, cx + 31, y + 6);
+  rule(); ctx.textAlign = 'left'; ctx.font = '3.5px Consolas, monospace'; ctx.fillStyle = '#a8947a'; ctx.fillText($t('combat.drawInspect.this_fight'), cx + 5, y + 6);
+  ctx.font = 'bold 4px Consolas, monospace'; ctx.fillStyle = '#f2e6cc'; ctx.fillText($t('combat.drawInspect.dmgdealt_dealt_dmgtaken_taken', { dmgDealt: Math.round(who.dmgDealt), dmgTaken: Math.round(who.dmgTaken), v: who.best ? Math.round(who.best) : '-' }), cx + 31, y + 6);
   y += 9;
   // what he carries
   if (arows) {
@@ -3218,14 +3218,14 @@ function drawInspect(ctx, B, who, T) {
       const n = who.used[ab.name] || 0, sy = y + i * 6;
       if (ab.skill) drawIcon(ctx, ab.skill, cx + 5, sy - 0.4, 0.45);      // (a beast's move is of no skill and has no mark before it: its name begins at the edge)
       ctx.textAlign = 'left'; ctx.font = 'bold 4px Consolas, monospace'; ctx.fillStyle = who.lastCast === ab.id ? '#ffd24a' : '#f2e6cc'; ctx.fillText(ab.name.toUpperCase(), cx + (ab.skill ? 11 : 5), sy + 3.2);
-      if (n) { ctx.textAlign = 'right'; ctx.fillStyle = '#c9b9a0'; ctx.fillText(`USED ${n}`, cx + w - 4, sy + 3.2); }
+      if (n) { ctx.textAlign = 'right'; ctx.fillStyle = '#c9b9a0'; ctx.fillText($t('combat.drawInspect.used_n', { n }), cx + w - 4, sy + 3.2); }
     });
     y += arows * 6;
   }
   if (tg || gone) {
     rule(); ctx.textAlign = 'left'; ctx.font = 'bold 4px Consolas, monospace';
     ctx.fillStyle = gone ? '#e2897c' : B.col[tg.team] === col ? '#f2e6cc' : (tg.team ? '#bcd6ff' : '#ffd9d2');
-    ctx.fillText(gone ? (who.fate === 'dead' ? 'SLAIN' : who.yielded ? 'HAS YIELDED' : 'IS DOWN') : `FIGHTING ${(tg.g.beast ? 'THE ' + tg.c.name : tg.g.name).toUpperCase()}`, cx + 5, y + 5.2);
+    ctx.fillText(gone ? (who.fate === 'dead' ? 'SLAIN' : who.yielded ? $t('combat.drawInspect.has_yielded') : $t('combat.drawOutro.is_down')) : $t('combat.drawInspect.fighting_v', { v: (tg.g.beast ? $t('combat.drawIntro.the_name', { name: tg.c.name }) : tg.g.name).toUpperCase() }), cx + 5, y + 5.2);
   }
   ctx.restore(); ctx.textAlign = 'center';
 }
@@ -3383,7 +3383,7 @@ function drawCutIn(ctx, B, T) {
   // light: as the band lands, as the blow goes, and as the band leaves
   const fl = Math.max(slam * 0.3, hit >= 0 && hit < 0.18 ? 0.5 * (1 - hit / 0.18) : 0, o2 > 0.1 ? 0.45 * (1 - o2) * (o2 < 0.5 ? o2 * 2 : 1) : 0);
   if (fl > 0.01) { ctx.fillStyle = `rgba(255,248,228,${fl.toFixed(3)})`; ctx.fillRect(0, 0, 320, 180); }
-  if (t > 1.2 && !o2) { ctx.font = '4px Consolas, monospace'; ctx.textAlign = dir > 0 ? 'right' : 'left'; edgedText(ctx, 'CLICK TO SKIP', dir > 0 ? 316 : 4, top - 5, '#e8dcc0', 0.4); }
+  if (t > 1.2 && !o2) { ctx.font = '4px Consolas, monospace'; ctx.textAlign = dir > 0 ? 'right' : 'left'; edgedText(ctx, $t('combat.drawIntro.click_to_skip'), dir > 0 ? 316 : 4, top - 5, '#e8dcc0', 0.4); }
   ctx.restore();
 }
 
@@ -3431,7 +3431,7 @@ function hudLag(B) {
 // dark stone with a bronze line round it and a light along its upper edge; a gauge is a trough cut into one, with a fill
 // that is lit from above. Everything the fight shows over the sand is made of these two.
 const HUD_BRONZE = '#a8793a', HUD_BRONZE_L = '#e8c27a', HUD_EDGE = '#120b08', HUD_INK = '#f2e6cc', HUD_DIM = '#b5a892';
-const HUD_FONT = 'Cinzel, Georgia, serif', HUD_NUM = 'Consolas, monospace';
+const HUD_FONT = $t('combat.HUD_FONT.cinzel_georgia_serif'), HUD_NUM = $t('combat.HUD_NUM.consolas_monospace');
 function hudPlate(ctx, x, y, w, h, o) {
   o = o || {};
   ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fillRect(x + 0.75, y + 1, w, h);                                  // the shadow it throws
@@ -3578,7 +3578,7 @@ function drawHud(ctx, B) {
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 0.5, y0 + HEAD - 2, W - 1, 1.5);
     ctx.fillStyle = HUD_BRONZE_L; ctx.fillRect(x + 0.5, y0 + HEAD - 0.5, W - 1, 0.25);
     ctx.fillStyle = HUD_EDGE; ctx.fillRect(x + 0.5, y0 + HEAD - 0.25, W - 1, 0.25);
-    const up = fs.filter(f => !out(f)).length, title = hudFit(ctx, String(B.names ? B.names[t] : t ? 'Their side' : 'Your side').toUpperCase(), W - 20, 4.25, 3.5, HUD_FONT);
+    const up = fs.filter(f => !out(f)).length, title = hudFit(ctx, String(B.names ? B.names[t] : t ? $t('combat.drawHud.title.their_side') : $t('combat.drawHud.title.your_side')).toUpperCase(), W - 20, 4.25, 3.5, HUD_FONT);
     ctx.textAlign = t ? 'right' : 'left'; edgedText(ctx, title, t ? x + W - 3 : x + 3, y0 + 4.9, '#fff6d8', 0.25, 'rgba(0,0,0,.55)');
     ctx.font = 'bold 4.25px ' + HUD_NUM; ctx.textAlign = t ? 'left' : 'right';
     if (fs.length > 1) edgedText(ctx, up + '/' + fs.length, t ? x + 3 : x + W - 3, y0 + 4.9, up ? '#fff6d8' : '#ffb0a4', 0.25, 'rgba(0,0,0,.55)');
@@ -3813,9 +3813,9 @@ function drawAnswer(ctx, B, M) {
   const x0 = 85, y0 = 136, W = 150, c = M.cast, hurt = abilityHurt(c.f, M.d, c.x);
   hudPlate(ctx, x0, y0, W, 15, { line: '#ff5a4a' });
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; ctx.fillStyle = '#ff8a7a';
-  ctx.fillText(hudFit(ctx, `${c.ab.name.toUpperCase()} IS COMING AT ${M.d.g.name.toUpperCase()}${hurt ? ':  ABOUT ' + hurt : ''}`, W - 8, 4.5, 3.5, HUD_FONT), 160, y0 + 6.2);
+  ctx.fillText(hudFit(ctx, $t('combat.drawAnswer.name_is_coming_at_name2_v', { name: c.ab.name.toUpperCase(), name2: M.d.g.name.toUpperCase(), v: hurt ? $t('combat.drawAnswer.about_hurt', { hurt }) : '' }), W - 8, 4.5, 3.5, HUD_FONT), 160, y0 + 6.2);
   ctx.font = 'bold 3.25px ' + HUD_FONT; ctx.fillStyle = M.said ? '#bfe6ff' : '#ffd24a';
-  ctx.fillText(M.said ? 'YOUR DOME IS UP' : 'RIGHT DRAG AGAINST THE RED LINE TO TURN IT', 160, y0 + 11.7);
+  ctx.fillText(M.said ? $t('combat.drawAnswer.your_dome_is_up') : $t('combat.drawAnswer.right_drag_against_the_red_line'), 160, y0 + 11.7);
   ctx.font = 'bold 5px ' + HUD_NUM;
 }
 
@@ -5662,7 +5662,7 @@ function drawBattle(ctx, B) {
     const left = 150 - B.time, s2 = Math.floor(left < 30 ? Math.max(0, left) : B.time), str = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`;
     if (B.wild) hudPlate(ctx, 144, 169, 32, 8.5);
     ctx.textAlign = 'right';
-    if (left < 30) { ctx.fillStyle = Math.sin(T * 8) > 0 ? '#ff8a7a' : '#e2695c'; ctx.fillText(B.wild ? str : `ENDS ${str}`, B.wild ? 166 : 193.5, B.wild ? 175.3 : 173.6); }
+    if (left < 30) { ctx.fillStyle = Math.sin(T * 8) > 0 ? '#ff8a7a' : '#e2695c'; ctx.fillText(B.wild ? str : $t('combat.drawBattle.ends_str', { str }), B.wild ? 166 : 193.5, B.wild ? 175.3 : 173.6); }
     else { ctx.fillStyle = '#f2e6cc'; ctx.fillText(str, B.wild ? 166 : 193.5, B.wild ? 175.3 : 173.6); }
   }
   if (live && B.fighters.length > 2) for (const t of [0, 1]) {      // how each side stands as a whole
@@ -5671,12 +5671,12 @@ function drawBattle(ctx, B) {
     hudPlate(ctx, x - 3, 170, w + 6, 8);
     ctx.fillStyle = B.col[t]; ctx.fillRect(t ? x + w + 1.25 : x - 2.5, 170.5, 1.25, 7);
     hudGauge(ctx, x, 174.75, w, 2, fr, B.col[t], { right: !t });
-    ctx.font = 'bold 3.25px ' + HUD_FONT; ctx.textAlign = t ? 'left' : 'right'; ctx.fillStyle = HUD_INK; ctx.fillText(`${up.length} OF ${fs.length} STANDING`, t ? x : x + w, 173.6);
+    ctx.font = 'bold 3.25px ' + HUD_FONT; ctx.textAlign = t ? 'left' : 'right'; ctx.fillStyle = HUD_INK; ctx.fillText($t('combat.drawBattle.length_of_length2_standing', { length: up.length, length2: fs.length }), t ? x : x + w, 173.6);
     ctx.font = 'bold 5px ' + HUD_NUM;
   }
   ctx.textAlign = 'center';
   if (B.death && live && !answering && !B.take) {             // no quarter in this one
-    hudPlate(ctx, 136, 162, 48, 6.5, { line: '#a3261b', top: '#4a0f0a', bot: '#240604' }); ctx.font = 'bold 3.5px ' + HUD_FONT; ctx.fillStyle = '#ff8a7a'; ctx.fillText('SINE MISSIONE', 160, 166.6); ctx.font = 'bold 5px ' + HUD_NUM;
+    hudPlate(ctx, 136, 162, 48, 6.5, { line: '#a3261b', top: '#4a0f0a', bot: '#240604' }); ctx.font = 'bold 3.5px ' + HUD_FONT; ctx.fillStyle = '#ff8a7a'; ctx.fillText($t('combat.drawBattle.sine_missione'), 160, 166.6); ctx.font = 'bold 5px ' + HUD_NUM;
   }
   if (answering) drawAnswer(ctx, B, answering);      // an ability is coming at the player's man: what it is, and what he may do about it
 
@@ -5685,7 +5685,7 @@ function drawBattle(ctx, B) {
   if (who && !answering && !B.over && B.intro <= 0 && !B.cut && !B.fatal) drawInspect(ctx, B, who, T);
   if (B.cut) drawCutIn(ctx, B, T);
   if (B.fatal) drawFatal(ctx, B, T);
-  if (B.paused && !B.over) { ctx.fillStyle = 'rgba(8,5,2,.28)'; ctx.fillRect(0, 0, 320, 180); hudPlate(ctx, 116, 77, 88, 19, { line: '#e0aa3e' }); ctx.fillStyle = 'rgba(232,194,122,.35)'; ctx.fillRect(120, 79.5, 80, 0.25); ctx.fillRect(120, 93.25, 80, 0.25); ctx.font = 'bold 11px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; edgedText(ctx, 'PAUSED', 160, 90.4, '#f5d584', 0.4, '#000'); ctx.font = 'bold 4px ' + HUD_FONT; edgedText(ctx, 'P TO GO ON', 160, 101, '#f2e6cc', 0.3, '#000'); }      // (there is no button for it)
+  if (B.paused && !B.over) { ctx.fillStyle = 'rgba(8,5,2,.28)'; ctx.fillRect(0, 0, 320, 180); hudPlate(ctx, 116, 77, 88, 19, { line: '#e0aa3e' }); ctx.fillStyle = 'rgba(232,194,122,.35)'; ctx.fillRect(120, 79.5, 80, 0.25); ctx.fillRect(120, 93.25, 80, 0.25); ctx.font = 'bold 11px Cinzel, Georgia, serif'; ctx.textAlign = 'center'; edgedText(ctx, 'PAUSED', 160, 90.4, '#f5d584', 0.4, '#000'); ctx.font = 'bold 4px ' + HUD_FONT; edgedText(ctx, $t('combat.drawBattle.p_to_go_on'), 160, 101, '#f2e6cc', 0.3, '#000'); }      // (there is no button for it)
 
   if (B.over) drawOutro(ctx, B, T);
 }

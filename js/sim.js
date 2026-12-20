@@ -124,12 +124,12 @@ function deleteSlot(n) { try { saveStore().removeItem(slotKey(n)); saveStore().r
 // Puts a save file's contents into a slot. Returns an error message, or null if it worked.
 function importSave(text, n) {
   let d;
-  try { d = JSON.parse(text); } catch (e) { return 'That file is not a Ludus Magnus save (it is not valid JSON).'; }
+  try { d = JSON.parse(text); } catch (e) { return $t('sim.importSave.that_file_is_not_a_ludus_magnus'); }
   if (!d || typeof d !== 'object' || !Array.isArray(d.roster) || typeof d.day !== 'number' || typeof d.denarii !== 'number' || !Array.isArray(d.log)) {
-    return 'That file is not a Ludus Magnus save.';
+    return $t('sim.importSave.that_file_is_not_a_ludus_magnus_2');
   }
   try { saveStore().setItem(slotKey(n), JSON.stringify(d)); saveStore().removeItem(slotKey(n) + '-backup'); }
-  catch (e) { return 'There is no room left to store that save.'; }
+  catch (e) { return $t('sim.importSave.there_is_no_room_left_to_store'); }
   return null;
 }
 
@@ -144,7 +144,7 @@ const logTopic = (e, topic) => !LOG_TOPICS[topic] || LOG_TOPICS[topic].test(Stri
 // The chronicle as plain words, newest day first, for copying out of the game.
 function logText(entries) {
   const out = []; let day = null;
-  for (const e of entries.slice().reverse()) { if (e.d !== day) { day = e.d; out.push((out.length ? '\n' : '') + 'Week ' + e.d); } out.push('  ' + (e.k === 'gold' ? '* ' : e.k === 'bad' ? '- ' : '  ') + String(e.t).replace(/<[^>]+>/g, '').replace(/&mdash;/g, '-').replace(/&middot;/g, '.').replace(/&[a-z]+;/g, ' ')); }
+  for (const e of entries.slice().reverse()) { if (e.d !== day) { day = e.d; out.push($t('sim.logText.v_week_d', { v: out.length ? '\n' : '', d: e.d })); } out.push('  ' + (e.k === 'gold' ? '* ' : e.k === 'bad' ? '- ' : '  ') + String(e.t).replace(/<[^>]+>/g, '').replace(/&mdash;/g, '-').replace(/&middot;/g, '.').replace(/&[a-z]+;/g, ' ')); }
   return out.join('\n');
 }
 function log(text, kind) {
@@ -157,38 +157,38 @@ function log(text, kind) {
 // at() gives [how far, how far it must go] for the deeds that are counted towards.
 const mapOf = () => (G.dynasty && G.dynasty.map) || {};
 const DEEDS = [
-  { id: 'win1', name: 'First blood', what: 'Win a bout.', at: () => [G.tally.wins, 1] },
-  { id: 'win10', name: 'A name in the pits', what: 'Win 10 bouts.', at: () => [G.tally.wins, 10] },
-  { id: 'win50', name: 'A house to be feared', what: 'Win 50 bouts.', at: () => [G.tally.wins, 50] },
-  { id: 'win100', name: 'A hundred victories', what: 'Win 100 bouts.', at: () => [G.tally.wins, 100] },
-  { id: 'run5', name: 'Five on the run', what: 'Win 5 bouts in a row.', at: () => [G.bestStreak || 0, 5] },
-  { id: 'run10', name: 'Unbeaten', what: 'Win 10 bouts in a row.', at: () => [G.bestStreak || 0, 10] },
-  { id: 'sweep', name: 'The day is yours', what: 'Fight and win every bout on a card of three or more.', at: () => [G.sweeps || 0, 1] },
-  { id: 'tier1', name: 'Out of the pits', what: `Reach the ${TIERS[1].name}.`, done: () => tier() >= 1 },
-  { id: 'tier2', name: 'The city knows you', what: `Reach the ${TIERS[2].name}.`, done: () => tier() >= 2 },
-  { id: 'tier3', name: 'The great arena', what: `Reach the ${TIERS[3].name}.`, done: () => tier() >= 3 },
-  { id: 'emperor', name: 'Before the Emperor', what: 'Win the Emperor\'s Games.', done: () => !!G.won },
-  { id: 'title', name: 'Champion of the arena', what: 'A man of yours takes the championship.', done: () => !!G.title && G.title.house === null },
-  { id: 'title3', name: 'None can take it', what: 'Defend the championship three times.', at: () => [G.title && G.title.house === null ? G.title.defences : 0, 3] },
-  { id: 'laurel', name: 'The laurel', what: 'A man of yours wins the Laurel Tournament.', done: () => (G.laurels || []).some(x => !x.hid) },
-  { id: 'crown1', name: 'Victor of a festival', what: 'Win a festival crown.', at: () => [trophies(), 1] },
-  { id: 'crown3', name: 'Three crowns', what: 'Win three festival crowns.', at: () => [trophies(), 3] },
-  { id: 'first', name: 'First among the schools', what: 'Stand above every rival house in renown.', done: () => G.fame > 0 && G.houses.every(H => H.prestige < G.fame) },
-  { id: 'primus', name: 'A man at the top', what: `A fighter of yours reaches the rank of ${RANKS[4].name}.`, done: () => G.roster.some(g => g.rank >= 4) },
-  { id: 'killer', name: 'A killer in the house', what: 'A fighter of yours has five kills.', at: () => [Math.max(0, ...G.roster.map(g => g.kills || 0)), 5] },
-  { id: 'freed', name: 'The wooden sword', what: 'Give a fighter his freedom.', done: () => (G.alumni || []).some(x => x.why === 'freed') },
-  { id: 'cells', name: 'A full barracks', what: 'Keep nine fighters at once.', at: () => [G.roster.length, 9] },
-  { id: 'staff', name: 'A full household', what: 'Fill every post.', at: () => [Object.keys(G.staff).length, Object.keys(STAFF_ROLES).length] },
-  { id: 'built', name: 'Nothing left to build', what: 'Improve every building as far as it goes.', at: () => [Object.keys(FACILITIES).filter(k => (G.fac[k] || 0) >= facMax(k)).length, Object.keys(FACILITIES).length] },
-  { id: 'forge', name: 'An imperial forge', what: 'Improve the forge as far as it goes.', at: () => [G.smith.level, 4] },
-  { id: 'harness', name: 'A matched harness', what: 'Arm a man in five pieces of one grade.', done: () => G.roster.some(g => g.gear && gearStats(g).full === 2) },
-  { id: 'rich', name: 'A heavy purse', what: 'Hold 2,000 denarii.', at: () => [Math.max(0, G.denarii), 2000] },
-  { id: 'patron', name: 'A friend in high places', what: 'Reach 80 favour with a patron.', at: () => [Math.round(Math.max(...Object.values(G.patrons))), 80] },
-  { id: 'work', name: 'First choice', what: 'Earn the best name for work on contract.', at: () => [Math.round(workRep()), 85] },
-  { id: 'sites', name: 'A walker of the province', what: 'Deal with ten places out in the country.', at: () => [mapOf().cleared || 0, 10] },
-  { id: 'bounty', name: 'The Magistrate\'s hunter', what: 'Take three bounties.', at: () => [mapOf().bounties || 0, 3] },
-  { id: 'safe', name: 'Safe roads', what: 'Make a region of the province safe.', at: () => [safeRegions().length, 1] },
-  { id: 'eagle', name: 'The eagle of the Seventeenth', what: 'Find the lost eagle.', done: () => (mapOf().story || 0) >= 5 },
+  { id: 'win1', name: $t('sim.DEEDS.name.first_blood'), what: $t('sim.DEEDS.what.win_a_bout'), at: () => [G.tally.wins, 1] },
+  { id: 'win10', name: $t('sim.DEEDS.name.a_name_in_the_pits'), what: 'Win 10 bouts.', at: () => [G.tally.wins, 10] },
+  { id: 'win50', name: $t('sim.DEEDS.name.a_house_to_be_feared'), what: 'Win 50 bouts.', at: () => [G.tally.wins, 50] },
+  { id: 'win100', name: $t('sim.DEEDS.name.a_hundred_victories'), what: 'Win 100 bouts.', at: () => [G.tally.wins, 100] },
+  { id: 'run5', name: $t('sim.DEEDS.name.five_on_the_run'), what: $t('sim.DEEDS.what.win_5_bouts_in_a_row'), at: () => [G.bestStreak || 0, 5] },
+  { id: 'run10', name: $t('sim.DEEDS.name.unbeaten'), what: $t('sim.DEEDS.what.win_10_bouts_in_a_row'), at: () => [G.bestStreak || 0, 10] },
+  { id: 'sweep', name: $t('sim.DEEDS.name.the_day_is_yours'), what: $t('sim.DEEDS.what.fight_and_win_every_bout_on_a'), at: () => [G.sweeps || 0, 1] },
+  { id: 'tier1', name: $t('sim.DEEDS.name.out_of_the_pits'), what: $t('sim.DEEDS.what.reach_the_name', { name: TIERS[1].name }), done: () => tier() >= 1 },
+  { id: 'tier2', name: $t('sim.DEEDS.name.the_city_knows_you'), what: $t('sim.DEEDS.what.reach_the_name', { name: TIERS[2].name }), done: () => tier() >= 2 },
+  { id: 'tier3', name: $t('sim.DEEDS.name.the_great_arena'), what: $t('sim.DEEDS.what.reach_the_name', { name: TIERS[3].name }), done: () => tier() >= 3 },
+  { id: 'emperor', name: $t('sim.DEEDS.name.before_the_emperor'), what: $t('sim.DEEDS.what.win_the_emperors_games'), done: () => !!G.won },
+  { id: 'title', name: $t('sim.DEEDS.name.champion_of_the_arena'), what: $t('sim.DEEDS.what.a_man_of_yours_takes_the'), done: () => !!G.title && G.title.house === null },
+  { id: 'title3', name: $t('sim.DEEDS.name.none_can_take_it'), what: $t('sim.DEEDS.what.defend_the_championship_three'), at: () => [G.title && G.title.house === null ? G.title.defences : 0, 3] },
+  { id: 'laurel', name: $t('sim.DEEDS.name.the_laurel'), what: $t('sim.DEEDS.what.a_man_of_yours_wins_the_laurel'), done: () => (G.laurels || []).some(x => !x.hid) },
+  { id: 'crown1', name: $t('sim.DEEDS.name.victor_of_a_festival'), what: $t('sim.DEEDS.what.win_a_festival_crown'), at: () => [trophies(), 1] },
+  { id: 'crown3', name: $t('sim.DEEDS.name.three_crowns'), what: $t('sim.DEEDS.what.win_three_festival_crowns'), at: () => [trophies(), 3] },
+  { id: 'first', name: $t('sim.DEEDS.name.first_among_the_schools'), what: $t('sim.DEEDS.what.stand_above_every_rival_house_in'), done: () => G.fame > 0 && G.houses.every(H => H.prestige < G.fame) },
+  { id: 'primus', name: $t('sim.DEEDS.name.a_man_at_the_top'), what: $t('sim.DEEDS.what.a_fighter_of_yours_reaches_the', { name: RANKS[4].name }), done: () => G.roster.some(g => g.rank >= 4) },
+  { id: 'killer', name: $t('sim.DEEDS.name.a_killer_in_the_house'), what: $t('sim.DEEDS.what.a_fighter_of_yours_has_five'), at: () => [Math.max(0, ...G.roster.map(g => g.kills || 0)), 5] },
+  { id: 'freed', name: $t('sim.DEEDS.name.the_wooden_sword'), what: $t('sim.DEEDS.what.give_a_fighter_his_freedom'), done: () => (G.alumni || []).some(x => x.why === 'freed') },
+  { id: 'cells', name: $t('sim.DEEDS.name.a_full_barracks'), what: $t('sim.DEEDS.what.keep_nine_fighters_at_once'), at: () => [G.roster.length, 9] },
+  { id: 'staff', name: $t('sim.DEEDS.name.a_full_household'), what: $t('sim.DEEDS.what.fill_every_post'), at: () => [Object.keys(G.staff).length, Object.keys(STAFF_ROLES).length] },
+  { id: 'built', name: $t('sim.DEEDS.name.nothing_left_to_build'), what: $t('sim.DEEDS.what.improve_every_building_as_far_as'), at: () => [Object.keys(FACILITIES).filter(k => (G.fac[k] || 0) >= facMax(k)).length, Object.keys(FACILITIES).length] },
+  { id: 'forge', name: $t('sim.DEEDS.name.an_imperial_forge'), what: $t('sim.DEEDS.what.improve_the_forge_as_far_as_it'), at: () => [G.smith.level, 4] },
+  { id: 'harness', name: $t('sim.DEEDS.name.a_matched_harness'), what: $t('sim.DEEDS.what.arm_a_man_in_five_pieces_of_one'), done: () => G.roster.some(g => g.gear && gearStats(g).full === 2) },
+  { id: 'rich', name: $t('sim.DEEDS.name.a_heavy_purse'), what: 'Hold 2,000 denarii.', at: () => [Math.max(0, G.denarii), 2000] },
+  { id: 'patron', name: $t('sim.DEEDS.name.a_friend_in_high_places'), what: $t('sim.DEEDS.what.reach_80_favour_with_a_patron'), at: () => [Math.round(Math.max(...Object.values(G.patrons))), 80] },
+  { id: 'work', name: $t('sim.DEEDS.name.first_choice'), what: $t('sim.DEEDS.what.earn_the_best_name_for_work_on'), at: () => [Math.round(workRep()), 85] },
+  { id: 'sites', name: $t('sim.DEEDS.name.a_walker_of_the_province'), what: $t('sim.DEEDS.what.deal_with_ten_places_out_in_the'), at: () => [mapOf().cleared || 0, 10] },
+  { id: 'bounty', name: $t('sim.DEEDS.name.the_magistrates_hunter'), what: $t('sim.DEEDS.what.take_three_bounties'), at: () => [mapOf().bounties || 0, 3] },
+  { id: 'safe', name: $t('sim.DEEDS.name.safe_roads'), what: $t('sim.DEEDS.what.make_a_region_of_the_province'), at: () => [safeRegions().length, 1] },
+  { id: 'eagle', name: $t('sim.DEEDS.name.the_eagle_of_the_seventeenth'), what: $t('sim.DEEDS.what.find_the_lost_eagle'), done: () => (mapOf().story || 0) >= 5 },
 ];
 const deedDone = D => { try { if (D.done) return !!D.done(); const [a, b] = D.at(); return a >= b; } catch (e) { return false; } };
 const deedCount = () => Object.keys(G.deeds || {}).length;
@@ -199,8 +199,8 @@ function checkDeeds(lines) {
   for (const D of DEEDS) {
     if (G.deeds[D.id] || !deedDone(D)) continue;
     G.deeds[D.id] = G.day; got.push(D);
-    log(`A deed for the annals: ${D.name}.`, 'gold');
-    if (lines) lines.push(`<span class="gold">A deed for the annals: <b>${D.name}</b>.</span>`);
+    log($t('sim.checkDeeds.a_deed_for_the_annals_name', { name: D.name }), 'gold');
+    if (lines) lines.push(`<span class="gold">${$t('sim.checkDeeds.a_deed_for_the_annals_name_2', { name: D.name })}</span>`);
   }
   if (got.length && typeof steamDeeds === 'function') steamDeeds(got.map(D => D.id));
   return got;
@@ -298,7 +298,7 @@ function favor(k, d) { G.patrons[k] = clamp(G.patrons[k] + d, 0, 100); if (d > 0
 // a blade from the Magistrate's armoury, a purse from the Guild, the priests' hands on every man from the Temple.
 const HONOUR_AT = 60;
 const HONOURS = {
-  magistrate: 'a blade from his own armoury', guild: 'a purse, counted out in public', temple: 'every man blessed and made whole',
+  magistrate: $t('sim.HONOURS.magistrate.a_blade_from_his_own_armoury'), guild: $t('sim.HONOURS.guild.a_purse_counted_out_in_public'), temple: $t('sim.HONOURS.temple.every_man_blessed_and_made_whole'),
 };
 function honour(k) {
   if (!HONOURS[k] || (G.honoured = G.honoured || {})[k]) return false;
@@ -306,13 +306,13 @@ function honour(k) {
   if (k === 'magistrate') {
     const best = G.roster.slice().sort((a, b) => statSum(b) - statSum(a))[0], it = makeItem('weapon', clamp(tier() + 2, 2, 6), best ? best.cls : Object.keys(CLASSES)[0]);
     it.mw = true; G.armoury.push(it);
-    log(`The Magistrate lets it be known that he trusts your house, and sends a thing from his own armoury to prove it: ${itemName(it)}.`, 'gold');
+    log($t('sim.honour.the_magistrate_lets_it_be_known', { itemName: itemName(it) }), 'gold');
   } else if (k === 'guild') {
     const n = 100 * (1 + tier()); G.denarii += n;
-    log(`The Guild votes your house its confidence, and ${n} denarii with it, counted out where the whole exchange can see.`, 'gold');
+    log($t('sim.honour.the_guild_votes_your_house_its', { n }), 'gold');
   } else {
     G.roster.forEach(g => { g.morale = 100; if (!g.away) { g.injury = Math.max(0, g.injury - 2); g.hp = maxHp(g); } });
-    log('The priests of Nemesis come unasked, with fire and water, and lay hands on every man in the house. They say the goddess knows your gate.', 'gold');
+    log($t('sim.honour.the_priests_of_nemesis_come'), 'gold');
   }
   return true;
 }
@@ -325,41 +325,41 @@ const nextMarket = () => G.day + (MARKET_EVERY - G.day % MARKET_EVERY);         
 const hottestHouse = () => G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0];
 const PETITIONS = {
   magistrate: [
-    { id: 'card', name: 'A richer card', cost: 10, need: 35, desc: 'Every purse at the next games is 50% larger.',
-      run: () => { G.richCard = nextGames(); return 'He has a word with the men who pay for the games. The next card will be worth fighting for.'; } },
-    { id: 'fine', name: 'Have a rival fined', cost: 12, need: 40, desc: 'The house you have the worst feud with loses 25 renown. They will know who asked.',
-      block: () => hottestHouse().grudge >= 15 ? '' : 'You have no quarrel worth bringing before him.',
-      run: () => { const H = hottestHouse(); H.prestige = Math.max(0, H.prestige - 25); feud(H, 8); return `${houseDef(H.id).name} is found to have broken some ordinance of the games, and pays for it in the forum.`; } },
-    { id: 'levy', name: 'The pick of the prisoners', cost: 15, need: 60, desc: 'A prisoner of war, better than anything on the block, is sent to the market for you at half his price. He goes with the rest on the next market week.',
-      block: () => (G.market || []).some(m => m.levy) ? 'The man he sent is at the market still.' : '',
+    { id: 'card', name: $t('sim.PETITIONS.magistrate.a_richer_card'), cost: 10, need: 35, desc: $t('sim.PETITIONS.magistrate.every_purse_at_the_next_games_is'),
+      run: () => { G.richCard = nextGames(); return $t('sim.PETITIONS.magistrate.he_has_a_word_with_the_men_who'); } },
+    { id: 'fine', name: $t('sim.PETITIONS.magistrate.have_a_rival_fined'), cost: 12, need: 40, desc: $t('sim.PETITIONS.magistrate.the_house_you_have_the_worst'),
+      block: () => hottestHouse().grudge >= 15 ? '' : $t('sim.PETITIONS.magistrate.you_have_no_quarrel_worth'),
+      run: () => { const H = hottestHouse(); H.prestige = Math.max(0, H.prestige - 25); feud(H, 8); return $t('sim.PETITIONS.magistrate.name_is_found_to_have_broken', { name: houseDef(H.id).name }); } },
+    { id: 'levy', name: $t('sim.PETITIONS.magistrate.the_pick_of_the_prisoners'), cost: 15, need: 60, desc: $t('sim.PETITIONS.magistrate.a_prisoner_of_war_better_than'),
+      block: () => (G.market || []).some(m => m.levy) ? $t('sim.PETITIONS.magistrate.the_man_he_sent_is_at_the_market') : '',
       run: () => { const g = makeGladiator(18 + tier() * 8 + rint(8, 11)); g.gear = emptyGear(); g.bg = 'captive'; BACKGROUNDS.captive.make(g); g.hp = maxHp(g); g.levy = true; g.price = Math.max(5, round5(marketPrice(g) * 0.5)); G.market.unshift(g);
-        return `A file of prisoners goes through the town to the mines, and one is taken out of it at the Magistrate's word: ${g.name} of ${g.origin}, a ${CLASSES[g.cls].name}. He is at the market, and the dealer has been told the price: ${g.price} denarii.`; } },
+        return $t('sim.PETITIONS.magistrate.a_file_of_prisoners_goes_through', { name: g.name, origin: g.origin, name2: CLASSES[g.cls].name, price: g.price }); } },
   ],
   guild: [
-    { id: 'advance', name: 'An advance', cost: 8, need: 20, desc: () => `${guildAdvance()} denarii now, against the stipend.`,
-      run: () => { const n = guildAdvance(); G.denarii += n; return `A clerk counts ${n} denarii onto the table and writes your name in a long book.`; } },
-    { id: 'grain', name: 'Grain at their cost', cost: 10, need: 35, desc: 'Your men eat for nothing until the next market week.',
-      run: () => { G.grainUntil = nextMarket(); return 'Their carts will stop at your gate first. Until the next market week the barley costs you nothing.'; } },
-    { id: 'book', name: 'Their book behind your men', cost: 14, need: 60, desc: 'At the next games every wager you win pays 50% more.',
-      run: () => { G.bookUntil = nextGames(); return 'The men who make the odds are told whose money to be generous with. At the next games your wagers are written at a better price.'; } },
+    { id: 'advance', name: $t('sim.PETITIONS.guild.an_advance'), cost: 8, need: 20, desc: () => $t('sim.PETITIONS.guild.guildadvance_denarii_now_against', { guildAdvance: guildAdvance() }),
+      run: () => { const n = guildAdvance(); G.denarii += n; return $t('sim.PETITIONS.guild.a_clerk_counts_n_denarii_onto', { n }); } },
+    { id: 'grain', name: $t('sim.PETITIONS.guild.grain_at_their_cost'), cost: 10, need: 35, desc: $t('sim.PETITIONS.guild.your_men_eat_for_nothing_until'),
+      run: () => { G.grainUntil = nextMarket(); return $t('sim.PETITIONS.guild.their_carts_will_stop_at_your'); } },
+    { id: 'book', name: $t('sim.PETITIONS.guild.their_book_behind_your_men'), cost: 14, need: 60, desc: $t('sim.PETITIONS.guild.at_the_next_games_every_wager'),
+      run: () => { G.bookUntil = nextGames(); return $t('sim.PETITIONS.guild.the_men_who_make_the_odds_are'); } },
   ],
   temple: [
-    { id: 'blessing', name: 'A blessing on the school', cost: 10, need: 20, desc: 'Every man\'s morale +15, and the fallen are spared 10% more often at the next games.',
-      run: () => { G.roster.forEach(g => { g.morale = clamp(g.morale + 15, 0, 100); }); G.blessed = nextGames(); return 'The priests come with fire and laurel and go round every cell. The men stand straighter for it.'; } },
-    { id: 'heal', name: 'The priests\' care', cost: 12, need: 35, desc: 'Every wound mends two weeks sooner, and every man is made whole.',
-      block: () => G.roster.some(g => !g.away && (g.injury > 0 || g.hp < maxHp(g))) ? '' : 'Nobody here needs it.',
-      run: () => { G.roster.forEach(g => { if (g.away) return; g.injury = Math.max(0, g.injury - 2); g.hp = maxHp(g); }); return 'The temple keeps men who know wounds better than any medicus. They work through the night.'; } },
-    { id: 'oracle', name: 'The oracle names a champion', cost: 18, need: 60, desc: 'Your best man who does not already have it gains the trait Favoured of Nemesis for good: the crowd spares him more often when he falls.',
-      block: () => oracleMan() ? '' : 'Every man you have is already Favoured, or you have no men.',
-      run: () => { const g = oracleMan(); g.traits.push('blessed'); g.morale = 100; addStory(g, 'Named by the oracle of Nemesis before the whole town.'); return `The lot is cast three times and falls three times the same way. <b>${g.name}</b> is led out and shown to the people: Favoured of Nemesis, from this day.`; } },
+    { id: 'blessing', name: $t('sim.PETITIONS.temple.a_blessing_on_the_school'), cost: 10, need: 20, desc: $t('sim.PETITIONS.temple.every_mans_morale_15_and_the'),
+      run: () => { G.roster.forEach(g => { g.morale = clamp(g.morale + 15, 0, 100); }); G.blessed = nextGames(); return $t('sim.PETITIONS.temple.the_priests_come_with_fire_and'); } },
+    { id: 'heal', name: $t('sim.PETITIONS.temple.the_priests_care'), cost: 12, need: 35, desc: $t('sim.PETITIONS.temple.every_wound_mends_two_weeks'),
+      block: () => G.roster.some(g => !g.away && (g.injury > 0 || g.hp < maxHp(g))) ? '' : $t('sim.PETITIONS.temple.nobody_here_needs_it'),
+      run: () => { G.roster.forEach(g => { if (g.away) return; g.injury = Math.max(0, g.injury - 2); g.hp = maxHp(g); }); return $t('sim.PETITIONS.temple.the_temple_keeps_men_who_know'); } },
+    { id: 'oracle', name: $t('sim.PETITIONS.temple.the_oracle_names_a_champion'), cost: 18, need: 60, desc: $t('sim.PETITIONS.temple.your_best_man_who_does_not'),
+      block: () => oracleMan() ? '' : $t('sim.PETITIONS.temple.every_man_you_have_is_already'),
+      run: () => { const g = oracleMan(); g.traits.push('blessed'); g.morale = 100; addStory(g, $t('sim.PETITIONS.temple.named_by_the_oracle_of_nemesis')); return `${$t('sim.PETITIONS.temple.the_lot_is_cast_three_times_and', { name: g.name })}`; } },
   ],
 };
 const guildAdvance = () => 60 + tier() * 60 + stipend() * 3;
 const oracleMan = () => G.roster.filter(g => !g.traits.includes('blessed')).sort((a, b) => statSum(b) - statSum(a))[0] || null;
 // Why a petition cannot be put just now, or nothing if it can.
 function petitionBlock(k, P) {
-  if ((G.petitioned || {})[k] === dealCycle()) return 'You have asked something of them since the last market week.';
-  if (G.patrons[k] < P.need) return `They do not know you well enough yet: it takes ${P.need} favour.`;
+  if ((G.petitioned || {})[k] === dealCycle()) return $t('sim.petitionBlock.you_have_asked_something_of_them');
+  if (G.patrons[k] < P.need) return $t('sim.petitionBlock.they_do_not_know_you_well_enough', { need: P.need });
   return P.block ? P.block() : '';
 }
 function petition(k, id) {
@@ -370,30 +370,30 @@ function petition(k, id) {
   (G.petitioned = G.petitioned || {})[k] = dealCycle();
   const text = P.run();                         // what it gives is reckoned before the favour is spent
   favor(k, -P.cost);
-  log(`Asked of ${PATRONS[k].name}: ${P.name.toLowerCase()}. Favour -${P.cost}.`);
+  log($t('sim.petition.asked_of_name_name2_favour_cost', { name: PATRONS[k].name, name2: P.name.toLowerCase(), cost: P.cost }));
   return { ok: true, text };
 }
 // A patron sometimes wants something of you: asked on the morning of the games, and settled by the morning of the next.
 function genRequest() {
   const old = G.request;
-  if (old && !old.done) { favor(old.patron, -4); log(`${PATRONS[old.patron].name} asked something of you, and it was not done. Favour -4.`, 'bad'); }
+  if (old && !old.done) { favor(old.patron, -4); log($t('sim.genRequest.name_asked_something_of_you_and', { name: PATRONS[old.patron].name }), 'bad'); }
   G.request = null;
   if (G.field || !G.roster.length || !chance(0.65)) return;
   const k = pick(Object.keys(PATRONS)), t = tier();
   G.request = k === 'magistrate' ? { patron: k, type: 'wins', need: 2, got: 0, day: G.day, favor: 8, pay: round5(PURSE[t] * 0.5) }
     : k === 'guild' ? (chance(0.5) ? { patron: k, type: 'show', day: G.day, favor: 8, pay: round5(PURSE[t] * 0.6) } : { patron: k, type: 'stake', need: round5(20 + 30 * t), day: G.day, favor: 8, pay: round5(PURSE[t] * 0.4) })
     : { patron: k, type: 'tithe', cost: 30 + t * 30, day: G.day, favor: 9, pay: 0 };
-  log(`${PATRONS[k].name} asks something of you: ${requestText(G.request)}.`, 'gold');
+  log($t('sim.genRequest.name_asks_something_of_you', { name: PATRONS[k].name, requestText: requestText(G.request) }), 'gold');
 }
 function requestText(r) {
-  return r.type === 'wins' ? `win ${r.need} bouts at this week's games` : r.type === 'show' ? 'win a bout this week that has the crowd on its feet'
-    : r.type === 'stake' ? `put ${r.need} denarii or more on a man of your own this week, and win the wager`
-    : `an offering of ${r.cost} denarii before the next games`;
+  return r.type === 'wins' ? $t('sim.requestText.win_need_bouts_at_this_weeks', { need: r.need }) : r.type === 'show' ? $t('sim.requestText.win_a_bout_this_week_that_has')
+    : r.type === 'stake' ? $t('sim.requestText.put_need_denarii_or_more_on_a', { need: r.need })
+    : $t('sim.requestText.an_offering_of_cost_denarii', { cost: r.cost });
 }
 function fulfilRequest(lines) {
   const r = G.request; if (!r || r.done) return;
   r.done = true; favor(r.patron, r.favor); G.denarii += r.pay;
-  const say = `${PATRONS[r.patron].name} had what was asked. Favour +${r.favor}${r.pay ? `, and ${r.pay} denarii` : ''}.`;
+  const say = $t('sim.fulfilRequest.say.name_had_what_was_asked_favour', { name: PATRONS[r.patron].name, favor: r.favor, v: r.pay ? $t('sim.fulfilRequest.say.and_pay_denarii', { pay: r.pay }) : '' });
   log(say, 'gold'); if (lines) lines.push(`<span class="gold">${say}</span>`);
 }
 function payTithe() {
@@ -412,10 +412,10 @@ const servedDays = st => Math.max(0, G.day - (st.since || 1));
 const raiseCost = st => 25 * (st.skill + 1) * (st.skill + 1);
 function raiseBlock(role) {
   const st = G.staff[role];
-  if (!st) return 'The post is vacant.';
-  if (st.skill >= staffMax(role)) return st.skill > 3 ? 'There is no grade above his.' : 'He is a master of his trade already.';
-  if (servedDays(st) < raiseDays(st)) return `He has served ${servedDays(st)} of the ${raiseDays(st)} weeks it takes.`;
-  if (G.denarii < raiseCost(st)) return `You are ${raiseCost(st) - G.denarii} denarii short.`;
+  if (!st) return $t('sim.raiseBlock.the_post_is_vacant');
+  if (st.skill >= staffMax(role)) return st.skill > 3 ? $t('sim.raiseBlock.there_is_no_grade_above_his') : $t('sim.raiseBlock.he_is_a_master_of_his_trade');
+  if (servedDays(st) < raiseDays(st)) return $t('sim.raiseBlock.he_has_served_serveddays_of_the', { servedDays: servedDays(st), raiseDays: raiseDays(st) });
+  if (G.denarii < raiseCost(st)) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: raiseCost(st) - G.denarii });
   return '';
 }
 function raiseStaff(role) {
@@ -423,26 +423,26 @@ function raiseStaff(role) {
   const st = G.staff[role];
   G.denarii -= raiseCost(st); st.skill++; st.since = G.day;
   if (st.wage) st.wage = 1 + 2 * st.skill;                 // a man who serves the family for nothing goes on doing so
-  log(`${st.name} the ${STAFF_ROLES[role].name.toLowerCase()} is raised: he is a ${STAFF_GRADES[st.skill].toLowerCase()} of his trade now.`, 'gold');
+  log($t('sim.raiseStaff.name_the_name2_is_raised_he_is_a', { name: st.name, name2: STAFF_ROLES[role].name.toLowerCase(), STAFF_GRADES: STAFF_GRADES[st.skill].toLowerCase() }), 'gold');
   return true;
 }
 // Word can be sent round the taverns for a man of one trade: he will be in the hall at the next games, and a good one.
 const seekCost = () => 15 + tier() * 10;
 function seekBlock(role) {
-  if (!STAFF_ROLES[role]) return 'There is no such post.';
-  if (G.hireOrder) return `Word is out already, for a ${STAFF_ROLES[G.hireOrder].name.toLowerCase()}.`;
-  if (G.denarii < seekCost()) return `You are ${seekCost() - G.denarii} denarii short.`;
+  if (!STAFF_ROLES[role]) return $t('sim.seekBlock.there_is_no_such_post');
+  if (G.hireOrder) return $t('sim.seekBlock.word_is_out_already_for_a_name', { name: STAFF_ROLES[G.hireOrder].name.toLowerCase() });
+  if (G.denarii < seekCost()) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: seekCost() - G.denarii });
   return '';
 }
 function seekStaff(role) {
   if (seekBlock(role)) return false;
   G.denarii -= seekCost(); G.hireOrder = role;
-  log(`Word is sent round the taverns for a ${STAFF_ROLES[role].name.toLowerCase()}.`);
+  log($t('sim.seekStaff.word_is_sent_round_the_taverns', { name: STAFF_ROLES[role].name.toLowerCase() }));
   return true;
 }
 // What the house most lacks, in the steward's opinion: the first vacant post in the order that matters.
-const STAFF_NEED = [['doctore', 'nobody is teaching the men, and they cannot spar'], ['medicus', 'wounds heal slowly, and more of the fallen die'], ['cook', 'the food is poor, and morale suffers for it'],
-  ['unctor', 'the men shake off fatigue more slowly'], ['scout', 'we cannot see a recruit\'s talent before we buy him'], ['dispensator', 'food and wages cost more than they need to'], ['faber', 'nobody is looking after the weapons and armour']];
+const STAFF_NEED = [['doctore', $t('sim.STAFF_NEED.nobody_is_teaching_the_men_and')], ['medicus', $t('sim.STAFF_NEED.wounds_heal_slowly_and_more_of')], ['cook', $t('sim.STAFF_NEED.the_food_is_poor_and_morale')],
+  ['unctor', $t('sim.STAFF_NEED.the_men_shake_off_fatigue_more')], ['scout', $t('sim.STAFF_NEED.we_cannot_see_a_recruits_talent')], ['dispensator', $t('sim.STAFF_NEED.food_and_wages_cost_more_than')], ['faber', $t('sim.STAFF_NEED.nobody_is_looking_after_the')]];
 const staffLack = () => STAFF_NEED.find(([k]) => !G.staff[k]) || null;
 function genHires() {
   const maxS = clamp(1 + tier(), 1, 3), sought = G.hireOrder && STAFF_ROLES[G.hireOrder] ? G.hireOrder : null;
@@ -477,10 +477,10 @@ function perkOffer(g) {
 // Another three, for a price: once for each perk he has to choose.
 const perkRerollCost = g => 30 + 30 * g.rank;
 function perkRerollBlock(g) {
-  if (g.perkPending <= 0) return 'He has nothing to choose.';
-  if (g.perkRerolled) return 'You have asked once already for this choice.';
-  if (perkPool(g).length <= 3) return 'There is nothing else left to teach him.';
-  if (G.denarii < perkRerollCost(g)) return `You are ${perkRerollCost(g) - G.denarii} denarii short.`;
+  if (g.perkPending <= 0) return $t('sim.perkRerollBlock.he_has_nothing_to_choose');
+  if (g.perkRerolled) return $t('sim.perkRerollBlock.you_have_asked_once_already_for');
+  if (perkPool(g).length <= 3) return $t('sim.perkRerollBlock.there_is_nothing_else_left_to');
+  if (G.denarii < perkRerollCost(g)) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: perkRerollCost(g) - G.denarii });
   return '';
 }
 function rerollPerk(g) {
@@ -494,9 +494,9 @@ function rerollPerk(g) {
 // Unlearning: a perk he was taught is drilled out of him, and he chooses again. It costs, and once between games is all a man can stand.
 const forgetCost = g => 100 + 50 * g.rank;
 function forgetBlock(g, t) {
-  if (!g.traits.includes(t) || !perkLearnable(t)) return 'That is not something he was taught.';
-  if (G.forgot === dealCycle()) return 'One man has been set to unlearn something since the last market week. It is slow work.';
-  if (G.denarii < forgetCost(g)) return `You are ${forgetCost(g) - G.denarii} denarii short.`;
+  if (!g.traits.includes(t) || !perkLearnable(t)) return $t('sim.forgetBlock.that_is_not_something_he_was');
+  if (G.forgot === dealCycle()) return $t('sim.forgetBlock.one_man_has_been_set_to_unlearn');
+  if (G.denarii < forgetCost(g)) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: forgetCost(g) - G.denarii });
   return '';
 }
 function forgetPerk(g, t) {
@@ -505,7 +505,7 @@ function forgetPerk(g, t) {
   g.traits = g.traits.filter(x => x !== t); g.perkPending++; g.perkOffer = null; g.perkRerolled = false;
   g.hp = Math.min(g.hp, maxHp(g));
   addStory(g, `Unlearned: ${TRAITS[t].name}.`);
-  log(`${g.name} is drilled out of an old habit: ${TRAITS[t].name} is gone, and he may learn something else.`);
+  log($t('sim.forgetPerk.name_is_drilled_out_of_an_old', { name: g.name, name2: TRAITS[t].name }));
   return true;
 }
 function choosePerk(g, t) {
@@ -658,7 +658,7 @@ function arenaHold() {
   if (last && last[1] >= from) last[1] = from + MONTH; else G.shuts.push([from, from + MONTH]);
   for (const k of ['richCard', 'bookUntil', 'blessed']) if (G[k] > G.day) G[k] = nextGames();
   if (G.festival && G.festival.day > G.day) { G.festQueue = null; scheduleFestival(); }
-  log(`The school has outgrown its arena. From next week it is shut for ${MONTH} weeks while the ${TIERS[t].name} is built: no games and no purses until week ${nextGames()}.`, 'gold');
+  log($t('sim.arenaHold.the_school_has_outgrown_its', { MONTH, name: TIERS[t].name, nextGames: nextGames() }), 'gold');
   return true;
 }
 // The wait while the arena is shut (or is to be shut next week): the days left until it opens, the day of the first
@@ -671,7 +671,7 @@ function shutAhead() {
   return { left: opens - G.day, back, days, cost: Math.max(0, upkeep() - stipend()) * days };
 }
 // The seasons, three months to each, for the look of the town and nothing else: the year begins in spring.
-const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const SEASONS = [$t('sim.SEASONS.spring'), $t('sim.SEASONS.summer'), $t('sim.SEASONS.autumn'), $t('sim.SEASONS.winter')];
 const seasonNo = d => Math.floor(((Math.max(1, d) - 1) % (SEASON * 4)) / SEASON);
 function foodCost() { return G.grainUntil && G.grainUntil > G.day ? 0 : Math.round(G.roster.filter(g => !g.away).length * Math.max(1, RATIONS[G.ration].cost - (boon('grain') ? 1 : 0)) * (1 - 0.1 * facLvl('stores'))); }
 // What the dispensator saves on the day's outgoings.
@@ -715,12 +715,12 @@ function newGame(dynasty, carried) {
   G.roster.push(makeGladiator(23 + budget));
   G.roster.push(makeGladiator(21 + budget));   // made after the first so he cannot share the first man's name
   if (has('third')) G.roster.push(makeGladiator(20 + budget));
-  G.roster.forEach(g => { welcome(g); addStory(g, D.gen > 1 ? 'Bought by the heir to begin again.' : 'Came to you with the ludus.'); });
+  G.roster.forEach(g => { welcome(g); addStory(g, D.gen > 1 ? $t('sim.newGame.bought_by_the_heir_to_begin') : $t('sim.newGame.came_to_you_with_the_ludus')); });
   const first = G.roster[0];
   if (has('veteran')) { first.xp = RANKS[1].xp; checkRank(first); }
   if (has('panoply')) { first.gear.weapon = makeItem('weapon', 4, first.cls); G.armoury.push(makeItem('chest', 4)); }
   else if (has('blade')) first.gear.weapon = makeItem('weapon', 3, first.cls);
-  if (has('doctore')) G.staff.doctore = { name: 'Old ' + pick(STAFF_NAMES), skill: 1, wage: 0 };
+  if (has('doctore')) G.staff.doctore = { name: $t('sim.newGame.name.old_pick', { pick: pick(STAFF_NAMES) }), skill: 1, wage: 0 };
   if (has('cook')) G.staff.cook = { name: pick(STAFF_NAMES), skill: 1, wage: 0 };
   if (has('scout')) G.staff.scout = { name: pick(STAFF_NAMES), skill: 1, wage: 0 };
   if (has('medicus')) G.staff.medicus = { name: pick(STAFF_NAMES), skill: 2, wage: 0 };
@@ -732,16 +732,16 @@ function newGame(dynasty, carried) {
       wish: null, lostTo: null, promise: null, askedFree: false, perkOffer: null, away: null, quest: null });
     g.traits = g.traits.filter(t => t !== 'embittered');
     welcome(g); g.hp = maxHp(g);
-    addStory(g, 'Smuggled out of the fallen ludus the night before the creditors came.');
+    addStory(g, $t('sim.newGame.smuggled_out_of_the_fallen_ludus'));
     G.roster.push(g);
   }
   initHouses(); genMarket(); genHires(); genSmith(); genContracts(); scheduleFestival();
   log(D.gen > 1
-    ? `The old ludus is gone. You are its heir, the ${ordinal(D.gen)} of your house to keep a school, and you begin again with ${G.denarii} denarii.`
-    : 'You inherit a crumbling ludus, two fighters and a purse of 500 denarii.', 'gold');
+    ? $t('sim.newGame.the_old_ludus_is_gone_you_are', { ordinal: ordinal(D.gen), denarii: G.denarii })
+    : $t('sim.newGame.you_inherit_a_crumbling_ludus'), 'gold');
   save();
 }
-function ordinal(n) { return ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n] || n + 'th'; }
+function ordinal(n) { return ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n] || $t('sim.ordinal.n_th', { n }); }
 
 // What a fallen house is worth to those who come after it. (A hundred of its fame to the point: it was twenty, when the
 // arenas were opened by a fifth of the fame.)
@@ -770,7 +770,7 @@ function beginRuin(why) {
   D.history.push({ gen: D.gen, days: G.day, fame: G.fame, wins: G.tally.wins, tier: TIERS[tier()].name, earned });
   G.ruin = { step: 0, earned, offers: rollBoons(earned), fighter: null, boon: null, why: empty ? 'empty' : field ? 'field' : 'debt' };
   G.pendingEvent = null; G.eventQueue = [];
-  log(field ? 'Every man who marched out with the school is dead in the province, and its lanista does not come home. The house passes to an heir.' : empty ? 'The cells are empty and the purse cannot fill them. The gates are chained shut, and the house passes to an heir.' : 'The creditors come with soldiers and take the ludus, the men and the keys.', 'bad');
+  log(field ? $t('sim.beginRuin.every_man_who_marched_out_with') : empty ? $t('sim.beginRuin.the_cells_are_empty_and_the') : $t('sim.beginRuin.the_creditors_come_with_soldiers'), 'bad');
 }
 function ruinFighter(id) { if (G.ruin) G.ruin.fighter = id && byId(id) ? +id : null; }
 function ruinBoon(id) { if (G.ruin && G.ruin.offers.includes(id)) G.ruin.boon = id; }
@@ -807,25 +807,25 @@ function startHeir() {
 // Where a man on the block came from. w: how common. price: what it does to the asking price.
 const BACKGROUNDS = {
   plain:    { name: '', w: 4, desc: '' },
-  captive:  { name: 'Prisoner of war', w: 3, desc: 'Taken in arms on the frontier. He was a fighting man before he was a slave.', make: g => growStats(g, 2) },
-  convict:  { name: 'Condemned man', w: 2, price: 0.7, desc: 'Sold to the sword by a court. Cheap and sullen, with nothing left to lose.', make: g => { g.morale = 35; } },
-  farmboy:  { name: 'Farm boy', w: 3, desc: 'He has never held a sword, but he is strong, and quick to learn.',
+  captive:  { name: $t('sim.BACKGROUNDS.captive.prisoner_of_war'), w: 3, desc: $t('sim.BACKGROUNDS.captive.taken_in_arms_on_the_frontier_he'), make: g => growStats(g, 2) },
+  convict:  { name: $t('sim.BACKGROUNDS.convict.condemned_man'), w: 2, price: 0.7, desc: $t('sim.BACKGROUNDS.convict.sold_to_the_sword_by_a_court'), make: g => { g.morale = 35; } },
+  farmboy:  { name: $t('sim.BACKGROUNDS.farmboy.farm_boy'), w: 3, desc: $t('sim.BACKGROUNDS.farmboy.he_has_never_held_a_sword_but_he'),
     make: g => { let n = 3, guard = 0; while (n > 0 && guard++ < 50) { const k = pick(STATS); if (g.stats[k] > 2) { g.stats[k]--; n--; } } STATS.forEach(k => { g.pot[k] = Math.min(1.4, g.pot[k] + 0.22); }); } },
-  veteran:  { name: 'Old soldier', w: 1, desc: 'Twenty years under the eagles. He will not learn much more, and he does not need to.',
+  veteran:  { name: $t('sim.BACKGROUNDS.veteran.old_soldier'), w: 1, desc: $t('sim.BACKGROUNDS.veteran.twenty_years_under_the_eagles_he'),
     make: g => { g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 2); STATS.forEach(k => { g.pot[k] = Math.max(0.7, g.pot[k] - 0.18); }); if (!g.traits.includes('disciplined')) g.traits.push('disciplined'); g.traits = g.traits.filter(t => t !== 'lazy'); } },
-  fallen:   { name: 'From a fallen school', w: 1, price: 1.1, desc: 'His last lanista went bankrupt. He has stood on the sand before, and has the record to show it.',
+  fallen:   { name: $t('sim.BACKGROUNDS.fallen.from_a_fallen_school'), w: 1, price: 1.1, desc: $t('sim.BACKGROUNDS.fallen.his_last_lanista_went_bankrupt'),
     make: g => { g.wins = rint(2, 5); g.losses = rint(0, 2); g.kills = rint(0, 1); g.xp = g.wins * 5 + g.losses * 2; checkRank(g);
       while (g.perkPending > 0) { const sp = Object.keys(TRAITS).filter(k => TRAITS[k].good && !TRAITS[k].special && !g.traits.includes(k)); if (sp.length) g.traits.push(pick(sp)); g.perkPending--; } g.fame = g.wins * 2; } },
-  freeborn: { name: 'A free man', w: 1, price: 1.1, desc: 'He sold himself to clear a debt. Nobody put him here but himself.', make: g => { g.morale = 80; } },
-  hunter:   { name: 'Hill hunter', w: 2, desc: 'He has stood in front of a boar with a spear and nothing else. Beasts do not frighten him, and he knows where to put the point.',
+  freeborn: { name: $t('sim.BACKGROUNDS.freeborn.a_free_man'), w: 1, price: 1.1, desc: $t('sim.BACKGROUNDS.freeborn.he_sold_himself_to_clear_a_debt'), make: g => { g.morale = 80; } },
+  hunter:   { name: $t('sim.BACKGROUNDS.hunter.hill_hunter'), w: 2, desc: $t('sim.BACKGROUNDS.hunter.he_has_stood_in_front_of_a_boar'),
     make: g => { g.stats.agi = Math.min(STAT_CAP, g.stats.agi + 1); if (!g.traits.includes('beastslayer')) g.traits.push('beastslayer'); } },
-  pitman:   { name: 'Tavern pit-fighter', w: 1, price: 1.05, desc: 'He has fought for coppers behind wine-shops since he was a boy. He knows every foul there is, and has little left to learn.',
+  pitman:   { name: $t('sim.BACKGROUNDS.pitman.tavern_pit_fighter'), w: 1, price: 1.05, desc: $t('sim.BACKGROUNDS.pitman.he_has_fought_for_coppers_behind'),
     make: g => { g.stats.str = Math.min(STAT_CAP, g.stats.str + 1); if (!g.traits.includes('pitfighter')) g.traits.push('pitfighter'); STATS.forEach(k => { g.pot[k] = Math.max(0.7, g.pot[k] - 0.08); }); g.wins = rint(1, 3); g.xp = g.wins * 5; checkRank(g); while (g.perkPending > 0) { const sp = Object.keys(TRAITS).filter(k => TRAITS[k].good && !TRAITS[k].special && !g.traits.includes(k)); if (sp.length) g.traits.push(pick(sp)); g.perkPending--; } } },
-  pirate:   { name: 'Off a taken ship', w: 2, desc: 'A pirate, pulled out of the water when his galley was rammed. Quick on his feet, at home anywhere, and not much given to obedience.',
+  pirate:   { name: $t('sim.BACKGROUNDS.pirate.off_a_taken_ship'), w: 2, desc: $t('sim.BACKGROUNDS.pirate.a_pirate_pulled_out_of_the_water'),
     make: g => { g.stats.agi = Math.min(STAT_CAP, g.stats.agi + 2); if (!g.traits.includes('travelled')) g.traits.push('travelled'); g.morale = 45; } },
-  deserter: { name: 'Legion deserter', w: 1, price: 0.7, desc: 'He was drilled by the best army in the world and ran from it. He is cheap because he is bitter, and because a man who has run once may run again.',
+  deserter: { name: $t('sim.BACKGROUNDS.deserter.legion_deserter'), w: 1, price: 0.7, desc: $t('sim.BACKGROUNDS.deserter.he_was_drilled_by_the_best_army'),
     make: g => { g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 2); if (!g.traits.includes('embittered')) g.traits.push('embittered'); g.morale = 40; } },
-  gentleman: { name: 'A ruined gentleman', w: 1, price: 1.15, desc: 'He had a fencing-master once, and a name. He carries himself as if the crowd were his guests, and they like him for it.',
+  gentleman: { name: $t('sim.BACKGROUNDS.gentleman.a_ruined_gentleman'), w: 1, price: 1.15, desc: $t('sim.BACKGROUNDS.gentleman.he_had_a_fencing_master_once_and'),
     make: g => { g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 1); if (!g.traits.includes('showy')) g.traits.push('showy'); g.pot.skl = Math.min(1.4, g.pot.skl + 0.12); g.morale = 55; } },
 };
 function giveBackground(g) {
@@ -837,7 +837,7 @@ function giveBackground(g) {
 // What the dealer thinks of your custom. Every man bought or sold through him counts; it never goes down.
 // Known to him: he hears you out when you haggle. A good customer: he brings one more man to every market. An old
 // friend: he pays six parts in ten for a man instead of five, and will say how far the other house means to bid.
-const DEALER_RANKS = [[15, 'An old friend'], [8, 'A good customer'], [3, 'Known to him'], [0, 'A stranger']];
+const DEALER_RANKS = [[15, $t('sim.DEALER_RANKS.an_old_friend')], [8, $t('sim.DEALER_RANKS.a_good_customer')], [3, $t('sim.DEALER_RANKS.known_to_him')], [0, $t('sim.DEALER_RANKS.a_stranger')]];
 const dealer = () => G.dealer || 0;
 const dealerWord = n => DEALER_RANKS.find(x => n >= x[0])[1];
 const dealerNext = n => { const up = DEALER_RANKS.slice().reverse().find(x => x[0] > n); return up ? up[0] - n : 0; };
@@ -852,19 +852,19 @@ const sellPrice = g => Math.round(value(g) * (dealer() >= 15 ? 0.6 : 0.5));
 function sellMan(g) {
   const p = sellPrice(g);
   G.denarii += p; G.roster = G.roster.filter(x => x !== g); departed(g, 'sold'); dealerMove(1);
-  log(`${g.name} is sold for ${p} denarii.`);
+  log($t('sim.sellMan.name_is_sold_for_p_denarii', { name: g.name, p }));
   return p;
 }
 // Why a man on the block cannot be bought as things stand ('' if he can).
 function buyBlock(m) {
-  return G.roster.length >= capacity() ? 'No cell free: build more barracks at the Ludus, or sell a man.' : G.denarii < m.price ? `You are ${m.price - G.denarii} denarii short.` : '';
+  return G.roster.length >= capacity() ? $t('sim.buyBlock.no_cell_free_build_more_barracks') : G.denarii < m.price ? $t('sim.raiseBlock.you_are_v_denarii_short', { v: m.price - G.denarii }) : '';
 }
 // A man on the block is bought and comes into the school. Says whether he was.
 function buyMan(g) {
   if (!g || buyBlock(g)) return false;
-  G.denarii -= g.price; addStory(g, `Bought at market for ${g.price} denarii.`); delete g.price; delete g.tried; delete g.levy; dealerMove(2);
+  G.denarii -= g.price; addStory(g, $t('sim.buyMan.bought_at_market_for_price', { price: g.price })); delete g.price; delete g.tried; delete g.levy; dealerMove(2);
   G.market = G.market.filter(m => m !== g); G.roster.push(welcome(g));
-  log(`${g.name} the ${CLASSES[g.cls].name} is bought at market.`);
+  log($t('sim.buyMan.name_the_name2_is_bought_at', { name: g.name, name2: CLASSES[g.cls].name }));
   return true;
 }
 // The wooden sword. A man who has won this many times may be given it for the asking; one who was promised it has it
@@ -881,14 +881,14 @@ function freeMan(g) {
   return gain;
 }
 // What a building must have standing before it can be begun ('' if nothing).
-const facNeed = k => k === 'eagle' && (G.fac.stables || 0) < 1 ? 'Build the stables first: a bird needs a mews.' : '';
+const facNeed = k => k === 'eagle' && (G.fac.stables || 0) < 1 ? $t('sim.facNeed.build_the_stables_first_a_bird') : '';
 // A building of the school is raised a level. Says whether it was.
 function buildUp(k) {
   const l = G.fac[k] || 0;
   if (l >= facMax(k) || G.denarii < FAC_COST[l] || facNeed(k)) return false;
   G.denarii -= FAC_COST[l]; G.fac[k] = l + 1;
   (G.works = G.works || {})[k] = G.day;      // it stands in scaffolding until the week is ended (worksTick in yard.js)
-  log(`${FACILITIES[k].name} improved to level ${G.fac[k]}.`, 'gold');
+  log($t('sim.buildUp.name_improved_to_level_fac', { name: FACILITIES[k].name, fac: G.fac[k] }), 'gold');
   return true;
 }
 // One of those looking for a place (G.hires) is taken on, in the place of whoever held the post. Says whether he was.
@@ -897,14 +897,14 @@ function hireStaff(h) {
   G.denarii -= h.fee;
   G.staff[h.role] = { name: h.name, skill: h.skill, wage: h.wage, since: G.day };
   G.hires = G.hires.filter(x => x !== h);
-  log(`${h.name} is taken on as ${STAFF_ROLES[h.role].name.toLowerCase()}.`);
+  log($t('sim.hireStaff.name_is_taken_on_as_name2', { name: h.name, name2: STAFF_ROLES[h.role].name.toLowerCase() }));
   return true;
 }
 // Whoever holds a post is sent away: the fee paid for him does not come back. Says whether there was anybody.
 function dismissStaff(role) {
   const s = G.staff[role]; if (!s) return false;
   delete G.staff[role];
-  log(`${s.name} the ${STAFF_ROLES[role].name.toLowerCase()} is dismissed.`);
+  log($t('sim.dismissStaff.name_the_name2_is_dismissed', { name: s.name, name2: STAFF_ROLES[role].name.toLowerCase() }));
   return true;
 }
 // A gift is sent to one of the powers of the town, each dearer than the last. Says whether it was.
@@ -912,7 +912,7 @@ function sendGift(k) {
   const c = giftCost(k);
   if (G.denarii < c || G.patrons[k] >= 100) return false;
   G.denarii -= c; G.gifts[k]++; favor(k, 10);
-  log(`A gift worth ${c} denarii is sent to ${PATRONS[k].name}.`);
+  log($t('sim.sendGift.a_gift_worth_c_denarii_is_sent', { c, name: PATRONS[k].name }));
   return true;
 }
 // A man on the block can be tried before he is bought: a wooden sword, the dealer's own bruiser, and your doctore
@@ -923,9 +923,9 @@ function tryMan(m) {
   G.denarii -= tryCost(); m.tried = true;
   const by = STATS.slice().sort((a, b) => m.pot[b] - m.pot[a]), best = by[0], worst = by[by.length - 1];
   const quick = stars(m.pot[best]) >= 4, slow = stars(m.pot[worst]) <= 2, all = STATS.reduce((n, k) => n + m.pot[k], 0) / STATS.length;
-  const said = [quick ? `He takes to ${STAT_NAMES[best].toLowerCase()} as if he had been waiting to be shown.` : `There is nothing in him that will come quickly; ${STAT_NAMES[best].toLowerCase()} is the best of it.`];
-  if (slow && worst !== best) said.push(`His ${STAT_NAMES[worst].toLowerCase()} will be slow work.`);
-  said.push(all >= 1.15 ? 'Your doctore says: buy him before somebody else sees this.' : all >= 0.95 ? 'Your doctore says he will do.' : 'Your doctore says he is what he is this week, and will not be much more.');
+  const said = [quick ? $t('sim.tryMan.said.he_takes_to_stat_names_as_if_he', { STAT_NAMES: STAT_NAMES[best].toLowerCase() }) : $t('sim.tryMan.said.there_is_nothing_in_him_that', { STAT_NAMES: STAT_NAMES[best].toLowerCase() })];
+  if (slow && worst !== best) said.push($t('sim.tryMan.his_stat_names_will_be_slow_work', { STAT_NAMES: STAT_NAMES[worst].toLowerCase() }));
+  said.push(all >= 1.15 ? $t('sim.tryMan.your_doctore_says_buy_him_before') : all >= 0.95 ? $t('sim.tryMan.your_doctore_says_he_will_do') : $t('sim.tryMan.your_doctore_says_he_is_what_he'));
   return { ok: all >= 0.95, text: said.join(' ') };
 }
 function marketPrice(g) {
@@ -965,9 +965,9 @@ function haggleChance() { return clamp(0.35 + 0.12 * staffLvl('scout') + G.patro
 function haggle(m) {
   if (!m || m.haggled) return null;
   m.haggled = true;
-  if (chance(haggleChance())) { const was = m.price; m.price = Math.max(5, Math.round(m.price * 0.85 / 5) * 5); return { ok: true, text: `The dealer swears you are robbing him, and takes ${was - m.price} off the price.` }; }
+  if (chance(haggleChance())) { const was = m.price; m.price = Math.max(5, Math.round(m.price * 0.85 / 5) * 5); return { ok: true, text: $t('sim.haggle.text.the_dealer_swears_you_are', { v: was - m.price }) }; }
   m.price = Math.round(m.price * 1.05 / 5) * 5;
-  return { ok: false, text: 'The dealer is insulted, or says he is. The price has gone up.' };
+  return { ok: false, text: $t('sim.haggle.text.the_dealer_is_insulted_or_says') };
 }
 const holdCost = m => Math.max(5, Math.round(m.price * 0.1 / 5) * 5);
 function holdMan(m) {
@@ -979,15 +979,15 @@ const orderCost = () => 20 + tier() * 15;
 function orderMan(cls) {
   if (!CLASSES[cls] || G.marketOrder || G.denarii < orderCost()) return false;
   G.denarii -= orderCost(); G.marketOrder = cls;
-  log(`The dealer is paid to bring a ${CLASSES[cls].name} to the next market.`);
+  log($t('sim.orderMan.the_dealer_is_paid_to_bring_a', { name: CLASSES[cls].name }));
   return true;
 }
 const auctionBids = A => [1, 1.25, 1.5].map(k => Math.round(A.worth * k / 5) * 5);
 function auctionBlock(amount) {
   const A = G.auction;
-  if (!A || A.done) return 'The lot is sold.';
-  if (G.roster.length >= capacity()) return 'No cell free: build more barracks at the Ludus, or sell a man.';
-  if (G.denarii < amount) return `You are ${amount - G.denarii} denarii short.`;
+  if (!A || A.done) return $t('sim.auctionBlock.the_lot_is_sold');
+  if (G.roster.length >= capacity()) return $t('sim.buyBlock.no_cell_free_build_more_barracks');
+  if (G.denarii < amount) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: amount - G.denarii });
   return '';
 }
 function auctionBid(amount) {
@@ -997,16 +997,16 @@ function auctionBid(amount) {
   const g = A.g, H = houseOf(A.h), def = houseDef(A.h);
   if (amount >= A.cap) {
     A.won = true; G.denarii -= amount; dealerMove(2);
-    addStory(g, `Won at auction for ${amount} denarii, against ${def.name}.`);
+    addStory(g, $t('sim.auctionBid.won_at_auction_for_amount', { amount, name: def.name }));
     G.roster.push(welcome(g)); feud(H, 4);
-    log(`${g.name} the ${CLASSES[g.cls].name} is won at auction for ${amount} denarii.`, 'gold');
-    return { ok: true, text: `${def.lanista} shakes his head and turns away. ${g.name} is yours for ${amount} denarii.` };
+    log($t('sim.auctionBid.name_the_name2_is_won_at_auction', { name: g.name, name2: CLASSES[g.cls].name, amount }), 'gold');
+    return { ok: true, text: $t('sim.auctionBid.text.lanista_shakes_his_head_and', { lanista: def.lanista, name: g.name, amount }) };
   }
   g.gear = null; g.weapon = clamp(tier(), 0, 3); g.armor = clamp(tier() - 1, 0, 3);
   g.house = H.id; g.vs = { w: 0, l: 0 }; g.slew = []; g.hp = maxHp(g);
   H.roster.push(g);
-  log(`${g.name} goes to ${def.name} at auction. You will meet him again.`, 'bad');
-  return { ok: false, text: `${def.lanista} tops you without looking round. ${g.name} goes to ${def.name} for ${A.cap} denarii.` };
+  log($t('sim.auctionBid.name_goes_to_name2_at_auction', { name: g.name, name2: def.name }), 'bad');
+  return { ok: false, text: $t('sim.auctionBid.text.lanista_tops_you_without_looking', { lanista: def.lanista, name: g.name, name2: def.name, cap: A.cap }) };
 }
 
 const ENEMY_BUDGET = [20, 30, 43, 55];
@@ -1034,9 +1034,9 @@ const PURSE = [215, 330, 500, 800];
 const WORK_BASE = [70, 140, 240, 340];
 const FAME = [26, 47, 73, 104];
 const DIFF = {
-  easy: { name: 'Favoured', stat: 0.85, purse: 0.7, fame: 0.7 },
-  even: { name: 'Even match', stat: 1.0, purse: 1.0, fame: 1.0 },
-  hard: { name: 'Underdog', stat: 1.18, purse: 1.4, fame: 1.4 },
+  easy: { name: $t('sim.DIFF.easy.favoured'), stat: 0.85, purse: 0.7, fame: 0.7 },
+  even: { name: $t('sim.DIFF.even.even_match'), stat: 1.0, purse: 1.0, fame: 1.0 },
+  hard: { name: $t('sim.DIFF.hard.underdog'), stat: 1.18, purse: 1.4, fame: 1.4 },
 };
 
 // rival fighters get better gear, perks and spirits in the greater arenas
@@ -1077,32 +1077,32 @@ function dealCost(kind, g) {
 }
 // Why a dealing cannot be had just now, or nothing if it can.
 function dealBlock(H, kind, g) {
-  if (H.dealt === dealCycle()) return 'You have already dealt with this house since the last market week.';
+  if (H.dealt === dealCycle()) return $t('sim.dealBlock.you_have_already_dealt_with_this');
   const cost = dealCost(kind, g);
-  if (kind === 'gift' && H.grudge <= 0) return 'There is no quarrel to mend.';
+  if (kind === 'gift' && H.grudge <= 0) return $t('sim.dealBlock.there_is_no_quarrel_to_mend');
   if (kind === 'spar') {
-    if (H.grudge >= SPAR_FEUD) return 'There is too much bad blood between you for that.';
-    if (!G.roster.some(x => !x.away && x.injury <= 0)) return 'You have nobody fit to send.';
+    if (H.grudge >= SPAR_FEUD) return $t('sim.dealBlock.there_is_too_much_bad_blood');
+    if (!G.roster.some(x => !x.away && x.injury <= 0)) return $t('sim.dealBlock.you_have_nobody_fit_to_send');
   }
   if (kind === 'challenge') {
-    if (H.called) return 'You have called them out already: it is on the next card.';
-    if (!G.roster.some(x => !x.away && x.injury <= 0)) return 'You have no fit man to back the challenge.';
+    if (H.called) return $t('sim.dealBlock.you_have_called_them_out_already');
+    if (!G.roster.some(x => !x.away && x.injury <= 0)) return $t('sim.dealBlock.you_have_no_fit_man_to_back_the');
   }
   if (kind === 'buy') {
-    if (!g || !H.roster.includes(g)) return 'He is not theirs to sell.';
-    if (g === houseChampion(H)) return 'No house sells its champion.';
-    if (H.roster.length <= 3) return 'They have too few men to part with one.';
-    if (G.roster.length >= capacity()) return 'You have no cell free.';
-    if ((G.bouts || []).some(b => !b.done && b.enemyIds && b.enemyIds.includes(g.id))) return 'He is on this week\'s card.';
-    if (G.tourney && G.tourney.state !== 'done') return 'Not while the tournament is being fought.';
-    if (isWanted(g)) return 'One of your own men has business with him on the sand.';
+    if (!g || !H.roster.includes(g)) return $t('sim.dealBlock.he_is_not_theirs_to_sell');
+    if (g === houseChampion(H)) return $t('sim.dealBlock.no_house_sells_its_champion');
+    if (H.roster.length <= 3) return $t('sim.dealBlock.they_have_too_few_men_to_part');
+    if (G.roster.length >= capacity()) return $t('sim.dealBlock.you_have_no_cell_free');
+    if ((G.bouts || []).some(b => !b.done && b.enemyIds && b.enemyIds.includes(g.id))) return $t('sim.dealBlock.he_is_on_this_weeks_card');
+    if (G.tourney && G.tourney.state !== 'done') return $t('sim.dealBlock.not_while_the_tournament_is');
+    if (isWanted(g)) return $t('sim.dealBlock.one_of_your_own_men_has_business');
   }
-  if (cost > G.denarii) return `You are ${cost - G.denarii} denarii short.`;
+  if (cost > G.denarii) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: cost - G.denarii });
   return '';
 }
 // A man of another house becomes one of yours: his kit is turned into pieces, and what tied him to them is cut.
 function takeRival(g) {
-  const H = g.house && houseOf(g.house), from = H ? houseDef(H.id).name : 'another house';
+  const H = g.house && houseOf(g.house), from = H ? houseDef(H.id).name : $t('sim.takeRival.from.another_house');
   if (H) H.roster = H.roster.filter(x => x !== g);
   const w = g.weapon || 0, a = g.armor || 0;
   delete g.house; delete g.vs; delete g.slew; delete g.exYours; delete g.outUntil;
@@ -1112,7 +1112,7 @@ function takeRival(g) {
   g.weapon = 0; g.armor = 0; g.activity = 'rest'; g.foughtDay = -1; g.kills = g.kills || 0; g.fame = g.fame || 0;
   g.xp = Math.max(g.xp || 0, RANKS[g.rank || 0].xp); g.perkPending = 0; g.perkOffer = null;
   g.wish = null; g.lostTo = null; g.promise = null; g.story = []; g.hp = maxHp(g); g.injury = 0; g.fatigue = 0; g.morale = 55;
-  G.roster.push(g); addStory(g, `Came over from ${from}.`);
+  G.roster.push(g); addStory(g, $t('sim.takeRival.came_over_from_from', { from }));
   return g;
 }
 function houseDeal(H, kind, gid) {
@@ -1121,34 +1121,34 @@ function houseDeal(H, kind, gid) {
   H.dealt = dealCycle();
   if (kind === 'gift') {
     G.denarii -= cost; feud(H, -20);
-    log(`A gift to ${def.name}: the feud eases.`);
-    return { ok: true, text: `Wine and a pair of good hounds go to ${def.lanista}. Nothing is forgiven, but the feud eases.` };
+    log($t('sim.houseDeal.a_gift_to_name_the_feud_eases', { name: def.name }));
+    return { ok: true, text: $t('sim.houseDeal.text.wine_and_a_pair_of_good_hounds', { lanista: def.lanista }) };
   }
   if (kind === 'spar') {
     const st = sparStat(H), men = G.roster.filter(x => !x.away && x.injury <= 0); G.denarii -= cost;
     men.forEach(x => { addProg(x, st, 1.5 * x.pot[st]); x.fatigue = clamp(x.fatigue + 15, 0, 100); });
-    log(`Your men train a week against ${def.name}.`);
-    return { ok: true, text: `${def.lanista} opens the yard to you for a week. ${men.length === 1 ? men[0].name + ' comes' : 'Your men come'} home bruised, tired and the better at ${STAT_NAMES[st].toLowerCase()} for it; and each house has had a long look at the other.` };
+    log($t('sim.houseDeal.your_men_train_a_week_against', { name: def.name }));
+    return { ok: true, text: $t('sim.houseDeal.text.lanista_opens_the_yard_to_you', { lanista: def.lanista, v: men.length === 1 ? $t('sim.houseDeal.text.name_comes', { name: men[0].name }) : $t('sim.houseDeal.text.your_men_come'), STAT_NAMES: STAT_NAMES[st].toLowerCase() }) };
   }
   if (kind === 'challenge') {
     H.called = true; feud(H, 10);
-    log(`You have called out ${def.name}: their champion will be on the next card.`, 'gold');
-    return { ok: true, text: `Your herald reads it in the forum: ${def.name} is called out. Their champion will answer at the next games, for a double purse. Do not be the one who fails to appear.` };
+    log($t('sim.houseDeal.you_have_called_out_name_their', { name: def.name }), 'gold');
+    return { ok: true, text: $t('sim.houseDeal.text.your_herald_reads_it_in_the', { name: def.name }) };
   }
   if (kind === 'buy') {
     G.denarii -= cost; feud(H, 8); takeRival(g);
-    log(`${g.name} is bought out of ${def.name} for ${cost} denarii.`, 'gold');
-    return { ok: true, text: `${def.lanista} takes the money with a face like a shut door. ${g.name} is yours.` };
+    log($t('sim.houseDeal.name_is_bought_out_of_name2_for', { name: g.name, name2: def.name, cost }), 'gold');
+    return { ok: true, text: $t('sim.houseDeal.text.lanista_takes_the_money_with_a', { lanista: def.lanista, name: g.name }) };
   }
   G.denarii -= cost;                           // sabotage
   if (chance(0.65)) {
     const c = houseChampion(H); H.prestige = Math.max(0, H.prestige - (20 + tier() * 10));
     if (c) c.outUntil = gamesCycle() + 1;
-    return { ok: true, text: `Something in the stew, a cut girth, a word in the wrong ear. ${c ? `${c.name}, their best man, will not fight at the next games, and t` : 'T'}he town is laughing at ${def.name}.` };
+    return { ok: true, text: $t('sim.houseDeal.text.something_in_the_stew_a_cut', { v: c ? $t('sim.houseDeal.text.name_their_best_man_will_not', { name: c.name }) : 'T', name: def.name }) };
   }
   favor('magistrate', -10); feud(H, 25); G.fame = Math.max(0, G.fame - 5);
-  log(`Your man was caught in ${def.name}'s kitchen. The Magistrate has heard.`, 'bad');
-  return { ok: false, done: true, text: `Your man is caught with his hand in their meal sack and names you before he is asked twice. Magistrate favour -10, fame -5, and ${def.name} will not forget it.` };
+  log($t('sim.houseDeal.your_man_was_caught_in_name_s', { name: def.name }), 'bad');
+  return { ok: false, done: true, text: $t('sim.houseDeal.text.your_man_is_caught_with_his_hand', { name: def.name }) };
 }
 
 // ---- the tavern ----
@@ -1174,18 +1174,18 @@ function houseCard() {
 const bookPrice = p => Math.max(1.1, Math.round(BOOK_CUT / p * 20) / 20);
 const bookQuote = (A, B) => { const p = pairOdds(A, B); return { p, a: bookPrice(p), b: bookPrice(1 - p) }; };
 function bookBlock(stake) {
-  if (tavern().bet) return 'You have already placed a bet: one per games.';
-  if (stake > G.denarii) return `You are ${stake - G.denarii} denarii short.`;
+  if (tavern().bet) return $t('sim.bookBlock.you_have_already_placed_a_bet');
+  if (stake > G.denarii) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: stake - G.denarii });
   return '';
 }
 function bookBet(hid, stake) {
   const pr = houseCard().find(p => p.A.id === hid || p.B.id === hid);
-  if (!pr) return { ok: false, text: 'That house does not fight another at these games.' };
+  if (!pr) return { ok: false, text: $t('sim.bookBet.text.that_house_does_not_fight') };
   const why = bookBlock(stake); if (why) return { ok: false, text: why };
   const q = bookQuote(pr.A, pr.B), mine = pr.A.id === hid, vs = mine ? pr.B : pr.A, price = mine ? q.a : q.b;
   G.denarii -= stake; tavern().bet = { on: hid, vs: vs.id, stake, price };
-  log(`${stake} denarii laid on ${houseDef(hid).name} against ${houseDef(vs.id).name}, at the tavern.`);
-  return { ok: true, text: `He scratches it into the wax without looking up: ${stake} on ${houseDef(hid).name}, to return ${Math.round(stake * price)}.` };
+  log($t('sim.bookBet.stake_denarii_laid_on_name', { stake, name: houseDef(hid).name, name2: houseDef(vs.id).name }));
+  return { ok: true, text: $t('sim.bookBet.text.he_scratches_it_into_the_wax', { stake, name: houseDef(hid).name, v: Math.round(stake * price) }) };
 }
 // A bout between two houses is over (or, with nobody named, the games are): the book pays, keeps, or hands back.
 function bookSettle(W, L) {
@@ -1195,13 +1195,13 @@ function bookSettle(W, L) {
   const win = bet.on === W.id, pay = win ? Math.round(bet.stake * bet.price) : 0;
   G.denarii += pay; delete t.bet;
   t.last = { day: G.day, on: bet.on, vs: bet.vs, stake: bet.stake, pay, win };
-  log(win ? `${houseDef(W.id).name} beat ${houseDef(L.id).name}, and the book at the tavern pays you ${pay} denarii.` : `${houseDef(L.id).name} lost to ${houseDef(W.id).name}, and your ${bet.stake} denarii with them.`, win ? 'gold' : 'bad');
+  log(win ? $t('sim.bookSettle.name_beat_name2_and_the_book_at', { name: houseDef(W.id).name, name2: houseDef(L.id).name, pay }) : $t('sim.bookSettle.name_lost_to_name2_and_your', { name: houseDef(L.id).name, name2: houseDef(W.id).name, stake: bet.stake }), win ? 'gold' : 'bad');
 }
 // Dice: three each, the higher throw takes the stake, and a tied throw is the table's. Three sixes is the Venus, and is paid double.
 const diceLeft = () => { const t = tavern(); return t.diceDay === G.day ? Math.max(0, DICE_THROWS - (t.dice || 0)) : DICE_THROWS; };
 function diceBlock(stake) {
-  if (diceLeft() <= 0) return 'The table has had enough of you for one week.';
-  if (stake > G.denarii) return `You are ${stake - G.denarii} denarii short.`;
+  if (diceLeft() <= 0) return $t('sim.diceBlock.the_table_has_had_enough_of_you');
+  if (stake > G.denarii) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: stake - G.denarii });
   return '';
 }
 function tavernDice(stake) {
@@ -1218,10 +1218,10 @@ function tavernDice(stake) {
 const nightMen = () => G.roster.filter(g => !g.away && g.injury <= 0);
 const nightCost = () => nightMen().length * (NIGHT_HEAD + 4 * tier());
 function nightBlock() {
-  if (tavern().night === dealCycle()) return 'They have already had their night out since the last market week.';
-  if (G.field) return 'The school is on the road.';
-  if (!nightMen().length) return 'You have nobody fit to send.';
-  if (nightCost() > G.denarii) return `You are ${nightCost() - G.denarii} denarii short.`;
+  if (tavern().night === dealCycle()) return $t('sim.nightBlock.they_have_already_had_their');
+  if (G.field) return $t('sim.nightBlock.the_school_is_on_the_road');
+  if (!nightMen().length) return $t('sim.dealBlock.you_have_nobody_fit_to_send');
+  if (nightCost() > G.denarii) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: nightCost() - G.denarii });
   return '';
 }
 function tavernNight() {
@@ -1229,20 +1229,20 @@ function tavernNight() {
   const men = nightMen().sort(() => Math.random() - 0.5), t = tavern(), r = Math.random();
   G.denarii -= nightCost(); t.night = dealCycle(); t.nightDay = G.day;
   men.forEach(g => { g.morale = clamp(g.morale + 10, 0, 100); g.fatigue = clamp(g.fatigue + 8, 0, 100); });
-  let text = `${men.length === 1 ? men[0].name + ' comes' : 'They come'} home after the lamps are out, singing something the neighbours will remember. Morale +10, and ${men.length === 1 ? 'he' : 'they'} will be slow in the morning.`, kind = 'plain';
+  let text = $t('sim.tavernNight.text.v_home_after_the_lamps_are_out', { v: men.length === 1 ? $t('sim.houseDeal.text.name_comes', { name: men[0].name }) : $t('sim.tavernNight.text.they_come'), v2: men.length === 1 ? $t('sim.tavernNight.text.he') : $t('sim.tavernNight.text.they') }), kind = 'plain';
   if (r < 0.2 && men.length >= 2) {
     let pair = null; for (let i = 0; i < men.length && !pair; i++) for (let j = i + 1; j < men.length; j++) if (canBond(men[i], men[j])) { pair = [men[i], men[j]]; break; }
-    if (pair && makeBond(pair[0], pair[1], 'friend')) { kind = 'friends'; text += ` <b>${pair[0].name}</b> and <b>${pair[1].name}</b> carried each other back, and have sworn something over it that they both still mean sober.`; }
+    if (pair && makeBond(pair[0], pair[1], 'friend')) { kind = 'friends'; text += ` ${$t('sim.tavernNight.name_and_name2_carried_each', { name: pair[0].name, name2: pair[1].name })}`; }
   } else if (r < 0.4) {
     const hot = hottestHouse(), H = hot && hot.grudge > 0 ? hot : pick(G.houses), g = men[0];
     feud(H, 6); g.injury = Math.max(g.injury, 1); kind = 'brawl';
-    text += ` There were men of ${houseDef(H.id).name} at the next table, and words, and then stools. <b>${g.name}</b> will be a week mending, and the feud is the worse by 6.`;
-    addStory(g, `Fought men of ${houseDef(H.id).name} across a tavern table.`);
+    text += ` ${$t('sim.tavernNight.there_were_men_of_name_at_the', { name: houseDef(H.id).name, name2: g.name })}`;
+    addStory(g, $t('sim.tavernNight.fought_men_of_name_across_a', { name: houseDef(H.id).name }));
   } else if (r < 0.58) {
     men.forEach(g => addProg(g, 'skl', 0.5 * g.pot.skl)); kind = 'veteran';
-    text += ' The old man with the wooden sword over the door drank with them, and showed them on the table-top with two spoons how he took the net-man at Capua. Some of it stuck.';
+    text += $t('sim.tavernNight.the_old_man_with_the_wooden');
   }
-  log(`The men are stood a night at the Crossed Swords.`);
+  log($t('sim.tavernNight.the_men_are_stood_a_night_at_the'));
   return { ok: true, text, kind, men: men.length };
 }
 
@@ -1280,16 +1280,16 @@ function houseMove() {
   const t = tier(), H = pick(G.houses), r = Math.random(); let text;
   if (r < 0.3 && H.roster.length < 5) {
     const g = makeRival(H, rivalBudget(t) * rand(1.05, 1.15), t); g.wins += rint(3, 6); g.rank = Math.max(g.rank || 0, clamp(t, 0, RANKS.length - 1)); H.roster.push(g); H.prestige += 6;
-    text = `has bought a new man out of a school in the south: ${g.name}, a ${CLASSES[g.cls].name} with ${g.wins} victories`;
+    text = $t('sim.houseMove.has_bought_a_new_man_out_of_a', { name: g.name, name2: CLASSES[g.cls].name, wins: g.wins });
   } else if (r < 0.55) {
     const O = pick(G.houses.filter(x => x !== H)); H.prestige = Math.max(0, H.prestige - 6); O.prestige = Math.max(0, O.prestige - 6);
-    text = `and ${houseDef(O.id).name} came to blows in the forum over a trainer one had hired from under the other. Neither is thought the better of`;
+    text = $t('sim.houseMove.and_name_came_to_blows_in_the', { name: houseDef(O.id).name });
   } else if (r < 0.8) {
     H.prestige += 12;
-    text = `gave the Magistrate a dinner the town is still talking about, and stands the higher for it`;
+    text = $t('sim.houseMove.gave_the_magistrate_a_dinner_the');
   } else {
     H.prestige = Math.max(0, H.prestige - 12); const c0 = houseChampion(H), c = c0 && !isWanted(c0) ? c0 : null; if (c) c.outUntil = gamesCycle() + 1;      // a man one of yours has sworn to meet is never kept from the sand by it
-    text = `has fever in its barracks, and lost a week's training to it${c ? `. ${c.name}, their best man, will not fight at the next games` : ''}`;
+    text = $t('sim.houseMove.has_fever_in_its_barracks_and', { v: c ? $t('sim.houseMove.name_their_best_man_will_not', { name: c.name }) : '' });
   }
   const move = { d: G.day, h: H.id, text };
   G.rivalMoves = (G.rivalMoves || []).concat(move).slice(-6);
@@ -1332,7 +1332,7 @@ function houseTick() {
           g.losses++;
           if (chance(0.08) && !g.slew.length && !g.exYours && !isWanted(g)) {
             H.roster = H.roster.filter(x => x !== g);
-            if (g.wins >= 6 || g.vs.w > 0) log(`${g.name} of ${def.name}, ${g.wins} times a victor, has died in another arena.`);
+            if (g.wins >= 6 || g.vs.w > 0) log($t('sim.houseTick.name_of_name2_wins_times_a', { name: g.name, name2: def.name, wins: g.wins }));
             continue;
           }
         }
@@ -1364,7 +1364,7 @@ function pickRivals(H, size, budget, t, booked) {
 
 function emptyGear() { return { weapon: null, head: null, chest: null, legs: null, arms: null, shoulders: null }; }
 function makeItem(slot, r, cls) { return { id: ++G.nextId, slot, r, cls: slot === 'weapon' ? cls : null }; }
-function itemName(it) { return it.relic ? RELICS[it.relic].name : (it.mw ? 'Master-wrought ' + MATERIAL[it.r].toLowerCase() : MATERIAL[it.r]) + ' ' + (it.slot === 'weapon' ? WEAPON_NAMES[it.cls] : SLOT_INFO[it.slot].piece) + (it.fit && FITS[it.fit] ? ', ' + FITS[it.fit].name.toLowerCase() : ''); }
+function itemName(it) { return it.relic ? RELICS[it.relic].name : (it.mw ? $t('sim.itemName.master_wrought_material', { MATERIAL: MATERIAL[it.r].toLowerCase() }) : MATERIAL[it.r]) + ' ' + (it.slot === 'weapon' ? WEAPON_NAMES[it.cls] : SLOT_INFO[it.slot].piece) + (it.fit && FITS[it.fit] ? ', ' + FITS[it.fit].name.toLowerCase() : ''); }
 function itemPrice(it) { return Math.round(ITEM_PRICE[it.r] * SLOT_INFO[it.slot].price * (it.relic ? 2 : 1) * (it.fit ? 1.3 : 1) * (it.mw ? 1.25 : 1) / 5) * 5; }
 // what the blacksmith charges you; selling back is always half the full price
 function buyPrice(it) { return Math.round(itemPrice(it) * (boon('bargain') ? 0.85 : 1) * (it.pride ? 0.8 : 1) * (G.dynasty && G.dynasty.saga && G.dynasty.saga.steel ? 0.8 : 1) / 5) * 5; }      // (and House Aquila's armourers sell at cost once the note was sold to the Senator: saga.js)      // and the piece he is proudest of goes for a fifth less, to be seen worn
@@ -1396,14 +1396,14 @@ const reforgesDone = () => (G.smith.reforged === dealCycle() ? G.smith.reforgeN 
 // ---- work the smith will do on a piece you own ----
 // A fitting: one to a piece, and for good. weapon: whether it is for blades or for armour.
 const FITS = {
-  weighted:  { name: 'Weighted', weapon: true,  what: '+0.8 damage a blow, but 1% less dodge for the weight of it.', add: z => { z.dmg += 0.8; z.dodge -= 0.01; } },
-  balanced:  { name: 'Balanced', weapon: true,  what: '+2% block and +1% dodge: it comes back to guard quicker.', add: z => { z.block += 0.02; z.dodge += 0.01; } },
-  studded:   { name: 'Studded',  weapon: false, what: 'Takes a sixth more off every blow.', add: z => { z.armor *= 7 / 6; } },
-  padded:    { name: 'Padded',   weapon: false, what: 'Stuns are 10% shorter and critical hits against him 2% less likely.', add: z => { z.stunRes += 0.1; z.critRes += 0.02; } },
-  quick:     { name: 'Quick',    weapon: true,  what: 'Ground thin and light in the hand: he moves 3% faster, for 0.3 less damage a blow.', add: z => { z.speed += 0.03; z.dmg -= 0.3; } },
-  braced:    { name: 'Braced',   weapon: false, what: 'Splints at the joints: 15% more chance to shrug off a hamstring or an arm wound.', add: z => { z.hamRes += 0.15; z.armRes += 0.15; } },
-  lined:     { name: 'Lined',    weapon: false, what: 'Oiled leather inside: bleeding is shrugged off 20% more often.', add: z => { z.bleedRes += 0.2; } },
-  lightened: { name: 'Lightened', weapon: false, what: 'Costs no dodge to wear, and gives 0.4% back; 10% less protection.', add: z => { z.dodge = Math.max(z.dodge, 0) + 0.004; z.armor *= 0.9; } },
+  weighted:  { name: $t('sim.FITS.weighted.weighted'), weapon: true,  what: $t('sim.FITS.weighted.0_8_damage_a_blow_but_1_less'), add: z => { z.dmg += 0.8; z.dodge -= 0.01; } },
+  balanced:  { name: $t('sim.FITS.balanced.balanced'), weapon: true,  what: $t('sim.FITS.balanced.2_block_and_1_dodge_it_comes'), add: z => { z.block += 0.02; z.dodge += 0.01; } },
+  studded:   { name: $t('sim.FITS.studded.studded'),  weapon: false, what: $t('sim.FITS.studded.takes_a_sixth_more_off_every'), add: z => { z.armor *= 7 / 6; } },
+  padded:    { name: $t('sim.FITS.padded.padded'),   weapon: false, what: $t('sim.FITS.padded.stuns_are_10_shorter_and'), add: z => { z.stunRes += 0.1; z.critRes += 0.02; } },
+  quick:     { name: $t('sim.FITS.quick.quick'),    weapon: true,  what: $t('sim.FITS.quick.ground_thin_and_light_in_the'), add: z => { z.speed += 0.03; z.dmg -= 0.3; } },
+  braced:    { name: $t('sim.FITS.braced.braced'),   weapon: false, what: $t('sim.FITS.braced.splints_at_the_joints_15_more'), add: z => { z.hamRes += 0.15; z.armRes += 0.15; } },
+  lined:     { name: $t('sim.FITS.lined.lined'),    weapon: false, what: $t('sim.FITS.lined.oiled_leather_inside_bleeding_is'), add: z => { z.bleedRes += 0.2; } },
+  lightened: { name: $t('sim.FITS.lightened.lightened'), weapon: false, what: $t('sim.FITS.lightened.costs_no_dodge_to_wear_and_gives'), add: z => { z.dodge = Math.max(z.dodge, 0) + 0.004; z.armor *= 0.9; } },
 };
 // The best grade this forge can make.
 const forgeMax = () => { let m = 0; SMITH_ODDS[G.smith.level].forEach((v, i) => { if (v > 0) m = i; }); return m; };
@@ -1417,11 +1417,11 @@ function findItem(id) {
 // Reforging takes a piece up one grade, for less than the difference in price. One piece between games.
 function reforgeCost(it) { return it.r >= 6 ? 0 : Math.max(10, Math.round((itemPrice(Object.assign({}, it, { r: it.r + 1 })) - itemPrice(it)) * 0.9 / 5) * 5); }
 function reforgeBlock(it) {
-  if (it.relic) return 'It is one of a kind: no smith can reforge it.';
-  if (it.r >= 6) return 'There is no better steel.';
-  if (it.r >= forgeMax()) return `This forge can make nothing better than grade ${RARITY[forgeMax()]}. Improve the forge.`;
-  if (reforgesDone() >= reforgeLimit()) return reforgeLimit() > 1 ? 'He has reforged two pieces since the last market week, and that is all even his shop can do.' : 'He has reforged one piece since the last market week, and it is slow work.';
-  if (G.denarii < reforgeCost(it)) return `You are ${reforgeCost(it) - G.denarii} denarii short.`;
+  if (it.relic) return $t('sim.reforgeBlock.it_is_one_of_a_kind_no_smith_can');
+  if (it.r >= 6) return $t('sim.reforgeBlock.there_is_no_better_steel');
+  if (it.r >= forgeMax()) return $t('sim.reforgeBlock.this_forge_can_make_nothing', { RARITY: RARITY[forgeMax()] });
+  if (reforgesDone() >= reforgeLimit()) return reforgeLimit() > 1 ? $t('sim.reforgeBlock.he_has_reforged_two_pieces_since') : $t('sim.reforgeBlock.he_has_reforged_one_piece_since');
+  if (G.denarii < reforgeCost(it)) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: reforgeCost(it) - G.denarii });
   return '';
 }
 function reforge(id) {
@@ -1429,18 +1429,18 @@ function reforge(id) {
   if (!f || reforgeBlock(f.it)) return false;
   G.denarii -= reforgeCost(f.it); f.it.r++;
   G.smith.reforgeN = reforgesDone() + 1; G.smith.reforged = dealCycle();
-  if (!f.it.mw && chance(masterChance('reforge'))) { f.it.mw = true; log(`The steel took the work better than the smith had any right to expect: ${itemName(f.it)}.`, 'gold'); }
-  else log(`The smith reforges a piece: ${itemName(f.it)}.`, 'gold');
+  if (!f.it.mw && chance(masterChance('reforge'))) { f.it.mw = true; log($t('sim.reforge.the_steel_took_the_work_better', { itemName: itemName(f.it) }), 'gold'); }
+  else log($t('sim.reforge.the_smith_reforges_a_piece', { itemName: itemName(f.it) }), 'gold');
   return true;
 }
 function fitCost(it) { return Math.max(15, Math.round(ITEM_PRICE[it.r] * SLOT_INFO[it.slot].price * 0.3 / 5) * 5); }
 function fitBlock(it, k) {
   const F = FITS[k];
-  if (!F || F.weapon !== (it.slot === 'weapon')) return 'That fitting does not go on this kind of piece.';
-  if (it.relic) return 'It is one of a kind: no smith can alter it.';
-  if (it.fit) return 'It has been worked on already.';
-  if (G.smith.level < 1) return 'A village smith cannot do fittings. Improve the forge.';
-  if (G.denarii < fitCost(it)) return `You are ${fitCost(it) - G.denarii} denarii short.`;
+  if (!F || F.weapon !== (it.slot === 'weapon')) return $t('sim.fitBlock.that_fitting_does_not_go_on_this');
+  if (it.relic) return $t('sim.fitBlock.it_is_one_of_a_kind_no_smith_can');
+  if (it.fit) return $t('sim.fitBlock.it_has_been_worked_on_already');
+  if (G.smith.level < 1) return $t('sim.fitBlock.a_village_smith_cannot_do');
+  if (G.denarii < fitCost(it)) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: fitCost(it) - G.denarii });
   return '';
 }
 function fitItem(id, k) {
@@ -1452,8 +1452,8 @@ function fitItem(id, k) {
 // A fitting can be struck off again, for half what it cost to put on, and another put in its place.
 function stripCost(it) { return Math.max(10, Math.round(fitCost(it) / 2 / 5) * 5); }
 function stripBlock(it) {
-  if (!it.fit) return 'It has no fitting to remove.';
-  if (G.denarii < stripCost(it)) return `You are ${stripCost(it) - G.denarii} denarii short.`;
+  if (!it.fit) return $t('sim.stripBlock.it_has_no_fitting_to_remove');
+  if (G.denarii < stripCost(it)) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: stripCost(it) - G.denarii });
   return '';
 }
 function stripFit(id) {
@@ -1465,8 +1465,8 @@ function stripFit(id) {
 // A commission: a piece of the kind you name, at the best grade the forge makes, ready at the next games.
 function orderItemCost(slot) { return Math.round(ITEM_PRICE[forgeMax()] * SLOT_INFO[slot].price * 1.2 / 5) * 5; }
 function orderItemBlock(slot) {
-  if (G.smith.order) return 'He is at work on a commission of yours already.';
-  if (G.denarii < orderItemCost(slot)) return `You are ${orderItemCost(slot) - G.denarii} denarii short.`;
+  if (G.smith.order) return $t('sim.orderItemBlock.he_is_at_work_on_a_commission_of');
+  if (G.denarii < orderItemCost(slot)) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: orderItemCost(slot) - G.denarii });
   return '';
 }
 function orderItem(slot, cls) {
@@ -1487,14 +1487,14 @@ function sellOutclassed() {
 }
 function itemEffect(it) {
   const z = itemStats(it);
-  const fitted = (it.fit && FITS[it.fit] ? ` ${FITS[it.fit].name}: ${FITS[it.fit].what}` : '') + (it.mw ? (it.slot === 'weapon' ? ` Master-wrought: ${MASTER_DMG} of that damage is the smith's best work.` : ' Master-wrought: 10% more protection than its grade.') : '');
-  if (it.slot === 'weapon') return `+${+z.dmg.toFixed(1)} damage on every blow. Only a ${CLASSES[it.cls].name} can use it.${fitted}`;
-  const bits = [`Takes ${z.armor.toFixed(1)} damage off every blow`];
-  if (it.slot === 'head') bits.push(`stuns are ${pc(z.stunRes)} shorter`, `critical hits against him ${pc(z.critRes)} less likely`);
-  if (it.slot === 'chest') bits.push('the heaviest protection of any piece');
-  if (it.slot === 'legs') bits.push(`${pc(z.hamRes)} chance to shrug off a hamstring`, `moves ${pc(z.speed)} faster`);
-  if (it.slot === 'arms') bits.push(`${pc(z.armRes)} chance to shrug off an arm wound`, `+${(z.block * 100).toFixed(1)}% block with a shield`);
-  if (it.slot === 'shoulders') bits.push(`${pc(z.bleedRes)} chance to shrug off a bleeding wound`);
+  const fitted = (it.fit && FITS[it.fit] ? ` ${FITS[it.fit].name}: ${FITS[it.fit].what}` : '') + (it.mw ? (it.slot === 'weapon' ? $t('sim.itemEffect.fitted.master_wrought_master_dmg_of', { MASTER_DMG }) : $t('sim.itemEffect.fitted.master_wrought_10_more')) : '');
+  if (it.slot === 'weapon') return $t('sim.itemEffect.v_damage_on_every_blow_only_a', { v: +z.dmg.toFixed(1), name: CLASSES[it.cls].name, fitted });
+  const bits = [$t('sim.itemEffect.bits.takes_tofixed_damage_off_every', { toFixed: z.armor.toFixed(1) })];
+  if (it.slot === 'head') bits.push($t('sim.itemEffect.stuns_are_pc_shorter', { pc: pc(z.stunRes) }), $t('sim.itemEffect.critical_hits_against_him_pc', { pc: pc(z.critRes) }));
+  if (it.slot === 'chest') bits.push($t('sim.itemEffect.the_heaviest_protection_of_any'));
+  if (it.slot === 'legs') bits.push($t('sim.itemEffect.pc_chance_to_shrug_off_a', { pc: pc(z.hamRes) }), $t('sim.itemEffect.moves_pc_faster', { pc: pc(z.speed) }));
+  if (it.slot === 'arms') bits.push($t('sim.itemEffect.pc_chance_to_shrug_off_an_arm', { pc: pc(z.armRes) }), $t('sim.itemEffect.tofixed_block_with_a_shield', { toFixed: (z.block * 100).toFixed(1) }));
+  if (it.slot === 'shoulders') bits.push($t('sim.itemEffect.pc_chance_to_shrug_off_a_2', { pc: pc(z.bleedRes) }));
   return bits.join('; ') + '.' + (it.relic ? ' ' + RELICS[it.relic].note : '') + fitted;
 }
 
@@ -1558,7 +1558,7 @@ function stripGear(g) {
 // The blacksmith's stock changes every games week. A better smith offers more pieces and rarer ones.
 function genSmith() {
   const S = G.smith, odds = SMITH_ODDS[S.level];
-  if (S.order) { const it = makeItem(S.order.slot, S.order.r, S.order.cls); if (chance(masterChance('order'))) it.mw = true; G.armoury.push(it); log(it.mw ? `The smith has finished your commission, and it is the best thing he has made this year: ${itemName(it)} is on the racks.` : `The smith has finished your commission: ${itemName(it)} is on the racks.`, 'gold'); S.order = null; }
+  if (S.order) { const it = makeItem(S.order.slot, S.order.r, S.order.cls); if (chance(masterChance('order'))) it.mw = true; G.armoury.push(it); log(it.mw ? $t('sim.genSmith.the_smith_has_finished_your', { itemName: itemName(it) }) : $t('sim.genSmith.the_smith_has_finished_your_2', { itemName: itemName(it) }), 'gold'); S.order = null; }
   const styles = G.roster.map(g => g.cls);
   S.stock = [];
   for (let i = 0; i < 4 + S.level; i++) {
@@ -1591,7 +1591,7 @@ function upgradeSmith() {
   const S = G.smith;
   if (S.level >= SMITH_COST.length || G.denarii < SMITH_COST[S.level]) return false;
   G.denarii -= SMITH_COST[S.level]; S.level++;
-  log(`The forge is improved. Your smith is now a ${SMITH_NAMES[S.level].toLowerCase()}.`, 'gold');
+  log($t('sim.upgradeSmith.the_forge_is_improved_your_smith', { SMITH_NAMES: SMITH_NAMES[S.level].toLowerCase() }), 'gold');
   return true;
 }
 
@@ -1616,7 +1616,7 @@ function canBond(a, b) { return a !== b && !bondBetween(a, b) && bondsOf(a).leng
 function makeBond(a, b, type) {
   if (!canBond(a, b)) return false;
   G.bonds.push({ a: a.id, b: b.id, type });
-  const t = type === 'friend' ? 'Became sworn friends with ' : 'Began a bitter rivalry with ';
+  const t = type === 'friend' ? $t('sim.makeBond.t.became_sworn_friends_with') : $t('sim.makeBond.t.began_a_bitter_rivalry_with');
   addStory(a, t + b.name + '.'); addStory(b, t + a.name + '.');
   return true;
 }
@@ -1634,21 +1634,21 @@ function departed(g, why, killer) {
     const o = b.other;
     if (b.type === 'friend' && why === 'dead') {
       o.morale = clamp(o.morale - 20, 0, 100);
-      addStory(o, `Mourned his friend ${g.name}.`);
+      addStory(o, $t('sim.departed.mourned_his_friend_name', { name: g.name }));
       if (killer && killer.house && !o.wish) {
         o.wish = { type: 'avenge', hid: killer.house, gid: killer.id, name: killer.name, for: g.name };
-        addStory(o, `Swore to kill ${killer.name} of ${houseDef(killer.house).name}.`);
+        addStory(o, $t('sim.departed.swore_to_kill_name_of_name2', { name: killer.name, name2: houseDef(killer.house).name }));
       }
     } else if (b.type === 'friend' && why === 'deserted') {
-      o.morale = clamp(o.morale - 8, 0, 100); addStory(o, `Woke to find his friend ${g.name} gone.`);
+      o.morale = clamp(o.morale - 8, 0, 100); addStory(o, $t('sim.departed.woke_to_find_his_friend_name', { name: g.name }));
     } else if (why === 'deserted') {
       /* nobody else misses him */
     } else if (b.type === 'friend' && why === 'sold') {
-      o.morale = clamp(o.morale - 12, 0, 100); addStory(o, `Watched his friend ${g.name} sold away.`);
+      o.morale = clamp(o.morale - 12, 0, 100); addStory(o, $t('sim.departed.watched_his_friend_name_sold', { name: g.name }));
     } else if (b.type === 'friend') {
-      o.morale = clamp(o.morale + 10, 0, 100); addStory(o, `Saw his friend ${g.name} walk free.`);
+      o.morale = clamp(o.morale + 10, 0, 100); addStory(o, $t('sim.departed.saw_his_friend_name_walk_free', { name: g.name }));
     } else if (why === 'dead') {
-      o.morale = clamp(o.morale - 5, 0, 100); addStory(o, `Found the yard too quiet without ${g.name}.`);
+      o.morale = clamp(o.morale - 5, 0, 100); addStory(o, $t('sim.departed.found_the_yard_too_quiet_without', { name: g.name }));
     }
   }
   G.bonds = G.bonds.filter(x => x.a !== g.id && x.b !== g.id);
@@ -1665,7 +1665,7 @@ const isWanted = rival => G.roster.some(g => g.wish && g.wish.gid === rival.id);
 function checkWishes() {
   for (const g of G.roster) {
     if (g.wish && !wishTarget(g)) {
-      addStory(g, `Heard that ${g.wish.name} died by another's hand, and felt cheated.`);
+      addStory(g, $t('sim.checkWishes.heard_that_name_died_by_anothers', { name: g.wish.name }));
       g.morale = clamp(g.morale - 5, 0, 100); g.wish = null;
     }
     if (g.lostTo) { const H = houseOf(g.lostTo.hid); if (!H || !H.roster.some(x => x.id === g.lostTo.gid)) g.lostTo = null; }
@@ -1688,23 +1688,23 @@ function applyStories(B) {
 
 function storyAfterBout(g, f, foes, win, bout, lines) {
   if (win) {
-    if (g.wins === 1) addStory(g, `Won his first bout, against ${bout.house}.`);
+    if (g.wins === 1) addStory(g, $t('sim.storyAfterBout.won_his_first_bout_against_house', { house: bout.house }));
     for (const x of foes) {
-      if (x.fate === 'dead' && x.downedBy === f) addStory(g, x.g.beast ? `Killed a ${x.g.name.toLowerCase()} in the hunt.` : `Slew ${x.g.name} of ${bout.house}.`);
+      if (x.fate === 'dead' && x.downedBy === f) addStory(g, x.g.beast ? $t('sim.storyAfterBout.killed_a_name_in_the_hunt', { name: x.g.name.toLowerCase() }) : `Slew ${x.g.name} of ${bout.house}.`);
     }
     const t = g.wish && foes.find(x => x.g.id === g.wish.gid);
     if (t) {
       const blood = g.wish.type === 'avenge';
-      addStory(g, blood ? `Avenged ${g.wish.for} against ${t.g.name}.` : `Had his rematch with ${t.g.name}, and won it.`);
-      lines.push(`<span class="gold"><b>${g.name}</b> ${blood ? 'has avenged ' + g.wish.for : 'has his revenge on ' + t.g.name}.</span>`);
+      addStory(g, blood ? `Avenged ${g.wish.for} against ${t.g.name}.` : $t('sim.storyAfterBout.had_his_rematch_with_name_and', { name: t.g.name }));
+      lines.push(`<span class="gold"><b>${g.name}</b> ${blood ? $t('sim.storyAfterBout.has_avenged_for', { for: g.wish.for }) : $t('sim.storyAfterBout.has_his_revenge_on_name', { name: t.g.name })}.</span>`);
       g.morale = clamp(g.morale + 25, 0, 100); g.xp += 3; g.wish = null; g.lostTo = null;
     }
   } else {
     const rivals = foes.filter(x => x.g.house);
     const by = f.downedBy && f.downedBy.g.house ? f.downedBy.g : rivals.length === 1 ? rivals[0].g : null;
     if (by && !g.wish) g.lostTo = { hid: by.house, gid: by.id, name: by.name };
-    if (f.fate === 'spared' && f.hp <= 0) addStory(g, bout.hunt ? 'Mauled in the hunt, and dragged clear alive.' : `Struck down by ${bout.house}, and spared.`);
-    if (g.wish && foes.some(x => x.g.id === g.wish.gid)) { g.morale = clamp(g.morale - 10, 0, 100); addStory(g, `Failed against ${g.wish.name} again.`); }
+    if (f.fate === 'spared' && f.hp <= 0) addStory(g, bout.hunt ? $t('sim.storyAfterBout.mauled_in_the_hunt_and_dragged') : $t('sim.storyAfterBout.struck_down_by_house_and_spared', { house: bout.house }));
+    if (g.wish && foes.some(x => x.g.id === g.wish.gid)) { g.morale = clamp(g.morale - 10, 0, 100); addStory(g, $t('sim.storyAfterBout.failed_against_name_again', { name: g.wish.name })); }
   }
 }
 
@@ -1740,17 +1740,17 @@ const trophyBonus = () => Math.min(10, trophies()) * 0.02;
 function sponsorCost() { return round5(PURSE[tier()] * 1.5); }
 function sponsorBlock() {
   const F = G.festival;
-  if (!F || F.day < G.day) return 'There is no festival to sponsor.';
-  if (F.sponsor) return 'Your name is on it already.';
-  if (F.day - G.day > 5) return 'It cannot be sponsored yet: come back in the last five weeks before the festival.';
-  if (F.day === G.day && (G.bouts || []).some(b => b.done)) return 'The games have begun.';
-  if (G.denarii < sponsorCost()) return `You are ${sponsorCost() - G.denarii} denarii short.`;
+  if (!F || F.day < G.day) return $t('sim.sponsorBlock.there_is_no_festival_to_sponsor');
+  if (F.sponsor) return $t('sim.sponsorBlock.your_name_is_on_it_already');
+  if (F.day - G.day > 5) return $t('sim.sponsorBlock.it_cannot_be_sponsored_yet_come');
+  if (F.day === G.day && (G.bouts || []).some(b => b.done)) return $t('sim.sponsorBlock.the_games_have_begun');
+  if (G.denarii < sponsorCost()) return $t('sim.raiseBlock.you_are_v_denarii_short', { v: sponsorCost() - G.denarii });
   return '';
 }
 function sponsorFestival() {
   if (sponsorBlock()) return false;
   G.denarii -= sponsorCost(); G.festival.sponsor = true; favor('magistrate', 5);
-  log(`Your name is painted on the walls as a sponsor of ${FESTIVALS[G.festival.type].name}.`, 'gold');
+  log($t('sim.sponsorFestival.your_name_is_painted_on_the', { name: FESTIVALS[G.festival.type].name }), 'gold');
   return true;
 }
 // How many of the festival's bouts must be won for its crown, as the card stands.
@@ -1769,8 +1769,8 @@ function crownFestival(lines) {
   G.trophies = G.trophies || {}; G.trophies[type] = (G.trophies[type] || 0) + 1;
   const bonus = round5(PURSE[tier()] * 0.8 * (F.sponsor ? 1.5 : 1));
   G.denarii += bonus; favor('magistrate', 4);
-  lines.push(`<span class="gold">Your school is named victor of ${FESTIVALS[type].name}: a crown for the house, and ${bonus} denarii with it.</span>`);
-  log(`Your school is crowned victor of ${FESTIVALS[type].name}.`, 'gold');
+  lines.push(`<span class="gold">${$t('sim.crownFestival.your_school_is_named_victor_of', { name: FESTIVALS[type].name, bonus })}</span>`);
+  log($t('sim.crownFestival.your_school_is_crowned_victor_of', { name: FESTIVALS[type].name }), 'gold');
   return bonus;
 }
 
@@ -1784,7 +1784,7 @@ function makeBeast(kind, budget) {
   let pts = Math.max(0, sum - 6), guard = 0;
   while (pts > 0 && guard++ < 2000) { const k = pick(bag); if (stats[k] < top) { stats[k]++; pts--; } }
   const g = {
-    id: ++G.nextId, name: b.name, origin: 'the wilds', cls: kind, beast: true, stats, traits: [],
+    id: ++G.nextId, name: b.name, origin: $t('sim.makeBeast.g.the_wilds'), cls: kind, beast: true, stats, traits: [],
     hp: 0, fatigue: 0, morale: 60, injury: 0, weapon: 0, armor: 0,
     wins: 0, losses: 0, kills: 0, fame: 0, look: { skin: '#000000', hair: '#000000' },
   };
@@ -1804,7 +1804,7 @@ function addFestival(t, bouts, booked) {
     for (const [diff, kinds] of hunts) {
       const size = kinds.length > 1 ? 2 : 1, D = DIFF[diff];
       bouts.push({
-        id: ++G.nextId, size, diff, death: false, done: false, hunt: true, fest: true, house: 'the beast-masters',
+        id: ++G.nextId, size, diff, death: false, done: false, hunt: true, fest: true, house: $t('sim.addFestival.house.the_beast_masters'),
         enemies: kinds.map(k => makeBeast(k, B0)),
         purse: round5(PURSE[t] * D.purse * Math.pow(size, 0.7) * fav),
         fame: Math.round(FAME[t] * D.fame * Math.pow(size, 0.5) * 1.4),
@@ -1827,7 +1827,7 @@ function addFestival(t, bouts, booked) {
     for (const [diff, n] of [['easy', 1], ['even', 1], ['hard', 2]]) {
       const D = DIFF[diff];
       bouts.push({
-        id: ++G.nextId, size: n, diff, death: true, done: false, captive: true, fest: true, house: 'the captives of the legion',
+        id: ++G.nextId, size: n, diff, death: true, done: false, captive: true, fest: true, house: $t('sim.addFestival.house.the_captives_of_the_legion'),
         enemies: Array.from({ length: n }, () => makeEnemy(B0 * D.stat, t)),
         purse: round5(PURSE[t] * D.purse * Math.pow(n, 0.7) * 1.5 * fav), fame: Math.round(FAME[t] * D.fame * Math.pow(n, 0.5) * 1.4),
       });
@@ -1888,11 +1888,11 @@ function tourneyOdds(T) {
 // One bet on who takes the laurel, laid before the first round is fought.
 function tourneyBetBlock(key, stake) {
   const T = G.tourney;
-  if (!T || T.state === 'done') return 'The lists are closed.';
-  if (T.bet) return 'You have laid your bet.';
-  if (T.round > 0) return 'The bookmakers took their last bets before the first round.';
-  if (!tourneyOdds(T)[key]) return key === 'you' ? 'Enter a man first.' : 'He is not in the lists.';
-  if (!(stake > 0) || G.denarii < stake) return 'You have not the coin.';
+  if (!T || T.state === 'done') return $t('sim.tourneyBetBlock.the_lists_are_closed');
+  if (T.bet) return $t('sim.tourneyBetBlock.you_have_laid_your_bet');
+  if (T.round > 0) return $t('sim.tourneyBetBlock.the_bookmakers_took_their_last');
+  if (!tourneyOdds(T)[key]) return key === 'you' ? $t('sim.tourneyBetBlock.enter_a_man_first') : $t('sim.tourneyBetBlock.he_is_not_in_the_lists');
+  if (!(stake > 0) || G.denarii < stake) return $t('sim.tourneyBetBlock.you_have_not_the_coin');
   return '';
 }
 function tourneyBet(key, stake) {
@@ -1907,19 +1907,19 @@ function settleTourneyBet(winnerKey) {
   if (!b || b.settled) return;
   b.settled = true; b.won = b.key === String(winnerKey);
   if (b.won) { b.gain = Math.round(b.stake * b.pay); G.denarii += b.gain; }
-  const line = b.won ? `Your bet on ${b.name} comes home: ${b.gain} denarii.` : `Your ${b.stake} denarii on ${b.name} are lost.`;
+  const line = b.won ? $t('sim.settleTourneyBet.line.your_bet_on_name_comes_home_gain', { name: b.name, gain: b.gain }) : $t('sim.settleTourneyBet.line.your_stake_denarii_on_name_are', { stake: b.stake, name: b.name });
   T.log.push(line); log(line, b.won ? 'gold' : 'bad');
 }
 function laurelWon(name, hid, gid) { (G.laurels = G.laurels || []).push({ day: G.day, name, hid: hid || null, gid: gid || null }); if (G.laurels.length > 12) G.laurels.shift(); }
 // Between rounds there is time for one thing.
 const TENDS = {
-  surgeon: { name: 'The surgeon', what: 'He is stitched and bound: a further 30% of the health he has lost comes back.' },
-  whet:    { name: 'The armourer', what: 'His blade is ground and his straps reset: 10% more damage in the next round.' },
-  wine:    { name: 'Wine and a word', what: 'You sit with him. His morale rises by 30 and his fatigue falls by 30.' },
+  surgeon: { name: $t('sim.TENDS.surgeon.the_surgeon'), what: $t('sim.TENDS.surgeon.he_is_stitched_and_bound_a') },
+  whet:    { name: $t('sim.TENDS.whet.the_armourer'), what: $t('sim.TENDS.whet.his_blade_is_ground_and_his') },
+  wine:    { name: $t('sim.TENDS.wine.wine_and_a_word'), what: $t('sim.TENDS.wine.you_sit_with_him_his_morale') },
 };
 function tendBlock() {
   const T = G.tourney;
-  return !T || T.state !== 'running' || !T.bout || T.round === 0 ? 'There is nothing to tend.' : T.tended ? 'There was time for one thing, and it is done.' : '';
+  return !T || T.state !== 'running' || !T.bout || T.round === 0 ? $t('sim.tendBlock.there_is_nothing_to_tend') : T.tended ? $t('sim.tendBlock.there_was_time_for_one_thing_and') : '';
 }
 function tendChampion(kind) {
   const T = G.tourney, g = T && byId(T.entrant);
@@ -1945,7 +1945,7 @@ function enterTourney(gid) {
   g.foughtDay = G.day;                     // he is kept out of the ordinary bouts
   tFresh(T);
   T.alive = tourneyDraw(T); T.rounds = [T.alive.map(tSnap)];
-  log(`${g.name} is entered in the Laurel Tournament.`, 'gold');
+  log($t('sim.enterTourney.name_is_entered_in_the_laurel', { name: g.name }), 'gold');
   nextTourneyBout();
   save();
   return true;
@@ -1999,7 +1999,7 @@ function advanceTourney(win, lines) {
   for (let i = 2; i + 1 < T.alive.length; i += 2) next.push(simMatch(T.alive[i], T.alive[i + 1]));
   if (next.length > 1) for (const e of next) if (!e.you) tMend(tRival(e));      // and then the same short rest for every man still in it
   const others = next.slice(1).map(e => e.name).join(', ');
-  T.log.push(`${rn}: ${!win ? 'your man is out' : next.length === 1 ? 'your man wins it' : 'your man goes through'}${others ? '. Also through: ' + others : ''}.`);
+  T.log.push(`${rn}: ${!win ? $t('sim.advanceTourney.your_man_is_out') : next.length === 1 ? $t('sim.advanceTourney.your_man_wins_it') : $t('sim.advanceTourney.your_man_goes_through')}${others ? $t('sim.advanceTourney.also_through_others', { others }) : ''}.`);
   T.alive = next; T.round++; T.bout = null; T.tended = false;
   (T.rounds = T.rounds || []).push(next.map(tSnap));
   if (me) delete me.whet;
@@ -2007,17 +2007,17 @@ function advanceTourney(win, lines) {
   if (next.length === 1) {
     T.state = 'done'; T.champion = 'you';
     if (me && !me.traits.includes('laureate')) me.traits.push('laureate');
-    if (me) addStory(me, 'Won the Laurel Tournament.');
+    if (me) addStory(me, $t('sim.advanceTourney.won_the_laurel_tournament'));
     favor('magistrate', 10);
-    lines.push(`<span class="gold"><b>${me ? me.name : 'Your man'}</b> wins the Laurel Tournament and is crowned before the whole town.</span>`);
+    lines.push(`<span class="gold">${$t('sim.advanceTourney.v_wins_the_laurel_tournament_and', { v: me ? me.name : $t('sim.advanceTourney.your_man') })}</span>`);
     if (G.festival && G.festival.day === G.day) crownFestival(lines);
-    log(`${me ? me.name : 'Your man'} wins the Laurel Tournament.`, 'gold');
-    laurelWon(me ? me.name : 'Your man', null, me ? me.id : null); settleTourneyBet('you');
+    log($t('sim.advanceTourney.v_wins_the_laurel_tournament', { v: me ? me.name : $t('sim.advanceTourney.your_man') }), 'gold');
+    laurelWon(me ? me.name : $t('sim.advanceTourney.your_man'), null, me ? me.id : null); settleTourneyBet('you');
     return;
   }
   if (me) { me.hp = Math.min(maxHp(me), me.hp + (maxHp(me) - me.hp) * 0.35); me.injury = 0; }   // a little wine and a bandage between rounds
   nextTourneyBout();
-  { const og = tRival(T.alive[1]), hl = Math.round(tHealth(og) * 100); if (og) { T.log.push(`${T.alive[1].name} comes to the ${ROUND_NAMES[T.round].toLowerCase()} ${hl >= 95 ? 'almost untouched' : hl >= 75 ? 'marked but strong' : hl >= 50 ? 'carrying wounds' : 'badly hurt'}: ${hl}% of his health.`); lines.push(`Your man meets <b>${T.alive[1].name}</b> next, who is ${hl >= 95 ? 'almost untouched' : hl >= 75 ? 'marked but strong' : hl >= 50 ? 'carrying wounds' : 'badly hurt'} (${hl}% of his health).`); } }
+  { const og = tRival(T.alive[1]), hl = Math.round(tHealth(og) * 100); if (og) { T.log.push($t('sim.advanceTourney.name_comes_to_the_round_names_v', { name: T.alive[1].name, ROUND_NAMES: ROUND_NAMES[T.round].toLowerCase(), v: hl >= 95 ? $t('sim.advanceTourney.almost_untouched') : hl >= 75 ? $t('sim.advanceTourney.marked_but_strong') : hl >= 50 ? $t('sim.advanceTourney.carrying_wounds') : $t('sim.advanceTourney.badly_hurt'), hl })); lines.push(`${$t('sim.advanceTourney.your_man_meets_name_next_who_is', { name: T.alive[1].name, v: hl >= 95 ? $t('sim.advanceTourney.almost_untouched') : hl >= 75 ? $t('sim.advanceTourney.marked_but_strong') : hl >= 50 ? $t('sim.advanceTourney.carrying_wounds') : $t('sim.advanceTourney.badly_hurt'), hl })}`); } }
 }
 
 // Plays out whatever is left of the tournament without the player.
@@ -2038,15 +2038,15 @@ function finishTourneyOffscreen() {
   T.state = 'done'; T.bout = null; T.champion = c.name; T.championHouse = c.hid; T.championGid = c.gid;
   laurelWon(c.name, c.hid, c.gid); settleTourneyBet(c.gid);
   houseOf(c.hid).prestige += 25;
-  T.log.push(`${c.name} of ${houseDef(c.hid).name} takes the laurel.`);
-  log(`${c.name} of ${houseDef(c.hid).name} wins the Laurel Tournament.`, 'gold');
+  T.log.push($t('sim.finishTourneyOffscreen.name_of_name2_takes_the_laurel', { name: c.name, name2: houseDef(c.hid).name }));
+  log($t('sim.finishTourneyOffscreen.name_of_name2_wins_the_laurel', { name: c.name, name2: houseDef(c.hid).name }), 'gold');
 }
 
 // ---------- the arena: the championship, wagers, stakes, the day's laurels ----------
 // Who may be sent to this bout: some are for novices only, and a title is defended by the man who holds it.
 // What the bout is called on the card.
-const boutTitle = b => b.final ? "The Emperor's Games" : b.visit ? 'Visitors &middot; ' + DIFF[b.diff].name : b.captive ? 'Captives &middot; ' + DIFF[b.diff].name : b.style ? `Games of Mars &middot; ${STAT_NAMES[b.style]}` : b.defence ? 'Title defence' : b.title ? 'The championship' : b.novice ? "Novices' duel" : b.grudge ? 'Grudge match' : b.called ? 'Your challenge' : b.vow ? 'A vow to settle' : b.hunt ? 'Beast hunt &middot; ' + DIFF[b.diff].name : b.melee ? 'The great melee'
-  : ['Duel', 'Pairs', 'Melee', 'Melee', 'Melee'][b.size - 1] + ' &middot; ' + DIFF[b.diff].name;
+const boutTitle = b => b.final ? $t('sim.boutTitle.the_emperors_games') : b.visit ? $t('sim.boutTitle.visitors_name', { name: DIFF[b.diff].name }) : b.captive ? $t('sim.boutTitle.captives_name', { name: DIFF[b.diff].name }) : b.style ? $t('sim.boutTitle.games_of_mars_stat_names', { STAT_NAMES: STAT_NAMES[b.style] }) : b.defence ? $t('sim.boutTitle.title_defence') : b.title ? $t('sim.boutTitle.the_championship') : b.novice ? $t('sim.boutTitle.novices_duel') : b.grudge ? $t('sim.boutTitle.grudge_match') : b.called ? $t('sim.boutTitle.your_challenge') : b.vow ? $t('sim.boutTitle.a_vow_to_settle') : b.hunt ? $t('sim.boutTitle.beast_hunt_name', { name: DIFF[b.diff].name }) : b.melee ? $t('sim.boutTitle.the_great_melee')
+  : [$t('sim.boutTitle.duel'), $t('sim.boutTitle.pairs'), $t('sim.boutTitle.melee'), $t('sim.boutTitle.melee'), $t('sim.boutTitle.melee')][b.size - 1] + ' &middot; ' + DIFF[b.diff].name;
 
 // The men who give the best chance in this bout, of those fit to fight this week and not spoken for: every team is tried.
 // Where two teams stand within a hair of each other, the lighter one goes, and the better men are kept for elsewhere.
@@ -2106,9 +2106,9 @@ const cardSum = rows => rows.reduce((s, r) => { s.w += r.win ? 1 : 0; s.l += r.w
 function boutFit(b, g) { return canFight(g) && (!b.novice || g.rank <= 1) && (!b.only || g.id === b.only) && (!b.style || styleOf(g) === b.style); }
 // Three ways to bet on your own side. The harder the thing, the more the bookmakers pay.
 const WAGER_KINDS = {
-  win:   { name: 'To win', mult: 1, what: 'Your side wins, however it comes.' },
-  clean: { name: 'Barely touched', mult: 1.6, what: 'Your side wins with every man of yours on his feet and none below a third of his health. Pays 1.6 times the odds.' },
-  swift: { name: 'Swiftly', mult: 1.8, what: 'Your side wins inside 12 seconds of fighting. Pays 1.8 times the odds.' },
+  win:   { name: $t('sim.WAGER_KINDS.win.to_win'), mult: 1, what: $t('sim.WAGER_KINDS.win.your_side_wins_however_it_comes') },
+  clean: { name: $t('sim.WAGER_KINDS.clean.barely_touched'), mult: 1.6, what: $t('sim.WAGER_KINDS.clean.your_side_wins_with_every_man_of') },
+  swift: { name: $t('sim.WAGER_KINDS.swift.swiftly'), mult: 1.8, what: $t('sim.WAGER_KINDS.swift.your_side_wins_inside_12_seconds') },
 };
 const SWIFT_TIME = 12;
 function wagerWon(kind, B, win) {
@@ -2134,7 +2134,7 @@ function titleBout(t, bouts, booked) {
     const s = strongest(), was = G.title;
     if (!s) { G.title = null; return; }
     G.title = { house: s.H.id, gid: s.g.id, name: s.g.name, defences: 0 };
-    if (was) log(`The championship stands empty, and ${s.g.name} of ${houseDef(s.H.id).name} is named champion.`, 'gold');
+    if (was) log($t('sim.titleBout.the_championship_stands_empty', { name: s.g.name, name2: houseDef(s.H.id).name }), 'gold');
   }
   const T = G.title;
   if (T.house !== null) {
@@ -2152,11 +2152,11 @@ function titleBout(t, bouts, booked) {
 }
 // Offer to fight a bout without quarter: richer, louder, and somebody may not walk out.
 function stakesBlock(b) {
-  if (b.done) return 'It has been fought.';
-  if (b.death) return 'It is to the death already.';
-  if (b.saturn) return 'Nobody dies on Saturnalia.';
-  if (b.hunt || b.final || b.tourney || b.melee || b.novice || b.style || !b.houseId) return 'This bout cannot be made a fight to the death.';
-  if (tier() < 1) return 'The village pits do not fight to the death.';
+  if (b.done) return $t('sim.stakesBlock.it_has_been_fought');
+  if (b.death) return $t('sim.stakesBlock.it_is_to_the_death_already');
+  if (b.saturn) return $t('sim.stakesBlock.nobody_dies_on_saturnalia');
+  if (b.hunt || b.final || b.tourney || b.melee || b.novice || b.style || !b.houseId) return $t('sim.stakesBlock.this_bout_cannot_be_made_a_fight');
+  if (tier() < 1) return $t('sim.stakesBlock.the_village_pits_do_not_fight_to');
   return '';
 }
 function raiseStakes(id) {
@@ -2257,7 +2257,7 @@ function genBouts() {
     for (let k = 0; k < 3; k++) { const e = makeEnemy(FINAL_BUDGET, 4); e.imperial = true; enemies.push(e); }      // marked, so the book knows whose men they are
     bouts.unshift({
       id: ++G.nextId, size: 3, diff: 'hard', death: false, enemies, done: false, final: true,
-      house: "The Emperor's Champions", purse: 3000, fame: 300,
+      house: $t('sim.genBouts.house.the_emperors_champions'), purse: 3000, fame: 300,
     });
   }
   if (G.richCard && G.richCard >= G.day) bouts.forEach(b => { if (!b.final) b.purse = round5(b.purse * 1.5); });      // the Magistrate was asked for a richer card
@@ -2370,7 +2370,7 @@ function endDay() {
     if (g.injury > 0) {
       g.injury -= 1;
       if (chance(0.25 * F.infirmary + 0.15 * staffLvl('medicus'))) g.injury -= 1;
-      if (g.injury <= 0) { g.injury = 0; log(`${g.name} is fit to train again.`); }
+      if (g.injury <= 0) { g.injury = 0; log($t('sim.endDay.name_is_fit_to_train_again', { name: g.name })); }
     }
     if (resting) {
       const [heal, shed] = restGain(g);
@@ -2382,9 +2382,9 @@ function endDay() {
     } else {
       const spar = g.activity === 'spar';
       let m = trainRate(g) * (spar ? sparBonus(g) : 1);
-      if (chance(breakChance(g))) { m *= 2.5; g.morale = clamp(g.morale + 4, 0, 100); log(`${g.name} has a week when everything comes right: he learns in one what takes most men three.`, 'good'); }
+      if (chance(breakChance(g))) { m *= 2.5; g.morale = clamp(g.morale + 4, 0, 100); log($t('sim.endDay.name_has_a_week_when_everything', { name: g.name }), 'good'); }
       for (const st of (spar ? STATS : [g.activity])) {
-        if (addProg(g, st, m * g.pot[st] * (spar ? 0.32 : 1) * (1 + teachBonus(g, st)))) log(`${g.name}'s ${STAT_NAMES[st].toLowerCase()} rises to ${g.stats[st]}.`, 'good');
+        if (addProg(g, st, m * g.pot[st] * (spar ? 0.32 : 1) * (1 + teachBonus(g, st)))) log($t('sim.endDay.name_s_stat_names_rises_to_stats', { name: g.name, STAT_NAMES: STAT_NAMES[st].toLowerCase(), stats: g.stats[st] }), 'good');
       }
       if (spar && chance(0.25)) {              // sparring is where a man works at what he knows
         const ab = pick(abilitiesOf(g).filter(a => a.cls));
@@ -2394,7 +2394,7 @@ function endDay() {
       g.hp += mh * 0.06;
       if (g.fatigue > 75 && chance(0.12)) {
         g.injury = Math.round(rint(2, 4) * (g.traits.includes('frail') ? 1.5 : 1));
-        log(`${g.name}, worked past exhaustion, tears a muscle. Out for ${g.injury} week${g.injury === 1 ? "" : "s"}.`, 'bad');
+        log($t('sim.endDay.name_worked_past_exhaustion', { name: g.name, injury: g.injury, v: g.injury === 1 ? "" : "s" }), 'bad');
       }
     }
     weekSettles(g, 0);
@@ -2404,7 +2404,7 @@ function endDay() {
     const sp = G.roster.filter(g => !g.away && g.injury <= 0 && g.activity === 'spar');
     if (sp.length >= 2 && chance(0.03 * (sp.length - 1))) {
       const a = pick(sp), b = pick(sp.filter(x => x !== a)), type = chance(0.5) ? 'friend' : 'rival';
-      if (b && makeBond(a, b, type)) log(type === 'friend' ? `${a.name} and ${b.name}, sparring week after week, have become friends.` : `${a.name} and ${b.name} have stopped pulling their blows when they spar. There is something between them now.`, type === 'friend' ? 'good' : '');
+      if (b && makeBond(a, b, type)) log(type === 'friend' ? $t('sim.endDay.name_and_name2_sparring_week', { name: a.name, name2: b.name }) : $t('sim.endDay.name_and_name2_have_stopped', { name: a.name, name2: b.name }), type === 'friend' ? 'good' : '');
     }
   }
   G.denarii += stipend() - upkeep();
@@ -2413,7 +2413,7 @@ function endDay() {
   if (G.denarii < 0) {
     G.debtDays++;
     G.roster.forEach(g => { g.morale = clamp(g.morale - 5, 0, 100); });
-    log(`The ludus is in debt (week ${G.debtDays} of ${graceDays()} before the creditors come).`, 'bad');
+    log($t('sim.endDay.the_ludus_is_in_debt_week', { debtDays: G.debtDays, graceDays: graceDays() }), 'bad');
     if (G.debtDays >= graceDays()) beginRuin();
   } else G.debtDays = 0;
 
@@ -2423,14 +2423,14 @@ function endDay() {
     favor('magistrate', -5);
     G.roster.forEach(g => { g.morale = clamp(g.morale - 6, 0, 100); });
     if (ducked.called) G.fame = Math.max(0, G.fame - 5);
-    log(ducked.called ? `You called out ${ducked.house} and did not appear. The town will not let you forget it.` : `You left ${ducked.house}'s challenge unanswered. The men heard of it, and so did the town.`, 'bad');
+    log(ducked.called ? $t('sim.endDay.you_called_out_house_and_did_not', { house: ducked.house }) : $t('sim.endDay.you_left_house_s_challenge', { house: ducked.house }), 'bad');
   }
   const lapsed = (G.bouts || []).find(b => b.defence && !b.done);
   if (lapsed && G.title && G.title.house === null) {
     const foe = boutEnemies(lapsed)[0], was = G.title.name;
     G.title = foe ? { house: lapsed.houseId, gid: foe.id, name: foe.name, defences: 0 } : null;
     G.fame = Math.max(0, G.fame - 5);
-    log(`${was} did not appear to defend the championship. ${foe ? `It passes to ${foe.name} of ${lapsed.house} without a blow struck.` : 'It stands empty.'}`, 'bad');
+    log($t('sim.endDay.was_did_not_appear_to_defend_the', { was, v: foe ? $t('sim.endDay.it_passes_to_name_of_house', { name: foe.name, house: lapsed.house }) : $t('sim.endDay.it_stands_empty') }), 'bad');
   }
   if (typeof honeyAsk === 'function') honeyAsk();      // (the Magistrate, if the school fought its first games and never came out at the arena's door: wilds.js)
   closeCard();
@@ -2438,17 +2438,17 @@ function endDay() {
   G.day++;
   if (G.festival.day < G.day) scheduleFestival();
   if (typeof rollAsks === 'function') rollAsks();      // somebody new at the fountain, perhaps (wilds.js)
-  if (G.festival.day - G.day === 5) log(`Heralds cry it through the town: ${FESTIVALS[G.festival.type].name}, in five weeks.`, 'gold');
+  if (G.festival.day - G.day === 5) log($t('sim.endDay.heralds_cry_it_through_the_town', { name: FESTIVALS[G.festival.type].name }), 'gold');
   // Every fifth week is market week; every thirteenth, unless the arena is shut for building, a games week.
   if (isMarketDay()) for (const k in G.patrons) G.patrons[k] = Math.max(0, G.patrons[k] - 1);
   if (isGamesDay()) { genRequest(); genBouts(); checkWishes(); } else { G.bouts = null; G.tourney = null; }
   if (isMarketDay()) {
     genMarket(); genHires(); genSmith(); genContracts(); postBounty();
     (G.annals = G.annals || []).push({ d: G.day, f: G.fame, c: G.denarii, w: G.tally.wins, l: G.tally.losses }); if (G.annals.length > 80) G.annals.shift();      // where the house stood, each market week
-    if (!isGamesDay()) log(arenaShut() ? 'Market week. The arena is shut for the building, but there is fresh stock at the market and new work on the board.' : 'Market week. There is fresh stock at the market and new work on the board.', 'gold');
+    if (!isGamesDay()) log(arenaShut() ? $t('sim.endDay.market_week_the_arena_is_shut') : $t('sim.endDay.market_week_there_is_fresh_stock'), 'gold');
   }
-  if (isGamesDay()) log(G.field ? `Games are held this week at the ${TIERS[tier()].name}, and your school is out in the country.` : `Games are held this week at the ${TIERS[tier()].name}.${isMarketDay() ? ' Fresh stock at the market.' : ''}`, G.field ? 'bad' : 'gold');
-  if ((G.shuts || []).some(s => s[1] === G.day)) log(`The scaffolding is down, and the ${TIERS[tier()].name} opens this week: games every thirteenth week, as before.`, 'gold');
+  if (isGamesDay()) log(G.field ? $t('sim.endDay.games_are_held_this_week_at_the', { name: TIERS[tier()].name }) : $t('sim.endDay.games_are_held_this_week_at_the_2', { name: TIERS[tier()].name, v: isMarketDay() ? $t('sim.endDay.fresh_stock_at_the_market') : '' }), G.field ? 'bad' : 'gold');
+  if ((G.shuts || []).some(s => s[1] === G.day)) log($t('sim.endDay.the_scaffolding_is_down_and_the', { name: TIERS[tier()].name }), 'gold');
 
   if (houseEmpty()) beginRuin('empty');
   if (!G.over && !G.ruin) jobsTick();
@@ -2483,7 +2483,7 @@ const CODE_LISTS = {
     'duelist', 'shieldmate', 'opener', 'finisher', 'fleet', 'ironwill', 'mender', 'quickstudy', 'teacher', 'darling', 'testudo', 'undershield', 'longnet', 'longreach', 'twinfury', 'laureate',
     'heirblood', 'embittered', 'beastslayer', 'travelled', 'watchful', 'pitfighter', 'drillmaster', 'blessed', 'atpeace', 'bloodoath', 'twoshares', 'provider', 'oldschool', 'gravewise', 'reaver', 'eaglesworn', 'rooted'],
   cls: ['murmillo', 'thraex', 'retiarius', 'hoplomachus', 'dimachaerus'],
-  origin: ['Gaul', 'Thrace', 'Numidia', 'Germania', 'Hispania', 'Greece', 'Britannia', 'Syria'],
+  origin: [$t('sim.CODE_LISTS.origin.gaul'), $t('sim.CODE_LISTS.origin.thrace'), $t('sim.CODE_LISTS.origin.numidia'), $t('sim.CODE_LISTS.origin.germania'), $t('sim.CODE_LISTS.origin.hispania'), $t('sim.CODE_LISTS.origin.greece'), $t('sim.CODE_LISTS.origin.britannia'), $t('sim.CODE_LISTS.origin.syria')],
   fit: ['weighted', 'balanced', 'studded', 'padded', 'quick', 'braced', 'lined', 'lightened'],
   relic: ['crest', 'cuirass', 'pelt', 'greaves', 'vambrace', 'kingsblade', 'tidemask', 'wolfmantle', 'colossus', 'cutlass', 'oldhelm', 'eaglecrest', 'bracers', 'bogiron', 'girdle', 'gladius', 'vinestaff'],
   scar: SCAR_KINDS,
@@ -2547,7 +2547,7 @@ const codeSum = by => { let h = 7; for (const x of by) h = (h * 31 + x + 1) % 65
 
 const visitorOf = id => (G.visitors || []).find(x => x.id === id) || null;
 // The name your house goes by in another player's game: one you have given it, or else the campaign's.
-function houseName() { return G.dynasty.house || cleanName(G.label, VISIT.NAME) || 'A distant ludus'; }
+function houseName() { return G.dynasty.house || cleanName(G.label, VISIT.NAME) || $t('sim.houseName.a_distant_ludus'); }
 function nameHouse(s) { G.dynasty.house = cleanName(s, VISIT.NAME); save(); }
 // The men a code carries: the best the house has, whatever state they are in this week. They arrive rested and whole.
 const codeMen = () => G.roster.slice().sort((a, b) => statSum(b) - statSum(a) || a.id - b.id).slice(0, VISIT.MEN);
@@ -2659,12 +2659,12 @@ function readMan(o) {
 // Reads a pasted code: { ok, house } or { ok: false, text } saying what is wrong with it. Changes nothing.
 function readHouseCode(text) {
   const bad = why => ({ ok: false, text: why }), raw = typeof text === 'string' ? text.trim() : '';
-  if (!raw) return bad('Paste a code here first.');
-  if (raw.length > VISIT.CODE) return bad('That is far too long to be a house code.');
+  if (!raw) return bad($t('sim.readHouseCode.paste_a_code_here_first'));
+  if (raw.length > VISIT.CODE) return bad($t('sim.readHouseCode.that_is_far_too_long_to_be_a'));
   const head = /LM(\d+)\./.exec(raw), m = /LM\d+\.([A-Za-z0-9_\-\s]+)\./.exec(raw);
-  if (!head) return bad('That is not a house code. A code begins with the letters LM and a number.');
-  if (head[1] !== '1' && head[1] !== '2') return bad('That code was made by a newer version of the game than this one.');
-  const lost = 'The code is damaged: some of it may have been lost in the copying. Ask for it again.';
+  if (!head) return bad($t('sim.readHouseCode.that_is_not_a_house_code_a_code'));
+  if (head[1] !== '1' && head[1] !== '2') return bad($t('sim.readHouseCode.that_code_was_made_by_a_newer'));
+  const lost = $t('sim.readHouseCode.lost.the_code_is_damaged_some_of_it');
   if (!m) return bad(lost);
   const body = m[1].replace(/\s+/g, ''), by = head[1] === '2' ? unpackBytes(body) : null;
   let d = null;
@@ -2672,8 +2672,8 @@ function readHouseCode(text) {
   else try { d = JSON.parse(unpackText(body)); } catch (e) { d = null; }
   if (!d || typeof d !== 'object' || !Array.isArray(d.m) || typeof d.u !== 'string' || !/^[a-z0-9]{6,12}$/.test(d.u)) return bad(lost);
   const men = d.m.slice(0, VISIT.MEN).map(readMan).filter(Boolean);
-  if (!men.length) return bad('There is nobody in that code this game knows how to put on the sand.');
-  return { ok: true, house: { uid: d.u, name: cleanName(d.h, VISIT.NAME) || 'A distant ludus', day: whole(d.d, 1, 99999), fame: whole(d.f, 0, 99999), men } };
+  if (!men.length) return bad($t('sim.readHouseCode.there_is_nobody_in_that_code'));
+  return { ok: true, house: { uid: d.u, name: cleanName(d.h, VISIT.NAME) || $t('sim.houseName.a_distant_ludus'), day: whole(d.d, 1, 99999), fame: whole(d.f, 0, 99999), men } };
 }
 
 // A bout against a visiting house that has not been fought comes off the card when the house changes or goes.
@@ -2684,14 +2684,14 @@ function admitHouse(text) {
   const r = readHouseCode(text);
   if (!r.ok) return r;
   const h = r.house, id = 'visit-' + h.uid, old = visitorOf(id), n = h.men.length;
-  if (!old && G.visitors.length >= VISIT.HOUSES) return { ok: false, text: `The town has lodgings for ${VISIT.HOUSES} visiting houses, and they are full. Send one home first.` };
+  if (!old && G.visitors.length >= VISIT.HOUSES) return { ok: false, text: $t('sim.admitHouse.text.the_town_has_lodgings_for_houses', { HOUSES: VISIT.HOUSES }) };
   dropVisitBouts(id);
   const taken = G.visitors.map(x => x.col), free = VISIT_COLS.filter(c => !taken.includes(c[0])), col = old ? [old.col, old.colD] : (free.length ? free : VISIT_COLS)[0];
   const X = { id, uid: h.uid, name: h.name, col: col[0], colD: col[1], day: h.day, fame: h.fame, men: h.men,
     slain: old ? old.slain : [], won: old ? old.won : 0, lost: old ? old.lost : 0, last: old ? old.last : 0 };
   if (old) G.visitors[G.visitors.indexOf(old)] = X; else G.visitors.push(X);
-  const text2 = old ? `${X.name} comes to town again: ${n} ${n === 1 ? 'man' : 'men'}, as they stood on week ${X.day} of their own game.`
-    : `${X.name} has taken lodgings in the town: ${n} ${n === 1 ? 'man' : 'men'}, as they stood on week ${X.day} of their own game. They will be on the card at the next games.`;
+  const text2 = old ? $t('sim.admitHouse.text2.name_comes_to_town_again_n_v_as', { name: X.name, n, v: n === 1 ? $t('sim.admitHouse.text2.man') : $t('sim.admitHouse.text2.men'), day: X.day })
+    : $t('sim.admitHouse.text2.name_has_taken_lodgings_in_the', { name: X.name, n, v: n === 1 ? $t('sim.admitHouse.text2.man') : $t('sim.admitHouse.text2.men'), day: X.day });
   log(text2);
   save();
   return { ok: true, id, text: text2 };
@@ -2701,7 +2701,7 @@ function dismissVisitor(id) {
   if (!X) return false;
   dropVisitBouts(id);
   G.visitors = G.visitors.filter(x => x !== X);
-  log(`${X.name} has gone home to its own province.`);
+  log($t('sim.dismissVisitor.name_has_gone_home_to_its_own', { name: X.name }));
   save();
   return true;
 }
@@ -2738,8 +2738,8 @@ function applyBoutResult(bout, B, wager, pay, kind) {
       if (H) { H.roster = H.roster.filter(x => x !== f.g); feud(H, 12); }
       if (X) { X.men = X.men.filter(x => x !== f.g); X.slain.push(f.g.name); }
       if (f.downedBy && f.downedBy.team === 0) { f.downedBy.g.kills++; f.downedBy.g.xp++; }
-      lines.push(f.g.beast ? `<span class="dim">The ${f.g.name.toLowerCase()} is slain.</span>` : `<span class="dim">${f.g.name} of ${bout.house} is slain.</span>`);
-    } else lines.push(`<span class="dim">The crowd spares ${f.g.name}.</span>`);
+      lines.push(f.g.beast ? `<span class="dim">${$t('sim.applyBoutResult.the_name_is_slain', { name: f.g.name.toLowerCase() })}</span>` : `<span class="dim">${$t('sim.applyBoutResult.name_of_house_is_slain', { name: f.g.name, house: bout.house })}</span>`);
+    } else lines.push(`<span class="dim">${$t('sim.applyBoutResult.the_crowd_spares_name', { name: f.g.name })}</span>`);
   }
 
   const dead = [];
@@ -2755,23 +2755,23 @@ function applyBoutResult(bout, B, wager, pay, kind) {
         g.killedBy = f.downedBy ? f.downedBy.g : null;
         if (f.downedBy && f.downedBy.g.slew) f.downedBy.g.slew.push(g.name);
         if (H) feud(H, 5);
-        lines.push(`<span class="bad"><b>${g.name}</b> dies on the sand.</span>`);
+        lines.push(`<span class="bad">${$t('sim.applyBoutResult.name_dies_on_the_sand', { name: g.name })}</span>`);
         continue;
       }
       if (f.hp > 0) {
         g.hp = Math.max(1, Math.round(f.hp));
         g.injury = rint(1, 3); addScar(g, 'cut');
-        lines.push(`<b>${g.name}</b> yields, and the crowd lets him live. Wounded for ${g.injury} week${g.injury === 1 ? "" : "s"}.`);
+        lines.push(`${$t('sim.applyBoutResult.name_yields_and_the_crowd_lets', { name: g.name, injury: g.injury, v: g.injury === 1 ? "" : "s" })}`);
       } else {
       g.hp = Math.max(1, Math.round(maxHp(g) * 0.1));
       g.injury = Math.max(1, Math.round(rint(3, 7) * (g.traits.includes('frail') ? 1.5 : 1)) - G.fac.infirmary); addScar(g, bout.hunt ? 'claw' : 'deep');
-      lines.push(`<b>${g.name}</b> ${bout.hunt ? 'is dragged clear by the handlers, badly mauled' : 'falls, but the crowd grants mercy'}. Wounded for ${g.injury} week${g.injury === 1 ? "" : "s"}.`);
+      lines.push(`${$t('sim.applyBoutResult.name_v_wounded_for_injury_week', { name: g.name, v: bout.hunt ? $t('sim.applyBoutResult.is_dragged_clear_by_the_handlers') : $t('sim.applyBoutResult.falls_but_the_crowd_grants_mercy'), injury: g.injury, v2: g.injury === 1 ? "" : "s" })}`);
       }
     } else {
       g.hp = Math.max(1, Math.round(f.hp));
       if (f.hamstrung || f.armWound) {
         g.injury = rint(1, 2); addScar(g, f.armWound ? 'arm' : 'cut');
-        lines.push(`<b>${g.name}</b> carries a wound out of the arena. Resting for ${g.injury} week${g.injury === 1 ? "" : "s"}.`);
+        lines.push(`${$t('sim.applyBoutResult.name_carries_a_wound_out_of_the', { name: g.name, injury: g.injury, v: g.injury === 1 ? "" : "s" })}`);
       }
     }
     if (win) { g.wins++; g.morale = clamp(g.morale + 10, 0, 100); }
@@ -2782,13 +2782,13 @@ function applyBoutResult(bout, B, wager, pay, kind) {
     G.roster = G.roster.filter(x => x !== g);
     const k = g.killedBy; delete g.killedBy;
     departed(g, 'dead', k);
-    G.fallen.push({ name: g.name, cls: g.cls, wins: g.wins, day: G.day, by: k ? (k.beast ? 'a ' + k.name.toLowerCase() : k.name + ' of ' + bout.house) : '' });
-    log(`${g.name} the ${CLASSES[g.cls].name} died in the arena (${g.wins} victories).`, 'bad');
+    G.fallen.push({ name: g.name, cls: g.cls, wins: g.wins, day: G.day, by: k ? (k.beast ? 'a ' + k.name.toLowerCase() : $t('sim.applyBoutResult.by.name_of_house', { name: k.name, house: bout.house })) : '' });
+    log($t('sim.applyBoutResult.name_the_name2_died_in_the_arena', { name: g.name, name2: CLASSES[g.cls].name, wins: g.wins }), 'bad');
   }
   if (dead.length) G.roster.forEach(g => { g.morale = clamp(g.morale - 10, 0, 100); });
 
   for (const f of mine) {
-    if (G.roster.includes(f.g) && checkRank(f.g) && (addStory(f.g, `Rose to the rank of ${RANKS[f.g.rank].name}.`), true)) lines.push(`<span class="gold"><b>${f.g.name}</b> rises to the rank of ${RANKS[f.g.rank].name} and may learn a perk.</span>`);
+    if (G.roster.includes(f.g) && checkRank(f.g) && (addStory(f.g, $t('sim.applyBoutResult.rose_to_the_rank_of_name', { name: RANKS[f.g.rank].name })), true)) lines.push(`<span class="gold">${$t('sim.applyBoutResult.name_rises_to_the_rank_of_name2', { name: f.g.name, name2: RANKS[f.g.rank].name })}</span>`);
   }
 
   let purse = 0, fameGain = 0, wagerGain = 0;
@@ -2798,25 +2798,25 @@ function applyBoutResult(bout, B, wager, pay, kind) {
     fameGain = Math.round((bout.fame * (0.8 + 0.7 * avgExc) + kills * 2) * (boon('crowd') ? 1.1 : 1) * (G.patrons.magistrate >= 80 ? 1.1 : 1) * (1 + streakBonus()) * (titleYours() ? 1.1 : 1) * (1 + trophyBonus()) * (1 + 0.2 * mine.filter(f => f.g.traits.includes('darling')).length / Math.max(1, mine.length)) * ((bout.fest || bout.tourney) && G.festival && G.festival.sponsor && G.festival.day === G.day ? 1.25 : 1));
     mine.forEach(f => { f.g.fame += Math.round(fameGain / mine.length); });
     if (wager && wagerWon(kind, B, win)) wagerGain = Math.round(wager * pay * (WAGER_KINDS[kind] || WAGER_KINDS.win).mult * (G.patrons.guild >= 80 ? 1.2 : 1) * (G.bookUntil && G.bookUntil >= G.day ? 1.5 : 1));
-    log(`Victory over ${bout.house}: ${purse} denarii, +${fameGain} fame.`, 'good');
+    log($t('sim.applyBoutResult.victory_over_house_purse_denarii', { house: bout.house, purse, fameGain }), 'good');
   } else {
     purse = bout.death ? 0 : Math.round(bout.purse * 0.15 / 5) * 5;
-    log(`Defeat at the hands of ${bout.house}.`, 'bad');
+    log($t('sim.applyBoutResult.defeat_at_the_hands_of_house', { house: bout.house }), 'bad');
   }
   if (X) { if (win) X.lost++; else X.won++; }
   if (H || X) for (const f of foes) { if (!f.g.vs) continue; if (win) { f.g.vs.l++; f.g.losses++; } else { f.g.vs.w++; f.g.wins++; } }
   if (H) {
     if (win) { H.lost++; feud(H, 3); H.prestige = Math.max(0, H.prestige - 4); houseForm(H, 'L'); } else { H.won++; H.prestige += 8; houseForm(H, 'W'); }
     if (bout.called) {                        // you called them out: more is staked on it than a purse
-      if (win) { H.prestige = Math.max(0, H.prestige - 12); lines.push(`You called ${bout.house} out and made it good before the whole town.`); }
-      else { H.prestige += 10; G.roster.forEach(g => { g.morale = clamp(g.morale - 4, 0, 100); }); lines.push(`<span class="bad">You called ${bout.house} out, and lost. They will dine on it for a month.</span>`); }
+      if (win) { H.prestige = Math.max(0, H.prestige - 12); lines.push($t('sim.applyBoutResult.you_called_house_out_and_made_it', { house: bout.house })); }
+      else { H.prestige += 10; G.roster.forEach(g => { g.morale = clamp(g.morale - 4, 0, 100); }); lines.push(`<span class="bad">${$t('sim.applyBoutResult.you_called_house_out_and_lost', { house: bout.house })}</span>`); }
     }
-    if (bout.grudge) { feud(H, -30); lines.push(win ? `The feud with ${bout.house} cools. For now.` : `${bout.house} consider the debt paid.`); }
+    if (bout.grudge) { feud(H, -30); lines.push(win ? $t('sim.applyBoutResult.the_feud_with_house_cools_for', { house: bout.house }) : $t('sim.applyBoutResult.house_consider_the_debt_paid', { house: bout.house })); }
   }
   if (win && mine.length > 1 && chance(0.3)) {             // men who win side by side sometimes become friends
     const alive = mine.map(f => f.g).filter(g => G.roster.includes(g));
     pairs: for (const a of alive) for (const b of alive) {
-      if (a !== b && makeBond(a, b, 'friend')) { lines.push(`${a.name} and ${b.name} fought back to back, and leave the sand as friends.`); break pairs; }
+      if (a !== b && makeBond(a, b, 'friend')) { lines.push($t('sim.applyBoutResult.name_and_name2_fought_back_to', { name: a.name, name2: b.name })); break pairs; }
     }
   }
   for (const f of mine) {                                    // a promise of freedom falls due
@@ -2832,27 +2832,27 @@ function applyBoutResult(bout, B, wager, pay, kind) {
       else if (r.type === 'stake' && wager >= r.need && wagerGain > 0) fulfilRequest(lines);
     } }
   if (G.fix) {
-    if (!win) { purse += G.fix.pay; favor('guild', 8); lines.push(`As agreed, ${G.fix.pay} denarii change hands quietly.`); }
-    else { favor('guild', -15); lines.push('<span class="bad">The Guild men who paid for your defeat are ruined, and furious.</span>'); }
+    if (!win) { purse += G.fix.pay; favor('guild', 8); lines.push($t('sim.applyBoutResult.as_agreed_pay_denarii_change', { pay: G.fix.pay })); }
+    else { favor('guild', -15); lines.push(`<span class="bad">${$t('sim.applyBoutResult.the_guild_men_who_paid_for_your')}</span>`); }
     G.fix = null;
   }
   // a run of victories, and what it is worth
   if (win) { G.streak = (G.streak || 0) + 1; G.bestStreak = Math.max(G.bestStreak || 0, G.streak); }
-  else { if ((G.streak || 0) >= 3) lines.push(`<span class="dim">A run of ${G.streak} victories ends here.</span>`); G.streak = 0; }
+  else { if ((G.streak || 0) >= 3) lines.push(`<span class="dim">${$t('sim.applyBoutResult.a_run_of_streak_victories_ends', { streak: G.streak })}</span>`); G.streak = 0; }
   // the championship changes hands, or does not
   if (bout.title && mine.length && foes.length) {
     const man = mine[0].g, foe = foes[0].g;
     if (win && !bout.defence) {
       G.title = { house: null, gid: man.id, name: man.name, defences: 0 };
-      if (G.roster.includes(man)) addStory(man, 'Took the championship of the arena.');
+      if (G.roster.includes(man)) addStory(man, $t('sim.applyBoutResult.took_the_championship_of_the'));
       favor('magistrate', 3);
-      lines.push(`<span class="gold"><b>${man.name}</b> is champion of the arena. Every games week now, the best of the others will come to take it from him.</span>`);
+      lines.push(`<span class="gold">${$t('sim.applyBoutResult.name_is_champion_of_the_arena', { name: man.name })}</span>`);
     } else if (win) {
       G.title.defences++;
-      lines.push(`<span class="gold"><b>${man.name}</b> keeps the championship: ${G.title.defences} defence${G.title.defences === 1 ? '' : 's'} made.</span>`);
+      lines.push(`<span class="gold">${$t('sim.applyBoutResult.name_keeps_the_championship', { name: man.name, defences: G.title.defences, v: G.title.defences === 1 ? '' : 's' })}</span>`);
     } else if (bout.defence) {
       G.title = H && H.roster.includes(foe) ? { house: H.id, gid: foe.id, name: foe.name, defences: 0 } : null;
-      lines.push(`<span class="bad">The championship goes to ${foe.name} of ${bout.house}.</span>`);
+      lines.push(`<span class="bad">${$t('sim.applyBoutResult.the_championship_goes_to_name_of', { name: foe.name, house: bout.house })}</span>`);
     } else if (G.title) G.title.defences++;
   }
   // the festival's own bouts count towards its crown
@@ -2867,7 +2867,7 @@ function applyBoutResult(bout, B, wager, pay, kind) {
     if (win) R.w++; else R.l++;
     if (win && !R.l && R.w >= 3 && G.bouts.every(b => b.done || b === bout)) {
       sweep = round5(PURSE[tier()] * 0.6); purse += sweep; G.sweeps = (G.sweeps || 0) + 1; fameGain += Math.round(FAME[tier()] * 0.5); favor('magistrate', 2);
-      lines.push(`<span class="gold">Every bout on the card, fought and won. The editor sends down a wreath and ${sweep} denarii: the day is yours.</span>`);
+      lines.push(`<span class="gold">${$t('sim.applyBoutResult.every_bout_on_the_card_fought', { sweep })}</span>`);
     }
   }
   G.denarii += purse + wagerGain;
@@ -2876,7 +2876,7 @@ function applyBoutResult(bout, B, wager, pay, kind) {
   bout.res = { win, purse, fame: fameGain, bet: wager ? wagerGain - wager : 0, men: mine.map(f => f.g.name), dead: dead.map(g => g.name), kills, exc: Math.round(avgExc * 100) };
   if (bout.tourney) advanceTourney(win, lines);
   if (bout.final && win) G.won = true;
-  if (bout.final && !win) { const drop = Math.min(G.fame, FINAL_LOSS); G.fame -= drop; G.finalBar = G.day + FINAL_WAIT; lines.push(`<span class="bad">Beaten before the Emperor. Rome is slow to send twice for a school it has seen lose: <b class="num">${drop}</b> fame is gone, and no summons will come for ${FINAL_WAIT} weeks, however the school stands by then.</span>`); log(`Beaten at the Emperor's Games: ${drop} fame lost, and no summons for ${FINAL_WAIT} weeks.`, 'bad'); }
+  if (bout.final && !win) { const drop = Math.min(G.fame, FINAL_LOSS); G.fame -= drop; G.finalBar = G.day + FINAL_WAIT; lines.push(`<span class="bad">${$t('sim.applyBoutResult.beaten_before_the_emperor_rome', { drop, FINAL_WAIT })}</span>`); log($t('sim.applyBoutResult.beaten_at_the_emperors_games', { drop, FINAL_WAIT }), 'bad'); }
   if (win) {                                  // what goes in the book of records
     const who = mine.map(f => f.g.name).join(' & ');
     setRecord('purse', purse, who, bout.house, true); setRecord('fame', fameGain, who, bout.house, true); setRecord('wager', wagerGain, who, bout.house, true);
@@ -2903,780 +2903,780 @@ const evPower = g => g.stats.str + g.stats.agi + g.stats.skl;
 
 const EVENTS = {
   feast: {
-    title: 'A magistrate\'s banquet',
+    title: $t('sim.EVENTS.feast.a_magistrates_banquet'),
     can: () => fit().length > 0,
     make: () => ({ g: pick(fit()).id, pay: 50 + tier() * 40 }),
-    text: c => `A magistrate wants to hire <b>${gn(c.g)}</b> for a night, to stand at the door of his banquet and impress the guests. He will pay ${c.pay} denarii. The gladiator will get no sleep, and will be very tired next week.`,
+    text: c => `${$t('sim.EVENTS.feast.a_magistrate_wants_to_hire_name', { name: gn(c.g), pay: c.pay })}`,
     opts: [
-      { label: c => `Send him (+${c.pay} denarii, very tiring)`, run: c => { const g = byId(c.g); G.denarii += c.pay; if (g) g.fatigue = clamp(g.fatigue + 35, 0, 100); return `${gn(c.g)} comes back at dawn, exhausted. You are paid ${c.pay} denarii.`; } },
-      { label: () => 'Refuse', run: () => 'You refuse. The magistrate\'s servant leaves without a word.' },
+      { label: c => $t('sim.EVENTS.feast.send_him_pay_denarii_very_tiring', { pay: c.pay }), run: c => { const g = byId(c.g); G.denarii += c.pay; if (g) g.fatigue = clamp(g.fatigue + 35, 0, 100); return $t('sim.EVENTS.feast.name_comes_back_at_dawn', { name: gn(c.g), pay: c.pay }); } },
+      { label: () => $t('sim.EVENTS.feast.refuse'), run: () => $t('sim.EVENTS.feast.you_refuse_the_magistrates') },
     ],
   },
   trainer: {
-    title: 'A retired champion',
+    title: $t('sim.EVENTS.trainer.a_retired_champion'),
     can: () => fit().length > 0 && G.denarii >= 60,
     make: () => ({ g: pick(fit()).id, cost: 60 + tier() * 30 }),
-    text: c => `A retired gladiator, who won his freedom in the arena long ago, offers to train <b>${gn(c.g)}</b> for a day. He wants ${c.cost} denarii.`,
+    text: c => `${$t('sim.EVENTS.trainer.a_retired_gladiator_who_won_his', { name: gn(c.g), cost: c.cost })}`,
     opts: [
-      { label: c => `Pay ${c.cost} denarii (skill +1)`, ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (g && g.stats.skl < STAT_CAP) g.stats.skl++; return `After a day of his training, ${gn(c.g)} is a better fighter. Skill +1.`; } },
-      { label: () => 'Send him away', run: () => 'He shrugs, and goes off to offer his lessons to another school.' },
+      { label: c => $t('sim.EVENTS.trainer.pay_cost_denarii_skill_1', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (g && g.stats.skl < STAT_CAP) g.stats.skl++; return $t('sim.EVENTS.trainer.after_a_day_of_his_training_name', { name: gn(c.g) }); } },
+      { label: () => $t('sim.EVENTS.trainer.send_him_away'), run: () => $t('sim.EVENTS.trainer.he_shrugs_and_goes_off_to_offer') },
     ],
   },
   fever: {
-    title: 'Fever in the barracks',
+    title: $t('sim.EVENTS.fever.fever_in_the_barracks'),
     can: () => G.roster.length >= 2,
     make: () => ({ cost: 20 + 12 * G.roster.length }),
-    text: c => `Two of your men have woken with a fever, and it may spread to the others. A physician will treat the whole school for ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.fever.two_of_your_men_have_woken_with', { cost: c.cost }),
     opts: [
-      { label: c => `Pay the physician (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return 'The physician gives the men medicine, and after a day the fever is gone. Nobody is laid up.'; } },
-      { label: () => 'Do nothing (men may fall sick)', run: () => {
+      { label: c => $t('sim.EVENTS.fever.pay_the_physician_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return $t('sim.EVENTS.fever.the_physician_gives_the_men'); } },
+      { label: () => $t('sim.EVENTS.fever.do_nothing_men_may_fall_sick'), run: () => {
         const sick = fit().filter(() => chance(0.4));
         sick.forEach(g => { g.injury = rint(2, 4); });
-        return sick.length ? `The fever spreads. ${sick.map(g => g.name).join(', ')} ${sick.length > 1 ? 'are' : 'is'} too sick to train or fight for several weeks.` : 'You are lucky: the fever passes, and nobody else falls sick.';
+        return sick.length ? $t('sim.EVENTS.fever.the_fever_spreads_join_v_too', { join: sick.map(g => g.name).join(', '), v: sick.length > 1 ? $t('sim.EVENTS.fever.are') : $t('sim.EVENTS.fever.is') }) : $t('sim.EVENTS.fever.you_are_lucky_the_fever_passes');
       } },
     ],
   },
   brawl: {
-    title: 'A fight in the mess hall',
+    title: $t('sim.EVENTS.brawl.a_fight_in_the_mess_hall'),
     can: () => fit().length >= 2,
     make: () => { const f = fit().slice().sort(() => Math.random() - 0.5); return { a: f[0].id, b: f[1].id }; },
-    text: c => `<b>${gn(c.a)}</b> and <b>${gn(c.b)}</b> have had a fist fight over food. The other men are waiting to see how you deal with it.`,
+    text: c => `${$t('sim.EVENTS.brawl.name_and_name2_have_had_a_fist', { name: gn(c.a), name2: gn(c.b) })}`,
     opts: [
-      { label: () => 'Whip them both (morale -12 each)', run: c => { [c.a, c.b].forEach(id => { const g = byId(id); if (g) g.morale = clamp(g.morale - 12, 0, 100); }); return 'Both men are whipped, and there is no more trouble. Each of them loses 12 morale.'; } },
-      { label: () => 'Let them fight it out (may end well or badly)', run: c => {
-        if (chance(0.5)) { const g = byId(chance(0.5) ? c.a : c.b); if (g) { g.injury = rint(2, 3); const a = byId(c.a), b = byId(c.b); if (a && b) makeBond(a, b, 'rival'); return `The fight ends badly. ${g.name} has a cracked rib and is out for ${g.injury} week${g.injury === 1 ? "" : "s"}, and the two men are now rivals.`; } }
+      { label: () => $t('sim.EVENTS.brawl.whip_them_both_morale_12_each'), run: c => { [c.a, c.b].forEach(id => { const g = byId(id); if (g) g.morale = clamp(g.morale - 12, 0, 100); }); return $t('sim.EVENTS.brawl.both_men_are_whipped_and_there'); } },
+      { label: () => $t('sim.EVENTS.brawl.let_them_fight_it_out_may_end'), run: c => {
+        if (chance(0.5)) { const g = byId(chance(0.5) ? c.a : c.b); if (g) { g.injury = rint(2, 3); const a = byId(c.a), b = byId(c.b); if (a && b) makeBond(a, b, 'rival'); return $t('sim.EVENTS.brawl.the_fight_ends_badly_name_has_a', { name: g.name, injury: g.injury, v: g.injury === 1 ? "" : "s" }); } }
         [c.a, c.b].forEach(id => { const g = byId(id); if (g) g.morale = clamp(g.morale + 8, 0, 100); });
         const a = byId(c.a), b = byId(c.b); if (a && b) makeBond(a, b, 'friend');
-        return 'They fight until both are tired, and end the night drinking together. They are friends now, and each gains 8 morale.';
+        return $t('sim.EVENTS.brawl.they_fight_until_both_are_tired');
       } },
     ],
   },
   volunteer: {
-    title: 'A volunteer at the gate',
+    title: $t('sim.EVENTS.volunteer.a_volunteer_at_the_gate'),
     can: () => G.roster.length < capacity(),
     make: () => ({ fee: 40 + tier() * 40, g: makeGladiator(19 + tier() * 8 + rint(0, 5)) }),
-    text: c => `<b>${c.g.name}</b> of ${c.g.origin} is a free man with heavy debts. He offers to join your school as a ${CLASSES[c.g.cls].name}, if you will pay ${c.fee} denarii to clear what he owes.`,
+    text: c => `${$t('sim.EVENTS.volunteer.name_of_origin_is_a_free_man', { name: c.g.name, origin: c.g.origin, name2: CLASSES[c.g.cls].name, fee: c.fee })}`,
     opts: [
-      { label: c => `Pay his debts and take him (${c.fee} denarii)`, ok: c => G.denarii >= c.fee && G.roster.length < capacity(), run: c => { G.denarii -= c.fee; welcome(c.g); G.roster.push(c.g); if (!c.g.story) c.g.story = []; addStory(c.g, 'A free man who swore the oath to pay his debts.'); return `You pay his debts. ${c.g.name} swears the gladiator's oath and joins your school.`; } },
-      { label: () => 'Turn him away', run: () => 'You turn him away, and he walks back down the road.' },
+      { label: c => $t('sim.EVENTS.volunteer.pay_his_debts_and_take_him_fee', { fee: c.fee }), ok: c => G.denarii >= c.fee && G.roster.length < capacity(), run: c => { G.denarii -= c.fee; welcome(c.g); G.roster.push(c.g); if (!c.g.story) c.g.story = []; addStory(c.g, $t('sim.EVENTS.volunteer.a_free_man_who_swore_the_oath_to')); return $t('sim.EVENTS.volunteer.you_pay_his_debts_name_swears', { name: c.g.name }); } },
+      { label: () => $t('sim.EVENTS.volunteer.turn_him_away'), run: () => $t('sim.EVENTS.volunteer.you_turn_him_away_and_he_walks') },
     ],
   },
   gift: {
-    title: 'A gift of wine',
+    title: $t('sim.EVENTS.gift.a_gift_of_wine'),
     can: () => G.roster.some(g => g.wins > 0),
     make: () => ({ g: pick(G.roster.filter(g => g.wins > 0)).id, sell: 30 + tier() * 25 }),
-    text: c => `A large jar of expensive wine arrives at the school. It is a gift from someone who admires <b>${gn(c.g)}</b>.`,
+    text: c => `${$t('sim.EVENTS.gift.a_large_jar_of_expensive_wine', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Share it among the men (morale +10)', run: () => { G.roster.forEach(g => { g.morale = clamp(g.morale + 10, 0, 100); }); return 'The men drink it together and have a loud, happy night. Morale +10 for everyone.'; } },
-      { label: c => `Sell it (+${c.sell} denarii)`, run: c => { G.denarii += c.sell; return `You sell the wine for ${c.sell} denarii. The men never hear about it.`; } },
+      { label: () => $t('sim.EVENTS.gift.share_it_among_the_men_morale_10'), run: () => { G.roster.forEach(g => { g.morale = clamp(g.morale + 10, 0, 100); }); return $t('sim.EVENTS.gift.the_men_drink_it_together_and'); } },
+      { label: c => $t('sim.EVENTS.gift.sell_it_sell_denarii', { sell: c.sell }), run: c => { G.denarii += c.sell; return $t('sim.EVENTS.gift.you_sell_the_wine_for_sell', { sell: c.sell }); } },
     ],
   },
   merchant: {
-    title: 'The grain merchant cheats you',
+    title: $t('sim.EVENTS.merchant.the_grain_merchant_cheats_you'),
     can: () => G.roster.length > 0,
     make: () => ({ loss: 20 + tier() * 15 }),
-    text: c => `The grain merchant has delivered less than you paid for this month. Buying the missing grain elsewhere will cost ${c.loss} denarii.`,
+    text: c => $t('sim.EVENTS.merchant.the_grain_merchant_has_delivered', { loss: c.loss }),
     opts: [
-      { label: c => `Buy the missing grain (${c.loss} denarii)`, run: c => { G.denarii -= c.loss; return `You pay ${c.loss} denarii for the missing grain, and say nothing to the merchant.`; } },
-      { label: () => 'Send your biggest man to threaten him (risky)', run: c => {
-        if (chance(0.55)) { G.denarii += c.loss; return `The merchant is frightened. He admits a mistake and pays you back: +${c.loss} denarii.`; }
-        G.denarii -= c.loss * 2; return `The merchant complains to his friends on the town council, and you are fined ${c.loss * 2} denarii.`;
+      { label: c => $t('sim.EVENTS.merchant.buy_the_missing_grain_loss', { loss: c.loss }), run: c => { G.denarii -= c.loss; return $t('sim.EVENTS.merchant.you_pay_loss_denarii_for_the', { loss: c.loss }); } },
+      { label: () => $t('sim.EVENTS.merchant.send_your_biggest_man_to'), run: c => {
+        if (chance(0.55)) { G.denarii += c.loss; return $t('sim.EVENTS.merchant.the_merchant_is_frightened_he', { loss: c.loss }); }
+        G.denarii -= c.loss * 2; return $t('sim.EVENTS.merchant.the_merchant_complains_to_his', { v: c.loss * 2 });
       } },
     ],
   },
   dinner: {
-    title: 'The Magistrate\'s dinner',
+    title: $t('sim.EVENTS.dinner.the_magistrates_dinner'),
     can: () => G.denarii >= 30,
     make: () => ({ cost: 30 + tier() * 30 }),
-    text: c => `The Magistrate is giving a dinner for the leading families of the town, and you are invited. Guests are expected to bring a gift. A suitable one would cost ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.dinner.the_magistrate_is_giving_a', { cost: c.cost }),
     opts: [
-      { label: c => `Go, and bring a gift (${c.cost} denarii; Magistrate favour +10)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; favor('magistrate', 10); return 'The Magistrate is pleased with your gift, and gives you a seat near him. Magistrate favour +10.'; } },
-      { label: () => 'Stay at home (Magistrate favour -6)', run: () => { favor('magistrate', -6); return 'You stay at home, and the Magistrate notices that you did not come. Magistrate favour -6.'; } },
+      { label: c => $t('sim.EVENTS.dinner.go_and_bring_a_gift_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; favor('magistrate', 10); return $t('sim.EVENTS.dinner.the_magistrate_is_pleased_with'); } },
+      { label: () => $t('sim.EVENTS.dinner.stay_at_home_magistrate_favour_6'), run: () => { favor('magistrate', -6); return $t('sim.EVENTS.dinner.you_stay_at_home_and_the'); } },
     ],
   },
   fix: {
-    title: 'An offer to lose on purpose',
+    title: $t('sim.EVENTS.fix.an_offer_to_lose_on_purpose'),
     can: () => !G.fix && fit().length > 0 && daysToGames() <= 3,
     make: () => ({ pay: 80 + tier() * 90 }),
-    text: c => `A man who works for the Grain Guild's gamblers comes to you with an offer. If your school loses its next bout on purpose, they will pay you ${c.pay} denarii. But if you agree and then win, the Guild will hold it against you.`,
+    text: c => $t('sim.EVENTS.fix.a_man_who_works_for_the_grain', { pay: c.pay }),
     opts: [
-      { label: c => `Agree to lose your next bout (+${c.pay} denarii if you lose)`, run: c => { G.fix = { pay: c.pay }; return `You agree. If your school loses its next bout, you will be paid ${c.pay} denarii.`; } },
-      { label: () => 'Refuse', run: () => 'You refuse. He shrugs, and goes to make the same offer to another school.' },
+      { label: c => $t('sim.EVENTS.fix.agree_to_lose_your_next_bout_pay', { pay: c.pay }), run: c => { G.fix = { pay: c.pay }; return $t('sim.EVENTS.fix.you_agree_if_your_school_loses', { pay: c.pay }); } },
+      { label: () => $t('sim.EVENTS.feast.refuse'), run: () => $t('sim.EVENTS.fix.you_refuse_he_shrugs_and_goes_to') },
     ],
   },
   vigil: {
-    title: 'The priests of Nemesis',
+    title: $t('sim.EVENTS.vigil.the_priests_of_nemesis'),
     can: () => G.roster.length > 0,
     make: () => ({ cost: 25 + tier() * 20 }),
-    text: c => `Priests of Nemesis, the goddess who watches over the arena, have come to ask your school for an offering of ${c.cost} denarii. Your fighters are listening to hear what you answer.`,
+    text: c => $t('sim.EVENTS.vigil.priests_of_nemesis_the_goddess', { cost: c.cost }),
     opts: [
-      { label: c => `Make the offering (${c.cost} denarii; Temple favour +10, morale +5)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; favor('temple', 10); G.roster.forEach(g => { g.morale = clamp(g.morale + 5, 0, 100); }); return 'You pay, and the priests bless your fighters and their weapons. Temple favour +10, and morale +5 for everyone.'; } },
-      { label: () => 'Send them away (Temple favour -5, morale -4)', run: () => { favor('temple', -5); G.roster.forEach(g => { g.morale = clamp(g.morale - 4, 0, 100); }); return 'You send the priests away with nothing. Your men are uneasy about it: morale -4 for everyone. Temple favour -5.'; } },
+      { label: c => $t('sim.EVENTS.vigil.make_the_offering_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; favor('temple', 10); G.roster.forEach(g => { g.morale = clamp(g.morale + 5, 0, 100); }); return $t('sim.EVENTS.vigil.you_pay_and_the_priests_bless'); } },
+      { label: () => $t('sim.EVENTS.vigil.send_them_away_temple_favour_5'), run: () => { favor('temple', -5); G.roster.forEach(g => { g.morale = clamp(g.morale - 4, 0, 100); }); return $t('sim.EVENTS.vigil.you_send_the_priests_away_with'); } },
     ],
   },
   sponsor: {
-    title: 'The Guild wants its mark on your fighter',
+    title: $t('sim.EVENTS.sponsor.the_guild_wants_its_mark_on_your'),
     can: () => G.roster.some(g => g.wins > 0),
     make: () => ({ g: pick(G.roster.filter(g => g.wins > 0)).id, pay: 40 + tier() * 40 }),
-    text: c => `The Grain Guild offers ${c.pay} denarii to have its symbol painted on <b>${gn(c.g)}</b>'s shield and armour, so that the crowd sees it. The Magistrate does not like merchants advertising at his games.`,
+    text: c => `${$t('sim.EVENTS.sponsor.the_grain_guild_offers_pay', { pay: c.pay, name: gn(c.g) })}`,
     opts: [
-      { label: c => `Accept (+${c.pay} denarii; Guild favour +8, Magistrate favour -4)`, run: c => { G.denarii += c.pay; favor('guild', 8); favor('magistrate', -4); return `The Guild's symbol is painted on, and you are paid ${c.pay} denarii. Guild favour +8, Magistrate favour -4.`; } },
-      { label: () => 'Refuse (Guild favour -3)', run: () => { favor('guild', -3); return 'You refuse, and the Guild takes its offer to another school. Guild favour -3.'; } },
+      { label: c => $t('sim.EVENTS.sponsor.accept_pay_denarii_guild_favour', { pay: c.pay }), run: c => { G.denarii += c.pay; favor('guild', 8); favor('magistrate', -4); return $t('sim.EVENTS.sponsor.the_guilds_symbol_is_painted_on', { pay: c.pay }); } },
+      { label: () => $t('sim.EVENTS.sponsor.refuse_guild_favour_3'), run: () => { favor('guild', -3); return $t('sim.EVENTS.sponsor.you_refuse_and_the_guild_takes'); } },
     ],
   },
   poach: {
-    title: 'A rival wants to buy your fighter',
+    title: $t('sim.EVENTS.poach.a_rival_wants_to_buy_your'),
     can: () => G.roster.length > 2 && fit().some(g => g.wins >= 2),
     make: () => { const g = pick(fit().filter(x => x.wins >= 2)); return { g: g.id, h: pick(G.houses).id, pay: Math.round(value(g) * 1.3 / 5) * 5 }; },
-    text: c => `${houseDef(c.h).lanista} of ${houseDef(c.h).name} has watched <b>${gn(c.g)}</b> fight, and wants to buy him. The offer is ${c.pay} denarii, which is well above his market price. If you sell him, he will fight for that house, and you may have to face him in the arena.`,
+    text: c => `${$t('sim.EVENTS.poach.lanista_of_name_has_watched', { lanista: houseDef(c.h).lanista, name: houseDef(c.h).name, name2: gn(c.g), pay: c.pay })}`,
     opts: [
-      { label: c => `Sell him (+${c.pay} denarii; morale -5)`, run: c => {
-        const g = byId(c.g); if (!g) return 'The deal falls through.';
+      { label: c => $t('sim.EVENTS.poach.sell_him_pay_denarii_morale_5', { pay: c.pay }), run: c => {
+        const g = byId(c.g); if (!g) return $t('sim.EVENTS.poach.the_deal_falls_through');
         G.roster = G.roster.filter(x => x !== g); G.denarii += c.pay; departed(g, 'sold');
         g.wish = null; g.promise = null; g.lostTo = null;
         g.gear = null; g.weapon = clamp(tier() - 1, 0, 3); g.armor = clamp(tier() - 1, 0, 3);   // his new house kits him out
         g.house = c.h; g.vs = { w: 0, l: 0 }; g.slew = []; g.exYours = true; g.hp = maxHp(g); g.fatigue = 0; g.activity = 'rest';
         houseOf(c.h).roster.push(g);
         G.roster.forEach(x => { x.morale = clamp(x.morale - 5, 0, 100); });
-        return `You sell ${g.name} for ${c.pay} denarii, and he leaves to fight for ${houseDef(c.h).name}. Your other men do not like seeing him sold: morale -5 for everyone.`;
+        return $t('sim.EVENTS.poach.you_sell_name_for_pay_denarii', { name: g.name, pay: c.pay, name2: houseDef(c.h).name });
       } },
-      { label: () => 'Refuse (feud +5)', run: c => { feud(houseOf(c.h), 5); return `You refuse. ${houseDef(c.h).name} takes it as an insult: your feud with them grows by 5.`; } },
+      { label: () => $t('sim.EVENTS.poach.refuse_feud_5'), run: c => { feud(houseOf(c.h), 5); return $t('sim.EVENTS.poach.you_refuse_name_takes_it_as_an', { name: houseDef(c.h).name }); } },
     ],
   },
   poison: {
-    title: 'A fighter has been poisoned',
+    title: $t('sim.EVENTS.poison.a_fighter_has_been_poisoned'),
     can: () => fit().length > 0 && G.houses.some(H => H.grudge >= 30),
     make: () => ({ g: pick(fit()).id, h: G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0].id, cost: 30 + tier() * 25 }),
-    text: c => `<b>${gn(c.g)}</b> is suddenly very sick. It looks like poison. A kitchen boy saw a stranger near the water barrels, wearing the colours of ${houseDef(c.h).name}.`,
+    text: c => `${$t('sim.EVENTS.poison.name_is_suddenly_very_sick_it', { name: gn(c.g), name2: houseDef(c.h).name })}`,
     opts: [
-      { label: c => `Pay a physician (${c.cost} denarii; out 1 week)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const g = byId(c.g); if (g) g.injury = 1; return 'The physician treats him. He will be well again in one week.'; } },
-      { label: () => 'Leave him to recover alone (out 3 to 5 weeks)', run: c => { const g = byId(c.g); if (!g) return 'It passes.'; g.injury = rint(3, 5); return `He recovers slowly, without a physician. He cannot train or fight for ${g.injury} weeks.`; } },
-      { label: () => 'Accuse them to the Magistrate (needs favour 40; feud +10)', ok: () => G.patrons.magistrate >= 40, run: c => {
+      { label: c => $t('sim.EVENTS.poison.pay_a_physician_cost_denarii_out', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const g = byId(c.g); if (g) g.injury = 1; return $t('sim.EVENTS.poison.the_physician_treats_him_he_will'); } },
+      { label: () => $t('sim.EVENTS.poison.leave_him_to_recover_alone_out_3'), run: c => { const g = byId(c.g); if (!g) return $t('sim.EVENTS.poison.it_passes'); g.injury = rint(3, 5); return $t('sim.EVENTS.poison.he_recovers_slowly_without_a', { injury: g.injury }); } },
+      { label: () => $t('sim.EVENTS.poison.accuse_them_to_the_magistrate'), ok: () => G.patrons.magistrate >= 40, run: c => {
         const H = houseOf(c.h); H.prestige = Math.max(0, H.prestige - 30); feud(H, 10); favor('magistrate', -5);
         const g = byId(c.g); if (g) g.injury = 2;
-        return `The Magistrate believes you. He fines ${houseDef(c.h).name} and has their man whipped in public, and they lose 30 renown. They will want revenge: your feud with them grows by 10. Asking cost you 5 Magistrate favour, and your fighter is out for 2 weeks.`;
+        return $t('sim.EVENTS.poison.the_magistrate_believes_you_he', { name: houseDef(c.h).name });
       } },
     ],
   },
   truce: {
-    title: 'A rival offers peace',
+    title: $t('sim.EVENTS.truce.a_rival_offers_peace'),
     can: () => G.houses.some(H => H.grudge >= 25),
     make: () => ({ h: G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0].id, cost: 40 + tier() * 40 }),
-    text: c => `${houseDef(c.h).lanista} of ${houseDef(c.h).name} sends you a message: the feud between your schools is bad for business. If you send a gift of ${c.cost} denarii, both sides can treat the quarrel as ended.`,
+    text: c => $t('sim.EVENTS.truce.lanista_of_name_sends_you_a', { lanista: houseDef(c.h).lanista, name: houseDef(c.h).name, cost: c.cost }),
     opts: [
-      { label: c => `Send the gift (${c.cost} denarii; feud -30)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; feud(houseOf(c.h), -30); return 'You send the gift, and they send wine in return. Neither side is really friendly, but the feud with them falls by 30.'; } },
-      { label: () => 'Send nothing', run: () => 'You send their messenger home with nothing. The feud goes on as before.' },
+      { label: c => $t('sim.EVENTS.truce.send_the_gift_cost_denarii_feud', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; feud(houseOf(c.h), -30); return $t('sim.EVENTS.truce.you_send_the_gift_and_they_send'); } },
+      { label: () => $t('sim.EVENTS.truce.send_nothing'), run: () => $t('sim.EVENTS.truce.you_send_their_messenger_home') },
     ],
   },
   kinship: {
-    title: 'Two fighters are becoming friends',
+    title: $t('sim.EVENTS.kinship.two_fighters_are_becoming'),
     can: () => !!unbondedPair(),
     make: () => { const p = unbondedPair(); return { a: p[0].id, b: p[1].id }; },
-    text: c => `<b>${gn(c.a)}</b> and <b>${gn(c.b)}</b> have started training and eating together, and looking out for each other. Friends fight harder when they are on the same side, but one takes it very badly if the other is killed.`,
+    text: c => `${$t('sim.EVENTS.kinship.name_and_name2_have_started', { name: gn(c.a), name2: gn(c.b) })}`,
     opts: [
-      { label: () => 'Let them be friends', run: c => { const a = byId(c.a), b = byId(c.b); return a && b && makeBond(a, b, 'friend') ? `${a.name} and ${b.name} are now friends.` : 'In the end, nothing comes of it.'; } },
-      { label: () => 'Keep them apart (morale -4 each)', run: c => { [c.a, c.b].forEach(id => { const g = byId(id); if (g) g.morale = clamp(g.morale - 4, 0, 100); }); return 'You give them separate cells and separate training hours. They do not become friends, and each loses 4 morale.'; } },
+      { label: () => $t('sim.EVENTS.kinship.let_them_be_friends'), run: c => { const a = byId(c.a), b = byId(c.b); return a && b && makeBond(a, b, 'friend') ? $t('sim.EVENTS.kinship.name_and_name2_are_now_friends', { name: a.name, name2: b.name }) : $t('sim.EVENTS.kinship.in_the_end_nothing_comes_of_it'); } },
+      { label: () => $t('sim.EVENTS.kinship.keep_them_apart_morale_4_each'), run: c => { [c.a, c.b].forEach(id => { const g = byId(id); if (g) g.morale = clamp(g.morale - 4, 0, 100); }); return $t('sim.EVENTS.kinship.you_give_them_separate_cells_and'); } },
     ],
   },
   rivalry: {
-    title: 'Two fighters are falling out',
+    title: $t('sim.EVENTS.rivalry.two_fighters_are_falling_out'),
     can: () => !!unbondedPair(),
     make: () => { const p = unbondedPair(); return { a: p[0].id, b: p[1].id }; },
-    text: c => `<b>${gn(c.a)}</b> has been telling everyone that <b>${gn(c.b)}</b> only wins against weak opponents. ${gn(c.b)} is angry, and has started training until dark to prove him wrong. Rivals train harder, but fight worse when they are on the same side.`,
+    text: c => `${$t('sim.EVENTS.rivalry.name_has_been_telling_everyone', { name: gn(c.a), name2: gn(c.b), name3: gn(c.b) })}`,
     opts: [
-      { label: () => 'Let them be rivals', run: c => { const a = byId(c.a), b = byId(c.b); return a && b && makeBond(a, b, 'rival') ? 'The two men are now rivals. They no longer speak to each other, and both train harder to outdo the other.' : 'The quarrel is forgotten after a few days.'; } },
-      { label: () => 'Make them shake hands (may make them friends)', run: c => {
+      { label: () => $t('sim.EVENTS.rivalry.let_them_be_rivals'), run: c => { const a = byId(c.a), b = byId(c.b); return a && b && makeBond(a, b, 'rival') ? $t('sim.EVENTS.rivalry.the_two_men_are_now_rivals_they') : $t('sim.EVENTS.rivalry.the_quarrel_is_forgotten_after_a'); } },
+      { label: () => $t('sim.EVENTS.rivalry.make_them_shake_hands_may_make'), run: c => {
         const a = byId(c.a), b = byId(c.b);
-        if (a && b && chance(0.5) && makeBond(a, b, 'friend')) return 'To everyone\'s surprise, it works. The two men are friends by the end of the day.';
+        if (a && b && chance(0.5) && makeBond(a, b, 'friend')) return $t('sim.EVENTS.rivalry.to_everyones_surprise_it_works');
         [a, b].forEach(g => { if (g) g.morale = clamp(g.morale - 4, 0, 100); });
-        return 'They shake hands, but neither of them means it. Each loses 4 morale.';
+        return $t('sim.EVENTS.rivalry.they_shake_hands_but_neither_of');
       } },
     ],
   },
   rematch: {
-    title: 'A fighter wants a rematch',
+    title: $t('sim.EVENTS.rematch.a_fighter_wants_a_rematch'),
     can: () => fit().some(g => g.lostTo && !g.wish),
     make: () => ({ g: pick(fit().filter(x => x.lostTo && !x.wish)).id }),
-    text: c => { const g = byId(c.g), L = g && g.lostTo; return L ? `<b>${g.name}</b> cannot forget being beaten by ${L.name} of ${houseDef(L.hid).name}. He asks you to promise him another fight against the same man.` : 'A fighter cannot forget an old defeat.'; },
+    text: c => { const g = byId(c.g), L = g && g.lostTo; return L ? `${$t('sim.EVENTS.rematch.name_cannot_forget_being_beaten', { name: g.name, name2: L.name, name3: houseDef(L.hid).name })}` : $t('sim.EVENTS.rematch.a_fighter_cannot_forget_an_old'); },
     opts: [
-      { label: () => 'Promise him the rematch (morale +8)', run: c => {
-        const g = byId(c.g); if (!g || !g.lostTo) return 'The moment has passed.';
+      { label: () => $t('sim.EVENTS.rematch.promise_him_the_rematch_morale_8'), run: c => {
+        const g = byId(c.g); if (!g || !g.lostTo) return $t('sim.EVENTS.rematch.the_moment_has_passed');
         g.wish = { type: 'rematch', hid: g.lostTo.hid, gid: g.lostTo.gid, name: g.lostTo.name };
-        g.morale = clamp(g.morale + 8, 0, 100); addStory(g, `Vowed to face ${g.wish.name} again.`);
-        return `You promise it. ${g.name} will get his rematch the next time ${g.wish.name} is on the list of bouts at the games. He trains hard for it: morale +8.`;
+        g.morale = clamp(g.morale + 8, 0, 100); addStory(g, $t('sim.EVENTS.rematch.vowed_to_face_name_again', { name: g.wish.name }));
+        return $t('sim.EVENTS.rematch.you_promise_it_name_will_get_his', { name: g.name, name2: g.wish.name });
       } },
-      { label: () => 'Tell him to forget it (morale -8)', run: c => { const g = byId(c.g); if (g) { g.lostTo = null; g.morale = clamp(g.morale - 8, 0, 100); } return 'He accepts it, but he is unhappy: morale -8.'; } },
+      { label: () => $t('sim.EVENTS.rematch.tell_him_to_forget_it_morale_8'), run: c => { const g = byId(c.g); if (g) { g.lostTo = null; g.morale = clamp(g.morale - 8, 0, 100); } return $t('sim.EVENTS.rematch.he_accepts_it_but_he_is_unhappy'); } },
     ],
   },
   freedom: {
-    title: 'A fighter asks about his freedom',
+    title: $t('sim.EVENTS.freedom.a_fighter_asks_about_his_freedom'),
     can: () => G.roster.length > 2 && home().some(g => g.wins >= 6 && g.rank >= 2 && !g.promise && !g.askedFree),
     make: () => ({ g: pick(home().filter(x => x.wins >= 6 && x.rank >= 2 && !x.promise && !x.askedFree)).id, more: 3 }),
-    text: c => { const g = byId(c.g); return `<b>${gn(c.g)}</b> asks to speak with you alone. He has won ${g ? g.wins : 'many'} fights for your school, and he wants to know what he must do to be set free.`; },
+    text: c => { const g = byId(c.g); return `${$t('sim.EVENTS.freedom.name_asks_to_speak_with_you', { name: gn(c.g), v: g ? g.wins : $t('sim.EVENTS.freedom.many') })}`; },
     opts: [
-      { label: c => `Promise to free him after ${c.more} more wins (morale +15)`, run: c => {
-        const g = byId(c.g); if (!g) return 'The moment has passed.';
+      { label: c => $t('sim.EVENTS.freedom.promise_to_free_him_after_more', { more: c.more }), run: c => {
+        const g = byId(c.g); if (!g) return $t('sim.EVENTS.rematch.the_moment_has_passed');
         g.promise = { at: g.wins + c.more }; g.askedFree = true; g.morale = clamp(g.morale + 15, 0, 100);
-        addStory(g, `Was promised his freedom after ${c.more} more victories.`);
-        return `You promise to free ${g.name} after ${c.more} more wins, and he shakes your hand on it. Morale +15. He will expect you to keep your word.`;
+        addStory(g, $t('sim.EVENTS.freedom.was_promised_his_freedom_after', { more: c.more }));
+        return $t('sim.EVENTS.freedom.you_promise_to_free_name_after', { name: g.name, more: c.more });
       } },
-      { label: () => 'Promise nothing (morale -10)', run: c => { const g = byId(c.g); if (g) { g.askedFree = true; g.morale = clamp(g.morale - 10, 0, 100); } return 'You promise him nothing. He says no more about it, and will not ask again. Morale -10.'; } },
+      { label: () => $t('sim.EVENTS.freedom.promise_nothing_morale_10'), run: c => { const g = byId(c.g); if (g) { g.askedFree = true; g.morale = clamp(g.morale - 10, 0, 100); } return $t('sim.EVENTS.freedom.you_promise_him_nothing_he_says'); } },
     ],
   },
   promiseDue: {
-    title: 'Time to keep your promise',
+    title: $t('sim.EVENTS.promiseDue.time_to_keep_your_promise'),
     auto: true,                      // raised when the victories are won, never at random
     can: () => G.roster.some(g => g.promise && g.wins >= g.promise.at),
     make: () => ({ g: G.roster.find(g => g.promise && g.wins >= g.promise.at).id }),
-    text: c => `<b>${gn(c.g)}</b> has won all the fights you asked for when you promised him his freedom. He has come to claim it, and the whole school is watching to see whether you keep your word.`,
+    text: c => `${$t('sim.EVENTS.promiseDue.name_has_won_all_the_fights_you', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Free him (you lose him; fame, morale +20)', run: c => {
-        const g = byId(c.g); if (!g) return 'He is gone.';
+      { label: () => $t('sim.EVENTS.promiseDue.free_him_you_lose_him_fame'), run: c => {
+        const g = byId(c.g); if (!g) return $t('sim.EVENTS.promiseDue.he_is_gone');
         const gain = freeMan(g);
-        log(`${g.name} is given the wooden sword, as promised. +${gain} fame.`, 'gold');
-        return `You give ${g.name} the wooden sword that marks a freed gladiator, and he leaves a free man. Everyone saw you keep your word: fame +${gain}, and morale +20 for every man who remains.`;
+        log($t('sim.EVENTS.promiseDue.name_is_given_the_wooden_sword', { name: g.name, gain }), 'gold');
+        return $t('sim.EVENTS.promiseDue.you_give_name_the_wooden_sword', { name: g.name, gain });
       } },
-      { label: () => 'Break your promise (you keep him; morale collapses)', run: c => {
-        const g = byId(c.g); if (!g) return 'He is gone.';
+      { label: () => $t('sim.EVENTS.promiseDue.break_your_promise_you_keep_him'), run: c => {
+        const g = byId(c.g); if (!g) return $t('sim.EVENTS.promiseDue.he_is_gone');
         g.promise = null; g.morale = 5;
         if (!g.traits.includes('embittered')) g.traits.push('embittered');
-        addStory(g, 'Was promised his freedom, and denied it.');
+        addStory(g, $t('sim.EVENTS.promiseDue.was_promised_his_freedom_and'));
         G.roster.forEach(x => { if (x !== g) x.morale = clamp(x.morale - 12, 0, 100); });
-        return `You refuse to free him. ${g.name} goes back to his cell, bitter, with almost no morale left. Every other man now knows you do not keep your promises: morale -12 for all of them.`;
+        return $t('sim.EVENTS.promiseDue.you_refuse_to_free_him_name_goes', { name: g.name });
       } },
     ],
   },
   leave: {
-    title: 'A fighter asks for a night off',
+    title: $t('sim.EVENTS.leave.a_fighter_asks_for_a_night_off'),
     can: () => fit().length > 0 && daysToGames() >= 2,
     make: () => ({ g: pick(fit()).id }),
-    text: c => `<b>${gn(c.g)}</b> asks you to let him spend a night in town before the games.`,
+    text: c => `${$t('sim.EVENTS.leave.name_asks_you_to_let_him_spend_a', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Let him go (morale +15; he may come back tired)', run: c => {
-        const g = byId(c.g); if (!g) return 'He thinks better of it.';
+      { label: () => $t('sim.EVENTS.leave.let_him_go_morale_15_he_may_come'), run: c => {
+        const g = byId(c.g); if (!g) return $t('sim.EVENTS.leave.he_thinks_better_of_it');
         g.morale = clamp(g.morale + 15, 0, 100);
-        if (chance(0.4)) { g.fatigue = clamp(g.fatigue + 25, 0, 100); return `${g.name} comes back at dawn, happy but worn out. Morale +15, but he is much more tired.`; }
-        return `${g.name} comes back in good time, sober and grateful. Morale +15.`;
+        if (chance(0.4)) { g.fatigue = clamp(g.fatigue + 25, 0, 100); return $t('sim.EVENTS.leave.name_comes_back_at_dawn_happy', { name: g.name }); }
+        return $t('sim.EVENTS.leave.name_comes_back_in_good_time', { name: g.name });
       } },
-      { label: () => 'Refuse (morale -6)', run: c => { const g = byId(c.g); if (g) g.morale = clamp(g.morale - 6, 0, 100); return 'You refuse, and he goes back to his training. Morale -6.'; } },
+      { label: () => $t('sim.EVENTS.leave.refuse_morale_6'), run: c => { const g = byId(c.g); if (g) g.morale = clamp(g.morale - 6, 0, 100); return $t('sim.EVENTS.leave.you_refuse_and_he_goes_back_to'); } },
     ],
   },
 
   // ---- what a feud brings to your door ----
   slander: {
-    title: 'A rival is spreading lies about you',
+    title: $t('sim.EVENTS.slander.a_rival_is_spreading_lies_about'),
     can: () => G.houses.some(H => H.grudge >= 25),
     make: () => ({ h: G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0].id, cost: 30 + tier() * 30 }),
-    text: c => `${houseDef(c.h).lanista} of ${houseDef(c.h).name} is paying men to say in the taverns that you drug your fighters and buy your victories. People are starting to believe it.`,
+    text: c => $t('sim.EVENTS.slander.lanista_of_name_is_paying_men_to', { lanista: houseDef(c.h).lanista, name: houseDef(c.h).name }),
     opts: [
-      { label: c => `Pay to spread stories about them (${c.cost} denarii; feud +6)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const H = houseOf(c.h); H.prestige = Math.max(0, H.prestige - 12); feud(H, 6); return `You pay men to spread stories about ${houseDef(c.h).name} instead. Within a week the town is talking about them, not you: they lose 12 renown. They know who paid for it: feud +6.`; } },
-      { label: () => 'Challenge their champion (fame +2, feud +8)', ok: c => !houseOf(c.h).called, run: c => { const H = houseOf(c.h); H.called = true; feud(H, 8); G.fame += 2; return `You challenge them publicly. Their champion will fight one of your men at the next games, for double the usual prize. Fame +2, feud +8.`; } },
-      { label: () => 'Ignore it (lose fame)', run: () => { const f = 4 + tier() * 2; G.fame = Math.max(0, G.fame - f); return `You do nothing. The talk dies down in time, but some people still believe it. Fame -${f}.`; } },
+      { label: c => $t('sim.EVENTS.slander.pay_to_spread_stories_about_them', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const H = houseOf(c.h); H.prestige = Math.max(0, H.prestige - 12); feud(H, 6); return $t('sim.EVENTS.slander.you_pay_men_to_spread_stories', { name: houseDef(c.h).name }); } },
+      { label: () => $t('sim.EVENTS.slander.challenge_their_champion_fame_2'), ok: c => !houseOf(c.h).called, run: c => { const H = houseOf(c.h); H.called = true; feud(H, 8); G.fame += 2; return $t('sim.EVENTS.slander.you_challenge_them_publicly'); } },
+      { label: () => $t('sim.EVENTS.slander.ignore_it_lose_fame'), run: () => { const f = 4 + tier() * 2; G.fame = Math.max(0, G.fame - f); return $t('sim.EVENTS.slander.you_do_nothing_the_talk_dies', { f }); } },
     ],
   },
   editorsEar: {
-    title: 'A rival has bribed the games official',
+    title: $t('sim.EVENTS.editorsEar.a_rival_has_bribed_the_games'),
     can: () => fit().length > 0 && daysToGames() <= 3 && G.houses.some(H => H.grudge >= 40),
     make: () => ({ h: G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0].id, cost: 50 + tier() * 50 }),
-    text: c => `Your steward has learned that ${houseDef(c.h).name} has bribed an official at the games. At the next games, when one of your men is beaten, he will be less likely to be spared.`,
+    text: c => $t('sim.EVENTS.editorsEar.your_steward_has_learned_that', { name: houseDef(c.h).name }),
     opts: [
-      { label: c => `Pay the official more (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return 'The official takes your money as well as theirs, and does nothing for either side. Your men will be judged fairly.'; } },
-      { label: () => 'Report it to the Magistrate (needs favour 40; feud +10)', ok: () => G.patrons.magistrate >= 40, run: c => { const H = houseOf(c.h); H.prestige = Math.max(0, H.prestige - 20); feud(H, 10); favor('magistrate', -3); return `The official is whipped and ${houseDef(c.h).name} is fined, and loses 20 renown. Your men will be judged fairly. The Magistrate dislikes being dragged into such things: favour -3. Feud +10.`; } },
-      { label: () => 'Do nothing (your men spared less often)', run: () => { G.rigged = G.day + daysToGames(); return 'You do nothing. At the next games, any of your men who is beaten is less likely to be spared.'; } },
+      { label: c => $t('sim.EVENTS.editorsEar.pay_the_official_more_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return $t('sim.EVENTS.editorsEar.the_official_takes_your_money_as'); } },
+      { label: () => $t('sim.EVENTS.editorsEar.report_it_to_the_magistrate'), ok: () => G.patrons.magistrate >= 40, run: c => { const H = houseOf(c.h); H.prestige = Math.max(0, H.prestige - 20); feud(H, 10); favor('magistrate', -3); return $t('sim.EVENTS.editorsEar.the_official_is_whipped_and_name', { name: houseDef(c.h).name }); } },
+      { label: () => $t('sim.EVENTS.editorsEar.do_nothing_your_men_spared_less'), run: () => { G.rigged = G.day + daysToGames(); return $t('sim.EVENTS.editorsEar.you_do_nothing_at_the_next_games'); } },
     ],
   },
   arson: {
-    title: 'A rival has set fire to your stores',
+    title: $t('sim.EVENTS.arson.a_rival_has_set_fire_to_your'),
     can: () => G.houses.some(H => H.grudge >= 45),
     make: () => ({ h: G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0].id, cost: 50 + tier() * 40 }),
-    text: c => `Someone set fire to your storehouse in the night. The fire was put out before it reached the barracks, but the store is badly damaged. A boy saw a man running away, wearing the colours of ${houseDef(c.h).name}.`,
+    text: c => $t('sim.EVENTS.arson.someone_set_fire_to_your', { name: houseDef(c.h).name }),
     opts: [
-      { label: c => `Rebuild it properly, and take no revenge (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return 'You pay to rebuild the store, and put an extra guard on the wall at night.'; } },
-      { label: c => `Burn their stable in revenge (${Math.round(c.cost / 2)} denarii; feud +20, morale +5, risky)`, run: c => {
+      { label: c => $t('sim.EVENTS.arson.rebuild_it_properly_and_take_no', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return $t('sim.EVENTS.arson.you_pay_to_rebuild_the_store_and'); } },
+      { label: c => $t('sim.EVENTS.arson.burn_their_stable_in_revenge_v', { v: Math.round(c.cost / 2) }), run: c => {
         const H = houseOf(c.h); G.denarii -= Math.round(c.cost / 2); feud(H, 20); H.prestige = Math.max(0, H.prestige - 20); evAllMor(5);
-        if (chance(0.3)) { favor('magistrate', -8); return `Two nights later their stable burns down. They lose 20 renown, and your men are pleased: morale +5. But the town watch suspects you: Magistrate favour -8. Feud +20.`; }
-        return `Two nights later their stable burns down, and nobody can prove who did it. They lose 20 renown, and your men are pleased: morale +5. Feud +20.`;
+        if (chance(0.3)) { favor('magistrate', -8); return $t('sim.EVENTS.arson.two_nights_later_their_stable'); }
+        return $t('sim.EVENTS.arson.two_nights_later_their_stable_2');
       } },
-      { label: c => `Make cheap repairs (${Math.round(c.cost / 3)} denarii; morale -5)`, run: c => { G.denarii -= Math.round(c.cost / 3); evAllMor(-5); return 'Your men patch the store as well as they can. They wanted revenge and did not get it: morale -5 for everyone.'; } },
+      { label: c => $t('sim.EVENTS.arson.make_cheap_repairs_v_denarii', { v: Math.round(c.cost / 3) }), run: c => { G.denarii -= Math.round(c.cost / 3); evAllMor(-5); return $t('sim.EVENTS.arson.your_men_patch_the_store_as_well'); } },
     ],
   },
   defector: {
-    title: 'A rival\'s fighter wants to join you',
+    title: $t('sim.EVENTS.defector.a_rivals_fighter_wants_to_join'),
     can: () => G.houses.some(H => H.roster.length >= 3),
     make: () => { const H = pick(G.houses.filter(X => X.roster.length >= 3)), g = H.roster.slice().sort((a, b) => statSum(a) - statSum(b))[0]; return { h: H.id, r: g.id, pay: Math.round(value(g) * 0.5 / 5) * 5 }; },
-    text: c => { const g = houseOf(c.h).roster.find(x => x.id === c.r); return g ? `<b>${g.name}</b>, a ${CLASSES[g.cls].name} who fights for ${houseDef(c.h).name}, has come secretly to your back gate. He says ${houseDef(c.h).lanista} works his men to death, and he wants to fight for you instead.` : 'There was a man at the back gate. He is gone now.'; },
+    text: c => { const g = houseOf(c.h).roster.find(x => x.id === c.r); return g ? `${$t('sim.EVENTS.defector.name_a_name2_who_fights_for', { name: g.name, name2: CLASSES[g.cls].name, name3: houseDef(c.h).name, lanista: houseDef(c.h).lanista })}` : $t('sim.EVENTS.defector.there_was_a_man_at_the_back_gate'); },
     opts: [
-      { label: () => 'Take him in (feud +15)', ok: c => G.roster.length < capacity() && !!houseOf(c.h).roster.find(x => x.id === c.r), run: c => { const H = houseOf(c.h), g = H.roster.find(x => x.id === c.r); takeRival(g); feud(H, 15); return `${g.name} joins your school. ${houseDef(c.h).name} will soon know where he went: feud +15.`; } },
-      { label: c => `Sell him back to them (+${c.pay} denarii; feud -5, morale -3)`, run: c => { G.denarii += c.pay; feud(houseOf(c.h), -5); evAllMor(-3); return `${houseDef(c.h).lanista} pays you ${c.pay} denarii to get his fighter back. Your men saw him led away, and did not like it: morale -3. Feud -5.`; } },
-      { label: () => 'Send him back for nothing (feud -10)', run: c => { feud(houseOf(c.h), -10); return `Two of your men walk him back to his own school. ${houseDef(c.h).lanista} sends his thanks: feud -10.`; } },
+      { label: () => $t('sim.EVENTS.defector.take_him_in_feud_15'), ok: c => G.roster.length < capacity() && !!houseOf(c.h).roster.find(x => x.id === c.r), run: c => { const H = houseOf(c.h), g = H.roster.find(x => x.id === c.r); takeRival(g); feud(H, 15); return $t('sim.EVENTS.defector.name_joins_your_school_name2', { name: g.name, name2: houseDef(c.h).name }); } },
+      { label: c => $t('sim.EVENTS.defector.sell_him_back_to_them_pay', { pay: c.pay }), run: c => { G.denarii += c.pay; feud(houseOf(c.h), -5); evAllMor(-3); return $t('sim.EVENTS.defector.lanista_pays_you_pay_denarii_to', { lanista: houseDef(c.h).lanista, pay: c.pay }); } },
+      { label: () => $t('sim.EVENTS.defector.send_him_back_for_nothing_feud'), run: c => { feud(houseOf(c.h), -10); return $t('sim.EVENTS.defector.two_of_your_men_walk_him_back_to', { lanista: houseDef(c.h).lanista }); } },
     ],
   },
 
   // ---- the yard and the barracks ----
   roof: {
-    title: 'The barracks roof is leaking',
+    title: $t('sim.EVENTS.roof.the_barracks_roof_is_leaking'),
     can: () => G.roster.length > 0,
     make: () => ({ cost: 35 + tier() * 30 }),
-    text: c => `Last night's storm blew tiles off the barracks roof, and rain is coming in on the men's beds. A roofer will fix it for ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.roof.last_nights_storm_blew_tiles_off', { cost: c.cost }),
     opts: [
-      { label: c => `Pay the roofer (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return 'The roofer fixes it the same day, and the men sleep dry.'; } },
-      { label: () => 'Have the men fix it (tiring, morale -2)', run: () => { fit().forEach(g => evTire(g, 14)); evAllMor(-2); return 'Your men spend a day on the roof and fix it themselves. Everyone is more tired, and morale is -2.'; } },
-      { label: () => 'Leave it (morale -7, men may fall sick)', run: () => {
+      { label: c => $t('sim.EVENTS.roof.pay_the_roofer_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return $t('sim.EVENTS.roof.the_roofer_fixes_it_the_same_day'); } },
+      { label: () => $t('sim.EVENTS.roof.have_the_men_fix_it_tiring'), run: () => { fit().forEach(g => evTire(g, 14)); evAllMor(-2); return $t('sim.EVENTS.roof.your_men_spend_a_day_on_the_roof'); } },
+      { label: () => $t('sim.EVENTS.roof.leave_it_morale_7_men_may_fall'), run: () => {
         evAllMor(-7); const sick = fit().filter(() => chance(0.25)).slice(0, 2); sick.forEach(g => { g.injury = rint(1, 3); });
-        return sick.length ? `The men sleep in wet beds: morale -7. ${sick.map(g => g.name).join(' and ')} ${sick.length > 1 ? 'fall' : 'falls'} sick and cannot train for a few weeks.` : 'The men sleep in wet beds, and complain about it: morale -7.';
+        return sick.length ? $t('sim.EVENTS.roof.the_men_sleep_in_wet_beds_morale', { join: sick.map(g => g.name).join(' and '), v: sick.length > 1 ? $t('sim.EVENTS.roof.fall') : $t('sim.EVENTS.roof.falls') }) : $t('sim.EVENTS.roof.the_men_sleep_in_wet_beds_and');
       } },
     ],
   },
   rats: {
-    title: 'Rats in the grain store',
+    title: $t('sim.EVENTS.rats.rats_in_the_grain_store'),
     can: () => G.roster.length > 0,
     make: () => ({ cost: 20 + tier() * 15 }),
-    text: c => `The cook has found rats in the grain store, and they have already eaten a good deal of it. A rat-catcher with dogs will clear them out for ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.rats.the_cook_has_found_rats_in_the', { cost: c.cost }),
     opts: [
-      { label: c => `Hire the rat-catcher (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return 'The rat-catcher and his dogs clear the store in an afternoon.'; } },
-      { label: () => 'Have the men hunt them (morale +4, a little tiring)', run: () => { evAllMor(4); fit().forEach(g => evTire(g, 6)); return 'The men make a contest of it, and by evening the store is clear. They enjoyed it: morale +4, and they are a little more tired.'; } },
-      { label: () => 'Ignore it (may cost more later)', run: c => { if (chance(0.65)) { G.denarii -= c.cost * 2; return `Within a week the rats have ruined half the grain. Replacing it costs ${c.cost * 2} denarii.`; } return 'You are lucky: a stray cat moves in and kills the rats for nothing.'; } },
+      { label: c => $t('sim.EVENTS.rats.hire_the_rat_catcher_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return $t('sim.EVENTS.rats.the_rat_catcher_and_his_dogs'); } },
+      { label: () => $t('sim.EVENTS.rats.have_the_men_hunt_them_morale_4'), run: () => { evAllMor(4); fit().forEach(g => evTire(g, 6)); return $t('sim.EVENTS.rats.the_men_make_a_contest_of_it_and'); } },
+      { label: () => $t('sim.EVENTS.rats.ignore_it_may_cost_more_later'), run: c => { if (chance(0.65)) { G.denarii -= c.cost * 2; return $t('sim.EVENTS.rats.within_a_week_the_rats_have', { v: c.cost * 2 }); } return $t('sim.EVENTS.rats.you_are_lucky_a_stray_cat_moves'); } },
     ],
   },
   rain: {
-    title: 'A week of rain',
+    title: $t('sim.EVENTS.rain.a_week_of_rain'),
     can: () => fit().length > 0,
     make: () => ({}),
-    text: () => 'It has rained for four days, and the training yard is deep in mud. Your trainer asks whether the men should train in it.',
+    text: () => $t('sim.EVENTS.rain.it_has_rained_for_four_days_and'),
     opts: [
-      { label: () => 'Train in the mud (agility practice, tiring, risk of injury)', run: () => {
+      { label: () => $t('sim.EVENTS.rain.train_in_the_mud_agility'), run: () => {
         fit().forEach(g => { addProg(g, 'agi', 1.2); evTire(g, 8); });
-        const g = chance(0.3) ? pick(fit()) : null; if (g) { g.injury = rint(1, 2); return `The men train in the mud, which is good practice for their agility, and tiring. But ${g.name} falls badly and is out for ${evDays(g.injury)}.`; }
-        return 'The men train in the mud, which is good practice for their agility. They are more tired, but nobody is hurt.';
+        const g = chance(0.3) ? pick(fit()) : null; if (g) { g.injury = rint(1, 2); return $t('sim.EVENTS.rain.the_men_train_in_the_mud_which', { name: g.name, evDays: evDays(g.injury) }); }
+        return $t('sim.EVENTS.rain.the_men_train_in_the_mud_which_2');
       } },
-      { label: () => 'Rest them indoors (much less tired, morale -2)', run: () => { fit().forEach(g => evTire(g, -18)); evAllMor(-2); return 'The men stay indoors and rest. They are much less tired, but bored: morale -2.'; } },
-      { label: () => 'Give them a day of dice and wine (morale +7)', run: () => { evAllMor(7); fit().forEach(g => evTire(g, -6)); return 'The men spend the day drinking, playing dice and telling stories. Morale +7, and they are a little less tired.'; } },
+      { label: () => $t('sim.EVENTS.rain.rest_them_indoors_much_less'), run: () => { fit().forEach(g => evTire(g, -18)); evAllMor(-2); return $t('sim.EVENTS.rain.the_men_stay_indoors_and_rest'); } },
+      { label: () => $t('sim.EVENTS.rain.give_them_a_day_of_dice_and_wine'), run: () => { evAllMor(7); fit().forEach(g => evTire(g, -6)); return $t('sim.EVENTS.rain.the_men_spend_the_day_drinking'); } },
     ],
   },
   heat: {
-    title: 'A week of great heat',
+    title: $t('sim.EVENTS.heat.a_week_of_great_heat'),
     can: () => fit().length > 0,
     make: () => ({ cost: 15 + tier() * 10 }),
-    text: c => `It has been extremely hot for a week, and men are collapsing during training. Cold water and a shade over the yard would cost ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.heat.it_has_been_extremely_hot_for_a', { cost: c.cost }),
     opts: [
-      { label: c => `Buy shade and cold water (${c.cost} denarii; less tired, morale +4)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; fit().forEach(g => evTire(g, -12)); evAllMor(4); return 'The men train in the shade with cold water to drink. They are less tired, and grateful: morale +4.'; } },
-      { label: () => 'Train in the heat anyway (strength practice, very tiring, risky)', run: () => {
+      { label: c => $t('sim.EVENTS.heat.buy_shade_and_cold_water_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; fit().forEach(g => evTire(g, -12)); evAllMor(4); return $t('sim.EVENTS.heat.the_men_train_in_the_shade_with'); } },
+      { label: () => $t('sim.EVENTS.heat.train_in_the_heat_anyway'), run: () => {
         fit().forEach(g => { addProg(g, 'str', 1); evTire(g, 15); });
-        const g = chance(0.35) ? pick(fit()) : null; if (g) { g.injury = rint(1, 2); evMor(g, -6); return `The men train in the heat, which builds their strength, and they are much more tired. ${g.name} collapses with sunstroke and is out for ${evDays(g.injury)}.`; }
-        return 'The men train in the heat, which builds their strength. They are much more tired, but nobody collapses.';
+        const g = chance(0.35) ? pick(fit()) : null; if (g) { g.injury = rint(1, 2); evMor(g, -6); return $t('sim.EVENTS.heat.the_men_train_in_the_heat_which', { name: g.name, evDays: evDays(g.injury) }); }
+        return $t('sim.EVENTS.heat.the_men_train_in_the_heat_which_2');
       } },
-      { label: () => 'Train only at dawn and dusk (a little less tired)', run: () => { fit().forEach(g => evTire(g, -5)); return 'The men train in the cool of the morning and evening, and rest at midday. They are a little less tired, and nothing is lost.'; } },
+      { label: () => $t('sim.EVENTS.heat.train_only_at_dawn_and_dusk_a'), run: () => { fit().forEach(g => evTire(g, -5)); return $t('sim.EVENTS.heat.the_men_train_in_the_cool_of_the'); } },
     ],
   },
   diceGame: {
-    title: 'Gambling in the barracks',
+    title: $t('sim.EVENTS.diceGame.gambling_in_the_barracks'),
     can: () => home().length >= 2,
     make: () => { const f = home().slice().sort(() => Math.random() - 0.5); return { a: f[0].id, b: f[1].id }; },
-    text: c => `The night guard reports that the men are playing dice for money in the barracks. <b>${gn(c.a)}</b> is winning, and <b>${gn(c.b)}</b> has lost a great deal to him.`,
+    text: c => `${$t('sim.EVENTS.diceGame.the_night_guard_reports_that_the', { name: gn(c.a), name2: gn(c.b) })}`,
     opts: [
-      { label: () => 'Forbid it (morale -5)', run: () => { evAllMor(-5); return 'You take away the dice. The men resent it: morale -5 for everyone.'; } },
-      { label: () => 'Allow it (the two men may become rivals)', run: c => {
+      { label: () => $t('sim.EVENTS.diceGame.forbid_it_morale_5'), run: () => { evAllMor(-5); return $t('sim.EVENTS.diceGame.you_take_away_the_dice_the_men'); } },
+      { label: () => $t('sim.EVENTS.diceGame.allow_it_the_two_men_may_become'), run: c => {
         const a = byId(c.a), b = byId(c.b); evMor(a, 8); evMor(b, -8);
-        if (a && b && chance(0.4) && makeBond(a, b, 'rival')) return `${b.name} is sure that ${a.name} cheated. The two men are now rivals. ${a.name} gains 8 morale and ${b.name} loses 8.`;
-        return `The game goes on. ${gn(c.a)} is pleased with his winnings (morale +8), and ${gn(c.b)} is sore about his losses (morale -8).`;
+        if (a && b && chance(0.4) && makeBond(a, b, 'rival')) return $t('sim.EVENTS.diceGame.name_is_sure_that_name2_cheated', { name: b.name, name2: a.name });
+        return $t('sim.EVENTS.diceGame.the_game_goes_on_name_is_pleased', { name: gn(c.a), name2: gn(c.b) });
       } },
-      { label: () => 'Allow it, and take a share (coin, morale -3)', run: () => { const cut = 10 + 5 * home().length; G.denarii += cut; evAllMor(-3); return `You let the game go on and take a tenth of the money: +${cut} denarii. The men grumble: morale -3.`; } },
+      { label: () => $t('sim.EVENTS.diceGame.allow_it_and_take_a_share_coin'), run: () => { const cut = 10 + 5 * home().length; G.denarii += cut; evAllMor(-3); return $t('sim.EVENTS.diceGame.you_let_the_game_go_on_and_take', { cut }); } },
     ],
   },
   stray: {
-    title: 'A stray dog',
+    title: $t('sim.EVENTS.stray.a_stray_dog'),
     can: () => G.roster.length > 0,
     make: () => ({}),
-    text: () => 'A hungry stray dog has started living at the school. The men are feeding it from their own bowls, and have named it after a rival lanista.',
+    text: () => $t('sim.EVENTS.stray.a_hungry_stray_dog_has_started'),
     opts: [
-      { label: () => 'Let them keep it (5 denarii; morale +6)', run: () => { evAllMor(6); G.denarii -= 5; return 'The men keep the dog, and it sleeps at the barracks door. Feeding it costs 5 denarii. Morale +6 for everyone.'; } },
-      { label: () => 'Drive it away (morale -4)', run: () => { evAllMor(-4); return 'You have the dog driven away. The men are sorry to see it go: morale -4 for everyone.'; } },
+      { label: () => $t('sim.EVENTS.stray.let_them_keep_it_5_denarii'), run: () => { evAllMor(6); G.denarii -= 5; return $t('sim.EVENTS.stray.the_men_keep_the_dog_and_it'); } },
+      { label: () => $t('sim.EVENTS.stray.drive_it_away_morale_4'), run: () => { evAllMor(-4); return $t('sim.EVENTS.stray.you_have_the_dog_driven_away_the'); } },
     ],
   },
   mentor: {
-    title: 'A veteran offers to teach',
+    title: $t('sim.EVENTS.mentor.a_veteran_offers_to_teach'),
     can: () => home().length >= 2,
     make: () => { const h = home(), old = evBest(h, g => g.wins * 3 + evPower(g)), young = evBest(h.filter(g => g !== old), g => -evPower(g)); return { a: old.id, b: young.id, s: evBest(STATS, k => old.stats[k]) }; },
-    text: c => `<b>${gn(c.a)}</b>, your most experienced fighter, has been watching <b>${gn(c.b)}</b> train, and thinks he is doing it badly. He offers to teach the younger man himself, in his own way.`,
+    text: c => `${$t('sim.EVENTS.mentor.name_your_most_experienced', { name: gn(c.a), name2: gn(c.b) })}`,
     opts: [
-      { label: () => 'Let him teach (a stat +1 for the pupil; tiring for both)', run: c => {
-        const a = byId(c.a), b = byId(c.b); if (!a || !b) return 'Nothing comes of it.';
+      { label: () => $t('sim.EVENTS.mentor.let_him_teach_a_stat_1_for_the'), run: c => {
+        const a = byId(c.a), b = byId(c.b); if (!a || !b) return $t('sim.EVENTS.mentor.nothing_comes_of_it');
         const up = b.stats[c.s] < STAT_CAP; if (up) b.stats[c.s]++; evTire(a, 18); evTire(b, 18);
         const friends = makeBond(a, b, 'friend');
-        return `${a.name} trains ${b.name} hard for a week, and both are much more tired. ${up ? `${b.name} gains ${STAT_NAMES[c.s]} +1.` : `${b.name} had nothing left to learn from him there.`}${friends ? ' The two men are now friends.' : ''}`;
+        return $t('sim.EVENTS.mentor.name_trains_name2_hard_for_a', { name: a.name, name2: b.name, v: up ? $t('sim.EVENTS.mentor.name_gains_stat_names_1', { name: b.name, STAT_NAMES: STAT_NAMES[c.s] }) : $t('sim.EVENTS.mentor.name_had_nothing_left_to_learn', { name: b.name }), v2: friends ? $t('sim.EVENTS.mentor.the_two_men_are_now_friends') : '' });
       } },
-      { label: () => 'Refuse: training is the trainer\'s job (his morale -6)', run: c => { evMor(byId(c.a), -6); return `You refuse. ${gn(c.a)} shrugs and goes back to his own training: morale -6.`; } },
+      { label: () => $t('sim.EVENTS.mentor.refuse_training_is_the_trainers'), run: c => { evMor(byId(c.a), -6); return $t('sim.EVENTS.mentor.you_refuse_name_shrugs_and_goes', { name: gn(c.a) }); } },
     ],
   },
   runaway: {
-    title: 'A fighter tried to escape',
+    title: $t('sim.EVENTS.runaway.a_fighter_tried_to_escape'),
     can: () => home().length > 2,
     make: () => ({ g: evBest(home(), g => -g.morale).id, cost: 25 + tier() * 15 }),
-    text: c => `The night guard caught <b>${gn(c.g)}</b> climbing over the wall with a blanket and a stolen loaf of bread. He was trying to run away, and he will not say why.`,
+    text: c => `${$t('sim.EVENTS.runaway.the_night_guard_caught_name', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Whip him in front of the others (his morale -12, others -3)', run: c => { const g = byId(c.g); evMor(g, -12); evTire(g, 15); G.roster.forEach(x => { if (x !== g) evMor(x, -3); }); return 'He is whipped in front of the whole school. He loses 12 morale and is more tired, and every other man loses 3 morale.'; } },
-      { label: () => 'Talk to him (morale +20, or he may desert)', run: c => {
-        const g = byId(c.g); if (!g) return 'He is gone.';
-        if (chance(0.7)) { evMor(g, 20); addStory(g, 'Tried the wall, and was talked back down.'); return `Slowly he tells you about it: a wife, a debt, and a village he will never see again. You listen. ${g.name} goes back to his cell feeling much better: morale +20.`; }
-        G.roster = G.roster.filter(x => x !== g); departed(g, 'deserted'); log(`${g.name} deserted in the night.`, 'bad');
-        return `He listens to you and nods. But before dawn he escapes by some way nobody has found. ${g.name} has deserted, and you have lost him.`;
+      { label: () => $t('sim.EVENTS.runaway.whip_him_in_front_of_the_others'), run: c => { const g = byId(c.g); evMor(g, -12); evTire(g, 15); G.roster.forEach(x => { if (x !== g) evMor(x, -3); }); return $t('sim.EVENTS.runaway.he_is_whipped_in_front_of_the'); } },
+      { label: () => $t('sim.EVENTS.runaway.talk_to_him_morale_20_or_he_may'), run: c => {
+        const g = byId(c.g); if (!g) return $t('sim.EVENTS.promiseDue.he_is_gone');
+        if (chance(0.7)) { evMor(g, 20); addStory(g, $t('sim.EVENTS.runaway.tried_the_wall_and_was_talked')); return $t('sim.EVENTS.runaway.slowly_he_tells_you_about_it_a', { name: g.name }); }
+        G.roster = G.roster.filter(x => x !== g); departed(g, 'deserted'); log($t('sim.EVENTS.runaway.name_deserted_in_the_night', { name: g.name }), 'bad');
+        return $t('sim.EVENTS.runaway.he_listens_to_you_and_nods_but', { name: g.name });
       } },
-      { label: c => `Pay for more guards (${c.cost} denarii; his morale -5)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evMor(byId(c.g), -5); return 'You pay for two more guards on the wall and a lock on his door. He will not get out again: morale -5.'; } },
+      { label: c => $t('sim.EVENTS.runaway.pay_for_more_guards_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evMor(byId(c.g), -5); return $t('sim.EVENTS.runaway.you_pay_for_two_more_guards_on'); } },
     ],
   },
   nightmare: {
-    title: 'A fighter dreams of his death',
+    title: $t('sim.EVENTS.nightmare.a_fighter_dreams_of_his_death'),
     can: () => fit().length > 0,
     make: () => ({ g: pick(fit()).id, cost: 20 + tier() * 15 }),
-    text: c => `<b>${gn(c.g)}</b> woke the whole barracks screaming. He dreamed that he was killed in the arena, and he believes the dream will come true.`,
+    text: c => `${$t('sim.EVENTS.nightmare.name_woke_the_whole_barracks', { name: gn(c.g) })}`,
     opts: [
-      { label: c => `Pay for a sacrifice (${c.cost} denarii; morale +12, Temple favour +4)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evMor(byId(c.g), 12); favor('temple', 4); return 'A priest makes a sacrifice to turn the bad luck away. The fighter is calmer and sleeps: morale +12. Temple favour +4.'; } },
-      { label: () => 'Tell him to forget it (morale -9, may turn nervous)', run: c => { const g = byId(c.g); evMor(g, -9); if (g && chance(0.25) && !g.traits.includes('nervous') && g.traits.length < 4) { g.traits.push('nervous'); return `${g.name} says no more about it, but he is still afraid: morale -9. He has become Nervous.`; } return `${gn(c.g)} says no more about it, but he is still uneasy: morale -9.`; } },
-      { label: () => 'Give him a week of rest (morale +6, less tired)', run: c => { const g = byId(c.g); evMor(g, 6); evTire(g, -20); if (g) g.activity = 'rest'; return 'He rests for the day, and by evening he can laugh about the dream. Morale +6, and he is much less tired.'; } },
+      { label: c => $t('sim.EVENTS.nightmare.pay_for_a_sacrifice_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evMor(byId(c.g), 12); favor('temple', 4); return $t('sim.EVENTS.nightmare.a_priest_makes_a_sacrifice_to'); } },
+      { label: () => $t('sim.EVENTS.nightmare.tell_him_to_forget_it_morale_9'), run: c => { const g = byId(c.g); evMor(g, -9); if (g && chance(0.25) && !g.traits.includes('nervous') && g.traits.length < 4) { g.traits.push('nervous'); return $t('sim.EVENTS.nightmare.name_says_no_more_about_it_but', { name: g.name }); } return $t('sim.EVENTS.nightmare.name_says_no_more_about_it_but_2', { name: gn(c.g) }); } },
+      { label: () => $t('sim.EVENTS.nightmare.give_him_a_week_of_rest_morale_6'), run: c => { const g = byId(c.g); evMor(g, 6); evTire(g, -20); if (g) g.activity = 'rest'; return $t('sim.EVENTS.nightmare.he_rests_for_the_day_and_by'); } },
     ],
   },
   meat: {
-    title: 'The meat has gone bad',
+    title: $t('sim.EVENTS.meat.the_meat_has_gone_bad'),
     can: () => G.roster.length > 0,
     make: () => ({ cost: 20 + 6 * G.roster.length }),
-    text: c => `The pork delivered this morning has gone bad. The butcher swears it was fresh when he sent it. Buying fresh meat would cost ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.meat.the_pork_delivered_this_morning', { cost: c.cost }),
     opts: [
-      { label: c => `Throw it out and buy fresh (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return 'You throw the bad pork away and buy fresh meat. The men eat well.'; } },
-      { label: () => 'Cook it thoroughly and serve it (men may fall sick)', run: () => {
-        if (chance(0.45)) { const sick = fit().filter(() => chance(0.5)); sick.forEach(g => { g.injury = Math.max(g.injury, 1); evTire(g, 20); }); evAllMor(-6); return sick.length ? `The meat makes the men sick. ${sick.map(g => g.name).join(', ')} cannot train or fight next week, and morale is -6 for everyone.` : 'The meat upsets the men\'s stomachs, but nobody is too sick to train. Morale -6 for everyone.'; }
-        return 'You are lucky: nobody notices anything wrong, and nobody falls sick.';
+      { label: c => $t('sim.EVENTS.meat.throw_it_out_and_buy_fresh_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return $t('sim.EVENTS.meat.you_throw_the_bad_pork_away_and'); } },
+      { label: () => $t('sim.EVENTS.meat.cook_it_thoroughly_and_serve_it'), run: () => {
+        if (chance(0.45)) { const sick = fit().filter(() => chance(0.5)); sick.forEach(g => { g.injury = Math.max(g.injury, 1); evTire(g, 20); }); evAllMor(-6); return sick.length ? $t('sim.EVENTS.meat.the_meat_makes_the_men_sick_join', { join: sick.map(g => g.name).join(', ') }) : $t('sim.EVENTS.meat.the_meat_upsets_the_mens'); }
+        return $t('sim.EVENTS.meat.you_are_lucky_nobody_notices');
       } },
-      { label: () => 'Give them no meat this week (morale -4)', run: () => { evAllMor(-4); return 'The men eat barley and beans all week, and complain about it: morale -4 for everyone.'; } },
+      { label: () => $t('sim.EVENTS.meat.give_them_no_meat_this_week'), run: () => { evAllMor(-4); return $t('sim.EVENTS.meat.the_men_eat_barley_and_beans_all'); } },
     ],
   },
   dig: {
-    title: 'Something buried under the yard',
+    title: $t('sim.EVENTS.dig.something_buried_under_the_yard'),
     can: () => G.roster.length > 0,
     make: () => { const g = pick(G.roster), slot = pick(SLOTS), r = clamp(tier() + rint(2, 3), 2, 5), it = { slot, r, cls: g.cls }; return { slot, r, cls: g.cls, sell: Math.max(20, Math.round(itemPrice(it) * 0.5 / 5) * 5) }; },
-    text: c => `Men digging a new latrine have found an old chest buried in the yard. Inside is a piece of equipment in very good condition: ${itemName(c)}. It is better made than anything you could buy in this town.`,
+    text: c => $t('sim.EVENTS.dig.men_digging_a_new_latrine_have', { itemName: itemName(c) }),
     opts: [
-      { label: () => 'Keep it for your fighters', run: c => { const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); return `You clean it and add it to your armoury: ${itemName(it)}. It is there for any of your fighters to use.`; } },
-      { label: c => `Sell it (+${c.sell} denarii)`, run: c => { G.denarii += c.sell; return `A collector in town buys it for ${c.sell} denarii.`; } },
-      { label: () => 'Give it to the temple (Temple favour +9, morale +4)', run: () => { favor('temple', 9); evAllMor(4); return 'You give it to the temple of Nemesis, where it is hung up with your name under it. Temple favour +9, and your men approve: morale +4.'; } },
+      { label: () => $t('sim.EVENTS.dig.keep_it_for_your_fighters'), run: c => { const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); return $t('sim.EVENTS.dig.you_clean_it_and_add_it_to_your', { itemName: itemName(it) }); } },
+      { label: c => $t('sim.EVENTS.gift.sell_it_sell_denarii', { sell: c.sell }), run: c => { G.denarii += c.sell; return $t('sim.EVENTS.dig.a_collector_in_town_buys_it_for', { sell: c.sell }); } },
+      { label: () => $t('sim.EVENTS.dig.give_it_to_the_temple_temple'), run: () => { favor('temple', 9); evAllMor(4); return $t('sim.EVENTS.dig.you_give_it_to_the_temple_of'); } },
     ],
   },
   tremor: {
-    title: 'An earthquake damages the school',
+    title: $t('sim.EVENTS.tremor.an_earthquake_damages_the_school'),
     can: () => G.roster.length > 0,
     make: () => ({ cost: 30 + tier() * 25 }),
-    text: c => `A small earthquake in the night has cracked your water tank and knocked down two training posts. The men are saying the god Vulcan is angry with the school. Repairs will cost ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.tremor.a_small_earthquake_in_the_night', { cost: c.cost }),
     opts: [
-      { label: c => `Repair everything (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return 'You pay for the repairs, and within a few days everything is as it was.'; } },
-      { label: c => `Repair, and sacrifice to Vulcan (${c.cost + 20} denarii; morale +6, Temple favour +5)`, ok: c => G.denarii >= c.cost + 20, run: c => { G.denarii -= c.cost + 20; evAllMor(6); favor('temple', 5); return 'You pay for the repairs and for a sacrifice to Vulcan. The priest says the god is satisfied, and the men stop worrying: morale +6. Temple favour +5.'; } },
-      { label: () => 'Repair nothing (morale -6, a little tiring)', run: () => { evAllMor(-6); fit().forEach(g => evTire(g, 5)); return 'You repair nothing. The men have to carry water in from the street and train among the rubble. They think the school is unlucky: morale -6, and they are a little more tired.'; } },
+      { label: c => $t('sim.EVENTS.tremor.repair_everything_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return $t('sim.EVENTS.tremor.you_pay_for_the_repairs_and'); } },
+      { label: c => $t('sim.EVENTS.tremor.repair_and_sacrifice_to_vulcan_v', { v: c.cost + 20 }), ok: c => G.denarii >= c.cost + 20, run: c => { G.denarii -= c.cost + 20; evAllMor(6); favor('temple', 5); return $t('sim.EVENTS.tremor.you_pay_for_the_repairs_and_for'); } },
+      { label: () => $t('sim.EVENTS.tremor.repair_nothing_morale_6_a_little'), run: () => { evAllMor(-6); fit().forEach(g => evTire(g, 5)); return $t('sim.EVENTS.tremor.you_repair_nothing_the_men_have'); } },
     ],
   },
 
   // ---- the town ----
   foundersDay: {
-    title: 'The town asks for gladiators in its parade',
+    title: $t('sim.EVENTS.foundersDay.the_town_asks_for_gladiators_in'),
     can: () => fit().length > 0,
     make: () => ({ g: evBest(fit(), g => g.wins * 3 + evPower(g)).id }),
-    text: c => `Next week the town holds a parade in honour of its founder, and the council would like gladiators to march in it, armed and looking dangerous. They ask for <b>${gn(c.g)}</b> by name.`,
+    text: c => `${$t('sim.EVENTS.foundersDay.next_week_the_town_holds_a', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Send every fit man (most fame, Magistrate favour +6, tiring)', run: () => { const f = 4 + fit().length * 2; fit().forEach(g => evTire(g, 12)); G.fame += f; favor('magistrate', 6); return `All your fit men march in the parade. Fame +${f}, Magistrate favour +6. They are more tired after a long day on their feet.`; } },
-      { label: c => `Send only ${gn(c.g)} (fame +4, Magistrate favour +3)`, run: c => { const g = byId(c.g); evTire(g, 12); evMor(g, 6); if (g) g.fame = (g.fame || 0) + 4; G.fame += 4; favor('magistrate', 3); return `${gn(c.g)} marches in the parade, and the crowd throws flowers at him. Fame +4, Magistrate favour +3. He is more tired, but pleased: morale +6.`; } },
-      { label: () => 'Refuse (Magistrate favour -4)', run: () => { favor('magistrate', -4); return 'You refuse, and the council asks another school. Magistrate favour -4.'; } },
+      { label: () => $t('sim.EVENTS.foundersDay.send_every_fit_man_most_fame'), run: () => { const f = 4 + fit().length * 2; fit().forEach(g => evTire(g, 12)); G.fame += f; favor('magistrate', 6); return $t('sim.EVENTS.foundersDay.all_your_fit_men_march_in_the', { f }); } },
+      { label: c => $t('sim.EVENTS.foundersDay.send_only_name_fame_4_magistrate', { name: gn(c.g) }), run: c => { const g = byId(c.g); evTire(g, 12); evMor(g, 6); if (g) g.fame = (g.fame || 0) + 4; G.fame += 4; favor('magistrate', 3); return $t('sim.EVENTS.foundersDay.name_marches_in_the_parade_and', { name: gn(c.g) }); } },
+      { label: () => $t('sim.EVENTS.foundersDay.refuse_magistrate_favour_4'), run: () => { favor('magistrate', -4); return $t('sim.EVENTS.foundersDay.you_refuse_and_the_council_asks'); } },
     ],
   },
   graffiti: {
-    title: 'A fighter\'s name painted on the walls',
+    title: $t('sim.EVENTS.graffiti.a_fighters_name_painted_on_the'),
     can: () => G.roster.some(g => g.wins > 0),
     make: () => ({ g: pick(G.roster.filter(g => g.wins > 0)).id, cost: 20 + tier() * 20 }),
-    text: c => `Admirers have been painting <b>${gn(c.g)}</b>'s name and praise of him on walls all over town. The crowd enjoys it. The town official in charge of public order does not.`,
+    text: c => `${$t('sim.EVENTS.graffiti.admirers_have_been_painting_name', { name: gn(c.g) })}`,
     opts: [
-      { label: c => `Pay for more of it (${c.cost} denarii; fame +8, Magistrate favour -3)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const g = byId(c.g); if (g) g.fame = (g.fame || 0) + 8; G.fame += 8; favor('magistrate', -3); return `You pay the painters to do more, and soon his name is on every wall in town. Fame +8, Magistrate favour -3.`; } },
-      { label: () => 'Leave it alone (fame +3, his morale +8)', run: c => { const g = byId(c.g); evMor(g, 8); if (g) g.fame = (g.fame || 0) + 3; G.fame += 3; return `You leave the writing where it is. ${gn(c.g)} is secretly delighted: morale +8. Fame +3.`; } },
-      { label: () => 'Have it cleaned off (Magistrate favour +5, his morale -5)', run: c => { favor('magistrate', 5); evMor(byId(c.g), -5); return 'You have your slaves scrub the walls clean. The town official sends his thanks: Magistrate favour +5. Your fighter is disappointed: morale -5.'; } },
+      { label: c => $t('sim.EVENTS.graffiti.pay_for_more_of_it_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const g = byId(c.g); if (g) g.fame = (g.fame || 0) + 8; G.fame += 8; favor('magistrate', -3); return $t('sim.EVENTS.graffiti.you_pay_the_painters_to_do_more'); } },
+      { label: () => $t('sim.EVENTS.graffiti.leave_it_alone_fame_3_his_morale'), run: c => { const g = byId(c.g); evMor(g, 8); if (g) g.fame = (g.fame || 0) + 3; G.fame += 3; return $t('sim.EVENTS.graffiti.you_leave_the_writing_where_it', { name: gn(c.g) }); } },
+      { label: () => $t('sim.EVENTS.graffiti.have_it_cleaned_off_magistrate'), run: c => { favor('magistrate', 5); evMor(byId(c.g), -5); return $t('sim.EVENTS.graffiti.you_have_your_slaves_scrub_the'); } },
     ],
   },
   poet: {
-    title: 'A poet offers to praise your school',
+    title: $t('sim.EVENTS.poet.a_poet_offers_to_praise_your'),
     can: () => G.roster.length > 0,
     make: () => ({ cost: 30 + tier() * 30 }),
-    text: c => `A poor Greek poet offers to write a poem about the victories of your school and recite it in the town square. He asks ${c.cost} denarii, or, if you will not pay that, a dinner.`,
+    text: c => $t('sim.EVENTS.poet.a_poor_greek_poet_offers_to', { cost: c.cost }),
     opts: [
-      { label: c => `Pay for the poem (${c.cost} denarii; fame)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const f = 8 + tier() * 4; G.fame += f; return `He recites the poem in the town square. It is very long, but people stay to hear all of it. Fame +${f}.`; } },
-      { label: () => 'Give him dinner instead (may bring a little fame)', run: () => { if (chance(0.5)) { G.fame += 3; return 'He eats a great deal, and writes a short poem about you that is very good. Fame +3.'; } return 'He eats a great deal, writes nothing, and leaves in the morning with one of your spoons.'; } },
-      { label: () => 'Send him away (may cost a little fame)', run: () => chance(0.3) ? (G.fame = Math.max(0, G.fame - 2), 'He takes his revenge: his next poem is about a mean lanista, and the town laughs at you. Fame -2.') : 'He bows politely and goes to try somewhere else.' },
+      { label: c => $t('sim.EVENTS.poet.pay_for_the_poem_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; const f = 8 + tier() * 4; G.fame += f; return $t('sim.EVENTS.poet.he_recites_the_poem_in_the_town', { f }); } },
+      { label: () => $t('sim.EVENTS.poet.give_him_dinner_instead_may'), run: () => { if (chance(0.5)) { G.fame += 3; return $t('sim.EVENTS.poet.he_eats_a_great_deal_and_writes'); } return $t('sim.EVENTS.poet.he_eats_a_great_deal_writes'); } },
+      { label: () => $t('sim.EVENTS.poet.send_him_away_may_cost_a_little'), run: () => chance(0.3) ? (G.fame = Math.max(0, G.fame - 2), $t('sim.EVENTS.poet.he_takes_his_revenge_his_next')) : $t('sim.EVENTS.poet.he_bows_politely_and_goes_to_try') },
     ],
   },
   sculptor: {
-    title: 'A sculptor wants a model',
+    title: $t('sim.EVENTS.sculptor.a_sculptor_wants_a_model'),
     can: () => G.roster.some(g => g.wins >= 2),
     make: () => ({ g: evBest(G.roster.filter(g => g.wins >= 2), g => g.wins).id, fee: 40 + tier() * 40 }),
-    text: c => `The town has ordered a bronze statue of a victorious gladiator, and the sculptor wants <b>${gn(c.g)}</b> to pose for it. He would have to stand still for days.`,
+    text: c => `${$t('sim.EVENTS.sculptor.the_town_has_ordered_a_bronze', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Lend him for free (fame +6, Magistrate favour +3)', run: c => { const g = byId(c.g); evTire(g, 10); evMor(g, 10); if (g) { g.fame = (g.fame || 0) + 6; addStory(g, 'Stood for a bronze in the forum.'); } G.fame += 6; favor('magistrate', 3); return `He poses for the statue, which will stand in the town square for generations. Fame +6, Magistrate favour +3. He is proud of it (morale +10), and a little more tired.`; } },
-      { label: c => `Charge for his time (+${c.fee} denarii; fame +2)`, run: c => { G.denarii += c.fee; evTire(byId(c.g), 10); G.fame += 2; return `The sculptor pays you ${c.fee} denarii, and your fighter poses for the statue. Fame +2. He is a little more tired.`; } },
-      { label: () => 'Refuse', run: () => 'You refuse, and the sculptor finds his model at another school.' },
+      { label: () => $t('sim.EVENTS.sculptor.lend_him_for_free_fame_6'), run: c => { const g = byId(c.g); evTire(g, 10); evMor(g, 10); if (g) { g.fame = (g.fame || 0) + 6; addStory(g, $t('sim.EVENTS.sculptor.stood_for_a_bronze_in_the_forum')); } G.fame += 6; favor('magistrate', 3); return $t('sim.EVENTS.sculptor.he_poses_for_the_statue_which'); } },
+      { label: c => $t('sim.EVENTS.sculptor.charge_for_his_time_fee_denarii', { fee: c.fee }), run: c => { G.denarii += c.fee; evTire(byId(c.g), 10); G.fame += 2; return $t('sim.EVENTS.sculptor.the_sculptor_pays_you_fee', { fee: c.fee }); } },
+      { label: () => $t('sim.EVENTS.feast.refuse'), run: () => $t('sim.EVENTS.sculptor.you_refuse_and_the_sculptor') },
     ],
   },
   admirers: {
-    title: 'Admirers at the gate',
+    title: $t('sim.EVENTS.admirers.admirers_at_the_gate'),
     can: () => fit().some(g => g.wins > 0),
     make: () => ({ g: evBest(fit().filter(g => g.wins > 0), g => g.wins).id, pay: 25 + tier() * 25 }),
-    text: c => `Since the last games, people have been gathering outside your gate every morning, hoping to see <b>${gn(c.g)}</b>. This week there are forty of them.`,
+    text: c => `${$t('sim.EVENTS.admirers.since_the_last_games_people_have', { name: gn(c.g) })}`,
     opts: [
-      { label: c => `Charge them to watch him train (+${c.pay} denarii)`, run: c => { G.denarii += c.pay; const g = byId(c.g); evTire(g, 8); evMor(g, 4); return `The crowd pays to watch him train, and he shows off for them. +${c.pay} denarii. He is a little more tired, and pleased: morale +4.`; } },
-      { label: () => 'Send him out to meet them (fame +5, his morale +10)', run: c => { const g = byId(c.g); evMor(g, 10); if (g) g.fame = (g.fame || 0) + 5; G.fame += 5; return `${gn(c.g)} goes out to greet his admirers, and they love him for it. Fame +5, and his morale is +10.`; } },
-      { label: () => 'Send them away (fame -2)', run: () => { G.fame = Math.max(0, G.fame - 2); return 'You have the crowd sent away. They leave unhappily, and complain about it in town. Fame -2.'; } },
+      { label: c => $t('sim.EVENTS.admirers.charge_them_to_watch_him_train', { pay: c.pay }), run: c => { G.denarii += c.pay; const g = byId(c.g); evTire(g, 8); evMor(g, 4); return $t('sim.EVENTS.admirers.the_crowd_pays_to_watch_him', { pay: c.pay }); } },
+      { label: () => $t('sim.EVENTS.admirers.send_him_out_to_meet_them_fame_5'), run: c => { const g = byId(c.g); evMor(g, 10); if (g) g.fame = (g.fame || 0) + 5; G.fame += 5; return $t('sim.EVENTS.admirers.name_goes_out_to_greet_his', { name: gn(c.g) }); } },
+      { label: () => $t('sim.EVENTS.admirers.send_them_away_fame_2'), run: () => { G.fame = Math.max(0, G.fame - 2); return $t('sim.EVENTS.admirers.you_have_the_crowd_sent_away'); } },
     ],
   },
   widow: {
-    title: 'A rich widow invites a fighter',
+    title: $t('sim.EVENTS.widow.a_rich_widow_invites_a_fighter'),
     can: () => fit().some(g => g.wins > 0),
     make: () => ({ g: pick(fit().filter(g => g.wins > 0)).id, pay: 60 + tier() * 50 }),
-    text: c => `A rich widow of the town has sent a servant to your gate. She would like <b>${gn(c.g)}</b> to spend the evening with her, and offers ${c.pay} denarii for it.`,
+    text: c => `${$t('sim.EVENTS.widow.a_rich_widow_of_the_town_has', { name: gn(c.g), pay: c.pay })}`,
     opts: [
-      { label: c => `Send him (+${c.pay} denarii; tiring, his mood may go either way)`, run: c => {
+      { label: c => $t('sim.EVENTS.widow.send_him_pay_denarii_tiring_his', { pay: c.pay }), run: c => {
         const g = byId(c.g); G.denarii += c.pay; evTire(g, 15);
-        if (chance(0.5)) { evMor(g, 12); return `${gn(c.g)} comes back at dawn, tired and happy, with a ring she gave him. +${c.pay} denarii, and his morale is +12.`; }
-        evMor(g, -8); return `${gn(c.g)} comes back at dawn, tired and unhappy, and will not talk about it. +${c.pay} denarii, and his morale is -8.`;
+        if (chance(0.5)) { evMor(g, 12); return $t('sim.EVENTS.widow.name_comes_back_at_dawn_tired', { name: gn(c.g), pay: c.pay }); }
+        evMor(g, -8); return $t('sim.EVENTS.widow.name_comes_back_at_dawn_tired_2', { name: gn(c.g), pay: c.pay });
       } },
-      { label: c => `Ask for twice as much (${c.pay * 2} denarii, or nothing)`, run: c => { if (chance(0.5)) { G.denarii += c.pay * 2; evTire(byId(c.g), 15); return `She agrees to the higher price, and he goes. +${c.pay * 2} denarii. He comes back tired.`; } return 'She will not pay that much, and her servant leaves. You get nothing.'; } },
-      { label: () => 'Refuse (his morale +5)', run: c => { evMor(byId(c.g), 5); return 'You refuse, and her servant leaves. Your fighter heard you say he was not for hire, and is proud of it: morale +5.'; } },
+      { label: c => $t('sim.EVENTS.widow.ask_for_twice_as_much_v_denarii', { v: c.pay * 2 }), run: c => { if (chance(0.5)) { G.denarii += c.pay * 2; evTire(byId(c.g), 15); return $t('sim.EVENTS.widow.she_agrees_to_the_higher_price', { v: c.pay * 2 }); } return $t('sim.EVENTS.widow.she_will_not_pay_that_much_and'); } },
+      { label: () => $t('sim.EVENTS.widow.refuse_his_morale_5'), run: c => { evMor(byId(c.g), 5); return $t('sim.EVENTS.widow.you_refuse_and_her_servant'); } },
     ],
   },
   noble: {
-    title: 'A senator\'s son wants to train with you',
+    title: $t('sim.EVENTS.noble.a_senators_son_wants_to_train'),
     can: () => fit().length > 0,
     make: () => ({ g: pick(fit()).id, pay: 50 + tier() * 50 }),
-    text: c => `A senator's son, nineteen years old, bored and drunk, wants to spend a day training with real gladiators. He offers ${c.pay} denarii, and wants to fight a practice bout against <b>${gn(c.g)}</b>.`,
+    text: c => `${$t('sim.EVENTS.noble.a_senators_son_nineteen_years', { pay: c.pay, name: gn(c.g) })}`,
     opts: [
-      { label: c => `Let him have a real practice bout (+${c.pay} denarii; risky)`, run: c => {
+      { label: c => $t('sim.EVENTS.noble.let_him_have_a_real_practice', { pay: c.pay }), run: c => {
         G.denarii += c.pay;
-        if (chance(0.35)) { favor('magistrate', -10); return `${gn(c.g)} hits the boy too hard, and he has to be carried home. His father complains to the Magistrate. +${c.pay} denarii, Magistrate favour -10.`; }
-        favor('magistrate', 4); return `The boy goes home with a few bruises and a good story, and is very pleased. +${c.pay} denarii, Magistrate favour +4.`;
+        if (chance(0.35)) { favor('magistrate', -10); return $t('sim.EVENTS.noble.name_hits_the_boy_too_hard_and', { name: gn(c.g), pay: c.pay }); }
+        favor('magistrate', 4); return $t('sim.EVENTS.noble.the_boy_goes_home_with_a_few', { pay: c.pay });
       } },
-      { label: c => `Have your fighter let him win (+${Math.round(c.pay / 2)} denarii; his morale -5)`, run: c => { G.denarii += Math.round(c.pay / 2); evMor(byId(c.g), -5); return `${gn(c.g)} lets the boy win three practice bouts, and hates doing it. +${Math.round(c.pay / 2)} denarii, and his morale is -5.`; } },
-      { label: () => 'Refuse (Magistrate favour -2)', run: () => { favor('magistrate', -2); return 'You refuse, and he insults you on his way out. Magistrate favour -2.'; } },
+      { label: c => $t('sim.EVENTS.noble.have_your_fighter_let_him_win_v', { v: Math.round(c.pay / 2) }), run: c => { G.denarii += Math.round(c.pay / 2); evMor(byId(c.g), -5); return $t('sim.EVENTS.noble.name_lets_the_boy_win_three', { name: gn(c.g), v: Math.round(c.pay / 2) }); } },
+      { label: () => $t('sim.EVENTS.noble.refuse_magistrate_favour_2'), run: () => { favor('magistrate', -2); return $t('sim.EVENTS.noble.you_refuse_and_he_insults_you_on'); } },
     ],
   },
   tax: {
-    title: 'The tax collector',
+    title: $t('sim.EVENTS.tax.the_tax_collector'),
     can: () => G.denarii >= 40,
     make: () => ({ cost: Math.round((40 + tier() * 40 + G.denarii * 0.05) / 5) * 5 }),
-    text: c => `The town's tax collector has gone through your accounts, and says you owe ${c.cost} denarii in tax under a very old law.`,
+    text: c => $t('sim.EVENTS.tax.the_towns_tax_collector_has_gone', { cost: c.cost }),
     opts: [
-      { label: c => `Pay the tax (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return `You pay the ${c.cost} denarii, and he gives you a receipt.`; } },
-      { label: c => `Bribe him instead (${Math.round(c.cost / 3)} denarii; risky)`, ok: c => G.denarii >= Math.round(c.cost / 3), run: c => {
-        if (chance(0.65)) { G.denarii -= Math.round(c.cost / 3); return `He takes the bribe of ${Math.round(c.cost / 3)} denarii, and decides that you owe no tax after all.`; }
-        G.denarii -= c.cost * 2; favor('magistrate', -6); return `He turns out to be honest, and reports the bribe. You are fined ${c.cost * 2} denarii. Magistrate favour -6.`;
+      { label: c => $t('sim.EVENTS.tax.pay_the_tax_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return $t('sim.EVENTS.tax.you_pay_the_cost_denarii_and_he', { cost: c.cost }); } },
+      { label: c => $t('sim.EVENTS.tax.bribe_him_instead_v_denarii', { v: Math.round(c.cost / 3) }), ok: c => G.denarii >= Math.round(c.cost / 3), run: c => {
+        if (chance(0.65)) { G.denarii -= Math.round(c.cost / 3); return $t('sim.EVENTS.tax.he_takes_the_bribe_of_v_denarii', { v: Math.round(c.cost / 3) }); }
+        G.denarii -= c.cost * 2; favor('magistrate', -6); return $t('sim.EVENTS.tax.he_turns_out_to_be_honest_and', { v: c.cost * 2 });
       } },
-      { label: () => 'Ask the Magistrate to cancel it (works at favour 40 or more)', run: c => {
-        if (G.patrons.magistrate >= 40) { favor('magistrate', -5); return 'The Magistrate cancels the tax as a favour to you, and you pay nothing. It uses up some goodwill: Magistrate favour -5.'; }
-        G.denarii -= Math.round(c.cost * 1.5 / 5) * 5; return `The Magistrate does not think well enough of you to help. You must pay the tax and extra costs: ${Math.round(c.cost * 1.5 / 5) * 5} denarii.`;
+      { label: () => $t('sim.EVENTS.tax.ask_the_magistrate_to_cancel_it'), run: c => {
+        if (G.patrons.magistrate >= 40) { favor('magistrate', -5); return $t('sim.EVENTS.tax.the_magistrate_cancels_the_tax'); }
+        G.denarii -= Math.round(c.cost * 1.5 / 5) * 5; return $t('sim.EVENTS.tax.the_magistrate_does_not_think', { v: Math.round(c.cost * 1.5 / 5) * 5 });
       } },
     ],
   },
   coins: {
-    title: 'You were paid in bad coin',
+    title: $t('sim.EVENTS.coins.you_were_paid_in_bad_coin'),
     can: () => G.roster.length > 0,
     make: () => ({ loss: 25 + tier() * 25 }),
-    text: c => `Your steward has weighed the prize money from the last games. Many of the coins have had silver shaved off them, and are worth ${c.loss} denarii less than they should be.`,
+    text: c => $t('sim.EVENTS.coins.your_steward_has_weighed_the', { loss: c.loss }),
     opts: [
-      { label: () => 'Complain to the Magistrate (favour -4; may be repaid)', run: c => { favor('magistrate', -4); if (chance(0.6)) { G.denarii += c.loss; return `The Magistrate pays you the difference, but he is not pleased to be asked. +${c.loss} denarii, Magistrate favour -4.`; } return 'The Magistrate refuses to believe it, and pays nothing. Magistrate favour -4.'; } },
-      { label: () => 'Spend the bad coins in the market (risky)', run: c => { if (chance(0.7)) return 'You spend the bad coins in the market, and nobody notices. You lose nothing.'; G.denarii -= c.loss; favor('guild', -6); return `A Guild money-changer spots the bad coins. You have to make up the difference: -${c.loss} denarii. Guild favour -6.`; } },
-      { label: c => `Accept the loss (-${c.loss} denarii)`, run: c => { G.denarii -= c.loss; return `You accept the loss of ${c.loss} denarii, and say nothing.`; } },
+      { label: () => $t('sim.EVENTS.coins.complain_to_the_magistrate'), run: c => { favor('magistrate', -4); if (chance(0.6)) { G.denarii += c.loss; return $t('sim.EVENTS.coins.the_magistrate_pays_you_the', { loss: c.loss }); } return $t('sim.EVENTS.coins.the_magistrate_refuses_to'); } },
+      { label: () => $t('sim.EVENTS.coins.spend_the_bad_coins_in_the'), run: c => { if (chance(0.7)) return $t('sim.EVENTS.coins.you_spend_the_bad_coins_in_the'); G.denarii -= c.loss; favor('guild', -6); return $t('sim.EVENTS.coins.a_guild_money_changer_spots_the', { loss: c.loss }); } },
+      { label: c => $t('sim.EVENTS.coins.accept_the_loss_loss_denarii', { loss: c.loss }), run: c => { G.denarii -= c.loss; return $t('sim.EVENTS.coins.you_accept_the_loss_of_loss', { loss: c.loss }); } },
     ],
   },
   cargo: {
-    title: 'A chance to invest in a ship',
+    title: $t('sim.EVENTS.cargo.a_chance_to_invest_in_a_ship'),
     can: () => G.denarii >= 80,
     make: () => ({ cost: 60 + tier() * 60 }),
-    text: c => `A Guild ship owner is sending a cargo of wine overseas, and offers you a share in it for ${c.cost} denarii. If the voyage goes well, you will be paid back double. If it goes badly, you could lose it all.`,
+    text: c => $t('sim.EVENTS.cargo.a_guild_ship_owner_is_sending_a', { cost: c.cost }),
     opts: [
-      { label: c => `Buy the share (${c.cost} denarii; Guild favour +3)`, ok: c => G.denarii >= c.cost, run: c => {
+      { label: c => $t('sim.EVENTS.cargo.buy_the_share_cost_denarii_guild', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => {
         G.denarii -= c.cost; favor('guild', 3); const r = Math.random();
-        if (r < 0.45) { G.denarii += c.cost * 2; return `The voyage goes well, and the wine sells for double. You are paid ${c.cost * 2} denarii. Guild favour +3.`; }
-        if (r < 0.75) { G.denarii += c.cost; return `The voyage is slow and the wine sells poorly. You get your ${c.cost} denarii back, and no more. Guild favour +3.`; }
-        return `The ship is lost at sea, and you lose all ${c.cost} denarii. Guild favour +3.`;
+        if (r < 0.45) { G.denarii += c.cost * 2; return $t('sim.EVENTS.cargo.the_voyage_goes_well_and_the', { v: c.cost * 2 }); }
+        if (r < 0.75) { G.denarii += c.cost; return $t('sim.EVENTS.cargo.the_voyage_is_slow_and_the_wine', { cost: c.cost }); }
+        return $t('sim.EVENTS.cargo.the_ship_is_lost_at_sea_and_you', { cost: c.cost });
       } },
-      { label: () => 'Refuse', run: () => 'You refuse, and he sells the share to somebody else.' },
+      { label: () => $t('sim.EVENTS.feast.refuse'), run: () => $t('sim.EVENTS.cargo.you_refuse_and_he_sells_the') },
     ],
   },
   fugitive: {
-    title: 'A runaway slave is hiding in your stable',
+    title: $t('sim.EVENTS.fugitive.a_runaway_slave_is_hiding_in'),
     can: () => G.roster.length > 0,
     make: () => ({ reward: 40 + tier() * 30, g: makeGladiator(15 + tier() * 6 + rint(0, 4)) }),
-    text: c => `Your stable boy has found a runaway slave hiding in the hay. He is <b>${c.g.name}</b>, a farm slave who has been badly whipped, and he begs you to let him become a gladiator instead of going back. His owner is offering ${c.reward} denarii for his return.`,
+    text: c => `${$t('sim.EVENTS.fugitive.your_stable_boy_has_found_a', { name: c.g.name, reward: c.reward })}`,
     opts: [
-      { label: () => 'Take him in as a fighter (free; the Magistrate may find out)', ok: () => G.roster.length < capacity(), run: c => {
-        welcome(c.g); G.roster.push(c.g); if (!c.g.story) c.g.story = []; addStory(c.g, 'A runaway, hidden in the ludus under another name.'); evMor(c.g, 20);
-        if (chance(0.3)) { favor('magistrate', -8); return `${c.g.name} joins your school under a false name. But somebody talks, and the Magistrate hears of it. He lets it pass this once: Magistrate favour -8.`; }
-        return `${c.g.name} joins your school under a false name, and nobody comes looking for him.`;
+      { label: () => $t('sim.EVENTS.fugitive.take_him_in_as_a_fighter_free'), ok: () => G.roster.length < capacity(), run: c => {
+        welcome(c.g); G.roster.push(c.g); if (!c.g.story) c.g.story = []; addStory(c.g, $t('sim.EVENTS.fugitive.a_runaway_hidden_in_the_ludus')); evMor(c.g, 20);
+        if (chance(0.3)) { favor('magistrate', -8); return $t('sim.EVENTS.fugitive.name_joins_your_school_under_a', { name: c.g.name }); }
+        return $t('sim.EVENTS.fugitive.name_joins_your_school_under_a_2', { name: c.g.name });
       } },
-      { label: c => `Hand him back for the reward (+${c.reward} denarii; morale -5)`, run: c => { G.denarii += c.reward; evAllMor(-5); return `You hand him back to his owner and collect the reward: +${c.reward} denarii. Your men watched him taken away, and did not like it: morale -5 for everyone.`; } },
-      { label: () => 'Give him food and let him go (morale +3)', run: () => { evAllMor(3); return 'You give him bread and let him escape over the back wall. Your men approve: morale +3 for everyone.'; } },
+      { label: c => $t('sim.EVENTS.fugitive.hand_him_back_for_the_reward', { reward: c.reward }), run: c => { G.denarii += c.reward; evAllMor(-5); return $t('sim.EVENTS.fugitive.you_hand_him_back_to_his_owner', { reward: c.reward }); } },
+      { label: () => $t('sim.EVENTS.fugitive.give_him_food_and_let_him_go'), run: () => { evAllMor(3); return $t('sim.EVENTS.fugitive.you_give_him_bread_and_let_him'); } },
     ],
   },
 
   // ---- visitors with something to sell ----
   smithCart: {
-    title: 'The travelling smith',
+    title: $t('sim.EVENTS.smithCart.the_travelling_smith'),
     can: () => G.roster.length > 0,
     make: () => { const g = pick(G.roster), slot = pick(SLOTS), r = clamp(tier() + rint(2, 3), 2, 6), it = { slot, r, cls: g.cls }; return { slot, r, cls: g.cls, price: Math.max(25, Math.round(itemPrice(it) * 0.7 / 5) * 5) }; },      // a third under what the town's smith would ask
-    text: c => `A travelling smith has stopped his cart at your gate. He has one piece of equipment for sale: ${itemName(c)}. He wants ${c.price} denarii, which is cheaper than the town smith would charge, and he is leaving this week.`,
+    text: c => $t('sim.EVENTS.smithCart.a_travelling_smith_has_stopped', { itemName: itemName(c), price: c.price }),
     opts: [
-      { label: c => `Buy it (${c.price} denarii)`, ok: c => G.denarii >= c.price, run: c => { G.denarii -= c.price; const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); return `You buy it, and it goes into your armoury: ${itemName(it)}.`; } },
-      { label: c => `Offer only ${Math.round(c.price * 0.6)} denarii (he may refuse and leave)`, ok: c => G.denarii >= Math.round(c.price * 0.6), run: c => {
-        if (chance(0.45)) { G.denarii -= Math.round(c.price * 0.6); const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); return `He grumbles, but accepts your lower offer. ${itemName(it)} goes into your armoury.`; }
-        return 'He laughs at your offer and drives away. You get nothing.';
+      { label: c => $t('sim.EVENTS.smithCart.buy_it_price_denarii', { price: c.price }), ok: c => G.denarii >= c.price, run: c => { G.denarii -= c.price; const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); return $t('sim.EVENTS.smithCart.you_buy_it_and_it_goes_into_your', { itemName: itemName(it) }); } },
+      { label: c => $t('sim.EVENTS.smithCart.offer_only_v_denarii_he_may', { v: Math.round(c.price * 0.6) }), ok: c => G.denarii >= Math.round(c.price * 0.6), run: c => {
+        if (chance(0.45)) { G.denarii -= Math.round(c.price * 0.6); const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); return $t('sim.EVENTS.smithCart.he_grumbles_but_accepts_your', { itemName: itemName(it) }); }
+        return $t('sim.EVENTS.smithCart.he_laughs_at_your_offer_and');
       } },
-      { label: () => 'Buy nothing', run: () => 'You buy nothing, and he drives on.' },
+      { label: () => $t('sim.EVENTS.smithCart.buy_nothing'), run: () => $t('sim.EVENTS.smithCart.you_buy_nothing_and_he_drives_on') },
     ],
   },
   healer: {
-    title: 'A skilled physician is passing through',
+    title: $t('sim.EVENTS.healer.a_skilled_physician_is_passing'),
     can: () => G.roster.length > 0,
     make: () => ({ g: evBest(G.roster, g => g.injury * 20 + g.fatigue + (maxHp(g) - g.hp)).id, cost: 35 + tier() * 30 }),
-    text: c => `A Greek physician who has treated gladiators for twenty years is passing through town. For ${c.cost} denarii he will spend a day treating <b>${gn(c.g)}</b>, the man who needs it most.`,
+    text: c => `${$t('sim.EVENTS.healer.a_greek_physician_who_has', { cost: c.cost, name: gn(c.g) })}`,
     opts: [
-      { label: c => `Have him treat that one man (${c.cost} denarii; fully healed)`, ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (g) { g.injury = 0; g.hp = maxHp(g); g.fatigue = clamp(g.fatigue - 40, 0, 100); } return `The physician treats ${gn(c.g)} for a day. His injury is healed, his health is full again, and he is much less tired.`; } },
-      { label: c => `Have him treat everyone (${c.cost * 2} denarii; a smaller benefit each)`, ok: c => G.denarii >= c.cost * 2, run: c => { G.denarii -= c.cost * 2; G.roster.forEach(g => { g.injury = Math.max(0, g.injury - 2); g.fatigue = clamp(g.fatigue - 20, 0, 100); g.hp = Math.min(maxHp(g), g.hp + Math.round(maxHp(g) * 0.3)); }); return 'The physician treats every man in turn. Each one recovers two weeks sooner from any injury, gets back some health, and is less tired.'; } },
-      { label: () => 'Refuse', run: () => 'You refuse, and he travels on.' },
+      { label: c => $t('sim.EVENTS.healer.have_him_treat_that_one_man_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (g) { g.injury = 0; g.hp = maxHp(g); g.fatigue = clamp(g.fatigue - 40, 0, 100); } return $t('sim.EVENTS.healer.the_physician_treats_name_for_a', { name: gn(c.g) }); } },
+      { label: c => $t('sim.EVENTS.healer.have_him_treat_everyone_v', { v: c.cost * 2 }), ok: c => G.denarii >= c.cost * 2, run: c => { G.denarii -= c.cost * 2; G.roster.forEach(g => { g.injury = Math.max(0, g.injury - 2); g.fatigue = clamp(g.fatigue - 20, 0, 100); g.hp = Math.min(maxHp(g), g.hp + Math.round(maxHp(g) * 0.3)); }); return $t('sim.EVENTS.healer.the_physician_treats_every_man'); } },
+      { label: () => $t('sim.EVENTS.feast.refuse'), run: () => $t('sim.EVENTS.healer.you_refuse_and_he_travels_on') },
     ],
   },
   masseur: {
-    title: 'Masseurs for hire',
+    title: $t('sim.EVENTS.masseur.masseurs_for_hire'),
     can: () => fit().length > 0,
     make: () => ({ cost: 12 * Math.max(1, fit().length) + tier() * 10 }),
-    text: c => `The town bath-house is closed for repairs, so its masseurs have no work. Their master offers to send all of them to your school for a day, for ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.masseur.the_town_bath_house_is_closed', { cost: c.cost }),
     opts: [
-      { label: c => `Hire them (${c.cost} denarii; much less tired, morale +5)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; G.roster.forEach(g => evTire(g, -30)); evAllMor(5); return 'The masseurs work on every man. Your fighters are much less tired, and morale is +5.'; } },
-      { label: () => 'Refuse', run: () => 'You refuse, and they go to another school.' },
+      { label: c => $t('sim.EVENTS.masseur.hire_them_cost_denarii_much_less', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; G.roster.forEach(g => evTire(g, -30)); evAllMor(5); return $t('sim.EVENTS.masseur.the_masseurs_work_on_every_man'); } },
+      { label: () => $t('sim.EVENTS.feast.refuse'), run: () => $t('sim.EVENTS.masseur.you_refuse_and_they_go_to') },
     ],
   },
   tout: {
-    title: 'A man selling information',
+    title: $t('sim.EVENTS.tout.a_man_selling_information'),
     can: () => fit().length > 0 && daysToGames() <= 3,
     make: () => ({ cost: 30 + tier() * 30 }),
-    text: c => `A man who drinks with the trainers of the other schools says he knows who your men will face at the next games, and how those men fight. He will tell you for ${c.cost} denarii. His information may or may not be any good.`,
+    text: c => $t('sim.EVENTS.tout.a_man_who_drinks_with_the', { cost: c.cost }),
     opts: [
-      { label: c => `Pay him (${c.cost} denarii; usually worth it)`, ok: c => G.denarii >= c.cost, run: c => {
+      { label: c => $t('sim.EVENTS.tout.pay_him_cost_denarii_usually', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => {
         G.denarii -= c.cost;
-        if (chance(0.75)) { fit().forEach(g => { addProg(g, 'skl', 1.5); evMor(g, 4); }); return 'His information is good. Your trainer uses it to prepare the men: every fit man gets some skill practice, and morale is +4.'; }
-        return 'His information is worthless gossip. You have wasted your money.';
+        if (chance(0.75)) { fit().forEach(g => { addProg(g, 'skl', 1.5); evMor(g, 4); }); return $t('sim.EVENTS.tout.his_information_is_good_your'); }
+        return $t('sim.EVENTS.tout.his_information_is_worthless');
       } },
-      { label: () => 'Refuse', run: () => 'You refuse, and he goes to sell what he knows about your school to somebody else.' },
+      { label: () => $t('sim.EVENTS.feast.refuse'), run: () => $t('sim.EVENTS.tout.you_refuse_and_he_goes_to_sell') },
     ],
   },
   hound: {
-    title: 'A fierce dog for sale',
+    title: $t('sim.EVENTS.hound.a_fierce_dog_for_sale'),
     can: () => fit().length > 0,
     make: () => ({ cost: 40 + tier() * 30 }),
-    text: c => `An animal dealer has a big, fierce dog that his own men cannot handle. He will sell it to you for ${c.cost} denarii. It would guard your gate, and your men could practise dodging it.`,
+    text: c => $t('sim.EVENTS.hound.an_animal_dealer_has_a_big', { cost: c.cost }),
     opts: [
-      { label: c => `Buy the dog (${c.cost} denarii; agility practice, small risk of a bite)`, ok: c => G.denarii >= c.cost, run: c => {
+      { label: c => $t('sim.EVENTS.hound.buy_the_dog_cost_denarii_agility', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => {
         G.denarii -= c.cost; fit().forEach(g => addProg(g, 'agi', 1.5));
-        const g = chance(0.25) ? pick(fit()) : null; if (g) { g.injury = 1; addScar(g, 'claw'); return `Dodging the dog is good agility practice for every fit man. But it bites ${g.name}, who is out for a week and will carry the scar.`; }
-        return 'Dodging the dog is good agility practice for every fit man, and nobody is bitten.';
+        const g = chance(0.25) ? pick(fit()) : null; if (g) { g.injury = 1; addScar(g, 'claw'); return $t('sim.EVENTS.hound.dodging_the_dog_is_good_agility', { name: g.name }); }
+        return $t('sim.EVENTS.hound.dodging_the_dog_is_good_agility_2');
       } },
-      { label: () => 'Refuse', run: () => 'You refuse, and the dealer sells the dog to the arena.' },
+      { label: () => $t('sim.EVENTS.feast.refuse'), run: () => $t('sim.EVENTS.hound.you_refuse_and_the_dealer_sells') },
     ],
   },
   veteran: {
-    title: 'A retired gladiator asks for a home',
+    title: $t('sim.EVENTS.veteran.a_retired_gladiator_asks_for_a'),
     can: () => G.roster.length > 0,
     make: () => ({ cost: 15 + tier() * 10 }),
-    text: c => `A one-eyed old gladiator, long since freed, asks for a place to sleep in your stable and one meal a day. In return he will guard the gate and teach your men what he knows. Feeding him would cost about ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.veteran.a_one_eyed_old_gladiator_long', { cost: c.cost }),
     opts: [
-      { label: c => `Take him in (${c.cost} denarii; experience, morale +4)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; G.roster.forEach(g => { g.xp = (g.xp || 0) + 1; }); evAllMor(4); return 'You take him in. In the evenings the men sit round him and listen to what he learned in the arena. Every man gains a little experience, and morale is +4.'; } },
-      { label: () => 'Turn him away (morale -3)', run: () => { evAllMor(-3); return 'You turn him away. Your men saw how you treat an old gladiator, and they do not like it: morale -3.'; } },
+      { label: c => $t('sim.EVENTS.veteran.take_him_in_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; G.roster.forEach(g => { g.xp = (g.xp || 0) + 1; }); evAllMor(4); return $t('sim.EVENTS.veteran.you_take_him_in_in_the_evenings'); } },
+      { label: () => $t('sim.EVENTS.veteran.turn_him_away_morale_3'), run: () => { evAllMor(-3); return $t('sim.EVENTS.veteran.you_turn_him_away_your_men_saw'); } },
     ],
   },
 
   // ---- the gods, and the men who speak for them ----
   omen: {
-    title: 'The men have seen an omen',
+    title: $t('sim.EVENTS.omen.the_men_have_seen_an_omen'),
     can: () => G.roster.length > 0,
     make: () => ({ cost: 20 + tier() * 20, good: chance(0.5) }),
-    text: c => `${c.good ? 'An eagle circled the yard three times at dawn and flew toward the arena.' : 'Crows have been sitting on the barracks roof since dawn, all facing the same way.'} The men have stopped training to argue about what it means.`,
+    text: c => $t('sim.EVENTS.omen.v_the_men_have_stopped_training', { v: c.good ? $t('sim.EVENTS.omen.an_eagle_circled_the_yard_three') : $t('sim.EVENTS.omen.crows_have_been_sitting_on_the') }),
     opts: [
-      { label: c => `Pay a priest to explain it (${c.cost} denarii; morale +9, Temple favour +4)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evAllMor(9); favor('temple', 4); return `${c.good ? 'The priest says at once that it means victory.' : 'The priest studies it for a long time, and then finds a way to call it a good sign.'} The men believe him: morale +9. Temple favour +4.`; } },
-      { label: c => c.good ? 'Tell them yourself that it is a good sign (morale +5)' : 'Tell them yourself what it means (morale +5 or -6)', run: c => { if (c.good || chance(0.5)) { evAllMor(5); return 'You tell the men it means the gods are watching over this school. They believe you: morale +5.'; } evAllMor(-6); return 'You tell the men it means nothing. They do not believe you, and go on worrying: morale -6.'; } },
-      { label: c => `Order them back to training (morale ${c.good ? -2 : -5})`, run: c => { evAllMor(c.good ? -2 : -5); return `You order the men back to training. They obey, but they are still uneasy: morale ${c.good ? -2 : -5}.`; } },
+      { label: c => $t('sim.EVENTS.omen.pay_a_priest_to_explain_it_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evAllMor(9); favor('temple', 4); return $t('sim.EVENTS.omen.v_the_men_believe_him_morale_9', { v: c.good ? $t('sim.EVENTS.omen.the_priest_says_at_once_that_it') : $t('sim.EVENTS.omen.the_priest_studies_it_for_a_long') }); } },
+      { label: c => c.good ? $t('sim.EVENTS.omen.tell_them_yourself_that_it_is_a') : $t('sim.EVENTS.omen.tell_them_yourself_what_it_means'), run: c => { if (c.good || chance(0.5)) { evAllMor(5); return $t('sim.EVENTS.omen.you_tell_the_men_it_means_the'); } evAllMor(-6); return $t('sim.EVENTS.omen.you_tell_the_men_it_means'); } },
+      { label: c => $t('sim.EVENTS.omen.order_them_back_to_training', { v: c.good ? -2 : -5 }), run: c => { evAllMor(c.good ? -2 : -5); return $t('sim.EVENTS.omen.you_order_the_men_back_to', { v: c.good ? -2 : -5 }); } },
     ],
   },
   rites: {
-    title: 'The feast of Hercules',
+    title: $t('sim.EVENTS.rites.the_feast_of_hercules'),
     can: () => fit().length > 0,
     make: () => ({ cost: 45 + tier() * 35 }),
-    text: c => `Next week is the feast of Hercules, the god of gladiators, and your men ask to be allowed to celebrate it. A bull to sacrifice would cost ${c.cost} denarii.`,
+    text: c => $t('sim.EVENTS.rites.next_week_is_the_feast_of', { cost: c.cost }),
     opts: [
-      { label: c => `Buy the bull and give them the feast (${c.cost} denarii; morale +13, Temple favour +8)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evAllMor(13); favor('temple', 8); fit().forEach(g => evTire(g, -10)); return 'You buy the bull. The men sacrifice it and feast on the meat. Morale +13, Temple favour +8, and they are less tired for the day off.'; } },
-      { label: () => 'Give them the day off, but no bull (morale +6, Temple favour +2)', run: () => { evAllMor(6); favor('temple', 2); return 'You give the men the day off, and they celebrate simply, with a little wine. Morale +6, Temple favour +2.'; } },
-      { label: () => 'Make them train as usual (morale -7, Temple favour -3)', run: () => { evAllMor(-7); favor('temple', -3); return 'You make the men train as usual, and they resent it: morale -7. Temple favour -3.'; } },
+      { label: c => $t('sim.EVENTS.rites.buy_the_bull_and_give_them_the', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evAllMor(13); favor('temple', 8); fit().forEach(g => evTire(g, -10)); return $t('sim.EVENTS.rites.you_buy_the_bull_the_men'); } },
+      { label: () => $t('sim.EVENTS.rites.give_them_the_day_off_but_no'), run: () => { evAllMor(6); favor('temple', 2); return $t('sim.EVENTS.rites.you_give_the_men_the_day_off_and'); } },
+      { label: () => $t('sim.EVENTS.rites.make_them_train_as_usual_morale'), run: () => { evAllMor(-7); favor('temple', -3); return $t('sim.EVENTS.rites.you_make_the_men_train_as_usual'); } },
     ],
   },
   letter: {
-    title: 'A fighter\'s family is in debt',
+    title: $t('sim.EVENTS.letter.a_fighters_family_is_in_debt'),
     can: () => home().length > 0,
     make: () => { const g = pick(home()); return { g: g.id, cost: 40 + tier() * 30 }; },
-    text: c => { const g = byId(c.g); return `A trader has brought <b>${gn(c.g)}</b> a message from his family in ${g ? g.origin : 'the provinces'}. His mother is sick, and the family will lose its land unless a debt is paid. ${c.cost} denarii would pay it. He has never asked you for anything before.`; },
+    text: c => { const g = byId(c.g); return `${$t('sim.EVENTS.letter.a_trader_has_brought_name_a', { name: gn(c.g), v: g ? g.origin : $t('sim.EVENTS.letter.the_provinces'), cost: c.cost })}`; },
     opts: [
-      { label: c => `Pay the debt for him (${c.cost} denarii; his morale +25)`, ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; evMor(g, 25); if (g) addStory(g, 'His family\'s debt was paid by the house.'); G.roster.forEach(x => { if (x !== g) evMor(x, 3); }); return `You pay his family's debt. ${gn(c.g)} is too grateful to speak: morale +25. The other men are pleased too: morale +3 each.`; } },
-      { label: () => 'Promise to pay it from his next winnings (his morale +8)', run: c => { evMor(byId(c.g), 8); return `You promise that his next winnings will go to pay the debt. ${gn(c.g)} is determined to win: morale +8.`; } },
-      { label: () => 'Refuse (his morale -15)', run: c => { evMor(byId(c.g), -15); return `You refuse. ${gn(c.g)} puts the letter away and says nothing: morale -15.`; } },
+      { label: c => $t('sim.EVENTS.letter.pay_the_debt_for_him_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; evMor(g, 25); if (g) addStory(g, $t('sim.EVENTS.letter.his_familys_debt_was_paid_by_the')); G.roster.forEach(x => { if (x !== g) evMor(x, 3); }); return $t('sim.EVENTS.letter.you_pay_his_familys_debt_name_is', { name: gn(c.g) }); } },
+      { label: () => $t('sim.EVENTS.letter.promise_to_pay_it_from_his_next'), run: c => { evMor(byId(c.g), 8); return $t('sim.EVENTS.letter.you_promise_that_his_next', { name: gn(c.g) }); } },
+      { label: () => $t('sim.EVENTS.letter.refuse_his_morale_15'), run: c => { evMor(byId(c.g), -15); return $t('sim.EVENTS.letter.you_refuse_name_puts_the_letter', { name: gn(c.g) }); } },
     ],
   },
   thief: {
-    title: 'A boy caught stealing bread',
+    title: $t('sim.EVENTS.thief.a_boy_caught_stealing_bread'),
     can: () => G.roster.length > 0,
     make: () => ({}),
-    text: () => 'The cook has caught a street boy, about ten years old, stealing a loaf of bread from the kitchen. He has clearly stolen before.',
+    text: () => $t('sim.EVENTS.thief.the_cook_has_caught_a_street_boy'),
     opts: [
-      { label: () => 'Give him work in the kitchen (may turn out well or badly)', run: () => {
-        if (chance(0.65)) { evAllMor(4); return 'The boy works hard in the kitchen and runs errands, and the men grow fond of him. Morale +4 for everyone.'; }
-        const loss = 15 + tier() * 15; G.denarii -= loss; return `The boy works for a week, and then runs off in the night with your kitchen silver. You lose ${loss} denarii.`;
+      { label: () => $t('sim.EVENTS.thief.give_him_work_in_the_kitchen_may'), run: () => {
+        if (chance(0.65)) { evAllMor(4); return $t('sim.EVENTS.thief.the_boy_works_hard_in_the'); }
+        const loss = 15 + tier() * 15; G.denarii -= loss; return $t('sim.EVENTS.thief.the_boy_works_for_a_week_and', { loss });
       } },
-      { label: () => 'Hand him to the town watch (Magistrate favour +2, morale -2)', run: () => { favor('magistrate', 2); evAllMor(-2); return 'You hand the boy over to the town watch. Magistrate favour +2. Your men think it was hard on a child: morale -2.'; } },
-      { label: () => 'Let him go with the bread (morale +2)', run: () => { evAllMor(2); return 'You let him keep the loaf, and he runs off at once. Your men approve: morale +2.'; } },
+      { label: () => $t('sim.EVENTS.thief.hand_him_to_the_town_watch'), run: () => { favor('magistrate', 2); evAllMor(-2); return $t('sim.EVENTS.thief.you_hand_the_boy_over_to_the'); } },
+      { label: () => $t('sim.EVENTS.thief.let_him_go_with_the_bread_morale'), run: () => { evAllMor(2); return $t('sim.EVENTS.thief.you_let_him_keep_the_loaf_and_he'); } },
     ],
   },
 
   // ---- the other houses ----
   sparring: {
-    title: 'A rival proposes a practice match for money',
+    title: $t('sim.EVENTS.sparring.a_rival_proposes_a_practice'),
     can: () => fit().length > 0 && G.denarii >= 40,
     make: () => { const g = evBest(fit(), evPower), H = pick(G.houses); return { g: g.id, h: H.id, stake: 40 + tier() * 40 }; },
-    text: c => `${houseDef(c.h).lanista} of ${houseDef(c.h).name} proposes a private practice match with wooden swords: his best man against <b>${gn(c.g)}</b>, your strongest. Each of you would put up ${c.stake} denarii, and the winner takes both.`,
+    text: c => `${$t('sim.EVENTS.sparring.lanista_of_name_proposes_a', { lanista: houseDef(c.h).lanista, name: houseDef(c.h).name, name2: gn(c.g), stake: c.stake })}`,
     opts: [
-      { label: c => `Accept (win or lose ${c.stake} denarii)`, ok: c => G.denarii >= c.stake, run: c => {
-        const g = byId(c.g); if (!g) return 'It comes to nothing.';
+      { label: c => $t('sim.EVENTS.sparring.accept_win_or_lose_stake_denarii', { stake: c.stake }), ok: c => G.denarii >= c.stake, run: c => {
+        const g = byId(c.g); if (!g) return $t('sim.EVENTS.sparring.it_comes_to_nothing');
         const p = clamp(0.5 + (evPower(g) - (22 + tier() * 9)) * 0.03, 0.2, 0.85); evTire(g, 12);
-        if (chance(p)) { G.denarii += c.stake; evMor(g, 10); g.xp = (g.xp || 0) + 1; feud(houseOf(c.h), 3); return `${g.name} wins the match easily. You win ${c.stake} denarii, and he gains morale +10 and a little experience. ${houseDef(c.h).lanista} is not pleased to pay: feud +3.`; }
-        G.denarii -= c.stake; evMor(g, -8); return `${g.name} loses the match. You lose ${c.stake} denarii, and his morale is -8.`;
+        if (chance(p)) { G.denarii += c.stake; evMor(g, 10); g.xp = (g.xp || 0) + 1; feud(houseOf(c.h), 3); return $t('sim.EVENTS.sparring.name_wins_the_match_easily_you', { name: g.name, stake: c.stake, lanista: houseDef(c.h).lanista }); }
+        G.denarii -= c.stake; evMor(g, -8); return $t('sim.EVENTS.sparring.name_loses_the_match_you_lose', { name: g.name, stake: c.stake });
       } },
-      { label: () => 'Refuse (feud +2)', run: c => { feud(houseOf(c.h), 2); return 'You refuse, and he tells the town you were afraid to accept: feud +2.'; } },
+      { label: () => $t('sim.EVENTS.sparring.refuse_feud_2'), run: c => { feud(houseOf(c.h), 2); return $t('sim.EVENTS.sparring.you_refuse_and_he_tells_the_town'); } },
     ],
   },
   boast: {
-    title: 'A fighter has insulted another school',
+    title: $t('sim.EVENTS.boast.a_fighter_has_insulted_another'),
     can: () => fit().length > 0,
     make: () => ({ g: pick(fit()).id, h: pick(G.houses).id }),
-    text: c => `On his last night in town, <b>${gn(c.g)}</b> stood on a tavern table and announced that no fighter of ${houseDef(c.h).name} could last a moment against him. ${houseDef(c.h).lanista} has heard about it, and is angry.`,
+    text: c => `${$t('sim.EVENTS.boast.on_his_last_night_in_town_name', { name: gn(c.g), name2: houseDef(c.h).name, lanista: houseDef(c.h).lanista })}`,
     opts: [
-      { label: () => 'Back him up (fame +3, his morale +10, feud +8)', run: c => { const g = byId(c.g); evMor(g, 10); if (g) g.fame = (g.fame || 0) + 3; G.fame += 3; feud(houseOf(c.h), 8); return `You say that he meant every word. The whole town is talking about it: fame +3, and his morale is +10. ${houseDef(c.h).name} is furious: feud +8.`; } },
-      { label: () => 'Make him apologise (his morale -10, feud -6)', run: c => { evMor(byId(c.g), -10); feud(houseOf(c.h), -6); return `You make ${gn(c.g)} apologise, which he hates: morale -10. The quarrel is settled: feud -6.`; } },
-      { label: () => 'Say he was only drunk (nothing changes)', run: () => 'You say he was only drunk. Nobody quite believes it, but the matter is dropped.' },
+      { label: () => $t('sim.EVENTS.boast.back_him_up_fame_3_his_morale_10'), run: c => { const g = byId(c.g); evMor(g, 10); if (g) g.fame = (g.fame || 0) + 3; G.fame += 3; feud(houseOf(c.h), 8); return $t('sim.EVENTS.boast.you_say_that_he_meant_every_word', { name: houseDef(c.h).name }); } },
+      { label: () => $t('sim.EVENTS.boast.make_him_apologise_his_morale_10'), run: c => { evMor(byId(c.g), -10); feud(houseOf(c.h), -6); return $t('sim.EVENTS.boast.you_make_name_apologise_which_he', { name: gn(c.g) }); } },
+      { label: () => $t('sim.EVENTS.boast.say_he_was_only_drunk_nothing'), run: () => $t('sim.EVENTS.boast.you_say_he_was_only_drunk_nobody') },
     ],
   },
   spy: {
-    title: 'A rival\'s spy is watching your training',
+    title: $t('sim.EVENTS.spy.a_rivals_spy_is_watching_your'),
     can: () => fit().length > 0 && G.houses.some(H => H.grudge >= 15),
     make: () => ({ h: G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0].id, pay: 30 + tier() * 30 }),
-    text: c => `Your gate-keeper has caught a man on a nearby roof, watching your fighters train and taking notes. He works for ${houseDef(c.h).name}.`,
+    text: c => $t('sim.EVENTS.spy.your_gate_keeper_has_caught_a', { name: houseDef(c.h).name }),
     opts: [
-      { label: () => 'Beat him and send him back (morale +5, feud +8)', run: c => { feud(houseOf(c.h), 8); evAllMor(5); return 'Your men beat him and send him back to his master. They enjoy it: morale +5. Feud +8.'; } },
-      { label: () => 'Let him watch, and show him the wrong things (their renown -10)', run: c => { fit().forEach(g => evMor(g, 3)); const H = houseOf(c.h); H.prestige = Math.max(0, H.prestige - 10); return `For a week your men train badly on purpose while he watches. ${houseDef(c.h).name} is fooled, and looks foolish later: they lose 10 renown. Your men enjoy the trick: morale +3.`; } },
-      { label: c => `Pay him to spy for you instead (${c.pay} denarii; skill practice)`, ok: c => G.denarii >= c.pay, run: c => { G.denarii -= c.pay; fit().forEach(g => addProg(g, 'skl', 1)); feud(houseOf(c.h), -3); return `You pay him, and now he reports to you. Your trainer learns how ${houseDef(c.h).name} trains, and every fit man gets some skill practice from it. Feud -3.`; } },
+      { label: () => $t('sim.EVENTS.spy.beat_him_and_send_him_back'), run: c => { feud(houseOf(c.h), 8); evAllMor(5); return $t('sim.EVENTS.spy.your_men_beat_him_and_send_him'); } },
+      { label: () => $t('sim.EVENTS.spy.let_him_watch_and_show_him_the'), run: c => { fit().forEach(g => evMor(g, 3)); const H = houseOf(c.h); H.prestige = Math.max(0, H.prestige - 10); return $t('sim.EVENTS.spy.for_a_week_your_men_train_badly', { name: houseDef(c.h).name }); } },
+      { label: c => $t('sim.EVENTS.spy.pay_him_to_spy_for_you_instead', { pay: c.pay }), ok: c => G.denarii >= c.pay, run: c => { G.denarii -= c.pay; fit().forEach(g => addProg(g, 'skl', 1)); feud(houseOf(c.h), -3); return $t('sim.EVENTS.spy.you_pay_him_and_now_he_reports', { name: houseDef(c.h).name }); } },
     ],
   },
 };
@@ -3686,7 +3686,7 @@ const EVENTS = {
 // the place of another, so it is refused as the game is loaded.
 function addEvents(more, flags) {
   for (const id in more) {
-    if (EVENTS[id]) throw new Error('two events are called ' + id);
+    if (EVENTS[id]) throw new Error($t('sim.addEvents.two_events_are_called') + id);
     EVENTS[id] = flags ? Object.assign(more[id], flags) : more[id];
   }
 }

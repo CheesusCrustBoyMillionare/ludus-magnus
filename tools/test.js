@@ -29,7 +29,61 @@ function test(name, fn) {
     console.log(`  FAIL  ${name}\n        ${String(e.message).split('\n')[0]}`);
   }
 }
-const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+// The scripts ask for the words they show by key ($t('key'), js/lang.js), and the English of each is in js/lang_en.js.
+// Read through here, a script has its words put back where it asks for them, in English, as they were written before
+// they were moved: $t('k') as a string in quotes ('Main menu'), $t('k', { n: x }) as a template (`${x} men`), and either
+// straight into the template it is asked for in. So a check of what a script says, or of how it is written, finds it as
+// it was written, and a cut of it run on its own runs the same. (readRaw reads a file as it is.)
+const readRaw = f => fs.readFileSync(path.join(root, f), 'utf8');
+const EN = (() => { const box = { words: null, langAdd: (l, w) => { box.words = w; } }; vm.createContext(box); vm.runInContext(readRaw('js/lang_en.js'), box); return box.words; })();
+const tEN = (k, a) => k in EN ? (a ? EN[k].replace(/\{(\w+)\}/g, (m, n) => n in a ? a[n] : m) : EN[k]) : k;
+function english(s) {
+  let out = '', at = 0;
+  for (;;) {
+    const i = s.indexOf("$t('", at);
+    if (i < 0) return out + s.slice(at);
+    const kEnd = s.indexOf("'", i + 4), key = s.slice(i + 4, kEnd);
+    if (!(key in EN)) { out += s.slice(at, kEnd); at = kEnd; continue; }
+    // the end of the call, and the code of each value it is given
+    let j = kEnd + 1;
+    const args = {};
+    if (s.startsWith(', { ', j)) {
+      j += 4;
+      for (;;) {
+        const nm = /^(\w+)(: )?/.exec(s.slice(j, j + 80));
+        j += nm[0].length;
+        let code = nm[1];
+        if (nm[2]) {
+          const from = j, stack = [];
+          for (; j < s.length; j++) {
+            const c = s[j], top = stack[stack.length - 1];
+            if (top === "'" || top === '"') { if (c === '\\') j++; else if (c === top) stack.pop(); continue; }
+            if (top === '`') { if (c === '\\') j++; else if (c === '`') stack.pop(); else if (c === '$' && s[j + 1] === '{') { stack.push('${'); j++; } continue; }
+            if (c === "'" || c === '"' || c === '`') stack.push(c);
+            else if (c === '(' || c === '[' || c === '{') stack.push(c);
+            else if (c === ')' || c === ']' || c === '}') { if (!stack.length) break; stack.pop(); }
+            else if (c === ',' && !stack.length) break;
+          }
+          code = english(s.slice(from, j).trimEnd());
+        }
+        args[nm[1]] = code;
+        while (s[j] === ' ') j++;
+        if (s[j] === ',') { j += 2; continue; }
+        j += 1;   // '}'
+        break;
+      }
+    }
+    j += 1;     // ')'
+    const tplEsc = x => x.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+    const inTpl = s.slice(i - 2, i) === '${' && s[j] === '}';
+    const text = EN[key].split(/(\{\w+\})/).map(p => /^\{\w+\}$/.test(p) && p.slice(1, -1) in args ? '${' + args[p.slice(1, -1)] + '}' : tplEsc(p)).join('');
+    if (inTpl) { out += s.slice(at, i - 2) + text; at = j + 1; continue; }
+    const plainText = EN[key], q = plainText.includes("'") && !plainText.includes('"') ? '"' : "'";
+    out += s.slice(at, i) + (Object.keys(args).length ? '`' + text + '`' : q + plainText.replace(/\\/g, '\\\\').replace(new RegExp(q, 'g'), '\\' + q).replace(/\n/g, '\\n').replace(/\r/g, '\\r') + q);
+    at = j;
+  }
+}
+const read = f => /^js\/(?!lang)\w+\.js$/.test(f) ? english(readRaw(f)) : readRaw(f);
 
 // A fresh copy of the game's rules (no interface), with an in-memory stand-in for browser storage.
 function game() {
@@ -228,6 +282,31 @@ test('every drawing and screen function that is called exists somewhere', () => 
   for (const f in src) for (const m of src[f].matchAll(/(?<![.\w$])((?:vil|village|prov|draw|render|view|wild|yard|show|paint|camp|ability)[A-Z]\w*)\(/g)) { n++; assert(declared.has(m[1]), `${f} calls ${m[1]}(), which is not defined in any script`); }
   assert(n > 150, 'expected to find the calls, found ' + n);
   return n + ' calls checked';
+});
+
+// The words of the game are kept by key in js/lang_en.js (tools/strings.js moves them there out of the scripts).
+test('the words: every word the player reads is in the English file by key and nowhere in a script, every key asked for is there and with the placeholders its words have, and the page keeps its English with the keys of it', () => {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'strings.js'), '--check'], { encoding: 'utf8', maxBuffer: 1 << 24 });
+  const lines = ((r.stderr || '') + (r.stdout || '')).trim().split('\n');
+  assert(r.status === 0, lines.slice(0, 4).join('; ') + (lines.length > 5 ? '; ... (node tools/strings.js --report lists them all)' : ''));
+  return Object.keys(EN).length + ' keys';
+});
+test('the words: a key gives the words of the chosen language, with what is put in its braces, English where that language has none, and the key itself where nothing has it; mod text in several languages gives the one chosen', () => {
+  const box = { localStorage: { getItem: k => (k === 'ludus-magnus-lang' ? box.chosen : null), setItem() {} }, chosen: 'de' };
+  // the chosen language is read once, as the page loads, and only one that has words named in LANGS is taken
+  const lang = readRaw('js/lang.js').replace("const LANGS = { en: 'English' };", "const LANGS = { en: 'English', de: 'Deutsch' };");
+  vm.createContext(box); vm.runInContext(lang + "\nlangAdd('de', { a: 'Ein {n}', c: '{b}{b}' }); langAdd('en', { a: 'One {n}', b: 'Two' }); this.$t = $t; this.LANG = LANG; this.langPick = langPick;", box);
+  assert(box.LANG === 'de' && box.$t('a', { n: 3 }) === 'Ein 3' && box.$t('b') === 'Two' && box.$t('nothing') === 'nothing', 'the words of a key are not those of the chosen language, then English, then the key');
+  assert(box.$t('c', { b: '$&' }) === '$&$&' && box.$t('a', {}) === 'Ein {n}' && box.$t('a', { n: undefined }) === 'Ein undefined', 'what is put in the braces is not put in as a template would put it');
+  assert(box.langPick('plain') === 'plain' && box.langPick({ en: 'E', de: 'D' }) === 'D' && box.langPick({ en: 'E', fr: 'F' }) === 'E' && box.langPick({ fr: 'F' }) === 'F', 'words given in several languages are not picked by the chosen one');
+  const box2 = { localStorage: { getItem: () => 'xx', setItem() {} } };
+  vm.createContext(box2); vm.runInContext(readRaw('js/lang.js') + "\nthis.LANG = LANG;", box2);
+  assert(box2.LANG === 'en', 'a language there are no words for is chosen');
+  // the game in English: the file is loaded first, before the rules, and the menu has the choice
+  const html = read('index.html');
+  assert(html.indexOf('js/lang.js') > 0 && html.indexOf('js/lang.js') < html.indexOf('js/lang_en.js') && html.indexOf('js/lang_en.js') < html.indexOf('js/data.js'), 'the words are not loaded before the rules');
+  assert(read('js/main.js').includes("item('menuset', 'Language', LANGS[LANG]") && read('js/main.js').includes('  lang() {'), 'the settings have no choice of language');
+  return Object.keys(EN).length + ' keys, ' + Object.values(EN).join(' ').length + ' characters';
 });
 
 test('nothing is left lying about: no global, local, button handler or style that nothing uses', () => {

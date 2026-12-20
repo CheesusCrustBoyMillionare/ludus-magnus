@@ -2,7 +2,7 @@
 // Every tool that plays the game without a browser reads them through here, so a new rules script is named once.
 const fs = require('fs'), path = require('path');
 
-const RULES = ['data', 'sim', 'jobs', 'wilds', 'saga', 'combat', 'abilities'];
+const RULES = ['lang', 'lang_en', 'data', 'sim', 'jobs', 'wilds', 'saga', 'combat', 'abilities'];
 // A tool runs the game on a page of its own making (vm), and there a name the page itself owns is looked for through the
 // page every time it is used. The game uses Math a hundred times in a step of a fight, and half a tool's time went on
 // finding it. So the game is given Math as a name of its own, which is found at once (MATH_KEPT: said once on a page,

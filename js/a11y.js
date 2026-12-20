@@ -57,7 +57,7 @@
       const el = all.find(x => (x.dataset.v || '') === k.v && (x.dataset.w || '') === k.w) || all.find(x => (x.dataset.v || '') === k.v) || (k.host === 'modalBox' ? null : all[0]);      // a new page of a dialog starts at its top
       if (el) return handle(el);
     }
-    if (k.text) { const el = qa('button, [tabindex="0"]', host).find(x => (x.textContent || '').trim().slice(0, 40) === k.text && usable(x)); if (el) return el; }
+    if (k.text) { const el = qa($t('a11y.findAgain.el.button_tabindex_0'), host).find(x => (x.textContent || '').trim().slice(0, 40) === k.text && usable(x)); if (el) return el; }
     return null;
   }
   doc.addEventListener('focusin', e => { st.lastEl = e.target; st.last = keyOf(e.target); showTipFor(e.target); });
@@ -121,11 +121,8 @@
     if (sig === st.places) return;
     st.places = sig;
     const info = k => { const t = (typeof PLACE_INFO !== 'undefined' && PLACE_INFO[k]) || ''; return t ? t.slice(t.indexOf(':') + 2).toLowerCase() : ''; };
-    const note = p => [info(p.key), p.key === 'arena' && typeof daysToGames === 'function' ? (daysToGames() === 0 ? 'games this week' : `games in ${daysToGames()} week${daysToGames() === 1 ? '' : 's'}`) : '', marks[p.key] === '!' ? 'something new since you were last in' : marks[p.key] ? `${marks[p.key]} waiting` : ''].filter(Boolean).join(', ');
-    nav.innerHTML = '<b id="placesHead">Walk to</b>' + PLACES.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === ui.tab ? ' aria-current="page"' : ''}>${p.name}<span class="sr">: ${note(p)}</span></button>`).join('')
-      + folk.map((f, i) => `<button data-act="goto" data-v="giver${i}">${f.q && f.q.giver ? f.q.giver.name : 'A visitor'}<span class="sr">, waiting at the fountain ${f.owed ? 'to pay what is owed' : 'with work'}</span></button>`).join('')
-      + outs.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === at ? ' aria-current="page"' : ''}>${p.name}<span class="sr">: ${p.what}, outside the east gate; ${note(p)}</span></button>`).join('')      // the four outside the walls: he goes by the gate
-      + `<button data-act="goto" data-v="gate">East gate<span class="sr">: out to the arena, the temple, the record house and the tavern${open ? ', and the province beyond' : '; the roads beyond them open after your first games'}</span></button>`;
+    const note = p => [info(p.key), p.key === 'arena' && typeof daysToGames === 'function' ? (daysToGames() === 0 ? $t('a11y.tendPlaces.note.games_this_week') : $t('a11y.tendPlaces.note.games_in_daystogames_week_v', { daysToGames: daysToGames(), v: daysToGames() === 1 ? '' : 's' })) : '', marks[p.key] === '!' ? $t('a11y.tendPlaces.note.something_new_since_you_were') : marks[p.key] ? $t('a11y.tendPlaces.note.marks_waiting', { marks: marks[p.key] }) : ''].filter(Boolean).join(', ');
+    nav.innerHTML = `${$t('a11y.tendPlaces.walk_to_join_join2_join3', { join: PLACES.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === ui.tab ? ' aria-current="page"' : ''}>${p.name}<span class="sr">: ${note(p)}</span></button>`).join(''), join2: folk.map((f, i) => `<button data-act="goto" data-v="giver${i}">${$t('a11y.tendPlaces.v_waiting_at_the_fountain_v2', { v: f.q && f.q.giver ? f.q.giver.name : $t('a11y.tendPlaces.a_visitor'), v2: f.owed ? $t('a11y.tendPlaces.to_pay_what_is_owed') : $t('a11y.tendPlaces.with_work') })}</button>`).join(''), join3: outs.map(p => `<button data-act="goto" data-v="${p.key}"${p.key === at ? ' aria-current="page"' : ''}>${$t('a11y.tendPlaces.name_what_outside_the_east_gate', { name: p.name, what: p.what, note: note(p) })}</button>`).join('') })}<button data-act="goto" data-v="gate">${$t('a11y.tendPlaces.east_gate_out_to_the_arena_the', { v: open ? $t('a11y.tendPlaces.and_the_province_beyond') : $t('a11y.tendPlaces.the_roads_beyond_them_open_after') })}</button>`;
   }
 
   // ---------- after every rebuild ----------
@@ -148,7 +145,7 @@
       if (!(t.textContent || '').trim() || el.matches('.sig, .kc')) {
         let name = '';
         if (el.dataset.cmp && typeof findItem === 'function') { try { const it = findItem(+el.dataset.cmp.split(':')[0]); if (it) name = itemName(it); } catch (err) { /* no such piece now */ } }
-        t.setAttribute('aria-label', name || (el.matches('.sig') ? 'Signature ability' : first(el.dataset.tip) || 'Choose'));
+        t.setAttribute('aria-label', name || (el.matches('.sig') ? $t('a11y.pass.signature_ability') : first(el.dataset.tip) || $t('a11y.pass.choose')));
       }
     }
     // real buttons: one with only a picture on it is named by its explanation; one that is "on" says so; one that cannot be used says that
@@ -156,11 +153,11 @@
     for (const k of qa('button .key:not([aria-hidden]), button .k:not([aria-hidden]), [role=button] .key:not([aria-hidden])')) { k.setAttribute('aria-hidden', 'true'); const b = k.closest('button, [role=button]'), key = (k.textContent || '').trim(); if (b && key && !b.hasAttribute('aria-keyshortcuts')) b.setAttribute('aria-keyshortcuts', key === 'Esc' ? 'Escape' : key); }
     for (const b of qa('button[data-key]:not([aria-keyshortcuts])')) b.setAttribute('aria-keyshortcuts', b.dataset.key === 'Esc' ? 'Escape' : b.dataset.key);
     // the three smallest buttons on a man's line say only a letter; their names say what they do
-    const SHORT = { spar: 'Spar at all three skills', teach: 'Teach', auto: 'Auto: leave it to the doctore', rest: 'Rest' };
+    const SHORT = { spar: $t('a11y.pass.SHORT.spar_at_all_three_skills'), teach: $t('a11y.pass.SHORT.teach'), auto: $t('a11y.pass.SHORT.auto_leave_it_to_the_doctore'), rest: $t('a11y.pass.SHORT.rest') };
     for (const b of qa('button[data-act=activity]:not([data-a11y]), button[data-act=actall]:not([data-a11y]), button[data-act=actauto]:not([data-a11y])')) { const w = b.dataset.act === 'actauto' ? 'auto' : b.dataset.w; if (SHORT[w] && (b.textContent || '').trim().length <= 4) b.setAttribute('aria-label', SHORT[w]); }
     for (const b of qa('button:not([data-a11y])')) {
       b.dataset.a11y = '1';
-      if (!(b.textContent || '').trim() && !b.getAttribute('aria-label')) b.setAttribute('aria-label', first(b.dataset.tip).replace(/\.$/, '') || b.dataset.act || 'Button');
+      if (!(b.textContent || '').trim() && !b.getAttribute('aria-label')) b.setAttribute('aria-label', first(b.dataset.tip).replace(/\.$/, '') || b.dataset.act || $t('a11y.pass.button'));
       if (b.classList.contains('off') && !b.hasAttribute('data-toggle') && !b.closest('#arenaBar')) b.setAttribute('aria-disabled', 'true');
     }
     for (const b of qa('button.on:not([data-toggle]), button[aria-pressed]:not([data-toggle])')) { const on = b.classList.contains('on'); if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', on); }
@@ -170,12 +167,12 @@
     { const mb = q('#muteBtn'); if (mb) { const on = !mb.classList.contains('off'); if (mb.getAttribute('aria-pressed') !== String(on)) mb.setAttribute('aria-pressed', on); } }
     // pictures: a face beside its owner's name says nothing; an icon that stands alone for a word says the word
     for (const cv of qa('canvas:not(#yard):not(#village):not(#wildCanvas):not(#arenaCanvas):not(#wildMini):not([aria-hidden]), i.ic:not([aria-hidden])')) cv.setAttribute('aria-hidden', 'true');
-    { const mm = doc.getElementById('wildMini'); if (mm && !mm.hasAttribute('role')) { mm.setAttribute('role', 'img'); mm.setAttribute('aria-label', 'A small map of the province'); } }
+    { const mm = doc.getElementById('wildMini'); if (mm && !mm.hasAttribute('role')) { mm.setAttribute('role', 'img'); mm.setAttribute('aria-label', $t('a11y.pass.a_small_map_of_the_province')); } }
     for (const el of qa('.stylemark:not([role]), .sk:not([role])')) { const t = first(el.dataset.tip); if (t) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', t); } }
-    for (const el of qa('.pips:not([role])')) { const s = el.textContent || '', n = (s.match(/●/g) || []).length; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `${n} of ${s.trim().length}`); }
+    for (const el of qa('.pips:not([role])')) { const s = el.textContent || '', n = (s.match(/●/g) || []).length; el.setAttribute('role', 'img'); el.setAttribute('aria-label', $t('a11y.pass.n_of_length', { n, length: s.trim().length })); }
     for (const el of qa('.lrow.sel:not([aria-current])')) if (!el.hasAttribute('role')) el.setAttribute('aria-current', 'true');
     // the panes that scroll can be scrolled from the keyboard
-    for (const p of qa('.pane:not([tabindex]), .log:not([tabindex]), #arenaLog .lb:not([tabindex])')) if (p.scrollHeight > p.clientHeight + 2) { p.tabIndex = 0; p.setAttribute('role', 'group'); if (!p.getAttribute('aria-label')) p.setAttribute('aria-label', (p.querySelector('h2') || {}).textContent || 'List'); }
+    for (const p of qa('.pane:not([tabindex]), .log:not([tabindex]), #arenaLog .lb:not([tabindex])')) if (p.scrollHeight > p.clientHeight + 2) { p.tabIndex = 0; p.setAttribute('role', 'group'); if (!p.getAttribute('aria-label')) p.setAttribute('aria-label', (p.querySelector('h2') || {}).textContent || $t('a11y.pass.list')); }
     // explanations are read out with the buttons they belong to
     for (const el of qa('button[data-tip]:not([aria-description]), [role=button][data-tip]:not([aria-description])')) { const t = (el.dataset.tip || '').replace(/\n/g, ' '); if (t && t !== el.getAttribute('aria-label')) el.setAttribute('aria-description', t); }
 
@@ -196,12 +193,12 @@
       if (st.tab !== null) say(TAB_NAMES[ui.tab] || ui.tab);
       st.tab = ui.tab;
     }
-    { const where = typeof fight !== 'undefined' && fight && !fight.finished ? 'The arena' : typeof G !== 'undefined' && G && G.field ? 'The province' : (typeof TAB_NAMES !== 'undefined' && TAB_NAMES[ui.tab]) || '', t = (where ? where + ' – ' : '') + 'Ludus Magnus'; if (doc.title !== t) doc.title = t; }
+    { const where = typeof fight !== 'undefined' && fight && !fight.finished ? $t('a11y.pass.where.the_arena') : typeof G !== 'undefined' && G && G.field ? $t('a11y.pass.where.the_province') : (typeof TAB_NAMES !== 'undefined' && TAB_NAMES[ui.tab]) || '', t = $t('a11y.pass.t.v_ludus_magnus', { v: where ? where + ' – ' : '' }); if (doc.title !== t) doc.title = t; }
     // the steward, when he has something new to say
     for (const [id, key] of [['tutor', 'steward'], ['arenaTip', 'fightTip']]) {
       const el = doc.getElementById(id), p = el && !el.hidden ? el.querySelector('p') : null, text = p ? p.textContent.trim() : '';
-      if (el && !el.hasAttribute('role')) { el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Your steward'); }
-      if (text && text !== st[key]) say('Your steward: ' + text);
+      if (el && !el.hasAttribute('role')) { el.setAttribute('role', 'region'); el.setAttribute('aria-label', $t('a11y.pass.your_steward')); }
+      if (text && text !== st[key]) say($t('a11y.pass.your_steward_text', { text }));
       st[key] = text;
     }
     // what lies across the foot of a fight while it waits: the plans before the first blow, or the men he may fight on as
@@ -209,7 +206,7 @@
       if (on && !st.pickWas) {
         const b = pk.querySelector('button:not(:disabled)'), B = typeof fight !== 'undefined' && fight && fight.B ? fight.B : null;
         pk.setAttribute('role', 'group');
-        { pk.setAttribute('aria-label', 'Choose the man you fight as'); say('The fight waits. ' + (B && B.fell ? 'Your man is out of it. Choose the man you fight on as' : 'Choose the man you fight as') + ', or let them fight for themselves.'); }
+        { pk.setAttribute('aria-label', $t('a11y.pass.choose_the_man_you_fight_as')); say($t('a11y.pass.the_fight_waits_v_or_let_them', { v: B && B.fell ? $t('a11y.pass.your_man_is_out_of_it_choose_the') : $t('a11y.pass.choose_the_man_you_fight_as') })); }
         if (st.tabbing && b && !pk.contains(doc.activeElement)) b.focus({ preventScroll: true });
       }
       st.pickWas = on; }
@@ -221,12 +218,12 @@
   // ---------- a fight, read out ----------
   // The sand is a picture. Two things are said of it. Each new line of its log (the same lines the Log button shows).
   // And how every man stands, whenever that has changed, which is what the bars at the top of the picture show.
-  const nameOf = f => (f.g.beast ? 'The ' + f.c.name : f.g.name);
+  const nameOf = f => (f.g.beast ? $t('a11y.nameOf.the_name', { name: f.c.name }) : f.g.name);
   function standing(B) {
     const up = t => B.fighters.filter(f => f.team === t && !f.down && !f.yielded);
-    if (B.fighters.length <= 4) return B.fighters.map(f => nameOf(f) + (f.down ? ' is down' : f.yielded ? ' has yielded' : ' ' + Math.max(0, Math.ceil(f.hp)) + ' of ' + Math.round(f.maxHp))).join(', ');
-    const side = t => { const all = B.fighters.filter(f => f.team === t), on = up(t); return on.length + ' of ' + all.length + ' standing at ' + Math.round(100 * on.reduce((s, f) => s + Math.max(0, f.hp), 0) / Math.max(1, all.reduce((s, f) => s + f.maxHp, 0))) + ' percent of their health'; };
-    return 'Yours: ' + side(0) + '. Theirs: ' + side(1);
+    if (B.fighters.length <= 4) return B.fighters.map(f => nameOf(f) + (f.down ? $t('a11y.standing.is_down') : f.yielded ? $t('a11y.standing.has_yielded') : $t('a11y.standing.max_of_maxhp', { max: Math.max(0, Math.ceil(f.hp)), maxHp: Math.round(f.maxHp) }))).join(', ');
+    const side = t => { const all = B.fighters.filter(f => f.team === t), on = up(t); return $t('a11y.standing.side.length_of_length2_standing_at_v', { length: on.length, length2: all.length, v: Math.round(100 * on.reduce((s, f) => s + Math.max(0, f.hp), 0) / Math.max(1, all.reduce((s, f) => s + f.maxHp, 0))) }); };
+    return $t('a11y.standing.yours') + side(0) + '. Theirs: ' + side(1);
   }
   setInterval(() => {
     if (typeof fight === 'undefined' || !fight || !fight.B || !fight.B.log) { st.logB = null; return; }
@@ -242,18 +239,15 @@
   // The map is a picture too. What it shows of where the column stands is put into words: the country and the ground
   // underfoot, how dangerous it is, how much of the day is left, the way home and the nearest places known. It is said
   // when asked for (a button the keyboard reaches before the map), and the changes are said as they happen.
-  const GROUND = ['open grass', 'forest', 'hill country', 'marsh', 'sand', 'a road', 'a bridge', 'meadow', 'water', 'bare rock'];
+  const GROUND = [$t('a11y.GROUND.open_grass'), 'forest', $t('a11y.GROUND.hill_country'), 'marsh', 'sand', $t('a11y.GROUND.a_road'), $t('a11y.GROUND.a_bridge'), 'meadow', 'water', $t('a11y.GROUND.bare_rock')];
   const way = (x, y) => wayTo(x, y).replace(/^this week /, 'within the week, to the ').replace(/^(about \d+ weeks?) /, '$1 to the ');
-  const ground = F => { try { return GROUND[wildTile(F.x, F.y)] || 'open country'; } catch (e) { return 'open country'; } };
+  const ground = F => { try { return GROUND[wildTile(F.x, F.y)] || $t('a11y.ground.open_country'); } catch (e) { return $t('a11y.ground.open_country'); } };
   function whereabouts() {
     const F = G.field; if (!F) return '';
     const t = wildTier(F.x, F.y), left = Math.round(100 * Math.max(0, Math.min(1, 1 - (F.march || 0) / marchDay())));
     let rows = []; try { rows = placeRows().slice(0, 4); } catch (e) { /* none known */ }
     const here = (() => { try { return landmarkHere(); } catch (e) { return ''; } })();
-    return 'The column is in ' + wildRegion(F.x, F.y) + ', on ' + ground(F) + (here ? ', at ' + here : '') + '. ' + (TIER_WORD[t - 1] ? TIER_WORD[t - 1].charAt(0).toUpperCase() + TIER_WORD[t - 1].slice(1) + ' danger' : 'No danger') + '. '
-      + left + ' percent of the week\'s march is left. The town gate is ' + way(WILD.TOWN.x, WILD.TOWN.y) + '. '
-      + (typeof homeGround === 'function' && homeGround(F.x, F.y) ? 'Under the walls: ' + OUT_PLACES.map(p => p.what + ', ' + way(p.x, p.y)).join('; ') + '. Each is in the Walk to list. ' : '')
-      + (rows.length ? 'Places known: ' + rows.map(r => r.name + ', ' + way(r.st.x, r.st.y)).join('; ') + '.' : 'No place is known yet.');
+    return $t('a11y.whereabouts.the_column_is_in_wildregion_on', { wildRegion: wildRegion(F.x, F.y), ground: ground(F), v: here ? $t('a11y.whereabouts.at_here', { here }) : '', v2: TIER_WORD[t - 1] ? $t('a11y.whereabouts.v_danger', { v: TIER_WORD[t - 1].charAt(0).toUpperCase() + TIER_WORD[t - 1].slice(1) }) : $t('a11y.whereabouts.no_danger'), left, way: way(WILD.TOWN.x, WILD.TOWN.y), v3: typeof homeGround === 'function' && homeGround(F.x, F.y) ? $t('a11y.whereabouts.under_the_walls_join_each_is_in', { join: OUT_PLACES.map(p => p.what + ', ' + way(p.x, p.y)).join('; ') }) : '', v4: rows.length ? $t('a11y.whereabouts.places_known_join', { join: rows.map(r => r.name + ', ' + way(r.st.x, r.st.y)).join('; ') }) : $t('a11y.whereabouts.no_place_is_known_yet') });
   }
   doc.addEventListener('lookabout', () => { live.textContent = ''; say(whereabouts()); });
   setInterval(() => {
@@ -263,24 +257,24 @@
     const now = { region: wildRegion(F.x, F.y), ground: ground(F), here: (() => { try { return landmarkHere() || ''; } catch (e) { return ''; } })(), known, day: G.day, blocked: prov.hint > performance.now(), tied: prov.tied > performance.now() };
     const was = st.prov; st.prov = now;
     if (!was) { say(whereabouts()); return; }
-    if (now.day !== was.day) say('Week ' + now.day + '.');
-    if (now.region !== was.region) say('Into ' + now.region + ': ' + (TIER_WORD[wildTier(F.x, F.y) - 1] || 'no') + ' danger.');
-    if (now.ground !== was.ground) say('Onto ' + now.ground + '.');
-    if (now.here && now.here !== was.here) { const el = q('#campHere'); say('At ' + now.here + '. ' + (el ? el.textContent : '')); }
-    if (now.blocked && !was.blocked) say('You cannot walk there.');
-    if (now.tied && !was.tied) say(typeof gateOpen === 'function' && !gateOpen() ? 'The gate-captain lets you no further until you have fought your first games.' : 'You have nobody to march out with: no further than this.');
+    if (now.day !== was.day) say($t('a11y.top.week') + now.day + '.');
+    if (now.region !== was.region) say($t('a11y.top.into') + now.region + ': ' + (TIER_WORD[wildTier(F.x, F.y) - 1] || 'no') + ' danger.');
+    if (now.ground !== was.ground) say($t('a11y.top.onto') + now.ground + '.');
+    if (now.here && now.here !== was.here) { const el = q('#campHere'); say($t('a11y.top.at') + now.here + '. ' + (el ? el.textContent : '')); }
+    if (now.blocked && !was.blocked) say($t('a11y.top.you_cannot_walk_there'));
+    if (now.tied && !was.tied) say(typeof gateOpen === 'function' && !gateOpen() ? $t('a11y.top.the_gate_captain_lets_you_no') : $t('a11y.top.you_have_nobody_to_march_out'));
     const fresh = now.known.filter(id => !was.known.includes(id));
-    if (fresh.length) { try { say('In view: ' + placeRows().filter(r => fresh.includes(r.st.id)).slice(0, 3).map(r => r.name + ', ' + way(r.st.x, r.st.y)).join('; ') + '.'); } catch (e) { /* gone again */ } }
+    if (fresh.length) { try { say($t('a11y.top.in_view_join', { join: placeRows().filter(r => fresh.includes(r.st.id)).slice(0, 3).map(r => r.name + ', ' + way(r.st.x, r.st.y)).join('; ') })); } catch (e) { /* gone again */ } }
   }, 1200);
 
   // ---------- the pictures themselves ----------
   const label = (id, text, extra) => { const el = doc.getElementById(id); if (!el) return; el.setAttribute('role', 'img'); el.setAttribute('aria-label', text); if (extra) for (const k in extra) el.setAttribute(k, extra[k]); };
-  label('yard', 'A picture of the place you are in. Everything in it can be reached from the lists below and from the places of the town.');
-  label('village', 'A map of the town, shown while you are in the street. Its places, and the four that stand outside its east gate, are listed as buttons under "Walk to", just before this picture.');
-  label('wildCanvas', 'The map of the province. The arrow keys march the column; the arena, the temple, the record house and the tavern, and the places you know, are listed as buttons beside it.');
-  label('arenaCanvas', 'The fight. Each thing that happens is read out, and L opens the list of all of it; P pauses. To fight as one of your men takes the picture and a quick hand; the button You: fighting, in the bar below it, lets every man fight for himself while you follow it.');
+  label('yard', $t('a11y.top.a_picture_of_the_place_you_are'));
+  label('village', $t('a11y.top.a_map_of_the_town_shown_while'));
+  label('wildCanvas', $t('a11y.top.the_map_of_the_province_the'));
+  label('arenaCanvas', $t('a11y.top.the_fight_each_thing_that'));
   { const m = q('#modalBox'); if (m) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.tabIndex = -1; } }
-  { const c = q('#camp'); if (c) c.setAttribute('aria-label', 'The camp'); const s = q('#side'); if (s) s.setAttribute('aria-label', 'The week, and the menu'); const b = q('#arenaBar'); if (b) { b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'The fight'); } }
+  { const c = q('#camp'); if (c) c.setAttribute('aria-label', $t('a11y.top.the_camp')); const s = q('#side'); if (s) s.setAttribute('aria-label', $t('a11y.top.the_week_and_the_menu')); const b = q('#arenaBar'); if (b) { b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', $t('a11y.top.the_fight')); } }
   { const ah = q('#arenaHead'); if (ah) { ah.setAttribute('role', 'heading'); ah.setAttribute('aria-level', '1'); } }
 
   queue();

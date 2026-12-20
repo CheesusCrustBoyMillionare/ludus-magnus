@@ -15,54 +15,54 @@ const cineU = () => !cine ? 30 : Math.max(0, performance.now() / 1000 - cine.t0)
 function cineMen() {
   const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w.toLowerCase();
   const men = G.dynasty.gen === 1 ? G.roster.filter(g => (g.story || []).some(s => s.t === 'Came to you with the ludus.')) : [];
-  if (men.length < 2) return 'Two men were still there, since nobody had told them they might go.';
-  return `Two men were still there, since nobody had told them they might go: ${men[0].name}, ${an(CLASSES[men[0].cls].name)}, and ${men[1].name}, ${an(CLASSES[men[1].cls].name)}.`;
+  if (men.length < 2) return $t('intro.cineMen.two_men_were_still_there_since');
+  return $t('intro.cineMen.two_men_were_still_there_since_2', { name: men[0].name, an: an(CLASSES[men[0].cls].name), name2: men[1].name, an2: an(CLASSES[men[1].cls].name) });
 }
 
 // Each picture: the place painted, the hour and the weather it is pinned at, what it is (for whoever cannot see it),
 // and the line under it. same: the picture before it stays, and only the line changes. title: the name of the game over it.
 const CINE_OPENING = [
-  { key: 'cine_pyre', force: { u: 0.675, weather: 'clear' }, alt: 'A pyre burning on a hill outside a town at dusk. Three men stand apart from it, one with a scroll.',
-    text: () => 'Your uncle kept a school of gladiators for thirty years. When they burned him, the only men at the pyre were the ones he owed.' },
-  { key: 'cine_letter', force: { u: 0.32, weather: 'clear' }, alt: 'A counting room. A dusty messenger stands at a table with a purse on it, and you are reading a letter.',
-    text: () => `He had no son. The letter that found you a month later left you everything that was his: the school, and a purse of ${G.dynasty.gen === 1 && G.day === 1 ? G.denarii : 500} denarii.` },
-  { key: 'cine_road', force: { u: 0.42, weather: 'wind' }, alt: 'A paved road through dry country. You are walking it with a staff, a loaded mule behind you.',
-    text: () => 'It was six days on the road, and you spent them reckoning what a school of gladiators might be worth.' },
-  { key: 'cine_gate', force: { u: 0.625, weather: 'rain' }, alt: 'The wall of the school in the rain, towards evening. One leaf of the gate hangs from a single hinge, and there are holes in the roof.',
-    text: () => 'This is what it was worth. The gate would not shut, and the roof let the rain in.' },
-  { key: 'ludus', force: { u: 0.035, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
+  { key: 'cine_pyre', force: { u: 0.675, weather: 'clear' }, alt: $t('intro.CINE_OPENING.alt.a_pyre_burning_on_a_hill_outside'),
+    text: () => $t('intro.CINE_OPENING.text.your_uncle_kept_a_school_of') },
+  { key: 'cine_letter', force: { u: 0.32, weather: 'clear' }, alt: $t('intro.CINE_OPENING.alt.a_counting_room_a_dusty'),
+    text: () => $t('intro.CINE_OPENING.text.he_had_no_son_the_letter_that', { v: G.dynasty.gen === 1 && G.day === 1 ? G.denarii : 500 }) },
+  { key: 'cine_road', force: { u: 0.42, weather: 'wind' }, alt: $t('intro.CINE_OPENING.alt.a_paved_road_through_dry_country'),
+    text: () => $t('intro.CINE_OPENING.text.it_was_six_days_on_the_road_and') },
+  { key: 'cine_gate', force: { u: 0.625, weather: 'rain' }, alt: $t('intro.CINE_OPENING.alt.the_wall_of_the_school_in_the'),
+    text: () => $t('intro.CINE_OPENING.text.this_is_what_it_was_worth_the') },
+  { key: 'ludus', force: { u: 0.035, weather: 'clear' }, alt: $t('intro.CINE_OPENING.alt.the_yard_of_the_school_early_the'),
     text: cineMen },
-  { key: 'ludus', same: true, title: true, force: { u: 0.035, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
-    text: () => 'There are games once a season, and the school is yours.' },
+  { key: 'ludus', same: true, title: true, force: { u: 0.035, weather: 'clear' }, alt: $t('intro.CINE_OPENING.alt.the_yard_of_the_school_early_the'),
+    text: () => $t('intro.CINE_OPENING.text.there_are_games_once_a_season') },
 ];
 
 // The first sight of the arena: shown the first time the lanista of a new house goes in at its door (cineFirst), as it
 // stood that day, whatever it has grown to since. pose: what is made to seem so while a picture is painted, and put
 // back at once (the fame of the school, which is what the arena is built by; and a games week).
 const CINE_ARENA = [
-  { key: 'arena', force: { u: 0.2, weather: 'clear' }, pose: { fame: 0 }, alt: 'The arena from the street: a fence of split logs, an ox skull over the way in, a man sweeping in front of it.',
-    text: () => 'The town calls it the arena. It is a fence of split logs round a pit in a field, with the skull of an ox nailed over the way in.' },
-  { key: 'cine_pit', force: { u: 0.1, weather: 'clear' }, alt: 'Inside it, early: the sand, empty benches on a bank of earth, and one man with a rake.',
-    text: () => 'Twelve weeks in thirteen there is nobody in it but the man who rakes the sand.' },
-  { key: 'cine_pit_full', force: { u: 0.34, weather: 'clear' }, alt: 'The same pit on a games week: every bench full, and two men with swords circling each other on the sand.',
-    text: () => 'On the thirteenth, once a season, the whole town sits round it. A man who wins here brings home a purse, and the name of his school is spoken; a man who loses may not be brought home at all.' },
-  { key: 'arena', force: { u: 0.6, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'A great arena of white stone, four storeys of arches, hung with the purple of the Emperor, and a crowd at its gates.',
-    text: () => 'There are greater arenas in greater towns, and the greatest of them is the Emperor\'s. The way to every one is across this sand.' },
+  { key: 'arena', force: { u: 0.2, weather: 'clear' }, pose: { fame: 0 }, alt: $t('intro.CINE_ARENA.alt.the_arena_from_the_street_a'),
+    text: () => $t('intro.CINE_ARENA.text.the_town_calls_it_the_arena_it') },
+  { key: 'cine_pit', force: { u: 0.1, weather: 'clear' }, alt: $t('intro.CINE_ARENA.alt.inside_it_early_the_sand_empty'),
+    text: () => $t('intro.CINE_ARENA.text.twelve_weeks_in_thirteen_there') },
+  { key: 'cine_pit_full', force: { u: 0.34, weather: 'clear' }, alt: $t('intro.CINE_ARENA.alt.the_same_pit_on_a_games_week'),
+    text: () => $t('intro.CINE_ARENA.text.on_the_thirteenth_once_a_season') },
+  { key: 'arena', force: { u: 0.6, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: $t('intro.CINE_ARENA.alt.a_great_arena_of_white_stone'),
+    text: () => $t('intro.CINE_ARENA.text.there_are_greater_arenas_in') },
 ];
 // The Emperor sends for the school: shown when its fame first reaches what brings his games (cineFirst). It is the
 // opening again, the other way about: the gate, which shuts now; a letter; the same road, back up it; and what is at the end of it.
 const cineMarchers = () => G.roster.filter(g => !g.away).length;
 const CINE_SUMMONS = [
-  { key: 'cine_gate_shut', force: { u: 0.688, weather: 'clear' }, alt: 'The gate of the school at dusk, mended and shut, torches lit beside it. A rider in a purple cloak is knocking, his horse behind him.',
-    text: () => 'A rider came to the gate at dusk, in the Emperor\'s colours. The gate was shut, and he had to knock.' },
-  { key: 'cine_letter_rome', force: { u: 0.695, weather: 'clear' }, alt: 'Your counting room by lamplight. The rider stands at the table, a sealed roll on it, and you are reading.',
-    text: () => 'The letter was four lines long. The Emperor had heard the name of the school, and would see three of its men at his games.' },
-  { key: 'cine_road_back', force: { u: 0.3, weather: 'clear' }, alt: 'The same paved road, walked the other way: you at the head, your men behind you carrying their kit, and a loaded mule last.',
-    text: () => { const n = cineMarchers(); return `It is six days by the same road, the other way. You came down it with a mule, and you go back up it with ${n === 1 ? 'one man' : n > 1 ? (['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || n) + ' men' : 'a school'} behind you.`; } },
-  { key: 'arena', force: { u: 0.36, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'The Great Arena: four storeys of white stone hung with purple, and the town at its gates.',
-    text: () => 'The Great Arena holds fifty thousand, and the Emperor sits among them.' },
-  { key: 'arena', same: true, force: { u: 0.36, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: 'The Great Arena: four storeys of white stone hung with purple, and the town at its gates.',
-    text: () => `His games are fought on a games week, three of yours against three of his. Rome is slow to send twice for a school it has seen lose: go up when the school is ready, and not before.` },
+  { key: 'cine_gate_shut', force: { u: 0.688, weather: 'clear' }, alt: $t('intro.CINE_SUMMONS.alt.the_gate_of_the_school_at_dusk'),
+    text: () => $t('intro.CINE_SUMMONS.text.a_rider_came_to_the_gate_at_dusk') },
+  { key: 'cine_letter_rome', force: { u: 0.695, weather: 'clear' }, alt: $t('intro.CINE_SUMMONS.alt.your_counting_room_by_lamplight'),
+    text: () => $t('intro.CINE_SUMMONS.text.the_letter_was_four_lines_long') },
+  { key: 'cine_road_back', force: { u: 0.3, weather: 'clear' }, alt: $t('intro.CINE_SUMMONS.alt.the_same_paved_road_walked_the'),
+    text: () => { const n = cineMarchers(); return $t('intro.CINE_SUMMONS.text.it_is_six_days_by_the_same_road', { v: n === 1 ? $t('intro.CINE_SUMMONS.text.one_man') : n > 1 ? $t('intro.CINE_SUMMONS.text.v_men', { v: ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || n }) : $t('intro.CINE_SUMMONS.text.a_school') }); } },
+  { key: 'arena', force: { u: 0.36, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: $t('intro.CINE_SUMMONS.alt.the_great_arena_four_storeys_of'),
+    text: () => $t('intro.CINE_SUMMONS.text.the_great_arena_holds_fifty') },
+  { key: 'arena', same: true, force: { u: 0.36, weather: 'clear' }, pose: { fame: FINAL_FAME, games: true }, alt: $t('intro.CINE_SUMMONS.alt.the_great_arena_four_storeys_of'),
+    text: () => $t('intro.CINE_SUMMONS.text.his_games_are_fought_on_a_games') },
 ];
 // The fall of the house, and the heir: shown when the heir begins (ruinstart, in main.js), between the succession and
 // the first notice of the new house. What it tells is what happened: how the house fell (the creditors, or the cells
@@ -70,45 +70,45 @@ const CINE_SUMMONS = [
 // that it can be shown again; an older save that fell before this was written is told the commoner story.
 function cineFallList() {
   const D = G.dynasty || {}, F = D.fell || {}, empty = F.why === 'empty' || F.why === 'field', out = [];      // (a house whose lanista did not come back from the province is shut up as an empty one is)
-  if (F.man) out.push({ key: 'cine_postern', force: { u: 0.84, weather: 'clear' }, alt: 'The back wall of the school by night. A small door stands open on a lit kitchen; a man with a bundle is crossing to a cart under the cypresses, and somebody holds a lantern for him.',
-    text: () => `${empty ? 'Before the gate was chained' : 'The night before they came'}, one man went out by the kitchen gate: ${F.man}, with nothing on him but what he knew.` });
+  if (F.man) out.push({ key: 'cine_postern', force: { u: 0.84, weather: 'clear' }, alt: $t('intro.cineFallList.alt.the_back_wall_of_the_school_by'),
+    text: () => $t('intro.cineFallList.text.v_one_man_went_out_by_the', { v: empty ? $t('intro.cineFallList.text.before_the_gate_was_chained') : $t('intro.cineFallList.text.the_night_before_they_came'), man: F.man }) });
   out.push(empty
-    ? { key: 'cine_gate_empty', force: { u: 0.61, weather: 'wind' }, alt: 'The gate of the school, chained and sealed, a notice of sale nailed beside it. You are standing in front of it, alone in the street.',
-      text: () => 'There was nobody left in the cells, and nothing in the purse to fill them. The gate was chained, and the house was sold for what its walls would fetch.' }
-    : { key: 'cine_gate_debt', force: { u: 0.035, weather: 'clear' }, alt: 'The gate of the school at dawn, chained and sealed, a soldier to each side of it. A magistrate holds a scroll; your men are being led away up the street.',
-      text: () => 'They came at dawn with soldiers and a magistrate\'s seal, and took the school, the men and the keys. The gate shut well enough, with you on the wrong side of it.' });
-  out.push({ key: 'cine_road', force: { u: 0.5, weather: 'cloud' }, alt: 'The paved road again, and one traveller on it with a loaded mule.',
-    text: () => 'A house is more than its walls. Its name went down the road to the next who would carry it, and that was you.' });
-  out.push({ key: 'ludus', force: { u: 0.035, weather: 'clear' }, alt: 'A yard, early in the morning: the new school.',
-    text: () => `You are the ${ordinal(Math.max(2, D.gen || 2))} of your house to keep a school. It begins again in a rented yard, under a name that has done this before.` });
+    ? { key: 'cine_gate_empty', force: { u: 0.61, weather: 'wind' }, alt: $t('intro.cineFallList.alt.the_gate_of_the_school_chained'),
+      text: () => $t('intro.cineFallList.text.there_was_nobody_left_in_the') }
+    : { key: 'cine_gate_debt', force: { u: 0.035, weather: 'clear' }, alt: $t('intro.cineFallList.alt.the_gate_of_the_school_at_dawn'),
+      text: () => $t('intro.cineFallList.text.they_came_at_dawn_with_soldiers') });
+  out.push({ key: 'cine_road', force: { u: 0.5, weather: 'cloud' }, alt: $t('intro.cineFallList.alt.the_paved_road_again_and_one'),
+    text: () => $t('intro.cineFallList.text.a_house_is_more_than_its_walls') });
+  out.push({ key: 'ludus', force: { u: 0.035, weather: 'clear' }, alt: $t('intro.cineFallList.alt.a_yard_early_in_the_morning_the'),
+    text: () => $t('intro.cineFallList.text.you_are_the_ordinal_of_your', { ordinal: ordinal(Math.max(2, D.gen || 2)) }) });
   return out;
 }
 // The first man the house loses: shown once, when the lanista is next in the town with nothing else before him
 // (cineFirst). Who he was is kept with the family when it happens (G.dynasty.lost), so that it can be shown again
 // when the school is another school: his name, what he fought as, what he had won, who killed him and when, and how
 // many of his fellows were there to burn him.
-const cineLost = () => (G.dynasty && G.dynasty.lost) || { name: 'He', cls: 'murmillo', wins: 0, day: 1, by: '', n: 1 };
+const cineLost = () => (G.dynasty && G.dynasty.lost) || { name: $t('intro.cineLost.name.he'), cls: 'murmillo', wins: 0, day: 1, by: '', n: 1 };
 function cineLossList() {
   const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w.toLowerCase(), F = cineLost(), cls = CLASSES[F.cls] ? CLASSES[F.cls].name : 'gladiator';
-  const won = F.wins > 1 ? `${F.wins} victories` : F.wins === 1 ? 'one victory' : 'no victory yet';
+  const won = F.wins > 1 ? $t('intro.cineLossList.won.wins_victories', { wins: F.wins }) : F.wins === 1 ? $t('intro.cineLossList.won.one_victory') : $t('intro.cineLossList.won.no_victory_yet');
   return [
-    { key: 'cine_cell', force: { u: 0.8, weather: 'clear' }, alt: 'A cell in the barracks by night: a cot with the blanket folded on it, a helmet on its peg, marks scratched on the wall. A man stands in the doorway, looking in.',
-      text: () => `That night ${F.name}'s cell was empty. Somebody had folded his blanket.` },
-    { key: 'cine_pyre_school', force: { u: 0.675, weather: 'clear' }, alt: 'A pyre burning outside the town at dusk, and the men of the school standing close about it.',
-      text: () => F.n > 0 ? 'The school burned him outside the walls, and every man of it who could stand was there.' : 'You burned him outside the walls. There was nobody else left to come.' },
-    { key: 'ludus', force: { u: 0.04, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
-      text: () => F.n > 0 ? 'In the morning the others trained. Dead men stay dead.' : 'In the morning the yard was empty. Dead men stay dead.' },
-    { key: 'ludus', same: true, force: { u: 0.04, weather: 'clear' }, alt: 'The yard of the school, early the next morning.',
-      text: () => `${F.name}, ${an(cls)}: ${won}, and ${F.by ? 'killed by ' + F.by : 'lost a long way from the sand'} on week ${F.day}. His urn is in the record house.` },
+    { key: 'cine_cell', force: { u: 0.8, weather: 'clear' }, alt: $t('intro.cineLossList.alt.a_cell_in_the_barracks_by_night'),
+      text: () => $t('intro.cineLossList.text.that_night_name_s_cell_was_empty', { name: F.name }) },
+    { key: 'cine_pyre_school', force: { u: 0.675, weather: 'clear' }, alt: $t('intro.cineLossList.alt.a_pyre_burning_outside_the_town'),
+      text: () => F.n > 0 ? $t('intro.cineLossList.text.the_school_burned_him_outside') : $t('intro.cineLossList.text.you_burned_him_outside_the_walls') },
+    { key: 'ludus', force: { u: 0.04, weather: 'clear' }, alt: $t('intro.CINE_OPENING.alt.the_yard_of_the_school_early_the'),
+      text: () => F.n > 0 ? $t('intro.cineLossList.text.in_the_morning_the_others') : $t('intro.cineLossList.text.in_the_morning_the_yard_was') },
+    { key: 'ludus', same: true, force: { u: 0.04, weather: 'clear' }, alt: $t('intro.CINE_OPENING.alt.the_yard_of_the_school_early_the'),
+      text: () => $t('intro.cineLossList.text.name_an_won_and_v_on_week_day', { name: F.name, an: an(cls), won, v: F.by ? $t('intro.cineLossList.text.killed_by_by', { by: F.by }) : $t('intro.cineLossList.text.lost_a_long_way_from_the_sand'), day: F.day }) },
   ];
 }
 // Every run of pictures there is: what it is called, what the button that ends it says, and its pictures.
 const CINES = {
-  opening: { name: 'How the school came to you', end: 'Open the gates', list: CINE_OPENING },
-  arena: { name: 'The first sight of the arena', end: 'To the arena', list: CINE_ARENA },
-  summons: { name: 'The Emperor sends for you', end: 'Make ready', list: CINE_SUMMONS },
-  loss: { name: 'The first man you lost', end: 'Go on', list: cineLossList },
-  fall: { name: 'The fall of the house', end: 'Begin again', list: cineFallList },      // (its pictures are chosen when it is shown)
+  opening: { name: $t('intro.CINES.opening.how_the_school_came_to_you'), end: $t('intro.CINES.opening.open_the_gates'), list: CINE_OPENING },
+  arena: { name: $t('intro.CINES.arena.the_first_sight_of_the_arena'), end: $t('intro.CINES.arena.to_the_arena'), list: CINE_ARENA },
+  summons: { name: $t('intro.CINES.summons.the_emperor_sends_for_you'), end: $t('intro.CINES.summons.make_ready'), list: CINE_SUMMONS },
+  loss: { name: $t('intro.CINES.loss.the_first_man_you_lost'), end: $t('intro.CINES.loss.go_on'), list: cineLossList },
+  fall: { name: $t('intro.CINES.fall.the_fall_of_the_house'), end: $t('intro.CINES.fall.begin_again'), list: cineFallList },      // (its pictures are chosen when it is shown)
 };
 // The first time the lanista of a new house stands at the arena, he is shown it (called whenever the screen is laid
 // out: render, in main.js). Once for a house and all its heirs; and a house that has already fought there has seen it.
@@ -575,7 +575,7 @@ function cineWrite() {
   el.querySelector('.cinetitle').classList.toggle('on', !!sc.title);
   el.querySelector('.cinepips').innerHTML = cine.list.map((s, i) => `<i class="${i === cine.i ? 'on' : i < cine.i ? 'done' : ''}"></i>`).join('');
   const last = cine.i === cine.list.length - 1, go = el.querySelector('[data-act=cinenext].primary');
-  go.firstChild.textContent = last ? (cine.replay ? 'Back to the game' : cine.end) : 'Continue';
+  go.firstChild.textContent = last ? (cine.replay ? $t('intro.cineWrite.back_to_the_game') : cine.end) : $t('intro.cineWrite.continue');
   el.querySelector('[data-act=cineskip]').hidden = last;
   el.querySelector('[data-act=cineback]').disabled = cine.i === 0;
 }
@@ -603,15 +603,15 @@ function cinePlay(name, done, replay) {
   el.className = 'dark';
   el.innerHTML = `<div class="cinestage" data-act="cinenext" role="img">
       <canvas id="cineCanvas" width="1180" height="380" aria-hidden="true"></canvas>
-      <div class="cinetitle" aria-hidden="true">Ludus Magnus</div>
+      <div class="cinetitle" aria-hidden="true">${$t('intro.cinePlay.ludus_magnus')}</div>
       <div class="cineshade"></div>
     </div>
     <p id="cineText" aria-live="polite"></p>
     <div class="cinebar">
-      <button data-act="cineback" aria-label="The picture before">Back</button>
+      <button data-act="cineback" aria-label="${$t('intro.cinePlay.the_picture_before')}">${$t('intro.cinePlay.back')}</button>
       <span class="cinepips" aria-hidden="true"></span>
-      <button data-act="cineskip">Skip<span class="k">Esc</span></button>
-      <button class="primary" data-act="cinenext">Continue<span class="k">Enter</span></button>
+      <button data-act="cineskip">${$t('intro.cinePlay.skip_esc')}</button>
+      <button class="primary" data-act="cinenext">${$t('intro.cinePlay.continue_enter')}</button>
     </div>`;
   document.body.appendChild(el);
   cine = { list: typeof C.list === 'function' ? C.list() : C.list, end: C.end, el, cv: el.querySelector('#cineCanvas'), i: 0, t0: performance.now() / 1000, done: done || null, replay: !!replay, last: 0, busy: false, hold: false, raf: 0, was: yardForce };

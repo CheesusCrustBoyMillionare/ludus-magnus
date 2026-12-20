@@ -582,12 +582,12 @@ const SFX = (() => {
   const unknown = {};
   function run(set, name, v, pan, kind) {
     if (!name) return;
-    if (!set[name]) { if (!unknown[name]) { unknown[name] = true; console.warn('there is no sound called ' + name); } return; }
+    if (!set[name]) { if (!unknown[name]) { unknown[name] = true; console.warn($t('sfx.SFX.run.there_is_no_sound_called') + name); } return; }
     if (!ctx || muted || voices > 48) return;
     const now = ctx.currentTime;
     if (now - (last[name] || -1) < 0.03) return;         // at four times speed, the same sound twice in a frame is only louder
     last[name] = now;
-    try { if (rec[name]) under = played(name, v || 1, pan || 0); set[name](v || 1, pan || 0, kind); } catch (e) { console.warn('sound failed: ' + name, e); }
+    try { if (rec[name]) under = played(name, v || 1, pan || 0); set[name](v || 1, pan || 0, kind); } catch (e) { console.warn($t('sfx.SFX.run.sound_failed') + name, e); }
     under = 1;
   }
 

@@ -10,6 +10,8 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 
 | File | What it holds |
 | --- | --- |
+| `js/lang.js` | The language the game is shown in (`LANG`, chosen in the settings and kept by the browser; `LANGS` names those there are words for) and the asking for words by key (`$t`); loaded before everything else |
+| `js/lang_en.js` | The words of the game in English, by key: everything the player reads. Written by `tools/strings.js`; a translation is a file like it (`js/lang_de.js`) |
 | `js/data.js` | Static data: styles, origins, traits, gear, facilities |
 | `js/sim.js` | Game state `G`, saving, days, economy, bouts, events |
 | `js/jobs.js` | Contracts and journeys away from the school |
@@ -30,12 +32,22 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/main.js` | The interface: the main menu the game opens on, screens, modals, the arena overlay, `ACTIONS` |
 | `js/a11y.js` | Keyboard and screen-reader support |
 
-The first seven are the rules and run without a page (`tools/rules.js` names them); the tools and tests play the game through them in Node.
+The first nine are the rules and run without a page (`tools/rules.js` names them); the tools and tests play the game through them in Node.
 
 ## How the code is written
 
 - Lines are long (often 300+ characters) and the big files are 100 to 900 KB. Do not read a file whole: search for the
   name and read the lines round it (`grep -n -o -E ".{0,100}name.{0,100}"`).
+- The words the player reads are not written in the scripts: a script asks for them by key, `$t('sim.importSave.that_file_is_not_a_ludus_magnus')`,
+  or `$t('sim.sellMan.name_is_sold_for_p_denarii', { name: g.name, p })` where they have `{name}` and `{p}` in them, and the English is in
+  `js/lang_en.js`. Write new text in English where it goes, as before, and run `node tools/strings.js`: it moves each piece into
+  that file under a key named for the script and the function it is in, and puts the `$t` call in its place (a string of markup
+  keeps its tags in the script and gives up only its words: a run of them with its `<b>` and `<small>`, and the words of a tip or
+  a label). Words already there are changed in `js/lang_en.js`. The test suite fails while there is text to move. The tool takes
+  for words what reads as words; a one-word string that is shown (`n === 1 ? 'blow' : 'blows'`) is taken where it is put among
+  other words or into an element, and a string the tool takes wrongly for words goes in its `KEPT` list. The words in
+  `index.html` stay English there and carry their keys (`data-t`, `data-t-title`), which `lang.js` puts into another language.
+  A test that reads a script reads it with its English put back (`read` in `tools/test.js`; `readRaw` reads it as it is).
 - A button is `<button data-act="name" data-v="...">`; one click listener calls `ACTIONS[name](v, w, el, e)` in
   `main.js`. A sound for it goes in `CLICK_SOUND`.
 - What a click does to the game is a rule in `sim.js`, which does the thing whole or not at all and says which (`buyMan`, `sellMan`,
@@ -211,6 +223,7 @@ node tools/serve.js                 # dev server on :8137 that caches nothing (a
 node tools/test.js --only province  # only the checks with that in their names: a second or two
 node tools/test.js --quick          # all rule checks: about half a minute
 node tools/test.js                  # everything, with the balance campaigns and the exe: about two minutes
+node tools/strings.js               # moves new text out of the scripts into js/lang_en.js (--check: whether there is any; part of the tests)
 node tools/unused.js                # lists globals, locals, handlers and styles that nothing uses (part of the tests)
 node tools/scenes.js market         # where a thing in that scene is walked through, painted over, shuts the ground behind it or is painted on somebody (part of the tests)
 node tools/pictures.js market       # whether those pictures are painted as at the last commit, order for order (all 5,000 without a word: 20 seconds)

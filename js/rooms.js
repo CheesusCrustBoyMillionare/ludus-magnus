@@ -13,7 +13,7 @@
 //   just ended, until what came of it is read); roomAt: which room the school has walked into; sent: the answer he
 //   has been sent to give.
 
-const ROOM_SCENE = 'The inside of a place';
+const ROOM_SCENE = $t('rooms.ROOM_SCENE.the_inside_of_a_place');
 const ROOM_SET = { lair: 'cave', camp: 'camp', ruin: 'ruin', barrow: 'tomb' };      // (the tomb of the hill-king is like a ruin in the rules, and has rooms of its own from its mound to its chamber; the fort of Crixos is a camp but for its hall)
 const ROOMS = {};
 const ROOM_SLOTS = [[], [2], [0, 2], [0, 1, 2]];      // which of a room's three openings are used, by how many ways lead on
@@ -66,7 +66,7 @@ function roomView() {
     const ways = going.map((x, j) => { const name = S.way[P.at][S.to[P.at].indexOf(x.o.to)], hint = placeHint(P, s, x.o.to); return { i: x.i, slot: slots[j], to: x.o.to, name: name.charAt(0).toUpperCase() + name.slice(1) + (hint ? ` (${hint})` : ''), look: roomWayLook(set, name) }; });
     const foes = fight ? placeFoes(s, P.at).map((f, i) => (f.beast ? roomBeastOf(f) : i === 0 && P.at === S.heart ? 'chief' : 'man')) : [];
     const V = { live: true, key, set, kind, sid: P.sid, at: P.at, name: s.name, tier: clamp(s.tier, 1, 5), node: N.k, met: !!P.met, phase: view.phase, ways, lions: kind === 'barrow' && roomLions(s),
-      out: out ? out.i : -1, outName: !out ? '' : P.at === 0 ? 'Leave it for now' : `Turn back: ${weeksOf(placeWayOut(P))} to open country`, foes, fightName: fight ? view.opts[0].label() : '' };
+      out: out ? out.i : -1, outName: !out ? '' : P.at === 0 ? $t('rooms.roomView.V.leave_it_for_now') : $t('rooms.roomView.V.turn_back_weeksof_to_open', { weeksOf: weeksOf(placeWayOut(P)) }), foes, fightName: fight ? view.opts[0].label() : '' };
     roomWas = { sig, V, gone: Object.assign({}, V, { live: false }) };
   }
   if (mine) sc.room = roomWas.gone;
@@ -134,21 +134,21 @@ const ROOM_GLYPH = {
   heart: '<path d="M-5-1a5 5 0 0 1 10 0v2l-2 1v3h-6v-3l-2-1Z"/><circle cx="-2" cy="-1" r="1.2" class="eye"/><circle cx="2" cy="-1" r="1.2" class="eye"/>',
   unknown: '<text y="4">?</text>',
 };
-const ROOM_WORD = { mouth: 'the way in', fight: 'a fight', find: 'something to be found', choice: 'something to be decided', hazard: 'a danger of the place', rest: 'somewhere to rest', quiet: 'nothing', heart: 'the heart of it', unknown: 'not known' };
+const ROOM_WORD = { mouth: $t('rooms.ROOM_WORD.mouth.the_way_in'), fight: $t('rooms.ROOM_WORD.fight.a_fight'), find: $t('rooms.ROOM_WORD.find.something_to_be_found'), choice: $t('rooms.ROOM_WORD.choice.something_to_be_decided'), hazard: $t('rooms.ROOM_WORD.hazard.a_danger_of_the_place'), rest: $t('rooms.ROOM_WORD.rest.somewhere_to_rest'), quiet: 'nothing', heart: $t('rooms.ROOM_WORD.heart.the_heart_of_it'), unknown: $t('rooms.ROOM_WORD.unknown.not_known') };
 // The family's chart of the place (placeChart, in wilds.js), drawn: what has been seen of it, the way the column came,
 // and the openings before it that lead off the edge of what is known. Told is for a place the column is not in, as it
 // was told in town (placeChartOf): nothing on it is walked, and nobody stands in it.
 function roomChartHtml(C, told) {
   const here = C.nodes.find(n => n.here), last = Math.max(...C.nodes.map(n => n.col)), wide = 48 + (last + (C.stubs.length ? 1 : 0)) * 48, X = c => 24 + c * 48, Y = r => 60 + r * 38, at = i => C.nodes.find(n => n.i === i);
-  const word = n => ROOM_WORD[n.kind || 'unknown'] + (n.strength ? `, strength ${n.strength}` : '');
+  const word = n => ROOM_WORD[n.kind || 'unknown'] + (n.strength ? $t('rooms.roomChartHtml.word.strength_strength', { strength: n.strength }) : '');
   const ways = C.ways.map(w => { const a = at(w.a), b = at(w.b); return `<line class="rway${w.walked ? ' walked' : ''}" x1="${X(a.col)}" y1="${Y(a.row)}" x2="${X(b.col)}" y2="${Y(b.row)}"/>`; }).join('');
-  const stubs = C.stubs.map((st, q) => { const dy = (q - (C.stubs.length - 1) / 2) * 22, x = X(here.col), y = Y(here.row); return `<g class="rstub"><title>${st.name}: not known</title><line x1="${x}" y1="${y}" x2="${x + 34}" y2="${y + dy}"/><text x="${x + 41}" y="${y + dy + 4}">?</text></g>`; }).join('');
-  const nodes = C.nodes.map(n => `<g class="rnode k-${n.kind || 'unknown'}${told ? '' : `${n.here ? ' here' : ''}${n.walked ? ' walked' : ''}${n.done ? ' done' : ''}`}" transform="translate(${X(n.col)} ${Y(n.row)})"><title>${n.here && !told ? 'You are here: ' : ''}${word(n)}</title><circle r="${n.kind === 'heart' ? 12 : 10}"/>${ROOM_GLYPH[n.kind || 'unknown']}${n.strength ? `<text class="rstr" y="22">${n.strength}</text>` : ''}</g>`).join('');
-  const ahead = C.ways.filter(w => w.a === here.i).map(w => word(at(w.b))).concat(C.stubs.map(() => 'not known'));
-  const words = told ? `The place as it was told to you: ${C.nodes.length} rooms. After the way in: ${C.nodes.filter(n => !n.here).map(word).join('; ')}.`
-    : `Your chart of the place: ${C.nodes.length} ${C.nodes.length === 1 ? 'room' : 'rooms'} on it. You stand at ${word(here)}.${ahead.length ? ` Ahead: ${ahead.join('; ')}.` : ''}`;
+  const stubs = C.stubs.map((st, q) => { const dy = (q - (C.stubs.length - 1) / 2) * 22, x = X(here.col), y = Y(here.row); return `<g class="rstub"><title>${$t('rooms.roomChartHtml.stubs.name_not_known', { name: st.name })}</title><line x1="${x}" y1="${y}" x2="${x + 34}" y2="${y + dy}"/><text x="${x + 41}" y="${y + dy + 4}">?</text></g>`; }).join('');
+  const nodes = C.nodes.map(n => `<g class="rnode k-${n.kind || 'unknown'}${told ? '' : `${n.here ? ' here' : ''}${n.walked ? ' walked' : ''}${n.done ? ' done' : ''}`}" transform="translate(${X(n.col)} ${Y(n.row)})"><title>${n.here && !told ? $t('rooms.roomChartHtml.nodes.you_are_here') : ''}${word(n)}</title><circle r="${n.kind === 'heart' ? 12 : 10}"/>${ROOM_GLYPH[n.kind || 'unknown']}${n.strength ? `<text class="rstr" y="22">${n.strength}</text>` : ''}</g>`).join('');
+  const ahead = C.ways.filter(w => w.a === here.i).map(w => word(at(w.b))).concat(C.stubs.map(() => $t('rooms.ROOM_WORD.unknown.not_known')));
+  const words = told ? $t('rooms.roomChartHtml.words.the_place_as_it_was_told_to_you', { length: C.nodes.length, join: C.nodes.filter(n => !n.here).map(word).join('; ') })
+    : $t('rooms.roomChartHtml.words.your_chart_of_the_place_length_v', { length: C.nodes.length, v: C.nodes.length === 1 ? $t('rooms.roomChartHtml.words.room') : $t('rooms.roomChartHtml.words.rooms'), word: word(here), v2: ahead.length ? ` Ahead: ${ahead.join('; ')}.` : '' });
   const kinds = Object.keys(ROOM_GLYPH).filter(k => C.nodes.some(n => (n.kind || 'unknown') === k));
-  return `<div class="rchart"><span class="gl">${told ? 'As he drew it' : 'Your chart of it'}</span><svg viewBox="0 0 ${wide} 124" style="width:${Math.round(wide * 1.15)}px" role="img" aria-label="${words}">${ways}${stubs}${nodes}</svg>
+  return `<div class="rchart"><span class="gl">${told ? $t('rooms.roomChartHtml.as_he_drew_it') : $t('rooms.roomChartHtml.your_chart_of_it')}</span><svg viewBox="0 0 ${wide} 124" style="width:${Math.round(wide * 1.15)}px" role="img" aria-label="${words}">${ways}${stubs}${nodes}</svg>
     <div class="rkey">${kinds.map(k => `<span><svg viewBox="-9 -9 18 18" class="rnode k-${k}" aria-hidden="true">${ROOM_GLYPH[k]}</svg>${ROOM_WORD[k]}</span>`).join('')}</div></div>`;
 }
 
@@ -158,13 +158,13 @@ function roomPanelHtml() {
   const sc = landOn(), V = roomView(), P = placeNow(), pe = G.pendingEvent, asked = !!pe && pe.id === 'wPlace' && !!V && V.live && !sc.told, E = EVENTS.wPlace;
   if (P && V && V.live) sc.chart = roomChartHtml(placeChart(P));      // (kept, to be shown still when the visit has just ended)
   let story = '';
-  if (sc.told) story = `<div class="lstory"><h3>${sc.told.title}</h3><p class="evtext">${sc.told.html}</p>${sc.told.diff}<div class="row"><button class="primary" data-act="landcont">Continue<span class="key">Enter</span></button></div></div>`;
+  if (sc.told) story = `<div class="lstory"><h3>${sc.told.title}</h3><p class="evtext">${sc.told.html}</p>${sc.told.diff}<div class="row"><button class="primary" data-act="landcont">${$t('rooms.roomPanelHtml.continue_enter')}</button></div></div>`;
   else if (asked) {
-    const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : '<small>not possible now</small>'}</button>`; }).join('');
+    const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : `<small>${$t('rooms.roomPanelHtml.btns.not_possible_now')}</small>`}</button>`; }).join('');
     story = `<div class="lstory"><h3>${E.title}</h3>${eventPeople(pe.c)}<p class="evtext">${E.text(pe.c)}</p><div class="evopts">${btns}</div>
-      <div class="lfoot"><span>Your purse: <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> denarii</span><span>Keys 1&ndash;${E.opts.length} answer</span></div></div>`;
+      <div class="lfoot"><span>${$t('rooms.roomPanelHtml.your_purse')} <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> ${$t('rooms.roomPanelHtml.denarii')}</span><span>${$t('rooms.roomPanelHtml.keys_1_length_answer', { length: E.opts.length })}</span></div></div>`;
   }
-  const deep = P ? placeDeep(P) : 0, where = !P ? '' : !deep ? 'You stand at the way in. Every step inside takes a week.' : `${deep} ${deep === 1 ? 'room' : 'rooms'} in: ${weeksOf(placeWayOut(P))} back to open country.`;
+  const deep = P ? placeDeep(P) : 0, where = !P ? '' : !deep ? $t('rooms.roomPanelHtml.where.you_stand_at_the_way_in_every') : $t('rooms.roomPanelHtml.where.deep_v_in_weeksof_back_to_open', { deep, v: deep === 1 ? $t('rooms.roomChartHtml.words.room') : $t('rooms.roomChartHtml.words.rooms'), weeksOf: weeksOf(placeWayOut(P)) });
   return `<div class="lhead"><div class="lt"><b>${V ? V.name : ''}</b><small>${where}</small></div></div><div class="rbody">${sc.chart || ''}${story}</div>`;
 }
 // The way out of the room, for the bottom right corner of its picture (landOutHtml, in lands.js): while the room is
@@ -172,8 +172,8 @@ function roomPanelHtml() {
 function roomOutHtml() {
   const sc = landOn(), V = roomView(), pe = G.pendingEvent, asked = !!pe && pe.id === 'wPlace' && !!V && V.live && !sc.told;
   if (!asked || V.out < 0) return '';
-  return V.at === 0 ? `<button class="leave" data-act="landleave"${tip('Back to the map of the province. It costs nothing to have looked.')}>Leave<span class="key">Esc</span></button>`
-    : `<button class="leave" data-act="landspot" data-v="leave"${tip('The column walks out the way it came. It takes the weeks it says, and the place is dealt again behind you.')}>${V.outName}</button>`;
+  return V.at === 0 ? `<button class="leave" data-act="landleave"${tip($t('rooms.roomOutHtml.back_to_the_map_of_the_province'))}>${$t('rooms.roomOutHtml.leave_esc')}</button>`
+    : `<button class="leave" data-act="landspot" data-v="leave"${tip($t('rooms.roomOutHtml.the_column_walks_out_the_way_it'))}>${V.outName}</button>`;
 }
 
 // ---------- what the pictures share ----------

@@ -127,11 +127,11 @@ function landPanelHtml() {
   let body;
   if (staged) {
     const E = EVENTS[pe.id];
-    const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : '<small>not possible now</small>'}</button>`; }).join('');
+    const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : `<small>${$t('lands.landPanelHtml.btns.not_possible_now')}</small>`}</button>`; }).join('');
     body = `<div class="lstory"><h3>${E.title}</h3>${eventPeople(pe.c)}<p class="evtext">${E.text(pe.c)}</p><div class="evopts">${btns}</div>
-      <div class="lfoot"><span>Your purse: <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> denarii</span><span>Keys 1&ndash;${E.opts.length} answer</span></div></div>`;
+      <div class="lfoot"><span>${$t('lands.landPanelHtml.your_purse')} <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> ${$t('lands.landPanelHtml.denarii')}</span><span>${$t('lands.landPanelHtml.keys_1_length_answer', { length: E.opts.length })}</span></div></div>`;
   } else if (sc.told) {
-    body = `<div class="lstory"><h3>${sc.told.title}</h3><p class="evtext">${sc.told.html}</p>${sc.told.diff}<div class="row"><button class="primary" data-act="landcont">Continue<span class="key">Enter</span></button></div></div>`;
+    body = `<div class="lstory"><h3>${sc.told.title}</h3><p class="evtext">${sc.told.html}</p>${sc.told.diff}<div class="row"><button class="primary" data-act="landcont">${$t('lands.landPanelHtml.continue_enter')}</button></div></div>`;
   } else {
     const st = landUseState(n), u = st && st.u, words = u ? landUseWords(u) : '', note = G.field.note && G.field.note.day === G.day && String(G.field.note.text).startsWith(`<b>${n}.`) ? G.field.note : null;      // (what was had here this week; not what was had at some other place this morning)
     const things = landSpots().filter(s => s.id !== 'use' && s.id !== 'leave');
@@ -139,9 +139,9 @@ function landPanelHtml() {
       ${note ? `<div class="dealmsg ${note.ok ? '' : 'bad'}">${note.text}</div>` : ''}
       ${sc.look ? `<p class="llook">${sc.look}</p>` : ''}
       ${u && st.wait && !u.off ? `<div class="luse spent"><span>${u.verb}: ${st.why.charAt(0).toLowerCase() + st.why.slice(1)}</span></div>` : u ? `<div class="luse ${u.changed ? 'changed' : ''}"><span>${u.off ? u.off : u.what}${!u.off && words ? ` <i>${words.charAt(0).toUpperCase() + words.slice(1)}.</i>` : ''}</span>
-        ${u.off ? '' : `<button class="${st.why ? '' : 'primary'}" data-act="landuse" ${st.why ? 'disabled' : ''}${tip(st.why || (u.cool > 1 ? `You can use it again after ${u.cool} weeks.` : 'You can use it once a week.'))}>${u.verb}${st.cost ? ` &middot; ${st.cost}` : ''}<span class="key">F</span></button>`}
+        ${u.off ? '' : `<button class="${st.why ? '' : 'primary'}" data-act="landuse" ${st.why ? 'disabled' : ''}${tip(st.why || (u.cool > 1 ? $t('lands.landPanelHtml.you_can_use_it_again_after_cool', { cool: u.cool }) : $t('lands.landPanelHtml.you_can_use_it_once_a_week')))}>${u.verb}${st.cost ? ` &middot; ${st.cost}` : ''}<span class="key">F</span></button>`}
         ${st.why && !u.off ? `<small class="hwhy">${st.why}</small>` : ''}</div>` : ''}
-      ${things.length ? `<div class="lspots"><span class="gl">Here</span>${things.map(s => `<button class="mini ${s.go ? 'primary' : ''}" data-act="landspot" data-v="${s.id}">${s.name}</button>`).join('')}</div>` : ''}</div>`;
+      ${things.length ? `<div class="lspots">${$t('lands.landPanelHtml.here_join', { join: things.map(s => `<button class="mini ${s.go ? 'primary' : ''}" data-act="landspot" data-v="${s.id}">${s.name}</button>`).join('') })}</div>` : ''}</div>`;
   }
   return `<div class="lhead"><div class="lt"><b>${n}</b><small>${lore}</small></div></div>${body}`;
 }
@@ -150,7 +150,7 @@ function landPanelHtml() {
 function landOutHtml() {
   if (roomOn()) return roomOutHtml();
   const pe = G.pendingEvent, staged = !!pe && landShows(pe) && !!EVENTS[pe.id];
-  return `<button class="leave" data-act="landleave" ${staged ? 'disabled' : ''}${tip(staged ? 'This must be answered first.' : 'Back to the road: the map of the province, with the column standing where it stood.')}>Leave<span class="key">Esc</span></button>`;
+  return `<button class="leave" data-act="landleave" ${staged ? 'disabled' : ''}${tip(staged ? $t('lands.landOutHtml.this_must_be_answered_first') : $t('lands.landOutHtml.back_to_the_road_the_map_of_the'))}>${$t('lands.landOutHtml.leave_esc')}</button>`;
 }
 function landPaintPanel() {
   const el = document.getElementById('landPanel'); if (!el || !landOn()) return;
@@ -171,7 +171,7 @@ function landRender() {
     cv.addEventListener('mousemove', e => { const s2 = landOn(); if (!s2) return; const p = landPoint(cv, e), s = landIdle() ? landAt(p.x, p.y) : null; s2.hover = s ? s.id : null; cv.style.cursor = s ? 'pointer' : 'default'; });
     cv.addEventListener('mouseleave', () => { const s2 = landOn(); if (s2) s2.hover = null; });
   }
-  if (cv) cv.setAttribute('aria-label', `${roomOn() ? roomTitle() : sc.name}: a picture of the place. Everything in it that can be clicked has a button below.`);
+  if (cv) cv.setAttribute('aria-label', $t('lands.landRender.v_a_picture_of_the_place', { v: roomOn() ? roomTitle() : sc.name }));
   landPaintPanel();
 }
 // Painted at every frame of the province while a place is open (provFrame, in province.js).
@@ -806,7 +806,7 @@ const landFolk = sites => ({ tale: sites.find(s => s.kind === 'tale') || null, e
 // Whether what the place is good for has been had this week.
 const landUsed = name => (wildMap().used || {})[name] === G.day;
 // The way out of every place: the edge of its picture.
-const landWayOut = () => ({ id: 'leave', name: 'Back to the road', box: LAND_OUT, go: () => ACTIONS.landleave() });
+const landWayOut = () => ({ id: 'leave', name: $t('lands.landWayOut.name.back_to_the_road'), box: LAND_OUT, go: () => ACTIONS.landleave() });
 // Three armed men who are there to be fought (a quest's), each where the scene has him stand.
 const LAND_BAND = [['#4a4a4a', 2, '#1e1612', 'sword'], ['#5a3a2a', 0, '#3a2a1c', 'staff'], ['#6a5a3a', 1, '#2a1c14', 'sword']];
 function landBand(E, at) { at.forEach(([x, y], i) => { const [tunic, skin, hair, item] = LAND_BAND[i]; E.P(x, y, -1, { tunic, skin: TOWN_SKINS[skin], hair, item }); }); }
@@ -826,7 +826,7 @@ function landHover(E, spots) {
   ctx.globalAlpha = 0.45 + 0.25 * Math.sin(T * 5);
   for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1 - 1, y0, -1, 1], [x0, y1 - 1, 1, -1], [x1 - 1, y1 - 1, -1, -1]]) { R(sx > 0 ? cx : cx - 4, cy, 5, 1, c); R(cx, sy > 0 ? cy : cy - 4, 1, 5, c); }
   ctx.globalAlpha = 1;
-  E.sign((x0 + x1) / 2, Math.max(14, y0 - 4), s.go ? s.name : 'Look: ' + s.name.replace(/^The /, 'the '), !!s.go);
+  E.sign((x0 + x1) / 2, Math.max(14, y0 - 4), s.go ? s.name : $t('lands.landHover.look_replace', { replace: s.name.replace(/^The /, 'the ') }), !!s.go);
 }
 
 // =====================================================================================================
@@ -837,7 +837,7 @@ function landHover(E, spots) {
 // oak was saved, there is a ribbon round it, Senna comes out with water, and a child is on the swing again. If it was
 // not, the great limb the swing hung from is a stump, and half the shade has gone with it.
 // =====================================================================================================
-const OAK = { name: 'The great oak', x: 300, foot: 160 };
+const OAK = { name: $t('lands.OAK.name.the_great_oak'), x: 300, foot: 160 };
 function oakFacts() {
   const B = (wildMap().tales || {}), t = B.oak || { step: 0 }, end = t.done ? t.end || '' : '', sites = landSites(OAK.name);
   const used = landUsed(OAK.name);
@@ -850,15 +850,15 @@ LAND_SCENES[OAK.name] = { key: 'land_oak', facts: oakFacts,
     rest: f => !f.used ? null : [[196, 180, 1], [234, 186, -1], [268, 178, 1], [330, 182, -1], [362, 176, 1], [170, 186, 1], [300, 187, -1], [140, 178, 1]] },
   spots(f) {
     const out = [], cx = f.away ? 50 : 0;
-    if (f.tale && f.siege) out.push({ id: 'tale', name: 'Speak to the girl', box: [282, 136, 312, 168], at: [266, 176], mark: [298, 128], go: () => landMeet(f.tale) });
+    if (f.tale && f.siege) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_girl'), box: [282, 136, 312, 168], at: [266, 176], mark: [298, 128], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [222, 148, 250, 174] : [506, 136, 548, 176], at: f.errand.kind === 'errand_fetch' ? [252, 178] : f.errand.kind === 'errand_fight' ? [488, 178] : [508, 174], mark: f.errand.kind === 'errand_fetch' ? [238, 140] : f.errand.kind === 'errand_fight' ? [527, 150] : [526, 126], go: () => landMeet(f.errand) });
-    if (f.siege && !f.tale) out.push({ id: 'senna', name: 'The girl', box: [282, 136, 312, 168], look: f.away ? 'Senna has not moved. "Did you see the priestess?" She does not ask it twice.' : 'Senna, about fifteen, with a blanket, a water skin and a heel of bread. She watches the saw, not you.' });
-    if (f.stands) out.push({ id: 'senna', name: 'Senna', box: [236, 130, 262, 172], look: 'She comes out most days, to see that it is still here. She will not take money for the water.' });
-    if (f.siege) out.push({ id: 'cutters', name: 'The woodcutters', box: [384 + cx, 138, 486 + cx, 186], look: f.away ? 'They have moved off as far as the foreman thought decent. The saw has come with them.' : 'Four men and a two-handed saw. They are paid by the day, and are in no hurry.' });
-    if (f.felled) out.push({ id: 'stump', name: 'The cut limb', box: [338, 56, 372, 92], look: 'The cut is as wide as a cart wheel. Somebody has tarred it, and did not have enough tar.' });
-    else if (!f.siege || f.away) out.push({ id: 'swing', name: 'The swing', box: [414, 62, 448, 138], look: f.siege ? 'Two ropes and a board. No child has been let near it since the saw came.' : 'Two ropes and a board worn hollow. The ropes are new; the board is not.' });
-    out.push({ id: 'trunk', name: 'The trunk', box: [274, 62, 328, 136], look: f.stands ? 'There is a new ribbon round it, and the mark of a chain in the bark under the ribbon.' : f.felled ? 'Names are cut in the bark as high as a boy can climb. Nobody has cut one this year.' : f.siege ? 'A chain goes twice round it, and is shut with a ploughman\'s padlock. Six men could not reach round it without one.' : 'Six men with their arms out cannot reach round it. Names are cut in the bark as high as a boy can climb, and the oldest have grown shut.' });
-    out.push({ id: 'town', name: 'The town', box: [14, 100, 100, 124], look: 'The walls, and the smoke of the bakers. The oak was a tree when that was a ford and three huts.' });
+    if (f.siege && !f.tale) out.push({ id: 'senna', name: $t('lands.spots.name.the_girl'), box: [282, 136, 312, 168], look: f.away ? $t('lands.spots.look.senna_has_not_moved_did_you_see') : $t('lands.spots.look.senna_about_fifteen_with_a') });
+    if (f.stands) out.push({ id: 'senna', name: $t('lands.spots.name.senna'), box: [236, 130, 262, 172], look: $t('lands.spots.look.she_comes_out_most_days_to_see') });
+    if (f.siege) out.push({ id: 'cutters', name: $t('lands.spots.name.the_woodcutters'), box: [384 + cx, 138, 486 + cx, 186], look: f.away ? $t('lands.spots.look.they_have_moved_off_as_far_as') : $t('lands.spots.look.four_men_and_a_two_handed_saw') });
+    if (f.felled) out.push({ id: 'stump', name: $t('lands.spots.name.the_cut_limb'), box: [338, 56, 372, 92], look: $t('lands.spots.look.the_cut_is_as_wide_as_a_cart') });
+    else if (!f.siege || f.away) out.push({ id: 'swing', name: $t('lands.spots.name.the_swing'), box: [414, 62, 448, 138], look: f.siege ? $t('lands.spots.look.two_ropes_and_a_board_no_child') : $t('lands.spots.look.two_ropes_and_a_board_worn') });
+    out.push({ id: 'trunk', name: $t('lands.spots.name.the_trunk'), box: [274, 62, 328, 136], look: f.stands ? $t('lands.spots.look.there_is_a_new_ribbon_round_it') : f.felled ? $t('lands.spots.look.names_are_cut_in_the_bark_as') : f.siege ? $t('lands.spots.look.a_chain_goes_twice_round_it_and') : $t('lands.spots.look.six_men_with_their_arms_out') });
+    out.push({ id: 'town', name: $t('lands.spots.name.the_town'), box: [14, 100, 100, 124], look: $t('lands.spots.look.the_walls_and_the_smoke_of_the') });
     out.push(landWayOut());      // (resting in the shade is asked for beside the picture, not in it: the ground is for walking on)
     return out;
   } };
@@ -1064,7 +1064,7 @@ function landTufts(R, b, i, n, c, cl, sun, sway) {
 // ended is how she receives the school afterwards: she knows it, and takes less; or she turns her back, and the
 // grove does not want its silver.
 // =====================================================================================================
-const GROVE = { name: 'The sacred grove' };
+const GROVE = { name: $t('lands.GROVE.name.the_sacred_grove') };
 function groveFacts() {
   const { t, end, sites } = landStory(GROVE.name, 'oak');
   return { t, end, felled: end === 'felled', stands: end === 'stands', used: landUsed(GROVE.name),
@@ -1105,14 +1105,14 @@ LAND_SCENES[GROVE.name] = { key: 'land_grove', facts: groveFacts,
     rest() { const sc = landOn(); return sc && sc.blessT !== undefined && (sc.blessEnd === undefined || sceneClock() < sc.blessEnd) ? GROVE_LINE : null; } },
   spots(f) {
     const out = [], st = landUseState(GROVE.name), p = grovePriestess(f, sceneClock()), px = Math.round(p.x), pb = [px - 14, 130, px + 14, 174];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the priestess', box: pb, at: [px - 20, 178], mark: [px, 126], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_priestess'), box: pb, at: [px - 20, 178], mark: [px, 126], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [136, 160, 172, 184] : [472, 136, 500, 180], at: f.errand.kind === 'errand_fetch' ? [178, 185] : [468, 180], mark: f.errand.kind === 'errand_fetch' ? [154, 158] : [486, 130], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'priestess', name: 'The priestess', box: pb, look: f.felled ? 'She goes on sweeping. She does not look up, and she is not going to.' : f.stands ? 'She nods to your men as to people she has seen before. From her that is a good deal.' : 'She is very old, and has swept this clearing every morning since before there was a Magistrate.' });
-    if (st) out.push({ id: 'stone', name: 'The stone', box: [262, 138, 324, 172], look: st.u.off || 'A slab on two stones, older than the lamps. What is offered is left on it, and is gone by morning.' });      // (the offering itself is asked for beside the picture)
-    out.push({ id: 'hollow', name: 'The hollow oak', box: [434, 78, 472, 152], look: 'A hollow a child could stand in. She keeps the writings of the grove in it, wrapped in oilcloth, and nobody has ever stolen one.' });
-    out.push({ id: 'cloths', name: 'The cloths', box: [214, 58, 244, 124], look: 'Strips of cloth, one for every prayer. The oldest have gone the colour of the bark.' });
-    out.push({ id: 'lamps', name: 'The lamps', box: [356, 136, 374, 172], look: 'Two of them, one each side of the stone. They are lit at dusk whether anybody is here to see or not.' });
-    out.push({ id: 'deer', name: 'The far side of the clearing', box: [140, 112, 206, 136], look: 'A doe comes to the edge of the trees there, most days. Nothing is hunted inside the ring, and she knows it as well as the priestess does.' });
+    if (!f.tale) out.push({ id: 'priestess', name: $t('lands.spots.name.the_priestess'), box: pb, look: f.felled ? $t('lands.spots.look.she_goes_on_sweeping_she_does') : f.stands ? $t('lands.spots.look.she_nods_to_your_men_as_to') : $t('lands.spots.look.she_is_very_old_and_has_swept') });
+    if (st) out.push({ id: 'stone', name: $t('lands.spots.name.the_stone'), box: [262, 138, 324, 172], look: st.u.off || $t('lands.spots.look.a_slab_on_two_stones_older_than') });      // (the offering itself is asked for beside the picture)
+    out.push({ id: 'hollow', name: $t('lands.spots.name.the_hollow_oak'), box: [434, 78, 472, 152], look: $t('lands.spots.look.a_hollow_a_child_could_stand_in') });
+    out.push({ id: 'cloths', name: $t('lands.spots.name.the_cloths'), box: [214, 58, 244, 124], look: $t('lands.spots.look.strips_of_cloth_one_for_every') });
+    out.push({ id: 'lamps', name: $t('lands.spots.name.the_lamps'), box: [356, 136, 374, 172], look: $t('lands.spots.look.two_of_them_one_each_side_of_the') });
+    out.push({ id: 'deer', name: $t('lands.spots.name.the_far_side_of_the_clearing'), box: [140, 112, 206, 136], look: $t('lands.spots.look.a_doe_comes_to_the_edge_of_the') });
     out.push(landWayOut());
     return out;
   } };
@@ -1225,7 +1225,7 @@ PLACE_SCENES.land_grove = { wild: true, draw(E) {
 // for her until it is settled; then Varia in the miller's place, with his apron left on the fence for the birds, if
 // he stayed at the hot spring; or Gnaeus back at the oven, if he came home, whichever way he came.
 // =====================================================================================================
-const MILL = { name: 'The mill' };
+const MILL = { name: $t('lands.MILL.name.the_mill') };
 function millFacts() {
   const { t, end, sites } = landStory(MILL.name, 'miller'), back = !t.done && t.step >= 2 && (t.end === 'dragged' || t.end === 'home');
   return { t, end, open: !t.done, stayed: end === 'stayed', home: end === 'dragged' || end === 'home', back, used: landUsed(MILL.name),
@@ -1261,7 +1261,7 @@ function millFolk(f, T) {
     if (f.home && u < 5.2) { out.Gn = go([250, 186], [504, 178], u / 5.2); }
     if (f.stayed) { const a = [340, 158], fence = [546, 162]; out.apron = u > 4.6;
       if (u < 4.2) out.V = go(a, fence, u / 4.2, { item: 'bag' }); else if (u < 5.6) out.V = P(fence[0], fence[1], 1, u < 4.6 ? { item: 'bag' } : {}); else if (u < 7.2) out.V = go(fence, [504, 176], (u - 5.6) / 1.6); } }
-  if (scn.breadT !== undefined) { const u = T - scn.breadT, who = f.home ? 'Gn' : 'V', p = out[who], at = [472, 180];      // bread is being bought: whoever sells it is at the board
+  if (scn.breadT !== undefined) { const u = T - scn.breadT, who = f.home ? $t('lands.millFolk.who.gn') : 'V', p = out[who], at = [472, 180];      // bread is being bought: whoever sells it is at the board
     if (u < 10 && p) { if (f.home || f.stayed) { if (u < 7) out[who] = P(486, 174, -1, { item: 'basket', apron: '#f1ead8' }); }
       else { const from = [p.x, p.y]; out.V = u < 2.6 ? go(from, at, u / 2.6) : u < 7.4 ? P(at[0], at[1], -1, { item: 'basket' }) : go(at, from, (u - 7.4) / 2.6); out.sack = f.t.step === 0 ? [300, 172] : null; } } }
   return out;
@@ -1274,16 +1274,16 @@ LAND_SCENES[MILL.name] = { key: 'land_mill', facts: millFacts,
     rest(f) { const sc = landOn(), u = sc && sc.kindT !== undefined ? sceneClock() - sc.kindT : 99; return u < 4.5 ? MILL_PILE : u < 9.5 ? MILL_DOOR : f.used ? MILL_SEATS.map(x => [x, millWall(x) + 2, 1]) : null; } },
   spots(f) {
     const out = [], st = landUseState(MILL.name), F = millFolk(f, sceneClock()), V = F.V, Gn = F.Gn, box = p => [Math.round(p.x) - 13, Math.round(p.y) - 40, Math.round(p.x) + 13, Math.round(p.y) + 2], vb = box(V);
-    if (f.tale) out.push({ id: 'tale', name: "Speak to the miller's wife", box: vb, at: [Math.round(V.x) - 22, Math.min(186, Math.round(V.y) + 6)], mark: [Math.round(V.x), Math.round(V.y) - 46], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_millers_wife'), box: vb, at: [Math.round(V.x) - 22, Math.min(186, Math.round(V.y) + 6)], mark: [Math.round(V.x), Math.round(V.y) - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fetch' ? [392, 150, 428, 176] : [540, 140, 580, 184], at: f.errand.kind === 'errand_fetch' ? [384, 180] : [528, 184], mark: f.errand.kind === 'errand_fetch' ? [410, 150] : f.errand.kind === 'errand_fight' ? [560, 154] : [560, 134], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'varia', name: f.open && f.t.step === 0 ? "The miller's wife" : 'Varia', box: vb, look: f.stayed ? 'She has his apron off its nail and her own on. The wheel sounds the same; the flour, they say, does not.' : f.home ? 'She watches the oven from the door, and counts the loaves out herself.' : f.t.step > 0 ? 'Varia has the mill, the oven and the accounts to do, and is doing all three. She looks up the road when she thinks nobody sees.' : 'Flour to the elbows, and a sack on the ground that she cannot lift and will not leave.' });
-    if (f.home) out.push({ id: 'gnaeus', name: 'Gnaeus the miller', box: box(Gn), look: f.end === 'dragged' ? 'He serves the bread and looks at the loaves, the board and the oven. He does not look at your men.' : 'He is back at his oven. He asks after nobody, and nobody asks him.' });
-    if (f.back) out.push({ id: 'gnaeus', name: 'Gnaeus the miller', box: box(Gn), look: f.t.end === 'dragged' ? 'He has stopped crying. He is looking at the wheel as if somebody had moved it.' : 'He stands in his own yard with his boots on, working out what to say.' });
-    if (st) out.push({ id: 'oven', name: 'The oven', box: [478, 120, 536, 154], look: 'It has not been let go out since the house was built. The bread is sold off the board in front of it, while it is hot.' });      // (the bread itself is asked for beside the picture)
-    if (f.stayed) out.push({ id: 'apron', name: 'The apron', box: [548, 128, 572, 156], look: 'His apron, on the fence. The sparrows have had the strings for their nests.' });
-    out.push({ id: 'wheel', name: 'The wheel', box: [204, 100, 268, 164], look: 'Sixteen paddles, and no two of an age. It has stopped for frost and for nothing else in a hundred years.' });
-    out.push({ id: 'race', name: 'The race', box: [70, 150, 204, 172], look: 'Walled in stone as far as the wheel. Everybody who buys bread here eats it sitting on that wall, and the ducks know it.' });
-    out.push({ id: 'cat', name: 'The mill cat', box: [356, 126, 380, 146], look: 'Fat, and the colour of flour. It is paid in mice, and has been overpaid for years.' });
+    if (!f.tale) out.push({ id: 'varia', name: f.open && f.t.step === 0 ? $t('lands.spots.name.the_millers_wife') : $t('lands.spots.name.varia'), box: vb, look: f.stayed ? $t('lands.spots.look.she_has_his_apron_off_its_nail') : f.home ? $t('lands.spots.look.she_watches_the_oven_from_the') : f.t.step > 0 ? $t('lands.spots.look.varia_has_the_mill_the_oven_and') : $t('lands.spots.look.flour_to_the_elbows_and_a_sack') });
+    if (f.home) out.push({ id: 'gnaeus', name: $t('lands.spots.name.gnaeus_the_miller'), box: box(Gn), look: f.end === 'dragged' ? $t('lands.spots.look.he_serves_the_bread_and_looks_at') : $t('lands.spots.look.he_is_back_at_his_oven_he_asks') });
+    if (f.back) out.push({ id: 'gnaeus', name: $t('lands.spots.name.gnaeus_the_miller'), box: box(Gn), look: f.t.end === 'dragged' ? $t('lands.spots.look.he_has_stopped_crying_he_is') : $t('lands.spots.look.he_stands_in_his_own_yard_with') });
+    if (st) out.push({ id: 'oven', name: $t('lands.spots.name.the_oven'), box: [478, 120, 536, 154], look: $t('lands.spots.look.it_has_not_been_let_go_out_since') });      // (the bread itself is asked for beside the picture)
+    if (f.stayed) out.push({ id: 'apron', name: $t('lands.spots.name.the_apron'), box: [548, 128, 572, 156], look: $t('lands.spots.look.his_apron_on_the_fence_the') });
+    out.push({ id: 'wheel', name: $t('lands.spots.name.the_wheel'), box: [204, 100, 268, 164], look: $t('lands.spots.look.sixteen_paddles_and_no_two_of_an') });
+    out.push({ id: 'race', name: $t('lands.spots.name.the_race'), box: [70, 150, 204, 172], look: $t('lands.spots.look.walled_in_stone_as_far_as_the') });
+    out.push({ id: 'cat', name: $t('lands.spots.name.the_mill_cat'), box: [356, 126, 380, 146], look: $t('lands.spots.look.fat_and_the_colour_of_flour_it') });
     out.push(landWayOut());
     return out;
   } };
@@ -1397,7 +1397,7 @@ PLACE_SCENES.land_mill = { wild: true, draw(E) {
 // him there is at the far side, in the steam, and is not often seen.
 // =====================================================================================================
 const SPRING_BANK = [[190, 181, 1], [206, 186, 1], [222, 181, 1], [174, 186, 1], [238, 186, 1], [158, 181, 1], [254, 181, 1], [142, 186, 1]];      // (where on the bank each man stands to get out of his tunic)
-const SPRING = { name: 'The hot spring' }, SPRING_BATHE = [[330, 158], [356, 154], [264, 159], [376, 160], [322, 149], [258, 148], [346, 163], [278, 163]];      // (where in the basin each man soaks)
+const SPRING = { name: $t('lands.SPRING.name.the_hot_spring') }, SPRING_BATHE = [[330, 158], [356, 154], [264, 159], [376, 160], [322, 149], [258, 148], [346, 163], [278, 163]];      // (where in the basin each man soaks)
 function springFacts() {
   const t = (wildMap().tales || {}).miller || { step: 0 }, end = t.end || '', sites = landSites(SPRING.name), gone = end === 'dragged' || end === 'home';
   return { t, miller: !gone, known: t.step > 0, stayed: !!t.done && end === 'stayed', used: landUsed(SPRING.name),
@@ -1412,14 +1412,14 @@ LAND_SCENES[SPRING.name] = { key: 'land_spring', facts: springFacts,
       return SPRING_BATHE.map(([x, y], i) => [x, y, i % 2 ? -1 : 1]); } },
   spots(f) {
     const out = [], st = landUseState(SPRING.name);
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the miller', box: [284, 136, 314, 160], at: [266, 171], mark: [299, 132], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_miller'), box: [284, 136, 314, 160], at: [266, 171], mark: [299, 132], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [58, 70, 112, 98] : [470, 152, 516, 184], at: f.errand.kind === 'errand_fight' ? [110, 172] : [462, 184], mark: f.errand.kind === 'errand_fight' ? [84, 72] : f.errand.kind === 'errand_fetch' ? [490, 152] : [494, 134], go: () => landMeet(f.errand) });
-    if (f.miller && !f.tale) out.push({ id: 'miller', name: f.known ? 'Gnaeus the miller' : 'The man in the water', box: [284, 136, 314, 160], look: f.stayed ? 'Gnaeus, to his chin. He opens one eye, sees who it is, and shuts it again.' : f.known ? 'Gnaeus the miller, three weeks gone from his mill, and pink as a boiled ham.' : 'A man up to his chin with his eyes shut. He has the look of somebody who has been here a good while.' });
-    out.push({ id: 'old', name: 'The old man', box: [224, 142, 250, 162], look: 'He comes down from the fells for his knees. He has never seen anything in the water, and says so before he is asked.' });
-    out.push({ id: 'far', name: 'The far side', box: [384, 126, 432, 150], look: f.stayed || (f.known && f.miller) ? 'Steam, and a ripple that goes against the others. Your men look somewhere else.' : 'The steam is thickest there, where the water comes in.' });
-    out.push({ id: 'altar', name: 'The little altar', box: [140, 150, 164, 172], look: 'To whoever has the spring in her keeping. Somebody leaves a cup of milk on it, and nobody has seen who.' });
-    out.push({ id: 'crust', name: 'The upper basin', box: [436, 106, 530, 138], look: 'It comes up there, too hot to touch, and builds its own bowl out of what it carries. White where it is new, and the colour of rust where it has run a long time.' });
-    if (st) out.push({ id: 'pool', name: 'The basin', box: [320, 144, 384, 164], look: 'As hot as a man can bear at this end, and hotter at the other. The crust underfoot is as smooth as the inside of a bowl.' });      // (the soak itself is asked for beside the picture)
+    if (f.miller && !f.tale) out.push({ id: 'miller', name: f.known ? $t('lands.spots.name.gnaeus_the_miller') : $t('lands.spots.name.the_man_in_the_water'), box: [284, 136, 314, 160], look: f.stayed ? $t('lands.spots.look.gnaeus_to_his_chin_he_opens_one') : f.known ? $t('lands.spots.look.gnaeus_the_miller_three_weeks') : $t('lands.spots.look.a_man_up_to_his_chin_with_his') });
+    out.push({ id: 'old', name: $t('lands.spots.name.the_old_man'), box: [224, 142, 250, 162], look: $t('lands.spots.look.he_comes_down_from_the_fells_for') });
+    out.push({ id: 'far', name: $t('lands.spots.name.the_far_side'), box: [384, 126, 432, 150], look: f.stayed || (f.known && f.miller) ? $t('lands.spots.look.steam_and_a_ripple_that_goes') : $t('lands.spots.look.the_steam_is_thickest_there') });
+    out.push({ id: 'altar', name: $t('lands.spots.name.the_little_altar'), box: [140, 150, 164, 172], look: $t('lands.spots.look.to_whoever_has_the_spring_in_her') });
+    out.push({ id: 'crust', name: $t('lands.spots.name.the_upper_basin'), box: [436, 106, 530, 138], look: $t('lands.spots.look.it_comes_up_there_too_hot_to') });
+    if (st) out.push({ id: 'pool', name: $t('lands.spots.name.the_basin'), box: [320, 144, 384, 164], look: $t('lands.spots.look.as_hot_as_a_man_can_bear_at_this') });      // (the soak itself is asked for beside the picture)
     out.push(landWayOut());
     return out;
   } };
@@ -1528,7 +1528,7 @@ PLACE_SCENES.land_spring = { wild: true, draw(E) {
 // If the beacon was lit again it burns, the jars are back, and nowhere on the coast is warmer; if the school took the
 // wreckers' money the pan rusts, the hut is shut, and the keeper has gone inland.
 // =====================================================================================================
-const BEACON = { name: 'The beacon' }, BEACON_SEATS = [[268, 179, 1], [256, 187, 1], [280, 189, 1], [314, 181, -1], [326, 188, -1], [302, 190, -1], [244, 179, 1], [330, 178, -1]];      // (where round the keeper's fire each man sits)
+const BEACON = { name: $t('lands.BEACON.name.the_beacon') }, BEACON_SEATS = [[268, 179, 1], [256, 187, 1], [280, 189, 1], [314, 181, -1], [326, 188, -1], [302, 190, -1], [244, 179, 1], [330, 178, -1]];      // (where round the keeper's fire each man sits)
 function beaconFacts() {
   const { t, end, sites } = landStory(BEACON.name, 'beacon');
   return { t, end, open: !t.done, lit: end === 'lit', dark: end === 'dark', oil: end === 'lit' || (!t.done && t.step >= 2), used: landUsed(BEACON.name),
@@ -1563,15 +1563,15 @@ LAND_SCENES[BEACON.name] = { key: 'land_beacon', facts: beaconFacts,
     rest: f => (f.used ? BEACON_SEATS : null) },
   spots(f) {
     const out = [], st = landUseState(BEACON.name), k = beaconKeeper(f, sceneClock()), kx = k && !k.inside ? Math.round(k.x) : 346, ky = k && !k.inside ? Math.round(k.y) : 174, kb = [kx - 13, ky - 42, kx + 13, ky + 2], kin = !!k && !k.inside;
-    if (f.tale && kin) out.push({ id: 'tale', name: 'Speak to the keeper', box: kb, at: [kx - 20, Math.min(186, ky + 6)], mark: [kx, ky - 46], go: () => landMeet(f.tale) });
+    if (f.tale && kin) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_keeper'), box: kb, at: [kx - 20, Math.min(186, ky + 6)], mark: [kx, ky - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: [500, 128, 572, 182], at: f.errand.kind === 'errand_fight' ? [486, 186] : [516, 185], mark: f.errand.kind === 'errand_fight' ? [508, 134] : [536, 134], go: () => landMeet(f.errand) });
-    if (!f.dark && !f.tale && kin) out.push({ id: 'keeper', name: f.open && f.t.step === 0 ? 'The keeper' : 'Old Mettius', box: kb, look: f.lit ? 'His hand is out of its bandage and his log is written up. He tells everybody who stops whose oil that is.' : f.t.step > 0 ? 'He watches the sea and the path down to the strand, by turns, and feeds his little fire without looking at it.' : 'An old man with a split lip and a bandaged hand, sitting over a fire a good deal smaller than the one he is paid to keep.' });
-    out.push({ id: 'pan', name: 'The fire-pan', box: [384, 6, 424, 44], look: f.lit ? 'Burning. By dark it can be seen from far out at sea, which is the whole of what it is for.' : f.dark ? 'Cold. There is rust in the pan already, and the gulls have the gallery.' : f.oil ? 'Cold still, but the pan has been raked out and laid. He will not light it before dusk: oil is oil.' : 'Cold, and a gull on the rail. A fire that size wants oil, and there is none.' });
-    out.push({ id: 'oil', name: f.oil ? 'The oil' : 'The oil rack', box: [316, 132, 334, 158], look: f.oil ? 'Jars of it, stacked in the shade of the hut and counted twice a day.' : f.dark ? 'Bare boards. Nobody has brought any, and nobody is here to burn it.' : 'An empty rack, and rings in the dust where the jars stood.' });
-    if (f.dark) out.push({ id: 'hut', name: "The keeper's hut", box: [236, 112, 314, 156], look: 'Shut, and the latch tied down with cord. He took his log with him.' });
-    out.push({ id: 'rocks', name: 'The rocks', box: [462, 98, 566, 120], look: f.dark ? 'Black, and under the water at high tide. Nothing warns anybody off them now.' : 'Black, and under the water at high tide. They are what the beacon is for.' });
-    if (!f.dark) out.push({ id: 'dog', name: "The keeper's dog", box: [240, 146, 266, 162], look: 'Old, sandy, and deaf in one ear. It has met every stranger on this coast for twelve years, and not yet met one it did not like.' });
-    if (st) out.push({ id: 'ash', name: st.u.off ? 'The cold hearth' : "The keeper's fire", box: [278, 160, 304, 180], look: st.u.off || 'Driftwood, in a ring of stones out of the wind. It is the only fire here he may sit at.' });      // (sitting down at it is asked for beside the picture)
+    if (!f.dark && !f.tale && kin) out.push({ id: 'keeper', name: f.open && f.t.step === 0 ? $t('lands.spots.name.the_keeper') : $t('lands.spots.name.old_mettius'), box: kb, look: f.lit ? $t('lands.spots.look.his_hand_is_out_of_its_bandage') : f.t.step > 0 ? $t('lands.spots.look.he_watches_the_sea_and_the_path') : $t('lands.spots.look.an_old_man_with_a_split_lip_and') });
+    out.push({ id: 'pan', name: $t('lands.spots.name.the_fire_pan'), box: [384, 6, 424, 44], look: f.lit ? $t('lands.spots.look.burning_by_dark_it_can_be_seen') : f.dark ? $t('lands.spots.look.cold_there_is_rust_in_the_pan') : f.oil ? $t('lands.spots.look.cold_still_but_the_pan_has_been') : $t('lands.spots.look.cold_and_a_gull_on_the_rail_a') });
+    out.push({ id: 'oil', name: f.oil ? $t('lands.spots.name.the_oil') : $t('lands.spots.name.the_oil_rack'), box: [316, 132, 334, 158], look: f.oil ? $t('lands.spots.look.jars_of_it_stacked_in_the_shade') : f.dark ? $t('lands.spots.look.bare_boards_nobody_has_brought') : $t('lands.spots.look.an_empty_rack_and_rings_in_the') });
+    if (f.dark) out.push({ id: 'hut', name: $t('lands.spots.name.the_keepers_hut'), box: [236, 112, 314, 156], look: $t('lands.spots.look.shut_and_the_latch_tied_down') });
+    out.push({ id: 'rocks', name: $t('lands.spots.name.the_rocks'), box: [462, 98, 566, 120], look: f.dark ? $t('lands.spots.look.black_and_under_the_water_at') : $t('lands.spots.look.black_and_under_the_water_at_2') });
+    if (!f.dark) out.push({ id: 'dog', name: $t('lands.spots.name.the_keepers_dog'), box: [240, 146, 266, 162], look: $t('lands.spots.look.old_sandy_and_deaf_in_one_ear_it') });
+    if (st) out.push({ id: 'ash', name: st.u.off ? $t('lands.spots.name.the_cold_hearth') : $t('lands.spots.name.the_keepers_fire'), box: [278, 160, 304, 180], look: st.u.off || $t('lands.spots.look.driftwood_in_a_ring_of_stones') });      // (sitting down at it is asked for beside the picture)
     out.push(landWayOut());
     return out;
   } };
@@ -1680,7 +1680,7 @@ PLACE_SCENES.land_beacon = { wild: true, draw(E) {
 // three nights; after that there is a second hulk in the surf, with her grain still in her, and nobody on the sand.
 // When the wreckers are gone an old man works the tide line with a sack, and the gulls have the ribs.
 // =====================================================================================================
-const WRECK = { name: 'A wreck on the strand' };
+const WRECK = { name: $t('lands.WRECK.name.a_wreck_on_the_strand') };
 const WRECK_JARS = [[330, 164, 1], [346, 168, 1], [362, 164, -1], [378, 168, -1], [318, 170, 1], [392, 164, -1], [352, 174, 1], [372, 174, -1]];      // (where each man stands to take up a jar)
 const WRECK_MULE = [[84, 178, -1], [96, 184, -1], [72, 186, 1], [108, 178, -1], [60, 172, 1], [118, 186, -1], [88, 190, -1], [50, 184, 1]];          // (and where he puts it on the mule)
 const WRECK_PICK = [[300, 163, 1], [334, 165, 1], [368, 163, -1], [402, 165, -1], [436, 163, -1], [272, 167, 1], [456, 166, -1], [350, 172, 1]];      // (and where each turns over what the sea left)
@@ -1698,15 +1698,15 @@ LAND_SCENES[WRECK.name] = { key: 'land_wreck', facts: wreckFacts,
       return sc.pickT !== undefined && (sc.pickEnd === undefined || now < sc.pickEnd) ? WRECK_PICK : null; } },
   spots(f) {
     const out = [];
-    if (f.tale && f.crew) out.push({ id: 'tale', name: 'Speak to their captain', box: [320, 132, 346, 176], at: [312, 180], mark: [333, 128], go: () => landMeet(f.tale) });
+    if (f.tale && f.crew) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_their_captain'), box: [320, 132, 346, 176], at: [312, 180], mark: [333, 128], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 580, 186] : [402, 140, 430, 166], at: f.errand.kind === 'errand_fight' ? [490, 186] : [416, 172], mark: f.errand.kind === 'errand_fight' ? [520, 134] : [416, 134], go: () => landMeet(f.errand) });
-    if (f.crew && !f.tale) out.push({ id: 'captain', name: "The wreckers' captain", box: [320, 132, 346, 176], look: f.dark ? 'He nods to you as to a man he has done business with. Your men do not like being nodded to.' : f.t.bought ? 'He is still laughing. He has your money, and he knows where the oil is going.' : 'A cutlass, a good coat that was made for somebody else, and four men. He counts yours as you come up the sand.' });
-    if (f.crew) out.push({ id: 'crew', name: 'The wreckers', box: [262, 150, 312, 190], look: 'Boat-hooks and long knives, and a fire of ship\'s timber. One of them keeps his eyes on the sea, and none of them on the beacon.' });
-    if (!f.crew && !f.late) out.push({ id: 'comber', name: 'The old man with the sack', box: [70, 124, 230, 158], look: 'He works this beach after every tide, and will tell you at length what the sea owes him.' });
-    out.push({ id: 'jars', name: f.jars ? 'What is under the sail' : 'The hold', box: [334, 132, 394, 158], look: f.jars ? (f.t.step > 0 || f.dark ? 'The keeper\'s oil, jar on jar, under a sail. Enough to light the point for a winter.' : 'Something stacked inside her, under a sail. A man moves to stand between you and it.') : 'Sand, weed, and the rings where jars stood. Whatever she carried went the first winter.' });
-    out.push({ id: 'hull', name: 'The wreck', box: [252, 96, 480, 132], look: 'A grain ship, driven in by a winter gale. Her ribs have gone grey, and every plank a man could reach has long since gone for firewood.' });
-    if (f.late) out.push({ id: 'second', name: 'The second hulk', box: [484, 104, 584, 140], look: 'She came in on a night with no light on the point. Her grain is still in her, and nobody has had the heart to take it.' });
-    out.push({ id: 'point', name: 'The beacon, on the point', box: [52, 80, 92, 122], look: f.lit ? 'A white tower on the far headland, and a thread of smoke over it. It is burning.' : f.dark ? 'A white tower on the far headland. Nothing over it but gulls.' : 'A white tower on the far headland, and no smoke over it. From here the wreckers can see the moment it is lit.' });
+    if (f.crew && !f.tale) out.push({ id: 'captain', name: $t('lands.spots.name.the_wreckers_captain'), box: [320, 132, 346, 176], look: f.dark ? $t('lands.spots.look.he_nods_to_you_as_to_a_man_he') : f.t.bought ? $t('lands.spots.look.he_is_still_laughing_he_has_your') : $t('lands.spots.look.a_cutlass_a_good_coat_that_was') });
+    if (f.crew) out.push({ id: 'crew', name: $t('lands.spots.name.the_wreckers'), box: [262, 150, 312, 190], look: $t('lands.spots.look.boat_hooks_and_long_knives_and_a') });
+    if (!f.crew && !f.late) out.push({ id: 'comber', name: $t('lands.spots.name.the_old_man_with_the_sack'), box: [70, 124, 230, 158], look: $t('lands.spots.look.he_works_this_beach_after_every') });
+    out.push({ id: 'jars', name: f.jars ? $t('lands.spots.name.what_is_under_the_sail') : $t('lands.spots.name.the_hold'), box: [334, 132, 394, 158], look: f.jars ? (f.t.step > 0 || f.dark ? $t('lands.spots.look.the_keepers_oil_jar_on_jar_under') : $t('lands.spots.look.something_stacked_inside_her')) : $t('lands.spots.look.sand_weed_and_the_rings_where') });
+    out.push({ id: 'hull', name: $t('lands.spots.name.the_wreck'), box: [252, 96, 480, 132], look: $t('lands.spots.look.a_grain_ship_driven_in_by_a') });
+    if (f.late) out.push({ id: 'second', name: $t('lands.spots.name.the_second_hulk'), box: [484, 104, 584, 140], look: $t('lands.spots.look.she_came_in_on_a_night_with_no') });
+    out.push({ id: 'point', name: $t('lands.spots.name.the_beacon_on_the_point'), box: [52, 80, 92, 122], look: f.lit ? $t('lands.spots.look.a_white_tower_on_the_far') : f.dark ? $t('lands.spots.look.a_white_tower_on_the_far_2') : $t('lands.spots.look.a_white_tower_on_the_far_3') });
     out.push(landWayOut());
     return out;
   } };
@@ -1824,7 +1824,7 @@ function landSpar(E, x, y, d, look, ph) {
 // all of them. Afterwards the gilded palm stands in the box and he calls the faults from it when the school trains
 // here. If the palm was never brought, nobody sweeps, his broom leans where he left it, and the grass comes through.
 // =====================================================================================================
-const OLD_ARENA = { name: 'The old arena' };
+const OLD_ARENA = { name: $t('lands.OLD_ARENA.name.the_old_arena') };
 const ARENA_PAIRS = [[318, 172, 1], [354, 172, -1], [396, 182, 1], [432, 182, -1], [196, 180, 1], [232, 180, -1], [452, 166, 1], [488, 166, -1]];      // (where the men stand to it, two and two)
 const ARENA_WATCH = [[318, 172, 1], [354, 172, -1], [176, 180, 1], [160, 172, 1], [190, 188, 1], [144, 182, 1], [206, 170, 1], [128, 174, 1]];        // (two to fight, and the rest to watch)
 // The far side of the ring, as it is seen straight on from the sand. ARENA_FOOT is where the wall round the sand stands on it, and
@@ -1863,13 +1863,13 @@ LAND_SCENES[OLD_ARENA.name] = { key: 'land_arena_old', facts: arenaFacts,
       return sc.trainT !== undefined && now - sc.trainT < 13 ? ARENA_PAIRS : null; } },
   spots(f) {
     const out = [], h = arenaHirpus(f, sceneClock()), hx = h ? Math.round(h.x) : 0, hy = h ? Math.round(h.y) : 0, hb = h ? [hx - 13, hy - 42, hx + 13, hy + 2] : null, east = ARENA_FOOT;
-    if (f.tale && h) out.push({ id: 'tale', name: f.t.step ? 'Speak to Hirpus' : 'Speak to the old man', box: hb, at: [hx - 22, Math.min(186, Math.max(160, hy + 6))], mark: [hx, hy - 46], go: () => landMeet(f.tale) });
+    if (f.tale && h) out.push({ id: 'tale', name: f.t.step ? $t('lands.spots.name.speak_to_hirpus') : $t('lands.spots.name.speak_to_the_old_man'), box: hb, at: [hx - 22, Math.min(186, Math.max(160, hy + 6))], mark: [hx, hy - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [474, 132, 548, 186] : [504, east - 36, 536, east], at: f.errand.kind === 'errand_fight' ? [460, 180] : [520, 160], mark: f.errand.kind === 'errand_fight' ? [494, 128] : [520, east - 42], go: () => landMeet(f.errand) });
-    if (h && !f.tale) out.push({ id: 'hirpus', name: f.t.step || f.t.done ? 'Old Hirpus' : 'The old man with the broom', box: hb, look: f.held ? 'He has the palm set up in the box, where he can see it from anywhere on the sand. He sweeps round your men when they train, and tells them what they did wrong.' : f.t.step > 0 ? 'He sweeps, and looks at the west gate each time he turns. He has told you twice where to dig.' : 'He sweeps to the east gate and back, as he has every morning for forty years, and does not look up.' });
-    if (f.quiet) out.push({ id: 'broom', name: 'The broom', box: [236, 118, 250, 140], look: 'His broom, against the wall where he left it. The sand has not waited for him.' });
-    out.push({ id: 'box', name: "The editor's box", box: [258, 56, 332, 138], look: f.held ? 'Where the giver of the games sat. A palm of gilded bronze stands on the rail now, forty years late.' : 'Where the giver of the games sat. The awning poles are still in their sockets; the awning went for somebody\'s sails.' });
-    out.push({ id: 'tiers', name: 'The seats', box: [344, 66, 500, 124], look: f.quiet ? 'Seats for four thousand. Nobody is going to sit in them again.' : 'Seats for four thousand, and a fig tree in the third row. Goats get in.' });
-    if (!(f.errand && f.errand.kind !== 'errand_fight')) out.push({ id: 'gate', name: 'The east gate', box: [504, east - 36, 536, east], look: 'Where the fighters came in. The cells under it still have their pegs, and one or two of them still have a name over them.' });
+    if (h && !f.tale) out.push({ id: 'hirpus', name: f.t.step || f.t.done ? $t('lands.spots.name.old_hirpus') : $t('lands.spots.name.the_old_man_with_the_broom'), box: hb, look: f.held ? $t('lands.spots.look.he_has_the_palm_set_up_in_the') : f.t.step > 0 ? $t('lands.spots.look.he_sweeps_and_looks_at_the_west') : $t('lands.spots.look.he_sweeps_to_the_east_gate_and') });
+    if (f.quiet) out.push({ id: 'broom', name: $t('lands.spots.name.the_broom'), box: [236, 118, 250, 140], look: $t('lands.spots.look.his_broom_against_the_wall_where') });
+    out.push({ id: 'box', name: $t('lands.spots.name.the_editors_box'), box: [258, 56, 332, 138], look: f.held ? $t('lands.spots.look.where_the_giver_of_the_games_sat') : $t('lands.spots.look.where_the_giver_of_the_games_sat_2') });
+    out.push({ id: 'tiers', name: $t('lands.spots.name.the_seats'), box: [344, 66, 500, 124], look: f.quiet ? $t('lands.spots.look.seats_for_four_thousand_nobody') : $t('lands.spots.look.seats_for_four_thousand_and_a') });
+    if (!(f.errand && f.errand.kind !== 'errand_fight')) out.push({ id: 'gate', name: $t('lands.spots.name.the_east_gate'), box: [504, east - 36, 536, east], look: $t('lands.spots.look.where_the_fighters_came_in_the') });
     out.push(landWayOut());
     return out;
   } };
@@ -2017,7 +2017,7 @@ PLACE_SCENES.land_arena_old = { wild: true, draw(E) {
 // of the last games buried is under it: the place to dig is marked, the school digs, and what comes up is seen beside
 // the hole. Afterwards there is a patch of fresh earth in the road. The school reads the names when it is told to.
 // =====================================================================================================
-const ARCH = { name: 'The old arch' };
+const ARCH = { name: $t('lands.ARCH.name.the_old_arch') };
 const ARCH_DIG = [[286, 176, 1], [316, 176, -1], [270, 184, 1], [332, 184, -1], [254, 176, 1], [348, 176, -1], [300, 188, 1], [238, 184, 1]];      // (where the men stand to dig, and to watch it dug)
 const ARCH_READ = [[246, 166, -1], [262, 170, -1], [338, 166, 1], [354, 170, 1], [230, 170, 1], [370, 170, -1], [278, 172, -1], [322, 172, 1]];      // (and where each reads what is cut in it)
 function archFacts() {
@@ -2034,14 +2034,14 @@ LAND_SCENES[ARCH.name] = { key: 'land_arch', facts: archFacts,
       return sc.readT !== undefined && (sc.readEnd === undefined || now < sc.readEnd) ? ARCH_READ : null; } },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Dig where the old man said', box: [286, 160, 314, 180], at: [276, 180], mark: [300, 150], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.dig_where_the_old_man_said'), box: [286, 160, 314, 180], at: [276, 180], mark: [300, 150], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [470, 132, 548, 186] : [196, 166, 224, 186], at: f.errand.kind === 'errand_fight' ? [456, 182] : [226, 184], mark: f.errand.kind === 'errand_fight' ? [492, 128] : [210, 156], go: () => landMeet(f.errand) });
-    out.push({ id: 'names', name: 'The names', box: [236, 104, 272, 152], look: f.asked ? 'Legions, consuls, and under them forty years of gladiators who scratched their own. SAGARIS is there, low down, cut deep, by a man in no hurry.' : 'Legions, consuls, and under them forty years of gladiators who scratched their own with whatever was in their hands.' });
-    out.push({ id: 'words', name: 'The inscription', box: [250, 38, 350, 56], look: 'Raised for a victory nobody now remembers. Half the letters have gone, and the half that are left do not say whose.' });
-    out.push({ id: 'trophy', name: 'The trophy', box: [284, 8, 316, 36], look: 'A trophy of arms in bronze, gone green: a helmet, two shields and a cuirass, on a pole. Crows like it.' });
-    out.push({ id: 'traveller', name: 'The traveller', box: [388, 138, 412, 176], look: 'He has his boots off and his back against the pier. He has walked from the coast, he says, and the town can wait another hour.' });
-    if (f.dug) out.push({ id: 'earth', name: 'The turned earth', box: [286, 162, 314, 176], look: 'Three paving stones put back crooked, and fresh earth between them. Nobody passing would think twice about it.' });
-    out.push({ id: 'town', name: 'The town', box: [278, 100, 322, 124], look: 'The east gate, through the arch, as whoever built it meant it to be seen.' });
+    out.push({ id: 'names', name: $t('lands.spots.name.the_names'), box: [236, 104, 272, 152], look: f.asked ? $t('lands.spots.look.legions_consuls_and_under_them') : $t('lands.spots.look.legions_consuls_and_under_them_2') });
+    out.push({ id: 'words', name: $t('lands.spots.name.the_inscription'), box: [250, 38, 350, 56], look: $t('lands.spots.look.raised_for_a_victory_nobody_now') });
+    out.push({ id: 'trophy', name: $t('lands.spots.name.the_trophy'), box: [284, 8, 316, 36], look: $t('lands.spots.look.a_trophy_of_arms_in_bronze_gone') });
+    out.push({ id: 'traveller', name: $t('lands.spots.name.the_traveller'), box: [388, 138, 412, 176], look: $t('lands.spots.look.he_has_his_boots_off_and_his') });
+    if (f.dug) out.push({ id: 'earth', name: $t('lands.spots.name.the_turned_earth'), box: [286, 162, 314, 176], look: $t('lands.spots.look.three_paving_stones_put_back') });
+    out.push({ id: 'town', name: $t('lands.spots.name.the_town'), box: [278, 100, 322, 124], look: $t('lands.spots.look.the_east_gate_through_the_arch') });
     out.push(landWayOut());
     return out;
   } };
@@ -2122,7 +2122,7 @@ PLACE_SCENES.land_arch = { wild: true, draw(E) {
 // barrel because his legs will not hold him, with his wife and his brothers round him. If he was hanged there is a
 // new grave by the road, and the men of the school will come no nearer than the road's edge.
 // =====================================================================================================
-const GALLOWS = { name: 'The gallows' };
+const GALLOWS = { name: $t('lands.GALLOWS.name.the_gallows') };
 const GALLOWS_READ = [[254, 172, -1], [266, 178, -1], [198, 172, 1], [186, 178, 1], [276, 171, -1], [174, 171, 1], [242, 182, -1], [210, 183, 1]];      // (where each man stands to read the notices)
 const GALLOWS_BACK = [[96, 180, 1], [80, 186, 1], [64, 180, 1], [108, 188, 1], [48, 186, 1], [88, 174, 1], [72, 172, 1], [36, 182, 1]];              // (and how near they will come to it, once a man they might have saved has hanged on it)
 function gallowsFacts() {
@@ -2137,14 +2137,14 @@ LAND_SCENES[GALLOWS.name] = { key: 'land_gallows', facts: gallowsFacts,
       return sc && sc.readT !== undefined && (sc.readEnd === undefined || now < sc.readEnd) ? GALLOWS_READ : null; } },
   spots(f) {
     const out = [];
-    if (f.tale && !f.back) out.push({ id: 'tale', name: 'Speak to the man on the barrel', box: [348, 100, 372, 156], at: [344, 172], mark: [360, 92], go: () => landMeet(f.tale) });
-    if (f.tale && f.back) out.push({ id: 'tale', name: 'Give the hangman what you have brought', box: [380, 116, 406, 162], at: [384, 172], mark: [393, 110], go: () => landMeet(f.tale) });
+    if (f.tale && !f.back) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_man_on_the_barrel'), box: [348, 100, 372, 156], at: [344, 172], mark: [360, 92], go: () => landMeet(f.tale) });
+    if (f.tale && f.back) out.push({ id: 'tale', name: $t('lands.spots.name.give_the_hangman_what_you_have'), box: [380, 116, 406, 162], at: [384, 172], mark: [393, 110], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [470, 132, 548, 186] : [488, 136, 514, 180], at: f.errand.kind === 'errand_fight' ? [456, 182] : [478, 182], mark: f.errand.kind === 'errand_fight' ? [492, 128] : [501, 130], go: () => landMeet(f.errand) });
-    if (f.open && (!f.tale || f.back)) out.push({ id: 'naso', name: f.t.step ? 'Naso' : 'The man on the barrel', box: [348, 100, 372, 156], look: f.back ? 'He has not taken his eyes off the paper in your hand since you came round the bend in the road.' : f.t.step > 0 ? 'Naso has not moved his feet since you left. He does not dare. He is watching the road from the fort.' : 'He stands very straight, on a barrel that is not quite steady, and watches you without turning his head.' });
-    out.push({ id: 'beam', name: 'The gallows', box: [296, 44, 386, 70], look: f.hanged ? 'Naso the clerk was hanged from it at sunset. He said to the end that he was no thief, and he was not.' : f.freed ? 'Empty, and the rope coiled on its hook. The hangman is put out about his fee.' : f.cut ? 'A cut rope, a hand long, turning in the wind. Nobody has troubled to take it down.' : 'One post, one beam, and a brace to keep it square. The governor sets his justice by the road, where it can be seen.' });
-    out.push({ id: 'board', name: 'The notices', box: [210, 124, 250, 152], look: 'Who is wanted, for what, and what is paid. Half of them are older than the nails that hold them.' });
-    if (f.hanged) out.push({ id: 'grave', name: 'The grave', box: [418, 148, 448, 174], look: 'New earth, and a stone his wife and brothers had saved for. It has his name on it and his trade, and nothing about how he died.' });
-    out.push({ id: 'fort', name: 'The fort, on the skyline', box: [498, 96, 552, 122], look: f.open ? 'A morning\'s walk off. He can see it from the barrel, and whoever robbed the pay chest can see him.' : 'A palisade and a red flag, a morning\'s walk off.' });
+    if (f.open && (!f.tale || f.back)) out.push({ id: 'naso', name: f.t.step ? $t('lands.spots.name.naso') : $t('lands.spots.name.the_man_on_the_barrel'), box: [348, 100, 372, 156], look: f.back ? $t('lands.spots.look.he_has_not_taken_his_eyes_off') : f.t.step > 0 ? $t('lands.spots.look.naso_has_not_moved_his_feet') : $t('lands.spots.look.he_stands_very_straight_on_a') });
+    out.push({ id: 'beam', name: $t('lands.GALLOWS.name.the_gallows'), box: [296, 44, 386, 70], look: f.hanged ? $t('lands.spots.look.naso_the_clerk_was_hanged_from') : f.freed ? $t('lands.spots.look.empty_and_the_rope_coiled_on_its') : f.cut ? $t('lands.spots.look.a_cut_rope_a_hand_long_turning') : $t('lands.spots.look.one_post_one_beam_and_a_brace_to') });
+    out.push({ id: 'board', name: $t('lands.spots.name.the_notices'), box: [210, 124, 250, 152], look: $t('lands.spots.look.who_is_wanted_for_what_and_what') });
+    if (f.hanged) out.push({ id: 'grave', name: $t('lands.spots.name.the_grave'), box: [418, 148, 448, 174], look: $t('lands.spots.look.new_earth_and_a_stone_his_wife') });
+    out.push({ id: 'fort', name: $t('lands.spots.name.the_fort_on_the_skyline'), box: [498, 96, 552, 122], look: f.open ? $t('lands.spots.look.a_mornings_walk_off_he_can_see') : $t('lands.spots.look.a_palisade_and_a_red_flag_a') });
     out.push(landWayOut());
     return out;
   } };
@@ -2233,7 +2233,7 @@ PLACE_SCENES.land_gallows = { wild: true, draw(E) {
 // parade ground and shut in the lock-up, and looks out through its bars from then on, while a thinner man has his
 // store. A day's drill puts the school in a rank beside the squad, with the centurion going down it.
 // =====================================================================================================
-const FORT = { name: 'The fort' };
+const FORT = { name: $t('lands.FORT.name.the_fort') };
 const FORT_RANK = [[214, 184, 1], [240, 184, 1], [266, 184, 1], [292, 184, 1], [318, 184, 1], [344, 184, 1], [188, 184, 1], [370, 184, 1]];      // (where each man of the school stands to drill)
 function fortFacts() {
   const { t, end, sites } = landStory(FORT.name, 'gallows');
@@ -2260,14 +2260,14 @@ LAND_SCENES[FORT.name] = { key: 'land_fort', facts: fortFacts,
     rest() { const sc = landOn(); return sc && sc.drillT !== undefined && (sc.drillEnd === undefined || sceneClock() < sc.drillEnd) ? FORT_RANK : null; } },
   spots(f) {
     const out = [], F = fortFolk(f, sceneClock()), Q = F.Q, C = F.C, bx = p => [Math.round(p.x) - 13, Math.round(p.y) - 42, Math.round(p.x) + 13, Math.round(p.y) + 2];
-    if (f.tale && Q && !Q.thin) out.push({ id: 'tale', name: 'Speak to the quartermaster', box: bx(Q), at: [Q.x - 22, 178], mark: [Q.x, Q.y - 46], go: () => landMeet(f.tale) });
+    if (f.tale && Q && !Q.thin) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_quartermaster'), box: bx(Q), at: [Q.x - 22, 178], mark: [Q.x, Q.y - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [266, 84, 314, 124] : [508, 134, 534, 180], at: f.errand.kind === 'errand_fight' ? [290, 170] : [496, 184], mark: f.errand.kind === 'errand_fight' ? [290, 76] : [520, 128], go: () => landMeet(f.errand) });
-    if (Q && !(f.tale && !Q.thin)) out.push({ id: 'qm', name: Q.thin ? 'The new quartermaster' : 'Sulca the quartermaster', box: bx(Q), look: Q.thin ? 'A thin man with ink on his fingers, who counts everything twice and writes it down both times.' : f.contract ? 'He greets you as a partner. The oil, the leather and the wine go through your school now, and he is careful to say so loudly.' : 'Well fed, friendly, and in boots that cost more than a pay-clerk earns in a year.' });
-    if (F.caged) out.push({ id: 'cage', name: 'The lock-up', box: [30, 126, 58, 160], look: 'Sulca, behind the bars of what was his own store-room, in his new boots. He has stopped being friendly.' });
-    if (C) out.push({ id: 'cent', name: 'The centurion', box: bx(C), look: f.end === 'freed' ? 'He nods to you, once. From him that is a speech.' : 'He does not like gladiators, and has a vine staff to say it with.' });
-    out.push({ id: 'standard', name: 'The standard', box: [176, 84, 198, 166], look: 'The cohort\'s standard, and under it the pay chest, with two locks and a sentry who is supposed to be looking at it.' });
-    out.push({ id: 'squad', name: 'The squad at drill', box: [204, 126, 300, 166], look: 'Four men, forward and back, shields locked. They have done it every day of their service, and will do it tomorrow.' });
-    out.push({ id: 'horses', name: 'The horse lines', box: [522, 128, 584, 168], look: 'The officers\' horses, and one mule that thinks it is one.' });
+    if (Q && !(f.tale && !Q.thin)) out.push({ id: 'qm', name: Q.thin ? $t('lands.spots.name.the_new_quartermaster') : $t('lands.spots.name.sulca_the_quartermaster'), box: bx(Q), look: Q.thin ? $t('lands.spots.look.a_thin_man_with_ink_on_his') : f.contract ? $t('lands.spots.look.he_greets_you_as_a_partner_the') : $t('lands.spots.look.well_fed_friendly_and_in_boots') });
+    if (F.caged) out.push({ id: 'cage', name: $t('lands.spots.name.the_lock_up'), box: [30, 126, 58, 160], look: $t('lands.spots.look.sulca_behind_the_bars_of_what') });
+    if (C) out.push({ id: 'cent', name: $t('lands.spots.name.the_centurion'), box: bx(C), look: f.end === 'freed' ? $t('lands.spots.look.he_nods_to_you_once_from_him') : $t('lands.spots.look.he_does_not_like_gladiators_and') });
+    out.push({ id: 'standard', name: $t('lands.spots.name.the_standard'), box: [176, 84, 198, 166], look: $t('lands.spots.look.the_cohorts_standard_and_under') });
+    out.push({ id: 'squad', name: $t('lands.spots.name.the_squad_at_drill'), box: [204, 126, 300, 166], look: $t('lands.spots.look.four_men_forward_and_back') });
+    out.push({ id: 'horses', name: $t('lands.spots.name.the_horse_lines'), box: [522, 128, 584, 168], look: $t('lands.spots.look.the_officers_horses_and_one_mule') });
     out.push(landWayOut());
     return out;
   } };
@@ -2338,7 +2338,7 @@ PLACE_SCENES.land_fort = { wild: true, draw(E) {
 // hour if the bell was silenced, and by day if it was moved to noon or kept for the drowned. With the boat tied up
 // Charax sits at his own door and looks at the water.
 // =====================================================================================================
-const FERRY = { name: 'The ferry' };
+const FERRY = { name: $t('lands.FERRY.name.the_ferry') };
 const ferryShore = y => 300 - Math.round((y - 122) * 0.2), ferryFar = y => 540 + Math.round((y - 122) * 0.25);      // the water's edge on this bank and on that, at y
 function ferryFacts() {
   const { t, end, sites } = landStory(FERRY.name, 'ferry');
@@ -2353,13 +2353,13 @@ LAND_SCENES[FERRY.name] = { key: 'land_ferry', facts: ferryFacts,
   walk: { top: 152, foot: 188, start: [120, 182] },
   spots(f) {
     const out = [], c = ferryMan(f, sceneClock()), cb = c.sits ? [140, 138, 166, 168] : [c.x - 13, c.y - 42, c.x + 13, c.y + 2];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the ferryman', box: cb, at: c.sits ? [172, 174] : [c.x - 22, 178], mark: [c.sits ? 152 : c.x, c.sits ? 130 : c.y - 46], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_ferryman'), box: cb, at: c.sits ? [172, 174] : [c.x - 22, 178], mark: [c.sits ? 152 : c.x, c.sits ? 130 : c.y - 46], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [176, 132, 238, 188] : [208, 136, 234, 180], at: f.errand.kind === 'errand_fight' ? [160, 184] : [198, 182], mark: f.errand.kind === 'errand_fight' ? [196, 128] : [221, 130], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'charax', name: f.t.step || f.t.done ? 'Charax the ferryman' : 'The ferryman', box: cb, look: f.silent ? 'He crosses at any hour now, and is making money. He does not look downriver while he does it.' : f.kept ? 'He ties up when the bell begins, takes his cap off, and stands until it has done. His brother\'s name is the second one read.' : f.noon ? 'He waits for the bell at noon, crosses himself in his own fashion, and casts off. He has never had so much custom.' : c.sits ? 'He has tied up for the night, with people still wanting to cross. He looks at the water, and not at them.' : 'He takes the fares and watches the sun. When it is a hand above the trees he will tie up, whoever is waiting.' });
-    out.push({ id: 'bell', name: 'The bell on the post', box: [262, 118, 284, 140], look: 'To call the boat from the far side. Ring the bell and wait: it says so, on a board nobody can read any more.', on: () => { const sc = landOn(); if (sc) sc.bellT = sceneClock(); SFX.ui('chime'); } });
-    out.push({ id: 'boat', name: 'The boat', box: [340, 148, 520, 178], look: 'Flat, wide, and tarred every spring. It goes over on the rope, hand over hand, with the river trying to take it the whole way.' });
-    out.push({ id: 'house', name: "The ferryman's house", box: [60, 94, 164, 150], look: 'Plaster and tile, and nets on the wall. He has children in there, and half a day\'s fares to feed them on.' });
-    out.push({ id: 'far', name: 'The far bank', box: [538, 110, 590, 160], look: 'The road goes on from there to the marsh country. A heron fishes at the landing, and moves over for the boat without looking at it.' });
+    if (!f.tale) out.push({ id: 'charax', name: f.t.step || f.t.done ? $t('lands.spots.name.charax_the_ferryman') : $t('lands.spots.name.the_ferryman'), box: cb, look: f.silent ? $t('lands.spots.look.he_crosses_at_any_hour_now_and') : f.kept ? $t('lands.spots.look.he_ties_up_when_the_bell_begins') : f.noon ? $t('lands.spots.look.he_waits_for_the_bell_at_noon') : c.sits ? $t('lands.spots.look.he_has_tied_up_for_the_night') : $t('lands.spots.look.he_takes_the_fares_and_watches') });
+    out.push({ id: 'bell', name: $t('lands.spots.name.the_bell_on_the_post'), box: [262, 118, 284, 140], look: $t('lands.spots.look.to_call_the_boat_from_the_far'), on: () => { const sc = landOn(); if (sc) sc.bellT = sceneClock(); SFX.ui('chime'); } });
+    out.push({ id: 'boat', name: $t('lands.spots.name.the_boat'), box: [340, 148, 520, 178], look: $t('lands.spots.look.flat_wide_and_tarred_every') });
+    out.push({ id: 'house', name: $t('lands.spots.name.the_ferrymans_house'), box: [60, 94, 164, 150], look: $t('lands.spots.look.plaster_and_tile_and_nets_on_the') });
+    out.push({ id: 'far', name: $t('lands.spots.name.the_far_bank'), box: [538, 110, 590, 160], look: $t('lands.spots.look.the_road_goes_on_from_there_to') });
     out.push(landWayOut());
     return out;
   } };
@@ -2431,7 +2431,7 @@ PLACE_SCENES.land_ferry = { wild: true, draw(E) {
 // rung at noon; or rung at dusk still, with the school stood in a row to hear the names of the drowned. After dark
 // there are lights over the water.
 // =====================================================================================================
-const DROWNED = { name: 'The drowned temple' };
+const DROWNED = { name: $t('lands.DROWNED.name.the_drowned_temple') };
 const DROWNED_STAND = [[232, 174, 1], [216, 180, 1], [248, 181, 1], [292, 174, -1], [308, 180, -1], [276, 182, -1], [200, 174, 1], [324, 174, -1]];      // (where each man stands to hear it)
 function drownedFacts() {
   const { t, end, sites } = landStory(DROWNED.name, 'ferry');
@@ -2445,12 +2445,12 @@ LAND_SCENES[DROWNED.name] = { key: 'land_drowned', facts: drownedFacts,
     rest() { const sc = landOn(); return sc && sc.hearT !== undefined && (sc.hearEnd === undefined || sceneClock() < sc.hearEnd) ? DROWNED_STAND : null; } },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the old man on the step', box: [248, 118, 280, 152], at: [238, 174], mark: [246, 118], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_old_man_on_the_step'), box: [248, 118, 280, 152], at: [238, 174], mark: [246, 118], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [470, 134, 560, 164] : [448, 136, 496, 182], at: f.errand.kind === 'errand_fight' ? [500, 174] : [436, 182], mark: f.errand.kind === 'errand_fight' ? [514, 128] : [470, 130], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'priest', name: 'The old priest', box: [248, 118, 280, 152], look: f.silent ? 'He pulls at a rope with nothing on it, at dusk, and listens. He does not answer you.' : f.kept ? 'He says the names over before he rings, in the order you gave them, and has not got one wrong.' : f.noon ? 'He rings at noon now, and is pleased to be told that anybody hears it.' : 'Very old, and nearly blind. He turns his head to the sound of your boots, and holds the rope a little tighter.' });
-    out.push({ id: 'bell', name: f.silent ? 'Where the bell hung' : 'The bell', box: [250, 84, 280, 106], look: f.silent ? 'An iron yoke, and a rope. The bronze went to a founder in the town, by weight.' : 'Green bronze, hung from the last of the architrave. It is not a big bell. Over water it does not need to be.' });
-    out.push({ id: 'columns', name: 'The columns', box: [330, 96, 404, 150], look: 'Two standing, two broken, and the rest somewhere under the water. The marsh took it in one winter, and has not given any of it back.' });
-    out.push({ id: 'water', name: 'The black water', box: [60, 132, 200, 160], look: 'Still, and deeper than it looks. Lights are seen over it after dark, and nobody from the huts will say what they are.' });
+    if (!f.tale) out.push({ id: 'priest', name: $t('lands.spots.name.the_old_priest'), box: [248, 118, 280, 152], look: f.silent ? $t('lands.spots.look.he_pulls_at_a_rope_with_nothing') : f.kept ? $t('lands.spots.look.he_says_the_names_over_before_he') : f.noon ? $t('lands.spots.look.he_rings_at_noon_now_and_is') : $t('lands.spots.look.very_old_and_nearly_blind_he') });
+    out.push({ id: 'bell', name: f.silent ? $t('lands.spots.name.where_the_bell_hung') : $t('lands.spots.name.the_bell'), box: [250, 84, 280, 106], look: f.silent ? $t('lands.spots.look.an_iron_yoke_and_a_rope_the') : $t('lands.spots.look.green_bronze_hung_from_the_last') });
+    out.push({ id: 'columns', name: $t('lands.spots.name.the_columns'), box: [330, 96, 404, 150], look: $t('lands.spots.look.two_standing_two_broken_and_the') });
+    out.push({ id: 'water', name: $t('lands.spots.name.the_black_water'), box: [60, 132, 200, 160], look: $t('lands.spots.look.still_and_deeper_than_it_looks') });
     out.push(landWayOut());
     return out;
   } };
@@ -2521,7 +2521,7 @@ PLACE_SCENES.land_drowned = { wild: true, draw(E) {
 // became of her cook is seen at the kitchen door: Syrus back at his pots and not speaking; or a new cook, and jars
 // of his sauce bought in; or one jar, and nothing said.
 // =====================================================================================================
-const VILLA = { name: 'A villa in its garden' };
+const VILLA = { name: $t('lands.VILLA.name.a_villa_in_its_garden') };
 const VILLA_SEATS = [[70, 168, 1], [90, 168, 1], [110, 168, 1], [128, 168, -1], [66, 185, 1], [86, 186, 1], [106, 185, 1], [126, 186, -1]];      // (where at the trestle each man sits)
 function villaFacts() {
   const { t, end, sites } = landStory(VILLA.name, 'cook');
@@ -2539,13 +2539,13 @@ LAND_SCENES[VILLA.name] = { key: 'land_villa', facts: villaFacts,
     rest: f => (f.used ? VILLA_SEATS : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the lady in her garden', box: [452, 122, 476, 162], at: [450, 168], mark: [464, 114], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_lady_in_her_garden'), box: [452, 122, 476, 162], at: [450, 168], mark: [464, 114], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 134, 580, 186] : [536, 138, 560, 182], at: f.errand.kind === 'errand_fight' ? [494, 182] : [524, 182], mark: f.errand.kind === 'errand_fight' ? [528, 130] : [548, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && yardSky(sceneClock()).night < 0.55) out.push({ id: 'lady', name: 'Domitia, the lady of the villa', box: [452, 122, 476, 162], look: f.taken ? 'She has her cook back, and a dinner the governor did not finish. She does not see you.' : f.free ? 'She signed the paper. She speaks of it as a thing done to her.' : f.jar ? 'She looks at you a moment longer than is polite, and goes back to her roses.' : f.sent ? 'She is counting the days to the governor\'s dinner, and you are still in her garden.' : 'She is cutting roses, with gloves on, and a slave to hold the basket. She does not look round.' });
-    out.push({ id: 'kitchen', name: 'The kitchen door', box: [100, 118, 142, 162], look: f.taken ? 'Syrus is at his pots. He salts them correctly, and tastes nothing. He does not look up at you.' : f.free ? 'A new cook, and a row of sealed jars from the salt pans, paid for every month. She counts them in herself.' : f.jar ? 'One jar of fish sauce on the sill, half gone, being made to last.' : f.open ? 'Thirty years of one man\'s cooking came out of this door. A kitchen boy is stirring something, and frowning at it.' : 'Smoke, steam, and somebody shouting about onions.' });
-    out.push({ id: 'house', name: 'The house', box: [238, 84, 314, 126], look: 'A porch of two columns, and green shutters. A senator comes for the summer. The lady does not have gladiators indoors.' });
-    out.push({ id: 'roses', name: 'The roses', box: [488, 140, 580, 162], look: 'Red, white and a pink she had brought from Paestum. The gardener is not allowed to prune them himself.' });
-    out.push({ id: 'basin', name: 'The basin', box: [396, 136, 440, 162], look: 'Marble, with a jet of water no higher than a hand. There are fish in it, each of which has a name.' });
+    if (!f.tale && yardSky(sceneClock()).night < 0.55) out.push({ id: 'lady', name: $t('lands.spots.name.domitia_the_lady_of_the_villa'), box: [452, 122, 476, 162], look: f.taken ? $t('lands.spots.look.she_has_her_cook_back_and_a') : f.free ? $t('lands.spots.look.she_signed_the_paper_she_speaks') : f.jar ? $t('lands.spots.look.she_looks_at_you_a_moment_longer') : f.sent ? $t('lands.spots.look.she_is_counting_the_days_to_the') : $t('lands.spots.look.she_is_cutting_roses_with_gloves') });
+    out.push({ id: 'kitchen', name: $t('lands.spots.name.the_kitchen_door'), box: [100, 118, 142, 162], look: f.taken ? $t('lands.spots.look.syrus_is_at_his_pots_he_salts') : f.free ? $t('lands.spots.look.a_new_cook_and_a_row_of_sealed') : f.jar ? $t('lands.spots.look.one_jar_of_fish_sauce_on_the') : f.open ? $t('lands.spots.look.thirty_years_of_one_mans_cooking') : $t('lands.spots.look.smoke_steam_and_somebody') });
+    out.push({ id: 'house', name: $t('lands.spots.name.the_house'), box: [238, 84, 314, 126], look: $t('lands.spots.look.a_porch_of_two_columns_and_green') });
+    out.push({ id: 'roses', name: $t('lands.spots.name.the_roses'), box: [488, 140, 580, 162], look: $t('lands.spots.look.red_white_and_a_pink_she_had') });
+    out.push({ id: 'basin', name: $t('lands.spots.name.the_basin'), box: [396, 136, 440, 162], look: $t('lands.spots.look.marble_with_a_jet_of_water_no') });
     out.push(landWayOut());
     return out;
   } };
@@ -2643,7 +2643,7 @@ PLACE_SCENES.land_villa = { wild: true, draw(E) {
 // lady's cook, making fish sauce for whoever will pay. He is there until he is fetched away; if he was, the vats
 // stand empty with their lids off.
 // =====================================================================================================
-const SALTPANS = { name: 'The salt pans' };
+const SALTPANS = { name: $t('lands.SALTPANS.name.the_salt_pans') };
 const SALT_SEATS = [[452, 178, 1], [468, 186, 1], [436, 187, 1], [500, 179, -1], [516, 187, -1], [484, 189, -1], [420, 179, 1], [530, 179, -1]];      // (where by the store each man sits to his meat)
 function saltFacts() {
   const { t, end, sites } = landStory(SALTPANS.name, 'cook');
@@ -2656,13 +2656,13 @@ LAND_SCENES[SALTPANS.name] = { key: 'land_saltpans', facts: saltFacts,
     rest: f => (f.used ? SALT_SEATS : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the cook at his vats', box: [376, 128, 400, 170], at: [364, 176], mark: [388, 120], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_cook_at_his_vats'), box: [376, 128, 400, 170], at: [364, 176], mark: [388, 120], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [552, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [508, 182] : [540, 182], mark: f.errand.kind === 'errand_fight' ? [542, 130] : [564, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && f.syrus) out.push({ id: 'syrus', name: f.free ? 'Syrus' : f.jar ? 'A man who is not called Syrus' : 'The man at the vats', box: [376, 128, 400, 170], look: f.free ? 'He keeps his paper in a jar of its own, sealed with pitch, and will show it to anybody who asks and several who do not.' : f.jar ? 'He nods to you as to a man he has never seen, and goes on stirring.' : 'A small bald man, stirring and tasting, and perfectly happy. He does not look up.' });
-    out.push({ id: 'vats', name: 'The vats', box: [262, 140, 372, 170], look: f.syrus ? 'Fish, salt, and two months of sun. The smell stops at nothing. What is ladled off the top is worth more than wine.' : 'Empty, with their lids off, and the gulls have had what was left. Nobody here knew how it was made.' });
-    out.push({ id: 'pans', name: 'The pans', box: [150, 126, 470, 139], look: 'The sea is let into the first and walked down to the last, and each is whiter. It is raked while it is wet and heaped while it is dry.' });
-    out.push({ id: 'wheel', name: 'The wheel', box: [92, 110, 134, 150], look: 'It lifts the sea a man\'s height, a bucket at a time, all day. The boy who treads it is paid in salt.' });
-    out.push({ id: 'store', name: 'The store', box: [484, 104, 560, 160], look: 'Sacks of it, and salt fish and salt meat hung in the roof. Half the province eats in winter out of this shed.' });
+    if (!f.tale && f.syrus) out.push({ id: 'syrus', name: f.free ? $t('lands.spots.name.syrus') : f.jar ? $t('lands.spots.name.a_man_who_is_not_called_syrus') : $t('lands.spots.name.the_man_at_the_vats'), box: [376, 128, 400, 170], look: f.free ? $t('lands.spots.look.he_keeps_his_paper_in_a_jar_of') : f.jar ? $t('lands.spots.look.he_nods_to_you_as_to_a_man_he_2') : $t('lands.spots.look.a_small_bald_man_stirring_and') });
+    out.push({ id: 'vats', name: $t('lands.spots.name.the_vats'), box: [262, 140, 372, 170], look: f.syrus ? $t('lands.spots.look.fish_salt_and_two_months_of_sun') : $t('lands.spots.look.empty_with_their_lids_off_and') });
+    out.push({ id: 'pans', name: $t('lands.spots.name.the_pans'), box: [150, 126, 470, 139], look: $t('lands.spots.look.the_sea_is_let_into_the_first') });
+    out.push({ id: 'wheel', name: $t('lands.spots.name.the_wheel'), box: [92, 110, 134, 150], look: $t('lands.spots.look.it_lifts_the_sea_a_mans_height_a') });
+    out.push({ id: 'store', name: $t('lands.spots.name.the_store'), box: [484, 104, 560, 160], look: $t('lands.spots.look.sacks_of_it_and_salt_fish_and') });
     out.push(landWayOut());
     return out;
   } };
@@ -2753,7 +2753,7 @@ PLACE_SCENES.land_saltpans = { wild: true, draw(E) {
 // giant, as her mother did. Who eats it is the story, and is seen: Buccio the Ox at his supper there after dark,
 // and the bowl washed; or only a fox; or nothing set out at all.
 // =====================================================================================================
-const DOLMEN = { name: "The giant's table" };
+const DOLMEN = { name: $t('lands.DOLMEN.name.the_giants_table') };
 const DOLMEN_SEATS = [[372, 176, -1], [388, 184, -1], [356, 186, -1], [404, 176, -1], [420, 184, -1], [340, 178, -1], [436, 177, -1], [452, 185, -1]];      // (where each man sits to Brica's bread)
 function dolmenFacts() {
   const { t, end, sites } = landStory(DOLMEN.name, 'giant');
@@ -2779,13 +2779,13 @@ LAND_SCENES[DOLMEN.name] = { key: 'land_dolmen', facts: dolmenFacts,
     rest: f => (f.used && f.fed ? DOLMEN_SEATS : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the old woman at the stones', box: [224, 126, 248, 166], at: [218, 172], mark: [236, 118], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_old_woman_at_the'), box: [224, 126, 248, 166], at: [218, 172], mark: [236, 118], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [500, 130, 590, 188] : [536, 138, 560, 182], at: f.errand.kind === 'errand_fight' ? [486, 182] : [524, 182], mark: f.errand.kind === 'errand_fight' ? [530, 124] : [548, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && f.brica) out.push({ id: 'brica', name: 'Old Brica', box: [224, 126, 248, 166], look: f.fed ? 'Twice the bread, and no onion. She has stopped calling him the giant, and calls him the boy.' : f.oath ? 'She sets it out as she always did, and the foxes eat it as they always did. She asks how he does, on the sand.' : f.sent ? 'She points east with her chin, to where the prints go, and goes on with the supper.' : 'Bread, cheese, an onion and a bowl of milk, set out as her mother set them. She does not ask what you want.' });
-    out.push({ id: 'table', name: 'The table', box: [262, 104, 352, 124], look: f.taken ? 'A bare stone. There is an old ring on it where a bowl stood every night for longer than anybody has counted.' : f.fed ? 'The bowl is washed and set down upside down, in the same place every morning.' : 'Flat enough to eat off, and as high as a man\'s chest. Three stones hold it up, and have done since before the legions.' });
-    out.push({ id: 'chamber', name: 'The dark under it', box: [278, 126, 336, 164], look: 'A grave, once. Whoever was laid in it has been gone a long time, and the shepherds\' dogs will not go in.' });
-    out.push({ id: 'kerb', name: 'The kerb of the cairn', box: [150, 158, 214, 168], look: 'There was a hill of stones over all of this. Most of it is in the field walls for a mile round.' });
-    if (f.sent) out.push({ id: 'prints', name: 'The prints', box: [380, 162, 470, 172], at: [400, 176], look: 'Bare feet, half as long again as yours, and deep. They go east, to the ring of stones, and they have worn a path.' });
+    if (!f.tale && f.brica) out.push({ id: 'brica', name: $t('lands.spots.name.old_brica'), box: [224, 126, 248, 166], look: f.fed ? $t('lands.spots.look.twice_the_bread_and_no_onion_she') : f.oath ? $t('lands.spots.look.she_sets_it_out_as_she_always') : f.sent ? $t('lands.spots.look.she_points_east_with_her_chin_to') : $t('lands.spots.look.bread_cheese_an_onion_and_a_bowl') });
+    out.push({ id: 'table', name: $t('lands.spots.name.the_table'), box: [262, 104, 352, 124], look: f.taken ? $t('lands.spots.look.a_bare_stone_there_is_an_old') : f.fed ? $t('lands.spots.look.the_bowl_is_washed_and_set_down') : $t('lands.spots.look.flat_enough_to_eat_off_and_as') });
+    out.push({ id: 'chamber', name: $t('lands.spots.name.the_dark_under_it'), box: [278, 126, 336, 164], look: $t('lands.spots.look.a_grave_once_whoever_was_laid_in') });
+    out.push({ id: 'kerb', name: $t('lands.spots.name.the_kerb_of_the_cairn'), box: [150, 158, 214, 168], look: $t('lands.spots.look.there_was_a_hill_of_stones_over') });
+    if (f.sent) out.push({ id: 'prints', name: $t('lands.spots.name.the_prints'), box: [380, 162, 470, 172], at: [400, 176], look: $t('lands.spots.look.bare_feet_half_as_long_again_as') });
     out.push(landWayOut());
     return out;
   } };
@@ -2865,7 +2865,7 @@ PLACE_SCENES.land_dolmen = { wild: true, draw(E) {
 // bottom of the picture. Buccio the Ox sits against the tallest stone once he has been tracked here, and after, if
 // he was left in peace. Nothing has ever troubled anybody who slept inside it.
 // =====================================================================================================
-const STONE_RING = { name: 'The ring of stones' };
+const STONE_RING = { name: $t('lands.STONE_RING.name.the_ring_of_stones') };
 const RING_BEDS = [[214, 172, 1], [236, 182, 1], [192, 183, 1], [356, 172, -1], [334, 182, -1], [378, 183, -1], [170, 173, 1], [258, 172, 1]];      // (where round the fire each man sleeps)
 function ringFacts() {
   const { t, end, sites } = landStory(STONE_RING.name, 'giant');
@@ -2878,12 +2878,12 @@ LAND_SCENES[STONE_RING.name] = { key: 'land_ring', facts: ringFacts,
     rest: f => (f.used ? RING_BEDS : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the man against the tall stone', box: [410, 126, 448, 168], at: [392, 174], mark: [428, 116], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_man_against_the'), box: [410, 126, 448, 168], at: [392, 174], mark: [428, 116], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 590, 186] : [536, 138, 560, 182], at: f.errand.kind === 'errand_fight' ? [492, 180] : [524, 180], mark: f.errand.kind === 'errand_fight' ? [540, 126] : [548, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && f.buccio) out.push({ id: 'buccio', name: 'Buccio the Ox', box: [410, 126, 448, 168], look: 'He lifts a hand as big as a shovel. "Twice the bread," he says. "Did you tell her?"' });
-    out.push({ id: 'tall', name: 'The tall stones', box: [404, 62, 470, 124], look: f.oath ? 'There is a bed of bracken behind the tallest, and twelve years of a man\'s shape worn in the turf.' : f.taken ? 'A bed of bracken behind the tallest, already blowing away.' : 'Two of them, with the last lintel still across. A man could sit against the foot of one and not be seen from the road.' });
-    out.push({ id: 'altar', name: 'The altar stone', box: [276, 148, 328, 164], look: 'Flat, and worn in the middle. There are flowers on it this morning, and nobody will say who brings them.' });
-    out.push({ id: 'oldman', name: 'The old man', box: [90, 110, 250, 126], at: [170, 168], look: 'He walks the round of it, sunwise, every day he can stand, touching each stone. He has never been heard to say why.' });
+    if (!f.tale && f.buccio) out.push({ id: 'buccio', name: $t('lands.spots.name.buccio_the_ox'), box: [410, 126, 448, 168], look: $t('lands.spots.look.he_lifts_a_hand_as_big_as_a') });
+    out.push({ id: 'tall', name: $t('lands.spots.name.the_tall_stones'), box: [404, 62, 470, 124], look: f.oath ? $t('lands.spots.look.there_is_a_bed_of_bracken_behind') : f.taken ? $t('lands.spots.look.a_bed_of_bracken_behind_the') : $t('lands.spots.look.two_of_them_with_the_last_lintel') });
+    out.push({ id: 'altar', name: $t('lands.spots.name.the_altar_stone'), box: [276, 148, 328, 164], look: $t('lands.spots.look.flat_and_worn_in_the_middle') });
+    out.push({ id: 'oldman', name: $t('lands.spots.name.the_old_man'), box: [90, 110, 250, 126], at: [170, 168], look: $t('lands.spots.look.he_walks_the_round_of_it_sunwise') });
     out.push(landWayOut());
     return out;
   } };
@@ -2949,7 +2949,7 @@ PLACE_SCENES.land_ring = { wild: true, draw(E) {
 // many heads show over the battlements is the story: one, calling down, while Rufio is gone; two again if he was
 // brought back, and then it is Rufio who comes down the ladder to tell what he has seen.
 // =====================================================================================================
-const WATCHTOWER = { name: 'The watchtower' };
+const WATCHTOWER = { name: $t('lands.WATCHTOWER.name.the_watchtower') };
 function watchFacts() {
   const { t, end, sites } = landStory(WATCHTOWER.name, 'watch');
   return { t, end, open: !t.done, sent: !t.done && t.step >= 1, back: end === 'back', gone: end === 'gone', oath: end === 'oath', two: end === 'back', used: landUsed(WATCHTOWER.name),
@@ -2967,12 +2967,12 @@ LAND_SCENES[WATCHTOWER.name] = { key: 'land_watch', facts: watchFacts,
     rest: () => null },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Hail the soldier on the tower', box: [284, 22, 330, 50], at: [262, 176], mark: [300, 14], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.hail_the_soldier_on_the_tower'), box: [284, 22, 330, 50], at: [262, 176], mark: [300, 14], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [500, 132, 590, 188] : [472, 138, 496, 182], at: f.errand.kind === 'errand_fight' ? [486, 182] : [460, 182], mark: f.errand.kind === 'errand_fight' ? [530, 126] : [484, 132], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'watch', name: f.back ? 'Rufio, and the other man' : 'The man on watch', box: [284, 22, 330, 50], at: [262, 176], look: f.back ? 'Two helmets over the wall. One of them lifts a hand to you, and it is Rufio. The centurion found nothing to write down.' : f.gone ? 'One man, and four ways to look. He told the centurion that Rufio fell in the river. Nobody believed it, and nobody asked twice.' : f.oath ? 'One man, and four ways to look. He asks how Rufio does on the sand, and whether he still talks in his sleep.' : 'He is looking south, towards the burnt village, when he should be looking north.' });
-    out.push({ id: 'tower', name: 'The tower', box: [284, 52, 330, 96], look: 'Squared stone, and a door a ladder\'s height off the ground, so that the ladder can be pulled up. It has been, more than once.' });
-    out.push({ id: 'basket', name: 'The fire basket', box: [330, 22, 346, 46], look: 'Lit at dusk and fed till dawn. From the fort they count on seeing it, and send a rider if they do not.' });
-    out.push({ id: 'horse', name: 'The lean-to', box: [346, 112, 414, 164], look: 'One horse between two men, for whichever of them has to ride for the fort. It has not been out in a month, and is fat.' });
+    if (!f.tale) out.push({ id: 'watch', name: f.back ? $t('lands.spots.name.rufio_and_the_other_man') : $t('lands.spots.name.the_man_on_watch'), box: [284, 22, 330, 50], at: [262, 176], look: f.back ? $t('lands.spots.look.two_helmets_over_the_wall_one_of') : f.gone ? $t('lands.spots.look.one_man_and_four_ways_to_look_he') : f.oath ? $t('lands.spots.look.one_man_and_four_ways_to_look_he_2') : $t('lands.spots.look.he_is_looking_south_towards_the') });
+    out.push({ id: 'tower', name: $t('lands.spots.name.the_tower'), box: [284, 52, 330, 96], look: $t('lands.spots.look.squared_stone_and_a_door_a') });
+    out.push({ id: 'basket', name: $t('lands.spots.name.the_fire_basket'), box: [330, 22, 346, 46], look: $t('lands.spots.look.lit_at_dusk_and_fed_till_dawn') });
+    out.push({ id: 'horse', name: $t('lands.spots.name.the_lean_to'), box: [346, 112, 414, 164], look: $t('lands.spots.look.one_horse_between_two_men_for') });
     out.push(landWayOut());
     return out;
   } };
@@ -3067,7 +3067,7 @@ PLACE_SCENES.land_watch = { wild: true, draw(E) {
 // cloak. What becomes of that is seen: the school digging beside him; then a row of graves, and on one of them a
 // stone.
 // =====================================================================================================
-const BURNT = { name: 'A burnt village' };
+const BURNT = { name: $t('lands.BURNT.name.a_burnt_village') };
 const BURNT_DIG = [[236, 176, -1], [258, 178, -1], [284, 176, -1], [306, 178, -1], [330, 177, -1], [222, 184, 1], [270, 186, 1], [318, 186, 1]];           // (where each man digs)
 const BURNT_SEARCH = [[92, 172, 1], [150, 180, -1], [356, 172, 1], [404, 180, -1], [448, 172, 1], [496, 182, -1], [60, 184, 1], [540, 174, -1]];       // (where each man turns the ash over)
 const BURNT_STAND = [[232, 180, 1], [248, 186, 1], [216, 187, 1], [306, 180, -1], [322, 186, -1], [290, 188, -1], [200, 180, 1], [338, 180, -1]];       // (and where each stands, at the grave)
@@ -3085,12 +3085,12 @@ LAND_SCENES[BURNT.name] = { key: 'land_burnt', facts: burntFacts,
       return null; } },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the man digging', box: [200, 128, 226, 170], at: [190, 176], mark: [213, 120], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_man_digging'), box: [200, 128, 226, 170], at: [190, 176], mark: [213, 120], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 590, 188] : [540, 138, 564, 182], at: f.errand.kind === 'errand_fight' ? [492, 182] : [528, 182], mark: f.errand.kind === 'errand_fight' ? [536, 126] : [552, 132], go: () => landMeet(f.errand) });
-    if (f.graves) out.push({ id: 'graves', name: 'The graves', box: [232, 152, 316, 170], at: [274, 176], look: f.back ? 'Four, and on one a stone your men carried up from the stream. His mother, and his sisters. He said their names once, and has not since.' : f.oath ? 'Four, and a stone on one. He finished them before he would walk a step with you.' : 'Four, dug by one man in a night and a day. There was no stone to be had, and he could not stay to find one.' });
-    out.push({ id: 'hearth', name: 'The hearth', box: [352, 92, 376, 164], look: 'The only thing here that fire was meant for, and the only thing it left standing. Somebody always buried something under it.' });
-    out.push({ id: 'well', name: 'The well', box: [448, 128, 484, 166], look: 'The frame is burnt, and the water is good. Whoever did this did not stay long enough to foul it.' });
-    out.push({ id: 'ash', name: 'The ash', box: [60, 150, 180, 166], look: 'It lies where it fell. Fireweed has come up through it, and the foxes have been at what the fire left.' });
+    if (f.graves) out.push({ id: 'graves', name: $t('lands.spots.name.the_graves'), box: [232, 152, 316, 170], at: [274, 176], look: f.back ? $t('lands.spots.look.four_and_on_one_a_stone_your_men') : f.oath ? $t('lands.spots.look.four_and_a_stone_on_one_he') : $t('lands.spots.look.four_dug_by_one_man_in_a_night') });
+    out.push({ id: 'hearth', name: $t('lands.spots.name.the_hearth'), box: [352, 92, 376, 164], look: $t('lands.spots.look.the_only_thing_here_that_fire') });
+    out.push({ id: 'well', name: $t('lands.spots.name.the_well'), box: [448, 128, 484, 166], look: $t('lands.spots.look.the_frame_is_burnt_and_the_water') });
+    out.push({ id: 'ash', name: $t('lands.spots.name.the_ash'), box: [60, 150, 180, 166], look: $t('lands.spots.look.it_lies_where_it_fell_fireweed') });
     out.push(landWayOut());
     return out;
   } };
@@ -3175,7 +3175,7 @@ PLACE_SCENES.land_burnt = { wild: true, draw(E) {
 // went back they are out, small sails on the water; if the bones were carted away, half of them lie keel up for
 // good.
 // =====================================================================================================
-const FISHERS = { name: "The fishers' huts" };
+const FISHERS = { name: $t('lands.FISHERS.name.the_fishers_huts') };
 const FISHERS_SEATS = [[336, 176, 1], [348, 186, 1], [322, 186, 1], [390, 176, -1], [378, 187, -1], [404, 186, -1], [310, 177, 1], [416, 177, -1]];      // (where round the fire each man sits to his fish)
 function fishersFacts() {
   const { t, end, sites } = landStory(FISHERS.name, 'whale');
@@ -3188,12 +3188,12 @@ LAND_SCENES[FISHERS.name] = { key: 'land_fishers', facts: fishersFacts,
     rest: f => (f.used ? FISHERS_SEATS : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the old woman of the fishers', box: [250, 132, 276, 168], at: [240, 174], mark: [263, 113], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_old_woman_of_the'), box: [250, 132, 276, 168], at: [240, 174], mark: [263, 113], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 590, 188] : [544, 138, 568, 182], at: f.errand.kind === 'errand_fight' ? [492, 182] : [532, 182], mark: f.errand.kind === 'errand_fight' ? [536, 126] : [556, 132], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'tutia', name: 'Mamma Tutia', box: [250, 132, 276, 168], look: f.out ? 'She is mending a net, and does not stop. "Sit," she says, and somebody puts a fish in your hand.' : f.carted ? 'She looks at you once, and then at the boats that will not go out again, and says nothing at all.' : 'She speaks for the whole village, and the village is waiting to hear what you found.' });
-    out.push({ id: 'boats', name: 'The boats', box: [430, 138, 540, 164], look: f.out ? 'One drawn up for its seams to be pitched. The rest are out, and will be till the light goes.' : f.carted ? 'Half of them keel up on the shingle, for good. The young men have gone to the salt pans for work.' : 'Every one drawn up, in perfect fishing weather. Nobody has so much as wetted a keel since the jawbone went.' });
-    out.push({ id: 'nets', name: 'The nets', box: [284, 124, 342, 160], look: f.out ? 'Wet, and full of weed, and being picked over by two children and a cat.' : 'Dry as a bone. A net is not meant to be dry.' });
-    out.push({ id: 'huts', name: 'The huts', box: [60, 104, 236, 150], look: 'Driftwood, thatch, and a ship\'s timber over each door. They have blown down more than once, and are put up again the same.' });
+    if (!f.tale) out.push({ id: 'tutia', name: $t('lands.spots.name.mamma_tutia'), box: [250, 132, 276, 168], look: f.out ? $t('lands.spots.look.she_is_mending_a_net_and_does') : f.carted ? $t('lands.spots.look.she_looks_at_you_once_and_then') : $t('lands.spots.look.she_speaks_for_the_whole_village') });
+    out.push({ id: 'boats', name: $t('lands.spots.name.the_boats'), box: [430, 138, 540, 164], look: f.out ? $t('lands.spots.look.one_drawn_up_for_its_seams_to_be') : f.carted ? $t('lands.spots.look.half_of_them_keel_up_on_the') : $t('lands.spots.look.every_one_drawn_up_in_perfect') });
+    out.push({ id: 'nets', name: $t('lands.spots.name.the_nets'), box: [284, 124, 342, 160], look: f.out ? $t('lands.spots.look.wet_and_full_of_weed_and_being') : $t('lands.spots.look.dry_as_a_bone_a_net_is_not_meant') });
+    out.push({ id: 'huts', name: $t('lands.spots.name.the_huts'), box: [60, 104, 236, 150], look: $t('lands.spots.look.driftwood_thatch_and_a_ships') });
     out.push(landWayOut());
     return out;
   } };
@@ -3269,7 +3269,7 @@ PLACE_SCENES.land_fishers = { wild: true, draw(E) {
 // governor's garden. What the school does about that is seen done: the bone lifted back to where it lay; or every
 // bone loaded and gone, and only a hollow in the sand.
 // =====================================================================================================
-const WHALE = { name: 'The bones of a whale' };
+const WHALE = { name: $t('lands.WHALE.name.the_bones_of_a_whale') };
 const WHALE_LIFT = [[176, 174, 1], [200, 178, 1], [226, 174, 1], [250, 178, 1], [164, 184, 1], [212, 186, 1], [238, 186, 1], [262, 184, 1]];      // (where each man sets his end of the jawbone down)
 const WHALE_CART = [[410, 172, -1], [430, 176, -1], [450, 172, -1], [470, 176, -1], [420, 184, -1], [440, 186, -1], [460, 184, -1], [400, 180, -1]];      // (where each man takes hold of it, at the cart)
 const WHALE_LOAD = [[290, 172, 1], [326, 176, -1], [360, 172, 1], [396, 176, -1], [308, 184, 1], [344, 186, -1], [378, 184, 1], [270, 180, 1]];      // (where each man works a rib out of the sand)
@@ -3289,13 +3289,13 @@ LAND_SCENES[WHALE.name] = { key: 'land_whale', facts: whaleFacts,
       return null; } },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the man measuring the bones', box: [366, 126, 392, 168], at: [356, 174], mark: [379, 118], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_man_measuring_the'), box: [366, 126, 392, 168], at: [356, 174], mark: [379, 118], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 132, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [546, 126] : [560, 132], go: () => landMeet(f.errand) });
-    if (f.open && !f.tale) out.push({ id: 'pollio', name: 'A Greek, with a measuring rod', box: [366, 126, 392, 168], look: 'A clean tunic, on this shore. He writes down the length of each rib, and does not look up.' });
-    if (f.open) out.push({ id: 'cart', name: 'The cart', box: [420, 134, 490, 166], look: 'The jawbone, as long as the cart and longer, packed in straw like a statue.' });
-    if (!f.carted) out.push({ id: 'ribs', name: 'The ribs', box: [262, 96, 420, 126], look: f.back ? 'There is a fish laid between two of them, the first of this morning\'s catch.' : f.cast ? 'There is plaster on some of them still, where the mould was taken. The rain is seeing to it.' : 'Like the frame of a ship that was never planked. Every fisherman on the coast carries a sliver of one.' });
-    if (!f.carted) out.push({ id: 'skull', name: 'The skull', box: [150, 118, 250, 150], look: f.open ? 'It lies crooked without its jaw, like a man with his mouth knocked shut.' : 'As big as a hut. Children are dared to crawl in at the eye, and most of them do, once.' });
-    if (f.carted) out.push({ id: 'hollow', name: 'The hollow', box: [170, 150, 470, 166], at: [300, 174], look: 'The shape of it in the sand, and the tracks of three carts. The tide will have both by winter.' });
+    if (f.open && !f.tale) out.push({ id: 'pollio', name: $t('lands.spots.name.a_greek_with_a_measuring_rod'), box: [366, 126, 392, 168], look: $t('lands.spots.look.a_clean_tunic_on_this_shore_he') });
+    if (f.open) out.push({ id: 'cart', name: $t('lands.spots.name.the_cart'), box: [420, 134, 490, 166], look: $t('lands.spots.look.the_jawbone_as_long_as_the_cart') });
+    if (!f.carted) out.push({ id: 'ribs', name: $t('lands.spots.name.the_ribs'), box: [262, 96, 420, 126], look: f.back ? $t('lands.spots.look.there_is_a_fish_laid_between_two') : f.cast ? $t('lands.spots.look.there_is_plaster_on_some_of_them') : $t('lands.spots.look.like_the_frame_of_a_ship_that') });
+    if (!f.carted) out.push({ id: 'skull', name: $t('lands.spots.name.the_skull'), box: [150, 118, 250, 150], look: f.open ? $t('lands.spots.look.it_lies_crooked_without_its_jaw') : $t('lands.spots.look.as_big_as_a_hut_children_are') });
+    if (f.carted) out.push({ id: 'hollow', name: $t('lands.spots.name.the_hollow'), box: [170, 150, 470, 166], at: [300, 174], look: $t('lands.spots.look.the_shape_of_it_in_the_sand_and') });
     out.push(landWayOut());
     return out;
   } };
@@ -3389,7 +3389,7 @@ PLACE_SCENES.land_whale = { wild: true, draw(E) {
 // seen what he was: the old white dog sat at the gate, counting; or the gate left open for him at night, and a
 // bowl beside it.
 // =====================================================================================================
-const FOLD = { name: "The shepherds' fold" };
+const FOLD = { name: $t('lands.FOLD.name.the_shepherds_fold') };
 const FOLD_SEATS = [[136, 177, 1], [148, 186, 1], [122, 186, 1], [190, 177, -1], [178, 187, -1], [204, 186, -1], [110, 178, 1], [216, 178, -1]];      // (where round the pot each man sits)
 function foldFacts() {
   const { t, end, sites } = landStory(FOLD.name, 'whitewolf');
@@ -3402,12 +3402,12 @@ LAND_SCENES[FOLD.name] = { key: 'land_fold', facts: foldFacts,
     rest: f => (f.used ? FOLD_SEATS : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the shepherds', box: [262, 126, 320, 168], at: [248, 176], mark: [282, 118], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_shepherds'), box: [262, 126, 320, 168], at: [248, 176], mark: [282, 118], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [512, 134, 590, 188] : [544, 138, 568, 182], at: f.errand.kind === 'errand_fight' ? [498, 182] : [532, 182], mark: f.errand.kind === 'errand_fight' ? [540, 128] : [556, 132], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'shepherds', name: 'The shepherds', box: [262, 126, 320, 168], look: f.dog ? 'They are ashamed of having been afraid, and have forgotten it already. The boy has made the dog a new collar.' : f.left ? 'They leave the gate open now, at night, and a bowl by it. None of them has seen him eat. The bowl is empty every morning.' : f.killed ? 'One of the older ones knew the collar. He has not said so, and he does not look at you.' : 'Three of them, close together, and not one looking at the hill.' });
-    if (f.dog) out.push({ id: 'dog', name: 'The old white dog', box: [436, 144, 468, 168], at: [430, 176], look: 'He counts you in at the gate, every one, and then lies down again. He goes up to the stone at dusk, and is back before the moon.' });
-    out.push({ id: 'flock', name: 'The flock', box: [330, 136, 430, 156], look: f.open ? 'They are quiet. They have been quiet every morning for a month, which is not like sheep.' : 'A hundred and forty, by the boy\'s count, and a hundred and thirty-eight by anybody else\'s.' });
-    out.push({ id: 'bothy', name: 'The bothy', box: [36, 114, 110, 160], look: 'Stone to the eaves and turf above. One room, one bed, and a crook over the door that nobody has taken down since the spring.' });
+    if (!f.tale) out.push({ id: 'shepherds', name: $t('lands.spots.name.the_shepherds'), box: [262, 126, 320, 168], look: f.dog ? $t('lands.spots.look.they_are_ashamed_of_having_been') : f.left ? $t('lands.spots.look.they_leave_the_gate_open_now_at') : f.killed ? $t('lands.spots.look.one_of_the_older_ones_knew_the') : $t('lands.spots.look.three_of_them_close_together_and') });
+    if (f.dog) out.push({ id: 'dog', name: $t('lands.spots.name.the_old_white_dog'), box: [436, 144, 468, 168], at: [430, 176], look: $t('lands.spots.look.he_counts_you_in_at_the_gate') });
+    out.push({ id: 'flock', name: $t('lands.spots.name.the_flock'), box: [330, 136, 430, 156], look: f.open ? $t('lands.spots.look.they_are_quiet_they_have_been') : $t('lands.spots.look.a_hundred_and_forty_by_the_boys') });
+    out.push({ id: 'bothy', name: $t('lands.spots.name.the_bothy'), box: [36, 114, 110, 160], look: $t('lands.spots.look.stone_to_the_eaves_and_turf') });
     out.push(landWayOut());
     return out;
   } };
@@ -3488,7 +3488,7 @@ PLACE_SCENES.land_fold = { wild: true, draw(E) {
 // what lies on the grave is the story: a big white animal that does not get up. It is a dog. Whether he is there
 // after is seen: gone down to the flock by day and back at dusk; or lying there still; or a collar hung on the crook.
 // =====================================================================================================
-const WOLFSTONE = { name: 'The wolf stone' };
+const WOLFSTONE = { name: $t('lands.WOLFSTONE.name.the_wolf_stone') };
 function wolfFacts() {
   const { t, end, sites } = landStory(WOLFSTONE.name, 'whitewolf');
   return { t, end, open: !t.done, dog: end === 'dog', left: end === 'left', killed: end === 'killed', used: landUsed(WOLFSTONE.name),
@@ -3500,13 +3500,13 @@ LAND_SCENES[WOLFSTONE.name] = { key: 'land_wolf', facts: wolfFacts,
     rest: () => null },
   spots(f) {
     const out = [], here = f.open || f.left;
-    if (f.tale) out.push({ id: 'tale', name: 'Go up to the animal on the grave', box: [424, 144, 468, 168], at: [408, 176], mark: [446, 134], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.go_up_to_the_animal_on_the_grave'), box: [424, 144, 468, 168], at: [408, 176], mark: [446, 134], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [512, 134, 590, 188] : [544, 138, 568, 182], at: f.errand.kind === 'errand_fight' ? [500, 182] : [532, 182], mark: f.errand.kind === 'errand_fight' ? [544, 128] : [556, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && here) out.push({ id: 'dog', name: f.left ? 'The old white dog' : 'Something white, beside the stone', box: [424, 144, 468, 168], at: [408, 176], look: f.left ? 'He lifts his head, knows you, and puts it down again. His tail moves twice on the turf.' : 'It is lying on the grave, and it is watching you. It does not get up.' });
-    out.push({ id: 'grave', name: 'The grave', box: [418, 156, 484, 168], at: [404, 176], look: f.killed ? 'Old Mato, who kept the sheep on this hill. Somebody has hung a worn collar on his crook. The turf beside him has been cut and laid back.' : f.dog ? 'Old Mato, who kept the sheep on this hill. The turf is pressed flat along one side, the length of a big dog.' : 'A shepherd\'s crook stuck in a mound of turf, and no stone but the one beside it.' });
-    out.push({ id: 'stone', name: 'The wolf stone', box: [252, 50, 320, 118], at: [236, 178], look: 'Carved by no one living. The eyes are two hollows a fist deep, and whoever cut the teeth cut them to be counted. For Mars, whose beast the wolf is. It is avoided after dark.' });
-    out.push({ id: 'marks', name: 'The marks on its flank', box: [322, 100, 392, 150], at: [350, 176], look: 'Rows of strokes, cut one at a time by a great many hands. Nobody knows what was being counted. The last few are not old.' });
-    out.push({ id: 'hollow', name: 'The hollow between its feet', box: [266, 140, 298, 166], at: [282, 176], look: 'Dry, and deep enough for a man\'s arm. Things are left in it, and things are taken out of it, and it is not always the same people.' });
+    if (!f.tale && here) out.push({ id: 'dog', name: f.left ? $t('lands.spots.name.the_old_white_dog') : $t('lands.spots.name.something_white_beside_the_stone'), box: [424, 144, 468, 168], at: [408, 176], look: f.left ? $t('lands.spots.look.he_lifts_his_head_knows_you_and') : $t('lands.spots.look.it_is_lying_on_the_grave_and_it') });
+    out.push({ id: 'grave', name: $t('lands.spots.name.the_grave'), box: [418, 156, 484, 168], at: [404, 176], look: f.killed ? $t('lands.spots.look.old_mato_who_kept_the_sheep_on') : f.dog ? $t('lands.spots.look.old_mato_who_kept_the_sheep_on_2') : $t('lands.spots.look.a_shepherds_crook_stuck_in_a') });
+    out.push({ id: 'stone', name: $t('lands.WOLFSTONE.name.the_wolf_stone'), box: [252, 50, 320, 118], at: [236, 178], look: $t('lands.spots.look.carved_by_no_one_living_the_eyes') });
+    out.push({ id: 'marks', name: $t('lands.spots.name.the_marks_on_its_flank'), box: [322, 100, 392, 150], at: [350, 176], look: $t('lands.spots.look.rows_of_strokes_cut_one_at_a') });
+    out.push({ id: 'hollow', name: $t('lands.spots.name.the_hollow_between_its_feet'), box: [266, 140, 298, 166], at: [282, 176], look: $t('lands.spots.look.dry_and_deep_enough_for_a_mans') });
     out.push(landWayOut());
     return out;
   } };
@@ -3603,7 +3603,7 @@ PLACE_SCENES.land_wolf = { wild: true, draw(E) {
 // everything. Fuscus the lime burner does not leave the fire. While no stone comes from the quarry he feeds it his
 // own fence, a rail at a time, and it burns low; and if it is let go out, it is cold, and so is he.
 // =====================================================================================================
-const KILN = { name: 'The lime kiln' };
+const KILN = { name: $t('lands.KILN.name.the_lime_kiln') };
 const KILN_SEATS = [[262, 178, 1], [274, 187, 1], [248, 187, 1], [336, 178, -1], [324, 187, -1], [350, 187, -1], [236, 178, 1], [362, 178, -1]];      // (where before the draw-hole each man sits to dry)
 function kilnFacts() {
   const { t, end, sites } = landStory(KILN.name, 'kiln');
@@ -3616,13 +3616,13 @@ LAND_SCENES[KILN.name] = { key: 'land_kiln', facts: kilnFacts,
     rest: f => (f.used ? KILN_SEATS : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the lime burner', box: [338, 128, 362, 168], at: [328, 176], mark: [350, 120], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_lime_burner'), box: [338, 128, 362, 168], at: [328, 176], mark: [350, 120], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [512, 134, 590, 188] : [544, 138, 568, 182], at: f.errand.kind === 'errand_fight' ? [498, 182] : [532, 182], mark: f.errand.kind === 'errand_fight' ? [544, 128] : [556, 132], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'fuscus', name: 'Fuscus, the lime burner', box: [338, 128, 362, 168], look: f.out ? 'He sits with his back to it. His father lit it. He is waiting on a priest, and does not expect much of him.' : f.round ? 'He clears his own bench for you. "A day to spare," he says. "I have burned furniture for less."' : f.broken ? 'He has his stone, and his fire. He has heard how he got it, and he does not ask.' : 'White to the eyebrows, and he has not slept. He does not take his eyes off the fire.' });
-    out.push({ id: 'kiln', name: 'The kiln', box: [262, 62, 336, 136], look: f.out ? 'Cold. A kiln that goes out cracks as it cools, and you can hear this one doing it.' : f.open ? 'It has burned for nineteen years. It is burning fence, now, and not much of that.' : 'It has been alight for nineteen years, and it is warm for forty paces round.' });
-    if (f.open) out.push({ id: 'fence', name: 'What is left of his fence', box: [420, 140, 500, 166], look: 'Posts, and the holes where the rails were. The goat has noticed.' });
-    out.push({ id: 'stone', name: 'The stone waiting to be burned', box: [150, 140, 214, 166], look: f.fed ? 'A cartload from the quarry, and another behind it. It goes in at the top white, and comes out at the bottom whiter.' : f.out ? 'A little loose stone, come too late.' : 'Two days of it, he says, and he has counted it more than once.' });
-    out.push({ id: 'lime', name: 'The lime', box: [376, 146, 420, 166], look: 'Quicklime. It is kept dry, and nobody here rubs his eyes.' });
+    if (!f.tale) out.push({ id: 'fuscus', name: $t('lands.spots.name.fuscus_the_lime_burner'), box: [338, 128, 362, 168], look: f.out ? $t('lands.spots.look.he_sits_with_his_back_to_it_his') : f.round ? $t('lands.spots.look.he_clears_his_own_bench_for_you') : f.broken ? $t('lands.spots.look.he_has_his_stone_and_his_fire_he') : $t('lands.spots.look.white_to_the_eyebrows_and_he_has') });
+    out.push({ id: 'kiln', name: $t('lands.spots.name.the_kiln'), box: [262, 62, 336, 136], look: f.out ? $t('lands.spots.look.cold_a_kiln_that_goes_out_cracks') : f.open ? $t('lands.spots.look.it_has_burned_for_nineteen_years') : $t('lands.spots.look.it_has_been_alight_for_nineteen') });
+    if (f.open) out.push({ id: 'fence', name: $t('lands.spots.name.what_is_left_of_his_fence'), box: [420, 140, 500, 166], look: $t('lands.spots.look.posts_and_the_holes_where_the') });
+    out.push({ id: 'stone', name: $t('lands.spots.name.the_stone_waiting_to_be_burned'), box: [150, 140, 214, 166], look: f.fed ? $t('lands.spots.look.a_cartload_from_the_quarry_and') : f.out ? $t('lands.spots.look.a_little_loose_stone_come_too') : $t('lands.spots.look.two_days_of_it_he_says_and_he') });
+    out.push({ id: 'lime', name: $t('lands.spots.name.the_lime'), box: [376, 146, 420, 166], look: $t('lands.spots.look.quicklime_it_is_kept_dry_and') });
     out.push(landWayOut());
     return out;
   } };
@@ -3714,7 +3714,7 @@ PLACE_SCENES.land_kiln = { wild: true, draw(E) {
 // block fell away, there is a face: closed eyes, a mouth, a beard, as tall as a door. While it is not settled what
 // to do about it nobody works: the men sit and look at it, and Blaesus the overseer has shouted himself hoarse.
 // =====================================================================================================
-const QUARRY = { name: 'The great quarry' };
+const QUARRY = { name: $t('lands.QUARRY.name.the_great_quarry') };
 const QUARRY_LIFT = [[226, 176, 1], [256, 182, 1], [288, 176, 1], [318, 182, 1], [348, 176, 1], [240, 188, 1], [304, 188, 1], [200, 180, 1]];      // (where on the floor each man takes up a block)
 function quarryFacts() {
   const { t, end, sites } = landStory(QUARRY.name, 'kiln');
@@ -3729,12 +3729,12 @@ LAND_SCENES[QUARRY.name] = { key: 'land_quarry', facts: quarryFacts,
       return null; } },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the overseer', box: [382, 128, 408, 170], at: [372, 178], mark: [395, 120], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_overseer'), box: [382, 128, 408, 170], at: [372, 178], mark: [395, 120], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'blaesus', name: 'Blaesus, the overseer', box: [382, 128, 408, 170], look: f.round ? 'Forty feet of his best stone, he says, and says it to everybody. He adds something to your pay all the same.' : f.broken ? 'He has his stone. His men do what he tells them, and nothing else, and do not sing.' : f.out ? 'He has his men at the west end, where the stone is poor, and has stopped arguing about it.' : 'He has no voice left. He points at the wall, and at his men, and at the sky.' });
-    out.push({ id: 'face', name: f.broken ? 'What was the face' : 'The face in the rock', box: [448, 96, 492, 160], at: [436, 178], look: f.broken ? 'It split along the mouth. The lower half lies on the floor in three pieces, and nobody has been told to move them.' : f.round ? 'They have cut a door\'s width clear on either side of it. Somebody has left flowers, and a priest has been to look.' : 'Closed eyes, a mouth, a beard, as tall as a door. Nobody carved it. The longer you look, the less it is a trick of the stone.' });
-    out.push({ id: 'crane', name: 'The crane', box: [272, 30, 372, 64], look: f.idle ? 'Standing, with a block hung on it eight days. The rope has begun to stretch.' : 'Two men in a wheel, walking nowhere, and a block the weight of an ox going up as if it were being thought about.' });
-    out.push({ id: 'water', name: 'The water', box: [150, 150, 204, 166], at: [176, 176], look: 'In the lowest corner, the colour it only is in a quarry. The old workings go down under it, and are not safe.' });
+    if (!f.tale) out.push({ id: 'blaesus', name: $t('lands.spots.name.blaesus_the_overseer'), box: [382, 128, 408, 170], look: f.round ? $t('lands.spots.look.forty_feet_of_his_best_stone_he') : f.broken ? $t('lands.spots.look.he_has_his_stone_his_men_do_what') : f.out ? $t('lands.spots.look.he_has_his_men_at_the_west_end') : $t('lands.spots.look.he_has_no_voice_left_he_points') });
+    out.push({ id: 'face', name: f.broken ? $t('lands.spots.name.what_was_the_face') : $t('lands.spots.name.the_face_in_the_rock'), box: [448, 96, 492, 160], at: [436, 178], look: f.broken ? $t('lands.spots.look.it_split_along_the_mouth_the') : f.round ? $t('lands.spots.look.they_have_cut_a_doors_width') : $t('lands.spots.look.closed_eyes_a_mouth_a_beard_as') });
+    out.push({ id: 'crane', name: $t('lands.spots.name.the_crane'), box: [272, 30, 372, 64], look: f.idle ? $t('lands.spots.look.standing_with_a_block_hung_on_it') : $t('lands.spots.look.two_men_in_a_wheel_walking') });
+    out.push({ id: 'water', name: $t('lands.spots.name.the_water'), box: [150, 150, 204, 166], at: [176, 176], look: $t('lands.spots.look.in_the_lowest_corner_the_colour') });
     out.push(landWayOut());
     return out;
   } };
@@ -3845,7 +3845,7 @@ PLACE_SCENES.land_quarry = { wild: true, draw(E) {
 // them, from the bee garden, drinking the juice and drowning in the vat, and a boy is paid to fish them out.
 // Sergius the wine-maker wants forty denarii for it. What came of that is seen in his tunic.
 // =====================================================================================================
-const WINEPRESS = { name: 'The wine press' };
+const WINEPRESS = { name: $t('lands.WINEPRESS.name.the_wine_press') };
 const PRESS_SEATS = [[410, 177, 1], [424, 186, 1], [396, 186, 1], [476, 177, -1], [462, 186, -1], [490, 186, -1], [384, 178, 1], [502, 178, -1]];      // (where by the barrels each man sits to his cup)
 function pressFacts() {
   const { t, end, sites } = landStory(WINEPRESS.name, 'vintner');
@@ -3863,12 +3863,12 @@ LAND_SCENES[WINEPRESS.name] = { key: 'land_press', facts: pressFacts,
     rest: f => (f.used ? PRESS_SEATS : null) },
   spots(f) {
     const out = [], home = !(f.supper && typeof yardSky === 'function' && yardSky(sceneClock()).night > 0.3);
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the wine-maker', box: [366, 128, 392, 168], at: [356, 176], mark: [379, 120], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_wine_maker'), box: [366, 128, 392, 168], at: [356, 176], mark: [379, 120], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && home) out.push({ id: 'sergius', name: 'Sergius, the wine-maker', box: [366, 128, 392, 168], look: f.supper ? 'A clean tunic, on a working day. He is still arguing with her, he says, and he says it very cheerfully.' : f.quits ? 'He remembers who cost him forty denarii. He sells, at his price.' : 'He counts the bees in his vat aloud, and loses count, and begins again.' });
-    out.push({ id: 'press', name: 'The press', box: [236, 76, 366, 126], look: 'Two posts, a beam, and a screw of oak as thick as a man\'s leg. The whole valley treads its grapes here, and it has never been still at harvest.' });
-    out.push({ id: 'vat', name: f.open ? 'The bees in the vat' : 'The vat', box: [246, 136, 356, 166], at: [300, 176], look: f.open ? 'They come over the hill in a line you could draw with a rule. They drink, and are too heavy to fly, and drown. The must tastes of thyme.' : f.supper ? 'The bees still come. Nobody fishes them out now, and nobody speaks of forty denarii.' : 'The wine here tastes of honey. The wine-maker will not admit why.' });
-    out.push({ id: 'vines', name: 'The vines', box: [60, 122, 220, 146], look: 'In rows, on their posts, as far as the wall. What is not picked by the Ides goes to the starlings.' });
+    if (!f.tale && home) out.push({ id: 'sergius', name: $t('lands.spots.name.sergius_the_wine_maker'), box: [366, 128, 392, 168], look: f.supper ? $t('lands.spots.look.a_clean_tunic_on_a_working_day') : f.quits ? $t('lands.spots.look.he_remembers_who_cost_him_forty') : $t('lands.spots.look.he_counts_the_bees_in_his_vat') });
+    out.push({ id: 'press', name: $t('lands.spots.name.the_press'), box: [236, 76, 366, 126], look: $t('lands.spots.look.two_posts_a_beam_and_a_screw_of') });
+    out.push({ id: 'vat', name: f.open ? $t('lands.spots.name.the_bees_in_the_vat') : $t('lands.spots.name.the_vat'), box: [246, 136, 356, 166], at: [300, 176], look: f.open ? $t('lands.spots.look.they_come_over_the_hill_in_a') : f.supper ? $t('lands.spots.look.the_bees_still_come_nobody') : $t('lands.spots.look.the_wine_here_tastes_of_honey') });
+    out.push({ id: 'vines', name: $t('lands.spots.name.the_vines'), box: [60, 122, 220, 146], look: $t('lands.spots.look.in_rows_on_their_posts_as_far_as') });
     out.push(landWayOut());
     return out;
   } };
@@ -3941,7 +3941,7 @@ PLACE_SCENES.land_press = { wild: true, draw(E) {
 // beekeeper does not stop her work for anybody. The keeper is never stung: the men of the school are. If she and
 // the wine-maker were got to supper, he is here in the evening, in a clean tunic, with a jar of wine.
 // =====================================================================================================
-const BEEGARDEN = { name: 'The bee garden' };
+const BEEGARDEN = { name: $t('lands.BEEGARDEN.name.the_bee_garden') };
 const BEE_SEATS = [[176, 178, 1], [190, 186, 1], [162, 187, 1], [214, 178, 1], [228, 186, 1], [148, 179, 1], [204, 188, 1], [134, 187, 1]];      // (where by the hut each man sits to have his cuts seen to)
 function beeFacts() {
   const { t, end, sites } = landStory(BEEGARDEN.name, 'vintner');
@@ -3953,13 +3953,13 @@ function beeFacts() {
 // beekeeper, who stops her work for nobody, asks the lanista to sit and watch it go down with her (landSunset, below):
 // if he does, the hour runs on to the sunset (BEE_SUNSET) while they sit, and the Guild hears of it.
 const BEE_HOUR = 0.59, BEE_SUNSET = 0.68;
-EVENTS.landSunset = { title: 'The bee garden, toward evening', auto: true, wild: true, can: () => !!G.field,
-  text: () => 'Albia does not stop her work for you. She does not stop it for anybody. But the light is lying long and yellow over the hill, the bees are coming home down it in a line, and she looks at the sun, and then at you. &ldquo;You have come at the one hour worth coming,&rdquo; she says. &ldquo;Sit, if your men can be quiet. It goes down behind the hill in a little while, and I watch it. I do not ask twice.&rdquo;',
+EVENTS.landSunset = { title: $t('lands.title.the_bee_garden_toward_evening'), auto: true, wild: true, can: () => !!G.field,
+  text: () => $t('lands.text.albia_does_not_stop_her_work_for'),
   opts: [
-    { label: () => 'Sit, and watch the sun go down with her (Grain Guild favour +4)', run: () => { favor('guild', 4); wildMap().beeEve = 'watched';
+    { label: () => $t('lands.opts.label.sit_and_watch_the_sun_go_down'), run: () => { favor('guild', 4); wildMap().beeEve = 'watched';
       const sc = landOn(); if (sc && sc.name === BEEGARDEN.name) { landHourSet(sc, BEE_SUNSET, 8); if (sc.party) { sc.party.goal = { x: 424, y: 178 }; sc.party.then = null; sc.party.stuck = 0; } }
-      return 'You sit on the end of the bench, and the school sits in the grass behind you, and nobody says anything. The bees come in against the light until the last of them is home and the hill has the sun. Albia puts the lid on her smoke-pot. &ldquo;Well,&rdquo; she says. &ldquo;A lanista who can sit still.&rdquo; Her honey goes to town on the Grain Guild&rsquo;s carts, and by the next market the carters have the story. Grain Guild favour +4.'; } },
-    { label: () => 'The road will not wait', run: () => { wildMap().beeEve = 'passed'; return 'You tell her the road will not wait. &ldquo;It never does,&rdquo; she says, and goes back to her skeps.'; } },
+      return $t('lands.opts.run.you_sit_on_the_end_of_the_bench'); } },
+    { label: () => $t('lands.opts.label.the_road_will_not_wait'), run: () => { wildMap().beeEve = 'passed'; return $t('lands.opts.run.you_tell_her_the_road_will_not'); } },
   ] };
 LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
   first(sc) { const M = wildMap(); if (M.beeEve) return; M.beeEve = 'seen'; sc.fair = true; landHourSet(sc, BEE_HOUR, 0); sc.ask = 'landSunset'; },
@@ -3968,12 +3968,12 @@ LAND_SCENES[BEEGARDEN.name] = { key: 'land_bees', facts: beeFacts,
     rest: f => (f.used ? BEE_SEATS : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the beekeeper', box: [442, 128, 468, 170], at: [430, 178], mark: [455, 118], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_beekeeper'), box: [442, 128, 468, 170], at: [430, 178], mark: [455, 118], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && yardSky(sceneClock()).night < 0.6) out.push({ id: 'albia', name: 'Albia, the beekeeper', box: [442, 128, 468, 170], look: f.supper ? 'She lays a second place at her table now, and complains of it to anybody who will listen.' : f.quits ? 'Forty owed and forty owing. She says it was a man\'s judgment, and goes on with her work.' : 'A veil, bare arms, and a pot of smoking rag. She does not stop her work for you, or for anybody.' });
-    out.push({ id: 'skeps', name: 'The skeps', box: [252, 126, 420, 152], at: [336, 178], look: 'Five, of straw, each bound in its rings and each with a door the size of a thumbnail. Put your ear near one, if you like. The men of the school would as soon you did it than they.' });
-    out.push({ id: 'lavender', name: 'The lavender', box: [240, 160, 430, 170], at: [336, 180], look: 'A row of it before the bench, and thyme behind. The honey tastes of both, and so does a certain wine.' });
-    out.push({ id: 'hut', name: 'The keeper\'s hut', box: [70, 104, 136, 160], look: f.supper ? 'There is a table set out before it in the evenings, with two cups.' : 'One room, and the wax press, and jars to the rafters.' });
+    if (!f.tale && yardSky(sceneClock()).night < 0.6) out.push({ id: 'albia', name: $t('lands.spots.name.albia_the_beekeeper'), box: [442, 128, 468, 170], look: f.supper ? $t('lands.spots.look.she_lays_a_second_place_at_her') : f.quits ? $t('lands.spots.look.forty_owed_and_forty_owing_she') : $t('lands.spots.look.a_veil_bare_arms_and_a_pot_of') });
+    out.push({ id: 'skeps', name: $t('lands.spots.name.the_skeps'), box: [252, 126, 420, 152], at: [336, 178], look: $t('lands.spots.look.five_of_straw_each_bound_in_its') });
+    out.push({ id: 'lavender', name: $t('lands.spots.name.the_lavender'), box: [240, 160, 430, 170], at: [336, 180], look: $t('lands.spots.look.a_row_of_it_before_the_bench_and') });
+    out.push({ id: 'hut', name: $t('lands.spots.name.the_keepers_hut'), box: [70, 104, 136, 160], look: f.supper ? $t('lands.spots.look.there_is_a_table_set_out_before') : $t('lands.spots.look.one_room_and_the_wax_press_and') });
     out.push(landWayOut());
     return out;
   } };
@@ -4057,7 +4057,7 @@ PLACE_SCENES.land_bees = { wild: true, draw(E) {
 // here: they pole out to meet the school; or the ladders are taken up and nobody shows; or the children play over
 // the water as if it could not hurt them.
 // =====================================================================================================
-const STILTS = { name: 'The huts on stilts' };
+const STILTS = { name: $t('lands.STILTS.name.the_huts_on_stilts') };
 const STILTS_SEATS = [[330, 178, -1], [346, 186, -1], [314, 187, -1], [362, 178, -1], [378, 186, -1], [298, 180, -1], [394, 179, -1], [410, 187, -1]];      // (where on the bank each man sits to his eel)
 function stiltsFacts() {
   const { t, end, sites } = landStory(STILTS.name, 'bog');
@@ -4070,12 +4070,12 @@ LAND_SCENES[STILTS.name] = { key: 'land_stilts', facts: stiltsFacts,
     rest: f => (f.used ? STILTS_SEATS : null) },
   spots(f) {
     const out = [], boat = f.tale || f.buried || (f.used && !f.torc);
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the woman in the boat', box: [246, 126, 272, 166], at: [300, 178], mark: [259, 116], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_woman_in_the_boat'), box: [246, 126, 272, 166], at: [300, 178], mark: [259, 116], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && boat) out.push({ id: 'woman', name: 'The woman in the boat', box: [246, 126, 272, 166], at: [300, 178], look: f.buried ? 'Uisca\'s mother. She has an eel for you before you have asked the price, and the price is nearly nothing.' : 'She holds the boat a pole\'s length off the bank, and will not come out of it.' });
-    out.push({ id: 'huts', name: 'The huts', box: [196, 70, 440, 120], look: f.torc ? 'The ladders are up, and the doors are shut. You can feel them looking.' : f.kept ? 'The children here are not afraid of the marsh. Their mothers are, and watch from the doors.' : 'Reed, withy and black oak piles. Everything they own is a ladder\'s height above the water, and they pull the ladder up at night.' });
-    out.push({ id: 'child', name: f.kept ? 'The children' : 'The child on the walk', box: [262, 108, 290, 132], at: [276, 178], look: f.torc ? 'Uisca was told that he woke up and went home. She is looking at you now, and she does not believe it.' : f.buried ? 'Uisca. She asks again whether he is warm now, and you tell her again.' : f.kept ? 'Fishing off the walk, with their feet in the air over black water. Uisca is the smallest, and tells the others what to do.' : 'Seven years old, perhaps, with her legs over the edge. She looks you over, and has not decided.' });
-    out.push({ id: 'trap', name: 'The eel trap', box: [452, 140, 480, 166], look: 'A long basket of withies with a mouth that lets in and does not let out. They smoke what it catches over peat.' });
+    if (!f.tale && boat) out.push({ id: 'woman', name: $t('lands.spots.name.the_woman_in_the_boat'), box: [246, 126, 272, 166], at: [300, 178], look: f.buried ? $t('lands.spots.look.uiscas_mother_she_has_an_eel_for') : $t('lands.spots.look.she_holds_the_boat_a_poles') });
+    out.push({ id: 'huts', name: $t('lands.spots.name.the_huts'), box: [196, 70, 440, 120], look: f.torc ? $t('lands.spots.look.the_ladders_are_up_and_the_doors') : f.kept ? $t('lands.spots.look.the_children_here_are_not_afraid') : $t('lands.spots.look.reed_withy_and_black_oak_piles') });
+    out.push({ id: 'child', name: f.kept ? $t('lands.spots.name.the_children') : $t('lands.spots.name.the_child_on_the_walk'), box: [262, 108, 290, 132], at: [276, 178], look: f.torc ? $t('lands.spots.look.uisca_was_told_that_he_woke_up') : f.buried ? $t('lands.spots.look.uisca_she_asks_again_whether_he') : f.kept ? $t('lands.spots.look.fishing_off_the_walk_with_their') : $t('lands.spots.look.seven_years_old_perhaps_with_her') });
+    out.push({ id: 'trap', name: $t('lands.spots.name.the_eel_trap'), box: [452, 140, 480, 166], look: $t('lands.spots.look.a_long_basket_of_withies_with_a') });
     out.push(landWayOut());
     return out;
   } };
@@ -4161,7 +4161,7 @@ PLACE_SCENES.land_stilts = { wild: true, draw(E) {
 // set a bowl of milk by his head. What is done with him is seen: a mound on the dry rise, with a wooden horse on
 // it; or the peat dug open and left; or his face left clear, and the milk fresh every evening.
 // =====================================================================================================
-const BOGOAK = { name: 'The bog oak' };
+const BOGOAK = { name: $t('lands.BOGOAK.name.the_bog_oak') };
 const BOG_DIG = [[462, 176, 1], [484, 180, 1], [508, 176, -1], [530, 180, -1], [474, 188, 1], [520, 188, -1], [446, 182, 1], [546, 184, -1]];      // (where each man digs, on the dry rise)
 const BOG_CUT = [[92, 176, 1], [124, 182, 1], [156, 176, 1], [188, 182, 1], [108, 188, 1], [172, 188, 1], [220, 178, 1], [60, 182, 1]];              // (where each cuts his peat)
 const BOG_ROOTS = [[314, 176, 1], [402, 176, -1], [330, 185, 1], [388, 185, -1], [300, 184, 1], [416, 184, -1], [350, 189, 1], [370, 189, -1]];      // (and where each sets to, about the man under the roots)
@@ -4181,13 +4181,13 @@ LAND_SCENES[BOGOAK.name] = { key: 'land_bogoak', facts: bogFacts,
       return null; } },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Look at what lies under the roots', box: [322, 148, 392, 168], at: [356, 176], mark: [356, 138], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.look_at_what_lies_under_the'), box: [322, 148, 392, 168], at: [356, 176], mark: [356, 138], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [270, 140, 320, 168] : [556, 138, 580, 182], at: f.errand.kind === 'errand_fight' ? [250, 178] : [544, 182], mark: f.errand.kind === 'errand_fight' ? [296, 132] : [568, 132], go: () => landMeet(f.errand) });
-    if (!f.tale && f.here) out.push({ id: 'man', name: f.kept ? 'The man in the peat' : 'A blanket, under the roots', box: [322, 148, 392, 168], at: [356, 176], look: f.kept ? 'Only his face is left clear, as the child had it. Dark as the oak, and every hair of his beard in place. The milk is this evening\'s.' : 'A child\'s blanket, laid over something the length of a man, and a bowl of milk set by one end of it.' });
-    if (f.torc) out.push({ id: 'pit', name: 'The open peat', box: [322, 150, 392, 168], at: [356, 176], look: 'It lies open where you dug, and has filled with black water. A child\'s blanket is trodden into the edge of it.' });
-    if (f.buried) out.push({ id: 'grave', name: 'The grave', box: [468, 150, 520, 168], at: [494, 178], look: 'A mound on the dry rise, and a wooden horse on it, with one leg mended. He has the ring on his arm still, and the blanket over him.' });
-    out.push({ id: 'oak', name: 'The oak', box: [262, 24, 352, 110], look: 'Dead longer than anybody can say, and black right through. It does not rot. Rags are tied on it for the sick, and nobody admits to tying them.' });
-    out.push({ id: 'skull', name: 'The skull in the roots', box: [276, 150, 298, 166], at: [280, 178], look: 'Set there, not fallen there: it looks out over the water. A dog\'s, or a wolf\'s. After dark there are lights in it.' });
+    if (!f.tale && f.here) out.push({ id: 'man', name: f.kept ? $t('lands.spots.name.the_man_in_the_peat') : $t('lands.spots.name.a_blanket_under_the_roots'), box: [322, 148, 392, 168], at: [356, 176], look: f.kept ? $t('lands.spots.look.only_his_face_is_left_clear_as') : $t('lands.spots.look.a_childs_blanket_laid_over') });
+    if (f.torc) out.push({ id: 'pit', name: $t('lands.spots.name.the_open_peat'), box: [322, 150, 392, 168], at: [356, 176], look: $t('lands.spots.look.it_lies_open_where_you_dug_and') });
+    if (f.buried) out.push({ id: 'grave', name: $t('lands.spots.name.the_grave'), box: [468, 150, 520, 168], at: [494, 178], look: $t('lands.spots.look.a_mound_on_the_dry_rise_and_a') });
+    out.push({ id: 'oak', name: $t('lands.spots.name.the_oak'), box: [262, 24, 352, 110], look: $t('lands.spots.look.dead_longer_than_anybody_can_say') });
+    out.push({ id: 'skull', name: $t('lands.spots.name.the_skull_in_the_roots'), box: [276, 150, 298, 166], at: [280, 178], look: $t('lands.spots.look.set_there_not_fallen_there_it') });
     out.push(landWayOut());
     return out;
   } };
@@ -4285,7 +4285,7 @@ PLACE_SCENES.land_bogoak = { wild: true, draw(E) {
 // walks along it with his levelling-staff, muttering numbers. If he gets his number it is pegged out for repair,
 // and the masons come.
 // =====================================================================================================
-const AQUEDUCT = { name: 'The broken aqueduct' };
+const AQUEDUCT = { name: $t('lands.AQUEDUCT.name.the_broken_aqueduct') };
 const AQUA_FILL = [[352, 176, 1], [336, 184, 1], [404, 176, -1], [418, 184, -1], [368, 188, 1], [392, 188, -1], [322, 178, 1], [432, 178, -1]];      // (where at the pool each man fills his skin)
 const AQUA_FIRE = [[252, 178, 1], [264, 187, 1], [238, 187, 1], [312, 178, -1], [300, 187, -1], [326, 187, -1], [226, 179, 1], [338, 179, -1]];      // (and where each sits at the masons' fire)
 function aquaFacts() {
@@ -4299,12 +4299,12 @@ LAND_SCENES[AQUEDUCT.name] = { key: 'land_aqueduct', facts: aquaFacts,
     rest: f => (f.used ? (f.found ? AQUA_FIRE : AQUA_FILL) : null) },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the man with the levelling-staff', box: [196, 128, 222, 168], at: [186, 176], mark: [209, 118], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_man_with_the'), box: [196, 128, 222, 168], at: [186, 176], mark: [209, 118], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'strabo', name: 'Strabo the surveyor', box: [196, 128, 222, 168], look: f.found ? 'He has his number, and a letter gone to the governor, and he is telling the masons their own trade.' : f.guessed ? 'He checked it three ways. He goes on checking it, when he thinks nobody is looking.' : f.shared ? 'He thanked you politely. He is back at the first arch, beginning again.' : 'Fifty-eight, thin, and a year here at his own expense. He is muttering numbers.' });
-    out.push({ id: 'channel', name: 'The channel', box: [150, 12, 346, 34], look: 'Water still runs in what is left of it: mountain water, forty miles from the mountains. Only eleven arches are down, he says.' });
-    out.push({ id: 'leak', name: 'The leak', box: [344, 36, 366, 150], at: [378, 176], look: 'It comes out of the broken end and falls the height of the piers, and has dug itself a pool. Half the country waters its goats here.' });
-    out.push({ id: 'fallen', name: 'Where the rest of it lies', box: [440, 142, 510, 166], look: f.pegged ? 'The masons have numbered every block in red, to go back where it came from.' : 'Squared stone, in the grass, as it came down. Some of it has gone into barns.' });
+    if (!f.tale) out.push({ id: 'strabo', name: $t('lands.spots.name.strabo_the_surveyor'), box: [196, 128, 222, 168], look: f.found ? $t('lands.spots.look.he_has_his_number_and_a_letter') : f.guessed ? $t('lands.spots.look.he_checked_it_three_ways_he_goes') : f.shared ? $t('lands.spots.look.he_thanked_you_politely_he_is') : $t('lands.spots.look.fifty_eight_thin_and_a_year_here') });
+    out.push({ id: 'channel', name: $t('lands.spots.name.the_channel'), box: [150, 12, 346, 34], look: $t('lands.spots.look.water_still_runs_in_what_is_left') });
+    out.push({ id: 'leak', name: $t('lands.spots.name.the_leak'), box: [344, 36, 366, 150], at: [378, 176], look: $t('lands.spots.look.it_comes_out_of_the_broken_end') });
+    out.push({ id: 'fallen', name: $t('lands.spots.name.where_the_rest_of_it_lies'), box: [440, 142, 510, 166], look: f.pegged ? $t('lands.spots.look.the_masons_have_numbered_every') : $t('lands.spots.look.squared_stone_in_the_grass_as_it') });
     out.push(landWayOut());
     return out;
   } };
@@ -4388,7 +4388,7 @@ PLACE_SCENES.land_aqueduct = { wild: true, draw(E) {
 // The men who built the aqueduct cut a mark in its back wall. It is also in use: there is a man sat on a rock by
 // the pool who is not fishing.
 // =====================================================================================================
-const WATERFALL = { name: 'The great waterfall' };
+const WATERFALL = { name: $t('lands.WATERFALL.name.the_great_waterfall') };
 const FALL_STAND = [[286, 170, 1], [300, 174, 1], [316, 170, -1], [330, 174, -1], [272, 174, 1], [344, 172, -1], [308, 178, 1], [258, 172, 1]];      // (where under it each man stands)
 function fallFacts() {
   const { t, end, sites } = landStory(WATERFALL.name, 'surveyor');
@@ -4402,12 +4402,12 @@ LAND_SCENES[WATERFALL.name] = { key: 'land_fall', facts: fallFacts,
       return sc.underT !== undefined && (sc.underEnd === undefined || now < sc.underEnd) ? FALL_STAND : null; } },
   spots(f) {
     const out = [];
-    if (f.tale) out.push({ id: 'tale', name: 'Go in behind the fall', box: [252, 104, 282, 160], at: [262, 172], mark: [266, 96], go: () => landMeet(f.tale) });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.go_in_behind_the_fall'), box: [252, 104, 282, 160], at: [262, 172], mark: [266, 96], go: () => landMeet(f.tale) });
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [500, 134, 590, 188] : [536, 138, 560, 182], at: f.errand.kind === 'errand_fight' ? [486, 182] : [524, 182], mark: f.errand.kind === 'errand_fight' ? [534, 128] : [548, 132], go: () => landMeet(f.errand) });
-    if (!f.tale) out.push({ id: 'cave', name: 'The cave behind the fall', box: [252, 104, 282, 160], at: [262, 172], look: f.found ? 'Dry, and empty now but for a ring of ash. On the back wall: a line, a number, and the initials of the man who cut it.' : f.smug ? 'There is a way in at the side, dry-shod, if you know it. There is a light behind the water that is not daylight.' : 'There is a way in at the side, dry-shod, if you know it.' });
-    if (f.smug) out.push({ id: 'man', name: 'A man on a rock', box: [404, 132, 430, 166], at: [392, 176], look: 'He has a line in the water with no hook on it, and a cudgel beside him. He says good day, and watches where you look.' });
-    out.push({ id: 'fall', name: 'The fall', box: [286, 0, 328, 100], look: 'Out of a cleft under the snow, and down in two leaps. Cold enough to stop the breath. It takes a week off a man.' });
-    out.push({ id: 'pool', name: 'The pool', box: [330, 150, 400, 168], at: [366, 176], look: 'Green where it is deep, and white where it is beaten. The trout in it are the size of a forearm, and know it.' });
+    if (!f.tale) out.push({ id: 'cave', name: $t('lands.spots.name.the_cave_behind_the_fall'), box: [252, 104, 282, 160], at: [262, 172], look: f.found ? $t('lands.spots.look.dry_and_empty_now_but_for_a_ring') : f.smug ? $t('lands.spots.look.there_is_a_way_in_at_the_side') : $t('lands.spots.look.there_is_a_way_in_at_the_side_2') });
+    if (f.smug) out.push({ id: 'man', name: $t('lands.spots.name.a_man_on_a_rock'), box: [404, 132, 430, 166], at: [392, 176], look: $t('lands.spots.look.he_has_a_line_in_the_water_with') });
+    out.push({ id: 'fall', name: $t('lands.spots.name.the_fall'), box: [286, 0, 328, 100], look: $t('lands.spots.look.out_of_a_cleft_under_the_snow') });
+    out.push({ id: 'pool', name: $t('lands.spots.name.the_pool'), box: [330, 150, 400, 168], at: [366, 176], look: $t('lands.spots.look.green_where_it_is_deep_and_white') });
     out.push(landWayOut());
     return out;
   } };
@@ -4498,7 +4498,7 @@ PLACE_SCENES.land_fall = { wild: true, draw(E) {
 // plinth to either side of the steps; cypresses; and before the steps the altar, with the fire on it. The priests
 // bless a school for a price: fire and laurel, the men stood in two rows before the altar.
 // =====================================================================================================
-const WHITETEMPLE = { name: 'The white temple' };
+const WHITETEMPLE = { name: $t('lands.WHITETEMPLE.name.the_white_temple') };
 const WHITE_ROW = [[232, 176, 1], [250, 184, 1], [214, 184, 1], [358, 176, -1], [340, 184, -1], [376, 184, -1], [196, 177, 1], [394, 177, -1]];      // (where before the altar each man stands to be blessed)
 function whiteFacts() {
   const { end, sites } = landStory(WHITETEMPLE.name, 'brennus'), S = G.dynasty && G.dynasty.saga;
@@ -4520,13 +4520,13 @@ LAND_SCENES[WHITETEMPLE.name] = { key: 'land_whitetemple', facts: whiteFacts,
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [540, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [528, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [558, 130], go: () => landMeet(f.errand) });
     { const w = whiteSweeper(f, sceneClock(), landHere(WHITETEMPLE.name).me), box = [w.x - 10, 124, w.x + 10, 164];
-      if (f.tale) out.push({ id: 'tale', name: 'Speak to the old man', box, at: [w.x, 172], mark: [w.x, 118], go: () => landMeet(f.tale) });
-      else out.push({ id: 'sweeper', name: f.home ? 'The servant on the steps' : f.known ? 'Brennus' : 'The old man on the steps', box, look: f.home ? 'A boy of the temple, sweeping where Brennus swept. The priest asks after Brennus every time the school comes.' : f.known ? 'Brennus still sweeps the steps. He knows the tread of your men now, and stops sweeping when they come.' : 'An old man in the grey of the temple\'s servants, one eye white, feeling for each step with his foot. He does not speak, and the priests do not ask him to.' }); }
-    out.push({ id: 'priest', name: 'The priest', box: [318, 122, 342, 152], at: [356, 176], look: 'White wool, and a wreath. He has the price of a blessing by heart, and what it buys: until the next games, the crowd slower to turn down its thumb.' });
-    out.push({ id: 'altar', name: 'The altar', box: [276, 146, 314, 168], at: [262, 176], look: 'The fire on it has not been out in a lifetime. Laurel goes on it, and it is the smoke of the laurel that is the blessing.' });
-    out.push({ id: 'doors', name: 'The bronze doors', box: [278, 86, 312, 136], look: 'Shut, except at the festival. They are green where nobody touches them, and gold at the height of a hand.' });
-    out.push({ id: 'gable', name: 'The figures in the gable', box: [232, 30, 358, 56], look: 'A god between two victories, and a fallen man at either end, where the roof comes down. He has been falling for two hundred years.' });
-    out.push({ id: 'figures', name: 'The figures by the steps', box: [118, 96, 146, 152], look: 'A magistrate, to the left, who paid for the steps. To the right, the gladiator who paid for the magistrate.' });
+      if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_old_man'), box, at: [w.x, 172], mark: [w.x, 118], go: () => landMeet(f.tale) });
+      else out.push({ id: 'sweeper', name: f.home ? $t('lands.spots.name.the_servant_on_the_steps') : f.known ? $t('lands.spots.name.brennus') : $t('lands.spots.name.the_old_man_on_the_steps'), box, look: f.home ? $t('lands.spots.look.a_boy_of_the_temple_sweeping') : f.known ? $t('lands.spots.look.brennus_still_sweeps_the_steps') : $t('lands.spots.look.an_old_man_in_the_grey_of_the') }); }
+    out.push({ id: 'priest', name: $t('lands.spots.name.the_priest'), box: [318, 122, 342, 152], at: [356, 176], look: $t('lands.spots.look.white_wool_and_a_wreath_he_has') });
+    out.push({ id: 'altar', name: $t('lands.spots.name.the_altar'), box: [276, 146, 314, 168], at: [262, 176], look: $t('lands.spots.look.the_fire_on_it_has_not_been_out') });
+    out.push({ id: 'doors', name: $t('lands.spots.name.the_bronze_doors'), box: [278, 86, 312, 136], look: $t('lands.spots.look.shut_except_at_the_festival_they') });
+    out.push({ id: 'gable', name: $t('lands.spots.name.the_figures_in_the_gable'), box: [232, 30, 358, 56], look: $t('lands.spots.look.a_god_between_two_victories_and') });
+    out.push({ id: 'figures', name: $t('lands.spots.name.the_figures_by_the_steps'), box: [118, 96, 146, 152], look: $t('lands.spots.look.a_magistrate_to_the_left_who') });
     out.push(landWayOut());
     return out;
   } };
@@ -4606,7 +4606,7 @@ PLACE_SCENES.land_whitetemple = { wild: true, draw(E) {
 // lichen low down; ribbons tied round it by those who came asking, and a lamp, a jar and coins at its foot. An old
 // man walks up and down before it, working up to his question. A school may cut its own mark, higher than the rest.
 // =====================================================================================================
-const NEEDLE = { name: 'The needle' };
+const NEEDLE = { name: $t('lands.NEEDLE.name.the_needle') };
 const NEEDLE_CUT = [[322, 170, -1], [323, 170, -1], [360, 176, -1], [380, 182, -1], [400, 176, -1], [348, 186, -1], [420, 182, -1], [368, 172, -1]];      // (one man stood against it, one on his shoulders, and the rest to watch)
 function needleFacts() {
   const sites = landSites(NEEDLE.name), u = (wildMap().used || {})[NEEDLE.name];
@@ -4619,10 +4619,10 @@ LAND_SCENES[NEEDLE.name] = { key: 'land_needle', facts: needleFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 188] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [548, 128] : [560, 132], go: () => landMeet(f.errand) });
-    out.push({ id: 'marks', name: 'What is cut on it', box: [288, 70, 312, 148], at: [272, 176], look: f.marked ? 'Names, ships, a hand, a great many dates in a great many reckonings. And above all of them, where nobody else could reach, the mark of your school.' : 'Names, ships, a hand, a great many dates in a great many reckonings: to the height a man can reach, and no higher.' });
-    out.push({ id: 'tip', name: 'The tip of it', box: [290, 10, 310, 40], look: 'Gold, or gilt. Nobody has been up to see, and nobody has been up to steal it, which is the stranger of the two.' });
-    out.push({ id: 'foot', name: 'What is left at its foot', box: [258, 152, 342, 168], at: [300, 178], look: 'A lamp, a jar, flowers, and a coin from everybody who passes. Travellers leave one. The old man will tell you who takes them, if you ask, and it is not him.' });
-    out.push({ id: 'oldman', name: 'An old man', box: [400, 128, 470, 168], at: [400, 178], look: 'He has come to ask it something. He has been coming for three days, he says, and has not got so far as asking.' });
+    out.push({ id: 'marks', name: $t('lands.spots.name.what_is_cut_on_it'), box: [288, 70, 312, 148], at: [272, 176], look: f.marked ? $t('lands.spots.look.names_ships_a_hand_a_great_many') : $t('lands.spots.look.names_ships_a_hand_a_great_many_2') });
+    out.push({ id: 'tip', name: $t('lands.spots.name.the_tip_of_it'), box: [290, 10, 310, 40], look: $t('lands.spots.look.gold_or_gilt_nobody_has_been_up') });
+    out.push({ id: 'foot', name: $t('lands.spots.name.what_is_left_at_its_foot'), box: [258, 152, 342, 168], at: [300, 178], look: $t('lands.spots.look.a_lamp_a_jar_flowers_and_a_coin') });
+    out.push({ id: 'oldman', name: $t('lands.spots.name.an_old_man'), box: [400, 128, 470, 168], at: [400, 178], look: $t('lands.spots.look.he_has_come_to_ask_it_something') });
     out.push(landWayOut());
     return out;
   } };
@@ -4692,7 +4692,7 @@ PLACE_SCENES.land_needle = { wild: true, draw(E) {
 // with his arms folded: Statius, whom nobody has put on his back (the story 'column', in wilds.js). He is there until
 // a man of the school beats him, and then he is in the school.
 // =====================================================================================================
-const COLUMNS = { name: 'The unfinished columns' };
+const COLUMNS = { name: $t('lands.COLUMNS.name.the_unfinished_columns') };
 const COL_PAIRS = [[172, 178, 1], [190, 178, -1], [258, 185, 1], [276, 185, -1], [344, 178, 1], [362, 178, -1], [214, 187, 1], [232, 187, -1]];      // (who wrestles whom, and where)
 function columnsFacts() {
   const sites = landSites(COLUMNS.name);
@@ -4707,13 +4707,13 @@ LAND_SCENES[COLUMNS.name] = { key: 'land_columns', facts: columnsFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [60, 96, 150, 130] : [462, 132, 486, 172], at: f.errand.kind === 'errand_fight' ? [110, 178] : [446, 180], mark: f.errand.kind === 'errand_fight' ? [104, 88] : [474, 124], go: () => landMeet(f.errand) });
-    if (f.stands) { const [sx, sy] = COL_MAN, who = f.t.step || f.t.tries || f.t.done ? 'Statius' : 'The man on the column', box = [sx - 13, sy - 42, sx + 13, sy + 1];
-      if (f.tale) out.push({ id: 'tale', name: who === 'Statius' ? 'Speak to Statius' : who, box, at: [sx - 26, 178], mark: [sx, sy - 46], go: () => landMeet(f.tale) });
-      else out.push({ id: 'statius', name: who, box, at: [sx - 26, 178], look: f.t.done ? 'On the shaft, his arms folded. He nods to your men, which he does for nobody else.' : f.t.step ? 'He has not moved. He is looking at the forest road, where Carbo burns his charcoal.' : 'He has not moved. He looks your men over one at a time, and then at the road. He will be here another day.' }); }
-    out.push({ id: 'mason', name: 'The mason', box: [536, 130, 562, 170], at: [522, 180], look: 'He was the youngest of forty when the money stopped. He comes up most days, and does a little. He says somebody will want them.' });
-    out.push({ id: 'stood', name: 'The one they stood up', box: [428, 24, 466, 130], look: 'To see how it would look. Fluted to the top, and the block for the capital left rough, as it came from the bed.' });
-    out.push({ id: 'shafts', name: 'The ones that lie', box: [150, 126, 420, 148], at: [300, 178], look: 'On their rollers, where they stopped the day the word came. Every joint is cut to a hair, for a temple that was never paid for.' });
-    out.push({ id: 'bed', name: 'The bed of the rock', box: [56, 98, 240, 124], look: 'One more, marked out and half freed, still lying in the hill it was to come from.' });
+    if (f.stands) { const [sx, sy] = COL_MAN, who = f.t.step || f.t.tries || f.t.done ? $t('lands.spots.who.statius') : $t('lands.spots.who.the_man_on_the_column'), box = [sx - 13, sy - 42, sx + 13, sy + 1];
+      if (f.tale) out.push({ id: 'tale', name: who === 'Statius' ? $t('lands.spots.name.speak_to_statius') : who, box, at: [sx - 26, 178], mark: [sx, sy - 46], go: () => landMeet(f.tale) });
+      else out.push({ id: 'statius', name: who, box, at: [sx - 26, 178], look: f.t.done ? $t('lands.spots.look.on_the_shaft_his_arms_folded_he') : f.t.step ? $t('lands.spots.look.he_has_not_moved_he_is_looking') : $t('lands.spots.look.he_has_not_moved_he_looks_your') }); }
+    out.push({ id: 'mason', name: $t('lands.spots.name.the_mason'), box: [536, 130, 562, 170], at: [522, 180], look: $t('lands.spots.look.he_was_the_youngest_of_forty') });
+    out.push({ id: 'stood', name: $t('lands.spots.name.the_one_they_stood_up'), box: [428, 24, 466, 130], look: $t('lands.spots.look.to_see_how_it_would_look_fluted') });
+    out.push({ id: 'shafts', name: $t('lands.spots.name.the_ones_that_lie'), box: [150, 126, 420, 148], at: [300, 178], look: $t('lands.spots.look.on_their_rollers_where_they') });
+    out.push({ id: 'bed', name: $t('lands.spots.name.the_bed_of_the_rock'), box: [56, 98, 240, 124], look: $t('lands.spots.look.one_more_marked_out_and_half') });
     out.push(landWayOut());
     return out;
   } };
@@ -4788,7 +4788,7 @@ PLACE_SCENES.land_columns = { wild: true, draw(E) {
 // with its feet still on it. Lichen, grass coming over it, sheep grazing round, a lizard on its brow. A school
 // can drill for a day between the fingers. It puts things in proportion.
 // =====================================================================================================
-const COLOSSUS = { name: 'The fallen colossus' };
+const COLOSSUS = { name: $t('lands.COLOSSUS.name.the_fallen_colossus') };
 const COLOSSUS_DRILL = [[224, 178, 1], [246, 178, -1], [300, 185, 1], [322, 185, -1], [372, 178, 1], [394, 178, -1], [262, 188, 1], [284, 188, -1]];      // (who drills against whom, and where)
 function colossusFacts() {
   const sites = landSites(COLOSSUS.name), S = G.dynasty && G.dynasty.saga;
@@ -4801,13 +4801,13 @@ LAND_SCENES[COLOSSUS.name] = { key: 'land_colossus', facts: colossusFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [470, 130, 560, 168] : [520, 130, 544, 170], at: f.errand.kind === 'errand_fight' ? [456, 180] : [508, 180], mark: f.errand.kind === 'errand_fight' ? [514, 122] : [532, 122], go: () => landMeet(f.errand) });
-    out.push({ id: 'head', name: 'The head', box: [72, 52, 200, 150], at: [136, 178], look: 'An emperor, some say. Which one, nobody says. The crack runs from the hair to the lip, and a lizard lives in it.' });
-    if (f.vault) out.push({ id: 'vault', name: 'The way down between the fingers', box: [380, 140, 426, 166], at: [402, 178], mark: [404, 132], go: () => landMeet(f.vault) });
-    else if (f.dug) out.push({ id: 'dug', name: 'The hole between the fingers', box: [380, 146, 426, 166], at: [402, 178], look: 'Where Glycon buried his account, and Aquila\'s men dug for it. The stair goes down into the dark, and the cellar at the bottom of it is empty now.' });
-    out.push({ id: 'hand', name: 'The hand', box: [352, 112, 420, 166], at: [386, 178], look: 'Open, palm up, as if it had been holding something out. Each finger is as long as a man. Children are put to sleep in the palm at haymaking.' });
-    out.push({ id: 'robe', name: 'The folds of the robe', box: [244, 108, 350, 166], at: [296, 178], look: 'Cut to look like wool, and the lichen has made it look like wool that wants washing.' });
-    out.push({ id: 'feet', name: 'Its feet, still on the plinth', box: [452, 54, 560, 110], look: 'Sandalled, to the ankle, and above that nothing. Whatever was written on the plinth has been cut away with care.' });
-    out.push({ id: 'shin', name: 'A length of the shin', box: [404, 140, 450, 168], at: [426, 178], look: 'Hollow, and green inside: the legs were bronze, under the stone. Nobody has thought to look further in than an arm goes.' });
+    out.push({ id: 'head', name: $t('lands.spots.name.the_head'), box: [72, 52, 200, 150], at: [136, 178], look: $t('lands.spots.look.an_emperor_some_say_which_one') });
+    if (f.vault) out.push({ id: 'vault', name: $t('lands.spots.name.the_way_down_between_the_fingers'), box: [380, 140, 426, 166], at: [402, 178], mark: [404, 132], go: () => landMeet(f.vault) });
+    else if (f.dug) out.push({ id: 'dug', name: $t('lands.spots.name.the_hole_between_the_fingers'), box: [380, 146, 426, 166], at: [402, 178], look: $t('lands.spots.look.where_glycon_buried_his_account') });
+    out.push({ id: 'hand', name: $t('lands.spots.name.the_hand'), box: [352, 112, 420, 166], at: [386, 178], look: $t('lands.spots.look.open_palm_up_as_if_it_had_been') });
+    out.push({ id: 'robe', name: $t('lands.spots.name.the_folds_of_the_robe'), box: [244, 108, 350, 166], at: [296, 178], look: $t('lands.spots.look.cut_to_look_like_wool_and_the') });
+    out.push({ id: 'feet', name: $t('lands.spots.name.its_feet_still_on_the_plinth'), box: [452, 54, 560, 110], look: $t('lands.spots.look.sandalled_to_the_ankle_and_above') });
+    out.push({ id: 'shin', name: $t('lands.spots.name.a_length_of_the_shin'), box: [404, 140, 450, 168], at: [426, 178], look: $t('lands.spots.look.hollow_and_green_inside_the_legs') });
     out.push(landWayOut());
     return out;
   } };
@@ -4890,7 +4890,7 @@ PLACE_SCENES.land_colossus = { wild: true, draw(E) {
 // Four stones stand along the way in. Whoever lies here was buried with his horses. A warden keeps it, and after
 // dark there is a light in the door that is not a lamp. It does no harm to be civil: wine is poured.
 // =====================================================================================================
-const BARROW = { name: 'The barrow of kings' };
+const BARROW = { name: $t('lands.BARROW.name.the_barrow_of_kings') };
 const BARROW_STAND = [[278, 172, 1], [232, 178, 1], [250, 186, 1], [214, 186, 1], [352, 178, -1], [370, 186, -1], [334, 186, -1], [388, 179, -1]];      // (one man at the door with the jar, and the rest stood back either side)
 function barrowFacts() {
   const sites = landSites(BARROW.name);
@@ -4903,11 +4903,11 @@ LAND_SCENES[BARROW.name] = { key: 'land_barrow', facts: barrowFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [500, 132, 590, 189] : [542, 138, 566, 182], at: f.errand.kind === 'errand_fight' ? [486, 182] : [530, 182], mark: f.errand.kind === 'errand_fight' ? [540, 124] : [554, 132], go: () => landMeet(f.errand) });
-    out.push({ id: 'door', name: 'The door', box: [276, 116, 324, 166], at: [300, 176], look: 'Two stones and a lintel, cut with rings and running horses. Between them it is dark, and cold, and it goes a long way in.' });
-    out.push({ id: 'crown', name: 'The stone on the crown', box: [290, 26, 310, 56], look: 'One stone, set up where the whole down can see it. The grass round it is never grazed, though nothing fences it.' });
-    out.push({ id: 'warden', name: 'The warden', box: [150, 130, 200, 170], at: [176, 180], look: 'His people have kept it since before Rome, he says, and will after. He lets you look. He does not let you in.' });
-    out.push({ id: 'jars', name: 'What is left at the door', box: [252, 152, 276, 168], at: [262, 176], look: 'Jars, with the wine long dried in them. They were here before Rome. It does no harm to be civil.' });
-    out.push({ id: 'way', name: 'The stones along the way in', box: [90, 136, 150, 168], at: [120, 180], look: 'Four of them, two and two, each the height of a man. A horse is cut on each, and each horse is running in at the door.' });
+    out.push({ id: 'door', name: $t('lands.spots.name.the_door'), box: [276, 116, 324, 166], at: [300, 176], look: $t('lands.spots.look.two_stones_and_a_lintel_cut_with') });
+    out.push({ id: 'crown', name: $t('lands.spots.name.the_stone_on_the_crown'), box: [290, 26, 310, 56], look: $t('lands.spots.look.one_stone_set_up_where_the_whole') });
+    out.push({ id: 'warden', name: $t('lands.spots.name.the_warden'), box: [150, 130, 200, 170], at: [176, 180], look: $t('lands.spots.look.his_people_have_kept_it_since') });
+    out.push({ id: 'jars', name: $t('lands.spots.name.what_is_left_at_the_door'), box: [252, 152, 276, 168], at: [262, 176], look: $t('lands.spots.look.jars_with_the_wine_long_dried_in') });
+    out.push({ id: 'way', name: $t('lands.spots.name.the_stones_along_the_way_in'), box: [90, 136, 150, 168], at: [120, 180], look: $t('lands.spots.look.four_of_them_two_and_two_each') });
     out.push(landWayOut());
     return out;
   } };
@@ -4986,7 +4986,7 @@ PLACE_SCENES.land_barrow = { wild: true, draw(E) {
 // on its pole. Behind is the mound they were all put under, with a cairn on it and a marker. Poppies. Crows. A school
 // can spend a day turning the furrows for what the plough has missed, and is not much the happier for it.
 // =====================================================================================================
-const BATTLEFIELD = { name: 'An old battlefield' };
+const BATTLEFIELD = { name: $t('lands.BATTLEFIELD.name.an_old_battlefield') };
 const BATTLE_GLEAN = [[150, 176, 1], [206, 184, -1], [262, 176, 1], [318, 184, -1], [374, 176, 1], [430, 184, -1], [178, 188, 1], [346, 188, -1]];      // (where each man turns the furrows)
 function battleFacts() {
   const sites = landSites(BATTLEFIELD.name);
@@ -4999,11 +4999,11 @@ LAND_SCENES[BATTLEFIELD.name] = { key: 'land_battle', facts: battleFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 590, 189] : [544, 138, 568, 182], at: f.errand.kind === 'errand_fight' ? [492, 182] : [532, 182], mark: f.errand.kind === 'errand_fight' ? [544, 124] : [556, 132], go: () => landMeet(f.errand) });
-    out.push({ id: 'standard', name: 'What is left of a standard', box: [66, 60, 102, 120], at: [84, 178], look: 'A pole, a gilt knob, and a rag of red that has lasted longer than whoever carried it. Nobody has liked to take it down.' });
-    out.push({ id: 'mound', name: 'The mound', box: [220, 84, 380, 124], look: 'They were all put under it, both sides together, by whoever was left. There is a cairn on it and a marker, and the marker says nothing.' });
-    out.push({ id: 'spears', name: 'The spears', box: [150, 110, 440, 150], at: [300, 178], look: 'Standing where they were stuck, grey as old fence. The heads have rusted to the shape of leaves.' });
-    out.push({ id: 'wheel', name: 'A chariot wheel', box: [470, 130, 520, 168], at: [494, 178], look: 'Sunk to the axle. Nobody on either side had brought chariots since their grandfathers\' day. Somebody had.' });
-    out.push({ id: 'furrows', name: 'The furrows', box: [120, 170, 460, 178], at: [290, 182], look: 'The plough still turns up iron: buckles, arrowheads, a ring with the finger in it. The ploughman keeps a jar of it by his door.' });
+    out.push({ id: 'standard', name: $t('lands.spots.name.what_is_left_of_a_standard'), box: [66, 60, 102, 120], at: [84, 178], look: $t('lands.spots.look.a_pole_a_gilt_knob_and_a_rag_of') });
+    out.push({ id: 'mound', name: $t('lands.spots.name.the_mound'), box: [220, 84, 380, 124], look: $t('lands.spots.look.they_were_all_put_under_it_both') });
+    out.push({ id: 'spears', name: $t('lands.spots.name.the_spears'), box: [150, 110, 440, 150], at: [300, 178], look: $t('lands.spots.look.standing_where_they_were_stuck') });
+    out.push({ id: 'wheel', name: $t('lands.spots.name.a_chariot_wheel'), box: [470, 130, 520, 168], at: [494, 178], look: $t('lands.spots.look.sunk_to_the_axle_nobody_on') });
+    out.push({ id: 'furrows', name: $t('lands.spots.name.the_furrows'), box: [120, 170, 460, 178], at: [290, 182], look: $t('lands.spots.look.the_plough_still_turns_up_iron') });
     out.push(landWayOut());
     return out;
   } };
@@ -5080,7 +5080,7 @@ PLACE_SCENES.land_battle = { wild: true, draw(E) {
 // ledges, a little snow, scree at the foot, and what the eagles have dropped. And a goat, where no goat should be
 // able to stand. It is a hard hour up, and half the province is laid out at the top.
 // =====================================================================================================
-const EAGLEROCK = { name: 'The eagle rock' };
+const EAGLEROCK = { name: $t('lands.EAGLEROCK.name.the_eagle_rock') };
 const EAGLE_WATCH = [[330, 172, -1], [366, 178, -1], [386, 186, -1], [406, 178, -1], [352, 187, -1], [426, 186, -1], [372, 173, -1], [444, 179, -1]];      // (the one who goes up it, and the rest, who watch)
 function eagleFacts() {
   const sites = landSites(EAGLEROCK.name);
@@ -5093,10 +5093,10 @@ LAND_SCENES[EAGLEROCK.name] = { key: 'land_eagle', facts: eagleFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [506, 132, 590, 189] : [544, 138, 568, 182], at: f.errand.kind === 'errand_fight' ? [492, 182] : [532, 182], mark: f.errand.kind === 'errand_fight' ? [544, 124] : [556, 132], go: () => landMeet(f.errand) });
-    out.push({ id: 'nest', name: 'The nest', box: [280, 8, 322, 34], look: 'Sticks as thick as a wrist, a cartload of them, and every spring a few more. A pair nests here. They attack anyone who comes near.' });
-    out.push({ id: 'rock', name: 'The rock', box: [276, 60, 326, 150], at: [300, 178], look: 'Ledge above ledge, and the cracks between them just wide enough for fingers. A hard hour up, and half the province at the top.' });
-    out.push({ id: 'goat', name: 'A goat', box: [356, 78, 384, 100], look: 'Where no goat should be able to stand. It looks down at you as if the difficulty were yours.' });
-    out.push({ id: 'bones', name: 'What the eagles dropped', box: [236, 154, 280, 170], at: [258, 178], look: 'Hares, mostly, and a lamb or two. And one thing with a collar, which the shepherds do not talk about.' });
+    out.push({ id: 'nest', name: $t('lands.spots.name.the_nest'), box: [280, 8, 322, 34], look: $t('lands.spots.look.sticks_as_thick_as_a_wrist_a') });
+    out.push({ id: 'rock', name: $t('lands.spots.name.the_rock'), box: [276, 60, 326, 150], at: [300, 178], look: $t('lands.spots.look.ledge_above_ledge_and_the_cracks') });
+    out.push({ id: 'goat', name: $t('lands.spots.name.a_goat'), box: [356, 78, 384, 100], look: $t('lands.spots.look.where_no_goat_should_be_able_to') });
+    out.push({ id: 'bones', name: $t('lands.spots.name.what_the_eagles_dropped'), box: [236, 154, 280, 170], at: [258, 178], look: $t('lands.spots.look.hares_mostly_and_a_lamb_or_two') });
     out.push(landWayOut());
     return out;
   } };
@@ -5191,7 +5191,7 @@ PLACE_SCENES.land_eagle = { wild: true, draw(E) {
 // this. A punt is tied under it. Somebody is always crossing. Keep to the stones. Men have not. It is looked at
 // from the bank, where the school can set its eel-lines.
 // =====================================================================================================
-const CAUSEWAY = { name: 'The causeway' };
+const CAUSEWAY = { name: $t('lands.CAUSEWAY.name.the_causeway') };
 const CAUSEWAY_LINES = [[188, 173, 1], [236, 174, 1], [284, 173, 1], [332, 174, 1], [380, 173, 1], [428, 174, 1], [140, 174, 1], [476, 173, 1]];      // (where along the bank each man sits to his line)
 function causewayFacts() {
   const sites = landSites(CAUSEWAY.name);
@@ -5204,11 +5204,11 @@ LAND_SCENES[CAUSEWAY.name] = { key: 'land_causeway', facts: causewayFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [520, 134, 590, 189] : [548, 140, 572, 184], at: f.errand.kind === 'errand_fight' ? [506, 182] : [536, 183], mark: f.errand.kind === 'errand_fight' ? [548, 126] : [560, 134], go: () => landMeet(f.errand) });
-    if (f.tale) out.push({ id: 'tale', name: 'The Greek, and the men who have come for him', box: [404, 140, 476, 188], at: [392, 182], mark: [452, 132], go: () => landMeet(f.tale) });
-    out.push({ id: 'stones', name: 'The stones', box: [150, 132, 440, 150], at: [296, 178], look: 'Each on four piles, and no two at one height. Keep to the stones. Men have not: the marsh has a hat of somebody\'s, there, by the third.' });
-    out.push({ id: 'lamp', name: 'The lamp at the far end', box: [520, 92, 546, 132], look: 'Lit at dusk by whoever crosses last. It is a rule older than the stones, and it has not once been broken.' });
-    out.push({ id: 'punt', name: 'The punt', box: [226, 152, 300, 166], at: [262, 178], look: 'Tied under the fourth stone, and nobody will say whose. The pole is worn smooth at two heights, by two different hands.' });
-    out.push({ id: 'rag', name: 'The rag on the pole', box: [56, 96, 86, 126], at: [72, 180], look: 'Red, so that the end of it can be found in a mist. It is renewed every year, and nobody is ever seen doing it.' });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.the_greek_and_the_men_who_have'), box: [404, 140, 476, 188], at: [392, 182], mark: [452, 132], go: () => landMeet(f.tale) });
+    out.push({ id: 'stones', name: $t('lands.spots.name.the_stones'), box: [150, 132, 440, 150], at: [296, 178], look: $t('lands.spots.look.each_on_four_piles_and_no_two_at') });
+    out.push({ id: 'lamp', name: $t('lands.spots.name.the_lamp_at_the_far_end'), box: [520, 92, 546, 132], look: $t('lands.spots.look.lit_at_dusk_by_whoever_crosses') });
+    out.push({ id: 'punt', name: $t('lands.spots.name.the_punt'), box: [226, 152, 300, 166], at: [262, 178], look: $t('lands.spots.look.tied_under_the_fourth_stone_and') });
+    out.push({ id: 'rag', name: $t('lands.spots.name.the_rag_on_the_pole'), box: [56, 96, 86, 126], at: [72, 180], look: $t('lands.spots.look.red_so_that_the_end_of_it_can_be') });
     out.push(landWayOut());
     return out;
   } };
@@ -5291,7 +5291,7 @@ PLACE_SCENES.land_causeway = { wild: true, draw(E) {
 // day and night. Their hut, the sacks of what they make, an axe in a stump, a rake. Black men, black dogs, and the
 // best-kept fire in the forest, which a school may sit at.
 // =====================================================================================================
-const CHARCOAL = { name: 'The charcoal burners' };
+const CHARCOAL = { name: $t('lands.CHARCOAL.name.the_charcoal_burners') };
 const CHARCOAL_SEATS = [[358, 178, 1], [370, 187, 1], [344, 187, 1], [424, 178, -1], [412, 187, -1], [438, 187, -1], [332, 178, 1], [450, 178, -1]];      // (where at their fire each man sits)
 function charcoalFacts() {
   const sites = landSites(CHARCOAL.name);
@@ -5304,12 +5304,12 @@ LAND_SCENES[CHARCOAL.name] = { key: 'land_charcoal', facts: charcoalFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [526, 122, 590, 162] : [552, 138, 576, 182], at: f.errand.kind === 'errand_fight' ? [508, 180] : [540, 182], mark: f.errand.kind === 'errand_fight' ? [560, 114] : [564, 132], go: () => landMeet(f.errand) });
-    if (f.tale) out.push({ id: 'tale', name: 'Speak to the old burner by the fire', box: [360, 148, 384, 174], at: [352, 180], mark: [372, 142], go: () => landMeet(f.tale) });
-    out.push({ id: 'clamp', name: 'The clamp', box: [196, 96, 318, 150], at: [258, 178], look: 'A stack of cordwood the height of two men, turfed over and set alight inside. It must burn without flame for nine days. They watch it day and night, and it is watched now.' });
-    out.push({ id: 'burner', name: 'The burner with the rake', box: [316, 130, 350, 170], at: [306, 180], look: 'Black to the eyes. Where the turf slumps he shovels on more; where it smokes blue he stops a vent. He has not slept more than an hour together since the new moon.' });
-    out.push({ id: 'wood', name: 'The cordwood', box: [70, 128, 162, 166], at: [116, 178], look: 'Oak and beech, cut to a length and stacked to dry a year. Next year\'s clamps, and the year after\'s.' });
-    out.push({ id: 'sacks', name: 'The sacks', box: [488, 140, 536, 168], at: [512, 180], look: 'What they make: light as bread, black as the men, and worth more by weight than the wood it came from. The smiths in the town send for it.' });
-    out.push({ id: 'dog', name: 'A black dog', box: [396, 154, 430, 170], at: [414, 180], look: 'It was not black when it was whelped, they tell you. Nothing here was.' });
+    if (f.tale) out.push({ id: 'tale', name: $t('lands.spots.name.speak_to_the_old_burner_by_the'), box: [360, 148, 384, 174], at: [352, 180], mark: [372, 142], go: () => landMeet(f.tale) });
+    out.push({ id: 'clamp', name: $t('lands.spots.name.the_clamp'), box: [196, 96, 318, 150], at: [258, 178], look: $t('lands.spots.look.a_stack_of_cordwood_the_height') });
+    out.push({ id: 'burner', name: $t('lands.spots.name.the_burner_with_the_rake'), box: [316, 130, 350, 170], at: [306, 180], look: $t('lands.spots.look.black_to_the_eyes_where_the_turf') });
+    out.push({ id: 'wood', name: $t('lands.spots.name.the_cordwood'), box: [70, 128, 162, 166], at: [116, 178], look: $t('lands.spots.look.oak_and_beech_cut_to_a_length') });
+    out.push({ id: 'sacks', name: $t('lands.spots.name.the_sacks'), box: [488, 140, 536, 168], at: [512, 180], look: $t('lands.spots.look.what_they_make_light_as_bread') });
+    out.push({ id: 'dog', name: $t('lands.spots.name.a_black_dog'), box: [396, 154, 430, 170], at: [414, 180], look: $t('lands.spots.look.it_was_not_black_when_it_was') });
     out.push(landWayOut());
     return out;
   } };
@@ -5376,7 +5376,7 @@ PLACE_SCENES.land_charcoal = { wild: true, draw(E) {
 // one end, and at the other the game is hung up out of reach. A dog is asleep by the door, and a hunter is about
 // the yard. Boar on the wall, and room for a dozen. They sell venison, hung a week. They will not sell the liver.
 // =====================================================================================================
-const LODGE = { name: "The hunters' lodge" };
+const LODGE = { name: $t('lands.LODGE.name.the_hunters_lodge') };
 const LODGE_SEATS = [[436, 178, 1], [448, 187, 1], [422, 187, 1], [502, 178, -1], [490, 187, -1], [516, 187, -1], [410, 179, 1], [528, 179, -1]];      // (where at the fire in the yard each man sits)
 function lodgeFacts() {
   const sites = landSites(LODGE.name);
@@ -5389,11 +5389,11 @@ LAND_SCENES[LODGE.name] = { key: 'land_lodge', facts: lodgeFacts,
   spots(f) {
     const out = [];
     if (f.errand) out.push({ id: 'errand', name: f.errand.name, box: f.errand.kind === 'errand_fight' ? [526, 122, 590, 164] : [548, 138, 572, 182], at: f.errand.kind === 'errand_fight' ? [508, 180] : [536, 182], mark: f.errand.kind === 'errand_fight' ? [560, 114] : [560, 132], go: () => landMeet(f.errand) });
-    out.push({ id: 'hunter', name: 'A hunter', box: [520, 128, 548, 170], at: [506, 180], look: 'Green wool, a bow he has not unstrung, and a way of looking at your men as he would at a herd: which is lame, which is leading.' });
-    out.push({ id: 'door', name: 'Over the door', box: [262, 96, 322, 122], at: [292, 178], look: 'The spread of a stag\'s antlers, fourteen points. Boar on the wall beside it. There is room inside for a dozen, and the dozen are out.' });
-    out.push({ id: 'game', name: 'The game, hung up', box: [416, 84, 480, 140], at: [448, 178], look: 'A roe, two hares and a brace of something with long tails, hung a week and out of the reach of the dog. They will not sell the liver.' });
-    out.push({ id: 'hide', name: 'A hide on a frame', box: [100, 104, 160, 162], at: [130, 178], look: 'A red deer\'s, scraped and laced out to dry. It will be a jerkin by the winter.' });
-    out.push({ id: 'dog', name: 'A dog, asleep', box: [318, 156, 350, 170], at: [334, 180], look: 'It hunts in its sleep. Its legs go, and its tail, and now and then it catches whatever it is.' });
+    out.push({ id: 'hunter', name: $t('lands.spots.name.a_hunter'), box: [520, 128, 548, 170], at: [506, 180], look: $t('lands.spots.look.green_wool_a_bow_he_has_not') });
+    out.push({ id: 'door', name: $t('lands.spots.name.over_the_door'), box: [262, 96, 322, 122], at: [292, 178], look: $t('lands.spots.look.the_spread_of_a_stags_antlers') });
+    out.push({ id: 'game', name: $t('lands.spots.name.the_game_hung_up'), box: [416, 84, 480, 140], at: [448, 178], look: $t('lands.spots.look.a_roe_two_hares_and_a_brace_of') });
+    out.push({ id: 'hide', name: $t('lands.spots.name.a_hide_on_a_frame'), box: [100, 104, 160, 162], at: [130, 178], look: $t('lands.spots.look.a_red_deers_scraped_and_laced') });
+    out.push({ id: 'dog', name: $t('lands.spots.name.a_dog_asleep'), box: [318, 156, 350, 170], at: [334, 180], look: $t('lands.spots.look.it_hunts_in_its_sleep_its_legs') });
     out.push(landWayOut());
     return out;
   } };

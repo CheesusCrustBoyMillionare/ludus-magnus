@@ -41,23 +41,23 @@ const WILD_ROADS = [
 const WILD_BYROAD = [[119, 134], [118, 137], [115, 140], [111, 141], [106, 141], [101, 143], [101, 149], [94, 150], [89, 150], [86, 143], [86, 138]];
 const WILD_RIVER = [[205, 18], [182, 44], [152, 60], [128, 86], [116, 108], [112, 132], [104, 156], [98, 179]];
 const WILD_REGIONS = [
-  { name: 'The Salt Shore', x: 300, y: 1300 }, { name: 'Greywood', x: 900, y: 420 }, { name: 'The Quarry Hills', x: 1080, y: 170 },
-  { name: 'Blackmere', x: 1800, y: 1480 }, { name: 'The High Fells', x: 2000, y: 420 }, { name: 'The Home Fields', x: 760, y: 900 },
-  { name: 'The Barrow Downs', x: 2200, y: 110 }, { name: 'The Long Meadows', x: 1400, y: 1050 },
+  { name: $t('wilds.WILD_REGIONS.name.the_salt_shore'), x: 300, y: 1300 }, { name: $t('wilds.WILD_REGIONS.name.greywood'), x: 900, y: 420 }, { name: $t('wilds.WILD_REGIONS.name.the_quarry_hills'), x: 1080, y: 170 },
+  { name: $t('wilds.WILD_REGIONS.name.blackmere'), x: 1800, y: 1480 }, { name: $t('wilds.WILD_REGIONS.name.the_high_fells'), x: 2000, y: 420 }, { name: $t('wilds.WILD_REGIONS.name.the_home_fields'), x: 760, y: 900 },
+  { name: $t('wilds.WILD_REGIONS.name.the_barrow_downs'), x: 2200, y: 110 }, { name: $t('wilds.WILD_REGIONS.name.the_long_meadows'), x: 1400, y: 1050 },
 ];
 // Places that are always where they are. Journeys of your fighters, and the trail of the eagle.
 const WILD_FIXED = [
-  { id: 'quarry', kind: 'quarry', tx: 110, ty: 22, name: 'The stone quarries' },
-  { id: 'slavers', kind: 'slavers', tx: 172, ty: 141, name: 'The slavers\' camp' },
-  { id: 'vow', kind: 'vow', tx: 60, ty: 153, name: 'The shrine on the shore' },
-  { id: 'master', kind: 'master', tx: 96, ty: 62, name: 'The beekeeper\'s hut' },
-  { id: 'deserter', kind: 'deserter', tx: 146, ty: 74, name: 'An old soldier\'s hut' },
-  { id: 'battlefield', kind: 'battlefield', tx: 186, ty: 64, name: 'The field of the Seventeenth' },
-  { id: 'chief', kind: 'chief', tx: 206, ty: 151, name: 'One-Eye\'s stockade' },
-  { id: 'barrow', kind: 'barrow', tx: 230, ty: 12, name: 'The hill-king\'s barrow' },
-  { id: 'cacheA', kind: 'cache', tx: 40, ty: 62, name: 'A place marked on the robber\'s map' },
-  { id: 'cacheB', kind: 'cache', tx: 122, ty: 141, name: 'Where the outlaw said to dig' },
-  { id: 'herb', kind: 'herb', tx: 188, ty: 128, name: 'Mereswort, growing in the black water' },
+  { id: 'quarry', kind: 'quarry', tx: 110, ty: 22, name: $t('wilds.WILD_FIXED.name.the_stone_quarries') },
+  { id: 'slavers', kind: 'slavers', tx: 172, ty: 141, name: $t('wilds.WILD_FIXED.name.the_slavers_camp') },
+  { id: 'vow', kind: 'vow', tx: 60, ty: 153, name: $t('wilds.WILD_FIXED.name.the_shrine_on_the_shore') },
+  { id: 'master', kind: 'master', tx: 96, ty: 62, name: $t('wilds.WILD_FIXED.name.the_beekeepers_hut') },
+  { id: 'deserter', kind: 'deserter', tx: 146, ty: 74, name: $t('wilds.WILD_FIXED.name.an_old_soldiers_hut') },
+  { id: 'battlefield', kind: 'battlefield', tx: 186, ty: 64, name: $t('wilds.WILD_FIXED.name.the_field_of_the_seventeenth') },
+  { id: 'chief', kind: 'chief', tx: 206, ty: 151, name: $t('wilds.WILD_FIXED.name.one_eyes_stockade') },
+  { id: 'barrow', kind: 'barrow', tx: 230, ty: 12, name: $t('wilds.WILD_FIXED.name.the_hill_kings_barrow') },
+  { id: 'cacheA', kind: 'cache', tx: 40, ty: 62, name: $t('wilds.WILD_FIXED.name.a_place_marked_on_the_robbers') },
+  { id: 'cacheB', kind: 'cache', tx: 122, ty: 141, name: $t('wilds.WILD_FIXED.name.where_the_outlaw_said_to_dig') },
+  { id: 'herb', kind: 'herb', tx: 188, ty: 128, name: $t('wilds.WILD_FIXED.name.mereswort_growing_in_the_black') },
 ];
 
 // The four places of the town that stand outside its walls, a bowshot off, all on the side of the east gate: the
@@ -66,10 +66,10 @@ const WILD_FIXED = [
 // see village.js), its name on the map, what it is, and its doorstep (x, y): the building stands north of that, its
 // door facing you, on a plot so wide (w) and so deep (h). The column goes in by walking up to the doorstep.
 const OUT_PLACES = [
-  { key: 'arena',     name: 'Arena',     what: 'the arena',        x: 862, y: 994,  w: 68, h: 44 },
-  { key: 'patrons',   name: 'Patrons',   what: 'the temple',       x: 800, y: 958,  w: 32, h: 28 },
-  { key: 'chronicle', name: 'Chronicle', what: 'the record house', x: 788, y: 1058, w: 30, h: 26 },
-  { key: 'rivals',    name: 'Rivals',    what: 'the tavern',       x: 805, y: 1006, w: 30, h: 24 },
+  { key: 'arena',     name: $t('wilds.OUT_PLACES.name.arena'),     what: $t('wilds.OUT_PLACES.what.the_arena'),        x: 862, y: 994,  w: 68, h: 44 },
+  { key: 'patrons',   name: $t('wilds.OUT_PLACES.name.patrons'),   what: $t('wilds.OUT_PLACES.what.the_temple'),       x: 800, y: 958,  w: 32, h: 28 },
+  { key: 'chronicle', name: $t('wilds.OUT_PLACES.name.chronicle'), what: $t('wilds.OUT_PLACES.what.the_record_house'), x: 788, y: 1058, w: 30, h: 26 },
+  { key: 'rivals',    name: $t('wilds.OUT_PLACES.name.rivals'),    what: $t('wilds.OUT_PLACES.what.the_tavern'),       x: 805, y: 1006, w: 30, h: 24 },
 ];
 const outPlace = key => OUT_PLACES.find(p => p.key === key) || null;
 // The home ground: as far from the town as those four stand, and a little over. Nothing out in the country comes this
@@ -468,10 +468,10 @@ const wildSeen = (x, y) => fogAt(Math.floor(x / WILD.FOG), Math.floor(y / WILD.F
 const SITE_DECK = ['ruin', 'ruin', 'ruin', 'ruin', 'ruin', 'ruin', 'ruin', 'ruin', 'ruin', 'ruin', 'ruin', 'lair', 'lair', 'lair', 'lair', 'lair', 'lair', 'lair', 'lair', 'lair', 'lair',
   'camp', 'camp', 'camp', 'camp', 'camp', 'camp', 'camp', 'camp', 'camp', 'shrine', 'shrine', 'hermit', 'hermit', 'hamlet', 'hamlet', 'healer', 'healer', 'merchant', 'merchant'];
 const SITE_NAMES = {
-  ruin: ['A fallen wayside shrine', 'A burnt-out villa', 'A tomb, robbed long ago', 'A sealed tomb', 'A warlord\'s tomb'],
-  lair: ['A wolf den', 'A boar wallow', 'A bear\'s cave', 'The lions\' ridge', 'The killing ground'],
-  camp: ['A footpads\' fire', 'A robbers\' camp', 'An outlaw stockade', 'A deserters\' fort', 'The reavers\' hold'],
-  shrine: 'A shrine in the wild', hermit: 'A hermit\'s cell', hamlet: 'A hidden hamlet', healer: 'A wise-woman\'s hut', merchant: 'A wandering merchant',
+  ruin: [$t('wilds.SITE_NAMES.ruin.a_fallen_wayside_shrine'), $t('wilds.SITE_NAMES.ruin.a_burnt_out_villa'), $t('wilds.SITE_NAMES.ruin.a_tomb_robbed_long_ago'), $t('wilds.SITE_NAMES.ruin.a_sealed_tomb'), $t('wilds.SITE_NAMES.ruin.a_warlords_tomb')],
+  lair: [$t('wilds.SITE_NAMES.lair.a_wolf_den'), $t('wilds.SITE_NAMES.lair.a_boar_wallow'), $t('wilds.SITE_NAMES.lair.a_bears_cave'), $t('wilds.SITE_NAMES.lair.the_lions_ridge'), $t('wilds.SITE_NAMES.lair.the_killing_ground')],
+  camp: [$t('wilds.SITE_NAMES.camp.a_footpads_fire'), $t('wilds.SITE_NAMES.camp.a_robbers_camp'), $t('wilds.SITE_NAMES.camp.an_outlaw_stockade'), $t('wilds.SITE_NAMES.camp.a_deserters_fort'), $t('wilds.SITE_NAMES.camp.the_reavers_hold')],
+  shrine: $t('wilds.SITE_NAMES.shrine.a_shrine_in_the_wild'), hermit: $t('wilds.SITE_NAMES.hermit.a_hermits_cell'), hamlet: $t('wilds.SITE_NAMES.hamlet.a_hidden_hamlet'), healer: $t('wilds.SITE_NAMES.healer.a_wise_womans_hut'), merchant: $t('wilds.SITE_NAMES.merchant.a_wandering_merchant'),
 };
 let wildSiteCache = null;
 function wildSites() {
@@ -490,8 +490,8 @@ function wildSites() {
 }
 // ---------- bounties: the Magistrate pays for a head, or a hide ----------
 const BOUNTY_NAMES = {
-  outlaws: ['Brennos the Flayer', 'The Widow-Maker\'s band', 'Old Three-Fingers', 'The Marsh Wolves', 'Dumnorix the Red', 'The tax-collector\'s murderers', 'The Ferrymen'],
-  beast: ['The grey bear of the fells', 'A man-eating lion', 'The great boar of the downs', 'The pack that took the shepherds'],
+  outlaws: [$t('wilds.BOUNTY_NAMES.outlaws.brennos_the_flayer'), $t('wilds.BOUNTY_NAMES.outlaws.the_widow_makers_band'), $t('wilds.BOUNTY_NAMES.outlaws.old_three_fingers'), $t('wilds.BOUNTY_NAMES.outlaws.the_marsh_wolves'), $t('wilds.BOUNTY_NAMES.outlaws.dumnorix_the_red'), $t('wilds.BOUNTY_NAMES.outlaws.the_tax_collectors_murderers'), $t('wilds.BOUNTY_NAMES.outlaws.the_ferrymen')],
+  beast: [$t('wilds.BOUNTY_NAMES.beast.the_grey_bear_of_the_fells'), $t('wilds.BOUNTY_NAMES.beast.a_man_eating_lion'), $t('wilds.BOUNTY_NAMES.beast.the_great_boar_of_the_downs'), $t('wilds.BOUNTY_NAMES.beast.the_pack_that_took_the_shepherds')],
 };
 const bountyLive = () => !!G.bounty && G.bounty.until >= G.day;
 const bountySite = () => ({ id: 'bounty', kind: 'bounty', x: G.bounty.x, y: G.bounty.y, tier: G.bounty.tier, name: G.bounty.name, fixed: true });
@@ -525,7 +525,7 @@ function postBounty(force) {
   const kind = chance(0.6) ? 'outlaws' : 'beast', bt = wildTier(spot.x, spot.y);
   G.bounty = { kind, name: pick(BOUNTY_NAMES[kind]), x: spot.x, y: spot.y, tier: bt, pay: round5((40 * bt + WORK_BASE[tier()] * 0.6) * PLACE_RICH), until: G.day + 20, region: wildRegion(spot.x, spot.y) };
   wildMark('bounty', 'bounty');
-  log(`The Magistrate posts a bounty: ${G.bounty.pay} denarii for ${G.bounty.name}, last seen in ${G.bounty.region}. It stands for twenty weeks.`, 'gold');
+  log($t('wilds.postBounty.the_magistrate_posts_a_bounty', { pay: G.bounty.pay, name: G.bounty.name, region: G.bounty.region }), 'gold');
   return G.bounty;
 }
 // Who is found at the end of the hunt (see PLACES WITH A WAY THROUGH THEM): the one the bounty names, a great one of
@@ -559,7 +559,7 @@ function campScout() {
   const M = wildMap(), r = 300 + 100 * staffLvl('scout'), before = Object.keys(M.seen).length;
   for (let dy = -r; dy <= r; dy += 60) for (let dx = -r; dx <= r; dx += 60) if (Math.hypot(dx, dy) <= r) wildReveal(G.field.x + dx, G.field.y + dy);
   const found = Object.keys(M.seen).length - before;
-  G.field.note = { day: G.day, ok: true, text: found ? `From the high ground the country opens out. <b class="gold">${found} new place${found === 1 ? '' : 's'}</b> on the map.` : 'From the high ground the country opens out. Nothing new in it, but you know the lie of it now.' };
+  G.field.note = { day: G.day, ok: true, text: found ? `${$t('wilds.campScout.text.from_the_high_ground_the_country', { found, v: found === 1 ? '' : 's' })}` : $t('wilds.campScout.text.from_the_high_ground_the_country_2') };
   save();
   return found;
 }
@@ -622,10 +622,10 @@ function wildEnter(from) {
 // the gate and those doors is nothing to write down; a march out into the country is, and so is the coming home from it.
 function wildLeave(at) {
   if (!G.field) return;
-  const F = G.field, days = F.days, p = at ? outPlace(at) : null, where = p ? `at ${p.what}` : 'through the east gate';
+  const F = G.field, days = F.days, p = at ? outPlace(at) : null, where = p ? $t('wilds.wildLeave.where.at_what', { what: p.what }) : $t('wilds.wildLeave.where.through_the_east_gate');
   G.field = null;
-  if (days) log(`The school comes home ${where} after ${days} week${days === 1 ? '' : 's'} in the country.`);
-  else if (F.far) log(`The school comes back in ${where}.`);
+  if (days) log($t('wilds.wildLeave.the_school_comes_home_where', { where, days, v: days === 1 ? '' : 's' }));
+  else if (F.far) log($t('wilds.wildLeave.the_school_comes_back_in_where', { where }));
   if (!p && wildMap().story === 5) raiseEvent('eagleHome', {});
   save();
 }
@@ -634,7 +634,7 @@ function wildFar() {
   const F = G.field;
   if (!F || F.far || homeGround(F.x, F.y)) return;
   F.far = true;
-  log('The school marches out into the country.');
+  log($t('wilds.wildFar.the_school_marches_out_into_the'));
 }
 // Wolves and outlaw patrols that roam where you can see them. A new lot each time you march out.
 function wildPacks() {
@@ -724,7 +724,7 @@ function fieldDay(how) {
 // What a day outside the walls does to one man. No yard, no baths, no infirmary: nothing is learned, and wounds mend slowly.
 function wildDayFor(g) {
   const camp = G.field.mode === 'camp', mh = maxHp(g);
-  if (g.injury > 0) { g.injury -= 1; if (g.injury <= 0) { g.injury = 0; log(`${g.name} is fit to fight again.`); } }
+  if (g.injury > 0) { g.injury -= 1; if (g.injury <= 0) { g.injury = 0; log($t('wilds.wildDayFor.name_is_fit_to_fight_again', { name: g.name })); } }
   if (camp) { g.fatigue -= 24; g.hp += mh * (0.14 + 0.04 * staffLvl('cook')); g.morale += 1; }
   else if (G.field.mode === 'forage') { g.fatigue -= 6; g.hp += mh * 0.05; }
   else if (G.field.mode === 'scout') { g.fatigue -= 14; g.hp += mh * 0.08; }
@@ -767,23 +767,23 @@ function sizeUp(c, make) {
   c = c || {};
   if (!c._foes) { c._foes = make(); c._see = chance(seeOdds()); }
   const mine = yours(), th = Math.round(c._foes.reduce((n, e) => n + power(e), 0)), n = c._foes.length;
-  if (!c._see) return ` Your fit men come to strength <b class="num">${mine}</b>. How strong they are cannot be told from here${facLvl('eagle') ? '' : '; a bird overhead would see more'}.`;
-  const word = th > mine * 1.25 ? 'They are much the stronger' : th > mine * 1.05 ? 'They are the stronger' : th < mine * 0.6 ? 'They are no match for you' : th < mine * 0.9 ? 'You are the stronger' : 'It is an even thing';
-  return ` ${facLvl('eagle') ? 'The eagle has been over them' : 'They can be counted'}: ${n === 1 ? 'one' : n}, of strength <b class="num ${th > mine ? 'bad' : 'good'}">${th}</b> against your <b class="num">${mine}</b>. ${word}.`;
+  if (!c._see) return ` ${$t('wilds.sizeUp.your_fit_men_come_to_strength', { mine, v: facLvl('eagle') ? '' : $t('wilds.sizeUp.a_bird_overhead_would_see_more') })}`;
+  const word = th > mine * 1.25 ? $t('wilds.sizeUp.word.they_are_much_the_stronger') : th > mine * 1.05 ? $t('wilds.sizeUp.word.they_are_the_stronger') : th < mine * 0.6 ? $t('wilds.sizeUp.word.they_are_no_match_for_you') : th < mine * 0.9 ? $t('wilds.sizeUp.word.you_are_the_stronger') : $t('wilds.sizeUp.word.it_is_an_even_thing');
+  return ` ${$t('wilds.sizeUp.v_v2_of_strength', { v: facLvl('eagle') ? $t('wilds.sizeUp.the_eagle_has_been_over_them') : $t('wilds.sizeUp.they_can_be_counted'), v2: n === 1 ? $t('wilds.sizeUp.one') : n })} <b class="num ${th > mine ? 'bad' : 'good'}">${th}</b> ${$t('wilds.sizeUp.against_your_mine_word', { mine, word })}`;
 }
 function wildFight(title, foes, backdrop, win, o) {
   { const pe = G.pendingEvent, held = pe && pe.c && pe.c._foes; if (held && held.length) { foes = held; delete pe.c._foes; } }      // those who were counted are those who are met
   G.field.fight = Object.assign({ title, foes, backdrop, win, sid: null, day: false, beasts: foes.every(f => f.beast) }, o || {});
-  return 'To arms.';
+  return $t('wilds.wildFight.to_arms');
 }
 
 // ---------- spoils ----------
 const RELICS = {
-  crest:   { name: 'The centurion\'s crest', slot: 'head', r: 5, note: 'Worn by the last officer of the Seventeenth. Critical hits against him are a further 15% less likely.', add: z => { z.critRes += 0.15; } },
-  cuirass: { name: 'A legate\'s cuirass', slot: 'chest', r: 6, note: 'Silvered scale, made for a man who expected to be looked at. Takes a further 1.5 off every blow.', add: z => { z.armor += 1.5; } },
-  pelt:    { name: 'Pelt of the fell lion', slot: 'shoulders', r: 5, note: 'Lighter than any pauldron. He dodges 4% more.', add: z => { z.dodge += 0.046; } },
-  greaves: { name: 'The runner\'s greaves', slot: 'legs', r: 5, note: 'Bronze beaten thin as a leaf. He moves a further 6% faster.', add: z => { z.speed += 0.06; } },
-  vambrace:{ name: 'The hill-king\'s arm-ring', slot: 'arms', r: 6, note: 'Gold over iron. A further 6% block with a shield.', add: z => { z.block += 0.06; } },
+  crest:   { name: $t('wilds.RELICS.crest.the_centurions_crest'), slot: 'head', r: 5, note: $t('wilds.RELICS.crest.worn_by_the_last_officer_of_the'), add: z => { z.critRes += 0.15; } },
+  cuirass: { name: $t('wilds.RELICS.cuirass.a_legates_cuirass'), slot: 'chest', r: 6, note: $t('wilds.RELICS.cuirass.silvered_scale_made_for_a_man'), add: z => { z.armor += 1.5; } },
+  pelt:    { name: $t('wilds.RELICS.pelt.pelt_of_the_fell_lion'), slot: 'shoulders', r: 5, note: $t('wilds.RELICS.pelt.lighter_than_any_pauldron_he'), add: z => { z.dodge += 0.046; } },
+  greaves: { name: $t('wilds.RELICS.greaves.the_runners_greaves'), slot: 'legs', r: 5, note: $t('wilds.RELICS.greaves.bronze_beaten_thin_as_a_leaf_he'), add: z => { z.speed += 0.06; } },
+  vambrace:{ name: $t('wilds.RELICS.vambrace.the_hill_kings_arm_ring'), slot: 'arms', r: 6, note: $t('wilds.RELICS.vambrace.gold_over_iron_a_further_6_block'), add: z => { z.block += 0.06; } },
 };
 function wildRelic(key) {
   const M = wildMap(), k = key || Object.keys(RELICS).find(r => !M.relics.includes(r) && r !== 'crest' && r !== 'vambrace' && !RELICS[r].quest);      // the pieces people send you for are not found by chance
@@ -801,7 +801,7 @@ function wildGear(tier) {
 }
 const coinFor = (base, tier) => round5(base * tier * rand(0.8, 1.25) * (G.roster.some(g => !g.away && g.traits.includes('gravewise')) && base >= 40 ? 1.5 : 1));
 function learn(trait, p, lines) {
-  for (const g of fieldParty()) if (!g.traits.includes(trait) && chance(p)) { g.traits.push(trait); addStory(g, `Learned: ${TRAITS[trait].name}.`); lines.push(`<span class="gold"><b>${g.name}</b> has learned something out here: ${TRAITS[trait].name}.</span>`); return; }
+  for (const g of fieldParty()) if (!g.traits.includes(trait) && chance(p)) { g.traits.push(trait); addStory(g, `Learned: ${TRAITS[trait].name}.`); lines.push(`<span class="gold">${$t('wilds.learn.name_has_learned_something_out', { name: g.name, name2: TRAITS[trait].name })}</span>`); return; }
 }
 function siteFinish(sid) {
   const M = wildMap();
@@ -811,11 +811,11 @@ function siteFinish(sid) {
   if (q && HOSTILE_SITES.includes(q.kind)) {                 // the last of them in this country: its roads are safe
     const r = wildRegion(q.x, q.y), t = regionTally()[r];
     M.safe = M.safe || {};
-    if (t && t.done >= t.n && !M.safe[r]) { M.safe[r] = G.day; M.justSafe = r; G.fame += 10; favor('guild', 5); log(`${r} is made safe: no lair or outlaw camp is left in it. The carters will pay ${SAFE_TOLL} denarii a week for the roads.`, 'gold'); }
+    if (t && t.done >= t.n && !M.safe[r]) { M.safe[r] = G.day; M.justSafe = r; G.fame += 10; favor('guild', 5); log($t('wilds.siteFinish.r_is_made_safe_no_lair_or_outlaw', { r, SAFE_TOLL }), 'gold'); }
   }
 }
 // The line for the report when a region has just been made safe.
-function safeLine(lines) { const M = wildMap(); if (M.justSafe) { lines.push(`<span class="gold"><b>${M.justSafe}</b> is safe: nothing that bites or robs is left in it. The carters' guild will pay you <b class="num">${SAFE_TOLL}</b> denarii a week for the roads, and it is worth <b class="num">+10</b> fame.</span>`); delete M.justSafe; } }
+function safeLine(lines) { const M = wildMap(); if (M.justSafe) { lines.push(`<span class="gold">${$t('wilds.safeLine.justsafe_is_safe_nothing_that', { justSafe: M.justSafe, SAFE_TOLL })}</span>`); delete M.justSafe; } }
 
 // What losing one leaves to be said, where it is not simply being driven off: the line for the report, or nothing.
 const WILD_LOSSES = {};
@@ -824,36 +824,36 @@ const WILD_WINS = {
   // men who stopped the column and lost by it: what they carried is yours. (Two things on the road name their fight
   // this way; with no answer for it here, winning one stopped the game dead on the last screen of the fight.)
   ambush(F) { return WILD_WINS.pack(F); },
-  pack(F) { const c = coinFor(8, F.tier || 1), lines = [F.beasts ? `Pelts worth <b class="gold num">${c}</b> denarii.` : `Their purses hold <b class="gold num">${c}</b> denarii.`]; G.denarii += c; G.fame += F.tier || 1; return lines; },
+  pack(F) { const c = coinFor(8, F.tier || 1), lines = [F.beasts ? `${$t('wilds.WILD_WINS.pack.pelts_worth_c_denarii', { c })}` : `${$t('wilds.WILD_WINS.pack.their_purses_hold_c_denarii', { c })}`]; G.denarii += c; G.fame += F.tier || 1; return lines; },
   slavers(F) {
     const g = byId(F.g); siteFinish('slavers');
     if (g && g.quest) raiseEvent('questVillage', { g: g.id, cost: journeyCost(g) });
-    return ['The camp is ash.'];
+    return [$t('wilds.WILD_WINS.slavers.the_camp_is_ash')];
   },
   // a journey that ended in a fight at a landmark: now the choice
   journey(F) {
     const g = byId(F.g), Q = questDef(g);
-    if (!Q) return ['It is done, though the man it was done for is not here to see it.'];
+    if (!Q) return [$t('wilds.WILD_WINS.journey.it_is_done_though_the_man_it_was')];
     raiseEvent(Q.finale, { g: g.id, cost: F.cost || journeyCost(g) });
-    return [Q.won ? Q.won(g) : 'It is done.'];
+    return [Q.won ? Q.won(g) : $t('wilds.WILD_WINS.journey.it_is_done')];
   },
   battlefield() {
     const M = wildMap(); M.story = 3; siteFinish('battlefield'); wildMark('chief', 'eagle');
-    return ['Among the scavengers\' loot is a centurion\'s helmet, stripped of its crest. One of them, to save his neck, says who wears that crest now: <b>Crixos One-Eye</b>, who keeps a stockade in the Blackmere and calls himself a legate.', '<span class="gold">One-Eye\'s stockade is marked on your map.</span>'];
+    return [`${$t('wilds.WILD_WINS.battlefield.among_the_scavengers_loot_is_a')}`, `<span class="gold">${$t('wilds.WILD_WINS.battlefield.one_eyes_stockade_is_marked_on')}</span>`];
   },
 };
 // What a ruin or tomb gives up. `rich` is more for the bold.
 function ruinLoot(s, rich) {
-  const M = wildMap(), c = coinFor(40 * rich, s.tier), lines = [`Grave goods and old silver: <b class="gold num">${c}</b> denarii.`];
+  const M = wildMap(), c = coinFor(40 * rich, s.tier), lines = [`${$t('wilds.ruinLoot.lines.grave_goods_and_old_silver_c', { c })}`];
   G.denarii += c;
-  if (chance(0.25 + 0.1 * s.tier * rich)) { const it = wildGear(s.tier); lines.push(`And ${itemName(it)}, in better state than it has any right to be. It is in your armoury.`); }
-  if (s.tier >= 3 && chance(0.3 * rich)) { const it = wildRelic(); if (it) lines.push(`<span class="gold">Wrapped in oiled cloth: <b>${itemName(it)}</b>.</span> <span class="dim">${RELICS[it.relic].note}</span>`); }
+  if (chance(0.25 + 0.1 * s.tier * rich)) { const it = wildGear(s.tier); lines.push($t('wilds.ruinLoot.and_itemname_in_better_state', { itemName: itemName(it) })); }
+  if (s.tier >= 3 && chance(0.3 * rich)) { const it = wildRelic(); if (it) lines.push(`${$t('wilds.ruinLoot.wrapped_in_oiled_cloth_itemname', { itemName: itemName(it), note: RELICS[it.relic].note })}`); }
   if (M.story === 0 && (s.tier >= 2 || M.cleared >= 3)) {
     M.story = 1; wildMark('deserter', 'eagle');
-    lines.push('<span class="gold">Under the grave goods is a soldier\'s wax tablet, forty years old: a letter never sent, from a man of the Seventeenth Legion. It speaks of the legion\'s last march into the fells, and of a comrade "who ran, and lives yet by the Greywood road, and will not speak of the eagle."</span>', '<span class="gold">An old soldier\'s hut is marked on your map.</span>');
+    lines.push(`<span class="gold">${$t('wilds.ruinLoot.under_the_grave_goods_is_a')}</span>`, `<span class="gold">${$t('wilds.ruinLoot.an_old_soldiers_hut_is_marked_on')}</span>`);
   } else if (!M.chain.map && chance(0.4)) {
     M.chain.map = 1; wildMark('cacheA', 'dig');
-    lines.push('<span class="gold">Scratched inside the lid is a map, in a robber\'s hand, of a place on the northern shore. It is marked on yours.</span>');
+    lines.push(`<span class="gold">${$t('wilds.ruinLoot.scratched_inside_the_lid_is_a')}</span>`);
   }
   learn('gravewise', 0.25, lines);
   return lines;
@@ -868,28 +868,28 @@ function applyWildResult(B) {
     g.fatigue = clamp(g.fatigue + 18, 0, 100);
     STATS.forEach(s => addProg(g, s, win ? 0.8 : 0.5));
     g.xp += win ? 3 : 1;
-    if (f.fate === 'dead') { dead.push(g); lines.push(`<span class="bad"><b>${g.name}</b> dies out here, a long way from the sand.</span>`); continue; }
+    if (f.fate === 'dead') { dead.push(g); lines.push(`<span class="bad">${$t('wilds.applyWildResult.name_dies_out_here_a_long_way', { name: g.name })}</span>`); continue; }
     if (f.fate && F.trial) {              // blunted swords: he is bruised, and that is all
       g.hp = Math.max(1, Math.round(maxHp(g) * 0.4)); g.injury = 1;
-      lines.push(`<b>${g.name}</b> gets up slowly. Bruised: resting for a week.`);
+      lines.push(`${$t('wilds.applyWildResult.name_gets_up_slowly_bruised', { name: g.name })}`);
     } else if (f.fate) {
       g.hp = Math.max(1, Math.round(maxHp(g) * 0.12));
       g.injury = Math.round(rint(3, 6) * (g.traits.includes('frail') ? 1.5 : 1)); addScar(g, F.beasts ? 'claw' : 'deep');
-      lines.push(`<b>${g.name}</b> is carried from the field alive. Wounded for ${g.injury} weeks.`);
+      lines.push(`${$t('wilds.applyWildResult.name_is_carried_from_the_field', { name: g.name, injury: g.injury })}`);
     } else {
       g.hp = Math.max(1, Math.round(f.hp));
-      if (f.hamstrung || f.armWound) { g.injury = rint(1, 2); addScar(g, f.armWound ? 'arm' : 'cut'); lines.push(`<b>${g.name}</b> carries a wound away. Resting for ${g.injury} week${g.injury === 1 ? '' : 's'}.`); }
+      if (f.hamstrung || f.armWound) { g.injury = rint(1, 2); addScar(g, f.armWound ? 'arm' : 'cut'); lines.push(`${$t('wilds.applyWildResult.name_carries_a_wound_away', { name: g.name, injury: g.injury, v: g.injury === 1 ? '' : 's' })}`); }
     }
     g.morale = clamp(g.morale + (win ? 6 : -8), 0, 100);
-    addStory(g, F.story ? F.story[win ? 0 : 1] : win ? `Fought in the wild: ${F.title.toLowerCase()}.` : `Was beaten in the wild: ${F.title.toLowerCase()}.`);
+    addStory(g, F.story ? F.story[win ? 0 : 1] : win ? $t('wilds.applyWildResult.fought_in_the_wild_title', { title: F.title.toLowerCase() }) : $t('wilds.applyWildResult.was_beaten_in_the_wild_title', { title: F.title.toLowerCase() }));
   }
   for (const g of dead) {
     G.roster = G.roster.filter(x => x !== g); departed(g, 'dead');
-    G.fallen.push({ name: g.name, cls: g.cls, wins: g.wins, day: G.day, by: F.beasts ? 'beasts in the wild' : 'outlaws in the wild' });
-    log(`${g.name} the ${CLASSES[g.cls].name} died in the wild (${g.wins} victories).`, 'bad');
+    G.fallen.push({ name: g.name, cls: g.cls, wins: g.wins, day: G.day, by: F.beasts ? $t('wilds.applyWildResult.by.beasts_in_the_wild') : $t('wilds.applyWildResult.by.outlaws_in_the_wild') });
+    log($t('wilds.applyWildResult.name_the_name2_died_in_the_wild', { name: g.name, name2: CLASSES[g.cls].name, wins: g.wins }), 'bad');
   }
   if (dead.length) G.roster.forEach(g => { g.morale = clamp(g.morale - 8, 0, 100); });
-  for (const f of mine) if (G.roster.includes(f.g) && checkRank(f.g)) { addStory(f.g, `Rose to the rank of ${RANKS[f.g.rank].name}.`); lines.push(`<span class="gold"><b>${f.g.name}</b> rises to the rank of ${RANKS[f.g.rank].name} and may learn a perk.</span>`); }
+  for (const f of mine) if (G.roster.includes(f.g) && checkRank(f.g)) { addStory(f.g, $t('wilds.applyWildResult.rose_to_the_rank_of_name', { name: RANKS[f.g.rank].name })); lines.push(`<span class="gold">${$t('wilds.applyWildResult.name_rises_to_the_rank_of_name2', { name: f.g.name, name2: RANKS[f.g.rank].name })}</span>`); }
   if (win) {
     F.res = { time: B.time, down: mine.filter(f => f.fate).length, n: mine.length, dead: foes.filter(f => f.fate === 'dead').map(f => (f.g && f.g.name) || f.name || '') };      // how it went: some things are paid for by how well they were done
     F.slain = foes.length > 0 && foes.every(f => f.fate === 'dead');      // (whether any of them lived to be taken: a story may need to know)
@@ -897,14 +897,14 @@ function applyWildResult(B) {
     // a beaten outlaw who lived may be worth keeping
     const live = foes.find(f => f.fate === 'spared' && f.g.outlaw);
     if (live && F.captive && G.roster.length < capacity()) raiseEvent('wCaptive', { g: live.g });
-    log(F.trial ? `The trial is won: ${F.title}.` : `Victory in the wild: ${F.title.toLowerCase()}.`, 'good');
+    log(F.trial ? $t('wilds.applyWildResult.the_trial_is_won_title', { title: F.title }) : $t('wilds.applyWildResult.victory_in_the_wild_title', { title: F.title.toLowerCase() }), 'good');
   } else {
-    lines.push((WILD_LOSSES[F.win] && WILD_LOSSES[F.win](F)) || '<span class="dim">You are driven off. Whatever is here will still be here when you come back stronger.</span>');
-    log(F.trial ? `The trial is lost: ${F.title}.` : `Driven off in the wild: ${F.title.toLowerCase()}.`, 'bad');
+    lines.push((WILD_LOSSES[F.win] && WILD_LOSSES[F.win](F)) || `<span class="dim">${$t('wilds.applyWildResult.you_are_driven_off_whatever_is')}</span>`);
+    log(F.trial ? $t('wilds.applyWildResult.the_trial_is_lost_title', { title: F.title }) : $t('wilds.applyWildResult.driven_off_in_the_wild_title', { title: F.title.toLowerCase() }), 'bad');
   }
   if (F.pack) {                          // a roaming band, met in the open: win or lose, it is gone afterwards
     G.field.packs = G.field.packs.filter(p => p.id !== F.pack);
-    if (!win && !F.beasts) { const loss = Math.min(Math.max(0, G.denarii), round5(Math.max(0, G.denarii) * 0.1)); G.denarii -= loss; if (loss) lines.push(`They go through the baggage and take <b class="bad num">${loss}</b> denarii.`); }
+    if (!win && !F.beasts) { const loss = Math.min(Math.max(0, G.denarii), round5(Math.max(0, G.denarii) * 0.1)); G.denarii -= loss; if (loss) lines.push(`${$t('wilds.applyWildResult.they_go_through_the_baggage_and', { loss })}`); }
   }
   const day = F.day;
   G.field.fight = null;
@@ -924,11 +924,11 @@ const journeyFight = c => { const g = byId(c.g), Q = questDef(g); return site(c)
 const journeyCost = g => round5((80 + tier() * 70) * (g.quest && g.quest.heard ? 0.75 : 1));      // a lanista who has listened knows what he is walking into
 
 // ---------- what you find when you walk up to a place ----------
-const site = c => siteById(c.sid) || { name: 'this place', tier: 1, kind: '' };
+const site = c => siteById(c.sid) || { name: $t('wilds.site.name.this_place'), tier: 1, kind: '' };
 const skulls = t => '☠'.repeat(t);
 const canFightNow = () => fieldParty().length > 0;
 const aDay = () => { fieldDay('march'); };
-const leaveIt = { label: () => 'Leave it for now', run: () => 'You leave it alone and march on. You can come back another time.' };
+const leaveIt = { label: () => $t('wilds.leaveIt.label.leave_it_for_now'), run: () => $t('wilds.leaveIt.run.you_leave_it_alone_and_march_on') };
 const wildCan = kind => () => !!G.field && wildSites().some(s => s.kind === kind);
 const wildMake = kind => () => ({ sid: wildSites().find(s => s.kind === kind).id });
 const strength = foes => Math.round(foes.reduce((n, f) => n + power(f), 0));
@@ -936,201 +936,201 @@ const yours = () => Math.round(fieldParty().reduce((n, g) => n + power(g), 0));
 
 const WILD_EVENTS = {
   wShrine: {
-    title: 'A forgotten shrine', can: wildCan('shrine'), make: () => Object.assign(wildMake('shrine')(), { cost: 30 + 15 * wildTier(G.field.x, G.field.y) }),
-    text: c => `<b>${site(c).name}</b>. An old altar stands beside a spring, and nobody looks after it any more. Your men have gone quiet. You could make an offering of ${c.cost} denarii here. Stopping will take the rest of the week.`,
+    title: $t('wilds.WILD_EVENTS.wShrine.a_forgotten_shrine'), can: wildCan('shrine'), make: () => Object.assign(wildMake('shrine')(), { cost: 30 + 15 * wildTier(G.field.x, G.field.y) }),
+    text: c => `${$t('wilds.WILD_EVENTS.wShrine.name_an_old_altar_stands_beside', { name: site(c).name, cost: c.cost })}`,
     opts: [
-      { label: c => `Make the offering (${c.cost} denarii; morale +15, one man blessed)`, ok: c => G.denarii >= c.cost, run: c => {
+      { label: c => $t('wilds.WILD_EVENTS.wShrine.make_the_offering_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => {
         const s = site(c), men = G.roster.filter(g => !g.away), g = men.slice().sort((a, b) => a.morale - b.morale)[0];
         G.denarii -= c.cost; men.forEach(x => { x.morale = clamp(x.morale + 15, 0, 100); });
-        if (g && !g.traits.includes('blessed')) { g.traits.push('blessed'); addStory(g, 'Was blessed at a shrine in the wild.'); }
+        if (g && !g.traits.includes('blessed')) { g.traits.push('blessed'); addStory(g, $t('wilds.WILD_EVENTS.wShrine.was_blessed_at_a_shrine_in_the')); }
         siteFinish(s.id); aDay();
-        return `You make the offering. Every man with you gains 15 morale. ${g ? `<b>${g.name}</b>, whose morale was lowest, gains the trait ${TRAITS.blessed.name}: the crowd will spare him more often when he falls.` : ''}`;
+        return $t('wilds.WILD_EVENTS.wShrine.you_make_the_offering_every_man', { v: g ? `${$t('wilds.WILD_EVENTS.wShrine.name_whose_morale_was_lowest', { name: g.name, name2: TRAITS.blessed.name })}` : '' });
       } },
-      { label: () => 'Let the men pray, but give nothing (morale +6)', run: c => { const s = site(c); G.roster.forEach(x => { if (!x.away) x.morale = clamp(x.morale + 6, 0, 100); }); siteFinish(s.id); aDay(); return 'Your men pray at the shrine, and you give nothing. Every man with you gains 6 morale.'; } },
+      { label: () => $t('wilds.WILD_EVENTS.wShrine.let_the_men_pray_but_give'), run: c => { const s = site(c); G.roster.forEach(x => { if (!x.away) x.morale = clamp(x.morale + 6, 0, 100); }); siteFinish(s.id); aDay(); return $t('wilds.WILD_EVENTS.wShrine.your_men_pray_at_the_shrine_and'); } },
       leaveIt,
     ],
   },
   wHermit: {
-    title: 'An old fighter living alone', can: wildCan('hermit'), make: wildMake('hermit'),
+    title: $t('wilds.WILD_EVENTS.wHermit.an_old_fighter_living_alone'), can: wildCan('hermit'), make: wildMake('hermit'),
     text: c => {
       const M = wildMap();
-      if (M.chain.herb === 2 && M.chain.hermit === c.sid) return `You give the old man the mereswort he asked for. He smells it, and for the first time he looks pleased. "Good," he says. "Now I will train your men properly."`;
-      return `<b>${site(c).name}</b>. A thin old man lives here alone. He fought in arenas for thirty years, and he thinks your men's footwork is poor. He offers to train them for a week, for nothing. He says he would teach them much more if you brought him <b>mereswort</b>, a herb from the Blackmere marsh, for his aching joints.`;
+      if (M.chain.herb === 2 && M.chain.hermit === c.sid) return $t('wilds.WILD_EVENTS.wHermit.you_give_the_old_man_the');
+      return `${$t('wilds.WILD_EVENTS.wHermit.name_a_thin_old_man_lives_here', { name: site(c).name })}`;
     },
     opts: [
-      { label: () => 'Let him train your men (takes the week)', run: c => {
+      { label: () => $t('wilds.WILD_EVENTS.wHermit.let_him_train_your_men_takes_the'), run: c => {
         const s = site(c), M = wildMap(), men = G.roster.filter(g => !g.away && g.injury <= 0);
         if (M.chain.herb === 2 && M.chain.hermit === s.id) {
           men.forEach(g => { const k = STATS.slice().sort((a, b) => g.stats[a] - g.stats[b])[0]; if (g.stats[k] < STAT_CAP) g.stats[k]++; });
           M.chain.herb = 3; siteFinish(s.id); aDay();
-          return 'He trains your men harder than they have ever been trained. <b>Every fit man gains a point in his weakest stat.</b>';
+          return `${$t('wilds.WILD_EVENTS.wHermit.he_trains_your_men_harder_than')}`;
         }
         men.forEach(g => STATS.forEach(k => addProg(g, k, 0.9 * g.pot[k])));
-        if (!M.chain.herb) { M.chain.herb = 1; M.chain.hermit = s.id; wildMark('herb', 'herb'); wildMark(s.id, 'hermit'); aDay(); return 'He trains your men hard for the week, and every fit man gets practice in all his stats. <span class="gold">The place where mereswort grows is now marked on your map. Bring some back to him, and he will teach them more.</span>'; }
+        if (!M.chain.herb) { M.chain.herb = 1; M.chain.hermit = s.id; wildMark('herb', 'herb'); wildMark(s.id, 'hermit'); aDay(); return `${$t('wilds.WILD_EVENTS.wHermit.he_trains_your_men_hard_for_the')}`; }
         siteFinish(s.id); aDay();
-        return 'He trains your men hard for the week, and every fit man gets practice in all his stats.';
+        return $t('wilds.WILD_EVENTS.wHermit.he_trains_your_men_hard_for_the_2');
       } },
       leaveIt,
     ],
   },
   wHamlet: {
-    title: 'A hidden village of runaways', can: () => wildCan('hamlet')() && true, make: () => Object.assign(wildMake('hamlet')(), { g: makeGladiator(WILD_RECRUIT[wildTier(G.field.x, G.field.y) - 1] + 8), fee: 40 + 40 * wildTier(G.field.x, G.field.y) }),
-    text: c => `<b>${site(c).name}</b>. Runaway slaves and their children are living here in secret, hidden from the authorities. They are afraid of you. One of them is not: <b>${c.g.name}</b> of ${c.g.origin} offers to join your school as a ${CLASSES[c.g.cls].name}, if you pay ${c.fee} denarii to his people. Dealing with them will take the rest of the week.`,
+    title: $t('wilds.WILD_EVENTS.wHamlet.a_hidden_village_of_runaways'), can: () => wildCan('hamlet')() && true, make: () => Object.assign(wildMake('hamlet')(), { g: makeGladiator(WILD_RECRUIT[wildTier(G.field.x, G.field.y) - 1] + 8), fee: 40 + 40 * wildTier(G.field.x, G.field.y) }),
+    text: c => `${$t('wilds.WILD_EVENTS.wHamlet.name_runaway_slaves_and_their', { name: site(c).name, name2: c.g.name, origin: c.g.origin, name3: CLASSES[c.g.cls].name, fee: c.fee })}`,
     opts: [
-      { label: c => `Pay, and take him into your school (${c.fee} denarii)`, ok: c => G.denarii >= c.fee && G.roster.length < capacity(), run: c => { const s = site(c); G.denarii -= c.fee; welcome(c.g); c.g.morale = 80; G.roster.push(c.g); addStory(c.g, 'Came out of a hidden hamlet in the hills to swear the oath.'); siteFinish(s.id); aDay(); return `You pay his people. ${c.g.name} says goodbye to his mother and joins your school.`; } },
-      { label: () => 'Report them to the Magistrate (60 denarii, favour +8, morale -8)', run: c => { const s = site(c); favor('magistrate', 8); G.denarii += 60; G.roster.forEach(x => { if (!x.away) x.morale = clamp(x.morale - 8, 0, 100); }); siteFinish(s.id); aDay(); return 'You send word to the Magistrate, who will have the runaways rounded up. You are paid 60 denarii: Magistrate favour +8. Your men, who were all slaves once themselves, are disgusted: morale -8.'; } },
-      { label: () => 'Leave them in peace (morale +5)', run: c => { const s = site(c); G.roster.forEach(x => { if (!x.away) x.morale = clamp(x.morale + 5, 0, 100); }); siteFinish(s.id); return 'You leave the village alone and tell nobody about it. Your men approve: morale +5.'; } },
+      { label: c => $t('wilds.WILD_EVENTS.wHamlet.pay_and_take_him_into_your', { fee: c.fee }), ok: c => G.denarii >= c.fee && G.roster.length < capacity(), run: c => { const s = site(c); G.denarii -= c.fee; welcome(c.g); c.g.morale = 80; G.roster.push(c.g); addStory(c.g, $t('wilds.WILD_EVENTS.wHamlet.came_out_of_a_hidden_hamlet_in')); siteFinish(s.id); aDay(); return $t('wilds.WILD_EVENTS.wHamlet.you_pay_his_people_name_says', { name: c.g.name }); } },
+      { label: () => $t('wilds.WILD_EVENTS.wHamlet.report_them_to_the_magistrate_60'), run: c => { const s = site(c); favor('magistrate', 8); G.denarii += 60; G.roster.forEach(x => { if (!x.away) x.morale = clamp(x.morale - 8, 0, 100); }); siteFinish(s.id); aDay(); return $t('wilds.WILD_EVENTS.wHamlet.you_send_word_to_the_magistrate'); } },
+      { label: () => $t('wilds.WILD_EVENTS.wHamlet.leave_them_in_peace_morale_5'), run: c => { const s = site(c); G.roster.forEach(x => { if (!x.away) x.morale = clamp(x.morale + 5, 0, 100); }); siteFinish(s.id); return $t('wilds.WILD_EVENTS.wHamlet.you_leave_the_village_alone_and'); } },
     ],
   },
   wHealer: {
-    title: 'A country healer', can: wildCan('healer'), make: () => Object.assign(wildMake('healer')(), { cost: 25 + 15 * wildTier(G.field.x, G.field.y) }),
-    text: c => `<b>${site(c).name}</b>. A woman who heals with herbs lives here. For ${c.cost} denarii she will treat every wound and injury among your men. It will take the rest of the week.`,
+    title: $t('wilds.WILD_EVENTS.wHealer.a_country_healer'), can: wildCan('healer'), make: () => Object.assign(wildMake('healer')(), { cost: 25 + 15 * wildTier(G.field.x, G.field.y) }),
+    text: c => `${$t('wilds.WILD_EVENTS.wHealer.name_a_woman_who_heals_with', { name: site(c).name, cost: c.cost })}`,
     opts: [
-      { label: c => `Pay her (${c.cost} denarii; everyone fully healed)`, ok: c => G.denarii >= c.cost, run: c => { const s = site(c); G.denarii -= c.cost; G.roster.forEach(g => { if (!g.away) { g.injury = 0; g.hp = maxHp(g); g.fatigue = Math.max(0, g.fatigue - 40); } }); siteFinish(s.id); fieldDay('camp'); return 'She treats every man. By morning all injuries are healed, everyone is at full health, and they are much less tired.'; } },
+      { label: c => $t('wilds.WILD_EVENTS.wHealer.pay_her_cost_denarii_everyone', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const s = site(c); G.denarii -= c.cost; G.roster.forEach(g => { if (!g.away) { g.injury = 0; g.hp = maxHp(g); g.fatigue = Math.max(0, g.fatigue - 40); } }); siteFinish(s.id); fieldDay('camp'); return $t('wilds.WILD_EVENTS.wHealer.she_treats_every_man_by_morning'); } },
       leaveIt,
     ],
   },
   wMerchant: {
-    title: 'A travelling merchant', can: wildCan('merchant'), make: () => { const s = wildSites().find(x => x.kind === 'merchant'), t = clamp(s.tier + 2, 2, 6), slot = pick(SLOTS); return { sid: s.id, slot, r: t, cls: G.roster.length ? pick(G.roster).cls : 'murmillo', cost: Math.round(ITEM_PRICE[t] * SLOT_INFO[slot].price * 0.8 / 5) * 5 }; },
-    text: c => `<b>${site(c).name}</b> sells equipment out here, away from the town's smiths. He has one piece to offer: <b>${MATERIAL[c.r]} ${c.slot === 'weapon' ? WEAPON_NAMES[c.cls] : SLOT_INFO[c.slot].piece}</b>, grade ${RARITY[c.r]}, for ${c.cost} denarii. He will be gone next week.`,
+    title: $t('wilds.WILD_EVENTS.wMerchant.a_travelling_merchant'), can: wildCan('merchant'), make: () => { const s = wildSites().find(x => x.kind === 'merchant'), t = clamp(s.tier + 2, 2, 6), slot = pick(SLOTS); return { sid: s.id, slot, r: t, cls: G.roster.length ? pick(G.roster).cls : 'murmillo', cost: Math.round(ITEM_PRICE[t] * SLOT_INFO[slot].price * 0.8 / 5) * 5 }; },
+    text: c => `${$t('wilds.WILD_EVENTS.wMerchant.name_sells_equipment_out_here', { name: site(c).name, MATERIAL: MATERIAL[c.r], v: c.slot === 'weapon' ? WEAPON_NAMES[c.cls] : SLOT_INFO[c.slot].piece, RARITY: RARITY[c.r], cost: c.cost })}`,
     opts: [
-      { label: c => `Buy it (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { const s = site(c); G.denarii -= c.cost; const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); siteFinish(s.id); return `You buy it. ${itemName(it)} is now in your armoury.`; } },
-      { label: () => 'Buy nothing', run: c => { siteFinish(site(c).id); return 'You buy nothing, and he travels on.'; } },
+      { label: c => $t('wilds.WILD_EVENTS.wMerchant.buy_it_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const s = site(c); G.denarii -= c.cost; const it = makeItem(c.slot, c.r, c.cls); G.armoury.push(it); siteFinish(s.id); return $t('wilds.WILD_EVENTS.wMerchant.you_buy_it_itemname_is_now_in', { itemName: itemName(it) }); } },
+      { label: () => $t('wilds.WILD_EVENTS.wMerchant.buy_nothing'), run: c => { siteFinish(site(c).id); return $t('wilds.WILD_EVENTS.wMerchant.you_buy_nothing_and_he_travels'); } },
     ],
   },
   wCache: {
-    title: 'The buried treasure', can: wildCan('cache'), make: wildMake('cache'),
-    text: c => `<b>${site(c).name}</b>. This is the place your clue pointed to: a pile of stones that somebody built on purpose. Digging here will take the rest of the week.`,
+    title: $t('wilds.WILD_EVENTS.wCache.the_buried_treasure'), can: wildCan('cache'), make: wildMake('cache'),
+    text: c => `${$t('wilds.WILD_EVENTS.wCache.name_this_is_the_place_your_clue', { name: site(c).name })}`,
     opts: [
-      { label: () => 'Dig', run: c => {
+      { label: () => $t('wilds.WILD_EVENTS.wCache.dig'), run: c => {
         const s = site(c), M = wildMap(), big = s.id === 'cacheA', coin = round5((big ? 350 : 500) * rand(0.9, 1.2));
         G.denarii += coin; M.chain[big ? 'map' : 'word'] = 2; siteFinish(s.id);
         const it = big ? wildRelic() : null;
         aDay();
-        return `A little way down you find a buried chest. Inside are <b class="gold">${coin} denarii</b>${it ? `, and under the coins a rare piece of equipment: <b>${itemName(it)}</b>. ${RELICS[it.relic].note}` : ' in old coins.'}`;
+        return `${$t('wilds.WILD_EVENTS.wCache.a_little_way_down_you_find_a', { coin, v: it ? `${$t('wilds.WILD_EVENTS.wCache.and_under_the_coins_a_rare_piece', { itemName: itemName(it), note: RELICS[it.relic].note })}` : $t('wilds.WILD_EVENTS.wCache.in_old_coins') })}`;
       } },
       leaveIt,
     ],
   },
   wHerb: {
-    title: 'Where the mereswort grows', can: wildCan('herb'), make: wildMake('herb'),
-    text: () => 'You have found the mereswort the old fighter asked for. It grows out in the middle of the marsh, in dark water. Gathering it will take the rest of the week, and will tire your men a little.',
+    title: $t('wilds.WILD_EVENTS.wHerb.where_the_mereswort_grows'), can: wildCan('herb'), make: wildMake('herb'),
+    text: () => $t('wilds.WILD_EVENTS.wHerb.you_have_found_the_mereswort_the'),
     opts: [
-      { label: () => 'Wade in and gather it', run: c => { const M = wildMap(); M.chain.herb = 2; siteFinish('herb'); G.roster.forEach(g => { if (!g.away) g.fatigue = clamp(g.fatigue + 8, 0, 100); }); aDay(); return 'Your men wade in and gather a sackful. They are a little more tired. <span class="gold">Now take it back to the old fighter.</span>'; } },
+      { label: () => $t('wilds.WILD_EVENTS.wHerb.wade_in_and_gather_it'), run: c => { const M = wildMap(); M.chain.herb = 2; siteFinish('herb'); G.roster.forEach(g => { if (!g.away) g.fatigue = clamp(g.fatigue + 8, 0, 100); }); aDay(); return `${$t('wilds.WILD_EVENTS.wHerb.your_men_wade_in_and_gather_a')}`; } },
       leaveIt,
     ],
   },
   // ---- the eagle of the Seventeenth ----
   wDeserter: {
-    title: 'An old soldier who was there', can: wildCan('deserter'), make: wildMake('deserter'),
-    text: () => 'A man of seventy is chopping wood outside a hut. He stands like a soldier, and he has an army brand on his arm that he has tried to burn off. When you mention the lost Seventeenth legion, he stops working. At last he says he will tell you what happened to it, if you sit and eat with him. Listening will take the rest of the week.',
+    title: $t('wilds.WILD_EVENTS.wDeserter.an_old_soldier_who_was_there'), can: wildCan('deserter'), make: wildMake('deserter'),
+    text: () => $t('wilds.WILD_EVENTS.wDeserter.a_man_of_seventy_is_chopping'),
     opts: [
-      { label: () => 'Sit down and listen to his story', run: () => {
+      { label: () => $t('wilds.WILD_EVENTS.wDeserter.sit_down_and_listen_to_his_story'), run: () => {
         const M = wildMap(); M.story = 2; siteFinish('deserter'); wildMark('battlefield', 'eagle'); aDay();
-        return 'He tells you that the legion marched into the hills after cattle thieves, and was trapped and destroyed in a valley with only one way out. He was sixteen, and he ran away. "I saw the man carrying the legion\'s eagle fall, by the standing stone. The tribesmen took the eagle from him." <span class="gold">He draws you a map of the valley. The battlefield of the Seventeenth is now marked on your map.</span>';
+        return `${$t('wilds.WILD_EVENTS.wDeserter.he_tells_you_that_the_legion')}`;
       } },
       leaveIt,
     ],
   },
   wBattlefield: {
-    title: 'The battlefield of the Seventeenth', can: wildCan('battlefield'), make: wildMake('battlefield'),
-    text: c => `This is the valley where the legion died. The long grass is full of old bones. A band of about six scavengers <span class="bad">${skulls(site(c).tier)}</span> is still digging here for what the dead soldiers carried, and they will fight to keep you away.${sizeUp(c, () => wildMen(4, 6))} The fight will take the rest of the week.`,
+    title: $t('wilds.WILD_EVENTS.wBattlefield.the_battlefield_of_the'), can: wildCan('battlefield'), make: wildMake('battlefield'),
+    text: c => `${$t('wilds.WILD_EVENTS.wBattlefield.this_is_the_valley_where_the', { skulls: skulls(site(c).tier), sizeUp: sizeUp(c, () => wildMen(4, 6)) })}`,
     opts: [
-      { label: () => 'Attack the scavengers', ok: canFightNow, run: c => wildFight('The field of the Seventeenth', wildMen(4, 6), 'ruin', 'battlefield', { sid: 'battlefield', day: true }) },
+      { label: () => $t('wilds.WILD_EVENTS.wBattlefield.attack_the_scavengers'), ok: canFightNow, run: c => wildFight($t('wilds.WILD_FIXED.name.the_field_of_the_seventeenth'), wildMen(4, 6), 'ruin', 'battlefield', { sid: 'battlefield', day: true }) },
       leaveIt,
     ],
   },
   eagleHome: {
-    title: 'What to do with the legion\'s eagle', auto: true, can: () => wildMap().story === 5, make: () => ({}),
-    text: () => 'You have brought home the lost eagle of the Seventeenth legion, and the whole town knows it. The Magistrate wants it returned to Rome. A dealer from Rome has offered to buy it. And your own men keep coming to look at it. You must decide what to do with it.',
+    title: $t('wilds.WILD_EVENTS.eagleHome.what_to_do_with_the_legions'), auto: true, can: () => wildMap().story === 5, make: () => ({}),
+    text: () => $t('wilds.WILD_EVENTS.eagleHome.you_have_brought_home_the_lost'),
     opts: [
-      { label: () => 'Return it to Rome (fame +250, 1,500 denarii, full Magistrate favour)', run: () => { const M = wildMap(); M.story = 6; M.eagle = 'rome'; G.fame += 250; G.denarii += 1500; favor('magistrate', 100); log('The eagle of the Seventeenth is returned to Rome. +250 fame.', 'gold'); return 'You hand the eagle to the Magistrate, and it is sent to Rome with your name. The Senate thanks you, and the Magistrate, who shares the credit, is now your firm friend. <b>Fame +250, 1,500 denarii, and the Magistrate\'s favour is as high as it can go.</b>'; } },
-      { label: () => 'Keep it over your gate (fame +80, every fighter Eagle-sworn, Magistrate favour -25)', run: () => { const M = wildMap(); M.story = 6; M.eagle = 'kept'; G.fame += 80; favor('magistrate', -25); G.roster.forEach(g => { g.morale = 100; if (!g.traits.includes('eaglesworn')) g.traits.push('eaglesworn'); }); log('The eagle of the Seventeenth is set over the gate of the ludus.', 'gold'); return 'You set the eagle over the gate of your school. The Magistrate is furious, but can prove nothing: favour -25. Your men are fiercely proud of it. <b>Fame +80. Every fighter you have now, and every one who joins later, gains the trait Eagle-sworn: +5% damage, and he trains 5% faster.</b>'; } },
-      { label: () => 'Sell it to the dealer (4,000 denarii; favour and morale fall)', run: () => { const M = wildMap(); M.story = 6; M.eagle = 'sold'; G.denarii += 4000; favor('magistrate', -30); favor('temple', -20); G.roster.forEach(g => { g.morale = clamp(g.morale - 15, 0, 100); }); log('The eagle of the Seventeenth is sold to a dealer from Rome for 4,000 denarii.', 'gold'); return 'You sell the eagle to the dealer for 4,000 denarii. Your men are ashamed of it: morale -15 for everyone. Magistrate favour -30, Temple favour -20.'; } },
+      { label: () => $t('wilds.WILD_EVENTS.eagleHome.return_it_to_rome_fame_250_1_500'), run: () => { const M = wildMap(); M.story = 6; M.eagle = 'rome'; G.fame += 250; G.denarii += 1500; favor('magistrate', 100); log($t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth_is'), 'gold'); return `${$t('wilds.WILD_EVENTS.eagleHome.you_hand_the_eagle_to_the')}`; } },
+      { label: () => $t('wilds.WILD_EVENTS.eagleHome.keep_it_over_your_gate_fame_80'), run: () => { const M = wildMap(); M.story = 6; M.eagle = 'kept'; G.fame += 80; favor('magistrate', -25); G.roster.forEach(g => { g.morale = 100; if (!g.traits.includes('eaglesworn')) g.traits.push('eaglesworn'); }); log($t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth_is_2'), 'gold'); return `${$t('wilds.WILD_EVENTS.eagleHome.you_set_the_eagle_over_the_gate')}`; } },
+      { label: () => $t('wilds.WILD_EVENTS.eagleHome.sell_it_to_the_dealer_4_000'), run: () => { const M = wildMap(); M.story = 6; M.eagle = 'sold'; G.denarii += 4000; favor('magistrate', -30); favor('temple', -20); G.roster.forEach(g => { g.morale = clamp(g.morale - 15, 0, 100); }); log($t('wilds.WILD_EVENTS.eagleHome.the_eagle_of_the_seventeenth_is_3'), 'gold'); return $t('wilds.WILD_EVENTS.eagleHome.you_sell_the_eagle_to_the_dealer'); } },
     ],
   },
   // ---- your fighters' own journeys ----
   wJourney: {
-    title: 'The end of his journey', can: () => !!G.field && wildSites().some(s => (QUEST_SITE[s.kind] || s.journey) && questAt(s)),
+    title: $t('wilds.WILD_EVENTS.wJourney.the_end_of_his_journey'), can: () => !!G.field && wildSites().some(s => (QUEST_SITE[s.kind] || s.journey) && questAt(s)),
     make: () => { const s = wildSites().find(x => (QUEST_SITE[x.kind] || x.journey) && questAt(x)); return { sid: s.id, g: questAt(s).id }; },
     text: c => {
       const g = byId(c.g), k = site(c).kind;
-      if (!g) return 'There is nothing here for you now.';
+      if (!g) return $t('wilds.WILD_EVENTS.wJourney.there_is_nothing_here_for_you');
       const Q = questDef(g);
-      if (Q && Q.marks) return Q.at(g) + (Q.foes ? ` <span class="bad">${skulls(site(c).tier)}</span>${sizeUp(c, () => Q.foes(g, clamp(site(c).tier || g.quest.tier || 1, 1, 5)))}` : '') + ' It will take the rest of the week.';
+      if (Q && Q.marks) return $t('wilds.WILD_EVENTS.wJourney.v_it_will_take_the_rest_of_the', { v: Q.at(g) + (Q.foes ? ` <span class="bad">${skulls(site(c).tier)}</span>${sizeUp(c, () => Q.foes(g, clamp(site(c).tier || g.quest.tier || 1, 1, 5)))}` : '') });
       return {
-        quarry: `You have reached the stone quarries, where gangs of slaves work under overseers with whips. <b>${g.name}</b>'s brother is somewhere inside. It will take the rest of the week to find him and learn what the overseer wants for him.`,
-        slavers: `You have found the slavers' camp. The captain who burned <b>${g.name}</b>'s village is here, sitting by his fire, with about five armed men <span class="bad">${skulls(3)}</span>. ${g.name} is ready to fight.${sizeUp(c, () => wildMen(3, 5))} The fight will take the rest of the week.`,
-        vow: `You have reached the shrine of <b>${g.name}</b>'s people, on a cliff above the sea. He has come to keep the promise he made before his first fight. He will pray here through the night, which will take the rest of the week.`,
-        master: `You have found the old champion, living among his beehives. He watches <b>${g.name}</b> walk up the path, and before anyone speaks he says, "Your weight is on the wrong foot." It will take the rest of the week to persuade him to teach.`,
+        quarry: `${$t('wilds.WILD_EVENTS.wJourney.you_have_reached_the_stone', { name: g.name })}`,
+        slavers: `${$t('wilds.WILD_EVENTS.wJourney.you_have_found_the_slavers_camp', { name: g.name, skulls: skulls(3), sizeUp: sizeUp(c, () => wildMen(3, 5)) })}`,
+        vow: `${$t('wilds.WILD_EVENTS.wJourney.you_have_reached_the_shrine_of', { name: g.name })}`,
+        master: `${$t('wilds.WILD_EVENTS.wJourney.you_have_found_the_old_champion', { name: g.name })}`,
       }[k];
     },
     opts: [
-      { label: () => 'Go on with him', ok: c => !journeyFight(c) || canFightNow(), run: c => {
+      { label: () => $t('wilds.WILD_EVENTS.wJourney.go_on_with_him'), ok: c => !journeyFight(c) || canFightNow(), run: c => {
         const g = byId(c.g), s = site(c);
-        if (!g || !g.quest) return 'He is not here to see it.';
+        if (!g || !g.quest) return $t('wilds.WILD_EVENTS.wJourney.he_is_not_here_to_see_it');
         const cost = journeyCost(g), Q = questDef(g);
         if (Q && Q.marks) {
           if (Q.foes) return wildFight(Q.name, Q.foes(g, clamp(s.tier || g.quest.tier || 1, 1, 5)), Q.bg || 'forest', 'journey', { day: true, g: g.id, cost, tier: s.tier });
           aDay(); raiseEvent(Q.finale, { g: g.id, cost });
           return Q.after(g);
         }
-        if (s.kind === 'slavers') return wildFight('The slavers\' camp', wildMen(3, 5), 'camp', 'slavers', { sid: s.id, day: true, g: g.id });
+        if (s.kind === 'slavers') return wildFight($t('wilds.WILD_FIXED.name.the_slavers_camp'), wildMen(3, 5), 'camp', 'slavers', { sid: s.id, day: true, g: g.id });
         siteFinish(s.id); aDay();
         raiseEvent(QUESTS[g.quest.id].finale, { g: g.id, cost });
-        return { quarry: `${g.name} has found his brother, alive, among the quarry slaves. The overseer is waiting to hear what you will do.`, vow: `${g.name} prays all night at the altar. At dawn the priests ask what he will offer.`, master: `The old champion tests ${g.name} all day, knocking him down again and again. By evening he has agreed to teach, and has named his price.` }[s.kind];
+        return { quarry: $t('wilds.WILD_EVENTS.wJourney.name_has_found_his_brother_alive', { name: g.name }), vow: $t('wilds.WILD_EVENTS.wJourney.name_prays_all_night_at_the', { name: g.name }), master: $t('wilds.WILD_EVENTS.wJourney.the_old_champion_tests_name_all', { name: g.name }) }[s.kind];
       } },
-      { label: () => 'Not yet', run: () => 'You march on without stopping. He says nothing, but he keeps looking back. You can return later.' },
+      { label: () => $t('wilds.WILD_EVENTS.wJourney.not_yet'), run: () => $t('wilds.WILD_EVENTS.wJourney.you_march_on_without_stopping_he') },
     ],
   },
   // ---- on the road ----
   wAmbush: {
-    title: 'An ambush on the road', can: () => !!G.field, make: () => ({ tier: wildTier(G.field.x, G.field.y), beasts: chance(0.4), toll: 20 + 20 * wildTier(G.field.x, G.field.y) }),
-    text: c => c.beasts ? `Wild animals have been following your men through the bushes, and now they attack. <span class="bad">${skulls(c.tier)}</span>` : `Armed robbers step out on both sides of the road <span class="bad">${skulls(c.tier)}</span>. Their leader demands ${c.toll} denarii to let you pass.`,
+    title: $t('wilds.WILD_EVENTS.wAmbush.an_ambush_on_the_road'), can: () => !!G.field, make: () => ({ tier: wildTier(G.field.x, G.field.y), beasts: chance(0.4), toll: 20 + 20 * wildTier(G.field.x, G.field.y) }),
+    text: c => c.beasts ? `${$t('wilds.WILD_EVENTS.wAmbush.wild_animals_have_been_following', { skulls: skulls(c.tier) })}` : `${$t('wilds.WILD_EVENTS.wAmbush.armed_robbers_step_out_on_both', { skulls: skulls(c.tier), toll: c.toll })}`,
     opts: [
-      { label: () => 'Fight', ok: canFightNow, run: c => wildFight(c.beasts ? 'Beasts on the road' : 'An ambush on the road', c.beasts ? wildBeasts(c.tier) : wildMen(c.tier, Math.max(2, wildCount(c.tier) - 1)), 'forest', 'pack', { tier: c.tier }) },
-      { label: c => c.beasts ? 'Run for it (a man may be hurt)' : `Pay them (${c.toll} denarii)`, run: c => {
-        if (!c.beasts) { G.denarii -= c.toll; return `You pay the ${c.toll} denarii, and the robbers let you pass.`; }
+      { label: () => $t('wilds.WILD_EVENTS.wAmbush.fight'), ok: canFightNow, run: c => wildFight(c.beasts ? $t('wilds.WILD_EVENTS.wAmbush.beasts_on_the_road') : $t('wilds.WILD_EVENTS.wAmbush.an_ambush_on_the_road'), c.beasts ? wildBeasts(c.tier) : wildMen(c.tier, Math.max(2, wildCount(c.tier) - 1)), 'forest', 'pack', { tier: c.tier }) },
+      { label: c => c.beasts ? $t('wilds.WILD_EVENTS.wAmbush.run_for_it_a_man_may_be_hurt') : $t('wilds.WILD_EVENTS.wAmbush.pay_them_toll_denarii', { toll: c.toll }), run: c => {
+        if (!c.beasts) { G.denarii -= c.toll; return $t('wilds.WILD_EVENTS.wAmbush.you_pay_the_toll_denarii_and_the', { toll: c.toll }); }
         const g = pick(G.roster.filter(x => !x.away));
-        if (g && chance(0.5)) { g.injury = Math.max(g.injury, rint(2, 3)); addScar(g, 'claw'); return `You get away, but one of the animals bites <b>${g.name}</b> in the leg. He is injured, and will be out for ${g.injury} weeks.`; }
-        return 'You run for a mile, and the animals give up the chase. Nobody is hurt.';
+        if (g && chance(0.5)) { g.injury = Math.max(g.injury, rint(2, 3)); addScar(g, 'claw'); return `${$t('wilds.WILD_EVENTS.wAmbush.you_get_away_but_one_of_the', { name: g.name, injury: g.injury })}`; }
+        return $t('wilds.WILD_EVENTS.wAmbush.you_run_for_a_mile_and_the');
       } },
     ],
   },
   wTraveller: {
-    title: 'A travelling pedlar', can: () => !!G.field, make: () => ({ sid: (wildSites().filter(s => !siteDone(s) && !s.fixed && !wildMap().seen[s.id]).sort((a, b) => Math.hypot(a.x - G.field.x, a.y - G.field.y) - Math.hypot(b.x - G.field.x, b.y - G.field.y))[0] || { id: null }).id, cost: 15 }),
-    text: c => `You meet a pedlar travelling the other way. He knows this country well. For ${c.cost} denarii he will tell you about a place nearby that is not yet on your map.`,
+    title: $t('wilds.WILD_EVENTS.wTraveller.a_travelling_pedlar'), can: () => !!G.field, make: () => ({ sid: (wildSites().filter(s => !siteDone(s) && !s.fixed && !wildMap().seen[s.id]).sort((a, b) => Math.hypot(a.x - G.field.x, a.y - G.field.y) - Math.hypot(b.x - G.field.x, b.y - G.field.y))[0] || { id: null }).id, cost: 15 }),
+    text: c => $t('wilds.WILD_EVENTS.wTraveller.you_meet_a_pedlar_travelling_the', { cost: c.cost }),
     opts: [
-      { label: c => `Pay him (${c.cost} denarii; a new place on your map)`, ok: c => G.denarii >= c.cost, run: c => { const s = siteById(c.sid); G.denarii -= c.cost; if (!s) return 'You pay him, but he has nothing to tell you that you do not already know.'; wildMark(s.id, 'told'); return `He tells you where to find <b>${s.name.toLowerCase()}</b>, in ${wildRegion(s.x, s.y)}. It is now marked on your map.`; } },
-      { label: () => 'Share a meal with him, and ask nothing (morale +2)', run: () => { G.roster.forEach(g => { if (!g.away) g.morale = clamp(g.morale + 2, 0, 100); }); return 'You share your food with him, and he sings for your men in return. They like him: morale +2.'; } },
+      { label: c => $t('wilds.WILD_EVENTS.wTraveller.pay_him_cost_denarii_a_new_place', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const s = siteById(c.sid); G.denarii -= c.cost; if (!s) return $t('wilds.WILD_EVENTS.wTraveller.you_pay_him_but_he_has_nothing'); wildMark(s.id, 'told'); return `${$t('wilds.WILD_EVENTS.wTraveller.he_tells_you_where_to_find_name', { name: s.name.toLowerCase(), wildRegion: wildRegion(s.x, s.y) })}`; } },
+      { label: () => $t('wilds.WILD_EVENTS.wTraveller.share_a_meal_with_him_and_ask'), run: () => { G.roster.forEach(g => { if (!g.away) g.morale = clamp(g.morale + 2, 0, 100); }); return $t('wilds.WILD_EVENTS.wTraveller.you_share_your_food_with_him_and'); } },
     ],
   },
   wFind: {
-    title: 'An abandoned cart', can: () => !!G.field, make: () => ({ coin: round5(12 * wildTier(G.field.x, G.field.y) * rand(0.8, 1.6)) }),
-    text: () => 'An abandoned cart lies on its side in the ditch. Others have already searched it, but not carefully.',
+    title: $t('wilds.WILD_EVENTS.wFind.an_abandoned_cart'), can: () => !!G.field, make: () => ({ coin: round5(12 * wildTier(G.field.x, G.field.y) * rand(0.8, 1.6)) }),
+    text: () => $t('wilds.WILD_EVENTS.wFind.an_abandoned_cart_lies_on_its'),
     opts: [
-      { label: () => 'Have your men search it', run: c => { G.denarii += c.coin; return `Your men find a hidden compartment under the floor of the cart, with <b class="gold">${c.coin} denarii</b> in it.`; } },
+      { label: () => $t('wilds.WILD_EVENTS.wFind.have_your_men_search_it'), run: c => { G.denarii += c.coin; return `${$t('wilds.WILD_EVENTS.wFind.your_men_find_a_hidden', { coin: c.coin })}`; } },
     ],
   },
   wCaptive: {
-    title: 'One of the outlaws is still alive', auto: true, can: () => !!G.field, make: () => ({ g: wildMen(1, 1)[0] }),
-    text: c => `After the fight, your men find one outlaw still alive: <b>${c.g.name}</b> of ${c.g.origin}. He is wounded, but he shows no fear. He fought as a ${CLASSES[c.g.cls].name} before he became an outlaw, and your men think he would make a good gladiator.`,
+    title: $t('wilds.WILD_EVENTS.wCaptive.one_of_the_outlaws_is_still'), auto: true, can: () => !!G.field, make: () => ({ g: wildMen(1, 1)[0] }),
+    text: c => `${$t('wilds.WILD_EVENTS.wCaptive.after_the_fight_your_men_find', { name: c.g.name, origin: c.g.origin, name2: CLASSES[c.g.cls].name })}`,
     opts: [
-      { label: () => 'Take him into your school', ok: () => G.roster.length < capacity(), run: c => { const g = c.g; delete g.outlaw; g.gear = emptyGear(); g.weapon = 0; g.armor = 0; g.id = ++G.nextId; g.wins = g.losses = g.kills = 0; g.xp = 0; g.rank = 0; g.perkPending = 0; g.injury = 4; g.morale = 45; g.hp = Math.round(maxHp(g) * 0.4); g.story = []; g.scars = []; g.activity = 'rest'; welcome(g); G.roster.push(g); addStory(g, 'An outlaw taken alive in the wild, who chose the oath over the cross.'); return `${g.name} swears the gladiator's oath and joins your school. He is badly hurt and needs four weeks to heal, and his morale is low.`; } },
-      { label: () => 'Hand him to the Magistrate (40 denarii, favour +3)', run: () => { G.denarii += 40; favor('magistrate', 3); return 'You hand him over to the Magistrate, who pays you 40 denarii and has him executed. Magistrate favour +3.'; } },
-      { label: () => 'Let him go (morale +3)', run: () => { G.roster.forEach(g => { if (!g.away) g.morale = clamp(g.morale + 3, 0, 100); }); return 'You let him go free, to his great surprise. Your men approve: morale +3.'; } },
+      { label: () => $t('wilds.WILD_EVENTS.wCaptive.take_him_into_your_school'), ok: () => G.roster.length < capacity(), run: c => { const g = c.g; delete g.outlaw; g.gear = emptyGear(); g.weapon = 0; g.armor = 0; g.id = ++G.nextId; g.wins = g.losses = g.kills = 0; g.xp = 0; g.rank = 0; g.perkPending = 0; g.injury = 4; g.morale = 45; g.hp = Math.round(maxHp(g) * 0.4); g.story = []; g.scars = []; g.activity = 'rest'; welcome(g); G.roster.push(g); addStory(g, $t('wilds.WILD_EVENTS.wCaptive.an_outlaw_taken_alive_in_the')); return $t('wilds.WILD_EVENTS.wCaptive.name_swears_the_gladiators_oath', { name: g.name }); } },
+      { label: () => $t('wilds.WILD_EVENTS.wCaptive.hand_him_to_the_magistrate_40'), run: () => { G.denarii += 40; favor('magistrate', 3); return $t('wilds.WILD_EVENTS.wCaptive.you_hand_him_over_to_the'); } },
+      { label: () => $t('wilds.WILD_EVENTS.wCaptive.let_him_go_morale_3'), run: () => { G.roster.forEach(g => { if (!g.away) g.morale = clamp(g.morale + 3, 0, 100); }); return $t('wilds.WILD_EVENTS.wCaptive.you_let_him_go_free_to_his_great'); } },
     ],
   },
 };
 // ---- the night before: he says what it is, if he is asked ----
 const firesideMan = () => G.roster.find(g => questDef(g) && !g.away && !g.quest.talked) || null;
 WILD_EVENTS.wFireside = {
-  title: 'A fighter sits alone by the fire', can: () => !!G.field && !!firesideMan(), make: () => ({ g: firesideMan().id }),
-  text: c => `Your men have made camp for the night. <b>${gn(c.g)}</b>, whose journey this is, has not eaten. He is sitting apart from the others, looking down the road you will take next week.`,
+  title: $t('wilds.title.a_fighter_sits_alone_by_the_fire'), can: () => !!G.field && !!firesideMan(), make: () => ({ g: firesideMan().id }),
+  text: c => `${$t('wilds.text.your_men_have_made_camp_for_the', { name: gn(c.g) })}`,
   opts: [
-    { label: () => 'Sit with him and ask what troubles him (his morale +8)', run: c => { const g = byId(c.g), Q = questDef(g); if (!Q) return 'He is asleep, or seems to be.'; g.quest.talked = true; g.quest.heard = true; evMor(g, 8); return `After a long silence, he tells you. ${Q.fire ? Q.fire(g) : '"It is nothing. It is just a thing I have to do."'} Now you know what is waiting at the end of his journey. His morale is +8.`; } },
-    { label: () => 'Send him food and wine (his morale +4)', run: c => { const g = byId(c.g); if (!g || !g.quest) return 'He is asleep, or seems to be.'; g.quest.talked = true; evMor(g, 4); return `${g.name} eats, and later he joins the others by the fire. His morale is +4.`; } },
-    { label: () => 'Leave him alone', run: c => { const g = byId(c.g); if (g && g.quest) g.quest.talked = true; return 'You leave him alone with his thoughts.'; } },
+    { label: () => $t('wilds.opts.label.sit_with_him_and_ask_what'), run: c => { const g = byId(c.g), Q = questDef(g); if (!Q) return $t('wilds.opts.run.he_is_asleep_or_seems_to_be'); g.quest.talked = true; g.quest.heard = true; evMor(g, 8); return $t('wilds.opts.run.after_a_long_silence_he_tells', { v: Q.fire ? Q.fire(g) : $t('wilds.opts.run.it_is_nothing_it_is_just_a_thing') }); } },
+    { label: () => $t('wilds.opts.label.send_him_food_and_wine_his'), run: c => { const g = byId(c.g); if (!g || !g.quest) return $t('wilds.opts.run.he_is_asleep_or_seems_to_be'); g.quest.talked = true; evMor(g, 4); return $t('wilds.opts.run.name_eats_and_later_he_joins_the', { name: g.name }); } },
+    { label: () => $t('wilds.opts.label.leave_him_alone'), run: c => { const g = byId(c.g); if (g && g.quest) g.quest.talked = true; return $t('wilds.opts.run.you_leave_him_alone_with_his'); } },
   ],
 };
 addEvents(WILD_EVENTS, { auto: true, wild: true });
@@ -1163,12 +1163,12 @@ function wildWalked(d) {
 // Where the hunt for the eagle stands, in a line.
 function eagleLead() {
   const M = wildMap();
-  return ['', 'A dead man\'s letter speaks of a survivor of the Seventeenth. Find the old soldier\'s hut, east along the road, by the Greywood.',
-    'The old soldier has drawn you the valley where the legion died. Find the field of the Seventeenth, in the fells.',
-    'A centurion\'s crest is worn by Crixos One-Eye. Find his stockade, in the Blackmere.',
-    'The eagle was buried with the hill-king. Find his barrow, at the end of the fell road.',
-    'You have the eagle of the Seventeenth. Carry it home.',
-    M.eagle === 'rome' ? 'The eagle of the Seventeenth went back to Rome by your hand.' : M.eagle === 'kept' ? 'The eagle of the Seventeenth stands over your gate.' : 'The eagle of the Seventeenth was sold.'][M.story];
+  return ['', $t('wilds.eagleLead.a_dead_mans_letter_speaks_of_a'),
+    $t('wilds.eagleLead.the_old_soldier_has_drawn_you'),
+    $t('wilds.eagleLead.a_centurions_crest_is_worn_by'),
+    $t('wilds.eagleLead.the_eagle_was_buried_with_the'),
+    $t('wilds.eagleLead.you_have_the_eagle_of_the'),
+    M.eagle === 'rome' ? $t('wilds.eagleLead.the_eagle_of_the_seventeenth') : M.eagle === 'kept' ? $t('wilds.eagleLead.the_eagle_of_the_seventeenth_2') : $t('wilds.eagleLead.the_eagle_of_the_seventeenth_was')][M.story];
 }
 
 // =====================================================================================================
@@ -1178,7 +1178,7 @@ function eagleLead() {
 // who knows where a king was buried with his sword. Each sends the school to one of the landmarks of the
 // province. G.asks are those waiting; G.errands are the ones you have taken on.
 // =====================================================================================================
-const LANDMARKS = ['The great oak', 'A villa in its garden', 'The old arch', 'The wine press', 'The fallen colossus', 'An old battlefield', 'The bee garden', 'The mill', 'A wreck on the strand', 'The beacon', 'The bones of a whale', "The fishers' huts", 'The charcoal burners', "The hunters' lodge", 'A burnt village', 'The great quarry', 'The lime kiln', 'The unfinished columns', 'The watchtower', 'The hot spring', 'The eagle rock', 'The ring of stones', "The giant's table", 'The needle', 'The drowned temple', 'The causeway', 'The bog oak', 'The huts on stilts', 'The wolf stone', "The shepherds' fold", 'The gallows', 'The broken aqueduct', 'The great waterfall', 'The salt pans', 'The sacred grove', 'The white temple', 'The barrow of kings', 'The fort', 'The old arena', 'The ferry'];
+const LANDMARKS = [$t('wilds.LANDMARKS.the_great_oak'), $t('wilds.LANDMARKS.a_villa_in_its_garden'), $t('wilds.LANDMARKS.the_old_arch'), $t('wilds.LANDMARKS.the_wine_press'), $t('wilds.LANDMARKS.the_fallen_colossus'), $t('wilds.LANDMARKS.an_old_battlefield'), $t('wilds.LANDMARKS.the_bee_garden'), $t('wilds.LANDMARKS.the_mill'), $t('wilds.LANDMARKS.a_wreck_on_the_strand'), $t('wilds.LANDMARKS.the_beacon'), $t('wilds.LANDMARKS.the_bones_of_a_whale'), $t('wilds.LANDMARKS.the_fishers_huts'), $t('wilds.LANDMARKS.the_charcoal_burners'), $t('wilds.LANDMARKS.the_hunters_lodge'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_great_quarry'), $t('wilds.LANDMARKS.the_lime_kiln'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_watchtower'), $t('wilds.LANDMARKS.the_hot_spring'), $t('wilds.LANDMARKS.the_eagle_rock'), $t('wilds.LANDMARKS.the_ring_of_stones'), $t('wilds.LANDMARKS.the_giants_table'), $t('wilds.LANDMARKS.the_needle'), $t('wilds.LANDMARKS.the_drowned_temple'), $t('wilds.LANDMARKS.the_causeway'), $t('wilds.LANDMARKS.the_bog_oak'), $t('wilds.LANDMARKS.the_huts_on_stilts'), $t('wilds.LANDMARKS.the_wolf_stone'), $t('wilds.LANDMARKS.the_shepherds_fold'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.the_broken_aqueduct'), $t('wilds.LANDMARKS.the_great_waterfall'), $t('wilds.LANDMARKS.the_salt_pans'), $t('wilds.LANDMARKS.the_sacred_grove'), $t('wilds.LANDMARKS.the_white_temple'), $t('wilds.LANDMARKS.the_barrow_of_kings'), $t('wilds.LANDMARKS.the_fort'), $t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.the_ferry')];
 // Where each landmark stands, as a place the school can walk to. The map paints them (province.js); without the map
 // (the tests) each is given a spot of its own from its name. Where there is a page, only what the map gave is kept:
 // asked before the map has been painted, the spots given from the names are an answer for now and are not kept, or the
@@ -1220,39 +1220,39 @@ const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
 
 // ---------- unique pieces, each lying at one landmark until somebody is sent for it ----------
 Object.assign(RELICS, {
-  kingsblade: { quest: true, name: "The barrow-king's sword", slot: 'weapon', r: 5, note: 'Forty years in the dark and it took an edge at the first stroke of the stone. A further 1.5 on every blow.', add: z => { z.dmg += 1.5; } },
-  tidemask:   { quest: true, name: "The drowned priest's mask", slot: 'head', r: 5, note: 'Bronze, green with the marsh, with no mouth. He is a further 20% harder to stun.', add: z => { z.stunRes += 0.2; } },
-  wolfmantle: { quest: true, name: 'The wolf-stone mantle', slot: 'shoulders', r: 5, note: 'A grey pelt nobody remembers killing. He dodges 4% more and bleeds far less.', add: z => { z.dodge += 0.046; z.bleedRes += 0.25; } },
-  colossus:   { quest: true, name: "The colossus's greaves", slot: 'legs', r: 6, note: 'Cast for a statue, not a man; they fit all the same. A further 1 off every blow, and he cannot be hamstrung.', add: z => { z.armor += 1; z.hamRes += 0.5; } },
-  cutlass:    { quest: true, name: "The sea-captain's blade", slot: 'weapon', r: 4, note: 'Light, curved and quick in the hand. A further 1 on every blow, and he moves 4% faster.', add: z => { z.dmg += 1; z.speed += 0.04; } },
-  oldhelm:    { quest: true, name: "The first champion's helm", slot: 'head', r: 6, note: 'The crest is gone; the dents are not. Critical hits against him are a further 14% less likely.', add: z => { z.critRes += 0.14; } },
-  eaglecrest: { quest: true, name: 'The eagle-feather crest', slot: 'head', r: 4, note: 'Three feathers from the nest on the rock. He moves a further 6% faster.', add: z => { z.speed += 0.06; } },
-  bracers:    { quest: true, name: "The quarry-master's bracers", slot: 'arms', r: 5, note: 'Iron bands made to turn a falling block. A further 6% block, and his sword arm cannot be numbed.', add: z => { z.block += 0.06; z.armRes += 0.4; } },
-  bogiron:    { quest: true, name: 'The bog-iron cuirass', slot: 'chest', r: 5, note: 'Black, pitted, and harder than anything a smith has made since. Takes a further 1.3 off every blow.', add: z => { z.armor += 1.3; } },
-  girdle:     { quest: true, name: 'The girdle of the grove', slot: 'chest', r: 4, note: 'Oak bark and silver wire, blessed over. He dodges 3% more and is 12% harder to stun.', add: z => { z.dodge += 0.036; z.stunRes += 0.12; } },
-  gladius:    { quest: true, name: "A centurion's gladius", slot: 'weapon', r: 5, note: 'Given, not found: the fort does not forget. A further 1.2 on every blow.', add: z => { z.dmg += 1.2; } },
-  vinestaff:  { quest: true, name: "The old doctore's greaves", slot: 'legs', r: 4, note: 'Worn by the man who trained the first school in this town. He moves a further 4% faster.', add: z => { z.speed += 0.04; } },
+  kingsblade: { quest: true, name: $t('wilds.kingsblade.name.the_barrow_kings_sword'), slot: 'weapon', r: 5, note: $t('wilds.kingsblade.note.forty_years_in_the_dark_and_it'), add: z => { z.dmg += 1.5; } },
+  tidemask:   { quest: true, name: $t('wilds.tidemask.name.the_drowned_priests_mask'), slot: 'head', r: 5, note: $t('wilds.tidemask.note.bronze_green_with_the_marsh_with'), add: z => { z.stunRes += 0.2; } },
+  wolfmantle: { quest: true, name: $t('wilds.wolfmantle.name.the_wolf_stone_mantle'), slot: 'shoulders', r: 5, note: $t('wilds.wolfmantle.note.a_grey_pelt_nobody_remembers'), add: z => { z.dodge += 0.046; z.bleedRes += 0.25; } },
+  colossus:   { quest: true, name: $t('wilds.colossus.name.the_colossuss_greaves'), slot: 'legs', r: 6, note: $t('wilds.colossus.note.cast_for_a_statue_not_a_man_they'), add: z => { z.armor += 1; z.hamRes += 0.5; } },
+  cutlass:    { quest: true, name: $t('wilds.cutlass.name.the_sea_captains_blade'), slot: 'weapon', r: 4, note: $t('wilds.cutlass.note.light_curved_and_quick_in_the'), add: z => { z.dmg += 1; z.speed += 0.04; } },
+  oldhelm:    { quest: true, name: $t('wilds.oldhelm.name.the_first_champions_helm'), slot: 'head', r: 6, note: $t('wilds.oldhelm.note.the_crest_is_gone_the_dents_are'), add: z => { z.critRes += 0.14; } },
+  eaglecrest: { quest: true, name: $t('wilds.eaglecrest.name.the_eagle_feather_crest'), slot: 'head', r: 4, note: $t('wilds.eaglecrest.note.three_feathers_from_the_nest_on'), add: z => { z.speed += 0.06; } },
+  bracers:    { quest: true, name: $t('wilds.bracers.name.the_quarry_masters_bracers'), slot: 'arms', r: 5, note: $t('wilds.bracers.note.iron_bands_made_to_turn_a'), add: z => { z.block += 0.06; z.armRes += 0.4; } },
+  bogiron:    { quest: true, name: $t('wilds.bogiron.name.the_bog_iron_cuirass'), slot: 'chest', r: 5, note: $t('wilds.bogiron.note.black_pitted_and_harder_than'), add: z => { z.armor += 1.3; } },
+  girdle:     { quest: true, name: $t('wilds.girdle.name.the_girdle_of_the_grove'), slot: 'chest', r: 4, note: $t('wilds.girdle.note.oak_bark_and_silver_wire_blessed'), add: z => { z.dodge += 0.036; z.stunRes += 0.12; } },
+  gladius:    { quest: true, name: $t('wilds.gladius.name.a_centurions_gladius'), slot: 'weapon', r: 5, note: $t('wilds.gladius.note.given_not_found_the_fort_does'), add: z => { z.dmg += 1.2; } },
+  vinestaff:  { quest: true, name: $t('wilds.vinestaff.name.the_old_doctores_greaves'), slot: 'legs', r: 4, note: $t('wilds.vinestaff.note.worn_by_the_man_who_trained_the'), add: z => { z.speed += 0.04; } },
 });
 
 // ---------- who is waiting at the landmark ----------
 // A quest is not a lair with another name. Whoever holds the place has a name, is a grade better than his country
 // and has an edge of his own; and a great beast is half as strong again as its kind.
 const QUEST_NAMES = {
-  outlaw: ['Brennos Split-Lip', 'Tall Marcus', 'The Tanner', 'Cotta the Deserter', 'Red Ursus', 'One-Hand Varus', 'Gallio of the Marsh'],
-  slaver: ['The Syrian', 'Milo the Rope', 'Old Scar-Back', 'Demos the Buyer'],
-  champion: ['Aquila of Capua', 'Vintius the Thracian', 'Leontes, called the Lion', 'Iron Gallus', 'Corvus Twice-Crowned'],
-  wolf: ['The old grey', 'Split-Ear', 'The black bitch'], boar: ['The great tusker', 'Old Ironside'], bear: ['The grey bear', 'Mother of the Fells', 'Scar-Shoulder'], lion: ['The man-eater', 'The pale lion', 'Old Yellow-Eye'],
+  outlaw: [$t('wilds.QUEST_NAMES.outlaw.brennos_split_lip'), $t('wilds.QUEST_NAMES.outlaw.tall_marcus'), $t('wilds.QUEST_NAMES.outlaw.the_tanner'), $t('wilds.QUEST_NAMES.outlaw.cotta_the_deserter'), $t('wilds.QUEST_NAMES.outlaw.red_ursus'), $t('wilds.QUEST_NAMES.outlaw.one_hand_varus'), $t('wilds.QUEST_NAMES.outlaw.gallio_of_the_marsh')],
+  slaver: [$t('wilds.QUEST_NAMES.slaver.the_syrian'), $t('wilds.QUEST_NAMES.slaver.milo_the_rope'), $t('wilds.QUEST_NAMES.slaver.old_scar_back'), $t('wilds.QUEST_NAMES.slaver.demos_the_buyer')],
+  champion: [$t('wilds.QUEST_NAMES.champion.aquila_of_capua'), $t('wilds.QUEST_NAMES.champion.vintius_the_thracian'), $t('wilds.QUEST_NAMES.champion.leontes_called_the_lion'), $t('wilds.QUEST_NAMES.champion.iron_gallus'), $t('wilds.QUEST_NAMES.champion.corvus_twice_crowned')],
+  wolf: [$t('wilds.QUEST_NAMES.wolf.the_old_grey'), 'Split-Ear', $t('wilds.QUEST_NAMES.wolf.the_black_bitch')], boar: [$t('wilds.QUEST_NAMES.boar.the_great_tusker'), $t('wilds.QUEST_NAMES.boar.old_ironside')], bear: [$t('wilds.QUEST_NAMES.bear.the_grey_bear'), $t('wilds.QUEST_NAMES.bear.mother_of_the_fells'), 'Scar-Shoulder'], lion: [$t('wilds.QUEST_NAMES.lion.the_man_eater'), $t('wilds.QUEST_NAMES.lion.the_pale_lion'), $t('wilds.QUEST_NAMES.lion.old_yellow_eye')],
 };
 function questBoss(tier, name, o) {
   const g = makeEnemy(WILD_BUDGET[tier - 1] + 5 + ((o && o.boost) || 0), clamp(tier, 0, 4), { cls: o && o.cls });
-  g.name = name || pick(QUEST_NAMES.outlaw || ['Their leader']); g.outlaw = true; g.boss = true; g.gear = null;      // a quest taken before leaders had names still has one to fight
+  g.name = name || pick(QUEST_NAMES.outlaw || [$t('wilds.questBoss.their_leader')]); g.outlaw = true; g.boss = true; g.gear = null;      // a quest taken before leaders had names still has one to fight
   for (const t of ((o && o.traits) || [])) if (TRAITS[t] && !g.traits.includes(t)) g.traits.push(t);
   g.morale = 90; g.hp = maxHp(g);
   return g;
 }
 function questBeast(kind, tier, name, mult) {
   const b = makeBeast(kind, WILD_BUDGET[tier - 1] * (mult || 1.5));
-  b.name = name || pick(QUEST_NAMES.great || ['The great one']); b.boss = true; b.traits.push('ironhide'); b.hp = maxHp(b);
+  b.name = name || pick(QUEST_NAMES.great || [$t('wilds.questBeast.the_great_one')]); b.boss = true; b.traits.push('ironhide'); b.hp = maxHp(b);
   return b;
 }
 const greatKind = tier => tier <= 1 ? 'boar' : tier === 2 ? 'boar' : tier === 3 ? 'bear' : 'lion';
@@ -1265,215 +1265,215 @@ const QUEST_GOALS = {
 
 // ---------- who comes to the fountain ----------
 const GIVERS = {
-  shepherd:  { what: 'a shepherd', names: ['Old Tiro', 'Gaius the herd', 'Lame Marcus', 'Bodua'], tunic: '#8a6a4a', hair: '#8a8a8a', skin: '#c9966c' },
-  widow:     { what: 'a widow', names: ['Aemilia', 'The widow Paulla', 'Old Fausta', 'Cornelia'], tunic: '#4a4a52', hair: '#3a2a1c', skin: '#d9a57c' },
-  merchant:  { what: 'a merchant', names: ['Vibius the factor', 'Sextus Quarta', 'A Greek named Philon', 'Rufus the oil-seller'], tunic: '#3f7a5a', hair: '#2a1c14', skin: '#c9966c' },
-  hunter:    { what: 'a hunter', names: ['Brocc', 'One-Ear', 'Vindex', 'The boar-man'], tunic: '#5a6a3a', hair: '#6a4a2a', skin: '#8a5a3a' },
-  priest:    { what: 'a priest', names: ['The flamen Lucius', 'Brother Sabinus', 'The grey priest'], tunic: '#e8e2d2', hair: '#c9c2b2', skin: '#d9a57c' },
-  veteran:   { what: 'an old soldier', names: ['Decimus, of the Ninth', 'Crooked Quintus', 'The standard-bearer', 'Old Varro'], tunic: '#a8261c', hair: '#b4bec8', skin: '#c9966c' },
-  clerk:     { what: "the Magistrate's clerk", names: ['The clerk Hilarus', 'A man of the Magistrate', 'Scribe Nicias'], tunic: '#7a2a8a', hair: '#2a1c14', skin: '#e3b48f' },
-  scholar:   { what: 'a scholar', names: ['Strabo the surveyor', 'A Greek with instruments', 'Master Pollio'], tunic: '#5a8a9a', hair: '#8a8a8a', skin: '#e3b48f' },
-  physician: { what: 'a physician', names: ['Eudemos the Greek', 'The surgeon Kleon', 'Old Scribonius'], tunic: '#b8b0a0', hair: '#5a5a5a', skin: '#c9966c' },
-  noble:     { what: 'a young noble', names: ['Young Flavius', 'The lady Sabina', 'Marcellus Minor'], tunic: '#c9a21e', hair: '#3a2a1c', skin: '#e3b48f' },
+  shepherd:  { what: $t('wilds.GIVERS.shepherd.a_shepherd'), names: [$t('wilds.GIVERS.shepherd.old_tiro'), $t('wilds.GIVERS.shepherd.gaius_the_herd'), $t('wilds.GIVERS.shepherd.lame_marcus'), $t('wilds.GIVERS.shepherd.bodua')], tunic: '#8a6a4a', hair: '#8a8a8a', skin: '#c9966c' },
+  widow:     { what: $t('wilds.GIVERS.widow.a_widow'), names: [$t('wilds.GIVERS.widow.aemilia'), $t('wilds.GIVERS.widow.the_widow_paulla'), $t('wilds.GIVERS.widow.old_fausta'), $t('wilds.GIVERS.widow.cornelia')], tunic: '#4a4a52', hair: '#3a2a1c', skin: '#d9a57c' },
+  merchant:  { what: $t('wilds.GIVERS.merchant.a_merchant'), names: [$t('wilds.GIVERS.merchant.vibius_the_factor'), $t('wilds.GIVERS.merchant.sextus_quarta'), $t('wilds.GIVERS.merchant.a_greek_named_philon'), $t('wilds.GIVERS.merchant.rufus_the_oil_seller')], tunic: '#3f7a5a', hair: '#2a1c14', skin: '#c9966c' },
+  hunter:    { what: $t('wilds.GIVERS.hunter.a_hunter'), names: [$t('wilds.GIVERS.hunter.brocc'), 'One-Ear', $t('wilds.GIVERS.hunter.vindex'), $t('wilds.GIVERS.hunter.the_boar_man')], tunic: '#5a6a3a', hair: '#6a4a2a', skin: '#8a5a3a' },
+  priest:    { what: $t('wilds.GIVERS.priest.a_priest'), names: [$t('wilds.GIVERS.priest.the_flamen_lucius'), $t('wilds.GIVERS.priest.brother_sabinus'), $t('wilds.GIVERS.priest.the_grey_priest')], tunic: '#e8e2d2', hair: '#c9c2b2', skin: '#d9a57c' },
+  veteran:   { what: $t('wilds.GIVERS.veteran.an_old_soldier'), names: [$t('wilds.GIVERS.veteran.decimus_of_the_ninth'), $t('wilds.GIVERS.veteran.crooked_quintus'), $t('wilds.GIVERS.veteran.the_standard_bearer'), $t('wilds.GIVERS.veteran.old_varro')], tunic: '#a8261c', hair: '#b4bec8', skin: '#c9966c' },
+  clerk:     { what: $t('wilds.GIVERS.clerk.the_magistrates_clerk'), names: [$t('wilds.GIVERS.clerk.the_clerk_hilarus'), $t('wilds.GIVERS.clerk.a_man_of_the_magistrate'), $t('wilds.GIVERS.clerk.scribe_nicias')], tunic: '#7a2a8a', hair: '#2a1c14', skin: '#e3b48f' },
+  scholar:   { what: $t('wilds.GIVERS.scholar.a_scholar'), names: [$t('wilds.GIVERS.scholar.strabo_the_surveyor'), $t('wilds.GIVERS.scholar.a_greek_with_instruments'), $t('wilds.GIVERS.scholar.master_pollio')], tunic: '#5a8a9a', hair: '#8a8a8a', skin: '#e3b48f' },
+  physician: { what: $t('wilds.GIVERS.physician.a_physician'), names: [$t('wilds.GIVERS.physician.eudemos_the_greek'), $t('wilds.GIVERS.physician.the_surgeon_kleon'), $t('wilds.GIVERS.physician.old_scribonius')], tunic: '#b8b0a0', hair: '#5a5a5a', skin: '#c9966c' },
+  noble:     { what: $t('wilds.GIVERS.noble.a_young_noble'), names: [$t('wilds.GIVERS.noble.young_flavius'), $t('wilds.GIVERS.noble.the_lady_sabina'), $t('wilds.GIVERS.noble.marcellus_minor')], tunic: '#c9a21e', hair: '#3a2a1c', skin: '#e3b48f' },
 };
 
 // ---------- what they ask ----------
 // type: fight (go and beat something), fetch (find a thing), give (carry something there), rescue (a clue, then a fight).
 const ERRANDS = {
-  wolves: { type: 'fight', givers: ['shepherd'], marks: ["The shepherds' fold", 'The bee garden', 'The mill', 'The wine press', 'The great oak', 'The charcoal burners', "The hunters' lodge"], bg: 'forest',
-    title: m => `Wolves at ${lower(m)}`, boss: 'wolf', next: 'wolfden', goal: { kind: 'clean', pay: 1.25, met: 'None of your men went down, so the shepherd pays extra.', miss: '' },
+  wolves: { type: 'fight', givers: ['shepherd'], marks: [$t('wilds.LANDMARKS.the_shepherds_fold'), $t('wilds.LANDMARKS.the_bee_garden'), $t('wilds.LANDMARKS.the_mill'), $t('wilds.LANDMARKS.the_wine_press'), $t('wilds.LANDMARKS.the_great_oak'), $t('wilds.LANDMARKS.the_charcoal_burners'), $t('wilds.LANDMARKS.the_hunters_lodge')], bg: 'forest',
+    title: m => $t('wilds.ERRANDS.wolves.wolves_at_lower', { lower: lower(m) }), boss: 'wolf', next: 'wolfden', goal: { kind: 'clean', pay: 1.25, met: $t('wilds.ERRANDS.wolves.none_of_your_men_went_down_so'), miss: '' },
     foes: q => [questBeast('wolf', q.tier, q.boss, 1.35)].concat(lesser('wolf', q.tier, 2 + q.tier)),
-    lead: q => `It is a big pack, led by one large wolf: <b>${q.boss}</b>.`,
-    ask: q => `"Wolves come down to ${lower(q.mark)} every night. Last week they killed six of my sheep and my dog. Kill the pack and I will pay you ${q.pay} denarii."`,
-    at: q => `You have reached ${lower(q.mark)}. The ground is torn up and there are bones in the grass. The wolves are here.`,
-    won: q => `The pack is dead. ${q.mark} is safe again.`,
-    twist: { title: 'Wolf cubs',
-      text: q => `Behind the body of <b>${q.boss || 'the pack leader'}</b> your men find a den with four young cubs in it. You must decide what to do with them.`,
+    lead: q => `${$t('wilds.ERRANDS.wolves.it_is_a_big_pack_led_by_one', { boss: q.boss })}`,
+    ask: q => $t('wilds.ERRANDS.wolves.wolves_come_down_to_lower_every', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.wolves.you_have_reached_lower_the', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.wolves.the_pack_is_dead_mark_is_safe', { mark: q.mark }),
+    twist: { title: $t('wilds.ERRANDS.wolves.wolf_cubs'),
+      text: q => `${$t('wilds.ERRANDS.wolves.behind_the_body_of_v_your_men', { v: q.boss || $t('wilds.ERRANDS.wolves.the_pack_leader') })}`,
       opts: [
-        { label: () => 'Sell them to the arena (coin)', run: q => { const n = coinFor(14, q.tier); G.denarii += n; return `You sell the cubs to the arena's beast-master for <b class="gold num">${n}</b> denarii.`; } },
-        { label: () => 'Kill them too (more pay)', run: q => { q.owedPay = round5(q.owedPay * 1.1); return `You kill the cubs. ${q.giver.name} wanted every wolf dead, and raises the pay to <b class="num">${q.owedPay}</b> denarii.`; } },
-        { label: () => 'Leave them alive (morale, Temple favour)', run: () => { favor('temple', 2); fieldParty().forEach(g => evMor(g, 3)); return 'You leave the cubs alive. Your men are glad of it: morale +3. The priests hold the wolf sacred to Mars, and approve: Temple favour +2.'; } },
+        { label: () => $t('wilds.ERRANDS.wolves.sell_them_to_the_arena_coin'), run: q => { const n = coinFor(14, q.tier); G.denarii += n; return `${$t('wilds.ERRANDS.wolves.you_sell_the_cubs_to_the_arenas', { n })}`; } },
+        { label: () => $t('wilds.ERRANDS.wolves.kill_them_too_more_pay'), run: q => { q.owedPay = round5(q.owedPay * 1.1); return `${$t('wilds.ERRANDS.wolves.you_kill_the_cubs_name_wanted', { name: q.giver.name, owedPay: q.owedPay })}`; } },
+        { label: () => $t('wilds.ERRANDS.wolves.leave_them_alive_morale_temple'), run: () => { favor('temple', 2); fieldParty().forEach(g => evMor(g, 3)); return $t('wilds.ERRANDS.wolves.you_leave_the_cubs_alive_your'); } },
       ] } },
-  bandits: { type: 'fight', givers: ['merchant', 'clerk'], marks: ['The old arena', 'A burnt village', 'The gallows', 'The old arch', 'The unfinished columns', 'The broken aqueduct', 'The causeway'], bg: 'camp', fame: 1,
-    title: m => `Robbers at ${lower(m)}`, boss: 'outlaw', next: 'paymaster', goal: { kind: 'swift', secs: q => 14 + q.tier * 1.5, loot: true, met: 'You beat them before any could run, so their plunder is still in the camp.', miss: 'Two of them escaped with the best of the plunder.' },
+  bandits: { type: 'fight', givers: ['merchant', 'clerk'], marks: [$t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.the_old_arch'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_broken_aqueduct'), $t('wilds.LANDMARKS.the_causeway')], bg: 'camp', fame: 1,
+    title: m => $t('wilds.ERRANDS.bandits.robbers_at_lower', { lower: lower(m) }), boss: 'outlaw', next: 'paymaster', goal: { kind: 'swift', secs: q => 14 + q.tier * 1.5, loot: true, met: $t('wilds.ERRANDS.bandits.you_beat_them_before_any_could'), miss: $t('wilds.ERRANDS.bandits.two_of_them_escaped_with_the') },
     foes: q => [questBoss(q.tier, q.boss, { traits: ['brute'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 2))),
-    lead: q => `Their leader is <b>${q.boss}</b>, and he is much stronger than the rest. Win quickly, or some of them will run off with the plunder.`,
-    ask: q => `"Robbers have taken three of my carts this month, and one of my drivers never came home. They are camped at ${lower(q.mark)}. Drive them out and I will pay ${q.pay} denarii. Keep my name out of it."`,
-    at: q => `You have reached ${lower(q.mark)}. The robbers are sitting round a fire, and they grab their weapons when they see you.`,
-    won: q => `The robbers are beaten. The road past ${lower(q.mark)} is safe again.`,
-    twist: { title: 'Stolen goods',
-      text: q => `In the robbers' camp you find three cartloads of stolen oil, cloth and tableware. Most of it still carries the seals of merchants from the town. Nobody but you knows it is here.`,
+    lead: q => `${$t('wilds.ERRANDS.bandits.their_leader_is_boss_and_he_is', { boss: q.boss })}`,
+    ask: q => $t('wilds.ERRANDS.bandits.robbers_have_taken_three_of_my', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.bandits.you_have_reached_lower_the', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.bandits.the_robbers_are_beaten_the_road', { lower: lower(q.mark) }),
+    twist: { title: $t('wilds.ERRANDS.bandits.stolen_goods'),
+      text: q => $t('wilds.ERRANDS.bandits.in_the_robbers_camp_you_find'),
       opts: [
-        { label: () => 'Return it to the merchants (Guild favour, fame)', run: q => { favor('guild', 5); q.owedFame += 2; return 'You load it on the robbers\' mules and take it back to its owners. The Guild is grateful: favour +5, and extra fame when you are paid.'; } },
-        { label: () => 'Sell it quietly (coin, some risk)', run: q => { const n = coinFor(32, q.tier); G.denarii += n; if (chance(0.35)) { favor('guild', -4); return `You sell it at a farm for <b class="gold num">${n}</b> denarii. But somebody there recognised the seals and told the Guild: favour -4.`; } return `You sell it at a farm for <b class="gold num">${n}</b> denarii, and nobody asks where it came from.`; } },
-        { label: () => 'Let your men keep it (morale)', run: () => { fieldParty().forEach(g => evMor(g, 10)); return 'Your men share out the cloth and the jars between them. Morale +10 for every man with you.'; } },
+        { label: () => $t('wilds.ERRANDS.bandits.return_it_to_the_merchants_guild'), run: q => { favor('guild', 5); q.owedFame += 2; return $t('wilds.ERRANDS.bandits.you_load_it_on_the_robbers_mules'); } },
+        { label: () => $t('wilds.ERRANDS.bandits.sell_it_quietly_coin_some_risk'), run: q => { const n = coinFor(32, q.tier); G.denarii += n; if (chance(0.35)) { favor('guild', -4); return `${$t('wilds.ERRANDS.bandits.you_sell_it_at_a_farm_for_n', { n })}`; } return `${$t('wilds.ERRANDS.bandits.you_sell_it_at_a_farm_for_n_2', { n })}`; } },
+        { label: () => $t('wilds.ERRANDS.bandits.let_your_men_keep_it_morale'), run: () => { fieldParty().forEach(g => evMor(g, 10)); return $t('wilds.ERRANDS.bandits.your_men_share_out_the_cloth_and'); } },
       ] } },
-  beastking: { type: 'fight', givers: ['hunter'], marks: ['The eagle rock', 'The hot spring', 'The great waterfall', 'The wolf stone', "The giant's table"], bg: 'rock', fame: 3, pay: 1.3,
-    title: m => `The beast of ${lower(m)}`, boss: 'great', trophy: true,
+  beastking: { type: 'fight', givers: ['hunter'], marks: [$t('wilds.LANDMARKS.the_eagle_rock'), $t('wilds.LANDMARKS.the_hot_spring'), $t('wilds.LANDMARKS.the_great_waterfall'), $t('wilds.LANDMARKS.the_wolf_stone'), $t('wilds.LANDMARKS.the_giants_table')], bg: 'rock', fame: 3, pay: 1.3,
+    title: m => $t('wilds.ERRANDS.beastking.the_beast_of_lower', { lower: lower(m) }), boss: 'great', trophy: true,
     foes: q => [questBeast(greatKind(q.tier), q.tier, q.boss, 1.7)].concat(q.tier >= 3 ? lesser(greatKind(q.tier), q.tier, q.tier - 2) : []),
-    lead: q => `The hunters call it <b>${q.boss}</b>. It is far bigger and stronger than a normal animal of its kind.`,
-    ask: q => `"There is a beast living at ${lower(q.mark)}. It killed my brother and both his dogs. I have hunted here for thirty years, and I am afraid to go back. Kill it and bring me its hide. I will pay ${q.pay} denarii, and every hunter in the province will hear what you did."`,
-    at: q => `You have reached ${lower(q.mark)}. A very large animal lives here. It has killed men before, and it is not afraid of you.`,
-    won: q => `The beast is dead. It takes four men to carry its hide, and the hunters will talk about this for years.` },
-  champion: { type: 'fight', givers: ['noble'], marks: ['The ring of stones', 'The old arena', 'The needle'], bg: 'ruin', fame: 5, pay: 0.8,
-    title: m => `A challenge at ${lower(m)}`, boss: 'champion', goal: { kind: 'clean', fame: 4, met: 'None of your men went down in front of the crowd. That earns you extra fame.', miss: '' },
+    lead: q => `${$t('wilds.ERRANDS.beastking.the_hunters_call_it_boss_it_is', { boss: q.boss })}`,
+    ask: q => $t('wilds.ERRANDS.beastking.there_is_a_beast_living_at_lower', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.beastking.you_have_reached_lower_a_very', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.beastking.the_beast_is_dead_it_takes_four') },
+  champion: { type: 'fight', givers: ['noble'], marks: [$t('wilds.LANDMARKS.the_ring_of_stones'), $t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.the_needle')], bg: 'ruin', fame: 5, pay: 0.8,
+    title: m => $t('wilds.ERRANDS.champion.a_challenge_at_lower', { lower: lower(m) }), boss: 'champion', goal: { kind: 'clean', fame: 4, met: $t('wilds.ERRANDS.champion.none_of_your_men_went_down_in'), miss: '' },
     foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['duelist', 'quickhands', 'ironwill'] })].concat(wildMen(q.tier, 2, 2)),
-    lead: q => `He is called <b>${q.boss}</b>, and two of his followers fight beside him. A crowd is watching: win without one of your men going down, and you earn extra fame.`,
-    ask: q => `"A swordsman has set himself up at ${lower(q.mark)} with his followers. He claims to be the best fighter in the province, and he has insulted my family. Beat him in front of a crowd and I will pay ${q.pay} denarii."`,
-    at: q => `You have reached ${lower(q.mark)}. The swordsman and his followers are armed and waiting, and a crowd from the nearby farms has come to watch. He greets you with respect. He is a good fighter.`,
-    won: q => `You have beaten him in front of the crowd, and everyone there will tell the story.`,
-    twist: { alive: true, title: 'He asks to join you',
-      text: q => `<b>${q.boss || 'Their leader'}</b> sits beaten, with his head bandaged. He says only one other man has ever beaten him. He would rather fight for your school than against it.`,
+    lead: q => `${$t('wilds.ERRANDS.champion.he_is_called_boss_and_two_of_his', { boss: q.boss })}`,
+    ask: q => $t('wilds.ERRANDS.champion.a_swordsman_has_set_himself_up', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.champion.you_have_reached_lower_the', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.champion.you_have_beaten_him_in_front_of'),
+    twist: { alive: true, title: $t('wilds.ERRANDS.champion.he_asks_to_join_you'),
+      text: q => `${$t('wilds.ERRANDS.champion.v_sits_beaten_with_his_head', { v: q.boss || $t('wilds.questBoss.their_leader') })}`,
       opts: [
-        { label: () => 'Take him into your school (half pay)', ok: () => G.roster.length < capacity(), run: q => {
+        { label: () => $t('wilds.ERRANDS.champion.take_him_into_your_school_half'), ok: () => G.roster.length < capacity(), run: q => {
           const g = makeGladiator(WILD_RECRUIT[q.tier - 1] + 6); if (q.boss) g.name = q.boss; g.morale = 70; g.injury = 3; welcome(g); G.roster.push(g);
-          addStory(g, `Called himself the best blade in the province, at ${lower(q.mark)}, until this house taught him otherwise.`);
+          addStory(g, $t('wilds.ERRANDS.champion.called_himself_the_best_blade_in', { lower: lower(q.mark) }));
           q.owedPay = round5(q.owedPay * 0.5);
-          return `${g.name} swears the oath and joins your school. He needs three weeks to heal. ${q.giver.name} paid to see him shamed, not hired, and will pay only half.`; } },
-        { label: () => 'Send him away in disgrace (fame)', run: q => { q.owedFame += 2; return `You break his sword and march him out past the crowd. That is what ${q.giver.name} paid for: extra fame when you are paid.`; } },
-        { label: () => 'Let him go with honour (fame, morale, less pay)', run: q => { fieldParty().forEach(g => evMor(g, 5)); G.fame += 2; q.owedPay = round5(q.owedPay * 0.8); return `You hand back his sword and let him go. The crowd and your men like it: fame +2, morale +5. ${q.giver.name} wanted him shamed, and will pay less.`; } },
+          return $t('wilds.ERRANDS.champion.name_swears_the_oath_and_joins', { name: g.name, name2: q.giver.name }); } },
+        { label: () => $t('wilds.ERRANDS.champion.send_him_away_in_disgrace_fame'), run: q => { q.owedFame += 2; return $t('wilds.ERRANDS.champion.you_break_his_sword_and_march', { name: q.giver.name }); } },
+        { label: () => $t('wilds.ERRANDS.champion.let_him_go_with_honour_fame'), run: q => { fieldParty().forEach(g => evMor(g, 5)); G.fame += 2; q.owedPay = round5(q.owedPay * 0.8); return $t('wilds.ERRANDS.champion.you_hand_back_his_sword_and_let', { name: q.giver.name }); } },
       ] } },
-  heirloom: { type: 'fetch', givers: ['widow'], marks: ['The hot spring', 'A villa in its garden', 'The wine press', 'The salt pans', 'The bones of a whale', 'The great oak'], pay: 0.8,
-    title: m => `Lost at ${lower(m)}`, thing: "her husband's ring",
-    ask: q => `"My husband lost his ring at ${lower(q.mark)} the summer before he died. I am too old to go and look for it. Find it and bring it back to me, and I will pay ${q.pay} denarii."`,
-    at: q => `You have reached ${lower(q.mark)}. The ring was lost somewhere here. Searching properly will take the whole week.`,
-    won: q => `You find the ring. It is plain iron and worth nothing, but it is the one she wants.` },
-  ledger: { type: 'fetch', guard: true, givers: ['merchant', 'clerk'], marks: ['The lime kiln', 'The great quarry', 'The mill', "The fishers' huts", 'The salt pans'], pay: 1.1,
-    title: m => `The strongbox at ${lower(m)}`, thing: 'the strongbox',
-    ask: q => `"My agent at ${lower(q.mark)} has died, and his strongbox is missing. It holds a year of my accounts. Find it and bring it back before anybody reads them. I will pay ${q.pay} denarii."`,
-    at: q => `You have reached ${lower(q.mark)}. Someone has already searched the agent's hut, and they may still be close by.`,
-    won: q => `You find the strongbox, hidden under the hearthstone.`,
-    twist: { title: 'The box is open',
-      text: q => `Whoever searched the hut broke the lock, but the tablets are still inside. Your steward reads them: ${q.giver.name} keeps two sets of accounts, and the Guild has only ever been shown one. ${q.giver.name} is expecting the box back unread.`,
+  heirloom: { type: 'fetch', givers: ['widow'], marks: [$t('wilds.LANDMARKS.the_hot_spring'), $t('wilds.LANDMARKS.a_villa_in_its_garden'), $t('wilds.LANDMARKS.the_wine_press'), $t('wilds.LANDMARKS.the_salt_pans'), $t('wilds.LANDMARKS.the_bones_of_a_whale'), $t('wilds.LANDMARKS.the_great_oak')], pay: 0.8,
+    title: m => $t('wilds.ERRANDS.heirloom.lost_at_lower', { lower: lower(m) }), thing: $t('wilds.ERRANDS.heirloom.her_husbands_ring'),
+    ask: q => $t('wilds.ERRANDS.heirloom.my_husband_lost_his_ring_at', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.heirloom.you_have_reached_lower_the_ring', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.heirloom.you_find_the_ring_it_is_plain') },
+  ledger: { type: 'fetch', guard: true, givers: ['merchant', 'clerk'], marks: [$t('wilds.LANDMARKS.the_lime_kiln'), $t('wilds.LANDMARKS.the_great_quarry'), $t('wilds.LANDMARKS.the_mill'), $t('wilds.LANDMARKS.the_fishers_huts'), $t('wilds.LANDMARKS.the_salt_pans')], pay: 1.1,
+    title: m => $t('wilds.ERRANDS.ledger.the_strongbox_at_lower', { lower: lower(m) }), thing: $t('wilds.ERRANDS.ledger.the_strongbox'),
+    ask: q => $t('wilds.ERRANDS.ledger.my_agent_at_lower_has_died_and', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.ledger.you_have_reached_lower_someone', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.ledger.you_find_the_strongbox_hidden'),
+    twist: { title: $t('wilds.ERRANDS.ledger.the_box_is_open'),
+      text: q => $t('wilds.ERRANDS.ledger.whoever_searched_the_hut_broke', { name: q.giver.name }),
       opts: [
-        { label: () => 'Shut it and say nothing (more pay)', run: q => { q.owedPay = round5(q.owedPay * 1.15); workMove(3); return `You tie the box shut and bring it back unread. ${q.giver.name} is pleased, and raises the pay to <b class="num">${q.owedPay}</b> denarii. Your name as a school that can be trusted with paid work goes up.`; } },
-        { label: () => 'Demand money to keep quiet (much more pay, fame -2)', run: q => { q.owedPay = round5(q.owedPay * 1.7); G.fame = Math.max(0, G.fame - 2); workMove(-4); return `You send word that you have read the tablets. ${q.giver.name} agrees to pay <b class="num">${q.owedPay}</b> denarii for your silence. But word of it gets round: fame -2, and people are less willing to trust you with paid work.`; } },
-        { label: () => 'Give the tablets to the Guild (Guild favour, half pay)', run: q => { G.owed = owed().filter(o => o !== q); favor('guild', 9); const n = round5(q.owedPay * 0.5); G.denarii += n; return `You hand the tablets to the Guild, and its officers send for ${q.giver.name}. You will get nothing from ${q.giver.name} now, but the Guild rewards you: favour +9, and <b class="gold num">${n}</b> denarii.`; } },
+        { label: () => $t('wilds.ERRANDS.ledger.shut_it_and_say_nothing_more_pay'), run: q => { q.owedPay = round5(q.owedPay * 1.15); workMove(3); return `${$t('wilds.ERRANDS.ledger.you_tie_the_box_shut_and_bring', { name: q.giver.name, owedPay: q.owedPay })}`; } },
+        { label: () => $t('wilds.ERRANDS.ledger.demand_money_to_keep_quiet_much'), run: q => { q.owedPay = round5(q.owedPay * 1.7); G.fame = Math.max(0, G.fame - 2); workMove(-4); return `${$t('wilds.ERRANDS.ledger.you_send_word_that_you_have_read', { name: q.giver.name, owedPay: q.owedPay })}`; } },
+        { label: () => $t('wilds.ERRANDS.ledger.give_the_tablets_to_the_guild'), run: q => { G.owed = owed().filter(o => o !== q); favor('guild', 9); const n = round5(q.owedPay * 0.5); G.denarii += n; return `${$t('wilds.ERRANDS.ledger.you_hand_the_tablets_to_the', { name: q.giver.name, n })}`; } },
       ] } },
-  supplies: { type: 'give', ambush: true, givers: ['clerk', 'veteran'], marks: ['The watchtower', 'The beacon', 'The fort', 'The ferry', 'The huts on stilts', 'The charcoal burners'], favor: ['magistrate', 4],
-    title: m => `Supplies for ${lower(m)}`,
-    ask: q => `"The soldiers at ${lower(q.mark)} have had no pay and no supplies since the roads became unsafe. The last two cart drivers were robbed. Nobody would dare to rob your school. Carry it to them and I will pay ${q.pay} denarii, and the Magistrate will hear of it."`,
-    at: q => `You have reached ${lower(q.mark)}. The soldiers saw you coming, and they are glad to see you.`,
-    won: q => `The soldiers count their pay and sign for it. They have wine tonight for the first time in a month.`,
-    twist: { title: 'An offer from the soldiers',
-      text: q => `With the pay handed over, the officer at ${lower(q.mark)} makes your men an offer. They can spend a week training against his soldiers, who fight in a line. Or they can sit down and drink with them.`,
+  supplies: { type: 'give', ambush: true, givers: ['clerk', 'veteran'], marks: [$t('wilds.LANDMARKS.the_watchtower'), $t('wilds.LANDMARKS.the_beacon'), $t('wilds.LANDMARKS.the_fort'), $t('wilds.LANDMARKS.the_ferry'), $t('wilds.LANDMARKS.the_huts_on_stilts'), $t('wilds.LANDMARKS.the_charcoal_burners')], favor: ['magistrate', 4],
+    title: m => $t('wilds.ERRANDS.supplies.supplies_for_lower', { lower: lower(m) }),
+    ask: q => $t('wilds.ERRANDS.supplies.the_soldiers_at_lower_have_had', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.supplies.you_have_reached_lower_the', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.supplies.the_soldiers_count_their_pay_and'),
+    twist: { title: $t('wilds.ERRANDS.supplies.an_offer_from_the_soldiers'),
+      text: q => $t('wilds.ERRANDS.supplies.with_the_pay_handed_over_the', { lower: lower(q.mark) }),
       opts: [
-        { label: () => 'Train with the soldiers (experience, costs a week)', run: () => { aDay(); fieldParty().forEach(g => { g.xp += 2; g.fatigue = clamp(g.fatigue + 12, 0, 100); }); return 'Your men spend the week fighting against a shield wall. Every man with you gains experience, and is more tired for it. A week passes.'; } },
-        { label: () => 'Drink with them (morale, rest)', run: () => { fieldParty().forEach(g => { evMor(g, 8); g.fatigue = clamp(g.fatigue - 8, 0, 100); }); return 'Your men spend the evening drinking and singing with the soldiers. Morale +8, and they are less tired.'; } },
-        { label: () => 'Thank him and leave', run: () => 'You thank him and march on.' },
+        { label: () => $t('wilds.ERRANDS.supplies.train_with_the_soldiers'), run: () => { aDay(); fieldParty().forEach(g => { g.xp += 2; g.fatigue = clamp(g.fatigue + 12, 0, 100); }); return $t('wilds.ERRANDS.supplies.your_men_spend_the_week_fighting'); } },
+        { label: () => $t('wilds.ERRANDS.supplies.drink_with_them_morale_rest'), run: () => { fieldParty().forEach(g => { evMor(g, 8); g.fatigue = clamp(g.fatigue - 8, 0, 100); }); return $t('wilds.ERRANDS.supplies.your_men_spend_the_evening'); } },
+        { label: () => $t('wilds.ERRANDS.supplies.thank_him_and_leave'), run: () => $t('wilds.ERRANDS.supplies.you_thank_him_and_march_on') },
       ] } },
-  offering: { type: 'give', cost: 40, givers: ['priest'], marks: ['The sacred grove', 'The white temple', 'The needle', 'The ring of stones'], favor: ['temple', 6], pay: 0.5,
-    title: m => `An offering at ${lower(m)}`,
-    ask: q => `"Years ago, in a plague, this town promised an offering at ${lower(q.mark)} and never made it. I am too old to travel. Carry the offering there for me, and add a gift of your own. I will pay ${q.pay} denarii, and the Temple will be grateful."`,
-    at: q => `You have reached ${lower(q.mark)}. It is very quiet. You have the priest's offering with you, and by custom you add something of your own.`,
-    won: q => `The offering is made. Your men mocked this errand on the way here, but they are quiet on the way back.`,
-    after: (q, lines) => { fieldParty().forEach(g => { g.morale = clamp(g.morale + 10, 0, 100); }); lines.push('Every man with you is in better spirits: morale +10.'); } },
-  survey: { type: 'give', day: true, givers: ['scholar'], marks: ['The great quarry', 'The broken aqueduct', 'The unfinished columns', 'The salt pans', 'The causeway', 'The fallen colossus'], pay: 0.9,
-    title: m => `A survey of ${lower(m)}`,
-    ask: q => `"The governor wants ${lower(q.mark)} measured and mapped. It is dangerous country, and I will not send my assistant there without guards. Take him with you. He needs one week there. I will pay ${q.pay} denarii."`,
-    at: q => `You have reached ${lower(q.mark)}. The surveyor's assistant unpacks his measuring tools. He needs the whole week.`,
-    won: q => `The assistant finishes his measurements. From here your men have had a good look at the country too.`,
-    after: (q, lines) => { const before = Object.keys(wildMap().seen).length; for (let dy = -260; dy <= 260; dy += 60) for (let dx = -260; dx <= 260; dx += 60) if (Math.hypot(dx, dy) <= 260) wildReveal(q.x + dx, q.y + dy); const n = Object.keys(wildMap().seen).length - before; if (n) lines.push(`<span class="gold">${n} new place${n === 1 ? '' : 's'} on your map.</span>`); } },
-  rescue: { type: 'rescue', givers: ['widow', 'shepherd', 'merchant'], marks: ["The fishers' huts", 'A burnt village', 'The ferry', "The shepherds' fold", 'The mill'], marks2: ['An old battlefield', 'The bog oak', 'The gallows', 'The causeway', 'The drowned temple', 'The old arena'], bg: 'camp', favor: ['guild', 4], fame: 3, pay: 1.4,
-    title: m => `Taken near ${lower(m)}`, boss: 'slaver', next: 'slavemart', goal: { kind: 'swift', secs: q => 16 + q.tier * 1.5, pay: 1, missPay: 0.7, met: 'You reached the captives before the slavers could harm them. All of them go home alive.', miss: 'The slavers killed two of the captives before you could reach them.' },
+  offering: { type: 'give', cost: 40, givers: ['priest'], marks: [$t('wilds.LANDMARKS.the_sacred_grove'), $t('wilds.LANDMARKS.the_white_temple'), $t('wilds.LANDMARKS.the_needle'), $t('wilds.LANDMARKS.the_ring_of_stones')], favor: ['temple', 6], pay: 0.5,
+    title: m => $t('wilds.ERRANDS.offering.an_offering_at_lower', { lower: lower(m) }),
+    ask: q => $t('wilds.ERRANDS.offering.years_ago_in_a_plague_this_town', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.offering.you_have_reached_lower_it_is', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.offering.the_offering_is_made_your_men'),
+    after: (q, lines) => { fieldParty().forEach(g => { g.morale = clamp(g.morale + 10, 0, 100); }); lines.push($t('wilds.ERRANDS.offering.every_man_with_you_is_in_better')); } },
+  survey: { type: 'give', day: true, givers: ['scholar'], marks: [$t('wilds.LANDMARKS.the_great_quarry'), $t('wilds.LANDMARKS.the_broken_aqueduct'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_salt_pans'), $t('wilds.LANDMARKS.the_causeway'), $t('wilds.LANDMARKS.the_fallen_colossus')], pay: 0.9,
+    title: m => $t('wilds.ERRANDS.survey.a_survey_of_lower', { lower: lower(m) }),
+    ask: q => $t('wilds.ERRANDS.survey.the_governor_wants_lower', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.survey.you_have_reached_lower_the', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.survey.the_assistant_finishes_his'),
+    after: (q, lines) => { const before = Object.keys(wildMap().seen).length; for (let dy = -260; dy <= 260; dy += 60) for (let dx = -260; dx <= 260; dx += 60) if (Math.hypot(dx, dy) <= 260) wildReveal(q.x + dx, q.y + dy); const n = Object.keys(wildMap().seen).length - before; if (n) lines.push(`<span class="gold">${$t('wilds.ERRANDS.survey.n_new_place_v_on_your_map', { n, v: n === 1 ? '' : 's' })}</span>`); } },
+  rescue: { type: 'rescue', givers: ['widow', 'shepherd', 'merchant'], marks: [$t('wilds.LANDMARKS.the_fishers_huts'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_ferry'), $t('wilds.LANDMARKS.the_shepherds_fold'), $t('wilds.LANDMARKS.the_mill')], marks2: [$t('wilds.LANDMARKS.an_old_battlefield'), $t('wilds.LANDMARKS.the_bog_oak'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.the_causeway'), $t('wilds.LANDMARKS.the_drowned_temple'), $t('wilds.LANDMARKS.the_old_arena')], bg: 'camp', favor: ['guild', 4], fame: 3, pay: 1.4,
+    title: m => $t('wilds.ERRANDS.rescue.taken_near_lower', { lower: lower(m) }), boss: 'slaver', next: 'slavemart', goal: { kind: 'swift', secs: q => 16 + q.tier * 1.5, pay: 1, missPay: 0.7, met: $t('wilds.ERRANDS.rescue.you_reached_the_captives_before'), miss: $t('wilds.ERRANDS.rescue.the_slavers_killed_two_of_the') },
     foes: q => [questBoss(q.tier, q.boss, { cls: CLASSES.retiarius ? 'retiarius' : undefined, traits: ['opener'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 1))),
-    lead: q => `Their leader is <b>${q.boss}</b>. Win quickly: if the fight drags on, he will start killing the captives.`,
-    ask: q => `"My son went to ${lower(q.mark)} nine days ago with a cart. The cart was found, but he was not. Somebody there must have seen who took him. Find him and bring him home. I have ${q.pay} denarii, and I will find more."`,
-    at: q => `You have reached ${lower(q.mark)}. At first nobody will talk. Then an old woman tells you what she saw.`,
-    clue: q => `"Slavers took him. There were six or eight of them, with a line of prisoners tied at the neck. They went towards ${lower(q.mark2)}, and they were not hurrying."`,
-    at2: q => `You have found the slavers. They are camped at ${lower(q.mark2)}, with their prisoners tied in a line beside the fire.`,
-    won: q => `The boy is among the prisoners, thin but unhurt. You free him and eleven others, and they will all tell people which school saved them.`,
-    twist: { alive: true, title: 'The slaver is alive',
-      text: q => `<b>${q.boss || 'Their leader'}</b> has been dragged out of his tent alive. He says he has silver buried nearby, and that only he can find it. The people he held prisoner are standing round him, and they want him dead.`,
+    lead: q => `${$t('wilds.ERRANDS.rescue.their_leader_is_boss_win_quickly', { boss: q.boss })}`,
+    ask: q => $t('wilds.ERRANDS.rescue.my_son_went_to_lower_nine_days', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.rescue.you_have_reached_lower_at_first', { lower: lower(q.mark) }),
+    clue: q => $t('wilds.ERRANDS.rescue.slavers_took_him_there_were_six', { lower: lower(q.mark2) }),
+    at2: q => $t('wilds.ERRANDS.rescue.you_have_found_the_slavers_they', { lower: lower(q.mark2) }),
+    won: q => $t('wilds.ERRANDS.rescue.the_boy_is_among_the_prisoners'),
+    twist: { alive: true, title: $t('wilds.ERRANDS.rescue.the_slaver_is_alive'),
+      text: q => `${$t('wilds.ERRANDS.rescue.v_has_been_dragged_out_of_his', { v: q.boss || $t('wilds.questBoss.their_leader') })}`,
       opts: [
-        { label: () => 'Hand him to the Magistrate (coin, Magistrate favour)', run: () => { favor('magistrate', 6); G.denarii += 40; return 'You take him to town as a prisoner. The Magistrate pays 40 denarii for him and has him executed. Magistrate favour +6.'; } },
-        { label: () => 'Let the prisoners deal with him (fame, morale)', run: q => { q.owedFame += 3; fieldParty().forEach(g => evMor(g, 4)); return 'You look away, and the people he held prisoner kill him. They will tell the story in every village: extra fame when you are paid, and morale +4.'; } },
-        { label: () => 'Make him show you the silver (coin, less fame, morale -5)', run: q => { const n = coinFor(45, q.tier); G.denarii += n; q.owedFame = Math.max(0, q.owedFame - 2); fieldParty().forEach(g => evMor(g, -5)); return `He leads you to the silver: <b class="gold num">${n}</b> denarii. In return you let him go free. The people you rescued are disgusted, and so are your men: less fame when you are paid, and morale -5.`; } },
+        { label: () => $t('wilds.ERRANDS.rescue.hand_him_to_the_magistrate_coin'), run: () => { favor('magistrate', 6); G.denarii += 40; return $t('wilds.ERRANDS.rescue.you_take_him_to_town_as_a'); } },
+        { label: () => $t('wilds.ERRANDS.rescue.let_the_prisoners_deal_with_him'), run: q => { q.owedFame += 3; fieldParty().forEach(g => evMor(g, 4)); return $t('wilds.ERRANDS.rescue.you_look_away_and_the_people_he'); } },
+        { label: () => $t('wilds.ERRANDS.rescue.make_him_show_you_the_silver'), run: q => { const n = coinFor(45, q.tier); G.denarii += n; q.owedFame = Math.max(0, q.owedFame - 2); fieldParty().forEach(g => evMor(g, -5)); return `${$t('wilds.ERRANDS.rescue.he_leads_you_to_the_silver_n', { n })}`; } },
       ] } },
   // ---- more that is asked at the fountain ----
-  pilgrims: { type: 'give', ambush: true, verb: 'Bring them to the door', ambWon: 'The robbers expected old women with purses. They met a school of gladiators instead.', givers: ['priest', 'widow'], marks: ['The white temple', 'The sacred grove', 'The ring of stones', 'The drowned temple'], favor: ['temple', 5], pay: 0.8,
-    title: m => `Pilgrims for ${lower(m)}`,
-    ask: q => `"Nine of us have promised to pray at ${lower(q.mark)} before the season ends, and the youngest of us is sixty. The last group that went was robbed on the road. Walk with us and guard us. We have collected ${q.pay} denarii to pay you, and the Temple will be grateful."`,
-    at: q => `You have reached ${lower(q.mark)}. The pilgrims sang the whole way, and by now your men are singing with them.`,
-    won: q => `The pilgrims go in to pray. One of them gives every fighter a small clay charm as thanks.`,
-    after: (q, lines) => { fieldParty().forEach(g => evMor(g, 6)); lines.push('Your men are in better spirits for it: morale +6.'); } },
-  simples: { type: 'fetch', givers: ['physician'], marks: ['The hot spring', 'The sacred grove', 'The bog oak', 'The bee garden', 'The great waterfall'], pay: 0.7, thing: 'the root',
-    title: m => `A root that grows at ${lower(m)}`,
-    ask: q => `"A healing root grows at ${lower(q.mark)}, and nowhere else near here. Boiled, it cures a wound fever in one night. I have none left, and the country is too dangerous for me to go myself. Bring me a sackful and I will pay ${q.pay} denarii. I will treat your own men with it first."`,
-    at: q => `You have reached ${lower(q.mark)}. The physician drew you a picture of the plant: grey, with toothed leaves, growing close to the ground. It will take some finding.`,
-    won: q => `You fill a sack with the root.`,
+  pilgrims: { type: 'give', ambush: true, verb: $t('wilds.ERRANDS.pilgrims.bring_them_to_the_door'), ambWon: $t('wilds.ERRANDS.pilgrims.the_robbers_expected_old_women'), givers: ['priest', 'widow'], marks: [$t('wilds.LANDMARKS.the_white_temple'), $t('wilds.LANDMARKS.the_sacred_grove'), $t('wilds.LANDMARKS.the_ring_of_stones'), $t('wilds.LANDMARKS.the_drowned_temple')], favor: ['temple', 5], pay: 0.8,
+    title: m => $t('wilds.ERRANDS.pilgrims.pilgrims_for_lower', { lower: lower(m) }),
+    ask: q => $t('wilds.ERRANDS.pilgrims.nine_of_us_have_promised_to_pray', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.pilgrims.you_have_reached_lower_the', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.pilgrims.the_pilgrims_go_in_to_pray_one'),
+    after: (q, lines) => { fieldParty().forEach(g => evMor(g, 6)); lines.push($t('wilds.ERRANDS.pilgrims.your_men_are_in_better_spirits')); } },
+  simples: { type: 'fetch', givers: ['physician'], marks: [$t('wilds.LANDMARKS.the_hot_spring'), $t('wilds.LANDMARKS.the_sacred_grove'), $t('wilds.LANDMARKS.the_bog_oak'), $t('wilds.LANDMARKS.the_bee_garden'), $t('wilds.LANDMARKS.the_great_waterfall')], pay: 0.7, thing: $t('wilds.ERRANDS.simples.the_root'),
+    title: m => $t('wilds.ERRANDS.simples.a_root_that_grows_at_lower', { lower: lower(m) }),
+    ask: q => $t('wilds.ERRANDS.simples.a_healing_root_grows_at_lower', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.simples.you_have_reached_lower_the', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.simples.you_fill_a_sack_with_the_root'),
     after: (q, lines) => {
       const sick = G.roster.filter(g => g.injury > 0); sick.forEach(g => { g.injury = Math.max(0, g.injury - 2); });
       fieldParty().forEach(g => { g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.25); });
-      lines.push(`<span class="gold">The physician boils some of the root for your men, and it works${sick.length ? `: ${namesOf(sick)} will recover two weeks sooner` : ''}. Every man with you gets back some health.</span>`); } },
-  burial: { type: 'give', day: true, givers: ['veteran', 'priest'], marks: ['An old battlefield', 'The gallows', 'A burnt village', 'The causeway'], favor: ['temple', 4], fame: 1, pay: 0.7,
-    title: m => `The unburied at ${lower(m)}`,
-    ask: q => `"Dead men are lying unburied at ${lower(q.mark)}. I knew some of them, and I have dreamed of them every night this month. I am too old to dig. Go there and bury them properly. I can pay ${q.pay} denarii, which is all I have."`,
-    at: q => `You have reached ${lower(q.mark)}. The bodies are easy to find.`,
-    won: q => `By evening the dead are buried, each with a coin for the ferryman, and wine has been poured on the grave.`,
-    after: (q, lines) => { fieldParty().forEach(g => evMor(g, 4)); lines.push('Your men feel better for having done it: morale +4.'); learn('gravewise', 0.3, lines); } },
-  strayed: { type: 'rescue', givers: ['veteran'], marks: ['The fort', 'The watchtower', 'The ferry', 'The charcoal burners'], marks2: ['The old arena', 'The gallows', 'A burnt village', 'The unfinished columns', 'The broken aqueduct'], bg: 'camp', favor: ['magistrate', 3], fame: 2, pay: 1.2,
-    title: m => `A boy gone from ${lower(m)}`, boss: 'outlaw', goal: { kind: 'clean', pay: 1.2, met: 'None of your men went down, and the boy was not hurt in the fight. The old soldier pays extra.', miss: '' },
+      lines.push(`<span class="gold">${$t('wilds.ERRANDS.simples.the_physician_boils_some_of_the', { v: sick.length ? $t('wilds.ERRANDS.simples.namesof_will_recover_two_weeks', { namesOf: namesOf(sick) }) : '' })}</span>`); } },
+  burial: { type: 'give', day: true, givers: ['veteran', 'priest'], marks: [$t('wilds.LANDMARKS.an_old_battlefield'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_causeway')], favor: ['temple', 4], fame: 1, pay: 0.7,
+    title: m => $t('wilds.ERRANDS.burial.the_unburied_at_lower', { lower: lower(m) }),
+    ask: q => $t('wilds.ERRANDS.burial.dead_men_are_lying_unburied_at', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.burial.you_have_reached_lower_the', { lower: lower(q.mark) }),
+    won: q => $t('wilds.ERRANDS.burial.by_evening_the_dead_are_buried'),
+    after: (q, lines) => { fieldParty().forEach(g => evMor(g, 4)); lines.push($t('wilds.ERRANDS.burial.your_men_feel_better_for_having')); learn('gravewise', 0.3, lines); } },
+  strayed: { type: 'rescue', givers: ['veteran'], marks: [$t('wilds.LANDMARKS.the_fort'), $t('wilds.LANDMARKS.the_watchtower'), $t('wilds.LANDMARKS.the_ferry'), $t('wilds.LANDMARKS.the_charcoal_burners')], marks2: [$t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_broken_aqueduct')], bg: 'camp', favor: ['magistrate', 3], fame: 2, pay: 1.2,
+    title: m => $t('wilds.ERRANDS.strayed.a_boy_gone_from_lower', { lower: lower(m) }), boss: 'outlaw', goal: { kind: 'clean', pay: 1.2, met: $t('wilds.ERRANDS.strayed.none_of_your_men_went_down_and'), miss: '' },
     foes: q => [questBoss(q.tier, q.boss, { traits: ['killer'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 2))),
-    lead: q => `The leader of the band is <b>${q.boss}</b>. He takes in runaway boys like this one, and gets them killed.`,
-    ask: q => `"My sister's boy joined the army at sixteen, and deserted from ${lower(q.mark)} within the year. If the Magistrate's men catch him, he will be executed. Find out who he left with and bring him to me, not to them. I will pay ${q.pay} denarii, and I will owe you a favour."`,
-    at: q => `You have reached ${lower(q.mark)}. Nobody admits to having seen a deserter, except a girl carrying water.`,
-    clue: q => `"He left with the men who drink at the back. They told him there was easy money to be made at ${lower(q.mark2)}. He did not look as if he believed them."`,
-    at2: q => `You have found them at ${lower(q.mark2)}: a band of outlaws round a fire. The boy is with them, still in his soldier's tunic, holding a spear he plainly does not know how to use.`,
-    won: q => `The boy throws down his spear before anyone reaches him. You take him home hidden in the middle of your column.` },
+    lead: q => `${$t('wilds.ERRANDS.strayed.the_leader_of_the_band_is_boss', { boss: q.boss })}`,
+    ask: q => $t('wilds.ERRANDS.strayed.my_sisters_boy_joined_the_army', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.ERRANDS.strayed.you_have_reached_lower_nobody', { lower: lower(q.mark) }),
+    clue: q => $t('wilds.ERRANDS.strayed.he_left_with_the_men_who_drink', { lower: lower(q.mark2) }),
+    at2: q => $t('wilds.ERRANDS.strayed.you_have_found_them_at_lower_a', { lower: lower(q.mark2) }),
+    won: q => $t('wilds.ERRANDS.strayed.the_boy_throws_down_his_spear') },
 };
 // What comes after. These are never offered cold: only by somebody whose first errand you have done and come home from.
 Object.assign(ERRANDS, {
-  wolfden: { chain: true, type: 'fight', givers: ['shepherd'], marks: ['The eagle rock', "The giant's table", 'The wolf stone', 'The great waterfall', 'The hot spring'], bg: 'rock', fame: 4, pay: 1.5, boss: 'great', trophy: true, harder: 1,
-    title: m => `What drove them down, at ${lower(m)}`, foes: q => [questBeast(greatKind(q.tier), q.tier, q.boss, 1.8)].concat(lesser('wolf', q.tier, 2)),
-    ask: q => `"You killed the wolves, and I am grateful. But wolves do not come down to a sheepfold in summer unless something has driven them off their own ground. My grandfather used to talk about a creature at ${lower(q.mark)}. Kill it and I will pay ${q.pay} denarii. I have sold my wool early to raise the money."`,
-    at: q => `You have reached ${lower(q.mark)}. Something here frightened the wolves away.`, lead: q => `The shepherd's grandfather was right. The creature is <b>${q.boss}</b>, and it has two wolves with it.`,
-    won: q => `The creature is dead. It is the biggest any of your men has seen, and nothing will come down from the hills this year.` },
-  paymaster: { chain: true, type: 'fight', givers: ['merchant', 'clerk'], marks: ['The old arch', 'A villa in its garden', 'The wine press', 'The mill', 'The lime kiln'], bg: 'camp', fame: 3, pay: 1.4, boss: 'outlaw', favor: ['magistrate', 6], harder: 1,
-    title: m => `The man who paid them, at ${lower(m)}`, foes: q => [questBoss(q.tier, q.boss, { boost: 3, traits: ['duelist', 'ironwill'] })].concat(wildMen(q.tier, Math.max(2, wildCount(q.tier) - 1), 2)),
-    ask: q => `"The robbers' leader was carrying a letter. Somebody at ${lower(q.mark)} was telling them which carts to rob, and taking a third of the plunder. I cannot accuse him to the Magistrate without the man himself. Capture him and I will pay ${q.pay} denarii."`,
-    at: q => `You have reached ${lower(q.mark)}. It looks like a respectable house, but there are far too many armed men inside.`, lead: q => `The man you want has hired a captain to guard him: <b>${q.boss}</b>, a former soldier.`,
-    won: q => `You capture him alive, along with his account books. The Magistrate will want to read them.` },
-  slavemart: { chain: true, type: 'fight', givers: ['widow', 'shepherd', 'merchant'], marks: ['The ferry', 'The salt pans', 'A wreck on the strand', 'The beacon', 'The huts on stilts'], bg: 'camp', fame: 4, pay: 1.2, boss: 'slaver', favor: ['guild', 6], recruit: true, harder: 1,
-    title: m => `Where they are sold, at ${lower(m)}`, foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['brute', 'ironhide'] })].concat(wildMen(q.tier, wildCount(q.tier), 2)),
-    ask: q => `"My boy says other prisoners were taken before him, and were gone by the time you came. They were sent on to ${lower(q.mark)}, where a ship comes to collect them. He cannot sleep for thinking about them. Free them. I have ${q.pay} denarii left, and it is yours."`,
-    at: q => `You have reached ${lower(q.mark)}. There is a pen full of prisoners, and a ship's boat on the shore. The slavers are loading them tonight.`, lead: q => `The slave buyer is here in person: <b>${q.boss}</b>, with his crew.`,
-    won: q => `You break open the pen and free thirty people. The slavers' boat is burned on the beach.` },
-  buried: { chain: true, type: 'fetch', givers: ['widow'], marks: ['The needle', "The giant's table", 'The old arch', 'The ring of stones', 'The great oak'], fame: 2, pay: 2.2, hard: true,
-    title: m => `What he buried at ${lower(m)}`, thing: 'what he buried',
-    ask: q => `"There is writing inside the ring. It says: <i>under the north side of ${lower(q.mark)}, a hand deep</i>. My husband was a soldier for twenty years, and I never saw any of his pay. I think he buried it there. Dig it up and half is yours: I reckon your share at ${q.pay} denarii."`,
-    at: q => `You have reached ${lower(q.mark)}. The ring says to dig a hand deep on the north side, but forty years have passed and the ground has changed.`,
-    won: q => `You dig up a soldier's belt, rotted through. Inside it is twenty years of pay, in silver.` },
-  siege: { chain: true, type: 'fight', givers: ['clerk', 'veteran'], marks: ['The fort', 'The watchtower', 'The beacon'], bg: 'camp', fame: 5, pay: 1.1, boss: 'outlaw', relic: 'gladius', favor: ['magistrate', 5], harder: 1,
-    title: m => `The siege of ${lower(m)}`, foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['ironhide', 'finisher'] })].concat(wildMen(q.tier, wildCount(q.tier), 3)),
-    ask: q => `"The pay you carried has caused trouble. Word spread that there was money at ${lower(q.mark)}, and a band of deserters has surrounded it. Eight soldiers are trapped inside. Your school is the nearest help the Magistrate has. Drive the deserters off and I will pay ${q.pay} denarii, and the centurion will be grateful."`,
-    at: q => `You have reached ${lower(q.mark)}. The deserters are camped all round it, and they are building a battering ram.`, lead: q => `They are trained soldiers who deserted. Their leader is <b>${q.boss}</b>.`,
-    won: q => `The deserters run, and the soldiers open the gate. The centurion gives you his own sword as thanks.` },
+  wolfden: { chain: true, type: 'fight', givers: ['shepherd'], marks: [$t('wilds.LANDMARKS.the_eagle_rock'), $t('wilds.LANDMARKS.the_giants_table'), $t('wilds.LANDMARKS.the_wolf_stone'), $t('wilds.LANDMARKS.the_great_waterfall'), $t('wilds.LANDMARKS.the_hot_spring')], bg: 'rock', fame: 4, pay: 1.5, boss: 'great', trophy: true, harder: 1,
+    title: m => $t('wilds.wolfden.title.what_drove_them_down_at_lower', { lower: lower(m) }), foes: q => [questBeast(greatKind(q.tier), q.tier, q.boss, 1.8)].concat(lesser('wolf', q.tier, 2)),
+    ask: q => $t('wilds.wolfden.ask.you_killed_the_wolves_and_i_am', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.wolfden.at.you_have_reached_lower_something', { lower: lower(q.mark) }), lead: q => `${$t('wilds.wolfden.lead.the_shepherds_grandfather_was', { boss: q.boss })}`,
+    won: q => $t('wilds.wolfden.won.the_creature_is_dead_it_is_the') },
+  paymaster: { chain: true, type: 'fight', givers: ['merchant', 'clerk'], marks: [$t('wilds.LANDMARKS.the_old_arch'), $t('wilds.LANDMARKS.a_villa_in_its_garden'), $t('wilds.LANDMARKS.the_wine_press'), $t('wilds.LANDMARKS.the_mill'), $t('wilds.LANDMARKS.the_lime_kiln')], bg: 'camp', fame: 3, pay: 1.4, boss: 'outlaw', favor: ['magistrate', 6], harder: 1,
+    title: m => $t('wilds.paymaster.title.the_man_who_paid_them_at_lower', { lower: lower(m) }), foes: q => [questBoss(q.tier, q.boss, { boost: 3, traits: ['duelist', 'ironwill'] })].concat(wildMen(q.tier, Math.max(2, wildCount(q.tier) - 1), 2)),
+    ask: q => $t('wilds.paymaster.ask.the_robbers_leader_was_carrying', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.paymaster.at.you_have_reached_lower_it_looks', { lower: lower(q.mark) }), lead: q => `${$t('wilds.paymaster.lead.the_man_you_want_has_hired_a', { boss: q.boss })}`,
+    won: q => $t('wilds.paymaster.won.you_capture_him_alive_along_with') },
+  slavemart: { chain: true, type: 'fight', givers: ['widow', 'shepherd', 'merchant'], marks: [$t('wilds.LANDMARKS.the_ferry'), $t('wilds.LANDMARKS.the_salt_pans'), $t('wilds.LANDMARKS.a_wreck_on_the_strand'), $t('wilds.LANDMARKS.the_beacon'), $t('wilds.LANDMARKS.the_huts_on_stilts')], bg: 'camp', fame: 4, pay: 1.2, boss: 'slaver', favor: ['guild', 6], recruit: true, harder: 1,
+    title: m => $t('wilds.slavemart.title.where_they_are_sold_at_lower', { lower: lower(m) }), foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['brute', 'ironhide'] })].concat(wildMen(q.tier, wildCount(q.tier), 2)),
+    ask: q => $t('wilds.slavemart.ask.my_boy_says_other_prisoners_were', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.slavemart.at.you_have_reached_lower_there_is', { lower: lower(q.mark) }), lead: q => `${$t('wilds.slavemart.lead.the_slave_buyer_is_here_in', { boss: q.boss })}`,
+    won: q => $t('wilds.slavemart.won.you_break_open_the_pen_and_free') },
+  buried: { chain: true, type: 'fetch', givers: ['widow'], marks: [$t('wilds.LANDMARKS.the_needle'), $t('wilds.LANDMARKS.the_giants_table'), $t('wilds.LANDMARKS.the_old_arch'), $t('wilds.LANDMARKS.the_ring_of_stones'), $t('wilds.LANDMARKS.the_great_oak')], fame: 2, pay: 2.2, hard: true,
+    title: m => $t('wilds.buried.title.what_he_buried_at_lower', { lower: lower(m) }), thing: $t('wilds.buried.thing.what_he_buried'),
+    ask: q => `${$t('wilds.buried.ask.there_is_writing_inside_the_ring', { lower: lower(q.mark), pay: q.pay })}`,
+    at: q => $t('wilds.buried.at.you_have_reached_lower_the_ring', { lower: lower(q.mark) }),
+    won: q => $t('wilds.buried.won.you_dig_up_a_soldiers_belt') },
+  siege: { chain: true, type: 'fight', givers: ['clerk', 'veteran'], marks: [$t('wilds.LANDMARKS.the_fort'), $t('wilds.LANDMARKS.the_watchtower'), $t('wilds.LANDMARKS.the_beacon')], bg: 'camp', fame: 5, pay: 1.1, boss: 'outlaw', relic: 'gladius', favor: ['magistrate', 5], harder: 1,
+    title: m => $t('wilds.siege.title.the_siege_of_lower', { lower: lower(m) }), foes: q => [questBoss(q.tier, q.boss, { boost: 4, traits: ['ironhide', 'finisher'] })].concat(wildMen(q.tier, wildCount(q.tier), 3)),
+    ask: q => $t('wilds.siege.ask.the_pay_you_carried_has_caused', { lower: lower(q.mark), pay: q.pay }),
+    at: q => $t('wilds.siege.at.you_have_reached_lower_the', { lower: lower(q.mark) }), lead: q => `${$t('wilds.siege.lead.they_are_trained_soldiers_who', { boss: q.boss })}`,
+    won: q => $t('wilds.siege.won.the_deserters_run_and_the') },
 });
 ERRANDS.heirloom.next = 'buried'; ERRANDS.supplies.next = 'siege';
 
 // A unique piece at a landmark: [relic, landmark, how it is won, the old soldier's tale, what is found there].
 const RELIC_QUESTS = [
-  ['kingsblade', 'The barrow of kings', 'men', 'The local tribes guard that burial mound, and will fight to keep it shut.', 'In the last chamber, on the knees of what was once a king', 'The barrow-warden'],
-  ['tidemask', 'The drowned temple', 'beasts', 'Something lives in that marsh. People used to feed it, and it is still there.', 'Under the altar, in a foot of black water', 'The fed thing'],
-  ['wolfmantle', 'The wolf stone', 'beasts', 'A wolf pack lives at that stone, and always has.', 'Folded in a hollow under the stone, dry as the day it was put there', 'The white wolf'],
-  ['colossus', 'The fallen colossus', 'fetch', 'Nobody guards it, because nobody has thought to look inside the leg.', 'Inside the hollow bronze of the left shin'],
-  ['cutlass', 'A wreck on the strand', 'men', 'Wreckers work that shore, and they think the wreck belongs to them.', "In the captain's locker, still shut", "The wreckers' captain"],
-  ['oldhelm', 'The old arena', 'men', 'Fighters who call themselves his heirs train there. You will have to beat them first.', 'On a peg in the cell under the east gate', 'The best of his heirs'],
-  ['eaglecrest', 'The eagle rock', 'fetch', 'It is a hard climb, and the eagles attack anyone who comes near.', 'In the nest itself, among the bones'],
-  ['bracers', 'The great quarry', 'fetch', 'The old workings are flooded, and not safe.', 'On a skeleton pinned under a block in the lowest gallery'],
-  ['bogiron', 'The bog oak', 'beasts', 'Some animal has its den in the roots of that tree.', 'Sunk in the peat between the roots', 'What lies in the roots'],
-  ['girdle', 'The sacred grove', 'fetch', 'The priestess there will hand it over only to someone she thinks worthy.', 'From the hands of the priestess'],
-  ['vinestaff', 'The great oak', 'fetch', 'He buried them under the tree himself, the day he was freed.', 'A hand deep, wrapped in oilcloth'],
+  ['kingsblade', $t('wilds.LANDMARKS.the_barrow_of_kings'), 'men', $t('wilds.RELIC_QUESTS.the_local_tribes_guard_that'), $t('wilds.RELIC_QUESTS.in_the_last_chamber_on_the_knees'), $t('wilds.RELIC_QUESTS.the_barrow_warden')],
+  ['tidemask', $t('wilds.LANDMARKS.the_drowned_temple'), 'beasts', $t('wilds.RELIC_QUESTS.something_lives_in_that_marsh'), $t('wilds.RELIC_QUESTS.under_the_altar_in_a_foot_of'), $t('wilds.RELIC_QUESTS.the_fed_thing')],
+  ['wolfmantle', $t('wilds.LANDMARKS.the_wolf_stone'), 'beasts', $t('wilds.RELIC_QUESTS.a_wolf_pack_lives_at_that_stone'), $t('wilds.RELIC_QUESTS.folded_in_a_hollow_under_the'), $t('wilds.RELIC_QUESTS.the_white_wolf')],
+  ['colossus', $t('wilds.LANDMARKS.the_fallen_colossus'), 'fetch', $t('wilds.RELIC_QUESTS.nobody_guards_it_because_nobody'), $t('wilds.RELIC_QUESTS.inside_the_hollow_bronze_of_the')],
+  ['cutlass', $t('wilds.LANDMARKS.a_wreck_on_the_strand'), 'men', $t('wilds.RELIC_QUESTS.wreckers_work_that_shore_and'), $t('wilds.RELIC_QUESTS.in_the_captains_locker_still'), $t('wilds.RELIC_QUESTS.the_wreckers_captain')],
+  ['oldhelm', $t('wilds.LANDMARKS.the_old_arena'), 'men', $t('wilds.RELIC_QUESTS.fighters_who_call_themselves_his'), $t('wilds.RELIC_QUESTS.on_a_peg_in_the_cell_under_the'), $t('wilds.RELIC_QUESTS.the_best_of_his_heirs')],
+  ['eaglecrest', $t('wilds.LANDMARKS.the_eagle_rock'), 'fetch', $t('wilds.RELIC_QUESTS.it_is_a_hard_climb_and_the'), $t('wilds.RELIC_QUESTS.in_the_nest_itself_among_the')],
+  ['bracers', $t('wilds.LANDMARKS.the_great_quarry'), 'fetch', $t('wilds.RELIC_QUESTS.the_old_workings_are_flooded_and'), $t('wilds.RELIC_QUESTS.on_a_skeleton_pinned_under_a')],
+  ['bogiron', $t('wilds.LANDMARKS.the_bog_oak'), 'beasts', $t('wilds.RELIC_QUESTS.some_animal_has_its_den_in_the'), $t('wilds.RELIC_QUESTS.sunk_in_the_peat_between_the'), $t('wilds.RELIC_QUESTS.what_lies_in_the_roots')],
+  ['girdle', $t('wilds.LANDMARKS.the_sacred_grove'), 'fetch', $t('wilds.RELIC_QUESTS.the_priestess_there_will_hand_it'), $t('wilds.RELIC_QUESTS.from_the_hands_of_the_priestess')],
+  ['vinestaff', $t('wilds.LANDMARKS.the_great_oak'), 'fetch', $t('wilds.RELIC_QUESTS.he_buried_them_under_the_tree'), $t('wilds.RELIC_QUESTS.a_hand_deep_wrapped_in_oilcloth')],
 ];
 RELIC_QUESTS.forEach(([k, mark, how, tale, where, keeper]) => {
   const R = RELICS[k];
   ERRANDS['relic_' + k] = { type: how === 'fetch' ? 'fetch' : 'fight', relic: k, givers: ['veteran', 'scholar'], marks: [mark], bg: how === 'beasts' ? 'forest' : 'ruin', fame: 4, pay: 0.4, thing: lower(R.name), hard: how === 'fetch',
     title: () => R.name, keeper: keeper || null,
     foes: q => how === 'beasts' ? [questBeast(k === 'wolfmantle' ? 'wolf' : greatKind(Math.max(3, q.tier)), q.tier, keeper, 1.6)].concat(lesser(k === 'wolfmantle' ? 'wolf' : 'boar', q.tier, 1 + Math.floor(q.tier / 2))) : [questBoss(q.tier, keeper, { boost: 3, traits: ['ironhide', 'finisher'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 1), 2)),
-    lead: q => keeper ? `It is guarded by <b>${keeper}</b>.` : '',
-    ask: q => `"I will tell you this for free, because I am too old to use it myself. <b>${R.name}</b> is at ${lower(mark)}. ${tale} Send your men, and whatever you find there is yours. ${q.pay ? 'All I ask is that you come back and tell me how it went, and I will pay you ' + q.pay + ' denarii for the story' : 'I ask nothing for it'}."`,
-    at: q => `You have reached ${lower(mark)}. ${tale}`,
+    lead: q => keeper ? `${$t('wilds.lead.it_is_guarded_by_keeper', { keeper })}` : '',
+    ask: q => `${$t('wilds.ask.i_will_tell_you_this_for_free', { name: R.name, lower: lower(mark), tale, v: q.pay ? $t('wilds.ask.all_i_ask_is_that_you_come_back', { pay: q.pay }) : $t('wilds.ask.i_ask_nothing_for_it') })}`,
+    at: q => $t('wilds.at.you_have_reached_lower_tale', { lower: lower(mark), tale }),
     won: q => `${where}: <b>${R.name}</b>.` };
 });
 
@@ -1534,13 +1534,13 @@ function errandNew(only, giver) {
 function rollAsks(force) {
   const A = asksNow();
   G.asks = A.filter(q => q.leaves >= G.day);
-  for (const q of errands().slice()) if (q.until < G.day) { G.errands = errands().filter(e => e !== q); delete wildMap().marks['e' + q.id]; G.fame = Math.max(0, G.fame - 1); log(`${q.giver.name} waited ${q.days} weeks for word of ${lower(ERRANDS[q.tpl].title(q.mark))}, and has gone elsewhere. It is talked of.`, 'bad'); }
-  for (const q of owed().slice()) if (G.day - q.done > 30) { G.owed = owed().filter(o => o !== q); const n = round5(q.owedPay * 0.8); G.denarii += n; G.fame += q.owedFame; log(`${q.giver.name} could wait no longer, and left ${n} denarii with your steward.`, 'gold'); }
+  for (const q of errands().slice()) if (q.until < G.day) { G.errands = errands().filter(e => e !== q); delete wildMap().marks['e' + q.id]; G.fame = Math.max(0, G.fame - 1); log($t('wilds.rollAsks.name_waited_days_weeks_for_word', { name: q.giver.name, days: q.days, lower: lower(ERRANDS[q.tpl].title(q.mark)) }), 'bad'); }
+  for (const q of owed().slice()) if (G.day - q.done > 30) { G.owed = owed().filter(o => o !== q); const n = round5(q.owedPay * 0.8); G.denarii += n; G.fame += q.owedFame; log($t('wilds.rollAsks.name_could_wait_no_longer_and', { name: q.giver.name, n }), 'gold'); }
   if (!force && (!gateOpen() || G.asks.length >= 2 || !chance(0.4))) return null;
   const q = errandNew(typeof force === 'string' ? force : null);
   if (!q) return null;
   G.asks.push(q);
-  log(`${q.giver.name}, ${GIVERS[q.giver.kind].what}, is waiting by the fountain in the square and asking for you.`, 'gold');
+  log($t('wilds.rollAsks.name_what_is_waiting_by_the', { name: q.giver.name, what: GIVERS[q.giver.kind].what }), 'gold');
   return q;
 }
 function errandTake(id) {
@@ -1560,62 +1560,62 @@ function errandDone(q, lines, res) {
   let pay = q.pay, fame = q.fame;
   if (T.goal && res) {
     const secs = typeof T.goal.secs === 'function' ? T.goal.secs(q) : T.goal.secs, [met] = QUEST_GOALS[T.goal.kind](q, res, secs);
-    if (met) { pay = round5(pay * (T.goal.pay || 1)); fame += T.goal.fame || 0; if (T.goal.loot) { const n = coinFor(30, q.tier); G.denarii += n; lines.push(`${T.goal.met} <b class="gold num">${n}</b> denarii of it.`); } else lines.push(`<span class="gold">${T.goal.met}</span>`); q.well = true; }
+    if (met) { pay = round5(pay * (T.goal.pay || 1)); fame += T.goal.fame || 0; if (T.goal.loot) { const n = coinFor(30, q.tier); G.denarii += n; lines.push(`${$t('wilds.errandDone.met_n_denarii_of_it', { met: T.goal.met, n })}`); } else lines.push(`<span class="gold">${T.goal.met}</span>`); q.well = true; }
     else { pay = round5(pay * (T.goal.missPay || 1)); if (T.goal.miss) lines.push(`<span class="bad">${T.goal.miss}</span>`); }
   }
-  if (T.trophy) { const it = wildGear(Math.min(5, q.tier + 1)); lines.push(`The hide and sinew of it are worth working: ${itemName(it)} is in your armoury.`); }
+  if (T.trophy) { const it = wildGear(Math.min(5, q.tier + 1)); lines.push($t('wilds.errandDone.the_hide_and_sinew_of_it_are', { itemName: itemName(it) })); }
   if (q.relic && !wildMap().relics.includes(q.relic)) {
     const best = fieldParty()[0], it = makeItem(RELICS[q.relic].slot, RELICS[q.relic].r, best ? best.cls : Object.keys(CLASSES)[0]);
     it.relic = q.relic; wildMap().relics.push(q.relic); G.armoury.push(it);
-    lines.push(`<span class="gold"><b>${RELICS[q.relic].name}</b> is in your armoury${it.slot === 'weapon' ? `, and it suits the hand of a ${CLASSES[it.cls].name.toLowerCase()}` : ''}.</span> <span class="dim">${RELICS[q.relic].note}</span>`);
+    lines.push(`${$t('wilds.errandDone.name_is_in_your_armoury_v_note', { name: RELICS[q.relic].name, v: it.slot === 'weapon' ? $t('wilds.errandDone.and_it_suits_the_hand_of_a_name', { name: CLASSES[it.cls].name.toLowerCase() }) : '', note: RELICS[q.relic].note })}`);
   }
-  if (T.recruit && G.roster.length < capacity()) { const g = makeGladiator(WILD_RECRUIT[q.tier - 1] + 2); g.origin = 'a slaver\'s pen'; welcome(g); G.roster.push(g); lines.push(`<span class="gold">One of those freed was sold out of an arena in the east. <b>${g.name}</b>, ${CLASSES[g.cls].name.toLowerCase()}, asks to fight for the house that came for him.</span>`); }
+  if (T.recruit && G.roster.length < capacity()) { const g = makeGladiator(WILD_RECRUIT[q.tier - 1] + 2); g.origin = $t('wilds.errandDone.a_slavers_pen'); welcome(g); G.roster.push(g); lines.push(`<span class="gold">${$t('wilds.errandDone.one_of_those_freed_was_sold_out', { name: g.name, name2: CLASSES[g.cls].name.toLowerCase() })}</span>`); }
   if (T.after) T.after(q, lines);
   G.errands = errands().filter(e => e !== q);
   delete wildMap().marks['e' + q.id];
   q.done = G.day; q.owedPay = pay; q.owedFame = fame;
   owed().push(q);
-  lines.push(`<span class="gold">${q.giver.name} will be at the fountain when you are home, with <b class="num">${pay}</b> denarii.</span>`);
+  lines.push(`<span class="gold">${$t('wilds.errandDone.name_will_be_at_the_fountain', { name: q.giver.name, pay })}</span>`);
   G.questsDone = (G.questsDone || 0) + 1;
-  log(`Done: ${lower(T.title(q.mark))}. ${q.giver.name} is owed the news.`, 'gold');
+  log($t('wilds.errandDone.done_lower_name_is_owed_the_news', { lower: lower(T.title(q.mark)), name: q.giver.name }), 'gold');
   if (res && res.dead && q.boss && res.dead.includes(q.boss)) q.bossDead = true;      // (their leader did not live through it: and what could only be settled with him alive is not raised)
   if (T.twist && G.field && !(T.twist.alive && q.bossDead) && chance(0.7)) errandTwist(q);      // and often there is something more to settle before you leave
   return lines;
 }
 // What is found when the work is done: a choice of your own, which may change what is waiting at the fountain.
 function errandTwist(q) { raiseEvent('wAfter_' + q.tpl, { o: q.id }); }
-const goalHint = T => !T.goal ? '' : T.goal.kind === 'clean' ? 'best done without a man of yours going down' : 'best done quickly';
+const goalHint = T => !T.goal ? '' : T.goal.kind === 'clean' ? $t('wilds.goalHint.best_done_without_a_man_of_yours') : $t('wilds.goalHint.best_done_quickly');
 const owed = () => G.owed || (G.owed = []);
 // A matter taken on and given up: word is sent that it will not be done. It costs what letting it lapse would.
 function errandDrop(id) {
   const q = errandById(id); if (!q) return false;
   G.errands = errands().filter(e => e !== q); delete wildMap().marks['e' + q.id]; G.fame = Math.max(0, G.fame - 1);
-  log(`You send word to ${q.giver.name} that ${lower(ERRANDS[q.tpl].title(q.mark))} will not be done. It is talked of.`, 'bad');
+  log($t('wilds.errandDrop.you_send_word_to_name_that_lower', { name: q.giver.name, lower: lower(ERRANDS[q.tpl].title(q.mark)) }), 'bad');
   return true;
 }
 // Home again: the purse, the thanks, and sometimes something more. Returns what is said.
 function errandPay(id, refuse) {
-  const q = owed().find(o => o.id === id); if (!q) return ['Whoever it was has gone.'];
+  const q = owed().find(o => o.id === id); if (!q) return [$t('wilds.errandPay.whoever_it_was_has_gone')];
   const T = ERRANDS[q.tpl], lines = [];
   G.owed = owed().filter(o => o !== q);
-  if (refuse) { G.fame += q.owedFame + 2; G.roster.forEach(g => { g.morale = clamp(g.morale + 3, 0, 100); }); lines.push(`You refuse the money and tell ${q.giver.name} to keep it. The whole town hears of it by nightfall: <b class="num">+${q.owedFame + 2}</b> fame. Your own men respect you for it: morale +3.`); }
-  else { G.denarii += q.owedPay; G.fame += q.owedFame; lines.push(`You are paid <b class="gold num">${q.owedPay}</b> denarii, and gain <b class="num">+${q.owedFame}</b> fame.`); }
-  if (T.favor) { favor(T.favor[0], T.favor[1]); lines.push(`${PATRONS[T.favor[0]].name} ${q.giver.kind === T.favor[0] ? 'is pleased' : 'hears of it'}: favour +${T.favor[1]}.`); }
+  if (refuse) { G.fame += q.owedFame + 2; G.roster.forEach(g => { g.morale = clamp(g.morale + 3, 0, 100); }); lines.push(`${$t('wilds.errandPay.you_refuse_the_money_and_tell', { name: q.giver.name, v: q.owedFame + 2 })}`); }
+  else { G.denarii += q.owedPay; G.fame += q.owedFame; lines.push(`${$t('wilds.errandPay.you_are_paid_owedpay_denarii_and', { owedPay: q.owedPay, owedFame: q.owedFame })}`); }
+  if (T.favor) { favor(T.favor[0], T.favor[1]); lines.push(`${PATRONS[T.favor[0]].name} ${q.giver.kind === T.favor[0] ? $t('wilds.errandPay.is_pleased') : $t('wilds.errandPay.hears_of_it')}: favour +${T.favor[1]}.`); }
   if (T.next && !asksNow().some(a => a.tpl === T.next) && !errands().some(e => e.tpl === T.next)) {      // and there is more
     const nx = errandNew(T.next, q.giver);
     if (nx) { if (nx.tier < q.tier) { nx.pay += 60 * (q.tier - nx.tier); nx.fame += q.tier - nx.tier; nx.tier = q.tier; }      // what follows is never easier than what came before, wherever it lies
-      nx.leaves = G.day + 5; nx.from = q.tpl; asksNow().push(nx); lines.push(`<span class="gold">${q.giver.name} has another, harder quest for you. Ask at the fountain to hear it.</span>`); }
+      nx.leaves = G.day + 5; nx.from = q.tpl; asksNow().push(nx); lines.push(`<span class="gold">${$t('wilds.errandPay.name_has_another_harder_quest', { name: q.giver.name })}</span>`); }
   }
   return lines;
 }
 
 Object.assign(SITE_EVENT, { errand_fight: 'wErrandFight', errand_fetch: 'wErrandFetch', errand_give: 'wErrandGive', errand_clue: 'wErrandClue' });
 Object.assign(WILD_WINS, {
-  errand(F) { const q = errandById(F.eid); return q ? errandDone(q, [], F.res) : ['Whoever asked for this is gone.']; },
+  errand(F) { const q = errandById(F.eid); return q ? errandDone(q, [], F.res) : [$t('wilds.errand.whoever_asked_for_this_is_gone')]; },
   // the men who were waiting on the road are beaten: the delivery is made
-  errandAmb(F) { const q = errandById(F.eid); return q ? errandDone(q, [ERRANDS[q.tpl].ambWon || 'The robbers expected a lone cart driver. They met a school of gladiators instead.']) : []; },
+  errandAmb(F) { const q = errandById(F.eid); return q ? errandDone(q, [ERRANDS[q.tpl].ambWon || $t('wilds.errandAmb.the_robbers_expected_a_lone_cart')]) : []; },
   // whatever was guarding it is dead: now it can be looked for in peace
-  errandGuard(F) { const q = errandById(F.eid); if (!q) return []; q.clear = true; return [`Nothing else is going to come out of ${lower(q.mark)}. The men can search it properly now.`].concat(errandDone(q, [])); },
+  errandGuard(F) { const q = errandById(F.eid); if (!q) return []; q.clear = true; return [$t('wilds.errandGuard.nothing_else_is_going_to_come', { lower: lower(q.mark) })].concat(errandDone(q, [])); },
 });
 // For an event to be raised there must be such a matter in hand; if there is none, one is made (as the bounty is).
 function errandEnsure(kind) {
@@ -1623,75 +1623,75 @@ function errandEnsure(kind) {
   if (!find()) { const key = Object.keys(ERRANDS).find(k => { const T = ERRANDS[k]; return !T.relic && !T.own && !errands().some(q => q.tpl === k) && (kind === 'clue' ? T.type === 'rescue' : T.type === kind); }), q = key && errandNew(key); if (q) { q.until = G.day + q.days; errands().push(q); wildMark('e' + q.id, 'quest'); } }
   const st = find(); return st ? { sid: st.id } : {};
 }
-const errandC = c => errandOf(c.sid) || { tpl: 'wolves', mark: 'this place', mark2: 'that place', tier: 1, pay: 0, fame: 0, giver: { name: 'Nobody', kind: 'shepherd' }, gone: true };
+const errandC = c => errandOf(c.sid) || { tpl: 'wolves', mark: $t('wilds.site.name.this_place'), mark2: $t('wilds.errandC.mark2.that_place'), tier: 1, pay: 0, fame: 0, giver: { name: $t('wilds.errandC.giver.nobody'), kind: 'shepherd' }, gone: true };
 const bestWits = () => Math.max(0, ...fieldParty().map(g => g.stats.skl + g.stats.agi));
 const ERRAND_EVENTS = {
   wErrandFight: {
-    title: 'You have reached your quest', can: () => !!G.field, make: () => errandEnsure('fight'),
-    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(T.type === 'rescue' ? q.mark2 : q.mark)}</b> <span class="bad">${skulls(q.tier)}</span>. ${T.type === 'rescue' ? T.at2(q) : T.at(q)}${T.lead && q.boss ? ' ' + T.lead(q) : ''}${sizeUp(c, () => T.foes(q))} The fight will take the rest of the week.`; },
+    title: $t('wilds.ERRAND_EVENTS.wErrandFight.you_have_reached_your_quest'), can: () => !!G.field, make: () => errandEnsure('fight'),
+    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `${$t('wilds.ERRAND_EVENTS.wErrandFight.title_skulls_v_v2_sizeup_the', { title: T.title(T.type === 'rescue' ? q.mark2 : q.mark), skulls: skulls(q.tier), v: T.type === 'rescue' ? T.at2(q) : T.at(q), v2: T.lead && q.boss ? ' ' + T.lead(q) : '', sizeUp: sizeUp(c, () => T.foes(q)) })}`; },
     opts: [
-      { label: () => 'Fight', ok: c => canFightNow() && !errandC(c).gone, run: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return wildFight(T.title(T.type === 'rescue' ? q.mark2 : q.mark), T.foes(q), T.bg || 'forest', 'errand', { eid: q.id, tier: q.tier, day: true }); } },
-      { label: () => 'Not this week', run: () => 'You pull back without fighting. You can return later, as long as the quest has not run out of time.' },
+      { label: () => $t('wilds.WILD_EVENTS.wAmbush.fight'), ok: c => canFightNow() && !errandC(c).gone, run: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return wildFight(T.title(T.type === 'rescue' ? q.mark2 : q.mark), T.foes(q), T.bg || 'forest', 'errand', { eid: q.id, tier: q.tier, day: true }); } },
+      { label: () => $t('wilds.ERRAND_EVENTS.wErrandFight.not_this_week'), run: () => $t('wilds.ERRAND_EVENTS.wErrandFight.you_pull_back_without_fighting') },
     ],
   },
   wErrandFetch: {
-    title: 'The place you must search', can: () => !!G.field, make: () => errandEnsure('fetch'),
-    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)}${q.tries ? ` You have already searched here ${q.tries === 1 ? 'once' : q.tries + ' times'} without success. Each search makes the next more likely to succeed.` : ''}`; },
+    title: $t('wilds.ERRAND_EVENTS.wErrandFetch.the_place_you_must_search'), can: () => !!G.field, make: () => errandEnsure('fetch'),
+    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)}${q.tries ? $t('wilds.ERRAND_EVENTS.wErrandFetch.you_have_already_searched_here_v', { v: q.tries === 1 ? $t('wilds.ERRAND_EVENTS.wErrandFetch.once') : q.tries + ' times' }) : ''}`; },
     opts: [
-      { label: () => 'Search carefully (takes the week; may find nothing)', ok: c => !errandC(c).gone, run: c => {
+      { label: () => $t('wilds.ERRAND_EVENTS.wErrandFetch.search_carefully_takes_the_week'), ok: c => !errandC(c).gone, run: c => {
         const q = errandC(c), T = ERRANDS[q.tpl]; aDay();
         if (chance(clamp((T.hard ? 0.3 : 0.5) + bestWits() * 0.012 + (q.tries || 0) * 0.15, 0.2, 0.95))) return errandDone(q, []).join(' ');
-        q.tries = (q.tries || 0) + 1; return `You search all week and find nothing. But you have ruled out a good part of ${lower(q.mark)}, so the next search is more likely to succeed.`; } },
-      { label: () => 'Search fast and roughly (certain to find it; risk of a fight or an injury)', ok: c => !errandC(c).gone, run: c => {
+        q.tries = (q.tries || 0) + 1; return $t('wilds.ERRAND_EVENTS.wErrandFetch.you_search_all_week_and_find', { lower: lower(q.mark) }); } },
+      { label: () => $t('wilds.ERRAND_EVENTS.wErrandFetch.search_fast_and_roughly_certain'), ok: c => !errandC(c).gone, run: c => {
         const q = errandC(c), T = ERRANDS[q.tpl];
         if (T.guard && !q.clear && chance(0.5) && canFightNow()) return wildFight(T.title(q.mark), wildMen(q.tier, Math.max(2, wildCount(q.tier) - 1)), 'ruin', 'errandGuard', { eid: q.id, tier: q.tier, day: true });
         const lines = [];
-        if (chance(T.hard ? 0.5 : 0.25)) { const g = pick(fieldParty()); if (g) { g.injury = Math.max(g.injury, rint(1, 3)); addScar(g, 'cut'); lines.push(`You find it within the hour, but <b>${g.name}</b> is hurt in the rush, and will be out for ${g.injury} week${g.injury === 1 ? '' : 's'}.`); } }
+        if (chance(T.hard ? 0.5 : 0.25)) { const g = pick(fieldParty()); if (g) { g.injury = Math.max(g.injury, rint(1, 3)); addScar(g, 'cut'); lines.push(`${$t('wilds.ERRAND_EVENTS.wErrandFetch.you_find_it_within_the_hour_but', { name: g.name, injury: g.injury, v: g.injury === 1 ? '' : 's' })}`); } }
         return lines.concat(errandDone(q, [])).join(' '); } },
-      { label: () => 'Not this week', run: () => 'You leave the search for another week.' },
+      { label: () => $t('wilds.ERRAND_EVENTS.wErrandFight.not_this_week'), run: () => $t('wilds.ERRAND_EVENTS.wErrandFetch.you_leave_the_search_for_another') },
     ],
   },
   wErrandGive: {
-    title: 'You have arrived', can: () => !!G.field, make: () => errandEnsure('give'),
-    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)}${T.cost ? ` Your own gift will cost <b class="num">${T.cost}</b> denarii.` : ''}${T.day ? ' It will take the rest of the week.' : ''}`; },
+    title: $t('wilds.ERRAND_EVENTS.wErrandGive.you_have_arrived'), can: () => !!G.field, make: () => errandEnsure('give'),
+    text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)}${T.cost ? ` ${$t('wilds.ERRAND_EVENTS.wErrandGive.your_own_gift_will_cost_cost', { cost: T.cost })}` : ''}${T.day ? $t('wilds.ERRAND_EVENTS.wErrandGive.it_will_take_the_rest_of_the') : ''}`; },
     opts: [
-      { label: c => { const T = ERRANDS[errandC(c).tpl]; return T.cost ? `Make the offering (${T.cost} denarii)` : T.day ? 'Stay for the week and do it' : T.verb || 'Hand it over'; }, ok: c => !errandC(c).gone && G.denarii >= (ERRANDS[errandC(c).tpl].cost || 0), run: c => {
+      { label: c => { const T = ERRANDS[errandC(c).tpl]; return T.cost ? $t('wilds.ERRAND_EVENTS.wErrandGive.make_the_offering_cost_denarii', { cost: T.cost }) : T.day ? $t('wilds.ERRAND_EVENTS.wErrandGive.stay_for_the_week_and_do_it') : T.verb || $t('wilds.ERRAND_EVENTS.wErrandGive.hand_it_over'); }, ok: c => !errandC(c).gone && G.denarii >= (ERRANDS[errandC(c).tpl].cost || 0), run: c => {
         const q = errandC(c), T = ERRANDS[q.tpl];
-        if (T.ambush && !q.amb && chance(0.35) && canFightNow()) { q.amb = true; return wildFight('Men on the road', wildMen(q.tier, Math.max(2, wildCount(q.tier) - 1)), 'camp', 'errandAmb', { eid: q.id, tier: q.tier, day: true }); }
+        if (T.ambush && !q.amb && chance(0.35) && canFightNow()) { q.amb = true; return wildFight($t('wilds.ERRAND_EVENTS.wErrandGive.men_on_the_road'), wildMen(q.tier, Math.max(2, wildCount(q.tier) - 1)), 'camp', 'errandAmb', { eid: q.id, tier: q.tier, day: true }); }
         if (T.cost) G.denarii -= T.cost;
         if (T.day) aDay();
         return errandDone(q, []).join(' '); } },
-      { label: () => 'Not this week', run: () => 'You do not finish the quest this week. You can return later.' },
+      { label: () => $t('wilds.ERRAND_EVENTS.wErrandFight.not_this_week'), run: () => $t('wilds.ERRAND_EVENTS.wErrandGive.you_do_not_finish_the_quest_this') },
     ],
   },
   wErrandClue: {
-    title: 'A witness tells you where to go', can: () => !!G.field, make: () => errandEnsure('clue'),
+    title: $t('wilds.ERRAND_EVENTS.wErrandClue.a_witness_tells_you_where_to_go'), can: () => !!G.field, make: () => errandEnsure('clue'),
     text: c => { const q = errandC(c), T = ERRANDS[q.tpl]; return `<b>${T.title(q.mark)}</b>. ${T.at(q)} ${T.clue(q)}`; },
     opts: [
-      { label: c => `Go after them, to ${lower(errandC(c).mark2)}`, ok: c => !errandC(c).gone, run: c => { const q = errandC(c); q.step = 1; wildMark('e' + q.id, 'quest'); return `<span class="gold">${q.mark2} is now marked on your map.</span> You have ${Math.max(0, q.until - G.day)} weeks left to finish this quest for ${q.giver.name}.`; } },
-      { label: () => 'Not this week', run: () => 'You do not follow the trail yet. You can come back and ask again.' },
+      { label: c => $t('wilds.ERRAND_EVENTS.wErrandClue.go_after_them_to_lower', { lower: lower(errandC(c).mark2) }), ok: c => !errandC(c).gone, run: c => { const q = errandC(c); q.step = 1; wildMark('e' + q.id, 'quest'); return `${$t('wilds.ERRAND_EVENTS.wErrandClue.mark2_is_now_marked_on_your_map', { mark2: q.mark2, max: Math.max(0, q.until - G.day), name: q.giver.name })}`; } },
+      { label: () => $t('wilds.ERRAND_EVENTS.wErrandFight.not_this_week'), run: () => $t('wilds.ERRAND_EVENTS.wErrandClue.you_do_not_follow_the_trail_yet') },
     ],
   },
   // in town: the one at the fountain says what is wanted
   errandOffer: {
-    title: 'Someone asks for your help', can: () => true, make: () => { const q = asksNow()[0] || rollAsks(true); return { a: q ? q.id : 0 }; },
-    text: c => { const q = asksNow().find(a => a.id === c.a); if (!q) return 'Whoever it was has gone.'; const T = ERRANDS[q.tpl], p = { x: q.x, y: q.y };
-      return `<b>${q.giver.name}</b>, ${GIVERS[q.giver.kind].what}, is waiting by the fountain to speak to you. ${T.ask(q)}<br><br><small style="color:#5a4326">The place is ${lower(q.mark)}, in ${wildRegion(p.x, p.y)}, reached through the east gate. Danger: <span class="bad">${skulls(q.tier)}</span>. ${q.relic ? `<b>${RELICS[q.relic].name}</b>: ${RELICS[q.relic].note} ` : ''}It must be done within ${q.days} weeks${goalHint(T) ? ', and ' + goalHint(T) : ''}. You have accepted ${errands().length} of the 3 quests you can hold at once.</small>`; },
+    title: $t('wilds.ERRAND_EVENTS.errandOffer.someone_asks_for_your_help'), can: () => true, make: () => { const q = asksNow()[0] || rollAsks(true); return { a: q ? q.id : 0 }; },
+    text: c => { const q = asksNow().find(a => a.id === c.a); if (!q) return $t('wilds.errandPay.whoever_it_was_has_gone'); const T = ERRANDS[q.tpl], p = { x: q.x, y: q.y };
+      return `${$t('wilds.ERRAND_EVENTS.errandOffer.name_what_is_waiting_by_the', { name: q.giver.name, what: GIVERS[q.giver.kind].what, ask: T.ask(q) })}<br><br><small style="color:#5a4326">${$t('wilds.ERRAND_EVENTS.errandOffer.the_place_is_lower_in_wildregion', { lower: lower(q.mark), wildRegion: wildRegion(p.x, p.y), skulls: skulls(q.tier), v: q.relic ? `<b>${RELICS[q.relic].name}</b>: ${RELICS[q.relic].note} ` : '', days: q.days, v2: goalHint(T) ? $t('wilds.ERRAND_EVENTS.errandOffer.and_goalhint', { goalHint: goalHint(T) }) : '', length: errands().length })}</small>`; },
     opts: [
-      { label: () => 'Accept the quest', ok: c => errands().length < 3 && !!asksNow().find(a => a.id === c.a), run: c => { const q = errandTake(c.a); return q ? `You accept. The place is now marked on your map of the province: <b>${q.mark}</b>. You have ${q.days} weeks to do it.` : 'The quest could not be agreed.'; } },
-      { label: () => 'Not this week', run: c => { const q = asksNow().find(a => a.id === c.a); return q ? `You do not decide yet. ${q.giver.name} will wait at the fountain for ${Math.max(1, q.leaves - G.day + 1)} more week${q.leaves - G.day + 1 === 1 ? '' : 's'}, and will then ask somebody else.` : 'Nobody is there.'; } },
-      { label: () => 'Refuse for good', run: c => { G.asks = asksNow().filter(a => a.id !== c.a); return 'You refuse. They leave to ask somebody else, and will not come back.'; } },
+      { label: () => $t('wilds.ERRAND_EVENTS.errandOffer.accept_the_quest'), ok: c => errands().length < 3 && !!asksNow().find(a => a.id === c.a), run: c => { const q = errandTake(c.a); return q ? `${$t('wilds.ERRAND_EVENTS.errandOffer.you_accept_the_place_is_now', { mark: q.mark, days: q.days })}` : $t('wilds.ERRAND_EVENTS.errandOffer.the_quest_could_not_be_agreed'); } },
+      { label: () => $t('wilds.ERRAND_EVENTS.wErrandFight.not_this_week'), run: c => { const q = asksNow().find(a => a.id === c.a); return q ? $t('wilds.ERRAND_EVENTS.errandOffer.you_do_not_decide_yet_name_will', { name: q.giver.name, max: Math.max(1, q.leaves - G.day + 1), v: q.leaves - G.day + 1 === 1 ? '' : 's' }) : $t('wilds.ERRAND_EVENTS.errandOffer.nobody_is_there'); } },
+      { label: () => $t('wilds.ERRAND_EVENTS.errandOffer.refuse_for_good'), run: c => { G.asks = asksNow().filter(a => a.id !== c.a); return $t('wilds.ERRAND_EVENTS.errandOffer.you_refuse_they_leave_to_ask'); } },
     ],
   },
 };
 ERRAND_EVENTS.errandThanks = {
-  title: 'Your reward is waiting', can: () => true,
+  title: $t('wilds.title.your_reward_is_waiting'), can: () => true,
   make: () => { if (!owed().length) { const q = errandNew('wolves') || errandNew('bandits'); if (q) { q.done = G.day; q.owedPay = q.pay; q.owedFame = q.fame; owed().push(q); } } return { o: owed().length ? owed()[0].id : 0 }; },
-  text: c => { const q = owed().find(o => o.id === c.o); if (!q) return 'Whoever it was has gone.'; const T = ERRANDS[q.tpl];
-    return `<b>${q.giver.name}</b> has heard that the quest is done, and is waiting by the fountain to pay you. "${q.well ? 'They tell me it could not have been done better.' : 'So it is done.'} I promised <b class="num">${q.owedPay}</b> denarii, and here it is."${T.next ? ' But they seem to have something more to ask of you.' : ''}`; },
+  text: c => { const q = owed().find(o => o.id === c.o); if (!q) return $t('wilds.errandPay.whoever_it_was_has_gone'); const T = ERRANDS[q.tpl];
+    return `${$t('wilds.text.name_has_heard_that_the_quest_is', { name: q.giver.name, v: q.well ? $t('wilds.text.they_tell_me_it_could_not_have') : $t('wilds.text.so_it_is_done'), owedPay: q.owedPay, v2: T.next ? $t('wilds.text.but_they_seem_to_have_something') : '' })}`; },
   opts: [
-    { label: c => { const q = owed().find(o => o.id === c.o); return `Take the payment${q ? ' (+' + q.owedPay + ' denarii)' : ''}`; }, run: c => errandPay(c.o, false).join(' ') },
-    { label: () => 'Refuse the payment (fame +2 extra, morale +3)', run: c => errandPay(c.o, true).join(' ') },
+    { label: c => { const q = owed().find(o => o.id === c.o); return $t('wilds.opts.label.take_the_payment_v', { v: q ? $t('wilds.opts.label.owedpay_denarii', { owedPay: q.owedPay }) : '' }); }, run: c => errandPay(c.o, false).join(' ') },
+    { label: () => $t('wilds.opts.label.refuse_the_payment_fame_2_extra'), run: c => errandPay(c.o, true).join(' ') },
   ],
 };
 // Out there, with the work done: one such moment for each kind of quest that has one.
@@ -1701,11 +1701,11 @@ for (const k in ERRANDS) {
   ERRAND_EVENTS['wAfter_' + k] = {
     title: W.title, can: () => !!G.field,
     make: () => { let q = owed().find(o => o.tpl === k); if (!q) { q = errandNew(k); if (q) { q.done = G.day; q.owedPay = q.pay; q.owedFame = q.fame; owed().push(q); } } return { o: q ? q.id : 0 }; },
-    text: c => { const q = owedById(c.o); return q ? W.text(q) : 'The moment has passed.'; },
+    text: c => { const q = owedById(c.o); return q ? W.text(q) : $t('wilds.text.the_moment_has_passed'); },
     opts: W.opts.map(o => ({
-      label: c => { const q = owedById(c.o); return q ? o.label(q) : 'Go on'; },
+      label: c => { const q = owedById(c.o); return q ? o.label(q) : $t('wilds.opts.label.go_on'); },
       ok: c => { const q = owedById(c.o); return !q || !o.ok || o.ok(q); },
-      run: c => { const q = owedById(c.o); return q ? o.run(q) : 'It is settled already.'; } })),
+      run: c => { const q = owedById(c.o); return q ? o.run(q) : $t('wilds.opts.run.it_is_settled_already'); } })),
   };
 }
 for (const id in ERRAND_EVENTS) Object.assign(ERRAND_EVENTS[id], id === 'errandOffer' || id === 'errandThanks' ? { auto: true } : { auto: true, wild: true });
@@ -1717,12 +1717,12 @@ addEvents(ERRAND_EVENTS);
 // the first thing anybody asks of the school out in the province, and a short walk. Refused for the moment, he is at
 // the fountain with the others for five weeks. It is asked once (G.honeyAsked: the week it was), and by him alone
 // (own: nobody else brings it to the fountain).
-GIVERS.magistrate = { what: 'who stages the games', names: ['The Magistrate'], tunic: '#7a2a8a', hair: '#8a8a8a', skin: '#e3b48f' };
-ERRANDS.honey = { type: 'give', own: true, verb: 'Ask her for a jar, in his name', givers: ['magistrate'], marks: ['The bee garden'], favor: ['magistrate', 8], fame: 1, pay: 0.5,
-  title: () => 'Honey for the Magistrate',
-  ask: q => `"You will be taking them out into the country now. They all do, after their first games. Then you can do something for me on the way. The woman who keeps ${lower(q.mark)} sells her honey to the governor and to nobody else, and she has sent my steward home twice with an empty jar. She will not send away a man who walks in with a school of gladiators behind him. Bring me a jar of it. There are ${q.pay} denarii in it for you, and I remember who does me a kindness."`,
-  at: q => `You have reached ${lower(q.mark)}. Albia the beekeeper hears whose table the honey is wanted for, and goes on with her work for some time before she answers. "So he sends gladiators now," she says. "Well. It is an improvement on the steward."`,
-  won: () => 'She cuts a comb into a jar, ties a cloth over the mouth of it, and puts it into your hands. "Tell him it is the governor\'s honey, and that he may explain it to the governor."' };
+GIVERS.magistrate = { what: $t('wilds.what.who_stages_the_games'), names: [$t('wilds.names.the_magistrate')], tunic: '#7a2a8a', hair: '#8a8a8a', skin: '#e3b48f' };
+ERRANDS.honey = { type: 'give', own: true, verb: $t('wilds.verb.ask_her_for_a_jar_in_his_name'), givers: ['magistrate'], marks: [$t('wilds.LANDMARKS.the_bee_garden')], favor: ['magistrate', 8], fame: 1, pay: 0.5,
+  title: () => $t('wilds.title.honey_for_the_magistrate'),
+  ask: q => $t('wilds.ask.you_will_be_taking_them_out_into', { lower: lower(q.mark), pay: q.pay }),
+  at: q => $t('wilds.at.you_have_reached_lower_albia_the', { lower: lower(q.mark) }),
+  won: () => $t('wilds.won.she_cuts_a_comb_into_a_jar_ties') };
 function honeyAsk(outside) {
   if (G.honeyAsked || G.over || G.ruin || !isGamesDay() || !(G.bouts || []).some(b => b.res) || (outside && !G.field)) return false;
   const c = EVENTS.magistrateHoney.make();
@@ -1731,13 +1731,13 @@ function honeyAsk(outside) {
   raiseEvent('magistrateHoney', c);
   return true;
 }
-addEvents({ magistrateHoney: { title: 'Outside the arena', auto: true, can: () => true,
-  make: () => { const q = asksNow().find(a => a.tpl === 'honey') || errandNew('honey', { kind: 'magistrate', name: 'The Magistrate' }); if (q && !asksNow().includes(q)) { q.leaves = G.day + 5; asksNow().push(q); } return { a: q ? q.id : 0 }; },
-  text: c => { const q = asksNow().find(a => a.id === c.a); if (!q) return 'The Magistrate\'s litter has gone.'; const T = ERRANDS[q.tpl], won = (G.bouts || []).some(b => b.res && b.res.win);
-    return `The crowd is still coming out past you when a litter is set down before the arena's door, and <b>the Magistrate</b> gets out of it, with a clerk at his elbow. He watched your men today${won ? ', and says they will do' : ', and is kind enough not to speak of it'}. ${T.ask(q)}<br><br><small style="color:#5a4326">The place is ${lower(q.mark)}, in ${wildRegion(q.x, q.y)}, out along the road from here. Danger: <span class="bad">${skulls(q.tier)}</span>. It must be done within ${q.days} weeks.</small>`; },
+addEvents({ magistrateHoney: { title: $t('wilds.magistrateHoney.title.outside_the_arena'), auto: true, can: () => true,
+  make: () => { const q = asksNow().find(a => a.tpl === 'honey') || errandNew('honey', { kind: 'magistrate', name: $t('wilds.names.the_magistrate') }); if (q && !asksNow().includes(q)) { q.leaves = G.day + 5; asksNow().push(q); } return { a: q ? q.id : 0 }; },
+  text: c => { const q = asksNow().find(a => a.id === c.a); if (!q) return $t('wilds.magistrateHoney.text.the_magistrates_litter_has_gone'); const T = ERRANDS[q.tpl], won = (G.bouts || []).some(b => b.res && b.res.win);
+    return `${$t('wilds.magistrateHoney.text.the_crowd_is_still_coming_out', { v: won ? $t('wilds.magistrateHoney.text.and_says_they_will_do') : $t('wilds.magistrateHoney.text.and_is_kind_enough_not_to_speak'), ask: T.ask(q) })}<br><br><small style="color:#5a4326">${$t('wilds.magistrateHoney.text.the_place_is_lower_in_wildregion', { lower: lower(q.mark), wildRegion: wildRegion(q.x, q.y), skulls: skulls(q.tier), days: q.days })}</small>`; },
   opts: [
-    { label: () => 'Tell him he shall have it', ok: c => errands().length < 3 && !!asksNow().find(a => a.id === c.a), run: c => { const q = errandTake(c.a); return q ? `He nods, as a man does who was not expecting any other answer, and gets back into his litter. The place is now marked on your map of the province: <b>${q.mark}</b>. You have ${q.days} weeks to do it.` : 'The matter could not be agreed.'; } },
-    { label: () => 'Ask for time to think on it', run: () => 'He raises an eyebrow. "Think, then. You will find me by the fountain in the square, for the next five weeks. After that I shall have found somebody who thinks faster."' },
+    { label: () => $t('wilds.magistrateHoney.opts.tell_him_he_shall_have_it'), ok: c => errands().length < 3 && !!asksNow().find(a => a.id === c.a), run: c => { const q = errandTake(c.a); return q ? `${$t('wilds.magistrateHoney.opts.he_nods_as_a_man_does_who_was', { mark: q.mark, days: q.days })}` : $t('wilds.magistrateHoney.opts.the_matter_could_not_be_agreed'); } },
+    { label: () => $t('wilds.magistrateHoney.opts.ask_for_time_to_think_on_it'), run: () => $t('wilds.magistrateHoney.opts.he_raises_an_eyebrow_think_then') },
   ] } });
 // What is said first when the lanista walks up to the fountain: the next person waiting.
 // i: which of those standing there (as fountainFolk lists them); with none named, whoever is first.
@@ -1754,69 +1754,69 @@ const fountainFolk = () => owed().map(q => ({ q, owed: true })).concat(asksNow()
 // =====================================================================================================
 const ROAD_EVENTS = {
   wPedlar: {
-    title: 'A pedlar on the road', can: () => !!G.field, make: () => ({ cost: 25 + 15 * wildTier(G.field.x, G.field.y) }),
-    text: c => `A pedlar with a loaded mule has stopped by the road to let you pass. He sells healing ointment and lucky charms.`,
+    title: $t('wilds.ROAD_EVENTS.wPedlar.a_pedlar_on_the_road'), can: () => !!G.field, make: () => ({ cost: 25 + 15 * wildTier(G.field.x, G.field.y) }),
+    text: c => $t('wilds.ROAD_EVENTS.wPedlar.a_pedlar_with_a_loaded_mule_has'),
     opts: [
-      { label: c => `Buy ointment for every man (${c.cost} denarii; restores health)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; fieldParty().forEach(g => { g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.25); }); return 'The ointment smells terrible, but it works. Every man with you gets back a quarter of his health.'; } },
-      { label: c => `Buy a lucky charm (${Math.round(c.cost / 2)} denarii; morale +6)`, ok: c => G.denarii >= Math.round(c.cost / 2), run: c => { G.denarii -= Math.round(c.cost / 2); fieldParty().forEach(g => evMor(g, 6)); return 'You buy a bronze charm for luck. The men pass it round, and feel better for it: morale +6.'; } },
-      { label: () => 'Buy nothing', run: () => 'You buy nothing and march on.' },
+      { label: c => $t('wilds.ROAD_EVENTS.wPedlar.buy_ointment_for_every_man_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; fieldParty().forEach(g => { g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.25); }); return $t('wilds.ROAD_EVENTS.wPedlar.the_ointment_smells_terrible_but'); } },
+      { label: c => $t('wilds.ROAD_EVENTS.wPedlar.buy_a_lucky_charm_v_denarii', { v: Math.round(c.cost / 2) }), ok: c => G.denarii >= Math.round(c.cost / 2), run: c => { G.denarii -= Math.round(c.cost / 2); fieldParty().forEach(g => evMor(g, 6)); return $t('wilds.ROAD_EVENTS.wPedlar.you_buy_a_bronze_charm_for_luck'); } },
+      { label: () => $t('wilds.WILD_EVENTS.wMerchant.buy_nothing'), run: () => $t('wilds.ROAD_EVENTS.wPedlar.you_buy_nothing_and_march_on') },
     ],
   },
   wStorm: {
-    title: 'A storm is coming', can: () => !!G.field, make: () => ({}),
-    text: () => 'A heavy storm is coming in from the west, and hail has started to fall. There is a sheltered hollow nearby where your men could wait it out.',
+    title: $t('wilds.ROAD_EVENTS.wStorm.a_storm_is_coming'), can: () => !!G.field, make: () => ({}),
+    text: () => $t('wilds.ROAD_EVENTS.wStorm.a_heavy_storm_is_coming_in_from'),
     opts: [
-      { label: () => 'Take shelter (loses the rest of the week; men rest)', run: () => { aDay(); fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 10, 0, 100); }); return 'You wait out the storm under cover. The week is lost, but your men are rested: a little less tired.'; } },
-      { label: () => 'March through it (no time lost; tiring, morale -3)', run: () => { fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 14, 0, 100); evMor(g, -3); }); return 'You march on through the storm and lose no time. Every man is soaked and more tired: morale -3.'; } },
+      { label: () => $t('wilds.ROAD_EVENTS.wStorm.take_shelter_loses_the_rest_of'), run: () => { aDay(); fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 10, 0, 100); }); return $t('wilds.ROAD_EVENTS.wStorm.you_wait_out_the_storm_under'); } },
+      { label: () => $t('wilds.ROAD_EVENTS.wStorm.march_through_it_no_time_lost'), run: () => { fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 14, 0, 100); evMor(g, -3); }); return $t('wilds.ROAD_EVENTS.wStorm.you_march_on_through_the_storm'); } },
     ],
   },
   wShepherdBoy: {
-    title: 'A boy offers to show you a short cut', can: () => !!G.field, make: () => ({}),
-    text: () => 'A shepherd boy has been watching your men from the hillside. He comes down and says he knows a short cut that would save you half a week of marching. He will show you the way for five denarii.',
+    title: $t('wilds.ROAD_EVENTS.wShepherdBoy.a_boy_offers_to_show_you_a_short'), can: () => !!G.field, make: () => ({}),
+    text: () => $t('wilds.ROAD_EVENTS.wShepherdBoy.a_shepherd_boy_has_been_watching'),
     opts: [
-      { label: () => 'Pay him five denarii (usually saves half a week)', ok: () => G.denarii >= 5, run: () => { G.denarii -= 5; if (chance(0.8)) { G.field.march = Math.max(0, (G.field.march || 0) - marchDay() * 0.4); return 'The short cut is real, and better than the road. You have saved nearly half a week of marching.'; } fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 8, 0, 100); }); return 'The path ends at a marsh, and the boy has run off with your five denarii. Your men are a little more tired from the wasted walk.'; } },
-      { label: () => 'Stay on the road', run: () => 'You stay on the road, and the boy goes back to his sheep.' },
+      { label: () => $t('wilds.ROAD_EVENTS.wShepherdBoy.pay_him_five_denarii_usually'), ok: () => G.denarii >= 5, run: () => { G.denarii -= 5; if (chance(0.8)) { G.field.march = Math.max(0, (G.field.march || 0) - marchDay() * 0.4); return $t('wilds.ROAD_EVENTS.wShepherdBoy.the_short_cut_is_real_and_better'); } fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + 8, 0, 100); }); return $t('wilds.ROAD_EVENTS.wShepherdBoy.the_path_ends_at_a_marsh_and_the'); } },
+      { label: () => $t('wilds.ROAD_EVENTS.wShepherdBoy.stay_on_the_road'), run: () => $t('wilds.ROAD_EVENTS.wShepherdBoy.you_stay_on_the_road_and_the_boy') },
     ],
   },
   wDeadMule: {
-    title: 'An abandoned cart with its load', can: () => !!G.field, make: () => ({ tier: wildTier(G.field.x, G.field.y) }),
-    text: () => 'A cart stands in the road with its mule lying dead in front of it. The driver is nowhere to be seen, and the load is still tied down on the cart.',
+    title: $t('wilds.ROAD_EVENTS.wDeadMule.an_abandoned_cart_with_its_load'), can: () => !!G.field, make: () => ({ tier: wildTier(G.field.x, G.field.y) }),
+    text: () => $t('wilds.ROAD_EVENTS.wDeadMule.a_cart_stands_in_the_road_with'),
     opts: [
-      { label: () => 'Take the load (coin; it may be a trap)', run: c => { if (chance(0.3) && canFightNow()) return wildFight('The men who left the cart', wildMen(c.tier, Math.max(2, wildCount(c.tier) - 2)), 'camp', 'ambush', { tier: c.tier }); const n = coinFor(18, c.tier); G.denarii += n; return `The load is jars of oil. You sell them at the next farm for <b class="gold num">${n}</b> denarii.`; } },
-      { label: () => 'Find the driver and bury him (morale +4, fame +1)', run: () => { fieldParty().forEach(g => evMor(g, 4)); G.fame += 1; return 'You find the driver dead in the ditch, and your men bury him. They feel better for doing it: morale +4. People nearby hear of it: fame +1.'; } },
-      { label: () => 'Leave it alone', run: () => 'You leave the cart alone and march on.' },
+      { label: () => $t('wilds.ROAD_EVENTS.wDeadMule.take_the_load_coin_it_may_be_a'), run: c => { if (chance(0.3) && canFightNow()) return wildFight($t('wilds.ROAD_EVENTS.wDeadMule.the_men_who_left_the_cart'), wildMen(c.tier, Math.max(2, wildCount(c.tier) - 2)), 'camp', 'ambush', { tier: c.tier }); const n = coinFor(18, c.tier); G.denarii += n; return `${$t('wilds.ROAD_EVENTS.wDeadMule.the_load_is_jars_of_oil_you_sell', { n })}`; } },
+      { label: () => $t('wilds.ROAD_EVENTS.wDeadMule.find_the_driver_and_bury_him'), run: () => { fieldParty().forEach(g => evMor(g, 4)); G.fame += 1; return $t('wilds.ROAD_EVENTS.wDeadMule.you_find_the_driver_dead_in_the'); } },
+      { label: () => $t('wilds.ROAD_EVENTS.wDeadMule.leave_it_alone'), run: () => $t('wilds.ROAD_EVENTS.wDeadMule.you_leave_the_cart_alone_and') },
     ],
   },
   wOldSoldier: {
-    title: 'An old soldier offers advice', can: () => !!G.field && fieldParty().length > 0, make: () => ({ g: pick(fieldParty()).id }),
-    text: c => `An old soldier is sitting by the road. He watches <b>${gn(c.g)}</b> walk past, and remarks that he drops his shoulder when he moves, which is a fault in a fighter. He could show him how to correct it.`,
+    title: $t('wilds.ROAD_EVENTS.wOldSoldier.an_old_soldier_offers_advice'), can: () => !!G.field && fieldParty().length > 0, make: () => ({ g: pick(fieldParty()).id }),
+    text: c => `${$t('wilds.ROAD_EVENTS.wOldSoldier.an_old_soldier_is_sitting_by_the', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Stop and let him teach (loses the rest of the week; skill practice)', run: c => { const g = byId(c.g); aDay(); if (g) addProg(g, 'skl', 2); return `The lesson takes the rest of the week. ${gn(c.g)} corrects the fault, and gets a good deal of skill practice from it.`; } },
-      { label: () => 'Give him some bread and march on (morale +2)', run: () => { fieldParty().forEach(g => evMor(g, 2)); return 'You give the old man some bread and march on. Your men approve: morale +2.'; } },
+      { label: () => $t('wilds.ROAD_EVENTS.wOldSoldier.stop_and_let_him_teach_loses_the'), run: c => { const g = byId(c.g); aDay(); if (g) addProg(g, 'skl', 2); return $t('wilds.ROAD_EVENTS.wOldSoldier.the_lesson_takes_the_rest_of_the', { name: gn(c.g) }); } },
+      { label: () => $t('wilds.ROAD_EVENTS.wOldSoldier.give_him_some_bread_and_march_on'), run: () => { fieldParty().forEach(g => evMor(g, 2)); return $t('wilds.ROAD_EVENTS.wOldSoldier.you_give_the_old_man_some_bread'); } },
     ],
   },
   wWedding: {
-    title: 'A village wedding', can: () => !!G.field, make: () => ({}),
-    text: () => 'A village on your road is celebrating a wedding. The villagers insist that your men stop and join the feast.',
+    title: $t('wilds.ROAD_EVENTS.wWedding.a_village_wedding'), can: () => !!G.field, make: () => ({}),
+    text: () => $t('wilds.ROAD_EVENTS.wWedding.a_village_on_your_road_is'),
     opts: [
-      { label: () => 'Stay for the feast (loses the rest of the week; morale +10)', run: () => { aDay(); fieldParty().forEach(g => { evMor(g, 10); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.1); }); return 'Your men eat, drink and dance for the rest of the week. Morale +10, and they get back a little health.'; } },
-      { label: () => 'Have one drink and march on (morale +3)', run: () => { fieldParty().forEach(g => evMor(g, 3)); return 'Your men have one cup of wine each, and march on. The villagers cheer them: morale +3.'; } },
+      { label: () => $t('wilds.ROAD_EVENTS.wWedding.stay_for_the_feast_loses_the'), run: () => { aDay(); fieldParty().forEach(g => { evMor(g, 10); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.1); }); return $t('wilds.ROAD_EVENTS.wWedding.your_men_eat_drink_and_dance_for'); } },
+      { label: () => $t('wilds.ROAD_EVENTS.wWedding.have_one_drink_and_march_on'), run: () => { fieldParty().forEach(g => evMor(g, 3)); return $t('wilds.ROAD_EVENTS.wWedding.your_men_have_one_cup_of_wine'); } },
     ],
   },
   wSpring: {
-    title: 'A spring of clean water', can: () => !!G.field, make: () => ({}),
-    text: () => 'A spring of cold, clean water flows out of the rock here into an old stone basin.',
+    title: $t('wilds.ROAD_EVENTS.wSpring.a_spring_of_clean_water'), can: () => !!G.field, make: () => ({}),
+    text: () => $t('wilds.ROAD_EVENTS.wSpring.a_spring_of_cold_clean_water'),
     opts: [
-      { label: () => 'Stop to drink and wash (less tired, a little health)', run: () => { fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 12, 0, 100); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.08); }); return 'Your men stop to drink, wash and fill their water skins. They are less tired, and get back a little health. No time is lost.'; } },
-      { label: () => 'March on without stopping', run: () => 'You take a quick drink and march on.' },
+      { label: () => $t('wilds.ROAD_EVENTS.wSpring.stop_to_drink_and_wash_less'), run: () => { fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue - 12, 0, 100); g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.08); }); return $t('wilds.ROAD_EVENTS.wSpring.your_men_stop_to_drink_wash_and'); } },
+      { label: () => $t('wilds.ROAD_EVENTS.wSpring.march_on_without_stopping'), run: () => $t('wilds.ROAD_EVENTS.wSpring.you_take_a_quick_drink_and_march') },
     ],
   },
   wToll: {
-    title: 'Men demand a toll at a bridge', can: () => !!G.field, make: () => ({ toll: 15 + 10 * wildTier(G.field.x, G.field.y), tier: wildTier(G.field.x, G.field.y) }),
-    text: c => `A chain has been stretched across the road at a bridge, and four men with clubs are guarding it. They say the landowner charges a toll here: <b class="num">${c.toll}</b> denarii for a group of your size.`,
+    title: $t('wilds.ROAD_EVENTS.wToll.men_demand_a_toll_at_a_bridge'), can: () => !!G.field, make: () => ({ toll: 15 + 10 * wildTier(G.field.x, G.field.y), tier: wildTier(G.field.x, G.field.y) }),
+    text: c => `${$t('wilds.ROAD_EVENTS.wToll.a_chain_has_been_stretched', { toll: c.toll })}`,
     opts: [
-      { label: c => `Pay the toll (${c.toll} denarii)`, ok: c => G.denarii >= c.toll, run: c => { G.denarii -= c.toll; return `You pay the ${c.toll} denarii, and they lower the chain.`; } },
-      { label: () => 'Refuse, and threaten them (they may back down, or fight)', run: c => { if (chance(0.6)) { fieldParty().forEach(g => evMor(g, 4)); return 'The four men look at your gladiators and decide not to argue. They lower the chain, and you pay nothing. Your men enjoy it: morale +4.'; } return wildFight('The toll-men', wildMen(c.tier, Math.max(2, wildCount(c.tier) - 2)), 'camp', 'ambush', { tier: c.tier }); } },
+      { label: c => $t('wilds.ROAD_EVENTS.wToll.pay_the_toll_toll_denarii', { toll: c.toll }), ok: c => G.denarii >= c.toll, run: c => { G.denarii -= c.toll; return $t('wilds.ROAD_EVENTS.wToll.you_pay_the_toll_denarii_and', { toll: c.toll }); } },
+      { label: () => $t('wilds.ROAD_EVENTS.wToll.refuse_and_threaten_them_they'), run: c => { if (chance(0.6)) { fieldParty().forEach(g => evMor(g, 4)); return $t('wilds.ROAD_EVENTS.wToll.the_four_men_look_at_your'); } return wildFight($t('wilds.ROAD_EVENTS.wToll.the_toll_men'), wildMen(c.tier, Math.max(2, wildCount(c.tier) - 2)), 'camp', 'ambush', { tier: c.tier }); } },
     ],
   },
 };
@@ -1832,152 +1832,152 @@ function roadEventId() {
 
 const TOWN_EVENTS = {
   wallName: {
-    title: 'A fighter\'s name painted on a wall', can: () => G.roster.some(g => g.wins >= 2), make: () => ({ g: pick(G.roster.filter(g => g.wins >= 2)).id }),
-    text: c => `Somebody has painted <b>${gn(c.g)}</b>'s name in huge letters on a wall in town, with a drawing of him beside it.`,
+    title: $t('wilds.TOWN_EVENTS.wallName.a_fighters_name_painted_on_a'), can: () => G.roster.some(g => g.wins >= 2), make: () => ({ g: pick(G.roster.filter(g => g.wins >= 2)).id }),
+    text: c => `${$t('wilds.TOWN_EVENTS.wallName.somebody_has_painted_name_s_name', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Leave it there (fame +1, his morale +8)', run: c => { evMor(byId(c.g), 8); G.fame += 1; return `You leave it there. ${gn(c.g)} is proud of it: morale +8. Fame +1.`; } },
-      { label: () => 'Pay to have it painted bigger (15 denarii; fame +3, his morale +10)', ok: () => G.denarii >= 15, run: c => { G.denarii -= 15; evMor(byId(c.g), 10); G.fame += 3; return 'You pay to have it painted even bigger, so that the whole town can read it. Fame +3, and his morale is +10.'; } },
-      { label: () => 'Have it cleaned off (his morale -5)', run: c => { evMor(byId(c.g), -5); return 'You have it cleaned off. He is disappointed: morale -5.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.wallName.leave_it_there_fame_1_his_morale'), run: c => { evMor(byId(c.g), 8); G.fame += 1; return $t('wilds.TOWN_EVENTS.wallName.you_leave_it_there_name_is_proud', { name: gn(c.g) }); } },
+      { label: () => $t('wilds.TOWN_EVENTS.wallName.pay_to_have_it_painted_bigger_15'), ok: () => G.denarii >= 15, run: c => { G.denarii -= 15; evMor(byId(c.g), 10); G.fame += 3; return $t('wilds.TOWN_EVENTS.wallName.you_pay_to_have_it_painted_even'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.wallName.have_it_cleaned_off_his_morale_5'), run: c => { evMor(byId(c.g), -5); return $t('wilds.TOWN_EVENTS.wallName.you_have_it_cleaned_off_he_is'); } },
     ],
   },
   gateDog: {
-    title: 'A stray dog at the gate', can: () => home().length > 0, make: () => ({}),
-    text: () => 'A stray dog has been lying at the school gate for three days. The men have been secretly feeding it.',
+    title: $t('wilds.TOWN_EVENTS.gateDog.a_stray_dog_at_the_gate'), can: () => home().length > 0, make: () => ({}),
+    text: () => $t('wilds.TOWN_EVENTS.gateDog.a_stray_dog_has_been_lying_at'),
     opts: [
-      { label: () => 'Let it stay (morale +4)', run: () => { evAllMor(4); return 'You let the dog stay. The men give it a name and a place by the kitchen fire. Morale +4 for everyone.'; } },
-      { label: () => 'Drive it away (morale -3)', run: () => { evAllMor(-3); return 'You have the dog driven away. The men are sorry: morale -3 for everyone.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.gateDog.let_it_stay_morale_4'), run: () => { evAllMor(4); return $t('wilds.TOWN_EVENTS.gateDog.you_let_the_dog_stay_the_men'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.gateDog.drive_it_away_morale_3'), run: () => { evAllMor(-3); return $t('wilds.TOWN_EVENTS.gateDog.you_have_the_dog_driven_away_the'); } },
     ],
   },
   lostBet: {
-    title: 'Two fighters quarrel over a gambling debt', can: () => home().length >= 2, make: () => { const h = home().slice(), a = h.splice(Math.floor(Math.random() * h.length), 1)[0], b = pick(h); return { a: a.id, b: b.id }; },
-    text: c => `<b>${gn(c.a)}</b> lost eleven denarii to <b>${gn(c.b)}</b> at dice, and refuses to pay, saying that the dice were rigged. The two men are close to fighting over it.`,
+    title: $t('wilds.TOWN_EVENTS.lostBet.two_fighters_quarrel_over_a'), can: () => home().length >= 2, make: () => { const h = home().slice(), a = h.splice(Math.floor(Math.random() * h.length), 1)[0], b = pick(h); return { a: a.id, b: b.id }; },
+    text: c => `${$t('wilds.TOWN_EVENTS.lostBet.name_lost_eleven_denarii_to', { name: gn(c.a), name2: gn(c.b) })}`,
     opts: [
-      { label: () => 'Pay the debt yourself (11 denarii; morale +4 each)', ok: () => G.denarii >= 11, run: c => { G.denarii -= 11; evMor(byId(c.a), 4); evMor(byId(c.b), 4); return 'You pay the eleven denarii yourself. Both men are satisfied: morale +4 each.'; } },
-      { label: () => 'Let them fight it out with wooden swords (skill practice)', run: c => { const a = byId(c.a), b = byId(c.b), w = evPower(a) >= evPower(b) ? a : b, l = w === a ? b : a; addProg(w, 'skl', 1); addProg(l, 'skl', 1); evMor(w, 5); evMor(l, -4); return `${w.name} wins the practice fight. Both men get some skill practice. The winner's morale is +5, and the loser's is -4.`; } },
-      { label: () => 'Ban dice in the barracks (morale -4)', run: () => { evAllMor(-4); return 'You ban dice in the barracks. The men resent it: morale -4 for everyone.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.lostBet.pay_the_debt_yourself_11_denarii'), ok: () => G.denarii >= 11, run: c => { G.denarii -= 11; evMor(byId(c.a), 4); evMor(byId(c.b), 4); return $t('wilds.TOWN_EVENTS.lostBet.you_pay_the_eleven_denarii'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.lostBet.let_them_fight_it_out_with'), run: c => { const a = byId(c.a), b = byId(c.b), w = evPower(a) >= evPower(b) ? a : b, l = w === a ? b : a; addProg(w, 'skl', 1); addProg(l, 'skl', 1); evMor(w, 5); evMor(l, -4); return $t('wilds.TOWN_EVENTS.lostBet.name_wins_the_practice_fight', { name: w.name }); } },
+      { label: () => $t('wilds.TOWN_EVENTS.lostBet.ban_dice_in_the_barracks_morale'), run: () => { evAllMor(-4); return $t('wilds.TOWN_EVENTS.lostBet.you_ban_dice_in_the_barracks_the'); } },
     ],
   },
   versifier: {
-    title: 'A poet offers to praise your best fighter', can: () => G.roster.some(g => g.wins >= 3), make: () => ({ g: G.roster.slice().sort((a, b) => b.wins - a.wins)[0].id, cost: 40 + tier() * 30 }),
-    text: c => `A Greek poet offers to write a poem about the victories of <b>${gn(c.g)}</b> and recite it in the town square. He wants ${c.cost} denarii and a meal.`,
+    title: $t('wilds.TOWN_EVENTS.versifier.a_poet_offers_to_praise_your'), can: () => G.roster.some(g => g.wins >= 3), make: () => ({ g: G.roster.slice().sort((a, b) => b.wins - a.wins)[0].id, cost: 40 + tier() * 30 }),
+    text: c => `${$t('wilds.TOWN_EVENTS.versifier.a_greek_poet_offers_to_write_a', { name: gn(c.g), cost: c.cost })}`,
     opts: [
-      { label: c => `Pay him (${c.cost} denarii; fame, his morale +8)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; G.fame += 4 + tier() * 2; evMor(byId(c.g), 8); return `He recites the poem in the town square, and people enjoy it. Fame +${4 + tier() * 2}, and your fighter's morale is +8.`; } },
-      { label: () => 'Give him a meal and send him away', run: () => 'You give him a meal and send him away. He eats a great deal and writes nothing.' },
+      { label: c => $t('wilds.TOWN_EVENTS.versifier.pay_him_cost_denarii_fame_his', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; G.fame += 4 + tier() * 2; evMor(byId(c.g), 8); return $t('wilds.TOWN_EVENTS.versifier.he_recites_the_poem_in_the_town', { v: 4 + tier() * 2 }); } },
+      { label: () => $t('wilds.TOWN_EVENTS.versifier.give_him_a_meal_and_send_him'), run: () => $t('wilds.TOWN_EVENTS.versifier.you_give_him_a_meal_and_send_him') },
     ],
   },
   ratCatcher: {
-    title: 'Rats are eating your grain', can: () => true, make: () => ({ cost: 20 + tier() * 10 }),
-    text: c => `The cook has found that rats are getting into the grain sacks. A rat-catcher with dogs will clear them out for ${c.cost} denarii.`,
+    title: $t('wilds.TOWN_EVENTS.ratCatcher.rats_are_eating_your_grain'), can: () => true, make: () => ({ cost: 20 + tier() * 10 }),
+    text: c => $t('wilds.TOWN_EVENTS.ratCatcher.the_cook_has_found_that_rats_are', { cost: c.cost }),
     opts: [
-      { label: c => `Hire the rat-catcher (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return 'The rat-catcher and his dogs clear out the rats in an afternoon.'; } },
-      { label: () => 'Have the men hunt them (morale +2, a little tiring)', run: () => { home().forEach(g => { g.fatigue = clamp(g.fatigue + 8, 0, 100); }); evAllMor(2); return 'The men make a game of hunting the rats, and kill most of them. They are a little more tired, and morale is +2.'; } },
-      { label: () => `Do nothing (costs ${15 + tier() * 15} denarii in lost grain)`, run: () => { const n = 15 + tier() * 15; G.denarii -= Math.min(G.denarii, n); return `You do nothing, and the rats eat ${n} denarii worth of grain.`; } },
+      { label: c => $t('wilds.TOWN_EVENTS.ratCatcher.hire_the_rat_catcher_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; return $t('wilds.TOWN_EVENTS.ratCatcher.the_rat_catcher_and_his_dogs'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.ratCatcher.have_the_men_hunt_them_morale_2'), run: () => { home().forEach(g => { g.fatigue = clamp(g.fatigue + 8, 0, 100); }); evAllMor(2); return $t('wilds.TOWN_EVENTS.ratCatcher.the_men_make_a_game_of_hunting'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.ratCatcher.do_nothing_costs_v_denarii_in', { v: 15 + tier() * 15 }), run: () => { const n = 15 + tier() * 15; G.denarii -= Math.min(G.denarii, n); return $t('wilds.TOWN_EVENTS.ratCatcher.you_do_nothing_and_the_rats_eat', { n }); } },
     ],
   },
   boyRuns: {
-    title: 'A boy keeps coming to watch', can: () => G.roster.some(g => g.wins > 0), make: () => ({ g: pick(G.roster.filter(g => g.wins > 0)).id }),
-    text: c => `The baker's son, who is about ten, has been caught in your training yard for the third time. He comes to copy <b>${gn(c.g)}</b>, using a stick for a sword.`,
+    title: $t('wilds.TOWN_EVENTS.boyRuns.a_boy_keeps_coming_to_watch'), can: () => G.roster.some(g => g.wins > 0), make: () => ({ g: pick(G.roster.filter(g => g.wins > 0)).id }),
+    text: c => `${$t('wilds.TOWN_EVENTS.boyRuns.the_bakers_son_who_is_about_ten', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Let him watch in the mornings (fame +1, the fighter\'s morale +6)', run: c => { evMor(byId(c.g), 6); G.fame += 1; return `You let the boy watch. ${gn(c.g)} enjoys having an admirer: morale +6. The baker is grateful, and people hear of it: fame +1.`; } },
-      { label: () => 'Send him home', run: () => 'You send the boy home. He will probably be back.' },
+      { label: () => $t('wilds.TOWN_EVENTS.boyRuns.let_him_watch_in_the_mornings'), run: c => { evMor(byId(c.g), 6); G.fame += 1; return $t('wilds.TOWN_EVENTS.boyRuns.you_let_the_boy_watch_name', { name: gn(c.g) }); } },
+      { label: () => $t('wilds.TOWN_EVENTS.boyRuns.send_him_home'), run: () => $t('wilds.TOWN_EVENTS.boyRuns.you_send_the_boy_home_he_will') },
     ],
   },
   physician: {
-    title: 'A travelling physician', can: () => home().length > 0, make: () => ({ g: home().slice().sort((a, b) => (b.injury - a.injury) || (a.hp / maxHp(a) - b.hp / maxHp(b)))[0].id, cost: 50 + tier() * 30 }),
-    text: c => `A skilled Greek physician is passing through town, and leaves next week. For ${c.cost} denarii he will treat <b>${gn(c.g)}</b>, the man who needs it most.`,
+    title: $t('wilds.TOWN_EVENTS.physician.a_travelling_physician'), can: () => home().length > 0, make: () => ({ g: home().slice().sort((a, b) => (b.injury - a.injury) || (a.hp / maxHp(a) - b.hp / maxHp(b)))[0].id, cost: 50 + tier() * 30 }),
+    text: c => `${$t('wilds.TOWN_EVENTS.physician.a_skilled_greek_physician_is', { cost: c.cost, name: gn(c.g) })}`,
     opts: [
-      { label: c => `Pay him (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (!g) return 'The man he came to see is gone.'; if (g.injury > 0) { g.injury = Math.max(0, Math.ceil(g.injury / 2) - 1); return `The physician treats the injury far better than your own man could. ${g.name} will now be fit again in ${g.injury} week${g.injury === 1 ? '' : 's'}, less than half the time.`; } g.hp = maxHp(g); g.fatigue = clamp(g.fatigue - 20, 0, 100); return `The physician finds no injury, but he treats ${g.name} all the same. He is back at full health, and less tired.`; } },
-      { label: () => 'Refuse', run: () => 'You refuse, and the physician travels on.' },
+      { label: c => $t('wilds.TOWN_EVENTS.physician.pay_him_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { const g = byId(c.g); G.denarii -= c.cost; if (!g) return $t('wilds.TOWN_EVENTS.physician.the_man_he_came_to_see_is_gone'); if (g.injury > 0) { g.injury = Math.max(0, Math.ceil(g.injury / 2) - 1); return $t('wilds.TOWN_EVENTS.physician.the_physician_treats_the_injury', { name: g.name, injury: g.injury, v: g.injury === 1 ? '' : 's' }); } g.hp = maxHp(g); g.fatigue = clamp(g.fatigue - 20, 0, 100); return $t('wilds.TOWN_EVENTS.physician.the_physician_finds_no_injury', { name: g.name }); } },
+      { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), run: () => $t('wilds.TOWN_EVENTS.physician.you_refuse_and_the_physician') },
     ],
   },
   hotDay: {
-    title: 'The hottest day of the year', can: () => fit().length > 0, make: () => ({}),
-    text: () => 'It is the hottest day of the year. By mid-morning the sand of the training yard is too hot to stand on, and your trainer is still working the men.',
+    title: $t('wilds.TOWN_EVENTS.hotDay.the_hottest_day_of_the_year'), can: () => fit().length > 0, make: () => ({}),
+    text: () => $t('wilds.TOWN_EVENTS.hotDay.it_is_the_hottest_day_of_the'),
     opts: [
-      { label: () => 'Train only at dawn and dusk (less tired, morale +3)', run: () => { fit().forEach(g => { g.fatigue = clamp(g.fatigue - 8, 0, 100); evMor(g, 3); }); return 'The men rest in the shade through the heat of the day. They are less tired, and morale is +3.'; } },
-      { label: () => 'Train as usual (strength practice, tiring)', run: () => { fit().forEach(g => { g.fatigue = clamp(g.fatigue + 12, 0, 100); addProg(g, 'str', 1); }); return 'The men train through the heat. It builds their strength, but they are much more tired.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.hotDay.train_only_at_dawn_and_dusk_less'), run: () => { fit().forEach(g => { g.fatigue = clamp(g.fatigue - 8, 0, 100); evMor(g, 3); }); return $t('wilds.TOWN_EVENTS.hotDay.the_men_rest_in_the_shade'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.hotDay.train_as_usual_strength_practice'), run: () => { fit().forEach(g => { g.fatigue = clamp(g.fatigue + 12, 0, 100); addProg(g, 'str', 1); }); return $t('wilds.TOWN_EVENTS.hotDay.the_men_train_through_the_heat'); } },
     ],
   },
   taxMan: {
-    title: 'The tax collector calls', can: () => G.denarii >= 100, make: () => ({ tax: round5(G.denarii * 0.08), bribe: round5(G.denarii * 0.03) + 10 }),
-    text: c => `A tax collector from the treasury has come to count what your school owns. He says you owe <b class="num">${c.tax}</b> denarii in tax.`,
+    title: $t('wilds.TOWN_EVENTS.taxMan.the_tax_collector_calls'), can: () => G.denarii >= 100, make: () => ({ tax: round5(G.denarii * 0.08), bribe: round5(G.denarii * 0.03) + 10 }),
+    text: c => `${$t('wilds.TOWN_EVENTS.taxMan.a_tax_collector_from_the', { tax: c.tax })}`,
     opts: [
-      { label: c => `Pay the tax (${c.tax} denarii; Magistrate favour +2)`, run: c => { G.denarii -= c.tax; favor('magistrate', 2); return `You pay the ${c.tax} denarii. Magistrate favour +2.`; } },
-      { label: c => `Bribe him instead (${c.bribe} denarii; risky)`, ok: c => G.denarii >= c.bribe, run: c => { G.denarii -= c.bribe; if (chance(0.75)) return `He takes the bribe of ${c.bribe} denarii, and decides that you owe no tax.`; G.denarii -= Math.min(G.denarii, c.tax); favor('magistrate', -4); return `He takes your bribe of ${c.bribe} denarii, makes you pay the tax of ${c.tax} as well, and reports you to the Magistrate. Magistrate favour -4.`; } },
+      { label: c => $t('wilds.TOWN_EVENTS.taxMan.pay_the_tax_tax_denarii', { tax: c.tax }), run: c => { G.denarii -= c.tax; favor('magistrate', 2); return $t('wilds.TOWN_EVENTS.taxMan.you_pay_the_tax_denarii', { tax: c.tax }); } },
+      { label: c => $t('wilds.TOWN_EVENTS.taxMan.bribe_him_instead_bribe_denarii', { bribe: c.bribe }), ok: c => G.denarii >= c.bribe, run: c => { G.denarii -= c.bribe; if (chance(0.75)) return $t('wilds.TOWN_EVENTS.taxMan.he_takes_the_bribe_of_bribe', { bribe: c.bribe }); G.denarii -= Math.min(G.denarii, c.tax); favor('magistrate', -4); return $t('wilds.TOWN_EVENTS.taxMan.he_takes_your_bribe_of_bribe', { bribe: c.bribe, tax: c.tax }); } },
     ],
   },
   songbird: {
-    title: 'Children are singing about your school', can: () => G.tally.wins > 0 || G.roster.some(g => g.wins > 0), make: () => ({}),
-    text: () => 'The children in the street have made up a song about you and your school. It is cheeky, and not very respectful.',
+    title: $t('wilds.TOWN_EVENTS.songbird.children_are_singing_about_your'), can: () => G.tally.wins > 0 || G.roster.some(g => g.wins > 0), make: () => ({}),
+    text: () => $t('wilds.TOWN_EVENTS.songbird.the_children_in_the_street_have'),
     opts: [
-      { label: () => 'Laugh along with it (fame +2)', run: () => { G.fame += 2; return 'You laugh about it in public, and people like you the better for it. Fame +2.'; } },
-      { label: () => 'Have them chased away (fame -1)', run: () => { G.fame = Math.max(0, G.fame - 1); return 'You have the children chased away. They make up a new verse mocking you for it. Fame -1.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.songbird.laugh_along_with_it_fame_2'), run: () => { G.fame += 2; return $t('wilds.TOWN_EVENTS.songbird.you_laugh_about_it_in_public_and'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.songbird.have_them_chased_away_fame_1'), run: () => { G.fame = Math.max(0, G.fame - 1); return $t('wilds.TOWN_EVENTS.songbird.you_have_the_children_chased'); } },
     ],
   },
   wineGift: {
-    title: 'A patron sends you wine', can: () => home().length > 0, make: () => ({ p: pick(Object.keys(G.patrons)) }),
-    text: c => `A barrel of good wine has been delivered to your gate, as a gift from ${PATRONS[c.p].name}.`,
+    title: $t('wilds.TOWN_EVENTS.wineGift.a_patron_sends_you_wine'), can: () => home().length > 0, make: () => ({ p: pick(Object.keys(G.patrons)) }),
+    text: c => $t('wilds.TOWN_EVENTS.wineGift.a_barrel_of_good_wine_has_been', { name: PATRONS[c.p].name }),
     opts: [
-      { label: () => 'Give it to the men (morale +8, a little tiring)', run: () => { evAllMor(8); home().forEach(g => { g.fatigue = clamp(g.fatigue + 6, 0, 100); }); return 'The men drink the wine and have a good night. Morale +8 for everyone, and they are a little more tired in the morning.'; } },
-      { label: () => 'Send a better gift in return (40 denarii; favour +5)', ok: () => G.denarii >= 40, run: c => { G.denarii -= 40; favor(c.p, 5); return `You send a finer gift back, costing 40 denarii. ${PATRONS[c.p].name}: favour +5.`; } },
-      { label: () => 'Sell it (+35 denarii)', run: () => { G.denarii += 35; return 'You sell the wine for 35 denarii.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.wineGift.give_it_to_the_men_morale_8_a'), run: () => { evAllMor(8); home().forEach(g => { g.fatigue = clamp(g.fatigue + 6, 0, 100); }); return $t('wilds.TOWN_EVENTS.wineGift.the_men_drink_the_wine_and_have'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.wineGift.send_a_better_gift_in_return_40'), ok: () => G.denarii >= 40, run: c => { G.denarii -= 40; favor(c.p, 5); return $t('wilds.TOWN_EVENTS.wineGift.you_send_a_finer_gift_back', { name: PATRONS[c.p].name }); } },
+      { label: () => $t('wilds.TOWN_EVENTS.wineGift.sell_it_35_denarii'), run: () => { G.denarii += 35; return $t('wilds.TOWN_EVENTS.wineGift.you_sell_the_wine_for_35_denarii'); } },
     ],
   },
   sleepless: {
-    title: 'A fighter cannot sleep', can: () => home().some(g => g.wins > 0), make: () => ({ g: (home().filter(g => g.kills > 0)[0] || pick(home().filter(g => g.wins > 0))).id }),
-    text: c => `<b>${gn(c.g)}</b> has not been sleeping since the last games. He walks the yard at night, and the others say he talks to someone who is not there. He is troubled by what he did in the arena.`,
+    title: $t('wilds.TOWN_EVENTS.sleepless.a_fighter_cannot_sleep'), can: () => home().some(g => g.wins > 0), make: () => ({ g: (home().filter(g => g.kills > 0)[0] || pick(home().filter(g => g.wins > 0))).id }),
+    text: c => `${$t('wilds.TOWN_EVENTS.sleepless.name_has_not_been_sleeping_since', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Sit up with him (his morale +10)', run: c => { evMor(byId(c.g), 10); return 'You sit up with him through the night. You say little, but having company helps him: morale +10.'; } },
-      { label: () => 'Pay for a temple offering for the dead (20 denarii; his morale +14, Temple favour +2)', ok: () => G.denarii >= 20, run: c => { G.denarii -= 20; evMor(byId(c.g), 14); favor('temple', 2); return 'You pay for an offering at the temple in the name of the man he killed. He comes to watch it, and that night he sleeps: morale +14. Temple favour +2.'; } },
-      { label: () => 'Work him to exhaustion (strength practice; very tiring, his morale -4)', run: c => { const g = byId(c.g); if (g) { g.fatigue = clamp(g.fatigue + 25, 0, 100); evMor(g, -4); addProg(g, 'str', 1); } return 'You train him until he is too exhausted to stay awake. He gets some strength practice, but he is much more tired, and no happier: morale -4.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.sleepless.sit_up_with_him_his_morale_10'), run: c => { evMor(byId(c.g), 10); return $t('wilds.TOWN_EVENTS.sleepless.you_sit_up_with_him_through_the'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.sleepless.pay_for_a_temple_offering_for'), ok: () => G.denarii >= 20, run: c => { G.denarii -= 20; evMor(byId(c.g), 14); favor('temple', 2); return $t('wilds.TOWN_EVENTS.sleepless.you_pay_for_an_offering_at_the'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.sleepless.work_him_to_exhaustion_strength'), run: c => { const g = byId(c.g); if (g) { g.fatigue = clamp(g.fatigue + 25, 0, 100); evMor(g, -4); addProg(g, 'str', 1); } return $t('wilds.TOWN_EVENTS.sleepless.you_train_him_until_he_is_too'); } },
     ],
   },
   rivalOffer: {
-    title: 'A rival offers to buy a fighter', can: () => G.roster.length > 2 && G.roster.some(g => g.wins >= 3 && !g.away), make: () => { const g = pick(G.roster.filter(x => x.wins >= 3 && !x.away)), H = pick(G.houses); return { g: g.id, h: H.id, pay: round5(value(g) * 1.4) }; },
-    text: c => `${houseDef(c.h).name} has sent a man with an offer: <b class="gold num">${c.pay}</b> denarii for <b>${gn(c.g)}</b>, which is well above his worth. The offer is for this week only, and the price is fixed.`,
+    title: $t('wilds.TOWN_EVENTS.rivalOffer.a_rival_offers_to_buy_a_fighter'), can: () => G.roster.length > 2 && G.roster.some(g => g.wins >= 3 && !g.away), make: () => { const g = pick(G.roster.filter(x => x.wins >= 3 && !x.away)), H = pick(G.houses); return { g: g.id, h: H.id, pay: round5(value(g) * 1.4) }; },
+    text: c => `${$t('wilds.TOWN_EVENTS.rivalOffer.name_has_sent_a_man_with_an', { name: houseDef(c.h).name, pay: c.pay, name2: gn(c.g) })}`,
     opts: [
-      { label: c => `Sell him (+${c.pay} denarii; morale -5)`, run: c => { const g = byId(c.g); if (!g) return 'He is gone already.'; G.denarii += c.pay; G.roster = G.roster.filter(x => x !== g); evAllMor(-5); return `You sell ${g.name} for ${c.pay} denarii, and he leaves your school. The other men do not like seeing him sold: morale -5 for everyone.`; } },
-      { label: () => 'Refuse (his morale +12, feud +3)', run: c => { evMor(byId(c.g), 12); feud(houseOf(c.h), 3); return `You refuse to sell. ${gn(c.g)} hears that you would not part with him, and is proud of it: morale +12. The rival school is offended: feud +3.`; } },
+      { label: c => $t('wilds.TOWN_EVENTS.rivalOffer.sell_him_pay_denarii_morale_5', { pay: c.pay }), run: c => { const g = byId(c.g); if (!g) return $t('wilds.TOWN_EVENTS.rivalOffer.he_is_gone_already'); G.denarii += c.pay; G.roster = G.roster.filter(x => x !== g); evAllMor(-5); return $t('wilds.TOWN_EVENTS.rivalOffer.you_sell_name_for_pay_denarii', { name: g.name, pay: c.pay }); } },
+      { label: () => $t('wilds.TOWN_EVENTS.rivalOffer.refuse_his_morale_12_feud_3'), run: c => { evMor(byId(c.g), 12); feud(houseOf(c.h), 3); return $t('wilds.TOWN_EVENTS.rivalOffer.you_refuse_to_sell_name_hears', { name: gn(c.g) }); } },
     ],
   },
   oldArmour: {
-    title: 'An old chest found in the cellar', can: () => true, make: () => ({}),
-    text: () => 'While clearing the cellar, your steward has found an old chest that nobody remembers. It is nailed shut, and marked with your father\'s seal.',
+    title: $t('wilds.TOWN_EVENTS.oldArmour.an_old_chest_found_in_the_cellar'), can: () => true, make: () => ({}),
+    text: () => $t('wilds.TOWN_EVENTS.oldArmour.while_clearing_the_cellar_your'),
     opts: [
-      { label: () => 'Open it (armour or coin)', run: () => { if (chance(0.6)) { const it = makeItem(pick(SLOTS.filter(s => s !== 'weapon')), clamp(tier() + rint(1, 2), 1, 5)); G.armoury.push(it); return `Inside is a well-kept piece of equipment: ${itemName(it)}. It is now in your armoury.`; } const n = 30 + tier() * 30; G.denarii += n; return `Inside are ${n} denarii in old coins, and a private letter of your father's.`; } },
-      { label: () => 'Leave it shut (morale +2)', run: () => { evAllMor(2); return 'You leave the chest unopened, out of respect for your father. Your household approves: morale +2.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.oldArmour.open_it_armour_or_coin'), run: () => { if (chance(0.6)) { const it = makeItem(pick(SLOTS.filter(s => s !== 'weapon')), clamp(tier() + rint(1, 2), 1, 5)); G.armoury.push(it); return $t('wilds.TOWN_EVENTS.oldArmour.inside_is_a_well_kept_piece_of', { itemName: itemName(it) }); } const n = 30 + tier() * 30; G.denarii += n; return $t('wilds.TOWN_EVENTS.oldArmour.inside_are_n_denarii_in_old', { n }); } },
+      { label: () => $t('wilds.TOWN_EVENTS.oldArmour.leave_it_shut_morale_2'), run: () => { evAllMor(2); return $t('wilds.TOWN_EVENTS.oldArmour.you_leave_the_chest_unopened_out'); } },
     ],
   },
   bathhouse: {
-    title: 'Rich young men invite a fighter to the baths', can: () => fit().length > 0, make: () => ({ g: pick(fit()).id }),
-    text: c => `Some of the town's rich young men have invited <b>${gn(c.g)}</b> to the public baths this afternoon. They want to meet a real gladiator and ask him questions.`,
+    title: $t('wilds.TOWN_EVENTS.bathhouse.rich_young_men_invite_a_fighter'), can: () => fit().length > 0, make: () => ({ g: pick(fit()).id }),
+    text: c => `${$t('wilds.TOWN_EVENTS.bathhouse.some_of_the_towns_rich_young_men', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Let him go (fame +2, his morale +6, less tired)', run: c => { const g = byId(c.g); G.fame += 2; if (g) { g.fatigue = clamp(g.fatigue - 10, 0, 100); evMor(g, 6); } return `${gn(c.g)} spends the afternoon at the baths being admired. He comes back rested and very pleased with himself: morale +6. Fame +2.`; } },
-      { label: () => 'Keep him at training (skill practice)', run: c => { addProg(byId(c.g), 'skl', 1); return 'You keep him at his training, and he gets some skill practice from it.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.bathhouse.let_him_go_fame_2_his_morale_6'), run: c => { const g = byId(c.g); G.fame += 2; if (g) { g.fatigue = clamp(g.fatigue - 10, 0, 100); evMor(g, 6); } return $t('wilds.TOWN_EVENTS.bathhouse.name_spends_the_afternoon_at_the', { name: gn(c.g) }); } },
+      { label: () => $t('wilds.TOWN_EVENTS.bathhouse.keep_him_at_training_skill'), run: c => { addProg(byId(c.g), 'skl', 1); return $t('wilds.TOWN_EVENTS.bathhouse.you_keep_him_at_his_training_and'); } },
     ],
   },
   cookQuits: {
-    title: 'The cook threatens to leave', can: () => home().length > 0 && G.denarii >= 20, make: () => ({ cost: 20 + tier() * 15 }),
-    text: c => `Your cook says he is not paid enough to feed so many men, and that the tavern has offered him a job. He will stay if you raise his wage by ${c.cost} denarii.`,
+    title: $t('wilds.TOWN_EVENTS.cookQuits.the_cook_threatens_to_leave'), can: () => home().length > 0 && G.denarii >= 20, make: () => ({ cost: 20 + tier() * 15 }),
+    text: c => $t('wilds.TOWN_EVENTS.cookQuits.your_cook_says_he_is_not_paid', { cost: c.cost }),
     opts: [
-      { label: c => `Pay him more (${c.cost} denarii; morale +3)`, ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evAllMor(3); return 'You pay him more, and he stays. The food improves: morale +3 for everyone.'; } },
-      { label: () => 'Let him go (morale -8)', run: () => { evAllMor(-8); return 'You let him go, and the men have to cook for themselves, badly: morale -8 for everyone. After three days the cook comes back at his old wage.'; } },
+      { label: c => $t('wilds.TOWN_EVENTS.cookQuits.pay_him_more_cost_denarii_morale', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => { G.denarii -= c.cost; evAllMor(3); return $t('wilds.TOWN_EVENTS.cookQuits.you_pay_him_more_and_he_stays'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.cookQuits.let_him_go_morale_8'), run: () => { evAllMor(-8); return $t('wilds.TOWN_EVENTS.cookQuits.you_let_him_go_and_the_men_have'); } },
     ],
   },
   omenBirds: {
-    title: 'A bad omen before the games', can: () => daysToGames() <= 3 && fit().length > 0, make: () => ({}),
-    text: () => 'Twelve crows have settled on the barracks roof and will not leave. The games are only weeks away, and the men take it as a sign of bad luck.',
+    title: $t('wilds.TOWN_EVENTS.omenBirds.a_bad_omen_before_the_games'), can: () => daysToGames() <= 3 && fit().length > 0, make: () => ({}),
+    text: () => $t('wilds.TOWN_EVENTS.omenBirds.twelve_crows_have_settled_on_the'),
     opts: [
-      { label: () => 'Pay a priest to explain it (25 denarii; morale +8)', ok: () => G.denarii >= 25, run: () => { G.denarii -= 25; evAllMor(8); return 'The priest watches the crows for an hour, and then declares that they are a good sign from the god Mars. The men believe him: morale +8 for everyone.'; } },
-      { label: () => 'Tell them it means nothing (each man: morale +3 or -5)', run: () => { fit().forEach(g => evMor(g, chance(0.5) ? 3 : -5)); return 'You tell the men that crows are only birds. About half of them believe you and feel better (morale +3). The rest go on worrying (morale -5).'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.omenBirds.pay_a_priest_to_explain_it_25'), ok: () => G.denarii >= 25, run: () => { G.denarii -= 25; evAllMor(8); return $t('wilds.TOWN_EVENTS.omenBirds.the_priest_watches_the_crows_for'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.omenBirds.tell_them_it_means_nothing_each'), run: () => { fit().forEach(g => evMor(g, chance(0.5) ? 3 : -5)); return $t('wilds.TOWN_EVENTS.omenBirds.you_tell_the_men_that_crows_are'); } },
     ],
   },
   apprentice: {
-    title: 'The blacksmith\'s apprentice asks for shelter', can: () => fit().length > 0, make: () => ({}),
-    text: () => 'The blacksmith\'s apprentice has come to your gate with his bag of tools. He says his master beats him, and he asks for a place to sleep. In return he will repair your equipment.',
+    title: $t('wilds.TOWN_EVENTS.apprentice.the_blacksmiths_apprentice_asks'), can: () => fit().length > 0, make: () => ({}),
+    text: () => $t('wilds.TOWN_EVENTS.apprentice.the_blacksmiths_apprentice_has'),
     opts: [
-      { label: () => 'Take him in (morale +3, agility practice; Guild favour -2)', run: () => { fit().forEach(g => { evMor(g, 3); addProg(g, 'agi', 1); }); favor('guild', -2); return 'You take him in, and within a week he has repaired all the straps and buckles in the school. Your men move more easily in their gear: morale +3, and some agility practice for every fit man. The smiths\' Guild hears where he went: favour -2.'; } },
-      { label: () => 'Send him back, and speak to his master (Guild favour +2)', run: () => { favor('guild', 2); return 'You send the boy back, and speak to the smith about how he treats him. The smith behaves better, for a while. Guild favour +2.'; } },
+      { label: () => $t('wilds.TOWN_EVENTS.apprentice.take_him_in_morale_3_agility'), run: () => { fit().forEach(g => { evMor(g, 3); addProg(g, 'agi', 1); }); favor('guild', -2); return $t('wilds.TOWN_EVENTS.apprentice.you_take_him_in_and_within_a'); } },
+      { label: () => $t('wilds.TOWN_EVENTS.apprentice.send_him_back_and_speak_to_his'), run: () => { favor('guild', 2); return $t('wilds.TOWN_EVENTS.apprentice.you_send_the_boy_back_and_speak'); } },
     ],
   },
 };
@@ -1997,7 +1997,7 @@ const taleTier = id => Math.max(1, ...TALES[id].steps.map(S => { const p = landm
 const taleCoin = (id, base) => { const n = coinFor(base, Math.max(2, taleTier(id))); G.denarii += n; return n; };
 const taleTire = n => fieldParty().forEach(g => { g.fatigue = clamp(g.fatigue + n, 0, 100); });
 const taleCheer = n => G.roster.forEach(g => { if (!g.away) evMor(g, n); });
-const taleLead = () => fieldParty()[0] || G.roster.find(g => !g.away) || G.roster[0] || { name: 'Your man', fatigue: 0, morale: 50, xp: 0 };
+const taleLead = () => fieldParty()[0] || G.roster.find(g => !g.away) || G.roster[0] || { name: $t('wilds.taleLead.name.your_man'), fatigue: 0, morale: 50, xp: 0 };
 // How good a man out of a story is: as good as the country he was found in makes him (cap), but measured against the
 // school he joins: no more than `over` beyond its best man. (A giant worth eight hundred denarii, to be had for a walk
 // in the first week, was the quickest way through the whole campaign: see tools/race.js, the plan giant50.)
@@ -2021,7 +2021,7 @@ function columnMan(id) {
   const t = taleOf(id), want = taleBudget(28 + taleTier(id) * 4, 3);
   if (!t.man) {
     const g = makeGladiator(want, { cls: 'murmillo' });
-    g.name = 'Statius'; g.origin = 'Hispania'; g.look = Object.assign({}, COLUMN_LOOK);
+    g.name = $t('wilds.columnMan.statius'); g.origin = $t('wilds.columnMan.hispania'); g.look = Object.assign({}, COLUMN_LOOK);
     g.traits = ['rooted']; g.pot = { str: 1.0, agi: 1.4, skl: 0.8 }; g.morale = 70;      // it is his feet: he will learn to move them faster than anybody, and a sword slowly
     t.man = g;
   } else if (statSum(t.man) < want) growStats(t.man, want - statSum(t.man));      // (he has been standing against the quarrymen all the while the school was getting better)
@@ -2040,422 +2040,422 @@ const columnCan = () => canFightNow() && G.roster.length < capacity();
 // How the two of them stand, said before the school commits a man; and what has gone before.
 function columnOdds(t, id) {
   const g = taleLead();
-  return (canFightNow() ? ` Statius is of strength <b class="num">${Math.round(power(columnFoe(id)))}</b>; ${g.name}, your best man, is of strength <b class="num">${Math.round(power(g))}</b>.` : '')
-    + (t.tries ? ` He has put a man of yours down ${t.tries === 1 ? 'once' : t.tries === 2 ? 'twice' : t.tries + ' times'} already.` : '')
-    + (G.roster.length < capacity() ? '' : ' <span class="dim">There is no room in your school for another man.</span>');
+  return (canFightNow() ? ` ${$t('wilds.columnOdds.statius_is_of_strength_power', { power: Math.round(power(columnFoe(id))), name: g.name, power2: Math.round(power(g)) })}` : '')
+    + (t.tries ? $t('wilds.columnOdds.he_has_put_a_man_of_yours_down_v', { v: t.tries === 1 ? $t('wilds.ERRAND_EVENTS.wErrandFetch.once') : t.tries === 2 ? $t('wilds.columnOdds.twice') : t.tries + ' times' }) : '')
+    + (G.roster.length < capacity() ? '' : ` <span class="dim">${$t('wilds.columnOdds.there_is_no_room_in_your_school')}</span>`);
 }
 function columnTrial(t, id) {
   const g = taleLead();
-  wildFight('Statius', [columnFoe(id)], 'rock', 'tale', { tier: taleTier(id), solo: g.id, trial: true, story: ['Put Statius on his back at the unfinished columns, which nobody had done.', 'Was put on his back by Statius, at the unfinished columns.'] });
-  return `The mason brings two blunted swords out of his box, and sits down on a block to watch. ${g.name} takes one, and Statius the other.`;
+  wildFight($t('wilds.columnMan.statius'), [columnFoe(id)], 'rock', 'tale', { tier: taleTier(id), solo: g.id, trial: true, story: [$t('wilds.columnTrial.story.put_statius_on_his_back_at_the'), $t('wilds.columnTrial.story.was_put_on_his_back_by_statius')] });
+  return $t('wilds.columnTrial.the_mason_brings_two_blunted', { name: g.name });
 }
 function columnWon(t, id, F) {
   const g = columnMan(id), by = G.roster.find(x => x.id === (F && F.solo)); delete t.man; t.end = 'oath';
   welcome(g); g.hp = maxHp(g); G.roster.push(g); G.fame += 2;
-  addStory(g, `Stood on a fallen column for years, where the temple was never built, until ${by ? by.name : 'a man of this school'} put him on his back. He kept his word.`);
+  addStory(g, $t('wilds.columnWon.stood_on_a_fallen_column_for', { v: by ? by.name : $t('wilds.columnWon.a_man_of_this_school') }));
   const sworn = !!by && makeBond(by, g, 'friend');
-  return `It takes a long time. Then Statius is sitting on the white ground, looking at his own feet as if they had told him a lie. He gets up, gives the blunted sword back to the mason, and picks up his cloak. "Well," he says. "That is that." <b>${g.name}</b> joins your school${sworn ? `. He will stand beside ${by.name} before anybody: the two are sworn friends` : ''}. The quarrymen will tell it at every feast: fame +2.`;
+  return `${$t('wilds.columnWon.it_takes_a_long_time_then', { name: g.name, v: sworn ? $t('wilds.columnWon.he_will_stand_beside_name_before', { name: by.name }) : '' })}`;
 }
 function columnLost(t, id, F) {
   const by = G.roster.find(x => x.id === (F && F.solo)); t.tries = (t.tries || 0) + 1;
-  return `${by ? by.name : 'Your man'} is on his back among the marble chips. Statius steps up onto the shaft again and folds his arms. "Come back when he can stand," he says. He means it kindly.`;
+  return $t('wilds.columnLost.v_is_on_his_back_among_the', { v: by ? by.name : $t('wilds.taleLead.name.your_man') });
 }
 
 const TALES = {
   // ---- the mill, and the hot spring ----
-  miller: { name: "The miller's wife",
-    lore: { stayed: { 'The mill': "The miller's wife runs the mill alone now, and the flour is better.", 'The hot spring': 'The miller is still here, sitting in the pool up to his chin.' },
-      dragged: { 'The mill': 'The miller is home again. He will not talk about the hot spring.' }, home: { 'The mill': 'The miller is home again, and back at work.' } },
+  miller: { name: $t('wilds.TALES.miller.the_millers_wife'),
+    lore: { stayed: { 'The mill': $t('wilds.TALES.miller.the_millers_wife_runs_the_mill'), 'The hot spring': $t('wilds.TALES.miller.the_miller_is_still_here_sitting') },
+      dragged: { 'The mill': $t('wilds.TALES.miller.the_miller_is_home_again_he_will') }, home: { 'The mill': $t('wilds.TALES.miller.the_miller_is_home_again_and') } },
     steps: [
-      { mark: 'The mill', who: "The miller's wife", title: 'The miller is missing',
-        text: () => `A woman comes out of the mill, covered in flour and dragging a sack that is too heavy for her. She is <b>Varia</b>, the miller's wife. "My husband Gnaeus hurt his back. Three weeks ago he went up to the hot spring in the hills to soak it. He said he would be gone two days. I have run the mill alone ever since. Go to the hot spring and bring him home, and I will pay you well."`,
+      { mark: $t('wilds.LANDMARKS.the_mill'), who: $t('wilds.TALES.miller.the_millers_wife'), title: $t('wilds.TALES.miller.the_miller_is_missing'),
+        text: () => `${$t('wilds.TALES.miller.a_woman_comes_out_of_the_mill')}`,
         opts: [
-          { label: () => 'We will bring him home', run: () => 'She tells you the way to the hot spring, and what to say to her husband when you find him.' },
-          { label: () => 'Carry her sacks in first, then go (tiring, better reward)', run: t => { t.kind = true; taleTire(6); return 'Your men carry the sacks in for her. It takes them an hour, and tires them a little. She is grateful, and promises to pay you extra when you come back.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'She goes back to her work without another word.' },
+          { label: () => $t('wilds.TALES.miller.we_will_bring_him_home'), run: () => $t('wilds.TALES.miller.she_tells_you_the_way_to_the_hot') },
+          { label: () => $t('wilds.TALES.miller.carry_her_sacks_in_first_then_go'), run: t => { t.kind = true; taleTire(6); return $t('wilds.TALES.miller.your_men_carry_the_sacks_in_for'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.miller.she_goes_back_to_her_work') },
         ] },
-      { mark: 'The hot spring', title: 'The miller at the hot spring',
-        text: () => `You find Gnaeus the miller sitting in the hot pool up to his chest. His back plainly no longer hurts, and he says he is staying. "I have met someone. Her name is <b>Thalna</b>. She lives in the water, and she never asks me when the flour will be ready." Something moves under the steam at the far side of the pool: grey-green hair and a pale shoulder. It looks like a woman, but the rest of her stays under the water. Your men have gone very quiet.`,
+      { mark: $t('wilds.LANDMARKS.the_hot_spring'), title: $t('wilds.TALES.miller.the_miller_at_the_hot_spring'),
+        text: () => `${$t('wilds.TALES.miller.you_find_gnaeus_the_miller')}`,
         opts: [
-          { label: () => 'Drag him out and take him home', run: t => { t.end = 'dragged'; taleTire(4); return 'It takes two men to pull him out, and he cries all the way down the first hill. Whatever was in the pool sinks out of sight.'; } },
-          { label: () => 'Speak to the woman in the water', run: (t, id) => { t.end = 'stayed'; const n = taleCoin(id, 34); return `She comes to the edge of the steam but no closer, and says nothing. She holds out her hand under the water and gives you a large, warm pearl. She is paying you to leave Gnaeus with her, and you accept. A jeweller will give <b class="gold num">${n}</b> denarii for it. Gnaeus waves as you leave. A mile down the hill <b>${taleLead().name}</b> asks why you said yes. You open your mouth to tell him, and find that you do not know. You did not weigh it, or count what it would cost the woman at the mill. She held out her hand, and you had already agreed.`; } },
-          { label: () => "Give him his wife's message, word for word", run: t => {
-            if (chance(0.55)) { t.end = 'home'; return 'You repeat everything Varia told you to say, and it takes a while. Near the end he climbs out of the water by himself and asks where his boots are. He is coming home, and he does not look back at the pool.'; }
-            t.end = 'stayed'; return 'He listens to all of it and nods. Then he asks you to tell her that the mill wheel needs greasing, and sinks back into the water up to his chin. He is staying. All you can take back to Varia is his answer.'; } },
+          { label: () => $t('wilds.TALES.miller.drag_him_out_and_take_him_home'), run: t => { t.end = 'dragged'; taleTire(4); return $t('wilds.TALES.miller.it_takes_two_men_to_pull_him_out'); } },
+          { label: () => $t('wilds.TALES.miller.speak_to_the_woman_in_the_water'), run: (t, id) => { t.end = 'stayed'; const n = taleCoin(id, 34); return `${$t('wilds.TALES.miller.she_comes_to_the_edge_of_the', { n, name: taleLead().name })}`; } },
+          { label: () => $t('wilds.TALES.miller.give_him_his_wifes_message_word'), run: t => {
+            if (chance(0.55)) { t.end = 'home'; return $t('wilds.TALES.miller.you_repeat_everything_varia_told'); }
+            t.end = 'stayed'; return $t('wilds.TALES.miller.he_listens_to_all_of_it_and_nods'); } },
         ] },
-      { mark: 'The mill', title: 'Back at the mill',
-        text: t => t.end === 'stayed' ? `You tell Varia that her husband is staying at the hot spring, with a woman who lives in the water. "With a tail, I suppose," she says. She looks at the mill wheel for a while. Then she takes his apron off its nail, throws it out, and puts on her own. "Then the mill is mine now. I owe you for bringing me the news."`
-          : t.end === 'dragged' ? `You put Gnaeus down in his own yard. Varia checks that he is unhurt, and sends him straight back to work. "Three weeks," she says to you. "I counted every day."`
-          : `Gnaeus walks into his own yard and picks up a sack without being asked. Varia watches him. She was ready to shout at him, but now she says nothing.`,
+      { mark: $t('wilds.LANDMARKS.the_mill'), title: $t('wilds.TALES.miller.back_at_the_mill'),
+        text: t => t.end === 'stayed' ? $t('wilds.TALES.miller.you_tell_varia_that_her_husband')
+          : t.end === 'dragged' ? $t('wilds.TALES.miller.you_put_gnaeus_down_in_his_own')
+          : $t('wilds.TALES.miller.gnaeus_walks_into_his_own_yard'),
         opts: [
-          { label: () => 'Take her money', go: 'end', run: (t, id) => { const n = taleCoin(id, t.end === 'stayed' ? 22 : 34) + (t.kind ? 15 : 0); if (t.kind) G.denarii += 15; return `She pays you <b class="gold num">${n}</b> denarii out of her savings${t.kind ? ', including extra for carrying the sacks' : ''}.`; } },
-          { label: () => 'Ask for bread instead (rest, morale)', go: 'end', run: () => { taleTire(-15); taleCheer(5); return 'She bakes for your men, and they eat fresh bread sitting beside the mill stream. They are less tired, and morale is +5.'; } },
-          { label: () => 'Refuse payment (fame, Guild favour)', go: 'end', run: t => { G.fame += t.kind ? 3 : 2; favor('guild', 2); return `She does not argue. But she tells every cart driver who stops for flour that your school went into the hills for her and would not be paid. Fame +${t.kind ? 3 : 2}, Guild favour +2.`; } },
+          { label: () => $t('wilds.TALES.miller.take_her_money'), go: 'end', run: (t, id) => { const n = taleCoin(id, t.end === 'stayed' ? 22 : 34) + (t.kind ? 15 : 0); if (t.kind) G.denarii += 15; return `${$t('wilds.TALES.miller.she_pays_you_n_denarii_out_of', { n, v: t.kind ? $t('wilds.TALES.miller.including_extra_for_carrying_the') : '' })}`; } },
+          { label: () => $t('wilds.TALES.miller.ask_for_bread_instead_rest'), go: 'end', run: () => { taleTire(-15); taleCheer(5); return $t('wilds.TALES.miller.she_bakes_for_your_men_and_they'); } },
+          { label: () => $t('wilds.TALES.miller.refuse_payment_fame_guild_favour'), go: 'end', run: t => { G.fame += t.kind ? 3 : 2; favor('guild', 2); return $t('wilds.TALES.miller.she_does_not_argue_but_she_tells', { v: t.kind ? 3 : 2 }); } },
         ] },
     ] },
 
   // ---- the beacon, and the wreck on the strand ----
-  beacon: { name: 'The cold beacon',
-    lore: { lit: { 'The beacon': 'The beacon is lit every night now. The keeper tells people who brought back his oil.' }, dark: { 'The beacon': 'The beacon is dark, and the keeper has left.', 'A wreck on the strand': 'A second ship has been wrecked here since the beacon went dark.' } },
+  beacon: { name: $t('wilds.TALES.beacon.the_cold_beacon'),
+    lore: { lit: { 'The beacon': $t('wilds.TALES.beacon.the_beacon_is_lit_every_night') }, dark: { 'The beacon': $t('wilds.TALES.beacon.the_beacon_is_dark_and_the'), 'A wreck on the strand': $t('wilds.TALES.beacon.a_second_ship_has_been_wrecked') } },
     steps: [
-      { mark: 'The beacon', who: 'The beacon keeper', title: 'The beacon is out',
-        text: () => `The fire on the beacon has been out for four nights. The keeper, <b>old Mettius</b>, has a split lip and a bandaged hand. "Men came in a boat and stole every jar of my oil. Without it I cannot light the beacon, and a grain ship is due to pass here soon. In the dark she will hit the rocks. That is what they want. They are wreckers. They are camped in the old wreck on the beach, waiting to rob the next ship that breaks up."`,
+      { mark: $t('wilds.LANDMARKS.the_beacon'), who: $t('wilds.TALES.beacon.the_beacon_keeper'), title: $t('wilds.TALES.beacon.the_beacon_is_out'),
+        text: () => `${$t('wilds.TALES.beacon.the_fire_on_the_beacon_has_been')}`,
         opts: [
-          { label: () => 'We will get his oil back', run: () => 'He shows you the path down to the beach, and where the wreckers keep their lookout.' },
-          { label: () => 'Give him your own lamp oil (30 denarii, Guild favour)', ok: () => G.denarii >= 30, go: 'end', run: t => { G.denarii -= 30; t.end = 'lit'; favor('guild', 3); return 'You give him your own lamp oil. It is enough to light the beacon for a week, and by then the Guild can send more. The beacon is lit again by evening. Guild favour +3.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'He nods as if he expected nothing else, and goes back to watching the sea.' },
+          { label: () => $t('wilds.TALES.beacon.we_will_get_his_oil_back'), run: () => $t('wilds.TALES.beacon.he_shows_you_the_path_down_to') },
+          { label: () => $t('wilds.TALES.beacon.give_him_your_own_lamp_oil_30'), ok: () => G.denarii >= 30, go: 'end', run: t => { G.denarii -= 30; t.end = 'lit'; favor('guild', 3); return $t('wilds.TALES.beacon.you_give_him_your_own_lamp_oil'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.beacon.he_nods_as_if_he_expected') },
         ] },
-      { mark: 'A wreck on the strand', danger: true, title: 'The wreckers',
-        text: (t, id, c) => `The stolen oil jars are stacked inside the old wreck, under a sail. The wreckers who took them are standing round them, armed with boat-hooks and long knives, and their captain is counting your men. <span class="bad">${skulls(taleTier(id))}</span>${sizeUp(c, () => { const tr = taleTier(id); return [questBoss(tr, 'The wreckers\' captain')].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))); })}`,
+      { mark: $t('wilds.LANDMARKS.a_wreck_on_the_strand'), danger: true, title: $t('wilds.TALES.beacon.the_wreckers'),
+        text: (t, id, c) => `${$t('wilds.TALES.beacon.the_stolen_oil_jars_are_stacked', { skulls: skulls(taleTier(id)), sizeUp: sizeUp(c, () => { const tr = taleTier(id); return [questBoss(tr, $t('wilds.RELIC_QUESTS.the_wreckers_captain'))].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))); }) })}`,
         opts: [
-          { label: () => 'Fight them for the oil', ok: canFightNow, run: (t, id) => { const tr = taleTier(id); return wildFight('The wreckers on the strand', [questBoss(tr, 'The wreckers\' captain')].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))), 'rock', 'tale', { tier: tr, day: true }); },
-            won: () => 'The wreckers who are left run off down the beach. You load the oil jars onto your mule.' },
-          { label: (t, id) => `Buy the oil back (${25 * taleTier(id)} denarii)`, ok: (t, id) => G.denarii >= 25 * taleTier(id), run: (t, id) => { G.denarii -= 25 * taleTier(id); t.bought = true; return 'The captain sells you the keeper\'s own oil at twice its price, and laughs about it. He is happy to let it go: he expects to steal it again some other night.'; } },
-          { label: () => 'Take a bribe to leave them alone (coin, Guild favour -6)', go: 'end', run: (t, id) => { t.end = 'dark'; const n = taleCoin(id, 40); favor('guild', -6); return `The wreckers pay you <b class="gold num">${n}</b> denarii to go away. Three nights later a grain ship hits the rocks in the dark and is lost. The Guild owned part of her, and it is asking who was on the beach that week. Guild favour -6.`; } },
+          { label: () => $t('wilds.TALES.beacon.fight_them_for_the_oil'), ok: canFightNow, run: (t, id) => { const tr = taleTier(id); return wildFight($t('wilds.TALES.beacon.the_wreckers_on_the_strand'), [questBoss(tr, $t('wilds.RELIC_QUESTS.the_wreckers_captain'))].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))), 'rock', 'tale', { tier: tr, day: true }); },
+            won: () => $t('wilds.TALES.beacon.the_wreckers_who_are_left_run') },
+          { label: (t, id) => $t('wilds.TALES.beacon.buy_the_oil_back_v_denarii', { v: 25 * taleTier(id) }), ok: (t, id) => G.denarii >= 25 * taleTier(id), run: (t, id) => { G.denarii -= 25 * taleTier(id); t.bought = true; return $t('wilds.TALES.beacon.the_captain_sells_you_the'); } },
+          { label: () => $t('wilds.TALES.beacon.take_a_bribe_to_leave_them_alone'), go: 'end', run: (t, id) => { t.end = 'dark'; const n = taleCoin(id, 40); favor('guild', -6); return `${$t('wilds.TALES.beacon.the_wreckers_pay_you_n_denarii', { n })}`; } },
         ] },
-      { mark: 'The beacon', title: 'The beacon is lit',
-        text: () => `Mettius fills the fire-pan himself, bandaged hand and all, and will not let anyone help. By dark the beacon can be seen from far out at sea.`,
+      { mark: $t('wilds.LANDMARKS.the_beacon'), title: $t('wilds.TALES.beacon.the_beacon_is_lit'),
+        text: () => $t('wilds.TALES.beacon.mettius_fills_the_fire_pan'),
         opts: [
-          { label: () => 'Ask him to tell the Guild (Guild favour, fame)', go: 'end', run: t => { t.end = 'lit'; favor('guild', 7); G.fame += 2; return 'The keeper writes in his log which school brought back the oil. The Guild reads those logs. Guild favour +7, fame +2.'; } },
-          { label: () => 'Ask the keeper for payment (coin)', go: 'end', run: (t, id) => { t.end = 'lit'; const n = taleCoin(id, t.bought ? 38 : 28); return `He has saved his pay, since there is nothing out here to spend it on. He gives you <b class="gold num">${n}</b> denarii.`; } },
-          { label: () => 'Rest the night by his fire (rest, health, morale)', go: 'end', run: t => { t.end = 'lit'; taleTire(-22); taleCheer(6); fieldParty().forEach(g => { g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.15); }); return 'Your men sleep the night beside the beacon fire. They wake rested: much less tired, some health back, and morale +6.'; } },
+          { label: () => $t('wilds.TALES.beacon.ask_him_to_tell_the_guild_guild'), go: 'end', run: t => { t.end = 'lit'; favor('guild', 7); G.fame += 2; return $t('wilds.TALES.beacon.the_keeper_writes_in_his_log'); } },
+          { label: () => $t('wilds.TALES.beacon.ask_the_keeper_for_payment_coin'), go: 'end', run: (t, id) => { t.end = 'lit'; const n = taleCoin(id, t.bought ? 38 : 28); return `${$t('wilds.TALES.beacon.he_has_saved_his_pay_since_there', { n })}`; } },
+          { label: () => $t('wilds.TALES.beacon.rest_the_night_by_his_fire_rest'), go: 'end', run: t => { t.end = 'lit'; taleTire(-22); taleCheer(6); fieldParty().forEach(g => { g.hp = Math.min(maxHp(g), g.hp + maxHp(g) * 0.15); }); return $t('wilds.TALES.beacon.your_men_sleep_the_night_beside'); } },
         ] },
     ] },
 
   // ---- the great oak, and the sacred grove ----
-  oak: { name: 'The girl and the oak',
-    lore: { stands: { 'The great oak': 'The oak still stands. A girl called Senna ties a ribbon round it every spring.' }, felled: { 'The great oak': "Its biggest branch was cut off for the governor's roof. The priests of the grove have not forgiven it." } },
+  oak: { name: $t('wilds.TALES.oak.the_girl_and_the_oak'),
+    lore: { stands: { 'The great oak': $t('wilds.TALES.oak.the_oak_still_stands_a_girl') }, felled: { 'The great oak': $t('wilds.TALES.oak.its_biggest_branch_was_cut_off') } },
     steps: [
-      { mark: 'The great oak', who: 'A girl chained to the oak', title: 'The girl and the oak',
-        text: () => `A girl of about fifteen has chained herself to the great oak, and has been there for days. Four woodcutters with a big saw are sitting in the grass, waiting for her to give up. Their foreman has a document: the Magistrate's clerk has sold the oak's biggest branches for the governor's new roof, and cutting them will kill the tree. The girl, <b>Senna</b>, says the oak belongs to the sacred grove, and that the priestess there can prove it.`,
+      { mark: $t('wilds.LANDMARKS.the_great_oak'), who: $t('wilds.TALES.oak.a_girl_chained_to_the_oak'), title: $t('wilds.TALES.oak.the_girl_and_the_oak'),
+        text: () => `${$t('wilds.TALES.oak.a_girl_of_about_fifteen_has')}`,
         opts: [
-          { label: () => 'Go to the sacred grove and ask the priestess', run: () => 'You leave the girl your bread. The foreman watches, says nothing, and moves his men a little further away.' },
-          { label: () => 'Help the woodcutters remove her (coin, Temple favour -5)', go: 'end', run: (t, id) => { t.end = 'felled'; const n = taleCoin(id, 18); favor('temple', -5); favor('magistrate', 2); return `One of your men holds her while another cuts the chain. The foreman pays you <b class="gold num">${n}</b> denarii. She does not cry, but she looks hard at each of your men, to remember their faces. The priests will hear of it: Temple favour -5, Magistrate favour +2.`; } },
-          { label: () => 'Leave them to it', go: 'wait', run: () => 'You walk on. The girl shouts something after you, and the woodcutters laugh.' },
+          { label: () => $t('wilds.TALES.oak.go_to_the_sacred_grove_and_ask'), run: () => $t('wilds.TALES.oak.you_leave_the_girl_your_bread') },
+          { label: () => $t('wilds.TALES.oak.help_the_woodcutters_remove_her'), go: 'end', run: (t, id) => { t.end = 'felled'; const n = taleCoin(id, 18); favor('temple', -5); favor('magistrate', 2); return `${$t('wilds.TALES.oak.one_of_your_men_holds_her_while', { n })}`; } },
+          { label: () => $t('wilds.TALES.oak.leave_them_to_it'), go: 'wait', run: () => $t('wilds.TALES.oak.you_walk_on_the_girl_shouts') },
         ] },
-      { mark: 'The sacred grove', title: 'The priestess of the grove',
-        text: () => `The priestess is very old, and she already knows about the oak. "That oak grew from an acorn of this grove, planted the year the town was founded. I have a document that proves it, under a seal older than the Magistrate's office." She fetches it out of a hollow tree. "But the grove expects a gift from those it helps."`,
+      { mark: $t('wilds.LANDMARKS.the_sacred_grove'), title: $t('wilds.TALES.oak.the_priestess_of_the_grove'),
+        text: () => $t('wilds.TALES.oak.the_priestess_is_very_old_and'),
         opts: [
-          { label: () => 'Give silver (40 denarii)', ok: () => G.denarii >= 40, run: t => { G.denarii -= 40; t.gift = true; return 'You leave the silver. She presses her thumb into the wax beside the old seal, to show that the grove stands behind the document, and then touches your forehead. The document now carries her fresh mark.'; } },
-          { label: () => 'Leave a man to keep watch all night (tires him)', run: t => { t.gift = true; const g = taleLead(); g.fatigue = clamp(g.fatigue + 25, 0, 100); evMor(g, 10); return `<b>${g.name}</b> stands all night under the trees holding a bowl of water, and must not spill it. He does not. He is very tired in the morning but in good spirits, and the priestess adds her own mark to the document.`; } },
-          { label: () => 'Take the document and give nothing', run: () => 'She gives you the document anyway, but without her mark on it. "The oak is not the one who will remember this," she says.' },
+          { label: () => $t('wilds.TALES.oak.give_silver_40_denarii'), ok: () => G.denarii >= 40, run: t => { G.denarii -= 40; t.gift = true; return $t('wilds.TALES.oak.you_leave_the_silver_she_presses'); } },
+          { label: () => $t('wilds.TALES.oak.leave_a_man_to_keep_watch_all'), run: t => { t.gift = true; const g = taleLead(); g.fatigue = clamp(g.fatigue + 25, 0, 100); evMor(g, 10); return `${$t('wilds.TALES.oak.name_stands_all_night_under_the', { name: g.name })}`; } },
+          { label: () => $t('wilds.TALES.oak.take_the_document_and_give'), run: () => $t('wilds.TALES.oak.she_gives_you_the_document') },
         ] },
-      { mark: 'The great oak', title: 'The document and the saw',
-        text: t => `The girl is still chained to the oak, and thinner. The foreman reads the document slowly. ${t.gift ? "Then he sees the priestess's fresh mark in the wax beside the old seal, and he stops being so sure of himself." : 'He says his own document is newer, and counts for more.'}`,
+      { mark: $t('wilds.LANDMARKS.the_great_oak'), title: $t('wilds.TALES.oak.the_document_and_the_saw'),
+        text: t => $t('wilds.TALES.oak.the_girl_is_still_chained_to_the', { v: t.gift ? $t('wilds.TALES.oak.then_he_sees_the_priestesss') : $t('wilds.TALES.oak.he_says_his_own_document_is') }),
         opts: [
-          { label: t => t.gift ? "Show him the priestess's mark" : 'Insist the document is good (may fail)', go: 'end', run: t => {
-            if (t.gift || chance(0.45)) { t.end = 'stands'; favor('temple', 6); G.fame += 3; return 'He hands the document back. The woodcutters pick up their saw and leave. One of your men has to unfasten the chain for Senna. The oak is saved: Temple favour +6, fame +3.'; }
-            t.end = 'felled'; favor('temple', -2); return 'He will not accept it, and you have nothing else to persuade him with. They wait until you have gone, and then you hear the saw start. Temple favour -2.'; } },
-          { label: () => 'Buy his document from him (60 denarii)', ok: () => G.denarii >= 60, go: 'end', run: t => { G.denarii -= 60; t.end = 'stands'; favor('temple', 4); G.fame += 2; return 'For sixty denarii the foreman agrees to cut some other tree. He gives you his document, which makes you the owner of the branches, and you give it to the girl. The oak is saved: Temple favour +4, fame +2.'; } },
-          { label: () => 'Drive them off by force (Magistrate favour -4)', ok: canFightNow, go: 'end', run: () => wildFight('Woodmen at the great oak', wildMen(1, 4), 'forest', 'tale', { tier: 1, day: true }),
-            won: t => { t.end = 'stands'; favor('temple', 4); favor('magistrate', -4); return 'They are woodcutters, not fighters, and they run, leaving their saw behind. The oak is saved. But the clerk who sold the timber must now explain himself to the governor, and he blames you. Temple favour +4, Magistrate favour -4.'; } },
+          { label: t => t.gift ? $t('wilds.TALES.oak.show_him_the_priestesss_mark') : $t('wilds.TALES.oak.insist_the_document_is_good_may'), go: 'end', run: t => {
+            if (t.gift || chance(0.45)) { t.end = 'stands'; favor('temple', 6); G.fame += 3; return $t('wilds.TALES.oak.he_hands_the_document_back_the'); }
+            t.end = 'felled'; favor('temple', -2); return $t('wilds.TALES.oak.he_will_not_accept_it_and_you'); } },
+          { label: () => $t('wilds.TALES.oak.buy_his_document_from_him_60'), ok: () => G.denarii >= 60, go: 'end', run: t => { G.denarii -= 60; t.end = 'stands'; favor('temple', 4); G.fame += 2; return $t('wilds.TALES.oak.for_sixty_denarii_the_foreman'); } },
+          { label: () => $t('wilds.TALES.oak.drive_them_off_by_force'), ok: canFightNow, go: 'end', run: () => wildFight($t('wilds.TALES.oak.woodmen_at_the_great_oak'), wildMen(1, 4), 'forest', 'tale', { tier: 1, day: true }),
+            won: t => { t.end = 'stands'; favor('temple', 4); favor('magistrate', -4); return $t('wilds.TALES.oak.they_are_woodcutters_not'); } },
         ] },
     ] },
 
   // ---- the ferry, and the drowned temple ----
-  ferry: { name: 'The bell under the water',
-    lore: { silent: { 'The ferry': 'The ferry crosses at any hour now.', 'The drowned temple': 'The bell is gone. The old priest still pulls the empty rope.' },
-      noon: { 'The ferry': 'The ferry runs from noon, once the bell has rung.', 'The drowned temple': 'The old priest rings the bell at noon now.' },
-      kept: { 'The ferry': 'The ferry stops at dusk, while the bell rings.', 'The drowned temple': 'The old priest rings the bell at dusk, and says the names of the drowned first.' } },
+  ferry: { name: $t('wilds.TALES.ferry.the_bell_under_the_water'),
+    lore: { silent: { 'The ferry': $t('wilds.TALES.ferry.the_ferry_crosses_at_any_hour'), 'The drowned temple': $t('wilds.TALES.ferry.the_bell_is_gone_the_old_priest') },
+      noon: { 'The ferry': $t('wilds.TALES.ferry.the_ferry_runs_from_noon_once'), 'The drowned temple': $t('wilds.TALES.ferry.the_old_priest_rings_the_bell_at') },
+      kept: { 'The ferry': $t('wilds.TALES.ferry.the_ferry_stops_at_dusk_while'), 'The drowned temple': $t('wilds.TALES.ferry.the_old_priest_rings_the_bell_at_2') } },
     steps: [
-      { mark: 'The ferry', who: 'The ferryman', title: 'The bell under the water',
-        text: () => `The ferryman, <b>Charax</b>, will only take people across by day. "There is a bell in the drowned temple, out in the marsh. It has started ringing again at dusk. Twice now, when it rang, a passenger stood up in my boat in the middle of the river and stepped into the water, as if somebody had called him. Both drowned. Nobody will cross in the evening now, and I cannot feed my children on half a day's fares. Go to the temple and make the bell stop."`,
+      { mark: $t('wilds.LANDMARKS.the_ferry'), who: $t('wilds.TALES.ferry.the_ferryman'), title: $t('wilds.TALES.ferry.the_bell_under_the_water'),
+        text: () => `${$t('wilds.TALES.ferry.the_ferryman_charax_will_only')}`,
         opts: [
-          { label: () => 'Go and see who is ringing it', run: () => 'He draws you a map of the safe paths through the marsh.' },
-          { label: () => 'Ask what he is not telling you', run: t => { t.knows = true; return 'He looks at the water for a while. Then he tells you: the second man who drowned was his brother. He draws you a map of the safe paths through the marsh.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'He shrugs, and holds out his hand for the fare.' },
+          { label: () => $t('wilds.TALES.ferry.go_and_see_who_is_ringing_it'), run: () => $t('wilds.TALES.ferry.he_draws_you_a_map_of_the_safe') },
+          { label: () => $t('wilds.TALES.ferry.ask_what_he_is_not_telling_you'), run: t => { t.knows = true; return $t('wilds.TALES.ferry.he_looks_at_the_water_for_a'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.ferry.he_shrugs_and_holds_out_his_hand') },
         ] },
-      { mark: 'The drowned temple', title: 'The man who rings the bell',
-        text: t => `The temple stands in black marsh water. On its one dry step sits a very old, nearly blind man, holding a bell-rope. He was a boy priest here when the marsh flooded the temple. The other priests left, and he stayed. Every evening since, he has rung the bell for his god. He has no idea that anyone can hear it${t.knows ? ', or that men have drowned because of it' : ''}.`,
+      { mark: $t('wilds.LANDMARKS.the_drowned_temple'), title: $t('wilds.TALES.ferry.the_man_who_rings_the_bell'),
+        text: t => $t('wilds.TALES.ferry.the_temple_stands_in_black_marsh', { v: t.knows ? $t('wilds.TALES.ferry.or_that_men_have_drowned_because') : '' }),
         opts: [
-          { label: () => 'Cut the bell down and sell it (coin, Temple favour -4)', go: 'end', run: (t, id) => { t.end = 'silent'; const n = taleCoin(id, 26); favor('temple', -4); return `You cut the bronze out of the bell and sell it for <b class="gold num">${n}</b> denarii. The bell is silent, and the ferry can cross at any hour. People say the old man still pulls the rope every evening, and listens. Temple favour -4.`; } },
-          { label: () => 'Ask him to ring it at noon instead (Temple favour, fame)', go: 'end', run: t => { t.end = 'noon'; favor('temple', 5); G.fame += 2; return 'He thinks about it for a long time. Then he says his god never minded what hour the bell rang; only the old high priest did. He will ring it at noon. Nobody drowns in daylight, and the ferryman is delighted. Temple favour +5, fame +2.'; } },
-          { label: () => 'Stay for his evening prayers (morale, experience)', go: 'end', run: t => { t.end = 'kept'; taleCheer(8); const g = taleLead(); g.xp = (g.xp || 0) + 3; return `The prayers are long, and in a language none of you knows. Your men are quiet afterwards, and in better spirits: morale +8. The old man asks who has drowned on the river, and you tell him${t.knows ? ", starting with the ferryman's brother" : ''}. From then on he says their names before he rings, and nobody else steps out of the boat.`; } },
+          { label: () => $t('wilds.TALES.ferry.cut_the_bell_down_and_sell_it'), go: 'end', run: (t, id) => { t.end = 'silent'; const n = taleCoin(id, 26); favor('temple', -4); return `${$t('wilds.TALES.ferry.you_cut_the_bronze_out_of_the', { n })}`; } },
+          { label: () => $t('wilds.TALES.ferry.ask_him_to_ring_it_at_noon'), go: 'end', run: t => { t.end = 'noon'; favor('temple', 5); G.fame += 2; return $t('wilds.TALES.ferry.he_thinks_about_it_for_a_long'); } },
+          { label: () => $t('wilds.TALES.ferry.stay_for_his_evening_prayers'), go: 'end', run: t => { t.end = 'kept'; taleCheer(8); const g = taleLead(); g.xp = (g.xp || 0) + 3; return $t('wilds.TALES.ferry.the_prayers_are_long_and_in_a', { v: t.knows ? $t('wilds.TALES.ferry.starting_with_the_ferrymans') : '' }); } },
         ] },
     ] },
 
   // ---- the watchtower, and the burnt village ----
-  watch: { name: 'One man on a two-man watch',
-    lore: { back: { 'The watchtower': 'Two soldiers keep watch here again. One of them is Rufio.', 'A burnt village': 'One of the graves here has a stone on it. Rufio buried his family.' },
-      gone: { 'The watchtower': 'Only one soldier keeps watch here now. Rufio never came back.' }, oath: { 'The watchtower': 'Only one soldier keeps watch here now. Rufio joined your school.', 'A burnt village': 'One of the graves here has a stone on it. Rufio buried his family.' } },
+  watch: { name: $t('wilds.TALES.watch.one_man_on_a_two_man_watch'),
+    lore: { back: { 'The watchtower': $t('wilds.TALES.watch.two_soldiers_keep_watch_here'), 'A burnt village': $t('wilds.TALES.watch.one_of_the_graves_here_has_a') },
+      gone: { 'The watchtower': $t('wilds.TALES.watch.only_one_soldier_keeps_watch') }, oath: { 'The watchtower': $t('wilds.TALES.watch.only_one_soldier_keeps_watch_2'), 'A burnt village': $t('wilds.TALES.watch.one_of_the_graves_here_has_a') } },
     steps: [
-      { mark: 'The watchtower', who: 'A soldier at the watchtower', title: 'One man on a two-man watch',
-        text: () => `A soldier calls down from the top of the watchtower. "There should be two of us up here. Tonight there is only me. My partner <b>Rufio</b> ran off in the night. The centurion inspects this tower in three days. If he finds Rufio gone, he will have him hunted down and hanged as a deserter. I think he has gone to the burnt village. He was born there. Find him and bring him back before the centurion comes."`,
+      { mark: $t('wilds.LANDMARKS.the_watchtower'), who: $t('wilds.TALES.watch.a_soldier_at_the_watchtower'), title: $t('wilds.TALES.watch.one_man_on_a_two_man_watch'),
+        text: () => `${$t('wilds.TALES.watch.a_soldier_calls_down_from_the')}`,
         opts: [
-          { label: () => 'We will find him', run: () => 'He throws down a wineskin for your journey, and goes back to keeping watch alone.' },
-          { label: () => 'Ask what he will give you for it (more Magistrate favour)', run: t => { t.paid = true; return 'He has not been paid for four months and has no money. Instead he promises to speak well of your school to his officers. You agree, and set out.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'He does not answer. He goes back to keeping watch alone.' },
+          { label: () => $t('wilds.TALES.watch.we_will_find_him'), run: () => $t('wilds.TALES.watch.he_throws_down_a_wineskin_for') },
+          { label: () => $t('wilds.TALES.watch.ask_what_he_will_give_you_for_it'), run: t => { t.paid = true; return $t('wilds.TALES.watch.he_has_not_been_paid_for_four'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.watch.he_does_not_answer_he_goes_back') },
         ] },
-      { mark: 'A burnt village', title: 'Why Rufio left',
-        text: () => `You find Rufio in the burnt village. He is not hiding. He is digging graves in the ashes of a house, and beside him lies a row of bodies wrapped in pieces of his cloak. "My mother and my sisters," he says, without stopping. "Nobody ever buried the dead here. I asked for leave to do it eleven times, and was refused every time."`,
+      { mark: $t('wilds.LANDMARKS.a_burnt_village'), title: $t('wilds.TALES.watch.why_rufio_left'),
+        text: () => $t('wilds.TALES.watch.you_find_rufio_in_the_burnt'),
         opts: [
-          { label: () => 'Help him dig, then take him back (tiring; Magistrate favour, fame)', go: 'end', run: t => { t.end = 'back'; taleTire(10); taleCheer(4); favor('magistrate', t.paid ? 6 : 4); G.fame += 2; return `With your men helping, the graves are finished by dark. Rufio walks back to the tower with you of his own accord, and the centurion finds two men on watch. Your men are tired, but glad to have done it. Magistrate favour +${t.paid ? 6 : 4}, fame +2, morale +4.`; } },
-          { label: () => 'Give him money and let him run (20 denarii)', ok: () => G.denarii >= 20, go: 'end', run: t => { G.denarii -= 20; t.end = 'gone'; taleCheer(6); favor('magistrate', -2); return 'He finishes the last grave, takes the money, and leaves by the north road. Your men approve: morale +6. But the army has lost a soldier, and the Magistrate hears you helped: favour -2.'; } },
-          { label: () => 'Offer him a place in your school', ok: () => G.roster.length < capacity(), go: 'end', run: (t, id) => { t.end = 'oath'; const g = taleRecruit('Rufio', taleBudget(22 + taleTier(id) * 3, 0), 'murmillo', 'A soldier who left his post to bury his dead, and joined the school rather than hang.'); return `He thinks it over, leaning on his spade. If he goes back he may hang, and a gladiator at least lives. "Let me finish here first," he says. <b>${g.name}</b> joins your school that night. He has a soldier's training, and nothing else.`; } },
+          { label: () => $t('wilds.TALES.watch.help_him_dig_then_take_him_back'), go: 'end', run: t => { t.end = 'back'; taleTire(10); taleCheer(4); favor('magistrate', t.paid ? 6 : 4); G.fame += 2; return $t('wilds.TALES.watch.with_your_men_helping_the_graves', { v: t.paid ? 6 : 4 }); } },
+          { label: () => $t('wilds.TALES.watch.give_him_money_and_let_him_run'), ok: () => G.denarii >= 20, go: 'end', run: t => { G.denarii -= 20; t.end = 'gone'; taleCheer(6); favor('magistrate', -2); return $t('wilds.TALES.watch.he_finishes_the_last_grave_takes'); } },
+          { label: () => $t('wilds.TALES.watch.offer_him_a_place_in_your_school'), ok: () => G.roster.length < capacity(), go: 'end', run: (t, id) => { t.end = 'oath'; const g = taleRecruit($t('wilds.TALES.watch.rufio'), taleBudget(22 + taleTier(id) * 3, 0), 'murmillo', $t('wilds.TALES.watch.a_soldier_who_left_his_post_to')); return `${$t('wilds.TALES.watch.he_thinks_it_over_leaning_on_his', { name: g.name })}`; } },
         ] },
     ] },
 
   // ---- the giant's table, and the ring of stones ----
-  giant: { name: "Supper on the giant's table",
-    lore: { fed: { "The giant's table": 'Old Brica leaves a supper here every night for Buccio, and he washes the bowl.' }, oath: { "The giant's table": 'Old Brica still leaves a supper here, but only the foxes eat it now.' }, taken: { "The giant's table": 'Nobody leaves a supper here any more.' } },
+  giant: { name: $t('wilds.TALES.giant.supper_on_the_giants_table'),
+    lore: { fed: { "The giant's table": $t('wilds.TALES.giant.old_brica_leaves_a_supper_here') }, oath: { "The giant's table": $t('wilds.TALES.giant.old_brica_still_leaves_a_supper') }, taken: { "The giant's table": $t('wilds.TALES.giant.nobody_leaves_a_supper_here_any') } },
     steps: [
-      { mark: "The giant's table", who: 'An old woman at the stones', title: "Supper on the giant's table",
-        text: () => `An old woman is setting out a meal on the flat top of the giant's table: bread, cheese, an onion and a bowl of milk. "It is for the giant," says <b>old Brica</b>. "My mother left a supper here every night, and her mother before her. Only the foxes ever ate it. But since the spring it is all gone every morning, and the bowl has been washed. Somebody is eating it. Find out who."`,
+      { mark: $t('wilds.LANDMARKS.the_giants_table'), who: $t('wilds.TALES.giant.an_old_woman_at_the_stones'), title: $t('wilds.TALES.giant.supper_on_the_giants_table'),
+        text: () => `${$t('wilds.TALES.giant.an_old_woman_is_setting_out_a')}`,
         opts: [
-          { label: () => 'Keep watch tonight (tiring)', run: () => { taleTire(8); return 'Just before dawn a huge man comes out of the dark. He eats the supper standing up, wipes the bowl clean, and sets it down neatly. Then he walks away to the east, towards the ring of stones.'; } },
-          { label: () => 'Follow the tracks by daylight', run: () => 'You find footprints in the dew, far bigger than any of your men would make. They lead east, towards the ring of stones, along a path that has been walked every night for months.' },
-          { label: () => 'Refuse', go: 'wait', run: () => 'She shakes her head at you, and goes on setting out the supper.' },
+          { label: () => $t('wilds.TALES.giant.keep_watch_tonight_tiring'), run: () => { taleTire(8); return $t('wilds.TALES.giant.just_before_dawn_a_huge_man'); } },
+          { label: () => $t('wilds.TALES.giant.follow_the_tracks_by_daylight'), run: () => $t('wilds.TALES.giant.you_find_footprints_in_the_dew') },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.giant.she_shakes_her_head_at_you_and') },
         ] },
-      { mark: 'The ring of stones', danger: true, title: 'The giant',
-        text: () => `The man is sitting against the tallest stone of the ring. He is the biggest man any of you has ever seen, and his arm carries the scars of a gladiator. Your older men know him: he is <b>Buccio the Ox</b>. Twelve years ago, in the old arena, the crowd made him kill his own friend. He picked up the body, walked out of the gate, and was never seen again. He has been hiding here ever since, a runaway. He looks at your men for a long time. "Did Brica send you," he says, "or a lanista?"`,
+      { mark: $t('wilds.LANDMARKS.the_ring_of_stones'), danger: true, title: $t('wilds.TALES.giant.the_giant'),
+        text: () => `${$t('wilds.TALES.giant.the_man_is_sitting_against_the')}`,
         opts: [
-          { label: () => 'Tell him Brica sent you, and leave him in peace (fame, morale)', go: 'end', run: t => { t.end = 'fed'; taleCheer(8); G.fame += 2; return 'You tell him that the old woman only wants to know how much to bake. He roars with laughter. "Tell her twice the bread, and no onion." You leave him where he is. Your men tell the story for a month: fame +2, morale +8.'; } },
-          { label: () => 'Offer him a place in your school', ok: () => G.roster.length < capacity(), go: 'end', run: (t, id) => { t.end = 'oath'; const g = taleRecruit('Buccio the Ox', taleBudget(30 + taleTier(id) * 4, 6), 'murmillo', 'Hid for twelve years at the ring of stones, after the old arena. Came back to the sand of his own will.'); if (!g.traits.includes('ironhide')) g.traits.push('ironhide'); g.hp = maxHp(g); return `He looks at his hands. "I am forty years old," he says, "and for a year I have lived on an old woman's bread, because I could not think what else to do." <b>${g.name}</b> joins your school and walks back with you.`; } },
-          { label: () => 'Capture him for the reward on runaways (a hard fight)', ok: canFightNow, go: 'end', run: (t, id) => { const tr = taleTier(id); return wildFight('Buccio the Ox', [questBoss(tr, 'Buccio the Ox', { cls: 'murmillo', boost: 6, traits: ['ironhide'] })], 'rock', 'tale', { tier: tr, day: true }); },
-            won: (t, id, F) => { t.end = 'taken'; const n = taleCoin(id, 55); favor('magistrate', 3); taleCheer(-5); return `${F && F.slain ? 'He fights hard, and he will not be taken alive. He dies against the tallest stone, where he had sat for twelve years. The Magistrate pays' : 'He fights hard, but you take him. The Magistrate pays'} <b class="gold num">${n}</b> denarii for the runaway${F && F.slain ? ', dead or not' : ''}. Your men are ashamed of it: morale -5. Magistrate favour +3.`; } },
+          { label: () => $t('wilds.TALES.giant.tell_him_brica_sent_you_and'), go: 'end', run: t => { t.end = 'fed'; taleCheer(8); G.fame += 2; return $t('wilds.TALES.giant.you_tell_him_that_the_old_woman'); } },
+          { label: () => $t('wilds.TALES.watch.offer_him_a_place_in_your_school'), ok: () => G.roster.length < capacity(), go: 'end', run: (t, id) => { t.end = 'oath'; const g = taleRecruit($t('wilds.TALES.giant.buccio_the_ox'), taleBudget(30 + taleTier(id) * 4, 6), 'murmillo', $t('wilds.TALES.giant.hid_for_twelve_years_at_the_ring')); if (!g.traits.includes('ironhide')) g.traits.push('ironhide'); g.hp = maxHp(g); return `${$t('wilds.TALES.giant.he_looks_at_his_hands_i_am_forty', { name: g.name })}`; } },
+          { label: () => $t('wilds.TALES.giant.capture_him_for_the_reward_on'), ok: canFightNow, go: 'end', run: (t, id) => { const tr = taleTier(id); return wildFight($t('wilds.TALES.giant.buccio_the_ox'), [questBoss(tr, $t('wilds.TALES.giant.buccio_the_ox'), { cls: 'murmillo', boost: 6, traits: ['ironhide'] })], 'rock', 'tale', { tier: tr, day: true }); },
+            won: (t, id, F) => { t.end = 'taken'; const n = taleCoin(id, 55); favor('magistrate', 3); taleCheer(-5); return `${$t('wilds.TALES.giant.v_n_denarii_for_the_runaway_v2', { v: F && F.slain ? $t('wilds.TALES.giant.he_fights_hard_and_he_will_not') : $t('wilds.TALES.giant.he_fights_hard_but_you_take_him'), n, v2: F && F.slain ? $t('wilds.TALES.giant.dead_or_not') : '' })}`; } },
         ] },
     ] },
 
   // ---- the unfinished columns, and the charcoal burners: a man worth going out for (see columnMan) ----
-  column: { name: 'The one who stands',
-    lore: { oath: { 'The unfinished columns': 'Nobody stands on the fallen shaft now. The mason says it looks wrong without him.', 'The charcoal burners': 'Old Carbo asks after Statius, and whether he has learned to step back yet.' },
-      stands: { 'The unfinished columns': 'Statius still stands on the fallen shaft. Nobody has put him on his back.' },
-      sold: { 'The unfinished columns': 'Nobody stands on the fallen shaft now. A quarry lad put Statius down at the feast, in front of everybody.', 'The charcoal burners': 'Old Carbo will not speak to you.' } },
+  column: { name: $t('wilds.TALES.column.the_one_who_stands'),
+    lore: { oath: { 'The unfinished columns': $t('wilds.TALES.column.nobody_stands_on_the_fallen'), 'The charcoal burners': $t('wilds.TALES.column.old_carbo_asks_after_statius_and') },
+      stands: { 'The unfinished columns': $t('wilds.TALES.column.statius_still_stands_on_the') },
+      sold: { 'The unfinished columns': $t('wilds.TALES.column.nobody_stands_on_the_fallen_2'), 'The charcoal burners': $t('wilds.TALES.column.old_carbo_will_not_speak_to_you') } },
     steps: [
-      { mark: 'The unfinished columns', who: 'A man standing on a fallen column', title: 'The one who stands',
-        text: (t, id) => `A man is standing on the nearest of the fallen shafts with his arms folded, as if he had been set up there. The mason does not look round. "That is <b>Statius</b>. He was rope-man on the rollers: thirty years of standing where a shaft of marble wanted to go. When the money stopped there was no more marble to stand against, so now he stands against men. The quarrymen come up on feast days to put him on his back. Nobody has done it. He says he will work for the first man who does, and for nobody else."` + columnOdds(t, id),
+      { mark: $t('wilds.LANDMARKS.the_unfinished_columns'), who: $t('wilds.TALES.column.a_man_standing_on_a_fallen'), title: $t('wilds.TALES.column.the_one_who_stands'),
+        text: (t, id) => `${$t('wilds.TALES.column.a_man_is_standing_on_the_nearest', { columnOdds: columnOdds(t, id) })}`,
         opts: [
-          { label: () => `Send ${taleLead().name} against him, alone (blunted swords: a beating, not a death)`, ok: columnCan, go: 'end', run: columnTrial, won: columnWon, lost: columnLost },
-          { label: () => 'Ask the mason how he could be beaten', run: () => 'The mason puts his chisel down. "Everybody tries to push him. You cannot push him: I have seen a shaft of nine tons try. If anybody knows another way it is old <b>Carbo</b>, who was rope-man before him and taught him to stand. He burns charcoal in the forest now."' },
-          { label: () => 'Leave him standing', go: 'wait', run: () => 'He watches you go down the road, and does not unfold his arms.' },
+          { label: () => $t('wilds.TALES.column.send_name_against_him_alone', { name: taleLead().name }), ok: columnCan, go: 'end', run: columnTrial, won: columnWon, lost: columnLost },
+          { label: () => $t('wilds.TALES.column.ask_the_mason_how_he_could_be'), run: () => `${$t('wilds.TALES.column.the_mason_puts_his_chisel_down')}` },
+          { label: () => $t('wilds.TALES.column.leave_him_standing'), go: 'wait', run: () => $t('wilds.TALES.column.he_watches_you_go_down_the_road') },
         ] },
-      { mark: 'The charcoal burners', title: 'The man who taught him',
-        text: () => `<b>Carbo</b> is the oldest of the burners, and sits by the fire because he can no longer stand at the clamp all night. "Statius? I taught him. Feet apart, weight low, and never a step back. He was better at it than I was." He looks at your men. "I know why you ask. There is a thing about him that he has told nobody, and I am the one who was there when it happened."`,
+      { mark: $t('wilds.LANDMARKS.the_charcoal_burners'), title: $t('wilds.TALES.column.the_man_who_taught_him'),
+        text: () => `${$t('wilds.TALES.column.carbo_is_the_oldest_of_the')}`,
         opts: [
-          { label: () => 'Have him show your men, all afternoon (tiring)', run: t => { t.edge = 2; taleTire(8); return 'A roller went over his left knee, twenty years ago. It will not bend quickly, and so he cannot step back even when he ought to. Carbo walks your men round and round the fire, always to the left, until they are sick of it. "Go to his left, and keep going," he says. Your men are tired.'; } },
-          { label: () => 'Hear it, and thank him', run: t => { t.edge = 1; return 'A roller went over his left knee, twenty years ago. It will not bend quickly, and so he cannot step back even when he ought to. "Go to his left, and keep going," Carbo says. "And do not tell him who told you."'; } },
-          { label: () => 'Tell him to keep it: he will be beaten fairly or not at all (morale)', run: t => { t.edge = 0; taleCheer(4); return 'Carbo looks at you for a while, and then laughs until he coughs. "Then you will be a long time at it," he says. Your men heard what you said, and liked it: morale +4.'; } },
+          { label: () => $t('wilds.TALES.column.have_him_show_your_men_all'), run: t => { t.edge = 2; taleTire(8); return $t('wilds.TALES.column.a_roller_went_over_his_left_knee'); } },
+          { label: () => $t('wilds.TALES.column.hear_it_and_thank_him'), run: t => { t.edge = 1; return $t('wilds.TALES.column.a_roller_went_over_his_left_knee_2'); } },
+          { label: () => $t('wilds.TALES.column.tell_him_to_keep_it_he_will_be'), run: t => { t.edge = 0; taleCheer(4); return $t('wilds.TALES.column.carbo_looks_at_you_for_a_while'); } },
         ] },
-      { mark: 'The unfinished columns', title: 'The left knee',
-        text: (t, id) => `Statius is where you left him. He watches you come up the forest road, and he knows where you have been. "You have seen Carbo," he says. "${t.edge ? 'Then you know. Well, a man who goes that far to find out has earned the use of it.' : 'And he says you would not hear it. He sent a boy to tell me. I did not think there was a lanista like that.'}" He steps down off the marble.` + columnOdds(t, id),
+      { mark: $t('wilds.LANDMARKS.the_unfinished_columns'), title: $t('wilds.TALES.column.the_left_knee'),
+        text: (t, id) => $t('wilds.TALES.column.statius_is_where_you_left_him_he', { v: t.edge ? $t('wilds.TALES.column.then_you_know_well_a_man_who') : $t('wilds.TALES.column.and_he_says_you_would_not_hear'), columnOdds: columnOdds(t, id) }),
         opts: [
-          { label: () => `Send ${taleLead().name} against him, alone (blunted swords: a beating, not a death)`, ok: columnCan, go: 'end', run: columnTrial, won: columnWon, lost: columnLost },
-          { label: () => 'Leave him his name, and ask him to teach your men to stand (experience, fame)', go: 'end', run: t => { t.end = 'stands'; fieldParty().forEach(g => { g.xp = (g.xp || 0) + 3; }); G.fame += 2; taleCheer(3); return 'He thinks about it, and then he laughs. He has your men up on the shaft one at a time for the rest of the day, and puts every one of them off it. They learn something each time. Then he gets back up and folds his arms. Each fit man gains 3 experience; fame +2, morale +3.'; } },
-          { label: () => 'Sell what you know to the quarrymen (coin; morale -4)', ok: t => !!t.edge, go: 'end', run: (t, id) => { t.end = 'sold'; const n = taleCoin(id, 30); taleCheer(-4); return `The quarrymen have lost a great deal of money on Statius, and they pay <b class="gold num">${n}</b> denarii to get it back. At the next feast a lad of nineteen goes to his left, and keeps going, and puts him down in front of everybody. Statius is not seen on the column again. Your men do not like what you did: morale -4.`; } },
+          { label: () => $t('wilds.TALES.column.send_name_against_him_alone', { name: taleLead().name }), ok: columnCan, go: 'end', run: columnTrial, won: columnWon, lost: columnLost },
+          { label: () => $t('wilds.TALES.column.leave_him_his_name_and_ask_him'), go: 'end', run: t => { t.end = 'stands'; fieldParty().forEach(g => { g.xp = (g.xp || 0) + 3; }); G.fame += 2; taleCheer(3); return $t('wilds.TALES.column.he_thinks_about_it_and_then_he'); } },
+          { label: () => $t('wilds.TALES.column.sell_what_you_know_to_the'), ok: t => !!t.edge, go: 'end', run: (t, id) => { t.end = 'sold'; const n = taleCoin(id, 30); taleCheer(-4); return `${$t('wilds.TALES.column.the_quarrymen_have_lost_a_great', { n })}`; } },
         ] },
     ] },
 
   // ---- the wine press, and the bee garden ----
-  vintner: { name: 'Drunken bees',
-    lore: { supper: { 'The wine press': 'The wine-maker and the beekeeper are courting, and still arguing.', 'The bee garden': 'The beekeeper sells her honey to the governor. The wine-maker comes to supper.' }, quits: { 'The wine press': 'The wine here tastes of honey. The wine-maker will not admit why.' } },
+  vintner: { name: $t('wilds.TALES.vintner.drunken_bees'),
+    lore: { supper: { 'The wine press': $t('wilds.TALES.vintner.the_wine_maker_and_the_beekeeper'), 'The bee garden': $t('wilds.TALES.vintner.the_beekeeper_sells_her_honey_to') }, quits: { 'The wine press': $t('wilds.TALES.vintner.the_wine_here_tastes_of_honey') } },
     steps: [
-      { mark: 'The wine press', who: 'The vintner', title: 'Drunken bees',
-        text: () => `The wine-maker, <b>Sergius</b>, shows you his pressing floor. It is covered in bees. "They are hers, from the bee garden. They drink my grape juice and drown in my vats, and I have paid a boy all month to fish them out. I want her to pay for the damage. You are going that way. Tell that woman she owes me forty denarii, or I will take her to the Magistrate."`,
+      { mark: $t('wilds.LANDMARKS.the_wine_press'), who: $t('wilds.TALES.vintner.the_vintner'), title: $t('wilds.TALES.vintner.drunken_bees'),
+        text: () => `${$t('wilds.TALES.vintner.the_wine_maker_sergius_shows_you')}`,
         opts: [
-          { label: () => 'Take his demand to the beekeeper', run: () => 'He makes you repeat the message, to be sure you have the amount right.' },
-          { label: () => 'Taste his grape juice first', run: t => { t.tasted = true; taleCheer(2); return 'It is the best in the province, and it tastes of honey. The bees are plainly improving it. You say nothing, and take his demand to the beekeeper.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'He goes back to shouting at the boy.' },
+          { label: () => $t('wilds.TALES.vintner.take_his_demand_to_the_beekeeper'), run: () => $t('wilds.TALES.vintner.he_makes_you_repeat_the_message') },
+          { label: () => $t('wilds.TALES.vintner.taste_his_grape_juice_first'), run: t => { t.tasted = true; taleCheer(2); return $t('wilds.TALES.vintner.it_is_the_best_in_the_province'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.vintner.he_goes_back_to_shouting_at_the') },
         ] },
-      { mark: 'The bee garden', title: "The beekeeper's answer",
-        text: t => `<b>Albia</b> the beekeeper listens to the demand without stopping her work. "Forty denarii? His wine was sour until my bees got into it${t.tasted ? ', as you know, since you have tasted it' : ''}. Tell him he owes me forty, for all the honey his vats have had from my bees these six years. And tell him" - she seems to be enjoying herself - "that he could come and say it to me himself, as he did last year, and the year before. Both times he stayed for supper."`,
+      { mark: $t('wilds.LANDMARKS.the_bee_garden'), title: $t('wilds.TALES.vintner.the_beekeepers_answer'),
+        text: t => `${$t('wilds.TALES.vintner.albia_the_beekeeper_listens_to', { v: t.tasted ? $t('wilds.TALES.vintner.as_you_know_since_you_have') : '' })}`,
         opts: [
-          { label: () => 'Take her whole answer back to him (coin, morale)', go: 'end', run: (t, id) => { t.end = 'supper'; const n = taleCoin(id, 16); taleCheer(5); return `Sergius hears it, turns red, and calls for a clean tunic: he is going to supper. He gives you a jar of wine and <b class="gold num">${n}</b> denarii to keep quiet about it. Your men tell everybody: morale +5.`; } },
-          { label: () => 'Rule that each owes the other forty (coin, Magistrate favour)', go: 'end', run: (t, id) => { t.end = 'quits'; const n = taleCoin(id, 20); favor('magistrate', 2); return `You rule that the two debts cancel out. It is fair, and both of them are furious. Together they pay you <b class="gold num">${n}</b> denarii to go away. The Magistrate is glad to be spared a court case about bees: favour +2.`; } },
-          { label: () => 'Buy wine and honey from both (30 denarii; rest, morale)', ok: () => G.denarii >= 30, go: 'end', run: t => { G.denarii -= 30; t.end = 'supper'; taleTire(-12); taleCheer(8); return 'Your men eat honey on fresh bread and drink the wine. They are less tired, and morale is +8. As you leave, you see Sergius in a clean tunic, walking to the bee garden with a jar of wine.'; } },
+          { label: () => $t('wilds.TALES.vintner.take_her_whole_answer_back_to'), go: 'end', run: (t, id) => { t.end = 'supper'; const n = taleCoin(id, 16); taleCheer(5); return `${$t('wilds.TALES.vintner.sergius_hears_it_turns_red_and', { n })}`; } },
+          { label: () => $t('wilds.TALES.vintner.rule_that_each_owes_the_other'), go: 'end', run: (t, id) => { t.end = 'quits'; const n = taleCoin(id, 20); favor('magistrate', 2); return `${$t('wilds.TALES.vintner.you_rule_that_the_two_debts', { n })}`; } },
+          { label: () => $t('wilds.TALES.vintner.buy_wine_and_honey_from_both_30'), ok: () => G.denarii >= 30, go: 'end', run: t => { G.denarii -= 30; t.end = 'supper'; taleTire(-12); taleCheer(8); return $t('wilds.TALES.vintner.your_men_eat_honey_on_fresh'); } },
         ] },
     ] },
 
   // ---- the fishers' huts, and the bones of a whale ----
-  whale: { name: 'The jawbone',
-    lore: { back: { 'The bones of a whale': 'The jawbone is back in its place. The fishers leave it the first fish of every catch.', "The fishers' huts": 'The fishing boats go out again.' },
-      carted: { 'The bones of a whale': "Every bone has been taken away to the governor's garden. Only a hollow in the sand is left.", "The fishers' huts": 'Half the boats no longer go out.' },
-      cast: { 'The bones of a whale': 'The jawbone is back in its place. The governor has a plaster copy.', "The fishers' huts": 'The fishing boats go out again.' } },
+  whale: { name: $t('wilds.TALES.whale.the_jawbone'),
+    lore: { back: { 'The bones of a whale': $t('wilds.TALES.whale.the_jawbone_is_back_in_its_place'), "The fishers' huts": $t('wilds.TALES.whale.the_fishing_boats_go_out_again') },
+      carted: { 'The bones of a whale': $t('wilds.TALES.whale.every_bone_has_been_taken_away'), "The fishers' huts": $t('wilds.TALES.whale.half_the_boats_no_longer_go_out') },
+      cast: { 'The bones of a whale': $t('wilds.TALES.whale.the_jawbone_is_back_in_its_place_2'), "The fishers' huts": $t('wilds.TALES.whale.the_fishing_boats_go_out_again') } },
     steps: [
-      { mark: "The fishers' huts", who: 'The fishers', title: 'The boats are not going out',
-        text: () => `It is perfect fishing weather, but every boat is pulled up on the beach and the nets are dry. An old woman, <b>Mamma Tutia</b>, speaks for the whole village. "Somebody has taken the jawbone from the whale skeleton along the shore. We do not go out to sea unless the whale is whole. Do not ask me why: my grandmother did not know either. Go and see who took it."`,
+      { mark: $t('wilds.LANDMARKS.the_fishers_huts'), who: $t('wilds.TALES.whale.the_fishers'), title: $t('wilds.TALES.whale.the_boats_are_not_going_out'),
+        text: () => `${$t('wilds.TALES.whale.it_is_perfect_fishing_weather')}`,
         opts: [
-          { label: () => 'Go and look at the whale', run: () => 'They give you dried fish for the journey. It is all they have until the boats go out again.' },
-          { label: () => 'Ask why the whale matters', run: t => { t.asked = true; return 'She says the whale washed up in the year of the great storm, the only year the village lost no boats. Since then nobody has dared to fish without it. You go to look.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'She spits on the ground and turns away.' },
+          { label: () => $t('wilds.TALES.whale.go_and_look_at_the_whale'), run: () => $t('wilds.TALES.whale.they_give_you_dried_fish_for_the') },
+          { label: () => $t('wilds.TALES.whale.ask_why_the_whale_matters'), run: t => { t.asked = true; return $t('wilds.TALES.whale.she_says_the_whale_washed_up_in'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.whale.she_spits_on_the_ground_and') },
         ] },
-      { mark: 'The bones of a whale', title: 'The man who took the jawbone',
-        text: t => `A cart stands among the whale's ribs, with the huge jawbone packed in straw on it. A Greek in a clean tunic is measuring the rest of the skeleton. He is <b>Master Pollio</b>, and he has a letter from the governor: the whole skeleton is to be taken away and set up in the governor's garden. When you tell him the fishers will not go to sea without it, he shrugs. "They are fishermen. They will fish${t.asked ? '. A storm is only weather. It has nothing to do with a whale' : ''}."`,
+      { mark: $t('wilds.LANDMARKS.the_bones_of_a_whale'), title: $t('wilds.TALES.whale.the_man_who_took_the_jawbone'),
+        text: t => `${$t('wilds.TALES.whale.a_cart_stands_among_the_whales', { v: t.asked ? $t('wilds.TALES.whale.a_storm_is_only_weather_it_has') : '' })}`,
         opts: [
-          { label: () => 'Put the jawbone back (fame; Magistrate favour -3)', go: 'end', run: t => { t.end = 'back'; favor('magistrate', -3); taleCheer(4); G.fame += 2; return 'Your men lift the jawbone out of his cart while he shouts and waves the governor\'s letter. They put it back where it lay. By the time you pass the huts again, the boats are going out. The governor will hear who stopped him: Magistrate favour -3, fame +2, morale +4.'; } },
-          { label: () => 'Help him load the rest (coin, tiring)', go: 'end', run: (t, id) => { t.end = 'carted'; const n = taleCoin(id, 30); taleTire(8); return `Your men spend the day loading the rest of the skeleton onto his carts. He pays <b class="gold num">${n}</b> denarii. The fishers will not go to sea now. You go home by a road that does not pass their huts.`; } },
-          { label: () => 'Offer him a plaster copy instead (may fail)', go: 'end', run: (t, id) => {
-            if (chance(clamp(0.35 + bestWits() * 0.03, 0.35, 0.9))) { t.end = 'cast'; const n = taleCoin(id, 18); G.fame += 2; return `Your men suggest making a plaster copy of the skeleton for the governor. Pollio objects, until they point out that plaster does not rot or smell. He takes the copy and pays <b class="gold num">${n}</b> denarii for the idea. The jawbone goes back, and the boats go out. Fame +2.`; }
-            t.end = 'back'; taleTire(6); return 'The plaster will not set in the damp sea air, and by evening there is only white mud. Pollio goes off to town to buy better plaster. While he is gone your men put the jawbone back, and the boats go out. He will not return before winter.'; } },
+          { label: () => $t('wilds.TALES.whale.put_the_jawbone_back_fame'), go: 'end', run: t => { t.end = 'back'; favor('magistrate', -3); taleCheer(4); G.fame += 2; return $t('wilds.TALES.whale.your_men_lift_the_jawbone_out_of'); } },
+          { label: () => $t('wilds.TALES.whale.help_him_load_the_rest_coin'), go: 'end', run: (t, id) => { t.end = 'carted'; const n = taleCoin(id, 30); taleTire(8); return `${$t('wilds.TALES.whale.your_men_spend_the_day_loading', { n })}`; } },
+          { label: () => $t('wilds.TALES.whale.offer_him_a_plaster_copy_instead'), go: 'end', run: (t, id) => {
+            if (chance(clamp(0.35 + bestWits() * 0.03, 0.35, 0.9))) { t.end = 'cast'; const n = taleCoin(id, 18); G.fame += 2; return `${$t('wilds.TALES.whale.your_men_suggest_making_a', { n })}`; }
+            t.end = 'back'; taleTire(6); return $t('wilds.TALES.whale.the_plaster_will_not_set_in_the'); } },
         ] },
     ] },
 
   // ---- the gallows, and the fort ----
-  gallows: { name: 'The man on the barrel',
-    lore: { freed: { 'The gallows': 'The gallows is empty. Naso the clerk went free.', 'The fort': 'The fort has a new quartermaster. The old one was caught stealing.' },
-      cut: { 'The gallows': 'A cut rope hangs here. The clerk you cut down was never caught.' }, hanged: { 'The gallows': 'Naso the clerk was hanged here. He said to the end that he was no thief.' } },
+  gallows: { name: $t('wilds.TALES.gallows.the_man_on_the_barrel'),
+    lore: { freed: { 'The gallows': $t('wilds.TALES.gallows.the_gallows_is_empty_naso_the'), 'The fort': $t('wilds.TALES.gallows.the_fort_has_a_new_quartermaster') },
+      cut: { 'The gallows': $t('wilds.TALES.gallows.a_cut_rope_hangs_here_the_clerk') }, hanged: { 'The gallows': $t('wilds.TALES.gallows.naso_the_clerk_was_hanged_here') } },
     steps: [
-      { mark: 'The gallows', who: 'A man with a rope round his neck', title: 'The man on the barrel',
-        text: () => `A man is standing on a barrel under the gallows, with his hands tied and the rope already round his neck. The hangman has gone to eat and left him there. "Please do not kick the barrel," he says. "I am <b>Naso</b>, the pay-clerk at the fort. The pay for forty soldiers was stolen from the chest, and I am to hang for it at sunset tomorrow. I did not take it. The quartermaster did. Go to the fort and make him show you his account book. It will prove it."`,
+      { mark: $t('wilds.LANDMARKS.the_gallows'), who: $t('wilds.TALES.gallows.a_man_with_a_rope_round_his_neck'), title: $t('wilds.TALES.gallows.the_man_on_the_barrel'),
+        text: () => `${$t('wilds.TALES.gallows.a_man_is_standing_on_a_barrel')}`,
         opts: [
-          { label: () => 'Go to the fort and ask', run: () => 'He thanks you as well as he can with a rope round his neck. You leave him standing on his barrel.' },
-          { label: () => 'Cut him down and let him run (Magistrate favour -5)', go: 'end', run: t => { t.end = 'cut'; favor('magistrate', -5); taleCheer(5); return 'You cut the rope, and he runs off into the bushes. Now nobody will ever know whether he stole the pay. Your men like it: morale +5. The Magistrate, whose prisoner he was, does not: favour -5.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'He watches you until you are out of sight.' },
+          { label: () => $t('wilds.TALES.gallows.go_to_the_fort_and_ask'), run: () => $t('wilds.TALES.gallows.he_thanks_you_as_well_as_he_can') },
+          { label: () => $t('wilds.TALES.gallows.cut_him_down_and_let_him_run'), go: 'end', run: t => { t.end = 'cut'; favor('magistrate', -5); taleCheer(5); return $t('wilds.TALES.gallows.you_cut_the_rope_and_he_runs_off'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.gallows.he_watches_you_until_you_are_out') },
         ] },
-      { mark: 'The fort', title: 'The quartermaster',
-        text: () => `The quartermaster of the fort is a well-fed man called <b>Sulca</b>, wearing new boots. He is friendly, but he will not talk about the stolen pay, and he says his account book is locked away by order of the centurion. As you leave, he walks beside you and offers a bribe: the fort buys a lot of oil, leather and wine, and your school could have the contract, if you forget about the clerk.`,
+      { mark: $t('wilds.LANDMARKS.the_fort'), title: $t('wilds.TALES.gallows.the_quartermaster'),
+        text: () => `${$t('wilds.TALES.gallows.the_quartermaster_of_the_fort_is')}`,
         opts: [
-          { label: () => 'Accuse him in front of the centurion (surer with more fame)', run: t => {
-            if (chance(clamp(0.4 + G.fame / 2000, 0.4, 0.85))) { t.proof = true; return 'The centurion does not like gladiators, but he likes being robbed even less, and the soldiers whose pay was stolen are listening. He has the strongbox opened. There are two account books in it, and they prove that Sulca took the money. Sulca is locked up, and you are given a sealed order telling the hangman to free Naso.'; }
-            t.proof = false; return 'The centurion listens, and then has you shown out. But he has begun to doubt Sulca. A soldier catches up with you on the road, carrying a note for the hangman. It orders a delay of three days. It is not a pardon.'; } },
-          { label: () => 'Steal the account book tonight (surer with a clever man)', run: t => {
-            if (chance(clamp(0.3 + bestWits() * 0.035, 0.3, 0.9))) { t.proof = true; return `<b>${taleLead().name}</b> climbs in by the latrine window and finds the account book under Sulca's mattress. It shows, in Sulca's own handwriting, that he stole the pay a little at a time over two years. You have the proof.`; }
-            t.proof = false; taleTire(10); return 'The window is too narrow. Your man is not caught, but he comes back with nothing, and by morning Sulca has doubled his guard. All you can take to the hangman is your own word.'; } },
-          { label: () => 'Take the bribe and forget the clerk (coin, morale -4)', go: 'end', run: (t, id) => { t.end = 'hanged'; const n = taleCoin(id, 45); favor('magistrate', 2); taleCheer(-4); return `You accept the contract. Sulca pays <b class="gold num">${n}</b> denarii in advance, in coin that plainly came from the pay chest. Your men know what it was for: morale -4. At sunset the next day, Naso is hanged. Magistrate favour +2.`; } },
+          { label: () => $t('wilds.TALES.gallows.accuse_him_in_front_of_the'), run: t => {
+            if (chance(clamp(0.4 + G.fame / 2000, 0.4, 0.85))) { t.proof = true; return $t('wilds.TALES.gallows.the_centurion_does_not_like'); }
+            t.proof = false; return $t('wilds.TALES.gallows.the_centurion_listens_and_then'); } },
+          { label: () => $t('wilds.TALES.gallows.steal_the_account_book_tonight'), run: t => {
+            if (chance(clamp(0.3 + bestWits() * 0.035, 0.3, 0.9))) { t.proof = true; return `${$t('wilds.TALES.gallows.name_climbs_in_by_the_latrine', { name: taleLead().name })}`; }
+            t.proof = false; taleTire(10); return $t('wilds.TALES.gallows.the_window_is_too_narrow_your'); } },
+          { label: () => $t('wilds.TALES.gallows.take_the_bribe_and_forget_the'), go: 'end', run: (t, id) => { t.end = 'hanged'; const n = taleCoin(id, 45); favor('magistrate', 2); taleCheer(-4); return `${$t('wilds.TALES.gallows.you_accept_the_contract_sulca', { n })}`; } },
         ] },
-      { mark: 'The gallows', title: 'Back at the gallows',
-        text: t => t.proof ? `The hangman reads the order, grumbles about losing his fee, and takes the rope off. Naso sits down on the barrel, because his legs will not hold him. His wife and two brothers came to watch him die, and brought the money they had saved for his gravestone. They offer it to you instead.`
-          : `The hangman reads what you have brought. It is not enough to free Naso, he says. But he is a poor man, and he could be paid to let him go. Naso is still on the barrel. His wife and two brothers are there, with the money they had saved for his gravestone.`,
+      { mark: $t('wilds.LANDMARKS.the_gallows'), title: $t('wilds.TALES.gallows.back_at_the_gallows'),
+        text: t => t.proof ? $t('wilds.TALES.gallows.the_hangman_reads_the_order')
+          : $t('wilds.TALES.gallows.the_hangman_reads_what_you_have'),
         opts: [
-          { label: t => t.proof ? "Take the family's money (coin)" : "Bribe the hangman with the family's money", go: 'end', run: (t, id) => { t.end = 'freed'; const n = t.proof ? taleCoin(id, 30) : 0; return t.proof ? `They give you <b class="gold num">${n}</b> denarii in small coins, and would be ashamed if you refused. Naso goes free.` : 'It takes all the family has. The hangman declares that the rope has rotted, and lets Naso go. By the time the fort finds out the truth about Sulca, Naso is far away.'; } },
-          { label: t => t.proof ? 'Take nothing (fame, Temple favour)' : 'Bribe the hangman yourself (25 denarii; fame, Temple favour)', go: 'end', run: t => { t.end = 'freed'; if (!t.proof) G.denarii -= Math.min(G.denarii > 0 ? G.denarii : 0, 25); G.fame += 3; favor('temple', 2); return `${t.proof ? 'You let the family keep their money' : 'You pay the hangman twenty-five denarii yourself, and let the family keep their money'}. Naso goes free, and the story is all over town before you are home. Fame +3, Temple favour +2.`; } },
-          { label: () => 'Take Naso into your school', ok: () => G.roster.length < capacity(), go: 'end', run: (t, id) => { t.end = 'freed'; const g = taleRecruit('Naso', taleBudget(18 + taleTier(id) * 2, -3), null, 'A pay-clerk taken down off the gallows barrel, who would not go back to the fort.'); g.morale = 85; return `Naso goes free, but he cannot go back to the fort: nobody there will forgive him for being right. <b>${g.name}</b> joins your school. He is no fighter yet, but he stood a day and a night on that barrel without falling, and that takes nerve.`; } },
+          { label: t => t.proof ? $t('wilds.TALES.gallows.take_the_familys_money_coin') : $t('wilds.TALES.gallows.bribe_the_hangman_with_the'), go: 'end', run: (t, id) => { t.end = 'freed'; const n = t.proof ? taleCoin(id, 30) : 0; return t.proof ? `${$t('wilds.TALES.gallows.they_give_you_n_denarii_in_small', { n })}` : $t('wilds.TALES.gallows.it_takes_all_the_family_has_the'); } },
+          { label: t => t.proof ? $t('wilds.TALES.gallows.take_nothing_fame_temple_favour') : $t('wilds.TALES.gallows.bribe_the_hangman_yourself_25'), go: 'end', run: t => { t.end = 'freed'; if (!t.proof) G.denarii -= Math.min(G.denarii > 0 ? G.denarii : 0, 25); G.fame += 3; favor('temple', 2); return $t('wilds.TALES.gallows.v_naso_goes_free_and_the_story', { v: t.proof ? $t('wilds.TALES.gallows.you_let_the_family_keep_their') : $t('wilds.TALES.gallows.you_pay_the_hangman_twenty_five') }); } },
+          { label: () => $t('wilds.TALES.gallows.take_naso_into_your_school'), ok: () => G.roster.length < capacity(), go: 'end', run: (t, id) => { t.end = 'freed'; const g = taleRecruit($t('wilds.TALES.gallows.naso'), taleBudget(18 + taleTier(id) * 2, -3), null, $t('wilds.TALES.gallows.a_pay_clerk_taken_down_off_the')); g.morale = 85; return `${$t('wilds.TALES.gallows.naso_goes_free_but_he_cannot_go', { name: g.name })}`; } },
         ] },
     ] },
 
   // ---- the lime kiln, and the great quarry ----
-  kiln: { name: 'The fire that must not go out',
-    lore: { round: { 'The great quarry': 'There is a face in the rock here. The quarrymen cut round it.', 'The lime kiln': 'The kiln fire has burned for years without going out. Once it nearly did.' },
-      broken: { 'The great quarry': 'The face in the rock has been split. The quarrymen will not look at the place.', 'The lime kiln': 'The kiln fire has burned for years without going out.' },
-      out: { 'The lime kiln': 'The kiln fire has gone out. They are waiting for a priest to light it again.', 'The great quarry': 'There is a face in the rock here. Nobody will cut near it.' } },
+  kiln: { name: $t('wilds.TALES.kiln.the_fire_that_must_not_go_out'),
+    lore: { round: { 'The great quarry': $t('wilds.TALES.kiln.there_is_a_face_in_the_rock_here'), 'The lime kiln': $t('wilds.TALES.kiln.the_kiln_fire_has_burned_for') },
+      broken: { 'The great quarry': $t('wilds.TALES.kiln.the_face_in_the_rock_has_been'), 'The lime kiln': $t('wilds.TALES.kiln.the_kiln_fire_has_burned_for_2') },
+      out: { 'The lime kiln': $t('wilds.TALES.kiln.the_kiln_fire_has_gone_out_they'), 'The great quarry': $t('wilds.TALES.kiln.there_is_a_face_in_the_rock_here_2') } },
     steps: [
-      { mark: 'The lime kiln', who: 'The lime burner', title: 'The fire that must not go out',
-        text: () => `The lime burner, <b>Fuscus</b>, is burning his own fence rails to keep his kiln alight. "This fire has burned for nineteen years. My father lit it. If it goes out, the kiln is ruined, and I would have to build a new one. The quarry has sent me no stone for eight days, and no word why. I have two days of stone left, and I cannot leave the fire. Go to the quarry and find out what is wrong."`,
+      { mark: $t('wilds.LANDMARKS.the_lime_kiln'), who: $t('wilds.TALES.kiln.the_lime_burner'), title: $t('wilds.TALES.kiln.the_fire_that_must_not_go_out'),
+        text: () => `${$t('wilds.TALES.kiln.the_lime_burner_fuscus_is')}`,
         opts: [
-          { label: () => 'Go and ask at the quarry', run: () => 'He nods his thanks, without taking his eyes off the fire.' },
-          { label: () => 'Leave two men to help him, and go (keeps the fire safer)', run: t => { t.help = true; taleTire(5); return 'He is not sure he trusts your men with his fire. Then he shows them exactly how to feed it. The rest of you go to the quarry.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'He throws another rail on the fire.' },
+          { label: () => $t('wilds.TALES.kiln.go_and_ask_at_the_quarry'), run: () => $t('wilds.TALES.kiln.he_nods_his_thanks_without') },
+          { label: () => $t('wilds.TALES.kiln.leave_two_men_to_help_him_and_go'), run: t => { t.help = true; taleTire(5); return $t('wilds.TALES.kiln.he_is_not_sure_he_trusts_your'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.kiln.he_throws_another_rail_on_the') },
         ] },
-      { mark: 'The great quarry', title: 'The face in the rock',
-        text: () => `Nobody is working at the quarry. The quarrymen are sitting and staring at the east wall, and the overseer, <b>Blaesus</b>, has shouted himself hoarse. Eight days ago a block of stone fell away and left the shape of a face in the rock behind it: closed eyes, a mouth, a beard, as tall as a door. Nobody carved it. The men think it is a god. The best stone in the quarry lies behind it, and they refuse to cut through it.`,
+      { mark: $t('wilds.LANDMARKS.the_great_quarry'), title: $t('wilds.TALES.kiln.the_face_in_the_rock'),
+        text: () => `${$t('wilds.TALES.kiln.nobody_is_working_at_the_quarry')}`,
         opts: [
-          { label: () => 'Tell them to cut round the face (Temple favour, fame)', go: 'end', run: t => { t.end = 'round'; favor('temple', 5); G.fame += 2; return 'Blaesus complains that it wastes forty feet of his best stone. But the men agree to it, and go back to work. The first cartload reaches the kiln with a day to spare, and the fire is saved. The priests send someone to look at the face. Temple favour +5, fame +2.'; } },
-          { label: t => t.help ? 'Have your men carry stone to the kiln (coin, very tiring)' : 'Have your men carry stone to the kiln (coin, very tiring; may not be enough)', go: 'end', run: (t, id) => { t.end = t.help ? 'round' : 'out'; taleTire(14); const n = taleCoin(id, 26); return t.help ? `Your men carry loose stone on their backs, eight miles to the kiln. With your two men already helping there, it keeps the fire going for four more days. By then the quarrymen have agreed to cut somewhere else, and the fire is saved. Fuscus pays <b class="gold num">${n}</b> denarii.` : `Your men carry loose stone on their backs, eight miles to the kiln, and Fuscus pays <b class="gold num">${n}</b> denarii for it. But one load is not enough. The quarry is still idle when it is used up, and on the tenth night the fire goes out.`; } },
-          { label: () => 'Split the face yourself (coin; Temple favour -5, morale -3)', go: 'end', run: (t, id) => { t.end = 'broken'; const n = taleCoin(id, 38); favor('temple', -5); taleCheer(-3); return `Blaesus pays you <b class="gold num">${n}</b> denarii to be the one who breaks the face. It splits along the mouth. The quarrymen go back to work, and the fire is saved, but they will not speak to you, and your own men are uneasy: morale -3. Temple favour -5.`; } },
+          { label: () => $t('wilds.TALES.kiln.tell_them_to_cut_round_the_face'), go: 'end', run: t => { t.end = 'round'; favor('temple', 5); G.fame += 2; return $t('wilds.TALES.kiln.blaesus_complains_that_it_wastes'); } },
+          { label: t => t.help ? $t('wilds.TALES.kiln.have_your_men_carry_stone_to_the') : $t('wilds.TALES.kiln.have_your_men_carry_stone_to_the_2'), go: 'end', run: (t, id) => { t.end = t.help ? 'round' : 'out'; taleTire(14); const n = taleCoin(id, 26); return t.help ? `${$t('wilds.TALES.kiln.your_men_carry_loose_stone_on', { n })}` : `${$t('wilds.TALES.kiln.your_men_carry_loose_stone_on_2', { n })}`; } },
+          { label: () => $t('wilds.TALES.kiln.split_the_face_yourself_coin'), go: 'end', run: (t, id) => { t.end = 'broken'; const n = taleCoin(id, 38); favor('temple', -5); taleCheer(-3); return `${$t('wilds.TALES.kiln.blaesus_pays_you_n_denarii_to_be', { n })}`; } },
         ] },
     ] },
 
   // ---- the huts on stilts, and the bog oak ----
-  bog: { name: 'The bog man',
-    lore: { buried: { 'The bog oak': "The man from the bog is buried here. A child's wooden horse lies on his grave." }, torc: { 'The bog oak': 'The peat here has been dug up and left open. The body is gone.' },
-      kept: { 'The bog oak': 'The man from the bog still lies here in the peat. A child brings him milk.', 'The huts on stilts': 'The children here are not afraid of the marsh. Their mothers are.' } },
+  bog: { name: $t('wilds.TALES.bog.the_bog_man'),
+    lore: { buried: { 'The bog oak': $t('wilds.TALES.bog.the_man_from_the_bog_is_buried') }, torc: { 'The bog oak': $t('wilds.TALES.bog.the_peat_here_has_been_dug_up') },
+      kept: { 'The bog oak': $t('wilds.TALES.bog.the_man_from_the_bog_still_lies'), 'The huts on stilts': $t('wilds.TALES.bog.the_children_here_are_not_afraid') } },
     steps: [
-      { mark: 'The huts on stilts', who: 'The marsh people', title: 'The bog man',
-        text: () => `The marsh people do not like strangers, but a woman comes straight to you in her boat. She is worried about her daughter, <b>Uisca</b>, who is seven. Every evening the girl goes out into the marsh and comes back at dawn, and will only say that she has been "looking after him". The other children say there is a man lying in the bog by the black oak, who never gets up. The men of the village are too afraid to go and see.`,
+      { mark: $t('wilds.LANDMARKS.the_huts_on_stilts'), who: $t('wilds.TALES.bog.the_marsh_people'), title: $t('wilds.TALES.bog.the_bog_man'),
+        text: () => `${$t('wilds.TALES.bog.the_marsh_people_do_not_like')}`,
         opts: [
-          { label: () => 'Go to the bog oak', run: () => 'She gives you a bundle of reeds to lay over the soft ground, so you can cross it safely.' },
-          { label: () => 'Ask the child about him', run: t => { t.child = true; return 'Uisca looks you over and decides to trust you. "He is cold," she says. "He has been asleep a long time, and nobody tucked him in." She points the way, and tells you to be careful of his hair.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'She goes back in her boat without a word.' },
+          { label: () => $t('wilds.TALES.bog.go_to_the_bog_oak'), run: () => $t('wilds.TALES.bog.she_gives_you_a_bundle_of_reeds') },
+          { label: () => $t('wilds.TALES.bog.ask_the_child_about_him'), run: t => { t.child = true; return $t('wilds.TALES.bog.uisca_looks_you_over_and_decides'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.bog.she_goes_back_in_her_boat') },
         ] },
-      { mark: 'The bog oak', title: 'The man in the bog',
-        text: t => `Under the roots of the black oak, a dead man lies on his side in the peat. The bog has preserved him: he is dark and hard as wood, with every hair of his red beard still in place and a cord round his neck. He was killed here long before the town was built. The child has put a blanket over him and a bowl of milk by his head${t.child ? ', and has combed his hair' : ''}. On his arm is a thick ring, black with peat, but gold where the blanket has rubbed it.`,
+      { mark: $t('wilds.LANDMARKS.the_bog_oak'), title: $t('wilds.TALES.bog.the_man_in_the_bog'),
+        text: t => $t('wilds.TALES.bog.under_the_roots_of_the_black_oak', { v: t.child ? $t('wilds.TALES.bog.and_has_combed_his_hair') : '' }),
         opts: [
-          { label: () => 'Bury him properly (Temple favour, fame)', go: 'end', run: t => { t.end = 'buried'; taleTire(6); favor('temple', 4); G.fame += 2; return 'You bury him on dry ground near the oak, with the gold ring still on his arm and the blanket over him. Uisca asks whether he will be warm now, and you tell her yes. She leaves her wooden horse on the grave. That night the marsh people send food to your fire, which they have never done for strangers. Temple favour +4, fame +2.'; } },
-          { label: () => 'Take the gold ring (coin; morale -6, Temple favour -3)', go: 'end', run: (t, id) => { t.end = 'torc'; const n = taleCoin(id, 60); taleCheer(-6); favor('temple', -3); return `The ring will not come off over his hand, so you have to cut it free. None of your men will do it, and you do it yourself. A goldsmith pays <b class="gold num">${n}</b> denarii for it. The child is told that he woke up and went home, and she does not believe it. Your men are uneasy: morale -6. Temple favour -3.`; } },
-          { label: () => 'Leave him, and tell the village he is harmless (morale)', go: 'end', run: t => { t.end = 'kept'; taleCheer(5); const g = taleLead(); g.xp = (g.xp || 0) + 2; return `You cover him with peat again, leaving his face clear as the child had it, and tell the village he is only a dead man and can hurt nobody. They are less afraid. Your men are pleased with how it ended: morale +5, and <b>${g.name}</b> gains a little experience.`; } },
+          { label: () => $t('wilds.TALES.bog.bury_him_properly_temple_favour'), go: 'end', run: t => { t.end = 'buried'; taleTire(6); favor('temple', 4); G.fame += 2; return $t('wilds.TALES.bog.you_bury_him_on_dry_ground_near'); } },
+          { label: () => $t('wilds.TALES.bog.take_the_gold_ring_coin_morale_6'), go: 'end', run: (t, id) => { t.end = 'torc'; const n = taleCoin(id, 60); taleCheer(-6); favor('temple', -3); return `${$t('wilds.TALES.bog.the_ring_will_not_come_off_over', { n })}`; } },
+          { label: () => $t('wilds.TALES.bog.leave_him_and_tell_the_village'), go: 'end', run: t => { t.end = 'kept'; taleCheer(5); const g = taleLead(); g.xp = (g.xp || 0) + 2; return `${$t('wilds.TALES.bog.you_cover_him_with_peat_again', { name: g.name })}`; } },
         ] },
     ] },
 
   // ---- the old arena, and the old arch ----
-  sweeper: { name: 'The last games',
-    lore: { held: { 'The old arena': 'Old Hirpus still sweeps it every morning. Its last games were finished at last, by your men.' }, quiet: { 'The old arena': 'Nobody sweeps it any more. Grass is growing through the sand.' } },
+  sweeper: { name: $t('wilds.TALES.sweeper.the_last_games'),
+    lore: { held: { 'The old arena': $t('wilds.TALES.sweeper.old_hirpus_still_sweeps_it_every') }, quiet: { 'The old arena': $t('wilds.TALES.sweeper.nobody_sweeps_it_any_more_grass') } },
     steps: [
-      { mark: 'The old arena', who: 'An old man with a broom', title: 'The man who sweeps the sand',
-        text: () => `An old man is sweeping the sand of the old arena, as if there were games next week. There have been no games here for forty years. His name is <b>Hirpus</b>, and he has worked here all his life. "The last games were never finished," he says. "The Magistrate's men broke them up during the seventh fight. The man who gave the games hid the winner's prizes, a palm branch and a purse of money, and buried them under the old arch. He died that winter. If I had the palm, I could finish the games properly. Dig it up and bring it to me."`,
+      { mark: $t('wilds.LANDMARKS.the_old_arena'), who: $t('wilds.TALES.sweeper.an_old_man_with_a_broom'), title: $t('wilds.TALES.sweeper.the_man_who_sweeps_the_sand'),
+        text: () => `${$t('wilds.TALES.sweeper.an_old_man_is_sweeping_the_sand')}`,
         opts: [
-          { label: () => 'Go and dig at the old arch', run: () => 'He tells you exactly where under the arch to dig, and then tells you again to be sure.' },
-          { label: () => 'Ask who was winning the last fight', run: t => { t.asked = true; return 'A Thracian called Sagaris was fighting a murmillo whose name he has forgotten, which upsets him. Sagaris had the man down, but the fight was stopped before it was judged. He tells you exactly where under the arch to dig.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'He goes back to his sweeping.' },
+          { label: () => $t('wilds.TALES.sweeper.go_and_dig_at_the_old_arch'), run: () => $t('wilds.TALES.sweeper.he_tells_you_exactly_where_under') },
+          { label: () => $t('wilds.TALES.sweeper.ask_who_was_winning_the_last'), run: t => { t.asked = true; return $t('wilds.TALES.sweeper.a_thracian_called_sagaris_was'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.sweeper.he_goes_back_to_his_sweeping') },
         ] },
-      { mark: 'The old arch', title: 'Under the old arch',
-        text: () => `Three feet down you find an old leather bag. Inside is a palm branch made of gilded bronze, as long as an arm, and under it a heavy purse of silver coins: the prize money from forty years ago. The old man asked only for the palm.`,
+      { mark: $t('wilds.LANDMARKS.the_old_arch'), title: $t('wilds.TALES.sweeper.under_the_old_arch'),
+        text: () => $t('wilds.TALES.sweeper.three_feet_down_you_find_an_old'),
         opts: [
-          { label: () => 'Take him the palm and the purse', run: t => { t.purse = 'his'; return 'You put everything back in the bag and carry it to the old arena.'; } },
-          { label: () => 'Take him the palm, and keep the purse (coin)', run: (t, id) => { t.purse = 'yours'; const n = taleCoin(id, 40); return `You keep the purse: <b class="gold num">${n}</b> denarii in old coins. He asked only for the palm, and you carry that to the old arena.`; } },
-          { label: () => 'Keep both and go home (coin, morale -3)', go: 'end', run: (t, id) => { t.end = 'quiet'; const n = taleCoin(id, 55); taleCheer(-3); return `You keep the purse and sell the bronze palm: <b class="gold num">${n}</b> denarii in all. The old man never gets his palm, and his games are never finished. Your men think less of it: morale -3.`; } },
+          { label: () => $t('wilds.TALES.sweeper.take_him_the_palm_and_the_purse'), run: t => { t.purse = 'his'; return $t('wilds.TALES.sweeper.you_put_everything_back_in_the'); } },
+          { label: () => $t('wilds.TALES.sweeper.take_him_the_palm_and_keep_the'), run: (t, id) => { t.purse = 'yours'; const n = taleCoin(id, 40); return `${$t('wilds.TALES.sweeper.you_keep_the_purse_n_denarii_in', { n })}`; } },
+          { label: () => $t('wilds.TALES.sweeper.keep_both_and_go_home_coin'), go: 'end', run: (t, id) => { t.end = 'quiet'; const n = taleCoin(id, 55); taleCheer(-3); return `${$t('wilds.TALES.sweeper.you_keep_the_purse_and_sell_the', { n })}`; } },
         ] },
-      { mark: 'The old arena', title: 'The last fight',
-        text: t => `Hirpus takes the palm in both hands, and for a moment cannot speak. Then he explains what he needs. The seventh fight must be fought to the end before the games can be closed. He wants two of your men to fight it on his sand, with him as judge${t.asked ? ': one standing in for Sagaris, and one for the man whose name he has forgotten' : ''}. There will be no crowd, and he does not mind.`,
+      { mark: $t('wilds.LANDMARKS.the_old_arena'), title: $t('wilds.TALES.sweeper.the_last_fight'),
+        text: t => $t('wilds.TALES.sweeper.hirpus_takes_the_palm_in_both', { v: t.asked ? $t('wilds.TALES.sweeper.one_standing_in_for_sagaris_and') : '' }),
         opts: [
-          { label: () => 'Two men fight it properly, with wooden swords (experience, fame)', go: 'end', run: t => { t.end = 'held'; const men = fieldParty().slice(0, 2); men.forEach(g => { g.xp = (g.xp || 0) + 4; g.fatigue = clamp(g.fatigue + 18, 0, 100); }); G.fame += 3; return `${men.length > 1 ? `<b>${men[0].name}</b> and <b>${men[1].name}</b>` : 'Your men'} fight as if the stands were full, and Hirpus judges it as if forty thousand people were watching. He awards the palm and declares the games closed. Both men gain experience, and are tired. The story spreads: fame +3.`; } },
-          { label: () => 'Give him a full show with every man (morale, fame)', go: 'end', run: t => { t.end = 'held'; taleCheer(9); taleTire(8); G.fame += 2; return 'Your men put on a whole day of games for one old man: the parade, the salute, and every fight. They enjoy it enormously, and he weeps with happiness all through it. He closes the games at dusk. Morale +9, fame +2, and your men are a little tired.'; } },
-          { label: t => t.purse === 'his' ? 'One fight, and he keeps the purse for the arena (most fame, Magistrate favour)' : 'One fight, and give him 30 denarii for the arena (most fame, Magistrate favour)', go: 'end', run: t => { t.end = 'held'; if (t.purse !== 'his') G.denarii -= Math.min(Math.max(0, G.denarii), 30); favor('magistrate', 3); G.fame += 4; return `The fight is fought and judged, and the games are closed. ${t.purse === 'his' ? 'He will not take the purse for himself, but he accepts it to look after the arena.' : 'You leave him thirty denarii to look after the arena.'} An arena that is cared for might hold games again one day, and the Magistrate sends a man to look at it. Fame +4, Magistrate favour +3.`; } },
+          { label: () => $t('wilds.TALES.sweeper.two_men_fight_it_properly_with'), go: 'end', run: t => { t.end = 'held'; const men = fieldParty().slice(0, 2); men.forEach(g => { g.xp = (g.xp || 0) + 4; g.fatigue = clamp(g.fatigue + 18, 0, 100); }); G.fame += 3; return $t('wilds.TALES.sweeper.v_fight_as_if_the_stands_were', { v: men.length > 1 ? `${$t('wilds.TALES.sweeper.name_and_name2', { name: men[0].name, name2: men[1].name })}` : $t('wilds.TALES.sweeper.your_men') }); } },
+          { label: () => $t('wilds.TALES.sweeper.give_him_a_full_show_with_every'), go: 'end', run: t => { t.end = 'held'; taleCheer(9); taleTire(8); G.fame += 2; return $t('wilds.TALES.sweeper.your_men_put_on_a_whole_day_of'); } },
+          { label: t => t.purse === 'his' ? $t('wilds.TALES.sweeper.one_fight_and_he_keeps_the_purse') : $t('wilds.TALES.sweeper.one_fight_and_give_him_30'), go: 'end', run: t => { t.end = 'held'; if (t.purse !== 'his') G.denarii -= Math.min(Math.max(0, G.denarii), 30); favor('magistrate', 3); G.fame += 4; return $t('wilds.TALES.sweeper.the_fight_is_fought_and_judged', { v: t.purse === 'his' ? $t('wilds.TALES.sweeper.he_will_not_take_the_purse_for') : $t('wilds.TALES.sweeper.you_leave_him_thirty_denarii_to') }); } },
         ] },
     ] },
 
   // ---- the shepherds' fold, and the wolf stone ----
-  whitewolf: { name: 'The wolf that lies down with the sheep',
-    lore: { dog: { "The shepherds' fold": 'An old white dog guards the flock here again.', 'The wolf stone': "Old Mato the shepherd is buried here. His dog visits the grave every evening." },
-      left: { 'The wolf stone': "An old white dog lies here on his master's grave." }, killed: { 'The wolf stone': "A shepherd is buried here. His white dog was killed on the grave." } },
+  whitewolf: { name: $t('wilds.TALES.whitewolf.the_wolf_that_lies_down_with_the'),
+    lore: { dog: { "The shepherds' fold": $t('wilds.TALES.whitewolf.an_old_white_dog_guards_the'), 'The wolf stone': $t('wilds.TALES.whitewolf.old_mato_the_shepherd_is_buried') },
+      left: { 'The wolf stone': $t('wilds.TALES.whitewolf.an_old_white_dog_lies_here_on') }, killed: { 'The wolf stone': $t('wilds.TALES.whitewolf.a_shepherd_is_buried_here_his') } },
     steps: [
-      { mark: "The shepherds' fold", who: 'The shepherds', title: 'The wolf that lies down with the sheep',
-        text: () => `The shepherds have all gathered at the fold, and they are frightened. At last the youngest explains. Every night for a month, a white wolf has jumped the wall, walked in among the sheep, and lain down with them until dawn. It has never harmed one. When it leaves, the sheep follow it to the gate. "We understand wolves that kill," says the boy. "We do not understand this one. It goes back up to the wolf stone. Kill it for us, before we find out what it is."`,
+      { mark: $t('wilds.LANDMARKS.the_shepherds_fold'), who: $t('wilds.TALES.whitewolf.the_shepherds'), title: $t('wilds.TALES.whitewolf.the_wolf_that_lies_down_with_the'),
+        text: () => $t('wilds.TALES.whitewolf.the_shepherds_have_all_gathered'),
         opts: [
-          { label: () => 'Go up to the wolf stone', run: () => 'They give you a cheese for the journey, and watch you until you are out of sight.' },
-          { label: () => 'Wait in the fold tonight and watch it (tiring)', run: t => { t.seen = true; taleTire(6); return 'It comes when the moon rises: a big white animal, lame in one back leg. It walks through the flock as if it were counting the sheep. When a shepherd coughs it turns its head, like an animal that is used to people. At dawn it goes back up the hill to the wolf stone, and you follow it.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'They look at one another. They have no other plan.' },
+          { label: () => $t('wilds.TALES.whitewolf.go_up_to_the_wolf_stone'), run: () => $t('wilds.TALES.whitewolf.they_give_you_a_cheese_for_the') },
+          { label: () => $t('wilds.TALES.whitewolf.wait_in_the_fold_tonight_and'), run: t => { t.seen = true; taleTire(6); return $t('wilds.TALES.whitewolf.it_comes_when_the_moon_rises_a'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.whitewolf.they_look_at_one_another_they') },
         ] },
-      { mark: 'The wolf stone', danger: true, title: 'At the wolf stone',
-        text: t => `The animal is lying at the foot of the wolf stone, on a grave with a shepherd's crook stuck in it. It does not get up. It is not a wolf${t.seen ? ', as you had begun to suspect' : ''}. It is a dog: one of the big white sheepdogs, old now, with a ragged coat and a worn collar. An old shepherd called Mato, who kept the sheep on this hill, died in the spring and was buried here. His dog ran away that night. It has been guarding his grave by day and his sheep by night ever since.`,
+      { mark: $t('wilds.LANDMARKS.the_wolf_stone'), danger: true, title: $t('wilds.TALES.whitewolf.at_the_wolf_stone'),
+        text: t => $t('wilds.TALES.whitewolf.the_animal_is_lying_at_the_foot', { v: t.seen ? $t('wilds.TALES.whitewolf.as_you_had_begun_to_suspect') : '' }),
         opts: [
-          { label: () => 'Take the dog back to the shepherds (coin, morale)', go: 'end', run: (t, id) => { t.end = 'dog'; const n = taleCoin(id, 20); taleCheer(6); return `The dog comes with you once he sees you are going to the sheep. The shepherds are ashamed of having been afraid, and then delighted to have their best sheepdog back. They give you <b class="gold num">${n}</b> denarii. The dog still goes up to the grave every evening, and is back in time to guard the flock. Morale +6.`; } },
-          { label: () => 'Leave the dog at the grave, and tell them (fame, Temple favour)', go: 'end', run: t => { t.end = 'left'; favor('temple', 3); G.fame += 2; return 'You leave the dog some bread and go back to tell the shepherds what he is. They listen in silence. That night they leave the gate of the fold open for him, with a bowl of food beside it. Fame +2, Temple favour +3.'; } },
-          { label: () => 'Kill it anyway, as they asked (coin, morale -6)', ok: canFightNow, go: 'end', run: (t, id) => { const tr = Math.min(3, taleTier(id)); return wildFight('The white dog of the wolf stone', [questBeast('wolf', tr, 'The white dog', 1.5)], 'rock', 'tale', { tier: tr, day: true }); },
-            won: (t, id) => { t.end = 'killed'; const n = taleCoin(id, 32); taleCheer(-6); return `The dog would not leave the grave, so you killed him there. The shepherds pay the <b class="gold num">${n}</b> denarii they promised. One of the older ones recognises the collar, and says nothing. Your men hated doing it: morale -6.`; } },
+          { label: () => $t('wilds.TALES.whitewolf.take_the_dog_back_to_the'), go: 'end', run: (t, id) => { t.end = 'dog'; const n = taleCoin(id, 20); taleCheer(6); return `${$t('wilds.TALES.whitewolf.the_dog_comes_with_you_once_he', { n })}`; } },
+          { label: () => $t('wilds.TALES.whitewolf.leave_the_dog_at_the_grave_and'), go: 'end', run: t => { t.end = 'left'; favor('temple', 3); G.fame += 2; return $t('wilds.TALES.whitewolf.you_leave_the_dog_some_bread_and'); } },
+          { label: () => $t('wilds.TALES.whitewolf.kill_it_anyway_as_they_asked'), ok: canFightNow, go: 'end', run: (t, id) => { const tr = Math.min(3, taleTier(id)); return wildFight($t('wilds.TALES.whitewolf.the_white_dog_of_the_wolf_stone'), [questBeast('wolf', tr, $t('wilds.TALES.whitewolf.the_white_dog'), 1.5)], 'rock', 'tale', { tier: tr, day: true }); },
+            won: (t, id) => { t.end = 'killed'; const n = taleCoin(id, 32); taleCheer(-6); return `${$t('wilds.TALES.whitewolf.the_dog_would_not_leave_the', { n })}`; } },
         ] },
     ] },
 
   // ---- the broken aqueduct, and the great waterfall ----
-  surveyor: { name: "The surveyor's mark",
-    lore: { found: { 'The broken aqueduct': 'It is marked out for repair. The governor has been asked to pay for it.', 'The great waterfall': 'Behind the waterfall is a mark cut by the men who built the aqueduct.' },
-      guessed: { 'The broken aqueduct': 'It is marked out for repair, from a number that was only a guess.' }, shared: { 'The great waterfall': 'Smugglers use the cave behind the waterfall.' } },
+  surveyor: { name: $t('wilds.TALES.surveyor.the_surveyors_mark'),
+    lore: { found: { 'The broken aqueduct': $t('wilds.TALES.surveyor.it_is_marked_out_for_repair_the'), 'The great waterfall': $t('wilds.TALES.surveyor.behind_the_waterfall_is_a_mark') },
+      guessed: { 'The broken aqueduct': $t('wilds.TALES.surveyor.it_is_marked_out_for_repair_from') }, shared: { 'The great waterfall': $t('wilds.TALES.surveyor.smugglers_use_the_cave_behind') } },
     steps: [
-      { mark: 'The broken aqueduct', who: 'A man with a levelling-staff', title: "The surveyor's mark",
-        text: () => `A thin man is walking along the broken aqueduct with a measuring staff, muttering numbers. He is <b>Strabo the surveyor</b>, and he has spent a year here at his own expense. "It can be repaired. Only eleven arches are broken. But the governor will not pay unless I can prove the water will still run downhill all the way, and for that I need one number. The men who built the aqueduct cut it into the rock behind the great waterfall. I am fifty-eight and cannot swim. Go there and read it for me. It is at about eye height."`,
+      { mark: $t('wilds.LANDMARKS.the_broken_aqueduct'), who: $t('wilds.TALES.surveyor.a_man_with_a_levelling_staff'), title: $t('wilds.TALES.surveyor.the_surveyors_mark'),
+        text: () => `${$t('wilds.TALES.surveyor.a_thin_man_is_walking_along_the')}`,
         opts: [
-          { label: () => 'Go and read it for him', run: () => 'He writes down what the mark will look like, so that you will know it when you see it.' },
-          { label: () => 'Ask what your school gains (more Guild favour)', run: t => { t.paid = true; return 'He had not thought about that. Then he has an answer: the repair work would go to the Guild\'s builders, and the Guild remembers who finds it work. He promises to tell them it was you. He writes down what the mark will look like.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'He has gone back to his numbers before you have turned away.' },
+          { label: () => $t('wilds.TALES.surveyor.go_and_read_it_for_him'), run: () => $t('wilds.TALES.surveyor.he_writes_down_what_the_mark') },
+          { label: () => $t('wilds.TALES.surveyor.ask_what_your_school_gains_more'), run: t => { t.paid = true; return $t('wilds.TALES.surveyor.he_had_not_thought_about_that'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.surveyor.he_has_gone_back_to_his_numbers') },
         ] },
-      { mark: 'The great waterfall', danger: true, title: 'Behind the waterfall',
-        text: (t, id, c) => `Behind the waterfall there is a dry cave, as Strabo said. But it is in use. There is a fire in it, and bales and jars of untaxed goods, and the smugglers who own them. They carry goods up the river by night, and have hidden them here for years. The mark you need is cut into the back wall, behind their stores. <span class="bad">${skulls(taleTier(id))}</span>${sizeUp(c, () => { const tr = taleTier(id); return [questBoss(tr, 'The smugglers\' captain')].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))); })}`,
+      { mark: $t('wilds.LANDMARKS.the_great_waterfall'), danger: true, title: $t('wilds.TALES.surveyor.behind_the_waterfall'),
+        text: (t, id, c) => `${$t('wilds.TALES.surveyor.behind_the_waterfall_there_is_a', { skulls: skulls(taleTier(id)), sizeUp: sizeUp(c, () => { const tr = taleTier(id); return [questBoss(tr, $t('wilds.TALES.surveyor.the_smugglers_captain'))].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))); }) })}`,
         opts: [
-          { label: () => 'Fight the smugglers (coin, Guild and Magistrate favour)', ok: canFightNow, go: 'end', run: (t, id) => { const tr = taleTier(id); return wildFight('Smugglers behind the fall', [questBoss(tr, 'The smugglers\' captain')].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))), 'rock', 'tale', { tier: tr, day: true }); },
-            won: (t, id) => { t.end = 'found'; const n = taleCoin(id, 40); favor('guild', t.paid ? 8 : 6); favor('magistrate', 3); return `With the smugglers beaten, you find the mark on the back wall: a line, a number, and the initials of the man who cut it. The goods the smugglers leave behind are worth <b class="gold num">${n}</b> denarii. Strabo has his number, and the aqueduct can be repaired. Guild favour +${t.paid ? 8 : 6}, Magistrate favour +3.`; } },
-          { label: () => 'Pay the smugglers to let you read it (40 denarii; Guild favour)', ok: () => G.denarii >= 40, go: 'end', run: t => { G.denarii -= 40; t.end = 'found'; favor('guild', t.paid ? 7 : 5); G.fame += 1; return `The smugglers think it very funny that anyone would pay to read a number off a rock, but they take the money and even hold the torch for you. Strabo has his number, and the aqueduct can be repaired. Guild favour +${t.paid ? 7 : 5}, fame +1.`; } },
-          { label: () => 'Go back and give him a guess (may fail)', go: 'end', run: (t, id) => {
-            if (chance(clamp(0.3 + bestWits() * 0.03, 0.3, 0.8))) { t.end = 'guessed'; favor('guild', 3); return 'Your cleverest man measures the height of the waterfall by pacing it out, and works out a number. Strabo checks it three ways and finds that it agrees with his own figures. He accepts it. It may even be right. Guild favour +3.'; }
-            t.end = 'shared'; favor('guild', -2); return 'He can tell at once that the number is a guess: after a year of measuring, he knows roughly what it should be. He thanks you politely and goes back to his work. The aqueduct stays broken. Guild favour -2.'; } },
+          { label: () => $t('wilds.TALES.surveyor.fight_the_smugglers_coin_guild'), ok: canFightNow, go: 'end', run: (t, id) => { const tr = taleTier(id); return wildFight($t('wilds.TALES.surveyor.smugglers_behind_the_fall'), [questBoss(tr, $t('wilds.TALES.surveyor.the_smugglers_captain'))].concat(wildMen(tr, Math.max(1, wildCount(tr) - 2))), 'rock', 'tale', { tier: tr, day: true }); },
+            won: (t, id) => { t.end = 'found'; const n = taleCoin(id, 40); favor('guild', t.paid ? 8 : 6); favor('magistrate', 3); return `${$t('wilds.TALES.surveyor.with_the_smugglers_beaten_you', { n, v: t.paid ? 8 : 6 })}`; } },
+          { label: () => $t('wilds.TALES.surveyor.pay_the_smugglers_to_let_you'), ok: () => G.denarii >= 40, go: 'end', run: t => { G.denarii -= 40; t.end = 'found'; favor('guild', t.paid ? 7 : 5); G.fame += 1; return $t('wilds.TALES.surveyor.the_smugglers_think_it_very', { v: t.paid ? 7 : 5 }); } },
+          { label: () => $t('wilds.TALES.surveyor.go_back_and_give_him_a_guess_may'), go: 'end', run: (t, id) => {
+            if (chance(clamp(0.3 + bestWits() * 0.03, 0.3, 0.8))) { t.end = 'guessed'; favor('guild', 3); return $t('wilds.TALES.surveyor.your_cleverest_man_measures_the'); }
+            t.end = 'shared'; favor('guild', -2); return $t('wilds.TALES.surveyor.he_can_tell_at_once_that_the'); } },
         ] },
     ] },
 
   // ---- the villa, and the salt pans ----
-  cook: { name: "The lady's cook",
-    lore: { free: { 'A villa in its garden': 'The lady has a new cook, and buys her fish sauce from her old one.', 'The salt pans': 'Syrus, a free man now, makes the best fish sauce in the province here.' },
-      taken: { 'A villa in its garden': 'Syrus the cook was brought back here by force. His cooking is not what it was.' }, jar: { 'The salt pans': 'Syrus the runaway cook makes fish sauce here, under another name.' } },
+  cook: { name: $t('wilds.TALES.cook.the_ladys_cook'),
+    lore: { free: { 'A villa in its garden': $t('wilds.TALES.cook.the_lady_has_a_new_cook_and_buys'), 'The salt pans': $t('wilds.TALES.cook.syrus_a_free_man_now_makes_the') },
+      taken: { 'A villa in its garden': $t('wilds.TALES.cook.syrus_the_cook_was_brought_back') }, jar: { 'The salt pans': $t('wilds.TALES.cook.syrus_the_runaway_cook_makes') } },
     steps: [
-      { mark: 'A villa in its garden', who: 'The lady of the villa', title: "The lady's cook",
-        text: () => `The lady of the villa, <b>Domitia</b>, speaks to you in her garden. The governor is coming to dinner in nine days, and she has no cook. "My cook Syrus worked in my kitchen for thirty years. A month ago he walked out, and took the recipe for his fish sauce with him. That sauce is the only reason important people dine here. I am told he is at the salt pans, making it for anyone who will pay. Go there and bring my cook back."`,
+      { mark: $t('wilds.LANDMARKS.a_villa_in_its_garden'), who: $t('wilds.TALES.cook.the_lady_of_the_villa'), title: $t('wilds.TALES.cook.the_ladys_cook'),
+        text: () => `${$t('wilds.TALES.cook.the_lady_of_the_villa_domitia')}`,
         opts: [
-          { label: () => 'Go to the salt pans', run: () => 'She has your men given a meal before you go. It is cold, and not good.' },
-          { label: () => 'Ask why he left', run: t => { t.asked = true; return '"I cannot imagine," she says, but she looks as if she knows very well. Your men are given a cold meal, and you set out.'; } },
-          { label: () => 'Refuse', go: 'wait', run: () => 'She has already turned back to her roses.' },
+          { label: () => $t('wilds.TALES.cook.go_to_the_salt_pans'), run: () => $t('wilds.TALES.cook.she_has_your_men_given_a_meal') },
+          { label: () => $t('wilds.TALES.cook.ask_why_he_left'), run: t => { t.asked = true; return $t('wilds.TALES.cook.i_cannot_imagine_she_says_but'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.cook.she_has_already_turned_back_to') },
         ] },
-      { mark: 'The salt pans', title: 'The cook at the salt pans',
-        text: t => `He is easy to find: a row of vats in the sun, and a strong smell of fish. <b>Syrus</b> is a small bald man, and he is perfectly happy here. "She set me free eleven years ago, in front of witnesses. But she has never given me the paper that proves it${t.asked ? ', and she knows that' : ''}. Without the paper I get no wages. I am a free man who is treated as a slave. Here I am paid for every jar. Tell her this: if she gives me my paper, I will supply her with sauce."`,
+      { mark: $t('wilds.LANDMARKS.the_salt_pans'), title: $t('wilds.TALES.cook.the_cook_at_the_salt_pans'),
+        text: t => `${$t('wilds.TALES.cook.he_is_easy_to_find_a_row_of_vats', { v: t.asked ? $t('wilds.TALES.cook.and_she_knows_that') : '' })}`,
         opts: [
-          { label: () => 'Take his terms to the lady (coin, Guild favour)', go: 'end', run: (t, id) => { t.end = 'free'; const n = taleCoin(id, 24); favor('guild', 3); return `It takes her a day to agree, but she signs the paper that makes Syrus legally free. She will not have him back in her house. But the governor gets his fish sauce, bought from Syrus at a fair price, and she pays you <b class="gold num">${n}</b> denarii for arranging it. Guild favour +3.`; } },
-          { label: () => 'Take him back by force (more coin; morale -3, Magistrate favour -2)', go: 'end', run: (t, id) => { t.end = 'taken'; const n = taleCoin(id, 34); favor('magistrate', -2); taleCheer(-3); return `He does not resist. He packs his knives and comes. Domitia pays you <b class="gold num">${n}</b> denarii. But he cooks badly for her on purpose, and the governor's dinner is a disappointment. People also remember that she freed him in front of witnesses, and they talk. Your men dislike it: morale -3. Magistrate favour -2.`; } },
-          { label: () => 'Buy her a jar, and say you could not find him (25 denarii; coin, morale)', ok: () => G.denarii >= 25, go: 'end', run: (t, id) => { G.denarii -= 25; t.end = 'jar'; const n = taleCoin(id, 26); taleCheer(4); return `You buy a jar of his sauce and tell Domitia that the cook could not be found. She does not believe you, but she tastes the sauce and decides not to argue. She pays <b class="gold num">${n}</b> denarii. Syrus gave you a second jar for nothing, and your men eat well all week: morale +4.`; } },
+          { label: () => $t('wilds.TALES.cook.take_his_terms_to_the_lady_coin'), go: 'end', run: (t, id) => { t.end = 'free'; const n = taleCoin(id, 24); favor('guild', 3); return `${$t('wilds.TALES.cook.it_takes_her_a_day_to_agree_but', { n })}`; } },
+          { label: () => $t('wilds.TALES.cook.take_him_back_by_force_more_coin'), go: 'end', run: (t, id) => { t.end = 'taken'; const n = taleCoin(id, 34); favor('magistrate', -2); taleCheer(-3); return `${$t('wilds.TALES.cook.he_does_not_resist_he_packs_his', { n })}`; } },
+          { label: () => $t('wilds.TALES.cook.buy_her_a_jar_and_say_you_could'), ok: () => G.denarii >= 25, go: 'end', run: (t, id) => { G.denarii -= 25; t.end = 'jar'; const n = taleCoin(id, 26); taleCheer(4); return `${$t('wilds.TALES.cook.you_buy_a_jar_of_his_sauce_and', { n })}`; } },
         ] },
     ] },
 };
@@ -2489,15 +2489,15 @@ function taleMove(id, go) {
   if (go === 'wait') { t.wait = G.day + 6; delete M.marks[sid]; return ''; }
   if (go === 'end' || (typeof go !== 'number' && t.step + 1 >= T.steps.length)) {
     t.done = G.day; delete M.marks[sid]; delete M.seen[sid];
-    log(`${T.name}: the matter is closed.`, 'gold');
+    log($t('wilds.taleMove.name_the_matter_is_closed', { name: T.name }), 'gold');
     return '';
   }
   t.step = typeof go === 'number' ? go : t.step + 1; delete t.wait;
   M.seen[sid] = 1; wildMark(sid, 'tale');
-  return ` <span class="gold">${T.steps[t.step].mark} is marked on your map.</span>`;
+  return ` <span class="gold">${$t('wilds.taleMove.mark_is_marked_on_your_map', { mark: T.steps[t.step].mark })}</span>`;
 }
 const taleCtx = c => { const id = c && TALES[c.tid] ? c.tid : Object.keys(TALES)[0], t = taleOf(id), T = TALES[id]; return { id, t, T, S: T.steps[Math.min(t.step, T.steps.length - 1)] }; };
-let taleTitle = 'A story of the place';
+let taleTitle = $t('wilds.taleTitle.a_story_of_the_place');
 const TALE_EVENT = {
   auto: true, wild: true, can: () => !!G.field,
   make: () => ({ tid: Object.keys(TALES).find(id => !taleOf(id).done) || Object.keys(TALES)[0] }),
@@ -2516,8 +2516,8 @@ Object.defineProperty(TALE_EVENT, 'title', { enumerable: true, get() { const pe 
 addEvents({ wTale: TALE_EVENT });
 SITE_EVENT.tale = 'wTale';
 WILD_WINS.tale = F => {
-  if (!TALES[F.tid]) return ['It is done.'];
-  const t = taleOf(F.tid), o = TALES[F.tid].steps[t.step].opts[F.opt || 0], lines = [o.won ? o.won(t, F.tid, F) : 'It is done.'], more = taleMove(F.tid, o.go);
+  if (!TALES[F.tid]) return [$t('wilds.WILD_WINS.journey.it_is_done')];
+  const t = taleOf(F.tid), o = TALES[F.tid].steps[t.step].opts[F.opt || 0], lines = [o.won ? o.won(t, F.tid, F) : $t('wilds.WILD_WINS.journey.it_is_done')], more = taleMove(F.tid, o.go);
   if (more) lines.push(more.trim());
   return lines;
 };
@@ -2536,74 +2536,74 @@ WILD_LOSSES.tale = F => { if (!TALES[F.tid]) return ''; const t = taleOf(F.tid),
 // =====================================================================================================
 const taleEnd = id => { const t = (typeof G !== 'undefined' && G && G.dynasty && wildMap().tales || {})[id]; return t && t.done ? t.end || '' : ''; };
 const LAND_USE = {
-  'The great oak': { verb: 'Rest in its shade', what: 'An hour on your backs under the oldest tree in the province.', fx: { rest: 10, cheer: 2 },
-    alt: { 'oak.stands': { what: 'An hour under the oak. Senna brings water from the spring, and will take nothing for it.', fx: { rest: 14, cheer: 5 } }, 'oak.felled': { what: 'There is less shade than there was, and the men look at the stump of the great limb.', fx: { rest: 6 } } } },
-  'A villa in its garden': { verb: 'Dine in the yard', cost: 15, cool: 2, what: 'The lady does not have gladiators indoors, but her kitchen feeds them in the yard for a price.', fx: { rest: 8, cheer: 6, heal: 0.05 },
-    alt: { 'cook.taken': { what: 'Syrus cooks it, without a word. It is correct in every particular.', fx: { rest: 8, cheer: 2, heal: 0.05 } }, 'cook.free': { cost: 20, what: 'The new cook is no Syrus, and the lady charges more to make up for the fish sauce she has to buy.', fx: { rest: 8, cheer: 4, heal: 0.05 } } } },
-  'The old arch': { verb: 'Read the names cut in it', cool: 5, what: 'Legions, consuls, and under them forty years of gladiators who scratched their own.', fx: { cheer: 4 } },
-  'The wine press': { verb: 'Buy wine for the men', cost: 12, cool: 2, what: 'New wine, from the vat, in whatever will hold it.', fx: { cheer: 8 },
-    alt: { 'vintner.supper': { cost: 8, what: 'Sergius is in a generous temper these days. It tastes of thyme honey.', fx: { cheer: 10 } }, 'vintner.quits': { cost: 14, what: 'Sergius remembers who cost him forty denarii. He sells, at his price.', fx: { cheer: 8 } } } },
-  'The fallen colossus': { verb: 'Train in its shadow', week: 'forage', cool: 6, what: 'A week of drill between the fingers of an emperor. It puts things in proportion.', fx: { xp: 2, tire: 10 } },
-  'An old battlefield': { verb: 'Glean the field', week: 'forage', cool: 8, what: 'A week turning the furrows for what the plough has missed.', fx: { coin: [8, 26], cheer: -2 } },
-  'The bee garden': { verb: 'Buy honey for the wounds', cost: 15, cool: 3, what: 'Nothing closes a cut like it. The keeper is never stung; your men are.', fx: { heal: 0.1, mend: 1 },
-    alt: { 'vintner.supper': { cost: 10, what: 'Albia is in a generous temper these days.', fx: { heal: 0.12, mend: 1 } } } },
-  'The mill': { verb: 'Buy bread', cost: 10, what: 'New bread from the mill oven, eaten on the mill-race wall.', fx: { rest: 12, cheer: 3 },
-    alt: { 'miller.stayed': { cost: 5, what: 'Varia runs it alone now, and the bread is better. Half price, to the school that brought her the news.', fx: { rest: 15, cheer: 4 } },
-      'miller.dragged': { cost: 5, what: 'Gnaeus serves you himself, at half price, and does not meet your eye.', fx: { rest: 12, cheer: 3 } }, 'miller.home': { cost: 5, what: 'Gnaeus serves you himself, at half price, and asks after nobody.', fx: { rest: 12, cheer: 4 } } } },
-  'A wreck on the strand': { verb: 'Pick over the wreck', cool: 6, what: 'The sea brings something in on most tides.', fx: { coin: [3, 12] },
-    alt: { 'beacon.dark': { what: 'There are two hulks now, and the second has hardly been touched.', fx: { coin: [10, 30], cheer: -3 } }, 'beacon.lit': { what: 'With the beacon lit, little comes ashore here any more.', fx: { coin: [1, 5] } } } },
-  'The beacon': { verb: 'Warm yourselves at the keeper\'s fire', what: 'He is glad of anybody to talk to.', fx: { rest: 10 },
-    alt: { 'beacon.lit': { what: 'Mettius will not hear of your passing without sitting down. There is no warmer place on the coast.', fx: { rest: 18, heal: 0.06, cheer: 3 } }, 'beacon.dark': { off: 'The beacon is cold, and the keeper has gone inland.' } } },
-  'The bones of a whale': { verb: 'Take a sliver of bone for luck', cool: 5, what: 'Every fisherman on the coast carries one.', fx: { cheer: 4 },
-    alt: { 'whale.carted': { off: 'There is nothing here now but a hollow in the sand.' }, 'whale.back': { what: 'The fishers have left the first fish of the catch between the ribs. They would want you to have it.', fx: { cheer: 5, heal: 0.04 } } } },
-  "The fishers' huts": { verb: 'Buy fish', cost: 12, what: 'Off the boat, split and grilled on the shingle.', fx: { rest: 8, heal: 0.08 },
-    alt: { 'whale.back': { cost: 6, what: 'The boats are out again, and they know whose doing that was.', fx: { rest: 10, heal: 0.1 } }, 'whale.cast': { cost: 6, what: 'The boats are out again, and they know whose doing that was.', fx: { rest: 10, heal: 0.1 } }, 'whale.carted': { cost: 18, what: 'Half the boats are drawn up for good. What fish there is, is dear.', fx: { rest: 8, heal: 0.06 } } } },
-  'The charcoal burners': { verb: 'Sit at their fire', what: 'Black men, black dogs, and the best-kept fire in the forest.', fx: { rest: 8, cheer: 1 } },
-  "The hunters' lodge": { verb: 'Buy game', cost: 15, cool: 2, what: 'Venison, hung a week. They will not sell the liver.', fx: { heal: 0.1, cheer: 4 } },
-  'A burnt village': { verb: 'Search the ash', cool: 10, what: 'Somebody always buried something under the hearth.', fx: { coin: [4, 16], cheer: -3 },
-    alt: { 'watch.back': { verb: 'Stand a moment at the grave', cool: 4, what: 'One grave in the ash has a stone on it. Your men put it there.', fx: { cheer: 4 } }, 'watch.oath': { verb: 'Stand a moment at the grave', cool: 4, what: 'One grave in the ash has a stone on it.', fx: { cheer: 4 } } } },
-  'The great quarry': { verb: 'Lift stone with the quarrymen', week: 'forage', cool: 6, what: 'A week on the benches, paid by the block. It makes shoulders.', fx: { xp: 1, coin: [8, 18], tire: 16 },
-    alt: { 'kiln.broken': { off: 'The quarrymen will not work beside the men who put the wedge in.' }, 'kiln.round': { what: 'A week on the benches, paid by the block, and the overseer adds something for old times.', fx: { xp: 1, coin: [12, 24], tire: 16 } } } },
-  'The lime kiln': { verb: 'Dry out by the kiln', what: 'It has been alight for nineteen years, and it is warm for forty paces round.', fx: { rest: 10 },
-    alt: { 'kiln.out': { off: 'The kiln is cold. They are waiting on a priest to light it again.' }, 'kiln.round': { what: 'Fuscus clears his own bench for you, and has bread sent for.', fx: { rest: 14, cheer: 3 } } } },
-  'The unfinished columns': { verb: 'Wrestle among the columns', cool: 3, what: 'Flat drums of marble, the right height to throw a man over.', fx: { cheer: 5, tire: 5 } },
-  'The watchtower': { verb: 'Ask what they have seen', cool: 4, what: 'Two men and a long view north: they know what has moved on every road for a week.', fx: { see: 320 },
-    alt: { 'watch.back': { what: 'Rufio comes down the ladder himself, and tells you everything he has seen and a good deal he has guessed.', fx: { see: 460, cheer: 2 } }, 'watch.gone': { what: 'One man cannot watch every way at once. He tells you what he can.', fx: { see: 220 } }, 'watch.oath': { what: 'One man cannot watch every way at once. He tells you what he can.', fx: { see: 220 } } } },
-  'The hot spring': { verb: 'Soak the road out of them', week: 'scout', cool: 3, what: 'The rest of the week in water as hot as a man can bear.', fx: { rest: 30, heal: 0.14, mend: 1 },
-    alt: { 'miller.stayed': { what: 'The rest of the week in the hot water. Gnaeus the miller moves over to make room, and explains at length how happy he is.', fx: { rest: 30, heal: 0.14, mend: 1, cheer: 3 } } } },
-  'The eagle rock': { verb: 'Climb it for the view', cool: 4, what: 'A hard hour up, and half the province laid out at the top.', fx: { see: 440, tire: 8 } },
-  'The ring of stones': { verb: 'Sleep inside the ring', week: 'camp', cool: 4, what: 'Nothing has ever troubled anybody who slept inside it. The men sleep like the dead.', fx: { cheer: 5 },
-    alt: { 'giant.taken': { what: 'The men would as soon not sleep here now. They do, and do not say much.', fx: { cheer: -2 } } } },
-  "The giant's table": { verb: 'Leave something on the table', cost: 5, cool: 3, what: 'Bread, for the giant. Everybody does.', fx: { cheer: 4 },
-    alt: { 'giant.fed': { cost: 0, verb: 'Eat with Brica', what: 'She bakes for three now: herself, the giant, and whoever is passing.', fx: { cheer: 5, heal: 0.05, rest: 6 } }, 'giant.taken': { off: 'Nobody sets a supper on it any more, and Brica will not speak to you.' } } },
-  'The needle': { verb: 'Cut the school\'s mark on it', cool: 40, what: 'It is covered in them, to the height a man can reach. Yours goes higher.', fx: { fame: 1, cheer: 3 } },
-  'The drowned temple': { verb: 'Throw a coin in the water', cost: 5, cool: 4, what: 'For whatever god it was.', fx: { cheer: 3 },
-    alt: { 'ferry.silent': { off: 'The old priest pulls at a rope with nothing on it, and does not answer you.' }, 'ferry.noon': { cost: 0, verb: 'Hear the noon office', what: 'He rings at noon now, and is pleased to have a congregation.', fx: { cheer: 7 } }, 'ferry.kept': { cost: 0, verb: 'Hear the names read', what: 'He reads the names of the drowned at dusk, and yours stand to hear it.', fx: { cheer: 8 } } } },
-  'The causeway': { verb: 'Set eel-lines from the causeway', cool: 2, what: 'The marsh is full of them, and they are better than they look.', fx: { heal: 0.06 } },
-  'The bog oak': { verb: 'Cut peat for the fire', what: 'It burns slow and smells of the year it was laid down.', fx: { rest: 6 },
-    alt: { 'bog.buried': { verb: 'Stand at the grave', cool: 4, what: 'A mound on the dry rise, with a wooden horse on it.', fx: { cheer: 5 } }, 'bog.torc': { off: 'The peat lies open where you dug. The men will not stop here.' } } },
-  'The huts on stilts': { verb: 'Trade for smoked eel', cost: 10, what: 'They will not come out of their boats to do it.', fx: { heal: 0.08 },
-    alt: { 'bog.buried': { cost: 4, what: 'They pole out to meet you now, and the price has come down to nearly nothing.', fx: { heal: 0.1, cheer: 2 } }, 'bog.torc': { off: 'The marsh people have taken up their ladders. Nobody will trade.' } } },
-  'The wolf stone': { verb: 'Leave meat at the stone', cost: 8, cool: 6, what: 'For Mars, whose beast the wolf is. The priests hear who does.', fx: { favor: ['temple', 1], cheer: 2 },
-    alt: { 'whitewolf.left': { what: 'The meat is for Mars. The old white dog on the grave gets it in the end, and nobody minds.', fx: { favor: ['temple', 1], cheer: 5 } }, 'whitewolf.killed': { what: 'The men leave more than they were told to.', fx: { favor: ['temple', 1] } } } },
-  "The shepherds' fold": { verb: 'Buy a sheep for the pot', cost: 18, cool: 2, what: 'Mutton, and broth from the bones.', fx: { heal: 0.1, cheer: 5 },
-    alt: { 'whitewolf.dog': { cost: 10, what: 'The old white dog counts you in at the gate. The shepherds take off nearly half.', fx: { heal: 0.1, cheer: 6 } }, 'whitewolf.left': { cost: 12, what: 'They leave the gate open for the dog at night, and are easier men for it.', fx: { heal: 0.1, cheer: 5 } } } },
-  'The gallows': { verb: 'Read the notices', cool: 5, what: 'Who is wanted, and where they were last seen.', fx: { see: 200 },
-    alt: { 'gallows.hanged': { off: 'Your men will not stop under it.' } } },
-  'The broken aqueduct': { verb: 'Fill the skins at the leak', what: 'Mountain water, forty miles from the mountains.', fx: { rest: 6 },
-    alt: { 'surveyor.found': { what: 'The masons have a cook-fire going under the fourth arch, and room at it for the men who found them the work.', fx: { rest: 12, cheer: 3 } } } },
-  'The great waterfall': { verb: 'Stand under the fall', cool: 2, what: 'Cold enough to stop the breath. It takes a week off a man.', fx: { rest: 15, cheer: 4 } },
-  'The salt pans': { verb: 'Buy salt meat', cost: 15, cool: 2, what: 'It keeps, which is the best that can be said for it.', fx: { heal: 0.06, rest: 8 },
-    alt: { 'cook.free': { what: 'Salt meat, and Syrus throws in a ladle of the best garum in the province.', fx: { heal: 0.08, rest: 8, cheer: 6 } }, 'cook.jar': { what: 'Salt meat, and a man who is not called Syrus throws in a ladle of the best garum in the province.', fx: { heal: 0.08, rest: 8, cheer: 6 } } } },
-  'The sacred grove': { verb: 'Make an offering', cost: 25, cool: 6, what: 'Silver on the stone, and no questions asked of the trees.', fx: { favor: ['temple', 2], cheer: 6 },
-    alt: { 'oak.stands': { cost: 12, what: 'The priestess knows you. She takes less, and thumbs each man on the forehead.', fx: { favor: ['temple', 2], cheer: 8 } }, 'oak.felled': { off: 'The priestess looks through you. The grove does not want your silver.' } } },
-  'The white temple': { verb: 'Have the priests bless the school', cost: 40, cool: 8, what: 'Fire and laurel. Until the next games the crowd will be slower to turn down its thumb on a man of yours.', fx: { bless: true, cheer: 8 } },
-  'The barrow of kings': { verb: 'Pour wine for the kings', cost: 10, cool: 6, what: 'They were here before Rome. It does no harm to be civil.', fx: { cheer: 4 } },
-  'The fort': { verb: 'Drill with the garrison', week: 'forage', cool: 6, what: 'A week on the parade ground under a centurion who does not like gladiators and means to prove why.', fx: { xp: 2, tire: 12 },
-    alt: { 'gallows.freed': { what: 'A week on the parade ground. The men whose pay you found make sure yours are shown everything.', fx: { xp: 3, tire: 10, cheer: 3 } }, 'gallows.hanged': { verb: 'Collect on the quartermaster\'s contract', week: null, cool: 10, what: 'Oil, leather and wine. Sulca pays promptly, in coin out of the pay chest.', fx: { coin: [14, 22], cheer: -3 } } } },
-  'The old arena': { verb: 'Train on the old sand', week: 'forage', cool: 6, what: 'A week of work where better men than yours once died.', fx: { xp: 2, tire: 10 },
-    alt: { 'sweeper.held': { what: 'A week of work on sand swept that morning, with Hirpus in the editor\'s box calling the faults.', fx: { xp: 3, tire: 10, cheer: 3 } }, 'sweeper.quiet': { what: 'A week of work. The grass is coming up through the sand, and nobody sweeps it.', fx: { xp: 2, tire: 10, cheer: -2 } } } },
-  'The ferry': { verb: 'Ask the ferryman for news', cost: 5, cool: 4, what: 'Everybody who crosses the river tells him something.', fx: { see: 300 } },
+  'The great oak': { verb: $t('wilds.LAND_USE.verb.rest_in_its_shade'), what: $t('wilds.LAND_USE.what.an_hour_on_your_backs_under_the'), fx: { rest: 10, cheer: 2 },
+    alt: { 'oak.stands': { what: $t('wilds.LAND_USE.alt.an_hour_under_the_oak_senna'), fx: { rest: 14, cheer: 5 } }, 'oak.felled': { what: $t('wilds.LAND_USE.alt.there_is_less_shade_than_there'), fx: { rest: 6 } } } },
+  'A villa in its garden': { verb: $t('wilds.LAND_USE.verb.dine_in_the_yard'), cost: 15, cool: 2, what: $t('wilds.LAND_USE.what.the_lady_does_not_have'), fx: { rest: 8, cheer: 6, heal: 0.05 },
+    alt: { 'cook.taken': { what: $t('wilds.LAND_USE.alt.syrus_cooks_it_without_a_word_it'), fx: { rest: 8, cheer: 2, heal: 0.05 } }, 'cook.free': { cost: 20, what: $t('wilds.LAND_USE.alt.the_new_cook_is_no_syrus_and_the'), fx: { rest: 8, cheer: 4, heal: 0.05 } } } },
+  'The old arch': { verb: $t('wilds.LAND_USE.verb.read_the_names_cut_in_it'), cool: 5, what: $t('wilds.LAND_USE.what.legions_consuls_and_under_them'), fx: { cheer: 4 } },
+  'The wine press': { verb: $t('wilds.LAND_USE.verb.buy_wine_for_the_men'), cost: 12, cool: 2, what: $t('wilds.LAND_USE.what.new_wine_from_the_vat_in'), fx: { cheer: 8 },
+    alt: { 'vintner.supper': { cost: 8, what: $t('wilds.LAND_USE.alt.sergius_is_in_a_generous_temper'), fx: { cheer: 10 } }, 'vintner.quits': { cost: 14, what: $t('wilds.LAND_USE.alt.sergius_remembers_who_cost_him'), fx: { cheer: 8 } } } },
+  'The fallen colossus': { verb: $t('wilds.LAND_USE.verb.train_in_its_shadow'), week: 'forage', cool: 6, what: $t('wilds.LAND_USE.what.a_week_of_drill_between_the'), fx: { xp: 2, tire: 10 } },
+  'An old battlefield': { verb: $t('wilds.LAND_USE.verb.glean_the_field'), week: 'forage', cool: 8, what: $t('wilds.LAND_USE.what.a_week_turning_the_furrows_for'), fx: { coin: [8, 26], cheer: -2 } },
+  'The bee garden': { verb: $t('wilds.LAND_USE.verb.buy_honey_for_the_wounds'), cost: 15, cool: 3, what: $t('wilds.LAND_USE.what.nothing_closes_a_cut_like_it_the'), fx: { heal: 0.1, mend: 1 },
+    alt: { 'vintner.supper': { cost: 10, what: $t('wilds.LAND_USE.alt.albia_is_in_a_generous_temper'), fx: { heal: 0.12, mend: 1 } } } },
+  'The mill': { verb: $t('wilds.LAND_USE.verb.buy_bread'), cost: 10, what: $t('wilds.LAND_USE.what.new_bread_from_the_mill_oven'), fx: { rest: 12, cheer: 3 },
+    alt: { 'miller.stayed': { cost: 5, what: $t('wilds.LAND_USE.alt.varia_runs_it_alone_now_and_the'), fx: { rest: 15, cheer: 4 } },
+      'miller.dragged': { cost: 5, what: $t('wilds.LAND_USE.alt.gnaeus_serves_you_himself_at'), fx: { rest: 12, cheer: 3 } }, 'miller.home': { cost: 5, what: $t('wilds.LAND_USE.alt.gnaeus_serves_you_himself_at_2'), fx: { rest: 12, cheer: 4 } } } },
+  'A wreck on the strand': { verb: $t('wilds.LAND_USE.verb.pick_over_the_wreck'), cool: 6, what: $t('wilds.LAND_USE.what.the_sea_brings_something_in_on'), fx: { coin: [3, 12] },
+    alt: { 'beacon.dark': { what: $t('wilds.LAND_USE.alt.there_are_two_hulks_now_and_the'), fx: { coin: [10, 30], cheer: -3 } }, 'beacon.lit': { what: $t('wilds.LAND_USE.alt.with_the_beacon_lit_little_comes'), fx: { coin: [1, 5] } } } },
+  'The beacon': { verb: $t('wilds.LAND_USE.verb.warm_yourselves_at_the_keepers'), what: $t('wilds.LAND_USE.what.he_is_glad_of_anybody_to_talk_to'), fx: { rest: 10 },
+    alt: { 'beacon.lit': { what: $t('wilds.LAND_USE.alt.mettius_will_not_hear_of_your'), fx: { rest: 18, heal: 0.06, cheer: 3 } }, 'beacon.dark': { off: $t('wilds.LAND_USE.alt.the_beacon_is_cold_and_the') } } },
+  'The bones of a whale': { verb: $t('wilds.LAND_USE.verb.take_a_sliver_of_bone_for_luck'), cool: 5, what: $t('wilds.LAND_USE.what.every_fisherman_on_the_coast'), fx: { cheer: 4 },
+    alt: { 'whale.carted': { off: $t('wilds.LAND_USE.alt.there_is_nothing_here_now_but_a') }, 'whale.back': { what: $t('wilds.LAND_USE.alt.the_fishers_have_left_the_first'), fx: { cheer: 5, heal: 0.04 } } } },
+  "The fishers' huts": { verb: $t('wilds.LAND_USE.verb.buy_fish'), cost: 12, what: $t('wilds.LAND_USE.what.off_the_boat_split_and_grilled'), fx: { rest: 8, heal: 0.08 },
+    alt: { 'whale.back': { cost: 6, what: $t('wilds.LAND_USE.alt.the_boats_are_out_again_and_they'), fx: { rest: 10, heal: 0.1 } }, 'whale.cast': { cost: 6, what: $t('wilds.LAND_USE.alt.the_boats_are_out_again_and_they'), fx: { rest: 10, heal: 0.1 } }, 'whale.carted': { cost: 18, what: $t('wilds.LAND_USE.alt.half_the_boats_are_drawn_up_for'), fx: { rest: 8, heal: 0.06 } } } },
+  'The charcoal burners': { verb: $t('wilds.LAND_USE.verb.sit_at_their_fire'), what: $t('wilds.LAND_USE.what.black_men_black_dogs_and_the'), fx: { rest: 8, cheer: 1 } },
+  "The hunters' lodge": { verb: $t('wilds.LAND_USE.verb.buy_game'), cost: 15, cool: 2, what: $t('wilds.LAND_USE.what.venison_hung_a_week_they_will'), fx: { heal: 0.1, cheer: 4 } },
+  'A burnt village': { verb: $t('wilds.LAND_USE.verb.search_the_ash'), cool: 10, what: $t('wilds.LAND_USE.what.somebody_always_buried_something'), fx: { coin: [4, 16], cheer: -3 },
+    alt: { 'watch.back': { verb: $t('wilds.LAND_USE.alt.stand_a_moment_at_the_grave'), cool: 4, what: $t('wilds.LAND_USE.alt.one_grave_in_the_ash_has_a_stone'), fx: { cheer: 4 } }, 'watch.oath': { verb: $t('wilds.LAND_USE.alt.stand_a_moment_at_the_grave'), cool: 4, what: $t('wilds.LAND_USE.alt.one_grave_in_the_ash_has_a_stone_2'), fx: { cheer: 4 } } } },
+  'The great quarry': { verb: $t('wilds.LAND_USE.verb.lift_stone_with_the_quarrymen'), week: 'forage', cool: 6, what: $t('wilds.LAND_USE.what.a_week_on_the_benches_paid_by'), fx: { xp: 1, coin: [8, 18], tire: 16 },
+    alt: { 'kiln.broken': { off: $t('wilds.LAND_USE.alt.the_quarrymen_will_not_work') }, 'kiln.round': { what: $t('wilds.LAND_USE.alt.a_week_on_the_benches_paid_by'), fx: { xp: 1, coin: [12, 24], tire: 16 } } } },
+  'The lime kiln': { verb: $t('wilds.LAND_USE.verb.dry_out_by_the_kiln'), what: $t('wilds.LAND_USE.what.it_has_been_alight_for_nineteen'), fx: { rest: 10 },
+    alt: { 'kiln.out': { off: $t('wilds.LAND_USE.alt.the_kiln_is_cold_they_are') }, 'kiln.round': { what: $t('wilds.LAND_USE.alt.fuscus_clears_his_own_bench_for'), fx: { rest: 14, cheer: 3 } } } },
+  'The unfinished columns': { verb: $t('wilds.LAND_USE.verb.wrestle_among_the_columns'), cool: 3, what: $t('wilds.LAND_USE.what.flat_drums_of_marble_the_right'), fx: { cheer: 5, tire: 5 } },
+  'The watchtower': { verb: $t('wilds.LAND_USE.verb.ask_what_they_have_seen'), cool: 4, what: $t('wilds.LAND_USE.what.two_men_and_a_long_view_north'), fx: { see: 320 },
+    alt: { 'watch.back': { what: $t('wilds.LAND_USE.alt.rufio_comes_down_the_ladder'), fx: { see: 460, cheer: 2 } }, 'watch.gone': { what: $t('wilds.LAND_USE.alt.one_man_cannot_watch_every_way'), fx: { see: 220 } }, 'watch.oath': { what: $t('wilds.LAND_USE.alt.one_man_cannot_watch_every_way'), fx: { see: 220 } } } },
+  'The hot spring': { verb: $t('wilds.LAND_USE.verb.soak_the_road_out_of_them'), week: 'scout', cool: 3, what: $t('wilds.LAND_USE.what.the_rest_of_the_week_in_water_as'), fx: { rest: 30, heal: 0.14, mend: 1 },
+    alt: { 'miller.stayed': { what: $t('wilds.LAND_USE.alt.the_rest_of_the_week_in_the_hot'), fx: { rest: 30, heal: 0.14, mend: 1, cheer: 3 } } } },
+  'The eagle rock': { verb: $t('wilds.LAND_USE.verb.climb_it_for_the_view'), cool: 4, what: $t('wilds.LAND_USE.what.a_hard_hour_up_and_half_the'), fx: { see: 440, tire: 8 } },
+  'The ring of stones': { verb: $t('wilds.LAND_USE.verb.sleep_inside_the_ring'), week: 'camp', cool: 4, what: $t('wilds.LAND_USE.what.nothing_has_ever_troubled'), fx: { cheer: 5 },
+    alt: { 'giant.taken': { what: $t('wilds.LAND_USE.alt.the_men_would_as_soon_not_sleep'), fx: { cheer: -2 } } } },
+  "The giant's table": { verb: $t('wilds.LAND_USE.verb.leave_something_on_the_table'), cost: 5, cool: 3, what: $t('wilds.LAND_USE.what.bread_for_the_giant_everybody'), fx: { cheer: 4 },
+    alt: { 'giant.fed': { cost: 0, verb: $t('wilds.LAND_USE.alt.eat_with_brica'), what: $t('wilds.LAND_USE.alt.she_bakes_for_three_now_herself'), fx: { cheer: 5, heal: 0.05, rest: 6 } }, 'giant.taken': { off: $t('wilds.LAND_USE.alt.nobody_sets_a_supper_on_it_any') } } },
+  'The needle': { verb: $t('wilds.LAND_USE.verb.cut_the_schools_mark_on_it'), cool: 40, what: $t('wilds.LAND_USE.what.it_is_covered_in_them_to_the'), fx: { fame: 1, cheer: 3 } },
+  'The drowned temple': { verb: $t('wilds.LAND_USE.verb.throw_a_coin_in_the_water'), cost: 5, cool: 4, what: $t('wilds.LAND_USE.what.for_whatever_god_it_was'), fx: { cheer: 3 },
+    alt: { 'ferry.silent': { off: $t('wilds.LAND_USE.alt.the_old_priest_pulls_at_a_rope') }, 'ferry.noon': { cost: 0, verb: $t('wilds.LAND_USE.alt.hear_the_noon_office'), what: $t('wilds.LAND_USE.alt.he_rings_at_noon_now_and_is'), fx: { cheer: 7 } }, 'ferry.kept': { cost: 0, verb: $t('wilds.LAND_USE.alt.hear_the_names_read'), what: $t('wilds.LAND_USE.alt.he_reads_the_names_of_the'), fx: { cheer: 8 } } } },
+  'The causeway': { verb: $t('wilds.LAND_USE.verb.set_eel_lines_from_the_causeway'), cool: 2, what: $t('wilds.LAND_USE.what.the_marsh_is_full_of_them_and'), fx: { heal: 0.06 } },
+  'The bog oak': { verb: $t('wilds.LAND_USE.verb.cut_peat_for_the_fire'), what: $t('wilds.LAND_USE.what.it_burns_slow_and_smells_of_the'), fx: { rest: 6 },
+    alt: { 'bog.buried': { verb: $t('wilds.LAND_USE.alt.stand_at_the_grave'), cool: 4, what: $t('wilds.LAND_USE.alt.a_mound_on_the_dry_rise_with_a'), fx: { cheer: 5 } }, 'bog.torc': { off: $t('wilds.LAND_USE.alt.the_peat_lies_open_where_you_dug') } } },
+  'The huts on stilts': { verb: $t('wilds.LAND_USE.verb.trade_for_smoked_eel'), cost: 10, what: $t('wilds.LAND_USE.what.they_will_not_come_out_of_their'), fx: { heal: 0.08 },
+    alt: { 'bog.buried': { cost: 4, what: $t('wilds.LAND_USE.alt.they_pole_out_to_meet_you_now'), fx: { heal: 0.1, cheer: 2 } }, 'bog.torc': { off: $t('wilds.LAND_USE.alt.the_marsh_people_have_taken_up') } } },
+  'The wolf stone': { verb: $t('wilds.LAND_USE.verb.leave_meat_at_the_stone'), cost: 8, cool: 6, what: $t('wilds.LAND_USE.what.for_mars_whose_beast_the_wolf_is'), fx: { favor: ['temple', 1], cheer: 2 },
+    alt: { 'whitewolf.left': { what: $t('wilds.LAND_USE.alt.the_meat_is_for_mars_the_old'), fx: { favor: ['temple', 1], cheer: 5 } }, 'whitewolf.killed': { what: $t('wilds.LAND_USE.alt.the_men_leave_more_than_they'), fx: { favor: ['temple', 1] } } } },
+  "The shepherds' fold": { verb: $t('wilds.LAND_USE.verb.buy_a_sheep_for_the_pot'), cost: 18, cool: 2, what: $t('wilds.LAND_USE.what.mutton_and_broth_from_the_bones'), fx: { heal: 0.1, cheer: 5 },
+    alt: { 'whitewolf.dog': { cost: 10, what: $t('wilds.LAND_USE.alt.the_old_white_dog_counts_you_in'), fx: { heal: 0.1, cheer: 6 } }, 'whitewolf.left': { cost: 12, what: $t('wilds.LAND_USE.alt.they_leave_the_gate_open_for_the'), fx: { heal: 0.1, cheer: 5 } } } },
+  'The gallows': { verb: $t('wilds.LAND_USE.verb.read_the_notices'), cool: 5, what: $t('wilds.LAND_USE.what.who_is_wanted_and_where_they'), fx: { see: 200 },
+    alt: { 'gallows.hanged': { off: $t('wilds.LAND_USE.alt.your_men_will_not_stop_under_it') } } },
+  'The broken aqueduct': { verb: $t('wilds.LAND_USE.verb.fill_the_skins_at_the_leak'), what: $t('wilds.LAND_USE.what.mountain_water_forty_miles_from'), fx: { rest: 6 },
+    alt: { 'surveyor.found': { what: $t('wilds.LAND_USE.alt.the_masons_have_a_cook_fire'), fx: { rest: 12, cheer: 3 } } } },
+  'The great waterfall': { verb: $t('wilds.LAND_USE.verb.stand_under_the_fall'), cool: 2, what: $t('wilds.LAND_USE.what.cold_enough_to_stop_the_breath'), fx: { rest: 15, cheer: 4 } },
+  'The salt pans': { verb: $t('wilds.LAND_USE.verb.buy_salt_meat'), cost: 15, cool: 2, what: $t('wilds.LAND_USE.what.it_keeps_which_is_the_best_that'), fx: { heal: 0.06, rest: 8 },
+    alt: { 'cook.free': { what: $t('wilds.LAND_USE.alt.salt_meat_and_syrus_throws_in_a'), fx: { heal: 0.08, rest: 8, cheer: 6 } }, 'cook.jar': { what: $t('wilds.LAND_USE.alt.salt_meat_and_a_man_who_is_not'), fx: { heal: 0.08, rest: 8, cheer: 6 } } } },
+  'The sacred grove': { verb: $t('wilds.LAND_USE.verb.make_an_offering'), cost: 25, cool: 6, what: $t('wilds.LAND_USE.what.silver_on_the_stone_and_no'), fx: { favor: ['temple', 2], cheer: 6 },
+    alt: { 'oak.stands': { cost: 12, what: $t('wilds.LAND_USE.alt.the_priestess_knows_you_she'), fx: { favor: ['temple', 2], cheer: 8 } }, 'oak.felled': { off: $t('wilds.LAND_USE.alt.the_priestess_looks_through_you') } } },
+  'The white temple': { verb: $t('wilds.LAND_USE.verb.have_the_priests_bless_the'), cost: 40, cool: 8, what: $t('wilds.LAND_USE.what.fire_and_laurel_until_the_next'), fx: { bless: true, cheer: 8 } },
+  'The barrow of kings': { verb: $t('wilds.LAND_USE.verb.pour_wine_for_the_kings'), cost: 10, cool: 6, what: $t('wilds.LAND_USE.what.they_were_here_before_rome_it'), fx: { cheer: 4 } },
+  'The fort': { verb: $t('wilds.LAND_USE.verb.drill_with_the_garrison'), week: 'forage', cool: 6, what: $t('wilds.LAND_USE.what.a_week_on_the_parade_ground'), fx: { xp: 2, tire: 12 },
+    alt: { 'gallows.freed': { what: $t('wilds.LAND_USE.alt.a_week_on_the_parade_ground_the'), fx: { xp: 3, tire: 10, cheer: 3 } }, 'gallows.hanged': { verb: $t('wilds.LAND_USE.alt.collect_on_the_quartermasters'), week: null, cool: 10, what: $t('wilds.LAND_USE.alt.oil_leather_and_wine_sulca_pays'), fx: { coin: [14, 22], cheer: -3 } } } },
+  'The old arena': { verb: $t('wilds.LAND_USE.verb.train_on_the_old_sand'), week: 'forage', cool: 6, what: $t('wilds.LAND_USE.what.a_week_of_work_where_better_men'), fx: { xp: 2, tire: 10 },
+    alt: { 'sweeper.held': { what: $t('wilds.LAND_USE.alt.a_week_of_work_on_sand_swept'), fx: { xp: 3, tire: 10, cheer: 3 } }, 'sweeper.quiet': { what: $t('wilds.LAND_USE.alt.a_week_of_work_the_grass_is'), fx: { xp: 2, tire: 10, cheer: -2 } } } },
+  'The ferry': { verb: $t('wilds.LAND_USE.verb.ask_the_ferryman_for_news'), cost: 5, cool: 4, what: $t('wilds.LAND_USE.what.everybody_who_crosses_the_river'), fx: { see: 300 } },
 };
 // The use of a place as it stands this week, with whatever a story has done to it.
 function landUse(name) {
@@ -2615,24 +2615,24 @@ function landUse(name) {
 function landUseState(name) {
   const u = landUse(name); if (!u) return null;
   const M = wildMap(), last = (M.used || {})[name], cool = u.cool || 1, wait = last ? Math.max(0, last + cool - G.day) : 0, cost = u.cost || 0;
-  const why = u.off ? u.off : wait ? `Again in ${wait} week${wait === 1 ? '' : 's'}.` : G.denarii < cost ? `You are ${cost - G.denarii} denarii short.` : u.fx.xp && !fieldParty().length ? 'Nobody is fit for it.' : '';
+  const why = u.off ? u.off : wait ? $t('wilds.landUseState.why.again_in_wait_week_v', { wait, v: wait === 1 ? '' : 's' }) : G.denarii < cost ? $t('wilds.landUseState.why.you_are_v_denarii_short', { v: cost - G.denarii }) : u.fx.xp && !fieldParty().length ? $t('wilds.landUseState.why.nobody_is_fit_for_it') : '';
   return { u, cost, wait, why };
 }
 // What it does, in a few words: before (what it would do) or after (what it did, with the coin counted).
 function landUseWords(u, got) {
   const f = u.fx || {}, out = [];
   if (f.rest) out.push(`fatigue -${f.rest}`);
-  if (f.tire) out.push(`fatigue +${f.tire}`);
-  if (f.heal) out.push(`health +${Math.round(f.heal * 100)}%`);
-  if (f.mend) out.push('a week off one wound');
-  if (f.cheer) out.push(`morale ${f.cheer > 0 ? '+' : ''}${f.cheer}`);
-  if (f.xp) out.push(`+${f.xp} experience for each fit man`);
-  if (f.coin) out.push(got !== undefined ? `+${got} denarii` : 'a little silver');
-  if (f.favor) out.push(`${PATRONS[f.favor[0]].name.replace(/^The /, '')} favour +${f.favor[1]}`);
-  if (f.fame) out.push(`fame +${f.fame}`);
-  if (f.see) out.push('the country round is made known');
-  if (f.bless) out.push('blessed until the next games');
-  if (u.week) out.push('takes the rest of the week');
+  if (f.tire) out.push($t('wilds.landUseWords.fatigue_tire', { tire: f.tire }));
+  if (f.heal) out.push($t('wilds.landUseWords.health_v', { v: Math.round(f.heal * 100) }));
+  if (f.mend) out.push($t('wilds.landUseWords.a_week_off_one_wound'));
+  if (f.cheer) out.push($t('wilds.landUseWords.morale_v_cheer', { v: f.cheer > 0 ? '+' : '', cheer: f.cheer }));
+  if (f.xp) out.push($t('wilds.landUseWords.xp_experience_for_each_fit_man', { xp: f.xp }));
+  if (f.coin) out.push(got !== undefined ? $t('wilds.landUseWords.got_denarii', { got }) : $t('wilds.landUseWords.a_little_silver'));
+  if (f.favor) out.push($t('wilds.landUseWords.replace_favour_favor', { replace: PATRONS[f.favor[0]].name.replace(/^The /, ''), favor: f.favor[1] }));
+  if (f.fame) out.push($t('wilds.landUseWords.fame_fame', { fame: f.fame }));
+  if (f.see) out.push($t('wilds.landUseWords.the_country_round_is_made_known'));
+  if (f.bless) out.push($t('wilds.landUseWords.blessed_until_the_next_games'));
+  if (u.week) out.push($t('wilds.landUseWords.takes_the_rest_of_the_week'));
   return out.join(', ');
 }
 // Has it. Returns what happened, in words, or null if it could not be had.
@@ -2699,19 +2699,19 @@ const PLACE_NODES = [[3, 4], [4, 5], [5, 7], [6, 8], [8, 9]];      // how many n
 // a named one at its head, and a fight on the way is two fifths of that number (PLACE_OUTLIERS), each a little weaker
 // than its kind (PLACE_LESSER). The heart pays twice what the one fight paid (PLACE_RICH), and the finds are over that.
 const PLACE_LESSER = 0.8, PLACE_OUTLIERS = 0.4, PLACE_RICH = 2;
-const PLACE_TITLE = { lair: 'A den of wild beasts', camp: 'An outlaw camp', ruin: 'An old ruin', hunt: 'The bounty target', hold: 'The fort of Crixos One-Eye', barrow: 'The tomb of the hill-king' };
+const PLACE_TITLE = { lair: $t('wilds.PLACE_TITLE.lair.a_den_of_wild_beasts'), camp: $t('wilds.PLACE_TITLE.camp.an_outlaw_camp'), ruin: $t('wilds.PLACE_TITLE.ruin.an_old_ruin'), hunt: $t('wilds.PLACE_TITLE.hunt.the_bounty_target'), hold: $t('wilds.PLACE_TITLE.hold.the_fort_of_crixos_one_eye'), barrow: $t('wilds.PLACE_TITLE.barrow.the_tomb_of_the_hill_king') };
 // What the openings out of a node are called, by the kind of place.
 const PLACE_WAYS = {
-  lair: ['the upper crack', 'the wet passage', 'the low crawl', 'the wide tunnel', 'the gully of bones', 'the root-hung cleft', 'the game trail', 'the dry stream bed'],
-  camp: ['the cart track', 'the path through the thorn', 'the gully', 'the stream bed', 'the track behind the horse lines', 'the path under the palisade', 'the charcoal burners\' path', 'the way through the reeds'],
-  ruin: ['the fallen stair', 'the dark doorway', 'the gap in the wall', 'the cellar steps', 'the long gallery', 'the broken arch', 'the robbers\' hole', 'the old drain'],
-  hunt: ['the trail', 'the last of the trail'],
+  lair: [$t('wilds.PLACE_WAYS.lair.the_upper_crack'), $t('wilds.PLACE_WAYS.lair.the_wet_passage'), $t('wilds.PLACE_WAYS.lair.the_low_crawl'), $t('wilds.PLACE_WAYS.lair.the_wide_tunnel'), $t('wilds.PLACE_WAYS.lair.the_gully_of_bones'), $t('wilds.PLACE_WAYS.lair.the_root_hung_cleft'), $t('wilds.PLACE_WAYS.lair.the_game_trail'), $t('wilds.PLACE_WAYS.lair.the_dry_stream_bed')],
+  camp: [$t('wilds.PLACE_WAYS.camp.the_cart_track'), $t('wilds.PLACE_WAYS.camp.the_path_through_the_thorn'), $t('wilds.PLACE_WAYS.camp.the_gully'), $t('wilds.PLACE_WAYS.camp.the_stream_bed'), $t('wilds.PLACE_WAYS.camp.the_track_behind_the_horse_lines'), $t('wilds.PLACE_WAYS.camp.the_path_under_the_palisade'), $t('wilds.PLACE_WAYS.camp.the_charcoal_burners_path'), $t('wilds.PLACE_WAYS.camp.the_way_through_the_reeds')],
+  ruin: [$t('wilds.PLACE_WAYS.ruin.the_fallen_stair'), $t('wilds.PLACE_WAYS.ruin.the_dark_doorway'), $t('wilds.PLACE_WAYS.ruin.the_gap_in_the_wall'), $t('wilds.PLACE_WAYS.ruin.the_cellar_steps'), $t('wilds.PLACE_WAYS.ruin.the_long_gallery'), $t('wilds.PLACE_WAYS.ruin.the_broken_arch'), $t('wilds.PLACE_WAYS.ruin.the_robbers_hole'), $t('wilds.PLACE_WAYS.ruin.the_old_drain')],
+  hunt: [$t('wilds.PLACE_WAYS.hunt.the_trail'), $t('wilds.PLACE_WAYS.hunt.the_last_of_the_trail')],
 };
 // What a node looks like once its business is done, by the kind of place: three of each, as there will be three pictures.
 const PLACE_ROOMS = {
-  lair: ['a low gallery, where the roof comes down to a man\'s shoulder', 'a chamber where water drips into a black pool', 'a ledge of rock above a drop, with a cold wind coming up it'],
-  camp: ['a hollow of trampled bracken between the outer fires', 'a row of lean-tos beside a midden', 'the wagon park, under the trees'],
-  ruin: ['a hall with its roof fallen in and a tree growing through the floor', 'a vaulted cellar, dry and cold', 'a painted room where the plaster still holds its colours'],
+  lair: [$t('wilds.PLACE_ROOMS.lair.a_low_gallery_where_the_roof'), $t('wilds.PLACE_ROOMS.lair.a_chamber_where_water_drips_into'), $t('wilds.PLACE_ROOMS.lair.a_ledge_of_rock_above_a_drop')],
+  camp: [$t('wilds.PLACE_ROOMS.camp.a_hollow_of_trampled_bracken'), $t('wilds.PLACE_ROOMS.camp.a_row_of_lean_tos_beside_a'), $t('wilds.PLACE_ROOMS.camp.the_wagon_park_under_the_trees')],
+  ruin: [$t('wilds.PLACE_ROOMS.ruin.a_hall_with_its_roof_fallen_in'), $t('wilds.PLACE_ROOMS.ruin.a_vaulted_cellar_dry_and_cold'), $t('wilds.PLACE_ROOMS.ruin.a_painted_room_where_the_plaster')],
 };
 // Which kind of place the rooms of a place are like: its own; the fort and the tomb, the kind each is built on; and a
 // hunt, a lair if it is a beast that is hunted and a camp if it is men.
@@ -2722,7 +2722,7 @@ const placeBook = sid => { const M = wildMap(), B = M.places || (M.places = {});
 const placeSeed = (s, salt) => (wildMap().seed + Math.floor(wildHash(Math.round(s.x), Math.round(s.y), 700 + salt) * 1e9)) >>> 0;
 const placeDeep = P => P.path.length - 1;
 const placeWayOut = P => Math.ceil(placeDeep(P) / 2);      // the weeks it takes to walk out from where the column stands
-const weeksOf = n => n === 1 ? 'a week' : n + ' weeks';
+const weeksOf = n => n === 1 ? $t('wilds.weeksOf.a_week') : $t('wilds.weeksOf.n_weeks', { n });
 
 // Lays a place out: n nodes, the mouth first and the heart last, in stretches. A stretch is two or three chains of
 // nodes side by side (the ways part there, and meet again after it), or one node that every way passes. A chain is
@@ -2877,18 +2877,18 @@ function placeWordList() {
 // The family's chart of a place it is not in: as it would be read at the mouth, with nothing walked.
 const placeChartOf = s => placeChart({ sid: s.id, at: 0, path: [0], met: true, carried: [], known: {} });
 // What is known of the node behind an opening, in a few words; nothing if nothing is.
-const PLACE_SAID = { fight: 'a fight', find: 'something to take', choice: 'something to be settled', hazard: 'bad going', rest: 'a place to rest', quiet: 'nothing', heart: 'the heart of the place' };
+const PLACE_SAID = { fight: $t('wilds.PLACE_SAID.fight.a_fight'), find: $t('wilds.PLACE_SAID.find.something_to_take'), choice: $t('wilds.PLACE_SAID.choice.something_to_be_settled'), hazard: $t('wilds.PLACE_SAID.hazard.bad_going'), rest: $t('wilds.PLACE_SAID.rest.a_place_to_rest'), quiet: 'nothing', heart: $t('wilds.PLACE_SAID.heart.the_heart_of_the_place') };
 function placeHint(P, s, i) {
   const k = placeKnown(P, i), N = placeDeal(s)[i];
   if (!k) return '';
-  return PLACE_SAID[N.k] + ((N.k === 'fight' || N.k === 'heart') && k >= 2 ? `, of strength ${strength(placeFoes(s, i))}` : '');
+  return PLACE_SAID[N.k] + ((N.k === 'fight' || N.k === 'heart') && k >= 2 ? $t('wilds.placeHint.of_strength_strength', { strength: strength(placeFoes(s, i)) }) : '');
 }
 // And of what lies a node beyond each opening, where a scout has been that far or a man in town has told it.
 function placeBeyond(P, s) {
   const S = placeShape(s), lines = [];
   S.to[P.at].forEach((b, j) => { const on = S.to[b].map(d => placeHint(P, s, d)).filter(Boolean); if (placeKnown(P, b) && on.length) lines.push(`Beyond ${S.way[P.at][j]}: ${on.join(', or ')}.`); });
   if (!lines.length) return '';
-  return ` <span class="dim">${placeBook(P.sid).word === placeBook(P.sid).deal ? 'As you were told in town' : staffLvl('scout') >= 3 ? 'Your scout has been further' : 'Of what lies further on, this much is known'}: ${lines.join(' ')}</span>`;
+  return ` <span class="dim">${placeBook(P.sid).word === placeBook(P.sid).deal ? $t('wilds.placeBeyond.as_you_were_told_in_town') : staffLvl('scout') >= 3 ? $t('wilds.placeBeyond.your_scout_has_been_further') : $t('wilds.placeBeyond.of_what_lies_further_on_this')}: ${lines.join(' ')}</span>`;
 }
 
 // A piece of gear picked up inside: the column carries it until it is out.
@@ -2898,7 +2898,7 @@ function placeTake(P, s, id) {
   const f = PLACE_FINDS[PLACE_KIND[s.kind]][id], got = { id, coin: f.coin ? placeCoin(f.coin, s) : 0 };
   if (f.gear && chance(f.gear)) got.it = wildPiece(s.tier);
   P.carried.push(got);
-  return `${f.text} ${got.coin ? `It is worth <b class="gold num">${got.coin}</b> denarii` : 'There is no coin in it'}${got.it ? `, and with it is ${itemName(got.it)}` : ''}. Your men carry it with them.`;
+  return $t('wilds.placeTake.text_v_v2_your_men_carry_it_with', { text: f.text, v: got.coin ? `${$t('wilds.placeTake.it_is_worth_coin_denarii', { coin: got.coin })}` : $t('wilds.placeTake.there_is_no_coin_in_it'), v2: got.it ? $t('wilds.placeTake.and_with_it_is_itemname', { itemName: itemName(got.it) }) : '' });
 }
 // What the column picked up inside comes home with it: the coin to the purse, the pieces to the armoury, a patron's
 // thanks to the patron; and each find is gone from the place for good.
@@ -2912,13 +2912,13 @@ function placeBank(P) {
   }
   G.denarii += coin; P.carried = [];
   if (!coin && !its.length) return '';
-  return `What your men picked up on the way in comes out with them: ${[coin ? `<b class="gold num">${coin}</b> denarii` : '', its.length ? `${its.join(' and ')}, now in your armoury` : ''].filter(Boolean).join(', and ')}.`;
+  return $t('wilds.placeBank.what_your_men_picked_up_on_the', { join: [coin ? `${$t('wilds.placeBank.coin_denarii', { coin })}` : '', its.length ? $t('wilds.placeBank.join_now_in_your_armoury', { join: its.join(' and ') }) : ''].filter(Boolean).join(', and ') });
 }
 // The visit ends: the heart has fallen ('won'), the column has walked out ('out') or it has been driven out ('rout').
 // Returns what there is to say of it. The weeks of the way out are the caller's to spend (placeWayOut).
 function placeEnd(P, how) {
   const B = placeBook(P.sid), lines = [];
-  if (how === 'rout') { if (P.carried.length) lines.push('What your men had picked up on the way in is dropped on the way out, and lies where it fell.'); }
+  if (how === 'rout') { if (P.carried.length) lines.push($t('wilds.placeEnd.what_your_men_had_picked_up_on')); }
   else { const got = placeBank(P); if (got) lines.push(got); }
   if (how === 'won') delete wildMap().places[P.sid];      // nothing is left of it to remember
   else if (placeDeep(P) > 0) { B.deal++; delete B.foes; delete B.word; }      // whoever lives there will not be found where they were
@@ -2929,7 +2929,7 @@ function placeEnd(P, how) {
 function placeTurn(P) {
   const w = placeWayOut(P), lines = placeEnd(P, 'out');
   for (let i = 0; i < w && G.field && !G.ruin && !G.over; i++) fieldDay('march');
-  return [`You turn the column round and walk out the way you came: ${weeksOf(w)} to open country.`, ...lines, 'Whatever lives here will not be where you left it when you come back.'].join(' ');
+  return [$t('wilds.placeTurn.you_turn_the_column_round_and', { weeksOf: weeksOf(w) }), ...lines, $t('wilds.placeTurn.whatever_lives_here_will_not_be')].join(' ');
 }
 // The school walks up to the mouth of a place: nothing is spent by looking.
 function placeOpen(s) {
@@ -2943,12 +2943,12 @@ function placeStep(P, to) {
   placeBook(P.sid).ways[P.at + '-' + to] = 1;
   P.at = to; P.path.push(to); P.met = false; delete P.man;
   fieldDay(N.k === 'rest' ? 'camp' : 'march');
-  if (!G.field || G.ruin || G.over) return 'The week ends badly, and not here.';
-  if (!siteById(P.sid)) { G.field.place = null; return 'The trail has gone cold. Whoever was here is gone, and the offer with them.'; }
+  if (!G.field || G.ruin || G.over) return $t('wilds.placeStep.the_week_ends_badly_and_not_here');
+  if (!siteById(P.sid)) { G.field.place = null; return $t('wilds.placeStep.the_trail_has_gone_cold_whoever'); }
   placeLook(P);
-  let said = `You take ${way}. A week goes by on it.`;
+  let said = $t('wilds.placeStep.said.you_take_way_a_week_goes_by_on', { way });
   if (N.k === 'find') { said += ' ' + placeTake(P, s, N.id); P.met = true; }
-  else if (N.k === 'rest') { said = `You take ${way}, and it brings you to ${placeText(kind, 'rest', s)} Your men sleep the week out there: they mend and rest as they would in camp.`; P.met = true; }
+  else if (N.k === 'rest') { said = $t('wilds.placeStep.you_take_way_and_it_brings_you', { way, placeText: placeText(kind, 'rest', s) }); P.met = true; }
   else if (N.k === 'quiet') { said += ' ' + placeText(kind, 'quiet', s); P.met = true; }
   else if (PLACE_SITS[N.id] && PLACE_SITS[N.id].who) { const g = PLACE_SITS[N.id].who(placeX(P, s)); if (g) P.man = g.id; }
   placeRaise(P);
@@ -2992,15 +2992,15 @@ function placeText(kind, what, s, P) {
 // What the event shows as things stand: { title, text, opts }.
 function placeView(c) {
   const P = placeNow(), s = P && siteById(P.sid);
-  if (!P || !s || (c && c.sid !== P.sid)) return { title: 'A place in the wild', text: 'There is nothing here for you now.', opts: [{ label: () => 'March on', run: () => { if (G.field) G.field.place = null; return 'The column marches on.'; } }] };
+  if (!P || !s || (c && c.sid !== P.sid)) return { title: $t('wilds.placeView.title.a_place_in_the_wild'), text: $t('wilds.WILD_EVENTS.wJourney.there_is_nothing_here_for_you'), opts: [{ label: () => $t('wilds.placeView.opts.march_on'), run: () => { if (G.field) G.field.place = null; return $t('wilds.placeView.opts.the_column_marches_on'); } }] };
   const kind = PLACE_KIND[s.kind], S = placeShape(s), N = placeDeal(s)[P.at], X = placeX(P, s), fight = N.k === 'fight' || N.k === 'heart';
-  const turn = { out: true, label: () => `Turn back and walk out (${weeksOf(placeWayOut(P))} to open country, and the place will not be as you left it)`, run: () => placeTurn(P) };
+  const turn = { out: true, label: () => $t('wilds.placeView.turn.turn_back_and_walk_out_weeksof', { weeksOf: weeksOf(placeWayOut(P)) }), run: () => placeTurn(P) };
   let title = PLACE_TITLE[kind], text, opts, phase = 'ways';
   if (!P.met && fight) {                      // somebody is in the way
     if (!c._foes) { c._foes = placeFoes(s, P.at); c._see = placeKnown(P, P.at) >= 2 || chance(seeOdds()); }
-    text = `${placeText(kind, N.k, s, P)} <span class="bad">${skulls(s.tier)}</span>${sizeUp(c, () => placeFoes(s, P.at))}${N.k === 'heart' ? ' This is the heart of the place.' : ''}`;
+    text = `${placeText(kind, N.k, s, P)} <span class="bad">${skulls(s.tier)}</span>${sizeUp(c, () => placeFoes(s, P.at))}${N.k === 'heart' ? $t('wilds.placeView.this_is_the_heart_of_the_place') : ''}`;
     phase = 'fight';
-    opts = [{ label: () => (N.k === 'heart' ? 'Attack' : 'Fight your way through'), ok: canFightNow, run: () => placeFight(s, s.name, placeFoes(s, P.at), { captive: N.k === 'heart' && kind === 'camp' }) }, turn];
+    opts = [{ label: () => (N.k === 'heart' ? $t('wilds.placeView.label.attack') : $t('wilds.placeView.label.fight_your_way_through')), ok: canFightNow, run: () => placeFight(s, s.name, placeFoes(s, P.at), { captive: N.k === 'heart' && kind === 'camp' }) }, turn];
   } else if (!P.met) {                        // something wants an answer
     const Q = PLACE_SITS[N.id];
     title = Q.title; phase = 'ask';
@@ -3011,17 +3011,17 @@ function placeView(c) {
     }));
     if (Q.k === 'hazard') opts.push(turn);
   } else {                                    // the mouth, or a node whose business is done: the ways on, and the way out
-    const here = P.at === 0 ? placeText(kind, 'mouth', s, P) : `${placeText(kind, 'on', s, P) || `This is ${PLACE_ROOMS[placeLike(kind)][S.look[P.at]]}.`} ${S.to[P.at].length > 1 ? 'The way divides here.' : 'There is one way on.'}`;
+    const here = P.at === 0 ? placeText(kind, 'mouth', s, P) : `${placeText(kind, 'on', s, P) || $t('wilds.placeView.here.this_is_place_rooms', { PLACE_ROOMS: PLACE_ROOMS[placeLike(kind)][S.look[P.at]] })} ${S.to[P.at].length > 1 ? $t('wilds.placeView.here.the_way_divides_here') : $t('wilds.placeView.here.there_is_one_way_on')}`;
     const got = P.carried.reduce((n, x) => n + (x.coin || 0), 0);
-    text = `${P.at === 0 ? `<b>${s.name}</b> <span class="bad">${skulls(s.tier)}</span>. ` : ''}${here}${placeBeyond(P, s)}${P.at ? ` <span class="dim">You are ${weeksOf(placeDeep(P))} in${got ? `, and carrying ${got} denarii of what you have found` : ''}.</span>` : ` Every step inside takes a week${S.to[0].some(b => placeKnown(P, b)) ? '.' : ', and what waits there is not known until you stand before it.'}`}`;
-    opts = S.to[P.at].map((b, j) => { const hint = placeHint(P, s, b); return { to: b, label: () => `Take ${S.way[P.at][j]}${hint ? ` (${hint})` : ''}`, ok: canFightNow, run: () => placeStep(P, b) }; });
+    text = `${P.at === 0 ? `<b>${s.name}</b> <span class="bad">${skulls(s.tier)}</span>. ` : ''}${here}${placeBeyond(P, s)}${P.at ? ` <span class="dim">${$t('wilds.placeView.you_are_weeksof_in_v', { weeksOf: weeksOf(placeDeep(P)), v: got ? $t('wilds.placeView.and_carrying_got_denarii_of_what', { got }) : '' })}</span>` : $t('wilds.placeView.every_step_inside_takes_a_week_v', { v: S.to[0].some(b => placeKnown(P, b)) ? '.' : $t('wilds.placeView.and_what_waits_there_is_not') })}`;
+    opts = S.to[P.at].map((b, j) => { const hint = placeHint(P, s, b); return { to: b, label: () => $t('wilds.placeView.label.take_way_v', { way: S.way[P.at][j], v: hint ? ` (${hint})` : '' }), ok: canFightNow, run: () => placeStep(P, b) }; });
     opts.push(P.at === 0 ? { out: true, label: leaveIt.label, run: () => { G.field.place = null; return leaveIt.run(); } } : turn);
   }
   return { title, text, phase, opts: opts.map(o => Object.assign({}, o, { ok: o.ok || undefined, run: cc => { cc.was = title; return o.run(cc); } })) };
 }
 const PLACE_EVENT = { auto: true, wild: true, can: () => !!placeNow(), make: () => ({ sid: placeNow().sid }), text: c => placeView(c).text };
 const placePending = () => { const pe = typeof G !== 'undefined' && G && G.pendingEvent; return pe && pe.id === 'wPlace' ? pe : null; };
-Object.defineProperty(PLACE_EVENT, 'title', { enumerable: true, get() { const pe = placePending(); return pe ? pe.c.was || placeView(pe.c).title : 'A place in the wild'; } });
+Object.defineProperty(PLACE_EVENT, 'title', { enumerable: true, get() { const pe = placePending(); return pe ? pe.c.was || placeView(pe.c).title : $t('wilds.placeView.title.a_place_in_the_wild'); } });
 Object.defineProperty(PLACE_EVENT, 'opts', { enumerable: true, get() { const pe = placePending(); return pe ? placeView(pe.c).opts : []; } });
 addEvents({ wPlace: PLACE_EVENT });
 for (const k in PLACE_KIND) SITE_EVENT[k] = 'wPlace';
@@ -3029,26 +3029,26 @@ for (const k in PLACE_KIND) SITE_EVENT[k] = 'wPlace';
 // What the heart of a place gives up when it falls, by the kind of place. Each returns the lines of the report.
 const PLACE_PRIZE = {
   lair(s) {
-    const c = round5(coinFor(22, s.tier) * PLACE_RICH), f = 2 * s.tier * PLACE_RICH, lines = [`The hides and teeth will fetch <b class="gold num">${c}</b> denarii. Word of it is worth <b class="num">+${f}</b> fame.`];
+    const c = round5(coinFor(22, s.tier) * PLACE_RICH), f = 2 * s.tier * PLACE_RICH, lines = [`${$t('wilds.PLACE_PRIZE.lair.the_hides_and_teeth_will_fetch_c', { c, f })}`];
     G.denarii += c; G.fame += f; learn('beastslayer', 0.35, lines); siteFinish(s.id); safeLine(lines);
     return lines;
   },
   camp(s) {
-    const c = round5(coinFor(55, s.tier) * PLACE_RICH), lines = [`Their plunder comes to <b class="gold num">${c}</b> denarii. The Magistrate pays for outlaws' heads, and the Guild's carters will sleep easier.`];
+    const c = round5(coinFor(55, s.tier) * PLACE_RICH), lines = [`${$t('wilds.PLACE_PRIZE.camp.their_plunder_comes_to_c_denarii', { c })}`];
     G.denarii += c; favor('magistrate', 2 + s.tier); favor('guild', 2); G.fame += 3 * s.tier * PLACE_RICH;
-    if (chance(0.3 + 0.1 * s.tier)) { const it = wildGear(s.tier); lines.push(`In the leader's tent: ${itemName(it)}, now in your armoury.`); }
+    if (chance(0.3 + 0.1 * s.tier)) { const it = wildGear(s.tier); lines.push($t('wilds.PLACE_PRIZE.camp.in_the_leaders_tent_itemname_now', { itemName: itemName(it) })); }
     learn('reaver', 0.3, lines); siteFinish(s.id); safeLine(lines);
     const M = wildMap();
-    if (!M.chain.word && s.tier >= 2) { M.chain.word = 1; wildMark('cacheB', 'dig'); lines.push('<span class="gold">One of them, dying, buys a drink of water with a secret: where the band buried its strongbox, by the lower river road. It is marked on your map.</span>'); }
+    if (!M.chain.word && s.tier >= 2) { M.chain.word = 1; wildMark('cacheB', 'dig'); lines.push(`<span class="gold">${$t('wilds.PLACE_PRIZE.camp.one_of_them_dying_buys_a_drink')}</span>`); }
     return lines;
   },
   ruin(s) { const lines = ruinLoot(s, PLACE_RICH); siteFinish(s.id); return lines; },
   hunt() {
     const b = G.bounty, M = wildMap();
-    if (!b) return ['The ground is yours.'];
-    const f = 4 * b.tier * PLACE_RICH, lines = [`Proof enough for any magistrate. The bounty is <b class="gold num">${b.pay}</b> denarii, and the town will hear of it: <b class="num">+${f}</b> fame.`];
+    if (!b) return [$t('wilds.PLACE_PRIZE.hunt.the_ground_is_yours')];
+    const f = 4 * b.tier * PLACE_RICH, lines = [`${$t('wilds.PLACE_PRIZE.hunt.proof_enough_for_any_magistrate', { pay: b.pay, f })}`];
     G.denarii += b.pay; G.fame += f; favor('magistrate', 3 + b.tier); M.bounties = (M.bounties || 0) + 1;
-    if (b.kind === 'outlaws' && chance(0.35)) { const it = wildGear(b.tier); lines.push(`Among their things: ${itemName(it)}, now in your armoury.`); }
+    if (b.kind === 'outlaws' && chance(0.35)) { const it = wildGear(b.tier); lines.push($t('wilds.PLACE_PRIZE.hunt.among_their_things_itemname_now', { itemName: itemName(it) })); }
     learn(b.kind === 'beast' ? 'beastslayer' : 'reaver', 0.3, lines);
     delete M.marks.bounty; G.bounty = null;
     return lines;
@@ -3056,11 +3056,11 @@ const PLACE_PRIZE = {
   hold() {
     const M = wildMap(), c = 400 * PLACE_RICH; wildRelic('crest'); M.story = 4; siteFinish('chief'); wildMark('barrow', 'eagle');
     G.denarii += c; favor('magistrate', 10); G.fame += 20 * PLACE_RICH;
-    return [`One-Eye is dead, and <b>the centurion's crest</b> is in your armoury with ${c} denarii of his hoard.`, 'Nailed over his chair was the eagle\'s bare staff. A prisoner in his cellar, once a standard-bearer\'s boy, says the tribes carried the eagle itself north as a grave-gift, to <b>the hill-king\'s barrow</b> at the end of the fell road.', '<span class="gold">The barrow is marked on your map. Nothing in this province is guarded harder.</span>'];
+    return [`${$t('wilds.PLACE_PRIZE.hold.one_eye_is_dead_and_the', { c })}`, `${$t('wilds.PLACE_PRIZE.hold.nailed_over_his_chair_was_the')}`, `<span class="gold">${$t('wilds.PLACE_PRIZE.hold.the_barrow_is_marked_on_your_map')}</span>`];
   },
   barrow() {
     const M = wildMap(); wildRelic('vambrace'); M.story = 5; siteFinish('barrow'); G.fame += 40 * PLACE_RICH;
-    return ['Behind the last door, on the breast of a king dead forty years, lies <b>the eagle of the Seventeenth</b>: gilt gone green, one wing bent, the thunderbolt still in its claws.', 'The <b>hill-king\'s arm-ring</b> is in your armoury.', '<span class="gold">Carry the eagle home. What becomes of it is for you to say.</span>'];
+    return [`${$t('wilds.PLACE_PRIZE.barrow.behind_the_last_door_on_the')}`, `${$t('wilds.PLACE_PRIZE.barrow.the_hill_kings_arm_ring_is_in')}`, `<span class="gold">${$t('wilds.PLACE_PRIZE.barrow.carry_the_eagle_home_what')}</span>`];
   },
 };
 // A fight inside a place is won. At the heart the place falls, and the column is out of it with all it carried; on
@@ -3068,10 +3068,10 @@ const PLACE_PRIZE = {
 // middle of, when a place was one fight: it is the heart.)
 WILD_WINS.place = F => {
   const P = placeNow(), s = siteById(F.sid);
-  if (!s) return ['The ground is yours.'];
+  if (!s) return [$t('wilds.PLACE_PRIZE.hunt.the_ground_is_yours')];
   if (P && P.sid === F.sid && P.at !== placeShape(s).heart) {
     const c = coinFor(6, s.tier); G.denarii += c; P.met = true; placeRaise(P);
-    return [F.beasts ? `Pelts worth <b class="gold num">${c}</b> denarii. The way on is open.` : `Their purses hold <b class="gold num">${c}</b> denarii. The way on is open.`];
+    return [F.beasts ? `${$t('wilds.top.pelts_worth_c_denarii_the_way_on', { c })}` : `${$t('wilds.top.their_purses_hold_c_denarii_the', { c })}`];
   }
   const lines = PLACE_PRIZE[PLACE_KIND[s.kind]](s, F);
   if (P && P.sid === F.sid) lines.push(...placeEnd(P, 'won'));
@@ -3085,7 +3085,7 @@ WILD_LOSSES.place = F => {
   const w = placeWayOut(P), lines = placeEnd(P, 'rout');
   G.roster.forEach(g => { if (!g.away) g.morale = clamp(g.morale - 6, 0, 100); });
   F.day = w;      // (the weeks of the way out: spent when the fight has been reckoned, see applyWildResult)
-  return `<span class="dim">You are driven out, and it is ${weeksOf(w)} back to open country. ${lines.join(' ')} The men will not forget it soon. Whatever lives here will not be where you left it when you come back.</span>`;
+  return `<span class="dim">${$t('wilds.top.you_are_driven_out_and_it_is', { weeksOf: weeksOf(w), join: lines.join(' ') })}</span>`;
 };
 
 // A save made when a place was one pop-up and one fight. A pop-up that was waiting for its answer becomes the mouth of
@@ -3109,54 +3109,54 @@ function placeUpgrade() {
 const placeChief = s => placeFoes(s, placeShape(s).heart)[0].name;
 const PLACE_TEXT = {
   lair: {
-    mouth: 'Dangerous animals live here. They have been killing sheep, and lately people too. The ground before it is trodden bare, and there are bones in the grass.',
-    fight: 'Not everything that lives here sleeps at the heart of it. What lies up in this part has your scent already.',
-    heart: s => `This is where they sleep. The one the shepherds call <b>${placeChief(s)}</b> gets up from among the others without any hurry.`,
-    rest: 'a dry shelf of rock above a spring, where nothing has trodden for a long time.',
-    quiet: 'There is nothing here but old droppings and a draught.',
+    mouth: $t('wilds.PLACE_TEXT.lair.dangerous_animals_live_here_they'),
+    fight: $t('wilds.PLACE_TEXT.lair.not_everything_that_lives_here'),
+    heart: s => `${$t('wilds.PLACE_TEXT.lair.this_is_where_they_sleep_the_one', { placeChief: placeChief(s) })}`,
+    rest: $t('wilds.PLACE_TEXT.lair.a_dry_shelf_of_rock_above_a'),
+    quiet: $t('wilds.PLACE_TEXT.lair.there_is_nothing_here_but_old'),
   },
   camp: {
-    mouth: s => `About ${['two', 'three', 'five', 'six', 'eight'][clamp(s.tier, 1, 5) - 1]} armed outlaws keep their fire somewhere inside, with pickets out between you and it. They will not talk.`,
-    fight: 'Their picket is posted here, across the only way on. There is no going round unseen.',
-    heart: s => `The leader's fire. <b>${placeChief(s)}</b> is on his feet with a sword in his hand before your first man is out of the trees, and the rest of them with him.`,
-    rest: 'a charcoal burners\' hut, long empty, out of sight and hearing of the camp.',
-    quiet: 'Cold ashes and a broken wheel. Nobody is here.',
+    mouth: s => $t('wilds.PLACE_TEXT.camp.about_v_armed_outlaws_keep_their', { v: ['two', 'three', 'five', 'six', 'eight'][clamp(s.tier, 1, 5) - 1] }),
+    fight: $t('wilds.PLACE_TEXT.camp.their_picket_is_posted_here'),
+    heart: s => `${$t('wilds.PLACE_TEXT.camp.the_leaders_fire_placechief_is', { placeChief: placeChief(s) })}`,
+    rest: $t('wilds.PLACE_TEXT.camp.a_charcoal_burners_hut_long'),
+    quiet: $t('wilds.PLACE_TEXT.camp.cold_ashes_and_a_broken_wheel'),
   },
   ruin: {
-    mouth: 'Nobody has been here for a long time, or so it looks from outside. There may be valuables in it, and it is deeper than it seems.',
-    fight: s => (s.tier >= 3 ? 'Men are at work here with crowbars by lamplight: tomb-robbers, and they do not mean to share.' : 'Something has made its den in this part of it, and it does not mean to be driven out.'),
-    heart: s => (s.tier >= 3 ? `The last chamber, and it is not empty. <b>${placeChief(s)}</b> and his crew have been digging here for a month, and what is under the floor is theirs, they say.` : 'The innermost room. What lives in it has dragged its kills in here for years, and it comes for you out of the dark.'),
-    rest: 'a small dry room with its door still on its hinges, that can be barred from inside.',
-    quiet: 'Fallen plaster and bird droppings. Whatever was here was carried off long ago.',
+    mouth: $t('wilds.PLACE_TEXT.ruin.nobody_has_been_here_for_a_long'),
+    fight: s => (s.tier >= 3 ? $t('wilds.PLACE_TEXT.ruin.men_are_at_work_here_with') : $t('wilds.PLACE_TEXT.ruin.something_has_made_its_den_in')),
+    heart: s => (s.tier >= 3 ? `${$t('wilds.PLACE_TEXT.ruin.the_last_chamber_and_it_is_not', { placeChief: placeChief(s) })}` : $t('wilds.PLACE_TEXT.ruin.the_innermost_room_what_lives_in')),
+    rest: $t('wilds.PLACE_TEXT.ruin.a_small_dry_room_with_its_door'),
+    quiet: $t('wilds.PLACE_TEXT.ruin.fallen_plaster_and_bird'),
   },
   hunt: {
-    mouth: () => { const b = G.bounty || { kind: 'beast', pay: 0 }; return `${b.kind === 'beast' ? 'This is the country of the beast the Magistrate wants killed. It has been killing animals and people, and its trail begins here.' : 'This is the country of the outlaws the Magistrate wants dead. Their trail begins here.'} The Magistrate will pay <b class="gold num">${b.pay}</b> denarii when you bring proof.`; },
-    heart: () => { const b = G.bounty || { kind: 'beast', name: 'The one you came for' }; return `<b>${b.name}</b>. ${b.kind === 'beast' ? 'It has heard you, and it has not run.' : 'They have seen you, and they know why you have come.'}`; },
+    mouth: () => { const b = G.bounty || { kind: 'beast', pay: 0 }; return `${$t('wilds.PLACE_TEXT.hunt.v_the_magistrate_will_pay_pay', { v: b.kind === 'beast' ? $t('wilds.PLACE_TEXT.hunt.this_is_the_country_of_the_beast') : $t('wilds.PLACE_TEXT.hunt.this_is_the_country_of_the'), pay: b.pay })}`; },
+    heart: () => { const b = G.bounty || { kind: 'beast', name: $t('wilds.PLACE_TEXT.hunt.the_one_you_came_for') }; return `<b>${b.name}</b>. ${b.kind === 'beast' ? $t('wilds.PLACE_TEXT.hunt.it_has_heard_you_and_it_has_not') : $t('wilds.PLACE_TEXT.hunt.they_have_seen_you_and_they_know')}`; },
   },
 };
 // What may be found lying at a node, by the kind of place: coin (a base, times the skulls) and, sometimes, a piece of gear.
 const PLACE_FINDS = {
   lair: [
-    { text: 'Under a ledge lie the bones of a pedlar, and his pack beside them, chewed but not emptied.', coin: 14, gear: 0.15 },
-    { text: 'A hunter died here with his back to the rock. His purse is still on his belt, and his gear was good.', coin: 8, gear: 0.6 },
-    { text: 'Shed antlers and old tusks lie in a drift against the wall, more than a man could carry. The carvers in town pay by weight.', coin: 16 },
-    { text: 'Among the bones is a shepherd\'s horn bound in silver, and a dog\'s collar with a silver plate on it.', coin: 12 },
+    { text: $t('wilds.PLACE_FINDS.lair.under_a_ledge_lie_the_bones_of_a'), coin: 14, gear: 0.15 },
+    { text: $t('wilds.PLACE_FINDS.lair.a_hunter_died_here_with_his_back'), coin: 8, gear: 0.6 },
+    { text: $t('wilds.PLACE_FINDS.lair.shed_antlers_and_old_tusks_lie'), coin: 16 },
+    { text: $t('wilds.PLACE_FINDS.lair.among_the_bones_is_a_shepherds'), coin: 12 },
   ],
   camp: [
-    { text: 'The store tent is unguarded: sacks of grain, a cask of oil, and three bales of dyed cloth with a merchant\'s seal still on them.', coin: 22 },
-    { text: 'Under a cart, behind the axle, is a strongbox. The lock gives to a spear butt.', coin: 30 },
-    { text: 'A lean-to holds what they have stripped from travellers: boots, cloaks, harness, and some of it soldier\'s kit.', coin: 8, gear: 0.7 },
-    { text: 'A string of pack mules is hobbled here with their loads still on: salt, and a little pepper.', coin: 26 },
+    { text: $t('wilds.PLACE_FINDS.camp.the_store_tent_is_unguarded'), coin: 22 },
+    { text: $t('wilds.PLACE_FINDS.camp.under_a_cart_behind_the_axle_is'), coin: 30 },
+    { text: $t('wilds.PLACE_FINDS.camp.a_lean_to_holds_what_they_have'), coin: 8, gear: 0.7 },
+    { text: $t('wilds.PLACE_FINDS.camp.a_string_of_pack_mules_is'), coin: 26 },
   ],
   ruin: [
-    { text: 'A niche in the wall was plastered over and painted to match. Behind the plaster are a bronze lamp and a jar of coin.', coin: 24, gear: 0.15 },
-    { text: 'An offering bowl of beaten silver stands on a ledge where the roof has kept the rain off it.', coin: 28 },
-    { text: 'A soldier\'s chest lies under a fallen beam. The wood is rotten, and what is in it is not.', coin: 10, gear: 0.7 },
-    { text: 'A woman was buried here with her rings on, and nobody has been before you.', coin: 34 },
-    { text: 'Under the hearthstone is a jar of small silver, hidden in a hurry and never come back for.', coin: 30 },
+    { text: $t('wilds.PLACE_FINDS.ruin.a_niche_in_the_wall_was'), coin: 24, gear: 0.15 },
+    { text: $t('wilds.PLACE_FINDS.ruin.an_offering_bowl_of_beaten'), coin: 28 },
+    { text: $t('wilds.PLACE_FINDS.ruin.a_soldiers_chest_lies_under_a'), coin: 10, gear: 0.7 },
+    { text: $t('wilds.PLACE_FINDS.ruin.a_woman_was_buried_here_with_her'), coin: 34 },
+    { text: $t('wilds.PLACE_FINDS.ruin.under_the_hearthstone_is_a_jar'), coin: 30 },
   ],
-  hold: [{ text: 'One-Eye\'s plunder shed: harness, bolts of cloth, and a rack of arms taken from better men.', coin: 20, gear: 1 }],
-  barrow: [{ text: 'A side chamber, where the king\'s wife was laid. Her gold is thin and old, and there is a good deal of it.', coin: 30, gear: 0.3 }],
+  hold: [{ text: $t('wilds.PLACE_FINDS.hold.one_eyes_plunder_shed_harness'), coin: 20, gear: 1 }],
+  barrow: [{ text: $t('wilds.PLACE_FINDS.barrow.a_side_chamber_where_the_kings'), coin: 30, gear: 0.3 }],
 };
 
 // ---------- what is met on the way ----------
@@ -3192,361 +3192,361 @@ function placeTold(X, lvl) {
 // A man met inside who comes over to the school: no better than the country he was found in makes him.
 function placeRecruit(X, how) { const g = makeGladiator(WILD_RECRUIT[X.t - 1] + 2); g.morale = 60; welcome(g); G.roster.push(g); addStory(g, how); return g; }
 // What lives in a lair, by its skulls: the beast, its plural, and its young.
-const PLACE_BEAST = [['wolf', 'wolves', 'cubs'], ['boar', 'boars', 'striped young'], ['bear', 'bears', 'cubs'], ['lion', 'lions', 'cubs'], ['lion', 'lions', 'cubs']];
+const PLACE_BEAST = [['wolf', 'wolves', 'cubs'], ['boar', 'boars', $t('wilds.PLACE_BEAST.striped_young')], ['bear', 'bears', 'cubs'], ['lion', 'lions', 'cubs'], ['lion', 'lions', 'cubs']];
 
 const PLACE_SITS = {
   // ---- bad going, in a lair ----
-  badair: { in: 'lair', k: 'hazard', title: 'Bad air',
-    text: () => 'The way dips, and at the bottom of the dip the torches burn low and blue. The air down there is bad, and the way on is through it.',
+  badair: { in: 'lair', k: 'hazard', title: $t('wilds.PLACE_SITS.badair.bad_air'),
+    text: () => $t('wilds.PLACE_SITS.badair.the_way_dips_and_at_the_bottom'),
     opts: [
-      { label: () => 'Go through at a run (every man is hurt a little, and tired)', run: () => { fieldParty().forEach(g => placeHurt(g, 0.1)); taleTire(6); return 'They go through at a run with their cloaks over their faces. Every man comes out the far side grey and retching, and the worse for it.'; } },
-      { label: () => 'Wait for the wind to turn and clear it (a week)', run: () => { placeWeek(); return 'You wait at the top of the dip. On the fifth day the wind goes round and the torches burn yellow again. Nobody is hurt, and a week is gone.'; } },
-      { need: withStaff('medicus'), label: (X, w) => `${w.name}, your medicus, soaks cloths in sour wine for their mouths (no harm)`, run: (X, w) => `${w.name} has every man tie a cloth soaked in sour wine over his mouth and nose, and sends them through two at a time. Nobody is the worse for it.` },
+      { label: () => $t('wilds.PLACE_SITS.badair.go_through_at_a_run_every_man_is'), run: () => { fieldParty().forEach(g => placeHurt(g, 0.1)); taleTire(6); return $t('wilds.PLACE_SITS.badair.they_go_through_at_a_run_with'); } },
+      { label: () => $t('wilds.PLACE_SITS.badair.wait_for_the_wind_to_turn_and'), run: () => { placeWeek(); return $t('wilds.PLACE_SITS.badair.you_wait_at_the_top_of_the_dip'); } },
+      { need: withStaff('medicus'), label: (X, w) => $t('wilds.PLACE_SITS.badair.name_your_medicus_soaks_cloths', { name: w.name }), run: (X, w) => $t('wilds.PLACE_SITS.badair.name_has_every_man_tie_a_cloth', { name: w.name }) },
     ] },
-  drop: { in: 'lair', k: 'hazard', title: 'A wet drop',
-    text: () => 'The way on is down a wet face of rock, twice the height of a man, with nothing on it to hold.',
+  drop: { in: 'lair', k: 'hazard', title: $t('wilds.PLACE_SITS.drop.a_wet_drop'),
+    text: () => $t('wilds.PLACE_SITS.drop.the_way_on_is_down_a_wet_face_of'),
     opts: [
-      { label: () => 'Climb down as you are (a man may fall)', run: () => { if (!chance(0.6)) return 'They go down one at a time, feeling for every hold, and every man reaches the bottom on his feet.'; const g = placeUnlucky(); placeHurt(g, 0.25); placeWound(g, rint(1, 2)); return `<b>${g.name}</b> loses his footing halfway and comes down on the rocks. He can walk, but he will not fight for ${g.injury} week${g.injury === 1 ? '' : 's'}.`; } },
-      { label: () => 'Cut steps and rig a rope (a week)', run: () => { placeWeek(); return 'It takes the week to cut steps and hang a rope a man can trust. Nobody falls.'; } },
-      { need: withClass('retiarius'), label: (X, g) => `${g.name} knots his net into a ladder (no harm)`, run: (X, g) => `${g.name} ties off his net at the top and shakes it down the face. It holds a man in armour as easily as it holds a man who does not want to be held, and they are all down inside the hour.` },
+      { label: () => $t('wilds.PLACE_SITS.drop.climb_down_as_you_are_a_man_may'), run: () => { if (!chance(0.6)) return $t('wilds.PLACE_SITS.drop.they_go_down_one_at_a_time'); const g = placeUnlucky(); placeHurt(g, 0.25); placeWound(g, rint(1, 2)); return `${$t('wilds.PLACE_SITS.drop.name_loses_his_footing_halfway', { name: g.name, injury: g.injury, v: g.injury === 1 ? '' : 's' })}`; } },
+      { label: () => $t('wilds.PLACE_SITS.drop.cut_steps_and_rig_a_rope_a_week'), run: () => { placeWeek(); return $t('wilds.PLACE_SITS.drop.it_takes_the_week_to_cut_steps'); } },
+      { need: withClass('retiarius'), label: (X, g) => $t('wilds.PLACE_SITS.drop.name_knots_his_net_into_a_ladder', { name: g.name }), run: (X, g) => $t('wilds.PLACE_SITS.drop.name_ties_off_his_net_at_the_top', { name: g.name }) },
     ] },
-  squeeze: { in: 'lair', k: 'hazard', title: 'A crack in the rock',
-    text: () => 'The passage closes to a crack that a man must go through sideways, with his armour off and passed through after him.',
+  squeeze: { in: 'lair', k: 'hazard', title: $t('wilds.PLACE_SITS.squeeze.a_crack_in_the_rock'),
+    text: () => $t('wilds.PLACE_SITS.squeeze.the_passage_closes_to_a_crack'),
     opts: [
-      { label: () => 'Strip, and pass the gear through by hand (tiring)', run: () => { taleTire(12); return 'It is slow, cold work, and every man is scraped raw by the end of it. They arm again on the far side, tired before anything has begun.'; } },
-      { label: () => 'Send one man to look for a way round (a week)', run: () => { placeWeek(); return 'He is gone four days, and comes back with a way round that a mule could walk. A week is gone.'; } },
-      { need: withTrait('brute'), label: (X, g) => `${g.name} puts his shoulder to the slab that blocks it (he strains himself)`, run: (X, g) => { placeHurt(g, 0.08); g.fatigue = clamp(g.fatigue + 20, 0, 100); return `${g.name} sets his back against one wall and his feet against the slab, and the slab moves. The others walk through upright. He is no use for anything for the rest of the day.`; } },
+      { label: () => $t('wilds.PLACE_SITS.squeeze.strip_and_pass_the_gear_through'), run: () => { taleTire(12); return $t('wilds.PLACE_SITS.squeeze.it_is_slow_cold_work_and_every'); } },
+      { label: () => $t('wilds.PLACE_SITS.squeeze.send_one_man_to_look_for_a_way'), run: () => { placeWeek(); return $t('wilds.PLACE_SITS.squeeze.he_is_gone_four_days_and_comes'); } },
+      { need: withTrait('brute'), label: (X, g) => $t('wilds.PLACE_SITS.squeeze.name_puts_his_shoulder_to_the', { name: g.name }), run: (X, g) => { placeHurt(g, 0.08); g.fatigue = clamp(g.fatigue + 20, 0, 100); return $t('wilds.PLACE_SITS.squeeze.name_sets_his_back_against_one', { name: g.name }); } },
     ] },
   // ---- bad going, in a camp ----
-  caltrops: { in: 'camp', k: 'hazard', title: 'The path is sown',
-    text: () => 'Your first man stops with one foot in the air. Under the leaves the path is sown with iron caltrops, and further on there is a pit with a lid of hurdles.',
+  caltrops: { in: 'camp', k: 'hazard', title: $t('wilds.PLACE_SITS.caltrops.the_path_is_sown'),
+    text: () => $t('wilds.PLACE_SITS.caltrops.your_first_man_stops_with_one'),
     opts: [
-      { label: () => 'Walk it, and trust to luck (a man may be lamed)', run: () => { if (!chance(0.65)) return 'They walk it in each other\'s footprints, and luck holds.'; const g = placeUnlucky(); placeHurt(g, 0.1); placeWound(g, rint(1, 2)); return `<b>${g.name}</b> finds one with his heel. It goes through the boot. He will not fight for ${g.injury} week${g.injury === 1 ? '' : 's'}.`; } },
-      { label: () => 'Probe every step with a spear (a week)', run: () => { placeWeek(); return 'You clear it a pace at a time, by night, and fill your helmets with their iron. A week is gone.'; } },
-      { need: withTrait('watchful'), label: (X, g) => `${g.name} sees where the leaves have been laid, and leads them round (no harm)`, run: (X, g) => `${g.name} looks at the path for a long moment, and then walks off it to the left, through the nettles. Everyone follows him. Nobody treads on anything.` },
+      { label: () => $t('wilds.PLACE_SITS.caltrops.walk_it_and_trust_to_luck_a_man'), run: () => { if (!chance(0.65)) return $t('wilds.PLACE_SITS.caltrops.they_walk_it_in_each_others'); const g = placeUnlucky(); placeHurt(g, 0.1); placeWound(g, rint(1, 2)); return `${$t('wilds.PLACE_SITS.caltrops.name_finds_one_with_his_heel_it', { name: g.name, injury: g.injury, v: g.injury === 1 ? '' : 's' })}`; } },
+      { label: () => $t('wilds.PLACE_SITS.caltrops.probe_every_step_with_a_spear_a'), run: () => { placeWeek(); return $t('wilds.PLACE_SITS.caltrops.you_clear_it_a_pace_at_a_time_by'); } },
+      { need: withTrait('watchful'), label: (X, g) => $t('wilds.PLACE_SITS.caltrops.name_sees_where_the_leaves_have', { name: g.name }), run: (X, g) => $t('wilds.PLACE_SITS.caltrops.name_looks_at_the_path_for_a', { name: g.name }) },
     ] },
-  thorn: { in: 'camp', k: 'hazard', title: 'A hedge of cut thorn',
-    text: () => 'A hedge of cut blackthorn, as high as a man and staked down, closes the way from bank to bank.',
+  thorn: { in: 'camp', k: 'hazard', title: $t('wilds.PLACE_SITS.thorn.a_hedge_of_cut_thorn'),
+    text: () => $t('wilds.PLACE_SITS.thorn.a_hedge_of_cut_blackthorn_as'),
     opts: [
-      { label: () => 'Hack a way through it (tiring, and they bleed)', run: () => { taleTire(10); fieldParty().forEach(g => placeHurt(g, 0.05)); return 'It takes the afternoon, and every man is torn to the elbows by the end of it.'; } },
-      { label: () => 'Burn it (those at the fire will see the smoke, and stand to)', run: X => { placeRouse(X); return 'It burns like a torch, and the smoke stands up over the trees for anyone to see. The way is open. They will be waiting for you, and they will have called in a man from the pickets.'; } },
-      { need: withStaff('faber'), label: (X, w) => `${w.name}, your armourer, cuts the stakes and rolls it aside (no harm)`, run: (X, w) => `${w.name} has shears for wire and a saw for anything else. He cuts the stakes at the ground, and four men roll a length of the hedge aside like a carpet.` },
+      { label: () => $t('wilds.PLACE_SITS.thorn.hack_a_way_through_it_tiring_and'), run: () => { taleTire(10); fieldParty().forEach(g => placeHurt(g, 0.05)); return $t('wilds.PLACE_SITS.thorn.it_takes_the_afternoon_and_every'); } },
+      { label: () => $t('wilds.PLACE_SITS.thorn.burn_it_those_at_the_fire_will'), run: X => { placeRouse(X); return $t('wilds.PLACE_SITS.thorn.it_burns_like_a_torch_and_the'); } },
+      { need: withStaff('faber'), label: (X, w) => $t('wilds.PLACE_SITS.thorn.name_your_armourer_cuts_the', { name: w.name }), run: (X, w) => $t('wilds.PLACE_SITS.thorn.name_has_shears_for_wire_and_a', { name: w.name }) },
     ] },
-  dogs: { in: 'camp', k: 'hazard', title: 'Dogs on a chain',
-    text: () => 'Two big dogs are chained across the path. They are on their feet, and they have not barked yet.',
+  dogs: { in: 'camp', k: 'hazard', title: $t('wilds.PLACE_SITS.dogs.dogs_on_a_chain'),
+    text: () => $t('wilds.PLACE_SITS.dogs.two_big_dogs_are_chained_across'),
     opts: [
-      { label: () => 'Kill them quickly (a man is bitten)', run: () => { const g = placeUnlucky(); placeHurt(g, 0.15); const bad = chance(0.4); if (bad) placeWound(g, 1, 'claw'); return `It is done in a moment, but not before one of them has <b>${g.name}</b> by the forearm.${bad ? ' It is a week before he can hold a shield.' : ' He binds it up and says nothing.'}`; } },
-      { label: () => 'Go wide round them, through the bog (tiring)', run: () => { taleTire(14); return 'You go a long way round, to the knees in black water, and come back to the path beyond the reach of the chains. The dogs watch you the whole way and never make a sound.'; } },
-      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} walks up to them with the day's meat (no harm)`, run: (X, g) => `${g.name} goes forward alone, talking low, with his hands full of meat. When your men pass, the dogs are eating, and he is scratching one of them behind the ear.` },
+      { label: () => $t('wilds.PLACE_SITS.dogs.kill_them_quickly_a_man_is'), run: () => { const g = placeUnlucky(); placeHurt(g, 0.15); const bad = chance(0.4); if (bad) placeWound(g, 1, 'claw'); return `${$t('wilds.PLACE_SITS.dogs.it_is_done_in_a_moment_but_not', { name: g.name, v: bad ? $t('wilds.PLACE_SITS.dogs.it_is_a_week_before_he_can_hold') : $t('wilds.PLACE_SITS.dogs.he_binds_it_up_and_says_nothing') })}`; } },
+      { label: () => $t('wilds.PLACE_SITS.dogs.go_wide_round_them_through_the'), run: () => { taleTire(14); return $t('wilds.PLACE_SITS.dogs.you_go_a_long_way_round_to_the'); } },
+      { need: withTrait('beastslayer'), label: (X, g) => $t('wilds.PLACE_SITS.dogs.name_walks_up_to_them_with_the', { name: g.name }), run: (X, g) => $t('wilds.PLACE_SITS.dogs.name_goes_forward_alone_talking', { name: g.name }) },
     ] },
   // ---- bad going, in a ruin ----
-  prop: { in: 'ruin', k: 'hazard', title: 'One rotten prop',
-    text: () => 'The roof of the passage is held up by a single prop, black with rot, and the passage is the only way on.',
+  prop: { in: 'ruin', k: 'hazard', title: $t('wilds.PLACE_SITS.prop.one_rotten_prop'),
+    text: () => $t('wilds.PLACE_SITS.prop.the_roof_of_the_passage_is_held'),
     opts: [
-      { label: () => 'Go under it one at a time, and quickly (it may come down)', run: () => { if (!chance(0.35)) return 'They go under it one at a time, on their toes, holding their breath. It holds.'; const g = placeUnlucky(); placeHurt(g, 0.3); placeWound(g, rint(2, 4)); return `It comes down on the last man through. They dig <b>${g.name}</b> out alive. He is out for ${g.injury} weeks.`; } },
-      { label: () => 'Shore it with timber from the fallen roof (a week)', run: () => { placeWeek(); return 'You drag beams from the hall behind you and build a frame under it that would hold a temple. A week is gone.'; } },
-      { need: withStaff('faber'), label: (X, w) => `${w.name}, your armourer, wedges it in an hour (no harm)`, run: (X, w) => `${w.name} looks at it, sends for two spear shafts and a shield, and wedges the lot under the lintel. "Do not lean on it," he says, and walks through.` },
+      { label: () => $t('wilds.PLACE_SITS.prop.go_under_it_one_at_a_time_and'), run: () => { if (!chance(0.35)) return $t('wilds.PLACE_SITS.prop.they_go_under_it_one_at_a_time'); const g = placeUnlucky(); placeHurt(g, 0.3); placeWound(g, rint(2, 4)); return `${$t('wilds.PLACE_SITS.prop.it_comes_down_on_the_last_man', { name: g.name, injury: g.injury })}`; } },
+      { label: () => $t('wilds.PLACE_SITS.prop.shore_it_with_timber_from_the'), run: () => { placeWeek(); return $t('wilds.PLACE_SITS.prop.you_drag_beams_from_the_hall'); } },
+      { need: withStaff('faber'), label: (X, w) => $t('wilds.PLACE_SITS.prop.name_your_armourer_wedges_it_in', { name: w.name }), run: (X, w) => $t('wilds.PLACE_SITS.prop.name_looks_at_it_sends_for_two', { name: w.name }) },
     ] },
-  flood: { in: 'ruin', k: 'hazard', title: 'Black water',
-    text: () => 'The stair goes down into black water. The way on is across a flooded cellar, chest deep, and nobody can see the floor of it.',
+  flood: { in: 'ruin', k: 'hazard', title: $t('wilds.PLACE_SITS.flood.black_water'),
+    text: () => $t('wilds.PLACE_SITS.flood.the_stair_goes_down_into_black'),
     opts: [
-      { label: () => 'Wade it (cold, and tiring)', run: () => { taleTire(12); fieldParty().forEach(g => placeHurt(g, 0.05)); return 'They wade it with their swords held over their heads. It is colder than it looked, and it takes the heart out of them for a while.'; } },
-      { label: () => 'Dam the stair with rubble and bale it (a week)', run: () => { placeWeek(); return 'It is a week of passing helmets full of water up a stair. At the end of it the floor is mud, and can be walked.'; } },
-      { need: withTrait('travelled'), label: (X, g) => `${g.name} has crossed worse: he ropes them together and finds the steps with his feet (a little tiring)`, run: (X, g) => { taleTire(4); return `${g.name} ties them in a line and goes first, feeling for each step with his foot before he trusts it. Nobody goes under.`; } },
+      { label: () => $t('wilds.PLACE_SITS.flood.wade_it_cold_and_tiring'), run: () => { taleTire(12); fieldParty().forEach(g => placeHurt(g, 0.05)); return $t('wilds.PLACE_SITS.flood.they_wade_it_with_their_swords'); } },
+      { label: () => $t('wilds.PLACE_SITS.flood.dam_the_stair_with_rubble_and'), run: () => { placeWeek(); return $t('wilds.PLACE_SITS.flood.it_is_a_week_of_passing_helmets'); } },
+      { need: withTrait('travelled'), label: (X, g) => $t('wilds.PLACE_SITS.flood.name_has_crossed_worse_he_ropes', { name: g.name }), run: (X, g) => { taleTire(4); return $t('wilds.PLACE_SITS.flood.name_ties_them_in_a_line_and', { name: g.name }); } },
     ] },
-  slab: { in: 'ruin', k: 'hazard', title: 'A slab that sits too low',
-    text: () => 'One slab in the floor of the passage sits a hair lower than the rest. The men who built this place did not want visitors.',
+  slab: { in: 'ruin', k: 'hazard', title: $t('wilds.PLACE_SITS.slab.a_slab_that_sits_too_low'),
+    text: () => $t('wilds.PLACE_SITS.slab.one_slab_in_the_floor_of_the'),
     opts: [
-      { label: () => 'Step over it and go on (there may be another)', run: () => { if (!chance(0.3)) return 'Every man steps over it. Nothing happens.'; const g = placeUnlucky(); placeHurt(g, 0.2); placeWound(g, rint(1, 3), 'deep'); return `There is a second one, further on. A block the size of a millstone comes out of the wall and takes <b>${g.name}</b> across the shoulder. He is out for ${g.injury} week${g.injury === 1 ? '' : 's'}.`; } },
-      { label: () => 'Spring it from a distance (whoever is deeper in will hear)', run: X => { placeRouse(X); return 'A thrown stone does it. Half the wall comes down with a noise like a cart on a bridge, and the dust takes an hour to settle. The way is clear. Whoever is further in knows now that they have company.'; } },
-      { need: withTrait('gravewise'), label: (X, g) => `${g.name} has seen its like, and wedges it (no harm)`, run: (X, g) => `${g.name} kneels, runs a knife round the edge of the slab and taps in three wedges. "They all did it the same way," he says. He walks across it to prove it.` },
+      { label: () => $t('wilds.PLACE_SITS.slab.step_over_it_and_go_on_there_may'), run: () => { if (!chance(0.3)) return $t('wilds.PLACE_SITS.slab.every_man_steps_over_it_nothing'); const g = placeUnlucky(); placeHurt(g, 0.2); placeWound(g, rint(1, 3), 'deep'); return `${$t('wilds.PLACE_SITS.slab.there_is_a_second_one_further_on', { name: g.name, injury: g.injury, v: g.injury === 1 ? '' : 's' })}`; } },
+      { label: () => $t('wilds.PLACE_SITS.slab.spring_it_from_a_distance'), run: X => { placeRouse(X); return $t('wilds.PLACE_SITS.slab.a_thrown_stone_does_it_half_the'); } },
+      { need: withTrait('gravewise'), label: (X, g) => $t('wilds.PLACE_SITS.slab.name_has_seen_its_like_and', { name: g.name }), run: (X, g) => $t('wilds.PLACE_SITS.slab.name_kneels_runs_a_knife_round', { name: g.name }) },
     ] },
 
   // ---- to be settled, in a lair ----
-  young: { in: 'lair', k: 'choice', title: 'The young of the place',
-    text: X => `In a hollow lined with fur lie three ${PLACE_BEAST[X.t - 1][2]}, too small to run. They watch your men without any fear.`,
+  young: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.young.the_young_of_the_place'),
+    text: X => $t('wilds.PLACE_SITS.young.in_a_hollow_lined_with_fur_lie', { PLACE_BEAST: PLACE_BEAST[X.t - 1][2] }),
     opts: [
-      { label: () => 'Leave them where they are', run: () => 'You leave them. One of them follows the column a little way, and then goes back.' },
-      { label: () => 'Kill them (nothing will grow up here; their dam will fight the harder)', run: X => { const H = placeHeart(X)[0]; if (!H.traits.includes('lionheart')) H.traits.push('lionheart'); G.fame += 1; return 'It is quickly done. Somewhere further in, something that heard it begins to make a noise your men do not like. The shepherds will thank you for it: +1 fame.'; } },
-      { label: () => 'Take them alive for the beast-dealers (heavy, slow work)', run: X => { taleTire(8); return `They go into a cloak tied at the corners, biting. A dealer in town will give <b class="gold num">${placeCarry(X, 18)}</b> denarii for them, if you get them there.`; } },
-      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} sets them crying, and waits where the dam will come (one of the heart's comes alone)`, run: (X, g) => { placeHurt(g, 0.05); return placeThin(X) ? `${g.name} pinches one until it squeals, and stands back in the dark with his spear low. What comes is not the great one, but it comes alone and in a hurry, and it does not go back.` : `${g.name} pinches one until it squeals, and waits. Nothing comes. Whatever is in there is not to be drawn.`; } },
+      { label: () => $t('wilds.PLACE_SITS.young.leave_them_where_they_are'), run: () => $t('wilds.PLACE_SITS.young.you_leave_them_one_of_them') },
+      { label: () => $t('wilds.PLACE_SITS.young.kill_them_nothing_will_grow_up'), run: X => { const H = placeHeart(X)[0]; if (!H.traits.includes('lionheart')) H.traits.push('lionheart'); G.fame += 1; return $t('wilds.PLACE_SITS.young.it_is_quickly_done_somewhere'); } },
+      { label: () => $t('wilds.PLACE_SITS.young.take_them_alive_for_the_beast'), run: X => { taleTire(8); return `${$t('wilds.PLACE_SITS.young.they_go_into_a_cloak_tied_at_the', { placeCarry: placeCarry(X, 18) })}`; } },
+      { need: withTrait('beastslayer'), label: (X, g) => $t('wilds.PLACE_SITS.young.name_sets_them_crying_and_waits', { name: g.name }), run: (X, g) => { placeHurt(g, 0.05); return placeThin(X) ? $t('wilds.PLACE_SITS.young.name_pinches_one_until_it', { name: g.name }) : $t('wilds.PLACE_SITS.young.name_pinches_one_until_it_2', { name: g.name }); } },
     ] },
-  herdboy: { in: 'lair', k: 'choice', title: 'A boy in the rocks',
-    text: () => 'A shepherd\'s boy is wedged into a crack too narrow for anything with teeth to follow. He has been there two days. He says he has watched them go by, morning and evening, and counted.',
+  herdboy: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.herdboy.a_boy_in_the_rocks'),
+    text: () => $t('wilds.PLACE_SITS.herdboy.a_shepherds_boy_is_wedged_into_a'),
     opts: [
-      { label: () => 'Hear what he counted, then send him home with bread (you learn what is ahead, and how strong)', run: X => { placeTold(X, 2); taleCheer(2); return 'He counts on his fingers, twice, to be sure. Then he takes the bread in both hands and goes down the hill without looking back. Your men are the better for having seen him go.'; } },
-      { label: () => 'Send him home at once (his village will remember it)', run: () => { G.fame += 2; return 'He is gone before you have finished saying it. By the time you are home his whole village will know who pulled him out: +2 fame.'; } },
-      { label: () => 'Leave him: there is no time', run: () => { taleCheer(-2); return 'You leave him in his crack. The men do not look at you for a while.'; } },
+      { label: () => $t('wilds.PLACE_SITS.herdboy.hear_what_he_counted_then_send'), run: X => { placeTold(X, 2); taleCheer(2); return $t('wilds.PLACE_SITS.herdboy.he_counts_on_his_fingers_twice'); } },
+      { label: () => $t('wilds.PLACE_SITS.herdboy.send_him_home_at_once_his'), run: () => { G.fame += 2; return $t('wilds.PLACE_SITS.herdboy.he_is_gone_before_you_have'); } },
+      { label: () => $t('wilds.PLACE_SITS.herdboy.leave_him_there_is_no_time'), run: () => { taleCheer(-2); return $t('wilds.PLACE_SITS.herdboy.you_leave_him_in_his_crack_the'); } },
     ] },
-  kill: { in: 'lair', k: 'choice', title: 'A fresh kill',
-    text: () => 'A heifer lies half eaten across the way, still warm. They will come back to it tonight.',
+  kill: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.kill.a_fresh_kill'),
+    text: () => $t('wilds.PLACE_SITS.kill.a_heifer_lies_half_eaten_across'),
     opts: [
-      { label: () => 'Lie up by it and take them as they come (a week; one of the heart\'s will not go home)', run: X => { placeWeek(); const g = placeUnlucky(); placeHurt(g, 0.1); return placeThin(X) ? `You wait four nights. On the fifth one of them comes to the meat alone, and your men are on it before it can turn. <b>${g.name}</b> is clawed, not badly.` : 'You wait the week out. Nothing comes back to the meat.'; } },
-      { label: () => 'Go on, and let them eat', run: () => 'You step over it and go on.' },
-      { need: withStaff('medicus'), label: (X, w) => `${w.name}, your medicus, dresses the meat with hellebore (the heart is sick when you reach it)`, run: (X, w) => { placeSoften(X, 0.25); return `${w.name} opens his chest, puts on gloves, and works on the carcass for some time. "Do not touch your mouths," he says. Whatever eats here tonight will be sick and slow for days.`; } },
+      { label: () => $t('wilds.PLACE_SITS.kill.lie_up_by_it_and_take_them_as'), run: X => { placeWeek(); const g = placeUnlucky(); placeHurt(g, 0.1); return placeThin(X) ? `${$t('wilds.PLACE_SITS.kill.you_wait_four_nights_on_the', { name: g.name })}` : $t('wilds.PLACE_SITS.kill.you_wait_the_week_out_nothing'); } },
+      { label: () => $t('wilds.PLACE_SITS.kill.go_on_and_let_them_eat'), run: () => $t('wilds.PLACE_SITS.kill.you_step_over_it_and_go_on') },
+      { need: withStaff('medicus'), label: (X, w) => $t('wilds.PLACE_SITS.kill.name_your_medicus_dresses_the', { name: w.name }), run: (X, w) => { placeSoften(X, 0.25); return $t('wilds.PLACE_SITS.kill.name_opens_his_chest_puts_on', { name: w.name }); } },
     ] },
-  hunter: { in: 'lair', k: 'choice', title: 'A hunter under a ledge',
-    text: () => 'A man lies under a ledge with his thigh laid open: a hunter, three days here by his own count. He asks for water. Then he asks you to finish what he came to do.',
+  hunter: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.hunter.a_hunter_under_a_ledge'),
+    text: () => $t('wilds.PLACE_SITS.hunter.a_man_lies_under_a_ledge_with'),
     opts: [
-      { label: () => 'Bind his leg and leave him food; he can crawl out behind you (a little tiring)', run: X => { taleTire(4); const it = wildPiece(X.t); X.P.carried.push({ it }); return `Your men do what they can for him. He gives you what he carried, since he will not need it this year: ${itemName(it)}.`; } },
-      { label: () => 'Take his gear and leave him', run: X => { taleCheer(-4); const it = wildPiece(X.t); X.P.carried.push({ it }); return `You take ${itemName(it)} from beside him. He watches you do it and says nothing. Neither do your men.`; } },
-      { need: withStaff('medicus'), label: (X, w) => `${w.name}, your medicus, sews him up; he tells where they lie (you learn what is ahead)`, run: (X, w) => { placeTold(X, 1); const it = wildPiece(X.t); X.P.carried.push({ it }); return `${w.name} sews him up by torchlight while he talks. He knows every turn of this place and what sleeps at each. He makes you take his gear: ${itemName(it)}.`; } },
+      { label: () => $t('wilds.PLACE_SITS.hunter.bind_his_leg_and_leave_him_food'), run: X => { taleTire(4); const it = wildPiece(X.t); X.P.carried.push({ it }); return $t('wilds.PLACE_SITS.hunter.your_men_do_what_they_can_for', { itemName: itemName(it) }); } },
+      { label: () => $t('wilds.PLACE_SITS.hunter.take_his_gear_and_leave_him'), run: X => { taleCheer(-4); const it = wildPiece(X.t); X.P.carried.push({ it }); return $t('wilds.PLACE_SITS.hunter.you_take_itemname_from_beside', { itemName: itemName(it) }); } },
+      { need: withStaff('medicus'), label: (X, w) => $t('wilds.PLACE_SITS.hunter.name_your_medicus_sews_him_up_he', { name: w.name }), run: (X, w) => { placeTold(X, 1); const it = wildPiece(X.t); X.P.carried.push({ it }); return $t('wilds.PLACE_SITS.hunter.name_sews_him_up_by_torchlight', { name: w.name, itemName: itemName(it) }); } },
     ] },
-  bones: { in: 'lair', k: 'choice', title: 'A drift of bones',
-    text: () => 'The floor is deep in bones, and they are not all sheep. Among them are things that were never a beast\'s: a belt, a boot, the hoops of a bucket.',
+  bones: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.bones.a_drift_of_bones'),
+    text: () => $t('wilds.PLACE_SITS.bones.the_floor_is_deep_in_bones_and'),
     opts: [
-      { label: () => 'Turn the bones over for what the dead were carrying (noisy; something may be sleeping there)', run: X => { const c = placeCarry(X, 10); if (!chance(0.35)) return `It is ugly work. It turns up <b class="gold num">${c}</b> denarii in coin and buckles.`; const g = placeUnlucky(); placeHurt(g, 0.15); return `It turns up <b class="gold num">${c}</b> denarii in coin and buckles, and something that was asleep under the heap. <b>${g.name}</b> is bitten through the hand before it is dead.`; } },
-      { label: () => 'Leave the dead alone', run: () => 'You go round by the wall, and nobody speaks until you are past.' },
-      { need: withTrait('gravewise'), label: (X, g) => `${g.name} knows where a dead man keeps his money (no risk)`, run: (X, g) => `${g.name} goes straight to three places in the heap, as if he had put the things there himself, and comes back with <b class="gold num">${placeCarry(X, 14)}</b> denarii sewn into belts and boot linings.` },
+      { label: () => $t('wilds.PLACE_SITS.bones.turn_the_bones_over_for_what_the'), run: X => { const c = placeCarry(X, 10); if (!chance(0.35)) return `${$t('wilds.PLACE_SITS.bones.it_is_ugly_work_it_turns_up_c', { c })}`; const g = placeUnlucky(); placeHurt(g, 0.15); return `${$t('wilds.PLACE_SITS.bones.it_turns_up_c_denarii_in_coin', { c, name: g.name })}`; } },
+      { label: () => $t('wilds.PLACE_SITS.bones.leave_the_dead_alone'), run: () => $t('wilds.PLACE_SITS.bones.you_go_round_by_the_wall_and') },
+      { need: withTrait('gravewise'), label: (X, g) => $t('wilds.PLACE_SITS.bones.name_knows_where_a_dead_man', { name: g.name }), run: (X, g) => `${$t('wilds.PLACE_SITS.bones.name_goes_straight_to_three', { name: g.name, placeCarry: placeCarry(X, 14) })}` },
     ] },
-  outcast: { in: 'lair', k: 'choice', title: 'An old one, alone',
-    text: X => `An old ${PLACE_BEAST[X.t - 1][0]}, grey at the muzzle and lame, lies by itself where the way widens. It lifts its head and looks at you. It does not get up.`,
+  outcast: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.outcast.an_old_one_alone'),
+    text: X => $t('wilds.PLACE_SITS.outcast.an_old_place_beast_grey_at_the', { PLACE_BEAST: PLACE_BEAST[X.t - 1][0] }),
     opts: [
-      { label: () => 'Kill it and take the pelt', run: X => `It dies without a sound. The pelt is scarred, and worth <b class="gold num">${placeCarry(X, 6)}</b> denarii.` },
-      { label: () => 'Walk round it', run: () => 'It watches you go by, and puts its head down again.' },
-      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} reads it (you learn how strong the heart is)`, run: (X, g) => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return `${g.name} squats and looks at it for a while: the old wounds, and which of them are new. "This was the one that led," he says. "The one that drove it out is half as big again, and it is not alone." You know now what is waiting.`; } },
+      { label: () => $t('wilds.PLACE_SITS.outcast.kill_it_and_take_the_pelt'), run: X => `${$t('wilds.PLACE_SITS.outcast.it_dies_without_a_sound_the_pelt', { placeCarry: placeCarry(X, 6) })}` },
+      { label: () => $t('wilds.PLACE_SITS.outcast.walk_round_it'), run: () => $t('wilds.PLACE_SITS.outcast.it_watches_you_go_by_and_puts') },
+      { need: withTrait('beastslayer'), label: (X, g) => $t('wilds.PLACE_SITS.outcast.name_reads_it_you_learn_how', { name: g.name }), run: (X, g) => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return $t('wilds.PLACE_SITS.outcast.name_squats_and_looks_at_it_for', { name: g.name }); } },
     ] },
-  pit: { in: 'lair', k: 'choice', title: 'A hunter\'s pit',
-    text: () => 'Somebody dug a pit across the game trail years ago, and staked it. The cover has fallen in, but the stakes are sound.',
+  pit: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.pit.a_hunters_pit'),
+    text: () => $t('wilds.PLACE_SITS.pit.somebody_dug_a_pit_across_the'),
     opts: [
-      { label: () => 'Cover it again, and drive the next of them onto it (tiring; one of the heart\'s will not be there)', run: X => { taleTire(10); return placeThin(X) ? 'You roof it with branches and leaves, and send two men round to make a noise. Something comes down the trail at a run and goes through the branches. It does not come out.' : 'You roof it and beat the cover behind it, but nothing comes down the trail.'; } },
-      { label: () => 'Pull the stakes for their iron', run: X => `They are good iron, forged for the work. A smith will give <b class="gold num">${placeCarry(X, 5)}</b> denarii for them.` },
-      { label: () => 'Leave it as it is', run: () => 'You go round it.' },
-      { need: withClass('retiarius'), label: (X, g) => `${g.name} hangs his net over it in place of branches (one of the heart's will not be there)`, run: (X, g) => (placeThin(X) ? `${g.name} pegs his net across the mouth of the pit and strews it. What comes down the trail an hour later goes in with the net wrapped round it, and makes very little noise.` : `${g.name} pegs his net across the pit, but nothing comes down the trail.`) },
+      { label: () => $t('wilds.PLACE_SITS.pit.cover_it_again_and_drive_the'), run: X => { taleTire(10); return placeThin(X) ? $t('wilds.PLACE_SITS.pit.you_roof_it_with_branches_and') : $t('wilds.PLACE_SITS.pit.you_roof_it_and_beat_the_cover'); } },
+      { label: () => $t('wilds.PLACE_SITS.pit.pull_the_stakes_for_their_iron'), run: X => `${$t('wilds.PLACE_SITS.pit.they_are_good_iron_forged_for', { placeCarry: placeCarry(X, 5) })}` },
+      { label: () => $t('wilds.PLACE_SITS.pit.leave_it_as_it_is'), run: () => $t('wilds.PLACE_SITS.pit.you_go_round_it') },
+      { need: withClass('retiarius'), label: (X, g) => $t('wilds.PLACE_SITS.pit.name_hangs_his_net_over_it_in', { name: g.name }), run: (X, g) => (placeThin(X) ? $t('wilds.PLACE_SITS.pit.name_pegs_his_net_across_the', { name: g.name }) : $t('wilds.PLACE_SITS.pit.name_pegs_his_net_across_the_pit', { name: g.name })) },
     ] },
-  water: { in: 'lair', k: 'choice', title: 'Where they drink',
-    text: () => 'A seep of water has made a pool here, and the mud round it is printed all over.',
+  water: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.water.where_they_drink'),
+    text: () => $t('wilds.PLACE_SITS.water.a_seep_of_water_has_made_a_pool'),
     opts: [
-      { label: () => 'Count the prints (you learn how strong the heart is)', run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return 'It takes a while to tell one from another. In the end you know how many drink here, and that one of them leaves a print a man could put both hands in.'; } },
-      { label: () => 'Fill the skins and let the men sit an hour', run: () => { taleTire(-8); return 'They drink, and wash, and sit with their backs to the rock. They get up the better for it.'; } },
-      { need: withOrigin('Numidia', 'Germania'), label: (X, g) => `${g.name} tracked for his living once: he follows the freshest line (you learn what is ahead)`, run: (X, g) => { placeTold(X, 1); return `${g.name} is gone most of the day, and comes back with mud to the knees and every turn of the place in his head: where they lie, where there is nothing, and where a man could sleep.`; } },
+      { label: () => $t('wilds.PLACE_SITS.water.count_the_prints_you_learn_how'), run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return $t('wilds.PLACE_SITS.water.it_takes_a_while_to_tell_one'); } },
+      { label: () => $t('wilds.PLACE_SITS.water.fill_the_skins_and_let_the_men'), run: () => { taleTire(-8); return $t('wilds.PLACE_SITS.water.they_drink_and_wash_and_sit_with'); } },
+      { need: withOrigin($t('wilds.PLACE_SITS.water.numidia'), $t('wilds.PLACE_SITS.water.germania')), label: (X, g) => $t('wilds.PLACE_SITS.water.name_tracked_for_his_living_once', { name: g.name }), run: (X, g) => { placeTold(X, 1); return $t('wilds.PLACE_SITS.water.name_is_gone_most_of_the_day_and', { name: g.name }); } },
     ] },
-  altar: { in: 'lair', k: 'choice', title: 'An altar in the rock',
-    text: () => 'Long ago somebody cut a niche in the rock here and set a horned god in it. There are offerings: coins gone green, a knife, a string of teeth.',
+  altar: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.altar.an_altar_in_the_rock'),
+    text: () => $t('wilds.PLACE_SITS.altar.long_ago_somebody_cut_a_niche_in'),
     opts: [
-      { label: () => 'Leave a coin of your own (10 denarii; the men go on easier)', ok: () => G.denarii >= 10, run: () => { G.denarii -= 10; taleCheer(4); return 'You put down ten denarii among the green ones. The men touch the rock as they pass.'; } },
-      { label: () => 'Take what is there (the men will not like it)', run: X => { taleCheer(-3); return `It comes to <b class="gold num">${placeCarry(X, 8)}</b> denarii. Nobody will carry the string of teeth.`; } },
-      { label: () => 'Touch nothing', run: () => 'You go by.' },
-      { need: withTrait('blessed'), label: (X, g) => `${g.name}, whom the goddess watches, says the words`, run: (X, g) => { taleCheer(6); return `${g.name} stands before the niche with his head covered and says something none of the others know. The torches burn straight for a moment. Every man goes on as if he had slept.`; } },
+      { label: () => $t('wilds.PLACE_SITS.altar.leave_a_coin_of_your_own_10'), ok: () => G.denarii >= 10, run: () => { G.denarii -= 10; taleCheer(4); return $t('wilds.PLACE_SITS.altar.you_put_down_ten_denarii_among'); } },
+      { label: () => $t('wilds.PLACE_SITS.altar.take_what_is_there_the_men_will'), run: X => { taleCheer(-3); return `${$t('wilds.PLACE_SITS.altar.it_comes_to_placecarry_denarii', { placeCarry: placeCarry(X, 8) })}`; } },
+      { label: () => $t('wilds.PLACE_SITS.altar.touch_nothing'), run: () => $t('wilds.PLACE_SITS.altar.you_go_by') },
+      { need: withTrait('blessed'), label: (X, g) => $t('wilds.PLACE_SITS.altar.name_whom_the_goddess_watches', { name: g.name }), run: (X, g) => { taleCheer(6); return $t('wilds.PLACE_SITS.altar.name_stands_before_the_niche', { name: g.name }); } },
     ] },
-  fear: { in: 'lair', k: 'choice', title: 'The sound of it', who: () => fieldParty().slice().sort((a, b) => a.morale - b.morale)[0] || null,
-    text: X => `From somewhere ahead comes a sound that is felt in the chest before it is heard. <b>${X.man ? X.man.name : 'One of your men'}</b> has stopped walking. He says he will not go on.`,
+  fear: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.fear.the_sound_of_it'), who: () => fieldParty().slice().sort((a, b) => a.morale - b.morale)[0] || null,
+    text: X => `${$t('wilds.PLACE_SITS.fear.from_somewhere_ahead_comes_a', { v: X.man ? X.man.name : $t('wilds.PLACE_SITS.fear.one_of_your_men') })}`,
     opts: [
-      { label: () => 'Tell him he may walk last, and be last through every gap', run: X => { evMor(X.man, -5); return 'He walks last. He does not thank you for it, and he does not run.'; } },
-      { label: () => 'Shame him before the others (it may stiffen him, or break him)', run: X => { if (chance(0.5)) { evMor(X.man, 10); return 'He goes white, and then red, and then he pushes to the front and stays there.'; } evMor(X.man, -12); taleCheer(-2); return 'He takes it with his eyes on the ground. He goes on, but there is nothing in him, and the others have seen it.'; } },
-      { need: X => fieldParty().find(g => g !== X.man && (g.traits.includes('lionheart') || g.traits.includes('steady'))) || null, label: (X, g) => `${g.name} takes him by the arm and says something nobody else hears`, run: (X, g) => { evMor(X.man, 8); const sworn = X.man && makeBond(g, X.man, 'friend'); return `${g.name} walks beside him the rest of the way.${sworn ? ' It is the beginning of something: the two are friends from this day.' : ' He is steadier for it.'}`; } },
+      { label: () => $t('wilds.PLACE_SITS.fear.tell_him_he_may_walk_last_and_be'), run: X => { evMor(X.man, -5); return $t('wilds.PLACE_SITS.fear.he_walks_last_he_does_not_thank'); } },
+      { label: () => $t('wilds.PLACE_SITS.fear.shame_him_before_the_others_it'), run: X => { if (chance(0.5)) { evMor(X.man, 10); return $t('wilds.PLACE_SITS.fear.he_goes_white_and_then_red_and'); } evMor(X.man, -12); taleCheer(-2); return $t('wilds.PLACE_SITS.fear.he_takes_it_with_his_eyes_on_the'); } },
+      { need: X => fieldParty().find(g => g !== X.man && (g.traits.includes('lionheart') || g.traits.includes('steady'))) || null, label: (X, g) => $t('wilds.PLACE_SITS.fear.name_takes_him_by_the_arm_and', { name: g.name }), run: (X, g) => { evMor(X.man, 8); const sworn = X.man && makeBond(g, X.man, 'friend'); return $t('wilds.PLACE_SITS.fear.name_walks_beside_him_the_rest', { name: g.name, v: sworn ? $t('wilds.PLACE_SITS.fear.it_is_the_beginning_of_something') : $t('wilds.PLACE_SITS.fear.he_is_steadier_for_it') }); } },
     ] },
-  smoke: { in: 'lair', k: 'choice', title: 'A chimney in the rock',
-    text: () => 'A draught pulls steadily up a crack in the roof. Whatever lies ahead, this is its chimney, and the wind is behind you.',
+  smoke: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.smoke.a_chimney_in_the_rock'),
+    text: () => $t('wilds.PLACE_SITS.smoke.a_draught_pulls_steadily_up_a'),
     opts: [
-      { label: () => 'Light green wood and smoke them (tiring; the heart is the weaker for it)', run: X => { taleTire(8); placeSoften(X, 0.15); return 'You cut green stuff until dark, and feed the fire all night. By morning the whole hill is coughing. They will come to you half blind.'; } },
-      { label: () => 'Go on quietly', run: () => 'You leave the wind alone.' },
-      { need: withOrigin('Britannia', 'Gaul'), label: (X, g) => `${g.name} knows which wood makes the sickening smoke (the heart is much the weaker)`, run: (X, g) => { placeSoften(X, 0.25); return `${g.name} will have nothing but yew and wet elder, and he will not let anybody stand downwind of it. What it does to a man, he says, it does to anything with lungs.`; } },
+      { label: () => $t('wilds.PLACE_SITS.smoke.light_green_wood_and_smoke_them'), run: X => { taleTire(8); placeSoften(X, 0.15); return $t('wilds.PLACE_SITS.smoke.you_cut_green_stuff_until_dark'); } },
+      { label: () => $t('wilds.PLACE_SITS.smoke.go_on_quietly'), run: () => $t('wilds.PLACE_SITS.smoke.you_leave_the_wind_alone') },
+      { need: withOrigin($t('wilds.PLACE_SITS.smoke.britannia'), $t('wilds.PLACE_SITS.smoke.gaul')), label: (X, g) => $t('wilds.PLACE_SITS.smoke.name_knows_which_wood_makes_the', { name: g.name }), run: (X, g) => { placeSoften(X, 0.25); return $t('wilds.PLACE_SITS.smoke.name_will_have_nothing_but_yew', { name: g.name }); } },
     ] },
-  dog: { in: 'lair', k: 'choice', title: 'A shepherd\'s dog',
-    text: () => 'A big rough-coated dog stands over a dead shepherd, and has stood there some days by the look of it. It shows its teeth, and it does not move.',
+  dog: { in: 'lair', k: 'choice', title: $t('wilds.PLACE_SITS.dog.a_shepherds_dog'),
+    text: () => $t('wilds.PLACE_SITS.dog.a_big_rough_coated_dog_stands'),
     opts: [
-      { label: () => 'Feed it until it will be led (it knows where they lie: you learn what is ahead)', run: X => { placeTold(X, 1); taleCheer(2); return 'It takes half the day and most of the dried meat. After that it goes ahead of the column, and stops and looks back at every place where something is waiting.'; } },
-      { label: () => 'Bury the man; the dog may do as it likes (a little tiring)', run: () => { taleTire(6); taleCheer(3); G.fame += 1; return 'You cover him with stones and put his crook on top. The dog lies down on the cairn. It will be told in his village who did it: +1 fame.'; } },
-      { label: () => 'Go round', run: () => 'You go round. It turns to watch you until you are out of sight.' },
+      { label: () => $t('wilds.PLACE_SITS.dog.feed_it_until_it_will_be_led_it'), run: X => { placeTold(X, 1); taleCheer(2); return $t('wilds.PLACE_SITS.dog.it_takes_half_the_day_and_most'); } },
+      { label: () => $t('wilds.PLACE_SITS.dog.bury_the_man_the_dog_may_do_as'), run: () => { taleTire(6); taleCheer(3); G.fame += 1; return $t('wilds.PLACE_SITS.dog.you_cover_him_with_stones_and'); } },
+      { label: () => $t('wilds.PLACE_SITS.dog.go_round'), run: () => $t('wilds.PLACE_SITS.dog.you_go_round_it_turns_to_watch') },
     ] },
 };
 
 Object.assign(PLACE_SITS, {
   // ---- to be settled, in a camp ----
-  hostage: { in: 'camp', k: 'choice', title: 'A man tied to a wheel',
-    text: () => 'A young man is tied to a cart wheel with his hands behind him: a carter\'s son, by his boots, kept for what his father will pay. He has seen you, and he has the sense to keep quiet.',
+  hostage: { in: 'camp', k: 'choice', title: $t('wilds.hostage.title.a_man_tied_to_a_wheel'),
+    text: () => $t('wilds.hostage.text.a_young_man_is_tied_to_a_cart'),
     opts: [
-      { label: () => 'Cut him loose and send him down the track (the Guild will hear of it; he may be seen going)', run: X => { favor('guild', 3); if (!chance(0.25)) return 'He goes down the track bent double, and nobody sees him go. The Guild will know by tomorrow who sent him home.'; placeRouse(X); return 'He goes down the track at a run, and somebody at the fire sees him go. They will be standing to when you come, with a man called in from the pickets. The Guild will know who sent him home.'; } },
-      { label: () => 'Leave him tied until it is over, and take him home yourself (his father pays, if you come out)', run: X => `You tell him to sit still and be patient. His father has <b class="gold num">${placeCarry(X, 25)}</b> denarii for the man who brings him to the door.` },
-      { label: () => 'Ask him what he has seen from where he sits (you learn what is ahead)', run: X => { placeTold(X, 1); return 'He has had four days to watch them come and go, and nothing else to do. He tells you where the pickets stand and where nobody ever goes.'; } },
+      { label: () => $t('wilds.hostage.opts.cut_him_loose_and_send_him_down'), run: X => { favor('guild', 3); if (!chance(0.25)) return $t('wilds.hostage.opts.he_goes_down_the_track_bent'); placeRouse(X); return $t('wilds.hostage.opts.he_goes_down_the_track_at_a_run'); } },
+      { label: () => $t('wilds.hostage.opts.leave_him_tied_until_it_is_over'), run: X => `${$t('wilds.hostage.opts.you_tell_him_to_sit_still_and_be', { placeCarry: placeCarry(X, 25) })}` },
+      { label: () => $t('wilds.hostage.opts.ask_him_what_he_has_seen_from'), run: X => { placeTold(X, 1); return $t('wilds.hostage.opts.he_has_had_four_days_to_watch'); } },
     ] },
-  sleeper: { in: 'camp', k: 'choice', title: 'A lookout, asleep',
-    text: () => 'Their lookout is asleep against a tree, with a horn across his knees.',
+  sleeper: { in: 'camp', k: 'choice', title: $t('wilds.sleeper.title.a_lookout_asleep'),
+    text: () => $t('wilds.sleeper.text.their_lookout_is_asleep_against'),
     opts: [
-      { label: () => 'Cut his throat (the fire is not warned)', run: X => { placeSoften(X, 0.12); return 'Nobody blows that horn. The men at the fire will be caught sitting.'; } },
-      { label: () => 'Bind and gag him, and bring him along (the Magistrate pays for a live one; he is slow company)', run: X => { placeSoften(X, 0.12); taleTire(5); return `He wakes with a hand over his mouth. The Magistrate will give <b class="gold num">${placeCarry(X, 15)}</b> denarii for him alive. Nobody blows the horn.`; } },
-      { need: withTrait('reaver'), label: (X, g) => `${g.name} wakes him with a knife under his eye, and asks him things (you learn what is ahead, and how strong)`, run: (X, g) => { placeSoften(X, 0.12); placeTold(X, 2); return `${g.name} has done this before. The man tells him how many are at the fire, who leads them, and which way the pickets face. Then ${g.name} takes the horn, and the man is not seen again.`; } },
+      { label: () => $t('wilds.sleeper.opts.cut_his_throat_the_fire_is_not'), run: X => { placeSoften(X, 0.12); return $t('wilds.sleeper.opts.nobody_blows_that_horn_the_men'); } },
+      { label: () => $t('wilds.sleeper.opts.bind_and_gag_him_and_bring_him'), run: X => { placeSoften(X, 0.12); taleTire(5); return `${$t('wilds.sleeper.opts.he_wakes_with_a_hand_over_his', { placeCarry: placeCarry(X, 15) })}`; } },
+      { need: withTrait('reaver'), label: (X, g) => $t('wilds.sleeper.opts.name_wakes_him_with_a_knife', { name: g.name }), run: (X, g) => { placeSoften(X, 0.12); placeTold(X, 2); return $t('wilds.sleeper.opts.name_has_done_this_before_the', { name: g.name }); } },
     ] },
-  turncoat: { in: 'camp', k: 'choice', title: 'One who wants out',
-    text: X => `A man steps out of the brush with his hands open. He is one of theirs, and he has had enough of it. For ${20 * X.t} denarii and a head start he will tell you all he knows, and he will not be at the fire when you come to it.`,
+  turncoat: { in: 'camp', k: 'choice', title: $t('wilds.turncoat.title.one_who_wants_out'),
+    text: X => $t('wilds.turncoat.text.a_man_steps_out_of_the_brush', { v: 20 * X.t }),
     opts: [
-      { label: X => `Pay him (${20 * X.t} denarii; you learn what is ahead and how strong, and the heart is a man short)`, ok: X => G.denarii >= 20 * X.t, run: X => { G.denarii -= 20 * X.t; placeTold(X, 2); placeThin(X); return 'He counts the money twice, tells it all in a low quick voice, and goes down the hill without his spear.'; } },
-      { label: () => 'Take him along at spear-point instead (he may lead true, or shout)', run: X => { if (chance(0.5)) { placeTold(X, 1); return 'He leads true, with a spear at his kidneys, and points out every picket. You let him go at the end of it.'; } placeRouse(X); return 'At the first bend he fills his lungs and shouts. He does not shout twice, but once is enough: they will be standing to, with a man called in.'; } },
-      { label: () => 'Send him away', run: () => 'He shrugs and goes back into the brush.' },
+      { label: X => $t('wilds.turncoat.opts.pay_him_v_denarii_you_learn_what', { v: 20 * X.t }), ok: X => G.denarii >= 20 * X.t, run: X => { G.denarii -= 20 * X.t; placeTold(X, 2); placeThin(X); return $t('wilds.turncoat.opts.he_counts_the_money_twice_tells'); } },
+      { label: () => $t('wilds.turncoat.opts.take_him_along_at_spear_point'), run: X => { if (chance(0.5)) { placeTold(X, 1); return $t('wilds.turncoat.opts.he_leads_true_with_a_spear_at'); } placeRouse(X); return $t('wilds.turncoat.opts.at_the_first_bend_he_fills_his'); } },
+      { label: () => $t('wilds.turncoat.opts.send_him_away'), run: () => $t('wilds.turncoat.opts.he_shrugs_and_goes_back_into_the') },
     ] },
-  horses: { in: 'camp', k: 'choice', title: 'The horse lines',
-    text: () => 'Their horses and mules are picketed in a hollow, with one boy to mind them.',
+  horses: { in: 'camp', k: 'choice', title: $t('wilds.horses.title.the_horse_lines'),
+    text: () => $t('wilds.horses.text.their_horses_and_mules_are'),
     opts: [
-      { label: () => 'Cut the lines and drive the beasts through the camp (the heart is caught among them)', run: X => { placeSoften(X, 0.15); return 'Thirty frightened animals go through the fire at a gallop. When you come up behind them, half the camp is trampled and the other half is chasing horses.'; } },
-      { label: () => 'Lead two mules away quietly (they are worth money)', run: X => `The boy is looking the other way. Two good mules are worth <b class="gold num">${placeCarry(X, 20)}</b> denarii in any market.` },
-      { label: () => 'Leave them: the boy has not seen you', run: () => 'You go by on the far side of the hollow.' },
-      { need: withOrigin('Numidia', 'Thrace'), label: (X, g) => `${g.name} grew up among horses: he leads the whole string away without a sound (they are worth money, and nobody at the fire can ride for help)`, run: (X, g) => { placeSoften(X, 0.08); return `${g.name} walks in among them, clicking his tongue, and they follow him out of the hollow like dogs. The string is worth <b class="gold num">${placeCarry(X, 32)}</b> denarii, and the men at the fire are on foot.`; } },
+      { label: () => $t('wilds.horses.opts.cut_the_lines_and_drive_the'), run: X => { placeSoften(X, 0.15); return $t('wilds.horses.opts.thirty_frightened_animals_go'); } },
+      { label: () => $t('wilds.horses.opts.lead_two_mules_away_quietly_they'), run: X => `${$t('wilds.horses.opts.the_boy_is_looking_the_other_way', { placeCarry: placeCarry(X, 20) })}` },
+      { label: () => $t('wilds.horses.opts.leave_them_the_boy_has_not_seen'), run: () => $t('wilds.horses.opts.you_go_by_on_the_far_side_of_the') },
+      { need: withOrigin($t('wilds.PLACE_SITS.water.numidia'), $t('wilds.horses.opts.thrace')), label: (X, g) => $t('wilds.horses.opts.name_grew_up_among_horses_he', { name: g.name }), run: (X, g) => { placeSoften(X, 0.08); return `${$t('wilds.horses.opts.name_walks_in_among_them', { name: g.name, placeCarry: placeCarry(X, 32) })}`; } },
     ] },
-  wine: { in: 'camp', k: 'choice', title: 'The wine',
-    text: () => 'A cart of wine jars, taken off the road and not yet broached, stands under an awning. They mean to drink it tonight.',
+  wine: { in: 'camp', k: 'choice', title: $t('wilds.wine.title.the_wine'),
+    text: () => $t('wilds.wine.text.a_cart_of_wine_jars_taken_off'),
     opts: [
-      { label: () => 'Let your men have a jar (their spirits rise; they are slower for it)', run: () => { taleCheer(6); taleTire(8); return 'One jar goes round, and then a second. They go on in good heart, and not very fast.'; } },
-      { label: () => 'Leave it, and come at them late, when it is drunk (a week; they fight the worse)', run: X => { placeWeek(); placeSoften(X, 0.2); return 'You lie up in the bracken and listen to them drink it. It takes them most of a week. When you come down they can hardly find their swords.'; } },
-      { need: withStaff('medicus'), label: (X, w) => `${w.name}, your medicus, has poppy in his chest: it goes into the jars (the heart fights much the worse)`, run: (X, w) => { placeSoften(X, 0.3); return `${w.name} lifts each seal with a hot knife and puts it back as he found it. By the time you reach the fire they are dull, slow and sick.`; } },
+      { label: () => $t('wilds.wine.opts.let_your_men_have_a_jar_their'), run: () => { taleCheer(6); taleTire(8); return $t('wilds.wine.opts.one_jar_goes_round_and_then_a'); } },
+      { label: () => $t('wilds.wine.opts.leave_it_and_come_at_them_late'), run: X => { placeWeek(); placeSoften(X, 0.2); return $t('wilds.wine.opts.you_lie_up_in_the_bracken_and'); } },
+      { need: withStaff('medicus'), label: (X, w) => $t('wilds.wine.opts.name_your_medicus_has_poppy_in', { name: w.name }), run: (X, w) => { placeSoften(X, 0.3); return $t('wilds.wine.opts.name_lifts_each_seal_with_a_hot', { name: w.name }); } },
     ] },
-  pen: { in: 'camp', k: 'choice', title: 'Villagers in a pen',
-    text: () => 'Six villagers are penned in a fold of hurdles, with their hands tied: to be sold south, when the slavers\' agent comes.',
+  pen: { in: 'camp', k: 'choice', title: $t('wilds.pen.title.villagers_in_a_pen'),
+    text: () => $t('wilds.pen.text.six_villagers_are_penned_in_a'),
     opts: [
-      { label: () => 'Break the pen now (they scatter; the camp will know something is wrong)', run: X => { G.fame += 2; favor('temple', 2); placeRouse(X); return 'They go in six directions, and one of them is seen. The fire will be standing to when you reach it, with a man called in. It will be told in their village who let them out: +2 fame, and the Temple hears of it.'; } },
-      { label: () => 'Tell them to lie still until it is over (the Temple will hear how they were brought out)', run: X => { X.P.carried.push({ favor: ['temple', 3] }); return 'They lie down in the straw and do not make a sound. If you come out of this, you bring them with you, and their priest will know who did it.'; } },
-      { need: () => (G.roster.length < capacity() ? { name: 'One of them' } : null), label: () => 'One of them, a smith\'s son, asks for a sword in place of the road home (he joins your school)', run: X => { const g = placeRecruit(X, 'Taken out of an outlaws\' slave pen, and asked for a sword in place of the road home.'); return `You cut him loose and put a dead man's sword in his hand. <b>${g.name}</b>, a ${CLASSES[g.cls].name} by build, is with your school from now on. The rest lie still.`; } },
+      { label: () => $t('wilds.pen.opts.break_the_pen_now_they_scatter'), run: X => { G.fame += 2; favor('temple', 2); placeRouse(X); return $t('wilds.pen.opts.they_go_in_six_directions_and'); } },
+      { label: () => $t('wilds.pen.opts.tell_them_to_lie_still_until_it'), run: X => { X.P.carried.push({ favor: ['temple', 3] }); return $t('wilds.pen.opts.they_lie_down_in_the_straw_and'); } },
+      { need: () => (G.roster.length < capacity() ? { name: $t('wilds.pen.opts.one_of_them') } : null), label: () => $t('wilds.pen.opts.one_of_them_a_smiths_son_asks'), run: X => { const g = placeRecruit(X, $t('wilds.pen.opts.taken_out_of_an_outlaws_slave')); return `${$t('wilds.pen.opts.you_cut_him_loose_and_put_a_dead', { name: g.name, name2: CLASSES[g.cls].name })}`; } },
     ] },
-  cook: { in: 'camp', k: 'choice', title: 'The cook',
-    text: () => 'An old woman is stirring a pot over a fire of her own. She looks up without surprise. "You will want to know how many," she says.',
+  cook: { in: 'camp', k: 'choice', title: $t('wilds.cook.title.the_cook'),
+    text: () => $t('wilds.cook.text.an_old_woman_is_stirring_a_pot'),
     opts: [
-      { label: X => `Give her silver (${10 * X.t} denarii; you learn what is ahead, and how strong)`, ok: X => G.denarii >= 10 * X.t, run: X => { G.denarii -= 10 * X.t; placeTold(X, 2); return 'She tells you how many, and who leads them, and where each of them sleeps, and puts the silver in the pot.'; } },
-      { label: () => 'Eat what she offers, and say nothing', run: () => { taleTire(-6); return 'It is mutton, and it is good. They go on the better for it. She says nothing more.'; } },
-      { label: () => 'Threaten her (she may talk, or scream)', run: X => { if (chance(0.5)) { placeTold(X, 1); return 'She looks at the sword and tells you where the pickets are. She does not tell you how many are at the fire.'; } placeRouse(X); return 'She screams like a kite. They will be standing to when you come, with a man called in.'; } },
-      { need: withStaff('cook'), label: (X, w) => `${w.name}, your cook, tastes the pot and tells her what it wants (she tells him the rest for nothing)`, run: (X, w) => { placeTold(X, 2); taleTire(-4); return `${w.name} tastes it, makes a face, and finds her some thyme. By the time the pot is right she has told him how many they are, who leads them and where each one sleeps, and fed your men besides.`; } },
+      { label: X => $t('wilds.cook.opts.give_her_silver_v_denarii_you', { v: 10 * X.t }), ok: X => G.denarii >= 10 * X.t, run: X => { G.denarii -= 10 * X.t; placeTold(X, 2); return $t('wilds.cook.opts.she_tells_you_how_many_and_who'); } },
+      { label: () => $t('wilds.cook.opts.eat_what_she_offers_and_say'), run: () => { taleTire(-6); return $t('wilds.cook.opts.it_is_mutton_and_it_is_good_they'); } },
+      { label: () => $t('wilds.cook.opts.threaten_her_she_may_talk_or'), run: X => { if (chance(0.5)) { placeTold(X, 1); return $t('wilds.cook.opts.she_looks_at_the_sword_and_tells'); } placeRouse(X); return $t('wilds.cook.opts.she_screams_like_a_kite_they'); } },
+      { need: withStaff('cook'), label: (X, w) => $t('wilds.cook.opts.name_your_cook_tastes_the_pot', { name: w.name }), run: (X, w) => { placeTold(X, 2); taleTire(-4); return $t('wilds.cook.opts.name_tastes_it_makes_a_face_and', { name: w.name }); } },
     ] },
-  tallies: { in: 'camp', k: 'choice', title: 'Tally sticks',
-    text: () => 'In a lean-to are bundles of tally sticks, each notched and tied with a carter\'s token: who has paid these men for the use of the road, and how much.',
+  tallies: { in: 'camp', k: 'choice', title: $t('wilds.tallies.title.tally_sticks'),
+    text: () => $t('wilds.tallies.text.in_a_lean_to_are_bundles_of'),
     opts: [
-      { label: () => 'Take them to the Magistrate (if you come out)', run: X => { X.P.carried.push({ favor: ['magistrate', 4] }); return 'They go into a sack. The Magistrate will be glad to know which of the town\'s carters have been paying robbers.'; } },
-      { label: () => 'Take them to the Guild, who will pay to see them burned (if you come out)', run: X => `They go into a sack. The Guild will give <b class="gold num">${placeCarry(X, 25)}</b> denarii to have them, and no questions.` },
-      { label: () => 'Burn them here', run: () => 'They burn well. Nobody will ever know who paid.' },
-      { need: withStaff('dispensator'), label: (X, w) => `${w.name}, your steward, reads the notches (he knows whose mark is on the thickest bundle)`, run: (X, w) => `${w.name} runs his thumb down the notches and whistles. The thickest bundle carries the mark of the Guild's own factor. The Guild will give <b class="gold num">${placeCarry(X, 40)}</b> denarii to have that one, and will not haggle.` },
+      { label: () => $t('wilds.tallies.opts.take_them_to_the_magistrate_if'), run: X => { X.P.carried.push({ favor: ['magistrate', 4] }); return $t('wilds.tallies.opts.they_go_into_a_sack_the'); } },
+      { label: () => $t('wilds.tallies.opts.take_them_to_the_guild_who_will'), run: X => `${$t('wilds.tallies.opts.they_go_into_a_sack_the_guild', { placeCarry: placeCarry(X, 25) })}` },
+      { label: () => $t('wilds.tallies.opts.burn_them_here'), run: () => $t('wilds.tallies.opts.they_burn_well_nobody_will_ever') },
+      { need: withStaff('dispensator'), label: (X, w) => $t('wilds.tallies.opts.name_your_steward_reads_the', { name: w.name }), run: (X, w) => `${$t('wilds.tallies.opts.name_runs_his_thumb_down_the', { name: w.name, placeCarry: placeCarry(X, 40) })}` },
     ] },
-  wounded: { in: 'camp', k: 'choice', title: 'One of theirs, hurt',
-    text: () => 'A man lies in a lean-to with a spear wound gone bad. His own people have left him water, and nothing else.',
+  wounded: { in: 'camp', k: 'choice', title: $t('wilds.wounded.title.one_of_theirs_hurt'),
+    text: () => $t('wilds.wounded.text.a_man_lies_in_a_lean_to_with_a'),
     opts: [
-      { label: () => 'Finish him', run: () => 'It is a kindness, of a sort.' },
-      { label: () => 'Ask him who leads here, and how many stand with him (you learn how strong the heart is)', run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return 'He owes them nothing. He tells you the leader\'s name, how he fights, and how many will stand with him.'; } },
-      { need: X => (G.roster.length < capacity() ? withStaff('medicus')(X) : null), label: (X, w) => `${w.name}, your medicus, cleans the wound; the man swears he is done with them (he joins your school, hurt)`, run: (X, w) => { const g = placeRecruit(X, 'An outlaw left to die by his own people, and mended by the school\'s medicus.'); g.injury = 4; g.hp = Math.round(maxHp(g) * 0.4); g.morale = 45; return `${w.name} cuts and washes and binds. <b>${g.name}</b> will not fight for four weeks, but he will live, and he says he knows whom he owes it to.`; } },
+      { label: () => $t('wilds.wounded.opts.finish_him'), run: () => $t('wilds.wounded.opts.it_is_a_kindness_of_a_sort') },
+      { label: () => $t('wilds.wounded.opts.ask_him_who_leads_here_and_how'), run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return $t('wilds.wounded.opts.he_owes_them_nothing_he_tells'); } },
+      { need: X => (G.roster.length < capacity() ? withStaff('medicus')(X) : null), label: (X, w) => $t('wilds.wounded.opts.name_your_medicus_cleans_the', { name: w.name }), run: (X, w) => { const g = placeRecruit(X, $t('wilds.wounded.opts.an_outlaw_left_to_die_by_his_own')); g.injury = 4; g.hp = Math.round(maxHp(g) * 0.4); g.morale = 45; return `${$t('wilds.wounded.opts.name_cuts_and_washes_and_binds', { name: w.name, name2: g.name })}`; } },
     ] },
-  laverna: { in: 'camp', k: 'choice', title: 'The thieves\' altar',
-    text: () => 'They have set up a stone to the goddess of thieves, and hung it with what they could not sell: rings, a child\'s amulet, a priest\'s headband.',
+  laverna: { in: 'camp', k: 'choice', title: $t('wilds.laverna.title.the_thieves_altar'),
+    text: () => $t('wilds.laverna.text.they_have_set_up_a_stone_to_the'),
     opts: [
-      { label: () => 'Take it all (the men are uneasy)', run: X => { taleCheer(-2); return `It comes to <b class="gold num">${placeCarry(X, 14)}</b> denarii. The men who carry it keep it away from their skin.`; } },
-      { label: () => 'Take only the priest\'s things, for the Temple (if you come out)', run: X => { X.P.carried.push({ favor: ['temple', 3] }); return 'You take the headband and the amulet, and leave her the rings.'; } },
-      { label: () => 'Leave it', run: () => 'You leave her what is hers.' },
-      { need: withTrait('blessed'), label: (X, g) => `${g.name}, whom the goddess watches, asks her leave first (it is all taken, and nobody is uneasy)`, run: (X, g) => { taleCheer(2); return `${g.name} pours a little wine at the foot of the stone and says that what was stolen is only being stolen back. Nobody minds carrying it after that: <b class="gold num">${placeCarry(X, 14)}</b> denarii.`; } },
+      { label: () => $t('wilds.laverna.opts.take_it_all_the_men_are_uneasy'), run: X => { taleCheer(-2); return `${$t('wilds.laverna.opts.it_comes_to_placecarry_denarii', { placeCarry: placeCarry(X, 14) })}`; } },
+      { label: () => $t('wilds.laverna.opts.take_only_the_priests_things_for'), run: X => { X.P.carried.push({ favor: ['temple', 3] }); return $t('wilds.laverna.opts.you_take_the_headband_and_the'); } },
+      { label: () => $t('wilds.laverna.opts.leave_it'), run: () => $t('wilds.laverna.opts.you_leave_her_what_is_hers') },
+      { need: withTrait('blessed'), label: (X, g) => $t('wilds.laverna.opts.name_whom_the_goddess_watches', { name: g.name }), run: (X, g) => { taleCheer(2); return `${$t('wilds.laverna.opts.name_pours_a_little_wine_at_the', { name: g.name, placeCarry: placeCarry(X, 14) })}`; } },
     ] },
-  ring: { in: 'camp', k: 'choice', title: 'A fight in a ring',
-    text: () => 'In a hollow two of them are fighting with knives inside a ring of others, for a share of something. Nobody is watching the path.',
+  ring: { in: 'camp', k: 'choice', title: $t('wilds.ring.title.a_fight_in_a_ring'),
+    text: () => $t('wilds.ring.text.in_a_hollow_two_of_them_are'),
     opts: [
-      { label: () => 'Go round while they are busy', run: () => 'You go round. Somebody wins, by the noise.' },
-      { label: () => 'Rush them (a fight, here and now, with the watchers half drunk; they will not be at the fire)', run: X => { const foes = wildMen(X.t, Math.max(1, Math.round(wildCount(X.t) * PLACE_OUTLIERS))); foes.forEach(f => { f.hp = Math.round(f.hp * 0.8); }); placeThin(X); return placeFight(X.s, 'The men at the ring', foes); } },
-      { need: withTrait('pitfighter', 'duelist'), label: (X, g) => `${g.name} walks into the ring and calls out the winner (he fights alone; their best man will not be at the fire)`, run: (X, g) => { placeThin(X); return placeFight(X.s, 'The winner of the ring', wildMen(X.t, 1, 3), { solo: g.id }); } },
+      { label: () => $t('wilds.ring.opts.go_round_while_they_are_busy'), run: () => $t('wilds.ring.opts.you_go_round_somebody_wins_by') },
+      { label: () => $t('wilds.ring.opts.rush_them_a_fight_here_and_now'), run: X => { const foes = wildMen(X.t, Math.max(1, Math.round(wildCount(X.t) * PLACE_OUTLIERS))); foes.forEach(f => { f.hp = Math.round(f.hp * 0.8); }); placeThin(X); return placeFight(X.s, $t('wilds.ring.opts.the_men_at_the_ring'), foes); } },
+      { need: withTrait('pitfighter', 'duelist'), label: (X, g) => $t('wilds.ring.opts.name_walks_into_the_ring_and', { name: g.name }), run: (X, g) => { placeThin(X); return placeFight(X.s, $t('wilds.ring.opts.the_winner_of_the_ring'), wildMen(X.t, 1, 3), { solo: g.id }); } },
     ] },
-  soldier: { in: 'camp', k: 'choice', title: 'A soldier among them',
-    text: X => `One of them wears a legionary's belt. He walks up to you alone and says he was of the garrison, that he is sick of mutton and thieves, and that he will come over to any man who pays a soldier's bounty: ${50 * X.t} denarii.`,
+  soldier: { in: 'camp', k: 'choice', title: $t('wilds.soldier.title.a_soldier_among_them'),
+    text: X => $t('wilds.soldier.text.one_of_them_wears_a_legionarys', { v: 50 * X.t }),
     opts: [
-      { label: X => `Pay him (${50 * X.t} denarii; he joins your school, and the heart is a man short)`, ok: X => G.denarii >= 50 * X.t && G.roster.length < capacity(), run: X => { G.denarii -= 50 * X.t; placeThin(X); const g = placeRecruit(X, 'A deserter from the garrison, who sold his sword to the school for a soldier\'s bounty.'); return `He bites one coin, and falls in at the back of the column. <b>${g.name}</b> is yours now.`; } },
-      { label: () => 'Take him to the Magistrate as a deserter (he pays for them, if you come out)', run: X => { const c = placeCarry(X, 15); X.P.carried.push({ favor: ['magistrate', 2] }); placeThin(X); return `He is bound before he understands. The Magistrate gives <b class="gold num">${c}</b> denarii for a deserter, and remembers who brought him.`; } },
-      { label: () => 'Send him back to his fire', run: () => 'He spits, and goes back.' },
-      { need: X => (G.roster.length < capacity() ? withTrait('disciplined', 'drillmaster')(X) : null), ok: X => G.denarii >= 25 * X.t, label: (X, g) => `${g.name} talks to him as one who has stood in a line (${25 * X.t} denarii: half the bounty; he joins your school, and the heart is a man short)`, run: (X, g) => { G.denarii -= 25 * X.t; placeThin(X); const m = placeRecruit(X, 'A deserter from the garrison, talked over to the school by a man who had stood in a line himself.'); makeBond(g, m, 'friend'); return `${g.name} asks him which century, and who his optio was, and whether the bread was as bad as they say. He comes over for half. <b>${m.name}</b> is yours now.`; } },
+      { label: X => $t('wilds.soldier.opts.pay_him_v_denarii_he_joins_your', { v: 50 * X.t }), ok: X => G.denarii >= 50 * X.t && G.roster.length < capacity(), run: X => { G.denarii -= 50 * X.t; placeThin(X); const g = placeRecruit(X, $t('wilds.soldier.opts.a_deserter_from_the_garrison_who')); return `${$t('wilds.soldier.opts.he_bites_one_coin_and_falls_in', { name: g.name })}`; } },
+      { label: () => $t('wilds.soldier.opts.take_him_to_the_magistrate_as_a'), run: X => { const c = placeCarry(X, 15); X.P.carried.push({ favor: ['magistrate', 2] }); placeThin(X); return `${$t('wilds.soldier.opts.he_is_bound_before_he', { c })}`; } },
+      { label: () => $t('wilds.soldier.opts.send_him_back_to_his_fire'), run: () => $t('wilds.soldier.opts.he_spits_and_goes_back') },
+      { need: X => (G.roster.length < capacity() ? withTrait('disciplined', 'drillmaster')(X) : null), ok: X => G.denarii >= 25 * X.t, label: (X, g) => $t('wilds.soldier.opts.name_talks_to_him_as_one_who_has', { name: g.name, v: 25 * X.t }), run: (X, g) => { G.denarii -= 25 * X.t; placeThin(X); const m = placeRecruit(X, $t('wilds.soldier.opts.a_deserter_from_the_garrison')); makeBond(g, m, 'friend'); return `${$t('wilds.soldier.opts.name_asks_him_which_century_and', { name: g.name, name2: m.name })}`; } },
     ] },
 
   // ---- to be settled, in a ruin ----
-  door: { in: 'ruin', k: 'choice', title: 'A sealed door',
-    text: () => 'A side door has been sealed with lead, and somebody has cut a curse into the lead with a nail.',
+  door: { in: 'ruin', k: 'choice', title: $t('wilds.door.title.a_sealed_door'),
+    text: () => $t('wilds.door.text.a_side_door_has_been_sealed_with'),
     opts: [
-      { label: () => 'Break it open (what is behind it is yours; the curse is somebody\'s)', run: X => { taleCheer(-3); return `Behind it is a closet of plate, wrapped in rotten linen: <b class="gold num">${placeCarry(X, 16)}</b> denarii. Nothing happens to the men who broke it, yet, and they do not stop thinking about it.`; } },
-      { label: () => 'Leave it sealed', run: () => 'You leave it as it was meant to be left.' },
-      { need: withTrait('gravewise'), label: (X, g) => `${g.name} knows how such doors were weighted, and opens it without breaking anything`, run: (X, g) => `${g.name} finds the pin in the lintel and draws it. The door swings in on its own weight, with the seal and the curse still whole. "Now it is not broken," he says, "so nobody is cursed." There is plate behind it: <b class="gold num">${placeCarry(X, 20)}</b> denarii.` },
+      { label: () => $t('wilds.door.opts.break_it_open_what_is_behind_it'), run: X => { taleCheer(-3); return `${$t('wilds.door.opts.behind_it_is_a_closet_of_plate', { placeCarry: placeCarry(X, 16) })}`; } },
+      { label: () => $t('wilds.door.opts.leave_it_sealed'), run: () => $t('wilds.door.opts.you_leave_it_as_it_was_meant_to') },
+      { need: withTrait('gravewise'), label: (X, g) => $t('wilds.door.opts.name_knows_how_such_doors_were', { name: g.name }), run: (X, g) => `${$t('wilds.door.opts.name_finds_the_pin_in_the_lintel', { name: g.name, placeCarry: placeCarry(X, 20) })}` },
     ] },
-  trapped: { in: 'ruin', k: 'choice', title: 'A man under a lintel',
-    text: () => 'A tomb-robber lies with his leg under a fallen lintel. He has been there two days, and his friends have not come back for him.',
+  trapped: { in: 'ruin', k: 'choice', title: $t('wilds.trapped.title.a_man_under_a_lintel'),
+    text: () => $t('wilds.trapped.text.a_tomb_robber_lies_with_his_leg'),
     opts: [
-      { label: () => 'Lift it off him; he can tell you what is ahead (tiring)', run: X => { taleTire(6); placeTold(X, 1); return 'It takes six men and a beam. He tells you every room of the place, crawling beside you, and then he crawls out.'; } },
-      { label: () => 'Take his sack and leave him (the men do not like it)', run: X => { taleCheer(-3); return `There are <b class="gold num">${placeCarry(X, 12)}</b> denarii of somebody's grave goods in it. He curses you until you cannot hear him.`; } },
-      { label: () => 'Leave him, and his sack', run: () => 'You step over him.' },
-      { need: withTrait('brute'), label: (X, g) => `${g.name} lifts it alone; the man will tell him anything (you learn what is ahead, and how strong)`, run: (X, g) => { placeTold(X, 2); return `${g.name} takes the lintel in both arms and stands up with it. The robber looks at him as a man looks at a god, and tells him everything: the rooms, who is in them, and how many.`; } },
+      { label: () => $t('wilds.trapped.opts.lift_it_off_him_he_can_tell_you'), run: X => { taleTire(6); placeTold(X, 1); return $t('wilds.trapped.opts.it_takes_six_men_and_a_beam_he'); } },
+      { label: () => $t('wilds.trapped.opts.take_his_sack_and_leave_him_the'), run: X => { taleCheer(-3); return `${$t('wilds.trapped.opts.there_are_placecarry_denarii_of', { placeCarry: placeCarry(X, 12) })}`; } },
+      { label: () => $t('wilds.trapped.opts.leave_him_and_his_sack'), run: () => $t('wilds.trapped.opts.you_step_over_him') },
+      { need: withTrait('brute'), label: (X, g) => $t('wilds.trapped.opts.name_lifts_it_alone_the_man_will', { name: g.name }), run: (X, g) => { placeTold(X, 2); return $t('wilds.trapped.opts.name_takes_the_lintel_in_both', { name: g.name }); } },
     ] },
-  mosaic: { in: 'ruin', k: 'choice', title: 'A floor that is a map',
-    text: () => 'The floor of this room is a mosaic of the house itself as it stood: every room and passage, with a word set in each.',
+  mosaic: { in: 'ruin', k: 'choice', title: $t('wilds.mosaic.title.a_floor_that_is_a_map'),
+    text: () => $t('wilds.mosaic.text.the_floor_of_this_room_is_a'),
     opts: [
-      { label: () => 'Copy it onto a tablet (you learn what is ahead)', run: X => { placeTold(X, 1); return 'It takes an hour to copy. Some of the rooms have a little skull set in them, and some a little jar.'; } },
-      { label: () => 'Prise out the gilded pieces (the map is spoiled)', run: X => `The gilt pieces come up with a knife: <b class="gold num">${placeCarry(X, 12)}</b> denarii. What is left is a floor with holes in it.` },
-      { need: withOrigin('Greece'), label: (X, g) => `${g.name} can read the words (you learn what is ahead, and how strong the heart is)`, run: (X, g) => { const S = placeShape(X.s); placeTold(X, 1); X.P.known[S.heart] = 2; return `${g.name} reads them aloud: the bath, the cold store, the master's strongroom. Beside the strongroom somebody has scratched, much later, how many men it takes to hold it.`; } },
+      { label: () => $t('wilds.mosaic.opts.copy_it_onto_a_tablet_you_learn'), run: X => { placeTold(X, 1); return $t('wilds.mosaic.opts.it_takes_an_hour_to_copy_some_of'); } },
+      { label: () => $t('wilds.mosaic.opts.prise_out_the_gilded_pieces_the'), run: X => `${$t('wilds.mosaic.opts.the_gilt_pieces_come_up_with_a', { placeCarry: placeCarry(X, 12) })}` },
+      { need: withOrigin($t('wilds.mosaic.opts.greece')), label: (X, g) => $t('wilds.mosaic.opts.name_can_read_the_words_you', { name: g.name }), run: (X, g) => { const S = placeShape(X.s); placeTold(X, 1); X.P.known[S.heart] = 2; return $t('wilds.mosaic.opts.name_reads_them_aloud_the_bath', { name: g.name }); } },
     ] },
-  legionary: { in: 'ruin', k: 'choice', title: 'A soldier, unburied',
-    text: () => 'A man in a soldier\'s harness sits against the wall where he died, long ago, with his sword across his knees.',
+  legionary: { in: 'ruin', k: 'choice', title: $t('wilds.legionary.title.a_soldier_unburied'),
+    text: () => $t('wilds.legionary.text.a_man_in_a_soldiers_harness_sits'),
     opts: [
-      { label: () => 'Bury him as he would have wished (a little tiring; the men are easier)', run: () => { taleTire(5); taleCheer(4); return 'You lay him under stones, with a coin in his mouth and his face to the east. The men are quieter for it, and steadier.'; } },
-      { label: () => 'Take what he carried (the men do not like it)', run: X => { taleCheer(-2); const it = wildPiece(X.t); X.P.carried.push({ it }); return `The leather is dust, but the metal is sound: ${itemName(it)}.`; } },
-      { label: () => 'Leave him as he is', run: () => 'You go by, and nobody looks at him.' },
+      { label: () => $t('wilds.legionary.opts.bury_him_as_he_would_have_wished'), run: () => { taleTire(5); taleCheer(4); return $t('wilds.legionary.opts.you_lay_him_under_stones_with_a'); } },
+      { label: () => $t('wilds.legionary.opts.take_what_he_carried_the_men_do'), run: X => { taleCheer(-2); const it = wildPiece(X.t); X.P.carried.push({ it }); return $t('wilds.legionary.opts.the_leather_is_dust_but_the', { itemName: itemName(it) }); } },
+      { label: () => $t('wilds.legionary.opts.leave_him_as_he_is'), run: () => $t('wilds.legionary.opts.you_go_by_and_nobody_looks_at') },
     ] },
-  squatters: { in: 'ruin', k: 'choice', title: 'People living in the vault',
-    text: () => 'A family is living in the vault: runaways, with a fire, a goat and three children. The man stands in front of them with a billhook, shaking.',
+  squatters: { in: 'ruin', k: 'choice', title: $t('wilds.squatters.title.people_living_in_the_vault'),
+    text: () => $t('wilds.squatters.text.a_family_is_living_in_the_vault'),
     opts: [
-      { label: () => 'Let them be, and ask only what they know of the place (you learn what is ahead)', run: X => { placeTold(X, 1); return 'The woman answers for him. They have lived here two winters, and they know which rooms to keep out of, and why.'; } },
-      { label: () => 'Give them bread, and go on', run: () => { taleCheer(2); return 'The children eat it before you are out of the room. Your men walk easier.'; } },
-      { label: () => 'Take them to the Magistrate when you come out (he pays for runaways; the men do not like it)', run: X => { taleCheer(-4); return `They come along roped together. The Magistrate gives <b class="gold num">${placeCarry(X, 12)}</b> denarii for the five of them.`; } },
+      { label: () => $t('wilds.squatters.opts.let_them_be_and_ask_only_what'), run: X => { placeTold(X, 1); return $t('wilds.squatters.opts.the_woman_answers_for_him_they'); } },
+      { label: () => $t('wilds.squatters.opts.give_them_bread_and_go_on'), run: () => { taleCheer(2); return $t('wilds.squatters.opts.the_children_eat_it_before_you'); } },
+      { label: () => $t('wilds.squatters.opts.take_them_to_the_magistrate_when'), run: X => { taleCheer(-4); return `${$t('wilds.squatters.opts.they_come_along_roped_together', { placeCarry: placeCarry(X, 12) })}`; } },
     ] },
-  idol: { in: 'ruin', k: 'choice', title: 'A god in a niche',
-    text: () => 'A household god of bronze, a hand high, stands in a niche with its silver eyes still in.',
+  idol: { in: 'ruin', k: 'choice', title: $t('wilds.idol.title.a_god_in_a_niche'),
+    text: () => $t('wilds.idol.text.a_household_god_of_bronze_a_hand'),
     opts: [
-      { label: () => 'Take it (it may sit badly with the men)', run: X => { const c = placeCarry(X, 14), bad = chance(0.3); if (bad) taleCheer(-3); return `It is worth <b class="gold num">${c}</b> denarii.${bad ? ' One of the men swears it turned its head as it went into the sack, and the others half believe him.' : ''}`; } },
-      { label: () => 'Leave it an offering (5 denarii; the men are easier)', ok: () => G.denarii >= 5, run: () => { G.denarii -= 5; taleCheer(3); return 'Five denarii go into the niche. It is somebody\'s god, after all.'; } },
-      { label: () => 'Leave it', run: () => 'It watches you go.' },
-      { need: withTrait('blessed'), label: (X, g) => `${g.name}, whom the goddess watches, asks it to come with you`, run: (X, g) => { taleCheer(3); return `${g.name} speaks to it for a while, and then lifts it down with both hands, as one lifts a child. It rides in his pack, and is worth <b class="gold num">${placeCarry(X, 14)}</b> denarii to anyone who would sell it. The men are glad of it.`; } },
+      { label: () => $t('wilds.idol.opts.take_it_it_may_sit_badly_with'), run: X => { const c = placeCarry(X, 14), bad = chance(0.3); if (bad) taleCheer(-3); return `${$t('wilds.idol.opts.it_is_worth_c_denarii_v', { c, v: bad ? $t('wilds.idol.opts.one_of_the_men_swears_it_turned') : '' })}`; } },
+      { label: () => $t('wilds.idol.opts.leave_it_an_offering_5_denarii'), ok: () => G.denarii >= 5, run: () => { G.denarii -= 5; taleCheer(3); return $t('wilds.idol.opts.five_denarii_go_into_the_niche'); } },
+      { label: () => $t('wilds.laverna.opts.leave_it'), run: () => $t('wilds.idol.opts.it_watches_you_go') },
+      { need: withTrait('blessed'), label: (X, g) => $t('wilds.idol.opts.name_whom_the_goddess_watches', { name: g.name }), run: (X, g) => { taleCheer(3); return `${$t('wilds.idol.opts.name_speaks_to_it_for_a_while', { name: g.name, placeCarry: placeCarry(X, 14) })}`; } },
     ] },
-  vintage: { in: 'ruin', k: 'choice', title: 'Wine forty years old',
-    text: () => 'The cellar is dry, and one rack of jars is still sealed: forty years old, by the consul\'s name on the clay.',
+  vintage: { in: 'ruin', k: 'choice', title: $t('wilds.vintage.title.wine_forty_years_old'),
+    text: () => $t('wilds.vintage.text.the_cellar_is_dry_and_one_rack'),
     opts: [
-      { label: () => 'Broach one (their spirits rise; a man may be sick)', run: () => { taleCheer(6); if (!chance(0.25)) return 'It has turned to something like honey and smoke. They drink it out of their helmets, and go on singing under their breath.'; const g = placeUnlucky(); placeHurt(g, 0.1); return `Most of it is like honey and smoke. The jar <b>${g.name}</b> opens is not, and he is on his knees for an hour.`; } },
-      { label: () => 'Carry out what four men can lift (heavy; a wine merchant will pay)', run: X => { taleTire(8); return `Four jars, slung on spear shafts: <b class="gold num">${placeCarry(X, 20)}</b> denarii to the right buyer.`; } },
-      { label: () => 'Leave it', run: () => 'You leave it for the next forty years.' },
-      { need: withStaff('cook'), label: (X, w) => `${w.name}, your cook, knows by the seal which jars have kept (nobody is sick, and the best are carried out)`, run: (X, w) => { taleCheer(6); return `${w.name} taps each seal and smells the clay. Two jars he pours on the floor. One goes round the column, and the best four go out on spear shafts: <b class="gold num">${placeCarry(X, 20)}</b> denarii to the right buyer.`; } },
+      { label: () => $t('wilds.vintage.opts.broach_one_their_spirits_rise_a'), run: () => { taleCheer(6); if (!chance(0.25)) return $t('wilds.vintage.opts.it_has_turned_to_something_like'); const g = placeUnlucky(); placeHurt(g, 0.1); return `${$t('wilds.vintage.opts.most_of_it_is_like_honey_and', { name: g.name })}`; } },
+      { label: () => $t('wilds.vintage.opts.carry_out_what_four_men_can_lift'), run: X => { taleTire(8); return `${$t('wilds.vintage.opts.four_jars_slung_on_spear_shafts', { placeCarry: placeCarry(X, 20) })}`; } },
+      { label: () => $t('wilds.laverna.opts.leave_it'), run: () => $t('wilds.vintage.opts.you_leave_it_for_the_next_forty') },
+      { need: withStaff('cook'), label: (X, w) => $t('wilds.vintage.opts.name_your_cook_knows_by_the_seal', { name: w.name }), run: (X, w) => { taleCheer(6); return `${$t('wilds.vintage.opts.name_taps_each_seal_and_smells', { name: w.name, placeCarry: placeCarry(X, 20) })}`; } },
     ] },
-  dome: { in: 'ruin', k: 'choice', title: 'A room that whispers',
-    text: () => 'The room is round and domed, and a whisper at one wall is heard at the other. Voices come into it from deeper in: whoever holds the heart of this place is talking.',
+  dome: { in: 'ruin', k: 'choice', title: $t('wilds.dome.title.a_room_that_whispers'),
+    text: () => $t('wilds.dome.text.the_room_is_round_and_domed_and'),
     opts: [
-      { label: () => 'Listen (you learn how strong the heart is)', run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return 'You stand a long time with your ear to the wall. In the end you have counted them, and you know which voice the others stop talking for.'; } },
-      { label: () => 'Shout into it (it will sound like a hundred men: some may run, or all may stand to)', run: X => { if (chance(0.5) && placeThin(X)) return 'Your voice goes into the hill and comes back like an army. There is a silence, and then the sound of somebody running, and not towards you.'; placeRouse(X); return 'Your voice goes into the hill and comes back like an army. Nobody runs. They will be waiting, and one more with them than there was.'; } },
-      { need: withTrait('watchful'), label: (X, g) => `${g.name} counts them by their voices, and hears where they keep their watch (you learn what is ahead, and how strong)`, run: (X, g) => { placeTold(X, 2); return `${g.name} listens with his eyes shut, moving his lips. He can tell you how many, how far, and behind which doors.`; } },
+      { label: () => $t('wilds.dome.opts.listen_you_learn_how_strong_the'), run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return $t('wilds.dome.opts.you_stand_a_long_time_with_your'); } },
+      { label: () => $t('wilds.dome.opts.shout_into_it_it_will_sound_like'), run: X => { if (chance(0.5) && placeThin(X)) return $t('wilds.dome.opts.your_voice_goes_into_the_hill'); placeRouse(X); return $t('wilds.dome.opts.your_voice_goes_into_the_hill_2'); } },
+      { need: withTrait('watchful'), label: (X, g) => $t('wilds.dome.opts.name_counts_them_by_their_voices', { name: g.name }), run: (X, g) => { placeTold(X, 2); return $t('wilds.dome.opts.name_listens_with_his_eyes_shut', { name: g.name }); } },
     ] },
-  diggers: { in: 'ruin', k: 'choice', title: 'Others, digging',
-    text: () => 'Three men from the town are digging here by lamplight: treasure-hunters, with a mule outside and a hole waist deep.',
+  diggers: { in: 'ruin', k: 'choice', title: $t('wilds.diggers.title.others_digging'),
+    text: () => $t('wilds.diggers.text.three_men_from_the_town_are'),
     opts: [
-      { label: () => 'Let them dig, for a share of what they have', run: X => `They pay to be left alone: <b class="gold num">${placeCarry(X, 10)}</b> denarii, out of the hole.` },
-      { label: () => 'Drive them off (a fight, here and now)', run: X => placeFight(X.s, 'The diggers', wildMen(Math.max(1, X.t - 1), 2)) },
-      { need: withTrait('travelled'), label: (X, g) => `${g.name} knows their leader from the road (you learn what is ahead)`, run: (X, g) => { placeTold(X, 1); return `${g.name} calls one of them by his name. They have been all through the upper rooms, and they tell him what is in each, and which they ran from.`; } },
+      { label: () => $t('wilds.diggers.opts.let_them_dig_for_a_share_of_what'), run: X => `${$t('wilds.diggers.opts.they_pay_to_be_left_alone', { placeCarry: placeCarry(X, 10) })}` },
+      { label: () => $t('wilds.diggers.opts.drive_them_off_a_fight_here_and'), run: X => placeFight(X.s, $t('wilds.diggers.opts.the_diggers'), wildMen(Math.max(1, X.t - 1), 2)) },
+      { need: withTrait('travelled'), label: (X, g) => $t('wilds.diggers.opts.name_knows_their_leader_from_the', { name: g.name }), run: (X, g) => { placeTold(X, 1); return $t('wilds.diggers.opts.name_calls_one_of_them_by_his', { name: g.name }); } },
     ] },
-  chest: { in: 'ruin', k: 'choice', title: 'A box bolted to the floor',
-    text: () => 'An iron-bound box is bolted to the floor, and beside the lock there is a small hole that is not a keyhole.',
+  chest: { in: 'ruin', k: 'choice', title: $t('wilds.chest.title.a_box_bolted_to_the_floor'),
+    text: () => $t('wilds.chest.text.an_iron_bound_box_is_bolted_to'),
     opts: [
-      { label: () => 'Force it (whoever puts his hand to it may lose the use of it)', run: X => { const c = placeCarry(X, 18); if (!chance(0.5)) return `The lid comes up on the third blow: <b class="gold num">${c}</b> denarii. Whatever was in the little hole has rusted solid.`; const g = placeUnlucky(); placeWound(g, rint(1, 2), 'arm'); return `The lid comes up: <b class="gold num">${c}</b> denarii. So does a needle as long as a finger, through <b>${g.name}</b>'s hand. He will not hold a sword for ${g.injury} week${g.injury === 1 ? '' : 's'}.`; } },
-      { label: () => 'Leave it', run: () => 'You leave it bolted to its floor.' },
-      { need: withTrait('keen'), label: (X, g) => `${g.name} sees what the little hole is for, and stops it with a wad of leather`, run: (X, g) => `${g.name} plugs the hole before anybody touches the lock. The needle breaks off against the leather. There are <b class="gold num">${placeCarry(X, 18)}</b> denarii in the box.` },
+      { label: () => $t('wilds.chest.opts.force_it_whoever_puts_his_hand'), run: X => { const c = placeCarry(X, 18); if (!chance(0.5)) return `${$t('wilds.chest.opts.the_lid_comes_up_on_the_third', { c })}`; const g = placeUnlucky(); placeWound(g, rint(1, 2), 'arm'); return `${$t('wilds.chest.opts.the_lid_comes_up_c_denarii_so', { c, name: g.name, injury: g.injury, v: g.injury === 1 ? '' : 's' })}`; } },
+      { label: () => $t('wilds.laverna.opts.leave_it'), run: () => $t('wilds.chest.opts.you_leave_it_bolted_to_its_floor') },
+      { need: withTrait('keen'), label: (X, g) => $t('wilds.chest.opts.name_sees_what_the_little_hole', { name: g.name }), run: (X, g) => `${$t('wilds.chest.opts.name_plugs_the_hole_before', { name: g.name, placeCarry: placeCarry(X, 18) })}` },
     ] },
-  cistern: { in: 'ruin', k: 'choice', title: 'Something in the water',
-    text: () => 'A cistern lies open under a hole in the roof, and at the bottom of it, a spear\'s length down, something catches the light.',
+  cistern: { in: 'ruin', k: 'choice', title: $t('wilds.cistern.title.something_in_the_water'),
+    text: () => $t('wilds.cistern.text.a_cistern_lies_open_under_a_hole'),
     opts: [
-      { label: () => 'Send a man down for it (cold; he may come up with nothing)', run: X => { const g = placeUnlucky(); placeHurt(g, 0.08); return chance(0.6) ? `<b>${g.name}</b> goes down three times, and comes up the third time blue, with a silver ewer worth <b class="gold num">${placeCarry(X, 14)}</b> denarii.` : `<b>${g.name}</b> goes down three times, and comes up blue with a handful of roof tile.`; } },
-      { label: () => 'Leave it', run: () => 'Whatever it is, it can stay there.' },
-      { need: withClass('retiarius'), label: (X, g) => `${g.name} drags the bottom with his net`, run: (X, g) => { const c = placeCarry(X, 14), it = chance(0.5) ? wildPiece(X.t) : null; if (it) X.P.carried.push({ it }); return `${g.name} casts three times and brings up everything on the floor of the cistern: a silver ewer worth <b class="gold num">${c}</b> denarii${it ? `, and ${itemName(it)}` : ''}.`; } },
+      { label: () => $t('wilds.cistern.opts.send_a_man_down_for_it_cold_he'), run: X => { const g = placeUnlucky(); placeHurt(g, 0.08); return chance(0.6) ? `${$t('wilds.cistern.opts.name_goes_down_three_times_and', { name: g.name, placeCarry: placeCarry(X, 14) })}` : `${$t('wilds.cistern.opts.name_goes_down_three_times_and_2', { name: g.name })}`; } },
+      { label: () => $t('wilds.laverna.opts.leave_it'), run: () => $t('wilds.cistern.opts.whatever_it_is_it_can_stay_there') },
+      { need: withClass('retiarius'), label: (X, g) => $t('wilds.cistern.opts.name_drags_the_bottom_with_his', { name: g.name }), run: (X, g) => { const c = placeCarry(X, 14), it = chance(0.5) ? wildPiece(X.t) : null; if (it) X.P.carried.push({ it }); return `${$t('wilds.cistern.opts.name_casts_three_times_and', { name: g.name, c, v: it ? $t('wilds.cistern.opts.and_itemname', { itemName: itemName(it) }) : '' })}`; } },
     ] },
-  lamp: { in: 'ruin', k: 'choice', title: 'A lamp, burning',
-    text: () => 'In a room deep in the place a lamp is burning, and its wick was trimmed today. Whoever tends it is not here.',
+  lamp: { in: 'ruin', k: 'choice', title: $t('wilds.lamp.title.a_lamp_burning'),
+    text: () => $t('wilds.lamp.text.in_a_room_deep_in_the_place_a'),
     opts: [
-      { label: () => 'Put it out, and wait in the dark for whoever comes (a week; one of the heart\'s will not go back)', run: X => { placeWeek(); return placeThin(X) ? 'On the fourth night somebody comes with a jar of oil, feeling along the wall. He does not go back.' : 'You wait the week out in the dark. Nobody comes.'; } },
-      { label: () => 'Leave it burning, and go on quietly', run: () => 'You leave it as you found it.' },
-      { need: withTrait('keen', 'watchful'), label: (X, g) => `${g.name} follows the drips of oil on the floor (you learn how strong the heart is)`, run: (X, g) => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return `${g.name} goes off bent double, with a torch held low, and comes back in an hour. He has looked through a crack at the ones who keep the lamp, and counted them.`; } },
+      { label: () => $t('wilds.lamp.opts.put_it_out_and_wait_in_the_dark'), run: X => { placeWeek(); return placeThin(X) ? $t('wilds.lamp.opts.on_the_fourth_night_somebody') : $t('wilds.lamp.opts.you_wait_the_week_out_in_the'); } },
+      { label: () => $t('wilds.lamp.opts.leave_it_burning_and_go_on'), run: () => $t('wilds.lamp.opts.you_leave_it_as_you_found_it') },
+      { need: withTrait('keen', 'watchful'), label: (X, g) => $t('wilds.lamp.opts.name_follows_the_drips_of_oil_on', { name: g.name }), run: (X, g) => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeBook(X.P.sid).seen[S.heart] = 1; return $t('wilds.lamp.opts.name_goes_off_bent_double_with_a', { name: g.name }); } },
     ] },
 
   // ---- how a bounty is come at ----
-  spoor: { in: 'hunt', k: 'choice', title: 'The trail',
-    text: () => `The trail is plain now: prints, a kill two days old, and a lie-up in the thorn ahead. <b>${G.bounty ? G.bounty.name : 'The beast'}</b> is close. How will you come at it?`,
+  spoor: { in: 'hunt', k: 'choice', title: $t('wilds.spoor.title.the_trail'),
+    text: () => `${$t('wilds.spoor.text.the_trail_is_plain_now_prints_a', { v: G.bounty ? G.bounty.name : $t('wilds.spoor.text.the_beast') })}`,
     opts: [
-      { label: () => 'Go straight in, in line, while the light lasts', run: () => 'You form them up and go in.' },
-      { label: () => 'Bait a clearing and wait for it to come to you (a week; it comes hungry and careless)', run: X => { placeWeek(); placeSoften(X, 0.2); return 'You stake a goat in a clearing and lie up round it. For six nights nothing comes. On the seventh it comes, thin and bold.'; } },
-      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} finds where it lies up at noon, and brings you to it asleep`, run: (X, g) => { placeSoften(X, 0.3); return `${g.name} goes ahead alone, and comes back at noon with a finger to his lips. You are within a spear's cast of it before it lifts its head.`; } },
+      { label: () => $t('wilds.spoor.opts.go_straight_in_in_line_while_the'), run: () => $t('wilds.spoor.opts.you_form_them_up_and_go_in') },
+      { label: () => $t('wilds.spoor.opts.bait_a_clearing_and_wait_for_it'), run: X => { placeWeek(); placeSoften(X, 0.2); return $t('wilds.spoor.opts.you_stake_a_goat_in_a_clearing'); } },
+      { need: withTrait('beastslayer'), label: (X, g) => $t('wilds.spoor.opts.name_finds_where_it_lies_up_at', { name: g.name }), run: (X, g) => { placeSoften(X, 0.3); return $t('wilds.spoor.opts.name_goes_ahead_alone_and_comes', { name: g.name }); } },
     ] },
-  watchfire: { in: 'hunt', k: 'choice', title: 'Their fire',
-    text: () => `From the ridge you can see their fire, and count the men who come and go from it: <b>${G.bounty ? G.bounty.name : 'the men you came for'}</b>. They do not know you are here. How will you come at them?`,
+  watchfire: { in: 'hunt', k: 'choice', title: $t('wilds.watchfire.title.their_fire'),
+    text: () => `${$t('wilds.watchfire.text.from_the_ridge_you_can_see_their', { v: G.bounty ? G.bounty.name : $t('wilds.watchfire.text.the_men_you_came_for') })}`,
     opts: [
-      { label: () => 'Go down now, openly, and call them out', run: () => 'You go down the hill in line, in plain sight.' },
-      { label: () => 'Wait for the night they drink (a week; they fight the worse for it)', run: X => { placeWeek(); placeSoften(X, 0.2); return 'You watch them for six nights. On the seventh a cask comes up from the valley, and by midnight there is not a sober man at the fire.'; } },
-      { need: withTrait('reaver'), label: (X, g) => `${g.name} knows how such men post a watch, and takes the sentry first (one of them will not be at the fire)`, run: (X, g) => { placeThin(X); placeSoften(X, 0.1); return `${g.name} is gone an hour, and comes back wiping his knife. Nobody at the fire has looked up.`; } },
+      { label: () => $t('wilds.watchfire.opts.go_down_now_openly_and_call_them'), run: () => $t('wilds.watchfire.opts.you_go_down_the_hill_in_line_in') },
+      { label: () => $t('wilds.watchfire.opts.wait_for_the_night_they_drink_a'), run: X => { placeWeek(); placeSoften(X, 0.2); return $t('wilds.watchfire.opts.you_watch_them_for_six_nights_on'); } },
+      { need: withTrait('reaver'), label: (X, g) => $t('wilds.watchfire.opts.name_knows_how_such_men_post_a', { name: g.name }), run: (X, g) => { placeThin(X); placeSoften(X, 0.1); return $t('wilds.watchfire.opts.name_is_gone_an_hour_and_comes', { name: g.name }); } },
     ] },
 });
 
@@ -3559,84 +3559,84 @@ const barrowNoLions = X => [3, 8].forEach(i => { const F = placeFoes(X.s, i); fo
 const PLACE_MADE = {
   hold: { like: 'camp', look: [0, 0, 0, 2, 1, 1, 2, 0],
     to: [[1, 2], [3], [3, 4], [5, 6], [6], [7], [7], []],
-    way: [['the causeway', 'the way through the reed beds'], ['the gate, into the yard'], ['the back of the yard', 'the gap by the store sheds'], ['the cellar hatch', 'the door of the hall'], ['the lane behind the hall'], ['the stair up into the hall'], ['the hall itself'], []],
+    way: [[$t('wilds.PLACE_MADE.hold.the_causeway'), $t('wilds.PLACE_MADE.hold.the_way_through_the_reed_beds')], [$t('wilds.PLACE_MADE.hold.the_gate_into_the_yard')], [$t('wilds.PLACE_MADE.hold.the_back_of_the_yard'), $t('wilds.PLACE_MADE.hold.the_gap_by_the_store_sheds')], [$t('wilds.PLACE_MADE.hold.the_cellar_hatch'), $t('wilds.PLACE_MADE.hold.the_door_of_the_hall')], [$t('wilds.PLACE_MADE.hold.the_lane_behind_the_hall')], [$t('wilds.PLACE_MADE.hold.the_stair_up_into_the_hall')], [$t('wilds.PLACE_MADE.hold.the_hall_itself')], []],
     row: [0, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0],
     nodes: [
-      { k: 'mouth', mouth: 'A wooden fort stands on an island in the marsh, reached by a single raised path. On the gate tower is a big man wearing a Roman officer\'s helmet: the outlaw chief, Crixos One-Eye. He has a dozen men behind those walls, and not all of them are at the gate.' },
-      { k: 'fight', fight: 'The gate at the end of the causeway. Three of his men hold it from behind a hurdle, with javelins.', on: 'The gate is yours, and the causeway behind you is quiet.', foes: () => wildMen(4, 3, 4) },
-      { k: 'hazard', id: 'holdReeds', on: 'You are under the palisade, wet to the waist, where nobody keeps a watch.' },
-      { k: 'choice', id: 'holdPen', on: 'You are in the yard of the stockade, among the sheds.' },
-      { k: 'find', id: 0, on: 'You are among the store sheds, behind the hall.' },
-      { k: 'choice', id: 'holdCellar', on: 'You are in the cellar under the hall. Feet go to and fro over your head.' },
-      { k: 'fight', fight: 'The door of the hall. His house-guard are here, the ones who eat at his table: three of them, in mail.', on: 'The door of the hall stands open, and nobody is left to shut it.', foes: () => wildMen(4, 3, 6) },
-      { k: 'heart', heart: 'The hall. A long fire, a high seat with a bare staff nailed over it, and <b>Crixos One-Eye</b> getting up from the seat with the helmet on his head. The last of his men close round him.',
-        foes: () => { const boss = makeEnemy(CHIEF_BUDGET, 4); boss.name = 'Crixos One-Eye'; boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss); return [boss].concat(wildMen(4, 5, 4)); } },
+      { k: 'mouth', mouth: $t('wilds.PLACE_MADE.hold.a_wooden_fort_stands_on_an') },
+      { k: 'fight', fight: $t('wilds.PLACE_MADE.hold.the_gate_at_the_end_of_the'), on: $t('wilds.PLACE_MADE.hold.the_gate_is_yours_and_the'), foes: () => wildMen(4, 3, 4) },
+      { k: 'hazard', id: 'holdReeds', on: $t('wilds.PLACE_MADE.hold.you_are_under_the_palisade_wet') },
+      { k: 'choice', id: 'holdPen', on: $t('wilds.PLACE_MADE.hold.you_are_in_the_yard_of_the') },
+      { k: 'find', id: 0, on: $t('wilds.PLACE_MADE.hold.you_are_among_the_store_sheds') },
+      { k: 'choice', id: 'holdCellar', on: $t('wilds.PLACE_MADE.hold.you_are_in_the_cellar_under_the') },
+      { k: 'fight', fight: $t('wilds.PLACE_MADE.hold.the_door_of_the_hall_his_house'), on: $t('wilds.PLACE_MADE.hold.the_door_of_the_hall_stands_open'), foes: () => wildMen(4, 3, 6) },
+      { k: 'heart', heart: `${$t('wilds.PLACE_MADE.hold.the_hall_a_long_fire_a_high_seat')}`,
+        foes: () => { const boss = makeEnemy(CHIEF_BUDGET, 4); boss.name = $t('wilds.PLACE_MADE.hold.crixos_one_eye'); boss.gear = null; boss.outlaw = true; boss.traits = ['brute', 'ironhide', 'killer', 'lionheart']; boss.hp = maxHp(boss); return [boss].concat(wildMen(4, 5, 4)); } },
     ] },
   barrow: { like: 'ruin', look: [0, 0, 1, 2, 3, 4, 5, 6, 0],
     to: [[1, 2], [3], [3, 4], [5], [6], [7], [7], [8], []],
-    way: [['the path between the stones', 'the hollow behind the mound'], ['the door of the mound'], ['the way round to the door', 'the robbers\' shaft'], ['the passage into the hill'], ['the crawl at the bottom'], ['the inner door'], ['the gap into the hall'], ['the last door'], []],
+    way: [[$t('wilds.PLACE_MADE.barrow.the_path_between_the_stones'), $t('wilds.PLACE_MADE.barrow.the_hollow_behind_the_mound')], [$t('wilds.PLACE_MADE.barrow.the_door_of_the_mound')], [$t('wilds.PLACE_MADE.barrow.the_way_round_to_the_door'), $t('wilds.PLACE_MADE.barrow.the_robbers_shaft')], [$t('wilds.PLACE_MADE.barrow.the_passage_into_the_hill')], [$t('wilds.PLACE_MADE.barrow.the_crawl_at_the_bottom')], [$t('wilds.PLACE_MADE.barrow.the_inner_door')], [$t('wilds.PLACE_MADE.barrow.the_gap_into_the_hall')], [$t('wilds.PLACE_MADE.barrow.the_last_door')], []],
     row: [0, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0, 0],
     nodes: [
-      { k: 'mouth', mouth: 'At the end of the hill road stands a great burial mound, as big as a temple, ringed with standing stones. It is the tomb of the hill-king. His grandsons have guarded it all their lives, with fierce beasts they keep for the purpose. Nothing in this province is guarded harder.' },
-      { k: 'fight', fight: 'Between the stones a fire is burning, and two of the grandsons sit at it with their spears across their knees. They get up when they see you. They do not call for help.', on: 'The watch-fire burns on, with nobody to feed it.', foes: () => barrowKin(2) },
-      { k: 'choice', id: 'barrowPens', on: 'You are behind the mound, by the pens of stone and thorn.' },
-      { k: 'fight', fight: 'The door of the mound: two stones and a lintel. Before it stand two more of the grandsons, and whatever they keep on a chain there.', on: 'The door of the mound stands open on the dark.', foes: () => barrowKin(2).concat(wildBeasts(5).slice(0, 1)) },
-      { k: 'hazard', id: 'barrowShaft', on: 'You are at the bottom of the shaft, among the bones of the men who dug it.' },
-      { k: 'hazard', id: 'barrowKings', on: 'You are at the end of the passage of the kings, before the inner door.' },
-      { k: 'find', id: 0, on: 'You are in the side chamber, where the king\'s wife lies.' },
-      { k: 'choice', id: 'barrowLamps', on: 'You are in the hall of shields, before the last door.' },
-      { k: 'heart', heart: 'The king\'s chamber. He lies on a bier of stone with his arms on his breast, and between you and him stand the last of his grandsons, the eldest in front. <b>Cunomor</b> has waited for this all his life.',
-        foes: () => [questBoss(5, 'Cunomor', { boost: 6, traits: ['lionheart'] })].concat(barrowKin(4), wildBeasts(5).slice(0, 2)) },
+      { k: 'mouth', mouth: $t('wilds.PLACE_MADE.barrow.at_the_end_of_the_hill_road') },
+      { k: 'fight', fight: $t('wilds.PLACE_MADE.barrow.between_the_stones_a_fire_is'), on: $t('wilds.PLACE_MADE.barrow.the_watch_fire_burns_on_with'), foes: () => barrowKin(2) },
+      { k: 'choice', id: 'barrowPens', on: $t('wilds.PLACE_MADE.barrow.you_are_behind_the_mound_by_the') },
+      { k: 'fight', fight: $t('wilds.PLACE_MADE.barrow.the_door_of_the_mound_two_stones'), on: $t('wilds.PLACE_MADE.barrow.the_door_of_the_mound_stands'), foes: () => barrowKin(2).concat(wildBeasts(5).slice(0, 1)) },
+      { k: 'hazard', id: 'barrowShaft', on: $t('wilds.PLACE_MADE.barrow.you_are_at_the_bottom_of_the') },
+      { k: 'hazard', id: 'barrowKings', on: $t('wilds.PLACE_MADE.barrow.you_are_at_the_end_of_the') },
+      { k: 'find', id: 0, on: $t('wilds.PLACE_MADE.barrow.you_are_in_the_side_chamber') },
+      { k: 'choice', id: 'barrowLamps', on: $t('wilds.PLACE_MADE.barrow.you_are_in_the_hall_of_shields') },
+      { k: 'heart', heart: `${$t('wilds.PLACE_MADE.barrow.the_kings_chamber_he_lies_on_a')}`,
+        foes: () => [questBoss(5, $t('wilds.PLACE_MADE.barrow.cunomor'), { boost: 6, traits: ['lionheart'] })].concat(barrowKin(4), wildBeasts(5).slice(0, 2)) },
     ] },
 };
 Object.assign(PLACE_SITS, {
-  holdReeds: { in: 'hold', k: 'hazard', title: 'The reed beds',
-    text: () => 'There is another way onto the island than the causeway: through the reeds, where the eel-fishers go. The mud takes a man to the thigh, and there are things in it that bite.',
+  holdReeds: { in: 'hold', k: 'hazard', title: $t('wilds.holdReeds.title.the_reed_beds'),
+    text: () => $t('wilds.holdReeds.text.there_is_another_way_onto_the'),
     opts: [
-      { label: () => 'Wade it (tiring, and they bleed)', run: () => { taleTire(12); fieldParty().forEach(g => placeHurt(g, 0.06)); return 'It takes half the night. They come out under the palisade black to the chest, pulling leeches off each other.'; } },
-      { label: () => 'Cut reeds and lay a path of bundles (a week)', run: () => { placeWeek(); return 'You cut and bind and lay by night, a few paces at a time, and nobody on the wall sees it. A week is gone.'; } },
-      { need: withTrait('fleet'), label: (X, g) => `${g.name} finds the fishers' planks, a hand under the water (no harm)`, run: (X, g) => `${g.name} goes ahead, feeling with his feet, and finds what the eel-fishers walk on: a line of planks pegged a hand under the water. The column crosses dry to the knee.` },
+      { label: () => $t('wilds.holdReeds.opts.wade_it_tiring_and_they_bleed'), run: () => { taleTire(12); fieldParty().forEach(g => placeHurt(g, 0.06)); return $t('wilds.holdReeds.opts.it_takes_half_the_night_they'); } },
+      { label: () => $t('wilds.holdReeds.opts.cut_reeds_and_lay_a_path_of'), run: () => { placeWeek(); return $t('wilds.holdReeds.opts.you_cut_and_bind_and_lay_by'); } },
+      { need: withTrait('fleet'), label: (X, g) => $t('wilds.holdReeds.opts.name_finds_the_fishers_planks_a', { name: g.name }), run: (X, g) => $t('wilds.holdReeds.opts.name_goes_ahead_feeling_with_his', { name: g.name }) },
     ] },
-  holdPen: { in: 'hold', k: 'choice', title: 'The pen in the yard',
-    text: () => 'In the middle of the yard is a pen of hurdles, and in it a dozen men and women taken off the roads, waiting for the slavers\' boat.',
+  holdPen: { in: 'hold', k: 'choice', title: $t('wilds.holdPen.title.the_pen_in_the_yard'),
+    text: () => $t('wilds.holdPen.text.in_the_middle_of_the_yard_is_a'),
     opts: [
-      { label: () => 'Break it open, and let them take up whatever is lying about (one of the hall\'s will not be there; two of yours are caught up in it)', run: X => { placeThin(X); const a = placeUnlucky(), b = placeUnlucky(); placeHurt(a, 0.1); if (b !== a) placeHurt(b, 0.1); return 'They come out of the pen like dogs off a chain, and go for the nearest of the men who took them with mattocks and tent poles. It is over before you can stop it, and not without cost to your own.'; } },
-      { label: () => 'Tell them to keep down until it is over (there are carters among them: the Guild will hear)', run: X => { X.P.carried.push({ favor: ['guild', 3] }); return 'They get down in the straw. If you walk out of here, they walk out with you.'; } },
-      { label: () => 'Leave them: they are not what you came for', run: () => { taleCheer(-3); return 'You go past the pen. They watch you go, and so do your men.'; } },
+      { label: () => $t('wilds.holdPen.opts.break_it_open_and_let_them_take'), run: X => { placeThin(X); const a = placeUnlucky(), b = placeUnlucky(); placeHurt(a, 0.1); if (b !== a) placeHurt(b, 0.1); return $t('wilds.holdPen.opts.they_come_out_of_the_pen_like'); } },
+      { label: () => $t('wilds.holdPen.opts.tell_them_to_keep_down_until_it'), run: X => { X.P.carried.push({ favor: ['guild', 3] }); return $t('wilds.holdPen.opts.they_get_down_in_the_straw_if'); } },
+      { label: () => $t('wilds.holdPen.opts.leave_them_they_are_not_what_you'), run: () => { taleCheer(-3); return $t('wilds.holdPen.opts.you_go_past_the_pen_they_watch'); } },
     ] },
-  holdCellar: { in: 'hold', k: 'choice', title: 'A man in the cellar',
-    text: () => 'Under the hall is a cellar, and in it, chained by the ankle, a man of thirty who says he was a standard-bearer\'s boy the year the Seventeenth marched north. He has been One-Eye\'s potboy since. He knows the hall above: where each man sits, and where One-Eye keeps his back to the wall.',
+  holdCellar: { in: 'hold', k: 'choice', title: $t('wilds.holdCellar.title.a_man_in_the_cellar'),
+    text: () => $t('wilds.holdCellar.text.under_the_hall_is_a_cellar_and'),
     opts: [
-      { label: () => 'Strike off his chain and hear him (you learn how strong the hall is, and come up where they do not look)', run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeSoften(X, 0.1); return 'He tells it all in a whisper, with his eyes on the hatch. Then he shows you the stair the potboy uses, which comes up behind the high seat.'; } },
-      { label: () => 'Leave him chained until it is over', run: () => 'You tell him to wait. He has had practice.' },
+      { label: () => $t('wilds.holdCellar.opts.strike_off_his_chain_and_hear'), run: X => { const S = placeShape(X.s); X.P.known[S.heart] = 2; placeSoften(X, 0.1); return $t('wilds.holdCellar.opts.he_tells_it_all_in_a_whisper'); } },
+      { label: () => $t('wilds.holdCellar.opts.leave_him_chained_until_it_is'), run: () => $t('wilds.holdCellar.opts.you_tell_him_to_wait_he_has_had') },
     ] },
-  barrowPens: { in: 'barrow', k: 'choice', title: 'The beast pens',
-    text: () => 'Behind the mound are pens of stone and thorn, and in them the lions the grandsons keep for the door. A boy of ten is feeding them. He has not seen you.',
+  barrowPens: { in: 'barrow', k: 'choice', title: $t('wilds.barrowPens.title.the_beast_pens'),
+    text: () => $t('wilds.barrowPens.text.behind_the_mound_are_pens_of'),
     opts: [
-      { label: () => 'Kill the lions in their pens (the boy runs to warn the chamber, but there are no lions at the door or in it)', run: X => { barrowNoLions(X); placeRouse(X); return 'It is butcher\'s work, done with spears through the bars. The boy is gone before the first of them is dead. Whoever is inside the hill will know you are coming, and will have sent for another man; but they will have no lions.'; } },
-      { label: () => 'Catch the boy, and go on quietly', run: () => 'He bites, and then he is quiet. The lions watch you pass.' },
-      { need: withTrait('beastslayer'), label: (X, g) => `${g.name} opens the pens on the far side and drives them out onto the fell (no lions, and nobody is warned)`, run: (X, g) => { barrowNoLions(X); return `${g.name} lifts the hurdles on the side away from the mound and walks the lions out with a torch, as a man walks geese. By morning they are a day's run away. The boy is still asleep.`; } },
+      { label: () => $t('wilds.barrowPens.opts.kill_the_lions_in_their_pens_the'), run: X => { barrowNoLions(X); placeRouse(X); return $t('wilds.barrowPens.opts.it_is_butchers_work_done_with'); } },
+      { label: () => $t('wilds.barrowPens.opts.catch_the_boy_and_go_on_quietly'), run: () => $t('wilds.barrowPens.opts.he_bites_and_then_he_is_quiet') },
+      { need: withTrait('beastslayer'), label: (X, g) => $t('wilds.barrowPens.opts.name_opens_the_pens_on_the_far', { name: g.name }), run: (X, g) => { barrowNoLions(X); return $t('wilds.barrowPens.opts.name_lifts_the_hurdles_on_the', { name: g.name }); } },
     ] },
-  barrowShaft: { in: 'barrow', k: 'hazard', title: 'The robbers\' shaft',
-    text: () => 'On the north side somebody once sank a shaft into the mound, and never came out of it: the rope is still there, rotten, and the bones are at the bottom. It goes down four times the height of a man.',
+  barrowShaft: { in: 'barrow', k: 'hazard', title: $t('wilds.barrowShaft.title.the_robbers_shaft'),
+    text: () => $t('wilds.barrowShaft.text.on_the_north_side_somebody_once'),
     opts: [
-      { label: () => 'Go down on your own rope (a man may fall)', run: () => { if (!chance(0.5)) return 'They go down hand under hand, and every man reaches the bottom.'; const g = placeUnlucky(); placeHurt(g, 0.3); placeWound(g, rint(2, 3)); return `The rope holds. <b>${g.name}</b>'s hands do not. He lands among the men who dug the shaft, and will not fight for ${g.injury} weeks.`; } },
-      { label: () => 'Timber it and build a ladder (a week)', run: () => { placeWeek(); return 'You cut pine on the fell and build a ladder a mule could climb. A week is gone.'; } },
-      { need: withTrait('fleet'), label: (X, g) => `${g.name} goes down first, and makes the rope fast at the bottom (no harm)`, run: (X, g) => `${g.name} goes down like a spider, with the rope round his waist, and makes it fast to a stone at the bottom so that it cannot swing. The others come down it as down a stair.` },
+      { label: () => $t('wilds.barrowShaft.opts.go_down_on_your_own_rope_a_man'), run: () => { if (!chance(0.5)) return $t('wilds.barrowShaft.opts.they_go_down_hand_under_hand_and'); const g = placeUnlucky(); placeHurt(g, 0.3); placeWound(g, rint(2, 3)); return `${$t('wilds.barrowShaft.opts.the_rope_holds_name_s_hands_do', { name: g.name, injury: g.injury })}`; } },
+      { label: () => $t('wilds.barrowShaft.opts.timber_it_and_build_a_ladder_a'), run: () => { placeWeek(); return $t('wilds.barrowShaft.opts.you_cut_pine_on_the_fell_and'); } },
+      { need: withTrait('fleet'), label: (X, g) => $t('wilds.barrowShaft.opts.name_goes_down_first_and_makes', { name: g.name }), run: (X, g) => $t('wilds.barrowShaft.opts.name_goes_down_like_a_spider', { name: g.name }) },
     ] },
-  barrowKings: { in: 'barrow', k: 'hazard', title: 'The passage of the kings',
-    text: () => 'The passage runs straight into the hill between two rows of painted kings, each as tall as the roof, and each with his eyes on whoever walks between them. The torches gutter. The men have gone very quiet.',
+  barrowKings: { in: 'barrow', k: 'hazard', title: $t('wilds.barrowKings.title.the_passage_of_the_kings'),
+    text: () => $t('wilds.barrowKings.text.the_passage_runs_straight_into'),
     opts: [
-      { label: () => 'March them through (their spirits fall)', run: () => { taleCheer(-6); return 'They go through with their eyes on the floor. Not one of them will say afterwards what he thought he saw.'; } },
-      { label: () => 'Let them make their offerings, each to his own gods, and take their time (a week)', run: () => { placeWeek(); return 'It takes a week of small fires and muttering before the last of them will walk it. They walk it with their heads up.'; } },
-      { need: withTrait('blessed', 'steady'), label: (X, g) => `${g.name} walks down the middle of it singing (their spirits rise)`, run: (X, g) => { taleCheer(3); return `${g.name} walks down the middle of the passage singing something from his own country, loudly and not well. The kings do nothing about it. The others follow him, grinning.`; } },
+      { label: () => $t('wilds.barrowKings.opts.march_them_through_their_spirits'), run: () => { taleCheer(-6); return $t('wilds.barrowKings.opts.they_go_through_with_their_eyes'); } },
+      { label: () => $t('wilds.barrowKings.opts.let_them_make_their_offerings'), run: () => { placeWeek(); return $t('wilds.barrowKings.opts.it_takes_a_week_of_small_fires'); } },
+      { need: withTrait('blessed', 'steady'), label: (X, g) => $t('wilds.barrowKings.opts.name_walks_down_the_middle_of_it', { name: g.name }), run: (X, g) => { taleCheer(3); return $t('wilds.barrowKings.opts.name_walks_down_the_middle_of', { name: g.name }); } },
     ] },
-  barrowLamps: { in: 'barrow', k: 'choice', title: 'The keeper of the lamps',
-    text: () => 'In the hall of shields an old blind man is trimming lamps. He has kept them forty years. He says the king\'s grandsons are behind the last door, and that he will not stand in your way: he asks only that you swear to leave the king his bones.',
+  barrowLamps: { in: 'barrow', k: 'choice', title: $t('wilds.barrowLamps.title.the_keeper_of_the_lamps'),
+    text: () => $t('wilds.barrowLamps.text.in_the_hall_of_shields_an_old'),
     opts: [
-      { label: () => 'Swear it (the men go in easier, and he tells you how the grandsons stand)', run: X => { taleCheer(4); X.P.known[placeShape(X.s).heart] = 2; return 'You swear it on your own dead. He nods, and tells you how many are behind the door, which of them is the eldest, and which hand he fights with.'; } },
-      { label: () => 'Swear nothing, and go past him', run: () => 'He goes on trimming his lamps.' },
-      { label: () => 'Take the gold from the shields first (those behind the door will hear)', run: X => { placeRouse(X); return `The bosses come off with a knife: <b class="gold num">${placeCarry(X, 20)}</b> denarii of thin gold. The old man says nothing. Behind the last door, somebody has stopped talking.`; } },
+      { label: () => $t('wilds.barrowLamps.opts.swear_it_the_men_go_in_easier'), run: X => { taleCheer(4); X.P.known[placeShape(X.s).heart] = 2; return $t('wilds.barrowLamps.opts.you_swear_it_on_your_own_dead_he'); } },
+      { label: () => $t('wilds.barrowLamps.opts.swear_nothing_and_go_past_him'), run: () => $t('wilds.barrowLamps.opts.he_goes_on_trimming_his_lamps') },
+      { label: () => $t('wilds.barrowLamps.opts.take_the_gold_from_the_shields'), run: X => { placeRouse(X); return `${$t('wilds.barrowLamps.opts.the_bosses_come_off_with_a_knife', { placeCarry: placeCarry(X, 20) })}`; } },
     ] },
 });
 
@@ -3648,51 +3648,51 @@ const rumourWay = (x, y) => ['east', 'south-east', 'south', 'south-west', 'west'
 const rumourName = s => /^(The|A|An) /.test(s) ? lower(s) : s;      // "a wolf den", but "Brennos the Flayer"
 function townRumours() {
   const out = [], say = s => { if (s && !out.includes(s)) out.push(s); };
-  const far = s => Math.hypot(s.x - WILD.TOWN.x, s.y - WILD.TOWN.y), reg = s => rumourName(wildRegion(s.x, s.y)), at = s => `out in ${reg(s)}, ${rumourWay(s.x, s.y)} of the town`;
+  const far = s => Math.hypot(s.x - WILD.TOWN.x, s.y - WILD.TOWN.y), reg = s => rumourName(wildRegion(s.x, s.y)), at = s => $t('wilds.townRumours.at.out_in_reg_rumourway_of_the_town', { reg: reg(s), rumourWay: rumourWay(s.x, s.y) });
   const open = wildSites().filter(s => !s.fixed && s.kind !== 'bounty' && String(s.id)[0] === 's' && !siteDone(s)).sort((a, b) => far(a) - far(b));
-  const risk = s => s.tier >= 4 ? ' Men who went to look have not come back.' : s.tier <= 1 ? ' It would not take many men.' : '';
+  const risk = s => s.tier >= 4 ? $t('wilds.townRumours.risk.men_who_went_to_look_have_not') : s.tier <= 1 ? $t('wilds.townRumours.risk.it_would_not_take_many_men') : '';
   // the country outside the gate: the nearest dens and camps nobody has dealt with
-  open.filter(s => s.kind === 'lair').slice(0, 2).forEach(s => say(`They talk of ${rumourName(s.name)} ${at(s)}. The shepherds will not graze near it.${risk(s)}`));
-  open.filter(s => s.kind === 'camp').slice(0, 2).forEach(s => say(`The carters pay to get past ${rumourName(s.name)}, ${at(s)}. Somebody should burn it out.${risk(s)}`));
-  open.filter(s => s.kind === 'ruin').slice(0, 2).forEach(s => say(`Nobody has been inside ${rumourName(s.name)}, ${at(s)}. There is said to be silver under it.`));
+  open.filter(s => s.kind === 'lair').slice(0, 2).forEach(s => say($t('wilds.townRumours.they_talk_of_rumourname_at_the', { rumourName: rumourName(s.name), at: at(s), risk: risk(s) })));
+  open.filter(s => s.kind === 'camp').slice(0, 2).forEach(s => say($t('wilds.townRumours.the_carters_pay_to_get_past', { rumourName: rumourName(s.name), at: at(s), risk: risk(s) })));
+  open.filter(s => s.kind === 'ruin').slice(0, 2).forEach(s => say($t('wilds.townRumours.nobody_has_been_inside', { rumourName: rumourName(s.name), at: at(s) })));
   const kind = (k, line) => { const s = open.find(q => q.kind === k); if (s) say(line(s)); };
-  kind('healer', s => `There is a wise-woman ${at(s)}. She mends what a medicus cannot.`);
-  kind('merchant', s => `A wandering merchant has pitched ${at(s)}. He sells what the market here never sees.`);
-  kind('hermit', s => `A hermit keeps a cell ${at(s)}. He knows more than he says.`);
-  kind('shrine', s => `There is an old shrine ${at(s)}. It still answers, they say, if you bring it something.`);
-  kind('hamlet', s => `There is a hamlet ${at(s)}, that is on no tax roll. They keep to themselves there.`);
+  kind('healer', s => $t('wilds.townRumours.there_is_a_wise_woman_at_she', { at: at(s) }));
+  kind('merchant', s => $t('wilds.townRumours.a_wandering_merchant_has_pitched', { at: at(s) }));
+  kind('hermit', s => $t('wilds.townRumours.a_hermit_keeps_a_cell_at_he', { at: at(s) }));
+  kind('shrine', s => $t('wilds.townRumours.there_is_an_old_shrine_at_it', { at: at(s) }));
+  kind('hamlet', s => $t('wilds.townRumours.there_is_a_hamlet_at_that_is_on', { at: at(s) }));
   // a man worth going out for, for as long as he is still out there
-  { const t = (wildMap().tales || {}).column, spot = !(t && t.done) && (typeof document === 'undefined' || landmarkCache) ? landmarkAt('The unfinished columns') : null;
-    if (spot) say(`There is a man up at the unfinished columns, ${at(spot)}, that nobody has ever put on his back. He says he will work for the first one who does.`); }
+  { const t = (wildMap().tales || {}).column, spot = !(t && t.done) && (typeof document === 'undefined' || landmarkCache) ? landmarkAt($t('wilds.LANDMARKS.the_unfinished_columns')) : null;
+    if (spot) say($t('wilds.townRumours.there_is_a_man_up_at_the', { at: at(spot) })); }
   // the Magistrate's bounty, the worst of the regions, and the ones the school has made safe
-  if (bountyLive()) { const left = G.bounty.until - G.day; say(`The Magistrate will pay for ${rumourName(G.bounty.name)}, last seen in ${rumourName(G.bounty.region)}, ${rumourWay(G.bounty.x, G.bounty.y)} of the town. ${left > 0 ? `${left} more week${left === 1 ? '' : 's'} and the offer is gone.` : 'The offer ends this week.'}`); }
+  if (bountyLive()) { const left = G.bounty.until - G.day; say($t('wilds.townRumours.the_magistrate_will_pay_for', { rumourName: rumourName(G.bounty.name), rumourName2: rumourName(G.bounty.region), rumourWay: rumourWay(G.bounty.x, G.bounty.y), v: left > 0 ? $t('wilds.townRumours.left_more_week_v_and_the_offer', { left, v: left === 1 ? '' : 's' }) : $t('wilds.townRumours.the_offer_ends_this_week') })); }
   { const tally = regionTally(), worst = Object.keys(tally).map(r => ({ r, left: tally[r].n - tally[r].done })).filter(o => o.left >= 2).sort((a, b) => b.left - a.left)[0];
-    if (worst) say(`${worst.r} is the worst of it: ${worst.left} dens and camps, and nobody to clear them.`);
-    safeRegions().slice(0, 2).forEach(r => say(`${r} is quiet since the school went through it. The carters go that way singing.`)); }
+    if (worst) say($t('wilds.townRumours.r_is_the_worst_of_it_left_dens', { r: worst.r, left: worst.left }));
+    safeRegions().slice(0, 2).forEach(r => say($t('wilds.townRumours.r_is_quiet_since_the_school_went', { r }))); }
   // a landmark, a different one each day, if anybody has drawn the map
   { const name = LANDMARKS[(G.day * 7) % LANDMARKS.length], spot = typeof document === 'undefined' || landmarkCache ? landmarkAt(name) : null;
-    if (spot) say(`Have you ever seen ${rumourName(name)}? It stands ${at(spot)}.`); }
+    if (spot) say($t('wilds.townRumours.have_you_ever_seen_rumourname_it', { rumourName: rumourName(name), at: at(spot) })); }
   // the town itself: the games, the houses, the market, the school
   const dg = daysToGames(), F = G.festival;
-  if (F && FESTIVALS[F.type] && F.day > G.day && F.day - G.day <= 6) say(`${FESTIVALS[F.type].name} in ${F.day - G.day} week${F.day - G.day === 1 ? '' : 's'}. My cousin is coming in from the country for it.`);
-  say(dg === 0 ? 'Games this week. Half the town is at the arena already.' : dg === 1 ? 'Games next week. I have my seat, have you?' : '');
+  if (F && FESTIVALS[F.type] && F.day > G.day && F.day - G.day <= 6) say($t('wilds.townRumours.name_in_v_week_v2_my_cousin_is', { name: FESTIVALS[F.type].name, v: F.day - G.day, v2: F.day - G.day === 1 ? '' : 's' }));
+  say(dg === 0 ? $t('wilds.townRumours.games_this_week_half_the_town_is') : dg === 1 ? $t('wilds.townRumours.games_next_week_i_have_my_seat') : '');
   { const holder = typeof titleHolder === 'function' ? titleHolder() : null;
-    if (holder) say(G.title.house === null ? `${holder.name} holds the championship, and he is one of the lanista's own. Nobody wants to draw him.` : `${holder.name} still holds the championship. Nobody wants to draw him.`); }
+    if (holder) say(G.title.house === null ? $t('wilds.townRumours.name_holds_the_championship_and', { name: holder.name }) : $t('wilds.townRumours.name_still_holds_the', { name: holder.name })); }
   { const hot = (G.houses || []).slice().sort((a, b) => b.grudge - a.grudge)[0], hd = hot && houseDef(hot.id);
-    if (hd && hot.grudge >= 25) say(`The men of ${hd.name} are saying in the tavern that they will have the lanista's best man on the sand.`);
+    if (hd && hot.grudge >= 25) say($t('wilds.townRumours.the_men_of_name_are_saying_in', { name: hd.name }));
     const top = (G.houses || []).slice().sort((a, b) => b.prestige - a.prestige)[0], td = top && houseDef(top.id);
-    if (td) say(top.prestige > G.fame ? `${td.name} is still the house to beat. ${td.lanista} does not let anybody forget it.` : `${td.name} used to be the house to beat. Now it is the lanista's school they talk about.`); }
+    if (td) say(top.prestige > G.fame ? $t('wilds.townRumours.name_is_still_the_house_to_beat', { name: td.name, lanista: td.lanista }) : $t('wilds.townRumours.name_used_to_be_the_house_to', { name: td.name })); }
   { const best = (G.market || []).slice().sort((a, b) => b.price - a.price)[0];
-    if (best && CLASSES[best.cls]) say(`Have you seen the ${CLASSES[best.cls].name.toLowerCase()} on the block this week? ${best.name}, from ${best.origin}. The dealer wants ${best.price} for him.`); }
+    if (best && CLASSES[best.cls]) say($t('wilds.townRumours.have_you_seen_the_name_on_the', { name: CLASSES[best.cls].name.toLowerCase(), name2: best.name, origin: best.origin, price: best.price })); }
   { const fine = ((G.smith && G.smith.stock) || []).slice().sort((a, b) => b.r - a.r)[0];
-    if (fine && fine.r >= 3) say('The smith has a piece on his wall this week that is fit for a consul. He will not say where he got the steel.'); }
-  if (G.denarii < 0) say('They say the lanista owes money all over town. The creditors were at his door this morning.');
-  { const lost = (G.fallen || []).filter(x => G.day - x.day <= 5).slice(-1)[0]; if (lost && lost.name) say(`Poor ${lost.name}. I saw him fall. The sand was red for an hour.`); }
-  if (G.won) say('He has fought before the Emperor, that one, and won. And he still walks to market like the rest of us.');
-  else if (G.fame >= FINAL_FAME) say('Rome has sent for the lanista. They have hung the arena in purple for it.');
-  else { const t = tier(), nx = TIERS[t + 1]; say(nx ? `The lanista's men fight in the ${TIERS[t].name} now. A little more of a name and it will be the ${nx.name}.` : 'The lanista\'s men fight in the Great Arena now. After that there is only Rome.'); }
-  if (!gateOpen()) say('The gate-captain lets a lanista nobody has heard of no further than the arena and the tavern. One games, and the roads are his.');
-  if (fountainFolk().length) say('Somebody has been waiting by the fountain all morning for the lanista. It will be about work.');
-  if (!out.length) say('Nothing ever happens in this town.');
+    if (fine && fine.r >= 3) say($t('wilds.townRumours.the_smith_has_a_piece_on_his')); }
+  if (G.denarii < 0) say($t('wilds.townRumours.they_say_the_lanista_owes_money'));
+  { const lost = (G.fallen || []).filter(x => G.day - x.day <= 5).slice(-1)[0]; if (lost && lost.name) say($t('wilds.townRumours.poor_name_i_saw_him_fall_the', { name: lost.name })); }
+  if (G.won) say($t('wilds.townRumours.he_has_fought_before_the_emperor'));
+  else if (G.fame >= FINAL_FAME) say($t('wilds.townRumours.rome_has_sent_for_the_lanista'));
+  else { const t = tier(), nx = TIERS[t + 1]; say(nx ? $t('wilds.townRumours.the_lanistas_men_fight_in_the', { name: TIERS[t].name, name2: nx.name }) : $t('wilds.townRumours.the_lanistas_men_fight_in_the_2')); }
+  if (!gateOpen()) say($t('wilds.townRumours.the_gate_captain_lets_a_lanista'));
+  if (fountainFolk().length) say($t('wilds.townRumours.somebody_has_been_waiting_by_the'));
+  if (!out.length) say($t('wilds.townRumours.nothing_ever_happens_in_this'));
   return out;
 }

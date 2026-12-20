@@ -20,6 +20,7 @@ const fs = require('fs'), path = require('path');
 
 const KEPT = {
   packText: 'the tests write a house code with it; the game only reads them (unpackText)',
+  langPick: 'for the text of mods, which can be given in several languages at once ({ "en": ..., "de": ... })',
 };
 
 const root = path.join(__dirname, '..');

@@ -589,7 +589,7 @@ function paintItemOn(cv, said) {
 // since the canvas is given other pixels of its own where the screen has more or fewer (paintItem); its height
 // follows its width, so that a piece can give way with a column that is too narrow for it.
 // A relic or an imperial piece is never quite still: its frame breathes light, each in its own time.
-function itemArt(it, size) { const lit = it.relic || it.r === 6; return `<canvas class="itemart${lit ? (it.relic ? ' shim relic' : ' shim') : ''}" style="width:${size}px${lit ? `;animation-delay:-${((it.id || 0) * 617) % 3600}ms` : ''}" width="${size}" height="${size}" data-item="${it.slot}:${it.r}:${it.cls || ''}:${it.fit || ''}:${it.mw ? 1 : ''}:${it.relic || ''}:${it.id || 0}"></canvas>`; }
+function itemArt(it, size) { const lit = it.relic || it.r === 6; return `<canvas class="itemart${lit ? (it.relic ? $t('art.itemArt.shim_relic') : ' shim') : ''}" style="width:${size}px${lit ? `;animation-delay:-${((it.id || 0) * 617) % 3600}ms` : ''}" width="${size}" height="${size}" data-item="${it.slot}:${it.r}:${it.cls || ''}:${it.fit || ''}:${it.mw ? 1 : ''}:${it.relic || ''}:${it.id || 0}"></canvas>`; }
 const ic = name => `<i class="ic ic-${name}"></i>`;
 
 // Turns the icon maps, and a neutral picture of each gear slot, into CSS classes.
@@ -1313,7 +1313,7 @@ const FOLK_SAGA = {
 const FOLK_POST = {
   doctore: { dress: 'tunic', cloth: '#7d6a52', strap: true, wall: 'rudis',      // an old fighter, in the strap of one still
     own: (f, n) => { f.age = n(3) ? 1 : 2; f.style = n(2); f.beard = n(2) ? 4 : 0; f.str = 12 + n(5); f.scars = [{ k: n(3) ? 'cut' : 'deep', p: n(6) }]; f.nick = !n(3); } },
-  medicus: { dress: 'drape', cloth: '#b6c4bc', under: '#e9e2cf', wall: 'snake', from: ['Greece', 'Syria', 'Thrace'],      // out of the east, in a Greek's cloak, with the staff and the snake of his god
+  medicus: { dress: 'drape', cloth: '#b6c4bc', under: '#e9e2cf', wall: 'snake', from: [$t('art.FOLK_POST.medicus.greece'), $t('art.FOLK_POST.medicus.syria'), $t('art.FOLK_POST.medicus.thrace')],      // out of the east, in a Greek's cloak, with the staff and the snake of his god
     own: (f, n) => { f.age = n(3) ? 1 : 2; f.beard = 1 + n(2); f.style = 0; f.curly = true; f.fillet = true; f.str = 5 + n(5); } },
   cook: { dress: 'apron', cloth: '#d9cfb4', under: '#a0623a', head: 'cloth', headCol: '#e4dcc6', wall: 'ladle', flush: true,      // red from his fires
     own: (f, n) => { f.jaw = n(2); f.str = 13 + n(5); f.beard = n(3) ? 0 : 4; if (f.style === 2) f.style = 0; } },

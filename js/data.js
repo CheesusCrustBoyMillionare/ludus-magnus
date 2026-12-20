@@ -6,7 +6,7 @@ const STATS = ['str', 'agi', 'skl'];
 // How high a skill can be trained. A man who is made (bought, hired, met in the arena) is made no better than MADE_CAP
 // in any one skill unless he is made greater than any such man could be: see madeCap, in sim.js.
 const STAT_CAP = 30, MADE_CAP = 20;
-const STAT_NAMES = { str: 'Strength', agi: 'Agility', skl: 'Skill' };
+const STAT_NAMES = { str: $t('data.STAT_NAMES.str.strength'), agi: $t('data.STAT_NAMES.agi.agility'), skl: $t('data.STAT_NAMES.skl.skill') };
 
 // The five ways of fighting, each with a weapon of its own pace. Two blades strike the quickest and the shortest and lightest
 // blows, the spear the slowest, the furthest and the heaviest; the sica, the gladius and the trident lie between, in that order
@@ -16,113 +16,113 @@ const STAT_NAMES = { str: 'Strength', agi: 'Agility', skl: 'Skill' };
 // that reached 30 won as many duels, but made the campaign two points easier, its fights with beasts above all; at 26 it is as hard as it was.)
 const CLASSES = {
   murmillo: {
-    name: 'Murmillo', desc: 'Short sword and a great shield. A wall that hits back.',
+    name: $t('data.CLASSES.murmillo.murmillo'), desc: $t('data.CLASSES.murmillo.short_sword_and_a_great_shield_a'),
     reach: 15, dmg: 9.5, speed: 0.95, atkTime: 1.07, block: 0.26, dodge: 0.04, armor: 1.7,
     shield: 'big', weapon: 'gladius', helm: 'crest', bias: { str: 3, agi: 1, skl: 2 },
   },
   thraex: {
-    name: 'Thraex', desc: 'Curved blade and a small shield. Quick, and finds the gaps in armour.',
+    name: $t('data.CLASSES.thraex.thraex'), desc: $t('data.CLASSES.thraex.curved_blade_and_a_small_shield'),
     reach: 14, dmg: 8.1, speed: 1.05, atkTime: 0.85, block: 0.15, dodge: 0.10, crit: 0.10, armor: 1,
     shield: 'small', weapon: 'sica', helm: 'griffin', bias: { str: 3, agi: 2, skl: 3 },
   },
   retiarius: {
-    name: 'Retiarius', desc: 'Trident and net. Quick and fragile; snares a foe, then strikes from range.',
+    name: $t('data.CLASSES.retiarius.retiarius'), desc: $t('data.CLASSES.retiarius.trident_and_net_quick_and'),
     reach: 22, dmg: 11, speed: 1.2, atkTime: 1.1, block: 0, dodge: 0.23, armor: 0,
     shield: null, weapon: 'trident', helm: null, net: true, keep: 0.7, bias: { str: 2, agi: 3, skl: 3 },
   },
   hoplomachus: {
-    name: 'Hoplomachus', desc: 'Long spear and round shield. Slow, heavy blows from further off than any other man, and he keeps his distance.',
+    name: $t('data.CLASSES.hoplomachus.hoplomachus'), desc: $t('data.CLASSES.hoplomachus.long_spear_and_round_shield_slow'),
     reach: 26, dmg: 13, speed: 1.0, atkTime: 1.5, block: 0.18, dodge: 0.08, armor: 1,
     shield: 'small', weapon: 'spear', helm: 'plume', keep: 0.6, bias: { str: 2, agi: 2, skl: 3 },
   },
   dimachaerus: {
-    name: 'Dimachaerus', desc: 'Two short blades and no shield. The quickest blows on the sand, but he must come close, and armour takes much of each.',
+    name: $t('data.CLASSES.dimachaerus.dimachaerus'), desc: $t('data.CLASSES.dimachaerus.two_short_blades_and_no_shield'),
     reach: 13, dmg: 5.6, speed: 1.1, atkTime: 0.4, block: 0, dodge: 0.21, armor: 0,
     shield: null, weapon: 'twin', helm: 'band', bias: { str: 3, agi: 3, skl: 1 },
   },
 };
 
 const ORIGINS = [
-  { name: 'Gaul', skin: '#e3b48f', hair: ['#b5842d', '#7a4a1e', '#c9a24a'],
-    names: ['Brennos', 'Ambiorix', 'Dumnac', 'Vercas', 'Lugos', 'Segomar', 'Taran', 'Catuvel'] },
-  { name: 'Thrace', skin: '#d9a57c', hair: ['#3a2a1c', '#5a3a22', '#1e1612'],
-    names: ['Rhesos', 'Sitalkes', 'Dromos', 'Kotys', 'Bithus', 'Zalmos', 'Teres', 'Mukas'] },
-  { name: 'Numidia', skin: '#8a5a3a', hair: ['#15100d', '#241812'],
-    names: ['Juba', 'Massin', 'Gauda', 'Tacfar', 'Adher', 'Micip', 'Zelal', 'Narava'] },
-  { name: 'Germania', skin: '#ebc3a0', hair: ['#d2b25a', '#b88a3a', '#8a5a2a'],
-    names: ['Arnulf', 'Segest', 'Ingmar', 'Gund', 'Maro', 'Catual', 'Ermin', 'Wulfar'] },
-  { name: 'Hispania', skin: '#c9966c', hair: ['#2a1c14', '#3c2a1c'],
-    names: ['Indibil', 'Viriat', 'Corbis', 'Orsua', 'Tautal', 'Luxin', 'Caro', 'Besadin'] },
-  { name: 'Greece', skin: '#d6a47a', hair: ['#2a1c14', '#4a3320', '#1a1410'],
-    names: ['Nikandros', 'Phaidon', 'Lykos', 'Damon', 'Kleitos', 'Xanthos', 'Theron', 'Ajax'] },
-  { name: 'Britannia', skin: '#ecc6a6', hair: ['#a8452a', '#7a3a1e', '#c56a32'],
-    names: ['Cadoc', 'Brannoc', 'Tasgo', 'Cunobel', 'Addomar', 'Togod', 'Venut', 'Dubnov'] },
-  { name: 'Syria', skin: '#b98660', hair: ['#18120e', '#2a1e16'],
-    names: ['Barates', 'Malchos', 'Zabdas', 'Hairan', 'Iamlik', 'Sohaem', 'Azizos', 'Bolan'] },
+  { name: $t('data.ORIGINS.name.gaul'), skin: '#e3b48f', hair: ['#b5842d', '#7a4a1e', '#c9a24a'],
+    names: [$t('data.ORIGINS.names.brennos'), $t('data.ORIGINS.names.ambiorix'), $t('data.ORIGINS.names.dumnac'), $t('data.ORIGINS.names.vercas'), $t('data.ORIGINS.names.lugos'), $t('data.ORIGINS.names.segomar'), $t('data.ORIGINS.names.taran'), $t('data.ORIGINS.names.catuvel')] },
+  { name: $t('data.ORIGINS.name.thrace'), skin: '#d9a57c', hair: ['#3a2a1c', '#5a3a22', '#1e1612'],
+    names: [$t('data.ORIGINS.names.rhesos'), $t('data.ORIGINS.names.sitalkes'), $t('data.ORIGINS.names.dromos'), $t('data.ORIGINS.names.kotys'), $t('data.ORIGINS.names.bithus'), $t('data.ORIGINS.names.zalmos'), $t('data.ORIGINS.names.teres'), $t('data.ORIGINS.names.mukas')] },
+  { name: $t('data.ORIGINS.name.numidia'), skin: '#8a5a3a', hair: ['#15100d', '#241812'],
+    names: [$t('data.ORIGINS.names.juba'), $t('data.ORIGINS.names.massin'), $t('data.ORIGINS.names.gauda'), $t('data.ORIGINS.names.tacfar'), $t('data.ORIGINS.names.adher'), $t('data.ORIGINS.names.micip'), $t('data.ORIGINS.names.zelal'), $t('data.ORIGINS.names.narava')] },
+  { name: $t('data.ORIGINS.name.germania'), skin: '#ebc3a0', hair: ['#d2b25a', '#b88a3a', '#8a5a2a'],
+    names: [$t('data.ORIGINS.names.arnulf'), $t('data.ORIGINS.names.segest'), $t('data.ORIGINS.names.ingmar'), $t('data.ORIGINS.names.gund'), $t('data.ORIGINS.names.maro'), $t('data.ORIGINS.names.catual'), $t('data.ORIGINS.names.ermin'), $t('data.ORIGINS.names.wulfar')] },
+  { name: $t('data.ORIGINS.name.hispania'), skin: '#c9966c', hair: ['#2a1c14', '#3c2a1c'],
+    names: [$t('data.ORIGINS.names.indibil'), $t('data.ORIGINS.names.viriat'), $t('data.ORIGINS.names.corbis'), $t('data.ORIGINS.names.orsua'), $t('data.ORIGINS.names.tautal'), $t('data.ORIGINS.names.luxin'), $t('data.ORIGINS.names.caro'), $t('data.ORIGINS.names.besadin')] },
+  { name: $t('data.ORIGINS.name.greece'), skin: '#d6a47a', hair: ['#2a1c14', '#4a3320', '#1a1410'],
+    names: [$t('data.ORIGINS.names.nikandros'), $t('data.ORIGINS.names.phaidon'), $t('data.ORIGINS.names.lykos'), $t('data.ORIGINS.names.damon'), $t('data.ORIGINS.names.kleitos'), $t('data.ORIGINS.names.xanthos'), $t('data.ORIGINS.names.theron'), $t('data.ORIGINS.names.ajax')] },
+  { name: $t('data.ORIGINS.name.britannia'), skin: '#ecc6a6', hair: ['#a8452a', '#7a3a1e', '#c56a32'],
+    names: [$t('data.ORIGINS.names.cadoc'), $t('data.ORIGINS.names.brannoc'), $t('data.ORIGINS.names.tasgo'), $t('data.ORIGINS.names.cunobel'), $t('data.ORIGINS.names.addomar'), $t('data.ORIGINS.names.togod'), $t('data.ORIGINS.names.venut'), $t('data.ORIGINS.names.dubnov')] },
+  { name: $t('data.ORIGINS.name.syria'), skin: '#b98660', hair: ['#18120e', '#2a1e16'],
+    names: [$t('data.ORIGINS.names.barates'), $t('data.ORIGINS.names.malchos'), $t('data.ORIGINS.names.zabdas'), $t('data.ORIGINS.names.hairan'), $t('data.ORIGINS.names.iamlik'), $t('data.ORIGINS.names.sohaem'), $t('data.ORIGINS.names.azizos'), $t('data.ORIGINS.names.bolan')] },
 ];
 
 const TRAITS = {
-  brute:       { name: 'Brute',       good: true,  desc: '+12% damage, slightly easier to hit.' },
-  quick:       { name: 'Quick hands', good: true,  desc: 'Attacks 10% faster.' },
-  ironhide:    { name: 'Ironhide',    good: true,  desc: '+15% health.' },
-  showy:       { name: 'Showman',     good: true,  desc: 'Every blow thrills the crowd more.' },
-  keen:        { name: 'Keen eye',    good: true,  desc: '+6% chance of a critical hit.' },
-  disciplined: { name: 'Disciplined', good: true,  desc: 'Trains 20% faster.' },
-  tireless:    { name: 'Tireless',    good: true,  desc: 'Training tires him 30% less.' },
-  bloodthirsty:{ name: 'Bloodthirsty',good: true,  desc: '+15% damage against wounded foes.' },
-  lionheart:   { name: 'Lionheart',   good: true,  desc: '+20% damage when badly hurt.' },
-  lazy:        { name: 'Lazy',        good: false, desc: 'Trains 20% slower.' },
-  frail:       { name: 'Frail',       good: false, desc: 'Injuries take 50% longer to heal.' },
-  nervous:     { name: 'Nervous',     good: false, desc: '-5% accuracy before a crowd.' },
-  guarded:     { name: 'Guarded',     good: true,  desc: '+5% to dodge and block.' },
-  ironlungs:   { name: 'Iron lungs',  good: true,  desc: 'His charge fills 25% faster, so he uses abilities more often.' },
-  thickskin:   { name: 'Thick skin',  good: true,  desc: 'Shrugs 2 damage off every blow.' },
-  killer:      { name: 'Killer instinct', good: true, desc: 'His critical hits do far more damage.' },
-  steady:      { name: 'Steady',      good: true,  desc: 'Morale never falls below half.' },
-  duelist:     { name: 'Duelist',     good: true,  desc: '+10% damage and +4% dodge when he fights alone.' },
-  shieldmate:  { name: 'Shoulder to shoulder', good: true, desc: '+8% damage, and takes 8% less, when he fights beside others.' },
-  opener:      { name: 'First to strike', good: true, desc: 'Begins every fight with his charge half full.' },
-  finisher:    { name: 'Finisher',    good: true,  desc: '+25% damage against a foe below a third of his health.' },
-  fleet:       { name: 'Fleet of foot', good: true, desc: 'Moves 15% faster and dodges 3% more.' },
-  ironwill:    { name: 'Iron will',   good: true,  desc: 'Stuns are 30% shorter, and nets hold him for a third less time.' },
-  mender:      { name: 'Quick to mend', good: true, desc: 'A week of rest restores 30% more health and sheds 20% more fatigue.' },
-  quickstudy:  { name: 'Quick study', good: true,  desc: 'Every use of an ability counts twice towards mastering it.' },
-  teacher:     { name: 'Born teacher', good: true, desc: 'When he teaches, his pupils learn a further 15% faster.' },
-  darling:     { name: 'The crowd\'s darling', good: true, desc: 'A bout he helps to win earns 20% more fame.' },
+  brute:       { name: $t('data.TRAITS.brute.brute'),       good: true,  desc: $t('data.TRAITS.brute.12_damage_slightly_easier_to_hit') },
+  quick:       { name: $t('data.TRAITS.quick.quick_hands'), good: true,  desc: 'Attacks 10% faster.' },
+  ironhide:    { name: $t('data.TRAITS.ironhide.ironhide'),    good: true,  desc: '+15% health.' },
+  showy:       { name: $t('data.TRAITS.showy.showman'),     good: true,  desc: $t('data.TRAITS.showy.every_blow_thrills_the_crowd') },
+  keen:        { name: $t('data.TRAITS.keen.keen_eye'),    good: true,  desc: $t('data.TRAITS.keen.6_chance_of_a_critical_hit') },
+  disciplined: { name: $t('data.TRAITS.disciplined.disciplined'), good: true,  desc: 'Trains 20% faster.' },
+  tireless:    { name: $t('data.TRAITS.tireless.tireless'),    good: true,  desc: $t('data.TRAITS.tireless.training_tires_him_30_less') },
+  bloodthirsty:{ name: $t('data.TRAITS.bloodthirsty.bloodthirsty'),good: true,  desc: $t('data.TRAITS.bloodthirsty.15_damage_against_wounded_foes') },
+  lionheart:   { name: $t('data.TRAITS.lionheart.lionheart'),   good: true,  desc: $t('data.TRAITS.lionheart.20_damage_when_badly_hurt') },
+  lazy:        { name: $t('data.TRAITS.lazy.lazy'),        good: false, desc: 'Trains 20% slower.' },
+  frail:       { name: $t('data.TRAITS.frail.frail'),       good: false, desc: $t('data.TRAITS.frail.injuries_take_50_longer_to_heal') },
+  nervous:     { name: $t('data.TRAITS.nervous.nervous'),     good: false, desc: $t('data.TRAITS.nervous.5_accuracy_before_a_crowd') },
+  guarded:     { name: $t('data.TRAITS.guarded.guarded'),     good: true,  desc: $t('data.TRAITS.guarded.5_to_dodge_and_block') },
+  ironlungs:   { name: $t('data.TRAITS.ironlungs.iron_lungs'),  good: true,  desc: $t('data.TRAITS.ironlungs.his_charge_fills_25_faster_so_he') },
+  thickskin:   { name: $t('data.TRAITS.thickskin.thick_skin'),  good: true,  desc: $t('data.TRAITS.thickskin.shrugs_2_damage_off_every_blow') },
+  killer:      { name: $t('data.TRAITS.killer.killer_instinct'), good: true, desc: $t('data.TRAITS.killer.his_critical_hits_do_far_more') },
+  steady:      { name: $t('data.TRAITS.steady.steady'),      good: true,  desc: $t('data.TRAITS.steady.morale_never_falls_below_half') },
+  duelist:     { name: $t('data.TRAITS.duelist.duelist'),     good: true,  desc: $t('data.TRAITS.duelist.10_damage_and_4_dodge_when_he') },
+  shieldmate:  { name: $t('data.TRAITS.shieldmate.shoulder_to_shoulder'), good: true, desc: $t('data.TRAITS.shieldmate.8_damage_and_takes_8_less_when') },
+  opener:      { name: $t('data.TRAITS.opener.first_to_strike'), good: true, desc: $t('data.TRAITS.opener.begins_every_fight_with_his') },
+  finisher:    { name: $t('data.TRAITS.finisher.finisher'),    good: true,  desc: $t('data.TRAITS.finisher.25_damage_against_a_foe_below_a') },
+  fleet:       { name: $t('data.TRAITS.fleet.fleet_of_foot'), good: true, desc: $t('data.TRAITS.fleet.moves_15_faster_and_dodges_3') },
+  ironwill:    { name: $t('data.TRAITS.ironwill.iron_will'),   good: true,  desc: $t('data.TRAITS.ironwill.stuns_are_30_shorter_and_nets') },
+  mender:      { name: $t('data.TRAITS.mender.quick_to_mend'), good: true, desc: $t('data.TRAITS.mender.a_week_of_rest_restores_30_more') },
+  quickstudy:  { name: $t('data.TRAITS.quickstudy.quick_study'), good: true,  desc: $t('data.TRAITS.quickstudy.every_use_of_an_ability_counts') },
+  teacher:     { name: $t('data.TRAITS.teacher.born_teacher'), good: true, desc: $t('data.TRAITS.teacher.when_he_teaches_his_pupils_learn') },
+  darling:     { name: $t('data.TRAITS.darling.the_crowds_darling'), good: true, desc: $t('data.TRAITS.darling.a_bout_he_helps_to_win_earns_20') },
   // one for each way of fighting: offered only to a man who fights that way, from Veteranus up
-  testudo:     { name: 'Tortoise',    good: true, special: true, cls: 'murmillo', desc: 'The Murmillo\'s craft: +8% block, and armour takes a further 1 off every blow.' },
-  undershield: { name: 'Under the shield', good: true, special: true, cls: 'thraex', desc: 'The Thraex\'s craft: his blows are blocked a third less often.' },
-  longnet:     { name: 'Weighted net', good: true, special: true, cls: 'retiarius', desc: 'The Retiarius\'s craft: his nets hold a quarter longer.' },
-  longreach:   { name: 'The long spear', good: true, special: true, cls: 'hoplomachus', desc: 'The Hoplomachus\'s craft: he strikes from further off, and 6% harder.' },
-  twinfury:    { name: 'Twin fury',   good: true, special: true, cls: 'dimachaerus', desc: 'The Dimachaerus\'s craft: attacks 8% faster, and +5% chance of a critical hit.' },
-  laureate:    { name: 'Laureate',    good: true,  special: true, desc: 'A tournament champion. The crowd roars at everything he does.' },
-  heirblood:   { name: 'Blood of the house', good: true, special: true, desc: '+8% health. The family has always fed its fighters well.' },
-  embittered:  { name: 'Embittered',  good: false, special: true, desc: 'Was promised his freedom and denied it. Trains 30% slower and hits without heart.' },
+  testudo:     { name: $t('data.TRAITS.testudo.tortoise'),    good: true, special: true, cls: 'murmillo', desc: $t('data.TRAITS.testudo.the_murmillos_craft_8_block_and') },
+  undershield: { name: $t('data.TRAITS.undershield.under_the_shield'), good: true, special: true, cls: 'thraex', desc: $t('data.TRAITS.undershield.the_thraexs_craft_his_blows_are') },
+  longnet:     { name: $t('data.TRAITS.longnet.weighted_net'), good: true, special: true, cls: 'retiarius', desc: $t('data.TRAITS.longnet.the_retiariuss_craft_his_nets') },
+  longreach:   { name: $t('data.TRAITS.longreach.the_long_spear'), good: true, special: true, cls: 'hoplomachus', desc: $t('data.TRAITS.longreach.the_hoplomachuss_craft_he') },
+  twinfury:    { name: $t('data.TRAITS.twinfury.twin_fury'),   good: true, special: true, cls: 'dimachaerus', desc: $t('data.TRAITS.twinfury.the_dimachaeruss_craft_attacks_8') },
+  laureate:    { name: $t('data.TRAITS.laureate.laureate'),    good: true,  special: true, desc: $t('data.TRAITS.laureate.a_tournament_champion_the_crowd') },
+  heirblood:   { name: $t('data.TRAITS.heirblood.blood_of_the_house'), good: true, special: true, desc: $t('data.TRAITS.heirblood.8_health_the_family_has_always') },
+  embittered:  { name: $t('data.TRAITS.embittered.embittered'),  good: false, special: true, desc: $t('data.TRAITS.embittered.was_promised_his_freedom_and') },
   // earned away from the ludus, on contracts
-  beastslayer: { name: 'Beast-slayer', good: true, special: true, desc: 'Has hunted in the wild. +20% damage against beasts.' },
-  travelled:   { name: 'Well-travelled', good: true, special: true, desc: 'Knows the roads and the people on them. Better suited to any work away from the ludus.' },
-  watchful:    { name: 'Bodyguard\'s eye', good: true, special: true, desc: 'Sees the blow before it starts. +3% to dodge and block.' },
-  pitfighter:  { name: 'Pit-fighter',  good: true, special: true, desc: 'Learned in tavern pits where nobody stops the fight. +8% damage in a duel.' },
-  drillmaster: { name: 'Drillmaster',  good: true, special: true, desc: 'Teaching it taught him. Every other fighter at home trains 5% faster.' },
-  blessed:     { name: 'Favoured of Nemesis', good: true, special: true, desc: 'The crowd has heard the goddess watches him. Spared more often when he falls.' },
+  beastslayer: { name: 'Beast-slayer', good: true, special: true, desc: $t('data.TRAITS.beastslayer.has_hunted_in_the_wild_20_damage') },
+  travelled:   { name: 'Well-travelled', good: true, special: true, desc: $t('data.TRAITS.travelled.knows_the_roads_and_the_people') },
+  watchful:    { name: $t('data.TRAITS.watchful.bodyguards_eye'), good: true, special: true, desc: $t('data.TRAITS.watchful.sees_the_blow_before_it_starts_3') },
+  pitfighter:  { name: 'Pit-fighter',  good: true, special: true, desc: $t('data.TRAITS.pitfighter.learned_in_tavern_pits_where') },
+  drillmaster: { name: $t('data.TRAITS.drillmaster.drillmaster'),  good: true, special: true, desc: $t('data.TRAITS.drillmaster.teaching_it_taught_him_every') },
+  blessed:     { name: $t('data.TRAITS.blessed.favoured_of_nemesis'), good: true, special: true, desc: $t('data.TRAITS.blessed.the_crowd_has_heard_the_goddess') },
   // earned by finishing a journey of his own
-  atpeace:     { name: 'At peace',     good: true, special: true, desc: 'The thing that ate at him is settled. Morale never falls below 60, and he will never desert.' },
-  bloodoath:   { name: 'Blood-debt paid', good: true, special: true, desc: 'He has killed the men he lived to kill. +8% damage.' },
-  twoshares:   { name: 'Fights for two', good: true, special: true, desc: 'Wears a dead man\'s chain on his sword wrist. +4% damage and +3% accuracy.' },
-  provider:    { name: 'Somebody waiting', good: true, special: true, desc: 'A child eats by what he wins. +3% dodge, and +3% chance of a critical hit.' },
-  oldschool:   { name: 'Old school',   good: true, special: true, desc: 'Taught by a master of the old style. +5% accuracy.' },
+  atpeace:     { name: $t('data.TRAITS.atpeace.at_peace'),     good: true, special: true, desc: $t('data.TRAITS.atpeace.the_thing_that_ate_at_him_is') },
+  bloodoath:   { name: $t('data.TRAITS.bloodoath.blood_debt_paid'), good: true, special: true, desc: $t('data.TRAITS.bloodoath.he_has_killed_the_men_he_lived') },
+  twoshares:   { name: $t('data.TRAITS.twoshares.fights_for_two'), good: true, special: true, desc: $t('data.TRAITS.twoshares.wears_a_dead_mans_chain_on_his') },
+  provider:    { name: $t('data.TRAITS.provider.somebody_waiting'), good: true, special: true, desc: $t('data.TRAITS.provider.a_child_eats_by_what_he_wins_3') },
+  oldschool:   { name: $t('data.TRAITS.oldschool.old_school'),   good: true, special: true, desc: $t('data.TRAITS.oldschool.taught_by_a_master_of_the_old') },
   // earned out in the province
-  gravewise:   { name: 'Grave-wise',   good: true, special: true, desc: 'Knows where the dead kept their silver. While he is with the school, ruins and tombs yield 50% more.' },
-  reaver:      { name: 'Outlaw-hunter', good: true, special: true, desc: 'Has fought where there is no sand and no rules. +10% damage in any fight outside the arena.' },
-  eaglesworn:  { name: 'Eagle-sworn',  good: true, special: true, desc: 'Trains under the eagle of the Seventeenth. +5% damage, and trains 5% faster.' },
+  gravewise:   { name: 'Grave-wise',   good: true, special: true, desc: $t('data.TRAITS.gravewise.knows_where_the_dead_kept_their') },
+  reaver:      { name: 'Outlaw-hunter', good: true, special: true, desc: $t('data.TRAITS.reaver.has_fought_where_there_is_no') },
+  eaglesworn:  { name: 'Eagle-sworn',  good: true, special: true, desc: $t('data.TRAITS.eaglesworn.trains_under_the_eagle_of_the') },
   // brought by one man only, out of a story of the province
-  rooted:      { name: 'Never thrown', good: true, special: true, desc: 'Thirty years of standing where a shaft of marble wanted to go. A blow drives him back half as far, and he shakes off a stun a quarter sooner.' },
+  rooted:      { name: $t('data.TRAITS.rooted.never_thrown'), good: true, special: true, desc: $t('data.TRAITS.rooted.thirty_years_of_standing_where_a') },
 };
 
 // ---------- equipment ----------
 // Every piece has a rarity from F (worst) to S. Weapons fit one fighting style; armour fits anyone.
 const RARITY = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
-const MATERIAL = ['Rusted', 'Worn', 'Bronze', 'Iron', 'Steel', 'Gilded', 'Imperial'];
+const MATERIAL = [$t('data.MATERIAL.rusted'), $t('data.MATERIAL.worn'), $t('data.MATERIAL.bronze'), $t('data.MATERIAL.iron'), $t('data.MATERIAL.steel'), $t('data.MATERIAL.gilded'), $t('data.MATERIAL.imperial')];
 // What each of those looks like, wherever a piece is painted (its picture at the smith's, a man's portrait, the man on
 // the sand): its main colour, its dark, its light, and the colour of its trim.
 const ITEM_MAT = [
@@ -140,18 +140,18 @@ const SLOTS = ['weapon', 'head', 'chest', 'legs', 'arms', 'shoulders'];
 const ARMOR_SLOTS = ['head', 'chest', 'legs', 'arms', 'shoulders'];
 // price: share of the rarity's base price. share: how much of a full set's protection this piece carries.
 const SLOT_INFO = {
-  weapon:    { name: 'Weapon',    piece: '',          price: 1.3, share: 0 },
-  head:      { name: 'Head',      piece: 'helm',      price: 0.7, share: 0.2 },
-  chest:     { name: 'Chest',     piece: 'cuirass',   price: 1.0, share: 0.4 },
-  legs:      { name: 'Legs',      piece: 'greaves',   price: 0.5, share: 0.15 },
-  arms:      { name: 'Arms',      piece: 'arm guard', price: 0.5, share: 0.125 },
-  shoulders: { name: 'Shoulders', piece: 'pauldrons', price: 0.5, share: 0.125 },
+  weapon:    { name: $t('data.SLOT_INFO.weapon.weapon'),    piece: '',          price: 1.3, share: 0 },
+  head:      { name: $t('data.SLOT_INFO.head.head'),      piece: 'helm',      price: 0.7, share: 0.2 },
+  chest:     { name: $t('data.SLOT_INFO.chest.chest'),     piece: 'cuirass',   price: 1.0, share: 0.4 },
+  legs:      { name: $t('data.SLOT_INFO.legs.legs'),      piece: 'greaves',   price: 0.5, share: 0.15 },
+  arms:      { name: $t('data.SLOT_INFO.arms.arms'),      piece: $t('data.SLOT_INFO.arms.arm_guard'), price: 0.5, share: 0.125 },
+  shoulders: { name: $t('data.SLOT_INFO.shoulders.shoulders'), piece: 'pauldrons', price: 0.5, share: 0.125 },
 };
-const WEAPON_NAMES = { murmillo: 'gladius', thraex: 'sica', retiarius: 'trident', hoplomachus: 'spear', dimachaerus: 'twin blades' };
+const WEAPON_NAMES = { murmillo: 'gladius', thraex: 'sica', retiarius: 'trident', hoplomachus: 'spear', dimachaerus: $t('data.WEAPON_NAMES.dimachaerus.twin_blades') };
 const ITEM_PRICE = [35, 65, 115, 200, 340, 560, 900];       // by rarity, before the slot's price factor
 const WEAPON_DMG = [1, 1.8, 2.6, 3.6, 4.6, 5.6, 7];        // damage added per blow
 const ARMOR_TOTAL = [0.8, 1.4, 2.1, 2.9, 3.8, 4.8, 6];     // damage a full five-piece set takes off each blow
-const SMITH_NAMES = ['Village smith', 'Journeyman smith', 'Armourer', 'Master armourer', 'Imperial armourer'];
+const SMITH_NAMES = [$t('data.SMITH_NAMES.village_smith'), $t('data.SMITH_NAMES.journeyman_smith'), $t('data.SMITH_NAMES.armourer'), $t('data.SMITH_NAMES.master_armourer'), $t('data.SMITH_NAMES.imperial_armourer')];
 const SMITH_COST = [250, 600, 1200, 2200];                // to reach levels 1 to 4
 // chance (out of 100) of each rarity F..S appearing in his stock, by level
 const SMITH_ODDS = [
@@ -163,20 +163,20 @@ const SMITH_ODDS = [
 ];
 
 const FACILITIES = {
-  barracks:  { name: 'Barracks',        desc: 'Cells for your fighters.', effect: l => `Room for ${3 + 2 * l} gladiators` },
-  ground:    { name: 'Training ground', desc: 'Posts, weights and a doctore to shout at them.', effect: l => l ? `Every man trains ${20 * l}% faster` : 'Bare sand: no help to training' },
-  infirmary: { name: 'Infirmary',       desc: 'A medicus, clean linen, sour wine.', effect: l => l ? `A week's rest restores ${22 + 8 * l}% of health, wounds mend sooner, the fallen are ${4 * l}% more likely to live` : `A week's rest restores 22% of health` },
-  baths:     { name: 'Baths',           desc: 'Hot water does what the whip cannot.', effect: l => `A week's rest sheds ${30 + 8 * l} fatigue and lifts morale by ${2 + 2 * l}` },
-  shrine:    { name: 'Shrine', desc: 'An altar of your own in the Temple precinct, for the gods of the house, and for Nemesis.', effect: l => l ? `Morale settles ${3 * l} higher, and the fallen are ${2 * l}% more likely to live` : 'No shrine: the men pray where they can' },
-  stores:    { name: 'Granary & garden', desc: 'Dry storage, a kitchen garden, a pig.', effect: l => l ? `Food costs ${10 * l}% less` : 'Everything is bought at the gate, at the gate\'s price' },
-  eagle:     { name: 'Eagle', desc: 'A hunting eagle, kept in a mews at the stables and flown over the column on the march.', effect: l => l ? `In the province you see ${20 * l}% further, and are ${15 * l}% more likely to learn how strong an enemy is before you fight` : 'No bird: the school sees what a man on foot sees' },
-  stables:   { name: 'Stables & carts', desc: 'Mules, a wagon, and a boy who knows the roads.', effect: l => l ? `In the province the column goes ${12 * l}% further in a week` : 'The school marches on its own feet' },
+  barracks:  { name: $t('data.FACILITIES.barracks.barracks'),        desc: $t('data.FACILITIES.barracks.cells_for_your_fighters'), effect: l => $t('data.FACILITIES.barracks.room_for_v_gladiators', { v: 3 + 2 * l }) },
+  ground:    { name: $t('data.FACILITIES.ground.training_ground'), desc: $t('data.FACILITIES.ground.posts_weights_and_a_doctore_to'), effect: l => l ? $t('data.FACILITIES.ground.every_man_trains_v_faster', { v: 20 * l }) : $t('data.FACILITIES.ground.bare_sand_no_help_to_training') },
+  infirmary: { name: $t('data.FACILITIES.infirmary.infirmary'),       desc: $t('data.FACILITIES.infirmary.a_medicus_clean_linen_sour_wine'), effect: l => l ? $t('data.FACILITIES.infirmary.a_weeks_rest_restores_v_of', { v: 22 + 8 * l, v2: 4 * l }) : $t('data.FACILITIES.infirmary.a_weeks_rest_restores_22_of') },
+  baths:     { name: $t('data.FACILITIES.baths.baths'),           desc: $t('data.FACILITIES.baths.hot_water_does_what_the_whip'), effect: l => $t('data.FACILITIES.baths.a_weeks_rest_sheds_v_fatigue_and', { v: 30 + 8 * l, v2: 2 + 2 * l }) },
+  shrine:    { name: $t('data.FACILITIES.shrine.shrine'), desc: $t('data.FACILITIES.shrine.an_altar_of_your_own_in_the'), effect: l => l ? $t('data.FACILITIES.shrine.morale_settles_v_higher_and_the', { v: 3 * l, v2: 2 * l }) : $t('data.FACILITIES.shrine.no_shrine_the_men_pray_where') },
+  stores:    { name: 'Granary & garden', desc: $t('data.FACILITIES.stores.dry_storage_a_kitchen_garden_a'), effect: l => l ? $t('data.FACILITIES.stores.food_costs_v_less', { v: 10 * l }) : $t('data.FACILITIES.stores.everything_is_bought_at_the_gate') },
+  eagle:     { name: $t('data.FACILITIES.eagle.eagle'), desc: $t('data.FACILITIES.eagle.a_hunting_eagle_kept_in_a_mews'), effect: l => l ? $t('data.FACILITIES.eagle.in_the_province_you_see_v', { v: 20 * l, v2: 15 * l }) : $t('data.FACILITIES.eagle.no_bird_the_school_sees_what_a') },
+  stables:   { name: 'Stables & carts', desc: $t('data.FACILITIES.stables.mules_a_wagon_and_a_boy_who'), effect: l => l ? $t('data.FACILITIES.stables.in_the_province_the_column_goes', { v: 12 * l }) : $t('data.FACILITIES.stables.the_school_marches_on_its_own') },
 };
 // How hard the men are worked. rate: how fast they learn. tire: what a day's drill costs them. morale: where spirits settle.
 const REGIMENS = [
-  { name: 'Light',  rate: 0.85, tire: 0.7, morale: 3,  what: 'Short days and long meals.' },
-  { name: 'Steady', rate: 1,    tire: 1,   morale: 0,  what: 'The usual round.' },
-  { name: 'Hard',   rate: 1.18, tire: 1.3, morale: -5, what: 'Dawn to dark, and the whip for stragglers.' },
+  { name: $t('data.REGIMENS.name.light'),  rate: 0.85, tire: 0.7, morale: 3,  what: $t('data.REGIMENS.what.short_days_and_long_meals') },
+  { name: $t('data.TRAITS.steady.steady'), rate: 1,    tire: 1,   morale: 0,  what: $t('data.REGIMENS.what.the_usual_round') },
+  { name: $t('data.REGIMENS.name.hard'),   rate: 1.18, tire: 1.3, morale: -5, what: $t('data.REGIMENS.what.dawn_to_dark_and_the_whip_for') },
 ];
 const FAC_COST = [150, 400, 900, 1800];
 // How far each can be improved: three levels, but for the training ground, which has a fourth (it is there that a
@@ -184,7 +184,7 @@ const FAC_COST = [150, 400, 900, 1800];
 const FAC_MAX = { ground: 4 }, facMax = k => FAC_MAX[k] || 3;
 
 const RATIONS = [
-  { name: 'Gruel',          cost: 2, morale: 35 },
+  { name: $t('data.RATIONS.name.gruel'),          cost: 2, morale: 35 },
   { name: 'Barley & beans', cost: 4, morale: 60 },
   { name: 'Meat & wine',    cost: 8, morale: 85 },
 ];
@@ -194,10 +194,10 @@ const RATIONS = [
 // and four, with seventeen waited out at the last: a save from then has its fame put on this scale as it is opened
 // (FAME_WAS, and migrate in sim.js). The men of an arena are the better as the school's name grows in it (rivalBudget).
 const TIERS = [
-  { name: 'Village Pits',      fame: 0 },
-  { name: 'Provincial Arena',  fame: 500 },
-  { name: 'City Amphitheatre', fame: 2600 },
-  { name: 'The Great Arena',   fame: 7000 },
+  { name: $t('data.TIERS.name.village_pits'),      fame: 0 },
+  { name: $t('data.TIERS.name.provincial_arena'),  fame: 500 },
+  { name: $t('data.TIERS.name.city_amphitheatre'), fame: 2600 },
+  { name: $t('data.TIERS.name.the_great_arena'),   fame: 7000 },
 ];
 const FINAL_FAME = 15000;
 const FAME_WAS = [0, 100, 300, 700, 1100];      // what opened each arena, and brought the summons, before
@@ -214,57 +214,57 @@ const SEASON = 13;                // weeks to a season: four seasons to a year o
 
 
 const RANKS = [
-  { name: 'Tiro', xp: 0 },
-  { name: 'Gregarius', xp: 6 },
-  { name: 'Veteranus', xp: 16 },
-  { name: 'Primus Palus', xp: 32 },
-  { name: 'Champion', xp: 55 },
-  { name: 'Invictus', xp: 85 },
-  { name: 'Legend', xp: 120 },
+  { name: $t('data.RANKS.name.tiro'), xp: 0 },
+  { name: $t('data.RANKS.name.gregarius'), xp: 6 },
+  { name: $t('data.RANKS.name.veteranus'), xp: 16 },
+  { name: $t('data.RANKS.name.primus_palus'), xp: 32 },
+  { name: $t('data.RANKS.name.champion'), xp: 55 },
+  { name: $t('data.RANKS.name.invictus'), xp: 85 },
+  { name: $t('data.RANKS.name.legend'), xp: 120 },
 ];
 
 const STAFF_ROLES = {
-  doctore: { name: 'Doctore', desc: s => `Training +${15 * s}%. Fighters may spar.` },
-  medicus: { name: 'Medicus', desc: s => `Injuries often mend a week sooner (${15 * s}% each week). The fallen are ${3 * s}% more likely to live.` },
-  cook:    { name: 'Cook',    desc: s => `Morale settles ${5 * s} higher. A week's rest restores ${4 * s}% more health.` },
-  scout:   { name: 'Scout',   desc: s => `Reveals a recruit's talent before you buy${s >= 2 ? ', finds an extra recruit' : ''}${s >= 3 ? ', haggles prices down 10%' : ''}.` },
-  unctor:  { name: 'Unctor',  desc: s => `A week's rest sheds ${5 * s} more fatigue. Training tires ${6 * s}% less.` },
-  dispensator: { name: 'Dispensator', desc: s => `Keeps the books: food and wages cost ${6 * s}% less.` },
-  faber:   { name: 'Armourer', desc: s => `Blades he keeps do ${(0.3 * s).toFixed(1)} more damage, and armour takes ${(0.25 * s).toFixed(2)} more off a blow.` },
+  doctore: { name: $t('data.STAFF_ROLES.doctore.doctore'), desc: s => $t('data.STAFF_ROLES.doctore.training_v_fighters_may_spar', { v: 15 * s }) },
+  medicus: { name: $t('data.STAFF_ROLES.medicus.medicus'), desc: s => $t('data.STAFF_ROLES.medicus.injuries_often_mend_a_week', { v: 15 * s, v2: 3 * s }) },
+  cook:    { name: $t('data.STAFF_ROLES.cook.cook'),    desc: s => $t('data.STAFF_ROLES.cook.morale_settles_v_higher_a_weeks', { v: 5 * s, v2: 4 * s }) },
+  scout:   { name: $t('data.STAFF_ROLES.scout.scout'),   desc: s => $t('data.STAFF_ROLES.scout.reveals_a_recruits_talent_before', { v: s >= 2 ? $t('data.STAFF_ROLES.scout.finds_an_extra_recruit') : '', v2: s >= 3 ? $t('data.STAFF_ROLES.scout.haggles_prices_down_10') : '' }) },
+  unctor:  { name: $t('data.STAFF_ROLES.unctor.unctor'),  desc: s => $t('data.STAFF_ROLES.unctor.a_weeks_rest_sheds_v_more', { v: 5 * s, v2: 6 * s }) },
+  dispensator: { name: $t('data.STAFF_ROLES.dispensator.dispensator'), desc: s => $t('data.STAFF_ROLES.dispensator.keeps_the_books_food_and_wages', { v: 6 * s }) },
+  faber:   { name: $t('data.SMITH_NAMES.armourer'), desc: s => $t('data.STAFF_ROLES.faber.blades_he_keeps_do_tofixed_more', { toFixed: (0.3 * s).toFixed(1), toFixed2: (0.25 * s).toFixed(2) }) },
 };
-const STAFF_GRADES = ['', 'Journeyman', 'Seasoned', 'Master', 'Magister'];
+const STAFF_GRADES = ['', $t('data.STAFF_GRADES.journeyman'), $t('data.STAFF_GRADES.seasoned'), $t('data.STAFF_GRADES.master'), $t('data.STAFF_GRADES.magister')];
 // How far a man can be raised in his post: a master, but for the doctore, who has a grade above it. Nobody of that
 // grade is to be hired: he is made in the school, by long service.
 const STAFF_MAX = { doctore: 4 }, staffMax = role => STAFF_MAX[role] || 3;
-const STAFF_NAMES = ['Sabinus', 'Rufus', 'Felix', 'Priscus', 'Macer', 'Celer', 'Dama', 'Hermes', 'Eros', 'Niger', 'Philo', 'Syrus', 'Glaucus', 'Stichus', 'Onesimus', 'Tertius'];
+const STAFF_NAMES = [$t('data.STAFF_NAMES.sabinus'), $t('data.STAFF_NAMES.rufus'), $t('data.STAFF_NAMES.felix'), $t('data.STAFF_NAMES.priscus'), $t('data.STAFF_NAMES.macer'), $t('data.STAFF_NAMES.celer'), $t('data.STAFF_NAMES.dama'), $t('data.STAFF_NAMES.hermes'), $t('data.STAFF_NAMES.eros'), $t('data.STAFF_NAMES.niger'), $t('data.STAFF_NAMES.philo'), $t('data.STAFF_NAMES.syrus'), $t('data.STAFF_NAMES.glaucus'), $t('data.STAFF_NAMES.stichus'), $t('data.STAFF_NAMES.onesimus'), $t('data.STAFF_NAMES.tertius')];
 
 const PATRONS = {
   magistrate: {
-    name: 'The Magistrate', desc: 'He stages the games. His favour makes every purse bigger.',
-    perk: f => `Purses +${Math.round(f * 0.3)}%${f >= 60 ? ', and an extra bout at every games' : ' (an extra bout at 60 favour)'}`,
+    name: $t('data.PATRONS.magistrate.the_magistrate'), desc: $t('data.PATRONS.magistrate.he_stages_the_games_his_favour'),
+    perk: f => $t('data.PATRONS.magistrate.purses_v_v2', { v: Math.round(f * 0.3), v2: f >= 60 ? $t('data.PATRONS.magistrate.and_an_extra_bout_at_every_games') : $t('data.PATRONS.magistrate.an_extra_bout_at_60_favour') }),
   },
   guild: {
-    name: 'The Grain Guild', desc: 'Merchants who like their name shouted in the arena, and gamblers who like to know the result.',
-    perk: () => `A stipend of ${stipend()} denarii a week`,
+    name: $t('data.PATRONS.guild.the_grain_guild'), desc: $t('data.PATRONS.guild.merchants_who_like_their_name'),
+    perk: () => $t('data.PATRONS.guild.a_stipend_of_stipend_denarii_a', { stipend: stipend() }),
   },
   temple: {
-    name: 'The Temple of Nemesis', desc: 'Gladiators pray to her. So does the crowd.',
-    perk: f => `Morale +${Math.round(f / 10)}. The fallen are spared more often (+${Math.round(f * 0.1)}%)`,
+    name: $t('data.PATRONS.temple.the_temple_of_nemesis'), desc: $t('data.PATRONS.temple.gladiators_pray_to_her_so_does'),
+    perk: f => $t('data.PATRONS.temple.morale_v_the_fallen_are_spared', { v: Math.round(f / 10), v2: Math.round(f * 0.1) }),
   },
 };
 
 // The rival schools. Each has its own colours and its own way of fighting.
 const HOUSES = [
-  { id: 'corvinus', name: 'Ludus Corvinus', lanista: 'Decimus Corvinus', col: '#6a6c86', colD: '#3a3b52', trait: 'butchers', start: 30, rate: 9,
-    blurb: 'Butchers. They ask for bouts to the death and send men who only know how to attack.' },
-  { id: 'vespa', name: 'Ludus Vespa', lanista: 'Vibia Vespa', col: '#c9a21e', colD: '#7d6410', trait: 'quick', start: 80, rate: 11,
-    blurb: 'Net-men and knife-men. Fast, light and hard to pin down.' },
-  { id: 'ferox', name: 'Ludus Ferox', lanista: 'Titus Ferox', col: '#3f8a3a', colD: '#255423', trait: 'savage', start: 150, rate: 13,
-    blurb: 'Big men bought on the northern frontier. Every one of them hits like falling masonry.' },
-  { id: 'dis', name: 'The Sons of Dis', lanista: 'Charun the priest', col: '#8a45ad', colD: '#522569', trait: 'fanatics', start: 250, rate: 15,
-    blurb: 'Sworn to the god below. They do not yield, and they fight hardest when nearly dead.' },
-  { id: 'aquila', name: 'House Aquila', lanista: 'Senator Marcus Aquila', col: '#2f6db8', colD: '#1d4577', trait: 'wealthy', start: 380, rate: 18,
-    blurb: 'Old money. Every fighter carries better steel than his rank deserves.' },
+  { id: 'corvinus', name: $t('data.HOUSES.name.ludus_corvinus'), lanista: $t('data.HOUSES.lanista.decimus_corvinus'), col: '#6a6c86', colD: '#3a3b52', trait: 'butchers', start: 30, rate: 9,
+    blurb: $t('data.HOUSES.blurb.butchers_they_ask_for_bouts_to') },
+  { id: 'vespa', name: $t('data.HOUSES.name.ludus_vespa'), lanista: $t('data.HOUSES.lanista.vibia_vespa'), col: '#c9a21e', colD: '#7d6410', trait: 'quick', start: 80, rate: 11,
+    blurb: $t('data.HOUSES.blurb.net_men_and_knife_men_fast_light') },
+  { id: 'ferox', name: $t('data.HOUSES.name.ludus_ferox'), lanista: $t('data.HOUSES.lanista.titus_ferox'), col: '#3f8a3a', colD: '#255423', trait: 'savage', start: 150, rate: 13,
+    blurb: $t('data.HOUSES.blurb.big_men_bought_on_the_northern') },
+  { id: 'dis', name: $t('data.HOUSES.name.the_sons_of_dis'), lanista: $t('data.HOUSES.lanista.charun_the_priest'), col: '#8a45ad', colD: '#522569', trait: 'fanatics', start: 250, rate: 15,
+    blurb: $t('data.HOUSES.blurb.sworn_to_the_god_below_they_do') },
+  { id: 'aquila', name: $t('data.HOUSES.name.house_aquila'), lanista: $t('data.HOUSES.lanista.senator_marcus_aquila'), col: '#2f6db8', colD: '#1d4577', trait: 'wealthy', start: 380, rate: 18,
+    blurb: $t('data.HOUSES.blurb.old_money_every_fighter_carries') },
 ];
 
 // Animals for the beast hunts. They use the same combat numbers as a fighting style.
@@ -273,61 +273,61 @@ const HOUSES = [
 // beside a man of the same skills, for the book and for the strength told outside the walls; it is set from how the
 // beast fights (the wolf's was 0.62 while it could not bite, and is 0.82 by the same measure now that it can).
 const BEASTS = {
-  boar: { name: 'Boar', beast: true, move: 'charge', reach: 12, dmg: 9, speed: 1.2, atkTime: 1.0, block: 0, dodge: 0.06, armor: 1,
+  boar: { name: $t('data.BEASTS.boar.boar'), beast: true, move: 'charge', reach: 12, dmg: 9, speed: 1.2, atkTime: 1.0, block: 0, dodge: 0.06, armor: 1,
           shield: null, weapon: 'tusks', bias: { str: 3, agi: 2, skl: 1 }, hpMult: 1.2, budget: 1.05, pw: 0.82 },
-  wolf: { name: 'Wolf', beast: true, move: null, reach: 12, dmg: 10, speed: 1.35, atkTime: 0.72, block: 0, dodge: 0.16, armor: 0,
+  wolf: { name: $t('data.BEASTS.wolf.wolf'), beast: true, move: null, reach: 12, dmg: 10, speed: 1.35, atkTime: 0.72, block: 0, dodge: 0.16, armor: 0,
           shield: null, weapon: 'bite', bias: { str: 2, agi: 4, skl: 2 }, hpMult: 1.0, budget: 0.95, pw: 0.82 },
-  lion: { name: 'Lion', beast: true, move: 'pounce', reach: 13, dmg: 10, speed: 1.25, atkTime: 0.85, block: 0, dodge: 0.12, crit: 0.14, armor: 0,
+  lion: { name: $t('data.BEASTS.lion.lion'), beast: true, move: 'pounce', reach: 13, dmg: 10, speed: 1.25, atkTime: 0.85, block: 0, dodge: 0.12, crit: 0.14, armor: 0,
           shield: null, weapon: 'claws', bias: { str: 3, agi: 3, skl: 2 }, hpMult: 1.1, budget: 1.0, pw: 1.0 },
-  bear: { name: 'Bear', beast: true, move: 'maul', reach: 14, dmg: 11, speed: 0.95, atkTime: 1.25, block: 0, dodge: 0.03, armor: 1.5,
+  bear: { name: $t('data.BEASTS.bear.bear'), beast: true, move: 'maul', reach: 14, dmg: 11, speed: 0.95, atkTime: 1.25, block: 0, dodge: 0.03, armor: 1.5,
           shield: null, weapon: 'claws', bias: { str: 4, agi: 1, skl: 1 }, hpMult: 1.25, budget: 1.1, pw: 1.0 },
 };
 
 const FESTIVAL_EVERY = 26;      // every second games
 const FESTIVALS = {
-  hunt:    { name: 'The Beast Hunt', blurb: 'Animals from across the empire are loosed on the sand. Beasts never yield and never spare a man, and the crowd adores a man who kills one.' },
-  melee:   { name: 'The Great Melee', blurb: 'A battle restaged with live steel: four or five a side against a single rival house.' },
-  funeral: { name: 'Funeral Games', blurb: 'A great man is dead and his heirs honour him in blood. Every bout is to the death, and every purse is far richer.' },
-  tourney: { name: 'The Laurel Tournament', blurb: 'Eight fighters, three rounds, one day. The last man standing takes the laurel.' },
-  triumph: { name: 'A Triumph', blurb: 'A general is home from the frontier, and his prisoners are given swords. The captives fight to the death for rich purses, and the dealer sells the survivors 20% cheaper that week.' },
-  saturnalia: { name: 'Saturnalia', blurb: 'The world is turned upside down. No bout is to the death, every bout earns far more fame, the bookmakers pay a quarter more, and the men are given the run of the wine.' },
-  mars: { name: 'The Games of Mars', blurb: 'Three rich duels, each open to one way of fighting only: one for strength, one for agility, one for skill. A school with only one kind of man will sit most of it out.' },
+  hunt:    { name: $t('data.FESTIVALS.hunt.the_beast_hunt'), blurb: $t('data.FESTIVALS.hunt.animals_from_across_the_empire') },
+  melee:   { name: $t('data.FESTIVALS.melee.the_great_melee'), blurb: $t('data.FESTIVALS.melee.a_battle_restaged_with_live') },
+  funeral: { name: $t('data.FESTIVALS.funeral.funeral_games'), blurb: $t('data.FESTIVALS.funeral.a_great_man_is_dead_and_his') },
+  tourney: { name: $t('data.FESTIVALS.tourney.the_laurel_tournament'), blurb: $t('data.FESTIVALS.tourney.eight_fighters_three_rounds_one') },
+  triumph: { name: $t('data.FESTIVALS.triumph.a_triumph'), blurb: $t('data.FESTIVALS.triumph.a_general_is_home_from_the') },
+  saturnalia: { name: $t('data.FESTIVALS.saturnalia.saturnalia'), blurb: $t('data.FESTIVALS.saturnalia.the_world_is_turned_upside_down') },
+  mars: { name: $t('data.FESTIVALS.mars.the_games_of_mars'), blurb: $t('data.FESTIVALS.mars.three_rich_duels_each_open_to') },
 };
 // What must be won on the day to be crowned victor of each festival.
 const FEST_CROWN = { hunt: 3, melee: 1, funeral: 3, tourney: 0, triumph: 2, saturnalia: 3, mars: 2 };
-const ROUND_NAMES = ['Quarter-final', 'Semi-final', 'Final'];
+const ROUND_NAMES = ['Quarter-final', 'Semi-final', $t('data.ROUND_NAMES.final')];
 
 // ---------- the dynasty ----------
 // When debt takes the ludus, an heir begins again. What the family keeps comes in two kinds.
 
 // Bought with legacy points at each succession. cost[i] is the price of level i + 1.
 const LEGACY_TREE = {
-  purse:  { name: 'The family silver',     cost: [15, 25, 40], desc: l => `Begin with ${50 * l} more denarii.` },
-  blood:  { name: 'Good stock',            cost: [15, 30, 45], desc: l => `Your first fighters begin with ${2 * l} more stat points each.` },
-  name:   { name: 'The family name',       cost: [20, 40],     desc: l => `Begin with ${125 * l} fame.` },
-  credit: { name: 'A patient creditor',    cost: [15, 30],     desc: l => `${2 * l} more weeks of grace when in debt.` },
-  cells:  { name: 'Deeds to the cells',    cost: [30],         desc: () => 'The barracks begin one level higher.' },
-  yard:   { name: 'The old training yard', cost: [30],         desc: () => 'The training ground begins one level higher.' },
-  forge:  { name: 'The family smith',      cost: [35],         desc: () => 'The blacksmith begins one level higher.' },
+  purse:  { name: $t('data.LEGACY_TREE.purse.the_family_silver'),     cost: [15, 25, 40], desc: l => $t('data.LEGACY_TREE.purse.begin_with_v_more_denarii', { v: 50 * l }) },
+  blood:  { name: $t('data.LEGACY_TREE.blood.good_stock'),            cost: [15, 30, 45], desc: l => $t('data.LEGACY_TREE.blood.your_first_fighters_begin_with_v', { v: 2 * l }) },
+  name:   { name: $t('data.LEGACY_TREE.name.the_family_name'),       cost: [20, 40],     desc: l => $t('data.LEGACY_TREE.name.begin_with_v_fame', { v: 125 * l }) },
+  credit: { name: $t('data.LEGACY_TREE.credit.a_patient_creditor'),    cost: [15, 30],     desc: l => $t('data.LEGACY_TREE.credit.v_more_weeks_of_grace_when_in', { v: 2 * l }) },
+  cells:  { name: $t('data.LEGACY_TREE.cells.deeds_to_the_cells'),    cost: [30],         desc: () => $t('data.LEGACY_TREE.cells.the_barracks_begin_one_level') },
+  yard:   { name: $t('data.LEGACY_TREE.yard.the_old_training_yard'), cost: [30],         desc: () => $t('data.LEGACY_TREE.yard.the_training_ground_begins_one') },
+  forge:  { name: $t('data.LEGACY_TREE.forge.the_family_smith'),      cost: [35],         desc: () => $t('data.LEGACY_TREE.forge.the_blacksmith_begins_one_level') },
 };
 
 // One of three is offered at each succession and kept for good. Higher tiers are offered to houses that got further.
 const BOONS = {
-  doctore:   { tier: 1, name: 'The old doctore',        desc: 'He trained your father\'s men and will train yours. A journeyman doctore from the first week, unpaid.' },
-  cook:      { tier: 1, name: 'The family cook',        desc: 'A journeyman cook from the first week, unpaid.' },
-  magistrate:{ tier: 1, name: 'A friend at the forum',  desc: 'The Magistrate remembers the family. Begin with 20 more of his favour.' },
-  guild:     { tier: 1, name: 'An old partnership',     desc: 'The Grain Guild remembers the family. Begin with 20 more of its favour.' },
-  temple:    { tier: 1, name: 'A family altar',         desc: 'The Temple remembers the family. Begin with 20 more of its favour.' },
-  grain:     { tier: 1, name: 'A standing grain order', desc: 'Rations cost one denarius less per man each week.' },
-  blade:     { tier: 1, name: 'An heirloom blade',      desc: 'Your first fighter begins with a C-grade weapon.' },
-  scout:     { tier: 2, name: 'The family\'s eye',      desc: 'A journeyman scout from the first week, unpaid. You always see a recruit\'s talent.' },
-  veteran:   { tier: 2, name: 'A proven man',           desc: 'Your first fighter begins one rank up, with a perk to choose.' },
-  bargain:   { tier: 2, name: 'The smith owes a debt',  desc: 'Everything at the blacksmith costs 15% less.' },
-  crowd:     { tier: 2, name: 'A name they know',       desc: 'Every victory earns 10% more fame.' },
-  third:     { tier: 2, name: 'A cousin\'s fighter',    desc: 'Begin with three fighters, not two.' },
-  medicus:   { tier: 3, name: 'The family physician',   desc: 'A seasoned medicus from the first week, unpaid.' },
-  laurel:    { tier: 3, name: 'Old glory',              desc: 'Every purse you win is 10% richer.' },
-  heirblood: { tier: 3, name: 'Blood of the house',     desc: 'Every fighter who joins your ludus has 8% more health.' },
-  panoply:   { tier: 3, name: 'The ancestral panoply',  desc: 'Begin with a B-grade weapon for your first fighter and a B-grade cuirass.' },
+  doctore:   { tier: 1, name: $t('data.BOONS.doctore.the_old_doctore'),        desc: $t('data.BOONS.doctore.he_trained_your_fathers_men_and') },
+  cook:      { tier: 1, name: $t('data.BOONS.cook.the_family_cook'),        desc: $t('data.BOONS.cook.a_journeyman_cook_from_the_first') },
+  magistrate:{ tier: 1, name: $t('data.BOONS.magistrate.a_friend_at_the_forum'),  desc: $t('data.BOONS.magistrate.the_magistrate_remembers_the') },
+  guild:     { tier: 1, name: $t('data.BOONS.guild.an_old_partnership'),     desc: $t('data.BOONS.guild.the_grain_guild_remembers_the') },
+  temple:    { tier: 1, name: $t('data.BOONS.temple.a_family_altar'),         desc: $t('data.BOONS.temple.the_temple_remembers_the_family') },
+  grain:     { tier: 1, name: $t('data.BOONS.grain.a_standing_grain_order'), desc: $t('data.BOONS.grain.rations_cost_one_denarius_less') },
+  blade:     { tier: 1, name: $t('data.BOONS.blade.an_heirloom_blade'),      desc: $t('data.BOONS.blade.your_first_fighter_begins_with_a') },
+  scout:     { tier: 2, name: $t('data.BOONS.scout.the_familys_eye'),      desc: $t('data.BOONS.scout.a_journeyman_scout_from_the') },
+  veteran:   { tier: 2, name: $t('data.BOONS.veteran.a_proven_man'),           desc: $t('data.BOONS.veteran.your_first_fighter_begins_one') },
+  bargain:   { tier: 2, name: $t('data.BOONS.bargain.the_smith_owes_a_debt'),  desc: $t('data.BOONS.bargain.everything_at_the_blacksmith') },
+  crowd:     { tier: 2, name: $t('data.BOONS.crowd.a_name_they_know'),       desc: $t('data.BOONS.crowd.every_victory_earns_10_more_fame') },
+  third:     { tier: 2, name: $t('data.BOONS.third.a_cousins_fighter'),    desc: $t('data.BOONS.third.begin_with_three_fighters_not') },
+  medicus:   { tier: 3, name: $t('data.BOONS.medicus.the_family_physician'),   desc: $t('data.BOONS.medicus.a_seasoned_medicus_from_the') },
+  laurel:    { tier: 3, name: $t('data.BOONS.laurel.old_glory'),              desc: $t('data.BOONS.laurel.every_purse_you_win_is_10_richer') },
+  heirblood: { tier: 3, name: $t('data.TRAITS.heirblood.blood_of_the_house'),     desc: $t('data.BOONS.heirblood.every_fighter_who_joins_your') },
+  panoply:   { tier: 3, name: $t('data.BOONS.panoply.the_ancestral_panoply'),  desc: $t('data.BOONS.panoply.begin_with_a_b_grade_weapon_for') },
 };
 const GRACE_DAYS = 3;
