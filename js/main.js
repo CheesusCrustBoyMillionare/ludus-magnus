@@ -330,16 +330,14 @@ const TUTORIAL = [
   { tab: 'ludus', target: '#yard',
     awayText: $t('main.TUTORIAL.awayText.click_on_the_ludus_to_enter_your'),
     text: $t('main.TUTORIAL.text.this_picture_is_the_place_you') },
-  { tab: 'ludus', target: '.lrow .acts', until: () => G.roster.some(g => g.activity !== 'rest'),
+  { tab: 'ludus', target: '.lrow .acts', until: () => G.roster.every(g => g.activity !== 'rest'),
     text: `${$t('main.TUTORIAL.text.these_are_your_fighters_each')}` },
-  { tab: 'ludus', target: '#yard', until: () => ui.tab === 'ludus' && ui.school,
+  { tab: 'ludus', target: '#yard', fac: 'barracks', until: () => ui.tab === 'ludus' && ui.school,
     text: `${$t('main.TUTORIAL.text.now_click_on_the_barracks_in_the')}` },
   { tab: 'ludus', school: true, target: '[data-pane=school]', until: () => !!G.staff.doctore && G.fac.ground > 0,
     text: `${$t('main.TUTORIAL.text.here_the_school_is_built_up_hire')}` },
-  { town: true, target: '#yardOut .leave',
+  { town: true, target: '#yardOut .leave', until: () => !!$('#app') && $('#app').classList.contains('street'),      // on to the next when he is out on the map of the town
     text: `${$t('main.TUTORIAL.text.the_town_is_outside_leave_walks')}` },
-  { tab: 'ludus', target: '.schoolbar',
-    text: `${$t('main.TUTORIAL.text.this_strip_sums_up_the_school')}` },
   { tab: 'ludus', target: '.statrow',
     text: `${$t('main.TUTORIAL.text.click_a_fighter_and_his_dossier')}` },
   { tab: 'ludus', target: '.statrow .stars',
@@ -386,7 +384,7 @@ const TUTORIAL = [
   { text: `${$t('main.TUTORIAL.text.that_is_the_trade_press_h_at_any')}` },
 ];
 // Where a tour begun before he walked the town (21 longer steps, read from a panel) is taken up in this one.
-const TUT_WAS = [0, 3, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 28, 30];
+const TUT_WAS = [0, 3, 7, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 23, 24, 25, 27, 29];
 
 // Things he explains the first time they happen. `when` returns whatever the text needs, or nothing.
 const shutNew = () => !Object.keys(tutorState().seen).some(k => /^shut\d/.test(k));      // has he never yet spoken of a shut month?
@@ -554,17 +552,18 @@ function tutorState() {
   const t = G.tut || (G.tut = { step: 0, on: false });
   if (t.hints === undefined) t.hints = !!t.on;
   if (!t.seen) t.seen = {};
-  if (t.v !== 4) {
+  if (t.v !== 5) {
     if (t.on) {
       const v3 = n => n === 4 ? 3 : n === 3 ? 6 : n > 4 ? n + 2 : n;      // the tour of the town's first step, before he spoke of training, the barracks and the Doctore ahead of the way out
-      t.step = t.v === 3 ? v3(t.step) : t.v === 2 ? v3(t.step + (t.step > 2 ? 1 : 0)) : TUT_WAS[t.step] || 0;
+      const v4 = n => n > 7 ? n - 1 : n;      // and before the strip that sums up the school was dropped
+      t.step = t.v === 4 ? v4(t.step) : t.v === 3 ? v4(v3(t.step)) : t.v === 2 ? v4(v3(t.step + (t.step > 2 ? 1 : 0))) : TUT_WAS[t.step] || 0;
     }
-    t.v = 4;
+    t.v = 5;
   }      // a tour begun before he walked the town is taken up where it was (and one from his first day of walking: it had no step for the town)
   return t;
 }
 // The tour is begun. The master is stood on the step of his school, out in the street, where the steward can walk up to him.
-function tourBegin() { G.tut = { step: 0, on: true, hints: true, seen: {}, v: 4 }; ui.tab = 'ludus'; ui.dtab = 'stats'; villagePlace('ludus'); vil.inside = null; vil.stew = null; ui.stewNew = true; }
+function tourBegin() { G.tut = { step: 0, on: true, hints: true, seen: {}, v: 5 }; ui.tab = 'ludus'; ui.dtab = 'stats'; villagePlace('ludus'); vil.inside = null; vil.stew = null; ui.stewNew = true; }
 const stewardSays = (head, text, buttons, done) => `<div class="who">${head}</div>${done === undefined ? '' : `<div class="bar prog"><i style="width:${Math.round(done * 100)}%"></i></div>`}<p>${text}</p><div class="row">${buttons}</div>`;
 
 function renderTutor() {
@@ -600,7 +599,7 @@ function renderTutor() {
     const targets = s.target && !away ? [...document.querySelectorAll(s.target)] : [];
     targets.forEach(x => x.classList.add('tut-glow'));
     if (fresh && targets[0] && targets[0].scrollIntoView) targets[0].scrollIntoView({ block: 'nearest' });
-    ui.tutAim = { sel: door ? '#yardOut .leave' : s.target || null, town: !!door || !!s.town, side: s.side };      // what is lit, and what the bubble's tail is to: the thing itself, or the town (and himself in it) when he speaks of that or is taking you somewhere in it
+    ui.tutAim = { sel: door ? '#yardOut .leave' : s.target || null, town: !!door || !!s.town, side: s.side, fac: door ? null : s.fac };      // what is lit, and what the bubble's tail is to: the thing itself, or the town (and himself in it) when he speaks of that or is taking you somewhere in it
     ui.wayTo = door;                                                                                  // a gold frame round that door, and an arrow over it
     tutorPlace();
     return;
@@ -636,6 +635,9 @@ function tutorPlace() {
   const cr = town ? cv.getBoundingClientRect() : null, k = cr ? cr.width / VILLAGE.W : 1, at = (x, y) => [cr.left + x * k, cr.top + y * k];
   // What he is speaking of: the whole town, or a thing on the page. Several things of a kind (the buttons of every row) are lit as one.
   let lit = tour && aim && aim.town && cr ? [cr.left, cr.top, cr.width, cr.height] : null;
+  // A building of the school is lit by its own box in the picture, not the whole of it.
+  const yc = tour && aim && aim.fac && !lit && typeof yardHits !== 'undefined' ? $('#yard') : null, hb = yc && yc.offsetWidth ? yardHits.find(h => h.fac === aim.fac) : null;
+  if (hb) { const r = yc.getBoundingClientRect(), kx = r.width / YARD.W, ky = r.height / YARD.H; lit = [r.left + hb.x0 * kx - 5, r.top + hb.y0 * ky - 5, (hb.x1 - hb.x0) * kx + 10, (hb.y1 - hb.y0) * ky + 10]; }
   if (tour && aim && aim.sel && !lit) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const q of document.querySelectorAll(aim.sel)) { if (!q.offsetWidth) continue; const r = q.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
