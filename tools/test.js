@@ -1720,6 +1720,15 @@ test('the interface: what is raised or improved is shown in one way: a square ov
     G.denarii = 0; ACTIONS.build('baths'); assert(G.fac.baths === 0 && !ui.upshow, 'a building that cannot be paid for is raised or shown');
     G.denarii = 50000; ACTIONS.build('baths'); assert(G.fac.baths === 1, 'a building that is paid for is not raised');
     upgradeEnd(); assert(!ui.upshow, 'the square cannot be taken away');
+    // the training ground, the shrine, the granary and the forge are each shown in the picture they are seen in, in their own box, and only while that picture is the one on the page
+    const yc = document.getElementById('yard') || cv;
+    for (const k in SCENE_LOOK) {
+      const at = SCENE_LOOK[k]; ui.tab = at.tab;
+      const a = yardLook(k); assert(a && a.part && a.box && a.box.every(v => v >= 0 && v <= 1) && a.box[0] < a.box[2] && a.box[1] < a.box[3], k + ' has no box in its picture');
+      ui.tab = at.tab === 'ludus' ? 'market' : 'ludus'; assert(!yardLook(k), k + ' is looked for in a picture that is not its own');
+    }
+    ui.tab = 'smith'; G.denarii = 50000; G.smith.level = 1; ACTIONS.smithup(); assert(G.smith.level === 2 && G.works.smith === G.day, 'the forge is not improved');
+    ui.tab = 'ludus';
   } finally { performance.now = real; upgradeEnd(); }
 }));
 

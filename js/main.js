@@ -3015,10 +3015,15 @@ function upgradeStep() {
   u.old.style.visibility = !u.still && beat % 2 === 0 ? 'visible' : 'hidden';      // what it was, then what it is, three times over; and it is left as it is
   requestAnimationFrame(upgradeStep);
 }
+// Where in the picture of the screen each is that is not one of the buildings the yard has a box for: the tab it is on, and its box in
+// the picture's own dots (x0, y0, x1, y1): the training ground's sand with its posts; the shrine, the granary and the forge, in the place of the town they are improved in.
+const SCENE_LOOK = { ground: { tab: 'ludus', box: [196, 108, 500, 188] }, shrine: { tab: 'patrons', box: [412, 88, 476, 182] }, stores: { tab: 'facilities', box: [508, 106, 590, 182] }, smith: { tab: 'smith', box: [16, 14, 300, 150] } };
 // Where the picture of a building of the school is, in the picture of the yard; and of the piece the smith has in hand.
 function yardLook(k) {
   const cv = document.getElementById('yard'), h = typeof yardHits !== 'undefined' && yardHits.find(q => q.fac === (k === 'eagle' ? 'stables' : k));
   if (!cv) return null;
+  const at = SCENE_LOOK[k];      // (what has no box of its own among the school's buildings: the sand of the training ground, and what is raised in a place of the town)
+  if (at) return at.tab === ui.tab ? { cv, part: true, box: [at.box[0] / YARD.W, at.box[1] / YARD.H, at.box[2] / YARD.W, at.box[3] / YARD.H] } : null;
   return { cv, part: true, box: h ? [clamp((h.x0 - 5) / YARD.W, 0, 1), clamp((h.y0 - 5) / YARD.H, 0, 1), clamp((h.x1 + 5) / YARD.W, 0, 1), clamp((YARD.GY + 3) / YARD.H, 0, 1)] : null };
 }
 const pieceLook = () => { const cv = document.querySelector('.panel.item .itemhead canvas.itemart'); return cv ? { cv } : null; };
@@ -3618,7 +3623,7 @@ const ACTIONS = {
   smithbuy(v) { if (buyItem(v)) { save(); render(); } },
   smithgive(v, w) { const g = byId(w); if (g && buyItem(v)) { equip(g, v); save(); render(); } },      // bought and straight onto a man
   smithsell(v) { if (sellItem(v)) { save(); render(); } },
-  smithup() { if (upgradeSmith()) { (G.works = G.works || {}).smith = G.day; save(); render(); } },
+  smithup() { if (upgradeShow(() => yardLook('smith'), upgradeSmith)) { (G.works = G.works || {}).smith = G.day; save(); render(); } },
   reforge(v) { if (upgradeShow(pieceLook, () => reforge(v))) { SFX.ui('gear'); save(); render(); } },
   fit(v, w) { if (fitItem(v, w)) { SFX.ui('gear'); save(); render(); } },
   strip(v) { if (stripFit(v)) { SFX.ui('gear'); save(); render(); } },
