@@ -11,7 +11,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
       line round its picture, which blinks between the old look and the new for a couple of seconds (PR 9: the school's
       buildings and a piece the smith reforges).
 - [x] That animation on the training ground, the shrine, the granary and the forge (PR 15).
-- [ ] That animation on whatever else is unlocked.
+- [x] That animation on whoever is hired or raised in the household, a man given kit, and a piece fitted at the forge.
 - [x] Work on a storyline (PR 14: the main story, Acts I to IV and its endings, in `js/saga.js`).
 - [x] Look at the old battlefield scene for improvements, and give depth to where the debris lies.
 - [x] A bounty is not posted on top of a place that can be gone into (PR 7).

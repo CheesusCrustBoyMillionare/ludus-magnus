@@ -1975,6 +1975,8 @@ test('the interface: what is raised or improved is shown in one way: a square ov
       const a = yardLook(k); assert(a && a.part && a.box && a.box.every(v => v >= 0 && v <= 1) && a.box[0] < a.box[2] && a.box[1] < a.box[3], k + ' has no box in its picture');
       ui.tab = at.tab === 'ludus' ? 'market' : 'ludus'; assert(!yardLook(k), k + ' is looked for in a picture that is not its own');
     }
+    // whoever holds a post and the figure of a man in his kit are found where they are on the page, and nowhere else
+    ui.tab = 'ludus'; G.denarii = 50000; const gm = G.roster[0]; assert(typeof postLook('faber')() !== 'undefined' && typeof dollLook(gm)() !== 'undefined', 'a face or a figure cannot be looked for');
     ui.tab = 'smith'; G.denarii = 50000; G.smith.level = 1; ACTIONS.smithup(); assert(G.smith.level === 2 && G.works.smith === G.day, 'the forge is not improved');
     ui.tab = 'ludus';
   } finally { performance.now = real; upgradeEnd(); }
