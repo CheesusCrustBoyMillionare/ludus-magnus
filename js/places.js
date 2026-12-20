@@ -1024,7 +1024,7 @@ const PLACE_SCENES = {
       if (g < 0.02) R(x + 1, fy, 7, 4, fc); else { const L = 7 + Math.round(g * 3); for (let q = 0; q < L; q++) R(x + 1 + q, fy + Math.round(Math.sin(T * 10 - q * 0.9 + i * 1.7) * g * 1.7 * (q / L)), 1, 4, fc); } }      // (in a wind a flag stands out longer, and a wave runs down it from the pole)
     // the gate: a gatehouse, wider and taller than any arch of the wall. Of logs at the village pits, two towers of them
     // with a beam between; of stone anywhere greater, two piers under an attic with its panel for the name. The way in
-    // goes back dark under the seats to the light on the sand at the far end of it, and the grating is drawn up over it.
+    // goes back dark under the seats to the light on the sand at the far end of it, under a portcullis of oak.
     const g0 = t === 0 ? 84 : 86, sand = E.night > 0.5 ? '#3a3640' : E.games ? '#e0c48a' : '#b89a66';
     if (t === 0) { for (const x0 of [248, 328]) { for (let x = x0; x < x0 + 14; x += 7) { const h = 62 + ((x * 3) % 4); R(x, 124 - h, 7, h, (x / 7) % 2 ? W.c : shade(W.c, 0.9)); R(x, 124 - h, 1, h, W.l); R(x + 6, 124 - h, 1, h, W.d); R(x + 1, 122 - h, 5, 2, W.c); R(x + 2, 120 - h, 3, 2, W.c); } R(x0 - 1, 80, 16, 2, W.d); R(x0 - 1, 100, 16, 2, W.d); R(x0 - 1, 116, 16, 2, W.d); } R(244, 76, 102, 8, W.d); R(244, 76, 102, 1, W.l); R(244, 83, 102, 1, '#3a2a1c'); }
     else { R(246, 64, 98, 60, W.c); R(246, 64, 98, 14, shade(W.c, 1.06)); R(244, 62, 102, 3, W.l); R(244, 76, 102, 2, W.d);
@@ -1035,15 +1035,21 @@ const PLACE_SCENES = {
       if (t === 0) for (const x0 of [248, 328]) { R(x0, 62, 14, 62, gold); R(sceneSun > 0 ? x0 : x0 + 12, 62, 2, 62, pale); }
       else { R(246, 64, 98, 12, gold); for (const x0 of [248, 330]) R(x0, 78, 12, 46, `rgba(255,196,110,${(a * 0.7).toFixed(3)})`); R(sceneSun > 0 ? 246 : 342, 64, 2, 60, pale); R(30 + (rows - 1) * 8, top, 530 - (rows - 1) * 16, 26, `rgba(255,196,110,${(a * 0.4).toFixed(3)})`); } }
     R(262, g0 + (t ? 8 : 0), 66, 124 - g0 - (t ? 8 : 0), '#120c0a'); if (t) { R(266, g0 + 4, 58, 4, '#120c0a'); R(272, g0 + 1, 46, 3, '#120c0a'); R(280, g0 - 1, 30, 2, '#120c0a'); }
+    // The portcullis: a grid of oak beams, studded where they cross and shod with iron at the foot, filling the way in up
+    // into the steps of its arch. Its foot is where it hangs: drawn up with its shoes over the heads of whoever goes in,
+    // or let down to the street.
+    const portcullis = foot => {
+      const top = x => !t ? g0 : x >= 280 && x < 310 ? g0 - 1 : x >= 272 && x < 318 ? g0 + 1 : x >= 266 && x < 324 ? g0 + 4 : g0 + 8, rail0 = g0 + (t ? 10 : 4);
+      for (let y = rail0; y < foot - 4; y += 8) { R(262, y, 66, 3, '#6b4a2a'); R(262, y, 66, 1, '#8a6440'); R(262, y + 3, 66, 1, 'rgba(0,0,0,.4)'); }
+      for (let x = 264; x < 326; x += 9) { const y0 = Math.max(top(x), top(x + 3));
+        R(x, y0, 4, foot - y0 - 2, '#6b4a2a'); R(x, y0, 1, foot - y0 - 2, '#8a6440'); R(x + 3, y0, 1, foot - y0 - 2, '#4a3220');
+        R(x, foot - 3, 4, 2, '#3a342e'); R(x + 1, foot - 1, 2, 1, '#8d9094');
+        for (let y = rail0; y < foot - 4; y += 8) R(x + 1, y + 1, 2, 1, '#8d9094'); }
+    };
     if (!shut) { R(272, 96, 46, 28, '#1c1410'); R(280, 102, 30, 22, '#2a1e16'); R(286, 108, 18, 16, sand); R(286, 108, 18, 2, shade(sand, 0.7)); R(286, 120, 18, 4, shade(sand, 1.08)); R(272, 96, 1, 28, '#0c0806'); R(317, 96, 1, 28, '#0c0806');
       if (E.games) { R(292, 113, 2, 7, '#3a2a1c'); R(298, 114, 2, 6, '#3a2a1c'); }      // (somebody already out on it)
-      R(262, g0 + (t ? 9 : 2), 66, 1, '#55504a'); for (let x = 266; x < 328; x += 7) { R(x, g0 + (t ? 6 : 0), 2, 9, '#3a342e'); R(x, g0 + (t ? 15 : 9), 2, 1, '#8d9094'); } }
-    else {                                                 // shut for the month: the doors closed, a beam across them, and a chain
-      R(262, g0 + (t ? 8 : 0), 66, 124 - g0 - (t ? 8 : 0), '#5e4426'); for (let i = 0; i < 11; i++) R(262 + i * 6, g0 + (t ? 8 : 0), 1, 124 - g0 - (t ? 8 : 0), i % 2 ? '#4a3520' : '#6b4f2c'); R(294, g0 + (t ? 8 : 0), 2, 124 - g0 - (t ? 8 : 0), '#2a1c14');
-      R(262, 98, 66, 2, '#3a3a40'); R(262, 118, 66, 2, '#3a3a40'); for (let i = 0; i < 8; i++) { R(266 + i * 8, 98, 2, 2, '#8d9094'); R(266 + i * 8, 118, 2, 2, '#8d9094'); }
-      R(258, 107, 74, 5, '#7a5a34'); R(258, 107, 74, 1, '#a8834a'); R(258, 111, 74, 1, '#4a3520'); R(256, 105, 3, 9, '#3a3a40'); R(331, 105, 3, 9, '#3a3a40');
-      for (let i = 0; i < 5; i++) R(288 + i * 3, 112 + (i % 2), 2, 2, '#8d9094'); R(293, 114, 4, 5, '#c9a21e'); R(294, 113, 2, 1, '#8d9094');
-    }
+      portcullis(t ? 106 : 102); }
+    else { R(272, 96, 46, 28, '#1c1410'); R(280, 102, 30, 22, '#160f0c'); portcullis(124); }      // shut for the month: the portcullis let down to the street
     if (t === 0) {       // an ox skull nailed to the beam over the way in: the horns out and up from a broad brow, the sockets wide apart, and the long nose hanging down over the beam
       const bone = '#e8e2d2', boneD = '#c4bca6', horn = '#d2c8aa', hole = '#1c1410';
       // (the sign of the place hangs just above it: so the horns go out level from the brow and turn up only at their tips, and the nose hangs down into the gateway)
