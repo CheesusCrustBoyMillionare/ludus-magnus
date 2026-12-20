@@ -559,6 +559,10 @@ function fixSkills(g) {
   g.hp = Math.min(g.hp || 1, maxHp(g));
 }
 
+// One tutorial, from safe practice to the first games. A fight in progress resumes at the choice to fight or watch.
+const TUT = { pick: 0, practice: 1, train: 2, games: 3, arena: 4 };
+function tutorialState(on) { return { v: 6, on, step: TUT.pick, id: null }; }
+
 // bring a save from an earlier version up to date
 function migrate() {
   G.staff = G.staff || {};
@@ -629,7 +633,18 @@ function migrate() {
   if (!G.smith) { G.smith = { level: 0, stock: [] }; genSmith(); }
   G.roster.forEach(g => { if (!g.scars) { g.scars = []; for (let i = 0; i < Math.min(3, g.losses); i++) g.scars.push({ k: i ? 'cut' : 'deep', p: (g.id + i * 2) % 6 }); } });
   G.roster.concat(G.market).forEach(g => { if (!g.story) { g.story = []; g.wish = null; g.lostTo = null; g.promise = null; } });
-  if (!G.tut) G.tut = { step: 0, on: false };
+  if (!G.tut || G.tut.v !== 6) {
+    const old = G.tut || {}, lesson = old.lesson;
+    const t = G.tut = tutorialState(false);
+    if (lesson) {
+      t.on = true;
+      if (lesson.id) { t.id = lesson.id; t.step = lesson.train ? TUT.train : TUT.practice; }
+    } else if (old.on) {
+      // Both old tours led to the games. Anyone already at the bout list has finished the new tutorial.
+      const atBouts = old.short ? 4 : ({ 2: 23, 3: 24, 4: 26, 5: 25 })[old.v] || 18;
+      if ((old.step || 0) < atBouts) { t.on = true; t.step = TUT.games; }
+    }
+  }
   if (!G.festival) scheduleFestival();
   if (G.pendingEvent && G.pendingEvent.c && typeof G.pendingEvent.c.g === 'object') fixG(G.pendingEvent.c.g);
   if (!G.hires.length && !Object.keys(G.staff).length) genHires();
@@ -707,8 +722,7 @@ function arenaHold() {
 }
 // The wait while the arena is shut (or is to be shut next week): the days left until it opens, the day of the first
 // games after that, and what the wait will cost at this week's rate (food and wages less the stipend, for every day from
-// next week to those games). Nothing while it is open. It is with the arena shut that a school is ruined, so the
-// steward speaks of it when it happens (see HINTS in main.js).
+// next week to those games). Used on the arena page while it is closed or about to close.
 function shutAhead() {
   if (!shutSpan(G.day) && !shutSpan(G.day + 1)) return null;
   const opens = arenaOpens(), back = nextGames(), days = back - G.day;
@@ -747,7 +761,7 @@ function newGame(dynasty, carried) {
     roster: [], market: [], bouts: null, log: [],
     fac: { barracks: lv('cells'), ground: lv('yard'), infirmary: 0, baths: 0, shrine: 0, stores: 0, stables: 0, eagle: 0 }, regimen: 1,
     ration: 1, pendingEvent: null, won: false, over: false, fallen: [],
-    staff: {}, hires: [], autoRest: true, fix: null, tourney: null, festival: null, tut: { step: 0, on: false }, bonds: [],
+    staff: {}, hires: [], autoRest: true, fix: null, tourney: null, festival: null, tut: tutorialState(false), bonds: [],
     armoury: [], smith: { level: lv('forge'), stock: [] }, contracts: [], jobs: [], reports: [], eventQueue: [],
     patrons: { magistrate: 20 + (has('magistrate') ? 20 : 0), guild: 10 + (has('guild') ? 20 : 0), temple: 10 + (has('temple') ? 20 : 0) },
     gifts: { magistrate: 0, guild: 0, temple: 0 },

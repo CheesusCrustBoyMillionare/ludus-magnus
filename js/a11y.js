@@ -16,7 +16,7 @@
 (function () {
   const doc = document, root = doc.documentElement, q = s => doc.querySelector(s), qa = (s, el) => [...(el || doc).querySelectorAll(s)];
   const first = text => String(text || '').split('\n')[0];
-  const st = { tabbing: false, last: null, lastEl: null, opener: null, modalWas: false, tab: null, steward: '', fightTip: '', logN: 0, logB: null, pickWas: false, places: '', queued: false };
+  const st = { tabbing: false, last: null, lastEl: null, opener: null, modalWas: false, tab: null, steward: '', logN: 0, logB: null, pickWas: false, places: '', queued: false };
 
   // ---------- who is at the keyboard ----------
   // Tab says the player is finding his way by keyboard; a press of the mouse says he is not. Only for the first
@@ -38,7 +38,7 @@
   }
 
   // ---------- one thing the keyboard can be put back on ----------
-  const HOSTS = '#modalBox, #arenaPick, #arenaLog, #arenaTip, #arenaHand, #arenaBar, #camp, #tutor, #places, #topbar, #sidefoot, #view, #dev, #updatebar, #unsaved';
+  const HOSTS = '#modalBox, #arenaPick, #arenaLog, #arenaHand, #arenaBar, #camp, #tutor, #places, #topbar, #sidefoot, #view, #dev, #updatebar, #unsaved';
   function keyOf(el) {
     if (!el || el === doc.body || !el.closest) return null;
     const act = el.closest('[data-act]'), host = el.closest(HOSTS);
@@ -195,11 +195,11 @@
     }
     { const where = typeof fight !== 'undefined' && fight && !fight.finished ? $t('a11y.pass.where.the_arena') : typeof G !== 'undefined' && G && G.field ? $t('a11y.pass.where.the_province') : (typeof TAB_NAMES !== 'undefined' && TAB_NAMES[ui.tab]) || '', t = $t('a11y.pass.t.v_ludus_magnus', { v: where ? where + ' – ' : '' }); if (doc.title !== t) doc.title = t; }
     // the steward, when he has something new to say
-    for (const [id, key] of [['tutor', 'steward'], ['arenaTip', 'fightTip']]) {
-      const el = doc.getElementById(id), p = el && !el.hidden ? el.querySelector('p') : null, text = p ? p.textContent.trim() : '';
+    {
+      const el = doc.getElementById('tutor'), p = el && !el.hidden ? el.querySelector('p') : null, text = p ? p.textContent.trim() : '';
       if (el && !el.hasAttribute('role')) { el.setAttribute('role', 'region'); el.setAttribute('aria-label', $t('a11y.pass.your_steward')); }
-      if (text && text !== st[key]) say($t('a11y.pass.your_steward_text', { text }));
-      st[key] = text;
+      if (text && text !== st.steward) say($t('a11y.pass.your_steward_text', { text }));
+      st.steward = text;
     }
     // what lies across the foot of a fight while it waits: the abilities his man's full charge may be spent on, or the
     // men he may fight on as
