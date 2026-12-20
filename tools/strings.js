@@ -110,6 +110,7 @@ function looksText(text, how) {
   const sk = skeleton(text), t = sk.trim(), words = wordsIn(sk);
   if (!words.length) return false;
   if (/\d(px|em|rem|vh|vw|ms|deg)\b|^#[0-9a-f]{3,8}$|^(rgba?|hsla?)\(|^url\(|^[a-z-]+:[^ ]|^[.#\[][\w-]|^\w+[.#\[][\w-]+[^ ]*$|^\s*(data|aria)-[\w-]+/i.test(t)) return false;
+  if (/^[Mm][\d.]/.test(t) && /^[MmLlHhVvCcSsQqTtAaZz\d.,\s-]+$/.test(t)) return false;   // the path of an SVG mark (SOCIAL in main.js)
   if (/^[\w$-]+(\.[\w$-]+)+$/.test(t)) return false;                   // a.b.c: a path in the code
   if (/^[a-z][a-z0-9]*([A-Z][a-z0-9]*)+$/.test(t)) return false;        // camelCase
   if (/^[a-z0-9]+([-_][a-z0-9]+)+$/.test(t)) return false;              // kebab-case and snake_case

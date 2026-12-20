@@ -2612,6 +2612,29 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #title .tlow .titem { flex: 1; justify-content: center; padding: 7px 10px; border-bottom: 0; color: #cdb98f; }
 #title .tlow .titem + .titem { border-left: 1px solid rgba(92, 64, 32, .6); }
 #title .tlow .titem b { font-size: 12px; font-weight: 500; }
+/* the game's places elsewhere (SOCIAL in main.js): a tablet of their marks filling the dark to the right of the main menu, as tall
+   as the menu and out to the edge of the picture above, four to a row; on a screen with no room beside the menu, a row of them over its foot */
+#title .titlemenu { position: relative; }
+#title .tsocial { position: absolute; top: -1px; bottom: -1px; left: calc(100% + 18px); width: calc((var(--vw, 100vw) - 100%) / 2 - 30px); display: flex; flex-wrap: wrap; justify-content: center; align-content: stretch; gap: 4px; padding: 8px; background: linear-gradient(180deg, rgba(46, 33, 24, .92), rgba(22, 15, 11, .94)); border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 0 0 2px var(--edge), inset 0 1px 0 rgba(232, 194, 122, .18), 0 18px 46px rgba(0, 0, 0, .6); }
+#title .tsocial .tsoc { flex: 0 0 calc(25% - 3px); width: auto; height: auto; padding: 0; justify-content: center; align-items: center; border: 0; color: #d8c49a; }
+#title .tsocial .tsoc svg { width: min(56%, 76px); height: auto; aspect-ratio: 1; fill: currentColor; }
+/* the news board (titleNews in main.js): the same tablet on the left of the menu, the latest update's notes in it as a notice is posted */
+#title .tnews { position: absolute; top: -1px; bottom: -1px; right: calc(100% + 18px); width: calc((var(--vw, 100vw) - 100%) / 2 - 30px); display: flex; flex-direction: column; padding: 10px 16px 6px; overflow: hidden; color: #dccba6; background: linear-gradient(180deg, rgba(46, 33, 24, .92), rgba(22, 15, 11, .94)); border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 0 0 2px var(--edge), inset 0 1px 0 rgba(232, 194, 122, .18), 0 18px 46px rgba(0, 0, 0, .6); }
+#title .tnews h3 { margin: 0 0 6px; padding-bottom: 5px; font-size: 17px; font-weight: 600; letter-spacing: .09em; color: #f1e2c0; border-bottom: 1px solid rgba(92, 64, 32, .8); }
+#title .tnews h3 small { display: block; font-size: 11px; font-weight: 500; letter-spacing: .2em; color: var(--gold); }
+#title .tnews ul { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: auto; }
+#title .tnews li { position: relative; padding: 0 0 4px 14px; font-size: 12.5px; line-height: 1.28; color: #cdb98f; }
+#title .tnews li::before { content: ''; position: absolute; left: 2px; top: .5em; width: 5px; height: 5px; background: var(--gold); transform: rotate(45deg); }
+#title .tnews li b { display: block; font-weight: 600; color: #f1e2c0; }
+#title .tnews .tnewsmore { justify-content: center; padding: 5px 10px; border-top: 1px solid rgba(92, 64, 32, .6); border-bottom: 0; color: #cdb98f; }
+#title .tnews .tnewsmore b { font-size: 12px; font-weight: 500; }
+#title .tnewsfoot { margin: 2px 0 0; font-size: 11px; text-align: center; color: #a8946c; }
+@media (max-width: 1000px) {
+  #title .tnews { display: none; }
+  #title .tsocial { position: static; width: auto; display: flex; justify-content: center; flex-wrap: wrap; padding: 6px 8px 4px; background: none; border: 0; border-top: 1px solid rgba(92, 64, 32, .6); box-shadow: none; }
+  #title .tsocial .tsoc { flex: 0 0 auto; width: 46px; height: 42px; }
+  #title .tsocial .tsoc svg { width: 24px; height: 24px; }
+}
 
 /* ---------- a man's page: one man over the whole screen, at the school or out in the province (manPage in main.js) ---------- */
 /* Who he is stands at the left with the work and the orders he is under, what he can do in the middle, what he wears and
