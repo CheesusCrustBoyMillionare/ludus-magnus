@@ -7096,11 +7096,11 @@ function provFrame(ts) {
   prov.raf = requestAnimationFrame(provFrame);
 }
 
-// ---------- the quests window: everything the school has been asked to do, in one place ----------
+// ---------- the quests: everything the school has been asked to do, in one place (the first page of the journal, main.js) ----------
 // What was taken on at the fountain, what the Magistrate has posted, what was promised to a man of yours, and the
 // trail of the eagle: each with who asked, where it is, how far, how dangerous, how long is left and what it pays,
-// and a button to set out for it.
-function questsModal() {
+// and a button to set out for it; and, last, what has been finished with.
+function questsPage() {
   const F = G.field, M = wildMap(), dn = n => `${n} week${n === 1 ? '' : 's'}`, from = F ? [F.x, F.y] : [WILD.TOWN.x + 22, WILD.TOWN.y];
   // how long the march is, by the way the column would actually take
   const march = (x, y) => { const path = wildRoute(from[0], from[1], x, y); return path ? marchDays(pathCost(from[0], from[1], path)) : null; };
@@ -7141,20 +7141,28 @@ function questsModal() {
   // ---- the eagle ----
   { const lead = eagleLead(); if (lead) { const st = wildSites().find(s => ['deserter', 'battlefield', 'chief', 'barrow'].includes(s.kind) && siteLive(s) && M.marks[s.id]), n = st ? march(st.x, st.y) : null;
       groups.push([$t('province.questsModal.the_lost_eagle'), [card('eagle', $t('province.questsModal.the_eagle_of_the_seventeenth'), st ? `${st.name}, ${wildRegion(st.x, st.y)}` : $t('province.questsModal.the_trail_of_a_lost_legion'), (st ? chip(far(st.x, st.y, n)) + (siteDanger(st) ? chip(sk(siteDanger(st)), 'plain') : '') : '') + chip($t('province.questsModal.step_min_of_5', { min: Math.min(5, M.story) })) + chip($t('province.questsModal.rows.no_time_limit')), lead, st ? go(st.id) : '')]]); } }
+  // ---- what has been finished with, newest first ----
+  { const P = (G.questsPast || []).slice().reverse(), END = { done: ['done', 'good'], well: [$t('province.questsModal.owe.done_well'), 'gold'], failed: ['failed', 'bad'], dropped: [$t('province.questsPage.END.given_up'), 'bad'], lapsed: [$t('province.questsPage.END.let_lapse'), 'bad'] },
+      KIND = { town: $t('province.questsPage.KIND.for_the_town'), bounty: $t('province.questsPage.KIND.a_bounty'), journey: $t('province.questsPage.KIND.a_journey'), tale: $t('province.questsPage.KIND.a_story_of_the_province'), eagle: $t('province.questsPage.KIND.the_lost_eagle') };
+    const rows = P.map(x => { const E = END[x.end] || END.done;
+      return `<div class="qpast"><div class="qt">${$t('province.questsPage.rows.t_v_v2_week_d', { t: x.t, v: x.who ? `${x.who} &middot; ` : '', v2: KIND[x.k] || '', d: x.d })}</div>${x.pay ? chip($t('province.questsPage.rows.pay_denarii', { pay: x.pay }), 'gold') : ''}${chip(E[0], E[1])}</div>`; });
+    if (rows.length) groups.push([`${$t('province.questsPage.finished_the_last_length', { length: rows.length })}`, [`<div class="qpastlist">${rows.join('')}</div>`], 30 + 34 * Math.ceil(rows.length / 2)]); }
   // ---- the head of it: what presses ----
   const urgent = errands().filter(q => q.until - G.day <= 3).length + (bountyLive() && G.bounty.until - G.day <= 3 ? 1 : 0), toCollect = owed().reduce((s2, q) => s2 + q.owedPay, 0), promised = errands().reduce((s2, q) => s2 + q.pay, 0) + (bountyLive() ? G.bounty.pay : 0);
   const head = `<div class="qsum">${$t('province.questsModal.head.v_v2_v3_v4_done_so_far', { v: urgent ? `<span class="bad">${$t('province.questsModal.head.urgent_will_not_wait_three_weeks', { urgent })}</span>` : `<span>${$t('province.questsModal.head.nothing_presses')}</span>`, v2: promised ? `<span>${$t('province.questsModal.head.promised_denarii_promised_for', { promised })}</span>` : '', v3: toCollect ? `<span class="gold">${$t('province.questsModal.head.tocollect_waiting_at_the', { toCollect })}</span>` : '', v4: G.questsDone || 0 })}</div>`;
-  return `<div class="quests"><h2>${$t('province.questsModal.quests_v', { v: F ? $t('province.questsModal.from_where_the_column_stands') : $t('province.questsModal.from_the_town_gate') })}</h2>${head}
+  return `${head}
     ${groups.length ? (() => {
       // The window is read whole: its cards stand two abreast, and when even so they would not fit (about five rows of
       // them, with a heading to a group), each group has a tab of its own and one is shown at a time.
-      const rows = groups.reduce((n, g) => n + Math.ceil(g[1].length / 2), 0), tabbed = groups.length > 1 && rows * 104 + groups.length * 24 > 500;
+      const tall = groups.reduce((n, g) => n + (g[2] || Math.ceil(g[1].length / 2) * 104), 0), tabbed = groups.length > 1 && tall + groups.length * 24 > 500;
       if (!tabbed) return `<div class="qlist">${groups.map(([h2, cards]) => `<h3>${h2}</h3>${cards.join('')}`).join('')}</div>`;
       const at = clamp(ui.qtab || 0, 0, groups.length - 1);
       return `<div class="qtabs">${groups.map(([h2, cards], i) => `<button class="${i === at ? 'on' : ''}" data-act="qtab" data-v="${i}">${h2.replace(/<small>.*<\/small>/, '').trim()} <span class="num">${cards.length}</span></button>`).join('')}</div>
         <div class="qlist"><h3>${groups[at][0]}</h3>${groups[at][1].join('')}</div>`; })() :`<p class="dim">${$t('province.questsModal.you_have_no_quests_at_the_moment')}</p>`}
-    <div class="row"><button class="primary" data-act="close">${$t('province.questsModal.close_q')}</button>${F ? '' : `<small class="dim" style="align-self:center">${$t('province.questsModal.once_you_are_out_through_the')}</small>`}</div></div>`;
+    ${F ? '' : `<small class="dim qfoot">${$t('province.questsModal.once_you_are_out_through_the')}</small>`}`;
 }
+// How many matters are in hand, for the tab of the journal that lists them.
+const questsInHand = () => errands().length + owed().length + (bountyLive() ? 1 : 0) + talesOpen().length + G.roster.filter(g => g.quest && QUESTS[g.quest.id]).length + (eagleLead() && wildMap().story < 6 ? 1 : 0);
 
 // ---------- the camp: who is with you, and what can be done without going home ----------
 function campRow(g) {

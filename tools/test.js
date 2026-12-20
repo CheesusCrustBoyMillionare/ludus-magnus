@@ -351,9 +351,11 @@ test('interface wiring: every button, field and tooltip has a handler', () => {
   assert(main.includes('  menu() {') && main.includes("e.key !== 'Escape'") && !html.includes('data-act="menu"') && read('desktop/Program.cs').includes('WindowCloseRequested'), 'the menu is wired to Esc and to the window');
   for (const act of ['menupage', 'menuset', 'menusave', 'menusaves', 'menuhelp', 'menuexit', 'fullscreen']) assert(main.includes('  ' + act + '('), 'the menu has no ' + act);
   // the quests window: a button in the province, a key, and a way to set out from it
-  { const pv = read('js/province.js'); assert(pv.includes('function questsModal()') && pv.includes('data-act="quests"') && pv.includes('data-act="questgo"') && main.includes('  quests() {') && main.includes('  questgo(v) {') && main.includes("if (k === 'q') { e.preventDefault(); ACTIONS.quests(); }"), 'the quests window is not wired to its button, its key and its way out');
+  { const pv = read('js/province.js'); assert(pv.includes('function questsPage()') && main.includes('function journalModal()') && pv.includes('data-act="quests"') && pv.includes('data-act="questgo"') && main.includes('  quests() {') && main.includes('  questgo(v) {') && main.includes("if (k === 'q') { e.preventDefault(); ACTIONS.quests(); }"), 'the quests window is not wired to its button, its key and its way out');
     for (const kind of ['quest', 'done', 'asking', 'bounty', 'journey', 'eagle']) assert(pv.includes("card('" + kind + "'"), 'the quests window leaves out: ' + kind);
-    assert(main.includes('  questdrop(v) {') && pv.includes('data-act="questdrop"') && main.includes('Open the quests window'), 'a quest cannot be given up from the window, or the window cannot be opened from the town'); }
+    assert(main.includes('  questdrop(v) {') && pv.includes('data-act="questdrop"') && main.includes('Open the quests window'), 'a quest cannot be given up from the window, or the window cannot be opened from the town');
+    // the journal it is a page of: J anywhere, Q out in the province, either shuts it; a button in the side bar, the menu and the record house
+    assert(main.includes("if (k === 'j') { e.preventDefault(); ACTIONS.journal(); return; }") && main.includes("if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }") && /\$\('#sidefoot'\)\.innerHTML = `<button class="wide half" data-act="journal"/.test(main) && main.includes('data-act="journal" data-v="story"'), 'the journal is not wired to its keys, the side bar and the record house'); }
   assert(main.includes('>Journey promised</span>${journeyGo(g)}') && main.includes('function journeyGo(g, label) {') && main.includes("if (!G.field || !g.quest"), 'a promised journey has no way to set out for it from where it is named');
   // a canvas is never painted onto itself: the browser copies the whole of it first, and that was the stutter at the start and end of a fight
   // (the picture of an arena is laid on another sheet once, before anybody is seated in it: the stands with nobody in them)
@@ -7614,6 +7616,46 @@ test('the main story, Act IV and its endings: the Senator\'s table waits for the
   assert(!badNumber(G), 'a bad number');
 }));
 
+test('the journal: each line of the main story knows the chapter and the act it was told in, with that chapter\'s title; those it has brought come in as it brings them; a save from before the journal is given both; and what the school finishes with is written down, the last forty kept', () => game()(function () {
+  newGame(); G.denarii = 50000; G.tally.wins = 1;
+  const S = sagaOf(), tell = id => { raiseEvent(id, EVENTS[id].make()); answerEvent(0); };
+  assert(!sagaJournal() && !sagaCast().length, 'the journal has a story, or people in it, before anything has been told');
+  tell('sagaScroll'); tell('sagaStrongbox'); G.patrons.guild = 30; tell('sagaPyre');
+  const J = sagaJournal();
+  assert(S.told.map(x => x.id).join() === 'sagaScroll,sagaStrongbox,sagaPyre', 'a line does not say the chapter it was told in: ' + S.told.map(x => x.id));
+  assert(J.lines.length === 3 && J.lines.every((x, i) => x.title === EVENTS[S.told[i].id].title && x.act === 0) && J.act === 0 && !J.done, 'the journal does not give each line its chapter\'s title and the first act');
+  assert(SAGA_ACTS.length === 4 && SAGA_ACTS.every((A, i) => A.tier === i && A.name) && SAGA_ACTS.every((A, i) => !i || A.from > SAGA_ACTS[i - 1].from), 'the acts are not one to each arena, in order');
+  assert(sagaAct(1) === 0 && sagaAct(4) === 1 && sagaAct(8) === 2 && sagaAct(13) === 3 && sagaAct(14) === 3, 'a chapter is put in the wrong act');
+  const cast = sagaCast();
+  assert(cast.length === 4 && cast.every(c => c.name() && c.note() && /^(saga|house|patron):/.test(c.folk)) && !cast.some(c => c.folk === 'saga:glycon' || c.folk === 'house:dis'), 'those the story has brought are not the four of the first act: ' + cast.map(c => c.folk));
+  assert(SAGA_CAST.filter(c => c.folk.startsWith('saga:')).every(c => SAGA_PEOPLE[c.folk.slice(5)]), 'one of the main story in the journal is not among those who speak in it');
+  // the titles of the chapters met out in the province, and of the end
+  for (const [id, want] of [['sagaTemple', TALES.brennus.name], ['sagaCauseway', TALES.glycon.name], ['sagaVault', SAGA_VAULT], ['sagaReckon', EVENTS.sagaReckon.title], ['sagaRider', EVENTS.sagaRider.title]]) assert(sagaTitle({ id }) === want && want, 'the chapter ' + id + ' has no title, or another');
+  // a save from before the journal: its lines are given their chapters by their numbers, and the stories already told are finished with
+  const old = JSON.parse(JSON.stringify(S.told)).map(x => { delete x.id; return x; });
+  S.told = old.concat([{ ch: 4, d: 30, t: 'a' }, { ch: 5, d: 31, t: 'b' }, { ch: 9, d: 40, t: 'c' }, { ch: 10, d: 41, t: 'd' }, { ch: 14, d: 50, t: 'e' }, { ch: 14, d: 60, t: 'f' }]);
+  S.said.sagaReckon = 'magistrate';
+  const B = taleBook(); B.miller = { step: 2, done: 12, end: 'home' }; B.oak = { step: 1, done: 9, end: Object.keys(TALES.oak.lore)[0] }; B.ferry = { step: 1 };
+  delete G.questsPast; save(); G = null; load();
+  const ids = G.dynasty.saga.told.map(x => x.id);
+  assert(ids.join() === 'sagaScroll,sagaStrongbox,sagaPyre,sagaDis,sagaTemple,sagaCauseway,sagaGlycon,sagaReckon,sagaRider', 'an old save\'s lines are not given their chapters: ' + ids);
+  assert(G.questsPast.map(x => x.t + '@' + x.d).join() === TALES.oak.name + '@9,' + TALES.miller.name + '@12' && G.questsPast.every(x => x.k === 'tale' && x.end === 'done'), 'an old save\'s stories already told are not finished with, in the order they ended');
+  // what the school finishes with
+  newGame(); G.day = 20;
+  assert(Array.isArray(G.questsPast) && !G.questsPast.length, 'a new house has finished with something already');
+  const q = errandNew(); assert(q, 'no quest to take'); q.until = G.day + q.days; errands().push(q);
+  assert(errandDrop(q.id) && G.questsPast.length === 1 && G.questsPast[0].end === 'dropped' && G.questsPast[0].who === q.giver.name && G.questsPast[0].t === ERRANDS[q.tpl].title(q.mark) && G.questsPast[0].d === 20, 'a quest given up is not written down as given up');
+  const q2 = errandNew(); q2.until = G.day - 1; errands().push(q2); rollAsks();
+  assert(G.questsPast.length === 2 && G.questsPast[1].end === 'lapsed', 'a quest let lapse is not written down as let lapse');
+  const q3 = errandNew(); q3.until = G.day + 9; errands().push(q3); errandDone(q3, []);
+  assert(G.questsPast.length === 3 && ['done', 'well'].includes(G.questsPast[2].end) && G.questsPast[2].pay === q3.owedPay, 'a quest done is not written down with what it pays');
+  const t = taleOf('miller'); t.step = 2; t.end = 'home'; taleMove('miller', 'end');
+  assert(G.questsPast[3].k === 'tale' && G.questsPast[3].t === TALES.miller.name, 'a story of the province that ends is not written down');
+  for (let i = 0; i < 60; i++) questPast('town', 'q' + i, '', 'done');
+  assert(G.questsPast.length === QUESTS_KEPT && G.questsPast[QUESTS_KEPT - 1].t === 'q59', 'more than the last forty are kept, or not the last');
+  assert(!badNumber(G), 'a number went bad: ' + badNumber(G));
+}));
+
 test('an heir counts his weeks from the first, and what the family keeps is moved onto his count: the story told a week before the fall goes on as soon after as it would have, a story of the province set aside comes back when it said, a place used waits out only what was left of its while, and what was done stays done', () => game()(function () {
   const week = () => { endDay(); if (G.pendingEvent && !EVENTS[G.pendingEvent.id].saga) { G.pendingEvent = null; G.eventQueue = []; } return G.pendingEvent ? G.pendingEvent.id : null; };
   newGame(); G.tally.wins = 1; G.day = 300;
@@ -8013,6 +8055,33 @@ test('sound: every sound asked for by name is one there is', () => {
 // What is asked of somebody is answered on the screen for the rest of the week: the dealer's word on a haggle, a
 // patron's on a petition, a rival house's on an offer, what a night at the tavern came to. (Three of the four were
 // once written down under one word and looked for under another, and nobody was ever told anything.)
+test('the interface: the journal is one window of three pages, opened by J anywhere and Q out in the province and shut by either: its quests with what has been finished with, the story act by act with the faces of those it has brought, and the lore of the province as it is learned', () => wholeGame()(function () {
+  newGame(); G.tut.on = false; G.denarii = 50000; G.tally.wins = 1;
+  const page = () => modalQueue[0] || '', shut = () => { while (modalQueue.length) closeModal(); };
+  ACTIONS.journal('story');
+  assert(journalUp() && page().startsWith('<div class="quests">') && /jempty/.test(page()), 'the journal does not open on its story, or says something of a story not yet begun');
+  ACTIONS.journal(); assert(!modalQueue.length, 'the journal asked for again while it is up is not shut');
+  const tell = id => { const E = EVENTS[id]; E.opts[0].run(E.make()); };
+  tell('sagaScroll'); tell('sagaStrongbox'); G.patrons.guild = 30; tell('sagaPyre');
+  ACTIONS.journal('story');
+  const p = page(), acts = p.match(/class="jact( [^"]*)?"/g) || [];
+  assert(acts.length === 4 && acts.filter(a => /shut/.test(a)).length === 3 && /jact now/.test(p), 'the story is not four acts with the first under way and the three after it shut: ' + acts);
+  for (const x of G.dynasty.saga.told) assert(p.includes(x.t) && p.includes(sagaTitle(x)), 'a chapter told is not in the journal with its title: ' + x.id);
+  assert(p.includes(sagaJournal().next) && !p.includes(SAGA_ACTS[1].name), 'the journal does not say what is waited for, or names an act not begun');
+  const faces = (p.match(/data-folk="[^"]+"/g) || []).map(x => x.slice(11, -1));
+  assert(faces.length === sagaCast().length && faces.every(f => folkSaid(f)), 'those the story has brought have no faces, or faces nobody can paint: ' + faces);
+  ACTIONS.jtab('lore'); assert(ui.jtab === 'lore' && /jempty/.test(page()), 'the lore of a province not yet seen is not empty');
+  const M = wildMap(); M.fog = M.fog.map(() => 255); M.relics.push('crest'); M.story = 2;
+  const t = taleOf('oak'); t.step = 1; t.end = Object.keys(TALES.oak.lore)[0]; taleMove('oak', 'end');
+  ACTIONS.jtab('lore'); const L = page();
+  assert(L.includes(TALES.oak.name) && L.includes(Object.values(TALES.oak.lore[t.end])[0]) && L.includes(RELICS.crest.name) && L.includes(eagleLead()), 'the lore does not have the story told, the relic found or the eagle');
+  assert(LANDMARKS.every(k => !(LORE[k] || taleLore(k)) || L.includes(taleLore(k) || LORE[k])), 'a landmark seen is not in the lore with what is said of it');
+  ACTIONS.jtab('quests');
+  assert(page().includes('class="qpast"') && page().includes(TALES.oak.name), 'what has been finished with is not among the quests');
+  shut();
+  assert(menuModal().includes('data-act="menujournal"'), 'the menu has no way into the journal');
+}));
+
 test('the interface: what the dealer, a patron, a rival house and the tavern answer is said on the screen, until the week is out', () => wholeGame()(function () {
   newGame(); G.denarii = 5000;
   const m = G.market[0]; ui.tab = 'market'; ui.msel = m.id;

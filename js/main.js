@@ -772,9 +772,9 @@ function helpModal() {
       <div class="hsec"><h3>${$t('main.helpModal.pages.in_a_fight')}</h3><div class="marks">${[['bleed', $t('main.helpModal.pages.bleeding_loses_health_as_he')], ['ham', $t('main.helpModal.pages.hamstrung_slowed_dodges_half_as')], ['arm', $t('main.helpModal.pages.arm_wounded_hits_softer')], ['net', $t('main.helpModal.pages.netted_cannot_dodge_or_block')], ['stun', $t('main.helpModal.pages.stunned_cannot_act')], ['weak', $t('main.helpModal.pages.weakened_hits_softer_for_a_time')], ['open', $t('main.helpModal.pages.exposed_every_blow_on_him_lands')], ['buff', $t('main.helpModal.pages.roused_guarding_hasty_or_in_a')]].map(([k, t]) => `<span><canvas width="14" height="14" data-hmark="${k}"></canvas>${t}</span>`).join('')}</div></div>
       <div class="hsec"><h3>${$t('main.helpModal.pages.on_a_fighters_card')}</h3><p>${$t('main.helpModal.pages.injured_2d_out_until_healed')}</p></div>
       <div class="hsec"><h3>${$t('main.helpModal.pages.on_the_province_map')}</h3><p>${$t('main.helpModal.pages.skulls_beside_a_place_how')}</p></div>`,
-    keys: () => keys($t('main.helpModal.pages.everywhere'), [['Tab', $t('main.helpModal.pages.moves_to_the_next_button_enter')], ['H', $t('main.helpModal.pages.this_help')], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? $t('main.helpModal.pages.leave_full_screen_the_browser') : $t('main.helpModal.pages.close_a_window')], ['Enter', $t('main.helpModal.pages.close_a_notice')], ['1 to 3', $t('main.helpModal.pages.choose_an_answer_in_an_event')]])
+    keys: () => keys($t('main.helpModal.pages.everywhere'), [['Tab', $t('main.helpModal.pages.moves_to_the_next_button_enter')], ['H', $t('main.helpModal.pages.this_help')], ['J', $t('main.helpModal.pages.the_journal_your_quests_the')], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? $t('main.helpModal.pages.leave_full_screen_the_browser') : $t('main.helpModal.pages.close_a_window')], ['Enter', $t('main.helpModal.pages.close_a_notice')], ['1 to 3', $t('main.helpModal.pages.choose_an_answer_in_an_event')]])
       + keys($t('main.helpModal.pages.at_the_ludus_and_in_town'), [['W A S D', $t('main.helpModal.pages.walk_around_the_town_in_a_place')], [$t('main.helpModal.pages.click_the_picture'), $t('main.helpModal.pages.inside_a_building_walk_to_that')], ['E', $t('main.helpModal.pages.end_the_week')], ['G', $t('main.helpModal.pages.skip_ahead_to_the_next_games_or')], [$t('main.helpModal.pages.up_down'), $t('main.helpModal.pages.move_through_the_list_on_screen')], [$t('main.helpModal.pages.pageup_pagedown'), $t('main.helpModal.pages.turn_the_pages_of_a_long_list')], ['Left, Right', $t('main.helpModal.pages.turn_the_pages_of_a_dossier')], ['1 to 5', $t('main.helpModal.pages.set_the_selected_fighters_work')], ['B', $t('main.helpModal.pages.buy_at_the_market_or_the_smith')], ['Enter', $t('main.helpModal.pages.start_the_fight')]])
-      + keys($t('main.helpModal.pages.in_the_province'), [['W A S D', $t('main.helpModal.pages.march_the_column')], ['click', $t('main.helpModal.pages.march_to_that_place_on_the_arena')], ['E', $t('main.helpModal.pages.make_camp')], ['M', $t('main.helpModal.pages.the_whole_map')], ['R', $t('main.helpModal.pages.set_out_for_home')], ['F', $t('main.helpModal.pages.use_the_landmark_the_column')], ['V', $t('main.helpModal.pages.go_up_to_a_landmark_that_has_a')], ['W A S D', $t('main.helpModal.pages.at_such_a_landmark_walk_about_it')], ['1 2 3', $t('main.helpModal.pages.answer_whoever_is_met_there')]]),
+      + keys($t('main.helpModal.pages.in_the_province'), [['W A S D', $t('main.helpModal.pages.march_the_column')], ['click', $t('main.helpModal.pages.march_to_that_place_on_the_arena')], ['E', $t('main.helpModal.pages.make_camp')], ['Q', $t('main.helpModal.pages.the_journal_at_its_quests')], ['M', $t('main.helpModal.pages.the_whole_map')], ['R', $t('main.helpModal.pages.set_out_for_home')], ['F', $t('main.helpModal.pages.use_the_landmark_the_column')], ['V', $t('main.helpModal.pages.go_up_to_a_landmark_that_has_a')], ['W A S D', $t('main.helpModal.pages.at_such_a_landmark_walk_about_it')], ['1 2 3', $t('main.helpModal.pages.answer_whoever_is_met_there')]]),
     fkeys: () => keys($t('main.helpModal.pages.in_a_fight_as_your_man'), [['W A S D', $t('main.helpModal.pages.move_him_the_arrow_keys_too')], [$t('main.helpModal.pages.left_click'), $t('main.helpModal.pages.a_blow_at_the_man_he_faces_held')], [$t('main.helpModal.pages.left_button_held_and_the_mouse'), $t('main.helpModal.pages.towards_his_man_a_thrust_may')], [$t('main.helpModal.pages.right_button_held_and_the_mouse'), $t('main.helpModal.pages.when_a_blow_or_an_ability_is')], ['1 to 5', $t('main.helpModal.pages.choose_an_ability_when_his')], ['Q', $t('main.helpModal.pages.hold_the_charge_instead_and_be')], [$t('main.helpModal.pages.tab_or_click_a_foe'), $t('main.helpModal.pages.face_the_next_foe_shift_the_one')]])
       + keys($t('main.helpModal.pages.in_any_fight'), [['P', $t('main.helpModal.pages.pause_space_too_while_you_are')], ['.', $t('main.helpModal.pages.step_a_tenth_of_a_second')], ['[ and ]', $t('main.helpModal.pages.slower_and_faster')], ['L', $t('main.helpModal.pages.the_log_of_the_fight')], [$t('main.helpModal.pages.c_twice'), $t('main.helpModal.pages.throw_in_the_cloth')], ['1 to 9', $t('main.helpModal.pages.when_your_man_is_down_the_man_to')], [$t('main.helpModal.pages.h_or_f1'), $t('main.helpModal.pages.this_help')], ['Esc', $t('main.helpModal.pages.the_menu')], [$t('main.helpModal.pages.click_the_sand'), $t('main.helpModal.pages.skip_an_entrance_an_announcement')]])
   };
@@ -923,7 +923,7 @@ function renderTop() {
     <button class="primary" data-act="endday"${tip('endday')}>${$t('main.renderTop.end_week_e')}</button>
     <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || MARKET_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? $t('main.renderTop.to_market_week') : $t('main.renderTop.to_the_games')}<span class="key">G</span></button>`;
 
-  $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip($t('main.renderTop.settings_saves_the_encyclopedia'))}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip($t('main.renderTop.turns_full_screen_on_or_off_esc'))}>${isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen')}</button>` : ''}<button class="wide half" data-act="help"${tip($t('main.renderTop.help_how_the_game_works_and_the'))}>${$t('main.renderTop.help')}</button><button class="wide half" data-act="saves"${tip('saves')}>${$t('main.renderTop.saves')}</button>${volSlider('sound')}${volSlider('music')}`;
+  $('#sidefoot').innerHTML = `<button class="wide half" data-act="journal"${tip($t('main.renderTop.the_journal_your_quests_the'))}>${$t('main.renderTop.journal_j')}</button><button class="wide half" data-act="menu"${tip($t('main.renderTop.settings_saves_the_encyclopedia'))}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip($t('main.renderTop.turns_full_screen_on_or_off_esc'))}>${isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen')}</button>` : ''}<button class="wide half" data-act="help"${tip($t('main.renderTop.help_how_the_game_works_and_the'))}>${$t('main.renderTop.help')}</button><button class="wide half" data-act="saves"${tip('saves')}>${$t('main.renderTop.saves')}</button>${volSlider('sound')}${volSlider('music')}`;
 }
 // A slider for how loud: the sound of the whole game, or the music within it. (See the 'input' listener, and SFX in sfx.js.)
 const volWord = v => v > 0 ? String(v) : 'off';
@@ -2751,6 +2751,15 @@ function ruinModal() {
     <div class="ledgrid">${rows}</div>
     <div class="row"><button class="primary" data-act="ruinstart">${$t('main.ruinModal.begin_as_the_heir')}</button></div>`;
 }
+// The journal written again where it stands, with its faces.
+function journalPaint() { if (journalUp()) { modalQueue[0] = journalModal(); paintModal(); journalFit(); } }
+// Its faces painted once it is on the page, and the story turned to the act it stands in.
+function journalFit() {
+  const box = $('#modalBox'); if (!box) return;
+  paintPortraits(box);
+  const acts = box.querySelector('.jacts'), now = box.querySelector('.jact.now');
+  if (acts && now) acts.scrollTop = now.offsetTop;      // (.jacts is the parent its acts are measured from)
+}
 function refreshRuin() { modalQueue[0] = ruinModal(); paintModal(); }
 
 function heirIntro() {
@@ -2774,9 +2783,61 @@ function sagaPanel() {
   const J = typeof sagaJournal === 'function' && sagaJournal();
   if (!J) return '';
   const owed = J.note.state === 'owed';
-  return `<div class="subhead">${$t('main.sagaPanel.what_the_uncle_owed_v', { v: owed ? `${$t('main.sagaPanel.owed_to_senator_aquila', { toLocaleString: J.note.sum.toLocaleString('en') })}` : J.note.state === 'paid' ? $t('main.sagaPanel.the_note_is_paid') : $t('main.sagaPanel.the_note_is_void') })}</div>
+  return `<div class="subhead">${$t('main.sagaPanel.what_the_uncle_owed_v', { v: owed ? `${$t('main.sagaPanel.owed_to_senator_aquila', { toLocaleString: J.note.sum.toLocaleString('en') })}` : J.note.state === 'paid' ? $t('main.sagaPanel.the_note_is_paid') : $t('main.sagaPanel.the_note_is_void') })}<button class="mini" data-act="journal" data-v="story"${tip($t('main.sagaPanel.the_whole_story_so_far_act_by'))}>${$t('main.sagaPanel.journal')}</button></div>
     ${J.lines.map(x => `<div class="quietnote"><b>Week ${x.d}.</b> ${x.t}</div>`).join('')}
     <div class="quietnote dim">${J.next}</div>`;
+}
+
+// ---------- the journal: the quests, the main story and what has been learned, in one window ----------
+// Three pages, each a tab: what the school has been asked to do and what it has finished with (questsPage,
+// province.js), the story of what the uncle owed act by act with those it has brought to the door, and the lore the
+// house has gathered out in the province. Q opens it at its quests, J where it was left; either shuts it.
+const JOURNAL_TABS = ['quests', 'story', 'lore'];
+const journalUp = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="quests">');
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+function journalModal() {
+  const at = JOURNAL_TABS.includes(ui.jtab) ? ui.jtab : 'quests', F = G.field;
+  const J = typeof sagaJournal === 'function' && sagaJournal(), lore = journalLore();
+  const n = { quests: typeof questsInHand === 'function' ? questsInHand() : 0, story: J ? J.lines.length : 0, lore: lore.n };
+  const names = { quests: $t('main.journalModal.names.quests'), story: $t('main.journalModal.names.the_story'), lore: $t('main.journalModal.names.lore') };
+  const tabs = JOURNAL_TABS.map(k => `<button class="${k === at ? 'on' : ''}" data-act="jtab" data-v="${k}" role="tab" aria-selected="${k === at}">${names[k]}${n[k] ? ` <span class="num">${n[k]}</span>` : ''}</button>`).join('');
+  const where = at === 'quests' ? `<small>${F ? $t('main.journalModal.where.from_where_the_column_stands') : $t('main.journalModal.where.from_the_town_gate')}</small>` : at === 'story' ? `<small>${$t('main.journalModal.where.what_my_uncle_owed')}</small>` : `<small>${$t('main.journalModal.where.what_the_house_has_learned_of')}</small>`;
+  const page = at === 'quests' ? (typeof questsPage === 'function' ? questsPage() : '') : at === 'story' ? journalStory(J) : lore.html;
+  return `<div class="quests"><div class="jhead"><h2>${$t('main.journalModal.journal_where', { where })}</h2><div class="jtabs" role="tablist">${tabs}</div></div>
+    <div class="jpage ${at === 'story' ? 'jpstory' : at === 'lore' ? 'jplore' : 'jpquests'}">${page}</div>
+    <div class="row"><button class="primary" data-act="close">${$t('main.journalModal.close_j')}</button></div></div>`;
+}
+// The story page: each act with the chapters told in it, oldest first, and what is waited for now; an act not yet begun
+// says only which arena it waits for. Beside it the uncle's note, and the faces of those the story has brought.
+function journalStory(J) {
+  if (!J) return `<p class="dim jempty">${$t('main.journalStory.nothing_of_my_uncles_affairs_has')}</p>`;
+  const acts = SAGA_ACTS.map((A, i) => {
+    const lines = J.lines.filter(x => x.act === i), arena = TIERS[A.tier].name;
+    if (!lines.length && i > J.act) return `<div class="jact shut"><h3>${$t('main.journalStory.acts.act_roman_arena', { ROMAN: ROMAN[i], arena })}</h3><div class="jwait">${tier() < A.tier ? $t('main.journalStory.acts.it_waits_until_the_school_is', { arena: arena.replace(/^The /, '') }) : $t('main.journalStory.acts.its_time_has_not_yet_come')}</div></div>`;
+    const rows = lines.map(x => `<div class="jch"><div class="jchh">${$t('main.journalStory.acts.v_week_d', { v: x.title || $t('main.journalStory.acts.chapter_ch', { ch: x.ch }), d: x.d })}</div><p>${x.t}</p></div>`).join('');
+    const here = i === J.act;
+    return `<div class="jact${here && !J.done ? ' now' : ''}"><h3>Act ${ROMAN[i]}: ${A.name} <small>${arena}</small></h3>${rows}${here ? `<div class="jnext${J.done ? ' end' : ''}">${J.next}</div>` : ''}</div>`;
+  }).join('');
+  const N = J.note, note = N.state === 'owed' ? `${$t('main.journalStory.note.tolocalestring_denarii_owed_to', { toLocaleString: N.sum.toLocaleString('en') })}` : N.state === 'paid' ? `<b class="good">${$t('main.journalStory.note.the_note_is_paid')}</b>` : N.state === 'void' ? `<b class="good">${$t('main.journalStory.note.the_note_is_void')}</b>` : `<b class="bad">${$t('main.journalStory.note.the_note_was_called_in')}</b>`;
+  const cast = sagaCast().map(c => `<div class="jwho"><canvas class="portrait" width="48" height="56" data-folk="${c.folk}"></canvas><div><b>${c.name()}</b><small>${c.note()}</small></div></div>`).join('');
+  return `<div class="jacts">${acts}</div><div class="jside"><h3>${$t('main.journalStory.the_note')}</h3><div class="jnote">${note}</div><h3>${$t('main.journalStory.those_it_has_brought_to_my_door')}</h3>${cast}</div>`;
+}
+// The lore page: what the house has gathered out in the province, each part only once there is something in it: the
+// stories of the province that have ended and how, the hunt for the eagle, the relics found, and what is said of each
+// landmark the school has seen. Returns the page and how many entries are on it.
+function journalLore() {
+  if (typeof wildMap !== 'function' || !G.dynasty) return { html: '', n: 0 };
+  const M = wildMap(), B = M.tales || {}, parts = [], entry = (name, small, text, cls) => `<div class="jlore${cls ? ' ' + cls : ''}"><div class="jchh"><b>${name}</b>${small ? `<small>${small}</small>` : ''}</div><p>${text}</p></div>`;
+  let n = 0;
+  const told = Object.keys(TALES).filter(id => B[id] && typeof B[id].done === 'number').sort((a, b) => B[a].done - B[b].done);
+  if (told.length) { n += told.length; parts.push([`${$t('main.journalLore.stories_of_the_province_length', { length: told.length, length2: Object.keys(TALES).length })}`, told.map(id => { const L = (TALES[id].lore && TALES[id].lore[B[id].end]) || {};
+    return entry(TALES[id].name, $t('main.journalLore.ended_week_done', { done: B[id].done }), Object.keys(L).map(k => `<i>${k}.</i> ${L[k]}`).join(' ') || $t('main.journalLore.it_began_at_lower_with_lower2', { lower: lower(TALES[id].steps[0].mark), lower2: lower(TALES[id].steps[0].who) })); }).join('')]); }
+  if (M.story) { n++; parts.push([$t('main.journalLore.the_lost_eagle'), entry($t('main.journalLore.the_eagle_of_the_seventeenth'), M.story < 6 ? $t('main.journalLore.step_min_of_5', { min: Math.min(5, M.story) }) : $t('main.journalLore.the_hunt_is_over'), eagleLead(), 'eagle')]); }
+  if (M.relics.length) { n += M.relics.length; parts.push([`${$t('main.journalLore.relics_length_of_length2_found', { length: M.relics.length, length2: Object.keys(RELICS).length })}`, M.relics.filter(k => RELICS[k]).map(k => entry(RELICS[k].name, '', RELICS[k].note, 'relic')).join('')]); }
+  const seen = LANDMARKS.filter(k => { const p = landmarkAt(k); return p && wildSeen(p.x, p.y) && (LORE[k] || taleLore(k)); });
+  if (seen.length) { n += seen.length; parts.push([`${$t('main.journalLore.landmarks_length_of_length2_seen', { length: seen.length, length2: LANDMARKS.length })}`, seen.map(k => entry(k, taleLore(k) ? $t('main.journalLore.since_the_story_ended_there') : '', taleLore(k) || LORE[k], taleLore(k) ? 'changed' : '')).join('')]); }
+  if (!parts.length) return { html: `<p class="dim jempty">${$t('main.journalLore.html.nothing_has_been_learned_of_the')}</p>`, n: 0 };
+  return { html: parts.map(([h, body]) => `<h3>${h}</h3><div class="jlist">${body}</div>`).join(''), n };
 }
 
 const LOG_FILTERS = [['all', $t('main.LOG_FILTERS.everything')], ['gold', $t('main.LOG_FILTERS.great_weeks')], ['good', $t('main.LOG_FILTERS.good_news')], ['bad', $t('main.LOG_FILTERS.bad_news')]];
@@ -3949,9 +4010,17 @@ const ACTIONS = {
   pause() { if (fight && !fight.finished && !fight.B.over) { fight.paused = !fight.paused; handsOff(); paintSpeed(); } },
   leavearena() { SFX.stop(); SFX.music(G.field ? 'wild' : 'ludus'); $('#arena').hidden = true; fight = null; closeModal(); nextEvent(); render(); showWhatCame(); },
   wildclick(v, w, el, e) { provClick(el, e); },
-  quests() { if (modalQueue.length) { if (modalQueue[0].startsWith('<div class="quests">')) closeModal(); return; } ui.dropArm = null; SFX.ui('scroll'); showModal(questsModal()); },
-  questdrop(v) { if (ui.dropArm !== +v) { ui.dropArm = +v; SFX.ui('warn'); } else { ui.dropArm = null; if (errandDrop(+v)) { SFX.ui('thud'); save(); render(); } } if (modalQueue.length && modalQueue[0].startsWith('<div class="quests">')) { modalQueue[0] = questsModal(); paintModal(); } },
-  qtab(v) { ui.qtab = +v; ui.dropArm = null; SFX.ui('tick'); if (modalQueue.length && modalQueue[0].startsWith('<div class="quests">')) { modalQueue[0] = questsModal(); paintModal(); } },
+  quests() { ACTIONS.journal('quests'); },
+  // the journal (journalModal): opened at a page, or where it was left; asked for again while it is up, it is shut
+  journal(v) {
+    if (modalQueue.length) { if (journalUp()) closeModal(); return; }
+    if (JOURNAL_TABS.includes(v)) ui.jtab = v;
+    ui.dropArm = null; SFX.ui('scroll'); showModal(journalModal()); journalFit();
+  },
+  menujournal() { closeModal(); ACTIONS.journal(); },
+  jtab(v) { ui.jtab = v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); const b = $('#modalBox'); if (b) b.scrollTop = 0; },
+  questdrop(v) { if (ui.dropArm !== +v) { ui.dropArm = +v; SFX.ui('warn'); } else { ui.dropArm = null; if (errandDrop(+v)) { SFX.ui('thud'); save(); render(); } } journalPaint(); },
+  qtab(v) { ui.qtab = +v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
   questgo(v) { if (modalQueue.length) closeModal(); if (ui.man) ACTIONS.manback(); ACTIONS.wildgo(v); },
   wildgo(v) {
     // A sending, as a click on the map is (provClick): to a landmark where whatever it is waits in the picture, and up to
@@ -4440,7 +4509,7 @@ document.addEventListener('keydown', e => {
   if (!$('#modal').hidden) {
     if (held) return;
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
-    if (k === 'q' && modalQueue[0] && modalQueue[0].startsWith('<div class="quests">')) { e.preventDefault(); closeModal(); }
+    if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }
     else if ((k === 'Enter' || k === ' ' || k === 'Escape') && btns.length === 1 && at.tagName !== 'BUTTON' && at.tagName !== 'SUMMARY') press(btns[0]);
     else if (k === 'Escape' && $('#modalBox [data-act=close]')) press($('#modalBox [data-act=close]'));
     else if (/^[1-9]$/.test(k) && opts[+k - 1]) press(opts[+k - 1]);
@@ -4457,6 +4526,7 @@ document.addEventListener('keydown', e => {
   if (villageKey(e, true)) { e.preventDefault(); return; }
   if (held) return;
   if (k === 'h' || k === 'F1') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.help(); return; }
+  if (k === 'j') { e.preventDefault(); ACTIONS.journal(); return; }
   if (G.field) { if (k === 'q') { e.preventDefault(); ACTIONS.quests(); } else if (k === 'e') press($('#camp [data-act=makecamp]')); else if (k === 'f') press($('#wilds [data-act=landuse]')); else if (k === 'v') press($('#camp [data-act=landenter]')); else if (prov.scene && /^[1-9]$/.test(k)) press(document.querySelectorAll('#landPanel [data-act=evopt]')[+k - 1]); else if (prov.scene && (k === 'Enter' || k === ' ') && at.tagName !== 'BUTTON') press($('#landPanel [data-act=landcont]')); else if (prov.scene && k === 'Escape') press($('#landOut [data-act=landleave]')); else if (k === 'm') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.bigmap(); } else if (k === 'r') { e.preventDefault(); SFX.ui('tick'); ACTIONS.wildgo('home'); } else if (k === 'Escape' && prov.big) ACTIONS.bigmap(); return; }           // out in the country, E makes camp
   if (k === 'e') return press($('[data-act=endday]'));
   if (k === 'g') return press($('[data-act=skipdays]'));
@@ -4577,6 +4647,7 @@ function menuModal() {
     ${item('menupage', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'), { v: 'settings' })}
     ${item('menupage', $t('main.menuModal.the_house_in_figures'), $t('main.menuModal.week_day_wins_won', { day: G.day, wins: G.tally.wins }), { v: 'stats' })}
     ${item('menuhelp', $t('main.menuModal.help_and_keys'), 'H')}
+    ${item('menujournal', $t('main.sagaPanel.journal'), $t('main.menuModal.quests_the_story_so_far_and_what'))}
     ${item('menucodex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
     ${typeof cinePlay === 'function' ? item('menupage', $t('main.menuModal.what_you_were_shown'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.the_opening_and_the_rest_again'), { v: 'shown', off: inFight }) : ''}
     <hr class="mgap">
