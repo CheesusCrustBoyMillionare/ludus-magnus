@@ -1411,17 +1411,21 @@ function poseOf(f) {
     // him, the furthest the faintest. (To draw him still crossing the sand had the other man struck from ten paces
     // off, and reeling before anyone had reached him.)
     const k = 1 - Math.min(1, u / 0.34);
-    if (k > 0.04) { P.ghosts = far > 14 ? 5 : far > 6 ? 4 : 3; P.gx = p.fx / far; P.gy = p.fy / far; P.gs = clamp(far * 2 / (P.ghosts + 0.5), 5, 14); P.ga = Math.min(1, k * 1.5); }
+    if (k > 0.04) { P.ghosts = far > 14 ? 5 : far > 6 ? 4 : 3; P.gx = p.fx / far; P.gy = p.fy / far; P.gs = clamp(far * 2 / (P.ghosts + 0.5), 5, 14); P.ga = Math.min(1, k * 1.5); if (p.k === 'flank') P.bow = clamp(far * 0.6, 6, 14); }      // (P.bow: he came round in a curve, up the sand from the way between them)
   }
   // All of these begin where the blow lands, since that is when they begin to be seen (the making ready was the band
   // across the picture, where there was one): what is left is the blow going through.
   if (p.k === 'leap') P.lift = Math.pow(Math.max(0, 1 - u / 0.2), 2) * (far > 1 ? 8 : 11);      // in the air over him as it lands
-  else if (p.k === 'thrust') { P.ox += d * 2.5 * (u < 0.3 ? 1 : Math.pow(1 - (u - 0.3) / 0.7, 1.6)); if (u < 0.3) P.ghosts = Math.max(P.ghosts, 2); }      // driven forward as it lands and held there, then drawn back
+  else if (p.k === 'thrust' || p.k === 'flank' || p.k === 'low' || p.k === 'cross' || p.k === 'bash' || p.k === 'ram') { P.ox += d * (p.k === 'ram' ? 4 : p.k === 'bash' ? 3.5 : 2.5) * (u < 0.3 ? 1 : Math.pow(1 - (u - 0.3) / 0.7, 1.6)); if (u < 0.3) P.ghosts = Math.max(P.ghosts, 2); }      // driven forward as it lands and held there, then drawn back
   else if (p.k === 'spin') { if (u < 0.86) P.flip = Math.floor(u * 9) % 2 ? -1 : 1; P.lift = 2 * S(u * PI); }      // round on his heel, twice
   else if (p.k === 'flurry') {                     // in with every cut and out between them: forward as each one lands, a beat apart (comboStep, in abilities.js), and back to his place after the last
     const tt = u * p.dur, beat = 0.13, last = ((p.n || 2) - 0.5) * beat;
     P.ox += d * (1.5 + 2 * Math.cos(Math.min(tt, last) / beat * 2 * PI)) * (tt < last ? 1 : Math.max(0, 1 - (tt - last) / 0.1)); P.ghosts = Math.max(P.ghosts, 2);
-  } else if (p.k === 'surge') P.lift = 1.5 * S(u * PI);                     // up onto his toes
+  } else if (p.k === 'bashthrust') P.ox += d * (u < 0.3 ? 3.5 : u < 0.45 ? 3.5 - (u - 0.3) / 0.15 * 1.5 : u < 0.6 ? 2 + (u - 0.45) / 0.15 : 3 * Math.pow(1 - (u - 0.6) / 0.4, 1.6));      // in behind the shield, and in again behind the spear
+  else if (p.k === 'hook') P.ox += d * (u < 0.25 ? 2.5 : u < 0.55 ? 2.5 - 4 * poseEase((u - 0.25) / 0.3) : -1.5 * (1 - poseEase((u - 0.55) / 0.45)));      // in with the point, and back as he tears it free
+  else if (p.k === 'haul' || p.k === 'haulDown') P.ox += d * (u < 0.25 ? 2 * (1 - u / 0.25) : u < 0.4 ? -2 * poseEase((u - 0.25) / 0.15) : u < 0.55 ? -2 + 5 * poseEase((u - 0.4) / 0.15) : 3 * Math.pow(1 - (u - 0.55) / 0.45, 1.6));      // his weight after the net, back as he jerks it, and in with the trident
+  else if (p.k === 'netsweep') P.ox += d * 1.5 * S(Math.min(1, u / 0.7) * PI);      // a step into the sweep
+  else if (p.k === 'surge') P.lift = 1.5 * S(u * PI);                     // up onto his toes
   else if (p.k === 'throw') P.ox += d * 2 * Math.pow(1 - u, 1.8);           // his weight after his arm
   else if (p.k === 'hop') P.lift = S(u * PI) * 9;                           // a skip out of reach
   return P;
@@ -1432,7 +1436,8 @@ function drawFighter(ctx, f, o) {
   const x = o.x + P.ox, y = o.y + P.oy, none = { len: 0, a: 0 }, air = P.lift > 1;
   for (let i = P.ghosts, gs = P.gs || 7; i >= 1; i--) {            // where he was a moment ago (P.gs: how far apart those places are; P.ga: how much of them is left)
     ctx.globalAlpha = clamp(0.27 * (1 - (i - 1) / (P.ghosts + 0.6)) * (P.ga === undefined ? 1 : P.ga), 0, 1);
-    drawSprite(ctx, Object.assign({}, o, { x: x + P.gx * i * gs, y: y + P.gy * i * gs - P.lift * Math.max(0, 1 - i * 0.3), shadow: none, flash: 0, light: null, plain: true }));      // (plain: himself and no dark line, which laid one over another went to a smudge)
+    const bow = P.bow ? P.bow * Math.sin(Math.PI * i / (P.ghosts + 1)) : 0;
+    drawSprite(ctx, Object.assign({}, o, { x: x + P.gx * i * gs, y: y + P.gy * i * gs - bow - P.lift * Math.max(0, 1 - i * 0.3), shadow: none, flash: 0, light: null, plain: true }));      // (plain: himself and no dark line, which laid one over another went to a smudge)
   }
   ctx.globalAlpha = 1;
   // Off the ground, what is dark under his feet stays on the sand, and shrinks as he rises; and where he throws a
@@ -1724,6 +1729,18 @@ const ABIL_SPIN = { py: 1, lean: 0, ffx: 1, bfx: -1, a1: 0, r1: 4.6, a2: 0, r2: 
 const ABIL_SURGE = { lean: -1.2, hy: -1, ht: -0.5, ffx: 1, bfx: -1, a1: -35, r1: 4.6, a2: -70, r2: 4.6, av: -80, b1: -30, b2: -60, bv: -100, sx: 1, sy: -2 };
 const ABIL_THROW = { px: 3.5, py: 1.8, lean: 3.5, hx: 1, ffx: 5, ffy: 0, bfx: -1.5, bfy: 0, a1: 140, a2: 60, av: 10, b1: -10, q1: 4, b2: -5, q2: 4, bv: 0, sx: 4, sy: -1 };
 const ABIL_HOP = { lean: -1.2, ffx: 1, ffy: 2, bfx: -2, bfy: 3 };
+// The shield driven into a man with the weight of the body behind it, the blade kept back by the hip out of its way.
+const ABIL_BASH = { px: 5, py: 2.4, lean: 4.5, hx: 1.4, hy: 0.6, ht: 0.4, ffx: 7, ffy: 0, bfx: -2, bfy: 0, sx: 8, sy: -1, st: 0 };
+const BASH_SHORT = _arm(150, 4.6, 75, 4, -10), BASH_LONG = _arm(140, 4.5, 75, 3.8, -110);
+// The net jerked back to him, and he with it: his weight on his back foot, the net hand at his hip.
+const ABIL_YANK = { px: -2.5, py: 1.6, lean: -3.5, hx: -1, hy: 0.2, ht: -0.8, ffx: 2, ffy: 0, bfx: -3.5, bfy: 0, b1: 150, q1: 4.4, b2: 120, q2: 4, bv: 110 };
+// Down low, with the net in his other hand swung along the sand: from behind him to out in front.
+const NET_LOW = { px: 2, py: 3.6, lean: 3.5, hx: 0.8, hy: 1.2, ffx: 4.5, ffy: 0, bfx: -2.5, bfy: 0, a1: 150, r1: 4.6, a2: 95, r2: 4, av: 40 };
+const NET_LOW_ANT = _off(160, 4.4, 165, 4.2, 170), NET_LOW_FOL = _off(30, 4.6, 25, 4.6, 20);
+// Two blades come across together: each crossing the other as they land, and through and apart after.
+const CROSS_HIT = Object.assign(_arm(20, 4.3, 30, 5.1, 45), _off(30, 4.3, 10, 4.8, -30)), CROSS_FOL = Object.assign(_arm(45, 4.4, 70, 4.8, 95), _off(5, 4.2, -25, 4.6, -70));
+// The hooked point torn back out of him: his weight thrown back, his arm drawn in.
+const ABIL_TEAR = { px: -2, py: 1.5, lean: -3, hx: -0.8, ht: -0.6, ffx: 2.5, ffy: 0, bfx: -3, bfy: 0 };
 
 // The pose a man's flags ask for.
 // o: what spriteRects is given. Of it this reads g, clock, hurt; moving and walk (or, from a fight, ph the turn of his
@@ -1797,13 +1814,36 @@ function sprPose(o) {
   const ab = upright ? o.abil : null;
   if (ab) {
     const u = ab.u, k = ab.k, kinds = SWINGS[cls] || SWINGS.murmillo;
-    if (k === 'thrust') {            // the length of him behind it, held, and drawn back
+    if (k === 'thrust' || k === 'flank') {      // the length of him behind it, held, and drawn back
       const w = u < 0.3 ? 1 : 1 - poseEase((u - 0.3) / 0.7);
       poseMix(p, SWING[kinds[cls === 'murmillo' || cls === 'hoplomachus' ? 1 : 0]].hit, w); poseMix(p, ABIL_LUNGE, w);
     } else if (k === 'leap') {       // in the air with the blow already coming down; onto it with his whole weight; and up
       const s = SWING[kinds[net ? 1 : 0]];
       if (u < 0.2) { const a = u / 0.2; poseMix(p, poseLerp(s.hit, s.fol, a), 1); poseMix(p, ABIL_AIR, 1 - a); poseMix(p, ABIL_LAND, a); }
       else { const w = 1 - poseEase((u - 0.2) / 0.6); poseMix(p, s.fol, w); poseMix(p, ABIL_LAND, w); }
+    } else if (k === 'bash' || k === 'ram' || k === 'bashthrust') {      // the shield into him with his weight behind it, held, and drawn back; or the spear in after it
+      const w = u < 0.3 ? 1 : 1 - poseEase((u - 0.3) / 0.7), b = k === 'bashthrust' ? clamp((u - 0.3) / 0.15, 0, 1) : 0, wb = k === 'bashthrust' ? 1 - b : w;
+      poseMix(p, ABIL_BASH, wb); if (k === 'ram') { p.lean += 1.2 * wb; p.hy += 0.6 * wb; }
+      poseMix(p, long ? BASH_LONG : BASH_SHORT, wb);
+      if (b > 0) { const wt = u < 0.6 ? b : 1 - poseEase((u - 0.6) / 0.4); poseMix(p, SWING.under.hit, wt); poseMix(p, ABIL_LUNGE, wt); }
+    } else if (k === 'low') {        // crouched, and the blade drawn across at the knee
+      const w = u < 0.3 ? 1 : 1 - poseEase((u - 0.3) / 0.7);
+      poseMix(p, poseLerp(SWING.low.hit, SWING.low.fol, Math.min(1, u / 0.3)), w);
+    } else if (k === 'cross') {      // both blades across together, crossing as they land, and on through
+      const w = u < 0.35 ? 1 : 1 - poseEase((u - 0.35) / 0.65);
+      poseMix(p, ABIL_LUNGE, w); poseMix(p, poseLerp(CROSS_HIT, CROSS_FOL, poseEase(Math.min(1, u / 0.35))), w);
+    } else if (k === 'hook') {       // driven in, and torn back out
+      const s = SWING.under, w = u < 0.25 ? 1 : 1 - poseEase((u - 0.25) / 0.3), t = u < 0.25 ? 0 : u < 0.55 ? poseEase((u - 0.25) / 0.3) : 1 - poseEase((u - 0.55) / 0.45);
+      poseMix(p, s.hit, w); poseMix(p, ABIL_LUNGE, w); poseMix(p, s.ant, t); poseMix(p, ABIL_TEAR, t);
+    } else if (k === 'haul' || k === 'haulDown') {      // the net cast over him, jerked back, and the trident into him as he stumbles (from the hip; or down through him as he falls)
+      const th = u < 0.25 ? 1 - poseEase(u / 0.25) * 0.4 : u < 0.4 ? 0.6 * (1 - poseEase((u - 0.25) / 0.15)) : 0;
+      const yk = u < 0.25 ? 0 : u < 0.4 ? poseEase((u - 0.25) / 0.15) : u < 0.55 ? 1 - poseEase((u - 0.4) / 0.15) : 0;
+      const st = u < 0.4 ? 0 : u < 0.7 ? poseEase((u - 0.4) / 0.15) : 1 - poseEase((u - 0.7) / 0.3), s = SWING[k === 'haulDown' ? 'rake' : 'under'];
+      poseMix(p, ABIL_THROW, th); poseMix(p, ABIL_YANK, yk);
+      if (st > 0) { poseMix(p, u < 0.55 ? poseLerp(s.ant, s.hit, poseEase((u - 0.4) / 0.15)) : s.hit, st); poseMix(p, ABIL_LUNGE, st); }
+    } else if (k === 'netsweep') {   // down low, and the net swung along the sand through all of them
+      const w = u < 0.7 ? Math.min(1, u / 0.12) : 1 - poseEase((u - 0.7) / 0.3);
+      poseMix(p, NET_LOW, w); poseMix(p, poseLerp(NET_LOW_ANT, NET_LOW_FOL, poseEase(Math.min(1, u / 0.55))), w);
     } else if (k === 'spin') poseMix(p, ABIL_SPIN, u < 0.86 ? 1 : 1 - (u - 0.86) / 0.14);      // his blade held out as he goes round
     else if (k === 'flurry') {       // a cut lands on every beat, one blow and then the other, and his arm is back between them
       const tt = u * (ab.dur || 0.5), beat = 0.13, last = ((ab.n || 2) - 0.5) * beat, bi = Math.floor(Math.min(tt, last) / beat), bp = Math.min(tt, last) / beat - bi;
