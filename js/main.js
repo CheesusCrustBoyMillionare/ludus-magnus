@@ -4236,6 +4236,7 @@ const ACTIONS = {
   titleset() { ui.menuPage = 'settings'; ui.menuMsg = ''; ui.exitArm = false; showModal(menuModal()); },
   titleexit() { window.close(); },      // (the exe: everything was saved before the menu came up)
   titlereport() { window.open(REPORT_URL, '_blank', 'noopener'); },      // (the page where a player writes down a bug or an idea, opened beside the game)
+  titlelink(v) { if (SOCIAL[v]) window.open(SOCIAL[v][0], '_blank', 'noopener'); },      // (one of the game's places elsewhere, beside the game)
   // the Mods window (mods): its switches, a folder added, one taken away, and the page loaded again for them to take effect
   mods() { if (modalQueue.length) return; ui.modsMsg = ''; showModal(modsModal()); },
   modadd() { const p = $('#modPick'); if (p) p.click(); },
@@ -4364,7 +4365,7 @@ const CHANGES = {
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
-  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
+  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', titlelink: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
@@ -4718,6 +4719,18 @@ document.addEventListener('keydown', e => {
 const DESKTOP = location.hostname === 'ludus.game';          // inside the exe, which answers for that name
 const REPORT_URL = 'https://github.com/CheesusCrustBoyMillionare/ludus-magnus/issues/new/choose';      // where a player reports a bug or offers an idea
 const MODDING_URL = 'https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/main/modding/README.md';      // how to make a mod
+// Where the game is followed, talked of and sold: each its address and its mark (an SVG path on 24 by 24), a small button at
+// the foot of the main menu. The addresses are those of the sites themselves until the game has its own place on each (a
+// mock-up); the marks are Simple Icons' (CC0).
+const SOCIAL = {
+  discord: ['https://discord.com/', 'M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z'],
+  steam: ['https://store.steampowered.com/', 'M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z'],
+  x: ['https://x.com/', 'M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z'],
+  bluesky: ['https://bsky.app/', 'M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026'],
+  youtube: ['https://www.youtube.com/', 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z'],
+  tiktok: ['https://www.tiktok.com/', 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z'],
+  reddit: ['https://www.reddit.com/', 'M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z'],
+};
 const canFull = () => !DESKTOP && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
 const isFull = () => !!document.fullscreenElement;
 // In a browser's full screen Escape belongs to the browser: it leaves full screen, and never reaches the game.
@@ -5376,6 +5389,7 @@ function titleMenu() {
   for (let n = SLOT_COUNT; n >= 1; n--) { if (slotInfo(n)) kept++; else free = n; }
   // (a campaign that would not open is still kept: the menu says so, and what may be done about it)
   const shut = loadFailed && slotInfo(loadFailed) ? `<p class="tnote" role="status">${$t('main.titleMenu.shut.the_campaign_in_slot_loadfailed', { loadFailed })}</p>` : '';
+  const say = { discord: $t('main.titleMenu.say.discord_join_the_players_ask_and'), steam: $t('main.titleMenu.say.steam_wishlist_the_game_or_leave'), x: $t('main.titleMenu.say.x_news_of_the_game_as_it_is_made'), bluesky: $t('main.titleMenu.say.bluesky_news_of_the_game_as_it'), youtube: $t('main.titleMenu.say.youtube_trailers_and_devlogs'), tiktok: $t('main.titleMenu.say.tiktok_short_clips_from_the'), reddit: $t('main.titleMenu.say.reddit_the_subreddit_for_stories') };      // (what each of the game's places elsewhere is for: SOCIAL)
   const low = item('titlereport', $t('main.titleMenu.report_a_bug_or_idea'), '') + (canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : '') + (DESKTOP ? item('titleexit', $t('main.menuModal.exit_the_game'), '') : '');      // (what is of the window and not of the game, and the way to tell of a bug, stands small, in one line at the foot)
   return `${shut}${fresh ? '' : item('titlego', $t('main.okBtn.continue'), $t('main.titleMenu.v_week_day_name_saved_ago', { v: G.label ? esc(G.label) + ' &middot; ' : '', day: G.day, name: TIERS[tier()].name, ago: ago(titleScreen.at || G.savedAt) }), true)}
     ${item('titlenew', $t('main.savesModal.free.new_game'), fresh && slot ? $t('main.titleMenu.a_school_two_men_and_a_leaking') : free ? $t('main.titleMenu.a_new_house_in_slot_free', { free }) : $t('main.titleMenu.every_slot_is_in_use'), fresh)}
@@ -5383,14 +5397,15 @@ function titleMenu() {
     ${item('titleset', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'))}
     ${item('codex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
     ${item('mods', $t('main.modsModal.mods'), MODS.some(M => M.on) ? $t('main.titleMenu.length_on_join', { length: MODS.filter(M => M.on).length, join: esc(MODS.filter(M => M.on).map(M => M.name).join(', ')) }) : $t('main.titleMenu.gladiators_events_and_portraits'))}
+    <div class="tsocial">${Object.keys(SOCIAL).map(k => `<button class="titem tsoc" data-act="titlelink" data-v="${k}" aria-label="${say[k]}" data-tip="${say[k]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SOCIAL[k][1]}"/></svg></button>`).join('')}</div>
     ${low ? `<div class="tlow">${low}</div>` : ''}`;
 }
 // The buttons are written again when what they say has changed; the keyboard stays on the one it was on, and when the menu comes up it is on the first.
 function titleWrite(first) {
   if (!titleScreen) return;
-  const box = titleScreen.el.querySelector('.titlemenu'), at = document.activeElement, was = at && box.contains(at) ? at.dataset.act : '';
+  const box = titleScreen.el.querySelector('.titlemenu'), at = document.activeElement, was = at && box.contains(at) ? `[data-act="${at.dataset.act}"]${at.dataset.v ? `[data-v="${at.dataset.v}"]` : ''}` : '';      // (the social marks are one act, told apart by data-v)
   box.innerHTML = titleMenu();
-  const to = (was && box.querySelector(`[data-act="${was}"]`)) || (first || was ? box.querySelector('button') : null);
+  const to = (was && box.querySelector(was)) || (first || was ? box.querySelector('button') : null);
   if (to) to.focus({ preventScroll: true });
 }
 // The picture: the yard, on a canvas of its own with a whole number of its pixels to each of the yard's.

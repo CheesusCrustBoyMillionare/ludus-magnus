@@ -2612,6 +2612,10 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #title .tlow .titem { flex: 1; justify-content: center; padding: 7px 10px; border-bottom: 0; color: #cdb98f; }
 #title .tlow .titem + .titem { border-left: 1px solid rgba(92, 64, 32, .6); }
 #title .tlow .titem b { font-size: 12px; font-weight: 500; }
+/* the game's places elsewhere (SOCIAL in main.js): a row of marks over the foot, each a small square button */
+#title .tsocial { display: flex; justify-content: center; gap: 4px; padding: 6px 8px 4px; border-top: 1px solid rgba(92, 64, 32, .6); }
+#title .tsocial .tsoc { flex: 0 0 auto; width: 36px; height: 32px; padding: 0; justify-content: center; align-items: center; border: 0; color: #cdb98f; }
+#title .tsocial .tsoc svg { width: 18px; height: 18px; fill: currentColor; }
 
 /* ---------- a man's page: one man over the whole screen, at the school or out in the province (manPage in main.js) ---------- */
 /* Who he is stands at the left with the work and the orders he is under, what he can do in the middle, what he wears and
