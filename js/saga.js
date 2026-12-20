@@ -19,7 +19,11 @@
 //   glycon   'found' (the school has him) or 'taken' (it left him to Aquila's men)
 //   witness  where Glycon is kept, the living half of the proof: 'school' (he is the medicus), 'temple' or 'guild'
 //   writ     the written half: 'tablets' (Glycon's account beside the Guild's copy of the wager tablets), 'account'
-//            (the account alone) or 'burned'
+//            (the account alone) or 'burned'; 'sold' once Aquila has bought it
+//   offer    the Senator's offer at his table: 'open', 'taken' or 'refused'; stakes: the bout he calls is for more
+//   path     how the note was settled (SAGA_PATHS); name: the uncle's name is back in the roll; aquila: 'dead'
+//   steel    Aquila's armourers sell at cost (buyPrice, sim.js); boon, boonAt: the Emperor's boon, and when it was given
+//   gen      the generation of the house Phileros last brought the note to
 //   bought   the Senator's money was taken
 
 // The sum Senator Aquila holds against the house, payable on the day the school is next summoned to Rome.
@@ -45,6 +49,10 @@ const sagaClue = k => { const S = sagaOf(); if (!S.clues.includes(k)) S.clues.pu
 // The chapters, in order. Each says when it may be told (when: the story as it stands, and the week), and is an event
 // raised by sagaTick, never drawn by chance. Act I is the village pits; the acts after it wait for their arenas.
 const SAGA = [
+  // The rider from Rome, whenever he comes: the note falls due on the day the school is summoned, if it is still owed.
+  { id: 'sagaRider', when: S => S.ch >= 1 && S.note.state === 'owed' && G.fame >= FINAL_FAME },
+  // An heir: Phileros comes to the new gate with the note, which follows the name.
+  { id: 'sagaHeirNote', when: S => S.ch >= 1 && S.note.state === 'owed' && G.dynasty.gen > (S.gen || 1) && G.day >= 3 },
   { id: 'sagaScroll', when: S => S.ch === 0 && G.tally.wins + G.tally.losses > 0 },
   { id: 'sagaStrongbox', when: S => S.ch === 1 && G.day >= S.at + 3 },
   { id: 'sagaPyre', when: S => S.ch === 2 && G.day >= S.at + 4 && (G.patrons.guild >= 20 || G.day >= S.at + 26) },
@@ -61,10 +69,15 @@ const SAGA = [
   { id: 'sagaMarsh', when: S => S.ch === 7 && tier() >= 2 && G.day >= S.at + 2 },
   { id: 'sagaGlycon', when: S => S.ch === 9 && G.day >= S.at + 1 },
   { id: 'sagaAccount', when: S => S.ch === 11 && G.day >= S.at + 1 },
+  // Act IV, once the Great Arena is open: the Senator's own table; and the reckoning, asked again every eight weeks
+  // until it is settled or the rider from Rome comes first.
+  { id: 'sagaTable', when: S => S.ch === 12 && tier() >= 3 && G.day >= S.at + 2 },
+  { id: 'sagaReckon', when: S => S.ch === 13 && G.day >= S.at + (S.said.sagaReckon ? 8 : 2) },
 ];
 // Called at the end of each week (endDay, sim.js): the next chapter, if its moment has come and the school is at home
 // with nothing else waiting on it.
 function sagaTick() {
+  if (!G.over && !G.ruin) sagaPurse();
   if (G.over || G.ruin || G.won || G.field || G.pendingEvent || isGamesDay()) return false;
   const S = sagaOf(), C = SAGA.find(c => c.when(S));
   if (!C) return sagaPressing(S) && chance(SAGA_PRESS_ODDS) && sagaPress();
@@ -352,6 +365,143 @@ PLACE_PRIZE.vault = s => {
   return [`The lead box is sealed, and heavy, and Glycon's seal is on it. <b>His account is yours.</b>`, `Aquila's men were well paid: their purses hold <b class="gold num">${c}</b> denarii.`];
 };
 
+// =====================================================================================================
+// ACT IV. THE NOTE FALLS DUE
+// The Senator's table, where he offers to burn the note for the proof; the reckoning, which settles the note and the
+// uncle's name one of five ways (SAGA_PATHS); the rider from Rome, if it is still owed when the summons comes; and,
+// once the Emperor's Games are won, his boon (SAGA_BOONS) and the words of the winning window (sagaEnding, main.js).
+// =====================================================================================================
+// What the school holds against Aquila: the living half of the proof (Glycon, kept safe), and the written half.
+const sagaHalves = S => (S.witness && S.witness !== 'sold' ? 1 : 0) + (S.writ === 'tablets' ? 1 : 0);
+const sagaHolds = S => (S.witness && S.witness !== 'sold') || S.writ === 'tablets' || S.writ === 'account';
+// The ways the note is settled: what each does (run), the line it leaves in the record house (line), what the house
+// knows afterwards (after), and the last words of the winning window (end).
+const SAGA_PATHS = {
+  justice: { note: 'void',
+    run: S => { const H = houseOf('aquila'); H.prestige = Math.floor(H.prestige / 2); H.grudge = 0; favor('guild', 10); favor('magistrate', 5); S.name = true; },
+    line: 'The Magistrate heard Glycon and read the account beside the wager tablets. The note is void, Senator Aquila is fined and shamed, and my uncle\'s name is written back in the roll of victors.',
+    after: 'The note is void and my uncle\'s name is back in the roll. All that is left is to win in Rome.',
+    end: 'On the road home you stop at the pyre-place outside the walls. It is only grass now. You tell him anyway.' },
+  nemesis: { note: 'burned',
+    run: S => { const H = houseOf('aquila'); H.grudge = 0; G.patrons.temple = 100; favor('magistrate', -10); S.aquila = 'dead'; },
+    line: 'I gave what I had to the priestess of Nemesis. Within the month Senator Aquila was dead of a fall from his horse, and his heir burned the note without being asked.',
+    after: 'Aquila is dead, and the note is ashes. The Magistrate looks at me as if he would like to ask something.',
+    end: 'The priestess sends no message. On the morning you leave for Rome there is a wheel of Nemesis chalked on your gate, and nobody saw who drew it.' },
+  bargain: { note: 'burned',
+    run: S => { const H = houseOf('aquila'); H.grudge = 0; G.denarii += 3000; favor('guild', -15); S.writ = S.writ && S.writ !== 'burned' ? 'sold' : S.writ; if (S.witness && G.staff.medicus && G.staff.medicus.saga === 'glycon') delete G.staff.medicus; if (S.witness) S.witness = 'sold'; if (S.brennus === 'home') S.brennus = 'gone'; S.steel = true; },
+    line: 'I sold Aquila what he wanted gone. He burned the note at his own table and paid me 3,000 denarii besides. The Guild master no longer sends for me.',
+    after: 'The note is burned at Aquila\'s table, and his armourers sell to me at cost. Nobody speaks of my uncle.',
+    end: 'In the Emperor\'s box, two seats from the end, Senator Aquila is applauding. He catches your eye and raises his cup an inch.' },
+  pay: { note: 'paid',
+    run: () => { G.denarii -= SAGA_NOTE; },
+    line: 'The rider from Rome came, and Phileros with him. I paid the note in full: 6,000 denarii, counted out on the table in the yard.',
+    after: 'The note is paid. What I know of Aquila is still in the strongbox.',
+    end: 'The note is paid and the strongbox is shut. What is in it will keep. You have the rest of your life to decide what to do with it.' },
+  unpaid: { note: 'taken',
+    run: () => { G.denarii -= SAGA_NOTE; },
+    line: 'The rider from Rome came, and Phileros with him, and the Magistrate\'s men behind them. They took what was in the strongbox, and what the note still wants is a debt on the house.',
+    after: 'The note was called in under the Magistrate\'s seal. What it took is gone, and what is left is debt.',
+    end: 'Phileros is at the gate of the arena as you come out. He bows, exactly as low as he needs to, and does not say a word.' },
+};
+// The note and the uncle's name are settled one way: the chapter is told, and the note is as that way leaves it.
+function sagaSettle(path, answer) {
+  const S = sagaOf(), P = SAGA_PATHS[path];
+  P.run(S); S.path = path; S.note.state = P.note;
+  sagaTell(answer || 'sagaReckon', Math.max(S.ch, 14), path, P.line);
+  return P;
+}
+// A called bout from House Aquila fought for higher stakes, once: the Senator's table was refused. (genBouts, sim.js.)
+function sagaStakesOnce() { const S = G.dynasty && G.dynasty.saga; if (!S || !S.stakes) return false; delete S.stakes; return true; }
+// The Emperor's purse, a year at a time (fifty-two weeks) for as long as the house stands.
+const SAGA_PURSE = 1000;
+function sagaPurse() {
+  const S = G.dynasty && G.dynasty.saga;
+  if (!S || S.boon !== 'purse' || G.day <= S.boonAt || (G.day - S.boonAt) % 52) return false;
+  G.denarii += SAGA_PURSE; log(`The Emperor's purse comes from Rome, as it does every year: <b class="gold num">${SAGA_PURSE}</b> denarii.`, 'gold');
+  return true;
+}
+// The boons the Emperor offers once his Games are won, if the house has gone far enough into the story to want one.
+const SAGA_BOONS = {
+  name: { label: 'Write the old name', what: () => `Your uncle's school is entered in Rome's roll of victors for the year it was cheated. Fame +${sagaOf().path === 'justice' ? 400 : 200}.`,
+    run: S => { G.fame += S.path === 'justice' ? 400 : 200; S.name = true; log('The Emperor has my uncle\'s school written into the roll of victors, for the year it was cheated of.', 'gold'); } },
+  free: { label: 'Free the old man', ok: S => S.ch >= 5 && S.brennus !== 'gone', what: () => 'Brennus is made a citizen of Rome and given land in the Quarry Hills. Morale +12 for every man, and Temple favour +10.',
+    run: () => { G.roster.forEach(g => { g.morale = clamp(g.morale + 12, 0, 100); }); favor('temple', 10); log('Brennus the Gaul is a citizen of Rome, by the Emperor\'s word, with land of his own.', 'gold'); } },
+  purse: { label: 'The Emperor\'s patronage', what: () => `A purse of ${SAGA_PURSE} denarii from Rome every year, for as long as the house stands.`,
+    run: S => { S.boonAt = G.day; log('The Emperor will send a purse every year, for as long as the house stands.', 'gold'); } },
+};
+const sagaBoons = () => { const S = sagaOf(); return S.ch >= 3 && !S.boon && G.won ? Object.keys(SAGA_BOONS).filter(k => !SAGA_BOONS[k].ok || SAGA_BOONS[k].ok(S)) : []; };
+// The boon is asked for. Says whether it was given.
+function sagaBoon(k) {
+  const S = sagaOf();
+  if (!sagaBoons().includes(k)) return false;
+  S.boon = k; SAGA_BOONS[k].run(S);
+  return true;
+}
+// What the winning window says of the house's story: a line for how the note was settled, and the last line.
+function sagaEnding() {
+  const S = sagaOf();
+  if (S.ch < 3) return null;
+  const P = SAGA_PATHS[S.path];
+  return { said: P ? P.after : 'The note of debt is still owed, and Phileros will be at the gate when you come home.', last: P ? P.end : '', boons: sagaBoons() };
+}
+// An heir begins: whoever the family brought home comes with the new house.
+function sagaHeir() {
+  const S = G.dynasty && G.dynasty.saga;
+  if (S && S.witness === 'school') G.staff.medicus = Object.assign({ since: G.day }, SAGA_MEDICUS);
+}
+
+addEvents({
+  // ---- 10. the Senator's table ----
+  sagaTable: { title: 'The Senator\'s table', speaks: 'house:aquila', can: () => true, make: () => ({}),
+    text: () => { const S = sagaOf(), n = sagaHalves(S);
+      return `The invitation comes on wax, by Phileros's hand: dinner at the hunters' lodge, which is the Senator's. <b>Marcus Aquila</b> is a small, white-haired man with a soldier's back, and he does not pretend. "Glycon," he says, "and the tablets${S.writ === 'burned' ? ', which you were good enough to burn' : ''}. Yes. I was young, and I needed the Emperor's men to win." He refills your cup himself. "Your family has a taste for lost things, I hear. An eagle, was it?" Then he names his price: whatever you hold against him${n ? '' : ', which is not very much'}, and he will burn your uncle's note here, at this table. "And whatever you say," he adds, "my best man will call out yours at the next games. To the death. It is only polite."`; },
+    opts: [
+      { label: () => 'Hear him out, and leave (the offer stands)', run: () => {
+        const S = sagaOf(); S.offer = 'open'; const H = houseOf('aquila'); H.grudge = Math.max(H.grudge, 45);
+        sagaTell('sagaTable', 13, 'heard', 'Senator Aquila asked me to dinner at the hunters\' lodge. He admits all of it, and offers to burn the note for whatever proof I hold. I said I would think about it. His best man will call out mine at the games.');
+        return '"Take your time," says Aquila. "Not too much of it." His best man will call out yours at the next games. <b>The offer stands until you settle the note.</b>'; } },
+      { label: () => 'Take his offer now (the note burned at his table)', ok: () => sagaHolds(sagaOf()), run: () => {
+        sagaOf().offer = 'taken'; sagaSettle('bargain', 'sagaTable');
+        return `Aquila holds the note in the lamp until it catches, and drops it in his finger-bowl. "There," he says. "Now we are friends." <b>The note is burned, and 3,000 denarii are yours.</b> The Guild master will hear of it: Guild favour -15.`; } },
+      { label: () => 'Refuse him at his own table (feud with House Aquila to the full; the bout for higher stakes)', run: () => {
+        const S = sagaOf(); S.offer = 'refused'; S.stakes = true; houseOf('aquila').grudge = 100;
+        sagaTell('sagaTable', 13, 'refused', 'Senator Aquila asked me to dinner at the hunters\' lodge. He admits all of it, and offered to burn the note for my proof. I refused him at his own table.');
+        return 'You put down your cup and stand up. Aquila does not. "Then the sand will have to do," he says. <b>House Aquila\'s feud with you is at its height</b>, and the bout his man calls at the next games is for twice the purse and twice the fame.'; } },
+    ] },
+  // ---- 11. the reckoning ----
+  sagaReckon: { title: 'The reckoning', can: () => true, make: () => ({}),
+    text: () => { const S = sagaOf(), w = S.witness && S.witness !== 'sold', t = S.writ === 'tablets', a = S.writ === 'account';
+      return `The note falls due the day Rome sends for the school, and Rome will send soon. You hold ${w ? '<b>Glycon</b>, alive and willing to speak' : 'no witness'}${t ? ', and his account beside the Guild master\'s copy of the wager tablets' : a ? ', and Glycon\'s account on its own' : ', and nothing in writing'}. The Magistrate will act on proof, and only on all of it. The priestess of Nemesis will take any part of it, and does not say what the goddess will do. ${S.offer === 'open' ? 'Aquila\'s offer still stands.' : 'Aquila made his offer once.'} Or you can do nothing, and find 6,000 denarii when the rider comes.`; },
+    opts: [
+      { label: () => 'Take the proof to the Magistrate (both halves; Magistrate favour 50)', ok: () => sagaHalves(sagaOf()) === 2 && G.patrons.magistrate >= 50, run: () => { sagaSettle('justice'); return 'The Magistrate hears Glycon out, reads the account beside the tablets, and sends for the Senator. It takes a month. <b>The note is void.</b> House Aquila is fined, and its name is struck from the list of the Games. Your uncle\'s name is written back into the roll of victors, in the place it was scraped from. Guild favour +10.'; } },
+      { label: () => 'Give what you hold to the priestess of Nemesis (Temple favour 40)', ok: () => sagaHolds(sagaOf()) && G.patrons.temple >= 40, run: () => { sagaSettle('nemesis'); return 'The priestess takes it without reading it. "The goddess keeps accounts," she says. Within the month Senator Aquila falls from his horse on the hill road, and his heir sends your uncle\'s note back to you in ashes, without a word. <b>The note is gone.</b> Temple favour is full. The Magistrate looks at you a long time when you next meet.'; } },
+      { label: () => 'Sell it to Aquila (the note burned, and 3,000 denarii)', ok: () => sagaOf().offer === 'open' && sagaHolds(sagaOf()), run: () => { sagaSettle('bargain'); return 'Aquila burns the note at his own table, as he said he would, and pays 3,000 denarii besides. What he wanted gone is gone. <b>His armourers will sell to you at cost.</b> The Guild master hears of it, and does not send for you again: Guild favour -15.'; } },
+      { label: () => 'Not yet: it can wait (ask again in eight weeks)', run: () => { const S = sagaOf(); S.said.sagaReckon = 'wait'; S.at = G.day; return 'You put it back in the strongbox. The rider from Rome will not wait for ever.'; } },
+    ] },
+  // ---- the rider from Rome ----
+  sagaRider: { title: 'The rider from Rome', speaks: 'saga:phileros', can: () => true, make: () => ({}),
+    text: () => `The Emperor's rider comes up the road at a gallop with the summons in a gilded case. Behind him, at a walk, comes <b>Phileros</b>, with the note of debt. "Six thousand denarii," he says, "payable on the day the school is summoned to Rome. Which is today." He has brought the Magistrate's men with him, in case.`,
+    opts: [
+      { label: () => `Pay it in full (${SAGA_NOTE.toLocaleString('en')} denarii)`, ok: () => G.denarii >= SAGA_NOTE, run: () => { sagaRode('pay'); return 'You count it out on the table in the yard. Phileros counts it again, writes PAID across the note, and gives it to you. "My master will be disappointed," he says. "He had hoped for the school."'; } },
+      { label: () => 'Let them take what there is (what is short becomes debt)', run: () => { sagaRode('unpaid'); return `The Magistrate's men empty the strongbox and the purse. What the note still wants is a debt on the house: <b>${G.denarii < 0 ? `${(-G.denarii).toLocaleString('en')} denarii` : 'nothing more'}</b>${G.denarii < 0 ? `, and ${graceDays()} weeks to find it before the creditors come` : ''}.`; } },
+    ] },
+  // ---- an heir: the note follows the name ----
+  sagaHeirNote: { title: 'The note follows the name', speaks: 'saga:phileros', can: () => true, make: () => ({}),
+    text: () => `The new house has been open three weeks when Phileros comes to the gate in his blue cloak, with the same note, a little more worn. "A house is more than its walls," he says pleasantly. "The debt was your uncle's, then your father's. Now it is yours: <b>6,000 denarii</b>, payable on the day the school is summoned to Rome."`,
+    opts: [
+      { label: () => 'Put your mark to it', run: () => { const S = sagaOf(); S.gen = G.dynasty.gen; return 'You sign. Phileros blows on the ink, rolls the note up, and bows exactly as low as he needs to.'; } },
+      { label: () => 'Show him the gate (feud with House Aquila +10)', run: () => { const S = sagaOf(); S.gen = G.dynasty.gen; feud(houseOf('aquila'), 10); return 'Phileros goes. The note does not: it is owed whether you sign it or not. House Aquila\'s feud with you: +10.'; } },
+    ] },
+}, { auto: true, saga: true });
+// The rider has come: the note is paid or taken, and the story is closed if the reckoning had not already closed it.
+function sagaRode(path) {
+  const S = sagaOf();
+  if (!S.path) return sagaSettle(path, 'sagaRider');
+  SAGA_PATHS[path].run(S); S.note.state = SAGA_PATHS[path].note;
+  sagaTell('sagaRider', Math.max(S.ch, 14), path, SAGA_PATHS[path].line);
+  return SAGA_PATHS[path];
+}
+
 // Where the story stands, for the record house: each chapter's line, oldest first, and what is waited for now.
 function sagaJournal() {
   const S = sagaOf();
@@ -367,6 +517,8 @@ function sagaJournal() {
     : S.ch === 9 ? 'Glycon is with us. He has not yet said all he knows.'
     : S.ch === 10 ? 'Glycon\'s account is buried under the hand of the fallen colossus. Aquila\'s men may be there before us.'
     : S.ch === 11 ? 'Glycon\'s account is on my table. I must decide what to do with it.'
-    : 'The rest will be settled in the Great Arena, or in Rome.';
+    : S.ch === 12 ? 'Aquila will not wait for the Emperor. When the school is known in the Great Arena, he will send for me.'
+    : S.ch === 13 ? 'The note falls due when Rome sends for the school. Before then I must settle it: with the Magistrate, with the goddess, or with Aquila.'
+    : SAGA_PATHS[S.path] ? SAGA_PATHS[S.path].after : 'The note is settled.';
   return { lines: S.told.map(x => ({ d: x.d, t: x.t })), next, note: S.note };
 }

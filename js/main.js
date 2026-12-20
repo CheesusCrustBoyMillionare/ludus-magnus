@@ -2957,6 +2957,8 @@ function showEvent() {
   SFX.ui('scroll');
 }
 
+// The Emperor offers one boon once his Games are won: a button for each he offers (sagaBoons, saga.js).
+const sagaBoonRow = ks => `<p>The Emperor beckons you up to his box. "Ask," he says. "One thing."</p><div class="row">${ks.map(k => `<button class="primary" data-act="sagaboon" data-v="${k}"${tip(SAGA_BOONS[k].what())}>${SAGA_BOONS[k].label}</button>`).join('')}</div>`;
 function checkEnd() {
   if (titleOn()) return;      // (not over the main menu: it is said when the player goes on)
   if (G.ruin && !ui.ruinShown) { ui.ruinShown = true; modalQueue.length = 0; showModal(ruinModal()); return; }
@@ -2968,8 +2970,9 @@ function checkEnd() {
   }
   if (G.won && !G.wonShown) {
     G.wonShown = true; save(); playtestSaw('games won');
+    const E = typeof sagaEnding === 'function' && sagaEnding();      // (what the house did about the uncle's note, and the Emperor's boon: saga.js)
     showModal(`<h2>Ave, lanista</h2><p>Your fighters stand alone on the sand of the Great Arena. The Emperor rises. Fifty thousand voices shout the name of your house.</p>
-      <p>You have won the Emperor's Games on week ${G.day}. The ludus is yours to run for as long as you like.</p>${okBtn('Glory')}`);
+      <p>You have won the Emperor's Games on week ${G.day}. The ludus is yours to run for as long as you like.</p>${E ? `<p>${E.said}</p>` : ''}${E && E.boons.length ? sagaBoonRow(E.boons) : `${E && E.last ? `<p class="dim">${E.last}</p>` : ''}${okBtn('Glory')}`}`);
   }
 }
 
@@ -3979,6 +3982,12 @@ const ACTIONS = {
     showModal(`<h2>Abandon the ludus?</h2><p>Your current game will be lost.</p>
       <div class="row"><button data-act="close">Keep playing</button><button class="primary" data-act="reset">Start anew</button></div>`);
   },
+  // The Emperor's boon is asked for, from the winning window: what it does, and the last words of the story.
+  sagaboon(v) {
+    if (!sagaBoon(v)) return;
+    const E = sagaEnding(), B = SAGA_BOONS[v];
+    closeModal(); showModal(`<h2>${B.label}</h2><p>"It is done," says the Emperor. ${B.what()}</p>${E.last ? `<p class="dim">${E.last}</p>` : ''}${okBtn('Glory')}`); render();
+  },
   reset() {
     modalQueue.length = 0; paintModal();
     ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.overShown = false; ui.ruinShown = false; ui.tab = 'ludus';
@@ -3999,7 +4008,7 @@ const CHANGES = {
 const CLICK_SOUND = {
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
   titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', menutitle: 'scroll', titlewalk: 'tick',
-  codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
+  sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
   buy: 'coin', smithbuy: 'coin', smithgive: 'coin', smithsell: 'coin', smithup: 'coin', hire: 'coin', build: 'coin', gift: 'coin', sell: 'coin', tenter: 'coin',

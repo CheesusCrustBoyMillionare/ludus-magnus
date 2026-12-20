@@ -7153,6 +7153,68 @@ test('the main story, Act III: Aquila\'s men come for the school, sooner if his 
   }
 }));
 
+test('the main story, Act IV and its endings: the Senator\'s table waits for the Great Arena and his man calls the school out, for twice the stakes if he was refused; the reckoning settles the note with the Magistrate, the goddess or the Senator, each only with what it asks, or waits; the rider from Rome takes what is still owed; the Emperor offers his boon; and an heir is brought the note, and Glycon', () => game()(function () {
+  // a week passes; anything the story is not waiting on is put aside unanswered
+  const week = () => { endDay(); if (G.pendingEvent && !EVENTS[G.pendingEvent.id].saga) { G.pendingEvent = null; G.eventQueue = []; } return G.pendingEvent ? G.pendingEvent.id : null; };
+  const until = (id, n) => { for (let i = 0; i < n; i++) { const got = week(); if (got) { assert(got === id, 'the story came to ' + got + ' where ' + id + ' was looked for'); return i; } } assert(false, id + ' was not told in ' + n + ' weeks'); };
+  const at12 = o => { newGame(); G.denarii = 50000; G.tally.wins = 1; const S = G.dynasty.saga; Object.assign(S, { ch: 12, at: G.day, said: {}, witness: 'school', writ: 'tablets', brennus: 'home' }, o); if (S.witness === 'school') G.staff.medicus = Object.assign({ since: 1 }, SAGA_MEDICUS); return S; };
+  const table = (S, i, pre) => { G.fame = TIERS[2].fame; for (let k = 0; k < 4; k++) assert(!week(), 'the Senator sent for the school before the Great Arena opened'); G.fame = TIERS[3].fame; until('sagaTable', 4); assert(EVENTS.sagaTable.speaks === 'house:aquila' && /eagle/.test(EVENTS.sagaTable.text({})), 'Aquila does not speak for himself, or says nothing of the eagle'); if (pre) pre(); answerEvent(i); };
+  const called = () => { G.day = Math.ceil((G.day + 1) / GAMES_EVERY) * GAMES_EVERY; genBouts(); return (G.bouts || []).find(b => b.grudge && b.houseId === 'aquila'); };
+  const reckon = (S, i) => { until('sagaReckon', 9); answerEvent(i); };
+  // justice: both halves before the Magistrate
+  let S = at12(); G.patrons.magistrate = 60; table(S, 0);
+  assert(S.ch === 13 && S.offer === 'open' && houseOf('aquila').grudge >= 45, 'the table was not heard out');
+  let b = called(); const t3 = tier(); assert(b && b.purse === Math.round(PURSE[t3] * 2 / 5) * 5 && b.fame === FAME[t3] * 2 && b.death, 'Aquila\'s man does not call the school out to the death');
+  G.bouts = null; G.day++;
+  until('sagaReckon', 9); const pr = houseOf('aquila').prestige, gu = G.patrons.guild; answerEvent(0);
+  assert(S.path === 'justice' && S.note.state === 'void' && S.ch === 14 && S.name && houseOf('aquila').prestige === Math.floor(pr / 2) && G.patrons.guild === clamp(gu + 10, 0, 100), 'the Magistrate did not void the note and shame the Senator: ' + JSON.stringify([S.path, S.note, S.ch, S.name, houseOf('aquila').prestige, pr, G.patrons.guild, gu]));
+  G.fame = FINAL_FAME; for (let k = 0; k < 8; k++) assert(!week(), 'the rider asked for a note that was void');
+  G.won = true; let E = sagaEnding();
+  assert(E && E.said === SAGA_PATHS.justice.after && /pyre/.test(E.last) && E.boons.join() === 'name,free,purse', 'the winning window does not tell what the house did, or offer the boons: ' + JSON.stringify(E));
+  const f0 = G.fame; assert(sagaBoon('name') && G.fame === f0 + 400 && !sagaBoon('purse') && !sagaEnding().boons.length, 'the old name is not written, or a second boon was had');
+  // the goddess: either half; and the Senator refused at his table, whose man then calls for twice the stakes, once
+  S = at12({ witness: 'temple', writ: 'burned' }); G.patrons.temple = 50; G.patrons.magistrate = 60; table(S, 2);
+  assert(S.offer === 'refused' && houseOf('aquila').grudge === 100, 'the Senator was not refused');
+  b = called(); assert(b && b.purse === Math.round(PURSE[tier()] * 4 / 5) * 5 && b.fame === FAME[tier()] * 4 && !S.stakes, 'the bout of the refused table is not for twice the stakes');
+  b = called(); assert(b && b.purse === Math.round(PURSE[tier()] * 2 / 5) * 5, 'the stakes are doubled more than once'); G.bouts = null; G.day++;
+  until('sagaReckon', 4);
+  assert(!EVENTS.sagaReckon.opts[0].ok({}) && !EVENTS.sagaReckon.opts[2].ok({}) && EVENTS.sagaReckon.opts[1].ok({}), 'the Magistrate is offered half the proof, or the Senator\'s refused offer is open');
+  answerEvent(3); assert(S.ch === 13 && S.said.sagaReckon === 'wait', 'the reckoning cannot be put off');
+  for (let k = 0; k < 7; k++) assert(!week(), 'the reckoning came back before eight weeks');
+  reckon(S, 1);
+  assert(S.path === 'nemesis' && S.note.state === 'burned' && S.aquila === 'dead' && G.patrons.temple === 100, 'the goddess did not settle the account');
+  // the Senator's bargain, at his table: the note burned, his money, Glycon sent away, and Brennus gone
+  S = at12(); const g = G.roster[0], it = { r: 3, slot: 'weapon' }; g.cls = 'murmillo'; let r0, p0, d0, gb; table(S, 1, () => { r0 = trainRate(g); p0 = buyPrice(it); d0 = G.denarii; gb = G.patrons.guild; });
+  assert(S.path === 'bargain' && S.ch === 14 && S.note.state === 'burned' && G.denarii === d0 + 3000 && houseOf('aquila').grudge === 0 && G.patrons.guild === clamp(gb - 15, 0, 100), 'the bargain at the table was not struck');
+  assert(!G.staff.medicus && S.witness === 'sold' && S.writ === 'sold' && S.brennus === 'gone' && trainRate(g) < r0 && buyPrice(it) < p0, 'what the Senator wanted gone is not gone, or his steel is not at cost');
+  G.won = true; assert(sagaEnding().boons.join() === 'name,purse', 'Brennus is freed after he turned away');
+  assert(sagaBoon('purse') && S.boonAt === G.day, 'the purse is not given'); const d1 = G.denarii; G.day = S.boonAt + 51; assert(!sagaPurse()); G.day = S.boonAt + 52; assert(sagaPurse() && G.denarii === d1 + SAGA_PURSE, 'the Emperor\'s purse does not come every year');
+  // the bargain at the reckoning, the offer having stood
+  S = at12({ witness: null, writ: 'account' }); table(S, 0); reckon(S, 2);
+  assert(S.path === 'bargain' && S.writ === 'sold', 'the account was not sold to the Senator at the reckoning');
+  // nothing settled: the rider takes it, paid in full, or taken and the rest a debt on the house
+  for (const rich of [true, false]) {
+    S = at12({ witness: null, writ: 'burned' }); table(S, 0); until('sagaReckon', 4);
+    assert(!EVENTS.sagaReckon.opts.slice(0, 3).some(o => o.ok({})), 'the note can be settled with nothing in hand'); answerEvent(3);
+    G.fame = FINAL_FAME; until('sagaRider', 3); G.denarii = rich ? 8000 : 1000;
+    assert(EVENTS.sagaRider.speaks === 'saga:phileros' && EVENTS.sagaRider.opts[0].ok({}) === rich, 'the note can be paid without the money');
+    answerEvent(0);
+    assert(S.path === (rich ? 'pay' : 'unpaid') && S.note.state === (rich ? 'paid' : 'taken') && S.ch === 14 && G.denarii === (rich ? 2000 : -5000), 'the rider did not take what was owed: ' + G.denarii);
+    if (!rich) { for (let k = 0; k < graceDays() + 1 && !G.ruin; k++) { endDay(); G.pendingEvent = null; } assert(G.ruin, 'a debt the school cannot pay does not bring it down'); }
+    else for (let k = 0; k < 8; k++) assert(!week(), 'the rider came twice');
+  }
+  // the rider before the story was ended: it is closed
+  S = at12({ ch: 5 }); G.fame = FINAL_FAME; until('sagaRider', 3); answerEvent(0);
+  assert(S.path === 'pay' && S.ch === 14 && S.note.state === 'paid', 'the rider did not close a story that was not ended');
+  for (let k = 0; k < 10; k++) assert(!week(), 'the story went on after the rider');
+  // an heir: Glycon comes with the new house, and Phileros with the note
+  S = at12({ ch: 13 }); beginRuin('debt'); startHeir();
+  assert(G.dynasty.gen === 2 && G.staff.medicus && G.staff.medicus.saga === 'glycon' && G.dynasty.saga.ch === 13, 'Glycon did not come with the new house');
+  S = G.dynasty.saga; G.tally.wins = 1; const aq = houseOf('aquila').grudge; until('sagaHeirNote', 4);
+  answerEvent(1); assert(S.gen === 2 && houseOf('aquila').grudge === clamp(aq + 10, 0, 100) && S.note.state === 'owed', 'the note does not follow the name');
+  assert(!badNumber(G), 'a bad number');
+}));
+
 test('saves: slots, backup, import, and upgrading old saves', () => game()(function () {
   assert(load() === false, 'nothing to load at first');
   newGame(); const legacy = JSON.parse(JSON.stringify(G));

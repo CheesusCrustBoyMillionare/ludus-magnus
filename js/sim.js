@@ -776,6 +776,7 @@ function startHeir() {
   D.gen++;
   const g = R.fighter ? byId(R.fighter) : null, guests = G.visitors || [];
   newGame(D, g ? JSON.parse(JSON.stringify(g)) : null);
+  if (typeof sagaHeir === 'function') sagaHeir();      // (whoever the family brought home comes with the new house: saga.js)
   if (guests.length) {                      // the houses that visited the old ludus know the way to the new one
     G.visitors = guests;
     for (const X of guests) { X.last = 0; for (const m of X.men) { m.id = ++G.nextId; SLOTS.forEach(k => { if (m.gear[k]) m.gear[k].id = ++G.nextId; }); } }
@@ -1348,7 +1349,7 @@ function makeItem(slot, r, cls) { return { id: ++G.nextId, slot, r, cls: slot ==
 function itemName(it) { return it.relic ? RELICS[it.relic].name : (it.mw ? 'Master-wrought ' + MATERIAL[it.r].toLowerCase() : MATERIAL[it.r]) + ' ' + (it.slot === 'weapon' ? WEAPON_NAMES[it.cls] : SLOT_INFO[it.slot].piece) + (it.fit && FITS[it.fit] ? ', ' + FITS[it.fit].name.toLowerCase() : ''); }
 function itemPrice(it) { return Math.round(ITEM_PRICE[it.r] * SLOT_INFO[it.slot].price * (it.relic ? 2 : 1) * (it.fit ? 1.3 : 1) * (it.mw ? 1.25 : 1) / 5) * 5; }
 // what the blacksmith charges you; selling back is always half the full price
-function buyPrice(it) { return Math.round(itemPrice(it) * (boon('bargain') ? 0.85 : 1) * (it.pride ? 0.8 : 1) / 5) * 5; }      // and the piece he is proudest of goes for a fifth less, to be seen worn
+function buyPrice(it) { return Math.round(itemPrice(it) * (boon('bargain') ? 0.85 : 1) * (it.pride ? 0.8 : 1) * (G.dynasty && G.dynasty.saga && G.dynasty.saga.steel ? 0.8 : 1) / 5) * 5; }      // (and House Aquila's armourers sell at cost once the note was sold to the Senator: saga.js)      // and the piece he is proudest of goes for a fifth less, to be seen worn
 function fits(it, g) { return it.slot !== 'weapon' || it.cls === g.cls; }
 const pc = v => Math.round(v * 100) + '%';
 
@@ -2189,10 +2190,11 @@ function genBouts() {
   const champ = foe && foe.roster.filter(g => !booked.has(g.id)).sort((a, b) => statSum(b) - statSum(a))[0];
   if (champ) {
     booked.add(champ.id);
+    const high = foe.id === 'aquila' && typeof sagaStakesOnce === 'function' && sagaStakesOnce() ? 2 : 1;      // (the Senator's table was refused: his man calls yours for twice the stakes, saga.js)
     bouts.push({
       id: ++G.nextId, size: 1, diff: 'hard', death: t >= 1, grudge: true, done: false,
       houseId: foe.id, house: houseDef(foe.id).name, enemyIds: [champ.id],
-      purse: Math.round(PURSE[t] * 2 / 5) * 5, fame: FAME[t] * 2,
+      purse: Math.round(PURSE[t] * 2 * high / 5) * 5, fame: FAME[t] * 2 * high,
     });
   }
   // a man with a vow gets his chance: the rival he wants is put on the card
