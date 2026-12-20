@@ -1293,7 +1293,7 @@ function drawYard(cv, T) {
     R(389, 34, 2, 44, '#5e4426'); R(405, 34, 2, 44, '#5e4426'); R(389, 34, 1, 44, '#7a5a34'); R(386, 64, 24, 2, '#7a5a34'); R(386, 64, 24, 1, '#94703f'); R(387, 57, 22, 1, '#7a5a34'); for (const px of [393, 398, 403]) R(px, 58, 1, 6, '#5e4426');
     R(384, 31, 28, 3, '#9a7a42'); R(386, 29, 24, 2, '#b8964e'); R(384, 34, 28, 1, 'rgba(0,0,0,.25)'); for (let px = 385; px < 412; px += 3) R(px, 31, 1, 3, '#7a5e30'); snowOn(386, 28, 24, 1, 1);
     const on = sky.night > 0.5 || wx.rain > 0.3 || wx.snow > 0.3, ph = (T * 0.035) % 2, gx = on ? 398 : Math.round(178 + (ph < 1 ? ph : 2 - ph) * 190);
-    yardPerson(ctx, gx, on ? 64 : 88, on ? -1 : ph < 1 ? 1 : -1, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff', cut: true });
+    yardPerson(ctx, gx, on ? 64 : 88, on ? -1 : ph < 1 ? 1 : -1, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff' });
     if (sky.night > 0.25) { R(408, 50, 1, 8, '#3a2a1c'); sceneLean(ctx, 407, 45 - (Math.sin(T * 10) > 0 ? 1 : 0), 3, 5, '#e2702a', 50, sceneLeanOf(T, 407, wx)); R(408, 47, 1, 2, '#f5c04a'); fires.push([408, 48, 13]); } }
 
   // ---- outer wall: grows grander with fame ----
