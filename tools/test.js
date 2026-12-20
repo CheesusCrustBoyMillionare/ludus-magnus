@@ -1014,13 +1014,15 @@ test('every beast and every fighting man can reach whoever stands against him', 
     assert(Math.abs(Math.hypot(b.x - a.x, b.y - a.y) - BODY_GAP) < 0.001, 'two men set down four apart are ' + Math.hypot(b.x - a.x, b.y - a.y).toFixed(2) + ' apart a moment later, and not BODY_GAP'); }
   for (const k in CLASSES) assert(CLASSES[k].reach >= BODY_GAP, 'a ' + k + ' cannot reach a man who stands against him');
   for (const k in BEASTS) assert(BEASTS[k].reach >= BODY_GAP, 'a ' + k + ' cannot reach a man who stands against it');
-  // and it is so on the sand: every kind of beast gets its blows in, fight after fight
-  const blow = performMove, FIGHTS = 16, said = []; let n = 0;
+  // and it is so on the sand: every kind of beast gets its blows in, fight after fight. A beast that can reach strikes
+  // five to nine times a fight on the average of sixty-four fights, never under four and a half; one that cannot hardly
+  // strikes at all. (Sixteen fights, held to four a fight, fell short one run in five by the dice alone.)
+  const blow = performMove, FIGHTS = 64, said = []; let n = 0;
   performMove = function (B, f) { if (f.g.beast) n++; return blow.apply(this, arguments); };
   for (const kind of Object.keys(BEASTS)) {
     n = 0;
     for (let i = 0; i < FIGHTS; i++) fight([makeGladiator(30)], [makeBeast(kind, 30)], { hunt: true });
-    assert(n >= FIGHTS * 4, 'a ' + kind + ' strikes only ' + (n / FIGHTS).toFixed(1) + ' times a fight');
+    assert(n >= FIGHTS * 3, 'a ' + kind + ' strikes only ' + (n / FIGHTS).toFixed(1) + ' times a fight');
     said.push(kind + ' ' + (n / FIGHTS).toFixed(1));
   }
   return said.join(', ') + ' blows a fight';
