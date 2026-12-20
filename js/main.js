@@ -4452,16 +4452,6 @@ function intro() { if (typeof cinePlay === 'function' && G.dynasty.gen === 1) ci
 function introNotice() {
   showModal(`<h2>${$t('main.introNotice.ludus_magnus')}</h2>
     <p>${$t('main.introNotice.your_uncle_is_dead_and_his', { denarii: G.denarii })}</p>
-    <ul>
-      <li>${$t('main.introNotice.set_each_fighter_to_train_or')}</li>
-      <li>${$t('main.introNotice.every_thirteenth_week_once_a')}</li>
-      <li>${$t('main.introNotice.fame_opens_bigger_arenas_each', { FINAL_FAME })}</li>
-      <li>${$t('main.introNotice.between_games_walk_the_town_hire')}</li>
-      <li>${$t('main.introNotice.the_arena_stands_outside_the')}</li>
-      <li>${$t('main.introNotice.tired_or_wounded_men_lose_dead')}</li>
-      <li>${$t('main.introNotice.stay_in_debt_for_gracedays_weeks', { graceDays: graceDays() })}</li>
-    </ul>
-    <p class="dim" style="font-size:13px">${$t('main.introNotice.your_steward_can_walk_you')}</p>
     <div class="row"><button class="primary" data-act="tutstart">${$t('main.introNotice.show_me_the_ropes')}</button><button data-act="close">${$t('main.introNotice.i_know_the_trade')}</button></div>`);
 }
 
