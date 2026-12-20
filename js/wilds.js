@@ -1217,7 +1217,7 @@ function eagleLead() {
 // who knows where a king was buried with his sword. Each sends the school to one of the landmarks of the
 // province. G.asks are those waiting; G.errands are the ones you have taken on.
 // =====================================================================================================
-const LANDMARKS = [$t('wilds.LANDMARKS.the_great_oak'), $t('wilds.LANDMARKS.a_villa_in_its_garden'), $t('wilds.LANDMARKS.the_old_arch'), $t('wilds.LANDMARKS.the_wine_press'), $t('wilds.LANDMARKS.the_fallen_colossus'), $t('wilds.LANDMARKS.an_old_battlefield'), $t('wilds.LANDMARKS.the_bee_garden'), $t('wilds.LANDMARKS.the_mill'), $t('wilds.LANDMARKS.a_wreck_on_the_strand'), $t('wilds.LANDMARKS.the_beacon'), $t('wilds.LANDMARKS.the_bones_of_a_whale'), $t('wilds.LANDMARKS.the_fishers_huts'), $t('wilds.LANDMARKS.the_charcoal_burners'), $t('wilds.LANDMARKS.the_hunters_lodge'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_great_quarry'), $t('wilds.LANDMARKS.the_lime_kiln'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_watchtower'), $t('wilds.LANDMARKS.the_hot_spring'), $t('wilds.LANDMARKS.the_eagle_rock'), $t('wilds.LANDMARKS.the_ring_of_stones'), $t('wilds.LANDMARKS.the_giants_table'), $t('wilds.LANDMARKS.the_needle'), $t('wilds.LANDMARKS.the_drowned_temple'), $t('wilds.LANDMARKS.the_causeway'), $t('wilds.LANDMARKS.the_bog_oak'), $t('wilds.LANDMARKS.the_huts_on_stilts'), $t('wilds.LANDMARKS.the_wolf_stone'), $t('wilds.LANDMARKS.the_shepherds_fold'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.the_broken_aqueduct'), $t('wilds.LANDMARKS.the_great_waterfall'), $t('wilds.LANDMARKS.the_salt_pans'), $t('wilds.LANDMARKS.the_sacred_grove'), $t('wilds.LANDMARKS.the_white_temple'), $t('wilds.LANDMARKS.the_barrow_of_kings'), $t('wilds.LANDMARKS.the_fort'), $t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.the_ferry')];
+const LANDMARKS = [$t('wilds.LANDMARKS.the_great_oak'), $t('wilds.LANDMARKS.a_villa_in_its_garden'), $t('wilds.LANDMARKS.the_old_arch'), $t('wilds.LANDMARKS.the_wine_press'), $t('wilds.LANDMARKS.the_fallen_colossus'), $t('wilds.LANDMARKS.an_old_battlefield'), $t('wilds.LANDMARKS.the_bee_garden'), $t('wilds.LANDMARKS.the_mill'), $t('wilds.LANDMARKS.a_wreck_on_the_strand'), $t('wilds.LANDMARKS.the_beacon'), $t('wilds.LANDMARKS.the_bones_of_a_whale'), $t('wilds.LANDMARKS.the_fishers_huts'), $t('wilds.LANDMARKS.the_charcoal_burners'), $t('wilds.LANDMARKS.the_hunters_lodge'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_great_quarry'), $t('wilds.LANDMARKS.the_lime_kiln'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_watchtower'), $t('wilds.LANDMARKS.the_hot_spring'), $t('wilds.LANDMARKS.the_eagle_rock'), $t('wilds.LANDMARKS.the_ring_of_stones'), $t('wilds.LANDMARKS.the_giants_table'), $t('wilds.LANDMARKS.the_needle'), $t('wilds.LANDMARKS.the_drowned_temple'), $t('wilds.LANDMARKS.the_causeway'), $t('wilds.LANDMARKS.the_bog_oak'), $t('wilds.LANDMARKS.the_huts_on_stilts'), $t('wilds.LANDMARKS.the_wolf_stone'), $t('wilds.LANDMARKS.the_shepherds_fold'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.the_broken_aqueduct'), $t('wilds.LANDMARKS.the_great_waterfall'), $t('wilds.LANDMARKS.the_salt_pans'), $t('wilds.LANDMARKS.the_sacred_grove'), $t('wilds.LANDMARKS.the_white_temple'), $t('wilds.LANDMARKS.the_barrow_of_kings'), $t('wilds.LANDMARKS.the_fort'), $t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.the_ferry'), $t('wilds.LANDMARKS.the_silver_mine'), $t('wilds.LANDMARKS.the_posting_station'), $t('wilds.LANDMARKS.the_smugglers_cove')];
 // Where each landmark stands, as a place the school can walk to. The map paints them (province.js); without the map
 // (the tests) each is given a spot of its own from its name. Where there is a page, only what the map gave is kept:
 // asked before the map has been painted, the spots given from the names are an answer for now and are not kept, or the
@@ -1333,7 +1333,7 @@ const ERRANDS = {
         { label: () => $t('wilds.ERRANDS.wolves.kill_them_too_more_pay'), run: q => { q.owedPay = round5(q.owedPay * 1.1); return `${$t('wilds.ERRANDS.wolves.you_kill_the_cubs_name_wanted', { name: q.giver.name, owedPay: q.owedPay })}`; } },
         { label: () => $t('wilds.ERRANDS.wolves.leave_them_alive_morale_temple'), run: () => { favor('temple', 2); fieldParty().forEach(g => evMor(g, 3)); return $t('wilds.ERRANDS.wolves.you_leave_the_cubs_alive_your'); } },
       ] } },
-  bandits: { type: 'fight', givers: ['merchant', 'clerk'], marks: [$t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.the_old_arch'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_broken_aqueduct'), $t('wilds.LANDMARKS.the_causeway')], bg: 'camp', fame: 1,
+  bandits: { type: 'fight', givers: ['merchant', 'clerk'], marks: [$t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.the_old_arch'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_broken_aqueduct'), $t('wilds.LANDMARKS.the_causeway'), $t('wilds.LANDMARKS.the_posting_station'), $t('wilds.LANDMARKS.the_smugglers_cove')], bg: 'camp', fame: 1,
     title: m => $t('wilds.ERRANDS.bandits.robbers_at_lower', { lower: lower(m) }), boss: 'outlaw', next: 'paymaster', goal: { kind: 'swift', secs: q => 14 + q.tier * 1.5, loot: true, met: $t('wilds.ERRANDS.bandits.you_beat_them_before_any_could'), miss: $t('wilds.ERRANDS.bandits.two_of_them_escaped_with_the') },
     foes: q => [questBoss(q.tier, q.boss, { traits: ['brute'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 2))),
     lead: q => `${$t('wilds.ERRANDS.bandits.their_leader_is_boss_and_he_is', { boss: q.boss })}`,
@@ -1451,7 +1451,7 @@ const ERRANDS = {
     at: q => $t('wilds.ERRANDS.burial.you_have_reached_lower_the', { lower: lower(q.mark) }),
     won: q => $t('wilds.ERRANDS.burial.by_evening_the_dead_are_buried'),
     after: (q, lines) => { fieldParty().forEach(g => evMor(g, 4)); lines.push($t('wilds.ERRANDS.burial.your_men_feel_better_for_having')); learn('gravewise', 0.3, lines); } },
-  strayed: { type: 'rescue', givers: ['veteran'], marks: [$t('wilds.LANDMARKS.the_fort'), $t('wilds.LANDMARKS.the_watchtower'), $t('wilds.LANDMARKS.the_ferry'), $t('wilds.LANDMARKS.the_charcoal_burners')], marks2: [$t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_broken_aqueduct')], bg: 'camp', favor: ['magistrate', 3], fame: 2, pay: 1.2,
+  strayed: { type: 'rescue', givers: ['veteran'], marks: [$t('wilds.LANDMARKS.the_fort'), $t('wilds.LANDMARKS.the_watchtower'), $t('wilds.LANDMARKS.the_ferry'), $t('wilds.LANDMARKS.the_charcoal_burners'), $t('wilds.LANDMARKS.the_posting_station')], marks2: [$t('wilds.LANDMARKS.the_old_arena'), $t('wilds.LANDMARKS.the_gallows'), $t('wilds.LANDMARKS.a_burnt_village'), $t('wilds.LANDMARKS.the_unfinished_columns'), $t('wilds.LANDMARKS.the_broken_aqueduct')], bg: 'camp', favor: ['magistrate', 3], fame: 2, pay: 1.2,
     title: m => $t('wilds.ERRANDS.strayed.a_boy_gone_from_lower', { lower: lower(m) }), boss: 'outlaw', goal: { kind: 'clean', pay: 1.2, met: $t('wilds.ERRANDS.strayed.none_of_your_men_went_down_and'), miss: '' },
     foes: q => [questBoss(q.tier, q.boss, { traits: ['killer'] })].concat(wildMen(q.tier, Math.max(1, wildCount(q.tier) - 2))),
     lead: q => `${$t('wilds.ERRANDS.strayed.the_leader_of_the_band_is_boss', { boss: q.boss })}`,
@@ -2509,6 +2509,43 @@ const TALES = {
           { label: () => $t('wilds.TALES.cook.buy_her_a_jar_and_say_you_could'), ok: () => G.denarii >= 25, go: 'end', run: (t, id) => { G.denarii -= 25; t.end = 'jar'; const n = taleCoin(id, 26); taleCheer(4); return `${$t('wilds.TALES.cook.you_buy_a_jar_of_his_sauce_and', { n })}`; } },
         ] },
     ] },
+  // ---- the silver mine, and the smugglers' cove ----
+  // A man condemned to the mines has got out of them. He was a gladiator once, before he killed a man in a wineshop,
+  // and he has gone where a man with nothing goes: to the boats that put in under the cliffs and pay no harbour dues.
+  runaway: { name: $t('wilds.TALES.runaway.the_runaway'),
+    lore: { chained: { 'The silver mine': $t('wilds.TALES.runaway.draco_is_back_in_the_gallery_he'), "The smugglers' cove": $t('wilds.TALES.runaway.the_smugglers_remember_who_took') },
+      sailed: { "The smugglers' cove": $t('wilds.TALES.runaway.the_smugglers_had_word_of_draco'), 'The silver mine': $t('wilds.TALES.runaway.bassus_has_written_draco_down_as') },
+      sworn: { 'The silver mine': $t('wilds.TALES.runaway.bassus_keeps_a_page_in_his') } },
+    steps: [
+      { mark: $t('wilds.LANDMARKS.the_silver_mine'), who: $t('wilds.TALES.runaway.bassus_the_overseer'), title: $t('wilds.TALES.runaway.a_man_missing_from_the_shafts'),
+        text: () => $t('wilds.TALES.runaway.the_overseer_of_the_mine_a_heavy'),
+        opts: [
+          { label: () => $t('wilds.TALES.runaway.we_will_bring_him_back'), run: () => $t('wilds.TALES.runaway.bassus_tells_you_which_way_the') },
+          { label: () => $t('wilds.TALES.runaway.go_down_the_shaft_with_him_first'), run: t => { t.seen = true; taleTire(4); taleCheer(3); return $t('wilds.TALES.runaway.bassus_takes_you_down_as_far_as'); } },
+          { label: () => $t('wilds.TOWN_EVENTS.physician.refuse'), go: 'wait', run: () => $t('wilds.TALES.runaway.bassus_spits_on_the_spoil_heap') },
+        ] },
+      { mark: $t('wilds.LANDMARKS.the_smugglers_cove'), title: $t('wilds.TALES.runaway.the_runaway_at_the_cove'),
+        text: t => $t('wilds.TALES.runaway.draco_is_there_as_bassus_said_he', { v: t.seen ? $t('wilds.TALES.runaway.he_knows_your_men_they_were_down') : '' }),
+        opts: [
+          { label: () => $t('wilds.TALES.runaway.bind_him_and_take_him_back'), run: t => { t.end = 'chained'; taleTire(6); return $t('wilds.TALES.runaway.he_fights_and_it_takes_four_of'); } },
+          { label: () => $t('wilds.TALES.runaway.pay_his_passage_30_denarii'), ok: () => G.denarii >= 30, go: 'end', run: t => { G.denarii -= 30; t.end = 'sailed'; G.fame += 1; taleCheer(4); return $t('wilds.TALES.runaway.the_smugglers_master_counts_the'); } },
+          { label: () => $t('wilds.TALES.watch.offer_him_a_place_in_your_school'), ok: () => G.roster.length < capacity(), run: (t, id) => { t.end = 'sworn'; const g = taleRecruit($t('wilds.TALES.runaway.draco'), taleBudget(26 + taleTier(id) * 4, 2), 'murmillo', $t('wilds.TALES.runaway.a_gladiator_sent_to_the_mines')); return $t('wilds.TALES.runaway.name_laughs_at_that_the_first', { name: g.name }); } },
+        ] },
+      { mark: $t('wilds.LANDMARKS.the_silver_mine'), title: $t('wilds.TALES.runaway.back_at_the_mine'),
+        text: t => t.end === 'sworn' ? $t('wilds.TALES.runaway.bassus_has_heard_already_the')
+          : $t('wilds.TALES.runaway.bassus_has_draco_put_back_in_the'),
+        opts: [
+          { label: t => t.end === 'sworn' ? $t('wilds.TALES.runaway.buy_out_his_sentence_40_denarii') : $t('wilds.TALES.runaway.take_the_bounty'), ok: t => t.end !== 'sworn' || G.denarii >= 40, go: 'end', run: (t, id) => {
+            if (t.end === 'sworn') { G.denarii -= 40; favor('magistrate', 2); return $t('wilds.TALES.runaway.bassus_counts_it_writes_draco'); }
+            const n = taleCoin(id, 40); return $t('wilds.TALES.runaway.bassus_pays_you_n_denarii_out_of', { n }); } },
+          { label: t => t.end === 'sworn' ? $t('wilds.TALES.runaway.let_the_magistrate_decide_it') : $t('wilds.TALES.runaway.ask_him_to_keep_draco_above'), go: 'end', run: (t, id) => {
+            if (t.end === 'sworn') { G.fame += 2; favor('magistrate', -3); return $t('wilds.TALES.runaway.the_magistrate_hears_it_in_a'); }
+            const n = taleCoin(id, 22); taleCheer(3); return $t('wilds.TALES.runaway.bassus_thinks_about_it_and_puts', { n }); } },
+          { label: t => t.end === 'sworn' ? $t('wilds.TALES.runaway.tell_bassus_to_send_his_dogs') : $t('wilds.TALES.runaway.take_nothing_magistrate_favour'), go: 'end', run: t => {
+            if (t.end === 'sworn') { favor('magistrate', -4); taleCheer(4); return $t('wilds.TALES.runaway.he_does_not_send_his_dogs_he'); }
+            favor('magistrate', 3); return $t('wilds.TALES.runaway.you_will_not_be_paid_for'); } },
+        ] },
+    ] },
 };
 
 // The places where a story stands just now: somebody waiting, or the next place it leads.
@@ -2656,6 +2693,11 @@ const LAND_USE = {
   'The old arena': { verb: $t('wilds.LAND_USE.verb.train_on_the_old_sand'), week: 'forage', cool: 6, what: $t('wilds.LAND_USE.what.a_week_of_work_where_better_men'), fx: { xp: 2, tire: 10 },
     alt: { 'sweeper.held': { what: $t('wilds.LAND_USE.alt.a_week_of_work_on_sand_swept'), fx: { xp: 3, tire: 10, cheer: 3 } }, 'sweeper.quiet': { what: $t('wilds.LAND_USE.alt.a_week_of_work_the_grass_is'), fx: { xp: 2, tire: 10, cheer: -2 } } } },
   'The ferry': { verb: $t('wilds.LAND_USE.verb.ask_the_ferryman_for_news'), cost: 5, cool: 4, what: $t('wilds.LAND_USE.what.everybody_who_crosses_the_river'), fx: { see: 300 } },
+  'The silver mine': { verb: $t('wilds.LAND_USE.verb.walk_the_men_past_the_shafts'), cool: 6, what: $t('wilds.LAND_USE.what.they_watch_the_condemned_come_up'), fx: { cheer: 7, tire: 3 },
+    alt: { 'runaway.chained': { what: $t('wilds.LAND_USE.alt.they_watch_the_condemned_come_up'), fx: { cheer: 4, tire: 3 } } } },
+  'The posting station': { verb: $t('wilds.LAND_USE.verb.take_beds_for_the_night'), cost: 20, what: $t('wilds.LAND_USE.what.real_beds_a_bath_house_with_one'), fx: { rest: 18, heal: 0.06, cheer: 2 } },
+  "The smugglers' cove": { verb: $t('wilds.LAND_USE.verb.buy_wine_that_paid_no_duty'), cost: 8, cool: 2, what: $t('wilds.LAND_USE.what.good_campanian_wine_at_half_what'), fx: { cheer: 8 },
+    alt: { 'runaway.sailed': { cost: 4, what: $t('wilds.LAND_USE.alt.they_remember_who_paid_dracos'), fx: { cheer: 9 } }, 'runaway.chained': { cost: 14, what: $t('wilds.LAND_USE.alt.they_remember_who_took_a_man_off'), fx: { cheer: 7 } } } },
 };
 // The use of a place as it stands this week, with whatever a story has done to it.
 function landUse(name) {

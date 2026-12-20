@@ -36,7 +36,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [x] Main quest (PR 14)
 - [ ] Combat
 - [ ] Menus
-- [ ] Maybe expand the map
+- [x] Maybe expand the map (PR 49: the silver mine, the posting station and the smugglers' cove, and the story that joins two of them)
 - [ ] Graphics
 - [x] Steam SDK: achievements and Steam Cloud saves (PR 16), and the WebView2 runtime shipped with the game (PR 27)
 - [ ] Multiplayer
