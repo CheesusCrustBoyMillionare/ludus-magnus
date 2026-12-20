@@ -5437,6 +5437,20 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
 }));
 
 // The writing over a fight (hudTell and hudWords, in combat.js): the telling of it under the plate of each side, and
+test('arena focus follows a Watch row and clears on taking control', () => drawingGame()(function () {
+  newGame();
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  cv.width = 1280; cv.height = 720;
+  const B = createBattle([makeGladiator(26)], [makeGladiator(26)], { noIntro: true, hands: false });
+  drawBattle(ctx, B);
+  assert(B.hudRows.length === 2 && B.hudRows[0].f === B.fighters[0] && B.hudRows[1].f === B.fighters[1], 'rows do not match the fighters');
+  B.watching = B.hudRows[1].f;
+  drawBattle(ctx, B);
+  assert(B._hud.some(b => b[0] < 160 && b[2] > 160), 'focus label has no reserved space');
+  setHands(B, true);
+  assert(!B.watching, 'Watch focus stayed on in Fight');
+}));
+
 // the plates, words and figures over the men, laid out on the glass as the fight is drawn. Fights are set up and
 // drawn here with a brush that measures a word by its letters, and what was laid out is read back (B._hud, B._words).
 test('the writing over a fight: a word over a man is of one of five kinds by what it says and how it is said, and only a yielding and a verdict are great; the telling of the fight stands under the plate of the side it is told of, the newest lowest, as many lines as there is room for under that plate and none of them across the middle of the stands or on another, and a line is faint while a man stands under it; a plate and a word lean away from the man\'s neighbour and go with the man as he moves; nothing written over the sand lies on anything else written there, on the interface or outside the picture, nor is it put on the man it is written of, and a man has one plate; a word is no further from its man than the row over his plate unless the interface has its place; a newer word takes the place of one that has been read, and waits for one that has not; a quiet word with no room near its man is left unsaid; a great word has its place before a plate and is laid on over it, as a plate is over a word; what is thrown does not fly to its place across a plate; a plate lies on the bar over another man rather than go far from its own, and a word on no bar; where a man stands under the telling its lines go faint and what is written of him is by him still, on them but on no plate, and off them when they are bright again; what is written of a man the picture has left is not seen; and the crowd cries out from between the two plates', () => {
