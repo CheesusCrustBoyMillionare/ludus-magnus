@@ -3923,14 +3923,23 @@ const ACTIONS = {
   qtab(v) { ui.qtab = +v; ui.dropArm = null; SFX.ui('tick'); if (modalQueue.length && modalQueue[0].startsWith('<div class="quests">')) { modalQueue[0] = questsModal(); paintModal(); } },
   questgo(v) { if (modalQueue.length) closeModal(); if (ui.man) ACTIONS.manback(); ACTIONS.wildgo(v); },
   wildgo(v) {
+    // A sending, as a click on the map is (provClick): to a landmark where whatever it is waits in the picture, and up to
+    // it though the column has just come away from it; to anything else, and what is there is met again though the column
+    // stands on it. Before, sent from the list to where it stood, it did nothing.
     const F = G.field; if (!F) return;
+    const st = v === 'home' || outPlace(v) ? null : siteById(v), land = st && typeof landSiteHere === 'function' ? landSiteHere(st) : null;
+    if (land && prov.scene && prov.scene.name === land) return;      // (sent to what waits in the picture that is open: it is here)
     if (prov.scene && !landLeave()) return;      // sent somewhere from a place that is being looked at: away from it first (unless something there waits on an answer)
     if (outPlace(v)) { provBound(v); if (prov.big) { prov.big = false; render(); } return; }      // one of the places under the walls: to its door, and in
-    const st = v === 'home' ? { x: WILD.TOWN.x + 12, y: WILD.TOWN.y } : siteById(v); if (!st) return;      // home: right up to the gate, so that arriving takes you in
-    if (v !== 'home' && !wildFree() && !homeGround(st.x, st.y)) { provTied(); return; }
+    const to = v === 'home' ? { x: WILD.TOWN.x + 12, y: WILD.TOWN.y } : st; if (!to) return;      // home: right up to the gate, so that arriving takes you in
+    if (v !== 'home' && !wildFree() && !homeGround(to.x, to.y)) { provTied(); return; }
     prov.bound = null;
-    const path = provPath(F.x, F.y, st.x, st.y) || (v === 'home' ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
-    if (path) { prov.path = path; prov.dest = v === 'home' ? 'Home' : st.name; if (prov.big) { prov.big = false; render(); } } else prov.hint = performance.now() + 1600;
+    const path = provPath(F.x, F.y, to.x, to.y) || (v === 'home' ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
+    if (!path) { prov.hint = performance.now() + 1600; return; }
+    prov.path = path; prov.dest = v === 'home' ? 'Home' : to.name; prov.bound = land ? { land } : null;
+    if (v === 'home') F.armed = true;
+    if (st && !land && F.at === st.id) F.at = null;
+    if (prov.big) { prov.big = false; render(); }
   },
   bigmap() { if (!G.field || (prov.scene && !landLeave())) return; prov.big = !prov.big; prov.path = prov.big ? prov.path : prov.path; render(); },
   scout() { if (!G.field || placeNow()) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },

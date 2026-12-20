@@ -17,7 +17,9 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [x] Say in the game what a gathered heavy blow is (PR 10 took the heavy blow out of the fight).
 - [ ] Model a place after Blackreach in Skyrim, or the caves of Avowed.
 - [x] A gladiator's journey marked on the map led to a landmark with nothing of the journey in it (PR 7).
-- [ ] Find and fix the other bugs with going into locations.
+- [x] Find and fix the other bugs with going into locations (PR 44: every place of the province, the town's places outside
+      the walls and home were gone into by a click, from the list and by the landmark's button, left and gone into again;
+      the list did nothing when sent to where the column stood, and the cellar under the colossus skipped its picture).
 - [ ] Rework the equipment: revise the stats of armour and weapons now that combat has changed, and have each kind of
       gladiator wear only the kinds of armour his kind normally wears.
 

@@ -23,6 +23,16 @@ function landSites(name) {
 }
 // The landmark with a picture that a place on the map stands at, if it stands at one: what waits there is met in the picture.
 function landSiteScene(s) { for (const n in LAND_SCENES) { const p = landmarkAt(n); if (p && Math.hypot(p.x - s.x, p.y - s.y) < 16) return n; } return null; }
+// The landmark in whose picture a place on the map is met, if it is met in one: whatever waits at a landmark (a story,
+// a quest, the end of a journey); and a place with rooms of its own only where the picture has the way into it (the
+// cellar under the colossus, saga.js), since a lair, a camp or a bounty's ground beside a landmark is gone into itself.
+// (The cellar was gone into straight from the road, so the way down in the colossus's picture was never seen; and the
+// column that came up out of it was walked on into the colossus's picture.)
+function landSiteHere(s) {
+  const n = landSiteScene(s); if (!n || !placeIs(s)) return n;
+  const f = LAND_SCENES[n].facts();
+  return Object.keys(f).some(k => f[k] && f[k].id === s.id) ? n : null;
+}
 // The landmark a matter belongs to, if it is one with a picture and the column is standing at it: the story or the
 // quest of the place; or, while the place is being looked at, whatever a quest done there leaves to be settled.
 function landEventHere(pe) {
