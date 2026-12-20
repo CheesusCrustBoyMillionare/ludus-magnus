@@ -647,8 +647,8 @@ function villageLayer() {
     } else if (p.kind === 'forge') {          // the forge, as good as you have made it
       if (SM === 0) { tiles(x, y, w, 28, '#8a6a3a'); for (let q = 0; q < 50; q++) R(x + 1 + rnd(q + 700, w - 3), y + 1 + rnd(q + 760, 26), 1, 2, q % 2 ? '#b8964e' : '#6b4f2c'); }      // wooden shingles and straw
       else tiles(x, y, w, 28, SM >= 3 ? '#4f4a58' : '#5d5864');
-      if (SM >= 1) { R(x + w - 18, y + 4, 10, 10, '#4a4650'); R(x + w - 17, y + 5, 8, 8, '#8f8a84'); R(x + w - 15, y + 7, 4, 4, '#1c1614'); }            // the chimney
-      if (SM >= 2) { R(x + 8, y + 6, 8, 8, '#4a4650'); R(x + 9, y + 7, 6, 6, '#8f8a84'); R(x + 11, y + 9, 2, 2, '#1c1614'); }                                // a second hearth, a second chimney
+      R(x + 9, y + 3, 10, 11, '#4a4650'); R(x + 10, y + 4, 8, 9, SM === 0 ? '#7a7670' : '#8f8a84'); R(x + 12, y + 6, 4, 4, '#1c1614'); R(x + 8, y + 3, 12, 1, '#5a5660');      // the chimney, over the forge fire that its smoke comes out of
+      if (SM >= 2) { R(x + w - 18, y + 6, 8, 8, '#4a4650'); R(x + w - 17, y + 7, 6, 6, '#8f8a84'); R(x + w - 15, y + 9, 2, 2, '#1c1614'); }                  // a second hearth, a second chimney
       if (SM >= 3) { R(x, y + 13, w, 2, '#a8482a'); R(x, y + 13, w, 1, '#c9684a'); }                                                                          // the ridge capped in tile
       if (SM >= 4) { R(x, y + 13, w, 1, '#e8b545'); R(p.dx - 2, y + 9, 4, 4, '#e8b545'); R(p.dx - 4, y + 10, 2, 2, '#e8b545'); R(p.dx + 2, y + 10, 2, 2, '#e8b545'); }      // gilded, with the eagle on it
       wall(x + 2, y + 28, w - 4, 18, SM === 0 ? '#a89878' : SM >= 3 ? '#c4b8a2' : '#b8ab94');
@@ -916,7 +916,7 @@ function drawVillage(cv, T) {
     R(fx - 4, fy - 1, 8, 2, '#8a2a14'); for (let i = 0; i < 4; i++) R(fx - 4 + i * 2, fy - 1, 2, 1, (i + Math.floor(T * 5)) % 3 ? '#e2702a' : '#ffd070');
     for (let i = 0; i < 4; i++) { const hgt = 2 + ((i * 5 + Math.floor(T * 8 + i * 0.7)) % 4); R(fx - 4 + i * 2 + (hgt > 3 ? 1 : 0), fy - 1 - hgt, hgt > 3 ? 1 : 2, hgt, i % 2 ? '#f08a3a' : '#e2702a'); R(fx - 4 + i * 2 + (i % 2), fy - 2, 1, 1, '#ffd070'); R(fx - 4 + i * 2 + (hgt > 3 ? 1 : i % 2), fy - 1 - hgt, 1, 1, '#ffe9a0'); }
     const sp = (T * 1.3) % 1; if (sp < 0.6) R(fx - 1 + Math.sin(T * 3) * 3, fy - 6 - sp * 4, 1, 1, '#ffe9a0'); }
-  for (let i = 0; i < 4; i++) { const p = (T * 0.35 + i * 0.25) % 1; ctx.globalAlpha = 0.5 * (1 - p); R(f.x + f.w - 14 + Math.sin(p * 5 + i) * 3 + p * (wx.gust || 0) * 20, f.y + 4 - p * (16 - (wx.gust || 0) * 5), 4 + Math.round(p * 3), 3, '#d8d4cc'); }      // (the smith's smoke: carried off downwind, and lower, when it blows)
+  for (let i = 0; i < 4; i++) { const p = (T * 0.35 + i * 0.25) % 1; ctx.globalAlpha = 0.5 * (1 - p); R(f.x + 12 + Math.sin(p * 5 + i) * 3 + p * (wx.gust || 0) * 20, f.y + 2 - p * (16 - (wx.gust || 0) * 5), 4 + Math.round(p * 3), 3, '#d8d4cc'); }      // (the smith's smoke: carried off downwind, and lower, when it blows)
   ctx.globalAlpha = 1;
 
   // what the week has put on the map: a tablet on the forum's board for every offer of work, gold for one that asks for
