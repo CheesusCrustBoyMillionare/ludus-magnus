@@ -19,8 +19,8 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [ ] Model a place after Blackreach in Skyrim, or the caves of Avowed.
 - [x] A gladiator's journey marked on the map led to a landmark with nothing of the journey in it (PR 7).
 - [ ] Find and fix the other bugs with going into locations.
-- [ ] Rework the equipment: revise the stats of armour and weapons now that combat has changed, and have each kind of
-      gladiator wear only the kinds of armour his kind normally wears.
+- [x] Rework the equipment: revise the stats of armour and weapons now that combat has changed, and have each kind of
+      gladiator wear only the kinds of armour his kind normally wears (PR 51).
 
 ## Roadmap
 
