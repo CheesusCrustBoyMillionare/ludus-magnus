@@ -173,7 +173,7 @@ const DEEDS = [
   { id: 'sweep', name: 'The day is yours', what: 'Fight and win every bout on a card of three or more.', at: () => [G.sweeps || 0, 1] },
   { id: 'tier1', name: 'Out of the pits', what: `Reach the ${TIERS[1].name}.`, done: () => tier() >= 1 },
   { id: 'tier2', name: 'The city knows you', what: `Reach the ${TIERS[2].name}.`, done: () => tier() >= 2 },
-  { id: 'tier3', name: 'The great arena', what: `Reach the ${TIERS[3].name}.`, done: () => tier() >= 3 },
+  { id: 'tier3', name: 'The great arena', what: `Reach ${TIERS[3].name}.`, done: () => tier() >= 3 },
   { id: 'emperor', name: 'Before the Emperor', what: 'Win the Emperor\'s Games.', done: () => !!G.won },
   { id: 'title', name: 'Champion of the arena', what: 'A man of yours takes the championship.', done: () => !!G.title && G.title.house === null },
   { id: 'title3', name: 'None can take it', what: 'Defend the championship three times.', at: () => [G.title && G.title.house === null ? G.title.defences : 0, 3] },
