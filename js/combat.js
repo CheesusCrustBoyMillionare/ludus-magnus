@@ -703,10 +703,12 @@ const AIM_HOLD = 0.45;
 // answer for him, is stopped only by a stun or a net.) A fight with nobody's hands in it has no moments.
 // (tools/hands.js, a thousand fights each against a man of the same worth: the careful player, who answers a third
 // of a second in, misses one blow in seven, puts one dome in ten a quarter round from the blow and the rest within
-// thirty degrees of it, turns 72 in a hundred of the blows and abilities held over him and wins 94 fights, and 79
-// against a man worth a third more; one who answers six tenths of a second in turns 50 and wins 77 and 48; one who
-// never errs wins every one. A man of the same worth turns 35 in a hundred of the careful player's plain blows, and
-// 24 of blows hooked round. With the least of domes 50 degrees round, as it was while a dome went up on one of four sides only,
+// thirty degrees of it, turns 62 in a hundred of the blows and abilities held over him and wins 88 fights, and 60
+// against a man worth a third more; one who answers six tenths of a second in turns 23 and wins 54 and 12; one who
+// answers in a sixth of a second and never errs wins 99 and 94. A man of the same worth turns 36 in a hundred of the
+// careful player's plain blows, and 25 of blows hooked round. With MOMENT_TIME 0.8, between 0.4 and 1.4, the careful
+// player turned 72 and won 94 and 80, and the slow one turned 53 and won 79 and 47: a player who answered late still
+// won most of his fights. With the least of domes 50 degrees round, as it was while a dome went up on one of four sides only,
 // the careful player won 83 against the man worth a third more, where he had won 74: a sliver that turned whatever
 // it was raised roughly against cost nothing to raise late.)
 const MOMENT_TIME = 0.55, MOMENT_SKL = 0.05, MOMENT_MIN = 0.3, MOMENT_MAX = 1.0, MOMENT_EASE = 0.15, MOMENT_BEAT = 0.2, MOMENT_OWN = 0.33, MOMENT_JOIN = 0.12, MOMENT_FADE = 0.4;
