@@ -1,6 +1,6 @@
 # Builds dist\LudusMagnus.exe: one file with the game and the WebView2 glue inside it,
 # and beside it dist\WebView2: Microsoft's Fixed Version WebView2 Runtime, which the game runs on where Windows has none.
-# dist\ as it stands (with steam_api64.dll added) is what goes into the Steam depot.
+# dist\ as it stands (with Valve's Steam library added beside the exe) is what goes into the Steam depot.
 # Needs nothing installed beyond Windows itself (uses the C# compiler that ships with .NET Framework).
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File desktop\build.ps1
 # -NoRuntime builds the exe alone and leaves dist\WebView2 as it is.
