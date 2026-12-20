@@ -1318,6 +1318,7 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
       n++; names.add(a.name);
       assert(a.at === [5, 10, 16, 22, 28][i] && a.at <= STAT_CAP && a.id === cls + '.' + sk + i && abilityById(a.id) === a && a.desc.length > 12, a.id + ' is in its place');
       const x = a.fx; assert(x.mult || x.net || x.buff || x.heal, a.id + ' does something');
+      if (a.look) assert(LOOK_DUR[a.look] > 0 && (x.mult || x.net), a.id + ' looks like something there is a picture of');
       if (x.buff) assert(x.buff.t > 0 && (x.buff.dodge || x.buff.block || x.buff.dr || x.buff.dmg || x.buff.haste), a.id + ' has a real buff');
     });
   }
@@ -1382,6 +1383,7 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
     assert(setsUp(f, bash, o).ab === chop && !setsUp(f, chop, o) && abilityRead(S, f, bash).notes.some(n => /Sets him up/.test(n[0])), 'the bash is seen to set up the chop');
     f.charge = 100; castNow(S, f, bash);
     assert(o.reel > 0 && f.charge === SETUP_CHARGE && !f.paid, 'the bash leaves him reeling, and the man who did it sees his opening');
+    assert(f.pose && f.pose.k === 'bash', 'and is seen as the shield driven into him, not a thrust of the blade');
     assert(vsEdge(chop.fx, o).m === 1.5 && vsEdge(chop.fx, o).k === 'reel' && !setsUp(f, bash, o) && abilityRead(S, f, chop).notes.some(n => /reeling/.test(n[0])) && hudMarks(o).includes('stun'), 'and the chop is seen to be worth half as much again');
     let pick = 0; for (let i = 0; i < 40; i++) if (aiPickAbility(S, f) === chop) pick++;
     assert(pick >= 30, 'left to himself he takes it, ' + pick + ' times in 40');
@@ -1394,6 +1396,9 @@ test('abilities: learned at 5, 10, 16, 22 and 28, five carried, cast on a full c
     const H = createBattle([h], [makeGladiator(45, { cls: 'thraex' })], { noIntro: true }), hf = H.fighters[0], ho = H.fighters[1];
     Object.assign(ho, { hp: 99999, maxHp: 99999, dodge: 0, block: 0, stunRes: 0 }); hf.acc = 1; hf.charge = 100; castNow(H, hf, ABILITIES.hoplomachus.str[0]);
     assert(ho.reel > 0 && !hf.paid && hf.charge === 0, 'a thrust that throws him back is not paid for its own throw');
+    // a thrust made harder by practice is still seen as a thrust, and does not turn into a leap
+    h.mast = { [ABILITIES.hoplomachus.str[0].id]: 99 }; hf.charge = 100; castNow(H, hf, ABILITIES.hoplomachus.str[0]);
+    assert(abilityFx(h, ABILITIES.hoplomachus.str[0]).mult >= 1.7 && hf.pose && hf.pose.k === 'thrust', 'a mastered thrust is still a thrust');
   }
   // an ability of several blows lands them one at a time, and every cast leaves something to look at
   {
@@ -5196,7 +5201,7 @@ test('the sand: a man can be drawn whatever he is doing, and a fight painted fro
         P({ windup: true, swing }, 'gathering a blow, as the yard has him');
         for (let u = 0; u <= 10; u++) { P({ atkU: u / 10, swing, engaged: 1, moving: u > 5, ph: u, amp: 2.5, beta: 0.55 }, 'after a blow'); P({ atkAnim: u / 10, swing }, 'after a blow, as the yard has him'); P({ gath: u / 10, swing, engaged: 1, moving: u > 5, ph: u, amp: 2.5, beta: 0.55 }, 'gathered before he begins'); }
       }
-      for (const k of ['thrust', 'leap', 'spin', 'flurry', 'brace', 'surge', 'throw', 'hop']) for (let u = 0; u <= 10; u++) P({ engaged: 1, abil: { k, u: u / 10, dur: 0.61, n: 2 + (u % 3), dir: u % 3 - 1 } }, 'in an ability (' + k + ')');
+      for (const k of ['thrust', 'leap', 'spin', 'flurry', 'brace', 'surge', 'throw', 'hop', 'bash', 'ram', 'bashthrust', 'flank', 'low', 'hook', 'cross', 'haul', 'haulDown', 'netsweep']) for (let u = 0; u <= 10; u++) P({ engaged: 1, abil: { k, u: u / 10, dur: 0.61, n: 2 + (u % 3), dir: u % 3 - 1 } }, 'in an ability (' + k + ')');
       for (const hitD of [1, -1]) for (const hitW of [0, 0.5, 1]) for (let h = 1; h <= 5; h++) P({ engaged: 1, hit: h / 5, hitD, hitW, flash: h === 5 ? 0.12 : 0 }, 'struck');
       for (let s = -5; s <= 5; s++) { P({ slip: s / 5 }, 'slipping a blow'); P({ slip: s / 5, duck: true }, 'ducking one'); P({ recoil: s / 5 }, 'thrown back'); }
       P({ guarding: true, guard: 0.12 }, 'behind his dome'); P({ guarding: true, guard: 0.25, moving: true, ph: 1, amp: 2, beta: 0.6 }, 'a blow turned on it'); P({ guard: 0.2 }, 'a blow caught');
