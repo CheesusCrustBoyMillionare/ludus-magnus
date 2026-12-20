@@ -8058,6 +8058,17 @@ test('played from Steam, campaigns are kept in the files Steam Cloud carries and
   // and with no Steam, nothing of this is there
   assert(wholeGame()(function () { return steamStore === null && saveStore() === localStorage; }), 'in a browser the campaigns are where they were');
 });
+test('the game version on the main menu agrees with the Windows build', () => {
+  const version = wholeGame()(function () {
+    assert(titleNews().includes(NEWS_VERSION), 'the main menu does not show the game version');
+    return NEWS_VERSION;
+  });
+  const cs = read('desktop/Program.cs');
+  assert(/^\d+\.\d+\.\d+$/.test(version), 'expected a three-part game version');
+  assert(cs.includes(`AssemblyInformationalVersion("${version}")`), 'the Windows product version differs');
+  assert(cs.includes(`AssemblyVersion("${version}.0")`), 'the Windows assembly version differs');
+  assert(read('desktop/app.manifest').includes(`assemblyIdentity version="${version}.0"`), 'the Windows manifest version differs');
+});
 // The exe runs on the WebView2 runtime Windows has, and where there is none on the Fixed Version runtime build.ps1 puts beside it.
 test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   const cs = read('desktop/Program.cs'), ps = read('desktop/build.ps1');
