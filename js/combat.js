@@ -143,12 +143,14 @@ function createBattle(teamA, teamB, opts) {
     // moment: a blow is made and about to fall, and the fight is held for the answer to it (askMoment)
     hands: !!opts.hands, me: null, take: null, moment: null, inp: { mx: 0, my: 0, strike: false, hitT: 0, cast: -1, castT: 0, aim: null, aimMove: false, aimDone: false, path: null, rose: null },
     wild: opts.wild || null,                                     // a fight outside the walls: what stands behind it
+    calm: !!opts.calm,                                           // the sand dry and bare, whatever the day is like where it is watched: what the feet raise off it is then the same in two games (a match between two players: net.js)
     field: opts.wild ? { x0: 12, x1: 201, y0: 42, y1: 113, wild: true } : ARENA,
   };
   teamA.forEach((g, i) => B.fighters.push(makeFighter(g, 0, i, teamA.length, B.field)));
   teamB.forEach((g, i) => B.fighters.push(makeFighter(g, 1, i, teamB.length, B.field)));
   if (!B.intro) B.fighters.forEach(f => { f.x = f.markX; });
-  if (B.hands) fightAs(B, myMen(B)[0]);                           // (the first of them, until he is told otherwise: main.js asks)
+  if (opts.duo) duoBegin(B, opts.duo.side);                       // two players, a man each (net.js)
+  else if (B.hands) fightAs(B, myMen(B)[0]);                      // (the first of them, until he is told otherwise: main.js asks)
   const hairs = ['#2a1c14', '#15100d', '#5a3a22', '#8a5a2a', '#b5842d', '#c9c2b2'];
   // spectators and sand specks are placed in sprite pixels (428x240)
   for (let y = 22, r = 0; y <= 64; y += 9, r++) {
@@ -167,7 +169,7 @@ function createBattle(teamA, teamB, opts) {
   }
   for (let i = 0; i < 420; i++) B.specks.push({ x: rint(0, 426), y: rint(92, 239), w: rint(1, 3), c: chance(0.5) ? 0 : 1 });
   // friendships, rivalries and vows in the player's ludus change how his men fight (see sim.js)
-  if (typeof applyStories === 'function' && typeof G !== 'undefined' && G && G.bonds) applyStories(B);
+  if (!B.duo && typeof applyStories === 'function' && typeof G !== 'undefined' && G && G.bonds) applyStories(B);
   return B;
 }
 
@@ -426,7 +428,7 @@ function resolveAttack(B, a, d, o) {
   const domed = !o.ability && !o.unblockable && a.domed === d;      // (a blow that comes in through the dome raised against it is met there: it neither goes wide nor is slipped, by the dice. The moment.)
   if (!o.nodge && !domed && Math.random() > a.acc * (o.aim ? o.aim.acc : 1)) { fxText(B, d, 'miss', '#cfc6b4'); snd(B, 'miss', 1, a); return 'miss'; }
   // the man the player fights as: what his own feet and shield do for him unasked
-  const mine = d === B.me, own = mine ? HERO_PASSIVE : 1;
+  const mine = d === B.me && !B.duo, own = mine ? HERO_PASSIVE : 1;
   const walled = !d.g.beast && backToWall(B, d, a);
   if (walled) { d.backHits = (d.backHits || 0) + 1; if (!d.wallSaid) { d.wallSaid = true; fxText(B, d, $t('combat.resolveAttack.no_room'), '#e8d7a0'); feed(B, $t('combat.resolveAttack.v_has_v2_back_to_the_wall', { v: d.g.beast ? $t('combat.resolveAttack.the_name', { name: d.c.name.toLowerCase() }) : d.g.name, v2: d.g.beast ? $t('combat.resolveAttack.its') : $t('combat.resolveAttack.his') }), a.team, 'note'); } }
   const past = a === B.me && a.asked && !domed && !o.ability;      // (the player's blow was held for this man's answer, and has come in past his dome)
@@ -786,7 +788,7 @@ function foeDome(a, d, s) {
 }
 // A blow is made and about to fall. If it is one to be answered it is held (true), once: f.asked.
 function askMoment(B, f, t, dist) {
-  if (f.asked || !B.hands || !B.me || B.over || f.move !== 'strike' || t.g.beast || (f.g.beast && t !== B.me) || out(t)) return false;      // (a beast raises no dome; its own blow is turned on one as a man's is)
+  if (f.asked || !B.hands || !B.me || B.duo || B.over || f.move !== 'strike' || t.g.beast || (f.g.beast && t !== B.me) || out(t)) return false;      // (a beast raises no dome; its own blow is turned on one as a man's is)
   const mine = t === B.me;
   if (!mine && (f !== B.me || dist > f.reach * 1.4 || cannot(t))) return false;
   if (mine && (t.stun > 0 || t.snare > 0 || t.combo || dist > f.reach * 1.4 + HERO_CHASE)) return false;
@@ -806,7 +808,7 @@ function askMoment(B, f, t, dist) {
 // paid for in charge; with half of it he wins 94 and 79.)
 const CAST_QUICK = 0.5;
 function askCast(B, f, ab, t, x) {
-  if (!B.hands || t !== B.me || B.over || B.moment || out(t) || out(f) || t.stun > 0 || t.snare > 0 || !(x.mult || x.net)) return false;
+  if (!B.hands || t !== B.me || B.duo || B.over || B.moment || out(t) || out(f) || t.stun > 0 || t.snare > 0 || !(x.mult || x.net)) return false;
   const from = Math.random() * 360, dur = momentTime(f, t) * CAST_QUICK;
   B.moment = { mine: true, d: t, cast: { f, ab, x }, blows: [{ f, from, pts: swipeLine(from) }], dur, left: dur, said: null, shut: 0, age: 0 };
   giveUp(B, t); snd(B, 'ready', 1, t);
@@ -939,16 +941,50 @@ function setHands(B, on) {
   if (!on) { fightAs(B, null); B.take = null; }
   return B.hands;
 }
+// Two players, each fighting as a man of his own (a match between two players: net.js). Each side has a man and hands
+// of its own (B.duo.ctx: me, meWas and inp, as B has them for one player), and B has those of whichever side is being
+// moved: that side's while its man is moved (stepBattle) or its hands are heard (duoHear), and between them those of
+// the side whose player is at this screen (B.duo.side), which is the side the picture is drawn for. Both players' games
+// step the same fight, and each must come to the same thing: so nothing that is moved for one side may ask after the
+// other's hands, and none of the rules that are the player's alone is in it (the moment, which holds the fight for one
+// man's answer; his feet and shield doing less unasked; the stop to choose an ability, since both games would wait).
+function duoBegin(B, side) {
+  const fresh = () => ({ mx: 0, my: 0, strike: false, hitT: 0, cast: -1, castT: 0, aim: null, aimMove: false, aimDone: false, path: null, rose: null });
+  B.hands = true; B.askAb = false;
+  B.duo = { side, at: side, ctx: [0, 1].map(t => { const f = B.fighters.find(x => x.team === t && !x.g.beast) || null; return { me: f, meWas: f, inp: fresh() }; }) };
+  const c = B.duo.ctx[side]; B.me = c.me; B.meWas = c.meWas; B.inp = c.inp;
+}
+// B is given the hands of that side, and what the other side's did is kept.
+function duoAs(B, team) {
+  const D = B.duo;
+  if (D.at === team) return;
+  const was = D.ctx[D.at]; was.me = B.me; was.meWas = B.meWas; was.inp = B.inp;
+  const c = D.ctx[team]; B.me = c.me; B.meWas = c.meWas; B.inp = c.inp; D.at = team;
+}
+// What one side's hands did (as the rest of these hear it: a name and what it was given), done to that side's man.
+const DUO_HANDS = { handDown: (B, a) => handDown(B, a[0], a[1]), handUp: (B, a) => handUp(B, a[0]), handMove: (B, a) => handMove(B, a[0], a[1]), handAim: (B, a) => handAim(B, a[0], a[1], a[2]), faceNext: (B, a) => faceNext(B, a[0]) };
+function duoHear(B, team, what, a) {
+  const D = B.duo, fn = DUO_HANDS[what];
+  if (!D || !fn || (team !== 0 && team !== 1)) return false;
+  duoAs(B, team); D.hearing = true;
+  try { fn(B, Array.isArray(a) ? a : []); } finally { D.hearing = false; duoAs(B, D.side); }
+  return true;
+}
+// Where the player's hands are on one side of such a match, what they do is not done at once: it is handed to the
+// match (B.duo.hold, which net.js gives it), which sends it to the other game and has both do it on the same step.
+const heldFor = (B, what, a) => !!(B.duo && B.duo.hold && !B.duo.hearing && B.duo.hold(what, a));
 // What his hands are doing, as main.js hears of it: a key or a button going down, coming up, and which way he is sent.
 //   strike: as it says, and held     cast: his ability number n
 // While a blow or an ability is held over him (the moment), his answer is handWard.
 function handDown(B, k, n) {
+  if (heldFor(B, 'handDown', [k, n])) return;
   const I = B.inp;
   if (k === 'strike') I.hitT = KEY_HOLD;
   else if (k === 'cast') { I.cast = n | 0; I.castT = CAST_HOLD; }
   if (k === 'strike') { I.strike = true; I.aim = null; I.aimMove = false; I.aimDone = false; I.path = null; }      // (a new press: nothing has been drawn yet)
 }
 function handUp(B, k) {
+  if (heldFor(B, 'handUp', [k])) return;
   const I = B.inp;
   if (k === 'strike') I.strike = false; else if (!k) { I.strike = false; I.mx = I.my = 0; I.aimMove = false; I.rose = null; }
 }
@@ -956,12 +992,12 @@ function handUp(B, k) {
 // moving: the mouse is still on its way somewhere, and has not got there (AIM_WAIT).
 // path: the line it has been drawn along, as points [x, y] counted from where the button went down, in widths of the picture and y downwards: kept with the way it says (swipeOf).
 // (Once the blow it was for has gone, with the button up, the hand's following through says nothing more: aimDone, until the next press.)
-function handAim(B, way, moving, path) { if (B.inp.aimDone) return; B.inp.aim = wayOf(way); B.inp.aimMove = !!moving && B.inp.aim === null; B.inp.path = B.inp.aim !== null && path ? path : null; }
+function handAim(B, way, moving, path) { if (heldFor(B, 'handAim', [way, moving, path]) || B.inp.aimDone) return; B.inp.aim = wayOf(way); B.inp.aimMove = !!moving && B.inp.aim === null; B.inp.path = B.inp.aim !== null && path ? path : null; }
 // Where on the picture the strike button went down (u and v, each from nothing to 1 across it and down it) and how far
 // the mouse must be drawn from there to say a way (r, of the picture's width): the rose is drawn there (drawRose). Nowhere, and there is none.
 // ward: it is the right button that is down, and the rose is that of his answer to a blow (handWard).
 function handRose(B, at) { B.inp.rose = at && at.r > 0 ? { u: at.u, v: at.v, r: at.r, ward: !!at.ward } : null; }
-function handMove(B, mx, my) { B.inp.mx = mx || 0; B.inp.my = my || 0; }
+function handMove(B, mx, my) { if (heldFor(B, 'handMove', [mx || 0, my || 0])) return; B.inp.mx = mx || 0; B.inp.my = my || 0; }
 // The man he faces, and strikes at. Left alone it is whoever is nearest. Named (faceFoe), it is that man until he is out of it.
 function faceFoe(B, o) {
   const f = B.me; if (!f) return false;
@@ -971,6 +1007,7 @@ function faceFoe(B, o) {
 }
 // The next foe along, or the one before.
 function faceNext(B, dir) {
+  if (heldFor(B, 'faceNext', [dir || 1])) return true;
   const f = B.me; if (!f) return false;
   const foes = liveFoes(B, f); if (!foes.length) return false;
   return faceFoe(B, foes[(foes.indexOf(f.target) + (dir || 1) + foes.length) % foes.length]);
@@ -1278,8 +1315,8 @@ function stepBattle(B, dt) {
   if (B.pick) { if (!B.hands || B.pick !== B.me || out(B.pick) || B.pick.charge < 100) B.pick = null; else return; }      // stopped: his man's charge is full, and he is choosing an ability
   // The player's own man. If he is out of it and others of his are still up, the hands go to the next: at once
   // where there is only one, and otherwise the fight waits to be told which (B.take: main.js asks, and calls fightAs).
-  if (B.me && out(B.me)) { fightAs(B, null); B.fell = true; }
-  if (B.hands && !B.me && !B.take) {
+  if (B.me && out(B.me) && !B.duo) { fightAs(B, null); B.fell = true; }
+  if (B.hands && !B.me && !B.take && !B.duo) {
     const men = myMen(B);
     if (B.meWas && !out(B.meWas)) fightAs(B, B.meWas);      // (he took his hands out of it and has put them back: the same man, since there is no changing while he stands)
     else if (men.length === 1) { fightAs(B, men[0]); if (B.fell) { B.slowmo = 0.5; feed(B, $t('combat.stepBattle.you_fight_on_as_name', { name: men[0].g.name }), 0, 'note'); vfx(B, { k: 'ring', under: true, x: men[0].x, y: men[0].y, r: 15, col: '#ffd24a', dur: 0.5, fill: true }); } }
@@ -1300,7 +1337,8 @@ function stepBattle(B, dt) {
   if (B.heartT > 0.9 && B.fighters.some(f => f.team === 0 && !out(f) && !f.g.beast && f.hp < f.maxHp * 0.25)) { B.heartT = 0; snd(B, 'heart'); }
   B.exc = clamp(B.exc - 0.012 * dt, 0, 1);
   B.excSum += B.exc * dt;
-  for (const f of B.fighters) { updateFighter(B, f, dt); if (B.moment) break; }      // the moment a blow or an ability is held for the answer of the player's man, nobody else moves
+  for (const f of B.fighters) { if (B.duo) duoAs(B, f.team); updateFighter(B, f, dt); if (B.moment) break; }      // the moment a blow or an ability is held for the answer of the player's man, nobody else moves
+  if (B.duo) duoAs(B, B.duo.side);
   for (const p of B.projs) {
     p.t += dt;
     const k = Math.min(1, p.t / p.dur);
@@ -5349,7 +5387,7 @@ function drawBattle(ctx, B) {
   }
   // A bout to the death keeps its own light, but not its own weather: it rains or snows on it as on anything else
   // that day (wxF: the weather, for every kind of fight), and under cloud the red goes out of its evening sky.
-  const wxF = typeof yardWeather === 'function' && typeof sceneClock === 'function' ? yardWeather(sceneClock()) : null, duskOv = dusk && wxF ? Math.min(1, wxF.over || 0) : 0;
+  const wxF = !B.calm && typeof yardWeather === 'function' && typeof sceneClock === 'function' ? yardWeather(sceneClock()) : null, duskOv = dusk && wxF ? Math.min(1, wxF.over || 0) : 0;
   if (duskOv > 0.02 && B._rim) {
     ctx.globalAlpha = duskOv * 0.9; for (let y = 0; y < 10; y += 2) { ctx.fillStyle = shade('#8f8790', 0.9 + y / 60); ctx.fillRect(0, y, 428, 2); } ctx.globalAlpha = 1;
     ctx.drawImage(B._rim, 0, 0);
@@ -5370,7 +5408,7 @@ function drawBattle(ctx, B) {
   }
   if (uu > 0 && !B.wild) { ctx.fillStyle = shade(B.theme.sand, 0.95); ctx.fillRect(0, 240, 428, Math.ceil(uu / (FINE * cz)) + 2); }      // more sand below the sand, for the little of it that shows either side of the choices
   // snow lying, where snow would lie (renderArenaSnow, or out in the province renderWildSnow): under the crowd's banners, the blood and the men
-  const lying = typeof yardWeather === 'function' && typeof sceneClock === 'function' ? Math.min(1, (yardWeather(sceneClock()).white || 0) * 1.5) : 0;
+  const lying = !B.calm && typeof yardWeather === 'function' && typeof sceneClock === 'function' ? Math.min(1, (yardWeather(sceneClock()).white || 0) * 1.5) : 0;
   // (The sheet is kept twice: as it fell, B._snow0, and as the men have left it, B._snow, which is the one that is
   // shown. Their feet mark it and wear it through, and falling snow fills it again: see the snow in show.js.)
   B.lying = lying;

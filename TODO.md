@@ -39,7 +39,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 - [x] Maybe expand the map (PR 49: the silver mine, the posting station and the smugglers' cove, and the story that joins two of them)
 - [ ] Graphics
 - [x] Steam SDK: achievements and Steam Cloud saves (PR 16), and the WebView2 runtime shipped with the game (PR 27)
-- [ ] Multiplayer
+- [ ] Multiplayer (begun: a live match between two players, joined by codes, in `js/net.js`; not yet through Steam)
 - [x] Mods: gladiators, origins, events and portraits from mod folders, with a guide in `modding/` (PR 25)
 - [ ] A tool for making mods
 - [ ] Improve where wandering enemies stand and the paths they take

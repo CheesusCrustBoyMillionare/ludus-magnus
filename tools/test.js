@@ -85,15 +85,16 @@ function english(s) {
 }
 const read = f => /^js\/(?!lang)\w+\.js$/.test(f) ? english(readRaw(f)) : readRaw(f);
 
-// A fresh copy of the game's rules (no interface), with an in-memory stand-in for browser storage.
-function game() {
+// A fresh copy of the game's rules (no interface), with an in-memory stand-in for browser storage. (more: further
+// scripts to load after them, by name: 'net' for a match between two players.)
+function game(more) {
   const mem = {};
   const ctx = {
     console, Math, Date, assert, mem,
     localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } },
   };
   vm.createContext(ctx);
-  vm.runInContext(rulesSource() + HELPERS, ctx);
+  vm.runInContext(rulesSource(more) + HELPERS + (more && more.includes('net') ? NET_HELPERS : ''), ctx);
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
 }
 // Helpers available inside the game context.
@@ -626,6 +627,102 @@ test('visiting houses: a code is short, says when it is damaged, and one made th
   return big.length + ' characters for eight men with everything; ' + read + ' of 400 nonsense codes read';
 }));
 
+// A match between two players (js/net.js): two games, joined by a line that is played here by hand, each stepping the
+// fight at a pace of its own and hearing the other's lines late. Both must come to the same fight, step for step.
+const NET_HELPERS = `
+// Two ends of a line, and what is on its way down each (a line said arrives only when it is let through).
+function netPair() {
+  const q = [[], []], L = [0, 1].map(i => ({ opened() {}, heard() {}, closed() {}, send(s) { q[1 - i].push(s); }, close() {} }));
+  return { L, q, let(i, n) { for (const s of q[i].splice(0, n === undefined ? q[i].length : n)) L[i].heard(s); } };
+}
+// Two players met, each with a man, both ready: the two sessions, out on the sand.
+function netMet(a, b) {
+  const P = netPair(), S = [netSession(P.L[0], true), netSession(P.L[1], false)];
+  P.L[0].opened(); P.L[1].opened(); P.let(0); P.let(1);
+  assert(S[0].stage === 'lobby' && S[1].stage === 'lobby', 'the two games do not come to the lobby: ' + S[0].stage + ', ' + S[1].stage);
+  netChoose(S[0], a); netChoose(S[1], b); P.let(0); P.let(1);
+  netSetReady(S[0], true); netSetReady(S[1], true); P.let(0); P.let(1); P.let(0); P.let(1);
+  return { P, S };
+}
+// What a player does with his hands, roughly: goes at the other man, strikes when he is near, and uses an ability when he can.
+function netHands(B, i) {
+  const f = B.me, t = f && f.target; if (!f || !t) return;
+  const dx = t.x - f.x, dy = t.y - f.y, d = Math.hypot(dx, dy);
+  handMove(B, d > f.reach * 0.9 ? Math.sign(dx) : 0, Math.abs(dy) > 3 ? Math.sign(dy) : 0);
+  if (d <= f.reach * 1.3 && i % 7 === 0) { handDown(B, 'strike'); handUp(B, 'strike'); }
+  if (i % 40 === 20) handAim(B, (i * 37) % 360, false, [[0, 0], [0.01, 0.02]]);
+  if (f.charge >= 100) handDown(B, 'cast', 0);
+}
+`;
+test('a match between two players: both games step the same fight from the same dice and the same hands, at paces of their own', () => game(['net'])(function () {
+  newGame();
+  const a = makeGladiator(40, { cls: 'murmillo' }), b = makeGladiator(40, { cls: 'retiarius' });
+  G.roster.push(a, b);
+  const id = G.nextId, hp = [a.hp, b.hp], wins = [a.wins, b.wins];
+  const { P, S } = netMet(a, b);
+  assert(S[0].stage === 'fight' && S[1].stage === 'fight', 'both ready, and they do not go out: ' + S[0].stage + ', ' + S[1].stage);
+  const M = [S[0].match, S[1].match];
+  assert(M[0].B.me.team === 0 && M[1].B.me.team === 1 && M[0].B.fighters[0].g !== a, 'each player fights as his own man, and the men are copies');
+  assert(netSum(M[0]) === netSum(M[1]), 'the two fights are not made alike');
+  // the clock goes by in sixtieths: the inviting game draws a frame at each, the other at every other one (and now and
+  // then two in one), and each hears the other's lines three sixtieths late
+  const late = [[], []];
+  let n = 0, sums = 0;
+  const sent = S.map(x => x.send);
+  S.forEach((x, k) => { x.match.send = m => { if (m.k === 'sum') sums++; sent[k](m); }; });
+  while (!(netDone(M[0]) && netDone(M[1])) && n++ < 40000) {
+    for (const k of [0, 1]) {
+      late[k].push(P.q[k].length);
+      if (late[k].length > 3) P.let(k, Math.min(late[k].shift(), P.q[k].length));
+      if (netDone(M[k])) continue;
+      if (k === 1 && n % 2) continue;
+      netHands(M[k].B, n + k * 3);
+      if (k === 1 && n % 10 === 0) { netFrame(M[k], 1 / 90); netFrame(M[k], 1 / 30 - 1 / 90); } else netFrame(M[k], k === 0 ? 1 / 60 : 1 / 30);
+      assert(!M[k].off, 'the match was called off at step ' + M[k].tick + ' of game ' + k + ': ' + M[k].off);
+    }
+  }
+  assert(netDone(M[0]) && netDone(M[1]), 'the match is never done');
+  assert(M[0].B.winner === M[1].B.winner && netSum(M[0]) === netSum(M[1]), 'the two games came to different fights: ' + M[0].B.winner + ' and ' + M[1].B.winner);
+  assert(sums >= 4 && M[0].B.time > 5, 'too short a fight to say anything: ' + M[0].B.time.toFixed(1) + 's, ' + sums + ' checks');
+  assert(M.every(m => m.B.fighters.some(f => f.swings > 0 && f.team === m.side)), 'a player\'s hands did nothing');
+  netOver(S[0]); netOver(S[1]);
+  assert(S[0].won[0] + S[0].won[1] === 1 && S[0].won[0] === S[1].won[1], 'the score is not kept alike: ' + S[0].won + ' and ' + S[1].won);
+  assert(G.nextId === id && a.hp === hp[0] && b.hp === hp[1] && a.wins === wins[0] && b.wins === wins[1], 'the match reached the campaign');
+  // and another bout: back in the lobby, each with his man, neither ready
+  assert(netAgain(S[0], true) && S[0].stage === 'lobby', 'another bout is not asked for');
+  P.let(1);
+  assert(S[1].stage === 'lobby' && !S[1].me.ready && S[1].me.g === b, 'the other game is not taken back to the lobby');
+  return Math.round(M[0].B.time) + 's, ' + M[0].tick + ' steps';
+}));
+test('a match between two players: games that differ are not matched, a fight that comes apart is called off, and nothing but a hand is heard', () => game(['net'])(function () {
+  newGame();
+  const a = makeGladiator(40, { cls: 'thraex' }), b = makeGladiator(40, { cls: 'hoplomachus' });
+  G.roster.push(a, b);
+  // another version of the game is turned away
+  const P = netPair(), S0 = netSession(P.L[0], true);
+  P.L[0].opened(); P.L[1].heard(''); P.q[0].push(JSON.stringify({ k: 'hello', v: NET.VERSION + 1, rules: '', house: 'Elsewhere' })); P.let(0);
+  assert(S0.stage === 'gone' && S0.why === 'version', 'a game of another version is let in: ' + S0.stage);
+  // a fight that is no longer the same in both is called off at the next check
+  const { P: Q, S } = netMet(a, b), M = [S[0].match, S[1].match];
+  for (let i = 0; i < NET.CHECK * 3 && !M[0].off; i++) { if (i === NET.CHECK + 5) M[1].B.fighters[0].hp -= 1; for (const k of [0, 1]) { netFrame(M[k], 1 / 60); Q.let(1 - k); } }
+  assert(M[0].off === 'step' && M[1].off === 'step', 'two fights that came apart go on: ' + M[0].off + ', ' + M[1].off);
+  // only what a hand does is heard, and that made safe
+  assert(netHand('eval', ['1']) === null && netHand('handDown', ['jump']) === null && netHand('handDown', 'strike') === null, 'something that is not a hand is heard');
+  assert(JSON.stringify(netHand('handMove', [9, -Infinity])) === '["handMove",[1,0]]' && JSON.stringify(netHand('handDown', ['cast', 99])) === '["handDown",["cast",4]]', 'a hand is not kept within bounds');
+  assert(netHand('handAim', [90, true, Array(500).fill([0, 1])])[1][2].length === NET.PATH, 'the line a blow is drawn along is not cut short');
+  // a man's code: one man, read back as he was, and the campaign not touched by the reading
+  const id = G.nextId, g = netReadMan(netManCode(a));
+  assert(g && g.name === a.name && g.cls === a.cls && STATS.every(k => g.stats[k] === a.stats[k]) && G.nextId === id, 'a man does not go into his code and out of it the same');
+  assert(netReadMan('LM2.AAAA.') === null && netReadMan(houseCode([a, b])) === null && netReadMan(42) === null, 'a code that is not one man is read');
+  // the codes that open the line
+  const sdp = 'v=0\r\no=- 46117 2 IN IP4 127.0.0.1\r\ns=-\r\n';
+  assert(readNetCode(netCode('o', sdp), 'o') === sdp && readNetCode(netCode('o', sdp), 'a') === null, 'an invitation is not read back, or is taken for an answer');
+  const c = netCode('a', sdp), bad = c.slice(0, 12) + (c[12] === 'A' ? 'B' : 'A') + c.slice(13);
+  assert(readNetCode(' \n' + c + '\n', 'a') === sdp && readNetCode(bad, 'a') === null && readNetCode('LM2.' + c.slice(5), 'a') === null, 'a damaged code is read, or a whole one pasted with space round it is not');
+  // the same dice from the same seed, and other dice from another
+  const d1 = netDice([1, 2, 3, 4]), d2 = netDice([1, 2, 3, 4]), d3 = netDice([1, 2, 3, 5]), r1 = [0, 1, 2].map(d1.roll), r3 = [0, 1, 2].map(d3.roll);
+  assert(JSON.stringify(r1) === JSON.stringify([0, 1, 2].map(d2.roll)) && JSON.stringify(r1) !== JSON.stringify(r3) && r1.every(x => x >= 0 && x < 1), 'the dice: ' + r1 + ' / ' + r3);
+}));
 test('visiting houses: they come to the games, keep a record, lose men, and go home', () => game()(function () {
   // two other players' houses, made in games of their own: one of boys, one of champions
   const codeOf = (label, budget, n) => { newGame(); G.label = label; G.roster = []; for (let i = 0; i < n; i++) G.roster.push(welcome(makeGladiator(budget + i))); G.day = 60; return houseCode(); };
@@ -7936,6 +8033,37 @@ test('the interface: a week is ended from its button, and a practice bout is beg
   G.field.fight = { title: 'Some wolves', foes: [makeBeast('wolf', 20)], backdrop: 'forest' };
   startWildFight();
   assert(fight && fight.wild === true && fight.bout === null && fight.B.wild === 'forest' && $('#arena').hidden === false && /Some wolves/.test($('#arenaHead').innerHTML), 'a fight in the province does not open the arena');
+}));
+
+test('the interface: a match with a friend is set up in its window, fought on the sand as a match, and comes to nothing in the campaign', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; ui.handsTold = true;
+  while (modalQueue.length) closeModal();
+  const g = G.roster.find(m => !m.beast), wins = g.wins, purse = G.denarii;
+  ACTIONS.netopen();
+  assert(modalQueue[0].includes('data-act="netinvite"') && modalQueue[0].includes('data-act="netanswer"'), 'the window does not offer to invite or to answer');
+  // the other game, played by hand: its line and its session, joined to a session of this game's as the window joins one
+  const q = [[], []], L = [0, 1].map(i => ({ opened() {}, heard() {}, closed() {}, send(s) { q[1 - i].push(s); }, close() {} })), pass = i => { for (const x of q[i].splice(0)) L[i].heard(x); };
+  ui.net = { step: 'invite', code: 'LMM1.x.' }; netJoin(L[0], true); refreshNet();
+  const T = netSession(L[1], false);
+  assert(modalQueue[0].includes('LMM1.x.') && modalQueue[0].includes('data-act="netconnect"'), 'until the line is open the window shows the invitation');
+  L[0].opened(); L[1].opened(); pass(0); pass(1);
+  assert(ui.net.S.stage === 'lobby' && modalQueue[0].includes('data-act="netman" data-v="' + g.id + '"'), 'the lobby does not offer the men of the school');
+  ACTIONS.netman(String(g.id)); pass(1);
+  netChoose(T, makeGladiator(30, { cls: 'thraex' })); netSetReady(T, true); pass(0);
+  assert(modalQueue[0].includes('data-act="netready"') && /Strength/.test(modalQueue[0]), 'their man is not shown in the lobby');
+  ACTIONS.netready(); pass(1); pass(0);
+  assert(fight && fight.net === ui.net.S && fight.B.duo && fight.B.cutins && !fight.B.askAb && fight.B.me.team === 0 && !modalQueue.length && $('#arena').hidden === false, 'both ready, and the match is not on the sand');
+  assert(fight.B.fighters[0].g !== g && fight.B.fighters[0].g.name === g.name, 'he goes out as a copy of himself');
+  ACTIONS.pause(); ACTIONS.skip(); ACTIONS.cutins();
+  assert(!fight.paused && !fight.finished && fight.B.cutins, 'a match is stopped, skipped or changed by one player alone');
+  handDown(fight.B, 'strike');
+  assert(fight.net.match.mine.length === 1 && fight.B.inp.hitT === 0, 'a blow is struck at once, not sent to be struck in both games alike');
+  fight.net.match.off = 'gone'; finishFight();
+  assert(fight.finished && modalQueue[0].includes('data-act="netopen"'), 'a match called off does not say so');
+  ACTIONS.netleave();
+  assert(!fight && $('#arena').hidden === true && !ui.net, 'the match is not left');
+  assert(g.wins === wins && G.denarii === purse, 'a match reached the campaign');
 }));
 
 // A place of the town is named in eight tables of five scripts (its ground on the map of the town or of the province, its
