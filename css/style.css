@@ -162,6 +162,10 @@ button.mini.better { border-color: var(--green); }
 /* shown when a newer version has been published while the game is open */
 #updatebar { position: fixed; left: 0; right: 0; top: 0; z-index: 50; background: #3a2a14; border-bottom: 2px solid var(--gold); padding: 8px 14px; text-align: center; font-size: 14px; box-shadow: 0 4px 0 #0008; }
 #updatebar button { margin-left: 8px; padding: 2px 10px; }
+#unsaved { position: fixed; left: 0; right: 0; top: 0; z-index: 51; background: #4a1a14; border-bottom: 2px solid var(--red); padding: 8px 14px; text-align: center; font-size: 14px; box-shadow: 0 4px 0 #0008; }      /* the campaign could not be saved (unsavedPaint) */
+#unsaved > b { color: #ffb4a8; }
+#unsaved button { margin-left: 8px; padding: 2px 10px; }
+#arena:not([hidden]) ~ #unsaved { display: none; }      /* (nothing is saved in the middle of a fight: the bar is back after it) */
 
 /* =====================================================================================
    Roman theme: an inscription typeface, stone slabs framed in bronze, bronze buttons,
@@ -373,7 +377,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 
 /* Everything is enlarged together to fill a big window (--z, --vw and --vh are set by fitScreen in main.js;
    --vw and --vh are the window's size measured in enlarged pixels). */
-#app, #arena, #modal, #tutor, #tip, #dev, #updatebar { zoom: var(--z, 1); }      /* the whole veil is enlarged, not the box in it: a box enlarged inside a centring veil is centred as if it were still small, and lands to the right */
+#app, #arena, #modal, #tutor, #tip, #dev, #updatebar, #unsaved { zoom: var(--z, 1); }      /* the whole veil is enlarged, not the box in it: a box enlarged inside a centring veil is centred as if it were still small, and lands to the right */
 #app { height: var(--vh, 100vh); }
 #arenaCanvas { width: min(100%, calc((var(--vh, 100vh) - 130px) * 16 / 9)); max-width: none; }
 #modalBox { max-height: calc(var(--vh, 100vh) * .9); }
