@@ -6195,7 +6195,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
     assert(m.includes("app.classList.toggle('street', street);") && css0.includes('#app.street #yard, #app:not(.street) #village, #app:not(.street) #vlabels { display: none; }') && css0.includes('#app #yard, #app #village { left: 3px; right: 3px; margin: 0 auto;') && html.includes('<div id="yardOut" class="sceneout" hidden></div>') && html.includes('<div id="landOut" class="sceneout" hidden></div>') && !html.includes('outbar') && m.includes("sceneOutSet('yardOut', h);") && m.includes("for (const [id, of] of [['yardOut', 'yard'], ['landOut', 'landCanvas']]) {") && read('js/lands.js').includes("sceneOutSet('landOut', landOutHtml());") && read('js/rooms.js').includes('function roomOutHtml() {') && !/lhead[^\n]*data-act=\"land(leave|spot)/.test(read('js/lands.js') + read('js/rooms.js')) && read('css/style.css').includes('.sceneout { position: absolute; z-index: 6; left: 0; top: 0; display: flex; }') && m.includes("data-v=\"${out ? 'gate' : 'street'}\"") && v.includes("if (key === 'street') {") && v.includes('if (!cv.offsetWidth) return;') && v.includes("if (typeof sceneFit === 'function') sceneFit();"), 'one picture at a time stands over the screen: the map of the town in the street, the picture of a place inside it, and Leave is the way out of every place');
   { const m = read('js/main.js'); assert(m.includes("const z = free ? 1 : ui.z || 1, ox = free ? -window.scrollX : q.left,") && m.includes("b.style.left = Math.round((r.right - ox) / z - ix - b.offsetWidth - gap) + 'px';") && m.includes("fitScreen(); fitArena(); if (typeof sceneOutPlace === 'function') sceneOutPlace(); });"), 'in a window bigger than the interface was drawn for, where the whole of it is enlarged, the way out of a scene is put somewhere other than the corner of its picture'); }
     assert(css0.includes('--ph: calc((var(--W) - 152px) * 19 / 59);') && css0.includes('#view { margin-right: 146px; }') && css0.includes('#side { position: absolute; right: 12px; bottom: 4px; top: 4px; }') && css0.includes('--top: calc(var(--ph) + 10px); }') && !/#app\.out\b/.test(css0), 'the picture of the town or of a place in it is as wide as the screen under it, and the bar has the whole height of the window beside them'); }
-  assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y);      // (under the walls of the town nobody is hunted)') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
+  assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y) && Math.hypot(p.x - p.hx, p.y - p.hy) < PACK.leash;      // (under the walls of the town nobody is hunted') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
   assert(p.includes('band = roadBand = new Uint8Array(PW * PH)') && p.includes('way = tk0 === T_BRIDGE || (roadBand ? roadBand[Y * W + X] > 0 : tk0 === T_ROAD)') && p.includes('d = way ? 0.34 :') && p.includes('ground(k === T_ROAD ? roadUnder(tx, ty) : k, tx, ty)'), 'snow lies thin where a road runs, and not over the whole of every square a slanting road is reckoned in');
   assert(m.includes("LUDUS_POSTS = ['doctore']") && m.includes("SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eagle']") && !m.includes('Hire one under Household'), 'the doctore and the stables are at the school');
   game()(function () { newGame(); G.denarii = 9999; G.fac.stables = 0; assert(facNeed('eagle') && !buildUp('eagle') && !G.fac.eagle && G.denarii === 9999, 'an eagle was bought with no mews to keep it in'); G.fac.stables = 1; assert(!facNeed('eagle') && buildUp('eagle') && G.fac.eagle === 1, 'with the stables standing, the eagle is bought'); });
@@ -7131,6 +7131,34 @@ test('the province: land, fog, days in the field, fights, spoils and the eagle',
   assert(!old.away && !G.jobs.length && G.field === null && wildMap().marks.master, 'the old journey becomes a mark on the map');
 }));
 
+test('the province: roaming bands keep ground of their own (wolves a wood or the hills, outlaws beside a road), clear of the places of the country and of each other, and roam it', () => game()(function () {
+  newGame(); G.day = 7;
+  const sites = wildSites(), L = wildLand(), tile = (x, y) => L.t[Math.floor(y / 10) * WILD.TW + Math.floor(x / 10)];
+  let liked = 0, all = 0;
+  for (let n = 0; n < 6; n++) {
+    G.field = null; assert(wildEnter(), 'the school marches out');
+    const P = G.field.packs; all += P.length;
+    assert(P.length >= 10, 'a dozen or so bands roam the country: ' + P.length);
+    for (const p of P) {
+      assert(p.x === p.hx && p.y === p.hy && packSpot(p.kind, p.x, p.y, sites) && tile(p.x, p.y) !== T_ROAD, 'a band stands on ground it may: reached on foot, off the home ground and the road, clear of every place and landmark: ' + p.kind + ' at ' + p.x + ',' + p.y);
+      assert(P.every(q => q === p || Math.hypot(q.x - p.x, q.y - p.y) >= PACK_APART), 'and well clear of every other band');
+      if (packLikes(p.kind, p.x, p.y)) liked++;
+    }
+  }
+  assert(liked === all, 'every band keeps the ground it would choose: ' + liked + ' of ' + all);
+  // where they go as they roam: on their own ground, on ground they may stand on, and back to it once they have strayed
+  const P = G.field.packs, sites2 = wildSites();
+  for (const p of P) for (let k = 0; k < 20; k++) {
+    const g = packGoal(p);
+    if (!g) continue;
+    assert(!g.home && Math.hypot(g.x - p.hx, g.y - p.hy) <= PACK_ROAM + 0.01 && packSpot(p.kind, g.x, g.y, sites2), 'a band roams its own ground, and only where it may stand: ' + p.kind + ' to ' + Math.round(g.x) + ',' + Math.round(g.y));
+    assert(P.every(q => q === p || Math.hypot(q.hx - g.x, q.hy - g.y) >= PACK_ROAM), 'and keeps off the ground of the others');
+    if (p.kind === 'wolves') assert(Math.hypot(G.field.x - g.x, G.field.y - g.y) >= 80, 'wolves do not go towards the column');
+  }
+  const p = P[0], hx = p.hx, hy = p.hy; p.x = hx + PACK_ROAM * 2; p.y = hy;
+  const g = packGoal(p);
+  assert(g && g.home && g.x === hx && g.y === hy, 'a band led off its ground by a chase goes back to it');
+}));
 test('the province: a day passes for each day\'s march', () => game()(function () {
   newGame();
   G.day = 7; assert(wildEnter(), 'the gate opens after the first games');
