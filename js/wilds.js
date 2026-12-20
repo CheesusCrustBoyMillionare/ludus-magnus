@@ -636,17 +636,56 @@ function wildFar() {
   F.far = true;
   log($t('wilds.wildFar.the_school_marches_out_into_the'));
 }
-// Wolves and outlaw patrols that roam where you can see them. A new lot each time you march out.
+// Wolves and outlaw patrols that roam where you can see them. A new lot each time you march out. Each has ground of its
+// own (hx, hy) that it keeps to: wolves a wood or the hills, outlaws a stretch of country beside a road, where travellers
+// pass. Neither is set down where it would be met before a place of the country is, nor so near another band that the
+// two would tread on each other's ground.
+const PACK_ROAM = 70, PACK_APART = 160, PACK_CLEAR = 45;
+// Whether a band may stand at a spot, or be bound for it: ground reached on foot from the town, beyond the home ground,
+// not the sand of a shore, clear of the places of the country (sites, a list of wildSites) and of the landmarks; and
+// for wolves, off the road.
+function packSpot(kind, x, y, sites) {
+  const L = wildLand(), tx = Math.floor(x / 10), ty = Math.floor(y / 10), i = ty * WILD.TW + tx, k = L.t[i];
+  if (tx < 2 || ty < 2 || tx >= WILD.TW - 2 || ty >= WILD.TH - 2 || !L.reach[i] || k >= T_WATER || k === T_SAND) return false;
+  if (kind === 'wolves' && (k === T_ROAD || k === T_BRIDGE)) return false;
+  if (Math.hypot(x - WILD.TOWN.x, y - WILD.TOWN.y) < HOME_REACH + 30) return false;
+  return !sites.some(s => Math.hypot(s.x - x, s.y - y) < PACK_CLEAR) && !landmarkCrowds(x, y);
+}
+// Whether it is the ground the band would choose: wolves a wood or a hillside, outlaws within a stone's throw of a road.
+function packLikes(kind, x, y) {
+  const L = wildLand(), tx = Math.floor(x / 10), ty = Math.floor(y / 10), k = L.t[ty * WILD.TW + tx];
+  if (kind === 'wolves') return k === T_FOREST || k === T_HILL;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const q = L.t[(ty + dy) * WILD.TW + tx + dx]; if (q === T_ROAD || q === T_BRIDGE) return true; }
+  return false;
+}
 function wildPacks() {
-  const L = wildLand(), rnd = Math.random, out = [];
-  for (let tries = 0; out.length < 14 && tries < 4000; tries++) {
-    const tx = 3 + Math.floor(rnd() * (WILD.TW - 6)), ty = 3 + Math.floor(rnd() * (WILD.TH - 6));
-    if (!L.reach[ty * WILD.TW + tx]) continue;
-    const x = tx * 10 + 5, y = ty * 10 + 5;
-    if (Math.hypot(x - WILD.TOWN.x, y - WILD.TOWN.y) < 260 || out.some(p => Math.hypot(p.x - x, p.y - y) < 160)) continue;
-    out.push({ id: ++G.nextId, kind: rnd() < 0.55 ? 'wolves' : 'patrol', x, y, hx: x, hy: y, tx: x, ty: y, wait: 0, tier: wildTier(x, y) });
+  const L = wildLand(), rnd = Math.random, out = [], sites = wildSites();
+  const roomy = (tx, ty) => { let n = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (L.t[(ty + dy) * WILD.TW + tx + dx] < T_WATER) n++; return n >= 60; };      // ground to roam, not a spit between waters
+  for (let tries = 0; out.length < 14 && tries < 6000; tries++) {
+    const tx = 4 + Math.floor(rnd() * (WILD.TW - 8)), ty = 4 + Math.floor(rnd() * (WILD.TH - 8)), x = tx * 10 + 5, y = ty * 10 + 5, kind = out.filter(p => p.kind === 'wolves').length < (out.length + 1) * 0.55 ? 'wolves' : 'patrol';      // about as many outlaws as wolves, though roads are fewer than woods
+    if (Math.hypot(x - WILD.TOWN.x, y - WILD.TOWN.y) < 260 || out.some(p => Math.hypot(p.x - x, p.y - y) < PACK_APART)) continue;
+    if (!packSpot(kind, x, y, sites) || L.t[ty * WILD.TW + tx] === T_ROAD || !roomy(tx, ty) || (tries < 4500 && !packLikes(kind, x, y))) continue;      // (a home on the road itself is no ambush; and late on, any ground will do)
+    out.push({ id: ++G.nextId, kind, x, y, hx: x, hy: y, tx: x, ty: y, wait: 0, tier: wildTier(x, y) });
   }
   G.field.packs = out;
+}
+// Where a band goes next as it roams (p: the band): somewhere on its own ground worth the walk, that it may stand on,
+// clear of the other bands, and the ground it likes where any such comes to hand; wolves keep off wherever the column
+// is (they hold their ground, and do not come on). A band that has strayed from its ground (after a chase) goes back to
+// it first (home: true). Null when nowhere will do just now.
+function packGoal(p) {
+  const F = G.field, sites = wildSites(), others = ((F && F.packs) || []).filter(q => q !== p);
+  if (Math.hypot(p.x - p.hx, p.y - p.hy) > PACK_ROAM * 1.5) return { x: p.hx, y: p.hy, home: true };
+  let fair = null;
+  for (let k = 0; k < 24; k++) {
+    const a = Math.random() * Math.PI * 2, r = PACK_ROAM * (0.3 + 0.7 * Math.random()), x = p.hx + Math.cos(a) * r, y = p.hy + Math.sin(a) * r;
+    if (Math.hypot(x - p.x, y - p.y) < 20 || !packSpot(p.kind, x, y, sites)) continue;
+    if (others.some(q => Math.hypot(q.x - x, q.y - y) < 50 || Math.hypot(q.hx - x, q.hy - y) < PACK_ROAM)) continue;
+    if (p.kind === 'wolves' && F && Math.hypot(F.x - x, F.y - y) < 80) continue;
+    if (packLikes(p.kind, x, y)) return { x, y };
+    fair = fair || { x, y };
+  }
+  return fair;
 }
 
 // A day passes in the country. `how`: 'march' (a place visited: everyone is the wearier for it) or 'camp' (rest).

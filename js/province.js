@@ -5433,9 +5433,10 @@ function provDoor(p) {
 // ---------- roaming bands on the move ----------
 // A band finds its way as the column does (wildRoute): round a pond, not up against it. Outlaws go as men leading
 // mules would, by the road where one serves and slower over rough ground; wolves keep to the woods and the hills for
-// choice, and shun a road. What a band is doing from one moment to the next (its way, and the trail its leader has
-// left for the rest to follow) is kept here and not in the save: a band that is loaded again picks a new way.
-const PACK = { roam: 70, far: 240, near: 95, plan: 0.5, trail: 16, sight: 150, scent: 70 };      // sight, scent: how far off outlaws, and wolves, show that they have marked you (they do nothing about it until you are nearer)
+// choice, and shun a road. Where it goes next is the rules' (packGoal). What a band is doing from one moment to the
+// next (its way, and the trail its leader has left for the rest to follow) is kept here and not in the save: a band
+// that is loaded again picks a new way.
+const PACK = { far: 240, near: 95, leash: 180, plan: 0.5, trail: 16, sight: 150, scent: 70 };      // leash: how far from their own ground outlaws will follow you      // sight, scent: how far off outlaws, and wolves, show that they have marked you (they do nothing about it until you are nearer)
 const packCost = kind => { if (kind !== 'wolves') return null; if (!PACK.wolf) { const c = []; c[T_GRASS] = 1; c[T_MEADOW] = 1.1; c[T_SAND] = 1.2; c[T_FOREST] = 0.7; c[T_HILL] = 0.85; c[T_MARSH] = 1.6; c[T_ROAD] = 1.8; c[T_BRIDGE] = 1.3; PACK.wolf = c; } return PACK.wolf; };
 function packMind(p) {
   const M = prov.minds || (prov.minds = new Map());
@@ -5444,21 +5445,24 @@ function packMind(p) {
   return m;
 }
 function packStep(p, dt) {
-  const F = G.field, m = packMind(p), near = Math.hypot(p.x - F.x, p.y - F.y), chase = p.kind === 'patrol' && near < PACK.near && !homeGround(F.x, F.y);      // (under the walls of the town nobody is hunted)
+  const F = G.field, m = packMind(p), near = Math.hypot(p.x - F.x, p.y - F.y), chase = p.kind === 'patrol' && near < PACK.near && !homeGround(F.x, F.y) && Math.hypot(p.x - p.hx, p.y - p.hy) < PACK.leash;      // (under the walls of the town nobody is hunted, and nobody is followed far from where the band keeps)
   m.moving = false;
   if (chase) {                                 // after you: and the way is looked at again as you move
     p.wait = 0; m.plan -= dt;
     if (!m.chasing || m.plan <= 0 || !m.path) { m.plan = PACK.plan; m.path = wildRoute(p.x, p.y, F.x, F.y); p.tx = F.x; p.ty = F.y; }
     m.chasing = true;
   } else {
-    if (m.chasing) { m.chasing = false; m.path = null; p.tx = p.x; p.ty = p.y; }      // you have got clear: they stand, and then go back to their round
+    if (m.chasing) { m.chasing = false; m.path = null; p.tx = p.x; p.ty = p.y; p.wait = rand(1, 2); }      // you have got clear: they stand, and then go back to their round
     if (p.wait > 0) { p.wait -= dt; return; }
     if (!m.path) {
       if (Math.hypot(p.tx - p.x, p.ty - p.y) < 2) {      // somewhere new on their own ground, after a halt
-        p.tx = clamp(p.hx + rand(-PACK.roam, PACK.roam), 20, WILD.W - 20); p.ty = clamp(p.hy + rand(-PACK.roam, PACK.roam), 20, WILD.H - 20); p.wait = rand(1, 5); return;
+        const g = packGoal(p);
+        if (!g) { p.wait = rand(2, 4); return; }
+        p.tx = g.x; p.ty = g.y; m.home = !!g.home; p.wait = g.home ? 0 : rand(1, 5); return;
       }
       const way = wildRoute(p.x, p.y, p.tx, p.ty, packCost(p.kind));
-      if (!way || pathLength(p.x, p.y, way) > PACK.far) { p.tx = p.x; p.ty = p.y; return; }      // in the water, or the far side of it: they think again
+      if (!way && m.home) { p.hx = p.x; p.hy = p.y; }      // no way back to their old ground: where they are is theirs now
+      if (!way || (!m.home && pathLength(p.x, p.y, way) > PACK.far)) { p.tx = p.x; p.ty = p.y; p.wait = rand(0.5, 1.5); return; }      // the far side of the water: they think again
       m.path = way;
     }
   }
