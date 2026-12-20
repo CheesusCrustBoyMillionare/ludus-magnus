@@ -8087,9 +8087,18 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
   assert(JSON.stringify(G.roster) === roster && G.day === day && G.denarii === purse, 'the exhibition changed the campaign');
   ACTIONS.leavearena();
   assert(!fight && modalQueue[0].includes('lessontrain'), 'the steward offers training');
+  closeModal(); G = readSlot(slot); resume();
+  assert(modalQueue[0].includes('lessontrain'), 'a saved lesson resumes at training');
   ACTIONS.lessontrain(String(g.id), 'agi');
-  assert(g.activity === 'agi' && ui.sel === g.id && G.day === day && readSlot(slot).roster[1].activity === 'agi', 'training saved without advancing');
-  assert(G.tut.on && TUTORIAL[G.tut.step].target === '[data-act=skipdays]', 'the steward points to the games');
+  assert(byId(g.id).activity === 'agi' && ui.sel === g.id && G.day === day && readSlot(slot).roster[1].activity === 'agi', 'training saved without advancing');
+  assert(G.tut.on && tourSteps(G.tut)[G.tut.step].training, 'the steward shows the other man’s orders');
+  ACTIONS.activity(G.roster[0].id, 'str', document.createElement('button'));
+  assert(tourSteps(G.tut)[G.tut.step].firstGames && $('#topbar').innerHTML.includes('data-act="skipdays"'), 'the calendar shortcut is there even when market comes first');
+  G.day = GAMES_EVERY - 1; render();
+  assert(!/data-act="skipdays"[^>]*disabled/.test($('#topbar').innerHTML), 'advance the last week');
+  ACTIONS.skipdays();
+  assert(isGamesDay() && !tourSteps(G.tut)[G.tut.step].firstGames, 'the guide moves on at the games');
+  modalQueue.length = 0; G.pendingEvent = null; G.eventQueue = [];
   ACTIONS.tutoff(); ACTIONS.tuton();
   assert(G.tut.step === 0 && G.tut.on, 'the long tour is still available');
   ACTIONS.tutoff(); introNotice(); ACTIONS.tutstart(); ACTIONS.lessonpick(String(g.id));
@@ -8099,6 +8108,11 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
   assert(fight && fight.B.hands && fight.B.blunt, 'manual practice');
   finishFight(); ACTIONS.leavearena();
   assert(modalQueue[0].includes('lessontrain'), 'the briefing kept the lesson');
+  ACTIONS.lessonskip();
+  assert(!modalQueue.length && !readSlot(slot).tut.lesson && !G.tut.on, 'dismissal persists');
+  G.tut = { on: true, step: 7, v: 5 };
+  const old = tutorState();
+  assert(old.step === 7 && !old.lesson && tourSteps(old) === TUTORIAL, 'existing tours retain their steps');
 }));
 
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
