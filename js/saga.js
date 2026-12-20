@@ -70,9 +70,10 @@ const SAGA = [
   { id: 'sagaGlycon', when: S => S.ch === 9 && G.day >= S.at + 1 },
   { id: 'sagaAccount', when: S => S.ch === 11 && G.day >= S.at + 1 },
   // Act IV, once the Great Arena is open: the Senator's own table; and the reckoning, asked again every eight weeks
-  // until it is settled or the rider from Rome comes first.
+  // until it is settled or the rider from Rome comes first. The reckoning is asked only when the note can be settled
+  // some way (an answer other than the last, which puts it off, can be given): with nothing to choose it waits.
   { id: 'sagaTable', when: S => S.ch === 12 && tier() >= 3 && G.day >= S.at + 2 },
-  { id: 'sagaReckon', when: S => S.ch === 13 && G.day >= S.at + (S.said.sagaReckon ? 8 : 2) },
+  { id: 'sagaReckon', when: S => S.ch === 13 && G.day >= S.at + (S.said.sagaReckon ? 8 : 2) && EVENTS.sagaReckon.opts.slice(0, -1).some(o => o.ok({})) },
 ];
 // Called at the end of each week (endDay, sim.js): the next chapter, if its moment has come and the school is at home
 // with nothing else waiting on it.
@@ -444,10 +445,13 @@ function sagaEnding() {
   const P = SAGA_PATHS[S.path];
   return { said: P ? P.after : 'The note of debt is still owed, and Phileros will be at the gate when you come home.', last: P ? P.end : '', boons: sagaBoons() };
 }
-// An heir begins: whoever the family brought home comes with the new house.
-function sagaHeir() {
+// An heir begins: the weeks the story counts from are moved onto the new house's count (shift: the weeks the old
+// house stood, startHeir in sim.js), and whoever the family brought home comes with the new house.
+function sagaHeir(shift) {
   const S = G.dynasty && G.dynasty.saga;
-  if (S && S.witness === 'school') G.staff.medicus = Object.assign({ since: G.day }, SAGA_MEDICUS);
+  if (!S) return;
+  if (shift) { S.at -= shift; if (typeof S.boonAt === 'number') S.boonAt -= shift; }
+  if (S.witness === 'school') G.staff.medicus = Object.assign({ since: G.day }, SAGA_MEDICUS);
 }
 
 addEvents({

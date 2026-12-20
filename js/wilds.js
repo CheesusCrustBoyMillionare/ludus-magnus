@@ -450,6 +450,17 @@ function wildMap() {
   if (M.fog.length !== Math.ceil(WILD.FW * WILD.FH / 8)) M.fog = new Array(Math.ceil(WILD.FW * WILD.FH / 8)).fill(0);
   return M;
 }
+// An heir begins: what the family keeps of the province was written down in the old house's weeks, and is moved onto the
+// new house's count (shift: the weeks the old house stood; startHeir, sim.js). A place done or a country made safe stays
+// so (its week is also whether it was: never under the first), a place used waits out only what was left of its while,
+// and a story set aside comes back when it said it would.
+function wildHeir(shift) {
+  const M = G.dynasty.map;
+  if (!M || !shift) return;
+  for (const o of [M.done, M.safe || {}]) for (const k in o) if (typeof o[k] === 'number') o[k] = Math.max(1, o[k] - shift);
+  for (const k in M.used || {}) M.used[k] -= shift;
+  for (const id in M.tales || {}) { const t = M.tales[id]; if (t.wait) t.wait -= shift; if (typeof t.done === 'number') t.done = Math.max(1, t.done - shift); }
+}
 const fogAt = (fx, fy) => { if (fx < 0 || fy < 0 || fx >= WILD.FW || fy >= WILD.FH) return false; const i = fy * WILD.FW + fx; return (wildMap().fog[i >> 3] & (1 << (i & 7))) !== 0; };
 const wildSeen = (x, y) => fogAt(Math.floor(x / WILD.FOG), Math.floor(y / WILD.FOG));
 

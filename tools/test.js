@@ -7171,7 +7171,7 @@ test('the main story, Act III: Aquila\'s men come for the school, sooner if his 
   }
 }));
 
-test('the main story, Act IV and its endings: the Senator\'s table waits for the Great Arena and his man calls the school out, for twice the stakes if he was refused; the reckoning settles the note with the Magistrate, the goddess or the Senator, each only with what it asks, or waits; the rider from Rome takes what is still owed; the Emperor offers his boon; and an heir is brought the note, and Glycon', () => game()(function () {
+test('the main story, Act IV and its endings: the Senator\'s table waits for the Great Arena and his man calls the school out, for twice the stakes if he was refused; the reckoning settles the note with the Magistrate, the goddess or the Senator, each only with what it asks, or waits, and is not asked while none of the three can be had; the rider from Rome takes what is still owed; the Emperor offers his boon; and an heir is brought the note, and Glycon', () => game()(function () {
   // a week passes; anything the story is not waiting on is put aside unanswered
   const week = () => { endDay(); if (G.pendingEvent && !EVENTS[G.pendingEvent.id].saga) { G.pendingEvent = null; G.eventQueue = []; } return G.pendingEvent ? G.pendingEvent.id : null; };
   const until = (id, n) => { for (let i = 0; i < n; i++) { const got = week(); if (got) { assert(got === id, 'the story came to ' + got + ' where ' + id + ' was looked for'); return i; } } assert(false, id + ' was not told in ' + n + ' weeks'); };
@@ -7212,8 +7212,9 @@ test('the main story, Act IV and its endings: the Senator\'s table waits for the
   assert(S.path === 'bargain' && S.writ === 'sold', 'the account was not sold to the Senator at the reckoning');
   // nothing settled: the rider takes it, paid in full, or taken and the rest a debt on the house
   for (const rich of [true, false]) {
-    S = at12({ witness: null, writ: 'burned' }); table(S, 0); until('sagaReckon', 4);
-    assert(!EVENTS.sagaReckon.opts.slice(0, 3).some(o => o.ok({})), 'the note can be settled with nothing in hand'); answerEvent(3);
+    S = at12({ witness: null, writ: 'burned' }); table(S, 0);
+    assert(!EVENTS.sagaReckon.opts.slice(0, 3).some(o => o.ok({})), 'the note can be settled with nothing in hand');
+    for (let k = 0; k < 12; k++) assert(!week(), 'the reckoning was asked with nothing to choose but to put it off');
     G.fame = FINAL_FAME; until('sagaRider', 3); G.denarii = rich ? 8000 : 1000;
     assert(EVENTS.sagaRider.speaks === 'saga:phileros' && EVENTS.sagaRider.opts[0].ok({}) === rich, 'the note can be paid without the money');
     answerEvent(0);
@@ -7221,6 +7222,10 @@ test('the main story, Act IV and its endings: the Senator\'s table waits for the
     if (!rich) { for (let k = 0; k < graceDays() + 1 && !G.ruin; k++) { endDay(); G.pendingEvent = null; } assert(G.ruin, 'a debt the school cannot pay does not bring it down'); }
     else for (let k = 0; k < 8; k++) assert(!week(), 'the rider came twice');
   }
+  // nothing in hand: the reckoning is not asked until something is, and then it is
+  S = at12({ witness: null, writ: 'burned' }); table(S, 0);
+  for (let k = 0; k < 4; k++) assert(!week(), 'the reckoning was asked with nothing in hand');
+  S.writ = 'account'; until('sagaReckon', 2); answerEvent(3);
   // the rider before the story was ended: it is closed
   S = at12({ ch: 5 }); G.fame = FINAL_FAME; until('sagaRider', 3); answerEvent(0);
   assert(S.path === 'pay' && S.ch === 14 && S.note.state === 'paid', 'the rider did not close a story that was not ended');
@@ -7230,6 +7235,23 @@ test('the main story, Act IV and its endings: the Senator\'s table waits for the
   assert(G.dynasty.gen === 2 && G.staff.medicus && G.staff.medicus.saga === 'glycon' && G.dynasty.saga.ch === 13, 'Glycon did not come with the new house');
   S = G.dynasty.saga; G.tally.wins = 1; const aq = houseOf('aquila').grudge; until('sagaHeirNote', 4);
   answerEvent(1); assert(S.gen === 2 && houseOf('aquila').grudge === clamp(aq + 10, 0, 100) && S.note.state === 'owed', 'the note does not follow the name');
+  assert(!badNumber(G), 'a bad number');
+}));
+
+test('an heir counts his weeks from the first, and what the family keeps is moved onto his count: the story told a week before the fall goes on as soon after as it would have, a story of the province set aside comes back when it said, a place used waits out only what was left of its while, and what was done stays done', () => game()(function () {
+  const week = () => { endDay(); if (G.pendingEvent && !EVENTS[G.pendingEvent.id].saga) { G.pendingEvent = null; G.eventQueue = []; } return G.pendingEvent ? G.pendingEvent.id : null; };
+  newGame(); G.tally.wins = 1; G.day = 300;
+  const S = G.dynasty.saga; Object.assign(S, { ch: 1, at: 299, said: { sagaScroll: 'mark' } });
+  const M = wildMap(), name = Object.keys(LAND_USE)[0];
+  taleOf('glycon').wait = 303; M.done.x1 = 120; M.used = { [name]: 299 }; S.boon = 'purse'; S.boonAt = 280;
+  const g = G.roster[0]; g.questAsk = 310;
+  beginRuin('debt'); ruinFighter(g.id); startHeir();
+  assert(G.dynasty.gen === 2 && G.day === 1 && G.dynasty.saga === S, 'the heir did not begin');
+  assert(S.at === 0 && taleOf('glycon').wait === 4 && M.done.x1 === 1 && siteDone({ id: 'x1' }) && M.used[name] === 0 && S.boonAt === -19, 'the family\'s weeks were not moved onto the heir\'s: ' + JSON.stringify([S.at, taleOf('glycon').wait, M.done.x1, M.used[name], S.boonAt]));
+  const kept = G.roster[G.roster.length - 1]; assert(kept.name === g.name && kept.questAsk === 11, 'the man brought out of the fall asks again on the old count');      // (he is the last to come in)
+  // Phileros comes first with the note, and the strongbox is found in the weeks it would have been
+  const seen = []; for (let i = 0; i < 6 && seen.length < 2; i++) { const id = week(); if (id) { seen.push(id); answerEvent(0); } }
+  assert(seen.join() === 'sagaHeirNote,sagaStrongbox', 'the story waits out the old house\'s years after an heir: ' + seen.join());
   assert(!badNumber(G), 'a bad number');
 }));
 
