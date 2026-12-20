@@ -25,6 +25,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/rooms.js` | The inside of a place (lair, camp, ruin, tomb): the chart of its nodes and the picture of each room (`ROOMS`), staged like a landmark scene |
 | `js/intro.js`, `js/art.js` | The opening pictures; icons, item art, portraits, the small pictures over the four figures of the side bar (`sidePic`), and the fitting of a small picture to its place on the page (`dotFit`) |
 | `js/codex.js` | The encyclopedia's pages, written out of the tables of the rules (`codexEntries`); its window is `codexModal` in `main.js` |
+| `js/steam.js` | The game played from Steam: what the exe says of Steam as the page loads (`steamSaid`), the campaigns kept in the files Steam Cloud carries (`steamStore`, handed out by `saveStore` in `sim.js`), and the deeds told to Steam as achievements (`steamDeeds`). Its other half is class `Steam` in `desktop/Program.cs`, which calls Valve's `steam_api64.dll` when it is beside the exe (in the Steam depot only, never built into the exe) |
 | `js/playtest.js` | What players do, counted and sent to PostHog (`playtestSaw`, called from `ACTIONS`); its key and host (`PLAYTEST`), and its switch |
 | `js/main.js` | The interface: the main menu the game opens on, screens, modals, the arena overlay, `ACTIONS` |
 | `js/a11y.js` | Keyboard and screen-reader support |
@@ -197,7 +198,7 @@ The first seven are the rules and run without a page (`tools/rules.js` names the
   `provAvenue`, `provDress`, `provGreater`), over `provLandSteps` in `province.js`, which hands them its brushes.
 - `typeof X !== 'undefined'` guards are there because tests load only some of the scripts. Keep them in the rules scripts.
 - Comments are plain sentences saying what a thing is for. Match that.
-- Saves are in `localStorage` and old saves are upgraded on load (`sim.js`); a change to the shape of `G` needs an upgrade step and a test.
+- Saves are in `localStorage` (through `saveStore()`, which is Steam's files when the game is played from Steam) and old saves are upgraded on load (`sim.js`); a change to the shape of `G` needs an upgrade step and a test.
 - `tools/test.js` reads some source text directly (it cuts pieces out of scripts between two names). If a test fails after
   code was moved or renamed, look there first.
 - A test of the interface plays the whole game on a stand-in page: every script, the real `ACTIONS` and `render()`

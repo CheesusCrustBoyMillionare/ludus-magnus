@@ -7419,6 +7419,41 @@ test('what players do is counted: nothing is sent without a key, from a develope
     ACTIONS.playtest(); assert(!playtest.off && playtestOn(), 'switched on again');
   } finally { fetch = keepFetch; PLAYTEST.key = keepKey; location.hostname = keepAt; playtest.wait.length = 0; clearTimeout(playtest.timer); playtest.timer = 0; }
 }));
+
+// Played from Steam, the exe writes into the page what Steam says (steamSaid) and hears what the page tells it (desktop/Program.cs).
+test('played from Steam, campaigns are kept in the files Steam Cloud carries and not in the browser, those the browser kept are brought in the first time only, each deed done is a Steam achievement, and nothing is counted until the switch is turned on', () => {
+  const kept = wholeGame()(function () { for (const k in mem) delete mem[k]; slot = 2; newGame(); G.tally.wins = 3; save(); return JSON.stringify(mem); });
+  const onSteam = (fresh, saves) => {
+    const told = [], browser = JSON.parse(kept);
+    const run = pageGame({ quick, assert, whole: true, globals: { steamSaid: { on: true, fresh, saves }, chrome: { webview: { postMessage: m => told.push(m) } },
+      localStorage: { getItem: k => (k in browser ? browser[k] : null), setItem(k, v) { browser[k] = String(v); }, removeItem(k) { delete browser[k]; } } } });
+    return { told, browser, run };
+  };
+  // the first time: what the browser kept is brought in, and the campaign is opened from Steam's files
+  let { told, browser, run } = onSteam(true, {});
+  const said = told.map(m => m.split('\n').slice(0, 2).join(' '));
+  assert(said.includes('keep ludus-magnus-slot-2') && said.includes('keep ludus-magnus-current'), 'the campaign the browser kept is brought in: ' + said.join(', '));
+  assert(run(function () { return slot === 2 && G.tally.wins === 3 && !!steamStore && playtest.off; }), 'and opened, with nothing counted');
+  told.length = 0;
+  run(function () { G.tally.wins = 10; checkDeeds(); save(); });
+  assert(told[0] === 'deed\nwin1 win10' && told.length === 2 && told[1].startsWith('keep\nludus-magnus-slot-2\n{') && JSON.parse(told[1].split('\n')[2]).tally.wins === 10, 'two deeds done are told to Steam, and the campaign is kept: ' + told.map(m => m.slice(0, 40)).join(' | '));
+  assert(JSON.parse(browser['ludus-magnus-slot-2']).tally.wins === 3, 'and not in the browser');
+  told.length = 0; run(function () { deleteSlot(2); });
+  assert(told.join() === 'drop\nludus-magnus-slot-2', 'a campaign thrown away is thrown away on Steam: ' + told.join());
+  // once the account has played on this computer, what the browser still has is not brought in again; what Steam has is opened, with its deeds
+  const file = JSON.stringify(Object.assign(JSON.parse(JSON.parse(kept)['ludus-magnus-slot-2']), { deeds: { win1: 1 } }));
+  ({ told, run } = onSteam(false, {}));
+  assert(!told.some(m => m.startsWith('keep\nludus-magnus-slot-2')) && run(function () { return !readSlot(2); }), 'the browser\'s campaign is not brought in a second time');
+  ({ told, run } = onSteam(false, { 'ludus-magnus-slot-4': file, 'ludus-magnus-current': '4' }));
+  assert(run(function () { return slot === 4 && !!G.deeds.win1; }) && told[0] === 'deed\nwin1', 'a campaign from Steam is opened, and its deeds told to Steam: ' + told.map(m => m.slice(0, 40)).join(' | '));
+  // what the page tells is what the exe hears; and Valve's dll stays out of the exe, so a copy handed out elsewhere never speaks to Steam
+  const exe = read('desktop/Program.cs'), page = read('js/steam.js');
+  for (const verb of ['keep', 'drop', 'deed']) assert(page.includes(`'${verb}\\n'`) && exe.includes(`verb == "${verb}"`), 'the exe does not hear "' + verb + '"');
+  assert(exe.includes('Steam.PageScript()') && exe.includes('window.steamSaid') && exe.includes('WebMessageReceived') && !read('desktop/build.ps1').includes('steam_api'), 'the exe is not wired to Steam as the page expects');
+  assert(wholeGame()(function () { return DEEDS.every(D => /^[A-Za-z0-9_]+$/.test(D.id)); }), 'a deed has an id Steam cannot take as the name of an achievement');
+  // and with no Steam, nothing of this is there
+  assert(wholeGame()(function () { return steamStore === null && saveStore() === localStorage; }), 'in a browser the campaigns are where they were');
+});
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; ui.handsTold = true;
