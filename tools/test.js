@@ -8053,6 +8053,27 @@ test('the interface: nothing is kept in the middle of a fight, whatever is press
   function viewHelpHasTour() { ui.helpTab = 'fights'; const h = helpModal(); return /data-act="helptut" disabled/.test(h); }
 }));
 
+// The saves window: the five slots down its side, each with the face of the best man of its save, and the one chosen
+// whole beside them. It opens on the slot being played, so that going on is one click; an empty slot offers the three
+// ways to fill it; and it says where the campaigns are kept.
+test('the interface: the saves window shows every slot, opens on the one being played, and shows the one picked', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 2; newGame(); G.tut.on = false; G.label = 'The Red House'; save();
+  slot = 4; newGame(); G.tut.on = false; save(); titleEnd();      // (the campaign is begun: the main menu is behind it)
+  ACTIONS.saves(); let h = modalQueue[0];
+  assert(h.startsWith('<div class="saves">') && (h.match(/class="savetile/g) || []).length === SLOT_COUNT, 'the window does not list every slot');
+  assert(ui.saveSel === 4 && /savetile on[^"]*cur" data-act="slotpick" data-v="4"/.test(h), 'it does not open on the slot being played');
+  assert((h.match(/data-sface="2:0"/g) || []).length === 1 && /data-sface="4:0"/.test(h), 'a slot in use shows no face of its best man');
+  assert(slotInfo(2).men.length === G.roster.length && slotInfo(2).powers[0] >= slotInfo(2).powers[slotInfo(2).powers.length - 1], 'the men of a save are not its strongest first');
+  ACTIONS.slotpick(2); h = modalQueue[0];
+  assert(ui.saveSel === 2 && h.includes('value="The Red House"') && h.includes('data-act="slotload" data-v="2"') && h.includes('data-act="slotdel" data-v="2"'), 'the slot picked is not shown whole, with its name and what can be done with it');
+  ACTIONS.slotpick(3); h = modalQueue[0];
+  assert(['slotnew', 'slotcopy', 'slotimport'].every(a => h.includes(`data-act="${a}" data-v="3"`)) && !h.includes('data-act="slotload"'), 'an empty slot does not offer the ways to fill it');
+  assert(h.includes($t('main.savesModal.where.kept_in_the_programs_own_folder')) || h.includes($t('main.savesModal.where.kept_in_this_browser_on_this')), 'the window does not say where the campaigns are kept');
+  ACTIONS.slotdel(2); ACTIONS.slotpick(2); assert(ui.confirmSlot === null && slotInfo(2), 'a delete half asked for outlives picking another slot');
+  closeModal();
+}));
+
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {
   const main = read('js/main.js'), boot = main.slice(main.indexOf('// ---------- boot ----------'));
   assert(boot.includes('titleShow(') && boot.includes('unbegunHouse()') && !boot.includes('showReports(') && !boot.includes('intro('), 'the game does not open on the main menu');

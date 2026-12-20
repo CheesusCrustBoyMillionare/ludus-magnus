@@ -730,28 +730,16 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 .kvs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kvs.three b { font-size: 14px; }
 
-/* saves: one card a campaign, with what you would want to know before loading it */
+/* a card in a list of a window: a house visiting from another province, a mod */
 .slot { border: 1px solid rgba(90, 60, 20, .55); background: rgba(120, 80, 30, .1); border-radius: 2px; padding: 7px 10px; margin: 6px 0; }
-.slot.cur { border-color: #8a5a10; box-shadow: inset 4px 0 0 #b6832c; background: rgba(182, 131, 44, .16); }
-.slot.empty { padding: 4px 10px; background: none; border-style: dashed; }
 .slothead { display: flex; align-items: center; gap: 8px; }
-.slot .sn { flex: none; width: 20px; height: 20px; line-height: 20px; text-align: center; font: 700 12px/20px var(--display); color: #f2e6cc; background: #5a3d1c; border-radius: 2px; }
-.slot.empty .sn { background: rgba(90, 60, 20, .4); }
-.slothead input { flex: 1; min-width: 0; font: 700 14px var(--display); letter-spacing: .04em; color: #2c1c10; background: transparent; border: 0; border-bottom: 1px dashed rgba(90, 60, 20, .5); padding: 1px 2px; }
-.slothead input::placeholder { color: rgba(60, 40, 20, .55); font-weight: normal; }
-.slothead input:focus { outline: none; border-bottom: 1px solid #8a5a10; background: rgba(255, 255, 255, .25); }
 .slothead .when { flex: none; font-size: 11px; color: #5a4830; }
 .slot .sp { flex: 1; }
-.slotfacts { display: grid; grid-template-columns: .6fr 1.5fr .7fr .8fr .8fr 1.5fr; gap: 8px; margin: 6px 0; }
-.slotfacts > div { min-width: 0; }
-.slotfacts span { display: block; font: 9px var(--display); letter-spacing: .08em; text-transform: uppercase; color: #5a4830; }
-.slotfacts b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-.slotfacts b.bad { color: #a3261b; } .slotfacts small { font-weight: normal; color: #5a4830; }
 .slotacts { display: flex; align-items: center; gap: 6px; }
 .slotacts .dim { font-size: 12px; color: #5a4830; }
 #modalBox button.mini { padding: 2px 9px; font-size: 11px; }
 #modalBox button.danger { background: linear-gradient(180deg, #c8463a, #8e1b14); color: #fff; border-color: #5c120d; }
-.slotfacts span { font-size: 10px; color: #4a3a22; } .slothead .when { color: #4a3a22; }
+.slothead .when { color: #4a3a22; }
 
 /* the province: the places you know of, as a list to set out from */
 #camp .place { min-height: 0; padding: 2px 8px; }
@@ -1119,16 +1107,62 @@ table.keys td:first-child { white-space: nowrap; font-family: Consolas, monospac
   .codex .ctop input { width: 150px; }
 }
 /* ---- saves ---- */
-#modalBox.savebox { max-width: 700px; }
 #modalBox .saves .savenow { margin: 0 0 6px; font-size: 13px; color: #54401f; }
-.saves .slot { margin: 5px 0; padding: 6px 10px; }
-.slotway { position: relative; height: 5px; margin: 6px 0 0; background: rgba(60, 36, 12, .25); border-radius: 1px; }
-.slotway i { display: block; height: 100%; background: linear-gradient(90deg, #8a5a10, #e0aa3e); border-radius: 1px; }
-.slotway u { position: absolute; top: -2px; width: 1px; height: 9px; background: rgba(60, 36, 12, .6); }
-.saves .slotfacts { margin: 4px 0; }
-.slotfree { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.slotfree .lbl { font: 700 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #5a4830; width: 100%; }
-.slotfree .slot.empty { display: flex; align-items: center; gap: 5px; margin: 0; padding: 4px 8px; flex: 1 1 auto; }
+/* The five slots down the left, each a button with the face of its best man, and the one chosen whole on the right. */
+#modal #modalBox.savebox { max-width: 880px; padding-top: 16px; padding-bottom: 16px; }
+#modalBox .saves .savemsg { margin: 0 0 6px; font-size: 13px; }
+.savegrid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.savelist { display: flex; flex-direction: column; gap: 5px; }
+#modalBox .savetile { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 66px; margin: 0; padding: 5px 8px 5px 5px; text-align: left; text-transform: none; letter-spacing: 0; font: inherit; color: #2c1c10; text-shadow: none; background: rgba(120, 80, 30, .1); border: 1px solid rgba(90, 60, 20, .55); border-radius: 2px; box-shadow: none; cursor: pointer; }
+#modalBox .savetile:hover { background: rgba(182, 131, 44, .16); }
+#modalBox .savetile.on { background: rgba(182, 131, 44, .28); border-color: #6f4708; box-shadow: inset 4px 0 0 #b6832c; }
+#modalBox .savetile.empty { background: none; border-style: dashed; }
+#modalBox .savetile.empty.on { background: rgba(182, 131, 44, .12); }
+.savetile .sn { position: absolute; left: 3px; top: 3px; z-index: 1; min-width: 14px; height: 14px; font: 700 10px/14px var(--display); text-align: center; color: #f2e6cc; background: #4a3214; border-radius: 1px; }
+.savetile .portrait, .savetile .nobody { flex: none; width: 48px; height: 56px; }
+.savetile .nobody { box-sizing: border-box; border: 1px dashed rgba(90, 60, 20, .5); background: rgba(90, 60, 20, .08); }
+.savetile .st { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.savetile .st b { font: 700 14px var(--display); letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#modalBox .savetile .st .bad { color: #a3261b; }
+.savetile .st small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.savedetail { display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 10px 12px; background: rgba(120, 80, 30, .1); border: 1px solid rgba(90, 60, 20, .55); border-radius: 2px; }
+.savedetail.empty { border-style: dashed; background: none; }
+.savedetail h3 { margin: 0; font: 700 15px var(--display); letter-spacing: .06em; color: #2c1c10; }
+.savehead { display: flex; gap: 12px; align-items: flex-start; }
+.savehead .portrait.big { flex: none; width: 96px; height: 112px; }
+.savetitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.savename { width: 100%; box-sizing: border-box; font: 700 19px var(--display); letter-spacing: .04em; color: #2c1c10; background: transparent; border: 0; border-bottom: 1px dashed rgba(90, 60, 20, .5); padding: 1px 2px; }
+.savename::placeholder { color: rgba(60, 40, 20, .55); font-weight: normal; }
+.savename:focus { outline: 2px solid #2c1c10; outline-offset: 1px; border-bottom-color: #8a5a10; background: rgba(255, 255, 255, .25); }
+.savetitle .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.savetitle .when { font-size: 12px; color: #4a3a22; }
+.saveway { position: relative; height: 7px; margin-top: 2px; background: rgba(60, 36, 12, .25); border-radius: 1px; }
+.saveway i { display: block; height: 100%; background: linear-gradient(90deg, #8a5a10, #e0aa3e); border-radius: 1px; }
+.saveway u { position: absolute; top: -3px; width: 2px; height: 13px; margin-left: -1px; background: rgba(60, 36, 12, .7); }
+#modalBox .savefacts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+#modalBox .savefacts span { display: block; font: 10px var(--display); letter-spacing: .08em; text-transform: uppercase; color: #4a3a22; }
+#modalBox .savefacts b { font-size: 16px; }
+#modalBox .savefacts b.bad { color: #a3261b; }
+.savemen .lbl, .savedetail .lbl { display: block; margin-bottom: 4px; font: 700 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #4a3a22; }
+.savemen > div { display: flex; gap: 8px; flex-wrap: wrap; }
+.saveman { display: flex; flex-direction: column; align-items: center; width: 64px; }
+.saveman .portrait { width: 48px; height: 56px; }
+.saveman b { max-width: 100%; margin-top: 3px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saveman small { font-size: 11px; }
+.saveback { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: rgba(60, 36, 12, .08); border-left: 3px solid rgba(90, 60, 20, .5); }
+.saveback > span { flex: 1; min-width: 0; font-size: 13px; }
+.saveacts { margin-top: auto; flex-wrap: wrap; }
+.saveacts .sp { flex: 1; }
+.saveways { display: grid; gap: 6px; }
+#modalBox .saveway2 { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin: 0; padding: 9px 12px; text-align: left; }
+#modalBox .saveway2 b { font: 700 14px var(--display); letter-spacing: .05em; }
+#modalBox .saveway2 small { font: 13px/1.35 Georgia, 'Times New Roman', serif; letter-spacing: 0; color: #ecdcbb; }
+#modalBox .saves .savewhere { margin: 8px 0 0; font-size: 12px; color: #4a3a22; }
+.savewhere .cloud::before { content: ''; display: inline-block; width: 14px; height: 9px; margin-right: 6px; vertical-align: -1px; background: #4a3214; border-radius: 5px 5px 2px 2px; box-shadow: 3px -3px 0 -1px #4a3214; }
+@media (max-width: 760px) {
+  .savegrid { grid-template-columns: minmax(0, 1fr); }
+  #modalBox .savefacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* ---- visiting houses: the dialogue where codes change hands, and their list among the rivals ---- */
 #modalBox .visits .savenow { margin: 0 0 6px; font-size: 13px; color: #54401f; }
 .visits .slot .lbl { flex: none; font: 700 10px var(--display); letter-spacing: .1em; text-transform: uppercase; color: #5a4830; }
@@ -1507,16 +1541,6 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 #modalBox .menu .mitem.mchoice small { color: #f0c766; font-weight: 600; }
 /* The menu's own page: its buttons in three groups (the campaign, what may be looked at, the ways out) with a line between. */
 #modalBox .menu .mgap { width: 100%; height: 0; margin: 4px 0; border: 0; border-top: 1px solid rgba(110, 72, 26, .35); }
-/* The saves window, read whole with all five slots in use: it is wider, and a save's figures and its buttons share
-   a row under its name (they stood one over the other, and five such did not fit a 768px window). */
-#modal #modalBox.savebox { max-width: 1060px; padding-top: 16px; padding-bottom: 16px; }
-#modalBox .saves .slot:not(.empty) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; margin: 4px 0; padding: 5px 10px; }
-#modalBox .saves .slot:not(.empty) > .slothead, #modalBox .saves .slot:not(.empty) > .slotway { grid-column: 1 / -1; }
-#modalBox .saves .slot:not(.empty) > .slotfacts { grid-column: 1; margin: 3px 0 1px; }
-#modalBox .saves .slot:not(.empty) > .slotacts { grid-column: 2; justify-content: flex-end; }
-#modalBox .saves .slotacts button:not(.mini) { padding: 4px 11px; font-size: 12px; }
-#modalBox .saves .slotacts .sp { display: none; }
-#modalBox .saves .savenow { margin-bottom: 4px; }
 /* The window for houses from other provinces: wide enough, with its code boxes five lines tall, that the code of a
    full house is seen whole and the box has nothing to scroll. */
 #modal #modalBox:has(.visits) { max-width: 920px; }
@@ -1535,7 +1559,7 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
   .subhead { flex-wrap: wrap; } .subhead small { white-space: normal; }
   [data-pane^="house-"] .panel.list.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane^="house-"] .housecard .deals { flex-wrap: wrap; }
   .panel.list.fourup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #view [data-pane="market"] .lrow.lud .l2 { flex-wrap: wrap; height: auto; }
-  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .saves .slot:not(.empty) { display: block; } #modalBox .saves .slotacts { flex-wrap: wrap; } #modalBox .menu .mlist.two { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } #modalBox .quests .qlist { grid-template-columns: minmax(0, 1fr); max-height: none; } #camp .lrow.place { flex-wrap: nowrap; } #camp .panel.list.dense .lrow { height: auto; } [data-pane="staff"] .stewsays { display: block; } [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 2; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
+  .panel.list.sellmen .lrow { height: auto; min-height: 24px; } #modalBox .ledgrid { grid-template-columns: minmax(0, 1fr); } #modalBox .menu .mlist.two { grid-template-columns: minmax(0, 1fr); } #modalBox .help .hpage, #modalBox .help .hpage.keys { column-count: 1; } #modalBox .quests .qlist { grid-template-columns: minmax(0, 1fr); max-height: none; } #camp .lrow.place { flex-wrap: nowrap; } #camp .panel.list.dense .lrow { height: auto; } [data-pane="staff"] .stewsays { display: block; } [data-pane="staff"] .htiles.brief .htile small { -webkit-line-clamp: 2; } [data-pane="offers"] .panel.list.oneline .lrow { height: auto; padding-top: 3px; padding-bottom: 3px; } [data-pane="offers"] .panel.list.oneline .lrow .grow { display: block; } [data-pane="offers"] .panel.list.oneline .lrow .grow .t { max-width: none; } [data-pane="offers"] .panel.list.oneline.twoup { grid-template-columns: minmax(0, 1fr); } [data-pane="offers"] .panel.list.oneline.twoup .grow > small { display: block; } h2 .h2btn[data-act="caround"] { float: none; margin-left: 8px; }
   #view .panel.list.stall.row8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } #view [data-pane="smith"] .panel.kit.two, #view [data-pane="piece"] .wearers.twoup { grid-template-columns: minmax(0, 1fr); } #view [data-pane="smith"] .panel.kit .kitrow { grid-template-columns: minmax(40px, 1fr) repeat(6, var(--kc, 36px)); } #view [data-pane="smith"] .panel.kit .kitrow small { grid-column: 1 / -1; text-align: left; }
   [data-pane="market"] .panel.list.dense .lrow.lud { height: auto; padding-top: 2px; padding-bottom: 2px; } [data-pane="market"] .panel.list.dense .lrow.lud .grow { display: block; }
   [data-pane="market"] .panel.list.dense .lrow.lud canvas { width: 30px !important; height: 35px !important; } [data-pane="market"] .panel.list.dense .l2 .chip:not(.gold) { display: inline-block; } [data-pane="market"] .panel.list.dense .end.price small { display: block; }
@@ -2194,7 +2218,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #modalBox :focus-visible { outline-color: #2c1c10; box-shadow: 0 0 0 4px #f6e9cc; }
 #modalBox .panel :focus-visible { outline-color: #fff1c2; box-shadow: 0 0 0 4px #120b08; }
 #modalBox:focus { outline: none; }
-.slothead input:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
 [role=button]:not(button) { cursor: pointer; }
 
 /* the places of the town as a list, for a keyboard or a screen reader: out of sight until the keyboard reaches it */
@@ -2222,7 +2245,6 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .ab.locked b { color: var(--dim); }
 .htile.vacant { opacity: 1; }
 .logtabs .num, .rations .ration span, #camp .nowlist b small { opacity: 1; }
-.slot.empty .sn { background: #4a3214; }
 .ab .sig { color: rgba(240, 220, 170, .62); }
 .facbtn .pips { color: #f5d584; }
 
