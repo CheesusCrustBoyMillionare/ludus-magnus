@@ -4042,7 +4042,8 @@ document.addEventListener('click', e => {
 // Where the mouse is over the map of the province, so that a place can say what it is.
 document.addEventListener('mousemove', e => {
   if (!G || !G.field) return;
-  const cv = $('#wildCanvas');
+  const cv = $('#wildCanvas'), row = e.target.closest && e.target.closest('#placeList .place');
+  prov.listed = row ? row.dataset.v : null;      // (a place in the list beside the map, which the map then points out)
   if (e.target !== cv) { prov.mouse = null; return; }
   const r = cv.getBoundingClientRect();
   prov.mouse = { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height };
