@@ -15,7 +15,7 @@ function campFlame() { return Math.max(0, Math.min(1, (campUp() - 0.78) / 0.22))
 // The eagle over the column: how fast she flies, how far behind the column's own movements she is (seconds), and how
 // slowly she comes round to a new heading (the share of the old heading she still has after a second).
 const EAGLE = { speed: 104, lag: 0.55, turn: 0.07 };
-const prov = { land: null, raf: 0, last: 0, prev: 0, path: null, trail: [], face: 'down', walk: 0, moving: false, mini: 0, saved: 0, camX: 0, camY: 0, hint: 0, big: false, night: -1e9 };
+const prov = { land: null, raf: 0, last: 0, prev: 0, path: null, trail: [], face: 'down', walk: 0, moving: false, mini: 0, saved: 0, camX: 0, camY: 0, hint: 0, big: false, night: -1e9, listed: null };
 
 // ---------- the landmarks, as the land paints them ----------
 // The pictures of the forty landmarks on the map are written here, outside the painting of the land (provLandSteps,
@@ -5653,10 +5653,12 @@ function marchWord() {
   const n = marchDays(pathCost(F.x, F.y, prov.path)), miss = daysToGames() <= n && n > 0;
   return { text: `${(prov.dest || $t('province.marchWord.text.your_mark')).toUpperCase()}: ${n === 0 ? $t('province.marchWord.text.there_this_week') : $t('province.marchWord.text.n_week_v_to_go_arriving_week_v2', { n, v: n === 1 ? '' : 'S', v2: G.day + n })}${miss ? $t('province.marchWord.text.the_games_will_be_held_without') : ''}`, miss };
 }
-// Whatever the mouse is resting on: a known place, the town, or nothing.
+// Whatever the mouse is resting on: a known place, the town, or nothing. Off the map, the place it rests on in the
+// list beside it.
 function provHover() {
   const m = prov.mouse;
-  if (!m || !G.field) return null;
+  if (!G.field) return null;
+  if (!m) { const st = prov.listed && siteById(prov.listed); return st && siteKnown(st) ? st : null; }
   return provOn(prov.big ? m.u * WILD.W : prov.camX + m.u * PROV.VW, prov.big ? m.v * WILD.H : prov.camY + m.v * PROV.VH);
 }
 // And whatever stands at a spot of the map: what the mouse is told of, and what a click there sends the column to.
@@ -6735,10 +6737,16 @@ function drawProvince(cv, T) {
   // whatever the mouse is on says what it is
   const hv = provHover();
   if (hv) {
-    const [lines, sk] = hoverLines(hv), hx = hv.x - camX, hy = hv.y - camY;
+    const [lines, sk] = hoverLines(hv), hx = hv.x - camX, hy = hv.y - camY, ex = clamp(hx, 14, PROV.VW - 14), ey = clamp(hy, 22, PROV.VH - 14);
     ctx.strokeStyle = 'rgba(245,213,132,.8)'; ctx.lineWidth = 1;
-    if (hv.out) ctx.strokeRect(Math.round(hx - hv.out.w / 2) - 1.5, Math.round(hy - hv.out.h) - 1.5, hv.out.w + 3, hv.out.h + 6); else ctx.strokeRect(Math.round(hx) - 11.5, Math.round(hy) - 12.5, 23, 20);
-    provCard(ctx, hx, hy - (hv.out ? hv.out.h : 8), lines, sk, LU, PROV.VW, PROV.VH);
+    if (ex !== hx || ey !== hy) {      // (a place in the list that is off the map as it is shown: an arrow at the edge points the way to it, with its card)
+      const a = Math.atan2(hy - ey, hx - ex), c = Math.cos(a), s = Math.sin(a), pt = (f, g) => [Math.round(ex + c * f - s * g) + 0.5, Math.round(ey + s * f + c * g) + 0.5];
+      provCard(ctx, ex - c * 16, ey - s * 16 - 6, lines, sk, LU, PROV.VW, PROV.VH);
+      ctx.fillStyle = '#e0aa3e'; ctx.strokeStyle = '#100a06'; ctx.beginPath(); ctx.moveTo(...pt(9, 0)); ctx.lineTo(...pt(-6, -8)); ctx.lineTo(...pt(-2, 0)); ctx.lineTo(...pt(-6, 8)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      if (hv.out) ctx.strokeRect(Math.round(hx - hv.out.w / 2) - 1.5, Math.round(hy - hv.out.h) - 1.5, hv.out.w + 3, hv.out.h + 6); else ctx.strokeRect(Math.round(hx) - 11.5, Math.round(hy) - 12.5, 23, 20);
+      provCard(ctx, hx, hy - (hv.out ? hv.out.h : 8), lines, sk, LU, PROV.VW, PROV.VH);
+    }
   }
   // night falls when camp is made, and lifts again
   if (campUp() >= 0) {
@@ -7012,16 +7020,7 @@ function drawMini(cv) {
 
 // The places you know of and have not dealt with, to set out for with a click: first what you were sent for or gave
 // your word on, then the rest, nearest first. Each says what kind of matter it is, and a man's journey says whose.
-// The camp's column is read whole beside the map, so the list of places is as long as the room left for it: six at
-// most, fewer when the day's note, a lead, a landmark's own panel or a big school take the height (one at least).
-const PLACE_ROWS = 6;
-function placeRoom() {
-  const F = G.field; if (!F) return PLACE_ROWS;
-  const men = G.roster.filter(g => !g.away), lead = eagleLead() && wildMap().story < 6, here = !!(landmarkHere() && landUseState(landmarkHere()));
-  const promised = men.some(g => g.quest && QUESTS[g.quest.id] && !wildSites().some(st => (st.journey || QUEST_SITE[st.kind]) && questAt(st) === g && siteKnown(st)));
-  const used = 372 + (F.note && F.note.day === G.day ? 50 : 0) + (lead ? 28 : 0) + (promised ? 28 : 0) + (here ? 120 : 0) + (men.length > 2 ? Math.ceil(men.length / 2) * 26 : Math.max(1, men.length) * 32);
-  return clamp(Math.floor((innerHeight / (ui.z || 1) - 16 - used - 22) / 25), 1, PLACE_ROWS);
-}
+// Every one of them is listed: the list scrolls in the room the camp's column leaves it (style.css).
 const TIER_WORD = ['slight', 'some', 'real', 'grave', 'deadly'];
 function placeRows() {
   const F = G.field, M = wildMap();
@@ -7039,14 +7038,13 @@ function compassHtml(x, y) {
   return `<span class="pcomp ${near ? 'here' : ''}"${tip(near ? $t('province.compassHtml.you_are_standing_at_it') : wayTo(x, y).replace(/^./, c => c.toUpperCase()) + '.')}><span class="ring">${near ? '' : `<i style="transform:rotate(${deg}deg)"></i>`}</span><b class="num">${near ? '&middot;' : n === 0 ? '&lt;1' : n}</b><small>${near ? $t('province.compassHtml.here') : n <= 1 ? $t('province.compassHtml.week') : $t('province.compassHtml.weeks')}</small></span>`;
 }
 function placesHtml() {
-  const all = placeRows(), show = placeRoom();
+  const all = placeRows();
   if (!all.length) return `<div class="listnote">${$t('province.placesHtml.no_place_is_known_yet_walk_on_or')}</div>`;
-  return all.slice(0, show).map(({ st, tag, sub, name, what }) => { const dz = siteDanger(st);
+  return all.map(({ st, tag, sub, name, what }) => { const dz = siteDanger(st);
     return `<div class="lrow place" data-act="wildgo" data-v="${st.id}"${tip($t('province.placesHtml.v_v2_click_to_set_out_for_it', { v: what ? what + '\n' : '', v2: dz ? $t('province.placesHtml.danger_dz_of_5', { dz }) : $t('province.placesHtml.no_danger_known') }))}>
       ${compassHtml(st.x, st.y)}
       <div class="grow"><span class="t ${tag ? 'gold' : ''}">${tag ? `<span class="ptag ${tag.toLowerCase()}">${tag}</span>` : ''}${name}</span><small>${sub ? sub + ' &middot; ' : ''}${wildRegion(st.x, st.y)}</small></div>
-      ${dz ? `<span class="pdanger"><span class="skulls">${'<i></i>'.repeat(dz)}</span><small>${TIER_WORD[dz - 1]}</small></span>` : `<span class="pdanger"><small class="safe">${$t('province.placesHtml.no_fight_known')}</small></span>`}</div>`; }).join('')
-    + (all.length > show ? `<div class="listnote">${$t('province.placesHtml.and_v_more_on_the_whole_map', { v: all.length - show })}</div>` : '');
+      ${dz ? `<span class="pdanger"><span class="skulls">${'<i></i>'.repeat(dz)}</span><small>${TIER_WORD[dz - 1]}</small></span>` : `<span class="pdanger"><small class="safe">${$t('province.placesHtml.no_fight_known')}</small></span>`}</div>`; }).join('');
 }
 // Where the column stands just now: what it could bring to a fight, the ground it is on, and the way home.
 function campNowHtml() {
@@ -7191,7 +7189,7 @@ function renderWilds() {
       <div id="campHere">${hereHtml()}</div>
       <div class="pane" data-pane="camp"><div class="subhead">${$t('province.renderWilds.body.places_known_click_to_go')}</div><div class="panel list" id="placeList">${placesHtml()}</div>
       <div class="subhead">${$t('province.renderWilds.body.your_gladiators_length_of', { length: fieldParty().length, length2: men.length, v: men.some(g => g.injury > 0) ? ` ${$t('province.renderWilds.body.length_hurt', { length: men.filter(g => g.injury > 0).length })}` : '', v2: men.some(g => g.perkPending > 0) ? ` &middot; <span class="gold">${men.filter(g => g.perkPending > 0).length === 1 ? $t('province.renderWilds.body.perk_name', { name: men.find(g => g.perkPending > 0).name }) : $t('province.renderWilds.body.length_perks_to_choose', { length: men.filter(g => g.perkPending > 0).length })}</span>` : '' })}</div>
-      <div class="panel list ${men.length > 2 ? $t('province.renderWilds.body.twoup_dense') : ''}">${men.map(campRow).join('') || `<div class="listnote">${$t('province.renderWilds.body.nobody_is_with_you')}</div>`}</div>
+      <div class="panel list ${men.length > 2 ? 'twoup dense' : ''}">${men.map(campRow).join('') || `<div class="listnote">${$t('province.renderWilds.body.nobody_is_with_you')}</div>`}</div>
       <div class="listnote"${tip('fieldrules')}>${$t('province.renderWilds.body.v_walked_cleared_places_dealt', { v: Math.round(wildExplored() * 100), cleared: M.cleared })} <span class="${safeRegions().length ? 'gold' : ''}"${tip($t('province.renderWilds.body.a_region_is_safe_when_every_lair', { SAFE_TOLL, join: Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n') }))}>${$t('province.renderWilds.body.length_of_length2_regions_safe_v', { length: safeRegions().length, length2: Object.keys(regionTally()).length, v: safeRegions().length ? $t('province.renderWilds.body.v_a_week', { v: SAFE_TOLL * safeRegions().length }) : '' })}</span>${M.bounties ? $t('province.renderWilds.body.bounties_bount_v_taken', { bounties: M.bounties, v: M.bounties === 1 ? 'y' : $t('province.renderWilds.body.ies') }) : ''}</div></div>`;
   $('#camp').innerHTML = head + body;
   if (typeof landRender === 'function') landRender();      // the place the column has gone up to, if it has: its picture, and what is to be done there

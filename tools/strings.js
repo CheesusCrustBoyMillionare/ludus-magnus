@@ -60,6 +60,7 @@ const KEY_NAMES = new Set(['Enter', 'Escape', 'Tab', 'Space', 'Shift', 'Control'
   'PageDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Spacebar', 'Esc', 'Left', 'Right', 'Up', 'Down', 'Digit', 'Key', 'Numpad', 'F1', 'Dead']);
 // Strings that look like words to the rules below and are names in the code: each with where and why.
 const KEPT = new Set([
+  'twoup dense',      // province.js, renderWilds: the classes of the list of the men in the camp
 ]);
 
 // ---- reading the scripts ----

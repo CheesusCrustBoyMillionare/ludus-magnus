@@ -540,7 +540,7 @@ h2 { font-size: 16px; margin-bottom: 6px; padding-bottom: 3px; }
 #camp > * { flex: none; }
 #camp > .pane { flex: 1 1 auto; min-height: 0; overflow: auto; }
 #camp .camphead { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 8px; }
-#camp .camphead .title { grid-column: 1 / -1; font: 700 15px var(--display); letter-spacing: .16em; color: var(--gold); text-shadow: 0 2px 0 #000; }
+#camp .camphead .title { grid-column: 1 / -1; font: 700 15px var(--display); letter-spacing: .12em; color: var(--gold); text-shadow: 0 2px 0 #000; }
 #camp .stat { display: flex; flex-direction: column; padding: 2px 6px; background: #1c140f; border: 1px solid var(--bronze-d); line-height: 1.2; }
 #camp .stat b { font: bold 15px Consolas, monospace; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 #camp .stat span { font: 9px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
@@ -1425,11 +1425,27 @@ h2 .h2btn[data-act="caround"] { float: right; margin: 0; }      /* (the Ludus ha
 #camp .lead.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 8px; margin-bottom: 5px; cursor: help; }
 #camp .here .hhead small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #camp .subhead { margin: 4px 0 3px; } #camp [data-pane="camp"] > .subhead:first-child { margin-top: 0; }
-#camp .lrow.place { padding: 0 6px; height: 25px; gap: 7px; }
-#camp .place .pcomp { grid-template-columns: 18px auto auto; grid-template-rows: auto; column-gap: 3px; min-width: 58px; } #camp .place .pcomp .ring { grid-row: auto; width: 18px; height: 18px; } #camp .place .pcomp b, #camp .place .pcomp small { align-self: center; }
-#camp .place .pdanger { flex-direction: row; align-items: center; gap: 4px; min-width: 0; }
-#camp .lrow.place .grow { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 6px; } #camp .lrow.place .grow .t { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#camp .lrow.place .grow small { flex: 0 1 auto; max-width: 34%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A place known is two lines: what it is and what it pays or asks above, and how long it will wait and where it lies
+   under that, between the compass (the way to it, and the weeks' march) and the danger. */
+#camp .lrow.place { padding: 3px 6px; min-height: 0; height: 36px; gap: 8px; }
+#camp .place .pdanger { flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; min-width: 46px; }
+#camp .lrow.place .grow { flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; } #camp .lrow.place .grow .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#camp .lrow.place .grow small { max-width: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+#camp .lrow.place:hover, #camp .lrow.place:focus-visible { background: #2a1d14; box-shadow: inset 3px 0 0 var(--gold); }
+/* The camp's pane fills what is left of the height: the places scroll in what the men and the tally at the foot leave
+   them, so that every place is there to be found, and none is left to the whole map. */
+#camp > .pane[data-pane="camp"] { display: flex; flex-direction: column; overflow: hidden; }
+#camp [data-pane="camp"] > * { flex: none; }
+#camp [data-pane="camp"] > #placeList { flex: 0 1 auto; min-height: 80px; overflow-y: auto; scrollbar-width: thin; }
+#camp [data-pane="camp"] > .listnote:last-child { margin-top: auto; padding-top: 6px; border-top: 1px solid rgba(110, 72, 26, .45); }
+#camp .subhead small span { font: inherit; letter-spacing: inherit; text-transform: none; color: inherit; } #camp .subhead small .bad { color: #f08a7c; } #camp .subhead small .gold { color: var(--gold); }
+#camp .camphead .title > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* In a narrow window the camp stands under the map and the window scrolls: the pane is as tall as what is in it, the
+   places scroll in a part of the window's height, and the little map is no wider than it is at the side. */
+@media (max-width: 1000px) {
+  #camp > .pane[data-pane="camp"] { flex: none; overflow: visible; } #camp [data-pane="camp"] > #placeList { max-height: 55vh; }
+  #camp .campnow { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+}
 #camp #placeList .listnote, #camp [data-pane="camp"] > .listnote { padding: 2px 6px; font-size: 11.5px; }
 #camp .panel.list.dense .lrow { height: 26px; }
 /* The sheet after a fight is read whole. When the fight's own lines are opened they take the room of the lists under
