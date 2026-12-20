@@ -788,6 +788,7 @@ function paintModal() {
   $('#modalBox').classList.toggle('menubox', modalQueue[0].startsWith('<div class="menu">'));
   $('#modalBox').classList.toggle('codexbox', modalQueue[0].startsWith('<div class="codex">'));
   $('#modalBox').classList.toggle('questbox', modalQueue[0].startsWith('<div class="quests">'));
+  $('#modalBox').classList.toggle('modsbox', modalQueue[0].startsWith('<div class="mods">'));
   paintHelpMarks();
   m.hidden = false;
   resultFit();
@@ -2882,6 +2883,7 @@ function eventScene(id) {
   const E = EVENTS[id];
   if (E.wild) return '';
   if (E.field) return 'contracts';
+  if (E.mod) return E.scene;      // (an event of a mod says where it happens: mods.js)
   for (const k in EVENT_SCENE) if (EVENT_SCENE[k].includes(id)) return k;
   return 'ludus';
 }
@@ -3960,6 +3962,21 @@ const ACTIONS = {
   titleset() { ui.menuPage = 'settings'; ui.menuMsg = ''; ui.exitArm = false; showModal(menuModal()); },
   titleexit() { window.close(); },      // (the exe: everything was saved before the menu came up)
   titlereport() { window.open(REPORT_URL, '_blank', 'noopener'); },      // (the page where a player writes down a bug or an idea, opened beside the game)
+  // the Mods window (mods): its switches, a folder added, one taken away, and the page loaded again for them to take effect
+  mods() { if (modalQueue.length) return; ui.modsMsg = ''; showModal(modsModal()); },
+  modadd() { const p = $('#modPick'); if (p) p.click(); },
+  modturn(key) {
+    const off = modsOff(), i = off.indexOf(key);
+    if (i >= 0) off.splice(i, 1); else off.push(key);
+    try { localStorage.setItem(MODS_OFF_KEY, JSON.stringify(off)); } catch (e) { /* storage unavailable: nothing is kept */ }
+    modsPaint('');
+  },
+  modremove(key) {
+    try { localStorage.setItem(MODS_KEY, JSON.stringify(modsKept().filter(k => readMod(Object.assign({}, k, { from: 'added' })).id + ':added' !== key))); } catch (e) { /* storage unavailable */ }
+    ui.modsChanged = true; modsPaint('');
+  },
+  modsreload() { if (G && !titleFresh()) save(); location.reload(); },
+  modshelp() { window.open(MODDING_URL, '_blank', 'noopener'); },      // (the guide for those who make them, modding/README.md, opened beside the game)
   menutitle() { if (fight && !fight.finished) return; save(); closeModal(); titleShow(); },
   // the encyclopedia (further down): opened from the menu and from the main menu, its sections, its pages, and the names in a page that lead to another
   codex() {
@@ -4009,7 +4026,7 @@ const CHANGES = {
 // (it makes its own sound, or the thing it starts does).
 const CLICK_SOUND = {
   cinenext: 'scroll', cineback: 'scroll', cineskip: 'tick', cinereplay: 'scroll',
-  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', menutitle: 'scroll', titlewalk: 'tick',
+  titlego: 'gate', titlenew: 'scroll', titleset: 'scroll', titleexit: 'tick', titlereport: 'tick', mods: 'scroll', modadd: 'tick', modturn: 'tick', modremove: 'tick', modsreload: 'gate', modshelp: 'tick', menutitle: 'scroll', titlewalk: 'tick',
   sagaboon: 'gate', codex: 'scroll', menucodex: 'scroll', codexsec: 'tick', codexpick: 'tick', pgturn: 'scroll', panetab: 'tick', codexgo: 'tick', codexback: 'tick',
   visitcopy: '', visitadmit: '', visitgo: '',
   village: '', sel: 'tick', rowsel: 'tick', dtab: 'tick', rtab: 'tick', dossier: 'tick', pick: 'tick', cpick: 'tick', tpick: 'tick', activity: 'tick', yard: 'tick', speed: 'tick',
@@ -4371,6 +4388,7 @@ document.addEventListener('keydown', e => {
 
 const DESKTOP = location.hostname === 'ludus.game';          // inside the exe, which answers for that name
 const REPORT_URL = 'https://github.com/CheesusCrustBoyMillionare/ludus-magnus/issues/new/choose';      // where a player reports a bug or offers an idea
+const MODDING_URL = 'https://github.com/CheesusCrustBoyMillionare/ludus-magnus/blob/main/modding/README.md';      // how to make a mod
 const canFull = () => !DESKTOP && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
 const isFull = () => !!document.fullscreenElement;
 // In a browser's full screen Escape belongs to the browser: it leaves full screen, and never reaches the game.
@@ -4611,6 +4629,72 @@ document.addEventListener('keydown', e => {
   } else if (e.key === 'Enter' && typing) took();      // (and Enter in the box is not "close", as it is for a window over a fight)
 }, true);
 
+// ---------- mods ----------
+// The Mods window, from the main menu: every mod there is (mods.js), what it adds and what is wrong with it, with a
+// switch for each. In a browser, where there is no mods folder, a folder of the player's is read and kept in its storage
+// (modsAdd). What is changed here is so once the page is loaded again, which the window offers to do.
+function modsModal() {
+  const off = modsOff();
+  let changed = !!ui.modsChanged;
+  const n = (k, one) => k ? `${k} ${one}${k === 1 ? '' : 's'}` : '';
+  const rows = modSources().map(src => {
+    const M = readMod(src), key = M.id + ':' + M.from, was = MODS.find(x => x.id === M.id && x.from === M.from), want = !M.bad && !off.includes(key), now = !!was && was.on;
+    if (want !== now && !(was && was.clash)) changed = true;
+    const bad = (was || M).problems, adds = [n(M.men.length, 'gladiator'), n(M.events.length, 'event'), n(M.origins.length, 'origin')].filter(Boolean).join(', ') || 'nothing';
+    return `<div class="slot${want ? '' : ' modoff'}">
+      <div class="slothead"><b class="modname">${esc(M.name)}</b>${M.version ? `<span class="chip">${esc(M.version)}</span>` : ''}${now ? '<span class="chip gold">In play</span>' : ''}
+        <span class="when">${M.from === 'added' ? 'added in this browser' : 'from the mods folder'}</span></div>
+      ${M.about ? `<p class="modabout">${esc(M.about)}</p>` : ''}
+      <p class="modadds">Adds ${adds}${M.author ? ` &middot; by ${esc(M.author)}` : ''}</p>
+      ${bad.length ? `<details class="modbad"><summary>${n(bad.length, 'problem')} with it</summary><ul>${bad.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+      <div class="slotacts">${M.bad ? '' : `<button data-act="modturn" data-v="${esc(key)}" data-toggle aria-pressed="${want}">${want ? 'On' : 'Off'}</button>`}${M.from === 'added' ? `<button data-act="modremove" data-v="${esc(key)}">Remove</button>` : ''}</div>
+    </div>`;
+  });
+  const where = DESKTOP ? 'A mod is a folder in the <b>mods</b> folder beside the game, or in <b>%LOCALAPPDATA%\\LudusMagnus\\mods</b>; you can also add one from anywhere.' : 'Pick a mod\'s folder (or a folder of several) to add it to this browser.';
+  return `<div class="mods"><h2>Mods</h2>
+    <p class="modsnow">Mods add gladiators to the market, peoples for them to come from, events, and portraits of their own. ${where} A mod is only data: it cannot run anything on your computer.</p>
+    ${rows.join('') || '<p class="dim">No mods yet.</p>'}
+    ${ui.modsMsg ? `<p class="modsmsg" role="status">${ui.modsMsg}</p>` : ''}
+    <input type="file" id="modPick" webkitdirectory multiple hidden>
+    <div class="row"><button class="primary" data-act="close">Close</button><button data-act="modadd">Add a mod folder</button>${changed ? '<button data-act="modsreload">Load the game again to apply</button>' : ''}<button data-act="modshelp" style="margin-left:auto">How to make a mod</button></div></div>`;
+}
+const modsOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="mods">');
+function modsPaint(msg) { if (msg !== undefined) ui.modsMsg = msg; if (modsOpen()) { modalQueue[0] = modsModal(); paintModal(); } }
+// A folder the player picked, read as the exe reads its mods folder: each folder in it with a mod.json is a mod, its
+// JSON files as text and its PNG pictures as they are. It is kept in the browser's storage if it can be read and there is room.
+async function modsAdd(list) {
+  const files = Array.from(list || []), path = f => f.webkitRelativePath || f.name;
+  const roots = files.filter(f => /(^|\/)mod\.json$/i.test(path(f))).map(f => path(f).slice(0, -'mod.json'.length));
+  if (!roots.length) { modsPaint('There is no mod.json in that folder, so it is not a mod. A mod is a folder with a mod.json in it: see modding/README.md.'); return; }
+  const read = (f, url) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); if (url) r.readAsDataURL(f); else r.readAsText(f); });
+  const kept = modsKept(), said = [];
+  for (const root of roots) {
+    const src = { dir: root.replace(/\/$/, '').split('/').pop() || 'mod', files: {}, pics: {} };
+    for (const f of files) {
+      const p = path(f);
+      if (!p.startsWith(root) || roots.some(r => r !== root && r.startsWith(root) && p.startsWith(r))) continue;      // (a mod's own files, and not those of a mod inside it)
+      const rel = p.slice(root.length);
+      if (MOD_FILES.includes(rel.toLowerCase())) src.files[rel.toLowerCase()] = await read(f);
+      else if (/\.png$/i.test(rel) && f.size <= MOD_LIMIT.pic) src.pics[rel] = await read(f, true);
+    }
+    const M = readMod(Object.assign({ from: 'added' }, src));
+    if (M.bad) { said.push(`${esc(src.dir)}: ${esc(M.problems[0])}`); continue; }
+    const at = kept.findIndex(k => readMod(k).id === M.id);
+    if (at >= 0) kept[at] = src; else kept.push(src);
+    said.push(`<b>${esc(M.name)}</b> is added${M.problems.length ? `, with ${M.problems.length} problem${M.problems.length === 1 ? '' : 's'}` : ''}.`);
+  }
+  const text = JSON.stringify(kept);
+  if (text.length > MOD_LIMIT.kept) { modsPaint(`That is more than this browser keeps for mods (${Math.round(MOD_LIMIT.kept / 1048576)} MB in all): nothing was added.`); return; }
+  try { localStorage.setItem(MODS_KEY, text); } catch (e) { modsPaint('This browser has no room left to keep that mod: nothing was added.'); return; }
+  ui.modsChanged = true;
+  modsPaint(said.join(' '));
+}
+addEventListener('change', e => {
+  if (!e.target || e.target.id !== 'modPick') return;
+  modsAdd(e.target.files).catch(err => modsPaint('That folder could not be read: ' + esc(String(err && err.message || err))));
+  e.target.value = '';
+});
+
 // ---------- the main menu ----------
 // The first thing on the screen when the game is opened, and where "Main menu" in the menu leads. The campaign last
 // played is already loaded under it: its picture is the yard of that school as it stands, at its own hour, with the name
@@ -4635,6 +4719,7 @@ function titleMenu() {
     ${item('saves', 'Saves', fresh ? (kept ? 'load one, or bring one in from a file' : 'bring a campaign in from a file') : kept > 1 ? kept + ' campaigns kept' : 'copy, export, or bring one in from a file')}
     ${item('titleset', 'Settings', 'sound, music, how fights are shown')}
     ${item('codex', 'Encyclopedia', 'styles, abilities, traits and gear')}
+    ${item('mods', 'Mods', MODS.some(M => M.on) ? `${MODS.filter(M => M.on).length} on: ${esc(MODS.filter(M => M.on).map(M => M.name).join(', '))}` : 'gladiators, events and portraits that players make')}
     ${item('titlereport', 'Report a bug or idea', 'opens the list on GitHub')}
     ${low ? `<div class="tlow">${low}</div>` : ''}`;
 }

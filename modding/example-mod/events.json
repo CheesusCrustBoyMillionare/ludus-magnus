@@ -1,0 +1,79 @@
+[
+  {
+    "id": "rider",
+    "title": "A rider from the steppe",
+    "text": "A Scythian on a shaggy pony rides up to the gate and laughs at your men. He offers to race **{man}** round the yard, on foot against his horse, for {cost} denarii a side.",
+    "scene": "ludus",
+    "man": "best",
+    "cost": [30, 20],
+    "when": { "week": 2, "denarii": 30 },
+    "chance": 0.5,
+    "options": [
+      {
+        "label": "Take the bet",
+        "pay": "cost",
+        "odds": 0.4,
+        "effects": { "denarii": 60, "manMorale": 12, "manTrain": { "agi": 2 }, "story": "Outran a Scythian horse round the yard, to the wonder of the school." },
+        "result": "{man} cuts the corners the pony cannot, and wins by a stride. You take {cost} denarii of the rider's, and your own back.",
+        "otherwise": {
+          "effects": { "manMorale": -6, "manFatigue": 15 },
+          "result": "The pony wins easily. The rider rides off with your {cost} denarii, still laughing."
+        }
+      },
+      {
+        "label": "Let the men watch him ride instead",
+        "effects": { "morale": 4 },
+        "result": "He shows them how his people shoot from the saddle at a gallop. The men talk of nothing else all evening."
+      },
+      {
+        "label": "Close the gate on him",
+        "result": "He shrugs and rides on to the next school."
+      }
+    ]
+  },
+  {
+    "id": "veteran",
+    "title": {
+      "en": "An old gladiator at the gate",
+      "de": "Ein alter Gladiator am Tor"
+    },
+    "text": "A grey-haired man in a freedman's cap asks to see the lanista of {school}. He says he fought twelve years as a murmillo and won his wooden sword, and that he has drunk all of it since. For {cost} denarii, to pay his debts, he would sign himself back into the school.",
+    "scene": "market",
+    "cost": [60, 40],
+    "when": { "week": 4 },
+    "once": true,
+    "options": [
+      {
+        "label": "Pay his debts and take him in",
+        "pay": "cost",
+        "effects": { "recruit": "vettius" },
+        "result": "Old Vettius signs with a steady hand. The younger men already stop to watch him train."
+      },
+      {
+        "label": "Buy him a meal and send him on",
+        "effects": { "denarii": -5, "morale": 2 },
+        "result": "He eats like a wolf, thanks you gravely, and goes."
+      }
+    ]
+  },
+  {
+    "id": "taunt",
+    "title": "Mud on the gate",
+    "text": "Someone has thrown mud at your gate in the night and written under it that {house} would beat your men with their eyes shut. Everyone knows who paid for it: {lanista}.",
+    "scene": "rivals",
+    "speaks": "house",
+    "when": { "feud": 10 },
+    "options": [
+      {
+        "label": "Throw mud back at theirs",
+        "effects": { "morale": 6, "feud": 8, "fame": 2 },
+        "result": "Your men go over the wall at night with a bucket each. The whole street laughs at {house} in the morning."
+      },
+      {
+        "label": "Wash the gate and say nothing",
+        "effects": { "morale": -3, "feud": -4 },
+        "result": "The gate is clean by noon. Your men think you should have done more."
+      }
+    ]
+  }
+]
