@@ -234,7 +234,7 @@ const onTip = t => !!(t && t.closest && t.closest('#tip'));
 function tipOver(t, e) {
   const el = t.closest ? t.closest('[data-tip], [data-cmp]') : null, btn = t.closest ? t.closest(TIP_BTN) : null;
   // A step can leave the pointer on the yard or calendar. Keep those descriptions clear of the next prompt.
-  if (el && !$('#tutor').hidden && el.matches('#yard, [data-act=skipdays], .tut-glow')) { hideTip(); return; }
+  if (el && !$('#tutor').hidden && el.closest('#yard, [data-act=skipdays], .tut-glow')) { hideTip(); return; }
   const box = $('#tip'), own = btn && el && btn.contains(el) ? btn : null;
   if (el === tipTarget) { if (el) { clearTimeout(tipGo); tipGo = 0; } else if (!tipGo && !clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); }      // come off the explanation onto nothing: it goes
   else if (!el) { tipTarget = null; if (!clsTip && !box.hidden && box.dataset.by !== 'key') tipSoon(); }
@@ -268,7 +268,7 @@ function classTip(k) {
 }
 function classAt(e) {
   const t = e.target;
-  if (!t || !t.closest || t.tagName === 'CANVAS' || t.closest('input, textarea, #tip')) return null;
+  if (!t || !t.closest || t.tagName === 'CANVAS' || t.closest('input, textarea, #tip, .tut-glow')) return null;
   let node = null, off = 0;
   if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(e.clientX, e.clientY); if (r) { node = r.startContainer; off = r.startOffset; } }
   else if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(e.clientX, e.clientY); if (p) { node = p.offsetNode; off = p.offset; } }
@@ -308,9 +308,10 @@ document.addEventListener('mousemove', e => {
 
 const TAB_NAMES = { ludus: $t('main.TAB_NAMES.ludus.ludus'), arena: $t('main.TAB_NAMES.arena.arena'), contracts: $t('main.TAB_NAMES.contracts.contracts'), market: $t('main.TAB_NAMES.market.market'), facilities: $t('main.TAB_NAMES.facilities.household'), smith: $t('main.TAB_NAMES.smith.blacksmith'), patrons: $t('main.TAB_NAMES.patrons.patrons'), rivals: $t('main.TAB_NAMES.rivals.rivals'), chronicle: $t('main.TAB_NAMES.chronicle.chronicle') };
 
-// One optional tutorial. After practice the prompts point to the live controls.
+// One optional tutorial. Each prompt points to the controls used in the game.
 const canTrainHere = g => !g.beast && !g.away && !g.injury;
 const canBeginTutorial = () => !!(G && !fight && !G.field && !G.over && !G.ruin && G.roster.some(canTrainHere));
+const guidedPractice = id => G.tut.on && G.tut.step === TUT.practice && G.tut.id === id;
 const tutorialHeading = () => $t('main.tutorial.progress', { step: G.tut.step + 1, total: TUT.arena + 1 });
 const gamesBeforeMarket = weeks => weeks <= (daysToMarket() || MARKET_EVERY);
 
@@ -319,7 +320,7 @@ function beginTutorial() {
   G.tut = tutorialState(true);
   playtestSaw('tour begun');
   if (modalQueue.length) closeModal();
-  save(); render(); showLesson();
+  save(); showLesson();
 }
 
 function renderTutor() {
@@ -327,33 +328,55 @@ function renderTutor() {
   document.querySelectorAll('.tut-glow').forEach(x => x.classList.remove('tut-glow'));
   ui.wayTo = null; ui.tutAim = null;
   el.hidden = true;
-  const training = t && t.step === TUT.train, g = training && byId(t.id);
-  if (!t || !t.on || t.step < TUT.train || G.ruin || G.over || G.field || fight ||
-      (training && (!g || !canTrainHere(g) || ui.tab !== 'ludus' || ui.school))) {
+  const atSchool = t && t.step < TUT.games;
+  if (!t || !t.on || G.ruin || G.over || G.field || fight ||
+      (atSchool && (ui.tab !== 'ludus' || ui.school || manOpen()))) {
     stewardHome(); tutorPlace(); return;
   }
-  const games = !training && isGamesDay(), door = games ? 'arena' : null;
+  const games = !atSchool && isGamesDay(), door = games ? 'arena' : null;
   if (games && ui.tab === 'arena') {
     t.on = false; keepGame(); stewardHome(); tutorPlace(); return;
   }
-  const step = training ? TUT.train : games ? TUT.arena : TUT.games;
+  const g = atSchool && byId(t.id);
+  if (atSchool && t.step !== TUT.pick && (!g || !canTrainHere(g))) {
+    t.id = null; t.step = TUT.pick; keepGame();
+  }
+  const step = atSchool ? t.step : games ? TUT.arena : TUT.games;
   if (t.step !== step) { t.step = step; SFX.ui('hint'); keepGame(); }
-  const skip = step === TUT.games && gamesBeforeMarket(daysToGames());
-  const sel = training ? `#view [data-pane="roster"] [data-act="activity"][data-v="${g.id}"]:is(${STATS.map(k => `[data-w="${k}"]`).join(',')})`
-    : games ? '#yardOut .leave' : skip ? '[data-act=skipdays]' : '[data-act=endday]';
+  const picking = step === TUT.pick || (step === TUT.practice && ui.sel !== t.id);
+  let sel, prompt, side = 'lefts';
+  if (picking) {
+    sel = '#view [data-pane="roster"] [data-act="sel"][data-trainable] > .grow';
+    prompt = $t('main.tutorial.pick');
+    side = 'above';
+  } else if (step === TUT.practice) {
+    const orders = ui.dtab === 'orders';
+    sel = orders ? `#view .prac [data-act="practice"][data-v="${g.id}"]` : '#view [data-act="dtab"][data-v="orders"]';
+    prompt = orders ? $t('main.tutorial.practice') : $t('main.tutorial.orders', { name: esc(g.name) });
+  } else if (step === TUT.train) {
+    sel = `#view [data-pane="roster"] [data-act="activity"][data-v="${g.id}"]:is(${STATS.map(k => `[data-w="${k}"]`).join(',')})`;
+    prompt = `${$t('main.tutorial.train', { name: esc(g.name) })}
+      <span class="tutskills">${STATS.map(k => `<span>${ic(k)} ${STAT_NAMES[k]}</span>`).join(' ')}</span>`;
+    side = 'above';
+  } else if (games) {
+    sel = '#yardOut .leave'; prompt = $t('main.tutorial.arena');
+  } else {
+    const skip = gamesBeforeMarket(daysToGames());
+    sel = skip ? '[data-act=skipdays]' : '[data-act=endday]';
+    prompt = $t('main.tutorial.games', { key: skip ? 'G' : 'E' });
+  }
   if (games) stewardTo('gate', false); else stewardHome();
   ui.wayTo = door;
-  ui.tutAim = { sel, town: games, side: training ? 'above' : 'lefts' };
-  const targets = document.querySelectorAll(sel);
+  ui.tutAim = { sel, town: games, side, picking };
+  const targets = [...document.querySelectorAll(sel)];
   targets.forEach(x => x.classList.add('tut-glow'));
-  // On short screens the roster pane can be shorter than a row. Reveal the buttons themselves.
-  if (!games && targets.length) targets[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  const prompt = training ? `${$t('main.tutorial.train', { name: esc(g.name) })}
-    <span class="tutskills">${STATS.map(k => `<span>${ic(k)} ${STAT_NAMES[k]}</span>`).join(' ')}</span>`
-    : games ? $t('main.tutorial.arena') : $t('main.tutorial.games', { key: skip ? 'G' : 'E' });
+  // A paged roster can have hidden rows before the first choice.
+  const first = targets.find(x => x.offsetWidth);
+  if (!games && first) first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   el.innerHTML = `<div class="who">${tutorialHeading()}</div>
     <p>${prompt}</p>
     <div class="row">${games ? `<button class="primary" data-act="tutarena">${$t('main.tutorial.go')}</button>` : ''}
+    ${step === TUT.practice ? `<button data-act="tutback">${$t('main.renderTutor.back')}</button>` : ''}
     <button data-act="tutoff">${$t('main.showLesson.end_lesson')}</button></div>`;
   el.hidden = false;
   tutorPlace();
@@ -366,14 +389,24 @@ function tutorPlace() {
   const t = G && G.tut, s = vil.stew, z = ui.z || 1, aim = ui.tutAim, vw = innerWidth, vh = innerHeight;
   const tour = !!(t && t.on && !el.hidden && !G.field && $('#arena').hidden), town = tour && cv.offsetWidth > 0, seen = town && !!s && !s.home;
   const cr = town ? cv.getBoundingClientRect() : null, k = cr ? cr.width / VILLAGE.W : 1, at = (x, y) => [cr.left + x * k, cr.top + y * k];
-  // What he is speaking of: the whole town, or a thing on the page. Several things of a kind (the buttons of every row) are lit as one.
+  // Aim at the whole group, but light the names separately so a wrapped row's training buttons stay dim.
+  const holes = [];
   let lit = tour && aim && aim.town && cr ? [cr.left, cr.top, cr.width, cr.height] : null;
   if (tour && aim && aim.sel && !lit) {
+    const roster = aim.picking && $('#view [data-pane="roster"]'), pane = roster && roster.getBoundingClientRect();
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const q of document.querySelectorAll(aim.sel)) { if (!q.offsetWidth) continue; const r = q.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
+    for (const q of document.querySelectorAll(aim.sel)) {
+      if (!q.offsetWidth) continue;
+      const r = q.getBoundingClientRect();
+      const top = pane ? Math.max(r.top, pane.top, 0) : r.top, bottom = pane ? Math.min(r.bottom, pane.bottom, vh) : r.bottom;
+      if (bottom <= top) continue;
+      if (pane) holes.push([r.left - 5, top - 3, r.width + 10, bottom - top + 6]);
+      x0 = Math.min(x0, r.left); y0 = Math.min(y0, top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, bottom);
+    }
     if (x1 > x0) lit = [x0 - 5, y0 - 5, x1 - x0 + 10, y1 - y0 + 10];
   }
-  const thing = lit && !(aim.town && cr) ? lit : null, holes = lit ? [lit] : [];      // (the town, when its map is on the screen; from inside a place, the way out to it)
+  if (lit && !holes.length) holes.push(lit);
+  const thing = lit && !(aim.town && cr) ? lit : null;      // (the town, when its map is on the screen; from inside a place, the way out to it)
   if (thing && seen) { const [x, y] = at(s.x, s.y - 9); holes.push([x - 12 * k, y - 14 * k, 24 * k, 28 * k]); }
   const n1 = v => Math.round(v * 10) / 10;
   const d = holes.length ? `M0 0H${vw}V${vh}H0Z` + holes.map(([x, y, w, h]) => { const r = Math.min(8, w / 2, h / 2); return `M${n1(x + r)} ${n1(y)}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${n1(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${n1(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}Z`; }).join('') : '';
@@ -555,7 +588,6 @@ function paintModal() {
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
   if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
-  if (modalQueue[0].startsWith('<div class="lesson">')) paintPortraits($('#modalBox'));
 }
 // A fight's result that is taller than the window (a whole column's worth of men, and much that followed) puts those
 // they fought and what followed side by side.
@@ -942,7 +974,7 @@ function gladCard(g) {
   const J = jobOf(g);
   const work = J ? `<div class="awaynote">${$t('main.gladCard.work.away_jobtitle_back_backwhen', { jobTitle: jobTitle(J), backWhen: backWhen(J) })}</div>` : workButtons(g, true);
   const skills = STATS.map(s => `<span class="sk ${trains(g, s) ? 'up' : ''}"${tip(`${STAT_NAMES[s]} ${g.stats[s]}${trains(g, s) ? $t('main.gladCard.skills.in_training') : ''}`)}>${ic(s)}<b class="num">${g.stats[s]}</b></span>`).join('');
-  return `<div class="lrow grow-row lud ${ui.sel === g.id ? 'sel' : ''} ${J ? 'away' : ''}" data-act="sel" data-v="${g.id}">
+  return `<div class="lrow grow-row lud ${ui.sel === g.id ? 'sel' : ''} ${J ? 'away' : ''}" data-act="sel" data-v="${g.id}"${canTrainHere(g) ? ' data-trainable' : ''}>
     <canvas width="48" height="56" style="width:34px;height:40px" data-portrait="${g.id}"></canvas>
     <div class="grow"><span class="t">${g.name} ${styleMark(g)} <small class="inl">${RANKS[g.rank].name} &middot; ${CLASSES[g.cls].name} &middot; ${g.wins}W ${g.losses}L</small></span>
       <div class="l2"><span class="sks"${tip('rating')}>${$t('main.gladCard.power_rating_skills', { rating: rating(g), skills })}</span>${statusChips(g, true)}</div></div>
@@ -1067,7 +1099,8 @@ function gladDetail(g) {
     orders: () => `
       ${g.away ? `<small>${$t('main.gladDetail.pages.he_is_away_from_the_ludus', { jobTitle: jobTitle(jobOf(g)).toLowerCase(), backWhen: backWhen(jobOf(g)) })}</small>` : `
       ${(foe => `<div class="partings practice"><div><b${tip($t('main.gladDetail.pages.you_fight_as_him_with_your_own', { v: foe ? $t('main.gladDetail.pages.against_another_of_your_men') : $t('main.gladDetail.pages.against_a_partner_of_his_own') }))}>${$t('main.gladDetail.pages.practice_on_the_sand_nobody_is')}</b>
-          <div class="prac">${foe}<button data-act="practice" data-v="${g.id}"${tip('practice')}>${$t('main.gladDetail.pages.practise_as_name', { name: g.name })}</button></div></div></div><hr class="sep">`)(practiceFoe(g))}
+          <div class="prac">${foe}<button data-act="practice" data-v="${g.id}"${tip('practice')}>${$t('main.gladDetail.pages.practise_as_name', { name: g.name })}</button>
+          ${guidedPractice(g.id) ? `<button data-act="practice" data-v="${g.id}" data-w="watch">${$t('main.tutorial.watch')}</button>` : ''}</div></div></div><hr class="sep">`)(practiceFoe(g))}
       <div class="partings">
         <div><b${tip($t('main.gladDetail.pages.he_is_worth_about_value_denarii', { value: value(g) }))}>${$t('main.gladDetail.pages.sell_him_worth_about_value', { value: value(g) })}</b>
           <button class="${ui.sellArm === g.id ? 'primary' : ''}" data-act="msell" data-v="${g.id}"${tip('sell')}>${ui.sellArm === g.id ? $t('main.gladDetail.pages.sure_sell_name', { name: g.name }) : $t('main.gladDetail.pages.sell_for_sellprice', { sellPrice: sellPrice(g) })}</button></div>
@@ -2984,6 +3017,7 @@ function openArena(B, more, head) {
   fight = Object.assign({ bout: null, B, speed: fightSpeed(B), wager: 0, pay: 0, last: 0, raf: 0, keys: {} }, more);
   $('#arenaHead').innerHTML = head;
   $('#arena').hidden = false;
+  if (ui.tutAim) renderTutor();
   paintSpeed(); paintOrders(); paintHand(); fitArena();
   drawBattle($('#arenaCanvas').getContext('2d'), B);
   fight.raf = requestAnimationFrame(fightLoop);
@@ -3420,7 +3454,15 @@ const ACTIONS = {
     save(); render();
   },
   rsort() { const i = RSORTS.findIndex(s => s[0] === (ui.rsort || 'cells')); ui.rsort = RSORTS[(i + 1) % RSORTS.length][0]; render(); },
-  sel(v, w, el, e) { if (e.target.closest('select')) return; ui.sel = +v; render(); },
+  sel(v, w, el, e) {
+    if (e.target.closest('select')) return;
+    ui.sel = +v;
+    const t = G.tut, g = byId(v);
+    if (t.on && t.step <= TUT.practice && g && canTrainHere(g)) {
+      t.id = g.id; t.step = TUT.practice; ui.dtab = 'orders'; keepGame();
+    }
+    render();
+  },
   close() { closeModal(); checkEnd(); if (typeof cineFirst === 'function') cineFirst(); },      // (a notice gone: if the school's fame has just brought the Emperor's summons, that is shown now. intro.js)
   endday() {
     if (G.over) { checkEnd(); return; }
@@ -3769,17 +3811,9 @@ const ACTIONS = {
     inp.click();
   },
   tutstart() { beginTutorial(); },
-  lessonpick(v) {
-    const g = byId(v), t = G.tut;
-    if (fight || !t.on || t.step > TUT.practice || (v && (!g || !canTrainHere(g)))) return;
-    t.id = g ? g.id : null;
-    t.step = g ? TUT.practice : TUT.pick;
-    closeModal(); save(); showLesson();
-  },
-  lessonbout(v, w) {
-    const t = G.tut;
-    if (fight || !t.on || t.step !== TUT.practice || t.id !== +v || !byId(v)) return;
-    closeModal(); startPractice(+v, 0, w);
+  tutback() {
+    if (fight || !G.tut.on || G.tut.step !== TUT.practice) return;
+    G.tut = tutorialState(true); save(); showLesson();
   },
   tutarena() {
     if (fight || !G.tut.on || G.tut.step !== TUT.arena || !isGamesDay()) return;
@@ -3788,12 +3822,16 @@ const ACTIONS = {
   tutoff() {
     if (fight || !G.tut.on) return;
     playtestSaw('tour left', { step: G.tut.step });
-    if (G.tut.step < TUT.train) closeModal();
     G.tut = tutorialState(false); save(); render();
   },
 
   // a practice bout as this man (v), against the man chosen for it on his Orders page
-  practice(v) { if (modalQueue.length) closeModal(); if (fight && fight.finished) { $('#arena').hidden = true; fight = null; } startPractice(+v, (ui.pfoe || {})[+v]); },
+  practice(v, w) {
+    if (modalQueue.length) closeModal();
+    if (fight && fight.finished) { $('#arena').hidden = true; fight = null; }
+    const lesson = guidedPractice(+v) ? (w === 'watch' ? 'watch' : 'fight') : null;
+    startPractice(+v, (ui.pfoe || {})[+v], lesson);
+  },
   ruinstep(v) { G.ruin.step = +v; save(); refreshRuin(); },
   ruinpick(v) { ruinFighter(+v || null); save(); refreshRuin(); },
   ruinboon(v) { ruinBoon(v); save(); refreshRuin(); },
@@ -4207,31 +4245,13 @@ function showLesson() {
   const t = G.tut;
   if (!t || !t.on || t.step >= TUT.games || fight || G.field || modalQueue.length) return;
   if (!canBeginTutorial()) { t.on = false; save(); return; }
+  // Start and resume at the school, with the saved fighter and the relevant controls in view.
+  ui.man = null; ui.tab = 'ludus'; ui.school = ui.schoolNext = false;
   const g = byId(t.id);
-  if (t.step !== TUT.pick && (!g || !canTrainHere(g))) { t.step = TUT.pick; t.id = null; save(); }
-  if (t.step === TUT.train) {
-    // Replays can start away from the school or with the chosen row on another page.
-    ui.man = null; ui.tab = 'ludus'; ui.school = ui.schoolNext = false;
-    ui.sel = g.id; ui.dtab = 'stats';
-    if (ui.pgSel) delete ui.pgSel.roster;
-    villagePlace('ludus'); render();
-    return;
-  }
-  const face = m => `<canvas class="portrait" width="96" height="112" data-portrait="${m.id}" aria-hidden="true"></canvas>`;
-  const card = m => `${face(m)}<span><b>${esc(m.name)}</b> &middot; ${CLASSES[m.cls].name}</span>`;
-  let body;
-  if (t.step === TUT.pick) {
-    body = `<h2>${$t('main.showLesson.choose_your_gladiator')}</h2>
-      ${G.roster.filter(canTrainHere).map(m => `<button class="lessonman" data-act="lessonpick" data-v="${m.id}">${card(m)}</button>`).join('')}`;
-  } else {
-    body = `<h2>${$t('main.startPractice.B.blunted_swords')}</h2><div class="lessonman">${card(g)}</div>
-      <p>${$t('main.showLesson.no_wounds_no_wagers_both_men')}</p>
-      <div class="row"><button class="primary" data-act="lessonbout" data-v="${g.id}" data-w="fight">${$t('main.showLesson.fight_as_name', { name: esc(g.name) })}</button>
-      <button data-act="lessonbout" data-v="${g.id}" data-w="watch">${$t('main.showLesson.watch_the_bout')}</button></div>`;
-  }
-  showModal(`<div class="lesson"><div class="lessonhead">${tutorialHeading()}</div>${body}
-    <div class="row">${t.step === TUT.practice ? `<button data-act="lessonpick">${$t('main.renderTutor.back')}</button>` : ''}
-    <button class="mini" data-act="tutoff">${$t('main.showLesson.end_lesson')}</button></div></div>`);
+  ui.sel = g && canTrainHere(g) ? g.id : G.roster.find(canTrainHere).id;
+  ui.dtab = guidedPractice(ui.sel) ? 'orders' : 'stats';
+  if (ui.pgSel) delete ui.pgSel.roster;
+  villagePlace('ludus'); render();
 }
 function introNotice() {
   showModal(`<h2>${$t('main.introNotice.ludus_magnus')}</h2>
@@ -4417,7 +4437,7 @@ document.addEventListener('keydown', e => {
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
     if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }
     else if ((k === 'Enter' || k === ' ' || k === 'Escape') && btns.length === 1 && at.tagName !== 'BUTTON' && at.tagName !== 'SUMMARY') press(btns[0]);
-    else if (k === 'Escape') press($('#modalBox [data-act=close], #modalBox [data-act=tutoff]'));
+    else if (k === 'Escape') press($('#modalBox [data-act=close]'));
     else if (/^[1-9]$/.test(k) && opts[+k - 1]) press(opts[+k - 1]);
     else if (/^[1-3]$/.test(k) && document.querySelectorAll('#modalBox .perkcard')[+k - 1]) press(document.querySelectorAll('#modalBox .perkcard')[+k - 1]);
     return;

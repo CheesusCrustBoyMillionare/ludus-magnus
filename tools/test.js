@@ -8094,14 +8094,23 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
   assert((modalQueue[0].match(/<button/g) || []).length === 2, 'only start and skip');
   ACTIONS.close(); render();
   assert(!G.tut.on && !modalQueue.length && $('#tutor').hidden, 'skipping at the start leaves no advice');
-  introNotice(); ACTIONS.tutstart(); short(modalQueue[0]);
-  assert(G.roster.every(m => modalQueue[0].includes(m.name)), 'the steward shows both starters');
-  ACTIONS.lessonpick(String(g.id)); short(modalQueue[0]);
-  assert($('#tutor').hidden && modalQueue.length === 1 && G.tut.step === TUT.practice, 'only one practice prompt');
-  ACTIONS.lessonpick(); assert(G.tut.step === TUT.pick && !G.tut.id, 'back to the roster');
-  ACTIONS.lessonpick(String(g.id));
-  ACTIONS.lessonbout(String(g.id), 'watch');
-  assert(fight && !fight.B.hands && fight.B.blunt && fight.practice === g.id && !ui.watch, 'watch without changing future fights');
+  const picking = () => G.tut.step === TUT.pick && !G.tut.id && !modalQueue.length && !$('#tutor').hidden &&
+    ui.tab === 'ludus' && !ui.school && ui.tutAim.sel.includes('[data-act="sel"][data-trainable]');
+  const practice = () => G.tut.step === TUT.practice && G.tut.id === g.id && !modalQueue.length && !$('#tutor').hidden &&
+    ui.dtab === 'orders' && ui.sel === g.id && ui.tutAim.sel.includes(`[data-act="practice"][data-v="${g.id}"]`) &&
+    ($('#view').innerHTML.match(/data-act="practice"/g) || []).length === 2 && $('#view').innerHTML.includes('data-w="watch"');
+  const select = m => ACTIONS.sel(String(m.id), null, null, { target: document.createElement('span') });
+  introNotice(); ACTIONS.tutstart(); short($('#tutor').innerHTML);
+  assert(picking() && ($('#view').innerHTML.match(/data-trainable/g) || []).length === 2, 'both real roster rows are available');
+  select(g); short($('#tutor').innerHTML);
+  assert(practice(), 'point to the selected fighter’s practice controls on Orders');
+  ACTIONS.tutback(); assert(picking(), 'back to the roster');
+  select(G.roster[0]); select(g); assert(practice(), 'the player can change fighter');
+  ACTIONS.dtab('stats'); assert(ui.tutAim.sel.includes('[data-v="orders"]'), 'point back to Orders');
+  G = readSlot(slot); ui.sel = null; resume();
+  assert(practice(), 'a saved choice reopens the right Orders tab');
+  ACTIONS.practice(String(g.id), 'watch');
+  assert(fight && !fight.B.hands && fight.B.blunt && fight.practice === g.id && !ui.watch && $('#tutor').hidden, 'watch without changing future fights');
   finishFight();
   assert(JSON.stringify(G.roster) === roster && G.day === day && G.denarii === purse, 'the exhibition changed the campaign');
   ACTIONS.leavearena();
@@ -8137,13 +8146,20 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
   assert(!G.tut.on && !readSlot(slot).tut.on && $('#tutor').hidden && !ui.wayTo, 'entering the arena finishes the tutorial');
   ACTIONS.help(); assert(modalQueue[0].includes('data-act="tutstart"'), 'Help replays the same tutorial');
   ACTIONS.tutstart();
-  assert(G.tut.step === TUT.pick && G.tut.on && modalQueue[0].includes('lessonpick'), 'replay begins at the roster');
-  ACTIONS.lessonpick(String(g.id)); ACTIONS.lessonbout(String(g.id), 'fight');
+  assert(picking(), 'replay begins at the roster');
+  select(g); ACTIONS.practice(String(g.id));
   assert(fight && fight.B.hands && fight.B.blunt && !modalQueue.length, 'manual practice starts with no briefing');
   finishFight(); ACTIONS.leavearena();
   assert(atTraining(), 'manual practice returns from the arena to training, even on games week');
   ACTIONS.tutoff();
   assert(!modalQueue.length && !readSlot(slot).tut.on && !G.tut.on && $('#tutor').hidden, 'dismissal persists');
+  G.roster[0].injury = 2; ACTIONS.tutstart();
+  assert(picking() && ($('#view').innerHTML.match(/data-trainable/g) || []).length === 1, 'only fit gladiators are highlighted');
+  select(G.roster[0]); assert(picking(), 'an injured fighter cannot start the lesson');
+  select(g); assert(practice(), 'a fit fighter can still practise');
+  ACTIONS.tutoff();
+  assert(!readSlot(slot).tut.on && !$('#view').innerHTML.includes('data-w="watch"') &&
+    ($('#view').innerHTML.match(/data-act="practice"/g) || []).length === 1, 'skipping restores the regular practice button');
 }));
 
 test('the first lesson: migrate both saved tours, unfinished lessons and dismissed hints', () => wholeGame()(function () {
@@ -8164,7 +8180,7 @@ test('the first lesson: migrate both saved tours, unfinished lessons and dismiss
     assert(JSON.stringify(G.tut) === was, 'a second load changed the step');
   }
   G.tut = { v: 5, lesson: { id: -1, train: true } }; migrate(); resume();
-  assert(G.tut.step === TUT.pick && modalQueue[0].includes('lessonpick'), 'an unavailable fighter can be replaced');
+  assert(G.tut.step === TUT.pick && !modalQueue.length && ui.tutAim.sel.includes('[data-act="sel"]'), 'an unavailable fighter can be replaced');
 }));
 
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
