@@ -168,19 +168,18 @@ function fitArena() {
   const ah = a.getBoundingClientRect().height;
   if (!ah) return;
   // The sand has the whole window and the controls lie over it (style.css). The man fought as stands clear of the crowd's
-  // meter, which is drawn in the picture; and what is laid over the picture above the controls (the plans, the log)
-  // begins above the highest of them that is showing.
-  const handH = 0, ar = a.getBoundingClientRect(), cv = document.getElementById('arenaCanvas').getBoundingClientRect();
+  // meter, which is drawn in the picture; and what is laid over the picture above the controls (the choice of an ability
+  // or a man, the log) begins above the highest of them that is showing.
+  const ar = a.getBoundingClientRect(), cv = document.getElementById('arenaCanvas').getBoundingClientRect();
   const k = (innerHeight / (ui.z || 1)) / ah, st = document.documentElement.style;
   st.setProperty('--arena-low', Math.ceil((ar.bottom - cv.bottom + cv.height * 0.068) * k) + 'px');
   let top = ar.bottom;
-  for (const el of bar.children) { if (el.hidden || el.classList.contains('idle')) continue; const r = el.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top); }
+  for (const el of bar.children) { if (el.hidden) continue; const r = el.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top); }
   const barH = (ar.bottom - top) * k;
   // What lies over the picture is placed by the same measure: the choice of abilities sits on top of the controls and
   // not across them, and the log of the fight stops short of the choice while there is one to make.
   const pick = document.getElementById('arenaPick'), ph = pick && !pick.hidden ? pick.getBoundingClientRect().height * k : 0;
   st.setProperty('--arena-bar', Math.ceil(barH) + 'px');
-  st.setProperty('--arena-hand', Math.ceil(handH * k) + 'px');      // (the plan before a fight lies over that strip: style.css)
   st.setProperty('--arena-pick', ph ? Math.ceil(ph + 8) + 'px' : '0px');
 }
 addEventListener('resize', () => { fitScreen(); fitArena(); if (typeof sceneOutPlace === 'function') sceneOutPlace(); });
@@ -490,7 +489,7 @@ function paintFightTip() {
   if (h && (t.seen[h.id] || h.gone(B))) { h = null; fight.tipId = null; }
   if (!h) { h = FIGHT_HINTS.find(x => !t.seen[x.id] && x.when(B)) || null; fight.tipId = h ? h.id : null; if (h) SFX.ui('hint'); }
   // Some of what he says cannot be read by a man with a fight on his hands: for those the fight waits (fightLoop)
-  // until he has been answered. Said while it is waiting already (the plans, a man to be chosen), nothing more is held.
+  // until he has been answered. Said while it is waiting already (an ability or a man to be chosen), nothing more is held.
   const hold = !!(h && h.hold && h.hold(B)), top = !!(h && h.top && h.top(B));
   fight.tipHold = hold;
   // What he says of a thing on the sand (at) is a bubble beside that thing, as on his tour; in a narrow window it is the panel.
@@ -3789,9 +3788,7 @@ const ACTIONS = {
   slotrestore(v) {
     if (!confirmSlot('restore' + v)) return;
     if (+v === slot) { if (loadSlot(+v, true)) afterLoad(); return; }
-    const d = readSlot(+v, true);
-    if (d) saveStore().setItem(slotKey(+v), JSON.stringify(d));
-    refreshSaves(`Slot ${v} put back to its backup.`);
+    refreshSaves(restoreSlot(+v) ? `Slot ${v} put back to its backup.` : `Slot ${v} could not be put back to its backup.`);
   },
   slotexport(v) {
     if (+v === slot) save();
@@ -3882,7 +3879,7 @@ const ACTIONS = {
     ui.watch = !on; try { localStorage.setItem('ludus-magnus-watch', ui.watch ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     if (fight && !fight.finished) { setHands(fight.B, on); handsOff(); fight.speed = fightSpeed(fight.B); fight.ordState = ''; paintOrders(); paintHand(); }
   },
-  // the fight has stopped for his man's full charge: the ability he names, the foe he turns to, the whole side set on that foe, or the charge held
+  // the fight has stopped for his man's full charge: the ability he names, the foe he turns to, or the charge held
   abpick(v) { if (picking() && pickAbility(fight.B, +v)) { handsOff(); paintOrders(); } },
   abtarget(v) { if (picking() && faceFoe(fight.B, fight.B.fighters[+v])) { SFX.ui('tick'); paintOrders(); } },
   abhold() { if (picking() && holdCharge(fight.B)) { handsOff(); paintOrders(); } },
@@ -4233,8 +4230,8 @@ document.addEventListener('keydown', e => {
 }, true);
 // The keys of a fight. While the player's hands are in it, the keys of the man he fights as come before every other
 // (HAND_CODES: they are held, so they are heard going down here and coming up below). Then the keys that are his
-// alone: 1 to 5 for his abilities, F to set the whole side on the man he faces. Then the fight's own: Enter and the
-// numbers while plans are made or a man is chosen, C for the cloth, P to pause (and Space, for whoever is only
+// alone: 1 to 5 for his abilities. Then the fight's own: the numbers while an ability or a man is chosen (and Q to
+// hold the charge), C for the cloth, P to pause (and Space, for whoever is only
 // watching), L for the log, the full stop to step it on, the square brackets for its speed.
 const fightKeysOn = () => !!(fight && !fight.finished && $('#modal').hidden && !$('#arena').hidden);
 // A button has the keyboard because he is going about the buttons with it (and not because he clicked one a while ago).

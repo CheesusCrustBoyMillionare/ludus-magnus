@@ -7273,6 +7273,9 @@ test('saves: slots, backup, import, and upgrading old saves', () => game()(funct
   const file = JSON.stringify(readSlot(3));
   assert(importSave(file, 5) === null && slotInfo(5).day === 8, 'import a good file');
   for (const junk of ['hello', '{"a":1}', '[1,2]', 'null', '']) assert(typeof importSave(junk, 4) === 'string' && !slotInfo(4), 'junk file refused: ' + junk);
+  mem['ludus-magnus-slot-5-backup'] = JSON.stringify(readSlot(1, true));
+  assert(restoreSlot(5) && slotInfo(5).day === 5 && slot === 1 && G.day === 5, 'a slot not being played is put back to its backup');
+  assert(!restoreSlot(4) && !slotInfo(4), 'and one with no backup is left as it is');
   deleteSlot(3); assert(!slotInfo(3), 'delete');
   G = null; assert(load() && slot === 1 && G.day === 5, 'restart resumes the slot last played');
 }));
@@ -7480,7 +7483,7 @@ test('played from Steam, campaigns are kept in the files Steam Cloud carries and
   // what the page tells is what the exe hears; and Valve's dll stays out of the exe, so a copy handed out elsewhere never speaks to Steam
   const exe = read('desktop/Program.cs'), page = read('js/steam.js');
   for (const verb of ['keep', 'drop', 'deed']) assert(page.includes(`'${verb}\\n'`) && exe.includes(`verb == "${verb}"`), 'the exe does not hear "' + verb + '"');
-  assert(exe.includes('Steam.PageScript()') && exe.includes('window.steamSaid') && exe.includes('WebMessageReceived') && !read('desktop/build.ps1').includes('steam_api'), 'the exe is not wired to Steam as the page expects');
+  assert(exe.includes('Steam.PageScript()') && exe.includes('window.steamSaid') && exe.includes('WebMessageReceived') && !read('desktop/build.ps1').split('\n').some(l => !/^\s*#/.test(l) && l.includes('steam_api')), 'the exe is not wired to Steam as the page expects');
   assert(wholeGame()(function () { return DEEDS.every(D => /^[A-Za-z0-9_]+$/.test(D.id)); }), 'a deed has an id Steam cannot take as the name of an achievement');
   // and with no Steam, nothing of this is there
   assert(wholeGame()(function () { return steamStore === null && saveStore() === localStorage; }), 'in a browser the campaigns are where they were');

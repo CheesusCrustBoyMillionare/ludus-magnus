@@ -69,7 +69,7 @@ function seesOpening(B, f, ab, o, was) {
   const now = foeStates(o);
   for (const b of f.abl) if (b !== ab && b.fx.vs) for (const s in b.fx.vs) if (now[s] && !was[s]) {
     if (f.charge < SETUP_CHARGE) f.charge = SETUP_CHARGE;
-    fxText(B, f, 'sees his opening', '#ffd24a'); f.setUp = (f.setUp || 0) + 1;
+    fxText(B, f, 'sees his opening', '#ffd24a');
     return true;
   }
   return false;

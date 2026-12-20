@@ -34,7 +34,6 @@ function makeFighter(g, team, i, n, fld) {
   const has = t => g.traits.includes(t);
   const mh = maxHp(g);
   const gs = gearStats(g);
-  // What he is under each way of fighting: worked out for all of them, since his plan may take him from one to another (planStep).
   // three skills: Strength is the weight of a blow, Agility its speed and his feet, Skill his aim and his guard
   let dmg = c.dmg + s.str * 0.38 + gs.dmg;
   let atk = c.atkTime * (1.15 - s.agi * 0.012);
@@ -116,7 +115,7 @@ function makeFighter(g, team, i, n, fld) {
     // what has been said of him once, so that it is not said again
     coverSaid: false, flankSaid: false, wallSaid: false,
     // what is counted of him for the telling afterwards
-    aims: null, setUp: 0, paid: 0, answers: 0, broken: 0, backHits: 0, slams: 0, turned: 0, swings: 0,
+    aims: null, paid: 0, answers: 0, broken: 0, backHits: 0, slams: 0, turned: 0, swings: 0,
     // the man the player fights as: how long his ability is held back, and how long his arm is seen to snap back; and
     // for any man, which way he is going along a wall and how long since his last footfall was heard
     holdT: 0, snapT: 0, wallDir: 0, stepT: 0,
@@ -995,7 +994,7 @@ function holdCharge(B) {
   fxText(B, f, 'holds it', '#ffd24a');
   return true;
 }
-// One moment of him. (What every man does unasked has been done already: he bleeds, his charge builds, his plan turns him.)
+// One moment of him. (What every man does unasked has been done already: he bleeds and his charge builds.)
 function handAct(B, f, dt) {
   const I = B.inp;
   f.holdT = Math.max(0, (f.holdT || 0) - dt); f.snapT = Math.max(0, (f.snapT || 0) - dt);
@@ -5275,7 +5274,7 @@ function drawBattle(ctx, B) {
   cam.z += (want - cam.z) * ck; if (Math.abs(cam.z - want) < 0.004) cam.z = want;
   if (cam.tx != null) { cam.x += (cam.tx - cam.x) * ck; cam.y += (cam.ty - cam.y) * ck; }
   const cz = cam.z + (finish ? 0 : Math.min(0.05, B.flashT * 0.45)), CW = 1280, CH = 720;      // and it starts forward at a heavy blow
-  // While the fight waits on a choice (the plans before it, or whom to fight as next), the choices lie across the foot
+  // While the fight waits on a choice (whom to fight as next), the choices lie across the foot
   // of the picture. The view is lifted by as much of the picture as they cover, so that every man stands clear above
   // them, even one at the near edge of the sand; and it comes down again as they are put away.
   let under = 0;
