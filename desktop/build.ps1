@@ -11,7 +11,7 @@ param([switch]$NoRuntime)
 # Microsoft keeps only the latest two major versions there, so the downloaded file is kept in desktop\runtime.
 $wvVersion = '159.0.4402.72'
 $wvUrl     = 'https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/79919857-ef64-47b5-8809-78bb08e2e537/Microsoft.WebView2.FixedVersionRuntime.159.0.4402.72.x64.cab'
-$wvSha256  = ''
+$wvSha256  = '6B8A580170CDF6E49D984178564AB298D95069D57165627F623DA4B5A2D80192'
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
