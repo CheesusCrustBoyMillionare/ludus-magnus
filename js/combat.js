@@ -709,7 +709,7 @@ const AIM_HOLD = 0.45;
 // 24 of blows hooked round. With the least of domes 50 degrees round, as it was while a dome went up on one of four sides only,
 // the careful player won 83 against the man worth a third more, where he had won 74: a sliver that turned whatever
 // it was raised roughly against cost nothing to raise late.)
-const MOMENT_TIME = 0.8, MOMENT_SKL = 0.05, MOMENT_MIN = 0.4, MOMENT_MAX = 1.4, MOMENT_EASE = 0.15, MOMENT_BEAT = 0.2, MOMENT_OWN = 0.33, MOMENT_JOIN = 0.12, MOMENT_FADE = 0.4;
+const MOMENT_TIME = 0.55, MOMENT_SKL = 0.05, MOMENT_MIN = 0.3, MOMENT_MAX = 1.0, MOMENT_EASE = 0.15, MOMENT_BEAT = 0.2, MOMENT_OWN = 0.33, MOMENT_JOIN = 0.12, MOMENT_FADE = 0.4;
 const DOME_MIN = 30, DOME_MAX = 150, DOME_SHIELD = 100, MOMENT_SLOW = 0.12;
 const TURN_OFF = 2, TURN_OPEN = 3, TURN_STR = 0.05, TURN_SHIELD = 1.5, TURN_MOST = 4, TURN_REEL = 1.5, TURN_BACK = 1.1;
 const momentTime = (a, d) => clamp(MOMENT_TIME * (1 + (statOf(d, 'skl') - statOf(a, 'skl')) * MOMENT_SKL), MOMENT_MIN, MOMENT_MAX);
