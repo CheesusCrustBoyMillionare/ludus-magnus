@@ -2640,3 +2640,67 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 .mods .modbad { margin: 2px 0 6px; font-size: 12px; color: #a3261b; }
 .mods .modbad ul { margin: 4px 0 0; padding-left: 18px; }
 .mods .modsmsg { margin: 8px 0 0; font-size: 13px; }
+/* the mod maker: its tabs, a list down the left and the thing chosen beside it, fields in a grid of two, and what the game makes of the mod under them */
+#modalBox.makerbox { max-width: 1040px; }
+.maker h2 small { font: 400 13px Georgia, serif; color: #5a4830; margin-left: 8px; letter-spacing: 0; text-transform: none; }
+.maker .mkbody { display: flex; gap: 12px; margin-top: 10px; height: min(560px, calc(var(--vh, 100vh) * .9 - 250px)); min-height: 260px; }
+.maker .mklist { flex: none; width: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding-right: 3px; }
+.maker .mkitem { display: flex; align-items: center; gap: 7px; text-align: left; padding: 3px 8px; font-size: 13px; }
+.maker .mkitem b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+.maker .mkitem.on { background: linear-gradient(180deg, #f5d584, #b6832c); color: #2a1a0c; text-shadow: none; }
+.maker .mkitem canvas { flex: none; width: 24px; height: 28px; box-shadow: 0 0 0 1px #2a1a0c; }
+.maker .mkadd { margin-top: 4px; font-size: 12px; }
+.maker .mkform { flex: 1; min-width: 0; overflow-y: auto; padding: 0 4px 6px 0; }
+.maker .mkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: end; margin-top: 8px; }
+.maker .mkgrid > .wide, .maker .mkgrid > .mkthree, .maker .mkgrid > fieldset { grid-column: 1 / -1; }
+.maker .mkf { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; color: #54401f; }
+.maker .mkf input:not([type=checkbox]):not([type=range]):not([type=color]), .maker .mkf textarea, .maker .mkf select { width: 100%; box-sizing: border-box; font: 14px Georgia, serif; color: #2c1c10; background: rgba(255, 255, 255, .3); border: 1px solid rgba(90, 60, 20, .6); border-radius: 2px; padding: 3px 6px; box-shadow: none; }
+.maker .mkf textarea { resize: vertical; line-height: 1.35; }
+.maker .mkf select { color: #2c1c10; }
+.maker .mkf input:focus, .maker .mkf textarea:focus, .maker .mkf select:focus { outline: 2px solid #2c1c10; outline-offset: 1px; }
+.maker .mkf.short input { max-width: 110px; }
+.maker .mkthree { display: flex; flex-wrap: wrap; align-items: end; gap: 4px 10px; font-size: 12px; color: #54401f; }
+.maker .mkthree > span { flex: 1 0 100%; }
+.maker .mkthree .mkf { flex: 1; }
+.maker .mkt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.maker .mkc { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; }
+.maker .mkc > span { flex: 1 0 100%; }
+.maker .mkc input[type=color] { width: 46px; height: 26px; padding: 0 2px; border: 1px solid rgba(90, 60, 20, .6); background: transparent; cursor: pointer; }
+.maker .mkc.unset input[type=color] { opacity: .45; }
+.maker .mkc.unset > span::after { content: ' (from the origin)'; color: #7a6a50; }
+.maker .mkx { padding: 0 7px; font-size: 14px; line-height: 20px; }
+.maker .mkhairs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #54401f; }
+.maker .mkhairs > span { flex: 1 0 100%; }
+.maker .mkhairs .mkc { display: inline-flex; gap: 2px; }
+.maker fieldset { border: 1px solid rgba(110, 72, 26, .45); border-radius: 2px; padding: 4px 9px 8px; margin: 8px 0 0; min-width: 0; }
+.maker legend { font: 700 12px var(--display); letter-spacing: .06em; color: #7a1f16; padding: 0 4px; }
+.maker .mktraits { display: flex; flex-wrap: wrap; gap: 5px 14px; }
+.maker .mkwhen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+.maker .mkfx { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; margin-top: 6px; }
+.maker .mkfx .wide { grid-column: 1 / -1; }
+.maker .mkfx .mkf.short input { max-width: none; }
+.maker .mkgamble { margin-top: 8px; padding: 2px 8px 6px; background: rgba(122, 31, 22, .07); border-left: 2px solid rgba(122, 31, 22, .4); }
+.maker .mkopt { background: rgba(255, 255, 255, .12); }
+.maker .mkrow { margin-top: 8px !important; display: flex; flex-wrap: wrap; gap: 5px; }
+.maker .mkrow button { font-size: 12px; padding: 3px 9px; }
+.maker .mkman { display: flex; gap: 14px; align-items: flex-start; }
+.maker .mklook { position: sticky; top: 0; flex: none; width: 232px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; margin-top: 8px; }
+.maker .mklook .portrait { width: 144px; height: 168px; box-shadow: 0 0 0 1px #2a1a0c; }
+.maker .mklook .mkfig { width: 60px; height: 72px; box-shadow: 0 0 0 1px #2a1a0c; }
+.maker .mklook > .mkf, .maker .mklook > .mkrow, .maker .mklook > .mkpic, .maker .mklook > p { flex: 1 0 100%; }
+.maker .mklook input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 2px 0 0; background: transparent; cursor: pointer; }
+.maker .mklook input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(#5a4026, #8a6a44); border: 1px solid #2a1a0c; border-radius: 2px; }
+.maker .mklook input[type=range]::-moz-range-track { height: 4px; background: linear-gradient(#5a4026, #8a6a44); border: 1px solid #2a1a0c; border-radius: 2px; }
+.maker .mklook input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 9px; height: 14px; margin-top: -6px; background: linear-gradient(#f5d584, #b6832c); border: 1px solid #2a1a0c; border-radius: 2px; }
+.maker .mklook input[type=range]::-moz-range-thumb { width: 8px; height: 13px; background: linear-gradient(#f5d584, #b6832c); border: 1px solid #2a1a0c; border-radius: 2px; }
+.maker .mklook input[type=range]:focus-visible { outline: 2px solid #2c1c10; outline-offset: 2px; }
+.maker .mkpic { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; font-size: 12px; color: #54401f; }
+.maker .mkpic > span { flex: 1 0 100%; font-weight: 700; }
+.maker .mkpic b { font-weight: 400; font-family: Consolas, ui-monospace, monospace; font-size: 11px; color: #2c1c10; }
+.maker .mkpic button { font-size: 11px; padding: 2px 7px; }
+.maker .mkman > .mkgrid { flex: 1; min-width: 0; }
+.maker .mkhint { font-size: 12px; margin: 4px 0 0 !important; }
+.maker .mkcheck { margin-top: 10px; padding-top: 6px; border-top: 1px solid rgba(110, 72, 26, .45); font-size: 13px; max-height: 120px; overflow-y: auto; }
+.maker .mkcheck p { margin: 0 !important; }
+.maker .mkcheck .modbad { margin: 0; }
+@media (max-width: 760px) { .maker .mkman { flex-direction: column; } .maker .mkgrid, .maker .mkfx { grid-template-columns: 1fr 1fr; } .maker .mklist { width: 130px; } }

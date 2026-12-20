@@ -10,6 +10,23 @@ else's without worrying about it.
 The folder `example-mod` next to this guide uses everything described here. The quickest way to start is to copy it,
 rename it and change it.
 
+## The mod maker
+
+You don't have to write the files by hand. On the main menu choose **Mods**, then **Make a mod**: the mod maker has a
+tab for what the mod is and one each for its gladiators, origins and events, with a field for everything this guide
+describes. A gladiator is shown as the game paints him as you change him, and the box under the tabs says what the
+game makes of the mod as it stands, and anything wrong with it.
+
+- **Save his face** saves the game's own portrait of a gladiator as a 48 by 56 PNG, without the wall behind him, ready
+  to paint over. **Choose a picture** gives him the portrait you painted.
+- **Put it in the game** keeps the mod in the game as **Add a mod folder** does. Load the game again to play with it.
+- **Save as a .zip** saves the mod's folder. Unpack it into a mods folder (see below), or hand it on.
+- **Edit**, beside any mod in the Mods window, or **Open a mod** in the maker, opens a mod already made, such as
+  `example-mod`, to change it or to start your own from it. Change its `id` if you make a new mod from someone else's.
+
+The mod you are making is kept between visits. Whatever the maker makes is a mod like any other, made of the files
+described below, so you can open them and change them by hand as well.
+
 ## Where mods go
 
 | Where you play | How to add a mod |

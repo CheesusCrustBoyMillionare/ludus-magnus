@@ -1032,11 +1032,11 @@ test('the smith: reforging, fittings, commissions, a full harness, and clearing 
 function modGame(srcs, store) {
   const mem = store || {};
   const ctx = {
-    console, Math, Date, assert, mem, window: { modsSaid: srcs },
+    console, Math, Date, assert, mem, window: { modsSaid: srcs }, TextEncoder, atob,
     localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } },
   };
   vm.createContext(ctx);
-  vm.runInContext(rulesSource(['mods']) + HELPERS, ctx);
+  vm.runInContext(rulesSource(['mods', 'modmaker']) + HELPERS, ctx);
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
 }
 // A mod's folder as the exe reads it: its JSON files as text and its PNG pictures as data.
@@ -1123,6 +1123,68 @@ test('mods: a man of a mod comes to the market in his own week as his mod says h
     return 'he came after ' + seen + ' markets before his week';
   });
 });
+
+// The mod maker (modmaker.js): a mod opened in it and written out again is the same mod, and its .zip is its folder.
+test('mods: the mod maker opens the example mod and writes it out again as the same mod, and its .zip holds that folder file for file', () => {
+  const src = modFolder(EXAMPLE_MOD);
+  const out = modGame([src])(function () {
+    const src = window.modsSaid[0], was = readMod(src), D = makerDraft(src), R = makerRead(D), sorted = v => Array.isArray(v) ? v : Object.keys(v).sort().map(k => [k, v[k]]), same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+    assert(!D.lost && !R.problems.length, 'the example mod has problems once it has been through the maker: ' + R.problems.join(' | '));
+    assert(R.id === was.id && R.name === was.name && R.about === was.about, 'what the mod is, is kept');
+    for (const k of ['men', 'events', 'origins', 'pics']) assert(same(R[k], was[k]), 'its ' + k + ' are not as they were: ' + JSON.stringify(R[k]).slice(0, 300) + ' / ' + JSON.stringify(was[k]).slice(0, 300));
+    assert(D.gladiators[1].stats.agi === 7 && D.gladiators[1].potential.skl === 1, 'stats written as a list and a potential written as one number are opened as the window edits them');
+    const S = makerSource(D);
+    assert(S.dir === 'sons-of-scythia' && Object.keys(S.files).sort().join() === 'events.json,gladiators.json,mod.json,origins.json' && Object.keys(S.pics).length === 2, 'its folder: ' + Object.keys(S.files).concat(Object.keys(S.pics)).join(', '));
+    assert(makerCrc(new TextEncoder().encode('123456789')) === 0xcbf43926, 'the checksum of a zip is not the one zips use');
+    return { zip: Array.from(makerZip(S, new Date(2026, 11, 20, 9, 30, 0))), files: S.files, pics: Object.keys(S.pics), crc: Object.keys(S.files).map(f => makerCrc(new TextEncoder().encode(S.files[f]))) };
+  });
+  // the zip read back as any unzipping tool reads it: its last record, the directory it points to, and each file where the directory says
+  const z = Buffer.from(out.zip), end = z.length - 22;
+  assert(z.readUInt32LE(end) === 0x06054b50, 'the zip has no end record');
+  const n = z.readUInt16LE(end + 10), names = [];
+  let c = z.readUInt32LE(end + 16);
+  for (let i = 0; i < n; i++) {
+    assert(z.readUInt32LE(c) === 0x02014b50, 'the zip\'s directory is broken at entry ' + i);
+    const len = z.readUInt16LE(c + 28), name = z.toString('utf8', c + 46, c + 46 + len), at = z.readUInt32LE(c + 42), size = z.readUInt32LE(c + 24);
+    assert(z.readUInt32LE(at) === 0x04034b50 && z.readUInt16LE(at + 8) === 0 && z.readUInt32LE(at + 14) === z.readUInt32LE(c + 16), 'the zip\'s entry for ' + name + ' does not match its directory');
+    const data = z.subarray(at + 30 + z.readUInt16LE(at + 26), at + 30 + z.readUInt16LE(at + 26) + size), rel = name.slice('sons-of-scythia/'.length);
+    if (out.files[rel] !== undefined) assert(data.toString('utf8') === out.files[rel] && zlibCrc(data) === z.readUInt32LE(c + 16), name + ' in the zip is not the file');
+    else assert(Buffer.compare(data, fs.readFileSync(path.join(root, EXAMPLE_MOD, rel))) === 0, name + ' in the zip is not the picture');
+    names.push(name); c += 46 + len;
+  }
+  assert(n === 6 && names.every(f => f.startsWith('sons-of-scythia/')) && names.includes('sons-of-scythia/art/skilouros-bare.png'), 'the zip holds ' + names.join(', '));
+  return n + ' files in the zip';
+});
+// (the checksum of a zip worked out here as well, from its definition, so that the maker's is not checked against itself)
+function zlibCrc(b) { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return (~c) >>> 0; }
+
+test('mods: a mod made in the mod maker from nothing is a working mod, and a field changed or emptied says only what is left', () => modGame([], {})(function () {
+  const D = makerBlank();
+  const g = makerAdd(D, 'gladiators'), o = makerAdd(D, 'origins'), e = makerAdd(D, 'events');
+  assert(g === 0 && o === 0 && e === 0 && D.gladiators[0].id && D.events[0].options.length === 2, 'a new thing of each kind is put in its list');
+  assert(makerRead(D).problems.some(p => /names/.test(p)), 'a new origin with no names is said to need them');
+  makerSet(D, 'origins.0.names', ['Aba', 'Bab', 'Cad']); makerSet(D, 'gladiators.0.origin', D.origins[0].name); makerSet(D, 'gladiators.0.name', 'Old Aba');
+  makerSet(D, 'events.0.man', 'best'); makerSet(D, 'events.0.cost.0', 40); makerSet(D, 'events.0.options.0.effects.manTrain.agi', 2); makerSet(D, 'events.0.options.0.effects.recruit', D.gladiators[0].id);
+  makerSet(D, 'events.0.when.favour.temple', 20); makerSet(D, 'events.0.options.1.pay', 'cost');
+  const R = makerRead(D);
+  assert(!R.problems.length, 'the mod made has problems: ' + R.problems.join(' | '));
+  assert(Array.isArray(D.events[0].cost) && R.events[0].cost[0] === 40 && R.events[0].opts[0].fx.recruit === D.gladiators[0].id && R.events[0].when.favour.temple === 20, 'what was set is read as the game reads it');
+  makerSet(D, 'events.0.when.favour.temple', undefined); makerSet(D, 'events.0.options.0.effects.manTrain.agi', undefined);
+  assert(D.events[0].when === undefined && D.events[0].options[0].effects.manTrain === undefined && D.events[0].options[0].effects.morale === 2, 'what is emptied leaves nothing behind it, and nothing else goes with it');
+  D.gladiators[0].story = { en: 'Once a king.', de: 'Einst ein K\u00f6nig.' };
+  makerSet(D, 'gladiators.0.story', 'Once a shepherd.');
+  assert(makerGet(D, 'gladiators.0.story') === 'Once a shepherd.' && D.gladiators[0].story.de, 'a word in several languages is changed in English, and keeps the others');
+  makerOption(D, 0); makerOption(D, 0); makerOption(D, 0);
+  assert(D.events[0].options.length === 4, 'an event has four answers at most');
+  makerOption(D, 0, 3); assert(D.events[0].options.length === 3, 'an answer is taken away');
+  makerSet(D, 'origins.0.hair', ['#111111', '#222222']); makerSet(D, 'origins.0.hair.0', undefined);
+  assert(D.origins[0].hair.join() === '#222222', 'a colour of a list is taken out of it');
+  // laid into the game as any mod is
+  const M = makerRead(D);
+  modLay(M);
+  assert(MOD_MEN.some(m => m.d.name === 'Old Aba') && ORIGINS.some(x => x.name === D.origins[0].name) && Object.keys(EVENTS).some(k => k === modEventId(M, M.events[0])), 'the mod made is laid into the game');
+  return M.men.length + ' gladiator, ' + M.events.length + ' event, ' + M.origins.length + ' origin';
+}));
 
 test('mods: a broken mod says what is wrong with it and the game goes on; two mods with one name, the second is left off; one turned off is not laid in', () => {
   const good = modFolder(EXAMPLE_MOD);
