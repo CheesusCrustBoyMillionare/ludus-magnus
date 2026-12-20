@@ -718,13 +718,51 @@ function sceneLay(ctx, kept, x, y, S) {
   ctx.drawImage(kept, x, y, kept.width / S, kept.height / S);
   ctx.imageSmoothingEnabled = sm;
 }
+// Whether what is painted on ctx may be worked out on a sheet of its own and laid down from there whole, the same to the
+// pixel: a canvas of the page's own (the stand-in that the tests and tools paint on is told every block, as it always
+// was), drawing as scenePx asks, with no shadow, no filter, and no brush of a place standing in for its fillRect
+// (places.js). Gives how many canvas pixels to the unit, or 0. A picture is a great many small blocks, and on a machine
+// that paints without a graphics card each block costs about the same however small it is: a sheet laid at once is one.
+function sceneKeeps(ctx) {
+  if (typeof CanvasRenderingContext2D !== 'function' || !(ctx instanceof CanvasRenderingContext2D) || Object.prototype.hasOwnProperty.call(ctx, 'fillRect')) return 0;
+  if ((ctx.filter && ctx.filter !== 'none') || ctx.shadowBlur || ctx.shadowOffsetX || ctx.shadowOffsetY) return 0;
+  return scenePx(ctx);
+}
 // The sky itself: graded from the zenith to the horizon in narrow strips, their edges broken.
+// (Through dawn and dusk the colours change at every frame, and the broken edges were three thousand blocks of every
+// frame of a landmark: where it may be (sceneKeeps), the strips are worked out a dot to the unit and laid at once.)
+const skySheet = { cv: null, img: null };
 function skyBands(ctx, bands, H) {
-  const N = 20;
+  const N = 20, cs = [];
+  for (let i = 0; i < N; i++) { const f = i / (N - 1); cs.push(f < 0.5 ? mixHex(bands[0], bands[1], f * 2) : mixHex(bands[1], bands[2], (f - 0.5) * 2)); }
+  if (sceneKeeps(ctx) && cs.every(c => /^#[0-9a-f]{6}$/i.test(c))) {
+    const rows = Math.floor((N - 1) * H / N) + Math.ceil(H / N) + 1, sh = skySheet;
+    if (!sh.cv) sh.cv = document.createElement('canvas');
+    if (sh.cv.width !== 590 || sh.cv.height !== rows) { sh.cv.width = 590; sh.cv.height = rows; sh.img = null; }
+    const c = sh.cv.getContext('2d'), img = sh.img || (sh.img = c.createImageData(590, rows)), d = img.data;
+    skyStrips(d, cs, H, rows);
+    c.putImageData(img, 0, 0);
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(sh.cv, 0, 0); ctx.imageSmoothingEnabled = sm;
+    ctx.fillStyle = cs[N - 1];
+    return;
+  }
   for (let i = 0; i < N; i++) {
-    const f = i / (N - 1), c = f < 0.5 ? mixHex(bands[0], bands[1], f * 2) : mixHex(bands[1], bands[2], (f - 0.5) * 2), y0 = Math.floor(i * H / N);
+    const c = cs[i], y0 = Math.floor(i * H / N);
     ctx.fillStyle = c; ctx.fillRect(0, y0, 590, Math.ceil(H / N) + 1);
     if (i) for (let x = (i % 2) * 2; x < 590; x += 4) ctx.fillRect(x, y0 - 1, 2, 1);
+  }
+}
+// The strips of skyBands as dots, a dot to the unit, onto d (the bytes of a sheet 590 wide and `rows` high): each strip
+// and its broken edge laid where skyBands lays them, in the same order, in its colour ('#rrggbb').
+function skyStrips(d, cs, H, rows) {
+  const N = cs.length, rgb = cs.map(c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
+  const dot = (x, y, p) => { const q = (y * 590 + x) * 4; d[q] = p[0]; d[q + 1] = p[1]; d[q + 2] = p[2]; d[q + 3] = 255; };
+  for (let i = 0; i < N; i++) {
+    const p = rgb[i], y0 = Math.floor(i * H / N), y1 = Math.min(rows, y0 + Math.ceil(H / N) + 1);
+    if (y1 <= y0) continue;
+    for (let x = 0; x < 590; x++) dot(x, y0, p);
+    for (let y = y0 + 1; y < y1; y++) d.copyWithin(y * 2360, y0 * 2360, y0 * 2360 + 2360);
+    if (i && y0 >= 1) for (let x = (i % 2) * 2; x < 590; x += 4) { dot(x, y0 - 1, p); if (x + 1 < 590) dot(x + 1, y0 - 1, p); }
   }
 }
 // A cloud, as the rows it is painted in. It is heaped up of round heads standing on a flat foot: big ones in the

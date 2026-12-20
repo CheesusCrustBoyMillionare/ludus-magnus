@@ -3341,10 +3341,32 @@ function letterOf(L, ch) {
 }
 function provTextW(text, hand, o) { const L = LETTER[hand || 'small'], s = String(text).toUpperCase(), k = (o && o.k) || 1, sp = L.gap + ((o && o.track) || 0); let w = 0; for (let i = 0; i < s.length; i++) w += letterOf(L, s[i]).wide + sp; return Math.max(0, w - sp) * k + ((o && o.fat) || 0); }
 // And the line itself, its top left corner at x, y, in one colour (each letter laid down as runs of ink, row by row).
+// (Where the canvas may have it (sceneKeeps, in yard.js) and the colour is a solid one, a line is written once on a slip
+// of its own and the slip laid down whole after that: the same dots, in one block and not one for each run of ink. The
+// names over the yard and the map are the same few lines frame after frame, and were a sixth of all their blocks.)
+const provTextKept = new Map();
 function provText(ctx, text, x, y, col, hand, o) {
   const L = LETTER[hand || 'small'], s = String(text).toUpperCase(), k = (o && o.k) || 1, fat = (o && o.fat) || 0, sp = L.gap + ((o && o.track) || 0); ctx.fillStyle = col;
   if (typeof shadeWord === 'function') shadeWord(ctx, Math.round(x), Math.round(y), provTextW(text, hand, o) + fat, L.h * k);      // (so that a pass that smooths the picture leaves the letters be: yard.js)
-  for (let i = 0, px = Math.round(x), py = Math.round(y); i < s.length; i++) {
+  const S = typeof sceneKeeps === 'function' && typeof col === 'string' && /^#[0-9a-f]{6}$/i.test(col) ? sceneKeeps(ctx) : 0;
+  if (S) {
+    const key = s + '|' + (hand || 'small') + '|' + k + '|' + fat + '|' + sp + '|' + col + '|' + S;
+    let slip = provTextKept.get(key);
+    if (!slip) {
+      const w = provTextW(text, hand, o), h = L.h * k;
+      if (provTextKept.size > 600) provTextKept.clear();      // (lines that are written no more: let go now and then)
+      slip = w > 0 && h > 0 ? sceneKeep(w, h, S)[0] : null;
+      if (slip) { const c = slip.getContext('2d'); c.fillStyle = col; provInk(c, L, s, 0, 0, k, fat, sp); }
+      provTextKept.set(key, slip);
+    }
+    if (slip) sceneLay(ctx, slip, Math.round(x), Math.round(y), S);
+    return;
+  }
+  provInk(ctx, L, s, Math.round(x), Math.round(y), k, fat, sp);
+}
+// The runs of ink of a line, in the hand L, from px, py, in whatever colour ctx has.
+function provInk(ctx, L, s, px, py, k, fat, sp) {
+  for (let i = 0; i < s.length; i++) {
     const r = letterOf(L, s[i]);
     for (let q = 0; q < r.length; q += 3) ctx.fillRect(px + r[q] * k, py + r[q + 1] * k, r[q + 2] * k + fat, k);
     px += (r.wide + sp) * k;
@@ -6586,29 +6608,42 @@ function drawProvince(cv, T) {
   // close to and faint, where there used to be the same few marks set out in rows. At the edge of what you have walked it
   // frays: each quarter of a square is whole, half or nearly gone. The shape of it is laid down first on a sheet of its
   // own, the chart is let through that shape and nowhere else, and the sheet is laid over the country.
+  // (The sheet is kept, and made again only when the map has moved or the fog has: what it is made of is where the map
+  // is and which squares of it are walked, and nothing else. It was a fifth of the blocks of every frame of the map. The
+  // stand-in for the page that the tests paint on is made it afresh every time, as it always was.)
   { const Fg = WILD.FOG, sheet = prov.fogCv || (prov.fogCv = Object.assign(document.createElement('canvas'), { width: PROV.VW, height: PROV.VH })), fc = sheet.getContext('2d'); let any = false;
-    fc.globalCompositeOperation = 'source-over'; fc.clearRect(0, 0, PROV.VW, PROV.VH); fc.fillStyle = '#000';
-    for (let fy = Math.floor(camY / Fg); fy <= Math.floor((camY + PROV.VH) / Fg); fy++) for (let fx = Math.floor(camX / Fg); fx <= Math.floor((camX + PROV.VW) / Fg); fx++) {
-      if (fogAt(fx, fy)) continue;
-      any = true;
-      const cl = fogAt(fx - 1, fy), cr = fogAt(fx + 1, fy), cu = fogAt(fx, fy - 1), cd = fogAt(fx, fy + 1), x = fx * Fg - camX, y = fy * Fg - camY;
-      if (!(cl || cr || cu || cd)) { fc.fillRect(x, y, Fg, Fg); continue; }
-      for (let qy = 0; qy < 2; qy++) for (let qx = 0; qx < 2; qx++) {
-        const open = (qx ? cr : cl ? 1 : 0) + (qy ? cd : cu ? 1 : 0), X = x + qx * 10, Y = y + qy * 10;
-        if (!open) { fc.fillRect(X, Y, 10, 10); continue; }
-        for (let py = 0; py < 10; py += 2) for (let px = 0; px < 10; px += 2) {
-          const near = Math.min(qx ? (cr ? 8 - px : 99) : (cl ? px : 99), qy ? (cd ? 8 - py : 99) : (cu ? py : 99));       // how far in from the open side
-          if (wildHash(X + camX + px, Y + camY + py, 3) * 9 < near + (open > 1 ? -1 : 1.5)) fc.fillRect(X + px, Y + py, 2, 2);
+    const fx0 = Math.floor(camX / Fg), fx1 = Math.floor((camX + PROV.VW) / Fg), fy0 = Math.floor(camY / Fg), fy1 = Math.floor((camY + PROV.VH) / Fg), fw = fx1 - fx0 + 3;
+    const seen = new Uint8Array(fw * (fy1 - fy0 + 3));      // (each square the sheet is made from, and those round them, and whether it is walked)
+    for (let fy = fy0 - 1, i = 0; fy <= fy1 + 1; fy++) for (let fx = fx0 - 1; fx <= fx1 + 1; fx++, i++) seen[i] = fogAt(fx, fy) ? 1 : 0;
+    const was = prov.fogWas, keeps = typeof CanvasRenderingContext2D === 'function' && fc instanceof CanvasRenderingContext2D;
+    const same = keeps && was && was.camX === camX && was.camY === camY && was.seen.length === seen.length && was.seen.every((v, i) => v === seen[i]) && (!was.any || was.chart === provChart(FOG_CHART, true));
+    if (same) { if (was.any) ctx.drawImage(sheet, camX, camY); }
+    else {
+      prov.fogWas = null;
+      fc.globalCompositeOperation = 'source-over'; fc.clearRect(0, 0, PROV.VW, PROV.VH); fc.fillStyle = '#000';
+      for (let fy = Math.floor(camY / Fg); fy <= Math.floor((camY + PROV.VH) / Fg); fy++) for (let fx = Math.floor(camX / Fg); fx <= Math.floor((camX + PROV.VW) / Fg); fx++) {
+        if (fogAt(fx, fy)) continue;
+        any = true;
+        const cl = fogAt(fx - 1, fy), cr = fogAt(fx + 1, fy), cu = fogAt(fx, fy - 1), cd = fogAt(fx, fy + 1), x = fx * Fg - camX, y = fy * Fg - camY;
+        if (!(cl || cr || cu || cd)) { fc.fillRect(x, y, Fg, Fg); continue; }
+        for (let qy = 0; qy < 2; qy++) for (let qx = 0; qx < 2; qx++) {
+          const open = (qx ? cr : cl ? 1 : 0) + (qy ? cd : cu ? 1 : 0), X = x + qx * 10, Y = y + qy * 10;
+          if (!open) { fc.fillRect(X, Y, 10, 10); continue; }
+          for (let py = 0; py < 10; py += 2) for (let px = 0; px < 10; px += 2) {
+            const near = Math.min(qx ? (cr ? 8 - px : 99) : (cl ? px : 99), qy ? (cd ? 8 - py : 99) : (cu ? py : 99));       // how far in from the open side
+            if (wildHash(X + camX + px, Y + camY + py, 3) * 9 < near + (open > 1 ? -1 : 1.5)) fc.fillRect(X + px, Y + py, 2, 2);
+          }
         }
       }
-    }
-    if (any) {
-      const chart = provChart(FOG_CHART, true), q = chart.width / WILD.W;
-      fc.imageSmoothingEnabled = false; fc.globalCompositeOperation = 'source-in';
-      fc.drawImage(chart, camX * q, camY * q, PROV.VW * q, PROV.VH * q, 0, 0, PROV.VW, PROV.VH);
-      fc.globalCompositeOperation = 'source-atop'; fc.fillStyle = 'rgba(220,202,162,.32)'; fc.fillRect(0, 0, PROV.VW, PROV.VH);      // old ink, gone pale
-      fc.globalCompositeOperation = 'source-over';
-      ctx.drawImage(sheet, camX, camY);
+      if (any) {
+        const chart = provChart(FOG_CHART, true), q = chart.width / WILD.W;
+        fc.imageSmoothingEnabled = false; fc.globalCompositeOperation = 'source-in';
+        fc.drawImage(chart, camX * q, camY * q, PROV.VW * q, PROV.VH * q, 0, 0, PROV.VW, PROV.VH);
+        fc.globalCompositeOperation = 'source-atop'; fc.fillStyle = 'rgba(220,202,162,.32)'; fc.fillRect(0, 0, PROV.VW, PROV.VH);      // old ink, gone pale
+        fc.globalCompositeOperation = 'source-over';
+        ctx.drawImage(sheet, camX, camY);
+      }
+      if (keeps) prov.fogWas = { camX, camY, seen, any, chart: any ? provChart(FOG_CHART, true) : null };
     }
   }
   ctx.globalAlpha = 1;

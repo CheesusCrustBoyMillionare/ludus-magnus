@@ -219,6 +219,8 @@ node tools/test.js                  # everything, with the balance campaigns and
 node tools/unused.js                # lists globals, locals, handlers and styles that nothing uses (part of the tests)
 node tools/scenes.js market         # where a thing in that scene is walked through, painted over, shuts the ground behind it or is painted on somebody (part of the tests)
 node tools/pictures.js market       # whether those pictures are painted as at the last commit, order for order (all 5,000 without a word: 20 seconds)
+node tools/frames.js --from main    # what a frame of the busiest scenes costs in a real browser, now and at that commit (needs Playwright)
+node tools/frames.js --dots --from HEAD   # whether every canvas of those scenes is the same as at that commit, dot for dot
 node tools/stamp.js                 # writes file fingerprints into index.html: run last, before committing
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1   # rebuild the exe after game files change
 ```
@@ -231,6 +233,12 @@ powershell -ExecutionPolicy Bypass -File desktop\build.ps1   # rebuild the exe a
 - A change that is to leave the pictures alone (painting code tidied, moved or shared out) is shown to with `tools/pictures.js`: it
   ends with 1 if any order given to any canvas is other than it was. `--keep f.json` before a change and `--with f.json` after it
   compare two states of the scripts as they stand. A change that paints the same dots in fewer blocks it cannot pass: that is
-  shown dot for dot (as the test of the light on a body does).
+  shown dot for dot (as the test of the light on a body does), and in the browser with `tools/frames.js --dots`.
+- What a frame costs is mostly how many blocks it lays: on a machine that paints without a graphics card a block of one dot
+  costs about what a big one does. So what is the same from one frame to the next is painted on a sheet once and laid
+  whole (`sceneKeep`, `sceneLay`), and what is worked out afresh in many blocks may be worked out as dots on a sheet and
+  laid at once (the sky, `skyStrips`), where the canvas says it may be (`sceneKeeps` in `yard.js`: a canvas of the page's
+  own, in whole pixels to the unit, with no shadow, no filter and no brush of a place over its fillRect). The stand-in
+  page the tests paint on is still told every block, so what the checks read off the blocks is as it was.
 - Other tools: `tools/autoplay.js` and `tools/race.js` play whole campaigns, `tools/duels.js` and `tools/hands.js` measure
-  fights, `tools/a11y-audit.js` checks contrast in the browser. Each says how to run it at its top.
+  fights, `tools/a11y-audit.js` checks contrast in the browser, `tools/frames.js` times the busiest scenes in a browser. Each says how to run it at its top.

@@ -709,6 +709,11 @@ function showBack(ctx, B, T) {
   // paints the whole crowd at it once): all of the one before any of the other, since an arm that one of them has
   // up is over his neighbour's place, and would be taken out with him.
   const moved = S.moved || (S.moved = []), poses = S.poses || (S.poses = {}), bare = B._bare; moved.length = 0;
+  // (A sheet is the whole crowd painted once, thousands of blocks; painted when it is first wanted, it is a frame that
+  // stumbles in the thick of the fight, when the crowd first gets to its feet. So while the fight is being announced,
+  // which asks little of a frame, one sheet a frame is painted ahead. In a browser only: the stand-in page the tests
+  // paint on has them painted when they are wanted, as it always had.)
+  if (bare && B.intro > 0 && B.crowd.length && typeof CanvasRenderingContext2D === 'function') { const k = Object.keys(CROWD_POSE).find(q => !poses[q]); if (k) poses[k] = crowdPose(B, k); }
   for (let i = 0; i < B.crowd.length; i++) {
     const p = B.crowd[i]; let pose = '';
     if (v && v.begun && (v.done || v.k > p.h * 0.35)) {
