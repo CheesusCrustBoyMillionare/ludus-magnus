@@ -4722,6 +4722,7 @@ const MODDING_URL = 'https://github.com/CheesusCrustBoyMillionare/ludus-magnus/b
 // Where the game is followed, talked of and sold: each its address and its mark (an SVG path on 24 by 24), a small button at
 // the foot of the main menu. The addresses are those of the sites themselves until the game has its own place on each (a
 // mock-up); the marks are Simple Icons' (CC0).
+const NEWS_VERSION = '0.9', NEWS_DAY = '20 December 2026';      // the update the news board on the main menu tells of (titleNews): placeholders until the game has its versions
 const SOCIAL = {
   site: ['https://cheesuscrustboymillionare.github.io/ludus-magnus/', 'M12 1.5 23 7.5H1zM2 8.5h20v2.2H2zM3.7 11.7h2.6v7.6H3.7zM8.37 11.7h2.6v7.6H8.37zM13.03 11.7h2.6v7.6h-2.6zM17.7 11.7h2.6v7.6h-2.6zM1.5 20.3h21v2.2h-21z'],      // the game's own website (for now where the game is published; its mark is a temple's front, drawn for it)
   discord: ['https://discord.com/', 'M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z'],
@@ -5383,6 +5384,23 @@ let titleScreen = null;      // the main menu, while it is up: its element, its 
 const titleOn = () => !!titleScreen;
 // With no campaign kept, the house behind it is one founded only so that there is something to show: it is not kept until it is begun.
 const titleFresh = () => !!titleScreen && titleScreen.fresh;      // (unbegunHouse, in sim.js, founds it)
+// The news board, to the left of the main menu: what the last update brought, as the town's daily notice (the Acta Diurna) would
+// post it, with the version and its day at the foot and the way to the full notes on the website. A mock-up: the notes are
+// written here by hand for each update.
+function titleNews() {
+  const notes = [
+    [$t('main.titleNews.notes.two_players_one_sand'), $t('main.titleNews.notes.fight_a_friends_gladiator_from')],
+    [$t('main.titleNews.notes.mods_and_the_mod_maker'), $t('main.titleNews.notes.new_gladiators_origins_events')],
+    [$t('main.titleNews.notes.the_uncles_debts'), $t('main.titleNews.notes.the_main_story_goes_on_out_in')],
+    [$t('main.titleNews.notes.steam_cloud_and_achievements'), $t('main.titleNews.notes.campaigns_follow_you_between')],
+  ];
+  return `<div class="tnews" role="region" aria-label="${$t('main.titleNews.news_of_the_latest_update')}">
+    <h3>${$t('main.titleNews.acta_diurna_what_is_new')}</h3>
+    <ul>${notes.map(([head, line]) => `<li><b>${head}</b><span>${line}</span></li>`).join('')}</ul>
+    <button class="titem tnewsmore" data-act="titlelink" data-v="site"><b>${$t('main.titleNews.all_the_notes_on_the_website')}</b></button>
+    <p class="tnewsfoot">${$t('main.titleNews.version_news_version_news_day', { NEWS_VERSION, NEWS_DAY })}</p>
+  </div>`;
+}
 // What it offers. With every slot in use a new game has no room, and is sent to the saves to make some.
 function titleMenu() {
   const fresh = titleScreen.fresh, item = (act, label, note, primary) => `<button class="titem${primary ? ' primary' : ''}" data-act="${act}"><b>${label}</b>${note ? `<small>${note}</small>` : ''}</button>`;
@@ -5398,6 +5416,7 @@ function titleMenu() {
     ${item('titleset', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'))}
     ${item('codex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
     ${item('mods', $t('main.modsModal.mods'), MODS.some(M => M.on) ? $t('main.titleMenu.length_on_join', { length: MODS.filter(M => M.on).length, join: esc(MODS.filter(M => M.on).map(M => M.name).join(', ')) }) : $t('main.titleMenu.gladiators_events_and_portraits'))}
+    ${titleNews()}
     <div class="tsocial">${Object.keys(SOCIAL).map(k => `<button class="titem tsoc" data-act="titlelink" data-v="${k}" aria-label="${say[k]}" data-tip="${say[k]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SOCIAL[k][1]}"/></svg></button>`).join('')}</div>
     ${low ? `<div class="tlow">${low}</div>` : ''}`;
 }
