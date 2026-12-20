@@ -4248,7 +4248,7 @@ test('contracts: the board, who suits the work, going away and coming home', () 
 
 test('contracts: a living, not a road to glory; and work can be done well, or half done', () => game()(function () {
   assert(Object.keys(CONTRACTS).length === 22 && ['vintage', 'pyre', 'runaway', 'taxchest'].every(k => CONTRACTS[k] && CONTRACTS[k].events.every(e => FIELD_EVENTS[e])), 'twenty-two kinds of work');
-  assert(JOB_XP === 1 && JOB_PROG <= 0.08 && JOB_RATE <= 0.05 && JOB_TRAIT[0] <= 0.12 && JOB_TRAIT[1] < JOB_TRAIT[0] && JOB_WELL <= 0.1 && Math.abs(workPay(100) - 1.2) < 1e-9, 'work away pays a quarter of the sand or less, teaches next to nothing, and seldom leaves a man with a new trade');
+  assert(JOB_XP === 1 && JOB_PROG <= 0.08 && JOB_RATE <= 0.1 && JOB_TRAIT[0] <= 0.12 && JOB_TRAIT[1] < JOB_TRAIT[0] && JOB_WELL <= 0.1 && Math.abs(workPay(100) - 1.2) < 1e-9, 'work away pays half of the sand or less, teaches next to nothing, and seldom leaves a man with a new trade');
   { newGame(); const c = makeContract('caravan', 0); assert(c.favor === 1 + Math.round(c.days / 6) && c.favor <= 3, 'and wins little favour: ' + c.favor); }
   // the fame of it: a third or less of what a show used to be worth, at every standing
   for (const k in CONTRACTS) { const D = CONTRACTS[k]; if (!D.fame) { assert(contractFame(D) === 0, k + ' is not talked of'); continue; }

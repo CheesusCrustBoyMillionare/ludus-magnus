@@ -201,7 +201,7 @@ for (const k in CONTRACTS) {
 // away from the sand keeps a school fed between games; it is not a way to grow rich, or great. (At 0.065, and with
 // three to six offers every market week, work paid a school as much as the arena did and no careful player could lose:
 // see tools/race.js.)
-const JOB_RATE = 0.045;
+const JOB_RATE = 0.09;
 // What work away from the sand is worth besides the money. It is a living, not a road to glory: a man learns far less
 // on somebody's doorstep than at the post or in the arena, and the town talks of it far less than of a bout.
 const JOB_XP = 1;                 // to each man who comes home from work done better than was asked (a bout won gives 5); nothing otherwise
