@@ -2612,15 +2612,15 @@ button:focus-visible, [role=button]:focus-visible, select:focus-visible, input:f
 #title .tlow .titem { flex: 1; justify-content: center; padding: 7px 10px; border-bottom: 0; color: #cdb98f; }
 #title .tlow .titem + .titem { border-left: 1px solid rgba(92, 64, 32, .6); }
 #title .tlow .titem b { font-size: 12px; font-weight: 500; }
-/* the game's places elsewhere (SOCIAL in main.js): a tablet of their marks, two by four, standing to the right of the menu with its
-   top level with the menu's; on a screen with no room beside the menu, a row of them over its foot */
+/* the game's places elsewhere (SOCIAL in main.js): a tablet of their marks filling the dark to the right of the main menu, as tall
+   as the menu and out to the edge of the picture above, four to a row; on a screen with no room beside the menu, a row of them over its foot */
 #title .titlemenu { position: relative; }
-#title .tsocial { position: absolute; top: -1px; left: calc(100% + 18px); display: grid; grid-template-columns: repeat(2, 56px); gap: 4px; padding: 5px; background: linear-gradient(180deg, rgba(46, 33, 24, .92), rgba(22, 15, 11, .94)); border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 0 0 2px var(--edge), inset 0 1px 0 rgba(232, 194, 122, .18), 0 18px 46px rgba(0, 0, 0, .6); }
-#title .tsocial .tsoc { width: 56px; height: 56px; padding: 0; justify-content: center; align-items: center; border: 0; color: #d8c49a; }
-#title .tsocial .tsoc svg { width: 30px; height: 30px; fill: currentColor; }
-@media (max-width: 860px) {
-  #title .tsocial { position: static; display: flex; justify-content: center; flex-wrap: wrap; padding: 6px 8px 4px; background: none; border: 0; border-top: 1px solid rgba(92, 64, 32, .6); box-shadow: none; }
-  #title .tsocial .tsoc { width: 46px; height: 42px; }
+#title .tsocial { position: absolute; top: -1px; bottom: -1px; left: calc(100% + 18px); width: calc((var(--vw, 100vw) - 100%) / 2 - 30px); display: flex; flex-wrap: wrap; justify-content: center; align-content: stretch; gap: 4px; padding: 8px; background: linear-gradient(180deg, rgba(46, 33, 24, .92), rgba(22, 15, 11, .94)); border: 1px solid var(--edge); box-shadow: 0 0 0 1px var(--bronze-d), 0 0 0 2px var(--edge), inset 0 1px 0 rgba(232, 194, 122, .18), 0 18px 46px rgba(0, 0, 0, .6); }
+#title .tsocial .tsoc { flex: 0 0 calc(25% - 3px); width: auto; height: auto; padding: 0; justify-content: center; align-items: center; border: 0; color: #d8c49a; }
+#title .tsocial .tsoc svg { width: min(56%, 76px); height: auto; aspect-ratio: 1; fill: currentColor; }
+@media (max-width: 1000px) {
+  #title .tsocial { position: static; width: auto; display: flex; justify-content: center; flex-wrap: wrap; padding: 6px 8px 4px; background: none; border: 0; border-top: 1px solid rgba(92, 64, 32, .6); box-shadow: none; }
+  #title .tsocial .tsoc { flex: 0 0 auto; width: 46px; height: 42px; }
   #title .tsocial .tsoc svg { width: 24px; height: 24px; }
 }
 
