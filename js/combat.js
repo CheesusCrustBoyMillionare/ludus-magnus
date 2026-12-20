@@ -3531,6 +3531,8 @@ function hudFace(ctx, B, f, x, y, w, h, T, lit) {
 // he has not answered, a ring that runs down is the time he has left. And the dome, once it is up: a crescent that
 // far round the man, on the side it was raised, with the one line out to it from him. When the moment is over they
 // are all seen MOMENT_FADE seconds longer (B.momentWas), the dome white if the blow was turned on it.
+// How much of its old thickness the raised dome keeps across the top of its arc.
+const DOME_TOP = 0.1;
 const DOME_R = 15, SWIPE_LEN = 31, MOMENT_ZOOM = 1.7, MOMENT_ZOOM_OWN = 1.35;
 const domeUp = (B, f) => { const M = B.moment || B.momentWas; return !!M && M.d === f && !!M.said && !M.said.step; };
 function drawMoment(ctx, B, M) {
@@ -3560,7 +3562,7 @@ function drawMoment(ctx, B, M) {
   }
   const S = M.said, g = !S || S.step ? 0 : over ? 1 : clamp(M.mine ? (MOMENT_BEAT - M.shut) / 0.09 : (M.age - 0.1) / 0.09, 0, 1);
   if (g > 0) {
-    const mid = S.way * rad, half = S.width / 2 * g * rad, n = 30, wMax = clamp(S.width * 0.03, 1.2, 3.2), met = over && M.blows.some(b => b.met), at = (a, r) => [cx + Math.cos(a) * r, cy - Math.sin(a) * r];
+    const mid = S.way * rad, half = S.width / 2 * g * rad, n = 30, wMax = clamp(S.width * 0.03, 1.2, 3.2) * DOME_TOP, met = over && M.blows.some(b => b.met), at = (a, r) => [cx + Math.cos(a) * r, cy - Math.sin(a) * r];
     const h = at(mid, 3.5), e = at(mid, DOME_R);
     ctx.strokeStyle = 'rgba(111,200,255,.32)'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
     ctx.strokeStyle = '#e4f6ff'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
