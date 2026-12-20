@@ -6455,7 +6455,7 @@ langAdd('en', {
 'main.TAB_NAMES.rivals.rivals': 'Rivals',
 'main.TAB_NAMES.chronicle.chronicle': 'Chronicle',
 'main.tutorial.progress': 'Tutorial &middot; {step} / {total}',
-'main.tutorial.train': 'Train <b>{name}</b> in {str}&nbsp;Strength, {agi}&nbsp;Agility or {skl}&nbsp;Skill.',
+'main.tutorial.train': 'Pick training for <b>{name}</b>.',
 'main.tutorial.arena': 'Enter the arena and pick a bout. Press <b>H</b> for help.',
 'main.tutorial.games': 'Use the highlighted button or press <b>{key}</b> until games week.',
 'main.tutorial.go': 'Go to arena',

@@ -338,16 +338,21 @@ function renderTutor() {
   }
   const step = training ? TUT.train : games ? TUT.arena : TUT.games;
   if (t.step !== step) { t.step = step; SFX.ui('hint'); keepGame(); }
-  const skip = gamesBeforeMarket(daysToGames());
+  const skip = step === TUT.games && gamesBeforeMarket(daysToGames());
   const sel = training ? `#view [data-pane="roster"] [data-act="activity"][data-v="${g.id}"]:is(${STATS.map(k => `[data-w="${k}"]`).join(',')})`
     : games ? '#yardOut .leave' : skip ? '[data-act=skipdays]' : '[data-act=endday]';
   if (games) stewardTo('gate', false); else stewardHome();
   ui.wayTo = door;
   ui.tutAim = { sel, town: games, side: training ? 'above' : 'lefts' };
-  document.querySelectorAll(sel).forEach(x => x.classList.add('tut-glow'));
+  const targets = document.querySelectorAll(sel);
+  targets.forEach(x => x.classList.add('tut-glow'));
+  // On short screens the roster pane can be shorter than a row. Reveal the buttons themselves.
+  if (!games && targets.length) targets[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const prompt = training ? `${$t('main.tutorial.train', { name: esc(g.name) })}
+    <span class="tutskills">${STATS.map(k => `<span>${ic(k)} ${STAT_NAMES[k]}</span>`).join(' ')}</span>`
+    : games ? $t('main.tutorial.arena') : $t('main.tutorial.games', { key: skip ? 'G' : 'E' });
   el.innerHTML = `<div class="who">${tutorialHeading()}</div>
-    <p>${training ? $t('main.tutorial.train', { name: esc(g.name), str: ic('str'), agi: ic('agi'), skl: ic('skl') })
-      : games ? $t('main.tutorial.arena') : $t('main.tutorial.games', { key: skip ? 'G' : 'E' })}</p>
+    <p>${prompt}</p>
     <div class="row">${games ? `<button class="primary" data-act="tutarena">${$t('main.tutorial.go')}</button>` : ''}
     <button data-act="tutoff">${$t('main.showLesson.end_lesson')}</button></div>`;
   el.hidden = false;
@@ -374,7 +379,7 @@ function tutorPlace() {
   const d = holes.length ? `M0 0H${vw}V${vh}H0Z` + holes.map(([x, y, w, h]) => { const r = Math.min(8, w / 2, h / 2); return `M${n1(x + r)} ${n1(y)}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${n1(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${n1(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}Z`; }).join('') : '';
   if (spot._d !== d) { spot._d = d; spot.hidden = !d; if (d) spot.style.clipPath = `path(evenodd, "${d}")`; }
   // the bubble
-  const on = tour && (!tutNarrow.matches || t.step === TUT.train) && (!!thing || seen);
+  const on = tour && (!!thing || (!tutNarrow.matches && seen));
   el.classList.toggle('bubble', on);
   if (!on) { if (el.style.left) el.style.left = el.style.top = ''; el.classList.remove('under', 'lefts', 'rights'); return; }
   const b = el.getBoundingClientRect(), W = b.width, H = b.height, gap = 11 * z, f = thing ? 0.5 : 0.35;
@@ -4210,8 +4215,6 @@ function showLesson() {
     ui.sel = g.id; ui.dtab = 'stats';
     if (ui.pgSel) delete ui.pgSel.roster;
     villagePlace('ludus'); render();
-    const row = $('#view .lrow.sel');
-    if (row && row.scrollIntoView) row.scrollIntoView({ block: 'center' });
     return;
   }
   const face = m => `<canvas class="portrait" width="96" height="112" data-portrait="${m.id}" aria-hidden="true"></canvas>`;
