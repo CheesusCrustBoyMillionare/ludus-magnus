@@ -1232,9 +1232,10 @@ function schoolBar() {
     const off = k === 'spar' && !staffLvl('doctore');
     return `<button class="${off ? 'off' : ''}" data-act="actall" data-w="${k}"${tip(off ? $t('main.actBlock.sparring_needs_a_doctore_hire') : $t('main.schoolBar.all.set_every_man_who_is_here_and', { label: label.toLowerCase() }))}>${actLabel(k)}</button>`;
   }).join('') + `<button class="${staffLvl('doctore') ? '' : 'off'}" data-act="actall" data-w="auto"${tip(staffLvl('doctore') ? $t('main.schoolBar.all.a_for_auto_the_doctore_sets_the') : $t('main.workButtons.autoBtn.auto_needs_a_doctore_hire_one_at'))}>A</button>`;
-  return `<div class="panel schoolbar">
+  return `<div class="panel schoolbar rostbar">
     <div class="tally">${bit(fit, $t('main.schoolBar.fit_to_fight'), 'good', $t('main.schoolBar.uninjured_here_and_not_yet')) || `<span class="bad">${$t('main.schoolBar.no_one_fit_to_fight')}</span>`}${bit(hurt, 'injured', 'bad', $t('main.schoolBar.resting_until_they_heal_an'))}${bit(spent, 'exhausted', 'bad', TIPS.exhausted)}${bit(away, 'away', 'gold', TIPS.away)}${bit(idle, 'idle', 'bad', $t('main.schoolBar.resting_although_healthy_and_not'))}
       <span${tip($t('main.schoolBar.food_for_every_man_here_and_the'))}>${$t('main.schoolBar.upkeep_upkeep_a_week', { upkeep: upkeep() })}</span></div>
+    <label class="rule"${tip('autorest')}><input type="checkbox" data-chg="autorest" ${G.autoRest ? 'checked' : ''}> ${$t('main.viewLudus.left.the_exhausted_rest_on_their_own')}</label>
     <button class="mini" data-act="rsort"${tip($t('main.schoolBar.change_the_order_of_the_list_by'))}>${RSORTS.find(s => s[0] === (ui.rsort || 'cells'))[1]}</button>
     <div class="acts mini">${$t('main.schoolBar.everyone_all', { all })}</div>
   </div>`;
@@ -1424,8 +1425,7 @@ function viewLudus() {
   if (G.roster.length && !byId(ui.sel)) ui.sel = G.roster[0].id;
   const left = ui.school
     ? `<div><h2>${$t('main.viewLudus.left.the_school_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}</h2>${schoolPanel()}</div>`
-    : `<div><h2>${$t('main.viewLudus.left.gladiators_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}
-        <label class="h2opt"${tip('autorest')}><input type="checkbox" data-chg="autorest" ${G.autoRest ? 'checked' : ''}> ${$t('main.viewLudus.left.the_exhausted_rest_on_their_own')}</label></h2>
+    : `<div><h2>${$t('main.viewLudus.left.gladiators_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}</h2>
       ${schoolBar()}
       <div class="pane" data-pane="roster"><div class="panel list" data-pg="roster" data-pg-name="the men">${rosterSorted().map(gladCard).join('')}${capacity() > G.roster.length ? `<div class="lrow emptycell"><span class="dim">${$t('main.viewLudus.left.v_empty_cell_v2_the_slave_market', { v: capacity() - G.roster.length, v2: capacity() - G.roster.length === 1 ? '' : 's' })}</span></div>` : ''}</div></div></div>`;
   return `<div class="fill">
