@@ -5,8 +5,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 ## Game notes
 
 - [x] Cut the guide before a first fight down to the controls (PR 7).
-- [ ] Say how what that guide no longer explains is to be taught (fewer things now: the step aside, the heavy blow and
-      the shove were taken out of the fight in PR 10).
+- [x] Say how what that guide no longer explains is to be taught (the steward's fight hints in `FIGHT_HINTS`, `js/main.js`).
 - [x] One animation for whatever is upgraded or unlocked and looks different after: a transparent square with a white
       line round its picture, which blinks between the old look and the new for a couple of seconds (PR 9: the school's
       buildings and a piece the smith reforges).
