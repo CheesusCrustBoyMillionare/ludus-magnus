@@ -778,9 +778,15 @@ function startHeir() {
   if (!R) return false;
   if (R.boon && !D.boons.includes(R.boon)) D.boons.push(R.boon);
   D.gen++;
-  const g = R.fighter ? byId(R.fighter) : null, guests = G.visitors || [];
-  newGame(D, g ? JSON.parse(JSON.stringify(g)) : null);
-  if (typeof sagaHeir === 'function') sagaHeir();      // (whoever the family brought home comes with the new house: saga.js)
+  const g = R.fighter ? byId(R.fighter) : null, guests = G.visitors || [], carried = g ? JSON.parse(JSON.stringify(g)) : null;
+  // The new house counts its weeks from the first again. What the family keeps was written down on the old house's
+  // count (when a chapter of the story was told, when a place was last used, how long a story waits), so it is moved
+  // onto the new count: what was to wait six more weeks still waits six, and nothing waits out the old house's years.
+  const shift = G.day - 1;
+  if (carried && carried.questAsk) carried.questAsk -= shift;
+  newGame(D, carried);
+  if (typeof wildHeir === 'function') wildHeir(shift);      // (the province: wilds.js)
+  if (typeof sagaHeir === 'function') sagaHeir(shift);      // (the story, and whoever the family brought home comes with the new house: saga.js)
   if (guests.length) {                      // the houses that visited the old ludus know the way to the new one
     G.visitors = guests;
     for (const X of guests) { X.last = 0; for (const m of X.men) { m.id = ++G.nextId; SLOTS.forEach(k => { if (m.gear[k]) m.gear[k].id = ++G.nextId; }); } }

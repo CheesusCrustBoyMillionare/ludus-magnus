@@ -444,10 +444,13 @@ function sagaEnding() {
   const P = SAGA_PATHS[S.path];
   return { said: P ? P.after : 'The note of debt is still owed, and Phileros will be at the gate when you come home.', last: P ? P.end : '', boons: sagaBoons() };
 }
-// An heir begins: whoever the family brought home comes with the new house.
-function sagaHeir() {
+// An heir begins: the weeks the story counts from are moved onto the new house's count (shift: the weeks the old
+// house stood, startHeir in sim.js), and whoever the family brought home comes with the new house.
+function sagaHeir(shift) {
   const S = G.dynasty && G.dynasty.saga;
-  if (S && S.witness === 'school') G.staff.medicus = Object.assign({ since: G.day }, SAGA_MEDICUS);
+  if (!S) return;
+  if (shift) { S.at -= shift; if (typeof S.boonAt === 'number') S.boonAt -= shift; }
+  if (S.witness === 'school') G.staff.medicus = Object.assign({ since: G.day }, SAGA_MEDICUS);
 }
 
 addEvents({

@@ -7224,6 +7224,23 @@ test('the main story, Act IV and its endings: the Senator\'s table waits for the
   assert(!badNumber(G), 'a bad number');
 }));
 
+test('an heir counts his weeks from the first, and what the family keeps is moved onto his count: the story told a week before the fall goes on as soon after as it would have, a story of the province set aside comes back when it said, a place used waits out only what was left of its while, and what was done stays done', () => game()(function () {
+  const week = () => { endDay(); if (G.pendingEvent && !EVENTS[G.pendingEvent.id].saga) { G.pendingEvent = null; G.eventQueue = []; } return G.pendingEvent ? G.pendingEvent.id : null; };
+  newGame(); G.tally.wins = 1; G.day = 300;
+  const S = G.dynasty.saga; Object.assign(S, { ch: 1, at: 299, said: { sagaScroll: 'mark' } });
+  const M = wildMap(), name = Object.keys(LAND_USE)[0];
+  taleOf('glycon').wait = 303; M.done.x1 = 120; M.used = { [name]: 299 }; S.boon = 'purse'; S.boonAt = 280;
+  const g = G.roster[0]; g.questAsk = 310;
+  beginRuin('debt'); ruinFighter(g.id); startHeir();
+  assert(G.dynasty.gen === 2 && G.day === 1 && G.dynasty.saga === S, 'the heir did not begin');
+  assert(S.at === 0 && taleOf('glycon').wait === 4 && M.done.x1 === 1 && siteDone({ id: 'x1' }) && M.used[name] === 0 && S.boonAt === -19, 'the family\'s weeks were not moved onto the heir\'s: ' + JSON.stringify([S.at, taleOf('glycon').wait, M.done.x1, M.used[name], S.boonAt]));
+  const kept = G.roster[G.roster.length - 1]; assert(kept.name === g.name && kept.questAsk === 11, 'the man brought out of the fall asks again on the old count');      // (he is the last to come in)
+  // Phileros comes first with the note, and the strongbox is found in the weeks it would have been
+  const seen = []; for (let i = 0; i < 6 && seen.length < 2; i++) { const id = week(); if (id) { seen.push(id); answerEvent(0); } }
+  assert(seen.join() === 'sagaHeirNote,sagaStrongbox', 'the story waits out the old house\'s years after an heir: ' + seen.join());
+  assert(!badNumber(G), 'a bad number');
+}));
+
 test('saves: slots, backup, import, and upgrading old saves', () => game()(function () {
   assert(load() === false, 'nothing to load at first');
   newGame(); const legacy = JSON.parse(JSON.stringify(G));
