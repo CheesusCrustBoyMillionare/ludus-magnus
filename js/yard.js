@@ -1426,7 +1426,7 @@ function drawYard(cv, T) {
       R(x + 5, GY - 5, 6, 5, '#b5653a'); R(x + 5, GY - 5, 6, 1, '#d98a5a'); if (sceneSeason() !== 3) { R(x + 6, GY - 8, 1, 3, '#5f8a3f'); R(x + 8, GY - 9, 1, 4, '#4f6f34'); R(x + 9, GY - 7, 1, 2, '#7a9a4b'); }
       R(x + w / 2 - 5, y + 6, 10, 10, '#f2ecd8'); R(x + w / 2 - 1, y + 7, 1, 8, '#3f8a3a'); R(x + w / 2 - 2, y + 9, 3, 1, '#3f8a3a'); R(x + w / 2 - 1, y + 12, 3, 1, '#3f8a3a');
     }
-    sign(x + w / 2, y - (lv ? (lv >= 2 ? 19 : 16) : 7), 'INFIRMARY ' + pips(lv, 3) + (G.roster.some(g => g.injury > 0 && !g.away) ? ` - ${G.roster.filter(g => g.injury > 0 && !g.away).length} HURT` : ''));
+    sign(x + w / 2, y - (lv ? (lv >= 2 ? 19 : 16) : 7), $t('yard.drawYard.infirmary_pips_v', { pips: pips(lv, 3), v: G.roster.some(g => g.injury > 0 && !g.away) ? $t('yard.drawYard.length_hurt', { length: G.roster.filter(g => g.injury > 0 && !g.away).length }) : '' }));
     hit(x, y - 12, x + w, GY, { tab: 'ludus', school: true, fac: 'infirmary' });
   }
   // ---- baths: a trough, then a bathhouse, then a dome, then a grand dome with columns ----
@@ -1461,7 +1461,7 @@ function drawYard(cv, T) {
       if (lv >= 3) { column(x - 3, GY - 40, 40); column(x + w - 2, GY - 40, 40); column(x + 12, GY - 40, 40); column(x + w - 17, GY - 40, 40); }
       smoke(x + w / 2, y - (lv >= 2 ? 22 : 4), 3 + lv, '#f4f8f8');
     }
-    sign(x + w / 2, y - (lv >= 2 ? 32 : lv ? 12 : 7), 'BATHS ' + pips(lv, 3));
+    sign(x + w / 2, y - (lv >= 2 ? 32 : lv ? 12 : 7), $t('yard.drawYard.baths_pips', { pips: pips(lv, 3) }));
     hit(x, y - 12, x + w, GY, { tab: 'ludus', school: true, fac: 'baths' });
   }
   // ---- granary and garden: sacks under a hide, then a store raised off the damp, then beds of greens beside it, then stone and a pig ----
@@ -1490,7 +1490,7 @@ function drawYard(cv, T) {
       if (sky.night < 0.4 && wx.rain < 0.2 && wx.snow < 0.2) cats.push([x + w - 1, GY]);
       perches.push([x + 16, y - (lv >= 2 ? 12 : 9)]);
     }
-    sign(x + (lv ? w / 2 : 30), y - (lv ? (lv >= 2 ? 19 : 16) : 12), 'GRANARY ' + pips(lv, 3));
+    sign(x + (lv ? w / 2 : 30), y - (lv ? (lv >= 2 ? 19 : 16) : 12), $t('yard.drawYard.granary_pips', { pips: pips(lv, 3) }));
     hit(x, y - 12, x + Math.max(w, 60), GY, { tab: 'ludus', school: true, fac: 'stores' });
   }
   // ---- stables: a rail and a trough, then a shed with a mule in it, then stalls and a cart, then a tiled range ----
@@ -1520,7 +1520,7 @@ function drawYard(cv, T) {
       if (lv >= 3) { R(x + w / 2 - 4, y + 6, 8, 6, '#f2ecd8'); R(x + w / 2 - 2, y + 7, 4, 3, '#7a5a2a'); R(x + w / 2 - 3, y + 10, 6, 1, '#7a5a2a'); }      // a horse's head, painted over the middle stall
       perches.push([x + w - 12, y - (lv >= 3 ? 12 : 9)]);
     }
-    sign(x + w / 2, y - (lv ? (lv >= 3 ? 19 : 16) : 6), 'STABLES ' + pips(lv, 3));
+    sign(x + w / 2, y - (lv ? (lv >= 3 ? 19 : 16) : 6), $t('yard.drawYard.stables_pips', { pips: pips(lv, 3) }));
     hit(x, y - 12, x + w, GY, { tab: 'ludus', school: true, fac: 'stables' });
   }
   const gamesNow = typeof isGamesDay === 'function' && isGamesDay() && !!G.bouts && sky.night < 0.4;      // a week of games, and light enough for the town to come and look
@@ -1550,9 +1550,9 @@ function drawYard(cv, T) {
     if (t >= 3) { R(x + 26, GY - 61, 10, 9, '#e8b545'); R(x + 28, GY - 59, 6, 5, '#f8dc88'); }
     { const n = Math.min(5, typeof trophies === 'function' ? trophies() : 0);      // festival crowns, hung under the porch
       for (let i = 0; i < n; i++) { const wx0 = x + 15 + i * 7, wy = GY - 46; R(wx0, wy, 4, 1, '#6f8f48'); R(wx0 - 1, wy + 1, 1, 3, '#6f8f48'); R(wx0 + 4, wy + 1, 1, 3, '#6f8f48'); R(wx0, wy + 4, 4, 1, '#5d7f3f'); R(wx0 + 1, wy + 5, 2, 1, '#a02d22'); } }
-    const sy = GY - 84 + (t >= 2 || champ ? 0 : 10); sign(x + 31, sy, 'THE STREET GATE');      // (and what the week is, on a second plate under it, clear of the people in the gate)
-    if (isGamesDay() && G.bouts) sign(x + 31, sy + 9, G.bouts.some(b => !b.done) ? 'GAMES THIS WEEK' : 'THE GAMES ARE OVER');
-    else if (G.festival && G.festival.day > G.day && G.festival.day - G.day <= 5) sign(x + 31, sy + 9, `FESTIVAL IN ${G.festival.day - G.day} WEEK${G.festival.day - G.day === 1 ? '' : 'S'}`);
+    const sy = GY - 84 + (t >= 2 || champ ? 0 : 10); sign(x + 31, sy, $t('yard.drawYard.the_street_gate'));      // (and what the week is, on a second plate under it, clear of the people in the gate)
+    if (isGamesDay() && G.bouts) sign(x + 31, sy + 9, G.bouts.some(b => !b.done) ? $t('yard.drawYard.games_this_week') : $t('yard.drawYard.the_games_are_over'));
+    else if (G.festival && G.festival.day > G.day && G.festival.day - G.day <= 5) sign(x + 31, sy + 9, $t('yard.drawYard.festival_in_v_week_v2', { v: G.festival.day - G.day, v2: G.festival.day - G.day === 1 ? '' : 'S' }));
     perches.push([x + 20, GY - 66], [150, t === 0 ? 68 : t >= 2 ? 69 : 74], [470, t === 0 ? 68 : t >= 2 ? 69 : 74], [300, GY + 12, 1], [356, GY + 17, 1], [132, GY + 18, 1]);
   }
 
@@ -1620,7 +1620,7 @@ function drawYard(cv, T) {
     R(22, 168, 80, 2, '#7a5a2a'); R(22, 168, 80, 1, '#94703f'); R(22, 185, 80, 2, '#5e4426'); R(22, 168, 2, 19, '#7a5a2a'); R(100, 168, 2, 19, '#5e4426'); }
   const drawPost = ([px, py]) => { thrown(px - 2, py, 4, 34); R(px - 2, py - 34, 4, 34, '#7a5a2a'); R(px - 2, py - 34, 1, 34, '#5e4426'); R(px - 6, py - 26, 12, 2, '#7a5a2a'); R(px - 2, py - 36, 4, 2, '#94703f'); if (gl >= 2) { R(px - 3, py - 20, 6, 8, '#a8452e'); R(px - 2, py - 18, 4, 4, '#e8b545'); } };
   if (gl >= 3) { R(476, GY - 6, 14, 6, '#c9c0aa'); R(479, GY - 30, 8, 24, '#d6ccb8'); R(480, GY - 37, 6, 7, '#d6ccb8'); R(479, GY - 30, 2, 24, '#b5aa94'); R(488, GY - 40, 1, 34, '#b5aa94'); R(480, GY - 39, 6, 2, '#a8452e'); }
-  sign(300, YARD.H - 4, 'TRAINING GROUND ' + pips(gl, facMax('ground')) + (typeof regimen === 'function' && G.regimen !== undefined && G.regimen !== 1 ? ` - ${REGIMENS[G.regimen].name.toUpperCase()} REGIMEN` : ''));
+  sign(300, YARD.H - 4, $t('yard.drawYard.training_ground_pips_v', { pips: pips(gl, facMax('ground')), v: typeof regimen === 'function' && G.regimen !== undefined && G.regimen !== 1 ? $t('yard.drawYard.name_regimen', { name: REGIMENS[G.regimen].name.toUpperCase() }) : '' }));
   hit(190, GY + 8, 420, YARD.H, { tab: 'ludus', school: true, low: true });
 
   // ---- who is where ----
@@ -1745,7 +1745,7 @@ function drawYard(cv, T) {
       if (k && sky.night < 0.7) { const c = k === 'temple' ? '#f1ead8' : k === 'guild' ? '#c9a21e' : '#7a2a8a', gk = clamp((sky.night - 0.5) / 0.2, 0, 1), wx0 = Math.round(522 + 16 * gk), wy0 = Math.round(GY + 13 - 11 * gk);      // (he does not wait the night out: at dusk he goes out by the gate, and is back in the morning)
         stands(wx0 - 1, wx0 + 1, wy0);
         things.push({ y: wy0, draw: () => person(wx0, wy0, gk ? 1 : -1, { tunic: c, hair: '#2a1c14', item: 'scroll', moving: gk > 0, walk: T * 8 }) });
-        if (!gk) label(522, GY + 22, k === 'temple' ? 'from the Temple' : k === 'guild' ? 'from the Guild' : 'from the Magistrate'); } }
+        if (!gk) label(522, GY + 22, k === 'temple' ? $t('yard.drawYard.from_the_temple') : k === 'guild' ? $t('yard.drawYard.from_the_guild') : $t('yard.drawYard.from_the_magistrate')); } }
   }
   yardSel = null;
   // The light on the men at their training, as it is on men in a fight (sprLight, in combat.js). By day an edge of
@@ -2174,10 +2174,10 @@ function fighterCard(cv, h) {
   if (!el) { if (!cv.parentNode) return; el = document.createElement('div'); el.id = 'ycard'; el.setAttribute('aria-hidden', 'true'); cv.parentNode.insertBefore(el, cv.nextSibling); }
   const sc = cv.clientWidth / YARD.W, cx = cv.offsetLeft + cv.clientLeft + (h.x0 + h.x1) / 2 * sc, top = cv.offsetTop + cv.clientTop + h.y0 * sc, below = h.y0 * sc < 96;
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), mhp = typeof maxHp === 'function' ? maxHp(g) : g.hp, bar = (label, v, max, cls, word) => '<div class="yb"><i>' + label + '</i><u><s class="' + cls + '" style="width:' + clamp(Math.round(v / max * 100), 0, 100) + '%"></s></u><em>' + word + '</em></div>';
-  const doing = g.injury > 0 ? 'Injured: ' + g.injury + ' week' + (g.injury === 1 ? '' : 's') + ' to mend' : ({ rest: 'Resting', str: 'Drilling strength', agi: 'Drilling agility', skl: 'Drilling skill', spar: 'Sparring', teach: 'Teaching the others' }[g.activity] || 'Resting') + (g.auto ? ' (the doctore\'s choice)' : '');
-  const html = '<b>' + esc(g.name) + '</b><small>' + esc((typeof RANKS !== 'undefined' && RANKS[g.rank] ? RANKS[g.rank].name + ' &middot; ' : '') + (typeof CLASSES !== 'undefined' && CLASSES[g.cls] ? CLASSES[g.cls].name : '')).replace('&amp;middot;', '&middot;') + (typeof rating === 'function' ? ' &middot; power ' + rating(g) : '') + '</small>'
-    + bar('Health', g.hp, mhp, 'hp', Math.round(g.hp) + '/' + mhp) + bar('Fatigue', g.fatigue, 100, 'ft', Math.round(g.fatigue)) + bar('Morale', g.morale, 100, 'mo', Math.round(g.morale))
-    + '<p>' + esc(doing) + (g.perkPending > 0 ? ' &middot; <span class="gold">a perk to choose</span>' : '') + '</p>';
+  const doing = g.injury > 0 ? $t('yard.fighterCard.doing.injured_injury_week_v_to_mend', { injury: g.injury, v: g.injury === 1 ? '' : 's' }) : ({ rest: $t('yard.fighterCard.doing.resting'), str: $t('yard.fighterCard.doing.drilling_strength'), agi: $t('yard.fighterCard.doing.drilling_agility'), skl: $t('yard.fighterCard.doing.drilling_skill'), spar: $t('yard.fighterCard.doing.sparring'), teach: $t('yard.fighterCard.doing.teaching_the_others') }[g.activity] || $t('yard.fighterCard.doing.resting')) + (g.auto ? $t('yard.fighterCard.doing.the_doctores_choice') : '');
+  const html = '<b>' + esc(g.name) + '</b><small>' + esc((typeof RANKS !== 'undefined' && RANKS[g.rank] ? RANKS[g.rank].name + ' &middot; ' : '') + (typeof CLASSES !== 'undefined' && CLASSES[g.cls] ? CLASSES[g.cls].name : '')).replace('&amp;middot;', '&middot;') + (typeof rating === 'function' ? $t('yard.fighterCard.html.power_rating', { rating: rating(g) }) : '') + '</small>'
+    + bar($t('yard.fighterCard.html.health'), g.hp, mhp, 'hp', Math.round(g.hp) + '/' + mhp) + bar($t('yard.fighterCard.html.fatigue'), g.fatigue, 100, 'ft', Math.round(g.fatigue)) + bar($t('yard.fighterCard.html.morale'), g.morale, 100, 'mo', Math.round(g.morale))
+    + '<p>' + esc(doing) + (g.perkPending > 0 ? ` ${$t('yard.fighterCard.html.a_perk_to_choose')}` : '') + '</p>';
   if (el._html !== html) { el._html = html; el.innerHTML = html; }
   const left = clamp(Math.round(cx), cv.offsetLeft + 78, cv.offsetLeft + cv.clientWidth - 78), y = Math.round(below ? cv.offsetTop + cv.clientTop + h.y1 * sc + 14 : top - 6), pos = left + ',' + y + ',' + below;
   if (el._pos !== pos) { el._pos = pos; el.style.left = left + 'px'; el.style.top = y + 'px'; el.className = below ? 'below' : ''; }
@@ -2197,11 +2197,11 @@ function sceneHit(x, y) {
 // What it is, and what a click on it does: for the line along the foot of the picture while the mouse rests on it.
 function sceneWord(h) {
   if (!h) return '';
-  if (h.fighter) { const g = typeof byId === 'function' ? byId(h.fighter) : null; return g ? g.name.toUpperCase() + '  -  CLICK TO OPEN HIS DOSSIER' : ''; }
-  if (h.house) { const d = typeof houseDef === 'function' ? houseDef(h.house) : null; return d ? d.name.toUpperCase() + '  -  CLICK TO READ THIS HOUSE' : ''; }
-  if (h.offer) return 'AN OFFER OF WORK  -  CLICK TO READ IT';
-  if (h.tavern) return h.tavern === 'dice' ? 'THE DICE PLAYERS  -  CLICK TO PLAY' : 'THE BOOKMAKER  -  CLICK TO PLACE A BET';
-  if (h.school) return 'THE SCHOOL\'S OWN BUILDINGS  -  CLICK TO IMPROVE THEM';
+  if (h.fighter) { const g = typeof byId === 'function' ? byId(h.fighter) : null; return g ? $t('yard.sceneWord.name_click_to_open_his_dossier', { name: g.name.toUpperCase() }) : ''; }
+  if (h.house) { const d = typeof houseDef === 'function' ? houseDef(h.house) : null; return d ? $t('yard.sceneWord.name_click_to_read_this_house', { name: d.name.toUpperCase() }) : ''; }
+  if (h.offer) return $t('yard.sceneWord.an_offer_of_work_click_to_read');
+  if (h.tavern) return h.tavern === 'dice' ? $t('yard.sceneWord.the_dice_players_click_to_play') : $t('yard.sceneWord.the_bookmaker_click_to_place_a');
+  if (h.school) return $t('yard.sceneWord.the_schools_own_buildings_click');
   return '';
 }
 function sceneOver(cv, T, tab) {

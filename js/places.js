@@ -21,14 +21,14 @@ const placeWalks = {};
 const placeLit = {};      // each place's lamps, hearths and shafts of daylight, as it last said they were (drawPlace)
 const RAR_COL = ['#8a8a8a', '#c2b79d', '#7fb85a', '#5aa0e0', '#b77be8', '#e8b545', '#f0705e'];
 const PLACE_TIPS = {
-  market: 'The slave market. The men on the block are for sale this week. The pen holds any man the dealer is keeping for you, and a man on a gold platform is the prize lot, sold by auction.',
-  smith: 'The forge. The pieces hanging on the board are what the smith has for sale, each as the list shows it, with a tag in the colour of its grade. The smith heats his piece at the fire, hammers it out on the anvil and quenches it in the tub; a forge that can do fittings keeps a journeyman at the grindstone. Your armourer works at the bench, and a piece you have commissioned waits under a cloth.',
-  arena: 'The arena, seen from the street. While it is shut the gates are barred, the flags furled and the bookmakers gone. It grows with your fame: first a log fence round the pits, then arches of timber, then stone, and finally the Emperor\'s purple down its walls. On games weeks the town queues at its gates. The statue is the champion, the wreaths are your festival crowns, and the bookmakers keep their board by the wall.',
-  contracts: 'The forum. Each tablet on the board is an offer of work, and a gold one asks for you by name. The carriers tie their mules at the rail on the corner, and the packs by the road belong to your men who are away.',
-  patrons: 'The temple of Nemesis. The three fires burn as high as each patron\'s favour: the Magistrate\'s under his eagle, the goddess\'s own before her stair, and the Grain Guild\'s under its measure of corn. What you have given stands in jars along the porch, and garlands hang between the columns while the temple favours you. Your own shrine stands to the right of the stair.',
-  rivals: 'The tavern. The shields on the wall are the schools of the province, the most renowned first: click one to read about that house. A crown marks the house that holds the championship, and a laurel marks the winner of the last tournament. The bookmaker, under the talk of the town, takes bets on the bouts the houses fight against each other, and there are dice in the corner. Men of the other houses drink at the tables.',
-  facilities: 'Your own house. The people in the court are the staff you have hired, and those waiting on the bench by the wall are looking for work. The strongbox by the door is as full as your purse, and the granary and its garden stand at the corner.',
-  chronicle: 'The record house. The shelves fill with rolls as your chronicle grows, from the keeper\'s end. The urns under the window are your dead, the busts on top of the shelves are your family line, the wreaths over the map are the festival crowns the house has won, and the map is coloured in as far as you have walked the province.',
+  market: $t('places.PLACE_TIPS.market.the_slave_market_the_men_on_the'),
+  smith: $t('places.PLACE_TIPS.smith.the_forge_the_pieces_hanging_on'),
+  arena: $t('places.PLACE_TIPS.arena.the_arena_seen_from_the_street'),
+  contracts: $t('places.PLACE_TIPS.contracts.the_forum_each_tablet_on_the'),
+  patrons: $t('places.PLACE_TIPS.patrons.the_temple_of_nemesis_the_three'),
+  rivals: $t('places.PLACE_TIPS.rivals.the_tavern_the_shields_on_the'),
+  facilities: $t('places.PLACE_TIPS.facilities.your_own_house_the_people_in_the'),
+  chronicle: $t('places.PLACE_TIPS.chronicle.the_record_house_the_shelves'),
 };
 
 // Snow on the top of whatever stands in a place. A place is painted afresh at every frame, by a painter of its own,
@@ -752,7 +752,7 @@ const PLACE_SCENES = {
       provText(E.ctx(), t, x0 + 3, 74, gold ? '#ffe9a0' : '#f2e6cc');
     });
 
-    E.sign(296, 54, men.length ? `ON THE BLOCK THIS WEEK: ${G.market.length}` : 'THE BLOCK IS EMPTY', men.length > 0);
+    E.sign(296, 54, men.length ? $t('places.PLACE_SCENES.market.on_the_block_this_week_length', { length: G.market.length }) : $t('places.PLACE_SCENES.market.the_block_is_empty'), men.length > 0);
     for (let i = 0; i < 4; i++) E.walker(i, 168 + (i % 2) * 10, i % 2 ? -14 : 17, townsman(i + 2));
     // a third stall, of fruit; a clerk at his table taking the money; and buyers come to look at the block
     E.at(132, () => stall(110, '#c9a21e', x => { for (let i = 0; i < 7; i++) { R(x + 3 + i * 9, 113, 7, 5, '#8a6a3a'); R(x + 4 + i * 9, 111, 5, 3, ['#c23b2e', '#e3b04a', '#6f9a3a'][i % 3]); R(x + 5 + i * 9, 110, 2, 1, ['#e06a5a', '#f2d06a', '#8ab04a'][i % 3]); }
@@ -791,22 +791,22 @@ const PLACE_SCENES = {
       R(528, 86, 62, 3, '#5e4426'); R(549, 108, 41, 2, '#5e4426'); R(528, 132, 62, 3, '#5e4426'); R(528, 132, 62, 1, '#8a6a3a'); E.tiles(524, 78, 66, 8); R(524, 86, 66, 1, 'rgba(0,0,0,.25)'); E.stands();
       E.P(520, 142, -1, { tunic: '#7a2a2a', hair: '#2a1c14', skin: '#c9966c', item: 'staff', on: soldierKit({ knob: '#a8261c' }) });      // (in a cap of iron)
       E.stands(140); R(580, 134, 7, 6, '#7a5a34'); R(580, 134, 7, 1, '#94703f'); R(581, 135, 5, 1, '#2f6a96'); E.stands();
-      E.sign(559, 74, kept ? `HELD FOR YOU: ${kept}` : 'THE PEN', kept > 0); }
+      E.sign(559, 74, kept ? $t('places.PLACE_SCENES.market.held_for_you_kept', { kept }) : $t('places.PLACE_SCENES.market.the_pen'), kept > 0); }
     // a prize lot stands apart, on a dais hung with gold, with the rival who wants him looking on
     if (G.auction && !G.auction.done && !G.auction.won) {
       const lot = G.auction.g, hc = houseDef(G.auction.h).col;
       E.stands(133); R(398, 122, 22, 8, '#e8b545'); R(398, 122, 22, 2, '#fff0b0'); for (let q = 0; q < 4; q++) R(400 + q * 6, 130, 3, 3, '#b6832c'); E.stands();      // (the stand the lot is shown on: it is gone round, and whoever stands before it is before it)
       E.P(409, 122, -1, { hood: false, tunic: '#e8dcc0', skin: lot.look ? lot.look.skin : '#c9966c', hair: lot.look ? lot.look.hair : '#2a1c14' });
       E.P(446, 168, -1, { tunic: hc, hair: '#2a1c14', item: 'bag' });
-      E.sign(409, 76, 'THE PRIZE LOT: ONE BID', true);
+      E.sign(409, 76, $t('places.PLACE_SCENES.market.the_prize_lot_one_bid'), true);
     }
-    if (G.marketOrder && CLASSES[G.marketOrder]) E.sign(180, 106, `SENT FOR: A ${CLASSES[G.marketOrder].name.toUpperCase()}`, true);
+    if (G.marketOrder && CLASSES[G.marketOrder]) E.sign(180, 106, $t('places.PLACE_SCENES.market.sent_for_a_name', { name: CLASSES[G.marketOrder].name.toUpperCase() }), true);
     if (typeof festToday === 'function' && festToday('triumph')) {      // the general's standard over the block, and his prisoners cheap under it
       R(294, 30, 2, 40, '#8a6230'); R(286, 32, 18, 14, '#a8261c'); R(286, 32, 18, 2, '#e8b545'); R(292, 37, 6, 4, '#e8b545'); R(292, 26, 6, 5, '#e8b545');
-      E.sign(296, 62, 'SPOILS OF THE TRIUMPH', true);
+      E.sign(296, 62, $t('places.PLACE_SCENES.market.spoils_of_the_triumph'), true);
     }
-    if (G.staff.scout) { E.P(170, 172, 1, { tunic: '#3f7a5a', hair: '#6a4a2a', item: 'scroll' }); E.sign(170, 186, `YOUR SCOUT ${E.pips(G.staff.scout.skill, 3)}`); }
-    { const free = capacity() - G.roster.length; E.sign(60, 48, free > 0 ? `YOUR CELLS: ${free} FREE` : 'YOUR CELLS ARE FULL', free > 0); }
+    if (G.staff.scout) { E.P(170, 172, 1, { tunic: '#3f7a5a', hair: '#6a4a2a', item: 'scroll' }); E.sign(170, 186, $t('places.PLACE_SCENES.market.your_scout_pips', { pips: E.pips(G.staff.scout.skill, 3) })); }
+    { const free = capacity() - G.roster.length; E.sign(60, 48, free > 0 ? $t('places.PLACE_SCENES.market.your_cells_free_free', { free }) : $t('places.PLACE_SCENES.market.your_cells_are_full'), free > 0); }
     // a cart come in from the country, and the dealer's dog under it
     E.stands(181, { deep: 8 }); R(8, 166, 34, 9, '#7a5a34'); R(8, 166, 34, 2, '#94703f'); R(4, 170, 6, 2, '#5e4426'); for (const wx of [14, 34]) { R(wx - 4, 173, 8, 8, '#3a2a1c'); R(wx - 2, 175, 4, 4, '#8a6a3a'); R(wx - 1, 176, 2, 2, '#3a2a1c'); }
     for (let q = 0; q < 3; q++) E.sack(16 + q * 9, 166, q % 2 ? '#c9b48a' : '#b8a070'); E.stands();
@@ -901,7 +901,7 @@ const PLACE_SCENES = {
       if (!forgeArt(E.ctx(), it, x - 16, y)) { R(x - 8, y + 6, 16, 20, c); R(x - 8, y + 6, 16, 2, shade(c, 1.3)); }      // (where there is no page to draw it on: a block of its colour)
       R(x - 3, y + 30, 6, 3, c); R(x - 3, y + 30, 6, 1, shade(c, 1.3));
     });
-    E.sign(416, 30, stock.length ? `${G.smith.stock.length} PIECE${G.smith.stock.length === 1 ? '' : 'S'} FOR SALE` : 'SOLD OUT');
+    E.sign(416, 30, stock.length ? $t('places.PLACE_SCENES.smith.length_piece_v_for_sale', { length: G.smith.stock.length, v: G.smith.stock.length === 1 ? '' : 'S' }) : $t('places.PLACE_SCENES.smith.sold_out'));
     R(552, 60, 34, 80, '#e8dcc0'); R(552, 60, 34, 80, 'rgba(255,240,200,.25)'); R(550, 58, 38, 3, '#6b4f2c'); R(550, 58, 3, 82, '#6b4f2c');      // the door, and daylight
     // tools on the wall by the hearth, coal, a bench, and your own spare pieces in a crate by the door
     R(136, 58, 34, 2, '#6b4f2c'); for (let i = 0; i < 5; i++) { const tx = 140 + i * 6; R(tx, 60, 1, 14 + (i % 2) * 4, '#7d8288'); R(tx - 1, 60 + 14 + (i % 2) * 4, 3, 3, i % 2 ? '#5a5e64' : '#8d9094'); }
@@ -912,13 +912,13 @@ const PLACE_SCENES = {
     const spare = Math.min(8, G.armoury.length);
     E.stands(144);    R(488, 126, 60, 18, '#7a5a34'); R(488, 126, 60, 2, '#94703f'); for (let x = 494; x < 548; x += 8) R(x, 128, 1, 16, '#5e4426'); E.stands();
     for (let i = 0; i < spare; i++) { R(494 + i * 6, 116 - (i % 2) * 3, 2, 10, i % 3 ? '#c1c7cc' : '#b98a34'); R(493 + i * 6, 125 - (i % 2) * 3, 4, 1, '#6b4526'); }
-    if (spare) E.sign(518, 140, `YOUR RACKS: ${G.armoury.length}`);      // (its name on the front of it, under the pieces and not over them)
+    if (spare) E.sign(518, 140, $t('places.PLACE_SCENES.smith.your_racks_length', { length: G.armoury.length }));      // (its name on the front of it, under the pieces and not over them)
     { const c = E.ctx(); c.save(); c.beginPath(); c.rect(0, 140, 590, 50); c.clip(); c.translate(124, 140); c.scale(1, 0.22); sceneGlow(c, 0, 0, 200, '255,150,60', 0.3 * flick); c.restore(); }      // firelight across the floor, moving as the fire moves: brightest at the foot of the hearth, and dying away along the boards and toward the front of them
     // beams, posts and what hangs from them
     R(0, 0, 590, 6, '#241a14'); R(0, 6, 590, 1, '#3a2a1c'); for (const x of [182, 288]) E.at(140, () => { R(x, 6, 5, 134, '#3a2a1c'); R(x, 6, 1, 134, '#55402a'); R(x - 4, 6, 13, 4, '#3a2a1c'); });      // (the posts behind whoever is at work in front of them)
     for (let i = 0; i < 3; i++) { const hx = 204 + i * 26, hy = 62 + (i % 2) * 6; R(hx, hy, 2, 9, '#7d8288'); R(hx + 8, hy, 2, 9, '#7d8288'); R(hx, hy, 10, 2, '#8d9094'); R(hx + 4, hy - 4, 2, 4, '#6b4f2c'); }      // horseshoes
     R(236, 6, 1, 26, '#55504a'); R(232, 32, 9, 5, '#b98a34'); R(233, 31, 7, 1, '#dcae48'); E.lamp(236, 33);
-    E.sign(76, 22, `THE FORGE ${E.pips(lv, 4)}`, lv >= 4);
+    E.sign(76, 22, $t('places.PLACE_SCENES.smith.the_forge_pips', { pips: E.pips(lv, 4) }), lv >= 4);
     // the grindstone, where fittings are put on, out from the wall as the bench is: it stands still in a village smithy, and in a better one a journeyman turns it and lays a blade to it
     { const a = lv >= 1 ? T * 5 : 0.6, gx = 440, gy = 146;
       E.stands(155); R(gx - 12, gy + 6, 24, 3, '#5e4426'); R(gx - 10, gy - 4, 3, 12, '#6b4f2c'); R(gx + 7, gy - 4, 3, 12, '#6b4f2c');
@@ -931,14 +931,14 @@ const PLACE_SCENES = {
     if (G.staff.faber) {
       const c = T % 5, sw2 = c < 3.0833 ? (c * 1.2 + 0.9) % 1 : 0.6;      // (four blows, and the hammer left lying on the plate while he looks)
       E.P(396, 154, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#8a8a8a', skin: '#c9966c', item: 'hammer', swing: sw2, hit: [12, -20], tap: true });
-      E.sign(374, 166, `YOUR ARMOURER ${E.pips(G.staff.faber.skill, 3)}`, G.staff.faber.skill >= 3);      // (on the floor before him)
+      E.sign(374, 166, $t('places.PLACE_SCENES.smith.your_armourer_pips', { pips: E.pips(G.staff.faber.skill, 3) }), G.staff.faber.skill >= 3);      // (on the floor before him)
     } else if ((G.hires || []).some(h => h.role === 'faber')) {
-      E.P(558, 147, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(534, 172, 'AN ARMOURER SEEKS A PLACE', true);      // (just inside the door, clear of your racks and of where the master of the house waits)
+      E.P(558, 147, -1, { tunic: '#6a5a4a', apron: '#3a2a1c', hair: '#2a1c14', item: 'bag' }); E.sign(534, 172, $t('places.PLACE_SCENES.smith.an_armourer_seeks_a_place'), true);      // (just inside the door, clear of your racks and of where the master of the house waits)
     }
     // a commission, under its cloth until the next games: on a stand of its own, beyond the anvil
     if (G.smith.order) { E.stands(142); R(259, 140, 14, 2, '#4a3520'); R(265, 116, 2, 24, '#5e4426'); R(258, 108, 16, 2, '#5e4426');
       R(256, 102, 20, 20, '#a8261c'); R(261, 96, 10, 6, '#a8261c'); R(262, 95, 8, 1, '#d0463a'); R(261, 96, 1, 6, '#c23b2e'); R(256, 102, 5, 1, '#d0463a'); R(271, 102, 5, 1, '#d0463a'); R(256, 103, 1, 19, '#c23b2e'); R(262, 105, 1, 15, '#8a1c14'); R(269, 104, 1, 17, '#8a1c14'); R(275, 103, 1, 19, '#8a1c14');
-      R(256, 122, 4, 3, '#a8261c'); R(263, 122, 5, 2, '#a8261c'); R(271, 122, 5, 4, '#a8261c'); E.stands(); E.sign(252, 90, 'YOUR COMMISSION', true); }      // (its name over it, and clear of the board)
+      R(256, 122, 4, 3, '#a8261c'); R(263, 122, 5, 2, '#a8261c'); R(271, 122, 5, 4, '#a8261c'); E.stands(); E.sign(252, 90, $t('places.PLACE_SCENES.smith.your_commission'), true); }      // (its name over it, and clear of the board)
     // ingots stacked by the wall, and a barrel of quenching oil
     for (let i = 0; i < 3 + lv * 2; i++) R(300 + (i % 4) * 9 + (Math.floor(i / 4) % 2) * 4, 136 - Math.floor(i / 4) * 4, 8, 3, i % 3 ? '#8d9094' : '#b98a34');
     E.stands(146); E.barrel(468, 144); E.barrel(480, 146); E.stands();
@@ -1092,7 +1092,7 @@ const PLACE_SCENES = {
         if (!(E.wx.rain > 0.5)) { for (let q = 0; q < 6; q++) { const p = (T * 0.35 + q / 6) % 1, x = 264 + Math.round(p * p * (6 + g * 50) + Math.sin(T * 1.3 + q * 2) * 2), y = 141 - Math.round(p * 30); c.globalAlpha = 0.55 * (1 - p); R(x, y, 3 + Math.round(p * 5), 2 + Math.round(p * 3), '#e8e4dc'); } c.globalAlpha = 1; }
         if (E.night > 0.4) E.glow(266, 146, 9); });
       [[114, 142], [104, 148], [111, 156]].forEach(([x, y], i) => E.P(x, y, 1, Object.assign(townsman(i + 13), { item: i === 1 ? null : 'bag' })));      // and men with their money at the bookmakers' table
-      notice('GAMES THIS WEEK', true);
+      notice($t('places.PLACE_SCENES.arena.games_this_week'), true);
     } else {
       // nobody sweeps the street or whitewashes a wall in the rain or after dark: the ladder and the pail are left where they stand. As the light
       // goes the sweeper shoulders his broom and goes off down the street, and the other comes down his ladder and goes the other way.
@@ -1114,7 +1114,7 @@ const PLACE_SCENES = {
         for (let i = 0; i < (near <= 1 ? 4 : near <= 2 ? 2 : 0); i++) E.P(443 - i, 130 + i * 9, 1, townsman(i + 15));
         const d = (T % 70) / 22 * 337; if (d < 361) { const at = q => { const e = Math.max(0, d - q); return e < 292 ? [Math.round(-30 + e), Math.round(178 - e * 10 / 292)] : [Math.round(262 + 28 * Math.min(1, (e - 292) / 45)), Math.round(168 - 35 * Math.min(1, (e - 292) / 45))]; };
           [[0, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff' }], [12, { tunic: '#8a6a4a', hair: '#2a1c14', skin: TOWN_SKINS[2] }], [24, { tunic: '#7a2a20', hair: '#8d9094', item: 'staff' }]].forEach(([q, o]) => { if (d - q >= 337) return; const [x, y] = at(q); E.passer(x, y, 1, Object.assign(o, { moving: true, walk: T * 8 })); }); } }
-      const dg = daysToGames(); notice(`${shut ? 'SHUT: ' : ''}GAMES IN ${dg} WEEK${dg === 1 ? '' : 'S'}`);
+      const dg = daysToGames(); notice($t('places.PLACE_SCENES.arena.v_games_in_dg_week_v2', { v: shut ? 'SHUT: ' : '', dg, v2: dg === 1 ? '' : 'S' }));
     }
     // After a bout to the death, or one a man did not come back from, two bearers bring the stretcher out of that door
     // by day: down past the rail, and off along the street with it between them, a cloth over what is on it. Then the
@@ -1148,7 +1148,7 @@ const PLACE_SCENES = {
           for (let q = 0; q < 12; q++) R(72 + q, 173 + Math.round(q * 0.75), 2, 1, '#6b4f2c');                                                    // its pole, down on the ground
           R(88, 179, 5, 4, '#6b4f2c'); R(88, 179, 5, 1, '#8d9094'); R(89, 180, 3, 1, '#7a2a1c'); });                                                // and the pail the meat comes in
         if (E.night < 0.6) E.P(98, 178, -1, { tunic: '#6a4a2a', hair: '#1c1410', skin: TOWN_SKINS[2], item: 'staff' });
-        E.sign(40, 144, kind ? `${BEASTS[kind].name.toUpperCase()} FOR THE HUNT` : 'THE BEASTS ARE LOOSED'); } }
+        E.sign(40, 144, kind ? $t('places.PLACE_SCENES.arena.name_for_the_hunt', { name: BEASTS[kind].name.toUpperCase() }) : $t('places.PLACE_SCENES.arena.the_beasts_are_loosed')); } }
     E.shade(30, 124, 530);
     // the edge of that shadow is the top of the wall: toothed with the points of the logs at the pits, and longer before the gate, which stands taller
     if (sunlit) { const len = 3 + Math.round(E.sky.shadow.len * 0.9), dx = sceneSun * Math.round(len * (0.5 + sceneLow * 1.4)), col = 'rgba(40,24,8,.14)';
@@ -1193,19 +1193,19 @@ const PLACE_SCENES = {
     R(446, 84, 2, 1, '#3a342e'); R(446, 85, 1, 2, '#3a342e'); if (!shut) { E.lamp(446, 88, 121); if (E.night > 0.5) E.glow(469, 100, 16); }
     // the name of the place, on its gate: painted on a board between the towers of the pits, cut in the attic of a
     // greater one. (The Emperor's games are too long a name for either, and have a sign of their own in gold.)
-    if (imperial) E.sign(295, Math.max(11, top - 20), 'THE GREAT ARENA: THE EMPEROR\'S GAMES', true);
+    if (imperial) E.sign(295, Math.max(11, top - 20), $t('places.PLACE_SCENES.arena.the_great_arena_the_emperors'), true);
     else { const name = TIERS[Math.min(3, t)].name.toUpperCase(), w = provTextW(name), x0 = 295 - Math.round(w / 2);
       if (t === 0) { R(x0 - 5, 63, w + 10, 12, '#2a1c14'); R(x0 - 4, 64, w + 8, 10, '#4a3520'); R(x0 - 4, 64, w + 8, 1, '#6b4f2c'); R(x0 - 3, 62, 1, 2, '#8d9094'); R(x0 + w + 2, 62, 1, 2, '#8d9094'); provText(E.ctx(), name, x0, 66, '#f2e6cc'); }
       else { R(x0 - 5, 65, w + 10, 10, shade(W.c, 0.86)); R(x0 - 5, 65, w + 10, 1, W.d); R(x0 - 5, 74, w + 10, 1, W.l); provText(E.ctx(), name, x0, 67, t >= 3 ? '#8a6a1e' : shade(W.d, 0.5)); } }
     if (G.fame >= FINAL_FAME && !G.won) {      // the eagle over the gate: the Emperor has sent for you
-      R(294, 44, 2, 12, '#8a6230'); R(288, 38, 14, 6, '#e8b545'); R(284, 40, 4, 3, '#e8b545'); R(302, 40, 4, 3, '#e8b545'); R(293, 35, 4, 3, '#e8b545'); E.sign(295, Math.max(23, top - 32), 'THE EMPEROR SUMMONS YOU', true); }
+      R(294, 44, 2, 12, '#8a6230'); R(288, 38, 14, 6, '#e8b545'); R(284, 40, 4, 3, '#e8b545'); R(302, 40, 4, 3, '#e8b545'); R(293, 35, 4, 3, '#e8b545'); E.sign(295, Math.max(23, top - 32), $t('places.PLACE_SCENES.arena.the_emperor_summons_you'), true); }
     // the champion, in stone on his plinth; gilded if he is yours
     { const holder = typeof titleHolder === 'function' ? titleHolder() : null, yours = holder && G.title.house === null;
       E.stands(151, { deep: 25 });      R(166, 150, 64, 2, 'rgba(0,0,0,.2)'); R(168, 138, 60, 12, '#b8ab94'); R(166, 136, 64, 3, '#d8cdb6'); R(166, 149, 64, 2, '#a39a84'); R(188, 126, 20, 10, '#b8ab94'); R(186, 124, 24, 3, '#d8cdb6'); E.stands();      // (it stands against the wall: there is no going behind it)
       if (holder) { const c = yours ? '#e8b545' : '#d8d2c0', w = yours ? '#fff0b0' : '#5d7f3f';      // (the wreath on his head is of him, as whatever is on anybody is)
         E.at(151, () => E.P(198, 124, 1, { stone: c, hair: yours ? '#b6832c' : '#c9c2ae', item: 'sword', on: P => { P(-3, -38, 6, 1, w); P(-4, -37, 1, 5, w); P(3, -37, 1, 5, w); P(-3, -32, 6, 1, w); P(-1, -31, 2, 2, '#a02d22'); } })); }
       else { R(194, 122, 8, 2, '#a39a84'); R(193, 123, 2, 1, '#8f866f'); }      // (nobody on it yet: only the sockets his feet will stand in)
-      E.sign(198, 148, holder ? holder.name.toUpperCase() : t >= 1 ? 'THE TITLE IS EMPTY' : 'NO CHAMPION', !!yours); }
+      E.sign(198, 148, holder ? holder.name.toUpperCase() : t >= 1 ? $t('places.PLACE_SCENES.arena.the_title_is_empty') : $t('places.PLACE_SCENES.arena.no_champion'), !!yours); }
     // the bookmakers' stall, against the wall: the board with the odds chalked on it, under an awning on two posts, and the
     // counter before it with the stakes in piles and the strongbox at the end; the man who keeps the book stands behind it
     R(122, 86, 2, 38, '#5e4426'); R(166, 86, 2, 38, '#5e4426'); R(126, 94, 22, 26, '#2a2a2a'); R(125, 93, 24, 1, '#6b4f2c');
@@ -1215,15 +1215,15 @@ const PLACE_SCENES = {
     E.at(133, () => { R(120, 131, 48, 2, 'rgba(0,0,0,.2)'); R(122, 122, 44, 10, '#7a5a34'); R(121, 121, 46, 2, '#94703f'); for (let i = 1; i < 6; i++) R(122 + i * 7, 123, 1, 9, '#5e4426');
       if (!shut) { R(126, 119, 2, 2, '#e8b545'); R(129, 118, 2, 3, '#e8b545'); R(132, 120, 2, 1, '#e8b545'); R(129, 118, 2, 1, '#fff0b0'); R(137, 115, 9, 6, '#4a3520'); R(137, 115, 9, 1, '#8d9094'); R(137, 120, 9, 1, '#8d9094'); R(139, 115, 1, 6, '#3a3a40'); R(143, 115, 1, 6, '#3a3a40'); R(141, 117, 1, 2, '#e8b545'); } }, { deep: 8 });      // (the booth is shut behind its counter, to the wall)
     R(124, 92, 1, 3, '#3a342e'); if (!shut) { E.lamp(124, 97, 124); if (E.night > 0.5) E.glow(144, 108, 16); }
-    E.sign(144, 82, shut ? 'NO BOOK TILL IT OPENS' : (G.streak || 0) >= 2 ? `WAGERS - ${G.streak} WON RUNNING` : 'WAGERS', !shut && (G.streak || 0) >= 2);
+    E.sign(144, 82, shut ? $t('places.PLACE_SCENES.arena.no_book_till_it_opens') : (G.streak || 0) >= 2 ? $t('places.PLACE_SCENES.arena.wagers_streak_won_running', { streak: G.streak }) : 'WAGERS', !shut && (G.streak || 0) >= 2);
     // the festival crowns the house has won, hung on a rail by the wall
     { const n = typeof trophies === 'function' ? trophies() : 0;
       E.at(158, () => { R(500, 132, 2, 26, '#5e4426'); R(572, 132, 2, 26, '#5e4426'); R(498, 130, 78, 3, '#6b4f2c');      // (behind the mule at the rail, which is painted before it)
         for (let i = 0; i < Math.min(8, n); i++) E.wreath(508 + i * 9, 146 + (i % 2) * 2, i % 2 ? '#5d7f3f' : '#6f8f48'); });
-      E.sign(537, 135, n ? `FESTIVAL CROWNS: ${n}` : 'NO CROWNS YET', n > 0); }
+      E.sign(537, 135, n ? $t('places.PLACE_SCENES.arena.festival_crowns_n', { n }) : $t('places.PLACE_SCENES.arena.no_crowns_yet'), n > 0); }
     // what the heralds are crying
     if (G.festival && G.festival.day >= G.day && G.festival.day - G.day <= 5) { const left = G.festival.day - G.day, F = FESTIVALS[left === 0 && G.festival.shown ? G.festival.shown : G.festival.type];
-      E.sign(295, 46, `${F.name.toUpperCase()} ${left === 0 ? 'THIS WEEK' : left === 1 ? 'NEXT WEEK' : 'IN ' + left + ' WEEKS'}`, true);
+      E.sign(295, 46, `${F.name.toUpperCase()} ${left === 0 ? $t('places.PLACE_SCENES.arena.this_week') : left === 1 ? $t('places.PLACE_SCENES.arena.next_week') : $t('places.PLACE_SCENES.arena.in_left_weeks', { left })}`, true);
       if (left > 0) E.P(372, 158, 1, { tunic: '#a8261c', hair: '#2a1c14', item: 'scroll' }); }
     // The small life of the place. Pigeons along the head of the gate and on the champion's plinth, by day and in the
     // dry, nodding and turning about; the bookmakers' dog asleep at the foot of their counter, who lifts his head when
@@ -1279,7 +1279,7 @@ const PLACE_SCENES = {
     R(184, 49, 174, 9, '#3a3028');
     for (const x of [172, 358]) { R(x, 52, 12, 68, '#e8e2d2'); R(x, 52, 3, 68, '#f8f4ea'); R(x + 9, 52, 3, 68, '#c9c2ae'); R(x + 5, 52, 1, 68, '#d8d2c0'); R(x - 2, 49, 16, 3, '#f8f4ea'); R(x - 1, 52, 14, 1, '#c9c2ae'); R(x - 2, 117, 16, 3, '#d8d2c0'); R(x - 3, 119, 18, 2, '#c9c2ae'); }
     R(164, 30, 214, 3, '#f8f4ea'); R(166, 33, 210, 12, '#e8e2d2'); R(166, 44, 210, 1, '#c9c2ae'); R(164, 45, 214, 4, '#d8d2c0'); R(164, 45, 214, 1, '#f8f4ea'); for (const x of [170, 178, 358, 366]) { R(x, 35, 1, 8, '#c9c2ae'); R(x + 2, 35, 1, 8, '#c9c2ae'); R(x + 4, 35, 1, 8, '#c9c2ae'); }
-    provText(E.ctx(), 'THE FORUM', 271 - Math.round(provTextW('THE FORUM') / 2), 35, '#8f866f');
+    provText(E.ctx(), $t('places.PLACE_SCENES.contracts.the_forum'), 271 - Math.round(provTextW($t('places.PLACE_SCENES.contracts.the_forum')) / 2), 35, '#8f866f');
     for (let i = 0; i < 10; i++) { const x0 = 166 + i * 10, y = 28 - i * 2, w = 210 - i * 20; R(x0, y, w, 2, i % 2 ? '#e8e2d2' : '#ddd6c4'); if (w > 28) R(x0 + 14, y, w - 28, 2, i % 2 ? '#c9c2ae' : '#c2baa6'); R(x0, y, 10, 1, '#c0553a'); R(x0 + w - 10, y, 10, 1, '#c0553a'); }
     R(265, 16, 12, 6, '#e8b545'); R(267, 18, 8, 2, '#b6832c'); R(269, 5, 4, 5, '#e8b545'); R(270, 3, 2, 2, '#e8b545');
     if (sunlit && sceneLow > 0.15) { const g = 'rgba(255,196,110,' + (0.2 * sceneLow).toFixed(3) + ')'; R(164, 30, 214, 19, g); for (let q = 0; q < 10; q++) R(166 + q * 10, 28 - q * 2, 210 - q * 20, 2, g); }
@@ -1290,7 +1290,7 @@ const PLACE_SCENES = {
     R(190, 124, 162, 2, 'rgba(0,0,0,.2)'); R(190, 60, 5, 65, '#4a3520'); R(347, 60, 5, 65, '#4a3520'); R(190, 60, 1, 65, '#6b4f2c'); R(347, 60, 1, 65, '#6b4f2c');
     R(195, 72, 152, 50, '#8a6a3a'); for (let x = 195; x < 347; x += 13) { R(x, 72, 1, 50, '#7a5a34'); if ((x * 7) % 5 < 2) R(x + 4, 78 + (x % 31), 5, 1, 'rgba(60,38,14,.25)'); } R(195, 72, 152, 2, 'rgba(0,0,0,.22)'); R(195, 120, 152, 3, '#6b4f2c'); R(195, 120, 152, 1, '#a8834a');
     R(194, 62, 154, 10, '#3a2a1c'); R(195, 63, 152, 8, '#4a3520'); R(195, 63, 152, 1, '#6b4f2c'); E.tiles(184, 55, 174, 6); R(186, 61, 170, 1, 'rgba(0,0,0,.3)');
-    { const head = offers.length ? `${offers.length} OFFER${offers.length === 1 ? '' : 'S'} OF WORK` : 'NO WORK POSTED'; provText(E.ctx(), head, 271 - Math.round(provTextW(head) / 2), 64, offers.some(c => c.asked) ? '#f0c04a' : '#f2e6cc'); }
+    { const head = offers.length ? $t('places.PLACE_SCENES.contracts.length_offer_v_of_work', { length: offers.length, v: offers.length === 1 ? '' : 'S' }) : $t('places.PLACE_SCENES.contracts.no_work_posted'); provText(E.ctx(), head, 271 - Math.round(provTextW(head) / 2), 64, offers.some(c => c.asked) ? '#f0c04a' : '#f2e6cc'); }
     // what was posted before and taken down: a nail in each empty place, with a scrap of the old sheet still under some of them
     for (let i = offers.length; i < 8; i++) { const x = 208 + (i % 4) * 34, y = 79 + Math.floor(i / 4) * 21, k = (i * 5 + 3) % 4; R(x + 12, y - 2, 2, 2, '#5a5a60');
       if (k === 0) { R(x + 6, y, 14, 6, '#b8a888'); R(x + 6, y + 6, 9, 2, '#b8a888'); R(x + 6, y + 8, 4, 1, '#b8a888'); R(x + 8, y + 3, 8, 1, '#8f866f'); }
@@ -1367,8 +1367,8 @@ const PLACE_SCENES = {
     // a rail at the corner of the square, where the carriers tie up their mules (your own stables are in the yard of the school)
     E.stands(164); R(14, 150, 2, 14, '#5e4426'); R(58, 150, 2, 14, '#5e4426'); R(12, 152, 50, 2, '#7a5a34'); E.stands(); E.animal('mule', 34, 166, 1, { seed: 4, load: 'pack' });
     // the name the school has for work, on a board along the head of the awning of the clerk who keeps it
-    { const rep = workRep(); E.sign(463, 102, `YOUR NAME FOR WORK: ${workWord(rep).toUpperCase()}`, rep >= 35); }
-    if ((G.jobs || []).length) E.sign(546, 150, `${G.jobs.length} OF YOUR OUTINGS AWAY`);
+    { const rep = workRep(); E.sign(463, 102, $t('places.PLACE_SCENES.contracts.your_name_for_work_workword', { workWord: workWord(rep).toUpperCase() }), rep >= 35); }
+    if ((G.jobs || []).length) E.sign(546, 150, $t('places.PLACE_SCENES.contracts.length_of_your_outings_away', { length: G.jobs.length }));
     E.stands(168);    R(572, 150, 8, 18, '#c9c2ae'); R(570, 148, 12, 3, '#d8d2c0'); R(574, 154, 4, 1, '#8a8478'); R(574, 158, 4, 1, '#8a8478'); E.stands();      // the milestone on the east road
     // its light after dark: the two lamps of the board, one on a bracket at each end of the walk and one hung under the
     // clerk's awning, each with what it throws on the stone under it; and lamplight through the slats of the shutter
@@ -1434,7 +1434,7 @@ const PLACE_SCENES = {
     R(188, 46, 214, 5, '#e2dccb'); R(188, 46, 214, 1, '#f4f0e4'); R(188, 48, 214, 1, '#cdc6b3'); R(188, 50, 214, 1, '#bdb5a1');
     R(188, 39, 214, 7, '#ece6d6'); R(188, 45, 214, 1, '#d2cbb8'); for (let x = 190; x < 400; x += 4) R(x, 38, 2, 1, '#c2baa6');
     R(184, 35, 222, 3, '#f0ebde'); R(184, 35, 222, 1, '#fbf8ef'); R(186, 37, 218, 1, '#d0c9b6');
-    { const name = 'THE TEMPLE OF NEMESIS', nx = TX - Math.round(provTextW(name) / 2); provText(E.ctx(), name, nx, 40, '#b6832c'); if (sunlit && Math.sin(T * 1.3) > 0.5) R(nx + 6 + Math.floor((T * 0.7) % 9) * 12, 41, 1, 1, '#fff6c8'); }
+    { const name = $t('places.PLACE_SCENES.patrons.the_temple_of_nemesis'), nx = TX - Math.round(provTextW(name) / 2); provText(E.ctx(), name, nx, 40, '#b6832c'); if (sunlit && Math.sin(T * 1.3) > 0.5) R(nx + 6 + Math.floor((T * 0.7) % 9) * 12, 41, 1, 1, '#fff6c8'); }
     for (let r = 0; r < 23; r++) { const y = 34 - r, half = Math.round(111 - r * 4.83), x0 = TX - half, w = half * 2;
       R(x0, y, w, 1, r % 2 ? '#e8e2d2' : '#e2dccb'); if (w > 30) { R(x0 + 12, y, w - 24, 1, FIELD); R(x0 + 12, y, 5, 1, '#465d78'); R(x0 + w - 17, y, 5, 1, '#4d6682'); } R(x0, y, 5, 1, '#f8f4ea'); R(x0 + w - 5, y, 5, 1, '#d8d2c0'); }
     R(196, 34, 198, 1, '#6d87a3');
@@ -1508,11 +1508,11 @@ const PLACE_SCENES = {
       if (sh >= 2) { R(x + 12, 116, 10, 24, '#c9c2ae'); R(x + 12, 116, 2, 24, '#dcd6c5'); R(x + 20, 116, 2, 24, '#aea690'); R(x + 10, 114, 14, 3, '#d8d2c0'); R(x + 10, 114, 14, 1, '#f0ebde'); E.at(144, () => E.P(x + 17, 114, -1, { stone: '#e8e2d2', hair: '#c9c2ae', long: true })); R(x + 9, 90, 4, 9, '#e8e2d2'); R(x + 8, 88, 3, 5, '#e8e2d2'); R(x + 22, 90, 4, 9, '#d8d2c0'); R(x + 24, 88, 3, 5, '#d8d2c0'); }      // Nemesis, winged
       if (sh >= 3) { E.column(x - 16, 100, 40); E.column(x + 27, 100, 40); R(x - 20, 92, 58, 5, '#d8d2c0'); R(x - 20, 92, 58, 1, '#f0ebde'); for (let q = 0; q < 6; q++) R(x - 18 + q * 4, 91 - q * 2, 54 - q * 8, 2, q % 2 ? '#e8e2d2' : '#ddd6c4'); R(x - 20, 95, 58, 2, '#e8b545'); R(x + 7, 82, 4, 4, '#e8b545'); }
       E.stands();
-      E.sign(x + 6, 178, `YOUR SHRINE ${E.pips(sh, 3)}`, sh >= 3); }
+      E.sign(x + 6, 178, $t('places.PLACE_SCENES.patrons.your_shrine_pips', { pips: E.pips(sh, 3) }), sh >= 3); }
     // what is being asked of you, and what has been granted
     if (G.request && !G.request.done) { const k = G.request.patron, hx = k === 'magistrate' ? 118 : k === 'guild' ? 546 : 336, c = k === 'magistrate' ? '#7a2a8a' : k === 'guild' ? '#c9a21e' : '#f1ead8';
-      E.P(hx, 170, k === 'guild' ? -1 : 1, { tunic: c, hair: '#2a1c14', item: 'scroll' }); E.sign(hx, 186, 'A REQUEST FOR YOU', true); }
-    if (G.blessed && G.blessed >= G.day) { for (let i = 0; i < 14; i++) if (Math.sin(T * 4 + i * 2.3) > 0.2) R(206 + (i * 37) % 180, 12 + (i * 23) % 90, 1, 1, '#fff0b0'); E.sign(TX, 62, 'THE SCHOOL IS BLESSED', true); }
+      E.P(hx, 170, k === 'guild' ? -1 : 1, { tunic: c, hair: '#2a1c14', item: 'scroll' }); E.sign(hx, 186, $t('places.PLACE_SCENES.patrons.a_request_for_you'), true); }
+    if (G.blessed && G.blessed >= G.day) { for (let i = 0; i < 14; i++) if (Math.sin(T * 4 + i * 2.3) > 0.2) R(206 + (i * 37) % 180, 12 + (i * 23) % 90, 1, 1, '#fff0b0'); E.sign(TX, 62, $t('places.PLACE_SCENES.patrons.the_school_is_blessed'), true); }
   } },
 
   // ---- the tavern: the schools' shields, hung in order of renown ----
@@ -1553,7 +1553,7 @@ const PLACE_SCENES = {
     R(115, 85, 1, 3, '#c9b48a'); R(112, 88, 8, 9, '#5f7f3f'); R(113, 90, 2, 6, '#7a9a4b'); R(117, 92, 2, 5, '#4a6a34');
     for (let i = 0; i < 3; i++) { R(126 + (i % 2) * 2, 86 + i * 5, 4, 4, '#b8703c'); R(126 + (i % 2) * 2, 86 + i * 5, 1, 2, '#d89060'); }
     R(139, 28, 22, 27, '#3a2818'); R(140, 29, 20, 25, '#e8dcc0'); R(140, 29, 20, 1, '#f6efd8'); for (let q = 0; q < 5; q++) { R(142, 33 + q * 4, 8 + (q * 5) % 6, 1, '#7a2c22'); R(155, 33 + q * 4, 3, 1, '#3a2a1c'); }
-    E.sign(88, 24, 'THE CROSSED SWORDS');
+    E.sign(88, 24, $t('places.PLACE_SCENES.rivals.the_crossed_swords'));
     // the man who keeps the house, behind his counter with a cup and a cloth. The counter is of masonry, as they are in
     // any street: its front plastered and painted (a dog on his chain, the swords of the house in a wreath, a cock by a
     // jar), a slab of grey stone on top, and let into that the jars of the day's wine and of the stew that is kept hot
@@ -1596,7 +1596,7 @@ const PLACE_SCENES = {
     { const news = Math.min(6, (G.rivalNews || []).length);
       R(495, 99, 38, 32, '#33241a'); R(497, 101, 34, 28, '#8a6a3a'); R(497, 101, 34, 1, '#a8834a'); for (let q = 0; q < 3; q++) R(497, 108 + q * 7, 34, 1, 'rgba(0,0,0,.1)');
       for (let i = 0; i < news; i++) { const nx = 500 + (i % 3) * 10, ny = 104 + Math.floor(i / 3) * 12; R(nx + 1, ny + 1, 8, 9, 'rgba(0,0,0,.2)'); R(nx, ny, 8, 9, i % 2 ? '#f1ead8' : '#e6dcc0'); R(nx + 1, ny + 2, 5, 1, '#6b573c'); R(nx + 1, ny + 4, 6, 1, '#6b573c'); R(nx + 1, ny + 6, 4, 1, '#6b573c'); R(nx + 3, ny - 1, 2, 2, '#a02d22'); }
-      E.sign(514, 96, news ? 'TOWN TALK' : 'NO NEWS'); }
+      E.sign(514, 96, news ? $t('places.PLACE_SCENES.rivals.town_talk') : $t('places.PLACE_SCENES.rivals.no_news')); }
     // the hearth at the end of the room: stone, and a hood of plaster over it gone dark with the smoke, with the swords
     // the house is named for crossed on it; a pot on its chain over the fire, and what is kept on the mantel
     R(546, 10, 44, 86, '#8c7050'); E.brick(546, 10, 44, 86, 'rgba(50,28,10,.3)'); R(546, 10, 1, 86, '#a88c62'); R(546, 10, 44, 86, 'rgba(20,10,4,.12)');
@@ -1640,11 +1640,11 @@ const PLACE_SCENES = {
       R(x + 6, 147, 9, 2, '#3a2818'); R(x + 7, 147, 7, 1, '#e8dcc0'); R(x + 8, 147, 4, 1, '#6b573c');                                                              // the tablet
       if (bet) for (let k = 0; k < 4; k++) R(x - 5 + k * 3, 147 - (k % 2), 2, 2, '#e8b545');                                                                       // your money on the table
       E.stands();
-      E.sign(504, 178, bet ? 'YOUR STAKE IS DOWN' : 'THE BOOK', !!bet);
+      E.sign(504, 178, bet ? $t('places.PLACE_SCENES.rivals.your_stake_is_down') : $t('places.PLACE_SCENES.rivals.the_book'), !!bet);
       // your own men, the night they are stood one
       if (tv.nightDay === G.day) { const up = Math.sin(T * 1.7) > 0.5;
         E.P(84, 170, 1, Object.assign({ tunic: '#c23b2e', hair: '#2a1c14', skin: TOWN_SKINS[1] }, cup(up))); E.P(112, 170, -1, Object.assign({ tunic: '#a8261c', hair: '#6a4a2a', skin: TOWN_SKINS[3] }, cup(!up && Math.sin(T * 1.1) > 0)));
-        E.sign(86, 186, 'YOUR MEN, AT LIBERTY', true); } }
+        E.sign(86, 186, $t('places.PLACE_SCENES.rivals.your_men_at_liberty'), true); } }
     E.stands(178); E.barrel(24, 176); E.barrel(38, 178); E.barrel(31, 164); E.stands();      // barrels by the door (two on the floor and one on top of them: one thing, with the foot of the nearer)
     // a game of dice in the corner: the two who are at it, what is staked, and the dice as they fall
     yardHits.push({ x0: 130, y0: 148, x1: 200, y1: 192, tavern: 'dice' });
@@ -1726,11 +1726,11 @@ const PLACE_SCENES = {
     post('cook', 388, { tunic: '#a8763a', apron: '#f1ead8', hair: '#2a1c14', item: Math.sin(T * 2) > 0 ? 'ladle' : 'pot' }, 'COOK');
     post('dispensator', 440, { tunic: '#8a8a8a', hair: '#c9c2b2', item: 'scroll' }, 'DISPENSATOR');
     post('scout', 504, { tunic: '#3f7a5a', hair: '#6a4a2a', item: 'scroll' }, 'SCOUT');
-    if (!n) E.sign(295, 180, 'NO HOUSEHOLD HIRED YET');
+    if (!n) E.sign(295, 180, $t('places.PLACE_SCENES.facilities.no_household_hired_yet'));
     // the strongbox by the door: fuller the richer you are, and men waiting for it when you owe
     R(336, 112, 22, 12, '#5e4426'); R(336, 112, 22, 2, '#8a6a3a'); R(336, 117, 22, 1, '#3a3532'); R(346, 116, 2, 3, '#e0aa3e');
     for (let i = 0, c = Math.min(14, Math.floor(Math.max(0, G.denarii) / 120)); i < c; i++) R(338 + (i % 7) * 3, 110 - Math.floor(i / 7) * 2, 2, 2, '#e8b545');
-    if (G.denarii < 0) { E.P(366, 126, -1, { tunic: '#3a3a44', hair: '#2a1c14', item: 'scroll' }); E.P(380, 128, -1, { tunic: '#4a3a3a', hair: '#8a8a8a' }); E.sign(372, 86, 'THE CREDITORS', true); }
+    if (G.denarii < 0) { E.P(366, 126, -1, { tunic: '#3a3a44', hair: '#2a1c14', item: 'scroll' }); E.P(380, 128, -1, { tunic: '#4a3a3a', hair: '#8a8a8a' }); E.sign(372, 86, $t('places.PLACE_SCENES.facilities.the_creditors'), true); }
     E.shade(50, 124, 490);
     for (let i = 0; i < 3; i++) { const q = (T * 0.25 + i / 3) % 1; E.ctx().globalAlpha = 0.4 * (1 - q); R(470 + Math.sin(q * 5 + i) * 3 + q * (8 + gust * 26), 44 - q * (30 - gust * 10), 3 + Math.round(q * 4), 3, '#d8d4cc'); } E.ctx().globalAlpha = 1; R(468, 40, 6, 10, '#8f8a84'); R(468, 40, 1, 10, '#aaa59e'); R(467, 39, 8, 2, '#75706a');      // the kitchen chimney
     // a vine up the corner of the house: in leaf from spring, its grapes in summer and autumn, a bare stem in winter
@@ -1739,7 +1739,7 @@ const PLACE_SCENES = {
     { const seek = (G.hires || []).filter(h => h.role !== 'faber' && h.role !== 'doctore').length;
       E.stands(127); R(108, 122, 60, 3, '#7a5a34'); R(108, 122, 60, 1, '#94703f'); R(112, 125, 2, 5, '#5e4426'); R(162, 125, 2, 5, '#5e4426'); E.stands();      // (its foot is said a little behind its legs: whoever waits there stands before it)
       for (let i = 0; i < Math.min(4, seek); i++) E.P(118 + i * 14, 128, 1, townsman(i + 3));
-      E.sign(138, 71, seek ? `${seek} SEEKING A PLACE` : 'THE HALL IS EMPTY', seek > 0); }
+      E.sign(138, 71, seek ? $t('places.PLACE_SCENES.facilities.seek_seeking_a_place', { seek }) : $t('places.PLACE_SCENES.facilities.the_hall_is_empty'), seek > 0); }
     // the granary at the corner: sacks, then a store on its staddles, then a garden, then a pig
     { const gl = G.fac.stores || 0, x = 546;
       if (!gl) { E.stands(150); for (let q = 0; q < 2; q++) E.sack(x + 8 + q * 10, 150); E.stands(); }
@@ -1753,9 +1753,9 @@ const PLACE_SCENES = {
       if (gl >= 2) E.shut(542, 158, 590, 178);      // (nobody walks on the beds)
       if (gl >= 2) for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) { R(x - 4 + q * 7, 160 + r * 6, 5, 2, '#6b4f2c'); if (E.season === 3) { if ((q + r) % 2) R(x - 2 + q * 7, 159 + r * 6, 1, 1, '#7a745a'); } else R(x - 3 + q * 7, 158 + r * 6, 3, 2, seasonHex((q + r) % 3 ? '#5d7f3f' : '#8ab04a', E.season)); }      // the kitchen garden
       if (gl >= 3) { const sn = Math.sin(T * 2) > 0.7 ? 1 : 0; E.stands(179); R(x - 28, 170, 12, 6, '#e0a8a0'); R(x - 18 , 171 + sn, 5, 4, '#e0a8a0'); R(x - 14, 173 + sn, 2, 2, '#c98880'); R(x - 27, 176, 2, 3, '#c98880'); R(x - 20, 176, 2, 3, '#c98880'); R(x - 29, 169, 1, 2, '#c98880'); E.stands(); }
-      E.sign(x + 14, 110, `GRANARY ${E.pips(gl, 3)}`, gl >= 3); }
-    E.sign(470, 28, `THE TABLE: ${RATIONS[G.ration].name.toUpperCase()}`);
-    if (G.denarii >= 0) { const net = stipend() - upkeep(); E.sign(412, 108, `${net >= 0 ? '+' : ''}${net} A WEEK`, net >= 0); }
+      E.sign(x + 14, 110, $t('places.PLACE_SCENES.facilities.granary_pips', { pips: E.pips(gl, 3) }), gl >= 3); }
+    E.sign(470, 28, $t('places.PLACE_SCENES.facilities.the_table_name', { name: RATIONS[G.ration].name.toUpperCase() }));
+    if (G.denarii >= 0) { const net = stipend() - upkeep(); E.sign(412, 108, $t('places.PLACE_SCENES.facilities.v_net_a_week', { v: net >= 0 ? '+' : '', net }), net >= 0); }
     for (const tx of [228, 362]) { R(tx - 1, 106, 3, 8, '#2e2620'); R(tx, 99, 2, 10, '#6b4a28'); R(tx, 99, 1, 10, '#8a6234'); R(tx - 2, 104, 5, 1, '#2e2620'); R(tx - 2, 97, 5, 3, '#3a2e26'); R(tx - 2, 97, 5, 1, '#5a4a3e'); E.lamp(tx + 1, 97, 124); }      // a torch in an iron bracket on the wall to each side of the door, lit at dusk
   } },
 
@@ -1800,7 +1800,7 @@ const PLACE_SCENES = {
         R(bx + 1, 17, 8, 2, '#8f8570'); R(bx, 12, 10, 5, m); R(bx, 12, 10, 1, last ? '#ffffff' : '#cfc5b0'); R(bx + 7, 13, 3, 4, md); R(bx + 3, 10, 4, 2, md); R(bx + 2, 5, 6, 6, m); R(bx + 2, 5, 6, 2, md); R(bx + 7, 7, 1, 4, md); R(bx + 3, 8, 1, 1, '#5a4a3a'); R(bx + 6, 8, 1, 1, '#5a4a3a'); } }
     for (const [x, c] of [[290, '#7a4a2a'], [304, '#5e4426'], [342, '#7a2a2a'], [368, '#6b5a3a']]) { R(x, 9, 10, 10, c); R(x, 9, 2, 10, shade(c, 1.25)); R(x + 8, 9, 2, 10, shade(c, 0.75)); R(x - 1, 8, 12, 2, shade(c, 1.15)); R(x, 14, 10, 1, GILT); }
     R(318, 16, 14, 3, '#7a2a2a'); R(318, 16, 14, 1, '#c9b28a'); R(320, 13, 11, 3, '#5e4426'); R(320, 13, 11, 1, '#c9b28a');
-    E.sign(210, 14, `WEEK ${G.day}  -  ${G.tally.wins} WON, ${G.tally.losses} LOST`);
+    E.sign(210, 14, $t('places.PLACE_SCENES.chronicle.week_day_wins_won_losses_lost', { day: G.day, wins: G.tally.wins, losses: G.tally.losses }));
     // a column where the shelves end, with a lamp on a bracket
     E.column(400, 12, 127); R(399, 62, 10, 1, '#6b5020'); R(402, 60, 6, 2, GILT); R(402, 60, 6, 1, '#e8c870');
     // the window: an arch of pale stone with a lattice in it, the day in it or the night, the roofs of the town beyond,
@@ -1817,8 +1817,8 @@ const PLACE_SCENES = {
     // the dead of the house: an urn each, on the shelf under the window
     R(416, 71, 122, 3, WOOD); R(416, 71, 122, 1, LIGHT); R(416, 74, 122, 1, 'rgba(0,0,0,.3)'); for (const x of [420, 475, 531]) { R(x, 74, 3, 4, DEEP); R(x, 78, 2, 2, DEEP); }
     G.fallen.slice(-9).forEach((f, i) => { const x = 428 + i * 13; R(x - 3, 61, 7, 10, '#4a4e56'); R(x - 4, 63, 9, 5, '#4a4e56'); R(x - 3, 61, 2, 10, '#6c727a'); R(x - 4, 65, 9, 1, GILT); R(x - 2, 59, 5, 2, '#5c6068'); R(x - 1, 57, 3, 2, '#7d8288'); R(x + 2, 66, 2, 5, '#33363c'); });
-    if (G.fallen.length) E.sign(476, 84, `${G.fallen.length} FALLEN`);
-    { const mine = (G.laurels || []).filter(x => !x.hid).length; for (let i = 0; i < Math.min(4, mine); i++) E.wreath(424 + i * 10, 96, '#a8c860'); if (mine) E.sign(440, 110, `${mine} LAUREL${mine === 1 ? '' : 'S'}`, true); }      // the laurels your men have taken
+    if (G.fallen.length) E.sign(476, 84, $t('places.PLACE_SCENES.chronicle.length_fallen', { length: G.fallen.length }));
+    { const mine = (G.laurels || []).filter(x => !x.hid).length; for (let i = 0; i < Math.min(4, mine); i++) E.wreath(424 + i * 10, 96, '#a8c860'); if (mine) E.sign(440, 110, $t('places.PLACE_SCENES.chronicle.mine_laurel_v', { mine, v: mine === 1 ? '' : 'S' }), true); }      // the laurels your men have taken
     // on the far wall a map of the province, coloured in as far as you have walked it: the sea down one side of it, the
     // town a red dot, and the country green outward from there
     { const seen = typeof wildExplored === 'function' ? wildExplored() : 0;
@@ -1828,12 +1828,12 @@ const PLACE_SCENES = {
       for (let q = 0; q < 9; q++) R(540 + q * 3, 122 - Math.round(Math.sin(q * 0.7) * 2) - (q >> 1), 3, 1, '#8fb4c4');
       for (const [hx, hy] of [[566, 100], [560, 104], [570, 107]]) { R(hx, hy, 3, 2, '#a08a5c'); R(hx + 1, hy - 1, 1, 1, '#a08a5c'); }
       R(549, 111, 3, 3, '#a02d22'); R(550, 110, 1, 1, '#a02d22');
-      E.sign(552, 88, `THE PROVINCE: ${Math.round(seen * 100)}%`); }
+      E.sign(552, 88, $t('places.PLACE_SCENES.chronicle.the_province_v', { v: Math.round(seen * 100) })); }
     // the festival crowns of the house, hung on a board over the map
     { const n = typeof trophies === 'function' ? trophies() : 0;
       R(524, 77, 56, 2, WOOD); R(524, 77, 56, 1, LIGHT); if (n) { R(524, 55, 56, 22, '#33241a'); R(524, 55, 56, 1, LIGHT); R(524, 55, 1, 22, LIGHT); }
       for (let i = 0; i < Math.min(10, n); i++) E.wreath(530 + (i % 5) * 11, 61 + Math.floor(i / 5) * 10, i % 2 ? '#8ab04a' : '#a8c860');
-      if (n) E.sign(552, 51, `FESTIVAL CROWNS: ${n}`, true); }
+      if (n) E.sign(552, 51, $t('places.PLACE_SCENES.arena.festival_crowns_n', { n }), true); }
     if (G.won) { for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + 0.26; R(Math.round(497 + Math.cos(a) * 9) - 2, Math.round(99 + Math.sin(a) * 9) - 1, 4, 3, k % 2 ? '#8ab04a' : '#b8d070'); } R(494, 108, 6, 2, '#e8b545'); R(493, 110, 2, 4, '#a02d22'); R(499, 110, 2, 4, '#a02d22'); }      // the laurel, if you have won it
     E.floor(142, '#806a50', '#665038', 'tiles');
     // a rug under the keeper's table
@@ -1851,13 +1851,13 @@ const PLACE_SCENES = {
       R(X - 60, Y - 19, 9, 2, '#7a2a2a'); R(X - 60, Y - 20, 9, 1, '#c9b28a'); R(X - 59, Y - 22, 8, 2, '#5e4426'); R(X - 59, Y - 23, 8, 1, '#c9b28a');
       R(X - 50, Y - 19, 6, 2, GILT); R(X - 50, Y - 19, 6, 1, '#e8c870'); R(X - 45, Y - 20, 2, 1, GILT); E.stands(); E.lamp(X - 44, Y - 21, Y); }
     // the champion's cup on a block of stone, while a man of yours holds the title
-    if (typeof titleYours === 'function' && titleYours()) { E.stands(164); R(538, 163, 16, 2, 'rgba(0,0,0,.2)'); R(540, 150, 12, 14, '#b8ad94'); R(540, 150, 2, 14, '#d6ccb4'); R(550, 150, 2, 14, '#8f8570'); R(538, 148, 16, 3, '#d6ccb4'); R(538, 150, 16, 1, '#a39a80'); R(539, 162, 14, 2, '#a39a80'); R(542, 138, 8, 7, '#e8b545'); R(542, 138, 8, 2, '#fff0b0'); R(548, 140, 2, 5, '#b6832c'); R(545, 145, 2, 3, '#b6832c'); R(543, 147, 6, 1, '#e8b545'); R(540, 139, 2, 4, '#e8b545'); R(550, 139, 2, 4, '#e8b545'); E.stands(); E.sign(546, 176, `THE TITLE: ${G.title.name.toUpperCase()}`, true); }
+    if (typeof titleYours === 'function' && titleYours()) { E.stands(164); R(538, 163, 16, 2, 'rgba(0,0,0,.2)'); R(540, 150, 12, 14, '#b8ad94'); R(540, 150, 2, 14, '#d6ccb4'); R(550, 150, 2, 14, '#8f8570'); R(538, 148, 16, 3, '#d6ccb4'); R(538, 150, 16, 1, '#a39a80'); R(539, 162, 14, 2, '#a39a80'); R(542, 138, 8, 7, '#e8b545'); R(542, 138, 8, 2, '#fff0b0'); R(548, 140, 2, 5, '#b6832c'); R(545, 145, 2, 3, '#b6832c'); R(543, 147, 6, 1, '#e8b545'); R(540, 139, 2, 4, '#e8b545'); R(550, 139, 2, 4, '#e8b545'); E.stands(); E.sign(546, 176, $t('places.PLACE_SCENES.chronicle.the_title_name', { name: G.title.name.toUpperCase() }), true); }
     // a box of rolls by the table, and the keeper's cat asleep where the sun falls on the floor
     { const x = 404; E.stands(166); R(x - 6, 165, 13, 2, 'rgba(0,0,0,.2)'); for (const [dx, dy] of [[-4, 0], [0, -2], [3, 1]]) { R(x + dx, 148 + dy, 3, 6 - dy, ROLL); R(x + dx, 148 + dy, 3, 1, '#fbf6e6'); R(x + dx + 1, 149 + dy, 1, 1, WOOD); } R(x - 5, 153, 11, 13, '#7a4a2a'); R(x - 5, 153, 2, 13, '#94603a'); R(x + 4, 153, 2, 13, '#5a341c'); R(x - 5, 156, 11, 1, GILT); R(x - 5, 163, 11, 1, GILT); E.stands(); }
     E.animal('cat', 374, 178, 1, { c: '#c98a4a', seed: 8, lie: true, open: true });
     // dust in the light of the window, by day
     if (E.night < 0.5 && !(E.wx.over > 0.6)) for (let i = 0; i < 14; i++) { const q = (T * 0.03 + i * 0.0714) % 1, y = 60 + q * 122, x = 475 - (y - 54) * 0.55 + Math.sin(T * 0.4 + i * 2.1) * (14 + (i % 5) * 4); R(Math.round(x), Math.round(y), 1, 1, 'rgba(255,244,214,' + (0.55 * Math.sin(q * Math.PI)).toFixed(2) + ')'); }
-    if ((G.bestStreak || 0) >= 3) E.sign(322, 136, `LONGEST RUN OF VICTORIES: ${G.bestStreak}`);
+    if ((G.bestStreak || 0) >= 3) E.sign(322, 136, $t('places.PLACE_SCENES.chronicle.longest_run_of_victories', { bestStreak: G.bestStreak }));
     E.lamp(404, 59);
   } },
 };

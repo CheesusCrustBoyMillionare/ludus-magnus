@@ -12,11 +12,11 @@ const VILLAGE = { W: 590, H: 190, S: 2, CELL: 5, SPEED: 190 };
 // Each place: its screen, its name on the map, and the ground it stands on (x, y, w, h). The door is in the
 // middle of the bottom edge, and the doorstep a little below it.
 const PLACES = [
-  { key: 'facilities', name: 'Household',  x: 10,  y: 24,  w: 78,  h: 46, kind: 'villa' },
-  { key: 'ludus',      name: 'Ludus',      x: 108, y: 22,  w: 98,  h: 48, kind: 'ludus' },
-  { key: 'market',     name: 'Market',     x: 38,  y: 104, w: 98,  h: 44, kind: 'market' },
-  { key: 'smith',      name: 'Blacksmith', x: 168, y: 102, w: 66,  h: 46, kind: 'forge' },
-  { key: 'contracts',  name: 'Contracts',  x: 358, y: 102, w: 100, h: 46, kind: 'forum' },
+  { key: 'facilities', name: $t('village.PLACES.name.household'),  x: 10,  y: 24,  w: 78,  h: 46, kind: 'villa' },
+  { key: 'ludus',      name: $t('village.PLACES.name.ludus'),      x: 108, y: 22,  w: 98,  h: 48, kind: 'ludus' },
+  { key: 'market',     name: $t('village.PLACES.name.market'),     x: 38,  y: 104, w: 98,  h: 44, kind: 'market' },
+  { key: 'smith',      name: $t('village.PLACES.name.blacksmith'), x: 168, y: 102, w: 66,  h: 46, kind: 'forge' },
+  { key: 'contracts',  name: $t('village.PLACES.name.contracts'),  x: 358, y: 102, w: 100, h: 46, kind: 'forum' },
 ];
 PLACES.forEach(p => { p.dx = Math.round(p.x + p.w / 2); p.dy = p.y + p.h + 6; });
 // The place of that name inside the walls. (A place outside them is not on this map: see isOut.)
@@ -70,9 +70,9 @@ const vil = {
 };
 // What each place is, said when the mouse rests on it.
 const PLACE_INFO = {
-  facilities: 'YOUR HOUSE: STAFF, RATIONS AND THE STORES', ludus: 'YOUR SCHOOL: THE MEN, THEIR TRAINING AND ITS BUILDINGS', arena: 'THE ARENA: BOUTS ON GAMES WEEKS',
-  patrons: 'THE TEMPLE: THE PATRONS WHOSE FAVOUR YOU NEED', chronicle: 'THE RECORD HOUSE: THE CHRONICLE OF YOUR HOUSE', market: 'THE MARKET: FIGHTERS FOR SALE',
-  smith: 'THE BLACKSMITH: WEAPONS AND ARMOUR', contracts: 'THE FORUM: PAID WORK FOR YOUR MEN', rivals: 'THE TAVERN: THE RIVAL HOUSES, DICE AND BETTING',
+  facilities: $t('village.PLACE_INFO.facilities.your_house_staff_rations_and_the'), ludus: $t('village.PLACE_INFO.ludus.your_school_the_men_their'), arena: $t('village.PLACE_INFO.arena.the_arena_bouts_on_games_weeks'),
+  patrons: $t('village.PLACE_INFO.patrons.the_temple_the_patrons_whose'), chronicle: $t('village.PLACE_INFO.chronicle.the_record_house_the_chronicle'), market: $t('village.PLACE_INFO.market.the_market_fighters_for_sale'),
+  smith: $t('village.PLACE_INFO.smith.the_blacksmith_weapons_and'), contracts: $t('village.PLACE_INFO.contracts.the_forum_paid_work_for_your_men'), rivals: $t('village.PLACE_INFO.rivals.the_tavern_the_rival_houses_dice'),
 };      // (of all nine: the four outside the walls say theirs on the map of the province)
 
 // ---------- the ground: where a man can walk, and how to get somewhere ----------
@@ -1309,9 +1309,9 @@ function drawVillage(cv, T) {
   const marks = typeof villageMarks === 'function' ? villageMarks() : {};
   const ov = typeof document !== 'undefined' ? document.getElementById('vlabels') : null, sc = cv.clientWidth > 0 ? cv.clientWidth / VILLAGE.W : 1, tight = sc < 0.9 || (!!ov && typeof provTextW === 'function');      // (tight: the names must be kept short. In the letters of the map they always must: those are wider than the type of the page.)
   // The gate says what lies beyond it that will not wait: games this week (and how many bouts are still to fight).
-  const gateLabel = games ? (tight ? 'GATE: GAMES' : 'GATE: GAMES THIS WEEK') : 'GATE';
+  const gateLabel = games ? (tight ? $t('village.drawVillage.gateLabel.gate_games') : $t('village.drawVillage.gateLabel.gate_games_this_week')) : 'GATE';
   const labelOf = p => p.name.toUpperCase();
-  const say = !vil.hover ? '' : heard ? 'THE TALK OF THE TOWN: WHAT THESE TWO ARE SAYING THIS WEEK' : hov === 'gate' ? 'THE EAST GATE: OUT TO THE ARENA, THE TEMPLE, THE RECORD HOUSE AND THE TAVERN' + (open ? ', AND THE PROVINCE BEYOND' : '  -  THE ROADS BEYOND THEM OPEN AFTER YOUR FIRST GAMES') : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS COME TO PAY WHAT IS OWED  -  CLICK TO GO OVER` : `${fountainFolk()[hg].q.giver.name.toUpperCase()}, ${GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase()}, HAS WORK FOR YOU  -  CLICK TO HEAR IT`) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === ui.tab ? '  -  OPEN NOW' : '  -  CLICK TO WALK THERE') : (fountainFolk().length ? 'CLICK ANYONE WAITING BY THE FOUNTAIN TO HEAR THEM  -  ' : '') + 'W A S D TO WALK  -  CLICK A BUILDING TO WALK THERE  -  THE ARENA IS OUT AT THE GATE';
+  const say = !vil.hover ? '' : heard ? $t('village.drawVillage.say.the_talk_of_the_town_what_these') : hov === 'gate' ? $t('village.drawVillage.say.the_east_gate_out_to_the_arena', { v: open ? $t('village.drawVillage.say.and_the_province_beyond') : $t('village.drawVillage.say.the_roads_beyond_them_open_after') }) : hg >= 0 && fountainFolk()[hg] ? (fountainFolk()[hg].owed ? $t('village.drawVillage.say.name_what_has_come_to_pay_what', { name: fountainFolk()[hg].q.giver.name.toUpperCase(), what: GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase() }) : $t('village.drawVillage.say.name_what_has_work_for_you_click', { name: fountainFolk()[hg].q.giver.name.toUpperCase(), what: GIVERS[fountainFolk()[hg].q.giver.kind].what.toUpperCase() })) : hov ? PLACE_INFO[hov].split(':')[0] + ': ' + (typeof villageStatus === 'function' ? villageStatus(hov) : PLACE_INFO[hov].split(': ')[1]) + (hov === ui.tab ? $t('village.drawVillage.say.open_now') : $t('village.drawVillage.say.click_to_walk_there')) : $t('village.drawVillage.say.v_w_a_s_d_to_walk_click_a', { v: fountainFolk().length ? $t('village.drawVillage.say.click_anyone_waiting_by_the') : '' });
   const rumour = heard ? (list => list.length ? list[(vilWord(heard.id) + G.day * 5) % list.length] : '')(typeof townRumours === 'function' ? townRumours() : []) : '';
   const frame = (x, y, w, h) => { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(T * 6); R(x, y, w, 2, '#f5d584'); R(x, y + h - 2, w, 2, '#f5d584'); R(x, y, 2, h, '#f5d584'); R(x + w - 2, y, 2, h, '#f5d584'); ctx.globalAlpha = 1; };
   if (ui.wayTo === 'gate' || isOut(ui.wayTo)) frame(564, VIL_GATE.y - 27, 26, 48);      // the gate, when the steward is taking you out at it
@@ -1354,7 +1354,7 @@ function villageLabels(ov, cv, sc, L) {
     const on = p.key === ui.tab, ly = Math.max(1, p.y - 8), m = L.marks[p.key], at = set && set.find(q => q.key === p.key);
     html += '<span class="vl' + (cut ? ' cut' : '') + (on ? ' on' : '') + '" style="' + (at ? 'transform:none;left:' + at.x0 + 'px;top:' + at.top : 'left:' + px(p.dx) + 'px;top:' + Math.max(0, px(ly + 8) - H)) + 'px">' + word(L.labelOf(p)) + (m ? '<i class="vm' + (m === '!' ? ' new' : '') + '">' + word(m) + '</i>' : '') + '</span>';
   }
-  html += '<span class="vl gate' + (cut ? ' cut' : '') + ' gold" style="top:' + px(VIL_GATE.y + 23) + 'px">' + word(L.gate) + (L.marks.arena ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
+  html += '<span class="vl gate' + (cut ? ' cut' : '') + $t('village.villageLabels.gold_style_top') + px(VIL_GATE.y + 23) + 'px">' + word(L.gate) + (L.marks.arena ? '<i class="vm">' + word(L.marks.arena) + '</i>' : '') + '</span>';
   // the line along the foot: on one line if it will go on one, else broken where it says two things, and over three at most
   const fill = (t, max) => { const out = []; let line = '';
     for (const part of String(t).split('  -  ')) {
@@ -1371,12 +1371,12 @@ function villageLabels(ov, cv, sc, L) {
   // kept inside the picture, both ways.
   if (L.rumour && L.at) {
     const ls = can ? rows('"' + L.rumour + '"', Math.min(w - 8, Math.max(Math.round(w * 0.46), 340)) - 16) : null, ok = ls && ls.every(l => wide(l) <= w - 24);
-    if (ok) { const bw = Math.max(wide('THE TALK OF THE TOWN'), ...ls.map(wide)) + 16, bh = 28 + ls.length * 10 + (ls.length - 1) * 4, above = px(L.at.top), below = h - px(L.at.foot), up = above >= bh + 4 || above >= below;
+    if (ok) { const bw = Math.max(wide($t('village.villageLabels.bw.the_talk_of_the_town')), ...ls.map(wide)) + 16, bh = 28 + ls.length * 10 + (ls.length - 1) * 4, above = px(L.at.top), below = h - px(L.at.foot), up = above >= bh + 4 || above >= below;
       const x = Math.round(Math.max(2, Math.min(w - bw - 2, L.at.x * sc - bw / 2))), y = up ? Math.max(1, above - 3 - bh) : Math.max(1, Math.min(px(L.at.foot) + 3, h - bh - 1));
       under = y + bh > footTop - 2;
-      html += '<span class="vsay cut" style="left:' + x + 'px;top:' + y + 'px"><b>' + vilLetters('THE TALK OF THE TOWN') + '</b>' + lines(ls) + '</span>'; }
+      html += '<span class="vsay cut" style="left:' + x + 'px;top:' + y + 'px"><b>' + vilLetters($t('village.villageLabels.bw.the_talk_of_the_town')) + '</b>' + lines(ls) + '</span>'; }
     else { const up = px(L.at.top) > h * 0.36, x = Math.max(24, Math.min(76, L.at.x / VILLAGE.W * 100));
-      html += '<span class="vsay ' + (up ? 'up' : 'down') + '" style="left:' + x.toFixed(1) + '%;' + (up ? 'bottom:' + (h - px(L.at.top)) : 'top:' + px(L.at.foot)) + 'px"><b>THE TALK OF THE TOWN</b>&ldquo;' + esc(L.rumour) + '&rdquo;</span>'; }
+      html += `<span class="vsay ${up ? 'up' : 'down'}" style="left:${x.toFixed(1)}%;${up ? 'bottom:' + (h - px(L.at.top)) : 'top:' + px(L.at.foot)}px">${$t('village.villageLabels.the_talk_of_the_town_rumour', { rumour: esc(L.rumour) })}</span>`; }
   }
   if (L.say && !under) html += '<span class="vfoot' + (footOk ? ' cut' : '') + (L.gold ? ' gold' : '') + '">' + (footOk ? lines(foot) : esc(L.say)) + '</span>';
   if (ov._html !== html) { ov._html = html; ov.innerHTML = html; }
@@ -1414,7 +1414,7 @@ function vilLetters(text) {
   const L = LETTER.small; let x = 0, d = '';
   for (const ch of text) { const r = letterOf(L, ch); for (let q = 0; q < r.length; q += 3) d += 'M' + (x + r[q]) + ' ' + r[q + 1] + 'h' + r[q + 2] + 'v1h-' + r[q + 2] + 'z'; x += r.wide + L.gap; }
   const wd = Math.max(1, x - L.gap);
-  svg = '<svg class="pw" width="' + wd * 2 + '" height="' + L.h * 2 + '" viewBox="0 0 ' + wd + ' ' + L.h + '" shape-rendering="crispEdges"><path fill="currentColor" d="' + d + '"/></svg>';
+  svg = '<svg class="pw" width="' + wd * 2 + '" height="' + L.h * 2 + '" viewBox="0 0 ' + wd + ' ' + L.h + `${$t('village.vilLetters.shape_rendering_crispedges')}<path fill="currentColor" d="` + d + '"/></svg>';
   if (VIL_WORDS.size > 400) VIL_WORDS.clear();
   VIL_WORDS.set(text, svg); return svg;
 }

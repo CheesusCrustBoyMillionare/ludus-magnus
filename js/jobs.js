@@ -12,180 +12,180 @@
 // danger: 0 (none) to 1. pay: against the going rate. trait: what a man may learn doing it.
 const CONTRACTS = {
   bodyguard: {
-    name: 'A senator\'s shadow', patron: 'magistrate', tier: 0, days: [3, 5], size: 1, danger: 0.35, pay: 1.0,
+    name: $t('jobs.CONTRACTS.bodyguard.a_senators_shadow'), patron: 'magistrate', tier: 0, days: [3, 5], size: 1, danger: 0.35, pay: 1.0,
     w: { str: 0.3, agi: 0.2, end: 0.2, skl: 0.3 }, cls: ['murmillo', 'hoplomachus'], likes: ['guarded', 'watchful', 'keen', 'steady'], hates: ['nervous'],
     trait: 'watchful', events: ['bribe', 'insult', 'wound', 'rivals'],
-    text: () => 'A senator is passing through on his way to Rome and has enemies in every town. He wants a man at his shoulder who looks as though he has killed before.',
-    win: n => `${n} stood at the senator's shoulder for every hour of it. Nobody came within a sword's length.`,
-    fail: n => `A cut-purse got to the senator's belt while ${n} was watching the wrong doorway. The senator was not hurt, only robbed, and he is loud about it.`,
+    text: () => $t('jobs.CONTRACTS.bodyguard.a_senator_is_passing_through_on'),
+    win: n => $t('jobs.CONTRACTS.bodyguard.n_stood_at_the_senators_shoulder', { n }),
+    fail: n => $t('jobs.CONTRACTS.bodyguard.a_cut_purse_got_to_the_senators', { n }),
   },
   caravan: {
-    name: 'The grain road', patron: 'guild', tier: 0, days: [4, 6], size: 2, danger: 0.5, pay: 1.1, travel: true,
+    name: $t('jobs.CONTRACTS.caravan.the_grain_road'), patron: 'guild', tier: 0, days: [4, 6], size: 2, danger: 0.5, pay: 1.1, travel: true,
     w: { str: 0.3, agi: 0.3, end: 0.4, skl: 0 }, cls: ['hoplomachus', 'thraex'], likes: ['tireless', 'ironlungs', 'keen', 'travelled'], hates: ['lazy', 'frail'],
     trait: 'travelled', events: ['ambush', 'dice', 'rivals', 'wound', 'homesick'],
-    text: c => `The Guild is sending forty carts toward ${c.land} and the hills along that road are full of hungry men. They want two swords walking beside the oxen.`,
-    win: n => `${n} brought every cart through. The Guild's factor counted the sacks twice and could find nothing to complain of.`,
-    fail: n => `Three carts were cut out of the line at night and driven off. ${n} came home with the rest, and with nothing to say.`,
+    text: c => $t('jobs.CONTRACTS.caravan.the_guild_is_sending_forty_carts', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.caravan.n_brought_every_cart_through_the', { n }),
+    fail: n => $t('jobs.CONTRACTS.caravan.three_carts_were_cut_out_of_the', { n }),
   },
   tutor: {
-    name: 'A noble pupil', patron: 'magistrate', tier: 0, days: [4, 5], size: 1, danger: 0, pay: 0.8,
+    name: $t('jobs.CONTRACTS.tutor.a_noble_pupil'), patron: 'magistrate', tier: 0, days: [4, 5], size: 1, danger: 0, pay: 0.8,
     w: { str: 0, agi: 0.3, end: 0, skl: 0.7 }, cls: ['thraex', 'dimachaerus'], likes: ['disciplined', 'steady', 'oldschool'], hates: ['lazy', 'brute', 'embittered'],
     trait: 'drillmaster', events: ['insult', 'crowd', 'windfall'],
-    text: () => 'One of the town\'s better families has a son of sixteen who thinks he will be a soldier. His father wants a real swordsman to teach him how little he knows.',
-    win: n => `The boy can hold a guard now, and has the bruises to remember it by. His father watched the last lesson and sent ${n} home with a full purse.`,
-    fail: n => `The boy went crying to his mother on the second day, and ${n} was shown the gate.`,
+    text: () => $t('jobs.CONTRACTS.tutor.one_of_the_towns_better_families'),
+    win: n => $t('jobs.CONTRACTS.tutor.the_boy_can_hold_a_guard_now_and', { n }),
+    fail: n => $t('jobs.CONTRACTS.tutor.the_boy_went_crying_to_his', { n }),
   },
   procession: {
-    name: 'The goddess\'s procession', patron: 'temple', tier: 0, days: [1, 2], size: 1, danger: 0, pay: 0.6, fame: 2,
+    name: $t('jobs.CONTRACTS.procession.the_goddesss_procession'), patron: 'temple', tier: 0, days: [1, 2], size: 1, danger: 0, pay: 0.6, fame: 2,
     w: { str: 0.3, agi: 0, end: 0.4, skl: 0.3 }, cls: ['murmillo', 'hoplomachus'], likes: ['showy', 'laureate', 'blessed', 'steady'], hates: ['nervous'],
     trait: 'blessed', events: ['crowd', 'insult', 'windfall'],
-    text: () => 'The priests of Nemesis carry her image through the streets and want an armed man walking before it, in full harness, from dawn until the lamps are lit.',
-    win: n => `${n} walked before the goddess from dawn to dark and never once shifted his shield. The town saw whose man he was.`,
-    fail: n => `${n} stumbled on the temple steps with the whole town watching. The priests call it an omen.`,
+    text: () => $t('jobs.CONTRACTS.procession.the_priests_of_nemesis_carry_her'),
+    win: n => $t('jobs.CONTRACTS.procession.n_walked_before_the_goddess_from', { n }),
+    fail: n => $t('jobs.CONTRACTS.procession.n_stumbled_on_the_temple_steps', { n }),
   },
   debts: {
-    name: 'A debt to collect', patron: 'guild', tier: 0, days: [2, 3], size: 1, danger: 0.3, pay: 1.2,
+    name: $t('jobs.CONTRACTS.debts.a_debt_to_collect'), patron: 'guild', tier: 0, days: [2, 3], size: 1, danger: 0.3, pay: 1.2,
     w: { str: 0.6, agi: 0, end: 0.4, skl: 0 }, cls: ['murmillo', 'dimachaerus'], likes: ['brute', 'bloodthirsty', 'killer'], hates: ['nervous', 'frail'],
     trait: null, anger: { magistrate: -2 }, events: ['bribe', 'wound', 'rivals'],
-    text: () => 'A wine-seller owes the Guild more than his shop is worth and has hired two cousins to stand in his doorway. The Guild would like someone larger to stand in it instead. The Magistrate does not care for this kind of business.',
-    win: n => `The wine-seller found the money once ${n} had leaned on his counter for an afternoon. The Guild has its silver.`,
-    fail: n => `The wine-seller's cousins were handier than they looked, and the watch arrived before ${n} had finished with them.`,
+    text: () => $t('jobs.CONTRACTS.debts.a_wine_seller_owes_the_guild'),
+    win: n => $t('jobs.CONTRACTS.debts.the_wine_seller_found_the_money', { n }),
+    fail: n => $t('jobs.CONTRACTS.debts.the_wine_sellers_cousins_were', { n }),
   },
   pitfight: {
-    name: 'The pit at the crossroads', patron: 'guild', tier: 0, days: [3, 4], size: 1, danger: 0.7, pay: 1.5, travel: true, feud: 5,
+    name: $t('jobs.CONTRACTS.pitfight.the_pit_at_the_crossroads'), patron: 'guild', tier: 0, days: [3, 4], size: 1, danger: 0.7, pay: 1.5, travel: true, feud: 5,
     w: { str: 0.4, agi: 0.3, end: 0, skl: 0.3 }, cls: ['dimachaerus', 'thraex'], likes: ['brute', 'killer', 'lionheart', 'bloodthirsty', 'pitfighter'], hates: ['nervous'],
     trait: 'pitfighter', events: ['bribe', 'wound', 'rivals', 'dice'],
-    text: c => `The Guild's gamblers run a pit behind a tavern on the road to ${c.land}: no shields, no physician, no one to stop it. They want a trained man to put against the local champion, and they do not say who else has sent one.`,
-    win: n => `${n} left the local champion face down in the straw. The gamblers who backed him are very pleased with your house.`,
-    fail: n => `The local champion bit, gouged and won. ${n} was carried out to jeering.`,
+    text: c => $t('jobs.CONTRACTS.pitfight.the_guilds_gamblers_run_a_pit', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.pitfight.n_left_the_local_champion_face', { n }),
+    fail: n => $t('jobs.CONTRACTS.pitfight.the_local_champion_bit_gouged', { n }),
   },
   granary: {
-    name: 'Night watch at the granary', patron: 'guild', tier: 0, days: [3, 5], size: 2, danger: 0.3, pay: 0.9,
+    name: $t('jobs.CONTRACTS.granary.night_watch_at_the_granary'), patron: 'guild', tier: 0, days: [3, 5], size: 2, danger: 0.3, pay: 0.9,
     w: { str: 0, agi: 0.3, end: 0.4, skl: 0.3 }, cls: ['retiarius', 'hoplomachus'], likes: ['keen', 'watchful', 'steady', 'disciplined'], hates: ['lazy'],
     trait: 'watchful', events: ['bribe', 'dice', 'rivals', 'wound'],
-    text: () => 'Someone has been at the Guild\'s granary three nights running. They want two men on the roof until whoever it is has been caught or frightened off.',
-    win: n => `On the last night ${n} caught four men on the granary wall with sacks and a ladder. The Guild has them, and its grain.`,
-    fail: n => `The thieves came by the river door while ${n} watched the wall. The Guild is short forty sacks.`,
+    text: () => $t('jobs.CONTRACTS.granary.someone_has_been_at_the_guilds'),
+    win: n => $t('jobs.CONTRACTS.granary.on_the_last_night_n_caught_four', { n }),
+    fail: n => $t('jobs.CONTRACTS.granary.the_thieves_came_by_the_river', { n }),
   },
   beasthunt: {
-    name: 'Beasts for the games', patron: 'magistrate', tier: 1, days: [5, 7], size: 2, danger: 0.7, pay: 1.4, travel: true, scar: 'claw',
+    name: $t('jobs.CONTRACTS.beasthunt.beasts_for_the_games'), patron: 'magistrate', tier: 1, days: [5, 7], size: 2, danger: 0.7, pay: 1.4, travel: true, scar: 'claw',
     w: { str: 0, agi: 0.4, end: 0.3, skl: 0.3 }, cls: ['retiarius', 'hoplomachus'], likes: ['keen', 'quick', 'tireless', 'beastslayer'], hates: ['nervous', 'frail', 'lazy'],
     trait: 'beastslayer', events: ['ambush', 'wound', 'dice', 'homesick'],
-    text: c => `The Magistrate needs animals for his next hunt and his trappers have gone missing in the forests toward ${c.land}. He wants two men who can take a beast alive, with nets and spears.`,
-    win: n => `${n} came down out of the forest with two cages full of teeth. The Magistrate's beast-master counted them and smiled.`,
-    fail: n => `The cages came back empty. Whatever ${n} found in that forest, it was not willing to be caught.`,
+    text: c => $t('jobs.CONTRACTS.beasthunt.the_magistrate_needs_animals_for', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.beasthunt.n_came_down_out_of_the_forest', { n }),
+    fail: n => $t('jobs.CONTRACTS.beasthunt.the_cages_came_back_empty', { n }),
   },
   escort: {
-    name: 'A priestess on the road', patron: 'temple', tier: 1, days: [5, 6], size: 1, danger: 0.4, pay: 1.0, travel: true,
+    name: $t('jobs.CONTRACTS.escort.a_priestess_on_the_road'), patron: 'temple', tier: 1, days: [5, 6], size: 1, danger: 0.4, pay: 1.0, travel: true,
     w: { str: 0, agi: 0.3, end: 0.4, skl: 0.3 }, cls: ['murmillo', 'hoplomachus'], likes: ['guarded', 'steady', 'watchful', 'blessed'], hates: ['bloodthirsty', 'brute'],
     trait: 'watchful', events: ['ambush', 'homesick', 'windfall', 'wound'],
-    text: c => `A priestess of Nemesis is carrying the temple's offerings to the great shrine in ${c.land}. The priests want one quiet man to walk behind her mule, and to be seen as little as possible.`,
-    win: n => `The priestess reached the shrine with every offering. She says ${n} did not speak ten words on the road, and means it as praise.`,
-    fail: n => `The offerings were stolen at an inn while ${n} slept. The priestess walked the last day alone.`,
+    text: c => $t('jobs.CONTRACTS.escort.a_priestess_of_nemesis_is', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.escort.the_priestess_reached_the_shrine', { n }),
+    fail: n => $t('jobs.CONTRACTS.escort.the_offerings_were_stolen_at_an', { n }),
   },
   statue: {
-    name: 'A sculptor\'s model', patron: 'magistrate', tier: 1, days: [3, 4], size: 1, danger: 0, pay: 0.9, fame: 3, glory: true,
+    name: $t('jobs.CONTRACTS.statue.a_sculptors_model'), patron: 'magistrate', tier: 1, days: [3, 4], size: 1, danger: 0, pay: 0.9, fame: 3, glory: true,
     w: { str: 0.5, agi: 0, end: 0.5, skl: 0 }, cls: [], likes: ['showy', 'laureate', 'ironhide'], hates: ['frail', 'nervous'],
     trait: null, events: ['insult', 'crowd', 'windfall'],
-    text: () => 'The Magistrate is putting a bronze gladiator in the forum and his Greek sculptor wants a living one to work from: a man the town already knows, who can stand still for two days.',
-    win: n => `The sculptor has what he needs. There will be a bronze in the forum with ${n}'s shoulders, and your house's name cut under it.`,
-    fail: n => `The sculptor threw down his tools on the first afternoon. ${n}, he says, has the bearing of a mule-driver.`,
+    text: () => $t('jobs.CONTRACTS.statue.the_magistrate_is_putting_a'),
+    win: n => $t('jobs.CONTRACTS.statue.the_sculptor_has_what_he_needs', { n }),
+    fail: n => $t('jobs.CONTRACTS.statue.the_sculptor_threw_down_his', { n }),
   },
   wedding: {
-    name: 'Swords at a wedding', patron: 'magistrate', tier: 0, days: [1, 2], size: 2, danger: 0.15, pay: 0.9, fame: 2, glory: true,
+    name: $t('jobs.CONTRACTS.wedding.swords_at_a_wedding'), patron: 'magistrate', tier: 0, days: [1, 2], size: 2, danger: 0.15, pay: 0.9, fame: 2, glory: true,
     w: { str: 0, agi: 0.4, end: 0, skl: 0.6 }, cls: ['thraex', 'dimachaerus'], likes: ['showy', 'laureate', 'disciplined'], hates: ['brute', 'bloodthirsty'],
     trait: null, events: ['crowd', 'insult', 'windfall'],
-    text: () => 'A councillor is marrying off his daughter and wants a bout between the courses: two men, blunted steel, a great deal of noise, and nobody hurt badly enough to spoil the dinner.',
-    win: n => `${n} gave them a fight that looked like murder and ended in a bow. The bride's father sent wine to the ludus.`,
-    fail: n => `${n} forgot it was a show. There was blood on the couches, and the bride's mother fainted into the fish.`,
+    text: () => $t('jobs.CONTRACTS.wedding.a_councillor_is_marrying_off_his'),
+    win: n => $t('jobs.CONTRACTS.wedding.n_gave_them_a_fight_that_looked', { n }),
+    fail: n => $t('jobs.CONTRACTS.wedding.n_forgot_it_was_a_show_there_was', { n }),
   },
   pilgrims: {
-    name: 'Pilgrims on the hill road', patron: 'temple', tier: 0, days: [3, 4], size: 2, danger: 0.35, pay: 0.9, travel: true,
+    name: $t('jobs.CONTRACTS.pilgrims.pilgrims_on_the_hill_road'), patron: 'temple', tier: 0, days: [3, 4], size: 2, danger: 0.35, pay: 0.9, travel: true,
     w: { str: 0.2, agi: 0.3, end: 0.5, skl: 0 }, cls: ['murmillo', 'hoplomachus'], likes: ['steady', 'tireless', 'watchful', 'blessed'], hates: ['bloodthirsty', 'lazy'],
     trait: 'blessed', events: ['ambush', 'homesick', 'windfall', 'wound'],
-    text: c => `Forty pilgrims are walking to the hill shrine on the road to ${c.land}: old women, a blind man, children. The priests want two patient men to walk with them, and to carry what cannot walk.`,
-    win: n => `Every pilgrim reached the shrine, and ${n} carried the blind man the last mile. The priests have heard of it.`,
-    fail: n => `The pilgrims were robbed at a ford while ${n} argued over the road. They finished the journey barefoot.`,
+    text: c => $t('jobs.CONTRACTS.pilgrims.forty_pilgrims_are_walking_to', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.pilgrims.every_pilgrim_reached_the_shrine', { n }),
+    fail: n => $t('jobs.CONTRACTS.pilgrims.the_pilgrims_were_robbed_at_a', { n }),
   },
   treasury: {
-    name: 'The temple treasury', patron: 'temple', tier: 0, days: [2, 3], size: 1, danger: 0.25, pay: 0.8,
+    name: $t('jobs.CONTRACTS.treasury.the_temple_treasury'), patron: 'temple', tier: 0, days: [2, 3], size: 1, danger: 0.25, pay: 0.8,
     w: { str: 0, agi: 0.2, end: 0.3, skl: 0.5 }, cls: ['retiarius', 'murmillo'], likes: ['watchful', 'keen', 'steady', 'disciplined'], hates: ['lazy', 'nervous'],
     trait: 'watchful', events: ['bribe', 'dice', 'wound'],
-    text: () => 'For the days of the festival the temple\'s doors stand open and its treasury is full. The priests want one man who will stand at the inner door and not be talked to, bought, or bored.',
-    win: n => `${n} stood at the inner door through the whole festival. Three men tried it, and each went home with less than he came with.`,
-    fail: n => `A votive of solid silver walked out of the treasury under ${n}'s nose, in a basket of loaves.`,
+    text: () => $t('jobs.CONTRACTS.treasury.for_the_days_of_the_festival_the'),
+    win: n => $t('jobs.CONTRACTS.treasury.n_stood_at_the_inner_door', { n }),
+    fail: n => $t('jobs.CONTRACTS.treasury.a_votive_of_solid_silver_walked', { n }),
   },
   exhibition: {
-    name: 'An exhibition in the next town', patron: 'guild', tier: 1, days: [3, 4], size: 2, danger: 0.3, pay: 1.1, fame: 3, travel: true, glory: true,
+    name: $t('jobs.CONTRACTS.exhibition.an_exhibition_in_the_next_town'), patron: 'guild', tier: 1, days: [3, 4], size: 2, danger: 0.3, pay: 1.1, fame: 3, travel: true, glory: true,
     w: { str: 0.3, agi: 0.3, end: 0, skl: 0.4 }, cls: [], likes: ['showy', 'laureate', 'quick'], hates: ['nervous', 'lazy'],
     trait: null, events: ['crowd', 'rivals', 'dice', 'windfall'],
-    text: c => `A town on the road to ${c.land} has a fair coming and no gladiator school of its own. The Guild is selling it a day of games, and wants two of your men as the main attraction.`,
-    win: n => `${n} filled a wooden arena three days running. The Guild sold every seat twice, and your name went up the road with the carts.`,
-    fail: n => `The crowd had seen better at a cock-fight, and said so. ${n} came home to a short purse and a long silence.`,
+    text: c => $t('jobs.CONTRACTS.exhibition.a_town_on_the_road_to_land_has_a', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.exhibition.n_filled_a_wooden_arena_three', { n }),
+    fail: n => $t('jobs.CONTRACTS.exhibition.the_crowd_had_seen_better_at_a', { n }),
   },
   quarry: {
-    name: 'Order at the quarry', patron: 'magistrate', tier: 1, days: [4, 6], size: 2, danger: 0.55, pay: 1.2,
+    name: $t('jobs.CONTRACTS.quarry.order_at_the_quarry'), patron: 'magistrate', tier: 1, days: [4, 6], size: 2, danger: 0.55, pay: 1.2,
     w: { str: 0.6, agi: 0, end: 0.4, skl: 0 }, cls: ['murmillo', 'hoplomachus'], likes: ['brute', 'ironhide', 'thickskin', 'steady'], hates: ['nervous', 'frail'],
     trait: null, anger: { temple: -2 }, events: ['bribe', 'wound', 'insult', 'homesick'],
-    text: () => 'The convicts at the town\'s quarry have killed an overseer and are refusing to work. The Magistrate wants it settled before the garrison hears of it, by two men who are not squeamish. The priests call it butcher\'s work.',
-    win: n => `${n} walked into the quarry at dawn and the stone was moving again by noon. Nobody asks how.`,
-    fail: n => `The convicts had hammers and nothing to lose. ${n} came out of the quarry faster than they went in.`,
+    text: () => $t('jobs.CONTRACTS.quarry.the_convicts_at_the_towns_quarry'),
+    win: n => $t('jobs.CONTRACTS.quarry.n_walked_into_the_quarry_at_dawn', { n }),
+    fail: n => $t('jobs.CONTRACTS.quarry.the_convicts_had_hammers_and', { n }),
   },
   relic: {
-    name: 'What was taken from the altar', patron: 'temple', tier: 1, days: [4, 5], size: 1, danger: 0.6, pay: 1.3, travel: true,
+    name: $t('jobs.CONTRACTS.relic.what_was_taken_from_the_altar'), patron: 'temple', tier: 1, days: [4, 5], size: 1, danger: 0.6, pay: 1.3, travel: true,
     w: { str: 0, agi: 0.4, end: 0.2, skl: 0.4 }, cls: ['thraex', 'retiarius'], likes: ['keen', 'quick', 'watchful', 'travelled'], hates: ['nervous', 'lazy'],
     trait: 'travelled', events: ['ambush', 'bribe', 'wound', 'windfall'],
-    text: c => `Something has been taken from the altar of Nemesis. The priests will not say what, only that the thief went toward ${c.land}. They want one quick man to bring it back before anyone learns of it.`,
-    win: n => `${n} came home with a bundle the priests would not unwrap in front of anyone. It is back on the altar, and nothing was ever missing.`,
-    fail: n => `${n} followed the thief for three days and lost him at a river. The priests have stopped mentioning it, which is worse.`,
+    text: c => $t('jobs.CONTRACTS.relic.something_has_been_taken_from', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.relic.n_came_home_with_a_bundle_the', { n }),
+    fail: n => $t('jobs.CONTRACTS.relic.n_followed_the_thief_for_three', { n }),
   },
   shipguard: {
-    name: 'A hull for Massilia', patron: 'guild', tier: 2, days: [6, 8], size: 3, danger: 0.7, pay: 1.5, travel: true, scar: 'cut',
+    name: $t('jobs.CONTRACTS.shipguard.a_hull_for_massilia'), patron: 'guild', tier: 2, days: [6, 8], size: 3, danger: 0.7, pay: 1.5, travel: true, scar: 'cut',
     w: { str: 0.3, agi: 0.4, end: 0.3, skl: 0 }, cls: ['retiarius', 'dimachaerus'], likes: ['tireless', 'ironlungs', 'killer', 'travelled'], hates: ['frail', 'nervous', 'lazy'],
     trait: 'travelled', events: ['ambush', 'dice', 'wound', 'homesick', 'rivals'],
-    text: c => `The Guild has a hull loading oil and silver for the coast of ${c.land}, and that coast has pirates the way a dog has fleas. They want three men aboard who can fight on a moving deck.`,
-    win: n => `Two galleys came out of a creek at dusk and went back into it short of men. ${n} brought the hull in with every jar unbroken.`,
-    fail: n => `The pirates took the silver and left the oil. ${n} rowed home in the ship's boat.`,
+    text: c => $t('jobs.CONTRACTS.shipguard.the_guild_has_a_hull_loading_oil', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.shipguard.two_galleys_came_out_of_a_creek', { n }),
+    fail: n => $t('jobs.CONTRACTS.shipguard.the_pirates_took_the_silver_and', { n }),
   },
   drill: {
-    name: 'Auxiliaries to drill', patron: 'magistrate', tier: 2, days: [5, 7], size: 2, danger: 0, pay: 1.1, fame: 2,
+    name: $t('jobs.CONTRACTS.drill.auxiliaries_to_drill'), patron: 'magistrate', tier: 2, days: [5, 7], size: 2, danger: 0, pay: 1.1, fame: 2,
     w: { str: 0.3, agi: 0, end: 0, skl: 0.7 }, cls: ['murmillo', 'thraex'], likes: ['disciplined', 'drillmaster', 'steady', 'oldschool'], hates: ['lazy', 'embittered', 'brute'],
     trait: 'drillmaster', events: ['insult', 'crowd', 'windfall'],
-    text: () => 'A cohort of raw auxiliaries is camped outside the walls, and their centurion has seen your men fight. He asks the Magistrate for two of them, for a week, to teach farm boys which end of a sword to hold.',
-    win: n => `The cohort marched north in step, and its centurion says it is ${n}'s doing. The Magistrate was thanked by a legate, and remembers who earned it.`,
-    fail: n => `${n} treated free soldiers like new slaves. On the third day the cohort refused to parade.`,
+    text: () => $t('jobs.CONTRACTS.drill.a_cohort_of_raw_auxiliaries_is'),
+    win: n => $t('jobs.CONTRACTS.drill.the_cohort_marched_north_in_step', { n }),
+    fail: n => $t('jobs.CONTRACTS.drill.n_treated_free_soldiers_like_new', { n }),
   },
   vintage: {
-    name: 'The vintage watch', patron: 'guild', tier: 0, days: [3, 4], size: 2, danger: 0.3, pay: 0.9,
+    name: $t('jobs.CONTRACTS.vintage.the_vintage_watch'), patron: 'guild', tier: 0, days: [3, 4], size: 2, danger: 0.3, pay: 0.9,
     w: { str: 0.4, agi: 0.2, end: 0.2, skl: 0.2 }, cls: ['murmillo', 'hoplomachus'], likes: ['watchful', 'steady', 'disciplined', 'tireless'], hates: ['lazy', 'nervous'],
     trait: 'watchful', events: ['bribe', 'dice', 'wound'],
-    text: () => 'The grapes are in and the must is in the vats, and for four nights every thief in the district knows exactly where a year\'s money is standing. A Guild vintner wants two men who will stay awake and stay sober, which he admits is asking a good deal.',
-    win: n => `Somebody tried the back wall on the second night and went home over it faster than he came. ${n} did not touch a drop until it was over.`,
-    fail: n => `Six jars of the first pressing went out through a hole in the hedge while ${n} was asleep in the press-house. They had been sampling.`,
+    text: () => $t('jobs.CONTRACTS.vintage.the_grapes_are_in_and_the_must'),
+    win: n => $t('jobs.CONTRACTS.vintage.somebody_tried_the_back_wall_on', { n }),
+    fail: n => $t('jobs.CONTRACTS.vintage.six_jars_of_the_first_pressing', { n }),
   },
   pyre: {
-    name: 'Blood for a great man\'s pyre', patron: 'temple', tier: 1, days: [1, 2], size: 2, danger: 0.55, pay: 1.3, fame: 3, glory: true, scar: 'cut',
+    name: $t('jobs.CONTRACTS.pyre.blood_for_a_great_mans_pyre'), patron: 'temple', tier: 1, days: [1, 2], size: 2, danger: 0.55, pay: 1.3, fame: 3, glory: true, scar: 'cut',
     w: { str: 0.3, agi: 0.2, end: 0, skl: 0.5 }, cls: ['thraex', 'murmillo', 'dimachaerus'], likes: ['showy', 'steady', 'blessed', 'duelist'], hates: ['nervous', 'embittered'],
     trait: 'blessed', events: ['crowd', 'insult', 'jobOmen'],
-    text: () => 'A man who was three times chief magistrate of the town is to be cremated at dusk, and his sons want it done in the old way: two pairs of gladiators fighting beside the pyre in his honour. The priests want men who will fight with dignity, and not turn it into a slaughter.',
-    win: n => `${n} fought by firelight in front of the whole town standing silent, and when it was done the eldest son put a coin in each man's hand himself.`,
-    fail: n => `It was clumsy, and long, and the widow turned her face away. ${n} came home by the back streets.`,
+    text: () => $t('jobs.CONTRACTS.pyre.a_man_who_was_three_times_chief'),
+    win: n => $t('jobs.CONTRACTS.pyre.n_fought_by_firelight_in_front', { n }),
+    fail: n => $t('jobs.CONTRACTS.pyre.it_was_clumsy_and_long_and_the', { n }),
   },
   runaway: {
-    name: 'A steward gone with the plate', patron: 'magistrate', tier: 1, days: [3, 5], size: 1, danger: 0.4, pay: 1.2, travel: true,
+    name: $t('jobs.CONTRACTS.runaway.a_steward_gone_with_the_plate'), patron: 'magistrate', tier: 1, days: [3, 5], size: 1, danger: 0.4, pay: 1.2, travel: true,
     w: { str: 0.2, agi: 0.4, end: 0.2, skl: 0.2 }, cls: ['retiarius', 'thraex'], likes: ['keen', 'travelled', 'tireless', 'watchful'], hates: ['lazy', 'brute'],
     trait: 'travelled', events: ['ambush', 'bribe', 'homesick'],
-    text: c => `A magistrate's steward has gone off toward ${c.land} with the household silver and a kitchen girl. The household wants the silver, and wants it quietly; what becomes of the steward they leave to the man who finds him.`,
-    win: n => `${n} found them at an inn two days out, the silver under the bed. It came home in a sack, and nobody in the town is any the wiser.`,
-    fail: n => `${n} followed the wrong cart for two days. By now the silver is spoons in somebody else's house.`,
+    text: c => $t('jobs.CONTRACTS.runaway.a_magistrates_steward_has_gone', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.runaway.n_found_them_at_an_inn_two_days', { n }),
+    fail: n => $t('jobs.CONTRACTS.runaway.n_followed_the_wrong_cart_for', { n }),
   },
   taxchest: {
-    name: 'The tax chest', patron: 'magistrate', tier: 2, days: [4, 6], size: 3, danger: 0.65, pay: 1.4, travel: true, scar: 'cut',
+    name: $t('jobs.CONTRACTS.taxchest.the_tax_chest'), patron: 'magistrate', tier: 2, days: [4, 6], size: 3, danger: 0.65, pay: 1.4, travel: true, scar: 'cut',
     w: { str: 0.4, agi: 0.2, end: 0.2, skl: 0.2 }, cls: ['murmillo', 'hoplomachus'], likes: ['guarded', 'steady', 'disciplined', 'shieldmate', 'travelled'], hates: ['nervous', 'lazy', 'embittered'],
     trait: 'watchful', events: ['ambush', 'bribe', 'wound', 'rivals'],
-    text: c => `A year's taxes for the district go to the coast by way of ${c.land}, in one chest, on one cart, and the soldiers who should carry it are away putting down a rising. The Magistrate will have three of your men walk beside it, and will hold their owner answerable for every coin.`,
-    win: n => `They were tried twice on the road and once at an inn. ${n} delivered the chest with the seals whole, and the quaestor's receipt is on your table.`,
-    fail: n => `The cart went into a ravine, the chest burst, and by the time ${n} had driven the hill-men off, a third of it was gone into the scrub.`,
+    text: c => $t('jobs.CONTRACTS.taxchest.a_years_taxes_for_the_district', { land: c.land }),
+    win: n => $t('jobs.CONTRACTS.taxchest.they_were_tried_twice_on_the', { n }),
+    fail: n => $t('jobs.CONTRACTS.taxchest.the_cart_went_into_a_ravine_the', { n }),
   },
 };
 
@@ -209,16 +209,16 @@ const JOB_PROG = 0.08;            // of a day's training in the skill the work l
 const JOB_TRAIT = [0.12, 0.08];   // the chance a man comes home having learned the trade's trait: well suited to the work, or not
 const JOB_WELL = 0.1;             // how much over the price is paid for work done better than asked
 const contractFame = D => (D.fame ? Math.round(D.fame * (1 + tier() * 0.25)) : 0);
-const DANGER_WORD = d => d <= 0 ? 'No danger' : d < 0.4 ? 'Some danger' : d < 0.65 ? 'Dangerous' : 'Deadly work';
+const DANGER_WORD = d => d <= 0 ? $t('jobs.DANGER_WORD.no_danger') : d < 0.4 ? $t('jobs.DANGER_WORD.some_danger') : d < 0.65 ? $t('jobs.DANGER_WORD.dangerous') : $t('jobs.DANGER_WORD.deadly_work');
 const jobNeed = (t, diff) => rivalBudget(t) / 4 * diff;
 const jobById = id => (G.jobs || []).find(j => j.id === +id) || null;
 const jobOf = g => g && g.away ? jobById(g.away) : null;
 const home = () => G.roster.filter(g => !g.away);
 const inTourney = g => !!(G.tourney && G.tourney.state !== 'done' && G.tourney.entrant === g.id);
 const canSend = g => !!g && !g.away && g.injury <= 0 && !inTourney(g);
-const namesOf = gs => gs.length < 2 ? (gs[0] ? gs[0].name : 'nobody') : gs.slice(0, -1).map(g => g.name).join(', ') + ' and ' + gs[gs.length - 1].name;
+const namesOf = gs => gs.length < 2 ? (gs[0] ? gs[0].name : 'nobody') : $t('jobs.namesOf.join_and_name', { join: gs.slice(0, -1).map(g => g.name).join(', '), name: gs[gs.length - 1].name });
 const jobMen = J => J.ids.map(byId).filter(Boolean);
-const jn = J => { const m = J && jobMen(J); return m && m.length ? namesOf(m) : 'your man'; };
+const jn = J => { const m = J && jobMen(J); return m && m.length ? namesOf(m) : $t('jobs.jn.your_man'); };
 
 // What a contract or a step of a quest asks of a man.
 function jobDef(J) { return CONTRACTS[J.type]; }
@@ -229,14 +229,14 @@ function aptitude(g, D, land) {
   let base = 0, mult = 1;
   const why = [];
   STATS.forEach(s => { base += (D.w[s] || 0) * g.stats[s]; });
-  if ((D.cls || []).includes(g.cls)) { mult += 0.1; why.push(`a ${CLASSES[g.cls].name}'s work`); }
+  if ((D.cls || []).includes(g.cls)) { mult += 0.1; why.push($t('jobs.aptitude.a_name_s_work', { name: CLASSES[g.cls].name })); }
   for (const t of (D.likes || [])) if (g.traits.includes(t)) { mult += 0.08; why.push(TRAITS[t].name.toLowerCase()); }
-  for (const t of (D.hates || [])) if (g.traits.includes(t)) { mult -= 0.1; why.push('but ' + TRAITS[t].name.toLowerCase()); }
-  if (land && g.origin === land) { mult += 0.15; why.push(`knows ${land}`); }
+  for (const t of (D.hates || [])) if (g.traits.includes(t)) { mult -= 0.1; why.push($t('jobs.aptitude.but_name', { name: TRAITS[t].name.toLowerCase() })); }
+  if (land && g.origin === land) { mult += 0.15; why.push($t('jobs.aptitude.knows_land', { land })); }
   if (g.traits.includes('travelled') && !(D.likes || []).includes('travelled')) { mult += 0.08; why.push('well-travelled'); }
-  if (D.glory) { const f = Math.min(0.24, g.wins * 0.03); if (f > 0) { mult += f; why.push('a known face'); } }
-  if (g.morale < 40) why.push('but his morale is low');
-  if (g.fatigue > 60) why.push('but tired');
+  if (D.glory) { const f = Math.min(0.24, g.wins * 0.03); if (f > 0) { mult += f; why.push($t('jobs.aptitude.a_known_face')); } }
+  if (g.morale < 40) why.push($t('jobs.aptitude.but_his_morale_is_low'));
+  if (g.fatigue > 60) why.push($t('jobs.aptitude.but_tired'));
   mult *= (0.85 + g.morale / 400) * (1 - Math.max(0, g.fatigue - 50) / 250);
   return { score: base * mult, why };
 }
@@ -251,7 +251,7 @@ function jobOdds(D, need, men, edge, land) {
   }
   return clamp(0.5 + (score / need - 1) * 0.9, 0.05, 0.95) + (edge || 0);   // what happens on the road can settle it either way
 }
-const oddsWord = p => p >= 0.75 ? 'Well suited' : p >= 0.5 ? 'Suited' : p >= 0.3 ? 'A risk' : 'Poorly suited';
+const oddsWord = p => p >= 0.75 ? $t('jobs.oddsWord.well_suited') : p >= 0.5 ? $t('jobs.oddsWord.suited') : p >= 0.3 ? $t('jobs.oddsWord.a_risk') : $t('jobs.oddsWord.poorly_suited');
 const contractOdds = (c, men) => jobOdds(CONTRACTS[c.type], c.need, men, 0, c.land);
 
 // Would he be away on a games week?
@@ -267,7 +267,7 @@ function flightRisk(g) {
 
 // What the town thinks of your house's work away from the sand: 0 to 100. Good service raises it, a failure or men
 // called home lower it. A house with a name is paid more, and is offered more.
-const WORK_NAMES = [[85, 'First choice'], [60, 'Sought after'], [35, 'Reliable'], [12, 'Tried'], [0, 'Unknown']];
+const WORK_NAMES = [[85, $t('jobs.WORK_NAMES.first_choice')], [60, $t('jobs.WORK_NAMES.sought_after')], [35, $t('jobs.WORK_NAMES.reliable')], [12, $t('jobs.WORK_NAMES.tried')], [0, $t('jobs.WORK_NAMES.unknown')]];
 const workRep = () => G.workRep || 0;
 const workWord = r => WORK_NAMES.find(x => r >= x[0])[1];
 const workPay = r => 1 + r * 0.002;
@@ -286,10 +286,10 @@ function makeContract(type, t) {
 // forgone. Provisioned: a fifth of the pay spent on guides, mules and bribes, for a better chance. Hazard pay, on
 // dangerous work only: three-tenths more, but the patron thinks the less of you for asking.
 const TERMS = {
-  standard: { name: 'Standard', what: 'Paid in full when the work is done well.' },
-  advance: { name: 'An advance', what: 'You are paid a third now and a third when the work is done, and give up the last third. If the work fails you keep the advance, but they think worse of you for it.' },
-  provision: { name: 'Provisioned', what: '20% of the pay is spent now on guides, mules and bribes, and the chance of success is 8 points better.' },
-  hazard: { name: 'Hazard pay', what: 'Dangerous work only. 30% more pay, half the favour, and you lose one point of favour for asking.' },
+  standard: { name: $t('jobs.TERMS.standard.standard'), what: $t('jobs.TERMS.standard.paid_in_full_when_the_work_is') },
+  advance: { name: $t('jobs.TERMS.advance.an_advance'), what: $t('jobs.TERMS.advance.you_are_paid_a_third_now_and_a') },
+  provision: { name: $t('jobs.TERMS.provision.provisioned'), what: $t('jobs.TERMS.provision.20_of_the_pay_is_spent_now_on') },
+  hazard: { name: $t('jobs.TERMS.hazard.hazard_pay'), what: $t('jobs.TERMS.hazard.dangerous_work_only_30_more_pay') },
 };
 function contractTerms(c, terms) {
   const D = CONTRACTS[c.type];
@@ -301,10 +301,10 @@ function contractTerms(c, terms) {
 // Once between games a few coins in the right taverns turn up one more piece of work.
 const askAroundCost = () => 20 + tier() * 15;
 function askAroundBlock() {
-  if (G.askedAround === dealCycle()) return 'You have asked around since the last market week.';
+  if (G.askedAround === dealCycle()) return $t('jobs.askAroundBlock.you_have_asked_around_since_the');
   const t = tier();
-  if (!Object.keys(CONTRACTS).some(k => CONTRACTS[k].tier <= t && !G.contracts.some(c => c.type === k) && !G.jobs.some(J => J.type === k))) return 'There is no other work to be had.';
-  if (G.denarii < askAroundCost()) return `You are ${askAroundCost() - G.denarii} denarii short.`;
+  if (!Object.keys(CONTRACTS).some(k => CONTRACTS[k].tier <= t && !G.contracts.some(c => c.type === k) && !G.jobs.some(J => J.type === k))) return $t('jobs.askAroundBlock.there_is_no_other_work_to_be_had');
+  if (G.denarii < askAroundCost()) return $t('jobs.askAroundBlock.you_are_v_denarii_short', { v: askAroundCost() - G.denarii });
   return '';
 }
 function askAround() {
@@ -320,7 +320,7 @@ function genContracts() {
   for (const c of (G.contracts || [])) {
     if (!c.asked) continue;
     favor(c.patron, -3);
-    log(`${PATRONS[c.patron].name} asked a service of you, and you did not give it. Favour -3.`, 'bad');
+    log($t('jobs.genContracts.name_asked_a_service_of_you_and', { name: PATRONS[c.patron].name }), 'bad');
   }
   const types = Object.keys(CONTRACTS).filter(k => CONTRACTS[k].tier <= t).sort(() => Math.random() - 0.5).slice(0, workOffers(t, workRep()));
   G.contracts = types.map(type => makeContract(type, t));
@@ -350,7 +350,7 @@ function sendContract(cid, ids, terms) {
   men.forEach(g => { g.away = J.id; });
   G.jobs.push(J);
   G.contracts = G.contracts.filter(x => x !== c);
-  log(`${namesOf(men)} ${men.length > 1 ? 'leave' : 'leaves'} on contract for ${PATRONS[c.patron].name}: ${D.name}. Back in ${c.days} week${c.days === 1 ? '' : 's'}.`);
+  log($t('jobs.sendContract.namesof_v_on_contract_for_name', { namesOf: namesOf(men), v: men.length > 1 ? $t('jobs.sendContract.leave') : $t('jobs.sendContract.leaves'), name: PATRONS[c.patron].name, name2: D.name, days: c.days, v2: c.days === 1 ? '' : 's' }));
   save();
   return true;
 }
@@ -366,14 +366,14 @@ function diesAway(g, where) {
   G.roster = G.roster.filter(x => x !== g);
   departed(g, 'dead');
   G.fallen.push({ name: g.name, cls: g.cls, wins: g.wins, day: G.day, by: '' });
-  log(`${g.name} the ${CLASSES[g.cls].name} died ${where} (${g.wins} victories).`, 'bad');
+  log($t('jobs.diesAway.name_the_name2_died_where_wins', { name: g.name, name2: CLASSES[g.cls].name, where, wins: g.wins }), 'bad');
   G.roster.forEach(x => { x.morale = clamp(x.morale - 8, 0, 100); });
 }
 function deserts(g) {
   g.gear = emptyGear();                       // he does not send his kit back
   G.roster = G.roster.filter(x => x !== g);
   departed(g, 'deserted');
-  log(`${g.name} did not come back. He is gone, and what he wore is gone with him.`, 'bad');
+  log($t('jobs.deserts.name_did_not_come_back_he_is', { name: g.name }), 'bad');
   G.roster.forEach(x => { x.morale = clamp(x.morale - 4, 0, 100); });
 }
 
@@ -381,16 +381,16 @@ function deserts(g) {
 function roadBonds(men, win, lines) {
   for (let i = 0; i < men.length; i++) for (let j = i + 1; j < men.length; j++) {
     const a = men[i], b = men[j], bond = bondBetween(a, b);
-    if (!bond && win && chance(0.3) && makeBond(a, b, 'friend')) lines.push(`${a.name} and ${b.name} shared a fire and a road, and came back friends.`);
-    else if (!bond && !win && chance(0.25) && makeBond(a, b, 'rival')) lines.push(`${a.name} and ${b.name} each blame the other. There is bad blood between them now.`);
+    if (!bond && win && chance(0.3) && makeBond(a, b, 'friend')) lines.push($t('jobs.roadBonds.name_and_name2_shared_a_fire_and', { name: a.name, name2: b.name }));
+    else if (!bond && !win && chance(0.25) && makeBond(a, b, 'rival')) lines.push($t('jobs.roadBonds.name_and_name2_each_blame_the', { name: a.name, name2: b.name }));
     else if (bond && bond.type === 'rival' && win && chance(0.3)) {
       bond.type = 'friend';
-      addStory(a, `Made his peace with ${b.name} on the road.`); addStory(b, `Made his peace with ${a.name} on the road.`);
-      lines.push(`Somewhere on the road ${a.name} and ${b.name} stopped being enemies.`);
+      addStory(a, $t('jobs.roadBonds.made_his_peace_with_name_on_the', { name: b.name })); addStory(b, $t('jobs.roadBonds.made_his_peace_with_name_on_the', { name: a.name }));
+      lines.push($t('jobs.roadBonds.somewhere_on_the_road_name_and', { name: a.name, name2: b.name }));
     } else if (bond && bond.type === 'friend' && !win && chance(0.15)) {
       G.bonds = G.bonds.filter(x => x !== bond);
-      addStory(a, `Fell out with ${b.name}.`); addStory(b, `Fell out with ${a.name}.`);
-      lines.push(`${a.name} and ${b.name} are no longer speaking.`);
+      addStory(a, $t('jobs.roadBonds.fell_out_with_name', { name: b.name })); addStory(b, $t('jobs.roadBonds.fell_out_with_name', { name: a.name }));
+      lines.push($t('jobs.roadBonds.name_and_name2_are_no_longer', { name: a.name, name2: b.name }));
     }
   }
 }
@@ -412,18 +412,18 @@ function finishJob(J) {
 
   for (const g of all) {
     if (J.flight === g.id || (flightRisk(g) && chance(g.traits.includes('embittered') ? 0.35 : 0.25))) {
-      lines.push(`<span class="bad"><b>${g.name}</b> slipped away on the road and has not been seen since. His kit went with him.</span>`);
+      lines.push(`<span class="bad">${$t('jobs.finishJob.name_slipped_away_on_the_road', { name: g.name })}</span>`);
       deserts(g);
       continue;
     }
     if (!J.abandon && D.danger > 0 && chance(D.danger * (win ? 0.28 : 0.6))) {
       if (!win && D.danger >= 0.5 && chance(clamp(D.danger * 0.25 - mercyBonus(), 0.02, 0.3))) {
-        lines.push(`<span class="bad"><b>${g.name}</b> did not live to come home.</span>`);
-        diesAway(g, 'on contract');
+        lines.push(`<span class="bad">${$t('jobs.finishJob.name_did_not_live_to_come_home', { name: g.name })}</span>`);
+        diesAway(g, $t('jobs.finishJob.on_contract'));
         continue;
       }
       fieldWound(g, rint(2, 5), D.scar);
-      lines.push(`<b>${g.name}</b> comes back wounded, and will rest for ${g.injury} week${g.injury === 1 ? '' : 's'}.`);
+      lines.push(`${$t('jobs.finishJob.name_comes_back_wounded_and_will', { name: g.name, injury: g.injury, v: g.injury === 1 ? '' : 's' })}`);
     }
     back.push(g);
   }
@@ -438,43 +438,43 @@ function finishJob(J) {
   }
 
   if (J.abandon) {
-    lines.unshift(`${names} ${all.length > 1 ? 'were' : 'was'} called home before the work was done.`);
-    favor(J.patron, -3); workMove(-4); lines.push(`${PATRONS[J.patron].name} is not pleased. Favour -3.`);
+    lines.unshift($t('jobs.finishJob.names_v_called_home_before_the', { names, v: all.length > 1 ? $t('jobs.finishJob.were') : $t('jobs.finishJob.was') }));
+    favor(J.patron, -3); workMove(-4); lines.push($t('jobs.finishJob.name_is_not_pleased_favour_3', { name: PATRONS[J.patron].name }));
   } else {
     lines.unshift((win ? D.win : D.fail)(names, J));
     if (win) {
-      if (well) { const more = Math.max(5, round5(J.pay * JOB_WELL)); J.pay += more; J.favor += 1; lines.push(`<span class="gold">It was better done than was asked, and the employer says so with ${more} denarii over the price.</span>`); }
+      if (well) { const more = Math.max(5, round5(J.pay * JOB_WELL)); J.pay += more; J.favor += 1; lines.push(`<span class="gold">${$t('jobs.finishJob.it_was_better_done_than_was', { more })}</span>`); }
       G.denarii += J.pay; favor(J.patron, J.favor); workMove((J.asked ? 6 : 4) + (well ? 1 : 0));
       let gain = `<b class="gold">+${J.pay} denarii.</b> ${PATRONS[J.patron].name}: favour +${J.favor}.`;
       if (D.fame) { const f = contractFame(D); G.fame += f; back.forEach(g => { g.fame += Math.round(f / back.length); }); gain += ` Fame +${f}.`; }
       for (const k in (D.anger || {})) { favor(k, D.anger[k]); gain += ` ${PATRONS[k].name}: favour ${D.anger[k]}.`; }
       lines.push(gain);
-      if (D.feud) { const H = pick(G.houses); feud(H, D.feud); lines.push(`<span class="dim">${houseDef(H.id).name} had a man in the same pit, and will remember who beat him.</span>`); }
+      if (D.feud) { const H = pick(G.houses); feud(H, D.feud); lines.push(`<span class="dim">${$t('jobs.finishJob.name_had_a_man_in_the_same_pit', { name: houseDef(H.id).name })}</span>`); }
       for (const g of back) {
-        addStory(g, `Did good service on contract: ${D.name}.`);
+        addStory(g, $t('jobs.finishJob.did_good_service_on_contract', { name: D.name }));
         if (D.trait && !g.traits.includes(D.trait) && chance(p >= 0.75 ? JOB_TRAIT[0] : JOB_TRAIT[1])) {
           g.traits.push(D.trait); addStory(g, `Learned: ${TRAITS[D.trait].name}.`);
-          lines.push(`<span class="gold"><b>${g.name}</b> has learned something out there: ${TRAITS[D.trait].name}.</span> <span class="dim">${TRAITS[D.trait].desc}</span>`);
+          lines.push(`${$t('jobs.finishJob.name_has_learned_something_out', { name: g.name, name2: TRAITS[D.trait].name, desc: TRAITS[D.trait].desc })}`);
         }
       }
-      log(`${names} ${back.length === 1 ? 'returns' : 'return'} from contract (${D.name}): ${J.pay} denarii.`, 'good');
+      log($t('jobs.finishJob.names_v_from_contract_name_pay', { names, v: back.length === 1 ? $t('jobs.finishJob.returns') : $t('jobs.finishJob.return'), name: D.name, pay: J.pay }), 'good');
     } else if (half) {
       const part = round5(J.pay * 0.5);
       G.denarii += part; workMove(-2);
-      lines.push(`It was not all lost. ${PATRONS[J.patron].name} pays half, <b class="gold">${part} denarii</b>, and says no more about it: no favour gained, and none lost.`);
-      back.forEach(g => addStory(g, `Half did the work on contract: ${D.name}.`));
-      log(`${names} ${back.length === 1 ? 'returns' : 'return'} from contract (${D.name}) with half the pay: ${part} denarii.`);
+      lines.push(`${$t('jobs.finishJob.it_was_not_all_lost_name_pays', { name: PATRONS[J.patron].name, part })}`);
+      back.forEach(g => addStory(g, $t('jobs.finishJob.half_did_the_work_on_contract', { name: D.name })));
+      log($t('jobs.finishJob.names_v_from_contract_name_with', { names, v: back.length === 1 ? $t('jobs.finishJob.returns') : $t('jobs.finishJob.return'), name: D.name, part }));
     } else {
       const loss = (J.asked || J.bribed ? 6 : 4) + (J.terms === 'advance' ? 2 : 0);
       favor(J.patron, -loss); workMove(-6);
-      lines.push(`No pay. ${PATRONS[J.patron].name}: favour -${loss}.`);
-      back.forEach(g => addStory(g, `Failed on contract: ${D.name}.`));
-      log(`The contract failed: ${D.name}.`, 'bad');
+      lines.push($t('jobs.finishJob.no_pay_name_favour_loss', { name: PATRONS[J.patron].name, loss }));
+      back.forEach(g => addStory(g, $t('jobs.finishJob.failed_on_contract_name', { name: D.name })));
+      log($t('jobs.finishJob.the_contract_failed_name', { name: D.name }), 'bad');
     }
     roadBonds(back, win, lines);
   }
   for (const g of back) {
-    if (checkRank(g)) { addStory(g, `Rose to the rank of ${RANKS[g.rank].name}.`); lines.push(`<span class="gold"><b>${g.name}</b> rises to the rank of ${RANKS[g.rank].name} and may learn a perk.</span>`); }
+    if (checkRank(g)) { addStory(g, $t('jobs.finishJob.rose_to_the_rank_of_name', { name: RANKS[g.rank].name })); lines.push(`<span class="gold">${$t('jobs.finishJob.name_rises_to_the_rank_of_name2', { name: g.name, name2: RANKS[g.rank].name })}</span>`); }
   }
   G.reports.push({ title, html: lines.map(l => `<p>${l}</p>`).join('') });
 }
@@ -484,7 +484,7 @@ function jobsTick() {
   for (const g of home()) {
     if (g.quest && G.day - g.quest.since > 0 && (G.day - g.quest.since) % 15 === 0) {
       g.morale = clamp(g.morale - 8, 0, 100);
-      log(`${g.name} is still waiting for you to take him where you promised.`, 'bad');
+      log($t('jobs.jobsTick.name_is_still_waiting_for_you_to', { name: g.name }), 'bad');
     }
   }
   for (const J of G.jobs.slice()) {
@@ -523,7 +523,7 @@ function nextEvent() {
 // ---------- what happens on the road ----------
 // Each is raised for one outing. c.job is the outing; c.g the man it turns on.
 
-const GONE = 'By the time your answer reached them, the matter had already been settled without you.';
+const GONE = $t('jobs.GONE.by_the_time_your_answer_reached');
 const fieldCtx = (J, more) => Object.assign({ job: J.id, g: pick(J.ids) }, more || {});
 const lowest = J => jobMen(J).sort((a, b) => a.morale - b.morale)[0];
 // runs fn with the outing and its men, or says the moment has passed
@@ -532,275 +532,275 @@ const abandon = J => { J.abandon = true; J.end = G.day + 1; J.eventDay = 0; };
 
 const FIELD_EVENTS = {
   ambush: {
-    title: 'Your men are stopped on the road',
+    title: $t('jobs.FIELD_EVENTS.ambush.your_men_are_stopped_on_the_road'),
     can: () => true,
     make: J => fieldCtx(J, { cost: 25 + tier() * 25 }),
-    text: c => `A message arrives from the road. Armed men have stopped <b>${jn(jobById(c.job))}</b> at a river crossing, and demand ${c.cost} denarii to let ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'them' : 'him'} pass.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.ambush.a_message_arrives_from_the_road', { jn: jn(jobById(c.job)), cost: c.cost, v: jobMen(jobById(c.job) || { ids: [] }).length > 1 ? $t('jobs.FIELD_EVENTS.ambush.them') : $t('jobs.FIELD_EVENTS.ambush.him') })}`,
     opts: [
-      { label: () => 'Tell them to fight their way through (risky)', run: c => onJob(c, (J, men, g) => {
+      { label: () => $t('jobs.FIELD_EVENTS.ambush.tell_them_to_fight_their_way'), run: c => onJob(c, (J, men, g) => {
         if (chance(clamp(jobOdds(jobDef(J), J.need, men, 0.1, J.land), 0.2, 0.9))) {
           J.edge += 0.1; men.forEach(x => { x.morale = clamp(x.morale + 5, 0, 100); });
-          return `The armed men turned out to be only farmers with spears. ${namesOf(men)} beat them easily and went on. Morale +5, and the work is more likely to succeed.`;
+          return $t('jobs.FIELD_EVENTS.ambush.the_armed_men_turned_out_to_be', { namesOf: namesOf(men) });
         }
         J.edge -= 0.15; fieldWound(g, rint(2, 4));
-        return `More armed men were hiding nearby. Your men broke through, but ${g.name} was wounded, and the work is less likely to succeed.`;
+        return $t('jobs.FIELD_EVENTS.ambush.more_armed_men_were_hiding', { name: g.name });
       }) },
-      { label: c => `Pay what they ask (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return `You send the ${c.cost} denarii, and your men are allowed to pass.`; }) },
-      { label: () => 'Tell them to go another way (a week late, tiring)', run: c => onJob(c, (J, men) => {
+      { label: c => $t('jobs.FIELD_EVENTS.ambush.pay_what_they_ask_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return $t('jobs.FIELD_EVENTS.ambush.you_send_the_cost_denarii_and', { cost: c.cost }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.ambush.tell_them_to_go_another_way_a'), run: c => onJob(c, (J, men) => {
         J.end++; men.forEach(x => { x.fatigue = clamp(x.fatigue + 15, 0, 100); });
-        return 'Your men go round through the hills. It tires them, and they will come home a week later than planned.';
+        return $t('jobs.FIELD_EVENTS.ambush.your_men_go_round_through_the');
       }) },
     ],
   },
   bribe: {
-    title: 'Your fighter is offered a bribe',
+    title: $t('jobs.FIELD_EVENTS.bribe.your_fighter_is_offered_a_bribe'),
     make: J => fieldCtx(J, { pay: 30 + tier() * 30 }),
-    text: c => `<b>${gn(c.g)}</b> sends you a message from his job. A stranger has offered him ${c.pay} denarii to look the other way tomorrow night, while something happens that he is supposed to prevent. He asks what you want him to do.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.bribe.name_sends_you_a_message_from', { name: gn(c.g), pay: c.pay })}`,
     opts: [
-      { label: c => `Take the bribe (+${c.pay} denarii; the job will probably fail)`, run: c => onJob(c, J => { G.denarii += c.pay; J.edge -= 0.35; J.bribed = true; return `You tell him to take it, and the ${c.pay} denarii are sent to you. The job is now much less likely to succeed.`; }) },
-      { label: () => 'Refuse the bribe', run: c => onJob(c, (J, men, g) => { J.edge += 0.05; g.morale = clamp(g.morale + 4, 0, 100); return `${g.name} sends the stranger away, and is glad you told him to: morale +4. The job is a little more likely to succeed.`; }) },
-      { label: () => 'Take it, and warn his employer (risky)', run: c => onJob(c, (J, men, g) => {
-        if (chance(0.55)) { G.denarii += c.pay; J.edge += 0.15; return `The employer is pleased to be warned. He lets ${g.name} keep the money, and uses the warning to set a trap. You gain ${c.pay} denarii, and the job is more likely to succeed.`; }
+      { label: c => $t('jobs.FIELD_EVENTS.bribe.take_the_bribe_pay_denarii_the', { pay: c.pay }), run: c => onJob(c, J => { G.denarii += c.pay; J.edge -= 0.35; J.bribed = true; return $t('jobs.FIELD_EVENTS.bribe.you_tell_him_to_take_it_and_the', { pay: c.pay }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.bribe.refuse_the_bribe'), run: c => onJob(c, (J, men, g) => { J.edge += 0.05; g.morale = clamp(g.morale + 4, 0, 100); return $t('jobs.FIELD_EVENTS.bribe.name_sends_the_stranger_away_and', { name: g.name }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.bribe.take_it_and_warn_his_employer'), run: c => onJob(c, (J, men, g) => {
+        if (chance(0.55)) { G.denarii += c.pay; J.edge += 0.15; return $t('jobs.FIELD_EVENTS.bribe.the_employer_is_pleased_to_be', { name: g.name, pay: c.pay }); }
         J.edge -= 0.1; fieldWound(g, rint(2, 3));
-        return `The stranger found out. His friends attacked ${g.name} that night and wounded him, and the job is less likely to succeed.`;
+        return $t('jobs.FIELD_EVENTS.bribe.the_stranger_found_out_his', { name: g.name });
       }) },
     ],
   },
   insult: {
-    title: 'Your fighter is being treated badly',
+    title: $t('jobs.FIELD_EVENTS.insult.your_fighter_is_being_treated'),
     make: J => fieldCtx(J),
-    text: c => `You hear that <b>${gn(c.g)}</b>'s employer is treating him like a kitchen slave. He has kept quiet so far, but he wants to answer back.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.insult.you_hear_that_name_s_employer_is', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Tell him to put up with it (his morale -10)', run: c => onJob(c, (J, men, g) => { J.edge += 0.08; g.morale = clamp(g.morale - 10, 0, 100); return `${g.name} puts up with it, as you ordered. He resents it: morale -10. The job is a little more likely to succeed.`; }) },
-      { label: () => 'Let him answer back (his morale +10; hurts the job)', run: c => onJob(c, (J, men, g) => {
+      { label: () => $t('jobs.FIELD_EVENTS.insult.tell_him_to_put_up_with_it_his'), run: c => onJob(c, (J, men, g) => { J.edge += 0.08; g.morale = clamp(g.morale - 10, 0, 100); return $t('jobs.FIELD_EVENTS.insult.name_puts_up_with_it_as_you', { name: g.name }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.insult.let_him_answer_back_his_morale'), run: c => onJob(c, (J, men, g) => {
         g.morale = clamp(g.morale + 10, 0, 100); J.edge -= 0.2;
-        return `${g.name} tells his employer what he thinks, in front of the whole household. He feels better: morale +10. The employer is offended, and the job is less likely to succeed.`;
+        return $t('jobs.FIELD_EVENTS.insult.name_tells_his_employer_what_he', { name: g.name });
       }) },
     ],
   },
   wound: {
-    title: 'Your fighter is hurt on the job',
+    title: $t('jobs.FIELD_EVENTS.wound.your_fighter_is_hurt_on_the_job'),
     can: J => jobDef(J).danger > 0,
     make: J => fieldCtx(J, { cost: 30 + tier() * 20 }),
-    text: c => `<b>${gn(c.g)}</b> has been cut across the ribs while working. The wound is not deep, but it is becoming infected. A local physician will treat it for ${c.cost} denarii.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.wound.name_has_been_cut_across_the', { name: gn(c.g), cost: c.cost })}`,
     opts: [
-      { label: c => `Pay the physician (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return 'The physician cleans and dresses the wound. Your fighter can go on working, with no harm done.'; }) },
-      { label: () => 'Have him carry on untreated (he comes home injured)', run: c => onJob(c, (J, men, g) => { J.edge -= 0.1; fieldWound(g, rint(3, 5)); return `${g.name} bandages the wound himself and goes on working. He will come home injured, and the job is less likely to succeed.`; }) },
-      { label: () => 'Call them home (the job is abandoned)', run: c => onJob(c, (J, men, g) => { abandon(J); fieldWound(g, 2); return 'You call your men home. The job is abandoned, and they will be back next week. The hurt man needs two weeks to heal.'; }) },
+      { label: c => $t('jobs.FIELD_EVENTS.wound.pay_the_physician_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return $t('jobs.FIELD_EVENTS.wound.the_physician_cleans_and_dresses'); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.wound.have_him_carry_on_untreated_he'), run: c => onJob(c, (J, men, g) => { J.edge -= 0.1; fieldWound(g, rint(3, 5)); return $t('jobs.FIELD_EVENTS.wound.name_bandages_the_wound_himself', { name: g.name }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.wound.call_them_home_the_job_is'), run: c => onJob(c, (J, men, g) => { abandon(J); fieldWound(g, 2); return $t('jobs.FIELD_EVENTS.wound.you_call_your_men_home_the_job'); }) },
     ],
   },
   dice: {
-    title: 'Your men want to gamble',
+    title: $t('jobs.FIELD_EVENTS.dice.your_men_want_to_gamble'),
     can: () => true,
     make: J => fieldCtx(J, { stake: 20 + tier() * 20 }),
-    text: c => `<b>${jn(jobById(c.job))}</b> ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'have' : 'has'} met some mule-drivers playing dice at an inn, and ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'ask' : 'asks'} your permission to gamble with ${c.stake} denarii of the money you gave ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'them' : 'him'} for the journey.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.dice.jn_v_met_some_mule_drivers', { jn: jn(jobById(c.job)), v: jobMen(jobById(c.job) || { ids: [] }).length > 1 ? $t('jobs.FIELD_EVENTS.dice.have') : $t('jobs.FIELD_EVENTS.dice.has'), v2: jobMen(jobById(c.job) || { ids: [] }).length > 1 ? $t('jobs.FIELD_EVENTS.dice.ask') : $t('jobs.FIELD_EVENTS.dice.asks'), stake: c.stake, v3: jobMen(jobById(c.job) || { ids: [] }).length > 1 ? $t('jobs.FIELD_EVENTS.ambush.them') : $t('jobs.FIELD_EVENTS.ambush.him') })}`,
     opts: [
-      { label: c => `Let them play (morale +6; win or lose ${c.stake} denarii)`, run: c => onJob(c, (J, men) => {
+      { label: c => $t('jobs.FIELD_EVENTS.dice.let_them_play_morale_6_win_or', { stake: c.stake }), run: c => onJob(c, (J, men) => {
         men.forEach(x => { x.morale = clamp(x.morale + 6, 0, 100); });
-        if (chance(0.5)) { G.denarii += c.stake; return `They win. You gain ${c.stake} denarii, and their morale is +6.`; }
+        if (chance(0.5)) { G.denarii += c.stake; return $t('jobs.FIELD_EVENTS.dice.they_win_you_gain_stake_denarii', { stake: c.stake }); }
         G.denarii -= c.stake; men.forEach(x => { x.fatigue = clamp(x.fatigue + 10, 0, 100); });
-        return `They lose. You are ${c.stake} denarii poorer, and they are more tired after a late night, though their morale is +6.`;
+        return $t('jobs.FIELD_EVENTS.dice.they_lose_you_are_stake_denarii', { stake: c.stake });
       }) },
-      { label: () => 'Forbid it (morale -5)', run: c => onJob(c, (J, men) => { men.forEach(x => { x.morale = clamp(x.morale - 5, 0, 100); }); J.edge += 0.05; return 'You forbid it, and they go to bed early and annoyed: morale -5. The job is a little more likely to succeed.'; }) },
+      { label: () => $t('jobs.FIELD_EVENTS.dice.forbid_it_morale_5'), run: c => onJob(c, (J, men) => { men.forEach(x => { x.morale = clamp(x.morale - 5, 0, 100); }); J.edge += 0.05; return $t('jobs.FIELD_EVENTS.dice.you_forbid_it_and_they_go_to_bed'); }) },
     ],
   },
   rivals: {
-    title: 'A rival school\'s men insult yours',
+    title: $t('jobs.FIELD_EVENTS.rivals.a_rival_schools_men_insult_yours'),
     can: () => true,
     make: J => fieldCtx(J, { h: pick(G.houses).id }),
-    text: c => `Fighters from ${houseDef(c.h).name} are in the same town as <b>${jn(jobById(c.job))}</b>, and are loudly insulting your school.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.rivals.fighters_from_name_are_in_the', { name: houseDef(c.h).name, jn: jn(jobById(c.job)) })}`,
     opts: [
-      { label: () => 'Tell them to keep away (morale -3)', run: c => onJob(c, (J, men) => { men.forEach(x => { x.morale = clamp(x.morale - 3, 0, 100); }); return 'Your men avoid them, as you ordered. It hurts their pride: morale -3.'; }) },
-      { label: () => 'Let them fight it out (risky; deepens the feud)', run: c => onJob(c, (J, men, g) => {
+      { label: () => $t('jobs.FIELD_EVENTS.rivals.tell_them_to_keep_away_morale_3'), run: c => onJob(c, (J, men) => { men.forEach(x => { x.morale = clamp(x.morale - 3, 0, 100); }); return $t('jobs.FIELD_EVENTS.rivals.your_men_avoid_them_as_you'); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.rivals.let_them_fight_it_out_risky'), run: c => onJob(c, (J, men, g) => {
         const H = houseOf(c.h);
         if (chance(clamp(0.35 + statSum(g) / (rivalBudget(tier()) * 2.2) * 0.4, 0.3, 0.8))) {
           feud(H, 8); H.prestige = Math.max(0, H.prestige - 5); J.edge += 0.08;
           men.forEach(x => { x.xp++; x.morale = clamp(x.morale + 8, 0, 100); });
-          return `Your men win the fight. ${houseDef(c.h).name} loses 5 renown, and your men gain experience and morale +8. The job is more likely to succeed. Feud +8.`;
+          return $t('jobs.FIELD_EVENTS.rivals.your_men_win_the_fight_name', { name: houseDef(c.h).name });
         }
         feud(H, 5); J.edge -= 0.1; fieldWound(g, rint(2, 4));
-        return `There were more of them than expected, and your men lost. ${g.name} was injured, and the job is less likely to succeed. Feud +5.`;
+        return $t('jobs.FIELD_EVENTS.rivals.there_were_more_of_them_than', { name: g.name });
       }) },
     ],
   },
   homesick: {
-    title: 'A fighter may be planning to run',
+    title: $t('jobs.FIELD_EVENTS.homesick.a_fighter_may_be_planning_to_run'),
     can: J => jobMen(J).some(g => !g.traits.includes('atpeace')),
     make: J => ({ job: J.id, g: lowest(J).id, cost: 30 + tier() * 30 }),
-    text: c => { const g = byId(c.g), J = jobById(c.job); return `<b>${gn(c.g)}</b>, away on a job, has been asking the way to ${g && J && J.land === g.origin ? 'his home village, which is less than two days from where he is' : 'the coast, and what a ship\'s passage costs'}. He may be thinking of running away. Or it may mean nothing.`; },
+    text: c => { const g = byId(c.g), J = jobById(c.job); return `${$t('jobs.FIELD_EVENTS.homesick.name_away_on_a_job_has_been', { name: gn(c.g), v: g && J && J.land === g.origin ? $t('jobs.FIELD_EVENTS.homesick.his_home_village_which_is_less') : $t('jobs.FIELD_EVENTS.homesick.the_coast_and_what_a_ships') })}`; },
     opts: [
-      { label: c => `Promise him a bonus for coming home (${c.cost} denarii; his morale +15)`, ok: c => G.denarii >= c.cost, run: c => onJob(c, (J, men, g) => { G.denarii -= c.cost; g.morale = clamp(g.morale + 15, 0, 100); return `You send word that ${c.cost} denarii are waiting for ${g.name} at home. He stops asking about the road: morale +15.`; }) },
-      { label: () => 'Trust him (an unhappy man may desert)', run: c => onJob(c, (J, men, g) => {
-        if (g.morale < 45 && !g.grateful && !g.traits.includes('atpeace') && chance(0.6)) { J.flight = g.id; return 'You do nothing. You will find out whether he comes back when the job ends.'; }
+      { label: c => $t('jobs.FIELD_EVENTS.homesick.promise_him_a_bonus_for_coming', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => onJob(c, (J, men, g) => { G.denarii -= c.cost; g.morale = clamp(g.morale + 15, 0, 100); return $t('jobs.FIELD_EVENTS.homesick.you_send_word_that_cost_denarii', { cost: c.cost, name: g.name }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.homesick.trust_him_an_unhappy_man_may'), run: c => onJob(c, (J, men, g) => {
+        if (g.morale < 45 && !g.grateful && !g.traits.includes('atpeace') && chance(0.6)) { J.flight = g.id; return $t('jobs.FIELD_EVENTS.homesick.you_do_nothing_you_will_find_out'); }
         g.morale = clamp(g.morale + 6, 0, 100);
-        return `${g.name} was only asking for news of home. He hears that you trusted him, and is glad of it: morale +6.`;
+        return $t('jobs.FIELD_EVENTS.homesick.name_was_only_asking_for_news_of', { name: g.name });
       }) },
-      { label: () => 'Bring them all home (the job is abandoned)', run: c => onJob(c, J => { abandon(J); return 'You send your trainer to bring them home. The job is abandoned.'; }) },
+      { label: () => $t('jobs.FIELD_EVENTS.homesick.bring_them_all_home_the_job_is'), run: c => onJob(c, J => { abandon(J); return $t('jobs.FIELD_EVENTS.homesick.you_send_your_trainer_to_bring'); }) },
     ],
   },
   windfall: {
-    title: 'Your fighter saved a child',
+    title: $t('jobs.FIELD_EVENTS.windfall.your_fighter_saved_a_child'),
     make: J => fieldCtx(J, { pay: 25 + tier() * 25 }),
-    text: c => `<b>${gn(c.g)}</b> has saved his employer's child from being trampled by a horse. The family wants to reward your school, and asks what you would like.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.windfall.name_has_saved_his_employers', { name: gn(c.g) })}`,
     opts: [
-      { label: c => `Ask for money (+${c.pay} denarii)`, run: c => onJob(c, () => { G.denarii += c.pay; return `The family sends you ${c.pay} denarii, with a letter of thanks.`; }) },
-      { label: () => 'Ask for a piece of armour', run: c => onJob(c, () => {
+      { label: c => $t('jobs.FIELD_EVENTS.windfall.ask_for_money_pay_denarii', { pay: c.pay }), run: c => onJob(c, () => { G.denarii += c.pay; return $t('jobs.FIELD_EVENTS.windfall.the_family_sends_you_pay_denarii', { pay: c.pay }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.windfall.ask_for_a_piece_of_armour'), run: c => onJob(c, () => {
         const it = makeItem(pick(ARMOR_SLOTS), clamp(tier() + rint(0, 1), 0, 6));
         G.armoury.push(it);
-        return `The family sends you ${itemName(it).toLowerCase()} from their own collection. It is now in your armoury.`;
+        return $t('jobs.FIELD_EVENTS.windfall.the_family_sends_you_itemname', { itemName: itemName(it).toLowerCase() });
       }) },
-      { label: () => 'Ask them to speak well of you (favour +6)', run: c => onJob(c, J => { favor(J.patron, 6); J.edge += 0.05; return `The family praises your school to their powerful friends. ${PATRONS[J.patron].name}: favour +6. The job is a little more likely to succeed.`; }) },
+      { label: () => $t('jobs.FIELD_EVENTS.windfall.ask_them_to_speak_well_of_you'), run: c => onJob(c, J => { favor(J.patron, 6); J.edge += 0.05; return $t('jobs.FIELD_EVENTS.windfall.the_family_praises_your_school', { name: PATRONS[J.patron].name }); }) },
     ],
   },
   crowd: {
-    title: 'A crowd wants your fighter to perform',
+    title: $t('jobs.FIELD_EVENTS.crowd.a_crowd_wants_your_fighter_to'),
     make: J => fieldCtx(J),
-    text: c => `A crowd has recognised <b>${gn(c.g)}</b> at his job, and is calling for him to show off his arena skills. His employer has not given permission.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.crowd.a_crowd_has_recognised_name_at', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Let him perform (fame; may annoy the employer)', run: c => onJob(c, (J, men, g) => {
+      { label: () => $t('jobs.FIELD_EVENTS.crowd.let_him_perform_fame_may_annoy'), run: c => onJob(c, (J, men, g) => {
         const f = 2 + tier(); G.fame += f; g.fame += f; g.morale = clamp(g.morale + 6, 0, 100);
-        if (!g.traits.includes('showy') && chance(0.4)) { J.edge -= 0.2; return `${g.name} performs for the crowd, and they love it. Fame +${f}, and his morale is +6. But his employer is annoyed, and the job is less likely to succeed.`; }
-        return `${g.name} performs for the crowd, and then bows to his employer. Everyone is pleased. Fame +${f}, and his morale is +6.`;
+        if (!g.traits.includes('showy') && chance(0.4)) { J.edge -= 0.2; return $t('jobs.FIELD_EVENTS.crowd.name_performs_for_the_crowd_and', { name: g.name, f }); }
+        return $t('jobs.FIELD_EVENTS.crowd.name_performs_for_the_crowd_and_2', { name: g.name, f });
       }) },
-      { label: () => 'Tell him to keep working', run: c => onJob(c, J => { J.edge += 0.06; return 'He goes on with his work, and the crowd leaves. His employer is pleased, and the job is a little more likely to succeed.'; }) },
+      { label: () => $t('jobs.FIELD_EVENTS.crowd.tell_him_to_keep_working'), run: c => onJob(c, J => { J.edge += 0.06; return $t('jobs.FIELD_EVENTS.crowd.he_goes_on_with_his_work_and_the'); }) },
     ],
   },
   // ---- more from the road. These are not tied to one kind of work: `fits` says which kinds they can come up on. ----
   shortpay: {
-    title: 'The employer wants to pay partly in wine', fits: () => true,
+    title: $t('jobs.FIELD_EVENTS.shortpay.the_employer_wants_to_pay_partly'), fits: () => true,
     can: J => J.pay > 0,
     make: J => fieldCtx(J),
-    text: c => `<b>${gn(c.g)}</b>'s employer says he is short of money this month, and wants to pay part of the agreed fee in wine instead of coin. ${gn(c.g)} asks what you want him to answer.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.shortpay.name_s_employer_says_he_is_short', { name: gn(c.g), name2: gn(c.g) })}`,
     opts: [
-      { label: () => 'Insist on coin, as agreed (favour -1)', run: c => onJob(c, J => { favor(J.patron, -1); return `You insist on the full fee in coin. The employer agrees, but he is not pleased. ${PATRONS[J.patron].name}: favour -1.`; }) },
-      { label: () => 'Take wine for a fifth of the fee (less pay, more morale)', run: c => onJob(c, (J, men) => { J.pay = round5(J.pay * 0.8); men.forEach(x => evMor(x, 8)); home().forEach(x => evMor(x, 3)); return `You accept wine for a fifth of the fee, so the pay will be ${J.pay} denarii. The men on the job gain 8 morale, and the men at home gain 3.`; }) },
-      { label: () => 'Let your fighter bargain for it (may gain or lose)', run: c => onJob(c, (J, men, g) => {
-        if (chance(clamp(0.3 + g.stats.skl * 0.025, 0.3, 0.8))) { J.pay = round5(J.pay * 1.1); return `${g.name} frightens the employer into paying more. The pay will now be ${J.pay} denarii, all in coin.`; }
-        J.edge -= 0.12; return `${g.name} bargains badly. The pay stays the same, but the employer is annoyed, and the job is less likely to succeed.`;
+      { label: () => $t('jobs.FIELD_EVENTS.shortpay.insist_on_coin_as_agreed_favour'), run: c => onJob(c, J => { favor(J.patron, -1); return $t('jobs.FIELD_EVENTS.shortpay.you_insist_on_the_full_fee_in', { name: PATRONS[J.patron].name }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.shortpay.take_wine_for_a_fifth_of_the_fee'), run: c => onJob(c, (J, men) => { J.pay = round5(J.pay * 0.8); men.forEach(x => evMor(x, 8)); home().forEach(x => evMor(x, 3)); return $t('jobs.FIELD_EVENTS.shortpay.you_accept_wine_for_a_fifth_of', { pay: J.pay }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.shortpay.let_your_fighter_bargain_for_it'), run: c => onJob(c, (J, men, g) => {
+        if (chance(clamp(0.3 + g.stats.skl * 0.025, 0.3, 0.8))) { J.pay = round5(J.pay * 1.1); return $t('jobs.FIELD_EVENTS.shortpay.name_frightens_the_employer_into', { name: g.name, pay: J.pay }); }
+        J.edge -= 0.12; return $t('jobs.FIELD_EVENTS.shortpay.name_bargains_badly_the_pay', { name: g.name });
       }) },
     ],
   },
   sickness: {
-    title: 'Your men are sick from bad water', fits: D => !!D.travel,
+    title: $t('jobs.FIELD_EVENTS.sickness.your_men_are_sick_from_bad_water'), fits: D => !!D.travel,
     can: () => true,
     make: J => fieldCtx(J, { cost: 20 + tier() * 15 }),
-    text: c => `<b>${jn(jobById(c.job))}</b> drank from a bad well on the road, and ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'have' : 'has'} been sick all night. A woman in the village sells a cure for ${c.cost} denarii.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.sickness.jn_drank_from_a_bad_well_on_the', { jn: jn(jobById(c.job)), v: jobMen(jobById(c.job) || { ids: [] }).length > 1 ? $t('jobs.FIELD_EVENTS.dice.have') : $t('jobs.FIELD_EVENTS.dice.has'), cost: c.cost })}`,
     opts: [
-      { label: c => `Buy the cure (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return 'The cure works. By noon your men are well enough to travel, and no time is lost.'; }) },
-      { label: () => 'Rest for a week (home a week late)', run: c => onJob(c, (J, men) => { J.end++; men.forEach(x => { x.fatigue = clamp(x.fatigue - 10, 0, 100); }); return 'Your men rest for a week until they are better. They will come home a week later than planned.'; }) },
-      { label: () => 'Make them go on sick (tiring, morale -5, hurts the job)', run: c => onJob(c, (J, men) => { J.edge -= 0.1; men.forEach(x => { x.fatigue = clamp(x.fatigue + 20, 0, 100); evMor(x, -5); }); return 'Your men travel on while still sick. They are much more tired, morale is -5, and the job is less likely to succeed.'; }) },
+      { label: c => $t('jobs.FIELD_EVENTS.sickness.buy_the_cure_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return $t('jobs.FIELD_EVENTS.sickness.the_cure_works_by_noon_your_men'); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.sickness.rest_for_a_week_home_a_week_late'), run: c => onJob(c, (J, men) => { J.end++; men.forEach(x => { x.fatigue = clamp(x.fatigue - 10, 0, 100); }); return $t('jobs.FIELD_EVENTS.sickness.your_men_rest_for_a_week_until'); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.sickness.make_them_go_on_sick_tiring'), run: c => onJob(c, (J, men) => { J.edge -= 0.1; men.forEach(x => { x.fatigue = clamp(x.fatigue + 20, 0, 100); evMor(x, -5); }); return $t('jobs.FIELD_EVENTS.sickness.your_men_travel_on_while_still'); }) },
     ],
   },
   stranger: {
-    title: 'A stranger wants to travel with your men', fits: D => !!D.travel,
+    title: $t('jobs.FIELD_EVENTS.stranger.a_stranger_wants_to_travel_with'), fits: D => !!D.travel,
     can: () => true,
     make: J => fieldCtx(J, { stake: 15 + tier() * 15 }),
-    text: c => `A stranger on the road, who looks like an old soldier, asks to travel with <b>${jn(jobById(c.job))}</b> as far as the next town. He is good company, but he keeps looking at the baggage. He may be a thief.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.stranger.a_stranger_on_the_road_who_looks', { jn: jn(jobById(c.job)) })}`,
     opts: [
-      { label: () => 'Let him come along (may help, or he may rob you)', run: c => onJob(c, (J, men) => {
-        if (chance(0.6)) { J.edge += 0.06; men.forEach(x => evMor(x, 3)); return 'He turns out to be an honest old soldier who knows the road well, and he teaches your men a useful trick before he leaves. Morale +3, and the job is a little more likely to succeed.'; }
-        G.denarii -= c.stake; return `He was a thief. He is gone before dawn, with ${c.stake} denarii of your travelling money.`;
+      { label: () => $t('jobs.FIELD_EVENTS.stranger.let_him_come_along_may_help_or'), run: c => onJob(c, (J, men) => {
+        if (chance(0.6)) { J.edge += 0.06; men.forEach(x => evMor(x, 3)); return $t('jobs.FIELD_EVENTS.stranger.he_turns_out_to_be_an_honest_old'); }
+        G.denarii -= c.stake; return $t('jobs.FIELD_EVENTS.stranger.he_was_a_thief_he_is_gone_before', { stake: c.stake });
       }) },
-      { label: () => 'Send him away', run: c => onJob(c, () => 'Your men send him away. You will never know whether he was honest.') },
+      { label: () => $t('jobs.FIELD_EVENTS.stranger.send_him_away'), run: c => onJob(c, () => $t('jobs.FIELD_EVENTS.stranger.your_men_send_him_away_you_will')) },
     ],
   },
   sidebout: {
-    title: 'An offer of a private fight', fits: D => D.danger > 0 || !!D.glory,
+    title: $t('jobs.FIELD_EVENTS.sidebout.an_offer_of_a_private_fight'), fits: D => D.danger > 0 || !!D.glory,
     make: J => fieldCtx(J, { pay: 40 + tier() * 35 }),
-    text: c => `A rich man has seen <b>${gn(c.g)}</b> at his job, and wants him to fight a private bout tonight against his cook's son, who is said to be very big. The winner gets ${c.pay} denarii.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.sidebout.a_rich_man_has_seen_name_at_his', { name: gn(c.g), pay: c.pay })}`,
     opts: [
-      { label: c => `Let him fight (+${c.pay} denarii if he wins; risk of injury)`, run: c => onJob(c, (J, men, g) => {
-        if (chance(clamp(0.4 + statSum(g) / (rivalBudget(tier()) * 2.2) * 0.4, 0.35, 0.85))) { G.denarii += c.pay; g.xp++; evMor(g, 8); return `${g.name} wins: the cook's son was big, but slow. You gain <b>${c.pay}</b> denarii, and he gains experience and morale +8.`; }
-        J.edge -= 0.1; fieldWound(g, rint(2, 3)); return `${g.name} loses: the cook's son was an experienced fighter. He is injured, and the job is less likely to succeed.`;
+      { label: c => $t('jobs.FIELD_EVENTS.sidebout.let_him_fight_pay_denarii_if_he', { pay: c.pay }), run: c => onJob(c, (J, men, g) => {
+        if (chance(clamp(0.4 + statSum(g) / (rivalBudget(tier()) * 2.2) * 0.4, 0.35, 0.85))) { G.denarii += c.pay; g.xp++; evMor(g, 8); return `${$t('jobs.FIELD_EVENTS.sidebout.name_wins_the_cooks_son_was_big', { name: g.name, pay: c.pay })}`; }
+        J.edge -= 0.1; fieldWound(g, rint(2, 3)); return $t('jobs.FIELD_EVENTS.sidebout.name_loses_the_cooks_son_was_an', { name: g.name });
       }) },
-      { label: () => 'Refuse: he is there to work (his morale -3)', run: c => onJob(c, (J, men, g) => { J.edge += 0.05; evMor(g, -3); return `${g.name} turns the fight down. He is a little disappointed: morale -3. His employer approves, and the job is a little more likely to succeed.`; }) },
+      { label: () => $t('jobs.FIELD_EVENTS.sidebout.refuse_he_is_there_to_work_his'), run: c => onJob(c, (J, men, g) => { J.edge += 0.05; evMor(g, -3); return $t('jobs.FIELD_EVENTS.sidebout.name_turns_the_fight_down_he_is', { name: g.name }); }) },
     ],
   },
   admirer: {
-    title: 'Someone in the household admires your fighter', fits: D => !D.travel,
+    title: $t('jobs.FIELD_EVENTS.admirer.someone_in_the_household_admires'), fits: D => !D.travel,
     make: J => fieldCtx(J, { gift: 25 + tier() * 25 }),
-    text: c => `Someone in his employer's household has been leaving small gifts for <b>${gn(c.g)}</b>, and now a love letter. He does not know who it is.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.admirer.someone_in_his_employers', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Tell him to refuse politely (his morale -5)', run: c => onJob(c, (J, men, g) => { J.edge += 0.05; evMor(g, -5); return `${g.name} sends the letter back unopened. He is sorry to: morale -5. The job is a little more likely to succeed.`; }) },
-      { label: () => 'Let him do as he likes (may pay well, or ruin the job)', run: c => onJob(c, (J, men, g) => {
-        if (chance(0.6)) { G.denarii += c.gift; evMor(g, 12); return `Nobody finds out. ${g.name} is very happy (morale +12), and his admirer secretly sends your school ${c.gift} denarii.`; }
-        J.edge -= 0.3; favor(J.patron, -3); return `The admirer was the employer's wife, and the employer finds out. The job is now much less likely to succeed. ${PATRONS[J.patron].name}: favour -3.`;
+      { label: () => $t('jobs.FIELD_EVENTS.admirer.tell_him_to_refuse_politely_his'), run: c => onJob(c, (J, men, g) => { J.edge += 0.05; evMor(g, -5); return $t('jobs.FIELD_EVENTS.admirer.name_sends_the_letter_back', { name: g.name }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.admirer.let_him_do_as_he_likes_may_pay'), run: c => onJob(c, (J, men, g) => {
+        if (chance(0.6)) { G.denarii += c.gift; evMor(g, 12); return $t('jobs.FIELD_EVENTS.admirer.nobody_finds_out_name_is_very', { name: g.name, gift: c.gift }); }
+        J.edge -= 0.3; favor(J.patron, -3); return $t('jobs.FIELD_EVENTS.admirer.the_admirer_was_the_employers', { name: PATRONS[J.patron].name });
       }) },
     ],
   },
   jobThief: {      // (the school has events called thief, omen and brawl of its own: these must not take their names)
-    title: 'A boy tries to rob your fighter', fits: () => true,
+    title: $t('jobs.FIELD_EVENTS.jobThief.a_boy_tries_to_rob_your_fighter'), fits: () => true,
     can: () => true,
     make: J => fieldCtx(J),
-    text: c => `<b>${gn(c.g)}</b> woke in the night and caught a thief with his hand in his pack. It is a thin, hungry boy of about ten.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.jobThief.name_woke_in_the_night_and', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Hand him to the town watch (Magistrate favour +2)', run: c => onJob(c, () => { favor('magistrate', 2); return 'Your fighter hands the boy over to the town watch. Magistrate favour +2.'; }) },
-      { label: () => 'Let him go', run: c => onJob(c, () => 'Your fighter lets the boy go, and he runs off.') },
-      { label: () => 'Feed him (his morale +5; the boy may help)', run: c => onJob(c, (J, men, g) => {
+      { label: () => $t('jobs.FIELD_EVENTS.jobThief.hand_him_to_the_town_watch'), run: c => onJob(c, () => { favor('magistrate', 2); return $t('jobs.FIELD_EVENTS.jobThief.your_fighter_hands_the_boy_over'); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.jobThief.let_him_go'), run: c => onJob(c, () => $t('jobs.FIELD_EVENTS.jobThief.your_fighter_lets_the_boy_go_and')) },
+      { label: () => $t('jobs.FIELD_EVENTS.jobThief.feed_him_his_morale_5_the_boy'), run: c => onJob(c, (J, men, g) => {
         evMor(g, 5);
-        if (chance(0.35)) { J.edge += 0.1; return `The boy eats hungrily. In return he warns ${g.name} about people in the town who mean him harm. ${g.name}'s morale is +5, and the job is more likely to succeed.`; }
-        return `The boy eats hungrily and runs off with the rest of the bread. ${g.name} is glad he fed him: morale +5.`;
+        if (chance(0.35)) { J.edge += 0.1; return $t('jobs.FIELD_EVENTS.jobThief.the_boy_eats_hungrily_in_return', { name: g.name }); }
+        return $t('jobs.FIELD_EVENTS.jobThief.the_boy_eats_hungrily_and_runs', { name: g.name });
       }) },
     ],
   },
   washout: {
-    title: 'The bridge has been washed away', fits: D => !!D.travel,
+    title: $t('jobs.FIELD_EVENTS.washout.the_bridge_has_been_washed_away'), fits: D => !!D.travel,
     can: () => true,
     make: J => fieldCtx(J, { cost: 15 + tier() * 15 }),
-    text: c => `Heavy rain has washed away the bridge that <b>${jn(jobById(c.job))}</b> needed to cross. A boatman will ferry ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'them' : 'him'} over for ${c.cost} denarii, which is far too much.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.washout.heavy_rain_has_washed_away_the', { jn: jn(jobById(c.job)), v: jobMen(jobById(c.job) || { ids: [] }).length > 1 ? $t('jobs.FIELD_EVENTS.ambush.them') : $t('jobs.FIELD_EVENTS.ambush.him'), cost: c.cost })}`,
     opts: [
-      { label: c => `Pay the boatman (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return 'The boatman takes your men across safely, and no time is lost.'; }) },
-      { label: () => 'Wade across further upstream (risky)', run: c => onJob(c, (J, men, g) => {
-        if (chance(clamp(0.35 + g.stats.agi * 0.03, 0.35, 0.85))) { men.forEach(x => { x.fatigue = clamp(x.fatigue + 10, 0, 100); }); return 'Your men wade across in deep, cold water. They are more tired, but they get across safely and lose no time.'; }
-        J.edge -= 0.08; fieldWound(g, rint(1, 3)); return `The current knocks ${g.name} off his feet and throws him against a rock. He gets across, but he is injured, and the job is less likely to succeed.`;
+      { label: c => $t('jobs.FIELD_EVENTS.washout.pay_the_boatman_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => onJob(c, () => { G.denarii -= c.cost; return $t('jobs.FIELD_EVENTS.washout.the_boatman_takes_your_men'); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.washout.wade_across_further_upstream'), run: c => onJob(c, (J, men, g) => {
+        if (chance(clamp(0.35 + g.stats.agi * 0.03, 0.35, 0.85))) { men.forEach(x => { x.fatigue = clamp(x.fatigue + 10, 0, 100); }); return $t('jobs.FIELD_EVENTS.washout.your_men_wade_across_in_deep'); }
+        J.edge -= 0.08; fieldWound(g, rint(1, 3)); return $t('jobs.FIELD_EVENTS.washout.the_current_knocks_name_off_his', { name: g.name });
       }) },
-      { label: () => 'Wait for the river to go down (home a week late)', run: c => onJob(c, J => { J.end++; return 'Your men wait a week for the river to go down. They will come home a week later than planned.'; }) },
+      { label: () => $t('jobs.FIELD_EVENTS.washout.wait_for_the_river_to_go_down'), run: c => onJob(c, J => { J.end++; return $t('jobs.FIELD_EVENTS.washout.your_men_wait_a_week_for_the'); }) },
     ],
   },
   oldfoe: {
-    title: 'A retired gladiator invites your fighter to drink', fits: () => true,
+    title: $t('jobs.FIELD_EVENTS.oldfoe.a_retired_gladiator_invites_your'), fits: () => true,
     can: () => true,
     make: J => fieldCtx(J),
-    text: c => `The keeper of the nearest tavern is a retired gladiator who fought in this province for eleven years. He has recognised <b>${gn(c.g)}</b>, and invites him to sit down and drink with him.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.oldfoe.the_keeper_of_the_nearest_tavern', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Let him drink with the old man (experience, morale +6, tiring)', run: c => onJob(c, (J, men, g) => { g.xp++; evMor(g, 6); men.forEach(x => { x.fatigue = clamp(x.fatigue + 8, 0, 100); }); return `They drink and talk until late. ${g.name} learns some useful things from him: he gains experience and morale +6. Everyone on the job is a little more tired.`; }) },
-      { label: () => 'Tell him to refuse and keep working', run: c => onJob(c, J => { J.edge += 0.05; return 'Your fighter refuses politely, and the old man understands. The job is a little more likely to succeed.'; }) },
+      { label: () => $t('jobs.FIELD_EVENTS.oldfoe.let_him_drink_with_the_old_man'), run: c => onJob(c, (J, men, g) => { g.xp++; evMor(g, 6); men.forEach(x => { x.fatigue = clamp(x.fatigue + 8, 0, 100); }); return $t('jobs.FIELD_EVENTS.oldfoe.they_drink_and_talk_until_late', { name: g.name }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.oldfoe.tell_him_to_refuse_and_keep'), run: c => onJob(c, J => { J.edge += 0.05; return $t('jobs.FIELD_EVENTS.oldfoe.your_fighter_refuses_politely'); }) },
     ],
   },
   jobOmen: {
-    title: 'Your men have seen a bad omen', fits: () => true,
+    title: $t('jobs.FIELD_EVENTS.jobOmen.your_men_have_seen_a_bad_omen'), fits: () => true,
     can: () => true,
     make: J => fieldCtx(J, { cost: 10 + tier() * 5 }),
-    text: c => `An owl sat on the roof in full daylight all day, where <b>${jn(jobById(c.job))}</b> could see it. That is a sign of bad luck, and it is worrying ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'them' : 'him'}.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.jobOmen.an_owl_sat_on_the_roof_in_full', { jn: jn(jobById(c.job)), v: jobMen(jobById(c.job) || { ids: [] }).length > 1 ? $t('jobs.FIELD_EVENTS.ambush.them') : $t('jobs.FIELD_EVENTS.ambush.him') })}`,
     opts: [
-      { label: c => `Pay for a small sacrifice (${c.cost} denarii; morale +6)`, ok: c => G.denarii >= c.cost, run: c => onJob(c, (J, men) => { G.denarii -= c.cost; men.forEach(x => evMor(x, 6)); return 'Your men sacrifice a cockerel to turn the bad luck away, and feel much better: morale +6.'; }) },
-      { label: () => 'Tell them to ignore it (may hurt morale and the job)', run: c => onJob(c, (J, men) => {
-        if (men.some(x => x.traits.includes('blessed')) || chance(0.55)) return 'By evening the owl has gone, and nothing bad has happened. Your men forget about it.';
-        J.edge -= 0.06; men.forEach(x => evMor(x, -8)); return 'Your men cannot stop worrying about it. Morale -8, and the job is a little less likely to succeed.';
+      { label: c => $t('jobs.FIELD_EVENTS.jobOmen.pay_for_a_small_sacrifice_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => onJob(c, (J, men) => { G.denarii -= c.cost; men.forEach(x => evMor(x, 6)); return $t('jobs.FIELD_EVENTS.jobOmen.your_men_sacrifice_a_cockerel_to'); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.jobOmen.tell_them_to_ignore_it_may_hurt'), run: c => onJob(c, (J, men) => {
+        if (men.some(x => x.traits.includes('blessed')) || chance(0.55)) return $t('jobs.FIELD_EVENTS.jobOmen.by_evening_the_owl_has_gone_and');
+        J.edge -= 0.06; men.forEach(x => evMor(x, -8)); return $t('jobs.FIELD_EVENTS.jobOmen.your_men_cannot_stop_worrying');
       }) },
     ],
   },
   staylonger: {
-    title: 'The employer wants to keep your men longer', fits: D => !D.travel,
+    title: $t('jobs.FIELD_EVENTS.staylonger.the_employer_wants_to_keep_your'), fits: D => !D.travel,
     can: J => J.pay > 0,
     make: J => fieldCtx(J, { more: round5(Math.max(15, (jobById(J.id) || J).pay * 0.35)) }),
-    text: c => `The employer is pleased with <b>${jn(jobById(c.job))}</b>, and asks to keep ${jobMen(jobById(c.job) || { ids: [] }).length > 1 ? 'them' : 'him'} two weeks beyond what was agreed, for ${c.more} denarii more.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.staylonger.the_employer_is_pleased_with_jn', { jn: jn(jobById(c.job)), v: jobMen(jobById(c.job) || { ids: [] }).length > 1 ? $t('jobs.FIELD_EVENTS.ambush.them') : $t('jobs.FIELD_EVENTS.ambush.him'), more: c.more })}`,
     opts: [
-      { label: c => `Agree (+${c.more} denarii, home two weeks later)`, run: c => onJob(c, J => { J.end += 2; J.pay += c.more; return `You agree. Your men will come home two weeks later, and the pay will be ${J.pay} denarii.`; }) },
-      { label: () => 'Refuse', run: c => onJob(c, () => 'You refuse. The employer is sorry, but accepts it. Your men will come home on time.') },
+      { label: c => $t('jobs.FIELD_EVENTS.staylonger.agree_more_denarii_home_two', { more: c.more }), run: c => onJob(c, J => { J.end += 2; J.pay += c.more; return $t('jobs.FIELD_EVENTS.staylonger.you_agree_your_men_will_come', { pay: J.pay }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.staylonger.refuse'), run: c => onJob(c, () => $t('jobs.FIELD_EVENTS.staylonger.you_refuse_the_employer_is_sorry')) },
     ],
   },
   jobBrawl: {
-    title: 'Drunk young men insult your fighter', fits: D => D.danger > 0,
+    title: $t('jobs.FIELD_EVENTS.jobBrawl.drunk_young_men_insult_your'), fits: D => D.danger > 0,
     can: () => true,
     make: J => fieldCtx(J),
-    text: c => `Five drunk young men of the town have been shouting insults at <b>${gn(c.g)}</b> in the street, saying he does not look like much of a fighter.`,
+    text: c => `${$t('jobs.FIELD_EVENTS.jobBrawl.five_drunk_young_men_of_the_town', { name: gn(c.g) })}`,
     opts: [
-      { label: () => 'Tell him to walk away (his morale -4)', run: c => onJob(c, (J, men, g) => { evMor(g, -4); return `${g.name} walks away, which he finds harder than fighting: morale -4.`; }) },
-      { label: () => 'Let him fight them (fame; may anger the Magistrate)', run: c => onJob(c, (J, men, g) => {
+      { label: () => $t('jobs.FIELD_EVENTS.jobBrawl.tell_him_to_walk_away_his_morale'), run: c => onJob(c, (J, men, g) => { evMor(g, -4); return $t('jobs.FIELD_EVENTS.jobBrawl.name_walks_away_which_he_finds', { name: g.name }); }) },
+      { label: () => $t('jobs.FIELD_EVENTS.jobBrawl.let_him_fight_them_fame_may'), run: c => onJob(c, (J, men, g) => {
         const f = 1 + tier();
-        if (chance(0.7)) { G.fame += f; g.fame += f; evMor(g, 8); return `${g.name} beats all five in moments, without hurting any of them badly. The whole town talks about it: fame +${f}, and his morale is +8.`; }
-        favor('magistrate', -3); J.edge -= 0.1; return 'One of the young men is a town councillor\'s son, and your fighter breaks his jaw. The Magistrate hears of it: favour -3. The job is less likely to succeed.';
+        if (chance(0.7)) { G.fame += f; g.fame += f; evMor(g, 8); return $t('jobs.FIELD_EVENTS.jobBrawl.name_beats_all_five_in_moments', { name: g.name, f }); }
+        favor('magistrate', -3); J.edge -= 0.1; return $t('jobs.FIELD_EVENTS.jobBrawl.one_of_the_young_men_is_a_town');
       }) },
     ],
   },
@@ -817,47 +817,47 @@ for (const id in FIELD_EVENTS) {
 // A fighter asks for something that matters to him. Each ends at a place out in the province (see wilds.js),
 // where the whole school must walk with him, and in a choice that is yours.
 const QUESTS = {
-  brother: { name: 'A brother in chains', finale: 'questBrother', where: 'the stone quarries, at the end of the north road',
-    ask: g => `<b>${g.name}</b> has a younger brother, who was sold as a slave in the same season he was. A trader from ${g.origin} has told him the brother is still alive, and working in the stone quarries in the northern hills. He asks you to take him there and get his brother out.` },
-  village: { name: 'The men who burned his village', finale: 'questVillage', where: 'the slavers\' camp, south-east on the road into the Blackmere',
-    ask: g => `Slavers burned <b>${g.name}</b>'s village in ${g.origin} and marched him away in chains. He has just learned that their captain is here in the province. He asks you to march the school to the slavers' camp, so that he can face the man.` },
-  shrine: { name: 'A vow to his gods', finale: 'questShrine', where: 'the shrine on the shore, at the end of the south road',
-    ask: g => `The night before his first fight, <b>${g.name}</b> made a promise to his gods: if he lived, he would take an offering to the shrine his people keep on the southern shore. He has lived. He asks you to take him there to keep his promise.` },
-  master: { name: 'The old master', finale: 'questMaster', where: 'the beekeeper\'s hut, off the north road',
-    ask: g => `Thirty years ago a famous champion won his freedom and went up into the hills to keep bees. He fought as a ${CLASSES[g.cls].name}, like <b>${g.name}</b>, who believes the old man is still alive. He asks you to take him there, to learn what the old champion knows.` },
+  brother: { name: $t('jobs.QUESTS.brother.a_brother_in_chains'), finale: 'questBrother', where: $t('jobs.QUESTS.brother.the_stone_quarries_at_the_end_of'),
+    ask: g => `${$t('jobs.QUESTS.brother.name_has_a_younger_brother_who', { name: g.name, origin: g.origin })}` },
+  village: { name: $t('jobs.QUESTS.village.the_men_who_burned_his_village'), finale: 'questVillage', where: $t('jobs.QUESTS.village.the_slavers_camp_south_east_on'),
+    ask: g => `${$t('jobs.QUESTS.village.slavers_burned_name_s_village_in', { name: g.name, origin: g.origin })}` },
+  shrine: { name: $t('jobs.QUESTS.shrine.a_vow_to_his_gods'), finale: 'questShrine', where: $t('jobs.QUESTS.shrine.the_shrine_on_the_shore_at_the'),
+    ask: g => `${$t('jobs.QUESTS.shrine.the_night_before_his_first_fight', { name: g.name })}` },
+  master: { name: $t('jobs.QUESTS.master.the_old_master'), finale: 'questMaster', where: $t('jobs.QUESTS.master.the_beekeepers_hut_off_the_north'),
+    ask: g => `${$t('jobs.QUESTS.master.thirty_years_ago_a_famous', { name: CLASSES[g.cls].name, name2: g.name })}` },
   // These four end at one of the landmarks of the province, chosen when he asks. A place of that kind is always to be found.
-  grave: { name: 'A friend left on the road', finale: 'questGrave', where: 'a place out in the province', marks: ['An old battlefield', 'The gallows', 'A burnt village', 'The causeway'],
-    ask: (g, m) => `<b>${g.name}</b> was brought to this province chained in a line of forty slaves. The man chained next to him shared his water for two hundred miles, then died on the march and was thrown into a ditch near ${lower(m)}. He remembers the place. He asks you to take him there, so he can give his friend a proper burial.`,
-    at: g => `<b>${g.name}</b> walks straight to the place: a ditch beside a thorn bush, with bones in it. He asks for a spade, and for a day to bury his friend.`,
-    after: g => `${g.name} digs the grave alone, and will not let anyone help. By evening it is almost finished.`,
-    fire: g => `"He was a potter. All the way here he talked about a kiln he was going to build. I never learned how his people bury their dead, so I will have to guess."` },
-  beast: { name: 'The beast that marked him', finale: 'questBeast', where: 'a place out in the province', marks: ['The eagle rock', 'The wolf stone', "The giant's table", 'The great waterfall', 'The hot spring'], bg: 'rock',
-    foes: (g, t) => [questBeast(greatKind(Math.max(3, t)), t, 'The one that marked him', 1.5)].concat(lesser('wolf', t, 1 + Math.floor(t / 2))),
-    ask: (g, m) => `<b>${g.name}</b> has four old claw scars across his ribs. When he was a boy, herding goats with his father, a great beast attacked them. It clawed him and killed his father. A hunter says the same animal is still alive, old now, with the same torn ear, and that it lives at ${lower(m)}. He asks you to march the school there, so that he can kill it.`,
-    at: g => `The ground is covered in bones. A very large animal with a torn ear is watching you from the rocks. <b>${g.name}</b> has gone pale, but he keeps walking towards it.`,
-    won: g => `The beast is dead. ${g.name} sits down beside it with his hand on its torn ear, and for a long time nobody speaks to him.`,
-    fire: g => `"I was nine years old, and I ran away. I could hear my father all the way down the hill. I have never run from anything since. That is the only courage I have."` },
-  child: { name: 'A child he has never seen', finale: 'questChild', where: 'a place out in the province', marks: ["The fishers' huts", 'The mill', 'The huts on stilts', "The shepherds' fold", 'The bee garden', 'The charcoal burners'],
-    ask: (g, m) => `A cart driver has brought <b>${g.name}</b> a message. The woman he was taken from when he was enslaved is alive, and living at ${lower(m)}. She has a four-year-old child, and it is his. He has never seen it. He asks you to march the school that way, so that he can see them once.`,
-    at: g => `A woman is hanging out washing. She stops when she sees you. A small child peeps out from behind her at the armed men, and then at <b>${g.name}</b>, who has taken off his helmet and does not know what to say.`,
-    after: g => `The school camps out of sight of the house. ${g.name} comes back after dark and asks to speak to you about money.`,
-    fire: g => `"I do not even know whether it is a boy or a girl. The message did not say. I have been carving a toy horse. But what if she does not like horses?"` },
-  betrayer: { name: 'The man who sold him', finale: 'questBetrayer', where: 'a place out in the province', marks: ['A villa in its garden', 'The wine press', 'The mill', 'The lime kiln'], bg: 'ruin',
-    foes: (g, t) => [questBoss(t, "His cousin's captain", { traits: ['watchful'] })].concat(wildMen(t, Math.max(2, wildCount(t) - 2))),
-    ask: (g, m) => `<b>${g.name}</b> was not captured in war. His own cousin sold him as a slave to pay a debt, and kept the family farm for himself. The cousin has grown rich since. He now owns a house at ${lower(m)}, with hired guards on the gate. ${g.name} asks you to take him there to confront his cousin.`,
-    at: g => `The house has a good wall and a new roof, and the hired guards on the gate are expecting trouble. A face appears at an upstairs window and vanishes. It is the cousin. <b>${g.name}</b> says quietly that he has grown fat.`,
-    won: g => `The guards are beaten or have run away. You find the cousin hiding under a bed.`,
-    fire: g => `"We grew up together. He taught me to swim. I have thought about it a thousand times, and I still cannot work out when he began to hate me. Perhaps he never did. Perhaps he only wanted the money."` },
+  grave: { name: $t('jobs.QUESTS.grave.a_friend_left_on_the_road'), finale: 'questGrave', where: $t('jobs.QUESTS.grave.a_place_out_in_the_province'), marks: [$t('jobs.QUESTS.grave.an_old_battlefield'), $t('jobs.QUESTS.grave.the_gallows'), $t('jobs.QUESTS.grave.a_burnt_village'), $t('jobs.QUESTS.grave.the_causeway')],
+    ask: (g, m) => `${$t('jobs.QUESTS.grave.name_was_brought_to_this', { name: g.name, lower: lower(m) })}`,
+    at: g => `${$t('jobs.QUESTS.grave.name_walks_straight_to_the_place', { name: g.name })}`,
+    after: g => $t('jobs.QUESTS.grave.name_digs_the_grave_alone_and', { name: g.name }),
+    fire: g => $t('jobs.QUESTS.grave.he_was_a_potter_all_the_way_here') },
+  beast: { name: $t('jobs.QUESTS.beast.the_beast_that_marked_him'), finale: 'questBeast', where: $t('jobs.QUESTS.grave.a_place_out_in_the_province'), marks: [$t('jobs.QUESTS.beast.the_eagle_rock'), $t('jobs.QUESTS.beast.the_wolf_stone'), $t('jobs.QUESTS.beast.the_giants_table'), $t('jobs.QUESTS.beast.the_great_waterfall'), $t('jobs.QUESTS.beast.the_hot_spring')], bg: 'rock',
+    foes: (g, t) => [questBeast(greatKind(Math.max(3, t)), t, $t('jobs.QUESTS.beast.the_one_that_marked_him'), 1.5)].concat(lesser('wolf', t, 1 + Math.floor(t / 2))),
+    ask: (g, m) => `${$t('jobs.QUESTS.beast.name_has_four_old_claw_scars', { name: g.name, lower: lower(m) })}`,
+    at: g => `${$t('jobs.QUESTS.beast.the_ground_is_covered_in_bones_a', { name: g.name })}`,
+    won: g => $t('jobs.QUESTS.beast.the_beast_is_dead_name_sits_down', { name: g.name }),
+    fire: g => $t('jobs.QUESTS.beast.i_was_nine_years_old_and_i_ran') },
+  child: { name: $t('jobs.QUESTS.child.a_child_he_has_never_seen'), finale: 'questChild', where: $t('jobs.QUESTS.grave.a_place_out_in_the_province'), marks: [$t('jobs.QUESTS.child.the_fishers_huts'), $t('jobs.QUESTS.child.the_mill'), $t('jobs.QUESTS.child.the_huts_on_stilts'), $t('jobs.QUESTS.child.the_shepherds_fold'), $t('jobs.QUESTS.child.the_bee_garden'), $t('jobs.QUESTS.child.the_charcoal_burners')],
+    ask: (g, m) => `${$t('jobs.QUESTS.child.a_cart_driver_has_brought_name_a', { name: g.name, lower: lower(m) })}`,
+    at: g => `${$t('jobs.QUESTS.child.a_woman_is_hanging_out_washing', { name: g.name })}`,
+    after: g => $t('jobs.QUESTS.child.the_school_camps_out_of_sight_of', { name: g.name }),
+    fire: g => $t('jobs.QUESTS.child.i_do_not_even_know_whether_it_is') },
+  betrayer: { name: $t('jobs.QUESTS.betrayer.the_man_who_sold_him'), finale: 'questBetrayer', where: $t('jobs.QUESTS.grave.a_place_out_in_the_province'), marks: [$t('jobs.QUESTS.betrayer.a_villa_in_its_garden'), $t('jobs.QUESTS.betrayer.the_wine_press'), $t('jobs.QUESTS.child.the_mill'), $t('jobs.QUESTS.betrayer.the_lime_kiln')], bg: 'ruin',
+    foes: (g, t) => [questBoss(t, $t('jobs.QUESTS.betrayer.his_cousins_captain'), { traits: ['watchful'] })].concat(wildMen(t, Math.max(2, wildCount(t) - 2))),
+    ask: (g, m) => `${$t('jobs.QUESTS.betrayer.name_was_not_captured_in_war_his', { name: g.name, lower: lower(m) })}`,
+    at: g => `${$t('jobs.QUESTS.betrayer.the_house_has_a_good_wall_and_a', { name: g.name })}`,
+    won: g => $t('jobs.QUESTS.betrayer.the_guards_are_beaten_or_have'),
+    fire: g => $t('jobs.QUESTS.betrayer.we_grew_up_together_he_taught_me') },
 };
 // what the first four say at the fire
-Object.assign(QUESTS.brother, { fire: g => `"My brother is the clever one. He could do sums before he could walk. And they have him breaking stone. If he is alive, he will have counted every day."` });
-Object.assign(QUESTS.village, { fire: g => `"He wore a ring on every finger, and he laughed the whole time. I would know that laugh anywhere. For years I have been afraid that somebody else would kill him before I could."` });
-Object.assign(QUESTS.shrine, { fire: g => `"I did not think the god was listening when I made that promise. Then I lived, and the man next to me died. Now I am afraid of what happens if I do not keep it."` });
-Object.assign(QUESTS.master, { fire: g => `"They say he never once lost his balance in forty fights. I lose mine twice every morning. If he refuses to teach me, I will sit outside his door until he changes his mind."` });
+Object.assign(QUESTS.brother, { fire: g => $t('jobs.fire.my_brother_is_the_clever_one_he') });
+Object.assign(QUESTS.village, { fire: g => $t('jobs.fire.he_wore_a_ring_on_every_finger') });
+Object.assign(QUESTS.shrine, { fire: g => $t('jobs.fire.i_did_not_think_the_god_was') });
+Object.assign(QUESTS.master, { fire: g => $t('jobs.fire.they_say_he_never_once_lost_his') });
 
 const questDef = g => (g && g.quest && QUESTS[g.quest.id]) || null;
 // Where his journey ends, in words: a fixed place, or the landmark that was named when he asked.
-function questWhere(g) { const Q = questDef(g); return !Q ? '' : Q.marks && g.quest.mark ? `${lower(g.quest.mark)}, in ${wildRegion(g.quest.x, g.quest.y)}` : Q.where; }
+function questWhere(g) { const Q = questDef(g); return !Q ? '' : Q.marks && g.quest.mark ? $t('jobs.questWhere.lower_in_wildregion', { lower: lower(g.quest.mark), wildRegion: wildRegion(g.quest.x, g.quest.y) }) : Q.where; }
 const questMarkId = g => (QUESTS[g.quest.id].marks ? 'j' + g.id : questPlace(g.quest.id));
 // A landmark for a journey of this kind: one about as dangerous as the school can bear, where there will be a fight.
 function questSpot(q) {
@@ -879,11 +879,11 @@ function questReward(g, trait, story) {
   g.grateful = true; g.morale = 100; g.xp += 3;
   home().forEach(x => { if (x !== g) x.morale = clamp(x.morale + 3, 0, 100); });      // the others have watched to see whether the house keeps its word
   addStory(g, story);
-  log(`${g.name} has finished what he set out to do: ${Q.name}.`, 'gold');
+  log($t('jobs.questReward.name_has_finished_what_he_set', { name: g.name, name2: Q.name }), 'gold');
   endQuest(g, g.quest.id);
-  if (checkRank(g)) addStory(g, `Rose to the rank of ${RANKS[g.rank].name}.`);
+  if (checkRank(g)) addStory(g, $t('jobs.finishJob.rose_to_the_rank_of_name', { name: RANKS[g.rank].name }));
 }
-const questMan = (c, fn) => { const g = byId(c.g); return g && g.quest ? fn(g) : 'He is no longer here to ask.'; };
+const questMan = (c, fn) => { const g = byId(c.g); return g && g.quest ? fn(g) : $t('jobs.questMan.he_is_no_longer_here_to_ask'); };
 const finaleCan = id => () => G.roster.some(g => g.quest && g.quest.id === id);
 const finaleMake = id => () => ({ g: G.roster.find(g => g.quest && g.quest.id === id).id, cost: 80 + tier() * 70 });
 
@@ -893,7 +893,7 @@ function makeBrother(g) {
   b.origin = g.origin; b.look = { skin: g.look.skin, hair: g.look.hair }; b.name = freshName(origin);
   b.morale = 90; b.grateful = true;
   welcome(b); G.roster.push(b);
-  addStory(b, `Brother of ${g.name}. Brought out of the quarries and sworn to the same house.`);
+  addStory(b, $t('jobs.makeBrother.brother_of_name_brought_out_of', { name: g.name }));
   makeBond(g, b, 'friend');
   return b;
 }
@@ -901,191 +901,191 @@ function makeBrother(g) {
 addEvents(FIELD_EVENTS);
 addEvents({
   quest: {
-    title: 'A fighter asks a favour',
+    title: $t('jobs.quest.title.a_fighter_asks_a_favour'),
     auto: true,                      // offered on its own roll, so that it comes round often enough
     can: () => G.roster.some(questReady) && questsFree().length > 0,
     make: () => { const q = pick(questsFree()), sp = QUESTS[q].marks ? questSpot(q) : null; return Object.assign({ g: pick(G.roster.filter(questReady)).id, q }, sp || {}); },
-    text: c => { const g = byId(c.g), Q = QUESTS[c.q]; return g ? Q.ask(g, c.mark || 'a place you know') + ` The place is ${Q.marks && c.mark ? `${lower(c.mark)}, in ${wildRegion(c.x, c.y)}` : Q.where}. The whole school would have to march there with him, and would miss any games held while it was away.` : 'A fighter wants a word.'; },
+    text: c => { const g = byId(c.g), Q = QUESTS[c.q]; return g ? $t('jobs.quest.text.ask_the_place_is_v_the_whole', { ask: Q.ask(g, c.mark || $t('jobs.quest.text.a_place_you_know')), v: Q.marks && c.mark ? $t('jobs.questWhere.lower_in_wildregion', { lower: lower(c.mark), wildRegion: wildRegion(c.x, c.y) }) : Q.where }) : $t('jobs.quest.text.a_fighter_wants_a_word'); },
     opts: [
-      { label: () => 'Promise to take him (morale +10)', run: c => {
-        const g = byId(c.g); if (!g) return 'The moment has passed.';
+      { label: () => $t('jobs.quest.opts.promise_to_take_him_morale_10'), run: c => {
+        const g = byId(c.g); if (!g) return $t('jobs.quest.opts.the_moment_has_passed');
         g.quest = { id: c.q, since: G.day }; g.morale = clamp(g.morale + 10, 0, 100);
-        if (QUESTS[c.q].marks) { const sp = c.mark ? c : questSpot(c.q); if (!sp) { g.quest = null; return 'Nobody can say where the place is. It will have to wait.'; } Object.assign(g.quest, { mark: sp.mark, x: sp.x, y: sp.y, tier: sp.tier }); }
+        if (QUESTS[c.q].marks) { const sp = c.mark ? c : questSpot(c.q); if (!sp) { g.quest = null; return $t('jobs.quest.opts.nobody_can_say_where_the_place'); } Object.assign(g.quest, { mark: sp.mark, x: sp.x, y: sp.y, tier: sp.tier }); }
         wildMark(questMarkId(g), 'journey');
-        addStory(g, `Was promised his journey: ${QUESTS[c.q].name.toLowerCase()}.`);
-        return `${g.name} trusts your promise. The place is now marked on your map of the province: ${questWhere(g)}. Do not make him wait too long.`;
+        addStory(g, $t('jobs.quest.opts.was_promised_his_journey_name', { name: QUESTS[c.q].name.toLowerCase() }));
+        return $t('jobs.quest.opts.name_trusts_your_promise_the', { name: g.name, questWhere: questWhere(g) });
       } },
-      { label: () => 'Not now. Ask me again later (morale -3)', run: c => {
-        const g = byId(c.g); if (!g) return 'The moment has passed.';
+      { label: () => $t('jobs.quest.opts.not_now_ask_me_again_later'), run: c => {
+        const g = byId(c.g); if (!g) return $t('jobs.quest.opts.the_moment_has_passed');
         g.questAsk = G.day + 20; g.morale = clamp(g.morale - 3, 0, 100);
-        return `${g.name} is disappointed, but he accepts that you have not refused. He goes back to his training, and will ask again in a few weeks.`;
+        return $t('jobs.quest.opts.name_is_disappointed_but_he', { name: g.name });
       } },
-      { label: () => 'Refuse', run: c => {
-        const g = byId(c.g); if (g) { g.questDone = 'refused'; g.morale = clamp(g.morale - 12, 0, 100); addStory(g, `Asked leave of the house, and was refused.`); }
-        return 'He nods as if he had expected nothing else, and goes back to his training. He will not ask again, and he is bitter about it: morale -12.';
+      { label: () => $t('jobs.FIELD_EVENTS.staylonger.refuse'), run: c => {
+        const g = byId(c.g); if (g) { g.questDone = 'refused'; g.morale = clamp(g.morale - 12, 0, 100); addStory(g, $t('jobs.quest.opts.asked_leave_of_the_house_and_was')); }
+        return $t('jobs.quest.opts.he_nods_as_if_he_had_expected');
       } },
     ],
   },
   questBrother: {
-    title: 'At the quarry', auto: true, can: finaleCan('brother'), make: finaleMake('brother'),
-    text: c => `You have found <b>${gn(c.g)}</b>'s brother, alive, in the quarry. The overseer will sell him for ${c.cost} denarii. That is three times what a quarry slave is worth, and the overseer knows it. ${gn(c.g)} says there is a low place in the wall, where they could get him out by night instead.`,
+    title: $t('jobs.questBrother.title.at_the_quarry'), auto: true, can: finaleCan('brother'), make: finaleMake('brother'),
+    text: c => `${$t('jobs.questBrother.text.you_have_found_name_s_brother', { name: gn(c.g), cost: c.cost, name2: gn(c.g) })}`,
     opts: [
-      { label: c => `Buy him (${c.cost})`, ok: c => G.denarii >= c.cost && G.roster.length < capacity(), run: c => questMan(c, g => {
+      { label: c => $t('jobs.questBrother.opts.buy_him_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost && G.roster.length < capacity(), run: c => questMan(c, g => {
         G.denarii -= c.cost; const b = makeBrother(g);
-        questReward(g, 'atpeace', 'Bought his brother out of the quarries with the house\'s silver.');
-        return `You pay, and ${b.name} walks out of the quarry gate. He joins your school beside his brother. ${g.name} is at peace now, and neither of them will forget who paid.`;
+        questReward(g, 'atpeace', $t('jobs.questBrother.opts.bought_his_brother_out_of_the'));
+        return $t('jobs.questBrother.opts.you_pay_and_name_walks_out_of', { name: b.name, name2: g.name });
       }) },
-      { label: () => 'Steal him over the wall by night (may fail; Magistrate favour -8)', ok: () => G.roster.length < capacity(), run: c => questMan(c, g => {
+      { label: () => $t('jobs.questBrother.opts.steal_him_over_the_wall_by_night'), ok: () => G.roster.length < capacity(), run: c => questMan(c, g => {
         favor('magistrate', -8);
         if (chance(clamp(0.35 + g.stats.agi * 0.03, 0.35, 0.85))) {
           const b = makeBrother(g);
-          questReward(g, 'atpeace', 'Took his brother over the quarry wall by night.');
-          return `It works. ${g.name} gets his brother over the wall, and both are back before dawn. ${b.name} joins your school, and ${g.name} is at peace now. The Magistrate hears that a slave was stolen, and can guess who did it: favour -8.`;
+          questReward(g, 'atpeace', $t('jobs.questBrother.opts.took_his_brother_over_the_quarry'));
+          return $t('jobs.questBrother.opts.it_works_name_gets_his_brother', { name: g.name, name2: b.name });
         }
         fieldWound(g, rint(3, 5)); g.morale = clamp(g.morale - 20, 0, 100);
-        addStory(g, 'Was caught at the quarry wall, and beaten for it.'); endQuest(g, 'failed');
-        return `It fails. The guard dogs caught them at the wall. ${g.name} was beaten and thrown out, and will be some weeks healing. His brother was dragged back inside. The Magistrate has been told: favour -8.`;
+        addStory(g, $t('jobs.questBrother.opts.was_caught_at_the_quarry_wall')); endQuest(g, 'failed');
+        return $t('jobs.questBrother.opts.it_fails_the_guard_dogs_caught', { name: g.name });
       }) },
-      { label: () => 'Leave his brother there (morale -25)', run: c => questMan(c, g => {
-        g.morale = clamp(g.morale - 25, 0, 100); addStory(g, 'Found his brother in the quarries, and was made to leave him.'); endQuest(g, 'failed');
-        return `You order ${g.name} to come home without his brother. He obeys, and never speaks of it. His morale falls by 25.`;
+      { label: () => $t('jobs.questBrother.opts.leave_his_brother_there_morale'), run: c => questMan(c, g => {
+        g.morale = clamp(g.morale - 25, 0, 100); addStory(g, $t('jobs.questBrother.opts.found_his_brother_in_the')); endQuest(g, 'failed');
+        return $t('jobs.questBrother.opts.you_order_name_to_come_home', { name: g.name });
       }) },
     ],
   },
   questVillage: {
-    title: 'The slavers\' captain', auto: true, can: finaleCan('village'), make: finaleMake('village'),
-    text: c => `The slavers are beaten, and <b>${gn(c.g)}</b> has their captain on his knees. The man is begging for his life, and offering his strongbox and his horses in exchange. ${gn(c.g)} asks you what is to be done with him.`,
+    title: $t('jobs.questVillage.title.the_slavers_captain'), auto: true, can: finaleCan('village'), make: finaleMake('village'),
+    text: c => `${$t('jobs.questVillage.text.the_slavers_are_beaten_and_name', { name: gn(c.g), name2: gn(c.g) })}`,
     opts: [
-      { label: () => 'Let him kill the captain', run: c => questMan(c, g => {
+      { label: () => $t('jobs.questVillage.opts.let_him_kill_the_captain'), run: c => questMan(c, g => {
         g.kills++; addScar(g, 'deep');
-        questReward(g, 'bloodoath', 'Killed the man who burned his village.');
-        return `${g.name} kills the captain with the man's own knife. His debt of blood is paid, and he fights harder for it: +8% damage from now on.`;
+        questReward(g, 'bloodoath', $t('jobs.questVillage.opts.killed_the_man_who_burned_his'));
+        return $t('jobs.questVillage.opts.name_kills_the_captain_with_the', { name: g.name });
       }) },
-      { label: () => 'Hand the captain to the Magistrate (fame, Magistrate favour)', run: c => questMan(c, g => {
+      { label: () => $t('jobs.questVillage.opts.hand_the_captain_to_the'), run: c => questMan(c, g => {
         const f = 10 + 6 * tier(); G.fame += f; g.fame += f; favor('magistrate', 10);
-        questReward(g, 'atpeace', 'Brought the man who burned his village to be crucified by the law.');
-        return `The Magistrate has the captain executed at the crossroads, and ${g.name} watches until it is over. He is at peace now. The Magistrate is pleased with you: favour +10, fame +${f}.`;
+        questReward(g, 'atpeace', $t('jobs.questVillage.opts.brought_the_man_who_burned_his'));
+        return $t('jobs.questVillage.opts.the_magistrate_has_the_captain', { name: g.name, f });
       }) },
-      { label: c => `Take his money and let him go (+${c.cost * 2} denarii; morale -30)`, run: c => questMan(c, g => {
+      { label: c => $t('jobs.questVillage.opts.take_his_money_and_let_him_go_v', { v: c.cost * 2 }), run: c => questMan(c, g => {
         G.denarii += c.cost * 2; g.morale = clamp(g.morale - 30, 0, 100);
-        addStory(g, 'Had the man who burned his village under his knife, and was told to take his money.'); endQuest(g, 'failed');
-        return `You take the strongbox and let the captain go. ${g.name} carries it home and has not spoken to anyone since. His morale falls by 30.`;
+        addStory(g, $t('jobs.questVillage.opts.had_the_man_who_burned_his')); endQuest(g, 'failed');
+        return $t('jobs.questVillage.opts.you_take_the_strongbox_and_let', { name: g.name });
       }) },
     ],
   },
   questShrine: {
-    title: 'At the shrine', auto: true, can: finaleCan('shrine'), make: finaleMake('shrine'),
-    text: c => `The priests at the shrine have heard <b>${gn(c.g)}</b>'s promise, and ask what he will offer. Your school could pay for a full sacrifice, which costs ${c.cost} denarii. Or he can simply offer something of his own.`,
+    title: $t('jobs.questShrine.title.at_the_shrine'), auto: true, can: finaleCan('shrine'), make: finaleMake('shrine'),
+    text: c => `${$t('jobs.questShrine.text.the_priests_at_the_shrine_have', { name: gn(c.g), cost: c.cost })}`,
     opts: [
-      { label: c => `Pay for a full sacrifice (${c.cost} denarii; Temple favour, morale)`, ok: c => G.denarii >= c.cost, run: c => questMan(c, g => {
+      { label: c => $t('jobs.questShrine.opts.pay_for_a_full_sacrifice_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => questMan(c, g => {
         G.denarii -= c.cost; favor('temple', 12); home().forEach(x => { x.morale = clamp(x.morale + 5, 0, 100); });
-        questReward(g, 'blessed', 'Paid his vow at the shrine, with a white bull in the house\'s name.');
-        return `A white bull is sacrificed in the name of your school. ${g.name} has kept his promise, and people now say the goddess watches over him. The Temple is pleased: favour +12, and morale +5 for every man at home.`;
+        questReward(g, 'blessed', $t('jobs.questShrine.opts.paid_his_vow_at_the_shrine_with'));
+        return $t('jobs.questShrine.opts.a_white_bull_is_sacrificed_in', { name: g.name });
       }) },
-      { label: () => 'Let him offer his hair and his first sword (free)', run: c => questMan(c, g => {
-        questReward(g, 'atpeace', 'Paid his vow at the shrine with his hair and his first sword.');
-        return `${g.name} leaves his hair and his first wooden sword on the altar. He has kept his promise, and he is at peace now.`;
+      { label: () => $t('jobs.questShrine.opts.let_him_offer_his_hair_and_his'), run: c => questMan(c, g => {
+        questReward(g, 'atpeace', $t('jobs.questShrine.opts.paid_his_vow_at_the_shrine_with_2'));
+        return $t('jobs.questShrine.opts.name_leaves_his_hair_and_his', { name: g.name });
       }) },
     ],
   },
   questMaster: {
-    title: 'The old champion', auto: true, can: finaleCan('master'), make: finaleMake('master'),
-    text: c => `You have found the old champion, and he agrees to teach <b>${gn(c.g)}</b> what he knows. He wants ${c.cost} denarii for it, or else a winter's firewood cut and stacked. Then he looks at his leaking roof and adds that, for more money, he might come and work at your school as its trainer.`,
+    title: $t('jobs.questMaster.title.the_old_champion'), auto: true, can: finaleCan('master'), make: finaleMake('master'),
+    text: c => `${$t('jobs.questMaster.text.you_have_found_the_old_champion', { name: gn(c.g), cost: c.cost })}`,
     opts: [
-      { label: c => `Pay his fee (${c.cost} denarii; skill +2)`, ok: c => G.denarii >= c.cost, run: c => questMan(c, g => {
+      { label: c => $t('jobs.questMaster.opts.pay_his_fee_cost_denarii_skill_2', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => questMan(c, g => {
         G.denarii -= c.cost; g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 2);
-        questReward(g, 'oldschool', 'Learned the old style from the last man who knew it.');
-        return `The old champion teaches ${g.name} properly, and he comes home a much better fighter: skill +2, and +5% accuracy from the old style.`;
+        questReward(g, 'oldschool', $t('jobs.questMaster.opts.learned_the_old_style_from_the'));
+        return $t('jobs.questMaster.opts.the_old_champion_teaches_name', { name: g.name });
       }) },
-      { label: () => 'Have him pay by cutting firewood (free; skill +1, exhausting)', run: c => questMan(c, g => {
+      { label: () => $t('jobs.questMaster.opts.have_him_pay_by_cutting_firewood'), run: c => questMan(c, g => {
         g.stats.skl = Math.min(STAT_CAP, g.stats.skl + 1); g.fatigue = 90;
-        questReward(g, 'oldschool', 'Learned the old style, and paid for it with an axe.');
-        return `${g.name} cuts firewood for a week, and then has his lessons. He comes home exhausted, but a better fighter: skill +1, and +5% accuracy from the old style.`;
+        questReward(g, 'oldschool', $t('jobs.questMaster.opts.learned_the_old_style_and_paid'));
+        return $t('jobs.questMaster.opts.name_cuts_firewood_for_a_week', { name: g.name });
       }) },
-      { label: c => `Hire the old champion as your trainer (${c.cost * 2} denarii)`, ok: c => G.denarii >= c.cost * 2 && staffLvl('doctore') < 3, run: c => questMan(c, g => {
-        G.denarii -= c.cost * 2; G.staff.doctore = { name: 'The old master', skill: 3, wage: 5 };
-        questReward(g, 'oldschool', 'Brought the old master down from the hills to teach the whole house.');
-        return `The old champion rides down from the hills on a mule, with two of his beehives. He is now your school's trainer, of the highest grade, at a wage of 5 denarii a week. ${g.name} gains +5% accuracy from the old style.`;
+      { label: c => $t('jobs.questMaster.opts.hire_the_old_champion_as_your', { v: c.cost * 2 }), ok: c => G.denarii >= c.cost * 2 && staffLvl('doctore') < 3, run: c => questMan(c, g => {
+        G.denarii -= c.cost * 2; G.staff.doctore = { name: $t('jobs.QUESTS.master.the_old_master'), skill: 3, wage: 5 };
+        questReward(g, 'oldschool', $t('jobs.questMaster.opts.brought_the_old_master_down_from'));
+        return $t('jobs.questMaster.opts.the_old_champion_rides_down_from', { name: g.name });
       }) },
     ],
   },
   questGrave: {
-    title: 'At the grave', auto: true, can: finaleCan('grave'), make: finaleMake('grave'),
-    text: c => `The grave is dug and filled. <b>${gn(c.g)}</b> stands over it, holding his friend's neck-chain, which he found in the ditch. He asks you how the burial should be finished. Proper funeral games, with a fight held beside the grave, would cost ${c.cost} denarii.`,
+    title: $t('jobs.questGrave.title.at_the_grave'), auto: true, can: finaleCan('grave'), make: finaleMake('grave'),
+    text: c => `${$t('jobs.questGrave.text.the_grave_is_dug_and_filled_name', { name: gn(c.g), cost: c.cost })}`,
     opts: [
-      { label: c => `Pay for funeral games (${c.cost} denarii; fame, morale)`, ok: c => G.denarii >= c.cost, run: c => questMan(c, g => {
+      { label: c => $t('jobs.questGrave.opts.pay_for_funeral_games_cost', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => questMan(c, g => {
         const f = 8 + 5 * tier(); G.denarii -= c.cost; G.fame += f; g.fame += f; home().forEach(x => { x.morale = clamp(x.morale + 6, 0, 100); });
-        questReward(g, 'atpeace', 'Buried the man he was chained to, with funeral games in the house\'s name.');
-        return `Your school holds funeral games at the grave, with a fire, a fight and wine for everyone. People come from farms for miles around to watch. ${g.name} fights in the games himself, and wins. He is at peace now. Fame +${f}, and morale +6 for every man at home.`;
+        questReward(g, 'atpeace', $t('jobs.questGrave.opts.buried_the_man_he_was_chained_to'));
+        return $t('jobs.questGrave.opts.your_school_holds_funeral_games', { name: g.name, f });
       }) },
-      { label: () => 'A simple burial, with his name said aloud (free)', run: c => questMan(c, g => {
-        questReward(g, 'atpeace', 'Buried the man he was chained to, and said his name over him.');
-        return `${g.name} says his friend's name three times, as his own people do, and buries the chain with him. Then he walks back to the school without looking round. He is at peace now.`;
+      { label: () => $t('jobs.questGrave.opts.a_simple_burial_with_his_name'), run: c => questMan(c, g => {
+        questReward(g, 'atpeace', $t('jobs.questGrave.opts.buried_the_man_he_was_chained_to_2'));
+        return $t('jobs.questGrave.opts.name_says_his_friends_name_three', { name: g.name });
       }) },
-      { label: () => 'He keeps the chain and fights in his friend\'s memory (damage, accuracy)', run: c => questMan(c, g => {
-        questReward(g, 'twoshares', 'Buried the man he was chained to, and kept the chain.');
-        return `${g.name} winds the chain round his sword wrist and has the smith fasten it there for good. From now on he fights for his friend as well as himself: +4% damage and +3% accuracy.`;
+      { label: () => $t('jobs.questGrave.opts.he_keeps_the_chain_and_fights_in'), run: c => questMan(c, g => {
+        questReward(g, 'twoshares', $t('jobs.questGrave.opts.buried_the_man_he_was_chained_to_3'));
+        return $t('jobs.questGrave.opts.name_winds_the_chain_round_his', { name: g.name });
       }) },
     ],
   },
   questBeast: {
-    title: 'The beast\'s hide', auto: true, can: finaleCan('beast'), make: finaleMake('beast'),
-    text: c => `The beast that scarred <b>${gn(c.g)}</b> and killed his father is dead and skinned. Its hide is the largest your men have ever seen. A dealer would pay ${c.cost} denarii for the hide and skull. ${gn(c.g)} has not asked to keep it, but he is waiting to hear what you decide.`,
+    title: $t('jobs.questBeast.title.the_beasts_hide'), auto: true, can: finaleCan('beast'), make: finaleMake('beast'),
+    text: c => `${$t('jobs.questBeast.text.the_beast_that_scarred_name_and', { name: gn(c.g), cost: c.cost, name2: gn(c.g) })}`,
     opts: [
-      { label: () => 'Let him keep it and wear it in the arena (fame)', run: c => questMan(c, g => {
+      { label: () => $t('jobs.questBeast.opts.let_him_keep_it_and_wear_it_in'), run: c => questMan(c, g => {
         const f = 6 + 4 * tier(); G.fame += f; g.fame += f;
-        questReward(g, 'beastslayer', 'Killed the beast that marked him as a boy, and wears its hide.');
-        return `${g.name} wears the hide into the arena, and the crowd is told its story. Fame +${f}, and he does +20% damage against beasts from now on.`;
+        questReward(g, 'beastslayer', $t('jobs.questBeast.opts.killed_the_beast_that_marked_him'));
+        return $t('jobs.questBeast.opts.name_wears_the_hide_into_the', { name: g.name, f });
       }) },
-      { label: () => 'Give it to the temple of Nemesis (Temple favour)', run: c => questMan(c, g => {
+      { label: () => $t('jobs.questBeast.opts.give_it_to_the_temple_of_nemesis'), run: c => questMan(c, g => {
         favor('temple', 8);
-        questReward(g, 'blessed', 'Killed the beast that marked him as a boy, and gave its hide to Nemesis.');
-        return `The hide is hung over the altar of Nemesis, the goddess of debts repaid. The priests have never been given anything like it: Temple favour +8. People now say the goddess watches over ${g.name}, and the crowd will spare him more often when he falls.`;
+        questReward(g, 'blessed', $t('jobs.questBeast.opts.killed_the_beast_that_marked_him_2'));
+        return $t('jobs.questBeast.opts.the_hide_is_hung_over_the_altar', { name: g.name });
       }) },
-      { label: c => `Sell it (+${c.cost} denarii; morale -20)`, run: c => questMan(c, g => {
+      { label: c => $t('jobs.questBeast.opts.sell_it_cost_denarii_morale_20', { cost: c.cost }), run: c => questMan(c, g => {
         G.denarii += c.cost; g.morale = clamp(g.morale - 20, 0, 100);
-        addStory(g, 'Killed the beast that marked him, and saw its hide sold.'); endQuest(g, 'failed');
-        return `You sell the hide to the dealer. ${g.name} watches it being rolled up and loaded on a mule. He killed the beast, but he has nothing to show for it: morale -20.`;
+        addStory(g, $t('jobs.questBeast.opts.killed_the_beast_that_marked_him_3')); endQuest(g, 'failed');
+        return $t('jobs.questBeast.opts.you_sell_the_hide_to_the_dealer', { name: g.name });
       }) },
     ],
   },
   questChild: {
-    title: 'His daughter', auto: true, can: finaleCan('child'), make: finaleMake('child'),
-    text: c => `The child is a girl, and <b>${gn(c.g)}</b> has given her the toy horse he carved. Her mother is very poor: she lives in a hut that is not hers, and owes money to its owner. For ${c.cost} denarii you could buy them a small farm of their own. ${gn(c.g)} knows your school has no reason to spend that on him.`,
+    title: $t('jobs.questChild.title.his_daughter'), auto: true, can: finaleCan('child'), make: finaleMake('child'),
+    text: c => `${$t('jobs.questChild.text.the_child_is_a_girl_and_name_has', { name: gn(c.g), cost: c.cost, name2: gn(c.g) })}`,
     opts: [
-      { label: c => `Buy them a farm (${c.cost} denarii)`, ok: c => G.denarii >= c.cost, run: c => questMan(c, g => {
+      { label: c => $t('jobs.questChild.opts.buy_them_a_farm_cost_denarii', { cost: c.cost }), ok: c => G.denarii >= c.cost, run: c => questMan(c, g => {
         G.denarii -= c.cost;
-        questReward(g, 'atpeace', 'Found his daughter, and saw her and her mother settled on land of their own.');
-        return `You buy them a small farm with a well, in the woman's name. ${g.name} is too moved to thank you. He is at peace now.`;
+        questReward(g, 'atpeace', $t('jobs.questChild.opts.found_his_daughter_and_saw_her'));
+        return $t('jobs.questChild.opts.you_buy_them_a_small_farm_with_a', { name: g.name });
       }) },
-      { label: () => 'Let him send them his winnings after every games (free)', run: c => questMan(c, g => {
-        questReward(g, 'provider', 'Found his daughter. Somebody eats by what he wins.');
-        return `It is arranged: a cart driver will carry his winnings to them after every games. ${g.name} now has someone depending on him, and fights more carefully and more sharply for it: +3% dodge, and +3% chance of a critical hit.`;
+      { label: () => $t('jobs.questChild.opts.let_him_send_them_his_winnings'), run: c => questMan(c, g => {
+        questReward(g, 'provider', $t('jobs.questChild.opts.found_his_daughter_somebody_eats'));
+        return $t('jobs.questChild.opts.it_is_arranged_a_cart_driver', { name: g.name });
       }) },
-      { label: () => 'He has seen them. March on (morale -25)', run: c => questMan(c, g => {
-        g.morale = clamp(g.morale - 25, 0, 100); addStory(g, 'Stood at his daughter\'s door once, and was marched away.'); endQuest(g, 'failed');
-        return `You order the school to march on, and ${g.name} obeys. The child waves until you are out of sight. He does not turn round, and it hurts him not to: morale -25.`;
+      { label: () => $t('jobs.questChild.opts.he_has_seen_them_march_on_morale'), run: c => questMan(c, g => {
+        g.morale = clamp(g.morale - 25, 0, 100); addStory(g, $t('jobs.questChild.opts.stood_at_his_daughters_door_once')); endQuest(g, 'failed');
+        return $t('jobs.questChild.opts.you_order_the_school_to_march_on', { name: g.name });
       }) },
     ],
   },
   questBetrayer: {
-    title: 'His cousin', auto: true, can: finaleCan('betrayer'), make: finaleMake('betrayer'),
-    text: c => `<b>${gn(c.g)}</b> has his cousin on his knees, held by the hair. The cousin is begging, and offering the farm, his money, anything. He is a Roman citizen, so if he is killed the Magistrate will want to know why. ${gn(c.g)} looks at you and waits to be told what to do.`,
+    title: $t('jobs.questBetrayer.title.his_cousin'), auto: true, can: finaleCan('betrayer'), make: finaleMake('betrayer'),
+    text: c => `${$t('jobs.questBetrayer.text.name_has_his_cousin_on_his_knees', { name: gn(c.g), name2: gn(c.g) })}`,
     opts: [
-      { label: () => 'Let him kill his cousin (Magistrate favour -5)', run: c => questMan(c, g => {
+      { label: () => $t('jobs.questBetrayer.opts.let_him_kill_his_cousin'), run: c => questMan(c, g => {
         g.kills++; favor('magistrate', -5);
-        questReward(g, 'bloodoath', 'Killed the cousin who sold him.');
-        return `${g.name} kills his cousin in the yard, in front of the whole household. His debt of blood is paid, and he fights harder for it: +8% damage from now on. The Magistrate hears that your gladiator has killed a citizen: favour -5.`;
+        questReward(g, 'bloodoath', $t('jobs.questBetrayer.opts.killed_the_cousin_who_sold_him'));
+        return $t('jobs.questBetrayer.opts.name_kills_his_cousin_in_the', { name: g.name });
       }) },
-      { label: c => `Make the cousin sign over all he owns (+${c.cost * 2} denarii)`, run: c => questMan(c, g => {
+      { label: c => $t('jobs.questBetrayer.opts.make_the_cousin_sign_over_all_he', { v: c.cost * 2 }), run: c => questMan(c, g => {
         G.denarii += c.cost * 2;
-        questReward(g, null, 'Took back from his cousin, by deed and seal, what he was sold for.');
-        return `The cousin signs over everything he owns, including the farm that ${g.name} was sold to pay for. Your school sells it the same day. The cousin leaves the province on foot, with nothing.`;
+        questReward(g, null, $t('jobs.questBetrayer.opts.took_back_from_his_cousin_by'));
+        return $t('jobs.questBetrayer.opts.the_cousin_signs_over_everything', { name: g.name });
       }) },
-      { label: () => 'Let the cousin go, publicly shamed (fame, Temple favour)', run: c => questMan(c, g => {
+      { label: () => $t('jobs.questBetrayer.opts.let_the_cousin_go_publicly'), run: c => questMan(c, g => {
         const f = 5 + 3 * tier(); favor('temple', 6); G.fame += f; g.fame += f;
-        questReward(g, 'atpeace', 'Had the cousin who sold him under his hand, and let him live.');
-        return `${g.name} lets go of him. He tells the whole household, loudly, what his cousin did to him, and then walks out of the gate. The cousin will have to live among people who know. ${g.name} is at peace now. Temple favour +6, fame +${f}.`;
+        questReward(g, 'atpeace', $t('jobs.questBetrayer.opts.had_the_cousin_who_sold_him'));
+        return $t('jobs.questBetrayer.opts.name_lets_go_of_him_he_tells_the', { name: g.name, f });
       }) },
     ],
   },

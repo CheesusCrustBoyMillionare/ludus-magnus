@@ -4,7 +4,7 @@
 const ui = { tab: 'ludus', sel: null, picks: {}, wagers: {}, cpicks: {}, cterms: {}, dtab: 'stats' };
 // In a fight the player fights as one of his men with his own hands, unless he has said he would sooner watch (ui.watch).
 // That takes a keyboard: on a thing with only a finger to point with, watching is how it begins.
-ui.watch = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+ui.watch = !!(window.matchMedia && matchMedia($t('main.top.hover_none_and_pointer_coarse')).matches);
 try { { const w = localStorage.getItem('ludus-magnus-watch'); if (w !== null) ui.watch = w === '1'; } ui.handsTold = localStorage.getItem('ludus-magnus-hands-told') === '1'; ui.fspeed = +localStorage.getItem('ludus-magnus-fspeed') || 1; ui.noCut = localStorage.getItem('ludus-magnus-cutins') === '0'; shadeRead(); } catch (e) { /* storage unavailable */ }
 const $ = s => document.querySelector(s);
 // What somebody answered to the last thing asked of him this week (kind: mktMsg, the dealer to a haggle or a trial;
@@ -18,93 +18,93 @@ const saidThisWeek = kind => (ui[kind] && ui[kind].week === G.day ? ui[kind] : n
 // and the bout still to fight. Whatever is said or settled during a fight uses this, and is kept when the fight is.
 const keepGame = () => { if (!(fight && !fight.finished)) save(); };
 const pct = (v, m) => Math.round(clamp(v / m, 0, 1) * 100);
-const BAR_NAMES = { hp: 'Health', fat: 'Fatigue', mor: 'Morale', prog: 'Progress' };
-const bar = (cls, v, m) => `<div class="bar ${cls}" role="img" aria-label="${BAR_NAMES[cls] || 'Gauge'} ${pct(v, m)}%"><i style="width:${pct(v, m)}%"></i></div>`;
+const BAR_NAMES = { hp: $t('main.BAR_NAMES.hp.health'), fat: $t('main.BAR_NAMES.fat.fatigue'), mor: $t('main.BAR_NAMES.mor.morale'), prog: $t('main.BAR_NAMES.prog.progress') };
+const bar = (cls, v, m) => `<div class="bar ${cls}" role="img" aria-label="${BAR_NAMES[cls] || $t('main.bar.gauge')} ${pct(v, m)}%"><i style="width:${pct(v, m)}%"></i></div>`;
 
 // ---------- tooltips ----------
 
 const TIPS = {
-  day: 'Each week every fighter trains or rests, and you pay for food and wages.\nThe season only changes how the town looks. Each season lasts thirteen weeks, and the year starts in spring.',
-  denarii: 'Your money. The smaller figure is what a normal week earns or costs you after food, wages and the Guild stipend.\nIf you stay in debt too long the creditors take the ludus, and an heir starts again.',
-  fame: 'Fame comes from winning bouts, and exciting bouts earn more. Fame unlocks bigger arenas, with richer purses and stronger opponents. Each time it does, the arena is shut for 30 weeks while the greater one is built.',
-  games: 'You can only fight bouts on a games week. There are games every thirteenth week, once a season. When your fame reaches a greater arena, the arena is shut for 30 weeks while it is built, and there are no games until it opens.\nEvery fifth week is also market week, whether the arena is open or shut: the slave dealer, the smith, the hiring hall and the contract board all get new stock.',
-  skip: 'Runs the weeks forward to the next games, or to the next market week if that comes first. It stops early if an event needs a decision or men come home. Key: G',
-  steward: 'Restarts the first-week tutorial from the beginning. The steward will also explain each new thing the first time it happens.',
-  endday: 'Ends the week: every fighter trains or rests, you pay for food and wages, and the next week begins. Key: E',
-  saves: 'Save slots, backups, export and import.',
-  health: 'He enters the arena with the health he has now. A week of rest restores far more health than a week of training.',
-  fatigue: 'Rises with training and with every bout. A tired man\'s charge fills more slowly, so he uses abilities less often. Above 75 he is exhausted, and may be injured if he trains.',
-  morale: 'Men with high morale train faster and hit harder; men with low morale yield sooner. Better rations, a cook, the Temple and victories raise it. Defeats and the deaths of comrades lower it.',
-  autorest: 'When ticked, an exhausted fighter rests for the week instead of risking an injury by training. He goes back to his assignment afterwards.',
-  str: 'Strength: how hard he hits. A fighter whose highest skill is Strength has the edge over an Agility fighter, and is at a disadvantage against a Skill fighter. Teaches an ability at 5, 10 and 16.',
-  agi: 'Agility: faster attacks, faster movement and more dodges. A fighter whose highest skill is Agility has the edge over a Skill fighter, and is at a disadvantage against a Strength fighter. Teaches an ability at 5, 10 and 16.',
-  rating: 'Power is his three skills added together: how good he is now. Potential is his three talents added together: how fast he learns. A man with low power and high potential is worth the wait.',
+  day: $t('main.TIPS.day.each_week_every_fighter_trains'),
+  denarii: $t('main.TIPS.denarii.your_money_the_smaller_figure_is'),
+  fame: $t('main.TIPS.fame.fame_comes_from_winning_bouts'),
+  games: $t('main.TIPS.games.you_can_only_fight_bouts_on_a'),
+  skip: $t('main.TIPS.skip.runs_the_weeks_forward_to_the'),
+  steward: $t('main.TIPS.steward.restarts_the_first_week_tutorial'),
+  endday: $t('main.TIPS.endday.ends_the_week_every_fighter'),
+  saves: $t('main.TIPS.saves.save_slots_backups_export_and'),
+  health: $t('main.TIPS.health.he_enters_the_arena_with_the'),
+  fatigue: $t('main.TIPS.fatigue.rises_with_training_and_with'),
+  morale: $t('main.TIPS.morale.men_with_high_morale_train'),
+  autorest: $t('main.TIPS.autorest.when_ticked_an_exhausted_fighter'),
+  str: $t('main.TIPS.str.strength_how_hard_he_hits_a'),
+  agi: $t('main.TIPS.agi.agility_faster_attacks_faster'),
+  rating: $t('main.TIPS.rating.power_is_his_three_skills_added'),
   style: 'His style is his highest skill. Strength beats Agility, Agility beats Skill, Skill beats Strength. Against the style his own beats, he deals 10% more damage and takes 10% less. If his two highest skills are equal he has no style: no advantage and no weakness.',
-  charge: 'The gold bar under his health in a fight. It fills slowly over time, and faster with every blow he lands or takes. When it is full he uses an ability. The man you fight as holds his until you say which (keys 1 to 5); every other man chooses for himself.',
-  abilities: 'Each skill teaches an ability at 5, 10, 16, 22 and 28. Which abilities he learns depends on his type of fighter. He takes five into the arena. Once he knows more than five, click an ability to add it to his five or take it out.\nSome abilities set a man up and others make him pay: a blow marked "+50% if reeling" hits that much harder on a foe who is in that state (in the net, reeling from a stun or a hard throw, bleeding, hamstrung, weakened). If he carries both, the first brings the second sooner.\nAn ability aimed at a man is seen coming, and he can spend charge on an answer: brace (half the damage, and he keeps his feet), slip it (a chance by his Agility to avoid all of it), or, if he is holding a full charge, strike first and break it off. For the man you fight as, the moment is held and the answer is yours and costs no charge: a dome raised against it, as against a blow, turns half the damage and everything else it would do.',
-  hands: 'Fighting: you fight as one of your men with your own hands. You move him, strike, answer the blows that come at him and say when he uses an ability; the others fight for themselves. Watching: every man of yours fights for himself, and the fight can be run faster or skipped.',
-  practice: 'A bout with blunted swords, in your own yard, with you fighting as him. Both men go out rested and whole, whatever state they are in. Nobody is hurt, no fatigue is taken, and nothing is won, lost or counted: it is for learning his keys and his abilities.',
-  skl: 'Skill: more of his blows land, more are critical hits, and he blocks more if he carries a shield. A fighter whose highest skill is Skill has the edge over a Strength fighter, and is at a disadvantage against an Agility fighter. Teaches an ability at 5, 10 and 16.',
-  talent: 'Talent: how quickly this skill improves with training. One star is slow, five is exceptional.',
-  hidden: 'A recruit\'s talent is hidden. Hire a scout to see it before you buy.',
-  rank: 'Fighters earn rank from bouts, wins and kills. Each new rank lets you choose a perk for him.',
-  weapon: 'Weapon: adds damage to every blow. Each weapon can only be used by the type of fighter it was made for.',
-  head: 'Helm: some protection, shorter stuns, and fewer critical hits against him.',
-  chest: 'Cuirass: by far the most protection of any piece.',
-  legs: 'Greaves: some protection, faster movement, and a chance to shrug off a hamstring.',
-  arms: 'Arm guard: some protection, better blocking with a shield, and a chance to shrug off an arm wound.',
-  shoulders: 'Pauldrons: some protection, and a chance to shrug off a bleeding wound.',
-  rarity: 'Grades run F, E, D, C, B, A, S, from worst to best. Each step up is stronger and costs more.',
-  armoury: 'Gear you own that nobody is wearing. A fighter\'s gear comes back here when he dies, is sold or is freed.',
-  smithlevel: 'A better smith offers more pieces each market week, and higher grades. A journeyman or better can add fittings. A master armourer can reforge two pieces between games instead of one. The better the forge, the more often a commission or a reforging comes out master-wrought.',
-  sell: 'Sells him to the dealer for half his market value, or 60% once the dealer counts you as an old friend. Proven fighters are worth far more than raw recruits.',
-  free: 'A veteran given his freedom leaves for good. The school gains fame, and every man left in the yard gains morale.',
-  injured: 'He cannot train or fight until he has healed. A medicus and a better infirmary shorten the wait.',
-  exhausted: 'Fatigue above three quarters. Rest him.',
-  fought: 'He has fought this week, and enters no other bout until next week.',
-  perk: 'He has earned a new rank. Open his dossier to choose a perk.',
-  veteran: 'Eight victories or more. You may free him by granting him the wooden sword.',
-  bout: 'Favoured, Even and Underdog say how strong the opposition is for this arena. Favoured means weaker opponents and a smaller purse; Underdog means stronger opponents and a bigger one. Compare the might numbers with your own fighters.',
-  power: 'Might: how dangerous he is right now, counting skills, gear, traits, morale and current health. The bookmakers set their odds from the same number, and from which style beats which.',
-  purse: 'The full purse is paid only if you win. A loser gets a small share, or nothing in a bout to the death. The more excited the crowd, the more fame the bout earns.',
-  wager: 'A bet on your own side, at the bookmakers\' odds. If you lose the bout you lose the stake.',
-  favour: 'Rises with gifts and with the things each patron cares about. Falls a little every market week (every fifth week).',
-  feud: 'Grows when you kill their fighters or they kill yours. At 40 their champion challenges you, and refusing costs you.',
-  rations: 'Paid per fighter per week. Better food means higher morale.',
-  dynasty: 'If debt takes the ludus, or every man is lost and you cannot afford another, an heir starts again with what the family has kept. The Chronicle shows the history of the house.',
-  friend: 'Friends hit harder when they fight on the same side. If one dies, the other grieves, and may swear to kill the man who did it.',
-  rivalbond: 'Rivals inside your own ludus train harder to outdo each other, but fight worse on the same side.',
-  vow: 'He has sworn to face this rival. When that man is on the week\'s list of bouts he fights him with extra fury, and winning lifts him greatly.',
-  contract: 'Paid work for a patron. The men you send are away for the weeks shown: they do not train, and they miss any games held while they are gone. Success pays money and favour; failure costs favour.',
-  asked: 'This patron has asked for your house by name. Doing it earns extra favour. If the offer is still on the board at the next market week, you lose favour.',
-  odds: 'The chance that the men you have chosen succeed. It depends on the skills the work calls for, and on their fighting style, traits, homeland, morale, fatigue, and whether they are friends or rivals.',
-  danger: 'How likely a man is to come home wounded. If deadly work goes badly, he may not come home at all.',
-  away: 'Away from the ludus. He does not train, costs you no food, and cannot fight until he is back.',
-  flight: 'A man with very low morale, or one you broke a promise to, may desert while he is away. If he runs, his gear goes with him.',
-  quest: 'A personal matter you promised to help him with. It ends at a place out in the province: take the whole school there. See it through and he comes back changed, and will never desert you.',
-  awaygames: 'While the arena is open, games are held there every thirteenth week whether you are there or not. If you are not back at its door that week you miss them: no purse, no fame, and an unanswered challenge still costs you.',
-  bigmap: 'Shows the whole province at once: everywhere you have walked and every marked place. Click anywhere on it to set out for that spot. Key: M',
-  minimap: 'The whole province. Click for the full map. Clear where you have walked, and faint, as the old maps have it, where you have not. White is the town, purple is you, gold is a place a clue points to, and red is a place you have found but not yet dealt with.',
-  makecamp: 'Ends the week where you are. The men rest: fatigue falls and wounds heal, though more slowly than at home. Scout also ends the week, but reveals more of the map and gives less rest. Key: E',
-  fieldrules: 'Marching takes time. A week\'s march covers more ground by road, and less through forest, hill and marsh. Every step into a place takes a week, and so does making camp. Nobody trains out here: marching tires the men and camp rests them. In a fight, every fit man takes part. To go home, walk back into the town.',
-  eagle: 'The hunt for the lost eagle of the Seventeenth Legion. Each clue marks the next place on the map.',
+  charge: $t('main.TIPS.charge.the_gold_bar_under_his_health_in'),
+  abilities: $t('main.TIPS.abilities.each_skill_teaches_an_ability_at'),
+  hands: $t('main.TIPS.hands.fighting_you_fight_as_one_of'),
+  practice: $t('main.TIPS.practice.a_bout_with_blunted_swords_in'),
+  skl: $t('main.TIPS.skl.skill_more_of_his_blows_land'),
+  talent: $t('main.TIPS.talent.talent_how_quickly_this_skill'),
+  hidden: $t('main.TIPS.hidden.a_recruits_talent_is_hidden_hire'),
+  rank: $t('main.TIPS.rank.fighters_earn_rank_from_bouts'),
+  weapon: $t('main.TIPS.weapon.weapon_adds_damage_to_every_blow'),
+  head: $t('main.TIPS.head.helm_some_protection_shorter'),
+  chest: $t('main.TIPS.chest.cuirass_by_far_the_most'),
+  legs: $t('main.TIPS.legs.greaves_some_protection_faster'),
+  arms: $t('main.TIPS.arms.arm_guard_some_protection_better'),
+  shoulders: $t('main.TIPS.shoulders.pauldrons_some_protection_and_a'),
+  rarity: $t('main.TIPS.rarity.grades_run_f_e_d_c_b_a_s_from'),
+  armoury: $t('main.TIPS.armoury.gear_you_own_that_nobody_is'),
+  smithlevel: $t('main.TIPS.smithlevel.a_better_smith_offers_more'),
+  sell: $t('main.TIPS.sell.sells_him_to_the_dealer_for_half'),
+  free: $t('main.TIPS.free.a_veteran_given_his_freedom'),
+  injured: $t('main.TIPS.injured.he_cannot_train_or_fight_until'),
+  exhausted: $t('main.TIPS.exhausted.fatigue_above_three_quarters'),
+  fought: $t('main.TIPS.fought.he_has_fought_this_week_and'),
+  perk: $t('main.TIPS.perk.he_has_earned_a_new_rank_open'),
+  veteran: $t('main.TIPS.veteran.eight_victories_or_more_you_may'),
+  bout: $t('main.TIPS.bout.favoured_even_and_underdog_say'),
+  power: $t('main.TIPS.power.might_how_dangerous_he_is_right'),
+  purse: $t('main.TIPS.purse.the_full_purse_is_paid_only_if'),
+  wager: $t('main.TIPS.wager.a_bet_on_your_own_side_at_the'),
+  favour: $t('main.TIPS.favour.rises_with_gifts_and_with_the'),
+  feud: $t('main.TIPS.feud.grows_when_you_kill_their'),
+  rations: $t('main.TIPS.rations.paid_per_fighter_per_week_better'),
+  dynasty: $t('main.TIPS.dynasty.if_debt_takes_the_ludus_or_every'),
+  friend: $t('main.TIPS.friend.friends_hit_harder_when_they'),
+  rivalbond: $t('main.TIPS.rivalbond.rivals_inside_your_own_ludus'),
+  vow: $t('main.TIPS.vow.he_has_sworn_to_face_this_rival'),
+  contract: $t('main.TIPS.contract.paid_work_for_a_patron_the_men'),
+  asked: $t('main.TIPS.asked.this_patron_has_asked_for_your'),
+  odds: $t('main.TIPS.odds.the_chance_that_the_men_you_have'),
+  danger: $t('main.TIPS.danger.how_likely_a_man_is_to_come_home'),
+  away: $t('main.TIPS.away.away_from_the_ludus_he_does_not'),
+  flight: $t('main.TIPS.flight.a_man_with_very_low_morale_or'),
+  quest: $t('main.TIPS.quest.a_personal_matter_you_promised'),
+  awaygames: $t('main.TIPS.awaygames.while_the_arena_is_open_games'),
+  bigmap: $t('main.TIPS.bigmap.shows_the_whole_province_at_once'),
+  minimap: $t('main.TIPS.minimap.the_whole_province_click_for_the'),
+  makecamp: $t('main.TIPS.makecamp.ends_the_week_where_you_are_the'),
+  fieldrules: $t('main.TIPS.fieldrules.marching_takes_time_a_weeks'),
+  eagle: $t('main.TIPS.eagle.the_hunt_for_the_lost_eagle_of'),
   sound: 'Volume of the whole game, music included. All the way down is silent.',
-  music: 'Volume of the music compared with the other sounds. All the way down turns the music off and leaves the other sounds alone. The yard has a slow tune for lyre and pipe; the arena has a faster one that grows with the crowd.',
-  promise: 'You promised him his freedom. Once he has won the victories you agreed on he will come to claim it, and the whole yard will see whether you keep your word.',
+  music: $t('main.TIPS.music.volume_of_the_music_compared'),
+  promise: $t('main.TIPS.promise.you_promised_him_his_freedom'),
 };
 // The weekly assignments, as buttons on each fighter's card: [activity, label, tooltip].
 const ACT_BUTTONS = [
-  ['rest', 'Rest', 'Rest: restores health and lowers fatigue. Trains nothing.'],
-  ['str', 'Strength', 'Train strength: harder blows. Beats Agility.'],
-  ['agi', 'Agility', 'Train agility: faster attacks, faster movement and more dodges. Beats Skill.'],
-  ['skl', 'Skill', 'Train skill: more blows land, more are blocked, more are critical hits. Beats Strength.'],
-  ['spar', 'All (spar)', 'Spar: raises all three skills a little, and tires him less than training one. Worth 15% more if a stronger man is sparring too, and 15% less if he spars alone.'],
-  ['teach', 'Teach', 'T for Teach: he trains nothing himself and barely tires. Every man training a skill in which the teacher is at least 2 points better learns it faster: 30% for a Veteranus, 35% for a Primus Palus, 40% for a Champion, 45% for an Invictus, 50% for a Legend. Only the best teacher counts.'],
+  ['rest', $t('main.ACT_BUTTONS.rest'), $t('main.ACT_BUTTONS.rest_restores_health_and_lowers')],
+  ['str', $t('main.ACT_BUTTONS.strength'), $t('main.ACT_BUTTONS.train_strength_harder_blows')],
+  ['agi', $t('main.ACT_BUTTONS.agility'), $t('main.ACT_BUTTONS.train_agility_faster_attacks')],
+  ['skl', $t('main.ACT_BUTTONS.skill'), $t('main.ACT_BUTTONS.train_skill_more_blows_land_more')],
+  ['spar', $t('main.ACT_BUTTONS.all_spar'), $t('main.ACT_BUTTONS.spar_raises_all_three_skills_a')],
+  ['teach', $t('main.ACT_BUTTONS.teach'), $t('main.ACT_BUTTONS.t_for_teach_he_trains_nothing')],
 ];
 // What the small button says for each assignment.
-const actLabel = k => STAT_NAMES[k] ? ic(k) : k === 'rest' ? 'Rest' : k === 'teach' ? 'T' : 'All';
-const actBlock = (g, k) => g.injury > 0 ? 'He is injured and can only rest until he heals.' : k === 'spar' && !staffLvl('doctore') ? 'Sparring needs a doctore. Hire one at the Ludus (press The school there).'
-  : k === 'teach' && !canTeach(g) ? `Only a ${RANKS[TEACH_RANK].name} or better has anything to teach.` : '';
+const actLabel = k => STAT_NAMES[k] ? ic(k) : k === 'rest' ? $t('main.ACT_BUTTONS.rest') : k === 'teach' ? 'T' : $t('main.actLabel.all');
+const actBlock = (g, k) => g.injury > 0 ? $t('main.actBlock.he_is_injured_and_can_only_rest') : k === 'spar' && !staffLvl('doctore') ? $t('main.actBlock.sparring_needs_a_doctore_hire')
+  : k === 'teach' && !canTeach(g) ? $t('main.actBlock.only_a_name_or_better_has', { name: RANKS[TEACH_RANK].name }) : '';
 const esc = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const tip = k => ` data-tip="${esc(TIPS[k] || k)}"`;
 
@@ -262,7 +262,7 @@ document.addEventListener('click', e => {
 const CLASS_WORDS = (() => { const o = {}; for (const k in CLASSES) { const n = CLASSES[k].name.toLowerCase(); o[n] = k; o[n + 's'] = k; } return Object.assign(o, { murmillones: 'murmillo', thraeces: 'thraex', retiarii: 'retiarius', hoplomachi: 'hoplomachus', dimachaeri: 'dimachaerus' }); })();
 function classTip(k) {
   const c = CLASSES[k], pc = v => Math.round(v * 100) + '%', lean = Object.keys(c.bias).sort((a, b) => c.bias[b] - c.bias[a])[0];
-  return `${c.name}\n${c.desc}\n${c.shield ? 'Blocks ' + pc(c.block) : 'No shield'}, dodges ${pc(c.dodge)}, armour ${c.armor}, reach ${c.reach}. Leans to ${STAT_NAMES[lean].toLowerCase()}.`;
+  return $t('main.classTip.name_desc_v_dodges_pc_armour', { name: c.name, desc: c.desc, v: c.shield ? $t('main.classTip.blocks_pc', { pc: pc(c.block) }) : $t('main.classTip.no_shield'), pc: pc(c.dodge), armor: c.armor, reach: c.reach, STAT_NAMES: STAT_NAMES[lean].toLowerCase() });
 }
 function classAt(e) {
   const t = e.target;
@@ -307,7 +307,7 @@ document.addEventListener('mousemove', e => {
 // ---------- the steward: a first-week tutorial ----------
 // A step with "until" completes itself when the player does the thing; the others wait for Next.
 
-const TAB_NAMES = { ludus: 'Ludus', arena: 'Arena', contracts: 'Contracts', market: 'Market', facilities: 'Household', smith: 'Blacksmith', patrons: 'Patrons', rivals: 'Rivals', chronicle: 'Chronicle' };
+const TAB_NAMES = { ludus: $t('main.TAB_NAMES.ludus.ludus'), arena: $t('main.TAB_NAMES.arena.arena'), contracts: $t('main.TAB_NAMES.contracts.contracts'), market: $t('main.TAB_NAMES.market.market'), facilities: $t('main.TAB_NAMES.facilities.household'), smith: $t('main.TAB_NAMES.smith.blacksmith'), patrons: $t('main.TAB_NAMES.patrons.patrons'), rivals: $t('main.TAB_NAMES.rivals.rivals'), chronicle: $t('main.TAB_NAMES.chronicle.chronicle') };
 
 // ---------- the steward ----------
 // He teaches in two ways. First a walk through the first week. He comes out of the Household and walks up to you in
@@ -324,61 +324,61 @@ const TAB_NAMES = { ludus: 'Ludus', arena: 'Arena', contracts: 'Contracts', mark
 // screen: the way out to it).
 
 const TUTORIAL = [
-  { text: 'Welcome, dominus. I am your steward. Walk with me, and I will show you the school and the town.' },
+  { text: $t('main.TUTORIAL.text.welcome_dominus_i_am_your') },
   { target: '#side', side: 'lefts',
-    text: 'This bar shows the week, your money and your fame, and holds the <b>End week</b> button. Rest the mouse on anything, here or anywhere, and I will say what it is.' },
+    text: `${$t('main.TUTORIAL.text.this_bar_shows_the_week_your')}` },
   { target: '#yard',
-    text: 'This picture is the place you are in: for now, your school. When you go into another building, it shows the inside of that one.' },
+    text: $t('main.TUTORIAL.text.this_picture_is_the_place_you') },
   { town: true, target: '#yardOut .leave',
-    text: 'The town is outside: <b>Leave</b> walks you out into the street, and the map of it. On the map you are the man with the gold mark over his head, and you walk about it to reach each building.' },
+    text: `${$t('main.TUTORIAL.text.the_town_is_outside_leave_walks')}` },
   { tab: 'ludus', target: '.lrow .acts', until: () => G.roster.some(g => g.activity !== 'rest'),
-    text: 'These are your fighters. Each trains one skill a week, or rests. <b>Set one of them to train</b> with these small buttons on his row: strength, agility or skill.' },
+    text: `${$t('main.TUTORIAL.text.these_are_your_fighters_each')}` },
   { tab: 'ludus', target: '.schoolbar',
-    text: 'This strip sums up the school: who is fit, hurt or idle, and what a week costs. Its <b>Everyone</b> buttons give one order to all your men.' },
+    text: `${$t('main.TUTORIAL.text.this_strip_sums_up_the_school')}` },
   { tab: 'ludus', target: '.statrow',
-    text: 'Click a fighter and his dossier opens here. Each of these skills beats one of the others: <b>Strength beats Agility, Agility beats Skill, Skill beats Strength</b>. His highest is his style.' },
+    text: `${$t('main.TUTORIAL.text.click_a_fighter_and_his_dossier')}` },
   { tab: 'ludus', target: '.statrow .stars',
-    text: 'These stars are his talent for each skill: more stars, faster gains. The <b>This week</b> line above them says what this week\'s work will do for him.' },
+    text: `${$t('main.TUTORIAL.text.these_stars_are_his_talent_for')}` },
   { tab: 'ludus', target: '[data-act=dtab][data-v=abil]', until: () => ui.tab === 'ludus' && ui.dtab === 'abil',
-    text: 'A dossier has five pages. <b>Open Abilities</b>, here.' },
+    text: `${$t('main.TUTORIAL.text.a_dossier_has_five_pages_open')}` },
   { tab: 'ludus', target: '.abcols',
-    text: 'He learns an ability when a skill reaches 5, 10 and 16, and two more past 20. In a fight his gold bar fills as blows land. When it is full he uses one, and you choose which.' },
+    text: $t('main.TUTORIAL.text.he_learns_an_ability_when_a') },
   { tab: 'ludus', target: '[data-act=dtab][data-v=gear]', until: () => ui.tab === 'ludus' && ui.dtab === 'gear',
-    text: 'Now <b>open Gear</b>.' },
+    text: `${$t('main.TUTORIAL.text.now_open_gear')}` },
   { tab: 'ludus', target: '.dollbox',
-    text: 'This is what he wears, slot by slot: click a slot to change it. For now your men have practice weapons and no armour. The <b>Blacksmith</b> sells better.' },
+    text: `${$t('main.TUTORIAL.text.this_is_what_he_wears_slot_by')}` },
   { target: '[data-act=endday]', side: 'lefts', until: () => G.day >= 2,
-    text: 'Nothing happens until the week ends. Press <b>End week</b> here, or the E key.' },
+    text: `${$t('main.TUTORIAL.text.nothing_happens_until_the_week')}` },
   { tab: 'ludus', target: '.lrow .gauges',
-    text: 'These three gauges are a man\'s health, fatigue and morale. Training tires him, and a tired man fights badly and can be hurt. Rest him before the games.' },
+    text: $t('main.TUTORIAL.text.these_three_gauges_are_a_mans') },
   { go: 'contracts', until: () => ui.tab === 'contracts',
-    text: 'There is paid work in town. <b>Follow me to Contracts</b>: press <b>Leave</b>, and on the map walk with <b>W A S D</b> or click the building. Step onto its doorstep and it opens.' },
+    text: `${$t('main.TUTORIAL.text.there_is_paid_work_in_town')}` },
   { tab: 'contracts', target: '#view .panel.list:not(.oneline)',
-    text: 'Patrons hire fighters by the week. Each offer in this list shows who is asking, how many men, and for how long. Click one to read what it pays and what it risks.' },
+    text: $t('main.TUTORIAL.text.patrons_hire_fighters_by_the') },
   { tab: 'contracts', target: '[data-act=cbest]',
-    text: '<b>Pick the best</b> chooses who should go. But a man you send is <b>away</b>: he does not train, and he misses any games held meanwhile. With only two fighters, I would keep them home.' },
+    text: `${$t('main.TUTORIAL.text.pick_the_best_chooses_who_should')}` },
   { go: 'market', until: () => ui.tab === 'market',
-    text: 'Now the <b>Market</b>. This way, dominus.' },
+    text: `${$t('main.TUTORIAL.text.now_the_market_this_way_dominus')}` },
   { tab: 'market', target: '#view .panel.list:not(.sellmen)',
-    text: 'New men arrive here every fifth week. Each shows his power and his three skills. Every man must be fed every week, so buy only when you can afford to keep him.' },
+    text: $t('main.TUTORIAL.text.new_men_arrive_here_every_fifth') },
   { go: 'facilities', until: () => ui.tab === 'facilities',
-    text: 'Now your own house, the <b>Household</b>, at the top left.' },
+    text: `${$t('main.TUTORIAL.text.now_your_own_house_the_household')}` },
   { tab: 'facilities', target: '#view .htiles:not(.solo)',
-    text: 'These are the posts of your household, and whoever is looking for work. Each says what it gives: the fee is paid once, the wage every week. The school\'s own buildings are improved at the <b>Ludus</b>.' },
+    text: `${$t('main.TUTORIAL.text.these_are_the_posts_of_your')}` },
   { tab: 'facilities', target: '#view .ledger',
-    text: 'This ledger shows what a week costs you, and the <b>rations</b> above it are most of that. Do not spend everything: stay in debt too long and the creditors take the house.' },
+    text: `${$t('main.TUTORIAL.text.this_ledger_shows_what_a_week')}` },
   { target: '[data-act=skipdays]', side: 'lefts', until: () => isGamesDay(),
-    text: 'Games are held every thirteenth week. Set your men to train, then press this button (the <b>G</b> key) until they come: it runs the weeks forward to the next market or games.' },
+    text: `${$t('main.TUTORIAL.text.games_are_held_every_thirteenth')}` },
   { go: 'arena', until: () => ui.tab === 'arena' || !isGamesDay(),
-    text: 'It is a games week, and the arena stands outside the walls. <b>Follow me to the east gate</b>, go out at it, and on the map beyond click the <b>Arena</b>. It costs no time.' },
+    text: `${$t('main.TUTORIAL.text.it_is_a_games_week_and_the_arena')}` },
   { tab: 'arena', target: '#view .panel.list',
-    text: 'Each of these rows is a bout: click one and it opens beside them. <b>Might</b>, the number beside each name, says how dangerous that man is this week. <b>&#9650;</b> means your man\'s style beats his opponent\'s, and <b>&#9660;</b> the reverse.' },
+    text: `${$t('main.TUTORIAL.text.each_of_these_rows_is_a_bout')}` },
   { tab: 'arena', target: '.bout:not(.done)', until: () => !G.bouts || G.bouts.some(b => b.done),
-    text: 'Start with a bout marked <b>Favoured</b>. Here, click a fighter\'s name to enter him, or press <b>Pick the best</b> (B). Then <b>To the sand</b> (Enter). I will advise you once it begins.' },
-  { text: 'A win pays a purse and fame, and fame opens bigger arenas. A beaten man may be spared or killed, and wounds keep him out for weeks.' },
-  { text: 'Fighters earn rank from their bouts, and each new rank lets you choose a perk in his dossier.' },
-  { text: 'Three more places stand outside the east gate: the temple, for your <b>Patrons</b>; the tavern, for your <b>Rivals</b>; and the record house, which keeps the <b>Chronicle</b>. The <b>Blacksmith</b> has his forge by the square.' },
-  { text: 'That is the trade. Press <b>H</b> at any time for help, even in the middle of a fight. I will go home now, and speak only when something new happens.' },
+    text: `${$t('main.TUTORIAL.text.start_with_a_bout_marked')}` },
+  { text: $t('main.TUTORIAL.text.a_win_pays_a_purse_and_fame_and') },
+  { text: $t('main.TUTORIAL.text.fighters_earn_rank_from_their') },
+  { text: `${$t('main.TUTORIAL.text.three_more_places_stand_outside')}` },
+  { text: `${$t('main.TUTORIAL.text.that_is_the_trade_press_h_at_any')}` },
 ];
 // Where a tour begun before he walked the town (21 longer steps, read from a panel) is taken up in this one.
 const TUT_WAS = [0, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 22, 23, 24, 26, 28];
@@ -387,98 +387,98 @@ const TUT_WAS = [0, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 22, 2
 const shutNew = () => !Object.keys(tutorState().seen).some(k => /^shut\d/.test(k));      // has he never yet spoken of a shut month?
 const HINTS = [
   { id: 'debt', when: () => G.denarii < 0,
-    text: () => `We are in debt, dominus. If we stay in debt for ${graceDays()} weeks in a row, the creditors take the house, and morale falls every week we owe money. Sell a man, cut the rations, dismiss staff, or win a purse.` },
+    text: () => $t('main.HINTS.text.we_are_in_debt_dominus_if_we', { graceDays: graceDays() }) },
   { id: 'thin', when: () => { const net = stipend() - upkeep(); return net < 0 && G.denarii >= 0 && Math.floor(G.denarii / -net) < daysToGames(); },
-    text: () => 'At this rate we run out of money before the next games, dominus. <b>Household</b> shows where it goes. Cheaper rations, one wage less, or a contract that pays before then would see us through.' },
+    text: () => `${$t('main.HINTS.text.at_this_rate_we_run_out_of_money')}` },
   // The month the arena is shut for building is where a school is ruined. He speaks of the first when it happens; of a
   // later one only if the purse will not last it. Each has an id of its own, so that he can speak again at the next.
   { id: () => 'shut' + (G.shuts || []).length, when: () => { const s = shutAhead(); return s && !G.field && (shutNew() || G.denarii < s.cost) && s; },
     text: s => {
-      const have = Math.max(0, G.denarii), lack = s.cost - G.denarii, when = `The arena is shut for the building for <b>${s.left} ${s.left === 1 ? 'week' : 'weeks'}</b> more, dominus`;
-      if (!shutNew()) return `${when}. At this week's rate the wait until the games on week ${s.back} will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Spend nothing we need not, and find work for the wait.`;
-      const money = !s.cost ? 'The Guild\'s stipend covers our food and wages, so the wait costs us nothing.'
-        : lack > 0 ? `At this week's rate the wait will cost about <b>${s.cost} denarii</b>, and we have ${have}: <b>${lack} short</b>. Spend nothing we need not.`
-        : `At this week's rate the wait will cost about <b>${s.cost} denarii</b>. We have ${have}, which is enough if it is not spent first.`;
-      return `Our name has outgrown the arena, dominus, and they are building a greater one. ${when}: there are no games and no purses until week ${s.back}, but food and wages go on. ${money} While it is shut, <b>Contracts</b> and the country beyond the <b>east gate</b> still pay. It will be so each time our fame reaches a greater arena.`;
+      const have = Math.max(0, G.denarii), lack = s.cost - G.denarii, when = `${$t('main.HINTS.text.the_arena_is_shut_for_the', { left: s.left, v: s.left === 1 ? $t('main.HINTS.text.week') : $t('main.HINTS.text.weeks') })}`;
+      if (!shutNew()) return `${$t('main.HINTS.text.when_at_this_weeks_rate_the_wait', { when, back: s.back, cost: s.cost, have, lack })}`;
+      const money = !s.cost ? $t('main.HINTS.text.the_guilds_stipend_covers_our')
+        : lack > 0 ? `${$t('main.HINTS.text.at_this_weeks_rate_the_wait_will', { cost: s.cost, have, lack })}`
+        : `${$t('main.HINTS.text.at_this_weeks_rate_the_wait_will_2', { cost: s.cost, have })}`;
+      return `${$t('main.HINTS.text.our_name_has_outgrown_the_arena', { when, back: s.back, money })}`;
     } },
   { id: 'field1', when: () => G.field && G.field.far,
-    text: () => 'This is the province, dominus, and the whole school is with you. Move the column with <b>W A S D</b> or by clicking. The map is uncovered as you walk. <b>Marching takes time</b>: the bar at the top left shows how much of this week\'s march is left, and when it runs out the column makes camp and the week ends. Point at any spot to see how many weeks away it is. Once you set out, the weeks left are counted at the bottom of the map. Every step into a place takes a week, and so does making camp (<b>E</b>). <b>M</b> shows the whole map. To go home, walk back in at the town gate.' },
+    text: () => `${$t('main.HINTS.text.this_is_the_province_dominus_and')}` },
   { id: 'field2', when: () => G.field && tutorState().seen.field1 && wildSites().find(st => siteKnown(st) && !siteDone(st)),
-    text: st => `A place has come into view: <b>${st.name}</b>. Hover over a place to see what it is. The red skulls show how hard it will be. Click a name under <b>Places known</b>, on the right, to walk there. If there is a fight, every fit man takes part, up to nine.` },
+    text: st => `${$t('main.HINTS.text.a_place_has_come_into_view_name', { name: st.name })}` },
   { id: 'fieldgames', when: () => G.field && G.field.far && daysToGames() <= 1,
-    text: () => `The games are ${daysToGames() === 0 ? 'this week' : 'next week'}. If we are not back at the arena's door that week they are held without us: no purses, and the Magistrate notices. <b>Go home</b> (R) takes us to the town gate, and the arena is a step from it.` },
+    text: () => `${$t('main.HINTS.text.the_games_are_v_if_we_are_not', { v: daysToGames() === 0 ? $t('main.HINTS.text.this_week') : $t('main.HINTS.text.next_week') })}` },
   { id: 'fieldworn', when: () => G.field && G.roster.some(g => !g.away) && fieldParty().length * 2 <= G.roster.filter(g => !g.away).length,
-    text: () => 'Half the school or more is unfit to fight. <b>Make camp</b> rests them, though more slowly than at home. Or turn for home before something finds us in this state.' },
+    text: () => `${$t('main.HINTS.text.half_the_school_or_more_is_unfit')}` },
   { id: 'fieldfar', when: () => G.field && G.field.far && wildTier(G.field.x, G.field.y) >= 3,
-    text: () => 'We are a long way from town now. The skulls beside the region\'s name, at the top left, show how dangerous it is. Enemies out here are stronger than anything near the town, and the rewards are bigger.' },
+    text: () => $t('main.HINTS.text.we_are_a_long_way_from_town_now') },
   { id: 'hurt', when: () => G.roster.find(g => g.injury > 0 && !g.away),
-    text: g => `<b>${g.name}</b> is wounded. He cannot train or fight until he heals; his row shows the weeks left. A medicus and a better infirmary shorten the wait.` },
+    text: g => `${$t('main.HINTS.text.name_is_wounded_he_cannot_train', { name: g.name })}` },
   { id: 'perk', when: () => G.roster.find(g => g.perkPending > 0),
-    text: g => `<b>${g.name}</b> has earned a new rank. Open his dossier and press <b>Choose a perk</b>. You pick one of three, and the choice is permanent.` },
+    text: g => `${$t('main.HINTS.text.name_has_earned_a_new_rank_open', { name: g.name })}` },
   { id: 'spent', when: () => G.roster.find(g => g.fatigue > 75 && g.injury <= 0 && !g.away),
-    text: g => `<b>${g.name}</b> is exhausted. His charge fills slowly in a fight, and if he trains like this he may be injured. A week or two of rest fixes it${G.autoRest ? '. He will rest without being told while the box above the roster is ticked' : ''}.` },
+    text: g => `${$t('main.HINTS.text.name_is_exhausted_his_charge', { name: g.name, v: G.autoRest ? $t('main.HINTS.text.he_will_rest_without_being_told') : '' })}` },
   { id: 'choose', when: () => G.roster.find(g => abilitiesKnown(g).length > ABILITY_CARRY),
-    text: g => `<b>${g.name}</b> now knows more than five abilities, and only five go with him into the arena. On the <b>Abilities</b> page of his dossier, click an ability to take it out, and another to put it in.` },
+    text: g => `${$t('main.HINTS.text.name_now_knows_more_than_five', { name: g.name })}` },
   { id: 'idle', when: () => G.day >= 3 && !isGamesDay() && G.roster.find(g => !g.away && g.injury <= 0 && g.activity === 'rest' && g.hp >= maxHp(g) && g.fatigue <= 0),
-    text: g => `<b>${g.name}</b> is resting although he is healthy and not tired: a week of training wasted. Set him to train a skill with the buttons on his row, or with keys 1 to 5.` },
+    text: g => `${$t('main.HINTS.text.name_is_resting_although_he_is', { name: g.name })}` },
   { id: 'full', when: () => G.roster.length >= capacity() && G.day >= 2,
-    text: () => 'Every cell is full. To buy another man, improve the <b>Barracks</b> at the <b>Ludus</b> (press <b>The school</b> there), or sell a man: the dealer at the <b>Market</b> shows what he would pay.' },
+    text: () => `${$t('main.HINTS.text.every_cell_is_full_to_buy')}` },
   { id: 'request', when: () => G.request && !G.request.done && !G.field && (G.request.type === 'tithe' || G.request.day === G.day) && G.request,
-    text: r => `${PATRONS[r.patron].name} ask${r.patron === 'guild' ? '' : 's'} something of us, dominus: ${requestText(r)}. If we do it we gain ${r.favor} favour${r.pay ? ` and ${r.pay} denarii` : ''}; if we do not, we lose four. It is listed under <b>Patrons</b>. Once they know us better, you can also <b>ask</b> them for things there.` },
+    text: r => `${$t('main.HINTS.text.name_ask_v_something_of_us', { name: PATRONS[r.patron].name, v: r.patron === 'guild' ? '' : 's', requestText: requestText(r), favor: r.favor, v2: r.pay ? $t('main.HINTS.text.and_pay_denarii', { pay: r.pay }) : '' })}` },
   { id: 'called', when: () => (G.bouts || []).find(b => b.called && !b.done),
-    text: b => `Your challenge to <b>${b.house}</b> is on this week's list of bouts at the <b>Arena</b>: their champion, for a double purse. You made the challenge, dominus. If we send nobody, the town will not let us forget it.` },
+    text: b => `${$t('main.HINTS.text.your_challenge_to_house_is_on', { house: b.house })}` },
   { id: 'grudge', when: () => (G.bouts || []).find(b => b.grudge && !b.done),
-    text: b => `<b>${b.house}</b> has challenged you: there is a grudge match on this week\'s list of bouts at the <b>Arena</b>. Fight it, win or lose, and the feud cools. Ignore it and the Magistrate and your own men will think less of you.` },
+    text: b => `${$t('main.HINTS.text.house_has_challenged_you_there', { house: b.house })}` },
   { id: 'gear', when: () => G.armoury.length > 0,
-    text: () => 'There is a spare piece of gear in the armoury. To give it to a man, select it at the <b>Blacksmith</b> and press <b>Give him</b> beside his name, or open his dossier and go to <b>Gear</b>. A weapon can only be used by the type of fighter it was made for.' },
+    text: () => `${$t('main.HINTS.text.there_is_a_spare_piece_of_gear')}` },
   { id: 'away', when: () => G.jobs.length > 0,
-    text: () => 'Some of our men are away. The <b>Contracts</b> screen shows who, and when they will be back. Sometimes a message will come asking what they should do; I will bring it to you.' },
+    text: () => `${$t('main.HINTS.text.some_of_our_men_are_away_the')}` },
   { id: 'quest', when: () => G.roster.find(g => g.quest && QUESTS[g.quest.id] && !g.away),
-    text: g => `You gave <b>${g.name}</b> your word. The place is ${questWhere(g)}, out through the east gate, and it is marked on the province map. Take the whole school there, and do not keep him waiting for weeks.` },
+    text: g => `${$t('main.HINTS.text.you_gave_name_your_word_the', { name: g.name, questWhere: questWhere(g) })}` },
   { id: 'gate', when: () => gateOpen() && !G.field,
-    text: () => 'The gate-captain will let you past the arena now. Out at the <b>east gate</b>, beyond the arena and the tavern, is the province: lairs, outlaws, old tombs, and stranger things. The whole school marches out together. Weeks pass as you march, and each place you go into takes a week. Watch the date of the games: they are held without you if you are away.' },
+    text: () => `${$t('main.HINTS.text.the_gate_captain_will_let_you')}` },
   { id: 'asked', when: () => G.contracts.find(c => c.asked),
-    text: c => `${PATRONS[c.patron].name} has asked for your house by name: see <b>Contracts</b>. It earns more favour than ordinary work, and you lose favour if it is still on the board at the next market week.` },
+    text: c => `${$t('main.HINTS.text.name_has_asked_for_your_house_by', { name: PATRONS[c.patron].name })}` },
   { id: 'festival', when: () => G.festival && G.festival.day - G.day <= 5 && G.festival.day > G.day,
-    text: () => `A festival is coming: <b>${FESTIVALS[G.festival.type].name}</b>. ${FESTIVALS[G.festival.type].blurb} It is held on a games week, alongside the ordinary bouts. Have your best men rested for it.` },
+    text: () => `${$t('main.HINTS.text.a_festival_is_coming_name_blurb', { name: FESTIVALS[G.festival.type].name, blurb: FESTIVALS[G.festival.type].blurb })}` },
   { id: 'tourney', when: () => G.tourney && G.tourney.state === 'open',
-    text: () => 'The tournament is open for entries at the <b>Arena</b>. You enter one champion. He fights up to three bouts in one day with little rest between them, and the last man standing wins the laurel. He takes no part in the ordinary games that week.' },
+    text: () => `${$t('main.HINTS.text.the_tournament_is_open_for')}` },
   { id: 'feud', when: () => G.houses.find(H => H.grudge >= 40),
-    text: H => `The feud with <b>${houseDef(H.id).name}</b> is now so bad that their champion will challenge you at the next games. Refuse him and the town, and your own men, will think less of you. See <b>Rivals</b>.` },
+    text: H => `${$t('main.HINTS.text.the_feud_with_name_is_now_so_bad', { name: houseDef(H.id).name })}` },
   { id: 'bond', when: () => G.bonds.length > 0,
-    text: () => 'Two of your men have formed a bond. Friends hit harder when they fight side by side, and grieve if one dies. Rivals train harder, but fight worse on the same side. It is on the <b>Story</b> page of each man.' },
+    text: () => `${$t('main.HINTS.text.two_of_your_men_have_formed_a')}` },
   { id: 'morale', when: () => G.roster.find(g => g.morale < 30 && !g.away),
-    text: g => `<b>${g.name}</b> has low morale. Men like this train slowly and yield early, and may desert if sent away on a contract. Better rations, a cook, the baths and victories all help.` },
+    text: g => `${$t('main.HINTS.text.name_has_low_morale_men_like', { name: g.name })}` },
   { id: 'tier', when: () => tier() >= 1,
-    text: () => `The house has made its name: we now fight at the <b>${TIERS[tier()].name}</b>. The purses are richer and the opponents harder. Some bouts are now <b>to the death</b>, marked in red. Think twice before you enter one.` },
+    text: () => `${$t('main.HINTS.text.the_house_has_made_its_name_we', { name: TIERS[tier()].name })}` },
   { id: 'veteran', when: () => G.roster.find(canFree),
-    text: g => `<b>${g.name}</b> has eight victories. You may free him by granting him the wooden sword, on the <b>Orders</b> page of his dossier. He leaves for good, the school gains fame, and every man left in the yard gains morale.` },
+    text: g => `${$t('main.HINTS.text.name_has_eight_victories_you_may', { name: g.name })}` },
 ];
 
 // What he says the first time each thing happens in a fight: shown over the arena, one at a time. `when` says it is the
 // moment for it, `gone` that the moment has passed and it should be taken down unanswered (to be said another time).
 const FIGHT_HINTS = [
   { id: 'f_card', when: B => B.intro > 0.6 && B.introDur - B.intro > 0.9, gone: B => B.intro <= 0.3,
-    text: () => 'This card shows the two sides: who they are, their power and their style. Below that is how they compare, and whose style has the edge. Click the sand to put it away.' },
+    text: () => $t('main.FIGHT_HINTS.text.this_card_shows_the_two_sides') },
   { id: 'f_keys', when: B => B.hands && B.me && B.intro <= 0 && !B.over && !B.take, gone: B => B.over || !B.hands || !B.me, hold: () => true, top: () => true,
-    text: B => `You fight as <b>${B.me.g.name}</b> with your own hands: he is the man under the gold mark. <b>W A S D</b> move him. The <b>left mouse button</b> strikes at the man he faces. Draw the mouse a little way while the button is down and the blow is sent that way: towards his man a thrust, down an overhead blow, up a rising cut, away from him a low cut at the leg, and aslant one of the four between them: there are eight, and the rose where you pressed names each and what it may do. When a man or a beast begins a blow at him, a <b>ring</b> shows over that man's head and fills as the blow comes. As it is about to fall the fight stops for a moment, and the way he swept the blow is drawn in red. Hold the <b>right button</b> and flick the mouse <b>against</b> it, whichever way it comes: up at a blow coming down, towards him at a thrust, aslant at one that comes aslant. A <b>dome</b> opens on that side, wider the sooner you answer, and a blow that comes in through it is turned and the striker thrown off it. Your own blows are shown the same way, in gold, and the other man answers them. His skills and his kit still decide how hard and how surely he hits. The keys are written under the sand, and <b>P</b> pauses.${myMen(B).length > 1 ? ' Your other men fight for themselves. For the first few seconds, until he has struck or been hurt, you may <b>fight as another</b> of them instead: click that man on the sand, or his name under the sand.' : ''}` },
+    text: B => `${$t('main.FIGHT_HINTS.text.you_fight_as_name_with_your_own', { name: B.me.g.name, v: myMen(B).length > 1 ? ` ${$t('main.FIGHT_HINTS.text.your_other_men_fight_for')}` : '' })}` },
   { id: 'f_ring', when: B => B.hands && B.me && !B.over && B.intro <= 0 && !B.take && !B.moment && !B.cut && !!toldSoonest(B) && toldSoonest(B).t <= (toldSoonest(B).t0 || 1) * 0.65, gone: B => B.over || !B.me || !toldSoonest(B), hold: () => true, top: () => true,
     at: B => toldSoonest(B),
-    text: B => { const o = toldSoonest(B); return `<b>${o.g.beast ? 'The ' + o.c.name.toLowerCase() : o.g.name}</b> has begun a blow at your man. The <b>ring</b> over his head fills as it comes. When it is full the fight stops for a moment and ${o.g.beast ? 'its' : 'his'} swipe is drawn in red: hold the <b>right button</b> and flick the mouse against it. A <b>white point</b> in the ring says which blow he means: pointing <b>down</b>, an overhead blow, slower to come, but it may daze; pointing <b>up</b>, a rising cut, which gets under a shield and may cut the arm; pointing <b>at your man</b>, a thrust, which may open a vein; pointing <b>away</b> from him, a low cut, which may lame him. Pointing <b>aslant</b>, it is one of the four between them, and comes in from there.`; } },
+    text: B => { const o = toldSoonest(B); return `${$t('main.FIGHT_HINTS.text.v_has_begun_a_blow_at_your_man', { v: o.g.beast ? $t('main.FIGHT_HINTS.text.the_name', { name: o.c.name.toLowerCase() }) : o.g.name, v2: o.g.beast ? $t('main.FIGHT_HINTS.text.its') : $t('main.FIGHT_HINTS.text.his') })}`; } },
   { id: 'f_moment', when: B => B.hands && B.me && !B.over && !!B.moment && B.moment.mine && !B.moment.cast && !B.moment.said && B.moment.age > 0.15, gone: B => !B.moment || !B.moment.mine || !!B.moment.said, hold: () => true, top: () => true,
-    text: () => 'His blow is about to fall, and the fight is held for your answer. The <b>red line</b> is the way he swept it; the ring round your man is the time you have. Hold the <b>right button</b> and flick the mouse <b>against</b> the red line: <b>up</b> at a blow coming down, <b>down</b> at one coming up, <b>towards him</b> at a thrust, <b>away</b> from him at a low cut, which comes in behind the leg, and <b>aslant</b> at one that comes aslant: the dome goes up wherever you flick it. A <b>dome</b> opens on that side. The sooner you answer, the further round it reaches and the longer he is thrown off when his blow is turned on it; a narrow one must be raised nearly square against the blow. A blow that gets past the dome is left to your man\'s own feet and shield.' },
+    text: () => `${$t('main.FIGHT_HINTS.text.his_blow_is_about_to_fall_and')}` },
   { id: 'f_hud', when: B => !B.hands && B.intro <= 0 && !B.over && B.time > 1.2, gone: B => B.over || B.hands || B.time > 16,
-    text: () => 'Your men are red; theirs are blue. Each corner shows a man\'s health as a number and, in gold, his <b>charge</b>. Hover over any fighter to see everything about him. <b>P</b> pauses, and <b>L</b> opens the log of everything that has happened. <b>You: watching</b>, on the bar below, puts your own hands into the fight.' },
+    text: () => `${$t('main.FIGHT_HINTS.text.your_men_are_red_theirs_are_blue')}` },
   { id: 'f_charge', when: B => B.hands && B.me && !B.over && B.intro <= 0 && !B.take && !B.moment && !B.cut && B.me.charge >= 100 && B.me.stun <= 0, gone: B => B.over || !B.me || B.me.charge < 100, hold: () => true, top: () => true,
-    text: B => `<b>${B.me.g.name}</b>'s <b>charge</b> is full: the gold bar under his health. It buys one <b>ability</b>, and the fight has stopped for you to choose it. Each card says what the ability does, the reasons for and against using it right now, and roughly what it would do to the man he faces. Press its number (<b>1</b>${B.me.abl.length > 1 ? ' to <b>' + B.me.abl.length + '</b>' : ''}) or click the card.${liveFoes(B, B.me).length > 1 ? ' <b>Tab</b>, or a click on one of theirs, changes whom he faces.' : ''} <b>Hold it</b> (Q) if the moment is wrong: he fights on with it full, and you are asked again in a few seconds.` },
+    text: B => `${$t('main.FIGHT_HINTS.text.name_s_charge_is_full_the_gold', { name: B.me.g.name, v: B.me.abl.length > 1 ? ' to <b>' + B.me.abl.length + '</b>' : '', v2: liveFoes(B, B.me).length > 1 ? ` ${$t('main.FIGHT_HINTS.text.tab_or_a_click_on_one_of_theirs')}` : '' })}` },
   { id: 'f_answer', when: B => B.hands && B.me && !B.over && !!B.moment && !!B.moment.cast && !B.moment.said && B.moment.age > 0.15, gone: B => !B.moment || !B.moment.cast || !!B.moment.said, hold: () => true, top: () => true,
-    text: B => `<b>${B.moment.cast.f.g.beast ? 'The ' + B.moment.cast.f.c.name.toLowerCase() : B.moment.cast.f.g.name}</b> is about to use <b>${B.moment.cast.ab.name}</b> on your man, and the fight is held for his answer as it is for a blow, but only <b>half as long</b>. The <b>red line</b> is the way it comes in. Hold the <b>right button</b> and flick the mouse <b>against</b> it. A dome that meets it <b>turns</b> it: he takes half the hurt, keeps his feet, and a net goes by him. It costs no charge. The plate at the foot of the sand names the ability and about what it would do to him.` },
+    text: B => `${$t('main.FIGHT_HINTS.text.v_is_about_to_use_name_on_your', { v: B.moment.cast.f.g.beast ? $t('main.FIGHT_HINTS.text.the_name', { name: B.moment.cast.f.c.name.toLowerCase() }) : B.moment.cast.f.g.name, name: B.moment.cast.ab.name })}` },
   { id: 'f_take', when: B => !!B.take && !B.over && !!B.fell, gone: B => !B.take, top: () => true,
-    text: () => 'Your man is out of it, and the fight waits for you. You take up another of yours and fight on as him: click him, here or on the sand, or press his number. Or let them fight it out for themselves, and watch.' },
+    text: () => $t('main.FIGHT_HINTS.text.your_man_is_out_of_it_and_the') },
   { id: 'f_low', when: B => !B.over && B.intro <= 0 && canOrder(B, 'yield') && B.fighters.some(f => f.team === 0 && !out(f) && f.hp < f.maxHp * 0.3), gone: B => B.over || B.towel, hold: B => !!(B.hands && B.me), top: B => !!(B.hands && B.me),
-    text: () => 'One of your men is close to going down: his row is flashing red. <b>Throw in the cloth</b> (press C twice) makes your worst-hurt man yield at once. A man who yields is spared far more often than one who is struck down. You can do it once per bout.' },
+    text: () => `${$t('main.FIGHT_HINTS.text.one_of_your_men_is_close_to')}` },
   { id: 'f_end', when: B => B.over && B.outro > 0.9 && !B.wild && !B.hunt, gone: () => false,
-    text: () => 'The fight is over. Now the crowd judges each fallen man: watch the stands, and the editor\'s thumb above his box. A good show means more of them are spared. Then the summary appears, and a click takes you to the result.' },
+    text: () => $t('main.FIGHT_HINTS.text.the_fight_is_over_now_the_crowd') },
 ];
 const toldSoonest = B => tolds(B).reduce((a, o) => !a || o.t < a.t ? o : a, null);      // of the blows on their way to his man, the one that lands first
 function paintFightTip() {
@@ -500,7 +500,7 @@ function paintFightTip() {
     el.hidden = !h;
     if (h) {
       el.className = o ? 'bubble' : top ? 'top' : '';
-      el.innerHTML = `<div class="who">Your steward</div><p>${h.text(B)}</p>${hold ? '<div class="wait">The fight waits while you read.</div>' : ''}<div class="row"><button class="primary" data-act="fhintok" data-v="${h.id}">Understood${hold ? ' <span class="k">Enter</span>' : ''}</button><button data-act="tutoff" style="margin-left:auto">No more advice</button></div>`;
+      el.innerHTML = `<div class="who">${$t('main.paintFightTip.your_steward')}</div><p>${h.text(B)}</p>${hold ? `<div class="wait">${$t('main.paintFightTip.the_fight_waits_while_you_read')}</div>` : ''}<div class="row"><button class="primary" data-act="fhintok" data-v="${h.id}">Understood${hold ? ' <span class="k">Enter</span>' : ''}</button><button data-act="tutoff" style="margin-left:auto">${$t('main.paintFightTip.no_more_advice')}</button></div>`;
     }
   }
   fightTipPlace(el, o, B);
@@ -514,7 +514,7 @@ function fightTipPlace(el, o, B) {
   if (!o || !spot || !cv) { if (spot) spot.hidden = true; if (el.style.left) el.style.left = el.style.top = ''; return; }
   const z = ui.z || 1, vw = innerWidth, vh = innerHeight, n1 = v => Math.round(v * 10) / 10;
   const cr = cv.getBoundingClientRect(), k = cr.width / 1280, p = toldAt(B, o), cx = cr.left + p.x * k, cy = cr.top + p.y * k, r = p.r * k * 1.7;
-  const d = `M0 0H${n1(vw / z)}V${n1(vh / z)}H0ZM${n1((cx - r) / z)} ${n1(cy / z)}a${n1(r / z)} ${n1(r / z)} 0 1 0 ${n1(2 * r / z)} 0a${n1(r / z)} ${n1(r / z)} 0 1 0 ${n1(-2 * r / z)} 0Z`;
+  const d = $t('main.fightTipPlace.d.m0_0h_n1_v_n12_h0zm_n13_n14_a', { n1: n1(vw / z), n12: n1(vh / z), n13: n1((cx - r) / z), n14: n1(cy / z), n15: n1(r / z), n16: n1(r / z), n17: n1(2 * r / z), n18: n1(r / z), n19: n1(r / z), n110: n1(-2 * r / z) });
   if (spot._d !== d) { spot._d = d; spot.style.clipPath = `path(evenodd, "${d}")`; }
   spot.hidden = false;
   const b = el.getBoundingClientRect(), W = b.width, H = b.height, gap = 11 * z, A = [cx - r, cy - r, 2 * r, 2 * r];
@@ -561,11 +561,11 @@ function renderTutor() {
     stewardTo(door ? (isOut(door) ? 'gate' : door) : s.tab && !isOut(s.tab) ? s.tab : vil.stew ? vil.stew.key : isOut(ui.tab) ? 'gate' : ui.tab, !ui.stewNew);
     ui.stewNew = false;
     if (fresh) { if (ui.stewardSaid) SFX.ui('hint'); ui.stewardSaid = 'step' + t.step; }
-    el.innerHTML = stewardSays(`Your steward &middot; ${t.step + 1} of ${TUTORIAL.length}`,
-      s.text + (away ? ` <span class="dim">Walk to ${TAB_NAMES[s.tab]}.</span>` : s.until ? ' <span class="dim">Do it, and I will go on.</span>' : ''),
-      `<button class="${s.until ? '' : 'primary'}" data-act="tutnext"${s.until ? tip('Goes on to the next thing without doing this one.') : ''}>${s.until ? 'Skip' : last ? 'Thank you' : 'Next'}</button>
-       ${TUTORIAL.slice(0, t.step).some(x => !x.until) ? '<button data-act="tutback">Back</button>' : ''}
-       <button data-act="tutoff" style="margin-left:auto">Dismiss him</button>`, t.step / TUTORIAL.length);
+    el.innerHTML = stewardSays($t('main.renderTutor.your_steward_v_of_length', { v: t.step + 1, length: TUTORIAL.length }),
+      s.text + (away ? ` <span class="dim">${$t('main.renderTutor.walk_to_tab_names', { TAB_NAMES: TAB_NAMES[s.tab] })}</span>` : s.until ? ` <span class="dim">${$t('main.renderTutor.do_it_and_i_will_go_on')}</span>` : ''),
+      `<button class="${s.until ? '' : 'primary'}" data-act="tutnext"${s.until ? tip($t('main.renderTutor.goes_on_to_the_next_thing')) : ''}>${s.until ? $t('main.renderTutor.skip') : last ? $t('main.renderTutor.thank_you') : $t('main.renderTutor.next')}</button>
+       ${TUTORIAL.slice(0, t.step).some(x => !x.until) ? `<button data-act="tutback">${$t('main.renderTutor.back')}</button>` : ''}
+       <button data-act="tutoff" style="margin-left:auto">${$t('main.renderTutor.dismiss_him')}</button>`, t.step / TUTORIAL.length);
     el.hidden = false;
     const targets = s.target && !away ? [...document.querySelectorAll(s.target)] : [];
     targets.forEach(x => x.classList.add('tut-glow'));
@@ -581,7 +581,7 @@ function renderTutor() {
     const about = h.when();
     if (!about) continue;
     if (ui.stewardSaid !== 'hint' + id) { SFX.ui('hint'); ui.stewardSaid = 'hint' + id; }
-    el.innerHTML = stewardSays('Your steward', h.text(about), `<button class="primary" data-act="hintok" data-v="${id}">Understood</button><button data-act="tutoff" style="margin-left:auto">No more advice</button>`);
+    el.innerHTML = stewardSays($t('main.paintFightTip.your_steward'), h.text(about), `<button class="primary" data-act="hintok" data-v="${id}">${$t('main.renderTutor.understood')}</button><button data-act="tutoff" style="margin-left:auto">${$t('main.paintFightTip.no_more_advice')}</button>`);
     el.hidden = false;
     tutorPlace();
     return;
@@ -647,9 +647,9 @@ function fieldDayDone() { render(); showWhatCame(); }
 // ---- choosing a perk ----
 // Which perks sit well with which style of fighting: no more than a word of advice.
 const PERK_SUITS = { str: ['brute', 'bloodthirsty', 'lionheart', 'ironhide', 'thickskin', 'killer', 'finisher', 'shieldmate', 'testudo', 'longreach'], agi: ['quick', 'guarded', 'ironlungs', 'tireless', 'showy', 'fleet', 'duelist', 'opener', 'twinfury', 'longnet'], skl: ['keen', 'killer', 'guarded', 'disciplined', 'steady', 'duelist', 'quickstudy', 'undershield', 'ironwill'] };
-const PERK_KIND = { brute: 'Attack', quick: 'Attack', keen: 'Attack', bloodthirsty: 'Attack', lionheart: 'Attack', killer: 'Attack', ironhide: 'Defence', guarded: 'Defence', thickskin: 'Defence', steady: 'Spirit', showy: 'The crowd', disciplined: 'Training', tireless: 'Training', ironlungs: 'Abilities',
-  duelist: 'Attack', shieldmate: 'Attack', finisher: 'Attack', opener: 'Abilities', quickstudy: 'Abilities', fleet: 'Defence', ironwill: 'Defence', mender: 'Training', teacher: 'Training', darling: 'The crowd',
-  testudo: 'His craft', undershield: 'His craft', longnet: 'His craft', longreach: 'His craft', twinfury: 'His craft' };
+const PERK_KIND = { brute: $t('main.PERK_KIND.brute.attack'), quick: $t('main.PERK_KIND.brute.attack'), keen: $t('main.PERK_KIND.brute.attack'), bloodthirsty: $t('main.PERK_KIND.brute.attack'), lionheart: $t('main.PERK_KIND.brute.attack'), killer: $t('main.PERK_KIND.brute.attack'), ironhide: $t('main.PERK_KIND.ironhide.defence'), guarded: $t('main.PERK_KIND.ironhide.defence'), thickskin: $t('main.PERK_KIND.ironhide.defence'), steady: $t('main.PERK_KIND.steady.spirit'), showy: $t('main.PERK_KIND.showy.the_crowd'), disciplined: $t('main.PERK_KIND.disciplined.training'), tireless: $t('main.PERK_KIND.disciplined.training'), ironlungs: $t('main.PERK_KIND.ironlungs.abilities'),
+  duelist: $t('main.PERK_KIND.brute.attack'), shieldmate: $t('main.PERK_KIND.brute.attack'), finisher: $t('main.PERK_KIND.brute.attack'), opener: $t('main.PERK_KIND.ironlungs.abilities'), quickstudy: $t('main.PERK_KIND.ironlungs.abilities'), fleet: $t('main.PERK_KIND.ironhide.defence'), ironwill: $t('main.PERK_KIND.ironhide.defence'), mender: $t('main.PERK_KIND.disciplined.training'), teacher: $t('main.PERK_KIND.disciplined.training'), darling: $t('main.PERK_KIND.showy.the_crowd'),
+  testudo: $t('main.PERK_KIND.testudo.his_craft'), undershield: $t('main.PERK_KIND.testudo.his_craft'), longnet: $t('main.PERK_KIND.testudo.his_craft'), longreach: $t('main.PERK_KIND.testudo.his_craft'), twinfury: $t('main.PERK_KIND.testudo.his_craft') };
 // What a perk would change for this man, in his own figures: he is weighed as he would walk onto the sand with and without it.
 function perkEffect(g, t) {
   const rows = [];
@@ -661,22 +661,22 @@ function perkEffect(g, t) {
     try { b = makeFighter(g, 0, 0, 1); b3 = makeFighter(g, 0, 0, 3); r1 = trainRate(g); t1 = trainTire(g, false); h1 = restGain(g)[0]; } finally { g.traits.pop(); }
     const add = (lab, x, y, fmt, lowGood) => { if (Math.abs(y - x) > 1e-6) rows.push(`<div><span>${lab}</span><b>${fmt(x)}</b><i>&rarr;</i><b class="${(y > x) !== !!lowGood ? 'good' : 'bad'}">${fmt(y)}</b></div>`); };
     const pc = v => Math.round(v * 100) + '%', f1 = v => v.toFixed(1);
-    add('Damage per blow', a.dmg, b.dmg, f1);
-    add('Seconds between blows', a.atkTime, b.atkTime, v => v.toFixed(2), true);
-    add('Health', a.maxHp, b.maxHp, v => Math.round(v));
-    add('Armour', a.armor, b.armor, f1);
-    add('Dodge', a.dodge, b.dodge, pc); add('Block', a.block, b.block, pc);
-    add('Accuracy', a.acc, b.acc, pc); add('Critical hit chance', a.crit, b.crit, pc);
-    add('Critical hit damage', a.critMult, b.critMult, v => '&times;' + v.toFixed(1));
-    add('Crowd appeal', a.show, b.show, pc);
-    add('Charge fills at', a.chargeRate, b.chargeRate, pc);
-    add('Training speed', r0, r1, pc);
-    add('Fatigue from a week of training', t0, t1, f1, true);
-    add('Health from a week of rest', h0, h1, v => Math.round(v));
-    add('Speed on the sand', a.speed, b.speed, f1); add('Reach', a.reach, b.reach, v => Math.round(v));
-    add('Stuns shortened by', a.stunRes, b.stunRes, pc); add('Charge at the start', a.charge, b.charge, v => Math.round(v) + '%');
-    if (Math.abs(b.dmg - a.dmg) < 1e-6) add('Damage when fighting beside others', a3.dmg, b3.dmg, f1);
-    add('Damage taken when fighting beside others', 1 - a3.resist, 1 - b3.resist, pc, true);
+    add($t('main.perkEffect.damage_per_blow'), a.dmg, b.dmg, f1);
+    add($t('main.perkEffect.seconds_between_blows'), a.atkTime, b.atkTime, v => v.toFixed(2), true);
+    add($t('main.BAR_NAMES.hp.health'), a.maxHp, b.maxHp, v => Math.round(v));
+    add($t('main.perkEffect.armour'), a.armor, b.armor, f1);
+    add($t('main.perkEffect.dodge'), a.dodge, b.dodge, pc); add('Block', a.block, b.block, pc);
+    add($t('main.perkEffect.accuracy'), a.acc, b.acc, pc); add($t('main.perkEffect.critical_hit_chance'), a.crit, b.crit, pc);
+    add($t('main.perkEffect.critical_hit_damage'), a.critMult, b.critMult, v => '&times;' + v.toFixed(1));
+    add($t('main.perkEffect.crowd_appeal'), a.show, b.show, pc);
+    add($t('main.perkEffect.charge_fills_at'), a.chargeRate, b.chargeRate, pc);
+    add($t('main.perkEffect.training_speed'), r0, r1, pc);
+    add($t('main.perkEffect.fatigue_from_a_week_of_training'), t0, t1, f1, true);
+    add($t('main.perkEffect.health_from_a_week_of_rest'), h0, h1, v => Math.round(v));
+    add($t('main.perkEffect.speed_on_the_sand'), a.speed, b.speed, f1); add($t('main.perkEffect.reach'), a.reach, b.reach, v => Math.round(v));
+    add($t('main.perkEffect.stuns_shortened_by'), a.stunRes, b.stunRes, pc); add($t('main.perkEffect.charge_at_the_start'), a.charge, b.charge, v => Math.round(v) + '%');
+    if (Math.abs(b.dmg - a.dmg) < 1e-6) add($t('main.perkEffect.damage_when_fighting_beside'), a3.dmg, b3.dmg, f1);
+    add($t('main.perkEffect.damage_taken_when_fighting'), 1 - a3.resist, 1 - b3.resist, pc, true);
   } catch (e) { /* the description alone will have to do */ }
   return rows.join('');
 }
@@ -685,88 +685,88 @@ function perkModal(g) {
   const cards = offer.map((t, i) => {
     const T = TRAITS[t], armed = ui.perkArm === g.id + ':' + t, suits = st && PERK_SUITS[st].includes(t), fx = perkEffect(g, t);
     return `<button class="perkcard ${armed ? 'armed' : ''} ${T.cls ? 'craft' : ''}" data-act="pickperk" data-v="${g.id}" data-w="${t}">
-      <span class="k">${i + 1}</span><span class="kind">${PERK_KIND[t] || 'Perk'}</span>
+      <span class="k">${i + 1}</span><span class="kind">${PERK_KIND[t] || $t('main.perkModal.cards.perk')}</span>
       <b>${T.name}</b>
       <span class="desc">${T.desc}</span>
-      ${fx ? `<span class="fx"><em>For ${g.name}</em>${fx}</span>` : '<span class="fx none">Its effect depends on the situation, so there are no figures to show.</span>'}
-      ${suits ? `<span class="suits">${ic(st)} Suits his ${STAT_NAMES[st].toLowerCase()} style</span>` : ''}
-      <span class="take">${armed ? 'Sure? This is permanent. Press again.' : 'Choose'}</span></button>`;
+      ${fx ? `<span class="fx">${$t('main.perkModal.cards.for_name_fx', { name: g.name, fx })}</span>` : `<span class="fx none">${$t('main.perkModal.cards.its_effect_depends_on_the')}</span>`}
+      ${suits ? `<span class="suits">${$t('main.perkModal.cards.ic_suits_his_stat_names_style', { ic: ic(st), STAT_NAMES: STAT_NAMES[st].toLowerCase() })}</span>` : ''}
+      <span class="take">${armed ? $t('main.perkModal.cards.sure_this_is_permanent_press') : $t('main.perkModal.cards.choose')}</span></button>`;
   }).join('');
   return `<div class="perkbox"><div class="perkhead"><canvas class="portrait" width="192" height="224" data-portrait="${g.id}"></canvas>
-      <div><div class="rise">Rises to ${RANKS[g.rank].name}</div><h2>${g.name}</h2>
-        <div class="dline">${c.name} of ${g.origin} &middot; ${ratingLine(g)} &middot; ${styleMark(g)} &middot; ${g.wins}W ${g.losses}L</div>
-        <div class="has">${g.traits.length ? g.traits.map(t => TRAITS[t] ? `<span class="chip ${TRAITS[t].good ? '' : 'red'}"${tip(TRAITS[t].desc)}>${TRAITS[t].name}</span>` : '').join('') : '<span class="dim">No traits yet.</span>'}</div></div></div>
-    <p class="perklead">Choose what the arena has taught him: one perk of these three, and the choice is permanent.${g.perkPending > 1 ? ` <b>He has ${g.perkPending} to choose</b>: another three follow this.` : ''}</p>
+      <div><div class="rise">${$t('main.perkModal.rises_to_name', { name: RANKS[g.rank].name })}</div><h2>${g.name}</h2>
+        <div class="dline">${$t('main.perkModal.name_of_origin_ratingline', { name: c.name, origin: g.origin, ratingLine: ratingLine(g), styleMark: styleMark(g), wins: g.wins, losses: g.losses })}</div>
+        <div class="has">${g.traits.length ? g.traits.map(t => TRAITS[t] ? `<span class="chip ${TRAITS[t].good ? '' : 'red'}"${tip(TRAITS[t].desc)}>${TRAITS[t].name}</span>` : '').join('') : `<span class="dim">${$t('main.perkModal.no_traits_yet')}</span>`}</div></div></div>
+    <p class="perklead">${$t('main.perkModal.choose_what_the_arena_has_taught', { v: g.perkPending > 1 ? ` ${$t('main.perkModal.he_has_perkpending_to_choose', { perkPending: g.perkPending })}` : '' })}</p>
     <div class="perkcards">${cards}</div>
-    <div class="row"><button data-act="close">Decide later</button>
-      ${(why => `<button data-act="perkreroll" data-v="${g.id}" ${why ? 'disabled' : ''}${tip(`Pay to be offered three different perks in place of these. You can do this once for each choice.${why ? '\n' + why : ''}`)}>Another three &mdash; ${perkRerollCost(g)}</button>`)(perkRerollBlock(g))}
-      <span class="dim" style="font-size:12px;margin-left:auto">Keys 1&ndash;${offer.length}, twice to confirm</span></div></div>`;
+    <div class="row"><button data-act="close">${$t('main.perkModal.decide_later')}</button>
+      ${(why => `<button data-act="perkreroll" data-v="${g.id}" ${why ? 'disabled' : ''}${tip($t('main.perkModal.pay_to_be_offered_three', { v: why ? '\n' + why : '' }))}>${$t('main.perkModal.another_three_perkrerollcost', { perkRerollCost: perkRerollCost(g) })}</button>`)(perkRerollBlock(g))}
+      <span class="dim" style="font-size:12px;margin-left:auto">${$t('main.perkModal.keys_1_length_twice_to_confirm', { length: offer.length })}</span></div></div>`;
 }
 
 // The book of the trade: a page to each part of it, opened at the page for wherever you are standing.
-const HELP_TABS = [['basics', 'The week'], ['fighters', 'Fighters'], ['fights', 'The sand'], ['hands', 'Your hands'], ['town', 'The town'], ['province', 'The province'], ['legend', 'Marks'], ['keys', 'Keys'], ['fkeys', 'Fight keys']];
+const HELP_TABS = [['basics', $t('main.HELP_TABS.the_week')], ['fighters', $t('main.HELP_TABS.fighters')], ['fights', $t('main.HELP_TABS.the_sand')], ['hands', $t('main.HELP_TABS.your_hands')], ['town', $t('main.HELP_TABS.the_town')], ['province', $t('main.HELP_TABS.the_province')], ['legend', $t('main.HELP_TABS.marks')], ['keys', $t('main.HELP_TABS.keys')], ['fkeys', $t('main.HELP_TABS.fight_keys')]];
 function helpModal() {
   if (!HELP_TABS.some(t => t[0] === ui.helpTab)) ui.helpTab = 'basics';
   const sec = (h, body) => `<div class="hsec"><h3>${h}</h3><p>${body}</p></div>`;
   const keys = (title, rows) => `<div class="hsec"><h3>${title}</h3><table class="keys">${rows.map(([k, t]) => `<tr><td><b>${k}</b></td><td>${t}</td></tr>`).join('')}</table></div>`;
   const pages = {
-    basics: () => sec('Time', 'Nothing happens until you <b>end the week</b>. Each week every man trains one skill, spars or rests, and you pay for food and wages. Every fifth week is <b>market week</b>: the market, the smith, the hiring hall and the contract board all get new stock. Every thirteenth week, once a season, there are <b>games</b> at the arena.')
-      + sec('The arena\'s year', 'Each time your fame reaches a greater arena, the arena is <b>shut for thirty weeks</b> from the next week while it is built: no bouts, no purses and no festivals, though the town carries on as usual. Use that time for training, contracts, and trips out of the east gate. Then the new arena opens, and the games go on as before. The side bar always shows how long it is until the next games.')
-      + sec('The aim', `Win bouts for purses and <b>fame</b>. Fame opens bigger arenas, and at ${FINAL_FAME} the Emperor sends for you. If you lose every man, or stay in debt beyond the weeks of grace, the house falls.`)
-      + sec('Money', 'Purses, wagers, contracts and the Guild\'s stipend bring money in. Food, wages, men and gear take it out. The ledger under <b>Household</b> shows each week\'s balance.')
-      + sec('Debt and heirs', 'When your money falls below zero the creditors allow a few weeks of grace, and then take the ludus. That is not the end: an heir starts again with whatever the family managed to keep, and legacy points buy a better start. The same happens if you lose every man and cannot afford another.')
-      + sec('Where to look', 'Hover over anything to see what it means, or move to it with Tab. <b>Settings</b>, in the menu, can stop the pictures moving, turn off the single-key shortcuts, and make Tab stop at every explanation. The steward can take you through the first week again: use the button at the bottom of this page. The <b>Encyclopedia</b>, in the menu, has a page for every style, ability, trait, piece of gear, building and beast.')
-      + sec('Saving', 'The game saves itself after everything you do, and keeps a backup from the morning of the last market week. <b>Saves</b>, at the bottom of the side bar, holds five campaigns.'),
-    fighters: () => sec('Three skills', '<b>Strength</b> hits harder and gives more health. <b>Agility</b> attacks faster and dodges. <b>Skill</b> lands more blows, scores more critical hits and blocks. <b>Power</b> is the three added together.')
-      + sec('Style', 'A man\'s highest skill is his style. <b>Strength beats Agility, Agility beats Skill, Skill beats Strength</b>: the style with the edge hits 10% harder. If his two highest skills are equal he has no style: no edge and no weakness.')
-      + sec('Training', 'Train a skill and its bar fills. When the bar is full, the skill goes up by one. <b>Potential</b> (the stars) is how fast he learns it. Training tires him. A tired man trains worse and fights worse, and an exhausted one must rest.')
-      + sec('Abilities', 'Each skill teaches an ability at 5, 10, 16, 22 and 28, different for each type of fighter. He takes five into a fight. Once he knows more than five, choose which on his Abilities page.')
-      + sec('Rank and perks', 'Fights give experience, experience raises his rank, and each new rank lets you choose a perk. The traits he arrived with, good and bad, are permanent.')
-      + sec('Morale, wounds, bonds', 'Low morale makes a man worse at everything. Wounds keep him out for weeks: an infirmary and a medicus shorten that. Men make friends and rivals. A man grieves when a friend dies, and may swear revenge.')
-      + sec('Freedom', 'After eight victories you may free a man by granting him the wooden sword. He leaves, the school gains fame, and every man left in the yard gains morale. If you promise a man his freedom, keep the promise.'),
-    fights: () => sec('Before the bout', 'Pick your men, place a bet if you like, and start the fight. <b>Might</b> is how dangerous a man is this week, counting gear, wounds and fatigue. The odds are worked out from it.')
-      + sec('How it ends', 'A man is beaten when he goes down or yields. The crowd then judges him: a good show, or yielding, makes mercy far more likely. In a bout <b>to the death</b> nobody can yield or be spared.')
-      + sec('The cloth', '<b>Throw in the cloth</b> makes your worst-hurt man yield at once. Once per bout, and you press it twice to confirm.')
-      + sec('The crowd', 'Critical hits, abilities and a close fight excite the crowd. An excited crowd means more fame and more men spared. A dull fight gets cabbage stalks thrown at it.')
-      + sec('Watching', '<b>You: fighting</b>, under the sand (and in Settings), takes your hands out of it: every man of yours fights for himself, and the fight can be skipped to its result. Fighting or watching, <b>P</b> pauses; paused, hover over any fighter to see who he is and what condition he is in. <b>L</b> lists everything that has happened. Cut-ins and the moving camera can be turned off.')
-      + sec('Practice', 'On a man\'s <b>Orders</b> page you can take him out with blunted swords against another of your own, and fight as him. Nobody is hurt and nothing is won or lost: it is for learning his keys and his abilities.')
-      + sec('Festivals', 'Some games weeks are festivals: a beast hunt; a melee of four or five a side; funeral games, to the death for richer purses; a triumph, with armed captives and a cheap market; Saturnalia, with no deaths and generous bookmakers; the Games of Mars, a duel for each fighting style; or the eight-man Laurel Tournament, where you may bet on any man before the first round, tend your own man between rounds, or enter nobody and watch. The arena screen shows the next three. <b>Sponsor</b> a festival in its last five weeks and its bouts earn more fame. Win enough of its bouts and the house keeps its <b>crown</b>, which adds fame to every later bout.'),
-    hands: () => sec('Your own man', 'On the sand you fight as <b>one of your men</b>, with your own hands. He is the man you fought as last, if he is in this fight, and otherwise the first of yours; for the first ten seconds, until he has struck or been hurt, a click on another of your men (or on his name under the sand) makes you that man instead. You move him, strike and answer the blows that come at him; every other man, friend and foe, fights for himself. His skills and his kit still decide how hard, how fast and how surely he hits: your hands choose the moment and the place. If he goes down, you take up another of yours and fight on as him.')
-      + sec('The dome', 'A man who begins a blow at yours has a <b>ring</b> over his head, which fills as the blow comes. As it is about to fall the fight stops, and the way he swept it is drawn: it comes in from above for an overhead blow, from his side for a thrust, from below for a rising cut, from behind for a low cut, and from aslant for the four between them. A beast\'s blow is held the same way. Your man has about four fifths of a second to answer, more the more Skill he has over the striker and less the less. The right button held and the mouse flicked against the swipe raises a <b>dome</b> on that side of him, any way round: narrow if he answers late, most of half way round if at once, and wider behind a good shield. A blow that comes in through it is turned for certain and the striker thrown off it, twice as long coming back from a narrow dome and three or four times from a wide one. A man turns his blow off the square, a green man a little and a skilled man as far as halfway to the next, so that it may come in from anywhere: a narrow dome must be raised nearly square against it, and a wide one may be a good way off. A blow that comes in past the dome, or is not answered, is left to the dice as any man\'s is. Your own blows are held the same way for a third of a second, and the other man raises his dome by his Skill: quicker men raise wider ones and read the way oftener, a man off his balance raises none, and a swipe hooked at the last gets round a green man\'s. He gives ground slower than he comes on, and a blow begun within reach of him follows him, so a fight cannot be walked out of.')
-      + sec('The charge', 'Each fighter\'s gold bar fills over time, and with every blow he lands or takes. Full, it buys one ability. Your own man holds his until you press its number, and uses it on <b>the man he faces</b>: the nearest, unless you have set him on another with Tab or a click. Everyone else chooses for himself.')
-      + sec('Answers', 'An ability aimed at your man is held for his answer as a blow is, for half as long, and a red line shows the way it comes in. A <b>dome</b> raised against it turns it: half the hurt, he keeps his feet, and a net goes by him. It costs no charge. Raise none, or raise it wide of the line, and he takes all of it.'),
-    town: () => sec('Inside the walls, and outside', 'The Household, the Ludus, the Market, the Blacksmith and Contracts are in the town. The <b>Arena</b>, the temple (<b>Patrons</b>), the record house (<b>Chronicle</b>) and the tavern (<b>Rivals</b>) stand outside its <b>east gate</b>, on the map of the province: go out at the gate and click one, and you walk to its door and go in. Going to them costs no time.')
-      + sec('The slave market', 'Buy men here, or sell your own for half their value. A scout shows a recruit\'s potential before you pay. New men arrive every market week.')
-      + sec('The blacksmith', 'Each man wears a weapon and five pieces of armour, graded F (rusted) to S (imperial). A weapon adds damage. Armour takes damage off every blow, but its weight costs a little dodge. Improve the forge for better stock.')
-      + sec('Training', 'Each man rests, trains one skill, or spars (all three at once). Sparring is worth more with a stronger partner. A Veteranus or better can <b>Teach</b>: men training a skill he is clearly better at learn it faster. <b>Auto</b> lets the doctore choose: rest when a man needs it, otherwise the skill he learns fastest. With high morale a man sometimes has a great week and learns far more.')
-      + sec('The school', 'At the <b>Ludus</b>, press <b>The school</b> to see its buildings. Barracks hold more men. The training ground speeds up training. The infirmary heals men and the baths rest them. The stables let the column march further each week in the province, and house the eagle that scouts ahead. The <b>doctore</b> is hired there, and the regimen is set there.')
-      + sec('Household', 'Staff are paid by the week. Better rations cost more and raise morale, and the granary makes them cheaper. Some things are found elsewhere: the shrine is with the <b>Patrons</b>, the stables and the doctore are at the <b>Ludus</b>, and the armourer is hired at the <b>Blacksmith</b>.')
-      + sec('Patrons', 'The <b>Magistrate</b> makes purses bigger, and at 60 favour adds a bout to every games. The <b>Grain Guild</b> pays a weekly stipend. The <b>Temple</b> makes the crowd more merciful. Gifts, and the right choices in events, win favour.')
-      + sec('Rival houses', 'A feud grows when you kill a house\'s men or they kill yours. When it is bad enough the house challenges you to a grudge match. Fight it and the feud cools; refuse and it costs you.')
-      + sec('Contracts', 'Paid work away from the ludus, for money and favour: guard duty, caravans, hunts. A man you send is away until the work is over, and some come home changed.')
-      + sec('Things that happen', 'Now and then an event asks you to make a choice. Every choice has a cost. After you choose, the window shows exactly what changed.'),
-    province: () => sec('Getting out', 'The east gate is always open as far as the arena, the temple, the record house and the tavern, which stand under the walls. The country beyond them is yours once you have fought your first games. Every fit man marches with you.')
-      + sec('Time on the road', 'Weeks pass as you march. Every step into a place takes a week, and so does making camp. Before you set out, the map shows how many weeks away any spot is. The column makes camp when the week\'s march is spent.')
-      + sec('Places', 'Lairs, camps, shrines, ruins and villages. The skulls beside a place show how hard it is. The farther from town, the harder and the richer. Each place can only be done once. A lair, a camp or a ruin is several rooms deep: you go on through its openings to its heart, or turn back. An old hunter at the tavern sells word of what is inside one that is on your map.')
-      + sec('Fights in the wild', 'There is no crowd and no mercy. Whether a man who goes down lives or dies depends on luck and your medicus. Beasts never spare anyone.')
-      + sec('Home', 'While the arena is open, games are still held there every thirteenth week, and you miss them if you are not back at its door that week. <b>Go home</b> sends the column back to the gate by the shortest road; the arena is a step from it.')
-      + sec('The eagle', 'There is an old story in the province about a lost legion\'s eagle. Men who have a journey to make will tell you where they need to go.'),
-    legend: () => `<div class="hsec wide"><h3>Styles</h3><div class="tri">${ic('str')} <b>Strength</b> <i>beats</i> ${ic('agi')} <b>Agility</b> <i>beats</i> ${ic('skl')} <b>Skill</b> <i>beats</i> ${ic('str')} <b>Strength</b></div></div>
-      <div class="hsec wide"><h3>Grades of steel</h3><div class="grades">${RARITY.map((r, i) => `<span><span class="rar r${i}">${r}</span> ${MATERIAL[i]}</span>`).join('')}</div></div>
-      <div class="hsec"><h3>Bars</h3><div class="legbars"><span>${bar('hp', 7, 10)} health</span><span>${bar('fat', 6, 10)} fatigue: lower is better</span><span>${bar('mor', 7, 10)} morale</span><span>${bar('prog', 5, 10)} progress, and in a fight the charge</span></div></div>
-      <div class="hsec"><h3>In a fight</h3><div class="marks">${[['bleed', 'Bleeding: loses health as he fights'], ['ham', 'Hamstrung: slowed, dodges half as well'], ['arm', 'Arm wounded: hits softer'], ['net', 'Netted: cannot dodge or block'], ['stun', 'Stunned: cannot act'], ['weak', 'Weakened: hits softer for a time'], ['open', 'Exposed: every blow on him lands harder'], ['buff', 'Roused: guarding, hasty or in a fury']].map(([k, t]) => `<span><canvas width="14" height="14" data-hmark="${k}"></canvas>${t}</span>`).join('')}</div></div>
-      <div class="hsec"><h3>On a fighter\'s card</h3><p><span class="chip red">Injured 2d</span> out until healed &nbsp; <span class="chip red">Exhausted</span> must rest &nbsp; <span class="chip gold">Perk to choose</span> a rank gained &nbsp; <span class="chip gold">Away</span> on a contract</p></div>
-      <div class="hsec"><h3>On the province map</h3><p>Skulls beside a place: how dangerous it is, one to five. A gold name: a place you have marked, or one that somebody has asked you to go to.</p></div>`,
-    keys: () => keys('Everywhere', [['Tab', 'moves to the next button; Enter or Space presses it'], ['H', 'this help'], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? 'leave full screen (the browser keeps this key)' : 'close a window'], ['Enter', 'close a notice'], ['1 to 3', 'choose an answer in an event']])
-      + keys('At the ludus and in town', [['W A S D', 'walk around the town; in a place, walk out of it'], ['Click the picture', 'inside a building, walk to that spot in it'], ['E', 'end the week'], ['G', 'skip ahead to the next games (or to market week, while the arena is shut)'], ['Up, Down', 'move through the list on screen'], ['PageUp, PageDown', 'turn the pages of a long list'], ['Left, Right', 'turn the pages of a dossier'], ['1 to 5', 'set the selected fighter\'s work: rest, strength, agility, skill, spar'], ['B', 'buy at the market or the smith; pick the best men for a bout or a contract'], ['Enter', 'start the fight']])
-      + keys('In the province', [['W A S D', 'march the column'], ['click', 'march to that place; on the arena, the temple, the record house or the tavern, go in'], ['E', 'make camp'], ['M', 'the whole map'], ['R', 'set out for home'], ['F', 'use the landmark the column stands at'], ['V', 'go up to a landmark that has a picture; Esc comes away again'], ['W A S D', 'at such a landmark, walk about it: the men follow; or click the ground'], ['1 2 3', 'answer whoever is met there']]),
-    fkeys: () => keys('In a fight, as your man', [['W A S D', 'move him (the arrow keys too)'], ['Left click', 'a blow at the man he faces; held, he keeps striking'], ['Left button held, and the mouse drawn', 'towards his man a thrust (may bleed him), down an overhead blow (may daze), up a rising cut (under a shield; may cut his arm), away a low cut (may hamstring); and aslant, down and towards him a slash (drives him back), down and away a backhand (may expose him), up and away a cut to the body (may weaken him), up and towards him an upward thrust (goes through most of his armour); the rose where you pressed shows which'], ['Right button held, and the mouse flicked', 'when a blow or an ability is held over him: a dome on that side, any way round; flick against the red swipe'], ['1 to 5', 'choose an ability, when his charge is full and the fight has stopped for it'], ['Q', 'hold the charge instead, and be asked again in a few seconds'], ['Tab, or click a foe', 'face the next foe (Shift: the one before), or that one']])
-      + keys('In any fight', [['P', 'pause (Space too, while you are only watching)'], ['.', 'step a tenth of a second'], ['[ and ]', 'slower and faster'], ['L', 'the log of the fight'], ['C, twice', 'throw in the cloth'], ['1 to 9', 'when your man is down, the man to fight on as'], ['H or F1', 'this help'], ['Esc', 'the menu'], ['click the sand', 'skip an entrance, an announcement, a death scene or the ending']])
+    basics: () => sec($t('main.helpModal.pages.time'), `${$t('main.helpModal.pages.nothing_happens_until_you_end')}`)
+      + sec($t('main.helpModal.pages.the_arenas_year'), `${$t('main.helpModal.pages.each_time_your_fame_reaches_a')}`)
+      + sec($t('main.helpModal.pages.the_aim'), `${$t('main.helpModal.pages.win_bouts_for_purses_and_fame', { FINAL_FAME })}`)
+      + sec($t('main.helpModal.pages.money'), `${$t('main.helpModal.pages.purses_wagers_contracts_and_the')}`)
+      + sec($t('main.helpModal.pages.debt_and_heirs'), $t('main.helpModal.pages.when_your_money_falls_below_zero'))
+      + sec($t('main.helpModal.pages.where_to_look'), `${$t('main.helpModal.pages.hover_over_anything_to_see_what')}`)
+      + sec($t('main.helpModal.pages.saving'), `${$t('main.helpModal.pages.the_game_saves_itself_after')}`),
+    fighters: () => sec($t('main.helpModal.pages.three_skills'), `${$t('main.helpModal.pages.strength_hits_harder_and_gives')}`)
+      + sec($t('main.helpModal.pages.style'), `${$t('main.helpModal.pages.a_mans_highest_skill_is_his')}`)
+      + sec($t('main.PERK_KIND.disciplined.training'), `${$t('main.helpModal.pages.train_a_skill_and_its_bar_fills')}`)
+      + sec($t('main.PERK_KIND.ironlungs.abilities'), $t('main.helpModal.pages.each_skill_teaches_an_ability_at'))
+      + sec($t('main.helpModal.pages.rank_and_perks'), $t('main.helpModal.pages.fights_give_experience'))
+      + sec($t('main.helpModal.pages.morale_wounds_bonds'), $t('main.helpModal.pages.low_morale_makes_a_man_worse_at'))
+      + sec($t('main.helpModal.pages.freedom'), $t('main.helpModal.pages.after_eight_victories_you_may')),
+    fights: () => sec($t('main.helpModal.pages.before_the_bout'), `${$t('main.helpModal.pages.pick_your_men_place_a_bet_if_you')}`)
+      + sec($t('main.helpModal.pages.how_it_ends'), `${$t('main.helpModal.pages.a_man_is_beaten_when_he_goes')}`)
+      + sec($t('main.helpModal.pages.the_cloth'), `${$t('main.helpModal.pages.throw_in_the_cloth_makes_your')}`)
+      + sec($t('main.PERK_KIND.showy.the_crowd'), $t('main.helpModal.pages.critical_hits_abilities_and_a'))
+      + sec($t('main.helpModal.pages.watching'), `${$t('main.helpModal.pages.you_fighting_under_the_sand_and')}`)
+      + sec($t('main.helpModal.pages.practice'), `${$t('main.helpModal.pages.on_a_mans_orders_page_you_can')}`)
+      + sec($t('main.helpModal.pages.festivals'), `${$t('main.helpModal.pages.some_games_weeks_are_festivals_a')}`),
+    hands: () => sec($t('main.helpModal.pages.your_own_man'), `${$t('main.helpModal.pages.on_the_sand_you_fight_as_one_of')}`)
+      + sec($t('main.helpModal.pages.the_dome'), `${$t('main.helpModal.pages.a_man_who_begins_a_blow_at_yours')}`)
+      + sec($t('main.helpModal.pages.the_charge'), `${$t('main.helpModal.pages.each_fighters_gold_bar_fills')}`)
+      + sec($t('main.helpModal.pages.answers'), `${$t('main.helpModal.pages.an_ability_aimed_at_your_man_is')}`),
+    town: () => sec($t('main.helpModal.pages.inside_the_walls_and_outside'), `${$t('main.helpModal.pages.the_household_the_ludus_the')}`)
+      + sec($t('main.helpModal.pages.the_slave_market'), $t('main.helpModal.pages.buy_men_here_or_sell_your_own'))
+      + sec($t('main.helpModal.pages.the_blacksmith'), $t('main.helpModal.pages.each_man_wears_a_weapon_and_five'))
+      + sec($t('main.PERK_KIND.disciplined.training'), `${$t('main.helpModal.pages.each_man_rests_trains_one_skill')}`)
+      + sec($t('main.helpModal.pages.the_school'), `${$t('main.helpModal.pages.at_the_ludus_press_the_school_to')}`)
+      + sec($t('main.TAB_NAMES.facilities.household'), `${$t('main.helpModal.pages.staff_are_paid_by_the_week')}`)
+      + sec($t('main.TAB_NAMES.patrons.patrons'), `${$t('main.helpModal.pages.the_magistrate_makes_purses')}`)
+      + sec($t('main.helpModal.pages.rival_houses'), $t('main.helpModal.pages.a_feud_grows_when_you_kill_a'))
+      + sec($t('main.TAB_NAMES.contracts.contracts'), $t('main.helpModal.pages.paid_work_away_from_the_ludus'))
+      + sec($t('main.helpModal.pages.things_that_happen'), $t('main.helpModal.pages.now_and_then_an_event_asks_you')),
+    province: () => sec($t('main.helpModal.pages.getting_out'), $t('main.helpModal.pages.the_east_gate_is_always_open_as'))
+      + sec($t('main.helpModal.pages.time_on_the_road'), $t('main.helpModal.pages.weeks_pass_as_you_march_every'))
+      + sec($t('main.helpModal.pages.places'), $t('main.helpModal.pages.lairs_camps_shrines_ruins_and'))
+      + sec($t('main.helpModal.pages.fights_in_the_wild'), $t('main.helpModal.pages.there_is_no_crowd_and_no_mercy'))
+      + sec('Home', `${$t('main.helpModal.pages.while_the_arena_is_open_games')}`)
+      + sec($t('main.helpModal.pages.the_eagle'), $t('main.helpModal.pages.there_is_an_old_story_in_the')),
+    legend: () => `<div class="hsec wide"><h3>${$t('main.helpModal.pages.styles')}</h3><div class="tri">${$t('main.helpModal.pages.ic_strength_beats_ic2_agility', { ic: ic('str'), ic2: ic('agi'), ic3: ic('skl'), ic4: ic('str') })}</div></div>
+      <div class="hsec wide"><h3>${$t('main.helpModal.pages.grades_of_steel')}</h3><div class="grades">${RARITY.map((r, i) => `<span><span class="rar r${i}">${r}</span> ${MATERIAL[i]}</span>`).join('')}</div></div>
+      <div class="hsec"><h3>${$t('main.helpModal.pages.bars')}</h3><div class="legbars">${$t('main.helpModal.pages.bar_health_bar2_fatigue_lower_is', { bar: bar('hp', 7, 10), bar2: bar('fat', 6, 10), bar3: bar('mor', 7, 10), bar4: bar('prog', 5, 10) })}</div></div>
+      <div class="hsec"><h3>${$t('main.helpModal.pages.in_a_fight')}</h3><div class="marks">${[['bleed', $t('main.helpModal.pages.bleeding_loses_health_as_he')], ['ham', $t('main.helpModal.pages.hamstrung_slowed_dodges_half_as')], ['arm', $t('main.helpModal.pages.arm_wounded_hits_softer')], ['net', $t('main.helpModal.pages.netted_cannot_dodge_or_block')], ['stun', $t('main.helpModal.pages.stunned_cannot_act')], ['weak', $t('main.helpModal.pages.weakened_hits_softer_for_a_time')], ['open', $t('main.helpModal.pages.exposed_every_blow_on_him_lands')], ['buff', $t('main.helpModal.pages.roused_guarding_hasty_or_in_a')]].map(([k, t]) => `<span><canvas width="14" height="14" data-hmark="${k}"></canvas>${t}</span>`).join('')}</div></div>
+      <div class="hsec"><h3>${$t('main.helpModal.pages.on_a_fighters_card')}</h3><p>${$t('main.helpModal.pages.injured_2d_out_until_healed')}</p></div>
+      <div class="hsec"><h3>${$t('main.helpModal.pages.on_the_province_map')}</h3><p>${$t('main.helpModal.pages.skulls_beside_a_place_how')}</p></div>`,
+    keys: () => keys($t('main.helpModal.pages.everywhere'), [['Tab', $t('main.helpModal.pages.moves_to_the_next_button_enter')], ['H', $t('main.helpModal.pages.this_help')], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? $t('main.helpModal.pages.leave_full_screen_the_browser') : $t('main.helpModal.pages.close_a_window')], ['Enter', $t('main.helpModal.pages.close_a_notice')], ['1 to 3', $t('main.helpModal.pages.choose_an_answer_in_an_event')]])
+      + keys($t('main.helpModal.pages.at_the_ludus_and_in_town'), [['W A S D', $t('main.helpModal.pages.walk_around_the_town_in_a_place')], [$t('main.helpModal.pages.click_the_picture'), $t('main.helpModal.pages.inside_a_building_walk_to_that')], ['E', $t('main.helpModal.pages.end_the_week')], ['G', $t('main.helpModal.pages.skip_ahead_to_the_next_games_or')], [$t('main.helpModal.pages.up_down'), $t('main.helpModal.pages.move_through_the_list_on_screen')], [$t('main.helpModal.pages.pageup_pagedown'), $t('main.helpModal.pages.turn_the_pages_of_a_long_list')], ['Left, Right', $t('main.helpModal.pages.turn_the_pages_of_a_dossier')], ['1 to 5', $t('main.helpModal.pages.set_the_selected_fighters_work')], ['B', $t('main.helpModal.pages.buy_at_the_market_or_the_smith')], ['Enter', $t('main.helpModal.pages.start_the_fight')]])
+      + keys($t('main.helpModal.pages.in_the_province'), [['W A S D', $t('main.helpModal.pages.march_the_column')], ['click', $t('main.helpModal.pages.march_to_that_place_on_the_arena')], ['E', $t('main.helpModal.pages.make_camp')], ['M', $t('main.helpModal.pages.the_whole_map')], ['R', $t('main.helpModal.pages.set_out_for_home')], ['F', $t('main.helpModal.pages.use_the_landmark_the_column')], ['V', $t('main.helpModal.pages.go_up_to_a_landmark_that_has_a')], ['W A S D', $t('main.helpModal.pages.at_such_a_landmark_walk_about_it')], ['1 2 3', $t('main.helpModal.pages.answer_whoever_is_met_there')]]),
+    fkeys: () => keys($t('main.helpModal.pages.in_a_fight_as_your_man'), [['W A S D', $t('main.helpModal.pages.move_him_the_arrow_keys_too')], [$t('main.helpModal.pages.left_click'), $t('main.helpModal.pages.a_blow_at_the_man_he_faces_held')], [$t('main.helpModal.pages.left_button_held_and_the_mouse'), $t('main.helpModal.pages.towards_his_man_a_thrust_may')], [$t('main.helpModal.pages.right_button_held_and_the_mouse'), $t('main.helpModal.pages.when_a_blow_or_an_ability_is')], ['1 to 5', $t('main.helpModal.pages.choose_an_ability_when_his')], ['Q', $t('main.helpModal.pages.hold_the_charge_instead_and_be')], [$t('main.helpModal.pages.tab_or_click_a_foe'), $t('main.helpModal.pages.face_the_next_foe_shift_the_one')]])
+      + keys($t('main.helpModal.pages.in_any_fight'), [['P', $t('main.helpModal.pages.pause_space_too_while_you_are')], ['.', $t('main.helpModal.pages.step_a_tenth_of_a_second')], ['[ and ]', $t('main.helpModal.pages.slower_and_faster')], ['L', $t('main.helpModal.pages.the_log_of_the_fight')], [$t('main.helpModal.pages.c_twice'), $t('main.helpModal.pages.throw_in_the_cloth')], ['1 to 9', $t('main.helpModal.pages.when_your_man_is_down_the_man_to')], [$t('main.helpModal.pages.h_or_f1'), $t('main.helpModal.pages.this_help')], ['Esc', $t('main.helpModal.pages.the_menu')], [$t('main.helpModal.pages.click_the_sand'), $t('main.helpModal.pages.skip_an_entrance_an_announcement')]])
   };
-  return `<div class="help"><h2>How to run a ludus</h2>
+  return `<div class="help"><h2>${$t('main.helpModal.how_to_run_a_ludus')}</h2>
     <div class="subtabs helptabs">${HELP_TABS.map(([k, n]) => `<button class="${ui.helpTab === k ? 'on' : ''}" data-act="helptab" data-v="${k}">${n}</button>`).join('')}</div>
     <div class="hpage ${ui.helpTab}">${pages[ui.helpTab]()}</div>
-    <div class="row"><button class="primary" data-act="close">Close</button><button data-act="helptut"${fight && !fight.finished ? ' disabled' : ''}${tip('steward')}>Restart the tutorial</button><span class="dim" style="font-size:12px;margin-left:auto">Left and Right turn the pages</span></div></div>`;
+    <div class="row"><button class="primary" data-act="close">${$t('main.helpModal.close')}</button><button data-act="helptut"${fight && !fight.finished ? ' disabled' : ''}${tip('steward')}>${$t('main.helpModal.restart_the_tutorial')}</button><span class="dim" style="font-size:12px;margin-left:auto">${$t('main.helpModal.left_and_right_turn_the_pages')}</span></div></div>`;
 }
 function paintHelpMarks() {
   document.querySelectorAll('[data-hmark]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, 14, 14); try { drawMark(c, cv.dataset.hmark, 2, 2, 2); } catch (e) { /* the fight's code is not loaded */ } });
@@ -805,7 +805,7 @@ function resultFit() {
   if (box.scrollHeight > box.clientHeight && r.querySelector(':scope > .resfoes') && r.querySelector(':scope > .resthen')) r.classList.add('side');
 }
 function closeModal() { modalQueue.shift(); paintModal(); if (!modalQueue.length && titleScreen) { titleScreen.el.inert = false; titleWrite(true); } }      // (a window shut over the main menu: the menu can be reached again, says what is so now, and has the keyboard)
-const okBtn = (label) => `<div class="row"><button class="primary" data-act="close">${label || 'Continue'}</button></div>`;
+const okBtn = (label) => `<div class="row"><button class="primary" data-act="close">${label || $t('main.okBtn.continue')}</button></div>`;
 
 // ---------- rendering ----------
 
@@ -873,7 +873,7 @@ function sideState(T) {
 // hour, once a second.
 const SIDE = { raf: 0, last: 0, still: null };
 function sidePaint() {
-  if (SIDE.still === null) SIDE.still = typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (SIDE.still === null) SIDE.still = typeof matchMedia === 'function' && !!matchMedia($t('main.sidePaint.prefers_reduced_motion_reduce')).matches;
   const T = sceneClock(); let s = null;
   for (const cv of document.querySelectorAll('#topbar canvas[data-side]')) {
     const w = cv.parentNode.clientWidth, h = cv.parentNode.clientHeight; if (w < 40 || h < 40) continue;      // (put away, or no room for it)
@@ -898,28 +898,28 @@ function renderTop() {
   const shown = { den: tickNum('den', G.denarii), fame: tickNum('fame', G.fame) }; TICK.key = slot + ':' + (G.dynasty ? G.dynasty.gen : 0); TICK.day = G.day;      // the figures as they stand this instant, on their way to what they are
   const dg = daysToGames(), net = stipend() - upkeep(), shut = arenaShut(), far = dg > (daysToMarket() || MARKET_EVERY);      // far: the next games are past the next market week, so the days are run to that
   $('#topbar').innerHTML = `
-    <h1 class="title">LUDUS MAGNUS${G.dynasty.gen > 1 ? ` <small${tip('dynasty')}>${ordinal(G.dynasty.gen)} generation</small>` : ''}</h1>
-    <div class="stat"${tip('day')}>${sidePicAt('day')}<b>${ic('day')}${G.day}</b><span>Week<span class="season"> &middot; ${SEASONS[seasonNo(G.day)]}</span></span></div>
-    <div class="stat"${tip('denarii')}>${sidePicAt('purse')}<b class="${G.denarii < 0 ? 'bad' : 'gold'}">${ic('coin')}<span id="tkDen">${shown.den}</span><span class="sr"> denarii</span></b><span>${net >= 0 ? '+' : ''}${net} a week</span></div>
+    <h1 class="title">${$t('main.renderTop.ludus_magnus_v', { v: G.dynasty.gen > 1 ? ` <small${tip('dynasty')}>${$t('main.renderTop.ordinal_generation', { ordinal: ordinal(G.dynasty.gen) })}</small>` : '' })}</h1>
+    <div class="stat"${tip('day')}>${$t('main.renderTop.sidepicat_ic_day_week_seasons', { sidePicAt: sidePicAt('day'), ic: ic('day'), day: G.day, SEASONS: SEASONS[seasonNo(G.day)] })}</div>
+    <div class="stat"${tip('denarii')}>${sidePicAt('purse')}<b class="${G.denarii < 0 ? 'bad' : 'gold'}">${$t('main.renderTop.ic_den_denarii', { ic: ic('coin'), den: shown.den })}</b><span>${$t('main.renderTop.v_net_a_week', { v: net >= 0 ? '+' : '', net })}</span></div>
     <div class="stat"${tip('fame')}>${sidePicAt('fame')}<b>${ic('fame')}<span id="tkFame">${shown.fame}</span><small>/${next}</small><span class="sr"> fame</span></b><span>${TIERS[t].name}</span></div>
-    <div class="stat games${shut ? ' shut' : ''}${dg === 0 || dg > 9 ? ' long' : ''}"${tip('games')}>${sidePicAt('games')}<b>${ic('games')}${dg === 0 ? 'THIS WEEK' : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${shut ? 'Arena shut &middot; next games' : 'Next games'}</span></div>
-    <button class="primary" data-act="endday"${tip('endday')}>End week<span class="key">E</span></button>
-    <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || MARKET_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? 'To market week' : 'To the games'}<span class="key">G</span></button>`;
+    <div class="stat games${shut ? ' shut' : ''}${dg === 0 || dg > 9 ? ' long' : ''}"${tip('games')}>${sidePicAt('games')}<b>${ic('games')}${dg === 0 ? $t('main.renderTop.this_week') : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${shut ? $t('main.renderTop.arena_shut_next_games') : $t('main.renderTop.next_games')}</span></div>
+    <button class="primary" data-act="endday"${tip('endday')}>${$t('main.renderTop.end_week_e')}</button>
+    <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || MARKET_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? $t('main.renderTop.to_market_week') : $t('main.renderTop.to_the_games')}<span class="key">G</span></button>`;
 
-  $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip('Settings, saves, the encyclopedia, statistics of your house, and quitting.')}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip('Turns full screen on or off. Esc also leaves full screen.')}>${isFull() ? 'Leave full screen' : 'Full screen'}</button>` : ''}<button class="wide half" data-act="help"${tip('Help: how the game works, and the keys. Key: H')}>Help</button><button class="wide half" data-act="saves"${tip('saves')}>Saves</button>${volSlider('sound')}${volSlider('music')}`;
+  $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip($t('main.renderTop.settings_saves_the_encyclopedia'))}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip($t('main.renderTop.turns_full_screen_on_or_off_esc'))}>${isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen')}</button>` : ''}<button class="wide half" data-act="help"${tip($t('main.renderTop.help_how_the_game_works_and_the'))}>${$t('main.renderTop.help')}</button><button class="wide half" data-act="saves"${tip('saves')}>${$t('main.renderTop.saves')}</button>${volSlider('sound')}${volSlider('music')}`;
 }
 // A slider for how loud: the sound of the whole game, or the music within it. (See the 'input' listener, and SFX in sfx.js.)
 const volWord = v => v > 0 ? String(v) : 'off';
 function volSlider(kind) {
-  const v = kind === 'music' ? SFX.musicVolume : SFX.volume, name = kind === 'music' ? 'Music' : 'Sound';
-  return `<label class="vol${v ? '' : ' off'}"${tip(kind)}><span>${name}</span><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${kind}" aria-label="${name}: how loud" aria-valuetext="${v ? v + ' in 100' : 'off'}"><b class="num">${volWord(v)}</b></label>`;
+  const v = kind === 'music' ? SFX.musicVolume : SFX.volume, name = kind === 'music' ? $t('main.volSlider.name.music') : $t('main.volSlider.name.sound');
+  return `<label class="vol${v ? '' : ' off'}"${tip(kind)}><span>${name}</span><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${kind}" aria-label="${$t('main.volSlider.name_how_loud', { name })}" aria-valuetext="${v ? $t('main.volSlider.v_in_100', { v }) : 'off'}"><b class="num">${volWord(v)}</b></label>`;
 }
 function setVol(kind, v, from) {
   if (kind === 'music') SFX.setMusicVolume(v); else SFX.setVolume(v);
   const now = kind === 'music' ? SFX.musicVolume : SFX.volume;
   for (const el of document.querySelectorAll(`input[data-vol="${kind}"]`)) {      // every slider for it on the screen says the same: the side bar's, and the one under Settings
     if (el !== from) el.value = now;
-    el.setAttribute('aria-valuetext', now ? now + ' in 100' : 'off');
+    el.setAttribute('aria-valuetext', now ? $t('main.setVol.now_in_100', { now }) : 'off');
     const lab = el.closest('.vol'); if (lab) { lab.classList.toggle('off', !now); const b = lab.querySelector('b.num'); if (b) b.textContent = volWord(now); }
   }
   if (kind !== 'music' && $('#muteBtn')) paintSpeed();
@@ -941,7 +941,7 @@ function renderTabs() {
   const app = $('#app');
   const street = !!(G && !G.field && typeof vil !== 'undefined' && !vil.inside && !vil.out), out = !street && typeof vil !== 'undefined' && !!vil.out;
   app.classList.toggle('street', street);
-  const h = street || (G && G.field) ? '' : `<button class="leave" data-act="goto" data-v="${out ? 'gate' : 'street'}"${tip(out ? `Walks out of ${outPlace(vil.out).what} by the foot of the picture, onto the map of the province: the other places outside the walls and the town gate are a click away from there. W A S D does the same.` : 'Walks out into the street, where the map of the town is: every other place is a click away from there. W A S D does the same.')}>Leave</button>`;
+  const h = street || (G && G.field) ? '' : `<button class="leave" data-act="goto" data-v="${out ? 'gate' : 'street'}"${tip(out ? $t('main.renderTabs.h.walks_out_of_what_by_the_foot_of', { what: outPlace(vil.out).what }) : $t('main.renderTabs.h.walks_out_into_the_street_where'))}>${$t('main.renderTabs.h.leave')}</button>`;
   sceneOutSet('yardOut', h);
 }
 // The way out of a scene is a button in the bottom right corner of its picture, and it is the same in every one of
@@ -1083,8 +1083,8 @@ function pgMost(p, l, items, start, least) {
 function pgBar(l, pg, n) {
   if (l._pgbar) l._pgbar.remove();
   const k = l.dataset.pg, b = document.createElement('div');
-  b.className = 'pager pgbar'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Pages of ' + (l.dataset.pgName || 'the list'));
-  b.innerHTML = `<button class="mini" data-act="pgturn" data-v="${k}" data-w="-1" ${pg > 0 ? '' : 'disabled'}${tip('The page before. Key: PageUp')} aria-label="The page before">&lsaquo;</button><span>${pg + 1} / ${n}</span><button class="mini" data-act="pgturn" data-v="${k}" data-w="1" ${pg < n - 1 ? '' : 'disabled'}${tip('The next page. Key: PageDown')} aria-label="The next page">&rsaquo;</button>`;
+  b.className = 'pager pgbar'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', $t('main.pgBar.pages_of_v', { v: l.dataset.pgName || $t('main.pgBar.the_list') }));
+  b.innerHTML = `<button class="mini" data-act="pgturn" data-v="${k}" data-w="-1" ${pg > 0 ? '' : 'disabled'}${tip($t('main.pgBar.the_page_before_key_pageup'))} aria-label="${$t('main.pgBar.the_page_before')}">&lsaquo;</button><span>${pg + 1} / ${n}</span><button class="mini" data-act="pgturn" data-v="${k}" data-w="1" ${pg < n - 1 ? '' : 'disabled'}${tip($t('main.pgBar.the_next_page_key_pagedown'))} aria-label="${$t('main.pgBar.the_next_page')}">&rsaquo;</button>`;
   const at = l.dataset.pgAt && pgPane(l).querySelector(l.dataset.pgAt);
   if (at) at.append(b); else if (pgPane(l) === l || l.hasAttribute('data-pg-inline')) l.append(b); else l.after(b);
   l._pgbar = b;
@@ -1139,28 +1139,28 @@ function pgTurn(d, l) {
 const STYLE_LOSES = { str: 'skl', agi: 'str', skl: 'agi' };
 function styleMark(g) {
   const st = styleOf(g);
-  return st ? `<span class="stylemark"${tip(`${STAT_NAMES[st]} style: beats ${STAT_NAMES[STYLE_BEATS[st]]}, loses to ${STAT_NAMES[STYLE_LOSES[st]]}.`)}>${ic(st)}</span>`
-    : `<span class="stylemark none"${tip('No style: his two highest skills are equal, so he has no edge and no weakness.')}>&ndash;</span>`;
+  return st ? `<span class="stylemark"${tip($t('main.styleMark.stat_names_style_beats_stat', { STAT_NAMES: STAT_NAMES[st], STAT_NAMES2: STAT_NAMES[STYLE_BEATS[st]], STAT_NAMES3: STAT_NAMES[STYLE_LOSES[st]] }))}>${ic(st)}</span>`
+    : `<span class="stylemark none"${tip($t('main.styleMark.no_style_his_two_highest_skills'))}>&ndash;</span>`;
 }
 // How his style stands against one opponent's: up, down, or nothing.
 function edgeMark(g, foe) {
   const e = styleEdge(styleOf(g), styleOf(foe));
-  return e > 1 ? ' <b class="good" role="img" aria-label="His style beats this man" title="His style beats this man">&#9650;</b>' : e < 1 ? ' <b class="bad" role="img" aria-label="This man\'s style beats his" title="This man\'s style beats his">&#9660;</b>' : '';
+  return e > 1 ? ` <b class="good" role="img" aria-label="${$t('main.edgeMark.his_style_beats_this_man')}" title="${$t('main.edgeMark.his_style_beats_this_man')}">&#9650;</b>` : e < 1 ? ` <b class="bad" role="img" aria-label="${$t('main.edgeMark.this_mans_style_beats_his')}" title="${$t('main.edgeMark.this_mans_style_beats_his')}">&#9660;</b>` : '';
 }
-const ratingLine = (g, hide) => `<span${tip('rating')}>Power <b class="num">${rating(g)}</b> &middot; Potential <b class="num">${hide ? '?' : potential(g)}</b></span>`;
+const ratingLine = (g, hide) => `<span${tip('rating')}>${$t('main.ratingLine.power_rating_potential_v', { rating: rating(g), v: hide ? '?' : potential(g) })}</span>`;
 
 // What is to be known of a man at a glance, as small plates. (short: for his row in the list, which has room for
 // a word after his three skills: each plate is the one word there, and says the rest when it is pointed at.)
 function statusChips(g, short) {
   let s = '';
-  if (g.away) s += `<span class="chip gold"${tip('away')}>Away ${daysLeft(jobOf(g))}d</span>`;
-  if (g.quest && QUESTS[g.quest.id]) s += short ? `<span class="chip gold"${tip('quest')}>Journey</span>${journeyGo(g)}` : `<span class="chip gold"${tip('quest')}>Journey promised</span>${journeyGo(g)}`;
-  if (g.wish) s += `<span class="chip red"${tip('vow')}>Vow</span>`;
-  if (g.perkPending > 0) s += `<span class="chip gold"${tip('perk')}>${short ? 'Perk' : 'Perk to choose'}</span>`;
-  if (g.injury > 0) s += `<span class="chip red"${tip('injured')}>${short ? 'Hurt' : 'Injured'} ${g.injury}d</span>`;
-  if (g.fatigue > 75) s += `<span class="chip red"${tip('exhausted')}>${short ? 'Spent' : 'Exhausted'}</span>`;
-  if (g.foughtDay === G.day) s += `<span class="chip"${tip('fought')}>${short ? 'Fought' : 'Fought this week'}</span>`;
-  if (canFree(g)) s += `<span class="chip gold"${tip('veteran')}>Veteran</span>`;
+  if (g.away) s += `<span class="chip gold"${tip('away')}>${$t('main.statusChips.away_daysleft_d', { daysLeft: daysLeft(jobOf(g)) })}</span>`;
+  if (g.quest && QUESTS[g.quest.id]) s += short ? `<span class="chip gold"${tip('quest')}>${$t('main.statusChips.journey')}</span>${journeyGo(g)}` : `<span class="chip gold"${tip('quest')}>${$t('main.statusChips.journey_promised')}</span>${journeyGo(g)}`;
+  if (g.wish) s += `<span class="chip red"${tip('vow')}>${$t('main.statusChips.vow')}</span>`;
+  if (g.perkPending > 0) s += `<span class="chip gold"${tip('perk')}>${short ? $t('main.perkModal.cards.perk') : $t('main.statusChips.perk_to_choose')}</span>`;
+  if (g.injury > 0) s += `<span class="chip red"${tip('injured')}>${short ? $t('main.statusChips.hurt') : $t('main.statusChips.injured')} ${g.injury}d</span>`;
+  if (g.fatigue > 75) s += `<span class="chip red"${tip('exhausted')}>${short ? $t('main.statusChips.spent') : $t('main.statusChips.exhausted')}</span>`;
+  if (g.foughtDay === G.day) s += `<span class="chip"${tip('fought')}>${short ? $t('main.statusChips.fought') : $t('main.statusChips.fought_this_week')}</span>`;
+  if (canFree(g)) s += `<span class="chip gold"${tip('veteran')}>${$t('main.statusChips.veteran')}</span>`;
   return s;
 }
 
@@ -1169,22 +1169,22 @@ function workButtons(g, keys) {
   // a button that cannot be used stays hoverable so its tooltip can say why
   const actBtn = ([k, label, what], i) => {
     const why = actBlock(g, k);
-    return `<button class="${g.activity === k && g.injury <= 0 ? 'on' : ''} ${why ? 'off' : ''} ${g.auto && g.activity === k ? 'byauto' : ''}" data-act="activity" data-v="${g.id}" data-w="${k}"${tip(why || `${what}${keys ? `\nKey: ${i + 1}, for whoever is chosen.` : ''}`)}>${actLabel(k)}</button>`;
+    return `<button class="${g.activity === k && g.injury <= 0 ? 'on' : ''} ${why ? 'off' : ''} ${g.auto && g.activity === k ? 'byauto' : ''}" data-act="activity" data-v="${g.id}" data-w="${k}"${tip(why || `${what}${keys ? $t('main.workButtons.actBtn.key_v_for_whoever_is_chosen', { v: i + 1 }) : ''}`)}>${actLabel(k)}</button>`;
   };
   const noDoc = !staffLvl('doctore');
-  const autoBtn = `<button class="${g.auto ? 'on' : ''} ${noDoc ? 'off' : ''}" data-act="actauto" data-v="${g.id}"${tip(noDoc ? 'Auto needs a doctore. Hire one at the Ludus (press The school there).' : `A for Auto: the doctore sets his work each morning. He rests when he needs it and before the games, and otherwise trains the skill he learns fastest.${g.auto ? `\nToday the doctore has him ${g.activity === 'rest' ? 'resting' : g.activity === 'spar' ? 'sparring' : g.activity === 'teach' ? 'teaching' : 'at ' + STAT_NAMES[g.activity].toLowerCase()}. Choose any other work to take him off Auto.` : ''}`)}>A</button>`;
+  const autoBtn = `<button class="${g.auto ? 'on' : ''} ${noDoc ? 'off' : ''}" data-act="actauto" data-v="${g.id}"${tip(noDoc ? $t('main.workButtons.autoBtn.auto_needs_a_doctore_hire_one_at') : $t('main.workButtons.autoBtn.a_for_auto_the_doctore_sets_his', { v: g.auto ? $t('main.workButtons.autoBtn.today_the_doctore_has_him_v', { v: g.activity === 'rest' ? $t('main.workButtons.autoBtn.resting') : g.activity === 'spar' ? $t('main.workButtons.autoBtn.sparring') : g.activity === 'teach' ? $t('main.workButtons.autoBtn.teaching') : $t('main.workButtons.autoBtn.at_stat_names', { STAT_NAMES: STAT_NAMES[g.activity].toLowerCase() }) }) : '' }))}>A</button>`;
   return `<div class="acts mini">${ACT_BUTTONS.map(actBtn).join('')}${autoBtn}</div>`;
 }
 // One fighter on one row: face, name and standing, his three skills, the three gauges, and this week's work as five small buttons.
 function gladCard(g) {
   const J = jobOf(g);
-  const work = J ? `<div class="awaynote">Away: <b>${jobTitle(J)}</b><br>back ${backWhen(J)}</div>` : workButtons(g, true);
-  const skills = STATS.map(s => `<span class="sk ${trains(g, s) ? 'up' : ''}"${tip(`${STAT_NAMES[s]} ${g.stats[s]}${trains(g, s) ? ', in training' : ''}`)}>${ic(s)}<b class="num">${g.stats[s]}</b></span>`).join('');
+  const work = J ? `<div class="awaynote">${$t('main.gladCard.work.away_jobtitle_back_backwhen', { jobTitle: jobTitle(J), backWhen: backWhen(J) })}</div>` : workButtons(g, true);
+  const skills = STATS.map(s => `<span class="sk ${trains(g, s) ? 'up' : ''}"${tip(`${STAT_NAMES[s]} ${g.stats[s]}${trains(g, s) ? $t('main.gladCard.skills.in_training') : ''}`)}>${ic(s)}<b class="num">${g.stats[s]}</b></span>`).join('');
   return `<div class="lrow grow-row lud ${ui.sel === g.id ? 'sel' : ''} ${J ? 'away' : ''}" data-act="sel" data-v="${g.id}">
     <canvas width="48" height="56" style="width:34px;height:40px" data-portrait="${g.id}"></canvas>
     <div class="grow"><span class="t">${g.name} ${styleMark(g)} <small class="inl">${RANKS[g.rank].name} &middot; ${CLASSES[g.cls].name} &middot; ${g.wins}W ${g.losses}L</small></span>
-      <div class="l2"><span class="sks"${tip('rating')}><b class="num pw"><span class="sr">power </span>${rating(g)}</b>${skills}</span>${statusChips(g, true)}</div></div>
-    <div class="gauges"><div${tip(`Health ${Math.round(g.hp)} of ${maxHp(g)}.\n${TIPS.health}`)}>${bar('hp', g.hp, maxHp(g))}</div><div${tip(`Fatigue ${Math.round(g.fatigue)} of 100.\n${TIPS.fatigue}`)}>${bar('fat', g.fatigue, 100)}</div><div${tip(`Morale ${Math.round(g.morale)} of 100.\n${TIPS.morale}`)}>${bar('mor', g.morale, 100)}</div></div>
+      <div class="l2"><span class="sks"${tip('rating')}>${$t('main.gladCard.power_rating_skills', { rating: rating(g), skills })}</span>${statusChips(g, true)}</div></div>
+    <div class="gauges"><div${tip(`Health ${Math.round(g.hp)} of ${maxHp(g)}.\n${TIPS.health}`)}>${bar('hp', g.hp, maxHp(g))}</div><div${tip($t('main.gladCard.fatigue_fatigue_of_100_fatigue2', { fatigue: Math.round(g.fatigue), fatigue2: TIPS.fatigue }))}>${bar('fat', g.fatigue, 100)}</div><div${tip($t('main.gladCard.morale_morale_of_100_morale2', { morale: Math.round(g.morale), morale2: TIPS.morale }))}>${bar('mor', g.morale, 100)}</div></div>
     ${work}
   </div>`;
 }
@@ -1194,30 +1194,30 @@ function todayNote(g) {
   const J = jobOf(g);
   if (J) return `Away: ${jobTitle(J).toLowerCase()}, back ${backWhen(J)}.`;
   const [heal, shed] = restGain(g), need = Math.max(Math.ceil((maxHp(g) - g.hp) / heal), Math.ceil(g.fatigue / shed));
-  const mend = need <= 0 ? 'He is whole and fresh.' : `Whole and fresh in ${need} week${need === 1 ? '' : 's'}.`;
-  if (g.injury > 0) return `<b class="bad">Injured.</b> He can only rest: ${g.injury} more week${g.injury === 1 ? '' : 's'} before he trains or fights.`;
+  const mend = need <= 0 ? $t('main.todayNote.mend.he_is_whole_and_fresh') : $t('main.todayNote.mend.whole_and_fresh_in_need_week_v', { need, v: need === 1 ? '' : 's' });
+  if (g.injury > 0) return `${$t('main.todayNote.injured_he_can_only_rest_injury', { injury: g.injury, v: g.injury === 1 ? '' : 's' })}`;
   const tired = G.autoRest && g.fatigue > 75;
   if (g.activity === 'rest' || tired) {
-    return `<b>${tired ? 'Too tired to train, so he rests.' : 'Resting.'}</b> Each week gives back ${Math.round(heal)} health and sheds ${shed} fatigue. ${need <= 0 && !tired ? '<span class="bad">Rest is wasted on him this week.</span>' : mend}`;
+    return `${$t('main.todayNote.v_each_week_gives_back_heal', { v: tired ? $t('main.todayNote.too_tired_to_train_so_he_rests') : $t('main.todayNote.resting'), heal: Math.round(heal), shed, v2: need <= 0 && !tired ? `<span class="bad">${$t('main.todayNote.rest_is_wasted_on_him_this_week')}</span>` : mend })}`;
   }
-  const byDoc = g.auto ? ' <span class="dim">(the doctore\'s choice)</span>' : '';
+  const byDoc = g.auto ? ` <span class="dim">${$t('main.todayNote.byDoc.the_doctores_choice')}</span>` : '';
   if (g.activity === 'teach') {
     const pupils = G.roster.filter(o => o !== g && !o.away && o.injury <= 0 && STATS.includes(o.activity) && g.stats[o.activity] >= o.stats[o.activity] + 2);
-    return `<b>Teaching.</b>${byDoc} ${pupils.length ? `${namesOf(pupils)} ${pupils.length === 1 ? 'learns' : 'learn'} ${Math.round((0.2 + 0.05 * g.rank) * 100)}% faster for it.` : '<span class="bad">Nobody is training a skill he is clearly better at, so his week is wasted.</span>'} He barely tires.`;
+    return `${$t('main.todayNote.teaching_bydoc_v_he_barely_tires', { byDoc, v: pupils.length ? $t('main.todayNote.namesof_v_v2_faster_for_it', { namesOf: namesOf(pupils), v: pupils.length === 1 ? $t('main.todayNote.learns') : $t('main.todayNote.learn'), v2: Math.round((0.2 + 0.05 * g.rank) * 100) }) : `<span class="bad">${$t('main.todayNote.nobody_is_training_a_skill_he_is')}</span>` })}`;
   }
   const spar = g.activity === 'spar', sb = spar ? sparBonus(g) : 1, rate = trainRate(g) * sb, tire = trainTire(g, spar);
   const days = s => g.stats[s] >= STAT_CAP ? 0 : Math.max(1, Math.ceil((needProg(g.stats[s]) - g.prog[s]) / (rate * g.pot[s] * (spar ? 0.32 : 1) * (1 + teachBonus(g, s)))));
-  const gains = (spar ? STATS : [g.activity]).map(s => { const d = days(s); return d ? `${STAT_NAMES[s]} ${g.stats[s] + 1} in ${d} week${d === 1 ? '' : 's'}` : `${STAT_NAMES[s]} can go no higher`; }).join(', ');
+  const gains = (spar ? STATS : [g.activity]).map(s => { const d = days(s); return d ? $t('main.todayNote.gains.stat_names_v_in_d_week_v2', { STAT_NAMES: STAT_NAMES[s], v: g.stats[s] + 1, d, v2: d === 1 ? '' : 's' }) : $t('main.todayNote.gains.stat_names_can_go_no_higher', { STAT_NAMES: STAT_NAMES[s] }); }).join(', ');
   const left = Math.max(0, Math.ceil((75 - g.fatigue) / tire));
-  const warn = g.fatigue > 75 ? '<span class="bad">He is exhausted and may be injured.</span>' : left <= 1 ? '<span class="bad">Exhausted after this week.</span>' : `Exhausted in ${left} weeks at this pace.`;
+  const warn = g.fatigue > 75 ? `<span class="bad">${$t('main.todayNote.warn.he_is_exhausted_and_may_be')}</span>` : left <= 1 ? `<span class="bad">${$t('main.todayNote.warn.exhausted_after_this_week')}</span>` : $t('main.todayNote.warn.exhausted_in_left_weeks_at_this', { left });
   const tb = spar ? 0 : teachBonus(g, g.activity), bc = Math.round(breakChance(g) * 100);
-  const extra = (tb ? ` <span class="good">Taught: +${Math.round(tb * 100)}%.</span>` : '') + (spar ? (sb > 1 ? ' <span class="good">A stronger partner: +15%.</span>' : sb < 1 ? ' <span class="bad">Nobody to spar with: 15% less.</span>' : '') : '')
-    + (bc ? ` <span class="dim"${tip('A man with good morale sometimes has a great week, and learns two and a half times as much. The higher his morale, the more likely it is.')}>${bc}% chance of a great week.</span>` : '');
-  return `<b>${spar ? 'Sparring.' : 'Drilling ' + STAT_NAMES[g.activity].toLowerCase() + '.'}</b>${byDoc} ${gains}. ${warn}${extra}`;
+  const extra = (tb ? ` <span class="good">${$t('main.todayNote.extra.taught_v', { v: Math.round(tb * 100) })}</span>` : '') + (spar ? (sb > 1 ? ` <span class="good">${$t('main.todayNote.extra.a_stronger_partner_15')}</span>` : sb < 1 ? ` <span class="bad">${$t('main.todayNote.extra.nobody_to_spar_with_15_less')}</span>` : '') : '')
+    + (bc ? ` <span class="dim"${tip($t('main.todayNote.extra.a_man_with_good_morale_sometimes'))}>${$t('main.todayNote.extra.bc_chance_of_a_great_week', { bc })}</span>` : '');
+  return `<b>${spar ? $t('main.todayNote.sparring') : $t('main.todayNote.drilling') + STAT_NAMES[g.activity].toLowerCase() + '.'}</b>${byDoc} ${gains}. ${warn}${extra}`;
 }
 
 // The school at a glance, and one order for everybody.
-const RSORTS = [['cells', 'by arrival'], ['power', 'by power'], ['ready', 'by readiness']];
+const RSORTS = [['cells', $t('main.RSORTS.by_arrival')], ['power', $t('main.RSORTS.by_power')], ['ready', $t('main.RSORTS.by_readiness')]];
 function rosterSorted() {
   const r = [...G.roster], fit = g => (canFight(g) ? 2 : g.away ? 0 : 1) + g.hp / maxHp(g) - g.fatigue / 200;
   if (ui.rsort === 'power') r.sort((a, b) => rating(b) - rating(a));
@@ -1230,13 +1230,13 @@ function schoolBar() {
   const bit = (n, word, cls, t) => n ? `<span class="${cls}"${tip(t)}><b class="num">${n}</b> ${word}</span>` : '';
   const all = ACT_BUTTONS.filter(([k]) => k !== 'teach').map(([k, label]) => {
     const off = k === 'spar' && !staffLvl('doctore');
-    return `<button class="${off ? 'off' : ''}" data-act="actall" data-w="${k}"${tip(off ? 'Sparring needs a doctore. Hire one at the Ludus (press The school there).' : `Set every man who is here and uninjured to: ${label.toLowerCase()}.`)}>${actLabel(k)}</button>`;
-  }).join('') + `<button class="${staffLvl('doctore') ? '' : 'off'}" data-act="actall" data-w="auto"${tip(staffLvl('doctore') ? 'A for Auto: the doctore sets the work of every man who is here. He rests them when they need it and before the games, and otherwise trains each man in the skill he learns fastest.' : 'Auto needs a doctore. Hire one at the Ludus (press The school there).')}>A</button>`;
+    return `<button class="${off ? 'off' : ''}" data-act="actall" data-w="${k}"${tip(off ? $t('main.actBlock.sparring_needs_a_doctore_hire') : $t('main.schoolBar.all.set_every_man_who_is_here_and', { label: label.toLowerCase() }))}>${actLabel(k)}</button>`;
+  }).join('') + `<button class="${staffLvl('doctore') ? '' : 'off'}" data-act="actall" data-w="auto"${tip(staffLvl('doctore') ? $t('main.schoolBar.all.a_for_auto_the_doctore_sets_the') : $t('main.workButtons.autoBtn.auto_needs_a_doctore_hire_one_at'))}>A</button>`;
   return `<div class="panel schoolbar">
-    <div class="tally">${bit(fit, 'fit to fight', 'good', 'Uninjured, here, and not yet fought this week.') || '<span class="bad">No one fit to fight</span>'}${bit(hurt, 'injured', 'bad', 'Resting until they heal. An infirmary and a medicus shorten it.')}${bit(spent, 'exhausted', 'bad', TIPS.exhausted)}${bit(away, 'away', 'gold', TIPS.away)}${bit(idle, 'idle', 'bad', 'Resting although healthy and not tired: a week of training wasted.')}
-      <span${tip('Food for every man here, and the wages of your household, each week.')}>upkeep <b class="num">${upkeep()}</b> a week</span></div>
-    <button class="mini" data-act="rsort"${tip('Change the order of the list: by arrival, strongest first, or readiest to fight first.')}>${RSORTS.find(s => s[0] === (ui.rsort || 'cells'))[1]}</button>
-    <div class="acts mini"><span class="lbl">Everyone</span>${all}</div>
+    <div class="tally">${bit(fit, $t('main.schoolBar.fit_to_fight'), 'good', $t('main.schoolBar.uninjured_here_and_not_yet')) || `<span class="bad">${$t('main.schoolBar.no_one_fit_to_fight')}</span>`}${bit(hurt, 'injured', 'bad', $t('main.schoolBar.resting_until_they_heal_an'))}${bit(spent, 'exhausted', 'bad', TIPS.exhausted)}${bit(away, 'away', 'gold', TIPS.away)}${bit(idle, 'idle', 'bad', $t('main.schoolBar.resting_although_healthy_and_not'))}
+      <span${tip($t('main.schoolBar.food_for_every_man_here_and_the'))}>${$t('main.schoolBar.upkeep_upkeep_a_week', { upkeep: upkeep() })}</span></div>
+    <button class="mini" data-act="rsort"${tip($t('main.schoolBar.change_the_order_of_the_list_by'))}>${RSORTS.find(s => s[0] === (ui.rsort || 'cells'))[1]}</button>
+    <div class="acts mini">${$t('main.schoolBar.everyone_all', { all })}</div>
   </div>`;
 }
 
@@ -1245,9 +1245,9 @@ function trains(g, s) { return G.roster.includes(g) && g.injury <= 0 && !g.away 
 
 function statRows(g, hide) {
   return STATS.map(s => `<div class="statrow"${tip(s)}>
-      <span class="statname ${trains(g, s) ? 'gold' : ''}">${ic(s)} ${STAT_NAMES[s]}${trains(g, s) ? '<small class="gold">&#9650; training</small>' : ''}</span><b class="num">${g.stats[s]}</b>
-      <div class="progcell">${bar('prog', g.prog[s], needProg(g.stats[s]))}${(a => g.beast || !ABILITIES[g.cls] ? '' : a ? `<small>${a.name} at ${a.at}</small>` : '<small>nothing more to learn</small>')(g.beast || !ABILITIES[g.cls] ? null : abilityNext(g, s))}</div>
-      <span class="stars" role="img" aria-label="${hide ? 'Talent unknown' : 'Talent ' + stars(g.pot[s]) + ' of 5'}"${tip(hide ? 'hidden' : 'talent')}>${hide ? '? ? ?' : '★'.repeat(stars(g.pot[s])) + '☆'.repeat(5 - stars(g.pot[s]))}</span>
+      <span class="statname ${trains(g, s) ? 'gold' : ''}">${ic(s)} ${STAT_NAMES[s]}${trains(g, s) ? `<small class="gold">${$t('main.statRows.training')}</small>` : ''}</span><b class="num">${g.stats[s]}</b>
+      <div class="progcell">${bar('prog', g.prog[s], needProg(g.stats[s]))}${(a => g.beast || !ABILITIES[g.cls] ? '' : a ? `<small>${$t('main.statRows.name_at_at', { name: a.name, at: a.at })}</small>` : `<small>${$t('main.statRows.nothing_more_to_learn')}</small>`)(g.beast || !ABILITIES[g.cls] ? null : abilityNext(g, s))}</div>
+      <span class="stars" role="img" aria-label="${hide ? $t('main.statRows.talent_unknown') : $t('main.statRows.talent_stars_of_5', { stars: stars(g.pot[s]) })}"${tip(hide ? 'hidden' : 'talent')}>${hide ? '? ? ?' : '★'.repeat(stars(g.pot[s])) + '☆'.repeat(5 - stars(g.pot[s]))}</span>
     </div>`).join('');
 }
 function traitList(g) {
@@ -1255,81 +1255,81 @@ function traitList(g) {
   return g.traits.length
     ? g.traits.map(t => {
       const can = mine && perkLearnable(t), why = can ? forgetBlock(g, t) : '', armed = ui.forgetArm === g.id + ':' + t;
-      return `<div class="trait"><b class="${TRAITS[t].good ? 'good' : 'bad'}">${TRAITS[t].name}</b> <span class="dim">${TRAITS[t].desc}</span>${can ? `<button class="mini unlearn ${armed ? 'primary' : ''}" data-act="forget" data-v="${g.id}" data-w="${t}" ${why ? 'disabled' : ''}${tip(`Pay ${forgetCost(g)} denarii to remove this perk. He then chooses again from three. Only one man can do this between one games and the next.${why ? '\n' + why : ''}`)}>${armed ? `Sure? ${forgetCost(g)}` : 'Unlearn'}</button>` : ''}</div>`; }).join('')
-    : '<div class="dim">No notable traits.</div>';
+      return `<div class="trait"><b class="${TRAITS[t].good ? 'good' : 'bad'}">${TRAITS[t].name}</b> <span class="dim">${TRAITS[t].desc}</span>${can ? `<button class="mini unlearn ${armed ? 'primary' : ''}" data-act="forget" data-v="${g.id}" data-w="${t}" ${why ? 'disabled' : ''}${tip($t('main.traitList.pay_forgetcost_denarii_to_remove', { forgetCost: forgetCost(g), v: why ? '\n' + why : '' }))}>${armed ? $t('main.traitList.sure_forgetcost', { forgetCost: forgetCost(g) }) : $t('main.traitList.unlearn')}</button>` : ''}</div>`; }).join('')
+    : `<div class="dim">${$t('main.traitList.no_notable_traits')}</div>`;
 }
 
 // What the portrait is showing, in words: his mood and the marks he carries.
 function faceTip(g) {
-  const mood = { hurt: 'Bandaged and in pain.', angry: 'There is anger in his face.', weary: 'He is worn out.', low: 'His spirits are low.', proud: 'He holds his head high.', grim: 'He gives nothing away.' }[moodOf(g)];
+  const mood = { hurt: $t('main.faceTip.mood.bandaged_and_in_pain'), angry: $t('main.faceTip.mood.there_is_anger_in_his_face'), weary: $t('main.faceTip.mood.he_is_worn_out'), low: $t('main.faceTip.mood.his_spirits_are_low'), proud: $t('main.faceTip.mood.he_holds_his_head_high'), grim: $t('main.faceTip.mood.he_gives_nothing_away') }[moodOf(g)];
   const n = scarsOf(g).length;
-  return mood + (n ? ` He carries ${n} scar${n === 1 ? '' : 's'} from the arena.` : ' No blade has marked him yet.');
+  return mood + (n ? $t('main.faceTip.he_carries_n_scar_v_from_the', { n, v: n === 1 ? '' : 's' }) : $t('main.faceTip.no_blade_has_marked_him_yet'));
 }
 
 // The dossier of a man for sale, in tabs as a man's of the school is.
-const RTABS = [['stats', 'Stats'], ['traits', 'Past and traits'], ['abil', 'Abilities']];
-const DTABS = [['stats', 'Stats'], ['abil', 'Abilities'], ['gear', 'Gear'], ['story', 'Story'], ['orders', 'Orders']];
+const RTABS = [['stats', $t('main.RTABS.stats')], ['traits', $t('main.RTABS.past_and_traits')], ['abil', $t('main.PERK_KIND.ironlungs.abilities')]];
+const DTABS = [['stats', $t('main.RTABS.stats')], ['abil', $t('main.PERK_KIND.ironlungs.abilities')], ['gear', $t('main.DTABS.gear')], ['story', $t('main.DTABS.story')], ['orders', $t('main.DTABS.orders')]];
 // Everything his fighting style can learn, skill by skill: what he carries, what he knows, what is still locked.
 function abilityBlock(g) {
   const known = abilitiesKnown(g), carried = abilitiesOf(g), choose = known.length > ABILITY_CARRY, sigA = signatureOf(g);
   const pace = Math.round((g.traits.includes('ironlungs') ? 1.25 : 1) * (1 - g.fatigue / 250) * 100);
-  const rows = STATS.map(k => `<div class="abgroup"><div class="abhead">${ic(k)} ${STAT_NAMES[k]} <b class="num">${g.stats[k]}</b>${(a => a ? `<small>${a.at - g.stats[k]} to go</small>` : '<small>all learned</small>')(abilityNext(g, k))}</div>${ABILITIES[g.cls][k].map(a => {
+  const rows = STATS.map(k => `<div class="abgroup"><div class="abhead">${ic(k)} ${STAT_NAMES[k]} <b class="num">${g.stats[k]}</b>${(a => a ? `<small>${$t('main.abilityBlock.rows.v_to_go', { v: a.at - g.stats[k] })}</small>` : `<small>${$t('main.abilityBlock.rows.all_learned')}</small>`)(abilityNext(g, k))}</div>${ABILITIES[g.cls][k].map(a => {
     const has = known.includes(a), on = carried.includes(a), mr = masteryRank(g, a.id), uses = masteryUses(g, a.id), sig = sigA === a;
-    const mast = has ? `<span class="mast r${mr}"${tip(`${mr ? MAST_NAMES[mr] + '. ' : ''}Used ${uses} time${uses === 1 ? '' : 's'}, in fights and at sparring.${mr < 3 ? ` ${MAST_NAMES[mr + 1]} at ${MAST_AT[mr]}.` : ''}\nPractised at ${MAST_AT[0]}, Honed at ${MAST_AT[1]}, Mastered at ${MAST_AT[2]}: each makes it ${Math.round(MAST_STEP * 100)}% stronger, in damage or in how long it lasts.${mr ? `\nNow: ${abilityTags(a, g).join(', ')}.` : ''}`)}>${'●'.repeat(mr)}${'○'.repeat(3 - mr)}</span>` : '';
-    const star = has && on ? `<span class="sig ${sig ? 'on' : ''}" data-act="absig" data-v="${g.id}" data-w="${a.id}"${tip(sig ? 'His signature. After he uses it, his charge starts again at 30% instead of empty. Click to remove the mark.' : 'Make this his signature: after he uses it, his charge starts again at 30% instead of empty. One signature per man.')}>&#9733;</span>` : '';
+    const mast = has ? `<span class="mast r${mr}"${tip($t('main.abilityBlock.rows.v_used_uses_time_v2_in_fights', { v: mr ? MAST_NAMES[mr] + '. ' : '', uses, v2: uses === 1 ? '' : 's', v3: mr < 3 ? ` ${MAST_NAMES[mr + 1]} at ${MAST_AT[mr]}.` : '', MAST_AT: MAST_AT[0], MAST_AT2: MAST_AT[1], MAST_AT3: MAST_AT[2], v4: Math.round(MAST_STEP * 100), v5: mr ? `\nNow: ${abilityTags(a, g).join(', ')}.` : '' }))}>${'●'.repeat(mr)}${'○'.repeat(3 - mr)}</span>` : '';
+    const star = has && on ? `<span class="sig ${sig ? 'on' : ''}" data-act="absig" data-v="${g.id}" data-w="${a.id}"${tip(sig ? $t('main.abilityBlock.rows.his_signature_after_he_uses_it') : $t('main.abilityBlock.rows.make_this_his_signature_after_he'))}>&#9733;</span>` : '';
     return `<div class="ab ${has ? (on ? 'on' : 'known') : 'locked'} ${sig ? 'sigd' : ''}" ${has && choose ? `data-act="abil" data-v="${g.id}" data-w="${a.id}"` : ''}>
-      <b>${a.name}</b> ${mast}<small>${has ? (on ? 'carried' : 'known') : `at ${STAT_NAMES[k]} ${a.at}`}</small>${star}<div class="dim"${tip(a.desc)}>${a.desc}</div></div>`;
+      <b>${a.name}</b> ${mast}<small>${has ? (on ? $t('main.abilityBlock.rows.carried') : $t('main.abilityBlock.rows.known')) : $t('main.abilityBlock.rows.at_stat_names_at', { STAT_NAMES: STAT_NAMES[k], at: a.at })}</small>${star}<div class="dim"${tip(a.desc)}>${a.desc}</div></div>`;
   }).join('')}</div>`).join('');
-  return `<div${tip('abilities')} style="font-size:13px;margin-bottom:6px">${known.length ? `He knows <b>${known.length}</b> and carries <b>${carried.length}</b>.${choose ? ' Click an ability to add it to his five or take it out.' : ''} ${sigA ? `His signature is <b class="gold">${sigA.name}</b>.` : 'Star one he carries to make it his signature.'} Abilities grow stronger with use.` : 'He has no abilities yet: the first comes when a skill reaches 5. Until then a full charge is spent on one heavy blow.'} <span${tip('How fast his gold bar fills in a fight. Fatigue slows it; rest restores it.')} class="${pace < 85 ? 'bad' : 'dim'}">His charge fills at ${pace}% of full pace${pace < 85 ? ': he is tired' : ''}.</span></div><div class="abcols" data-pg="abil" data-pg-items=".ab" data-pg-across data-pg-min="3" data-pg-name="his abilities">${rows}</div>`;
+  return `<div${tip('abilities')} style="font-size:13px;margin-bottom:6px">${known.length ? `${$t('main.abilityBlock.he_knows_length_and_carries', { length: known.length, length2: carried.length, v: choose ? $t('main.abilityBlock.click_an_ability_to_add_it_to') : '', v2: sigA ? `${$t('main.abilityBlock.his_signature_is_name', { name: sigA.name })}` : $t('main.abilityBlock.star_one_he_carries_to_make_it') })}` : $t('main.abilityBlock.he_has_no_abilities_yet_the')} <span${tip($t('main.abilityBlock.how_fast_his_gold_bar_fills_in_a'))} class="${pace < 85 ? 'bad' : 'dim'}">${$t('main.abilityBlock.his_charge_fills_at_pace_of_full', { pace, v: pace < 85 ? $t('main.abilityBlock.he_is_tired') : '' })}</span></div><div class="abcols" data-pg="abil" data-pg-items=".ab" data-pg-across data-pg-min="3" data-pg-name="his abilities">${rows}</div>`;
 }
 
 // A bout with blunted swords, to learn his keys and his abilities by: against another man of the yard, or (when he is the
 // only one) his own likeness. This is the choice of the other man, nearest his own worth first.
 function practiceFoe(g) {
   const others = G.roster.filter(o => o !== g && !o.away && !o.beast).sort((a, b) => Math.abs(power(a) - power(g)) - Math.abs(power(b) - power(g))), cur = (ui.pfoe || {})[g.id];
-  return others.length ? `<label>Against <select data-chg="practicefoe" data-v="${g.id}" aria-label="The man he practises against">${others.map(o => `<option value="${o.id}" ${o.id === cur ? 'selected' : ''}>${o.name}, ${CLASSES[o.cls].name.toLowerCase()} (${Math.round(statSum(o))})</option>`).join('')}</select></label>` : '';
+  return others.length ? `<label>${$t('main.practiceFoe.against')} <select data-chg="practicefoe" data-v="${g.id}" aria-label="${$t('main.practiceFoe.the_man_he_practises_against')}">${others.map(o => `<option value="${o.id}" ${o.id === cur ? 'selected' : ''}>${o.name}, ${CLASSES[o.cls].name.toLowerCase()} (${Math.round(statSum(o))})</option>`).join('')}</select></label>` : '';
 }
 
 function gladDetail(g) {
   const c = CLASSES[g.cls];
   if (!DTABS.some(t => t[0] === ui.dtab)) ui.dtab = 'stats';
   const pages = {
-    stats: () => `<div class="today"><span class="lbl">This week</span><div>${todayNote(g)}</div></div>
+    stats: () => `<div class="today"><span class="lbl">${$t('main.gladDetail.pages.this_week')}</span><div>${todayNote(g)}</div></div>
       ${statRows(g)}<hr class="sep">${traitList(g)}<hr class="sep">
       <div class="dim" style="font-size:13px">${c.desc}</div>
-      <div class="dim" style="font-size:13px;margin-top:4px">Worth about <b class="num">${value(g)}</b> denarii.</div>`,
+      <div class="dim" style="font-size:13px;margin-top:4px">${$t('main.gladDetail.pages.worth_about_value_denarii', { value: value(g) })}</div>`,
     abil: () => abilityBlock(g),
     gear: () => gearBlock(g),
     story: () => storyBlock(g) + questBlock(g),
     orders: () => `
-      ${g.away ? `<small>He is away from the ludus: ${jobTitle(jobOf(g)).toLowerCase()}, back ${backWhen(jobOf(g))}. He cannot be sold or freed until he returns.</small>` : `
-      ${(foe => `<div class="partings practice"><div><b${tip(`You fight as him with your own hands, with blunted swords, ${foe ? 'against another of your men' : 'against a partner of his own worth'}. Both go out rested and whole. Nobody is hurt, and nothing is won, lost or learned but by you.`)}>Practice on the sand <small>nobody is hurt</small></b>
-          <div class="prac">${foe}<button data-act="practice" data-v="${g.id}"${tip('practice')}>Practise as ${g.name}</button></div></div></div><hr class="sep">`)(practiceFoe(g))}
+      ${g.away ? `<small>${$t('main.gladDetail.pages.he_is_away_from_the_ludus', { jobTitle: jobTitle(jobOf(g)).toLowerCase(), backWhen: backWhen(jobOf(g)) })}</small>` : `
+      ${(foe => `<div class="partings practice"><div><b${tip($t('main.gladDetail.pages.you_fight_as_him_with_your_own', { v: foe ? $t('main.gladDetail.pages.against_another_of_your_men') : $t('main.gladDetail.pages.against_a_partner_of_his_own') }))}>${$t('main.gladDetail.pages.practice_on_the_sand_nobody_is')}</b>
+          <div class="prac">${foe}<button data-act="practice" data-v="${g.id}"${tip('practice')}>${$t('main.gladDetail.pages.practise_as_name', { name: g.name })}</button></div></div></div><hr class="sep">`)(practiceFoe(g))}
       <div class="partings">
-        <div><b${tip(`He is worth about ${value(g)} denarii; the dealer pays half. His kit comes back to your racks.`)}>Sell him <small>worth about ${value(g)}</small></b>
-          <button class="${ui.sellArm === g.id ? 'primary' : ''}" data-act="msell" data-v="${g.id}"${tip('sell')}>${ui.sellArm === g.id ? `Sure? Sell ${g.name}` : `Sell for ${sellPrice(g)}`}</button></div>
-        <div><b${tip(canFree(g) ? `He leaves for good. Fame +${freeFame(g)}, and every man left in the yard gains morale.` : `Freedom may be granted after ${FREE_WINS} victories. He has ${g.wins}.`)}>Grant the wooden sword <small>${canFree(g) ? `fame +${freeFame(g)}` : `${g.wins} of ${FREE_WINS} wins`}</small></b>
-          ${canFree(g) ? `<button data-act="free" data-v="${g.id}"${tip('free')}>Free ${g.name}</button>` : bar('prog', g.wins, FREE_WINS)}</div>
+        <div><b${tip($t('main.gladDetail.pages.he_is_worth_about_value_denarii', { value: value(g) }))}>${$t('main.gladDetail.pages.sell_him_worth_about_value', { value: value(g) })}</b>
+          <button class="${ui.sellArm === g.id ? 'primary' : ''}" data-act="msell" data-v="${g.id}"${tip('sell')}>${ui.sellArm === g.id ? $t('main.gladDetail.pages.sure_sell_name', { name: g.name }) : $t('main.gladDetail.pages.sell_for_sellprice', { sellPrice: sellPrice(g) })}</button></div>
+        <div><b${tip(canFree(g) ? $t('main.gladDetail.pages.he_leaves_for_good_fame_freefame', { freeFame: freeFame(g) }) : $t('main.gladDetail.pages.freedom_may_be_granted_after', { FREE_WINS, wins: g.wins }))}>${$t('main.gladDetail.pages.grant_the_wooden_sword_v', { v: canFree(g) ? $t('main.gladDetail.pages.fame_freefame', { freeFame: freeFame(g) }) : $t('main.gladDetail.pages.wins_of_free_wins_wins', { wins: g.wins, FREE_WINS }) })}</b>
+          ${canFree(g) ? `<button data-act="free" data-v="${g.id}"${tip('free')}>${$t('main.gladDetail.pages.free_name', { name: g.name })}</button>` : bar('prog', g.wins, FREE_WINS)}</div>
       </div>`}`,
   };
   const mark = { story: g.quest && QUESTS[g.quest.id] ? '!' : '' };
   return `<div class="panel dossier">
     <div class="dhead">
       <canvas class="portrait" width="192" height="224" data-portrait="${g.id}"${tip(faceTip(g))}></canvas>
-      <canvas class="portrait figure" width="192" height="224" data-figure="${g.id}"${tip('His figures in a fight, with the gear he wears now. Change his gear and they change too.')}></canvas>
+      <canvas class="portrait figure" width="192" height="224" data-figure="${g.id}"${tip($t('main.gladDetail.his_figures_in_a_fight_with_the'))}></canvas>
       <div class="dinfo">
-        <div class="dname"><h2>${g.name}</h2>${epithetOf(g) ? `<i class="ep"${tip('A nickname the yard has given him for what he has done. It changes as his record does.')}>${epithetOf(g)}</i>` : ''}<span class="num dim">${g.wins} wins &middot; ${g.losses} losses &middot; ${g.kills} kills</span></div>
-        <div class="dline">${RANKS[g.rank].name} &middot; ${c.name} of ${g.origin} &middot; ${ratingLine(g)} &middot; ${styleMark(g)}</div>
-        <div class="dchips">${statusChips(g)}${g.perkPending > 0 ? `<button class="primary mini" data-act="perk" data-v="${g.id}">Choose a perk</button>` : ''}</div>
+        <div class="dname"><h2>${g.name}</h2>${$t('main.gladDetail.v_wins_wins_losses_losses_kills', { v: epithetOf(g) ? `<i class="ep"${tip($t('main.gladDetail.a_nickname_the_yard_has_given'))}>${epithetOf(g)}</i>` : '', wins: g.wins, losses: g.losses, kills: g.kills })}</div>
+        <div class="dline">${$t('main.gladDetail.name_name2_of_origin_ratingline', { name: RANKS[g.rank].name, name2: c.name, origin: g.origin, ratingLine: ratingLine(g), styleMark: styleMark(g) })}</div>
+        <div class="dchips">${statusChips(g)}${g.perkPending > 0 ? `<button class="primary mini" data-act="perk" data-v="${g.id}">${$t('main.gladDetail.choose_a_perk')}</button>` : ''}</div>
         <div class="vitals four">
           <div${tip('health')}><span>Health <b class="num">${Math.round(g.hp)}/${maxHp(g)}</b></span>${bar('hp', g.hp, maxHp(g))}</div>
-          <div${tip('fatigue')}><span>Fatigue <b class="num ${g.fatigue > 75 ? 'bad' : ''}">${Math.round(g.fatigue)}</b></span>${bar('fat', g.fatigue, 100)}</div>
-          <div${tip('morale')}><span>Morale <b class="num ${g.morale < 30 ? 'bad' : ''}">${Math.round(g.morale)}</b></span>${bar('mor', g.morale, 100)}</div>
-          ${g.rank < RANKS.length - 1 ? `<div${tip('rank')}><span>To ${RANKS[g.rank + 1].name}</span>${bar('prog', g.xp - RANKS[g.rank].xp, RANKS[g.rank + 1].xp - RANKS[g.rank].xp)}</div>` : '<div><span>Highest rank</span></div>'}
+          <div${tip('fatigue')}><span>${$t('main.BAR_NAMES.fat.fatigue')} <b class="num ${g.fatigue > 75 ? 'bad' : ''}">${Math.round(g.fatigue)}</b></span>${bar('fat', g.fatigue, 100)}</div>
+          <div${tip('morale')}><span>${$t('main.BAR_NAMES.mor.morale')} <b class="num ${g.morale < 30 ? 'bad' : ''}">${Math.round(g.morale)}</b></span>${bar('mor', g.morale, 100)}</div>
+          ${g.rank < RANKS.length - 1 ? `<div${tip('rank')}><span>To ${RANKS[g.rank + 1].name}</span>${bar('prog', g.xp - RANKS[g.rank].xp, RANKS[g.rank + 1].xp - RANKS[g.rank].xp)}</div>` : `<div><span>${$t('main.gladDetail.highest_rank')}</span></div>`}
         </div>
       </div>
     </div>
-    <div class="subtabs">${DTABS.map(([k, n]) => `<button class="${ui.dtab === k ? 'on' : ''}" data-act="dtab" data-v="${k}">${n}${mark[k] ? `<span class="badge">${mark[k]}</span>` : ''}</button>`).join('')}${G.roster.includes(g) ? `<button class="mini whole" data-act="manopen" data-v="${g.id}"${tip('Everything about him on one screen, with nothing behind a tab: his skills, traits, abilities, gear, story and orders together.\nKey: F')}>Whole page</button>` : ''}</div>
+    <div class="subtabs">${DTABS.map(([k, n]) => `<button class="${ui.dtab === k ? 'on' : ''}" data-act="dtab" data-v="${k}">${n}${mark[k] ? `<span class="badge">${mark[k]}</span>` : ''}</button>`).join('')}${G.roster.includes(g) ? `<button class="mini whole" data-act="manopen" data-v="${g.id}"${tip($t('main.gladDetail.everything_about_him_on_one'))}>${$t('main.gladDetail.whole_page')}</button>` : ''}</div>
     <div class="dbody" data-pane="dossier-${g.id}-${ui.dtab}">${pages[ui.dtab]()}</div>
   </div>`;
 }
@@ -1344,47 +1344,47 @@ const manMen = () => G.field ? G.roster.filter(g => !g.away || g.id === ui.man) 
 function manPage(g) {
   const c = CLASSES[g.cls], men = manMen(), ep = epithetOf(g), next = g.rank < RANKS.length - 1 ? RANKS[g.rank + 1] : null;
   const tile = (n, label, k) => `<div class="mtile"${k ? tip(k) : ''}><b class="num">${n}</b><span>${label}</span></div>`;
-  const face = o => `<button class="mface ${o === g ? 'on' : ''}" data-act="manopen" data-v="${o.id}" aria-pressed="${o === g}"${tip(`${o.name}, ${CLASSES[o.cls].name}, power ${rating(o)}.${o.injury > 0 ? ' Wounded.' : o.fatigue > 75 ? ' Exhausted.' : ''}${o.perkPending > 0 ? ' Has a perk to choose.' : ''}`)}><canvas width="48" height="56" data-portrait="${o.id}"></canvas><span>${o.name}</span>${o.injury > 0 || o.fatigue > 75 ? '<i class="bad">&#9679;</i>' : o.perkPending > 0 ? '<i class="gold">&#9679;</i>' : ''}</button>`;
-  const turn = (d, sign) => `<button class="mini" data-act="manturn" data-v="${d}" ${men.length > 1 ? '' : 'disabled'}${tip(`The ${d < 0 ? 'man before him' : 'next man'}. Key: ${d < 0 ? 'left' : 'right'} arrow`)} aria-label="${d < 0 ? 'The man before him' : 'The next man'}">${sign}</button>`;
+  const face = o => `<button class="mface ${o === g ? 'on' : ''}" data-act="manopen" data-v="${o.id}" aria-pressed="${o === g}"${tip(`${o.name}, ${CLASSES[o.cls].name}, power ${rating(o)}.${o.injury > 0 ? $t('main.manPage.face.wounded') : o.fatigue > 75 ? $t('main.manPage.face.exhausted') : ''}${o.perkPending > 0 ? $t('main.manPage.face.has_a_perk_to_choose') : ''}`)}><canvas width="48" height="56" data-portrait="${o.id}"></canvas><span>${o.name}</span>${o.injury > 0 || o.fatigue > 75 ? '<i class="bad">&#9679;</i>' : o.perkPending > 0 ? '<i class="gold">&#9679;</i>' : ''}</button>`;
+  const turn = (d, sign) => `<button class="mini" data-act="manturn" data-v="${d}" ${men.length > 1 ? '' : 'disabled'}${tip(`The ${d < 0 ? $t('main.manPage.turn.man_before_him') : $t('main.manPage.turn.next_man')}. Key: ${d < 0 ? 'left' : 'right'} arrow`)} aria-label="${d < 0 ? $t('main.manPage.turn.the_man_before_him') : $t('main.manPage.turn.the_next_man')}">${sign}</button>`;
   const foe = g.away ? '' : practiceFoe(g);
   return `<div class="mbar">
-      <button data-act="manback"${tip(G.field ? 'Back to the map and the camp.' : 'Back to the school and its list of men.')}>&laquo; Back to the ${G.field ? 'province' : 'school'}${escFree() ? '<span class="key">Esc</span>' : ''}</button>
+      <button data-act="manback"${tip(G.field ? $t('main.manPage.back_to_the_map_and_the_camp') : $t('main.manPage.back_to_the_school_and_its_list'))}>${$t('main.manPage.back_to_the_v_v2', { v: G.field ? $t('main.manPage.province') : $t('main.manPage.school'), v2: escFree() ? '<span class="key">Esc</span>' : '' })}</button>
       <div class="mfaces">${men.map(face).join('')}</div>
       <span class="mturn">${turn(-1, '&lsaquo;')}<small class="num">${men.indexOf(g) + 1} / ${men.length}</small>${turn(1, '&rsaquo;')}</span>
     </div>
     <div class="mgrid" data-pane="man">
-      <section class="mcol who" data-pane="man-who" aria-label="Who he is">
+      <section class="mcol who" data-pane="man-who" aria-label="${$t('main.manPage.who_he_is')}">
         <div class="mhero">
           <canvas class="portrait" width="192" height="224" data-portrait="${g.id}"${tip(faceTip(g))}></canvas>
-          <div class="mtiles">${tile(rating(g), 'Power', 'rating')}${tile(potential(g), 'Potential', 'rating')}${tile(g.wins, g.wins === 1 ? 'Win' : 'Wins')}${tile(g.losses, g.losses === 1 ? 'Loss' : 'Losses')}${tile(g.kills, g.kills === 1 ? 'Kill' : 'Kills')}${tile(value(g), 'Denarii', 'What he would fetch at market, more or less. The dealer pays half of it.')}</div>
+          <div class="mtiles">${tile(rating(g), $t('main.manPage.power'), 'rating')}${tile(potential(g), $t('main.manPage.potential'), 'rating')}${tile(g.wins, g.wins === 1 ? $t('main.manPage.win') : $t('main.manPage.wins'))}${tile(g.losses, g.losses === 1 ? $t('main.manPage.loss') : $t('main.manPage.losses'))}${tile(g.kills, g.kills === 1 ? $t('main.manPage.kill') : $t('main.manPage.kills'))}${tile(value(g), $t('main.manPage.denarii'), $t('main.manPage.what_he_would_fetch_at_market'))}</div>
         </div>
-        <div class="dname"><h2>${g.name}</h2>${ep ? `<i class="ep"${tip('A nickname the yard has given him for what he has done. It changes as his record does.')}>${ep}</i>` : ''}</div>
-        <div class="dline">${RANKS[g.rank].name} &middot; <span${tip(c.desc)}>${c.name}</span> of ${g.origin} &middot; ${styleMark(g)}</div>
-        <div class="dchips">${statusChips(g)}${g.perkPending > 0 ? `<button class="primary mini" data-act="perk" data-v="${g.id}">Choose a perk</button>` : ''}</div>
+        <div class="dname"><h2>${g.name}</h2>${ep ? `<i class="ep"${tip($t('main.gladDetail.a_nickname_the_yard_has_given'))}>${ep}</i>` : ''}</div>
+        <div class="dline">${RANKS[g.rank].name} &middot; <span${tip(c.desc)}>${c.name}</span> ${$t('main.manPage.of_origin_stylemark', { origin: g.origin, styleMark: styleMark(g) })}</div>
+        <div class="dchips">${statusChips(g)}${g.perkPending > 0 ? `<button class="primary mini" data-act="perk" data-v="${g.id}">${$t('main.gladDetail.choose_a_perk')}</button>` : ''}</div>
         <div class="vitals">
           <div${tip('health')}><span>Health</span>${bar('hp', g.hp, maxHp(g))}<b class="num">${Math.round(g.hp)}/${maxHp(g)}</b></div>
-          <div${tip('fatigue')}><span>Fatigue</span>${bar('fat', g.fatigue, 100)}<b class="num ${g.fatigue > 75 ? 'bad' : ''}">${Math.round(g.fatigue)}</b></div>
-          <div${tip('morale')}><span>Morale</span>${bar('mor', g.morale, 100)}<b class="num ${g.morale < 30 ? 'bad' : ''}">${Math.round(g.morale)}</b></div>
-          ${next ? `<div${tip('rank')}><span>To ${next.name}</span>${bar('prog', g.xp - RANKS[g.rank].xp, next.xp - RANKS[g.rank].xp)}<b class="num">${Math.max(0, Math.round(next.xp - g.xp))}</b></div>` : `<div><span>Rank</span><i></i><b>highest</b></div>`}
+          <div${tip('fatigue')}>${$t('main.manPage.fatigue_bar', { bar: bar('fat', g.fatigue, 100) })}<b class="num ${g.fatigue > 75 ? 'bad' : ''}">${Math.round(g.fatigue)}</b></div>
+          <div${tip('morale')}>${$t('main.manPage.morale_bar', { bar: bar('mor', g.morale, 100) })}<b class="num ${g.morale < 30 ? 'bad' : ''}">${Math.round(g.morale)}</b></div>
+          ${next ? `<div${tip('rank')}><span>To ${next.name}</span>${bar('prog', g.xp - RANKS[g.rank].xp, next.xp - RANKS[g.rank].xp)}<b class="num">${Math.max(0, Math.round(next.xp - g.xp))}</b></div>` : `<div>${$t('main.manPage.rank_highest')}</div>`}
         </div>
-        <div class="today"><span class="lbl">This week</span><div>${G.field && !g.away && g.injury <= 0 ? 'With the column. Nobody trains out here: marching tires him, and making camp rests him.' : todayNote(g)}</div></div>
-        ${G.field || g.away ? '' : `<div class="mwork"><span>His work</span>${workButtons(g)}</div>`}
-        ${g.away ? `<div class="mnote">He is away from the ludus: ${jobTitle(jobOf(g)).toLowerCase()}, back ${backWhen(jobOf(g))}. He cannot be sold or freed until he returns.</div>` : `<div class="mdo">
-          <div class="prac">${foe}<button class="mini" data-act="practice" data-v="${g.id}"${tip('practice')}>Practise as him</button></div>
-          <div class="prac"><button class="mini ${ui.sellArm === g.id ? 'primary' : ''}" data-act="msell" data-v="${g.id}"${tip(`${TIPS.sell}\nHe is worth about ${value(g)} denarii. His kit comes back to your racks.`)}>${ui.sellArm === g.id ? `Sure? Sell ${g.name}` : `Sell for ${sellPrice(g)}`}</button>
-            ${canFree(g) ? `<button class="mini" data-act="free" data-v="${g.id}"${tip(`${TIPS.free}\nFame +${freeFame(g)}.`)}>Grant the wooden sword</button>` : `<span class="mfree"${tip(`Freedom may be granted after ${FREE_WINS} victories. He has ${g.wins}.\n${TIPS.free}`)}><small>The wooden sword <b class="num">${g.wins}/${FREE_WINS}</b></small>${bar('prog', g.wins, FREE_WINS)}</span>`}</div>
+        <div class="today"><span class="lbl">${$t('main.gladDetail.pages.this_week')}</span><div>${G.field && !g.away && g.injury <= 0 ? $t('main.manPage.with_the_column_nobody_trains') : todayNote(g)}</div></div>
+        ${G.field || g.away ? '' : `<div class="mwork">${$t('main.manPage.his_work_workbuttons', { workButtons: workButtons(g) })}</div>`}
+        ${g.away ? `<div class="mnote">${$t('main.gladDetail.pages.he_is_away_from_the_ludus', { jobTitle: jobTitle(jobOf(g)).toLowerCase(), backWhen: backWhen(jobOf(g)) })}</div>` : `<div class="mdo">
+          <div class="prac">${foe}<button class="mini" data-act="practice" data-v="${g.id}"${tip('practice')}>${$t('main.manPage.practise_as_him')}</button></div>
+          <div class="prac"><button class="mini ${ui.sellArm === g.id ? 'primary' : ''}" data-act="msell" data-v="${g.id}"${tip($t('main.manPage.sell_he_is_worth_about_value', { sell: TIPS.sell, value: value(g) }))}>${ui.sellArm === g.id ? $t('main.gladDetail.pages.sure_sell_name', { name: g.name }) : $t('main.gladDetail.pages.sell_for_sellprice', { sellPrice: sellPrice(g) })}</button>
+            ${canFree(g) ? `<button class="mini" data-act="free" data-v="${g.id}"${tip(`${TIPS.free}\nFame +${freeFame(g)}.`)}>${$t('main.manPage.grant_the_wooden_sword')}</button>` : `<span class="mfree"${tip($t('main.manPage.freedom_may_be_granted_after', { FREE_WINS, wins: g.wins, free: TIPS.free }))}>${$t('main.manPage.the_wooden_sword_wins_free_wins', { wins: g.wins, FREE_WINS, bar: bar('prog', g.wins, FREE_WINS) })}</span>`}</div>
         </div>`}
       </section>
-      <section class="mcol can" data-pane="man-can" aria-label="What he can do">
-        <div class="subhead first"><span>Skills</span><small>the bar is his progress to the next point, the stars his talent</small></div>
+      <section class="mcol can" data-pane="man-can" aria-label="${$t('main.manPage.what_he_can_do')}">
+        <div class="subhead first">${$t('main.manPage.skills_the_bar_is_his_progress')}</div>
         ${statRows(g)}
-        <div class="subhead"><span>Traits</span><small>${g.traits.length ? `${g.traits.filter(t => TRAITS[t].good).length} for him, ${g.traits.filter(t => !TRAITS[t].good).length} against` : ''}</small></div>
+        <div class="subhead">${$t('main.manPage.traits_v', { v: g.traits.length ? $t('main.manPage.length_for_him_length2_against', { length: g.traits.filter(t => TRAITS[t].good).length, length2: g.traits.filter(t => !TRAITS[t].good).length }) : '' })}</div>
         <div class="mtraits">${traitList(g)}</div>
-        ${ABILITIES[g.cls] ? `<div class="subhead"><span>Abilities</span><small>the five he carries are marked in gold</small></div>${abilityBlock(g)}` : ''}
+        ${ABILITIES[g.cls] ? `<div class="subhead">${$t('main.manPage.abilities_the_five_he_carries')}</div>${abilityBlock(g)}` : ''}
       </section>
-      <section class="mcol has" data-pane="man-has" aria-label="What he wears, and his story">
-        ${g.gear ? `<div class="subhead first"><span>Equipment</span><small>click a slot to change it</small></div>${gearBlock(g)}` : ''}
-        <div class="subhead ${g.gear ? '' : 'first'}"><span>Story</span>${g.quest && QUESTS[g.quest.id] ? '<small class="gold">a journey is promised him</small>' : ''}</div>
+      <section class="mcol has" data-pane="man-has" aria-label="${$t('main.manPage.what_he_wears_and_his_story')}">
+        ${g.gear ? `<div class="subhead first">${$t('main.manPage.equipment_click_a_slot_to_change')}</div>${gearBlock(g)}` : ''}
+        <div class="subhead ${g.gear ? '' : 'first'}">${$t('main.manPage.story_v', { v: g.quest && QUESTS[g.quest.id] ? `<small class="gold">${$t('main.manPage.a_journey_is_promised_him')}</small>` : '' })}</div>
         ${storyBlock(g)}${questBlock(g)}
       </section>
     </div>`;
@@ -1405,29 +1405,29 @@ function renderMan() {
 
 // How things stand behind each door, in a line, for the map of the town.
 function villageStatus(key) {
-  const dg = daysToGames(), when = n => n === 0 ? 'THIS WEEK' : n === 1 ? 'NEXT WEEK' : `IN ${n} WEEKS`, net = stipend() - upkeep();
+  const dg = daysToGames(), when = n => n === 0 ? $t('main.renderTop.this_week') : n === 1 ? $t('main.villageStatus.when.next_week') : $t('main.villageStatus.when.in_n_weeks', { n }), net = stipend() - upkeep();
   const here = G.roster.filter(g => !g.away), hurt = G.roster.filter(g => g.injury > 0).length, away = G.roster.length - here.length;
-  if (key === 'ludus') return `${G.roster.filter(canFight).length} FIT TO FIGHT${hurt ? `, ${hurt} HURT` : ''}${away ? `, ${away} AWAY` : ''}${G.roster.some(g => g.perkPending > 0) ? ', A PERK TO CHOOSE' : ''}`;
-  if (key === 'facilities') return `PURSE ${G.denarii}, ${net >= 0 ? '+' : ''}${net} A WEEK${G.denarii < 0 ? ' - THE CREDITORS ARE AT THE DOOR' : ''}`;
-  if (key === 'arena') { const open = (G.bouts || []).filter(b => !b.done).length; return isGamesDay() ? (open ? `${open} BOUT${open === 1 ? '' : 'S'} WAITING THIS WEEK` : 'THE WEEK\'S BOUTS ARE DONE') : arenaShut() ? `SHUT FOR BUILDING, GAMES ${when(dg)}` : `GAMES ${when(dg)}`; }
-  if (key === 'market') return `${G.market.length} FOR SALE, ${Math.max(0, capacity() - G.roster.length)} CELL${capacity() - G.roster.length === 1 ? '' : 'S'} FREE, FRESH STOCK ${when(daysToMarket())}`;
-  if (key === 'smith') return `${G.smith.stock.length} PIECE${G.smith.stock.length === 1 ? '' : 'S'} FOR SALE${G.armoury.length ? `, ${G.armoury.length} SPARE ON YOUR RACKS` : ''}`;
-  if (key === 'contracts') return `${G.contracts.length} OFFER${G.contracts.length === 1 ? '' : 'S'} OF WORK${G.contracts.some(c => c.asked) ? ', ONE ASKS FOR YOU BY NAME' : ''}${G.jobs.length ? `, ${G.jobs.length} OUTING${G.jobs.length === 1 ? '' : 'S'} UNDER WAY` : ''}`;
-  if (key === 'patrons') return `MAGISTRATE ${Math.round(G.patrons.magistrate)}, GUILD ${Math.round(G.patrons.guild)}, TEMPLE ${Math.round(G.patrons.temple)}`;
-  if (key === 'rivals') { const hot = G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0]; return `YOU STAND ${ordinal(G.houses.filter(H => H.prestige > G.fame).length + 1).toUpperCase()} OF ${G.houses.length + 1}${hot && hot.grudge >= 25 ? `, ${feudWord(hot.grudge).toUpperCase()} WITH ${houseDef(hot.id).name.toUpperCase()}` : ''}`; }
-  return `WEEK ${G.day}, ${G.tally.wins} WON AND ${G.tally.losses} LOST${G.fallen.length ? `, ${G.fallen.length} FALLEN` : ''}`;
+  if (key === 'ludus') return $t('main.villageStatus.length_fit_to_fight_v_v2_v3', { length: G.roster.filter(canFight).length, v: hurt ? $t('main.villageStatus.hurt_hurt', { hurt }) : '', v2: away ? $t('main.villageStatus.away_away', { away }) : '', v3: G.roster.some(g => g.perkPending > 0) ? $t('main.villageStatus.a_perk_to_choose') : '' });
+  if (key === 'facilities') return $t('main.villageStatus.purse_denarii_v_net_a_week_v2', { denarii: G.denarii, v: net >= 0 ? '+' : '', net, v2: G.denarii < 0 ? $t('main.villageStatus.the_creditors_are_at_the_door') : '' });
+  if (key === 'arena') { const open = (G.bouts || []).filter(b => !b.done).length; return isGamesDay() ? (open ? $t('main.villageStatus.open_bout_v_waiting_this_week', { open, v: open === 1 ? '' : 'S' }) : $t('main.villageStatus.the_weeks_bouts_are_done')) : arenaShut() ? $t('main.villageStatus.shut_for_building_games_when', { when: when(dg) }) : $t('main.villageStatus.games_when', { when: when(dg) }); }
+  if (key === 'market') return $t('main.villageStatus.length_for_sale_max_cell_v_free', { length: G.market.length, max: Math.max(0, capacity() - G.roster.length), v: capacity() - G.roster.length === 1 ? '' : 'S', when: when(daysToMarket()) });
+  if (key === 'smith') return $t('main.villageStatus.length_piece_v_for_sale_v2', { length: G.smith.stock.length, v: G.smith.stock.length === 1 ? '' : 'S', v2: G.armoury.length ? $t('main.villageStatus.length_spare_on_your_racks', { length: G.armoury.length }) : '' });
+  if (key === 'contracts') return $t('main.villageStatus.length_offer_v_of_work_v2_v3', { length: G.contracts.length, v: G.contracts.length === 1 ? '' : 'S', v2: G.contracts.some(c => c.asked) ? $t('main.villageStatus.one_asks_for_you_by_name') : '', v3: G.jobs.length ? $t('main.villageStatus.length_outing_v_under_way', { length: G.jobs.length, v: G.jobs.length === 1 ? '' : 'S' }) : '' });
+  if (key === 'patrons') return $t('main.villageStatus.magistrate_magistrate_guild', { magistrate: Math.round(G.patrons.magistrate), guild: Math.round(G.patrons.guild), temple: Math.round(G.patrons.temple) });
+  if (key === 'rivals') { const hot = G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0]; return $t('main.villageStatus.you_stand_ordinal_of_v_v2', { ordinal: ordinal(G.houses.filter(H => H.prestige > G.fame).length + 1).toUpperCase(), v: G.houses.length + 1, v2: hot && hot.grudge >= 25 ? $t('main.villageStatus.feudword_with_name', { feudWord: feudWord(hot.grudge).toUpperCase(), name: houseDef(hot.id).name.toUpperCase() }) : '' }); }
+  return $t('main.villageStatus.week_day_wins_won_and_losses', { day: G.day, wins: G.tally.wins, losses: G.tally.losses, v: G.fallen.length ? $t('main.villageStatus.length_fallen', { length: G.fallen.length }) : '' });
 }
 
 function viewLudus() {
-  const flip = `<button class="mini h2btn ${ui.school ? 'primary' : ''}" data-act="school"${tip(ui.school ? 'Back to the men.' : 'The school\'s own buildings: barracks, training ground, infirmary and baths, and the training regimen.')}>${ui.school ? 'The men' : 'The school'}</button>`;
-  if (!G.roster.length && !ui.school) return `<div class="fill"><div><h2>Gladiators ${flip}</h2><div class="pane"><div class="panel">Your cells are empty. Visit the market.</div></div></div><div></div></div>`;
+  const flip = `<button class="mini h2btn ${ui.school ? 'primary' : ''}" data-act="school"${tip(ui.school ? $t('main.viewLudus.flip.back_to_the_men') : $t('main.viewLudus.flip.the_schools_own_buildings'))}>${ui.school ? $t('main.viewLudus.flip.the_men') : $t('main.helpModal.pages.the_school')}</button>`;
+  if (!G.roster.length && !ui.school) return `<div class="fill"><div><h2>${$t('main.viewLudus.gladiators_flip', { flip })}</h2><div class="pane"><div class="panel">${$t('main.viewLudus.your_cells_are_empty_visit_the')}</div></div></div><div></div></div>`;
   if (G.roster.length && !byId(ui.sel)) ui.sel = G.roster[0].id;
   const left = ui.school
-    ? `<div><h2>The school <small>${G.roster.length} / ${capacity()}</small>${flip}</h2>${schoolPanel()}</div>`
-    : `<div><h2>Gladiators <small>${G.roster.length} / ${capacity()}</small>${flip}
-        <label class="h2opt"${tip('autorest')}><input type="checkbox" data-chg="autorest" ${G.autoRest ? 'checked' : ''}> the exhausted rest on their own</label></h2>
+    ? `<div><h2>${$t('main.viewLudus.left.the_school_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}</h2>${schoolPanel()}</div>`
+    : `<div><h2>${$t('main.viewLudus.left.gladiators_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}
+        <label class="h2opt"${tip('autorest')}><input type="checkbox" data-chg="autorest" ${G.autoRest ? 'checked' : ''}> ${$t('main.viewLudus.left.the_exhausted_rest_on_their_own')}</label></h2>
       ${schoolBar()}
-      <div class="pane" data-pane="roster"><div class="panel list" data-pg="roster" data-pg-name="the men">${rosterSorted().map(gladCard).join('')}${capacity() > G.roster.length ? `<div class="lrow emptycell"><span class="dim">${capacity() - G.roster.length} empty cell${capacity() - G.roster.length === 1 ? '' : 's'}. The slave market in the village has men for sale.</span></div>` : ''}</div></div></div>`;
+      <div class="pane" data-pane="roster"><div class="panel list" data-pg="roster" data-pg-name="the men">${rosterSorted().map(gladCard).join('')}${capacity() > G.roster.length ? `<div class="lrow emptycell"><span class="dim">${$t('main.viewLudus.left.v_empty_cell_v2_the_slave_market', { v: capacity() - G.roster.length, v2: capacity() - G.roster.length === 1 ? '' : 's' })}</span></div>` : ''}</div></div></div>`;
   return `<div class="fill">
     ${left}
     <div class="mancol">${G.roster.length ? gladDetail(byId(ui.sel)) : ''}</div>
@@ -1437,11 +1437,11 @@ function viewLudus() {
 // ---------- contracts and journeys ----------
 
 const daysLeft = J => J ? Math.max(1, J.end - G.day) : 0;
-const backWhen = J => { const n = daysLeft(J); return n === 1 ? 'next week' : `in ${n} weeks (week ${J.end})`; };
+const backWhen = J => { const n = daysLeft(J); return n === 1 ? $t('main.HINTS.text.next_week') : $t('main.backWhen.in_n_weeks_week_end', { n, end: J.end }); };
 const asPct = p => Math.round(p * 100) + '%';
 function suitTip(g, D, need, land) {
   const a = aptitude(g, D, land), p = jobOdds(D, need, [g], 0, land);
-  return `${g.name}: ${oddsWord(p).toLowerCase()} (${asPct(p)} alone).${a.why.length ? '\n' + cap1(a.why.join(', ')) + '.' : ''}${flightRisk(g) ? '\nHe may not come back.' : ''}`;
+  return `${g.name}: ${oddsWord(p).toLowerCase()} (${asPct(p)} alone).${a.why.length ? '\n' + cap1(a.why.join(', ')) + '.' : ''}${flightRisk(g) ? $t('main.suitTip.he_may_not_come_back') : ''}`;
 }
 const pickChip = (act, v, g, on, D, need, land) =>
   `<span class="chip pick ${on ? 'on' : ''} ${flightRisk(g) ? 'red' : ''}" data-act="${act}" data-v="${v}" data-w="${g.id}"${tip(suitTip(g, D, need, land))}>${g.name} <span class="num">${asPct(jobOdds(D, need, [g], 0, land))}</span></span>`;
@@ -1470,12 +1470,12 @@ function contractCard(c) {
   const D = CONTRACTS[c.type];
   const picks = ui.cpicks[c.id] = (ui.cpicks[c.id] || []).filter(id => canSend(byId(id)));
   const avail = G.roster.filter(canSend).sort((a, b) => aptitude(b, D, c.land).score - aptitude(a, D, c.land).score), men = picks.map(byId), ready = men.length === c.size;
-  const chips = avail.length ? avail.map(g => pickChip('cpick', c.id, g, picks.includes(g.id), D, c.need, c.land)).join('') : '<span class="dim">Nobody is free to send.</span>';
+  const chips = avail.length ? avail.map(g => pickChip('cpick', c.id, g, picks.includes(g.id), D, c.need, c.land)).join('') : `<span class="dim">${$t('main.contractCard.chips.nobody_is_free_to_send')}</span>`;
   if (!TERMS[ui.cterms[c.id]] || (ui.cterms[c.id] === 'hazard' && D.danger < 0.5)) ui.cterms[c.id] = 'standard';
   const terms = ui.cterms[c.id], T = contractTerms(c, terms);
   const best = bestTeam(c), p0 = ready ? contractOdds(c, men) : 0, p = ready ? Math.min(0.99, p0 + T.edge) : 0, isBest = ready && best && Math.abs(best.p - p0) < 0.001;
   const termChips = Object.keys(TERMS).filter(k => k !== 'hazard' || D.danger >= 0.5).map(k => `<span class="chip pick ${terms === k ? 'on' : ''}" data-act="cterms" data-v="${c.id}" data-w="${k}"${tip(TERMS[k].what)}>${TERMS[k].name}</span>`).join('');
-  const termLine = terms === 'advance' ? `<b class="gold num">${T.now}</b> now and <b class="gold num">${T.pay}</b> on success, of ${c.pay}.` : terms === 'provision' ? `Costs <b class="num ${T.cost > G.denarii ? 'bad' : ''}">${T.cost}</b> now; the chance is 8 points better.` : terms === 'hazard' ? `<b class="gold num">${T.pay}</b> on success, favour +${T.favor} only, and one point lost for asking.` : `<b class="gold num">${c.pay}</b> on success.`;
+  const termLine = terms === 'advance' ? `${$t('main.contractCard.termLine.now_now_and_pay_on_success_of', { now: T.now, pay: T.pay, pay2: c.pay })}` : terms === 'provision' ? `${$t('main.contractCard.termLine.costs')} <b class="num ${T.cost > G.denarii ? 'bad' : ''}">${T.cost}</b> ${$t('main.contractCard.termLine.now_the_chance_is_8_points')}` : terms === 'hazard' ? `${$t('main.contractCard.termLine.pay_on_success_favour_favor_only', { pay: T.pay, favor: T.favor })}` : `${$t('main.contractCard.termLine.pay_on_success', { pay: c.pay })}`;
   const suits = D.cls.map(k => CLASSES[k].name).concat(D.likes.slice(0, 3).map(t => TRAITS[t].name.toLowerCase())).join(', ');
   const stat = STATS.filter(k => D.w[k] >= 0.3).sort((a, b) => D.w[b] - D.w[a]).map(k => `${ic(k)} ${STAT_NAMES[k]}`).join(' &nbsp; ');
   const runners = men.filter(flightRisk), lose = c.asked ? 6 : 4;
@@ -1483,27 +1483,27 @@ function contractCard(c) {
   const gamesDay = (() => { for (let d = G.day; d < G.day + c.days; d++) if (gamesOn(d)) return d; return 0; })();
   const pct1 = x => x < 0.005 ? 'none' : x < 0.01 ? 'under 1%' : asPct(x);
   return `<div class="panel offer">
-    <h3>${D.name} <small>${PATRONS[c.patron].name}</small>${c.asked ? ` <span class="chip gold"${tip('asked')} style="vertical-align:2px;margin:0 0 0 6px">Asked of you by name</span>` : ''}</h3>
+    <h3>${D.name} <small>${PATRONS[c.patron].name}</small>${c.asked ? ` <span class="chip gold"${tip('asked')} style="vertical-align:2px;margin:0 0 0 6px">${$t('main.contractCard.asked_of_you_by_name')}</span>` : ''}</h3>
     <p class="otext"${tip(D.text(c).replace(/<[^>]+>/g, ''))}>${D.text(c)}</p>
     <div class="kvs">
-      <div${tip('contract')}><span>Pay</span><b class="num gold">${c.pay}</b><small>${Math.round(c.pay / c.size / c.days)} a man a week</small></div>
-      <div><span>Away</span><b class="num">${c.days} week${c.days === 1 ? '' : 's'}</b><small class="${gamesDay ? 'bad' : 'good'}">${gamesDay ? `misses the games on week ${gamesDay}` : 'back before the games'}</small></div>
-      <div${tip('danger')}><span>Risk</span><b class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger)}</b><small>wound ${pct1(wound)}${death >= 0.005 ? `, death ${pct1(death)}` : ''} a man</small></div>
-      <div${tip('Suits: ' + suits + '.')}><span>Calls for</span><b class="calls">${stat}</b><small>${suits}</small></div>
+      <div${tip('contract')}>${$t('main.contractCard.pay_pay_v_a_man_a_week', { pay: c.pay, v: Math.round(c.pay / c.size / c.days) })}</div>
+      <div>${$t('main.contractCard.away_days_week_v', { days: c.days, v: c.days === 1 ? '' : 's' })}<small class="${gamesDay ? 'bad' : 'good'}">${gamesDay ? $t('main.contractCard.misses_the_games_on_week', { gamesDay }) : $t('main.contractCard.back_before_the_games')}</small></div>
+      <div${tip('danger')}><span>${$t('main.contractCard.risk')}</span><b class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger)}</b><small>${$t('main.contractCard.wound_pct1_v_a_man', { pct1: pct1(wound), v: death >= 0.005 ? $t('main.contractCard.death_pct1', { pct1: pct1(death) }) : '' })}</small></div>
+      <div${tip($t('main.contractCard.suits') + suits + '.')}>${$t('main.contractCard.calls_for_stat_suits', { stat, suits })}</div>
     </div>
-    <div class="outcomes"${tip('Either way they learn on the road as if they had trained, and come home tired.')}>
-      <div><b class="good">If it goes well</b> ${c.pay} denarii, ${PATRONS[c.patron].name.replace(/^The /, 'the ')} favour +${c.favor}${D.fame ? `, fame +${contractFame(D)}` : ''}.${D.trait ? ` A man may come home <u class="trt"${tip(`${TRAITS[D.trait].name}: ${TRAITS[D.trait].desc}`)}>${TRAITS[D.trait].name.toLowerCase()}</u>.` : ''}${D.feud ? ' It will make an enemy among the rival houses.' : ''}</div>
-      <div${D.danger >= 0.5 ? tip('On work this dangerous a man may not come home: the chance of it is under Risk.') : ''}><b class="bad">If it goes badly</b> No pay, and favour -${lose}.${D.danger >= 0.5 ? ' <span class="bad">A man may die.</span>' : ''}</div>
+    <div class="outcomes"${tip($t('main.contractCard.either_way_they_learn_on_the'))}>
+      <div>${$t('main.contractCard.if_it_goes_well_pay_denarii', { pay: c.pay, replace: PATRONS[c.patron].name.replace(/^The /, 'the '), favor: c.favor, v: D.fame ? $t('main.contractCard.fame_contractfame', { contractFame: contractFame(D) }) : '', v2: D.trait ? ` ${$t('main.contractCard.a_man_may_come_home')} <u class="trt"${tip(`${TRAITS[D.trait].name}: ${TRAITS[D.trait].desc}`)}>${TRAITS[D.trait].name.toLowerCase()}</u>.` : '', v3: D.feud ? $t('main.contractCard.it_will_make_an_enemy_among_the') : '' })}</div>
+      <div${D.danger >= 0.5 ? tip($t('main.contractCard.on_work_this_dangerous_a_man_may')) : ''}>${$t('main.contractCard.if_it_goes_badly_no_pay_and', { lose, v: D.danger >= 0.5 ? ` <span class="bad">${$t('main.contractCard.a_man_may_die')}</span>` : '' })}</div>
     </div>
-    <div class="termrow"><span class="lbl"${tip('The terms of the contract. Choose before you send the men.')}>Terms</span>${termChips}<small>${termLine}</small></div>
-    <div class="cpicks" data-pg="cpick" data-pg-items=".chip" data-pg-inline data-pg-min="1" data-pg-follow=".on" data-pg-name="the men who could go"><span class="lbl"${tip('The men free to go, those best suited to the work first.')}>Send ${c.size === 1 ? 'one man' : c.size + ' men'}</span>${chips}</div>
+    <div class="termrow"><span class="lbl"${tip($t('main.contractCard.the_terms_of_the_contract_choose'))}>${$t('main.contractCard.terms')}</span>${termChips}<small>${termLine}</small></div>
+    <div class="cpicks" data-pg="cpick" data-pg-items=".chip" data-pg-inline data-pg-min="1" data-pg-follow=".on" data-pg-name="the men who could go"><span class="lbl"${tip($t('main.contractCard.the_men_free_to_go_those_best'))}>${$t('main.contractCard.send_v', { v: c.size === 1 ? $t('main.contractCard.one_man') : $t('main.contractCard.size_men', { size: c.size }) })}</span>${chips}</div>
     <div class="sendrow">
-      <button class="primary" data-act="csend" data-v="${c.id}" ${ready && T.cost <= G.denarii ? '' : 'disabled'}>Send ${ready ? namesOf(men) : ''}</button>
-      ${best ? `<button class="mini" data-act="cbest" data-v="${c.id}" ${isBest ? 'disabled' : ''}${tip('Picks the available men who together give the best chance. Key: B')}>${isBest ? 'Best chosen' : `Pick the best &middot; ${asPct(best.p)}`}</button>` : ''}
-      ${ready ? `<div class="oddsbox"${tip(`${TIPS.odds}\nChance of success ${asPct(p)}: ${oddsWord(p).toLowerCase()}. Worth about ${Math.round(T.now - T.cost + T.pay * p)} on average.`)}><div>Chance of success <b class="num ${p >= 0.5 ? 'good' : 'bad'}">${asPct(p)}</b> <span class="dim">${oddsWord(p).toLowerCase()} &middot; worth about ${Math.round(T.now - T.cost + T.pay * p)} on average</span></div>${oddsBar(p)}</div>`
-        : `<span class="dim">${avail.length < c.size ? `It needs ${c.size}, and only ${avail.length} ${avail.length === 1 ? 'is' : 'are'} free.` : `Choose ${c.size - men.length} more.`}</span>`}
+      <button class="primary" data-act="csend" data-v="${c.id}" ${ready && T.cost <= G.denarii ? '' : 'disabled'}>${$t('main.contractCard.send_v', { v: ready ? namesOf(men) : '' })}</button>
+      ${best ? `<button class="mini" data-act="cbest" data-v="${c.id}" ${isBest ? 'disabled' : ''}${tip($t('main.contractCard.picks_the_available_men_who'))}>${isBest ? $t('main.contractCard.best_chosen') : $t('main.contractCard.pick_the_best_aspct', { asPct: asPct(best.p) })}</button>` : ''}
+      ${ready ? `<div class="oddsbox"${tip($t('main.contractCard.odds_chance_of_success_aspct', { odds: TIPS.odds, asPct: asPct(p), oddsWord: oddsWord(p).toLowerCase(), v: Math.round(T.now - T.cost + T.pay * p) }))}><div>${$t('main.contractCard.chance_of_success')} <b class="num ${p >= 0.5 ? 'good' : 'bad'}">${asPct(p)}</b> <span class="dim">${$t('main.contractCard.oddsword_worth_about_v_on', { oddsWord: oddsWord(p).toLowerCase(), v: Math.round(T.now - T.cost + T.pay * p) })}</span></div>${oddsBar(p)}</div>`
+        : `<span class="dim">${avail.length < c.size ? $t('main.contractCard.it_needs_size_and_only_length_v', { size: c.size, length: avail.length, v: avail.length === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : $t('main.contractCard.choose_v_more', { v: c.size - men.length })}</span>`}
     </div>
-    ${runners.length ? `<div class="bad" style="font-size:13px;margin-top:4px"${tip('flight')}>${namesOf(runners)} may not come back.</div>` : ''}
+    ${runners.length ? `<div class="bad" style="font-size:13px;margin-top:4px"${tip('flight')}>${$t('main.contractCard.namesof_may_not_come_back', { namesOf: namesOf(runners) })}</div>` : ''}
   </div>`;
 }
 
@@ -1511,28 +1511,28 @@ function contractCard(c) {
 function questsHtml() {
   if (typeof errands !== 'function') return '';
   const mine = errands().map(q => { const T = ERRANDS[q.tpl], second = T.type === 'rescue' && q.step === 1, left = Math.max(0, q.until - G.day);
-    return prow(`<div class="grow"><span class="t">${T.title(second ? q.mark2 : q.mark)}</span><small>for ${q.giver.name} &middot; ${second ? q.mark2 : q.mark}, ${wildRegion(second ? q.x2 : q.x, second ? q.y2 : q.y)} &middot; danger ${q.tier} of 5 &middot; <span class="${left <= 3 ? 'bad' : ''}">${left} week${left === 1 ? '' : 's'} left</span>${goalHint(T) ? ` &middot; <span class="gold">${goalHint(T)}</span>` : ''}</small></div>
+    return prow(`<div class="grow"><span class="t">${T.title(second ? q.mark2 : q.mark)}</span><small>${$t('main.questsHtml.mine.for_name_v_wildregion_danger', { name: q.giver.name, v: second ? q.mark2 : q.mark, wildRegion: wildRegion(second ? q.x2 : q.x, second ? q.y2 : q.y), tier: q.tier })} <span class="${left <= 3 ? 'bad' : ''}">${$t('main.questsHtml.mine.left_week_v_left', { left, v: left === 1 ? '' : 's' })}</span>${goalHint(T) ? ` &middot; <span class="gold">${goalHint(T)}</span>` : ''}</small></div>
       <span class="end">${q.relic ? `<span class="chip gold"${tip(RELICS[q.relic].note)}>${RELICS[q.relic].name}</span> ` : ''}<b class="gold num">${q.pay}</b></span>`); }).join('');
-  const waiting = asksNow().map(q => prow(`<div class="grow"><span class="t">${q.giver.name}</span><small>${GIVERS[q.giver.kind].what}, waiting by the fountain in the square &middot; ${Math.max(1, q.leaves - G.day + 1)} more week${q.leaves - G.day + 1 === 1 ? '' : 's'}</small></div><span class="end"><span class="chip gold">walk to the fountain</span></span>`)).join('');
-  const paying = owed().map(q => prow(`<div class="grow"><span class="t good">${q.giver.name} is waiting to pay you</span><small>${ERRANDS[q.tpl].title(q.mark)}: done &middot; at the fountain in the square${ERRANDS[q.tpl].next ? ' &middot; and has more to say' : ''}</small></div><span class="end"><b class="gold num">${q.owedPay}</b></span>`)).join('');
+  const waiting = asksNow().map(q => prow(`<div class="grow">${$t('main.questsHtml.waiting.name_what_waiting_by_the', { name: q.giver.name, what: GIVERS[q.giver.kind].what, max: Math.max(1, q.leaves - G.day + 1), v: q.leaves - G.day + 1 === 1 ? '' : 's' })}</div><span class="end"><span class="chip gold">${$t('main.questsHtml.waiting.walk_to_the_fountain')}</span></span>`)).join('');
+  const paying = owed().map(q => prow(`<div class="grow">${$t('main.questsHtml.paying.name_is_waiting_to_pay_you_title', { name: q.giver.name, title: ERRANDS[q.tpl].title(q.mark), v: ERRANDS[q.tpl].next ? $t('main.questsHtml.paying.and_has_more_to_say') : '' })}</div><span class="end"><b class="gold num">${q.owedPay}</b></span>`)).join('');
   if (!mine && !waiting && !paying) return '';
-  return `<div class="subhead"${tip('Townspeople with work of their own wait at the fountain in the square. Click one of them on the town map to hear what they want. A quest you accept is marked on the province map, out through the east gate. You can have three quests at a time.')}><span>Quests</span><small>${errands().length} of 3 taken on${G.questsDone ? ` &middot; ${G.questsDone} done` : ''}</small><button class="mini" data-act="quests">Open the quests window</button></div><div class="panel list oneline">${paying}${mine}${waiting}</div>`;
+  return `<div class="subhead"${tip($t('main.questsHtml.townspeople_with_work_of_their'))}>${$t('main.questsHtml.quests_length_of_3_taken_on_v', { length: errands().length, v: G.questsDone ? $t('main.questsHtml.questsdone_done', { questsDone: G.questsDone }) : '' })}<button class="mini" data-act="quests">${$t('main.questsHtml.open_the_quests_window')}</button></div><div class="panel list oneline">${paying}${mine}${waiting}</div>`;
 }
 function viewContracts() {
   const c = keepSel('csel', G.contracts), dm = daysToMarket(), free = G.roster.filter(canSend).length, gone = G.roster.filter(g => g.away).length, asked = G.contracts.find(x => x.asked);
   const rows = G.contracts.map(x => {
     const D = CONTRACTS[x.type], b = bestTeam(x);
     return lrow('csel', x.id,
-    `<div class="grow"><span class="t">${D.name}${x.asked ? ` <span class="chip gold"${tip('asked')}>Asked by name</span>` : ''}</span>
-      <small>${PATRONS[x.patron].name} &middot; ${x.size === 1 ? 'one man' : x.size + ' men'} &middot; ${x.days} week${x.days === 1 ? '' : 's'}${missesGames(x.days) ? ' <span class="bad">over the games</span>' : ''} &middot; <span class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger).toLowerCase()}</span></small></div>
-     <div class="bestodds"${tip(b ? `The best you could send this week: ${namesOf(b.men)}.` : 'You have too few men free for this.')}>${b ? `${oddsBar(b.p)}<small>at best ${asPct(b.p)}</small>` : '<small class="bad">too few free</small>'}</div>
+    `<div class="grow"><span class="t">${D.name}${x.asked ? ` <span class="chip gold"${tip('asked')}>${$t('main.viewContracts.rows.asked_by_name')}</span>` : ''}</span>
+      <small>${PATRONS[x.patron].name} &middot; ${x.size === 1 ? $t('main.contractCard.one_man') : $t('main.contractCard.size_men', { size: x.size })} &middot; ${x.days} week${x.days === 1 ? '' : 's'}${missesGames(x.days) ? ` <span class="bad">${$t('main.viewContracts.rows.over_the_games')}</span>` : ''} &middot; <span class="${D.danger >= 0.65 ? 'bad' : ''}">${DANGER_WORD(D.danger).toLowerCase()}</span></small></div>
+     <div class="bestodds"${tip(b ? $t('main.viewContracts.rows.the_best_you_could_send_this', { namesOf: namesOf(b.men) }) : $t('main.viewContracts.rows.you_have_too_few_men_free_for'))}>${b ? `${$t('main.viewContracts.rows.oddsbar_at_best_aspct', { oddsBar: oddsBar(b.p), asPct: asPct(b.p) })}` : `<small class="bad">${$t('main.viewContracts.rows.too_few_free')}</small>`}</div>
      <span class="end"><b class="gold num">${x.pay}</b></span>`); }).join('')
-    || '<div class="listnote">Nobody in town has work for your men this week. New offers come with each market week.</div>';
-  const away = G.jobs.map(J => { const len = Math.max(1, J.end - J.start); return prow(`<div class="grow"${tip(`${jobTitle(J)}: ${PATRONS[J.patron].name}, ${J.pay} denarii if it goes well. Week ${Math.min(len, G.day - J.start)} of ${len}.`)}><span class="t">${jobTitle(J)}</span><small>${PATRONS[J.patron].name} &middot; ${J.pay} denarii if it goes well &middot; back ${backWhen(J)}</small></div>
+    || `<div class="listnote">${$t('main.viewContracts.rows.nobody_in_town_has_work_for_your')}</div>`;
+  const away = G.jobs.map(J => { const len = Math.max(1, J.end - J.start); return prow(`<div class="grow"${tip($t('main.viewContracts.away.jobtitle_name_pay_denarii_if_it', { jobTitle: jobTitle(J), name: PATRONS[J.patron].name, pay: J.pay, min: Math.min(len, G.day - J.start), len }))}>${$t('main.viewContracts.away.jobtitle_name_pay_denarii_if_it_2', { jobTitle: jobTitle(J), name: PATRONS[J.patron].name, pay: J.pay, backWhen: backWhen(J) })}</div>
       <div class="bestodds"${tip(`Week ${Math.min(len, G.day - J.start)} of ${len}.`)}>${bar('prog', G.day - J.start, len)}</div>
       <span class="end">${jobMen(J).map(g => `<span class="chip pick" data-act="dossier" data-v="${g.id}">${g.name}</span>`).join('')}</span>`); }).join('')
-    || '<div class="listnote">Every man is in the yard.</div>';
-  const waiting = G.roster.filter(g => g.quest && QUESTS[g.quest.id]).map(g => prow(`<div class="grow"><span class="t">${QUESTS[g.quest.id].name}</span><small>${questWhere(g)} &middot; take the school there</small></div>
+    || `<div class="listnote">${$t('main.viewContracts.away.every_man_is_in_the_yard')}</div>`;
+  const waiting = G.roster.filter(g => g.quest && QUESTS[g.quest.id]).map(g => prow(`<div class="grow">${$t('main.viewContracts.waiting.name_questwhere_take_the_school', { name: QUESTS[g.quest.id].name, questWhere: questWhere(g) })}</div>
       <span class="end"><span class="chip pick" data-act="dossier" data-v="${g.id}">${g.name}</span></span>`)).join('');
   // The board is read whole in the room under its picture. An offer keeps its two lines while there is room for them
   // (dense, when there is not); the men away and the journeys promised are a line each, two abreast past two.
@@ -1540,20 +1540,20 @@ function viewContracts() {
   const below = 34 + Math.max(1, G.jobs.length > 2 ? Math.ceil(G.jobs.length / 2) : G.jobs.length) * 26 + (nw ? 34 + (nw > 2 ? Math.ceil(nw / 2) : nw) * 26 : 0) + (nq ? 34 + nq * 26 : 0);
   const dense = G.contracts.length * 46 + 8 + below > 478;
   return `<div class="fill even">
-    <div><h2>Work on offer <small>until the next market week</small>${(why => `<button class="mini h2btn" data-act="caround" ${why ? 'disabled' : ''}${tip(`Pay to find one more offer of work. Once between games.${why ? '\n' + why : ''}`)}>Ask around &mdash; ${askAroundCost()}</button>`)(askAroundBlock())}</h2>
+    <div><h2>${$t('main.viewContracts.work_on_offer_until_the_next', { v: (why => `<button class="mini h2btn" data-act="caround" ${why ? 'disabled' : ''}${tip($t('main.viewContracts.pay_to_find_one_more_offer_of', { v: why ? '\n' + why : '' }))}>${$t('main.viewContracts.ask_around_askaroundcost', { askAroundCost: askAroundCost() })}</button>`)(askAroundBlock()) })}</h2>
       <div class="daymore mkt">
-        <span class="${free ? '' : 'bad'}"><b class="num">${free}</b> free to send</span>
-        ${gone ? `<span class="gold"><b class="num">${gone}</b> away</span>` : ''}
-        <span${tip('The board is cleared and filled again every market week, which is every fifth week.')}>new offers ${dm === 0 ? '<b>this week</b>' : `in <b class="num">${dm}</b> week${dm === 1 ? '' : 's'}`}</span>
-        ${asked ? `<span class="gold"${tip('asked')}>${PATRONS[asked.patron].name} asks for you by name</span>` : ''}
-        ${bountyLive() ? `<span class="gold"${tip(`The Magistrate pays ${G.bounty.pay} denarii for ${G.bounty.name}, last seen in ${G.bounty.region}, out through the east gate. It is marked on the map of the province, danger ${G.bounty.tier} of 5, and stands for ${G.bounty.until - G.day} more week${G.bounty.until - G.day === 1 ? '' : 's'}. Take the school there.`)}>bounty: <b class="num">${G.bounty.pay}</b> for ${G.bounty.name}</span>` : ''}
-        <span${tip(`How the town rates your house's contract work: ${Math.round(workRep())} of 100. Good service raises it; failures and men called home lower it. It adds ${Math.round((workPay(workRep()) - 1) * 100)}% to what every contract pays. At Reliable (35) the board carries one more offer, and at First choice (85) another.`)}>name for work <b class="${workRep() >= 35 ? 'gold' : ''}">${workWord(workRep())}</b>${workRep() >= 1 ? ` <small class="num">+${Math.round((workPay(workRep()) - 1) * 100)}% pay</small>` : ''}</span></div>
+        <span class="${free ? '' : 'bad'}">${$t('main.viewContracts.free_free_to_send', { free })}</span>
+        ${gone ? `<span class="gold">${$t('main.viewContracts.gone_away', { gone })}</span>` : ''}
+        <span${tip($t('main.viewContracts.the_board_is_cleared_and_filled'))}>${$t('main.viewContracts.new_offers_v', { v: dm === 0 ? `<b>${$t('main.HINTS.text.this_week')}</b>` : `${$t('main.viewContracts.in_dm_week_v', { dm, v: dm === 1 ? '' : 's' })}` })}</span>
+        ${asked ? `<span class="gold"${tip('asked')}>${$t('main.viewContracts.name_asks_for_you_by_name', { name: PATRONS[asked.patron].name })}</span>` : ''}
+        ${bountyLive() ? `<span class="gold"${tip($t('main.viewContracts.the_magistrate_pays_pay_denarii', { pay: G.bounty.pay, name: G.bounty.name, region: G.bounty.region, tier: G.bounty.tier, v: G.bounty.until - G.day, v2: G.bounty.until - G.day === 1 ? '' : 's' }))}>${$t('main.viewContracts.bounty_pay_for_name', { pay: G.bounty.pay, name: G.bounty.name })}</span>` : ''}
+        <span${tip($t('main.viewContracts.how_the_town_rates_your_houses', { workRep: Math.round(workRep()), v: Math.round((workPay(workRep()) - 1) * 100) }))}>${$t('main.viewContracts.name_for_work')} <b class="${workRep() >= 35 ? 'gold' : ''}">${workWord(workRep())}</b>${workRep() >= 1 ? ` <small class="num">${$t('main.viewContracts.v_pay', { v: Math.round((workPay(workRep()) - 1) * 100) })}</small>` : ''}</span></div>
       <div class="pane" data-pane="offers"><div class="panel list ${dense ? 'oneline' : ''}">${rows}</div>
-        <div class="subhead"><span>Away from the ludus</span></div><div class="panel list oneline ${G.jobs.length > 2 ? 'twoup' : ''}">${away}</div>
-        ${waiting ? `<div class="subhead"><span>Journeys promised</span></div><div class="panel list oneline ${nw > 2 ? 'twoup' : ''}">${waiting}</div>` : ''}
+        <div class="subhead"><span>${$t('main.viewContracts.away_from_the_ludus')}</span></div><div class="panel list oneline ${G.jobs.length > 2 ? 'twoup' : ''}">${away}</div>
+        ${waiting ? `<div class="subhead"><span>${$t('main.viewContracts.journeys_promised')}</span></div><div class="panel list oneline ${nw > 2 ? 'twoup' : ''}">${waiting}</div>` : ''}
         ${questsHtml()}
-        ${!dense && G.contracts.length * 46 + below < 400 ? '<div class="listnote">Contracts pay less than a quarter of what the same men would win at the games. They teach a man almost nothing, tire him, and earn almost no fame. Men who are away miss any games held while they are gone.</div>' : ''}</div></div>
-    <div><h2>${c ? 'The offer' : 'Contracts'}</h2><div class="pane" data-pane="offer">${c ? contractCard(c) : ''}</div></div>
+        ${!dense && G.contracts.length * 46 + below < 400 ? `<div class="listnote">${$t('main.viewContracts.contracts_pay_less_than_a')}</div>` : ''}</div></div>
+    <div><h2>${c ? $t('main.viewContracts.the_offer') : $t('main.TAB_NAMES.contracts.contracts')}</h2><div class="pane" data-pane="offer">${c ? contractCard(c) : ''}</div></div>
   </div>`;
 }
 
@@ -1563,13 +1563,13 @@ function viewContracts() {
 function journeyGo(g, label) {
   if (!G.field || !g.quest || !QUESTS[g.quest.id] || g.away || typeof questMarkId !== 'function') return '';
   const id = questMarkId(g), st = siteById(id); if (!st) return '';
-  return `<button class="mini primary jgo" data-act="questgo" data-v="${id}"${tip(`Sends the column to ${questWhere(g)}: ${wayTo(st.x, st.y)}. You can still steer away, or click somewhere else, to change course.`)}>${label || 'Set out'}</button>`;
+  return `<button class="mini primary jgo" data-act="questgo" data-v="${id}"${tip($t('main.journeyGo.sends_the_column_to_questwhere', { questWhere: questWhere(g), wayTo: wayTo(st.x, st.y) }))}>${label || $t('main.journeyGo.set_out')}</button>`;
 }
 function questBlock(g) {
   if (!g.quest || !QUESTS[g.quest.id]) return '';
   const Q = QUESTS[g.quest.id], waited = G.day - g.quest.since;
   return `<hr class="sep"><div${tip('quest')}><b class="gold">${Q.name}</b></div>
-    <div style="font-size:13px">You gave him your word. The place is ${questWhere(g)}, out through the east gate; it is marked on the map of the province. Take the whole school there, and him with it.${g.quest.heard ? ' He has told you what is waiting there, so you know what it will take.' : ''}${waited >= 10 ? ` <span class="bad">He has waited ${waited} weeks.</span>` : ''}</div>${journeyGo(g, 'Set out for it') ? `<div class="row" style="margin-top:6px">${journeyGo(g, 'Set out for it')}</div>` : ''}`;
+    <div style="font-size:13px">${$t('main.questBlock.you_gave_him_your_word_the_place', { questWhere: questWhere(g), v: g.quest.heard ? $t('main.questBlock.he_has_told_you_what_is_waiting') : '', v2: waited >= 10 ? ` <span class="bad">${$t('main.questBlock.he_has_waited_waited_weeks', { waited })}</span>` : '' })}</div>${journeyGo(g, $t('main.questBlock.set_out_for_it')) ? `<div class="row" style="margin-top:6px">${journeyGo(g, $t('main.questBlock.set_out_for_it'))}</div>` : ''}`;
 }
 
 // What came of the outings that ended this morning.
@@ -1583,11 +1583,11 @@ function showReports() {
 const bestBoutTeam = b => bestTeamOf(b);
 // A line on how a bout went.
 function boutResLine(r) {
-  return `<b class="${r.win ? 'good' : 'bad'}">${r.win ? 'Won' : 'Lost'}</b>${r.purse ? ` &middot; <span class="gold num">+${r.purse}</span>` : ''}${r.fame ? ` &middot; <span class="num">+${r.fame} fame</span>` : ''}${r.bet ? ` &middot; <span class="num ${r.bet > 0 ? 'gold' : 'bad'}">wager ${r.bet > 0 ? '+' : '&minus;'}${Math.abs(r.bet)}</span>` : ''}`;
+  return `<b class="${r.win ? 'good' : 'bad'}">${r.win ? $t('main.boutResLine.won') : $t('main.boutResLine.lost')}</b>${r.purse ? ` &middot; <span class="gold num">+${r.purse}</span>` : ''}${r.fame ? ` ${$t('main.boutResLine.fame_fame', { fame: r.fame })}` : ''}${r.bet ? ` &middot; <span class="num ${r.bet > 0 ? 'gold' : 'bad'}">${$t('main.boutResLine.wager_v_bet', { v: r.bet > 0 ? '+' : '&minus;', bet: Math.abs(r.bet) })}</span>` : ''}`;
 }
 // What a card came to, in a few words.
 function cardLine(s) {
-  return `<b class="num">${s.w}</b> won, <b class="num">${s.l}</b> lost &middot; <span class="gold num">${s.purse + s.bet >= 0 ? '+' : '&minus;'}${Math.abs(s.purse + s.bet)}</span> denarii &middot; <span class="num">+${s.fame}</span> fame${s.dead ? ` &middot; <span class="bad">${s.dead} dead</span>` : ''}`;
+  return `${$t('main.cardLine.w_won_l_lost_v_v2_denarii_fame', { w: s.w, l: s.l, v: s.purse + s.bet >= 0 ? '+' : '&minus;', v2: Math.abs(s.purse + s.bet), fame: s.fame, v3: s.dead ? ` ${$t('main.cardLine.dead_dead', { dead: s.dead })}` : '' })}`;
 }
 // The last games, a line to a bout, and the ones before in a line each: as many as the room under the arena's picture
 // holds without scrolling (seven lines; past seven bouts they stand two abreast). Who fought, who died and how the
@@ -1595,10 +1595,10 @@ function cardLine(s) {
 function lastGames() {
   const L = G.cardLog || []; if (!L.length) return '';
   const C = L[0], s = cardSum(C.rows), two = C.rows.length > 7, lines = two ? Math.ceil(C.rows.length / 2) : C.rows.length;
-  const rows = C.rows.map(r => `<div class="lrow gres" style="cursor:default"${tip(`${r.t}, against ${r.house}.\n${r.men.join(', ')} fought it${r.dead.length ? `; ${r.dead.join(' and ')} died` : ''}${r.kills ? `; ${r.kills} slain` : ''}. The crowd ${r.exc > 55 ? 'roared' : r.exc > 30 ? 'was pleased' : 'was restless'}.`)}><div class="grow"><span class="t">${r.t}${r.death ? ' <span class="chip red">To the death</span>' : ''} <small class="inl">${two ? '' : `vs ${swatch(r.houseId)}${r.house} &middot; `}${r.men.join(', ')}${r.dead.length ? ` &middot; <span class="bad">${r.dead.join(' and ')} died</span>` : ''}</small></span></div><span class="end">${boutResLine(r)}</span></div>`).join('');
-  const older = L.slice(1, 1 + clamp(7 - Math.max(1, lines), 0, 3)).map(c => `<div class="lrow gres old" style="cursor:default"><div class="grow"><span class="t">Week ${c.day} <small class="inl">${c.arena}</small></span></div><span class="end">${c.rows.length ? cardLine(cardSum(c.rows)) : '<span class="dim">' + (c.away ? 'the school was away' : 'no bout fought') + '</span>'}</span></div>`).join('');
-  return `<div class="subhead"><span>The last games</span><small>week ${C.day} &middot; ${C.arena}${C.rows.length ? ` &middot; ${cardLine(s)}${C.passed ? ` &middot; ${C.passed} let pass` : ''}` : ''}</small></div><div class="panel list tight lastgames">
-    ${C.rows.length ? `<div class="gresrows ${two ? 'two' : ''}">${rows}</div>` : `<div class="listnote">${C.away ? 'The school was on the road, and the games went on without it.' : 'You sent no one to the sand.'}</div>`}
+  const rows = C.rows.map(r => `<div class="lrow gres" style="cursor:default"${tip($t('main.lastGames.rows.t_against_house_join_fought_it_v', { t: r.t, house: r.house, join: r.men.join(', '), v: r.dead.length ? $t('main.lastGames.rows.join_died', { join: r.dead.join(' and ') }) : '', v2: r.kills ? $t('main.lastGames.rows.kills_slain', { kills: r.kills }) : '', v3: r.exc > 55 ? $t('main.lastGames.rows.roared') : r.exc > 30 ? $t('main.lastGames.rows.was_pleased') : $t('main.lastGames.rows.was_restless') }))}><div class="grow"><span class="t">${r.t}${r.death ? ` <span class="chip red">${$t('main.lastGames.rows.to_the_death')}</span>` : ''} <small class="inl">${two ? '' : $t('main.lastGames.rows.vs_swatch_house', { swatch: swatch(r.houseId), house: r.house })}${r.men.join(', ')}${r.dead.length ? ` ${$t('main.lastGames.rows.join_died_2', { join: r.dead.join(' and ') })}` : ''}</small></span></div><span class="end">${boutResLine(r)}</span></div>`).join('');
+  const older = L.slice(1, 1 + clamp(7 - Math.max(1, lines), 0, 3)).map(c => `<div class="lrow gres old" style="cursor:default"><div class="grow"><span class="t">${$t('main.lastGames.older.week_day_arena', { day: c.day, arena: c.arena })}</span></div><span class="end">${c.rows.length ? cardLine(cardSum(c.rows)) : '<span class="dim">' + (c.away ? $t('main.lastGames.older.the_school_was_away') : $t('main.lastGames.older.no_bout_fought')) + '</span>'}</span></div>`).join('');
+  return `<div class="subhead">${$t('main.lastGames.the_last_games_week_day_arena_v', { day: C.day, arena: C.arena, v: C.rows.length ? ` &middot; ${cardLine(s)}${C.passed ? $t('main.lastGames.passed_let_pass', { passed: C.passed }) : ''}` : '' })}</div><div class="panel list tight lastgames">
+    ${C.rows.length ? `<div class="gresrows ${two ? 'two' : ''}">${rows}</div>` : `<div class="listnote">${C.away ? $t('main.lastGames.the_school_was_on_the_road_and') : $t('main.lastGames.you_sent_no_one_to_the_sand')}</div>`}
     ${older}</div>`;
 }
 const might = g => Math.round(power(g));
@@ -1606,14 +1606,14 @@ const might = g => Math.round(power(g));
 function boutCard(b) {
   const them = boutEnemies(b).slice().sort((x, y) => power(y) - power(x)), one = them.length === 1 && !them[0].beast ? them[0] : null;
   const foes = them.map(e => e.beast
-    ? `<div class="lrow foe" style="cursor:default"><div class="grow"><span class="t">${e.name}</span><small>a beast: it never yields, and never spares a man</small></div><span class="end num"${tip('power')}>${might(e)}</span></div>`
-    : `<div class="lrow lud foe" style="cursor:default"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || 'no abilities'}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
+    ? `<div class="lrow foe" style="cursor:default"><div class="grow">${$t('main.boutCard.foes.name_a_beast_it_never_yields_and', { name: e.name })}</div><span class="end num"${tip('power')}>${might(e)}</span></div>`
+    : `<div class="lrow lud foe" style="cursor:default"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || $t('main.boutCard.foes.no_abilities')}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
         ${b.houseId || b.visitId ? `<canvas width="48" height="56" style="width:30px;height:35px" data-rportrait="${b.houseId || b.visitId}:${e.id}"></canvas>` : ''}
         <div class="grow"><span class="t">${e.name} ${styleMark(e)} <small class="inl">${RANKS[e.rank] ? RANKS[e.rank].name + ' &middot; ' : ''}${CLASSES[e.cls].name}${e.wins !== undefined ? ` &middot; ${e.wins}W ${e.losses}L` : ''}</small></span>
           <div class="l2"><span class="sks">${STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join('')}</span><small class="notes">${rivalNote(e)}${vowNote(e)}</small></div></div>
         <span class="end num"${tip('power')}>${might(e)}</span></div>`).join('');
   let body;
-  if (b.done) body = b.res ? `<div class="oddsbox foughtbox"><div>${boutResLine(b.res)}</div><small class="dim">${b.res.men.join(', ')} fought it${b.res.dead.length ? `; <span class="bad">${b.res.dead.join(' and ')} did not come back</span>` : ''}.</small></div>` : '<div class="dim">This bout has been fought.</div>';
+  if (b.done) body = b.res ? `<div class="oddsbox foughtbox"><div>${boutResLine(b.res)}</div><small class="dim">${$t('main.boutCard.join_fought_it_v', { join: b.res.men.join(', '), v: b.res.dead.length ? `${$t('main.boutCard.join_did_not_come_back', { join: b.res.dead.join(' and ') })}` : '' })}</small></div>` : `<div class="dim">${$t('main.boutCard.this_bout_has_been_fought')}</div>`;
   else {
     const picks = (ui.picks[b.id] || []).filter(id => byId(id) && boutFit(b, byId(id)));
     ui.picks[b.id] = picks;
@@ -1622,40 +1622,40 @@ function boutCard(b) {
     const chips = avail.length
       ? avail.map(g => {
         const worn = g.hp < maxHp(g) * 0.7 || g.fatigue > 60;
-        return `<span class="chip pick ${picks.includes(g.id) ? 'on' : ''} ${worn ? 'red' : ''}" data-act="pick" data-v="${b.id}" data-w="${g.id}"${tip(`${g.name}: might ${might(g)}. Health ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.${worn ? '\nHe is not at his best this week.' : ''}${elsewhere(g.id) ? '\nHe is already entered in another bout: choosing him here takes him out of that one.' : ''}`)}>${g.name} <span class="num">${might(g)}</span>${one ? edgeMark(g, one) : ''}${elsewhere(g.id) ? ' <small>busy</small>' : ''}</span>`;
+        return `<span class="chip pick ${picks.includes(g.id) ? 'on' : ''} ${worn ? 'red' : ''}" data-act="pick" data-v="${b.id}" data-w="${g.id}"${tip(`${g.name}: might ${might(g)}. Health ${Math.round(g.hp)} of ${maxHp(g)}, fatigue ${Math.round(g.fatigue)}, morale ${Math.round(g.morale)}.${worn ? $t('main.boutCard.chips.he_is_not_at_his_best_this_week') : ''}${elsewhere(g.id) ? $t('main.boutCard.chips.he_is_already_entered_in_another') : ''}`)}>${g.name} <span class="num">${might(g)}</span>${one ? edgeMark(g, one) : ''}${elsewhere(g.id) ? ` <small>${$t('main.boutCard.chips.busy')}</small>` : ''}</span>`;
       }).join('')
-      : `<span class="dim">${b.defence ? `${G.title.name} cannot fight this week. If he does not fight, he loses the title.` : b.novice ? 'You have no Tiro or Gregarius fit to fight.' : b.style ? `You have no one fit who fights in the ${STAT_NAMES[b.style].toLowerCase()} style.` : 'No one is fit to fight.'}</span>`;
+      : `<span class="dim">${b.defence ? $t('main.boutCard.chips.name_cannot_fight_this_week_if', { name: G.title.name }) : b.novice ? $t('main.boutCard.chips.you_have_no_tiro_or_gregarius') : b.style ? $t('main.boutCard.chips.you_have_no_one_fit_who_fights', { STAT_NAMES: STAT_NAMES[b.style].toLowerCase() }) : $t('main.boutCard.chips.no_one_is_fit_to_fight')}</span>`;
     const mine = picks.map(byId);
     const odds = winOdds(mine, boutEnemies(b));
     const ready = picks.length === b.size, best = bestBoutTeam(b), isBest = ready && best && Math.abs(best.p - odds.p) < 0.001;
     const wager = Math.min(ui.wagers[b.id] || 0, Math.max(0, G.denarii));
     const wopts = [0, 25, 50, 100, 250, 500].filter(w => w <= Math.max(0, G.denarii))
       .map(w => `<button class="mini ${w === wager ? 'on' : ''}" data-act="wagerset" data-v="${b.id}" data-w="${w}">${w || 'None'}</button>`).join('');
-    const sums = `${mine.reduce((n, g) => n + might(g), 0)} against ${them.reduce((n, e) => n + might(e), 0)}`;
+    const sums = $t('main.boutCard.sums.reduce_against_reduce2', { reduce: mine.reduce((n, g) => n + might(g), 0), reduce2: them.reduce((n, e) => n + might(e), 0) });
     const wk = (ui.wkind = ui.wkind || {})[b.id] || 'win', W = WAGER_KINDS[wk], wpay = Math.round(odds.pay * W.mult * 10) / 10;
     const kinds = Object.keys(WAGER_KINDS).map(k => `<button class="mini ${k === wk ? 'on' : ''}" data-act="wkind" data-v="${b.id}" data-w="${k}"${tip(WAGER_KINDS[k].what)}>${WAGER_KINDS[k].name}</button>`).join('');
     const sb = stakesBlock(b), armed = ui.stakeArm === b.id;
     // Whom to send, the men to choose from and 'Pick the best' are one run of chips; the chance is one line under it.
-    const sendTip = b.defence ? 'Only the champion may answer.' : b.novice ? 'Send a Tiro or a Gregarius.' : b.style ? `Send a man who fights in the ${STAT_NAMES[b.style].toLowerCase()} style.` : `Send ${b.size === 1 ? 'one fighter' : b.size + ' fighters'}. The strongest are named first.`;
-    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip(sendTip)}>Send ${b.size === 1 ? 'one' : b.size}</span>${chips}
-        ${best ? `<button class="mini" data-act="bbest" data-v="${b.id}" ${isBest ? 'disabled' : ''}${tip('Picks the fit men who give the best chance in this bout. Key: B')}>${isBest ? 'Best chosen' : `Pick the best &middot; ${asPct(best.p)}`}</button>` : ''}</div>
-      ${ready ? `<div class="oddsline"${tip('The bookmakers\' estimate, from each side\'s might and whose style beats whose. It does not decide the fight.')}><span>Chance of victory <b class="num ${odds.p >= 0.5 ? 'good' : 'bad'}">${asPct(odds.p)}</b> <span class="dim">might ${sums}</span></span>${oddsBar(odds.p)}</div>`
-        : `<div class="oddsline dim">${avail.length < b.size ? `It needs ${b.size}, and only ${avail.length} ${avail.length === 1 ? 'is' : 'are'} fit to fight.` : `Choose ${b.size - picks.length} more.`}</div>`}
-      <div class="wagerrow"><span class="lbl"${tip('wager')}>Wager</span><div class="acts mini">${wopts}</div><div class="acts mini kinds"${tip('What you are betting will happen. The harder it is, the more it pays.')}>${kinds}</div></div>
-      <div class="row fightrow"><button class="primary" data-act="fight" data-v="${b.id}" ${ready ? '' : 'disabled'}${tip('Key: Enter')}>To the sand</button>
-        ${sb ? '' : `<button class="mini ${armed ? 'primary' : ''}" data-act="stakes" data-v="${b.id}"${tip('Offer to fight it sine missione, to the death: the purse rises by 30% and the fame by 40%, and a man who falls will not be spared, yours or theirs. It cannot be taken back, and the other house will remember it.')}>${armed ? 'Sure? To the death' : 'Raise the stakes'}</button>`}
-        <small class="wagernote dim">${ready ? (wager ? `pays <b class="gold num">${Math.round(wager * wpay)}</b> at x${wpay} ${wk === 'win' ? 'if you win' : wk === 'clean' ? 'if you win barely touched' : `if you win inside ${SWIFT_TIME} seconds`}` : `the bookmakers pay x${wpay} on you${wk === 'win' ? '' : ', ' + W.name.toLowerCase()}`) : ''}</small></div>`;
+    const sendTip = b.defence ? $t('main.boutCard.sendTip.only_the_champion_may_answer') : b.novice ? $t('main.boutCard.sendTip.send_a_tiro_or_a_gregarius') : b.style ? $t('main.boutCard.sendTip.send_a_man_who_fights_in_the', { STAT_NAMES: STAT_NAMES[b.style].toLowerCase() }) : $t('main.boutCard.sendTip.send_v_the_strongest_are_named', { v: b.size === 1 ? $t('main.boutCard.sendTip.one_fighter') : $t('main.boutCard.sendTip.size_fighters', { size: b.size }) });
+    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip(sendTip)}>${$t('main.contractCard.send_v', { v: b.size === 1 ? $t('main.boutCard.one') : b.size })}</span>${chips}
+        ${best ? `<button class="mini" data-act="bbest" data-v="${b.id}" ${isBest ? 'disabled' : ''}${tip($t('main.boutCard.picks_the_fit_men_who_give_the'))}>${isBest ? $t('main.contractCard.best_chosen') : $t('main.contractCard.pick_the_best_aspct', { asPct: asPct(best.p) })}</button>` : ''}</div>
+      ${ready ? `<div class="oddsline"${tip($t('main.boutCard.the_bookmakers_estimate_from'))}><span>${$t('main.boutCard.chance_of_victory')} <b class="num ${odds.p >= 0.5 ? 'good' : 'bad'}">${asPct(odds.p)}</b> <span class="dim">${$t('main.boutCard.might_sums', { sums })}</span></span>${oddsBar(odds.p)}</div>`
+        : `<div class="oddsline dim">${avail.length < b.size ? $t('main.boutCard.it_needs_size_and_only_length_v', { size: b.size, length: avail.length, v: avail.length === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : $t('main.contractCard.choose_v_more', { v: b.size - picks.length })}</div>`}
+      <div class="wagerrow"><span class="lbl"${tip('wager')}>${$t('main.boutCard.wager')}</span><div class="acts mini">${wopts}</div><div class="acts mini kinds"${tip($t('main.boutCard.what_you_are_betting_will_happen'))}>${kinds}</div></div>
+      <div class="row fightrow"><button class="primary" data-act="fight" data-v="${b.id}" ${ready ? '' : 'disabled'}${tip($t('main.boutCard.key_enter'))}>${$t('main.boutCard.to_the_sand')}</button>
+        ${sb ? '' : `<button class="mini ${armed ? 'primary' : ''}" data-act="stakes" data-v="${b.id}"${tip($t('main.boutCard.offer_to_fight_it_sine_missione'))}>${armed ? $t('main.boutCard.sure_to_the_death') : $t('main.boutCard.raise_the_stakes')}</button>`}
+        <small class="wagernote dim">${ready ? (wager ? `${$t('main.boutCard.pays_v_at_x_wpay_v2', { v: Math.round(wager * wpay), wpay, v2: wk === 'win' ? $t('main.boutCard.if_you_win') : wk === 'clean' ? $t('main.boutCard.if_you_win_barely_touched') : $t('main.boutCard.if_you_win_inside_swift_time', { SWIFT_TIME }) })}` : $t('main.boutCard.the_bookmakers_pay_x_wpay_on_you', { wpay, v: wk === 'win' ? '' : ', ' + W.name.toLowerCase() })) : ''}</small></div>`;
   }
   const H = b.houseId && houseOf(b.houseId), above = H && H.prestige > G.fame;
   // What is particular to this bout, if anything is: said once, on the line with the warnings.
-  const cond = b.style ? `${STAT_NAMES[b.style].toLowerCase()} fighters only` : b.captive ? 'they have nothing left to lose' : b.defence ? `${G.title ? G.title.name : 'your man'}'s title is staked` : b.title ? 'beat him and the title is yours' : b.novice ? 'a Tiro or a Gregarius only' : b.grudge ? 'win or lose, the feud cools' : b.called ? 'you challenged them: be sure to send a man' : H && H.grudge >= 25 ? feudWord(H.grudge).toLowerCase() + ' between you' : '';
-  const warns = [b.death ? `<span>${b.funeral ? 'Funeral games: ' : b.captive ? 'The triumph: ' : b.raised ? 'At your asking: ' : ''}Sine missione &mdash; to the death</span>` : '', b.hunt ? '<span>Beasts give no quarter</span>' : '',
-    b.final ? `<span${tip(`Win, and you win the campaign. Lose, and you lose ${FINAL_LOSS} fame and cannot try again for ${FINAL_WAIT} weeks. Do not try it before the school is ready.`)}>Lose before the Emperor: ${FINAL_LOSS} fame gone, no summons for ${FINAL_WAIT} weeks</span>` : ''].filter(Boolean).join('');
+  const cond = b.style ? $t('main.boutCard.cond.stat_names_fighters_only', { STAT_NAMES: STAT_NAMES[b.style].toLowerCase() }) : b.captive ? $t('main.boutCard.cond.they_have_nothing_left_to_lose') : b.defence ? $t('main.boutCard.cond.v_s_title_is_staked', { v: G.title ? G.title.name : $t('main.boutCard.cond.your_man') }) : b.title ? $t('main.boutCard.cond.beat_him_and_the_title_is_yours') : b.novice ? $t('main.boutCard.cond.a_tiro_or_a_gregarius_only') : b.grudge ? $t('main.boutCard.cond.win_or_lose_the_feud_cools') : b.called ? $t('main.boutCard.cond.you_challenged_them_be_sure_to') : H && H.grudge >= 25 ? $t('main.boutCard.cond.feudword_between_you', { feudWord: feudWord(H.grudge).toLowerCase() }) : '';
+  const warns = [b.death ? `<span>${$t('main.boutCard.warns.v_sine_missione_to_the_death', { v: b.funeral ? $t('main.boutCard.warns.funeral_games') : b.captive ? $t('main.boutCard.warns.the_triumph') : b.raised ? $t('main.boutCard.warns.at_your_asking') : '' })}</span>` : '', b.hunt ? `<span>${$t('main.boutCard.warns.beasts_give_no_quarter')}</span>` : '',
+    b.final ? `<span${tip($t('main.boutCard.warns.win_and_you_win_the_campaign', { FINAL_LOSS, FINAL_WAIT }))}>${$t('main.boutCard.warns.lose_before_the_emperor_final', { FINAL_LOSS, FINAL_WAIT })}</span>` : ''].filter(Boolean).join('');
   // The card is read whole in the room under the arena's picture: the purse and the fame stand in its heading, and
   // nothing in it takes two lines that can be said in one.
   return `<div class="panel bout ${b.done ? 'done' : ''} ${them.length > 2 || (b.death && them.length > 1) ? 'many' : ''}">
-    <h3><span class="bt"${tip('bout')}>${boutTitle(b)} <small>vs ${swatch(b.houseId || b.visitId)}${b.house}</small></span>
-      <span class="stakes"><span${tip('purse')}>purse <b class="num gold">${b.purse}</b></span><span${tip(`Fame if you win. The more excited the crowd, the more it is${above ? ', and this house stands above yours: beating it earns more' : ''}.`)}>fame <b class="num">+${b.fame}</b>${above ? '<i class="gold">&#9650;</i>' : ''}</span></span></h3>
+    <h3><span class="bt"${tip('bout')}>${$t('main.boutCard.bouttitle_vs_swatch_house', { boutTitle: boutTitle(b), swatch: swatch(b.houseId || b.visitId), house: b.house })}</span>
+      <span class="stakes"><span${tip('purse')}>${$t('main.boutCard.purse_purse', { purse: b.purse })}</span><span${tip($t('main.boutCard.fame_if_you_win_the_more_excited', { v: above ? $t('main.boutCard.and_this_house_stands_above') : '' }))}>${$t('main.boutCard.fame_fame_v', { fame: b.fame, v: above ? '<i class="gold">&#9650;</i>' : '' })}</span></span></h3>
     ${warns || cond ? `<div class="death boutnote">${warns}${cond ? `<small>${cond}</small>` : ''}</div>` : ''}
     <div class="list foelist ${them.length > 2 ? 'tight3' : ''} ${them.length > 1 ? 'grid2' : ''}">${foes}</div>
     ${body}
@@ -1671,31 +1671,31 @@ function viewArena() {
     let fitN = 0;
     const ready = G.roster.map(g => {
       const J = jobOf(g), back = J ? J.end - G.day : 0;
-      const [word, cls, short] = J ? (back <= dg ? [`away, back in ${back} week${back === 1 ? '' : 's'}`, 'gold', `back in ${back}`] : ['away over the games', 'bad', 'away'])
-        : g.injury > dg ? [`injured: ${g.injury} weeks, he will miss them`, 'bad', `injured ${g.injury}d`] : g.injury > 0 ? [`injured: ${g.injury} week${g.injury === 1 ? '' : 's'}, healed in time`, 'gold', `mending ${g.injury}d`]
-        : g.fatigue > 60 ? ['tired: rest him before the games', 'bad', 'tired'] : g.hp < maxHp(g) * 0.7 ? ['hurt: rest will mend him', 'gold', 'hurt'] : ['ready', 'good', ''];
+      const [word, cls, short] = J ? (back <= dg ? [$t('main.viewArena.ready.away_back_in_back_week_v', { back, v: back === 1 ? '' : 's' }), 'gold', $t('main.viewArena.ready.back_in_back', { back })] : [$t('main.viewArena.ready.away_over_the_games'), 'bad', 'away'])
+        : g.injury > dg ? [$t('main.viewArena.ready.injured_injury_weeks_he_will', { injury: g.injury }), 'bad', $t('main.viewArena.ready.injured_injury_d', { injury: g.injury })] : g.injury > 0 ? [$t('main.viewArena.ready.injured_injury_week_v_healed_in', { injury: g.injury, v: g.injury === 1 ? '' : 's' }), 'gold', $t('main.viewArena.ready.mending_injury_d', { injury: g.injury })]
+        : g.fatigue > 60 ? [$t('main.viewArena.ready.tired_rest_him_before_the_games'), 'bad', 'tired'] : g.hp < maxHp(g) * 0.7 ? [$t('main.viewArena.ready.hurt_rest_will_mend_him'), 'gold', 'hurt'] : ['ready', 'good', ''];
       if (cls !== 'bad') fitN++;
       return `<span class="chip rdy ${cls}"${tip(`${g.name}, ${CLASSES[g.cls].name}, might ${might(g)}: ${word}.`)}>${g.name} <span class="num">${might(g)}</span>${short ? ` <small>${short}</small>` : ''}</span>`;
     }).join('');
     const shut = arenaShut(), soon = !shut && !!shutSpan(G.day + 1);
     return `<div class="fill even">
-    <div><h2>${shut ? 'The arena is shut' : 'The arena is quiet'} <small>${shut ? `it opens in ${arenaOpens() - G.day} week${arenaOpens() - G.day === 1 ? '' : 's'}` : `the next games are in ${dg} week${dg === 1 ? '' : 's'}`}</small></h2><div class="pane" data-pane="quiet">
-      <div class="quietnote">${shut ? `A greater arena is being built, and the first games after the gates open are in <b>${dg}</b> weeks. Until then there are no purses to be won here: train your men, hire them out, or take them out by the east gate.` : `Train, rest and arm your fighters until then.${soon ? ' From next week the arena is shut for thirty weeks, while a greater one is built.' : ''}`}</div>
-      <div class="subhead"><span>Who will be ready</span><small>${G.roster.length ? `${fitN} of ${G.roster.length}, as things stand` : ''}</small></div>
-      <div class="readymen">${ready || '<span class="dim">You have no fighters.</span>'}</div>${lastGames()}</div></div>
-    <div><h2>The road to Rome <small${tip('Fame opens greater arenas, with richer purses and deadlier opponents. The fame of a bout grows with the excitement of the crowd, and beating a house that stands above you earns more.')}>fame <b class="num">${G.fame}</b> &middot; ${G.fame < FINAL_FAME ? `the Emperor summons at ${FINAL_FAME}` : '<span class="gold">the Emperor summons you</span>'}</small></h2><div class="pane" data-pane="road">${road}${festivalNote()}${arenaStandings()}</div></div>
+    <div><h2>${shut ? $t('main.viewArena.the_arena_is_shut') : $t('main.viewArena.the_arena_is_quiet')} <small>${shut ? $t('main.viewArena.it_opens_in_v_week_v2', { v: arenaOpens() - G.day, v2: arenaOpens() - G.day === 1 ? '' : 's' }) : $t('main.viewArena.the_next_games_are_in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}</small></h2><div class="pane" data-pane="quiet">
+      <div class="quietnote">${shut ? `${$t('main.viewArena.a_greater_arena_is_being_built', { dg })}` : $t('main.viewArena.train_rest_and_arm_your_fighters', { v: soon ? $t('main.viewArena.from_next_week_the_arena_is_shut') : '' })}</div>
+      <div class="subhead">${$t('main.viewArena.who_will_be_ready_v', { v: G.roster.length ? $t('main.viewArena.fitn_of_length_as_things_stand', { fitN, length: G.roster.length }) : '' })}</div>
+      <div class="readymen">${ready || `<span class="dim">${$t('main.viewArena.you_have_no_fighters')}</span>`}</div>${lastGames()}</div></div>
+    <div><h2>${$t('main.viewArena.the_road_to_rome')} <small${tip($t('main.viewArena.fame_opens_greater_arenas_with'))}>${$t('main.viewArena.fame_fame_v', { fame: G.fame, v: G.fame < FINAL_FAME ? $t('main.viewArena.the_emperor_summons_at_final', { FINAL_FAME }) : `<span class="gold">${$t('main.viewArena.the_emperor_summons_you')}</span>` })}</small></h2><div class="pane" data-pane="road">${road}${festivalNote()}${arenaStandings()}</div></div>
   </div>`;
   }
   const items = (G.tourney ? [{ id: 'lists' }] : []).concat(G.bouts);
   let cur = keepSel('bsel', items);
   if (cur && cur.done && G.bouts.some(b => !b.done)) { cur = G.bouts.find(b => !b.done); ui.bsel = cur.id; }   // move on to the next bout still to fight
   const rows = items.map(b => {
-    if (b.id === 'lists') return lrow('bsel', 'lists', `<div class="grow"><span class="t gold">The lists</span><small>${FESTIVALS.tourney.name} &middot; eight fighters, three rounds</small></div>`);
+    if (b.id === 'lists') return lrow('bsel', 'lists', `<div class="grow">${$t('main.viewArena.rows.the_lists_name_eight_fighters', { name: FESTIVALS.tourney.name })}</div>`);
     const bt = b.done ? null : bestBoutTeam(b), chosen = (ui.picks[b.id] || []).map(byId).filter(Boolean);
-    return lrow('bsel', b.id, `<div class="grow"><span class="t ${b.title ? 'gold' : ''}">${boutTitle(b)}${b.death || b.hunt ? ' <span class="chip red">To the death</span>' : ''}${b.fest ? ` <span class="chip gold"${tip('One of the festival\'s own bouts: winning it counts towards the festival crown.')}>Festival</span>` : ''}</span>
-        <small>vs ${swatch(b.houseId || b.visitId)}${b.house} &middot; might ${boutEnemies(b).map(might).join(' + ')}${chosen.length ? ` &middot; <span class="gold">${namesOf(chosen)}</span>` : ''}</small></div>
-        ${b.done ? '' : `<div class="bestodds"${tip(bt ? `The best you could send: ${namesOf(bt.men)}.` : 'You have too few men fit to fight this.')}>${bt ? `${oddsBar(bt.p)}<small>at best ${asPct(bt.p)}</small>` : '<small class="bad">too few fit</small>'}</div>`}
-        <span class="end">${b.done ? (b.res ? boutResLine(b.res) : '<span class="dim">fought</span>') : `<b class="gold num">${b.purse}</b> <span class="num dim">+${b.fame}</span>`}</span>`, b.done ? 'done' : '');
+    return lrow('bsel', b.id, `<div class="grow"><span class="t ${b.title ? 'gold' : ''}">${boutTitle(b)}${b.death || b.hunt ? ` <span class="chip red">${$t('main.lastGames.rows.to_the_death')}</span>` : ''}${b.fest ? ` <span class="chip gold"${tip($t('main.viewArena.rows.one_of_the_festivals_own_bouts'))}>${$t('main.viewArena.rows.festival')}</span>` : ''}</span>
+        <small>${$t('main.viewArena.rows.vs_swatch_house_might_join_v', { swatch: swatch(b.houseId || b.visitId), house: b.house, join: boutEnemies(b).map(might).join(' + '), v: chosen.length ? ` &middot; <span class="gold">${namesOf(chosen)}</span>` : '' })}</small></div>
+        ${b.done ? '' : `<div class="bestodds"${tip(bt ? $t('main.viewArena.rows.the_best_you_could_send_namesof', { namesOf: namesOf(bt.men) }) : $t('main.viewArena.rows.you_have_too_few_men_fit_to'))}>${bt ? `${$t('main.viewContracts.rows.oddsbar_at_best_aspct', { oddsBar: oddsBar(bt.p), asPct: asPct(bt.p) })}` : `<small class="bad">${$t('main.viewArena.rows.too_few_fit')}</small>`}</div>`}
+        <span class="end">${b.done ? (b.res ? boutResLine(b.res) : `<span class="dim">${$t('main.viewArena.rows.fought')}</span>`) : `<b class="gold num">${b.purse}</b> <span class="num dim">+${b.fame}</span>`}</span>`, b.done ? 'done' : '');
   }).join('');
   const left = G.bouts.filter(b => !b.done), fit = G.roster.filter(canFight).length, purse = left.reduce((n, b) => n + b.purse, 0);
   const fought = G.bouts.filter(b => b.res).map(b => b.res), CP = left.length ? cardPlan() : null;
@@ -1703,17 +1703,17 @@ function viewArena() {
   const anyPick = left.some(b => (ui.picks[b.id] || []).length);
   // What else is true of the day (a run of wins, the title, a bout sold, what it has come to so far): a line under the
   // heading, and only when there is something to put in it.
-  const more = `${(G.streak || 0) >= 2 ? `<span class="gold"${tip(`A run of victories draws the crowd: each win in a row adds 2% to the fame of the next, up to 20%. A defeat ends it. Your longest run is ${G.bestStreak || 0}.`)}><b class="num">${G.streak}</b> won running &middot; +${Math.round(streakBonus() * 100)}% fame</span>` : ''}
-${titleYours() ? `<span class="gold"${tip('Your man holds the championship. While he does, every victory of the school earns 10% more fame, and a challenger comes for the title each games week. If he does not fight, he loses it.')}>${G.title.name} is champion</span>` : ''}
-${G.fix ? '<span class="bad"><b>You have agreed to lose your next bout.</b></span>' : ''}${fought.length ? `<span${tip('This week\'s total so far: money from purses and wagers, and fame won.')}>so far ${cardLine(cardSum(fought))}</span>` : ''}`.trim();
+  const more = `${(G.streak || 0) >= 2 ? `<span class="gold"${tip($t('main.viewArena.more.a_run_of_victories_draws_the', { v: G.bestStreak || 0 }))}>${$t('main.viewArena.more.streak_won_running_v_fame', { streak: G.streak, v: Math.round(streakBonus() * 100) })}</span>` : ''}
+${titleYours() ? `<span class="gold"${tip($t('main.viewArena.more.your_man_holds_the_championship'))}>${$t('main.viewArena.more.name_is_champion', { name: G.title.name })}</span>` : ''}
+${G.fix ? `<span class="bad"><b>${$t('main.viewArena.more.you_have_agreed_to_lose_your')}</b></span>` : ''}${fought.length ? `<span${tip($t('main.viewArena.more.this_weeks_total_so_far_money'))}>${$t('main.viewArena.more.so_far_cardline', { cardLine: cardLine(cardSum(fought)) })}</span>` : ''}`.trim();
   return `<div class="fill even">
-    <div><div class="schoolbar phead"><h2>This week's games</h2><div class="tally">
-        <span class="${left.length ? 'gold' : ''}"><b class="num">${left.length}</b> to fight</span>
-        <span class="${fit ? '' : 'bad'}"${tip('A man fights once a week. Whoever has fought, is hurt or is away cannot be sent.')}><b class="num">${fit}</b> fit</span>
-        ${left.length ? `<span${tip('purse')}>purses <b class="num">${purse}</b></span>` : '<span>the games are done</span>'}</div>
-        ${left.length > 1 ? `<div class="acts mini"><button class="mini" data-act="bfill" ${planned.length && !same ? '' : 'disabled'}${tip(planned.length ? `Enters men in ${planned.length === left.length ? 'every bout' : planned.length + ' of the ' + left.length + ' bouts'} at once. The hardest bouts get the best men, and nobody is entered twice.${CP.skipped.length ? '\nA bout your best men would probably lose is left empty for you to decide.' : ''} Key: F` : 'There is no bout here that your men have a fair chance of winning.')}>${same && planned.length ? 'Card filled' : 'Fill the card'}</button>${anyPick ? `<button class="mini" data-act="bclear"${tip('Take every man off the card and start again.')}>Clear</button>` : ''}</div>` : ''}</div>
+    <div><div class="schoolbar phead"><h2>${$t('main.viewArena.this_weeks_games')}</h2><div class="tally">
+        <span class="${left.length ? 'gold' : ''}">${$t('main.viewArena.length_to_fight', { length: left.length })}</span>
+        <span class="${fit ? '' : 'bad'}"${tip($t('main.viewArena.a_man_fights_once_a_week_whoever'))}>${$t('main.viewArena.fit_fit', { fit })}</span>
+        ${left.length ? `<span${tip('purse')}>${$t('main.viewArena.purses_purse', { purse })}</span>` : `<span>${$t('main.viewArena.the_games_are_done')}</span>`}</div>
+        ${left.length > 1 ? `<div class="acts mini"><button class="mini" data-act="bfill" ${planned.length && !same ? '' : 'disabled'}${tip(planned.length ? $t('main.viewArena.enters_men_in_v_at_once_the', { v: planned.length === left.length ? $t('main.viewArena.every_bout') : $t('main.viewArena.length_of_the_length2_bouts', { length: planned.length, length2: left.length }), v2: CP.skipped.length ? $t('main.viewArena.a_bout_your_best_men_would') : '' }) : $t('main.viewArena.there_is_no_bout_here_that_your'))}>${same && planned.length ? $t('main.viewArena.card_filled') : $t('main.viewArena.fill_the_card')}</button>${anyPick ? `<button class="mini" data-act="bclear"${tip($t('main.viewArena.take_every_man_off_the_card_and'))}>${$t('main.viewArena.clear')}</button>` : ''}</div>` : ''}</div>
       ${more ? `<div class="daymore">${more}</div>` : ''}
-      <div class="pane" data-pane="bouts"><div class="panel list ${items.length > 6 ? 'longcard oneline' : items.length > 5 ? 'longcard' : ''}">${rows}</div></div></div>
+      <div class="pane" data-pane="bouts"><div class="panel list ${items.length > 6 ? $t('main.viewArena.longcard_oneline') : items.length > 5 ? 'longcard' : ''}">${rows}</div></div></div>
     <div><div class="pane" data-pane="bout">${festivalNote(true)}${cur ? (cur.id === 'lists' ? tourneyPanel() : boutCard(cur)) : ''}</div></div>
   </div>`;
 }
@@ -1721,32 +1721,32 @@ ${G.fix ? '<span class="bad"><b>You have agreed to lose your next bout.</b></spa
 // The school's record, who holds the title, and the best in the province.
 function arenaStandings() {
   const T = G.title, holder = titleHolder(), W = G.tally.wins, L = G.tally.losses;
-  const ranks = arenaRanks(7).map((x, n) => `<div class="rankrow ${x.h === null ? 'yours' : ''}"><b class="num">${n + 1}</b><span class="nm">${x.h === null ? '' : swatch(x.h)}${x.g.name}${holder === x.g ? ` <span class="chip gold"${tip('He holds the championship of the arena.')}>Champion</span>` : ''}</span><small>${x.h === null ? 'yours' : houseDef(x.h).name}</small><small class="num">${x.g.wins || 0}W ${x.g.losses || 0}L</small><b class="num"${tip('power')}>${might(x.g)}</b></div>`).join('');
+  const ranks = arenaRanks(7).map((x, n) => `<div class="rankrow ${x.h === null ? 'yours' : ''}"><b class="num">${n + 1}</b><span class="nm">${x.h === null ? '' : swatch(x.h)}${x.g.name}${holder === x.g ? ` <span class="chip gold"${tip($t('main.arenaStandings.ranks.he_holds_the_championship_of_the'))}>${$t('main.arenaStandings.ranks.champion')}</span>` : ''}</span><small>${x.h === null ? $t('main.arenaStandings.ranks.yours') : houseDef(x.h).name}</small><small class="num">${x.g.wins || 0}W ${x.g.losses || 0}L</small><b class="num"${tip('power')}>${might(x.g)}</b></div>`).join('');
   return `<div class="panel standings"><div class="kvs three">
-      <div><span>Record</span><b class="num">${W}&ndash;${L}</b><small${tip(`Festival crowns held by the house: ${Object.keys(G.trophies || {}).map(k => `${FESTIVALS[k].name} \u00d7${G.trophies[k]}`).join(', ') || 'none yet'}. Each adds 2% to the fame of every bout, up to 20%.`)}>${W + L ? Math.round(W / (W + L) * 100) + '%' + (trophies() ? '' : ' won') : 'no bout fought yet'}${trophies() ? ` &middot; <i class="gold" style="font-style:normal">${trophies()} crown${trophies() === 1 ? '' : 's'}</i>` : ''}</small></div>
-      <div${tip('Each win in a row adds 2% to the fame of the next, up to 20%. A defeat ends the run.')}><span>Won running</span><b class="num ${(G.streak || 0) >= 2 ? 'gold' : ''}">${G.streak || 0}</b><small>longest ${G.bestStreak || 0}</small></div>
-      <div${tip('From the second arena up there is a champion. Beat him in the title bout and your man holds it: 10% more fame for every victory, and a challenger to face each games week.')}><span>Champion</span><b class="${T && T.house === null ? 'gold' : ''}" style="font-size:15px">${holder ? holder.name : '&mdash;'}</b><small>${!holder ? (tier() < 1 ? 'the pits crown no one' : 'the title stands empty') : T.house === null ? `yours &middot; ${T.defences} defence${T.defences === 1 ? '' : 's'}` : houseDef(T.house).name}</small></div>
+      <div>${$t('main.arenaStandings.record_w_l', { W, L })}<small${tip($t('main.arenaStandings.festival_crowns_held_by_the', { v: Object.keys(G.trophies || {}).map(k => `${FESTIVALS[k].name} \u00d7${G.trophies[k]}`).join(', ') || $t('main.arenaStandings.none_yet') }))}>${W + L ? Math.round(W / (W + L) * 100) + '%' + (trophies() ? '' : ' won') : $t('main.arenaStandings.no_bout_fought_yet')}${trophies() ? ` &middot; <i class="gold" style="font-style:normal">${trophies()} crown${trophies() === 1 ? '' : 's'}</i>` : ''}</small></div>
+      <div${tip($t('main.arenaStandings.each_win_in_a_row_adds_2_to_the'))}><span>${$t('main.arenaStandings.won_running')}</span><b class="num ${(G.streak || 0) >= 2 ? 'gold' : ''}">${G.streak || 0}</b><small>${$t('main.arenaStandings.longest_v', { v: G.bestStreak || 0 })}</small></div>
+      <div${tip($t('main.arenaStandings.from_the_second_arena_up_there'))}><span>${$t('main.arenaStandings.ranks.champion')}</span><b class="${T && T.house === null ? 'gold' : ''}" style="font-size:15px">${holder ? holder.name : '&mdash;'}</b><small>${!holder ? (tier() < 1 ? $t('main.arenaStandings.the_pits_crown_no_one') : $t('main.arenaStandings.the_title_stands_empty')) : T.house === null ? $t('main.arenaStandings.yours_defences_defence_v', { defences: T.defences, v: T.defences === 1 ? '' : 's' }) : houseDef(T.house).name}</small></div>
     </div>
-    <div class="sendhead"><span>The best in the province</span></div><div class="ranks">${ranks}</div></div>`;
+    <div class="sendhead"><span>${$t('main.arenaStandings.the_best_in_the_province')}</span></div><div class="ranks">${ranks}</div></div>`;
 }
 
 // What the dealer is asking against what the man is worth: only a scout can tell you.
 function dealOf(m) {
   const r = m.price / Math.max(1, value(m) + (m.gear && m.gear.weapon ? itemPrice(m.gear.weapon) * 0.6 : 0));
-  return r < 1.07 ? ['good', 'Fair price', 'Your scout says the dealer is asking little more than he is worth.'] : r > 1.17 ? ['bad', 'Dear', 'Your scout says the dealer is asking well over what he is worth.'] : null;
+  return r < 1.07 ? ['good', $t('main.dealOf.fair_price'), $t('main.dealOf.your_scout_says_the_dealer_is')] : r > 1.17 ? ['bad', $t('main.dealOf.dear'), $t('main.dealOf.your_scout_says_the_dealer_is_2')] : null;
 }
 // Why he cannot be bought, or nothing.
 // How he would sit among the men you have.
 function fitNotes(m) {
   const mine = G.roster, out = [], st = styleOf(m);
-  if (!mine.length) return ['He would be your first fighter.'];
+  if (!mine.length) return [$t('main.fitNotes.he_would_be_your_first_fighter')];
   const weaker = mine.filter(g => rating(g) < rating(m)).length;
-  out.push(weaker === mine.length ? '<b class="good">Stronger than every man you have.</b>' : weaker ? `Stronger than ${weaker} of your ${mine.length}.` : `Weaker than every man you have${mine.length === 1 ? '' : ' this week'}.`);
+  out.push(weaker === mine.length ? `<b class="good">${$t('main.fitNotes.stronger_than_every_man_you_have')}</b>` : weaker ? $t('main.fitNotes.stronger_than_weaker_of_your', { weaker, length: mine.length }) : $t('main.fitNotes.weaker_than_every_man_you_have_v', { v: mine.length === 1 ? '' : $t('main.fitNotes.this_week') }));
   const same = mine.filter(g => g.cls === m.cls).length;
-  out.push(same ? `You have ${same} ${CLASSES[m.cls].name}${same === 1 ? '' : ' fighters'} already.` : `<b class="good">Your first ${CLASSES[m.cls].name}.</b>`);
+  out.push(same ? $t('main.fitNotes.you_have_same_name_v_already', { same, name: CLASSES[m.cls].name, v: same === 1 ? '' : $t('main.fitNotes.fighters') }) : `<b class="good">${$t('main.fitNotes.your_first_name', { name: CLASSES[m.cls].name })}</b>`);
   if (st) {
     const n = mine.filter(g => styleOf(g) === st).length, by = mine.filter(g => styleOf(g) === STYLE_LOSES[st]).length;
-    out.push(n ? `${n} of your men ${n === 1 ? 'fights' : 'fight'} in the ${STAT_NAMES[st].toLowerCase()} style too.` : `<b class="good">No one of yours fights in the ${STAT_NAMES[st].toLowerCase()} style</b>: he would answer ${STAT_NAMES[STYLE_BEATS[st]].toLowerCase()} fighters${by ? '' : ', whom nobody of yours beats'}.`);
+    out.push(n ? $t('main.fitNotes.n_of_your_men_v_in_the_stat', { n, v: n === 1 ? $t('main.fitNotes.fights') : $t('main.fitNotes.fight'), STAT_NAMES: STAT_NAMES[st].toLowerCase() }) : `${$t('main.fitNotes.no_one_of_yours_fights_in_the', { STAT_NAMES: STAT_NAMES[st].toLowerCase(), STAT_NAMES2: STAT_NAMES[STYLE_BEATS[st]].toLowerCase(), v: by ? '' : $t('main.fitNotes.whom_nobody_of_yours_beats') })}`);
   }
   return out;
 }
@@ -1759,27 +1759,27 @@ function viewMarket() {
   const rows = G.market.map(m => {
     const deal = scout ? dealOf(m) : null, why = buyBlock(m);
     return lrow('msel', m.id, `<canvas width="48" height="56" style="width:34px;height:40px" data-mportrait="${m.id}"></canvas>
-      <div class="grow"><span class="t">${m.name} ${styleMark(m)} <small class="inl">${CLASSES[m.cls].name} of ${m.origin}</small></span>
-        <div class="l2"><span class="sks"${tip('rating')}><b class="num pw"><span class="sr">power </span>${rating(m)}</b>${skills(m)}</span>${bgChip(m)}${m.held ? `<span class="chip gold"${tip('You have paid the dealer to keep him for you past the next market week.')}>Held</span>` : m.kept ? `<span class="chip gold"${tip('Kept back for you from the last market. He goes at the next games if you do not buy him.')}>Kept for you</span>` : ''}${m.ordered ? `<span class="chip gold"${tip('The kind of man you sent the dealer for.')}>Sent for</span>` : ''}${m.levy ? `<span class="chip gold"${tip('Taken out of a file of prisoners at a word from the Magistrate, and priced at half. He goes on the next market week.')}>From the Magistrate</span>` : ''}${m.spoils ? `<span class="chip gold"${tip('Brought home in the general\'s train and sold off after his triumph: a fifth under the usual price.')}>Spoils</span>` : ''}${scout ? `<span class="chip gold"${tip('talent')}>Potential ${potential(m)}</span>` : ''}${m.gear && m.gear.weapon ? `<span class="chip"${tip('He comes with his own weapon, and it is in the price.')}>Armed</span>` : ''}${m.traits.map(t => `<span class="chip ${TRAITS[t].good ? '' : 'red'}"${tip(TRAITS[t].desc)}>${TRAITS[t].name}</span>`).join('')}${deal ? `<span class="chip ${deal[0] === 'good' ? 'gold' : 'red'}"${tip(deal[2])}>${deal[1]}</span>` : ''}</div></div>
-      <span class="end price"${why ? tip(why) : ''}><b class="num ${why ? 'bad' : 'gold'}"><span class="sr">price </span>${m.price}</b><small>${Math.round(m.price / rating(m))} a point</small></span>`, 'lud');
-  }).join('') || '<div class="listnote">The dealer has nothing left until the next market week.</div>';
+      <div class="grow"><span class="t">${$t('main.viewMarket.rows.name_stylemark_name2_of_origin', { name: m.name, styleMark: styleMark(m), name2: CLASSES[m.cls].name, origin: m.origin })}</span>
+        <div class="l2"><span class="sks"${tip('rating')}>${$t('main.gladCard.power_rating_skills', { rating: rating(m), skills: skills(m) })}</span>${bgChip(m)}${m.held ? `<span class="chip gold"${tip($t('main.viewMarket.rows.you_have_paid_the_dealer_to_keep'))}>${$t('main.viewMarket.rows.held')}</span>` : m.kept ? `<span class="chip gold"${tip($t('main.viewMarket.rows.kept_back_for_you_from_the_last'))}>${$t('main.viewMarket.rows.kept_for_you')}</span>` : ''}${m.ordered ? `<span class="chip gold"${tip($t('main.viewMarket.rows.the_kind_of_man_you_sent_the'))}>${$t('main.viewMarket.rows.sent_for')}</span>` : ''}${m.levy ? `<span class="chip gold"${tip($t('main.viewMarket.rows.taken_out_of_a_file_of_prisoners'))}>${$t('main.viewMarket.rows.from_the_magistrate')}</span>` : ''}${m.spoils ? `<span class="chip gold"${tip($t('main.viewMarket.rows.brought_home_in_the_generals'))}>${$t('main.viewMarket.rows.spoils')}</span>` : ''}${scout ? `<span class="chip gold"${tip('talent')}>${$t('main.viewMarket.rows.potential_potential', { potential: potential(m) })}</span>` : ''}${m.gear && m.gear.weapon ? `<span class="chip"${tip($t('main.viewMarket.rows.he_comes_with_his_own_weapon_and'))}>${$t('main.viewMarket.rows.armed')}</span>` : ''}${m.traits.map(t => `<span class="chip ${TRAITS[t].good ? '' : 'red'}"${tip(TRAITS[t].desc)}>${TRAITS[t].name}</span>`).join('')}${deal ? `<span class="chip ${deal[0] === 'good' ? 'gold' : 'red'}"${tip(deal[2])}>${deal[1]}</span>` : ''}</div></div>
+      <span class="end price"${why ? tip(why) : ''}><b class="num ${why ? 'bad' : 'gold'}">${$t('main.viewMarket.rows.price_price', { price: m.price })}</b><small>${$t('main.viewMarket.rows.v_a_point', { v: Math.round(m.price / rating(m)) })}</small></span>`, 'lud');
+  }).join('') || `<div class="listnote">${$t('main.viewMarket.rows.the_dealer_has_nothing_left')}</div>`;
   const lotRow = lot ? lrow('msel', lot.id, `<canvas width="48" height="56" style="width:34px;height:40px" data-mportrait="${lot.id}"></canvas>
-      <div class="grow"><span class="t gold">${lot.name} ${styleMark(lot)} <small class="inl">${CLASSES[lot.cls].name} of ${lot.origin}</small></span>
-        <div class="l2"><span class="sks"><b class="num pw"><span class="sr">power </span>${rating(lot)}</b>${skills(lot)}</span><span class="chip gold">The prize lot</span>${bgChip(lot)}</div></div>
-      <span class="end price"><b class="num gold">bid</b><small>against ${houseDef(A.h).name}</small></span>`, 'lud lot') : '';
-  const lotNote = A && A.done ? `<div class="listnote bad">${A.g.name}, the prize lot, went to ${houseDef(A.h).name} for ${A.cap}. You bid ${A.bid}.</div>` : '';
-  const orders = `<div class="orderrow"><span class="lbl"${tip(`Pay the dealer ${orderCost()} denarii and the first man at the next market will be of the kind you name, and a little better than most. The money is spent whether or not you buy him.`)}>Send for a</span>${G.marketOrder ? `<b class="gold">${CLASSES[G.marketOrder].name}</b> <small class="dim">at the next market</small>` : Object.keys(CLASSES).map(k => `<button class="mini" data-act="morder" data-v="${k}" ${G.denarii < orderCost() ? 'disabled' : ''}>${CLASSES[k].name}</button>`).join('') + `<small class="dim num">${orderCost()}</small>`}</div>`;
+      <div class="grow"><span class="t gold">${$t('main.viewMarket.rows.name_stylemark_name2_of_origin', { name: lot.name, styleMark: styleMark(lot), name2: CLASSES[lot.cls].name, origin: lot.origin })}</span>
+        <div class="l2">${$t('main.viewMarket.lotRow.power_rating_skills_the_prize', { rating: rating(lot), skills: skills(lot), bgChip: bgChip(lot) })}</div></div>
+      <span class="end price">${$t('main.viewMarket.lotRow.bid_against_name', { name: houseDef(A.h).name })}</span>`, $t('main.viewMarket.lotRow.lud_lot')) : '';
+  const lotNote = A && A.done ? `<div class="listnote bad">${$t('main.viewMarket.lotNote.name_the_prize_lot_went_to_name2', { name: A.g.name, name2: houseDef(A.h).name, cap: A.cap, bid: A.bid })}</div>` : '';
+  const orders = `<div class="orderrow"><span class="lbl"${tip($t('main.viewMarket.orders.pay_the_dealer_ordercost_denarii', { orderCost: orderCost() }))}>${$t('main.viewMarket.orders.send_for_a')}</span>${G.marketOrder ? `${$t('main.viewMarket.orders.name_at_the_next_market', { name: CLASSES[G.marketOrder].name })}` : Object.keys(CLASSES).map(k => `<button class="mini" data-act="morder" data-v="${k}" ${G.denarii < orderCost() ? 'disabled' : ''}>${CLASSES[k].name}</button>`).join('') + `<small class="dim num">${orderCost()}</small>`}</div>`;
   const many = G.roster.length > 6;            // a full barracks is listed three abreast (four past twelve men), by name, with the rest on the tip
   // The stall is read whole: when two lines a man would not fit the room left over the men you might sell, each takes one
   // line of it (his marks are on his card beside it).
   const sellRows = Math.ceil(G.roster.length / (G.roster.length > 12 ? 4 : many ? 3 : 2)), dense = (G.market.length + (lot ? 1 : 0)) * 40 > 445 - (sellRows ? 34 + sellRows * 24 : 0);
   const mine = G.roster.map(r => {
-    const armed = ui.sellArm === r.id, what = `${CLASSES[r.cls].name}, power ${rating(r)}, ${r.wins}W ${r.losses}L. Worth about ${value(r)}; the dealer pays ${dealer() >= 15 ? '60% of that' : 'half'}.`;
+    const armed = ui.sellArm === r.id, what = $t('main.viewMarket.mine.name_power_rating_wins_w_losses', { name: CLASSES[r.cls].name, rating: rating(r), wins: r.wins, losses: r.losses, value: value(r), v: dealer() >= 15 ? $t('main.viewMarket.mine.60_of_that') : $t('main.viewMarket.mine.half') });
     return many
       ? `<div class="lrow" style="cursor:default"${tip(what)}><div class="grow"><span class="t">${r.name} ${styleMark(r)}</span></div>
-          ${r.away ? '<span class="end dim">away</span>' : `<button class="mini ${armed ? 'primary' : ''}" data-act="msell" data-v="${r.id}">${armed ? 'Sure?' : 'Sell'} ${sellPrice(r)}</button>`}</div>`
-      : prow(`<div class="grow"><span class="t">${r.name} ${styleMark(r)} <small class="inl">${CLASSES[r.cls].name} &middot; power ${rating(r)} &middot; ${r.wins}W ${r.losses}L</small></span></div>
-      ${r.away ? '<span class="end dim">away</span>' : `<button class="mini ${armed ? 'primary' : ''}" data-act="msell" data-v="${r.id}"${tip('sell')}>${armed ? 'Sure? Sell' : 'Sell'} &mdash; ${sellPrice(r)}</button>`}`);
+          ${r.away ? `<span class="end dim">${$t('main.viewMarket.mine.away')}</span>` : `<button class="mini ${armed ? 'primary' : ''}" data-act="msell" data-v="${r.id}">${armed ? $t('main.viewMarket.mine.sure') : $t('main.viewMarket.mine.sell')} ${sellPrice(r)}</button>`}</div>`
+      : prow(`<div class="grow"><span class="t">${$t('main.viewMarket.mine.name_stylemark_name2_power', { name: r.name, styleMark: styleMark(r), name2: CLASSES[r.cls].name, rating: rating(r), wins: r.wins, losses: r.losses })}</span></div>
+      ${r.away ? `<span class="end dim">${$t('main.viewMarket.mine.away')}</span>` : `<button class="mini ${armed ? 'primary' : ''}" data-act="msell" data-v="${r.id}"${tip('sell')}>${armed ? $t('main.viewMarket.mine.sure_sell') : $t('main.viewMarket.mine.sell')} &mdash; ${sellPrice(r)}</button>`}`);
   }).join('');
   const rtab = RTABS.some(t => t[0] === ui.rtab) ? ui.rtab : 'stats';
   const why = g ? buyBlock(g) : '', side = mine && ui.mside === 'sell' ? 'sell' : 'buy';
@@ -1787,38 +1787,38 @@ function viewMarket() {
       <div class="dhead">
         <canvas class="portrait" width="96" height="112" data-mportrait="${g.id}"></canvas>
         <div style="flex:1"><h2>${g.name}</h2>
-          <div>${CLASSES[g.cls].name} of ${g.origin}</div>
+          <div>${$t('main.viewMarket.card.name_of_origin', { name: CLASSES[g.cls].name, origin: g.origin })}</div>
           <div>${ratingLine(g, !scout && !g.tried)} &middot; ${styleMark(g)}</div>
-          <div class="num dim" style="font-size:13px">health ${maxHp(g)}${g.gear && g.gear.weapon ? ' &middot; comes with ' + itemTag(g.gear.weapon) : ''}</div>
-          ${g === lot ? `<div class="bidrow"><span class="lbl"${tip(`An auction, against ${houseDef(A.h).lanista} of ${houseDef(A.h).name}. You make one bid. If it is higher than their limit, he is yours at your price. If it is lower, he goes to them, and you will meet him in the arena. Nobody knows their limit: somewhere between his value and one and a half times it.`)}>One bid</span>${auctionBids(A).map((b, n) => { const no = auctionBlock(b), armed = ui.bidArm === b; return `<button class="${armed ? 'primary' : ''}" data-act="mbid" data-v="${b}" ${no ? 'disabled' : ''}${tip(no || ['About his value: rarely enough.', 'A quarter over his value: enough more often than not.', 'One and a half times his value: nobody will bid higher.'][n])}>${armed ? 'Sure? ' : ''}${b}</button>`; }).join('')}</div>
-            <small class="dim">Worth about ${A.worth}. ${houseDef(A.h).name} wants him too.${dealer() >= 15 ? ` <span class="gold">The dealer, behind his hand: they will not go much past ${Math.round(A.cap / 25) * 25}.</span>` : ''}</small>`
-          : `<div class="buyrow"><button class="primary" data-act="buy" data-v="${g.id}" ${why ? 'disabled' : ''}${tip('Buy him and put him in a cell. Key: B')}>Buy &mdash; ${g.price} denarii</button>
-            <button class="mini" data-act="mhaggle" data-v="${g.id}" ${g.haggled ? 'disabled' : ''}${tip(g.haggled ? 'You have already haggled over his price.' : `One try per man. There is about a ${Math.round(haggleChance() * 100)}% chance the price drops by 15%; otherwise it rises by 5%. A scout and the Guild's favour improve the chance.`)}>Haggle</button>
-            <button class="mini" data-act="mhold" data-v="${g.id}" ${g.held || g.kept || G.denarii < holdCost(g) ? 'disabled' : ''}${tip(g.held ? 'He is being held for you.' : g.kept ? 'He has been kept back once already.' : `Pay ${holdCost(g)} now, taken off his price, and the dealer keeps him for you through the next market. The deposit is lost if you never buy him.`)}>${g.held ? 'Held' : `Hold &mdash; ${holdCost(g)}`}</button>
-            ${scout ? '' : `<button class="mini" data-act="mtry" data-v="${g.id}" ${g.tried || G.denarii < tryCost() ? 'disabled' : ''}${tip(g.tried ? 'He has been tried: his stars are shown below.' : `Pay ${tryCost()} for a trial bout against the dealer's man while your doctore watches. It shows how fast he will learn each skill, which you cannot otherwise see without a scout.`)}>${g.tried ? 'Tried' : `Try him &mdash; ${tryCost()}`}</button>`}
-            <small class="${why ? 'bad' : 'dim'}">${why || `Leaves you ${G.denarii - g.price}.`}</small></div>`}
+          <div class="num dim" style="font-size:13px">${$t('main.viewMarket.card.health_maxhp_v', { maxHp: maxHp(g), v: g.gear && g.gear.weapon ? $t('main.viewMarket.card.comes_with_itemtag', { itemTag: itemTag(g.gear.weapon) }) : '' })}</div>
+          ${g === lot ? `<div class="bidrow"><span class="lbl"${tip($t('main.viewMarket.card.an_auction_against_lanista_of', { lanista: houseDef(A.h).lanista, name: houseDef(A.h).name }))}>${$t('main.viewMarket.card.one_bid')}</span>${auctionBids(A).map((b, n) => { const no = auctionBlock(b), armed = ui.bidArm === b; return `<button class="${armed ? 'primary' : ''}" data-act="mbid" data-v="${b}" ${no ? 'disabled' : ''}${tip(no || [$t('main.viewMarket.card.about_his_value_rarely_enough'), $t('main.viewMarket.card.a_quarter_over_his_value_enough'), $t('main.viewMarket.card.one_and_a_half_times_his_value')][n])}>${armed ? $t('main.viewMarket.card.sure') : ''}${b}</button>`; }).join('')}</div>
+            <small class="dim">${$t('main.viewMarket.card.worth_about_worth_name_wants_him', { worth: A.worth, name: houseDef(A.h).name, v: dealer() >= 15 ? ` <span class="gold">${$t('main.viewMarket.card.the_dealer_behind_his_hand_they', { v: Math.round(A.cap / 25) * 25 })}</span>` : '' })}</small>`
+          : `<div class="buyrow"><button class="primary" data-act="buy" data-v="${g.id}" ${why ? 'disabled' : ''}${tip($t('main.viewMarket.card.buy_him_and_put_him_in_a_cell'))}>${$t('main.viewMarket.card.buy_price_denarii', { price: g.price })}</button>
+            <button class="mini" data-act="mhaggle" data-v="${g.id}" ${g.haggled ? 'disabled' : ''}${tip(g.haggled ? $t('main.viewMarket.card.you_have_already_haggled_over') : $t('main.viewMarket.card.one_try_per_man_there_is_about_a', { v: Math.round(haggleChance() * 100) }))}>${$t('main.viewMarket.card.haggle')}</button>
+            <button class="mini" data-act="mhold" data-v="${g.id}" ${g.held || g.kept || G.denarii < holdCost(g) ? 'disabled' : ''}${tip(g.held ? $t('main.viewMarket.card.he_is_being_held_for_you') : g.kept ? $t('main.viewMarket.card.he_has_been_kept_back_once') : $t('main.viewMarket.card.pay_holdcost_now_taken_off_his', { holdCost: holdCost(g) }))}>${g.held ? $t('main.viewMarket.rows.held') : $t('main.viewMarket.card.hold_holdcost', { holdCost: holdCost(g) })}</button>
+            ${scout ? '' : `<button class="mini" data-act="mtry" data-v="${g.id}" ${g.tried || G.denarii < tryCost() ? 'disabled' : ''}${tip(g.tried ? $t('main.viewMarket.card.he_has_been_tried_his_stars_are') : $t('main.viewMarket.card.pay_trycost_for_a_trial_bout', { tryCost: tryCost() }))}>${g.tried ? $t('main.viewMarket.card.tried') : $t('main.viewMarket.card.try_him_trycost', { tryCost: tryCost() })}</button>`}
+            <small class="${why ? 'bad' : 'dim'}">${why || $t('main.viewMarket.card.leaves_you_v', { v: G.denarii - g.price })}</small></div>`}
           ${(m => (m && m.id === g.id ? `<div class="dealmsg ${m.ok ? '' : 'bad'}">${m.text}</div>` : ''))(saidThisWeek('mktMsg'))}
         </div>
       </div>
       <div class="subtabs">${RTABS.map(([k, n]) => `<button class="${rtab === k ? 'on' : ''}" data-act="rtab" data-v="${k}">${n}</button>`).join('')}</div>
       <div class="dbody" data-pane="recruit-${rtab}">
         ${rtab === 'traits' ? `${g.bg && BACKGROUNDS[g.bg] && BACKGROUNDS[g.bg].name ? `<div style="font-size:13px;margin-bottom:4px"><b>${BACKGROUNDS[g.bg].name}.</b> ${BACKGROUNDS[g.bg].desc}</div>` : ''}${traitList(g)}<hr class="sep"><div class="dim" style="font-size:13px">${CLASSES[g.cls].desc}</div>`
-          : rtab === 'abil' ? `<div style="font-size:13px">${abilitiesKnown(g).length ? `Knows ${abilitiesKnown(g).map(a => `<b${tip(a.desc)}>${a.name}</b>`).join(', ')}.` : 'Knows no abilities yet: a skill at 5 teaches the first.'}</div>
-            <div class="dim" style="font-size:13px;margin-top:4px">${STATS.map(k => (a => a ? `${STAT_NAMES[k]} ${a.at} teaches <b${tip(a.desc)}>${a.name}</b>` : '')(abilityNext(g, k))).filter(Boolean).join(' &middot; ')}</div>`
-          : `<div class="today"><span class="lbl">In your school</span><div>${fitNotes(g).join(' ')}${g.wins ? ` He has fought ${g.wins + g.losses} times and won ${g.wins}.` : ''}</div></div>
+          : rtab === 'abil' ? `<div style="font-size:13px">${abilitiesKnown(g).length ? `Knows ${abilitiesKnown(g).map(a => `<b${tip(a.desc)}>${a.name}</b>`).join(', ')}.` : $t('main.viewMarket.card.knows_no_abilities_yet_a_skill')}</div>
+            <div class="dim" style="font-size:13px;margin-top:4px">${STATS.map(k => (a => a ? `${$t('main.viewMarket.card.stat_names_at_teaches', { STAT_NAMES: STAT_NAMES[k], at: a.at })} <b${tip(a.desc)}>${a.name}</b>` : '')(abilityNext(g, k))).filter(Boolean).join(' &middot; ')}</div>`
+          : `<div class="today"><span class="lbl">${$t('main.viewMarket.card.in_your_school')}</span><div>${fitNotes(g).join(' ')}${g.wins ? $t('main.viewMarket.card.he_has_fought_v_times_and_won', { v: g.wins + g.losses, wins: g.wins }) : ''}</div></div>
         ${statRows(g, !scout && !g.tried)}
-        ${scout || g.tried ? '' : `<div class="dim" style="font-size:12px;margin-top:2px"${tip('You cannot judge how fast he will learn without a scout, unless you pay to have him tried.')}>The stars are hidden: it takes a scout, or a paid trial, to see how fast he will learn.</div>`}`}
+        ${scout || g.tried ? '' : `<div class="dim" style="font-size:12px;margin-top:2px"${tip($t('main.viewMarket.card.you_cannot_judge_how_fast_he'))}>${$t('main.viewMarket.card.the_stars_are_hidden_it_takes_a')}</div>`}`}
       </div>
     </div>` : '';
   return `<div class="fill even">
-    <div><h2>The slave market <small>${G.market.length} for sale</small></h2>
+    <div><h2>${$t('main.viewMarket.the_slave_market_length_for_sale', { length: G.market.length })}</h2>
       <div class="daymore mkt">
-        <span class="${free > 0 ? '' : 'bad'}"${tip('Each man needs a cell. Each improvement to the barracks adds two: improve them at the Ludus (press The school there).')}><b class="num">${Math.max(0, free)}</b> cell${free === 1 ? '' : 's'} free</span>
-        <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
-        <span${tip('The dealer brings new men every market week (every fifth week), and takes away whoever was not sold.')}>fresh stock ${dg === 0 ? '<b>this week</b>' : `in <b class="num">${dg}</b> week${dg === 1 ? '' : 's'}`}</span>
-        <span class="${dealer() >= 3 ? 'gold' : ''}"${tip(`Your standing with the dealer: ${dealer()}. Each man you buy from him counts 2, and each man you sell him counts 1.\nKnown to him (3): haggling goes your way more often.\nA good customer (8): he brings one more man to every market.\nAn old friend (15): he pays 60% of a man\'s value instead of half, and tells you the other house\'s limit in an auction.${dealerNext(dealer()) ? `\n${dealerNext(dealer())} more to the next.` : ''}`)}>the dealer: <b>${dealerWord(dealer()).toLowerCase()}</b></span>
-        <span class="${scout ? 'gold' : ''}"${tip(scout ? 'Your scout shows each man\'s potential and whether the price is fair.' : TIPS.hidden)}>${scout ? 'scout at your side' : 'no scout: talent hidden'}</span></div>
-      ${mine ? paneTabs('mside', [['buy', 'For sale', G.market.length + (lot ? 1 : 0)], ['sell', 'Your men', G.roster.length, 'What the dealer would pay for each of your men.']]) : ''}
+        <span class="${free > 0 ? '' : 'bad'}"${tip($t('main.viewMarket.each_man_needs_a_cell_each'))}>${$t('main.viewMarket.max_cell_v_free', { max: Math.max(0, free), v: free === 1 ? '' : 's' })}</span>
+        <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
+        <span${tip($t('main.viewMarket.the_dealer_brings_new_men_every'))}>${$t('main.viewMarket.fresh_stock_v', { v: dg === 0 ? `<b>${$t('main.HINTS.text.this_week')}</b>` : `${$t('main.viewMarket.in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}` })}</span>
+        <span class="${dealer() >= 3 ? 'gold' : ''}"${tip($t('main.viewMarket.your_standing_with_the_dealer', { dealer: dealer(), v: dealerNext(dealer()) ? $t('main.viewMarket.dealernext_more_to_the_next', { dealerNext: dealerNext(dealer()) }) : '' }))}>${$t('main.viewMarket.the_dealer_dealerword', { dealerWord: dealerWord(dealer()).toLowerCase() })}</span>
+        <span class="${scout ? 'gold' : ''}"${tip(scout ? $t('main.viewMarket.your_scout_shows_each_mans') : TIPS.hidden)}>${scout ? $t('main.viewMarket.scout_at_your_side') : $t('main.viewMarket.no_scout_talent_hidden')}</span></div>
+      ${mine ? paneTabs('mside', [['buy', $t('main.viewMarket.for_sale'), G.market.length + (lot ? 1 : 0)], ['sell', $t('main.viewMarket.your_men'), G.roster.length, $t('main.viewMarket.what_the_dealer_would_pay_for')]]) : ''}
       <div class="pane" data-pane="market">${side === 'sell' ? `<div data-pg="sellmen" data-pg-name="your men" class="panel list tight sellmen ${G.roster.length > 12 ? 'fourup' : many ? 'threeup' : 'twoup'}">${mine}</div>`
         : `<div class="panel list ${dense ? 'dense' : ''}" data-pg="market" data-pg-name="the men for sale">${lotRow}${rows}</div>${lotNote}${orders}`}</div></div>
     <div class="mancol">${card}</div>
@@ -1827,72 +1827,72 @@ function viewMarket() {
 
 // Where morale settles on these rations, with the cook and the Temple counted in.
 const moraleAt = i => Math.min(100, moraleBase(i));
-const grade = (n, of) => `<span class="pips" role="img" aria-label="${n} of ${of || 3}">${'●'.repeat(n)}${'○'.repeat(Math.max(0, (of || 3) - n))}</span>`;
+const grade = (n, of) => `<span class="pips" role="img" aria-label="${$t('main.grade.n_of_v', { n, v: of || 3 })}">${'●'.repeat(n)}${'○'.repeat(Math.max(0, (of || 3) - n))}</span>`;
 
 // The buildings of the school itself are improved at the school; the rest belong to the house.
 const SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eagle'];
 // What must stand before a thing can be built: the eagle is kept in a mews at the stables.
 function facTile(k) {
-  const f = FACILITIES[k], l = G.fac[k] || 0, cost = FAC_COST[l], need = facNeed(k), verb = k === 'eagle' ? (l ? 'Train' : 'Buy') : 'Improve';
+  const f = FACILITIES[k], l = G.fac[k] || 0, cost = FAC_COST[l], need = facNeed(k), verb = k === 'eagle' ? (l ? $t('main.facTile.verb.train') : $t('main.facTile.verb.buy')) : $t('main.facTile.verb.improve');
   return `<div class="htile"${tip(`${f.desc}\nNow: ${f.effect(l)}.${l < facMax(k) ? `\nNext: ${f.effect(l + 1)}.` : ''}${need ? '\n' + need : ''}`)}><div class="hh"><b>${f.name}</b>${grade(l, facMax(k))}</div>
       <small>${f.effect(l)}.</small>
-      ${l < facMax(k) ? `<button class="mini" data-act="build" data-v="${k}" ${G.denarii < cost || need ? 'disabled' : ''}>${verb} &mdash; ${cost}</button>` : `<span class="done">${k === 'eagle' ? 'Fully trained' : 'Fully built'}</span>`}</div>`;
+      ${l < facMax(k) ? `<button class="mini" data-act="build" data-v="${k}" ${G.denarii < cost || need ? 'disabled' : ''}>${verb} &mdash; ${cost}</button>` : `<span class="done">${k === 'eagle' ? $t('main.facTile.fully_trained') : $t('main.facTile.fully_built')}</span>`}</div>`;
 }
 // A post in the household: who holds it, with what he may be raised to, or the empty post and how to fill it.
 function staffTile(k) {
   const r = STAFF_ROLES[k], st = G.staff[k], armed = ui.fireArm === k, offers = G.hires.filter(h => h.role === k).length;
   const face = `<canvas class="portrait" width="48" height="46" data-folk="post:${k}"></canvas>`;      // whoever holds it, or the wall where he would stand
   return st
-    ? `<div class="htile faced"${tip(`${r.desc(st.skill)}\n${st.name}, ${STAFF_GRADES[st.skill].toLowerCase()}, has held the post for ${servedDays(st)} week${servedDays(st) === 1 ? '' : 's'}.`)}>${face}<div class="hh"><b>${r.name}</b></div><div class="hsub"><b>${st.name}</b>${grade(st.skill, staffMax(k))}</div>
-        <small class="num">${st.wage ? st.wage + ' a week' : 'no wage'}</small>
-        <div class="hbtns">${st.skill < staffMax(k) ? `<button class="mini ${raiseBlock(k) ? '' : 'primary'}" data-act="raise" data-v="${k}" ${raiseBlock(k) ? 'disabled' : ''}${tip(`Raise him to ${STAFF_GRADES[st.skill + 1].toLowerCase()}: ${r.desc(st.skill + 1)}\nIt costs less than hiring a new man of that grade${st.wage ? `, and his wage goes to ${1 + 2 * (st.skill + 1)} a week` : ''}. A man must have served ${raiseDays(st)} weeks first.${raiseBlock(k) ? '\n' + raiseBlock(k) : ''}`)}>Raise &mdash; ${raiseCost(st)}</button>` : ''}<button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button></div></div>`
-    : `<div class="htile vacant faced"${tip(`A journeyman would give: ${r.desc(1)}`)}>${face}<div class="hh"><b>${r.name}</b></div>
-        <small>${offers ? `<span class="gold">${LUDUS_POSTS.includes(k) ? 'One is at the gate.' : 'One in the hall.'}</span> ` : ''}${r.desc(1)}</small>
-        ${offers ? '' : `<div class="hbtns"><button class="mini" data-act="seek" data-v="${k}" ${seekBlock(k) ? 'disabled' : ''}${tip(`Pay to send for one: a ${r.name.toLowerCase()} will be ${LUDUS_POSTS.includes(k) ? 'at the gate of the school' : 'in the hall'} on the next market week, and he will be as good as this town can offer. The money is spent whether or not you hire him. You can only send for one man at a time.${seekBlock(k) ? '\n' + seekBlock(k) : ''}`)}>${G.hireOrder === k ? 'Sent for' : `Send for one &mdash; ${seekCost()}`}</button></div>`}</div>`;
+    ? `<div class="htile faced"${tip($t('main.staffTile.desc_name_staff_grades_has_held', { desc: r.desc(st.skill), name: st.name, STAFF_GRADES: STAFF_GRADES[st.skill].toLowerCase(), servedDays: servedDays(st), v: servedDays(st) === 1 ? '' : 's' }))}>${face}<div class="hh"><b>${r.name}</b></div><div class="hsub"><b>${st.name}</b>${grade(st.skill, staffMax(k))}</div>
+        <small class="num">${st.wage ? $t('main.staffTile.wage_a_week', { wage: st.wage }) : $t('main.staffTile.no_wage')}</small>
+        <div class="hbtns">${st.skill < staffMax(k) ? `<button class="mini ${raiseBlock(k) ? '' : 'primary'}" data-act="raise" data-v="${k}" ${raiseBlock(k) ? 'disabled' : ''}${tip($t('main.staffTile.raise_him_to_staff_grades_desc', { STAFF_GRADES: STAFF_GRADES[st.skill + 1].toLowerCase(), desc: r.desc(st.skill + 1), v: st.wage ? $t('main.staffTile.and_his_wage_goes_to_v_a_week', { v: 1 + 2 * (st.skill + 1) }) : '', raiseDays: raiseDays(st), v2: raiseBlock(k) ? '\n' + raiseBlock(k) : '' }))}>${$t('main.staffTile.raise_raisecost', { raiseCost: raiseCost(st) })}</button>` : ''}<button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip($t('main.staffTile.dismissing_him_saves_his_wage'))}>${armed ? $t('main.viewMarket.mine.sure') : $t('main.staffTile.dismiss')}</button></div></div>`
+    : `<div class="htile vacant faced"${tip($t('main.staffTile.a_journeyman_would_give_desc', { desc: r.desc(1) }))}>${face}<div class="hh"><b>${r.name}</b></div>
+        <small>${offers ? `<span class="gold">${LUDUS_POSTS.includes(k) ? $t('main.staffTile.one_is_at_the_gate') : $t('main.staffTile.one_in_the_hall')}</span> ` : ''}${r.desc(1)}</small>
+        ${offers ? '' : `<div class="hbtns"><button class="mini" data-act="seek" data-v="${k}" ${seekBlock(k) ? 'disabled' : ''}${tip($t('main.staffTile.pay_to_send_for_one_a_name_will', { name: r.name.toLowerCase(), v: LUDUS_POSTS.includes(k) ? $t('main.staffTile.at_the_gate_of_the_school') : $t('main.staffTile.in_the_hall'), v2: seekBlock(k) ? '\n' + seekBlock(k) : '' }))}>${G.hireOrder === k ? $t('main.viewMarket.rows.sent_for') : $t('main.staffTile.send_for_one_seekcost', { seekCost: seekCost() })}</button></div>`}</div>`;
 }
 // A man looking for a place: what he would give, against whoever holds the post now.
 function hireTile(h) {
   const cur = G.staff[h.role], better = cur && h.skill > cur.skill, worse = cur && h.skill < cur.skill, dw = cur ? h.wage - cur.wage : h.wage;
-  const note = cur ? `${better ? 'Better' : worse ? 'Worse' : 'No better'} than ${cur.name}, your ${STAFF_GRADES[cur.skill].toLowerCase()}; wages ${dw > 0 ? 'rise by ' + dw : dw < 0 ? 'fall by ' + -dw : 'stay the same'}.` : 'Fills an empty post.';
-  return `<div class="htile hire faced"${tip(`${STAFF_ROLES[h.role].desc(h.skill)}\n${note}`)}><canvas class="portrait" width="48" height="46" data-folk="hire:${h.id}"></canvas><div class="hh"><b>${STAFF_ROLES[h.role].name}</b>${grade(h.skill)}<span class="end num dim">${h.wage} a week</span></div>
-    <small><b>${h.name}</b>${h.sought ? ', who came because you sent for him' : ''}. <span class="${cur ? (better ? 'good' : worse ? 'bad' : '') : 'good'}">${note}</span></small>
-    <button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}>${cur ? 'Replace' : 'Hire'} &mdash; ${h.fee}</button></div>`;
+  const note = cur ? `${better ? $t('main.hireTile.note.better') : worse ? $t('main.hireTile.note.worse') : $t('main.hireTile.note.no_better')} than ${cur.name}, your ${STAFF_GRADES[cur.skill].toLowerCase()}; wages ${dw > 0 ? $t('main.hireTile.note.rise_by_dw', { dw }) : dw < 0 ? $t('main.hireTile.note.fall_by_v', { v: -dw }) : $t('main.hireTile.note.stay_the_same')}.` : $t('main.hireTile.note.fills_an_empty_post');
+  return `<div class="htile hire faced"${tip(`${STAFF_ROLES[h.role].desc(h.skill)}\n${note}`)}><canvas class="portrait" width="48" height="46" data-folk="hire:${h.id}"></canvas><div class="hh">${$t('main.hireTile.name_grade_wage_a_week', { name: STAFF_ROLES[h.role].name, grade: grade(h.skill), wage: h.wage })}</div>
+    <small><b>${h.name}</b>${h.sought ? $t('main.hireTile.who_came_because_you_sent_for') : ''}. <span class="${cur ? (better ? 'good' : worse ? 'bad' : '') : 'good'}">${note}</span></small>
+    <button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}>${cur ? $t('main.hireTile.replace') : $t('main.hireTile.hire')} &mdash; ${h.fee}</button></div>`;
 }
 // Buildings that stand somewhere else in town, the post that goes with the forge, and the one kept at the school.
-const ELSEWHERE_FACS = { shrine: 'Patrons' }, SMITH_POSTS = ['faber'], LUDUS_POSTS = ['doctore'], AWAY_POSTS = SMITH_POSTS.concat(LUDUS_POSTS);
+const ELSEWHERE_FACS = { shrine: $t('main.TAB_NAMES.patrons.patrons') }, SMITH_POSTS = ['faber'], LUDUS_POSTS = ['doctore'], AWAY_POSTS = SMITH_POSTS.concat(LUDUS_POSTS);
 function facButton(k) {
   const f = FACILITIES[k], l = G.fac[k] || 0, cost = FAC_COST[l], top = facMax(k), short = l < top && G.denarii < cost;
-  return `<button class="mini facbtn" data-act="build" data-v="${k}" ${l >= top || short ? 'disabled' : ''}${tip(`${f.name}: ${f.desc}\nNow: ${f.effect(l)}.${l < top ? `\nNext, for ${cost} denarii: ${f.effect(l + 1)}.${short ? `\nYou are ${cost - G.denarii} denarii short.` : ''}` : '\nFully built.'}`)}>${f.name.split(' ')[0]} ${grade(l, top)}${l < top ? ` &mdash; ${cost}` : ''}</button>`;
+  return `<button class="mini facbtn" data-act="build" data-v="${k}" ${l >= top || short ? 'disabled' : ''}${tip(`${f.name}: ${f.desc}\nNow: ${f.effect(l)}.${l < top ? `\nNext, for ${cost} denarii: ${f.effect(l + 1)}.${short ? $t('main.facButton.you_are_v_denarii_short', { v: cost - G.denarii }) : ''}` : $t('main.facButton.fully_built')}`)}>${f.name.split(' ')[0]} ${grade(l, top)}${l < top ? ` &mdash; ${cost}` : ''}</button>`;
 }
 // The armourer's post, kept at the forge: who holds it, or who would take it.
 function armourerRow() {
   const k = 'faber', r = STAFF_ROLES[k], st = G.staff[k], armed = ui.fireArm === k;
   const offers = G.hires.filter(h => h.role === k).map(h => {
     const better = st && h.skill > st.skill, worse = st && h.skill < st.skill;
-    return `<span class="asker"><canvas class="portrait" width="34" height="40" data-folk="hire:${h.id}"></canvas><button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}${tip(`${h.name}, ${STAFF_GRADES[h.skill].toLowerCase()}: ${r.desc(h.skill)}\n${h.fee} denarii now and ${h.wage} a week.${st ? `\n${better ? 'Better' : worse ? 'Worse' : 'No better'} than ${st.name}.` : ''}`)}>${st ? 'Replace with' : 'Hire'} ${h.name} ${grade(h.skill)} &mdash; ${h.fee}</button></span>`;
+    return `<span class="asker"><canvas class="portrait" width="34" height="40" data-folk="hire:${h.id}"></canvas><button class="mini ${worse ? '' : 'primary'}" data-act="hire" data-v="${h.id}" ${G.denarii < h.fee ? 'disabled' : ''}${tip($t('main.armourerRow.offers.name_staff_grades_desc_fee', { name: h.name, STAFF_GRADES: STAFF_GRADES[h.skill].toLowerCase(), desc: r.desc(h.skill), fee: h.fee, wage: h.wage, v: st ? `\n${better ? $t('main.hireTile.note.better') : worse ? $t('main.hireTile.note.worse') : $t('main.hireTile.note.no_better')} than ${st.name}.` : '' }))}>${st ? $t('main.armourerRow.offers.replace_with') : $t('main.hireTile.hire')} ${h.name} ${grade(h.skill)} &mdash; ${h.fee}</button></span>`;
   }).join('');
-  return `<div class="workrow" style="margin-top:4px"><span class="lbl"${tip(`A man of your own at the forge. ${r.desc(1)} A better one does more.`)}>Armourer</span><canvas class="portrait" width="48" height="56" data-folk="post:${k}"></canvas>
-    ${st ? `<span${tip(r.desc(st.skill))}><b>${st.name}</b> ${grade(st.skill)} <small class="dim num">${st.wage ? st.wage + ' a week' : 'no wage'}</small></span><button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip('Dismissing him saves his wage, but the fee you paid is gone and the post stands empty.')}>${armed ? 'Sure?' : 'Dismiss'}</button>` : ''}
-    ${offers || (st ? '' : '<small class="dim">post vacant, and nobody is applying for it: new applicants come every market week</small>')}</div>`;
+  return `<div class="workrow" style="margin-top:4px"><span class="lbl"${tip($t('main.armourerRow.a_man_of_your_own_at_the_forge', { desc: r.desc(1) }))}>${$t('main.armourerRow.armourer')}</span><canvas class="portrait" width="48" height="56" data-folk="post:${k}"></canvas>
+    ${st ? `<span${tip(r.desc(st.skill))}><b>${st.name}</b> ${grade(st.skill)} <small class="dim num">${st.wage ? $t('main.staffTile.wage_a_week', { wage: st.wage }) : $t('main.staffTile.no_wage')}</small></span><button class="mini ${armed ? 'primary' : ''}" data-act="fire" data-v="${k}"${tip($t('main.staffTile.dismissing_him_saves_his_wage'))}>${armed ? $t('main.viewMarket.mine.sure') : $t('main.staffTile.dismiss')}</button>` : ''}
+    ${offers || (st ? '' : `<small class="dim">${$t('main.armourerRow.post_vacant_and_nobody_is')}</small>`)}</div>`;
 }
-const regimenButtons = () => REGIMENS.map((r, i) => `<button class="ration ${(G.regimen === undefined ? 1 : G.regimen) === i ? 'primary' : ''}" data-act="regimen" data-v="${i}"${tip(`${r.what}\nTraining ${Math.round(r.rate * 100)}% as fast, ${Math.round(r.tire * 100)}% as tiring; morale settles ${r.morale > 0 ? r.morale + ' higher' : r.morale < 0 ? -r.morale + ' lower' : 'where the table puts it'}.`)}><b>${r.name}</b><span>${r.rate === 1 ? 'as usual' : `${r.rate > 1 ? '+' : '&minus;'}${Math.abs(Math.round((r.rate - 1) * 100))}% learning`}</span></button>`).join('');
+const regimenButtons = () => REGIMENS.map((r, i) => `<button class="ration ${(G.regimen === undefined ? 1 : G.regimen) === i ? 'primary' : ''}" data-act="regimen" data-v="${i}"${tip($t('main.regimenButtons.what_training_v_as_fast_v2_as', { what: r.what, v: Math.round(r.rate * 100), v2: Math.round(r.tire * 100), v3: r.morale > 0 ? $t('main.regimenButtons.morale_higher', { morale: r.morale }) : r.morale < 0 ? $t('main.regimenButtons.v_lower', { v: -r.morale }) : $t('main.regimenButtons.where_the_table_puts_it') }))}><b>${r.name}</b><span>${r.rate === 1 ? $t('main.regimenButtons.as_usual') : $t('main.regimenButtons.v_v2_learning', { v: r.rate > 1 ? '+' : '&minus;', v2: Math.abs(Math.round((r.rate - 1) * 100)) })}</span></button>`).join('');
 // The school's own buildings and how hard the men are worked: the other face of the Ludus screen.
 function schoolPanel() {
   const free = capacity() - G.roster.length, here = G.roster.filter(g => !g.away), hurt = G.roster.filter(g => g.injury > 0).length;
   const rate = Math.round((1 + 0.2 * G.fac.ground) * (1 + 0.15 * staffLvl('doctore')) * regimen().rate * 100);
   const asking = G.hires.filter(h => LUDUS_POSTS.includes(h.role));
   return `<div class="panel schoolbar"><div class="tally">
-      <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
-      <span class="${free > 0 ? '' : 'bad'}"${tip('Each man needs a cell. The barracks add two at a time.')}><b class="num">${G.roster.length}</b> of <b class="num">${capacity()}</b> cells taken</span>
-      <span${tip('The combined effect of the training ground, the doctore and the regimen, before each man\'s own talent and condition are counted.')}>training at <b class="num">${rate}%</b></span>
-      <span class="${hurt ? 'bad' : ''}"><b class="num">${hurt}</b> injured</span>
-      <span class="${teachers().length ? 'gold' : ''}"${tip(`A ${RANKS[TEACH_RANK].name} or better can be set to teach: men drilling a skill he is clearly better at learn it faster.${teachers().length ? '\nTeaching this week: ' + namesOf(teachers()) + '.' : ''}`)}><b class="num">${teachers().length}</b> teaching</span>
-      <span${tip('Men on Auto: the doctore sets their work each morning.')}><b class="num">${G.roster.filter(g => g.auto).length}</b> left to the doctore</span></div></div>
+      <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
+      <span class="${free > 0 ? '' : 'bad'}"${tip($t('main.schoolPanel.each_man_needs_a_cell_the'))}>${$t('main.schoolPanel.length_of_capacity_cells_taken', { length: G.roster.length, capacity: capacity() })}</span>
+      <span${tip($t('main.schoolPanel.the_combined_effect_of_the'))}>${$t('main.schoolPanel.training_at_rate', { rate })}</span>
+      <span class="${hurt ? 'bad' : ''}">${$t('main.schoolPanel.hurt_injured', { hurt })}</span>
+      <span class="${teachers().length ? 'gold' : ''}"${tip($t('main.schoolPanel.a_name_or_better_can_be_set_to', { name: RANKS[TEACH_RANK].name, v: teachers().length ? $t('main.schoolPanel.teaching_this_week_namesof', { namesOf: namesOf(teachers()) }) : '' }))}>${$t('main.schoolPanel.length_teaching', { length: teachers().length })}</span>
+      <span${tip($t('main.schoolPanel.men_on_auto_the_doctore_sets'))}>${$t('main.schoolPanel.length_left_to_the_doctore', { length: G.roster.filter(g => g.auto).length })}</span></div></div>
     <div class="pane" data-pane="school"><div class="htiles">${SCHOOL_FACS.map(facTile).join('')}</div>
-      <div class="subhead"${tip('The doctore trains the men. Without one they cannot spar or be set to Auto. He is hired here, at the school.')}><span>The doctore</span><small>${G.staff.doctore ? 'at his post' : asking.length ? asking.length + ' asking at the gate' : 'post vacant'}</small></div>
+      <div class="subhead"${tip($t('main.schoolPanel.the_doctore_trains_the_men'))}>${$t('main.schoolPanel.the_doctore_v', { v: G.staff.doctore ? $t('main.schoolPanel.at_his_post') : asking.length ? $t('main.schoolPanel.length_asking_at_the_gate', { length: asking.length }) : $t('main.schoolPanel.post_vacant') })}</div>
       <div class="htiles">${LUDUS_POSTS.map(staffTile).join('')}${asking.map(hireTile).join('')}</div>
-      <div class="subhead"${tip('How hard the men are worked. It sets how fast they learn, how tired a week of training leaves them, and the level their morale settles at.')}><span>Regimen</span><small>${here.length} in the yard</small></div><div class="rations">${regimenButtons()}</div>
-      ${asking.length ? '' : `<div class="quietnote" style="margin-top:8px">These are the school's own walls: cells, the ground the men drill on, where they are mended and rested, and the stables the column marches out from. The house across the way keeps the rest of the staff, the table and the stores; the shrine is with the Patrons, and the armourer at the Blacksmith.</div>`}</div>`;
+      <div class="subhead"${tip($t('main.schoolPanel.how_hard_the_men_are_worked_it'))}>${$t('main.schoolPanel.regimen_length_in_the_yard', { length: here.length })}</div><div class="rations">${regimenButtons()}</div>
+      ${asking.length ? '' : `<div class="quietnote" style="margin-top:8px">${$t('main.schoolPanel.these_are_the_schools_own_walls')}</div>`}</div>`;
 }
 
 function viewFacilities() {
@@ -1900,28 +1900,28 @@ function viewFacilities() {
   // the household: a tile to each post, filled or vacant
   const staff = Object.keys(STAFF_ROLES).filter(k => !AWAY_POSTS.includes(k)).map(staffTile).join('');
   const hallMen = G.hires.filter(h => !AWAY_POSTS.includes(h.role)), askLudus = G.hires.some(h => LUDUS_POSTS.includes(h.role)), askSmith = G.hires.some(h => SMITH_POSTS.includes(h.role));
-  const hall = hallMen.map(hireTile).join('') || '<div class="listnote">No one is looking for work.</div>';
+  const hall = hallMen.map(hireTile).join('') || `<div class="listnote">${$t('main.viewFacilities.hall.no_one_is_looking_for_work')}</div>`;
   const lack = staffLack();
   // the steward's word is one line, and the whole of it is under the mouse
-  const stew = lack ? `We have no ${STAFF_ROLES[lack[0]].name.toLowerCase()}, dominus: ${lack[1]}.${LUDUS_POSTS.includes(lack[0]) ? ' He is hired at the Ludus (press The school there).' : SMITH_POSTS.includes(lack[0]) ? ' He is hired at the Blacksmith.' : ''}${G.hireOrder ? ` Word is out for a ${STAFF_ROLES[G.hireOrder].name.toLowerCase()}.` : ''}` : '';
+  const stew = lack ? $t('main.viewFacilities.stew.we_have_no_name_dominus_lack_v', { name: STAFF_ROLES[lack[0]].name.toLowerCase(), lack: lack[1], v: LUDUS_POSTS.includes(lack[0]) ? $t('main.viewFacilities.stew.he_is_hired_at_the_ludus_press') : SMITH_POSTS.includes(lack[0]) ? $t('main.viewFacilities.stew.he_is_hired_at_the_blacksmith') : '', v2: G.hireOrder ? $t('main.viewFacilities.stew.word_is_out_for_a_name', { name: STAFF_ROLES[G.hireOrder].name.toLowerCase() }) : '' }) : '';
   const fac = Object.keys(FACILITIES).filter(k => !SCHOOL_FACS.includes(k) && !ELSEWHERE_FACS[k]).map(facTile).join('');
   const avg = fed ? Math.round(G.roster.filter(g => !g.away).reduce((n, g) => n + g.morale, 0) / fed) : 0;
   const rations = RATIONS.map((r, i) => {
     const each = Math.max(1, r.cost - (boon('grain') ? 1 : 0)), on = G.ration === i;
-    return `<button class="ration ${on ? 'primary' : ''}" data-act="ration" data-v="${i}"${tip(`${each} denarii a man each week before any savings. Morale drifts towards ${Math.round(moraleAt(i))}, three points a week.`)}><b>${r.name}</b><span>morale to ${Math.round(moraleAt(i))}</span></button>`;
+    return `<button class="ration ${on ? 'primary' : ''}" data-act="ration" data-v="${i}"${tip($t('main.viewFacilities.rations.each_denarii_a_man_each_week', { each, moraleAt: Math.round(moraleAt(i)) }))}>${$t('main.viewFacilities.rations.name_morale_to_moraleat', { name: r.name, moraleAt: Math.round(moraleAt(i)) })}</button>`;
   }).join('');
   const last = net < 0 ? Math.floor(Math.max(0, G.denarii) / -net) : -1;
   return `<div class="fill even">
-    <div><h2>Household <small>the fee once, the wage every week</small></h2>
+    <div><h2>${$t('main.viewFacilities.household_the_fee_once_the_wage')}</h2>
       <div class="daymore mkt">
-        <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
-        <span class="${net < 0 ? 'bad' : 'good'}"${tip('The Guild stipend minus food and wages, on a week with no games.')}><b class="num">${net > 0 ? '+' : ''}${net}</b> a week</span>
-        ${last >= 0 ? `<span class="${last < dg ? 'bad' : ''}"${tip('How long your money lasts at this rate if nothing else comes in. Purses, wagers and contracts are what bring more.')}>purse lasts <b class="num">${last}</b> week${last === 1 ? '' : 's'}</span>` : ''}
-        <span${tip('New applicants come to the hiring hall every market week (every fifth week).')}>new applicants ${dm === 0 ? '<b>this week</b>' : `in <b class="num">${dm}</b> week${dm === 1 ? '' : 's'}`}</span></div>
-      <div class="pane" data-pane="staff">${stew ? `<div class="listnote stewsays"${tip('Your steward: ' + stew)}><b>Your steward:</b> ${stew}</div>` : ''}<div class="htiles">${staff}</div>
-      <div class="subhead"><span>Hiring hall</span><small>${hallMen.length} looking for work${askLudus ? ' &middot; a doctore is asking at the Ludus' : ''}${askSmith ? ' &middot; an armourer is asking at the Blacksmith' : ''}</small></div><div class="htiles hall ${hallMen.length > 2 ? 'brief' : ''}">${hall}</div></div></div>
-    <div><h2>The house <small${tip('The barracks, training ground, infirmary and baths are improved at the Ludus, where the regimen is also set. The stables and the doctore are there too. The shrine is with the Patrons, and the armourer is at the Blacksmith.')}>other buildings are at the places that use them</small></h2><div class="pane" data-pane="fac"><div class="htiles solo">${fac}</div>
-      <h2${tip('rations')}>Rations <small>${fed} at table &middot; morale ${avg}</small></h2><div class="rations">${rations}</div>
+        <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
+        <span class="${net < 0 ? 'bad' : 'good'}"${tip($t('main.viewFacilities.the_guild_stipend_minus_food_and'))}>${$t('main.viewFacilities.v_net_a_week', { v: net > 0 ? '+' : '', net })}</span>
+        ${last >= 0 ? `<span class="${last < dg ? 'bad' : ''}"${tip($t('main.viewFacilities.how_long_your_money_lasts_at'))}>${$t('main.viewFacilities.purse_lasts_last_week_v', { last, v: last === 1 ? '' : 's' })}</span>` : ''}
+        <span${tip($t('main.viewFacilities.new_applicants_come_to_the'))}>${$t('main.viewFacilities.new_applicants_v', { v: dm === 0 ? `<b>${$t('main.HINTS.text.this_week')}</b>` : `${$t('main.viewContracts.in_dm_week_v', { dm, v: dm === 1 ? '' : 's' })}` })}</span></div>
+      <div class="pane" data-pane="staff">${stew ? `<div class="listnote stewsays"${tip($t('main.viewFacilities.your_steward_stew', { stew }))}>${$t('main.viewFacilities.your_steward_stew_2', { stew })}</div>` : ''}<div class="htiles">${staff}</div>
+      <div class="subhead">${$t('main.viewFacilities.hiring_hall_length_looking_for', { length: hallMen.length, v: askLudus ? $t('main.viewFacilities.a_doctore_is_asking_at_the_ludus') : '', v2: askSmith ? $t('main.viewFacilities.an_armourer_is_asking_at_the') : '' })}</div><div class="htiles hall ${hallMen.length > 2 ? 'brief' : ''}">${hall}</div></div></div>
+    <div><h2>${$t('main.viewFacilities.the_house')} <small${tip($t('main.viewFacilities.the_barracks_training_ground'))}>${$t('main.viewFacilities.other_buildings_are_at_the')}</small></h2><div class="pane" data-pane="fac"><div class="htiles solo">${fac}</div>
+      <h2${tip('rations')}>${$t('main.viewFacilities.rations_fed_at_table_morale_avg', { fed, avg })}</h2><div class="rations">${rations}</div>
       ${ledger()}</div></div>
   </div>`;
 }
@@ -1930,65 +1930,64 @@ function ledger() {
   const fed = G.roster.filter(g => !g.away).length, each = Math.max(1, RATIONS[G.ration].cost - (boon('grain') ? 1 : 0));
   const cell = v => `<b class="num ${v < 0 ? 'bad' : v > 0 ? 'good' : 'dim'}">${v > 0 ? '+' : ''}${v}</b>`;
   const who = Object.entries(G.staff).filter(([, st]) => st.wage).map(([k, st]) => `${STAFF_ROLES[k].name.toLowerCase()} ${st.wage}`).join(', ');
-  const rows = [['Food', `${fed} at table, ${each} each${facLvl('stores') ? `, less ${10 * facLvl('stores')}%` : ''}${G.grainUntil > G.day ? ', at the Guild\'s cost' : ''}`, -foodCost()], ['Wages', who || 'no one on wages', -wages()]];
-  if (thrift()) rows.push(['Thrift', 'the dispensator\'s books', thrift()]);
-  rows.push(['Guild stipend', `favour ${Math.round(G.patrons.guild)}`, stipend()]);
+  const rows = [[$t('main.ledger.rows.food'), $t('main.ledger.rows.fed_at_table_each_each_v_v2', { fed, each, v: facLvl('stores') ? $t('main.ledger.rows.less_v', { v: 10 * facLvl('stores') }) : '', v2: G.grainUntil > G.day ? $t('main.ledger.rows.at_the_guilds_cost') : '' }), -foodCost()], [$t('main.ledger.rows.wages'), who || $t('main.ledger.rows.no_one_on_wages'), -wages()]];
+  if (thrift()) rows.push([$t('main.ledger.thrift'), $t('main.ledger.the_dispensators_books'), thrift()]);
+  rows.push([$t('main.ledger.guild_stipend'), $t('main.ledger.favour_guild', { guild: Math.round(G.patrons.guild) }), stipend()]);
   // the purse over the last days, as bars
   const P = (G.purseLog || []).slice(-24), hi = Math.max(1, ...P.map(Math.abs));
-  const spark = P.length > 1 ? `<div class="spark"${tip(`The purse at each week's end, over the last ${P.length} weeks: from ${P[0]} to ${P[P.length - 1]}.`)}>${P.map(v => `<i class="${v < 0 ? 'neg' : ''}" style="height:${Math.max(6, Math.round(Math.abs(v) / hi * 100))}%"></i>`).join('')}</div>` : '';
-  return `<h2>Weekly ledger <small>purses, wagers and gifts come on top</small></h2>
+  const spark = P.length > 1 ? `<div class="spark"${tip($t('main.ledger.spark.the_purse_at_each_weeks_end_over', { length: P.length, P: P[0], P2: P[P.length - 1] }))}>${P.map(v => `<i class="${v < 0 ? 'neg' : ''}" style="height:${Math.max(6, Math.round(Math.abs(v) / hi * 100))}%"></i>`).join('')}</div>` : '';
+  return `<h2>${$t('main.ledger.weekly_ledger_purses_wagers_and')}</h2>
     <div class="panel ledger n${rows.length + 1}">${rows.map(([n, why, v]) => `<div><span>${n}</span> ${cell(v)}<small>${why}</small></div>`).join('')}
-      <div class="net"><span>Each week</span> ${cell(stipend() - upkeep())}<small>on a week without games</small></div></div>${spark}`;
+      <div class="net">${$t('main.ledger.each_week_cell_on_a_week_without', { cell: cell(stipend() - upkeep()) })}</div></div>${spark}`;
 }
 
 // How a patron stands towards you, in a word.
-const STANDING = [[80, 'Devoted'], [60, 'Trusted'], [35, 'Friendly'], [15, 'Known'], [0, 'A stranger']];
+const STANDING = [[80, $t('main.STANDING.devoted')], [60, $t('main.STANDING.trusted')], [35, $t('main.STANDING.friendly')], [15, $t('main.STANDING.known')], [0, $t('main.STANDING.a_stranger')]];
 // What each patron gives at a given favour, as lines: [what, whether you have it]. No line is longer than a card is
 // wide: the whole screen is meant to be read without scrolling, and a line that folds costs every card a line.
-const BY_NAME = 'Offers of work that ask for you by name';
+const BY_NAME = $t('main.BY_NAME.offers_of_work_that_ask_for_you');
 const PATRON_GIVES = {
-  magistrate: f => [[`Purses <b class="num">+${Math.round(f * 0.3)}%</b>`, f > 0], [BY_NAME, f >= 35], ['You may accuse a rival school before him', f >= 40], ['An extra bout at every games', f >= 60], ['Fame from every bout <b class="num">+10%</b>', f >= 80]],
-  guild: f => [[`A stipend of <b class="num">${Math.round(f / 10 * (1 + tier()))}</b> denarii a week`, f >= 5], [BY_NAME, f >= 35], ['Wagers won pay <b class="num">20% more</b>', f >= 80]],
-  temple: f => [[`Morale settles <b class="num">${Math.round(f / 10)}</b> higher`, f >= 5], [`The fallen are spared <b class="num">${Math.round(f * 0.1)}%</b> more often`, f >= 5], [BY_NAME, f >= 35], ['Wounds from the arena mend a week sooner', f >= 80]],
+  magistrate: f => [[`${$t('main.PATRON_GIVES.magistrate.purses_v', { v: Math.round(f * 0.3) })}`, f > 0], [BY_NAME, f >= 35], [$t('main.PATRON_GIVES.magistrate.you_may_accuse_a_rival_school'), f >= 40], [$t('main.PATRON_GIVES.magistrate.an_extra_bout_at_every_games'), f >= 60], [`${$t('main.PATRON_GIVES.magistrate.fame_from_every_bout_10')}`, f >= 80]],
+  guild: f => [[`${$t('main.PATRON_GIVES.guild.a_stipend_of_v_denarii_a_week', { v: Math.round(f / 10 * (1 + tier())) })}`, f >= 5], [BY_NAME, f >= 35], [`${$t('main.PATRON_GIVES.guild.wagers_won_pay_20_more')}`, f >= 80]],
+  temple: f => [[`${$t('main.PATRON_GIVES.temple.morale_settles_v_higher', { v: Math.round(f / 10) })}`, f >= 5], [`${$t('main.PATRON_GIVES.temple.the_fallen_are_spared_v_more', { v: Math.round(f * 0.1) })}`, f >= 5], [BY_NAME, f >= 35], [$t('main.PATRON_GIVES.temple.wounds_from_the_arena_mend_a'), f >= 80]],
 };
 // The cards stand in the order of the three fires in the picture above them, each under its own.
 const PATRON_ORDER = ['magistrate', 'temple', 'guild'];
 const PATRON_MARKS = { magistrate: [35, 40, 60, 80], guild: [20, 35, 60, 80], temple: [20, 35, 60, 80] };
 // What moves each patron, as the rules have it.
 const PATRON_WAYS = {
-  magistrate: [['good', 'Every bout won (more if to the death), the Laurel Tournament, his contracts, outlaws and bandits handed over.'], ['bad', 'Ducking a grudge bout, staying away from his dinners, failing his contracts.']],
-  guild: [['good', 'A win that had the crowd roaring, their contracts, their name on your walls.'], ['bad', 'Winning a bout you were paid to lose, failing or ignoring their contracts.']],
-  temple: [['good', 'Offerings when the priests come, their contracts, a pilgrimage.'], ['bad', 'Sending the priests away, failing their contracts.']],
+  magistrate: [['good', $t('main.PATRON_WAYS.magistrate.every_bout_won_more_if_to_the')], ['bad', $t('main.PATRON_WAYS.magistrate.ducking_a_grudge_bout_staying')]],
+  guild: [['good', $t('main.PATRON_WAYS.guild.a_win_that_had_the_crowd_roaring')], ['bad', $t('main.PATRON_WAYS.guild.winning_a_bout_you_were_paid_to')]],
+  temple: [['good', $t('main.PATRON_WAYS.temple.offerings_when_the_priests_come')], ['bad', $t('main.PATRON_WAYS.temple.sending_the_priests_away_failing')]],
 };
 // What the next gift would change, in words: few enough to stand on one line beside the button.
 function giftGain(k, f) {
   const to = Math.min(100, f + 10);
-  if (k === 'magistrate') return `purses +${Math.round(to * 0.3) - Math.round(f * 0.3)}%${f < 60 && to >= 60 ? ', the extra bout' : f < 40 && to >= 40 ? ', accusing rivals' : ''}`;
-  if (k === 'guild') { const d = Math.round(to / 10 * (1 + tier())) - Math.round(f / 10 * (1 + tier())); return d > 0 ? `+${d} a week, repaid in ${Math.ceil(giftCost(k) / d)} weeks` : 'nothing more a week yet'; }
-  return `morale +${Math.round(to / 10) - Math.round(f / 10)}, ${Math.round(to * 0.1) - Math.round(f * 0.1)}% more spared`;
+  if (k === 'magistrate') return $t('main.giftGain.purses_v_v2', { v: Math.round(to * 0.3) - Math.round(f * 0.3), v2: f < 60 && to >= 60 ? $t('main.giftGain.the_extra_bout') : f < 40 && to >= 40 ? $t('main.giftGain.accusing_rivals') : '' });
+  if (k === 'guild') { const d = Math.round(to / 10 * (1 + tier())) - Math.round(f / 10 * (1 + tier())); return d > 0 ? $t('main.giftGain.d_a_week_repaid_in_v_weeks', { d, v: Math.ceil(giftCost(k) / d) }) : $t('main.giftGain.nothing_more_a_week_yet'); }
+  return $t('main.giftGain.morale_v_v2_more_spared', { v: Math.round(to / 10) - Math.round(f / 10), v2: Math.round(to * 0.1) - Math.round(f * 0.1) });
 }
 
 // What a patron has asked of you, if anything, and how it stands. (This, what is in force and what was last answered
 // are the parts of one strip above the cards, run on like a sentence: side by side in boxes they folded, and cost a line each.)
 function patronRequest() {
   const r = G.request; if (!r) return '';
-  const P = PATRONS[r.patron], reward = `Favour +${r.favor}${r.pay ? ` and ${r.pay} denarii` : ''}; left undone, favour &minus;4.`;
-  if (r.done) return `<span class="seg"><span class="lbl">Asked of you</span><b>${P.name}</b> got what they asked for. They will remember it.</span>`;
+  const P = PATRONS[r.patron], reward = $t('main.patronRequest.reward.favour_favor_v_left_undone', { favor: r.favor, v: r.pay ? $t('main.HINTS.text.and_pay_denarii', { pay: r.pay }) : '' });
+  if (r.done) return `<span class="seg">${$t('main.patronRequest.asked_of_you_name_got_what_they', { name: P.name })}</span>`;
   const stale = r.type !== 'tithe' && r.day !== G.day;
-  const what = r.type === 'wins' ? `win <b>${r.need}</b> bouts at ${stale ? 'the games just gone' : 'this week\'s games'} (<b class="num">${r.got}</b> so far)` : r.type === 'show' ? `win a bout ${stale ? 'at the games just gone' : 'this week'} with the crowd on its feet (a crowd at 45 or better over the whole bout)` : r.type === 'stake' ? `put <b class="num">${r.need}</b> denarii or more on a man of your own ${stale ? 'at the games just gone' : 'this week'}, and win the wager` : `an offering of <b class="num">${r.cost}</b> denarii before the next games`;
-  return `<span class="seg"><span class="lbl">Asked of you</span><b>${P.name}</b> ask${r.patron === 'guild' ? '' : 's'}: ${what}. <span class="dim">${stale ? 'The week has passed: it will be held against you at the next games. ' : ''}${reward}</span>
-    ${r.type === 'tithe' ? `<button class="mini primary" data-act="tithe" ${G.denarii < r.cost ? 'disabled' : ''} style="margin-left:6px">Make the offering &mdash; ${r.cost}</button>` : ''}</span>`;
+  const what = r.type === 'wins' ? `${$t('main.patronRequest.what.win_need_bouts_at_v_got_so_far', { need: r.need, v: stale ? $t('main.patronRequest.what.the_games_just_gone') : $t('main.patronRequest.what.this_weeks_games'), got: r.got })}` : r.type === 'show' ? $t('main.patronRequest.what.win_a_bout_v_with_the_crowd_on', { v: stale ? $t('main.patronRequest.what.at_the_games_just_gone') : $t('main.HINTS.text.this_week') }) : r.type === 'stake' ? `${$t('main.patronRequest.what.put_need_denarii_or_more_on_a', { need: r.need, v: stale ? $t('main.patronRequest.what.at_the_games_just_gone') : $t('main.HINTS.text.this_week') })}` : `${$t('main.patronRequest.what.an_offering_of_cost_denarii', { cost: r.cost })}`;
+  return `<span class="seg">${$t('main.patronRequest.asked_of_you_name_ask_v_what_v2', { name: P.name, v: r.patron === 'guild' ? '' : 's', what, v2: stale ? $t('main.patronRequest.the_week_has_passed_it_will_be') : '', reward, v3: r.type === 'tithe' ? `<button class="mini primary" data-act="tithe" ${G.denarii < r.cost ? 'disabled' : ''} style="margin-left:6px">${$t('main.patronRequest.make_the_offering_cost', { cost: r.cost })}</button>` : '' })}</span>`;
 }
 // What has been granted and is still running.
 function patronBoons() {
   const b = [];
-  if (G.richCard && G.richCard >= G.day) b.push('a richer card at the next games');
-  if (G.grainUntil && G.grainUntil > G.day) b.push(`grain at the Guild's cost for ${G.grainUntil - G.day} more week${G.grainUntil - G.day === 1 ? '' : 's'}`);
-  if (G.blessed && G.blessed >= G.day) b.push('the temple\'s blessing on your fallen at the next games');
-  if (G.bookUntil && G.bookUntil >= G.day) b.push('the Guild\'s book behind you: wagers won at the next games pay 50% more');
-  if (G.rigged && G.rigged >= G.day) b.push('<span class="bad">a bought man at the editor\'s elbow, against you</span>');
-  if (G.fix) b.push(`<span class="bad"><b>you have agreed to lose your next bout for ${G.fix.pay} denarii</b>: win it and the Guild will not forgive you</span>`);
-  return b.length ? `<span class="seg"><span class="lbl">In force</span>${b.join(' &middot; ')}</span>` : '';
+  if (G.richCard && G.richCard >= G.day) b.push($t('main.patronBoons.a_richer_card_at_the_next_games'));
+  if (G.grainUntil && G.grainUntil > G.day) b.push($t('main.patronBoons.grain_at_the_guilds_cost_for_v', { v: G.grainUntil - G.day, v2: G.grainUntil - G.day === 1 ? '' : 's' }));
+  if (G.blessed && G.blessed >= G.day) b.push($t('main.patronBoons.the_temples_blessing_on_your'));
+  if (G.bookUntil && G.bookUntil >= G.day) b.push($t('main.patronBoons.the_guilds_book_behind_you'));
+  if (G.rigged && G.rigged >= G.day) b.push(`<span class="bad">${$t('main.patronBoons.a_bought_man_at_the_editors')}</span>`);
+  if (G.fix) b.push(`<span class="bad">${$t('main.patronBoons.you_have_agreed_to_lose_your', { pay: G.fix.pay })}</span>`);
+  return b.length ? `<span class="seg">${$t('main.patronBoons.in_force_join', { join: b.join(' &middot; ') })}</span>` : '';
 }
 function viewPatrons() {
   const dg = daysToMarket();      // favour fades on market week
@@ -1998,31 +1997,31 @@ function viewPatrons() {
     const work = (G.contracts || []).filter(c => c.patron === k), asked = work.some(c => c.asked), out = (G.jobs || []).filter(J => J.patron === k).length;
     // What is doing with this patron on the contract board is told by the line of the list that is about that work:
     // in gold when he has asked for you by name, which is the part that costs favour to miss; the rest when the mouse rests on it.
-    const board = `${work.length ? `On the contract board now: ${work.length} offer${work.length === 1 ? '' : 's'} from ${him(k)}.` : `Nothing on the contract board from ${him(k)} now.`}${out ? ` ${out} of your outings ${out === 1 ? 'is' : 'are'} in ${his(k)} service.` : ''}`;
-    const byName = `<li class="${asked ? 'on ask' : f >= 35 ? 'on' : 'off'}"${tip(`${asked ? TIPS.asked : 'From 35 favour, some of the offers on the contract board ask for your house by name. Doing one earns extra favour; leaving it on the board until the next market week costs favour.'}
-${board}`)}>${asked ? 'On the board now: work that asks for you by name' : BY_NAME}</li>`;
+    const board = `${work.length ? $t('main.viewPatrons.cards.on_the_contract_board_now_length', { length: work.length, v: work.length === 1 ? '' : 's', him: him(k) }) : $t('main.viewPatrons.cards.nothing_on_the_contract_board', { him: him(k) })}${out ? $t('main.viewPatrons.cards.out_of_your_outings_v_in_his', { out, v: out === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are'), his: his(k) }) : ''}`;
+    const byName = `<li class="${asked ? $t('main.viewPatrons.cards.on_ask') : f >= 35 ? 'on' : 'off'}"${tip(`${asked ? TIPS.asked : $t('main.viewPatrons.cards.from_35_favour_some_of_the')}
+${board}`)}>${asked ? $t('main.viewPatrons.cards.on_the_board_now_work_that_asks') : BY_NAME}</li>`;
     const gives = PATRON_GIVES[k](f).map(([t, on]) => t === BY_NAME ? byName : `<li class="${on ? 'on' : 'off'}">${t}</li>`).join('');
-    const why = f >= 100 ? 'Favour could go no higher.' : G.denarii < cost ? `You are ${cost - G.denarii} denarii short.` : '';
+    const why = f >= 100 ? $t('main.viewPatrons.cards.favour_could_go_no_higher') : G.denarii < cost ? $t('main.viewPatrons.cards.you_are_v_denarii_short', { v: cost - G.denarii }) : '';
     const asks = PETITIONS[k].map(P => { const no = petitionBlock(k, P), armed = ui.petArm === k + ':' + P.id, what = typeof P.desc === 'function' ? P.desc() : P.desc;
-      return `<button class="${armed ? 'primary' : ''}" data-act="petition" data-v="${k}" data-w="${P.id}" ${no ? 'disabled' : ''}${tip(`${what}\nIt costs ${P.cost} favour, and wants ${P.need}.${no ? '\n' + no : ''}`)}>${armed ? 'Sure?' : P.name} <small>&minus;${P.cost}</small></button>`; }).join('');
-    const ways = PATRON_WAYS[k].map(([c, t]) => `${c === 'good' ? 'Pleased by' : 'Angered by'}: ${t}`).join('\n');
+      return `<button class="${armed ? 'primary' : ''}" data-act="petition" data-v="${k}" data-w="${P.id}" ${no ? 'disabled' : ''}${tip($t('main.viewPatrons.cards.what_it_costs_cost_favour_and', { what, cost: P.cost, need: P.need, v: no ? '\n' + no : '' }))}>${armed ? $t('main.viewMarket.mine.sure') : P.name} <small>&minus;${P.cost}</small></button>`; }).join('');
+    const ways = PATRON_WAYS[k].map(([c, t]) => `${c === 'good' ? $t('main.viewPatrons.cards.pleased_by') : $t('main.viewPatrons.cards.angered_by')}: ${t}`).join('\n');
     return `<div class="panel patron">
       <h3><span${tip(p.desc)}>${p.name}</span> <small class="${f >= 60 ? 'gold' : f < 15 ? 'dim' : ''}">${stand}</small></h3>
       <div class="pbody"><canvas class="portrait" width="48" height="56" data-folk="patron:${k}"></canvas>
-      <div class="favour"${tip('favour')}><span>Favour</span><div class="bar prog"><i style="width:${pct(f, 100)}%"></i>${PATRON_MARKS[k].map(m => `<u class="${f >= m ? 'got' : ''}" style="left:${m}%"></u>`).join('')}</div><b class="num">${Math.round(f)}</b><small>${next ? `${Math.ceil(next - f)} to the next mark` : 'every mark reached'}</small></div>
-      <ul class="gives">${gives}<li class="${(G.honoured || {})[k] ? 'on' : 'off'}"${tip('The first time a patron reaches 60 favour, they send a gift. It happens once for each patron.')}>${(G.honoured || {})[k] ? `Given on week ${G.honoured[k]}: ${HONOURS[k]}` : `At 60, once: ${HONOURS[k]}`}</li></ul></div>
-      <div class="asks"><div class="askhead"><span class="lbl"${tip('Spend favour to get something now. One request to each patron between one games and the next.')}>Ask of ${him(k)}</span><span class="moves"${tip(ways)}>what moves ${him(k)}?</span></div>${asks}</div>
-      <div class="buyrow"><button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}${tip('Favour +10. Each gift to the same patron costs more than the last.')}>Send a gift &mdash; ${cost}</button>
-        <small class="${why ? 'bad' : 'dim'}">${why || `+10 favour: ${giftGain(k, f)}`}</small></div>
+      <div class="favour"${tip('favour')}><span>${$t('main.viewPatrons.cards.favour')}</span><div class="bar prog"><i style="width:${pct(f, 100)}%"></i>${PATRON_MARKS[k].map(m => `<u class="${f >= m ? 'got' : ''}" style="left:${m}%"></u>`).join('')}</div><b class="num">${Math.round(f)}</b><small>${next ? $t('main.viewPatrons.cards.v_to_the_next_mark', { v: Math.ceil(next - f) }) : $t('main.viewPatrons.cards.every_mark_reached')}</small></div>
+      <ul class="gives">${gives}<li class="${(G.honoured || {})[k] ? 'on' : 'off'}"${tip($t('main.viewPatrons.cards.the_first_time_a_patron_reaches'))}>${(G.honoured || {})[k] ? $t('main.viewPatrons.cards.given_on_week_honoured_honours', { honoured: G.honoured[k], HONOURS: HONOURS[k] }) : $t('main.viewPatrons.cards.at_60_once_honours', { HONOURS: HONOURS[k] })}</li></ul></div>
+      <div class="asks"><div class="askhead"><span class="lbl"${tip($t('main.viewPatrons.cards.spend_favour_to_get_something'))}>${$t('main.viewPatrons.cards.ask_of_him', { him: him(k) })}</span><span class="moves"${tip(ways)}>${$t('main.viewPatrons.cards.what_moves_him', { him: him(k) })}</span></div>${asks}</div>
+      <div class="buyrow"><button class="primary" data-act="gift" data-v="${k}" ${why ? 'disabled' : ''}${tip($t('main.viewPatrons.cards.favour_10_each_gift_to_the_same'))}>${$t('main.viewPatrons.cards.send_a_gift_cost', { cost })}</button>
+        <small class="${why ? 'bad' : 'dim'}">${why || $t('main.viewPatrons.cards.10_favour_giftgain', { giftGain: giftGain(k, f) })}</small></div>
     </div>`;
   }).join('');
   // what was answered to the last thing asked this week is said across the whole width, where it takes a line and not five
   const pm = saidThisWeek('petMsg'), m = pm && PATRONS[pm.k] ? pm : null;
   const news = [m ? `<span class="seg ${m.ok ? '' : 'no'}"><span class="lbl">${PATRONS[m.k].name}</span>${m.text}</span>` : '', patronRequest(), patronBoons()].filter(Boolean).join(' ');
-  return `<div class="fill one"><div><div class="schoolbar phead"><h2>Patrons <small>the three powers of the town</small></h2><div class="tally">
-      <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
-      <span class="good"${tip('What the Guild pays you every week, set by their favour and your standing.')}>stipend <b class="num">+${stipend()}</b> a week</span>
-      <span${tip('favour')}>favour fades by one ${dg === 0 ? '<b>this week</b>' : `in <b class="num">${dg}</b> week${dg === 1 ? '' : 's'}`}</span></div>
+  return `<div class="fill one"><div><div class="schoolbar phead"><h2>${$t('main.viewPatrons.patrons_the_three_powers_of_the')}</h2><div class="tally">
+      <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
+      <span class="good"${tip($t('main.viewPatrons.what_the_guild_pays_you_every'))}>${$t('main.viewPatrons.stipend_stipend_a_week', { stipend: stipend() })}</span>
+      <span${tip('favour')}>${$t('main.viewPatrons.favour_fades_by_one_v', { v: dg === 0 ? `<b>${$t('main.HINTS.text.this_week')}</b>` : `${$t('main.viewMarket.in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}` })}</span></div>
       ${facButton('shrine')}</div>
     ${news ? `<div class="today preq">${news}</div>` : ''}
     <div class="pane" data-pane="patrons"><div class="threecol">${cards}</div></div></div></div>`;
@@ -2035,20 +2034,20 @@ function swatch(id) {
 function rivalNote(e) {
   if (!e.vs) return '';
   return ` <span class="dim num">${e.wins}W ${e.losses}L</span>`
-    + (e.vs.w || e.vs.l ? ` <span class="dim">(${e.vs.w}&ndash;${e.vs.l} against you)</span>` : '')
-    + (e.exYours ? ' <span class="gold">once yours</span>' : '')
-    + (e.slew.length ? ` <span class="bad">slew ${e.slew.join(', ')}</span>` : '');
+    + (e.vs.w || e.vs.l ? ` <span class="dim">${$t('main.rivalNote.w_l_against_you', { w: e.vs.w, l: e.vs.l })}</span>` : '')
+    + (e.exYours ? ` <span class="gold">${$t('main.rivalNote.once_yours')}</span>` : '')
+    + (e.slew.length ? ` <span class="bad">${$t('main.rivalNote.slew_join', { join: e.slew.join(', ') })}</span>` : '');
 }
 
 // What a house's way of fighting means on the sand, as the rules have it.
 const HOUSE_WAYS = {
-  butchers: 'Every man goes for whoever is wounded, and more than a third of their bouts are to the death.',
-  quick: 'They field only net-men, twin-blades and Thracians: light, fast classes.',
-  savage: () => `Every man is a brute: ${TRAITS.brute.desc.replace(/\.$/, '').toLowerCase()}.`,
-  fanatics: () => `Every man is lionhearted: ${TRAITS.lionheart.desc.replace(/\.$/, '').toLowerCase()}.`,
-  wealthy: 'Every man carries a weapon one grade better than his standing would buy.',
+  butchers: $t('main.HOUSE_WAYS.butchers.every_man_goes_for_whoever_is'),
+  quick: $t('main.HOUSE_WAYS.quick.they_field_only_net_men_twin'),
+  savage: () => $t('main.HOUSE_WAYS.savage.every_man_is_a_brute_replace', { replace: TRAITS.brute.desc.replace(/\.$/, '').toLowerCase() }),
+  fanatics: () => $t('main.HOUSE_WAYS.fanatics.every_man_is_lionhearted_replace', { replace: TRAITS.lionheart.desc.replace(/\.$/, '').toLowerCase() }),
+  wealthy: $t('main.HOUSE_WAYS.wealthy.every_man_carries_a_weapon_one'),
 };
-const feudWord = g => g >= 70 ? 'Blood feud' : g >= 40 ? 'Open feud' : g >= 25 ? 'Bad blood' : g > 0 ? 'A grievance' : 'No quarrel';
+const feudWord = g => g >= 70 ? $t('main.feudWord.blood_feud') : g >= 40 ? $t('main.feudWord.open_feud') : g >= 25 ? $t('main.feudWord.bad_blood') : g > 0 ? $t('main.feudWord.a_grievance') : $t('main.feudWord.no_quarrel');
 
 // ---- the tavern's own business: the book, the dice, a night for the men, and word of a place ----
 const DIE_PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
@@ -2057,73 +2056,73 @@ const DIE = n => `<span class="die">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i${
 function tavernTalk() {
   const t = G.tavern || {}, top = G.houses.slice().sort((a, b) => b.prestige - a.prestige)[0], hot = hottestHouse();
   const up = G.houses.filter(H => H.was != null && H.prestige > H.was).sort((a, b) => (b.prestige - b.was) - (a.prestige - a.was))[0];
-  if (t.last && t.last.day === G.day) return t.last.off ? 'The bout you had money on was never fought. The man with the book counts your stake back coin by coin.' : t.last.win ? `${houseDef(t.last.on).name} won. The man with the book pays out your ${t.last.pay} denarii as if each one were a tooth.` : `${houseDef(t.last.on).name} lost, and your ${t.last.stake} denarii with them. The man with the book sends his regards.`;
+  if (t.last && t.last.day === G.day) return t.last.off ? $t('main.tavernTalk.the_bout_you_had_money_on_was') : t.last.win ? $t('main.tavernTalk.name_won_the_man_with_the_book', { name: houseDef(t.last.on).name, pay: t.last.pay }) : $t('main.tavernTalk.name_lost_and_your_stake_denarii', { name: houseDef(t.last.on).name, stake: t.last.stake });
   const says = [];
-  if (t.bet) says.push(`Your ${t.bet.stake} is on ${houseDef(t.bet.on).name}. Half the room has money the other way, and says so.`);
-  if (hot && hot.grudge >= 40) says.push(`The men of ${houseDef(hot.id).name} drink at the far table, and stop talking when anyone of yours comes in.`);
-  says.push(G.fame > top.prestige ? 'They drink your health here now, and mean about half of it.' : `${houseDef(top.id).name} drink free here: first house in the province, and the keeper says it is good for trade.`);
-  if (up) says.push(`All the talk is of ${houseDef(up.id).name}: up ${up.prestige - up.was} since the games before last.`);
-  says.push('The keeper fought eleven years in this province and has the wooden sword over his door to show for it. He will tell you about it, if you let him.');
-  says.push('The dice in the corner are bone, and old, and the keeper swears nobody has ever proved anything about them.');
+  if (t.bet) says.push($t('main.tavernTalk.your_stake_is_on_name_half_the', { stake: t.bet.stake, name: houseDef(t.bet.on).name }));
+  if (hot && hot.grudge >= 40) says.push($t('main.tavernTalk.the_men_of_name_drink_at_the_far', { name: houseDef(hot.id).name }));
+  says.push(G.fame > top.prestige ? $t('main.tavernTalk.they_drink_your_health_here_now') : $t('main.tavernTalk.name_drink_free_here_first_house', { name: houseDef(top.id).name }));
+  if (up) says.push($t('main.tavernTalk.all_the_talk_is_of_name_up_v', { name: houseDef(up.id).name, v: up.prestige - up.was }));
+  says.push($t('main.tavernTalk.the_keeper_fought_eleven_years'));
+  says.push($t('main.tavernTalk.the_dice_in_the_corner_are_bone'));
   return says[G.day % says.length];
 }
 function tavernHtml() {
   const t = G.tavern || {}, nwhy = nightBlock(), armed = ui.dealArm === 'night';
   const mapped = Object.keys(wildMap().seen).length + Object.keys(wildMap().marks).length > 0;      // (whether the map has anything on it at all: which of it he can tell of is only worked out when he is asked)
   const tm = saidThisWeek('tavMsg'), said = tm ? `<div class="dealmsg ${tm.ok ? 'good' : 'bad'}">${tm.text}</div>` : '';
-  return `<div class="panel tavbar"><div class="deals"><span class="lbl">The Crossed Swords</span>
-      <button data-act="tbook"${tip(`A bookmaker by the hearth takes bets on the bouts the rival houses fight against each other at the next games. He pays fair odds, less a 10% cut. One bet per games.${t.bet ? `\nYou have ${t.bet.stake} on ${houseDef(t.bet.on).name}.` : ''}`)}>The book${t.bet ? ` &middot; ${t.bet.stake} down` : ''}</button>
-      <button data-act="tdice"${tip(`Three dice each. The higher throw wins the stake, and you lose a tie. ${diceLeft()} of ${DICE_THROWS} throws left this week.`)}>Dice &middot; ${diceLeft()}</button>
-      <button class="${armed ? 'primary' : ''}" data-act="tnight" ${nwhy ? 'disabled' : ''}${tip(`Buy every fit man at home a night here, once between one games and the next: morale +10 and fatigue +8 for each. Sometimes two of them come home friends, or learn something from an old fighter. Sometimes there is a brawl with another house's men, and one of yours is hurt for a week.${nwhy ? '\n' + nwhy : ''}`)}>${armed ? 'Sure?' : `A night for the men${nwhy ? '' : ` &mdash; ${nightCost()}`}`}</button>
-      <button data-act="tword" ${mapped ? '' : 'disabled'}${tip(`An old hunter drinks by the door. He has walked most of this province, and for a price he tells what is inside one lair, camp or ruin on your map: every room of it, what waits in each, and how strong whoever bars the way is. What he tells holds until the place is next disturbed.${mapped ? '' : '\nThere is nothing on your map yet for him to tell you about.'}`)}>Word of a place</button></div>
+  return `<div class="panel tavbar"><div class="deals"><span class="lbl">${$t('main.tavernHtml.the_crossed_swords')}</span>
+      <button data-act="tbook"${tip($t('main.tavernHtml.a_bookmaker_by_the_hearth_takes', { v: t.bet ? $t('main.tavernHtml.you_have_stake_on_name', { stake: t.bet.stake, name: houseDef(t.bet.on).name }) : '' }))}>${$t('main.tavernHtml.the_book_v', { v: t.bet ? $t('main.tavernHtml.stake_down', { stake: t.bet.stake }) : '' })}</button>
+      <button data-act="tdice"${tip($t('main.tavernHtml.three_dice_each_the_higher_throw', { diceLeft: diceLeft(), DICE_THROWS }))}>${$t('main.tavernHtml.dice_diceleft', { diceLeft: diceLeft() })}</button>
+      <button class="${armed ? 'primary' : ''}" data-act="tnight" ${nwhy ? 'disabled' : ''}${tip($t('main.tavernHtml.buy_every_fit_man_at_home_a', { v: nwhy ? '\n' + nwhy : '' }))}>${armed ? $t('main.viewMarket.mine.sure') : $t('main.tavernHtml.a_night_for_the_men_v', { v: nwhy ? '' : ` &mdash; ${nightCost()}` })}</button>
+      <button data-act="tword" ${mapped ? '' : 'disabled'}${tip($t('main.tavernHtml.an_old_hunter_drinks_by_the_door', { v: mapped ? '' : $t('main.tavernHtml.there_is_nothing_on_your_map_yet') }))}>${$t('main.tavernHtml.word_of_a_place')}</button></div>
     ${said || `<div class="keeper"${tip(tavernTalk())}>${tavernTalk()}</div>`}</div>`;
 }
 function bookModal(msg) {
   const t = G.tavern || {}, days = daysToGames(), bet = t.bet;
   const side = (H, O, price, p) => { const c = houseChampion(H);
-    return `<div class="bside" style="border-left:5px solid ${houseDef(H.id).col}"><div><b>${houseDef(H.id).name}</b> <small>renown ${H.prestige}</small></div>
-      <div class="dim">${c ? `${c.name}, ${CLASSES[c.cls].name}, power ${rating(c)}` : 'no champion'}</div>
-      <div class="bprice"${tip(`The bookmaker puts this at about a ${Math.round(p * 100)}% chance. A stake of 10 returns ${Math.round(10 * price)}.`)}>pays <b class="num">&times;${price.toFixed(2)}</b></div>
-      <div class="bstakes">${bet ? (bet.on === H.id ? `<span class="gold">Your ${bet.stake} is here: returns ${Math.round(bet.stake * bet.price)}</span>` : '') : BOOK_STAKES.map(s => { const st = tavernStake(s), why = bookBlock(st); return `<button class="mini" data-act="bkbet" data-v="${H.id}" data-w="${st}" ${why ? 'disabled' : ''}${tip(why || `${st} on ${houseDef(H.id).name}: ${Math.round(st * price)} back if they win, nothing if they lose.`)}>${st}</button>`; }).join('')}</div></div>`; };
-  const pairs = houseCard().map(({ A, B }) => { const q = bookQuote(A, B); return `<div class="bpair">${side(A, B, q.a, q.p)}<span class="bvs">against</span>${side(B, A, q.b, 1 - q.p)}</div>`; }).join('');
-  const last = t.last ? `<p class="dim">Last time: ${t.last.off ? `the bout was never fought, and your ${t.last.stake} came back.` : `${t.last.stake} on ${houseDef(t.last.on).name} against ${houseDef(t.last.vs).name}, and they ${t.last.win ? `won. The book paid ${t.last.pay}.` : 'lost.'}`}</p>` : '';
+    return `<div class="bside" style="border-left:5px solid ${houseDef(H.id).col}"><div>${$t('main.bookModal.side.name_renown_prestige', { name: houseDef(H.id).name, prestige: H.prestige })}</div>
+      <div class="dim">${c ? $t('main.bookModal.side.name_name2_power_rating', { name: c.name, name2: CLASSES[c.cls].name, rating: rating(c) }) : $t('main.bookModal.side.no_champion')}</div>
+      <div class="bprice"${tip($t('main.bookModal.side.the_bookmaker_puts_this_at_about', { v: Math.round(p * 100), v2: Math.round(10 * price) }))}>${$t('main.bookModal.side.pays_tofixed', { toFixed: price.toFixed(2) })}</div>
+      <div class="bstakes">${bet ? (bet.on === H.id ? `<span class="gold">${$t('main.bookModal.side.your_stake_is_here_returns_v', { stake: bet.stake, v: Math.round(bet.stake * bet.price) })}</span>` : '') : BOOK_STAKES.map(s => { const st = tavernStake(s), why = bookBlock(st); return `<button class="mini" data-act="bkbet" data-v="${H.id}" data-w="${st}" ${why ? 'disabled' : ''}${tip(why || $t('main.bookModal.side.st_on_name_v_back_if_they_win', { st, name: houseDef(H.id).name, v: Math.round(st * price) }))}>${st}</button>`; }).join('')}</div></div>`; };
+  const pairs = houseCard().map(({ A, B }) => { const q = bookQuote(A, B); return `<div class="bpair">${$t('main.bookModal.pairs.side_against_side2', { side: side(A, B, q.a, q.p), side2: side(B, A, q.b, 1 - q.p) })}</div>`; }).join('');
+  const last = t.last ? `<p class="dim">${$t('main.bookModal.last.last_time_v', { v: t.last.off ? $t('main.bookModal.last.the_bout_was_never_fought_and', { stake: t.last.stake }) : $t('main.bookModal.last.stake_on_name_against_name2_and', { stake: t.last.stake, name: houseDef(t.last.on).name, name2: houseDef(t.last.vs).name, v: t.last.win ? $t('main.bookModal.last.won_the_book_paid_pay', { pay: t.last.pay }) : $t('main.bookModal.last.lost') }) })}</p>` : '';
   if (modalQueue.length) closeModal();
-  showModal(`<h2>The book <small>${days ? `the games are in ${days} week${days === 1 ? '' : 's'}` : 'for the games after these'}</small></h2>
-    <p>At every games the rival houses also fight each other: champion against champion. A bookmaker by the hearth takes bets on those bouts. He pays fair odds less a 10% cut, and he has never been known to forget the cut.</p>
+  showModal(`<h2>${$t('main.bookModal.the_book_v', { v: days ? $t('main.bookModal.the_games_are_in_days_week_v', { days, v: days === 1 ? '' : 's' }) : $t('main.bookModal.for_the_games_after_these') })}</h2>
+    <p>${$t('main.bookModal.at_every_games_the_rival_houses')}</p>
     ${pairs}${msg ? `<p class="${msg.ok ? 'good' : 'bad'}">${msg.text}</p>` : ''}${last}
-    <div class="row"><button data-act="close">${bet ? 'Leave it to the sand' : 'Keep your money'}</button></div>`);
+    <div class="row"><button data-act="close">${bet ? $t('main.bookModal.leave_it_to_the_sand') : $t('main.bookModal.keep_your_money')}</button></div>`);
 }
 // Word of a place, bought of the old hunter at the tavern: every place on the family's map that has a way through it,
 // with its price; and under each he has told of already, the chart he drew of it.
-const WORD_KIND = { lair: 'a lair', camp: 'a camp', ruin: 'a ruin', bounty: 'the Magistrate\'s bounty', chief: 'the outlaws\' fort', barrow: 'a tomb of the old kings', vault: 'the cellar under the colossus' };
+const WORD_KIND = { lair: $t('main.WORD_KIND.lair.a_lair'), camp: $t('main.WORD_KIND.camp.a_camp'), ruin: $t('main.WORD_KIND.ruin.a_ruin'), bounty: $t('main.WORD_KIND.bounty.the_magistrates_bounty'), chief: $t('main.WORD_KIND.chief.the_outlaws_fort'), barrow: $t('main.WORD_KIND.barrow.a_tomb_of_the_old_kings'), vault: $t('main.WORD_KIND.vault.the_cellar_under_the_colossus') };
 function wordModal(msg) {
-  const rows = placeWordList().map(({ s, cost, told }) => { const why = G.denarii < cost ? `It costs ${cost} denarii, and you have ${G.denarii}.` : '', t = clamp(s.tier, 1, 5);
-    return `<div class="wplace${msg && msg.sid === s.id ? ' new' : ''}"><div class="wname"><b>${esc(s.name)}</b> <span class="skulls" role="img" aria-label="danger ${t} of 5">${'<i></i>'.repeat(t)}</span><small>${WORD_KIND[s.kind]}, ${rumourWay(s.x, s.y)} of the town in ${esc(rumourName(wildRegion(s.x, s.y)))}</small></div>
-      ${told ? '<span class="gold">told</span>' : `<button class="mini" data-act="twbuy" data-v="${s.id}" ${why ? 'disabled' : ''}${tip(why || `He tells you every room of it, what waits in each, and how strong whoever bars the way is: ${cost} denarii.`)}>Ask him &middot; ${cost}</button>`}
+  const rows = placeWordList().map(({ s, cost, told }) => { const why = G.denarii < cost ? $t('main.wordModal.rows.it_costs_cost_denarii_and_you', { cost, denarii: G.denarii }) : '', t = clamp(s.tier, 1, 5);
+    return `<div class="wplace${msg && msg.sid === s.id ? ' new' : ''}"><div class="wname"><b>${esc(s.name)}</b> <span class="skulls" role="img" aria-label="${$t('main.wordModal.rows.danger_t_of_5', { t })}">${'<i></i>'.repeat(t)}</span><small>${$t('main.wordModal.rows.word_kind_rumourway_of_the_town', { WORD_KIND: WORD_KIND[s.kind], rumourWay: rumourWay(s.x, s.y), rumourName: esc(rumourName(wildRegion(s.x, s.y))) })}</small></div>
+      ${told ? `<span class="gold">${$t('main.wordModal.rows.told')}</span>` : `<button class="mini" data-act="twbuy" data-v="${s.id}" ${why ? 'disabled' : ''}${tip(why || $t('main.wordModal.rows.he_tells_you_every_room_of_it', { cost }))}>${$t('main.wordModal.rows.ask_him_cost', { cost })}</button>`}
       ${msg && msg.sid === s.id ? `<p class="wsaid">${msg.text}</p>` : ''}${told ? roomChartHtml(placeChartOf(s), true) : ''}</div>`; }).join('');
   if (modalQueue.length) closeModal();
-  showModal(`<h2>Word of a place <small>your purse: ${G.denarii} denarii</small></h2>
-    <p>An old hunter drinks by the door. He has walked most of this province, and for a price he will tell you what is inside one place on your map: every room of it, what waits in each, and how strong whoever bars the way is.</p>
-    <p class="dim">What he tells holds until the place is next disturbed: go in and come out again, and it has changed behind you.</p>
-    ${msg && !msg.sid ? `<p class="bad">${msg.text}</p>` : ''}${rows || '<p>There is no lair, camp or ruin on your map yet. He can only tell you of a place you have found.</p>'}
-    <div class="row"><button data-act="close">Leave him to his cup</button></div>`);
+  showModal(`<h2>${$t('main.wordModal.word_of_a_place_your_purse', { denarii: G.denarii })}</h2>
+    <p>${$t('main.wordModal.an_old_hunter_drinks_by_the_door')}</p>
+    <p class="dim">${$t('main.wordModal.what_he_tells_holds_until_the')}</p>
+    ${msg && !msg.sid ? `<p class="bad">${msg.text}</p>` : ''}${rows || `<p>${$t('main.wordModal.there_is_no_lair_camp_or_ruin_on')}</p>`}
+    <div class="row"><button data-act="close">${$t('main.wordModal.leave_him_to_his_cup')}</button></div>`);
   const fresh = $('#modalBox .wplace.new'); if (fresh) fresh.scrollIntoView({ block: 'nearest' });      // (the place just told of, and its chart, are brought into view)
 }
 function diceModal(res) {
   const left = diceLeft(), sum = a => a[0] + a[1] + a[2], row = (who, a, won) => `<div class="${won ? 'won' : ''}"><span>${who}</span><span class="throw">${a.map(DIE).join('')}</span><b class="num">${sum(a)}</b></div>`;
-  const out = res && res.ok ? `<div class="dice">${row('You', res.mine, res.win)}${row('The table', res.theirs, !res.win)}</div>
-    <p class="${res.win ? 'good' : 'bad'}">${res.venus ? `Three sixes: the Venus. The whole room groans, and you are paid double: ${res.gain} denarii.` : res.win ? `Yours. ${res.gain} denarii come across the table.` : res.tie ? `A tie, and the table wins a tie. Your ${res.stake} denarii go.` : sum(res.mine) === 3 ? `Three ones: the Dogs. Your ${res.stake} denarii go, and somebody barks.` : `Theirs. Your ${res.stake} denarii go.`}</p>` : res ? `<p class="bad">${res.text}</p>` : '';
+  const out = res && res.ok ? `<div class="dice">${row($t('main.diceModal.out.you'), res.mine, res.win)}${row($t('main.diceModal.out.the_table'), res.theirs, !res.win)}</div>
+    <p class="${res.win ? 'good' : 'bad'}">${res.venus ? $t('main.diceModal.out.three_sixes_the_venus_the_whole', { gain: res.gain }) : res.win ? $t('main.diceModal.out.yours_gain_denarii_come_across', { gain: res.gain }) : res.tie ? $t('main.diceModal.out.a_tie_and_the_table_wins_a_tie', { stake: res.stake }) : sum(res.mine) === 3 ? $t('main.diceModal.out.three_ones_the_dogs_your_stake', { stake: res.stake }) : $t('main.diceModal.out.theirs_your_stake_denarii_go', { stake: res.stake })}</p>` : res ? `<p class="bad">${res.text}</p>` : '';
   if (modalQueue.length) closeModal();
-  showModal(`<h2>Dice <small>${left ? `${left} throw${left === 1 ? '' : 's'} left this week` : 'no more this week'}</small></h2>
-    <p>A mule-driver, a cooper and a man who will not say what he does, round a board in the corner. Three dice each. The higher throw wins the stake, the table wins a tie, and three sixes, the Venus, pays double.</p>
+  showModal(`<h2>${$t('main.diceModal.dice_v', { v: left ? $t('main.diceModal.left_throw_v_left_this_week', { left, v: left === 1 ? '' : 's' }) : $t('main.diceModal.no_more_this_week') })}</h2>
+    <p>${$t('main.diceModal.a_mule_driver_a_cooper_and_a_man')}</p>
     ${out}
-    <div class="row">${DICE_STAKES.map(s => { const st = tavernStake(s), why = diceBlock(st); return `<button class="${s === DICE_STAKES[0] ? 'primary' : ''}" data-act="tdice" data-v="${st}" ${why ? 'disabled' : ''}${why ? tip(why) : ''}>Throw for ${st}</button>`; }).join('')}<button data-act="close">${res ? 'Get up from the table' : 'Not this week'}</button></div>`);
+    <div class="row">${DICE_STAKES.map(s => { const st = tavernStake(s), why = diceBlock(st); return `<button class="${s === DICE_STAKES[0] ? 'primary' : ''}" data-act="tdice" data-v="${st}" ${why ? 'disabled' : ''}${why ? tip(why) : ''}>${$t('main.diceModal.throw_for_st', { st })}</button>`; }).join('')}<button data-act="close">${res ? $t('main.diceModal.get_up_from_the_table') : $t('main.diceModal.not_this_week')}</button></div>`);
 }
 
 // ---- visiting houses: another player's school, brought in by a code (the rules are in sim.js) ----
 function visitorRows() {
   const today = (G.bouts || []).filter(b => !b.done && b.visitId);
-  return (G.visitors || []).map(X => `<span class="chip pick vis ${ui.hsel === X.id ? 'on' : ''}" data-act="rowsel" data-v="hsel" data-w="${X.id}"${tip(`${X.name}: ${X.won + X.lost ? `${X.lost} to you, ${X.won} to them` : 'never met'}. ${X.men.length ? `${X.men.length} ${X.men.length === 1 ? 'man' : 'men'}` : 'No man left'}, as they stood on their week ${X.day}.${today.some(b => b.visitId === X.id) ? '\nOn this week\'s card.' : ''}`)}>${swatch(X.id)}${X.name} <small>${X.won + X.lost ? `${X.lost}&ndash;${X.won}` : X.men.length ? X.men.length + ' men' : 'none left'}${today.some(b => b.visitId === X.id) ? ' &middot; this week' : ''}</small></span>`).join('');
+  return (G.visitors || []).map(X => `<span class="chip pick vis ${ui.hsel === X.id ? 'on' : ''}" data-act="rowsel" data-v="hsel" data-w="${X.id}"${tip($t('main.visitorRows.name_v_v2_as_they_stood_on_their', { name: X.name, v: X.won + X.lost ? $t('main.visitorRows.lost_to_you_won_to_them', { lost: X.lost, won: X.won }) : $t('main.visitorRows.never_met'), v2: X.men.length ? `${X.men.length} ${X.men.length === 1 ? 'man' : 'men'}` : $t('main.visitorRows.no_man_left'), day: X.day, v3: today.some(b => b.visitId === X.id) ? $t('main.visitorRows.on_this_weeks_card') : '' }))}>${swatch(X.id)}${X.name} <small>${X.won + X.lost ? `${X.lost}&ndash;${X.won}` : X.men.length ? $t('main.visitorRows.length_men', { length: X.men.length }) : 'none left'}${today.some(b => b.visitId === X.id) ? $t('main.visitorRows.this_week') : ''}</small></span>`).join('');
 }
 function visitorDetail(X) {
   const men = X.men.slice().sort((a, b) => rating(b) - rating(a)), best = G.roster.slice().sort((a, b) => rating(b) - rating(a))[0];
@@ -2131,42 +2130,42 @@ function visitorDetail(X) {
   const card = (G.bouts || []).filter(b => !b.done && b.visitId === X.id), armed = ui.visitArm === X.id;
   let home = 0;
   TIERS.forEach((t, i) => { if (X.fame >= t.fame) home = i; });
-  const list = men.map(e => `<div class="lrow lud rivalrow" style="cursor:default"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || 'no abilities'}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
+  const list = men.map(e => `<div class="lrow lud rivalrow" style="cursor:default"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || $t('main.boutCard.foes.no_abilities')}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
       <canvas width="48" height="56" style="width:34px;height:40px" data-rportrait="${X.id}:${e.id}"></canvas>
       <div class="grow"><span class="t">${e.name} ${styleMark(e)} <small class="inl">${RANKS[e.rank].name} &middot; ${CLASSES[e.cls].name} &middot; ${e.wins}W ${e.losses}L</small></span>
-        <div class="l2"><span class="sks"><b class="num pw"><span class="sr">power </span>${rating(e)}</b>${STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join('')}</span>${e.vs.w || e.vs.l ? `<span class="chip">${e.vs.w}&ndash;${e.vs.l} against you</span>` : ''}${e.slew.length ? `<span class="chip red">Slew ${e.slew.join(', ')}</span>` : ''}</div></div>
-      ${best ? `<span class="end num ${rating(e) > rating(best) ? 'bad' : 'dim'}"${tip(`Against ${best.name}, your strongest, at power ${rating(best)}.`)}>${rating(e) > rating(best) ? '+' : ''}${rating(e) - rating(best) || '='}</span>` : ''}
+        <div class="l2">${$t('main.visitorDetail.list.power_rating_join_v_v2', { rating: rating(e), join: STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join(''), v: e.vs.w || e.vs.l ? `<span class="chip">${$t('main.visitorDetail.list.w_l_against_you', { w: e.vs.w, l: e.vs.l })}</span>` : '', v2: e.slew.length ? `<span class="chip red">${$t('main.visitorDetail.list.slew_join', { join: e.slew.join(', ') })}</span>` : '' })}</div></div>
+      ${best ? `<span class="end num ${rating(e) > rating(best) ? 'bad' : 'dim'}"${tip($t('main.visitorDetail.list.against_name_your_strongest_at', { name: best.name, rating: rating(best) }))}>${rating(e) > rating(best) ? '+' : ''}${rating(e) - rating(best) || '='}</span>` : ''}
     </div>`).join('');
   return `<div class="panel housecard" style="border-left:6px solid ${X.col}">
       <div class="kvs">
-        <div><span>Against you</span><b class="num">${X.won}&ndash;${X.lost}</b><small>${X.won + X.lost ? 'bouts they won, then bouts you won' : 'never met'}</small></div>
-        <div><span>At home</span><b class="num">${X.fame}</b><small>fame: the ${TIERS[home].name}</small></div>
-        <div><span>Slain here</span><b class="num">${X.slain.length}</b><small>${X.slain.length ? X.slain.slice(-3).join(', ') : 'none of them'}</small></div>
-        <div><span>Styles</span><b class="sks">${styles || '&ndash;'}</b><small>${men.length} ${men.length === 1 ? 'man' : 'men'} in town</small></div>
+        <div>${$t('main.visitorDetail.against_you_won_lost_v', { won: X.won, lost: X.lost, v: X.won + X.lost ? $t('main.visitorDetail.bouts_they_won_then_bouts_you') : $t('main.visitorRows.never_met') })}</div>
+        <div>${$t('main.visitorDetail.at_home_fame_fame_the_name', { fame: X.fame, name: TIERS[home].name })}</div>
+        <div>${$t('main.visitorDetail.slain_here_length_v', { length: X.slain.length, v: X.slain.length ? X.slain.slice(-3).join(', ') : $t('main.visitorDetail.none_of_them') })}</div>
+        <div>${$t('main.visitorDetail.styles_v_length_v2_in_town', { v: styles || '&ndash;', length: men.length, v2: men.length === 1 ? $t('main.visitorDetail.man') : $t('main.visitorDetail.men') })}</div>
       </div>
-      <div class="deals"><span class="lbl"${tip(`These are another player's men, as they stood on week ${X.day} of their own game. Nothing done to them here reaches the game they came from.\nA visiting house sends men to one bout at the games. With more than one in town, they take it in turns.`)}>From another province</span>
-        <button data-act="visitopen"${tip('A newer code from the same player replaces these men with the house as it stands now. Its record against you is kept.')}>Bring a newer code</button>
-        <button class="${armed ? 'primary' : ''}" data-act="visitgo" data-v="${X.id}"${tip('The house leaves town, and its record against you goes with it. A bout against it that has not been fought comes off this week\'s card.')}>${armed ? 'Sure?' : 'Send them home'}</button>
-        ${card.length ? `<span class="gold">On this week's card: ${card.map(b => b.size === 1 ? 'a duel' : b.size + ' a side').join('; ')}.</span>` : men.length ? '' : '<span class="bad">No man of theirs is left alive here. A newer code brings the house back.</span>'}</div>
+      <div class="deals"><span class="lbl"${tip($t('main.visitorDetail.these_are_another_players_men_as', { day: X.day }))}>${$t('main.visitorDetail.from_another_province')}</span>
+        <button data-act="visitopen"${tip($t('main.visitorDetail.a_newer_code_from_the_same'))}>${$t('main.visitorDetail.bring_a_newer_code')}</button>
+        <button class="${armed ? 'primary' : ''}" data-act="visitgo" data-v="${X.id}"${tip($t('main.visitorDetail.the_house_leaves_town_and_its'))}>${armed ? $t('main.viewMarket.mine.sure') : $t('main.visitorDetail.send_them_home')}</button>
+        ${card.length ? `<span class="gold">${$t('main.visitorDetail.on_this_weeks_card_join', { join: card.map(b => b.size === 1 ? $t('main.visitorDetail.a_duel') : $t('main.visitorDetail.size_a_side', { size: b.size })).join('; ') })}</span>` : men.length ? '' : `<span class="bad">${$t('main.visitorDetail.no_man_of_theirs_is_left_alive')}</span>`}</div>
     </div>
     <div class="panel list ${men.length > 4 ? 'twoup' : ''}">${list}</div>`;
 }
 function visitModal() {
   const code = houseCode(), n = codeMen().length, full = (G.visitors || []).length;
-  return `<div class="visits"><h2>Houses from other provinces</h2>
-    <p class="savenow">A code carries your house as it stands this week: your ${VISIT.MEN} best men, with their skills, kit, scars and records. Give it to a friend and your men appear at their games. Take theirs, and their men appear at yours, in one bout on every card. Each game keeps its own likeness: nothing that befalls a visiting man reaches the game he came from.</p>
-    <div class="slot"><div class="slothead"><span class="lbl">Your house</span>
-      <input type="text" maxlength="${VISIT.NAME}" value="${esc(G.dynasty.house || '')}" placeholder="${esc(houseName())}" data-chg="housename" aria-label="The name your house goes by in other games"${tip('The name your house goes by in other players\' games.')}></div>
-      ${code ? `<textarea class="code" id="visitOut" readonly rows="5" aria-label="Your house's code">${code}</textarea>
-      <div class="slotacts"><button class="primary" data-act="visitcopy">${ui.visitCopied === code ? 'Copied' : 'Copy the code'}</button><span class="dim">${n} ${n === 1 ? 'man' : 'men'}, ${code.length} characters: your house as of this week.</span></div>`
-        : '<p class="dim" style="margin:6px 0 0">You have nobody to send.</p>'}
+  return `<div class="visits"><h2>${$t('main.visitModal.houses_from_other_provinces')}</h2>
+    <p class="savenow">${$t('main.visitModal.a_code_carries_your_house_as_it', { MEN: VISIT.MEN })}</p>
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.visitModal.your_house')}</span>
+      <input type="text" maxlength="${VISIT.NAME}" value="${esc(G.dynasty.house || '')}" placeholder="${esc(houseName())}" data-chg="housename" aria-label="${$t('main.visitModal.the_name_your_house_goes_by_in')}"${tip($t('main.visitModal.the_name_your_house_goes_by_in_2'))}></div>
+      ${code ? `<textarea class="code" id="visitOut" readonly rows="5" aria-label="${$t('main.visitModal.your_houses_code')}">${code}</textarea>
+      <div class="slotacts"><button class="primary" data-act="visitcopy">${ui.visitCopied === code ? $t('main.visitModal.copied') : $t('main.visitModal.copy_the_code')}</button><span class="dim">${$t('main.visitModal.n_v_length_characters_your_house', { n, v: n === 1 ? $t('main.visitorDetail.man') : $t('main.visitorDetail.men'), length: code.length })}</span></div>`
+        : `<p class="dim" style="margin:6px 0 0">${$t('main.visitModal.you_have_nobody_to_send')}</p>`}
     </div>
-    <div class="slot"><div class="slothead"><span class="lbl">A friend's house</span></div>
-      <textarea class="code" id="visitIn" rows="5" placeholder="Paste their code here" aria-label="A friend's code" spellcheck="false">${esc(ui.visitIn || '')}</textarea>
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.visitModal.a_friends_house')}</span></div>
+      <textarea class="code" id="visitIn" rows="5" placeholder="${$t('main.visitModal.paste_their_code_here')}" aria-label="${$t('main.visitModal.a_friends_code')}" spellcheck="false">${esc(ui.visitIn || '')}</textarea>
       ${ui.visitMsg ? `<p class="${ui.visitErr ? 'bad' : 'good'}" style="margin:4px 0">${ui.visitMsg}</p>` : ''}
-      <div class="slotacts"><button class="primary" data-act="visitadmit">Bring them to town</button><span class="dim">${full} of ${VISIT.HOUSES} lodgings taken.</span></div>
+      <div class="slotacts"><button class="primary" data-act="visitadmit">${$t('main.visitModal.bring_them_to_town')}</button><span class="dim">${$t('main.visitModal.full_of_houses_lodgings_taken', { full, HOUSES: VISIT.HOUSES })}</span></div>
     </div>
-    <div class="row"><button data-act="close">Done</button></div></div>`;
+    <div class="row"><button data-act="close">${$t('main.visitModal.done')}</button></div></div>`;
 }
 // Draws the dialogue again, keeping whatever has been pasted into it.
 function refreshVisit(keep) {
@@ -2186,16 +2185,16 @@ function copyText(text, done) {
 function viewRivals() {
   const S = keepSel('hsel', G.houses.concat(G.visitors || [])), X = S && S.men ? S : null, H = X ? null : S, d = H && houseDef(H.id);
   const rows = G.houses.map(X => ({ id: X.id, name: houseDef(X.id).name, p: X.prestige, H: X }))
-    .concat([{ name: 'Your ludus', p: G.fame, you: true }]).sort((a, b) => b.p - a.p);
+    .concat([{ name: $t('main.viewRivals.rows.your_ludus'), p: G.fame, you: true }]).sort((a, b) => b.p - a.p);
   const top = Math.max(1, rows[0].p), mine = rows.findIndex(r => r.you), above = rows[mine - 1], below = rows[mine + 1];
   const today = (G.bouts || []).filter(b => !b.done && b.houseId);
   const table = rows.map((r, i) => r.you
-    ? prow(`<span class="rk gold">${i + 1}</span><div class="grow"><span class="t gold">Your ludus</span><small>${above ? `${above.p - r.p} behind ${above.name}` : 'First in the province'}${below ? ` &middot; ${r.p - below.p} ahead of ${below.name}` : ''}</small></div>
-        <div class="ren"${tip('Your renown is your fame.')}>${bar('prog', r.p, top)}</div><span class="end num gold">${r.p}</span>`)
+    ? prow(`<span class="rk gold">${i + 1}</span><div class="grow">${$t('main.viewRivals.table.your_ludus_v_v2', { v: above ? $t('main.viewRivals.table.v_behind_name', { v: above.p - r.p, name: above.name }) : $t('main.viewRivals.table.first_in_the_province'), v2: below ? $t('main.viewRivals.table.v_ahead_of_name', { v: r.p - below.p, name: below.name }) : '' })}</div>
+        <div class="ren"${tip($t('main.viewRivals.table.your_renown_is_your_fame'))}>${bar('prog', r.p, top)}</div><span class="end num gold">${r.p}</span>`)
     : lrow('hsel', r.id, `<span class="rk">${i + 1}</span><div class="grow"><span class="t">${swatch(r.id)}${r.name}</span>
-        <small>${r.H.won + r.H.lost ? `${r.H.lost}&ndash;${r.H.won} to you` : 'never met'} &middot; <span class="${r.H.grudge >= 40 ? 'bad' : ''}">${feudWord(r.H.grudge).toLowerCase()}</span>${today.some(b => b.houseId === r.id) ? ' &middot; <span class="gold">on this week\'s card</span>' : ''}</small></div>
-        <div class="feudbar"${tip(`Feud ${Math.round(r.H.grudge)} of 100.\n${TIPS.feud}`)}><div class="bar hp"><i style="width:${pct(r.H.grudge, 100)}%"></i><u style="left:40%"></u></div></div>
-        <div class="ren"${tip(`Renown ${r.p}${r.H.was != null && r.H.was !== r.p ? `, ${r.p > r.H.was ? 'up' : 'down'} ${Math.abs(r.p - r.H.was)} since the games before last` : ''}. A house gains about ${houseDef(r.id).rate} every games, and more for beating you.`)}>${bar('prog', r.p, top)}</div><span class="end num">${r.p}${r.H.was != null && r.H.was !== r.p ? `<small class="trend ${r.p > r.H.was ? 'up' : 'down'}">${r.p > r.H.was ? '&#9650;' : '&#9660;'}${Math.abs(r.p - r.H.was)}</small>` : ''}</span>`)).join('');
+        <small>${r.H.won + r.H.lost ? $t('main.viewRivals.table.lost_won_to_you', { lost: r.H.lost, won: r.H.won }) : $t('main.visitorRows.never_met')} &middot; <span class="${r.H.grudge >= 40 ? 'bad' : ''}">${feudWord(r.H.grudge).toLowerCase()}</span>${today.some(b => b.houseId === r.id) ? ` ${$t('main.viewRivals.table.on_this_weeks_card')}` : ''}</small></div>
+        <div class="feudbar"${tip($t('main.viewRivals.table.feud_grudge_of_100_feud', { grudge: Math.round(r.H.grudge), feud: TIPS.feud }))}><div class="bar hp"><i style="width:${pct(r.H.grudge, 100)}%"></i><u style="left:40%"></u></div></div>
+        <div class="ren"${tip($t('main.viewRivals.table.renown_p_v_a_house_gains_about', { p: r.p, v: r.H.was != null && r.H.was !== r.p ? $t('main.viewRivals.table.v_v2_since_the_games_before_last', { v: r.p > r.H.was ? $t('main.viewRivals.table.up') : $t('main.viewRivals.table.down'), v2: Math.abs(r.p - r.H.was) }) : '', rate: houseDef(r.id).rate }))}>${bar('prog', r.p, top)}</div><span class="end num">${r.p}${r.H.was != null && r.H.was !== r.p ? `<small class="trend ${r.p > r.H.was ? 'up' : 'down'}">${r.p > r.H.was ? '&#9650;' : '&#9660;'}${Math.abs(r.p - r.H.was)}</small>` : ''}</span>`)).join('');
   const hot = G.houses.slice().sort((a, b) => b.grudge - a.grudge)[0], call = (G.bouts || []).find(b => b.grudge && !b.done);
   let detail = '';
   if (H) {
@@ -2205,36 +2204,36 @@ function viewRivals() {
     const lead = men.length ? STATS.map(k => [k, men.filter(e => styleOf(e) === k).length]).sort((a, b) => b[1] - a[1])[0] : null;
     const list = men.map((e, n) => {
       const sworn = G.roster.find(g => g.wish && g.wish.gid === e.id), lost = G.roster.filter(g => g.lostTo && g.lostTo.gid === e.id);
-      return `<div class="lrow lud rivalrow" style="cursor:default"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || 'no abilities'}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
+      return `<div class="lrow lud rivalrow" style="cursor:default"${tip(`${e.name} carries ${abilitiesOf(e).map(a => a.name).join(', ') || $t('main.boutCard.foes.no_abilities')}.${e.traits.length ? '\n' + e.traits.map(t => TRAITS[t].name + ': ' + TRAITS[t].desc).join('\n') : ''}`)}>
         <canvas width="48" height="56" style="width:34px;height:40px" data-rportrait="${H.id}:${e.id}"></canvas>
         <div class="grow"><span class="t">${e.name} ${styleMark(e)} <small class="inl">${RANKS[e.rank].name} &middot; ${CLASSES[e.cls].name} &middot; ${e.wins}W ${e.losses}L</small></span>
-          <div class="l2"><span class="sks"><b class="num pw"><span class="sr">power </span>${rating(e)}</b>${STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join('')}</span>${n === 0 ? '<span class="chip gold">Champion</span>' : ''}${e.vs.w || e.vs.l ? `<span class="chip">${e.vs.w}&ndash;${e.vs.l} against you</span>` : ''}${e.exYours ? '<span class="chip gold">Once yours</span>' : ''}${e.slew.length ? `<span class="chip red">Slew ${e.slew.join(', ')}</span>` : ''}${sworn ? `<span class="chip red">${sworn.name} has sworn to face him</span>` : lost.length ? `<span class="chip">Beat ${lost.map(g => g.name).join(', ')}</span>` : ''}</div></div>
-        ${best ? `<span class="end num ${rating(e) > rating(best) ? 'bad' : 'dim'}"${tip(`Against ${best.name}, your strongest, at power ${rating(best)}.`)}>${rating(e) > rating(best) ? '+' : ''}${rating(e) - rating(best) || '='}</span>` : ''}
-        ${n === 0 ? '' : (why => `<button class="mini ${ui.dealArm === H.id + ':buy:' + e.id ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="buy:${e.id}" ${why ? 'disabled' : ''}${tip(why ? `Buy him out of his house.\n${why}` : `Buy him out of ${d.name} for ${dealCost('buy', e)} denarii: well over his worth, and they will resent it (feud +8). He brings his own kit.`)}>${ui.dealArm === H.id + ':buy:' + e.id ? 'Sure?' : 'Buy ' + dealCost('buy', e)}</button>`)(dealBlock(H, 'buy', e))}
+          <div class="l2">${$t('main.viewRivals.list.power_rating_join_v_v2_v3_v4_v5', { rating: rating(e), join: STATS.map(k => `<span class="sk">${ic(k)}<b class="num">${e.stats[k]}</b></span>`).join(''), v: n === 0 ? `<span class="chip gold">${$t('main.arenaStandings.ranks.champion')}</span>` : '', v2: e.vs.w || e.vs.l ? `<span class="chip">${$t('main.visitorDetail.list.w_l_against_you', { w: e.vs.w, l: e.vs.l })}</span>` : '', v3: e.exYours ? `<span class="chip gold">${$t('main.viewRivals.list.once_yours')}</span>` : '', v4: e.slew.length ? `<span class="chip red">${$t('main.visitorDetail.list.slew_join', { join: e.slew.join(', ') })}</span>` : '', v5: sworn ? `<span class="chip red">${$t('main.viewRivals.list.name_has_sworn_to_face_him', { name: sworn.name })}</span>` : lost.length ? `<span class="chip">${$t('main.viewRivals.list.beat_join', { join: lost.map(g => g.name).join(', ') })}</span>` : '' })}</div></div>
+        ${best ? `<span class="end num ${rating(e) > rating(best) ? 'bad' : 'dim'}"${tip($t('main.visitorDetail.list.against_name_your_strongest_at', { name: best.name, rating: rating(best) }))}>${rating(e) > rating(best) ? '+' : ''}${rating(e) - rating(best) || '='}</span>` : ''}
+        ${n === 0 ? '' : (why => `<button class="mini ${ui.dealArm === H.id + ':buy:' + e.id ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="buy:${e.id}" ${why ? 'disabled' : ''}${tip(why ? $t('main.viewRivals.list.buy_him_out_of_his_house_why', { why }) : $t('main.viewRivals.list.buy_him_out_of_name_for_dealcost', { name: d.name, dealCost: dealCost('buy', e) }))}>${ui.dealArm === H.id + ':buy:' + e.id ? $t('main.viewMarket.mine.sure') : $t('main.viewRivals.list.buy_dealcost', { dealCost: dealCost('buy', e) })}</button>`)(dealBlock(H, 'buy', e))}
       </div>`;
     }).join('');
     const card = today.filter(b => b.houseId === H.id);
-    const form = (H.form || []).map(r => `<i class="${r === 'W' ? 'w' : 'l'}">${r}</i>`).join('') || '<span class="dim">no word yet</span>';
-    const deal = (kind, label, what) => { const why = dealBlock(H, kind), cost = dealCost(kind), armed = ui.dealArm === H.id + ':' + kind; return `<button class="${armed ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="${kind}" ${why ? 'disabled' : ''}${tip(why ? `${what}\n${why}` : what)}>${armed ? 'Sure?' : label}${cost && !armed ? ` &mdash; ${cost}` : ''}</button>`; };
+    const form = (H.form || []).map(r => `<i class="${r === 'W' ? 'w' : 'l'}">${r}</i>`).join('') || `<span class="dim">${$t('main.viewRivals.form.no_word_yet')}</span>`;
+    const deal = (kind, label, what) => { const why = dealBlock(H, kind), cost = dealCost(kind), armed = ui.dealArm === H.id + ':' + kind; return `<button class="${armed ? 'primary' : ''}" data-act="hdeal" data-v="${H.id}" data-w="${kind}" ${why ? 'disabled' : ''}${tip(why ? `${what}\n${why}` : what)}>${armed ? $t('main.viewMarket.mine.sure') : label}${cost && !armed ? ` &mdash; ${cost}` : ''}</button>`; };
     const dm = saidThisWeek('dealMsg'), said = dm && dm.hid === H.id ? `<div class="dealmsg ${dm.ok ? 'good' : 'bad'}">${dm.text}</div>` : '';
-    const deals = `<div class="deals"><span class="lbl"${tip('You may deal with each house once between one games and the next.')}>Dealings</span>
-        ${deal('spar', 'Train against them', `A week in their yard for every fit man you have at home: about a week and a half of training in ${STAT_NAMES[sparStat(H)].toLowerCase()}, which is what this house does best, and some fatigue. Only a house you have no real quarrel with (a feud under ${SPAR_FEUD}) will have you.`)}
-        ${deal('gift', 'Send a gift', 'Wine and hounds for their lanista: the feud eases by 20.')}
-        ${deal('challenge', H.called ? 'Called out' : 'Call them out', 'Their champion against a man of yours at the next games, for a double purse and double fame. The feud deepens by 10; win, and their renown falls. Fail to appear and it costs you fame, favour and your men\'s respect.')}
-        ${deal('sabotage', 'Sabotage', 'A two-in-three chance that their best man misses the next games and their renown falls. Otherwise your man is caught: Magistrate favour -10, fame -5, and the feud deepens by 25.')}</div>`;
+    const deals = `<div class="deals"><span class="lbl"${tip($t('main.viewRivals.deals.you_may_deal_with_each_house'))}>${$t('main.viewRivals.deals.dealings')}</span>
+        ${deal('spar', $t('main.viewRivals.deals.train_against_them'), $t('main.viewRivals.deals.a_week_in_their_yard_for_every', { STAT_NAMES: STAT_NAMES[sparStat(H)].toLowerCase(), SPAR_FEUD }))}
+        ${deal('gift', $t('main.viewRivals.deals.send_a_gift'), $t('main.viewRivals.deals.wine_and_hounds_for_their'))}
+        ${deal('challenge', H.called ? $t('main.viewRivals.deals.called_out') : $t('main.viewRivals.deals.call_them_out'), $t('main.viewRivals.deals.their_champion_against_a_man_of'))}
+        ${deal('sabotage', $t('main.viewRivals.deals.sabotage'), $t('main.viewRivals.deals.a_two_in_three_chance_that_their'))}</div>`;
     // what came of this week's dealing with them is said where their way of fighting is told, for the day
-    const head = said || `<div class="today"><span class="lbl">Their way</span><div>${typeof way === 'function' ? way() : way}</div></div>`;
+    const head = said || `<div class="today"><span class="lbl">${$t('main.viewRivals.head.their_way')}</span><div>${typeof way === 'function' ? way() : way}</div></div>`;
     detail = `<div class="panel housecard" style="border-left:6px solid ${d.col}">
         <div class="faced"><canvas class="portrait" width="96" height="112" data-folk="house:${H.id}"></canvas><div>
         ${head}
         <div class="kvs">
-          <div><span>Renown</span><b class="num">${H.prestige}</b><small${H.prestige > G.fame ? tip('Beating a house that stands above you earns extra fame.') : ''}>${H.prestige > G.fame ? `${H.prestige - G.fame} above you` : `${G.fame - H.prestige} below you`}</small></div>
-          <div><span>Against you</span><b class="num">${H.won}&ndash;${H.lost}</b><small class="form"${tip('Their last five results against anyone, oldest first: W won, L lost.')}>${form}</small></div>
-          <div><span>Feud</span><b class="num ${H.grudge >= 40 ? 'bad' : ''}">${Math.round(H.grudge)}</b><small${tip(`${H.grudge >= 40 ? 'Their champion will call you out at the games.' : `${Math.ceil(40 - H.grudge)} short of the mark at which their champion calls you out.`}\n${TIPS.feud}`)}>${feudWord(H.grudge)}${H.grudge >= 40 ? ': a challenge' : `, ${Math.ceil(40 - H.grudge)} short`}</small></div>
-          <div><span>Styles</span><b class="sks">${styles || '&ndash;'}</b><small${lead && lead[1] ? tip(mineBeat(lead[0]) ? `${mineBeat(lead[0])} of your men fight in the style that beats their ${STAT_NAMES[lead[0]].toLowerCase()} men, of whom they have most.` : `None of your men fights in the style that beats ${STAT_NAMES[lead[0]].toLowerCase()}, which most of theirs use: train ${STAT_NAMES[STYLE_LOSES[lead[0]]].toLowerCase()}.`) : ''}>${lead && lead[1] ? (mineBeat(lead[0]) ? `${mineBeat(lead[0])} of yours beat ${STAT_NAMES[lead[0]].toLowerCase()}` : `<span class="bad">none of yours beats ${STAT_NAMES[lead[0]].toLowerCase()}</span>`) : ''}</small></div>
+          <div>${$t('main.viewRivals.renown_prestige', { prestige: H.prestige })}<small${H.prestige > G.fame ? tip($t('main.viewRivals.beating_a_house_that_stands')) : ''}>${H.prestige > G.fame ? $t('main.viewRivals.v_above_you', { v: H.prestige - G.fame }) : $t('main.viewRivals.v_below_you', { v: G.fame - H.prestige })}</small></div>
+          <div>${$t('main.viewRivals.against_you_won_lost', { won: H.won, lost: H.lost })}<small class="form"${tip($t('main.viewRivals.their_last_five_results_against'))}>${form}</small></div>
+          <div><span>${$t('main.viewRivals.feud')}</span><b class="num ${H.grudge >= 40 ? 'bad' : ''}">${Math.round(H.grudge)}</b><small${tip(`${H.grudge >= 40 ? $t('main.viewRivals.their_champion_will_call_you_out') : $t('main.viewRivals.v_short_of_the_mark_at_which', { v: Math.ceil(40 - H.grudge) })}\n${TIPS.feud}`)}>${feudWord(H.grudge)}${H.grudge >= 40 ? $t('main.viewRivals.a_challenge') : $t('main.viewRivals.v_short', { v: Math.ceil(40 - H.grudge) })}</small></div>
+          <div>${$t('main.viewRivals.styles_v', { v: styles || '&ndash;' })}<small${lead && lead[1] ? tip(mineBeat(lead[0]) ? $t('main.viewRivals.minebeat_of_your_men_fight_in', { mineBeat: mineBeat(lead[0]), STAT_NAMES: STAT_NAMES[lead[0]].toLowerCase() }) : $t('main.viewRivals.none_of_your_men_fights_in_the', { STAT_NAMES: STAT_NAMES[lead[0]].toLowerCase(), STAT_NAMES2: STAT_NAMES[STYLE_LOSES[lead[0]]].toLowerCase() })) : ''}>${lead && lead[1] ? (mineBeat(lead[0]) ? $t('main.viewRivals.minebeat_of_yours_beat_stat', { mineBeat: mineBeat(lead[0]), STAT_NAMES: STAT_NAMES[lead[0]].toLowerCase() }) : `<span class="bad">${$t('main.viewRivals.none_of_yours_beats_stat_names', { STAT_NAMES: STAT_NAMES[lead[0]].toLowerCase() })}</span>`) : ''}</small></div>
         </div></div></div>
         ${deals}
-        ${card.length ? `<div class="gold oncard">On this week's card: ${card.map(b => `${b.grudge ? 'a grudge match' : b.called ? 'your challenge' : b.size === 1 ? 'a duel' : b.size + ' a side'}${b.death ? ', to the death' : ''}`).join('; ')}.</div>` : ''}
+        ${card.length ? `<div class="gold oncard">${$t('main.visitorDetail.on_this_weeks_card_join', { join: card.map(b => `${b.grudge ? $t('main.viewRivals.a_grudge_match') : b.called ? $t('main.viewRivals.your_challenge') : b.size === 1 ? $t('main.visitorDetail.a_duel') : $t('main.visitorDetail.size_a_side', { size: b.size })}${b.death ? $t('main.viewRivals.to_the_death') : ''}`).join('; ') })}</div>` : ''}
       </div>
       <div class="panel list ${men.length > 4 ? 'twoup' : ''}">${list}</div>`;
   } else if (X) detail = visitorDetail(X);
@@ -2244,15 +2243,15 @@ function viewRivals() {
   const vis = (G.visitors || []).length, news = (G.rivalMoves || []).map(x => ({ d: x.d + 0.5, x })).concat((G.rivalNews || []).map(x => ({ d: x.d, x }))).sort((a, b) => b.d - a.d)
     .slice(0, Math.max(0, 4 - (vis > 3 ? 3 : vis > 2 ? 2 : vis ? 1 : 0) - (saidThisWeek('tavMsg') ? 2 : 0)));
   return `<div class="fill even">
-    <div><div class="schoolbar phead"><h2${tip('Renown, and the feud with each house.\nKilling a house\'s men, or losing yours to them, deepens the feud. At the mark on the red bar (40) their champion calls you out; answer it and the feud cools, whoever wins.')}>Standing</h2><div class="tally">
-        <span class="${mine === 0 ? 'gold' : ''}"><b class="num">${ordinal(mine + 1)}</b> of ${rows.length}</span>
-        ${above ? `<span${tip('Renown comes from fame: win bouts, and beat houses that stand above you.')}><b class="num">${above.p - G.fame + 1}</b> fame to pass ${above.name}</span>` : '<span class="gold">no one stands above you</span>'}
-        ${call ? `<span class="bad"${tip('Leave it unanswered and it costs you.')}><b>${call.house} calls you out this week</b></span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${feudWord(hot.grudge).toLowerCase()} with ${houseDef(hot.id).name}</span>` : '<span>no feud worth the name</span>'}</div></div>
+    <div><div class="schoolbar phead"><h2${tip($t('main.viewRivals.renown_and_the_feud_with_each'))}>${$t('main.viewRivals.standing')}</h2><div class="tally">
+        <span class="${mine === 0 ? 'gold' : ''}">${$t('main.viewRivals.ordinal_of_length', { ordinal: ordinal(mine + 1), length: rows.length })}</span>
+        ${above ? `<span${tip($t('main.viewRivals.renown_comes_from_fame_win_bouts'))}>${$t('main.viewRivals.v_fame_to_pass_name', { v: above.p - G.fame + 1, name: above.name })}</span>` : `<span class="gold">${$t('main.viewRivals.no_one_stands_above_you')}</span>`}
+        ${call ? `<span class="bad"${tip($t('main.viewRivals.leave_it_unanswered_and_it_costs'))}><b>${$t('main.viewRivals.house_calls_you_out_this_week', { house: call.house })}</b></span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${$t('main.viewRivals.feudword_with_name', { feudWord: feudWord(hot.grudge).toLowerCase(), name: houseDef(hot.id).name })}</span>` : `<span>${$t('main.viewRivals.no_feud_worth_the_name')}</span>`}</div></div>
       <div class="pane" data-pane="houses">${tavernHtml()}<div class="panel list standing oneline">${table}</div>
-      <div class="subhead"><span>Visiting houses</span><small>other players' schools, brought here by a code</small><button class="mini" data-act="visitopen"${tip('A friend who plays can send you their house as a code, and take yours. Their men then turn up at your games.')}>Exchange codes</button></div>
+      <div class="subhead">${$t('main.viewRivals.visiting_houses_other_players')}<button class="mini" data-act="visitopen"${tip($t('main.viewRivals.a_friend_who_plays_can_send_you'))}>${$t('main.viewRivals.exchange_codes')}</button></div>
       ${vis ? `<div class="readymen">${visitorRows()}</div>` : ''}
-      ${news.length ? `<div class="subhead"><span>Word from the other schools</span></div><div class="rnews">${news.map(({ x }) => x.text ? `<div><span class="d">Week ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div><span class="d">Week ${x.d}</span><span>${swatch(x.w)}<b>${houseDef(x.w).name}</b> beat ${swatch(x.l)}${houseDef(x.l).name} <small>${x.by} carried it</small></span></div>`).join('')}</div>` : ''}</div></div>
-    <div><h2>${d ? d.name : X ? X.name : 'Rival houses'} <small${d ? tip(d.blurb) : ''}>${H ? `${d.lanista} &middot; ${H.roster.length} fighters` : X ? X.men.length + ' fighters, from another province' : ''}</small></h2><div class="pane" data-pane="house-${S ? S.id : ''}">${detail}</div></div>
+      ${news.length ? `<div class="subhead"><span>${$t('main.viewRivals.word_from_the_other_schools')}</span></div><div class="rnews">${news.map(({ x }) => x.text ? `<div><span class="d">Week ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div>${$t('main.viewRivals.week_d_swatch_name_beat_swatch2', { d: x.d, swatch: swatch(x.w), name: houseDef(x.w).name, swatch2: swatch(x.l), name2: houseDef(x.l).name, by: x.by })}</div>`).join('')}</div>` : ''}</div></div>
+    <div><h2>${d ? d.name : X ? X.name : $t('main.helpModal.pages.rival_houses')} <small${d ? tip(d.blurb) : ''}>${H ? $t('main.viewRivals.lanista_length_fighters', { lanista: d.lanista, length: H.roster.length }) : X ? $t('main.viewRivals.length_fighters_from_another', { length: X.men.length }) : ''}</small></h2><div class="pane" data-pane="house-${S ? S.id : ''}">${detail}</div></div>
   </div>`;
 }
 
@@ -2260,18 +2259,18 @@ function festivalNote(brief) {
   const f = G.festival;
   if (!f) return '';
   const today = f.day === G.day && G.bouts, type = today ? (f.shown || f.type) : f.type, F = FESTIVALS[type], left = f.day - G.day;
-  const when = today ? 'this week' : left === 1 ? 'next week' : 'in ' + left + ' weeks';
+  const when = today ? $t('main.HINTS.text.this_week') : left === 1 ? $t('main.HINTS.text.next_week') : $t('main.festivalNote.when.in_left_weeks', { left });
   const need = today ? crownNeed() : FEST_CROWN[type], won = f.won || 0;
-  const crownText = type === 'tourney' ? 'win the tournament' : type === 'melee' ? 'win the great melee' : `win ${need} of the festival's bouts`;
-  const crown = f.crowned ? '<span class="gold">crowned victor</span>' : today && type !== 'tourney' ? `crown: ${won} of ${need} won` : `crown: ${crownText}`;
-  const crownTip = `Be named victor of the festival: ${crownText} at the festival. It pays ${round5(PURSE[tier()] * 0.8)} denarii (50% more for a sponsor), pleases the Magistrate, and the crown stays with the house: each one adds 2% to the fame of every bout after, up to 20%. You hold ${trophies()}.`;
+  const crownText = type === 'tourney' ? $t('main.festivalNote.crownText.win_the_tournament') : type === 'melee' ? $t('main.festivalNote.crownText.win_the_great_melee') : $t('main.festivalNote.crownText.win_need_of_the_festivals_bouts', { need });
+  const crown = f.crowned ? `<span class="gold">${$t('main.festivalNote.crown.crowned_victor')}</span>` : today && type !== 'tourney' ? $t('main.festivalNote.crown.crown_won_of_need_won', { won, need }) : $t('main.festivalNote.crown.crown_crowntext', { crownText });
+  const crownTip = $t('main.festivalNote.crownTip.be_named_victor_of_the_festival', { crownText, round5: round5(PURSE[tier()] * 0.8), trophies: trophies() });
   const sb = sponsorBlock(), canAsk = !f.sponsor && left <= 5 && left >= 0 && !(today && G.bouts.some(b => b.done));
-  const sponsor = f.sponsor ? `<span class="chip gold"${tip('Your name is on the festival: your men earn 25% more fame in its bouts, and the crown pays 50% more.')}>Sponsor</span>`
-    : canAsk ? `<button class="mini" data-act="sponsor" ${sb ? 'disabled' : ''}${tip(`Pay ${sponsorCost()} denarii to put your name on the festival. The Magistrate is pleased at once, your men earn 25% more fame in the festival's bouts, and its crown pays 50% more.${sb ? '\n' + sb : ''}`)}>Sponsor it &mdash; ${sponsorCost()}</button>` : '';
+  const sponsor = f.sponsor ? `<span class="chip gold"${tip($t('main.festivalNote.sponsor.your_name_is_on_the_festival'))}>${$t('main.festivalNote.sponsor.sponsor')}</span>`
+    : canAsk ? `<button class="mini" data-act="sponsor" ${sb ? 'disabled' : ''}${tip($t('main.festivalNote.sponsor.pay_sponsorcost_denarii_to_put', { sponsorCost: sponsorCost(), v: sb ? '\n' + sb : '' }))}>${$t('main.festivalNote.sponsor.sponsor_it_sponsorcost', { sponsorCost: sponsorCost() })}</button>` : '';
   if (brief) return `<div class="panel festline"><b${tip(F.blurb)}>${F.name}</b> <small>${when}</small> <small${tip(crownTip)}>&middot; ${crown}</small>${sponsor}</div>`;
-  const Q = G.festQueue || [], then = Q.slice(0, 1).map(x => `<span${tip(`${FESTIVALS[x.type].blurb}${Q.length > 1 ? '\nAfter it: ' +Q.slice(1).map(y => `${FESTIVALS[y.type].name}, week ${y.day}`).join('; ') + '.' : ''}`)}><b>${FESTIVALS[x.type].name}</b> <small>week ${x.day}</small></span>`).join('');      // the one after this; those after that, when the mouse rests on it
+  const Q = G.festQueue || [], then = Q.slice(0, 1).map(x => `<span${tip(`${FESTIVALS[x.type].blurb}${Q.length > 1 ? $t('main.festivalNote.then.after_it_join', { join: Q.slice(1).map(y => $t('main.festivalNote.then.name_week_day', { name: FESTIVALS[y.type].name, day: y.day })).join('; ') }) : ''}`)}>${$t('main.festivalNote.then.name_week_day_2', { name: FESTIVALS[x.type].name, day: x.day })}</span>`).join('');      // the one after this; those after that, when the mouse rests on it
   return `<div class="panel festcard"><h3><span${tip(F.blurb)}>${F.name}</span> <small>${when}</small>${sponsor}</h3>
-    <div class="festmeta"><span${tip(crownTip)}>${crown}</span>${then ? `<span class="lbl">Then</span>${then}` : ''}</div></div>`;
+    <div class="festmeta"><span${tip(crownTip)}>${crown}</span>${then ? `${$t('main.festivalNote.then_then', { then })}` : ''}</div></div>`;
 }
 
 function tourneyPanel() {
@@ -2285,53 +2284,52 @@ function tourneyPanel() {
   // one man on the bracket: struck through once he is out, gold if he is yours, and what the bookmakers pay on him
   const ent = (e, r) => {
     const key = tKey(e), g = e.you ? me : tRival(e), next = cols[r + 1], outNow = next && !next.some(x => tKey(x) === key), o = odds[key];
-    const name = e.you ? (me ? me.name : open ? 'your man?' : 'your man') : e.name;
-    const what = e.you ? (me ? `${me.name}, yours: ${CLASSES[me.cls].name}, might ${might(me)}.` : 'The place kept for your man, if you enter one.')
-      : g ? `${e.name} of ${houseDef(e.hid).name}: ${CLASSES[g.cls].name}, might ${might(g)}, ${g.wins}W ${g.losses}L.${T.state === 'running' && !outNow && tHealth(g) < 0.995 ? `
-What the rounds have cost him: he has ${Math.round(tHealth(g) * 100)}% of his health left.` : ''}` : `${e.name} of ${houseDef(e.hid).name}.`;
+    const name = e.you ? (me ? me.name : open ? $t('main.tourneyPanel.ent.your_man') : $t('main.boutCard.cond.your_man')) : e.name;
+    const what = e.you ? (me ? `${me.name}, yours: ${CLASSES[me.cls].name}, might ${might(me)}.` : $t('main.tourneyPanel.ent.the_place_kept_for_your_man_if'))
+      : g ? `${e.name} of ${houseDef(e.hid).name}: ${CLASSES[g.cls].name}, might ${might(g)}, ${g.wins}W ${g.losses}L.${T.state === 'running' && !outNow && tHealth(g) < 0.995 ? $t('main.tourneyPanel.ent.what_the_rounds_have_cost_him_he', { v: Math.round(tHealth(g) * 100) }) : ''}` : `${e.name} of ${houseDef(e.hid).name}.`;
     const held = !e.you && G.laurels && G.laurels.length && G.laurels[G.laurels.length - 1].gid === e.gid && G.laurels[G.laurels.length - 1].day !== G.day;
-    return `<div class="bent ${e.you ? 'you' : ''} ${outNow ? 'out' : ''} ${canBet && ui.tbet === key ? 'sel' : ''}" ${canBet && o ? `data-act="tbetpick" data-v="${key}"` : ''}${tip(what + (held ? '\nHe took the laurel last time.' : '') + (o && r === 0 && T.state !== 'done' ? `\nThe bookmakers give him ${asPct(o.p)} for the laurel, and pay x${o.pay}.${canBet ? ' Click to back him.' : ''}` : ''))}>${e.you ? '' : swatch(e.hid)}<span>${name}</span>${held ? '<i>&#9733;</i>' : ''}${g && r === 0 ? `<b class="num">${might(g)}</b>` : ''}</div>`;
+    return `<div class="bent ${e.you ? 'you' : ''} ${outNow ? 'out' : ''} ${canBet && ui.tbet === key ? 'sel' : ''}" ${canBet && o ? `data-act="tbetpick" data-v="${key}"` : ''}${tip(what + (held ? $t('main.tourneyPanel.ent.he_took_the_laurel_last_time') : '') + (o && r === 0 && T.state !== 'done' ? $t('main.tourneyPanel.ent.the_bookmakers_give_him_aspct', { asPct: asPct(o.p), pay: o.pay, v: canBet ? $t('main.tourneyPanel.ent.click_to_back_him') : '' }) : ''))}>${e.you ? '' : swatch(e.hid)}<span>${name}</span>${held ? '<i>&#9733;</i>' : ''}${g && r === 0 ? `<b class="num">${might(g)}</b>` : ''}</div>`;
   };
-  const heads = ['Quarter-finals', 'Semi-finals', 'Final', 'Laurel'];
-  const bracket = `<div class="bracket">${[0, 1, 2, 3].map(r => `<div class="bcol"><div class="bhead">${cols[0].length < 8 && r === 0 ? 'The field' : heads[r]}</div><div class="bents">${(cols[r] || []).map(e => ent(e, r)).join('')}</div></div>`).join('')}</div>`;
+  const heads = ['Quarter-finals', 'Semi-finals', $t('main.tourneyPanel.heads.final'), $t('main.tourneyPanel.heads.laurel')];
+  const bracket = `<div class="bracket">${[0, 1, 2, 3].map(r => `<div class="bcol"><div class="bhead">${cols[0].length < 8 && r === 0 ? $t('main.tourneyPanel.bracket.the_field') : heads[r]}</div><div class="bents">${(cols[r] || []).map(e => ent(e, r)).join('')}</div></div>`).join('')}</div>`;
   // the bet on the laurel
   let bet = '';
-  if (T.bet) bet = `<div class="tbet"><span class="lbl">Your bet</span><span><b class="num">${T.bet.stake}</b> on <b>${T.bet.name}</b> at x${T.bet.pay}${T.bet.settled ? (T.bet.won ? `: <b class="gold">it pays ${T.bet.gain}</b>` : ': <span class="bad">lost</span>') : `, to pay <b class="gold num">${Math.round(T.bet.stake * T.bet.pay)}</b>`}</span></div>`;
+  if (T.bet) bet = `<div class="tbet">${$t('main.tourneyPanel.your_bet_stake_on_name_at_x_pay', { stake: T.bet.stake, name: T.bet.name, pay: T.bet.pay, v: T.bet.settled ? (T.bet.won ? `${$t('main.tourneyPanel.it_pays_gain', { gain: T.bet.gain })}` : `${$t('main.tourneyPanel.lost')}`) : `${$t('main.tourneyPanel.to_pay_v', { v: Math.round(T.bet.stake * T.bet.pay) })}` })}</div>`;
   else if (canBet) {
     const o = ui.tbet && odds[ui.tbet];
-    bet = `<div class="tbet"${tip('You may place one bet on who wins the tournament, your own man or anyone else, before the first round. Click a man on the bracket, then a stake.')}><span class="lbl">Back a man</span>${o
-      ? `<span><b>${o.name}</b> at x${o.pay}</span><div class="acts mini">${[25, 50, 100, 250].map(w => `<button class="mini" data-act="tbet" data-v="${w}" ${G.denarii < w ? 'disabled' : ''}>${w}</button>`).join('')}</div>`
-      : '<small class="dim">click a man on the bracket to see what the bookmakers pay on him</small>'}</div>`;
+    bet = `<div class="tbet"${tip($t('main.tourneyPanel.you_may_place_one_bet_on_who'))}>${$t('main.tourneyPanel.back_a_man_v', { v: o
+      ? `<span>${$t('main.tourneyPanel.name_at_x_pay', { name: o.name, pay: o.pay })}</span><div class="acts mini">${[25, 50, 100, 250].map(w => `<button class="mini" data-act="tbet" data-v="${w}" ${G.denarii < w ? 'disabled' : ''}>${w}</button>`).join('')}</div>`
+      : `<small class="dim">${$t('main.tourneyPanel.click_a_man_on_the_bracket_to')}</small>` })}</div>`;
   }
   const past = (G.laurels || []).filter(x => x.day !== G.day).slice(-3).reverse();
-  const pastRow = past.length ? `<div class="tpast"><span class="lbl">Past laureates</span>${past.map(x => `<span>${x.hid ? swatch(x.hid) : ''}<b class="${x.hid ? '' : 'gold'}">${x.name}</b> <small>week ${x.day}</small></span>`).join('')}</div>` : '';
+  const pastRow = past.length ? `<div class="tpast">${$t('main.tourneyPanel.pastRow.past_laureates_join', { join: past.map(x => `<span>${x.hid ? swatch(x.hid) : ''}<b class="${x.hid ? '' : 'gold'}">${x.name}</b> <small>${$t('main.tourneyPanel.pastRow.week_day', { day: x.day })}</small></span>`).join('') })}</div>` : '';
   let body;
   if (open) {
     const avail = G.roster.filter(canFight);
     if (!avail.some(g => g.id === ui.tpick)) ui.tpick = null;
     const chips = avail.map(g => `<span class="chip pick ${ui.tpick === g.id ? 'on' : ''}" data-act="tpick" data-v="${g.id}">${g.name} <span class="num">${might(g)}</span></span>`).join('')
-      || '<span class="dim">No one is fit to enter.</span>';
-    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip('Choose a champion. He may fight up to three bouts this week, and he sits out the ordinary games.')}>Your champion</span>${chips}</div>
-      <div class="row fightrow"><button class="primary" data-act="tenter" ${ui.tpick && G.denarii >= T.fee ? '' : 'disabled'}${tip(G.denarii < T.fee ? `The entry fee is ${T.fee} denarii, and you have not got it.` : 'He is entered, and the draw is fixed.')}>Enter the lists &mdash; ${T.fee}</button>
-        <button class="mini ${ui.watchArm ? 'primary' : ''}" data-act="twatch"${tip('Enter nobody and watch it fought out now. A bet you have laid still stands.')}>${ui.watchArm ? 'Sure? Watch' : 'Watch from the stands'}</button>${pastRow.replace('class="tpast"', 'class="tpast inrow"')}</div>`;
+      || `<span class="dim">${$t('main.tourneyPanel.chips.no_one_is_fit_to_enter')}</span>`;
+    body = `<div class="sendmen ${avail.length > 8 ? 'lots' : ''}"><span class="lbl"${tip($t('main.tourneyPanel.choose_a_champion_he_may_fight'))}>${$t('main.tourneyPanel.your_champion')}</span>${chips}</div>
+      <div class="row fightrow"><button class="primary" data-act="tenter" ${ui.tpick && G.denarii >= T.fee ? '' : 'disabled'}${tip(G.denarii < T.fee ? $t('main.tourneyPanel.the_entry_fee_is_fee_denarii_and', { fee: T.fee }) : $t('main.tourneyPanel.he_is_entered_and_the_draw_is'))}>${$t('main.tourneyPanel.enter_the_lists_fee', { fee: T.fee })}</button>
+        <button class="mini ${ui.watchArm ? 'primary' : ''}" data-act="twatch"${tip($t('main.tourneyPanel.enter_nobody_and_watch_it_fought'))}>${ui.watchArm ? $t('main.tourneyPanel.sure_watch') : $t('main.tourneyPanel.watch_from_the_stands')}</button>${pastRow.replace('class="tpast"', 'class="tpast inrow"')}</div>`;
   } else if (T.state === 'running' && T.bout && me) {
     const o = winOdds([me], boutEnemies(T.bout)), foe = boutEnemies(T.bout)[0], tb = tendBlock();
     const wager = Math.min(ui.wagers[T.bout.id] || 0, Math.max(0, G.denarii));
-    const tend = T.round === 0 ? '' : `<div class="tbet"><span class="lbl"${tip('Between rounds he gets a little wine and a bandage anyway. You have time to do one more thing for him.')}>Between rounds</span>${T.tended
+    const tend = T.round === 0 ? '' : `<div class="tbet"><span class="lbl"${tip($t('main.tourneyPanel.tend.between_rounds_he_gets_a_little'))}>${$t('main.tourneyPanel.tend.between_rounds')}</span>${T.tended
       ? `<span class="gold">${TENDS[T.tended].name}</span>`
       : Object.keys(TENDS).map(k => `<button class="mini" data-act="ttend" data-v="${k}" ${tb ? 'disabled' : ''}${tip(TENDS[k].what)}>${TENDS[k].name}</button>`).join('')}</div>`;
     body = `<div class="kvs three">
-        <div><span>${ROUND_NAMES[T.round]}</span><b style="font-size:15px">${foe ? foe.name : '&mdash;'}</b><small>${foe ? `${CLASSES[foe.cls].name} &middot; might ${might(foe)}` : ''}</small></div>
-        <div><span>${me.name}</span><b class="num ${me.hp < maxHp(me) * 0.5 ? 'bad' : ''}">${Math.round(me.hp)}/${maxHp(me)}</b><small>health &middot; might ${might(me)}${me.whet ? ' &middot; blade whetted' : ''}</small></div>
-        <div><span>Chance</span><b class="num ${o.p >= 0.5 ? 'good' : 'bad'}">${asPct(o.p)}</b><small>the bookmakers pay x${o.pay}</small></div></div>
+        <div><span>${ROUND_NAMES[T.round]}</span><b style="font-size:15px">${foe ? foe.name : '&mdash;'}</b><small>${foe ? $t('main.tourneyPanel.name_might_might', { name: CLASSES[foe.cls].name, might: might(foe) }) : ''}</small></div>
+        <div><span>${me.name}</span><b class="num ${me.hp < maxHp(me) * 0.5 ? 'bad' : ''}">${Math.round(me.hp)}/${maxHp(me)}</b><small>${$t('main.tourneyPanel.health_might_might_v', { might: might(me), v: me.whet ? $t('main.tourneyPanel.blade_whetted') : '' })}</small></div>
+        <div><span>${$t('main.tourneyPanel.chance')}</span><b class="num ${o.p >= 0.5 ? 'good' : 'bad'}">${asPct(o.p)}</b><small>${$t('main.tourneyPanel.the_bookmakers_pay_x_pay', { pay: o.pay })}</small></div></div>
       ${tend}
-      <div class="wagerrow"><span class="lbl"${tip('wager')}>Wager</span><div class="acts mini">${[0, 25, 50, 100, 250, 500].filter(w => w <= Math.max(0, G.denarii)).map(w => `<button class="mini ${w === wager ? 'on' : ''}" data-act="wagerset" data-v="${T.bout.id}" data-w="${w}">${w || 'None'}</button>`).join('')}</div>
-        <small class="dim" style="margin-left:8px;flex:1">${wager ? `pays ${Math.round(wager * o.pay)} if he wins` : ''}</small>
-        <button class="primary" data-act="tfight"${tip('Key: Enter')}>To the sand</button></div>`;
+      <div class="wagerrow"><span class="lbl"${tip('wager')}>${$t('main.boutCard.wager')}</span><div class="acts mini">${[0, 25, 50, 100, 250, 500].filter(w => w <= Math.max(0, G.denarii)).map(w => `<button class="mini ${w === wager ? 'on' : ''}" data-act="wagerset" data-v="${T.bout.id}" data-w="${w}">${w || 'None'}</button>`).join('')}</div>
+        <small class="dim" style="margin-left:8px;flex:1">${wager ? $t('main.tourneyPanel.pays_v_if_he_wins', { v: Math.round(wager * o.pay) }) : ''}</small>
+        <button class="primary" data-act="tfight"${tip($t('main.boutCard.key_enter'))}>${$t('main.boutCard.to_the_sand')}</button></div>`;
   } else {
-    body = T.champion === 'you' ? '<b class="gold">Your man wears the laurel.</b>' : `<span>${T.champion || 'A rival'}${T.championHouse ? ' of ' + houseDef(T.championHouse).name : ''} takes the laurel.</span>`;
+    body = T.champion === 'you' ? `<b class="gold">${$t('main.tourneyPanel.your_man_wears_the_laurel')}</b>` : `<span>${$t('main.tourneyPanel.v_v2_takes_the_laurel', { v: T.champion || $t('main.tourneyPanel.a_rival'), v2: T.championHouse ? $t('main.tourneyPanel.of_name', { name: houseDef(T.championHouse).name }) : '' })}</span>`;
   }
-  return `<div class="panel bout lists"><h3>The lists <span class="tprizes">${prizes}</span></h3>
+  return `<div class="panel bout lists"><h3>${$t('main.tourneyPanel.the_lists_prizes', { prizes })}</h3>
     ${bracket}
     ${T.state === 'done' && T.log.length ? `<div class="dim tlog">${T.log.slice(-2).join('<br>')}</div>` : ''}
     ${bet}
@@ -2343,12 +2341,12 @@ What the rounds have cost him: he has ${Math.round(tHealth(g) * 100)}% of his he
 
 // How long ago a campaign was saved, in words.
 function ago(t) {
-  if (!t) return 'at an unknown time';
+  if (!t) return $t('main.ago.at_an_unknown_time');
   const m = Math.round((Date.now() - t) / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
-  if (m < 60 * 24) { const h = Math.round(m / 60); return `${h} hour${h === 1 ? '' : 's'} ago`; }
-  return 'on ' + new Date(t).toLocaleDateString([], { dateStyle: 'medium' });
+  if (m < 1) return $t('main.ago.just_now');
+  if (m < 60) return $t('main.ago.m_minute_v_ago', { m, v: m === 1 ? '' : 's' });
+  if (m < 60 * 24) { const h = Math.round(m / 60); return $t('main.ago.h_hour_v_ago', { h, v: h === 1 ? '' : 's' }); }
+  return $t('main.ago.on_tolocaledatestring', { toLocaleDateString: new Date(t).toLocaleDateString([], { dateStyle: 'medium' }) });
 }
 // (Opened from the main menu before any campaign has been begun, no slot is the one being played, and there is no game to copy.)
 function savesModal() {
@@ -2360,41 +2358,41 @@ function savesModal() {
     const info = slotInfo(n), bak = slotInfo(n, true), cur = n === slot && !!info && !fresh;
     if (!info) { empty.push(n); continue; }
     used += info.size + (bak ? bak.size : 0);
-    const state = info.won ? '<span class="chip gold">Victor</span>' : info.over ? '<span class="chip red">Fallen</span>' : '';
+    const state = info.won ? `<span class="chip gold">${$t('main.savesModal.state.victor')}</span>` : info.over ? `<span class="chip red">${$t('main.savesModal.state.fallen')}</span>` : '';
     const back = bak && bak.day !== info.day;
     rows.push(`<div class="slot ${cur ? 'cur' : ''}">
       <div class="slothead"><span class="sn">${n}</span>
-        <input type="text" maxlength="28" value="${esc(info.label)}" placeholder="${info.gen > 1 ? cap1(ordinal(info.gen)) + ' generation' : 'Name this campaign'}" data-chg="slotname" data-v="${n}" aria-label="Name of the campaign in slot ${n}"${tip('A name of your own for this save.')}>
-        ${cur ? '<span class="chip gold">Playing now</span>' : ''}${state}${info.gen > 1 ? `<span class="chip"${tip('An heir\'s campaign: the family has been ruined before and begun again.')}>${cap1(ordinal(info.gen))} generation</span>` : ''}
-        <span class="when" title="${exact(info.savedAt)}">saved ${ago(info.savedAt)}</span></div>
-      <div class="slotway"${tip(info.won ? 'The Great Arena is won.' : `${info.fame} of the ${FINAL_FAME} fame that brings the final games.`)}><i style="width:${Math.round(clamp(info.fame / FINAL_FAME, 0, 1) * 100)}%"></i>${TIERS.slice(1).map(t => `<u style="left:${Math.round(t.fame / FINAL_FAME * 100)}%"></u>`).join('')}</div>
+        <input type="text" maxlength="28" value="${esc(info.label)}" placeholder="${info.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) }) : $t('main.savesModal.name_this_campaign')}" data-chg="slotname" data-v="${n}" aria-label="${$t('main.savesModal.name_of_the_campaign_in_slot_n', { n })}"${tip($t('main.savesModal.a_name_of_your_own_for_this_save'))}>
+        ${cur ? `<span class="chip gold">${$t('main.savesModal.playing_now')}</span>` : ''}${state}${info.gen > 1 ? `<span class="chip"${tip($t('main.savesModal.an_heirs_campaign_the_family_has'))}>${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) })}</span>` : ''}
+        <span class="when" title="${exact(info.savedAt)}">${$t('main.savesModal.saved_ago', { ago: ago(info.savedAt) })}</span></div>
+      <div class="slotway"${tip(info.won ? $t('main.savesModal.the_great_arena_is_won') : $t('main.savesModal.fame_of_the_final_fame_fame_that', { fame: info.fame, FINAL_FAME }))}><i style="width:${Math.round(clamp(info.fame / FINAL_FAME, 0, 1) * 100)}%"></i>${TIERS.slice(1).map(t => `<u style="left:${Math.round(t.fame / FINAL_FAME * 100)}%"></u>`).join('')}</div>
       <div class="slotfacts">
-        <div><span>Week</span><b class="num">${info.day}</b></div>
-        <div><span>Arena</span><b>${info.tier}</b></div>
-        <div><span>Fame</span><b class="num">${info.fame}</b></div>
-        <div><span>Purse</span><b class="num ${info.denarii < 0 ? 'bad' : ''}">${info.denarii}</b></div>
-        <div><span>Bouts</span><b class="num">${info.wins}&ndash;${info.losses}</b></div>
-        <div><span>Best of ${info.roster}</span><b>${info.best ? `${info.best} <small class="num">${info.bestPower}</small>` : '&ndash;'}</b></div>
+        <div>${$t('main.savesModal.week_day', { day: info.day })}</div>
+        <div>${$t('main.savesModal.arena_tier', { tier: info.tier })}</div>
+        <div>${$t('main.savesModal.fame_fame', { fame: info.fame })}</div>
+        <div><span>${$t('main.savesModal.purse')}</span><b class="num ${info.denarii < 0 ? 'bad' : ''}">${info.denarii}</b></div>
+        <div>${$t('main.savesModal.bouts_wins_losses', { wins: info.wins, losses: info.losses })}</div>
+        <div>${$t('main.savesModal.best_of_roster_v', { roster: info.roster, v: info.best ? `${info.best} <small class="num">${info.bestPower}</small>` : '&ndash;' })}</div>
       </div>
       <div class="slotacts">
-        ${cur ? (titleOn() ? '<button class="primary" data-act="titlego">Continue</button>' : '<span class="dim">It saves itself after everything you do.</span>') : `<button class="primary" data-act="slotload" data-v="${n}">Load</button>${fresh ? '' : `<button data-act="slotcopy" data-v="${n}"${tip('Replaces this save with the game you are playing now. The game you are playing stays in its own slot too.')}>${ui.confirmSlot === 'copy' + n ? 'Overwrite it?' : 'Overwrite with current'}</button>`}`}
+        ${cur ? (titleOn() ? `<button class="primary" data-act="titlego">${$t('main.okBtn.continue')}</button>` : `<span class="dim">${$t('main.savesModal.it_saves_itself_after_everything')}</span>`) : `<button class="primary" data-act="slotload" data-v="${n}">${$t('main.savesModal.load')}</button>${fresh ? '' : `<button data-act="slotcopy" data-v="${n}"${tip($t('main.savesModal.replaces_this_save_with_the_game'))}>${ui.confirmSlot === 'copy' + n ? $t('main.savesModal.overwrite_it') : $t('main.savesModal.overwrite_with_current')}</button>`}`}
         <span class="sp"></span>
-        ${back ? `<button class="mini" data-act="slotrestore" data-v="${n}"${tip(`A copy from the morning of the last market week, saved ${exact(bak.savedAt)}. Going back loses everything since.`)}>${ui.confirmSlot === 'restore' + n ? `Go back to week ${bak.day}?` : `Back to week ${bak.day}`}</button>` : ''}
-        <button class="mini" data-act="slotexport" data-v="${n}"${tip('Writes this save to a file you can keep, or carry to another computer.')}>Export</button>
-        <button class="mini ${ui.confirmSlot === 'del' + n ? 'danger' : ''}" data-act="slotdel" data-v="${n}">${ui.confirmSlot === 'del' + n ? 'Really delete?' : 'Delete'}</button>
+        ${back ? `<button class="mini" data-act="slotrestore" data-v="${n}"${tip($t('main.savesModal.a_copy_from_the_morning_of_the', { exact: exact(bak.savedAt) }))}>${ui.confirmSlot === 'restore' + n ? $t('main.savesModal.go_back_to_week_day', { day: bak.day }) : $t('main.savesModal.back_to_week_day', { day: bak.day })}</button>` : ''}
+        <button class="mini" data-act="slotexport" data-v="${n}"${tip($t('main.savesModal.writes_this_save_to_a_file_you'))}>${$t('main.savesModal.export')}</button>
+        <button class="mini ${ui.confirmSlot === 'del' + n ? 'danger' : ''}" data-act="slotdel" data-v="${n}">${ui.confirmSlot === 'del' + n ? $t('main.savesModal.really_delete') : 'Delete'}</button>
       </div></div>`);
   }
-  const free = empty.length ? `<div class="slotfree"><div class="lbl">Empty slots</div>${empty.map(n => `<div class="slot empty"><span class="sn">${n}</span>
-      <button class="mini" data-act="slotnew" data-v="${n}"${tip('Begin a new ludus here. The game you are playing stays in its own slot.')}>New game</button>
-      ${fresh ? '' : `<button class="mini" data-act="slotcopy" data-v="${n}"${tip('Puts a copy of the game you are playing here: a save to come back to.')}>Copy current</button>`}
-      <button class="mini" data-act="slotimport" data-v="${n}"${tip('Reads a file written by Export into this slot.')}>Import</button></div>`).join('')}</div>` : '';
+  const free = empty.length ? `<div class="slotfree"><div class="lbl">${$t('main.savesModal.free.empty_slots')}</div>${empty.map(n => `<div class="slot empty"><span class="sn">${n}</span>
+      <button class="mini" data-act="slotnew" data-v="${n}"${tip($t('main.savesModal.free.begin_a_new_ludus_here_the_game'))}>${$t('main.savesModal.free.new_game')}</button>
+      ${fresh ? '' : `<button class="mini" data-act="slotcopy" data-v="${n}"${tip($t('main.savesModal.free.puts_a_copy_of_the_game_you_are'))}>${$t('main.savesModal.free.copy_current')}</button>`}
+      <button class="mini" data-act="slotimport" data-v="${n}"${tip($t('main.savesModal.free.reads_a_file_written_by_export'))}>${$t('main.savesModal.free.import')}</button></div>`).join('')}</div>` : '';
   const now = fresh ? null : slotInfo(slot);
-  return `<div class="saves"><h2>Saves</h2>
-    <p class="savenow">${now ? `You are playing <b>${esc(now.label) || 'slot ' + slot}</b>: week ${now.day}, ${now.tier}, saved ${ago(now.savedAt)}. It saves itself after everything you do, and keeps a copy from the morning of the last market week.` : 'The game saves itself after everything you do.'}</p>
+  return `<div class="saves"><h2>${$t('main.renderTop.saves')}</h2>
+    <p class="savenow">${now ? `${$t('main.savesModal.you_are_playing_v_week_day_tier', { v: esc(now.label) || $t('main.savesModal.slot_slot', { slot }), day: now.day, tier: now.tier, ago: ago(now.savedAt) })}` : $t('main.savesModal.the_game_saves_itself_after')}</p>
     ${ui.saveMsg ? `<p class="${ui.saveErr ? 'bad' : 'good'}" style="margin:0 0 6px">${ui.saveMsg}</p>` : ''}
     ${rows.join('')}${free}
-    <p class="dim" style="font-size:11px;margin:6px 0 0">${rows.length} of ${SLOT_COUNT} slots used${used ? `, about ${Math.max(1, Math.round(used / 1024))} KB` : ''}. Saves live in this ${typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? 'browser, on this computer: clearing the site\'s data removes them' : 'program\'s own folder on this computer'}. Export writes one to a file you can keep or carry elsewhere.</p>
-    <div class="row"><button class="primary" data-act="close">Done</button></div></div>`;
+    <p class="dim" style="font-size:11px;margin:6px 0 0">${$t('main.savesModal.length_of_slot_count_slots_used', { length: rows.length, SLOT_COUNT, v: used ? $t('main.savesModal.about_max_kb', { max: Math.max(1, Math.round(used / 1024)) }) : '', v2: typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? $t('main.savesModal.browser_on_this_computer') : $t('main.savesModal.programs_own_folder_on_this') })}</p>
+    <div class="row"><button class="primary" data-act="close">${$t('main.visitModal.done')}</button></div></div>`;
 }
 function refreshSaves(msg, err) {
   ui.saveMsg = msg || ''; ui.saveErr = !!err;
@@ -2417,24 +2415,24 @@ function confirmSlot(key) {
 
 function vowNote(e) {
   const g = G.roster.find(x => x.wish && x.wish.gid === e.id);
-  return g ? ` <span class="gold">${g.name} has sworn to ${g.wish.type === 'avenge' ? 'kill' : 'beat'} him</span>` : '';
+  return g ? ` <span class="gold">${$t('main.vowNote.name_has_sworn_to_v_him', { name: g.name, v: g.wish.type === 'avenge' ? $t('main.vowNote.kill') : $t('main.vowNote.beat') })}</span>` : '';
 }
 
 // Bonds, vows, promises and the last few lines of a fighter's history, for the dossier.
 // What the yard calls him, from what he has done.
 function epithetOf(g) {
   const fought = g.wins + g.losses, scars = scarsOf(g).length;
-  if (g.traits.includes('laureate')) return 'the Laureate';
-  if (g.traits.includes('embittered')) return 'the Embittered';
-  if (!fought) return 'the Untried';
-  if (g.wins >= 5 && !g.losses) return 'the Unbeaten';
-  if (g.kills >= 6) return 'the Butcher';
-  if ((g.fame || 0) >= 80) return 'Darling of the Crowd';
-  if (scars >= 5) return 'the Scarred';
-  if (g.wins >= 10) return 'the Old Hand';
-  if (g.losses > g.wins && fought >= 4) return 'the Survivor';
-  if (g.kills >= 3) return 'the Killer';
-  if (g.wins >= 3 && g.losses <= 1) return 'the Rising';
+  if (g.traits.includes('laureate')) return $t('main.epithetOf.the_laureate');
+  if (g.traits.includes('embittered')) return $t('main.epithetOf.the_embittered');
+  if (!fought) return $t('main.epithetOf.the_untried');
+  if (g.wins >= 5 && !g.losses) return $t('main.epithetOf.the_unbeaten');
+  if (g.kills >= 6) return $t('main.epithetOf.the_butcher');
+  if ((g.fame || 0) >= 80) return $t('main.epithetOf.darling_of_the_crowd');
+  if (scars >= 5) return $t('main.epithetOf.the_scarred');
+  if (g.wins >= 10) return $t('main.epithetOf.the_old_hand');
+  if (g.losses > g.wins && fought >= 4) return $t('main.epithetOf.the_survivor');
+  if (g.kills >= 3) return $t('main.epithetOf.the_killer');
+  if (g.wins >= 3 && g.losses <= 1) return $t('main.epithetOf.the_rising');
   return '';
 }
 // What kind of thing a line of his story is, for the mark beside it.
@@ -2449,26 +2447,26 @@ function storyBlock(g) {
   const c = CLASSES[g.cls], ep = epithetOf(g), plural = (n, w, ws) => `${n} ${n === 1 ? w : (ws || w + 's')}`;
   // who he is, in a few sentences made from what he has done
   const sc = {}; for (const x of scars) sc[x.k] = (sc[x.k] || 0) + 1;
-  const scarWords = Object.entries(sc).map(([k, n]) => plural(n, { cut: 'cut', deep: 'deep wound', claw: 'claw mark', arm: 'wound to the arm' }[k] || 'scar'));
-  const bio = [`<b>${g.name}</b>${ep ? `, called <b class="gold">${ep}</b>,` : ''} is a ${c.name} from ${g.origin || 'nobody knows where'}, ${RANKS[g.rank].name} of this house for ${plural(days, 'week')}.`,
-    fought ? `He has fought ${plural(fought, 'time')} and won ${g.wins}${g.kills ? `, and killed ${plural(g.kills, 'man', 'men')}` : ''}.` : 'He has not yet stood on the sand for you.',
-    scarWords.length ? `He carries ${scarWords.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : fought >= 3 ? 'No blade has marked him yet.' : '',
-    (g.fame || 0) >= 40 ? 'The city knows his name.' : (g.fame || 0) >= 15 ? 'People in town have begun to know his face.' : ''].filter(Boolean).join(' ');
+  const scarWords = Object.entries(sc).map(([k, n]) => plural(n, { cut: 'cut', deep: $t('main.storyBlock.scarWords.deep_wound'), claw: $t('main.storyBlock.scarWords.claw_mark'), arm: $t('main.storyBlock.scarWords.wound_to_the_arm') }[k] || 'scar'));
+  const bio = [`${$t('main.storyBlock.bio.name_v_is_a_name2_from_v2_name3', { name: g.name, v: ep ? `${$t('main.storyBlock.bio.called_ep', { ep })}` : '', name2: c.name, v2: g.origin || $t('main.storyBlock.bio.nobody_knows_where'), name3: RANKS[g.rank].name, plural: plural(days, 'week') })}`,
+    fought ? $t('main.storyBlock.bio.he_has_fought_plural_and_won', { plural: plural(fought, 'time'), wins: g.wins, v: g.kills ? $t('main.storyBlock.bio.and_killed_plural', { plural: plural(g.kills, 'man', 'men') }) : '' }) : $t('main.storyBlock.bio.he_has_not_yet_stood_on_the_sand'),
+    scarWords.length ? $t('main.storyBlock.bio.he_carries_replace', { replace: scarWords.join(', ').replace(/, ([^,]*)$/, ' and $1') }) : fought >= 3 ? $t('main.storyBlock.bio.no_blade_has_marked_him_yet') : '',
+    (g.fame || 0) >= 40 ? $t('main.storyBlock.bio.the_city_knows_his_name') : (g.fame || 0) >= 15 ? $t('main.storyBlock.bio.people_in_town_have_begun_to') : ''].filter(Boolean).join(' ');
   // those he is bound to, and what he has sworn or been promised
-  const people = bonds.map(b => `<div class="sbond ${b.type}" data-act="dossier" data-v="${b.other.id}"${tip(b.type === 'friend' ? 'friend' : 'rivalbond')}><canvas width="48" height="56" data-portrait="${b.other.id}"></canvas><div><small>${b.type === 'friend' ? 'Friend' : 'Rival'}</small><b>${b.other.name}</b></div></div>`).join('');
+  const people = bonds.map(b => `<div class="sbond ${b.type}" data-act="dossier" data-v="${b.other.id}"${tip(b.type === 'friend' ? 'friend' : 'rivalbond')}><canvas width="48" height="56" data-portrait="${b.other.id}"></canvas><div><small>${b.type === 'friend' ? $t('main.storyBlock.people.friend') : $t('main.storyBlock.people.rival')}</small><b>${b.other.name}</b></div></div>`).join('');
   const vows = [];
-  if (g.wish) vows.push(`<div class="svow bad"${tip('vow')}><small>${g.wish.type === 'avenge' ? 'Sworn to kill' : 'Wants again'}</small><b>${g.wish.name}</b>${g.wish.for ? `<span>for ${g.wish.for}</span>` : ''}</div>`);
-  if (g.promise) { const left = Math.max(0, g.promise.at - g.wins); vows.push(`<div class="svow gold"${tip('promise')}><small>Promised his freedom</small><b>${left ? plural(left, 'more victory', 'more victories') : 'it is owed him now'}</b>${bar('prog', Math.max(0, 3 - left), 3)}</div>`); }
-  if (!g.promise && !g.away && canFree(g)) vows.push(`<div class="svow gold"${tip('free')}><small>Has earned</small><b>the wooden sword</b><span>on his Orders page</span></div>`);
+  if (g.wish) vows.push(`<div class="svow bad"${tip('vow')}><small>${g.wish.type === 'avenge' ? $t('main.storyBlock.sworn_to_kill') : $t('main.storyBlock.wants_again')}</small><b>${g.wish.name}</b>${g.wish.for ? `<span>${$t('main.storyBlock.for_for', { for: g.wish.for })}</span>` : ''}</div>`);
+  if (g.promise) { const left = Math.max(0, g.promise.at - g.wins); vows.push(`<div class="svow gold"${tip('promise')}>${$t('main.storyBlock.promised_his_freedom_v_bar', { v: left ? plural(left, $t('main.storyBlock.more_victory'), $t('main.storyBlock.more_victories')) : $t('main.storyBlock.it_is_owed_him_now'), bar: bar('prog', Math.max(0, 3 - left), 3) })}</div>`); }
+  if (!g.promise && !g.away && canFree(g)) vows.push(`<div class="svow gold"${tip('free')}>${$t('main.storyBlock.has_earned_the_wooden_sword_on')}</div>`);
   // his history, newest first: the last eight unless more are asked for, or fewer when they are long ones, so that the
   // page is read without scrolling. They stand two abreast, at about thirty-six letters to a line, and a row is as tall
   // as the longer of its two: fifteen lines of rows is what the page holds.
   const all = story.slice().reverse(), open = ui.storyAll === g.id, room = (() => { const L = x => Math.max(1, Math.ceil(String(x.t).replace(/<[^>]+>/g, '').length / 36)); let n = 0, used = 0; while (n < 8 && n < all.length) { const h = Math.max(L(all[n]), all[n + 1] ? L(all[n + 1]) : 0); if (used + h > 15 && n) break; used += h; n += 2; } return Math.max(1, Math.min(n, all.length)); })(), shown = open ? all : all.slice(0, room);
-  const lines = shown.map(x => `<div class="sline ${storyKind(x.t)}"><span class="d">Week ${x.d}</span><span>${x.t}</span></div>`).join('');
+  const lines = shown.map(x => `<div class="sline ${storyKind(x.t)}">${$t('main.storyBlock.lines.week_d_t', { d: x.d, t: x.t })}</div>`).join('');
   return `<p class="sbio">${bio}</p>
     ${people || vows.length ? `<div class="sties">${people}${vows.join('')}</div>` : ''}
-    <div class="shead"><span>His story</span>${all.length > room ? `<button class="mini" data-act="storyall" data-v="${g.id}">${open ? 'Latest only' : `All ${all.length}`}</button>` : ''}</div>
-    ${lines ? `<div class="slines">${lines}</div>` : '<div class="dim" style="font-size:13px">Nothing worth telling of him yet.</div>'}`;
+    <div class="shead">${$t('main.storyBlock.his_story_v', { v: all.length > room ? `<button class="mini" data-act="storyall" data-v="${g.id}">${open ? $t('main.storyBlock.latest_only') : $t('main.storyBlock.all_length', { length: all.length })}</button>` : '' })}</div>
+    ${lines ? `<div class="slines">${lines}</div>` : `<div class="dim" style="font-size:13px">${$t('main.storyBlock.nothing_worth_telling_of_him_yet')}</div>`}`;
 }
 
 // ---------- equipment ----------
@@ -2505,24 +2503,24 @@ function noteItems() {      // everything owned when the game is opened is old n
 
 // What a piece does, line by line, and against what a man wears in that slot now: the card under the mouse.
 const CMP_ROWS = [
-  ['dmg', 'Damage on a blow', v => v.toFixed(1)], ['armor', 'Taken off a blow', v => v.toFixed(2)],
-  ['block', 'Block', v => (v * 100).toFixed(1) + '%'], ['dodge', 'Dodge', v => (v * 100).toFixed(1) + '%'], ['speed', 'Speed', v => Math.round(v * 100) + '%'],
-  ['stunRes', 'Stuns shorter', v => Math.round(v * 100) + '%'], ['critRes', 'Fewer critical hits taken', v => Math.round(v * 100) + '%'],
-  ['bleedRes', 'Shrugs off bleeding', v => Math.round(v * 100) + '%'], ['hamRes', 'Shrugs off a hamstring', v => Math.round(v * 100) + '%'], ['armRes', 'Shrugs off an arm wound', v => Math.round(v * 100) + '%'],
+  ['dmg', $t('main.CMP_ROWS.damage_on_a_blow'), v => v.toFixed(1)], ['armor', $t('main.CMP_ROWS.taken_off_a_blow'), v => v.toFixed(2)],
+  ['block', 'Block', v => (v * 100).toFixed(1) + '%'], ['dodge', $t('main.perkEffect.dodge'), v => (v * 100).toFixed(1) + '%'], ['speed', $t('main.CMP_ROWS.speed'), v => Math.round(v * 100) + '%'],
+  ['stunRes', $t('main.CMP_ROWS.stuns_shorter'), v => Math.round(v * 100) + '%'], ['critRes', $t('main.CMP_ROWS.fewer_critical_hits_taken'), v => Math.round(v * 100) + '%'],
+  ['bleedRes', $t('main.CMP_ROWS.shrugs_off_bleeding'), v => Math.round(v * 100) + '%'], ['hamRes', $t('main.CMP_ROWS.shrugs_off_a_hamstring'), v => Math.round(v * 100) + '%'], ['armRes', $t('main.CMP_ROWS.shrugs_off_an_arm_wound'), v => Math.round(v * 100) + '%'],
 ];
 function cmpCard(id, gid) {
   const it = anyItem(id);
   if (!it) return '';
   const g = gid ? byId(gid) : null, cur = g && g.gear ? g.gear[it.slot] : null, vs = !!g && cur !== it;
   const a = itemStats(it), b = vs && cur ? itemStats(cur) : null;
-  const side = (x, lbl) => `<div class="cmpside">${slotPic(x, it.slot)}<div><small>${lbl}</small><b>${x ? `<span class="rar r${x.r}">${RARITY[x.r]}</span> ${itemName(x)}` : it.slot === 'weapon' ? 'A practice ' + WEAPON_NAMES[g.cls] : 'Nothing'}</b></div></div>`;
+  const side = (x, lbl) => `<div class="cmpside">${slotPic(x, it.slot)}<div><small>${lbl}</small><b>${x ? `<span class="rar r${x.r}">${RARITY[x.r]}</span> ${itemName(x)}` : it.slot === 'weapon' ? $t('main.cmpCard.side.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</b></div></div>`;
   const rows = CMP_ROWS.filter(([k]) => Math.abs(a[k]) > 1e-9 || (b && Math.abs(b[k]) > 1e-9)).map(([k, name, fmt]) => {
     const d = a[k] - (b ? b[k] : 0), flat = Math.abs(d) < 1e-9;
     return `<div class="cmprow"><span>${name}</span><b class="num">${a[k] < -1e-9 ? '&minus;' : ''}${fmt(Math.abs(a[k]))}</b>${vs ? `<i class="num ${flat ? 'dim' : d > 0 ? 'good' : 'bad'}">${flat ? '=' : (d > 0 ? '+' : '&minus;') + fmt(Math.abs(d))}</i>` : ''}</div>`;
   }).join('');
-  const notes = [it.relic ? RELICS[it.relic].note : '', it.fit && FITS[it.fit] ? `${FITS[it.fit].name}: ${FITS[it.fit].what}` : '', it.mw ? 'Master-wrought: better than its grade, and for good.' : '', it.slot === 'weapon' ? `Only a ${CLASSES[it.cls].name} can use it.` : ''].filter(Boolean);
-  return `<div class="cmp">${side(it, vs ? 'This' : SLOT_INFO[it.slot].name)}${vs ? side(cur, `${g.name} wears`) : ''}</div>
-    <div class="cmprows">${vs ? `<div class="cmprow head"><span></span><b>this</b><i>change</i></div>` : ''}${rows}</div>
+  const notes = [it.relic ? RELICS[it.relic].note : '', it.fit && FITS[it.fit] ? `${FITS[it.fit].name}: ${FITS[it.fit].what}` : '', it.mw ? $t('main.cmpCard.notes.master_wrought_better_than_its') : '', it.slot === 'weapon' ? $t('main.cmpCard.notes.only_a_name_can_use_it', { name: CLASSES[it.cls].name }) : ''].filter(Boolean);
+  return `<div class="cmp">${side(it, vs ? $t('main.cmpCard.this') : SLOT_INFO[it.slot].name)}${vs ? side(cur, $t('main.cmpCard.name_wears', { name: g.name })) : ''}</div>
+    <div class="cmprows">${vs ? `<div class="cmprow head">${$t('main.cmpCard.this_change')}</div>` : ''}${rows}</div>
     ${notes.length ? `<div class="cmpnote">${notes.join('<br>')}</div>` : ''}`;
 }
 
@@ -2536,38 +2534,37 @@ function gearBlock(g) {
   const smithOf = slot => G.smith.stock.filter(x => x.slot === slot && fits(x, g) && (!g.gear[slot] || x.r > g.gear[slot].r)).length;
   const slotBox = (slot, side) => {
     const it = g.gear[slot], sp = spareOf(slot), up = sp.length && sp[0].dl.d > 0.05, sm = smithOf(slot);
-    return `<div class="dslot ${side} ${open === slot ? 'sel' : ''} ${it ? '' : 'bare'}" data-act="gearmore" data-v="${g.id}" data-w="${slot}" ${it ? `data-cmp="${it.id}"` : tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? 'a practice ' + WEAPON_NAMES[g.cls] : 'nothing'}. Click to see what on the racks would fit.`).trim()}>
+    return `<div class="dslot ${side} ${open === slot ? 'sel' : ''} ${it ? '' : 'bare'}" data-act="gearmore" data-v="${g.id}" data-w="${slot}" ${it ? `data-cmp="${it.id}"` : tip($t('main.gearBlock.slotBox.name_v_click_to_see_what_on_the', { name: SLOT_INFO[slot].name, v: slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.slotBox.nothing') })).trim()}>
       <span class="dpic">${slotPic(it, slot)}${up ? '<u class="up">&#9650;</u>' : ''}${sm ? '<u class="sm">&#9679;</u>' : ''}</span>
-      <span class="dtxt"><small>${SLOT_INFO[slot].name}</small><b>${it ? `<span class="rar r${it.r}">${RARITY[it.r]}</span> ${itemName(it)}` : `<span class="dim">${slot === 'weapon' ? 'Practice ' + WEAPON_NAMES[g.cls] : 'Nothing'}</span>`}</b><i>${it ? itemGist(it) : sp.length ? `${sp.length} on the racks` : ''}</i></span></div>`;
+      <span class="dtxt"><small>${SLOT_INFO[slot].name}</small><b>${it ? `<span class="rar r${it.r}">${RARITY[it.r]}</span> ${itemName(it)}` : `<span class="dim">${slot === 'weapon' ? $t('main.gearBlock.slotBox.practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.cmpCard.side.nothing')}</span>`}</b><i>${it ? itemGist(it) : sp.length ? $t('main.gearBlock.slotBox.length_on_the_racks', { length: sp.length }) : ''}</i></span></div>`;
   };
-  let pick = `<div class="dpick hint"${tip('Click a slot to change what he wears there.\n\u25b2 something better for it is on your racks.\n\u25cf the smith has something better for it this week.')}><span class="dim">Click a slot to change it &middot; <span class="good">&#9650;</span> better on your racks &middot; <span class="gold">&#9679;</span> better at the smith</span></div>`;
+  let pick = `<div class="dpick hint"${tip($t('main.gearBlock.pick.click_a_slot_to_change_what_he'))}><span class="dim">${$t('main.gearBlock.pick.click_a_slot_to_change_it_better')}</span></div>`;
   if (open && SLOT_INFO[open]) {
     const it = g.gear[open], sp = spareOf(open), sm = smithOf(open);
-    const tiles = sp.map(({ x, dl }) => `<button ${tileLook(x, 'rtile big' + (dl.d > 0.05 ? ' gain' : ''))} data-act="equip" data-v="${g.id}" data-w="${x.id}" data-cmp="${x.id}:${g.id}">${itemArt(x, 72)}<em class="${dl.d > 0.05 ? 'good' : dl.d < -0.05 ? 'bad' : 'dim'}">${dl.short}</em></button>`).join('');
+    const tiles = sp.map(({ x, dl }) => `<button ${tileLook(x, $t('main.gearBlock.tiles.rtile_big_v', { v: dl.d > 0.05 ? $t('main.gearBlock.tiles.gain') : '' }))} data-act="equip" data-v="${g.id}" data-w="${x.id}" data-cmp="${x.id}:${g.id}">${itemArt(x, 72)}<em class="${dl.d > 0.05 ? 'good' : dl.d < -0.05 ? 'bad' : 'dim'}">${dl.short}</em></button>`).join('');
     pick = `<div class="dpick"><div class="dpickhead"><span class="lbl">${SLOT_INFO[open].name}</span>
-        <span class="grow">${it ? `${itemName(it)} <small class="dim">${itemGist(it)}</small>` : `<span class="dim">${open === 'weapon' ? 'A practice ' + WEAPON_NAMES[g.cls] : 'Nothing worn'}</span>`}</span>
-        ${sm ? `<small class="gold"${tip('The blacksmith has something better for this slot this week. He will fit it straight onto him.')}>smith: ${sm} better</small>` : ''}
-        ${it ? `<button class="mini" data-act="unequip" data-v="${g.id}" data-w="${open}"${tip('Take it off him; it goes back to the racks.')}>Take off</button>` : ''}</div>
-      <div class="dpicktiles" data-pg="spares" data-pg-min="1" data-pg-inline data-pg-name="the pieces that fit">${tiles || `<span class="dim">Nothing on the racks fits this slot${open === 'weapon' ? ': only a ' + WEAPON_NAMES[g.cls] + ' will do for him' : ''}.</span>`}</div></div>`;
+        <span class="grow">${it ? `${itemName(it)} <small class="dim">${itemGist(it)}</small>` : `<span class="dim">${open === 'weapon' ? $t('main.cmpCard.side.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.nothing_worn')}</span>`}</span>
+        ${sm ? `<small class="gold"${tip($t('main.gearBlock.the_blacksmith_has_something'))}>${$t('main.gearBlock.smith_sm_better', { sm })}</small>` : ''}
+        ${it ? `<button class="mini" data-act="unequip" data-v="${g.id}" data-w="${open}"${tip($t('main.gearBlock.take_it_off_him_it_goes_back_to'))}>${$t('main.gearBlock.take_off')}</button>` : ''}</div>
+      <div class="dpicktiles" data-pg="spares" data-pg-min="1" data-pg-inline data-pg-name="the pieces that fit">${tiles || `<span class="dim">${$t('main.gearBlock.nothing_on_the_racks_fits_this', { v: open === 'weapon' ? $t('main.gearBlock.only_a_weapon_names_will_do_for', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : '' })}</span>`}</div></div>`;
   }
   const gs = gearStats(g), bare = SLOTS.filter(k => !g.gear[k]).length;
-  return `<div class="today kitline"><span class="lbl">Kit</span><div><b class="num">+${gs.dmg.toFixed(1)}</b> damage on every blow &middot; <b class="num">${gs.armor.toFixed(1)}</b> taken off every blow against him${gs.dodge < 0 ? ` &middot; <span class="bad">${(gs.dodge * 100).toFixed(1)}%</span> dodge for the weight` : ''}.${bare ? ` ${bare} of 6 slots ${bare === 1 ? 'is' : 'are'} bare.` : ''}${gs.full ? ` <span class="gold"${tip('All five pieces of armour worn: 8% more protection, or 14% if they are all of one grade.')}>${gs.full === 2 ? 'A matched harness: +14%.' : 'A full harness: +8%.'}</span>` : ''}
-      ${better.length ? `<button class="mini primary" data-act="wearbest" data-v="${g.id}" style="margin-left:6px"${tip('Puts on the best spare piece from your racks for every slot where one would be a gain.')}>Wear the best from the racks (${better.length})</button>` : ''}</div></div>
+  return `<div class="today kitline"><span class="lbl">${$t('main.gearBlock.kit')}</span><div>${$t('main.gearBlock.tofixed_damage_on_every_blow', { toFixed: gs.dmg.toFixed(1), toFixed2: gs.armor.toFixed(1), v: gs.dodge < 0 ? ` ${$t('main.gearBlock.tofixed_dodge_for_the_weight', { toFixed: (gs.dodge * 100).toFixed(1) })}` : '', v2: bare ? $t('main.gearBlock.bare_of_6_slots_v_bare', { bare, v: bare === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : '', v3: gs.full ? ` <span class="gold"${tip($t('main.gearBlock.all_five_pieces_of_armour_worn_8'))}>${gs.full === 2 ? $t('main.gearBlock.a_matched_harness_14') : $t('main.gearBlock.a_full_harness_8')}</span>` : '', v4: better.length ? `<button class="mini primary" data-act="wearbest" data-v="${g.id}" style="margin-left:6px"${tip($t('main.gearBlock.puts_on_the_best_spare_piece'))}>${$t('main.gearBlock.wear_the_best_from_the_racks', { length: better.length })}</button>` : '' })}</div></div>
     <div class="dollbox ${open && SLOT_INFO[open] ? 'open' : ''}"><div class="doll">
       <div class="dollcol">${['head', 'shoulders', 'chest'].map(s => slotBox(s, 'l')).join('')}</div>
-      <canvas class="dollfig" width="192" height="224" data-figure="${g.id}"${tip('As he stands on the sand, in the kit he wears now.')}></canvas>
+      <canvas class="dollfig" width="192" height="224" data-figure="${g.id}"${tip($t('main.gearBlock.as_he_stands_on_the_sand_in_the'))}></canvas>
       <div class="dollcol">${['weapon', 'arms', 'legs'].map(s => slotBox(s, 'r')).join('')}</div>
     </div></div>
     ${pick}`;
 }
 
 // A piece in a few words, and what it would change for a man against what he wears now.
-const itemGist = it => it.slot === 'weapon' ? `+${itemStats(it).dmg} damage` : `${itemStats(it).armor.toFixed(1)} off a blow`;
+const itemGist = it => it.slot === 'weapon' ? $t('main.itemGist.dmg_damage', { dmg: itemStats(it).dmg }) : $t('main.itemGist.tofixed_off_a_blow', { toFixed: itemStats(it).armor.toFixed(1) });
 function itemDelta(it, g) {
   const cur = g.gear && g.gear[it.slot], a = itemStats(it), b = cur ? itemStats(cur) : null;
-  const d = it.slot === 'weapon' ? a.dmg - (b ? b.dmg : 0) : a.armor - (b ? b.armor : 0), unit = it.slot === 'weapon' ? 'damage' : 'off a blow';
+  const d = it.slot === 'weapon' ? a.dmg - (b ? b.dmg : 0) : a.armor - (b ? b.armor : 0), unit = it.slot === 'weapon' ? 'damage' : $t('main.itemDelta.unit.off_a_blow');
   const n = +Math.abs(d).toFixed(1);
-  return { d, short: Math.abs(d) < 0.05 ? '=' : `${d > 0 ? '+' : '&minus;'}${n}`, text: Math.abs(d) < 0.05 ? 'no change' : `${d > 0 ? '+' : '&minus;'}${n} ${unit}` };
+  return { d, short: Math.abs(d) < 0.05 ? '=' : `${d > 0 ? '+' : '&minus;'}${n}`, text: Math.abs(d) < 0.05 ? $t('main.itemDelta.text.no_change') : `${d > 0 ? '+' : '&minus;'}${n} ${unit}` };
 }
 
 function viewSmith() {
@@ -2584,15 +2581,15 @@ function viewSmith() {
   // the stall: a tile to a piece, with its picture, what it is, who it would better, and its price
   const row = x => lrow('isel', x.id, `<span class="dpic" data-cmp="${x.id}">${itemArt(x, stallSz)}${best(x).length ? `<u class="up">&#9650;</u>` : ''}${x.pride ? `<u class="pride">&#9733;</u>` : ''}</span>
       <span class="nm"><span class="rar r${x.r}">${RARITY[x.r]}</span> ${x.slot === 'weapon' ? WEAPON_NAMES[x.cls] : SLOT_INFO[x.slot].piece}</span>
-      <small${best(x).length ? tip('Better than what they wear now: ' + best(x).join(', ') + '.') : x.pride ? tip('The smith is proudest of this piece. He sells it 20% cheaper, so that it will be seen in the arena.') : ''}>${best(x).length ? `<span class="good">for ${best(x).length === 1 ? best(x)[0] : best(x).length + ' men'}</span>` : x.slot === 'weapon' && !G.roster.some(g => g.cls === x.cls) ? '<span class="dim">no one can use it</span>' : `<span class="dim">${itemGist(x)}</span>`}</small>
+      <small${best(x).length ? tip($t('main.viewSmith.row.better_than_what_they_wear_now', { join: best(x).join(', ') })) : x.pride ? tip($t('main.viewSmith.row.the_smith_is_proudest_of_this')) : ''}>${best(x).length ? `<span class="good">${$t('main.viewSmith.row.for_v', { v: best(x).length === 1 ? best(x)[0] : $t('main.visitorRows.length_men', { length: best(x).length }) })}</span>` : x.slot === 'weapon' && !G.roster.some(g => g.cls === x.cls) ? `<span class="dim">${$t('main.viewSmith.row.no_one_can_use_it')}</span>` : `<span class="dim">${itemGist(x)}</span>`}</small>
       <b class="num ${G.denarii < buyPrice(x) ? 'bad' : 'gold'}">${buyPrice(x)}</b>`, 'stile');
-  const stock = S.stock.map(x => row(x)).join('') || '<div class="listnote">He has sold everything he had. Come back on the next market week.</div>';
-  const tile = x => `<button ${tileLook(x, 'rtile big' + (ui.isel === x.id ? ' sel' : ''))} data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, rackSz)}${best(x).length ? '<u>&#9650;</u>' : ''}</button>`;
-  const racks = mine.length ? mine.map(tile).join('') : '<div class="listnote">The racks are empty. A piece you buy without giving it to a man waits here.</div>';
+  const stock = S.stock.map(x => row(x)).join('') || `<div class="listnote">${$t('main.viewSmith.stock.he_has_sold_everything_he_had')}</div>`;
+  const tile = x => `<button ${tileLook(x, $t('main.gearBlock.tiles.rtile_big_v', { v: ui.isel === x.id ? $t('main.viewSmith.tile.sel') : '' }))} data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, rackSz)}${best(x).length ? '<u>&#9650;</u>' : ''}</button>`;
+  const racks = mine.length ? mine.map(tile).join('') : `<div class="listnote">${$t('main.viewSmith.racks.the_racks_are_empty_a_piece_you')}</div>`;
   // every man's kit at a glance: one cell a slot
   const kit = G.roster.map(g => {
     const gs = gearStats(g);
-    return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, kitSz)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? 'a practice ' + WEAPON_NAMES[g.cls] : 'nothing'}.`)}>${slotPic(null, slot, kitSz)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? 'A full harness, all of one grade: 14% more protection.' : 'A full harness: 8% more protection. All five pieces of one grade would make it 14%.') : ''}>+${gs.dmg.toFixed(0)} dmg &middot; ${gs.armor.toFixed(1)} off${gs.full === 2 ? '+' : ''}</small></div>`;
+    return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, kitSz)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : 'nothing'}.`)}>${slotPic(null, slot, kitSz)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? $t('main.viewSmith.kit.a_full_harness_all_of_one_grade') : $t('main.viewSmith.kit.a_full_harness_8_more_protection')) : ''}>${$t('main.viewSmith.kit.tofixed_dmg_tofixed2_off_v', { toFixed: gs.dmg.toFixed(0), toFixed2: gs.armor.toFixed(1), v: gs.full === 2 ? '+' : '' })}</small></div>`;
   }).join('');
   const side = ui.sside === 'racks' || ui.sside === 'forge' || (ui.sside === 'kit' && kit) ? ui.sside : 'stock';
   const kitHead = `<div class="kitrow head"><span class="nm"></span>${SLOTS.map(slot => `<span${tip(SLOT_INFO[slot].name)}>${ic('slot-' + slot)}</span>`).join('')}<small></small></div>`;
@@ -2601,50 +2598,49 @@ function viewSmith() {
     const price = buyPrice(it), short = !yours && G.denarii < price;
     const wearers = G.roster.filter(g => fits(it, g)).map(g => ({ g, dl: itemDelta(it, g) })).sort((a, b) => b.dl.d - a.dl.d).map(({ g, dl }) => {
       const cur = g.gear[it.slot];
-      return `<div class="lrow wearer" style="cursor:default"${tip(`${g.name}, ${CLASSES[g.cls].name}, power ${rating(g)}. Now: ${cur ? RARITY[cur.r] + ' ' + itemName(cur) : 'nothing'}.`)}><div class="grow"><span class="t">${g.name} <small class="inl">${CLASSES[g.cls].name} &middot; power ${rating(g)}</small></span>
-          <small>now: ${cur ? `${RARITY[cur.r]} ${itemName(cur)}` : it.slot === 'weapon' ? 'a practice ' + WEAPON_NAMES[g.cls] : 'nothing'}</small></div>
+      return `<div class="lrow wearer" style="cursor:default"${tip(`${g.name}, ${CLASSES[g.cls].name}, power ${rating(g)}. Now: ${cur ? RARITY[cur.r] + ' ' + itemName(cur) : 'nothing'}.`)}><div class="grow">${$t('main.viewSmith.wearers.name_name2_power_rating_now_v', { name: g.name, name2: CLASSES[g.cls].name, rating: rating(g), v: cur ? `${RARITY[cur.r]} ${itemName(cur)}` : it.slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.slotBox.nothing') })}</div>
         <span class="end num ${dl.d > 0.05 ? 'good' : dl.d < -0.05 ? 'bad' : 'dim'}">${dl.text}</span>
-        ${wearer ? '' : own ? `<button class="mini ${dl.d > 0.05 ? 'primary' : ''}" data-act="equip" data-v="${g.id}" data-w="${it.id}">Give him</button>`
-              : `<button class="mini ${dl.d > 0.05 ? 'primary' : ''}" data-act="smithgive" data-v="${it.id}" data-w="${g.id}" ${short ? 'disabled' : ''}>Buy for him</button>`}</div>`;
+        ${wearer ? '' : own ? `<button class="mini ${dl.d > 0.05 ? 'primary' : ''}" data-act="equip" data-v="${g.id}" data-w="${it.id}">${$t('main.viewSmith.wearers.give_him')}</button>`
+              : `<button class="mini ${dl.d > 0.05 ? 'primary' : ''}" data-act="smithgive" data-v="${it.id}" data-w="${g.id}" ${short ? 'disabled' : ''}>${$t('main.viewSmith.wearers.buy_for_him')}</button>`}</div>`;
     }).join('');
     card = `<div class="panel item"><div class="itemhead">${itemArt(it, 72)}<div style="flex:1"><h3>${itemTag(it)}</h3>
       <div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">${SLOT_INFO[it.slot].name}${it.slot === 'weapon' ? ' &middot; ' + CLASSES[it.cls].name : ''}</div>
       <div style="font-size:13px;margin-top:3px">${itemEffect(it)}</div></div></div>
       ${yours ? (() => {
         const rb = reforgeBlock(it), work = Object.keys(FITS).filter(k => FITS[k].weapon === (it.slot === 'weapon'));
-        return `<div class="workrow"><span class="lbl"${tip('Work the smith will do on a piece you own, on the racks or on a man.')}>Smith's work</span>
-          <button class="mini" data-act="reforge" data-v="${it.id}" ${rb ? 'disabled' : ''}${tip(`Takes it up one grade, to ${it.r < 6 ? RARITY[it.r + 1] : RARITY[6]}, for less than a new piece would cost. ${reforgeLimit() > 1 ? 'Two pieces' : 'One piece'} between games (${reforgesDone()} done). About ${Math.round(masterChance('reforge') * 100)} times in 100 it comes out master-wrought.${rb ? '\n' + rb : ''}`)}>Reforge${it.r < 6 ? ` to ${RARITY[it.r + 1]} &mdash; ${reforgeCost(it)}` : ''}</button>
-          ${it.fit ? `<span class="chip gold"${tip(FITS[it.fit].what)}>${FITS[it.fit].name}</span><button class="mini" data-act="strip" data-v="${it.id}" ${stripBlock(it) ? 'disabled' : ''}${tip(`Removes the fitting, so that another can be added.${stripBlock(it) ? '\n' + stripBlock(it) : ''}`)}>Strip it &mdash; ${stripCost(it)}</button>` : work.map(k => { const fb = fitBlock(it, k); return `<button class="mini" data-act="fit" data-v="${it.id}" data-w="${k}" ${fb ? 'disabled' : ''}${tip(`${FITS[k].what}\nOne fitting per piece; it can be removed again for half the cost.${fb ? '\n' + fb : ''}`)}>${FITS[k].name}</button>`; }).join('') + `<small class="dim num">${fitCost(it)}</small>`}</div>`; })() : ''}
-      <div class="buyrow" style="margin:0 0 6px">${wearer ? `<small class="dim">Worn by <b>${wearer.name}</b>. Take it off him in his dossier to sell it or hand it on.</small>` : own ? `<button data-act="smithsell" data-v="${it.id}"${tip('He buys back at half the full price.')}>Sell back &mdash; ${Math.round(itemPrice(it) / 2)}</button><small class="dim">It is on your racks. Give it to a man below, or sell it back.</small>`
-            : `<button data-act="smithbuy" data-v="${it.id}" ${short ? 'disabled' : ''}${tip('Buy it for the racks, to give out later. Key: B')}>Buy for the racks &mdash; ${price}</button><small class="${short ? 'bad' : 'dim'}">${short ? `You are ${price - G.denarii} denarii short.` : `Leaves you ${G.denarii - price}. Or buy it straight onto a man below.`}</small>`}</div>
-      ${wearer ? '' : wearers ? `<div class="sendhead wearhead"><span>Who could wear it, best gain first</span></div><div class="list wearers ${G.roster.filter(g => fits(it, g)).length > 4 ? 'twoup' : ''}" data-pg="wearers" data-pg-at=".wearhead" data-pg-min="2" data-pg-name="the men who could wear it">${wearers}</div>` : `<div class="dim" style="font-size:13px">${it.slot === 'weapon' ? `Only a ${CLASSES[it.cls].name} can use it, and you have none.` : 'You have no one to wear it.'}</div>`}
+        return `<div class="workrow"><span class="lbl"${tip($t('main.viewSmith.work_the_smith_will_do_on_a'))}>${$t('main.viewSmith.smiths_work')}</span>
+          <button class="mini" data-act="reforge" data-v="${it.id}" ${rb ? 'disabled' : ''}${tip($t('main.viewSmith.takes_it_up_one_grade_to_v_for', { v: it.r < 6 ? RARITY[it.r + 1] : RARITY[6], v2: reforgeLimit() > 1 ? $t('main.viewSmith.two_pieces') : $t('main.viewSmith.one_piece'), reforgesDone: reforgesDone(), v3: Math.round(masterChance('reforge') * 100), v4: rb ? '\n' + rb : '' }))}>Reforge${it.r < 6 ? ` to ${RARITY[it.r + 1]} &mdash; ${reforgeCost(it)}` : ''}</button>
+          ${it.fit ? `<span class="chip gold"${tip(FITS[it.fit].what)}>${FITS[it.fit].name}</span><button class="mini" data-act="strip" data-v="${it.id}" ${stripBlock(it) ? 'disabled' : ''}${tip($t('main.viewSmith.removes_the_fitting_so_that', { v: stripBlock(it) ? '\n' + stripBlock(it) : '' }))}>${$t('main.viewSmith.strip_it_stripcost', { stripCost: stripCost(it) })}</button>` : work.map(k => { const fb = fitBlock(it, k); return `<button class="mini" data-act="fit" data-v="${it.id}" data-w="${k}" ${fb ? 'disabled' : ''}${tip($t('main.viewSmith.what_one_fitting_per_piece_it', { what: FITS[k].what, v: fb ? '\n' + fb : '' }))}>${FITS[k].name}</button>`; }).join('') + `<small class="dim num">${fitCost(it)}</small>`}</div>`; })() : ''}
+      <div class="buyrow" style="margin:0 0 6px">${wearer ? `<small class="dim">${$t('main.viewSmith.worn_by_name_take_it_off_him_in', { name: wearer.name })}</small>` : own ? `<button data-act="smithsell" data-v="${it.id}"${tip($t('main.viewSmith.he_buys_back_at_half_the_full'))}>${$t('main.viewSmith.sell_back_v', { v: Math.round(itemPrice(it) / 2) })}</button><small class="dim">${$t('main.viewSmith.it_is_on_your_racks_give_it_to_a')}</small>`
+            : `<button data-act="smithbuy" data-v="${it.id}" ${short ? 'disabled' : ''}${tip($t('main.viewSmith.buy_it_for_the_racks_to_give_out'))}>${$t('main.viewSmith.buy_for_the_racks_price', { price })}</button><small class="${short ? 'bad' : 'dim'}">${short ? $t('main.viewPatrons.cards.you_are_v_denarii_short', { v: price - G.denarii }) : $t('main.viewSmith.leaves_you_v_or_buy_it_straight', { v: G.denarii - price })}</small>`}</div>
+      ${wearer ? '' : wearers ? `<div class="sendhead wearhead"><span>${$t('main.viewSmith.who_could_wear_it_best_gain')}</span></div><div class="list wearers ${G.roster.filter(g => fits(it, g)).length > 4 ? 'twoup' : ''}" data-pg="wearers" data-pg-at=".wearhead" data-pg-min="2" data-pg-name="the men who could wear it">${wearers}</div>` : `<div class="dim" style="font-size:13px">${it.slot === 'weapon' ? $t('main.viewSmith.only_a_name_can_use_it_and_you', { name: CLASSES[it.cls].name }) : $t('main.viewSmith.you_have_no_one_to_wear_it')}</div>`}
     </div>`;
   }
   const up = lv < 4 ? SMITH_COST[lv] : 0;
   const forge = `<div class="panel forge"><div class="row">
       <div style="flex:1;min-width:200px"><h3${tip('smithlevel')}>${SMITH_NAMES[lv]} <span class="pips">${'●'.repeat(lv)}${'○'.repeat(4 - lv)}</span></h3>
-      <div class="dim forgesays">Offers ${4 + lv} pieces each market week, graded ${range[0]} to ${range[range.length - 1]}.${lv < 4 ? ` <span class="gold">Improved: ${5 + lv} pieces, graded ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0)[0]} to ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0).slice(-1)[0]}.</span>` : ' There is no finer forge in the empire.'}</div></div>
-      ${lv < 4 ? `<div style="text-align:right"><button data-act="smithup" ${G.denarii < up ? 'disabled' : ''}>Improve the forge &mdash; ${up}</button>${G.denarii < up ? `<small class="bad" style="display:block;font-size:11px">short by ${up - G.denarii}</small>` : ''}</div>` : ''}
+      <div class="dim forgesays">${$t('main.viewSmith.forge.offers_v_pieces_each_market_week', { v: 4 + lv, range: range[0], range2: range[range.length - 1], v2: lv < 4 ? ` <span class="gold">Improved: ${5 + lv} pieces, graded ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0)[0]} to ${RARITY.filter((_, i) => SMITH_ODDS[lv + 1][i] > 0).slice(-1)[0]}.</span>` : $t('main.viewSmith.forge.there_is_no_finer_forge_in_the') })}</div></div>
+      ${lv < 4 ? `<div style="text-align:right"><button data-act="smithup" ${G.denarii < up ? 'disabled' : ''}>${$t('main.viewSmith.forge.improve_the_forge_up', { up })}</button>${G.denarii < up ? `<small class="bad" style="display:block;font-size:11px">${$t('main.viewSmith.forge.short_by_v', { v: up - G.denarii })}</small>` : ''}</div>` : ''}
     </div>
-    <div class="workrow"><span class="lbl"${tip(`Pay now, 20% over the usual price, and the piece you order is on your racks on the next market week: grade ${RARITY[forgeMax()]}, the best this forge makes. About ${Math.round(masterChance('order') * 100)} times in 100 it comes out master-wrought: permanently better than its grade.`)}>Commission</span>
-      ${S.order ? `<b class="gold">${RARITY[S.order.r]} ${S.order.slot === 'weapon' ? WEAPON_NAMES[S.order.cls] : SLOT_INFO[S.order.slot].piece}</b> <small class="dim">ready on the next market week</small>`
+    <div class="workrow"><span class="lbl"${tip($t('main.viewSmith.forge.pay_now_20_over_the_usual_price', { RARITY: RARITY[forgeMax()], v: Math.round(masterChance('order') * 100) }))}>${$t('main.viewSmith.forge.commission')}</span>
+      ${S.order ? `${$t('main.viewSmith.forge.rarity_v_ready_on_the_next', { RARITY: RARITY[S.order.r], v: S.order.slot === 'weapon' ? WEAPON_NAMES[S.order.cls] : SLOT_INFO[S.order.slot].piece })}`
         : [...new Set(G.roster.map(g => g.cls))].map(k => `<button class="mini" data-act="smithorder" data-v="weapon" data-w="${k}" ${orderItemBlock('weapon') ? 'disabled' : ''}${tip(`A grade ${RARITY[forgeMax()]} ${WEAPON_NAMES[k]} for ${orderItemCost('weapon')}.`)}>${WEAPON_NAMES[k]}</button>`).join('')
           + ARMOR_SLOTS.map(k => `<button class="mini" data-act="smithorder" data-v="${k}" ${orderItemBlock(k) ? 'disabled' : ''}${tip(`A grade ${RARITY[forgeMax()]} ${SLOT_INFO[k].piece} for ${orderItemCost(k)}.`)}>${SLOT_INFO[k].piece}</button>`).join('')}</div>
-    ${outclassed().length ? `<div class="workrow"><span class="lbl">Racks</span><button class="mini ${ui.clearArm ? 'primary' : ''}" data-act="smithclear"${tip(`Sells the ${outclassed().length} spare piece${outclassed().length === 1 ? '' : 's'} that would not improve any of your men and are not the best of their kind on the racks: ${outclassed().map(x => RARITY[x.r] + ' ' + itemName(x)).join(', ')}.`)}>${ui.clearArm ? 'Sure? ' : ''}Sell what no one needs &mdash; ${outclassed().reduce((n, x) => n + Math.round(itemPrice(x) / 2), 0)}</button></div>` : ''}
+    ${outclassed().length ? `<div class="workrow"><span class="lbl">${$t('main.viewSmith.forge.racks')}</span><button class="mini ${ui.clearArm ? 'primary' : ''}" data-act="smithclear"${tip($t('main.viewSmith.forge.sells_the_length_spare_piece_v', { length: outclassed().length, v: outclassed().length === 1 ? '' : 's', join: outclassed().map(x => RARITY[x.r] + ' ' + itemName(x)).join(', ') }))}>${$t('main.viewSmith.forge.v_sell_what_no_one_needs_reduce', { v: ui.clearArm ? $t('main.viewMarket.card.sure') : '', reduce: outclassed().reduce((n, x) => n + Math.round(itemPrice(x) / 2), 0) })}</button></div>` : ''}
     ${armourerRow()}
     </div>`;
   return `<div class="fill even">
-    <div><h2>For sale <small>${S.stock.length} piece${S.stock.length === 1 ? '' : 's'}</small></h2>
+    <div><h2>${$t('main.viewSmith.for_sale_length_piece_v', { length: S.stock.length, v: S.stock.length === 1 ? '' : 's' })}</h2>
       <div class="daymore mkt">
-        <span${tip('denarii')}>purse <b class="num">${G.denarii}</b></span>
-        <span${tip('The smith lays out new pieces every market week (every fifth week); what he has not sold is gone.')}>new stock ${dg === 0 ? '<b>this week</b>' : `in <b class="num">${dg}</b> week${dg === 1 ? '' : 's'}`}</span>
-        <span${tip('armoury')}><b class="num">${G.armoury.length}</b> spare on your racks</span>
-        <span${tip('rarity')}>grades ${RARITY.map((r, k) => `<span class="rar r${k}">${r}</span>`).join('')}</span></div>
-      ${paneTabs('sside', [['stock', 'For sale', S.stock.length], ['racks', 'Your armoury', G.armoury.length, TIPS.armoury + ' \u25b2 marks a gain for one of your men.'], ...(kit ? [['kit', 'What your men wear', 0, 'Every man\'s kit, a piece to a slot. Click one to see it.']] : []), ['forge', 'The forge', 0, 'The smith\'s forge and what he makes to order.' + (lv < 4 ? ' It can be improved.' : '')]])}
+        <span${tip('denarii')}>${$t('main.viewMarket.purse_denarii', { denarii: G.denarii })}</span>
+        <span${tip($t('main.viewSmith.the_smith_lays_out_new_pieces'))}>${$t('main.viewSmith.new_stock_v', { v: dg === 0 ? `<b>${$t('main.HINTS.text.this_week')}</b>` : `${$t('main.viewMarket.in_dg_week_v', { dg, v: dg === 1 ? '' : 's' })}` })}</span>
+        <span${tip('armoury')}>${$t('main.viewSmith.length_spare_on_your_racks', { length: G.armoury.length })}</span>
+        <span${tip('rarity')}>${$t('main.viewSmith.grades_join', { join: RARITY.map((r, k) => `<span class="rar r${k}">${r}</span>`).join('') })}</span></div>
+      ${paneTabs('sside', [['stock', $t('main.viewMarket.for_sale'), S.stock.length], ['racks', $t('main.viewSmith.your_armoury'), G.armoury.length, $t('main.viewSmith.armoury_marks_a_gain_for_one_of', { armoury: TIPS.armoury })], ...(kit ? [['kit', $t('main.viewSmith.what_your_men_wear'), 0, $t('main.viewSmith.every_mans_kit_a_piece_to_a_slot')]] : []), ['forge', $t('main.viewSmith.the_forge'), 0, $t('main.viewSmith.the_smiths_forge_and_what_he', { v: lv < 4 ? $t('main.viewSmith.it_can_be_improved') : '' })]])}
       <div class="pane" data-pane="smith">${side === 'forge' ? forge : side === 'racks' ? `<div class="panel racks" data-pg="racks" data-pg-name="your racks">${racks}</div>`
         : side === 'kit' ? `<div class="panel kit ${G.roster.length > 4 ? 'two' : ''}" style="--kc:${kitSz}px" data-pg="kit" data-pg-items=".kitrow:not(.head)" data-pg-name="what your men wear">${kitHead}${G.roster.length > 4 ? kitHead : ''}${kit}</div>`
         : `<div class="panel list stall ${S.stock.length > 5 ? 'row8' : ''}" data-pg="stock" data-pg-name="the pieces for sale">${stock}</div>`}</div></div>
-    <div><div class="pane" data-pane="piece">${card || '<div class="listnote">Nothing is for sale, on your racks or worn: there is no piece to look at.</div>'}</div></div>
+    <div><div class="pane" data-pane="piece">${card || `<div class="listnote">${$t('main.viewSmith.nothing_is_for_sale_on_your')}</div>`}</div></div>
   </div>`;
 }
 
@@ -2656,76 +2652,76 @@ const cap1 = t => t[0].toUpperCase() + t.slice(1);
 function dynastyPanel() {
   const D = G.dynasty;
   if (D.gen === 1 && !D.history.length) return '';
-  const boons = D.boons.map(b => `<span class="chip gold"${tip(BOONS[b].desc)}>${BOONS[b].name}</span>`).join('') || '<span class="dim">No boons yet.</span>';      // what each gives, when the mouse rests on it
+  const boons = D.boons.map(b => `<span class="chip gold"${tip(BOONS[b].desc)}>${BOONS[b].name}</span>`).join('') || `<span class="dim">${$t('main.dynastyPanel.boons.no_boons_yet')}</span>`;      // what each gives, when the mouse rests on it
   const tree = Object.keys(D.tree).filter(k => D.tree[k]).map(k => `<div class="dline"${tip(LEGACY_TREE[k].desc(D.tree[k]))}><b>${LEGACY_TREE[k].name}</b> <span class="pips">${'●'.repeat(D.tree[k])}</span> <span class="dim">${LEGACY_TREE[k].desc(D.tree[k])}</span></div>`).join('');
-  const past = D.history.slice(-4).reverse().map(h => `<div class="dline"><b>${cap1(ordinal(h.gen))}</b> <span class="dim">${h.days} weeks &middot; the ${h.tier} &middot; ${h.fame} fame &middot; ${h.wins} victories &middot; left ${h.earned} legacy</span></div>`).join('');
-  return `<div class="subhead"><span>The dynasty</span><small>${ordinal(D.gen)} generation &middot; ${D.points} legacy unspent</small></div><div class="readymen">${boons}</div>
-    ${tree ? `<div class="subhead"><span>What the house has learned</span></div>${tree}` : ''}${past ? `<div class="subhead"><span>Those who came before</span><small>${D.history.length > 4 ? 'the last four' : ''}</small></div>${past}` : ''}`;
+  const past = D.history.slice(-4).reverse().map(h => `<div class="dline">${$t('main.dynastyPanel.past.cap1_days_weeks_the_tier_fame', { cap1: cap1(ordinal(h.gen)), days: h.days, tier: h.tier, fame: h.fame, wins: h.wins, earned: h.earned })}</div>`).join('');
+  return `<div class="subhead">${$t('main.dynastyPanel.the_dynasty_ordinal_generation', { ordinal: ordinal(D.gen), points: D.points })}</div><div class="readymen">${boons}</div>
+    ${tree ? `<div class="subhead"><span>${$t('main.dynastyPanel.what_the_house_has_learned')}</span></div>${tree}` : ''}${past ? `<div class="subhead">${$t('main.dynastyPanel.those_who_came_before_v', { v: D.history.length > 4 ? $t('main.dynastyPanel.the_last_four') : '' })}</div>${past}` : ''}`;
 }
 
 // The succession, shown when debt has taken the ludus or its cells stand empty. Four steps; it cannot be closed.
 function ruinModal() {
   const R = G.ruin, D = G.dynasty;
-  const steps = `<div class="dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px">The succession &middot; ${R.step + 1} of 4</div>`;
+  const steps = `<div class="dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px">${$t('main.ruinModal.steps.the_succession_v_of_4', { v: R.step + 1 })}</div>`;
   if (R.step === 0) {
     const h = D.history[D.history.length - 1];
     const fall = R.why === 'field'
-      ? '<h2>Nobody comes home</h2><p>The last of the men you marched out with is dead on the road, a long way from the sand, and there is nobody left to stand between you and whoever killed them. The school waits a week for its lanista, and then another. The gates are chained shut.</p>'
+      ? `<h2>${$t('main.ruinModal.fall.nobody_comes_home')}</h2><p>${$t('main.ruinModal.fall.the_last_of_the_men_you_marched')}</p>`
       : R.why === 'empty'
-      ? '<h2>The gates are chained</h2><p>Your cells are empty and your purse cannot fill them. A school with no men is no school: the gates are chained shut, and the house is sold for what its walls will fetch.</p>'
-      : '<h2>The creditors come</h2><p>The weeks of grace are spent and the purse is still empty. They arrive at dawn with soldiers and a magistrate\'s seal, and take the ludus, the men and the keys.</p>';
+      ? `<h2>${$t('main.ruinModal.fall.the_gates_are_chained')}</h2><p>${$t('main.ruinModal.fall.your_cells_are_empty_and_your')}</p>`
+      : `<h2>${$t('main.ruinModal.fall.the_creditors_come')}</h2><p>${$t('main.ruinModal.fall.the_weeks_of_grace_are_spent_and')}</p>`;
     return `${steps}${fall}
-      <p>But a house is more than its walls. Your heir will begin again, and the family keeps what this ludus earned.</p>
-      <ul><li>Lasted <b class="num">${h.days}</b> weeks</li><li>Reached the <b>${h.tier}</b> with <b class="num">${h.fame}</b> fame</li><li>Won <b class="num">${h.wins}</b> bouts</li></ul>
-      <p>The house earns <b class="gold num">${R.earned}</b> legacy${D.points > R.earned ? `, and holds <b class="num">${D.points}</b> in all` : ''}.</p>
-      <div class="row"><button class="primary" data-act="ruinstep" data-v="${G.roster.length ? 1 : R.offers.length ? 2 : 3}">Send for your heir</button></div>`;      // with nobody left to smuggle out, that step is passed over
+      <p>${$t('main.ruinModal.but_a_house_is_more_than_its')}</p>
+      <ul><li>${$t('main.ruinModal.lasted_days_weeks', { days: h.days })}</li><li>${$t('main.ruinModal.reached_the_tier_with_fame_fame', { tier: h.tier, fame: h.fame })}</li><li>${$t('main.ruinModal.won_wins_bouts', { wins: h.wins })}</li></ul>
+      <p>${$t('main.ruinModal.the_house_earns_earned_legacy_v', { earned: R.earned, v: D.points > R.earned ? `${$t('main.ruinModal.and_holds_points_in_all', { points: D.points })}` : '' })}</p>
+      <div class="row"><button class="primary" data-act="ruinstep" data-v="${G.roster.length ? 1 : R.offers.length ? 2 : 3}">${$t('main.ruinModal.send_for_your_heir')}</button></div>`;      // with nobody left to smuggle out, that step is passed over
   }
   if (R.step === 1) {
     const men = G.roster.map(g => `<p><button class="${R.fighter === g.id ? 'primary' : ''}" data-act="ruinpick" data-v="${g.id}">${g.name}</button>
-      <span class="dim">${RANKS[g.rank].name} ${CLASSES[g.cls].name}, ${g.wins} victories, might ${Math.round(power(g))}</span></p>`).join('');
-    return `${steps}<h2>One man goes with him</h2>
-      <p>There is time to get one fighter out through the kitchen gate before the seal goes on the doors. He will arrive with nothing but his skill, and less of that than he had: a hard road wears a man down.</p>
-      ${men || '<p class="dim">There is nobody left to send.</p>'}
-      <p><button class="${R.fighter === null ? 'primary' : ''}" data-act="ruinpick" data-v="0">Send no one</button></p>
-      <div class="row"><button class="primary" data-act="ruinstep" data-v="${R.offers.length ? 2 : 3}">Continue</button></div>`;
+      <span class="dim">${$t('main.ruinModal.men.name_name2_wins_victories_might', { name: RANKS[g.rank].name, name2: CLASSES[g.cls].name, wins: g.wins, power: Math.round(power(g)) })}</span></p>`).join('');
+    return `${steps}<h2>${$t('main.ruinModal.one_man_goes_with_him')}</h2>
+      <p>${$t('main.ruinModal.there_is_time_to_get_one_fighter')}</p>
+      ${men || `<p class="dim">${$t('main.ruinModal.there_is_nobody_left_to_send')}</p>`}
+      <p><button class="${R.fighter === null ? 'primary' : ''}" data-act="ruinpick" data-v="0">${$t('main.ruinModal.send_no_one')}</button></p>
+      <div class="row"><button class="primary" data-act="ruinstep" data-v="${R.offers.length ? 2 : 3}">${$t('main.okBtn.continue')}</button></div>`;
   }
   if (R.step === 2) {
     const cards = R.offers.map(b => `<div class="panel" style="margin:8px 0;padding:10px;${R.boon === b ? 'border-color:var(--gold)' : ''}">
-      <b class="gold">${BOONS[b].name}</b> <span class="chip">${['', 'Common', 'Uncommon', 'Rare'][BOONS[b].tier]}</span>
+      <b class="gold">${BOONS[b].name}</b> <span class="chip">${['', $t('main.ruinModal.cards.common'), $t('main.ruinModal.cards.uncommon'), $t('main.ruinModal.cards.rare')][BOONS[b].tier]}</span>
       <div style="margin:4px 0 8px">${BOONS[b].desc}</div>
-      <button class="${R.boon === b ? 'primary' : ''}" data-act="ruinboon" data-v="${b}">${R.boon === b ? 'Chosen' : 'Keep this'}</button></div>`).join('');
-    return `${steps}<h2>What the family keeps</h2>
-      <p>Not everything can be carried out of a ruin. Choose one of these; it stays with the house for every generation to come.</p>
+      <button class="${R.boon === b ? 'primary' : ''}" data-act="ruinboon" data-v="${b}">${R.boon === b ? $t('main.ruinModal.cards.chosen') : $t('main.ruinModal.cards.keep_this')}</button></div>`).join('');
+    return `${steps}<h2>${$t('main.ruinModal.what_the_family_keeps')}</h2>
+      <p>${$t('main.ruinModal.not_everything_can_be_carried')}</p>
       ${cards}
-      <div class="row"><button class="primary" data-act="ruinstep" data-v="3" ${R.boon ? '' : 'disabled'}>Continue</button></div>`;
+      <div class="row"><button class="primary" data-act="ruinstep" data-v="3" ${R.boon ? '' : 'disabled'}>${$t('main.okBtn.continue')}</button></div>`;
   }
   const rows = Object.keys(LEGACY_TREE).map(k => {
     const T = LEGACY_TREE[k], l = D.tree[k] || 0, c = legacyCost(k);
     return `<div class="panel"><div class="row"><div style="flex:1;min-width:200px"><b>${T.name}</b> <span class="pips">${'●'.repeat(l)}${'○'.repeat(T.cost.length - l)}</span>
-      <div class="dim" style="font-size:13px">${c === null ? T.desc(l) : (l ? T.desc(l) + ' Next: ' : '') + T.desc(l + 1)}</div></div>
-      ${c === null ? '<span class="dim">Complete</span>' : `<button data-act="ruinbuy" data-v="${k}" ${D.points < c ? 'disabled' : ''}>${c} legacy</button>`}</div></div>`;
+      <div class="dim" style="font-size:13px">${c === null ? T.desc(l) : (l ? $t('main.ruinModal.rows.desc_next', { desc: T.desc(l) }) : '') + T.desc(l + 1)}</div></div>
+      ${c === null ? `<span class="dim">${$t('main.ruinModal.rows.complete')}</span>` : `<button data-act="ruinbuy" data-v="${k}" ${D.points < c ? 'disabled' : ''}>${$t('main.ruinModal.rows.c_legacy', { c })}</button>`}</div></div>`;
   }).join('');
-  return `${steps}<h2>The family ledger</h2>
-    <p>Legacy buys lasting advantages for every heir. What you do not spend now is kept for the next time. <b class="gold num">${D.points}</b> legacy to spend.</p>
+  return `${steps}<h2>${$t('main.ruinModal.the_family_ledger')}</h2>
+    <p>${$t('main.ruinModal.legacy_buys_lasting_advantages', { points: D.points })}</p>
     <div class="ledgrid">${rows}</div>
-    <div class="row"><button class="primary" data-act="ruinstart">Begin as the heir</button></div>`;
+    <div class="row"><button class="primary" data-act="ruinstart">${$t('main.ruinModal.begin_as_the_heir')}</button></div>`;
 }
 function refreshRuin() { modalQueue[0] = ruinModal(); paintModal(); }
 
 function heirIntro() {
   const D = G.dynasty, kept = D.boons.map(b => `<li><b>${BOONS[b].name}.</b> ${BOONS[b].desc}</li>`).join('');
   const tree = Object.keys(D.tree).filter(k => D.tree[k]).map(k => `<li><b>${LEGACY_TREE[k].name}.</b> ${LEGACY_TREE[k].desc(D.tree[k])}</li>`).join('');
-  showModal(`<h2>The ${ordinal(D.gen)} generation</h2>
-    <p>The old ludus is sealed and sold. You have a rented yard, ${G.roster.length} fighters and ${G.denarii} denarii, and the name of a house that has done this before.</p>
-    ${kept || tree ? `<p>What the family kept:</p><ul>${kept}${tree}</ul>` : ''}
-    ${okBtn('Open the gates')}`);
+  showModal(`<h2>${$t('main.heirIntro.the_ordinal_generation', { ordinal: ordinal(D.gen) })}</h2>
+    <p>${$t('main.heirIntro.the_old_ludus_is_sealed_and_sold', { length: G.roster.length, denarii: G.denarii })}</p>
+    ${kept || tree ? `<p>${$t('main.heirIntro.what_the_family_kept')}</p><ul>${kept}${tree}</ul>` : ''}
+    ${okBtn($t('main.heirIntro.open_the_gates'))}`);
 }
 
 function provincePanel() {
   const M = wildMap(), relics = M.relics.map(k => RELICS[k].name).join(', '), lead = eagleLead();
   if (!M.cleared && !M.story && wildExplored() < 0.005) return '';
-  return `<div class="subhead"><span>The province</span><small>${Math.round(wildExplored() * 100)}% of the country walked &middot; ${M.cleared} places dealt with${relics ? ` &middot; found: ${relics}` : ''}</small></div>
-    ${lead ? `<div class="quietnote"><b>The eagle of the Seventeenth.</b> ${lead}</div>` : ''}`;
+  return `<div class="subhead">${$t('main.provincePanel.the_province_v_of_the_country', { v: Math.round(wildExplored() * 100), cleared: M.cleared, v2: relics ? $t('main.provincePanel.found_relics', { relics }) : '' })}</div>
+    ${lead ? `<div class="quietnote">${$t('main.provincePanel.the_eagle_of_the_seventeenth', { lead })}</div>` : ''}`;
 }
 
 // The main story as the house has written it down: a line for each chapter told, the uncle's note, and what is waited for.
@@ -2733,13 +2729,13 @@ function sagaPanel() {
   const J = typeof sagaJournal === 'function' && sagaJournal();
   if (!J) return '';
   const owed = J.note.state === 'owed';
-  return `<div class="subhead"><span>What the uncle owed</span><small>${owed ? `owed to Senator Aquila: <b class="num">${J.note.sum.toLocaleString('en')}</b> denarii, when Rome sends for the school` : J.note.state === 'paid' ? 'the note is paid' : 'the note is void'}</small></div>
+  return `<div class="subhead">${$t('main.sagaPanel.what_the_uncle_owed_v', { v: owed ? `${$t('main.sagaPanel.owed_to_senator_aquila', { toLocaleString: J.note.sum.toLocaleString('en') })}` : J.note.state === 'paid' ? $t('main.sagaPanel.the_note_is_paid') : $t('main.sagaPanel.the_note_is_void') })}</div>
     ${J.lines.map(x => `<div class="quietnote"><b>Week ${x.d}.</b> ${x.t}</div>`).join('')}
     <div class="quietnote dim">${J.next}</div>`;
 }
 
-const LOG_FILTERS = [['all', 'Everything'], ['gold', 'Great weeks'], ['good', 'Good news'], ['bad', 'Bad news']];
-const LOG_ABOUT = [['all', 'Any matter'], ['sand', 'The sand'], ['road', 'The road'], ['house', 'The house'], ['men', 'The men']];
+const LOG_FILTERS = [['all', $t('main.LOG_FILTERS.everything')], ['gold', $t('main.LOG_FILTERS.great_weeks')], ['good', $t('main.LOG_FILTERS.good_news')], ['bad', $t('main.LOG_FILTERS.bad_news')]];
+const LOG_ABOUT = [['all', $t('main.LOG_ABOUT.any_matter')], ['sand', $t('main.HELP_TABS.the_sand')], ['road', $t('main.LOG_ABOUT.the_road')], ['house', $t('main.viewFacilities.the_house')], ['men', $t('main.viewLudus.flip.the_men')]];
 function viewChronicle() {
   const f = LOG_FILTERS.some(x => x[0] === ui.lfilter) ? ui.lfilter : 'all';
   const topic = LOG_ABOUT.some(x => x[0] === ui.ltopic) ? ui.ltopic : 'all';
@@ -2750,73 +2746,73 @@ function viewChronicle() {
   // (as the pane was last measured: logFit).
   const LOG_ROOM = ui.logRoom || 308, pages = [[]]; { let used = 0, d0 = null; for (const e of shown.slice().reverse()) { const cost = (e.d !== d0 ? 22 : 0) + 3 + 17.6 * Math.max(1, Math.ceil(String(e.t).replace(/<[^>]+>/g, '').length / 76)); if (used + cost > LOG_ROOM && pages[pages.length - 1].length) { pages.push([]); used = 0; d0 = null; } used += cost + (e.d !== d0 && !used ? -5 : 0); d0 = e.d; pages[pages.length - 1].push(e); } }
   const pg = clamp(ui.lpage || 0, 0, pages.length - 1); ui.lpage = pg;
-  const pager = pages.length > 1 ? `<span class="pager"><button class="mini" data-act="lpage" data-v="-1" ${pg === 0 ? 'disabled' : ''}${tip('The page of newer entries.')} aria-label="Newer">&lsaquo;</button><span${tip(`Page ${pg + 1} of ${pages.length}: ${shown.length} of the last ${G.log.length} entries.`)}>${pg + 1} / ${pages.length}</span><button class="mini" data-act="lpage" data-v="1" ${pg >= pages.length - 1 ? 'disabled' : ''}${tip('The page of older entries.')} aria-label="Older">&rsaquo;</button></span>` : '';
+  const pager = pages.length > 1 ? `<span class="pager"><button class="mini" data-act="lpage" data-v="-1" ${pg === 0 ? 'disabled' : ''}${tip($t('main.viewChronicle.pager.the_page_of_newer_entries'))} aria-label="${$t('main.viewChronicle.pager.newer')}">&lsaquo;</button><span${tip($t('main.viewChronicle.pager.page_v_of_length_length2_of_the', { v: pg + 1, length: pages.length, length2: shown.length, length3: G.log.length }))}>${pg + 1} / ${pages.length}</span><button class="mini" data-act="lpage" data-v="1" ${pg >= pages.length - 1 ? 'disabled' : ''}${tip($t('main.viewChronicle.pager.the_page_of_older_entries'))} aria-label="${$t('main.viewChronicle.pager.older')}">&rsaquo;</button></span>` : '';
   let rows = '', day = null;
   for (const e of pages[pg]) {
     if (e.d !== day) { day = e.d; const ago = G.day - e.d, P = G.dayPurse || {}, net = P[e.d] !== undefined && P[e.d - 1] !== undefined ? P[e.d] - P[e.d - 1] : null;
-      rows += `<div class="dayhead"><b>Week ${e.d}</b><span>${ago === 0 ? 'this week' : ago === 1 ? 'last week' : ago + ' weeks ago'}${gamesOn(e.d) ? ' &middot; a games week' : e.d > 0 && e.d % MARKET_EVERY === 0 ? ' &middot; market week' : ''}${net !== null ? ` &middot; <b class="num ${net < 0 ? 'bad' : net > 0 ? 'good' : 'dim'}"${tip('What the purse gained or lost over that whole week, everything counted.')}>${net > 0 ? '+' : ''}${net}</b> denarii` : ''}</span></div>`; }
+      rows += `<div class="dayhead">${$t('main.viewChronicle.week_d_v_v2_v3', { d: e.d, v: ago === 0 ? $t('main.HINTS.text.this_week') : ago === 1 ? $t('main.viewChronicle.last_week') : $t('main.viewChronicle.ago_weeks_ago', { ago }), v2: gamesOn(e.d) ? $t('main.viewChronicle.a_games_week') : e.d > 0 && e.d % MARKET_EVERY === 0 ? $t('main.viewChronicle.market_week') : '', v3: net !== null ? ` &middot; <b class="num ${net < 0 ? 'bad' : net > 0 ? 'good' : 'dim'}"${tip($t('main.viewChronicle.what_the_purse_gained_or_lost'))}>${net > 0 ? '+' : ''}${net}</b> ${$t('main.viewChronicle.denarii')}` : '' })}</div>`; }
     rows += `<div class="entry ${e.k}">${e.t}</div>`;
   }
   const count = k => G.log.filter(e => e.k === k).length;
   const filters = LOG_FILTERS.map(([k, n]) => `<button class="${f === k ? 'on' : ''}" data-act="lfilter" data-v="${k}">${n}${k === 'all' ? '' : ` <span class="num">${count(k)}</span>`}</button>`).join('');
-  const abouts = LOG_ABOUT.map(([k, n]) => `<button class="${topic === k ? 'on' : ''}" data-act="ltopic" data-v="${k}"${k === 'all' ? '' : tip(`Only what concerns ${n.toLowerCase()}, picked out by the words in each entry.`)}>${n}${k === 'all' ? '' : ` <span class="num">${G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, k)).length}</span>`}</button>`).join('');
+  const abouts = LOG_ABOUT.map(([k, n]) => `<button class="${topic === k ? 'on' : ''}" data-act="ltopic" data-v="${k}"${k === 'all' ? '' : tip($t('main.viewChronicle.abouts.only_what_concerns_n_picked_out', { n: n.toLowerCase() }))}>${n}${k === 'all' ? '' : ` <span class="num">${G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, k)).length}</span>`}</button>`).join('');
   // where the house stands
   const t = tier(), nextFame = t < TIERS.length - 1 ? TIERS[t + 1].fame : FINAL_FAME, base = TIERS[t].fame, T = G.tally, fought = T.wins + T.losses;
   const place = G.houses.filter(H => H.prestige > G.fame).length + 1;
   const standing = `<div class="panel housestand">
       <div class="kvs">
-        <div><span>Week</span><b class="num">${G.day}</b><small>${G.dynasty.gen > 1 ? ordinal(G.dynasty.gen) + ' generation' : 'of this ludus'}</small></div>
-        <div><span>Bouts</span><b class="num">${T.wins}&ndash;${T.losses}</b><small>${fought ? Math.round(T.wins / fought * 100) + '% won' : 'none fought yet'}</small></div>
-        <div><span>Standing</span><b class="num">${cap1(ordinal(place))}</b><small>of ${G.houses.length + 1} schools</small></div>
-        <div><span>Fallen</span><b class="num ${G.fallen.length ? 'bad' : ''}">${G.fallen.length}</b><small>${G.roster.length} in the cells now</small></div>
+        <div>${$t('main.viewChronicle.standing.week_day_v', { day: G.day, v: G.dynasty.gen > 1 ? $t('main.renderTop.ordinal_generation', { ordinal: ordinal(G.dynasty.gen) }) : $t('main.viewChronicle.standing.of_this_ludus') })}</div>
+        <div>${$t('main.viewChronicle.standing.bouts_wins_losses_v', { wins: T.wins, losses: T.losses, v: fought ? $t('main.viewChronicle.standing.v_won', { v: Math.round(T.wins / fought * 100) }) : $t('main.viewChronicle.standing.none_fought_yet') })}</div>
+        <div>${$t('main.viewChronicle.standing.standing_cap1_of_v_schools', { cap1: cap1(ordinal(place)), v: G.houses.length + 1 })}</div>
+        <div><span>${$t('main.savesModal.state.fallen')}</span><b class="num ${G.fallen.length ? 'bad' : ''}">${G.fallen.length}</b><small>${$t('main.viewChronicle.standing.length_in_the_cells_now', { length: G.roster.length })}</small></div>
       </div>
       <div class="famerow"${tip('fame')}><span>${TIERS[t].name}</span>${bar('prog', G.fame - base, nextFame - base)}<b class="num">${G.fame}</b></div>
-      <div class="dim" style="font-size:12px">${G.won ? 'The Great Arena is won. Everything after this is glory.' : t < TIERS.length - 1 ? `${nextFame - G.fame} more fame opens the ${TIERS[t + 1].name}: richer purses, harder men.` : `${Math.max(0, nextFame - G.fame)} more fame brings the final games.`}</div>
+      <div class="dim" style="font-size:12px">${G.won ? $t('main.viewChronicle.standing.the_great_arena_is_won') : t < TIERS.length - 1 ? $t('main.viewChronicle.standing.v_more_fame_opens_the_name', { v: nextFame - G.fame, name: TIERS[t + 1].name }) : $t('main.viewChronicle.standing.max_more_fame_brings_the_final', { max: Math.max(0, nextFame - G.fame) })}</div>
     </div>`;
   // the men who have done most for it
   const lead = (label, key, unit) => { const g = G.roster.slice().sort((a, b) => b[key] - a[key])[0]; return g && g[key] > 0 ? `<div><span>${label}</span><b>${g.name}</b><small>${g[key]} ${unit}${g[key] === 1 ? '' : 's'}</small></div>` : ''; };
-  const honours = lead('Most victories', 'wins', 'win') + lead('Most kills', 'kills', 'kill') + lead('Most famous', 'fame', 'fame');
+  const honours = lead($t('main.viewChronicle.honours.most_victories'), 'wins', 'win') + lead($t('main.viewChronicle.honours.most_kills'), 'kills', 'kill') + lead($t('main.viewChronicle.honours.most_famous'), 'fame', 'fame');
   // the years: where the house stood on each games week
   const A = (G.annals || []).slice(-40), top = Math.max(1, ...A.map(x => x.f));
-  const years = A.length > 1 ? `<div class="subhead"><span>The years</span><small>fame on each market week</small></div><div class="yearsbox"><div class="spark years"${tip(`Fame at each market week, from week ${A[0].d} to week ${A[A.length - 1].d}: ${A[0].f} to ${A[A.length - 1].f}. The marks are where each greater arena opens.`)}>${A.map(x => `<i style="height:${Math.max(4, Math.round(x.f / top * 100))}%"${tip(`Week ${x.d}: ${x.f} fame, ${x.w} won and ${x.l} lost, ${x.c} denarii.`)}></i>`).join('')}${TIERS.filter(x => x.fame > 0 && x.fame < top).map(x => `<u style="bottom:${Math.round(x.fame / top * 100)}%"></u>`).join('')}</div></div>` : '';
+  const years = A.length > 1 ? `<div class="subhead">${$t('main.viewChronicle.years.the_years_fame_on_each_market')}</div><div class="yearsbox"><div class="spark years"${tip($t('main.viewChronicle.years.fame_at_each_market_week_from', { d: A[0].d, d2: A[A.length - 1].d, f: A[0].f, f2: A[A.length - 1].f }))}>${A.map(x => `<i style="height:${Math.max(4, Math.round(x.f / top * 100))}%"${tip($t('main.viewChronicle.years.week_d_f_fame_w_won_and_l_lost_c', { d: x.d, f: x.f, w: x.w, l: x.l, c: x.c }))}></i>`).join('')}${TIERS.filter(x => x.fame > 0 && x.fame < top).map(x => `<u style="bottom:${Math.round(x.fame / top * 100)}%"></u>`).join('')}</div></div>` : '';
   const dyn = dynastyPanel();
-  const tabs = [['house', 'The house'], ['deeds', `Deeds <span class="num">${deedCount()}/${DEEDS.length}</span>`], ['records', 'Records'], ['men', `The men <span class="num">${G.fallen.length + (G.alumni || []).length}</span>`]].concat(dyn ? [['dynasty', 'Dynasty']] : []);
+  const tabs = [['house', $t('main.viewFacilities.the_house')], ['deeds', `Deeds <span class="num">${deedCount()}/${DEEDS.length}</span>`], ['records', $t('main.viewChronicle.tabs.records')], ['men', `${$t('main.viewChronicle.tabs.the_men_v', { v: G.fallen.length + (G.alumni || []).length })}`]].concat(dyn ? [['dynasty', $t('main.viewChronicle.tabs.dynasty')]] : []);
   const ct = tabs.some(x => x[0] === ui.ctab) ? ui.ctab : 'house';
   let right;
   if (ct === 'deeds') {
     const row = D => { const day = (G.deeds || {})[D.id], at = D.at ? D.at() : null;
-      return `<div class="deed ${day ? 'done' : ''}"${tip(`${D.name}: ${D.what}${day ? `\nDone on week ${day}.` : at ? `\n${Math.min(at[0], at[1])} of ${at[1]} so far.` : '\nNot yet.'}`)}><b>${D.name}</b><small>${D.what}</small><span class="num">${day ? 'week ' + day : at ? `${Math.min(at[0], at[1])}/${at[1]}` : '&mdash;'}</span></div>`; };
-    right = `<div class="deeds"${tip('Each deed can be earned once. If the house falls, every deed is worth one legacy point to the heir.')}>${DEEDS.map(row).join('')}</div>`;
+      return `<div class="deed ${day ? 'done' : ''}"${tip(`${D.name}: ${D.what}${day ? $t('main.viewChronicle.row.done_on_week_day', { day }) : at ? $t('main.viewChronicle.row.min_of_at_so_far', { min: Math.min(at[0], at[1]), at: at[1] }) : $t('main.viewChronicle.row.not_yet')}`)}><b>${D.name}</b><small>${D.what}</small><span class="num">${day ? $t('main.tourneyPanel.pastRow.week_day', { day }) : at ? `${Math.min(at[0], at[1])}/${at[1]}` : '&mdash;'}</span></div>`; };
+    right = `<div class="deeds"${tip($t('main.viewChronicle.each_deed_can_be_earned_once_if'))}>${DEEDS.map(row).join('')}</div>`;
   } else if (ct === 'records') {
-    const R = G.records || {}, rec = (label, k, fmt, none) => { const x = R[k]; return `<div${x ? tip(`${x.who}, against ${x.vs || 'the field'}, on week ${x.day}.`) : ''}><span>${label}</span><b class="num ${x ? '' : 'dim'}">${x ? fmt(x.v) : '&mdash;'}</b><small>${x ? `${x.who} &middot; week ${x.day}` : none}</small></div>`; };
+    const R = G.records || {}, rec = (label, k, fmt, none) => { const x = R[k]; return `<div${x ? tip($t('main.viewChronicle.rec.who_against_v_on_week_day', { who: x.who, v: x.vs || $t('main.viewChronicle.rec.the_field'), day: x.day })) : ''}><span>${label}</span><b class="num ${x ? '' : 'dim'}">${x ? fmt(x.v) : '&mdash;'}</b><small>${x ? $t('main.viewChronicle.rec.who_week_day', { who: x.who, day: x.day }) : none}</small></div>`; };
     const count = (label, v, sub) => `<div><span>${label}</span><b class="num ${v ? '' : 'dim'}">${v || 0}</b><small>${sub}</small></div>`;
-    right = `<div class="subhead"><span>The best of the house</span><small>in a single bout won</small></div><div class="panel recbox"><div class="kvs three recs">
-        ${rec('Richest purse', 'purse', v => v, 'no bout won yet')}${rec('Most fame', 'fame', v => '+' + v, 'no bout won yet')}${rec('Biggest wager won', 'wager', v => v, 'no wager won yet')}
-        ${rec('Quickest win', 'quick', v => v + 's', 'no bout won yet')}${rec('Longest fight won', 'long', v => v + 's', 'no bout won yet')}${rec('Loudest crowd', 'crowd', v => v + '%', 'no bout won yet')}</div></div>
-      <div class="subhead"><span>The tally</span></div><div class="panel recbox"><div class="kvs three recs">
-        ${count('Longest run', G.bestStreak, 'victories in a row')}${count('Clean sweeps', G.sweeps, 'whole cards won')}${count('Festival crowns', trophies(), 'held by the house')}
-        ${count('Laurels', (G.laurels || []).filter(x => !x.hid).length, 'tournaments won')}${count('Title defences', G.title && G.title.house === null ? G.title.defences : 0, G.title && G.title.house === null ? `${G.title.name} holds it` : 'the title is not yours')}${count('Bounties', wildMap().bounties, 'taken in the province')}
-        ${count('Places dealt with', wildMap().cleared, 'out in the country')}${count('Regions safe', safeRegions().length, `of ${Object.keys(regionTally()).length}`)}${count('Deeds', deedCount(), `of ${DEEDS.length}`)}</div></div>`;
+    right = `<div class="subhead">${$t('main.viewChronicle.the_best_of_the_house_in_a')}</div><div class="panel recbox"><div class="kvs three recs">
+        ${rec($t('main.viewChronicle.richest_purse'), 'purse', v => v, $t('main.viewChronicle.no_bout_won_yet'))}${rec($t('main.viewChronicle.most_fame'), 'fame', v => '+' + v, $t('main.viewChronicle.no_bout_won_yet'))}${rec($t('main.viewChronicle.biggest_wager_won'), 'wager', v => v, $t('main.viewChronicle.no_wager_won_yet'))}
+        ${rec($t('main.viewChronicle.quickest_win'), 'quick', v => v + 's', $t('main.viewChronicle.no_bout_won_yet'))}${rec($t('main.viewChronicle.longest_fight_won'), 'long', v => v + 's', $t('main.viewChronicle.no_bout_won_yet'))}${rec($t('main.viewChronicle.loudest_crowd'), 'crowd', v => v + '%', $t('main.viewChronicle.no_bout_won_yet'))}</div></div>
+      <div class="subhead"><span>${$t('main.viewChronicle.the_tally')}</span></div><div class="panel recbox"><div class="kvs three recs">
+        ${count($t('main.viewChronicle.longest_run'), G.bestStreak, $t('main.viewChronicle.victories_in_a_row'))}${count($t('main.viewChronicle.clean_sweeps'), G.sweeps, $t('main.viewChronicle.whole_cards_won'))}${count($t('main.viewChronicle.festival_crowns'), trophies(), $t('main.viewChronicle.held_by_the_house'))}
+        ${count($t('main.viewChronicle.laurels'), (G.laurels || []).filter(x => !x.hid).length, $t('main.viewChronicle.tournaments_won'))}${count($t('main.viewChronicle.title_defences'), G.title && G.title.house === null ? G.title.defences : 0, G.title && G.title.house === null ? $t('main.viewChronicle.name_holds_it', { name: G.title.name }) : $t('main.viewChronicle.the_title_is_not_yours'))}${count($t('main.viewChronicle.bounties'), wildMap().bounties, $t('main.viewChronicle.taken_in_the_province'))}
+        ${count($t('main.viewChronicle.places_dealt_with'), wildMap().cleared, $t('main.viewChronicle.out_in_the_country'))}${count($t('main.viewChronicle.regions_safe'), safeRegions().length, $t('main.viewChronicle.of_length', { length: Object.keys(regionTally()).length }))}${count($t('main.viewChronicle.deeds'), deedCount(), $t('main.viewChronicle.of_length', { length: DEEDS.length }))}</div></div>`;
   } else if (ct === 'men') {
     const WHY = { freed: 'freed', sold: 'sold', deserted: 'ran' };
-    const fallen = G.fallen.slice(-12).reverse().map(x => `<div class="lrow" style="cursor:default"${tip(`${x.name}${CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : ''}: ${x.wins} ${x.wins === 1 ? 'victory' : 'victories'}. Died on week ${x.day}${x.by ? ', killed by ' + x.by : ''}.`)}><div class="grow"><span class="t">${x.name}</span></div><span class="end dim">${x.wins}W &middot; week ${x.day}</span></div>`).join('');
-    const gone = (G.alumni || []).slice(-9).reverse().map(x => `<div class="lrow" style="cursor:default"${tip(`${x.name}${CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : ''}: ${x.wins} ${x.wins === 1 ? 'victory' : 'victories'}, ${x.kills} kill${x.kills === 1 ? '' : 's'}. ${x.why === 'freed' ? 'Given his freedom' : x.why === 'sold' ? 'Sold' : 'Ran'} on week ${x.day}.`)}><div class="grow"><span class="t">${x.name}</span></div><span class="end ${x.why === 'freed' ? 'gold' : 'dim'}">${WHY[x.why] || x.why} &middot; week ${x.day}</span></div>`).join('');
-    right = `${honours ? `<div class="subhead"><span>Honours</span><small>of the men you have now</small></div><div class="panel recbox"><div class="kvs three">${honours}</div></div>` : ''}
-      <div class="subhead"><span>The fallen</span><small>${G.fallen.length}${G.fallen.length > 12 ? ', the last twelve shown' : ''}</small></div>${fallen ? `<div class="panel list tight threeup menlist">${fallen}</div>` : '<div class="quietnote">No fighter of this house has died yet.</div>'}
-      <div class="subhead"><span>Those who left</span><small>${(G.alumni || []).length}${(G.alumni || []).length > 9 ? ', the last nine shown' : ''}</small></div>${gone ? `<div class="panel list tight threeup menlist">${gone}</div>` : '<div class="quietnote">Nobody has been sold, freed or lost to the road.</div>'}`;
+    const fallen = G.fallen.slice(-12).reverse().map(x => `<div class="lrow" style="cursor:default"${tip($t('main.viewChronicle.fallen.name_v_wins_v2_died_on_week_day', { name: x.name, v: CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : '', wins: x.wins, v2: x.wins === 1 ? $t('main.viewChronicle.fallen.victory') : $t('main.viewChronicle.fallen.victories'), day: x.day, v3: x.by ? $t('main.viewChronicle.fallen.killed_by_by', { by: x.by }) : '' }))}><div class="grow"><span class="t">${x.name}</span></div><span class="end dim">${$t('main.viewChronicle.fallen.wins_w_week_day', { wins: x.wins, day: x.day })}</span></div>`).join('');
+    const gone = (G.alumni || []).slice(-9).reverse().map(x => `<div class="lrow" style="cursor:default"${tip($t('main.viewChronicle.gone.name_v_wins_v2_kills_kill_v3_v4', { name: x.name, v: CLASSES[x.cls] ? ', ' + CLASSES[x.cls].name : '', wins: x.wins, v2: x.wins === 1 ? $t('main.viewChronicle.fallen.victory') : $t('main.viewChronicle.fallen.victories'), kills: x.kills, v3: x.kills === 1 ? '' : 's', v4: x.why === 'freed' ? $t('main.viewChronicle.gone.given_his_freedom') : x.why === 'sold' ? $t('main.viewChronicle.gone.sold') : $t('main.viewChronicle.gone.ran'), day: x.day }))}><div class="grow"><span class="t">${x.name}</span></div><span class="end ${x.why === 'freed' ? 'gold' : 'dim'}">${$t('main.viewChronicle.gone.v_week_day', { v: WHY[x.why] || x.why, day: x.day })}</span></div>`).join('');
+    right = `${honours ? `<div class="subhead">${$t('main.viewChronicle.honours_of_the_men_you_have_now')}</div><div class="panel recbox"><div class="kvs three">${honours}</div></div>` : ''}
+      <div class="subhead">${$t('main.viewChronicle.the_fallen_length_v', { length: G.fallen.length, v: G.fallen.length > 12 ? $t('main.viewChronicle.the_last_twelve_shown') : '' })}</div>${fallen ? `<div class="panel list tight threeup menlist">${fallen}</div>` : `<div class="quietnote">${$t('main.viewChronicle.no_fighter_of_this_house_has')}</div>`}
+      <div class="subhead">${$t('main.viewChronicle.those_who_left_length_v', { length: (G.alumni || []).length, v: (G.alumni || []).length > 9 ? $t('main.viewChronicle.the_last_nine_shown') : '' })}</div>${gone ? `<div class="panel list tight threeup menlist">${gone}</div>` : `<div class="quietnote">${$t('main.viewChronicle.nobody_has_been_sold_freed_or')}</div>`}`;
   } else if (ct === 'dynasty') {
     right = dyn;
   } else {
     right = `${standing}${years}${sagaPanel()}${provincePanel()}
-      <div class="row annacts"><button class="mini" data-act="tuton"${tip('steward')}>Summon the steward (tutorial)</button><button class="mini" data-act="askreset">Abandon this ludus and start anew</button></div>`;
+      <div class="row annacts"><button class="mini" data-act="tuton"${tip('steward')}>${$t('main.viewChronicle.summon_the_steward_tutorial')}</button><button class="mini" data-act="askreset">${$t('main.viewChronicle.abandon_this_ludus_and_start')}</button></div>`;
   }
   // Each column's heading shares a line with its tabs, and the pager stands with the second row of them: the room under
   // the picture goes to the log and the annals.
   return `<div class="fill">
-    <div><div class="chead"><h2${tip(`${shown.length} of the last ${G.log.length} entries.`)}>Chronicle</h2><div class="subtabs logtabs">${filters}<button class="copy" data-act="lcopy" ${shown.length ? '' : 'disabled'}${tip('Copies what is listed here, every page of it, as plain text: to keep the story of the house, or to send it to somebody.')}>${ui.lcopied === G.day + ':' + shown.length ? 'Copied' : 'Copy'}</button></div></div>
+    <div><div class="chead"><h2${tip($t('main.viewChronicle.length_of_the_last_length2', { length: shown.length, length2: G.log.length }))}>${$t('main.TAB_NAMES.chronicle.chronicle')}</h2><div class="subtabs logtabs">${filters}<button class="copy" data-act="lcopy" ${shown.length ? '' : 'disabled'}${tip($t('main.viewChronicle.copies_what_is_listed_here_every'))}>${ui.lcopied === G.day + ':' + shown.length ? $t('main.visitModal.copied') : $t('main.viewChronicle.copy')}</button></div></div>
       <div class="subtabs logtabs about">${abouts}${pager}</div>
-      <div class="pane" data-pane="log-${f}-${topic}-${pg}"><div class="panel log">${rows || '<div class="dim">Nothing of that kind has happened yet.</div>'}</div></div></div>
-    <div><div class="chead"><h2>Annals</h2><div class="subtabs logtabs">${tabs.map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-act="ctab" data-v="${k}"${k === 'deeds' ? tip('Achievements of the house, each earned once. Each is worth one legacy point to the heir if the house falls.') : ''}>${n}</button>`).join('')}</div></div>
+      <div class="pane" data-pane="log-${f}-${topic}-${pg}"><div class="panel log">${rows || `<div class="dim">${$t('main.viewChronicle.nothing_of_that_kind_has')}</div>`}</div></div></div>
+    <div><div class="chead"><h2>${$t('main.viewChronicle.annals')}</h2><div class="subtabs logtabs">${tabs.map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-act="ctab" data-v="${k}"${k === 'deeds' ? tip($t('main.viewChronicle.achievements_of_the_house_each')) : ''}>${n}</button>`).join('')}</div></div>
       <div class="pane" data-pane="annals-${ct}">${right}</div></div>
   </div>`;
 }
@@ -2896,11 +2892,11 @@ function eventPeople(c, id) {
   evFaces = [];
   const sp = EVENT_SPEAKS[id] || (EVENTS[id] && EVENTS[id].speaks) || '';      // (an event of the main story says who speaks in it as it is written: saga.js)
   const said = sp === 'house' ? (c && c.h && houseDef(c.h) ? 'house:' + c.h : '') : sp, who = said && folkSaid(said);
-  if (who) { const [kind, k] = said.split(':'), f = G.patrons[k]; evFaces.push({ speaks: who, note: kind === 'saga' ? SAGA_PEOPLE[k].note : f === undefined ? `${houseDef(k).name} &middot; ${feudWord(houseOf(k).grudge).toLowerCase()}` : `${STANDING.find(([m]) => f >= m)[1]} &middot; favour ${Math.round(f)}` }); }
+  if (who) { const [kind, k] = said.split(':'), f = G.patrons[k]; evFaces.push({ speaks: who, note: kind === 'saga' ? SAGA_PEOPLE[k].note : f === undefined ? `${houseDef(k).name} &middot; ${feudWord(houseOf(k).grudge).toLowerCase()}` : $t('main.eventPeople.note.find_favour_f', { find: STANDING.find(([m]) => f >= m)[1], f: Math.round(f) }) }); }
   for (const k of ['g', 'a', 'b']) { const v = c && c[k], g = typeof v === 'number' ? byId(v) : v && v.stats && v.name ? v : null; if (g && !evFaces.includes(g)) evFaces.push(g); }
   if (c && c.h && c.r) { const H = houseOf(c.h), g = H && H.roster.find(x => x.id === c.r); if (g) evFaces.push(g); }
   if (!evFaces.length) return '';
-  return `<div class="evwho">${evFaces.map((g, i) => g.speaks ? `<div><canvas width="96" height="112" data-evface="${i}"></canvas><div><b>${g.speaks[0].name}</b><small>${g.note}</small></div></div>` : `<div><canvas width="96" height="112" data-evface="${i}"></canvas><div><b>${g.name}</b><small>${CLASSES[g.cls] ? CLASSES[g.cls].name : ''} &middot; power ${rating(g)}${G.roster.includes(g) ? ` &middot; ${g.wins}W ${g.losses}L` : ' &middot; a stranger'}</small>
+  return `<div class="evwho">${evFaces.map((g, i) => g.speaks ? `<div><canvas width="96" height="112" data-evface="${i}"></canvas><div><b>${g.speaks[0].name}</b><small>${g.note}</small></div></div>` : `<div><canvas width="96" height="112" data-evface="${i}"></canvas><div><b>${g.name}</b><small>${CLASSES[g.cls] ? CLASSES[g.cls].name : ''} &middot; power ${rating(g)}${G.roster.includes(g) ? ` &middot; ${g.wins}W ${g.losses}L` : $t('main.eventPeople.a_stranger')}</small>
       ${G.roster.includes(g) ? `<div class="evbars"><span${tip('health')}>${bar('hp', g.hp, maxHp(g))}</span><span${tip('fatigue')}>${bar('fat', g.fatigue, 100)}</span><span${tip('morale')}>${bar('mor', g.morale, 100)}</span></div>` : ''}</div></div>`).join('')}</div>`;
 }
 const eventArt = id => { const sc = eventScene(id), y = $('#yard'); return sc ? `<canvas class="evart" data-evart="${sc}" width="${y && y.width > 100 ? y.width : 1180}" height="${y && y.width > 100 ? y.height : 380}"></canvas>` : ''; };
@@ -2919,29 +2915,29 @@ function eventSnap() {
 }
 function eventDiff(b) {
   const out = [], add = (text, cls) => out.push(`<span class="chip ${cls || ''}">${text}</span>`), sg = n => (n > 0 ? '+' : '&minus;') + Math.abs(Math.round(n));
-  if (G.denarii !== b.den) add(`${sg(G.denarii - b.den)} denarii`, G.denarii > b.den ? 'gold' : 'red');
-  if (G.fame !== b.fame) add(`Fame ${sg(G.fame - b.fame)}`, G.fame > b.fame ? 'gold' : 'red');
+  if (G.denarii !== b.den) add($t('main.eventDiff.sg_denarii', { sg: sg(G.denarii - b.den) }), G.denarii > b.den ? 'gold' : 'red');
+  if (G.fame !== b.fame) add($t('main.eventDiff.fame_sg', { sg: sg(G.fame - b.fame) }), G.fame > b.fame ? 'gold' : 'red');
   for (const k in b.pat) if (Math.round(G.patrons[k] - b.pat[k])) add(`${PATRONS[k].name.replace(/^The /, '')} ${sg(G.patrons[k] - b.pat[k])}`, G.patrons[k] > b.pat[k] ? 'good' : 'red');
-  for (const H of G.houses) { const d = Math.round(H.grudge - (b.feud[H.id] || 0)); if (d) add(`Feud with ${houseDef(H.id).name} ${sg(d)}`, d > 0 ? 'red' : 'good'); }
-  if (G.armoury.length > b.arm) add(`${G.armoury.length - b.arm} piece${G.armoury.length - b.arm === 1 ? '' : 's'} for the racks`, 'gold');
-  for (const g of G.roster) if (!b.men[g.id]) add(`${g.name} joins the ludus`, 'gold');
-  for (const id in b.men) if (!G.roster.some(g => g.id === +id)) add(`${b.men[id].name} is gone`, 'red');
+  for (const H of G.houses) { const d = Math.round(H.grudge - (b.feud[H.id] || 0)); if (d) add($t('main.eventDiff.feud_with_name_sg', { name: houseDef(H.id).name, sg: sg(d) }), d > 0 ? 'red' : 'good'); }
+  if (G.armoury.length > b.arm) add($t('main.eventDiff.v_piece_v2_for_the_racks', { v: G.armoury.length - b.arm, v2: G.armoury.length - b.arm === 1 ? '' : 's' }), 'gold');
+  for (const g of G.roster) if (!b.men[g.id]) add($t('main.eventDiff.name_joins_the_ludus', { name: g.name }), 'gold');
+  for (const id in b.men) if (!G.roster.some(g => g.id === +id)) add($t('main.eventDiff.name_is_gone', { name: b.men[id].name }), 'red');
   // what it did to each man; the same thing done to several is said once
   const per = [];
   for (const g of G.roster) {
     const o = b.men[g.id]; if (!o) continue;
     const bits = [];
     for (const k of STATS) if (g.stats[k] > o[k]) bits.push([`${STAT_NAMES[k]} +${g.stats[k] - o[k]}`, 1]);
-    for (const t of g.traits) if (!o.traits.includes(t) && TRAITS[t]) bits.push([`now ${TRAITS[t].name}`, TRAITS[t].good ? 1 : -1]);
-    if (g.injury > o.injury) bits.push([`laid up ${g.injury} week${g.injury === 1 ? '' : 's'}`, -1]); else if (g.injury < o.injury) bits.push([g.injury ? `mends sooner (${g.injury}d)` : 'healed', 1]);
-    if (Math.round(g.hp - o.hp) > 0 && g.injury >= o.injury) bits.push([`health ${sg(g.hp - o.hp)}`, 1]);
-    if (Math.round(g.morale - o.morale)) bits.push([`morale ${sg(g.morale - o.morale)}`, g.morale > o.morale ? 1 : -1]);
-    if (Math.round(g.fatigue - o.fatigue)) bits.push([`fatigue ${sg(g.fatigue - o.fatigue)}`, g.fatigue < o.fatigue ? 1 : -1]);
-    if ((g.xp || 0) > o.xp) bits.push([`experience +${(g.xp || 0) - o.xp}`, 1]);
+    for (const t of g.traits) if (!o.traits.includes(t) && TRAITS[t]) bits.push([$t('main.eventDiff.now_name', { name: TRAITS[t].name }), TRAITS[t].good ? 1 : -1]);
+    if (g.injury > o.injury) bits.push([$t('main.eventDiff.laid_up_injury_week_v', { injury: g.injury, v: g.injury === 1 ? '' : 's' }), -1]); else if (g.injury < o.injury) bits.push([g.injury ? $t('main.eventDiff.mends_sooner_injury_d', { injury: g.injury }) : 'healed', 1]);
+    if (Math.round(g.hp - o.hp) > 0 && g.injury >= o.injury) bits.push([$t('main.eventDiff.health_sg', { sg: sg(g.hp - o.hp) }), 1]);
+    if (Math.round(g.morale - o.morale)) bits.push([$t('main.eventDiff.morale_sg', { sg: sg(g.morale - o.morale) }), g.morale > o.morale ? 1 : -1]);
+    if (Math.round(g.fatigue - o.fatigue)) bits.push([$t('main.eventDiff.fatigue_sg', { sg: sg(g.fatigue - o.fatigue) }), g.fatigue < o.fatigue ? 1 : -1]);
+    if ((g.xp || 0) > o.xp) bits.push([$t('main.eventDiff.experience_v', { v: (g.xp || 0) - o.xp }), 1]);
     for (const [t, good] of bits) { let e = per.find(x => x.t === t); if (!e) per.push(e = { t, good, who: [] }); e.who.push(g.name); }
   }
-  for (const e of per) add(`${e.who.length >= 3 && e.who.length === G.roster.length ? 'Every man' : e.who.length > 3 ? e.who.length + ' men' : e.who.join(', ')}: ${e.t}`, e.good > 0 ? 'good' : 'red');
-  return out.length ? `<div class="evfx"><span class="lbl">What changed</span>${out.join('')}</div>` : '';
+  for (const e of per) add(`${e.who.length >= 3 && e.who.length === G.roster.length ? $t('main.eventDiff.every_man') : e.who.length > 3 ? $t('main.visitorRows.length_men', { length: e.who.length }) : e.who.join(', ')}: ${e.t}`, e.good > 0 ? 'good' : 'red');
+  return out.length ? `<div class="evfx">${$t('main.eventDiff.what_changed_join', { join: out.join('') })}</div>` : '';
 }
 function showEvent() {
   const pe = G.pendingEvent;
@@ -2949,31 +2945,31 @@ function showEvent() {
   if (!pe || !EVENTS[pe.id]) { G.pendingEvent = null; return; }
   const E = EVENTS[pe.id];
   if (typeof landStage === 'function' && landStage(pe)) return;      // the story or the quest of a place that has a picture: told there, beside it, and not in a window (lands.js)
-  const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : '<small>not possible now</small>'}</button>`; }).join('');
+  const btns = E.opts.map((o, i) => { const ok = !o.ok || o.ok(pe.c); return `<button class="evopt" data-act="evopt" data-v="${i}" ${ok ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${o.label(pe.c)}</span>${ok ? '' : `<small>${$t('main.showEvent.btns.not_possible_now')}</small>`}</button>`; }).join('');
   const tt = tutorState(), first = (tt.on || tt.hints) && !tt.seen.event;
   if (first) { tt.seen.event = true; save(); }
-  showModal(`<div class="ev">${eventArt(pe.id)}<h2>${E.title}</h2>${eventPeople(pe.c, pe.id)}<p class="evtext">${E.text(pe.c)}</p>${first ? '<p class="evnote"><b>Your steward:</b> events like this come up every few weeks, dominus. Every answer has a cost. After you choose, I will show you what changed. A greyed-out answer is one you cannot afford, or do not qualify for, this week.</p>' : ''}
+  showModal(`<div class="ev">${eventArt(pe.id)}<h2>${E.title}</h2>${eventPeople(pe.c, pe.id)}<p class="evtext">${E.text(pe.c)}</p>${first ? `<p class="evnote">${$t('main.showEvent.your_steward_events_like_this')}</p>` : ''}
     <div class="evopts">${btns}</div>
-    <div class="evfoot"><span>Your purse: <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> denarii</span><span>Keys 1&ndash;${E.opts.length} answer</span></div></div>`);
+    <div class="evfoot"><span>${$t('main.showEvent.your_purse')} <b class="num ${G.denarii < 0 ? 'bad' : ''}">${G.denarii}</b> ${$t('main.viewChronicle.denarii')}</span><span>${$t('main.showEvent.keys_1_length_answer', { length: E.opts.length })}</span></div></div>`);
   SFX.ui('scroll');
 }
 
 // The Emperor offers one boon once his Games are won: a button for each he offers (sagaBoons, saga.js).
-const sagaBoonRow = ks => `<p>The Emperor beckons you up to his box. "Ask," he says. "One thing."</p><div class="row">${ks.map(k => `<button class="primary" data-act="sagaboon" data-v="${k}"${tip(SAGA_BOONS[k].what())}>${SAGA_BOONS[k].label}</button>`).join('')}</div>`;
+const sagaBoonRow = ks => `<p>${$t('main.sagaBoonRow.the_emperor_beckons_you_up_to')}</p><div class="row">${ks.map(k => `<button class="primary" data-act="sagaboon" data-v="${k}"${tip(SAGA_BOONS[k].what())}>${SAGA_BOONS[k].label}</button>`).join('')}</div>`;
 function checkEnd() {
   if (titleOn()) return;      // (not over the main menu: it is said when the player goes on)
   if (G.ruin && !ui.ruinShown) { ui.ruinShown = true; modalQueue.length = 0; showModal(ruinModal()); return; }
   if (G.over && !ui.overShown) {
     ui.overShown = true;
-    const why = 'Your cells are empty and your purse cannot fill them. The gates are chained shut.';
-    showModal(`<h2>The ludus falls</h2><p>${why}</p><p class="dim">You lasted ${G.day} weeks and earned ${G.fame} fame.</p>
-      <div class="row"><button class="primary" data-act="reset">Begin again</button></div>`);
+    const why = $t('main.checkEnd.why.your_cells_are_empty_and_your');
+    showModal(`<h2>${$t('main.checkEnd.the_ludus_falls')}</h2><p>${why}</p><p class="dim">${$t('main.checkEnd.you_lasted_day_weeks_and_earned', { day: G.day, fame: G.fame })}</p>
+      <div class="row"><button class="primary" data-act="reset">${$t('main.checkEnd.begin_again')}</button></div>`);
   }
   if (G.won && !G.wonShown) {
     G.wonShown = true; save(); playtestSaw('games won');
     const E = typeof sagaEnding === 'function' && sagaEnding();      // (what the house did about the uncle's note, and the Emperor's boon: saga.js)
-    showModal(`<h2>Ave, lanista</h2><p>Your fighters stand alone on the sand of the Great Arena. The Emperor rises. Fifty thousand voices shout the name of your house.</p>
-      <p>You have won the Emperor's Games on week ${G.day}. The ludus is yours to run for as long as you like.</p>${E ? `<p>${E.said}</p>` : ''}${E && E.boons.length ? sagaBoonRow(E.boons) : `${E && E.last ? `<p class="dim">${E.last}</p>` : ''}${okBtn('Glory')}`}`);
+    showModal(`<h2>${$t('main.checkEnd.ave_lanista')}</h2><p>${$t('main.checkEnd.your_fighters_stand_alone_on_the')}</p>
+      <p>${$t('main.checkEnd.you_have_won_the_emperors_games', { day: G.day })}</p>${E ? `<p>${E.said}</p>` : ''}${E && E.boons.length ? sagaBoonRow(E.boons) : `${E && E.last ? `<p class="dim">${E.last}</p>` : ''}${okBtn($t('main.checkEnd.glory'))}`}`);
   }
 }
 
@@ -2992,7 +2988,7 @@ function upgradeShow(find, change) {
   const done = change();
   if (!done || !was) return done;
   upgradeEnd();
-  ui.upshow = { find, was, asked: performance.now(), t0: 0, el: null, old: null, still: typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches };
+  ui.upshow = { find, was, asked: performance.now(), t0: 0, el: null, old: null, still: typeof matchMedia === 'function' && !!matchMedia($t('main.sidePaint.prefers_reduced_motion_reduce')).matches };
   requestAnimationFrame(upgradeStep);
   return done;
 }
@@ -3051,22 +3047,22 @@ function fightTold(held) {
 // What fightTold says: the controls and nothing more, a line to each, on one page. (It ran to three pages that also
 // said what each blow does, how the other men answer and what beats what; nobody read them before a first fight.)
 const TOLD_KEYS = [
-  ['W A S D', 'Move'],
-  ['Left mouse', 'Strike the man he faces'],
-  ['Drag left mouse', 'Send the blow one of eight ways: each does something of its own'],
-  ['Right mouse + flick', 'Turn a blow or an ability, flicking against the red line it is drawn in'],
-  ['1 to 5', 'Use an ability, once the gold bar is full'],
-  ['Q', 'Keep the full bar for later'],
-  ['Tab, or click a foe', 'Change whom he faces'],
-  ['C, twice', 'Throw in the cloth: your worst-hurt man yields'],
-  ['P', 'Pause'],
+  ['W A S D', $t('main.TOLD_KEYS.move')],
+  [$t('main.TOLD_KEYS.left_mouse'), $t('main.TOLD_KEYS.strike_the_man_he_faces')],
+  [$t('main.TOLD_KEYS.drag_left_mouse'), $t('main.TOLD_KEYS.send_the_blow_one_of_eight_ways')],
+  [$t('main.TOLD_KEYS.right_mouse_flick'), $t('main.TOLD_KEYS.turn_a_blow_or_an_ability')],
+  ['1 to 5', $t('main.TOLD_KEYS.use_an_ability_once_the_gold_bar')],
+  ['Q', $t('main.TOLD_KEYS.keep_the_full_bar_for_later')],
+  [$t('main.helpModal.pages.tab_or_click_a_foe'), $t('main.TOLD_KEYS.change_whom_he_faces')],
+  [$t('main.helpModal.pages.c_twice'), $t('main.TOLD_KEYS.throw_in_the_cloth_your_worst')],
+  ['P', $t('main.TOLD_KEYS.pause')],
 ];
 function toldModal() {
-  return `<div class="told"><h2>Before he goes out</h2>
-    <p>On the sand <b>you fight as one of your men</b>, with your own hands. Every other man fights for himself.</p>
+  return `<div class="told"><h2>${$t('main.toldModal.before_he_goes_out')}</h2>
+    <p>${$t('main.toldModal.on_the_sand_you_fight_as_one_of')}</p>
     <dl>${TOLD_KEYS.map(([k, what]) => `<dt>${k}</dt><dd>${what}</dd>`).join('')}</dl>
-    <p>The keys are always written under the sand. To watch instead of fighting, press <b>You: fighting</b> there.</p>
-    <div class="row"><button class="primary" data-act="fightgo">To the sand</button></div></div>`;
+    <p>${$t('main.toldModal.the_keys_are_always_written')}</p>
+    <div class="row"><button class="primary" data-act="fightgo">${$t('main.boutCard.to_the_sand')}</button></div></div>`;
 }
 
 // A practice bout, from a man's Orders page: the player fights as him, with blunted swords, against another man of the
@@ -3081,9 +3077,9 @@ function startPractice(id, foeId) {
   const o = others.find(x => x.id === +foeId) || others.slice().sort((a, b) => Math.abs(power(a) - power(g)) - Math.abs(power(b) - power(g)))[0] || null;
   const whole = m => { const c = JSON.parse(JSON.stringify(m)); c.hp = maxHp(c); c.fatigue = 0; c.injury = 0; return c; };
   const a = whole(g), b = whole(o || g);
-  if (!o) { b.id = -1; b.name = 'His partner'; b.face = (g.face !== undefined ? g.face : g.id) + 13; }      // (his own likeness, with another man's face)
-  const B = createBattle([a], [b], { hands: true, blunt: true, mercy: [0, 0], tier: 0, names: ['Practice', 'Blunted swords'] });
-  openArena(B, { practice: g.id, foe: o ? o.id : 0 }, `<span style="color:${TEAM_COL[0]}">${g.name}</span> <span class="dim">against</span> <span style="color:#6fa4e6">${o ? o.name : 'his partner'}</span> &middot; <span class="dim">practice, with blunted swords</span>`);
+  if (!o) { b.id = -1; b.name = $t('main.startPractice.his_partner'); b.face = (g.face !== undefined ? g.face : g.id) + 13; }      // (his own likeness, with another man's face)
+  const B = createBattle([a], [b], { hands: true, blunt: true, mercy: [0, 0], tier: 0, names: [$t('main.helpModal.pages.practice'), $t('main.startPractice.B.blunted_swords')] });
+  openArena(B, { practice: g.id, foe: o ? o.id : 0 }, `<span style="color:${TEAM_COL[0]}">${g.name}</span> <span class="dim">${$t('main.startPractice.against')}</span> <span style="color:#6fa4e6">${o ? o.name : $t('main.startPractice.his_partner_2')}</span> ${$t('main.startPractice.practice_with_blunted_swords')}`);
 }
 // The arena is opened on a fight that has been made. (more: what the screen keeps of this fight besides the fight
 // itself, as whose bout it is and what is staked on it; head: the line over the sand that says who meets whom.)
@@ -3107,9 +3103,9 @@ function startFight(boutId, tourneyBout) {
   const odds = winOdds(picks, boutEnemies(b));
   G.denarii -= wager;
   const side = b.houseId ? houseDef(b.houseId) : b.visitId ? visitorOf(b.visitId) : null;      // whose colours the other side wears
-  const B = createBattle(picks, boutEnemies(b), { hands: !ui.watch, death: b.death, mercy: [mercyBonus(), 0], tier: b.final ? 4 : tier(), names: ['Your ludus', b.hunt ? 'The beasts' : b.house], hunt: !!b.hunt,
+  const B = createBattle(picks, boutEnemies(b), { hands: !ui.watch, death: b.death, mercy: [mercyBonus(), 0], tier: b.final ? 4 : tier(), names: [$t('main.viewRivals.rows.your_ludus'), b.hunt ? $t('main.startFight.B.the_beasts') : b.house], hunt: !!b.hunt,
     foeCol: side && side.col, foeColD: side && side.colD });
-  openArena(B, { bout: b, wager, pay: odds.pay, wkind: (ui.wkind || {})[b.id] || 'win' }, `<span style="color:${TEAM_COL[0]}">Your ludus</span> <span class="dim">vs</span> <span style="color:${side ? side.col : '#6fa4e6'}">${b.house}</span>${b.death ? ' &middot; <span class="death">to the death</span>' : ''}`);
+  openArena(B, { bout: b, wager, pay: odds.pay, wkind: (ui.wkind || {})[b.id] || 'win' }, `<span style="color:${TEAM_COL[0]}">${$t('main.viewRivals.rows.your_ludus')}</span> <span class="dim">${$t('main.startFight.vs')}</span> <span style="color:${side ? side.col : '#6fa4e6'}">${b.house}</span>${b.death ? ` ${$t('main.startFight.to_the_death')}` : ''}`);
 }
 // A fight out in the province: every fit man you have, against whatever was waiting (wilds.js sets it up). A trial
 // (F.trial) is one man's: the one who was named for it (F.solo), with blunted swords, so that nobody dies of it.
@@ -3119,9 +3115,9 @@ function startWildFight() {
   const all = fieldParty(), picks = F.solo ? [all.find(g => g.id === F.solo) || all[0]].filter(Boolean) : all;
   if (!picks.length) { G.field.fight = null; return; }
   if (fightTold(['wild'])) return;
-  for (const e of F.foes) if (!e.name) e.name = e.beast ? 'The great beast' : 'Their leader';      // nobody goes into a fight without a name to be called by
-  const B = createBattle(picks, F.foes, { hands: !ui.watch, wild: F.backdrop, hunt: !F.trial, blunt: !!F.trial, mercy: [mercyBonus(), 0], names: ['Your school', F.title] });
-  openArena(B, { wild: true }, `<span style="color:${TEAM_COL[0]}">Your school</span> <span class="dim">against</span> <span style="color:#6fa4e6">${F.title}</span>`);
+  for (const e of F.foes) if (!e.name) e.name = e.beast ? $t('main.startWildFight.the_great_beast') : $t('main.startWildFight.their_leader');      // nobody goes into a fight without a name to be called by
+  const B = createBattle(picks, F.foes, { hands: !ui.watch, wild: F.backdrop, hunt: !F.trial, blunt: !!F.trial, mercy: [mercyBonus(), 0], names: [$t('main.startWildFight.B.your_school'), F.title] });
+  openArena(B, { wild: true }, `<span style="color:${TEAM_COL[0]}">${$t('main.startWildFight.B.your_school')}</span> <span class="dim">${$t('main.startPractice.against')}</span> <span style="color:#6fa4e6">${F.title}</span>`);
 }
 // The east gate of the village: the way out to the province.
 // Walking up to the fountain when somebody is waiting there: they say what they want.
@@ -3141,24 +3137,24 @@ function outsideTold() {
   const M = wildMap();
   if (!M.toldOut) {
     M.toldOut = true; save();
-    showModal(`<h2>Outside the walls</h2>
-      <p>Four of the town's places stand out here, a short walk from the east gate, and each is named on the map:</p>
-      <ul><li><b>The arena</b>, north of the east road, where the games are held and your bouts are fought.</li>
-      <li><b>The tavern</b>, on the same road just outside the gate, where the <b>rival</b> houses drink, dice and bet.</li>
-      <li><b>The temple</b>, to the north of them, where the <b>patrons</b> are met.</li>
-      <li><b>The record house</b>, to the south, which keeps the <b>chronicle</b> of your house.</li></ul>
-      <p>Click one and the school walks to its door and goes in; or walk there with <b>W A S D</b>. Going to them costs no time: the week only ends when you end it. To go home, walk back in at the gate (<b>R</b>).${gateOpen() ? '' : ' The gate-captain lets you no further than these until you have fought your first games.'}</p>${okBtn('Go on')}`);
+    showModal(`<h2>${$t('main.outsideTold.outside_the_walls')}</h2>
+      <p>${$t('main.outsideTold.four_of_the_towns_places_stand')}</p>
+      <ul><li>${$t('main.outsideTold.the_arena_north_of_the_east_road')}</li>
+      <li>${$t('main.outsideTold.the_tavern_on_the_same_road_just')}</li>
+      <li>${$t('main.outsideTold.the_temple_to_the_north_of_them')}</li>
+      <li>${$t('main.outsideTold.the_record_house_to_the_south')}</li></ul>
+      <p>${$t('main.outsideTold.click_one_and_the_school_walks', { v: gateOpen() ? '' : $t('main.outsideTold.the_gate_captain_lets_you_no') })}</p>${okBtn($t('main.outsideTold.go_on'))}`);
   }
   if (!M.told && wildFree()) {
     M.told = true; save();
-    showModal(`<h2>Beyond the walls</h2>
-      <p>Past the arena and the tavern is the province, and the whole school marches with you: every man, the mules, the baggage. You have no map of what is out there: the map is blank until you have walked the ground.</p>
-      <ul><li><b>Marching takes time.</b> A week's march covers more ground by road, and less through forest, hill and marsh. Point at a spot and the map shows how many weeks away it is. Click, and it counts the weeks down as you go.</li>
-      <li><b>Every step into a place takes a week</b>, and so does making camp. Nobody trains out here. Marching tires the men; camp rests them.</li>
-      <li><b>Every fit man fights</b> when there is a fight, and there is no crowd to spare the fallen: whether a man who goes down lives or dies depends on luck and your medicus.</li>
-      <li><b>The skulls</b> beside a place show how hard it is. The country gets more dangerous the farther you go from home.</li>
-      <li><b>Games are still held at the arena</b> every thirteenth week, while it is open. If you are not back at its door that week, you miss them.</li>
-      <li>Each place out in the country can only be done once. To go home, walk back into the town.</li></ul>${okBtn('March')}`);
+    showModal(`<h2>${$t('main.outsideTold.beyond_the_walls')}</h2>
+      <p>${$t('main.outsideTold.past_the_arena_and_the_tavern_is')}</p>
+      <ul><li>${$t('main.outsideTold.marching_takes_time_a_weeks')}</li>
+      <li>${$t('main.outsideTold.every_step_into_a_place_takes_a')}</li>
+      <li>${$t('main.outsideTold.every_fit_man_fights_when_there')}</li>
+      <li>${$t('main.outsideTold.the_skulls_beside_a_place_show')}</li>
+      <li>${$t('main.outsideTold.games_are_still_held_at_the')}</li>
+      <li>${$t('main.outsideTold.each_place_out_in_the_country')}</li></ul>${okBtn($t('main.outsideTold.march'))}`);
   }
 }
 // Out at the door of a place outside the walls (vil.out), onto the ground before it on the map of the province; and,
@@ -3208,11 +3204,11 @@ function paintOrders() {
   if (sig !== fight.armSig) {
     fight.armSig = sig;
     const y = $('#ordYield'), sk = $('#skipBtn');
-    y.textContent = fight.armed === 'yield' ? `Sure? ${worst ? worst.g.name + ' yields' : 'Yield'}` : worst && B.fighters.filter(x => x.team === 0).length > 1 ? `Cloth: ${worst.g.name}` : 'Throw in the cloth';
+    y.textContent = fight.armed === 'yield' ? $t('main.paintOrders.sure_v', { v: worst ? $t('main.paintOrders.name_yields', { name: worst.g.name }) : $t('main.paintOrders.yield') }) : worst && B.fighters.filter(x => x.team === 0).length > 1 ? $t('main.paintOrders.cloth_name', { name: worst.g.name }) : $t('main.paintOrders.throw_in_the_cloth');
     y.classList.toggle('armed', fight.armed === 'yield');
-    y.dataset.tip = B.death ? 'There is no yielding in a bout to the death.' : B.towel ? 'The cloth has been thrown once already; it cannot be thrown again.' : B.over ? 'It is over.'
-      : 'Throw in the cloth: your worst-hurt man yields at once. A man who yields is spared far more often than one struck down. You can do it once per bout. It cannot be undone, so you must press twice to confirm.';
-    sk.textContent = fight.armed === 'skip' ? 'Sure? Skip it' : 'Skip to result';
+    y.dataset.tip = B.death ? $t('main.paintOrders.there_is_no_yielding_in_a_bout') : B.towel ? $t('main.paintOrders.the_cloth_has_been_thrown_once') : B.over ? $t('main.paintOrders.it_is_over')
+      : $t('main.paintOrders.throw_in_the_cloth_your_worst');
+    sk.textContent = fight.armed === 'skip' ? $t('main.paintOrders.sure_skip_it') : $t('main.paintOrders.skip_to_result');
     sk.classList.toggle('armed', fight.armed === 'skip');
   }
   const take = B.take && !B.over ? myMen(B) : null;      // his man is out of it, and the fight waits to hear whom he fights on as
@@ -3222,19 +3218,19 @@ function paintOrders() {
   fight.ordState = state;
   $('#ordYield').disabled = !canOrder(B, 'yield');
   $('#ordYield').style.display = B.hunt ? 'none' : '';
-  $('#handsBtn').textContent = B.hands ? 'You: fighting' : 'You: watching';
+  $('#handsBtn').textContent = B.hands ? $t('main.paintOrders.you_fighting') : $t('main.paintOrders.you_watching');
   $('#handsBtn').classList.toggle('on', !!B.hands);
-  $('#cutBtn').textContent = ui.noCut ? 'Cut-ins: off' : 'Cut-ins: on';
+  $('#cutBtn').textContent = ui.noCut ? $t('main.paintOrders.cut_ins_off') : $t('main.paintOrders.cut_ins_on');
   paintSpeed();
   // what lies across the foot of the picture while the fight waits: his abilities to choose from, or the men he may fight on as
   const el = $('#arenaPick');
   el.hidden = !take && !pick;
   const side = (f, foe, word) => {
       const st = [];
-      if (f.stun > 0.3) st.push('Stunned'); else if (f.reel > 0) st.push('Reeling'); if (f.snare > 0) st.push('Netted'); if (f.hamstrung) st.push('Hamstrung'); if (f.armWound) st.push('Arm wounded');
-      if (f.bleed > 0) st.push('Bleeding'); if (f.target && backToWall(B, f, f.target)) st.push('Back to the wall'); if (f.open > 0) st.push('Exposed'); if (f.weakT > 0) st.push('Weakened'); if (f.buff) st.push('Roused'); if (f.state === 'windup') st.push('Winding up');
+      if (f.stun > 0.3) st.push($t('main.paintOrders.side.stunned')); else if (f.reel > 0) st.push($t('main.paintOrders.side.reeling')); if (f.snare > 0) st.push($t('main.paintOrders.side.netted')); if (f.hamstrung) st.push($t('main.paintOrders.side.hamstrung')); if (f.armWound) st.push($t('main.paintOrders.side.arm_wounded'));
+      if (f.bleed > 0) st.push($t('main.paintOrders.side.bleeding')); if (f.target && backToWall(B, f, f.target)) st.push($t('main.paintOrders.side.back_to_the_wall')); if (f.open > 0) st.push($t('main.paintOrders.side.exposed')); if (f.weakT > 0) st.push($t('main.paintOrders.side.weakened')); if (f.buff) st.push($t('main.paintOrders.side.roused')); if (f.state === 'windup') st.push($t('main.paintOrders.side.winding_up'));
       return `<div class="pside${foe ? ' foe' : ''}"><canvas width="96" height="112" data-rface="${B.fighters.indexOf(f)}"></canvas>
-        <div><b>${f.g.beast ? 'The ' + f.c.name.toLowerCase() : f.g.name}</b> ${f.g.beast ? '' : styleMark(f.g)}<small>${word || (foe ? 'his mark' : 'is charged')}</small>
+        <div><b>${f.g.beast ? $t('main.FIGHT_HINTS.text.the_name', { name: f.c.name.toLowerCase() }) : f.g.name}</b> ${f.g.beast ? '' : styleMark(f.g)}<small>${word || (foe ? $t('main.paintOrders.side.his_mark') : $t('main.paintOrders.side.is_charged'))}</small>
         <div class="bar hp"><i style="width:${Math.round(clamp(f.hp / f.maxHp, 0, 1) * 100)}%"></i></div>
         <div class="st"><span class="num">${Math.max(0, Math.round(f.hp))} / ${f.maxHp}</span>${st.map(w => `<span class="chip">${w}</span>`).join('')}</div></div></div>`;
   };
@@ -3247,29 +3243,29 @@ function paintOrders() {
     const card = (a, i) => {
       const r = reads[i], n = (pick.used && pick.used[a.name]) || 0, sug = i === bestI && pick.abl.length > 1;
       return `<button data-act="abpick" data-v="${i}" class="${sug ? 'sug' : ''}" style="--sk:${a.skill ? STYLE_COL[a.skill] : '#e0aa3e'}">
-        <span class="key">${i + 1}</span>${sug ? '<span class="rib">Suggested</span>' : ''}
+        <span class="key">${i + 1}</span>${sug ? `<span class="rib">${$t('main.paintOrders.card.suggested')}</span>` : ''}
         <b>${a.skill ? ic(a.skill) : ''}${a.name}</b>
         <span class="tags">${abilityTags(a, pick.g).map(t => `<i>${t}</i>`).join('')}</span>
         <small>${a.desc}</small>
         ${r.notes.map(([t, good]) => `<span class="note ${good ? 'good' : 'bad'}">${good ? '&#9650;' : '&#9660;'} ${t}</span>`).join('')}
-        <span class="foot"><span>${r.dmg ? `about <b>${r.dmg}</b> damage` : '&nbsp;'}</span>${n ? `<em>used ${n === 1 ? 'once' : n + ' times'}</em>` : ''}</span></button>`;
+        <span class="foot"><span>${r.dmg ? `${$t('main.paintOrders.card.about_dmg_damage', { dmg: r.dmg })}` : '&nbsp;'}</span>${n ? `<em>${$t('main.paintOrders.card.used_v', { v: n === 1 ? $t('main.paintOrders.card.once') : n + ' times' })}</em>` : ''}</span></button>`;
     };
-    const chips = foes.length < 2 ? '' : foes.map(o => { const nm = o.g.beast ? 'The ' + o.c.name.toLowerCase() : o.g.name, e = styleEdge(pick.style, o.style);
-      return `<button class="tchip ${o === tg ? 'on' : ''}" data-act="abtarget" data-v="${B.fighters.indexOf(o)}"${tip(`${nm}: ${Math.max(0, Math.round(o.hp))} of ${o.maxHp} health.${o === tg ? '\nThe ability will be used on him.' : '\nClick to face him.'}`)}>${o.g.beast ? '' : styleMark(o.g)}<b>${nm}</b><i class="bar hp"><i style="width:${Math.round(clamp(o.hp / o.maxHp, 0, 1) * 100)}%"></i></i>${e > 1 ? '<em class="good">&#9650;</em>' : e < 1 ? '<em class="bad">&#9660;</em>' : ''}</button>`; }).join('');
-    el.innerHTML = `<div class="phead">${side(pick)}<div class="pmid"><b>Choose</b>${tg ? (edge > 1 ? '<span class="good">&#9650; his style gives way to yours</span>' : edge < 1 ? '<span class="bad">&#9660; his style beats yours</span>' : '<span>neither style has the edge</span>') : '<span>no one in front of him</span>'}</div>${tg ? side(tg, true) : '<div class="pside foe"></div>'}</div>
-      ${chips ? `<div class="ptargets"><span class="lbl">Use it on</span>${chips}</div>` : ''}
+    const chips = foes.length < 2 ? '' : foes.map(o => { const nm = o.g.beast ? $t('main.FIGHT_HINTS.text.the_name', { name: o.c.name.toLowerCase() }) : o.g.name, e = styleEdge(pick.style, o.style);
+      return `<button class="tchip ${o === tg ? 'on' : ''}" data-act="abtarget" data-v="${B.fighters.indexOf(o)}"${tip(`${nm}: ${Math.max(0, Math.round(o.hp))} of ${o.maxHp} health.${o === tg ? $t('main.paintOrders.chips.the_ability_will_be_used_on_him') : $t('main.paintOrders.chips.click_to_face_him')}`)}>${o.g.beast ? '' : styleMark(o.g)}<b>${nm}</b><i class="bar hp"><i style="width:${Math.round(clamp(o.hp / o.maxHp, 0, 1) * 100)}%"></i></i>${e > 1 ? '<em class="good">&#9650;</em>' : e < 1 ? '<em class="bad">&#9660;</em>' : ''}</button>`; }).join('');
+    el.innerHTML = `<div class="phead">${side(pick)}<div class="pmid">${$t('main.paintOrders.choose_v', { v: tg ? (edge > 1 ? `<span class="good">${$t('main.paintOrders.his_style_gives_way_to_yours')}</span>` : edge < 1 ? `<span class="bad">${$t('main.paintOrders.his_style_beats_yours')}</span>` : `<span>${$t('main.paintOrders.neither_style_has_the_edge')}</span>`) : `<span>${$t('main.paintOrders.no_one_in_front_of_him')}</span>` })}</div>${tg ? side(tg, true) : '<div class="pside foe"></div>'}</div>
+      ${chips ? `<div class="ptargets">${$t('main.paintOrders.use_it_on_chips', { chips })}</div>` : ''}
       <div class="abrow">${pick.abl.map(card).join('')}</div>
-      <div class="pfoot"><span>The fight waits for you. Keys <b>1</b>&ndash;<b>${pick.abl.length}</b> choose${foes.length > 1 ? ' &middot; <b>Tab</b>, or a click on a foe, changes whom he faces' : ''}.</span>
-        <button class="mini" data-act="abhold"${tip('Hold the charge: he fights on with it full, and the fight stops for him again in four seconds. Until then its number uses an ability at once. Use it when the moment is wrong: his man is out of reach, or about to go down anyway.')}>Hold it <span class="k">Q</span></button></div>`;
+      <div class="pfoot"><span>${$t('main.paintOrders.the_fight_waits_for_you_keys_1', { length: pick.abl.length, v: foes.length > 1 ? ` ${$t('main.paintOrders.tab_or_a_click_on_a_foe_changes')}` : '' })}</span>
+        <button class="mini" data-act="abhold"${tip($t('main.paintOrders.hold_the_charge_he_fights_on'))}>${$t('main.paintOrders.hold_it_q')}</button></div>`;
     paintResultFaces();
   }
   // His man is out of it (or he has only now put his hands in), and more than one of his is still standing: whom he
   // fights as. The fight waits for it. (With one man left it is that man, unasked: stepBattle.)
   if (take) {
-    el.innerHTML = `<div class="ptake"><b>${B.fell ? 'Who do you fight on as?' : 'Who do you fight as?'}</b><span>The fight waits for you. Click him here or on the sand, or press his number.</span></div>
-      <div class="pmen">${take.map((m, i) => `<button class="pman" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip('Fight on as ' + m.g.name + ', from where he stands.')}><span class="key">${i < 9 ? i + 1 : ''}</span><canvas width="96" height="112" data-rface="${B.fighters.indexOf(m)}"></canvas><span><b>${m.g.name}</b><small>${CLASSES[m.g.cls] ? CLASSES[m.g.cls].name : ''} &middot; ${Math.max(0, Math.round(m.hp))} of ${m.maxHp} health${m.charge >= 100 ? ' &middot; charged' : ''}</small></span></button>`).join('')}</div>
-      <div class="pfoot"><span>He takes it up where he stands, with what he has left.</span>
-        <button class="mini" data-act="fme" data-v="watch"${tip('Every man of yours fights for himself from here, and you watch. You can put your hands back in from the bar below the sand.')}>Let them fight for themselves</button></div>`;
+    el.innerHTML = `<div class="ptake">${$t('main.paintOrders.v_the_fight_waits_for_you_click', { v: B.fell ? $t('main.paintOrders.who_do_you_fight_on_as') : $t('main.paintOrders.who_do_you_fight_as') })}</div>
+      <div class="pmen">${take.map((m, i) => `<button class="pman" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip($t('main.paintOrders.fight_on_as_name_from_where_he', { name: m.g.name }))}><span class="key">${i < 9 ? i + 1 : ''}</span><canvas width="96" height="112" data-rface="${B.fighters.indexOf(m)}"></canvas><span>${$t('main.paintOrders.name_v_max_of_maxhp_health_v2', { name: m.g.name, v: CLASSES[m.g.cls] ? CLASSES[m.g.cls].name : '', max: Math.max(0, Math.round(m.hp)), maxHp: m.maxHp, v2: m.charge >= 100 ? $t('main.paintOrders.charged') : '' })}</span></button>`).join('')}</div>
+      <div class="pfoot"><span>${$t('main.paintOrders.he_takes_it_up_where_he_stands')}</span>
+        <button class="mini" data-act="fme" data-v="watch"${tip($t('main.paintOrders.every_man_of_yours_fights_for'))}>${$t('main.paintOrders.let_them_fight_for_themselves')}</button></div>`;
     paintResultFaces();
   }
 }
@@ -3283,27 +3279,27 @@ function paintHand() {
   const B = fight.B, show = !!B.hands;
   if (el.hidden === show) { el.hidden = !show; fight.handSig = fight.faceSig = ''; fitArena(); }
   if (!show) return;
-  const f = B.me && !out(B.me) ? B.me : null, nm = q => q.g.beast ? 'the ' + q.c.name.toLowerCase() : q.g.name;
+  const f = B.me && !out(B.me) ? B.me : null, nm = q => q.g.beast ? $t('main.paintHand.nm.the_name', { name: q.c.name.toLowerCase() }) : q.g.name;
   if (!el.firstChild) el.innerHTML = '<div class="hme"></div><div class="hface"></div><div class="hkeys"></div>';
   const sig = [f ? B.fighters.indexOf(f) : -1, f ? f.abl.map(a => a.id).join('.') : '', !!B.take, B.over].join();
   if (sig !== fight.handSig) {
     fight.handSig = sig;
-    el.querySelector('.hme').innerHTML = !f ? `<span class="gl">${B.over ? 'It is over' : B.take ? 'Choose your man' : 'No man of yours to fight as'}</span>`
+    el.querySelector('.hme').innerHTML = !f ? `<span class="gl">${B.over ? $t('main.paintHand.it_is_over') : B.take ? $t('main.paintHand.choose_your_man') : $t('main.paintHand.no_man_of_yours_to_fight_as')}</span>`
       : '';
-    el.querySelector('.hkeys').innerHTML = `<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Click</kbd> strike</span><span><kbd>Drag</kbd> aim it</span><span><kbd>Right drag</kbd> dome</span><span><kbd>Tab</kbd> next foe</span>`;
+    el.querySelector('.hkeys').innerHTML = `${$t('main.paintHand.w_a_s_d_move_click_strike_drag')}`;
   }
   const t = f && f.target && !out(f.target) ? f.target : null;
   const swap = maySwap(B) ? myMen(B).filter(m => m !== f) : [];
   const fsig = [swap.map(m => B.fighters.indexOf(m)).join('.'), f ? 1 : 0, t ? B.fighters.indexOf(t) : -1, !!(f && t && f.lock === t), B.over].join();
   if (fsig !== fight.faceSig) {
     fight.faceSig = fsig;
-    el.querySelector('.hface').innerHTML = !f || B.over ? '' : `${swap.length ? `<span class="gl">Or fight as</span>${swap.map(m => `<button class="mini" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip('Fight as ' + m.g.name + ' instead. Only for the first few seconds, and only until your man has struck or been hurt.')}>${m.g.name}</button>`).join('')}` : ''}<span class="gl">${t && f.lock === t ? 'Set on' : 'Faces'}</span><b>${t ? nm(t) : 'no one'}</b>`;
+    el.querySelector('.hface').innerHTML = !f || B.over ? '' : `${swap.length ? `${$t('main.paintHand.or_fight_as_join', { join: swap.map(m => `<button class="mini" data-act="fme" data-v="${B.fighters.indexOf(m)}"${tip($t('main.paintHand.fight_as_name_instead_only_for', { name: m.g.name }))}>${m.g.name}</button>`).join('') })}` : ''}<span class="gl">${t && f.lock === t ? $t('main.paintHand.set_on') : $t('main.paintHand.faces')}</span><b>${t ? nm(t) : $t('main.paintHand.no_one')}</b>`;
   }
 }
 // The whole telling of a fight, as lines: when, whose, and what.
 function fightLogHtml(B) {
   const tm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  return B.log.map(l => `<div class="ll t${l.team} k-${l.kind}"><span class="tm">${tm(l.t)}</span><span>${l.str}</span></div>`).join('') || '<div class="dim">Nothing yet.</div>';
+  return B.log.map(l => `<div class="ll t${l.team} k-${l.kind}"><span class="tm">${tm(l.t)}</span><span>${l.str}</span></div>`).join('') || `<div class="dim">${$t('main.fightLogHtml.nothing_yet')}</div>`;
 }
 function paintFightLog() {
   const el = $('#arenaLog');
@@ -3312,12 +3308,12 @@ function paintFightLog() {
   if (!el.hidden && sig === fight.logSig) return;
   fight.logSig = sig;
   const stick = el.hidden || el.scrollTop + el.clientHeight >= el.scrollHeight - 12;       // stay at the foot unless he has scrolled back to read
-  el.innerHTML = `<div class="lh">The fight so far <button class="mini" data-act="flog">Close</button></div><div class="lb">${fightLogHtml(B)}</div>`;
+  el.innerHTML = `<div class="lh">${$t('main.paintFightLog.the_fight_so_far')} <button class="mini" data-act="flog">${$t('main.helpModal.close')}</button></div><div class="lb">${fightLogHtml(B)}</div>`;
   el.hidden = false;
   const lb = el.querySelector('.lb'); if (stick) lb.scrollTop = lb.scrollHeight;
 }
 function paintSpeed() {
-  $('#muteBtn').textContent = SFX.muted ? 'Sound off' : 'Sound on';
+  $('#muteBtn').textContent = SFX.muted ? $t('main.paintSpeed.sound_off') : $t('main.paintSpeed.sound_on');
   $('#muteBtn').classList.toggle('off', !!SFX.muted);
 }
 function fightLoop(ts) {
@@ -3367,36 +3363,36 @@ function fightReport(B) {
   const state = f => {
     const g = f.g;
     if (f.fate === 'dead') return ['Dead', 'red'];
-    if (f.team === 1) return out(f) ? [f.yielded ? 'Yielded' : 'Down, spared', ''] : ['Standing', ''];
+    if (f.team === 1) return out(f) ? [f.yielded ? $t('main.fightReport.state.yielded') : $t('main.fightReport.state.down_spared'), ''] : [$t('main.viewRivals.standing'), ''];
     const days = g.injury > 0 ? ` &middot; ${g.injury} week${g.injury === 1 ? '' : 's'}` : '';
-    if (f.fate) return [(f.yielded || f.hp > 0 ? 'Yielded' : B.blunt ? 'Put down' : 'Carried off') + days, 'red'];
-    return g.injury > 0 ? ['Wounded' + days, 'red'] : ['Unhurt', 'ok'];
+    if (f.fate) return [(f.yielded || f.hp > 0 ? $t('main.fightReport.state.yielded') : B.blunt ? $t('main.fightReport.state.put_down') : $t('main.fightReport.state.carried_off')) + days, 'red'];
+    return g.injury > 0 ? [$t('main.fightReport.state.wounded') + days, 'red'] : [$t('main.fightReport.state.unhurt'), 'ok'];
   };
   const used = f => Object.entries(f.used).map(([n, c]) => `<span class="chip">${n}${c > 1 ? ' &times;' + c : ''}</span>`).join('');
   const face = (f, w, h) => `<canvas width="96" height="112" style="width:${w}px;height:${h}px" data-rface="${B.fighters.indexOf(f)}"></canvas>`;
   const man = f => {
     const [word, cls] = state(f), g = f.g, dead = f.fate === 'dead', hp = dead ? 0 : clamp(g.hp / maxHp(g), 0, 1);
     return `<div class="resman${dead ? ' dead' : ''}">${mine.length >= 3 ? face(f, 36, 42) : face(f, 48, 56)}
-      <div class="who"><b>${g.name}</b> <small>${f.c.name}</small>${f === best && f.dmgDealt > 0 ? ' <span class="chip gold">Best of yours</span>' : ''}<span class="chip st ${cls}">${word}</span></div>
-      <div class="bar hp"${tip(dead ? 'He did not leave the sand.' : `Health after the fight: ${Math.round(g.hp)} of ${maxHp(g)}.`)}><i style="width:${Math.round(hp * 100)}%"></i></div>
-      <div class="nums"><span><b class="num">${Math.round(f.dmgDealt)}</b> dealt</span><span><b class="num">${Math.round(f.dmgTaken)}</b> taken</span><span><b class="num">${f.best ? Math.round(f.best) : '&ndash;'}</b> best blow</span></div>
+      <div class="who"><b>${g.name}</b> <small>${f.c.name}</small>${f === best && f.dmgDealt > 0 ? ` <span class="chip gold">${$t('main.fightReport.man.best_of_yours')}</span>` : ''}<span class="chip st ${cls}">${word}</span></div>
+      <div class="bar hp"${tip(dead ? $t('main.fightReport.man.he_did_not_leave_the_sand') : $t('main.fightReport.man.health_after_the_fight_hp_of', { hp: Math.round(g.hp), maxHp: maxHp(g) }))}><i style="width:${Math.round(hp * 100)}%"></i></div>
+      <div class="nums">${$t('main.fightReport.man.dmgdealt_dealt_dmgtaken_taken_v', { dmgDealt: Math.round(f.dmgDealt), dmgTaken: Math.round(f.dmgTaken), v: f.best ? Math.round(f.best) : '&ndash;' })}</div>
       <div class="bar dealt"><i style="width:${Math.round(f.dmgDealt / top * 100)}%"></i></div>
       ${used(f) ? `<div class="used">${used(f)}</div>` : ''}</div>`;
   };
   const foe = f => {
     const [word, cls] = state(f);
     return `<div class="resfoe">${face(f, 24, 28)}<span class="nm">${f.g.beast ? f.c.name : f.g.name} <small class="${cls}">${word}</small></span>
-      <span class="bar dealt"><i style="width:${Math.round(f.dmgDealt / top * 100)}%"></i></span><span class="num">${Math.round(f.dmgDealt)} dealt</span><span class="num">${Math.round(f.dmgTaken)} taken</span></div>`;
+      <span class="bar dealt"><i style="width:${Math.round(f.dmgDealt / top * 100)}%"></i></span>${$t('main.fightReport.foe.dmgdealt_dealt_dmgtaken_taken', { dmgDealt: Math.round(f.dmgDealt), dmgTaken: Math.round(f.dmgTaken) })}</div>`;
   };
   return `<div class="resmen${mine.length > 1 ? ' two' : ''}${mine.length >= 3 ? ' compact' : ''}${mine.length >= 5 ? ' three' : ''}">${mine.map(man).join('')}</div>
-    <div class="resfoes"><div class="lbl">Against</div>${foes.slice(0, mine.length >= 5 ? 3 : 4).map(foe).join('')}${foes.length > (mine.length >= 5 ? 3 : 4) ? `<div class="dim" style="font-size:11px">and ${foes.length - (mine.length >= 5 ? 3 : 4)} more, listed in the full log below</div>` : ''}</div>
-    ${B.log && B.log.length ? `<details class="reslog"><summary>The fight, line by line (${B.log.length})</summary><div class="lb">${fightLogHtml(B)}</div></details>` : ''}`;
+    <div class="resfoes"><div class="lbl">${$t('main.practiceFoe.against')}</div>${foes.slice(0, mine.length >= 5 ? 3 : 4).map(foe).join('')}${foes.length > (mine.length >= 5 ? 3 : 4) ? `<div class="dim" style="font-size:11px">${$t('main.fightReport.and_v_more_listed_in_the_full', { v: foes.length - (mine.length >= 5 ? 3 : 4) })}</div>` : ''}</div>
+    ${B.log && B.log.length ? `<details class="reslog"><summary>${$t('main.fightReport.the_fight_line_by_line_length', { length: B.log.length })}</summary><div class="lb">${fightLogHtml(B)}</div></details>` : ''}`;
 }
 // The head of that screen, and the tiles of what it paid.
 function resultHead(B, win, title, tiles) {
   const secs = Math.round(B.time), how = B.endWord ? B.endWord[0] + B.endWord.slice(1).toLowerCase() : '';
   return `<div class="reshead ${win ? 'won' : 'lost'}"><h2 class="${win ? '' : 'bad'}">${title}</h2>
-      <p>${[how, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} on the ${B.wild ? 'field' : 'sand'}`].filter(Boolean).join(' &middot; ')}</p></div>
+      <p>${[how, $t('main.resultHead.v_padstart_on_the_v2', { v: Math.floor(secs / 60), padStart: String(secs % 60).padStart(2, '0'), v2: B.wild ? $t('main.resultHead.field') : $t('main.resultHead.sand') })].filter(Boolean).join(' &middot; ')}</p></div>
     <div class="kvs restiles">${tiles.map(([k, v, note, cls]) => `<div class="${cls || ''}"><span>${k}</span><b class="num">${v}</b>${note ? `<small>${note}</small>` : ''}</div>`).join('')}</div>`;
 }
 function paintResultFaces() {
@@ -3418,25 +3414,25 @@ function finishFight() {
   drawBattle($('#arenaCanvas').getContext('2d'), f.B);
   const B = f.B, mine = B.fighters.filter(x => x.team === 0), foes = B.fighters.filter(x => x.team === 1), stood = !G.ruin;
   const fought = (kind, won, more) => playtestSaw('fight ended', Object.assign({ kind, won, how: f.skipped ? 'skipped' : hands ? 'fought' : 'watched', men: mine.length, dead: mine.filter(x => x.fate === 'dead').length, types: mine.map(x => x.g.cls || 'beast').join(' ') }, more));
-  const standing = [`${mine.filter(x => !out(x)).length} of ${mine.length}`, mine.some(x => x.fate === 'dead') ? `${mine.filter(x => x.fate === 'dead').length} dead` : 'none lost', mine.some(x => x.fate === 'dead') ? 'bad' : ''];
+  const standing = [$t('main.finishFight.standing.length_of_length2', { length: mine.filter(x => !out(x)).length, length2: mine.length }), mine.some(x => x.fate === 'dead') ? $t('main.finishFight.standing.length_dead', { length: mine.filter(x => x.fate === 'dead').length }) : $t('main.finishFight.standing.none_lost'), mine.some(x => x.fate === 'dead') ? 'bad' : ''];
   // What followed is read on the sheet without scrolling, so lines of one kind are told as one: everyone the crowd
   // spared, everyone slain, and every deed entered in the annals. The first of each kind keeps its place in the order.
-  const told = lines => { const out = [], at = {}, list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-    const kinds = [[/^<span class="dim">The crowd spares (.+)\.<\/span>$/, n => `<span class="dim">The crowd spares ${list(n)}.</span>`], [/^<span class="dim">(.+) is slain\.<\/span>$/, n => `<span class="dim">${list(n.map((x, i) => i ? x.replace(/^The /, 'the ') : x))} ${n.length > 1 ? 'are' : 'is'} slain.</span>`],
-      [/^<span class="gold">A deed for the annals: (<b>.+<\/b>)\.<\/span>$/, n => `<span class="gold">${n.length > 1 ? 'Deeds' : 'A deed'} for the annals: ${list(n)}.</span>`]];
+  const told = lines => { const out = [], at = {}, list = a => a.length < 2 ? a[0] : $t('main.finishFight.told.join_and_a', { join: a.slice(0, -1).join(', '), a: a[a.length - 1] });
+    const kinds = [[/^<span class="dim">The crowd spares (.+)\.<\/span>$/, n => `<span class="dim">${$t('main.finishFight.told.the_crowd_spares_list', { list: list(n) })}</span>`], [/^<span class="dim">(.+) is slain\.<\/span>$/, n => `<span class="dim">${$t('main.finishFight.told.list_v_slain', { list: list(n.map((x, i) => i ? x.replace(/^The /, 'the ') : x)), v: n.length > 1 ? $t('main.contractCard.are') : $t('main.contractCard.is') })}</span>`],
+      [/^<span class="gold">A deed for the annals: (<b>.+<\/b>)\.<\/span>$/, n => `<span class="gold">${$t('main.finishFight.told.v_for_the_annals_list', { v: n.length > 1 ? $t('main.viewChronicle.deeds') : $t('main.finishFight.told.a_deed'), list: list(n) })}</span>`]];
     for (const l of lines) { const k = kinds.findIndex(([re]) => re.test(l)); if (k < 0) { out.push(l); continue; } const m = kinds[k][0].exec(l)[1]; if (at[k] === undefined) { at[k] = out.length; out.push([m]); } else out[at[k]].push(m); }
     return out.map((l, i) => Array.isArray(l) ? kinds[Object.keys(at).find(k => at[k] === i)][1](l) : l); };
-  const then = raw => { const lines = told(raw || []); return lines.length ? `<div class="resthen${lines.length > 4 ? ' pair' : ''}"><div class="lbl">What followed</div><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''; };
+  const then = raw => { const lines = told(raw || []); return lines.length ? `<div class="resthen${lines.length > 4 ? ' pair' : ''}"><div class="lbl">${$t('main.finishFight.then.what_followed')}</div><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''; };
   if (f.practice) {                           // blunted swords in his own yard: it comes to nothing, and the sheet says so
     const me = B.meWas, won = B.winner === 0;
     SFX.play(won ? 'victory' : 'defeat'); SFX.music(null); fought('practice', won);
-    showModal(`<div class="res">${resultHead(B, won, won ? 'He has the better of it' : 'He is put down', [
-        ['Stepped clear of', me ? me.sides || 0 : 0, (me && me.sides) === 1 ? 'blow' : 'blows'],
-        ['Turned on his dome', me ? me.turned || 0 : 0, (me && me.turned) === 1 ? 'blow' : 'blows'],
-        ['Abilities answered', me ? me.answers || 0 : 0, 'turned on his dome']])}
-      <p class="dim">Blunted swords, in your own yard. Nobody is hurt by it, and nothing is won or lost.</p>
+    showModal(`<div class="res">${resultHead(B, won, won ? $t('main.finishFight.he_has_the_better_of_it') : $t('main.finishFight.he_is_put_down'), [
+        [$t('main.finishFight.stepped_clear_of'), me ? me.sides || 0 : 0, (me && me.sides) === 1 ? $t('main.finishFight.blow') : $t('main.finishFight.blows')],
+        [$t('main.finishFight.turned_on_his_dome'), me ? me.turned || 0 : 0, (me && me.turned) === 1 ? $t('main.finishFight.blow') : $t('main.finishFight.blows')],
+        [$t('main.finishFight.abilities_answered'), me ? me.answers || 0 : 0, $t('main.finishFight.turned_on_his_dome_2')]])}
+      <p class="dim">${$t('main.finishFight.blunted_swords_in_your_own_yard')}</p>
       ${fightReport(B)}
-      <div class="row"><button data-act="practice" data-v="${f.practice}">Again</button><button class="primary" data-act="leavearena">Back to the ludus</button></div></div>`);
+      <div class="row"><button data-act="practice" data-v="${f.practice}">${$t('main.finishFight.again')}</button><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_ludus')}</button></div></div>`);
     return;
   }
   if (f.wild) {
@@ -3446,30 +3442,30 @@ function finishFight() {
     catch (err) {
       console.error(err);
       if (G.field) G.field.fight = null;
-      w = { win: B.winner === 0, lines: ['<span class="dim">Something went wrong working out the result of this fight, and its rewards were not counted. The game carries on.</span>'] };
+      w = { win: B.winner === 0, lines: [`<span class="dim">${$t('main.finishFight.lines.something_went_wrong_working_out')}</span>`] };
       try { save(); } catch (e2) { /* nothing more to be done */ }
     }
     SFX.play(w.win ? 'victory' : 'defeat'); SFX.music(null); fought('province', w.win); if (stood && G.ruin) playtestSaw('school fell', { why: G.ruin.why });
-    showModal(`<div class="res">${resultHead(B, w.win, w.win ? 'The field is yours' : 'Driven off', [
-        ['Yours standing', standing[0], standing[1], standing[2]],
-        ['Foes felled', `${foes.filter(out).length} of ${foes.length}`, `${foes.filter(x => x.fate === 'dead').length} dead`]])}
+    showModal(`<div class="res">${resultHead(B, w.win, w.win ? $t('main.finishFight.the_field_is_yours') : $t('main.finishFight.driven_off'), [
+        [$t('main.finishFight.yours_standing'), standing[0], standing[1], standing[2]],
+        [$t('main.finishFight.foes_felled'), $t('main.finishFight.standing.length_of_length2', { length: foes.filter(out).length, length2: foes.length }), $t('main.finishFight.standing.length_dead', { length: foes.filter(x => x.fate === 'dead').length })]])}
       ${fightReport(B)}${then(w.lines)}
-      <div class="row"><button class="primary" data-act="leavearena">Back to the column</button></div></div>`);
+      <div class="row"><button class="primary" data-act="leavearena">${$t('main.finishFight.back_to_the_column')}</button></div></div>`);
     return;
   }
   const r = applyBoutResult(f.bout, B, f.wager, f.pay, f.wkind);
-  fought(f.bout.death ? 'to the death' : f.bout.hunt ? 'hunt' : 'bout', r.win, { purse: r.purse, wager: r.wager, paid: r.wagerGain || 0 });
+  fought(f.bout.death ? $t('main.finishFight.to_the_death') : f.bout.hunt ? 'hunt' : 'bout', r.win, { purse: r.purse, wager: r.wager, paid: r.wagerGain || 0 });
   SFX.play(r.win ? 'victory' : 'defeat'); SFX.music(null);          // the fanfare has the floor
-  const mood = r.avgExc > 0.55 ? ['Roaring', 'on its feet'] : r.avgExc > 0.3 ? ['Pleased', 'a good showing'] : ['Restless', 'it wanted more'];
-  const tiles = [['Purse', r.purse ? `+${r.purse}` : '0', r.purse ? 'denarii' : 'you leave with nothing', r.purse ? 'gold' : '']];
-  if (r.wager) tiles.push(['Wager', r.wagerGain ? `+${r.wagerGain}` : `&minus;${r.wager}`, r.wagerGain ? 'it pays' : r.win ? `lost: not ${WAGER_KINDS[r.kind].name.toLowerCase()}` : 'lost', r.wagerGain ? 'gold' : 'bad']);
-  tiles.push(['Fame', r.fameGain ? `+${r.fameGain}` : '0', r.fameGain ? 'for the school' : 'none for losing']);
-  tiles.push(['The crowd', mood[0], `<i class="meter"><i style="width:${Math.round(clamp(r.avgExc, 0, 1) * 100)}%"></i></i>${mood[1]}`]);
-  if (mine.length > 1) tiles.push(['Yours standing', standing[0], standing[1], standing[2]]);
-  showModal(`<div class="res">${resultHead(B, r.win, r.win ? 'Victory' : 'Defeat', tiles)}
-    ${B.decision ? '<p class="dim">The fight dragged on, and the judges decided it.</p>' : ''}
+  const mood = r.avgExc > 0.55 ? [$t('main.finishFight.mood.roaring'), $t('main.finishFight.mood.on_its_feet')] : r.avgExc > 0.3 ? [$t('main.finishFight.mood.pleased'), $t('main.finishFight.mood.a_good_showing')] : [$t('main.finishFight.mood.restless'), $t('main.finishFight.mood.it_wanted_more')];
+  const tiles = [[$t('main.savesModal.purse'), r.purse ? `+${r.purse}` : '0', r.purse ? $t('main.viewChronicle.denarii') : $t('main.finishFight.tiles.you_leave_with_nothing'), r.purse ? $t('main.finishFight.tiles.gold') : '']];
+  if (r.wager) tiles.push([$t('main.boutCard.wager'), r.wagerGain ? `+${r.wagerGain}` : `&minus;${r.wager}`, r.wagerGain ? $t('main.finishFight.it_pays') : r.win ? $t('main.finishFight.lost_not_name', { name: WAGER_KINDS[r.kind].name.toLowerCase() }) : $t('main.finishFight.lost'), r.wagerGain ? $t('main.finishFight.tiles.gold') : $t('main.finishFight.bad')]);
+  tiles.push([$t('main.finishFight.fame'), r.fameGain ? `+${r.fameGain}` : '0', r.fameGain ? $t('main.finishFight.for_the_school') : $t('main.finishFight.none_for_losing')]);
+  tiles.push([$t('main.PERK_KIND.showy.the_crowd'), mood[0], `<i class="meter"><i style="width:${Math.round(clamp(r.avgExc, 0, 1) * 100)}%"></i></i>${mood[1]}`]);
+  if (mine.length > 1) tiles.push([$t('main.finishFight.yours_standing'), standing[0], standing[1], standing[2]]);
+  showModal(`<div class="res">${resultHead(B, r.win, r.win ? $t('main.finishFight.victory') : $t('main.finishFight.defeat'), tiles)}
+    ${B.decision ? `<p class="dim">${$t('main.finishFight.the_fight_dragged_on_and_the')}</p>` : ''}
     ${fightReport(B)}${then(r.lines)}
-    <div class="row"><button class="primary" data-act="leavearena">Return to the ludus</button></div></div>`);
+    <div class="row"><button class="primary" data-act="leavearena">${$t('main.finishFight.return_to_the_ludus')}</button></div></div>`);
 }
 
 // ---------- actions ----------
@@ -3512,8 +3508,8 @@ const ACTIONS = {
     if (G.over) { checkEnd(); return; }
     const open = G.bouts ? G.bouts.filter(b => !b.done).length : 0;
     if (open && G.roster.some(canFight) && !ui.confirmSkip) {      // asked every time: to stay is not to have been asked (forceend is the answer that ends it)
-      showModal(`<h2>Leave the games?</h2><p>There ${open === 1 ? 'is still a bout' : `are still ${open} bouts`} to be fought this week, and fighters fit to enter.</p>
-        <div class="row"><button data-act="close">Stay</button><button class="primary" data-act="forceend">End the week</button></div>`);
+      showModal(`<h2>${$t('main.ACTIONS.endday.leave_the_games')}</h2><p>${$t('main.ACTIONS.endday.there_v_to_be_fought_this_week', { v: open === 1 ? $t('main.ACTIONS.endday.is_still_a_bout') : $t('main.ACTIONS.endday.are_still_open_bouts', { open }) })}</p>
+        <div class="row"><button data-act="close">${$t('main.ACTIONS.endday.stay')}</button><button class="primary" data-act="forceend">${$t('main.ACTIONS.endday.end_the_week')}</button></div>`);
       return;
     }
     ui.confirmSkip = false;
@@ -3537,7 +3533,7 @@ const ACTIONS = {
     const title = E.title;
     G.pendingEvent = null; nextEvent(); save();
     if (inLand) { landTold(title, res, eventDiff(before)); render(); if (G.pendingEvent) showEvent(); return; }
-    modalQueue[0] = `<div class="ev">${art}<h2>${title}</h2><p class="evtext">${res}</p>${eventDiff(before)}<div class="row"><button class="primary" data-act="close">Continue<span class="k">Enter</span></button></div></div>`;
+    modalQueue[0] = `<div class="ev">${art}<h2>${title}</h2><p class="evtext">${res}</p>${eventDiff(before)}<div class="row"><button class="primary" data-act="close">${$t('main.ACTIONS.evopt.continue_enter')}</button></div></div>`;
     paintModal(); render();
     if (G.pendingEvent) showEvent();          // another matter is waiting behind this one
   },
@@ -3550,7 +3546,7 @@ const ACTIONS = {
   ltopic(v) { ui.ltopic = v; ui.lpage = 0; render(); },
   lcopy() {
     const f = ui.lfilter || 'all', topic = ui.ltopic || 'all', shown = G.log.filter(e => (f === 'all' || e.k === f) && logTopic(e, topic));
-    const text = `Ludus Magnus: the chronicle of the house, week ${G.day}\n\n${logText(shown)}\n`;
+    const text = $t('main.ACTIONS.lcopy.ludus_magnus_the_chronicle_of', { day: G.day, logText: logText(shown) });
     copyText(text, () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); });
   },
   // Visiting houses: the dialogue where codes change hands, and sending a house home (asked twice).
@@ -3578,7 +3574,7 @@ const ACTIONS = {
   bkbet(v, w) { const r = bookBet(v, +w); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); bookModal(r); },
   tword() { wordModal(); },
   twbuy(v) { const s = siteById(v), ok = !!s && placeWord(s); SFX.ui(ok ? 'coin' : 'thud'); save(); render();
-    wordModal(ok ? { sid: s.id, text: `He draws it on the table with a wet finger: ${placeShape(s).n} rooms, and what is in each.` } : { text: 'He has nothing to tell you of that.' }); },
+    wordModal(ok ? { sid: s.id, text: $t('main.ACTIONS.twbuy.he_draws_it_on_the_table_with_a', { n: placeShape(s).n }) } : { text: $t('main.ACTIONS.twbuy.he_has_nothing_to_tell_you_of') }); },
   tdice(v) {
     if (!v) { diceModal(); return; }
     const r = tavernDice(+v); SFX.ui(!r.ok ? 'thud' : r.win ? 'coin' : 'warn'); save(); render(); diceModal(r);
@@ -3629,7 +3625,7 @@ const ACTIONS = {
   fit(v, w) { if (fitItem(v, w)) { SFX.ui('gear'); save(); render(); } },
   strip(v) { if (stripFit(v)) { SFX.ui('gear'); save(); render(); } },
   smithorder(v, w) { if (orderItem(v, w)) { SFX.ui('coin'); save(); render(); } },
-  smithclear() { if (!ui.clearArm) { ui.clearArm = true; render(); return; } ui.clearArm = false; const r = sellOutclassed(); if (r.n) { SFX.ui('coin'); log(`${r.n} spare piece${r.n === 1 ? '' : 's'} sold back to the smith for ${r.sum} denarii.`); } save(); render(); },
+  smithclear() { if (!ui.clearArm) { ui.clearArm = true; render(); return; } ui.clearArm = false; const r = sellOutclassed(); if (r.n) { SFX.ui('coin'); log($t('main.ACTIONS.smithclear.n_spare_piece_v_sold_back_to_the', { n: r.n, v: r.n === 1 ? '' : 's', sum: r.sum })); } save(); render(); },
   wearbest(v) { const g = byId(v); if (!g) return; for (const it of bestSpares(g)) equip(g, it.id); save(); render(); },
   equip(v, w) { const g = byId(v); if (g && equip(g, w)) { save(); render(); } },
   unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { save(); render(); } },
@@ -3639,9 +3635,9 @@ const ACTIONS = {
     const g = byId(v); if (!g || !canFree(g)) return;
     const gain = freeMan(g);
     playtestSaw('man freed', { type: g.cls, wins: g.wins });
-    log(`${g.name} is given the wooden sword and walks free. The city talks of little else. +${gain} fame.`, 'gold');
+    log($t('main.ACTIONS.free.name_is_given_the_wooden_sword', { name: g.name, gain }), 'gold');
     save(); render();
-    showModal(`<h2>The wooden sword</h2><p><b>${g.name}</b> takes the rudis from your hand and walks out through the gate a free man. Every fighter in the yard watches him go, and trains harder for it.</p><p>Fame <b class="num">+${gain}</b>. Morale rises across the ludus.</p>${okBtn()}`);
+    showModal(`<h2>${$t('main.ACTIONS.free.the_wooden_sword')}</h2><p>${$t('main.ACTIONS.free.name_takes_the_rudis_from_your', { name: g.name })}</p><p>${$t('main.ACTIONS.free.fame_gain_morale_rises_across', { gain })}</p>${okBtn()}`);
   },
   buy(v) { const g = G.market.find(m => m.id === +v), price = g && g.price; if (!buyMan(g)) return; playtestSaw('man bought', { type: g.cls, people: g.origin, price, power: Math.round(power(g)) }); ui.sel = g.id; save(); render(); },
   mhaggle(v) { const m = G.market.find(x => x.id === +v), r = haggle(m); if (r) { weekSaid('mktMsg', { id: +v, ok: r.ok, text: r.text }); SFX.ui(r.ok ? 'coin' : 'thud'); save(); render(); } },
@@ -3656,7 +3652,7 @@ const ACTIONS = {
     SFX.ui(r.ok ? 'chime' : 'thud');
     if (r.ok) { ui.sel = id; }
     save(); render();
-    showModal(`<h2>${r.ok ? 'Sold to you' : 'Outbid'}</h2><p>${r.text}</p>${okBtn()}`);
+    showModal(`<h2>${r.ok ? $t('main.ACTIONS.mbid.sold_to_you') : $t('main.ACTIONS.mbid.outbid')}</h2><p>${r.text}</p>${okBtn()}`);
   },
   msell(v) {                                   // from the market: asked twice, since it cannot be undone
     if (ui.sellArm !== +v) { ui.sellArm = +v; render(); return; }
@@ -3665,7 +3661,7 @@ const ACTIONS = {
   school() { ui.school = !ui.school; render(); },
   build(v) { if (!upgradeShow(() => yardLook(v), () => buildUp(v))) return; playtestSaw('building raised', { building: v, level: G.fac[v] }); if (v === 'stables') SFX.ui('gate'); else if (v === 'eagle') SFX.ui('discover'); save(); render(); },
   ration(v) { G.ration = +v; save(); render(); },
-  regimen(v) { G.regimen = clamp(+v, 0, REGIMENS.length - 1); log(`The men are now worked on a ${REGIMENS[G.regimen].name.toLowerCase()} regimen.`); save(); render(); },
+  regimen(v) { G.regimen = clamp(+v, 0, REGIMENS.length - 1); log($t('main.ACTIONS.regimen.the_men_are_now_worked_on_a_name', { name: REGIMENS[G.regimen].name.toLowerCase() })); save(); render(); },
   pick(v, w) {
     const b = G.bouts.find(x => x.id === +v); if (!b) return;
     const id = +w;
@@ -3762,10 +3758,10 @@ const ACTIONS = {
   },
   helptab(v) { ui.helpTab = v; if (modalQueue.length) { modalQueue[0] = helpModal(); paintModal(); } },
   helptut() { if (fight && !fight.finished) return; closeModal(); if (G.field) { tutorState().hints = true; tutorState().seen = {}; save(); render(); } else ACTIONS.tuton(); },
-  slotload(v) { if (!titleFresh()) save(); if (loadSlot(+v)) afterLoad(); else refreshSaves('That campaign could not be opened. It has been left as it was.', true); },
+  slotload(v) { if (!titleFresh()) save(); if (loadSlot(+v)) afterLoad(); else refreshSaves($t('main.ACTIONS.slotload.that_campaign_could_not_be'), true); },
   slotcopy(v) {
     if (slotInfo(+v) && !confirmSlot('copy' + v)) return;
-    refreshSaves(copyToSlot(+v) ? `Current game copied to slot ${v}.` : 'There is no room left to store another save.', false);
+    refreshSaves(copyToSlot(+v) ? $t('main.ACTIONS.slotcopy.current_game_copied_to_slot_v', { v }) : $t('main.ACTIONS.slotcopy.there_is_no_room_left_to_store'), false);
   },
   slotnew(v) { if (!titleFresh()) save(); slot = +v; newGame(); playtestSaw('campaign begun'); afterLoad(); intro(); },
   slotdel(v) {
@@ -3779,18 +3775,18 @@ const ACTIONS = {
         titleScreen.fresh = !(n && loadSlot(n));
         if (titleScreen.fresh) unbegunHouse();
         ui.sel = null; ui.picks = {}; ui.wagers = {}; ui.tpick = null; ui.overShown = false; ui.ruinShown = false; ui.tab = 'ludus';
-        render(); titleWrite(); refreshSaves(`Slot ${v} deleted.`);
+        render(); titleWrite(); refreshSaves($t('main.ACTIONS.slotdel.slot_v_deleted', { v }));
         return;
       }
       if (n && loadSlot(n)) { afterLoad(); return; }
       newGame(); afterLoad(); intro(); return;
     }
-    refreshSaves(`Slot ${v} deleted.`);
+    refreshSaves($t('main.ACTIONS.slotdel.slot_v_deleted', { v }));
   },
   slotrestore(v) {
     if (!confirmSlot('restore' + v)) return;
     if (+v === slot) { if (loadSlot(+v, true)) afterLoad(); return; }
-    refreshSaves(restoreSlot(+v) ? `Slot ${v} put back to its backup.` : `Slot ${v} could not be put back to its backup.`);
+    refreshSaves(restoreSlot(+v) ? $t('main.ACTIONS.slotrestore.slot_v_put_back_to_its_backup', { v }) : $t('main.ACTIONS.slotrestore.slot_v_could_not_be_put_back_to', { v }));
   },
   slotexport(v) {
     if (+v === slot) save();
@@ -3800,14 +3796,14 @@ const ACTIONS = {
     a.download = `ludus-magnus-slot${v}-week${d.day}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    refreshSaves(`Slot ${v} exported as ${a.download}.`);
+    refreshSaves($t('main.ACTIONS.slotexport.slot_v_exported_as_download', { v, download: a.download }));
   },
   slotimport(v) {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = () => {
       const f = inp.files && inp.files[0]; if (!f) return;
-      f.text().then(t => { const err = importSave(t, +v); refreshSaves(err || `Imported into slot ${v}. Press Load to play it.`, !!err); });
+      f.text().then(t => { const err = importSave(t, +v); refreshSaves(err || $t('main.ACTIONS.slotimport.imported_into_slot_v_press_load', { v }), !!err); });
     };
     inp.click();
   },
@@ -3838,7 +3834,7 @@ const ACTIONS = {
   devclose() { ui.dev = false; renderDev(); },
   dev(v, w) {
     if (!DEV[v]) return;
-    try { ui.devMsg = DEV[v](w); } catch (e) { ui.devMsg = 'Failed: ' + e.message; console.error(e); }
+    try { ui.devMsg = DEV[v](w); } catch (e) { ui.devMsg = $t('main.ACTIONS.dev.failed_message', { message: e.message }); console.error(e); }
     if (!G.ruin) save();
     render();
     if (G.pendingEvent && !modalQueue.length) showEvent();
@@ -3870,7 +3866,7 @@ const ACTIONS = {
       const m = B.fighters[+v]; if (!m || !myMen(B).includes(m) || m === B.me || (B.me && !B.take && !maySwap(B))) return;
       const asked = !!B.take || maySwap(B);
       setHands(B, true); fightAs(B, m); handsOff();
-      if (asked) { B.slowmo = 0.5; feed(B, `You fight ${B.fell ? 'on ' : ''}as ${m.g.name}`, 0, 'note'); vfx(B, { k: 'ring', under: true, x: m.x, y: m.y, r: 15, col: '#ffd24a', dur: 0.5, fill: true }); }
+      if (asked) { B.slowmo = 0.5; feed(B, $t('main.ACTIONS.fme.you_fight_v_as_name', { v: B.fell ? $t('main.ACTIONS.fme.on') : '', name: m.g.name }), 0, 'note'); vfx(B, { k: 'ring', under: true, x: m.x, y: m.y, r: 15, col: '#ffd24a', dur: 0.5, fill: true }); }
     }
     SFX.ui('tick'); fight.speed = fightSpeed(B); fight.ordState = ''; paintOrders(); paintHand();
   },
@@ -3957,7 +3953,7 @@ const ACTIONS = {
     let free = 0;
     for (let n = SLOT_COUNT; n >= 1; n--) if (!slotInfo(n)) free = n;
     if (free) { ACTIONS.slotnew(free); return; }
-    ACTIONS.saves(); refreshSaves('Every slot is in use. To begin a new game, delete a campaign here first (Export will write it to a file to keep).', true);
+    ACTIONS.saves(); refreshSaves($t('main.ACTIONS.titlenew.every_slot_is_in_use_to_begin_a'), true);
   },
   titleset() { ui.menuPage = 'settings'; ui.menuMsg = ''; ui.exitArm = false; showModal(menuModal()); },
   titleexit() { window.close(); },      // (the exe: everything was saved before the menu came up)
@@ -3998,14 +3994,14 @@ const ACTIONS = {
   },
   codexback() { const C = codexAt(), id = C.back.pop(), to = C.all.find(e => e.id === id); if (to) codexTo(to); },
   askreset() {
-    showModal(`<h2>Abandon the ludus?</h2><p>Your current game will be lost.</p>
-      <div class="row"><button data-act="close">Keep playing</button><button class="primary" data-act="reset">Start anew</button></div>`);
+    showModal(`<h2>${$t('main.ACTIONS.askreset.abandon_the_ludus')}</h2><p>${$t('main.ACTIONS.askreset.your_current_game_will_be_lost')}</p>
+      <div class="row"><button data-act="close">${$t('main.ACTIONS.askreset.keep_playing')}</button><button class="primary" data-act="reset">${$t('main.ACTIONS.askreset.start_anew')}</button></div>`);
   },
   // The Emperor's boon is asked for, from the winning window: what it does, and the last words of the story.
   sagaboon(v) {
     if (!sagaBoon(v)) return;
     const E = sagaEnding(), B = SAGA_BOONS[v];
-    closeModal(); showModal(`<h2>${B.label}</h2><p>"It is done," says the Emperor. ${B.what()}</p>${E.last ? `<p class="dim">${E.last}</p>` : ''}${okBtn('Glory')}`); render();
+    closeModal(); showModal(`<h2>${B.label}</h2><p>${$t('main.ACTIONS.sagaboon.it_is_done_says_the_emperor_what', { what: B.what() })}</p>${E.last ? `<p class="dim">${E.last}</p>` : ''}${okBtn($t('main.checkEnd.glory'))}`); render();
   },
   reset() {
     modalQueue.length = 0; paintModal();
@@ -4126,19 +4122,19 @@ document.addEventListener('change', e => {
 // A house newly founded is shown how it came to you (the opening: intro.js), and then told the trade.
 function intro() { if (typeof cinePlay === 'function' && G.dynasty.gen === 1) cinePlay('opening', introNotice); else introNotice(); }
 function introNotice() {
-  showModal(`<h2>Ludus Magnus</h2>
-    <p>Your uncle is dead and his gladiator school is yours: two fighters, a leaking roof, and ${G.denarii} denarii.</p>
+  showModal(`<h2>${$t('main.introNotice.ludus_magnus')}</h2>
+    <p>${$t('main.introNotice.your_uncle_is_dead_and_his', { denarii: G.denarii })}</p>
     <ul>
-      <li>Set each fighter to <b>train</b> or <b>rest</b>, then end the week.</li>
-      <li>Every thirteenth week, once a season, there are <b>games</b>: win bouts for purses and fame. On the sand you fight as one of your men, with your own hands, or stand back and watch.</li>
-      <li>Fame opens bigger arenas. Each time it earns a greater one, the arena shuts for thirty weeks while that one is built. At ${FINAL_FAME} fame, the Emperor sends for you.</li>
-      <li>Between games, walk the town: hire men out on <b>contracts</b>, buy more at the <b>Market</b>, arm them at the <b>Blacksmith</b> and hire staff under <b>Household</b>. Every fifth week is market week, and all of them have new stock.</li>
-      <li>The arena stands outside the east gate, with the temple where you court your <b>Patrons</b>. Once you have fought your first games, the province beyond them is open to you.</li>
-      <li>Tired or wounded men lose. Dead men stay dead.</li>
-      <li>Stay in debt for ${graceDays()} weeks and the creditors take the ludus. That is not the end: your heir starts again, with whatever the family managed to keep. The same happens if you lose every man and cannot afford another.</li>
+      <li>${$t('main.introNotice.set_each_fighter_to_train_or')}</li>
+      <li>${$t('main.introNotice.every_thirteenth_week_once_a')}</li>
+      <li>${$t('main.introNotice.fame_opens_bigger_arenas_each', { FINAL_FAME })}</li>
+      <li>${$t('main.introNotice.between_games_walk_the_town_hire')}</li>
+      <li>${$t('main.introNotice.the_arena_stands_outside_the')}</li>
+      <li>${$t('main.introNotice.tired_or_wounded_men_lose_dead')}</li>
+      <li>${$t('main.introNotice.stay_in_debt_for_gracedays_weeks', { graceDays: graceDays() })}</li>
     </ul>
-    <p class="dim" style="font-size:13px">Your steward can walk you through the first week (about five minutes), and afterwards speak up only when something new happens. You can dismiss him at any time, and call him back from Help or the Chronicle.</p>
-    <div class="row"><button class="primary" data-act="tutstart">Show me the ropes</button><button data-act="close">I know the trade</button></div>`);
+    <p class="dim" style="font-size:13px">${$t('main.introNotice.your_steward_can_walk_you')}</p>
+    <div class="row"><button class="primary" data-act="tutstart">${$t('main.introNotice.show_me_the_ropes')}</button><button data-act="close">${$t('main.introNotice.i_know_the_trade')}</button></div>`);
 }
 
 // ---------- dev tools (Shift+Y) ----------
@@ -4157,81 +4153,80 @@ const DEV = {
     if (v === 'tier') { const n = TIERS[tier() + 1]; G.fame = n ? n.fame : FINAL_FAME; }
     else if (v === 'final') G.fame = FINAL_FAME;
     else G.fame = Math.max(0, G.fame + +v);
-    return `Fame is now ${G.fame} (${TIERS[tier()].name}).`;
+    return $t('main.DEV.fame.fame_is_now_fame_name', { fame: G.fame, name: TIERS[tier()].name });
   },
   days: v => {
     let n = 0;
     const stop = () => v === 'games' ? isGamesDay() : v === 'festival' ? G.festival.day === G.day : n >= +v;
     do { if (G.denarii < 0) G.denarii = 0; endDay(); G.pendingEvent = null; n++; } while (!stop() && !G.over && !G.ruin && n < 40);
-    return `Advanced ${n} week${n === 1 ? '' : 's'} to week ${G.day}. Events on the way were skipped.`;
+    return $t('main.DEV.days.advanced_n_week_v_to_week_day', { n, v: n === 1 ? '' : 's', day: G.day });
   },
-  heal: () => { G.roster.forEach(g => { g.hp = maxHp(g); g.fatigue = 0; g.injury = 0; g.morale = 85; g.foughtDay = -1; }); return 'Everyone is healed, rested, cheerful and free to fight this week.'; },
-  stats: v => { const g = devSel(); if (!g) return 'No fighter.'; STATS.forEach(k => { g.stats[k] = clamp(g.stats[k] + +v, 2, STAT_CAP); }); g.hp = maxHp(g); return `${g.name}: every stat ${+v >= 0 ? '+' : ''}${v}.`; },
-  rank: () => { const g = devSel(); if (!g) return 'No fighter.'; if (g.rank >= RANKS.length - 1) return `${g.name} is already a ${RANKS[RANKS.length - 1].name}.`; g.xp = RANKS[g.rank + 1].xp; checkRank(g); return `${g.name} is now a ${RANKS[g.rank].name} with a perk to choose.`; },
-  wins: () => { const g = devSel(); if (!g) return 'No fighter.'; g.wins += 3; G.tally.wins += 3; return `${g.name} has ${g.wins} victories.`; },
+  heal: () => { G.roster.forEach(g => { g.hp = maxHp(g); g.fatigue = 0; g.injury = 0; g.morale = 85; g.foughtDay = -1; }); return $t('main.DEV.heal.everyone_is_healed_rested'); },
+  stats: v => { const g = devSel(); if (!g) return $t('main.DEV.stats.no_fighter'); STATS.forEach(k => { g.stats[k] = clamp(g.stats[k] + +v, 2, STAT_CAP); }); g.hp = maxHp(g); return $t('main.DEV.stats.name_every_stat_v_v2', { name: g.name, v: +v >= 0 ? '+' : '', v2: v }); },
+  rank: () => { const g = devSel(); if (!g) return $t('main.DEV.stats.no_fighter'); if (g.rank >= RANKS.length - 1) return $t('main.DEV.rank.name_is_already_a_name2', { name: g.name, name2: RANKS[RANKS.length - 1].name }); g.xp = RANKS[g.rank + 1].xp; checkRank(g); return $t('main.DEV.rank.name_is_now_a_name2_with_a_perk', { name: g.name, name2: RANKS[g.rank].name }); },
+  wins: () => { const g = devSel(); if (!g) return $t('main.DEV.stats.no_fighter'); g.wins += 3; G.tally.wins += 3; return $t('main.DEV.wins.name_has_wins_victories', { name: g.name, wins: g.wins }); },
   recruit: v => {
     const g = welcome(makeGladiator(v === 'champion' ? FINAL_BUDGET : ENEMY_BUDGET[tier()] + 2));
     if (v === 'champion') { g.rank = 3; g.xp = RANKS[3].xp; g.wins = 12; SLOTS.forEach(sl => { g.gear[sl] = makeItem(sl, 5, g.cls); }); g.hp = maxHp(g); }
-    addStory(g, 'Appeared out of nowhere.'); G.roster.push(g); ui.sel = g.id;
-    return `${g.name} the ${CLASSES[g.cls].name} joins${G.roster.length > capacity() ? ' (over the barracks limit)' : ''}.`;
+    addStory(g, $t('main.DEV.recruit.appeared_out_of_nowhere')); G.roster.push(g); ui.sel = g.id;
+    return `${g.name} the ${CLASSES[g.cls].name} joins${G.roster.length > capacity() ? $t('main.DEV.recruit.over_the_barracks_limit') : ''}.`;
   },
-  remove: () => { const g = devSel(); if (!g) return 'No fighter.'; G.roster = G.roster.filter(x => x !== g); departed(g, 'sold'); return `${g.name} is gone; his gear is in the armoury.`; },
-  hurt: () => { const g = devSel(); if (!g) return 'No fighter.'; g.injury = 4; g.hp = Math.round(maxHp(g) * 0.2); g.fatigue = 90; return `${g.name} is injured for 4 weeks and exhausted.`; },
-  bond: v => { const a = G.roster[0], b = G.roster[1]; if (!a || !b) return 'Needs two fighters.'; return makeBond(a, b, v) ? `${a.name} and ${b.name}: ${v === 'friend' ? 'sworn friends' : 'bitter rivals'}.` : 'Those two cannot bond (already bonded, or too many bonds).'; },
-  kit: v => { const g = devSel(); if (!g) return 'No fighter.'; stripGear(g); SLOTS.forEach(sl => { g.gear[sl] = makeItem(sl, +v, g.cls); }); return `${g.name} wears a full ${RARITY[+v]} set; what he had is in the armoury.`; },
-  loot: () => { for (let i = 0; i < 6; i++) { const sl = pick(SLOTS); G.armoury.push(makeItem(sl, rint(0, 6), pick(G.roster.length ? G.roster.map(g => g.cls) : Object.keys(CLASSES)))); } return 'Six random pieces added to the armoury.'; },
-  smith: v => { if (v === 'restock') { genSmith(); return 'The blacksmith has new stock.'; } G.smith.level = clamp(G.smith.level + 1, 0, 4); genSmith(); return `Blacksmith is now a ${SMITH_NAMES[G.smith.level].toLowerCase()}, with new stock.`; },
-  fac: v => { Object.keys(G.fac).forEach(k => { G.fac[k] = v === 'max' ? facMax(k) : v === 'zero' ? 0 : clamp(G.fac[k] + 1, 0, facMax(k)); }); return 'Facilities: ' + Object.entries(G.fac).map(([k, l]) => k + ' ' + l).join(', ') + '.'; },
-  staff: v => { if (v === 'none') { G.staff = {}; return 'All staff dismissed.'; } Object.keys(STAFF_ROLES).forEach(r => { G.staff[r] = { name: pick(STAFF_NAMES), skill: 3, wage: 0 }; }); return 'A master of every trade is hired, unpaid.'; },
+  remove: () => { const g = devSel(); if (!g) return $t('main.DEV.stats.no_fighter'); G.roster = G.roster.filter(x => x !== g); departed(g, 'sold'); return $t('main.DEV.remove.name_is_gone_his_gear_is_in_the', { name: g.name }); },
+  hurt: () => { const g = devSel(); if (!g) return $t('main.DEV.stats.no_fighter'); g.injury = 4; g.hp = Math.round(maxHp(g) * 0.2); g.fatigue = 90; return $t('main.DEV.hurt.name_is_injured_for_4_weeks_and', { name: g.name }); },
+  bond: v => { const a = G.roster[0], b = G.roster[1]; if (!a || !b) return $t('main.DEV.bond.needs_two_fighters'); return makeBond(a, b, v) ? `${a.name} and ${b.name}: ${v === 'friend' ? $t('main.DEV.bond.sworn_friends') : $t('main.DEV.bond.bitter_rivals')}.` : $t('main.DEV.bond.those_two_cannot_bond_already'); },
+  kit: v => { const g = devSel(); if (!g) return $t('main.DEV.stats.no_fighter'); stripGear(g); SLOTS.forEach(sl => { g.gear[sl] = makeItem(sl, +v, g.cls); }); return $t('main.DEV.kit.name_wears_a_full_rarity_set', { name: g.name, RARITY: RARITY[+v] }); },
+  loot: () => { for (let i = 0; i < 6; i++) { const sl = pick(SLOTS); G.armoury.push(makeItem(sl, rint(0, 6), pick(G.roster.length ? G.roster.map(g => g.cls) : Object.keys(CLASSES)))); } return $t('main.DEV.loot.six_random_pieces_added_to_the'); },
+  smith: v => { if (v === 'restock') { genSmith(); return $t('main.DEV.smith.the_blacksmith_has_new_stock'); } G.smith.level = clamp(G.smith.level + 1, 0, 4); genSmith(); return $t('main.DEV.smith.blacksmith_is_now_a_smith_names', { SMITH_NAMES: SMITH_NAMES[G.smith.level].toLowerCase() }); },
+  fac: v => { Object.keys(G.fac).forEach(k => { G.fac[k] = v === 'max' ? facMax(k) : v === 'zero' ? 0 : clamp(G.fac[k] + 1, 0, facMax(k)); }); return $t('main.DEV.fac.facilities') + Object.entries(G.fac).map(([k, l]) => k + ' ' + l).join(', ') + '.'; },
+  staff: v => { if (v === 'none') { G.staff = {}; return $t('main.DEV.staff.all_staff_dismissed'); } Object.keys(STAFF_ROLES).forEach(r => { G.staff[r] = { name: pick(STAFF_NAMES), skill: 3, wage: 0 }; }); return $t('main.DEV.staff.a_master_of_every_trade_is_hired'); },
   ration: v => { G.ration = +v; return `Rations: ${RATIONS[G.ration].name}.`; },
-  favour: v => { Object.keys(G.patrons).forEach(k => favor(k, +v)); return 'Patron favour: ' + Object.entries(G.patrons).map(([k, f]) => k + ' ' + f).join(', ') + '.'; },
-  feud: () => { const H = pick(G.houses); feud(H, 50); return `Feud with ${houseDef(H.id).name} is now ${H.grudge}. Their champion calls you out at the next games.`; },
+  favour: v => { Object.keys(G.patrons).forEach(k => favor(k, +v)); return $t('main.DEV.favour.patron_favour_join', { join: Object.entries(G.patrons).map(([k, f]) => k + ' ' + f).join(', ') }); },
+  feud: () => { const H = pick(G.houses); feud(H, 50); return $t('main.DEV.feud.feud_with_name_is_now_grudge', { name: houseDef(H.id).name, grudge: H.grudge }); },
   games: v => {
     if (v) G.festival = { day: G.day, type: v };
     genBouts(); ui.tab = 'arena'; villagePlace('arena');
-    return v ? `Held this week: ${FESTIVALS[G.festival.shown || v].name}.` : 'Ordinary games are held this week.';
+    return v ? $t('main.DEV.games.held_this_week_name', { name: FESTIVALS[G.festival.shown || v].name }) : $t('main.DEV.games.ordinary_games_are_held_this');
   },
   event: v => {
     const E = EVENTS[v];
-    if (!E.can()) return `"${E.title}" is not possible right now (its conditions are not met).`;
-    if (modalQueue.length) return 'Close the open dialog first.';
+    if (!E.can()) return $t('main.DEV.event.title_is_not_possible_right_now', { title: E.title });
+    if (modalQueue.length) return $t('main.DEV.event.close_the_open_dialog_first');
     G.pendingEvent = { id: v, c: E.make() };
     return `Event: ${E.title}.`;
   },
-  legacy: v => { G.dynasty.points += +v; return `The house holds ${G.dynasty.points} legacy.`; },
-  boon: () => { const left = Object.keys(BOONS).filter(b => !G.dynasty.boons.includes(b)); if (!left.length) return 'The house already holds every boon.'; const b = pick(left); G.dynasty.boons.push(b); return `Boon gained: ${BOONS[b].name}. It applies from the next heir's ludus.`; },
-  ruin: () => { if (G.ruin) return 'The succession is already under way.'; if (modalQueue.length) return 'Close the open dialog first.'; G.denarii = Math.min(G.denarii, -1); beginRuin(); return 'The creditors come.'; },
+  legacy: v => { G.dynasty.points += +v; return $t('main.DEV.legacy.the_house_holds_points_legacy', { points: G.dynasty.points }); },
+  boon: () => { const left = Object.keys(BOONS).filter(b => !G.dynasty.boons.includes(b)); if (!left.length) return $t('main.DEV.boon.the_house_already_holds_every'); const b = pick(left); G.dynasty.boons.push(b); return $t('main.DEV.boon.boon_gained_name_it_applies_from', { name: BOONS[b].name }); },
+  ruin: () => { if (G.ruin) return $t('main.DEV.ruin.the_succession_is_already_under'); if (modalQueue.length) return $t('main.DEV.event.close_the_open_dialog_first'); G.denarii = Math.min(G.denarii, -1); beginRuin(); return $t('main.DEV.ruin.the_creditors_come'); },
   fight: v => {
-    if (!fight || fight.finished) return 'No fight is in progress.';
+    if (!fight || fight.finished) return $t('main.DEV.fight.no_fight_is_in_progress');
     fight.B.fighters.filter(f => f.team === (v === 'win' ? 1 : 0) && !f.down && !f.yielded).forEach(f => { f.hp = 1; });
-    return v === 'win' ? 'The opposition is on its last legs.' : 'Your side is on its last legs.';
+    return v === 'win' ? $t('main.DEV.fight.the_opposition_is_on_its_last') : $t('main.DEV.fight.your_side_is_on_its_last_legs');
   },
-  tutorial: () => { tourBegin(); return 'The steward is back at step one.'; },
+  tutorial: () => { tourBegin(); return $t('main.DEV.tutorial.the_steward_is_back_at_step_one'); },
 };
 
 function devPanel() {
-  const b = (label, cmd, arg, title) => `<button data-act="dev" data-v="${cmd}" data-w="${arg === undefined ? '' : arg}"${title ? ` title="${title}"` : ''}>${label}</button>`;
+  const b = (label, cmd, arg, title) => `<button data-act="dev" data-v="${cmd}" data-w="${arg === undefined ? '' : arg}"${title ? $t('main.devPanel.b.title_title', { title }) : ''}>${label}</button>`;
   const g = devSel();
   const sec = (name, html) => `<h4>${name}</h4><div>${html}</div>`;
-  return `<div class="row" style="margin-bottom:4px"><b class="gold" style="flex:1;letter-spacing:.1em">DEV TOOLS</b><button data-act="devclose">Close (Shift+Y)</button></div>
-    <div class="dim">Week ${G.day} &middot; ${G.denarii} den &middot; ${G.fame} fame &middot; ${TIERS[tier()].name}<br>
-      debt week ${G.debtDays} of ${graceDays()} &middot; ${ordinal(G.dynasty.gen)} generation &middot; games ${isGamesDay() ? 'this week' : 'in ' + daysToGames()} &middot; ${FESTIVALS[G.festival.type].name.replace('The ', '')} week ${G.festival.day}</div>
+  return `<div class="row" style="margin-bottom:4px"><b class="gold" style="flex:1;letter-spacing:.1em">${$t('main.devPanel.dev_tools')}</b><button data-act="devclose">${$t('main.devPanel.close_shift_y')}</button></div>
+    <div class="dim">${$t('main.devPanel.week_day_denarii_den_fame_fame', { day: G.day, denarii: G.denarii, fame: G.fame, name: TIERS[tier()].name, debtDays: G.debtDays, graceDays: graceDays(), ordinal: ordinal(G.dynasty.gen), v: isGamesDay() ? $t('main.HINTS.text.this_week') : $t('main.devPanel.in_daystogames', { daysToGames: daysToGames() }), replace: FESTIVALS[G.festival.type].name.replace('The ', ''), day2: G.festival.day })}</div>
     ${ui.devMsg ? `<div class="devmsg">${ui.devMsg}</div>` : ''}
-    ${sec('Money', b('+100', 'money', 100) + b('+1,000', 'money', 1000) + b('+10,000', 'money', 10000) + b('-300', 'money', -300))}
-    ${sec('Fame', b('+50', 'fame', 50) + b('+250', 'fame', 250) + b('Next arena', 'fame', 'tier') + b('Emperor\'s summons', 'fame', 'final'))}
-    ${sec('Time', b('+1 week', 'days', 1) + b('+5 weeks', 'days', 5) + b('To games', 'days', 'games') + b('To festival', 'days', 'festival'))}
-    ${sec('Selected fighter' + (g ? ': ' + g.name : ''), b('Stats +3', 'stats', 3) + b('Stats -3', 'stats', -3) + b('Rank up', 'rank') + b('+3 wins', 'wins') + b('Injure', 'hurt') + b('Remove', 'remove')
-      + '<br>' + [0, 2, 4, 6].map(r => b(RARITY[r] + ' kit', 'kit', r)).join(''))}
-    ${sec('Roster', b('Heal all', 'heal') + b('Add recruit', 'recruit') + b('Add champion', 'recruit', 'champion') + b('Befriend first two', 'bond', 'friend') + b('Rival first two', 'bond', 'rival'))}
-    ${sec('Ludus', b('Facilities +1', 'fac', 'up') + b('Max', 'fac', 'max') + b('Reset', 'fac', 'zero') + b('Hire all staff', 'staff', 'all') + b('Dismiss staff', 'staff', 'none')
+    ${sec($t('main.helpModal.pages.money'), b('+100', 'money', 100) + b('+1,000', 'money', 1000) + b('+10,000', 'money', 10000) + b('-300', 'money', -300))}
+    ${sec($t('main.finishFight.fame'), b('+50', 'fame', 50) + b('+250', 'fame', 250) + b($t('main.devPanel.next_arena'), 'fame', 'tier') + b($t('main.devPanel.emperors_summons'), 'fame', 'final'))}
+    ${sec($t('main.helpModal.pages.time'), b('+1 week', 'days', 1) + b('+5 weeks', 'days', 5) + b($t('main.devPanel.to_games'), 'days', 'games') + b($t('main.devPanel.to_festival'), 'days', 'festival'))}
+    ${sec($t('main.devPanel.selected_fighter_v', { v: g ? ': ' + g.name : '' }), b('Stats +3', 'stats', 3) + b('Stats -3', 'stats', -3) + b($t('main.devPanel.rank_up'), 'rank') + b('+3 wins', 'wins') + b($t('main.devPanel.injure'), 'hurt') + b($t('main.devPanel.remove'), 'remove')
+      + '<br>' + [0, 2, 4, 6].map(r => b($t('main.devPanel.rarity_kit', { RARITY: RARITY[r] }), 'kit', r)).join(''))}
+    ${sec($t('main.devPanel.roster'), b($t('main.devPanel.heal_all'), 'heal') + b($t('main.devPanel.add_recruit'), 'recruit') + b($t('main.devPanel.add_champion'), 'recruit', 'champion') + b($t('main.devPanel.befriend_first_two'), 'bond', 'friend') + b($t('main.devPanel.rival_first_two'), 'bond', 'rival'))}
+    ${sec($t('main.TAB_NAMES.ludus.ludus'), b('Facilities +1', 'fac', 'up') + b($t('main.devPanel.max'), 'fac', 'max') + b($t('main.devPanel.reset'), 'fac', 'zero') + b($t('main.devPanel.hire_all_staff'), 'staff', 'all') + b($t('main.devPanel.dismiss_staff'), 'staff', 'none')
       + '<br>' + RATIONS.map((r, i) => b(r.name, 'ration', i)).join(''))}
-    ${sec('Blacksmith', b('Level +1', 'smith', 'up') + b('Restock', 'smith', 'restock') + b('6 random pieces', 'loot'))}
-    ${sec('Patrons and rivals', b('Favour +30', 'favour', 30) + b('Favour -30', 'favour', -30) + b('Start a feud', 'feud'))}
-    ${sec('Games this week', b('Ordinary', 'games', '') + Object.keys(FESTIVALS).map(k => b(FESTIVALS[k].name.replace('The ', ''), 'games', k)).join(''))}
-    ${sec('Fight in progress', b('Win it', 'fight', 'win') + b('Lose it', 'fight', 'lose'))}
-    ${sec('Events', Object.keys(EVENTS).map(id => `<button class="${EVENTS[id].can() ? '' : 'off'}" data-act="dev" data-v="event" data-w="${id}" title="${esc(EVENTS[id].title)}">${id}</button>`).join(''))}
-    ${sec('Dynasty', b('+50 legacy', 'legacy', 50) + b('Random boon', 'boon') + b('Send the creditors', 'ruin'))}
-    ${sec('Other', b('Restart tutorial', 'tutorial'))}`;
+    ${sec($t('main.TAB_NAMES.smith.blacksmith'), b('Level +1', 'smith', 'up') + b($t('main.devPanel.restock'), 'smith', 'restock') + b($t('main.devPanel.6_random_pieces'), 'loot'))}
+    ${sec($t('main.devPanel.patrons_and_rivals'), b('Favour +30', 'favour', 30) + b('Favour -30', 'favour', -30) + b($t('main.devPanel.start_a_feud'), 'feud'))}
+    ${sec($t('main.devPanel.games_this_week'), b($t('main.devPanel.ordinary'), 'games', '') + Object.keys(FESTIVALS).map(k => b(FESTIVALS[k].name.replace('The ', ''), 'games', k)).join(''))}
+    ${sec($t('main.devPanel.fight_in_progress'), b($t('main.devPanel.win_it'), 'fight', 'win') + b($t('main.devPanel.lose_it'), 'fight', 'lose'))}
+    ${sec($t('main.devPanel.events'), Object.keys(EVENTS).map(id => `<button class="${EVENTS[id].can() ? '' : 'off'}" data-act="dev" data-v="event" data-w="${id}" title="${esc(EVENTS[id].title)}">${id}</button>`).join(''))}
+    ${sec($t('main.viewChronicle.tabs.dynasty'), b('+50 legacy', 'legacy', 50) + b($t('main.devPanel.random_boon'), 'boon') + b($t('main.devPanel.send_the_creditors'), 'ruin'))}
+    ${sec($t('main.devPanel.other'), b($t('main.devPanel.restart_tutorial'), 'tutorial'))}`;
 }
 function renderDev() {
   const el = devEl();
@@ -4398,65 +4393,66 @@ const menuOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div c
 function menuStats() {
   const rows = [], add = (a, b) => rows.push([a, b]), num = n => (+n || 0).toLocaleString('en');
   const w = G.tally.wins, l = G.tally.losses, men = G.roster, best = men.slice().sort((a, b) => b.wins - a.wins)[0];
-  add('Week', num(G.day) + (G.dynasty.gen > 1 ? `, ${ordinal(G.dynasty.gen)} generation` : ''));
-  add('Standing', `${TIERS[tier()].name}, ${num(G.fame)} fame`);
-  add('Purse', `${num(G.denarii)} denarii`);
-  add('Bouts won and lost', `${num(w)} and ${num(l)}${w + l ? ` (${Math.round(100 * w / (w + l))}% won)` : ''}`);
-  add('Fighters in the school', `${men.length} of ${capacity()}`);
-  add('Kills by the men you have now', num(men.reduce((n, g) => n + (g.kills || 0), 0)));
-  if (best && best.wins) add('Most victories', `${best.name}, ${best.wins}`);
-  add('Men lost on the sand', num((G.fallen || []).length));
-  add('Quests done for the town', num(G.questsDone || 0));
-  add('Journeys seen through', num(men.filter(g => QUESTS[g.questDone]).length));
-  try { const M = wildMap(); add('Places dealt with in the province', num(M.cleared || 0)); add('Regions made safe', num(Object.keys(M.safe || {}).length)); add('Unique pieces found', num((M.relics || []).length)); } catch (e) { /* no map yet */ }
-  try { add('Legacy', num(legacyScore())); } catch (e) { /* not reckoned yet */ }
+  add($t('main.menuStats.week'), num(G.day) + (G.dynasty.gen > 1 ? $t('main.menuStats.ordinal_generation', { ordinal: ordinal(G.dynasty.gen) }) : ''));
+  add($t('main.viewRivals.standing'), $t('main.menuStats.name_num_fame', { name: TIERS[tier()].name, num: num(G.fame) }));
+  add($t('main.savesModal.purse'), $t('main.menuStats.num_denarii', { num: num(G.denarii) }));
+  add($t('main.menuStats.bouts_won_and_lost'), $t('main.menuStats.num_and_num2_v', { num: num(w), num2: num(l), v: w + l ? $t('main.menuStats.v_won', { v: Math.round(100 * w / (w + l)) }) : '' }));
+  add($t('main.menuStats.fighters_in_the_school'), $t('main.menuStats.length_of_capacity', { length: men.length, capacity: capacity() }));
+  add($t('main.menuStats.kills_by_the_men_you_have_now'), num(men.reduce((n, g) => n + (g.kills || 0), 0)));
+  if (best && best.wins) add($t('main.viewChronicle.honours.most_victories'), `${best.name}, ${best.wins}`);
+  add($t('main.menuStats.men_lost_on_the_sand'), num((G.fallen || []).length));
+  add($t('main.menuStats.quests_done_for_the_town'), num(G.questsDone || 0));
+  add($t('main.menuStats.journeys_seen_through'), num(men.filter(g => QUESTS[g.questDone]).length));
+  try { const M = wildMap(); add($t('main.menuStats.places_dealt_with_in_the'), num(M.cleared || 0)); add($t('main.menuStats.regions_made_safe'), num(Object.keys(M.safe || {}).length)); add($t('main.menuStats.unique_pieces_found'), num((M.relics || []).length)); } catch (e) { /* no map yet */ }
+  try { add($t('main.menuStats.legacy'), num(legacyScore())); } catch (e) { /* not reckoned yet */ }
   return `<table class="mstats">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
 }
 function menuModal() {
   const page = ui.menuPage || 'main', inFight = !!(fight && !fight.finished);
   const item = (act, label, note, o) => `<button class="mitem${o && o.cls ? ' ' + o.cls : ''}" data-act="${act}"${o && o.v ? ` data-v="${o.v}"` : ''}${o && o.off ? ' disabled' : ''}${o && o.pressed !== undefined ? ` data-toggle aria-pressed="${!!o.pressed}"` : ''}><b>${label}</b>${note ? `<small>${note}</small>` : ''}</button>`;
-  const back = item('menupage', 'Back', '', { v: 'main' });
+  const back = item('menupage', $t('main.renderTutor.back'), '', { v: 'main' });
   if (page === 'settings') {
-    const sw = (act, label, on, yes, no) => item('menuset', label, on ? yes || 'on' : no || 'off', { v: act, cls: on ? 'on' : 'off', pressed: !!on });
+    const sw = (act, label, on, yes, no) => item('menuset', label, on ? yes || $t('main.menuModal.sw.on') : no || $t('main.menuModal.sw.off'), { v: act, cls: on ? $t('main.menuModal.sw.on') : $t('main.menuModal.sw.off'), pressed: !!on });
     // the sliders and the switches stand two abreast
-    return `<div class="menu"><h2>Settings</h2><div class="mlist two">
+    return `<div class="menu"><h2>${$t('main.menuModal.settings')}</h2><div class="mlist two">
       <div class="mitem mvol">${volSlider('sound')}</div>
       <div class="mitem mvol">${volSlider('music')}</div>
-      ${canFull() ? sw('fullscreen', 'Full screen', isFull()) : ''}
-      ${sw('fhands', 'In a fight', !(fight && !fight.finished ? !fight.B.hands : ui.watch), 'you fight as one of your men', 'you watch, and they fight for themselves')}
-      ${sw('cutins', 'Cut-ins when an ability is used', !ui.noCut)}
-      ${sw('glow', 'Light that glows in the pictures', shadeOn.glow, 'on: a flame lights the air round it', 'off: light stays where it is painted')}
-      ${sw('bend', 'Heat and water that move', shadeOn.bend, 'on: the air swims over a fire, water slides', 'off: the picture holds still')}
-      ${sw('mirror', 'Water that mirrors', shadeOn.mirror, 'on: what stands in water or by it is seen in it', 'off: water as it is painted')}
-      ${sw('mood', 'The colour of the hour', shadeOn.mood, 'on: colours turn with the hour and the weather', 'off: colours as they are painted')}
-      ${sw('smooth', 'Smoothed edges in the pictures', shadeOn.smooth, 'on: slopes are drawn as lines', 'off: every dot is square')}
-      ${PLAYTEST.key ? sw('playtest', 'Playtest counts', !playtest.off, 'on: what is done in the game is counted, with no name to it', 'off: nothing is sent') : ''}
-      ${back}</div><p class="dim mnote">These are kept on this ${DESKTOP ? 'computer' : 'browser'}, for every campaign.</p></div>`;
+      ${item('menuset', $t('main.menuModal.language'), LANGS[LANG], { v: 'lang', off: !!(fight && !fight.finished) })}
+      ${canFull() ? sw('fullscreen', $t('main.renderTop.full_screen'), isFull()) : ''}
+      ${sw('fhands', $t('main.helpModal.pages.in_a_fight'), !(fight && !fight.finished ? !fight.B.hands : ui.watch), $t('main.menuModal.you_fight_as_one_of_your_men'), $t('main.menuModal.you_watch_and_they_fight_for'))}
+      ${sw('cutins', $t('main.menuModal.cut_ins_when_an_ability_is_used'), !ui.noCut)}
+      ${sw('glow', $t('main.menuModal.light_that_glows_in_the_pictures'), shadeOn.glow, $t('main.menuModal.on_a_flame_lights_the_air_round'), $t('main.menuModal.off_light_stays_where_it_is'))}
+      ${sw('bend', $t('main.menuModal.heat_and_water_that_move'), shadeOn.bend, $t('main.menuModal.on_the_air_swims_over_a_fire'), $t('main.menuModal.off_the_picture_holds_still'))}
+      ${sw('mirror', $t('main.menuModal.water_that_mirrors'), shadeOn.mirror, $t('main.menuModal.on_what_stands_in_water_or_by_it'), $t('main.menuModal.off_water_as_it_is_painted'))}
+      ${sw('mood', $t('main.menuModal.the_colour_of_the_hour'), shadeOn.mood, $t('main.menuModal.on_colours_turn_with_the_hour'), $t('main.menuModal.off_colours_as_they_are_painted'))}
+      ${sw('smooth', $t('main.menuModal.smoothed_edges_in_the_pictures'), shadeOn.smooth, $t('main.menuModal.on_slopes_are_drawn_as_lines'), $t('main.menuModal.off_every_dot_is_square'))}
+      ${PLAYTEST.key ? sw('playtest', $t('main.menuModal.playtest_counts'), !playtest.off, $t('main.menuModal.on_what_is_done_in_the_game_is'), $t('main.menuModal.off_nothing_is_sent')) : ''}
+      ${back}</div><p class="dim mnote">${$t('main.menuModal.these_are_kept_on_this_v_for', { v: DESKTOP ? $t('main.menuModal.computer') : $t('main.menuModal.browser') })}</p></div>`;
   }
   if (page === 'shown') {      // the runs of pictures (intro.js): the opening always, the others once they have been shown
     const seen = (G.dynasty && G.dynasty.cines) || {};
-    return `<div class="menu"><h2>What you were shown</h2><div class="mlist">
-      ${item('cinereplay', 'The opening', 'how the school came to you', { v: 'opening' })}
-      ${seen.arena ? item('cinereplay', 'The arena', 'the first sight of it', { v: 'arena' }) : ''}
-      ${seen.summons ? item('cinereplay', 'The summons', 'the Emperor sends for the school', { v: 'summons' }) : ''}
-      ${seen.loss ? item('cinereplay', 'The first man you lost', G.dynasty.lost ? esc(G.dynasty.lost.name) : '', { v: 'loss' }) : ''}
-      ${seen.fall ? item('cinereplay', 'The fall of the house', 'and the heir who began again', { v: 'fall' }) : ''}
+    return `<div class="menu"><h2>${$t('main.menuModal.what_you_were_shown')}</h2><div class="mlist">
+      ${item('cinereplay', $t('main.menuModal.the_opening'), $t('main.menuModal.how_the_school_came_to_you'), { v: 'opening' })}
+      ${seen.arena ? item('cinereplay', $t('main.menuModal.the_arena'), $t('main.menuModal.the_first_sight_of_it'), { v: 'arena' }) : ''}
+      ${seen.summons ? item('cinereplay', $t('main.menuModal.the_summons'), $t('main.menuModal.the_emperor_sends_for_the_school'), { v: 'summons' }) : ''}
+      ${seen.loss ? item('cinereplay', $t('main.menuModal.the_first_man_you_lost'), G.dynasty.lost ? esc(G.dynasty.lost.name) : '', { v: 'loss' }) : ''}
+      ${seen.fall ? item('cinereplay', $t('main.menuModal.the_fall_of_the_house'), $t('main.menuModal.and_the_heir_who_began_again'), { v: 'fall' }) : ''}
       ${back}</div></div>`;
   }
-  if (page === 'stats') return `<div class="menu"><h2>The house in figures</h2>${menuStats()}<div class="mlist">${back}</div></div>`;
+  if (page === 'stats') return `<div class="menu"><h2>${$t('main.menuModal.the_house_in_figures')}</h2>${menuStats()}<div class="mlist">${back}</div></div>`;
   const info = slotInfo(slot);
-  return `<div class="menu"><h2>Ludus Magnus</h2><div class="mlist">
-    ${item('close', 'Back to the game', escFree() ? 'Esc' : '')}
-    ${item('menusave', 'Save now', inFight ? 'not while a fight is on' : ui.menuMsg || `slot ${slot}${info && info.label ? ', ' + esc(info.label) : ''}: kept at every step`, { off: inFight })}
-    ${item('menusaves', 'Saves', inFight ? 'not while a fight is on' : 'load, copy, or begin another campaign', { off: inFight })}
-    ${item('menupage', 'Settings', 'sound, music, how fights are shown', { v: 'settings' })}
-    ${item('menupage', 'The house in figures', `week ${G.day}, ${G.tally.wins} won`, { v: 'stats' })}
-    ${item('menuhelp', 'Help and keys', 'H')}
-    ${item('menucodex', 'Encyclopedia', 'styles, abilities, traits and gear')}
-    ${typeof cinePlay === 'function' ? item('menupage', 'What you were shown', inFight ? 'not while a fight is on' : 'the opening, and the rest, again', { v: 'shown', off: inFight }) : ''}
-    ${canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : ''}
-    ${item('menutitle', 'Main menu', inFight ? 'not while a fight is on' : 'your campaign is saved first', { off: inFight })}
-    ${DESKTOP ? item('menuexit', ui.exitArm ? 'Press again to leave' : 'Exit the game', ui.exitArm ? (inFight ? 'this fight will be lost as it stands' : 'your campaign is saved first') : '', { cls: ui.exitArm ? 'warn' : '' }) : ''}
+  return `<div class="menu"><h2>${$t('main.introNotice.ludus_magnus')}</h2><div class="mlist">
+    ${item('close', $t('main.menuModal.back_to_the_game'), escFree() ? 'Esc' : '')}
+    ${item('menusave', $t('main.menuModal.save_now'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : ui.menuMsg || $t('main.menuModal.slot_slot_v_kept_at_every_step', { slot, v: info && info.label ? ', ' + esc(info.label) : '' }), { off: inFight })}
+    ${item('menusaves', $t('main.renderTop.saves'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.load_copy_or_begin_another'), { off: inFight })}
+    ${item('menupage', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'), { v: 'settings' })}
+    ${item('menupage', $t('main.menuModal.the_house_in_figures'), $t('main.menuModal.week_day_wins_won', { day: G.day, wins: G.tally.wins }), { v: 'stats' })}
+    ${item('menuhelp', $t('main.menuModal.help_and_keys'), 'H')}
+    ${item('menucodex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
+    ${typeof cinePlay === 'function' ? item('menupage', $t('main.menuModal.what_you_were_shown'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.the_opening_and_the_rest_again'), { v: 'shown', off: inFight }) : ''}
+    ${canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : ''}
+    ${item('menutitle', $t('main.menuModal.main_menu'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.your_campaign_is_saved_first'), { off: inFight })}
+    ${DESKTOP ? item('menuexit', ui.exitArm ? $t('main.menuModal.press_again_to_leave') : $t('main.menuModal.exit_the_game'), ui.exitArm ? (inFight ? $t('main.menuModal.this_fight_will_be_lost_as_it') : $t('main.menuModal.your_campaign_is_saved_first')) : '', { cls: ui.exitArm ? 'warn' : '' }) : ''}
     </div></div>`;
 }
 function repaintMenu() { if (menuOpen()) { modalQueue[0] = menuModal(); paintModal(); } }
@@ -4469,11 +4465,13 @@ Object.assign(ACTIONS, {
   },
   menupage(v) { if (v === 'main' && titleOn()) { closeModal(); return; } ui.menuPage = v; ui.exitArm = false; repaintMenu(); },      // (Settings opened from the main menu has only that to go back to)
   menuset(v) { if (ACTIONS[v]) ACTIONS[v](); repaintMenu(); },
+  // the next language there are words for; the page is loaded again in it (never in the middle of a fight, which is not kept)
+  lang() { if (fight && !fight.finished) return; const all = Object.keys(LANGS); langSet(all[(all.indexOf(LANG) + 1) % all.length]); },
   // out in the province: the surroundings, in words (a11y.js listens for this and says them)
   lookabout() { document.dispatchEvent(new CustomEvent('lookabout')); },
   // the list of places, for a keyboard: he walks there as he would for a click on the building
   goto(v) { villageWalkTo(v); },
-  menusave() { if (fight && !fight.finished) return; save(); ui.menuMsg = `saved to slot ${slot}, just now`; ui.exitArm = false; SFX.ui('coin'); repaintMenu(); },
+  menusave() { if (fight && !fight.finished) return; save(); ui.menuMsg = $t('main.menusave.saved_to_slot_slot_just_now', { slot }); ui.exitArm = false; SFX.ui('coin'); repaintMenu(); },
   menusaves() { closeModal(); ACTIONS.saves(); },
   menuhelp() { closeModal(); ACTIONS.help(); },
   menuexit() {            // (the exe only: a tab in a browser is the player's own to close, and the main menu is where he leaves from)
@@ -4561,8 +4559,8 @@ function codexPics() {
 const codexTabs = () => { const C = codexAt(), finding = !!C.find.trim(); return CODEX_SECTIONS.map(([k, n]) => `<button class="${!finding && C.sec === k ? 'on' : ''}" data-act="codexsec" data-v="${k}">${n}</button>`).join(''); };
 function codexList() {
   const C = codexAt(), L = codexShown(), now = codexNow(), finding = !!C.find.trim();
-  if (!L.length) return '<p class="dim">No page of the encyclopedia says that.</p>';
-  let last = null, html = finding ? `<h4>${L.length} page${L.length === 1 ? '' : 's'} found</h4>` : '';
+  if (!L.length) return `<p class="dim">${$t('main.codexList.no_page_of_the_encyclopedia_says')}</p>`;
+  let last = null, html = finding ? `<h4>${$t('main.codexList.html.length_page_v_found', { length: L.length, v: L.length === 1 ? '' : 's' })}</h4>` : '';
   for (const e of L) {
     if (!finding && e.group !== last) { html += `<h4>${e.group}</h4>`; last = e.group; }
     html += `<button class="citem${e === now ? ' on' : ''}" data-act="codexpick" data-v="${e.id}"${e === now ? ' aria-current="true"' : ''}><b>${e.name}</b>${finding ? `<small>${codexSec(e.sec)}</small>` : ''}</button>`;
@@ -4571,15 +4569,15 @@ function codexList() {
 }
 function codexPage() {
   const e = codexNow();
-  if (!e) return '<p class="dim">Try another word, or choose a section above.</p>';
+  if (!e) return `<p class="dim">${$t('main.codexPage.try_another_word_or_choose_a')}</p>`;
   return `<div class="chd">${codexPic(e.pic)}<div class="cwho"><small>${codexSec(e.sec)} &middot; ${e.tag}</small><h3>${e.name}</h3></div></div>${e.html}`;
 }
 function codexModal() {
   const C = codexAt();
-  return `<div class="codex"><div class="ctop"><h2>Encyclopedia</h2><input type="search" id="codexFind" value="${esc(C.find)}" placeholder="Look for a word" aria-label="Look for a word in every page" autocomplete="off" spellcheck="false"></div>
+  return `<div class="codex"><div class="ctop"><h2>${$t('main.menuModal.encyclopedia')}</h2><input type="search" id="codexFind" value="${esc(C.find)}" placeholder="${$t('main.codexModal.look_for_a_word')}" aria-label="${$t('main.codexModal.look_for_a_word_in_every_page')}" autocomplete="off" spellcheck="false"></div>
     <div class="subtabs ctabs" id="codexTabs">${codexTabs()}</div>
-    <div class="cbody"><div class="clist" id="codexList" role="group" aria-label="The pages" data-pg="codex" data-pg-items=".citem" data-pg-heads="h4" data-pg-name="the list of pages">${codexList()}</div><div class="cpage" id="codexPage" tabindex="0" role="group" aria-label="The page">${codexPage()}</div></div>
-    <div class="row"><button class="primary" data-act="close">Close</button><button id="codexBack" data-act="codexback"${C.back.length ? '' : ' disabled'}${tip('Back to the page you came from by a name in it.')}>Back</button><span class="dim" style="font-size:12px;margin-left:auto">${C.all.length} pages &middot; Up and Down go through the list, Left and Right the sections</span></div></div>`;
+    <div class="cbody"><div class="clist" id="codexList" role="group" aria-label="${$t('main.codexModal.the_pages')}" data-pg="codex" data-pg-items=".citem" data-pg-heads="h4" data-pg-name="the list of pages">${codexList()}</div><div class="cpage" id="codexPage" tabindex="0" role="group" aria-label="${$t('main.codexModal.the_page')}">${codexPage()}</div></div>
+    <div class="row"><button class="primary" data-act="close">${$t('main.helpModal.close')}</button><button id="codexBack" data-act="codexback"${C.back.length ? '' : ' disabled'}${tip($t('main.codexModal.back_to_the_page_you_came_from'))}>${$t('main.renderTutor.back')}</button><span class="dim" style="font-size:12px;margin-left:auto">${$t('main.codexModal.length_pages_up_and_down_go', { length: C.all.length })}</span></div></div>`;
 }
 // What has changed is written again part by part, so that the box being typed in is left alone, with the keyboard in it.
 // keep: the list stays where it was scrolled to (a page of it was chosen, and nothing else about it changed).
@@ -4642,21 +4640,21 @@ function modsModal() {
     if (want !== now && !(was && was.clash)) changed = true;
     const bad = (was || M).problems, adds = [n(M.men.length, 'gladiator'), n(M.events.length, 'event'), n(M.origins.length, 'origin')].filter(Boolean).join(', ') || 'nothing';
     return `<div class="slot${want ? '' : ' modoff'}">
-      <div class="slothead"><b class="modname">${esc(M.name)}</b>${M.version ? `<span class="chip">${esc(M.version)}</span>` : ''}${now ? '<span class="chip gold">In play</span>' : ''}
-        <span class="when">${M.from === 'added' ? 'added in this browser' : 'from the mods folder'}</span></div>
+      <div class="slothead"><b class="modname">${esc(M.name)}</b>${M.version ? `<span class="chip">${esc(M.version)}</span>` : ''}${now ? `<span class="chip gold">${$t('main.modsModal.rows.in_play')}</span>` : ''}
+        <span class="when">${M.from === 'added' ? $t('main.modsModal.rows.added_in_this_browser') : $t('main.modsModal.rows.from_the_mods_folder')}</span></div>
       ${M.about ? `<p class="modabout">${esc(M.about)}</p>` : ''}
-      <p class="modadds">Adds ${adds}${M.author ? ` &middot; by ${esc(M.author)}` : ''}</p>
-      ${bad.length ? `<details class="modbad"><summary>${n(bad.length, 'problem')} with it</summary><ul>${bad.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
-      <div class="slotacts">${M.bad ? '' : `<button data-act="modturn" data-v="${esc(key)}" data-toggle aria-pressed="${want}">${want ? 'On' : 'Off'}</button>`}${M.from === 'added' ? `<button data-act="modremove" data-v="${esc(key)}">Remove</button>` : ''}</div>
+      <p class="modadds">${$t('main.modsModal.rows.adds_adds_v', { adds, v: M.author ? $t('main.modsModal.rows.by_author', { author: esc(M.author) }) : '' })}</p>
+      ${bad.length ? `<details class="modbad"><summary>${$t('main.modsModal.rows.n_with_it', { n: n(bad.length, 'problem') })}</summary><ul>${bad.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+      <div class="slotacts">${M.bad ? '' : `<button data-act="modturn" data-v="${esc(key)}" data-toggle aria-pressed="${want}">${want ? $t('main.modsModal.rows.on') : $t('main.modsModal.rows.off')}</button>`}${M.from === 'added' ? `<button data-act="modremove" data-v="${esc(key)}">${$t('main.devPanel.remove')}</button>` : ''}</div>
     </div>`;
   });
-  const where = DESKTOP ? 'A mod is a folder in the <b>mods</b> folder beside the game, or in <b>%LOCALAPPDATA%\\LudusMagnus\\mods</b>; you can also add one from anywhere.' : 'Pick a mod\'s folder (or a folder of several) to add it to this browser.';
-  return `<div class="mods"><h2>Mods</h2>
-    <p class="modsnow">Mods add gladiators to the market, peoples for them to come from, events, and portraits of their own. ${where} A mod is only data: it cannot run anything on your computer.</p>
-    ${rows.join('') || '<p class="dim">No mods yet.</p>'}
+  const where = DESKTOP ? `${$t('main.modsModal.where.a_mod_is_a_folder_in_the_mods')}` : $t('main.modsModal.where.pick_a_mods_folder_or_a_folder');
+  return `<div class="mods"><h2>${$t('main.modsModal.mods')}</h2>
+    <p class="modsnow">${$t('main.modsModal.mods_add_gladiators_to_the', { where })}</p>
+    ${rows.join('') || `<p class="dim">${$t('main.modsModal.no_mods_yet')}</p>`}
     ${ui.modsMsg ? `<p class="modsmsg" role="status">${ui.modsMsg}</p>` : ''}
     <input type="file" id="modPick" webkitdirectory multiple hidden>
-    <div class="row"><button class="primary" data-act="close">Close</button><button data-act="modadd">Add a mod folder</button>${changed ? '<button data-act="modsreload">Load the game again to apply</button>' : ''}<button data-act="modshelp" style="margin-left:auto">How to make a mod</button></div></div>`;
+    <div class="row"><button class="primary" data-act="close">${$t('main.helpModal.close')}</button><button data-act="modadd">${$t('main.modsModal.add_a_mod_folder')}</button>${changed ? `<button data-act="modsreload">${$t('main.modsModal.load_the_game_again_to_apply')}</button>` : ''}<button data-act="modshelp" style="margin-left:auto">${$t('main.modsModal.how_to_make_a_mod')}</button></div></div>`;
 }
 const modsOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="mods">');
 function modsPaint(msg) { if (msg !== undefined) ui.modsMsg = msg; if (modsOpen()) { modalQueue[0] = modsModal(); paintModal(); } }
@@ -4665,7 +4663,7 @@ function modsPaint(msg) { if (msg !== undefined) ui.modsMsg = msg; if (modsOpen(
 async function modsAdd(list) {
   const files = Array.from(list || []), path = f => f.webkitRelativePath || f.name;
   const roots = files.filter(f => /(^|\/)mod\.json$/i.test(path(f))).map(f => path(f).slice(0, -'mod.json'.length));
-  if (!roots.length) { modsPaint('There is no mod.json in that folder, so it is not a mod. A mod is a folder with a mod.json in it: see modding/README.md.'); return; }
+  if (!roots.length) { modsPaint($t('main.modsAdd.there_is_no_mod_json_in_that')); return; }
   const read = (f, url) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); if (url) r.readAsDataURL(f); else r.readAsText(f); });
   const kept = modsKept(), said = [];
   for (const root of roots) {
@@ -4681,17 +4679,17 @@ async function modsAdd(list) {
     if (M.bad) { said.push(`${esc(src.dir)}: ${esc(M.problems[0])}`); continue; }
     const at = kept.findIndex(k => readMod(k).id === M.id);
     if (at >= 0) kept[at] = src; else kept.push(src);
-    said.push(`<b>${esc(M.name)}</b> is added${M.problems.length ? `, with ${M.problems.length} problem${M.problems.length === 1 ? '' : 's'}` : ''}.`);
+    said.push(`${$t('main.modsAdd.name_is_added_v', { name: esc(M.name), v: M.problems.length ? $t('main.modsAdd.with_length_problem_v', { length: M.problems.length, v: M.problems.length === 1 ? '' : 's' }) : '' })}`);
   }
   const text = JSON.stringify(kept);
-  if (text.length > MOD_LIMIT.kept) { modsPaint(`That is more than this browser keeps for mods (${Math.round(MOD_LIMIT.kept / 1048576)} MB in all): nothing was added.`); return; }
-  try { localStorage.setItem(MODS_KEY, text); } catch (e) { modsPaint('This browser has no room left to keep that mod: nothing was added.'); return; }
+  if (text.length > MOD_LIMIT.kept) { modsPaint($t('main.modsAdd.that_is_more_than_this_browser', { v: Math.round(MOD_LIMIT.kept / 1048576) })); return; }
+  try { localStorage.setItem(MODS_KEY, text); } catch (e) { modsPaint($t('main.modsAdd.this_browser_has_no_room_left_to')); return; }
   ui.modsChanged = true;
   modsPaint(said.join(' '));
 }
 addEventListener('change', e => {
   if (!e.target || e.target.id !== 'modPick') return;
-  modsAdd(e.target.files).catch(err => modsPaint('That folder could not be read: ' + esc(String(err && err.message || err))));
+  modsAdd(e.target.files).catch(err => modsPaint($t('main.top.that_folder_could_not_be_read_v', { v: esc(String(err && err.message || err)) })));
   e.target.value = '';
 });
 
@@ -4712,15 +4710,15 @@ function titleMenu() {
   let kept = 0, free = 0;
   for (let n = SLOT_COUNT; n >= 1; n--) { if (slotInfo(n)) kept++; else free = n; }
   // (a campaign that would not open is still kept: the menu says so, and what may be done about it)
-  const shut = loadFailed && slotInfo(loadFailed) ? `<p class="tnote" role="status">The campaign in slot ${loadFailed} could not be opened. It has been left as it was, and nothing of it is lost. Loading the page again may be all it needs; <b>Saves</b> can write it to a file.</p>` : '';
-  const low = (canFull() ? item('fullscreen', isFull() ? 'Leave full screen' : 'Full screen', '') : '') + (DESKTOP ? item('titleexit', 'Exit the game', '') : '');      // (what is of the window and not of the game stands small, in one line at the foot)
-  return `${shut}${fresh ? '' : item('titlego', 'Continue', `${G.label ? esc(G.label) + ' &middot; ' : ''}week ${G.day} &middot; ${TIERS[tier()].name} &middot; saved ${ago(titleScreen.at || G.savedAt)}`, true)}
-    ${item('titlenew', 'New game', fresh && slot ? 'a school, two men and a leaking roof' : free ? 'a new house, in slot ' + free : 'every slot is in use', fresh)}
-    ${item('saves', 'Saves', fresh ? (kept ? 'load one, or bring one in from a file' : 'bring a campaign in from a file') : kept > 1 ? kept + ' campaigns kept' : 'copy, export, or bring one in from a file')}
-    ${item('titleset', 'Settings', 'sound, music, how fights are shown')}
-    ${item('codex', 'Encyclopedia', 'styles, abilities, traits and gear')}
-    ${item('mods', 'Mods', MODS.some(M => M.on) ? `${MODS.filter(M => M.on).length} on: ${esc(MODS.filter(M => M.on).map(M => M.name).join(', '))}` : 'gladiators, events and portraits that players make')}
-    ${item('titlereport', 'Report a bug or idea', 'opens the list on GitHub')}
+  const shut = loadFailed && slotInfo(loadFailed) ? `<p class="tnote" role="status">${$t('main.titleMenu.shut.the_campaign_in_slot_loadfailed', { loadFailed })}</p>` : '';
+  const low = (canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : '') + (DESKTOP ? item('titleexit', $t('main.menuModal.exit_the_game'), '') : '');      // (what is of the window and not of the game stands small, in one line at the foot)
+  return `${shut}${fresh ? '' : item('titlego', $t('main.okBtn.continue'), $t('main.titleMenu.v_week_day_name_saved_ago', { v: G.label ? esc(G.label) + ' &middot; ' : '', day: G.day, name: TIERS[tier()].name, ago: ago(titleScreen.at || G.savedAt) }), true)}
+    ${item('titlenew', $t('main.savesModal.free.new_game'), fresh && slot ? $t('main.titleMenu.a_school_two_men_and_a_leaking') : free ? $t('main.titleMenu.a_new_house_in_slot_free', { free }) : $t('main.titleMenu.every_slot_is_in_use'), fresh)}
+    ${item('saves', $t('main.renderTop.saves'), fresh ? (kept ? $t('main.titleMenu.load_one_or_bring_one_in_from_a') : $t('main.titleMenu.bring_a_campaign_in_from_a_file')) : kept > 1 ? $t('main.titleMenu.kept_campaigns_kept', { kept }) : $t('main.titleMenu.copy_export_or_bring_one_in_from'))}
+    ${item('titleset', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'))}
+    ${item('codex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
+    ${item('mods', $t('main.modsModal.mods'), MODS.some(M => M.on) ? $t('main.titleMenu.length_on_join', { length: MODS.filter(M => M.on).length, join: esc(MODS.filter(M => M.on).map(M => M.name).join(', ')) }) : $t('main.titleMenu.gladiators_events_and_portraits'))}
+    ${item('titlereport', $t('main.titleMenu.report_a_bug_or_idea'), $t('main.titleMenu.opens_the_list_on_github'))}
     ${low ? `<div class="tlow">${low}</div>` : ''}`;
 }
 // The buttons are written again when what they say has changed; the keyboard stays on the one it was on, and when the menu comes up it is on the first.
@@ -4749,12 +4747,12 @@ function titleShow(fresh, at) {
   if (titleScreen) return;
   const old = document.getElementById('title'); if (old) old.remove();      // (one still fading from a moment ago)
   const el = document.createElement('div');
-  el.id = 'title'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Ludus Magnus: the main menu');
+  el.id = 'title'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', $t('main.titleShow.ludus_magnus_the_main_menu'));
   el.className = 'dark';
   el.innerHTML = `<div class="titleair" aria-hidden="true"><canvas id="titleAir" width="118" height="38"></canvas></div>
-    <div class="titlestage" data-act="titlewalk" role="img" aria-label="The yard of your school, as it stands. A click on it sends the lanista walking there.">
+    <div class="titlestage" data-act="titlewalk" role="img" aria-label="${$t('main.titleShow.the_yard_of_your_school_as_it')}">
       <canvas id="titleCanvas" width="1180" height="380" aria-hidden="true"></canvas>
-      <div class="titlename" aria-hidden="true"><i></i><b>Ludus Magnus</b></div>
+      <div class="titlename" aria-hidden="true">${$t('main.titleShow.ludus_magnus')}</div>
       <div class="titleshade"></div>
     </div>
     <div class="titlemenu"></div>`;
@@ -4814,7 +4812,7 @@ function showUpdateBar() {
   if (document.getElementById('updatebar')) return;
   const el = document.createElement('div');
   el.id = 'updatebar'; el.setAttribute('role', 'status');
-  el.innerHTML = 'A newer version of Ludus Magnus has been published. Your campaign is saved. <button class="primary" data-act="reload">Reload now</button> <button data-act="updatelater">Later</button>';
+  el.innerHTML = `${$t('main.showUpdateBar.a_newer_version_of_ludus_magnus')} <button class="primary" data-act="reload">${$t('main.showUpdateBar.reload_now')}</button> <button data-act="updatelater">${$t('main.showUpdateBar.later')}</button>`;
   document.body.appendChild(el);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });

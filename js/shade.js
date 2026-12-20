@@ -19,7 +19,7 @@ let shadeGL = null;      // the card's side of it, once it has been wanted: fals
 // movement has no bending until he switches it on.
 function shadeRead() {
   for (const k of SHADES) { const v = localStorage.getItem('ludus-magnus-' + k); if (v === '1' || v === '0') { shadeOn[k] = v === '1'; shadeOn.asked[k] = true; } }
-  if (!shadeOn.asked.bend && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) shadeOn.bend = false;
+  if (!shadeOn.asked.bend && typeof matchMedia === 'function' && matchMedia($t('shade.shadeRead.prefers_reduced_motion_reduce')).matches) shadeOn.bend = false;
 }
 // A switch in Settings is turned.
 function shadeFlip(k) {
@@ -124,44 +124,12 @@ precision mediump float;
 // and the stair goes on past either of them, that colour is carried half way across the corner between them, so that a
 // stair of one dot a step comes out a straight line. A dot standing alone, the end of a line and the square corner of a
 // wall are left as they are, and so is anything painted smaller than the dots.
-const SMOOTH_FRAG = SHADE_HEAD + `uniform sampler2D tex; uniform vec2 res; uniform float unit; uniform vec4 keep[32]; uniform int kept;
-vec3 at(vec2 p) { return texture2D(tex, p / res).rgb; }
-bool same(vec3 a, vec3 b) { return distance(a, b) < 0.07; }
-void main() {
-  vec2 p = gl_FragCoord.xy, cell = floor(p / unit), f = fract(p / unit), mid = (cell + 0.5) * unit;
-  vec3 src = at(p), E = at(mid);
-  gl_FragColor = vec4(src, 1.0);
-  if (!same(src, E)) return;
-  for (int i = 0; i < 32; i++) { if (i >= kept) break; vec4 k = keep[i]; if (p.x >= k.x && p.x <= k.z && p.y >= k.y && p.y <= k.w) return; }
-  vec2 s = vec2(f.x < 0.5 ? -1.0 : 1.0, f.y < 0.5 ? -1.0 : 1.0), d = vec2(f.x < 0.5 ? f.x : 1.0 - f.x, f.y < 0.5 ? f.y : 1.0 - f.y);
-  if (d.x + d.y > 0.5 + 1.0 / unit) return;
-  vec3 H = at(mid + vec2(s.x, 0.0) * unit), V = at(mid + vec2(0.0, s.y) * unit);
-  if (!same(H, V) || same(H, E)) return;
-  vec2 corner = mid + 0.5 * s * unit;
-  if (!same(H, at(corner + vec2(0.25 * s.x, -0.25 * s.y) * unit)) || !same(V, at(corner + vec2(-0.25 * s.x, 0.25 * s.y) * unit))) return;
-  if (same(H, at(mid + vec2(s.x, -s.y) * unit)) && same(H, at(mid + vec2(-s.x, s.y) * unit))) return;
-  gl_FragColor = vec4(mix(src, H, clamp((0.5 - d.x - d.y) * unit * 0.7 + 0.5, 0.0, 1.0)), 1.0);
-}`;
+const SMOOTH_FRAG = $t('shade.SMOOTH_FRAG.shade_head_uniform_sampler2d_tex', { SHADE_HEAD });
 // Glow, first: the light there is in the picture, a dot of this sheet to a dot of the picture. A dot gives light by how
 // bright it is over thr, and a warm one (a flame, a lit window) more than a white one (a wall in the sun, snow).
-const BRIGHT_FRAG = SHADE_HEAD + `uniform sampler2D tex; uniform vec2 res; uniform float unit, thr; uniform vec4 keep[32]; uniform int kept;
-void main() {
-  vec2 p = (floor(gl_FragCoord.xy) + 0.5) * unit;
-  gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-  for (int i = 0; i < 32; i++) { if (i >= kept) break; vec4 k = keep[i]; if (p.x >= k.x && p.x <= k.z && p.y >= k.y && p.y <= k.w) return; }
-  vec3 c = texture2D(tex, p / res).rgb;
-  float l = dot(c, vec3(0.299, 0.587, 0.114)), warm = clamp((c.r - c.b) * 1.8, 0.0, 1.0);
-  gl_FragColor = vec4(c * smoothstep(thr, thr + 0.24, l) * (0.35 + 0.65 * warm), 1.0);
-}`;
+const BRIGHT_FRAG = $t('shade.BRIGHT_FRAG.shade_head_uniform_sampler2d_tex', { SHADE_HEAD });
 // Then that light is spread, along the rows and then down the columns (by: one step that way, in the sheet's own measure).
-const BLUR_FRAG = SHADE_HEAD + `uniform sampler2D tex; uniform vec2 low, by;
-void main() {
-  vec2 uv = gl_FragCoord.xy / low;
-  vec3 s = texture2D(tex, uv).rgb * 0.227027;
-  s += (texture2D(tex, uv + by * 1.384615).rgb + texture2D(tex, uv - by * 1.384615).rgb) * 0.316216;
-  s += (texture2D(tex, uv + by * 3.230769).rgb + texture2D(tex, uv - by * 3.230769).rgb) * 0.070270;
-  gl_FragColor = vec4(s, 1.0);
-}`;
+const BLUR_FRAG = $t('shade.BLUR_FRAG.shade_head_uniform_sampler2d_tex', { SHADE_HEAD });
 // The water's looking-glass. This pass goes over the two sheets a place has handed in (shadeMirror: tex is its pool),
 // a dot of its own sheet to a dot of the picture and the top row first, and says of each dot of water how many dots
 // it lies under the edge of what is seen in it (red: that and one more, nothing where nothing is seen) and how plainly
@@ -177,107 +145,20 @@ void main() {
 // seen in the pond; water that shows under a thing, between its legs, has none of the thing in it and none of the
 // shore, and is left as it is painted, dark under a hut; and what stands nearer than a dot of water hides what is
 // behind it.
-const MIRROR_FRAG = SHADE_HEAD + `uniform sampler2D tex, feet; uniform vec2 dots;
-float pool(vec2 g) { return floor(texture2D(tex, (g + 0.5) / dots).r * 255.0 + 0.5); }
-float foot(vec2 g) { return floor(texture2D(feet, (g + 0.5) / dots).r * 255.0 + 0.5); }
-void main() {
-  vec2 g = floor(gl_FragCoord.xy);
-  gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-  float me = pool(g), j = -1.0, side = 0.0, shore = mod(me, 64.0);
-  if (me < 128.0) return;
-  bool wet = true, hid = false;      // (wet: the dot under the one that is looked at is water; hid: this dot shows under a thing that stands nearer)
-  for (int i = 1; i <= 72; i++) {
-    vec2 a = vec2(g.x, g.y - float(i));
-    if (a.y < 0.0) break;
-    float s = pool(a);
-    if (s >= 128.0) { wet = true; continue; }
-    float f = foot(a);
-    if (f > 0.0) { if (2.0 * f == g.y + a.y + 1.0 && (shore == 0.0 || g.y - f < shore)) { j = g.y - f; break; } wet = false; continue; }
-    if (wet && s > 0.0 && s < 127.0) {
-      float n = float(i) - s;      // (so far under where the thing stands in the water)
-      vec2 b = vec2(g.x, g.y - 2.0 * n - 1.0);
-      if (n < 0.0) hid = true;
-      else if (a.y >= 1.0 && pool(a - vec2(0.0, 1.0)) < 128.0 && b.y >= 0.0 && pool(b) < 128.0 && foot(b) <= g.y) { j = n; break; }
-    }
-    wet = false;
-  }
-  if (j < 0.0 && !hid && shore > 0.0) {      // the far shore, n rows over where the water begins: there, or as near to one side of there as it shows
-    float n = shore - 1.0;
-    vec2 b = vec2(g.x, g.y - 2.0 * n - 1.0);
-    if (b.y >= 0.0) for (int i = 0; i <= 24; i++) {
-      float t = float((i + 1) / 2) * (mod(float(i), 2.0) < 1.0 ? 1.0 : -1.0);
-      if (b.x + t < 0.0 || b.x + t >= dots.x) continue;
-      if (pool(b + vec2(t, 0.0)) == 0.0 && foot(b + vec2(t, 0.0)) <= g.y) { j = n; side = t; break; }
-    }
-  }
-  if (j >= 0.0) gl_FragColor = vec4((j + 1.0) / 255.0, clamp(1.0 - j / 40.0, 0.0, 1.0) * (mod(me, 128.0) >= 64.0 ? 0.4 : 0.56), (side + 128.0) / 255.0, 1.0);
-}`;
+const MIRROR_FRAG = $t('shade.MIRROR_FRAG.shade_head_uniform_sampler2d_tex', { SHADE_HEAD });
 // And the picture is put together: each dot is looked for where the air has carried it (air: red where water lies, green
 // by how hot the air is; wash: the water of a map, as its own sheet has it, which begins at `from` on the land it is a
 // view of; ring: a blow's ring, its middle, how far out it is and how hard it pushes), what is seen in the
 // water is laid on the water (mir: the sheet of the pass above, for a picture of `dots` dots that begins at org), the
 // spread light is laid over it, and the mood on that (see shadeLook).
-const LAST_FRAG = SHADE_HEAD + `uniform sampler2D tex, glow, air, mir, wash; uniform vec2 res, dots, org, from; uniform float unit, time, glowK, airOn, washOn, ringOn, mirOn, moodOn, grain;
-uniform vec4 ring[4]; uniform vec4 keep[32]; uniform int kept; uniform vec3 dark, light, fog; uniform vec4 look;
-const vec3 LUMA = vec3(0.299, 0.587, 0.114);
-vec3 at(vec2 q) { return texture2D(tex, q / res).rgb; }
-void main() {
-  vec2 p = gl_FragCoord.xy, q = p, d = p / unit;
-  float wet = 0.0;
-  bool word = false;
-  if (airOn + washOn + ringOn + mirOn > 0.0) {
-    for (int i = 0; i < 32; i++) { if (i >= kept) break; vec4 k = keep[i]; if (p.x >= k.x && p.x <= k.z && p.y >= k.y && p.y <= k.w) { word = true; break; } }
-    if (!word && airOn > 0.0) {
-      vec4 a = texture2D(air, p / res);
-      wet = a.r;
-      q.x += unit * a.g * 0.8 * sin(d.y * 0.95 - time * 6.5 + 1.7 * sin(d.x * 0.31 + time * 1.3));
-      q.y += unit * a.g * 0.3 * sin(d.x * 0.8 + time * 4.3);
-    }
-    if (!word && washOn > 0.0) wet = max(wet, texture2D(wash, p / res).r);
-    if (wet > 0.0) {
-      vec2 w = d + from;      // (where the dot is on the land, on a map; in a place, in the picture)
-      q.x += unit * wet * (0.6 * sin(w.y * 1.9 + time * 1.6) + 0.35 * sin(w.y * 0.83 - time * 1.05 + w.x * 0.07));
-      q.y += unit * wet * (0.45 * sin(w.x * 0.42 + time * 1.4 + w.y * 0.6) + 0.25 * sin(w.x * 0.17 - time * 0.9));
-    }
-    if (!word && ringOn > 0.0) for (int i = 0; i < 4; i++) {
-      vec4 g = ring[i]; if (g.w <= 0.0) continue;
-      vec2 v = p - g.xy; float r = length(v) + 0.001, e = (r - g.z) / (unit * 4.0);
-      q -= v / r * unit * g.w * exp(-e * e);
-    }
-  }
-  vec3 c = at(q);
-  if (wet > 0.02) { vec3 own = at(p); if (distance(own, c) > 0.28) c = own; }
-  if (mirOn > 0.0 && !word) {      // (t: where this is among the dots of the picture, from its top, a row of the water a little to one side of the next as it moves)
-    vec2 t = vec2(p.x + unit * wet * (0.9 * sin(d.y * 1.7 + time * 1.9) + 0.5 * sin(d.y * 0.61 - time * 1.3)) - org.x, res.y - p.y - org.y) / unit, g = floor(t);
-    if (g.x >= 0.0 && g.y >= 0.0 && g.x < dots.x && g.y < dots.y) {
-      vec4 m = texture2D(mir, (g + 0.5) / dots);
-      if (m.r > 0.0) {
-        vec2 s = vec2(t.x + floor(m.b * 255.0 + 0.5) - 128.0, g.y + 2.0 - 2.0 * floor(m.r * 255.0 + 0.5) - fract(t.y)) * unit + org;
-        c = mix(c, at(vec2(s.x, res.y - s.y)) * vec3(0.82, 0.88, 0.92), m.g * mirOn);
-      }
-    }
-  }
-  if (glowK > 0.0) { vec3 g = min(texture2D(glow, p / res).rgb * glowK, 1.0); c = 1.0 - (1.0 - c) * (1.0 - g); }
-  if (moodOn > 0.0) {
-    c *= mix(dark, light, smoothstep(0.1, 0.8, dot(c, LUMA)));
-    c = mix(vec3(dot(c, LUMA)), c, look.x);
-    c = clamp(c, 0.0, 1.0);
-    c = mix(c, c * c * (3.0 - 2.0 * c), look.y);
-    c = mix(c, fog, look.z);
-    vec2 v = (p / res - 0.5) * vec2(1.0, 0.86);
-    c *= 1.0 - look.w * smoothstep(0.3, 0.76, length(v));
-    vec2 cell = floor(d) + floor(time * 11.0) * vec2(17.0, 29.0);
-    c += (fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * grain;
-  }
-  gl_FragColor = vec4(c, 1.0);
-}`;
+const LAST_FRAG = $t('shade.LAST_FRAG.shade_head_uniform_sampler2d_tex', { SHADE_HEAD });
 function shadeStart() {
   const want = { alpha: false, antialias: false, depth: false, stencil: false };
   let cv = document.createElement('canvas'), gl = cv.getContext('webgl', Object.assign({ failIfMajorPerformanceCaveat: true }, want)), soft = false;
   if (!gl) { cv = document.createElement('canvas'); gl = cv.getContext('webgl', want); soft = true; }      // (no card, but a program that does a card's work, slowly)
   if (!gl || typeof gl.getParameter !== 'function' || !gl.getParameter(gl.VERSION)) return null;
   const sh =(kind, src) => { const s = gl.createShader(kind); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  const vs = sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }');
+  const vs = sh(gl.VERTEX_SHADER, $t('shade.shadeStart.vs.attribute_vec2_a_void_main_gl'));
   // a program, with the places of whatever it is told (u)
   const prog = frag => {
     const pr = gl.createProgram(), u = {};
