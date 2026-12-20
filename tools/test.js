@@ -8153,6 +8153,13 @@ test('the first lesson: watch or fight safely, set training, then follow the ste
   assert(atTraining(), 'manual practice returns from the arena to training, even on games week');
   ACTIONS.tutoff();
   assert(!modalQueue.length && !readSlot(slot).tut.on && !G.tut.on && $('#tutor').hidden, 'dismissal persists');
+  G.roster[0].injury = 2; ACTIONS.tutstart();
+  assert(picking() && ($('#view').innerHTML.match(/data-trainable/g) || []).length === 1, 'only fit gladiators are highlighted');
+  select(G.roster[0]); assert(picking(), 'an injured fighter cannot start the lesson');
+  select(g); assert(practice(), 'a fit fighter can still practise');
+  ACTIONS.tutoff();
+  assert(!readSlot(slot).tut.on && !$('#view').innerHTML.includes('data-w="watch"') &&
+    ($('#view').innerHTML.match(/data-act="practice"/g) || []).length === 1, 'skipping restores the regular practice button');
 }));
 
 test('the first lesson: migrate both saved tours, unfinished lessons and dismissed hints', () => wholeGame()(function () {

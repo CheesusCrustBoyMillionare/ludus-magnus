@@ -343,9 +343,10 @@ function renderTutor() {
   }
   const step = atSchool ? t.step : games ? TUT.arena : TUT.games;
   if (t.step !== step) { t.step = step; SFX.ui('hint'); keepGame(); }
+  const picking = step === TUT.pick || (step === TUT.practice && ui.sel !== t.id);
   let sel, prompt, side = 'lefts';
-  if (step === TUT.pick || (step === TUT.practice && ui.sel !== t.id)) {
-    sel = '#view [data-pane="roster"] [data-act="sel"][data-trainable]';
+  if (picking) {
+    sel = '#view [data-pane="roster"] [data-act="sel"][data-trainable] > .grow';
     prompt = $t('main.tutorial.pick');
     side = 'above';
   } else if (step === TUT.practice) {
@@ -366,7 +367,7 @@ function renderTutor() {
   }
   if (games) stewardTo('gate', false); else stewardHome();
   ui.wayTo = door;
-  ui.tutAim = { sel, town: games, side };
+  ui.tutAim = { sel, town: games, side, picking };
   const targets = [...document.querySelectorAll(sel)];
   targets.forEach(x => x.classList.add('tut-glow'));
   // A paged roster can have hidden rows before the first choice.
@@ -388,14 +389,24 @@ function tutorPlace() {
   const t = G && G.tut, s = vil.stew, z = ui.z || 1, aim = ui.tutAim, vw = innerWidth, vh = innerHeight;
   const tour = !!(t && t.on && !el.hidden && !G.field && $('#arena').hidden), town = tour && cv.offsetWidth > 0, seen = town && !!s && !s.home;
   const cr = town ? cv.getBoundingClientRect() : null, k = cr ? cr.width / VILLAGE.W : 1, at = (x, y) => [cr.left + x * k, cr.top + y * k];
-  // What he is speaking of: the whole town, or a thing on the page. Several things of a kind (the buttons of every row) are lit as one.
+  // Aim at the whole group, but light the names separately so a wrapped row's training buttons stay dim.
+  const holes = [];
   let lit = tour && aim && aim.town && cr ? [cr.left, cr.top, cr.width, cr.height] : null;
   if (tour && aim && aim.sel && !lit) {
+    const roster = aim.picking && $('#view [data-pane="roster"]'), pane = roster && roster.getBoundingClientRect();
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const q of document.querySelectorAll(aim.sel)) { if (!q.offsetWidth) continue; const r = q.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
+    for (const q of document.querySelectorAll(aim.sel)) {
+      if (!q.offsetWidth) continue;
+      const r = q.getBoundingClientRect();
+      const top = pane ? Math.max(r.top, pane.top, 0) : r.top, bottom = pane ? Math.min(r.bottom, pane.bottom, vh) : r.bottom;
+      if (bottom <= top) continue;
+      if (pane) holes.push([r.left - 5, top - 3, r.width + 10, bottom - top + 6]);
+      x0 = Math.min(x0, r.left); y0 = Math.min(y0, top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, bottom);
+    }
     if (x1 > x0) lit = [x0 - 5, y0 - 5, x1 - x0 + 10, y1 - y0 + 10];
   }
-  const thing = lit && !(aim.town && cr) ? lit : null, holes = lit ? [lit] : [];      // (the town, when its map is on the screen; from inside a place, the way out to it)
+  if (lit && !holes.length) holes.push(lit);
+  const thing = lit && !(aim.town && cr) ? lit : null;      // (the town, when its map is on the screen; from inside a place, the way out to it)
   if (thing && seen) { const [x, y] = at(s.x, s.y - 9); holes.push([x - 12 * k, y - 14 * k, 24 * k, 28 * k]); }
   const n1 = v => Math.round(v * 10) / 10;
   const d = holes.length ? `M0 0H${vw}V${vh}H0Z` + holes.map(([x, y, w, h]) => { const r = Math.min(8, w / 2, h / 2); return `M${n1(x + r)} ${n1(y)}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${n1(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${n1(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}Z`; }).join('') : '';
@@ -3006,7 +3017,7 @@ function openArena(B, more, head) {
   fight = Object.assign({ bout: null, B, speed: fightSpeed(B), wager: 0, pay: 0, last: 0, raf: 0, keys: {} }, more);
   $('#arenaHead').innerHTML = head;
   $('#arena').hidden = false;
-  if (G.tut.on) renderTutor();
+  if (ui.tutAim) renderTutor();
   paintSpeed(); paintOrders(); paintHand(); fitArena();
   drawBattle($('#arenaCanvas').getContext('2d'), B);
   fight.raf = requestAnimationFrame(fightLoop);
