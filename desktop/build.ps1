@@ -1,6 +1,17 @@
-# Builds dist\LudusMagnus.exe: one file with the game and the WebView2 glue inside it.
+# Builds dist\LudusMagnus.exe: one file with the game and the WebView2 glue inside it,
+# and beside it dist\WebView2: Microsoft's Fixed Version WebView2 Runtime, which the game runs on where Windows has none.
+# dist\ as it stands, with Valve's Steam dll added, is what goes into the Steam depot.
 # Needs nothing installed beyond Windows itself (uses the C# compiler that ships with .NET Framework).
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File desktop\build.ps1
+# -NoRuntime builds the exe alone and leaves dist\WebView2 as it is.
+param([switch]$NoRuntime)
+
+# The Fixed Version runtime the game ships with: its version, where Microsoft hands it out
+# (https://developer.microsoft.com/microsoft-edge/webview2, "Fixed Version", x64), and the SHA-256 of that file.
+# Microsoft keeps only the latest two major versions there, so the downloaded file is kept in desktop\runtime.
+$wvVersion = '159.0.4402.72'
+$wvUrl     = 'https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/79919857-ef64-47b5-8809-78bb08e2e537/Microsoft.WebView2.FixedVersionRuntime.159.0.4402.72.x64.cab'
+$wvSha256  = '6B8A580170CDF6E49D984178564AB298D95069D57165627F623DA4B5A2D80192'
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -96,3 +107,37 @@ $cscArgs = @(
 if ($LASTEXITCODE -ne 0) { throw "Compile failed" }
 $size = [math]::Round((Get-Item $exe).Length / 1MB, 2)
 "Built $exe ($size MB)"
+
+# ---- the WebView2 runtime beside the exe ----
+if (-not $NoRuntime) {
+    $wvDir = Join-Path $dist 'WebView2'
+    $wvExe = Join-Path $wvDir 'msedgewebview2.exe'
+    if ((Test-Path $wvExe) -and (Get-Item $wvExe).VersionInfo.ProductVersion -eq $wvVersion) {
+        "WebView2 runtime $wvVersion already in $wvDir"
+    } else {
+        $cache = Join-Path $desk 'runtime'
+        New-Item -ItemType Directory -Force $cache | Out-Null
+        $cab = Join-Path $cache "Microsoft.WebView2.FixedVersionRuntime.$wvVersion.x64.cab"
+        if (-not (Test-Path $cab)) {
+            "Downloading WebView2 runtime $wvVersion ..."
+            $ProgressPreference = 'SilentlyContinue'      # (the progress bar slows the download many times over)
+            Invoke-WebRequest -UseBasicParsing -Uri $wvUrl -OutFile "$cab.part"
+            Move-Item -Force "$cab.part" $cab
+        }
+        $hash = (Get-FileHash -Algorithm SHA256 $cab).Hash
+        if (-not $wvSha256) { "SHA-256 of the WebView2 runtime: $hash (write it into `$wvSha256 in build.ps1)" }
+        elseif ($hash -ne $wvSha256) { Remove-Item $cab; throw "The WebView2 runtime download is not the file expected (SHA-256 $hash); it was deleted." }
+        $tmp = Join-Path $cache 'expand'
+        if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+        New-Item -ItemType Directory -Force $tmp | Out-Null
+        & "$env:WINDIR\System32\expand.exe" $cab -F:* $tmp | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Could not expand $cab" }
+        $got = Get-ChildItem $tmp -Recurse -Filter 'msedgewebview2.exe' | Select-Object -First 1
+        if (-not $got) { throw "$cab has no msedgewebview2.exe in it" }
+        if (Test-Path $wvDir) { Remove-Item -Recurse -Force $wvDir }
+        Move-Item $got.DirectoryName $wvDir
+        Remove-Item -Recurse -Force $tmp
+        $mb = [math]::Round(((Get-ChildItem $wvDir -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB)
+        "WebView2 runtime $wvVersion put in $wvDir ($mb MB)"
+    }
+}

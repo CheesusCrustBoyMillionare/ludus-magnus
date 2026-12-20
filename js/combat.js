@@ -34,12 +34,11 @@ function makeFighter(g, team, i, n, fld) {
   const has = t => g.traits.includes(t);
   const mh = maxHp(g);
   const gs = gearStats(g);
-  // What he is under each way of fighting: worked out for all of them, since his plan may take him from one to another (planStep).
   // three skills: Strength is the weight of a blow, Agility its speed and his feet, Skill his aim and his guard
   let dmg = c.dmg + s.str * 0.38 + gs.dmg;
   let atk = c.atkTime * (1.15 - s.agi * 0.012);
   let dodge = c.dodge + s.agi * 0.0065 + gs.dodge;
-  let block = c.shield ? c.block + s.skl * 0.0095 + gs.block : 0;
+  let block = c.shield ? c.block + s.skl * 0.0075 + gs.block : 0;      // (0.0095 a point once: the shields ran away from the rest above a budget of 60)
   let acc = 0.80 + s.skl * 0.0085, crit = (c.crit || 0.05) + s.skl * 0.006;
   let show = 1;
   if (has('brute')) { dmg *= 1.12; dodge -= 0.04; }
@@ -116,7 +115,7 @@ function makeFighter(g, team, i, n, fld) {
     // what has been said of him once, so that it is not said again
     coverSaid: false, flankSaid: false, wallSaid: false,
     // what is counted of him for the telling afterwards
-    aims: null, setUp: 0, paid: 0, answers: 0, broken: 0, backHits: 0, slams: 0, turned: 0, swings: 0,
+    aims: null, paid: 0, answers: 0, broken: 0, backHits: 0, slams: 0, turned: 0, swings: 0,
     // the man the player fights as: how long his ability is held back, and how long his arm is seen to snap back; and
     // for any man, which way he is going along a wall and how long since his last footfall was heard
     holdT: 0, snapT: 0, wallDir: 0, stepT: 0,
@@ -412,8 +411,10 @@ function wardFx(B, a, d, k) {
 // The figures of a plain blow, which the fight goes by (resolveAttack) and the card reads out to the player (blowRate):
 // what a wounded arm leaves of his blow; what is left of a shield against a man who strikes under it; what of a blow
 // comes through a shield, and what of the armour counts then; how much of his dodging and of his pace a hamstrung man
-// keeps; and how likely a blow is to be a telling one.
-const ARM_WOUND = 0.8, UNDER_SHIELD = 0.67, BLOCK_LETS = 0.25, BLOCK_ARMOR = 0.5, HAMSTRUNG_DODGE = 0.5, HAMSTRUNG_PACE = 0.6;
+// keeps; and how likely a blow is to be a telling one. What a man raises his shield with (Iron wall, Shield wall)
+// takes it to no more than BLOCK_MOST of the blows at it: raised to nine in ten, a Murmillo trained high was a wall that the twin
+// blades could not get through.
+const BLOCK_MOST = 0.6, ARM_WOUND = 0.8, UNDER_SHIELD = 0.67, BLOCK_LETS = 0.25, BLOCK_ARMOR = 0.5, HAMSTRUNG_DODGE = 0.5, HAMSTRUNG_PACE = 0.6;
 const critOdds = (a, d) => Math.max(0.01, a.crit - d.critRes);
 function resolveAttack(B, a, d, o) {
   o = o || {};
@@ -466,7 +467,7 @@ function resolveAttack(B, a, d, o) {
     B.exc += (0.025 + 0.03 * k) * d.show;
     return 'block';
   }
-  if (!o.unblockable && d.snare <= 0 && Math.random() < (d.block + (db.block || 0)) * own * wary * (flank ? 0.3 : 1) * (a.g.traits.includes('undershield') ? UNDER_SHIELD : 1) * (o.aim && o.aim.under ? o.aim.under : 1)) { blocked = true; dmg *= BLOCK_LETS; }
+  if (!o.unblockable && d.snare <= 0 && Math.random() < Math.min(Math.max(BLOCK_MOST, d.block), d.block + (db.block || 0)) * own * wary * (flank ? 0.3 : 1) * (a.g.traits.includes('undershield') ? UNDER_SHIELD : 1) * (o.aim && o.aim.under ? o.aim.under : 1)) { blocked = true; dmg *= BLOCK_LETS; }
   const armor = o.pierce ? 0 : d.armor * (blocked ? BLOCK_ARMOR : 1) * (1 - (o.aim && o.aim.pierce || 0));      // (an upward thrust goes in where his armour is not: AIMS)
   dmg = Math.max(1, Math.round(dmg - armor));
   d.hp -= dmg;
@@ -703,10 +704,12 @@ const AIM_HOLD = 0.45;
 // answer for him, is stopped only by a stun or a net.) A fight with nobody's hands in it has no moments.
 // (tools/hands.js, a thousand fights each against a man of the same worth: the careful player, who answers a third
 // of a second in, misses one blow in seven, puts one dome in ten a quarter round from the blow and the rest within
-// thirty degrees of it, turns 72 in a hundred of the blows and abilities held over him and wins 94 fights, and 79
-// against a man worth a third more; one who answers six tenths of a second in turns 50 and wins 77 and 48; one who
-// never errs wins every one. A man of the same worth turns 35 in a hundred of the careful player's plain blows, and
-// 24 of blows hooked round. With the least of domes 50 degrees round, as it was while a dome went up on one of four sides only,
+// thirty degrees of it, turns 62 in a hundred of the blows and abilities held over him and wins 88 fights, and 60
+// against a man worth a third more; one who answers six tenths of a second in turns 23 and wins 54 and 12; one who
+// answers in a sixth of a second and never errs wins 99 and 94. A man of the same worth turns 36 in a hundred of the
+// careful player's plain blows, and 25 of blows hooked round. With MOMENT_TIME 0.8, between 0.4 and 1.4, the careful
+// player turned 72 and won 94 and 80, and the slow one turned 53 and won 79 and 47: a player who answered late still
+// won most of his fights. With the least of domes 50 degrees round, as it was while a dome went up on one of four sides only,
 // the careful player won 83 against the man worth a third more, where he had won 74: a sliver that turned whatever
 // it was raised roughly against cost nothing to raise late.)
 const MOMENT_TIME = 0.55, MOMENT_SKL = 0.05, MOMENT_MIN = 0.3, MOMENT_MAX = 1.0, MOMENT_EASE = 0.15, MOMENT_BEAT = 0.2, MOMENT_OWN = 0.33, MOMENT_JOIN = 0.12, MOMENT_FADE = 0.4;
@@ -991,7 +994,7 @@ function holdCharge(B) {
   fxText(B, f, $t('combat.holdCharge.holds_it'), '#ffd24a');
   return true;
 }
-// One moment of him. (What every man does unasked has been done already: he bleeds, his charge builds, his plan turns him.)
+// One moment of him. (What every man does unasked has been done already: he bleeds and his charge builds.)
 function handAct(B, f, dt) {
   const I = B.inp;
   f.holdT = Math.max(0, (f.holdT || 0) - dt); f.snapT = Math.max(0, (f.snapT || 0) - dt);
@@ -5271,7 +5274,7 @@ function drawBattle(ctx, B) {
   cam.z += (want - cam.z) * ck; if (Math.abs(cam.z - want) < 0.004) cam.z = want;
   if (cam.tx != null) { cam.x += (cam.tx - cam.x) * ck; cam.y += (cam.ty - cam.y) * ck; }
   const cz = cam.z + (finish ? 0 : Math.min(0.05, B.flashT * 0.45)), CW = 1280, CH = 720;      // and it starts forward at a heavy blow
-  // While the fight waits on a choice (the plans before it, or whom to fight as next), the choices lie across the foot
+  // While the fight waits on a choice (whom to fight as next), the choices lie across the foot
   // of the picture. The view is lifted by as much of the picture as they cover, so that every man stands clear above
   // them, even one at the near edge of the sand; and it comes down again as they are put away.
   let under = 0;

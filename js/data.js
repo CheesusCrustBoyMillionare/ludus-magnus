@@ -12,8 +12,10 @@ const STAT_NAMES = { str: $t('data.STAT_NAMES.str.strength'), agi: $t('data.STAT
 // blows, the spear the slowest, the furthest and the heaviest; the sica, the gladius and the trident lie between, in that order
 // (atkTime is the seconds between his blows, reach how far off he hits, dmg the weight of a blow before his Strength).
 // keep: how near, as a share of his reach, a man fighting for himself lets another come before he steps back (combat.js).
-// (tools/duels.js, 150 fights each way of every pairing: each style wins 46 to 55 in a hundred at both budgets. A spear
-// that reached 30 won as many duels, but made the campaign two points easier, its fights with beasts above all; at 26 it is as hard as it was.)
+// (tools/duels.js, 150 fights each way of every pairing: each style wins 43 to 55 in a hundred at budgets of 22, 40, 60 and 72,
+// the most any enemy is made with. A spear that reached 30 won as many duels, but made the campaign two points easier, its fights
+// with beasts above all; at 26 it is as hard as it was. The spear's shield was 0.18 until a shield's block stopped growing as
+// fast with Skill (makeFighter, combat.js): at 0.21 he is where he was below 50, and no longer falls behind above it.)
 const CLASSES = {
   murmillo: {
     name: $t('data.CLASSES.murmillo.murmillo'), desc: $t('data.CLASSES.murmillo.short_sword_and_a_great_shield_a'),
@@ -32,7 +34,7 @@ const CLASSES = {
   },
   hoplomachus: {
     name: $t('data.CLASSES.hoplomachus.hoplomachus'), desc: $t('data.CLASSES.hoplomachus.long_spear_and_round_shield_slow'),
-    reach: 26, dmg: 13, speed: 1.0, atkTime: 1.5, block: 0.18, dodge: 0.08, armor: 1,
+    reach: 26, dmg: 13, speed: 1.0, atkTime: 1.5, block: 0.21, dodge: 0.08, armor: 1,
     shield: 'small', weapon: 'spear', helm: 'plume', keep: 0.6, bias: { str: 2, agi: 2, skl: 3 },
   },
   dimachaerus: {

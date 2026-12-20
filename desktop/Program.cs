@@ -1,6 +1,8 @@
 // Ludus Magnus desktop shell.
 // A single exe that carries the game files inside it and serves them from memory
 // to a WebView2 window. Saves live under %LOCALAPPDATA%\LudusMagnus.
+// The browser is the WebView2 Runtime that Windows has; where it has none (a stripped-down Windows, Proton on the Steam Deck),
+// it is Microsoft's Fixed Version runtime in the WebView2 folder beside the exe, which build.ps1 puts there: see Browser.
 // Played from Steam (steam_api64.dll beside the exe, as it is in the Steam depot), it also speaks to Steam: see class Steam.
 // Written for the C# 5 compiler that ships with Windows (.NET Framework 4.x).
 using System;
@@ -9,6 +11,8 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
@@ -124,7 +128,7 @@ class MainForm : Form
         {
             CoreWebView2Environment.SetLoaderDllFolderPath(Path.Combine(Program.BaseDir, "bin"));
             // Saves (the page's localStorage) live in this folder.
-            CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.BaseDir, "data"), null);
+            CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(Browser.Folder(), Path.Combine(Program.BaseDir, "data"), null);
             await web.EnsureCoreWebView2Async(env);
             CoreWebView2 core = web.CoreWebView2;
             // Every request for https://ludus.game/... is answered from the resources embedded in this exe.
@@ -138,13 +142,14 @@ class MainForm : Form
                 {
                     if (res != null) { body = new MemoryStream(); res.CopyTo(body); body.Position = 0; }
                 }
-                // The page is told what Steam says before any script of its own runs, afresh each time it is loaded.
-                if (body != null && path == "index.html" && Steam.On)
+                // The page is told what Steam says, and what mods there are, before any script of its own runs, afresh each time it is loaded.
+                string told = body != null && path == "index.html" ? (Steam.On ? Steam.PageScript() : "") + Mods.PageScript() : "";
+                if (told.Length > 0)
                 {
                     string html = new StreamReader(body, Encoding.UTF8).ReadToEnd();
                     int at = html.IndexOf("<script");
                     if (at < 0) at = html.Length;
-                    html = html.Substring(0, at) + "<script>" + Steam.PageScript() + "</script>\n" + html.Substring(at);
+                    html = html.Substring(0, at) + "<script>" + told + "</script>\n" + html.Substring(at);
                     body = new MemoryStream(new UTF8Encoding(false).GetBytes(html));
                 }
                 args.Response = body == null
@@ -179,10 +184,66 @@ class MainForm : Form
         catch (Exception ex)
         {
             MessageBox.Show(
-                "Ludus Magnus needs the Microsoft Edge WebView2 Runtime, which is part of Windows 11 and most Windows 10 installs.\n\n" + ex.Message,
+                "Ludus Magnus could not open its window. It needs the Microsoft Edge WebView2 Runtime: Windows 10 and 11 nearly always have it, " +
+                "and the game carries its own copy in the WebView2 folder beside LudusMagnus.exe. If that folder is missing, verify the game's files in Steam.\n\n" + ex.Message,
                 "Ludus Magnus", MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
+    }
+}
+
+// Which WebView2 Runtime the window runs on. The one Windows keeps up to date is used where there is one; otherwise the
+// Fixed Version runtime that ships with the game in the WebView2 folder beside the exe. "--bundled-webview" on the command
+// line asks for the game's own runtime even where Windows has one (tools/check-exe.js tries both).
+static class Browser
+{
+    // The folder to hand to CoreWebView2Environment.CreateAsync: null for the runtime Windows has.
+    internal static string Folder()
+    {
+        string own = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "WebView2");
+        if (!File.Exists(Path.Combine(own, "msedgewebview2.exe"))) return null;
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "--bundled-webview") < 0)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString(null))) return null;
+            }
+            catch (WebView2RuntimeNotFoundException) { }
+        }
+        Open(own);
+        return own;
+    }
+
+    // On Windows 10 the pages of a Fixed Version runtime (120 and later) are drawn by processes in an app container,
+    // which may read the runtime's folder only if the folder says so: Microsoft's guide gives the folder read and
+    // execute for "ALL APPLICATION PACKAGES" and "ALL RESTRICTED APPLICATION PACKAGES". Steam's library folders are
+    // the player's to change, so the game says it itself, once. Where it cannot (or there are no such permissions,
+    // as under Proton) it carries on.
+    static void Open(string dir)
+    {
+        try
+        {
+            DirectorySecurity sec = Directory.GetAccessControl(dir);
+            bool changed = false;
+            foreach (string sid in new string[] { "S-1-15-2-1", "S-1-15-2-2" })
+            {
+                SecurityIdentifier who = new SecurityIdentifier(sid);
+                bool has = false;
+                foreach (FileSystemAccessRule rule in sec.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+                {
+                    if (rule.IdentityReference.Equals(who) && rule.AccessControlType == AccessControlType.Allow
+                        && (rule.FileSystemRights & FileSystemRights.ReadAndExecute) == FileSystemRights.ReadAndExecute
+                        && (rule.InheritanceFlags & (InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit)) == (InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit))
+                        has = true;
+                }
+                if (has) continue;
+                sec.AddAccessRule(new FileSystemAccessRule(who, FileSystemRights.ReadAndExecute,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                changed = true;
+            }
+            if (changed) Directory.SetAccessControl(dir, sec);
+        }
+        catch (Exception) { }
     }
 }
 
@@ -265,7 +326,7 @@ static class Steam
     }
 
     // A string as a script writes it, with nothing in it that could end the <script> it stands in.
-    static string Js(string s)
+    internal static string Js(string s)
     {
         StringBuilder b = new StringBuilder(s.Length + 16).Append('"');
         foreach (char c in s)
@@ -311,5 +372,58 @@ static class Steam
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+}
+
+// Mods: folders of data (mod.json, gladiators.json, events.json, origins.json, and PNG pictures) in the mods folder beside
+// the exe and in the one under BaseDir, which is made if it is not there. Each is written into the page before its
+// scripts run (window.modsSaid), and js/mods.js reads them. Nothing of a mod is run, and nothing outside its folder is read.
+static class Mods
+{
+    static readonly string[] Files = { "mod.json", "gladiators.json", "events.json", "origins.json" };
+    const int Most = 64, PicsMost = 200, PicMax = 256 * 1024, TextMax = 1024 * 1024;
+
+    internal static string PageScript()
+    {
+        string mine = Path.Combine(Program.BaseDir, "mods");
+        try { Directory.CreateDirectory(mine); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        StringBuilder s = new StringBuilder();
+        int n = 0;
+        foreach (string root in new string[] { Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mods"), mine })
+        {
+            string[] dirs;
+            try { dirs = Directory.Exists(root) ? Directory.GetDirectories(root) : new string[0]; }
+            catch (IOException) { continue; }
+            catch (UnauthorizedAccessException) { continue; }
+            Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
+            foreach (string dir in dirs)
+            {
+                if (n >= Most || !File.Exists(Path.Combine(dir, "mod.json"))) continue;
+                try
+                {
+                    StringBuilder m = new StringBuilder("{ dir: ").Append(Steam.Js(Path.GetFileName(dir))).Append(", files: { ");
+                    foreach (string f in Files)
+                    {
+                        string p = Path.Combine(dir, f);
+                        if (File.Exists(p) && new FileInfo(p).Length <= TextMax) m.Append(Steam.Js(f)).Append(": ").Append(Steam.Js(File.ReadAllText(p, Encoding.UTF8))).Append(", ");
+                    }
+                    m.Append("}, pics: { ");
+                    int pics = 0;
+                    foreach (string p in Directory.GetFiles(dir, "*.png", SearchOption.AllDirectories))
+                    {
+                        if (pics >= PicsMost) break;
+                        if (new FileInfo(p).Length > PicMax) continue;      // (js/mods.js says the mod's picture is missing)
+                        string rel = p.Substring(dir.Length).TrimStart('\\', '/').Replace('\\', '/');
+                        m.Append(Steam.Js(rel)).Append(": ").Append(Steam.Js("data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(p)))).Append(", ");
+                        pics++;
+                    }
+                    s.Append(m.Append("} }, "));
+                    n++;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        return n == 0 ? "" : "window.modsSaid = [" + s.ToString() + "];";
     }
 }

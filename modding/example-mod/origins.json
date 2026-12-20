@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Scythia",
+    "skin": "#e6bc96",
+    "hair": ["#a8742e", "#6e4422", "#c99a52"],
+    "names": ["Skilouros", "Palakos", "Ariapeithes", "Saulios", "Anacharsis", "Idanthyrsos", "Taxakis", "Madyes"]
+  },
+  {
+    "name": "Thrace",
+    "names": ["Seuthes", "Rhoemetalces"]
+  }
+]

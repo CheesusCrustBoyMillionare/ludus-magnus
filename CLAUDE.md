@@ -2,7 +2,10 @@
 
 A gladiator-school management game that runs in the browser. Plain scripts, no build step, no dependencies:
 `index.html` loads `css/style.css` and the scripts in `js/` in order. `desktop/build.ps1` wraps the same files
-into `dist/LudusMagnus.exe` (WebView2). Pushing `main` publishes the game on GitHub Pages.
+into `dist/LudusMagnus.exe` (WebView2), and puts Microsoft's Fixed Version WebView2 runtime beside it in `dist/WebView2`
+(its version, address and SHA-256 are pinned at the top of the script; the download is kept in `desktop/runtime`). The exe
+runs on the runtime Windows has and on its own where there is none (`Browser` in `desktop/Program.cs`); `dist/` with Valve's
+`steam_api64.dll` added is the Steam depot. Pushing `main` publishes the game on GitHub Pages.
 
 ## Where things are
 
@@ -28,6 +31,7 @@ Scripts are loaded in this order, and each can use anything declared at the top 
 | `js/intro.js`, `js/art.js` | The opening pictures; icons, item art, portraits, the small pictures over the four figures of the side bar (`sidePic`), and the fitting of a small picture to its place on the page (`dotFit`) |
 | `js/codex.js` | The encyclopedia's pages, written out of the tables of the rules (`codexEntries`); its window is `codexModal` in `main.js` |
 | `js/steam.js` | The game played from Steam: what the exe says of Steam as the page loads (`steamSaid`), the campaigns kept in the files Steam Cloud carries (`steamStore`, handed out by `saveStore` in `sim.js`), and the deeds told to Steam as achievements (`steamDeeds`). Its other half is class `Steam` in `desktop/Program.cs`, which calls Valve's `steam_api64.dll` when it is beside the exe (in the Steam depot only, never built into the exe) |
+| `js/mods.js` | Mods that players make: data only (JSON and PNG portraits, never scripts), read from what the exe writes into the page (`modsSaid`, class `Mods` in `desktop/Program.cs`) and from what the browser keeps (the Mods window, `modsModal` in `main.js`), checked (`readMod`, which says what is wrong as `problems`) and laid into the rules as the page loads: origins into `ORIGINS`, gladiators into `MOD_MEN` (the market: `modMarket`; the first day: `modStart`), events into `EVENTS`, portraits into `MOD_ART` (`modBust`, which `drawBust` asks). The guide for those who make them and an example mod are in `modding/` |
 | `js/playtest.js` | What players do, counted and sent to PostHog (`playtestSaw`, called from `ACTIONS`); its key and host (`PLAYTEST`), and its switch |
 | `js/main.js` | The interface: the main menu the game opens on, screens, modals, the arena overlay, `ACTIONS` |
 | `js/a11y.js` | Keyboard and screen-reader support |
@@ -220,6 +224,7 @@ The first nine are the rules and run without a page (`tools/rules.js` names them
 
 ```
 node tools/serve.js                 # dev server on :8137 that caches nothing (also the "ludus-magnus" preview config)
+node tools/serve.js --mods modding  # the same, with the mods in that folder as the exe would have them (modding/example-mod)
 node tools/test.js --only province  # only the checks with that in their names: a second or two
 node tools/test.js --quick          # all rule checks: about half a minute
 node tools/test.js                  # everything, with the balance campaigns and the exe: about two minutes
@@ -227,6 +232,8 @@ node tools/strings.js               # moves new text out of the scripts into js/
 node tools/unused.js                # lists globals, locals, handlers and styles that nothing uses (part of the tests)
 node tools/scenes.js market         # where a thing in that scene is walked through, painted over, shuts the ground behind it or is painted on somebody (part of the tests)
 node tools/pictures.js market       # whether those pictures are painted as at the last commit, order for order (all 5,000 without a word: 20 seconds)
+node tools/frames.js --from main    # what a frame of the busiest scenes costs in a real browser, now and at that commit (needs Playwright)
+node tools/frames.js --dots --from HEAD   # whether every canvas of those scenes is the same as at that commit, dot for dot
 node tools/stamp.js                 # writes file fingerprints into index.html: run last, before committing
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1   # rebuild the exe after game files change
 ```
@@ -239,6 +246,12 @@ powershell -ExecutionPolicy Bypass -File desktop\build.ps1   # rebuild the exe a
 - A change that is to leave the pictures alone (painting code tidied, moved or shared out) is shown to with `tools/pictures.js`: it
   ends with 1 if any order given to any canvas is other than it was. `--keep f.json` before a change and `--with f.json` after it
   compare two states of the scripts as they stand. A change that paints the same dots in fewer blocks it cannot pass: that is
-  shown dot for dot (as the test of the light on a body does).
+  shown dot for dot (as the test of the light on a body does), and in the browser with `tools/frames.js --dots`.
+- What a frame costs is mostly how many blocks it lays: on a machine that paints without a graphics card a block of one dot
+  costs about what a big one does. So what is the same from one frame to the next is painted on a sheet once and laid
+  whole (`sceneKeep`, `sceneLay`), and what is worked out afresh in many blocks may be worked out as dots on a sheet and
+  laid at once (the sky, `skyStrips`), where the canvas says it may be (`sceneKeeps` in `yard.js`: a canvas of the page's
+  own, in whole pixels to the unit, with no shadow, no filter and no brush of a place over its fillRect). The stand-in
+  page the tests paint on is still told every block, so what the checks read off the blocks is as it was.
 - Other tools: `tools/autoplay.js` and `tools/race.js` play whole campaigns, `tools/duels.js` and `tools/hands.js` measure
-  fights, `tools/a11y-audit.js` checks contrast in the browser. Each says how to run it at its top.
+  fights, `tools/a11y-audit.js` checks contrast in the browser, `tools/frames.js` times the busiest scenes in a browser. Each says how to run it at its top.

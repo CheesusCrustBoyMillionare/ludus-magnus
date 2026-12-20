@@ -1027,6 +1027,159 @@ test('the smith: reforging, fittings, commissions, a full harness, and clearing 
   assert(!badNumber(G), 'the smith left a bad number');
 }));
 
+// ---- mods (mods.js) ----
+// The rules with the mods given laid into them, as the page lays those the exe or the browser has (each { dir, files, pics }).
+function modGame(srcs, store) {
+  const mem = store || {};
+  const ctx = {
+    console, Math, Date, assert, mem, window: { modsSaid: srcs },
+    localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(rulesSource(['mods']) + HELPERS, ctx);
+  return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
+}
+// A mod's folder as the exe reads it: its JSON files as text and its PNG pictures as data.
+function modFolder(dir) {
+  const files = {}, pics = {}, at = path.join(root, dir);
+  for (const f of ['mod.json', 'gladiators.json', 'events.json', 'origins.json']) if (fs.existsSync(path.join(at, f))) files[f] = fs.readFileSync(path.join(at, f), 'utf8');
+  const walk = rel => fs.readdirSync(path.join(at, rel), { withFileTypes: true }).forEach(e => { const p = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) walk(p); else if (/\.png$/i.test(e.name)) pics[p] = 'data:image/png;base64,' + fs.readFileSync(path.join(at, p)).toString('base64'); });
+  walk('');
+  return { dir: path.basename(dir), files, pics };
+}
+const EXAMPLE_MOD = 'modding/example-mod';
+
+test('mods: the example mod is read whole, with nothing wrong in it, and its origins, gladiators, events and portraits are laid into the game', () => modGame([modFolder(EXAMPLE_MOD)])(function () {
+  assert(MODS.length === 1 && MODS[0].on, 'the example mod is on');
+  assert(!MODS[0].problems.length, 'the example mod has problems: ' + MODS[0].problems.join(' | '));
+  const S = ORIGINS.find(o => o.name === 'Scythia');
+  assert(S && S.names.length === 8 && S.hair.length === 3, 'a new origin is one the market can draw from');
+  assert(ORIGINS.find(o => o.name === 'Thrace').names.includes('Seuthes') && ORIGINS.filter(o => o.name === 'Thrace').length === 1, 'an origin the game has is given more names, and is not made twice');
+  assert(MOD_MEN.length === 2 && MOD_MEN.every(m => m.key.startsWith('sons-of-scythia/')), 'its two gladiators are waiting for the market');
+  assert(Object.keys(EVENTS).filter(id => EVENTS[id].mod === 'sons-of-scythia').length === 3, 'its three events are in the table');
+  assert(MOD_MEN[0].d.portrait && MODS[0].pics[MOD_MEN[0].d.portrait], 'its portraits are kept with it (painted where there is a page)');
+  return MOD_MEN.length + ' gladiators, ' + MODS[0].events.length + ' events, ' + MODS[0].origins.length + ' origins';
+}));
+
+test('mods: every event of the example mod and every answer runs, a gamble both ways, and the man an answer sends for joins the school once', () => modGame([modFolder(EXAMPLE_MOD)])(function () {
+  let n = 0;
+  const ids = Object.keys(EVENTS).filter(id => EVENTS[id].mod);
+  for (const id of ids) {
+    for (let i = 0; i < EVENTS[id].opts.length; i++) for (const luck of [0.01, 0.99]) {
+      newGame();
+      G.denarii = 5000; G.day = 20; G.fac.barracks = 2;
+      G.houses.forEach(h => { h.grudge = 50; });
+      const real = Math.random; let can = false;
+      Math.random = () => 0.01; can = EVENTS[id].can(); Math.random = real;
+      assert(can, id + ' should be possible in the test setup');
+      G.pendingEvent = { id, c: EVENTS[id].make() };
+      const E = EVENTS[id], pe = G.pendingEvent, text = E.text(pe.c), label = E.opts[i].label(pe.c);
+      assert(!/undefined|NaN|\{[a-z]+\}/.test(text + label), id + ' says: ' + text + ' / ' + label);
+      assert(E.opts[i].ok(pe.c), id + ' option ' + i + ' can be taken');
+      let first = true; Math.random = () => { if (first) { first = false; return luck; } return real(); };      // (the first roll is the gamble's)
+      const out = E.opts[i].run(pe.c); Math.random = real;
+      G.pendingEvent = null;
+      assert(typeof out === 'string' && out.length > 3 && !/undefined|NaN|\{[a-z]+\}/.test(out), id + ' option ' + i + ' gave: ' + out);
+      assert(!badNumber(G), id + ' left a bad number');
+      if (id.endsWith('_veteran') && i === 0) {
+        const v = G.roster.find(g => g.mod === 'sons-of-scythia/vettius');
+        assert(v && v.name === 'Old Vettius' && v.cls === 'murmillo' && v.stats.str === 16 && v.traits.join() === 'steady,teacher' && G.modSeen[v.mod], 'Old Vettius joins as his mod says him: ' + JSON.stringify(v && [v.name, v.cls, v.stats, v.traits]));
+        assert(!E.can() && !E.opts[0].ok(pe.c), 'an event that comes once comes no more, and the man it sent for cannot be sent for twice');
+      }
+      n++;
+    }
+  }
+  assert(n === 14, 'expected 14 answers of the example mod, ran ' + n);
+  // the label says what an answer costs and does, in the words of the game's own
+  newGame(); G.denarii = 5000; G.day = 20;
+  const E = EVENTS.mod_sons_of_scythia_rider, c = E.make();
+  assert(/^Take the bet \(\d+ denarii; it may go well or badly\)$/.test(E.opts[0].label(c)) && E.opts[1].label(c).endsWith('(morale +4)') && E.opts[2].label(c) === 'Close the gate on him', 'the labels: ' + E.opts.map(o => o.label(c)).join(' | '));
+  return n + ' answers';
+}));
+
+test('mods: a man of a mod comes to the market in his own week as his mod says him, and once he has joined a school never again; one who begins with the school is there from the first day', () => {
+  const run = modGame([modFolder(EXAMPLE_MOD)]);
+  return run(function () {
+    newGame(); G.denarii = 5000;
+    const S = MOD_MEN.find(m => m.d.id === 'skilouros');
+    let seen = 0;
+    for (G.day = 1; G.day < 3; G.day++) for (let i = 0; i < 40; i++) { genMarket(); if (G.market.some(g => g.mod)) seen++; }
+    assert(!seen, 'he does not come before his week');
+    G.day = 3; let g = null;
+    for (let i = 0; i < 200 && !g; i++) { genMarket(); g = G.market.find(x => x.mod === S.key); }
+    assert(g, 'he comes to the market now and then');
+    assert(G.market.length === 4 && g.price > 0 && g.name === 'Skilouros' && g.cls === 'thraex' && g.origin === 'Scythia' && g.stats.agi === 14 && g.traits.join() === 'quick,keen', 'as his mod says him: ' + JSON.stringify([g.name, g.cls, g.origin, g.stats, g.traits]));
+    assert(g.look.hair === '#a8742e' && g.face === 41 && g.art === S.key && g.gear.weapon && g.gear.weapon.r === 2 && Math.abs(g.pot.agi - 1.4) < 1e-9, 'his look, his portrait, his blade and his promise');
+    assert(g.story.length === 1 && /horse-archer/.test(g.story[0].t || g.story[0]), 'his story begins as his mod tells it');
+    assert(buyMan(g) && G.modSeen[S.key], 'he is bought, and that is remembered');
+    G.roster = G.roster.filter(x => x !== g);
+    for (let i = 0; i < 300; i++) { genMarket(); assert(!G.market.some(x => x.mod === S.key), 'he came again'); }
+    // Old Vettius waits for his event, and never comes to the market
+    assert(!G.market.some(x => x.mod) && G.modSeen && !G.roster.some(x => x.mod), 'a man with no chance at the market comes only when an event sends for him');
+    // a mod's man who begins with the school
+    MOD_MEN[1].d.start = true; newGame(); MOD_MEN[1].d.start = false;
+    const v = G.roster.find(x => x.mod === MOD_MEN[1].key);
+    assert(v && G.roster.length === 3 && G.modSeen[v.mod] && v.story.length === 2, 'a man of a mod who begins with the school is there, welcomed as the others are');
+    return 'he came after ' + seen + ' markets before his week';
+  });
+});
+
+test('mods: a broken mod says what is wrong with it and the game goes on; two mods with one name, the second is left off; one turned off is not laid in', () => {
+  const good = modFolder(EXAMPLE_MOD);
+  const broken = { dir: 'broken', files: { 'mod.json': '{ "id": "broken", "name": "Broken" ', 'events.json': '[]' }, pics: {} };
+  const wrong = { dir: 'wrong', files: {
+    'mod.json': JSON.stringify({ id: 'Wrong Mod!', name: 'Wrong', gladiators: [
+      { id: 'a', name: 'Aulus', style: 'pikeman', stats: [40, 1, 1], traits: ['brute', 'heirblood', 'nope'], hair: 'red', portrait: 'missing.png' },
+      { name: 'No id' }, { id: 'a', name: 'Again' }, 7,
+    ], events: [
+      { id: 'e1', title: 'T', text: 'Hello {man} and {nobody}<script>', man: 'fit', options: [{ label: 'Go', effects: { morale: 'lots', gold: 5, feud: 2, manMorale: 3 } }] },
+      { id: 'e2', title: 'No options', text: 'x' },
+      { id: 'e3', title: 'T', text: 'x', options: [{ label: 'Pay', pay: 'cost', effects: { recruit: 'nobody' } }] },
+    ], origins: [{ name: 'Atlantis' }, { name: 'Gaul' }] }),
+  }, pics: { 'bad.png': 'data:text/html;base64,AAAA' } };
+  const twice = Object.assign({}, good, { dir: 'copy' });
+  const store = { 'ludus-magnus-mods': JSON.stringify([{ dir: 'kept', files: { 'mod.json': JSON.stringify({ id: 'kept', name: 'Kept', origins: [{ name: 'Kept land', skin: '#aa8866', hair: ['#222222'], names: ['Keptus'] }] }) }, pics: {} }]), 'ludus-magnus-mods-off': JSON.stringify(['kept:added']) };
+  return modGame([broken, wrong, good, twice], store)(function () {
+    assert(MODS.length === 5, 'every mod is listed, on or off: ' + MODS.length);
+    const [B, W, A, C, K] = MODS;
+    assert(!B.on && B.bad && /not valid JSON/.test(B.problems[0]), 'a mod.json that cannot be read: ' + B.problems.join(' | '));
+    assert(W.on && W.id === 'wrong-mod' && W.men.length === 1 && W.events.length === 1 && W.origins.length === 0, 'what can be used of a mod with mistakes in it is used: ' + JSON.stringify([W.id, W.men.length, W.events.length, W.origins.length]));
+    const said = W.problems.join(' | ');
+    for (const bit of ['"style" must be one of', '"stats" must be', 'no trait "heirblood"', 'no trait "nope"', '"hair" must be', 'portrait "missing.png"', 'has no "id"', 'Two gladiators are called "a"', 'Gladiator 4: it must be an object', '"morale" must be a number', 'no effect "gold"', '"feud" needs the event to name a house', 'needs at least one option', '"pay" must be denarii', '"recruit" must be the id', 'a new origin needs "skin"', 'names Gaul, which the game has, and adds nothing', 'bad.png is not a PNG']) assert(said.includes(bit), 'it is said what is wrong with it: ' + bit + ' (said: ' + said + ')');
+    const m = W.men[0];
+    assert(m.style === null && !m.stats && m.traits.join() === 'brute' && !m.hair && !m.portrait, 'and the rest of him is made as any man is');
+    assert(A.on && !C.on && C.clash && /Another mod already has the id/.test(C.problems[0]), 'the second of two mods with one id is left off');
+    assert(K.from === 'added' && !K.on && !ORIGINS.some(o => o.name === 'Kept land'), 'a mod the player turned off is listed and not laid in');
+    // its text is shown as text, and the game plays on with it
+    newGame(); G.day = 10;
+    const id = 'mod_wrong_mod_e1', c = EVENTS[id].make();
+    assert(EVENTS[id].text(c).includes('&lt;script&gt;') && EVENTS[id].text(c).includes('{nobody}') && /<b>[^<]+<\/b>/.test(EVENTS[id].text(c)), 'the words of a mod are never taken for markup: ' + EVENTS[id].text(c));
+    for (let w = 0; w < 30; w++) { G.pendingEvent = null; rollEvent(); if (G.pendingEvent) { const E = EVENTS[G.pendingEvent.id]; if (E.mod) E.opts[0].run(G.pendingEvent.c); } genMarket(); }
+    assert(!badNumber(G), 'the game goes on with them');
+    return W.problems.length + ' problems found in the broken mods';
+  });
+});
+
+test('mods: a campaign keeps what its mods gave it, an old save is given what mods need, and one whose mod has gone opens without it', () => {
+  const store = {};
+  modGame([modFolder(EXAMPLE_MOD)], store)(function () {
+    newGame(); slot = 1; G.denarii = 5000; G.day = 4;
+    MOD_MEN[0].d.chance = 1; genMarket(); const g = G.market.find(x => x.mod); assert(g && buyMan(g), 'a man of the mod is bought');
+    G.pendingEvent = { id: 'mod_sons_of_scythia_veteran', c: EVENTS.mod_sons_of_scythia_veteran.make() };
+    save();
+  });
+  return modGame([], store)(function () {
+    assert(!MODS.length && load(), 'the campaign opens with no mods at all');
+    const g = G.roster.find(x => x.mod);
+    assert(g && g.name === 'Skilouros' && g.origin === 'Scythia' && g.art && maxHp(g) > 0, 'the man of the mod is still in the school, as he was');
+    assert(G.modSeen['sons-of-scythia/skilouros'] && G.modSeen['event:sons-of-scythia/veteran'], 'what has come of the mod is remembered');
+    G.pendingEvent = null; for (let w = 0; w < 20; w++) { rollEvent(); G.pendingEvent = null; genMarket(); }
+    assert(!badNumber(G), 'and the campaign goes on');
+    delete G.modSeen; migrate();
+    assert(G.modSeen && typeof G.modSeen === 'object', 'a save from before there were mods is given a place for what they have done');
+  });
+});
+
 test('every event and every choice runs', () => game()(function () {
   let n = 0;
   for (const id of Object.keys(EVENTS)) {
@@ -1093,13 +1246,15 @@ test('every beast and every fighting man can reach whoever stands against him', 
     assert(Math.abs(Math.hypot(b.x - a.x, b.y - a.y) - BODY_GAP) < 0.001, 'two men set down four apart are ' + Math.hypot(b.x - a.x, b.y - a.y).toFixed(2) + ' apart a moment later, and not BODY_GAP'); }
   for (const k in CLASSES) assert(CLASSES[k].reach >= BODY_GAP, 'a ' + k + ' cannot reach a man who stands against him');
   for (const k in BEASTS) assert(BEASTS[k].reach >= BODY_GAP, 'a ' + k + ' cannot reach a man who stands against it');
-  // and it is so on the sand: every kind of beast gets its blows in, fight after fight
-  const blow = performMove, FIGHTS = 16, said = []; let n = 0;
+  // and it is so on the sand: every kind of beast gets its blows in, fight after fight. A beast that can reach strikes
+  // five to nine times a fight on the average of sixty-four fights, never under four and a half; one that cannot hardly
+  // strikes at all. (Sixteen fights, held to four a fight, fell short one run in five by the dice alone.)
+  const blow = performMove, FIGHTS = 64, said = []; let n = 0;
   performMove = function (B, f) { if (f.g.beast) n++; return blow.apply(this, arguments); };
   for (const kind of Object.keys(BEASTS)) {
     n = 0;
     for (let i = 0; i < FIGHTS; i++) fight([makeGladiator(30)], [makeBeast(kind, 30)], { hunt: true });
-    assert(n >= FIGHTS * 4, 'a ' + kind + ' strikes only ' + (n / FIGHTS).toFixed(1) + ' times a fight');
+    assert(n >= FIGHTS * 3, 'a ' + kind + ' strikes only ' + (n / FIGHTS).toFixed(1) + ' times a fight');
     said.push(kind + ' ' + (n / FIGHTS).toFixed(1));
   }
   return said.join(', ') + ' blows a fight';
@@ -5457,7 +5612,7 @@ test('answers: an ability is seen coming: a man fighting for himself may brace a
   // left to himself a man answers what is heavy and lets the rest go
   { const { B, f, o } = pair();
     assert(aiAnswer(B, f, o, ABILITIES.murmillo.agi[3]) === 'take', 'a blow he can bear, he bears');
-    o.hp = 60; o.maxHp = 200; assert(aiAnswer(B, f, o, bull) !== 'take', 'one that would break him, he answers');
+    o.hp = 50; o.maxHp = 200; assert(aiAnswer(B, f, o, bull) !== 'take', 'one that would break him, he answers');
     o.charge = 100; assert(aiAnswer(B, f, o, bull) === 'first', 'and with a full charge he gets in first');
     o.charge = 10; assert(aiAnswer(B, f, o, bull) === 'take', 'with nothing to spend he can only take it');
     o.charge = 50; f.charge = 100; castAbility(B, f, bull); assert(f.casts === 1 && o.answers === 1 && !B.moment, 'nobody is asked where nobody is watching'); }
@@ -7352,6 +7507,9 @@ test('saves: slots, backup, import, and upgrading old saves', () => game()(funct
   const file = JSON.stringify(readSlot(3));
   assert(importSave(file, 5) === null && slotInfo(5).day === 8, 'import a good file');
   for (const junk of ['hello', '{"a":1}', '[1,2]', 'null', '']) assert(typeof importSave(junk, 4) === 'string' && !slotInfo(4), 'junk file refused: ' + junk);
+  mem['ludus-magnus-slot-5-backup'] = JSON.stringify(readSlot(1, true));
+  assert(restoreSlot(5) && slotInfo(5).day === 5 && slot === 1 && G.day === 5, 'a slot not being played is put back to its backup');
+  assert(!restoreSlot(4) && !slotInfo(4), 'and one with no backup is left as it is');
   deleteSlot(3); assert(!slotInfo(3), 'delete');
   G = null; assert(load() && slot === 1 && G.day === 5, 'restart resumes the slot last played');
 }));
@@ -7559,10 +7717,19 @@ test('played from Steam, campaigns are kept in the files Steam Cloud carries and
   // what the page tells is what the exe hears; and Valve's dll stays out of the exe, so a copy handed out elsewhere never speaks to Steam
   const exe = read('desktop/Program.cs'), page = read('js/steam.js');
   for (const verb of ['keep', 'drop', 'deed']) assert(page.includes(`'${verb}\\n'`) && exe.includes(`verb == "${verb}"`), 'the exe does not hear "' + verb + '"');
-  assert(exe.includes('Steam.PageScript()') && exe.includes('window.steamSaid') && exe.includes('WebMessageReceived') && !read('desktop/build.ps1').includes('steam_api'), 'the exe is not wired to Steam as the page expects');
+  assert(exe.includes('Steam.PageScript()') && exe.includes('window.steamSaid') && exe.includes('WebMessageReceived') && !read('desktop/build.ps1').split('\n').some(l => !/^\s*#/.test(l) && l.includes('steam_api')), 'the exe is not wired to Steam as the page expects');
   assert(wholeGame()(function () { return DEEDS.every(D => /^[A-Za-z0-9_]+$/.test(D.id)); }), 'a deed has an id Steam cannot take as the name of an achievement');
   // and with no Steam, nothing of this is there
   assert(wholeGame()(function () { return steamStore === null && saveStore() === localStorage; }), 'in a browser the campaigns are where they were');
+});
+// The exe runs on the WebView2 runtime Windows has, and where there is none on the Fixed Version runtime build.ps1 puts beside it.
+test('the exe ships its own WebView2 runtime for a Windows with none', () => {
+  const cs = read('desktop/Program.cs'), ps = read('desktop/build.ps1');
+  assert(/CreateAsync\(Browser\.Folder\(\)/.test(cs) && cs.includes('"WebView2"') && cs.includes('GetAvailableBrowserVersionString(null)') && cs.includes('"--bundled-webview"'), 'the exe does not fall back on the runtime beside it');
+  assert(cs.includes('"S-1-15-2-1"') && cs.includes('"S-1-15-2-2"'), 'the runtime beside the exe is not opened to the app containers that draw its pages on Windows 10');
+  const v = /\$wvVersion = '(\d+\.\d+\.\d+\.\d+)'/.exec(ps), u = /\$wvUrl += '(https:\/\/[^']+)'/.exec(ps), h = /\$wvSha256 += '([0-9A-F]*)'/.exec(ps);
+  assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
+  assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
@@ -7616,6 +7783,40 @@ test('pictures: a colour made darker can be made darker again, or mixed, and is 
   assert(shade('#fff', 0.5) === 'rgb(127,127,127)' && shade('red', 0.5) === 'red', 'a short hex is read, and a colour that cannot be read is given back as it was: ' + shade('#fff', 0.5) + ', ' + shade('red', 0.5));
   assert(mixHex(shade('#804020', 1), '#000000', 0.5) === '#402010' && mixHex('#804020', '#000000', 0.5) === '#402010' && mixHex('red', '#000000', 0.2) === 'red', 'a shaded colour is mixed as the hex it came from: ' + mixHex(shade('#804020', 1), '#000000', 0.5));
   assert(String(colourOf('rgb(1, 2, 3)')) === '1,2,3,1' && colourOf('rgb(1,2)') === null && colourOf(undefined) === null, 'a colour is read with or without spaces, and what is no colour is none');
+}));
+
+// In a browser, the graded sky is worked out a dot to the unit on a sheet and laid down at once, and a line of lettering
+// is written once on a slip and laid from there (sceneKeeps, in yard.js): the same dots as the blocks, in fewer. The
+// stand-in page is told the blocks, and here the sheet is set beside them dot for dot, and every slip is seen to be
+// big enough for its line. (tools/frames.js --dots holds the pictures of the browser against those of a commit.)
+test('pictures: the sky laid as one sheet is the same dots, in the same colours, as laid strip by strip; a line of lettering lies wholly on its slip', () => wholeGame()(function () {
+  let sd = 4242; const rn = n => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd % n; };
+  const hex = () => '#' + [0, 1, 2].map(() => rn(256).toString(16).padStart(2, '0')).join('');
+  const sheet = () => { const at = new Map(); return { at, ctx: { fillStyle: '', fillRect(x, y, w, h) { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) at.set(xx + ',' + yy, this.fillStyle); } } }; };
+  const cv = document.createElement('canvas');
+  assert(!sceneKeeps(cv.getContext('2d')), 'the stand-in page is not told the blocks of the sky and of the lettering');
+  for (let n = 0; n < 40; n++) {
+    const bands = [hex(), hex(), hex()], H = [76, 122, 190, 20, 47][n % 5] + (n > 4 ? rn(30) : 0), s = sheet();
+    skyBands(s.ctx, bands, H);
+    const cs = []; s.ctx.fillRect = function (x, y, w) { if (w === 590) cs.push(this.fillStyle); }; skyBands(s.ctx, bands, H);
+    const rows = Math.floor(19 * H / 20) + Math.ceil(H / 20) + 1, d = new Uint8ClampedArray(590 * rows * 4);
+    skyStrips(d, cs, H, rows);
+    let bad = '';
+    for (let y = 0; y < rows && !bad; y++) for (let x = 0; x < 590; x++) {
+      const q = (y * 590 + x) * 4, was = s.at.get(x + ',' + y), now = d[q + 3] ? '#' + [d[q], d[q + 1], d[q + 2]].map(v => v.toString(16).padStart(2, '0')).join('') : undefined;
+      if (was !== now) { bad = x + ',' + y + ': ' + was + ' strip by strip, ' + now + ' on the sheet'; break; }
+    }
+    assert(!bad, 'sky ' + n + ' (' + bands.join(' ') + ', down to ' + H + '): ' + bad);
+    assert(![...s.at.keys()].some(k => +k.split(',')[1] >= rows || +k.split(',')[1] < 0), 'sky ' + n + ': the strips go past the sheet');
+  }
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ -\'MWN';
+  for (let n = 0; n < 300; n++) {
+    const hand = n % 3 ? 'small' : 'tall', o = n % 4 === 0 ? { k: 1 + rn(3), fat: rn(2), track: rn(3) } : n % 4 === 1 ? { k: 2 } : null, text = Array.from({ length: 1 + rn(14) }, () => ABC[rn(ABC.length)]).join('');
+    const L = LETTER[hand], k = (o && o.k) || 1, w = provTextW(text, hand, o), h = L.h * k, s = sheet();
+    provInk(s.ctx, L, text.toUpperCase(), 0, 0, k, (o && o.fat) || 0, L.gap + ((o && o.track) || 0));
+    const off = [...s.at.keys()].find(q => { const [x, y] = q.split(',').map(Number); return x < 0 || y < 0 || x >= w || y >= h; });
+    assert(!off, '"' + text + '" in the ' + hand + ' hand ' + JSON.stringify(o) + ': ink at ' + off + ', off its slip of ' + w + ' by ' + h);
+  }
 }));
 
 // The light on a body is laid along his edge. Where the dots of the picture are whole it is laid a run of dots at a
@@ -7827,7 +8028,7 @@ test('the encyclopedia: everything the game names has a page, every name in a pa
     }
     // a page says what the rules do
     const page = id => E.find(e => e.id === id).html.replace(/<[^>]+>/g, ' ');
-    assert(page('skill.str').includes('0.38 more damage') && page('skill.agi').includes('0.65% more dodge') && page('skill.skl').includes('0.95% more block'), 'a point of a skill is worth what the fight gives for it: ' + page('skill.str'));
+    assert(page('skill.str').includes('0.38 more damage') && page('skill.agi').includes('0.65% more dodge') && page('skill.skl').includes('0.75% more block'), 'a point of a skill is worth what the fight gives for it: ' + page('skill.str'));
     assert(page('abil.murmillo.str0').includes('Stuns for 1.1 seconds') && page('abil.murmillo.str1').includes('1.5 times as hard on a foe who is reeling') && page('abil.murmillo.str1').includes('Shield bash'), 'an ability says what it does, and what sets it up');
     assert(page('state.bleed').includes('Open the vein') && page('state.net').includes('Retiarius') && page('trait.beastslayer').includes(CONTRACTS.beasthunt.name) && page('trait.beastslayer').includes(BACKGROUNDS.hunter.name) && page('bg.hunter').includes(TRAITS.beastslayer.name),
       'a state names the abilities that leave a man in it, and a trait where it is come by');
@@ -7852,12 +8053,12 @@ if (!quick) {
     const r = spawnSync(process.execPath, [path.join(__dirname, 'duels.js'), root], { encoding: 'utf8', maxBuffer: 1 << 24 });
     assert(r.status === 0, 'duels.js failed: ' + r.stderr.slice(0, 200));
     const d = JSON.parse(r.stdout), out = [];
-    for (const key of ['classWins@22', 'classWins@40']) for (const c in d[key]) {
+    for (const key of ['classWins@22', 'classWins@40', 'classWins@60', 'classWins@72']) for (const c in d[key]) {
       const rate = d[key][c] / 1200;
       out.push(rate);
       assert(rate >= 0.38 && rate <= 0.62, `${c} wins ${(rate * 100).toFixed(0)}% of duels (${key}); allowed 38-62%`);
     }
-    for (const k of ['avgTime@22', 'avgTime@40']) assert(+d[k] >= 9 && +d[k] <= 22, 'average duel lasts ' + d[k] + 's; allowed 9-22s');
+    for (const k of ['avgTime@22', 'avgTime@40', 'avgTime@60', 'avgTime@72']) assert(+d[k] >= 9 && +d[k] <= 22, 'average duel lasts ' + d[k] + 's; allowed 9-22s');
     assert(d.starterWin_easy > d.starterWin_even && d.starterWin_even > d.starterWin_hard, 'easier bouts should be won more often');
     return `${(Math.min(...out) * 100).toFixed(0)}-${(Math.max(...out) * 100).toFixed(0)}% win rates, ${d['avgTime@22']}s duels`;
   });
@@ -7949,6 +8150,10 @@ if (!noExe) {
   });
   test('exe launches and shows the game', () => {
     const r = spawnSync(process.execPath, [path.join(__dirname, 'check-exe.js')], { encoding: 'utf8', timeout: 90000 });
+    assert(r.status === 0, (r.stdout || r.stderr || 'no output').trim().slice(0, 300));
+  });
+  test('exe launches on the WebView2 runtime it ships with', () => {
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'check-exe.js'), '--bundled'], { encoding: 'utf8', timeout: 90000 });
     assert(r.status === 0, (r.stdout || r.stderr || 'no output').trim().slice(0, 300));
   });
 }

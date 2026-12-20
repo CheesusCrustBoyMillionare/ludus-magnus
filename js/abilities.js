@@ -69,7 +69,7 @@ function seesOpening(B, f, ab, o, was) {
   const now = foeStates(o);
   for (const b of f.abl) if (b !== ab && b.fx.vs) for (const s in b.fx.vs) if (now[s] && !was[s]) {
     if (f.charge < SETUP_CHARGE) f.charge = SETUP_CHARGE;
-    fxText(B, f, $t('abilities.seesOpening.sees_his_opening'), '#ffd24a'); f.setUp = (f.setUp || 0) + 1;
+    fxText(B, f, $t('abilities.seesOpening.sees_his_opening'), '#ffd24a');
     return true;
   }
   return false;
@@ -80,22 +80,22 @@ const ABILITIES = {
       { name: $t('abilities.ABILITIES.murmillo.shield_bash'), desc: $t('abilities.ABILITIES.murmillo.slams_his_shield_into_a_foe'), fx: { mult: 0.5, stun: 1.1, kb: 70 } },
       { name: $t('abilities.ABILITIES.murmillo.overhand_chop'), desc: $t('abilities.ABILITIES.murmillo.a_blow_from_above_with_his_whole'), fx: { mult: 1.75, kb: 50, vs: { reel: 1.5 } } },
       { name: $t('abilities.ABILITIES.murmillo.break_the_line'), desc: $t('abilities.ABILITIES.murmillo.drives_into_the_press_strikes'), fx: { mult: 1.25, aoe: 28, stun: 0.6, kb: 60 } },
-      { name: $t('abilities.ABILITIES.murmillo.bulls_weight'), desc: $t('abilities.ABILITIES.murmillo.drives_his_whole_armoured_weight'), fx: { mult: 2.1, stun: 0.8, kb: 75 } },
+      { name: $t('abilities.ABILITIES.murmillo.bulls_weight'), desc: $t('abilities.ABILITIES.murmillo.drives_his_whole_armoured_weight'), fx: { mult: 1.9, stun: 0.8, kb: 75 } },
       { name: $t('abilities.ABILITIES.murmillo.wreck_the_line'), desc: $t('abilities.ABILITIES.murmillo.goes_through_the_press_like_a'), fx: { mult: 1.6, aoe: 30, stun: 1.0, kb: 75 } },
     ],
     agi: [
       { name: $t('abilities.ABILITIES.murmillo.shield_rush'), desc: $t('abilities.ABILITIES.murmillo.crosses_the_sand_at_a_run_and'), fx: { mult: 1.0, lunge: true, kb: 65, stun: 0.3 } },
       { name: $t('abilities.ABILITIES.murmillo.light_feet'), desc: $t('abilities.ABILITIES.murmillo.for_five_seconds_he_is_much'), fx: { buff: { t: 5, dodge: 0.25, haste: 0.85 } } },
-      { name: $t('abilities.ABILITIES.murmillo.second_wind'), desc: $t('abilities.ABILITIES.murmillo.recovers_about_a_fifth_of_his'), fx: { heal: 0.22, cleanse: true } },
+      { name: $t('abilities.ABILITIES.murmillo.second_wind'), desc: $t('abilities.ABILITIES.murmillo.recovers_nearly_a_fifth_of_his'), fx: { heal: 0.18, cleanse: true } },
       { name: $t('abilities.ABILITIES.murmillo.turn_the_flank'), desc: $t('abilities.ABILITIES.murmillo.runs_round_his_guard_and_strikes'), fx: { mult: 1.4, lunge: true, expose: 4 } },
-      { name: $t('abilities.ABILITIES.murmillo.third_wind'), desc: $t('abilities.ABILITIES.murmillo.recovers_about_a_third_of_his'), fx: { heal: 0.3, cleanse: true, buff: { t: 6, haste: 0.8, dodge: 0.15 } } },
+      { name: $t('abilities.ABILITIES.murmillo.third_wind'), desc: $t('abilities.ABILITIES.murmillo.recovers_a_quarter_of_his_health'), fx: { heal: 0.25, cleanse: true, buff: { t: 6, haste: 0.8, dodge: 0.15 } } },
     ],
     skl: [
       { name: $t('abilities.ABILITIES.murmillo.shield_wall'), desc: $t('abilities.ABILITIES.murmillo.for_six_seconds_he_blocks_far'), fx: { buff: { t: 6, block: 0.3, dr: 0.25 } } },
       { name: 'Counter-guard', desc: $t('abilities.ABILITIES.murmillo.for_six_seconds_he_blocks_more'), fx: { buff: { t: 6, block: 0.2, dmg: 0.25 } } },
       { name: $t('abilities.ABILITIES.murmillo.find_the_gap'), desc: $t('abilities.ABILITIES.murmillo.a_thrust_that_ignores_shield_and'), fx: { mult: 1.6, pierce: true, unblockable: true, expose: 4 } },
       { name: $t('abilities.ABILITIES.murmillo.iron_wall'), desc: $t('abilities.ABILITIES.murmillo.for_seven_seconds_he_blocks_far'), fx: { buff: { t: 7, block: 0.35, dr: 0.3, dmg: 0.15 } } },
-      { name: $t('abilities.ABILITIES.murmillo.under_the_rim'), desc: $t('abilities.ABILITIES.murmillo.a_thrust_under_the_shield_rim'), fx: { mult: 1.7, pierce: true, unblockable: true, crit: true, expose: 4, vs: { reel: 1.4 } } },
+      { name: $t('abilities.ABILITIES.murmillo.under_the_rim'), desc: $t('abilities.ABILITIES.murmillo.a_thrust_under_the_shield_rim'), fx: { mult: 1.5, pierce: true, unblockable: true, crit: true, expose: 4, vs: { reel: 1.4 } } },
     ],
   },
   thraex: {
@@ -124,10 +124,10 @@ const ABILITIES = {
   retiarius: {
     str: [
       { name: $t('abilities.ABILITIES.retiarius.trident_thrust'), desc: $t('abilities.ABILITIES.retiarius.all_three_points_driven_home'), fx: { mult: 1.5, kb: 55, vs: { net: 1.5 } } },
-      { name: $t('abilities.ABILITIES.retiarius.pin'), desc: $t('abilities.ABILITIES.retiarius.pins_the_foe_where_he_stands'), fx: { mult: 1.1, pierce: true, stun: 1.0 } },
-      { name: $t('abilities.ABILITIES.retiarius.gaff'), desc: $t('abilities.ABILITIES.retiarius.hooks_and_tears_a_heavy_wound'), fx: { mult: 1.8, pierce: true, bleed: true, kb: 70, vs: { net: 1.4 } } },
+      { name: $t('abilities.ABILITIES.retiarius.pin'), desc: $t('abilities.ABILITIES.retiarius.pins_the_foe_where_he_stands_2'), fx: { mult: 1.1, pierce: true, stun: 0.8 } },
+      { name: $t('abilities.ABILITIES.retiarius.gaff'), desc: $t('abilities.ABILITIES.retiarius.hooks_and_tears_a_heavy_wound'), fx: { mult: 1.8, pierce: true, bleed: true, kb: 70, vs: { net: 1.15 } } },
       { name: $t('abilities.ABILITIES.retiarius.spit'), desc: $t('abilities.ABILITIES.retiarius.runs_him_through_and_holds_him'), fx: { mult: 1.6, pierce: true, stun: 1.3, bleed: true } },
-      { name: $t('abilities.ABILITIES.retiarius.fishermans_haul'), desc: $t('abilities.ABILITIES.retiarius.hooks_deep_and_tears_free_a'), fx: { mult: 2.3, pierce: true, bleed: true, kb: 80, exec: 1.3 } },
+      { name: $t('abilities.ABILITIES.retiarius.fishermans_haul'), desc: $t('abilities.ABILITIES.retiarius.hooks_deep_and_tears_free_a'), fx: { mult: 2.5, pierce: true, bleed: true, kb: 80, exec: 1.3 } },
     ],
     agi: [
       { name: $t('abilities.ABILITIES.retiarius.slip_away'), desc: $t('abilities.ABILITIES.retiarius.skips_out_of_reach_and_for_five'), fx: { back: true, buff: { t: 5, dodge: 0.3 } } },
@@ -139,17 +139,17 @@ const ABILITIES = {
     skl: [
       { name: $t('abilities.ABILITIES.retiarius.cast_net'), desc: $t('abilities.ABILITIES.retiarius.nets_a_foe_for_three_and_a_half'), fx: { net: 3.5 } },
       { name: $t('abilities.ABILITIES.retiarius.tangle'), desc: $t('abilities.ABILITIES.retiarius.a_net_that_also_tangles_the'), fx: { net: 3, weak: { amt: 0.3, t: 5 } } },
-      { name: $t('abilities.ABILITIES.retiarius.drag_down'), desc: $t('abilities.ABILITIES.retiarius.nets_him_hauls_him_off_his_feet'), fx: { net: 3.5, mult: 1.4, stun: 0.8 } },
+      { name: $t('abilities.ABILITIES.retiarius.drag_down'), desc: $t('abilities.ABILITIES.retiarius.nets_him_for_two_seconds_jerks'), fx: { net: 2, mult: 1.0, stun: 0.4 } },
       { name: $t('abilities.ABILITIES.retiarius.weighted_cast'), desc: $t('abilities.ABILITIES.retiarius.nets_a_foe_for_four_and_a_half'), fx: { net: 4.5, weak: { amt: 0.35, t: 6 } } },
-      { name: $t('abilities.ABILITIES.retiarius.land_the_catch'), desc: $t('abilities.ABILITIES.retiarius.nets_him_hauls_him_down_and'), fx: { net: 4, mult: 1.9, pierce: true, stun: 1.0 } },
+      { name: $t('abilities.ABILITIES.retiarius.land_the_catch'), desc: $t('abilities.ABILITIES.retiarius.nets_him_hauls_him_down_and'), fx: { net: 4, mult: 2.2, pierce: true, stun: 1.0 } },
     ],
   },
   hoplomachus: {
     str: [
       { name: $t('abilities.ABILITIES.hoplomachus.driving_thrust'), desc: $t('abilities.ABILITIES.hoplomachus.the_spear_with_his_shoulder'), fx: { mult: 1.5, kb: 60, vs: { reel: 1.5 } } },
       { name: $t('abilities.ABILITIES.hoplomachus.shield_slam'), desc: $t('abilities.ABILITIES.hoplomachus.the_round_shield_in_the_face'), fx: { mult: 0.6, stun: 1.0, kb: 65 } },
-      { name: $t('abilities.ABILITIES.hoplomachus.impale'), desc: $t('abilities.ABILITIES.hoplomachus.through_armour_and_it_bleeds'), fx: { mult: 2.0, pierce: true, bleed: true } },
-      { name: $t('abilities.ABILITIES.hoplomachus.shield_and_spear'), desc: $t('abilities.ABILITIES.hoplomachus.the_shield_in_his_face_and_the'), fx: { mult: 1.7, stun: 1.0, kb: 70 } },
+      { name: $t('abilities.ABILITIES.hoplomachus.impale'), desc: $t('abilities.ABILITIES.hoplomachus.through_armour_and_it_bleeds'), fx: { mult: 2.2, pierce: true, bleed: true } },
+      { name: $t('abilities.ABILITIES.hoplomachus.shield_and_spear'), desc: $t('abilities.ABILITIES.hoplomachus.the_shield_in_his_face_and_the'), fx: { mult: 1.9, stun: 1.0, kb: 70 } },
       { name: $t('abilities.ABILITIES.hoplomachus.skewer'), desc: $t('abilities.ABILITIES.hoplomachus.clean_through_armour_and_out_the'), fx: { mult: 2.3, pierce: true, bleed: 2 } },
     ],
     agi: [
@@ -162,7 +162,7 @@ const ABILITIES = {
     skl: [
       { name: $t('abilities.ABILITIES.hoplomachus.measured_thrust'), desc: $t('abilities.ABILITIES.hoplomachus.placed_not_thrown_it_cannot_be'), fx: { mult: 1.2, unblockable: true, nodge: true, vs: { bleed: 1.35 } } },
       { name: $t('abilities.ABILITIES.hoplomachus.set_spear'), desc: $t('abilities.ABILITIES.hoplomachus.for_six_seconds_he_takes_20_less'), fx: { buff: { t: 6, dr: 0.2, dmg: 0.2 } } },
-      { name: 'Heart-seeker', desc: $t('abilities.ABILITIES.hoplomachus.always_a_critical_hit_and_it'), fx: { mult: 1.5, pierce: true, crit: true, vs: { reel: 1.4 } } },
+      { name: 'Heart-seeker', desc: $t('abilities.ABILITIES.hoplomachus.always_a_critical_hit_and_it'), fx: { mult: 1.65, pierce: true, crit: true, vs: { reel: 1.4 } } },
       { name: $t('abilities.ABILITIES.hoplomachus.braced_spear'), desc: $t('abilities.ABILITIES.hoplomachus.for_seven_seconds_he_takes_25'), fx: { buff: { t: 7, dr: 0.25, dmg: 0.3 } } },
       { name: $t('abilities.ABILITIES.hoplomachus.eye_of_the_needle'), desc: $t('abilities.ABILITIES.hoplomachus.placed_exactly_where_he_chose'), fx: { mult: 1.6, pierce: true, crit: true, unblockable: true, nodge: true } },
     ],
@@ -172,22 +172,22 @@ const ABILITIES = {
       { name: $t('abilities.ABILITIES.dimachaerus.twin_cleave'), desc: $t('abilities.ABILITIES.dimachaerus.both_blades_one_after_the_other'), fx: { mult: 0.98, n: 2, vs: { bleed: 1.35 } } },
       { name: $t('abilities.ABILITIES.dimachaerus.butchers_cross'), desc: $t('abilities.ABILITIES.dimachaerus.a_crossing_cut_that_opens_a_vein'), fx: { mult: 1.8, bleed: true } },
       { name: $t('abilities.ABILITIES.dimachaerus.frenzy'), desc: $t('abilities.ABILITIES.dimachaerus.for_seven_seconds_he_hits_35'), fx: { buff: { t: 7, dmg: 0.35, dr: -0.15 } } },
-      { name: $t('abilities.ABILITIES.dimachaerus.shearing_cross'), desc: $t('abilities.ABILITIES.dimachaerus.two_crossing_cuts_each_one'), fx: { mult: 1.25, n: 2, bleed: true } },
-      { name: $t('abilities.ABILITIES.dimachaerus.blood_rage'), desc: $t('abilities.ABILITIES.dimachaerus.for_eight_seconds_he_hits_50'), fx: { buff: { t: 8, dmg: 0.5, haste: 0.85, dr: -0.15 } } },
+      { name: $t('abilities.ABILITIES.dimachaerus.shearing_cross'), desc: $t('abilities.ABILITIES.dimachaerus.two_crossing_cuts_through_armour'), fx: { mult: 1.4, n: 2, bleed: true, pierce: true } },
+      { name: $t('abilities.ABILITIES.dimachaerus.blood_rage'), desc: $t('abilities.ABILITIES.dimachaerus.for_eight_seconds_he_hits_60'), fx: { buff: { t: 8, dmg: 0.6, haste: 0.8, dr: -0.15 } } },
     ],
     agi: [
       { name: $t('abilities.ABILITIES.dimachaerus.flurry'), desc: $t('abilities.ABILITIES.dimachaerus.three_cuts_in_the_time_of_one'), fx: { mult: 0.72, n: 3 } },
       { name: $t('abilities.ABILITIES.dimachaerus.blade_storm'), desc: $t('abilities.ABILITIES.dimachaerus.five_cuts_faster_than_the_eye'), fx: { mult: 0.66, n: 5, vs: { net: 1.3 } } },
       { name: $t('abilities.ABILITIES.dimachaerus.whirlwind'), desc: $t('abilities.ABILITIES.dimachaerus.two_cuts_at_every_foe_within'), fx: { mult: 0.8, n: 2, aoe: 26 } },
-      { name: $t('abilities.ABILITIES.dimachaerus.steel_rain'), desc: $t('abilities.ABILITIES.dimachaerus.six_cuts_each_on_the_heels_of'), fx: { mult: 0.66, n: 6 } },
-      { name: $t('abilities.ABILITIES.dimachaerus.cyclone'), desc: $t('abilities.ABILITIES.dimachaerus.three_cuts_at_every_foe_within'), fx: { mult: 0.8, n: 3, aoe: 28 } },
+      { name: $t('abilities.ABILITIES.dimachaerus.steel_rain'), desc: $t('abilities.ABILITIES.dimachaerus.six_cuts_each_on_the_heels_of_2'), fx: { mult: 0.85, n: 6, pierce: true } },
+      { name: $t('abilities.ABILITIES.dimachaerus.cyclone'), desc: $t('abilities.ABILITIES.dimachaerus.three_cuts_at_every_foe_within'), fx: { mult: 1.0, n: 3, aoe: 28 } },
     ],
     skl: [
       { name: $t('abilities.ABILITIES.dimachaerus.feint_and_cut'), desc: $t('abilities.ABILITIES.dimachaerus.the_false_blade_draws_the_guard'), fx: { mult: 1.2, unblockable: true, nodge: true, vs: { reel: 1.5 } } },
       { name: $t('abilities.ABILITIES.dimachaerus.crossed_blades'), desc: $t('abilities.ABILITIES.dimachaerus.for_five_seconds_he_parries_like'), fx: { buff: { t: 5, block: 0.28, dodge: 0.1 } } },
-      { name: $t('abilities.ABILITIES.dimachaerus.thousand_cuts'), desc: $t('abilities.ABILITIES.dimachaerus.four_cuts_through_armour_every'), fx: { mult: 0.6, n: 4, pierce: true, bleed: true } },
-      { name: $t('abilities.ABILITIES.dimachaerus.double_feint'), desc: $t('abilities.ABILITIES.dimachaerus.two_cuts_each_behind_a_false_one'), fx: { mult: 1.0, n: 2, unblockable: true, nodge: true } },
-      { name: $t('abilities.ABILITIES.dimachaerus.flayer'), desc: $t('abilities.ABILITIES.dimachaerus.six_cuts_through_armour_every'), fx: { mult: 0.6, n: 6, pierce: true, bleed: true } },
+      { name: $t('abilities.ABILITIES.dimachaerus.thousand_cuts'), desc: $t('abilities.ABILITIES.dimachaerus.four_cuts_through_armour_every'), fx: { mult: 0.7, n: 4, pierce: true, bleed: true } },
+      { name: $t('abilities.ABILITIES.dimachaerus.double_feint'), desc: $t('abilities.ABILITIES.dimachaerus.two_cuts_each_behind_a_false_one'), fx: { mult: 1.2, n: 2, unblockable: true, nodge: true } },
+      { name: $t('abilities.ABILITIES.dimachaerus.flayer'), desc: $t('abilities.ABILITIES.dimachaerus.six_cuts_through_armour_every'), fx: { mult: 0.8, n: 6, pierce: true, bleed: true } },
     ],
   },
 };
@@ -414,7 +414,7 @@ function castNow(B, f, ab) {
   f.facing = dx >= 0 ? 1 : -1;
   if (x.back) { fxDust(B, f.x, f.y, 5); f.x = clamp(f.x - dx / dist * 22, B.field.x0, B.field.x1); f.y = clamp(f.y - dy / dist * 10, B.field.y0, B.field.y1); vfx(B, { k: 'trail', under: true, x: x0, y: y0, x2: f.x, y2: f.y, col: B.col[f.team], dur: 0.35 }); pose('hop', 0.42, { fx: x0 - f.x, fy: y0 - f.y }); }
   if (!(x.mult || x.net || x.weak)) return;
-  // a net with no blow behind it is thrown: it flies, and may miss
+  // a net with no blow behind it is thrown: it flies, and may miss (as a net swung or hauled may: below)
   if (x.net && !x.mult) {
     const an = answerOf(f, t), hit = !slipped(an) && Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - t.g.stats.agi * 0.012, 0.25, 0.9);
     B.projs.push({ from: f, to: t, x: f.x, y: f.y, t: 0, dur: 0.35, hit, snare: x.net, weak: x.weak, ab });
@@ -439,8 +439,10 @@ function castNow(B, f, ab) {
   const foes = x.aoe ? B.fighters.filter(o => o.team !== f.team && !out(o) && Math.hypot(o.x - t.x, o.y - t.y) <= x.aoe) : [t];
   const was = foeStates(t);
   if (x.aoe) { vfx(B, { k: 'ring', under: true, x: t.x, y: t.y, r: x.aoe, r0: 5, col: '#f2e2b8', dur: 0.4, fill: true, w: 3 }); if ((x.mult || 0) >= 0.5) vfx(B, { k: 'cracks', under: true, x: t.x, y: t.y, r: x.aoe, dur: 0.9 }); }
-  if (x.net) for (const o of foes) {              // a net swung or hauled, with a blow to follow
-    const an = answerOf(f, o), got = !slipped(an) && (!x.aoe || Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - o.g.stats.agi * 0.012, 0.25, 0.9));
+  // a net swung or hauled, with a blow to follow: it catches by the same odds as one thrown. (When a hauled net caught for
+  // certain, a Retiarius of 20 in every skill won 80 duels in a hundred: Drag down held a man still for the Gaff after it.)
+  if (x.net) for (const o of foes) {
+    const an = answerOf(f, o), got = !slipped(an) && Math.random() < clamp(0.62 + f.g.stats.skl * 0.012 - o.g.stats.agi * 0.012, 0.25, 0.9);
     if (got) { o.snare = Math.max(o.snare, netHold(o, x.net)); fxText(B, o, 'netted', '#d8c79a'); snd(B, 'net', 1, o); if (o.state === 'windup') { o.state = 'ready'; o.move = null; } }
     else fxText(B, o, $t('abilities.castNow.net_misses'), '#cfc6b4');
   }

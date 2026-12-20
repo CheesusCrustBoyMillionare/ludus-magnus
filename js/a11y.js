@@ -201,12 +201,14 @@
       if (text && text !== st[key]) say($t('a11y.pass.your_steward_text', { text }));
       st[key] = text;
     }
-    // what lies across the foot of a fight while it waits: the plans before the first blow, or the men he may fight on as
+    // what lies across the foot of a fight while it waits: the abilities his man's full charge may be spent on, or the
+    // men he may fight on as
     { const pk = q('#arenaPick'), on = !!pk && !pk.hidden;
       if (on && !st.pickWas) {
         const b = pk.querySelector('button:not(:disabled)'), B = typeof fight !== 'undefined' && fight && fight.B ? fight.B : null;
         pk.setAttribute('role', 'group');
-        { pk.setAttribute('aria-label', $t('a11y.pass.choose_the_man_you_fight_as')); say($t('a11y.pass.the_fight_waits_v_or_let_them', { v: B && B.fell ? $t('a11y.pass.your_man_is_out_of_it_choose_the') : $t('a11y.pass.choose_the_man_you_fight_as') })); }
+        if (B && B.pick && !B.take) { pk.setAttribute('aria-label', $t('a11y.pass.choose_an_ability')); say($t('a11y.pass.the_fight_waits_your_mans_charge')); }
+        else { pk.setAttribute('aria-label', $t('a11y.pass.choose_the_man_you_fight_as')); say($t('a11y.pass.the_fight_waits_v_or_let_them', { v: B && B.fell ? $t('a11y.pass.your_man_is_out_of_it_choose_the') : $t('a11y.pass.choose_the_man_you_fight_as') })); }
         if (st.tabbing && b && !pk.contains(doc.activeElement)) b.focus({ preventScroll: true });
       }
       st.pickWas = on; }
