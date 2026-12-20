@@ -8777,6 +8777,7 @@ langAdd('en', {
 'main.top.name_is_open_in_the_maker_v': '{name} is open in the maker.{v}',
 'main.top.that_folder_holds_length_mods': ' That folder holds {length} mods: this is the first.',
 'main.titleMenu.shut.the_campaign_in_slot_loadfailed': 'The campaign in slot {loadFailed} could not be opened. It has been left as it was, and nothing of it is lost. Loading the page again may be all it needs; <b>Saves</b> can write it to a file.',
+'main.titleMenu.say.website_the_home_of_ludus_magnus': 'Website: the home of Ludus Magnus',
 'main.titleMenu.say.discord_join_the_players_ask_and': 'Discord: join the players, ask, and report a bug',
 'main.titleMenu.say.steam_wishlist_the_game_or_leave': 'Steam: wishlist the game, or leave a review',
 'main.titleMenu.say.x_news_of_the_game_as_it_is_made': 'X: news of the game as it is made',
