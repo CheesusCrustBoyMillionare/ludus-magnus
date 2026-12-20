@@ -25,7 +25,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 
 ## Roadmap
 
-- [ ] Tutorial rework
+- [x] Tutorial rework (PR 72: choose a gladiator, fight or watch a safe bout, set training and follow the steward to the games).
 - [ ] Fatality rework
 - [x] Balance the weapons: dual blades very fast with a short reach, spears slow with a long reach and high damage (PR 13;
       the styles evened out at high budgets in PR 28)

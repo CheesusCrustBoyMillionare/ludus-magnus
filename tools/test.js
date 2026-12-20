@@ -8074,6 +8074,47 @@ test('the exe ships its own WebView2 runtime for a Windows with none', () => {
   assert(v && u && u[1].endsWith('FixedVersionRuntime.' + v[1] + '.x64.cab'), 'build.ps1 does not say which Fixed Version runtime it ships, and where it is had');
   assert(h && h[1].length === 64, 'build.ps1 does not pin the SHA-256 of the runtime it downloads');
 });
+test('the first lesson: watch or fight safely, set training, then follow the steward to the games', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); ui.watch = false; ui.handsTold = false;
+  const g = G.roster[1], day = G.day, purse = G.denarii, roster = JSON.stringify(G.roster);
+  introNotice(); ACTIONS.tutstart();
+  assert(G.roster.every(m => modalQueue[0].includes(m.name)), 'the steward shows both starters');
+  ACTIONS.lessonpick(String(g.id));
+  ACTIONS.lessonbout(String(g.id), 'watch');
+  assert(fight && !fight.B.hands && fight.B.blunt && fight.practice === g.id && !ui.watch, 'watch without changing future fights');
+  finishFight();
+  assert(JSON.stringify(G.roster) === roster && G.day === day && G.denarii === purse, 'the exhibition changed the campaign');
+  ACTIONS.leavearena();
+  assert(!fight && modalQueue[0].includes('lessontrain'), 'the steward offers training');
+  closeModal(); G = readSlot(slot); resume();
+  assert(modalQueue[0].includes('lessontrain'), 'a saved lesson resumes at training');
+  ACTIONS.lessontrain(String(g.id), 'agi');
+  assert(byId(g.id).activity === 'agi' && ui.sel === g.id && G.day === day && readSlot(slot).roster[1].activity === 'agi', 'training saved without advancing');
+  assert(G.tut.on && tourSteps(G.tut)[G.tut.step].training, 'the steward shows the other man’s orders');
+  ACTIONS.activity(G.roster[0].id, 'str', document.createElement('button'));
+  assert(tourSteps(G.tut)[G.tut.step].firstGames && $('#topbar').innerHTML.includes('data-act="skipdays"'), 'the calendar shortcut is there even when market comes first');
+  G.day = GAMES_EVERY - 1; render();
+  assert(!/data-act="skipdays"[^>]*disabled/.test($('#topbar').innerHTML), 'advance the last week');
+  ACTIONS.skipdays();
+  assert(isGamesDay() && !tourSteps(G.tut)[G.tut.step].firstGames, 'the guide moves on at the games');
+  modalQueue.length = 0; G.pendingEvent = null; G.eventQueue = [];
+  ACTIONS.tutoff(); ACTIONS.tuton();
+  assert(G.tut.step === 0 && G.tut.on, 'the long tour is still available');
+  ACTIONS.tutoff(); introNotice(); ACTIONS.tutstart(); ACTIONS.lessonpick(String(g.id));
+  ACTIONS.lessonbout(String(g.id), 'fight');
+  assert(!fight && modalQueue[0].includes('fightgo'), 'manual practice explains the controls');
+  ACTIONS.fightgo();
+  assert(fight && fight.B.hands && fight.B.blunt, 'manual practice');
+  finishFight(); ACTIONS.leavearena();
+  assert(modalQueue[0].includes('lessontrain'), 'the briefing kept the lesson');
+  ACTIONS.lessonskip();
+  assert(!modalQueue.length && !readSlot(slot).tut.lesson && !G.tut.on, 'dismissal persists');
+  G.tut = { on: true, step: 7, v: 5 };
+  const old = tutorState();
+  assert(old.step === 7 && !old.lesson && tourSteps(old) === TUTORIAL, 'existing tours retain their steps');
+}));
+
 test('the interface: a week is ended from its button, and a practice bout is begun, fought out and left', () => wholeGame()(function () {
   for (const k in mem) delete mem[k];
   slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; ui.handsTold = true;
