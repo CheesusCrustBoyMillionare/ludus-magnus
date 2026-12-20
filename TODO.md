@@ -5,7 +5,7 @@ What is still to be done to the game, as its owner wrote it down. A thing that i
 ## Game notes
 
 - [x] Cut the guide before a first fight down to the controls (PR 7).
-- [ ] Say how each of the thirteen things that guide no longer explains is to be taught.
+- [x] Say how each of the thirteen things that guide no longer explains is to be taught (the steward's fight hints in `FIGHT_HINTS`, `js/main.js`).
 - [ ] A wave every month: a few groups of enemies attack the school, and the player stops them or loses. This is also what
       closes the arena for the next month.
 - [x] One animation for whatever is upgraded or unlocked and looks different after: a transparent square with a white
