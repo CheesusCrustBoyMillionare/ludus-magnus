@@ -327,12 +327,17 @@ const TUTORIAL = [
   { text: $t('main.TUTORIAL.text.welcome_dominus_i_am_your') },
   { target: '#side', side: 'lefts',
     text: `${$t('main.TUTORIAL.text.this_bar_shows_the_week_your')}` },
-  { target: '#yard',
+  { tab: 'ludus', target: '#yard',
+    awayText: $t('main.TUTORIAL.awayText.click_on_the_ludus_to_enter_your'),
     text: $t('main.TUTORIAL.text.this_picture_is_the_place_you') },
-  { town: true, target: '#yardOut .leave',
-    text: `${$t('main.TUTORIAL.text.the_town_is_outside_leave_walks')}` },
   { tab: 'ludus', target: '.lrow .acts', until: () => G.roster.some(g => g.activity !== 'rest'),
     text: `${$t('main.TUTORIAL.text.these_are_your_fighters_each')}` },
+  { tab: 'ludus', target: '#yard', until: () => ui.tab === 'ludus' && ui.school,
+    text: `${$t('main.TUTORIAL.text.now_click_on_the_barracks_in_the')}` },
+  { tab: 'ludus', school: true, target: '[data-pane=school]', until: () => !!G.staff.doctore && G.fac.ground > 0,
+    text: `${$t('main.TUTORIAL.text.here_the_school_is_built_up_hire')}` },
+  { town: true, target: '#yardOut .leave',
+    text: `${$t('main.TUTORIAL.text.the_town_is_outside_leave_walks')}` },
   { tab: 'ludus', target: '.schoolbar',
     text: `${$t('main.TUTORIAL.text.this_strip_sums_up_the_school')}` },
   { tab: 'ludus', target: '.statrow',
@@ -381,7 +386,7 @@ const TUTORIAL = [
   { text: `${$t('main.TUTORIAL.text.that_is_the_trade_press_h_at_any')}` },
 ];
 // Where a tour begun before he walked the town (21 longer steps, read from a panel) is taken up in this one.
-const TUT_WAS = [0, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 22, 23, 24, 26, 28];
+const TUT_WAS = [0, 3, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 28, 30];
 
 // Things he explains the first time they happen. `when` returns whatever the text needs, or nothing.
 const shutNew = () => !Object.keys(tutorState().seen).some(k => /^shut\d/.test(k));      // has he never yet spoken of a shut month?
@@ -549,11 +554,17 @@ function tutorState() {
   const t = G.tut || (G.tut = { step: 0, on: false });
   if (t.hints === undefined) t.hints = !!t.on;
   if (!t.seen) t.seen = {};
-  if (t.v !== 3) { if (t.on) t.step = t.v === 2 ? t.step + (t.step > 2 ? 1 : 0) : TUT_WAS[t.step] || 0; t.v = 3; }      // a tour begun before he walked the town is taken up where it was (and one from his first day of walking: it had no step for the town)
+  if (t.v !== 4) {
+    if (t.on) {
+      const v3 = n => n === 4 ? 3 : n === 3 ? 6 : n > 4 ? n + 2 : n;      // the tour of the town's first step, before he spoke of training, the barracks and the Doctore ahead of the way out
+      t.step = t.v === 3 ? v3(t.step) : t.v === 2 ? v3(t.step + (t.step > 2 ? 1 : 0)) : TUT_WAS[t.step] || 0;
+    }
+    t.v = 4;
+  }      // a tour begun before he walked the town is taken up where it was (and one from his first day of walking: it had no step for the town)
   return t;
 }
 // The tour is begun. The master is stood on the step of his school, out in the street, where the steward can walk up to him.
-function tourBegin() { G.tut = { step: 0, on: true, hints: true, seen: {}, v: 3 }; ui.tab = 'ludus'; ui.dtab = 'stats'; villagePlace('ludus'); vil.inside = null; vil.stew = null; ui.stewNew = true; }
+function tourBegin() { G.tut = { step: 0, on: true, hints: true, seen: {}, v: 4 }; ui.tab = 'ludus'; ui.dtab = 'stats'; villagePlace('ludus'); vil.inside = null; vil.stew = null; ui.stewNew = true; }
 const stewardSays = (head, text, buttons, done) => `<div class="who">${head}</div>${done === undefined ? '' : `<div class="bar prog"><i style="width:${Math.round(done * 100)}%"></i></div>`}<p>${text}</p><div class="row">${buttons}</div>`;
 
 function renderTutor() {
@@ -566,6 +577,10 @@ function renderTutor() {
     while (t.step < TUTORIAL.length && TUTORIAL[t.step].until && TUTORIAL[t.step].until()) t.step++;
     if (t.step >= TUTORIAL.length) { t.on = false; save(); }
   }
+  // The school's buildings are shown for the steps that speak of them, and the men again once he goes on.
+  const inSchool = !!(t && t.on && TUTORIAL[t.step] && TUTORIAL[t.step].school);
+  if (ui.tutSchool && !inSchool && ui.school) { ui.tutSchool = false; ui.school = false; render(); return; }
+  ui.tutSchool = inSchool;
   if (!t || !t.on || G.ruin) stewardHome();      // no tour: he has no business in the street
   if (!t || G.ruin || (!t.on && !t.hints)) { el.hidden = true; tutorPlace(); return; }
   if (t.on) {
@@ -577,7 +592,7 @@ function renderTutor() {
     ui.stewNew = false;
     if (fresh) { if (ui.stewardSaid) SFX.ui('hint'); ui.stewardSaid = 'step' + t.step; }
     el.innerHTML = stewardSays($t('main.renderTutor.your_steward_v_of_length', { v: t.step + 1, length: TUTORIAL.length }),
-      s.text + (away ? ` <span class="dim">${$t('main.renderTutor.walk_to_tab_names', { TAB_NAMES: TAB_NAMES[s.tab] })}</span>` : s.until ? ` <span class="dim">${$t('main.renderTutor.do_it_and_i_will_go_on')}</span>` : ''),
+      (away && s.awayText ? s.awayText : s.text + (away && !s.awayText ? ` <span class="dim">${$t('main.renderTutor.walk_to_tab_names', { TAB_NAMES: TAB_NAMES[s.tab] })}</span>` : s.until ? ` <span class="dim">${$t('main.renderTutor.do_it_and_i_will_go_on')}</span>` : '')),
       `<button class="${s.until ? '' : 'primary'}" data-act="tutnext"${s.until ? tip($t('main.renderTutor.goes_on_to_the_next_thing')) : ''}>${s.until ? $t('main.renderTutor.skip') : last ? $t('main.renderTutor.thank_you') : $t('main.renderTutor.next')}</button>
        ${TUTORIAL.slice(0, t.step).some(x => !x.until) ? `<button data-act="tutback">${$t('main.renderTutor.back')}</button>` : ''}
        <button data-act="tutoff" style="margin-left:auto">${$t('main.renderTutor.dismiss_him')}</button>`, t.step / TUTORIAL.length);
@@ -916,12 +931,12 @@ function renderTop() {
   const dg = daysToGames(), net = stipend() - upkeep(), shut = arenaShut(), far = dg > (daysToMarket() || MARKET_EVERY);      // far: the next games are past the next market week, so the days are run to that
   $('#topbar').innerHTML = `
     <h1 class="title">${$t('main.renderTop.ludus_magnus_v', { v: G.dynasty.gen > 1 ? ` <small${tip('dynasty')}>${$t('main.renderTop.ordinal_generation', { ordinal: ordinal(G.dynasty.gen) })}</small>` : '' })}</h1>
+    <button class="primary" data-act="endday"${tip('endday')}>${$t('main.renderTop.end_week_e')}</button>
     <div class="stat"${tip('day')}>${$t('main.renderTop.sidepicat_ic_day_week_seasons', { sidePicAt: sidePicAt('day'), ic: ic('day'), day: G.day, SEASONS: SEASONS[seasonNo(G.day)] })}</div>
     <div class="stat"${tip('denarii')}>${sidePicAt('purse')}<b class="${G.denarii < 0 ? 'bad' : 'gold'}">${$t('main.renderTop.ic_den_denarii', { ic: ic('coin'), den: shown.den })}</b><span>${$t('main.renderTop.v_net_a_week', { v: net >= 0 ? '+' : '', net })}</span></div>
     <div class="stat"${tip('fame')}>${sidePicAt('fame')}<b>${ic('fame')}<span id="tkFame">${shown.fame}</span><small>/${next}</small><span class="sr"> fame</span></b><span>${TIERS[t].name}</span></div>
     <div class="stat games${shut ? ' shut' : ''}${dg === 0 || dg > 9 ? ' long' : ''}"${tip('games')}>${sidePicAt('games')}<b>${ic('games')}${dg === 0 ? $t('main.renderTop.this_week') : dg + (dg === 1 ? ' week' : ' weeks')}</b><span>${shut ? $t('main.renderTop.arena_shut_next_games') : $t('main.renderTop.next_games')}</span></div>
-    <button class="primary" data-act="endday"${tip('endday')}>${$t('main.renderTop.end_week_e')}</button>
-    <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || MARKET_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? $t('main.renderTop.to_market_week') : $t('main.renderTop.to_the_games')}<span class="key">G</span></button>`;
+    ${far ? '' : `<button data-act="skipdays"${tip('skip')} ${dg > 1 ? '' : 'disabled'}>${$t('main.renderTop.to_the_games')}<span class="key">G</span></button>`}`;
 
   $('#sidefoot').innerHTML = `<button class="wide half" data-act="journal"${tip($t('main.renderTop.the_journal_your_quests_the'))}>${$t('main.renderTop.journal_j')}</button><button class="wide half" data-act="menu"${tip($t('main.renderTop.settings_saves_the_encyclopedia'))}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip($t('main.renderTop.turns_full_screen_on_or_off_esc'))}>${isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen')}</button>` : ''}<button class="wide half" data-act="help"${tip($t('main.renderTop.help_how_the_game_works_and_the'))}>${$t('main.renderTop.help')}</button><button class="wide half" data-act="saves"${tip('saves')}>${$t('main.renderTop.saves')}</button>${volSlider('sound')}${volSlider('music')}`;
 }
@@ -4452,16 +4467,6 @@ function intro() { if (typeof cinePlay === 'function' && G.dynasty.gen === 1) ci
 function introNotice() {
   showModal(`<h2>${$t('main.introNotice.ludus_magnus')}</h2>
     <p>${$t('main.introNotice.your_uncle_is_dead_and_his', { denarii: G.denarii })}</p>
-    <ul>
-      <li>${$t('main.introNotice.set_each_fighter_to_train_or')}</li>
-      <li>${$t('main.introNotice.every_thirteenth_week_once_a')}</li>
-      <li>${$t('main.introNotice.fame_opens_bigger_arenas_each', { FINAL_FAME })}</li>
-      <li>${$t('main.introNotice.between_games_walk_the_town_hire')}</li>
-      <li>${$t('main.introNotice.the_arena_stands_outside_the')}</li>
-      <li>${$t('main.introNotice.tired_or_wounded_men_lose_dead')}</li>
-      <li>${$t('main.introNotice.stay_in_debt_for_gracedays_weeks', { graceDays: graceDays() })}</li>
-    </ul>
-    <p class="dim" style="font-size:13px">${$t('main.introNotice.your_steward_can_walk_you')}</p>
     <div class="row"><button class="primary" data-act="tutstart">${$t('main.introNotice.show_me_the_ropes')}</button><button data-act="close">${$t('main.introNotice.i_know_the_trade')}</button></div>`);
 }
 
