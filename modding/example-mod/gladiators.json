@@ -1,0 +1,35 @@
+[
+  {
+    "id": "skilouros",
+    "name": "Skilouros",
+    "style": "thraex",
+    "origin": "Scythia",
+    "stats": { "str": 9, "agi": 14, "skl": 11 },
+    "potential": { "str": 3, "agi": 5, "skl": 4 },
+    "traits": ["quick", "keen"],
+    "hair": "#a8742e",
+    "face": 41,
+    "weapon": 2,
+    "story": {
+      "en": "A horse-archer of the steppe, sold south after a raid that went wrong.",
+      "de": "Ein Bogenreiter der Steppe, nach einem missglückten Raubzug nach Süden verkauft."
+    },
+    "portrait": "art/skilouros.png",
+    "portraitBare": "art/skilouros-bare.png",
+    "chance": 0.35,
+    "week": 3
+  },
+  {
+    "id": "vettius",
+    "name": "Old Vettius",
+    "style": "murmillo",
+    "origin": "Hispania",
+    "stats": [16, 7, 15],
+    "potential": 1,
+    "traits": ["steady", "teacher"],
+    "hair": "#b8b4aa",
+    "face": 12,
+    "story": "Twelve years on the sand, freed, drunk, and back at a gate asking for work.",
+    "chance": 0
+  }
+]

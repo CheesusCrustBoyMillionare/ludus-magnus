@@ -138,13 +138,14 @@ class MainForm : Form
                 {
                     if (res != null) { body = new MemoryStream(); res.CopyTo(body); body.Position = 0; }
                 }
-                // The page is told what Steam says before any script of its own runs, afresh each time it is loaded.
-                if (body != null && path == "index.html" && Steam.On)
+                // The page is told what Steam says, and what mods there are, before any script of its own runs, afresh each time it is loaded.
+                string told = body != null && path == "index.html" ? (Steam.On ? Steam.PageScript() : "") + Mods.PageScript() : "";
+                if (told.Length > 0)
                 {
                     string html = new StreamReader(body, Encoding.UTF8).ReadToEnd();
                     int at = html.IndexOf("<script");
                     if (at < 0) at = html.Length;
-                    html = html.Substring(0, at) + "<script>" + Steam.PageScript() + "</script>\n" + html.Substring(at);
+                    html = html.Substring(0, at) + "<script>" + told + "</script>\n" + html.Substring(at);
                     body = new MemoryStream(new UTF8Encoding(false).GetBytes(html));
                 }
                 args.Response = body == null
@@ -265,7 +266,7 @@ static class Steam
     }
 
     // A string as a script writes it, with nothing in it that could end the <script> it stands in.
-    static string Js(string s)
+    internal static string Js(string s)
     {
         StringBuilder b = new StringBuilder(s.Length + 16).Append('"');
         foreach (char c in s)
@@ -311,5 +312,58 @@ static class Steam
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+}
+
+// Mods: folders of data (mod.json, gladiators.json, events.json, origins.json, and PNG pictures) in the mods folder beside
+// the exe and in the one under BaseDir, which is made if it is not there. Each is written into the page before its
+// scripts run (window.modsSaid), and js/mods.js reads them. Nothing of a mod is run, and nothing outside its folder is read.
+static class Mods
+{
+    static readonly string[] Files = { "mod.json", "gladiators.json", "events.json", "origins.json" };
+    const int Most = 64, PicsMost = 200, PicMax = 256 * 1024, TextMax = 1024 * 1024;
+
+    internal static string PageScript()
+    {
+        string mine = Path.Combine(Program.BaseDir, "mods");
+        try { Directory.CreateDirectory(mine); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        StringBuilder s = new StringBuilder();
+        int n = 0;
+        foreach (string root in new string[] { Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mods"), mine })
+        {
+            string[] dirs;
+            try { dirs = Directory.Exists(root) ? Directory.GetDirectories(root) : new string[0]; }
+            catch (IOException) { continue; }
+            catch (UnauthorizedAccessException) { continue; }
+            Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
+            foreach (string dir in dirs)
+            {
+                if (n >= Most || !File.Exists(Path.Combine(dir, "mod.json"))) continue;
+                try
+                {
+                    StringBuilder m = new StringBuilder("{ dir: ").Append(Steam.Js(Path.GetFileName(dir))).Append(", files: { ");
+                    foreach (string f in Files)
+                    {
+                        string p = Path.Combine(dir, f);
+                        if (File.Exists(p) && new FileInfo(p).Length <= TextMax) m.Append(Steam.Js(f)).Append(": ").Append(Steam.Js(File.ReadAllText(p, Encoding.UTF8))).Append(", ");
+                    }
+                    m.Append("}, pics: { ");
+                    int pics = 0;
+                    foreach (string p in Directory.GetFiles(dir, "*.png", SearchOption.AllDirectories))
+                    {
+                        if (pics >= PicsMost) break;
+                        if (new FileInfo(p).Length > PicMax) continue;      // (js/mods.js says the mod's picture is missing)
+                        string rel = p.Substring(dir.Length).TrimStart('\\', '/').Replace('\\', '/');
+                        m.Append(Steam.Js(rel)).Append(": ").Append(Steam.Js("data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(p)))).Append(", ");
+                        pics++;
+                    }
+                    s.Append(m.Append("} }, "));
+                    n++;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        return n == 0 ? "" : "window.modsSaid = [" + s.ToString() + "];";
     }
 }

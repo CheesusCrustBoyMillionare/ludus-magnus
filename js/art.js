@@ -860,7 +860,7 @@ function beastBust(ctx, g, win, how) {
 function drawBust(ctx, g, col, colD, win, how) {
   if (g.beast) return beastBust(ctx, g, win, how);
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-  const wx = win ? win.x : 0, wy = win ? win.y : 0, ww = win ? win.w : 48, wh = win ? win.h : 56, X1 = wx + ww, Y1 = wy + wh;
+  const wx = win ? win.x : 0, wy = win ? win.y : 0, ww = win ? win.w : 48, wh = win ? win.h : 56;
   const M2 = (x, y, w, h, c) => { R(x, y, w, h, c); R(48 - x - w, y, w, h, c); };            // both sides of the face
   // (F: one who is no fighter says of himself what a fighter's number, his people and his kit say of him: folkMan.)
   const F = g.folk || null, say = (k, v) => F && F[k] !== undefined ? F[k] : v;
@@ -892,6 +892,9 @@ function drawBust(ctx, g, col, colD, win, how) {
   const flesh = () => { for (let y = 0; y < 56; y++) for (let x = 0, x0 = 0, run = 0; x <= 48; x++) { const t = x < 48 ? S[y * 48 + x] : 0; if (t !== run) { if (run) R(x0, y, x - x0, 1, SK[run]); run = t; x0 = x; } } S.fill(0); };
 
   if (!alone) bustWall(R, wx, wy, ww, wh);
+  // (a man a mod has given a portrait of his own is that picture, before the same wall and in the same frame: mods.js)
+  const own = g.art && typeof modBust === 'function' ? modBust(g, how) : null;
+  if (own) { const k = own.naturalWidth / 48; ctx.drawImage(own, wx * k, wy * k, ww * k, wh * k, wx, wy, ww, wh); bustRank(R, g, alone, win, wx, wy, ww, wh); return; }
 
   // his weapon, held upright behind the shoulder, and its shade on the wall beside it
   const weapon = (x, flip, dark) => {
@@ -1204,7 +1207,11 @@ function drawBust(ctx, g, col, colD, win, how) {
   }
   if (F) folkHead(R, F, { skin, skinD, skinDD, lid }, team);
   if (mood === 'weary') { R(15, 18, 1, 2, '#c8e8f8'); R(32, 26, 1, 2, '#c8e8f8'); R(15, 20, 1, 1, '#8fc0e0'); }
-  // ---- his standing, on the frame: bronze corners for a Gregarius, silver for a Veteranus, gold above that, and a champion's laurel ----
+  bustRank(R, g, alone, win, wx, wy, ww, wh);
+}
+// His standing, on the frame of his portrait: bronze corners for a Gregarius, silver for a Veteranus, gold above that, and a champion's laurel.
+function bustRank(R, g, alone, win, wx, wy, ww, wh) {
+  const X1 = wx + ww, Y1 = wy + wh;
   const rk = alone ? 0 : g.rank || 0;
   if (rk > 0) {
     // (round the part that is seen; the corners are shorter on a small picture, and the smallest have neither studs nor laurel)
