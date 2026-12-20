@@ -2964,9 +2964,11 @@ test('a picture tells the graphics card its hour, where its fires are, where its
     assert(pool(a, x, 97) === 128 + 64 + 1 && pool(a, x, 100) === 128 + 64 + 4 && pool(a, x, 96) === 0 && !foot(a, x, 100), 'the open sea, so many rows under its far shore: ' + [96, 97, 100].map(y => pool(a, x, y))); }
   for (const x of [270, 402]) assert(pool(a, x, 112) > 0 && pool(a, x, 112) < 127 && foot(a, x, 112) > 124, 'what stands in front of the sea is not the sea, and has its foot on the sand: ' + [x, pool(a, x, 112), foot(a, x, 112)]);
   assert(pool(a, 402, 80) === 127 && pool(a, 60, 80) === 0, 'the top of the tower is nearer than the far shore, and the sky is not: ' + [pool(a, 402, 80), pool(a, 60, 80)]);
-  // the forge: under a roof, and the hearth is hot though no flame of the common kind is painted in it
+  // the forge: under a roof, and the hearth is hot though no flame of the common kind is painted in it; the water in the long
+  // trough on its floor is water, and what stands behind it is seen in it, but not the trough's own rim
   drawPlace(cv, 1000.3, 'smith'); a = told();
-  assert(shadeHour.indoor === 1 && a.heat.some(h => h[4] >= 0.6 && Math.abs(h[0] - 76 * 2) < 2) && !a.water.length && !a.glass, 'the forge');
+  assert(shadeHour.indoor === 1 && a.heat.some(h => h[4] >= 0.6 && Math.abs(h[0] - 76 * 2) < 2), 'the forge');
+  assert(a.glass && wet(a, 250, 171) && pool(a, 250, 171) >= 128 && !wet(a, 250, 168) && pool(a, 250, 168) < 128 && a.water.every(w => w[1] >= 170 * 2 && w[3] <= 173 * 2), 'the trough in the forge, and nothing else there, is water: ' + [pool(a, 250, 171), pool(a, 250, 168)]);
   // the pool of the household: still water with ground beyond it, which lies flat and is not seen in it; whoever stands behind it is, by his foot
   drawPlace(cv, 1000.3, 'facilities'); a = told();
   assert(a.glass && wet(a, 290, 154) && pool(a, 290, 154) >= 128 && pool(a, 290, 154) % 64 === 0 && pool(a, 290, 152) === 0, 'the pool has no far shore: ' + [pool(a, 290, 154), pool(a, 290, 152)]);
