@@ -120,6 +120,13 @@ function nameSlot(n, label) {
 function copyToSlot(n) { try { saveStore().setItem(slotKey(n), JSON.stringify(G)); return true; } catch (e) { return false; } }
 function backupSlot() { if (!slot) return; try { saveStore().setItem(slotKey(slot) + '-backup', JSON.stringify(G)); } catch (e) { /* full */ } }
 function deleteSlot(n) { try { saveStore().removeItem(slotKey(n)); saveStore().removeItem(slotKey(n) + '-backup'); } catch (e) { /* unavailable */ } }
+// A campaign that is not being played is put back to its backup. Says whether it was: not without a backup, nor when
+// there is no room to keep it.
+function restoreSlot(n) {
+  const d = readSlot(n, true);
+  if (!d) return false;
+  try { saveStore().setItem(slotKey(n), JSON.stringify(d)); return true; } catch (e) { return false; }
+}
 
 // Puts a save file's contents into a slot. Returns an error message, or null if it worked.
 function importSave(text, n) {
