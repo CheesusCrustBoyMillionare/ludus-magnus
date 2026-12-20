@@ -762,6 +762,15 @@ test('household: new buildings, new posts and the regimen each do what they say'
     for (const k in STAFF_ROLES) G.staff[k] = { name: 'x', skill: 1, wage: 3 }; assert(staffLack() === null, 'and nothing, when every post is filled'); G.staff = {}; }
   delete G.fac.shrine; delete G.regimen; G.roster[0].tactic = 'showman'; G.roster[0].plan = { hurt: 'guard' }; migrate(); assert(G.fac.shrine === 0 && G.regimen === 1, 'an older save is brought up to date');
   assert(!('tactic' in G.roster[0]) && !('plan' in G.roster[0]), 'a man from a save in which he had a standing order and a plan has neither');
+  { const butchers = G.houses.find(H => houseDef(H.id).trait === 'butchers'), other = G.houses.find(H => !houseDef(H.id).trait || houseDef(H.id).trait !== 'butchers');
+    const b = butchers.roster[0], o = other.roster[0];
+    b.traits = b.traits.filter(t => t !== 'bloodthirsty'); b.tactic = 'aggressive'; b.plan = { prey: 'hurt' }; o.traits = o.traits.filter(t => t !== 'bloodthirsty'); o.tactic = 'balanced';
+    const fight = G.field = { fight: { foes: [{ ...b, house: butchers.id, traits: b.traits.slice() }] } };
+    migrate(); const f = fight.fight.foes[0];
+    assert(b.traits.includes('bloodthirsty') && !('tactic' in b) && !('plan' in b) && f.traits.includes('bloodthirsty') && !('tactic' in f), 'a man of the butchers\' from a save in which his order set him on the wounded is bloodthirsty, as theirs are now, and has no order');
+    assert(!o.traits.includes('bloodthirsty') && !('tactic' in o), 'a man of another house only loses his order');
+    const n = b.traits.length; b.traits.splice(b.traits.indexOf('bloodthirsty'), 1); migrate(); assert(b.traits.length === n - 1, 'and it is done once, as the save is upgraded');
+    G.field = null; }
   endDay(); assert(G.purseLog && G.purseLog.length === 1 && !badNumber(G), 'the purse is written down each day');
 }));
 

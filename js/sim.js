@@ -547,18 +547,26 @@ function migrate() {
   if (G.autoRest === undefined) G.autoRest = true;
   if (G.fix === undefined) G.fix = null;
   G.visitors = G.visitors || [];
+  // A save from when a man had a standing order and a plan for the fight: he has neither, and a man of the butchers', whose
+  // order set him on the wounded, is bloodthirsty as theirs are now (makeRival).
+  const unorder = g => {
+    if (!g || (g.tactic === undefined && g.plan === undefined)) return;
+    const H = g.house && houseDef(g.house);
+    if (H && H.trait === 'butchers' && Array.isArray(g.traits) && !g.traits.includes('bloodthirsty')) g.traits.push('bloodthirsty');
+    delete g.tactic; delete g.plan;
+  };
   const fixG = g => {
     fixSkills(g);
-    if (g) { delete g.tactic; delete g.plan; }      // a save from when a man had a standing order and a plan for the fight
+    unorder(g);
     if (g && g.xp === undefined) { g.xp = g.wins * 5 + g.losses * 2 + g.kills; g.rank = 0; g.perkPending = 0; g.perkOffer = null; checkRank(g); }
   };
   G.roster.forEach(fixG); G.market.forEach(fixG);
   (G.bouts || []).forEach(b => (b.enemies || []).forEach(fixG));
   if (!G.houses) initHouses();
-  G.houses.forEach(H => H.roster.forEach(fixSkills));
-  if (G.tourney && G.tourney.bout) (G.tourney.bout.enemies || []).forEach(fixSkills);
-  (G.eventQueue || []).concat(G.pendingEvent || []).forEach(e => { if (e && e.c && e.c.g && typeof e.c.g === 'object') fixSkills(e.c.g); });
-  if (G.field && G.field.fight) (G.field.fight.foes || []).forEach(fixSkills);
+  G.houses.forEach(H => H.roster.forEach(g => { fixSkills(g); unorder(g); }));
+  if (G.tourney && G.tourney.bout) (G.tourney.bout.enemies || []).forEach(g => { fixSkills(g); unorder(g); });
+  (G.eventQueue || []).concat(G.pendingEvent || []).forEach(e => { if (e && e.c && e.c.g && typeof e.c.g === 'object') { fixSkills(e.c.g); unorder(e.c.g); } });
+  if (G.field && G.field.fight) (G.field.fight.foes || []).forEach(g => { fixSkills(g); unorder(g); });
   if (G.tourney === undefined) G.tourney = null;
   if (!G.bonds) G.bonds = [];
   if (!G.armoury) G.armoury = [];
