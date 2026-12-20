@@ -1398,14 +1398,20 @@ const PLACE_SCENES = {
     E.stands(172, { deep: 14 });      // (the basin goes back along the ground as far as its rim)
     R(128, 172, 60, 1, 'rgba(0,0,0,.18)'); R(130, 169, 56, 3, '#a39a84'); R(130, 169, 56, 1, '#c9c2ae');      // (the step round it)
     R(136, 160, 44, 10, '#b8ab94'); R(136, 160, 2, 10, '#cfc4ad'); R(176, 160, 4, 10, '#9c907a'); R(136, 167, 44, 1, 'rgba(0,0,0,.14)'); R(134, 158, 48, 3, '#d8cdb6'); R(134, 158, 48, 1, '#f0ebde'); R(139, 161, 38, 5, '#4f8fb8'); R(139, 161, 38, 1, '#3f7aa0');
-    R(138, 168, 5, 1, '#6f8a4a'); R(171, 167, 3, 2, '#6f8a4a'); R(156, 146, 4, 14, '#c9c2ae'); R(156, 146, 1, 14, '#e0dacb'); R(150, 144, 16, 2, '#d8d2c0'); R(150, 144, 16, 1, '#f0ebde'); R(152, 146, 12, 2, '#b8ab94');      // (moss on the basin; and the bowl on its stem)
+    R(138, 168, 5, 1, '#6f8a4a'); R(171, 167, 3, 2, '#6f8a4a');      // (moss on the basin)
     // In winter it is frozen, as it is on the map of the town: ice in the basin, and ice hanging where the water ran.
     // Otherwise it plays: in a wind its jet is bent over and its spray carried to the lee side, and rain rings the basin.
-    if (E.season === 3) { R(139, 161, 38, 5, '#c6d9e6'); R(139, 161, 38, 1, '#eef5f9'); R(146, 163, 12, 1, '#a9c3d6'); R(164, 164, 8, 1, '#a9c3d6'); R(160, 162, 9, 1, '#f6fafc'); R(153, 147, 1, 4, '#e4eef4'); R(162, 147, 1, 3, '#e4eef4'); R(157, 147, 1, 2, '#e4eef4'); }
-    else { E.water(139, 161, 38, 5, { k: 0.5 }); const fg = E.wx.gust || 0, fb = fg > 0.02 ? fg * (0.6 + 0.4 * Math.sin(T * 5.3)) : 0;
-      for (let i = 0; i < 6; i++) { const q = (T * 1.4 + i / 6) % 1; R(157 + Math.round((i % 2 ? 1 : -1) * q * 9 + q * fb * 9), 144 - Math.round(Math.sin(q * Math.PI) * 7 * (1 - 0.3 * fb)), 1, 2, '#d6ecf8'); } for (let i = 0; i < 3; i++) R(142 + ((i * 13 + Math.floor(T * 6)) % 30), 163, 4, 1, '#d6ecf8');
+    if (E.season === 3) { R(139, 161, 38, 5, '#c6d9e6'); R(139, 161, 38, 1, '#eef5f9'); R(146, 163, 12, 1, '#a9c3d6'); R(164, 164, 8, 1, '#a9c3d6'); R(160, 162, 9, 1, '#f6fafc'); }
+    else { E.water(139, 161, 38, 5, { k: 0.5 }); for (let i = 0; i < 3; i++) R(142 + ((i * 13 + Math.floor(T * 6)) % 30), 163, 4, 1, '#d6ecf8');
       if (E.wx.rain > 0.1) { for (let i = 0; i < 3; i++) { const rp = (T * 1.6 + i * 0.37) % 1; E.ctx().globalAlpha = 0.7 * (1 - rp); R(Math.round(145 + i * 12 - rp * 3), 162 + (i % 2) * 2, Math.round(2 + rp * 6), 1, '#ecf4fc'); } E.ctx().globalAlpha = 1; } }
-    if (E.season !== 3) { for (const fx of [150, 165]) for (let q = 0; q < 3; q++) R(fx, 146 + ((Math.floor(T * 9) + q * 5 + fx) % 14), 1, 2, '#d6ecf8'); if (Math.sin(T * 2.1) > 0.3) R(147, 164, 1, 1, '#e8b545'); if (Math.sin(T * 1.3 + 2) > 0.5) R(169, 163, 1, 1, '#e8b545'); }      // the water falling from the lip of the bowl, and a coin or two that somebody has thrown in
+    if (E.season !== 3) { if (Math.sin(T * 2.1) > 0.3) R(147, 164, 1, 1, '#e8b545'); if (Math.sin(T * 1.3 + 2) > 0.5) R(169, 163, 1, 1, '#e8b545'); }      // a coin or two that somebody has thrown in
+    // the bowl on its stem, which stands in the water at the back of it, so that it is seen in the pool turned over;
+    // and while the fountain plays, its jet and the water falling from the lip of the bowl, which are seen there too
+    E.stands(161); R(156, 146, 4, 14, '#c9c2ae'); R(156, 146, 1, 14, '#e0dacb'); R(150, 144, 16, 2, '#d8d2c0'); R(150, 144, 16, 1, '#f0ebde'); R(152, 146, 12, 2, '#b8ab94');
+    if (E.season !== 3) { const fg = E.wx.gust || 0, fb = fg > 0.02 ? fg * (0.6 + 0.4 * Math.sin(T * 5.3)) : 0;
+      for (let i = 0; i < 6; i++) { const q = (T * 1.4 + i / 6) % 1; R(157 + Math.round((i % 2 ? 1 : -1) * q * 9 + q * fb * 9), 144 - Math.round(Math.sin(q * Math.PI) * 7 * (1 - 0.3 * fb)), 1, 2, '#d6ecf8'); }
+      for (const fx of [150, 165]) for (let q = 0; q < 3; q++) R(fx, 146 + ((Math.floor(T * 9) + q * 5 + fx) % 14), 1, 2, '#d6ecf8'); }
+    else { R(153, 147, 1, 4, '#e4eef4'); R(162, 147, 1, 3, '#e4eef4'); R(157, 147, 1, 2, '#e4eef4'); }      // (the ice hanging from the lip of the bowl)
     E.stands();
     if (E.night < 0.5 && E.wx.rain < 0.3) { E.P(127, 171, 1, Object.assign(townsman(31), { item: 'jar' })); if (E.season !== 3) { R(176, 155, 3, 2, '#8f97a0'); R(175, 154 + (Math.sin(T * 2) > 0 ? 1 : 0), 2, 1, '#6f7780'); } }      // somebody come for water, and a pigeon drinking at the rim
     // a rail at the corner of the square, where the carriers tie up their mules (your own stables are in the yard of the school)

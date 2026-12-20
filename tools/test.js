@@ -2969,6 +2969,10 @@ test('a picture tells the graphics card its hour, where its fires are, where its
   drawPlace(cv, 1000.3, 'smith'); a = told();
   assert(shadeHour.indoor === 1 && a.heat.some(h => h[4] >= 0.6 && Math.abs(h[0] - 76 * 2) < 2), 'the forge');
   assert(a.glass && wet(a, 250, 171) && pool(a, 250, 171) >= 128 && !wet(a, 250, 168) && pool(a, 250, 168) < 128 && a.water.every(w => w[1] >= 170 * 2 && w[3] <= 173 * 2), 'the trough in the forge, and nothing else there, is water: ' + [pool(a, 250, 171), pool(a, 250, 168)]);
+  // the fountain in the forum: its bowl stands on a stem in the water at the back of the basin, and says that foot, so that it
+  // is seen in the pool; the rim of the basin before it is nearer, and is not
+  drawPlace(cv, 1000.3, 'contracts'); a = told();
+  assert(a.glass && wet(a, 157, 165) && pool(a, 157, 165) >= 128 && foot(a, 157, 152) === 161 && foot(a, 140, 159) === 172, 'the fountain stands in its pool: ' + [pool(a, 157, 165), foot(a, 157, 152), foot(a, 140, 159)]);
   // the pool of the household: still water with ground beyond it, which lies flat and is not seen in it; whoever stands behind it is, by his foot
   drawPlace(cv, 1000.3, 'facilities'); a = told();
   assert(a.glass && wet(a, 290, 154) && pool(a, 290, 154) >= 128 && pool(a, 290, 154) % 64 === 0 && pool(a, 290, 152) === 0, 'the pool has no far shore: ' + [pool(a, 290, 154), pool(a, 290, 152)]);
