@@ -2,7 +2,10 @@
 
 A gladiator-school management game that runs in the browser. Plain scripts, no build step, no dependencies:
 `index.html` loads `css/style.css` and the scripts in `js/` in order. `desktop/build.ps1` wraps the same files
-into `dist/LudusMagnus.exe` (WebView2). Pushing `main` publishes the game on GitHub Pages.
+into `dist/LudusMagnus.exe` (WebView2), and puts Microsoft's Fixed Version WebView2 runtime beside it in `dist/WebView2`
+(its version, address and SHA-256 are pinned at the top of the script; the download is kept in `desktop/runtime`). The exe
+runs on the runtime Windows has and on its own where there is none (`Browser` in `desktop/Program.cs`); `dist/` with Valve's
+`steam_api64.dll` added is the Steam depot. Pushing `main` publishes the game on GitHub Pages.
 
 ## Where things are
 
