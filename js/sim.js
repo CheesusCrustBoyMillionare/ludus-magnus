@@ -773,9 +773,11 @@ function newGame(dynasty, carried) {
   };
   G.arenaBuilt = tier();
   const budget = 2 * lv('blood');
-  G.roster.push(makeGladiator(23 + budget));
-  G.roster.push(makeGladiator(21 + budget));   // made after the first so he cannot share the first man's name
-  if (has('third')) G.roster.push(makeGladiator(20 + budget));
+  // each of the first men is of a type none of the others is (the types run to more than three)
+  const startMan = b => { const free = Object.keys(CLASSES).filter(c => !G.roster.some(r => r.cls === c)); G.roster.push(makeGladiator(b + budget, { cls: pick(free) })); };
+  startMan(23);
+  startMan(21);   // made after the first so he cannot share the first man's name
+  if (has('third')) startMan(20);
   if (typeof modStart === 'function') modStart();      // and the men a mod sends to the school at its beginning (mods.js)
   G.roster.forEach(g => { welcome(g); addStory(g, D.gen > 1 ? $t('sim.newGame.bought_by_the_heir_to_begin') : $t('sim.newGame.came_to_you_with_the_ludus')); });
   const first = G.roster[0];
