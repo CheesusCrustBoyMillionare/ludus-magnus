@@ -327,7 +327,8 @@ const TUTORIAL = [
   { text: $t('main.TUTORIAL.text.welcome_dominus_i_am_your') },
   { target: '#side', side: 'lefts',
     text: `${$t('main.TUTORIAL.text.this_bar_shows_the_week_your')}` },
-  { target: '#yard',
+  { tab: 'ludus', target: '#yard',
+    awayText: $t('main.TUTORIAL.awayText.click_on_the_ludus_to_enter_your'),
     text: $t('main.TUTORIAL.text.this_picture_is_the_place_you') },
   { town: true, target: '#yardOut .leave',
     text: `${$t('main.TUTORIAL.text.the_town_is_outside_leave_walks')}` },
@@ -577,7 +578,7 @@ function renderTutor() {
     ui.stewNew = false;
     if (fresh) { if (ui.stewardSaid) SFX.ui('hint'); ui.stewardSaid = 'step' + t.step; }
     el.innerHTML = stewardSays($t('main.renderTutor.your_steward_v_of_length', { v: t.step + 1, length: TUTORIAL.length }),
-      s.text + (away ? ` <span class="dim">${$t('main.renderTutor.walk_to_tab_names', { TAB_NAMES: TAB_NAMES[s.tab] })}</span>` : s.until ? ` <span class="dim">${$t('main.renderTutor.do_it_and_i_will_go_on')}</span>` : ''),
+      (away && s.awayText ? s.awayText : s.text + (away && !s.awayText ? ` <span class="dim">${$t('main.renderTutor.walk_to_tab_names', { TAB_NAMES: TAB_NAMES[s.tab] })}</span>` : s.until ? ` <span class="dim">${$t('main.renderTutor.do_it_and_i_will_go_on')}</span>` : '')),
       `<button class="${s.until ? '' : 'primary'}" data-act="tutnext"${s.until ? tip($t('main.renderTutor.goes_on_to_the_next_thing')) : ''}>${s.until ? $t('main.renderTutor.skip') : last ? $t('main.renderTutor.thank_you') : $t('main.renderTutor.next')}</button>
        ${TUTORIAL.slice(0, t.step).some(x => !x.until) ? `<button data-act="tutback">${$t('main.renderTutor.back')}</button>` : ''}
        <button data-act="tutoff" style="margin-left:auto">${$t('main.renderTutor.dismiss_him')}</button>`, t.step / TUTORIAL.length);

@@ -6455,6 +6455,7 @@ langAdd('en', {
 'main.TAB_NAMES.chronicle.chronicle': 'Chronicle',
 'main.TUTORIAL.text.welcome_dominus_i_am_your': 'Welcome, dominus. I am your steward. Walk with me, and I will show you the school and the town.',
 'main.TUTORIAL.text.this_bar_shows_the_week_your': 'This bar shows the week, your money and your fame, and holds the <b>End week</b> button. Rest the mouse on anything, here or anywhere, and I will say what it is.',
+'main.TUTORIAL.awayText.click_on_the_ludus_to_enter_your': 'Click on the ludus to enter your school.',
 'main.TUTORIAL.text.this_picture_is_the_place_you': 'This picture is the place you are in: for now, your school. When you go into another building, it shows the inside of that one.',
 'main.TUTORIAL.text.the_town_is_outside_leave_walks': 'The town is outside: <b>Leave</b> walks you out into the street, and the map of it. On the map you are the man with the gold mark over his head, and you walk about it to reach each building.',
 'main.TUTORIAL.text.these_are_your_fighters_each': 'These are your fighters. Each trains one skill a week, or rests. <b>Set one of them to train</b> with these small buttons on his row: strength, agility or skill.',
