@@ -85,15 +85,16 @@ function english(s) {
 }
 const read = f => /^js\/(?!lang)\w+\.js$/.test(f) ? english(readRaw(f)) : readRaw(f);
 
-// A fresh copy of the game's rules (no interface), with an in-memory stand-in for browser storage.
-function game() {
+// A fresh copy of the game's rules (no interface), with an in-memory stand-in for browser storage. (more: further
+// scripts to load after them, by name: 'net' for a match between two players.)
+function game(more) {
   const mem = {};
   const ctx = {
     console, Math, Date, assert, mem,
     localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } },
   };
   vm.createContext(ctx);
-  vm.runInContext(rulesSource() + HELPERS, ctx);
+  vm.runInContext(rulesSource(more) + HELPERS + (more && more.includes('net') ? NET_HELPERS : ''), ctx);
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
 }
 // Helpers available inside the game context.
@@ -351,9 +352,11 @@ test('interface wiring: every button, field and tooltip has a handler', () => {
   assert(main.includes('  menu() {') && main.includes("e.key !== 'Escape'") && !html.includes('data-act="menu"') && read('desktop/Program.cs').includes('WindowCloseRequested'), 'the menu is wired to Esc and to the window');
   for (const act of ['menupage', 'menuset', 'menusave', 'menusaves', 'menuhelp', 'menuexit', 'fullscreen']) assert(main.includes('  ' + act + '('), 'the menu has no ' + act);
   // the quests window: a button in the province, a key, and a way to set out from it
-  { const pv = read('js/province.js'); assert(pv.includes('function questsModal()') && pv.includes('data-act="quests"') && pv.includes('data-act="questgo"') && main.includes('  quests() {') && main.includes('  questgo(v) {') && main.includes("if (k === 'q') { e.preventDefault(); ACTIONS.quests(); }"), 'the quests window is not wired to its button, its key and its way out');
+  { const pv = read('js/province.js'); assert(pv.includes('function questsPage()') && main.includes('function journalModal()') && pv.includes('data-act="quests"') && pv.includes('data-act="questgo"') && main.includes('  quests() {') && main.includes('  questgo(v) {') && main.includes("if (k === 'q') { e.preventDefault(); ACTIONS.quests(); }"), 'the quests window is not wired to its button, its key and its way out');
     for (const kind of ['quest', 'done', 'asking', 'bounty', 'journey', 'eagle']) assert(pv.includes("card('" + kind + "'"), 'the quests window leaves out: ' + kind);
-    assert(main.includes('  questdrop(v) {') && pv.includes('data-act="questdrop"') && main.includes('Open the quests window'), 'a quest cannot be given up from the window, or the window cannot be opened from the town'); }
+    assert(main.includes('  questdrop(v) {') && pv.includes('data-act="questdrop"') && main.includes('Open the quests window'), 'a quest cannot be given up from the window, or the window cannot be opened from the town');
+    // the journal it is a page of: J anywhere, Q out in the province, either shuts it; a button in the side bar, the menu and the record house
+    assert(main.includes("if (k === 'j') { e.preventDefault(); ACTIONS.journal(); return; }") && main.includes("if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }") && /\$\('#sidefoot'\)\.innerHTML = `<button class="wide half" data-act="journal"/.test(main) && main.includes('data-act="journal" data-v="story"'), 'the journal is not wired to its keys, the side bar and the record house'); }
   assert(main.includes('>Journey promised</span>${journeyGo(g)}') && main.includes('function journeyGo(g, label) {') && main.includes("if (!G.field || !g.quest"), 'a promised journey has no way to set out for it from where it is named');
   // a canvas is never painted onto itself: the browser copies the whole of it first, and that was the stutter at the start and end of a fight
   // (the picture of an arena is laid on another sheet once, before anybody is seated in it: the stands with nobody in them)
@@ -624,6 +627,102 @@ test('visiting houses: a code is short, says when it is damaged, and one made th
   return big.length + ' characters for eight men with everything; ' + read + ' of 400 nonsense codes read';
 }));
 
+// A match between two players (js/net.js): two games, joined by a line that is played here by hand, each stepping the
+// fight at a pace of its own and hearing the other's lines late. Both must come to the same fight, step for step.
+const NET_HELPERS = `
+// Two ends of a line, and what is on its way down each (a line said arrives only when it is let through).
+function netPair() {
+  const q = [[], []], L = [0, 1].map(i => ({ opened() {}, heard() {}, closed() {}, send(s) { q[1 - i].push(s); }, close() {} }));
+  return { L, q, let(i, n) { for (const s of q[i].splice(0, n === undefined ? q[i].length : n)) L[i].heard(s); } };
+}
+// Two players met, each with a man, both ready: the two sessions, out on the sand.
+function netMet(a, b) {
+  const P = netPair(), S = [netSession(P.L[0], true), netSession(P.L[1], false)];
+  P.L[0].opened(); P.L[1].opened(); P.let(0); P.let(1);
+  assert(S[0].stage === 'lobby' && S[1].stage === 'lobby', 'the two games do not come to the lobby: ' + S[0].stage + ', ' + S[1].stage);
+  netChoose(S[0], a); netChoose(S[1], b); P.let(0); P.let(1);
+  netSetReady(S[0], true); netSetReady(S[1], true); P.let(0); P.let(1); P.let(0); P.let(1);
+  return { P, S };
+}
+// What a player does with his hands, roughly: goes at the other man, strikes when he is near, and uses an ability when he can.
+function netHands(B, i) {
+  const f = B.me, t = f && f.target; if (!f || !t) return;
+  const dx = t.x - f.x, dy = t.y - f.y, d = Math.hypot(dx, dy);
+  handMove(B, d > f.reach * 0.9 ? Math.sign(dx) : 0, Math.abs(dy) > 3 ? Math.sign(dy) : 0);
+  if (d <= f.reach * 1.3 && i % 7 === 0) { handDown(B, 'strike'); handUp(B, 'strike'); }
+  if (i % 40 === 20) handAim(B, (i * 37) % 360, false, [[0, 0], [0.01, 0.02]]);
+  if (f.charge >= 100) handDown(B, 'cast', 0);
+}
+`;
+test('a match between two players: both games step the same fight from the same dice and the same hands, at paces of their own', () => game(['net'])(function () {
+  newGame();
+  const a = makeGladiator(40, { cls: 'murmillo' }), b = makeGladiator(40, { cls: 'retiarius' });
+  G.roster.push(a, b);
+  const id = G.nextId, hp = [a.hp, b.hp], wins = [a.wins, b.wins];
+  const { P, S } = netMet(a, b);
+  assert(S[0].stage === 'fight' && S[1].stage === 'fight', 'both ready, and they do not go out: ' + S[0].stage + ', ' + S[1].stage);
+  const M = [S[0].match, S[1].match];
+  assert(M[0].B.me.team === 0 && M[1].B.me.team === 1 && M[0].B.fighters[0].g !== a, 'each player fights as his own man, and the men are copies');
+  assert(netSum(M[0]) === netSum(M[1]), 'the two fights are not made alike');
+  // the clock goes by in sixtieths: the inviting game draws a frame at each, the other at every other one (and now and
+  // then two in one), and each hears the other's lines three sixtieths late
+  const late = [[], []];
+  let n = 0, sums = 0;
+  const sent = S.map(x => x.send);
+  S.forEach((x, k) => { x.match.send = m => { if (m.k === 'sum') sums++; sent[k](m); }; });
+  while (!(netDone(M[0]) && netDone(M[1])) && n++ < 40000) {
+    for (const k of [0, 1]) {
+      late[k].push(P.q[k].length);
+      if (late[k].length > 3) P.let(k, Math.min(late[k].shift(), P.q[k].length));
+      if (netDone(M[k])) continue;
+      if (k === 1 && n % 2) continue;
+      netHands(M[k].B, n + k * 3);
+      if (k === 1 && n % 10 === 0) { netFrame(M[k], 1 / 90); netFrame(M[k], 1 / 30 - 1 / 90); } else netFrame(M[k], k === 0 ? 1 / 60 : 1 / 30);
+      assert(!M[k].off, 'the match was called off at step ' + M[k].tick + ' of game ' + k + ': ' + M[k].off);
+    }
+  }
+  assert(netDone(M[0]) && netDone(M[1]), 'the match is never done');
+  assert(M[0].B.winner === M[1].B.winner && netSum(M[0]) === netSum(M[1]), 'the two games came to different fights: ' + M[0].B.winner + ' and ' + M[1].B.winner);
+  assert(sums >= 4 && M[0].B.time > 5, 'too short a fight to say anything: ' + M[0].B.time.toFixed(1) + 's, ' + sums + ' checks');
+  assert(M.every(m => m.B.fighters.some(f => f.swings > 0 && f.team === m.side)), 'a player\'s hands did nothing');
+  netOver(S[0]); netOver(S[1]);
+  assert(S[0].won[0] + S[0].won[1] === 1 && S[0].won[0] === S[1].won[1], 'the score is not kept alike: ' + S[0].won + ' and ' + S[1].won);
+  assert(G.nextId === id && a.hp === hp[0] && b.hp === hp[1] && a.wins === wins[0] && b.wins === wins[1], 'the match reached the campaign');
+  // and another bout: back in the lobby, each with his man, neither ready
+  assert(netAgain(S[0], true) && S[0].stage === 'lobby', 'another bout is not asked for');
+  P.let(1);
+  assert(S[1].stage === 'lobby' && !S[1].me.ready && S[1].me.g === b, 'the other game is not taken back to the lobby');
+  return Math.round(M[0].B.time) + 's, ' + M[0].tick + ' steps';
+}));
+test('a match between two players: games that differ are not matched, a fight that comes apart is called off, and nothing but a hand is heard', () => game(['net'])(function () {
+  newGame();
+  const a = makeGladiator(40, { cls: 'thraex' }), b = makeGladiator(40, { cls: 'hoplomachus' });
+  G.roster.push(a, b);
+  // another version of the game is turned away
+  const P = netPair(), S0 = netSession(P.L[0], true);
+  P.L[0].opened(); P.L[1].heard(''); P.q[0].push(JSON.stringify({ k: 'hello', v: NET.VERSION + 1, rules: '', house: 'Elsewhere' })); P.let(0);
+  assert(S0.stage === 'gone' && S0.why === 'version', 'a game of another version is let in: ' + S0.stage);
+  // a fight that is no longer the same in both is called off at the next check
+  const { P: Q, S } = netMet(a, b), M = [S[0].match, S[1].match];
+  for (let i = 0; i < NET.CHECK * 3 && !M[0].off; i++) { if (i === NET.CHECK + 5) M[1].B.fighters[0].hp -= 1; for (const k of [0, 1]) { netFrame(M[k], 1 / 60); Q.let(1 - k); } }
+  assert(M[0].off === 'step' && M[1].off === 'step', 'two fights that came apart go on: ' + M[0].off + ', ' + M[1].off);
+  // only what a hand does is heard, and that made safe
+  assert(netHand('eval', ['1']) === null && netHand('handDown', ['jump']) === null && netHand('handDown', 'strike') === null, 'something that is not a hand is heard');
+  assert(JSON.stringify(netHand('handMove', [9, -Infinity])) === '["handMove",[1,0]]' && JSON.stringify(netHand('handDown', ['cast', 99])) === '["handDown",["cast",4]]', 'a hand is not kept within bounds');
+  assert(netHand('handAim', [90, true, Array(500).fill([0, 1])])[1][2].length === NET.PATH, 'the line a blow is drawn along is not cut short');
+  // a man's code: one man, read back as he was, and the campaign not touched by the reading
+  const id = G.nextId, g = netReadMan(netManCode(a));
+  assert(g && g.name === a.name && g.cls === a.cls && STATS.every(k => g.stats[k] === a.stats[k]) && G.nextId === id, 'a man does not go into his code and out of it the same');
+  assert(netReadMan('LM2.AAAA.') === null && netReadMan(houseCode([a, b])) === null && netReadMan(42) === null, 'a code that is not one man is read');
+  // the codes that open the line
+  const sdp = 'v=0\r\no=- 46117 2 IN IP4 127.0.0.1\r\ns=-\r\n';
+  assert(readNetCode(netCode('o', sdp), 'o') === sdp && readNetCode(netCode('o', sdp), 'a') === null, 'an invitation is not read back, or is taken for an answer');
+  const c = netCode('a', sdp), bad = c.slice(0, 12) + (c[12] === 'A' ? 'B' : 'A') + c.slice(13);
+  assert(readNetCode(' \n' + c + '\n', 'a') === sdp && readNetCode(bad, 'a') === null && readNetCode('LM2.' + c.slice(5), 'a') === null, 'a damaged code is read, or a whole one pasted with space round it is not');
+  // the same dice from the same seed, and other dice from another
+  const d1 = netDice([1, 2, 3, 4]), d2 = netDice([1, 2, 3, 4]), d3 = netDice([1, 2, 3, 5]), r1 = [0, 1, 2].map(d1.roll), r3 = [0, 1, 2].map(d3.roll);
+  assert(JSON.stringify(r1) === JSON.stringify([0, 1, 2].map(d2.roll)) && JSON.stringify(r1) !== JSON.stringify(r3) && r1.every(x => x >= 0 && x < 1), 'the dice: ' + r1 + ' / ' + r3);
+}));
 test('visiting houses: they come to the games, keep a record, lose men, and go home', () => game()(function () {
   // two other players' houses, made in games of their own: one of boys, one of champions
   const codeOf = (label, budget, n) => { newGame(); G.label = label; G.roster = []; for (let i = 0; i < n; i++) G.roster.push(welcome(makeGladiator(budget + i))); G.day = 60; return houseCode(); };
@@ -809,9 +908,9 @@ test('household: new buildings, new posts and the regimen each do what they say'
   const rest0 = restGain(g)[1]; G.staff.unctor = { name: 'U', skill: 2, wage: 5 };
   assert(restGain(g)[1] === rest0 + 10 && Math.abs(trainTire(g, false) - t1 * 0.88) < 1e-9, 'the unctor eases rest and drill');
   // the armourer: only worn kit, and only your own men's
-  g.gear.weapon = makeItem('weapon', 2, g.cls); g.gear.chest = makeItem('chest', 2); const s0 = gearStats(g);
-  G.staff.faber = { name: 'F', skill: 2, wage: 5 }; const s1 = gearStats(g), foe = G.houses[0].roster[0], e0 = gearStats(foe).dmg;
-  assert(Math.abs(s1.dmg - s0.dmg - 0.6) < 1e-9 && Math.abs(s1.armor - s0.armor - 0.5) < 1e-9 && gearStats(foe).dmg === e0, 'the armourer betters your kit and nobody else\'s');
+  const piece = STYLE_KIT[g.cls][0]; g.gear.weapon = makeItem('weapon', 2, g.cls); g.gear[piece] = makeItem(piece, 2); const s0 = gearStats(g);
+  G.staff.faber = { name: 'F', skill: 2, wage: 5 }; const s1 = gearStats(g), foe = G.houses[0].roster[0], e0 = gearStats(foe).edge;
+  assert(Math.abs(s1.edge - s0.edge - 0.04) < 1e-9 && Math.abs(s1.ward - s0.ward - 0.03) < 1e-9 && gearStats(foe).edge === e0, 'the armourer betters your kit and nobody else\'s');
   // stables: a longer day's march
   G.fac.stables = 0; const d0 = marchDay(); G.fac.stables = 2; assert(Math.abs(marchDay() - d0 * 1.24) < 1e-9, 'mules lengthen the march');
   // four faces in the hall; an old save gains the new buildings
@@ -962,7 +1061,7 @@ test('the arena: the championship, novices, wagers, stakes, runs and a clean swe
 }));
 
 test('the smith: reforging, fittings, commissions, a full harness, and clearing the racks', () => game()(function () {
-  newGame(); G.denarii = 20000; const g = G.roster[0];
+  newGame(); G.denarii = 20000; const g = G.roster[0]; g.cls = 'murmillo';      // (who wears a helmet)
   // reforging: one grade, only as far as the forge can go, once between games
   const blade = makeItem('weapon', 1, g.cls); G.armoury.push(blade);
   assert(forgeMax() === 2 && reforgeCost(blade) > 0 && reforgeCost(blade) < itemPrice(makeItem('weapon', 2, g.cls)), 'reforging is cheaper than buying new');
@@ -974,21 +1073,31 @@ test('the smith: reforging, fittings, commissions, a full harness, and clearing 
   const helm = makeItem('head', 2); g.gear.head = helm; G.smith.reforged = -1;
   assert(findItem(helm.id).g === g && reforge(helm.id) && helm.r === 3, 'a worn piece is reforged where it sits');
   // fittings: one to a piece, the right kind, and they change what it does and is called
-  const w0 = itemStats(blade).dmg;
-  assert(!fitItem(blade.id, 'padded') && fitItem(blade.id, 'weighted') && Math.abs(itemStats(blade).dmg - w0 - 0.8) < 1e-9 && /weighted/.test(itemName(blade)) && /Weighted/.test(itemEffect(blade)), 'a weighted blade');
+  const w0 = itemStats(blade).edge;
+  assert(!fitItem(blade.id, 'padded') && fitItem(blade.id, 'weighted') && Math.abs(itemStats(blade).edge - w0 - 0.05) < 1e-9 && /weighted/.test(itemName(blade)) && /Weighted/.test(itemEffect(blade)), 'a weighted blade');
   assert(!fitItem(blade.id, 'balanced'), 'one fitting to a piece');
-  const a0 = itemStats(helm).armor; assert(fitItem(helm.id, 'studded') && itemStats(helm).armor > a0 * 1.16 && /Studded/.test(itemEffect(helm)), 'a studded helm');
+  const a0 = itemStats(helm).ward; assert(fitItem(helm.id, 'studded') && itemStats(helm).ward > a0 * 1.16 && /Studded/.test(itemEffect(helm)), 'a studded helm');
   G.smith.level = 0; const cu = makeItem('chest', 1); G.armoury.push(cu); assert(!fitItem(cu.id, 'padded'), 'a village smith does no fittings'); G.smith.level = 4;
   // a commission is paid for now and delivered with the next stock
   const d1 = G.denarii, n = G.armoury.length;
   assert(orderItem('legs') && G.denarii === d1 - orderItemCost('legs') && !orderItem('arms') && G.smith.order, 'one commission at a time');
   genSmith(); assert(G.armoury.length === n + 1 && G.armoury[G.armoury.length - 1].slot === 'legs' && G.armoury[G.armoury.length - 1].r === 6 && !G.smith.order, 'and it comes with the next games');
-  // a full harness protects better than its pieces, and a matched one better still
-  const h = G.roster[1]; ARMOR_SLOTS.forEach((k, i) => { h.gear[k] = makeItem(k, i === 0 ? 3 : 2); });
-  const sum = ARMOR_SLOTS.reduce((t, k) => t + itemStats(h.gear[k]).armor, 0);
-  assert(Math.abs(gearStats(h).armor - sum * 1.08) < 1e-9 && gearStats(h).full === 1, 'a full harness');
-  h.gear.head = makeItem('head', 2); const sum2 = ARMOR_SLOTS.reduce((t, k) => t + itemStats(h.gear[k]).armor, 0);
-  assert(Math.abs(gearStats(h).armor - sum2 * 1.14) < 1e-9 && gearStats(h).full === 2, 'a matched harness');
+  // a full harness (every piece his style wears) protects better than its pieces, and a matched one better still
+  for (const cls in STYLE_KIT) {
+    const h = G.roster[1], kit = STYLE_KIT[cls]; h.cls = cls; h.gear = emptyGear();
+    kit.slice(1).forEach(k => { h.gear[k] = makeItem(k, 2); });
+    assert(!gearStats(h).full, cls + ': no harness while a piece of his is missing');
+    h.gear[kit[0]] = makeItem(kit[0], 3);
+    const sum = kit.reduce((t, k) => t + itemStats(h.gear[k]).ward, 0);
+    assert(Math.abs(gearStats(h).ward - sum * 1.08) < 1e-9 && gearStats(h).full === 1, cls + ': a full harness');
+    h.gear[kit[0]] = makeItem(kit[0], 2); const sum2 = kit.reduce((t, k) => t + itemStats(h.gear[k]).ward, 0);
+    assert(Math.abs(gearStats(h).ward - sum2 * 1.14) < 1e-9 && gearStats(h).full === 2, cls + ': a matched harness');
+    assert(Math.abs(kit.reduce((t, k) => t + SLOT_INFO[k].share, 0) - 1) < 1e-9, cls + ': a full kit of his is a whole kit');
+    const other = ARMOR_SLOTS.find(k => !kit.includes(k)), it = makeItem(other, 6); G.armoury.push(it);
+    assert(!fits(it, h) && !equip(h, it.id) && G.armoury.includes(it), cls + ': he cannot put on a piece his style does not wear');
+    h.gear[other] = it; assert(Math.abs(gearStats(h).ward - sum2 * 1.14) < 1e-9 && !gearLook(h)[other === 'chest' ? 'armor' : other] && !slotMat(h, other, gearLook(h)), cls + ': and one he has from before does nothing and is not seen on him');
+    G.armoury = G.armoury.filter(x => x !== it);
+  }
   // clearing the racks sells only what is outclassed
   G.armoury = [makeItem('arms', 5), makeItem('arms', 0), makeItem('arms', 0)]; G.roster.forEach(x => { x.gear.arms = makeItem('arms', 6); });
   const out = outclassed(), d2 = G.denarii, r = sellOutclassed();
@@ -1001,7 +1110,7 @@ test('the smith: reforging, fittings, commissions, a full harness, and clearing 
   // master-wrought: better than its grade, dearer, named for it, and it keeps the mark
   { newGame(); G.denarii = 50000; G.smith.level = 4; const g2 = G.roster[0];
     const plain = makeItem('weapon', 3, g2.cls), fine = Object.assign(makeItem('weapon', 3, g2.cls), { mw: true }), cu = makeItem('chest', 3), cuF = Object.assign(makeItem('chest', 3), { mw: true });
-    assert(Math.abs(itemStats(fine).dmg - itemStats(plain).dmg - 0.5) < 1e-9 && Math.abs(itemStats(cuF).armor - itemStats(cu).armor * 1.1) < 1e-9, 'half a point on a blade, a tenth on armour');
+    assert(Math.abs(itemStats(fine).edge - itemStats(plain).edge - 0.03) < 1e-9 && Math.abs(itemStats(cuF).ward - itemStats(cu).ward * 1.1) < 1e-9, 'three in a hundred more on a blade, a tenth on armour');
     assert(itemPrice(fine) > itemPrice(plain) && /^Master-wrought /.test(itemName(fine)) && /Master-wrought/.test(itemEffect(fine)) && /Master-wrought/.test(itemEffect(cuF)) && !/Master/.test(itemName(plain)), 'and it is known for what it is');
     G.armoury.push(fine); G.smith.reforged = -1; assert(reforge(fine.id) && fine.mw && fine.r === 4, 'reforged, it is master-wrought still');
     assert(masterChance('order') > masterChance('reforge') && masterChance('order') <= 0.3, 'a commission comes out so oftener than a reforging: ' + masterChance('order'));
@@ -1013,7 +1122,7 @@ test('the smith: reforging, fittings, commissions, a full harness, and clearing 
   { newGame(); G.denarii = 50000; G.smith.level = 4; const g3 = G.roster[0], sw = makeItem('weapon', 3, g3.cls), gr = makeItem('legs', 3), sh = makeItem('shoulders', 3); G.armoury.push(sw, gr, sh);
     assert(Object.keys(FITS).length === 8 && Object.keys(FITS).filter(k => FITS[k].weapon).length === 3, 'eight fittings: three for blades, five for armour');
     const s0 = itemStats(sw), l0 = itemStats(gr), b0 = itemStats(sh);
-    assert(fitItem(sw.id, 'quick') && Math.abs(itemStats(sw).speed - s0.speed - 0.03) < 1e-9 && Math.abs(itemStats(sw).dmg - s0.dmg + 0.3) < 1e-9, 'a quick blade');
+    assert(fitItem(sw.id, 'quick') && Math.abs(itemStats(sw).speed - s0.speed - 0.03) < 1e-9 && Math.abs(itemStats(sw).edge - s0.edge + 0.02) < 1e-9, 'a quick blade');
     assert(fitItem(gr.id, 'braced') && Math.abs(itemStats(gr).hamRes - l0.hamRes - 0.15) < 1e-9 && fitItem(sh.id, 'lined') && Math.abs(itemStats(sh).bleedRes - b0.bleedRes - 0.2) < 1e-9, 'braced greaves and lined shoulders');
     g3.gear.weapon = sw; G.armoury = G.armoury.filter(x => x !== sw); const base = gearStats(g3).speed; assert(base > 1.02, 'and a man is the faster for carrying it: ' + base);
     const d3 = G.denarii, sc = stripCost(sw); assert(sc > 0 && sc < fitCost(sw) && stripFit(sw.id) && !sw.fit && G.denarii === d3 - sc && !/quick/.test(itemName(sw)) && !stripFit(sw.id), 'struck off for half, once');
@@ -1032,11 +1141,11 @@ test('the smith: reforging, fittings, commissions, a full harness, and clearing 
 function modGame(srcs, store) {
   const mem = store || {};
   const ctx = {
-    console, Math, Date, assert, mem, window: { modsSaid: srcs },
+    console, Math, Date, assert, mem, window: { modsSaid: srcs }, TextEncoder, atob,
     localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; } },
   };
   vm.createContext(ctx);
-  vm.runInContext(rulesSource(['mods']) + HELPERS, ctx);
+  vm.runInContext(rulesSource(['mods', 'modmaker']) + HELPERS, ctx);
   return fn => vm.runInContext('(' + fn.toString() + ')()', ctx);
 }
 // A mod's folder as the exe reads it: its JSON files as text and its PNG pictures as data.
@@ -1123,6 +1232,68 @@ test('mods: a man of a mod comes to the market in his own week as his mod says h
     return 'he came after ' + seen + ' markets before his week';
   });
 });
+
+// The mod maker (modmaker.js): a mod opened in it and written out again is the same mod, and its .zip is its folder.
+test('mods: the mod maker opens the example mod and writes it out again as the same mod, and its .zip holds that folder file for file', () => {
+  const src = modFolder(EXAMPLE_MOD);
+  const out = modGame([src])(function () {
+    const src = window.modsSaid[0], was = readMod(src), D = makerDraft(src), R = makerRead(D), sorted = v => Array.isArray(v) ? v : Object.keys(v).sort().map(k => [k, v[k]]), same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+    assert(!D.lost && !R.problems.length, 'the example mod has problems once it has been through the maker: ' + R.problems.join(' | '));
+    assert(R.id === was.id && R.name === was.name && R.about === was.about, 'what the mod is, is kept');
+    for (const k of ['men', 'events', 'origins', 'pics']) assert(same(R[k], was[k]), 'its ' + k + ' are not as they were: ' + JSON.stringify(R[k]).slice(0, 300) + ' / ' + JSON.stringify(was[k]).slice(0, 300));
+    assert(D.gladiators[1].stats.agi === 7 && D.gladiators[1].potential.skl === 1, 'stats written as a list and a potential written as one number are opened as the window edits them');
+    const S = makerSource(D);
+    assert(S.dir === 'sons-of-scythia' && Object.keys(S.files).sort().join() === 'events.json,gladiators.json,mod.json,origins.json' && Object.keys(S.pics).length === 2, 'its folder: ' + Object.keys(S.files).concat(Object.keys(S.pics)).join(', '));
+    assert(makerCrc(new TextEncoder().encode('123456789')) === 0xcbf43926, 'the checksum of a zip is not the one zips use');
+    return { zip: Array.from(makerZip(S, new Date(2026, 11, 20, 9, 30, 0))), files: S.files, pics: Object.keys(S.pics), crc: Object.keys(S.files).map(f => makerCrc(new TextEncoder().encode(S.files[f]))) };
+  });
+  // the zip read back as any unzipping tool reads it: its last record, the directory it points to, and each file where the directory says
+  const z = Buffer.from(out.zip), end = z.length - 22;
+  assert(z.readUInt32LE(end) === 0x06054b50, 'the zip has no end record');
+  const n = z.readUInt16LE(end + 10), names = [];
+  let c = z.readUInt32LE(end + 16);
+  for (let i = 0; i < n; i++) {
+    assert(z.readUInt32LE(c) === 0x02014b50, 'the zip\'s directory is broken at entry ' + i);
+    const len = z.readUInt16LE(c + 28), name = z.toString('utf8', c + 46, c + 46 + len), at = z.readUInt32LE(c + 42), size = z.readUInt32LE(c + 24);
+    assert(z.readUInt32LE(at) === 0x04034b50 && z.readUInt16LE(at + 8) === 0 && z.readUInt32LE(at + 14) === z.readUInt32LE(c + 16), 'the zip\'s entry for ' + name + ' does not match its directory');
+    const data = z.subarray(at + 30 + z.readUInt16LE(at + 26), at + 30 + z.readUInt16LE(at + 26) + size), rel = name.slice('sons-of-scythia/'.length);
+    if (out.files[rel] !== undefined) assert(data.toString('utf8') === out.files[rel] && zlibCrc(data) === z.readUInt32LE(c + 16), name + ' in the zip is not the file');
+    else assert(Buffer.compare(data, fs.readFileSync(path.join(root, EXAMPLE_MOD, rel))) === 0, name + ' in the zip is not the picture');
+    names.push(name); c += 46 + len;
+  }
+  assert(n === 6 && names.every(f => f.startsWith('sons-of-scythia/')) && names.includes('sons-of-scythia/art/skilouros-bare.png'), 'the zip holds ' + names.join(', '));
+  return n + ' files in the zip';
+});
+// (the checksum of a zip worked out here as well, from its definition, so that the maker's is not checked against itself)
+function zlibCrc(b) { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return (~c) >>> 0; }
+
+test('mods: a mod made in the mod maker from nothing is a working mod, and a field changed or emptied says only what is left', () => modGame([], {})(function () {
+  const D = makerBlank();
+  const g = makerAdd(D, 'gladiators'), o = makerAdd(D, 'origins'), e = makerAdd(D, 'events');
+  assert(g === 0 && o === 0 && e === 0 && D.gladiators[0].id && D.events[0].options.length === 2, 'a new thing of each kind is put in its list');
+  assert(makerRead(D).problems.some(p => /names/.test(p)), 'a new origin with no names is said to need them');
+  makerSet(D, 'origins.0.names', ['Aba', 'Bab', 'Cad']); makerSet(D, 'gladiators.0.origin', D.origins[0].name); makerSet(D, 'gladiators.0.name', 'Old Aba');
+  makerSet(D, 'events.0.man', 'best'); makerSet(D, 'events.0.cost.0', 40); makerSet(D, 'events.0.options.0.effects.manTrain.agi', 2); makerSet(D, 'events.0.options.0.effects.recruit', D.gladiators[0].id);
+  makerSet(D, 'events.0.when.favour.temple', 20); makerSet(D, 'events.0.options.1.pay', 'cost');
+  const R = makerRead(D);
+  assert(!R.problems.length, 'the mod made has problems: ' + R.problems.join(' | '));
+  assert(Array.isArray(D.events[0].cost) && R.events[0].cost[0] === 40 && R.events[0].opts[0].fx.recruit === D.gladiators[0].id && R.events[0].when.favour.temple === 20, 'what was set is read as the game reads it');
+  makerSet(D, 'events.0.when.favour.temple', undefined); makerSet(D, 'events.0.options.0.effects.manTrain.agi', undefined);
+  assert(D.events[0].when === undefined && D.events[0].options[0].effects.manTrain === undefined && D.events[0].options[0].effects.morale === 2, 'what is emptied leaves nothing behind it, and nothing else goes with it');
+  D.gladiators[0].story = { en: 'Once a king.', de: 'Einst ein K\u00f6nig.' };
+  makerSet(D, 'gladiators.0.story', 'Once a shepherd.');
+  assert(makerGet(D, 'gladiators.0.story') === 'Once a shepherd.' && D.gladiators[0].story.de, 'a word in several languages is changed in English, and keeps the others');
+  makerOption(D, 0); makerOption(D, 0); makerOption(D, 0);
+  assert(D.events[0].options.length === 4, 'an event has four answers at most');
+  makerOption(D, 0, 3); assert(D.events[0].options.length === 3, 'an answer is taken away');
+  makerSet(D, 'origins.0.hair', ['#111111', '#222222']); makerSet(D, 'origins.0.hair.0', undefined);
+  assert(D.origins[0].hair.join() === '#222222', 'a colour of a list is taken out of it');
+  // laid into the game as any mod is
+  const M = makerRead(D);
+  modLay(M);
+  assert(MOD_MEN.some(m => m.d.name === 'Old Aba') && ORIGINS.some(x => x.name === D.origins[0].name) && Object.keys(EVENTS).some(k => k === modEventId(M, M.events[0])), 'the mod made is laid into the game');
+  return M.men.length + ' gladiator, ' + M.events.length + ' event, ' + M.origins.length + ' origin';
+}));
 
 test('mods: a broken mod says what is wrong with it and the game goes on; two mods with one name, the second is left off; one turned off is not laid in', () => {
   const good = modFolder(EXAMPLE_MOD);
@@ -1975,6 +2146,8 @@ test('the interface: what is raised or improved is shown in one way: a square ov
       const a = yardLook(k); assert(a && a.part && a.box && a.box.every(v => v >= 0 && v <= 1) && a.box[0] < a.box[2] && a.box[1] < a.box[3], k + ' has no box in its picture');
       ui.tab = at.tab === 'ludus' ? 'market' : 'ludus'; assert(!yardLook(k), k + ' is looked for in a picture that is not its own');
     }
+    // whoever holds a post and the figure of a man in his kit are found where they are on the page, and nowhere else
+    ui.tab = 'ludus'; G.denarii = 50000; const gm = G.roster[0]; assert(typeof postLook('faber')() !== 'undefined' && typeof dollLook(gm)() !== 'undefined', 'a face or a figure cannot be looked for');
     ui.tab = 'smith'; G.denarii = 50000; G.smith.level = 1; ACTIONS.smithup(); assert(G.smith.level === 2 && G.works.smith === G.day, 'the forge is not improved');
     ui.tab = 'ludus';
   } finally { performance.now = real; upgradeEnd(); }
@@ -2132,6 +2305,7 @@ test('a likeness for a fight: a man\'s is his portrait without its wall, the sha
   const WALL = ['#55443b', '#4b3b33', '#4d3d34'];
   for (const cls of Object.keys(CLASSES)) for (const rank of [0, 2, 4]) {
     const g = makeGladiator(40, { cls }); g.rank = rank; g.gear = emptyGear(); g.gear.head = makeItem('head', 3, cls); g.gear.weapon = makeItem('weapon', 2, cls);
+    const helmed = wears(cls, 'head');      // (a man whose style wears no helmet is bare-headed whatever he owns: STYLE_KIT)
     const what = 'a ' + cls + ' of rank ' + rank, whole = paint(g), alone = paint(g, { alone: true });
     assert(WALL.some(c => whole[0].includes(c)) && whole[0].startsWith('0 0 48 56 '), what + ': his portrait begins with its wall (' + whole[0] + ')');
     assert(alone.length > 300 && alone.length < whole.length && within(alone, whole), what + ': alone, he is not his portrait with blocks left out (' + alone.length + ' blocks of ' + whole.length + ')');
@@ -2143,7 +2317,7 @@ test('a likeness for a fight: a man\'s is his portrait without its wall, the sha
     // his helmet struck off: he is the man he would be if he owned none
     const bare = paint(g, { alone: true, bare: true }), head = g.gear.head; g.gear.head = null;
     const none = paint(g, { alone: true }); g.gear.head = head;
-    assert(bare.join('|') === none.join('|') && bare.join('|') !== alone.join('|'), what + ': bare-headed, he is not painted as the same man without a helmet');
+    assert(bare.join('|') === none.join('|') && (bare.join('|') !== alone.join('|')) === helmed, what + ': bare-headed, he is not painted as the same man without a helmet');
     // one weapon of two
     const left = paint(g, { alone: true, left: true });
     if (cls === 'dimachaerus') assert(left.length < alone.length && within(left, alone), what + ': with another man close at his right he still holds both his weapons');
@@ -2495,16 +2669,18 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     const M = s => ITEM_MAT[kit[s]], all = c => L.n(c, -99, 99);
     const head = L.n(M('head').m, -46 + dy, -30 + dy), chest = L.n(M('chest').m, -28 + dy, -19 + dy, -5, 4), legs = L.n(M('legs').m, -13, -1);
     const armC = mixHex(M('arms').m, M('arms').l, 0.4), arms = L.n(armC, -30 + dy, -6), sh = L.n(M('shoulders').m, -35 + dy, -26 + dy, -9, -1), blade = all(M('weapon').l);
-    assert(head >= 22, who + ': his helmet is not of its item\'s stuff (' + head + ' dots of it)');
-    assert(chest >= 8, who + ': his breastplate is not of its item\'s stuff (' + chest + ' dots of it)');
-    assert(legs >= 10, who + ': the greave on his near leg is not of its item\'s stuff (' + legs + ' dots of it)');
+    // (a piece his style does not wear is not seen on him at all: STYLE_KIT)
+    const W = s => wears(cls, s);
+    if (W('head')) assert(head >= 22, who + ': his helmet is not of its item\'s stuff (' + head + ' dots of it)');
+    if (W('chest')) assert(chest >= 8, who + ': his breastplate is not of its item\'s stuff (' + chest + ' dots of it)');
+    if (W('legs')) assert(legs >= 10, who + ': the greave on his near leg is not of its item\'s stuff (' + legs + ' dots of it)');
     assert(arms >= 6, who + ': his arm guard is not of its item\'s stuff (' + arms + ' dots of it)');
-    assert(sh >= (cls === 'retiarius' ? 12 : 4), who + ': the plate on his shoulder is not of its item\'s stuff (' + sh + ' dots of it)');
+    if (W('shoulders')) assert(sh >= 12, who + ': the galerus on his shoulder is not of its item\'s stuff (' + sh + ' dots of it)');
     assert(blade >= 3, who + ': his blade is not of its item\'s stuff (' + blade + ' dots of it)');
-    if (own(kit.head)) assert(all(M('head').m) === head, who + ': the stuff of his helmet is on him elsewhere');
-    if (own(kit.chest)) assert(all(M('chest').m) === chest, who + ': the stuff of his breastplate is on him elsewhere');
-    if (own(kit.legs)) assert(all(M('legs').m) === legs, who + ': the stuff of his greaves is on him elsewhere');
-    if (own(kit.shoulders)) assert(all(M('shoulders').m) === sh, who + ': the stuff of his shoulder plate is on him elsewhere');
+    if (own(kit.head)) assert(all(M('head').m) === (W('head') ? head : 0), who + ': the stuff of his helmet is on him elsewhere');
+    if (own(kit.chest)) assert(all(M('chest').m) === (W('chest') ? chest : 0), who + ': the stuff of his breastplate is on him elsewhere');
+    if (own(kit.legs)) assert(all(M('legs').m) === (W('legs') ? legs : 0), who + ': the stuff of his greaves is on him elsewhere');
+    if (own(kit.shoulders)) assert(all(M('shoulders').m) === (W('shoulders') ? sh : 0), who + ': the stuff of his shoulder plate is on him elsewhere');
     assert(all(armC) === arms, who + ': the stuff of his arm guard is on him elsewhere');
     const none = (rot + 6) % 7;      // the grade he has nothing of
     if (own(none)) assert(all(ITEM_MAT[none].m) === 0, who + ': he is painted in a stuff he has nothing of');
@@ -2517,14 +2693,15 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   for (const cls of SCHOOLS) {
     const kit = { weapon: 0 }; for (const [s, k] of OLD) kit[s] = RELICS[k].r;
     const g = man(cls, kit), was = look(g), purple = ITEM_MAT[6].m;
-    for (const [s, k] of OLD) { g.gear[s].relic = k; assert(slotMat(g, s, gearLook(g)) === ITEM_MAT[RELIC_MAT[k]], 'the ' + k + ' is not said to be of the metal of its picture'); }
+    const W = s => wears(cls, s);
+    for (const [s, k] of OLD) { g.gear[s].relic = k; assert(slotMat(g, s, gearLook(g)) === (W(s) ? ITEM_MAT[RELIC_MAT[k]] : null), 'the ' + k + ' is not said to be of the metal of its picture, or is seen on a ' + cls + ', who does not wear it'); }
     const L = look(g), dy = L.dy, steel = ITEM_MAT[4].m, bronze = ITEM_MAT[2].m, ring = mixHex(ITEM_MAT[3].m, ITEM_MAT[3].l, 0.4); seen++;
-    assert(was.n(purple, -99, 99) >= 14 && L.n(purple, -99, 99) === 0, cls + ' in the legate\'s cuirass and the hill-king\'s arm-ring is painted in the purple of their grade (' + L.n(purple, -99, 99) + ' dots, and ' + was.n(purple, -99, 99) + ' in plain pieces of it)');
-    assert(L.n(steel, -46 + dy, -30 + dy) >= 22 && L.n(steel, -28 + dy, -19 + dy, -5, 4) >= 8, cls + ': the centurion\'s crest and the legate\'s cuirass are not steel on him');
-    assert(L.n(bronze, -13, -1) >= 10 && L.n(bronze, -35 + dy, -26 + dy, -9, -1) >= (cls === 'retiarius' ? 12 : 4), cls + ': the runner\'s greaves and the pelt of the fell lion are not bronze on him');
+    assert(was.n(purple, -99, 99) >= 6 && L.n(purple, -99, 99) === 0, cls + ' in the legate\'s cuirass and the hill-king\'s arm-ring is painted in the purple of their grade (' + L.n(purple, -99, 99) + ' dots, and ' + was.n(purple, -99, 99) + ' in plain pieces of it)');
+    assert((!W('head') || L.n(steel, -46 + dy, -30 + dy) >= 22) && (!W('chest') || L.n(steel, -28 + dy, -19 + dy, -5, 4) >= 8), cls + ': the centurion\'s crest and the legate\'s cuirass are not steel on him');
+    assert((!W('legs') || L.n(bronze, -13, -1) >= 10) && (!W('shoulders') || L.n(bronze, -35 + dy, -26 + dy, -9, -1) >= 12), cls + ': the runner\'s greaves and the pelt of the fell lion are not bronze on him');
     assert(L.n(ring, -30 + dy, -6) >= 6, cls + ': the hill-king\'s arm-ring is not iron on him');
     g.gear.head.relic = 'oldhelm'; g.gear.head.r = RELICS.oldhelm.r;      // (a piece with a story and no metal of its own)
-    assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && look(g).n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
+    if (W('head')) assert(RELICS.oldhelm.slot === 'head' && slotMat(g, 'head', gearLook(g)) === ITEM_MAT[RELICS.oldhelm.r] && look(g).n(ITEM_MAT[RELICS.oldhelm.r].m, -46 + dy, -30 + dy) >= 22, 'the first champion\'s helm, which has no metal of its own, is not of its grade on a ' + cls);
   }
 
   // ---- a man with nothing of his own: his skin, and what his school gives him ----
@@ -2545,16 +2722,20 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     assert(L.n(HAIR, -40 + dy, -30 + dy) >= 6, cls + ', bareheaded, has no hair');
   }
   // a man of a rival house has no items, only how well he is armed and armoured: he is in the stuff his portrait gives him for that
-  for (const t of [1, 2, 3]) {
-    const g = man('murmillo'); delete g.gear; g.armor = t; g.weapon = t;
-    const L = look(g), dy = L.dy, M = ITEM_MAT[[0, 2, 3, 4][t]]; seen++;
-    assert(slotMat(g, 'head', gearLook(g)) === M && slotMat(g, 'chest', gearLook(g)) === M && slotMat(g, 'weapon', gearLook(g)) === M && slotMat(g, 'arms', gearLook(g)) === ITEM_MAT[2] && slotMat(g, 'legs', gearLook(g)) === null, 'a man with no items is not given the stuff of his grade');
-    assert(L.n(M.m, -46 + dy, -30 + dy) >= 22 && L.n(M.m, -28 + dy, -19 + dy, -5, 4) >= 8 && L.n(M.l, -99, 99) >= 3, 'a man with no items, armed and armoured ' + t + ', is not painted in ' + MATERIAL[[0, 2, 3, 4][t]].toLowerCase());
+  // (and only in the pieces his style wears: STYLE_KIT)
+  for (const cls of ['murmillo', 'dimachaerus', 'retiarius']) for (const t of [1, 2, 3]) {
+    const g = man(cls); delete g.gear; g.armor = t; g.weapon = t;
+    const L = look(g), dy = L.dy, M = ITEM_MAT[[0, 2, 3, 4][t]], W = s => wears(cls, s), on = (s, m) => slotMat(g, s, gearLook(g)) === (W(s) ? m : null); seen++;
+    assert(on('head', M) && on('chest', M) && slotMat(g, 'weapon', gearLook(g)) === M && on('arms', ITEM_MAT[2]) && on('legs', ITEM_MAT[2]) && on('shoulders', ITEM_MAT[2]), 'a ' + cls + ' with no items is not given the stuff of his grade in the pieces his style wears');
+    assert((!W('head') || L.n(M.m, -46 + dy, -30 + dy) >= 22) && (!W('chest') || L.n(M.m, -28 + dy, -19 + dy, -5, 4) >= 8) && L.n(M.l, -99, 99) >= 3, 'a ' + cls + ' with no items, armed and armoured ' + t + ', is not painted in ' + MATERIAL[[0, 2, 3, 4][t]].toLowerCase());
   }
 
   // ---- every school has a helmet of its own, and his face is seen under it ----
   const tops = {};
-  for (const cls of SCHOOLS) for (const r of [1, 3, 4, 6]) {
+  const HELMED = SCHOOLS.filter(c => wears(c, 'head'));
+  assert(HELMED.join() === 'murmillo,thraex,hoplomachus', 'the schools that wear a helmet are ' + HELMED);
+  for (const cls of SCHOOLS.filter(c => !wears(c, 'head'))) { const L = look(man(cls, { head: 4 })); assert(L.n(ITEM_MAT[4].m, -46 + L.dy, -30 + L.dy) === 0, 'a ' + cls + ' is painted in a helmet his school does not wear'); }
+  for (const cls of HELMED) for (const r of [1, 3, 4, 6]) {
     const g = man(cls, { head: r }), L = look(g), dy = L.dy, M = ITEM_MAT[r], team = TEAM_COL[0]; seen++;
     // (what stands over the brim of it, dot for dot, by which one school's is told from another's)
     const over = []; for (const [at, c] of L.dots) { const y = +at.split(',')[1]; if (y <= -36 + dy) over.push(at + c); }
@@ -2563,7 +2744,6 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     if (cls === 'murmillo') assert(crest >= 12 && !feather && !metalUp, 'a murmillo has not his fin and horsehair (' + crest + ' dots of his side over his helmet)');
     else if (cls === 'thraex') assert(crest >= 8 && metalUp >= 6 && !feather, 'a thraex has not his plume and his griffin (' + crest + ' dots of his side, ' + metalUp + ' of the helmet\'s own)');
     else if (cls === 'hoplomachus') assert(feather >= 6 && crest >= 3 && crest <= 6 && !metalUp, 'a hoplomachus has not his feathers, tipped with his side\'s colour (' + feather + ' dots of feather, ' + crest + ' of his side)');
-    else assert(!crest && !feather && L.n(M.t, -40 + dy, -40 + dy) + L.n(M.l, -40 + dy, -40 + dy) === 2 && L.top === -40 + dy, 'a ' + cls + ' wears his helmet other than plain, with a knob on it');
     assert(brim === (cls === 'murmillo' || cls === 'thraex' ? 12 : 10), 'the brim of a ' + cls + '\'s helmet is ' + brim + ' dots');
     assert(L.n(M.t, -36 + dy, -36 + dy) === 8, 'a ' + cls + '\'s helmet has not the band of its trim round the brow');
     // his face under it: his eye in the shade of the brim, and his nose, his cheek and his jaw bare
@@ -2574,7 +2754,7 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     assert(B.n(M.m, -46 + dy, -29 + dy) === 0 && B.n(HAIR, -40 + dy, -30 + dy) >= 6 && B.n(team, -46 + dy, -38 + dy) === 0, 'a ' + cls + ' whose helmet is struck off still wears some of it, or has no hair');
     assert((r >= 4) === (L.n(M.l, -39 + dy, -39 + dy) === 5), 'a ' + cls + '\'s helmet of ' + MATERIAL[r].toLowerCase() + (r >= 4 ? ' has no polished ridge' : ' has the ridge of a fine one'));
   }
-  assert(new Set(['murmillo', 'thraex', 'hoplomachus', 'retiarius'].map(c => tops[c])).size === 4 && tops.retiarius === tops.dimachaerus, 'two schools wear the same helmet that should not, or the two plain ones differ');
+  assert(new Set(HELMED.map(c => tops[c])).size === HELMED.length, 'two schools wear the same helmet');
   // worn long, a lock of his hair comes out from under it behind (face 2: long and hanging; face 20: drawn up in a knot, and none)
   assert(look(man('murmillo', { head: 3 }, 2)).n(HAIR, -32, -27, -6, -4) >= 3 && look(man('murmillo', { head: 3 }, 20)).n(HAIR, -46, -27, -6, -4) === 0 && look(man('murmillo', { head: 3 })).n(HAIR, -46, -27) === 0, 'long hair is not seen under a helmet, or short hair is, or hair drawn up in a knot');
 
@@ -2623,7 +2803,8 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
     }
     const D = look(g, { down: true }), all = c => D.n(c, -99, 99);
     assert(D.top >= -19 && D.x1 - D.x0 >= 34, cls + ' lying is ' + (-D.top) + ' high and ' + (D.x1 - D.x0) + ' long');
-    assert(all(ITEM_MAT[4].m) >= 16 && all(ITEM_MAT[3].m) >= 30 && all(ITEM_MAT[1].m) >= 5 && all(ITEM_MAT[5].l) >= 3 && (cls === 'retiarius' || all(ITEM_MAT[6].m) >= 3), cls + ' lying is not in the kit he stood in');
+    const W = s => wears(cls, s);      // (lying, the galerus of a retiarius is under him)
+    assert((W('head') ? all(ITEM_MAT[4].m) >= 16 : !all(ITEM_MAT[4].m)) && (W('chest') ? all(ITEM_MAT[3].m) >= 30 : !all(ITEM_MAT[3].m)) && (!W('legs') || all(ITEM_MAT[1].m) >= 5) && all(ITEM_MAT[5].l) >= 3 && (W('shoulders') || !all(ITEM_MAT[6].m)), cls + ' lying is not in the kit he stood in, or is in a piece his school does not wear');
     assert(look(g, { down: true, noHelm: true }).n(ITEM_MAT[4].m, -99, 99) === 0 && look(g, { down: true, noHelm: true }).n(HAIR, -99, 99) >= 6, cls + ' lying bareheaded has his helmet on, or no hair');
     assert(D.dots.get('13,-6') !== EYE && D.dots.has('13,-6'), cls + ' lies with his eye open');      // (his head is laid 11 on and 28 down: his eye is at 2, -34 as he stands)
     for (const pose of [{ engaged: 1 }, { down: true }, { yielded: true }]) {
@@ -2636,17 +2817,16 @@ test('the men on the sand: each piece of his kit is painted of the stuff its ite
   // ---- a helmet struck off lies on the sand as the helmet he wore ----
   // (helmRects paints it for whoever gives it a brush: on his head, and on the sand in show.js. Given a brush that
   // writes dots down, it paints the dots he wears; and a heavy blow that takes it off leaves word of what it was.)
-  for (const cls of SCHOOLS) for (const r of [0, 3, 5]) {
+  for (const cls of SCHOOLS.filter(c => wears(c, 'head'))) for (const r of [0, 3, 5]) {
     const g = man(cls, { head: r }), L = look(g, { clock: 0.3 }), dy = L.dy, M = ITEM_MAT[r], p = sprPose({ g, clock: 0.3, facing: 1, team: 0 }), laid = new Map(), body = new Set(); seen++;
     helmRects((x, y, w, h, c, on) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (Math.round(x) + i) + ',' + (y + j); laid.set(k, c); if (!on) body.add(k); } }, M, cls, TEAM_COL[0], TEAM_DARK[0], hexShade(TEAM_COL[0], 1.3), r >= 4, p.sway);
-    // (dot for dot, but for the back of a retiarius' helmet, which the tall plate of his shoulder stands before)
     assert(laid.size >= 40 && [...laid.keys()].every(k => +k.split(',')[1] <= -30 && +k.split(',')[1] >= -45), 'a ' + cls + '\'s helmet by itself is ' + laid.size + ' dots, or is not between the crown of his head and his chin');
     for (const [at] of L.dots) { const q = at.split(','); if (+q[1] <= -35 + dy && !laid.has(q[0] + ',' + (+q[1] - dy))) assert(false, 'a ' + cls + ' has something on his helmet that the helmet painted by itself has not, at ' + at); }
-    for (const [at, c] of laid) { const q = at.split(','), k = q[0] + ',' + (+q[1] + dy); if (cls === 'retiarius' && +q[0] <= -4) continue; assert(L.dots.get(k) === c && L.shape.has(k) === body.has(at), 'the helmet of a ' + cls + ' on his head is not the helmet painted by itself, at ' + at + ': ' + L.dots.get(k) + ' for ' + c); }
+    for (const [at, c] of laid) { const q = at.split(','), k = q[0] + ',' + (+q[1] + dy); assert(L.dots.get(k) === c && L.shape.has(k) === body.has(at), 'the helmet of a ' + cls + ' on his head is not the helmet painted by itself, at ' + at + ': ' + L.dots.get(k) + ' for ' + c); }
   }
   const dice = Math.random;
   try {
-    for (const cls of SCHOOLS) {
+    for (const cls of SCHOOLS.filter(c => wears(c, 'head'))) {
       const a = man('murmillo', full(3)), d = man(cls, { head: 4, chest: 2 }), B = createBattle([a], [d], { death: false }), fa = B.fighters[0], fd = B.fighters[1];
       fd.hp = fd.maxHp = 9999; Math.random = () => 0.1;
       resolveAttack(B, fa, fd, { crit: true, nodge: true, unblockable: true });
@@ -4063,7 +4243,7 @@ test('dynasty: debt, ruin, succession and what the family keeps', () => game()(f
     if (b === 'magistrate' || b === 'guild' || b === 'temple') assert(G.patrons[b] === (b === 'magistrate' ? 40 : 30), b + ': favour');
     if (b === 'grain') assert(foodCost() === 2 * (RATIONS[1].cost - 1), 'grain: cheaper rations');
     if (b === 'blade') assert(G.roster[0].gear.weapon.r === 3, 'blade: a C weapon');
-    if (b === 'panoply') assert(G.roster[0].gear.weapon.r === 4 && G.armoury.some(it => it.slot === 'chest' && it.r === 4), 'panoply: a B weapon and cuirass');
+    if (b === 'panoply') assert(G.roster[0].gear.weapon.r === 4 && G.roster[0].gear[STYLE_KIT[G.roster[0].cls][0]].r === 4, 'panoply: a B weapon and a B piece of his armour');
     if (b === 'veteran') assert(G.roster[0].rank === 1 && G.roster[0].perkPending === 1, 'veteran: a rank and a perk');
     if (b === 'bargain') { const it = makeItem('chest', 4); assert(buyPrice(it) < itemPrice(it) && buyPrice(it) >= itemPrice(it) * 0.8, 'bargain: cheaper forge'); }
     if (b === 'heirblood') { assert(G.roster.every(g => g.traits.includes('heirblood')), 'heirblood: starters'); const m = welcome(makeGladiator(20)); assert(m.traits.includes('heirblood') && m.hp === maxHp(m), 'heirblood: newcomers'); }
@@ -4093,7 +4273,7 @@ test('dynasty: debt, ruin, succession and what the family keeps', () => game()(f
 
 test('equipment: blacksmith, armoury, and what the pieces do', () => game()(function () {
   newGame();
-  const [a, b] = G.roster;
+  const [a, b] = G.roster; a.cls = 'murmillo';      // (who wears a helmet)
   assert(G.smith.level === 0 && G.smith.stock.length === 4 && G.armoury.length === 0 && SLOTS.every(s => a.gear[s] === null), 'a village smith with four pieces, and nobody wearing anything');
   assert(G.smith.stock.every(it => it.r <= 2), 'a village smith sells nothing better than D');
   // buying, equipping, swapping, selling
@@ -4108,14 +4288,24 @@ test('equipment: blacksmith, armoury, and what the pieces do', () => game()(func
   assert(equip(a, better.id) && a.gear.head === better && G.armoury.includes(helm), 'swapping returns the old piece');
   assert(!equip(a, wrong.id) && equip(a, blade.id), 'a weapon only fits its own fighting style');
   const f = createBattle([a], [b], { noIntro: true }).fighters[0];
-  assert(f.dmg > hp0.dmg + 4 && f.armor > hp0.armor && f.stunRes > 0.4 && f.critRes > 0.05 && power(a) > bare * 1.15, 'kit makes him hit harder and take less');
+  assert(f.dmg > hp0.dmg * 1.2 && f.ward > hp0.ward + 0.06 && f.stunRes > 0.4 && f.critRes > 0.05 && power(a) > bare * 1.15, 'kit makes him hit harder and take less');
   assert(unequip(a, 'head') && a.gear.head === null && G.armoury.includes(better), 'taking a piece off returns it');
   const m2 = G.denarii; assert(sellItem(helm.id) && G.denarii === m2 + Math.round(itemPrice(helm) / 2) && !G.armoury.includes(helm), 'selling back pays half');
   // every slot does what it says
-  for (const slot of ARMOR_SLOTS) { const z = itemStats(makeItem(slot, 6)), lo = itemStats(makeItem(slot, 0)); assert(z.armor > lo.armor && z.armor > 0, slot + ' protects, and more at S than F'); }
-  assert(itemStats(makeItem('chest', 4)).armor > itemStats(makeItem('head', 4)).armor * 1.9, 'the cuirass protects most');
+  for (const slot of ARMOR_SLOTS) { const z = itemStats(makeItem(slot, 6)), lo = itemStats(makeItem(slot, 0)); assert(z.ward > lo.ward && z.ward > 0, slot + ' protects, and more at S than F'); }
+  assert(itemStats(makeItem('shoulders', 4)).ward > itemStats(makeItem('arms', 4)).ward * 2, 'the galerus, all a retiarius wears beside his arm guard, protects most');
+  // a weapon adds its share to every blow, so the same grade adds as much a second to two blades as to the spear
+  for (const c in CLASSES) { const g = makeGladiator(40, { cls: c }), d0 = makeFighter(g, 0, 0, 1).dmg; g.gear = emptyGear(); g.gear.weapon = makeItem('weapon', 6, c);
+    assert(Math.abs(makeFighter(g, 0, 0, 1).dmg / d0 - 1 - WEAPON_EDGE[6]) < 0.02, c + ': an S weapon adds its share to his blow'); }
+  // a full kit of a grade takes off every style's blows alike, and is worth as much to every style
+  { const per = Object.keys(STYLE_KIT).map(c => STYLE_KIT[c].reduce((t, k) => t + itemStats(makeItem(k, 6)).ward, 0)); assert(per.every(w => Math.abs(w - ARMOR_WARD[6]) < 1e-9), 'every style\'s full kit guards alike'); }
   assert(itemStats(makeItem('legs', 6)).hamRes > 0.7 && itemStats(makeItem('arms', 6)).armRes > 0.7 && itemStats(makeItem('shoulders', 6)).bleedRes > 0.7, 'each small piece guards against its wound');
   assert(SLOTS.every(s => typeof itemEffect(makeItem(s, 3, a.cls)) === 'string' && !/NaN|undefined/.test(itemEffect(makeItem(s, 3, a.cls)))), 'every piece can describe itself');
+  // a save from before each style wore only its own pieces: what one of yours wears that his style does not goes back to the armoury
+  { const r = G.roster[1]; r.cls = 'retiarius'; const cu = makeItem('chest', 3), gal = makeItem('shoulders', 3); r.gear.chest = cu; r.gear.shoulders = gal;
+    const sale = G.market[0]; if (sale) { sale.cls = 'retiarius'; sale.gear = emptyGear(); sale.gear.head = makeItem('head', 2); }
+    const n0 = G.armoury.length; migrate();
+    assert(r.gear.chest === null && r.gear.shoulders === gal && G.armoury.includes(cu) && G.armoury.length === n0 + 1 && (!sale || sale.gear.head === null), 'an old save takes off what his style does not wear, into the armoury (and off a man for sale)'); }
   // gear comes home when a fighter leaves
   equip(a, better.id);
   const n = G.armoury.length;
@@ -6193,7 +6383,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
     assert(m.includes("app.classList.toggle('street', street);") && css0.includes('#app.street #yard, #app:not(.street) #village, #app:not(.street) #vlabels { display: none; }') && css0.includes('#app #yard, #app #village { left: 3px; right: 3px; margin: 0 auto;') && html.includes('<div id="yardOut" class="sceneout" hidden></div>') && html.includes('<div id="landOut" class="sceneout" hidden></div>') && !html.includes('outbar') && m.includes("sceneOutSet('yardOut', h);") && m.includes("for (const [id, of] of [['yardOut', 'yard'], ['landOut', 'landCanvas']]) {") && read('js/lands.js').includes("sceneOutSet('landOut', landOutHtml());") && read('js/rooms.js').includes('function roomOutHtml() {') && !/lhead[^\n]*data-act=\"land(leave|spot)/.test(read('js/lands.js') + read('js/rooms.js')) && read('css/style.css').includes('.sceneout { position: absolute; z-index: 6; left: 0; top: 0; display: flex; }') && m.includes("data-v=\"${out ? 'gate' : 'street'}\"") && v.includes("if (key === 'street') {") && v.includes('if (!cv.offsetWidth) return;') && v.includes("if (typeof sceneFit === 'function') sceneFit();"), 'one picture at a time stands over the screen: the map of the town in the street, the picture of a place inside it, and Leave is the way out of every place');
   { const m = read('js/main.js'); assert(m.includes("const z = free ? 1 : ui.z || 1, ox = free ? -window.scrollX : q.left,") && m.includes("b.style.left = Math.round((r.right - ox) / z - ix - b.offsetWidth - gap) + 'px';") && m.includes("fitScreen(); fitArena(); if (typeof sceneOutPlace === 'function') sceneOutPlace(); });"), 'in a window bigger than the interface was drawn for, where the whole of it is enlarged, the way out of a scene is put somewhere other than the corner of its picture'); }
     assert(css0.includes('--ph: calc((var(--W) - 152px) * 19 / 59);') && css0.includes('#view { margin-right: 146px; }') && css0.includes('#side { position: absolute; right: 12px; bottom: 4px; top: 4px; }') && css0.includes('--top: calc(var(--ph) + 10px); }') && !/#app\.out\b/.test(css0), 'the picture of the town or of a place in it is as wide as the screen under it, and the bar has the whole height of the window beside them'); }
-  assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y);      // (under the walls of the town nobody is hunted)') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
+  assert(p.includes('const tied = !wildFree()') && p.includes('function provTied()') && p.includes('&& !homeGround(F.x, F.y) && Math.hypot(p.x - p.hx, p.y - p.hy) < PACK.leash;      // (under the walls of the town nobody is hunted') && p.includes('if (moved > 0 && !homeGround(F.x, F.y) && wildMarched('), 'a school that may not yet march is held to the home ground, nothing hunts it there, and no walk there uses up the day');
   assert(p.includes('band = roadBand = new Uint8Array(PW * PH)') && p.includes('way = tk0 === T_BRIDGE || (roadBand ? roadBand[Y * W + X] > 0 : tk0 === T_ROAD)') && p.includes('d = way ? 0.34 :') && p.includes('ground(k === T_ROAD ? roadUnder(tx, ty) : k, tx, ty)'), 'snow lies thin where a road runs, and not over the whole of every square a slanting road is reckoned in');
   assert(m.includes("LUDUS_POSTS = ['doctore']") && m.includes("SCHOOL_FACS = ['barracks', 'ground', 'infirmary', 'baths', 'stables', 'eagle']") && !m.includes('Hire one under Household'), 'the doctore and the stables are at the school');
   game()(function () { newGame(); G.denarii = 9999; G.fac.stables = 0; assert(facNeed('eagle') && !buildUp('eagle') && !G.fac.eagle && G.denarii === 9999, 'an eagle was bought with no mews to keep it in'); G.fac.stables = 1; assert(!facNeed('eagle') && buildUp('eagle') && G.fac.eagle === 1, 'with the stables standing, the eagle is bought'); });
@@ -6269,7 +6459,7 @@ test('the town: an arena as great as the games, the doctore and the stables at t
   // Settings: the sound, the music, the whole screen, who fights, the cut-ins, what the graphics card does to the pictures and whether what is done is counted, and nothing else. The picture of the yard is always
   // shown, the view of a fight follows the fighting, the keys are on, and the pictures are never held still.
   { const page = m.slice(m.indexOf("if (page === 'settings') {"), m.indexOf("if (page === 'shown')")), all = m + ['a11y', 'combat', 'shade', 'village', 'yard', 'places', 'province', 'lands', 'rooms', 'intro'].map(f => read('js/' + f + '.js')).join('') + read('css/style.css');
-    assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'fullscreen,fhands,cutins,glow,bend,mirror,mood,smooth,playtest' && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
+    assert([...page.matchAll(/sw\('(\w+)'/g)].map(x => x[1]).join() === 'cutins,fullscreen,playtest,glow,bend,mirror,mood,smooth' && page.includes("{ v: 'fhands', cls: 'mchoice'") && page.includes("volSlider('sound')") && page.includes("volSlider('music')"), 'Settings has a switch it should not have, or lacks one');
     assert(all.includes("const shadeOn = { smooth: false, glow: true, bend: true, mood: true, mirror: true, asked: {} };") && all.includes(' shadeRead(); }') && ['smooth', 'glow', 'bend', 'mood', 'mirror'].every(k => all.includes('  ' + k + "() { shadeFlip('" + k + "'); },")) && all.includes("if (!shadeOn.asked.bend && typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) shadeOn.bend = false;"), 'the glow, the bending, the mood and the mirror are on until they are switched off, the smoothing off until it is asked for, each is kept, and whoever has asked for less movement has no bending');
     assert(all.includes("sceneShade(cv, cv.width / YARD.W, true);") && all.includes("if (cv.offsetWidth && typeof sceneShade === 'function') sceneShade(cv, cv.width / VILLAGE.W, true);") && all.split('sceneShade(cv, cv.width / 590, true);').length === 5 && all.includes("if (!prov.big && typeof sceneShade === 'function') sceneShade(cv, cv.width / PROV.VW);") && all.indexOf('sceneShade(ctx.canvas, FINE * K);') > 0 && all.indexOf('sceneShade(ctx.canvas, FINE * K);') < all.indexOf('  // ---- interface layer: bars, floating text ----') && all.includes("if (typeof shadeWord === 'function') shadeWord(ctx,"), 'the graphics card goes over the yard, the town, a place, the opening pictures, the menu, the country (not its chart) and the sand, before anything is written over the fight, and the words are left as written');
     assert(all.includes("if (shadeGL === false || typeof document === 'undefined' || !(unit >= 1) ||") && all.includes('failIfMajorPerformanceCaveat: true') && all.includes('if (shadeGL.soft) for (const k of SHADES) if (!shadeOn.asked[k]) shadeOn[k] = false;') && all.includes('} catch (e) { console.error(e); shadeGL = false; }'), 'a card that cannot do it leaves the pictures as painted, and one that is only a program is put to nothing that was not asked for');
@@ -6414,6 +6604,51 @@ test('the province: a click on a place sends the column to it and in, and the wa
   assert(last.size > 0 && last.size < whole.size && [...last].every(d => whole.has(d)), 'and the one that has been walked over is gone, and the rest have not stirred');
   assert(dots(R => ctx.wayArrows(R, path.slice(-1), 2)).size === 0, 'and there is none on a way of one step');
 });
+// Whatever the column is sent to, from the map or from the list beside it, it goes to and in: and the list is a sending as a
+// click is. Sent from the list to where it stood it did nothing; the cellar under the colossus was gone into straight from
+// the road, past the way down in the colossus's picture, and the column that came up out of it was walked into that picture.
+test('the province: sent from the list to where it stands, the column goes in again, and the cellar under the colossus is gone down into from its picture', () => wholeGame()(function () {
+  newGame(); while (G.roster.length < 4) G.roster.push(makeGladiator(30)); G.tally.wins = 1; G.day = 8; G.pendingEvent = null;
+  wildEnter(); render();
+  const frames = (n, until) => { for (let i = 0; i < n; i++) { tally.now += 50; if (prov.scene) landStep(0.05); else provStep(0.05); if (until()) return true; } return false; };
+  const L = wildLand(), standNear = (x, y) => {
+    prov.scene = null; G.pendingEvent = null; prov.path = null; prov.bound = null; G.field.place = null; prov.night = -1e9;
+    for (const r of [60, 50, 70, 40, 90]) for (let a = 0; a < 16; a++) {
+      const q = reachNear(L, x + Math.cos(a / 16 * 6.28) * r, y + Math.sin(a / 16 * 6.28) * r);
+      if (q && Math.hypot(q.x - x, q.y - y) > 30 && !wildSites().some(s => Math.hypot(s.x - q.x, s.y - q.y) < 25) && !Object.values(landmarkSpots()).some(s => Math.hypot(s.x - q.x, s.y - q.y) < 30) && provPath(q.x, q.y, x, y)) {
+        Object.assign(G.field, { x: q.x, y: q.y, at: null, spot: null, packs: [], fight: null, march: 0, walked: 0, next: 1e9, armed: true }); wildReveal(x, y); return; }
+    }
+    assert(false, 'nowhere to stand near ' + x + ',' + y);
+  };
+  const out = () => { ACTIONS.landleave(); assert(frames(400, () => !prov.scene), 'the place is walked out of: ' + (prov.scene && prov.scene.name)); };
+  // a den, a camp, a ruin and a shrine: gone to from the list, left, and gone to again from where the column stands
+  for (const kind of ['lair', 'camp', 'ruin', 'shrine']) {
+    const s = wildSites().find(q => q.kind === kind); standNear(s.x, s.y); wildMap().marks[s.id] = 1;
+    ACTIONS.wildgo(s.id); assert(frames(400, () => G.pendingEvent), kind + ': sent from the list, the column meets what is there');
+    if (prov.scene) { frames(30, () => false); out(); } else G.pendingEvent = null;
+    assert(!frames(60, () => G.pendingEvent || prov.scene), kind + ': left, it is not met again by itself');
+    ACTIONS.wildgo(s.id); assert(frames(100, () => G.pendingEvent), kind + ': sent from the list to where it stands, the column meets it again');
+    if (prov.scene) { frames(30, () => false); out(); } G.pendingEvent = null;
+  }
+  // a story at a landmark: the landmark is gone up to again
+  const t = wildSites().find(s => s.kind === 'tale' && landSiteScene(s) && siteLive(s)), lm = landSiteScene(t);
+  standNear(t.x, t.y); ACTIONS.wildgo(t.id); assert(frames(400, () => prov.scene) && prov.scene.name === lm, 'sent to a story, the column goes up to ' + lm);
+  frames(30, () => false); out();
+  assert(!frames(60, () => prov.scene), 'come away from ' + lm + ', it does not go straight back');
+  ACTIONS.wildgo(t.id); assert(frames(100, () => prov.scene) && prov.scene.name === lm, 'sent from the list to the story it has come away from, it goes up to ' + lm + ' again');
+  ACTIONS.wildgo(t.id); assert(prov.scene && prov.scene.name === lm, 'sent to the story of the picture that is open, it stays in it');
+  out();
+  // the cellar under the colossus: the colossus's picture, its way down, the cellar, and out on the road
+  G.dynasty.saga = G.dynasty.saga || {}; G.dynasty.saga.ch = 10; wildMap().marks.vault = 1;
+  const v = siteById('vault'); assert(v && landSiteHere(v) === SAGA_VAULT, 'the cellar is met in the picture of ' + SAGA_VAULT);
+  assert(wildSites().filter(s => placeIs(s) && landSiteScene(s)).every(s => s.id === 'vault' || !landSiteHere(s)), 'a place with rooms of its own beside a landmark is gone into itself');
+  standNear(v.x, v.y); ACTIONS.wildgo('vault');
+  assert(frames(400, () => prov.scene) && prov.scene.name === SAGA_VAULT && !G.pendingEvent, 'sent to the cellar, the column goes up to the colossus and not straight down');
+  frames(30, () => false); assert(landSpots().some(s => s.id === 'vault'), 'and the way down is in its picture');
+  landSpot('vault'); assert(frames(300, () => roomOn()) && placeNow() && placeNow().sid === 'vault', 'the way down is the cellar');
+  frames(30, () => false); out();
+  assert(!placeNow() && !frames(80, () => prov.scene), 'come up out of the cellar, the column is on the road, and not walked into the colossus');
+}));
 test('the province: the rainbow stands still, and the one at the end of it runs for the trees', () => {
   const src = read('js/province.js');
   assert(src.includes('prov.bow || (prov.bow = bowPlace(camX, camY))') && src.includes('} else prov.bow = null;'), 'the bow is placed once when it shows, and forgotten when it has gone');
@@ -6904,7 +7139,7 @@ test('the province: an opening is walked to before it is taken, the way out is w
   const m = read('js/main.js'), p = read('js/province.js');
   assert(/\n  scout\(\) \{ if \(!G\.field \|\| placeNow\(\)\) return;/.test(m) && /\n  makecamp\(\) \{ if \(!G\.field \|\| placeNow\(\)\) return;/.test(m), 'the column can make camp or scout from inside a place');
   assert(/if \(typeof roomWalks === 'function' && roomWalks\(\+v\)\) return;/.test(m.slice(m.indexOf('\n  evopt(v) {'), m.indexOf('\n  evopt(v) {') + 600)), 'an answer of a place is given without walking to it');
-  assert(/!placeIs\(here\) \? landSiteScene\(here\)/.test(p), 'a place that stands at a landmark is met in the landmark\'s picture, and not in its own rooms');
+  assert(/const pictured = here && typeof landSiteHere === 'function' \? landSiteHere\(here\) : null;/.test(p), 'a place that stands at a landmark is met in its own rooms, unless the landmark\'s picture has the way into it');
   drawingGame()(function () {
     // the page's own answer to a matter (evopt, in main.js), as far as the rules of it go
     const given = [];
@@ -7043,6 +7278,7 @@ test('the province: land, fog, days in the field, fights, spoils and the eagle',
   // relics are real gear with something extra
   newGame(); const it = wildRelic('crest'), plain = makeItem('head', 5);
   assert(it.relic === 'crest' && itemName(it) === RELICS.crest.name && itemStats(it).critRes > itemStats(plain).critRes + 0.1 && itemPrice(it) > itemPrice(plain) && /Seventeenth/.test(itemEffect(it)), 'a relic is named, stronger and dearer than its grade');
+  G.roster[0].cls = 'murmillo';      // (a helmet is for those who wear one: STYLE_KIT)
   assert(G.armoury.includes(it) && equip(G.roster[0], it.id) && gearStats(G.roster[0]).critRes > 0.15, 'and can be worn');
   // the eagle: five steps across the map, then a choice at home
   newGame(); G.tally.wins = 1; G.fac.barracks = 3; wildEnter();
@@ -7084,6 +7320,34 @@ test('the province: land, fog, days in the field, fights, spoils and the eagle',
   assert(!old.away && !G.jobs.length && G.field === null && wildMap().marks.master, 'the old journey becomes a mark on the map');
 }));
 
+test('the province: roaming bands keep ground of their own (wolves a wood or the hills, outlaws beside a road), clear of the places of the country and of each other, and roam it', () => game()(function () {
+  newGame(); G.day = 7;
+  const sites = wildSites(), L = wildLand(), tile = (x, y) => L.t[Math.floor(y / 10) * WILD.TW + Math.floor(x / 10)];
+  let liked = 0, all = 0;
+  for (let n = 0; n < 6; n++) {
+    G.field = null; assert(wildEnter(), 'the school marches out');
+    const P = G.field.packs; all += P.length;
+    assert(P.length >= 10, 'a dozen or so bands roam the country: ' + P.length);
+    for (const p of P) {
+      assert(p.x === p.hx && p.y === p.hy && packSpot(p.kind, p.x, p.y, sites) && tile(p.x, p.y) !== T_ROAD, 'a band stands on ground it may: reached on foot, off the home ground and the road, clear of every place and landmark: ' + p.kind + ' at ' + p.x + ',' + p.y);
+      assert(P.every(q => q === p || Math.hypot(q.x - p.x, q.y - p.y) >= PACK_APART), 'and well clear of every other band');
+      if (packLikes(p.kind, p.x, p.y)) liked++;
+    }
+  }
+  assert(liked === all, 'every band keeps the ground it would choose: ' + liked + ' of ' + all);
+  // where they go as they roam: on their own ground, on ground they may stand on, and back to it once they have strayed
+  const P = G.field.packs, sites2 = wildSites();
+  for (const p of P) for (let k = 0; k < 20; k++) {
+    const g = packGoal(p);
+    if (!g) continue;
+    assert(!g.home && Math.hypot(g.x - p.hx, g.y - p.hy) <= PACK_ROAM + 0.01 && packSpot(p.kind, g.x, g.y, sites2), 'a band roams its own ground, and only where it may stand: ' + p.kind + ' to ' + Math.round(g.x) + ',' + Math.round(g.y));
+    assert(P.every(q => q === p || Math.hypot(q.hx - g.x, q.hy - g.y) >= PACK_ROAM), 'and keeps off the ground of the others');
+    if (p.kind === 'wolves') assert(Math.hypot(G.field.x - g.x, G.field.y - g.y) >= 80, 'wolves do not go towards the column');
+  }
+  const p = P[0], hx = p.hx, hy = p.hy; p.x = hx + PACK_ROAM * 2; p.y = hy;
+  const g = packGoal(p);
+  assert(g && g.home && g.x === hx && g.y === hy, 'a band led off its ground by a chase goes back to it');
+}));
 test('the province: a day passes for each day\'s march', () => game()(function () {
   newGame();
   G.day = 7; assert(wildEnter(), 'the gate opens after the first games');
@@ -7101,7 +7365,7 @@ test('quests: people at the fountain, landmarks, unique pieces, deadlines, and n
   newGame(); G.tally.wins = 1; G.denarii = 500;
   // every landmark has a place the school can reach, and each a place of its own
   const spots = landmarkSpots(), L = wildLand();
-  assert(LANDMARKS.length === 40 && LANDMARKS.every(n => spots[n] && L.reach[Math.floor(spots[n].y / 10) * WILD.TW + Math.floor(spots[n].x / 10)]), 'every landmark can be walked to');
+  assert(LANDMARKS.length === 43 && LANDMARKS.every(n => spots[n] && L.reach[Math.floor(spots[n].y / 10) * WILD.TW + Math.floor(spots[n].x / 10)]), 'every landmark can be walked to');
   // every kind of quest can be offered, names a landmark, has a giver who would give it, pays, and puts a place on the map
   let n = 0;
   for (const k in ERRANDS) {
@@ -7477,6 +7741,46 @@ test('the main story, Act IV and its endings: the Senator\'s table waits for the
   assert(!badNumber(G), 'a bad number');
 }));
 
+test('the journal: each line of the main story knows the chapter and the act it was told in, with that chapter\'s title; those it has brought come in as it brings them; a save from before the journal is given both; and what the school finishes with is written down, the last forty kept', () => game()(function () {
+  newGame(); G.denarii = 50000; G.tally.wins = 1;
+  const S = sagaOf(), tell = id => { raiseEvent(id, EVENTS[id].make()); answerEvent(0); };
+  assert(!sagaJournal() && !sagaCast().length, 'the journal has a story, or people in it, before anything has been told');
+  tell('sagaScroll'); tell('sagaStrongbox'); G.patrons.guild = 30; tell('sagaPyre');
+  const J = sagaJournal();
+  assert(S.told.map(x => x.id).join() === 'sagaScroll,sagaStrongbox,sagaPyre', 'a line does not say the chapter it was told in: ' + S.told.map(x => x.id));
+  assert(J.lines.length === 3 && J.lines.every((x, i) => x.title === EVENTS[S.told[i].id].title && x.act === 0) && J.act === 0 && !J.done, 'the journal does not give each line its chapter\'s title and the first act');
+  assert(SAGA_ACTS.length === 4 && SAGA_ACTS.every((A, i) => A.tier === i && A.name) && SAGA_ACTS.every((A, i) => !i || A.from > SAGA_ACTS[i - 1].from), 'the acts are not one to each arena, in order');
+  assert(sagaAct(1) === 0 && sagaAct(4) === 1 && sagaAct(8) === 2 && sagaAct(13) === 3 && sagaAct(14) === 3, 'a chapter is put in the wrong act');
+  const cast = sagaCast();
+  assert(cast.length === 4 && cast.every(c => c.name() && c.note() && /^(saga|house|patron):/.test(c.folk)) && !cast.some(c => c.folk === 'saga:glycon' || c.folk === 'house:dis'), 'those the story has brought are not the four of the first act: ' + cast.map(c => c.folk));
+  assert(SAGA_CAST.filter(c => c.folk.startsWith('saga:')).every(c => SAGA_PEOPLE[c.folk.slice(5)]), 'one of the main story in the journal is not among those who speak in it');
+  // the titles of the chapters met out in the province, and of the end
+  for (const [id, want] of [['sagaTemple', TALES.brennus.name], ['sagaCauseway', TALES.glycon.name], ['sagaVault', SAGA_VAULT], ['sagaReckon', EVENTS.sagaReckon.title], ['sagaRider', EVENTS.sagaRider.title]]) assert(sagaTitle({ id }) === want && want, 'the chapter ' + id + ' has no title, or another');
+  // a save from before the journal: its lines are given their chapters by their numbers, and the stories already told are finished with
+  const old = JSON.parse(JSON.stringify(S.told)).map(x => { delete x.id; return x; });
+  S.told = old.concat([{ ch: 4, d: 30, t: 'a' }, { ch: 5, d: 31, t: 'b' }, { ch: 9, d: 40, t: 'c' }, { ch: 10, d: 41, t: 'd' }, { ch: 14, d: 50, t: 'e' }, { ch: 14, d: 60, t: 'f' }]);
+  S.said.sagaReckon = 'magistrate';
+  const B = taleBook(); B.miller = { step: 2, done: 12, end: 'home' }; B.oak = { step: 1, done: 9, end: Object.keys(TALES.oak.lore)[0] }; B.ferry = { step: 1 };
+  delete G.questsPast; save(); G = null; load();
+  const ids = G.dynasty.saga.told.map(x => x.id);
+  assert(ids.join() === 'sagaScroll,sagaStrongbox,sagaPyre,sagaDis,sagaTemple,sagaCauseway,sagaGlycon,sagaReckon,sagaRider', 'an old save\'s lines are not given their chapters: ' + ids);
+  assert(G.questsPast.map(x => x.t + '@' + x.d).join() === TALES.oak.name + '@9,' + TALES.miller.name + '@12' && G.questsPast.every(x => x.k === 'tale' && x.end === 'done'), 'an old save\'s stories already told are not finished with, in the order they ended');
+  // what the school finishes with
+  newGame(); G.day = 20;
+  assert(Array.isArray(G.questsPast) && !G.questsPast.length, 'a new house has finished with something already');
+  const q = errandNew(); assert(q, 'no quest to take'); q.until = G.day + q.days; errands().push(q);
+  assert(errandDrop(q.id) && G.questsPast.length === 1 && G.questsPast[0].end === 'dropped' && G.questsPast[0].who === q.giver.name && G.questsPast[0].t === ERRANDS[q.tpl].title(q.mark) && G.questsPast[0].d === 20, 'a quest given up is not written down as given up');
+  const q2 = errandNew(); q2.until = G.day - 1; errands().push(q2); rollAsks();
+  assert(G.questsPast.length === 2 && G.questsPast[1].end === 'lapsed', 'a quest let lapse is not written down as let lapse');
+  const q3 = errandNew(); q3.until = G.day + 9; errands().push(q3); errandDone(q3, []);
+  assert(G.questsPast.length === 3 && ['done', 'well'].includes(G.questsPast[2].end) && G.questsPast[2].pay === q3.owedPay, 'a quest done is not written down with what it pays');
+  const t = taleOf('miller'); t.step = 2; t.end = 'home'; taleMove('miller', 'end');
+  assert(G.questsPast[3].k === 'tale' && G.questsPast[3].t === TALES.miller.name, 'a story of the province that ends is not written down');
+  for (let i = 0; i < 60; i++) questPast('town', 'q' + i, '', 'done');
+  assert(G.questsPast.length === QUESTS_KEPT && G.questsPast[QUESTS_KEPT - 1].t === 'q59', 'more than the last forty are kept, or not the last');
+  assert(!badNumber(G), 'a number went bad: ' + badNumber(G));
+}));
+
 test('an heir counts his weeks from the first, and what the family keeps is moved onto his count: the story told a week before the fall goes on as soon after as it would have, a story of the province set aside comes back when it said, a place used waits out only what was left of its while, and what was done stays done', () => game()(function () {
   const week = () => { endDay(); if (G.pendingEvent && !EVENTS[G.pendingEvent.id].saga) { G.pendingEvent = null; G.eventQueue = []; } return G.pendingEvent ? G.pendingEvent.id : null; };
   newGame(); G.tally.wins = 1; G.day = 300;
@@ -7503,7 +7807,7 @@ test('saves: slots, backup, import, and upgrading old saves', () => game()(funct
   for (const k in mem) delete mem[k];
   mem['ludus-magnus-save-v1'] = JSON.stringify(legacy); G = null;
   assert(load() && slot === 1 && !('ludus-magnus-save-v1' in mem) && mem['ludus-magnus-slot-1'], 'old single save moves to slot 1');
-  assert(G.houses.length === 5 && G.festival && G.patrons && G.tut && Array.isArray(G.bonds) && G.dynasty.gen === 1 && G.tally.wins === 8 && Array.isArray(G.armoury) && G.smith.stock.length === 4 && G.roster[0].gear.weapon.r === 4 && ARMOR_SLOTS.every(sl => G.roster[0].gear[sl].r === 5) && G.roster[0].armor === 0 && SLOTS.every(sl => G.roster[1].gear[sl] === null) && G.roster.every(g => Array.isArray(g.story)) && G.roster.every(g => g.rank > 0 && g.perkPending > 0), 'old save gains the newer systems');
+  assert(G.houses.length === 5 && G.festival && G.patrons && G.tut && Array.isArray(G.bonds) && G.dynasty.gen === 1 && G.tally.wins === 8 && Array.isArray(G.armoury) && G.smith.stock.length === 4 && G.roster[0].gear.weapon.r === 4 && ARMOR_SLOTS.every(sl => wears(G.roster[0].cls, sl) ? G.roster[0].gear[sl].r === 5 : G.roster[0].gear[sl] === null) && G.roster[0].armor === 0 && SLOTS.every(sl => G.roster[1].gear[sl] === null) && G.roster.every(g => Array.isArray(g.story)) && G.roster.every(g => g.rank > 0 && g.perkPending > 0), 'old save gains the newer systems');
   for (let i = 0; i < 7; i++) { endDay(); G.pendingEvent = null; }
   assert(slotInfo(1).day === 8 && slotInfo(1, true).day === 5, 'autosave and games-day backup');
   assert(copyToSlot(3) && slotInfo(3).day === 8, 'copy to another slot');
@@ -7759,6 +8063,37 @@ test('the interface: a week is ended from its button, and a practice bout is beg
   assert(fight && fight.wild === true && fight.bout === null && fight.B.wild === 'forest' && $('#arena').hidden === false && /Some wolves/.test($('#arenaHead').innerHTML), 'a fight in the province does not open the arena');
 }));
 
+test('the interface: a match with a friend is set up in its window, fought on the sand as a match, and comes to nothing in the campaign', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 1; newGame(); G.tut.on = false; G.tut.hints = false; ui.handsTold = true;
+  while (modalQueue.length) closeModal();
+  const g = G.roster.find(m => !m.beast), wins = g.wins, purse = G.denarii;
+  ACTIONS.netopen();
+  assert(modalQueue[0].includes('data-act="netinvite"') && modalQueue[0].includes('data-act="netanswer"'), 'the window does not offer to invite or to answer');
+  // the other game, played by hand: its line and its session, joined to a session of this game's as the window joins one
+  const q = [[], []], L = [0, 1].map(i => ({ opened() {}, heard() {}, closed() {}, send(s) { q[1 - i].push(s); }, close() {} })), pass = i => { for (const x of q[i].splice(0)) L[i].heard(x); };
+  ui.net = { step: 'invite', code: 'LMM1.x.' }; netJoin(L[0], true); refreshNet();
+  const T = netSession(L[1], false);
+  assert(modalQueue[0].includes('LMM1.x.') && modalQueue[0].includes('data-act="netconnect"'), 'until the line is open the window shows the invitation');
+  L[0].opened(); L[1].opened(); pass(0); pass(1);
+  assert(ui.net.S.stage === 'lobby' && modalQueue[0].includes('data-act="netman" data-v="' + g.id + '"'), 'the lobby does not offer the men of the school');
+  ACTIONS.netman(String(g.id)); pass(1);
+  netChoose(T, makeGladiator(30, { cls: 'thraex' })); netSetReady(T, true); pass(0);
+  assert(modalQueue[0].includes('data-act="netready"') && /Strength/.test(modalQueue[0]), 'their man is not shown in the lobby');
+  ACTIONS.netready(); pass(1); pass(0);
+  assert(fight && fight.net === ui.net.S && fight.B.duo && fight.B.cutins && !fight.B.askAb && fight.B.me.team === 0 && !modalQueue.length && $('#arena').hidden === false, 'both ready, and the match is not on the sand');
+  assert(fight.B.fighters[0].g !== g && fight.B.fighters[0].g.name === g.name, 'he goes out as a copy of himself');
+  ACTIONS.pause(); ACTIONS.skip(); ACTIONS.cutins();
+  assert(!fight.paused && !fight.finished && fight.B.cutins, 'a match is stopped, skipped or changed by one player alone');
+  handDown(fight.B, 'strike');
+  assert(fight.net.match.mine.length === 1 && fight.B.inp.hitT === 0, 'a blow is struck at once, not sent to be struck in both games alike');
+  fight.net.match.off = 'gone'; finishFight();
+  assert(fight.finished && modalQueue[0].includes('data-act="netopen"'), 'a match called off does not say so');
+  ACTIONS.netleave();
+  assert(!fight && $('#arena').hidden === true && !ui.net, 'the match is not left');
+  assert(g.wins === wins && G.denarii === purse, 'a match reached the campaign');
+}));
+
 // A place of the town is named in eight tables of five scripts (its ground on the map of the town or of the province, its
 // name, what is said of it, its screen, its picture, who comes to it, what the picture says under the pointer), and a place
 // left out of one is found here.
@@ -7876,6 +8211,33 @@ test('sound: every sound asked for by name is one there is', () => {
 // What is asked of somebody is answered on the screen for the rest of the week: the dealer's word on a haggle, a
 // patron's on a petition, a rival house's on an offer, what a night at the tavern came to. (Three of the four were
 // once written down under one word and looked for under another, and nobody was ever told anything.)
+test('the interface: the journal is one window of three pages, opened by J anywhere and Q out in the province and shut by either: its quests with what has been finished with, the story act by act with the faces of those it has brought, and the lore of the province as it is learned', () => wholeGame()(function () {
+  newGame(); G.tut.on = false; G.denarii = 50000; G.tally.wins = 1;
+  const page = () => modalQueue[0] || '', shut = () => { while (modalQueue.length) closeModal(); };
+  ACTIONS.journal('story');
+  assert(journalUp() && page().startsWith('<div class="quests">') && /jempty/.test(page()), 'the journal does not open on its story, or says something of a story not yet begun');
+  ACTIONS.journal(); assert(!modalQueue.length, 'the journal asked for again while it is up is not shut');
+  const tell = id => { const E = EVENTS[id]; E.opts[0].run(E.make()); };
+  tell('sagaScroll'); tell('sagaStrongbox'); G.patrons.guild = 30; tell('sagaPyre');
+  ACTIONS.journal('story');
+  const p = page(), acts = p.match(/class="jact( [^"]*)?"/g) || [];
+  assert(acts.length === 4 && acts.filter(a => /shut/.test(a)).length === 3 && /jact now/.test(p), 'the story is not four acts with the first under way and the three after it shut: ' + acts);
+  for (const x of G.dynasty.saga.told) assert(p.includes(x.t) && p.includes(sagaTitle(x)), 'a chapter told is not in the journal with its title: ' + x.id);
+  assert(p.includes(sagaJournal().next) && !p.includes(SAGA_ACTS[1].name), 'the journal does not say what is waited for, or names an act not begun');
+  const faces = (p.match(/data-folk="[^"]+"/g) || []).map(x => x.slice(11, -1));
+  assert(faces.length === sagaCast().length && faces.every(f => folkSaid(f)), 'those the story has brought have no faces, or faces nobody can paint: ' + faces);
+  ACTIONS.jtab('lore'); assert(ui.jtab === 'lore' && /jempty/.test(page()), 'the lore of a province not yet seen is not empty');
+  const M = wildMap(); M.fog = M.fog.map(() => 255); M.relics.push('crest'); M.story = 2;
+  const t = taleOf('oak'); t.step = 1; t.end = Object.keys(TALES.oak.lore)[0]; taleMove('oak', 'end');
+  ACTIONS.jtab('lore'); const L = page();
+  assert(L.includes(TALES.oak.name) && L.includes(Object.values(TALES.oak.lore[t.end])[0]) && L.includes(RELICS.crest.name) && L.includes(eagleLead()), 'the lore does not have the story told, the relic found or the eagle');
+  assert(LANDMARKS.every(k => !(LORE[k] || taleLore(k)) || L.includes(taleLore(k) || LORE[k])), 'a landmark seen is not in the lore with what is said of it');
+  ACTIONS.jtab('quests');
+  assert(page().includes('class="qpast"') && page().includes(TALES.oak.name), 'what has been finished with is not among the quests');
+  shut();
+  assert(menuModal().includes('data-act="menujournal"'), 'the menu has no way into the journal');
+}));
+
 test('the interface: what the dealer, a patron, a rival house and the tavern answer is said on the screen, until the week is out', () => wholeGame()(function () {
   newGame(); G.denarii = 5000;
   const m = G.market[0]; ui.tab = 'market'; ui.msel = m.id;
@@ -7914,6 +8276,27 @@ test('the interface: nothing is kept in the middle of a fight, whatever is press
   ACTIONS.helptut(); assert(!G.tut.on && kept().denarii === purse && fight && !fight.finished, 'the tour was begun again from Help in the middle of a fight');
   assert(viewHelpHasTour(), 'Help offers the tour, and during a fight its button cannot be pressed');
   function viewHelpHasTour() { ui.helpTab = 'fights'; const h = helpModal(); return /data-act="helptut" disabled/.test(h); }
+}));
+
+// The saves window: the five slots down its side, each with the face of the best man of its save, and the one chosen
+// whole beside them. It opens on the slot being played, so that going on is one click; an empty slot offers the three
+// ways to fill it; and it says where the campaigns are kept.
+test('the interface: the saves window shows every slot, opens on the one being played, and shows the one picked', () => wholeGame()(function () {
+  for (const k in mem) delete mem[k];
+  slot = 2; newGame(); G.tut.on = false; G.label = 'The Red House'; save();
+  slot = 4; newGame(); G.tut.on = false; save(); titleEnd();      // (the campaign is begun: the main menu is behind it)
+  ACTIONS.saves(); let h = modalQueue[0];
+  assert(h.startsWith('<div class="saves">') && (h.match(/class="savetile/g) || []).length === SLOT_COUNT, 'the window does not list every slot');
+  assert(ui.saveSel === 4 && /savetile on[^"]*cur" data-act="slotpick" data-v="4"/.test(h), 'it does not open on the slot being played');
+  assert((h.match(/data-sface="2:0"/g) || []).length === 1 && /data-sface="4:0"/.test(h), 'a slot in use shows no face of its best man');
+  assert(slotInfo(2).men.length === G.roster.length && slotInfo(2).powers[0] >= slotInfo(2).powers[slotInfo(2).powers.length - 1], 'the men of a save are not its strongest first');
+  ACTIONS.slotpick(2); h = modalQueue[0];
+  assert(ui.saveSel === 2 && h.includes('value="The Red House"') && h.includes('data-act="slotload" data-v="2"') && h.includes('data-act="slotdel" data-v="2"'), 'the slot picked is not shown whole, with its name and what can be done with it');
+  ACTIONS.slotpick(3); h = modalQueue[0];
+  assert(['slotnew', 'slotcopy', 'slotimport'].every(a => h.includes(`data-act="${a}" data-v="3"`)) && !h.includes('data-act="slotload"'), 'an empty slot does not offer the ways to fill it');
+  assert(h.includes($t('main.savesModal.where.kept_in_the_programs_own_folder')) || h.includes($t('main.savesModal.where.kept_in_this_browser_on_this')), 'the window does not say where the campaigns are kept');
+  ACTIONS.slotdel(2); ACTIONS.slotpick(2); assert(ui.confirmSlot === null && slotInfo(2), 'a delete half asked for outlives picking another slot');
+  closeModal();
 }));
 
 test('the main menu: the game opens on it, says nothing of the campaign until the player goes on, and keeps no house that was never begun', () => {

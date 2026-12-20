@@ -15,7 +15,7 @@ function campFlame() { return Math.max(0, Math.min(1, (campUp() - 0.78) / 0.22))
 // The eagle over the column: how fast she flies, how far behind the column's own movements she is (seconds), and how
 // slowly she comes round to a new heading (the share of the old heading she still has after a second).
 const EAGLE = { speed: 104, lag: 0.55, turn: 0.07 };
-const prov = { land: null, raf: 0, last: 0, prev: 0, path: null, trail: [], face: 'down', walk: 0, moving: false, mini: 0, saved: 0, camX: 0, camY: 0, hint: 0, big: false, night: -1e9 };
+const prov = { land: null, raf: 0, last: 0, prev: 0, path: null, trail: [], face: 'down', walk: 0, moving: false, mini: 0, saved: 0, camX: 0, camY: 0, hint: 0, big: false, night: -1e9, listed: null };
 
 // ---------- the landmarks, as the land paints them ----------
 // The pictures of the forty landmarks on the map are written here, outside the painting of the land (provLandSteps,
@@ -341,6 +341,36 @@ function provMarks(setDown, { R, sh2, tree, house }, { on, GR, HL, SD, MS, FO, b
     sh2(x - 1, y + 10, 20); R(x, y - 2, 14, 12, '#d9c9a0'); R(x, y - 2, 14, 1, '#efe2bc'); R(x - 1, y - 8, 16, 6, '#8a5a32'); R(x - 1, y - 8, 16, 1, '#a8703c'); R(x + 5, y + 4, 4, 6, '#3a2416'); R(x + 10, y, 3, 3, '#3a2a1c');
     R(x + 18, y - 8, 1, 18, '#5a4326'); R(x + 18, y - 8, 5, 1, '#5a4326'); R(x + 21, y - 7, 2, 3, '#c9a21e'); R(x + 21, y - 4, 2, 1, '#8a6a1e');
     for (let q = 0; q < 9; q++) { R(x + 22 + q * 2, y + 6, 2, 4, q % 2 ? '#7a5a34' : '#8a6a3a'); if (q % 3 === 0) R(x + 22 + q * 2, y + 10, 1, 3, '#3a2a1c'); } R(x + 22, y + 6, 18, 1, '#a8834a');
+  });
+  // -- the three added last: each takes its ground after all the rest, so that none of the others moves for it --
+  // the silver mine: the hillside opened, a mouth propped with timber, the spoil heap grey below it, and the windlass over the shaft
+  setDown(49, on(HL, $t('province.provMarks.the_high_fells')), 20, $t('province.provMarks.the_silver_mine'), (x, y) => {
+    sh2(x - 2, y + 10, 44);
+    for (let q = 0; q < 22; q++) { const w = Math.round(6 + q * 1.1); R(x + 14 - w, y - 12 + q, w * 2, 1, q < 2 ? '#a9a070' : q % 4 === 3 ? '#8a8258' : '#9c9466'); R(x + 14 + w - Math.round(w * 0.35), y - 12 + q, Math.round(w * 0.35), 1, '#7c7550'); }      // the hill it is cut into
+    R(x + 8, y - 2, 12, 12, '#1c1612'); R(x + 9, y - 1, 10, 11, '#2a201a'); R(x + 7, y - 4, 14, 2, '#6b4f2c'); R(x + 7, y - 4, 14, 1, '#8a6a3a'); R(x + 7, y - 2, 2, 12, '#6b4f2c'); R(x + 19, y - 2, 2, 12, '#5a4326');      // the mouth, and its timbers
+    R(x + 13, y + 3, 2, 2, '#f5c04a');                                                                                                                   // a lamp inside
+    for (let q = 0; q < 7; q++) R(x + 24 + q, y + 4 - Math.round(q * 0.6), 14 - q, 1, q % 2 ? '#8f8a84' : '#a39e96'); R(x + 24, y + 9, 16, 1, '#6d6858');           // the spoil heap
+    R(x + 34, y - 12, 1, 14, '#5a4326'); R(x + 41, y - 12, 1, 14, '#5a4326'); R(x + 33, y - 13, 10, 2, '#6b4f2c'); R(x + 36, y - 11, 4, 3, '#7a5a34'); R(x + 38, y - 8, 1, 8, '#c9b890');      // the windlass over the shaft
+    R(x - 2, y + 6, 8, 3, '#5e4426'); R(x - 1, y + 4, 6, 2, '#8f8a84'); R(x - 1, y + 9, 2, 1, '#2a1c14'); R(x + 4, y + 9, 2, 1, '#2a1c14');                            // a cart of ore
+  });
+  // the posting station: the inn by the road under its red roof, its yard wall, the stable, and the milestone at the gate
+  setDown(50, (tx, ty) => on(GR, $t('province.provMarks.the_long_meadows'))(tx, ty) && byRoad(tx, ty), 22, $t('province.provMarks.the_posting_station'), (x, y) => {
+    sh2(x - 2, y + 10, 48);
+    R(x, y - 8, 26, 18, '#e2d4b4'); R(x, y - 8, 26, 1, '#f4ead0'); R(x - 2, y - 15, 30, 7, '#b5522e'); R(x - 2, y - 15, 30, 1, '#d06a3e'); for (let q = 0; q < 30; q += 4) R(x - 2 + q, y - 15, 1, 7, '#963f22');      // the inn
+    R(x + 3, y - 5, 4, 3, '#3a2a1c'); R(x + 11, y - 5, 4, 3, '#3a2a1c'); R(x + 19, y - 5, 4, 3, '#3a2a1c'); R(x + 10, y + 2, 6, 8, '#3a2416'); R(x + 9, y + 1, 8, 1, '#c9b890');
+    R(x + 28, y - 1, 16, 11, '#8a6a3a'); R(x + 28, y - 1, 16, 1, '#a8834a'); R(x + 27, y - 5, 18, 4, '#7a6a52'); R(x + 27, y - 5, 18, 1, '#9a8a6a'); R(x + 31, y + 2, 10, 8, '#2a1c14'); R(x + 33, y + 4, 6, 3, '#6b4a2e');      // the stable, a horse in it
+    R(x + 44, y + 7, 6, 1, '#b5aa94'); R(x - 6, y + 7, 6, 1, '#b5aa94');                                                                                  // the yard wall either side
+    R(x + 48, y + 1, 3, 9, '#d8d2c0'); R(x + 48, y + 1, 3, 1, '#f0e8d6'); R(x + 50, y + 2, 1, 8, '#b5aa94');                                                // the milestone
+    R(x + 22, y - 19, 2, 4, '#8f8a84');                                                                                                                  // the chimney of the bath house
+  });
+  // the smugglers' cove: a shoulder of cliff come down to the beach, the cave in the foot of it, a boat drawn up and the casks
+  setDown(51, (tx, ty) => on(SD)(tx, ty) && byWater(tx, ty) && wildRegion(tx * 10, ty * 10) !== $t('province.provMarks.blackmere'), 18, $t('province.provMarks.the_smugglers_cove'), (x, y) => {
+    sh2(x, y + 10, 38);
+    for (let q = 0; q < 26; q++) { const w = Math.round(4 + q * 0.75 + (wildHash(q, 3, 1951) - 0.5) * 2); R(x + 12 - w, y - 16 + q, w * 2, 1, q < 2 ? '#7a8a5a' : '#a89a80'); R(x + 12 + w - Math.round(w * 0.4), y - 16 + q, Math.round(w * 0.4), 1, '#857864'); if (q % 5 === 4) R(x + 12 - w, y - 16 + q, w * 2, 1, '#968a72'); }      // the cliff
+    R(x + 6, y + 1, 11, 9, '#1c1612'); R(x + 7, y, 9, 1, '#1c1612'); R(x + 8, y - 1, 7, 1, '#2a201a');                                                         // the cave in its foot
+    R(x + 24, y + 6, 14, 3, '#6b4f2c'); R(x + 24, y + 6, 14, 1, '#8a6a3a'); R(x + 23, y + 5, 2, 2, '#6b4f2c'); R(x + 37, y + 5, 2, 2, '#6b4f2c'); R(x + 30, y - 3, 1, 9, '#5a4326');      // a boat drawn up, her mast
+    for (const [bx, by] of [[18, 6], [20, 3]]) { R(x + bx, y + by, 4, 4, '#7a5a34'); R(x + bx, y + by + 1, 4, 1, '#3a2a1c'); }                                // casks at the mouth
+    R(x + 2, y + 7, 2, 3, '#b8703c'); R(x + 2, y + 6, 2, 1, '#d08a54');                                                                                  // an amphora
   });
 }
 // The way up to the great ones: trees, stones or figures set in pairs along the path to the door.
@@ -5389,7 +5419,7 @@ function provClick(cv, e) {
   const F = G.field, on = provOn(x, y), site = on && !on.out && !on.home && !on.landmark ? on : null;
   let tx = x, ty = y, dest = null, land = null;
   if (on && on.home) { tx = WILD.TOWN.x + 12; ty = WILD.TOWN.y; dest = 'Home'; }
-  else if (site) { tx = site.x; ty = site.y; dest = site.name; land = typeof landSiteScene === 'function' && !placeIs(site) ? landSiteScene(site) : null; }      // (a lair, a camp or a bounty's ground beside a landmark is gone into itself, and not the landmark: as provStep has it)
+  else if (site) { tx = site.x; ty = site.y; dest = site.name; land = typeof landSiteHere === 'function' ? landSiteHere(site) : null; }      // (a lair, a camp or a bounty's ground beside a landmark is gone into itself, and not the landmark: as provStep has it)
   else if (on && on.landmark && !on.dw) {
     const sp = landmarkSpots()[on.name];
     if (sp && Math.hypot(sp.x - on.x, sp.y - on.y - 20) < 110) { tx = sp.x; ty = sp.y; dest = on.name; land = typeof LAND_SCENES !== 'undefined' && LAND_SCENES[on.name] ? on.name : null; }
@@ -5433,9 +5463,10 @@ function provDoor(p) {
 // ---------- roaming bands on the move ----------
 // A band finds its way as the column does (wildRoute): round a pond, not up against it. Outlaws go as men leading
 // mules would, by the road where one serves and slower over rough ground; wolves keep to the woods and the hills for
-// choice, and shun a road. What a band is doing from one moment to the next (its way, and the trail its leader has
-// left for the rest to follow) is kept here and not in the save: a band that is loaded again picks a new way.
-const PACK = { roam: 70, far: 240, near: 95, plan: 0.5, trail: 16, sight: 150, scent: 70 };      // sight, scent: how far off outlaws, and wolves, show that they have marked you (they do nothing about it until you are nearer)
+// choice, and shun a road. Where it goes next is the rules' (packGoal). What a band is doing from one moment to the
+// next (its way, and the trail its leader has left for the rest to follow) is kept here and not in the save: a band
+// that is loaded again picks a new way.
+const PACK = { far: 240, near: 95, leash: 180, plan: 0.5, trail: 16, sight: 150, scent: 70 };      // leash: how far from their own ground outlaws will follow you      // sight, scent: how far off outlaws, and wolves, show that they have marked you (they do nothing about it until you are nearer)
 const packCost = kind => { if (kind !== 'wolves') return null; if (!PACK.wolf) { const c = []; c[T_GRASS] = 1; c[T_MEADOW] = 1.1; c[T_SAND] = 1.2; c[T_FOREST] = 0.7; c[T_HILL] = 0.85; c[T_MARSH] = 1.6; c[T_ROAD] = 1.8; c[T_BRIDGE] = 1.3; PACK.wolf = c; } return PACK.wolf; };
 function packMind(p) {
   const M = prov.minds || (prov.minds = new Map());
@@ -5444,21 +5475,24 @@ function packMind(p) {
   return m;
 }
 function packStep(p, dt) {
-  const F = G.field, m = packMind(p), near = Math.hypot(p.x - F.x, p.y - F.y), chase = p.kind === 'patrol' && near < PACK.near && !homeGround(F.x, F.y);      // (under the walls of the town nobody is hunted)
+  const F = G.field, m = packMind(p), near = Math.hypot(p.x - F.x, p.y - F.y), chase = p.kind === 'patrol' && near < PACK.near && !homeGround(F.x, F.y) && Math.hypot(p.x - p.hx, p.y - p.hy) < PACK.leash;      // (under the walls of the town nobody is hunted, and nobody is followed far from where the band keeps)
   m.moving = false;
   if (chase) {                                 // after you: and the way is looked at again as you move
     p.wait = 0; m.plan -= dt;
     if (!m.chasing || m.plan <= 0 || !m.path) { m.plan = PACK.plan; m.path = wildRoute(p.x, p.y, F.x, F.y); p.tx = F.x; p.ty = F.y; }
     m.chasing = true;
   } else {
-    if (m.chasing) { m.chasing = false; m.path = null; p.tx = p.x; p.ty = p.y; }      // you have got clear: they stand, and then go back to their round
+    if (m.chasing) { m.chasing = false; m.path = null; p.tx = p.x; p.ty = p.y; p.wait = rand(1, 2); }      // you have got clear: they stand, and then go back to their round
     if (p.wait > 0) { p.wait -= dt; return; }
     if (!m.path) {
       if (Math.hypot(p.tx - p.x, p.ty - p.y) < 2) {      // somewhere new on their own ground, after a halt
-        p.tx = clamp(p.hx + rand(-PACK.roam, PACK.roam), 20, WILD.W - 20); p.ty = clamp(p.hy + rand(-PACK.roam, PACK.roam), 20, WILD.H - 20); p.wait = rand(1, 5); return;
+        const g = packGoal(p);
+        if (!g) { p.wait = rand(2, 4); return; }
+        p.tx = g.x; p.ty = g.y; m.home = !!g.home; p.wait = g.home ? 0 : rand(1, 5); return;
       }
       const way = wildRoute(p.x, p.y, p.tx, p.ty, packCost(p.kind));
-      if (!way || pathLength(p.x, p.y, way) > PACK.far) { p.tx = p.x; p.ty = p.y; return; }      // in the water, or the far side of it: they think again
+      if (!way && m.home) { p.hx = p.x; p.hy = p.y; }      // no way back to their old ground: where they are is theirs now
+      if (!way || (!m.home && pathLength(p.x, p.y, way) > PACK.far)) { p.tx = p.x; p.ty = p.y; p.wait = rand(0.5, 1.5); return; }      // the far side of the water: they think again
       m.path = way;
     }
   }
@@ -5543,7 +5577,7 @@ function provStep(dt) {
   }
   const here = tied ? null : wildSites().find(s => Math.hypot(s.x - F.x, s.y - F.y) < 13);
   // (what waits at a landmark that has a picture of its own is not sprung on the column as it comes up: the place is gone up to, below, and whoever it is stands there with a mark over him until he is spoken to: lands.js)
-  const pictured = here && typeof landSiteScene === 'function' && !placeIs(here) ? landSiteScene(here) : null;      // (a lair, a camp or a ruin has pictures of its own, of its inside: rooms.js)
+  const pictured = here && typeof landSiteHere === 'function' ? landSiteHere(here) : null;      // (a lair, a camp or a ruin has pictures of its own, of its inside: rooms.js; unless the landmark it is at has the way into it in its picture)
   if (here && !pictured && F.at !== here.id) { F.at = here.id; if (wildVisit(here)) { villageStill(); save(); showEvent(); return; } }
   else if (!here) F.at = null;
   // A landmark that has a picture of its own (lands.js): the column stopping at it goes up to it, as it goes in at a
@@ -5653,10 +5687,12 @@ function marchWord() {
   const n = marchDays(pathCost(F.x, F.y, prov.path)), miss = daysToGames() <= n && n > 0;
   return { text: `${(prov.dest || $t('province.marchWord.text.your_mark')).toUpperCase()}: ${n === 0 ? $t('province.marchWord.text.there_this_week') : $t('province.marchWord.text.n_week_v_to_go_arriving_week_v2', { n, v: n === 1 ? '' : 'S', v2: G.day + n })}${miss ? $t('province.marchWord.text.the_games_will_be_held_without') : ''}`, miss };
 }
-// Whatever the mouse is resting on: a known place, the town, or nothing.
+// Whatever the mouse is resting on: a known place, the town, or nothing. Off the map, the place it rests on in the
+// list beside it.
 function provHover() {
   const m = prov.mouse;
-  if (!m || !G.field) return null;
+  if (!G.field) return null;
+  if (!m) { const st = prov.listed && siteById(prov.listed); return st && siteKnown(st) ? st : null; }
   return provOn(prov.big ? m.u * WILD.W : prov.camX + m.u * PROV.VW, prov.big ? m.v * WILD.H : prov.camY + m.v * PROV.VH);
 }
 // And whatever stands at a spot of the map: what the mouse is told of, and what a click there sends the column to.
@@ -6735,10 +6771,16 @@ function drawProvince(cv, T) {
   // whatever the mouse is on says what it is
   const hv = provHover();
   if (hv) {
-    const [lines, sk] = hoverLines(hv), hx = hv.x - camX, hy = hv.y - camY;
+    const [lines, sk] = hoverLines(hv), hx = hv.x - camX, hy = hv.y - camY, ex = clamp(hx, 14, PROV.VW - 14), ey = clamp(hy, 22, PROV.VH - 14);
     ctx.strokeStyle = 'rgba(245,213,132,.8)'; ctx.lineWidth = 1;
-    if (hv.out) ctx.strokeRect(Math.round(hx - hv.out.w / 2) - 1.5, Math.round(hy - hv.out.h) - 1.5, hv.out.w + 3, hv.out.h + 6); else ctx.strokeRect(Math.round(hx) - 11.5, Math.round(hy) - 12.5, 23, 20);
-    provCard(ctx, hx, hy - (hv.out ? hv.out.h : 8), lines, sk, LU, PROV.VW, PROV.VH);
+    if (ex !== hx || ey !== hy) {      // (a place in the list that is off the map as it is shown: an arrow at the edge points the way to it, with its card)
+      const a = Math.atan2(hy - ey, hx - ex), c = Math.cos(a), s = Math.sin(a), pt = (f, g) => [Math.round(ex + c * f - s * g) + 0.5, Math.round(ey + s * f + c * g) + 0.5];
+      provCard(ctx, ex - c * 16, ey - s * 16 - 6, lines, sk, LU, PROV.VW, PROV.VH);
+      ctx.fillStyle = '#e0aa3e'; ctx.strokeStyle = '#100a06'; ctx.beginPath(); ctx.moveTo(...pt(9, 0)); ctx.lineTo(...pt(-6, -8)); ctx.lineTo(...pt(-2, 0)); ctx.lineTo(...pt(-6, 8)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      if (hv.out) ctx.strokeRect(Math.round(hx - hv.out.w / 2) - 1.5, Math.round(hy - hv.out.h) - 1.5, hv.out.w + 3, hv.out.h + 6); else ctx.strokeRect(Math.round(hx) - 11.5, Math.round(hy) - 12.5, 23, 20);
+      provCard(ctx, hx, hy - (hv.out ? hv.out.h : 8), lines, sk, LU, PROV.VW, PROV.VH);
+    }
   }
   // night falls when camp is made, and lifts again
   if (campUp() >= 0) {
@@ -7012,16 +7054,7 @@ function drawMini(cv) {
 
 // The places you know of and have not dealt with, to set out for with a click: first what you were sent for or gave
 // your word on, then the rest, nearest first. Each says what kind of matter it is, and a man's journey says whose.
-// The camp's column is read whole beside the map, so the list of places is as long as the room left for it: six at
-// most, fewer when the day's note, a lead, a landmark's own panel or a big school take the height (one at least).
-const PLACE_ROWS = 6;
-function placeRoom() {
-  const F = G.field; if (!F) return PLACE_ROWS;
-  const men = G.roster.filter(g => !g.away), lead = eagleLead() && wildMap().story < 6, here = !!(landmarkHere() && landUseState(landmarkHere()));
-  const promised = men.some(g => g.quest && QUESTS[g.quest.id] && !wildSites().some(st => (st.journey || QUEST_SITE[st.kind]) && questAt(st) === g && siteKnown(st)));
-  const used = 372 + (F.note && F.note.day === G.day ? 50 : 0) + (lead ? 28 : 0) + (promised ? 28 : 0) + (here ? 120 : 0) + (men.length > 2 ? Math.ceil(men.length / 2) * 26 : Math.max(1, men.length) * 32);
-  return clamp(Math.floor((innerHeight / (ui.z || 1) - 16 - used - 22) / 25), 1, PLACE_ROWS);
-}
+// Every one of them is listed: the list scrolls in the room the camp's column leaves it (style.css).
 const TIER_WORD = ['slight', 'some', 'real', 'grave', 'deadly'];
 function placeRows() {
   const F = G.field, M = wildMap();
@@ -7039,14 +7072,13 @@ function compassHtml(x, y) {
   return `<span class="pcomp ${near ? 'here' : ''}"${tip(near ? $t('province.compassHtml.you_are_standing_at_it') : wayTo(x, y).replace(/^./, c => c.toUpperCase()) + '.')}><span class="ring">${near ? '' : `<i style="transform:rotate(${deg}deg)"></i>`}</span><b class="num">${near ? '&middot;' : n === 0 ? '&lt;1' : n}</b><small>${near ? $t('province.compassHtml.here') : n <= 1 ? $t('province.compassHtml.week') : $t('province.compassHtml.weeks')}</small></span>`;
 }
 function placesHtml() {
-  const all = placeRows(), show = placeRoom();
+  const all = placeRows();
   if (!all.length) return `<div class="listnote">${$t('province.placesHtml.no_place_is_known_yet_walk_on_or')}</div>`;
-  return all.slice(0, show).map(({ st, tag, sub, name, what }) => { const dz = siteDanger(st);
+  return all.map(({ st, tag, sub, name, what }) => { const dz = siteDanger(st);
     return `<div class="lrow place" data-act="wildgo" data-v="${st.id}"${tip($t('province.placesHtml.v_v2_click_to_set_out_for_it', { v: what ? what + '\n' : '', v2: dz ? $t('province.placesHtml.danger_dz_of_5', { dz }) : $t('province.placesHtml.no_danger_known') }))}>
       ${compassHtml(st.x, st.y)}
       <div class="grow"><span class="t ${tag ? 'gold' : ''}">${tag ? `<span class="ptag ${tag.toLowerCase()}">${tag}</span>` : ''}${name}</span><small>${sub ? sub + ' &middot; ' : ''}${wildRegion(st.x, st.y)}</small></div>
-      ${dz ? `<span class="pdanger"><span class="skulls">${'<i></i>'.repeat(dz)}</span><small>${TIER_WORD[dz - 1]}</small></span>` : `<span class="pdanger"><small class="safe">${$t('province.placesHtml.no_fight_known')}</small></span>`}</div>`; }).join('')
-    + (all.length > show ? `<div class="listnote">${$t('province.placesHtml.and_v_more_on_the_whole_map', { v: all.length - show })}</div>` : '');
+      ${dz ? `<span class="pdanger"><span class="skulls">${'<i></i>'.repeat(dz)}</span><small>${TIER_WORD[dz - 1]}</small></span>` : `<span class="pdanger"><small class="safe">${$t('province.placesHtml.no_fight_known')}</small></span>`}</div>`; }).join('');
 }
 // Where the column stands just now: what it could bring to a fight, the ground it is on, and the way home.
 function campNowHtml() {
@@ -7094,11 +7126,11 @@ function provFrame(ts) {
   prov.raf = requestAnimationFrame(provFrame);
 }
 
-// ---------- the quests window: everything the school has been asked to do, in one place ----------
+// ---------- the quests: everything the school has been asked to do, in one place (the first page of the journal, main.js) ----------
 // What was taken on at the fountain, what the Magistrate has posted, what was promised to a man of yours, and the
 // trail of the eagle: each with who asked, where it is, how far, how dangerous, how long is left and what it pays,
-// and a button to set out for it.
-function questsModal() {
+// and a button to set out for it; and, last, what has been finished with.
+function questsPage() {
   const F = G.field, M = wildMap(), dn = n => `${n} week${n === 1 ? '' : 's'}`, from = F ? [F.x, F.y] : [WILD.TOWN.x + 22, WILD.TOWN.y];
   // how long the march is, by the way the column would actually take
   const march = (x, y) => { const path = wildRoute(from[0], from[1], x, y); return path ? marchDays(pathCost(from[0], from[1], path)) : null; };
@@ -7139,20 +7171,28 @@ function questsModal() {
   // ---- the eagle ----
   { const lead = eagleLead(); if (lead) { const st = wildSites().find(s => ['deserter', 'battlefield', 'chief', 'barrow'].includes(s.kind) && siteLive(s) && M.marks[s.id]), n = st ? march(st.x, st.y) : null;
       groups.push([$t('province.questsModal.the_lost_eagle'), [card('eagle', $t('province.questsModal.the_eagle_of_the_seventeenth'), st ? `${st.name}, ${wildRegion(st.x, st.y)}` : $t('province.questsModal.the_trail_of_a_lost_legion'), (st ? chip(far(st.x, st.y, n)) + (siteDanger(st) ? chip(sk(siteDanger(st)), 'plain') : '') : '') + chip($t('province.questsModal.step_min_of_5', { min: Math.min(5, M.story) })) + chip($t('province.questsModal.rows.no_time_limit')), lead, st ? go(st.id) : '')]]); } }
+  // ---- what has been finished with, newest first ----
+  { const P = (G.questsPast || []).slice().reverse(), END = { done: ['done', 'good'], well: [$t('province.questsModal.owe.done_well'), 'gold'], failed: ['failed', 'bad'], dropped: [$t('province.questsPage.END.given_up'), 'bad'], lapsed: [$t('province.questsPage.END.let_lapse'), 'bad'] },
+      KIND = { town: $t('province.questsPage.KIND.for_the_town'), bounty: $t('province.questsPage.KIND.a_bounty'), journey: $t('province.questsPage.KIND.a_journey'), tale: $t('province.questsPage.KIND.a_story_of_the_province'), eagle: $t('province.questsPage.KIND.the_lost_eagle') };
+    const rows = P.map(x => { const E = END[x.end] || END.done;
+      return `<div class="qpast"><div class="qt">${$t('province.questsPage.rows.t_v_v2_week_d', { t: x.t, v: x.who ? `${x.who} &middot; ` : '', v2: KIND[x.k] || '', d: x.d })}</div>${x.pay ? chip($t('province.questsPage.rows.pay_denarii', { pay: x.pay }), 'gold') : ''}${chip(E[0], E[1])}</div>`; });
+    if (rows.length) groups.push([`${$t('province.questsPage.finished_the_last_length', { length: rows.length })}`, [`<div class="qpastlist">${rows.join('')}</div>`], 30 + 34 * Math.ceil(rows.length / 2)]); }
   // ---- the head of it: what presses ----
   const urgent = errands().filter(q => q.until - G.day <= 3).length + (bountyLive() && G.bounty.until - G.day <= 3 ? 1 : 0), toCollect = owed().reduce((s2, q) => s2 + q.owedPay, 0), promised = errands().reduce((s2, q) => s2 + q.pay, 0) + (bountyLive() ? G.bounty.pay : 0);
   const head = `<div class="qsum">${$t('province.questsModal.head.v_v2_v3_v4_done_so_far', { v: urgent ? `<span class="bad">${$t('province.questsModal.head.urgent_will_not_wait_three_weeks', { urgent })}</span>` : `<span>${$t('province.questsModal.head.nothing_presses')}</span>`, v2: promised ? `<span>${$t('province.questsModal.head.promised_denarii_promised_for', { promised })}</span>` : '', v3: toCollect ? `<span class="gold">${$t('province.questsModal.head.tocollect_waiting_at_the', { toCollect })}</span>` : '', v4: G.questsDone || 0 })}</div>`;
-  return `<div class="quests"><h2>${$t('province.questsModal.quests_v', { v: F ? $t('province.questsModal.from_where_the_column_stands') : $t('province.questsModal.from_the_town_gate') })}</h2>${head}
+  return `${head}
     ${groups.length ? (() => {
       // The window is read whole: its cards stand two abreast, and when even so they would not fit (about five rows of
       // them, with a heading to a group), each group has a tab of its own and one is shown at a time.
-      const rows = groups.reduce((n, g) => n + Math.ceil(g[1].length / 2), 0), tabbed = groups.length > 1 && rows * 104 + groups.length * 24 > 500;
+      const tall = groups.reduce((n, g) => n + (g[2] || Math.ceil(g[1].length / 2) * 104), 0), tabbed = groups.length > 1 && tall + groups.length * 24 > 500;
       if (!tabbed) return `<div class="qlist">${groups.map(([h2, cards]) => `<h3>${h2}</h3>${cards.join('')}`).join('')}</div>`;
       const at = clamp(ui.qtab || 0, 0, groups.length - 1);
       return `<div class="qtabs">${groups.map(([h2, cards], i) => `<button class="${i === at ? 'on' : ''}" data-act="qtab" data-v="${i}">${h2.replace(/<small>.*<\/small>/, '').trim()} <span class="num">${cards.length}</span></button>`).join('')}</div>
         <div class="qlist"><h3>${groups[at][0]}</h3>${groups[at][1].join('')}</div>`; })() :`<p class="dim">${$t('province.questsModal.you_have_no_quests_at_the_moment')}</p>`}
-    <div class="row"><button class="primary" data-act="close">${$t('province.questsModal.close_q')}</button>${F ? '' : `<small class="dim" style="align-self:center">${$t('province.questsModal.once_you_are_out_through_the')}</small>`}</div></div>`;
+    ${F ? '' : `<small class="dim qfoot">${$t('province.questsModal.once_you_are_out_through_the')}</small>`}`;
 }
+// How many matters are in hand, for the tab of the journal that lists them.
+const questsInHand = () => errands().length + owed().length + (bountyLive() ? 1 : 0) + talesOpen().length + G.roster.filter(g => g.quest && QUESTS[g.quest.id]).length + (eagleLead() && wildMap().story < 6 ? 1 : 0);
 
 // ---------- the camp: who is with you, and what can be done without going home ----------
 function campRow(g) {
@@ -7191,7 +7231,7 @@ function renderWilds() {
       <div id="campHere">${hereHtml()}</div>
       <div class="pane" data-pane="camp"><div class="subhead">${$t('province.renderWilds.body.places_known_click_to_go')}</div><div class="panel list" id="placeList">${placesHtml()}</div>
       <div class="subhead">${$t('province.renderWilds.body.your_gladiators_length_of', { length: fieldParty().length, length2: men.length, v: men.some(g => g.injury > 0) ? ` ${$t('province.renderWilds.body.length_hurt', { length: men.filter(g => g.injury > 0).length })}` : '', v2: men.some(g => g.perkPending > 0) ? ` &middot; <span class="gold">${men.filter(g => g.perkPending > 0).length === 1 ? $t('province.renderWilds.body.perk_name', { name: men.find(g => g.perkPending > 0).name }) : $t('province.renderWilds.body.length_perks_to_choose', { length: men.filter(g => g.perkPending > 0).length })}</span>` : '' })}</div>
-      <div class="panel list ${men.length > 2 ? $t('province.renderWilds.body.twoup_dense') : ''}">${men.map(campRow).join('') || `<div class="listnote">${$t('province.renderWilds.body.nobody_is_with_you')}</div>`}</div>
+      <div class="panel list ${men.length > 2 ? 'twoup dense' : ''}">${men.map(campRow).join('') || `<div class="listnote">${$t('province.renderWilds.body.nobody_is_with_you')}</div>`}</div>
       <div class="listnote"${tip('fieldrules')}>${$t('province.renderWilds.body.v_walked_cleared_places_dealt', { v: Math.round(wildExplored() * 100), cleared: M.cleared })} <span class="${safeRegions().length ? 'gold' : ''}"${tip($t('province.renderWilds.body.a_region_is_safe_when_every_lair', { SAFE_TOLL, join: Object.entries(regionTally()).map(([r, t]) => `${r}: ${t.done} of ${t.n}${t.done >= t.n ? ' - safe' : ''}`).join('\n') }))}>${$t('province.renderWilds.body.length_of_length2_regions_safe_v', { length: safeRegions().length, length2: Object.keys(regionTally()).length, v: safeRegions().length ? $t('province.renderWilds.body.v_a_week', { v: SAFE_TOLL * safeRegions().length }) : '' })}</span>${M.bounties ? $t('province.renderWilds.body.bounties_bount_v_taken', { bounties: M.bounties, v: M.bounties === 1 ? 'y' : $t('province.renderWilds.body.ies') }) : ''}</div></div>`;
   $('#camp').innerHTML = head + body;
   if (typeof landRender === 'function') landRender();      // the place the column has gone up to, if it has: its picture, and what is to be done there

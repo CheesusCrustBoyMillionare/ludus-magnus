@@ -477,6 +477,21 @@ const FIGHT_HINTS = [
     text: () => $t('main.FIGHT_HINTS.text.your_man_is_out_of_it_and_the') },
   { id: 'f_low', when: B => !B.over && B.intro <= 0 && canOrder(B, 'yield') && B.fighters.some(f => f.team === 0 && !out(f) && f.hp < f.maxHp * 0.3), gone: B => B.over || B.towel, hold: B => !!(B.hands && B.me), top: B => !!(B.hands && B.me),
     text: () => `${$t('main.FIGHT_HINTS.text.one_of_your_men_is_close_to')}` },
+  // What the short page before a first fight no longer says, said when it comes up.
+  { id: 'f_swap', when: B => B.hands && !!B.me && B.intro <= 0 && !B.take && maySwap(B) && myMen(B).length > 1 && B.time > 0.8, gone: B => B.over || !B.hands || !B.me || !maySwap(B),
+    text: () => $t('main.FIGHT_HINTS.text.for_the_first_few_seconds_you') },
+  { id: 'f_heavy', when: B => B.hands && !!B.me && !B.over && !B.take && !B.moment && B.me.swings >= 1, gone: B => B.over || !B.hands || !B.me,
+    text: () => `${$t('main.FIGHT_HINTS.text.hold_the_left_button_down_to')}` },
+  { id: 'f_way', when: B => B.hands && !!B.me && !B.over && !B.take && !B.moment && B.me.swings >= 3, gone: B => B.over || !B.hands || !B.me,
+    text: () => `${$t('main.FIGHT_HINTS.text.draw_the_mouse_a_little_way_as')}` },
+  { id: 'f_step', when: B => B.hands && !!B.me && !B.over && !B.take && !B.moment && B.intro <= 0 && B.me.hp < B.me.maxHp * 0.9, gone: B => B.over || !B.hands || !B.me,
+    text: () => `${$t('main.FIGHT_HINTS.text.space_steps_aside_the_way_he_is')}` },
+  { id: 'f_shove', when: B => B.hands && !!B.me && !B.over && !B.take && !B.moment && B.me.swings >= 5, gone: B => B.over || !B.hands || !B.me,
+    text: () => `${$t('main.FIGHT_HINTS.text.e_shoves_the_man_in_front_of_him')}` },
+  { id: 'f_answered', when: B => B.hands && !!B.me && !B.over && !!B.moment && !B.moment.mine && B.moment.age > 0.15, gone: B => !B.moment || B.moment.mine, hold: () => true, top: () => true,
+    text: () => $t('main.FIGHT_HINTS.text.the_other_men_answer_your_blows') },
+  { id: 'f_styles', when: B => B.hands && !!B.me && !B.over && !B.take && !B.moment && B.me.swings >= 7, gone: B => B.over || !B.hands || !B.me,
+    text: () => `${$t('main.FIGHT_HINTS.text.of_the_three_kinds_of_man')}` },
   { id: 'f_end', when: B => B.over && B.outro > 0.9 && !B.wild && !B.hunt, gone: () => false,
     text: () => $t('main.FIGHT_HINTS.text.the_fight_is_over_now_the_crowd') },
 ];
@@ -757,9 +772,9 @@ function helpModal() {
       <div class="hsec"><h3>${$t('main.helpModal.pages.in_a_fight')}</h3><div class="marks">${[['bleed', $t('main.helpModal.pages.bleeding_loses_health_as_he')], ['ham', $t('main.helpModal.pages.hamstrung_slowed_dodges_half_as')], ['arm', $t('main.helpModal.pages.arm_wounded_hits_softer')], ['net', $t('main.helpModal.pages.netted_cannot_dodge_or_block')], ['stun', $t('main.helpModal.pages.stunned_cannot_act')], ['weak', $t('main.helpModal.pages.weakened_hits_softer_for_a_time')], ['open', $t('main.helpModal.pages.exposed_every_blow_on_him_lands')], ['buff', $t('main.helpModal.pages.roused_guarding_hasty_or_in_a')]].map(([k, t]) => `<span><canvas width="14" height="14" data-hmark="${k}"></canvas>${t}</span>`).join('')}</div></div>
       <div class="hsec"><h3>${$t('main.helpModal.pages.on_a_fighters_card')}</h3><p>${$t('main.helpModal.pages.injured_2d_out_until_healed')}</p></div>
       <div class="hsec"><h3>${$t('main.helpModal.pages.on_the_province_map')}</h3><p>${$t('main.helpModal.pages.skulls_beside_a_place_how')}</p></div>`,
-    keys: () => keys($t('main.helpModal.pages.everywhere'), [['Tab', $t('main.helpModal.pages.moves_to_the_next_button_enter')], ['H', $t('main.helpModal.pages.this_help')], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? $t('main.helpModal.pages.leave_full_screen_the_browser') : $t('main.helpModal.pages.close_a_window')], ['Enter', $t('main.helpModal.pages.close_a_notice')], ['1 to 3', $t('main.helpModal.pages.choose_an_answer_in_an_event')]])
+    keys: () => keys($t('main.helpModal.pages.everywhere'), [['Tab', $t('main.helpModal.pages.moves_to_the_next_button_enter')], ['H', $t('main.helpModal.pages.this_help')], ['J', $t('main.helpModal.pages.the_journal_your_quests_the')], [typeof escFree === 'function' && !escFree() ? 'Esc' : 'Esc', typeof escFree === 'function' && !escFree() ? $t('main.helpModal.pages.leave_full_screen_the_browser') : $t('main.helpModal.pages.close_a_window')], ['Enter', $t('main.helpModal.pages.close_a_notice')], ['1 to 3', $t('main.helpModal.pages.choose_an_answer_in_an_event')]])
       + keys($t('main.helpModal.pages.at_the_ludus_and_in_town'), [['W A S D', $t('main.helpModal.pages.walk_around_the_town_in_a_place')], [$t('main.helpModal.pages.click_the_picture'), $t('main.helpModal.pages.inside_a_building_walk_to_that')], ['E', $t('main.helpModal.pages.end_the_week')], ['G', $t('main.helpModal.pages.skip_ahead_to_the_next_games_or')], [$t('main.helpModal.pages.up_down'), $t('main.helpModal.pages.move_through_the_list_on_screen')], [$t('main.helpModal.pages.pageup_pagedown'), $t('main.helpModal.pages.turn_the_pages_of_a_long_list')], ['Left, Right', $t('main.helpModal.pages.turn_the_pages_of_a_dossier')], ['1 to 5', $t('main.helpModal.pages.set_the_selected_fighters_work')], ['B', $t('main.helpModal.pages.buy_at_the_market_or_the_smith')], ['Enter', $t('main.helpModal.pages.start_the_fight')]])
-      + keys($t('main.helpModal.pages.in_the_province'), [['W A S D', $t('main.helpModal.pages.march_the_column')], ['click', $t('main.helpModal.pages.march_to_that_place_on_the_arena')], ['E', $t('main.helpModal.pages.make_camp')], ['M', $t('main.helpModal.pages.the_whole_map')], ['R', $t('main.helpModal.pages.set_out_for_home')], ['F', $t('main.helpModal.pages.use_the_landmark_the_column')], ['V', $t('main.helpModal.pages.go_up_to_a_landmark_that_has_a')], ['W A S D', $t('main.helpModal.pages.at_such_a_landmark_walk_about_it')], ['1 2 3', $t('main.helpModal.pages.answer_whoever_is_met_there')]]),
+      + keys($t('main.helpModal.pages.in_the_province'), [['W A S D', $t('main.helpModal.pages.march_the_column')], ['click', $t('main.helpModal.pages.march_to_that_place_on_the_arena')], ['E', $t('main.helpModal.pages.make_camp')], ['Q', $t('main.helpModal.pages.the_journal_at_its_quests')], ['M', $t('main.helpModal.pages.the_whole_map')], ['R', $t('main.helpModal.pages.set_out_for_home')], ['F', $t('main.helpModal.pages.use_the_landmark_the_column')], ['V', $t('main.helpModal.pages.go_up_to_a_landmark_that_has_a')], ['W A S D', $t('main.helpModal.pages.at_such_a_landmark_walk_about_it')], ['1 2 3', $t('main.helpModal.pages.answer_whoever_is_met_there')]]),
     fkeys: () => keys($t('main.helpModal.pages.in_a_fight_as_your_man'), [['W A S D', $t('main.helpModal.pages.move_him_the_arrow_keys_too')], [$t('main.helpModal.pages.left_click'), $t('main.helpModal.pages.a_blow_at_the_man_he_faces_held')], [$t('main.helpModal.pages.left_button_held_and_the_mouse'), $t('main.helpModal.pages.towards_his_man_a_thrust_may')], [$t('main.helpModal.pages.right_button_held_and_the_mouse'), $t('main.helpModal.pages.when_a_blow_or_an_ability_is')], ['1 to 5', $t('main.helpModal.pages.choose_an_ability_when_his')], ['Q', $t('main.helpModal.pages.hold_the_charge_instead_and_be')], [$t('main.helpModal.pages.tab_or_click_a_foe'), $t('main.helpModal.pages.face_the_next_foe_shift_the_one')]])
       + keys($t('main.helpModal.pages.in_any_fight'), [['P', $t('main.helpModal.pages.pause_space_too_while_you_are')], ['.', $t('main.helpModal.pages.step_a_tenth_of_a_second')], ['[ and ]', $t('main.helpModal.pages.slower_and_faster')], ['L', $t('main.helpModal.pages.the_log_of_the_fight')], [$t('main.helpModal.pages.c_twice'), $t('main.helpModal.pages.throw_in_the_cloth')], ['1 to 9', $t('main.helpModal.pages.when_your_man_is_down_the_man_to')], [$t('main.helpModal.pages.h_or_f1'), $t('main.helpModal.pages.this_help')], ['Esc', $t('main.helpModal.pages.the_menu')], [$t('main.helpModal.pages.click_the_sand'), $t('main.helpModal.pages.skip_an_entrance_an_announcement')]])
   };
@@ -789,12 +804,14 @@ function paintModal() {
   $('#modalBox').classList.toggle('codexbox', modalQueue[0].startsWith('<div class="codex">'));
   $('#modalBox').classList.toggle('questbox', modalQueue[0].startsWith('<div class="quests">'));
   $('#modalBox').classList.toggle('modsbox', modalQueue[0].startsWith('<div class="mods">'));
+  $('#modalBox').classList.toggle('makerbox', modalQueue[0].startsWith('<div class="maker">'));
   paintHelpMarks();
   m.hidden = false;
   resultFit();
   // (its pictures are painted once the window is on the page and a result has been fitted into it: a face is fitted to the place it has there)
   if (typeof paintEventArt === 'function') paintEventArt();
   if (typeof paintResultFaces === 'function') paintResultFaces();
+  if (modalQueue[0].startsWith('<div class="saves">')) paintSaveFaces();
 }
 // A fight's result that is taller than the window (a whole column's worth of men, and much that followed) puts those
 // they fought and what followed side by side.
@@ -906,7 +923,7 @@ function renderTop() {
     <button class="primary" data-act="endday"${tip('endday')}>${$t('main.renderTop.end_week_e')}</button>
     <button data-act="skipdays"${tip('skip')} ${Math.min(dg, far ? daysToMarket() || MARKET_EVERY : dg) > 1 ? '' : 'disabled'}>${far ? $t('main.renderTop.to_market_week') : $t('main.renderTop.to_the_games')}<span class="key">G</span></button>`;
 
-  $('#sidefoot').innerHTML = `<button class="wide" data-act="menu"${tip($t('main.renderTop.settings_saves_the_encyclopedia'))}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip($t('main.renderTop.turns_full_screen_on_or_off_esc'))}>${isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen')}</button>` : ''}<button class="wide half" data-act="help"${tip($t('main.renderTop.help_how_the_game_works_and_the'))}>${$t('main.renderTop.help')}</button><button class="wide half" data-act="saves"${tip('saves')}>${$t('main.renderTop.saves')}</button>${volSlider('sound')}${volSlider('music')}`;
+  $('#sidefoot').innerHTML = `<button class="wide half" data-act="journal"${tip($t('main.renderTop.the_journal_your_quests_the'))}>${$t('main.renderTop.journal_j')}</button><button class="wide half" data-act="menu"${tip($t('main.renderTop.settings_saves_the_encyclopedia'))}>Menu${typeof escFree === 'function' && !escFree() ? '' : ' <span class="key">Esc</span>'}</button>${canFull() ? `<button class="wide" data-act="fullscreen"${tip($t('main.renderTop.turns_full_screen_on_or_off_esc'))}>${isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen')}</button>` : ''}<button class="wide half" data-act="help"${tip($t('main.renderTop.help_how_the_game_works_and_the'))}>${$t('main.renderTop.help')}</button><button class="wide half" data-act="saves"${tip('saves')}>${$t('main.renderTop.saves')}</button>${volSlider('sound')}${volSlider('music')}`;
 }
 // A slider for how loud: the sound of the whole game, or the music within it. (See the 'input' listener, and SFX in sfx.js.)
 const volWord = v => v > 0 ? String(v) : 'off';
@@ -1232,9 +1249,10 @@ function schoolBar() {
     const off = k === 'spar' && !staffLvl('doctore');
     return `<button class="${off ? 'off' : ''}" data-act="actall" data-w="${k}"${tip(off ? $t('main.actBlock.sparring_needs_a_doctore_hire') : $t('main.schoolBar.all.set_every_man_who_is_here_and', { label: label.toLowerCase() }))}>${actLabel(k)}</button>`;
   }).join('') + `<button class="${staffLvl('doctore') ? '' : 'off'}" data-act="actall" data-w="auto"${tip(staffLvl('doctore') ? $t('main.schoolBar.all.a_for_auto_the_doctore_sets_the') : $t('main.workButtons.autoBtn.auto_needs_a_doctore_hire_one_at'))}>A</button>`;
-  return `<div class="panel schoolbar">
+  return `<div class="panel schoolbar rostbar">
     <div class="tally">${bit(fit, $t('main.schoolBar.fit_to_fight'), 'good', $t('main.schoolBar.uninjured_here_and_not_yet')) || `<span class="bad">${$t('main.schoolBar.no_one_fit_to_fight')}</span>`}${bit(hurt, 'injured', 'bad', $t('main.schoolBar.resting_until_they_heal_an'))}${bit(spent, 'exhausted', 'bad', TIPS.exhausted)}${bit(away, 'away', 'gold', TIPS.away)}${bit(idle, 'idle', 'bad', $t('main.schoolBar.resting_although_healthy_and_not'))}
       <span${tip($t('main.schoolBar.food_for_every_man_here_and_the'))}>${$t('main.schoolBar.upkeep_upkeep_a_week', { upkeep: upkeep() })}</span></div>
+    <label class="rule"${tip('autorest')}><input type="checkbox" data-chg="autorest" ${G.autoRest ? 'checked' : ''}> ${$t('main.viewLudus.left.the_exhausted_rest_on_their_own')}</label>
     <button class="mini" data-act="rsort"${tip($t('main.schoolBar.change_the_order_of_the_list_by'))}>${RSORTS.find(s => s[0] === (ui.rsort || 'cells'))[1]}</button>
     <div class="acts mini">${$t('main.schoolBar.everyone_all', { all })}</div>
   </div>`;
@@ -1424,8 +1442,7 @@ function viewLudus() {
   if (G.roster.length && !byId(ui.sel)) ui.sel = G.roster[0].id;
   const left = ui.school
     ? `<div><h2>${$t('main.viewLudus.left.the_school_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}</h2>${schoolPanel()}</div>`
-    : `<div><h2>${$t('main.viewLudus.left.gladiators_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}
-        <label class="h2opt"${tip('autorest')}><input type="checkbox" data-chg="autorest" ${G.autoRest ? 'checked' : ''}> ${$t('main.viewLudus.left.the_exhausted_rest_on_their_own')}</label></h2>
+    : `<div><h2>${$t('main.viewLudus.left.gladiators_length_capacity_flip', { length: G.roster.length, capacity: capacity(), flip })}</h2>
       ${schoolBar()}
       <div class="pane" data-pane="roster"><div class="panel list" data-pg="roster" data-pg-name="the men">${rosterSorted().map(gladCard).join('')}${capacity() > G.roster.length ? `<div class="lrow emptycell"><span class="dim">${$t('main.viewLudus.left.v_empty_cell_v2_the_slave_market', { v: capacity() - G.roster.length, v2: capacity() - G.roster.length === 1 ? '' : 's' })}</span></div>` : ''}</div></div></div>`;
   return `<div class="fill">
@@ -2174,6 +2191,83 @@ function refreshVisit(keep) {
   if (keep !== false && el) ui.visitIn = el.value;
   modalQueue[0] = visitModal(); paintModal();
 }
+// A match with a friend (net.js): the window it is set up in. Until the two games are joined it is the codes (ui.net.step:
+// 'start', then 'invite' for the one who invites and 'answer' for the one who answers); after that it is what the
+// session has come to (its stage): the lobby, where each chooses his man and says he is ready, the word after a fight,
+// and the end of it. ui.net.S is the session, kept while the window is shut and the fight is on.
+function netModal() {
+  const N = ui.net || { step: 'start' }, S = N.S, stage = S && (S.open || S.stage === 'gone') ? S.stage : N.step;      // (until the line is open, the codes that open it)
+  const head = `<h2>${$t('main.netModal.head.a_match_with_a_friend')}</h2>`, msg = N.msg ? `<p class="${N.err ? 'bad' : 'good'}" style="margin:4px 0">${N.msg}</p>` : '';
+  const leave = `<div class="row"><button data-act="netleave">${S && S.stage !== 'gone' ? $t('main.netModal.leave.leave_the_match') : $t('main.helpModal.close')}</button></div>`;
+  const codeBox = (code, label) => `<textarea class="code" readonly rows="4" aria-label="${label}">${code}</textarea>`;
+  if (stage === 'start') return `<div class="visits netm">${head}
+    <p class="savenow">${$t('main.netModal.two_lanistas_a_man_each_each')}</p>
+    <p class="dim">${$t('main.netModal.your_game_joins_straight_to_your')}</p>
+    <div class="row"><button class="primary" data-act="netinvite">${$t('main.netModal.invite_a_friend')}</button><button data-act="netanswer">${$t('main.netModal.answer_an_invitation')}</button><button data-act="netleave">${$t('main.helpModal.close')}</button></div></div>`;
+  if (stage === 'invite') return `<div class="visits netm">${head}
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.1_your_invitation')}</span></div>
+      ${N.code ? `${codeBox(N.code, $t('main.netModal.your_invitation'))}<div class="slotacts"><button class="primary" data-act="netcopy">${N.copied ? $t('main.visitModal.copied') : $t('main.netModal.copy_the_invitation')}</button><span class="dim">${$t('main.netModal.send_it_to_your_friend')}</span></div>` : `<p class="dim">${$t('main.netModal.making_the_invitation')}</p>`}</div>
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.2_their_answer')}</span></div>
+      <textarea class="code" id="netIn" rows="4" placeholder="${$t('main.netModal.paste_their_answer_here')}" aria-label="${$t('main.netModal.their_answer')}" spellcheck="false">${esc(N.paste || '')}</textarea>
+      <div class="slotacts"><button class="primary" data-act="netconnect"${N.code ? '' : ' disabled'}>${$t('main.netModal.connect')}</button>${N.waiting ? `<span class="dim">${$t('main.netModal.connecting')}</span>` : ''}</div></div>
+    ${msg}${leave}</div>`;
+  if (stage === 'answer') return `<div class="visits netm">${head}
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.1_their_invitation')}</span></div>
+      <textarea class="code" id="netIn" rows="4" placeholder="${$t('main.netModal.paste_their_invitation_here')}" aria-label="${$t('main.netModal.their_invitation')}" spellcheck="false"${N.code ? ' readonly' : ''}>${esc(N.paste || '')}</textarea>
+      ${N.code ? '' : `<div class="slotacts"><button class="primary" data-act="netmake">${$t('main.netModal.make_my_answer')}</button></div>`}</div>
+    ${N.code ? `<div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.2_your_answer')}</span></div>${codeBox(N.code, $t('main.netModal.your_answer'))}
+      <div class="slotacts"><button class="primary" data-act="netcopy">${N.copied ? $t('main.visitModal.copied') : $t('main.netModal.copy_the_answer')}</button><span class="dim">${$t('main.netModal.send_it_back_the_match_opens')}</span></div></div>` : ''}
+    ${msg}${leave}</div>`;
+  if (stage === 'hello') return `<div class="visits netm">${head}<p class="dim">${$t('main.netModal.joined_waiting_for_their_game_to')}</p>${leave}</div>`;
+  if (stage === 'gone') {
+    const why = { version: $t('main.netModal.why.their_game_is_not_the_same'), left: $t('main.netModal.why.they_have_left_the_match'), closed: $t('main.netModal.why.the_line_to_their_game_has_gone'), step: $t('main.netModal.why.the_two_games_stopped_showing') }[S ? S.why : ''] || $t('main.netModal.why.the_match_is_over');
+    return `<div class="visits netm">${head}<p>${why}</p>${netScore(S)}<div class="row"><button class="primary" data-act="netopen" data-v="new">${$t('main.netModal.start_again')}</button><button data-act="netleave">${$t('main.helpModal.close')}</button></div></div>`;
+  }
+  // the lobby, and the word after a fight
+  const T = S.them, man = g => g ? `${$t('main.netModal.man.name_name2_strength_str_agility', { name: esc(g.name), name2: CLASSES[g.cls].name, str: g.stats.str, agi: g.stats.agi, skl: g.stats.skl })}` : '';
+  const mine = G.roster.filter(g => !g.away && !g.beast);
+  const after = stage === 'after' && S.match ? (() => { const won = !S.match.off && S.match.B.winner === S.side; return `<div class="reshead ${won ? 'won' : 'lost'}"><h2 class="${won ? '' : 'bad'}">${won ? $t('main.netModal.after.you_have_the_better_of_it') : $t('main.netModal.after.you_are_put_down')}</h2></div>`; })() : '';
+  return `<div class="visits netm">${head}${after}
+    <p class="savenow">${$t('main.netModal.housename_against_house', { houseName: esc(houseName()), house: esc(T.house) })}</p>${netScore(S)}
+    ${stage === 'lobby' ? `<div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.your_man')}</span></div>
+      <div class="netmen">${mine.map(g => `<button data-act="netman" data-v="${g.id}" class="${S.me.g === g ? 'primary' : ''}">${esc(g.name)} <small>${CLASSES[g.cls].name}</small></button>`).join('') || `<p class="dim">${$t('main.netModal.nobody_of_yours_is_home_to_go')}</p>`}</div></div>
+    <div class="slot"><div class="slothead"><span class="lbl">${$t('main.netModal.theirs')}</span></div><p style="margin:4px 0">${T.g ? man(T.g) : `<span class="dim">${$t('main.netModal.choosing')}</span>`}${T.ready ? ` <span class="chip gold">${$t('main.netModal.ready')}</span>` : ''}</p></div>
+    <div class="row"><button class="primary" data-act="netready"${S.me.g ? '' : ' disabled'}>${S.me.ready ? $t('main.netModal.not_ready_after_all') : $t('main.netModal.ready_2')}</button><button data-act="netleave">${$t('main.netModal.leave.leave_the_match')}</button></div>
+    <p class="dim">${$t('main.netModal.when_both_of_you_are_ready_the')}</p></div>`
+    : `<div class="row"><button class="primary" data-act="netagain">${$t('main.netModal.another_bout')}</button><button data-act="netleave">${$t('main.netModal.leave.leave_the_match')}</button></div></div>`}`;
+}
+// The bouts each has won since the two games were joined.
+const netScore = S => S && S.won[0] + S.won[1] ? `<p class="dim" style="margin:2px 0">${$t('main.netScore.bouts_won_you_won_they_won2', { won: S.won[0], won2: S.won[1] })}</p>` : '';
+// Draws the window again, where it is showing, keeping whatever has been pasted into it.
+function refreshNet() {
+  if (!modalQueue.length || !modalQueue[0].startsWith('<div class="visits netm">')) return;
+  const el = $('#netIn');
+  if (el && ui.net && !el.readOnly) ui.net.paste = el.value;
+  modalQueue[0] = netModal(); paintModal();
+}
+// The line to the other game is open: the session begins, and whatever it says is shown.
+function netJoin(link, host) {
+  const S = netSession(link, host);
+  ui.net.S = S;
+  S.told = () => {
+    if (S.stage === 'fight' && !(fight && fight.net === S)) { netArenaShut(); while (modalQueue.length) closeModal(); netFight(S); return; }
+    if (S.stage === 'lobby' && fight && fight.net === S && fight.finished) { netArenaShut(); showModal(netModal()); return; }
+    refreshNet();
+  };
+}
+// Out onto the sand, both games at once.
+function netFight(S) {
+  const B = S.match.B, H = B.names;
+  $('#arena').classList.add('net');
+  openArena(B, { net: S }, `<span style="color:${B.col[0]}">${esc(H[0])}</span> <span class="dim">${$t('main.startPractice.against')}</span> <span style="color:${B.col[1]}">${esc(H[1])}</span> <span class="dim">${$t('main.netFight.a_match_with_blunted_swords')}</span>`);
+}
+// The arena of a match that is done with is shut.
+function netArenaShut() {
+  if (!fight || !fight.net || !fight.finished) return;
+  SFX.stop(); SFX.music(G.field ? 'wild' : 'ludus');
+  $('#arena').hidden = true; $('#arena').classList.remove('net'); fight = null;
+  render();
+}
 // A bout that has left the card takes with it the men who were entered for it.
 function prunePicks() { Object.keys(ui.picks).forEach(k => { if (!(G.bouts || []).some(b => b.id === +k)) delete ui.picks[k]; }); }
 // Puts text on the clipboard, by the new way or the old, and says when it is there.
@@ -2248,7 +2342,7 @@ function viewRivals() {
         ${above ? `<span${tip($t('main.viewRivals.renown_comes_from_fame_win_bouts'))}>${$t('main.viewRivals.v_fame_to_pass_name', { v: above.p - G.fame + 1, name: above.name })}</span>` : `<span class="gold">${$t('main.viewRivals.no_one_stands_above_you')}</span>`}
         ${call ? `<span class="bad"${tip($t('main.viewRivals.leave_it_unanswered_and_it_costs'))}><b>${$t('main.viewRivals.house_calls_you_out_this_week', { house: call.house })}</b></span>` : hot && hot.grudge >= 25 ? `<span class="${hot.grudge >= 40 ? 'bad' : ''}"${tip('feud')}>${$t('main.viewRivals.feudword_with_name', { feudWord: feudWord(hot.grudge).toLowerCase(), name: houseDef(hot.id).name })}</span>` : `<span>${$t('main.viewRivals.no_feud_worth_the_name')}</span>`}</div></div>
       <div class="pane" data-pane="houses">${tavernHtml()}<div class="panel list standing oneline">${table}</div>
-      <div class="subhead">${$t('main.viewRivals.visiting_houses_other_players')}<button class="mini" data-act="visitopen"${tip($t('main.viewRivals.a_friend_who_plays_can_send_you'))}>${$t('main.viewRivals.exchange_codes')}</button></div>
+      <div class="subhead">${$t('main.viewRivals.visiting_houses_other_players')}<button class="mini" data-act="visitopen"${tip($t('main.viewRivals.a_friend_who_plays_can_send_you'))}>${$t('main.viewRivals.exchange_codes')}</button><button class="mini" data-act="netopen"${tip($t('main.viewRivals.fight_a_friend_now_their_game'))}>${$t('main.viewRivals.fight_a_friend_now')}</button></div>
       ${vis ? `<div class="readymen">${visitorRows()}</div>` : ''}
       ${news.length ? `<div class="subhead"><span>${$t('main.viewRivals.word_from_the_other_schools')}</span></div><div class="rnews">${news.map(({ x }) => x.text ? `<div><span class="d">Week ${x.d}</span><span>${swatch(x.h)}<b>${houseDef(x.h).name}</b> ${x.text}.</span></div>` : `<div>${$t('main.viewRivals.week_d_swatch_name_beat_swatch2', { d: x.d, swatch: swatch(x.w), name: houseDef(x.w).name, swatch2: swatch(x.l), name2: houseDef(x.l).name, by: x.by })}</div>`).join('')}</div>` : ''}</div></div>
     <div><h2>${d ? d.name : X ? X.name : $t('main.helpModal.pages.rival_houses')} <small${d ? tip(d.blurb) : ''}>${H ? $t('main.viewRivals.lanista_length_fighters', { lanista: d.lanista, length: H.roster.length }) : X ? $t('main.viewRivals.length_fighters_from_another', { length: X.men.length }) : ''}</small></h2><div class="pane" data-pane="house-${S ? S.id : ''}">${detail}</div></div>
@@ -2348,51 +2442,79 @@ function ago(t) {
   if (m < 60 * 24) { const h = Math.round(m / 60); return $t('main.ago.h_hour_v_ago', { h, v: h === 1 ? '' : 's' }); }
   return $t('main.ago.on_tolocaledatestring', { toLocaleDateString: new Date(t).toLocaleDateString([], { dateStyle: 'medium' }) });
 }
+// The saves window: the five slots down the left, each with the face of its best man, and the one chosen whole on the
+// right, with what can be done with it. The slot being played is chosen as it opens, so that it is one click to go on.
 // (Opened from the main menu before any campaign has been begun, no slot is the one being played, and there is no game to copy.)
 function savesModal() {
   const fresh = titleFresh();
   const exact = t => t ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
-  const rows = [], empty = [];
+  const infos = [null];
   let used = 0;
+  for (let n = 1; n <= SLOT_COUNT; n++) { const i = slotInfo(n), b = slotInfo(n, true); infos.push(i); used += (i ? i.size : 0) + (b ? b.size : 0); }
+  const count = infos.filter(Boolean).length;
+  if (!(ui.saveSel >= 1 && ui.saveSel <= SLOT_COUNT)) ui.saveSel = !fresh && infos[slot] ? slot : infos.findIndex(Boolean) > 0 ? infos.findIndex(Boolean) : 1;
+  const sel = ui.saveSel, info = infos[sel], cur = sel === slot && !!info && !fresh;
+  const named = (i, n) => esc(i.label) || (i.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(i.gen)) }) : cap1($t('main.savesModal.slot_slot', { slot: n })));
+  const tiles = [];
   for (let n = 1; n <= SLOT_COUNT; n++) {
-    const info = slotInfo(n), bak = slotInfo(n, true), cur = n === slot && !!info && !fresh;
-    if (!info) { empty.push(n); continue; }
-    used += info.size + (bak ? bak.size : 0);
-    const state = info.won ? `<span class="chip gold">${$t('main.savesModal.state.victor')}</span>` : info.over ? `<span class="chip red">${$t('main.savesModal.state.fallen')}</span>` : '';
-    const back = bak && bak.day !== info.day;
-    rows.push(`<div class="slot ${cur ? 'cur' : ''}">
-      <div class="slothead"><span class="sn">${n}</span>
-        <input type="text" maxlength="28" value="${esc(info.label)}" placeholder="${info.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) }) : $t('main.savesModal.name_this_campaign')}" data-chg="slotname" data-v="${n}" aria-label="${$t('main.savesModal.name_of_the_campaign_in_slot_n', { n })}"${tip($t('main.savesModal.a_name_of_your_own_for_this_save'))}>
-        ${cur ? `<span class="chip gold">${$t('main.savesModal.playing_now')}</span>` : ''}${state}${info.gen > 1 ? `<span class="chip"${tip($t('main.savesModal.an_heirs_campaign_the_family_has'))}>${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) })}</span>` : ''}
-        <span class="when" title="${exact(info.savedAt)}">${$t('main.savesModal.saved_ago', { ago: ago(info.savedAt) })}</span></div>
-      <div class="slotway"${tip(info.won ? $t('main.savesModal.the_great_arena_is_won') : $t('main.savesModal.fame_of_the_final_fame_fame_that', { fame: info.fame, FINAL_FAME }))}><i style="width:${Math.round(clamp(info.fame / FINAL_FAME, 0, 1) * 100)}%"></i>${TIERS.slice(1).map(t => `<u style="left:${Math.round(t.fame / FINAL_FAME * 100)}%"></u>`).join('')}</div>
-      <div class="slotfacts">
+    const i = infos[n], on = n === sel, playing = n === slot && !!i && !fresh;
+    tiles.push(`<button class="savetile ${on ? 'on' : ''} ${i ? '' : 'empty'} ${playing ? 'cur' : ''}" data-act="slotpick" data-v="${n}" aria-pressed="${on}">
+      <span class="sn">${n}</span>${i ? `<canvas class="portrait" width="96" height="112" data-sface="${n}:0"></canvas>` : '<span class="nobody"></span>'}
+      <span class="st">${i ? `${$t('main.savesModal.named_week_day_tier_v', { named: named(i, n), day: i.day, tier: i.tier, v: playing ? `<span class="gold">${$t('main.savesModal.playing_now')}</span>` : i.won ? `<span class="gold">${$t('main.savesModal.state.victor')}</span> &middot; ${ago(i.savedAt)}` : i.over ? `<span class="bad">${$t('main.savesModal.state.fallen')}</span> &middot; ${ago(i.savedAt)}` : ago(i.savedAt) })}` : `${$t('main.savesModal.empty_slot_a_new_ludus_a_copy_or')}`}</span></button>`);
+  }
+  let detail;
+  if (info) {
+    const bak = slotInfo(sel, true), back = bak && bak.day !== info.day;
+    const next = TIERS.find(t => t.fame > info.fame);
+    const ticks = TIERS.slice(1).map(t => `<u style="left:${Math.round(t.fame / FINAL_FAME * 100)}%"${tip(t.name)}></u>`).join('');
+    const men = info.men.map((g, k) => `<div class="saveman"><canvas class="portrait" width="96" height="112" data-sface="${sel}:${k}"></canvas><b>${esc(g.name)}</b><small class="num">${info.powers[k]}</small></div>`).join('');
+    detail = `<div class="savedetail">
+      <div class="savehead"><canvas class="portrait big" width="96" height="112" data-sface="${sel}:0"></canvas>
+        <div class="savetitle"><input class="savename" type="text" maxlength="28" value="${esc(info.label)}" placeholder="${info.gen > 1 ? $t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) }) : $t('main.savesModal.name_this_campaign')}" data-chg="slotname" data-v="${sel}" aria-label="${$t('main.savesModal.name_of_the_campaign_in_slot_n', { n: sel })}"${tip($t('main.savesModal.a_name_of_your_own_for_this_save'))}>
+          <div class="chips">${cur ? `<span class="chip gold">${$t('main.savesModal.playing_now')}</span>` : ''}${info.won ? `<span class="chip gold">${$t('main.savesModal.state.victor')}</span>` : info.over ? `<span class="chip red">${$t('main.savesModal.state.fallen')}</span>` : ''}${info.gen > 1 ? `<span class="chip"${tip($t('main.savesModal.an_heirs_campaign_the_family_has'))}>${$t('main.savesModal.cap1_generation', { cap1: cap1(ordinal(info.gen)) })}</span>` : ''}<span class="when" title="${exact(info.savedAt)}">${$t('main.savesModal.saved_ago', { ago: ago(info.savedAt) })}</span></div>
+          <div class="saveway"${tip(info.won ? $t('main.savesModal.the_great_arena_is_won') : $t('main.savesModal.fame_of_the_final_fame_fame_that', { fame: info.fame, FINAL_FAME }))}><i style="width:${Math.round(clamp(info.fame / FINAL_FAME, 0, 1) * 100)}%"></i>${ticks}</div>
+          <small class="dim">${next ? `${info.tier}, fame ${info.fame}. Next: ${next.name}, ${next.fame - info.fame} more` : $t('main.savesModal.tier_fame_fame_of_the_final_fame', { tier: info.tier, fame: info.fame, FINAL_FAME })}</small></div></div>
+      <div class="kvs savefacts">
         <div>${$t('main.savesModal.week_day', { day: info.day })}</div>
-        <div>${$t('main.savesModal.arena_tier', { tier: info.tier })}</div>
-        <div>${$t('main.savesModal.fame_fame', { fame: info.fame })}</div>
         <div><span>${$t('main.savesModal.purse')}</span><b class="num ${info.denarii < 0 ? 'bad' : ''}">${info.denarii}</b></div>
         <div>${$t('main.savesModal.bouts_wins_losses', { wins: info.wins, losses: info.losses })}</div>
-        <div>${$t('main.savesModal.best_of_roster_v', { roster: info.roster, v: info.best ? `${info.best} <small class="num">${info.bestPower}</small>` : '&ndash;' })}</div>
-      </div>
-      <div class="slotacts">
-        ${cur ? (titleOn() ? `<button class="primary" data-act="titlego">${$t('main.okBtn.continue')}</button>` : `<span class="dim">${$t('main.savesModal.it_saves_itself_after_everything')}</span>`) : `<button class="primary" data-act="slotload" data-v="${n}">${$t('main.savesModal.load')}</button>${fresh ? '' : `<button data-act="slotcopy" data-v="${n}"${tip($t('main.savesModal.replaces_this_save_with_the_game'))}>${ui.confirmSlot === 'copy' + n ? $t('main.savesModal.overwrite_it') : $t('main.savesModal.overwrite_with_current')}</button>`}`}
+        <div>${$t('main.savesModal.men_in_the_school_roster', { roster: info.roster })}</div></div>
+      ${men ? `<div class="savemen"><span class="lbl">${$t('main.savesModal.the_best_of_them')}</span><div>${men}</div></div>` : ''}
+      ${back ? `<div class="saveback"><span>${$t('main.savesModal.morning_copy_week_day_kept_exact', { day: bak.day, exact: exact(bak.savedAt) })}</span><button class="mini" data-act="slotrestore" data-v="${sel}"${tip($t('main.savesModal.a_copy_from_the_morning_of_the', { exact: exact(bak.savedAt) }))}>${ui.confirmSlot === 'restore' + sel ? $t('main.savesModal.go_back_to_week_day', { day: bak.day }) : $t('main.savesModal.back_to_week_day', { day: bak.day })}</button></div>` : ''}
+      <div class="slotacts saveacts">
+        ${cur ? (titleOn() ? `<button class="primary" data-act="titlego">${$t('main.okBtn.continue')}</button>` : `<span class="dim">${$t('main.savesModal.it_saves_itself_after_everything')}</span>`) : `<button class="primary" data-act="slotload" data-v="${sel}">${$t('main.savesModal.load')}</button>${fresh ? '' : `<button class="mini ${ui.confirmSlot === 'copy' + sel ? 'danger' : ''}" data-act="slotcopy" data-v="${sel}"${tip($t('main.savesModal.replaces_this_save_with_the_game'))}>${ui.confirmSlot === 'copy' + sel ? $t('main.savesModal.overwrite_it') : $t('main.savesModal.overwrite_with_current')}</button>`}`}
         <span class="sp"></span>
-        ${back ? `<button class="mini" data-act="slotrestore" data-v="${n}"${tip($t('main.savesModal.a_copy_from_the_morning_of_the', { exact: exact(bak.savedAt) }))}>${ui.confirmSlot === 'restore' + n ? $t('main.savesModal.go_back_to_week_day', { day: bak.day }) : $t('main.savesModal.back_to_week_day', { day: bak.day })}</button>` : ''}
-        <button class="mini" data-act="slotexport" data-v="${n}"${tip($t('main.savesModal.writes_this_save_to_a_file_you'))}>${$t('main.savesModal.export')}</button>
-        <button class="mini ${ui.confirmSlot === 'del' + n ? 'danger' : ''}" data-act="slotdel" data-v="${n}">${ui.confirmSlot === 'del' + n ? $t('main.savesModal.really_delete') : 'Delete'}</button>
-      </div></div>`);
+        <button class="mini" data-act="slotexport" data-v="${sel}"${tip($t('main.savesModal.writes_this_save_to_a_file_you'))}>${$t('main.savesModal.export')}</button>
+        <button class="mini ${ui.confirmSlot === 'del' + sel ? 'danger' : ''}" data-act="slotdel" data-v="${sel}">${ui.confirmSlot === 'del' + sel ? $t('main.savesModal.really_delete') : $t('main.savesModal.delete')}</button>
+      </div></div>`;
+  } else {
+    const way = (act, title, what) => `<button class="saveway2" data-act="${act}" data-v="${sel}"><b>${title}</b><small>${what}</small></button>`;
+    detail = `<div class="savedetail empty"><h3>${$t('main.savesModal.slot_sel_is_empty', { sel })}</h3>
+      <div class="saveways">${way('slotnew', $t('main.savesModal.free.new_game'), $t('main.savesModal.free.begin_a_new_ludus_here_the_game'))}
+        ${fresh ? '' : way('slotcopy', $t('main.savesModal.free.copy_current'), $t('main.savesModal.free.puts_a_copy_of_the_game_you_are'))}
+        ${way('slotimport', $t('main.savesModal.free.import'), $t('main.savesModal.free.reads_a_file_written_by_export'))}</div></div>`;
   }
-  const free = empty.length ? `<div class="slotfree"><div class="lbl">${$t('main.savesModal.free.empty_slots')}</div>${empty.map(n => `<div class="slot empty"><span class="sn">${n}</span>
-      <button class="mini" data-act="slotnew" data-v="${n}"${tip($t('main.savesModal.free.begin_a_new_ludus_here_the_game'))}>${$t('main.savesModal.free.new_game')}</button>
-      ${fresh ? '' : `<button class="mini" data-act="slotcopy" data-v="${n}"${tip($t('main.savesModal.free.puts_a_copy_of_the_game_you_are'))}>${$t('main.savesModal.free.copy_current')}</button>`}
-      <button class="mini" data-act="slotimport" data-v="${n}"${tip($t('main.savesModal.free.reads_a_file_written_by_export'))}>${$t('main.savesModal.free.import')}</button></div>`).join('')}</div>` : '';
-  const now = fresh ? null : slotInfo(slot);
+  const where = typeof steamStore !== 'undefined' && steamStore ? $t('main.savesModal.where.kept_by_steam_cloud_a_file_to_a')
+    : typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? $t('main.savesModal.where.kept_in_this_browser_on_this')
+    : $t('main.savesModal.where.kept_in_the_programs_own_folder');
+  const now = fresh ? null : infos[slot];
   return `<div class="saves"><h2>${$t('main.renderTop.saves')}</h2>
     <p class="savenow">${now ? `${$t('main.savesModal.you_are_playing_v_week_day_tier', { v: esc(now.label) || $t('main.savesModal.slot_slot', { slot }), day: now.day, tier: now.tier, ago: ago(now.savedAt) })}` : $t('main.savesModal.the_game_saves_itself_after')}</p>
-    ${ui.saveMsg ? `<p class="${ui.saveErr ? 'bad' : 'good'}" style="margin:0 0 6px">${ui.saveMsg}</p>` : ''}
-    ${rows.join('')}${free}
-    <p class="dim" style="font-size:11px;margin:6px 0 0">${$t('main.savesModal.length_of_slot_count_slots_used', { length: rows.length, SLOT_COUNT, v: used ? $t('main.savesModal.about_max_kb', { max: Math.max(1, Math.round(used / 1024)) }) : '', v2: typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? $t('main.savesModal.browser_on_this_computer') : $t('main.savesModal.programs_own_folder_on_this') })}</p>
+    ${ui.saveMsg ? `<p class="savemsg ${ui.saveErr ? 'bad' : 'good'}">${ui.saveMsg}</p>` : ''}
+    <div class="savegrid"><div class="savelist">${tiles.join('')}</div>${detail}</div>
+    <p class="savewhere"><span class="${typeof steamStore !== 'undefined' && steamStore ? 'cloud' : ''}">${where}</span> <small>${$t('main.savesModal.count_of_slot_count_slots_in_use', { count, SLOT_COUNT, v: used ? $t('main.savesModal.about_max_kb', { max: Math.max(1, Math.round(used / 1024)) }) : '' })}</small></p>
     <div class="row"><button class="primary" data-act="close">${$t('main.visitModal.done')}</button></div></div>`;
+}
+// The faces of a saves window, each of the man of its save that it asks for ("slot:place", the best first): painted
+// once the window is shown, from the save as it is kept. A save the portrait painter cannot read is left without them.
+function paintSaveFaces() {
+  const kept = {};
+  document.querySelectorAll('#modalBox [data-sface]').forEach(cv => {
+    const [n, k] = cv.dataset.sface.split(':').map(Number);
+    if (!(n in kept)) kept[n] = slotInfo(n);
+    const g = kept[n] && kept[n].men[k];
+    if (g) try { drawPortrait(cv, g, 0); } catch (e) { /* a save from a game older than its portraits */ }
+  });
 }
 function refreshSaves(msg, err) {
   ui.saveMsg = msg || ''; ui.saveErr = !!err;
@@ -2533,6 +2655,8 @@ function gearBlock(g) {
   const spareOf = slot => G.armoury.filter(x => x.slot === slot && fits(x, g)).map(x => ({ x, dl: itemDelta(x, g) })).sort((a, b) => b.dl.d - a.dl.d);
   const smithOf = slot => G.smith.stock.filter(x => x.slot === slot && fits(x, g) && (!g.gear[slot] || x.r > g.gear[slot].r)).length;
   const slotBox = (slot, side) => {
+    if (slot !== 'weapon' && !wears(g.cls, slot)) return `<div class="dslot ${side} none"${tip(`No ${CLASSES[g.cls].name} wears ${SLOT_INFO[slot].piece === 'helm' ? $t('main.gearBlock.slotBox.a_helm') : $t('main.gearBlock.slotBox.the_piece', { piece: SLOT_INFO[slot].piece })}.`)}>
+      ${$t('main.gearBlock.slotBox.slotpic_name_not_worn_by_his', { slotPic: slotPic(null, slot), name: SLOT_INFO[slot].name })}</div>`;      // (STYLE_KIT: what his style wears)
     const it = g.gear[slot], sp = spareOf(slot), up = sp.length && sp[0].dl.d > 0.05, sm = smithOf(slot);
     return `<div class="dslot ${side} ${open === slot ? 'sel' : ''} ${it ? '' : 'bare'}" data-act="gearmore" data-v="${g.id}" data-w="${slot}" ${it ? `data-cmp="${it.id}"` : tip($t('main.gearBlock.slotBox.name_v_click_to_see_what_on_the', { name: SLOT_INFO[slot].name, v: slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : $t('main.gearBlock.slotBox.nothing') })).trim()}>
       <span class="dpic">${slotPic(it, slot)}${up ? '<u class="up">&#9650;</u>' : ''}${sm ? '<u class="sm">&#9679;</u>' : ''}</span>
@@ -2548,8 +2672,8 @@ function gearBlock(g) {
         ${it ? `<button class="mini" data-act="unequip" data-v="${g.id}" data-w="${open}"${tip($t('main.gearBlock.take_it_off_him_it_goes_back_to'))}>${$t('main.gearBlock.take_off')}</button>` : ''}</div>
       <div class="dpicktiles" data-pg="spares" data-pg-min="1" data-pg-inline data-pg-name="the pieces that fit">${tiles || `<span class="dim">${$t('main.gearBlock.nothing_on_the_racks_fits_this', { v: open === 'weapon' ? $t('main.gearBlock.only_a_weapon_names_will_do_for', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : '' })}</span>`}</div></div>`;
   }
-  const gs = gearStats(g), bare = SLOTS.filter(k => !g.gear[k]).length;
-  return `<div class="today kitline"><span class="lbl">${$t('main.gearBlock.kit')}</span><div>${$t('main.gearBlock.tofixed_damage_on_every_blow', { toFixed: gs.dmg.toFixed(1), toFixed2: gs.armor.toFixed(1), v: gs.dodge < 0 ? ` ${$t('main.gearBlock.tofixed_dodge_for_the_weight', { toFixed: (gs.dodge * 100).toFixed(1) })}` : '', v2: bare ? $t('main.gearBlock.bare_of_6_slots_v_bare', { bare, v: bare === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : '', v3: gs.full ? ` <span class="gold"${tip($t('main.gearBlock.all_five_pieces_of_armour_worn_8'))}>${gs.full === 2 ? $t('main.gearBlock.a_matched_harness_14') : $t('main.gearBlock.a_full_harness_8')}</span>` : '', v4: better.length ? `<button class="mini primary" data-act="wearbest" data-v="${g.id}" style="margin-left:6px"${tip($t('main.gearBlock.puts_on_the_best_spare_piece'))}>${$t('main.gearBlock.wear_the_best_from_the_racks', { length: better.length })}</button>` : '' })}</div></div>
+  const mine = ['weapon'].concat(STYLE_KIT[g.cls]), gs = gearStats(g), bare = mine.filter(k => !g.gear[k]).length;
+  return `<div class="today kitline"><span class="lbl">${$t('main.gearBlock.kit')}</span><div>${$t('main.gearBlock.tofixed_damage_on_every_blow', { toFixed: pc(gs.edge), toFixed2: pc(Math.min(WARD_MOST, gs.ward)), v: gs.dodge < 0 ? ` ${$t('main.gearBlock.tofixed_dodge_for_the_weight', { toFixed: (gs.dodge * 100).toFixed(1) })}` : '', v2: bare ? $t('main.gearBlock.bare_of_6_slots_v_bare', { bare, n: mine.length, v: bare === 1 ? $t('main.contractCard.is') : $t('main.contractCard.are') }) : '', v3: gs.full ? ` <span class="gold"${tip($t('main.gearBlock.all_five_pieces_of_armour_worn_8'))}>${gs.full === 2 ? $t('main.gearBlock.a_matched_harness_14') : $t('main.gearBlock.a_full_harness_8')}</span>` : '', v4: better.length ? `<button class="mini primary" data-act="wearbest" data-v="${g.id}" style="margin-left:6px"${tip($t('main.gearBlock.puts_on_the_best_spare_piece'))}>${$t('main.gearBlock.wear_the_best_from_the_racks', { length: better.length })}</button>` : '' })}</div></div>
     <div class="dollbox ${open && SLOT_INFO[open] ? 'open' : ''}"><div class="doll">
       <div class="dollcol">${['head', 'shoulders', 'chest'].map(s => slotBox(s, 'l')).join('')}</div>
       <canvas class="dollfig" width="192" height="224" data-figure="${g.id}"${tip($t('main.gearBlock.as_he_stands_on_the_sand_in_the'))}></canvas>
@@ -2559,12 +2683,13 @@ function gearBlock(g) {
 }
 
 // A piece in a few words, and what it would change for a man against what he wears now.
-const itemGist = it => it.slot === 'weapon' ? $t('main.itemGist.dmg_damage', { dmg: itemStats(it).dmg }) : $t('main.itemGist.tofixed_off_a_blow', { toFixed: itemStats(it).armor.toFixed(1) });
+const itemGist = it => it.slot === 'weapon' ? $t('main.itemGist.dmg_damage', { dmg: pc(itemStats(it).edge) }) : $t('main.itemGist.tofixed_off_a_blow', { toFixed: pc(itemStats(it).ward) });
 function itemDelta(it, g) {
   const cur = g.gear && g.gear[it.slot], a = itemStats(it), b = cur ? itemStats(cur) : null;
-  const d = it.slot === 'weapon' ? a.dmg - (b ? b.dmg : 0) : a.armor - (b ? b.armor : 0), unit = it.slot === 'weapon' ? 'damage' : $t('main.itemDelta.unit.off_a_blow');
+  // (in points of a hundred: of the blow he strikes for a weapon, of what is taken off a blow against him for armour)
+  const d = 100 * (it.slot === 'weapon' ? a.edge - (b ? b.edge : 0) : a.ward - (b ? b.ward : 0)), unit = it.slot === 'weapon' ? 'damage' : $t('main.itemDelta.unit.off_a_blow');
   const n = +Math.abs(d).toFixed(1);
-  return { d, short: Math.abs(d) < 0.05 ? '=' : `${d > 0 ? '+' : '&minus;'}${n}`, text: Math.abs(d) < 0.05 ? $t('main.itemDelta.text.no_change') : `${d > 0 ? '+' : '&minus;'}${n} ${unit}` };
+  return { d, short: Math.abs(d) < 0.05 ? '=' : `${d > 0 ? '+' : '&minus;'}${n}%`, text: Math.abs(d) < 0.05 ? $t('main.itemDelta.text.no_change') : `${d > 0 ? '+' : '&minus;'}${n}% ${unit}` };
 }
 
 function viewSmith() {
@@ -2589,7 +2714,7 @@ function viewSmith() {
   // every man's kit at a glance: one cell a slot
   const kit = G.roster.map(g => {
     const gs = gearStats(g);
-    return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, kitSz)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : 'nothing'}.`)}>${slotPic(null, slot, kitSz)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? $t('main.viewSmith.kit.a_full_harness_all_of_one_grade') : $t('main.viewSmith.kit.a_full_harness_8_more_protection')) : ''}>${$t('main.viewSmith.kit.tofixed_dmg_tofixed2_off_v', { toFixed: gs.dmg.toFixed(0), toFixed2: gs.armor.toFixed(1), v: gs.full === 2 ? '+' : '' })}</small></div>`;
+    return `<div class="kitrow"><span class="nm">${g.name}</span>${SLOTS.map(slot => { const x = g.gear && g.gear[slot]; return x ? `<span class="kc ${ui.isel === x.id ? 'sel' : ''}" data-act="rowsel" data-v="isel" data-w="${x.id}" data-cmp="${x.id}">${itemArt(x, kitSz)}</span>` : `<span class="kc"${tip(`${SLOT_INFO[slot].name}: ${slot === 'weapon' ? $t('main.gearBlock.slotBox.a_practice_weapon_names', { WEAPON_NAMES: WEAPON_NAMES[g.cls] }) : 'nothing'}.`)}>${slotPic(null, slot, kitSz)}</span>`; }).join('')}<small class="num ${gs.full ? 'gold' : ''}"${gs.full ? tip(gs.full === 2 ? $t('main.viewSmith.kit.a_full_harness_all_of_one_grade') : $t('main.viewSmith.kit.a_full_harness_8_more_protection')) : ''}>${$t('main.viewSmith.kit.tofixed_dmg_tofixed2_off_v', { toFixed: pc(gs.edge), toFixed2: pc(Math.min(WARD_MOST, gs.ward)), v: gs.full === 2 ? '+' : '' })}</small></div>`;
   }).join('');
   const side = ui.sside === 'racks' || ui.sside === 'forge' || (ui.sside === 'kit' && kit) ? ui.sside : 'stock';
   const kitHead = `<div class="kitrow head"><span class="nm"></span>${SLOTS.map(slot => `<span${tip(SLOT_INFO[slot].name)}>${ic('slot-' + slot)}</span>`).join('')}<small></small></div>`;
@@ -2706,6 +2831,15 @@ function ruinModal() {
     <div class="ledgrid">${rows}</div>
     <div class="row"><button class="primary" data-act="ruinstart">${$t('main.ruinModal.begin_as_the_heir')}</button></div>`;
 }
+// The journal written again where it stands, with its faces.
+function journalPaint() { if (journalUp()) { modalQueue[0] = journalModal(); paintModal(); journalFit(); } }
+// Its faces painted once it is on the page, and the story turned to the act it stands in.
+function journalFit() {
+  const box = $('#modalBox'); if (!box) return;
+  paintPortraits(box);
+  const acts = box.querySelector('.jacts'), now = box.querySelector('.jact.now');
+  if (acts && now) acts.scrollTop = now.offsetTop;      // (.jacts is the parent its acts are measured from)
+}
 function refreshRuin() { modalQueue[0] = ruinModal(); paintModal(); }
 
 function heirIntro() {
@@ -2729,9 +2863,61 @@ function sagaPanel() {
   const J = typeof sagaJournal === 'function' && sagaJournal();
   if (!J) return '';
   const owed = J.note.state === 'owed';
-  return `<div class="subhead">${$t('main.sagaPanel.what_the_uncle_owed_v', { v: owed ? `${$t('main.sagaPanel.owed_to_senator_aquila', { toLocaleString: J.note.sum.toLocaleString('en') })}` : J.note.state === 'paid' ? $t('main.sagaPanel.the_note_is_paid') : $t('main.sagaPanel.the_note_is_void') })}</div>
+  return `<div class="subhead">${$t('main.sagaPanel.what_the_uncle_owed_v', { v: owed ? `${$t('main.sagaPanel.owed_to_senator_aquila', { toLocaleString: J.note.sum.toLocaleString('en') })}` : J.note.state === 'paid' ? $t('main.sagaPanel.the_note_is_paid') : $t('main.sagaPanel.the_note_is_void') })}<button class="mini" data-act="journal" data-v="story"${tip($t('main.sagaPanel.the_whole_story_so_far_act_by'))}>${$t('main.sagaPanel.journal')}</button></div>
     ${J.lines.map(x => `<div class="quietnote"><b>Week ${x.d}.</b> ${x.t}</div>`).join('')}
     <div class="quietnote dim">${J.next}</div>`;
+}
+
+// ---------- the journal: the quests, the main story and what has been learned, in one window ----------
+// Three pages, each a tab: what the school has been asked to do and what it has finished with (questsPage,
+// province.js), the story of what the uncle owed act by act with those it has brought to the door, and the lore the
+// house has gathered out in the province. Q opens it at its quests, J where it was left; either shuts it.
+const JOURNAL_TABS = ['quests', 'story', 'lore'];
+const journalUp = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="quests">');
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+function journalModal() {
+  const at = JOURNAL_TABS.includes(ui.jtab) ? ui.jtab : 'quests', F = G.field;
+  const J = typeof sagaJournal === 'function' && sagaJournal(), lore = journalLore();
+  const n = { quests: typeof questsInHand === 'function' ? questsInHand() : 0, story: J ? J.lines.length : 0, lore: lore.n };
+  const names = { quests: $t('main.journalModal.names.quests'), story: $t('main.journalModal.names.the_story'), lore: $t('main.journalModal.names.lore') };
+  const tabs = JOURNAL_TABS.map(k => `<button class="${k === at ? 'on' : ''}" data-act="jtab" data-v="${k}" role="tab" aria-selected="${k === at}">${names[k]}${n[k] ? ` <span class="num">${n[k]}</span>` : ''}</button>`).join('');
+  const where = at === 'quests' ? `<small>${F ? $t('main.journalModal.where.from_where_the_column_stands') : $t('main.journalModal.where.from_the_town_gate')}</small>` : at === 'story' ? `<small>${$t('main.journalModal.where.what_my_uncle_owed')}</small>` : `<small>${$t('main.journalModal.where.what_the_house_has_learned_of')}</small>`;
+  const page = at === 'quests' ? (typeof questsPage === 'function' ? questsPage() : '') : at === 'story' ? journalStory(J) : lore.html;
+  return `<div class="quests"><div class="jhead"><h2>${$t('main.journalModal.journal_where', { where })}</h2><div class="jtabs" role="tablist">${tabs}</div></div>
+    <div class="jpage ${at === 'story' ? 'jpstory' : at === 'lore' ? 'jplore' : 'jpquests'}">${page}</div>
+    <div class="row"><button class="primary" data-act="close">${$t('main.journalModal.close_j')}</button></div></div>`;
+}
+// The story page: each act with the chapters told in it, oldest first, and what is waited for now; an act not yet begun
+// says only which arena it waits for. Beside it the uncle's note, and the faces of those the story has brought.
+function journalStory(J) {
+  if (!J) return `<p class="dim jempty">${$t('main.journalStory.nothing_of_my_uncles_affairs_has')}</p>`;
+  const acts = SAGA_ACTS.map((A, i) => {
+    const lines = J.lines.filter(x => x.act === i), arena = TIERS[A.tier].name;
+    if (!lines.length && i > J.act) return `<div class="jact shut"><h3>${$t('main.journalStory.acts.act_roman_arena', { ROMAN: ROMAN[i], arena })}</h3><div class="jwait">${tier() < A.tier ? $t('main.journalStory.acts.it_waits_until_the_school_is', { arena: arena.replace(/^The /, '') }) : $t('main.journalStory.acts.its_time_has_not_yet_come')}</div></div>`;
+    const rows = lines.map(x => `<div class="jch"><div class="jchh">${$t('main.journalStory.acts.v_week_d', { v: x.title || $t('main.journalStory.acts.chapter_ch', { ch: x.ch }), d: x.d })}</div><p>${x.t}</p></div>`).join('');
+    const here = i === J.act;
+    return `<div class="jact${here && !J.done ? ' now' : ''}"><h3>Act ${ROMAN[i]}: ${A.name} <small>${arena}</small></h3>${rows}${here ? `<div class="jnext${J.done ? ' end' : ''}">${J.next}</div>` : ''}</div>`;
+  }).join('');
+  const N = J.note, note = N.state === 'owed' ? `${$t('main.journalStory.note.tolocalestring_denarii_owed_to', { toLocaleString: N.sum.toLocaleString('en') })}` : N.state === 'paid' ? `<b class="good">${$t('main.journalStory.note.the_note_is_paid')}</b>` : N.state === 'void' ? `<b class="good">${$t('main.journalStory.note.the_note_is_void')}</b>` : `<b class="bad">${$t('main.journalStory.note.the_note_was_called_in')}</b>`;
+  const cast = sagaCast().map(c => `<div class="jwho"><canvas class="portrait" width="48" height="56" data-folk="${c.folk}"></canvas><div><b>${c.name()}</b><small>${c.note()}</small></div></div>`).join('');
+  return `<div class="jacts">${acts}</div><div class="jside"><h3>${$t('main.journalStory.the_note')}</h3><div class="jnote">${note}</div><h3>${$t('main.journalStory.those_it_has_brought_to_my_door')}</h3>${cast}</div>`;
+}
+// The lore page: what the house has gathered out in the province, each part only once there is something in it: the
+// stories of the province that have ended and how, the hunt for the eagle, the relics found, and what is said of each
+// landmark the school has seen. Returns the page and how many entries are on it.
+function journalLore() {
+  if (typeof wildMap !== 'function' || !G.dynasty) return { html: '', n: 0 };
+  const M = wildMap(), B = M.tales || {}, parts = [], entry = (name, small, text, cls) => `<div class="jlore${cls ? ' ' + cls : ''}"><div class="jchh"><b>${name}</b>${small ? `<small>${small}</small>` : ''}</div><p>${text}</p></div>`;
+  let n = 0;
+  const told = Object.keys(TALES).filter(id => B[id] && typeof B[id].done === 'number').sort((a, b) => B[a].done - B[b].done);
+  if (told.length) { n += told.length; parts.push([`${$t('main.journalLore.stories_of_the_province_length', { length: told.length, length2: Object.keys(TALES).length })}`, told.map(id => { const L = (TALES[id].lore && TALES[id].lore[B[id].end]) || {};
+    return entry(TALES[id].name, $t('main.journalLore.ended_week_done', { done: B[id].done }), Object.keys(L).map(k => `<i>${k}.</i> ${L[k]}`).join(' ') || $t('main.journalLore.it_began_at_lower_with_lower2', { lower: lower(TALES[id].steps[0].mark), lower2: lower(TALES[id].steps[0].who) })); }).join('')]); }
+  if (M.story) { n++; parts.push([$t('main.journalLore.the_lost_eagle'), entry($t('main.journalLore.the_eagle_of_the_seventeenth'), M.story < 6 ? $t('main.journalLore.step_min_of_5', { min: Math.min(5, M.story) }) : $t('main.journalLore.the_hunt_is_over'), eagleLead(), 'eagle')]); }
+  if (M.relics.length) { n += M.relics.length; parts.push([`${$t('main.journalLore.relics_length_of_length2_found', { length: M.relics.length, length2: Object.keys(RELICS).length })}`, M.relics.filter(k => RELICS[k]).map(k => entry(RELICS[k].name, '', RELICS[k].note, 'relic')).join('')]); }
+  const seen = LANDMARKS.filter(k => { const p = landmarkAt(k); return p && wildSeen(p.x, p.y) && (LORE[k] || taleLore(k)); });
+  if (seen.length) { n += seen.length; parts.push([`${$t('main.journalLore.landmarks_length_of_length2_seen', { length: seen.length, length2: LANDMARKS.length })}`, seen.map(k => entry(k, taleLore(k) ? $t('main.journalLore.since_the_story_ended_there') : '', taleLore(k) || LORE[k], taleLore(k) ? 'changed' : '')).join('')]); }
+  if (!parts.length) return { html: `<p class="dim jempty">${$t('main.journalLore.html.nothing_has_been_learned_of_the')}</p>`, n: 0 };
+  return { html: parts.map(([h, body]) => `<h3>${h}</h3><div class="jlist">${body}</div>`).join(''), n };
 }
 
 const LOG_FILTERS = [['all', $t('main.LOG_FILTERS.everything')], ['gold', $t('main.LOG_FILTERS.great_weeks')], ['good', $t('main.LOG_FILTERS.good_news')], ['bad', $t('main.LOG_FILTERS.bad_news')]];
@@ -3023,6 +3209,9 @@ function yardLook(k) {
   if (at) return at.tab === ui.tab ? { cv, part: true, box: [at.box[0] / YARD.W, at.box[1] / YARD.H, at.box[2] / YARD.W, at.box[3] / YARD.H] } : null;
   return { cv, part: true, box: h ? [clamp((h.x0 - 5) / YARD.W, 0, 1), clamp((h.y0 - 5) / YARD.H, 0, 1), clamp((h.x1 + 5) / YARD.W, 0, 1), clamp((YARD.GY + 3) / YARD.H, 0, 1)] : null };
 }
+// The face of whoever holds a post of the household (hired or raised), and the figure of a man on the gear tab (what he is given to wear).
+const postLook = k => () => { const cv = [...document.querySelectorAll('canvas[data-folk="post:' + k + '"]')].find(c => c.offsetWidth > 0); return cv ? { cv } : null; };
+const dollLook = g => () => { const cv = document.querySelector('canvas.dollfig[data-figure="' + g.id + '"]'); return cv ? { cv } : null; };
 const pieceLook = () => { const cv = document.querySelector('.panel.item .itemhead canvas.itemart'); return cv ? { cv } : null; };
 
 // ---------- arena overlay ----------
@@ -3177,9 +3366,9 @@ function villageLeft() {
 // own hands, the man he fights as. That is the man he fought as last, if he is one of these (ui.meId), and otherwise
 // the first of them. Nothing is asked before the first blow.
 function fightBegin(B) {
-  B.cutins = !ui.noCut;                       // abilities are announced with a band across the screen
-  B.askAb = true;                             // (and when his own man's charge is full the fight stops and asks him which ability: combat.js)
-  if (B.hands) { const last = myMen(B).find(f => f.g.id === ui.meId); if (last) fightAs(B, last); }
+  B.cutins = B.duo ? true : !ui.noCut;        // abilities are announced with a band across the screen (in a match, in both games alike: net.js)
+  B.askAb = !B.duo;                           // (and when his own man's charge is full the fight stops and asks him which ability: combat.js. Not in a match, where both games would wait)
+  if (B.hands && !B.duo) { const last = myMen(B).find(f => f.g.id === ui.meId); if (last) fightAs(B, last); }
   SFX.init(); SFX.play('horn'); SFX.music('arena');
 }
 // A fight the player has his hands in is not run faster than it is fought: the speeds above 1 are for watching.
@@ -3286,7 +3475,8 @@ function paintHand() {
     fight.handSig = sig;
     el.querySelector('.hme').innerHTML = !f ? `<span class="gl">${B.over ? $t('main.paintHand.it_is_over') : B.take ? $t('main.paintHand.choose_your_man') : $t('main.paintHand.no_man_of_yours_to_fight_as')}</span>`
       : '';
-    el.querySelector('.hkeys').innerHTML = `${$t('main.paintHand.w_a_s_d_move_click_strike_drag')}`;
+    el.querySelector('.hkeys').innerHTML = B.duo ? `${$t('main.paintHand.w_a_s_d_move_click_strike_drag_2')}`      // (a match: there is no dome, and nothing stops for an ability: net.js)
+      : `${$t('main.paintHand.w_a_s_d_move_click_strike_drag')}`;
   }
   const t = f && f.target && !out(f.target) ? f.target : null;
   const swap = maySwap(B) ? myMen(B).filter(m => m !== f) : [];
@@ -3326,7 +3516,11 @@ function fightLoop(ts) {
   dragAim(f); wardAim(f);
   // which way his hands are sending the man he fights as: the keys held down, taken together
   { const K = f.keys; handMove(f.B, handsLive() ? (K.right ? 1 : 0) - (K.left ? 1 : 0) : 0, handsLive() ? (K.down ? 1 : 0) - (K.up ? 1 : 0) : 0); }
-  if (!f.paused && !f.tipHold) for (let i = 0; i < Math.max(1, f.speed); i++) stepBattle(f.B, f.speed < 1 ? dt * f.speed : dt);      // (tipHold: the steward is telling him a thing he must have before it goes on: paintFightTip)
+  if (f.net) {                                // a match: the fight goes at the pace of both games, and waits for nobody's window (net.js)
+    f.paused = f.tipHold = false; f.speed = 1;
+    if (f.net.match) netFrame(f.net.match, dt);
+    if (!f.net.match || f.net.match.off || netDone(f.net.match)) { finishFight(); return; }
+  } else if (!f.paused && !f.tipHold) for (let i = 0; i < Math.max(1, f.speed); i++) stepBattle(f.B, f.speed < 1 ? dt * f.speed : dt);      // (tipHold: the steward is telling him a thing he must have before it goes on: paintFightTip)
   // Whoever the mouse is resting on (f.under). He gets a card saying what he is, except while the player's hands are
   // in the fight and it is running: then the mouse is for striking with, and a card would lie across the sand.
   { const V = f.B.view || { z: 1, ox: 0, oy: 0 }; f.hover = f.mouse ? { x: (f.mouse.u * 1280 - V.ox) / (WORLD * V.z), y: (f.mouse.v * 720 - V.oy) / (WORLD * V.z) } : null; }
@@ -3354,6 +3548,18 @@ function fightLoop(ts) {
   f.raf = requestAnimationFrame(fightLoop);
 }
 // After a fight: what each man gave, took and used.
+// A match is over (net.js): its word is said in its own window, over the arena, and nothing comes of it here but a
+// line in the record. One called off is over at once, wherever it had got to.
+function netFinish(f) {
+  const S = f.net, M = S.match, B = f.B, won = !!M && !M.off && B.winner === S.side;
+  $('#arenaPick').hidden = true; $('#arenaLog').hidden = true; $('#arenaHand').hidden = true;
+  SFX.quiet();
+  if (M && !M.off) { SFX.play(won ? 'victory' : 'defeat'); log($t('main.netFinish.a_match_with_house_v_v2_v3_with', { house: S.them.house, v: S.me.g ? S.me.g.name : '', v2: won ? $t('main.netFinish.has_the_better_of') : $t('main.netFinish.is_put_down_by'), v3: S.them.g ? S.them.g.name : '' })); }
+  SFX.music(null);
+  netOver(S);
+  while (modalQueue.length) closeModal();
+  showModal(netModal());
+}
 // What is shown when a fight is done: the word of it and how it went, what it paid, each of your men with how he came
 // out of it and what he did, the other side more briefly, and then whatever followed from it.
 function fightReport(B) {
@@ -3405,6 +3611,7 @@ function finishFight() {
   if (!f || f.finished) return;
   f.finished = true;
   cancelAnimationFrame(f.raf);
+  if (f.net) { netFinish(f); return; }
   const hands = !!f.B.hands;
   setHands(f.B, false); f.B.cutins = false;             // nobody's hands are in it, and nothing is announced, while the rest is played out unseen
   $('#arenaPick').hidden = true; $('#arenaLog').hidden = true; $('#arenaHand').hidden = true; if ($('#arenaTip')) { $('#arenaTip').hidden = true; fightTipPlace($('#arenaTip'), null); }
@@ -3549,6 +3756,43 @@ const ACTIONS = {
     const text = $t('main.ACTIONS.lcopy.ludus_magnus_the_chronicle_of', { day: G.day, logText: logText(shown) });
     copyText(text, () => { ui.lcopied = G.day + ':' + shown.length; SFX.ui('scroll'); render(); });
   },
+  // A match with a friend: its window, the two codes, the man each brings and the word that he is ready (net.js).
+  netopen(v) { if (!ui.net || v === 'new' || !ui.net.S || ui.net.S.stage === 'gone') ui.net = { step: 'start' }; if (modalQueue.length && modalQueue[0].startsWith('<div class="visits netm">')) refreshNet(); else showModal(netModal()); },
+  netinvite() { (async () => {
+    ui.net = { step: 'invite' }; refreshNet();
+    try { const I = await netInvite(); if (!ui.net || ui.net.step !== 'invite') { I.link.close(); return; } ui.net.inv = I; ui.net.code = I.code; netJoin(I.link, true); }
+    catch (e) { if (ui.net) { ui.net.msg = $t('main.ACTIONS.netinvite.your_game_could_not_make_an'); ui.net.err = true; } }
+    refreshNet();
+  })(); },
+  netconnect() { (async () => {
+    const N = ui.net, el = $('#netIn'); if (!N || !N.inv || !el) return;
+    N.paste = el.value;
+    let ok = false;
+    try { ok = await N.inv.answer(el.value); } catch (e) { ok = false; }
+    N.msg = ok ? '' : $t('main.ACTIONS.netconnect.that_is_not_an_answer_to_this'); N.err = !ok; N.waiting = ok;
+    SFX.ui(ok ? 'tick' : 'thud'); refreshNet();
+  })(); },
+  netanswer() { ui.net = { step: 'answer' }; refreshNet(); },
+  netmake() { (async () => {
+    const N = ui.net, el = $('#netIn'); if (!N || !el) return;
+    N.paste = el.value;
+    let A = null;
+    try { A = await netAnswer(el.value); } catch (e) { A = null; }
+    if (ui.net !== N) { if (A) A.link.close(); return; }
+    if (!A) { N.msg = $t('main.ACTIONS.netmake.that_is_not_an_invitation_paste'); N.err = true; SFX.ui('thud'); refreshNet(); return; }
+    N.msg = ''; N.code = A.code; netJoin(A.link, false);
+    SFX.ui('tick'); refreshNet();
+  })(); },
+  netcopy() { const N = ui.net; if (N && N.code) copyText(N.code, () => { N.copied = true; SFX.ui('scroll'); refreshNet(); }); },
+  netman(v) { const S = ui.net && ui.net.S, g = byId(v); if (S && g && !g.away && !g.beast && netChoose(S, g)) SFX.ui('tick'); },
+  netready() { const S = ui.net && ui.net.S; if (S && netSetReady(S, !S.me.ready)) SFX.ui(S.me.ready ? 'chime' : 'tick'); },
+  netagain() { const S = ui.net && ui.net.S; if (S && netAgain(S, true)) { netArenaShut(); while (modalQueue.length) closeModal(); showModal(netModal()); } },
+  netleave() {
+    const S = ui.net && ui.net.S;
+    if (S && S.stage !== 'gone') netLeave(S); else if (ui.net && ui.net.inv) ui.net.inv.link.close();
+    ui.net = null; netArenaShut();
+    if (modalQueue.length && modalQueue[0].startsWith('<div class="visits netm">')) closeModal();
+  },
   // Visiting houses: the dialogue where codes change hands, and sending a house home (asked twice).
   visitopen() { ui.visitMsg = ''; ui.visitIn = ''; ui.visitArm = null; showModal(visitModal()); },
   visitcopy() { const code = houseCode(); if (code) copyText(code, () => { ui.visitCopied = code; SFX.ui('scroll'); refreshVisit(); }); },
@@ -3618,16 +3862,16 @@ const ACTIONS = {
   cterms(v, w) { ui.cterms[v] = w; render(); },
   caround() { const c = askAround(); if (c) { ui.csel = c.id; SFX.ui('coin'); save(); render(); } },
   smithbuy(v) { if (buyItem(v)) { save(); render(); } },
-  smithgive(v, w) { const g = byId(w); if (g && buyItem(v)) { equip(g, v); save(); render(); } },      // bought and straight onto a man
+  smithgive(v, w) { const g = byId(w); if (g && buyItem(v)) { upgradeShow(dollLook(g), () => equip(g, v)); save(); render(); } },      // bought and straight onto a man
   smithsell(v) { if (sellItem(v)) { save(); render(); } },
   smithup() { if (upgradeShow(() => yardLook('smith'), upgradeSmith)) { (G.works = G.works || {}).smith = G.day; save(); render(); } },
   reforge(v) { if (upgradeShow(pieceLook, () => reforge(v))) { SFX.ui('gear'); save(); render(); } },
-  fit(v, w) { if (fitItem(v, w)) { SFX.ui('gear'); save(); render(); } },
+  fit(v, w) { if (upgradeShow(pieceLook, () => fitItem(v, w))) { SFX.ui('gear'); save(); render(); } },
   strip(v) { if (stripFit(v)) { SFX.ui('gear'); save(); render(); } },
   smithorder(v, w) { if (orderItem(v, w)) { SFX.ui('coin'); save(); render(); } },
   smithclear() { if (!ui.clearArm) { ui.clearArm = true; render(); return; } ui.clearArm = false; const r = sellOutclassed(); if (r.n) { SFX.ui('coin'); log($t('main.ACTIONS.smithclear.n_spare_piece_v_sold_back_to_the', { n: r.n, v: r.n === 1 ? '' : 's', sum: r.sum })); } save(); render(); },
-  wearbest(v) { const g = byId(v); if (!g) return; for (const it of bestSpares(g)) equip(g, it.id); save(); render(); },
-  equip(v, w) { const g = byId(v); if (g && equip(g, w)) { save(); render(); } },
+  wearbest(v) { const g = byId(v); if (!g) return; upgradeShow(dollLook(g), () => { let n = 0; for (const it of bestSpares(g)) if (equip(g, it.id)) n++; return n > 0; }); save(); render(); },
+  equip(v, w) { const g = byId(v); if (g && upgradeShow(dollLook(g), () => equip(g, w))) { save(); render(); } },
   unequip(v, w) { const g = byId(v); if (g && unequip(g, w)) { save(); render(); } },
   // (What each of these does to the school is a rule, and is in sim.js: here are only the sounds and the screen.)
   sell(v) { const g = byId(v); if (!g) return; playtestSaw('man sold', { type: g.cls, price: sellMan(g), wins: g.wins }); save(); render(); },
@@ -3692,8 +3936,8 @@ const ACTIONS = {
   wkind(v, w) { (ui.wkind = ui.wkind || {})[v] = w; render(); },
   stakes(v) { if (ui.stakeArm !== +v) { ui.stakeArm = +v; render(); return; } ui.stakeArm = null; if (raiseStakes(v)) { SFX.ui('gate'); save(); } render(); },
   fight(v) { startFight(v); },
-  hire(v) { const h = G.hires.find(x => x.id === +v); if (hireStaff(h)) { playtestSaw('staff hired', { post: h.role, fee: h.fee }); save(); render(); } },
-  raise(v) { if (raiseStaff(v)) { SFX.ui('coin'); save(); render(); } },
+  hire(v) { const h = G.hires.find(x => x.id === +v); if (h && upgradeShow(postLook(h.role), () => hireStaff(h))) { playtestSaw('staff hired', { post: h.role, fee: h.fee }); save(); render(); } },
+  raise(v) { if (upgradeShow(postLook(v), () => raiseStaff(v))) { SFX.ui('coin'); save(); render(); } },
   seek(v) { if (seekStaff(v)) { SFX.ui('coin'); save(); render(); } },
   fire(v) {
     if (!G.staff[v]) return;
@@ -3749,7 +3993,8 @@ const ACTIONS = {
   ttend(v) { if (tendChampion(v)) { SFX.ui('gear'); save(); } render(); },
   twatch() { if (!ui.watchArm) { ui.watchArm = true; render(); return; } ui.watchArm = false; if (watchTourney()) { SFX.ui('gate'); save(); } render(); },
   tfight() { if (G.tourney && G.tourney.bout) startFight(null, G.tourney.bout); },
-  saves() { ui.confirmSlot = null; ui.saveMsg = ''; showModal(savesModal()); },
+  saves() { ui.confirmSlot = null; ui.saveMsg = ''; ui.saveSel = 0; showModal(savesModal()); },
+  slotpick(v) { ui.saveSel = +v; ui.confirmSlot = null; refreshSaves(); },
   help(v) {                                  // opened at the page for where you are, unless one is asked for
     if (modalQueue.length) return;
     ui.helpTab = v && HELP_TABS.some(t => t[0] === v) ? v : fight && !fight.finished ? 'fights' : G.field ? 'province' : ['market', 'smith', 'facilities', 'patrons', 'rivals', 'contracts'].includes(ui.tab) ? 'town' : ui.tab === 'arena' ? 'fights' : ui.helpTab || 'basics';
@@ -3844,13 +4089,14 @@ const ACTIONS = {
   reload() { save(); location.reload(); },
   updatelater() { const el = document.getElementById('updatebar'); if (el) el.remove(); },
   mute() { SFX.toggle(); paintSpeed(); renderTop(); SFX.ui('click'); },
-  speed(v) { if (fight && !(fight.B.hands && +v > 1)) { fight.speed = +v; ui.fspeed = +v; try { localStorage.setItem('ludus-magnus-fspeed', v); } catch (e) { /* storage unavailable */ } if (fight.paused) fight.paused = false; paintSpeed(); } },
+  speed(v) { if (fight && !fight.net && !(fight.B.hands && +v > 1)) { fight.speed = +v; ui.fspeed = +v; try { localStorage.setItem('ludus-magnus-fspeed', v); } catch (e) { /* storage unavailable */ } if (fight.paused) fight.paused = false; paintSpeed(); } },
   fstep() {                                   // stop it, or if it is stopped move it on a tenth of a second
+    if (fight && fight.net) return;
     if (!fight || fight.finished || fight.B.over) return;
     if (!fight.paused) fight.paused = true; else for (let i = 0; i < 3; i++) stepBattle(fight.B, 1 / 30);
     paintSpeed();
   },
-  order(v) {
+  order(v) { if (fight && fight.net) return;
     if (!fight || fight.finished || !canOrder(fight.B, v)) return;
     if (fight.armed !== v) { fight.armed = v; fight.armT = performance.now(); SFX.ui('warn'); paintOrders(); return; }
     fight.armed = null; if (giveOrder(fight.B, v)) paintOrders();
@@ -3859,7 +4105,7 @@ const ACTIONS = {
   // The man he fights as: one of his still standing (v, his place among the fighters), or nobody ('watch'). It is said
   // for this fight when the fight asks, or early in it while his man is untouched (maySwap); after that, while his man
   // stands, there is no changing him.
-  fme(v) {
+  fme(v) { if (fight && fight.net) return;
     const B = fight && !fight.finished ? fight.B : null; if (!B || B.over) return;
     if (v === 'watch') { setHands(B, false); handsOff(); }
     else {
@@ -3872,7 +4118,7 @@ const ACTIONS = {
   },
   // His hands into the fight, or out of it: the standing choice, kept for the fights to come. Put back in, he is the
   // man he was if that man still stands, and otherwise the fight asks (stepBattle).
-  fhands() {
+  fhands() { if (fight && fight.net) return;
     const on = fight && !fight.finished ? !fight.B.hands : !!ui.watch;
     ui.watch = !on; try { localStorage.setItem('ludus-magnus-watch', ui.watch ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     if (fight && !fight.finished) { setHands(fight.B, on); handsOff(); fight.speed = fightSpeed(fight.B); fight.ordState = ''; paintOrders(); paintHand(); }
@@ -3888,31 +4134,48 @@ const ACTIONS = {
   mirror() { shadeFlip('mirror'); },
   mood() { shadeFlip('mood'); },
   playtest() { playtestFlip(); },
-  cutins() { ui.noCut = !ui.noCut; try { localStorage.setItem('ludus-magnus-cutins', ui.noCut ? '0' : '1'); } catch (e) { /* storage unavailable */ } if (fight) { fight.B.cutins = !ui.noCut; fight.ordState = ''; paintOrders(); } },
+  cutins() { if (fight && fight.net) return; ui.noCut = !ui.noCut; try { localStorage.setItem('ludus-magnus-cutins', ui.noCut ? '0' : '1'); } catch (e) { /* storage unavailable */ } if (fight) { fight.B.cutins = !ui.noCut; fight.ordState = ''; paintOrders(); } },
   abil(v, w) { const g = byId(v); if (g && toggleAbility(g, w)) { save(); render(); } },
   absig(v, w) { const g = byId(v); if (g && setSignature(g, w)) { SFX.ui('tick'); save(); render(); } },
-  skip() {
+  skip() { if (fight && fight.net) return;
     if (!fight || fight.finished) return;
     if (!fight.B.over && fight.armed !== 'skip') { fight.armed = 'skip'; fight.armT = performance.now(); paintOrders(); return; }
     fight.skipped = !fight.B.over;
     finishFight();
   },
-  pause() { if (fight && !fight.finished && !fight.B.over) { fight.paused = !fight.paused; handsOff(); paintSpeed(); } },
+  pause() { if (fight && fight.net) return; if (fight && !fight.finished && !fight.B.over) { fight.paused = !fight.paused; handsOff(); paintSpeed(); } },
   leavearena() { SFX.stop(); SFX.music(G.field ? 'wild' : 'ludus'); $('#arena').hidden = true; fight = null; closeModal(); nextEvent(); render(); showWhatCame(); },
   wildclick(v, w, el, e) { provClick(el, e); },
-  quests() { if (modalQueue.length) { if (modalQueue[0].startsWith('<div class="quests">')) closeModal(); return; } ui.dropArm = null; SFX.ui('scroll'); showModal(questsModal()); },
-  questdrop(v) { if (ui.dropArm !== +v) { ui.dropArm = +v; SFX.ui('warn'); } else { ui.dropArm = null; if (errandDrop(+v)) { SFX.ui('thud'); save(); render(); } } if (modalQueue.length && modalQueue[0].startsWith('<div class="quests">')) { modalQueue[0] = questsModal(); paintModal(); } },
-  qtab(v) { ui.qtab = +v; ui.dropArm = null; SFX.ui('tick'); if (modalQueue.length && modalQueue[0].startsWith('<div class="quests">')) { modalQueue[0] = questsModal(); paintModal(); } },
+  quests() { ACTIONS.journal('quests'); },
+  // the journal (journalModal): opened at a page, or where it was left; asked for again while it is up, it is shut
+  journal(v) {
+    if (modalQueue.length) { if (journalUp()) closeModal(); return; }
+    if (JOURNAL_TABS.includes(v)) ui.jtab = v;
+    ui.dropArm = null; SFX.ui('scroll'); showModal(journalModal()); journalFit();
+  },
+  menujournal() { closeModal(); ACTIONS.journal(); },
+  jtab(v) { ui.jtab = v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); const b = $('#modalBox'); if (b) b.scrollTop = 0; },
+  questdrop(v) { if (ui.dropArm !== +v) { ui.dropArm = +v; SFX.ui('warn'); } else { ui.dropArm = null; if (errandDrop(+v)) { SFX.ui('thud'); save(); render(); } } journalPaint(); },
+  qtab(v) { ui.qtab = +v; ui.dropArm = null; SFX.ui('tick'); journalPaint(); },
   questgo(v) { if (modalQueue.length) closeModal(); if (ui.man) ACTIONS.manback(); ACTIONS.wildgo(v); },
   wildgo(v) {
+    // A sending, as a click on the map is (provClick): to a landmark where whatever it is waits in the picture, and up to
+    // it though the column has just come away from it; to anything else, and what is there is met again though the column
+    // stands on it. Before, sent from the list to where it stood, it did nothing.
     const F = G.field; if (!F) return;
+    const st = v === 'home' || outPlace(v) ? null : siteById(v), land = st && typeof landSiteHere === 'function' ? landSiteHere(st) : null;
+    if (land && prov.scene && prov.scene.name === land) return;      // (sent to what waits in the picture that is open: it is here)
     if (prov.scene && !landLeave()) return;      // sent somewhere from a place that is being looked at: away from it first (unless something there waits on an answer)
     if (outPlace(v)) { provBound(v); if (prov.big) { prov.big = false; render(); } return; }      // one of the places under the walls: to its door, and in
-    const st = v === 'home' ? { x: WILD.TOWN.x + 12, y: WILD.TOWN.y } : siteById(v); if (!st) return;      // home: right up to the gate, so that arriving takes you in
-    if (v !== 'home' && !wildFree() && !homeGround(st.x, st.y)) { provTied(); return; }
+    const to = v === 'home' ? { x: WILD.TOWN.x + 12, y: WILD.TOWN.y } : st; if (!to) return;      // home: right up to the gate, so that arriving takes you in
+    if (v !== 'home' && !wildFree() && !homeGround(to.x, to.y)) { provTied(); return; }
     prov.bound = null;
-    const path = provPath(F.x, F.y, st.x, st.y) || (v === 'home' ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
-    if (path) { prov.path = path; prov.dest = v === 'home' ? 'Home' : st.name; if (prov.big) { prov.big = false; render(); } } else prov.hint = performance.now() + 1600;
+    const path = provPath(F.x, F.y, to.x, to.y) || (v === 'home' ? provPath(F.x, F.y, WILD.TOWN.x + 22, WILD.TOWN.y) : null);
+    if (!path) { prov.hint = performance.now() + 1600; return; }
+    prov.path = path; prov.dest = v === 'home' ? 'Home' : to.name; prov.bound = land ? { land } : null;
+    if (v === 'home') F.armed = true;
+    if (st && !land && F.at === st.id) F.at = null;
+    if (prov.big) { prov.big = false; render(); }
   },
   bigmap() { if (!G.field || (prov.scene && !landLeave())) return; prov.big = !prov.big; prov.path = prov.big ? prov.path : prov.path; render(); },
   scout() { if (!G.field || placeNow()) return; prov.big = false; prov.night = performance.now(); campScout(); SFX.ui('discover'); fieldDayDone(); },
@@ -3973,6 +4236,70 @@ const ACTIONS = {
   },
   modsreload() { if (G && !titleFresh()) save(); location.reload(); },
   modshelp() { window.open(MODDING_URL, '_blank', 'noopener'); },      // (the guide for those who make them, modding/README.md, opened beside the game)
+  // the mod maker (further down): opened from the Mods window in its place, or with one of its mods in it, and back to it;
+  // its tabs and lists, the fields that are more than a box, and the ways on. A mod with changes that are kept nowhere is
+  // not put out of the maker by another at the first press (arm).
+  modmake() { if (!modsOpen()) return; makerAt().msg = ''; modalQueue[0] = makerModal(); paintModal(); makerPics(); },
+  modedit(key) {
+    const src = modSources().find(s => { const M = readMod(s); return M.id + ':' + M.from === key; }), M = makerAt();
+    if (!src || !modsOpen()) return;
+    if (M.D.dirty && M.arm !== 'edit:' + key) { M.arm = 'edit:' + key; modsPaint($t('main.ACTIONS.modedit.the_mod_maker_holds_a_mod_with')); return; }
+    makerTake(src, $t('main.ACTIONS.modedit.name_is_open_in_the_maker_put_it', { name: esc(readMod(src).name) }));
+    modalQueue[0] = makerModal(); paintModal(); makerPics();
+  },
+  makerback() { if (!makerOpen()) return; makerAt().arm = ''; ui.modsMsg = ''; modalQueue[0] = modsModal(); paintModal(); },
+  makertab(k) { const M = makerAt(); M.tab = k; M.arm = ''; M.msg = ''; makerPaint(); },
+  makerpick(i) { const M = makerAt(); M.at[M.tab] = +i; M.arm = ''; M.msg = ''; makerPaint(); },
+  makeradd() { const M = makerAt(); M.at[M.tab] = makerAdd(M.D, M.tab); M.D.dirty = true; M.arm = ''; makerKeep(); makerPaint(); },
+  makerdrop() {
+    const M = makerAt();
+    if (!makerNow()) return;
+    if (M.arm !== 'drop') { M.arm = 'drop'; makerPaint(); return; }
+    M.D[M.tab].splice(M.at[M.tab], 1); M.D.dirty = true; M.arm = ''; makerKeep(); makerPaint();
+  },
+  makerclear(path) { const M = makerAt(); makerSet(M.D, path, undefined); M.D.dirty = true; makerKeep(); makerPaint(); },
+  makerhair(path) { const M = makerAt(), L = makerGet(M.D, path); makerSet(M.D, path, (Array.isArray(L) ? L : []).concat('#5a3a22')); M.D.dirty = true; makerKeep(); makerPaint(); },
+  makerfaceroll() { const M = makerAt(), now = makerNow(); if (!now) return; now.d.face = ((modNum(now.d.face, 0, 96) ? Math.round(now.d.face) : 0) + rint(1, 96)) % 97; M.D.dirty = true; makerKeep(); makerPaint(); },
+  makerface(v) {
+    const now = makerNow();
+    if (!now) return;
+    const cv = document.createElement('canvas'); cv.width = 48; cv.height = 56;
+    drawBust(cv.getContext('2d'), makerMan(now.d, true), TEAM_COL[0], undefined, null, { alone: true, bare: v === 'bare' });
+    cv.toBlob(b => { if (b) makerDownload(b, `${modSlug(now.d.id) || 'portrait'}${v ? '-bare' : ''}.png`); });
+  },
+  makerpic(path) { makerAt().picFor = path; const p = $('#makerPicPick'); if (p) p.click(); },
+  makeropt(v) { const M = makerAt(); makerOption(M.D, M.at.events, v ? +v : undefined); M.D.dirty = true; makerKeep(); makerPaint(); },
+  makergamble(i) {
+    const M = makerAt(), now = makerNow(), o = now && Array.isArray(now.d.options) && now.d.options[+i];
+    if (!o) return;
+    if (o.odds !== undefined) { delete o.odds; delete o.otherwise; } else { o.odds = 0.5; o.otherwise = {}; }
+    M.D.dirty = true; makerKeep(); makerPaint();
+  },
+  makergame() {
+    const M = makerAt(), src = makerSource(M.D), R = readMod(Object.assign({ from: 'added' }, src)), no = modsKeep(src);
+    if (!no) { M.D.dirty = false; makerKeep(); }
+    M.arm = '';
+    M.msg = no || `${$t('main.ACTIONS.makergame.name_is_kept_in_this_browsers', { name: esc(R.name), v: R.problems.length ? $t('main.ACTIONS.makergame.with_what_is_wrong_with_it_left') : '' })}`;
+    makerPaint();
+  },
+  makerzip() {
+    const M = makerAt(), src = makerSource(M.D);
+    makerDownload(new Blob([makerZip(src)], { type: 'application/zip' }), src.dir + '.zip');
+    M.D.dirty = false; M.arm = ''; makerKeep();
+    M.msg = `${$t('main.ACTIONS.makerzip.saved_as_dir_zip_where_this', { dir: esc(src.dir), dir2: esc(src.dir) })}`;
+    makerPaint();
+  },
+  makerload() {
+    const M = makerAt();
+    if (M.D.dirty && M.arm !== 'load') { M.arm = 'load'; M.msg = $t('main.ACTIONS.makerload.this_mod_has_changes_that_are'); makerPaint(); return; }
+    M.arm = ''; const p = $('#makerDirPick'); if (p) p.click();
+  },
+  makernew() {
+    const M = makerAt();
+    if (M.D.dirty && M.arm !== 'new') { M.arm = 'new'; M.msg = ''; makerPaint(); return; }
+    makerTake({ files: { 'mod.json': JSON.stringify(makerBlank().head) } }, '');
+    makerPaint();
+  },
   menutitle() { if (fight && !fight.finished) return; save(); closeModal(); titleShow(); },
   // the encyclopedia (further down): opened from the menu and from the main menu, its sections, its pages, and the names in a page that lead to another
   codex() {
@@ -4042,7 +4369,8 @@ document.addEventListener('click', e => {
 // Where the mouse is over the map of the province, so that a place can say what it is.
 document.addEventListener('mousemove', e => {
   if (!G || !G.field) return;
-  const cv = $('#wildCanvas');
+  const cv = $('#wildCanvas'), row = e.target.closest && e.target.closest('#placeList .place');
+  prov.listed = row ? row.dataset.v : null;      // (a place in the list beside the map, which the map then points out)
   if (e.target !== cv) { prov.mouse = null; return; }
   const r = cv.getBoundingClientRect();
   prov.mouse = { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height };
@@ -4317,7 +4645,7 @@ document.addEventListener('keydown', e => {
   if (!$('#modal').hidden) {
     if (held) return;
     const btns = [...document.querySelectorAll('#modalBox button:not(:disabled)')], opts = [...document.querySelectorAll('#modalBox [data-act=evopt]')];
-    if (k === 'q' && modalQueue[0] && modalQueue[0].startsWith('<div class="quests">')) { e.preventDefault(); closeModal(); }
+    if ((k === 'q' || k === 'j') && journalUp()) { e.preventDefault(); closeModal(); }
     else if ((k === 'Enter' || k === ' ' || k === 'Escape') && btns.length === 1 && at.tagName !== 'BUTTON' && at.tagName !== 'SUMMARY') press(btns[0]);
     else if (k === 'Escape' && $('#modalBox [data-act=close]')) press($('#modalBox [data-act=close]'));
     else if (/^[1-9]$/.test(k) && opts[+k - 1]) press(opts[+k - 1]);
@@ -4334,6 +4662,7 @@ document.addEventListener('keydown', e => {
   if (villageKey(e, true)) { e.preventDefault(); return; }
   if (held) return;
   if (k === 'h' || k === 'F1') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.help(); return; }
+  if (k === 'j') { e.preventDefault(); ACTIONS.journal(); return; }
   if (G.field) { if (k === 'q') { e.preventDefault(); ACTIONS.quests(); } else if (k === 'e') press($('#camp [data-act=makecamp]')); else if (k === 'f') press($('#wilds [data-act=landuse]')); else if (k === 'v') press($('#camp [data-act=landenter]')); else if (prov.scene && /^[1-9]$/.test(k)) press(document.querySelectorAll('#landPanel [data-act=evopt]')[+k - 1]); else if (prov.scene && (k === 'Enter' || k === ' ') && at.tagName !== 'BUTTON') press($('#landPanel [data-act=landcont]')); else if (prov.scene && k === 'Escape') press($('#landOut [data-act=landleave]')); else if (k === 'm') { e.preventDefault(); SFX.ui('scroll'); ACTIONS.bigmap(); } else if (k === 'r') { e.preventDefault(); SFX.ui('tick'); ACTIONS.wildgo('home'); } else if (k === 'Escape' && prov.big) ACTIONS.bigmap(); return; }           // out in the country, E makes camp
   if (k === 'e') return press($('[data-act=endday]'));
   if (k === 'g') return press($('[data-act=skipdays]'));
@@ -4412,22 +4741,27 @@ function menuModal() {
   const item = (act, label, note, o) => `<button class="mitem${o && o.cls ? ' ' + o.cls : ''}" data-act="${act}"${o && o.v ? ` data-v="${o.v}"` : ''}${o && o.off ? ' disabled' : ''}${o && o.pressed !== undefined ? ` data-toggle aria-pressed="${!!o.pressed}"` : ''}><b>${label}</b>${note ? `<small>${note}</small>` : ''}</button>`;
   const back = item('menupage', $t('main.renderTutor.back'), '', { v: 'main' });
   if (page === 'settings') {
-    const sw = (act, label, on, yes, no) => item('menuset', label, on ? yes || $t('main.menuModal.sw.on') : no || $t('main.menuModal.sw.off'), { v: act, cls: on ? $t('main.menuModal.sw.on') : $t('main.menuModal.sw.off'), pressed: !!on });
-    // the sliders and the switches stand two abreast
-    return `<div class="menu"><h2>${$t('main.menuModal.settings')}</h2><div class="mlist two">
+    // a switch says its state on its right, and under its name what that state does; a choice (the language, who fights) says what it is set to
+    const sw = (act, label, on, yes, no) => `<button class="mitem mswitch sw${+!!on}" data-act="menuset" data-v="${act}" data-toggle aria-pressed="${!!on}"><span class="mtop"><b>${label}</b><i class="mpill">${on ? $t('main.menuModal.sw.on') : $t('main.menuModal.sw.off')}</i></span>${yes ? `<small>${on ? yes : no}</small>` : ''}</button>`;
+    const hands = !(fight && !fight.finished ? !fight.B.hands : ui.watch);
+    // in three groups, each two abreast: what is heard, how the game is played, how its pictures are painted
+    return `<div class="menu"><h2>${$t('main.menuModal.settings')}</h2>
+      <h3 class="mhead">${$t('main.volSlider.name.sound')}</h3><div class="mlist two">
       <div class="mitem mvol">${volSlider('sound')}</div>
-      <div class="mitem mvol">${volSlider('music')}</div>
-      ${item('menuset', $t('main.menuModal.language'), LANGS[LANG], { v: 'lang', off: !!(fight && !fight.finished) })}
-      ${canFull() ? sw('fullscreen', $t('main.renderTop.full_screen'), isFull()) : ''}
-      ${sw('fhands', $t('main.helpModal.pages.in_a_fight'), !(fight && !fight.finished ? !fight.B.hands : ui.watch), $t('main.menuModal.you_fight_as_one_of_your_men'), $t('main.menuModal.you_watch_and_they_fight_for'))}
+      <div class="mitem mvol">${volSlider('music')}</div></div>
+      <h3 class="mhead">${$t('main.menuModal.play')}</h3><div class="mlist two">
+      ${item('menuset', $t('main.menuModal.language'), LANGS[LANG], { v: 'lang', cls: 'mchoice', off: !!(fight && !fight.finished) })}
+      ${item('menuset', $t('main.helpModal.pages.in_a_fight'), hands ? $t('main.menuModal.you_fight_as_one_of_your_men') : $t('main.menuModal.you_watch_and_they_fight_for'), { v: 'fhands', cls: 'mchoice', pressed: hands })}
       ${sw('cutins', $t('main.menuModal.cut_ins_when_an_ability_is_used'), !ui.noCut)}
+      ${canFull() ? sw('fullscreen', $t('main.renderTop.full_screen'), isFull()) : ''}
+      ${PLAYTEST.key ? sw('playtest', $t('main.menuModal.playtest_counts'), !playtest.off, $t('main.menuModal.on_what_is_done_in_the_game_is'), $t('main.menuModal.off_nothing_is_sent')) : ''}</div>
+      <h3 class="mhead">${$t('main.menuModal.pictures')}</h3><div class="mlist two">
       ${sw('glow', $t('main.menuModal.light_that_glows_in_the_pictures'), shadeOn.glow, $t('main.menuModal.on_a_flame_lights_the_air_round'), $t('main.menuModal.off_light_stays_where_it_is'))}
       ${sw('bend', $t('main.menuModal.heat_and_water_that_move'), shadeOn.bend, $t('main.menuModal.on_the_air_swims_over_a_fire'), $t('main.menuModal.off_the_picture_holds_still'))}
       ${sw('mirror', $t('main.menuModal.water_that_mirrors'), shadeOn.mirror, $t('main.menuModal.on_what_stands_in_water_or_by_it'), $t('main.menuModal.off_water_as_it_is_painted'))}
       ${sw('mood', $t('main.menuModal.the_colour_of_the_hour'), shadeOn.mood, $t('main.menuModal.on_colours_turn_with_the_hour'), $t('main.menuModal.off_colours_as_they_are_painted'))}
-      ${sw('smooth', $t('main.menuModal.smoothed_edges_in_the_pictures'), shadeOn.smooth, $t('main.menuModal.on_slopes_are_drawn_as_lines'), $t('main.menuModal.off_every_dot_is_square'))}
-      ${PLAYTEST.key ? sw('playtest', $t('main.menuModal.playtest_counts'), !playtest.off, $t('main.menuModal.on_what_is_done_in_the_game_is'), $t('main.menuModal.off_nothing_is_sent')) : ''}
-      ${back}</div><p class="dim mnote">${$t('main.menuModal.these_are_kept_on_this_v_for', { v: DESKTOP ? $t('main.menuModal.computer') : $t('main.menuModal.browser') })}</p></div>`;
+      ${sw('smooth', $t('main.menuModal.smoothed_edges_in_the_pictures'), shadeOn.smooth, $t('main.menuModal.on_slopes_are_drawn_as_lines'), $t('main.menuModal.off_every_dot_is_square'))}</div>
+      <div class="mlist">${back}</div><p class="dim mnote">${$t('main.menuModal.these_are_kept_on_this_v_for', { v: DESKTOP ? $t('main.menuModal.computer') : $t('main.menuModal.browser') })}</p></div>`;
   }
   if (page === 'shown') {      // the runs of pictures (intro.js): the opening always, the others once they have been shown
     const seen = (G.dynasty && G.dynasty.cines) || {};
@@ -4445,12 +4779,14 @@ function menuModal() {
     ${item('close', $t('main.menuModal.back_to_the_game'), escFree() ? 'Esc' : '')}
     ${item('menusave', $t('main.menuModal.save_now'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : ui.menuMsg || $t('main.menuModal.slot_slot_v_kept_at_every_step', { slot, v: info && info.label ? ', ' + esc(info.label) : '' }), { off: inFight })}
     ${item('menusaves', $t('main.renderTop.saves'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.load_copy_or_begin_another'), { off: inFight })}
+    <hr class="mgap">
     ${item('menupage', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'), { v: 'settings' })}
     ${item('menupage', $t('main.menuModal.the_house_in_figures'), $t('main.menuModal.week_day_wins_won', { day: G.day, wins: G.tally.wins }), { v: 'stats' })}
     ${item('menuhelp', $t('main.menuModal.help_and_keys'), 'H')}
+    ${item('menujournal', $t('main.sagaPanel.journal'), $t('main.menuModal.quests_the_story_so_far_and_what'))}
     ${item('menucodex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
     ${typeof cinePlay === 'function' ? item('menupage', $t('main.menuModal.what_you_were_shown'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.the_opening_and_the_rest_again'), { v: 'shown', off: inFight }) : ''}
-    ${canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : ''}
+    <hr class="mgap">
     ${item('menutitle', $t('main.menuModal.main_menu'), inFight ? $t('main.menuModal.not_while_a_fight_is_on') : $t('main.menuModal.your_campaign_is_saved_first'), { off: inFight })}
     ${DESKTOP ? item('menuexit', ui.exitArm ? $t('main.menuModal.press_again_to_leave') : $t('main.menuModal.exit_the_game'), ui.exitArm ? (inFight ? $t('main.menuModal.this_fight_will_be_lost_as_it') : $t('main.menuModal.your_campaign_is_saved_first')) : '', { cls: ui.exitArm ? 'warn' : '' }) : ''}
     </div></div>`;
@@ -4503,6 +4839,16 @@ document.addEventListener('keydown', e => {
   if (G.field && $('#arena').hidden && typeof landIdle === 'function' && landIdle()) return;      // a place is being looked at, and nothing there waits on an answer: Esc goes back to the road
   e.preventDefault(); e.stopPropagation();
   ACTIONS.menu();
+}, true);
+
+// In the menu the arrows go up and down its buttons and sliders, round from the last to the first; left and right are left to a slider.
+document.addEventListener('keydown', e => {
+  if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.ctrlKey || e.altKey || e.metaKey || !menuOpen()) return;
+  const all = [...document.querySelectorAll('#modalBox .menu button:not(:disabled), #modalBox .menu input[type=range]')];
+  if (!all.length) return;
+  e.preventDefault(); e.stopPropagation();
+  const i = all.indexOf(document.activeElement), step = e.key === 'ArrowDown' ? 1 : -1;
+  all[i < 0 ? (step > 0 ? 0 : all.length - 1) : (i + step + all.length) % all.length].focus();
 }, true);
 
 // ---------- the encyclopedia ----------
@@ -4645,7 +4991,7 @@ function modsModal() {
       ${M.about ? `<p class="modabout">${esc(M.about)}</p>` : ''}
       <p class="modadds">${$t('main.modsModal.rows.adds_adds_v', { adds, v: M.author ? $t('main.modsModal.rows.by_author', { author: esc(M.author) }) : '' })}</p>
       ${bad.length ? `<details class="modbad"><summary>${$t('main.modsModal.rows.n_with_it', { n: n(bad.length, 'problem') })}</summary><ul>${bad.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
-      <div class="slotacts">${M.bad ? '' : `<button data-act="modturn" data-v="${esc(key)}" data-toggle aria-pressed="${want}">${want ? $t('main.modsModal.rows.on') : $t('main.modsModal.rows.off')}</button>`}${M.from === 'added' ? `<button data-act="modremove" data-v="${esc(key)}">${$t('main.devPanel.remove')}</button>` : ''}</div>
+      <div class="slotacts">${M.bad ? '' : `<button data-act="modturn" data-v="${esc(key)}" data-toggle aria-pressed="${want}">${want ? $t('main.modsModal.rows.on') : $t('main.modsModal.rows.off')}</button>`}${M.bad ? '' : `<button data-act="modedit" data-v="${esc(key)}"${tip($t('main.modsModal.rows.opens_it_in_the_mod_maker_to'))}>${$t('main.modsModal.rows.edit')}</button>`}${M.from === 'added' ? `<button data-act="modremove" data-v="${esc(key)}">${$t('main.devPanel.remove')}</button>` : ''}</div>
     </div>`;
   });
   const where = DESKTOP ? `${$t('main.modsModal.where.a_mod_is_a_folder_in_the_mods')}` : $t('main.modsModal.where.pick_a_mods_folder_or_a_folder');
@@ -4654,18 +5000,18 @@ function modsModal() {
     ${rows.join('') || `<p class="dim">${$t('main.modsModal.no_mods_yet')}</p>`}
     ${ui.modsMsg ? `<p class="modsmsg" role="status">${ui.modsMsg}</p>` : ''}
     <input type="file" id="modPick" webkitdirectory multiple hidden>
-    <div class="row"><button class="primary" data-act="close">${$t('main.helpModal.close')}</button><button data-act="modadd">${$t('main.modsModal.add_a_mod_folder')}</button>${changed ? `<button data-act="modsreload">${$t('main.modsModal.load_the_game_again_to_apply')}</button>` : ''}<button data-act="modshelp" style="margin-left:auto">${$t('main.modsModal.how_to_make_a_mod')}</button></div></div>`;
+    <div class="row"><button class="primary" data-act="close">${$t('main.helpModal.close')}</button><button data-act="modadd">${$t('main.modsModal.add_a_mod_folder')}</button><button data-act="modmake"${tip($t('main.modsModal.make_a_mod_of_your_own_in_the'))}>${$t('main.modsModal.make_a_mod')}</button>${changed ? `<button data-act="modsreload">${$t('main.modsModal.load_the_game_again_to_apply')}</button>` : ''}<button data-act="modshelp" style="margin-left:auto">${$t('main.modsModal.how_to_make_a_mod')}</button></div></div>`;
 }
 const modsOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="mods">');
 function modsPaint(msg) { if (msg !== undefined) ui.modsMsg = msg; if (modsOpen()) { modalQueue[0] = modsModal(); paintModal(); } }
 // A folder the player picked, read as the exe reads its mods folder: each folder in it with a mod.json is a mod, its
-// JSON files as text and its PNG pictures as they are. It is kept in the browser's storage if it can be read and there is room.
-async function modsAdd(list) {
+// JSON files as text and its PNG pictures as they are (each { dir, files, pics }). The Mods window adds them, and the mod
+// maker opens one.
+async function modsRead(list) {
   const files = Array.from(list || []), path = f => f.webkitRelativePath || f.name;
   const roots = files.filter(f => /(^|\/)mod\.json$/i.test(path(f))).map(f => path(f).slice(0, -'mod.json'.length));
-  if (!roots.length) { modsPaint($t('main.modsAdd.there_is_no_mod_json_in_that')); return; }
   const read = (f, url) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); if (url) r.readAsDataURL(f); else r.readAsText(f); });
-  const kept = modsKept(), said = [];
+  const out = [];
   for (const root of roots) {
     const src = { dir: root.replace(/\/$/, '').split('/').pop() || 'mod', files: {}, pics: {} };
     for (const f of files) {
@@ -4675,22 +5021,336 @@ async function modsAdd(list) {
       if (MOD_FILES.includes(rel.toLowerCase())) src.files[rel.toLowerCase()] = await read(f);
       else if (/\.png$/i.test(rel) && f.size <= MOD_LIMIT.pic) src.pics[rel] = await read(f, true);
     }
+    out.push(src);
+  }
+  return out;
+}
+// The mods this browser keeps, written down again: nothing is said if they were, and otherwise what stopped it.
+function modsStore(kept) {
+  const text = JSON.stringify(kept);
+  if (text.length > MOD_LIMIT.kept) return $t('main.modsAdd.that_is_more_than_this_browser', { v: Math.round(MOD_LIMIT.kept / 1048576) });
+  try { localStorage.setItem(MODS_KEY, text); } catch (e) { return $t('main.modsAdd.this_browser_has_no_room_left_to'); }
+  ui.modsChanged = true;
+  return '';
+}
+// A mod kept in this browser in the place of the one of its id there, or with the others: '' if it is, or what stopped it.
+function modsKeep(src) {
+  const kept = modsKept(), id = readMod(src).id, at = kept.findIndex(k => readMod(k).id === id);
+  if (at >= 0) kept[at] = src; else kept.push(src);
+  return modsStore(kept);
+}
+// The folders picked in the Mods window, kept in the browser's storage if they can be read and there is room.
+async function modsAdd(list) {
+  const srcs = await modsRead(list);
+  if (!srcs.length) { modsPaint($t('main.modsAdd.there_is_no_mod_json_in_that')); return; }
+  const kept = modsKept(), said = [];
+  for (const src of srcs) {
     const M = readMod(Object.assign({ from: 'added' }, src));
     if (M.bad) { said.push(`${esc(src.dir)}: ${esc(M.problems[0])}`); continue; }
     const at = kept.findIndex(k => readMod(k).id === M.id);
     if (at >= 0) kept[at] = src; else kept.push(src);
     said.push(`${$t('main.modsAdd.name_is_added_v', { name: esc(M.name), v: M.problems.length ? $t('main.modsAdd.with_length_problem_v', { length: M.problems.length, v: M.problems.length === 1 ? '' : 's' }) : '' })}`);
   }
-  const text = JSON.stringify(kept);
-  if (text.length > MOD_LIMIT.kept) { modsPaint($t('main.modsAdd.that_is_more_than_this_browser', { v: Math.round(MOD_LIMIT.kept / 1048576) })); return; }
-  try { localStorage.setItem(MODS_KEY, text); } catch (e) { modsPaint($t('main.modsAdd.this_browser_has_no_room_left_to')); return; }
-  ui.modsChanged = true;
-  modsPaint(said.join(' '));
+  const no = modsStore(kept);
+  modsPaint(no || said.join(' '));
 }
 addEventListener('change', e => {
   if (!e.target || e.target.id !== 'modPick') return;
   modsAdd(e.target.files).catch(err => modsPaint($t('main.top.that_folder_could_not_be_read_v', { v: esc(String(err && err.message || err)) })));
   e.target.value = '';
+});
+
+// ---------- the mod maker ----------
+// The window a mod is made in, instead of writing its files by hand (the draft, and what is done to it: modmaker.js). It
+// is opened from the Mods window, in its place, and goes back to it. Its tabs are what the mod is and its three lists: a
+// list has its things down the left and the one chosen beside them, and every field writes straight into the draft as it
+// is typed. A gladiator is shown as the game paints him, with the portrait the mod gives him where it has one. Under the
+// tabs is what the game makes of the mod as it stands (readMod), and the ways on: into this browser's game, out as a .zip
+// of its folder, or another mod opened. The draft is kept in the browser, so that a mod half made is there the next time.
+const makerOpen = () => modalQueue.length > 0 && modalQueue[0].startsWith('<div class="maker">');
+function makerAt() {
+  if (!ui.maker) {
+    let D = null;
+    try { D = JSON.parse(localStorage.getItem(MAKER_KEY) || 'null'); } catch (e) { /* nothing kept, or nothing that can be read */ }
+    ui.maker = { D: Object.assign(makerBlank(), D && D.head ? D : {}), tab: 'head', at: { gladiators: 0, origins: 0, events: 0 }, msg: '', arm: '' };
+  }
+  return ui.maker;
+}
+function makerKeep() { try { localStorage.setItem(MAKER_KEY, JSON.stringify(makerAt().D)); } catch (e) { /* storage full or unavailable: the draft lives in the window alone */ } }
+// The thing of the open list that is chosen, and where it is in the draft.
+function makerNow() {
+  const M = makerAt(), L = M.D[M.tab];
+  if (!Array.isArray(L)) return null;
+  M.at[M.tab] = Math.max(0, Math.min(M.at[M.tab], L.length - 1));
+  return L.length ? { d: L[M.at[M.tab]], path: M.tab + '.' + M.at[M.tab] } : null;
+}
+
+// ---- its fields ----
+// A box for what is at a path of the draft, under its label. as: how what is typed is read (makerField).
+function makerBox(path, label, as, o) {
+  const v = makerGet(makerAt().D, path), x = o || {};
+  const val = v === undefined || v === null ? '' : as === 'pct' && typeof v === 'number' ? Math.round(v * 100) : as === 'names' && Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? '' : v;
+  const at = [['min', x.min], ['max', x.max], ['placeholder', x.ph]].filter(a => a[1] !== undefined).map(([k, n]) => ` ${k}="${esc(String(n))}"`).join('');
+  const box = as === 'long' || as === 'names' ? `<textarea data-mk="${path}" data-mk-as="${as}" rows="${x.rows || 3}"${at} spellcheck="${as === 'long'}">${esc(String(val))}</textarea>`
+    : `<input type="${as === 'num' || as === 'pct' ? 'number' : 'text'}" data-mk="${path}" data-mk-as="${as || 'text'}" value="${esc(String(val))}"${at} autocomplete="off" spellcheck="false">`;
+  return `<label class="mkf${x.wide ? ' wide' : ''}${x.short ? ' short' : ''}"${x.tip ? ` data-tip="${esc(x.tip)}"` : ''}><span>${label}</span>${box}</label>`;
+}
+// What a mod's text says to be filled in as the event is told ({man}).
+const makerSays = k => '{' + k + '}';
+// A choice of several (shown: [what is written, what is shown]); '' leaves the field out.
+function makerSelect(path, label, shown, o) {
+  const v = makerGet(makerAt().D, path), s = v === undefined ? '' : String(v), x = o || {};
+  return `<label class="mkf${x.wide ? ' wide' : ''}"${x.tip ? ` data-tip="${esc(x.tip)}"` : ''}><span>${label}</span><select data-mk="${path}" data-mk-as="${x.num ? 'num' : 'text'}">${shown.map(([k, n]) => `<option value="${esc(String(k))}"${String(k) === s ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+}
+// A box to tick: the field is true while it is ticked. no: it is false while it is ticked (a field the game takes as true unless told).
+function makerTick(path, label, tipText, no) {
+  const v = makerGet(makerAt().D, path);
+  return `<label class="mkt"${tipText ? ` data-tip="${esc(tipText)}"` : ''}><input type="checkbox" data-mk="${path}" data-mk-as="${no ? 'no' : 'bool'}"${(no ? v === false : v) ? ' checked' : ''}><span>${label}</span></label>`;
+}
+// A colour. Where none is given the field shows the one the game will take instead (from: his origin's), faintly.
+function makerColour(path, label, from) {
+  const v = makerGet(makerAt().D, path), has = modHex(v);
+  return `<label class="mkf mkc${has ? '' : ' unset'}"><span>${label}</span><input type="color" data-mk="${path}" data-mk-as="text" value="${has ? v : from || '#000000'}">${has && from !== null ? `<button class="mkx" data-act="makerclear" data-v="${path}" aria-label="${$t('main.makerColour.take_this_colour_away')}">&times;</button>` : ''}</label>`;
+}
+// What typing into a field does to the draft: it is read as its field asks, and written at its path. What cannot be read as
+// what the field asks for (a word where a number goes) is kept as it was typed, and the check under the tabs says so.
+function makerField(el) {
+  const D = makerAt().D, as = el.dataset.mkAs || 'text', s = el.value.trim();
+  let path = el.dataset.mk, v;
+  if (as === 'bool') v = el.checked || undefined;
+  else if (as === 'no') v = el.checked ? false : undefined;
+  else if (as === 'each') { const L = (Array.isArray(makerGet(D, path)) ? makerGet(D, path) : []).filter(x => x !== el.value); if (el.checked) L.push(el.value); v = L; }
+  else if (s === '') v = undefined;
+  else if (as === 'num') v = Number.isFinite(+s) ? +s : s;
+  else if (as === 'pct') v = Number.isFinite(+s) ? Math.round(+s) / 100 : s;
+  else if (as === 'cost') v = /^-?cost$/i.test(s) ? s.toLowerCase() : Number.isFinite(+s) ? +s : s;
+  else if (as === 'names') v = s.split(',').map(x => x.trim()).filter(Boolean);
+  else v = s;
+  if (/\.cost\.[01]$/.test(path)) {      // (an event's cost is two numbers, the second 0 unless said: one taken away takes the cost away)
+    const at = path.slice(0, -2);
+    if (path.endsWith('.0') && v === undefined) { path = at; } else if (!Array.isArray(makerGet(D, at))) makerSet(D, at, [0, 0]);
+    if (path.endsWith('.1') && v === undefined) v = 0;
+  }
+  makerSet(D, path, v);
+  D.dirty = true;
+  makerKeep();
+}
+
+// ---- its tabs ----
+function makerHead() {
+  return `<div class="mkgrid">${makerBox('head.name', $t('main.makerHead.name'), 'text', { wide: true, ph: $t('main.makerHead.ph.the_sons_of_scythia') })}
+    ${makerBox('head.id', $t('main.makerHead.id'), 'text', { tip: $t('main.makerHead.tip.the_mods_name_for_the_game') })}
+    ${makerBox('head.version', $t('main.makerHead.version'), 'text', { short: true })}${makerBox('head.author', $t('main.makerHead.author'), 'text')}
+    ${makerBox('head.about', $t('main.makerHead.what_it_is'), 'long', { wide: true, rows: 3, ph: $t('main.makerHead.ph.one_or_two_sentences_shown_in') })}</div>
+    <p class="dim mkhint">${$t('main.makerHead.a_mod_adds_gladiators_to_the')}</p>`;
+}
+// The list of a tab down the left: each thing by its name (a gladiator by his face too), and a new one added at its foot.
+function makerList() {
+  const M = makerAt(), L = M.D[M.tab], at = M.at[M.tab];
+  const name = (d, i) => M.tab === 'gladiators' ? modWord(d.name) || d.id || '?' : M.tab === 'origins' ? modWord(d.name) || '?' : modWord(d.title) || d.id || '?';
+  const add = { gladiators: $t('main.makerList.add.add_a_gladiator'), origins: $t('main.makerList.add.add_an_origin'), events: $t('main.makerList.add.add_an_event') }[M.tab];
+  return L.map((d, i) => `<button class="mkitem${i === at ? ' on' : ''}" data-act="makerpick" data-v="${i}"${i === at ? ' aria-current="true"' : ''}>${M.tab === 'gladiators' ? `<canvas width="48" height="56" data-mkman="${i}" aria-hidden="true"></canvas>` : ''}<b>${esc(name(d, i))}</b></button>`).join('')
+    + `<button class="mkadd" data-act="makeradd">+ ${add}</button>`;
+}
+// What the market and the events can name a gladiator's origin: the game's own, and the mod's.
+function makerOrigins() {
+  const names = ORIGINS.map(o => o.name).concat(makerAt().D.origins.map(o => modWord(o.name))).filter(Boolean);
+  return [['', $t('main.makerOrigins.any_the_market_chooses')]].concat([...new Set(names)].map(n => [n, n]));
+}
+function makerGladiator(n) {
+  const { d, path } = n, g = makerMan(d), traits = Object.keys(TRAITS).filter(k => !TRAITS[k].special);
+  const pic = (k, what) => `<div class="mkpic"><span>${what}</span>${d[k] ? `<b>${esc(String(d[k]))}</b><button data-act="makerclear" data-v="${path}.${k}">${$t('main.makerGladiator.pic.take_it_away')}</button>` : `<i>${$t('main.makerGladiator.pic.none_the_game_paints_him')}</i>`}<button data-act="makerpic" data-v="${path}.${k}">${$t('main.makerGladiator.pic.choose_a_picture')}</button></div>`;
+  const has = Array.isArray(d.traits) ? d.traits : [];
+  return `<div class="mkman"><div class="mklook">
+      <canvas class="portrait" width="192" height="224" data-mkman="${makerAt().at.gladiators}"></canvas>
+      <canvas class="mkfig" width="120" height="144" data-mkfig="${makerAt().at.gladiators}" aria-hidden="true"></canvas>
+      <label class="mkf wide"><span>${$t('main.makerGladiator.face_v_of_96', { v: modNum(d.face, 0, 96) ? Math.round(d.face) : 0 })}</span><input type="range" min="0" max="96" data-mk="${path}.face" data-mk-as="num" value="${modNum(d.face, 0, 96) ? Math.round(d.face) : 0}" aria-label="${$t('main.makerGladiator.his_face_hair_and_beard')}"></label>
+      <div class="row mkrow"><button data-act="makerfaceroll">${$t('main.makerGladiator.another_face')}</button><button data-act="makerface" data-v=""${tip($t('main.makerGladiator.saves_the_games_portrait_of_him'))}>${$t('main.makerGladiator.save_his_face')}</button><button data-act="makerface" data-v="bare"${tip($t('main.makerGladiator.the_same_with_his_helmet_struck'))}>${$t('main.makerGladiator.bare_headed')}</button></div>
+      ${pic('portrait', $t('main.makerGladiator.portrait'))}${pic('portraitBare', $t('main.makerGladiator.without_his_helmet'))}
+      <p class="dim mkhint">${$t('main.makerGladiator.a_portrait_is_a_png_of_48_by_56')}</p>
+    </div><div class="mkgrid">
+      ${makerBox(path + '.name', $t('main.makerHead.name'), 'text', { ph: $t('main.makerGladiator.ph.up_to_20_letters') })}${makerBox(path + '.id', $t('main.makerHead.id'), 'text', { tip: $t('main.makerGladiator.tip.his_name_in_the_mod_which_events') })}
+      ${makerSelect(path + '.style', $t('main.helpModal.pages.style'), [['', $t('main.makerGladiator.any')]].concat(Object.keys(CLASSES).map(k => [k, CLASSES[k].name])))}${makerSelect(path + '.origin', $t('main.makerGladiator.origin'), makerOrigins())}
+      <div class="mkthree">${$t('main.makerGladiator.strength_agility_skill_1_to_stat', { STAT_CAP, join: STATS.map(k => makerBox(`${path}.stats.${k}`, STAT_NAMES[k], 'num', { min: 1, max: STAT_CAP, short: true })).join('') })}</div>
+      <div class="mkthree">${$t('main.makerGladiator.how_fast_he_learns_each_1_to_5', { join: STATS.map(k => makerBox(`${path}.potential.${k}`, STAT_NAMES[k], 'num', { min: 1, max: 5, short: true })).join('') })}</div>
+      ${makerColour(path + '.skin', $t('main.makerGladiator.skin'), g.look.skin)}${makerColour(path + '.hair', $t('main.makerGladiator.hair'), g.look.hair)}
+      ${makerSelect(path + '.weapon', $t('main.makerGladiator.his_weapon'), [['', $t('main.makerGladiator.as_the_market_gives')]].concat(RARITY.map((r, i) => [i, `${i}: grade ${r}`])), { num: true })}
+      ${makerSelect(path + '.tier', $t('main.makerGladiator.comes_once_the_school_has'), TIERS.map((t, i) => [i ? i : '', t.name]), { num: true })}
+      ${makerBox(path + '.chance', $t('main.makerGladiator.chance_at_each_market'), 'pct', { min: 0, max: 100, tip: $t('main.makerGladiator.tip.once_he_can_come_the_chance_he') })}${makerBox(path + '.week', $t('main.makerGladiator.first_week_he_can_come'), 'num', { min: 1 })}
+      ${makerBox(path + '.price', $t('main.makerGladiator.price_denarii'), 'num', { min: 5, ph: $t('main.makerGladiator.ph.as_the_market_prices_him') })}
+      ${makerTick(path + '.start', $t('main.makerGladiator.he_joins_every_new_campaign_on'))}
+      ${makerBox(path + '.story', $t('main.makerGladiator.the_first_line_of_his_story'), 'long', { wide: true, rows: 2 })}
+      <fieldset class="mktraits wide"><legend>${$t('main.makerGladiator.traits_he_is_born_with')}</legend>${traits.map(k => `<label class="mkt"${tip(TRAITS[k].desc)}><input type="checkbox" data-mk="${path}.traits" data-mk-as="each" value="${k}"${has.includes(k) ? ' checked' : ''}><span>${TRAITS[k].name}</span></label>`).join('')}</fieldset>
+    </div></div>`;
+}
+function makerOrigin(n) {
+  const { d, path } = n, name = modWord(d.name), was = ORIGINS.some(o => o.name === name && !o.mod);
+  const hair = Array.isArray(d.hair) ? d.hair : [];
+  return `<div class="mkgrid">${makerBox(path + '.name', $t('main.makerHead.name'), 'text', { ph: $t('main.makerOrigin.ph.scythia') })}
+    ${was ? `<p class="mkhint wide">${$t('main.makerOrigin.the_game_already_has_name_the', { name: esc(name) })}</p>` : makerColour(path + '.skin', $t('main.makerGladiator.skin'), '#c89a74')}
+    <div class="mkhairs wide">${$t('main.makerOrigin.hair_colours_join_v', { join: hair.map((h, i) => `<label class="mkc"><input type="color" data-mk="${path}.hair.${i}" data-mk-as="text" value="${modHex(h) ? h : '#000000'}" aria-label="${$t('main.makerOrigin.hair_colour_v', { v: i + 1 })}"><button class="mkx" data-act="makerclear" data-v="${path}.hair.${i}" aria-label="${$t('main.makerColour.take_this_colour_away')}">&times;</button></label>`).join(''), v: hair.length < 8 ? `<button data-act="makerhair" data-v="${path}.hair">${$t('main.makerOrigin.a_colour')}</button>` : '' })}</div>
+    ${makerBox(path + '.names', $t('main.makerOrigin.names_for_its_men_with_commas'), 'names', { wide: true, rows: 3, ph: $t('main.makerOrigin.ph.skilouros_palakos_saulios') })}
+    <p class="dim mkhint wide">${was ? '' : $t('main.makerOrigin.a_new_origin_needs_a_skin_colour')}</p></div>`;
+}
+// An answer's effects, or what a gamble does when it goes wrong: only those that the event can do (to a man, a rival
+// house) are offered.
+function makerEffects(e, path) {
+  const house = e.house || e.speaks === 'house' || !!(e.when && e.when.feud !== undefined);      // (as readMod takes it: who speaks for a house, or waits for its grudge, names it)
+  const box = (k, label, as) => makerBox(`${path}.${k}`, label, as || 'num', { short: true });
+  const men = e.man ? `<div class="mkfx">${box('manMorale', $t('main.makerEffects.men.his_morale'))}${box('manFatigue', $t('main.makerEffects.men.his_fatigue'))}${box('manXp', $t('main.makerEffects.men.his_experience'))}${box('manFame', $t('main.makerEffects.men.his_fame'))}${box('manInjury', $t('main.makerEffects.men.weeks_laid_up'))}
+      ${STATS.map(k => box('manTrain.' + k, $t('main.makerEffects.men.practice_stat_names', { STAT_NAMES: STAT_NAMES[k] }))).join('')}
+      ${makerSelect(path + '.manTrait', $t('main.makerEffects.men.a_trait_for_him'), [['', 'None']].concat(Object.keys(TRAITS).map(k => [k, TRAITS[k].name])))}
+      ${makerBox(path + '.story', $t('main.makerEffects.men.a_line_for_his_story'), 'text', { wide: true })}</div>` : '';
+  const D = makerAt().D;
+  return `<div class="mkfx">${box('denarii', $t('main.manPage.denarii'), 'cost')}${box('fame', $t('main.finishFight.fame'))}${box('morale', $t('main.makerEffects.morale_of_all'))}${box('fatigue', $t('main.makerEffects.fatigue_of_all'))}
+      ${Object.keys(PATRONS).map(k => box('favour.' + k, $t('main.makerEffects.favour_name', { name: PATRONS[k].name }))).join('')}${house ? box('feud', $t('main.makerEffects.grudge_of_the_rival')) : ''}
+      ${D.gladiators.length ? makerSelect(path + '.recruit', $t('main.makerEffects.joins_the_school'), [['', $t('main.makerEffects.nobody')]].concat(D.gladiators.map(g => [g.id, modWord(g.name) || g.id]))) : ''}</div>${men}`;
+}
+function makerEvent(n) {
+  const { d, path } = n, opts = Array.isArray(d.options) ? d.options : [];
+  const opt = (o, i) => {
+    const p = `${path}.options.${i}`, gamble = o.odds !== undefined;
+    return `<fieldset class="mkopt"><legend>${$t('main.makerEvent.opt.answer_v', { v: i + 1 })}</legend><div class="mkgrid">
+      ${makerBox(p + '.label', $t('main.makerEvent.opt.the_button'), 'text', { wide: true })}${makerBox(p + '.pay', $t('main.makerEvent.opt.it_costs_denarii_or_cost'), 'cost', { tip: $t('main.makerEvent.opt.the_answer_cannot_be_chosen') })}
+      ${makerTick(p + '.summary', $t('main.makerEvent.opt.leave_out_of_the_button_what_it'), $t('main.makerEvent.opt.unless_this_is_ticked_the_game'), true)}
+      ${makerBox(p + '.result', gamble ? $t('main.makerEvent.opt.what_is_said_if_it_goes_well') : $t('main.makerEvent.opt.what_is_said_afterwards'), 'long', { wide: true, rows: 2 })}</div>
+      ${makerEffects(d, p + '.effects')}
+      ${gamble ? `<div class="mkgamble">${makerBox(p + '.odds', $t('main.makerEvent.opt.the_chance_it_goes_well'), 'pct', { min: 0, max: 100 })}<p class="dim mkhint">${$t('main.makerEvent.opt.if_it_goes_badly')}</p>${makerEffects(d, p + '.otherwise.effects')}${makerBox(p + '.otherwise.result', $t('main.makerEvent.opt.what_is_said_if_it_goes_badly'), 'long', { wide: true, rows: 2 })}</div>` : ''}
+      <div class="row mkrow"><button data-act="makergamble" data-v="${i}">${gamble ? $t('main.makerEvent.opt.make_it_sure') : $t('main.makerEvent.opt.make_it_a_gamble')}</button>${opts.length > 1 ? `<button data-act="makeropt" data-v="${i}">${$t('main.makerEvent.opt.take_this_answer_away')}</button>` : ''}</div></fieldset>`;
+  };
+  const when = k => makerBox(`${path}.when.${k}`, { week: $t('main.makerEvent.when.from_week'), denarii: $t('main.makerEvent.when.denarii_at_least'), fame: $t('main.makerEvent.when.fame_at_least'), tier: $t('main.makerEvent.when.arena_reached_at_least'), men: $t('main.makerEvent.when.fit_men_at_least'), feud: $t('main.makerEvent.when.a_rivals_grudge_at_least') }[k], 'num', { min: 0, short: true });
+  return `<div class="mkgrid">${makerBox(path + '.title', $t('main.makerEvent.title'), 'text', { wide: true })}${makerBox(path + '.id', $t('main.makerHead.id'), 'text', { short: true })}
+      ${makerBox(path + '.text', $t('main.makerEvent.what_happens'), 'long', { wide: true, rows: 4 })}
+      <p class="dim mkhint wide">${$t('main.makerEvent.the_text_can_say_join_and', { join: ['man', 'cost', 'house', 'lanista'].map(makerSays).join(', '), makerSays: makerSays('school') })}</p>
+      ${makerSelect(path + '.man', $t('main.makerEvent.about_a_man'), [['', $t('main.makerEffects.nobody')], ['fit', $t('main.makerEvent.a_man_fit_to_fight')], ['best', $t('main.makerEvent.the_strongest_fit_man')], ['home', $t('main.makerEvent.any_man_at_the_school')], ['any', $t('main.makerEvent.any_man_of_the_school')]])}
+      ${makerTick(path + '.house', $t('main.makerEvent.it_names_a_rival_school_as', { makerSays: makerSays('house'), makerSays2: makerSays('lanista') }))}
+      ${makerSelect(path + '.scene', $t('main.makerEvent.its_picture'), MOD_SCENES.map(k => [k, k]))}
+      ${makerSelect(path + '.speaks', $t('main.makerEvent.who_speaks'), [['', $t('main.makerEvent.nobodys_face')], ['house', $t('main.makerEvent.the_rival_lanista')]].concat(Object.keys(PATRONS).map(k => ['patron:' + k, PATRONS[k].name])))}
+      ${makerBox(path + '.cost.0', $t('main.makerEvent.its_cost_in_denarii_as_makersays', { makerSays: makerSays('cost') }), 'num', { min: 0, short: true })}${makerBox(path + '.cost.1', $t('main.makerEvent.more_for_each_arena_reached'), 'num', { min: 0, short: true })}
+      ${makerBox(path + '.chance', $t('main.makerEvent.how_often_it_is_put_in_the_draw'), 'pct', { min: 0, max: 100, short: true })}${makerTick(path + '.once', $t('main.makerEvent.once_a_campaign_at_most'))}
+      <fieldset class="mkwhen wide"><legend>${$t('main.makerEvent.it_can_happen_only_when')}</legend>${['week', 'denarii', 'fame', 'tier', 'men', 'feud'].map(when).join('')}${Object.keys(PATRONS).map(k => makerBox(`${path}.when.favour.${k}`, $t('main.makerEffects.favour_name', { name: PATRONS[k].name }), 'num', { short: true })).join('')}</fieldset></div>
+    ${opts.map(opt).join('')}
+    ${opts.length < MOD_LIMIT.opts ? `<div class="row mkrow"><button data-act="makeropt" data-v="">${$t('main.makerEvent.another_answer')}</button></div>` : ''}`;
+}
+// What the game makes of the mod as it stands: what it adds, or what is wrong with it.
+function makerCheck() {
+  const R = makerRead(makerAt().D), n = (k, one) => k ? `${k} ${one}${k === 1 ? '' : 's'}` : '';
+  const adds = [n(R.men.length, 'gladiator'), n(R.events.length, 'event'), n(R.origins.length, 'origin')].filter(Boolean).join(', ');
+  return R.problems.length
+    ? `<details class="modbad"${R.problems.length < 4 ? ' open' : ''}><summary>${$t('main.makerCheck.length_thing_v_the_game_will', { length: R.problems.length, v: R.problems.length === 1 ? '' : 's' })}</summary><ul>${R.problems.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`
+    : `<p class="good">${$t('main.makerCheck.nothing_wrong_with_it_it_adds', { adds })}</p>`;
+}
+function makerModal() {
+  const M = makerAt(), D = M.D, now = makerNow();
+  const tabs = [['head', $t('main.makerModal.tabs.the_mod')], ['gladiators', $t('main.makerModal.tabs.gladiators_length', { length: D.gladiators.length })], ['origins', $t('main.makerModal.tabs.origins_length', { length: D.origins.length })], ['events', $t('main.makerModal.tabs.events_length', { length: D.events.length })]];
+  const body = M.tab === 'head' ? makerHead()
+    : `<div class="mkbody"><div class="mklist" id="makerList">${makerList()}</div><div class="mkform" id="makerForm">${!now ? `<p class="dim">${$t('main.makerModal.body.nothing_here_yet')}</p>`
+      : (M.tab === 'gladiators' ? makerGladiator(now) : M.tab === 'origins' ? makerOrigin(now) : makerEvent(now)) + `<div class="row mkrow"><button data-act="makerdrop">${M.arm === 'drop' ? $t('main.makerModal.body.press_again_to_take_it_away') : { gladiators: $t('main.makerModal.body.take_this_gladiator_away'), origins: $t('main.makerModal.body.take_this_origin_away'), events: $t('main.makerModal.body.take_this_event_away') }[M.tab]}</button></div>`}</div></div>`;
+  return `<div class="maker"><h2>${$t('main.makerModal.mod_maker_v', { v: esc(modWord(D.head.name) || D.head.id || '') })}</h2>
+    <div class="subtabs">${tabs.map(([k, n]) => `<button class="${M.tab === k ? 'on' : ''}" data-act="makertab" data-v="${k}">${n}</button>`).join('')}</div>
+    ${body}
+    <div class="mkcheck" id="makerCheck" role="status">${makerCheck()}</div>
+    ${M.msg ? `<p class="modsmsg" role="status">${M.msg}</p>` : ''}
+    <input type="file" id="makerPicPick" accept="image/png,.png" hidden><input type="file" id="makerDirPick" webkitdirectory multiple hidden>
+    <div class="row"><button data-act="makerback">${$t('main.makerModal.back_to_the_mods')}</button><button class="primary" data-act="makergame"${tip($t('main.makerModal.keeps_it_in_this_browser_as_the'))}>${$t('main.makerModal.put_it_in_the_game')}</button><button data-act="makerzip"${tip($t('main.makerModal.saves_the_mods_folder_as_a_zip'))}>${$t('main.makerModal.save_as_a_zip')}</button>${ui.modsChanged ? `<button data-act="modsreload">${$t('main.modsModal.load_the_game_again_to_apply')}</button>` : ''}
+      <span style="margin-left:auto"></span><button data-act="makerload"${tip($t('main.makerModal.opens_a_mods_folder_in_the_maker'))}>${$t('main.makerModal.open_a_mod')}</button><button data-act="makernew">${M.arm === 'new' ? $t('main.makerModal.press_again_this_one_is_not_kept') : $t('main.makerModal.new_mod')}</button></div></div>`;
+}
+// The window painted whole again, where it was scrolled to, with its pictures.
+function makerPaint() {
+  if (!makerOpen()) return;
+  const box = $('#modalBox'), form = $('#makerForm'), top = box.scrollTop, ftop = form ? form.scrollTop : 0;
+  modalQueue[0] = makerModal(); paintModal();
+  box.scrollTop = top; if ($('#makerForm')) $('#makerForm').scrollTop = ftop;
+  makerPics();
+}
+// After a field is typed in, what it changes is written again (the list, the check, the pictures), and the fields are
+// left alone, with the keyboard in the one being typed in.
+function makerFresh() {
+  modalQueue[0] = makerModal();
+  const list = $('#makerList'), check = $('#makerCheck');
+  if (list) list.innerHTML = makerList();
+  if (check) check.innerHTML = makerCheck();
+  makerPics();
+}
+// A gladiator of the draft as the game would paint him: he is nobody's, and is not kept. bare: he is painted without the
+// portrait his mod gives him, as the game would paint him with none.
+function makerMan(d, bare) {
+  const D = makerAt().D, own = D.origins.find(o => modWord(o.name) === d.origin && modHex(o.skin));
+  const o = ORIGINS.find(x => x.name === d.origin) || (own ? { name: own.name, skin: own.skin, hair: own.hair } : ORIGINS[0]);
+  const s = d.stats && typeof d.stats === 'object' ? d.stats : {}, st = k => modNum(s[k], 1, STAT_CAP) ? Math.round(s[k]) : 8;
+  const hair = (Array.isArray(o.hair) ? o.hair : []).find(modHex) || '#3a2618';
+  const g = { id: 0, name: modWord(d.name), origin: o.name, cls: CLASSES[d.style] ? d.style : 'murmillo', stats: { str: st('str'), agi: st('agi'), skl: st('skl') },
+    traits: (Array.isArray(d.traits) ? d.traits : []).filter(t => TRAITS[t]), hp: 0, fatigue: 0, morale: 60, injury: 0, weapon: 0, armor: 0, gear: null, scars: [],
+    look: { skin: modHex(d.skin) ? d.skin : modHex(o.skin) ? o.skin : '#c89a74', hair: modHex(d.hair) ? d.hair : hair }, face: modNum(d.face, 0, 96) ? Math.round(d.face) : 0 };
+  g.hp = maxHp(g);
+  const pic = !bare && makerImg(D.pics[d.portrait]);
+  if (pic) { g.art = 'maker:' + d.portrait; MOD_ART[g.art] = { pic, bare: makerImg(D.pics[d.portraitBare]) }; }
+  return g;
+}
+// A picture of the draft, made once; once it has come the window's pictures are painted again.
+const makerImgs = new Map();
+function makerImg(url) {
+  if (typeof url !== 'string') return null;
+  if (!makerImgs.has(url)) { const p = new Image(); p.onload = () => { if (makerOpen()) makerPics(); }; p.src = url; makerImgs.set(url, p); }
+  return makerImgs.get(url);
+}
+function makerPics() {
+  const L = makerAt().D.gladiators;
+  document.querySelectorAll('#modalBox [data-mkman]').forEach(cv => { const d = L[+cv.dataset.mkman]; if (d) drawPortrait(cv, makerMan(d), 0); });
+  document.querySelectorAll('#modalBox [data-mkfig]').forEach(cv => { const d = L[+cv.dataset.mkfig]; if (d) { try { paintFigure(cv, makerMan(d)); } catch (e) { /* the fight's code is not loaded */ } } });
+}
+// A file handed to the player to keep (the browser's own way of saving what is downloaded).
+function makerDownload(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// A mod opened in the maker in the place of the draft; one with changes that are not kept anywhere asks first (arm).
+function makerTake(src, said) {
+  const M = makerAt();
+  M.D = makerDraft(src); M.tab = 'head'; M.at = { gladiators: 0, origins: 0, events: 0 }; M.arm = '';
+  M.msg = said + (M.D.lost ? $t('main.makerTake.join_could_not_be_read_it_is_not', { join: esc(M.D.lost.join(', ')) }) : '');
+  delete M.D.lost;
+  makerKeep();
+}
+// A portrait picked for a gladiator (makerpic): a PNG of the size a portrait is, kept in the draft beside his id.
+async function makerPicAdd(file) {
+  const M = makerAt(), path = M.picFor, d = path && makerGet(M.D, path.split('.').slice(0, 2).join('.'));
+  if (!file || !d) return;
+  if (!/\.png$/i.test(file.name) && file.type !== 'image/png') { M.msg = $t('main.makerPicAdd.a_portrait_must_be_a_png_picture'); makerPaint(); return; }
+  if (file.size > MOD_LIMIT.pic) { M.msg = $t('main.makerPicAdd.that_picture_is_too_big_a', { v: MOD_LIMIT.pic / 1024 }); makerPaint(); return; }
+  const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
+  const p = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
+  if (!p) { M.msg = $t('main.makerPicAdd.that_picture_could_not_be_read'); makerPaint(); return; }
+  const bare = path.endsWith('Bare'), at = `art/${modSlug(d.id) || 'man'}${bare ? '-bare' : ''}.png`;
+  M.D.pics[at] = url; makerSet(M.D, path, at); M.D.dirty = true; makerKeep();
+  M.msg = p.width * 56 === p.height * 48 ? (p.width === 48 ? '' : $t('main.makerPicAdd.it_is_width_by_height_the_game', { width: p.width, height: p.height }))
+    : $t('main.makerPicAdd.it_is_width_by_height_not_the', { width: p.width, height: p.height });
+  makerPaint();
+}
+addEventListener('input', e => {
+  const el = e.target;
+  if (!el || !el.dataset || el.dataset.mk === undefined || el.tagName === 'SELECT' || el.type === 'checkbox' || !makerOpen()) return;
+  makerField(el);
+  if (el.type === 'range') { const s = el.closest('label').querySelector('span'); if (s) s.textContent = $t('main.top.face_value_of_96', { value: el.value }); }
+  makerFresh();
+});
+addEventListener('change', e => {
+  const el = e.target;
+  if (!el || !makerOpen()) return;
+  if (el.id === 'makerPicPick') { makerPicAdd(el.files && el.files[0]).catch(err => { makerAt().msg = esc(String(err && err.message || err)); makerPaint(); }); el.value = ''; return; }
+  if (el.id === 'makerDirPick') {
+    modsRead(el.files).then(srcs => {
+      if (!srcs.length) makerAt().msg = $t('main.modsAdd.there_is_no_mod_json_in_that');
+      else makerTake(srcs[0], $t('main.top.name_is_open_in_the_maker_v', { name: esc(readMod(srcs[0]).name), v: srcs.length > 1 ? $t('main.top.that_folder_holds_length_mods', { length: srcs.length }) : '' }));
+      makerPaint();
+    }).catch(err => { makerAt().msg = $t('main.top.that_folder_could_not_be_read_v', { v: esc(String(err && err.message || err)) }); makerPaint(); });
+    el.value = ''; return;
+  }
+  if (el.dataset.mk === undefined || !(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'color')) return;      // (a box typed in has said what it holds already, as it was typed)
+  if (el.type !== 'color') makerField(el);
+  makerPaint();
 });
 
 // ---------- the main menu ----------
@@ -4711,14 +5371,13 @@ function titleMenu() {
   for (let n = SLOT_COUNT; n >= 1; n--) { if (slotInfo(n)) kept++; else free = n; }
   // (a campaign that would not open is still kept: the menu says so, and what may be done about it)
   const shut = loadFailed && slotInfo(loadFailed) ? `<p class="tnote" role="status">${$t('main.titleMenu.shut.the_campaign_in_slot_loadfailed', { loadFailed })}</p>` : '';
-  const low = (canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : '') + (DESKTOP ? item('titleexit', $t('main.menuModal.exit_the_game'), '') : '');      // (what is of the window and not of the game stands small, in one line at the foot)
+  const low = item('titlereport', $t('main.titleMenu.report_a_bug_or_idea'), '') + (canFull() ? item('fullscreen', isFull() ? $t('main.renderTop.leave_full_screen') : $t('main.renderTop.full_screen'), '') : '') + (DESKTOP ? item('titleexit', $t('main.menuModal.exit_the_game'), '') : '');      // (what is of the window and not of the game, and the way to tell of a bug, stands small, in one line at the foot)
   return `${shut}${fresh ? '' : item('titlego', $t('main.okBtn.continue'), $t('main.titleMenu.v_week_day_name_saved_ago', { v: G.label ? esc(G.label) + ' &middot; ' : '', day: G.day, name: TIERS[tier()].name, ago: ago(titleScreen.at || G.savedAt) }), true)}
     ${item('titlenew', $t('main.savesModal.free.new_game'), fresh && slot ? $t('main.titleMenu.a_school_two_men_and_a_leaking') : free ? $t('main.titleMenu.a_new_house_in_slot_free', { free }) : $t('main.titleMenu.every_slot_is_in_use'), fresh)}
     ${item('saves', $t('main.renderTop.saves'), fresh ? (kept ? $t('main.titleMenu.load_one_or_bring_one_in_from_a') : $t('main.titleMenu.bring_a_campaign_in_from_a_file')) : kept > 1 ? $t('main.titleMenu.kept_campaigns_kept', { kept }) : $t('main.titleMenu.copy_export_or_bring_one_in_from'))}
     ${item('titleset', $t('main.menuModal.settings'), $t('main.menuModal.sound_music_how_fights_are_shown'))}
     ${item('codex', $t('main.menuModal.encyclopedia'), $t('main.menuModal.styles_abilities_traits_and_gear'))}
     ${item('mods', $t('main.modsModal.mods'), MODS.some(M => M.on) ? $t('main.titleMenu.length_on_join', { length: MODS.filter(M => M.on).length, join: esc(MODS.filter(M => M.on).map(M => M.name).join(', ')) }) : $t('main.titleMenu.gladiators_events_and_portraits'))}
-    ${item('titlereport', $t('main.titleMenu.report_a_bug_or_idea'), $t('main.titleMenu.opens_the_list_on_github'))}
     ${low ? `<div class="tlow">${low}</div>` : ''}`;
 }
 // The buttons are written again when what they say has changed; the keyboard stays on the one it was on, and when the menu comes up it is on the first.

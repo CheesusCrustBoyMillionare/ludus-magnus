@@ -477,7 +477,7 @@ const slipChance = (f, t, x) => x.nodge ? 0 : clamp(0.45 + t.g.stats.agi * 0.02 
 // Roughly what it would do to him if he did nothing.
 function abilityHurt(f, t, x) {
   if (!x.mult) return 0;
-  return Math.max(1, Math.round(f.dmg * x.mult * vsEdge(x, t).m * (x.exec && t.hp < t.maxHp * 0.4 ? x.exec : 1) * styleEdge(f.style, t.style) - (x.pierce ? 0 : t.armor))) * (x.n || 1);
+  return Math.max(1, Math.round((f.dmg * x.mult * vsEdge(x, t).m * (x.exec && t.hp < t.maxHp * 0.4 ? x.exec : 1) * styleEdge(f.style, t.style) - (x.pierce ? 0 : t.armor)) * (x.pierce ? 1 : 1 - (t.ward || 0)))) * (x.n || 1);
 }
 // What he may do about it: each answer, what it costs, and why not where it cannot be done. Nothing at all if none can.
 function answersTo(B, f, t, ab) {
@@ -603,7 +603,7 @@ function abilityRead(B, f, a) {
   else if (sets) say(sets.k === 'net' ? AI_NET : AI_SET, $t('abilities.abilityRead.sets_him_up_for_name_and_brings', { name: sets.ab.name }), 1);
   let dmg = 0;
   if (x.mult && t) {
-    const per = Math.max(1, Math.round(f.dmg * x.mult * e.m * (x.exec && t.hp < t.maxHp * 0.4 ? x.exec : 1) * styleEdge(f.style, t.style) - (x.pierce ? 0 : t.armor)));
+    const per = Math.max(1, Math.round((f.dmg * x.mult * e.m * (x.exec && t.hp < t.maxHp * 0.4 ? x.exec : 1) * styleEdge(f.style, t.style) - (x.pierce ? 0 : t.armor)) * (x.pierce ? 1 : 1 - (t.ward || 0))));
     dmg = per * (x.n || 1);
     if (dmg >= t.hp) say(3, $t('abilities.abilityRead.enough_to_put_him_down_if_it'), 1);
   }

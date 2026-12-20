@@ -1151,7 +1151,6 @@ function drawBust(ctx, g, col, colD, win, how) {
     if (g.cls === 'murmillo') { R(22, 1, 4, 8, team); R(22, 1, 1, 8, teamL); R(25, 1, 1, 8, teamD); R(21, 3, 1, 5, teamD); R(26, 3, 1, 5, teamD); R(23, 0, 2, 1, teamL); R(21, 7, 6, 2, H.d); R(21, 7, 2, 1, H.m); }
     else if (g.cls === 'thraex') { R(22, 4, 3, 5, H.m); R(23, 2, 4, 3, H.m); R(26, 3, 2, 2, H.l); R(22, 4, 1, 5, H.l); R(25, 3, 1, 1, ink); R(17, 3, 5, 5, team); R(16, 5, 2, 5, teamD); R(18, 2, 3, 2, teamL); }
     else if (g.cls === 'hoplomachus') { R(23, 2, 2, 7, '#f0ead8'); R(20, 3, 2, 6, '#f0ead8'); R(26, 4, 2, 5, '#d8d0b8'); R(24, 3, 1, 6, '#d8d0b8'); R(23, 1, 2, 2, team); R(20, 2, 2, 2, team); R(26, 3, 2, 2, teamD); }
-    else { R(23, 6, 2, 2, H.t); R(23, 6, 1, 1, H.l); }
   } else {
     const curly = style !== 1 && (F ? !!F.curly : origin === 'Numidia' || origin === 'Greece' || seed % 7 === 3), back = style !== 1 && (F ? !!F.back : veteran && seed % 4 === 0);
     if (F && F.bald) {                                         // bare on the crown, with what is left of it standing out over his ears
@@ -1314,6 +1313,10 @@ const FOLK_SAGA = {
   // Glycon, who was physician to House Aquila: an old Greek gone grey in the marsh, in a cloak the colour of reeds, with the snake of his god
   glycon: { skin: '#d9ae86', hair: '#c9c4b8', str: 3, age: 2, jaw: 0, nose: 2, brow: 2, mouth: 2, eyes: 1, style: 1, line: 3, beard: 4,
     dress: 'drape', cloth: '#7d8a6a', under: '#d8d0b8', wall: 'snake' },
+  // Brennus the Gaul, who was the uncle's champion: big still, gone white, with an old cut over one eye, in undyed wool
+  // and with the wooden sword of a freed man behind him
+  brennus: { skin: '#e0b08a', hair: '#e4e0d6', str: 17, age: 2, jaw: 0, nose: 0, brow: 0, mouth: 0, eyes: 1, style: 2, fall: 1, beard: 4, scars: [{ k: 'cut', p: 0 }],
+    dress: 'tunic', cloth: '#8a7a5c', wall: 'rudis' },
 };
 // The posts of the household: what the holder of each wears and carries, whoever he is, and what the post makes of
 // his face (own: f is his face as his name gave it, n(k) the next number out of his name, 0 to k - 1).

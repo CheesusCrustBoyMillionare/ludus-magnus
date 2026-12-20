@@ -122,7 +122,8 @@ const TRAITS = {
 };
 
 // ---------- equipment ----------
-// Every piece has a rarity from F (worst) to S. Weapons fit one fighting style; armour fits anyone.
+// Every piece has a rarity from F (worst) to S. A weapon fits one fighting style; a piece of armour fits whoever of the styles
+// wears that piece (STYLE_KIT).
 const RARITY = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
 const MATERIAL = [$t('data.MATERIAL.rusted'), $t('data.MATERIAL.worn'), $t('data.MATERIAL.bronze'), $t('data.MATERIAL.iron'), $t('data.MATERIAL.steel'), $t('data.MATERIAL.gilded'), $t('data.MATERIAL.imperial')];
 // What each of those looks like, wherever a piece is painted (its picture at the smith's, a man's portrait, the man on
@@ -140,19 +141,37 @@ const ITEM_MAT = [
 const RELIC_MAT = { crest: 4, cuirass: 4, pelt: 2, greaves: 2, vambrace: 3 };
 const SLOTS = ['weapon', 'head', 'chest', 'legs', 'arms', 'shoulders'];
 const ARMOR_SLOTS = ['head', 'chest', 'legs', 'arms', 'shoulders'];
-// price: share of the rarity's base price. share: how much of a full set's protection this piece carries.
+// The pieces of armour each style wears, as they were worn in the arena: the murmillo, the thraex and the hoplomachus a helmet,
+// an arm guard on the sword arm and greaves; the retiarius no helmet, an arm guard and the high guard on his shoulder (the
+// galerus); the dimachaerus, who has no shield, a cuirass with his arm guards and greaves. Nobody wears what is not in his.
+const STYLE_KIT = {
+  murmillo: ['head', 'arms', 'legs'], thraex: ['head', 'arms', 'legs'], hoplomachus: ['head', 'arms', 'legs'],
+  retiarius: ['arms', 'shoulders'], dimachaerus: ['chest', 'arms', 'legs'],
+};
+// price: share of the rarity's base price. share: how much of a full kit's protection this piece carries. Every style's
+// kit comes to one whole (head and cuirass are each what the shoulder guard is less the arm guard), so a full kit of a
+// grade guards every style alike.
 const SLOT_INFO = {
   weapon:    { name: $t('data.SLOT_INFO.weapon.weapon'),    piece: '',          price: 1.3, share: 0 },
-  head:      { name: $t('data.SLOT_INFO.head.head'),      piece: 'helm',      price: 0.7, share: 0.2 },
-  chest:     { name: $t('data.SLOT_INFO.chest.chest'),     piece: 'cuirass',   price: 1.0, share: 0.4 },
-  legs:      { name: $t('data.SLOT_INFO.legs.legs'),      piece: 'greaves',   price: 0.5, share: 0.15 },
-  arms:      { name: $t('data.SLOT_INFO.arms.arms'),      piece: $t('data.SLOT_INFO.arms.arm_guard'), price: 0.5, share: 0.125 },
-  shoulders: { name: $t('data.SLOT_INFO.shoulders.shoulders'), piece: 'pauldrons', price: 0.5, share: 0.125 },
+  head:      { name: $t('data.SLOT_INFO.head.head'),      piece: 'helm',      price: 0.9, share: 0.4 },
+  chest:     { name: $t('data.SLOT_INFO.chest.chest'),     piece: 'cuirass',   price: 0.9, share: 0.4 },
+  legs:      { name: $t('data.SLOT_INFO.legs.legs'),      piece: 'greaves',   price: 0.7, share: 0.3 },
+  arms:      { name: $t('data.SLOT_INFO.arms.arms'),      piece: $t('data.SLOT_INFO.arms.arm_guard'), price: 0.7, share: 0.3 },
+  shoulders: { name: $t('data.SLOT_INFO.shoulders.shoulders'), piece: 'galerus', price: 1.6, share: 0.7 },
 };
 const WEAPON_NAMES = { murmillo: 'gladius', thraex: 'sica', retiarius: 'trident', hoplomachus: 'spear', dimachaerus: $t('data.WEAPON_NAMES.dimachaerus.twin_blades') };
 const ITEM_PRICE = [35, 65, 115, 200, 340, 560, 900];       // by rarity, before the slot's price factor
-const WEAPON_DMG = [1, 1.8, 2.6, 3.6, 4.6, 5.6, 7];        // damage added per blow
-const ARMOR_TOTAL = [0.8, 1.4, 2.1, 2.9, 3.8, 4.8, 6];     // damage a full five-piece set takes off each blow
+// What a weapon adds to every blow, as a share of the blow: so a grade of blade is worth as much to two quick light blades as
+// to the slow heavy spear. (It was a number added to every blow, until two blades came to strike near three times a second
+// and were given more by it than any other style. The shares were first what those numbers came to on a blow of the men
+// who fight with each grade, and are a sixth less than that: with contracts paying twice what they did, a careful school
+// in kit won every campaign it played, and at these it wins about 95 in a hundred, as it did (tools/autoplay.js).)
+const WEAPON_EDGE = [0.07, 0.11, 0.16, 0.2, 0.24, 0.27, 0.31];
+// What a full kit takes off every blow, as a share of it: so it is worth as much against two blades as against the spear
+// (a sixth less, as the weapons are, than the number it took off came to).
+// (It took a number off each blow, until two blades came to strike near three times a second as light as they are, and
+// a full kit of the best took off nearly half of each of their blows and a third of the spear's.)
+const ARMOR_WARD = [0.05, 0.08, 0.11, 0.14, 0.18, 0.21, 0.25];
 const SMITH_NAMES = [$t('data.SMITH_NAMES.village_smith'), $t('data.SMITH_NAMES.journeyman_smith'), $t('data.SMITH_NAMES.armourer'), $t('data.SMITH_NAMES.master_armourer'), $t('data.SMITH_NAMES.imperial_armourer')];
 const SMITH_COST = [250, 600, 1200, 2200];                // to reach levels 1 to 4
 // chance (out of 100) of each rarity F..S appearing in his stock, by level
